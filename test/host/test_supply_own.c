@@ -1,5 +1,5 @@
 /**
- * @file test_supply_own.c
+ * @file
  * @brief The supply's owner, its commands and the ports that hold it
  *        (supply_own.h), by themselves: no screen, no link.
  *

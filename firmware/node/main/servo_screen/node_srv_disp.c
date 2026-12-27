@@ -1,5 +1,5 @@
 /**
- * @file node_srv_disp.c
+ * @file
  * @brief The servo node's screen on the ES3C28P: the boot splash for 10s
  *        (node_srv_spl.h), then the overview; the `sdisp` task that
  *        reads the FT6336G every 20ms, takes the sense windows into the
@@ -59,6 +59,7 @@
 #include "node_srv_spl.h"
 #include "node_srv_touch.h"
 #include "node_srv_view.h"
+#include "link_pages_power.h"
 
 /** @brief The task's period, ms, and its stack and priority. @{ */
 #define SDISP_TICK_MS  20u   /**< the period */
@@ -100,7 +101,7 @@ static bool touch_init(void)
 /**
  * @brief Take a new end of the screen's ON into the note, and end the note
  *        NSS_NOTE_MS after it came.
- * @param now The clock.
+ * @param now The clock, ms.
  * @return true when the note changed.
  */
 static bool note_step(uint32_t now)
@@ -125,7 +126,7 @@ static bool note_step(uint32_t now)
 
 /**
  * @brief Build the model and draw what changed.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void show(uint32_t now)
 {
@@ -150,7 +151,7 @@ static void show(uint32_t now)
 /**
  * @brief The BOND screen's actions (node_srv_bscr.h).
  * @param a   The action.
- * @param now The clock.
+ * @param now The clock, ms.
  * @return true when the screen changed.
  */
 static bool bond_act(nss_act_t a, uint32_t now)
@@ -188,7 +189,7 @@ static bool bond_act(nss_act_t a, uint32_t now)
 /**
  * @brief Act on a touch event.
  * @param ev  The event.
- * @param now The clock.
+ * @param now The clock, ms.
  * @return true when the screen changed.
  */
 static bool act(nss_ev_t ev, uint32_t now)

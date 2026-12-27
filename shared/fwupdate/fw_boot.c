@@ -1,5 +1,5 @@
 /**
- * @file fw_boot.c
+ * @file
  * @brief The first start after an update, and the restart note: see
  *        fw_boot.h.
  *

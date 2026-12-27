@@ -238,6 +238,9 @@ def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
 
     The end of a failed command's output goes to stderr first: without it
     the log of the CI job names no failed test.
+
+    Returns:
+        The finished process, with its output captured.
     """
     done = subprocess.run(cmd, check=False, cwd=kw.pop("cwd", REPO),
                           capture_output=True, text=True, **kw)
@@ -273,6 +276,9 @@ def library_sources() -> list[str]:
 
     The protocol cores are under protocols/; the paths are spelled as TRACKED
     spells them.
+
+    Returns:
+        The paths of the C files, sorted.
     """
     cores = [p for p in PROTOCOLS.rglob("*.c")
              if PIN_DRIVER not in p.relative_to(PROTOCOLS).parts]
@@ -287,6 +293,10 @@ def build_files(suffix: str) -> dict[str, list[pathlib.Path]]:
     libraries and the files under FIRMWARE_DIRS are instrumented, so a test
     file has neither.  A library's file has one; a firmware file has one in
     each suite that compiles it.
+
+    Returns:
+        The paths of the files for each source basename; a firmware file has
+        one path for each suite that compiles it.
     """
     found: dict[str, list[pathlib.Path]] = {}
     for path in sorted(BUILD_DIR.rglob("*" + suffix)):
@@ -315,6 +325,10 @@ def completeness(sources: list[str], tracked: list[str],
 
     measure() looks only at TRACKED, so a file missing from it is absent
     from the total and from the floors.
+
+    Returns:
+        One line for each problem; empty when the measurement covers every
+        source.
     """
     problems = []
     names = [pathlib.Path(rel).name for rel in sources]
@@ -353,10 +367,13 @@ def completeness(sources: list[str], tracked: list[str],
 def merge_lines(reports: list[dict], src: pathlib.Path) -> dict[int, int]:
     """Add up the line counts of @p src over the objects that hold it.
 
-    @param reports gcov's JSON report of each object
-    @param src the source file
-    @return line number -> how often it ran, over every line one of the
-            objects has code on
+    Args:
+        reports: Gcov's JSON report of each object.
+        src: The source file.
+
+    Returns:
+        How often each line ran, by line number, over every line one of the
+        objects has code on.
     """
     counts: dict[int, int] = {}
     for report in reports:
@@ -408,8 +425,12 @@ def branch_groups() -> dict[str, list[str]]:
 def branch_numbers(text: str) -> dict[str, float]:
     """The branches in gcov's summary of one file.
 
-    @param text what `gcov -b` prints of the file
-    @return {"branches", "taken"}; both 0 for a file without a condition
+    Args:
+        text: What `gcov -b` prints of the file.
+
+    Returns:
+        The branches and the taken ones, as {"branches", "taken"}; both 0 for
+        a file without a condition.
     """
     m = TAKEN_RE.search(text)
     if m is None:
@@ -463,6 +484,10 @@ def measure() -> dict[str, dict[str, float]]:
     """Coverage per tracked file: {path: {lines, covered, percent}}.
 
     A file of BRANCH_FLOORS has its branches as well: {branches, taken}.
+
+    Returns:
+        Each tracked file with its lines, its covered lines and its percent,
+        and for a file of BRANCH_FLOORS its branches and the taken ones.
     """
     branched = {rel for files in branch_groups().values() for rel in files}
     results: dict[str, dict[str, float]] = {}
@@ -538,8 +563,12 @@ def total_percent(results: dict[str, dict[str, float]]) -> float:
 def branch_rows(results: dict[str, dict[str, float]]) -> list[str]:
     """The table rows of the groups of BRANCH_FLOORS.
 
-    @param results the measurement, by file
-    @return one Markdown row a group: its branches, the share taken, floors
+    Args:
+        results: The measurement, by file.
+
+    Returns:
+        One Markdown row for each group: its branches, the share taken and
+        the floors.
     """
     rows = []
     for name, files in branch_groups().items():
@@ -585,6 +614,9 @@ def render_readme(percent: int, lang: str) -> str:
     """The text the README of @p lang carries for @p percent.
 
     The figure, the two floors and where the table per file is.
+
+    Returns:
+        The text to set between the markers.
     """
     if lang == "de":
         text = ("Zeilenabdeckung von `shared/`, `protocols/` und den "
@@ -625,12 +657,15 @@ def readme_problem(text: str, lang: str, total: float, what: str
                    ) -> str | None:
     """What is wrong with the figure in a README, or None.
 
-    @param text the text of the README
-    @param lang its language, "en" or "de"
-    @param total the measured total, in percent
-    @param what the README's name, for the message
-    @return one line, or None when the text is the one render_readme()
-            writes and its figure is within README_TOLERANCE of @p total
+    Args:
+        text: The text of the README.
+        lang: Its language, "en" or "de".
+        total: The measured total, in percent.
+        what: The README's name, for the message.
+
+    Returns:
+        One line; None when the text is the one render_readme() writes and its
+        figure is within README_TOLERANCE of @p total.
     """
     body = block(text, what)
     stated = STATED_RE.search(body)

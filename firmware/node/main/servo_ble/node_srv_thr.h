@@ -1,5 +1,5 @@
 /**
- * @file node_srv_thr.h
+ * @file
  * @brief The servo node's judgement of a central's THROTTLE
  *        (RCNODE_OP_SRV_THR, rcnode_sub.h).  Pure C, under the host suite
  *        (test_node_srv_thr); node_srv_subq.c is its glue on `srv`.
@@ -95,7 +95,7 @@ uint32_t nthr_wrote(uint8_t page);
  * @param v The view: the bindings.
  * @param c The write, RCNODE_OP_SRV_THR, decoded.
  * @param granted nsg_thr_ok(): no grant ended before its run did.
- * @return The verdict.
+ * @return The refusal code and what to do, as an nthr_verdict_t.
  */
 nthr_verdict_t nthr_judge(nthr_t *t, const node_srv_pol_t *p,
                           const node_srv_view_t *v, const rcnode_ctl_t *c,

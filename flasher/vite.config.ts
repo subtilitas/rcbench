@@ -1,8 +1,8 @@
-import { defineConfig } from 'vite';
-
 // The page is served at /rcbench/flash/ on the repository's GitHub Pages site,
 // beside the configurator at /rcbench/. `vite preview` serves the build under
 // the same base, so the browser tests load the paths the deployed page loads.
+
+import { defineConfig } from 'vite';
 export default defineConfig({
   base: '/rcbench/flash/',
   build: {

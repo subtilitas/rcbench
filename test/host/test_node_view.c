@@ -1,6 +1,7 @@
-/*
- * The display node's screen without hardware
- * (firmware/node/main/screen/node_view.c).
+/**
+ * @file
+ * @brief The display node's screen without hardware
+ *         (firmware/node/main/screen/node_view.c).
  *
  * The failures this is about: a value written past its field or with a
  * space before its unit, a rounding that shows -0.0A, a highest or lowest

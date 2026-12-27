@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_write.c
+ * @file
  * @brief The programmer overlay's write: WRITE n VALUES' 2s hold, the card,
  * the working line, an abort, a lost link, the record of an interrupted
  * write and LEAVE with unwritten edits.
@@ -37,6 +37,7 @@
 #include "kst_panel_screen_rig.h"
 #include "hold_flash.h"
 #include "splash_screen.h"
+#include "link_pages_kst.h"
 
 /* ------------------------------------------------------------ the write */
 

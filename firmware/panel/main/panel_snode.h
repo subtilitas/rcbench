@@ -1,5 +1,5 @@
 /**
- * @file panel_snode.h
+ * @file
  * @brief LIVE, SWEEP and RUDDER on a servo node port, on the panel: the
  *        SERVO screen's commands for a node target carried from the frame
  *        task to the `blec` task, which runs the session
@@ -77,6 +77,6 @@ void panel_snode_frame(void);
  *        pair state: the queued commands, the session's step, its state
  *        published.
  * @param c   The controller.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 void panel_snode_blec(srv_node_t *c, uint32_t now);

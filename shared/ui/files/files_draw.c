@@ -1,5 +1,5 @@
 /**
- * @file files_draw.c
+ * @file
  * @brief FILES' drawing: the two panes with their headers, rows and scroll
  *        bars, the message line and the footer, NEW's choice, the DELETE
  *        question, the INFO box, the progress box and the keyboard.
@@ -620,11 +620,9 @@ static void draw_body(gfx_canvas_t *c)
 
 void fs_render(gfx_canvas_t *c, int buffer_index)
 {
-    const int bi = (buffer_index >= 0 && buffer_index < MAX_FBS)
-                       ? buffer_index : 0;
     const bool tk_moved = (s.view == FILES_VIEW_NAME
                            && s.tk.revision != s.drawn_tk_rev);
-    if (s.valid[bi] && !tk_moved) {
+    if (ui_cache_holds(&s.drawn, buffer_index) && !tk_moved) {
         return;
     }
     if (s.view == FILES_VIEW_TEXT) {
@@ -632,6 +630,6 @@ void fs_render(gfx_canvas_t *c, int buffer_index)
     } else {
         draw_body(c);
     }
-    s.valid[bi] = true;
+    ui_cache_drew(&s.drawn, buffer_index, false);
     s.drawn_tk_rev = s.tk.revision;
 }

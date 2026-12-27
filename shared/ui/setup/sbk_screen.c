@@ -11,7 +11,7 @@
 #include <string.h>
 
 #include "sbk_ctl.h"
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "touch_types.h"
 #include "ui_text.h"
 #include "sbk_int.h"
@@ -21,7 +21,7 @@ sbk_view_t sbk_v;
 /** @brief Short name for the screen's state in this file. */
 #define v sbk_v
 
-void sbk_screen_invalidate(void) { v.drawn_mask = 0u; }
+void sbk_screen_invalidate(void) { ui_cache_forget(&v.drawn); }
 
 gfx_rect_t sbk_screen_part(sbk_part_t part)
 {
@@ -105,13 +105,6 @@ static int hit_at(int x, int y)
     return SBK_HIT_NONE;
 }
 
-/** @brief The press is over. */
-static void drop_press(void)
-{
-    v.hit = SBK_HIT_NONE;
-    v.have_press = false;
-}
-
 /** @brief BACK or SKIP: the screen is left for its parent. */
 static void go_back(void)
 {
@@ -135,7 +128,7 @@ void sbk_screen_relisted(const sb_entry_t *before, unsigned before_n)
                       && before[i].crc == now[i].crc;
     if (!same) {
         v.chosen = -1;
-        drop_press();
+        ui_press_drop(&v.press);
         ui_hold_reset(&v.hold);
         sbk_screen_invalidate();
     }
@@ -152,28 +145,22 @@ static void event(const touch_event_t *evt)
     }
     const int x = evt->point.x, y = evt->point.y;
     if (evt->type == TOUCH_EVENT_DOWN) {
-        if (v.have_press) {
+        if (!ui_press_down(&v.press, evt, hit_at(x, y))) {
             return;
         }
-        v.hit = hit_at(x, y);
-        if (v.hit != SBK_HIT_NONE) {
-            v.have_press = true;
-            v.press_id = evt->point.id;
-            if (v.hit == SBK_HIT_HOLD) {
-                ui_hold_begin(&v.hold, TX_HOLD_HINT_SBK_LOAD);
-            }
+        if (v.press.hit == SBK_HIT_HOLD) {
+            ui_hold_begin(&v.hold, TX_HOLD_HINT_SBK_LOAD);
         }
         sbk_screen_invalidate();
         return;
     }
-    if (!v.have_press || evt->point.id != v.press_id) {
+    if (!ui_press_mine(&v.press, evt)) {
         return;
     }
     const gfx_rect_t hold = sbk_screen_part(SBK_PART_HOLD);
     if (evt->type == TOUCH_EVENT_MOVE) {
-        if (v.hit == SBK_HIT_HOLD && !gfx_rect_contains(hold, x, y)
-            && ui_hold_leave(&v.hold)) {
-            drop_press();
+        if (v.press.hit == SBK_HIT_HOLD
+            && ui_press_slid(&v.press, &v.hold, evt, hold)) {
             sbk_screen_invalidate();
         }
         return;
@@ -181,8 +168,7 @@ static void event(const touch_event_t *evt)
     if (evt->type != TOUCH_EVENT_UP) {
         return;
     }
-    const int hit = v.hit;
-    drop_press();
+    const int hit = ui_press_up(&v.press);
     sbk_screen_invalidate();
     if (hit == SBK_HIT_HOLD) {
         (void)ui_hold_end(&v.hold, evt, hold);
@@ -205,14 +191,14 @@ static void event(const touch_event_t *evt)
 static void tick(float dt_s)
 {
     const int why = sbk_hold_why();
-    if (v.hold.down || v.hold.flash_ms > 0 || why != v.drawn_why) {
-        v.drawn_why = why;
+    (void)ui_cache_key(&v.drawn, (uint32_t)why);
+    if (v.hold.down || v.hold.flash_ms > 0) {
         sbk_screen_invalidate();
     }
     ui_hold_flash_step(&v.hold, dt_s);
     if (!sbk_screen_hold_ready()) {
-        if (v.hit == SBK_HIT_HOLD && ui_hold_left(&v.hold)) {
-            drop_press();
+        if (v.press.hit == SBK_HIT_HOLD && ui_hold_left(&v.hold)) {
+            ui_press_drop(&v.press);
             sbk_screen_invalidate();
         }
         return;
@@ -227,10 +213,7 @@ static void tick(float dt_s)
 /** @brief Touch events were lost: the press goes. */
 static void cancel(void)
 {
-    if (v.hit == SBK_HIT_HOLD) {
-        (void)ui_hold_left(&v.hold);
-    }
-    drop_press();
+    ui_press_lost(&v.press, &v.hold, SBK_HIT_HOLD);
     sbk_screen_invalidate();
 }
 
@@ -239,14 +222,14 @@ static void reset(void)
 {
     memset(&v, 0, sizeof(v));
     v.chosen = -1;
-    v.hit = SBK_HIT_NONE;
+    ui_press_drop(&v.press);
     ui_hold_reset(&v.hold);
 }
 
 /** @brief Shown: the list read anew, or the offer's file chosen. */
 static void enter(void)
 {
-    drop_press();
+    ui_press_drop(&v.press);
     ui_hold_reset(&v.hold);
     sbk_load_clear();
     if (v.offer) {
@@ -262,7 +245,7 @@ static void enter(void)
  *         shows as it was left. */
 static void leave(void)
 {
-    drop_press();
+    ui_press_drop(&v.press);
     ui_hold_reset(&v.hold);
     if (v.offer) {
         v.offer = false;
@@ -273,7 +256,7 @@ static void leave(void)
     }
 }
 
-/** @brief Nothing covers the screen. @return false. */
+/** @brief Nothing covers the screen. @return always false. */
 static bool covered(void) { return false; }
 
 /** @brief The screen, for the router. */
@@ -287,6 +270,8 @@ static const ui_screen_t k_screen = {
     .event   = event,
     .cancel  = cancel,
     .render  = sbk_render,
+    .invalidate = sbk_screen_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *sbk_screen(void) { return &k_screen; }

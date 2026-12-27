@@ -11,7 +11,7 @@
 #include <string.h>
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_sense_map.h"
 #include "sense_page_int.h"
 
 _Static_assert(LINK_SL_KEPT == LINK_SM_CHANNELS,

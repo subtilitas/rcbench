@@ -1,5 +1,5 @@
 /**
- * @file render_imu.c
+ * @file
  * @brief The Bluetooth IMU's views for tools/render_ui.py (render_imu.h).
  *
  * setup-wireless-imu: WIRELESS on the IMU entry, the IMU on, bound to an

@@ -657,6 +657,30 @@ def test_an_english_label_quoted_in_the_german_help_fails(tree, monkeypatch):
         "shows as `SPANNUNG EIN`"]
 
 
+def test_a_whole_german_text_with_a_label_start_passes(tree, monkeypatch):
+    """A German quote that is a whole screen text is no label quote."""
+    monkeypatch.setattr(cd, "DOCS", tree / "docs")
+    monkeypatch.setattr(cd, "string_pairs", lambda: [
+        ("PULSE %s", "PULS %s"),
+        ("PULSE LOWER is low.", "PULSE LOWER liegt zu tief."),
+        ("SUPPLY ON", "SPANNUNG EIN")])
+    (tree / "docs").mkdir(exist_ok=True)
+    (tree / "README-de.md").write_text("Die Bench.\n", encoding="utf-8")
+    help_de = tree / "help" / "content" / "de"
+    help_de.mkdir(parents=True)
+    (help_de / "supply.md").write_text(
+        "Zeile `PULSE LOWER liegt zu tief.` und `PULSE UPPER` und "
+        "`SUPPLY ON`.\n", encoding="utf-8")
+    (tree / "help" / "content" / "en").mkdir()
+    problems = []
+    cd.check_quoted_labels(problems)
+    assert problems == [
+        "help/content/de/supply.md:1: quotes `PULSE UPPER`, which the "
+        "screen shows as `PULS %s`",
+        "help/content/de/supply.md:1: quotes `SUPPLY ON`, which the screen "
+        "shows as `SPANNUNG EIN`"]
+
+
 HEAD = ("#define RCBENCH_VERSION_MAJOR 0\n#define RCBENCH_VERSION_MINOR 24\n"
         "#define RCBENCH_VERSION_PATCH 0\n")
 

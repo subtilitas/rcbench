@@ -1,5 +1,6 @@
-/*
- * The automatic servo test against recorded runs on the bench.
+/**
+ * @file
+ * @brief The automatic servo test against recorded runs on the bench.
  *
  * Under test: runs replayed from the recordings of an MG90S micro servo,
  * a 1102HB digital servo and an MS24 digital servo on the PD mini

@@ -1,5 +1,5 @@
 /**
- * @file node_srv_thr.c
+ * @file
  * @brief The servo node's judgement of a central's THROTTLE
  *        (node_srv_thr.h).
  *
@@ -9,7 +9,8 @@
 
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_control.h"
 #include "node_srv_bind.h"
 #include "node_srv_poll.h"
 
@@ -63,7 +64,7 @@ uint32_t nthr_wrote(uint8_t page)
 /**
  * @brief Whether the policy is ARMED with the throttle among its roles.
  * @param p The policy.
- * @return true when it is.
+ * @return true when the policy is ARMED with the throttle among its roles.
  */
 static bool armed_for_throttle(const node_srv_pol_t *p)
 {

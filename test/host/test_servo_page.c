@@ -1,5 +1,6 @@
-/*
- * The SERVO link page at the IOmcu: the frame rate and the sweep.
+/**
+ * @file
+ * @brief The SERVO link page at the IOmcu: the frame rate and the sweep.
  *
  * Under test: a sweep starts only on an armed bench and only whole; it keeps
  * its curve while the panel repeats it and starts over when the curve
@@ -19,7 +20,7 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_servo.h"
 #include "outputs.h"
 #include "outputs_pages.h"
 #include "prog_port.h"

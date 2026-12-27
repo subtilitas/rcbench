@@ -1,5 +1,5 @@
 /**
- * @file st7789.c
+ * @file
  * @brief The Waveshare ESP32-S3-Touch-LCD-1.69's ST7789V2 over SPI (serial
  *        peripheral interface) through esp_lcd's panel IO (nc_lcd_drv.h).
  *

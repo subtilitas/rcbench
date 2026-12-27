@@ -1,6 +1,8 @@
-/*
- * The role a node starts in and its change (firmware/node/main/common/node_role.c)
- * in the C6-Zero's power image, which offers the power and the balance role.
+/**
+ * @file
+ * @brief The role a node starts in and its change
+ *         (firmware/node/main/common/node_role.c) in the C6-Zero's power image,
+ *         which offers the power and the balance role.
  *
  * Under test: the stored role, the default without one and for one the
  * image does not offer; the timer wake's role; a change is kept before the

@@ -1,5 +1,5 @@
 /**
- * @file panel_ble_sec.c
+ * @file
  * @brief The panel's security manager on NimBLE (panel_ble_sec.h).
  *
  * SPDX-License-Identifier: MIT

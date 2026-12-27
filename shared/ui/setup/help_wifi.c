@@ -44,7 +44,7 @@ static gfx_rect_t button(int i)
  * @brief Whether the page is served: the access point up or the network
  *        joined, so the rows and the access code's row show.
  * @param v The view.
- * @return True then.
+ * @return True when the page is served.
  */
 static bool served(const wifi_view_t *v)
 {

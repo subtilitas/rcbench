@@ -1,13 +1,16 @@
-/*
- * The texts of the Hitec programmer's record and servo files
- * (shared/bench/hitec_card.c).  The record: a round trip of both series,
- * the text with no record, its longest length, a wrong check, a truncated
- * text, a wrong header, each line missing or wrong, a pin of no IOmcu and
- * the limits of the caller's buffer.  A servo file: a round trip of both
- * series, the model line of each kind of model, a text at its maximum
- * length, a wrong series, a hand-edited file (a changed digit, a wrong
- * check, a cut text, an extra line, a CR, a lower-case digit, a byte after
- * the check line) and the limits of the caller's buffer.
+/**
+ * @file
+ * @brief The texts of the Hitec programmer's record and servo files
+ *         (shared/bench/hitec_card.c).
+ *
+ * The record: a round trip of both series, the text with no record, its
+ * longest length, a wrong check, a truncated text, a wrong header, each line
+ * missing or wrong, a pin of no IOmcu and the limits of the caller's buffer.
+ * A servo file: a round trip of both series, the model line of each kind of
+ * model, a text at its maximum length, a wrong series, a hand-edited file (a
+ * changed digit, a wrong check, a cut text, an extra line, a CR, a lower-case
+ * digit, a byte after the check line) and the limits of the caller's buffer.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_sense.h"
 #include "out_bind.h"
 #include "settings_int.h"
 #include "settings_sensors.h"

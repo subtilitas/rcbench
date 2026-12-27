@@ -1,5 +1,5 @@
 /**
- * @file panel_settings.h
+ * @file
  * @brief panel_settings.c: the settings the control task and the logger
  *        follow.
  *

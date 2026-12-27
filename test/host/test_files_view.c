@@ -1,5 +1,5 @@
 /**
- * @file test_files_view.c
+ * @file
  * @brief The text viewer FILES hosts: a file read through the card task
  *        into the viewer, shown from its first row; its bench words in
  *        their classes in English and German; the faces, the page keys,

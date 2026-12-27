@@ -1,6 +1,7 @@
-/*
- * What the analyser decides: which state word it shows, and that a failsafe
- * frame is never presented as if it were live.
+/**
+ * @file
+ * @brief What the analyser decides: which state word it shows, and that a
+ *         failsafe frame is never presented as if it were live.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -22,6 +23,8 @@
 #include "ui_board.h"
 #include "ui_screen.h"
 #include "ui_theme.h"
+#include "link_pages_rx.h"
+#include "link_pages_status.h"
 
 #include "rbmod_told.h"
 

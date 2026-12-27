@@ -1,6 +1,7 @@
-/*
- * The highest release's tag out of GitHub's API answer of up to 5
- * releases, and which release a panel is offered.
+/**
+ * @file
+ * @brief The highest release's tag out of GitHub's API answer of up to 5
+ *         releases, and which release a panel is offered.
  *
  * The failure under test is a tag that is taken and should not be: one
  * deeper in the answer than a release's own keys, a draft's, one of a

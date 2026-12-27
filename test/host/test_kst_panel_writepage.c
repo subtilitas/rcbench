@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_writepage.c
+ * @file
  * @brief The programmer overlay's unwritten edits on LEAVE's page: each value
  * from the servo's to the new one and the count of the rest; a soft limit
  * asked again; and the lines of a write that runs.

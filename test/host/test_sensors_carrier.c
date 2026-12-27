@@ -1,6 +1,7 @@
-/*
- * SETUP > SENSORS on the rbmod carrier: the INA3221 it solders at 0x40
- * (ui_board.c, settings_sensors.c, sensors_rows.c, log_cols.c).
+/**
+ * @file
+ * @brief SETUP > SENSORS on the rbmod carrier: the INA3221 it solders at 0x40
+ *         (ui_board.c, settings_sensors.c, sensors_rows.c, log_cols.c).
  *
  * Under test: the board holds 0x40 FITTED at ON and its three WATCHES rows
  * at SERVO RAIL B, SERVO RAIL A and PROG PORTS 5V, without keys and with
@@ -14,6 +15,7 @@
  */
 #include "settings_rig.h"
 
+#include "link_pages_sense_map.h"
 #include "log_cols.h"
 #include "sense_limit_link.h"
 #include "sensors_rows.h"

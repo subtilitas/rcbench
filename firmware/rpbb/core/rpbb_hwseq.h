@@ -1,5 +1,5 @@
 /**
- * @file rpbb_hwseq.h
+ * @file
  * @brief Index arithmetic of the rpbb hardware layer's DMA (direct memory
  *        access) rings: the RP2354B ADC slot table, the ADC result ring
  *        and the PWM compare ring.

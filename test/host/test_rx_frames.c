@@ -1,13 +1,17 @@
-/*
- * The IOmcu's one decoder of the receiver line (rx_frames.c) and its two
- * takers: each byte is decoded once however many take the frames; a loss and
- * a byte with an error drop the frame in progress for each taker; a taker that
- * joins a running SUMD decoder leaves its counters going and gets the first
- * frame whose bytes all came after it asked, neither earlier nor later than a
- * decoder started at its ask gives it; S.BUS and PPM start fresh at every
- * ask; a new session of the line starts the decoder afresh.  And the
- * pass-through (rx_pass.c) feeds the bank the same pulses in the same pass
- * whether another taker runs or not.
+/**
+ * @file
+ * @brief The IOmcu's one decoder of the receiver line (rx_frames.c) and its two
+ *         takers: each byte is decoded once however many take the frames; a
+ *         loss and a byte with an error drop the frame in progress for each
+ *         taker; a taker that joins a running SUMD decoder leaves its counters
+ *         going and gets the first frame whose bytes all came after it asked,
+ *         neither earlier nor later than a decoder started at its ask gives it;
+ *         S.BUS and PPM start fresh at every ask; a new session of the line
+ *         starts the decoder afresh.
+ *
+ * And the pass-through (rx_pass.c) feeds the bank the same pulses in the same
+ * pass whether another taker runs or not.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -18,6 +22,7 @@
 #include "rx_pass_rig.h"
 #include "crsf.h"
 #include "rx_port.h"
+#include "link_pages_rx.h"
 
 /* What a taker was called with. */
 typedef struct {

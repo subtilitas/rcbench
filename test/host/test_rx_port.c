@@ -1,11 +1,12 @@
-/*
- * The RX_CTL and RX_DATA pages (shared/outputs/rx_port.c) on a fake line: the
- * way in and back, every refusal of OPEN, the command frame's SEQ rules, the
- * bytes into records and blocks and out through RX_DATA with the
- * acknowledgement that releases them, a block lost to a full queue, the stops
- * (STOP, ABORT, a lost heartbeat, a stop edge) that park the line and hold the
- * page until CLOSE, a port that does not take its pin back, and the limits of
- * the registers.
+/**
+ * @file
+ * @brief The RX_CTL and RX_DATA pages (shared/outputs/rx_port.c) on a fake
+ *         line: the way in and back, every refusal of OPEN, the command frame's
+ *         SEQ rules, the bytes into records and blocks and out through RX_DATA
+ *         with the acknowledgement that releases them, a block lost to a full
+ *         queue, the stops (STOP, ABORT, a lost heartbeat, a stop edge) that
+ *         park the line and hold the page until CLOSE, a port that does not
+ *         take its pin back, and the limits of the registers.
  *
  * The page holds no ARM and no supply: a test pins that the bench arms while
  * the page holds a port, that the held port is the only one whose PWM is
@@ -17,6 +18,9 @@
 
 #include "greatest.h"
 
+#include "link_pages_control.h"
+#include "link_pages_prog.h"
+#include "link_pages_rx.h"
 #include "rx_port.h"
 #include "safety_gate.h"
 

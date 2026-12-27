@@ -1,5 +1,5 @@
 /**
- * @file fw_version.c
+ * @file
  * @brief fw_version.h says what is read and how strictly.
  *
  * SPDX-License-Identifier: MIT

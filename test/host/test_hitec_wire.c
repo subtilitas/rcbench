@@ -1,7 +1,8 @@
-/*
- * The Hitec protocol core without a wire (protocols/hitec/hitec_wire.c):
- * the frames of both families, the transactions, the reply decoders and
- * the clock helpers.
+/**
+ * @file
+ * @brief The Hitec protocol core without a wire (protocols/hitec/hitec_wire.c):
+ *         the frames of both families, the transactions, the reply decoders and
+ *         the clock helpers.
  *
  * The frames and reply times in the tables are read off bench captures of
  * an HPP-21 Plus and an HFP-30 with an HS-5645MG, an HS-7955TG and a

@@ -1,5 +1,5 @@
 /**
- * @file ncore_role.c
+ * @file
  * @brief The node core's role rules (ncore_role.h).
  *
  * SPDX-License-Identifier: MIT

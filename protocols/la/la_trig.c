@@ -32,7 +32,7 @@ void la_trig_init(la_trig_t *t, const la_trigdef_t *d, const la_plan_t *p)
  * @param index  The event it fired on.
  * @param stamp  Its stamp.
  * @param end    The end stamp (UART), else @p stamp.
- * @return       true.
+ * @return       always true: the trigger has fired.
  */
 static bool fire(la_trig_t *t, uint32_t index, uint32_t stamp, uint32_t end)
 {

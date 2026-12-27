@@ -1,5 +1,7 @@
-/*
- * The SERVO screen's automatic test ends on an error with the bench SAFE.
+/**
+ * @file
+ * @brief The SERVO screen's automatic test ends on an error with the bench
+ *         SAFE.
  *
  * Under test, through the screen and its bench rig: a run the supply's
  * loss, the INA3221's silence or a stalled servo ends posts one DISARM
@@ -83,26 +85,33 @@ TEST_CASE(the_meters_silence_ends_a_run_with_the_bench_safe)
                                "for 0.2s\n") != NULL);
 }
 
-/* A servo on a stop at the supply's current limit: constant current for
- * 1s ends the run, SAFE. */
+/* A servo on a stop at the supply's current limit ends a run, SAFE: with
+ * Stall threshold as shipped, 1.50A, on the stall rule of 1s, and with it at
+ * 2.00A, the limit, on constant current for 1s. */
 TEST_CASE(a_stalled_servo_ends_a_run_with_the_bench_safe)
 {
-    bench_fresh();
-    short_runs();
-    bench.sv.cfg.stop_hi_us = 1850u;
-    bench.limits = true;
-    hold_start(2.3f);
-    CHECK(servo_screen_testing());
-    for (uint32_t ran = 0u; ran < 30000u && servo_screen_testing();
-         ran += 100u) {
-        bench_frames(100u);
+    static const struct { float stall_a; const char *why; } k_case[] = {
+        { 1.5f, "Result:         ABORTED - above Stall threshold for 1s\n" },
+        { 2.0f, "Result:         ABORTED - constant current for 1s\n" },
+    };
+    for (unsigned k = 0u; k < sizeof(k_case) / sizeof(k_case[0]); ++k) {
+        bench_fresh();
+        short_runs();
+        bench.sv.cfg.stop_hi_us = 1850u;
+        bench.limits = true;
+        settings_set(SET_SERVO_STALL_A, k_case[k].stall_a);
+        hold_start(2.3f);
+        CHECK(servo_screen_testing());
+        for (uint32_t ran = 0u; ran < 30000u && servo_screen_testing();
+             ran += 100u) {
+            bench_frames(100u);
+        }
+        CHECK(!servo_screen_testing());
+        bench_frames(1000u);
+        CHECK(!bench.out);
+        CHECK_EQ(bench.disarms, 1u);
+        CHECK(strstr(bench.report, k_case[k].why) != NULL);
     }
-    CHECK(!servo_screen_testing());
-    bench_frames(1000u);
-    CHECK(!bench.out);
-    CHECK_EQ(bench.disarms, 1u);
-    CHECK(strstr(bench.report, "Result:         ABORTED - constant current "
-                               "for 1s\n") != NULL);
 }
 
 /* The operator's ends: one DISARM posted, the bench to SAFE, as every end

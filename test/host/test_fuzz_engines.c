@@ -1,6 +1,7 @@
-/*
- * Random runs of the automatic servo test and of the stick programming
- * engine, with what a caller relies on checked at every step.
+/**
+ * @file
+ * @brief Random runs of the automatic servo test and of the stick programming
+ *         engine, with what a caller relies on checked at every step.
  *
  * The runs are drawn from a 32-bit xorshift generator.  Each case seeds it
  * from a fixed seed and its own number, so the suite is the same every time
@@ -34,6 +35,10 @@
  * Not checked: whether a run stores the value asked.  The simulated menu
  * here loses readings on purpose, and what the engine does then is the
  * subject of test_esc_stick.
+ *
+ * Runs 200 random servo tests and 800 random stick programming runs from each
+ * of 3 fixed seeds, 600 and 2400 in all; a failure states the seed and the
+ * case number.
  *
  * SPDX-License-Identifier: MIT
  */

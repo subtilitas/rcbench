@@ -1,5 +1,6 @@
-/*
- * The IOmcu's page files on the host: iomcu_rig.h.
+/**
+ * @file
+ * @brief The IOmcu's page files on the host: iomcu_rig.h.
  *
  * This file is what main.c and the drivers are to those files: the state
  * iomcu.h declares, the start, the pass, and the calls that end in hardware.
@@ -11,6 +12,13 @@
 #include <string.h>
 
 #include "iomcu_rsn_pio.h"
+#include "link_page_ids.h"
+#include "link_pages_bind.h"
+#include "link_pages_control.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_servo.h"
+#include "link_pages_supply.h"
 #include "out_dshot.h"
 #include "out_ppm.h"
 #include "out_pwm.h"

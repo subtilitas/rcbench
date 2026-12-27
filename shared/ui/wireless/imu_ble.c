@@ -26,7 +26,7 @@ void imu_ble_init(imu_ble_t *l)
 /**
  * @brief Run the central while IMU is ON and the radio is synced.
  * @param l      The link.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void apply(imu_ble_t *l, uint32_t now_ms)
 {

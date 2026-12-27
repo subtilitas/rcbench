@@ -3,7 +3,7 @@
  * @brief The TONE link page at the IOmcu: the phase tap that hears an ESC's
  *        (electronic speed controller) beeps on one motor phase.
  *
- * The registers are in link_pages.h (LINK_TN_*).
+ * The registers are in link_pages_tone.h (LINK_TN_*).
  *
  * The set-up, registers 0 to 6, is refused on a value out of its range, on
  * a combination the detector refuses (tone_init()), and, while the tap is
@@ -34,7 +34,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_tone.h"
 #include "outputs.h"
 #include "tone.h"
 #include "tone_svc.h"

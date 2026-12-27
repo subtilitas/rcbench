@@ -1,10 +1,12 @@
-/*
- * The block queue of the receiver line (protocols/rxuart/rxu_block.c): the
- * layout of a record and of a block, where a record that does not fit goes,
- * the block being filled kept open while sealed blocks wait and sealed at an
- * acknowledgement, the queue of RXU_BLOCK_RING sealed blocks, a full queue
- * dropping and saying so, the acknowledgement of the oldest block, a late,
- * repeated and wrong one, and the sequence number across its wrap.
+/**
+ * @file
+ * @brief The block queue of the receiver line (protocols/rxuart/rxu_block.c):
+ *         the layout of a record and of a block, where a record that does not
+ *         fit goes, the block being filled kept open while sealed blocks wait
+ *         and sealed at an acknowledgement, the queue of RXU_BLOCK_RING sealed
+ *         blocks, a full queue dropping and saying so, the acknowledgement of
+ *         the oldest block, a late, repeated and wrong one, and the sequence
+ *         number across its wrap.
  *
  * SPDX-License-Identifier: MIT
  */

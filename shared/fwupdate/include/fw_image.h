@@ -1,5 +1,5 @@
 /**
- * @file fw_image.h
+ * @file
  * @brief The panel's application image, read from memory: what it is, whether it is
  *        whole, and whether it is one this panel should run.
  *

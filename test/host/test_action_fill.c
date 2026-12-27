@@ -1,7 +1,8 @@
-/*
- * The colours of an output-action button by state, in both themes
- * (ui_action_fill()), and the reason a tap on a refused one puts in the
- * alert band (ui_action_refused()).
+/**
+ * @file
+ * @brief The colours of an output-action button by state, in both themes
+ *         (ui_action_fill()), and the reason a tap on a refused one puts in the
+ *         alert band (ui_action_refused()).
  *
  * Available is the OK green, active the danger red, waiting the warning
  * amber, refused ui_button_off_fill(): four fills, all different, the same

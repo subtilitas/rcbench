@@ -1,7 +1,8 @@
-/*
- * A board with soldered pins: the rbmod carrier (shared/outputs/
- * out_board_rbmod.c, board_fix.c) and the IOmcu image a panel offers it
- * (shared/fwupdate fw_coproc_image()).
+/**
+ * @file
+ * @brief A board with soldered pins: the rbmod carrier (shared/outputs/
+ *         out_board_rbmod.c, board_fix.c) and the IOmcu image a panel offers it
+ *         (shared/fwupdate fw_coproc_image()).
  *
  * Under test: the carrier's catalogue against its role table (every role
  * pin free, every other pin reserved and named, PROGP04 on GP15 and GP26
@@ -28,7 +29,14 @@
 
 #include "board_fix.h"
 #include "fw_install.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_supply.h"
+#include "link_pages_tone.h"
 #include "out_bind.h"
 #include "out_store_rec.h"
 #include "outputs.h"

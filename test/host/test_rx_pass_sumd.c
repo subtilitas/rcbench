@@ -1,7 +1,9 @@
-/*
- * The pass-through on SUMD with sumd.c against the same pass-through on the
- * decoder as its description reads (sumd_model.h): one hostile stream into
- * both, the whole page and the bank's outputs compared after every pass.
+/**
+ * @file
+ * @brief The pass-through on SUMD with sumd.c against the same pass-through on
+ *         the decoder as its description reads (sumd_model.h): one hostile
+ *         stream into both, the whole page and the bank's outputs compared
+ *         after every pass.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -9,6 +11,7 @@
 
 #include "greatest.h"
 
+#include "link_pages_rx.h"
 #include "outputs.h"
 #include "rx_pass.h"
 #include "sumd_model.h"

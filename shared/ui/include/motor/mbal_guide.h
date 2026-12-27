@@ -1,5 +1,5 @@
 /**
- * @file mbal_guide.h
+ * @file
  * @brief MOTOR & ESC > BALANCE's step line: the one action that comes next
  *        in a balance, derived from the node's reading and the runs, and
  *        the key it names.

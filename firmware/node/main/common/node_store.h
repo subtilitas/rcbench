@@ -1,5 +1,5 @@
 /**
- * @file node_store.h
+ * @file
  * @brief The node's own settings and their store: the name, the INA228's
  *        address setting, the shunt and the shunt both ends last agreed
  *        on, the INA228's range choice, the language the last panel

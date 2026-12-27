@@ -1,5 +1,5 @@
 /**
- * @file test_screen_dim.c
+ * @file
  * @brief Dim after (screen_dim.h): the backlight dims after the minutes
  *        without a touch on an idle bench and never on a busy one; a touch
  *        wakes it; the press that wakes it reaches no screen, except a press
@@ -37,7 +37,7 @@
 #include "greatest.h"
 
 #include "gfx.h"
-#include "link_pages.h"
+#include "link_pages_status.h"
 #include "overview_screen.h"
 #include "screen_dim.h"
 #include "settings.h"
@@ -406,6 +406,12 @@ TEST_CASE(a_press_on_stop_wakes_it_and_stops_the_bench)
     CHECK(ui_router_take_stop());
     CHECK_EQ(screen_dim_step(&d, t, 5, &f), SCREEN_FULL_PCT);
     CHECK(feed(&d, ev(TOUCH_EVENT_UP, 3u, sx(), sy()), t + 60u));
+
+    /* The corner of the glass, 6px outside the drawn button, is STOP's. */
+    dimmed(&d);
+    CHECK(feed(&d, ev(TOUCH_EVENT_DOWN, 3u, UI_PANEL_W - 1, 0), t));
+    CHECK(ui_router_take_stop());
+    CHECK(feed(&d, ev(TOUCH_EVENT_UP, 3u, UI_PANEL_W - 1, 0), t + 60u));
 
     /* Where no STOP is drawn, the same corner is a plain press: held. */
     dimmed(&d);

@@ -1,10 +1,14 @@
-/*
- * The sigrok session files of the logic analyser read back in the host
- * suite: a sink in memory that fails on request, zlib as the compressor the
- * panel's ROM deflate stands for, and a ZIP reader of the suite's own that
- * inflates every entry and holds its CRC-32 and sizes to its central
- * directory header and its data descriptor.  test_la_sr, test_la_fmt_sr and
- * test_la_fetch share it; greatest.h comes first.
+/**
+ * @file
+ * @brief The sigrok session files of the logic analyser read back in the host
+ *         suite: a sink in memory that fails on request, zlib as the compressor
+ *         the panel's ROM deflate stands for, and a ZIP reader of the suite's
+ *         own that inflates every entry and holds its CRC-32 and sizes to its
+ *         central directory header and its data descriptor.
+ *
+ * test_la_sr, test_la_fmt_sr and test_la_fetch share it; greatest.h comes
+ * first.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

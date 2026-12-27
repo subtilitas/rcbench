@@ -171,7 +171,8 @@ typedef struct {
  *               @p taker as the protocol being edited; on any other verdict
  *               a copy of @p b.  NULL to skip; untouched when @p b is NULL.
  * @param info   What the move does or why it is refused; NULL to skip.
- * @return       The verdict.
+ * @return       True when catalogue entry @p index may move to protocol @p
+ *         taker, and the binding after the move.
  */
 outbind_take_t outbind_take_check(const outbind_t *b, uint8_t index,
                                   uint8_t taker,
@@ -195,7 +196,7 @@ outbind_take_t outbind_take_check(const outbind_t *b, uint8_t index,
  * @param ctx    The ports, interfaces and read state, or NULL.
  * @param after  The binding after the move, or NULL.
  * @param info   What the move does or why it is refused, or NULL.
- * @return       The verdict.
+ * @return       An outbind_take_t: taken, or why it is refused.
  */
 outbind_take_t outbind_take_check_on(const outbind_board_t *bd,
                                      const outbind_t *b, uint8_t index,

@@ -84,7 +84,11 @@
 #include "kst_line.h"
 #include "kst_port.h"
 #include "link_dev.h"
-#include "link_pages.h"
+#include "link_pages_bench.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_status.h"
 #include "loop_watch.h"
 #include "out_stage.h"
 #include "out_store.h"
@@ -1819,14 +1823,14 @@ uint8_t power_page_wr(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
  *        4, and the PASS and PASS_STAT pages at BENCH in the board's
  *        channel order: before any slot binds.
  *
- * @param now_ms  The first window's start.
+ * @param now_ms  The first window's start, ms.
  */
 void thru_boot(uint32_t now_ms);
 /**
  * @brief One pass, after the bank's arm: the capture's ring into the
  *        decoder, a window closed when due, each held pad routed.
  *
- * @param now_ms  The pass's clock.
+ * @param now_ms  The pass's clock, ms.
  */
 void thru_service(uint32_t now_ms);
 /**

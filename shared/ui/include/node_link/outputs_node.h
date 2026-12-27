@@ -73,7 +73,7 @@ extern "C" {
 /**
  * @brief The node IOmcu's snapshot as last published, every frame.
  * @param snap   The snapshot; NULL for none.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void outputs_node_set_snapshot(const rio_snap_t *snap, uint32_t now_ms);
 
@@ -111,8 +111,9 @@ void outputs_node_set_other(bool busy);
  * @brief Whether a snapshot pass that started at @p from_ms reads the
  *        node's binding as no write of this view leaves it open: none on
  *        its way, and the last one ended at or before @p from_ms.
- * @param from_ms the pass's start
- * @return true when it does
+ * @param from_ms the pass's start, ms
+ * @return true when a snapshot pass that started at @p from_ms reads the
+ *         node's binding as no write of this view leaves it open
  */
 bool outputs_node_quiet_since(uint32_t from_ms);
 
@@ -138,7 +139,7 @@ void outputs_node_set_result(const rio_bind_res_t *res);
 /**
  * @brief Whether the board switch is shown: the node ON, its link up and a
  *        current snapshot naming board 3 or 4.
- * @return true when it is
+ * @return true when the board switch is shown
  */
 bool outputs_node_available(void);
 
@@ -151,7 +152,7 @@ uint16_t outputs_node_board(void);
 /**
  * @brief Whether OUTPUTS shows the node: SERVO NODE picked on the switch
  *        and the node available.
- * @return true when it does
+ * @return true when OUTPUTS shows the node
  */
 bool outputs_node_shown(void);
 

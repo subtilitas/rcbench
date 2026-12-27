@@ -1,5 +1,5 @@
 /**
- * @file rxu_burst.h
+ * @file
  * @brief Received bytes grouped into bursts, and the bursts into records.
  *
  * Bytes less than the gap apart (RXU_GAP_CHARS character times) are one
@@ -67,7 +67,7 @@ void rxu_burst_byte(rxu_burst_t *b, const rxu_ev_t *ev);
 /**
  * @brief Close the open burst when the gap has passed since its last byte.
  * @param b      the burst
- * @param now_us the timer now, on the stamps' clock
+ * @param now_us the timer now, us, on the stamps' clock
  */
 void rxu_burst_idle(rxu_burst_t *b, uint32_t now_us);
 

@@ -1,3 +1,5 @@
+// The wire palette: the contrast formula, the backgrounds, the recorded contrast of each color and the casing of black and white.
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CATALOGUE } from '../../core/catalogue.ts';

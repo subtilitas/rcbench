@@ -1,11 +1,12 @@
-/*
- * SETUP > WIRELESS > DIAL from the glass to the link: SCAN FOR DIAL and
- * BOUND DIAL tapped through the setlist's touch path, SEARCH's found list
- * and its bind question (wl_search.h), the pane's queue,
- * the panel's frame and `blec` glue (a model of panel_dial.c's order), the
- * controller (dial_ctl.h) and the hub (bleuart_hub.h) against scripted
- * peers (ble_sim.h): the Dial, and an IMU and a power node that are bound
- * and never answer.
+/**
+ * @file
+ * @brief SETUP > WIRELESS > DIAL from the glass to the link: SCAN FOR DIAL and
+ *         BOUND DIAL tapped through the setlist's touch path, SEARCH's found
+ *         list and its bind question (wl_search.h), the pane's queue, the
+ *         panel's frame and `blec` glue (a model of panel_dial.c's order), the
+ *         controller (dial_ctl.h) and the hub (bleuart_hub.h) against scripted
+ *         peers (ble_sim.h): the Dial, and an IMU and a power node that are
+ *         bound and never answer.
  *
  * The failures this is about: a tap that does nothing and says nothing, a
  * bind the controller refuses without a word, a bind that a stale settings

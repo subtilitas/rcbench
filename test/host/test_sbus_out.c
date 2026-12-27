@@ -1,6 +1,7 @@
-/*
- * The S.BUS output rendered by shared/outputs/out_render.c, over a fake of the
- * out_render_hw_*() calls that records every frame it is handed.
+/**
+ * @file
+ * @brief The S.BUS output rendered by shared/outputs/out_render.c, over a fake
+ *         of the out_render_hw_*() calls that records every frame it is handed.
  *
  * The fake's S.BUS pin keeps a frame in flight for SBUS_FRAME_US (3000us)
  * and refuses another until it ends.  It has no call that cuts a frame, as
@@ -47,7 +48,8 @@
 
 #include "dshot.h"
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "out_render.h"
 #include "outputs.h"
 #include "outputs_pages.h"

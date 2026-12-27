@@ -1,5 +1,5 @@
 /**
- * @file motor_logname.c
+ * @file
  * @brief RENAME LOG on MOTOR & ESC: the button in the strip row, the
  *        keyboard it opens for the label, and the request the panel's
  *        logger runs (motor_screen.h).

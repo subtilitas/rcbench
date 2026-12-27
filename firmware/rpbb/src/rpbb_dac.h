@@ -1,5 +1,5 @@
 /**
- * @file rpbb_dac.h
+ * @file
  * @brief The limit DAC of the rpbb board: MCP4728 at 60h on the PIO I2C
  *        bus DSDA GPIO34 / DSCL GPIO35 (PIO0, 100kHz), its four trip
  *        levels and their read-back (rpbb_limits.h).

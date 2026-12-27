@@ -1,7 +1,9 @@
-/*
- * The servo node's page tunnel (firmware/node/main/servo_ble/node_srv_tun.c), with
- * the dispatch of RCNODE_OP_SRV_TUN (node_srv_frame.c) and the policy's
- * KEEPALIVE and STOP (node_srv_policy.c).
+/**
+ * @file
+ * @brief The servo node's page tunnel
+ *         (firmware/node/main/servo_ble/node_srv_tun.c), with the dispatch of
+ *         RCNODE_OP_SRV_TUN (node_srv_frame.c) and the policy's KEEPALIVE and
+ *         STOP (node_srv_policy.c).
  *
  * The failures this is about: a write the node judges through its own
  * operations (ARM, THROTTLE, CLEAR, PASS SOURCE, POWER, SUPPLY, the
@@ -16,7 +18,16 @@
 #include "greatest.h"
 
 #include "link_can.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_control.h"
+#include "link_pages_esc.h"
+#include "link_pages_hitec.h"
+#include "link_pages_kst.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_supply.h"
+#include "link_pages_yge.h"
 #include "node_srv_frame.h"
 #include "node_srv_policy.h"
 #include "node_srv_tun.h"

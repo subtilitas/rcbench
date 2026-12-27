@@ -5,6 +5,7 @@
 import type { Catalogue, Lang, Setup, SignalClass } from '../../contract.ts';
 import { drawing, sample } from '../draw/svg.ts';
 
+/** A function that draws the wiring picture of a setup in a language as SVG text. */
 export type Diagram = (setup: Setup, catalogue: Catalogue, lang: Lang) => string;
 
 /** The drawing the PDF shows. Another drawing module replaces `drawing` here. */

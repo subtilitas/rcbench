@@ -1,6 +1,7 @@
-/*
- * The IOmcu's drawing of its board against the panel's catalogue, and
- * on a canvas.
+/**
+ * @file
+ * @brief The IOmcu's drawing of its board against the panel's catalogue, and on
+ *         a canvas.
  *
  * The drawing under test is the one the IOmcu image carries
  * (firmware/iomcu/src/board_drawing_rp2350_can.c, generated from the
@@ -25,7 +26,10 @@
 #include "link_artxfer.h"
 #include "link_crc.h"
 #include "link_drawing.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_artwork.h"
+#include "link_pages_pins.h"
 #include "out_bind.h"
 
 /* firmware/iomcu/src/board_drawing_rp2350_can.c */

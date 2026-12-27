@@ -1,5 +1,6 @@
-/*
- * The accelerometer's 6-position calibration (shared/bench/acc_cal.c).
+/**
+ * @file
+ * @brief The accelerometer's 6-position calibration (shared/bench/acc_cal.c).
  *
  * The failures this is about: an offset or scale solved from the wrong
  * pair of faces, a face held on the wrong side accepted, a face held

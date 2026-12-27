@@ -29,7 +29,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
 #include "supply_page.h"
 
 #ifdef __cplusplus

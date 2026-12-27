@@ -433,6 +433,9 @@ def pixels(im) -> tuple[int, int, int, int, list[list[tuple[int, int]]]]:
         its rows, each pixel an (alpha 0 to 15, RGB565) pair.  The colour of
         an opaque pixel is plain RGB565, of a partly covered one RGB565
         premultiplied by its alpha, of a transparent one 0.
+
+    Raises:
+        ValueError: No pixel of the pose is covered.
     """
     wi, hi = im.size
     data = im.load()

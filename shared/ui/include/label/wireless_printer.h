@@ -106,7 +106,7 @@ const char *wireless_printer_job_word(const print_view_t *v, char *buf,
 
 /**
  * @brief Whether a printer is bound: SETUP's address is one.
- * @return true then.
+ * @return true when a printer is bound.
  */
 bool wireless_printer_bound(void);
 
@@ -122,7 +122,7 @@ void wireless_printer_name(char *out, size_t n);
  *        WL_PRINTED_MAX ids whose label ended DONE, whichever servo was
  *        active then.
  * @param id The id; NULL is none.
- * @return true then.
+ * @return true when a label of @p id printed this session.
  */
 bool wireless_printer_printed(const char *id);
 
@@ -168,8 +168,8 @@ void wireless_printer_refusal_word(const prn_entry_t *e, char *out, size_t n);
 
 /**
  * @brief The roll `prn_roll` names.
- * @param w_mm Receives its width, 0 when the setting names none.
- * @param h_mm Receives its height.
+ * @param w_mm Receives its width, mm, 0 when the setting names none.
+ * @param h_mm Receives its height, mm.
  */
 void wireless_printer_roll_of(uint8_t *w_mm, uint8_t *h_mm);
 

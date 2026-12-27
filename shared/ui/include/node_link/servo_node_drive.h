@@ -99,7 +99,7 @@ typedef struct {
 /**
  * @brief The page tunnel's snapshot of the node's IOmcu, each frame.
  * @param snap   The snapshot; NULL is none.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void servo_node_drive_set_snap(const rio_snap_t *snap, uint32_t now_ms);
 

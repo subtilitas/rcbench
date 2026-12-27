@@ -38,7 +38,7 @@ static servo_run_kind_t kind_now(void)
 }
 
 /** @brief Whether what the function's START begins is under way.
- *  @return true then */
+ *  @return true when what the function's START begins is under way */
 static bool goes_on(void)
 {
     if (prog_ready_shown()) {
@@ -48,7 +48,8 @@ static bool goes_on(void)
 }
 
 /** @brief Whether LIVE, SWEEP or RUDDER is ARMED or asks it: the button
- *         reads DISARM then and starts nothing.  @return true then */
+ *         reads DISARM then and starts nothing.
+ *  @return true when LIVE, SWEEP or RUDDER is ARMED or asks it */
 static bool drive_armed(void)
 {
     return drive_shown() && (s.gate.armed || s.gate.arm_asked);

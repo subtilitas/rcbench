@@ -10,7 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_status.h"
 #include "prog5v_box.h"
 #include "servo_active.h"
 #include "settings.h"
@@ -28,8 +28,8 @@
 
 /*
  * STOP is 168 x 48px (25.2 x 7.2mm) at the right edge of the band, from
- * x 850, sized for a thumb rather than for its label.  It is the only
- * control in the band, so no other control can be hit on the way to it.
+ * x 850, sized for a thumb rather than for its label.  Its press area runs
+ * to the edges of the glass above it and right of it (ui_band_stop_area()).
  */
 /** @brief STOP's width: 168px. */
 #define STOP_W 168
@@ -45,6 +45,12 @@ gfx_rect_t ui_band_stop_rect(void)
         (int16_t)(UI_BAND_H - 2 * STOP_M),
     };
     return r;
+}
+
+gfx_rect_t ui_band_stop_area(void)
+{
+    const gfx_rect_t r = ui_band_stop_rect();
+    return gfx_rect_make(r.x, 0, PANEL_W - r.x, r.y + r.h);
 }
 
 const char *ui_band_mode(bool link_up)
@@ -116,7 +122,8 @@ bool ui_band_safe_drives(const ui_bench_status_t *st)
 /**
  * @brief Whether the arm chip is the red badge: the bench ARMED, the servo
  *        node ARMED, or a latched STOP.
- * @param st The bench status.  @return true when it is.
+ * @param st The bench status.
+ * @return true when the arm chip is the red badge.
  */
 static bool armed_badge(const ui_bench_status_t *st)
 {
@@ -248,8 +255,8 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
  * meet without overlapping.  A label starts CHIP_INSET (22) px into its
  * chip, right of LINK's dot, and ends CHIP_PAD_R (4) px short of its right
  * edge, LINK's 16px and the supply's 8px.  The widest row, a clock of 10
- * hours or more, ARMED MOTOR, FEHLER 7F, BENCH and LINK in German, is 530px
- * and starts at x 272, right of MOTOR & ESC's home tag, the widest (test_nav_bubble
+ * hours or more, ARMED MOTOR, FEHLER 7F, BENCH and LINK in German, is 528px
+ * and starts at x 270, right of MOTOR & ESC's home tag, the widest (test_nav_bubble
  * measures every screen's), which ends at x 268.  The supply chip makes the
  * row longer than that; chips_layout() has what gives way to it.
  */
@@ -992,7 +999,7 @@ void ui_band_help_render(gfx_canvas_t *c, const ui_bench_status_t *st,
  *        its text.
  * @param st the bench's status
  * @param chip the chip
- * @param dot its dot's colour, 0 for none
+ * @param dot its dot's colour, UI_PILL_NO_DOT for none
  * @param fill its fill
  * @param ink its text colour: the theme's text, and on the bright fills of
  *        FAULT's warning, of HWSTOP and of the armed badge the dark text
@@ -1001,7 +1008,7 @@ void ui_band_help_render(gfx_canvas_t *c, const ui_bench_status_t *st,
 static void chip_look(const ui_bench_status_t *st, ui_band_chip_t chip,
                       gfx_color_t *dot, gfx_color_t *fill, gfx_color_t *ink)
 {
-    *dot  = 0;
+    *dot  = UI_PILL_NO_DOT;
     *fill = ui_theme_color(UI_C_PANEL_SUNK);
     *ink  = ui_theme_color(UI_C_TEXT);
     switch (chip) {

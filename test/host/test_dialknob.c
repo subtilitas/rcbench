@@ -1,5 +1,6 @@
-/*
- * The Dial's packet codec (protocols/dialknob).
+/**
+ * @file
+ * @brief The Dial's packet codec (protocols/dialknob).
  *
  * The failures this is about: a field read from the wrong byte or with the
  * wrong sign, a field past its range taken for a value, a packet of a wrong

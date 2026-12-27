@@ -1,6 +1,7 @@
-/*
- * Moving one pin from the protocol that holds it to another
- * (shared/outputs/out_bind_take.c).
+/**
+ * @file
+ * @brief Moving one pin from the protocol that holds it to another
+ *         (shared/outputs/out_bind_take.c).
  *
  * Under test: a move keeps every slot and every channel number and changes
  * the moved slot's driver, rate and role only; the last pin of a protocol
@@ -20,7 +21,8 @@
 
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "out_bind_take.h"
 #include "out_pwm_map.h"

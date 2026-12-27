@@ -1,5 +1,6 @@
-/*
- * Release-candidate versions: MAJOR.MINOR.PATCH-rcN, N 1 to 255.
+/**
+ * @file
+ * @brief Release-candidate versions: MAJOR.MINOR.PATCH-rcN, N 1 to 255.
  *
  * The failure under test is a version that is read, ordered or written
  * wrong: an rc out of form taken ("rc0", "rc256", "rc01", "-RC1", "rc1"

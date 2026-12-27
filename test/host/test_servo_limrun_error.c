@@ -1,5 +1,6 @@
-/*
- * The limit run's errors switch an ARMED bench to SAFE.
+/**
+ * @file
+ * @brief The limit run's errors switch an ARMED bench to SAFE.
  *
  * Under test: a run ended on an error of the bench -- a sample at the 3.0A
  * ceiling, a clipped sample, 1.0A for 400ms, a window without the rail

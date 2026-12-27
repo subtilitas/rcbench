@@ -1,5 +1,5 @@
 /**
- * @file log_compare_int.h
+ * @file
  * @brief LOGS' comparison of up to 4 files of one kind: the slots, the
  *        COMPARE panel and its choice list of files, and what
  *        log_compare.c (the slots, the loads, the scales and the touches)

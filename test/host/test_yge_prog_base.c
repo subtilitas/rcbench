@@ -1,12 +1,15 @@
-/*
- * A draft of programming for YGE ESCs carries the read copy it was made from
- * (shared/bench/yge_prog.c, yge_prog_file.c): a draft of an earlier read is
- * refused on the panel; one the panel has not yet seen to be stale goes with
- * its own read number and CRC and the IOmcu refuses it, with no frame to the
- * ESC; a loaded file's draft ends with the next read copy.
+/**
+ * @file
+ * @brief A draft of programming for YGE ESCs carries the read copy it was made
+ *         from (shared/bench/yge_prog.c, yge_prog_file.c): a draft of an
+ *         earlier read is refused on the panel; one the panel has not yet seen
+ *         to be stale goes with its own read number and CRC and the IOmcu
+ *         refuses it, with no frame to the ESC; a loaded file's draft ends with
+ *         the next read copy.
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_yge.h"
 #include "yge_prog_int.h"
 #include "yge_prog_rig.h"
 

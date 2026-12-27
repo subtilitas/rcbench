@@ -1,9 +1,11 @@
-/*
- * The S.BUS scale of the pass-through (link 4.56): the IOmcu's page
- * (shared/outputs/rx_pass.c) decodes in the scale ENABLE bits 1 to 2 name and
- * reads it back; the panel's end (shared/bench/rx_pass_link.c) takes the
- * scale shown on RECEIVER, writes it only to an IOmcu of 4.56 or later,
- * compares the read-back with the ask, and ends the ask when either changes.
+/**
+ * @file
+ * @brief The S.BUS scale of the pass-through (link 4.56): the IOmcu's page
+ *         (shared/outputs/rx_pass.c) decodes in the scale ENABLE bits 1 to 2
+ *         name and reads it back; the panel's end (shared/bench/rx_pass_link.c)
+ *         takes the scale shown on RECEIVER, writes it only to an IOmcu of 4.56
+ *         or later, compares the read-back with the ask, and ends the ask when
+ *         either changes.
  *
  * Under test, the IOmcu: every scale decodes a transmitter's counts to the
  * pulses of protocols/sbus; ENABLE reads back as written; the refusals (a
@@ -24,6 +26,10 @@
 
 #include "greatest.h"
 
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
+#include "link_version.h"
 #include "link_window.h"
 #include "rx_pass_link.h"
 #include "rx_pass_rig.h"

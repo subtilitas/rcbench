@@ -1,24 +1,32 @@
-/*
- * Every code the Hitec programmer's model (shared/bench/hitec_prog.c) turns
- * into a message, and its edges, by feeds written by hand: each refusal of
- * the page, each outcome kind and result, each answer of the link's task
- * that is not OK, a request without an outcome past HITEC_PROG_RUN_MS, an
- * ABORT before the command is taken, the command ids across 2^32 and the
- * operations refused in each state; a step its decoder refuses, an ABORT
- * of a step not handed out and of an OPEN on its way, a RELEASE the page
- * refuses, a link back after a loss, READ ALL on a stopped port and a
- * CLEAR given up; a command unanswered for 2s with no gate and with its
- * pass claimed, the last port and pin and one past them, an ABORT with
- * nothing out.  On the loopback of hitec_prog_rig.h:
- * the session's failures (no D series servo, no classic servo, a wrong
- * entry, a read with a wrong sum on every try), an OPEN cut by a stop, a CLEAR refused UNSAFE and
- * a CLEAR that enters again after the supply went off, the port closed or
- * taken by another writer under the model, and LEAVE of a servo that never
- * entered.
+/**
+ * @file
+ * @brief Every code the Hitec programmer's model (shared/bench/hitec_prog.c)
+ *         turns into a message, and its edges, by feeds written by hand: each
+ *         refusal of the page, each outcome kind and result, each answer of the
+ *         link's task that is not OK, a request without an outcome past
+ *         HITEC_PROG_RUN_MS, an ABORT before the command is taken, the command
+ *         ids across 2^32 and the operations refused in each state; a step its
+ *         decoder refuses, an ABORT of a step not handed out and of an OPEN on
+ *         its way, a RELEASE the page refuses, a link back after a loss, READ
+ *         ALL on a stopped port and a CLEAR given up; a command unanswered for
+ *         2s with no gate and with its pass claimed, the last port and pin and
+ *         one past them, an ABORT with nothing out.
+ *
+ * On the loopback of hitec_prog_rig.h: the session's failures (no D series
+ * servo, no classic servo, a wrong entry, a read with a wrong sum on every
+ * try), an OPEN cut by a stop, a CLEAR refused UNSAFE and a CLEAR that enters
+ * again after the supply went off, the port closed or taken by another writer
+ * under the model, and LEAVE of a servo that never entered.
+ *
+ *
+ * A command unanswered for 2000ms (HITEC_PROG_START_MS) is held with no gate
+ * and with its pass claimed.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_prog_rig.h"
+#include "link_pages_hitec.h"
+#include "link_pages_prog.h"
 
 /* --------------------------------------------------------- by hand */
 

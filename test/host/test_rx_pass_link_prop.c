@@ -1,7 +1,9 @@
-/*
- * The panel's ENABLE of RX_PASS (rx_pass_link.c) over random interleavings of
- * ON, OFF, stop edges, a lost request, a lost answer, lost reads and the
- * IOmcu's cut and bus flags, against the IOmcu's page (rx_pass.c).
+/**
+ * @file
+ * @brief The panel's ENABLE of RX_PASS (rx_pass_link.c) over random
+ *         interleavings of ON, OFF, stop edges, a lost request, a lost answer,
+ *         lost reads and the IOmcu's cut and bus flags, against the IOmcu's
+ *         page (rx_pass.c).
  *
  * Invariants:
  * - ENABLE 1 is written only while the ask is ON, never for an ON that a stop
@@ -23,6 +25,8 @@
 
 #include "greatest.h"
 
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
 #include "link_window.h"
 #include "rx_pass_link.h"
 #include "rx_pass_rig.h"

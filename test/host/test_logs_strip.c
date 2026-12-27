@@ -1,5 +1,5 @@
 /**
- * @file test_logs_strip.c
+ * @file
  * @brief The LOGS tile's strip: one tile, two screens.  Tabs change screen,
  *        the home tag of each goes to the menu, a level under the first takes
  *        no tab.  LOGS' WI-FI button: where it sits, what takes no press on
@@ -8,6 +8,14 @@
  * Coverage: logs_strip.c, the strip's calls in log_viewer_events.c and
  * files_events.c, the footer's WI-FI button, FILES' way back to LOGS from a
  * report.
+ *
+ * Drives the LOGS tile's strip through the router: each tab and the home tag
+ * of each screen, a press slid off, cancelled or a second contact's, no tab
+ * over a level below the first (a file's views, a box, a keyboard, the viewer,
+ * the editor, a job), ARMED, a CSV from FILES to LOGS, a report from LOGS to
+ * FILES' viewer and back, and LOGS' WI-FI button: its way to WI-FI and back, a
+ * press slid off, cancelled or a second contact's, none under the DELETE
+ * question or a file's views, its label in both languages.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -262,7 +270,6 @@ TEST_CASE(the_home_tag_of_each_tab_goes_to_the_menu_whichever_opened_it)
             tab(to);
             CHECK_EQ(ui_router_current(), screens[to]);
             CHECK_EQ(ui_router_parent(screens[to]), SCREEN_OVERVIEW);
-            CHECK(!settings_screen_opens(screens[to]));
             tag();
             CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
         }

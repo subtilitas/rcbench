@@ -5,6 +5,7 @@
 import { type Poly, type Pt, area, snap } from './geom.ts';
 import { triangulate } from './triangulate.ts';
 
+/** A point or a direction in space: x, y and z in mm. */
 export type V3 = readonly [number, number, number];
 
 /** A planar face: an outer loop that runs counter-clockwise seen from outside, then the inner loops clockwise. */
@@ -13,6 +14,7 @@ export interface Face {
   loops: V3[][];
 }
 
+/** A pocket of the slab: its outline in the plan and its depth below the top in mm. */
 export interface Pocket {
   /** The pocket's outline in the slab's plan, counter-clockwise. */
   poly: Poly;
@@ -85,6 +87,7 @@ export function buildSlab(w: number, l: number, h: number, pockets: readonly Poc
   return faces;
 }
 
+/** A triangle of the surface by its three corners. */
 export interface Tri { a: V3; b: V3; c: V3 }
 
 /** Triangles of every face, counter-clockwise seen from outside. */

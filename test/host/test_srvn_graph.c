@@ -1,5 +1,5 @@
 /**
- * @file test_srvn_graph.c
+ * @file
  * @brief SERVO NODE's traces (shared/ui/servo_node/srvn_graph.c) and the stream's
  *        packet ring (srv_win_next()).
  *

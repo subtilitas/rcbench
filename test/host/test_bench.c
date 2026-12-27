@@ -1,6 +1,7 @@
-/*
- * The bench model: the fixed-point wire form of bench_state, and a simulator
- * that declares its output as simulated.
+/**
+ * @file
+ * @brief The bench model: the fixed-point wire form of bench_state, and a
+ *         simulator that declares its output as simulated.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -10,7 +11,7 @@
 #include "greatest.h"
 
 #include "bench_state.h"
-#include "link_pages.h"
+#include "link_pages_bench.h"
 #include "telemetry_sim.h"
 
 /* ----------------------------------------------------------- the wire form */

@@ -118,7 +118,7 @@ bool screen_dim_touch(screen_dim_t *d, const touch_event_t *evt,
         /* A DOWN is a new contact: whatever this id named before is over. */
         held_drop(d, id);
         const bool on_stop =
-            stop_live && gfx_rect_contains(ui_band_stop_rect(), evt->point.x,
+            stop_live && gfx_rect_contains(ui_band_stop_area(), evt->point.x,
                                            evt->point.y);
         /* A bench that is not idle is lit in this frame whatever the
          * last step left: nothing it drives waits for a second press. */

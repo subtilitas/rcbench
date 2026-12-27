@@ -1,5 +1,5 @@
 /**
- * @file test_keypad_rows_kst.c
+ * @file
  * @brief The servo programmer's keypads (KST and Chaservo) held to
  *        keypad_rows_rig.h's four rules: every number field of TUNE, PULSE
  *        and FAILSAFE on a servo read, and MORE's programming voltage,

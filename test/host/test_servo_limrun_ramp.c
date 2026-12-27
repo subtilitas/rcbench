@@ -1,5 +1,6 @@
-/*
- * The limit run's moves by the ramp (servo_ramp.h).
+/**
+ * @file
+ * @brief The limit run's moves by the ramp (servo_ramp.h).
  *
  * Under test, on the rig of servo_limrun_rig.h: no pulse of a whole run lies
  * more than 25us from the one before; a FOUND, FREE and PASS run returns to

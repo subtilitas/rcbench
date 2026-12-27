@@ -1,5 +1,5 @@
 /**
- * @file upd_settings_int.h
+ * @file
  * @brief UPDATES' SETTINGS list (upd_settings.c), private to upd_screen.c
  *        and upd_settings.c.
  *

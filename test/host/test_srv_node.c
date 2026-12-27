@@ -1,6 +1,8 @@
-/*
- * The servo node's controller on the panel (srv_node.h): the servo role's
- * handler on the rcnode central, over a scripted host stack and node.
+/**
+ * @file
+ * @brief The servo node's controller on the panel (srv_node.h): the servo
+ *         role's handler on the rcnode central, over a scripted host stack and
+ *         node.
  *
  * The failures this is about: a KEEPALIVE sent while the panel is not
  * alive, or without STOP while it stands stopped (the node's heartbeat

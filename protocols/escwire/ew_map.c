@@ -1,5 +1,5 @@
 /**
- * @file ew_map.c
+ * @file
  * @brief The lookups over the field tables, and the text of a value; see
  *        ew_map.h.
  *

@@ -39,6 +39,13 @@
 #include "iomcu_pins.h"
 #include "la_hw.h"
 #include "link_control.h"
+#include "link_page_ids.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_la.h"
+#include "link_pages_status.h"
+#include "link_pages_update.h"
+#include "link_version.h"
 #include "loop_watch.h"
 #include "rcbench_version.h"
 #include "reset_cause.h"
@@ -259,7 +266,7 @@ static void loop_watch_feed_window(void)
 /**
  * @brief Whether flash may not be written now: never, nothing here drives.
  *
- * @return false
+ * @return true when flash may not be written now
  */
 static bool flash_busy(void)
 {

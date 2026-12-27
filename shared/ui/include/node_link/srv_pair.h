@@ -54,7 +54,7 @@ typedef struct {
  *        (RCNODE_T_SRV_PW) while it is younger than SRV_STALE_MS (500ms):
  *        0 and PAIR_PW_STATE_NONE without one.
  * @param c      The controller; NULL gives a node that is not up.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param out    Receives it; NULL does nothing.
  */
 void srv_pair_node(srv_node_t *c, uint32_t now_ms, pair_node_t *out);
@@ -91,7 +91,7 @@ void srv_pair_ask_need(const srv_pair_asks_t *asks, pair_need_t *out);
  * @param act        The pair's actions; only the node's are taken.
  * @param safe_asked Another caller asked SAFE since the batch was made:
  *                   its ARM, ACCEPT and ON are dropped.
- * @param now_ms     The clock.
+ * @param now_ms     The clock, ms.
  */
 void srv_pair_own(srv_node_t *c, srv_pair_seen_t *seen, const pair_act_t *act,
                   bool safe_asked, uint32_t now_ms);

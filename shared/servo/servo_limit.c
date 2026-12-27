@@ -160,7 +160,8 @@ static bool advance(servo_limit_t *lf)
  * @param cfg    The search's settings.
  * @param avg_a  The position's average current, A.
  * @param free_a The free current it is held to, A.
- * @return true when it does.
+ * @return true when a position's current lies above the knee over a free
+ *         current.
  */
 static bool over_knee(const servo_limit_cfg_t *cfg, float avg_a, float free_a)
 {

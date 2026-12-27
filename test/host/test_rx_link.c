@@ -1,11 +1,14 @@
-/*
- * The receiver bus from the byte stream to the screen's feed: S.BUS frames
- * become the characters of the IOmcu's line (events with their 1us stamps),
- * go through rx_port.c (the page, its bursts, records and blocks), through
- * a link exchange to rx_link.c and the S.BUS decoder behind rxbus.h, and
- * come out as the feed the RECEIVER screen draws.  One pass of the IOmcu is
- * 1ms; the panel's service runs every 5ms.  Timeouts are in ms at their
- * limits.
+/**
+ * @file
+ * @brief The receiver bus from the byte stream to the screen's feed: S.BUS
+ *         frames become the characters of the IOmcu's line (events with their
+ *         1us stamps), go through rx_port.c (the page, its bursts, records and
+ *         blocks), through a link exchange to rx_link.c and the S.BUS decoder
+ *         behind rxbus.h, and come out as the feed the RECEIVER screen draws.
+ *
+ * One pass of the IOmcu is 1ms; the panel's service runs every 5ms.  Timeouts
+ * are in ms at their limits.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,6 +19,8 @@
 #include "rx_link_rig.h"
 
 #include "instruments_spots.h"
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
 #include "rxbus_auto.h"
 
 #define fresh() rig_fresh(RXBUS_SBUS)

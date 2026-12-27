@@ -1,5 +1,5 @@
 /**
- * @file esc_stick_settings.c
+ * @file
  * @brief ESC STICK's SETTINGS list (ui_setlist.h), opened by the footer's
  *        SETTINGS on a profile's page: the 14 settings of SET_CAT_STICK,
  *        the supply's two under SUPPLY and the twelve of the beeps'

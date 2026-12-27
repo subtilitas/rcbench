@@ -19,7 +19,7 @@
 
 #include "i2c_txq.h"
 #include "i2c_txq_block.h"
-#include "link_pages.h"
+#include "link_pages_sense.h"
 #include "sense_txq.h"
 
 /* The sensor bus's timing is the queue's: each figure sense_i2c.h names is

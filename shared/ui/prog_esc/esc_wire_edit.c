@@ -16,7 +16,7 @@
 
 #include "esc_wire_int.h"
 #include "esc_wire_node.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
 #include "port_name.h"
 #include "settings.h"
 #include "supply_screen.h"
@@ -619,7 +619,7 @@ void ewp_connect_row(int row)
  * @brief Whether a change to @p to is one the warning names.
  * @param flags The field's or key's EW_FF_*.
  * @param to    The new value.
- * @return true then.
+ * @return true when a change to @p to is one the warning names.
  */
 static bool warns_on(uint8_t flags, int to)
 {

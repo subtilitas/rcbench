@@ -1,6 +1,8 @@
-/*
- * The bench logic analyser's (LA) PIO (programmable input/output) programs,
- * run on the host (protocols/la/rp2350/la_edge.pio, la_raw.pio).
+/**
+ * @file
+ * @brief The bench logic analyser's (LA) PIO (programmable input/output)
+ *         programs, run on the host (protocols/la/rp2350/la_edge.pio,
+ *         la_raw.pio).
  *
  * The programs are assembled here from their source by a small assembler
  * for the instructions they use, and run by a cycle-counting model of one

@@ -1,5 +1,5 @@
 /**
- * @file node_ui.h
+ * @file
  * @brief The parts of the ES3C28P nodes' screens that every role shares:
  *        the colours, the key face, the boot splash and the foot row of
  *        buttons.  Pure C, under the host suite (test_node_setup,

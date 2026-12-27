@@ -1,5 +1,5 @@
 /**
- * @file pin_take.c
+ * @file
  * @brief OUTPUTS' question card for moving a pin another protocol holds.
  *        See pin_take.h.
  *

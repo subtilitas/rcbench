@@ -1,5 +1,5 @@
 /**
- * @file node_vmodel.c
+ * @file
  * @brief The power node's values without a screen (node_vmodel.h).
  *
  * SPDX-License-Identifier: MIT

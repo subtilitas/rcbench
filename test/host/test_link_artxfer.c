@@ -1,5 +1,6 @@
-/*
- * Assembling a board drawing out of the blocks the link carries it in.
+/**
+ * @file
+ * @brief Assembling a board drawing out of the blocks the link carries it in.
  *
  * The failure under test is not a slow transfer, it is a quiet one: a block
  * lost and skipped, or a reply for a block other than the one asked for,
@@ -14,7 +15,7 @@
 
 #include "link_artxfer.h"
 #include "link_crc.h"
-#include "link_pages.h"
+#include "link_pages_artwork.h"
 
 /* A payload small enough to hold here and big enough to need several
  * blocks: 240 bytes is three full blocks of 62 and a part one.  The

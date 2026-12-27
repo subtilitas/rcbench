@@ -1,5 +1,6 @@
-/*
- * The limit run's rig for a Hitec servo, for test_servo_limrun_hitec.c.
+/**
+ * @file
+ * @brief The limit run's rig for a Hitec servo, for test_servo_limrun_hitec.c.
  *
  * The rig: servo_sim's servo on a surface with stops at 1150 and 1880us;
  * the horn where the run's model puts it -- linear from NEUTRAL 1500us to

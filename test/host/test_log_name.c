@@ -1,9 +1,10 @@
-/*
- * Run log names by writer: ATESTnnn for the AUTOMATIC TEST, LIMITnnn for a
- * LIMIT RUN's report, SERVOnnn and MOTORnnn for an ARMED run by the screen
- * that armed it, SUPPLnnn for a supply run; BENCHnnn and ESCnnn of
- * firmware 0.21.0 and older read back; one number series across all 7 in a
- * folder.
+/**
+ * @file
+ * @brief Run log names by writer: ATESTnnn for the AUTOMATIC TEST, LIMITnnn for
+ *         a LIMIT RUN's report, SERVOnnn and MOTORnnn for an ARMED run by the
+ *         screen that armed it, SUPPLnnn for a supply run; BENCHnnn and ESCnnn
+ *         of firmware 0.21.0 and older read back; one number series across all
+ *         7 in a folder.
  *
  * The panel's logger (firmware/panel/main/panel_log.c) and its card side
  * (panel_card.c) are firmware and not in this suite; log_take.c's loop over

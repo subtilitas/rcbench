@@ -12,7 +12,8 @@
 #include <stddef.h>
 #include <stdio.h>
 
-#include "link_pages.h"
+#include "link_pages_status.h"
+#include "link_version.h"
 
 /**
  * @brief The shortfall that counts as a fault: fewer replies than 9/10 of the

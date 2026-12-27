@@ -153,7 +153,7 @@ void imu_sensor_rebind(imu_sensor_t *s);
  * @param s      The sensor, not NULL.
  * @param b      The bytes, not NULL.
  * @param n      Their count.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void imu_sensor_feed(imu_sensor_t *s, const uint8_t *b, size_t n,
                      uint32_t now_ms);
@@ -172,7 +172,7 @@ void imu_sensor_feed(imu_sensor_t *s, const uint8_t *b, size_t n,
  *        whose start is cut fails, and one whose SAVE was not yet written
  *        ends UNSAVED.
  * @param s       The sensor, not NULL.
- * @param now_ms  The clock.
+ * @param now_ms  The clock, ms.
  * @param link_up The sensor's stream flows.
  */
 void imu_sensor_tick(imu_sensor_t *s, uint32_t now_ms, bool link_up);
@@ -183,7 +183,7 @@ void imu_sensor_tick(imu_sensor_t *s, uint32_t now_ms, bool link_up);
  *        link can send: then the command before was written, and a
  *        calibration whose SAVE it was ends DONE.
  * @param s      The sensor, not NULL.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param out    Takes WIT_CMD_LEN bytes.
  * @return true when @p out holds a command.
  */
@@ -194,7 +194,7 @@ bool imu_sensor_next(imu_sensor_t *s, uint32_t now_ms,
  * @brief Start CALIBRATE: unlock and CALSW 1 queued, IMU_CAL_MS to run.
  * @param s       The sensor, not NULL.
  * @param link_up The sensor's stream flows.
- * @param now_ms  The clock.
+ * @param now_ms  The clock, ms.
  * @return false while not connected or while a calibration runs.
  */
 bool imu_sensor_calibrate(imu_sensor_t *s, bool link_up, uint32_t now_ms);
@@ -210,7 +210,7 @@ void imu_sensor_unzero(imu_sensor_t *s);
  * @brief Whether the sensor leaves the link alone: no calibration runs and
  *        no command waits to go out.
  * @param s The sensor, not NULL.
- * @return Whether it does.
+ * @return True when the sensor leaves the link alone.
  */
 bool imu_sensor_quiet(const imu_sensor_t *s);
 

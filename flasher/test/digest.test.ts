@@ -1,3 +1,5 @@
+// The digests: MD5 against the RFC 1321 vectors, SHA-256 against Web Crypto and the padding of an image to 4 bytes.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

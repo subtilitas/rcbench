@@ -1,5 +1,5 @@
 /**
- * @file test_servo_ask.c
+ * @file
  * @brief servo_ask.h on its own: the first move's pulse, the change of the
  *        angle round the circle and by axis, what a servo read differs in,
  *        the order of the families, and an ask's 30s over a clock wrap.

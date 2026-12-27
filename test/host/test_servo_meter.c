@@ -1,5 +1,5 @@
 /**
- * @file test_servo_meter.c
+ * @file
  * @brief What the servo screen repaints when the meter changes or a window comes:
  * the row, the line, the plot, the link loss and the point of each window.
  *

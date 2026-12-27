@@ -4,12 +4,15 @@
 
 /** log_info_t: each key and the most bytes its value keeps. */
 export const INFO_KEYS = { dut: 23, note: 23, date: 16, fw: 15, servo: 19, meter: 19, angle: 11, id: 23 } as const;
+/** A key of the `info` cell. */
 export type InfoKey = keyof typeof INFO_KEYS;
+/** The `info` cell of a run: the text of each key. */
 export type Info = Record<InfoKey, string>;
 
 /** The column the cell stands in. */
 export const INFO_HEAD = 'info';
 
+/** An `info` with every key empty. */
 export const emptyInfo = (): Info => ({ dut: '', note: '', date: '', fw: '', servo: '', meter: '', angle: '', id: '' });
 
 /** escaped(): a byte the writer writes as `_`. */

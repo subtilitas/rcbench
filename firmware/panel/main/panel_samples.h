@@ -1,5 +1,5 @@
 /**
- * @file panel_samples.h
+ * @file
  * @brief main.c: the queues of samples from the control task to the render
  *        loop.
  *

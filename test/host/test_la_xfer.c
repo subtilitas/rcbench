@@ -1,8 +1,9 @@
-/*
- * A logic analyser capture fetched over the link: the panel's side
- * (la_xfer.c) against the IOmcu's pages (la_page.c), through link_host,
- * link_port, the CAN (Controller Area Network) frames and link_dev, on a
- * bus that loses chosen requests, chosen replies or frames at random.
+/**
+ * @file
+ * @brief A logic analyser capture fetched over the link: the panel's side
+ *         (la_xfer.c) against the IOmcu's pages (la_page.c), through link_host,
+ *         link_port, the CAN (Controller Area Network) frames and link_dev, on
+ *         a bus that loses chosen requests, chosen replies or frames at random.
  *
  * Under test: a fetch ends whole and matching its CRC (cyclic redundancy
  * check) wherever one transaction is lost; a link that stays lost stops the
@@ -25,6 +26,9 @@
 #include "link_crc.h"
 #include "link_dev.h"
 #include "link_host.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_la.h"
 #include "link_port.h"
 
 /* ------------------------------------------------------------ the source */

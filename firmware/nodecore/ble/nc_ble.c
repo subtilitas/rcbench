@@ -1,5 +1,5 @@
 /**
- * @file nc_ble.c
+ * @file
  * @brief The node core's Bluetooth LE peripheral (nc_ble.h): the skeleton
  *        node_ble.c and dial_ble.c each carried.
  *

@@ -1,5 +1,5 @@
 /**
- * @file node_bui_set.c
+ * @file
  * @brief SETUP's model for the bench-style screens (node_bui_int.h): the
  *        hub's tiles per role, their rows, the rows' values and choices,
  *        the keypad's and the keyboard's takes, the changes UNSAVED

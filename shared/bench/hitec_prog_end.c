@@ -10,6 +10,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_prog_int.h"
+#include "link_pages_hitec.h"
 
 bool hitec_prog_cmd_late(const hitec_prog_cmd_t *c, uint32_t errors, uint32_t offs)
 {

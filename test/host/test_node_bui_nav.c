@@ -1,12 +1,15 @@
-/*
- * The round node's bench-style screens' navigation
- * (firmware/node/main/screen/node_bui*.c): every tap goes through a target the
- * page on screen shows.  The boot screen's SETUP, the only way into SETUP,
- * offered for the 10s whether a panel is linked or not; SETUP to every
- * tile, every row, its popup list, keypad or keyboard and back; SAVE and
- * the leave with UNSAVED CHANGES; the idle that ends SETUP and the link
- * that does not; CALIBRATE's steps; ZERO, always on the ANGLE home; MAX/MIN
- * and RESET; the pages of a long list.
+/**
+ * @file
+ * @brief The round node's bench-style screens' navigation
+ *         (firmware/node/main/screen/node_bui*.c): every tap goes through a
+ *         target the page on screen shows.
+ *
+ * The boot screen's SETUP, the only way into SETUP, offered for the 10s
+ * whether a panel is linked or not; SETUP to every tile, every row, its popup
+ * list, keypad or keyboard and back; SAVE and the leave with UNSAVED CHANGES;
+ * the idle that ends SETUP and the link that does not; CALIBRATE's steps;
+ * ZERO, always on the ANGLE home; MAX/MIN and RESET; the pages of a long list.
+ *
  *
  * The failures this is about: a screen without a way back; a value taken
  * on BACK; a SAVE that stores nothing or leaves the copy dirty; a leave

@@ -11,7 +11,7 @@
 #include "ui_text.h"
 #include "ui_setlist.h"
 
-#include "link_pages.h"
+#include "link_pages_status.h"
 #include "settings.h"
 #include "ui_screen.h"
 

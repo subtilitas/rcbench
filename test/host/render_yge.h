@@ -1,5 +1,5 @@
 /**
- * @file render_yge.h
+ * @file
  * @brief The views of programming for YGE ESCs for render_screen.c: the
  *        CONNECT page and its editors, the entry, BY HAND, every tab of a
  *        read ESC, an edit with its CHECK line, WRITE n VALUES held, the

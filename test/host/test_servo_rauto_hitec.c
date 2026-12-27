@@ -1,15 +1,19 @@
-/*
- * AUTO on RUDDER on a Hitec servo (shared/ui/servo_run/servo_rudder_auto_panel.c
- * through servo_limit_seam.c and the Hitec run seam hitec_panel_run.h):
- * a D series servo landed within the tolerance, a D series side whose
- * writes do not move it ending the run after 2 writes, a classic servo's
- * 8-bit cells kept within what the servo takes, and the D series save and
- * reboot inside a write's session, READY's SERVO and SUPPLY rows on
- * both families, and the 5.0V every session asks.  The bench is
- * hitec_limit_panel_rig.h,
- * the surface on the AS5600 at 0.06° a us of the horn, the stops at 700
- * and 2300us outside the travel; the targets 22°, MARGIN stored at 10%
- * and locked at 0% on a Hitec servo: 22° goals at 1000us and 2000us.
+/**
+ * @file
+ * @brief AUTO on RUDDER on a Hitec servo
+ *         (shared/ui/servo_run/servo_rudder_auto_panel.c through
+ *         servo_limit_seam.c and the Hitec run seam hitec_panel_run.h): a D
+ *         series servo landed within the tolerance, a D series side whose
+ *         writes do not move it ending the run after 2 writes, a classic
+ *         servo's 8-bit cells kept within what the servo takes, and the D
+ *         series save and reboot inside a write's session, READY's SERVO and
+ *         SUPPLY rows on both families, and the 5.0V every session asks.
+ *
+ * The bench is hitec_limit_panel_rig.h, the surface on the AS5600 at 0.06° a
+ * us of the horn, the stops at 700 and 2300us outside the travel; the targets
+ * 22°, MARGIN stored at 10% and locked at 0% on a Hitec servo: 22° goals at
+ * 1000us and 2000us.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

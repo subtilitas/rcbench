@@ -1,11 +1,12 @@
-/*
- * The display node's graph screen without hardware
- * (firmware/node/main/screen/node_gview.c).
+/**
+ * @file
+ * @brief The display node's graph screen without hardware
+ *         (firmware/node/main/screen/node_gview.c).
  *
  * The failures this is about: a value or a total written past its box or
  * with a space before its unit, -0.0A, a name that runs into the LIGHT
  * chip, a frame that redraws what did not change or a change that redraws
- * more than its part, a PEAK mark off its column, and a grid that skips
+ * more than its part, a tile whose digits reach its foot, a PEAK mark off its column, and a grid that skips
  * the axis' top.
  *
  * SPDX-License-Identifier: MIT
@@ -323,6 +324,71 @@ TEST_CASE(a_reading_draws_its_tile_on_its_colour_and_max_the_hottest)
     CHECK_STR_EQ(v.tot[2], "MAX 24C");
 }
 
+/**
+ * @brief The rows and columns of tile @p k, from its top left corner, that
+ *        differ from its face at or under row @p from.
+ * @param k    The tile.
+ * @param from The first row looked at.
+ * @param to   One past the last.
+ * @param box  Receives the box of what differs.
+ * @return Whether anything does.
+ */
+static bool tile_ink(int k, int from, int to, gfx_rect_t *box)
+{
+    const int x0 = NGV_TILE_X + k * NGV_TILE_P;
+    const gfx_color_t face = s_fb[(size_t)NGV_TILE_Y * 320u + (size_t)x0];
+    int l = NGV_TILE_W, r = -1, t = to, b = -1;
+    for (int y = from; y < to; ++y) {
+        for (int x = 0; x < NGV_TILE_W; ++x) {
+            if (s_fb[(size_t)(NGV_TILE_Y + y) * 320u + (size_t)(x0 + x)] != face) {
+                l = x < l ? x : l;
+                r = x > r ? x : r;
+                t = y < t ? y : t;
+                b = y;
+            }
+        }
+    }
+    *box = gfx_rect_make(l, t, r - l + 1, b - t + 1);
+    return b >= 0;
+}
+
+/*
+ * The digits and the screen's ground are both dark, so digits that reach
+ * the tile's last row read as cut.  Every reading the format can write, in
+ * each tile and language: 2px of the tile's face above and below the
+ * digits and 1px or more beside them.
+ */
+TEST_CASE(every_reading_stands_whole_inside_its_tile)
+{
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, s_fb, 320, 240, 0);
+    replay(1000);
+    for (int lang = 0; lang <= (int)RCNODE_LANG_DE; ++lang) {
+        s_m.lang = (uint8_t)lang;
+        ngv_view_t v;
+        ngv_view_init(&v);
+        for (int deg = -1000; deg <= 1000; ++deg) {
+            for (int k = 0; k < NGV_TILES; ++k) {
+                s_m.temp[k].ok = true;
+                s_m.temp[k].mdeg = deg * 1000;
+            }
+            (void)ngv_render(&v, &c, &s_m);
+            for (int k = 0; k < NGV_TILES; ++k) {
+                gfx_rect_t name, val;
+                if (!tile_ink(k, 0, 12, &name) || !tile_ink(k, 12, NGV_TILE_H, &val)
+                    || val.y - (name.y + name.h) < 2
+                    || val.y + val.h > NGV_TILE_H - 2
+                    || val.x < 1 || val.x + val.w > NGV_TILE_W - 1
+                    || name.x < 1 || name.x + name.w > NGV_TILE_W - 1) {
+                    T_FAIL("tile %d, language %d, %s: y %d to %d, x %d to %d", k,
+                           lang, v.tile[k], val.y, val.y + val.h, val.x, val.x + val.w);
+                    return;
+                }
+            }
+        }
+    }
+}
+
 int main(void)
 {
     RUN(cards_write_their_values_rounded_and_clamped);
@@ -335,5 +401,6 @@ int main(void)
     RUN(no_values_show_dashes_and_no_run_shows_zero_totals);
     RUN(tiles_take_the_mockups_colour_stops_and_write_whole_degrees);
     RUN(a_reading_draws_its_tile_on_its_colour_and_max_the_hottest);
+    RUN(every_reading_stands_whole_inside_its_tile);
     return test_summary("node_gview");
 }

@@ -1,5 +1,5 @@
 /**
- * @file test_help_guides.c
+ * @file
  * @brief SERVO's and SUPPLY's screen guide pages: what each state offers,
  * that every page fits its dock and marks controls in the live half, in
  * both languages and themes, SAFE and ARMED, and that no offered page's

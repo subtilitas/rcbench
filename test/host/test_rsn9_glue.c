@@ -1,7 +1,9 @@
-/*
- * Board 4's glue (shared/rsn9/rsn9_glue.c): the decisions the IOmcu's rsn9
- * image takes around its POWER page, rail controller and programming
- * sessions, on the board model of rsn9_fake.h with board 4's roles.
+/**
+ * @file
+ * @brief Board 4's glue (shared/rsn9/rsn9_glue.c): the decisions the IOmcu's
+ *         servo node(9x) image takes around its POWER page, rail controller and
+ *         programming sessions, on the board model of rsn9_fake.h with board
+ *         4's roles.
  *
  * Under test: a pin to its output; the active ports from OUTPUTS slots,
  * programming ports with a function and PASS-THROUGH; the session's
@@ -17,7 +19,9 @@
  */
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
 #include "rsn9_glue.h"
 #include "rsn9_pins.h"
 #include "rsn9_prog_rig.h"

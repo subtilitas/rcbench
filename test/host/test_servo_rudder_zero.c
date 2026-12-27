@@ -1,5 +1,5 @@
 /**
- * @file test_servo_rudder_zero.c
+ * @file
  * @brief SERVO's RUDDER task: the AS5600's zero kept across a restart
  *        (servo_rudder_panel.c, SET_RUDDER_ZERO_DEG and
  *        SET_RUDDER_ZERO_KEY), dropped with another source; an IMU zero

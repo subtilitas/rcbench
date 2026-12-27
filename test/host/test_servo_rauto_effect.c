@@ -1,6 +1,7 @@
-/*
- * AUTO end points (servo_rudder_auto.h): which register moves which side,
- * and writes held to their effect.
+/**
+ * @file
+ * @brief AUTO end points (servo_rudder_auto.h): which register moves which
+ *         side, and writes held to their effect.
  *
  * Under test: a Hitec D series servo set to CW has its registers known
  * from the read, LEFT END at 1000us; a side within the tolerance at its

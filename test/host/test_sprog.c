@@ -1,7 +1,8 @@
-/*
- * The servo programmers' frame (sprog.c): the presses, the row holds and
- * their due, the step keys' repeat, STOP from any contact, the tabs and
- * the editors' results, on the fake brand of sprog_rig.h.
+/**
+ * @file
+ * @brief The servo programmers' frame (sprog.c): the presses, the row holds and
+ *         their due, the step keys' repeat, STOP from any contact, the tabs and
+ *         the editors' results, on the fake brand of sprog_rig.h.
  *
  * Every press kind: a tap acts on its release inside the control, by the
  * view at the release; a hold is due on the tick after it completes and a

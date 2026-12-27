@@ -22,7 +22,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
 #include "rxbus.h"
 
 #ifdef __cplusplus

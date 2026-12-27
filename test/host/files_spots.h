@@ -1,5 +1,5 @@
 /**
- * @file files_spots.h
+ * @file
  * @brief Where a finger lands on FILES, in the screen's own coordinates
  *        (the body under the band), mirrored from files_int.h.
  *

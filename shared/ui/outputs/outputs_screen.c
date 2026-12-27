@@ -13,7 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "outputs_node.h"
 #include "pin_take.h"
 #include "rx_pass_map.h"
@@ -108,8 +108,8 @@ uint32_t outputs_screen_revision(void)
 static void drop_clear_hold(void)
 {
     ui_hold_reset(&s.clear);
-    if (s.hit_kind == HIT_CLEAR) {
-        s.hit_kind = HIT_NONE;
+    if (s.press.hit == HIT_CLEAR) {
+        ui_press_drop(&s.press);
     }
 }
 
@@ -210,8 +210,8 @@ void outputs_screen_set_reading(const bind_reading_t *r)
     s.read = r->state;
     /* A press begun while the binding could be edited does not act on its
      * release, and a hold on UNBIND ALL PINS ends where its state does. */
-    if (s.hit_kind == HIT_CELL) {
-        s.hit_kind = HIT_NONE;
+    if (s.press.hit == HIT_CELL) {
+        ui_press_drop(&s.press);
     }
     if (s.read != BIND_READ_ODD) {
         drop_clear_hold();
@@ -385,7 +385,7 @@ static gfx_rect_t copy_bounds(void)
  * @param r the rectangle; its right and bottom edges are outside
  * @param x the column
  * @param y the line
- * @return true when it does
+ * @return true when (@p x, @p y) lies in @p r
  */
 static bool inside(gfx_rect_t r, int x, int y)
 {
@@ -442,7 +442,7 @@ void outputs_screen_set_board_view(bool board)
         rx_pick_close();
         copy_pick_close();
         s.open = false;
-        s.hit_kind = HIT_NONE;
+        ui_press_drop(&s.press);
         outputs_port_set_view(board);
         outputs_screen_invalidate();
         ou_touched();
@@ -453,6 +453,7 @@ void outputs_screen_set_board_view(bool board)
 static void reset(void)
 {
     memset(&s, 0, sizeof(s));
+    ui_press_drop(&s.press);
     outbind_init(&s.bind);
     s.confirmed = s.bind;
     s.read = BIND_READ_OK;
@@ -477,7 +478,7 @@ static void reset(void)
 static void enter(void)
 {
     s.open = false;
-    s.hit_kind = HIT_NONE;
+    ui_press_drop(&s.press);
     ui_hold_reset(&s.clear);
     outputs_port_open();
 }
@@ -487,6 +488,7 @@ static void leave(void)
 {
     s.open = false;
     drop_clear_hold();
+    ui_press_drop(&s.press);
     outputs_port_cancel();
     pin_take_close();
     rx_pick_close();
@@ -518,7 +520,7 @@ static bool back(void)
         return outputs_port_back();   /* the entry's FUNCTION list */
     }
     s.open = false;
-    s.hit_kind = HIT_NONE;
+    ui_press_drop(&s.press);
     ou_touched();
     return true;
 }
@@ -552,13 +554,13 @@ static void tick(float dt_s)
         ui_hold_flash_step(&s.clear, dt_s);
         ou_touched();      /* the flash's frames */
     }
-    if (s.hit_kind != HIT_CLEAR) {
+    if (s.press.hit != HIT_CLEAR) {
         return;
     }
     if (!ou_clear_offered()) {
         /* The key went: the press with it, a flash under way runs on. */
         ui_hold_spend(&s.clear);
-        s.hit_kind = HIT_NONE;
+        ui_press_drop(&s.press);
         ou_touched();
         return;
     }
@@ -636,7 +638,7 @@ static void event(const touch_event_t *evt)
          || copy_pick_open_in(COPY_PICK_GRID))
         && outputs_port_stop_press(evt)) {
         s.open = false;
-        s.hit_kind = HIT_NONE;
+        ui_press_drop(&s.press);
         pin_take_close();
         rx_pick_close();
         copy_pick_close();
@@ -687,35 +689,46 @@ static void event(const touch_event_t *evt)
     }
 
     if (evt->type == TOUCH_EVENT_DOWN) {
+        if (ui_press_taken(&s.press, evt)) {
+            return;             /* one press at a time */
+        }
         if (s.open) {
             for (int i = 0; i < pop_rows(); ++i) {
                 if (inside(ou_pop_row_rect(i), x, y)) {
-                    s.hit_kind = HIT_POP; s.hit_index = i; ou_touched(); return;
+                    if (ui_press_down(&s.press, evt, HIT_POP)) {
+                        s.hit_index = i;
+                        ou_touched();
+                    }
+                    return;
                 }
             }
             /* A press anywhere else closes it without choosing: an open list
              * must not be a trap. */
-            s.open = false; s.hit_kind = HIT_NONE; ou_touched(); return;
+            s.open = false; ui_press_drop(&s.press); ou_touched(); return;
         }
         if (inside(ou_dd_rect(), x, y)) {
-            s.hit_kind = HIT_DD; ou_touched(); return;
+            if (ui_press_down(&s.press, evt, HIT_DD)) {
+                ou_touched();
+            }
+            return;
         }
         /* A binding that is not confirmed takes no press on a pin, and
          * OFF, which edits none, only on a pin something holds, to say
          * why: the reason is under the protocol. */
         const int c = outputs_screen_editable() ? cell_at(x, y) : -1;
         if (c >= 0 && (ou_chosen_proto()->max_pins != 0u
-                       || spoken_for((uint8_t)c))) {
-            s.hit_kind = HIT_CELL; s.hit_index = c; ou_touched();
+                       || spoken_for((uint8_t)c))
+            && ui_press_down(&s.press, evt, HIT_CELL)) {
+            s.hit_index = c;
+            ou_touched();
         }
         return;
     }
 
-    if (evt->type != TOUCH_EVENT_UP) {
+    if (evt->type != TOUCH_EVENT_UP || !ui_press_mine(&s.press, evt)) {
         return;
     }
-    const int kind = s.hit_kind, index = s.hit_index;
-    s.hit_kind = HIT_NONE;
+    const int kind = ui_press_up(&s.press), index = s.hit_index;
 
     /* A release the finger did not make ends the press and picks
      * nothing. */
@@ -783,26 +796,30 @@ bool outputs_unbind_event(const touch_event_t *evt)
 {
     const int x = evt->point.x, y = evt->point.y;
     if (evt->type == TOUCH_EVENT_DOWN) {
+        if (ui_press_mine(&s.press, evt)) {
+            drop_clear_hold();  /* its release was lost */
+        }
         if (!ou_clear_offered() || !inside(ou_clear_rect(), x, y)) {
             return false;
         }
-        s.hit_kind = HIT_CLEAR;
+        if (!ui_press_down(&s.press, evt, HIT_CLEAR)) {
+            return true;        /* another finger has the press */
+        }
         ui_hold_begin(&s.clear, TX_HOLD_HINT_UNBIND);
         ou_touched();
         return true;
     }
-    if (s.hit_kind != HIT_CLEAR) {
+    if (s.press.hit != HIT_CLEAR || !ui_press_mine(&s.press, evt)) {
         return false;
     }
     if (evt->type == TOUCH_EVENT_MOVE) {
         /* A finger that slides off the key abandons the hold, as on every
          * held control (ui_hold_leave()). */
-        if (!inside(ou_clear_rect(), x, y) && ui_hold_leave(&s.clear)) {
-            s.hit_kind = HIT_NONE;
+        if (ui_press_slid(&s.press, &s.clear, evt, ou_clear_rect())) {
             ou_touched();
         }
     } else if (evt->type == TOUCH_EVENT_UP) {
-        s.hit_kind = HIT_NONE;
+        ui_press_drop(&s.press);
         /* The hold acts when it completes, not on the release. */
         (void)ui_hold_end(&s.clear, evt, ou_clear_rect());
         ou_touched();
@@ -818,7 +835,7 @@ bool outputs_unbind_event(const touch_event_t *evt)
  */
 static void cancel(void)
 {
-    s.hit_kind  = HIT_NONE;
+    ui_press_drop(&s.press);
     s.hit_index = -1;
     pin_take_cancel();          /* a press on the card's buttons, too */
     rx_pick_cancel();
@@ -855,6 +872,7 @@ static const ui_screen_t s_screen = {
     .cancel = cancel,
     .render = ou_render,
     .back   = back,
+    .invalidate = outputs_screen_invalidate,
 };
 
 const ui_screen_t *outputs_screen(void) { return &s_screen; }

@@ -1,5 +1,5 @@
 /**
- * @file node_bui_ang.c
+ * @file
  * @brief The ANGLE role's bench-style pages (node_bui.h): the home with the
  *        DEFLECTION and TRAILING EDGE cards, the hinge's state, ZERO and
  *        SETUP; CALIBRATE's step screens and its result.

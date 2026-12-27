@@ -1,5 +1,5 @@
 /**
- * @file test_servo_lists_rows.c
+ * @file
  * @brief The rows of SERVO's SETTINGS lists as the list reads them: the
  *        hub's profile keys and FRAME RATE's list, RESET, RUDDER's ENC
  *        CENTER and ANGLE SOURCE, RUDDER AUTO's SERVO and SERVO PULSES

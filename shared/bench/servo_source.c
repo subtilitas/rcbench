@@ -12,6 +12,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_pages_sense.h"
+
 void servo_source_init(servo_source_t *s)
 {
     if (s != NULL) {

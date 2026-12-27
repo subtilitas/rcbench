@@ -1,5 +1,5 @@
 /**
- * @file ili9341.c
+ * @file
  * @brief The ES3C28P's ILI9341V over SPI (serial peripheral interface)
  *        through esp_lcd's panel IO (nc_lcd_drv.h).
  *

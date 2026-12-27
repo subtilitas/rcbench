@@ -1,5 +1,5 @@
 /**
- * @file panel_arm.h
+ * @file
  * @brief panel_arm.c: arming, the arm watch, the commands' drain and the
  *        bench's totals.
  *

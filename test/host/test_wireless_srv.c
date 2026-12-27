@@ -1,6 +1,8 @@
-/*
- * SETUP > WIRELESS > SERVO NODE (wireless_srv.h): the entry's rows, its
- * setting, its state words, the node's live rows, ARM NODE and SAFE NODE.
+/**
+ * @file
+ * @brief SETUP > WIRELESS > SERVO NODE (wireless_srv.h): the entry's rows, its
+ *         setting, its state words, the node's live rows, ARM NODE and SAFE
+ *         NODE.
  *
  * The failures this is about: an ARMED node or a rail on that the entry's
  * word hides behind LINKED, a stale state shown as current, a board 4

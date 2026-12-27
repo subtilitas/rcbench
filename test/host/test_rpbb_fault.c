@@ -1,5 +1,5 @@
 /**
- * @file test_rpbb_fault.c
+ * @file
  * @brief The rpbb fault policy (firmware/rpbb/core/rpbb_fault.c).
  *
  * Under test: the start state after every reset cause; every fault at

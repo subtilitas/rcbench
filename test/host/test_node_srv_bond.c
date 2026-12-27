@@ -1,6 +1,7 @@
-/*
- * The servo node's bond rules and pairing window
- * (firmware/node/main/servo_ble/node_srv_bond.c).
+/**
+ * @file
+ * @brief The servo node's bond rules and pairing window
+ *         (firmware/node/main/servo_ble/node_srv_bond.c).
  *
  * The failures this is about: a throttle, a servo command, a set point or
  * a tunnel write taken from a central without a bond; STOP or an OFF

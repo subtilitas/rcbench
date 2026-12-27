@@ -14,12 +14,9 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "iomcu_screen.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "on_clear.h"
-#include "servo_screen.h"
 #include "settings.h"
-#include "settings_screen.h"
 #include "ui_band.h"
 #include "ui_focus.h"
 #include "ui_router_int.h"
@@ -205,7 +202,7 @@ static bool la_image_up(void)
  */
 static __attribute__((noinline)) bool la_shut(ui_screen_id_t id)
 {
-    if (la_image_up() && iomcu_screen_shuts(id)) {
+    if (la_image_up() && !ui_router_screen(id)->la_ok) {
         ui_router_set_notice(TR(IOM_SHUT));
         return true;
     }
@@ -269,11 +266,8 @@ ui_screen_id_t ui_router_parent(ui_screen_id_t id)
     if (s.opener != SCREEN_COUNT && ui_router_opens(s.opener, id)) {
         return s.opener;
     }
-    if (servo_fn_of_screen(id) != SERVO_FN_HUB || id == SCREEN_SERVO_NODE
-        || id == SCREEN_PLANE) {
-        return SCREEN_SERVO;
-    }
-    return settings_screen_opens(id) ? SCREEN_SETUP : SCREEN_OVERVIEW;
+    const ui_screen_id_t up = ui_router_screen(id)->parent;
+    return up == SCREEN_SPLASH ? SCREEN_OVERVIEW : up;
 }
 uint32_t ui_router_navigations(void) { return s.nav_count; }
 uint32_t ui_router_dispatched(void) { return s.dispatched; }
@@ -508,7 +502,7 @@ void ui_router_set_status(const ui_bench_status_t *status)
     }
     /* The logic analyser image came up under a screen it serves nothing
      * for: IOMCU takes its place, once nothing is on the glass. */
-    if (la_image_up() && iomcu_screen_shuts(s.current)) {
+    if (la_image_up() && !ui_router_screen(s.current)->la_ok) {
         (void)ui_router_goto_self(SCREEN_IOMCU, UI_SELF_FOLLOW);
     }
     guide_check();
@@ -682,7 +676,7 @@ bool ui_router_stop_live(void) { return has_band(s.current); }
 /**
  * @brief Whether @p evt lies in the alert band.
  * @param evt the event, panel pixels
- * @return true when it does
+ * @return true when @p evt lies in the alert band
  */
 static bool in_alert(const touch_event_t *evt)
 {
@@ -891,7 +885,7 @@ void ui_router_event(const touch_event_t *evt)
 
     guide_check();
     if (band) {
-        const gfx_rect_t stop = ui_band_stop_rect();
+        const gfx_rect_t stop = ui_band_stop_area();
         const gfx_rect_t home = ui_home_tag_rect(ui_router_title(s.current));
         const bool in_stop = gfx_rect_contains(stop, evt->point.x,
                                                evt->point.y);

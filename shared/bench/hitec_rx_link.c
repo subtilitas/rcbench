@@ -11,7 +11,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_hitec.h"
 
 void hitec_rx_link_init(hitec_rx_link_t *l)
 {

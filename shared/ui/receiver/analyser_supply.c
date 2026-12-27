@@ -54,7 +54,7 @@ static struct {
 
 /**
  * @brief Whether the output is on or an ON is on its way: OFF shows.
- * @return true when it is
+ * @return true when the output is on or an ON is on its way
  */
 static bool live(void) { return supply_screen_output_live(); }
 
@@ -127,7 +127,8 @@ static void reading_text(char *buf, size_t n)
  * @brief Whether the PD mini feeds the servo outputs alone, J2 of the rbmod
  *        carrier.  Without a supply of their own the programming ports run
  *        from it as well.
- * @return true when it does
+ * @return true when the PD mini feeds the servo outputs alone, J2 of the rbmod
+ *         carrier
  */
 static bool j2_alone(void)
 {

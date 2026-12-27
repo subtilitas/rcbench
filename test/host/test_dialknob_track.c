@@ -1,6 +1,7 @@
-/*
- * The panel's side of the Dial's link (protocols/dialknob): the turn
- * tracker and the link's state.
+/**
+ * @file
+ * @brief The panel's side of the Dial's link (protocols/dialknob): the turn
+ *         tracker and the link's state.
  *
  * The failures this is about: a turn applied after a reconnect or a stall,
  * as a jump of what was turned in the gap; a counter wrap or a bit error

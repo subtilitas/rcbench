@@ -1,5 +1,5 @@
 /**
- * @file test_esc_stick_panel_keypad.c
+ * @file
  * @brief ESC STICK's SETTINGS list and its keypad: the footer's SETTINGS
  * opens the list on a SAFE bench; a tap on a row's value opens the keypad;
  * OK sets the value through settings_set(), the call a "-" or "+" step ends

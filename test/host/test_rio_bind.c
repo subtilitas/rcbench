@@ -1,10 +1,14 @@
-/*
- * OUTPUTS' binding written to the servo node's IOmcu through the remote
- * IOmcu context (shared/ui/node_link/rio_bind.c): the staged pages and their commit
- * without a SERVO write, the cause read after a refusal, the tunnel ending
- * mid-write as an error with nothing assumed, and every gate that sends
- * nothing.  The tunnel runs each frame on a link_dev as the node runs it
- * on its UART and refuses a SERVO write as the node's allow-list does.
+/**
+ * @file
+ * @brief OUTPUTS' binding written to the servo node's IOmcu through the remote
+ *         IOmcu context (shared/ui/node_link/rio_bind.c): the staged pages and
+ *         their commit without a SERVO write, the cause read after a refusal,
+ *         the tunnel ending mid-write as an error with nothing assumed, and
+ *         every gate that sends nothing.
+ *
+ * The tunnel runs each frame on a link_dev as the node runs it on its UART and
+ * refuses a SERVO write as the node's allow-list does.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -13,6 +17,12 @@
 #include "bind_link.h"
 #include "link_can.h"
 #include "link_dev.h"
+#include "link_page_ids.h"
+#include "link_pages_bind.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 #include "out_stage.h"
 #include "outputs_pages.h"
 #include "outputs_screen.h"

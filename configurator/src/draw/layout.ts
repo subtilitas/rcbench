@@ -6,8 +6,13 @@ import { t, tx } from '../i18n.ts';
 import { endName, optionsOf, padLabel, pinPresent, pinUnconfirmed, targetName } from '../names.ts';
 import type { NameCtx } from '../names.ts';
 
+/** A point of the schematic in px: x and y. */
 export type Pt = readonly [number, number];
 
+/**
+ * The measures of the schematic in px: its width, margins, columns, module sizes, pin pitch and the
+ * lanes of the wires.
+ */
 export type Geometry = {
   width: number;
   top: number;
@@ -99,6 +104,10 @@ export const GEO: Geometry = {
   },
 };
 
+/**
+ * A pin of a module in the schematic: its id, label, position, side of the label, whether a wire
+ * uses it and whether it is drawn.
+ */
 export type PinBox = {
   id: string;
   label: string;
@@ -109,6 +118,10 @@ export type PinBox = {
   drawn: boolean;
 };
 
+/**
+ * A module of the schematic: its id, column, box, title, sub lines, pins and whether its frame is
+ * dashed.
+ */
 export type ModuleBox = {
   id: string;
   column: 'L' | 'R';
@@ -125,6 +138,10 @@ export type ModuleBox = {
   pins: PinBox[];
 };
 
+/**
+ * A pad row of the header of the IOmcu board in the schematic: its number, label, side, position
+ * and whether a wire uses it.
+ */
 export type PadBox = {
   n: number;
   /** Pad number as text, or '' on the Osoyoo breakout board. */
@@ -135,6 +152,10 @@ export type PadBox = {
   used: boolean;
 };
 
+/**
+ * A wire of the schematic: its number, signal class, route kind, ends, polyline, title and the
+ * cross at a stub's open end.
+ */
 export type WirePath = {
   n: number;
   cls: SignalClass;
@@ -147,8 +168,13 @@ export type WirePath = {
   cross: Pt | null;
 };
 
+/** The number of a wire at an end, drawn in a pill at the point (x, y). */
 export type Pill = { n: number; x: number; y: number; at: EndRef };
 
+/**
+ * The schematic: its size in px, the modules, the co-processor box, the pad rows, the wires, the
+ * dots, the pills and the numbers of the wires with no place.
+ */
 export type Layout = {
   geo: Geometry;
   width: number;
@@ -191,6 +217,7 @@ function dedupe(points: Pt[]): Pt[] {
   return out;
 }
 
+/** Lays out the schematic of a setup in a language, by the measures of `geo`. */
 export function layout(setup: Setup, catalogue: Catalogue, lang: Lang, geo: Geometry = GEO): Layout {
   const options = optionsOf(setup);
   const ctx: NameCtx = { lang, catalogue, options };

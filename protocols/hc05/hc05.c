@@ -533,7 +533,7 @@ void hc05_init(hc05_t *h)
  * @brief Start operation @p op from its first stage.
  * @param h      The machine.
  * @param op     The operation.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false when @p h is NULL or busy.
  */
 static bool start(hc05_t *h, hc05_op_t op, uint32_t now_ms)
@@ -601,7 +601,7 @@ static bool pin_ok(const char *pin)
  *        HC05_ERR_ARG and nothing is sent.
  * @param h  The machine, not busy.
  * @param op The operation asked for.
- * @return false.
+ * @return always false, for the caller to return.
  */
 static bool refuse(hc05_t *h, hc05_op_t op)
 {
@@ -704,7 +704,7 @@ void hc05_feed(hc05_t *h, const uint8_t *b, size_t n)
 /**
  * @brief Run the script up to its next action or wait.
  * @param h      The machine, no action queued.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void plan(hc05_t *h, uint32_t now_ms)
 {

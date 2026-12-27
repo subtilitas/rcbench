@@ -1,6 +1,7 @@
-/*
- * The output value's state (ui_value_gate.h) against every control that
- * changes a value on MOTOR & ESC and on SERVO.
+/**
+ * @file
+ * @brief The output value's state (ui_value_gate.h) against every control that
+ *         changes a value on MOTOR & ESC and on SERVO.
  *
  * Four states -- OFF, ARMING, LIVE, LEAVING, the last entered three ways: a
  * DISARM waiting to be taken, a DISARM taken, and a STOP -- times every

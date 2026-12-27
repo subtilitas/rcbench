@@ -60,7 +60,7 @@ bool prn_index_in_force(const prn_index_t *x, int i)
  * @param x The index.
  * @param a One entry.
  * @param b The other.
- * @return true then.
+ * @return true when entry @p a goes before entry @p b in prn_index_order().
  */
 static bool before(const prn_index_t *x, uint8_t a, uint8_t b)
 {

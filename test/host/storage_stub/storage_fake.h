@@ -1,8 +1,12 @@
-/*
- * The card slot the storage suites run firmware/panel/components/storage
- * against (storage_fake.c): the ESP-IDF calls of esp_fake.h answered as a
- * card in the slot would, the lines each call would log, and the state a
- * case sets up or reads back.  test_storage and test_storage_swap share it.
+/**
+ * @file
+ * @brief The card slot the storage suites run firmware/panel/components/storage
+ *         against (storage_fake.c): the ESP-IDF calls of esp_fake.h answered as
+ *         a card in the slot would, the lines each call would log, and the
+ *         state a case sets up or reads back.
+ *
+ * test_storage and test_storage_swap share it.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

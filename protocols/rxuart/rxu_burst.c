@@ -1,5 +1,5 @@
 /**
- * @file rxu_burst.c
+ * @file
  * @brief The grouping of received bytes into records; see rxu_burst.h.
  *
  * SPDX-License-Identifier: MIT

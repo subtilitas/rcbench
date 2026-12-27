@@ -12,7 +12,9 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_bind.h"
+#include "link_pages_identity.h"
+#include "link_pages_prog.h"
 #include "servo_node_drive.h"
 #include "settings.h"
 #include "srvn_model.h"
@@ -37,7 +39,7 @@ void on_touched(void)
 /**
  * @brief Whether a snapshot names an IOmcu now: complete, current, with
  *        IDENTITY read.
- * @return true when it does
+ * @return true when a snapshot names an IOmcu now
  */
 static bool snap_ok(void)
 {
@@ -50,7 +52,7 @@ static bool snap_ok(void)
  *        last one while a write is on its way.  The write holds the
  *        tunnel, so no snapshot pass runs until it ends; the write's own
  *        result, or its give-up after NODE_WRITE_GIVE_UP_MS, ends the wait.
- * @return true when it does
+ * @return true when the node counts as answering
  */
 static bool node_answers(void)
 {
@@ -95,7 +97,7 @@ void outputs_node_show(bool node)
     if (want != on_s.node) {
         on_s.node = want;
         on_s.open = false;
-        on_s.hit = ON_HIT_NONE;
+        ui_press_drop(&on_s.press);
         on_s.tap_why = ON_WHY_NONE;
         if (want && !on_s.visited) {
             /* The first visit opens on the overview, as from SETUP. */
@@ -156,8 +158,9 @@ static void take_reading(const bind_reading_t *r)
     const bool same = before.board == on_s.bind.board
                       && memcmp(before.pins, on_s.bind.pins,
                                 sizeof(before.pins)) == 0;
-    if (on_s.hit == ON_HIT_CELL && (!same || r->state != BIND_READ_OK)) {
-        on_s.hit = ON_HIT_NONE;
+    if (ui_press_on(&on_s.press, ON_HIT_CELL)
+        && (!same || r->state != BIND_READ_OK)) {
+        ui_press_drop(&on_s.press);
     }
     on_touched();
     /* The switch's count: a repaint of the bench's views only when it
@@ -284,8 +287,8 @@ void outputs_node_set_snapshot(const rio_snap_t *snap, uint32_t now_ms)
          * board; one that comes back offers it again. */
         on_s.node = false;
         on_s.open = false;
-        on_s.hit = ON_HIT_NONE;
-        on_s.sw_hit = 0;
+        ui_press_drop(&on_s.press);
+        ui_press_drop(&on_s.sw);
         ++on_s.sw_gen;
         on_touched();
     }

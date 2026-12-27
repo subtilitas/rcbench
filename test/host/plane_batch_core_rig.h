@@ -1,5 +1,5 @@
 /**
- * @file plane_batch_core_rig.h
+ * @file
  * @brief plane_batch_node_rig.h's plane on a node of its own modules
  *        (node_core_far.h): what the frames say of the node comes from there,
  *        and an error there latches the panel's STOP.

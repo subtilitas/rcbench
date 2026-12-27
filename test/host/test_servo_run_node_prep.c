@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_node_prep.c
+ * @file
  * @brief servo_run.h with node_prep on a servo node nobody set up
  *        (servo_run_prep_rig.h): one hold sets the port up, runs, and gives
  *        it back.

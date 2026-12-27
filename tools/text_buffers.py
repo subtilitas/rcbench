@@ -603,6 +603,10 @@ def judge(root: Path, texts: dict[str, textdb.Text]
         """What the call writes into its argument i, with i + 1 its size.
 
         By the constants f's own parameters must have for it.
+
+        Returns:
+            The need of the argument for each set of guards, as a (size, text)
+            pair; empty when the call writes nothing into it.
         """
         if name == "snprintf":
             if i != 0 or len(args) < 3:

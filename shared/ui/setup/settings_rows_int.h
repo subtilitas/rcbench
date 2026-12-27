@@ -1,5 +1,5 @@
 /**
- * @file settings_rows_int.h
+ * @file
  * @brief SETUP's list rows: what settings_rows.c, settings_screen.c and
  *        settings_draw.c share and nobody else sees.  A row is a setting,
  *        a string, or on WIRELESS a custom row (wireless_pane.h).

@@ -28,7 +28,8 @@ void pass_ring_init(pass_ring_t *r)
  * @param r       The reader.
  * @param states  The states.
  * @param stamps  The stamps.
- * @return        true when it does.
+ * @return        true when the slot before the reader still holds the event
+ *         read there.
  */
 static bool intact(const pass_ring_t *r, const volatile uint32_t *states,
                    const volatile uint32_t *stamps)

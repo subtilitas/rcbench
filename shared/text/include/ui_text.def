@@ -360,7 +360,7 @@ UI_TEXT(BAND_CONFIRM_NODE, 0,
     "AM MODUL HALTEN")
 UI_TEXT(BAND_NODE_LOST, 0,
     "NODE LOST",
-    "MODUL WEG")
+    "MODUL VERLOREN")
 UI_TEXT(BAND_NODE_RAIL, 0,
     "NODE RAIL ON",
     "MODUL SCHIENE EIN")
@@ -11788,8 +11788,8 @@ UI_TEXT(HG_UPD_STEPS_NAME, 0,
     "STEPS",
     "SCHRITTE")
 UI_TEXT(HG_UPD_STEPS, 0,
-    "Six steps in order. NEXT is the step on the card, CURRENT is done, LATER follows it. Rows take no press.",
-    "Sechs Schritte der Reihe nach. ALS NÄCHSTES steht auf der Karte, AKTUELL ist erledigt, SPÄTER folgt.")
+    "NEXT is the step on the card, CURRENT is done, LATER follows it. BY USB: a bound servo or angle node.",
+    "ALS NÄCHSTES steht auf der Karte, AKTUELL ist erledigt, SPÄTER folgt. PER USB: Servo Modul, Winkelmodul.")
 UI_TEXT(HG_UPD_ACT, 0,
     "A 2s hold starts the step's update. Grey while something blocks it; a press says why.",
     "2s Halten startet das Update. Grau, wenn gesperrt; Drücken nennt den Grund.")
@@ -14054,6 +14054,21 @@ UI_TEXT(UPD_WIZ_T_NOT_CONNECTED, 0,
 UI_TEXT(UPD_WIZ_T_NOT_BOUND, 0,
     "NOT BOUND",
     "NICHT GEBUNDEN")
+UI_TEXT(UPD_USB_N_SERVO, 0,
+    "SERVO NODE",
+    "SERVO MODUL")
+UI_TEXT(UPD_USB_N_SERVO9, 0,
+    "SERVO NODE(9x)",
+    "SERVO MODUL(9x)")
+UI_TEXT(UPD_USB_N_ANGLE, 0,
+    "ANGLE NODE",
+    "WINKELMODUL")
+UI_TEXT(UPD_USB_TAG, 0,
+    "BY USB",
+    "PER USB")
+UI_TEXT(UPD_USB_WHERE, 0,
+    "Web flasher: subtilitas.github.io/rcbench/flash/",
+    "Web-Flasher: subtilitas.github.io/rcbench/flash/")
 UI_TEXT(UPD_WIZ_T_OFF, 0,
     "OFF",
     "AUS")
@@ -15541,7 +15556,7 @@ UI_TEXT(SND_ROW_NO_STREAM, 20,
     "KEIN KANALSTROM")
 UI_TEXT(SND_ROW_NOT_READ, 20,
     "NOT READ",
-    "NICHT GELESEN")
+    "NICHT AUSGELESEN")
 UI_TEXT(SND_ROW_NO_SLOT, 20,
     "NO SERVO PWM",
     "KEIN SERVO PWM")
@@ -18248,7 +18263,7 @@ UI_TEXT(RDY_TAG_LOCKED, 20,
     "GESPERRT")
 UI_TEXT(RDY_TAG_P5_UNREAD, 20,
     "NOT READ",
-    "NICHT GELESEN")
+    "NICHT AUSGELESEN")
 /* The READY rows' tags of a servo node port's and the receiver's lines. */
 UI_TEXT(RDY_TAG_TUNNEL, 20,
     "NO PAGE TUNNEL",

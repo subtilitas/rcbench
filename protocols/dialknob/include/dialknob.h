@@ -612,7 +612,7 @@ void dk_track_reset(dk_track_t *t);
  *
  * @param t      the tracker
  * @param e      the event
- * @param now_ms the arrival time
+ * @param now_ms the arrival time, ms
  * @param why    what was made of it; may be NULL
  * @return the detents to apply, -DK_MAX_STEP to DK_MAX_STEP; 0 but for
  *         DK_TAKE_MOVE
@@ -650,11 +650,11 @@ void dk_link_init(dk_link_t *l);
 void dk_link_off(dk_link_t *l);
 /** @brief The connection is up: CONNECTING, no clock runs until the
  *         first EVENT.
- *         @param l the link @param now_ms the time */
+ *         @param l the link @param now_ms the time, ms */
 void dk_link_connect(dk_link_t *l, uint32_t now_ms);
 /** @brief A packet from the Dial: UP, the clock starts again.
  *         @param l the link
- *         @param now_ms its arrival; ignored while not connected */
+ *         @param now_ms its arrival, ms; ignored while not connected */
 void dk_link_rx(dk_link_t *l, uint32_t now_ms);
 /** @brief The connection ended: LOST at once, and a loss when the link
  *         was UP or DEGRADED. @param l the link */
@@ -662,7 +662,7 @@ void dk_link_disconnect(dk_link_t *l);
 /**
  * @brief Move the state by the time since the last packet.
  * @param l      the link
- * @param now_ms the time
+ * @param now_ms the time, ms
  * @return the state, dk_link_state_t
  */
 uint8_t dk_link_step(dk_link_t *l, uint32_t now_ms);
@@ -738,7 +738,7 @@ void dk_face_link_reset(dk_face_t *f);
  * @param f      the model
  * @param buf    the bytes written to SCREEN
  * @param len    their count
- * @param now_ms the arrival time
+ * @param now_ms the arrival time, ms
  * @return true when taken; false when refused (counted in bad) or a repeat
  */
 bool dk_face_feed(dk_face_t *f, const uint8_t *buf, size_t len,
@@ -750,8 +750,8 @@ bool dk_face_feed(dk_face_t *f, const uint8_t *buf, size_t len,
  *        included, so the panel's clock, which counts from the last EVENT,
  *        runs out too.
  * @param any     a panel packet came on this connection
- * @param last_ms the last one's arrival time
- * @param now_ms  the time
+ * @param last_ms the last one's arrival time, ms
+ * @param now_ms  the time, ms
  * @return true when lost
  */
 bool dk_link_lost(bool any, uint32_t last_ms, uint32_t now_ms);
@@ -759,7 +759,7 @@ bool dk_link_lost(bool any, uint32_t last_ms, uint32_t now_ms);
  * @brief Whether the Dial shows LINK LOST: dk_link_lost() of the model's
  *        last packet.
  * @param f      the model
- * @param now_ms the time
+ * @param now_ms the time, ms
  * @return true when no packet came since the reset or none for
  *         DK_DIAL_LOST_MS
  */
@@ -771,7 +771,7 @@ bool dk_face_lost(const dk_face_t *f, uint32_t now_ms);
  *        while ARMED is its error.  A connection that has had no panel
  *        packet yet, while the panel discovers the service, is not ended.
  * @param f      the model
- * @param now_ms the time
+ * @param now_ms the time, ms
  * @return true when the link is to end
  */
 bool dk_face_drop(const dk_face_t *f, uint32_t now_ms);

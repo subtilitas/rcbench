@@ -128,7 +128,7 @@ gfx_color_t upd_hold_fill(const ui_hold_t *h);
 /**
  * @brief Whether a download may start now: the last check found a newer
  *        release, nothing gates it and the home network is kept.
- * @return True then.
+ * @return True when a download may start now.
  */
 bool upd_download_allowed(void);
 
@@ -166,7 +166,7 @@ gfx_color_t upd_result_colour(const upd_view_t *v);
 
 /**
  * @brief Whether CHECK reads CANCEL: a check runs.
- * @return True then.
+ * @return True when CHECK reads CANCEL.
  */
 bool upd_guide_cancels(void);
 

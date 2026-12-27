@@ -1,5 +1,5 @@
 /**
- * @file servo_run_power.c
+ * @file
  * @brief Whether the servo has power after a LIMIT RUN or RUDDER AUTO that
  *        ended well, for the page a person reads before reaching for the
  *        linkage.

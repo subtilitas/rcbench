@@ -1,16 +1,23 @@
-/*
- * The rates the receiver line carries whole: frames of S.BUS, SUMD and PPM
- * at their shortest periods go through the page's blocks (rx_port.c,
- * rxu_block.c) and the panel's drain (rx_link.c) for 10s of the rig's clock,
- * with the panel's pass at 18ms and 25ms, and every frame sent comes out of
- * the decoder with no record dropped.  Then the drain itself: one service
- * call takes every waiting block up to RX_LINK_DRAIN_MAX, and a stop that
- * comes in during the drain ends it after the block in hand.
+/**
+ * @file
+ * @brief The rates the receiver line carries whole: frames of S.BUS, SUMD and
+ *         PPM at their shortest periods go through the page's blocks
+ *         (rx_port.c, rxu_block.c) and the panel's drain (rx_link.c) for 10s of
+ *         the rig's clock, with the panel's pass at 18ms and 25ms, and every
+ *         frame sent comes out of the decoder with no record dropped.
+ *
+ * Then the drain itself: one service call takes every waiting block up to
+ * RX_LINK_DRAIN_MAX, and a stop that comes in during the drain ends it after
+ * the block in hand.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
 #include "rx_link_rig.h"
 
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
+#include "link_version.h"
 #include "ppmin.h"
 #include "sbus.h"
 #include "sumd.h"

@@ -1,9 +1,11 @@
-/*
- * The settings files on the card (shared/settings/settings_backup.c) over a
- * folder in memory: SAVE SETTINGS' file, the rotation of the automatic
- * copies, a full card, a card that takes no file, no card, the list, the
- * CRC-32 it takes of each file up to SF_FILE_MAX bytes and the newest copy, a read, and a request that waits while the card's job
- * lock is held by FILES or a write of the Wi-Fi page.
+/**
+ * @file
+ * @brief The settings files on the card (shared/settings/settings_backup.c)
+ *         over a folder in memory: SAVE SETTINGS' file, the rotation of the
+ *         automatic copies, a full card, a card that takes no file, no card,
+ *         the list, the CRC-32 it takes of each file up to SF_FILE_MAX bytes
+ *         and the newest copy, a read, and a request that waits while the
+ *         card's job lock is held by FILES or a write of the Wi-Fi page.
  *
  * SPDX-License-Identifier: MIT
  */

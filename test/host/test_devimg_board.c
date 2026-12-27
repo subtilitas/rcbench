@@ -1,22 +1,24 @@
-/*
- * The display node's image beside the C6 power node's (shared/devupd/
- * devimg.c): the release asset rcbench-node-display-<version>.bin and its
- * card path, the longest name at its bound, the image the power node's row
- * picks for the board its INFO names (C6-Zero, ES3C28P, none yet, a board
- * no image is for), the image the kind a node's CONFIG names picks over
- * its row (a C6 node in the other image's role; 0 from a node built before
- * keeps the row's), the last check before sending (the board takes the
- * image, the C6-Zero both C6 images, the head names its chip and kind: a C6 image for the display node,
- * a display image for the C6 node, a Dial or balance image for either, an
- * image number or board out of range), the checks a downloaded display
- * image passes (chip, role, version: older and newer refused as for the C6
- * node's), the signature path of its card file, a release whose
- * SHA256SUMS has no line for the file, and every asset name of a release at
- * the widest version inside SHA256SUMS' bound; the 1.85's
- * and the 1.69's kinds picking their own images over either node row, the
- * discontinued C6-1.47 without one, and the roles each node image runs by board and kind
- * (NODE ROLE's list), held to the node's own table
- * (firmware/node/main/common/node_roles.c).
+/**
+ * @file
+ * @brief The display node's image beside the C6 power node's (shared/devupd/
+ *         devimg.c): the release asset rcbench-node-display-<version>.bin and
+ *         its card path, the longest name at its bound, the image the power
+ *         node's row picks for the board its INFO names (C6-Zero, ES3C28P, none
+ *         yet, a board no image is for), the image the kind a node's CONFIG
+ *         names picks over its row (a C6 node in the other image's role; 0 from
+ *         a node built before keeps the row's), the last check before sending
+ *         (the board takes the image, the C6-Zero both C6 images, the head
+ *         names its chip and kind: a C6 image for the display node, a display
+ *         image for the C6 node, a Dial or balance image for either, an image
+ *         number or board out of range), the checks a downloaded display image
+ *         passes (chip, role, version: older and newer refused as for the C6
+ *         node's), the signature path of its card file, a release whose
+ *         SHA256SUMS has no line for the file, and every asset name of a
+ *         release at the widest version inside SHA256SUMS' bound; the 1.85's
+ *         and the 1.69's kinds picking their own images over either node row,
+ *         the discontinued C6-1.47 without one, and the roles each node image
+ *         runs by board and kind (NODE ROLE's list), held to the node's own
+ *         table (firmware/node/main/common/node_roles.c).
  *
  * SPDX-License-Identifier: MIT
  */

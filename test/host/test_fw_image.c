@@ -1,5 +1,6 @@
-/*
- * The checks a panel image passes before the first erase.
+/**
+ * @file
+ * @brief The checks a panel image passes before the first erase.
  *
  * The failure under test is an image that reaches the flash and should
  * not have: one cut short, one damaged on the way, one for another chip or

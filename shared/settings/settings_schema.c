@@ -335,7 +335,7 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
         SET_CAT_SERVO, SET_TYPE_INT, 0, 5000, 10, 0, NULL, 0 },
     [SET_SERVO_STALL_A] = {
         "srv_stall_a", "A",
-        SET_CAT_SERVO, SET_TYPE_FLOAT, 0.1f, 5.0f, 0.05f, 2.0f, NULL, 0 },
+        SET_CAT_SERVO, SET_TYPE_FLOAT, 0.1f, 5.0f, 0.05f, 1.5f, NULL, 0 },
     /*
      * The servo programmer's, set on its own page.  The ranges are the
      * programming port's (kst_port.h) and the model's (kst_prog.h).

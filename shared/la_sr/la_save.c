@@ -1,5 +1,5 @@
 /**
- * @file la_save.c
+ * @file
  * @brief A fetched logic analyser capture on the card. See la_save.h.
  *
  * SPDX-License-Identifier: MIT

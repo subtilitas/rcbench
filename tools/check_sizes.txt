@@ -24,6 +24,8 @@ exclude hardware/kicad/rcbench_modules.* | generated: the KiCad library the hard
 exclude hardware/carrier/kicad/rbmod.kicad_* | CAD data: KiCad's board and schematic files are geometry and nets, written by KiCad
 exclude *.step | CAD data: STEP models are geometry, not code, and no line count applies to them
 exclude third_party/notices/* | licence texts copied verbatim from the toolchains by tools/gen_licenses.py --refresh
+exclude docs/Problems*.md | generated: tools/problems.py writes the page from help/problems/*.toml and holds it with --check
+exclude help/content/*/problems.md | generated: tools/problems.py writes the page from help/problems/*.toml and holds it with --check
 
 # What stays over 1,000 code lines after the plan.
 shared/bench/kst_prog.c | 2143 +-100 | row 7 moved the card and file parts out; the session engine stays one file

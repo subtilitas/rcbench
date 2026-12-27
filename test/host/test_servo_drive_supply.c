@@ -1,5 +1,5 @@
 /**
- * @file test_servo_drive_supply.c
+ * @file
  * @brief The SET row and the plot of LIVE, SWEEP and RUDDER
  *        (servo_drive_ready.c): SET V and SET A open SUPPLY's keypad inside
  *        its OUTPUT LIMITS, a typed set point passes SUPPLY's question and

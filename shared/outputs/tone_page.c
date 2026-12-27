@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "link_msg.h"
+#include "link_pages_outputs.h"
 
 /** @brief The beep numbers: 1 to 65535, then 1 again. */
 #define SEQ_PERIOD 65535u

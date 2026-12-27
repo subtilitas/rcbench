@@ -1,11 +1,14 @@
-/*
- * A press that stops what the bench drives acts on the first press, whatever
- * the router draws over it: the band's help bubble takes any press while it
- * is open, and DISARM disarms through it.  Never the reverse: a press on ARM
- * under the bubble starts no hold.  SERVO's ARM / DISARM ends above the
- * alert band (panel y 448 to 479, the band from 556): a press on it with an
- * alert showing is its own, and the alert stays; a press on the alert band
- * closes the alert and reaches no screen.
+/**
+ * @file
+ * @brief A press that stops what the bench drives acts on the first press,
+ *         whatever the router draws over it: the band's help bubble takes any
+ *         press while it is open, and DISARM disarms through it.
+ *
+ * Never the reverse: a press on ARM under the bubble starts no hold.  SERVO's
+ * ARM / DISARM ends above the alert band (panel y 448 to 479, the band from
+ * 556): a press on it with an alert showing is its own, and the alert stays; a
+ * press on the alert band closes the alert and reaches no screen.
+ *
  *
  * Touch is fed as the panel produces it, through the tracker and the router
  * (touch_feed.h), in panel coordinates.

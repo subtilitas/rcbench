@@ -1,14 +1,16 @@
-/*
- * The read copy through the panel's half of the YGE_PROG pages: fetched by
- * blocks of YGE_DATA and held against LINK_YP_READ_CRC; a copy with another
- * CRC fetched again, 3 fetches in all, then given up until the page names
- * another copy; a table of 40 entries in 2 blocks; no request while it comes;
- * none kept over a free page or a lost link.
+/**
+ * @file
+ * @brief The read copy through the panel's half of the YGE_PROG pages: fetched
+ *         by blocks of YGE_DATA and held against LINK_YP_READ_CRC; a copy with
+ *         another CRC fetched again, 3 fetches in all, then given up until the
+ *         page names another copy; a table of 40 entries in 2 blocks; no
+ *         request while it comes; none kept over a free page or a lost link.
  *
  * SPDX-License-Identifier: MIT
  */
 #include <stddef.h>
 
+#include "link_pages_yge.h"
 #include "yge_link_rig.h"
 
 /* One exchange at most, 1ms on. */

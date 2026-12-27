@@ -1,5 +1,5 @@
 /**
- * @file ncore_latch.c
+ * @file
  * @brief The power of a node board with a latch (ncore_latch.h).
  *
  * SPDX-License-Identifier: MIT

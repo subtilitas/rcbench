@@ -1,10 +1,13 @@
-/*
- * ANGLE SOURCE NODE on the SERVO screens (servo_angle_node.c): the angle
- * nodes' entries of the ANGLE SOURCE list while ANGLE NODE is ON, what a
- * pick sets, SEARCH FOR NODE, and the node's state on the READY rows
- * ANGLE of RUDDER AUTO, TEST, LIMIT RUN and RUDDER.  The rig is
- * servo_rauto_kst_rig.h; the node's view is handed over as the panel
- * hands it over (wireless_pane_set_ang()).
+/**
+ * @file
+ * @brief ANGLE SOURCE NODE on the SERVO screens (servo_angle_node.c): the angle
+ *         nodes' entries of the ANGLE SOURCE list while ANGLE NODE is ON, what
+ *         a pick sets, SEARCH FOR NODE, and the node's state on the READY rows
+ *         ANGLE of RUDDER AUTO, TEST, LIMIT RUN and RUDDER.
+ *
+ * The rig is servo_rauto_kst_rig.h; the node's view is handed over as the
+ * panel hands it over (wireless_pane_set_ang()).
+ *
  *
  * The failures this is about: a node entry that crowds out SEARCH FOR IMU
  * or SEARCH FOR NODE, a pick that binds while a scan runs or sets no

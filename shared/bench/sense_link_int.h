@@ -14,6 +14,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "link_pages_sense.h"
 #include "sense_link.h"
 
 /** @brief The three frames of the set-up, each four registers from its first. */

@@ -1,5 +1,5 @@
 /**
- * @file panel_art.h
+ * @file
  * @brief panel_art.c: the board's drawing, fetched from the IOmcu, kept and
  *        shown.
  *

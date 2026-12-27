@@ -1,6 +1,7 @@
-/*
- * The CST816 touch decoder (shared/touch/cst816.c), the controller of
- * the Guition JC3636K518C and the Waveshare ESP32-S3-Touch-LCD-1.85.
+/**
+ * @file
+ * @brief The CST816 touch decoder (shared/touch/cst816.c), the controller of
+ *         the Guition JC3636K518C and the Waveshare ESP32-S3-Touch-LCD-1.85.
  *
  * The failures this is about: a coordinate read from the wrong byte or
  * with the flag bits of its high byte left in, and a report the part

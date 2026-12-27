@@ -1,7 +1,8 @@
-/*
- * What FatFs of ESP-IDF asks of the build, as the panel sets it
- * (firmware/panel/sdkconfig.defaults): names of 255 characters on the heap,
- * UTF-8, a cache per file.
+/**
+ * @file
+ * @brief What FatFs of ESP-IDF asks of the build, as the panel sets it
+ *         (firmware/panel/sdkconfig.defaults): names of 255 characters on the
+ *         heap, UTF-8, a cache per file.
  *
  * SPDX-License-Identifier: MIT
  */

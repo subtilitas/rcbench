@@ -1,6 +1,7 @@
-/*
- * When the panel may write its own flash, the board drawing's keep under
- * that rule, and when the IOmcu may not write its own.
+/**
+ * @file
+ * @brief When the panel may write its own flash, the board drawing's keep under
+ *         that rule, and when the IOmcu may not write its own.
  *
  * A flash operation on the panel stalls both cores, the control task's STOP,
  * OUTPUT OFF and the supply's trips with them, so a write starts only on a
@@ -24,7 +25,7 @@
 #include "flash_gate.h"
 #include "heartbeat.h"
 #include "link_crc.h"
-#include "link_pages.h"
+#include "link_pages_artwork.h"
 
 #define SECTOR  4096u
 #define PART    (2u * ART_SLOT_BYTES)

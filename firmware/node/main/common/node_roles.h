@@ -1,5 +1,5 @@
 /**
- * @file node_roles.h
+ * @file
  * @brief The node images and their roles (pure C, under the host suite,
  *        test_ncore_role): each image's update kind, default role and the
  *        roles it offers, and the roles' console words.

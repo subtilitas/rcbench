@@ -1,7 +1,11 @@
-/*
- * The panel's half of the YGE_PROG pages (yge_link.c) against the IOmcu's
- * (yge_port.c) on the simulated ESC of oy_sim.h, the exchanges made
- * directly.  Every command frame is recorded with its key.
+/**
+ * @file
+ * @brief The panel's half of the YGE_PROG pages (yge_link.c) against the
+ *         IOmcu's (yge_port.c) on the simulated ESC of oy_sim.h, the exchanges
+ *         made directly.
+ *
+ * Every command frame is recorded with its key.
+ *
  *
  * For test_yge_link.c, test_yge_link_fetch.c and test_yge_prog.c.
  *
@@ -14,6 +18,8 @@
 #include "yge_link.h"
 #include "link_window.h"
 #include "yge_port_rig.h"
+#include "link_page_ids.h"
+#include "link_pages_yge.h"
 
 static yge_link_t g_l;
 static int g_drop;          /* exchanges not answered from now on */

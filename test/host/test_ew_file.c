@@ -1,5 +1,7 @@
-/*
- * The settings file (protocols/escwire/ew_file.c) and its name on the card.
+/**
+ * @file
+ * @brief The settings file (protocols/escwire/ew_file.c) and its name on the
+ *         card.
  *
  * Under test: the round trip of each firmware and of a page no firmware was
  * found for; the limits of a line and of a file; a file cut at every byte and

@@ -1,9 +1,12 @@
-/*
- * The part of the pico-sdk protocols/dshot/rp2350/out_dshot.c calls, for
- * test_out_dshot.c: types, constants and declarations.  The test defines the
- * functions and keeps one pad and three PIO blocks, so it can see the level
- * the driver leaves on the pin at each step and which state machines a bind
- * takes.  It says nothing about the chip.
+/**
+ * @file
+ * @brief The part of the pico-sdk protocols/dshot/rp2350/out_dshot.c calls, for
+ *         test_out_dshot.c: types, constants and declarations.
+ *
+ * The test defines the functions and keeps one pad and three PIO blocks, so it
+ * can see the level the driver leaves on the pin at each step and which state
+ * machines a bind takes.  It says nothing about the chip.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

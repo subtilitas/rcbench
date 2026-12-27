@@ -13,7 +13,9 @@
 #include <string.h>
 
 #include "copy_pick.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_rx.h"
 #include "outputs_node.h"
 #include "pin_take.h"
 #include "port_name.h"
@@ -347,7 +349,8 @@ void outputs_unbind_draw(gfx_canvas_t *c)
 static void draw_left(gfx_canvas_t *c)
 {
     if (outputs_screen_port_shown() >= 0) {
-        outputs_port_draw(c, ou_dd_rect(), s.hit_kind == HIT_DD, s.open);
+        outputs_port_draw(c, ou_dd_rect(), ui_press_on(&s.press, HIT_DD),
+                          s.open);
         return;
     }
     const outbind_proto_t *p = ou_chosen_proto();
@@ -357,7 +360,7 @@ static void draw_left(gfx_canvas_t *c)
 
     ui_choice_face(c, ou_dd_rect(),
                    outputs_proto_name((uint8_t)(p - outbind_protos())),
-                   s.hit_kind == HIT_DD, s.open);
+                   ui_press_on(&s.press, HIT_DD), s.open);
 
     char buf[96];
     /* OFF takes no pin, so a count of its pins says nothing. */
@@ -413,7 +416,7 @@ static void draw_cell(gfx_canvas_t *c, int i)
      * somebody made and can undo from the other protocol, so it is drawn
      * grey; the IOmcu's reserved pins stay red. */
     const bool elsewhere = (held != 0u && held != proto);
-    const bool down = (s.hit_kind == HIT_CELL && s.hit_index == i);
+    const bool down = (ui_press_on(&s.press, HIT_CELL) && s.hit_index == i);
     /*
      * A binding no read has confirmed is drawn the way a pin that cannot be
      * ticked is: no accent, dim ink, and its ticks filled like the pins of
@@ -523,7 +526,8 @@ static void draw_popup(gfx_canvas_t *c)
         ui_choice_row(c, ou_pop_row_rect(i), outputs_proto_name((uint8_t)i),
                       outputs_screen_port_shown() < 0
                           && &p[i] == ou_chosen_proto(),
-                      s.hit_kind == HIT_POP && s.hit_index == i);
+                      ui_press_on(&s.press, HIT_POP)
+                          && s.hit_index == i);
     }
     for (int n = 0; n < (int)outputs_screen_port_entries(); ++n) {
         const int i = (int)OUTBIND_PROTOS + n;
@@ -531,7 +535,8 @@ static void draw_popup(gfx_canvas_t *c)
         outputs_port_name((uint8_t)n, name, sizeof(name));
         ui_choice_row(c, ou_pop_row_rect(i), name,
                       outputs_screen_port_shown() == n,
-                      s.hit_kind == HIT_POP && s.hit_index == i);
+                      ui_press_on(&s.press, HIT_POP)
+                          && s.hit_index == i);
     }
 }
 

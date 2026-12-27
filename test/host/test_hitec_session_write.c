@@ -1,8 +1,12 @@
-/*
- * The Hitec session's writes (protocols/hitec/hitec_session.c), on the rig
- * of hitec_session_rig.h: the plans of both families, their read-back and
- * leave.  Entry, reads, the decoder codes, aborts and refusals are in
+/**
+ * @file
+ * @brief The Hitec session's writes (protocols/hitec/hitec_session.c), on the
+ *         rig of hitec_session_rig.h: the plans of both families, their read-
+ *         back and leave.
+ *
+ * Entry, reads, the decoder codes, aborts and refusals are in
  * test_hitec_session.c.
+ *
  *
  * Under test:
  *  - the D series plan's order and waits: write, 20ms, save, 100ms,

@@ -1,5 +1,7 @@
-/*
- * Reading a board drawing (LINK_ART_DRAWING) off bytes somebody else wrote.
+/**
+ * @file
+ * @brief Reading a board drawing (LINK_ART_DRAWING) off bytes somebody else
+ *         wrote.
  *
  * The failure under test is a drawing taken in part: a pad record read past
  * the end of a truncated payload, a shape drawn off the board, a pad number
@@ -15,7 +17,8 @@
 
 #include "drawing_fixture.h"
 #include "link_drawing.h"
-#include "link_pages.h"
+#include "link_pages_artwork.h"
+#include "link_pages_pins.h"
 
 static uint8_t g_buf[LINK_DRAW_MAX_BYTES + 16u];
 

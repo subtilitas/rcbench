@@ -1,5 +1,5 @@
 /**
- * @file test_servo_rudder_flap.c
+ * @file
  * @brief RUDDER's side view of the surface (servo_rudder_flap.h): the
  *        places in RUDDER's area, the trailing edge at 0, ±45 and ±90°,
  *        an angle past ±90° held there, the whole flap inside the area at

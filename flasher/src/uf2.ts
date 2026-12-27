@@ -13,13 +13,17 @@
 // drag-and-drop to an RP2350 of stepping A2 and skips on a load over
 // PICOBOOT. Blocks flagged "not main flash" are skipped as picotool skips them.
 
+/** The size of a UF2 block, in bytes: 512. */
 export const UF2_BLOCK = 512;
+/** The data a UF2 block carries, in bytes: 256. */
 export const UF2_PAYLOAD = 256;
 const MAGIC_START0 = 0x0a324655;
 const MAGIC_START1 = 0x9e5d5157;
 const MAGIC_END = 0x0ab16f30;
 
+/** The UF2 flag of a block that is not for the main flash; the page skips it. */
 export const FLAG_NOT_MAIN_FLASH = 0x0000_0001;
+/** The UF2 flag that says the family ID field is set. */
 export const FLAG_FAMILY_ID_PRESENT = 0x0000_2000;
 
 /** Family IDs of the RP2 boot ROMs (pico-sdk `boot/uf2.h`). */
@@ -37,11 +41,16 @@ export const RP2350_FAMILIES: readonly number[] = [
   FAMILY.ABSOLUTE, FAMILY.RP2350_ARM_S, FAMILY.RP2350_RISCV, FAMILY.RP2350_ARM_NS,
 ];
 
+/** The address of the start of the RP2350 flash in the XIP window, 0x10000000. */
 export const FLASH_BASE = 0x1000_0000;
 /** End of the flash window an RP2350 maps for one chip select, 16MB. */
 export const FLASH_END = 0x1100_0000;
 const E10_ADDR = 0x10ff_ff00;
 
+/**
+ * Why a UF2 file is refused: empty, wrong size, magic, payload, family, address, overlap, gap or
+ * block count.
+ */
 export type Uf2ErrorCode =
   | 'empty' | 'size' | 'magic' | 'payload' | 'no-family' | 'mixed-families'
   | 'address' | 'overlap' | 'gap' | 'count';
@@ -63,6 +72,10 @@ export interface Region {
   data: Uint8Array;
 }
 
+/**
+ * A parsed UF2 file: its family, the merged regions, the pages written and whether the RP2350-E10
+ * workaround block was dropped.
+ */
 export interface Uf2Image {
   family: number;
   /** Consecutive pages merged, sorted by address. */

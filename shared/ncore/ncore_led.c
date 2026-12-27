@@ -1,5 +1,5 @@
 /**
- * @file ncore_led.c
+ * @file
  * @brief A node board's status LED (ncore_led.h).
  *
  * SPDX-License-Identifier: MIT
@@ -27,8 +27,8 @@ void ncore_led_init(ncore_led_t *l)
  *        difference to it stays under one period and never wraps.
  * @param l         The LED; its anchor moves.
  * @param now_ms    The ms clock.
- * @param on_ms     The lit time.
- * @param period_ms The period.
+ * @param on_ms     The lit time, ms.
+ * @param period_ms The period, ms.
  * @return true while lit.
  */
 static bool blink(ncore_led_t *l, uint32_t now_ms, uint32_t on_ms,

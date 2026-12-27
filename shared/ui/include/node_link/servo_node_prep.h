@@ -279,7 +279,8 @@ bool snp_preparing(const snp_t *p);
  *  @param p The state.  @return true then; an owed note alone is not. */
 bool snp_working(const snp_t *p);
 /** @brief Whether a note waits for its node, or is tried again just now.
- *  @param p The state.  @return true then. */
+ *  @param p The state.
+ *  @return true when a note waits for its node, or is tried again just now. */
 bool snp_owed(const snp_t *p);
 /** @brief Whether the port of the run that just ended goes back.
  *  @param p The state.  @return true then; false for an owed one. */

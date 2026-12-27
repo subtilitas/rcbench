@@ -1,10 +1,13 @@
-/*
- * A card in memory behind plane_store.h's plane_io_t: files by their path,
- * folders made or implied by a file, a room for the whole card, a card that
- * takes no file, a rename, a walk or a read that fails, a folder left under
- * two names by a rename that was cut, and a card that fails or is pulled out
- * after a number of calls.  For the suites of PLANE and for the
- * renderer's views.
+/**
+ * @file
+ * @brief A card in memory behind plane_store.h's plane_io_t: files by their
+ *         path, folders made or implied by a file, a room for the whole card, a
+ *         card that takes no file, a rename, a walk or a read that fails, a
+ *         folder left under two names by a rename that was cut, and a card that
+ *         fails or is pulled out after a number of calls.
+ *
+ * For the suites of PLANE and for the renderer's views.
+ *
  *
  * Functions are `static inline` and the card is `unused`, so a file that
  * includes this and calls only some compiles clean under

@@ -303,7 +303,7 @@ static void start(rsn9_rail_t *r, uint32_t now)
 /**
  * @brief Begin the next gate test.
  * @param r   controller
- * @param now time
+ * @param now time, ms
  */
 static void begin_test(rsn9_rail_t *r, uint32_t now)
 {
@@ -345,7 +345,7 @@ static void begin_test(rsn9_rail_t *r, uint32_t now)
 /**
  * @brief Note the time from the test's start to RAIL under 1.0V, once.
  * @param r   controller
- * @param now time
+ * @param now time, ms
  * @param ms  the field to fill; 0 until RAIL is seen under 1.0V
  */
 static void note_fall(const rsn9_rail_t *r, uint32_t now, uint16_t *ms)
@@ -617,7 +617,7 @@ static void port_short(rsn9_rail_t *r, uint8_t k)
 /**
  * @brief Phase 0 of the port check: every port off reads under 0.5V.
  * @param r   controller
- * @param now time
+ * @param now time, ms
  */
 static void ports_all_off(rsn9_rail_t *r, uint32_t now)
 {
@@ -641,7 +641,7 @@ static void ports_all_off(rsn9_rail_t *r, uint32_t now)
  * @brief The port check's end: the ports found, then on to the next test
  *        or the set point; none found is NO_SWITCHES.
  * @param r   controller
- * @param now time
+ * @param now time, ms
  */
 static void ports_done(rsn9_rail_t *r, uint32_t now)
 {
@@ -660,7 +660,7 @@ static void ports_done(rsn9_rail_t *r, uint32_t now)
  * @brief The port-switch check: every port off, then one port at a time
  *        on and off again (rsn9_rail.h).
  * @param r   controller
- * @param now time
+ * @param now time, ms
  */
 static void step_ports(rsn9_rail_t *r, uint32_t now)
 {
@@ -707,7 +707,7 @@ static void step_ports(rsn9_rail_t *r, uint32_t now)
 /**
  * @brief HOLD: every 100ms a new enable, with F7 step 1 before any port.
  * @param r   controller
- * @param now time
+ * @param now time, ms
  */
 static void step_hold(rsn9_rail_t *r, uint32_t now)
 {
@@ -753,7 +753,7 @@ static void drive_ports(rsn9_rail_t *r)
  *        back against the image, so a reset converter (OE 0) is never
  *        written, and never enabled again, unconfigured.
  * @param r   controller
- * @param now time
+ * @param now time, ms
  * @return RSN9_OK or a driver error; RSN9_E_RESET for a reset converter
  */
 static int keep_conv(rsn9_rail_t *r, uint32_t now)
@@ -857,7 +857,7 @@ static void ina_count(rsn9_rail_t *r, uint8_t miss, uint8_t hit);
  * @brief The BEC check (rsn9_rail.h): each port off and settled read on its
  *        switched side every RSN9_BEC_MS, outside a start and its tests.
  * @param r   controller
- * @param now time
+ * @param now time, ms
  */
 static void bec_check(rsn9_rail_t *r, uint32_t now)
 {

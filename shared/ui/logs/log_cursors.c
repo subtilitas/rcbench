@@ -1,5 +1,5 @@
 /**
- * @file log_cursors.c
+ * @file
  * @brief LOGS' two cursors: their rows, the figures of each series between
  *        them, the line under the plot that names them, the chips' lines
  *        with two cursors, and the other cursor and both tags on the plot.

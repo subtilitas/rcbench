@@ -1,9 +1,13 @@
-/*
- * The rig of the programmer's host suites (test_kst_prog.c and
- * test_kst_prog_card.c): the simulated servo, the link module, the
- * programming port and the control task's side, one millisecond at a time
- * (frame()), and the by-hand feed.  Only static inline helpers and the
- * state they use; every suite includes the header whole.
+/**
+ * @file
+ * @brief The rig of the programmer's host suites (test_kst_prog.c and
+ *         test_kst_prog_card.c): the simulated servo, the link module, the
+ *         programming port and the control task's side, one millisecond at a
+ *         time (frame()), and the by-hand feed.
+ *
+ * Only static inline helpers and the state they use; every suite includes the
+ * header whole.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -21,6 +25,10 @@
 #include "kst_sim.h"
 #include "link_dev.h"
 #include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
+#include "link_version.h"
 
 #define CH    0u          /* the programming port the servo is on */
 #define PIN   13u

@@ -126,7 +126,7 @@ bool servo_ramp_step(servo_ramp_t *r, uint32_t now_ms, uint16_t *us,
  * @brief Whether a move longer than one step is under way: from its target
  *        until the pulse that reaches it went out.
  * @param r The ramp; NULL gives false.
- * @return true then.
+ * @return true when a move longer than one step is under way.
  */
 bool servo_ramp_moving(const servo_ramp_t *r);
 

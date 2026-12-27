@@ -1,5 +1,5 @@
 /**
- * @file ncore_policy.c
+ * @file
  * @brief The node core's power decisions (ncore_policy.h).
  *
  * SPDX-License-Identifier: MIT

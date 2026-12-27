@@ -1,5 +1,5 @@
 /**
- * @file fm_fake.c
+ * @file
  * @brief A card in memory for the file manager's core (fm_fake.h).
  *
  * SPDX-License-Identifier: MIT

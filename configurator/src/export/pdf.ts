@@ -8,8 +8,11 @@
 
 import type { FontUse, Fonts } from './font.ts';
 
+/** A link on a page: its rectangle in pt and its address. */
 export type Link = { x1: number; y1: number; x2: number; y2: number; url: string };
+/** One page: its drawing operators and its links. */
 export type PageSpec = { ops: string; links: Link[] };
+/** The information of the file: title, language tag, creator and date. */
 export type Meta = {
   title: string;
   /** BCP 47 tag of the document language. */
@@ -53,6 +56,7 @@ export function uri(url: string): string {
   return /[^\x21-\x7e]/.test(url) ? encodeURI(url) : url;
 }
 
+/** Compresses the bytes with deflate; null where the platform has no `CompressionStream`. */
 export async function deflate(data: Uint8Array): Promise<Uint8Array | null> {
   if (typeof CompressionStream === 'undefined') return null;
   const stream = new Blob([data as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new CompressionStream('deflate'));

@@ -1,10 +1,14 @@
-/*
- * A KST session on the servo node's common rail: the port of
- * shared/outputs/kst_port.c against the simulated servo of kst_sim.h,
- * whose supply is the PD mini through the session's port switch
- * (prog_rail.h), with the port switches (FITTED 0x1FF) and without them
- * (FITTED 0).  The servo is powered while the session's view reads on; it
- * enters its programming mode only on the first sync after a power-up.
+/**
+ * @file
+ * @brief A KST session on the servo node's common rail: the port of
+ *         shared/outputs/kst_port.c against the simulated servo of kst_sim.h,
+ *         whose supply is the PD mini through the session's port switch
+ *         (prog_rail.h), with the port switches (FITTED 0x1FF) and without them
+ *         (FITTED 0).
+ *
+ * The servo is powered while the session's view reads on; it enters its
+ * programming mode only on the first sync after a power-up.
+ *
  *
  * Wired as firmware/iomcu/src/iomcu_rsn.c and main.c wire it each pass:
  * the port's step, the CONNECT rules into the port's other-mask
@@ -39,6 +43,10 @@
 #include "kst_port.h"
 #include "kst_reg.h"
 #include "kst_sim.h"
+#include "link_crc.h"
+#include "link_pages_kst.h"
+#include "link_pages_power.h"
+#include "link_pages_supply.h"
 #include "prog_rail_rig.h"
 
 #define CH    0u        /* the programming port */

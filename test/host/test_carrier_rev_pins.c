@@ -1,9 +1,12 @@
-/*
- * The rbmod carrier's version on the IOmcu's pins: iomcu_board.c, the PROG
- * page (shared/outputs/prog_port.c) and the output layer (outputs_hw.c,
- * out_render.c) as the firmware builds them, over pin drivers that keep
- * every pin's pulses apart.  prog_write() here makes the calls of
- * iomcu_pages.c's.
+/**
+ * @file
+ * @brief The rbmod carrier's version on the IOmcu's pins: iomcu_board.c, the
+ *         PROG page (shared/outputs/prog_port.c) and the output layer
+ *         (outputs_hw.c, out_render.c) as the firmware builds them, over pin
+ *         drivers that keep every pin's pulses apart.
+ *
+ * prog_write() here makes the calls of iomcu_pages.c's.
+ *
  *
  * Under test: with V1 set, PROG PORT 1 chosen on the panel puts a pulse on
  * GPIO 15 and on no other pin, and on V2 on GPIO 0; a KST and a HITEC session
@@ -26,8 +29,18 @@
 #include "dshot.h"
 #include "hitec_port.h"
 #include "kst_port.h"
+#include "link_crc.h"
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_board.h"
+#include "link_pages_control.h"
+#include "link_pages_hitec.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
+#include "link_pages_rx.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_supply.h"
+#include "link_version.h"
 #include "out_dshot.h"
 #include "out_ppm.h"
 #include "out_pwm.h"

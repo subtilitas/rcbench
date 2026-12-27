@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_layout.c
+ * @file
  * @brief The KST and Chaservo programmer's layout on SERVO's left card: tap
  * targets, the alert band and the fullest list and page.
  *

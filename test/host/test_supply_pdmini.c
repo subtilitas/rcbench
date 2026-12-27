@@ -1,5 +1,5 @@
 /**
- * @file test_supply_pdmini.c
+ * @file
  * @brief SUPPLY's SETTINGS list, the PD mini's rows under their heading:
  *        enable, TX, RX and baud.  A change applies at once and SAVE keeps
  *        it; no row takes a press while the output is on or an ON is on its

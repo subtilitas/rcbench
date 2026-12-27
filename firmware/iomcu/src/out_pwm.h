@@ -96,7 +96,7 @@ void out_pwm_write(uint8_t pin, uint16_t pulse_us);
  * @param pin  GPIO number of a bound pin. A pin that is not bound is refused.
  * @param pulse_us  Pulse width in microseconds. A value above the frame's
  *                  last count is clamped to it.
- * @param frame_us  Receives the start time of the frame. Written only when
+ * @param frame_us  Receives the start time of the frame, us. Written only when
  *                  the function returns true.
  * @return True when the write is stamped. See the description for the
  *         false cases.

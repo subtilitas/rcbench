@@ -1,5 +1,5 @@
 /**
- * @file log_viewer_events.c
+ * @file
  * @brief The log viewer's touch events: taps, drags and the scroll bar on the
  *        browse view, the DELETE question, the import view's columns and
  *        overrides, and the plot's cursor, pinch zoom and pan.
@@ -16,7 +16,7 @@
 
 #include "log_viewer_screen.h"
 #include "settings.h"
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "ui_screen.h"
 #include "ui_tabs.h"
 #include "ui_text.h"
@@ -77,7 +77,7 @@ static bool tap_begin(const touch_event_t *e)
 /**
  * @brief Returns whether @p e belongs to the contact that holds the press.
  * @param e the event
- * @return true when it does
+ * @return true when @p e is of that contact
  */
 static bool tap_mine(const touch_event_t *e)
 {
@@ -87,7 +87,7 @@ static bool tap_mine(const touch_event_t *e)
 /**
  * @brief Whether @p e is further than the slop from the press, in x or in y.
  * @param e an event of the contact that holds the press
- * @return true when it is
+ * @return true when @p e is further than the slop from the press, in x or in y
  */
 static bool tap_far(const touch_event_t *e)
 {
@@ -695,7 +695,7 @@ static void pinch_apply(void)
 
 /**
  * @brief A drag pans only a view that is zoomed in, and only when the setting asks.
- * @return true when it does
+ * @return true when a drag pans
  */
 static bool pan_enabled(void)
 {

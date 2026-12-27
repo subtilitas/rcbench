@@ -1,5 +1,5 @@
 /**
- * @file test_servo_source_angle.c
+ * @file
  * @brief The SERVO screen's runs with ANGLE SOURCE IMU: the IMU's angle
  * handed in as AS5600 counts (servo_angle_enc()), as the panel does it.
  *

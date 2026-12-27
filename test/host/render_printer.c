@@ -1,5 +1,5 @@
 /**
- * @file render_printer.c
+ * @file
  * @brief The label printer's views for tools/render_ui.py
  *        (render_printer.h).
  *

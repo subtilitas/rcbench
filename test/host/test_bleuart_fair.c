@@ -1,7 +1,8 @@
-/*
- * The queue of protocols/bleuart's hub (bleuart_hub.c): every connect that
- * waits for the host stack's one scan or connect gets the slot after at
- * most one attempt of each other client.
+/**
+ * @file
+ * @brief The queue of protocols/bleuart's hub (bleuart_hub.c): every connect
+ *         that waits for the host stack's one scan or connect gets the slot
+ *         after at most one attempt of each other client.
  *
  * Under test: an unhurried client beside two peers that never answer, on
  * 1,000ms retries 1ms behind their grid, connecting after their two
@@ -15,6 +16,13 @@
  * waiting in front; an unhurried client whose turn is kept answered busy
  * while a scan holds the slot; a client that does not come back leaving
  * the queue 200ms after the slot freed and its retry was due, not 199ms.
+ *
+ * An unhurried connect beside two absent peers gets the slot after their two
+ * attempts, 10040ms after its bind, on 1000ms retries 1ms behind their grid.
+ * For 2 to 4 absent peers on grids of 1ms, 333ms and 1000ms, with an unhurried
+ * client switched on every 250ms from 0 to 6000ms, the longest wait from the
+ * first busy answer to the slot is at most 9780ms, 14800ms and 19820ms,
+ * against bounds of 10046ms, 15069ms and 20092ms (one attempt is 5023ms).
  *
  * SPDX-License-Identifier: MIT
  */

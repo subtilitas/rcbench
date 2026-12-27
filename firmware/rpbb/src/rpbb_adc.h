@@ -1,5 +1,5 @@
 /**
- * @file rpbb_adc.h
+ * @file
  * @brief The RP2354B ADC of the rpbb board: one conversion at every PWM
  *        wrap through the slot table of rpbb_hwseq.h, results into a
  *        16-entry ring, both by DMA (direct memory access).

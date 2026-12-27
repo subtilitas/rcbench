@@ -1,5 +1,5 @@
 /**
- * @file panel_rnode.h
+ * @file
  * @brief The glue the Bluetooth LE clients share on the panel: for every
  *        client the Bluetooth state as its controller takes it; for the
  *        rcnode roles (panel_pnode.c, panel_bal.c, panel_ang.c, panel_srv.c)

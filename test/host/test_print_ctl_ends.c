@@ -1,5 +1,5 @@
 /**
- * @file test_print_ctl_ends.c
+ * @file
  * @brief The label printer's controller (print_ctl.h) on the scripted
  *        stack and printer of print_rig.h, each way a request ends without
  *        a label: every error of print_err_t reached, with its text in

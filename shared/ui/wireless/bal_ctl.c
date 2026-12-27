@@ -64,7 +64,7 @@ static void link_reset(rnode_ctl_t *r, bool up)
  *        in boots and the last report goes.
  * @param c      The controller.
  * @param t_node INFO's clock, µs.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void follow_boot(bal_ctl_t *c, uint32_t t_node, uint32_t now_ms)
 {
@@ -87,7 +87,7 @@ static void follow_boot(bal_ctl_t *c, uint32_t t_node, uint32_t now_ms)
  * @param r      The core.
  * @param i      INFO.
  * @param match  It names RCNODE_PROTO and RCNODE_ROLE_BALANCE.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return @p match.
  */
 static bool info(rnode_ctl_t *r, const rcnode_info_t *i, bool match,
@@ -242,7 +242,7 @@ static void follow_index(bal_ctl_t *c, const rcnode_bal_report_t *r)
  * @param c      The controller.
  * @param data   The bytes.
  * @param len    Their count.
- * @param now_ms The arrival.
+ * @param now_ms The arrival, ms.
  */
 static void take_stream(bal_ctl_t *c, const uint8_t *data, size_t len,
                         uint32_t now_ms)
@@ -331,7 +331,7 @@ static void follow_write(bal_ctl_t *c)
  * @brief The next CONTROL write, when one is due and the last one is
  *        BAL_CTL_MS old: BLADES before RPM.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when a write was handed to the central.
  */
 static bool write_due(bal_ctl_t *c, uint32_t now_ms)

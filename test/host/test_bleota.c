@@ -1,5 +1,5 @@
 /**
- * @file test_bleota.c
+ * @file
  * @brief protocols/bleota's codec at its limits: every control write and
  *        notification round-trips, every wrong length and unknown kind is
  *        refused, a CREDIT whose limit lies before its next offset and a

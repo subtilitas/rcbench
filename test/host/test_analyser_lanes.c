@@ -1,8 +1,9 @@
-/*
- * The RECEIVER screen's lanes (analyser_lanes.c): the colour of a trace in
- * failsafe, a bar that points down, a trace on a canvas that leaves no
- * room, and the lanes an open list covers: a lane is skipped only when the
- * list touches it on every side.
+/**
+ * @file
+ * @brief The RECEIVER screen's lanes (analyser_lanes.c): the colour of a trace
+ *         in failsafe, a bar that points down, a trace on a canvas that leaves
+ *         no room, and the lanes an open list covers: a lane is skipped only
+ *         when the list touches it on every side.
  *
  * Cases:
  * - a_failsafe_frame_draws_in_the_danger_colour_and_a_silent_one_in_faint

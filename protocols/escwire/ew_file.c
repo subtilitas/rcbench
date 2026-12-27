@@ -1,5 +1,5 @@
 /**
- * @file ew_file.c
+ * @file
  * @brief The settings of an ESC as a text file: the checksum, a capture and the
  *        text written; see ew_file.h.
  *
@@ -85,7 +85,7 @@ static uint8_t page_layout(uint8_t fw, const uint8_t *page)
 /**
  * @brief Whether a text holds printable characters only.
  * @param s the text
- * @return true when it does
+ * @return true when a text holds printable characters only
  */
 static bool printable(const char *s)
 {
@@ -100,7 +100,7 @@ static bool printable(const char *s)
 /**
  * @brief Whether a name fits the format: printable, at most EW_ID_NAME_MAX.
  * @param name the name
- * @return true when it does
+ * @return true when a name fits the format
  */
 static bool name_fits(const char *name)
 {

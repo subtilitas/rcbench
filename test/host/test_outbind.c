@@ -1,5 +1,6 @@
-/*
- * Binding a protocol to pins, and the OUTPUTS page that falls out of it.
+/**
+ * @file
+ * @brief Binding a protocol to pins, and the OUTPUTS page that falls out of it.
  *
  * The failures under test are the ones an operator cannot see: a pin that is
  * offered and then silently refused at the far end, a protocol change that
@@ -13,7 +14,8 @@
 #include "greatest.h"
 
 #include "out_bind.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
 #include "outputs_pages.h"
 
 #define BOARD ((uint16_t)OUTBIND_BOARD_PICO_HEADER)

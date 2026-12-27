@@ -1,13 +1,16 @@
-/*
- * The ESC signal-wire session on what the operator meets at the bench: what a stop
- * leaves on offer, the keypads against SUPPLY's limits, a link that falls with no
- * change of stage, how long a word stands, each hold's own hint, a page at rest that
- * moves no revision, a button or a row that goes while a finger is on it, presses
- * beside what is offered, and what ends or does not end a hold.
+/**
+ * @file
+ * @brief The ESC signal-wire session on what the operator meets at the bench:
+ *         what a stop leaves on offer, the keypads against SUPPLY's limits, a
+ *         link that falls with no change of stage, how long a word stands,
+ *         each hold's own hint, a page at rest that moves no revision, a
+ *         button or a row that goes while a finger is on it, presses beside
+ *         what is offered, and what ends or does not end a hold.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "esc_wire_int.h"
+#include "link_pages_esc.h"
 
 #include "esc_wire_rig.h"
 

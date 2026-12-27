@@ -1,5 +1,5 @@
 /**
- * @file help_check.h
+ * @file
  * @brief The screen guide's page check the help suites share: every page
  *        of a screen, as the bench is now, fits its dock and marks controls
  *        the dock leaves in view (check_pages()), and the same over every
@@ -122,7 +122,7 @@ typedef struct {
  *        (docs/Screens.md, "Touch targets").  A new one fails.
  */
 static const small_item_t __attribute__((unused)) k_small_items[] = {
-    /* The band, 56px with its controls 44px tall. */
+    /* The band, 60px with its controls drawn 44px tall. */
     { TX_HG_OV_ARM, 44, "a chip of the band" },
     { TX_HG_OV_GUIDE, 40, "the band's ?" },
     { TX_HG_OV_SHOT, -10, "the band's free part, as wide as the chips leave it" },

@@ -73,7 +73,7 @@
 
 #include "hitec_session.h"
 #include "hitec_wire.h"
-#include "link_pages.h"
+#include "link_pages_hitec.h"
 
 #ifdef __cplusplus
 extern "C" {

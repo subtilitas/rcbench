@@ -13,7 +13,9 @@
 
 import { ROW_TURN, TRACE_NONE } from './marks.ts';
 
+/** The most reversals of a SERVO run the sweep records. */
 export const SWEEP_TURNS_MAX = 256;
+/** The fewest periods between reversals a SERVO run needs for its period to be judged. */
 export const SWEEP_MIN_PERIODS = 2;
 const TIME_TOL = Math.fround(0.1);
 const END_TOL = Math.fround(0.02);
@@ -21,6 +23,10 @@ const TR_RISE = 0;
 const TR_FALL = 1;
 const f32 = Math.fround;
 
+/**
+ * The sweep of a SERVO run: its reversals, its periods, how many agree, whether it is periodic and
+ * its period in s.
+ */
 export interface Sweep { reversals: number; periods: number; agree: number; periodic: boolean; periodS: number }
 
 /** median(): of floats, the mean of the two middle ones for an even count, in float. */
@@ -117,6 +123,7 @@ function periodOf(turnT: number[], turnX: number[], turnTop: boolean[], span: nu
 /** Where each trace's line stands while one series is drawn row by row. */
 export interface Link { prev: number[]; last: number }
 
+/** The start of a link: no previous points and no last row. */
 export const linkStart = (): Link => ({ prev: [], last: -1 });
 
 /**

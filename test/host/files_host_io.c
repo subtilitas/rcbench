@@ -1,5 +1,5 @@
 /**
- * @file files_host_io.c
+ * @file
  * @brief The FILES screen's card task on the host (files_host_io.h).
  *
  * SPDX-License-Identifier: MIT

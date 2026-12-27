@@ -1,5 +1,5 @@
 /**
- * @file test_iomcu_screen.c
+ * @file
  * @brief IOMCU (iomcu_screen.h) and the router's gate of the logic
  *        analyser image: SETUP's tile, the install's and the way back's 2s
  *        holds and what greys them, PIN, MODE, ARM, STOP on the touch,
@@ -12,7 +12,8 @@
 
 #include "board_ask.h"
 #include "iomcu_screen.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
+#include "link_pages_la.h"
 #include "settings_screen.h"
 #include "ui_band.h"
 #include "ui_text.h"
@@ -265,6 +266,28 @@ TEST_CASE(stop_acts_on_the_touch)
     CHECK(!s->safe_at(ax, ay - UI_BAND_H));
 }
 
+/* STOP counts under a finger that holds another control. */
+TEST_CASE(stop_answers_a_second_finger)
+{
+    const iomcu_view_t v = la_view(LINK_LA_WAIT);
+    open(&v, true);
+    REQUIRE(ui_router_current() == SCREEN_IOMCU);
+    int x = 0, y = 0;
+    centre(IOMCU_PART_NORMAL, &x, &y);
+    REQUIRE(iomcu_screen_ready(IOMCU_PART_NORMAL));
+    touch(x, y, TOUCH_EVENT_DOWN, 1);
+    iomcu_cmd_t c;
+    CHECK(!iomcu_screen_take(&c));
+    int sx = 0, sy = 0;
+    centre(IOMCU_PART_STOP, &sx, &sy);
+    touch(sx, sy, TOUCH_EVENT_DOWN, 2);
+    REQUIRE(iomcu_screen_take(&c));
+    CHECK_EQ(c.op, IOMCU_CMD_STOP);
+    touch(sx, sy, TOUCH_EVENT_UP, 2);
+    touch(x, y, TOUCH_EVENT_UP, 1);
+    CHECK(!iomcu_screen_take(&c));
+}
+
 TEST_CASE(save_takes_a_held_capture_and_back_is_a_hold)
 {
     iomcu_view_t v = la_view(LINK_LA_DONE);
@@ -380,9 +403,6 @@ TEST_CASE(the_la_image_keeps_the_output_screens_shut)
     ui_router_set_status(&st);
     ui_router_goto(SCREEN_SUPPLY);
     CHECK_EQ(ui_router_current(), SCREEN_SUPPLY);
-    CHECK(iomcu_screen_shuts(SCREEN_SERVO_RAUTO));
-    CHECK(!iomcu_screen_shuts(SCREEN_IOMCU));
-    CHECK(!iomcu_screen_shuts(SCREEN_FILES));
 }
 
 TEST_CASE(the_band_names_the_la_mode)
@@ -440,6 +460,7 @@ int main(void)
     RUN(install_is_grey_without_link_image_or_safe);
     RUN(pin_mode_and_arm_under_the_la_image);
     RUN(stop_acts_on_the_touch);
+    RUN(stop_answers_a_second_finger);
     RUN(save_takes_a_held_capture_and_back_is_a_hold);
     RUN(every_state_and_save_draws);
     RUN(the_la_image_keeps_the_output_screens_shut);

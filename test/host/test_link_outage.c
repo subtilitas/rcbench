@@ -1,6 +1,7 @@
-/*
- * The link's outages (link_outage.h): when the link-lost screen is due, with
- * the control task's part and the render loop's in every order.
+/**
+ * @file
+ * @brief The link's outages (link_outage.h): when the link-lost screen is due,
+ *         with the control task's part and the render loop's in every order.
  *
  * Cases:
  * - an_outage_opens_its_screen_once_after_its_time

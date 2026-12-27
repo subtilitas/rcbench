@@ -1,5 +1,6 @@
-/*
- * Writing a panel image into the slot that is not running.
+/**
+ * @file
+ * @brief Writing a panel image into the slot that is not running.
  *
  * The failures under test: a flash touched by an image that was not
  * checked first, a flash touched while the bench is not quiet (each erase

@@ -4,7 +4,7 @@
  *        limit for each of SENSE_MAP's 12 channels, and the channels whose
  *        window passed its limit.
  *
- * The registers and the rule are in link_pages.h (LINK_SL_*); the state is the
+ * The registers and the rule are in link_pages_sense_map.h (LINK_SL_*); the state is the
  * SENSE page's (sense_page_t).  An alert only: nothing here stops or drives an
  * output.
  *

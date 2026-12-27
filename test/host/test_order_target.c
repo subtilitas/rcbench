@@ -1,6 +1,8 @@
-/*
- * order_target.h: whether an order's target is another one now, and which of
- * the SERVO screen's commands and which reading of the setting name one.
+/**
+ * @file
+ * @brief order_target.h: whether an order's target is another one when the check runs, and
+ *         which of the SERVO screen's commands and which reading of the setting
+ *         name one.
  *
  * Cases:
  * - the_same_output_has_not_moved

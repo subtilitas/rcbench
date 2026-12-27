@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_gap.c
+ * @file
  * @brief The commands of a SERVO run on a node slot (SRV_CMD) absent while
  *        the node stays ARMED: the panel's controller and session
  *        (srv_node.h, servo_node_link.h) over a link whose writes take a
@@ -12,7 +12,10 @@
 #include "snl_rig.h"
 
 #include "heartbeat.h"
-#include "link_pages.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pass.h"
 #include "node_srv_bind.h"
 #include "node_srv_policy.h"
 #include "node_srv_poll.h"

@@ -1,8 +1,9 @@
-/*
- * The rig of the I2C queue's core suites (test_i2c_txq, test_i2c_txq_calls):
- * one queue over the modelled bus of i2c_txq_model.c, a done callback that
- * logs and, as a case arms it, submits again, polls, shuts the queue or
- * starts a bus clear.
+/**
+ * @file
+ * @brief The rig of the I2C queue's core suites (test_i2c_txq,
+ *         test_i2c_txq_calls): one queue over the modelled bus of
+ *         i2c_txq_model.c, a done callback that logs and, as a case arms it,
+ *         submits again, polls, shuts the queue or starts a bus clear.
  *
  * SPDX-License-Identifier: MIT
  */

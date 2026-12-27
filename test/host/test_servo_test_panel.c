@@ -1,7 +1,8 @@
-/*
- * What the SERVO screen's automatic test decides: TEST's ARM + START
- * hold, the ways a run ends, its faces, and a run on the servo
- * rail's meter.
+/**
+ * @file
+ * @brief What the SERVO screen's automatic test decides: TEST's ARM + START
+ *         hold, the ways a run ends, its faces, and a run on the servo rail's
+ *         meter.
  *
  * The screen and its fixtures are servo_rig.h, the bench
  * servo_bench_rig.h.
@@ -698,11 +699,10 @@ TEST_CASE(a_run_started_under_the_ina3221_reads_its_windows)
      * reading is: 20 rows a second, not 10 or 30. */
     CHECK(bench.csv - 1u <= bench.wins - wins0);
     CHECK(bench.csv - 1u + 40u >= bench.wins - wins0);
-    /* The default Stall threshold, 2.00A, is at the supply's 2.00A limit and
-     * under this shunt's range. */
-    CHECK(strstr(bench.report, "Stall threshold 2.00A must be below current "
-                           "limit 2.00A\n") != NULL);
-    CHECK(strstr(bench.report, "INA3221 range") == NULL);
+    /* The default Stall threshold, 1.50A, is under the supply's 2.00A limit
+     * and under this shunt's range: no `must be below` line. */
+    CHECK(strstr(bench.report, "Stall threshold  highest ") != NULL);
+    CHECK(strstr(bench.report, "must be below") == NULL);
 }
 
 /* A window stamped on tick 0 is stamped: its row sits where tick 0 is on the
@@ -952,11 +952,10 @@ TEST_CASE(a_run_on_the_ina3221_ends_when_its_windows_stop)
                            "for 0.2s\n") != NULL);
 }
 
-/* A servo on a stop against a supply at its limit, through the screen
- * with the shipped LIMITS page: Stall threshold 2.00A at a current limit of
- * 2.00A.  The supply reads constant current and the run ends on that, on
- * either meter. */
-TEST_CASE(a_stalled_servo_at_the_shipped_limits_ends_the_run)
+/* A servo on a stop against a supply at its limit, through the screen:
+ * Stall threshold put to 2.00A, at a current limit of 2.00A.  The supply
+ * reads constant current and the run ends on that, on either meter. */
+TEST_CASE(a_stalled_servo_at_a_stall_threshold_at_the_limit_ends_the_run)
 {
     for (int ina = 0; ina < 2; ++ina) {
         if (ina) {
@@ -967,6 +966,7 @@ TEST_CASE(a_stalled_servo_at_the_shipped_limits_ends_the_run)
         }
         bench.sv.cfg.stop_hi_us = 1850u;
         bench.limits = true;
+        settings_set(SET_SERVO_STALL_A, 2.0f);
         CHECK_NEAR(settings_get(SET_SERVO_STALL_A), 2.0f, 1e-6f);
         CHECK_NEAR(supply_screen_set_i(), 2.0f, 1e-6f);
         hold_start(2.3f);
@@ -987,6 +987,39 @@ TEST_CASE(a_stalled_servo_at_the_shipped_limits_ends_the_run)
     }
 }
 
+/* The same servo on a stop at the shipped values: Stall threshold 1.50A under
+ * the supply's limit of 2.00A, on either meter.  A reading passes it and the
+ * run ends on that, and neither card nor report says `must be below`. */
+TEST_CASE(a_stalled_servo_at_the_shipped_values_ends_on_the_stall_threshold)
+{
+    for (int ina = 0; ina < 2; ++ina) {
+        if (ina) {
+            bench_on_ina();
+        } else {
+            bench_fresh();
+            short_runs();
+        }
+        bench.sv.cfg.stop_hi_us = 1850u;
+        bench.limits = true;
+        CHECK_NEAR(settings_get(SET_SERVO_STALL_A), 1.5f, 1e-6f);
+        CHECK_NEAR(supply_screen_set_i(), 2.0f, 1e-6f);
+        hold_start(2.3f);
+        CHECK(servo_screen_testing());
+        uint32_t ran = 0u;
+        for (; ran < 30000u && servo_screen_testing(); ran += 100u) {
+            bench_frames(100u);
+        }
+        CHECK(!servo_screen_testing());
+        CHECK(ran < 12000u);
+        bench_frames(1000u);
+        CHECK(!bench.out);
+        CHECK(bench.released);
+        CHECK(strstr(bench.report, "Result:         ABORTED - above Stall "
+                               "threshold for 1s\n") != NULL);
+        CHECK(strstr(bench.report, "must be below") == NULL);
+    }
+}
+
 /* On the AUTOMATIC TEST card: a Stall threshold that no reading can pass is
  * said, in the warning colour, and ARM + START stays open.  It goes with
  * the edit that answers it and comes with the meter whose range is under
@@ -999,19 +1032,28 @@ TEST_CASE(a_stall_at_out_of_reach_is_said_under_start_test)
      * the card's state line SV_TEST_LINE_DY down and the note two lines of
      * 22px under that. */
     const int y = SV_RUN_CARD_Y + SV_TEST_LINE_DY + 44;
-    /* As shipped: 2.00A at a limit of 2.00A. */
+    /* As shipped: 1.50A under the limit of 2.00A, and no note. */
+    CHECK_NEAR(settings_get(SET_SERVO_STALL_A), 1.5f, 1e-6f);
+    CHECK_NEAR(supply_screen_set_i(), 2.0f, 1e-6f);
+    CHECK_EQ(ink_in_row(y, UI_C_WARN), 0u);
+    /* At the limit, 2.00A: the note. */
+    settings_set(SET_SERVO_STALL_A, 2.0f);
+    servo_invalidate();
     CHECK(ink_in_row(y, UI_C_WARN) > 100u);
     /* One step of Stall threshold's 0.05A under the limit. */
     settings_set(SET_SERVO_STALL_A, 1.95f);
     servo_invalidate();
     CHECK_EQ(ink_in_row(y, UI_C_WARN), 0u);
     /* The INA3221 on 0.1Ohm reads to 1.638A: 1.95A is out of its
-     * reach, 1.60A is in it and 1.65A is not.  Its shunt is 0x40 CH1's,
-     * the channel watching the outputs. */
+     * reach, 1.60A is in it and 1.65A is not, and the shipped 1.50A is in
+     * it.  Its shunt is 0x40 CH1's, the channel watching the outputs. */
     settings_set(SET_INA_FIT(0), 1.0f);
     meter(SERVO_SOURCE_PDMINI);
     meter(SERVO_SOURCE_INA3221);
     CHECK(ink_in_row(y, UI_C_WARN) > 100u);
+    settings_set(SET_SERVO_STALL_A, 1.5f);
+    servo_invalidate();
+    CHECK_EQ(ink_in_row(y, UI_C_WARN), 0u);
     settings_set(SET_SERVO_STALL_A, 1.60f);
     servo_invalidate();
     CHECK_EQ(ink_in_row(y, UI_C_WARN), 0u);
@@ -1400,7 +1442,8 @@ int main(void)
     RUN(a_run_on_the_pd_mini_goes_on_when_the_ina3221_becomes_the_meter);
     RUN(a_run_on_the_modelled_supply_reads_the_model);
     RUN(a_run_on_the_ina3221_ends_when_its_windows_stop);
-    RUN(a_stalled_servo_at_the_shipped_limits_ends_the_run);
+    RUN(a_stalled_servo_at_a_stall_threshold_at_the_limit_ends_the_run);
+    RUN(a_stalled_servo_at_the_shipped_values_ends_on_the_stall_threshold);
     RUN(a_stall_at_out_of_reach_is_said_under_start_test);
     RUN(a_runs_start_and_end_are_told_where_they_happen);
     RUN(a_test_holds_the_bench_from_its_steps_to_its_end);

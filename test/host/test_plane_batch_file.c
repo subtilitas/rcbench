@@ -1,7 +1,8 @@
-/*
- * A batch's file (plane_batch_file.h) and its two requests on the card
- * (plane_store.h): every cell there and back, a damaged file refused whole,
- * the card pulled at each call of a save.
+/**
+ * @file
+ * @brief A batch's file (plane_batch_file.h) and its two requests on the card
+ *         (plane_store.h): every cell there and back, a damaged file refused
+ *         whole, the card pulled at each call of a save.
  *
  * SPDX-License-Identifier: MIT
  */

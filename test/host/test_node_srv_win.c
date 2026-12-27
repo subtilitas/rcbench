@@ -1,8 +1,9 @@
-/*
- * The servo node's channel stream and the central's channel operations
- * (firmware/node/main/servo_ble/node_srv_win.c): RCNODE_T_SRV_WIN and
- * RCNODE_T_SRV_PASS from the node's view, and the rules that take or
- * refuse SETMV, SOURCE, PEAKS and CMD.
+/**
+ * @file
+ * @brief The servo node's channel stream and the central's channel operations
+ *         (firmware/node/main/servo_ble/node_srv_win.c): RCNODE_T_SRV_WIN and
+ *         RCNODE_T_SRV_PASS from the node's view, and the rules that take or
+ *         refuse SETMV, SOURCE, PEAKS and CMD.
  *
  * The failures this is about: a raise of a running rail taken without the
  * central's hold; a lower set point or a SOURCE OFF refused for a link
@@ -19,6 +20,13 @@
  */
 #include "greatest.h"
 
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_status.h"
 #include "node_srv_bind.h"
 #include "node_srv_poll.h"
 #include "node_srv_win.h"

@@ -50,7 +50,7 @@
 #include "esc_port.h"
 #include "hitec_port.h"
 #include "kst_port.h"
-#include "link_pages.h"
+#include "link_pages_pass.h"
 #include "outputs.h"
 #include "prog_port.h"
 #include "pass_decode.h"
@@ -88,7 +88,7 @@ typedef struct {
  *
  * @param p        The pages.
  * @param capture  The capture and MIRROR run.
- * @param now_ms   The first window's start.
+ * @param now_ms   The first window's start, ms.
  */
 void pass_page_init(pass_page_t *p, bool capture, uint32_t now_ms);
 
@@ -202,7 +202,7 @@ void pass_page_flag(pass_page_t *p, uint16_t flags);
  *
  * @param p       The pages.
  * @param d       The decoder.
- * @param now_ms  The pass's clock.
+ * @param now_ms  The pass's clock, ms.
  * @return        true when a window closed.
  */
 bool pass_page_tick(pass_page_t *p, const pass_dec_t *d, uint32_t now_ms);

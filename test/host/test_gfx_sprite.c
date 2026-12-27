@@ -1,5 +1,5 @@
 /**
- * @file test_gfx_sprite.c
+ * @file
  * @brief gfx_sprite_draw(): each kind of run, the blend at every alpha and
  *        both extremes of the destination without a channel carrying into
  *        the next, clipping to the canvas and to a clip against an

@@ -1,5 +1,5 @@
 /**
- * @file log_viewer_load.c
+ * @file
  * @brief The log viewer's loading: a file the browse view opens is analysed
  *        (its delimiter, decimal convention and time column, see
  *        shared/logfile), a file the bench wrote takes its preset's columns

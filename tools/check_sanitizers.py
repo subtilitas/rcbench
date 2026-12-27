@@ -56,6 +56,10 @@ def flag_problems(args: list[str]) -> list[str]:
     """What is wrong with one compile command's sanitizer flags, in words.
 
     Empty when it carries exactly the expected ones.
+
+    Returns:
+        One sentence for each flag that is missing or is not expected; empty
+        when the flags are exactly the expected ones.
     """
     enabled: set[str] = set()
     problems = []
@@ -122,6 +126,10 @@ def tally(entries: list[dict], root: Path = ROOT) -> tuple[dict, dict]:
 
     Returns ({part: [instrumented, compiled]}, {file: what is wrong with its
     flags}).
+
+    Returns:
+        The counts of each part as [instrumented, compiled], and for each file
+        with a fault the sentences about it.
     """
     counts = {name: [0, 0] for name in EXPECTED}
     wrong: dict[str, list[str]] = {}

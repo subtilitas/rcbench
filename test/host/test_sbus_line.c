@@ -1,7 +1,8 @@
-/*
- * The RP2350 pin driver of S.BUS out (protocols/sbus/rp2350/out_sbus.c), on a
- * fake of the pico-sdk calls it makes: what it claims, what it leaves on the
- * pad and when it refuses a frame.
+/**
+ * @file
+ * @brief The RP2350 pin driver of S.BUS out (protocols/sbus/rp2350/out_sbus.c),
+ *         on a fake of the pico-sdk calls it makes: what it claims, what it
+ *         leaves on the pad and when it refuses a frame.
  *
  * The fake keeps one state machine, its program space, one DMA channel and a
  * pad with the PIO's output latch.  It has no timing of its own: the DMA

@@ -14,8 +14,11 @@ import type { Chip } from './boards.ts';
 import { TABLE_MAX, TYPE_APP, TYPE_DATA, hex, readTable } from './partitions.ts';
 import type { Partition } from './partitions.ts';
 
+/** The magic word at the start of the application description of an ESP image. */
 export const APP_DESC_MAGIC = 0xabcd5432;
+/** The offset in bytes of the role record in the head the page reads. */
 export const ROLE_OFFSET = 288;
+/** The magic word of the role record, 0x52626372. */
 export const ROLE_MAGIC = 0x52626372;
 /** Bytes of the head the page reads: header, esp_app_desc_t, role record. */
 export const HEAD_LEN = 296;
@@ -133,8 +136,16 @@ export function activeSlot(entries: readonly Uint8Array[], otaCount: number): nu
 
 // ---- The verdict ----
 
+/**
+ * Why the installed firmware is not named: blank flash, no application, a foreign one, an ambiguous
+ * one, an unreadable one, no stub to read it, or an RP2350.
+ */
 export type Unknown = 'blank' | 'no-app' | 'foreign' | 'ambiguous' | 'unread' | 'no-stub' | 'rp2350';
 
+/**
+ * The board check's answer: the installed firmware matches the board, is another rcbench board's,
+ * or is unknown with a reason.
+ */
 export type Verdict =
   | { kind: 'match'; head: AppHead }
   | { kind: 'other'; head: AppHead; boards: string[] }

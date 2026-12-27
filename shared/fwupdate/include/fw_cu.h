@@ -1,5 +1,5 @@
 /**
- * @file fw_cu.h
+ * @file
  * @brief The panel's update of its IOmcu, as a sequence: the check of the
  *        build that runs, the offer and its decline, the START, the switch
  *        to the logic analyser image and back, the update that holds the

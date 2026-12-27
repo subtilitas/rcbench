@@ -1,5 +1,5 @@
 /**
- * @file panel_bal.h
+ * @file
  * @brief The balance node on the panel: the client of the `blec` task that
  *        runs bal_ctl.h over Bluetooth LE, the frame task's glue to SETUP,
  *        the BALANCE screen and MOTOR & ESC > BALANCE (node_balance.h), and

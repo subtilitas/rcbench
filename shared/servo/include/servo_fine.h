@@ -248,10 +248,11 @@ bool servo_fine_neutral(const servo_fine_read_t *r, uint16_t center_us,
  */
 bool servo_fine_start(servo_fine_t *f, uint16_t center_us,
                       servo_fine_sign_t sign, uint32_t now_ms);
-/** @brief Whether a run is under way.  @param f The run.  @return It. */
+/** @brief Whether a run is under way.  @param f The run.
+                       *  @return True when a run is under way. */
 bool servo_fine_running(const servo_fine_t *f);
 /** @brief Whether the servo is to have a pulse now: ARM to HOLD and CHECK.
- *  @param f The run.  @return It. */
+ *  @param f The run.  @return True when the servo is to have a pulse now. */
 bool servo_fine_driven(const servo_fine_t *f);
 /** @brief The pulse, while servo_fine_driven().
  *  @param f The run.  @return It, us; PULSE CENTER otherwise. */

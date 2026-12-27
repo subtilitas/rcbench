@@ -17,6 +17,7 @@ export type Amps = 'RAIL' | 'ABOVE' | 'BUSY' | 'PORT';
 export type Why = '' | 'ALONE' | 'NONE' | 'AXIS' | 'ABOUT' | 'WAY' | 'REST' | 'SUPPLY';
 /** What is to be done first (plane_next_t), the most urgent one first. */
 export const NEXT = ['RESTORE', 'FAILED', 'OPEN', 'BINDS', 'SKIPPED'] as const;
+/** What is to be done first on a plane: one of NEXT, or empty when nothing. */
 export type Next = '' | typeof NEXT[number];
 
 /** A figure of a side: 0.1°, us, ms or mA; null where none was measured; `out` for a throw out of its tolerance. */

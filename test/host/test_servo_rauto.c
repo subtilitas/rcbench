@@ -1,5 +1,6 @@
-/*
- * AUTO end points (servo_rudder_auto.h): the run's flow.
+/**
+ * @file
+ * @brief AUTO end points (servo_rudder_auto.h): the run's flow.
  *
  * Under test: a linear servo lands within the tolerance in one write a
  * side; one whose writes move 95% of the linear change lands in two; the

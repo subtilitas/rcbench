@@ -1,5 +1,5 @@
 /**
- * @file servo_run_node_rig.h
+ * @file
  * @brief A caller of servo_run.h on a servo node port: the configurations,
  *        the start by the caller's hold and the node's card, and the bench
  *        after a run, judged by the node's IOmcu (node_run_rig.h,

@@ -1,12 +1,13 @@
-/*
- * The trace of CH1's 1ms samples (sense_trace.h), a trace's end and the
- * next trace, over sense_trace_rig.h: the trigger queue full by 0 and 1;
- * the console's stop, which writes what came before it, and its other
- * characters; a changed set-up, a part going offline and a reset during a
- * trace; a trace with no bus; a trigger past the end of a trace still
- * being written; a start after a stop; a command, its slew and its end
- * line that wait for the next trace; the pulse after the bank let go; a
- * slot that changes hands.
+/**
+ * @file
+ * @brief The trace of CH1's 1ms samples (sense_trace.h), a trace's end and the
+ *         next trace, over sense_trace_rig.h: the trigger queue full by 0 and
+ *         1; the console's stop, which writes what came before it, and its
+ *         other characters; a changed set-up, a part going offline and a reset
+ *         during a trace; a trace with no bus; a trigger past the end of a
+ *         trace still being written; a start after a stop; a command, its slew
+ *         and its end line that wait for the next trace; the pulse after the
+ *         bank let go; a slot that changes hands.
  *
  * SPDX-License-Identifier: MIT
  */

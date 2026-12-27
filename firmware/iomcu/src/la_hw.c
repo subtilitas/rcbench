@@ -50,7 +50,7 @@ static la_bank_t ops_bank(void *ctx)
  * @brief Whether the pin belongs to something else: another function, or
  *        its output enable on.  The capture's own pins are not counted.
  * @param g the GPIO
- * @return true when it does
+ * @return true when the pin belongs to something else
  */
 static bool held(unsigned g)
 {

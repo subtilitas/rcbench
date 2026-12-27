@@ -1,5 +1,5 @@
 /**
- * @file fm_rules.c
+ * @file
  * @brief The places the bench keeps, the write gate and the kinds of
  *        entries (fm_rules.h).
  *

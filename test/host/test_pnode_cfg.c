@@ -1,7 +1,8 @@
-/*
- * The power node's own settings on the panel (node_cfg_link.h through
- * pnode_ctl.h) against the scripted host stack and node of pnode_rig.h:
- * CONFIG, NAME, INA228 ADDRESS and the shunt's sync.
+/**
+ * @file
+ * @brief The power node's own settings on the panel (node_cfg_link.h through
+ *         pnode_ctl.h) against the scripted host stack and node of pnode_rig.h:
+ *         CONFIG, NAME, INA228 ADDRESS and the shunt's sync.
  *
  * The failures this is about: a SHUNT write on link before the node's
  * settings are known, which would overwrite a newer node-side value; an

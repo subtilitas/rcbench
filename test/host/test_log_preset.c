@@ -1,5 +1,5 @@
 /**
- * @file test_log_preset.c
+ * @file
  * @brief The presets of LOGS' plot (log_preset.h): each kind of file matched
  *        by its header alone, by its name alone and by a labelled name;
  *        the files of firmware 0.21.0 and 0.23.17; a file with a column

@@ -1,5 +1,5 @@
 /**
- * @file panel_rnode.c
+ * @file
  * @brief The glue every rcnode role shares on the panel (panel_rnode.h).
  *
  * SPDX-License-Identifier: MIT

@@ -24,6 +24,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_pages_prog.h"
 #include "motor_screen.h"
 #include "node_motor.h"
 #include "out_bind.h"

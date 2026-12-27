@@ -23,6 +23,7 @@ export const SIM_OHMS: readonly number[] = Object.freeze([
 ]);
 /** The power ratings in W. */
 export const SIM_WATTS: readonly number[] = Object.freeze([0.25, 0.5, 1, 2, 3, 5]);
+/** The wirings of the 3 motor-simulator resistors: delta or star. */
 export const SIM_WIRINGS: ReadonlyArray<SimSettings['wiring']> = Object.freeze(['delta', 'star'] as const);
 
 /**
@@ -55,6 +56,7 @@ export function validSim(sim: SimSettings): boolean {
     && SIM_WIRINGS.includes(sim.wiring);
 }
 
+/** Tells whether two simulator settings hold the same cells, ohms, watts and wiring. */
 export const sameSim = (a: SimSettings, b: SimSettings): boolean =>
   a.cells === b.cells && a.ohms === b.ohms && a.watts === b.watts && a.wiring === b.wiring;
 

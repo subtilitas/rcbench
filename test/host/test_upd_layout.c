@@ -1,5 +1,5 @@
 /**
- * @file test_upd_layout.c
+ * @file
  * @brief UPDATES, SINGLE UPDATES, the start-up reminder, the IOmcu's
  *        update progress, PANEL UPDATE, the bus-fault screen and the
  *        splash at the

@@ -1,5 +1,5 @@
 /**
- * @file upd_screen.h
+ * @file
  * @brief Panel updates from GitHub: SETUP's UPDATES screen and the reminder.
  *
  * UPDATES (SCREEN_UPDATES, from SETUP) leads through six steps in order:

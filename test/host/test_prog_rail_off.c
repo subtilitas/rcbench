@@ -1,8 +1,9 @@
-/*
- * Every OFF that stands ends a session's pending ON on the servo
- * node's common rail (shared/outputs/prog_rail.c over power_page.c and the
- * SUPPLY page), with the port switches (FITTED 0x1FF) and without them
- * (FITTED 0).
+/**
+ * @file
+ * @brief Every OFF that stands ends a session's pending ON on the servo node's
+ *         common rail (shared/outputs/prog_rail.c over power_page.c and the
+ *         SUPPLY page), with the port switches (FITTED 0x1FF) and without them
+ *         (FITTED 0).
  *
  * The session holds the port and the SUPPLY page (ports_tell_supply()),
  * its ON at 5000mV waits for a PD mini at 8400mV to come down, with and
@@ -20,6 +21,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "greatest.h"
+#include "link_pages_power.h"
+#include "link_pages_supply.h"
 
 #include "prog_rail_rig.h"
 

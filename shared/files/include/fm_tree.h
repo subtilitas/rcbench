@@ -1,5 +1,5 @@
 /**
- * @file fm_tree.h
+ * @file
  * @brief One pane of the file manager: a folder of the card, the page of
  *        its entries on show, and the row selected.
  *

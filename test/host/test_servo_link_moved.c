@@ -1,7 +1,11 @@
-/*
- * servo_link_hold_sweep(): what stands on the bench once a drive was refused
- * because its target moved (shared/outputs/servo_link.c).  The IOmcu here
- * acknowledges every write; the suite reads the SERVO page's SWEEP register.
+/**
+ * @file
+ * @brief servo_link_hold_sweep(): what stands on the bench once a drive was
+ *         refused because its target moved (shared/outputs/servo_link.c).
+ *
+ * The IOmcu here acknowledges every write; the suite reads the SERVO page's
+ * SWEEP register.
+ *
  *
  * Cases:
  * - a_refused_drive_turns_the_sweep_into_a_hold
@@ -15,7 +19,10 @@
 #include "greatest.h"
 
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_prog.h"
+#include "link_pages_servo.h"
 #include "link_port.h"
 #include "prog_link.h"
 #include "servo_link.h"

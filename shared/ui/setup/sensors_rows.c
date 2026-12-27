@@ -1,5 +1,5 @@
 /**
- * @file sensors_rows.c
+ * @file
  * @brief SETUP > SENSORS' list.  See sensors_rows.h.
  *
  * SPDX-License-Identifier: MIT
@@ -10,7 +10,9 @@
 #include <math.h>
 #include <stdio.h>
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
 #include "outputs_screen.h"
 #include "sense_limit_link.h"
 #include "settings_screen.h"
@@ -94,7 +96,7 @@ sens_part_t sensors_rows_status(int a)
  * @brief Whether part @p a is fitted, by its setting.
  * @param a the INA3221 part, 0 to SET_INA_PARTS - 1; one out of range gives
  *          false
- * @return true when it is
+ * @return true when part @p a is fitted, by its setting
  */
 static bool fitted(int a)
 {

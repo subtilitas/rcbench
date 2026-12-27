@@ -1,9 +1,13 @@
-/*
- * The restart of the IOmcu's CAN controller (can_watch.h) on a modelled
- * MCP2515: CANSTAT, CNF1 to CNF3 and the rules the datasheet gives them.
- * A reset enters configuration mode and clears the bit timing; the bit
- * timing takes a write in configuration mode only; without a part on the
- * bus every read is the level MISO rests at, 0x00 or 0xFF.
+/**
+ * @file
+ * @brief The restart of the IOmcu's CAN controller (can_watch.h) on a modelled
+ *         MCP2515: CANSTAT, CNF1 to CNF3 and the rules the datasheet gives
+ *         them.
+ *
+ * A reset enters configuration mode and clears the bit timing; the bit timing
+ * takes a write in configuration mode only; without a part on the bus every
+ * read is the level MISO rests at, 0x00 or 0xFF.
+ *
  *
  * CANSTAT carries the interrupt code beside the mode, as the part reports
  * it.

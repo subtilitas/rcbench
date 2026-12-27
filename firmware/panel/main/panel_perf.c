@@ -1,5 +1,5 @@
 /**
- * @file panel_perf.c
+ * @file
  * @brief The PSRAM probe at start-up, the frame times, and the lows of
  *        every stack and of the internal heap (panel_perf.h).
  *

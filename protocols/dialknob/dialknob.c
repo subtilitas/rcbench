@@ -48,7 +48,7 @@ static void put16(uint8_t *p, uint16_t v)
 }
 
 /** @brief Read a 16-bit value, least significant byte first.
- *  @param p the two bytes @return the value */
+ *  @param p the two bytes @return 0 to 65535 */
 static uint16_t get16(const uint8_t *p)
 {
     return (uint16_t)((unsigned)p[0] | ((unsigned)p[1] << 8));
@@ -63,21 +63,21 @@ static void put32(uint8_t *p, uint32_t v)
 }
 
 /** @brief Read a 32-bit value, least significant byte first.
- *  @param p the four bytes @return the value */
+ *  @param p the four bytes @return 0 to 4294967295 */
 static uint32_t get32(const uint8_t *p)
 {
     return (uint32_t)get16(p) | ((uint32_t)get16(p + 2) << 16);
 }
 
 /** @brief A signed 16-bit value from its two's complement bits.
- *  @param v the bits @return the value */
+ *  @param v the bits @return -32768 to 32767 */
 static int16_t s16(uint16_t v)
 {
     return v < 0x8000u ? (int16_t)v : (int16_t)((int32_t)v - 0x10000);
 }
 
 /** @brief A signed 32-bit value from its two's complement bits.
- *  @param v the bits @return the value */
+ *  @param v the bits @return the 32 bits as a signed number */
 static int32_t s32(uint32_t v)
 {
     return v < 0x80000000u ? (int32_t)v
@@ -85,7 +85,7 @@ static int32_t s32(uint32_t v)
 }
 
 /** @brief A signed 8-bit value from its two's complement bits.
- *  @param v the bits @return the value */
+ *  @param v the bits @return -128 to 127 */
 static int8_t s8(uint8_t v)
 {
     return v < 0x80u ? (int8_t)v : (int8_t)((int)v - 0x100);
@@ -224,7 +224,8 @@ static bool head_ok(const uint8_t *buf, size_t len, size_t want, uint8_t kind)
 }
 
 /** @brief Whether a pulse is 0 (none) or within DK_US_MIN to DK_US_MAX.
- *  @param us the pulse @return true when it is */
+ *  @param us the pulse
+ *  @return true when a pulse is 0 (none) or within DK_US_MIN to DK_US_MAX */
 static bool us_ok(uint16_t us)
 {
     return us == 0u || (us >= DK_US_MIN && us <= DK_US_MAX);
@@ -232,7 +233,7 @@ static bool us_ok(uint16_t us)
 
 /** @brief Whether a value lies within lo to hi.
  *  @param v the value @param lo the lowest @param hi the highest
- *  @return true when it does */
+ *  @return true when a value lies within lo to hi */
 static bool in(int32_t v, int32_t lo, int32_t hi)
 {
     return v >= lo && v <= hi;

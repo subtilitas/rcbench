@@ -17,6 +17,10 @@ function t(en: string, de: string): Text {
   return { en, de };
 }
 
+/**
+ * The help text of each function that has a tick in the chooser, in English and German; a function
+ * without an entry has no bubble.
+ */
 export const FUNCTION_HELP: Readonly<Partial<Record<FunctionId, Text>>> = Object.freeze({
   servo: t(
     'Sends a PWM signal to a servo from the SERVO screen, with controls for pulse width, trim, travel and reverse. The default frame rate is 50Hz.',

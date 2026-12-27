@@ -13,6 +13,10 @@ const FILL = 0.9;
 /** A candidate within this share of the best size is as good as the best; the more readable one wins. */
 const NEAR = 0.8;
 
+/**
+ * The name of an element as it is drawn in its outline: the lines, the font size in the plan's
+ * units and the rotation.
+ */
 export interface PlanLabel {
   /** The text lines, top to bottom as they read. */
   lines: string[];

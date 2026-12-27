@@ -1,7 +1,8 @@
-/*
- * A card taken out, swapped or put in while the panel runs
- * (firmware/panel/components/storage), over the slot of
- * storage_stub/storage_fake.c.
+/**
+ * @file
+ * @brief A card taken out, swapped or put in while the panel runs
+ *         (firmware/panel/components/storage), over the slot of
+ *         storage_stub/storage_fake.c.
  *
  * Under test: storage_check() -- LOGS opening, RESCAN, a run's start --
  * finds the card in the slot now with no restart.  A mounted card that no

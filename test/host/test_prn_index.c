@@ -1,5 +1,5 @@
 /**
- * @file test_prn_index.c
+ * @file
  * @brief The printer files' index (shared/ui/label/prn_index.c,
  *        prn_index_build.c): card files and built-in files listed with
  *        their facts or their refusal, the 16-file limit, which file drives

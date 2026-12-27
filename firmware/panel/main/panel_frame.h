@@ -1,5 +1,5 @@
 /**
- * @file panel_frame.h
+ * @file
  * @brief panel_frame.c: the render loop.
  *
  * SPDX-License-Identifier: MIT

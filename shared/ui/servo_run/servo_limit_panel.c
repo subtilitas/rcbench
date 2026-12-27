@@ -1,5 +1,5 @@
 /**
- * @file servo_limit_panel.c
+ * @file
  * @brief The SERVO screen's limit run: the supply and the programmer it
  *        reads, its start by ARM + START, its steps, and the programmer's
  *        sessions it asks for.
@@ -46,6 +46,8 @@
 #include "ui_theme.h"
 #include "ui_value_gate.h"
 #include "ui_widgets.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense_map.h"
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
@@ -109,7 +111,8 @@ void lim_meter_note(void)
 }
 
 /** @brief The channel changed a moment ago, and what is missing of the meter
- *         is what a channel being set has not given yet.  @return true then */
+ *         is what a channel being set has not given yet.
+ *  @return true while that is so */
 static bool meter_being_set(void)
 {
     lim_meter_note();

@@ -1,8 +1,12 @@
-/*
- * The target a SERVO command carries (servo_cmd_t.at): the one of its press,
- * and for an ARM that of its hold's beginning, on the whole SERVO screen.
+/**
+ * @file
+ * @brief The target a SERVO command carries (servo_cmd_t.at): the one of its
+ *         press, and for an ARM that of its hold's beginning, on the whole
+ *         SERVO screen.
+ *
  * That no command of a run whose target nobody changes is refused is held by
  * every suite on this rig (order_stamp.h).
+ *
  *
  * Cases:
  * - an_arm_carries_the_target_its_hold_began_on

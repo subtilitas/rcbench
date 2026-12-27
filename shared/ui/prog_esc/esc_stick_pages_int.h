@@ -485,7 +485,7 @@ void sp_set_render(gfx_canvas_t *c);
 /**
  * @brief Whether contact @p id holds a press of the list.
  * @param id The contact.
- * @return True when it does.
+ * @return True when contact @p id holds a press of the list.
  */
 bool sp_set_holds(uint8_t id);
 
@@ -553,7 +553,8 @@ void esc_stick_panel_follow(const touch_event_t *evt);
  * @brief Whether contact @p id holds the warning's hold, DONE's or a key
  *        of the search's keyboard.
  * @param id The contact.
- * @return True when it does.
+ * @return True when contact @p id holds the warning's hold, DONE's or a key of
+ *         the search's keyboard.
  */
 bool esc_stick_panel_holds_press(uint8_t id);
 

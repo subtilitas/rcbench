@@ -231,7 +231,7 @@ void wl_search_invalidate(void);
  * @brief The Dial's focus items (ui_focus.h): the found devices and SCAN
  *        AGAIN, or the question's CANCEL and BIND.
  * @param out Receives them.
- * @return True.
+ * @return True with the items in @p out, false for NULL.
  */
 bool wl_search_focus(ui_focus_list_t *out);
 

@@ -1,5 +1,5 @@
 /**
- * @file test_rpbb_e2e.c
+ * @file
  * @brief Both rpbb converters end to end on the host: a host's I2C bytes
  *        through the TPS55285 adapters and register models, core 0's
  *        supervision (rpbb_sup.c), core 1's control tick (rpbb_ctl.c) and

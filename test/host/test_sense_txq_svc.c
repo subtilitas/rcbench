@@ -1,6 +1,7 @@
-/*
- * Core 1's sensor service (sense_svc.h) on the I2C transaction queue
- * against the same service on the direct wire, tick by tick.
+/**
+ * @file
+ * @brief Core 1's sensor service (sense_svc.h) on the I2C transaction queue
+ *         against the same service on the direct wire, tick by tick.
  *
  * Two services take the same orders.  One reads fake_ina.h's parts
  * directly, on a clock that stands still within a tick, as test_sense_svc

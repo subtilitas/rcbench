@@ -11,7 +11,7 @@
 
 #include <stddef.h>
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "port_view.h"
 
 /* meta: bits 0 to 15 a nibble a port, bits 0 to 2 its link_pg_func_t

@@ -1,8 +1,11 @@
-/*
- * SERVO's function screens as a workbench: what each shows, the home
- * tag's levels, the run cards' lines, the caps button and the knob on each
- * screen.  The hub: test_servo_hub.c; the PORT button:
- * test_servo_port_button.c.
+/**
+ * @file
+ * @brief SERVO's function screens as a workbench: what each shows, the home
+ *         tag's levels, the run cards' lines, the caps button and the knob on
+ *         each screen.
+ *
+ * The hub: test_servo_hub.c; the PORT button: test_servo_port_button.c.
+ *
  *
  * The screen and its fixtures are servo_rig.h, the bench
  * servo_bench_rig.h, the spots servo_spots.h.
@@ -18,7 +21,8 @@
 
 #include "esc_wire_panel.h"
 #include "kst_panel.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
+#include "link_pages_prog.h"
 #include "outputs_screen.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"

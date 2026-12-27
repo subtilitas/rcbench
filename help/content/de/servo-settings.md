@@ -77,7 +77,7 @@ OPTIONEN in der Fußleiste von TEST oder ein Tippen auf BEREICH auf der Karte BE
 | BROWN-OUT | Brown-out | EIN, AUS | EIN | führt den Lauf nach den Netzteilstufen aus |
 | BROWN-OUT | Brown-out Mindestspannung | 2.0 bis 4.8V | 3.0V | letzte Spannung des Laufs; ein höherer minimaler Netzteilsollwert beendet ihn bereits dort |
 | BROWN-OUT | Brown-out-Schritt | 0.1 bis 1.0V | 0.2V | Spannungsabnahme je Stufe; ein kürzerer letzter Schritt endet genau bei der Mindestspannung |
-| GRENZWERTE | Blockierschwelle | 0.1 bis 5.0A | 2.00A | über diesem Strom gilt das Servo als blockiert |
+| GRENZWERTE | Blockierschwelle | 0.1 bis 5.0A | 1.50A | über diesem Strom gilt das Servo als blockiert |
 | GRENZWERTE | Ruhestrom max | 0 bis 5.00A | 0, nicht geprüft | nicht bestanden über diesem Wert in Ruhe |
 | GRENZWERTE | Haltestrom max | 0 bis 5.00A | 0, nicht geprüft | nicht bestanden über diesem Wert beim Halten eines Endes |
 | GRENZWERTE | Stellzeit max | 0 bis 5000ms | 0, nicht geprüft | nicht bestanden über diesem Wert von Ende zu Ende |

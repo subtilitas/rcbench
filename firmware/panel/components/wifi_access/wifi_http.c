@@ -1,5 +1,5 @@
 /**
- * @file wifi_http.c
+ * @file
  * @brief The HTTPS (HTTP over TLS, transport layer security) client the
  *        fetch jobs of wa_fetch.c run against (wifi_http.h).
  *

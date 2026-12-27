@@ -1,6 +1,7 @@
-/*
- * SETUP > SENSORS' split pane (sensors_pane.h, settings_screen.c,
- * settings_draw.c).
+/**
+ * @file
+ * @brief SETUP > SENSORS' split pane (sensors_pane.h, settings_screen.c,
+ *         settings_draw.c).
  *
  * Under test: the 8 entries and the rows each shows, on and off; vibration
  * and the optical tacho on no entry with their keys kept; every state word;

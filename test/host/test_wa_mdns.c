@@ -1,5 +1,6 @@
-/*
- * The panel's name on the home network, rcbench-XXXX.local.
+/**
+ * @file
+ * @brief The panel's name on the home network, rcbench-XXXX.local.
  *
  * The failures under test: an answer for a name that is not the panel's
  * (it would claim another device's name), no answer for the panel's own

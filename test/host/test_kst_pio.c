@@ -1,7 +1,8 @@
-/*
- * The KST line's PIO (programmable input/output) program, run on the host
- * (protocols/kst/rp2350/kst_line.pio), with the arithmetic that feeds it
- * and reads it (protocols/kst/kst_pio.c).
+/**
+ * @file
+ * @brief The KST line's PIO (programmable input/output) program, run on the
+ *         host (protocols/kst/rp2350/kst_line.pio), with the arithmetic that
+ *         feeds it and reads it (protocols/kst/kst_pio.c).
  *
  * The program is assembled here from its source by a small assembler for
  * the instructions it uses, and run by a cycle-counting model of the state

@@ -1,5 +1,5 @@
 /**
- * @file text_view.c
+ * @file
  * @brief The text viewer: the state, the file's load, the scrolling, the
  *        verdict words and the touch events (text_view.h).
  *        text_view_draw.c draws it, text_view_keys.c is the editor;

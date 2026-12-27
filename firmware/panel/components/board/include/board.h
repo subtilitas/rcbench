@@ -1,5 +1,5 @@
 /**
- * @file board.h
+ * @file
  * @brief Board bring-up for the 7-inch ESP32-P4 display board: the touch
  *        I2C (Inter-Integrated Circuit) bus, the backlight's PWM
  *        (pulse-width modulation) and the touch controller's reset.

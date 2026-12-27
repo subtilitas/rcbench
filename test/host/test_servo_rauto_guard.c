@@ -1,5 +1,6 @@
-/*
- * AUTO end points (servo_rudder_auto.h): the guards and the error paths.
+/**
+ * @file
+ * @brief AUTO end points (servo_rudder_auto.h): the guards and the error paths.
  *
  * Under test: a stall before the goal ends the run as SURFACE BINDS AT the
  * angle, one at the goal as a stall; a sample at 3000mA ends it and one

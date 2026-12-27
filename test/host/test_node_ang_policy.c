@@ -1,5 +1,7 @@
-/*
- * The angle role's pure decisions (firmware/node/main/sensor/node_ang_policy.c).
+/**
+ * @file
+ * @brief The angle role's pure decisions
+ *         (firmware/node/main/sensor/node_ang_policy.c).
  *
  * The failures this is about: a node ZERO that fights the panel's while
  * linked, a frame without NO_YAW or with UNCAL missing on a node that has

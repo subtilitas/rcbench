@@ -1,11 +1,15 @@
-/*
- * The YGE_PROG page when something ends a session, shared/outputs/yge_port.c:
- * a stop, an abort and a lost link in each state, a stop and a lost link in a
- * write, CLOSE and LEAVE while writing, every error switching the supply off,
- * a supply gone under the session, and an IOmcu restart freeing the port.
+/**
+ * @file
+ * @brief The YGE_PROG page when something ends a session,
+ *         shared/outputs/yge_port.c: a stop, an abort and a lost link in each
+ *         state, a stop and a lost link in a write, CLOSE and LEAVE while
+ *         writing, every error switching the supply off, a supply gone under
+ *         the session, and an IOmcu restart freeing the port.
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_supply.h"
+#include "link_pages_yge.h"
 #include "yge_port_rig.h"
 
 /* To each state of a session. */

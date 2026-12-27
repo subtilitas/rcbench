@@ -1,7 +1,8 @@
-/*
- * Board 4's POWER registers beside the rsn9 rail controller
- * (shared/rsn9/rsn9_power.c): registers 6 to 12, FITTED, the refusal of
- * RAIL 1, the trip and the F8 heartbeat pause request.
+/**
+ * @file
+ * @brief Board 4's POWER registers beside the servo node(9x) rail controller
+ *         (shared/rsn9/rsn9_power.c): registers 6 to 12, FITTED, the refusal of
+ *         RAIL 1, the trip and the F8 heartbeat pause request.
  *
  * The failures this is about: a controller failure that does not trip the
  * page (the bench would stay armed with its rail gone), a trip from a
@@ -15,7 +16,8 @@
 
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_power.h"
 #include "rsn9_power.h"
 
 /** @brief Register @p reg of the page in the out array of rsn9_power_regs(). */

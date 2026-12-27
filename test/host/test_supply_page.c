@@ -1,5 +1,6 @@
-/*
- * The SUPPLY link page at the IOmcu.
+/**
+ * @file
+ * @brief The SUPPLY link page at the IOmcu.
  *
  * Under test: wiring refused on pins the board or an output holds, on one
  * pin for both, and while the output is on; an ON only with the supply
@@ -15,7 +16,8 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_supply.h"
 #include "out_bind.h"
 #include "outputs.h"
 #include "pdmini.h"

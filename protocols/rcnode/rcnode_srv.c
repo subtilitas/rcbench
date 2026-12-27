@@ -27,7 +27,7 @@ static void put16(uint8_t *b, uint16_t v)
  * @brief Read a 16-bit value, little-endian.
  *
  * @param b The source.
- * @return The value.
+ * @return 0 to 65535.
  */
 static uint16_t get16(const uint8_t *b)
 {

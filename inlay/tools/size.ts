@@ -10,7 +10,11 @@ import { run } from '../../web/shared/size.ts';
 
 // 90kB: the phone layout (sheet, strip, zoom, steppers, hit test) added 19kB and the
 // finger holes (polygon union, pane, hash) 7kB to the 56kB of the desktop page.
+/** The budget of the first load of the page, in bytes: 90,000. */
 export const INITIAL_BUDGET = 90_000;
+/**
+ * The budget of the whole build, in bytes: 90,000, as the build is one script and one style sheet.
+ */
 export const TOTAL_BUDGET = 90_000;
 
 run({

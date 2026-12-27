@@ -1307,16 +1307,21 @@ the run.
   sample is, and the 1000ms count from the start of the first window above
   Stall threshold: 20 windows in a row end the run.
 - A supply in constant current holds its current limit, so no reading lies
-  above a Stall threshold at or above that limit. Stall threshold and the supply's start
-  current both default to 2.00A. The constant-current rule ends such a
-  run: a servo on a stop that draws the limit ends it 1.0 to 1.1s after
-  the supply reports constant current.
-- With the INA3221 on its 0.1Ω shunt and Stall threshold at its default 2.00A,
+  above a Stall threshold at or above that limit. Stall threshold defaults to
+  1.50A, below the supply's start current of 2.00A and below the INA3221's
+  range of 1.638A on its 0.1Ω shunt: at the defaults the AUTOMATIC TEST card
+  and the report carry neither `must be below` line. With Stall threshold at
+  or above the limit, the constant-current rule ends the run: a servo on a
+  stop that draws the limit ends it 1.0 to 1.1s after the supply reports
+  constant current.
+- With the INA3221 on its 0.1Ω shunt and Stall threshold at 1.65A or higher,
   Stall threshold cannot be reached. A servo on a stop that draws less than the
   supply's limit and more than 1.638A reads 1.638A for the whole run; the
   report then has the `Clipped` line and the `must be below` line.
   Stall threshold at 1.60A or lower, or a shunt of 0.05Ω, puts Stall threshold inside
   the range.
+- A Stall threshold a person has stored stays as stored; the default of 1.50A
+  applies to a bench that has none stored.
 
 Not measured: what the PD mini reports with a servo on a stop (constant
 current or over-current, and whether it switches off by itself), and how
@@ -1844,7 +1849,7 @@ Brown-out:      from 5.00V down in 0.20V steps to 3.00V
 Current limit:  2.00A
 Timing:         settle 500ms, idle 1000ms, dwell 200ms (hold measured 600ms)
 Length:         60s per step
-Limits:         idle OFF, holding OFF, travel 800ms, stall 2.00A
+Limits:         idle OFF, holding OFF, travel 800ms, stall 1.50A
 
 RESULTS PER STEP (currents in mA, times in ms)
   Set  Meas     V                               Hold   Hold
@@ -1864,8 +1869,7 @@ AGAINST THE PASS/FAIL LIMITS
 Idle current     highest 0.004A, limit OFF: not checked
 Holding current  highest 0.001A, limit OFF: not checked
 Travel time      longest 989ms, limit 800ms: upper bound, not checked against the limit
-Stall threshold  highest 0.077A, limit 2.00A: PASS
-Stall threshold 2.00A must be below current limit 2.00A
+Stall threshold  highest 0.077A, limit 1.50A: PASS
 Moves arrived    0 late: PASS
 Moves seen       0 unseen: PASS
 Brown-out start  movement seen at 5.00V: PASS

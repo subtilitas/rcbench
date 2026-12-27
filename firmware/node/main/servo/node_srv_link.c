@@ -1,5 +1,5 @@
 /**
- * @file node_srv_link.c
+ * @file
  * @brief The servo node's `srv` task: the UART link host to the Core2350B
  *        (the IOmcu of board 3), its poll, and the pump that runs the
  *        policy and the heartbeat between and during exchanges.
@@ -87,9 +87,20 @@
 #include "heartbeat.h"
 #include "link_can.h"
 #include "link_host.h"
+#include "link_page_ids.h"
+#include "link_pages_bench.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "link_port.h"
 #include "link_uart.h"
 #include "link_uart_dev.h"
+#include "link_version.h"
 #include "mstime.h"
 
 /** @brief The UART to the Core2350B. */
@@ -215,7 +226,7 @@ void node_srv_link_sum(node_srv_sum_t *out)
  * @brief The node's state to the panel: one RCNODE_T_SRV on STREAM every
  *        RCNODE_SRV_MS (100ms), with the events collected since the last.
  *        Only this task writes s_view, so it reads it without the lock.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void frame_step(uint32_t now)
 {

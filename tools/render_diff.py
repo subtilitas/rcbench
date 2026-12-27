@@ -176,6 +176,9 @@ def run(repo: pathlib.Path, rev: str, jobs: int,
 
     Returns:
         The base's commit hash and compare()'s groups.
+
+    Raises:
+        RuntimeError: A render of a tree fails.
     """
     with tempfile.TemporaryDirectory(prefix="render_diff-") as td:
         tmp = pathlib.Path(td)

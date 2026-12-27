@@ -1,5 +1,5 @@
 /**
- * @file test_wifi_kept.c
+ * @file
  * @brief WI-FI's HOTSPOT PASSWORD and ACCESS CODE: the buttons of the radio-off
  *        view, the view of each, the keyboard at 7, 8, 63 and 64 characters,
  *        BACK TO RANDOM with no typing, the home tag's levels, what a

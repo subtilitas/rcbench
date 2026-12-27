@@ -1,5 +1,5 @@
 /**
- * @file test_rpbb_hwseq.c
+ * @file
  * @brief DMA ring arithmetic of the rpbb hardware layer
  *        (firmware/rpbb/core/rpbb_hwseq.c).
  *

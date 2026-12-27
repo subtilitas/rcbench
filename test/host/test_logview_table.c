@@ -1,5 +1,5 @@
 /**
- * @file test_logview_table.c
+ * @file
  * @brief LOGS' TABLE (log_table.h): the GRAPH | TABLE tabs on a LIMIT,
  *        ATEST and SERVO file's graph, over time and over its pulse, and on
  *        no other; TABLE's lines, the

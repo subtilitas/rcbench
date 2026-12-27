@@ -1,19 +1,23 @@
-/*
- * The Hitec programmer's model (shared/bench/hitec_prog.c) where the bench
- * stops: a STOP during READ ALL, a switch to SAFE at the bench alone, an
- * ABORT, a lost link, a panel that starts again with the port held (the
- * IOmcu's failsafe latched, CLEAR refused
- * UNSAFE, ARM refused while the port is held), a port another session
- * opened, an IOmcu that does not trust the heartbeat, an arm asked while
- * the port is held, and a transaction that never ends.  ARM is refused
- * while a port is held; after LEAVE or RELEASE PORT the switch to ARMED
- * clears the failsafe and CONNECT runs again.  Only a LEAVE ended in PWM is
- * counted (hitec_prog_leaves()), RELEASE PORT never.  The rig is
+/**
+ * @file
+ * @brief The Hitec programmer's model (shared/bench/hitec_prog.c) where the
+ *         bench stops: a STOP during READ ALL, a switch to SAFE at the bench
+ *         alone, an ABORT, a lost link, a panel that starts again with the port
+ *         held (the IOmcu's failsafe latched, CLEAR refused UNSAFE, ARM refused
+ *         while the port is held), a port another session opened, an IOmcu that
+ *         does not trust the heartbeat, an arm asked while the port is held,
+ *         and a transaction that never ends.
+ *
+ * ARM is refused while a port is held; after LEAVE or RELEASE PORT the switch
+ * to ARMED clears the failsafe and CONNECT runs again.  Only a LEAVE ended in
+ * PWM is counted (hitec_prog_leaves()), RELEASE PORT never.  The rig is
  * hitec_prog_rig.h.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_prog_rig.h"
+#include "link_pages_hitec.h"
 
 /* A D485HW connected, and READ ALL @p regs registers in. */
 static void reading(unsigned regs)

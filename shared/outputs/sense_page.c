@@ -17,7 +17,10 @@
 #include "ina228.h"
 #include "ina3221.h"
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_bench.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 
 /** @brief The INA3221's shunt full scale, 163.8mV, in uV: 4095 steps of 40 uV. */
 #define I3221_FULL_SCALE_UV 163800uL

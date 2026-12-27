@@ -1,12 +1,14 @@
-/*
- * MOTOR & ESC on the servo node's outputs (shared/ui/node_link/node_motor.c): the
- * node's throttle outputs read from the remote IOmcu's snapshot, held to
- * the node's own reading of the same pages (firmware/node/main/
- * node_srv_thr.c's nthr_bound()); where the run's motors are; ARM's
- * refusals in their order and at their limits; what the run asks of the
- * bench's one state; the node's BENCH page in the bench state; the gap
- * judgement at its ms boundaries and across the clock's wrap; INA228
- * SOURCE SERVO NODE changed on a SAFE bench only.
+/**
+ * @file
+ * @brief MOTOR & ESC on the servo node's outputs
+ *         (shared/ui/node_link/node_motor.c): the node's throttle outputs read
+ *         from the remote IOmcu's snapshot, held to the node's own reading of
+ *         the same pages (firmware/node/main/ node_srv_thr.c's nthr_bound());
+ *         where the run's motors are; ARM's refusals in their order and at
+ *         their limits; what the run asks of the bench's one state; the node's
+ *         BENCH page in the bench state; the gap judgement at its ms boundaries
+ *         and across the clock's wrap; INA228 SOURCE SERVO NODE changed on a
+ *         SAFE bench only.
  *
  * The failures this is about: a panel that sends a THROTTLE mask the node
  * refuses (or one that spins a motor the operator did not mean); motors on
@@ -20,7 +22,11 @@
 
 #include "bench_pair.h"
 #include "bench_state.h"
-#include "link_pages.h"
+#include "link_pages_bench.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "node_motor.h"
 #include "node_srv_bind.h"
 #include "node_srv_policy.h"

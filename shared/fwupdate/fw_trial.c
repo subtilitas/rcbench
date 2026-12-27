@@ -1,5 +1,5 @@
 /**
- * @file fw_trial.c
+ * @file
  * @brief When a new build's first start is kept: see fw_trial.h.
  *
  * SPDX-License-Identifier: MIT

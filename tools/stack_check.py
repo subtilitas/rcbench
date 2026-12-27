@@ -191,7 +191,10 @@ SCREEN_CALLS = {
     "ui_router_cancel_gestures": ("cancel",),
     "router_safe_at": ("safe_at",),
     "ui_router_render": ("render",),
+    "ui_router_screens_invalidate": ("invalidate",),
 }
+# The fields of ui_screen_t that are no callback.
+SCREEN_DATA = ("title", "parent", "la_ok")
 
 # The link_port_t callbacks shared/link calls: the functions the panel puts
 # in its two ports, k_port and the IOmcu update's k_cu_port, whose
@@ -545,6 +548,10 @@ def screen_tables(elf: Elf) -> tuple:
 
     How many tables came from the ELF and which from their source; and the
     errors.
+
+    Returns:
+        The callbacks of each screen by slot, the number of tables read from
+        the ELF, the number read from their source, and the error messages.
     """
     slots = screen_slots()
     found = {s: set() for s in slots}
@@ -564,7 +571,7 @@ def screen_tables(elf: Elf) -> tuple:
             if raw is not None:
                 words = struct.unpack(f"<{len(slots)}I", raw)
                 for slot, word in zip(slots, words, strict=True):
-                    if slot != "title" and word != 0:
+                    if slot not in SCREEN_DATA and word != 0:
                         found[slot].add(word)
                 from_elf += 1
                 continue
@@ -576,7 +583,7 @@ def screen_tables(elf: Elf) -> tuple:
             # in the ELF because their addresses are taken.
             from_src.append(src.name)
             for slot, fn in re.findall(r"\.(\w+)\s*=\s*(\w+)", m.group(2)):
-                if slot == "title" or fn == "NULL":
+                if slot in SCREEN_DATA or fn == "NULL":
                     continue
                 if slot not in found:
                     errors.append(f"{src.name}: {obj} sets .{slot}, which "
@@ -620,6 +627,10 @@ def task_stacks() -> tuple:
     or stack size is not a plain identifier, string or number (or a macro
     defined as one in the same file) fails the check rather than being
     skipped.
+
+    Returns:
+        One (entry function, task name, stack bytes, where) for each task, and
+        the error messages.
     """
     tasks, errors = [], []
     for src in sorted(PANEL_DIR.rglob("*.c")):
@@ -926,6 +937,10 @@ def by_clone(by_name: dict, name: str) -> list:
 
     A static function GCC gives other parameters stands in the ELF as
     name.isra.0 or name.constprop.0, and not under its own name.
+
+    Returns:
+        The addresses of the function, or of the clones GCC made of it; empty
+        when there are none.
     """
     if name in by_name:
         return by_name[name]

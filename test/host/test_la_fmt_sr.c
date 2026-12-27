@@ -1,8 +1,10 @@
-/*
- * The logic analyser's capture layouts (protocols/la/include/la_fmt.h) as
- * sigrok session files (shared/la_sr/la_sr_cap.c): every layout built with
- * la_fmt's own helpers, written through the adapter into la_sr, and read
- * back through zlib sample by sample against a model of the levels.
+/**
+ * @file
+ * @brief The logic analyser's capture layouts (protocols/la/include/la_fmt.h)
+ *         as sigrok session files (shared/la_sr/la_sr_cap.c): every layout
+ *         built with la_fmt's own helpers, written through the adapter into
+ *         la_sr, and read back through zlib sample by sample against a model of
+ *         the levels.
  *
  * The failures under test: a sample that holds another level than the
  * model's at its time; a probe taken from the wrong state bit or named

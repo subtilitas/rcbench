@@ -1,8 +1,9 @@
-/*
- * The highlighter's rig, for test_text_hl.c and test_text_hl_limrun.c:
- * the verdict words from the report writers' text IDs in every language,
- * the invariants every line's spans keep, and the checks a whole report
- * is held to.
+/**
+ * @file
+ * @brief The highlighter's rig, for test_text_hl.c and test_text_hl_limrun.c:
+ *         the verdict words from the report writers' text IDs in every
+ *         language, the invariants every line's spans keep, and the checks a
+ *         whole report is held to.
  *
  * The words are built here from the IDs, as the viewer will build them:
  * a word changed in ui_text.def changes them, and a report that writes a

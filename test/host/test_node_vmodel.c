@@ -1,7 +1,8 @@
-/*
- * The power node's values without a screen
- * (firmware/node/main/screen/node_vmodel.c), as the round faces read them: the
- * model compiled with no drawing code.
+/**
+ * @file
+ * @brief The power node's values without a screen
+ *         (firmware/node/main/screen/node_vmodel.c), as the round faces read
+ *         them: the model compiled with no drawing code.
  *
  * The failures this is about: a model that needs the 320 x 240 screen's
  * drawing to link, a unit that differs from the one the screen draws,

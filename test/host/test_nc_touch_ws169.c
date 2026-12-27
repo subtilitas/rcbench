@@ -1,6 +1,7 @@
-/*
- * The touch controller of the Waveshare ESP32-S3-Touch-LCD-1.69 (CST816):
- * nc_touch_check.h with the board's calls and its glass.
+/**
+ * @file
+ * @brief The touch controller of the Waveshare ESP32-S3-Touch-LCD-1.69
+ *         (CST816): nc_touch_check.h with the board's calls and its glass.
  *
  * SPDX-License-Identifier: MIT
  */

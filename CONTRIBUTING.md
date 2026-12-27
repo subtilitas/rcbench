@@ -155,6 +155,9 @@ A change fails if:
   ([Layers](docs/Building.md#layers));
 - a module's CMake file does not name a module it includes, or names one it
   includes nothing of: `tools/check_cmake_edges.py --check`;
+- a C file names a register, a flag or a minor of the link and does not include
+  the header of its page, or includes the header of a page it names nothing of:
+  `tools/check_link_pages.py --check`; `--write` corrects the include lines;
 - a screen's render changes and the committed images in `docs/img/` were not
   regenerated with `tools/render_ui.py`. Review the new images before
   committing them;
@@ -188,7 +191,10 @@ A change fails if:
   has no German counterpart, or a link goes nowhere;
 - a page counts "more than N" of what the tree has fewer of; `STATUS.md` names
   a suite CMake does not build; the list of suites in `test/host/CMakeLists.txt`
-  is not one name a line, sorted. Counts that grow with every change are floors
+  is not one name a line, sorted; the list of the host suites in `STATUS.md`
+  differs from the `@brief` of the test files (`python3 tools/gen_status_suites.py
+  --write` rewrites it; after a merge conflict between its marks run it and
+  take its result). Counts that grow with every change are floors
   in the pages; `python3 tools/check_docs.py --figures` prints them;
 - a released section of `CHANGELOG.md` differs from the one at its tag and is
   not pinned in `tools/changelog_changed.txt`, or two unreleased entries have
@@ -540,10 +546,13 @@ C files under `shared/`, `protocols/`, `firmware/panel/`, `firmware/iomcu/`
 and `testbench/touch-injector/core/` carry Doxygen comments. The generated
 tables (`gfx_font*`, `*_gen.c`, `board_drawing_*`) do not.
 
-- Each file opens with a `@file` block that has a `@brief`.
+- Each file opens with a `@file` block that has a `@brief`. `@file` stands
+  alone, without the file's name: `tools/doc_forms.py --write` takes it out.
 - Each public function, type and macro group has a `/** */` block with
   `@brief`, a `@param` for every parameter and a `@return` for a non-void
   result.
+- A `@return` names the value or its range, `true when the rail is on` and not
+  `true then` or `it`. A `@param` with a unit names it: `now_ms The clock, ms.`
 - Each file-scope variable, `static` ones too, has a block with a
   `@brief`; a struct member has one or a trailing `/**< */`.
 - A `static` helper in a `.c` file has the same block: units and ranges of the
@@ -574,7 +583,10 @@ uint16_t servo_clamp(uint8_t ch, uint16_t us);
 
 Python modules, public functions, classes and methods carry a Google-style
 docstring: a summary line, a blank line, then `Args:`, `Returns:` and
-`Raises:` as they apply.
+`Raises:` as they apply. A docstring of more than one line has a `Returns:`
+for what the function returns, a `Yields:` for what it yields and a `Raises:`
+for each exception it raises or lets a call raise; a one-line docstring is
+exempt, and the summary of a function with no further section says all of it.
 
 ```python
 def read_baseline(path):
@@ -587,6 +599,25 @@ def read_baseline(path):
         Each line with the number of times it occurs.
     """
 ```
+
+TypeScript and JavaScript of the web apps (`configurator/`, `flasher/`,
+`viewer/`, `inlay/`, `web/`) open with a comment of 3 words or more that says
+what the file holds. Each exported function, constant, type, interface, class
+and enum outside `test/` and `e2e/` has a `/** */` block that says what it is
+or does, with the unit and the limits where it has any. A block that repeats
+the name ("The limit." above `LIMIT`), speaks in the first person plural or
+tells a history does not count.
+
+```ts
+/** The pulse width a channel drives, in microseconds: 500 to 2500. */
+export function clamp(us: number): number {
+```
+
+C and C++ files of `test/host/` open with the file block of the C files above:
+`@file`, and a `@brief` that names the behavior or the module the file tests,
+or what the helper holds. Shell scripts, CMake files and the workflows open
+with a comment of 3 words or more that says what the file does: after the
+shebang and the licence line in a script, after `name:` in a workflow.
 
 Two checks hold the rule. They apply to new and touched code and list
 the gaps of the rest of the tree, so an old gap does not fail a pull
@@ -623,9 +654,21 @@ request and a new one does.
 - ruff's D rules (pydocstyle, Google convention) in `ruff.toml`. Every
   Python file passes every D rule: a missing or malformed docstring is an
   error, and no file is excused.
+- ruff's DOC201, DOC402 and DOC501 rules (pydoclint, preview rules of ruff
+  0.16.5) in `ruff.toml`. Every multi-line docstring in `tools/` names what the
+  function returns, yields and raises; `test/` and `testbench/` are not held to
+  them. DOC502 is off, since a `Raises:` section also names what a called
+  function raises, such as the `SystemExit` of `die()`. A raise that the
+  function itself catches takes a `# noqa: DOC501` after the closing quotes.
 
-Two more checks keep the comments true to the tree. Both run in CI beside
+Three more checks keep the comments true to the tree. All run in CI beside
 `doc_check.py`.
+
+- `tools/check_file_comments.py --check` holds the files of the paragraphs
+  above that C and Python do not hold: the opening comment of a TypeScript,
+  JavaScript, host-test, shell, CMake or workflow file and the `/** */` block
+  of each web export. Every tracked file is held to the rules; there is no
+  baseline.
 
 - `tools/check_comment_refs.py --check` fails on a comment that names a
   test (`test_nui`), a call (`sbus_counts()`), a type (`fw_up_state_t`) or
@@ -703,7 +746,9 @@ sentence, and keep technical vocabulary in English: protocol names, mode names,
 register and field names.
 
 The wiki is the user manual. `STATUS.md` records implemented features,
-open work and settled decisions. `CHANGELOG.md` records version history;
+open work and settled decisions. A host suite needs no line in it: the list of
+the suites is written from the `@brief` of each test file, and what a suite
+holds goes into that brief and the block below it. `CHANGELOG.md` records version history;
 `CHANGELOG-0.9.md` covers versions 0.9.1 and older.
 
 A new entry goes under `Unreleased`. `CHANGELOG.md` merges with `merge=union`

@@ -1,5 +1,5 @@
 /**
- * @file test_picker_screen_hold.c
+ * @file
  * @brief The pin picker's held pins and its OFF state: the programming ports' pins,
  * clear buttons, a full bench, PPM, a reserved pin, and what every visit opens
  * on.
@@ -21,6 +21,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 #include "picker_screen_rig.h"
 
 static uint8_t s_selected = 0xFFu;

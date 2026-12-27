@@ -1,7 +1,8 @@
-/*
- * The channel list of a COPY S.BUS pin (copy_pick.c) on its own, without a
- * screen: where it stands, when it closes, what a press on a row does and
- * does not, the guard after it closes and the rows it draws.
+/**
+ * @file
+ * @brief The channel list of a COPY S.BUS pin (copy_pick.c) on its own, without
+ *         a screen: where it stands, when it closes, what a press on a row does
+ *         and does not, the guard after it closes and the rows it draws.
  *
  * SPDX-License-Identifier: MIT
  */

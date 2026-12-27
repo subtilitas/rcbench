@@ -1,5 +1,5 @@
 /**
- * @file ft5x06.h
+ * @file
  * @brief The FT5x06 touch register map's first point, as the FT6336G of
  *        the ES3C28P and the FT3267 of the M5Stack Dial answer it: a read
  *        of FT5X06_READ_LEN bytes from FT5X06_REG_STATUS.

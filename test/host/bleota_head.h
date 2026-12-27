@@ -1,5 +1,5 @@
 /**
- * @file bleota_head.h
+ * @file
  * @brief The tests' image head: the first BLEOTA_HEAD_LEN bytes of an
  *        ESP-IDF application as bleota_head_check() reads them, written
  *        over a test image so that a device takes it.

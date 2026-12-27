@@ -1,5 +1,5 @@
 /**
- * @file test_log_info.c
+ * @file
  * @brief The `info` cell (log_info.h): its keys and escape rule, the date
  *        and an unset clock, the longest cell, the reader of a whole file,
  *        and the three bench files (MOTOR, SERVO, SUPPL) written by

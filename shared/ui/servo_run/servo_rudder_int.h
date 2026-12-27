@@ -118,7 +118,7 @@ void rudder_angle(void);
 /**
  * @brief Whether RUDDER's card is in sight and takes presses: the task
  *        shown, no panel and no programmer over the left column.
- * @return true when it is
+ * @return true when RUDDER's card is in sight and takes presses
  */
 bool rudder_shown(void);
 

@@ -1,8 +1,9 @@
-/*
- * The order in which the servo node's pump takes the panel's operations
- * (firmware/node/main/servo/node_srv_pump.c), over the real queue and counts
- * (node_srv_evq.c on a FreeRTOS queue of this file) into the real policy,
- * card, grant and switch.
+/**
+ * @file
+ * @brief The order in which the servo node's pump takes the panel's operations
+ *         (firmware/node/main/servo/node_srv_pump.c), over the real queue and
+ *         counts (node_srv_evq.c on a FreeRTOS queue of this file) into the
+ *         real policy, card, grant and switch.
  *
  * The failures this is about: an ARM, a RUN, an ACCEPT, a card's hold or an
  * ON posted before a STOP or a SAFE and taken after it, on a node that
@@ -17,7 +18,13 @@
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_supply.h"
+#include "link_version.h"
 #include "node.h"
 #include "node_srv.h"
 #include "node_srv_ask.h"

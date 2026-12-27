@@ -1,6 +1,7 @@
-/*
- * A scripted host stack and M5Stack Dial for the suites of the panel's
- * Dial controller (dial_ctl.h).
+/**
+ * @file
+ * @brief A scripted host stack and M5Stack Dial for the suites of the panel's
+ *         Dial controller (dial_ctl.h).
  *
  * The rig answers each action of the controller at once with the events
  * NimBLE's callbacks would give for a peer that serves the dialknob

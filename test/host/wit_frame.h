@@ -1,8 +1,9 @@
-/*
- * A WitMotion angle frame (0x53) built byte by byte from the layout in
- * witmotion.h, for the suites that feed an IMU model without the BLE rig
- * of imu_rig.h: 0x55, the type, roll, pitch and yaw as int16 words at 180°
- * a 32768, the version 0x1234, the low byte of the sum.
+/**
+ * @file
+ * @brief A WitMotion angle frame (0x53) built byte by byte from the layout in
+ *         witmotion.h, for the suites that feed an IMU model without the BLE
+ *         rig of imu_rig.h: 0x55, the type, roll, pitch and yaw as int16 words
+ *         at 180° a 32768, the version 0x1234, the low byte of the sum.
  *
  * SPDX-License-Identifier: MIT
  */

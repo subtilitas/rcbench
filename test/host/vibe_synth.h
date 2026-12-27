@@ -1,11 +1,15 @@
-/*
- * Synthetic balance-node signals for test_vibe and test_vibe_solve: a
- * vibration channel of 1x, 2x and blade-pass sines with noise, quantised
- * as a 12-bit ADC with 1g = 436 counts around 2048, an index channel
- * sampled half a sample later (the second channel of a two-channel ADC
- * pattern), and the exact index edges with optional jitter, missing and
- * extra pulses.  A phase p puts the harmonic's peak p degrees of rotation
- * after the index edge.
+/**
+ * @file
+ * @brief Synthetic balance-node signals for test_vibe and test_vibe_solve: a
+ *         vibration channel of 1x, 2x and blade-pass sines with noise,
+ *         quantised as a 12-bit ADC with 1g = 436 counts around 2048, an index
+ *         channel sampled half a sample later (the second channel of a two-
+ *         channel ADC pattern), and the exact index edges with optional jitter,
+ *         missing and extra pulses.
+ *
+ * A phase p puts the harmonic's peak p degrees of rotation after the index
+ * edge.
+ *
  *
  * Include it after greatest.h: syn_feed() fails a case through T_FAIL.
  *

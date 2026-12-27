@@ -1,5 +1,5 @@
 /**
- * @file test_scan_wire.c
+ * @file
  * @brief The scanner wired to the scan flow: a line of the port
  *        (scan_port.h) reaches scan_flow through scan_flow_pull() and
  *        scan_port_take_line(), as the panel's frame task moves it before

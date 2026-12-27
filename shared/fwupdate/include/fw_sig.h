@@ -1,5 +1,5 @@
 /**
- * @file fw_sig.h
+ * @file
  * @brief The verdict on the release signature of a panel image, what the
  *        panel does with it, and the signature's text form on the Wi-Fi
  *        page.

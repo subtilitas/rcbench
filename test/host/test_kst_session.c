@@ -1,7 +1,8 @@
-/*
- * KST session against a simulated servo: entry, the read passes, a plan's
- * writes with read-back, retry and roll-back, the full verify, and what the
- * master does on the wire while it runs them.
+/**
+ * @file
+ * @brief KST session against a simulated servo: entry, the read passes, a
+ *         plan's writes with read-back, retry and roll-back, the full verify,
+ *         and what the master does on the wire while it runs them.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,7 +1,8 @@
-/*
- * The touch injector's wiring check (testbench/touch-injector/core): which
- * of GP4 and GP5 carries SCL, read from synthetic I2C (Inter-Integrated
- * Circuit) traffic sampled as core 1 samples it.
+/**
+ * @file
+ * @brief The touch injector's wiring check (testbench/touch-injector/core):
+ *         which of GP4 and GP5 carries SCL, read from synthetic I2C (Inter-
+ *         Integrated Circuit) traffic sampled as core 1 samples it.
  *
  * A transaction here is what the panel's GT911 poll puts on the bus: a
  * START, the address and two register bytes, a repeated START, the address

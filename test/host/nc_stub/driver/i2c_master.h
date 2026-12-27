@@ -1,5 +1,10 @@
-/* A stand-in for ESP-IDF, as far as test_nc_glue and nc_touch_check.h need it.
- * SPDX-License-Identifier: MIT */
+/**
+ * @file
+ * @brief A stand-in for ESP-IDF, as far as test_nc_glue and nc_touch_check.h
+ *         need it.
+ *
+ * SPDX-License-Identifier: MIT
+ */
 #pragma once
 #include <stddef.h>
 #include <stdint.h>

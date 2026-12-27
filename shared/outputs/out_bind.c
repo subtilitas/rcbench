@@ -14,7 +14,8 @@
 #include <string.h>
 
 #include "board_fix.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
 #include "out_board_rbmod.h"
 #include "out_board_rsn.h"
 #include "out_board_rsn9.h"

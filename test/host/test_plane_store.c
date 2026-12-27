@@ -1,9 +1,13 @@
-/*
- * The planes on the card (plane_store.h): the list with a damaged file and
- * an empty folder in it, a save's steps with a failure at each of them, a
- * card pulled out at every call, a full and a write-protected card, names
- * that differ in case only, a file changed by another hand, and the servo
- * ids by serial.  The card is plane_card_rig.h's.
+/**
+ * @file
+ * @brief The planes on the card (plane_store.h): the list with a damaged file
+ *         and an empty folder in it, a save's steps with a failure at each of
+ *         them, a card pulled out at every call, a full and a write-protected
+ *         card, names that differ in case only, a file changed by another hand,
+ *         and the servo ids by serial.
+ *
+ * The card is plane_card_rig.h's.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

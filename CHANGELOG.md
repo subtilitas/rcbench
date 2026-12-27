@@ -8,6 +8,28 @@ history is in git.
 
 - YGE ESCs: when the card saved the backup after its write was given up, by ABORT, a stop or the card's 10s, the note
   reads `Backup saved as YGE001-5712.` It said `Writing.` as well, with nothing written.
+- STOP on the IOMCU screen stops a capture under a finger that holds another control too. It was ignored until that
+  finger lifted.
+- A second finger on the menu or on OUTPUTS leaves the first one's press alone. On OUTPUTS it ended the hold of UNBIND ALL
+  PINS or bound the pin it lifted from; on the menu it opened its own tile.
+- PANEL UPDATE: CLOSE, CANCEL and INSTALL ANYWAY take a press after the screen changed under a finger. They ignored a
+  finger that the touch controller gave another number, until the next loss of touch events.
+- The AUTOMATIC TEST's Stall threshold is 1.50A as shipped, in place of 2.00A. At 2.00A it equalled the supply's start
+  current of 2.00A, so no reading could pass it and the AUTOMATIC TEST card carried the note `Stall threshold 2.00A must be
+  below current limit 2.00A`; it also lay above the INA3221's range of 1.638A on the 0.1Ω shunt. At 1.50A neither note
+  shows at the shipped values. A Stall threshold a person has stored stays as stored. LIMIT RUN and RUDDER AUTO keep
+  their own 1.0A.
+- MOTOR & ESC's guide after a run, in German: the badge of LOG UMBENENNEN stands left of its label. It covered the first
+  letter while GRAFIK stood beside the button.
+- The chips of the status band without a state dot (SAFE, ARMED, BENCH, the run clock, FAULT) and the menu's SIMULATED
+  marks show no black dot. It read as a state of its own on the amber and red chips.
+- German texts: `MODUL VERLOREN` on the arm chip in place of `MODUL WEG`, and `NICHT AUSGELESEN` in place of `NICHT
+  GELESEN` in the READY rows of SERVO, the words the other screens use.
+- The power node's temperature tiles show their digits whole. The digits stood on the last row of the tile and ran into
+  the dark ground under it; 2px of the tile's color stand under them now.
+- STOP takes a press at the edges of the glass. Its touch area runs from x 850 to the right edge and from the top edge
+  to y 53; it ended 6px before both edges, and a finger in the corner stopped nothing. The button looks as before
+  ([The status band](docs/Screens.md#the-status-band)).
 - A Bluetooth IMU stays bound when an IMU setting is changed at the moment of the bind. The setting came with the address
   from before the bind and could unbind the sensor.
 - The configurator, the web flasher, the log viewer and the inlay creator keep the chosen language in one key,
@@ -24,6 +46,19 @@ history is in git.
 - The 1.69 node charges its cell over USB-C: SETUP > BATTERY and the face at the cell's end read CHARGE OVER USB-C, and
   the texts against a small cell on USB are gone. Three boards charge with an estimated 350mA at most
   ([The charger](docs/Nodes-ws169.md#the-charger)).
+- The web flasher names the Waveshare 1.85 board "Rundes Modul" in German, as the configurator does. The inlay creator
+  names its elements Leistungsmodul, Winkelmodul, Anzeigemodul and Auswuchtmodul in German in place of Power-Node,
+  Angle-Node, Display-Node-Box and Balance-Node-Box ([Interface language](docs/Language.md)).
+- Developers: ruff checks that a multi-line docstring in `tools/` has a `Returns:`, `Yields:` or `Raises:` section where
+  the function returns, yields or raises (rules DOC201, DOC402 and DOC501, preview rules of ruff 0.16.5). 194 docstrings
+  gained a section; DOC502 stays off.
+- Developers: the list of the host suites in `STATUS.md` is written by `tools/gen_status_suites.py --write` from the
+  `@brief` of each file of `test/host/`, and CI holds it with `--check`. A new suite needs no line in `STATUS.md`. What
+  the hand-written paragraphs of Tests and CI said of single suites is in the briefs and the blocks below them.
+- Developers: `tools/check_file_comments.py --check` fails on a file without an opening comment and on a web export
+  without a description: TypeScript and JavaScript of the web apps, C and C++ of `test/host/`, shell scripts, CMake
+  files and workflows. The 972 files of `test/host/` open with `@file` and `@brief`. The generators of `viewer/src/gen/`
+  write a description above each export; the words of the figures table come from `ui_text.def`.
 - Developers: the weekly mutation run fails on a survivor in `shared/safety` that `test/mutation_accepted.toml` does not
   list, and names the new ones in `shared/outputs`. It has 12 shards in place of 6, so every mutant of `shared/safety`
   runs each week: at the measured 84s a mutant 6 shards left 105 of them. The part of `shared/outputs` starts a tenth
@@ -54,6 +89,21 @@ history is in git.
   its three states of a lost link, the firmware that does not fit, the restart of the IOmcu by its watchdog, a latched
   STOP and a reset that fails, a stalled screen, a touchscreen that does not answer, the restart of the panel, an update
   that blocks ARM, a programmer that holds a port, the card's messages in a run, and the AS5600's four lines.
+- UPDATES shows a row for each bound servo node and angle node under the six steps: the node's name (`SERVO NODE`,
+  `SERVO NODE(9x)` once its INFO names that board, `ANGLE NODE`), the version it reported while linked or `-`, the tag
+  `BY USB` and the address `subtilitas.github.io/rcbench/flash/`. The row is information, no step and no control. With
+  one bound node the rows stand 50px apart, with two 44px; with none they keep 56px. The servo node's update over
+  Bluetooth LE is not offered. The angle node's view carries its firmware version
+  ([Updates](docs/Screens.md#the-servo-node-and-the-angle-node)).
+- Problems and solutions: 35 more problems, 103 in all, in three new sections. "Servo programmers" holds the KST and
+  Chaservo programmer, the Hitec programmer and the batch of a plane: refusals of CONNECT, failed and interrupted writes,
+  the card, files, hard limits, LEAVE and the IOmcu's answers. "ESC programming" holds the ESC signal wire, the YGE
+  page and ESC STICK programming. "Supply and current sensors" holds the PD mini's alerts, an ON that does not take,
+  PROG 5V missing or lost, the refused set-up of the current sensors, a sensor that does not answer, and an IOmcu that is
+  too old for a device. Texts of the panel named by a problem: alerts 44 to 94 of 177, refusals 5 to 233 of 709.
+- Developers: `tools/check_docs.py` does not report a German quote that is a whole text of the screen and begins with
+  the English name of a label, such as `PULSE LOWER liegt zu tief.` The Problems pages are generated and are not
+  counted by `tools/check_sizes.py`.
 - The second Dial, the Guition JC3636K518C, takes input. A detent of its encoder counts once, when the line of its
   direction was low for 300us; the next one counts once the line was high for 3ms, and a shorter spike counts nothing. A
   finger held still on the glass is the screen button: PRESS before 1,000ms, HOLD at 1,000ms, also after a slide that
@@ -453,10 +503,16 @@ history is in git.
   that ([The charger](docs/Nodes-ws169.md#the-charger)). The node's SETUP > BATTERY page and its BATTERY EMPTY popup
   name no charger limit: the page shows the cell in mV with the line CHARGE OVER USB-C under it, and the popup ends on
   the same line.
-  that ([The charger](docs/Nodes-ws169.md#the-charger)).
 - Angle node, German: the hinge hint reads `SCHARNIER WAAGERECHT LEGEN`, an instruction as in English; the old text
   read as a statement.
 - Log viewer: a folder opened after another one stays on the page when the older one's `plane.ren` is read late.
+- Developers: `link_pages.h` is one header per page of the link, `link_pages_*.h`, with `link_page_ids.h` for the page
+  numbers and `link_version.h` for the protocol's version. A new register rebuilds the users of its page. No value and no
+  name changed. `tools/check_link_pages.py --check` holds the includes; on a branch that includes `link_pages.h`,
+  `--write` replaces them ([The headers of the pages](docs/Link.md#the-headers-of-the-pages)).
+- Developers: `@file` stands without the file's name in every C file, each `@return` names a value or its range, and each
+  `@param` with a unit names it. `tools/doc_check.py` fails on another form (`tools/doc_forms.py`). The codes of the
+  printer file reader are an enum, `pp_ret_t`, in place of numbers.
 
 ## 0.24.1-rc7 - 2026-12-25
 

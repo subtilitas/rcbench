@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_view.c
+ * @file
  * @brief OUTPUTS as one screen: which view a board gets, the entry a TARGET
  *        row opens on and the opener the home tag returns to, the PROG PORT
  *        rows in the board view's column, LAST WRITE, UNBIND ALL PINS and
@@ -19,6 +19,7 @@
  * - last_write_shows_the_result_and_leaves_both_cat_spots_free
  * - a_board_with_a_key_there_has_last_write_at_the_foot
  * - the_unbind_key_holds_to_write_no_pin_in_the_board_view
+ * - a_second_finger_leaves_the_unbind_hold_running
  * - a_cat_is_drawn_in_a_protocols_view_and_a_ports_in_both_languages
  * - a_cat_moves_when_the_entrys_column_covers_it_and_stays_when_it_fits
  * - the_grid_view_draws_no_cat
@@ -39,6 +40,8 @@
 #include "ui_board.h"
 #include "ui_cats.h"
 #include "hold_flash.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 
 static int s_asks;
 static uint8_t s_ask_port;
@@ -769,6 +772,35 @@ TEST_CASE(the_unbind_key_holds_to_write_no_pin_in_the_board_view)
     CHECK(!outputs_unbind_offered());
 }
 
+/* A hold belongs to the contact that began it: a second finger on the key,
+ * on the list's face or lifting ends nothing, and the hold still fires. */
+TEST_CASE(a_second_finger_leaves_the_unbind_hold_running)
+{
+    visit_bench();
+    read_odd();
+    CHECK(outputs_unbind_offered());
+    const gfx_rect_t key = outputs_unbind_rect();
+    s_applied = 0;
+    contact_at(view()->event, TOUCH_EVENT_DOWN, 1, key);
+    run_for(1.0f);
+    contact_at(view()->event, TOUCH_EVENT_DOWN, 2, key);
+    contact_at(view()->event, TOUCH_EVENT_MOVE, 2, picker_screen_list_face());
+    contact_at(view()->event, TOUCH_EVENT_UP, 2, key);
+    CHECK_EQ(s_applied, 0);
+    run_for(1.25f);
+    CHECK_EQ(s_applied, 1);
+    contact_at(view()->event, TOUCH_EVENT_UP, 1, key);
+    /* A DOWN of the contact that held says its release was lost: the hold
+     * is over and fires nothing. */
+    read_odd();
+    s_applied = 0;
+    contact_at(view()->event, TOUCH_EVENT_DOWN, 1, key);
+    run_for(1.0f);
+    contact_at(view()->event, TOUCH_EVENT_DOWN, 1, gfx_rect_make(1, 1, 2, 2));
+    run_for(3.0f);
+    CHECK_EQ(s_applied, 0);
+}
+
 /* The hold flash walk's case for UNBIND ALL PINS: the binding with no pin
  * is written as the hold fires, and the key flashes, its label in black
  * on the white phase and in white on the black one. */
@@ -1018,6 +1050,7 @@ int main(void)
     RUN(last_write_shows_the_result_and_leaves_both_cat_spots_free);
     RUN(a_board_with_a_key_there_has_last_write_at_the_foot);
     RUN(the_unbind_key_holds_to_write_no_pin_in_the_board_view);
+    RUN(a_second_finger_leaves_the_unbind_hold_running);
     RUN(the_unbind_key_flashes_as_it_fires);
     RUN(the_in_use_table_ends_above_the_unbind_key);
     RUN(a_cat_is_drawn_in_a_protocols_view_and_a_ports_in_both_languages);

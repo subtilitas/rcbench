@@ -962,7 +962,7 @@ void gfx_capsule_aa(gfx_canvas_t *c, int ax, int ay, int bx, int by,
  *        direction @p ang_deg lies, in degrees: positive inside, from the
  *        nearer end; negative outside, to the nearer end.
  * @param ang_deg the pixel's direction, -180 to 180deg
- * @param a0_deg where the arc starts
+ * @param a0_deg where the arc starts, degrees
  * @param span its length, 0 to 360deg
  * @return the signed distance in degrees
  */
@@ -1222,7 +1222,7 @@ static bool arc_window(const gfx_canvas_t *c, int cx, int cy, float r0,
  * @brief Whether the direction @p a_deg is one of @p w's.
  * @param w the directions
  * @param a_deg the direction, degrees, any turn
- * @return true when it is
+ * @return true when the direction @p a_deg is one of @p w's
  */
 static bool arc_dir_in(const arc_dirs_t *w, float a_deg)
 {

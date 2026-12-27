@@ -1,5 +1,5 @@
 /**
- * @file node_core_far.h
+ * @file
  * @brief The servo node's own modules behind the panel's controller of
  *        node_ble_far.h, in place of its scripted node: the queue
  *        (node_srv_evq.c), the pump's order (node_srv_pump.c), the policy, the

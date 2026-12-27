@@ -1,5 +1,7 @@
-/*
- * The flash of a 2s hold as the screen draws it, for the hold flash walk.
+/**
+ * @file
+ * @brief The flash of a 2s hold as the screen draws it, for the hold flash
+ *         walk.
  *
  * A screen's hold button fires after 2s of contact and flashes: white,
  * black, settled, twice, 50ms a phase (UI_HOLD_FLASH_MS, 300ms).  The fade

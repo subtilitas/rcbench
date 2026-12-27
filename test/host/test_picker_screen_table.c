@@ -1,5 +1,5 @@
 /**
- * @file test_picker_screen_table.c
+ * @file
  * @brief The pin picker's tables and fit: the pins in use, the pins table, every
  * state inside its canvas, the home tag and the reasons.
  *
@@ -18,6 +18,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "picker_screen_rig.h"
 
 /*

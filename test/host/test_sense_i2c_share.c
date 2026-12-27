@@ -1,12 +1,15 @@
-/*
- * The shared sensor bus of board 4 (firmware/iomcu/src/sense_i2c.c built
- * with SENSE_I2C_SHARED 1): core 1's queue owns I2C0, and core 0's rail
- * controller hands its transactions to it through one slot.  Built from
- * the firmware source over this suite's own i2c_txq_block_*() on the
- * modelled bus (i2c_txq_model.c), the timer of sense_i2c_stub/pico and the
- * spin lock of sense_i2c_stub/hardware.  One thread plays both cores:
- * core 0 waits in sense_i2c_outside(), and each pass of its busy-wait runs
+/**
+ * @file
+ * @brief The shared sensor bus of board 4 (firmware/iomcu/src/sense_i2c.c built
+ *         with SENSE_I2C_SHARED 1): core 1's queue owns I2C0, and core 0's rail
+ *         controller hands its transactions to it through one slot.
+ *
+ * Built from the firmware source over this suite's own i2c_txq_block_*() on
+ * the modelled bus (i2c_txq_model.c), the timer of sense_i2c_stub/pico and the
+ * spin lock of sense_i2c_stub/hardware.  One thread plays both cores: core 0
+ * waits in sense_i2c_outside(), and each pass of its busy-wait runs
  * fake_tight_hook, core 1's side -- the tick's poll and serve.
+ *
  *
  * Under test: no bus before core 1 pins it; the counts the queue refuses;
  * a read and a write carried whole; core 0's transaction started ahead of

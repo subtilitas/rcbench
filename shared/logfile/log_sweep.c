@@ -1,5 +1,5 @@
 /**
- * @file log_sweep.c
+ * @file
  * @brief A SERVO run against its pulse: the rising and the falling rows,
  *        the reversals and the period.  See log_sweep.h.
  *

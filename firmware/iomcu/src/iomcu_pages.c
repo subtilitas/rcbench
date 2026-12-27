@@ -24,6 +24,14 @@
 #include "rail_bind.h"
 #include "pd_uart.h"
 #include "update_hw.h"
+#include "link_page_ids.h"
+#include "link_pages_bind.h"
+#include "link_pages_control.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense.h"
+#include "link_pages_servo.h"
+#include "link_pages_supply.h"
 
 void identity_read(void *ctx, uint8_t off, uint8_t n, uint16_t *out)
 {

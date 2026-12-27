@@ -1,5 +1,5 @@
 /**
- * @file test_srvn_glog.c
+ * @file
  * @brief SERVO NODE's GRAPH and LOG tabs through the router: the traces
  *        fed from the view's packet ring at 20 and 10 packets a second, a
  *        lost window as a break, the traces cleared when the node goes;

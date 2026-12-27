@@ -1,5 +1,5 @@
 /**
- * @file panel_touch.h
+ * @file
  * @brief main.c: the touch stream from the control task to the render loop,
  *        its numbers and its losses (touch_loss.h).
  *

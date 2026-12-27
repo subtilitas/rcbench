@@ -1,5 +1,5 @@
 /**
- * @file c6_link.h
+ * @file
  * @brief The SDIO (Secure Digital input/output) link to the board's
  *        ESP32-C6, shared by Wi-Fi and Bluetooth LE.
  *

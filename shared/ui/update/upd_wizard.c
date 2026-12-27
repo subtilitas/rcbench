@@ -1,5 +1,5 @@
 /**
- * @file upd_wizard.c
+ * @file
  * @brief SETUP > UPDATES' step model. See upd_wizard.h.
  *
  * SPDX-License-Identifier: MIT

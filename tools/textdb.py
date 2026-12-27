@@ -270,7 +270,9 @@ def parse_table(src: str, path: str = TABLE_PATH) -> tuple[Text, ...]:
         TextError: A line starts an entry that is not one of the table's
             forms, an ID stands twice, or the table has no text: a check
             over no text passes whatever the texts say.
-    """
+        TextError: A list has no UI_OPTIONS_END, the table is empty or an entry
+            is not one.
+    """  # noqa: DOC501 (bad() builds the TextError the docstring names)
     # The preprocessor's lines are blanked: a macro's empty default has the
     # name of an entry.
     src = re.sub(r"^#[^\n]*", lambda m: " " * len(m.group()), src,

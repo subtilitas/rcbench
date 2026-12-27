@@ -1,7 +1,8 @@
-/*
- * The servo node's channel stream on the panel (shared/ui/node_link/srv_win.c): the
- * slices of a long notification joined, and the model the SERVO NODE
- * screens read.
+/**
+ * @file
+ * @brief The servo node's channel stream on the panel
+ *         (shared/ui/node_link/srv_win.c): the slices of a long notification
+ *         joined, and the model the SERVO NODE screens read.
  *
  * The failures this is about: two packets joined into one when slices are
  * dropped (also when the lengths of the slices left would fit), a short packet held back as the start of a long one, a gap not

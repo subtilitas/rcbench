@@ -1,5 +1,5 @@
 /**
- * @file test_servo_rauto_same.c
+ * @file
  * @brief RUDDER AUTO without an ask gives the outputs it gave before the
  *        asks existed: over runs with random servos, linkages, stops and
  *        disturbances, every pulse, every switch of the bench and the

@@ -12,7 +12,7 @@
 
 #include <stddef.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 
 /**
  * @brief Whether bit @p i of @p set is set; false past the set's 32 bits.

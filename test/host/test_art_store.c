@@ -1,5 +1,6 @@
-/*
- * Keeping a board's drawing in the panel's flash.
+/**
+ * @file
+ * @brief Keeping a board's drawing in the panel's flash.
  *
  * The failure under test is a drawing that survives a write it should not
  * have survived, or one shown for an IOmcu that serves another.  What
@@ -23,7 +24,7 @@
 
 #include "art_store.h"
 #include "link_crc.h"
-#include "link_pages.h"
+#include "link_pages_artwork.h"
 
 #define SECTOR  4096u
 #define SLOTS   4u

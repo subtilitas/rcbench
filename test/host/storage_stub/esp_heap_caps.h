@@ -1,6 +1,7 @@
-/*
- * heap_caps_malloc() and heap_caps_free() for the host: malloc() and
- * free(), every capability the same.
+/**
+ * @file
+ * @brief heap_caps_malloc() and heap_caps_free() for the host: malloc() and
+ *         free(), every capability the same.
  *
  * SPDX-License-Identifier: MIT
  */

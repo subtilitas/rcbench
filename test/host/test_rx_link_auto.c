@@ -1,15 +1,22 @@
-/*
- * AUTO from a byte stream to the screen's feed.  A receiver of one bus sends
- * its frames every 10ms into the IOmcu's page (rx_port.c); the control task's
- * pass (rx_auto.c) opens the buses in the search's order over the link
- * module, and the bus is found by the frames its own decoder takes.  The
- * stream reaches every decoder as it is, which holds each decoder to its own
- * header and checksum: a stream of one bus must give no frames on the
- * decoders of the buses before it in the order.  The commands the page takes
- * are logged (rx_link_rig.h's `take_log`: the bus of each OPEN).
+/**
+ * @file
+ * @brief AUTO from a byte stream to the screen's feed.
+ *
+ * A receiver of one bus sends its frames every 10ms into the IOmcu's page
+ * (rx_port.c); the control task's pass (rx_auto.c) opens the buses in the
+ * search's order over the link module, and the bus is found by the frames its
+ * own decoder takes.  The stream reaches every decoder as it is, which holds
+ * each decoder to its own header and checksum: a stream of one bus must give
+ * no frames on the decoders of the buses before it in the order.  The commands
+ * the page takes are logged (rx_link_rig.h's `take_log`: the bus of each
+ * OPEN).
+ *
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
+#include "link_version.h"
 #include "rx_auto_rig.h"
 
 TEST_CASE(each_bus_is_found_from_its_own_stream_and_none_before_it)

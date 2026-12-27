@@ -16,7 +16,7 @@
  * @param name   the name
  * @param m      the match line
  * @param nocase compare without regard to case
- * @return true when it does
+ * @return true when an advertised name starts with a prefix
  */
 static bool prefix(const char *name, const prn_match_t *m, bool nocase)
 {
@@ -41,7 +41,7 @@ static bool prefix(const char *name, const prn_match_t *m, bool nocase)
  * @brief Whether an advertisement lists a UUID.
  * @param adv the advertisement
  * @param m   the match line, 2 or 16 bytes
- * @return true when it does
+ * @return true when an advertisement lists a UUID
  */
 static bool lists(const prn_adv_t *adv, const prn_match_t *m)
 {

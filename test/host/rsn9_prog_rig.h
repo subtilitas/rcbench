@@ -1,13 +1,16 @@
-/*
- * The bench the rsn9_prog suites run on: board 4 as
- * firmware/iomcu/src/iomcu_rsn9.c runs it, through the same decisions
- * (shared/rsn9/rsn9_glue.c): the POWER page, the rail controller over the
- * board model of rsn9_fake.h, the session's rail (rsn9_prog.c over
- * prog_rail.c) and the SUPPLY page.  What the firmware reads from the
- * pages and sessions (rsn9_glue_in_t) a case sets here: the heartbeat in
- * g_rctx.power.beat_alive, the active ports in g_rctx.active, the
- * throttle outputs in g_throttle, an ESC wire or YGE hold of the target
- * in g_esc_held, the session's port with prog_rail_port().
+/**
+ * @file
+ * @brief The bench the rsn9_prog suites run on: board 4 as
+ *         firmware/iomcu/src/iomcu_rsn9.c runs it, through the same decisions
+ *         (shared/rsn9/rsn9_glue.c): the POWER page, the rail controller over
+ *         the board model of rsn9_fake.h, the session's rail (rsn9_prog.c over
+ *         prog_rail.c) and the SUPPLY page.
+ *
+ * What the firmware reads from the pages and sessions (rsn9_glue_in_t) a case
+ * sets here: the heartbeat in g_rctx.power.beat_alive, the active ports in
+ * g_rctx.active, the throttle outputs in g_throttle, an ESC wire or YGE hold
+ * of the target in g_esc_held, the session's port with prog_rail_port().
+ *
  *
  * For test_rsn9_prog.c, test_rsn9_prog_esc.c and test_rsn9_prog_yge.c.
  *
@@ -18,7 +21,7 @@
 #include <string.h>
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_power.h"
 #include "outputs.h"
 #include "power_page.h"
 #include "prog_rail.h"

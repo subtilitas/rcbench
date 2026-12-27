@@ -1,5 +1,5 @@
 /**
- * @file rpbb_safe.c
+ * @file
  * @brief Safe start of the rpbb pins (rpbb_safe.h), and the build-time
  *        check of the GPIO map against the pico-sdk.
  *

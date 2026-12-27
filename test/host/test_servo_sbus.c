@@ -1,9 +1,10 @@
-/*
- * The SERVO screen on an S.BUS line: the S.BUS rows of LIVE's and SWEEP's
- * lists only while the surface pins are bound as S.BUS or S.BUS FAST and
- * TARGET is OUTPUTS; the servo ID of a command (settings S.BUS servo 1 to 8)
- * and none for any other output; the frame counts on the heading's line in
- * both languages.
+/**
+ * @file
+ * @brief The SERVO screen on an S.BUS line: the S.BUS rows of LIVE's and
+ *         SWEEP's lists only while the surface pins are bound as S.BUS or S.BUS
+ *         FAST and TARGET is OUTPUTS; the servo ID of a command (settings S.BUS
+ *         servo 1 to 8) and none for any other output; the frame counts on the
+ *         heading's line in both languages.
  *
  * SPDX-License-Identifier: MIT
  */

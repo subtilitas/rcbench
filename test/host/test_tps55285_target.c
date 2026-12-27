@@ -1,6 +1,7 @@
-/*
- * The TPS55285 target register model (protocols/tps55285), held to TI
- * SLVSI72A sections 6.3 and 6.5 and section 7.
+/**
+ * @file
+ * @brief The TPS55285 target register model (protocols/tps55285), held to TI
+ *         SLVSI72A sections 6.3 and 6.5 and section 7.
  *
  * The failures this is about: a host write that lands one register off
  * after an auto-increment, an undefined address that changes a register,

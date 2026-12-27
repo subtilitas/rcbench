@@ -1,5 +1,5 @@
 /**
- * @file panel_rio_prog.c
+ * @file
  * @brief The servo and ESC programmers on the servo node's ports, on the
  *        panel (panel_rio_prog.h).
  *
@@ -93,7 +93,7 @@ static atomic_uint    s_yge_nb_k; /**< the node port of the last */
 
 /**
  * @brief What the other tasks say, now.
- * @param now The clock.  @param out Receives it.
+ * @param now The clock, ms.  @param out Receives it.
  */
 static void bench_now(uint32_t now, rio_prog_in_t *out)
 {
@@ -198,7 +198,7 @@ static void command(rio_t *r, rio_prog_in_t *in, rio_esc_in_t *ein, bool run)
  * @brief The service: one turn on the `rio` task.
  * @param ctx Not used.
  * @param r   The context.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void service(void *ctx, rio_t *r, uint32_t now)
 {

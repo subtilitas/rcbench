@@ -106,7 +106,7 @@ bool dial_navigate(ui_screen_id_t route, const dial_input_t *in,
  * @param in     The frame's Dial input; NULL is none.
  * @param route  The screen on top.
  * @param facts  The frame's facts of the bench.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return The input that acts: @p in, or none.
  */
 dial_input_t dial_dim_filter(screen_dim_t *d, const dial_input_t *in,

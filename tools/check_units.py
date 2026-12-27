@@ -390,6 +390,10 @@ def markdown_view(text: str) -> str:
 
     A heading's section number, so the "8.4" of a heading "8.4" + "A run"
     reads as no current, and the blocks of TOOL_BLOCKS.
+
+    Returns:
+        The text with the masked parts replaced by spaces and the line breaks
+        kept.
     """
     text = SECTION.sub(lambda m: m.group(1) + MASK * len(m.group(2)), text)
     return TOOL_BLOCKS.sub(lambda m: "".join(c if c == "\n" else MASK

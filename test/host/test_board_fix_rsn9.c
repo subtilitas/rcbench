@@ -1,7 +1,8 @@
-/*
- * The rsn9 carrier, board 4 (shared/outputs/out_board_rsn9.c,
- * rsn9_pins.h, board_fix.c): its entry, its catalogue, its roles, and the
- * arithmetic the IOmcu image runs on its pins.
+/**
+ * @file
+ * @brief The servo node(9x) carrier, board 4 (shared/outputs/out_board_rsn9.c,
+ *         rsn9_pins.h, board_fix.c): its entry, its catalogue, its roles, and
+ *         the arithmetic the IOmcu image runs on its pins.
  *
  * Under test: the board's entry and identity; the 20 catalogue entries,
  * each channel on its printed number, the outputs free and the inputs
@@ -24,7 +25,14 @@
 #include "greatest.h"
 
 #include "board_fix.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_supply.h"
+#include "link_pages_tone.h"
 #include "out_bind.h"
 #include "out_pwm_map.h"
 #include "out_store_rec.h"

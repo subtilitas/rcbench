@@ -1,5 +1,5 @@
 /**
- * @file test_servo_letgo.c
+ * @file
  * @brief What the servo screen does with the answers of a sweep that was let go
  * and with a sweep it refuses: stale pauses, resumes said twice, undo.
  *

@@ -1,5 +1,5 @@
 /**
- * @file test_servo_limrun_same.c
+ * @file
  * @brief LIMIT RUN without an ask gives the outputs it gave before the
  *        asks existed: over runs with random servos, pulse ranges, stops and
  *        disturbances, every pulse, every switch of the bench and the

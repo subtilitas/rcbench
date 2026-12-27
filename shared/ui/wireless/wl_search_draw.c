@@ -110,8 +110,7 @@ static void draw_list(gfx_canvas_t *c, const wls_view_t *v)
                            && strcmp(d->addr, v->bound_addr) == 0;
         ui_choice_row(c, wl_search_row_rect(i),
                       wl_search_dev_line(d, buf, sizeof(buf)), bound,
-                      !wls.asking && wls.have_press
-                          && wls.hit == WLS_HIT_DEV0 + i);
+                      !wls.asking && ui_press_on(&wls.press, WLS_HIT_DEV0 + i));
     }
 }
 
@@ -140,12 +139,11 @@ static void draw_card(gfx_canvas_t *c, const wls_view_t *v)
     }
     ui_button_font(c, wl_search_part(WLS_PART_AGAIN), TR(WL_SCAN_AGAIN),
                    UI_PANEL_HI,
-                   !wls.asking && wls.have_press && wls.hit == WLS_HIT_AGAIN,
+                   !wls.asking && ui_press_on(&wls.press, WLS_HIT_AGAIN),
                    !v->scanning, WLS_F_LABEL);
     ui_hold_button(c, wl_search_part(WLS_PART_UNBIND), TR(WLS_UNBIND),
                    UI_PANEL_HI, UI_WARN, &wls.unbind,
-                   !wls.asking && wls.have_press
-                       && wls.hit == WLS_HIT_UNBIND,
+                   !wls.asking && ui_press_on(&wls.press, WLS_HIT_UNBIND),
                    v->bound_addr[0] != '\0', WLS_F_LABEL);
     if (v->hidden > 0u) {
         char buf[48];
@@ -186,10 +184,10 @@ static void draw_ask(gfx_canvas_t *c, const wls_view_t *v)
     line(c, x, box.y + WLS_Q_NOTE_Y, w, TR(WLS_ASK_KEEP), WLS_F_LABEL,
          UI_TEXT_DIM);
     ui_button_font(c, wl_search_part(WLS_PART_CANCEL), TR(CANCEL),
-                   UI_PANEL_HI, wls.have_press && wls.hit == WLS_HIT_CANCEL,
+                   UI_PANEL_HI, ui_press_on(&wls.press, WLS_HIT_CANCEL),
                    true, WLS_F_LABEL);
     ui_button_font(c, wl_search_part(WLS_PART_BIND), TR(WLS_BIND), UI_OK,
-                   wls.have_press && wls.hit == WLS_HIT_BIND, true,
+                   ui_press_on(&wls.press, WLS_HIT_BIND), true,
                    WLS_F_LABEL);
 }
 
@@ -211,18 +209,16 @@ static uint32_t view_key(const wls_view_t *v)
         h = (h ^ q[i]) * 16777619u;
     }
     h = (h ^ (wls.asking ? 1u : 0u)) * 16777619u;
-    h = (h ^ (wls.have_press ? 1u : 0u)) * 16777619u;
-    return (h ^ (uint32_t)(wls.hit + 2)) * 16777619u;
+    h = (h ^ (wls.press.down ? 1u : 0u)) * 16777619u;
+    return (h ^ (uint32_t)(wls.press.hit + 2)) * 16777619u;
 }
 
 void wls_render(gfx_canvas_t *c, int buffer_index)
 {
-    const unsigned bit = 1u << (buffer_index & 1);
-    const int b = buffer_index & 1;
     wls_view_t v;
     wl_search_view(&v);
-    const uint32_t key = view_key(&v);
-    if ((wls.drawn_mask & bit) != 0u && wls.drawn_key[b] == key) {
+    (void)ui_cache_key(&wls.drawn, view_key(&v));
+    if (ui_cache_holds(&wls.drawn, buffer_index)) {
         return;
     }
     gfx_clear(c, UI_BG);
@@ -234,8 +230,7 @@ void wls_render(gfx_canvas_t *c, int buffer_index)
         draw_list(c, &v);
         draw_card(c, &v);
     }
-    wls.drawn_mask |= bit;
-    wls.drawn_key[b] = key;
+    ui_cache_drew(&wls.drawn, buffer_index, false);
 }
 
 /* ---------------------------------------------------------------- guide */

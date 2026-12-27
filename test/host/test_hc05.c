@@ -1,6 +1,7 @@
-/*
- * The HC-05 AT exchange state machine (protocols/hc05/hc05.c) against the
- * scripted module of test/host/hc05_sim.h, firmware 2.0 and 3.0.
+/**
+ * @file
+ * @brief The HC-05 AT exchange state machine (protocols/hc05/hc05.c) against
+ *         the scripted module of test/host/hc05_sim.h, firmware 2.0 and 3.0.
  *
  * Under test: PROBE at each baud and with no module; KEY high from before
  * the first byte to the end of every operation; SCAN's commands, the

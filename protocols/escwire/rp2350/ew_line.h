@@ -1,5 +1,5 @@
 /**
- * @file ew_line.h
+ * @file
  * @brief The signal wire of an ESC (electronic speed controller) on one RP2350
  *        pin: an ew_driver_t made of one PIO (programmable input/output) state
  *        machine (ew_line.pio) and two DMA (direct memory access) channels.
@@ -144,7 +144,7 @@ void ew_line_close(ew_pin_line_t *line);
 /**
  * @brief Whether a line is open.
  * @param line the line, may be NULL
- * @return true when it is
+ * @return true when a line is open
  */
 bool ew_line_is_open(const ew_pin_line_t *line);
 

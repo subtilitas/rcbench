@@ -1,5 +1,6 @@
-/*
- * The TPS55285 register codec (protocols/tps55285), held to TI SLVSI72A.
+/**
+ * @file
+ * @brief The TPS55285 register codec (protocols/tps55285), held to TI SLVSI72A.
  *
  * The failures this is about: a reset value or a write mask one bit off,
  * a field read from the wrong bits, a reserved bit that reads back 1, and

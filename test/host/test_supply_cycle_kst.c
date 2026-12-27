@@ -1,9 +1,12 @@
-/*
- * The PD mini over the KST programmer's power cycles, and SERVO left at any
- * time of them: kst_panel.c, kst_prog.c, kst_link.c, kst_port.c and the servo
- * of kst_sim.h on the supply of supply_cycle_rig.h.  CONNECT, and LEAVE after
- * a write, keep the output off for KST_PORT_RAIL_OFF_MS and switch it on
- * again.
+/**
+ * @file
+ * @brief The PD mini over the KST programmer's power cycles, and SERVO left at
+ *         any time of them: kst_panel.c, kst_prog.c, kst_link.c, kst_port.c and
+ *         the servo of kst_sim.h on the supply of supply_cycle_rig.h.
+ *
+ * CONNECT, and LEAVE after a write, keep the output off for
+ * KST_PORT_RAIL_OFF_MS and switch it on again.
+ *
  *
  * Under test, with the panel's read of the SUPPLY page every 100ms and its
  * sample every 50ms at every phase against the cycle: after a LEAVE with
@@ -14,6 +17,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "kst_panel_rig.h"
+#include "link_pages_kst.h"
+#include "link_pages_supply.h"
 #include "supply_cycle_rig.h"
 
 #define KST_MV 6000u

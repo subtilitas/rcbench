@@ -11,7 +11,7 @@
 
 #include <string.h>
 
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "touch_types.h"
 #include "ui_footer.h"
 #include "ui_text.h"
@@ -24,7 +24,7 @@ ab_state_t ab_s;
 /** @brief Short name for the screen's state in this file. */
 #define v ab_s
 
-void about_screen_invalidate(void) { v.drawn_mask = 0u; }
+void about_screen_invalidate(void) { ui_cache_forget(&v.drawn); }
 
 gfx_rect_t about_screen_part(about_part_t part)
 {
@@ -153,8 +153,7 @@ static int hit_at(int x, int y)
 /** @brief The press is over. */
 static void drop_press(void)
 {
-    v.have_press = false;
-    v.hit = AB_HIT_NONE;
+    ui_press_drop(&v.press);
     v.moved = false;
 }
 
@@ -182,20 +181,15 @@ static bool far_from_press(const touch_event_t *e)
  */
 static void press_down(const touch_event_t *e)
 {
-    if (v.have_press) {
+    if (!ui_press_down(&v.press, e, hit_at(e->point.x, e->point.y))
+        || !v.press.down) {
         return;
     }
-    v.hit = hit_at(e->point.x, e->point.y);
-    if (v.hit == AB_HIT_NONE) {
-        return;
-    }
-    v.have_press = true;
-    v.press_id = e->point.id;
     v.x0 = e->point.x;
     v.y0 = e->point.y;
     v.top0 = v.top;
     v.moved = false;
-    if (v.hit == AB_HIT_BAR) {
+    if (v.press.hit == AB_HIT_BAR) {
         int ty = 0;
         int th = 0;
         ab_thumb(&ty, &th);
@@ -218,9 +212,9 @@ static void press_move(const touch_event_t *e)
     if (far_from_press(e)) {
         v.moved = true;
     }
-    if (v.hit == AB_HIT_BAR) {
+    if (v.press.hit == AB_HIT_BAR) {
         bar_to(e->point.y - v.grab);
-    } else if (v.hit == AB_HIT_TEXT && v.moved) {
+    } else if (v.press.hit == AB_HIT_TEXT && v.moved) {
         const int was = v.top;
         v.top = v.top0 - (e->point.y - v.y0) / AB_PITCH;
         clamp_top();
@@ -236,7 +230,7 @@ static void press_move(const touch_event_t *e)
  */
 static void press_up(const touch_event_t *e)
 {
-    const int hit = v.hit;
+    const int hit = v.press.hit;
     const bool tap = touch_event_is_tap_up(e) && !v.moved
                      && !far_from_press(e)
                      && hit_at(e->point.x, e->point.y) == hit;
@@ -273,7 +267,7 @@ static void event(const touch_event_t *e)
         press_down(e);
         return;
     }
-    if (!v.have_press || e->point.id != v.press_id) {
+    if (!ui_press_mine(&v.press, e)) {
         return;
     }
     if (e->type == TOUCH_EVENT_MOVE) {
@@ -297,9 +291,8 @@ static void tick(float dt_s)
                                      | ((uint32_t)cu->running.minor << 8)
                                      | (uint32_t)cu->running.patch
                                : 0u;
-    if (known != v.cu_known || ver != v.cu_version) {
+    if (ui_cache_key(&v.drawn, ver) || known != v.cu_known) {
         v.cu_known = known;
-        v.cu_version = ver;
         about_screen_invalidate();
     }
     const int was = v.top;
@@ -320,7 +313,7 @@ static void cancel(void)
 static void reset(void)
 {
     memset(&v, 0, sizeof(v));
-    v.hit = AB_HIT_NONE;
+    ui_press_drop(&v.press);
 }
 
 /** @brief Shown: at the top, nothing pressed. */
@@ -340,7 +333,7 @@ static void leave(void)
     }
 }
 
-/** @brief Nothing covers the screen. @return false. */
+/** @brief Nothing covers the screen. @return always false. */
 static bool covered(void) { return false; }
 
 /** @brief The screen, for the router. */
@@ -354,6 +347,8 @@ static const ui_screen_t k_screen = {
     .event   = event,
     .cancel  = cancel,
     .render  = ab_render,
+    .invalidate = about_screen_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *about_screen(void) { return &k_screen; }

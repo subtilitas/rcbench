@@ -1,5 +1,5 @@
 /**
- * @file wireless_pane.c
+ * @file
  * @brief SETUP > WIRELESS' split pane.  See wireless_pane.h.
  *
  * SPDX-License-Identifier: MIT

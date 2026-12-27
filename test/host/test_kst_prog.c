@@ -1,10 +1,13 @@
-/*
- * The servo programmer's state (shared/bench/kst_prog.c), end to end:
- * the programmer, the panel's link module, link dispatch, the programming
- * port, the session and the simulated servo of kst_sim.h.  The control
- * task of the panel is the function frame() here.  The rig is
+/**
+ * @file
+ * @brief The servo programmer's state (shared/bench/kst_prog.c), end to end:
+ *         the programmer, the panel's link module, link dispatch, the
+ *         programming port, the session and the simulated servo of kst_sim.h.
+ *
+ * The control task of the panel is the function frame() here.  The rig is
  * kst_prog_fix.h.  The card operations (kst_prog_card.c) are in
  * test_kst_prog_card.c.
+ *
  *
  * Cases that need an answer the real chain gives only by accident (every
  * refusal, every result, a command nobody takes) feed the programmer by
@@ -13,6 +16,10 @@
  * SPDX-License-Identifier: MIT
  */
 #include "kst_prog_fix.h"
+#include "link_crc.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
+#include "link_version.h"
 
 /** @brief A record that does not say whose port it is, in the messages'
  *         argument. */

@@ -1,7 +1,8 @@
-/*
- * A fake sensor bus for test_ina228 and test_ina3221: an INA228 and an
- * INA3221 that answer as their datasheets say (TI SLYS021A, TI SBOS576C),
- * from currents and voltages a test sets.
+/**
+ * @file
+ * @brief A fake sensor bus for test_ina228 and test_ina3221: an INA228 and an
+ *         INA3221 that answer as their datasheets say (TI SLYS021A, TI
+ *         SBOS576C), from currents and voltages a test sets.
  *
  * Modelled: the register map and widths, reset values, the identity
  * registers, CONFIG.RST and RSTACC, SHUNT_CAL's 15-bit field, the shunt

@@ -1,5 +1,5 @@
 /**
- * @file panel_la.h
+ * @file
  * @brief The panel's side of the logic analyser (LA) image: LA_CTL read in
  *        place of the bench page, ARM and STOP sent, a capture fetched a
  *        slice of each control pass and saved to the card by a task of its

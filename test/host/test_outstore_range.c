@@ -1,7 +1,8 @@
-/*
- * Which flash ranges the IOmcu's update may erase and program: never a byte
- * of the boot ROM's two boot slots below 0x2000, where the partition table
- * lives, and never a byte of the output store.
+/**
+ * @file
+ * @brief Which flash ranges the IOmcu's update may erase and program: never a
+ *         byte of the boot ROM's two boot slots below 0x2000, where the
+ *         partition table lives, and never a byte of the output store.
  *
  * SPDX-License-Identifier: MIT
  */

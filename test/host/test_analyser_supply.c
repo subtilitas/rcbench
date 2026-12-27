@@ -1,8 +1,9 @@
-/*
- * The supplies of the RECEIVER screen (analyser_supply.c) on the real screen
- * under the router, against a PD mini that takes a command one or more
- * frames after it is asked, and the IOmcu's pass-through and output bank
- * (rx_pass_rig.h).
+/**
+ * @file
+ * @brief The supplies of the RECEIVER screen (analyser_supply.c) on the real
+ *         screen under the router, against a PD mini that takes a command one
+ *         or more frames after it is asked, and the IOmcu's pass-through and
+ *         output bank (rx_pass_rig.h).
  *
  * Under test: the 2s hold that switches the servo supply on and the press
  * that switches it off; whose output it is, and that leaving RECEIVER
@@ -15,6 +16,7 @@
  */
 #include <stdlib.h>
 #include "analyser_supply_rig.h"
+#include "link_pages_rx.h"
 
 TEST_CASE(a_2s_hold_switches_the_servo_supply_on_and_a_press_off)
 {

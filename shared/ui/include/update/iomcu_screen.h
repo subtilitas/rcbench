@@ -155,7 +155,7 @@ gfx_rect_t iomcu_screen_part(iomcu_part_t part);
 /**
  * @brief Whether a part takes a press now.
  * @param part The part.
- * @return true when it does.
+ * @return true when a part takes a press now.
  */
 bool iomcu_screen_ready(iomcu_part_t part);
 
@@ -173,16 +173,6 @@ bool iomcu_screen_raw(void);
 
 /** @brief Draw the screen whole at its next render. */
 void iomcu_screen_invalidate(void);
-
-/**
- * @brief Whether the router keeps screen @p id shut while the IOmcu runs
- *        the LA image: the screens that read or drive the IOmcu's
- *        outputs, sensors or supply (MOTOR & ESC, SERVO and its function
- *        screens, ANALYSER, BATTERY, BALANCE, OUTPUTS, SUPPLY).
- * @param id The screen.
- * @return true for those screens.
- */
-bool iomcu_screen_shuts(ui_screen_id_t id);
 
 /**
  * @brief Whether the contact of a completed hold that switches the image is

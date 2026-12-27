@@ -9,6 +9,8 @@
 
 #include "link_drawing.h"
 #include "base_bytes.h"
+#include "link_pages_artwork.h"
+#include "link_pages_pins.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -144,7 +146,7 @@ static bool shape_ok(const link_drawing_t *d, const link_draw_shape_t *s)
  * @param out The drawing to zero.
  * @param why Receives reason when not NULL.
  * @param reason The text of the first fault found.
- * @return false.
+ * @return always false, for the caller to return.
  */
 static bool refuse(link_drawing_t *out, const char **why, const char *reason)
 {

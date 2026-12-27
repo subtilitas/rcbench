@@ -1,5 +1,6 @@
-/*
- * The release a check offers, on each of RELEASES' two channels.
+/**
+ * @file
+ * @brief The release a check offers, on each of RELEASES' two channels.
  *
  * The failures under test: a release offered that is not newer, or past
  * the panel's release line (0.22: 0.23.0, 0.24.0 and 1.0.0 on either

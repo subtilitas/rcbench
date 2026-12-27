@@ -1,5 +1,5 @@
 /**
- * @file files_screen.c
+ * @file
  * @brief FILES: the state, the requests to the card's task, the footer's
  *        operations and the screen's interface (files_screen.h).
  *        files_draw.c draws the screen, files_events.c takes its touch
@@ -1064,9 +1064,7 @@ bool files_screen_busy(void)
 
 void files_screen_invalidate(void)
 {
-    for (int i = 0; i < MAX_FBS; ++i) {
-        s.valid[i] = false;
-    }
+    ui_cache_forget(&s.drawn);
 }
 
 /**
@@ -1235,6 +1233,8 @@ static const ui_screen_t s_screen = {
     .back = back,
     .help_count = fs_help_count,
     .help_page = fs_help_page,
+    .invalidate = files_screen_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *files_screen(void)

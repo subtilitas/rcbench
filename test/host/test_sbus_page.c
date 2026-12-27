@@ -1,6 +1,7 @@
-/*
- * The SBUS_CTL page (shared/outputs/sbus_page.c): the flags a write sets, the
- * counts a read returns and every refusal.
+/**
+ * @file
+ * @brief The SBUS_CTL page (shared/outputs/sbus_page.c): the flags a write
+ *         sets, the counts a read returns and every refusal.
  *
  * Under test: the page starts with both flags clear; a write of FLAGS takes
  * 0 to 3 and refuses a bit above them with BAD_VALUE; a window that reaches
@@ -20,6 +21,7 @@
 #include "greatest.h"
 
 #include "link_msg.h"
+#include "link_pages_sbus.h"
 #include "sbus.h"
 #include "sbus_page.h"
 

@@ -33,7 +33,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 #include "out_bind.h"
 #include "out_store_rec.h"
 

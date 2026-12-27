@@ -33,6 +33,10 @@ export function visitRelease(releases: readonly ReleaseEntry[], manifests: Reado
   return boardDefault(VISIT_BOARD, releases, manifests);
 }
 
+/**
+ * What picks the release of a write: the release of the visit, the one chosen in Advanced and
+ * whether Advanced is on.
+ */
 export interface ReleaseChoice {
   /** The release of the visit, from `visitRelease`. */
   visit: string | null;

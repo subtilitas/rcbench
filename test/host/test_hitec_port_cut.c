@@ -1,10 +1,11 @@
-/*
- * An error while the HITEC page holds a port (protocol 4.31): the panel's
- * OFF of the supply, which the SUPPLY page holds back from the PD mini
- * while the port writes to the servo's memory: while a SEND whose frame
- * writes runs and for HITEC_PORT_WRITE_TAIL_MS after it, or while the last
- * command taken started its step with LINK_HT_W_CMD_MORE
- * (hitec_port_writing(), supply_page_port_writes()).
+/**
+ * @file
+ * @brief An error while the HITEC page holds a port (protocol 4.31): the
+ *         panel's OFF of the supply, which the SUPPLY page holds back from the
+ *         PD mini while the port writes to the servo's memory: while a SEND
+ *         whose frame writes runs and for HITEC_PORT_WRITE_TAIL_MS after it, or
+ *         while the last command taken started its step with LINK_HT_W_CMD_MORE
+ *         (hitec_port_writing(), supply_page_port_writes()).
  *
  * The port is shared/outputs/hitec_port.c against the servo of
  * hitec_sim.h, whose memory takes a write only while the supply is on; the
@@ -29,11 +30,17 @@
  * LINK_HT_F_MORE; after the panel's OFF a POWER's ON is refused until
  * CLOSE; the heartbeat lost during a held OFF switches it off at once.
  *
+ * HITEC_PORT_WRITE_TAIL_MS is 150ms and SUPPLY_PAGE_WRITE_WAIT_MS 10000ms: an
+ * OFF reaches the PD mini 150ms after the last writing frame ends, and a step
+ * whose MORE bit stands holds an OFF for 10000ms.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_port_rig.h"
 
 #include "link_msg.h"
+#include "link_pages_hitec.h"
+#include "link_pages_supply.h"
 #include "outputs.h"
 #include "pdmini.h"
 #include "supply_page.h"

@@ -1,6 +1,6 @@
 /**
- * @file test_plane_batch_node.c
- * @brief A whole batch of a plane on an RSN9 (plane_batch_node_rig.h): the
+ * @file
+ * @brief A whole batch of a plane on a servo node(9x) (plane_batch_node_rig.h): the
  *        node set up and given back by the holds alone.
  *
  * SPDX-License-Identifier: MIT
@@ -9,6 +9,7 @@
 #include "supply_screen.h"
 #include "plane_batch_node_rig.h"
 #include "servo_end_ask.h"
+#include "link_pages_control.h"
 
 /* CENTER ALL over S1 to S9 with one hold and one card, then each servo's own
  * GO, at 30 and at 140ms a way. */

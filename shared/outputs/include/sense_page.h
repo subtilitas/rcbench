@@ -5,7 +5,7 @@
  *        what they last read, the servo rail's channels with a move capture,
  *        and CH1's last four windows.
  *
- * The registers are in link_pages.h (LINK_SN_*, LINK_SS_*, LINK_SW_*).
+ * The registers are in link_pages_sense.h (LINK_SN_*, LINK_SS_*, LINK_SW_*).
  *
  * The set-up is refused while the bank is armed, on pins that are not one
  * I2C block's SDA and SCL, and on pins the board, an output or the SUPPLY
@@ -39,7 +39,8 @@
 #include <stdint.h>
 
 #include "bench_state.h"
-#include "link_pages.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
 #include "outputs.h"
 #include "sense_svc.h"
 

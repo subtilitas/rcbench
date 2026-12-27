@@ -1,8 +1,12 @@
-/*
- * Touch input as the panel produces it: frames of contacts (id, x, y), one
- * frame per controller report, put through touch_tracker_update() and every
- * event it emits handed on in order.  The firmware's path is the same:
- * the GT911 driver's report, the tracker, then ui_router_event().
+/**
+ * @file
+ * @brief Touch input as the panel produces it: frames of contacts (id, x, y),
+ *         one frame per controller report, put through touch_tracker_update()
+ *         and every event it emits handed on in order.
+ *
+ * The firmware's path is the same: the GT911 driver's report, the tracker,
+ * then ui_router_event().
+ *
  *
  * No event is written by hand, so a sequence the tracker never emits cannot
  * be tested by accident: a contact that travels more than TOUCH_JUMP_PX
@@ -109,6 +113,25 @@ static inline touch_point_t *feed_find(uint8_t id)
         }
     }
     return NULL;
+}
+
+/**
+ * @brief Hands a screen's event() one event at the center of a rectangle,
+ *        past the tracker and the router.
+ * @param event the screen's event()
+ * @param type what the contact does
+ * @param id the contact
+ * @param r the rectangle, in the screen's own coordinates
+ */
+static inline void contact_at(void (*event)(const touch_event_t *),
+                              touch_event_type_t type, uint8_t id,
+                              gfx_rect_t r)
+{
+    const touch_event_t e = {
+        type, { id, (int16_t)(r.x + r.w / 2), (int16_t)(r.y + r.h / 2), 40 },
+        0u
+    };
+    event(&e);
 }
 
 /* A finger arrives at (x, y), or is reported there next: one report. */

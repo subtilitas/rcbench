@@ -1,7 +1,9 @@
-/*
- * The string tables: every language complete, every format converting what
- * the English converts, every string inside the field it is drawn in, every
- * pin named "GPIO 13", and the language following SET_LANGUAGE.
+/**
+ * @file
+ * @brief The string tables: every language complete, every format converting
+ *         what the English converts, every string inside the field it is drawn
+ *         in, every pin named "GPIO 13", and the language following
+ *         SET_LANGUAGE.
  *
  * The widths of the strings a screenshot shows are measured on the screen
  * by tools/render_ui.py --fit; the ones no screenshot reaches carry their

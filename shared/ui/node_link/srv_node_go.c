@@ -12,7 +12,7 @@
 
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_control.h"
 
 void srv_node_run_scope(srv_node_t *c, bool on)
 {

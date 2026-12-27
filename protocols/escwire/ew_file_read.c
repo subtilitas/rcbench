@@ -1,5 +1,5 @@
 /**
- * @file ew_file_read.c
+ * @file
  * @brief The settings of an ESC as a text file: a text read; see ew_file.h.
  *
  * SPDX-License-Identifier: MIT
@@ -59,7 +59,7 @@ static bool next_line(cur_t *c, text_line_t *l)
 /**
  * @brief Whether a character is a space or a tab.
  * @param c the character
- * @return true when it is
+ * @return true when a character is a space or a tab
  */
 static bool is_blank(char c)
 {
@@ -124,7 +124,7 @@ static void trim(const char **s, size_t *n)
 /**
  * @brief Whether a line holds spaces and tabs or nothing.
  * @param l the line
- * @return true when it does
+ * @return true when a line holds spaces and tabs or nothing
  */
 static bool blank_line(const text_line_t *l)
 {
@@ -138,7 +138,7 @@ static bool blank_line(const text_line_t *l)
 /**
  * @brief Whether the first word of a line is the checksum's, in any case.
  * @param l the line
- * @return true when it is
+ * @return true when the first word of a line is the checksum's, in any case
  */
 static bool checksum_word(const text_line_t *l)
 {

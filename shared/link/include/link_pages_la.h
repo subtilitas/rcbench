@@ -1,15 +1,15 @@
 /**
- * @file link_pages_la.h
+ * @file
  * @brief The LA_CTL and LA_DATA pages (0x46, 0x47, since 4.43): the bench
  *        logic analyser (LA) on the IOmcu, its capture's state and the
  *        capture itself, a block of 62 bytes at a time.
  *
- * Included by link_pages.h.  The rules in code are shared/outputs/
- * la_page.h, the panel's side shared/outputs/la_xfer.h; docs/Link.md
- * describes the pages.  The LA image (rcbench-iomcu-la, LINK_CAP_LA_IMAGE)
- * serves both pages; the normal images refuse both with LINK_NACK_BAD_PAGE.
- * Pages without a capture source read LINK_LA_IDLE with LINK_LC_F_SOURCE
- * clear and refuse ARM with LINK_LA_REF_NO_SOURCE.
+ * The rules in code are shared/outputs/la_page.h, the panel's side
+ * shared/outputs/la_xfer.h; docs/Link.md describes the pages.  The LA image
+ * (rcbench-iomcu-la, LINK_CAP_LA_IMAGE) serves both pages; the normal images
+ * refuse both with LINK_NACK_BAD_PAGE.  Pages without a capture source read
+ * LINK_LA_IDLE with LINK_LC_F_SOURCE clear and refuse ARM with
+ * LINK_LA_REF_NO_SOURCE.
  *
  * LA_CTL, read:
  *

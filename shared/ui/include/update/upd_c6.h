@@ -1,5 +1,5 @@
 /**
- * @file upd_c6.h
+ * @file
  * @brief SETUP > UPDATES > SINGLE UPDATES' C6 RADIO row: the version the
  *        board's ESP32-C6
  *        reports, the version of the image this panel carries, and

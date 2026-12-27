@@ -1,8 +1,12 @@
-/*
- * The part of the pico-sdk protocols/escwire/rp2350/ew_line.c calls, for
- * test_ew_line.c: types and declarations.  The test defines the functions and
- * keeps the pad's state, so it can see what the driver leaves on the pin at
- * each moment.  It says nothing about the chip.
+/**
+ * @file
+ * @brief The part of the pico-sdk protocols/escwire/rp2350/ew_line.c calls, for
+ *         test_ew_line.c: types and declarations.
+ *
+ * The test defines the functions and keeps the pad's state, so it can see what
+ * the driver leaves on the pin at each moment.  It says nothing about the
+ * chip.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

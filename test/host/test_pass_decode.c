@@ -1,5 +1,6 @@
-/*
- * The pass-through's pulse decoder (protocols/passthru/pass_decode.c).
+/**
+ * @file
+ * @brief The pass-through's pulse decoder (protocols/passthru/pass_decode.c).
  *
  * Under test, on synthetic edges with microsecond stamps: pulses of 400us
  * and 2500us taken at their exact width, highs of 399us and 2601us counted

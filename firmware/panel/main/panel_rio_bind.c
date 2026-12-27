@@ -1,5 +1,5 @@
 /**
- * @file panel_rio_bind.c
+ * @file
  * @brief OUTPUTS' node view on the panel (panel_rio_bind.h).
  *
  * SPDX-License-Identifier: MIT

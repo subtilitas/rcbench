@@ -30,7 +30,7 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 | ARMED MOTOR + MODUL | die lokalen Ausgänge wie oben und die des Servo Moduls: sein Rahmen meldet ARMED oder den Wechsel dorthin |
 | ARMED MODUL | nur die Ausgänge des Servo Moduls: ARM MODUL, der lokale Prüfstand SAFE |
 | AM MODUL HALTEN (gelb) | noch keine: die Karte des Servo Moduls wartet auf ihr 2s Halten |
-| MODUL WEG | statt STOP, wenn der gesetzte STOP ein Fehler des Servo Moduls ist |
+| MODUL VERLOREN | statt STOP, wenn der gesetzte STOP ein Fehler des Servo Moduls ist |
 | MODUL SCHIENE EIN, MODUL PORT EIN (gelb) | der Prüfstand SAFE und Schiene oder nur ein Port des Servo Moduls eingeschaltet |
 
 STOP wirkt auf jeder Seite. Ein Druck schaltet den Prüfstand auf SAFE und
@@ -76,6 +76,8 @@ begonnen hat. Das Statusband belegt die oberen 60px des Panels.
   der auf dem Glas gebliebene Finger auf der geöffneten Seite nichts.
 
 STOP ist 168 x 48px groß und beginnt am rechten Ende des Bands bei x 850.
+Seine Berührungsfläche reicht bis an die Ränder des Glases: 174 x 54px,
+x 850 bis 1023 und y 0 bis 53.
 "?" ist 40 x 44px groß und liegt 8px links von STOP, von x 802 bis 842.
 Auf Seiten ohne Hilfe bleibt dieser Platz frei, damit die anderen Chips
 beim Seitenwechsel ihre Position behalten. Die Chips stehen links von
@@ -992,15 +994,16 @@ Jede andere Seite hat nur das Home-Tag, das eine Ebene höher führt.
 Ein Bedienelement nimmt seinen Druck auf mindestens 48px in jeder Richtung an
 (`UI_TAP_MIN`, 7.2mm). Reiter von 40px und weniger nehmen ihn auf 48px über
 dem freien Platz um sie an: die von SERVO MODUL, LOGS und FILES und GRAFIK und
-TABELLE auf SUPPLY. Diese sind niedriger:
+TABELLE auf SUPPLY. Diese haben weniger:
 
-| Bedienelement | Höhe | Grund |
+| Bedienelement | Kürzere Seite | Grund |
 | --- | --- | --- |
 | die BEREIT-Zeilen von SERVO | 30px | bis zu 10 Zeilen; daneben getippt öffnet sich die Liste der Nachbarzeile, nichts wird angesteuert |
-| die Zeilen von KANÄLE, PASS, TEST und BUS auf SERVO MODUL | 35, 29, 32 und 29px | 9 Kanäle zugleich; auf PASS öffnet eine Zeile die Quellenliste von ihrem linken Ende bis x 262, der linken Kante dieser Liste; ein zweites Tippen wählt darin also nichts. Auf KANÄLE öffnet sie die Quelle, der Rest der Zeile den Kanal |
+| die Zeilen von KANÄLE, PASS, TEST und BUS auf SERVO MODUL | 35, 29, 30 und 27px | 9 Kanäle zugleich; auf PASS öffnet eine Zeile die Quellenliste von ihrem linken Ende bis x 262, der linken Kante dieser Liste; ein zweites Tippen wählt darin also nichts. Auf KANÄLE öffnet sie die Quelle, der Rest der Zeile den Kanal |
 | GRAFIK und TABELLE eines Laufs mit 4 Chips, auf der Grafik und auf der Tabelle | 28px | der vierte Chip steht auf der Grafik darunter; mit weniger Chips nehmen sie 48px |
-| die Chips im Band und "?" | 44px | das Band ist 56px hoch |
-| die Zeilen von LOGS und FILES, die Chips einer Grafik | 44px | 5 Dateien und 4 Chips zugleich |
+| "?" im Band | 44px breit | es nimmt die ganze Höhe des Bands von 60px, zwischen STOP und der Laufzeituhr |
+| die Chips einer Grafik | 44px | 4 Chips über der Grafik |
+| LIVE und PROGRAMMIEREN auf MOTOR & ESC | 46px | die Zeile über den Feldern |
 | die Tempozeile von SERVO, GRAFIK, TABELLE und AUSWUCHTEN und LOG UMBENENNEN auf MOTOR & ESC | 40px | die Höhe des Felds |
 | die Zeile des Profils auf dem Ausgangsfeld von SERVO | 32px | eine Zeile des Felds |
 
@@ -3272,8 +3275,9 @@ Der Hinweis zur Blockierschwelle nennt unerreichbare Schwellen:
 mindestens so hoch wie SET A von SUPPLY ist. Andernfalls,
 bei INA3221 als Messgerät und einer Schwelle mindestens in Höhe seines
 Messbereichs, erscheint
-`Blockierschwelle 2.00A: muss unter INA3221-Bereich 1.638A`.
-Der Hinweis lehnt das Halten nicht ab; siehe
+`Blockierschwelle 2.00A: muss unter INA3221-Bereich 1.638A`. Der Werkswert,
+1.50A, liegt unter 2.00A und unter 1.638A; mit den Werkswerten erscheint
+keiner der beiden Hinweise. Der Hinweis lehnt das Halten nicht ab; siehe
 [Blockieren und Konstantstrom](Servo-de.md#blockieren-und-konstantstrom).
 
 Das Halten dauert 2s, weil es auf ARMED schaltet, das Netzteil einschaltet
@@ -9878,7 +9882,9 @@ NACH UPDATES SUCHEN ist 460 x 56px bei y 16 im Körper, links. Darunter die
 sechs Schrittzeilen, 460 x 48px ab y 88 im Körper, 56px auseinander: ein
 Nummernfeld 48 x 48px, der Name des Schritts, die Version, die sein Ziel
 ausführt, und sein Etikett rechtsbündig, in der Schrift 10 x 20px. Die
-Zeilen nehmen keinen Druck an. Die Karte rechts, 532px breit von y 16 bis
+Zeilen nehmen keinen Druck an. Ein gebundenes Servo Modul oder Winkelmodul
+fügt unter den sechs eine Zeile hinzu
+([Das Servo Modul und das Winkelmodul](#das-servo-modul-und-das-winkelmodul)). Die Karte rechts, 532px breit von y 16 bis
 436 im Körper, zeigt den aktuellen Schritt; ihr Text läuft in Zeilen von
 41 Zeichen der Schrift 12 x 24px, 28px auseinander. Das Bedienelement des
 aktuellen Schritts, 500 x 64px, steht bei y 292 im Körper, SCHRITT
@@ -10074,6 +10080,33 @@ Schritt übersprungen ist. NACH UPDATES SUCHEN ist in der Akzentfarbe
 gezeichnet.
 
 ![Die letzte Karte mit übersprungenem Dial](img/de/updates-done.png)
+
+### Das Servo Modul und das Winkelmodul
+
+UPDATES aktualisiert das Servo Modul und das Winkelmodul nicht. Jedes
+gebundene Modul hat unter den sechs Schritten eine Zeile, die sagt, wie es
+aktualisiert wird: per USB (Universal Serial Bus), mit dem Web-Flasher. Das
+Update des Servo Moduls über Bluetooth LE wird nicht angeboten. Ein Modul
+ist gebunden, sobald SETUP > WIRELESS seine Adresse hält, bei Schalter EIN oder
+AUS; ein Modul, das nicht gebunden ist, hat keine Zeile.
+
+Die Zeile hat ein Feld von 36 oder 42px mit `USB`, den Namen des Moduls, die
+Version, die das Modul gemeldet hat, rechts das Etikett `PER USB` und unter dem
+Namen, in der Schrift 6 x 12px, die Adresse
+`Web-Flasher: subtilitas.github.io/rcbench/flash/`. Der Name ist `SERVO MODUL`,
+oder `SERVO MODUL(9x)`, sobald das INFO des Moduls diese Platine nennt, und
+`WINKELMODUL`. Die Version ist die Firmware des Moduls als
+`MAJOR.MINOR.PATCH`, solange das Modul verbunden ist und seinen Status
+gesendet hat, sonst `-`. Die Zeile ist eine Information: Sie nimmt keinen
+Druck an und hat kein Bedienelement, sie ist kein Schritt, wird also nie
+aktuell und sperrt nichts.
+
+Bei einem gebundenen Modul stehen die sieben Zeilen 50px auseinander und sind
+42px hoch; bei zwei die acht Zeilen 44px auseinander und 36px hoch; die letzte
+Zeile endet über der Fußleiste. Ohne Modul behalten die sechs Zeilen 56px und
+48px.
+
+![UPDATES mit gebundenem Servo Modul(9x) und Winkelmodul](img/de/updates-usb.png)
 
 ### Nach einem Neustart
 

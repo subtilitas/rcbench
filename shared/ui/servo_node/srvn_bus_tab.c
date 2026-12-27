@@ -31,6 +31,7 @@
 #include "hitec_reg.h"
 #include "kst_panel.h"
 #include "kst_reg.h"
+#include "link_pages_prog.h"
 #include "motor_screen.h"
 #include "out_bind.h"
 #include "port_ref.h"
@@ -167,7 +168,7 @@ static uint8_t io_poll(void *ctx, unsigned fam)
  * @brief Whether the last CONNECT ended because no servo answered.
  * @param ctx not used
  * @param fam the programmer, snb_fam_t
- * @return true then
+ * @return true when the last CONNECT ended because no servo answered
  */
 static bool io_no_servo(void *ctx, unsigned fam)
 {
@@ -263,7 +264,7 @@ static void io_target(void *ctx, int target)
     bs.target0 = target;
 }
 
-/** @brief The run, its io set once.  @return It. */
+/** @brief The run, its io set once.  @return The run, never NULL. */
 static snb_t *run(void)
 {
     if (!bs.ready) {
@@ -291,7 +292,7 @@ void srvn_bus_set_snap(const rio_snap_t *snap, uint32_t now_ms)
 /**
  * @brief Whether the snapshot is current: a pass completed on this link
  *        younger than RIO_SNAP_STALE_MS, OUTPUTS, CHAN_CFG and PROG read.
- * @return true then.
+ * @return true when the snapshot is current.
  */
 static bool snap_fresh(void)
 {
@@ -392,7 +393,8 @@ const char *sn_bus_ask_line(char *buf, size_t n)
 
 /* ------------------------------------------------------------ the parts */
 
-/** @brief Whether a BUS part is on the glass.  @param p The part.  @return true then. */
+/** @brief Whether a BUS part is on the glass.  @param p The part.
+ *  @return true when a BUS part is on the glass. */
 static bool sn_bus_shown(srvn_part_t p)
 {
     if (bs.ask) {
@@ -407,14 +409,16 @@ static int sn_bus_count(srvn_part_t p)
     return p == SRVN_P_B_ROW ? (int)SNB_PORTS : p == SRVN_P_B_PROG ? 4 : 1;
 }
 
-/** @brief Whether a BUS part acts on the press: LEAVE while READ ALL 9 runs.  @param p The part.  @param k Its index.  @return true then. */
+/** @brief Whether a BUS part acts on the press: LEAVE while READ ALL 9 runs.  @param p The part.  @param k Its index.
+ *  @return true when a BUS part acts on the press. */
 static bool sn_bus_is_off(srvn_part_t p, int k)
 {
     (void)k;
     return p == SRVN_P_B_READ && sn.tab == SRVN_TAB_BUS && !bs.ask && snb_running(&bs.run);
 }
 
-/** @brief Whether a BUS part is a 2s hold: READ ALL 9 with no port on, the question's.  @param p The part.  @param k Its index.  @return true then. */
+/** @brief Whether a BUS part is a 2s hold: READ ALL 9 with no port on, the question's.  @param p The part.  @param k Its index.
+ *  @return true when a BUS part is a 2s hold. */
 static bool sn_bus_is_hold(srvn_part_t p, int k)
 {
     (void)k;
@@ -576,7 +580,7 @@ static void tell_end(const snb_t *r)
     }
 }
 
-/** @brief A frame: READ ALL 9's step, its end in the band, SERVO's target put back.  @param v The view.  @param now_ms The clock. */
+/** @brief A frame: READ ALL 9's step, its end in the band, SERVO's target put back.  @param v The view.  @param now_ms The clock, ms. */
 static void sn_bus_view(const srv_view_t *v, uint32_t now_ms)
 {
     snb_t *r = run();
@@ -630,7 +634,7 @@ static bool sn_bus_back(void)
 
 /**
  * @brief Whether a part is BUS's.
- * @param p The part.  @return true then.
+ * @param p The part.  @return true when a part is BUS's.
  */
 static bool bus_part(srvn_part_t p)
 {

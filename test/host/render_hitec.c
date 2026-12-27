@@ -1,5 +1,5 @@
 /**
- * @file render_hitec.c
+ * @file
  * @brief The Hitec programmer's views for render_screen.c (render_hitec.h).
  *
  * The bench is hitec_prog_rig.h's: the panel's link module, the IOmcu's

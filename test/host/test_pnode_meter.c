@@ -1,5 +1,6 @@
-/*
- * The power node's readings on the panel (pnode_meter.h).
+/**
+ * @file
+ * @brief The power node's readings on the panel (pnode_meter.h).
  *
  * Under test: windows to the bench's voltage, current and power, as the
  * mean of the windows since the last take; a reading stale after 300ms;
@@ -22,6 +23,8 @@
 #include <string.h>
 
 #include "greatest.h"
+#include "link_pages_bench.h"
+#include "link_pages_sense.h"
 
 #include "pnode_meter.h"
 

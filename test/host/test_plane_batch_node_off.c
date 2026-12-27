@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_node_off.c
+ * @file
  * @brief An OFF pressed on the servo node's own screen at any moment of a
  *        plane's batch: in the run, in its set-up with an ON on its way, in
  *        the 2s hold and right before one.  The panel's own model against the
@@ -15,6 +15,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "link_pages_power.h"
 #include "plane_batch_core_rig.h"
 
 #include "../../shared/ui/servo_run/servo_run_int.h"

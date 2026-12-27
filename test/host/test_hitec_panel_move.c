@@ -1,12 +1,16 @@
-/*
- * MOVE SERVO on the Hitec programmer's overlay (shared/ui/prog_servo/hitec_panel_move.c):
- * the row on the D series TRAVEL tab, its page with the risks and the hold,
- * the band's hint of a short release, the refusal said where the gate
- * refuses, the -/+ keys of the positions with their repeat, the keypad
- * between them, the live lines that name the port the loop drives, and the
- * ways off: a tap on ON, a tab change, CLOSE and the home tag, a STOP; and
- * the SERVO screen's guide, which offers no page while the loop runs.  The overlay's bench is hitec_panel_rig.h, its servo follows the
- * target.
+/**
+ * @file
+ * @brief MOVE SERVO on the Hitec programmer's overlay
+ *         (shared/ui/prog_servo/hitec_panel_move.c): the row on the D series
+ *         TRAVEL tab, its page with the risks and the hold, the band's hint of
+ *         a short release, the refusal said where the gate refuses, the -/+
+ *         keys of the positions with their repeat, the keypad between them, the
+ *         live lines that name the port the loop drives, and the ways off: a
+ *         tap on ON, a tab change, CLOSE and the home tag, a STOP; and the
+ *         SERVO screen's guide, which offers no page while the loop runs.
+ *
+ * The overlay's bench is hitec_panel_rig.h, its servo follows the target.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,5 +1,6 @@
-/*
- * The rules that decide whether something spins.
+/**
+ * @file
+ * @brief The rules that decide whether something spins.
  *
  * Every case here is a defect this project has actually had. The policy was
  * inside the panel's control loop, which no test can reach; these are the

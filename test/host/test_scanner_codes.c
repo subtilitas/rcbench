@@ -1,5 +1,5 @@
 /**
- * @file test_scanner_codes.c
+ * @file
  * @brief The stored setup code (scanner_codes.h) read as a QR code of
  *        version 1: the 3 finder patterns, the timing patterns, the dark
  *        module, and both copies of the format bits equal and a valid

@@ -1,5 +1,5 @@
 /**
- * @file test_menu_openers.c
+ * @file
  * @brief The menu's openers through the router: SERVO's caps button to SUPPLY's
  * LIMITS, DUT's AS5600 button to SENSORS, UPDATES' and LOGS' buttons to WI-FI
  * and the TARGET row from a programmer asking for a port, RUDDER AUTO's READY
@@ -11,6 +11,14 @@
  * target refuses, a busy target, what a later entry by a tile finds, LOGS' and
  * FILES' SETTINGS to SD CARD, MOTOR & ESC > BALANCE's BALANCE NODE to
  * WIRELESS, and the rule that no text names a path.
+ *
+ * Drives the openers through the router: SERVO's caps and AS5600 buttons,
+ * UPDATES' and LOGS' buttons and SETUP's tile to WI-FI and TARGET in a
+ * programmer asking for a port; each one's way back to the task and page it
+ * was tapped on, the refusal while ARMED, a press armed or slid off, a keypad,
+ * an unsaved edit, WI-FI's levels and a staged image on the target, a later
+ * tile finding no opener, the way back from a failed upload, and the table of
+ * the texts that keep a path.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -719,7 +727,6 @@ TEST_CASE(the_wifi_tile_opens_wifi_and_the_tag_returns_to_setup)
     start();
     wifi_from_tile();
     CHECK_EQ(ui_router_parent(SCREEN_WIFI), SCREEN_SETUP);
-    CHECK(settings_screen_opens(SCREEN_WIFI));
     CHECK_EQ(wifi_screen_take(), 0u);      /* opening starts no radio */
     wifi_view_t v;
     memset(&v, 0, sizeof(v));

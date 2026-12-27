@@ -8,6 +8,7 @@
  */
 
 #include "settings_sensors.h"
+#include "link_pages_sense.h"
 #include "settings_opts.h"
 
 #include <math.h>

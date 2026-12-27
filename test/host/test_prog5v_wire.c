@@ -1,10 +1,11 @@
-/*
- * The PROG 5V watch as the panel's control task drives it
- * (firmware/panel/main/panel_sense.c, prog5v_publish_reading()): the rbmod
- * carrier's PROG_SUPPLY page as read (prog_supply_link.h), SENSE_WIN_A with
- * 0x40 CH3 (channel 2) watching the ports' 5V (sense_win_link.h), the watch
- * (prog5v_lost.h), and its trip acted on through error_sites_stop() as
- * bench_error_stop() acts on it.
+/**
+ * @file
+ * @brief The PROG 5V watch as the panel's control task drives it
+ *         (firmware/panel/main/panel_sense.c, prog5v_publish_reading()): the
+ *         rbmod carrier's PROG_SUPPLY page as read (prog_supply_link.h),
+ *         SENSE_WIN_A with 0x40 CH3 (channel 2) watching the ports' 5V
+ *         (sense_win_link.h), the watch (prog5v_lost.h), and its trip acted on
+ *         through error_sites_stop() as bench_error_stop() acts on it.
  *
  * Under test: a collapse under the panel's ON is one error (DISARM of an
  * ARMED bench, the supply off, the PROG_SUPPLY OFF owed) and none again on
@@ -24,7 +25,8 @@
 #include "greatest.h"
 
 #include "error_sites.h"
-#include "link_pages.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_supply.h"
 #include "prog5v_lost.h"
 #include "prog_supply_link.h"
 #include "sense_win_link.h"

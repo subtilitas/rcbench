@@ -1,5 +1,5 @@
 /**
- * @file picker_screen_int.h
+ * @file
  * @brief OUTPUTS' board view's private seam between picker_screen.c, the state, the
  *        touch handling and the screen's interface, picker_geometry.c, where
  *        the board, its pads, buttons and marks and the protocol list sit, and
@@ -20,19 +20,22 @@
 
 #include "gfx.h"
 #include "link_drawing.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "out_bind_take.h"
 #include "outputs_screen.h"
 #include "outputs_screen_int.h"
 #include "picker_screen.h"
+#include "ui_cache.h"
 #include "ui_cats.h"
 #include "ui_layout.h"
+#include "ui_press.h"
 #include "ui_screen.h"
 #include "ui_widgets.h"
 
 #define SCREEN_W UI_PANEL_W   /**< The panel's width, px. */
 #define SCREEN_H UI_BODY_H    /**< The body under the band, px. */
-#define MAX_FBS  3     /**< Framebuffers the chrome is cached for. */
 
 /**
  * @brief The lowest row the screen draws or takes a press on, in the
@@ -245,7 +248,7 @@ _Static_assert(OB_FN_Y >= HEAD_Y + FACE_H, "FUNCTION's face is under the list's"
 
 /** @brief What a press is on; s.hit holds which row or pin. */
 enum {
-    HIT_NONE = 0, /**< nothing */
+    HIT_NONE = UI_PRESS_NONE, /**< nothing */
     HIT_FACE,     /**< the protocol list's face */
     HIT_ROW,      /**< a row of the open list */
     HIT_BUTTON    /**< a pin's button */
@@ -271,7 +274,7 @@ typedef struct {
     uint16_t          drawing_board;    /**< board the drawing is for */
     bool              has_drawing;      /**< whether drawing holds a drawing */
 
-    int      hit_kind;                  /**< what the press is on, HIT_* */
+    ui_press_t press;                   /**< the press, on a HIT_* */
     int      hit;            /**< row or catalogue index under the finger    */
     bool     open;           /**< the protocol list is open                  */
     /* The binding shown is not one a read confirmed: no button acts. */
@@ -294,7 +297,7 @@ typedef struct {
     int      port;                      /**< PROG PORT picked, -1 for a protocol */
     uint32_t view_rev;                  /**< revision of the ports' view as drawn */
     uint32_t out_rev;                   /**< outputs_screen_revision() as drawn */
-    bool     chrome_valid[MAX_FBS];     /**< per frame buffer: whether its chrome is current */
+    ui_cache_t drawn;                   /**< the picture */
     /* The cat (picker_cat.c): picked on the first frame of a visit from
      * the roll entering took, and drawn while its box stays clear. */
     bool          cat_pending; /**< the pick is still to make           */

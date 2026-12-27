@@ -1,5 +1,5 @@
 /**
- * @file ew_wire.h
+ * @file
  * @brief One transaction on the half-duplex signal wire, and the driver that
  *        runs it.
  *

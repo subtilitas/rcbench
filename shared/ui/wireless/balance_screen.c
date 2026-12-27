@@ -196,7 +196,7 @@ void balance_invalidate(void)
 
 /**
  * @brief Whether a balance node is on and bound: the readings are its own.
- * @return true when it is
+ * @return true when a balance node is on and bound
  */
 static bool node_live(void)
 {
@@ -1219,6 +1219,7 @@ static const ui_screen_t k_screen = {
     .cancel = cancel,
     .render = render,
     .back   = back,
+    .invalidate = balance_invalidate,
 };
 
 const ui_screen_t *balance_screen(void) { return &k_screen; }

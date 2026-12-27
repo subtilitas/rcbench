@@ -153,7 +153,7 @@ static void type_open(void)
 /**
  * @brief Whether the card holds @p id among its newest ids now.
  * @param id The id.
- * @return true then.
+ * @return true when the card holds @p id among its newest ids now.
  */
 static bool card_holds(const char *id)
 {

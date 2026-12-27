@@ -246,7 +246,7 @@ static bool scale_eq(const dk_scale_t *a, const dk_scale_t *b)
  * @param st     The scheduler.
  * @param out    The packet, kind in byte 0, written.
  * @param len    Its length; 0 for one the codec refused.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return @p len.
  */
 static size_t sent(dial_stream_t *st, const uint8_t *out, size_t len,
@@ -263,7 +263,7 @@ static size_t sent(dial_stream_t *st, const uint8_t *out, size_t len,
 
 /**
  * @brief SCREEN, when due.
- * @param st The scheduler.  @param m The model.  @param now_ms The clock.
+ * @param st The scheduler.  @param m The model.  @param now_ms The clock, ms.
  * @param out The packet.
  * @return Its length, 0 when not due.
  */
@@ -299,7 +299,7 @@ static size_t next_screen(dial_stream_t *st, const dial_model_t *m,
 
 /**
  * @brief VALUE_META or VALUE, when due.
- * @param st The scheduler.  @param m The model.  @param now_ms The clock.
+ * @param st The scheduler.  @param m The model.  @param now_ms The clock, ms.
  * @param out The packet.
  * @return Its length, 0 when not due.
  */
@@ -333,7 +333,7 @@ static size_t next_value(dial_stream_t *st, const dial_model_t *m,
  * @brief SCALE, when due: the first since the face or the reset, else a
  *        change no sooner than DK_STREAM_MS after the last, so a peak that
  *        climbs every sample does not crowd LIVE out.
- * @param st The scheduler.  @param m The model.  @param now_ms The clock.
+ * @param st The scheduler.  @param m The model.  @param now_ms The clock, ms.
  * @param out The packet.
  * @return Its length, 0 when not due.
  */
@@ -358,7 +358,7 @@ static size_t next_scale(dial_stream_t *st, const dial_model_t *m,
 
 /**
  * @brief One NAV row, when one of the three changed.
- * @param st The scheduler.  @param m The model.  @param now_ms The clock.
+ * @param st The scheduler.  @param m The model.  @param now_ms The clock, ms.
  * @param out The packet.
  * @return Its length, 0 when not due.
  */
@@ -393,7 +393,7 @@ static size_t next_nav(dial_stream_t *st, const dial_model_t *m,
 
 /**
  * @brief LIVE_MOTOR or LIVE_SERVO, at DIAL_LIVE_MS.
- * @param st The scheduler.  @param m The model.  @param now_ms The clock.
+ * @param st The scheduler.  @param m The model.  @param now_ms The clock, ms.
  * @param out The packet.
  * @return Its length, 0 when not due.
  */
@@ -421,7 +421,7 @@ static size_t next_live(dial_stream_t *st, const dial_model_t *m,
 /**
  * @brief STATE, on a change, DK_STREAM_MS without any packet, or
  *        DIAL_STATE_MS after the last STATE.
- * @param st The scheduler.  @param m The model.  @param now_ms The clock.
+ * @param st The scheduler.  @param m The model.  @param now_ms The clock, ms.
  * @param degraded The link is DEGRADED.  @param out The packet.
  * @return Its length, 0 when not due.
  */

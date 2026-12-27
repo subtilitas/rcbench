@@ -1,5 +1,5 @@
 /**
- * @file panel_hitec.h
+ * @file
  * @brief panel_hitec.c: the Hitec programmer in the control task.
  *
  * SPDX-License-Identifier: MIT

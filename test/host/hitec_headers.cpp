@@ -1,7 +1,10 @@
-/*
- * The public headers of protocols/hitec, compiled as C++.  The build fails
- * when one of them is not valid C++, and the link fails when one loses its
- * extern "C" guard.
+/**
+ * @file
+ * @brief The public headers of protocols/hitec, compiled as C++.
+ *
+ * The build fails when one of them is not valid C++, and the link fails when
+ * one loses its extern "C" guard.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,5 +1,5 @@
 /**
- * @file test_layout_screen.c
+ * @file
  * @brief LAYOUT on the rbmod carrier and on a board without
  *        soldered pins.
  *
@@ -38,10 +38,10 @@ static void fresh_carrier(void)
  * pixel painted, none outside it.  Returns whether it painted at all. */
 static bool draw_guarded(int fb)
 {
-    static gfx_color_t px[GUARD_CANVAS_PIXELS(SCREEN_W, UI_BODY_H)];
+    static gfx_color_t px[GUARD_CANVAS_PIXELS(RIG_W, UI_BODY_H)];
     guard_canvas_t g;
     gfx_canvas_t c;
-    guard_canvas_init(&g, &c, px, SCREEN_W, UI_BODY_H);
+    guard_canvas_init(&g, &c, px, RIG_W, UI_BODY_H);
     layout_screen()->render(&c, fb);
     CHECK_EQ(guard_canvas_touched(&g), 0u);
     return guard_canvas_unpainted(&g) == 0u;
@@ -197,7 +197,7 @@ TEST_CASE(a_binding_of_this_board_after_one_of_another_repaints)
 }
 
 /* A canvas the screen was last drawn into by draw_on(). */
-static gfx_color_t s_px[GUARD_CANVAS_PIXELS(SCREEN_W, UI_BODY_H)];
+static gfx_color_t s_px[GUARD_CANVAS_PIXELS(RIG_W, UI_BODY_H)];
 static gfx_canvas_t s_c;
 
 /* The screen drawn for @p board, nothing bound, read. */
@@ -211,7 +211,7 @@ static void draw_on(uint16_t board)
     ui_board_set(board);
     layout_screen()->reset();
     guard_canvas_t g;
-    guard_canvas_init(&g, &s_c, s_px, SCREEN_W, UI_BODY_H);
+    guard_canvas_init(&g, &s_c, s_px, RIG_W, UI_BODY_H);
     layout_screen()->render(&s_c, -1);
     CHECK_EQ(guard_canvas_touched(&g), 0u);
 }

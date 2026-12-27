@@ -1,5 +1,5 @@
 /**
- * @file failsafe_rig.h
+ * @file
  * @brief A panel's safety line, link and STOP against an IOmcu's gate and its
  *        two supplies, on a 1ms clock: the shared code of both ends, no
  *        stand-in for a rule.
@@ -23,7 +23,10 @@
 #include "heartbeat.h"
 #include "link_dev.h"
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_control.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "outputs.h"
 #include "outputs_pages.h"
 #include "pdmini.h"

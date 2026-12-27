@@ -1,5 +1,5 @@
 /**
- * @file st77916.c
+ * @file
  * @brief The ST77916 round display over QSPI (quad SPI) through
  *        Espressif's esp_lcd_st77916 component (nc_lcd_drv.h); the
  *        vendor's set-up is the caller's (nc_lcd_cfg_t).

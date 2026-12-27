@@ -1,5 +1,5 @@
 /**
- * @file node_srv_touch.h
+ * @file
  * @brief The servo node's touch without hardware: the press, the tap and
  *        the 2s hold from the FT6336G's reads, and what each does on the
  *        screen of node_srv_view.h.  Pure C, under the host suite
@@ -128,7 +128,7 @@ void nss_touch_init(nss_touch_t *t);
  * @param down   A finger is on the glass.
  * @param x      Where, screen px.
  * @param y      Where, screen px.
- * @param now_ms The clock; wraps are handled.
+ * @param now_ms The clock, ms; wraps are handled.
  * @return The event; NSS_EV_NONE most reads.
  */
 nss_ev_t nss_touch_step(nss_touch_t *t, bool down, int x, int y,
@@ -144,7 +144,7 @@ void nss_touch_cancel(nss_touch_t *t);
 /**
  * @brief The hold's progress for its bar.
  * @param t      The touch.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return 0 without a press, before NSS_HINT_MS and after the hold fired;
  *         else the time held over NSS_HOLD_MS, per mille, up to 1000.
  */

@@ -1,5 +1,6 @@
-/*
- * The sensor nodes' protocol (protocols/rcnode).
+/**
+ * @file
+ * @brief The sensor nodes' protocol (protocols/rcnode).
  *
  * The failures this is about: a field written at the wrong offset or width,
  * a value at the end of its range that does not come back as written, a

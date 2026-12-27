@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_fault_limit.c
+ * @file
  * @brief The faults of plane_batch_fault_rig.h in CENTER's row and in LIMIT
  *        RUN's phases.
  *

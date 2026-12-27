@@ -1,8 +1,9 @@
-/*
- * The IMU's angle low-pass (imu.h): deg += (new - deg) / k per angle frame
- * and axis, IMU FILTER k 1 to 50; its seed, its wrap at 180°, the still
- * time that waits for it to settle, the settle allowance AUTO adds, and
- * the angle's text in hundredths.
+/**
+ * @file
+ * @brief The IMU's angle low-pass (imu.h): deg += (new - deg) / k per angle
+ *         frame and axis, IMU FILTER k 1 to 50; its seed, its wrap at 180°, the
+ *         still time that waits for it to settle, the settle allowance AUTO
+ *         adds, and the angle's text in hundredths.
  *
  * The failures this is about: a filter of 1 that still lags; a step that
  * moves by another share than 1/k; an angle that slides in from 0 after a

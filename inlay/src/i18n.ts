@@ -9,7 +9,7 @@ const S = {
   title: ['rcbench inlay creator', 'rcbench-Inlay-Creator'],
   sub: [
     'Designs the inlay of a transport box for the bench and its nodes: a slab of foam or TPU with a pocket for each device. Exports STEP and STL.',
-    'Entwirft die Einlage einer Transportbox für den Bench und seine Nodes: eine Platte aus Schaumstoff oder TPU mit einer Tasche je Gerät. Exportiert STEP und STL.',
+    'Entwirft die Einlage einer Transportbox für den Bench und seine Module: eine Platte aus Schaumstoff oder TPU mit einer Tasche je Gerät. Exportiert STEP und STL.',
   ],
   langGroup: ['Language / Sprache', 'Language / Sprache'],
   local: [
@@ -125,8 +125,11 @@ const S = {
   ],
 } as const satisfies Record<string, readonly [string, string]>;
 
+/** The key of a string of the page. */
 export type Key = keyof typeof S;
+/** Every string key, for the tests that hold both languages to the same placeholders. */
 export const ALL_KEYS = Object.keys(S) as Key[];
+/** The English and the German string of a key. */
 export const strings = (key: Key): readonly [string, string] => S[key];
 
 /** A string with its {placeholders} filled. */

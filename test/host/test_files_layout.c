@@ -1,5 +1,5 @@
 /**
- * @file test_files_layout.c
+ * @file
  * @brief FILES' layout and its edges: nothing that acts under the alert
  *        band in any view, every label in its button in both languages,
  *        the sizes and times as the rows and INFO write them, the name
@@ -274,7 +274,6 @@ TEST_CASE(files_home_tag_goes_to_the_menu)
     fresh();
     CHECK_STR_EQ(ui_router_title(SCREEN_FILES), "FILES");
     CHECK_EQ(ui_router_parent(SCREEN_FILES), SCREEN_OVERVIEW);
-    CHECK(!settings_screen_opens(SCREEN_FILES));
     /* LOGS' strip: the FILES tab, and the menu from there. */
     ui_router_goto(SCREEN_OVERVIEW);
     ui_router_goto(SCREEN_LOGS);

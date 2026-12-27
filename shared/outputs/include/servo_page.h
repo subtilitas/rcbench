@@ -47,7 +47,7 @@
 
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_servo.h"
 #include "outputs.h"
 #include "servo_sweep.h"
 
@@ -326,7 +326,8 @@ bool servo_phase_resumable(const servo_phase_t *ph);
  *
  * @param ph The phase record. Its kept phase is cleared on success.
  * @param ack_ms Host time of the resume's acknowledgement, in milliseconds.
- * @param start_ms Receives the new phase 0 on the host's clock. May be NULL.
+ * @param start_ms Receives the new phase 0 on the host's clock, ms. May be
+ *                 NULL.
  * @return true when a phase was kept and resumed, false otherwise or for NULL.
  */
 bool servo_phase_resumed(servo_phase_t *ph, uint32_t ack_ms,

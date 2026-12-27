@@ -1,5 +1,7 @@
-/*
- * The IOmcu's start-up switches a PD mini left on off before anything else.
+/**
+ * @file
+ * @brief The IOmcu's start-up switches a PD mini left on off before anything
+ *         else.
  *
  * Under test: the start-up's passes (supply_boot_off() in
  * firmware/iomcu/src/iomcu_sense.c, modelled here pass for pass: the page's
@@ -20,7 +22,7 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_supply.h"
 #include "outputs.h"
 #include "pdmini.h"
 #include "supply_page.h"

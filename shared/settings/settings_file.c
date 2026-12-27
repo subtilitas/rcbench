@@ -330,7 +330,7 @@ static bool is_word(span_t s, const char *word)
  * @param s the span
  * @param word the word, terminated
  * @param rest receives what follows; left as it is on false
- * @return true when it does
+ * @return true when @p s starts with @p word, without case
  */
 static bool starts(span_t s, const char *word, span_t *rest)
 {
@@ -748,7 +748,8 @@ bool sf_differs(const sf_load_t *l)
  *        another order than the panel, while the panel's order is held: a
  *        port or channel number of the file then names another wire here.
  * @param l the file as read
- * @return true when it does
+ * @return true when the file numbers the rbmod carrier's ports and outputs in
+ *         another order than the panel, while the panel's order is held
  */
 static bool other_order(const sf_load_t *l)
 {

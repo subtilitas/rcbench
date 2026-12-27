@@ -1,3 +1,5 @@
+// The RP2350 write: sector alignment, the plan of a UF2 and of a binary, the erase ranges, and the run against a fake boot ROM.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CMD, IF_CMD_STATUS, IF_RESET, Picoboot, PicobootError, decodeSysInfo } from '../src/picoboot.ts';

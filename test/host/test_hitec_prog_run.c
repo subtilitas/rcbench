@@ -1,6 +1,7 @@
-/*
- * The Hitec programmer's run seam (shared/bench/hitec_prog_run.c) on the
- * whole loopback of hitec_prog_rig.h:
+/**
+ * @file
+ * @brief The Hitec programmer's run seam (shared/bench/hitec_prog_run.c) on the
+ *         whole loopback of hitec_prog_rig.h:
  *
  *  - travel units: D series counts from NEUTRAL 0xC2 both ways, classic
  *    the raw cells by DIRECTION, CW and CCW; the conversions at their

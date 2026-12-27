@@ -1,6 +1,7 @@
-/*
- * The display node's boot splash and its own SETUP
- * (firmware/node/main/screen/node_setup.c, node_setup_view.c).
+/**
+ * @file
+ * @brief The display node's boot splash and its own SETUP
+ *         (firmware/node/main/screen/node_setup.c, node_setup_view.c).
  *
  * The failures this is about: a splash that ends early or late, a splash
  * that ends or loses SETUP when a panel links, a SETUP that closes when a

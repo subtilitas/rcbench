@@ -1,5 +1,5 @@
 /**
- * @file node_pwr_sens.c
+ * @file
  * @brief The power role's INA228: the search, the shunt (node_pwr_sens.h).
  *
  * SPDX-License-Identifier: MIT
@@ -167,7 +167,7 @@ static void bind(psens_t *s, uint8_t addr)
 
 /**
  * @brief One address of the search, the search started when it is due.
- * @param s The sensor.  @param now_ms The clock.
+ * @param s The sensor.  @param now_ms The clock, ms.
  */
 static void search_step(psens_t *s, uint32_t now_ms)
 {

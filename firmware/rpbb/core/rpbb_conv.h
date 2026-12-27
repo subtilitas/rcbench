@@ -1,5 +1,5 @@
 /**
- * @file rpbb_conv.h
+ * @file
  * @brief One rpbb converter's control step: setpoint generator, mode
  *        selection, current and voltage loops and modulator, run once per
  *        control tick (9.973us).

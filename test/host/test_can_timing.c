@@ -1,8 +1,9 @@
-/*
- * CAN (Controller Area Network) bit timing for the two controllers on the
- * link: the MCP2515-compatible XL2515 on the IOmcu and the ESP32-P4's
- * TWAI (Two-Wire Automotive Interface) controller on the panel, clocked
- * from its 40MHz crystal.
+/**
+ * @file
+ * @brief CAN (Controller Area Network) bit timing for the two controllers on
+ *         the link: the MCP2515-compatible XL2515 on the IOmcu and the
+ *         ESP32-P4's TWAI (Two-Wire Automotive Interface) controller on the
+ *         panel, clocked from its 40MHz crystal.
  *
  * Wrong timing does not fail cleanly: a node a fraction of a percent off
  * works on a short bench cable with one other node and logs errors when the

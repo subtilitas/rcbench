@@ -1,11 +1,12 @@
-/*
- * The panel's end of RX_PASS on the PPM sum signal (rx_pass_link.c) against
- * the IOmcu's page (rx_pass.c): only an IOmcu of link 4.58 or later is asked
- * to pass bus 7, and every rule of the pass-through holds on it: ON writes
- * the map and ENABLE, STOP and OFF end it with ENABLE 0 first, the panel's
- * belief of what the IOmcu may feed (may_on, fed_may) is set by what was sent
- * and cleared only by a read, and a map change while enabled follows the same
- * rules as on S.BUS.
+/**
+ * @file
+ * @brief The panel's end of RX_PASS on the PPM sum signal (rx_pass_link.c)
+ *         against the IOmcu's page (rx_pass.c): only an IOmcu of link 4.58 or
+ *         later is asked to pass bus 7, and every rule of the pass-through
+ *         holds on it: ON writes the map and ENABLE, STOP and OFF end it with
+ *         ENABLE 0 first, the panel's belief of what the IOmcu may feed
+ *         (may_on, fed_may) is set by what was sent and cleared only by a read,
+ *         and a map change while enabled follows the same rules as on S.BUS.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -13,6 +14,10 @@
 
 #include "greatest.h"
 
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
+#include "link_version.h"
 #include "link_window.h"
 #include "rx_pass_link.h"
 #include "rx_pass_map.h"

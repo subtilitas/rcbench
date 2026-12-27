@@ -1,5 +1,5 @@
 /**
- * @file wa_zip.c
+ * @file
  * @brief The card as a ZIP archive. See wa_zip.h.
  *
  * Layouts from PKWARE's APPNOTE.TXT 6.3.10: local file header 4.3.7, data
@@ -98,7 +98,7 @@ uint32_t wa_zip_desc_bytes(uint64_t size)
  *
  * @param size the entry's bytes
  * @param offset its local header's offset
- * @return true when it does
+ * @return true when a central header carries its sizes in the ZIP64 field
  */
 static bool central_sizes64(uint64_t size, uint64_t offset)
 {

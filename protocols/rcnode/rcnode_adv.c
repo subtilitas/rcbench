@@ -152,7 +152,7 @@ uint8_t rcnode_name_role(const char *name)
  *
  * @param s The list's bytes.
  * @param n Their count.
- * @return true when it does.
+ * @return true when a list of 128-bit UUIDs holds the node service.
  */
 static bool has_service(const uint8_t *s, size_t n)
 {

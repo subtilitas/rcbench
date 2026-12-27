@@ -1,6 +1,7 @@
-/*
- * What panel_supply.c reaches of the panel, for test_panel_supply_say.c: the
- * control task's objects, and calls that do nothing.
+/**
+ * @file
+ * @brief What panel_supply.c reaches of the panel, for test_panel_supply_say.c:
+ *         the control task's objects, and calls that do nothing.
  *
  * SPDX-License-Identifier: MIT
  */

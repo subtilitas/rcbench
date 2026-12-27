@@ -1,5 +1,5 @@
 /**
- * @file render_rxbus.h
+ * @file
  * @brief The RECEIVER screen's views for the buses other than S.BUS, for
  *        render_screen.c: each bus's frames are built by its encoder, go
  *        through its decoder behind rxbus.h and reach the screen as the

@@ -1,5 +1,5 @@
 /**
- * @file rpbb_core1.c
+ * @file
  * @brief Control tick and trip interrupt on core 1 (rpbb_core1.h).
  *
  * The image is linked to run from RAM (copy_to_ram), so neither

@@ -18,7 +18,7 @@
 #include "greatest.h"
 
 #include "gfx.h"
-#include "link_pages.h"
+#include "link_pages_power.h"
 #include "node_srv_draw.h"
 #include "node_srv_poll.h"
 #include "node_srv_spl.h"

@@ -1,5 +1,5 @@
 /**
- * @file panel_update.h
+ * @file
  * @brief panel_update.c: the updates of the IOmcu and of the panel, and the
  *        WI-FI screen's service.
  *

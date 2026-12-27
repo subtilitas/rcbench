@@ -1,5 +1,5 @@
 /**
- * @file nc_board.h
+ * @file
  * @brief The board a node core image is built for: one header per board
  *        holds its pins and facts, this one picks it from the project's
  *        Kconfig choice.

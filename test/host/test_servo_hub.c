@@ -1,5 +1,5 @@
 /**
- * @file test_servo_hub.c
+ * @file
  * @brief The SERVO hub through the router: its eight tiles in SETUP's grid,
  * their names and lines in both languages, each tile's function screen, a
  * grey tile's reason, the footer with no ARM and the profile's list, the
@@ -25,6 +25,7 @@
 #include "servo_angle_pick.h"
 #include "ui_footer.h"
 #include "ui_setlist.h"
+#include "link_pages_identity.h"
 
 /** @brief Tile @p i's middle, in panel coordinates. */
 static void tap_tile(int i)

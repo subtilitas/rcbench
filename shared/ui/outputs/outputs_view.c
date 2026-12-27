@@ -1,5 +1,5 @@
 /**
- * @file outputs_view.c
+ * @file
  * @brief The router's OUTPUTS: one screen with two views of one choice.
  *
  * With a servo node linked, the board switch (outputs_node.h) picks the
@@ -26,7 +26,7 @@
 
 #include <stdio.h>
 
-#include "link_pages.h"
+#include "link_pages_bind.h"
 #include "ui_text.h"
 
 #include "outputs_screen_int.h"
@@ -58,6 +58,14 @@ static const ui_screen_t *view(void)
                   : s_board ? picker_screen() : outputs_screen();
 }
 
+/** @brief ui_screen_t's invalidate: the three views. */
+static void invalidate(void)
+{
+    outputs_node_invalidate();
+    outputs_screen_invalidate();
+    picker_screen_invalidate();
+}
+
 /** @brief Moves to the view wanted, dropping a press on the one left. */
 static void view_sync(void)
 {
@@ -66,9 +74,7 @@ static void view_sync(void)
     if (node != s_node) {
         view()->cancel();
         s_node = node;
-        outputs_node_invalidate();
-        outputs_screen_invalidate();
-        picker_screen_invalidate();
+        invalidate();
     }
     if (want != s_board) {
         if (!s_node) {
@@ -259,6 +265,8 @@ static const ui_screen_t s_screen = {
     .back   = back,
     .help_count = outputs_help_count,
     .help_page  = outputs_help_page,
+    .invalidate = invalidate,
+    .parent = SCREEN_SETUP,
 };
 
 const ui_screen_t *outputs_view_screen(void) { return &s_screen; }

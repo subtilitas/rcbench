@@ -1,5 +1,5 @@
 /**
- * @file can_twai.h
+ * @file
  * @brief The panel's CAN (Controller Area Network) driver.
  *
  * On the ESP32-P4's TWAI

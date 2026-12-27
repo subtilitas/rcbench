@@ -1,5 +1,5 @@
 /**
- * @file node_srv_subq.c
+ * @file
  * @brief The glue of a central's THROTTLE and page subscriptions on the
  *        `srv` task (node_srv_subq.h).
  *

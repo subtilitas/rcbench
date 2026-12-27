@@ -1,7 +1,8 @@
-/*
- * The PASS and PASS_STAT pages on the rsn9 carrier (board 4,
- * shared/outputs/pass_page.c, protocol 4.46): its channel order on the
- * capture's pairs.
+/**
+ * @file
+ * @brief The PASS and PASS_STAT pages on the servo node(9x) carrier (board 4,
+ *         shared/outputs/pass_page.c, protocol 4.46): its channel order on the
+ *         capture's pairs.
  *
  * Under test: the board's OUTBIND table a permutation of the 9 pairs, each
  * channel's output pin the table's S<k>, its input the GPIO above, named
@@ -23,7 +24,7 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_pass.h"
 #include "out_bind.h"
 #include "pass_decode.h"
 #include "pass_page.h"

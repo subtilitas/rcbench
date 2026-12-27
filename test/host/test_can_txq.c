@@ -1,12 +1,15 @@
-/*
- * The CAN transmit queue (can_txq.h) on a modelled MCP2515: three transmit
- * buffers with TXREQ and TXP, sent as the datasheet orders them -- the
- * requested buffer of the highest TXP first, and of equal TXP the highest
- * buffer number first -- one frame per wire step.  The model records every
- * call and every frame it puts on the wire.  Its READ STATUS also carries
- * what the part reports beside TXREQ: each buffer's TXnIF, latched from its
- * first send on (the queue never clears it), and RX0IF and RX1IF at
- * random.
+/**
+ * @file
+ * @brief The CAN transmit queue (can_txq.h) on a modelled MCP2515: three
+ *        transmit buffers with TXREQ and TXP, sent as the datasheet orders
+ *        them (the requested buffer of the highest TXP first, and of equal
+ *        TXP the highest buffer number first), one frame per wire step.
+ *
+ * The model records every call and every frame it puts on the wire.  Its READ
+ * STATUS also carries what the part reports beside TXREQ: each buffer's TXnIF,
+ * latched from its first send on (the queue never clears it), and RX0IF and
+ * RX1IF at random.
+ *
  *
  * At the limits: a reply of 8 into 7 free places, 1, 4, 8 and 16 frames,
  * a controller that never sends, the stuck rule at 4999us and 5000us and

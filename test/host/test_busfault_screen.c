@@ -1,6 +1,7 @@
-/*
- * The bus-fault screen: the acknowledgement gesture, and the one latch the
- * application reads.
+/**
+ * @file
+ * @brief The bus-fault screen: the acknowledgement gesture, and the one latch
+ *         the application reads.
  *
  * What is under test is the gesture, not the words. A screen that says the
  * bench cannot be trusted must not be dismissible by a touch that could have

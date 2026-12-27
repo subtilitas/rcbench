@@ -1,5 +1,5 @@
 /**
- * @file ew_pio.c
+ * @file
  * @brief The arithmetic of the PIO (programmable input/output) pin driver; see
  *        ew_pio.h.
  *

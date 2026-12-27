@@ -189,7 +189,7 @@ const S = {
   b_core2350b: ['Servo node: Waveshare Core2350B (RP2350B)', 'Servo Modul: Waveshare Core2350B (RP2350B)'],
   'b_node-display': ['Display node: ES3C28P', 'Anzeigemodul: ES3C28P'],
   'b_node-srv': ['Servo node: ES3C28P', 'Servo Modul: ES3C28P'],
-  'b_node-ws185': ['Round node: Waveshare ESP32-S3-Touch-LCD-1.85', 'Rundmodul: Waveshare ESP32-S3-Touch-LCD-1.85'],
+  'b_node-ws185': ['Round node: Waveshare ESP32-S3-Touch-LCD-1.85', 'Rundes Modul: Waveshare ESP32-S3-Touch-LCD-1.85'],
   'b_node-ws169': ['1.69 node: Waveshare ESP32-S3-Touch-LCD-1.69', '1.69-Modul: Waveshare ESP32-S3-Touch-LCD-1.69'],
   b_dial: ['M5Stack Dial', 'M5Stack Dial'],
   'b_dial-k518': ['Dial on the Guition JC3636K518C (K518)', 'Dial auf dem Guition JC3636K518C (K518)'],
@@ -379,6 +379,7 @@ const S = {
   ],
 } as const satisfies Record<string, readonly [string, string]>;
 
+/** The key of a string of the page. */
 export type Key = keyof typeof S;
 
 /** The string of a key in a language, with each {name} replaced. */
@@ -386,6 +387,7 @@ export function t(lang: Lang, key: Key, vars: Record<string, string | number> = 
   return fill(pick(S[key], lang), vars);
 }
 
+/** Tells whether a text is the key of a string of the page. */
 export const hasKey = (key: string): key is Key => key in S;
 
 /**
@@ -401,4 +403,5 @@ export function nextKey(boardId: string, keptNvs: boolean): Key | null {
 
 /** Every key with both strings, for the tests. */
 export const ALL_KEYS = Object.keys(S) as Key[];
+/** The English and the German string of a key. */
 export const strings = (key: Key): readonly [string, string] => S[key];

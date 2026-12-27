@@ -1,8 +1,9 @@
-/*
- * Host unit tests for the CSV analysis (shared/logfile/log_csv.c): finding
- * the delimiter, the decimal convention, the units and the time axis of a
- * file, building the arrays that are plotted, the row cap, the allocator and
- * the error paths.
+/**
+ * @file
+ * @brief Host unit tests for the CSV analysis (shared/logfile/log_csv.c):
+ *         finding the delimiter, the decimal convention, the units and the time
+ *         axis of a file, building the arrays that are plotted, the row cap,
+ *         the allocator and the error paths.
  *
  * The cases follow logwiju's test/verify-csv.mjs, run against the same four
  * fixtures under fixtures/.  Further cases cover what this reader does that

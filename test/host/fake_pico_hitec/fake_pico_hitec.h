@@ -1,10 +1,13 @@
-/*
- * The part of the pico-sdk protocols/hitec/rp2350/hitec_line.c calls, for
- * test_hitec_line.c: types, constants and declarations.  The test defines the
- * functions and keeps two PIO blocks (the line's and the sampler's), three DMA
- * channels and one pin, so it can see the order in which the driver stops a
- * state machine, lets a channel take the receive FIFO, reads a count and
- * restarts.  It says nothing about the chip.
+/**
+ * @file
+ * @brief The part of the pico-sdk protocols/hitec/rp2350/hitec_line.c calls,
+ *         for test_hitec_line.c: types, constants and declarations.
+ *
+ * The test defines the functions and keeps two PIO blocks (the line's and the
+ * sampler's), three DMA channels and one pin, so it can see the order in which
+ * the driver stops a state machine, lets a channel take the receive FIFO,
+ * reads a count and restarts.  It says nothing about the chip.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

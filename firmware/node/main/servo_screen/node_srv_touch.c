@@ -1,5 +1,5 @@
 /**
- * @file node_srv_touch.c
+ * @file
  * @brief The servo node's touch without hardware (node_srv_touch.h).
  *
  * SPDX-License-Identifier: MIT

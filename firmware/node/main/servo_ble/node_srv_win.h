@@ -1,5 +1,5 @@
 /**
- * @file node_srv_win.h
+ * @file
  * @brief The servo node's channel stream and the central's channel
  *        operations: RCNODE_T_SRV_WIN and RCNODE_T_SRV_PASS from the view,
  *        and the rules that take or refuse RCNODE_OP_SRV_SETMV,
@@ -248,7 +248,7 @@ uint8_t nsw_judge_setmv(const node_srv_view_t *v, node_srv_pw_why_t gate,
  * @brief Whether the node takes RCNODE_OP_SRV_GRANT: its IOmcu is taken and
  *        serves the rail's set point (board 4, protocol 4.44).
  * @param v The view.
- * @return true when it does.
+ * @return true when the node takes RCNODE_OP_SRV_GRANT.
  */
 bool nsw_can_go(const node_srv_view_t *v);
 
@@ -331,7 +331,8 @@ bool nsw_lim_get(const nsw_lim_t *c, unsigned k, uint16_t *ma);
 /**
  * @brief Whether the IOmcu serves POWER's RAIL_MA and CRIT_MA: board 4 at
  *        protocol 4.49 or later, POWER read since the last IDENTITY.
- * @param v The view.  @return true when it does.
+ * @param v The view.
+ * @return true when the IOmcu serves POWER's RAIL_MA and CRIT_MA.
  */
 bool nsw_has_crit(const node_srv_view_t *v);
 
@@ -379,7 +380,7 @@ void nsw_back_stop(nsw_back_t *b);
  *        and PASS read (nsw_pass_back()), at most every NSW_BACK_RETRY_MS.
  *        Owed channels that do not read BENCH, and every channel on a
  *        board that keeps BENCH or without the capture, leave the debt.
- * @param b The restore.  @param v The view.  @param now The clock.
+ * @param b The restore.  @param v The view.  @param now The clock, ms.
  * @return Bit k: write channel k's SOURCE PASS-THROUGH now.
  */
 uint16_t nsw_back_due(nsw_back_t *b, const node_srv_view_t *v, uint32_t now);
@@ -442,7 +443,7 @@ uint16_t nsw_cmd_channels(const node_srv_view_t *v, nsw_cmd_at_t *at);
  * @param v       The view.
  * @param gate    node_srv_pol_power_on() now.
  * @param cmd     The commands, RCNODE_SRV_CH of them.
- * @param age_ms  Its age when its turn came.
+ * @param age_ms  Its age when its turn came, ms.
  * @param mask    Receives the channels to write; NULL is allowed.
  * @return RCNODE_SOY_OK, or why not.
  */
@@ -474,7 +475,7 @@ typedef uint8_t (*nsw_cmd_write_t)(void *ctx, uint8_t page, uint8_t off, uint8_t
  * @param cmd   The commands, RCNODE_SRV_CH of them.
  * @param at    When the CMD came, on @p now's clock.
  * @param write One request.
- * @param now   The clock, read before each request.
+ * @param now   The clock, ms, read before each request.
  * @param ctx   Passed to @p write and @p now.
  * @param why   Receives RCNODE_SOY_STALE or the NACK's code.
  * @return RCNODE_SOR_TAKEN when every request was taken, else the first

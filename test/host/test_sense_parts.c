@@ -1,7 +1,8 @@
-/*
- * Up to four INA3221 on the sensor bus (sense_sched.h, sense_svc.h,
- * sense_page.h), against the parts of fake_ina.h and a clock the suite
- * moves 1ms a tick.
+/**
+ * @file
+ * @brief Up to four INA3221 on the sensor bus (sense_sched.h, sense_svc.h,
+ *         sense_page.h), against the parts of fake_ina.h and a clock the suite
+ *         moves 1ms a tick.
  *
  * Under test: with 4 parts and 12 channels, FAST read every tick, each
  * other channel 90 or 91 times a second, each bus voltage every 24ms and
@@ -22,7 +23,7 @@
 #include "greatest.h"
 
 #include "fake_ina.h"
-#include "link_pages.h"
+#include "link_pages_sense.h"
 #include "sense_page.h"
 #include "sense_sched.h"
 #include "sense_svc.h"

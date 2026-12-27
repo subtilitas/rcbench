@@ -1,5 +1,5 @@
 /**
- * @file kst_pio.h
+ * @file
  * @brief The numbers and words a PIO pin driver for the KST wire works with.
  *
  * Implements the programming protocol of KST and Chaservo servos.  KST and

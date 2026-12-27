@@ -37,6 +37,7 @@
 #include <string.h>
 
 #include "kst_port.h"
+#include "link_pages_outputs.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"
 #include "prog_registry.h"

@@ -1,3 +1,5 @@
+// The drawing's scene: the tray beside the box, a dragged element and the area the drawing needs.
+
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { bounds } from '../src/geom.ts';

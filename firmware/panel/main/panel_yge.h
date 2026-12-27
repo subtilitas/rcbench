@@ -1,5 +1,5 @@
 /**
- * @file panel_yge.h
+ * @file
  * @brief panel_yge.c: programming for YGE ESCs in the control task.
  *
  * SPDX-License-Identifier: MIT

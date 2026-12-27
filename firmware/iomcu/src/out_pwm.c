@@ -15,7 +15,7 @@
 #include "hardware/sync.h"
 #include "hardware/timer.h"
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "out_pwm_map.h"
 #include "outputs.h"
 

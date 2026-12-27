@@ -1,5 +1,6 @@
-/*
- * The panel's half of the SUPPLY link page, against the IOmcu's half.
+/**
+ * @file
+ * @brief The panel's half of the SUPPLY link page, against the IOmcu's half.
  *
  * Under test: an OFF first, alone; the wiring only once a read shows the
  * page's output off and nothing on it that may be on; a refused wiring not
@@ -21,7 +22,8 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "outputs.h"
 #include "pdmini.h"
 #include "supply_link.h"

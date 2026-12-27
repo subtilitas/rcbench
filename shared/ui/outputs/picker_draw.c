@@ -1,5 +1,5 @@
 /**
- * @file picker_draw.c
+ * @file
  * @brief OUTPUTS' board view's drawing: the board, its buttons and marks, the
  *        head with the protocol list's face, the PINS and IN USE tables, the
  *        PROG PORT entry's rows, LAST WRITE, UNBIND ALL PINS and the open
@@ -14,7 +14,7 @@
 #include <string.h>
 
 #include "board_drawing.h"
-#include "link_pages.h"
+#include "link_pages_pins.h"
 #include "outputs_node.h"
 #include "outputs_screen.h"
 #include "outputs_screen_int.h"
@@ -209,7 +209,7 @@ static void draw_key(gfx_canvas_t *c, int i, bool asked)
 
     const bool on   = (st == PICKER_PIN_TICKED);
     const bool grey = !on && st != PICKER_PIN_FREE;
-    const bool down = (s.hit_kind == HIT_BUTTON && s.hit == i);
+    const bool down = (ui_press_on(&s.press, HIT_BUTTON) && s.hit == i);
 
     const gfx_color_t wire = grey ? GFX_RGB(104, 108, 116)
                              : (on ? UI_ACCENT : GFX_RGB(214, 218, 226));
@@ -295,7 +295,8 @@ static void draw_head(gfx_canvas_t *c)
     } else {
         snprintf(buf, sizeof(buf), "%s", outputs_proto_name(pk_proto_shown()));
     }
-    ui_choice_face(c, picker_screen_list_face(), buf, s.hit_kind == HIT_FACE,
+    ui_choice_face(c, picker_screen_list_face(), buf,
+                   ui_press_on(&s.press, HIT_FACE),
                    s.open);
     if (s.port >= 0) {
         return;                 /* the entry's rows say the rest */
@@ -615,14 +616,15 @@ static void draw_list(gfx_canvas_t *c)
         }
         ui_choice_row(c, picker_screen_list_row(i), outputs_proto_name(i),
                       s.port < 0 && i == pk_proto_shown(),
-                      s.hit_kind == HIT_ROW && s.hit == (int)i);
+                      ui_press_on(&s.press, HIT_ROW) && s.hit == (int)i);
     }
     for (int n = 0; n < (int)outputs_screen_port_entries(); ++n) {
         const int i = (int)OUTBIND_PROTOS + n;
         char name[24];
         outputs_port_name((uint8_t)n, name, sizeof(name));
         ui_choice_row(c, picker_screen_list_row((uint8_t)i), name,
-                      s.port == n, s.hit_kind == HIT_ROW && s.hit == i);
+                      s.port == n,
+                      ui_press_on(&s.press, HIT_ROW) && s.hit == i);
     }
 }
 
@@ -647,8 +649,7 @@ void pk_render(gfx_canvas_t *c, int buffer_index)
         s.out_rev = outputs_screen_revision();
         pk_touched();
     }
-    if (buffer_index >= 0 && buffer_index < MAX_FBS
-        && s.chrome_valid[buffer_index]) {
+    if (ui_cache_holds(&s.drawn, buffer_index)) {
         return;
     }
 
@@ -700,7 +701,5 @@ void pk_render(gfx_canvas_t *c, int buffer_index)
     /* Last, so the fit check sees a string under it as painted over. */
     pk_cat_render(c);
 
-    if (buffer_index >= 0 && buffer_index < MAX_FBS) {
-        s.chrome_valid[buffer_index] = true;
-    }
+    ui_cache_drew(&s.drawn, buffer_index, false);
 }

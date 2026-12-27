@@ -1,11 +1,14 @@
-/*
- * The Hitec programmer's CONNECT on the rbmod carrier with its input
- * supply low (prog5v_box_input_low_mv()): refused with the input named and
- * the session left in PWM, at 5.1V; taken at 15.0V.  CONNECT as a 2s hold:
- * a tap shows the hint, a finger that leaves or a touch loss connects
- * nothing, a press refused at a low input takes no hold, an input gone low
- * under the hold ends it with the reason.  The KST programmer's is
- * test_prog5v_input's.  The rig is hitec_panel_rig.h.
+/**
+ * @file
+ * @brief The Hitec programmer's CONNECT on the rbmod carrier with its input
+ *         supply low (prog5v_box_input_low_mv()): refused with the input named
+ *         and the session left in PWM, at 5.1V; taken at 15.0V.
+ *
+ * CONNECT as a 2s hold: a tap shows the hint, a finger that leaves or a touch
+ * loss connects nothing, a press refused at a low input takes no hold, an
+ * input gone low under the hold ends it with the reason.  The KST programmer's
+ * is test_prog5v_input's.  The rig is hitec_panel_rig.h.
+ *
  *
  * Cases:
  * - connect_is_refused_while_the_input_is_low

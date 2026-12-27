@@ -1,7 +1,8 @@
-/*
- * The LA_CTL and LA_DATA pages on the logic analyser's session
- * (la_page_run.c over protocols/la/la_run.c), as the LA image serves them,
- * against a model of the pins, the bank and the capture engine.
+/**
+ * @file
+ * @brief The LA_CTL and LA_DATA pages on the logic analyser's session
+ *         (la_page_run.c over protocols/la/la_run.c), as the LA image serves
+ *         them, against a model of the pins, the bank and the capture engine.
  *
  * Under test: a raw capture armed through LA_CTL, run to its end and
  * fetched whole through la_xfer.c, its CRC-32 the session's; DONE only
@@ -26,6 +27,8 @@
 #include "la_xfer.h"
 #include "link_crc.h"
 #include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_la.h"
 
 /* ------------------------------------------------------------- the model */
 

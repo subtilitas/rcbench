@@ -1,5 +1,5 @@
 /**
- * @file node_bui_keys.c
+ * @file
  * @brief The keypad and the keyboard of the bench-style SETUP (node_bui.h):
  *        the panel's keys (ui_keypad.c, ui_textkey.c) on the round glass.
  *

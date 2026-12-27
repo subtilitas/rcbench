@@ -313,7 +313,7 @@ bool prog_reg_idle(void);
  *        programmer holds one, and nothing of an ESC programmer is under
  *        way.  An ESC programmer whose link is down is idle, whatever its
  *        last session was.
- * @return true then
+ * @return true when no programmer keeps a port from a screenshot
  */
 bool prog_reg_ports_free(void);
 
@@ -375,7 +375,7 @@ int prog_reg_sets(uint8_t device, const prog_page_set_t *out[PROG_LIST_MAX]);
  * @brief Whether a row that opens @p ps is full width.
  *
  * @param ps the page set
- * @return true when it is
+ * @return true when a row that opens @p ps is full width
  */
 bool prog_reg_full_width(const prog_page_set_t *ps);
 
@@ -407,7 +407,7 @@ void prog_ps_open(const prog_page_set_t *ps);
  * @brief Whether the session is open.
  *
  * @param ps the page set
- * @return true when it is
+ * @return true when the session is open
  */
 bool prog_ps_is_open(const prog_page_set_t *ps);
 /**
@@ -420,7 +420,7 @@ void prog_ps_back(const prog_page_set_t *ps);
  * @brief Whether the session holds its port.
  *
  * @param ps the page set
- * @return true when it does
+ * @return true when the session holds its port
  */
 bool prog_ps_holds(const prog_page_set_t *ps);
 /**
@@ -442,7 +442,7 @@ void prog_ps_tick(const prog_page_set_t *ps, float dt_s);
  *
  * @param ps the page set
  * @param id the contact
- * @return true when it does
+ * @return true when the session holds the press of contact @p id
  */
 bool prog_ps_has_press(const prog_page_set_t *ps, uint8_t id);
 /**
@@ -507,7 +507,8 @@ uint8_t prog_ps_pin(const prog_page_set_t *ps);
  * @param ps the page set
  * @param x the press's x
  * @param y the press's y
- * @return true when it does
+ * @return true when a press lands on a control of the session that stops what
+ *         the bench drives
  */
 bool prog_ps_safe_at(const prog_page_set_t *ps, int x, int y);
 
@@ -689,7 +690,7 @@ void prog_view_top(prog_view_t *v);
  *
  * @param v the view
  * @param l the list
- * @return true when it is
+ * @return true when the bar is drawn
  */
 bool prog_view_has_bar(const prog_view_t *v, const prog_list_t *l);
 

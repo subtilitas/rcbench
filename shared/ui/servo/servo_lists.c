@@ -581,7 +581,8 @@ static const fn_rows_t k_rauto_c = ROWS(k_rauto_c_rows);
 static bool s_profile;
 
 /** @brief Whether the open list is the profile: the hub's, LIVE's, or the
- *         one svs_profile_open() opened.  @return true then */
+ *         one svs_profile_open() opened.
+ *  @return true when the open list is the profile */
 static bool profile_shown(void)
 {
     return s.fn == SERVO_FN_HUB || s.fn == SERVO_FN_LIVE || s_profile;

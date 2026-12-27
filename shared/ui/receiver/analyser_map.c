@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "analyser_pass.h"
+#include "link_pages_rx.h"
 #include "outputs_screen.h"
 #include "rx_pick.h"
 #include "ui_screen.h"

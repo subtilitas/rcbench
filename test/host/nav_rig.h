@@ -1,5 +1,5 @@
 /**
- * @file nav_rig.h
+ * @file
  * @brief The shell's cases as test_nav.c and test_nav_*.c share them: the canvas,
  * a touch and a tap, the way back to the overview, the tiles and the home
  * tag, STOP, and the openers of the screens' lists, keypads and panels.
@@ -17,6 +17,7 @@
  * - test_nav_stop.c
  * - test_nav_bubble.c
  * - test_band_hwstop.c
+ * - test_screen_table.c
  *
  * SPDX-License-Identifier: MIT
  */
@@ -31,7 +32,6 @@
 
 #include "gfx.h"
 #include "kst_panel.h"
-#include "link_pages.h"
 #include "motor_screen.h"
 #include "motor_spots.h"
 #include "out_bind.h"

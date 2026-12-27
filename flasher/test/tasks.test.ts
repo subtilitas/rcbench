@@ -1,3 +1,5 @@
+// The tasks of the first screen: the boards of each task in simple mode and in Advanced.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOARDS, boardById } from '../src/boards.ts';

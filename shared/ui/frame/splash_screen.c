@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui_cache.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -36,10 +37,10 @@ static struct {
                                                     its detail */
     float           held_s;   /**< the hold since the last answer, s     */
     bool            skipped;  /**< a tap skipped the hold                */
-    unsigned        drawn_mask;   /**< per framebuffer, bit per buffer      */
+    ui_cache_t      drawn;        /**< the picture but its rows             */
 } s;  /**< the steps and the hold */
 
-void splash_invalidate(void) { s.drawn_mask = 0; }
+void splash_invalidate(void) { ui_cache_forget(&s.drawn); }
 
 /** @brief Every step pending, nothing held. */
 static void reset(void)
@@ -56,7 +57,7 @@ void splash_screen_set(splash_step_t step, splash_result_t result,
     s.result[step] = result;
     snprintf(s.detail[step], sizeof(s.detail[step]), "%s",
              detail != NULL ? detail : "");
-    s.drawn_mask = 0;   /* a line changed; both buffers are stale */
+    ui_cache_forget(&s.drawn);   /* a line changed; both buffers are stale */
 }
 
 /** @brief Whether every step has answered.
@@ -191,12 +192,11 @@ static void draw_mark(gfx_canvas_t *c, const char *text, gfx_color_t fill)
  */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
-    const unsigned bit = 1u << (buffer_index & 1);
     const int lh = gfx_text_height(SP_FONT_BODY, 1);
 
     /* The frame and the mark are painted once per framebuffer; the rows
      * are repainted every frame. */
-    if ((s.drawn_mask & bit) == 0) {
+    if (!ui_cache_holds(&s.drawn, buffer_index)) {
         gfx_clear(c, ui_theme_color(UI_C_BG));
         draw_mark(c, "rcbench", ui_theme_color(UI_C_ACCENT));
         gfx_text_in(c, (gfx_rect_t){ 0, TAGLINE_Y, W, (int16_t)lh },
@@ -208,7 +208,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
                                                               1) },
                     TR(SPLASH_CREDIT), SP_FONT_LABEL,
                     ui_theme_color(UI_C_TEXT_FAINT), 1, GFX_ALIGN_CENTER);
-        s.drawn_mask |= bit;
+        ui_cache_drew(&s.drawn, buffer_index, false);
     }
 
     for (int i = 0; i < SPLASH_STEP_COUNT; ++i) {
@@ -237,6 +237,8 @@ static const ui_screen_t k_screen = {
     .tick   = tick,
     .event  = event,
     .render = render,
+    .invalidate = splash_invalidate,
+    .la_ok = true,
 };
 
 /** @brief The splash.

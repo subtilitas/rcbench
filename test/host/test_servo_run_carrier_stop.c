@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_carrier_stop.c
+ * @file
  * @brief The panel's STOP at any moment of a run of servo_run.h's on the
  *        rbmod carrier's PROG PORT 1 (servo_run_carrier_rig.h).
  *

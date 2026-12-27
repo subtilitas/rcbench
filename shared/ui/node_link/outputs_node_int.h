@@ -1,5 +1,5 @@
 /**
- * @file outputs_node_int.h
+ * @file
  * @brief What outputs_node.c (the node's binding, gates and writes) and
  *        outputs_node_draw.c (its drawing, the switch and touch) share.
  *        Private to those two files.
@@ -12,15 +12,17 @@
 #include <stdint.h>
 
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
+#include "ui_press.h"
 #include "ui_text.h"
 
+#include "link_pages_prog.h"
 #include "outputs_node.h"
 #include "outputs_screen_int.h"
 #include "ui_theme.h"
 
 /** @brief What a press in the node view is on. */
 enum {
-    ON_HIT_NONE = 0, /**< nothing */
+    ON_HIT_NONE = UI_PRESS_NONE, /**< nothing */
     ON_HIT_DD,       /**< the list's face */
     ON_HIT_POP,      /**< a row of the open list */
     ON_HIT_CELL,     /**< a cell */
@@ -80,11 +82,9 @@ typedef struct {
     uint8_t    tap_k;      /**< its cell, 1 to 9 */
     uint8_t    tap_holder; /**< the protocol holding it, ON_WHY_HELD */
     bool       open;       /**< the protocol list is open */
-    int        hit;        /**< ON_HIT_* */
+    ui_press_t press;      /**< the press, on an ON_HIT_* */
     int        hit_index;  /**< the row or the cell pressed */
-    int        sw_hit;     /**< the switch's segment pressed: 1 bench,
-                                2 node, 0 none */
-    uint8_t    sw_id;      /**< the contact that pressed it */
+    ui_press_t sw;         /**< the switch's own press: 0 bench, 1 node */
     uint32_t   sw_gen;     /**< bumped by what the switch shows */
     uint32_t   gen;        /**< bumped by what the node view shows */
     uint32_t   drawn_gen;  /**< gen as last drawn */

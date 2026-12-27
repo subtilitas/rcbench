@@ -1,5 +1,5 @@
 /**
- * @file node_srv_bsec.c
+ * @file
  * @brief The servo node's bond on NimBLE (node_srv_bsec.h).
  *
  * The window (s_pair) is shared by the host task (GAP events, the
@@ -27,7 +27,7 @@
 /** @brief NimBLE's NVS store (store/config); no header declares it. */
 void ble_store_config_init(void);
 
-/** @brief The clock, ms.  @return It. */
+/** @brief The clock, ms.  @return Ms since the start. */
 static uint32_t node_ms(void)
 {
     return (uint32_t)(node_us() / 1000u);

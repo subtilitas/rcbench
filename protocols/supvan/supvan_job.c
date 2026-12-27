@@ -24,8 +24,8 @@
 
 /**
  * @brief Whether @p ms have passed since @p since, across the clock's wrap.
- * @param now   the clock
- * @param since the start
+ * @param now   the clock, ms
+ * @param since the start, ms
  * @param ms    the time
  * @return true when they have
  */
@@ -36,7 +36,7 @@ static bool passed(uint32_t now, uint32_t since, uint32_t ms)
 
 /**
  * @brief Whether a time has come, across the clock's wrap.
- * @param now the clock
+ * @param now the clock, ms
  * @param at  the time
  * @return true from @p at on, for 2^31ms
  */
@@ -49,7 +49,7 @@ static bool due(uint32_t now, uint32_t at)
  * @brief Enter a step.
  * @param j    the job
  * @param step the step
- * @param now  the clock
+ * @param now  the clock, ms
  */
 static void enter(sv_job_t *j, sv_step_t step, uint32_t now)
 {
@@ -89,7 +89,7 @@ static void end(sv_job_t *j, sv_err_t err)
  *        and printing is not over.
  * @param j   the job
  * @param err the error
- * @param now the clock
+ * @param now the clock, ms
  */
 static void fail(sv_job_t *j, sv_err_t err, uint32_t now)
 {
@@ -109,7 +109,7 @@ static void fail(sv_job_t *j, sv_err_t err, uint32_t now)
  * @param j     the job
  * @param limit the step's time in ms
  * @param err   the end when it is over
- * @param now   the clock
+ * @param now   the clock, ms
  */
 static void poll_or_give_up(sv_job_t *j, uint32_t limit, sv_err_t err,
                             uint32_t now)
@@ -147,7 +147,7 @@ static uint32_t deadline(uint8_t step, sv_err_t *err)
  * @brief A RETURN_MAT answer in step 2.
  * @param j   the job
  * @param m   the record
- * @param now the clock
+ * @param now the clock, ms
  */
 static void on_material(sv_job_t *j, const sv_material_t *m, uint32_t now)
 {
@@ -177,7 +177,7 @@ static void on_material(sv_job_t *j, const sv_material_t *m, uint32_t now)
  *        START is measured against.
  * @param j   the job
  * @param m   the record
- * @param now the clock
+ * @param now the clock, ms
  */
 static void on_rebase(sv_job_t *j, const sv_material_t *m, uint32_t now)
 {
@@ -196,7 +196,7 @@ static void on_rebase(sv_job_t *j, const sv_material_t *m, uint32_t now)
  * @brief A RETURN_MAT answer in step 12: the counter's verdict.
  * @param j   the job
  * @param m   the record
- * @param now the clock
+ * @param now the clock, ms
  */
 static void on_counter(sv_job_t *j, const sv_material_t *m, uint32_t now)
 {
@@ -220,7 +220,7 @@ static void on_counter(sv_job_t *j, const sv_material_t *m, uint32_t now)
  * @brief An INQUIRY answer.
  * @param j   the job
  * @param st  the status
- * @param now the clock
+ * @param now the clock, ms
  */
 static void on_status(sv_job_t *j, const sv_status_t *st, uint32_t now)
 {
@@ -274,7 +274,7 @@ static void on_status(sv_job_t *j, const sv_status_t *st, uint32_t now)
  * @param j   the job
  * @param f   the frame
  * @param n   its length
- * @param now the clock
+ * @param now the clock, ms
  */
 static void on_frame(sv_job_t *j, const uint8_t *f, uint16_t n, uint32_t now)
 {

@@ -1,7 +1,8 @@
-/*
- * An ON of the PD mini and of the programming ports' 5V as the control task
- * takes it (firmware/panel/main/panel_supply.c, the panel's own code), and
- * the band's word for one that something overtook.
+/**
+ * @file
+ * @brief An ON of the PD mini and of the programming ports' 5V as the control
+ *         task takes it (firmware/panel/main/panel_supply.c, the panel's own
+ *         code), and the band's word for one that something overtook.
  *
  * SPDX-License-Identifier: MIT
  */

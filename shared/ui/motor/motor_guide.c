@@ -65,6 +65,21 @@ static gfx_rect_t log_rect(void)
     return (gfx_rect_t){ MO_LOG_X, MO_STRIP_Y, MO_LOG_W, MO_STRIP_H };
 }
 
+/**
+ * @brief GRAPH's mark, 8px short of the button's right end: the badge of
+ *        RENAME LOG, 7px right of the button, stands on its own button's
+ *        left edge, x 434 to 462, clear of the German label from x 468.
+ * @return The rect; the empty one while GRAPH is hidden.
+ */
+static gfx_rect_t graph_mark(void)
+{
+    gfx_rect_t r = motor_screen_graph_rect();
+    if (r.w > 8) {
+        r.w = (int16_t)(r.w - 8);
+    }
+    return r;
+}
+
 /** @brief LIVE: the tabs, PLOT | TABLE, the throttle and RENAME LOG.
  *
  *  PLOT | TABLE | BALANCE is marked 27px wider than its three tabs, so the
@@ -89,7 +104,7 @@ static void page_live(ui_help_page_t *p)
                                        s.down_rect.h },
                          UI_HELP_AT_RIGHT);
     (void)ui_help_add(p, TR(MO_LOG_RENAME), TX_HG_MO_LOG, log_rect());
-    (void)ui_help_add(p, TR(GK_KEY), TX_HG_GRAPH, motor_screen_graph_rect());
+    (void)ui_help_add(p, TR(GK_KEY), TX_HG_GRAPH, graph_mark());
 }
 
 /** @brief PROGRAM: the tabs, each row of the list and RENAME LOG.
@@ -119,7 +134,7 @@ static void page_program(ui_help_page_t *p)
         (void)ui_help_add_at(p, ui_tr(row->name), help, r, UI_HELP_AT_RIGHT);
     }
     (void)ui_help_add(p, TR(MO_LOG_RENAME), TX_HG_MO_LOG, log_rect());
-    (void)ui_help_add(p, TR(GK_KEY), TX_HG_GRAPH, motor_screen_graph_rect());
+    (void)ui_help_add(p, TR(GK_KEY), TX_HG_GRAPH, graph_mark());
 }
 
 /** @brief The rail: TARGET, the readings, RESET PEAKS, and the footer's

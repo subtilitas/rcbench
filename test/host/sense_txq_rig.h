@@ -1,10 +1,13 @@
-/*
- * The sensor bus on the I2C queue (shared/sense/sense_txq.c) over the
- * modelled bus of i2c_txq_model.c: a queue, the model as its driver, and a
- * sense_txq_io_t whose pump advances the model's clock 1us, takes an end
- * the model reports and polls the queue -- as the IOmcu's wait loop takes
- * the I2C block's interrupt and polls.  test_sense_txq and
- * test_sense_txq_svc share it.
+/**
+ * @file
+ * @brief The sensor bus on the I2C queue (shared/sense/sense_txq.c) over the
+ *         modelled bus of i2c_txq_model.c: a queue, the model as its driver,
+ *         and a sense_txq_io_t whose pump advances the model's clock 1us, takes
+ *         an end the model reports and polls the queue -- as the IOmcu's wait
+ *         loop takes the I2C block's interrupt and polls.
+ *
+ * test_sense_txq and test_sense_txq_svc share it.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

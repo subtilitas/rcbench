@@ -1,8 +1,9 @@
-/*
- * The classic Hitec entry in one transaction (4.47): the decoder of both
- * `+` (hitec_entry_decode(), protocols/hitec/hitec_wire.c) and the
- * session's entry in one POWER (hitec_session_enter_joint(),
- * protocols/hitec/hitec_session.c), on the rig of hitec_session_rig.h.
+/**
+ * @file
+ * @brief The classic Hitec entry in one transaction (4.47): the decoder of both
+ *         `+` (hitec_entry_decode(), protocols/hitec/hitec_wire.c) and the
+ *         session's entry in one POWER (hitec_session_enter_joint(),
+ *         protocols/hitec/hitec_session.c), on the rig of hitec_session_rig.h.
  *
  * Under test:
  *  - the second `+` 125ms after the first and 1ns earlier, 1000ms and 1ns
@@ -20,7 +21,7 @@
  */
 #include "hitec_session_rig.h"
 
-#include "link_pages.h"
+#include "link_pages_hitec.h"
 
 _Static_assert((int)HITEC_DEC_ENTRY == (int)LINK_HITEC_DEC_ENTRY,
                "decoder entry");

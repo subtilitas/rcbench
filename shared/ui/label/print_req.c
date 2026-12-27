@@ -1,5 +1,5 @@
 /**
- * @file print_req.c
+ * @file
  * @brief The label printer's frame-task side (print_ctl.h): the requests
  *        the screens post, the view they read, and the error texts.  The
  *        controller (print_ctl.c) runs on the `blec` task.

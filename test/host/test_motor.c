@@ -1,5 +1,5 @@
 /**
- * @file test_motor.c
+ * @file
  * @brief What the bench screen decides: hit regions, the commands it produces, and
  * the two rules that keep a tap from spinning something.
  *
@@ -52,6 +52,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_bench.h"
 #include "motor_rig.h"
 #include "ui_widgets.h"
 

@@ -1,5 +1,5 @@
 /**
- * @file node_gview.c
+ * @file
  * @brief The display node's graph screen without hardware (node_gview.h).
  *
  * SPDX-License-Identifier: MIT
@@ -445,7 +445,8 @@ static void draw_graph(gfx_canvas_t *c, const ngv_model_t *m)
 
 /**
  * @brief A temperature tile: its name and its reading on its heat colour,
- *        or "--" on the card colour without one.
+ *        or "--" on the card colour without one.  The reading's digits end
+ *        2px or more above the tile's foot, 2px or more under the name.
  * @param c The canvas.  @param k The tile.  @param tp Its reading.
  * @param t Its text.  @param lang RCNODE_LANG_*.
  */
@@ -462,7 +463,7 @@ static void draw_tile(gfx_canvas_t *c, int k, const ngv_temp_t *tp,
     const gfx_color_t ink = tp->ok ? C_BG : C_DIM;
     (void)gfx_text(c, x + 3, NGV_TILE_Y + 2, nt_name(lang, k), &gfx_font_6x12, ink, 1);
     const gfx_font_t *f = ngv_tile_font(t);
-    (void)gfx_text(c, x + 3, NGV_TILE_Y + 13 + (20 - f->height) / 2, t, f, ink, 1);
+    (void)gfx_text(c, x + 3, NGV_TILE_Y + 11 + (20 - f->height) / 2, t, f, ink, 1);
 }
 
 /**

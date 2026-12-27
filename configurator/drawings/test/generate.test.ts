@@ -1,3 +1,5 @@
+// The drawing generator: the same bytes on each run, one place for each pin in every language, and the breakout board's servo strip.
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Catalogue } from '../../contract.ts';

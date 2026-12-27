@@ -1,5 +1,5 @@
 /**
- * @file render_iomcu.h
+ * @file
  * @brief IOMCU's views for tools/render_ui.py (render_iomcu.c).
  *
  * SPDX-License-Identifier: MIT

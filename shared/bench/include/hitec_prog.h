@@ -161,7 +161,8 @@
 #include "hitec_reg.h"
 #include "hitec_live.h"
 #include "hitec_session.h"
-#include "link_pages.h"
+#include "link_pages_hitec.h"
+#include "link_pages_prog.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -1016,7 +1017,7 @@ bool hitec_prog_precharge(const hitec_prog_t *p);
  * @brief Whether the SERVO screen's tester drives a programming port.
  *
  * @param p The programmer.
- * @return true when it does.
+ * @return true when the SERVO screen's tester drives a programming port.
  */
 bool hitec_prog_on_port(const hitec_prog_t *p);
 
@@ -1160,7 +1161,7 @@ const hitec_image_t *hitec_prog_draft(const hitec_prog_t *p);
  *        programming mode and read, the port not stopped.
  *
  * @param p The programmer.
- * @return true when it is.
+ * @return true when an edit is taken now.
  */
 bool hitec_prog_can_edit(const hitec_prog_t *p);
 
@@ -1629,7 +1630,7 @@ bool hitec_prog_backup_ram_only(const hitec_prog_t *p);
  *        mounted and no file holds the backup.
  *
  * @param p The programmer.
- * @return true when it does.
+ * @return true when the next write saves the backup file first.
  */
 bool hitec_prog_backup_due(const hitec_prog_t *p);
 
@@ -1648,7 +1649,8 @@ bool hitec_prog_backup_image(const hitec_prog_t *p, hitec_image_t *out);
  *        address a write sends: RESTORE offers it.
  *
  * @param p The programmer.
- * @return true when it does.
+ * @return true when the session's backup differs from the servo read in an
+ *         address a write sends.
  */
 bool hitec_prog_backup_differs(const hitec_prog_t *p);
 
@@ -1662,7 +1664,9 @@ bool hitec_prog_backup_differs(const hitec_prog_t *p);
  *        both are false.
  *
  * @param p The programmer.
- * @return true when it is.
+ * @return true when the servo read is told apart from every other unit of its
+ *         model as the unit the session's backup was taken from
+ *         (hitec_prog_unit.c).
  */
 bool hitec_prog_unit_told_apart(const hitec_prog_t *p);
 

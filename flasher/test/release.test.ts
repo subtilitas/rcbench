@@ -1,3 +1,5 @@
+// The release choice: the release of the visit, the boards each release carries and the K518's first release, against the Pages data in the fixture.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

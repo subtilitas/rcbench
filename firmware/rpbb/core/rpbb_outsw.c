@@ -1,5 +1,5 @@
 /**
- * @file rpbb_outsw.c
+ * @file
  * @brief Output disconnect and leg enable sequence, heartbeat line
  *        (rpbb_outsw.h).
  *

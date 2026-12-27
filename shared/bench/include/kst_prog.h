@@ -88,6 +88,8 @@
 #include "kst_link.h"
 #include "kst_plan.h"
 #include "kst_reg.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -946,7 +948,7 @@ bool kst_prog_journal_held(const kst_prog_t *p);
  *
  * @param p   The programmer state.
  * @param fid The field.
- * @return true then.
+ * @return true when such a record is held for @p fid.
  */
 bool kst_prog_journal_in(const kst_prog_t *p, kst_field_id_t fid);
 /**

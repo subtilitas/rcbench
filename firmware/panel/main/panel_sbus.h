@@ -1,5 +1,5 @@
 /**
- * @file panel_sbus.h
+ * @file
  * @brief panel_sbus.c: the S.BUS page's module.
  *
  * SPDX-License-Identifier: MIT
@@ -31,5 +31,6 @@ bool sbus_counts(uint16_t *frames, uint16_t *not_sent);
 
 /** @brief Whether the IOmcu sends S.BUS in the FUTABA scale although the
  *  setting asks for another (an IOmcu before 4.56); any task.
- *  @return true when it does */
+ *  @return true when the IOmcu sends S.BUS in the FUTABA scale although the
+ *          setting asks for another (an IOmcu before 4.56) */
 bool sbus_scale_old(void);

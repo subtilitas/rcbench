@@ -1,8 +1,10 @@
-/*
- * The ESC signal-wire session as drawn and as said, in both languages: every stage's
- * page on a canvas with the colour that carries its meaning, every message, refusal
- * and session result in words, the connect page's editors, ESCape32's editors, the
- * card's answers in words and the file list's pages.
+/**
+ * @file
+ * @brief The ESC signal-wire session as drawn and as said, in both languages:
+ *         every stage's page on a canvas with the colour that carries its
+ *         meaning, every message, refusal and session result in words, the
+ *         connect page's editors, ESCape32's editors, the card's answers in
+ *         words and the file list's pages.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -14,7 +16,10 @@
 #include "esc_wire_node.h"
 #include "ew_id.h"
 #include "ew_session.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_status.h"
 #include "out_bind.h"
 #include "outputs_pages.h"
 #include "port_view.h"

@@ -1,5 +1,5 @@
 /**
- * @file test_rio_pulse.c
+ * @file
  * @brief The run's pulse on a programming port of the node's IOmcu
  *        (shared/ui/node_link/rio_pulse.c) against the IOmcu's own rules
  *        (node_iomcu_rig.h): the set-up, the commands and their period, the
@@ -8,6 +8,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_prog.h"
 #include "node_iomcu_rig.h"
 
 #include "rio_pulse.h"

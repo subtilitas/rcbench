@@ -909,6 +909,7 @@ foreach(suite
     safe_press
     safety_gate
     sbk_screen
+    sbk_states
     sbus
     sbus_copy
     sbus_line
@@ -926,6 +927,7 @@ foreach(suite
     scanner_codes
     scanner_pane
     screen_dim
+    screen_table
     sense_clip_alert
     sense_i228_setup
     sense_i2c
@@ -1094,6 +1096,7 @@ foreach(suite
     settings_sbus
     settings_screen
     settings_sensors
+    settings_stall
     shot
     shot_file
     shot_popup
@@ -1155,6 +1158,7 @@ foreach(suite
     tps55285_codec
     tps55285_i2c
     tps55285_target
+    ui_press
     ui_wrap
     upd_c6
     upd_coproc
@@ -1166,6 +1170,7 @@ foreach(suite
     upd_screen
     upd_settings
     upd_single
+    upd_usb
     upd_wiz_view
     upd_wizard
     upd_wizard_map
@@ -2093,8 +2098,8 @@ target_sources(test_plane_batch_end PRIVATE servo_limit_state.c)
 # rectangles through upd_wiz_view.h, the IOmcu's suites the steps and
 # SINGLE UPDATES' latch through it and upd_single.h; the wireless devices'
 # suite a step's name.
-foreach(suite upd_wiz_view upd_run upd_coproc coproc_update_screen upd_dev
-        cu_carrier)
+foreach(suite upd_wiz_view upd_usb upd_run upd_coproc coproc_update_screen
+        upd_dev cu_carrier)
     target_include_directories(test_${suite} PRIVATE
         ${RCBENCH_UI_PRIVATE})
 endforeach()
@@ -2114,9 +2119,10 @@ target_include_directories(test_port_screens PRIVATE
 # test_pin_take the ports' PWM pins and the guide's pages.
 # test_picker_screen_copy the port rows under the channel list.
 # test_outputs_node the switch's place in the board view.
+# test_outputs_screen the key of UNBIND ALL PINS in the grid.
 # test_analyser_lanes the lanes' geometry (analyser_lanes_int.h).
-foreach(suite outputs_view outputs_node help_outputs dial_nav_hold pin_take
-              picker_screen_copy analyser_lanes)
+foreach(suite outputs_screen outputs_view outputs_node help_outputs
+              dial_nav_hold pin_take picker_screen_copy analyser_lanes)
     target_include_directories(test_${suite} PRIVATE
         ${RCBENCH_UI_PRIVATE})
 endforeach()
@@ -2268,9 +2274,9 @@ target_include_directories(test_fm_name PRIVATE
 # test_settings_pins_hub holds Sensor SDA's values to the page as the
 # firmware starts it.  settings_rig.h includes the header, so every
 # settings suite finds it.
-foreach(suite settings settings_sbus settings_screen settings_gesture settings_pins_hub settings_carrier sensors_carrier sensors_pane settings_keypad
+foreach(suite settings settings_sbus settings_stall settings_screen settings_gesture settings_pins_hub settings_carrier sensors_carrier sensors_pane settings_keypad
               keypad_rows_setup
-              settings_leave settings_folders settings_file settings_backup sbk_screen settings_sensors settings_rows settings_grid
+              settings_leave settings_folders settings_file settings_backup sbk_screen sbk_states settings_sensors settings_rows settings_grid
               wall_clock wireless_imu imu_pane wireless_pane wireless_pnode wireless_pnode_cfg wireless_bal dial_nav
               dial_bind pnode_bind bal_bind wl_search wireless_printer
               wireless_printer_drv wireless_ang wireless_srv wireless_role iomcu_pins_gen iomcu_pins_rbmod iomcu_pins_rsn iomcu_pins_rsn9)

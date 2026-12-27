@@ -1,5 +1,6 @@
-/*
- * The sweep: a servo driven through a square, a sine or a triangle.
+/**
+ * @file
+ * @brief The sweep: a servo driven through a square, a sine or a triangle.
  *
  * Under test: the curve's shape at its quarters, the dwell standing it still
  * at each end, the movement count ending it at the center, a clock that

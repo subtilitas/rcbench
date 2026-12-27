@@ -1,5 +1,5 @@
 /**
- * @file upd_run.h
+ * @file
  * @brief The update run on the screens: UPDATES opens by itself once per
  *        start while a run stands after a restart, the band names what
  *        holds that opening back, and the run ends.

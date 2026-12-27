@@ -269,6 +269,9 @@ def skip_narrator_en(view: str, m: re.Match) -> bool:
 
     The unit follows a number, a comma, a bar, an opening parenthesis, or
     "in", "whole", "of", "per".
+
+    Returns:
+        True when "us" is the microsecond unit.
     """
     if m.group(0) != "us":
         return False
@@ -283,6 +286,9 @@ def skip_esp32s3_dial(view: str, m: re.Match) -> bool:
     "Dial", "JC3636K518", "ES3C28P", "display node", "Anzeigemodul",
     "LCD-1.85", "lcd_185", "LCD-1.69" or "lcd_169" stands on the line of
     the match or in the 300 characters before it.
+
+    Returns:
+        True when the line names the Dial or a display board.
     """
     start = min(view.rfind("\n", 0, m.start()) + 1, max(0, m.start() - 300))
     end = view.find("\n", m.end())
@@ -422,6 +428,9 @@ def parse_allow(text: str) -> list:
 
     Returns:
         [path, rule, text, reason, line number] per entry.
+
+    Raises:
+        SystemExit: A line is not `path: rule: text` under a reason.
     """
     entries, reason = [], ""
     for num, line in enumerate(text.splitlines(), 1):
@@ -584,6 +593,9 @@ def main(argv: list) -> int:
 
     Returns:
         1 for --check with a hit or a stale allowlist entry, else 0.
+
+    Raises:
+        SystemExit: --report has no file.
     """
     args = list(argv)
     check = "--check" in args

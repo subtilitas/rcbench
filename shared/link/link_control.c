@@ -9,7 +9,8 @@
 #include "link_control.h"
 
 #include "link_can.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_control.h"
 
 /*
  * The frame that arms is ARM, THROTTLE and MOTOR_POLES from offset 0, and it

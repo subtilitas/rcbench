@@ -1,5 +1,5 @@
 /**
- * @file ew_file_int.h
+ * @file
  * @brief What the parts of the settings file share: ew_file.c writes,
  *        ew_file_read.c reads, ew_file_load.c holds a file against an ESC.
  *

@@ -1,5 +1,5 @@
 /**
- * @file render_iomcu.c
+ * @file
  * @brief IOMCU's views for tools/render_ui.py (render_iomcu.h).
  *
  * iomcu: the normal image on the rbmod carrier, both images carried, the
@@ -25,7 +25,8 @@
 #include "board_ask.h"
 #include "fw_carrier.h"
 #include "iomcu_screen.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
+#include "link_pages_la.h"
 #include "ui_band.h"
 
 bool render_iomcu_view(const char *view)

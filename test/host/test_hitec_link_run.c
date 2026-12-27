@@ -1,19 +1,24 @@
-/*
- * A session with a servo end to end: hitec_session (protocols/hitec) hands
- * out the steps, the panel's link half (shared/bench/hitec_link.c) runs
- * each on the HITEC page (shared/outputs/hitec_port.c) through the link
- * dispatch, and the servo model of hitec_sim.h answers.  The D series
- * entry with its supply cycle and 1000ms wait, a read of one register and
- * of the full set, the leave; the classic entry with the servo's two `+`
- * and the version, a read of one cell, the leave; a classic servo that
- * does not answer; an abort, a stop and a lost link in the middle of a
- * read; a D series write whose write and save carry LINK_HT_W_CMD_MORE to
- * an IOmcu of 4.31, and none of its steps to one of 4.30.  The rig is
- * hitec_link_rig.h.
+/**
+ * @file
+ * @brief A session with a servo end to end: hitec_session (protocols/hitec)
+ *         hands out the steps, the panel's link half
+ *         (shared/bench/hitec_link.c) runs each on the HITEC page
+ *         (shared/outputs/hitec_port.c) through the link dispatch, and the
+ *         servo model of hitec_sim.h answers.
+ *
+ * The D series entry with its supply cycle and 1000ms wait, a read of one
+ * register and of the full set, the leave; the classic entry with the servo's
+ * two `+` and the version, a read of one cell, the leave; a classic servo that
+ * does not answer; an abort, a stop and a lost link in the middle of a read; a
+ * D series write whose write and save carry LINK_HT_W_CMD_MORE to an IOmcu of
+ * 4.31, and none of its steps to one of 4.30.  The rig is hitec_link_rig.h.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_link_rig.h"
+#include "link_pages_hitec.h"
+#include "link_pages_supply.h"
 
 /* What a case does when the session hands out its step number n. */
 typedef enum {

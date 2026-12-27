@@ -1,13 +1,16 @@
-/*
- * The KST page on a programming port (shared/outputs/kst_port.c) against
- * the simulated servo of kst_sim.h and a simulated PD mini: every way out
- * of PWM (pulse-width modulation) and back, the refusals, a stop in each
- * state and in the middle of a frame, the write enable, the supply set,
- * cycled, refusing and not answering, and each timer across the wrap of
- * the millisecond clock.
+/**
+ * @file
+ * @brief The KST page on a programming port (shared/outputs/kst_port.c) against
+ *         the simulated servo of kst_sim.h and a simulated PD mini: every way
+ *         out of PWM (pulse-width modulation) and back, the refusals, a stop in
+ *         each state and in the middle of a frame, the write enable, the supply
+ *         set, cycled, refusing and not answering, and each timer across the
+ *         wrap of the millisecond clock.
  *
  * The clock: a pass is 100us on the wire's clock, and every tenth pass is
  * 1ms on the port's.
+ *
+ * Holds the KST page to a port the HITEC page holds.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -20,6 +23,10 @@
 #include "kst_port.h"
 #include "kst_reg.h"
 #include "kst_sim.h"
+#include "link_crc.h"
+#include "link_msg.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
 #include "pdmini.h"
 #include "tick_wrap.h"
 

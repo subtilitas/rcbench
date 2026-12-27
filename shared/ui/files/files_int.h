@@ -1,5 +1,5 @@
 /**
- * @file files_int.h
+ * @file
  * @brief FILES' private seam between files_screen.c, the state, the
  *        requests to the card's task and the screen's interface,
  *        files_draw.c, the drawing, and files_events.c, the touch events:
@@ -27,6 +27,7 @@
 #include "logs_strip.h"
 #include "text_view.h"
 #include "touch_types.h"
+#include "ui_cache.h"
 #include "ui_footer.h"
 #include "ui_layout.h"
 #include "ui_text.h"
@@ -37,7 +38,6 @@
 /** @brief The body's height, 540px: the router owns the band and hands
  *         this screen the body. */
 #define SCREEN_H UI_BODY_H
-#define MAX_FBS  3           /**< The framebuffers the panel turns over. */
 
 /**
  * @brief The faces: FS_FONT_LABEL (10 x 20) for names, sizes, buttons and
@@ -394,7 +394,7 @@ typedef struct {
     bool dragged;             /**< a list press that scrolled            */
     int bar_grab;             /**< px below the thumb's top it was taken */
 
-    bool valid[MAX_FBS];      /**< each framebuffer holds the last frame */
+    ui_cache_t drawn;         /**< the picture                           */
 } fs_state_t;
 
 /** @brief The screen's state, defined in files_screen.c. */

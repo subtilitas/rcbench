@@ -1,5 +1,5 @@
 /**
- * @file hitec_panel.c
+ * @file
  * @brief The overlay of the programmer for servos by Hitec: its state, rows,
  *        geometry and the caller's side.  See hitec_panel.h.
  *

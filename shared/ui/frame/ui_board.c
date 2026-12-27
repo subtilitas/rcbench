@@ -10,7 +10,8 @@
 #include <stdatomic.h>
 #include <stddef.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_sense_map.h"
 #include "prog_choice.h"
 #include "rbmod_order.h"
 #include "settings_sensors.h"

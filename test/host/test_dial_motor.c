@@ -1,7 +1,8 @@
-/*
- * The M5Stack Dial on MOTOR & ESC: its turn, its PRESS and its HOLD from
- * the Dial's EVENTs (dial_rig.h) through the controller (dial_ctl.h) and
- * the frame's paths (dial_panel.h) into the bench screen.
+/**
+ * @file
+ * @brief The M5Stack Dial on MOTOR & ESC: its turn, its PRESS and its HOLD from
+ *         the Dial's EVENTs (dial_rig.h) through the controller (dial_ctl.h)
+ *         and the frame's paths (dial_panel.h) into the bench screen.
  *
  * Under test: the screen button held 10s, a HOLD among it, on a SAFE bench
  * posts no ARM and leaves the bench SAFE; turns while SAFE move nothing
@@ -18,6 +19,7 @@
 
 #include "dial_panel.h"
 #include "dial_rig.h"
+#include "link_pages_bench.h"
 #include "settings.h"
 
 /** @brief One frame of the panel: the Dial's input as knob_apply() takes

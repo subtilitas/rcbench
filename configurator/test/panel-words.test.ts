@@ -1,3 +1,5 @@
+// The build step that puts the panel's words into the texts: each language, an unknown ID and the node step.
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DE, EN } from '../core/panel_words.ts';

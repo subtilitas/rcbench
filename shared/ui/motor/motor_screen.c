@@ -28,7 +28,7 @@
 #include "esc_stick_panel.h"
 #include "ui_pinlist.h"
 #include "ui_plot.h"
-#include "link_pages.h"
+#include "link_pages_bench.h"
 #include "settings.h"
 #include "ui_slider.h"
 #include "ui_tabs.h"
@@ -804,6 +804,7 @@ static const ui_screen_t k_screen = {
     .safe_at = mo_safe_at,
     .help_count = mo_help_count,
     .help_page  = mo_help_page,
+    .invalidate = motor_invalidate,
 };
 
 const ui_screen_t *motor_screen(void) { return &k_screen; }

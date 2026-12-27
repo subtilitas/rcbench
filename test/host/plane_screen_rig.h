@@ -1,7 +1,8 @@
-/*
- * What the suites of the PLANE screen share: the router with the screen on
- * top, a card in memory whose requests run between frames, taps on the
- * screen's controls by name, and the types with their counts.
+/**
+ * @file
+ * @brief What the suites of the PLANE screen share: the router with the screen
+ *         on top, a card in memory whose requests run between frames, taps on
+ *         the screen's controls by name, and the types with their counts.
  *
  * Used by:
  * - test_plane_screen.c

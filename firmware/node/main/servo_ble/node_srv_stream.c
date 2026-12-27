@@ -1,5 +1,5 @@
 /**
- * @file node_srv_stream.c
+ * @file
  * @brief The servo node's frames to the panel: see node_srv_stream.h.
  *
  * SPDX-License-Identifier: MIT

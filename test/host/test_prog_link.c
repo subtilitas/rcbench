@@ -1,6 +1,7 @@
-/*
- * The panel's side of the programming ports' page: what is read, what is
- * wanted and the one write between them.
+/**
+ * @file
+ * @brief The panel's side of the programming ports' page: what is read, what is
+ *         wanted and the one write between them.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -8,7 +9,9 @@
 
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_servo.h"
 #include "prog_link.h"
 
 static prog_link_t g_p;

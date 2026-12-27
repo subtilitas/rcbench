@@ -1,14 +1,16 @@
-/*
- * POWER's PORT_SET and PORT_CLR on board 3 (prog_rail_page_write(),
- * shared/outputs/prog_rail.c) over the prog_rail bench: each new bit
- * judged as a PORT_WANT write of the page as it reads with the bits
- * added, the whole write taken or refused; a clear always taken, a
- * session's claimed bit cleared as the panel's OFF, a port held on for a
- * write held as for any OFF; RAIL 0 still switching every port off.
+/**
+ * @file
+ * @brief POWER's PORT_SET and PORT_CLR on board 3 (prog_rail_page_write(),
+ *         shared/outputs/prog_rail.c) over the prog_rail bench: each new bit
+ *         judged as a PORT_WANT write of the page as it reads with the bits
+ *         added, the whole write taken or refused; a clear always taken, a
+ *         session's claimed bit cleared as the panel's OFF, a port held on for
+ *         a write held as for any OFF; RAIL 0 still switching every port off.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "greatest.h"
+#include "link_pages_power.h"
 
 #include "prog_rail_rig.h"
 

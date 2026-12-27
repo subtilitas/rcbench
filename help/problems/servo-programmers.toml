@@ -1,0 +1,746 @@
+# The problems of the section "servo-programmers" (see index.toml). tools/problems.py
+# writes the pages from them; the schema is in index.toml.
+
+[[problem]]
+id = "hitec-connect"
+where = ["servo"]
+texts = ["HP_NO_PAGE", "HP_HELD_KST", "HP_STOP_LATCHED", "HP_UNSAFE", "HP_SESSION_ENDED", "HP_TIMEOUT", "HP_NO_LINE", "HP_SUPPLY", "HP_REFUSED", "HP_READ_FAIL", "HP_BAD_ANSWER", "HP_NOT_READ", "HP_ABORTED", "HP_ST_STOPPED", "HP_ST_STOP_LATCHED"]
+
+[problem.en]
+title = "CONNECT on the Hitec programmer ends with a line, or a read ends"
+see = "a line on the HITEC page names the IOmcu, the port, STOP or a protocol, or says that the servo did not answer, that an answer was damaged or that a step ended."
+why = "the IOmcu firmware is 0.21.1 or later, the port names a pin, and the bench is SAFE with no stop latched. The IOmcu refuses CONNECT when one of these does not hold, and it can end a session by itself. The programmer reads the servo register by register: a read that fails on every try, an ABORT or a STOP ends the step, and the values on the panel stay what they were before."
+do = "find the line in the table and do what it says. Then tap CONNECT or READ ALL again."
+do_table = [
+  ["Panel text", "Meaning and what to do"],
+  ["`This IOmcu cannot program a Hitec servo yet: update it.`", "The IOmcu firmware is older than 0.21.1. The second line reads `Update the IOmcu to version 0.21.1 or later.`"],
+  ["`The port is in use: end KST, ESC, receiver, output or update, or unplug a BEC's plus wire.`", "Another output, a programmer, the receiver or an update holds the port, or a BEC's plus wire is connected."],
+  ["`Stopped: press STOP, then hold it 2s.`", "A STOP is latched. Reset it, then tap CONNECT."],
+  ["`The IOmcu is still stopped from before and refused.`", "The step was refused because the IOmcu is still stopped from before. With FAULT 10 in the band the line names the stop button and the heartbeat wire. On a servo node's port the second line names ARM on LIVE."],
+  ["`The IOmcu ended the programming, the port is back in tester mode: tap CONNECT.`", "The port went back to PWM with no command of this panel."],
+  ["`The IOmcu did not answer in time: check the CAN cable, then tap READ ALL.`", "A command was not taken within 2000ms, or a request had no outcome within 30,000ms."],
+  ["`The IOmcu has no room for this port's line: switch a protocol off on OUTPUTS.`", "No free line was found for the port."],
+  ["`The supply did not execute the POWER request. Check the PD mini.`", "POWER ended with SUPPLY, and the PD mini did not do what was asked."],
+  ["`The IOmcu cannot do this step now: LEAVE and CONNECT again (code 7).`", "A refusal with no message of its own. The number is the IOmcu's code."],
+  ["`The servo did not answer at 0x32: check the plug, then tap READ ALL.`", "Every try of one address failed. Check the plug, then tap READ ALL."],
+  ["`The servo's answer was damaged: the bench reads it again (code 14).`", "A try failed. The bench reads again. The number is a code of the failure."],
+  ["`Not read yet. Tap CONNECT, it reads every value.`", "The servo was not read yet. CONNECT reads every value."],
+  ["`ABORT ended this step: tap READ ALL to go on.`", "ABORT ended the step."],
+  ["`Stopped. The pin is released. Tap CLEAR to go on, or LEAVE.`", "The bench was switched to SAFE. The pin is released. CLEAR continues."],
+  ["`Stopped. The pin is released. Press STOP, then hold it 2s.`", "A STOP is latched. The pin is released. Reset the STOP."],
+]
+more = "[Hitec programmer: Messages](HitecProgrammer.md#messages); [Hitec programmer: STOP, SAFE and a lost link](HitecProgrammer.md#stop-safe-and-a-lost-link)"
+
+[problem.de]
+title = "VERBINDEN im Hitec-Programmierer endet mit einer Zeile, oder ein Auslesen endet"
+see = "eine Zeile auf der Seite HITEC nennt den IOmcu, den Port, STOP oder ein Protokoll, oder sagt, dass das Servo nicht antwortete, dass eine Antwort beschädigt war oder dass ein Schritt endete."
+why = "die Firmware des IOmcu ist 0.21.1 oder neuer, der Port nennt einen Pin, und der Prüfstand ist SAFE ohne gesetzten STOP. Der IOmcu lehnt VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich aus beenden. Der Programmierer liest das Servo Register für Register: Ein Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP beendet den Schritt, und die Werte im Panel bleiben, wie sie vorher waren."
+do = "suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN oder ALLES AUSLESEN."
+do_table = [
+  ["Text im Panel", "Bedeutung und was du tust"],
+  ["`Dieser IOmcu kann noch kein Hitec-Servo programmieren: Aktualisiere ihn.`", "Die Firmware des IOmcu ist älter als 0.21.1. Die zweite Zeile lautet `Aktualisiere den IOmcu auf Version 0.21.1 oder neuer.`"],
+  ["`Der Port ist belegt: Beende KST, ESC, Empfänger, Ausgang oder Update, oder trenne einen BEC.`", "Ein anderer Ausgang, eine Programmierung, der Empfänger oder ein Update belegt den Port, oder die Plusader eines BEC ist angeschlossen."],
+  ["`Gestoppt: Drücke STOP, dann halte ihn 2s.`", "Ein STOP ist gesetzt. Löse ihn, dann tippe auf VERBINDEN."],
+  ["`Der IOmcu ist noch von vorhin gestoppt und lehnte ab.`", "Der Schritt wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE."],
+  ["`Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Tippe auf VERBINDEN.`", "Der Port ging ohne Befehl dieses Panels zurück auf PWM."],
+  ["`Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.`", "Ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis."],
+  ["`Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.`", "Für den Port wurde keine freie Leitung gefunden."],
+  ["`Das Netzteil hat den POWER-Befehl nicht ausgeführt. Prüfe den PD mini.`", "POWER endete mit SUPPLY, und der PD mini tat nicht, was verlangt war."],
+  ["`Der IOmcu kann diesen Schritt gerade nicht: Tippe auf VERLASSEN, dann VERBINDEN (Code 7).`", "Eine Ablehnung ohne eigene Meldung. Die Zahl ist der Code des IOmcu."],
+  ["`Das Servo antwortete bei 0x32 nicht: Prüfe den Stecker, dann ALLES AUSLESEN.`", "Jeder Versuch bei einer Adresse scheiterte. Prüfe den Stecker, dann tippe auf ALLES AUSLESEN."],
+  ["`Die Antwort des Servos war beschädigt: Der Prüfstand liest erneut (Code 14).`", "Ein Versuch scheiterte. Der Prüfstand liest erneut. Die Zahl ist ein Code des Fehlers."],
+  ["`Noch nicht ausgelesen. Tippe auf VERBINDEN, das liest alle Werte aus.`", "Das Servo wurde noch nicht ausgelesen. VERBINDEN liest alle Werte."],
+  ["`ABBRECHEN beendete diesen Schritt: Tippe zum Fortsetzen auf ALLES AUSLESEN.`", "ABBRECHEN beendete den Schritt."],
+  ["`Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.`", "Der Prüfstand wurde auf SAFE geschaltet. Der Pin ist frei. LÖSEN setzt fort."],
+  ["`Gestoppt. Der Pin ist frei. Drücke STOP, dann halte ihn 2s.`", "Ein STOP ist gesetzt. Der Pin ist frei. Löse den STOP."],
+]
+more = "[Hitec-Programmer: Meldungen](HitecProgrammer-de.md#meldungen); [Hitec-Programmer: STOP, SAFE und eine verlorene Verbindung](HitecProgrammer-de.md#stop-safe-und-eine-verlorene-verbindung)"
+
+[[problem]]
+id = "hitec-edit-refused"
+where = ["servo"]
+texts = ["HP_SUM_BAD_V", "HP_E_RANGE", "HP_E_RO", "HP_E_RAW", "HP_E_UNKNOWN", "HP_E_ORDER", "HP_E_MIRROR", "HP_EDITS_PENDING", "HP_SUM_BAD"]
+
+[problem.en]
+title = "The Hitec programmer does not take an edit or a leave"
+see = "a tap on a value, or a tap on LEAVE or a write, ends with a line about the value or about unwritten edits."
+why = "an edit changes a draft on the panel, and the keypad takes only the values the setting allows. A value of a neighbor cell can block an edit. Nothing reaches the servo before the 2s hold on WRITE n VALUES."
+do = "find the line in the table and do what it says."
+do_table = [
+  ["Panel text", "Meaning and what to do"],
+  ["`This setting does not take that value: choose another one.`", "The value is outside the range or the steps of the setting. The keypad shows the range."],
+  ["`This value is shown only: the bench does not write it.`", "The row is shown only."],
+  ["`A value next to it does not fit, nothing changed: tap READ ALL, then try again.`", "A value next to it does not fit. Nothing changed. Tap READ ALL, then try again."],
+  ["`A value this edit needs was not read. Tap READ ALL.`", "A value that the edit needs was not read. Tap READ ALL."],
+  ["`The three positions are out of order: set LEFT END below NEUTRAL below RIGHT END.`", "On a D series servo the three positions must stand in the order LEFT END, NEUTRAL, RIGHT END."],
+  ["`DIRECTION mirrors the positions. One would fall outside 1 to 16383.`", "DIRECTION mirrors NEUTRAL and both ends. One of them would fall outside 1 to 16383."],
+  ["`Edited values are not written. Write them, or discard them under MORE, first.`", "Edits are in the draft. Write them, or discard them under MORE."],
+  ["`The checksum of 0x00-0x1C is wrong: the servo may ignore PWM or draw much current. Use REPAIR CHECKSUM.`", "The stored values of a classic servo do not sum to 0 modulo 256. CHECKSUM reads `WRONG`. MORE > REPAIR CHECKSUM writes the balancing value."],
+]
+more = "[Hitec programmer: Editing](HitecProgrammer.md#editing)"
+
+[problem.de]
+title = "Der Hitec-Programmierer nimmt eine Änderung oder ein Verlassen nicht an"
+see = "ein Tippen auf einen Wert, auf VERLASSEN oder ein Schreiben endet mit einer Zeile zum Wert oder zu ungeschriebenen Änderungen."
+why = "eine Änderung ändert einen Entwurf im Panel, und das Tastenfeld nimmt nur Werte an, die die Einstellung zulässt. Der Wert einer Nachbarzelle kann eine Änderung sperren. Nichts erreicht das Servo vor dem 2s-Halten auf n WERTE SCHREIBEN."
+do = "suche die Zeile in der Tabelle und tu, was sie sagt."
+do_table = [
+  ["Text im Panel", "Bedeutung und was du tust"],
+  ["`Diese Einstellung nimmt den Wert nicht an: Wähle einen anderen.`", "Der Wert liegt außerhalb des Bereichs oder der Schritte der Einstellung. Das Tastenfeld zeigt den Bereich."],
+  ["`Nur Anzeige: Der Prüfstand schreibt diesen Wert nicht.`", "Die Zeile dient nur der Anzeige."],
+  ["`Ein Nachbarwert passt nicht, nichts geändert: Tippe auf ALLES AUSLESEN, dann versuche es neu.`", "Ein Nachbarwert passt nicht. Nichts wurde geändert. Tippe auf ALLES AUSLESEN, dann versuche es neu."],
+  ["`Ein benötigter Wert wurde nicht ausgelesen. Tippe auf ALLES AUSLESEN.`", "Ein Wert, den die Änderung braucht, wurde nicht ausgelesen. Tippe auf ALLES AUSLESEN."],
+  ["`Die Reihenfolge stimmt nicht: Setze ENDE LINKS unter NEUTRAL unter ENDE RECHTS.`", "Bei einem Servo der D-Serie müssen die drei Positionen in der Reihenfolge ENDE LINKS, NEUTRAL, ENDE RECHTS stehen."],
+  ["`DREHRICHTUNG spiegelt die Positionen. Eine läge außerhalb von 1 bis 16383.`", "DREHRICHTUNG spiegelt NEUTRAL und beide Enden. Eines davon läge außerhalb von 1 bis 16383."],
+  ["`Geänderte Werte sind noch nicht geschrieben. Schreibe sie zuerst oder verwirf sie unter WEITERES.`", "Änderungen stehen im Entwurf. Schreibe sie oder verwirf sie unter WEITERES."],
+  ["`Prüfsumme von 0x00-0x1C falsch: Servo ignoriert evtl. PWM oder zieht viel Strom. Nutze PRÜFSUMME REPARIEREN.`", "Die gespeicherten Werte eines klassischen Servos summieren sich nicht zu 0 modulo 256. PRÜFSUMME zeigt `FALSCH`. WEITERES > PRÜFSUMME REPARIEREN schreibt den Ausgleichswert."],
+]
+more = "[Hitec-Programmer: Ändern](HitecProgrammer-de.md#ändern)"
+
+[[problem]]
+id = "hitec-write-interrupted"
+where = ["servo"]
+texts = ["HP_VERIFY_FAIL", "HP_CUT_REG", "HP_CUT_SAVE", "HP_CUT_REBOOT", "HP_CUT_CHECK", "HP_CUT_CELL", "HP_CUT_SUM", "HP_REC_MIX_2", "HP_RECORD_HELD", "HP_RECORD_BAD"]
+
+[problem.en]
+title = "The Hitec programmer says that a write did not verify or was interrupted"
+see = "a line on the HITEC page after a write names the register, the stored value or the save. The gate of the write is shut."
+why = "a write that ends in any way but verified shuts the gate. The record of the write stands on the card until a write or a RESTORE ends verified, or until it is discarded. While it stands, WRITE n VALUES and REPAIR CHECKSUM are refused."
+do = "tap READ ALL. The line after the read compares the servo with the record. If it names RESTORE, restore the values from before the write, or discard the record if it belongs to another servo."
+do_table = [
+  ["Panel text", "Meaning and what to do"],
+  ["`Servo settings do not match after the write. Tap READ ALL.`", "The read-back found values other than the draft's. The record stands."],
+  ["`Writing was interrupted at register 0x54. Tap READ ALL.`", "The servo took the D series registers before this one. Nothing is saved."],
+  ["`Writing was interrupted before the servo saved. Tap READ ALL.`", "The servo took the registers and did not save them."],
+  ["`Writing was interrupted after the save, before the restart. Tap READ ALL.`", "The servo saved the registers. The restart is owed."],
+  ["`All values were sent, but verification was interrupted. Tap READ ALL.`", "The servo took all values. The read-back did not end."],
+  ["`Writing was interrupted at stored value 0x06. Tap READ ALL.`", "The servo may hold the new cell without its balance. The second line reads `The servo may ignore PWM or draw much current. READ ALL shows it, REPAIR CHECKSUM corrects it.`"],
+  ["`Stored value 0x06 is written, its checksum in 0x1C is not. Tap READ ALL.`", "The servo holds the new cell and the old balance, so the checksum is wrong. The same second line follows."],
+  ["`Do not use this servo. RESTORE recovers the values from before the write.`", "After the read the servo holds some old and some new values. The first line reads `The servo contains both old and new settings.`"],
+  ["`Writing and REPAIR CHECKSUM are blocked. Restore the saved values under RESTORE, or discard the record.`", "A record stands. Restore the saved values, or discard the record."],
+  ["`HITEC.TXT on the card does not read, so the panel leaves it aside. Delete it on a computer.`", "The check of the record `HITEC.TXT` fails, and the panel does not use it. Delete the file on a computer."],
+]
+more = "[Hitec programmer: The record of a write](HitecProgrammer.md#the-record-of-a-write)"
+
+[problem.de]
+title = "Der Hitec-Programmierer meldet, dass ein Schreiben nicht geprüft wurde oder unterbrochen war"
+see = "eine Zeile auf der Seite HITEC nach einem Schreiben nennt das Register, den gespeicherten Wert oder das Speichern. Die Schreibfreigabe ist geschlossen."
+why = "ein Schreiben, das auf irgendeine Art außer geprüft endet, schließt die Freigabe. Der Vermerk des Schreibens steht auf der Karte, bis ein Schreiben oder ZURÜCKSPIELEN geprüft endet oder bis er verworfen wird. Solange er steht, werden n WERTE SCHREIBEN und PRÜFSUMME REPARIEREN abgelehnt."
+do = "tippe auf ALLES AUSLESEN. Die Zeile nach dem Auslesen vergleicht das Servo mit dem Vermerk. Nennt sie ZURÜCKSPIELEN, spiele die Werte vor dem Schreiben zurück oder verwirf den Vermerk, wenn er zu einem anderen Servo gehört."
+do_table = [
+  ["Text im Panel", "Bedeutung und was du tust"],
+  ["`Servowerte stimmen nach dem Schreiben nicht überein. Tippe auf ALLES AUSLESEN.`", "Das Zurücklesen fand andere Werte als die des Entwurfs. Der Vermerk steht."],
+  ["`Schreiben bei Register 0x54 unterbrochen. Tippe auf ALLES AUSLESEN.`", "Das Servo nahm die Register der D-Serie vor diesem an. Es ist nichts gespeichert."],
+  ["`Schreiben vor dem Speichern im Servo unterbrochen. Tippe auf ALLES AUSLESEN.`", "Das Servo nahm die Register an und speicherte sie nicht."],
+  ["`Schreiben nach dem Speichern, vor dem Neustart unterbrochen. Tippe auf ALLES AUSLESEN.`", "Das Servo speicherte die Register. Der Neustart steht aus."],
+  ["`Alle Werte gesendet. Ihre Prüfung wurde unterbrochen. Tippe auf ALLES AUSLESEN.`", "Das Servo nahm alle Werte an. Das Zurücklesen endete nicht."],
+  ["`Schreiben bei gespeichertem Wert 0x06 unterbrochen. Tippe auf ALLES AUSLESEN.`", "Das Servo hält die neue Zelle womöglich ohne ihren Ausgleich. Die zweite Zeile lautet `Das Servo ignoriert evtl. PWM oder zieht viel Strom. Nutze nach ALLES AUSLESEN PRÜFSUMME REPARIEREN.`"],
+  ["`Gespeicherter Wert 0x06 ist geschrieben, seine Prüfsumme in 0x1C nicht. Tippe auf ALLES AUSLESEN.`", "Das Servo hält die neue Zelle und den alten Ausgleich, die Prüfsumme ist also falsch. Dieselbe zweite Zeile folgt."],
+  ["`Benutze dieses Servo nicht. ZURÜCKSPIELEN stellt die Werte vor dem Schreibvorgang wieder her.`", "Nach dem Auslesen hält das Servo teils alte, teils neue Werte. Die erste Zeile lautet `Das Servo enthält alte und neue Werte gemischt.`"],
+  ["`Schreiben und PRÜFSUMME REPARIEREN gesperrt. Spiele unter ZURÜCKSPIELEN Werte zurück oder verwirf den Vermerk.`", "Ein Vermerk steht. Spiele die gesicherten Werte zurück oder verwirf den Vermerk."],
+  ["`HITEC.TXT auf der Karte ist nicht lesbar, das Panel übergeht sie. Lösche sie am Computer.`", "Die Prüfung des Vermerks `HITEC.TXT` schlägt fehl, und das Panel benutzt ihn nicht. Lösche die Datei am Computer."],
+]
+more = "[Hitec-Programmer: Der Vermerk eines Schreibvorgangs](HitecProgrammer-de.md#der-vermerk-eines-schreibvorgangs)"
+
+[[problem]]
+id = "hitec-file-card"
+where = ["servo", "sdcard"]
+texts = ["HP_LOAD_HAND", "HP_FILE_DENIED", "HP_LOAD_END", "HP_LOAD_SKIPPED_ONE", "HP_UNIT_UNCHECKED", "HP_BACKUP_UNIT", "HP_LOAD_SKIPPED", "HP_LEAVE_RAW"]
+
+[problem.en]
+title = "The Hitec programmer does not save a file or does not load one"
+see = "a line on the HITEC page after a save, a load or a RESTORE names the card, the file or the servo."
+why = "a servo file is a text file in `BENCH/HITEC/CONF` of the panel's SD card, named `HITEC001` to `HITEC999`. The panel checks its checksum line, its series and its layout before it loads it. A file changed by hand cannot be loaded. A RESTORE starts only for the servo the backup came from."
+do = "find the line in the table and do what it says."
+do_table = [
+  ["Panel text", "Meaning and what to do"],
+  ["`Not saved: take off the card's write protection. If it stays, check BENCH/HITEC/CONF on a computer.`", "The card is write protected, or `BENCH`, `BENCH/HITEC` or `BENCH/HITEC/CONF` on the card is a file and no folder. Take off the write protection. If it stays, check the folders on a computer."],
+  ["`The file is damaged, its end is missing: choose another one.`", "The file ends before its check line. The second line reads `A file changed by hand cannot be loaded: choose one the bench saved.`"],
+  ["`1 stored value outside the settings differs. It is not loaded.`", "A value outside the settings differs between the file and the servo. It is not loaded."],
+  ["`The bench cannot check that this is the servo the backup came from. Hold only if it is.`", "RESTORE: a D series servo has no serial register the bench knows, and a classic servo may hold no serial. The 2s hold confirms the unit. Hold only if it is the servo of the backup."],
+  ["`RESTORE not started, this is not surely the backup's servo: connect that one, read it.`", "RESTORE did not start, because this is not surely the servo of the backup. Connect the servo of the backup and read it. The second line reads `Confirm it with the 2s hold on the RESTORE page.`"],
+  ["`2 stored values outside the settings differ. They are not loaded.`", "Values outside the settings differ between the file and the servo. They are not loaded. The line for one value reads `1 stored value outside the settings differs. It is not loaded.`"],
+  ["`Stored values outside the settings not written: 1.`", "On the page of LEAVE: loaded cells that belong to no setting are counted and not written."],
+]
+more = "[Hitec programmer: Servo files](HitecProgrammer.md#servo-files)"
+
+[problem.de]
+title = "Der Hitec-Programmierer speichert eine Datei nicht oder lädt sie nicht"
+see = "eine Zeile auf der Seite HITEC nach einem Speichern, Laden oder ZURÜCKSPIELEN nennt die Karte, die Datei oder das Servo."
+why = "eine Servodatei ist eine Textdatei in `BENCH/HITEC/CONF` der SD-Karte des Panels und heißt `HITEC001` bis `HITEC999`. Das Panel prüft vor dem Laden ihre Prüfsummenzeile, ihre Serie und ihr Layout. Eine von Hand geänderte Datei lässt sich nicht laden. Ein Zurückspielen startet nur für das Servo, aus dem das Backup stammt."
+do = "suche die Zeile in der Tabelle und tu, was sie sagt."
+do_table = [
+  ["Text im Panel", "Bedeutung und was du tust"],
+  ["`Nicht gespeichert: Nimm den Schreibschutz weg. Hilft das nicht, prüfe BENCH/HITEC/CONF am Computer.`", "Die Karte ist schreibgeschützt, oder `BENCH`, `BENCH/HITEC` oder `BENCH/HITEC/CONF` ist auf der Karte eine Datei und kein Ordner. Nimm den Schreibschutz weg. Hilft das nicht, prüfe die Ordner am Computer."],
+  ["`Die Datei ist beschädigt, ihr Ende fehlt: Wähle eine andere.`", "Die Datei endet vor ihrer Prüfzeile. Die zweite Zeile lautet `Von Hand geänderte Dateien gehen nicht: Wähle eine, die der Prüfstand gespeichert hat.`"],
+  ["`1 gespeicherter Wert außerhalb der Einstellungen weicht ab. Er wird nicht geladen.`", "Ein Wert außerhalb der Einstellungen weicht zwischen Datei und Servo ab. Er wird nicht geladen."],
+  ["`Der Prüfstand kann nicht prüfen, ob dies das Servo ist, von dem das Backup stammt. Halte nur, wenn es das ist.`", "ZURÜCKSPIELEN: Ein Servo der D-Serie hat kein Seriennummernregister, das der Prüfstand kennt, und ein klassisches Servo hat vielleicht keine Seriennummer. Das 2s-Halten bestätigt das Gerät. Halte nur, wenn es das Servo des Backups ist."],
+  ["`Nicht gestartet, evtl. ist es nicht das Servo des Backups: Verbinde dieses, lies es aus.`", "ZURÜCKSPIELEN startete nicht, weil dies nicht sicher das Servo des Backups ist. Verbinde das Servo des Backups und lies es aus. Die zweite Zeile lautet `Bestätige es mit 2s Halten auf der Seite ZURÜCKSPIELEN.`"],
+  ["`2 gespeicherte Werte außerhalb der Einstellungen weichen ab. Sie werden nicht geladen.`", "Werte außerhalb der Einstellungen weichen zwischen Datei und Servo ab. Sie werden nicht geladen. Die Zeile für einen Wert lautet `1 gespeicherter Wert außerhalb der Einstellungen weicht ab. Er wird nicht geladen.`"],
+  ["`Nicht geschrieben: 1 Werte außerhalb der Einstellungen.`", "Auf der Seite von VERLASSEN: Geladene Zellen, die zu keiner Einstellung gehören, werden gezählt und nicht geschrieben."],
+]
+more = "[Hitec-Programmer: Servodateien](HitecProgrammer-de.md#servodateien)"
+
+[[problem]]
+id = "hitec-move-servo-ended"
+where = ["servo"]
+texts = ["HP_LIVE_BLOCKED", "HP_LIVE_CURRENT", "HP_LIVE_ENC", "HP_LIVE_SUPPLY", "HP_LIVE_ENC_LOST", "HP_LIVE_OWED", "HP_FIND_TIME", "HP_FIND_HALT", "HP_FIND_NEAR"]
+
+[problem.en]
+title = "MOVE SERVO or FIND STOP on the Hitec programmer ends with a line"
+see = "a line on the HITEC page names a blocked horn, a current, the AS5600, the supply or a search that found no stop."
+why = "MOVE SERVO moves the horn by commands and judges every pass. A bind moves the horn back to the last free position less 75 counts (1.0°) toward NEUTRAL and ends the loop. A bind is no error, and the supply stays on. A hard end shuts the write gate until READ ALL."
+do = "find the line in the table and do what it says."
+do_table = [
+  ["Panel text", "Meaning and what to do"],
+  ["`Servo blocked at 6000, moved back to 6167. Press STOP before you touch the horn.`", "The position lags more than 150 counts behind a command that stands still or moves outward, on 2 passes in a row."],
+  ["`800mA or more for 0.4s, moved back to 6167. Press STOP before you touch the horn.`", "The PD mini's current stays at 80% of the session's current limit or above for 400ms."],
+  ["`The AS5600 angle does not follow, moved back to 6167. Press STOP before you touch the horn.`", "The AS5600 angle moves less than half of a commanded change of 3° or more."],
+  ["`The servo supply went off, so MOVE SERVO ended: switch it on, then CONNECT.`", "The PD mini's output reads off or gives no reading."],
+  ["`The AS5600 went silent, so MOVE SERVO ended: check its wires on SENSORS.`", "An AS5600 reading at the start is gone."],
+  ["`After MOVE SERVO the servo's values are not known. Tap READ ALL before writing.`", "A hard end left the servo's values unknown. The write gate stays shut until READ ALL."],
+  ["`No stop found in 40s. The search ended at 3100.`", "40s after the tap, the way to NEUTRAL included, found no bind. The edits are unchanged."],
+  ["`FIND STOP ended. The edits are unchanged.`", "A second tap on the key ended the search. The edits are unchanged."],
+  ["`Stop at 8152, too close to NEUTRAL, edits unchanged: check the horn and the linkage.`", "The bind lies where the end point would not lie outside NEUTRAL. The edits are unchanged."],
+]
+more = "[Hitec: MOVE SERVO and FIND STOP](HitecMove.md)"
+
+[problem.de]
+title = "SERVO BEWEGEN oder ANSCHLAG SUCHEN im Hitec-Programmierer endet mit einer Zeile"
+see = "eine Zeile auf der Seite HITEC nennt ein blockiertes Ruderhorn, einen Strom, den AS5600, die Versorgung oder eine Suche, die keinen Anschlag fand."
+why = "SERVO BEWEGEN bewegt das Ruderhorn durch Befehle und beurteilt jeden Durchlauf. Ein Klemmen setzt das Horn auf die letzte freie Position abzüglich 75 Zählwerte (1,0°) Richtung NEUTRAL zurück und beendet die Schleife. Ein Klemmen ist kein Fehler, und die Versorgung bleibt ein. Ein hartes Ende schließt die Schreibfreigabe bis ALLES AUSLESEN."
+do = "suche die Zeile in der Tabelle und tu, was sie sagt."
+do_table = [
+  ["Text im Panel", "Bedeutung und was du tust"],
+  ["`Servo bei 6000 blockiert, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.`", "Die Position bleibt mehr als 150 Zählwerte hinter einem Befehl zurück, der steht oder nach außen geht, bei 2 Durchläufen hintereinander."],
+  ["`0.4s lang 800mA oder mehr, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.`", "Der Strom des PD mini bleibt 400ms bei 80% der Strombegrenzung der Sitzung oder darüber."],
+  ["`Der AS5600-Winkel folgt nicht, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.`", "Der AS5600-Winkel bewegt sich weniger als die Hälfte einer befohlenen Änderung von 3° oder mehr."],
+  ["`Die Servoversorgung ging aus, SERVO BEWEGEN ist beendet: Schalte sie ein, dann VERBINDEN.`", "Der Ausgang des PD mini zeigt aus oder liefert keinen Wert."],
+  ["`Der AS5600 schweigt, SERVO BEWEGEN ist beendet: Prüfe seine Kabel und SENSORS.`", "Ein Messwert des AS5600 vom Start ist weg."],
+  ["`Nach SERVO BEWEGEN sind die Servowerte nicht bekannt. Tippe vor dem Schreiben auf ALLES AUSLESEN.`", "Ein hartes Ende ließ die Servowerte unbekannt. Die Schreibfreigabe bleibt zu, bis ALLES AUSLESEN läuft."],
+  ["`In 40s kein Anschlag gefunden. Die Suche endete bei 3100.`", "40s nach dem Tippen, der Weg zu NEUTRAL eingeschlossen, fanden kein Klemmen. Die Änderungen bleiben unverändert."],
+  ["`ANSCHLAG SUCHEN beendet. Die Änderungen sind unverändert.`", "Ein zweites Tippen auf die Taste beendete die Suche. Die Änderungen bleiben unverändert."],
+  ["`Anschlag bei 8152, zu nah an NEUTRAL, nichts geändert: Prüfe Ruderhorn und Gestänge.`", "Das Klemmen liegt dort, wo der Endpunkt nicht außerhalb von NEUTRAL läge. Die Änderungen bleiben unverändert."],
+]
+more = "[Hitec: SERVO BEWEGEN und ANSCHLAG SUCHEN](HitecMove-de.md)"
+
+[[problem]]
+id = "kp-connect-port"
+where = ["servo"]
+texts = ["KP_R_NO_PIN", "KP_R_PORT", "KP_R_BUSY", "KP_M_NEED_DISARM", "KP_M_SUPPLY_CAPS", "KP_R_SUPPLY_RANGE", "KP_R_SUPPLY_LOW", "KP_R_NO_SUPPLY", "KP_S_SUPPLY", "KP_M_NEED_PORT"]
+
+[problem.en]
+title = "CONNECT on the servo programmer ends with a line about the port or the supply"
+see = "the line under CONNECT on the KST page names the port, the voltage, the current or the PD mini, and no session starts."
+why = "the IOmcu or the panel refuses CONNECT before the session starts. The port has no pin, does not exist or is in use, the bench is ARMED, or the supply cannot give the programming voltage and current that the session sets on the PD mini."
+do = "find the line in the table and do what it says. Then tap CONNECT again."
+do_table = [
+  ["Panel text", "Meaning and what to do"],
+  ["`This PROG PORT has no pin: give it one on OUTPUTS.`", "The IOmcu has no pin for this port, or a slot of OUTPUTS holds it. Give the port a pin on OUTPUTS."],
+  ["`The IOmcu does not have this port: tap PORT and pick another one.`", "The IOmcu has fewer ports than the one asked for. Tap PORT and pick another one."],
+  ["`The port is in use: end the other output, programmer or update, or unplug a BEC's plus wire.`", "Another output, a programmer or an update holds the port, or a BEC's plus wire is connected. Do what the line says."],
+  ["`Tap DISARM first. The port cannot be taken over while ARMED.`", "The bench is ARMED or asked to arm. The IOmcu refuses the same on its own. Tap DISARM, then CONNECT."],
+  ["`Programming voltage or current exceeds the SUPPLY limits.`", "PROGRAMMING VOLTAGE is above the voltage limit of the SUPPLY page, or CURRENT LIMIT is above its current limit. Nothing is sent. The second line reads `Lower the value under MORE, or raise the limit. Nothing was applied.`"],
+  ["`The supply cannot give this voltage or current: lower the value under MORE.`", "The voltage is above 8.4V, the current limit is outside 50mA to 3000mA, or the voltage of the session is less than 0.7V under the input voltage of the PD mini. The supply stays as it is. Lower the value under MORE."],
+  ["`The supply is below 4.8V, too low to program: set 4.8V or more.`", "The programming voltage, or the voltage of an output that is on, is under 4.8V. The supply stays as it is. Set 4.8V or more."],
+  ["`The PD mini does not answer or is off: check its wires and OPTIONS on SUPPLY.`", "The PD mini does not answer or is off. Check its wires and OPTIONS on SUPPLY."],
+  ["`The supply did not switch within 3000ms. Check the supply.`", "The PD mini did not read as asked within 3000ms. The port is back in PWM, and an output this CONNECT switched on is off again. Check the supply."],
+  ["`No servo connected. CONNECT first.`", "A control that needs a session was tapped while no servo is connected. Tap CONNECT."],
+]
+more = "[Servo programmer: The port](ServoProgrammer.md#the-port)"
+
+[problem.de]
+title = "VERBINDEN im Servoprogrammierer endet mit einer Zeile zum Port oder zur Versorgung"
+see = "die Zeile unter VERBINDEN auf der Seite KST nennt den Port, die Spannung, den Strom oder den PD mini, und es beginnt keine Sitzung."
+why = "der IOmcu oder das Panel lehnt VERBINDEN ab, bevor die Sitzung beginnt. Der Port hat keinen Pin, existiert nicht oder ist belegt, der Prüfstand ist ARMED, oder das Netzteil kann die Programmierspannung und den Strom nicht liefern, die die Sitzung am PD mini einstellt."
+do = "suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN."
+do_table = [
+  ["Text im Panel", "Bedeutung und was du tust"],
+  ["`Dieser PROG-PORT hat keinen Pin: Gib ihm einen auf OUTPUTS.`", "Der IOmcu hat für diesen Port keinen Pin, oder ein Slot von OUTPUTS belegt ihn. Gib dem Port auf OUTPUTS einen Pin."],
+  ["`Diesen Port hat der IOmcu nicht: Tippe auf PORT und wähle einen anderen.`", "Der IOmcu hat weniger Ports als der verlangte. Tippe auf PORT und wähle einen anderen."],
+  ["`Der Port ist belegt: Beende Ausgang, Programmierung oder Update, oder trenne die Plusader des BEC.`", "Ein anderer Ausgang, eine Programmierung oder ein Update belegt den Port, oder die Plusader eines BEC ist angeschlossen. Tu, was die Zeile sagt."],
+  ["`Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.`", "Der Prüfstand ist ARMED oder soll es werden. Der IOmcu lehnt dasselbe von sich aus ab. Tippe auf DISARM, dann auf VERBINDEN."],
+  ["`Programmierspannung oder -strom überschreitet die SUPPLY-Grenzen.`", "PROGRAMMIERSPANNUNG liegt über der Spannungsgrenze der Seite SUPPLY, oder STROMBEGRENZUNG über deren Stromgrenze. Es wird nichts gesendet. Die zweite Zeile lautet `Senke den Wert unter WEITERES oder erhöhe die Grenze. Es wurde nichts übernommen.`"],
+  ["`Das Netzteil kann diese Spannung oder diesen Strom nicht: Senke den Wert unter WEITERES.`", "Die Spannung liegt über 8,4V, die Strombegrenzung außerhalb von 50mA bis 3000mA, oder die Spannung der Sitzung liegt weniger als 0,7V unter der Eingangsspannung des PD mini. Die Versorgung bleibt, wie sie ist. Senke den Wert unter WEITERES."],
+  ["`Die Versorgung liegt unter 4.8V, zu wenig zum Programmieren: Stelle mindestens 4.8V ein.`", "Die Programmierspannung oder die Spannung eines eingeschalteten Ausgangs liegt unter 4,8V. Die Versorgung bleibt, wie sie ist. Stelle mindestens 4,8V ein."],
+  ["`Der PD mini antwortet nicht oder ist aus: Prüfe seine Kabel und OPTIONEN auf SUPPLY.`", "Der PD mini antwortet nicht oder ist aus. Prüfe seine Kabel und OPTIONEN auf SUPPLY."],
+  ["`Die Versorgung hat nicht innerhalb von 3000ms geschaltet. Prüfe die Versorgung.`", "Der PD mini zeigte innerhalb von 3000ms nicht den verlangten Wert. Der Port ist wieder in PWM, und ein Ausgang, den dieses VERBINDEN einschaltete, ist wieder aus. Prüfe die Versorgung."],
+  ["`Kein Servo verbunden. Tippe zuerst auf VERBINDEN.`", "Ein Bedienelement, das eine Sitzung braucht, wurde getippt, während kein Servo verbunden ist. Tippe auf VERBINDEN."],
+]
+more = "[Servoprogrammierer: Der Port](ServoProgrammer-de.md#der-port)"
+
+[[problem]]
+id = "kp-connect-stopped"
+where = ["servo", "stop"]
+texts = ["KP_R_UNSAFE", "KP_R_UNSAFE_NODE", "KP_R_UNSAFE_NODE_HELD", "KP_R_NO_BEAT", "KP_M_STOPPED", "KP_M_STOP_LATCHED"]
+
+[problem.en]
+title = "CONNECT on the servo programmer says that the IOmcu is still stopped"
+see = "the line under CONNECT, or after a STOP, names STOP or the heartbeat."
+why = "a stop is latched in an IOmcu, or the IOmcu does not trust its heartbeat. A latched stop stays when the finger lifts and when the link comes back. The IOmcu refuses the session until it is reset."
+do = "find the line in the table, reset the stop as it says and tap CONNECT again."
+do_table = [
+  ["Panel text", "Meaning and what to do"],
+  ["`The IOmcu is still stopped from before: press STOP, then hold it 2s.`", "The link was silent for 200ms and the failsafe latched (FAULT 01), or the IOmcu restarted with FAULT 01 latched. The reset of STOP clears it."],
+  ["`The servo node's IOmcu is still stopped from before: hold ARM on LIVE, then tap DISARM.`", "The port is one of the servo node's, and its IOmcu has the failsafe latched or does not trust its heartbeat. An ARM alone clears it on the node. The FAULT chip of the band shows the bench's IOmcu, not the node's."],
+  ["`The servo node's IOmcu is still stopped: tap LEAVE first, then hold ARM on LIVE, then tap DISARM.`", "The same on a node port while the session holds the port: the panel refuses ARM. Tap LEAVE first."],
+  ["`The IOmcu gets no heartbeat (FAULT 10): check the stop button and the heartbeat wire.`", "The IOmcu does not trust the heartbeat (FAULT 10 in the band). It clears when the heartbeat line edges again, not by STOP."],
+  ["`Stopped: press STOP, then hold it 2s. Then CONNECT, or READ ALL if the port is still held.`", "A STOP or a latched stop ended the operation. The port asks for READ ALL before anything else. The controllable servo supply is switched off."],
+  ["`Stopped: press STOP, then hold it 2s.`", "The same line when only the reset of STOP is missing."],
+]
+more = "[Servo programmer: The port](ServoProgrammer.md#the-port); [Servo programmer: Stops and losses](ServoProgrammer.md#stops-and-losses)"
+
+[problem.de]
+title = "VERBINDEN im Servoprogrammierer meldet, dass der IOmcu noch gestoppt ist"
+see = "die Zeile unter VERBINDEN oder nach einem STOP nennt STOP oder den Heartbeat."
+why = "in einem IOmcu ist ein STOP gesetzt, oder der IOmcu traut seinem Heartbeat nicht. Ein gesetzter STOP bleibt, wenn der Finger abhebt und wenn die Verbindung zurückkommt. Der IOmcu lehnt die Sitzung ab, bis er gelöst ist."
+do = "suche die Zeile in der Tabelle, löse den Stopp wie beschrieben und tippe erneut auf VERBINDEN."
+do_table = [
+  ["Text im Panel", "Bedeutung und was du tust"],
+  ["`Der IOmcu ist noch von vorhin gestoppt: Drücke STOP, dann halte ihn 2s.`", "Die Verbindung schwieg 200ms und der Failsafe verriegelte (FEHLER 01), oder der IOmcu startete mit verriegeltem FEHLER 01 neu. Der Reset von STOP löst ihn."],
+  ["`Der IOmcu des Servo Moduls ist noch gestoppt: Halte ARM auf LIVE, dann tippe auf DISARM.`", "Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Ein ARM allein löst es am Modul. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls."],
+  ["`Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte ARM auf LIVE, dann DISARM.`", "Dasselbe an einem Port des Moduls, solange die Sitzung den Port hält: Das Panel lehnt ARM ab. Tippe zuerst auf VERLASSEN."],
+  ["`Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.`", "Der IOmcu traut dem Heartbeat nicht (FEHLER 10 im Band). Er löst sich, wenn die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP."],
+  ["`Gestoppt: Drücke STOP, dann halte ihn 2s. Dann VERBINDEN, bei belegtem Port ALLES AUSLESEN.`", "Ein STOP oder ein gesetzter STOP beendete den Vorgang. Der Port verlangt ALLES AUSLESEN vor allem anderen. Die steuerbare Servoversorgung ist ausgeschaltet."],
+  ["`Gestoppt: Drücke STOP, dann halte ihn 2s.`", "Dieselbe Zeile, wenn nur noch das Lösen von STOP fehlt."],
+]
+more = "[Servoprogrammierer: Der Port](ServoProgrammer-de.md#der-port); [Servoprogrammierer: Stopps und Ausfälle](ServoProgrammer-de.md#stopps-und-ausfälle)"
+
+[[problem]]
+id = "kp-no-servo"
+where = ["servo"]
+texts = ["KP_S_NO_SERVO", "KP_S_READ", "KP_S_DRIVER", "KP_R_NOT_PROGRAMMING"]
+
+[problem.en]
+title = "The servo programmer reads no servo"
+see = "CONNECT or READ ALL ends with a line that says no servo answered."
+why = "the servo did not answer on the port. The cause is the plug, the supply or the port. The IOmcu does not know whether a given board carries the servo's reply back to the pin. A servo on a port that does not ends CONNECT with the first line of the table."
+do = "check the plug, the supply and the port, then tap CONNECT or READ ALL again."
+do_table = [
+  ["Panel text", "Meaning and what to do"],
+  ["`No servo responds. Check the plug, supply and port.`", "No servo answered on CONNECT."],
+  ["`Could not read the servo. Check the plug, then tap READ ALL.`", "A read of the servo failed."],
+  ["`Port driver failed. Tap READ ALL.`", "The IOmcu reports a failure of the port driver. Tap READ ALL."],
+  ["`The servo is not connected for programming: tap CONNECT.`", "The port is not in programming mode. Tap CONNECT."],
+]
+more = "[Servo programmer: Constraints](ServoProgrammer.md#constraints)"
+
+[problem.de]
+title = "Der Servoprogrammierer liest kein Servo aus"
+see = "VERBINDEN oder ALLES AUSLESEN endet mit einer Zeile, nach der kein Servo antwortete."
+why = "das Servo antwortete am Port nicht. Die Ursache ist der Stecker, die Versorgung oder der Port. Der IOmcu weiß nicht, ob eine Platine die Antwort des Servos zum Pin zurückführt. Ein Servo an einem Port, der das nicht tut, beendet VERBINDEN mit der ersten Zeile der Tabelle."
+do = "prüfe Stecker, Versorgung und Port, dann tippe erneut auf VERBINDEN oder ALLES AUSLESEN."
+do_table = [
+  ["Text im Panel", "Bedeutung und was du tust"],
+  ["`Kein Servo antwortet. Prüfe Stecker, Versorgung und Port.`", "Beim VERBINDEN antwortete kein Servo."],
+  ["`Servo konnte nicht ausgelesen werden. Prüfe den Stecker, dann tippe auf ALLES AUSLESEN.`", "Ein Auslesen des Servos schlug fehl."],
+  ["`Porttreiber ausgefallen. Tippe auf ALLES AUSLESEN.`", "Der IOmcu meldet einen Ausfall des Porttreibers. Tippe auf ALLES AUSLESEN."],
+  ["`Das Servo ist nicht zum Programmieren verbunden: Tippe auf VERBINDEN.`", "Der Port ist nicht im Programmiermodus. Tippe auf VERBINDEN."],
+]
+more = "[Servoprogrammierer: Randbedingungen](ServoProgrammer-de.md#randbedingungen)"
+
+[[problem]]
+id = "kp-write-failed"
+where = ["servo"]
+texts = ["KP_S_WRITE_FAILED", "KP_S_ROLLED_BACK", "KP_S_WRITE_PART", "KP_S_TORN", "KP_S_VERIFY", "KP_S_LOCKED", "KP_R_PLAN_NO_PATH", "KP_S_TOO_COMPLEX", "KP_S_BAD_PLAN", "KP_R_STAGED", "KP_R_PLAN_RULES", "KP_S_ARG", "KP_ST_ARG"]
+
+[problem.en]
+title = "The servo programmer writes nothing, or a write fails"
+see = "a line after the 2s hold on WRITE n VALUES says that nothing was written, or that a write failed. A line about a register names it and the count of writes done, for example `Register 03. 1 write completed.`"
+why = "the IOmcu plans the order of the registers before it writes, and refuses a set of values it cannot order safely or values that arrived damaged. Nothing then reaches the servo. A write can also fail on the way: the servo did not take a register, or what it holds differs from what was written. The table says what the servo holds in each case."
+do = "find the line in the table. Where the servo is in doubt, do not use it before RESTORE or a read has settled it. Where nothing was sent, change fewer values and write again."
+do_table = [
+  ["Panel text", "Meaning and what to do"],
+  ["`Writing failed, the servo keeps its old values: check the plug, then write again.`", "The servo holds what it held. Check the plug, then write again."],
+  ["`Writing failed and the old value is back: check the plug, then write again.`", "The servo holds what it held. Check the plug, then write again."],
+  ["`Write failed. Earlier writes remain. Tap READ ALL.`", "The servo holds the registers written before the one that failed, and the old value in the others. READ ALL comes before the next write."],
+  ["`Write failed and could not be undone.`", "The servo is in doubt. Restore it as [An interrupted write](ServoProgrammer.md#an-interrupted-write) describes."],
+  ["`The servo does not hold the values written: read it again, then write again.`", "The servo is in doubt. Read it again, then write again."],
+  ["`What the servo holds is not certain after a write, so WRITE is locked.`", "WRITE stays locked. The second line reads `Use RESTORE: it takes this session's backup.` With a restore the values return to those of the session's first read."],
+  ["`There is no safe order to write these values: write fewer at a time.`", "There is no safe order for these values. Write fewer at a time."],
+  ["`Too many changes at once, nothing written: change fewer values, then write again.`", "The IOmcu gives up planning the order without a result. The session goes on and the pending values stay. The second line reads `Split the changes. Write fewer values at a time.`"],
+  ["`The IOmcu did not accept the order of the writes, nothing written: tap READ ALL.`", "The IOmcu did not accept the order of the writes. Tap READ ALL."],
+  ["`The values arrived damaged, nothing was written: write them again.`", "The values arrived damaged. Write them again."],
+  ["`The IOmcu does not allow these values: tap READ ALL, then change fewer of them.`", "The IOmcu does not allow these values. Tap READ ALL, then change fewer of them."],
+  ["`The IOmcu did not understand this step: tap READ ALL. If it stays, report it.`", "The IOmcu did not understand the step. Tap READ ALL. If it stays, report it."],
+  ["`The panel sent a wrong request: tap READ ALL. If it stays, report it.`", "The panel's request was wrong. Tap READ ALL. If it stays, report it."],
+]
+more = "[Servo programmer: Writing](ServoProgrammer.md#writing)"
+
+[problem.de]
+title = "Der Servoprogrammierer schreibt nichts, oder ein Schreiben schlägt fehl"
+see = "eine Zeile nach dem 2s-Halten auf n WERTE SCHREIBEN sagt, dass nichts geschrieben wurde oder dass ein Schreiben fehlschlug. Eine Zeile zu einem Register nennt es und die Zahl der erledigten Schreibvorgänge, zum Beispiel `Register 03. 1 Schreibvorgang abgeschlossen.`"
+why = "der IOmcu plant die Reihenfolge der Register, bevor er schreibt, und lehnt eine Menge von Werten ab, die er nicht sicher ordnen kann, oder Werte, die beschädigt ankamen. Dann erreicht nichts das Servo. Ein Schreiben kann auch unterwegs scheitern: Das Servo nahm ein Register nicht an, oder was es enthält, weicht vom Geschriebenen ab. Die Tabelle sagt für jeden Fall, was das Servo enthält."
+do = "suche die Zeile in der Tabelle. Wo das Servo im Zweifel ist, benutze es nicht, bevor ZURÜCKSPIELEN oder ein Auslesen es geklärt hat. Wo nichts gesendet wurde, ändere weniger Werte und schreibe erneut."
+do_table = [
+  ["Text im Panel", "Bedeutung und was du tust"],
+  ["`Schreiben gescheitert, das Servo behält die alten Werte: Prüfe den Stecker, schreibe neu.`", "Das Servo hält, was es hielt. Prüfe den Stecker, dann schreibe erneut."],
+  ["`Schreiben gescheitert, der alte Wert steht wieder: Prüfe den Stecker, schreibe neu.`", "Das Servo hält, was es hielt. Prüfe den Stecker, dann schreibe erneut."],
+  ["`Schreiben fehlgeschlagen. Zuvor geschriebene Werte bleiben. Tippe auf ALLES AUSLESEN.`", "Das Servo hält die Register, die vor dem fehlgeschlagenen geschrieben wurden, und in den anderen den alten Wert. ALLES AUSLESEN kommt vor dem nächsten Schreiben."],
+  ["`Schreiben fehlgeschlagen. Der Vorgang ließ sich nicht rückgängig machen.`", "Das Servo ist im Zweifel. Spiele es zurück, wie [Ein unterbrochenes Schreiben](ServoProgrammer-de.md#ein-unterbrochenes-schreiben) beschreibt."],
+  ["`Das Servo enthält nicht die geschriebenen Werte: Lies es erneut aus, dann schreibe neu.`", "Das Servo ist im Zweifel. Lies es erneut aus, dann schreibe erneut."],
+  ["`Was nach dem Schreiben im Servo steht, ist unklar, SCHREIBEN ist gesperrt.`", "SCHREIBEN bleibt gesperrt. Die zweite Zeile lautet `Nutze ZURÜCKSPIELEN: Es nimmt das Backup dieser Sitzung.` Mit dem Zurückspielen kehren die Werte des ersten Auslesens der Sitzung zurück."],
+  ["`Für diese Werte gibt es keine sichere Reihenfolge: Schreibe weniger auf einmal.`", "Für diese Werte gibt es keine sichere Reihenfolge. Schreibe weniger auf einmal."],
+  ["`Zu viele Änderungen auf einmal, nichts geschrieben: Ändere weniger, dann schreibe neu.`", "Der IOmcu gibt die Planung der Reihenfolge ohne Ergebnis auf. Die Sitzung läuft weiter und die offenen Werte bleiben. Die zweite Zeile lautet `Teile die Änderungen auf. Schreibe weniger Werte auf einmal.`"],
+  ["`Der IOmcu nahm die Reihenfolge nicht an, nichts geschrieben: Tippe auf ALLES AUSLESEN.`", "Der IOmcu nahm die Reihenfolge nicht an. Tippe auf ALLES AUSLESEN."],
+  ["`Die Werte kamen beschädigt an, nichts geschrieben: Schreibe sie erneut.`", "Die Werte kamen beschädigt an. Schreibe sie erneut."],
+  ["`Der IOmcu lässt diese Werte nicht zu: Tippe auf ALLES AUSLESEN, dann ändere weniger davon.`", "Der IOmcu lässt diese Werte nicht zu. Tippe auf ALLES AUSLESEN, dann ändere weniger davon."],
+  ["`Der IOmcu verstand diesen Schritt nicht: ALLES AUSLESEN. Bleibt es dabei, melde es.`", "Der IOmcu verstand den Schritt nicht. Tippe auf ALLES AUSLESEN. Bleibt es dabei, melde es."],
+  ["`Das Panel fragte falsch: Tippe auf ALLES AUSLESEN. Bleibt es dabei, melde es.`", "Die Anfrage des Panels war falsch. Tippe auf ALLES AUSLESEN. Bleibt es dabei, melde es."],
+]
+more = "[Servoprogrammierer: Schreiben](ServoProgrammer-de.md#schreiben)"
+
+[[problem]]
+id = "kp-interrupted"
+where = ["servo"]
+texts = ["KP_M_JOURNAL", "KP_M_JOURNAL_2", "KP_M_JOURNAL_SAME", "KP_M_JOURNAL_DONE", "KP_FORGET", "KP_FROM_JOURNAL", "KP_M_DO_NOT_USE", "KP_M_JOURNAL_OTHER_2", "KP_M_BACKUP_OTHER_2", "KP_STAY_ONE", "KP_M_JOURNAL_ASK", "KP_M_INCONSISTENT", "KP_M_JOURNAL_OTHER", "KP_M_BACKUP_OTHER", "KP_S_UNCONFIRMED", "KP_M_NEED_READ", "KP_STAY"]
+
+[problem.en]
+title = "The servo programmer says that a write was interrupted, or does not start a restore"
+see = "`Writing was interrupted. The settings may be incomplete.` stays on the SERVO tab. Under it stands `Do not use the servo. Connect it to GPIO 13 and tap READ ALL.` After the 2s hold on RESTORE a line can say that the backup does not belong to the servo, or that the restore was not confirmed."
+why = "a write counts as interrupted when the link is lost, the IOmcu or the panel restarts, ABORT or a stop ends it, or no result arrives in time. The panel keeps a record made before the write. On a card the record survives a power cycle of the bench. Every control except CONNECT, READ ALL, RESTORE and LEAVE is off until the servo is read. The session's backup belongs to the servo it was read from. A read that differs from the backup in a field that no write of the session changed counts as a different servo. The write gate shuts, the restore list does not hold the session's backup and no restore of it is sent."
+do = "connect the servo to the port named in the line and tap READ ALL. The read compares the servo with the record. The line after the read says which case holds."
+do_table = [
+  ["Panel text", "Meaning and what to do"],
+  ["`Is this the servo whose write was interrupted on GPIO 13?`", "The servo holds, register for register, the image before the write or the image the write was to leave. The line under it says `It has the old values.` or `It has the new values.` The panel cannot tell the servo of the write from a second servo with the same settings. If it is the servo of the write, discard the record with `Discard the record of the interrupted write.` in the restore list. If it is not, LEAVE keeps the record for the servo of the write."],
+  ["`The servo contains both old and new settings.`", "The servo holds both old and new values. Do not use it. RESTORE offers the session's backup while the session lives, as `Settings before the interrupted write.` The second line reads `Do not use this servo. Recover the backup with RESTORE.`"],
+  ["`The interrupted write affected a different servo.`", "The servo read is not the servo of the record: a register holds neither the value before the write nor the value the write was to leave, or the servo sits on another port. Nothing is restored, edited or written. RESTORE holds only the entry that discards the record. The second line reads `It was connected to GPIO 13. Discard the record under RESTORE.`"],
+  ["`This is a different servo. The session backup does not belong to it.`", "The servo on the port is another one. LEAVE and CONNECT begin a session whose backup is this servo's. A read of the first servo brings its backup back. The second line reads `LEAVE and CONNECT again to start a new session with its own backup.`"],
+  ["`RESTORE was not confirmed: hold its button 2s.`", "The hold on RESTORE ended before 2s. Hold the button for 2s."],
+  ["`Read the servo settings first. Tap READ ALL.`", "After an uncertain write the session's backup is absent from the restore list until the servo is read."],
+  ["`2 locked values differ. They will not be changed.`", "On the restore page: locked values of the servo differ from the backup. A restore leaves them. The line for one value reads `1 locked value differs. It will not be changed.`"],
+]
+more = "[Servo programmer: An interrupted write](ServoProgrammer.md#an-interrupted-write); [Servo programmer: Restore](ServoProgrammer.md#restore)"
+
+[problem.de]
+title = "Der Servoprogrammierer meldet ein unterbrochenes Schreiben oder startet ein Zurückspielen nicht"
+see = "`Schreiben wurde unterbrochen. Die Einstellungen können unvollständig sein.` bleibt auf dem Reiter SERVO stehen. Darunter steht `Benutze das Servo nicht. Schließe es an GPIO 13 an und tippe auf ALLES AUSLESEN.` Nach dem 2s-Halten auf ZURÜCKSPIELEN kann eine Zeile sagen, dass das Backup nicht zu diesem Servo gehört oder dass das Zurückspielen nicht bestätigt wurde."
+why = "ein Schreiben gilt als unterbrochen, wenn die Verbindung abreißt, der IOmcu oder das Panel neu startet, ABBRECHEN oder ein Stopp es beendet oder kein Ergebnis rechtzeitig eintrifft. Das Panel behält einen Vermerk, der vor dem Schreiben angelegt wurde. Auf einer Karte übersteht der Vermerk ein Aus- und Einschalten des Prüfstands. Jedes Bedienelement außer VERBINDEN, ALLES AUSLESEN, ZURÜCKSPIELEN und VERLASSEN ist aus, bis das Servo gelesen ist. Das Backup der Sitzung gehört zu dem Servo, aus dem es gelesen wurde. Ein Auslesen, das sich vom Backup in einem Feld unterscheidet, das kein Schreiben der Sitzung änderte, gilt als anderes Servo. Die Schreibfreigabe schließt, die Liste von ZURÜCKSPIELEN enthält das Backup der Sitzung nicht, und es wird kein Zurückspielen davon gesendet."
+do = "schließe das Servo an dem genannten Port an und tippe auf ALLES AUSLESEN. Das Auslesen vergleicht das Servo mit dem Vermerk. Die Zeile danach sagt, welcher Fall gilt."
+do_table = [
+  ["Text im Panel", "Bedeutung und was du tust"],
+  ["`Ist dies das Servo, dessen Schreibvorgang an GPIO 13 unterbrochen wurde?`", "Das Servo hält Register für Register das Abbild vor dem Schreiben oder das Abbild, das das Schreiben hinterlassen sollte. Die Zeile darunter lautet `Es enthält die alten Werte.` oder `Es enthält die neuen Werte.` Das Panel kann das Servo des Schreibens nicht von einem zweiten Servo mit denselben Werten unterscheiden. Ist es das Servo des Schreibens, verwirf den Vermerk mit `Verwirf den Vermerk zum unterbrochenen Schreibvorgang.` in der Liste von ZURÜCKSPIELEN. Wenn nicht, behält VERLASSEN den Vermerk für das Servo des Schreibens."],
+  ["`Das Servo enthält alte und neue Werte gemischt.`", "Das Servo hält alte und neue Werte gemischt. Benutze es nicht. ZURÜCKSPIELEN bietet das Backup der Sitzung an, solange die Sitzung lebt, als `Werte vor dem unterbrochenen Schreibvorgang.` Die zweite Zeile lautet `Benutze dieses Servo nicht. Spiele das Backup mit ZURÜCKSPIELEN zurück.`"],
+  ["`Der unterbrochene Schreibvorgang betraf ein anderes Servo.`", "Das gelesene Servo ist nicht das Servo des Vermerks: Ein Register hält weder den Wert vor dem Schreiben noch den Wert, den das Schreiben hinterlassen sollte, oder das Servo sitzt an einem anderen Port. Es wird nichts zurückgespielt, geändert oder geschrieben. ZURÜCKSPIELEN enthält nur den Eintrag, der den Vermerk verwirft. Die zweite Zeile lautet `Es war an GPIO 13 angeschlossen. Verwirf den Vermerk unter ZURÜCKSPIELEN.`"],
+  ["`Das ist ein anderes Servo. Das Backup dieser Sitzung gehört nicht dazu.`", "Das Servo am Port ist ein anderes. VERLASSEN und VERBINDEN beginnen eine Sitzung, deren Backup dieses Servos ist. Ein Auslesen des ersten Servos bringt dessen Backup zurück. Die zweite Zeile lautet `Tippe auf VERLASSEN, dann VERBINDEN: Die neue Sitzung hat ein eigenes Backup.`"],
+  ["`ZURÜCKSPIELEN wurde nicht bestätigt: Halte seine Taste 2s.`", "Das Halten auf ZURÜCKSPIELEN endete vor 2s. Halte die Taste 2s."],
+  ["`Lies zuerst das Servo aus. Tippe auf ALLES AUSLESEN.`", "Nach einem unsicheren Schreiben fehlt das Backup der Sitzung in der Liste von ZURÜCKSPIELEN, bis das Servo gelesen ist."],
+  ["`2 gesperrte Werte weichen ab. Sie bleiben unverändert.`", "Auf der Seite des Zurückspielens: Gesperrte Werte des Servos weichen vom Backup ab. Ein Zurückspielen lässt sie. Die Zeile für einen Wert lautet `1 gesperrter Wert weicht ab. Er bleibt unverändert.`"],
+]
+more = "[Servoprogrammierer: Ein unterbrochenes Schreiben](ServoProgrammer-de.md#ein-unterbrochenes-schreiben); [Servoprogrammierer: Zurückspielen](ServoProgrammer-de.md#zurückspielen)"
+
+[[problem]]
+id = "kp-card-refused"
+where = ["servo", "sdcard"]
+texts = ["KP_NO_FILE_2", "KP_NO_FILE_3", "KP_M_CARD_NONE", "KP_M_CARD_NO_FAT", "KP_M_CARD_UNREADABLE", "KP_M_CARD_FULL", "KP_M_CARD_WRITE", "KP_M_STORE_FAILED", "KP_FILE_DENIED", "KP_NO_FILE_1", "KP_NO_FILE_1_NO_FAT", "KP_NO_FILE_1_UNREADABLE", "KP_NO_BACKUP_FILE", "KP_WRITE_NO_CARD", "KP_WRITE_UNREADABLE", "KP_NO_BACKUP_UNREADABLE"]
+
+[problem.en]
+title = "The servo programmer names the card"
+see = "a write, a restore, a save or a load ends with a line about the card, or the SERVO tab says that there is no backup file."
+why = "the write of a session saves the servo's values as a file on the card first. The card must be FAT32 or exFAT (file allocation table; extended FAT). The files stand in `BENCH/KST/CONF`, named `KST001` to `KST999`. When the card cannot take the file, a save, a restore or a load sends nothing to the servo. A 2s hold on WRITE n VALUES with no card goes without a file: RESTORE works in this session only. `This session's backup is kept only in the bench's memory.` `It is lost when the session ends or the bench loses power.`"
+do = "find the line in the table and do what it says. Then hold WRITE n VALUES again. To get a backup file, insert a card before the write. A card that is not FAT32 or exFAT, or cannot be read, counts as absent."
+do_table = [
+  ["Panel text", "Meaning and what to do"],
+  ["`No card, nothing written to the servo. Insert a card.`", "No card is in the slot. Insert a card."],
+  ["`The card is not FAT32 or exFAT, nothing written to the servo. Use another card.`", "The card is NTFS (New Technology File System), a GPT (GUID partition table) or not formatted. Use another card, or format it on a computer."],
+  ["`The card does not read, nothing written to the servo. Insert it again.`", "The card cannot be read. Insert it again."],
+  ["`The card is full, nothing written to the servo. Delete files on it.`", "The card is full, or `KST001` to `KST999` are all taken at the backup before a write. Delete files on the card."],
+  ["`The card did not take the file, nothing written to the servo. Insert it again.`", "The card failed the write of the file, or did not answer within 5s. Insert it again."],
+  ["`The card did not take the file, nothing written to the servo. Check the card.`", "The record of the write, `KST.TXT`, was not taken by the card within 3s. The write is not sent. Check the card."],
+  ["`Not saved: take off the card's write protection. If it stays, check BENCH/KST/CONF on a computer.`", "The card is write protected, or `BENCH`, `BENCH/KST` or `BENCH/KST/CONF` on the card is a file and no folder. Take off the write protection. If it stays, check the folders on a computer."],
+  ["`No card, so no backup file. Insert a card to get one.`", "No card is in the slot. Insert a card, then hold WRITE n VALUES."],
+  ["`The card is not FAT32 or exFAT, so no backup file. Use another card.`", "The card is not FAT32 or exFAT. Use another card."],
+  ["`The card does not read, so no backup file. Insert it again.`", "The card cannot be read. Insert it again."],
+  ["`No card, so no backup file: RESTORE works in this session only. Insert a card for a file.`", "The same on the restore page, with no card."],
+  ["`No card: the old settings are kept in the panel only. Insert a card to save them.`", "On the page of a restore or a release that saves the file first, with no card: the old settings stay in the panel only."],
+  ["`The card does not read: the old settings are kept in the panel only. Insert it again.`", "The same page with a card that cannot be read."],
+  ["`The card does not read: RESTORE works in this session only. Insert it again.`", "The same line on the SERVO tab with a card that cannot be read: RESTORE works in this session only. Insert the card again."],
+]
+more = "[Servo programmer: Saving](ServoProgrammer.md#saving); [Servo programmer: The backup before the first write](ServoProgrammer.md#the-backup-before-the-first-write)"
+
+[problem.de]
+title = "Der Servoprogrammierer nennt die Karte"
+see = "ein Schreiben, Zurückspielen, Speichern oder Laden endet mit einer Zeile zur Karte, oder der Reiter SERVO sagt, dass es keine Backup-Datei gibt."
+why = "das Schreiben einer Sitzung sichert zuerst die Werte des Servos als Datei auf der Karte. Die Karte muss FAT32 oder exFAT sein (File Allocation Table; extended FAT). Die Dateien liegen in `BENCH/KST/CONF` und heißen `KST001` bis `KST999`. Kann die Karte die Datei nicht aufnehmen, sendet ein Speichern, Zurückspielen oder Laden nichts an das Servo. Ein 2s-Halten auf n WERTE SCHREIBEN ohne Karte geht ohne Datei: ZURÜCKSPIELEN geht nur in dieser Sitzung. `Das Backup dieser Sitzung liegt nur im Speicher des Prüfstands.` `Es geht beim Sitzungsende oder bei Stromausfall am Prüfstand verloren.`"
+do = "suche die Zeile in der Tabelle und tu, was sie sagt. Halte danach erneut n WERTE SCHREIBEN. Um eine Backup-Datei zu bekommen, lege vor dem Schreiben eine Karte ein. Eine Karte ohne FAT32 oder exFAT oder eine, die sich nicht lesen lässt, gilt als nicht vorhanden."
+do_table = [
+  ["Text im Panel", "Bedeutung und was du tust"],
+  ["`Keine Karte, nichts ins Servo geschrieben. Lege eine Karte ein.`", "Es steckt keine Karte im Schacht. Lege eine Karte ein."],
+  ["`Karte ohne FAT32 oder exFAT, nichts ins Servo geschrieben. Nimm eine andere Karte.`", "Die Karte ist NTFS (New Technology File System), GPT (GUID Partition Table) oder nicht formatiert. Nimm eine andere Karte oder formatiere sie am Computer."],
+  ["`Karte nicht lesbar, nichts ins Servo geschrieben. Lege sie neu ein.`", "Die Karte lässt sich nicht lesen. Lege sie neu ein."],
+  ["`Die Karte ist voll, nichts ins Servo geschrieben. Lösche Dateien.`", "Die Karte ist voll, oder `KST001` bis `KST999` sind beim Backup vor einem Schreiben alle vergeben. Lösche Dateien auf der Karte."],
+  ["`Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Lege sie neu ein.`", "Die Karte schlug beim Schreiben der Datei fehl oder antwortete nicht innerhalb von 5s. Lege sie neu ein."],
+  ["`Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Prüfe die Karte.`", "Die Karte nahm den Vermerk des Schreibens, `KST.TXT`, nicht innerhalb von 3s an. Das Schreiben wird nicht gesendet. Prüfe die Karte."],
+  ["`Nicht gespeichert: Nimm den Schreibschutz weg. Hilft das nicht, prüfe BENCH/KST/CONF am Computer.`", "Die Karte ist schreibgeschützt, oder `BENCH`, `BENCH/KST` oder `BENCH/KST/CONF` ist auf der Karte eine Datei und kein Ordner. Nimm den Schreibschutz weg. Hilft das nicht, prüfe die Ordner am Computer."],
+  ["`Keine Karte, also keine Backup-Datei. Lege für ein Backup eine Karte ein.`", "Es steckt keine Karte im Schacht. Lege eine Karte ein, dann halte n WERTE SCHREIBEN."],
+  ["`Karte ohne FAT32 oder exFAT, also keine Backup-Datei. Nimm eine andere Karte.`", "Die Karte ist nicht FAT32 oder exFAT. Nimm eine andere Karte."],
+  ["`Karte nicht lesbar, also keine Backup-Datei. Lege sie neu ein.`", "Die Karte lässt sich nicht lesen. Lege sie neu ein."],
+  ["`Keine Karte, keine Backup-Datei: ZURÜCKSPIELEN geht nur in dieser Sitzung. Lege eine Karte ein.`", "Dasselbe auf der Seite des Zurückspielens, ohne Karte."],
+  ["`Keine Karte: Die alten Werte bleiben nur im Panel. Lege eine Karte ein, um sie zu sichern.`", "Auf der Seite eines Zurückspielens oder Lösens, das zuerst die Datei sichert, ohne Karte: Die alten Werte bleiben nur im Panel."],
+  ["`Karte nicht lesbar: Die alten Werte bleiben nur im Panel. Lege sie neu ein.`", "Dieselbe Seite mit einer Karte, die sich nicht lesen lässt."],
+  ["`Karte nicht lesbar: ZURÜCKSPIELEN geht nur in dieser Sitzung. Lege sie neu ein.`", "Dieselbe Zeile auf dem Reiter SERVO mit einer Karte, die sich nicht lesen lässt: ZURÜCKSPIELEN geht nur in dieser Sitzung. Lege die Karte neu ein."],
+]
+more = "[Servoprogrammierer: Speichern](ServoProgrammer-de.md#speichern); [Servoprogrammierer: Das Backup vor dem ersten Schreiben](ServoProgrammer-de.md#das-backup-vor-dem-ersten-schreiben)"
+
+[[problem]]
+id = "kp-load-refused"
+where = ["servo", "sdcard"]
+texts = ["KP_FILE_STAY_ONE", "KP_M_NO_FILES", "KP_M_CARD_READ", "KP_M_LOAD_BAD", "KP_M_LOAD_LINE", "KP_M_LOAD_CHECKSUM", "KP_M_LOAD_TYPE", "KP_TYPE_FIRST", "KP_M_LOAD_NEWER", "KP_M_LOAD_VALUE", "KP_M_LOAD_VALUE_ANY", "KP_M_LOAD_REFUSED", "KP_M_FILE_BAD", "KP_TYPE_GUESS", "KP_FILE_STAY"]
+
+[problem.en]
+title = "The servo programmer does not load a file"
+see = "a tap on a file in FILES ends with one of the lines of the table. The draft stays as it was."
+why = "a servo file is a text file in `BENCH/KST/CONF` with a checksum line, a type line and one line per value. The panel refuses a file it cannot read, a file whose checksum fails and a file with a value outside its range."
+do = "find the line in the table and do what it says. A file that holds a bad value can be corrected on a computer. Without its checksum line a file loads as an edited file."
+do_table = [
+  ["Panel text", "Meaning and what to do"],
+  ["`No servo files on the card: save one first.`", "The card holds no servo file. Save one first."],
+  ["`The card does not read: insert it again.`", "The card does not read, or did not answer within 5s. Insert it again."],
+  ["`This is no servo settings file: choose another one.`", "The file is not a servo settings file. Choose another one."],
+  ["`Line 12 of the file does not read: choose another file.`", "The line does not read. Choose another file."],
+  ["`The file is damaged or was changed: choose another one.`", "The checksum line is present and wrong. The second line reads `Without the checksum line, it is treated as an edited file.`"],
+  ["`The file is for V6, TYPE says V8: choose another file, or correct TYPE.`", "The file is of another servo type than the one set on TYPE. Choose another file, or correct TYPE."],
+  ["`SELECT SERVO TYPE BEFORE LOADING`", "A tap on a file with no type set opens this list first. The choice sets the type and the load follows. CANCEL loads nothing."],
+  ["`A newer bench wrote this file: update the panel to load it.`", "A later format version wrote the file. Update the panel to load it."],
+  ["`Not loaded, line 9: MAX. DUTY is out of its range. Correct it, or choose another file.`", "A value of the line is outside its hard limit. Correct it in the file, or choose another file."],
+  ["`Not loaded, line 9: a value is out of its range. Correct it, or choose another file.`", "The same, with no name for the value."],
+  ["`Not loaded. Correct this value in the file, or choose another file:`", "Values of the file break a hard limit together. The line of the limit follows. Correct the value in the file, or choose another file."],
+  ["`KST.TXT on the card does not read, so the panel leaves it aside. Delete it on a computer.`", "The check of the record `KST.TXT` fails, and the panel does not use it. Delete the file on a computer."],
+  ["`Type not set. 20k_sel suggests V6. Check the servo's label and set TYPE.`", "No servo type is set. The servo does not store its type. The suggestion comes from a drive setting of the servo and is a guess. TYPE shows `V6?` or `V8?`. Check the servo's label and set TYPE."],
+  ["`2 locked values differ. They will not be written.`", "Locked values of the file differ from the servo. They are never written. The line for one value reads `1 locked value differs. It will not be written.`"],
+]
+more = "[Servo programmer: Loading](ServoProgrammer.md#loading)"
+
+[problem.de]
+title = "Der Servoprogrammierer lädt eine Datei nicht"
+see = "ein Tippen auf eine Datei in DATEIEN endet mit einer Zeile der Tabelle. Der Entwurf bleibt, wie er war."
+why = "eine Servodatei ist eine Textdatei in `BENCH/KST/CONF` mit einer Prüfsummenzeile, einer Typzeile und einer Zeile je Wert. Das Panel lehnt eine Datei ab, die es nicht lesen kann, eine mit falscher Prüfsumme und eine mit einem Wert außerhalb seines Bereichs."
+do = "suche die Zeile in der Tabelle und tu, was sie sagt. Eine Datei mit einem falschen Wert lässt sich am Computer korrigieren. Ohne ihre Prüfsummenzeile lädt eine Datei als bearbeitete Datei."
+do_table = [
+  ["Text im Panel", "Bedeutung und was du tust"],
+  ["`Keine Servodateien auf der Karte: Speichere zuerst eine.`", "Auf der Karte liegt keine Servodatei. Speichere zuerst eine."],
+  ["`Die Karte lässt sich nicht lesen: Lege sie neu ein.`", "Die Karte lässt sich nicht lesen oder antwortete nicht innerhalb von 5s. Lege sie neu ein."],
+  ["`Das ist keine Datei mit Servowerten: Wähle eine andere.`", "Die Datei ist keine Servodatei. Wähle eine andere."],
+  ["`Zeile 12 der Datei ist nicht lesbar: Wähle eine andere Datei.`", "Die Zeile ist nicht lesbar. Wähle eine andere Datei."],
+  ["`Die Datei ist beschädigt oder geändert: Wähle eine andere.`", "Die Prüfsummenzeile ist vorhanden und falsch. Die zweite Zeile lautet `Ohne Prüfsummenzeile wird sie als bearbeitete Datei geladen.`"],
+  ["`Die Datei ist für V6, TYP sagt V8: Wähle eine andere Datei oder korrigiere TYP.`", "Die Datei ist von einem anderen Servotyp als dem unter TYP gewählten. Wähle eine andere Datei oder korrigiere TYP."],
+  ["`SERVOTYP VOR DEM LADEN WÄHLEN`", "Ein Tippen auf eine Datei ohne gewählten Typ öffnet zuerst diese Liste. Die Wahl setzt den Typ, und das Laden folgt. ABBRECHEN lädt nichts."],
+  ["`Ein neuerer Prüfstand schrieb diese Datei: Aktualisiere das Panel, um sie zu laden.`", "Eine spätere Formatversion schrieb die Datei. Aktualisiere das Panel, um sie zu laden."],
+  ["`Nicht geladen, Zeile 9: MAX. DUTY liegt außerhalb. Korrigiere sie oder wähle eine andere Datei.`", "Ein Wert der Zeile liegt außerhalb seines harten Limits. Korrigiere ihn in der Datei oder wähle eine andere Datei."],
+  ["`Nicht geladen, Zeile 9: Ein Wert liegt außerhalb. Korrigiere ihn oder wähle eine andere Datei.`", "Dasselbe, ohne Namen für den Wert."],
+  ["`Nicht geladen. Korrigiere diesen Wert in der Datei oder wähle eine andere:`", "Werte der Datei verletzen zusammen ein hartes Limit. Die Zeile des Limits folgt. Korrigiere den Wert in der Datei oder wähle eine andere Datei."],
+  ["`KST.TXT auf der Karte ist nicht lesbar, das Panel übergeht sie. Lösche sie am Computer.`", "Die Prüfung des Vermerks `KST.TXT` schlägt fehl, und das Panel benutzt ihn nicht. Lösche die Datei am Computer."],
+  ["`Typ nicht gewählt. 20k_sel deutet auf V6 hin. Prüfe das Etikett und stelle TYP ein.`", "Es ist kein Servotyp gewählt. Das Servo speichert seinen Typ nicht. Der Vorschlag stammt aus einer Antriebseinstellung des Servos und ist eine Vermutung. TYP zeigt `V6?` oder `V8?`. Prüfe das Etikett und wähle TYP."],
+  ["`2 gesperrte Werte weichen ab. Sie werden nicht geschrieben.`", "Gesperrte Werte der Datei weichen vom Servo ab. Sie werden nie geschrieben. Die Zeile für einen Wert lautet `1 gesperrter Wert weicht ab. Er wird nicht geschrieben.`"],
+]
+more = "[Servoprogrammierer: Laden](ServoProgrammer-de.md#laden)"
+
+[[problem]]
+id = "kp-hard-limit"
+where = ["servo"]
+texts = ["KP_LOCKED_NOTE", "KP_M_RESTORE_REFUSED", "KP_H_DUTY_HIGH", "KP_H_DUTY_LOW", "KP_H_DUTY_COPY", "KP_H_BOOST_HIGH", "KP_H_STRETCH_INDEX", "KP_H_SPD_HIGH", "KP_H_SPD_SEL_LOW_SPD", "KP_H_UNCONT_POS_LOW", "KP_H_UNCONT_POS_HIGH", "KP_H_UNCONT_POS_SPAN", "KP_H_UNCONT_TIME_LOW", "KP_H_UNCONT_TIME_HIGH", "KP_H_LOWER_LOW", "KP_H_LOWER_MARGIN", "KP_H_UPPER_HIGH", "KP_H_UPPER_MARGIN", "KP_H_SPAN", "KP_H_NEUTRAL_LOW", "KP_H_NEUTRAL_HIGH", "KP_H_LEFT_ZERO", "KP_H_RIGHT_ZERO", "KP_M_READ_ONLY", "KP_M_READ_ONLY_2", "KP_H_GYRO_MODE", "KP_M_EDIT_LOCKED"]
+
+[problem.en]
+title = "The servo programmer does not take a value, or shows a servo it does not write"
+see = "a tap on a value, a load or a restore ends with a line that names a field and a limit, or the SERVO tab keeps a line about a servo that the bench reads and does not write."
+why = "each field has hard limits that the bench keeps. A tap that would break one changes nothing and says which. A restore or a load that would break one is refused the same way, with the limit's line below the refusal. The IOmcu also compares the image of the servo with the layout of the known servo: an image that fails is shown and never written, and a servo in Gyro Servo mode is read and not written, because the limits of that mode are not known."
+do = "for a limit, set the value as the line says and tap again. For a restore, change the value with WRITE n VALUES first, then restore. For a servo that is read only, change it with the maker's programmer."
+do_table = [
+  ["Panel text", "Field"],
+  ["`Backup not written. Change this value with WRITE VALUES first:`", "The restore would break a limit. The line of the limit follows. Change that value with WRITE n VALUES first."],
+  ["`MAX. DUTY is above its highest value: lower it.`", "Field MAX. DUTY."],
+  ["`MAX. DUTY is below its lowest value: raise it.`", "Field MAX. DUTY."],
+  ["`The servo holds two different MAX. DUTY values: set MAX. DUTY again.`", "Field MAX. DUTY, of which the servo holds two copies."],
+  ["`BOOST is above its highest value: lower it.`", "Field BOOST."],
+  ["`The bench does not know this STRETCH value: choose another one.`", "Field STRETCH."],
+  ["`SPEED is above its highest value: lower it.`", "Field SPEED."],
+  ["`SPEED LIMIT needs a SPEED above the lowest: raise SPEED.`", "Fields SPEED LIMIT and SPEED."],
+  ["`The failsafe position is below its lowest value: raise it.`", "Failsafe position."],
+  ["`The failsafe position is above its highest value: lower it.`", "Failsafe position."],
+  ["`The failsafe position lies outside: set it between PULSE LOWER and PULSE UPPER.`", "Failsafe position."],
+  ["`The failsafe delay is below its lowest value: raise it.`", "Failsafe delay."],
+  ["`The failsafe delay is above its highest value: lower it.`", "Failsafe delay."],
+  ["`PULSE LOWER is below its lowest value: raise it.`", "Field PULSE LOWER."],
+  ["`PULSE LOWER is too close to NEUTRAL: lower it.`", "Fields PULSE LOWER and NEUTRAL."],
+  ["`PULSE UPPER is above its highest value: lower it.`", "Field PULSE UPPER."],
+  ["`PULSE UPPER is too close to NEUTRAL: raise it.`", "Fields PULSE UPPER and NEUTRAL."],
+  ["`PULSE LOWER and PULSE UPPER are too close together: move them apart.`", "Fields PULSE LOWER and PULSE UPPER."],
+  ["`NEUTRAL is below its lowest value: raise it.`", "Field NEUTRAL."],
+  ["`NEUTRAL is above its highest value: lower it.`", "Field NEUTRAL."],
+  ["`LEFT ANGLE cannot be 0: set 1 or more.`", "Field LEFT ANGLE."],
+  ["`RIGHT ANGLE cannot be 0: set 1 or more.`", "Field RIGHT ANGLE."],
+  ["`Read only: the bench does not know this servo type.`", "The image fails the check of the layout."],
+  ["`Its values do not look like a known servo's. Change it with the maker's programmer.`", "The second line of the note above."],
+  ["`The bench does not know this gyro mode's limits: change it with the maker's programmer.`", "The servo is in Gyro Servo mode."],
+  ["`This value is shown only: the bench does not write it.`", "A tap on a row of the LOCKED tab, which shows values with KST EXPERT MODE ON. No edit changes them. The note on the tab reads `Display only. Function or data format is not confirmed.`"],
+]
+limit = "the numeric limits of each field are not listed on this page."
+more = "[Servo programmer: A value a hard limit refuses](ServoProgrammer.md#a-value-a-hard-limit-refuses); [Servo programmer: A servo of unknown layout](ServoProgrammer.md#a-servo-of-unknown-layout)"
+
+[problem.de]
+title = "Der Servoprogrammierer nimmt einen Wert nicht an oder zeigt ein Servo, das er nicht schreibt"
+see = "ein Tippen auf einen Wert, ein Laden oder ein Zurückspielen endet mit einer Zeile, die ein Feld und ein Limit nennt, oder der Reiter SERVO zeigt dauerhaft eine Zeile über ein Servo, das der Prüfstand liest und nicht schreibt."
+why = "jedes Feld hat harte Limits, die der Prüfstand einhält. Ein Tippen, das eines verletzen würde, ändert nichts und sagt welches. Ein Zurückspielen oder Laden, das eines verletzen würde, wird ebenso abgelehnt, mit der Zeile des Limits unter der Ablehnung. Der IOmcu vergleicht außerdem das Abbild des Servos mit dem Layout des bekannten Servos: Ein Abbild, das durchfällt, wird angezeigt und nie geschrieben, und ein Servo im Modus Gyro Servo wird gelesen und nicht geschrieben, weil die Grenzen dieses Modus nicht bekannt sind."
+do = "stelle bei einem Limit den Wert so ein, wie die Zeile sagt, und tippe erneut. Ändere bei einem Zurückspielen zuerst den Wert mit n WERTE SCHREIBEN, dann spiele zurück. Ändere ein Servo, das nur lesbar ist, mit dem Programmer des Herstellers."
+do_table = [
+  ["Text im Panel", "Feld"],
+  ["`Backup nicht geschrieben. Ändere zuerst diesen Wert mit WERTE SCHREIBEN:`", "Das Zurückspielen würde ein Limit verletzen. Die Zeile des Limits folgt. Ändere diesen Wert zuerst mit n WERTE SCHREIBEN."],
+  ["`MAX. DUTY liegt über dem höchsten Wert: Senke ihn.`", "Feld MAX. DUTY."],
+  ["`MAX. DUTY liegt unter dem niedrigsten Wert: Erhöhe ihn.`", "Feld MAX. DUTY."],
+  ["`Im Servo stehen zwei verschiedene Werte für MAX. DUTY: Stelle MAX. DUTY neu ein.`", "Feld MAX. DUTY, von dem das Servo zwei Kopien hält."],
+  ["`BOOST liegt über dem höchsten Wert: Senke ihn.`", "Feld BOOST."],
+  ["`Der Prüfstand kennt diesen STRETCH-Wert nicht: Wähle einen anderen.`", "Feld STRETCH."],
+  ["`TEMPO liegt über dem höchsten Wert: Senke es.`", "Feld TEMPO."],
+  ["`TEMPOGRENZE braucht ein TEMPO über dem niedrigsten: Erhöhe TEMPO.`", "Felder TEMPOGRENZE und TEMPO."],
+  ["`Die Failsafe-Position liegt unter dem niedrigsten Wert: Erhöhe sie.`", "Failsafe-Position."],
+  ["`Die Failsafe-Position liegt über dem höchsten Wert: Senke sie.`", "Failsafe-Position."],
+  ["`Die Failsafe-Position liegt außerhalb: Setze sie zwischen PULSE LOWER und PULSE UPPER.`", "Failsafe-Position."],
+  ["`Die Failsafe-Zeit liegt unter dem niedrigsten Wert: Erhöhe sie.`", "Failsafe-Zeit."],
+  ["`Die Failsafe-Zeit liegt über dem höchsten Wert: Senke sie.`", "Failsafe-Zeit."],
+  ["`PULSE LOWER liegt unter dem niedrigsten Wert: Erhöhe ihn.`", "Feld PULSE LOWER."],
+  ["`PULSE LOWER liegt zu nah an NEUTRAL: Senke ihn.`", "Felder PULSE LOWER und NEUTRAL."],
+  ["`PULSE UPPER liegt über dem höchsten Wert: Senke ihn.`", "Feld PULSE UPPER."],
+  ["`PULSE UPPER liegt zu nah an NEUTRAL: Erhöhe ihn.`", "Felder PULSE UPPER und NEUTRAL."],
+  ["`PULSE LOWER und PULSE UPPER liegen zu nah beieinander: Vergrößere den Abstand.`", "Felder PULSE LOWER und PULSE UPPER."],
+  ["`NEUTRAL liegt unter dem niedrigsten Wert: Erhöhe ihn.`", "Feld NEUTRAL."],
+  ["`NEUTRAL liegt über dem höchsten Wert: Senke ihn.`", "Feld NEUTRAL."],
+  ["`LEFT ANGLE darf nicht 0 sein: Stelle 1 oder mehr ein.`", "Feld LEFT ANGLE."],
+  ["`RIGHT ANGLE darf nicht 0 sein: Stelle 1 oder mehr ein.`", "Feld RIGHT ANGLE."],
+  ["`Nur Lesen: Der Prüfstand kennt diesen Servotyp nicht.`", "Das Abbild fällt bei der Prüfung des Layouts durch."],
+  ["`Seine Werte passen zu keinem bekannten Servo. Ändere es mit dem Programmer des Herstellers.`", "Die zweite Zeile des Hinweises darüber."],
+  ["`Der Prüfstand kennt die Grenzen dieses Gyro-Modus nicht: Ändere ihn mit dem Programmer des Herstellers.`", "Das Servo ist im Modus Gyro Servo."],
+  ["`Nur Anzeige: Der Prüfstand schreibt diesen Wert nicht.`", "Ein Tippen auf eine Zeile des Reiters GESPERRT, der Werte bei KST EXPERT MODE EIN zeigt. Keine Änderung betrifft sie. Der Hinweis auf dem Reiter lautet `Nur Anzeige. Funktion oder Datenformat sind nicht bestätigt.`"],
+]
+limit = "die Zahlenwerte der Limits jedes Felds stehen nicht auf dieser Seite."
+more = "[Servoprogrammierer: Ein Wert, den ein hartes Limit ablehnt](ServoProgrammer-de.md#ein-wert-den-ein-hartes-limit-ablehnt); [Servoprogrammierer: Ein Servo mit unbekanntem Layout](ServoProgrammer-de.md#ein-servo-mit-unbekanntem-layout)"
+
+[[problem]]
+id = "kp-leave"
+where = ["servo"]
+texts = ["KP_M_LEAVE_CUT", "KP_M_CYCLE_CUT", "KP_M_CYCLE_CUT_5V", "KP_M_CYCLE_CUT_NODE", "KP_M_CYCLED_NO_WAIT", "KP_M_LEAVE_SUPPLY"]
+
+[problem.en]
+title = "LEAVE on the servo programmer ends with a line about the supply cycle"
+see = "a line about the supply cycle, the wait before PWM or the PD mini stands after LEAVE, ABORT or STOP."
+why = "after a write, a restore or a pairing release, LEAVE cycles a controllable servo supply: the output is off for 1000ms, then on, and the written values act from this power-up. Then the line stays low for the time set in WAIT BEFORE PWM before PWM starts. A stop, ABORT or a supply that switches off cuts this wait."
+do = "find the line in the table and do what it says."
+do_table = [
+  ["Panel text", "Meaning and what to do"],
+  ["`LEAVE was interrupted before its wait ended: check the servo before you use it.`", "ABORT, STOP or a supply that went off ended the wait. The servo is out of programming mode. Check the servo before you use it."],
+  ["`The supply cycle was stopped and the PD mini is off: switch it on on SUPPLY.`", "The supply's output went off during the cycle, and the port is in PWM at once. Switch the PD mini on again on SUPPLY."],
+  ["`The supply cycle was stopped and PROG 5V is off: tap CONNECT to switch it on again.`", "The same on a port that runs from PROG 5V. Tap CONNECT to switch it on again."],
+  ["`The supply cycle was stopped and the servo node's rail is off: tap CONNECT again.`", "The same on a servo node's port. Tap CONNECT again."],
+  ["`WAIT BEFORE PWM did not act: update the IOmcu to use it.`", "The IOmcu firmware is older and has no wait after the cycle: the port is in PWM 1000ms after the supply reads on, whatever WAIT BEFORE PWM holds. Update the IOmcu to use the wait."],
+  ["`Leaving with a PD mini requires IOmcu firmware 0.17.0 or later.`", "The IOmcu firmware is older than 0.17.0 and a PD mini answers: the panel sends no LEAVE. The session stays. The second line reads `STOP ends the session and switches the supply off.`"],
+]
+more = "[Servo programmer: Leaving](ServoProgrammer.md#leaving)"
+
+[problem.de]
+title = "VERLASSEN im Servoprogrammierer endet mit einer Zeile zum Versorgungszyklus"
+see = "eine Zeile zum Versorgungszyklus, zum Warten vor PWM oder zum PD mini steht nach VERLASSEN, ABBRECHEN oder STOP."
+why = "nach einem Schreiben, Zurückspielen oder Lösen des Pairings schaltet VERLASSEN eine steuerbare Servoversorgung durch: Der Ausgang ist 1000ms aus, dann ein, und die geschriebenen Werte wirken ab diesem Einschalten. Danach bleibt die Leitung so lange tief, wie WARTEN VOR PWM einstellt, bevor PWM beginnt. Ein Stopp, ABBRECHEN oder eine Versorgung, die abschaltet, bricht diese Wartezeit ab."
+do = "suche die Zeile in der Tabelle und tu, was sie sagt."
+do_table = [
+  ["Text im Panel", "Bedeutung und was du tust"],
+  ["`VERLASSEN wurde vor dem Ende der Wartezeit unterbrochen: Prüfe das Servo vor dem Einsatz.`", "ABBRECHEN, STOP oder eine ausgefallene Versorgung beendete die Wartezeit. Das Servo ist aus dem Programmiermodus. Prüfe das Servo vor dem Einsatz."],
+  ["`Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.`", "Der Ausgang der Versorgung ging während des Zyklus aus, und der Port ist sofort in PWM. Schalte den PD mini auf SUPPLY wieder ein."],
+  ["`Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Tippe auf VERBINDEN, das schaltet ein.`", "Dasselbe an einem Port, der aus PROG 5V läuft. Tippe auf VERBINDEN, um es wieder einzuschalten."],
+  ["`Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Tippe auf VERBINDEN.`", "Dasselbe an einem Port des Servo Moduls. Tippe erneut auf VERBINDEN."],
+  ["`WARTEN VOR PWM wirkte nicht: Aktualisiere den IOmcu, um es zu nutzen.`", "Die Firmware des IOmcu ist älter und kennt kein Warten nach dem Zyklus: Der Port ist 1000ms nach dem Einschalten der Versorgung in PWM, was auch WARTEN VOR PWM hält. Aktualisiere den IOmcu, um das Warten zu nutzen."],
+  ["`Verlassen mit PD mini erfordert IOmcu-Firmware ab 0.17.0.`", "Die Firmware des IOmcu ist älter als 0.17.0 und ein PD mini antwortet: Das Panel sendet kein VERLASSEN. Die Sitzung bleibt. Die zweite Zeile lautet `STOP beendet die Sitzung und schaltet die Versorgung aus.`"],
+]
+more = "[Servoprogrammierer: Verlassen](ServoProgrammer-de.md#verlassen)"
+
+[[problem]]
+id = "kp-iomcu-answer"
+where = ["servo"]
+texts = ["KP_ST_DOWN", "KP_ST_NO_PAGE", "KP_ST_NO_OP", "KP_O_NACK", "KP_O_REFUSED", "KP_O_DROPPED", "KP_O_RESTARTED", "KP_M_SESSION_ENDED", "KP_M_UNKNOWN_CODE", "KP_M_TIMEOUT", "KP_O_NO_ANSWER"]
+
+[problem.en]
+title = "The servo programmer says that the IOmcu did not answer or cannot do a step"
+see = "a line on the KST page names the IOmcu, the CAN cable, an update or a code."
+why = "the panel and the IOmcu exchange one command and one answer per step. A command that is not taken, an answer that does not come, an IOmcu that is too old for the step and an answer this panel does not know each have a line."
+do = "find the line in the table and do what it says."
+do_table = [
+  ["Panel text", "Meaning and what to do"],
+  ["`The IOmcu does not answer: check its power and the CAN cable.`", "The IOmcu does not answer at the start of a step. Check its power and the CAN cable."],
+  ["`This IOmcu cannot program a servo yet.`", "The IOmcu has no servo programmer page. Update it. The second line reads `Update the IOmcu to version 0.17.0 or later.`"],
+  ["`This IOmcu cannot do this step yet: update it.`", "The IOmcu does not know this step. Update it."],
+  ["`The IOmcu did not take the command: try again (code 5).`", "The IOmcu refused the command. The number is the IOmcu's code. Try again."],
+  ["`The IOmcu cannot do this step now: LEAVE and CONNECT again.`", "The IOmcu refused the step with no message of its own. Tap LEAVE, then CONNECT."],
+  ["`Connection lost during the operation. Tap READ ALL.`", "The link broke during the operation. Tap READ ALL."],
+  ["`IOmcu restarted. CONNECT, then READ ALL.`", "The IOmcu started again: its session and backup are gone, the port is in PWM, and the servo was not led out of programming mode. The second line reads `Switch the servo supply off and on first.`"],
+  ["`The programming ended, the supply went off or the IOmcu restarted.`", "The port reads PWM after a read, a write or a read asked for, and no command of the programmer put it there. The values and the backup on the panel are gone. The second line reads `Switch the servo supply off and on, then CONNECT.`"],
+  ["`This panel does not know the IOmcu's answer: update the panel (code 255).`", "The IOmcu reported a result this panel has no line for. Update the panel."],
+  ["`No result from the IOmcu. Tap READ ALL.`", "No result of an operation came for 30s, or for 120s from its start. The operation is aborted. Tap READ ALL."],
+  ["`No response from the IOmcu. Tap READ ALL.`", "Three exchanges in a row stayed unanswered. Tap READ ALL."],
+]
+more = "[Servo programmer: Stops and losses](ServoProgrammer.md#stops-and-losses)"
+
+[problem.de]
+title = "Der Servoprogrammierer meldet, dass der IOmcu nicht antwortete oder einen Schritt nicht kann"
+see = "eine Zeile auf der Seite KST nennt den IOmcu, das CAN-Kabel, ein Update oder einen Code."
+why = "Panel und IOmcu tauschen je Schritt einen Befehl und eine Antwort. Ein Befehl, der nicht angenommen wird, eine Antwort, die ausbleibt, ein IOmcu, der für den Schritt zu alt ist, und eine Antwort, die dieses Panel nicht kennt, haben je eine Zeile."
+do = "suche die Zeile in der Tabelle und tu, was sie sagt."
+do_table = [
+  ["Text im Panel", "Bedeutung und was du tust"],
+  ["`Der IOmcu antwortet nicht: Prüfe seine Versorgung und das CAN-Kabel.`", "Der IOmcu antwortet zu Beginn eines Schritts nicht. Prüfe seine Versorgung und das CAN-Kabel."],
+  ["`Dieser IOmcu kann noch kein Servo programmieren.`", "Der IOmcu hat keine Seite für den Servoprogrammierer. Aktualisiere ihn. Die zweite Zeile lautet `Aktualisiere den IOmcu auf Version 0.17.0 oder neuer.`"],
+  ["`Dieser IOmcu kann diesen Schritt noch nicht: Aktualisiere ihn.`", "Der IOmcu kennt diesen Schritt nicht. Aktualisiere ihn."],
+  ["`Der IOmcu nahm den Befehl nicht an: Versuche es erneut (Code 5).`", "Der IOmcu lehnte den Befehl ab. Die Zahl ist der Code des IOmcu. Versuche es erneut."],
+  ["`Der IOmcu kann diesen Schritt gerade nicht: Tippe auf VERLASSEN, dann auf VERBINDEN.`", "Der IOmcu lehnte den Schritt ohne eigene Meldung ab. Tippe auf VERLASSEN, dann auf VERBINDEN."],
+  ["`Verbindung während des Vorgangs verloren. Tippe auf ALLES AUSLESEN.`", "Die Verbindung riss während des Vorgangs ab. Tippe auf ALLES AUSLESEN."],
+  ["`IOmcu neu gestartet. VERBINDEN, dann ALLES AUSLESEN.`", "Der IOmcu startete neu: Seine Sitzung und das Backup sind weg, der Port ist in PWM, und das Servo wurde nicht aus dem Programmiermodus geführt. Die zweite Zeile lautet `Schalte zuerst die Servoversorgung aus und wieder ein.`"],
+  ["`Das Programmieren endete, Versorgung aus oder IOmcu neu gestartet.`", "Der Port liest PWM nach einem Auslesen, einem Schreiben oder einem angeforderten Auslesen, und kein Befehl des Programmierers setzte ihn dorthin. Die Werte und das Backup im Panel sind weg. Die zweite Zeile lautet `Schalte die Servoversorgung aus und ein, dann VERBINDEN.`"],
+  ["`Dieses Panel kennt die Antwort des IOmcu nicht: Aktualisiere das Panel (Code 255).`", "Der IOmcu meldete ein Ergebnis, für das dieses Panel keine Zeile hat. Aktualisiere das Panel."],
+  ["`Kein Ergebnis vom IOmcu. Tippe auf ALLES AUSLESEN.`", "Kein Ergebnis eines Vorgangs kam in 30s oder in 120s ab seinem Start. Der Vorgang wird abgebrochen. Tippe auf ALLES AUSLESEN."],
+  ["`Keine Antwort vom IOmcu. Tippe auf ALLES AUSLESEN.`", "Drei Austausche hintereinander blieben unbeantwortet. Tippe auf ALLES AUSLESEN."],
+]
+more = "[Servoprogrammierer: Stopps und Ausfälle](ServoProgrammer-de.md#stopps-und-ausfälle)"
+
+[[problem]]
+id = "plane-batch-refused"
+where = ["servo"]
+texts = ["PB_NO_ONE", "PB_BUSY", "PB_NODE_OFF", "PB_NODE_OLD", "PB_NODE_AWAY", "PB_NODE_TAKEN", "PB_NODE_BOND", "PB_LOST", "PB_NOT_KEPT", "PB_UNSAVED_TITLE", "PB_BATCH_BAD"]
+
+[problem.en]
+title = "A batch for a plane does not start or says that a result is not saved"
+see = "a line on the BATCH pages names the servo node, the bench or the card. The batch does not start, or the last result is not on the card."
+why = "a batch is one run for every servo of the plane. A plane can stand on a servo node, which must be bound, linked and new enough. A run needs a bench that is not ARMED and not busy. Everything goes to the card after each servo."
+do = "find the line in the table and do what it says."
+do_table = [
+  ["Panel text", "Meaning and what to do"],
+  ["`NO SERVO OF THIS PLANE TAKES PART: GIVE IT ONE`", "START A NEW BATCH finds no servo of the plane that takes part."],
+  ["`THE BENCH IS BUSY: WAIT, OR SWITCH IT TO SAFE`", "The run's settings were refused because the bench is ARMED or busy."],
+  ["`THE PLANE'S SERVO NODE IS OFF OR NOT BOUND: LOOK AT WIRELESS`", "The plane stands on a servo node, and no node is bound, or it is off."],
+  ["`THE SERVO NODE'S FIRMWARE IS TOO OLD: UPDATE IT`", "The node's firmware is older than the batch needs."],
+  ["`THE SERVO NODE IS NOT LINKED: SWITCH IT ON`", "The node's link is not fresh."],
+  ["`ANOTHER PANEL OR PHONE HAS THE SERVO NODE: END ITS LINK FIRST`", "The node's link is held by another panel or a phone."],
+  ["`SERVO NODE NOT PAIRED. ON IT: RESTART, MENU, BOND, HOLD PAIR. HERE: HOLD Pair node ON WIRELESS`", "The node is linked and not paired."],
+  ["`NO SD CARD: THE LAST RESULT IS NOT SAVED. INSERT ONE`", "No card is in the slot while the last result stands."],
+  ["`THE LAST RESULT IS NOT SAVED: SAVE IT AGAIN BELOW`", "The save of the last result failed."],
+  ["`THE LAST RESULT IS NOT ON THE CARD`", "The title of the question when you leave the plane with a result that is not on the card. It reads below: `It stays with the plane in the panel until you save the plane or drop its changes. A restart loses it.`"],
+  ["`BATCH 3 DOES NOT READ. START A NEW ONE.`", "The file of the batch does not read."],
+]
+more = "[Planes: A plane on a servo node](Planes.md#a-plane-on-a-servo-node)"
+
+[problem.de]
+title = "Eine Serie für ein Modell startet nicht oder meldet ein ungespeichertes Ergebnis"
+see = "eine Zeile auf den Seiten SERIE nennt das Servo Modul, den Prüfstand oder die Karte. Die Serie startet nicht, oder das letzte Ergebnis ist nicht auf der Karte."
+why = "eine Serie ist ein Lauf für jedes Servo des Modells. Ein Modell kann auf einem Servo Modul stehen, das gebunden, verbunden und neu genug sein muss. Ein Lauf braucht einen Prüfstand, der nicht ARMED und nicht beschäftigt ist. Alles geht nach jedem Servo auf die Karte."
+do = "suche die Zeile in der Tabelle und tu, was sie sagt."
+do_table = [
+  ["Text im Panel", "Bedeutung und was du tust"],
+  ["`KEIN SERVO DIESES MODELLS MACHT MIT: GIB IHM EINES`", "NEUE SERIE STARTEN findet kein Servo des Modells, das mitmacht."],
+  ["`DER PRÜFSTAND IST BESCHÄFTIGT: WARTE ODER SCHALTE AUF SAFE`", "Die Werte des Laufs wurden abgelehnt, weil der Prüfstand ARMED oder beschäftigt ist."],
+  ["`SERVO MODUL DES MODELLS AUS ODER NICHT GEBUNDEN: SIEH AUF WIRELESS NACH`", "Das Modell steht auf einem Servo Modul, und es ist keines gebunden, oder es ist aus."],
+  ["`DIE FIRMWARE DES SERVO MODULS IST ZU ALT: AKTUALISIERE SIE`", "Die Firmware des Moduls ist älter, als die Serie braucht."],
+  ["`SERVO MODUL NICHT VERBUNDEN: SCHALTE ES EIN`", "Die Verbindung des Moduls ist nicht frisch."],
+  ["`EIN ANDERES PANEL ODER TELEFON HAT DAS SERVO MODUL: ERST DORT TRENNEN`", "Die Verbindung des Moduls hält ein anderes Panel oder ein Telefon."],
+  ["`SERVO MODUL NICHT GEKOPPELT. STARTE ES NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln`", "Das Modul ist verbunden und nicht gekoppelt."],
+  ["`KEINE SD-KARTE: DAS LETZTE ERGEBNIS IST NICHT GESPEICHERT. LEGE EINE EIN`", "Es steckt keine Karte, während das letzte Ergebnis ansteht."],
+  ["`DAS LETZTE ERGEBNIS IST NICHT GESPEICHERT: SPEICHERE ES UNTEN`", "Das Speichern des letzten Ergebnisses scheiterte."],
+  ["`DAS LETZTE ERGEBNIS IST NICHT AUF DER KARTE`", "Der Titel der Frage, wenn du das Modell mit einem Ergebnis verlässt, das nicht auf der Karte ist. Darunter steht: `Es bleibt mit dem Modell im Panel, bis du das Modell speicherst oder die Änderungen verwirfst. Ein Neustart verliert es.`"],
+  ["`SERIE 3 IST NICHT LESBAR. STARTE EINE NEUE.`", "Die Datei der Serie ist nicht lesbar."],
+]
+more = "[Modelle: Ein Modell am Servo Modul](Planes-de.md#ein-modell-am-servo-modul)"

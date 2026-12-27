@@ -1,5 +1,5 @@
 /**
- * @file servo_run_fine.c
+ * @file
  * @brief FINE CENTER between LIMIT RUN's shell and the bench: what its gate
  *        adds, the programmer's answers, the record of the old center, and
  *        the caller's taps (servo_run.h).
@@ -14,6 +14,7 @@
 
 #include "kst_panel.h"
 #include "kst_prog.h"
+#include "link_pages_prog.h"
 #include "port_name.h"
 #include "port_ref.h"
 #include "prog_choice.h"

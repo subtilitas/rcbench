@@ -1,7 +1,8 @@
-/*
- * The ANGLE node's deflection maths (shared/bench/hinge.c), with its
- * calibration (shared/bench/acc_cal.c) and the QMI8658's FIFO parse
- * (shared/sense/qmi8658.c) in front of it.
+/**
+ * @file
+ * @brief The ANGLE node's deflection maths (shared/bench/hinge.c), with its
+ *         calibration (shared/bench/acc_cal.c) and the QMI8658's FIFO parse
+ *         (shared/sense/qmi8658.c) in front of it.
  *
  * Gravity in the board's frame is made here by rotation matrices, not by
  * the formulas under test: the board tilted so its hinge rises by an

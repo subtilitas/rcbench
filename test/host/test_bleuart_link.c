@@ -1,8 +1,9 @@
-/*
- * The BLE central of protocols/bleuart (bleuart.c) against the scripted
- * peer of test/host/ble_sim.h: the write path, the sensors it refuses, the
- * link's end in every state, reconnect, scans beside a connect, OFF, late
- * answers and the bound address.
+/**
+ * @file
+ * @brief The BLE central of protocols/bleuart (bleuart.c) against the scripted
+ *         peer of test/host/ble_sim.h: the write path, the sensors it refuses,
+ *         the link's end in every state, reconnect, scans beside a connect,
+ *         OFF, late answers and the bound address.
  *
  * Under test: a command with response and without; the refusals of
  * bleu_send(); a device without the service, without 8841's write, without

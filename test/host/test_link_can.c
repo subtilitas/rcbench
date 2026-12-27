@@ -1,8 +1,12 @@
-/*
- * The page protocol carried on CAN (Controller Area Network) identifiers.
+/**
+ * @file
+ * @brief The page protocol carried on CAN (Controller Area Network)
+ *         identifiers.
+ *
  * Three properties: a read fits entirely in its identifier, frames describe
  * themselves so nothing is reassembled, and the arbitration order puts
  * stopping the bench ahead of reading it.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -11,7 +15,10 @@
 #include "greatest.h"
 
 #include "link_can.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_bench.h"
+#include "link_pages_status.h"
 
 static link_msg_t msg(uint8_t op, uint8_t page, uint8_t offset, uint8_t count)
 {

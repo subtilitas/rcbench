@@ -14,7 +14,7 @@
 #include <stdatomic.h>
 
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_pages_sbus.h"
 #include "out_bind.h"
 #include "outputs.h"
 #include "panel_bench.h"

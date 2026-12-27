@@ -1,5 +1,5 @@
 /**
- * @file panel_bal.c
+ * @file
  * @brief The balance node on the panel (panel_bal.h).
  *
  * The `blec` task runs it every 5ms beside the IMU and the Dial: the
@@ -144,7 +144,7 @@ static void post_cfg(void)
 /**
  * @brief One command of SETUP, with its console line.
  * @param cmd The command.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void run_command(const bal_cmd_t *cmd, uint32_t now)
 {
@@ -236,7 +236,7 @@ bool panel_bal_blec_step(uint32_t now, bleu_act_t *out)
  * @brief The console's counters line, every 5s while linked: reports in
  *        the period, reports lost by their seq, packets that were no
  *        report, CONTROL writes and refusals, the cell.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void log_counters(uint32_t now)
 {

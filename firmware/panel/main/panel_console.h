@@ -1,5 +1,5 @@
 /**
- * @file panel_console.h
+ * @file
  * @brief The RCBENCH_PANEL_CONSOLE build: the IOmcu's bench console on the
  *        panel's serial port, over the CONSOLE page (docs/BenchConsole.md).
  *

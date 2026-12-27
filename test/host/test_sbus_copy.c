@@ -1,10 +1,13 @@
-/*
- * A PWM output that copies one channel of an S.BUS line: a PWM slot of one
- * channel on a bank channel the S.BUS slot renders.  The pin carries the
- * pulse the frame carries for that channel (outputs_pulse_us(), through the
- * channel's endpoints and slew), and stops with the bus: SAFE, a disarm, an
- * error (outputs_all_off()) and a lost heartbeat leave no pulse and no
- * frame.
+/**
+ * @file
+ * @brief A PWM output that copies one channel of an S.BUS line: a PWM slot of
+ *         one channel on a bank channel the S.BUS slot renders.
+ *
+ * The pin carries the pulse the frame carries for that channel
+ * (outputs_pulse_us(), through the channel's endpoints and slew), and stops
+ * with the bus: SAFE, a disarm, an error (outputs_all_off()) and a lost
+ * heartbeat leave no pulse and no frame.
+ *
  *
  * Asserted for each of the 8 channels, on the encoded frame the S.BUS pin
  * takes and the pulse the PWM pin is told: sbus_from_us(SBUS_SCALE_FUTABA, pulse) is the
@@ -22,7 +25,6 @@
 
 #include "dshot.h"
 #include "link_msg.h"
-#include "link_pages.h"
 #include "out_render.h"
 #include "outputs.h"
 #include "outputs_pages.h"

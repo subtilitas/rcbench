@@ -1,5 +1,5 @@
 /**
- * @file servo_node_runs.c
+ * @file
  * @brief LIMIT RUN and RUDDER AUTO with a servo node port as the SERVO
  *        screen's target, and TEST's hand-over to SERVO NODE > TEST.
  *
@@ -36,7 +36,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 #include "port_ref.h"
 #include "prog_node.h"
 #include "rsn9_pins.h"
@@ -86,7 +86,7 @@ static void io_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t a,
     srvn_screen_ask(kind, on, a, b);
 }
 
-/** @brief The guard, its io set once. @return It. */
+/** @brief The guard, its io set once. @return The guard, never NULL. */
 static snr_t *guard(void)
 {
     if (!nr.ready) {
@@ -149,8 +149,8 @@ bool nr_on(void)
  *         `rio` task before they count as stale, ms. */
 #define NR_SNAP_YOUNG_MS (RIO_SNAP_STALE_MS - 1000u)
 
-/** @brief Whether the node's pages were read that short ago.  @return true
- *         then */
+/** @brief Whether the node's pages were read that short ago.
+ *  @return true when the node's pages were read that short ago */
 static bool nr_snap_young(void)
 {
     const rio_snap_t *snap = servo_node_drive_snap();
@@ -206,7 +206,7 @@ void nr_times(uint32_t *bench_ms, uint32_t *stale_ms)
 /**
  * @brief What the guard watches now: the view, the sessions cut, and
  *        whether the run's steps expect the node ARMED.
- * @return It.
+ * @return The guard's input for this pass.
  */
 static snr_in_t in_now(void)
 {

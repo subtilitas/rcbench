@@ -1,5 +1,5 @@
 /**
- * @file test_logview_preset.c
+ * @file
  * @brief LOGS' routes with the presets (log_preset.h): OPEN on a file the
  *        bench wrote goes to the plot with the preset's columns; a foreign
  *        CSV and a run's name over columns no preset knows go to the import

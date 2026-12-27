@@ -1,5 +1,5 @@
 /**
- * @file test_servo_name.c
+ * @file
  * @brief The names of a labelled servo's files (servo_name.h): every kind's
  *        name built and read back at 000 and 999, names that are no run
  *        (_1000, _99, a trailing .bak, another file of the folder), any

@@ -123,12 +123,12 @@
           "title": { "en": "The stop button: what to check", "de": "Der Not-Aus-Taster: was zu prüfen ist" },
           "items": [
             {
-              "en": "The same as in the original: the button latches and sits in the heartbeat wire, between IO28 of the panel and GPIO 3 of the IOmcu. Pressed, it opens the wire. After 150ms without a heartbeat edge the IOmcu switches its outputs to SAFE and the output of the PD mini off. The button breaks no power line.",
-              "de": "Wie beim Original: Der Taster rastet und sitzt in der Heartbeat-Leitung, zwischen IO28 des Panels und GPIO 3 des IOmcu. Gedrückt öffnet er die Leitung. Nach 150ms ohne Heartbeat-Flanke schaltet der IOmcu seine Ausgänge auf SAFE und den Ausgang des PD mini aus. Der Taster trennt keine Versorgungsleitung."
+              "en": "The same as in the original: the button latches and sits in the heartbeat wire, between IO28 of the panel and GPIO 3 of the IOmcu. A press opens the wire. After 150ms without a heartbeat edge the IOmcu switches its outputs to SAFE and the output of the PD mini off. The button breaks no power line.",
+              "de": "Wie beim Original: Der Taster rastet und sitzt in der Heartbeat-Leitung, zwischen IO28 des Panels und GPIO 3 des IOmcu. Ein Druck öffnet die Leitung. Nach 150ms ohne Heartbeat-Flanke schaltet der IOmcu seine Ausgänge auf SAFE und den Ausgang des PD mini aus. Der Taster trennt keine Versorgungsleitung."
             },
             {
-              "en": "The button needs an NC (normally closed) contact: closed while released, open while pressed. A button with only an NO (normally open) contact does not fit. The contact of the button linked above is not known here. Measure it before you solder: near 0Ω released, open when pressed.",
-              "de": "Der Taster braucht einen Öffner (NC): geschlossen, solange er nicht gedrückt ist, offen, wenn er gedrückt ist. Ein Taster nur mit Schließer (NO) passt nicht. Der Kontakt des oben verlinkten Tasters ist hier nicht bekannt. Miss ihn vor dem Löten: nahe 0Ω in Ruhe, offen, wenn er gedrückt ist."
+              "en": "The button needs an NC (normally closed) contact: closed while released, open while pressed. A button with only an NO (normally open) contact does not fit. The button linked above, measured by dschmibee: one press closes its contact and latches, the next press opens it. It works with the contact closed while the bench runs: a press opens the wire. A second press closes it again. The outputs stay off until you switch to ARMED anew, but press it once only, then look.",
+              "de": "Der Taster braucht einen Öffner (NC): geschlossen, solange er nicht gedrückt ist, offen, wenn er gedrückt ist. Ein Taster nur mit Schließer (NO) passt nicht. Der oben verlinkte Taster, gemessen von dschmibee: Ein Druck schließt den Kontakt und rastet, der nächste öffnet ihn. Er passt, wenn der Kontakt im Betrieb der Bench geschlossen ist: Ein Druck öffnet die Leitung. Ein zweiter Druck schließt sie wieder. Die Ausgänge bleiben aus, bis du neu auf ARMED schaltest, aber drücke nur einmal, dann sieh nach."
             },
             {
               "en": "The wall is 3.0mm thick. The thread of the button has to be long enough for the wall and the nut.",

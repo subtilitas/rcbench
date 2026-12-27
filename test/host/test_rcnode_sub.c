@@ -1,7 +1,8 @@
-/*
- * The servo node's throttle and page subscriptions on the air
- * (protocols/rcnode/rcnode_sub.c): RCNODE_OP_SRV_THR, RCNODE_OP_SRV_SUB
- * and RCNODE_T_SRV_PAGE.
+/**
+ * @file
+ * @brief The servo node's throttle and page subscriptions on the air
+ *         (protocols/rcnode/rcnode_sub.c): RCNODE_OP_SRV_THR, RCNODE_OP_SRV_SUB
+ *         and RCNODE_T_SRV_PAGE.
  *
  * The failures this is about: a THROTTLE over 10000 or with no channel or
  * a channel past S9 that reaches the node; slot 4, 0 or 33 registers, a

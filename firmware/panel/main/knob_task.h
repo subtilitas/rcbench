@@ -1,5 +1,5 @@
 /**
- * @file knob_task.h
+ * @file
  * @brief The rotary knob's reader: an MT6701 at 0x06 on an I2C
  *        (Inter-Integrated Circuit) bus of its own (BOARD_KNOB_PIN_SDA,
  *        BOARD_KNOB_PIN_SCL), polled from a task of its own.

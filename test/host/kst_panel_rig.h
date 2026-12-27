@@ -1,10 +1,14 @@
-/*
- * The bench the overlay suites run on: a canvas, the overlay open with the
- * link down or on the SERVO screen, touches and ticks fed through either,
- * the helpers that drive a connection, an edit, a write, the file list and
- * the keyboards, and the readers of what the overlay shows.  The servo, the
- * IOmcu's port, the link dispatch and the panel's link module are
- * kst_rig.h.
+/**
+ * @file
+ * @brief The bench the overlay suites run on: a canvas, the overlay open with
+ *         the link down or on the SERVO screen, touches and ticks fed through
+ *         either, the helpers that drive a connection, an edit, a write, the
+ *         file list and the keyboards, and the readers of what the overlay
+ *         shows.
+ *
+ * The servo, the IOmcu's port, the link dispatch and the panel's link module
+ * are kst_rig.h.
+ *
  *
  * For test_kst_panel.c and test_kst_panel_*.c.
  *
@@ -22,7 +26,8 @@
 #include "kst_panel.h"
 #include "kst_reg.h"
 #include "kst_rig.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
+#include "link_version.h"
 #include "pdmini.h"
 #include "sense_link.h"
 #include "servo_limrun.h"

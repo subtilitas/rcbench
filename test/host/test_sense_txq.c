@@ -1,6 +1,8 @@
-/*
- * The sensor bus on the I2C transaction queue (shared/sense/sense_txq.c),
- * over the modelled bus of i2c_txq_model.c, through sense_txq_rig.h.
+/**
+ * @file
+ * @brief The sensor bus on the I2C transaction queue
+ *         (shared/sense/sense_txq.c), over the modelled bus of i2c_txq_model.c,
+ *         through sense_txq_rig.h.
  *
  * Under test:
  *  - a read: its bytes, its end stamped on the queue's clock, the wait;

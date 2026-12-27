@@ -1,7 +1,9 @@
-/*
- * The control task's drain (firmware/panel/main/panel_arm.c, the panel's own
- * code) and the target a SERVO command was pressed for: the queue, the judge
- * and what reaches servo_link_apply(), here a count of its calls.
+/**
+ * @file
+ * @brief The control task's drain (firmware/panel/main/panel_arm.c, the panel's
+ *         own code) and the target a SERVO command was pressed for: the queue,
+ *         the judge and what reaches servo_link_apply(), here a count of its
+ *         calls.
  *
  * Cases:
  * - a_command_with_the_target_unchanged_is_carried_out_in_the_same_pass
@@ -24,7 +26,7 @@
 #include "control_aim.h"
 #include "esp_timer.h"
 #include "freertos/queue.h"
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "link_port.h"
 #include "panel.h"
 #include "panel_arm.h"

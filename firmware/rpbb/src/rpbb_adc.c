@@ -1,5 +1,5 @@
 /**
- * @file rpbb_adc.c
+ * @file
  * @brief On-chip ADC sequence by DMA (rpbb_adc.h).
  *
  * SPDX-License-Identifier: MIT

@@ -1,5 +1,5 @@
 /**
- * @file supply_screen.c
+ * @file
  * @brief The SUPPLY screen.  See supply_screen.h.  This file holds the
  *        state, the commands and the screen's interface; supply_events.c
  *        takes the touch events and frames, supply_draw.c draws, and
@@ -1130,6 +1130,7 @@ static const ui_screen_t k_screen = {
     .safe_at = sup_safe_at,
     .help_count = supply_help_count,
     .help_page  = supply_help_page,
+    .invalidate = supply_invalidate,
 };
 
 const ui_screen_t *supply_screen(void) { return &k_screen; }

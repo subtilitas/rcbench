@@ -4,34 +4,52 @@
 /** A text, [English, German]. */
 export type Words = readonly [string, string];
 
-/** The newest formats read, a file's most bytes, and the rest up to which currents are compared, mA. */
+/** The newest format of a plane file that the page reads. */
 export const PLANE_FORMAT = 1;
+/** The newest format of a batch file that the page reads. */
 export const BATCH_FORMAT = 3;
+/** The most bytes of a plane file the page reads. */
 export const PLANE_MAX = 4096;
+/** The most bytes of a batch file the page reads. */
 export const BATCH_MAX = 6144;
+/** The rest current in mA up to which the currents of two runs are compared. */
 export const REST_MA = 200;
 
-/** Line 1 of each file, without the format's number. */
+/** Line 1 of a plane file without the number of the format. */
 export const PLANE_HEAD = 'rcbench plane, format ';
+/** Line 1 of a batch file without the number of the format. */
 export const BATCH_HEAD = 'rcbench batch, format ';
 
-/** The heads of the tables. */
+/** The head of the table of the groups in a plane file. */
 export const GROUP_COLUMNS = 'group,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,length_mm';
+/** The head of the table of the positions in a plane file. */
 export const PLANE_COLUMNS = 'position,name,servo,port,supply_v,axis,sign,at_1000us,state,run';
+/** The head of the rows of a batch file in format 1. */
 export const BATCH_COLUMNS_1 = 'position,servo,port,state,reason,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,throw_1000us_deg,throw_2000us_deg,end_1000us_us,end_2000us_us,binds,bind_1000us_us,bind_2000us_us,idle_ma,peak_ma,maker,family,model,serial,value_1,value_2,neutral_dus,lower_dus,upper_dus,reversed,drive,run';
+/** The head of the rows of a batch file in format 2. */
 export const BATCH_COLUMNS_2 = 'position,servo,port,state,reason,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,throw_1000us_deg,throw_2000us_deg,end_1000us_us,end_2000us_us,binds,bind_1000us_us,bind_2000us_us,idle_ma,peak_ma,maker,family,model,serial,value_1,value_2,neutral_dus,lower_dus,upper_dus,reversed,drive,run,line_deg,travel_ms,hold_ma,free_1000us_ma,free_2000us_ma,way_1000us,current_of,supply_v,restore_1,restore_2';
+/** The head of the rows of a batch file in format 3. */
 export const BATCH_COLUMNS = 'position,servo,port,state,reason,up_left_deg,down_right_deg,reserve_pct,tolerance_deg,throw_1000us_deg,throw_2000us_deg,end_1000us_us,end_2000us_us,binds,bind_1000us_us,bind_2000us_us,idle_ma,peak_ma,maker,family,model,serial,value_1,value_2,neutral_dus,lower_dus,upper_dus,reversed,drive,run,line_deg,travel_ms,hold_ma,free_1000us_ma,free_2000us_ma,way_1000us,current_of,supply_v,restore_1,restore_2,left_1000us_pct,left_2000us_pct,center,neutral_was_dus';
 
-/** The words of the files, each at its number. */
+/** The words of the types of a plane, by their number. */
 export const TYPES = ['glider', 'aerobatics', 'motor', 'delta', 'helicopter', 'servos'] as const;
+/** The words of the counts a plane asks for, by their number. */
 export const ASKS = ['ailerons', 'flaps', 'airbrakes', 'tail', 'elevators', 'rudders', 'elevons', 'swash', 'tail_rotor', 'servos', 'others'] as const;
+/** The words of the tail forms, by their number. */
 export const TAILS = ['cross', 't', 'v'] as const;
+/** The words of the targets a batch runs on, by their number. */
 export const TARGETS = ['bench', 'node'] as const;
+/** The words of the runs a batch row names, by their number. */
 export const RUNS = ['none', 'rudder_auto', 'limit_run', 'test'] as const;
+/** The words of the result of a row, by their number. */
 export const STATES = ['open', 'passed', 'failed', 'skipped', 'free', 'binds'] as const;
+/** The words of the pulse ranges, by their number. */
 export const PULSES = ['standard', 'narrow_760', 'wide'] as const;
+/** The words of the ends that bind, by their number. */
 export const BOUND = ['', 'none', '1000us', '2000us', 'both'] as const;
+/** The words of the makers and servo families, by their number. */
 export const MAKERS = ['', 'kst', 'hitec_d', 'hitec_c', 'other'] as const;
+/** The words of the center a row was set to, by their number. */
 export const CENTERS = ['', 'straight', 'set'] as const;
 
 /** The least and the most of each count, by type and by ASKS; null for one the type does not have. */
@@ -50,6 +68,7 @@ export interface Position {
   key: string; ask: number; nth: number; right: boolean; mate: number; group: string;
   one: Words; many: Words; pair: readonly [Words, Words] | null;
 }
+/** Every position of a plane, in the order of the C table. */
 export const POSITIONS: readonly Position[] = [
   { key: 'aileron_l1', ask: 0, nth: 1, right: false, mate: 9, group: 'ailerons',
     one: ['AILERON LEFT', 'QUERRUDER LINKS'], many: ['AILERON LEFT OUTER', 'QUERRUDER LINKS AUSSEN'],

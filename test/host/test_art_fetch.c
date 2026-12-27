@@ -1,5 +1,6 @@
-/*
- * The order of the transactions that fetch a board's drawing.
+/**
+ * @file
+ * @brief The order of the transactions that fetch a board's drawing.
  *
  * On the panel this runs in the task that beats the safety line, so it can
  * never be tested there. Here the far end is memory and the link is a
@@ -22,7 +23,8 @@
 #include "drawing_fixture.h"
 #include "link_crc.h"
 #include "link_drawing.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_artwork.h"
 
 /* A drawing of 4 pads and 30 shapes, 408 bytes: six full blocks of 62
  * and a part one. */

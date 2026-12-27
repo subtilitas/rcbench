@@ -1,5 +1,5 @@
 /**
- * @file test_files_edit.c
+ * @file
  * @brief The text editor on FILES' viewer: EDIT, the keys into the text,
  *        the cursor, the limits of the text, and the question over unsaved
  *        changes on every way out: the home tag, LOGS' opener, another

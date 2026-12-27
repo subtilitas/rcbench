@@ -1,5 +1,5 @@
 /**
- * @file node_srv_rst.c
+ * @file
  * @brief The servo node's RESTART in the control task (node_srv_rst.h).
  *
  * SPDX-License-Identifier: MIT

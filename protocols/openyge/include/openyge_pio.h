@@ -1,5 +1,5 @@
 /**
- * @file openyge_pio.h
+ * @file
  * @brief The numbers and words the PIO (programmable input/output) pin driver
  *        of programming for YGE ESCs works with.
  *

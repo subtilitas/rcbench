@@ -1,5 +1,5 @@
 /**
- * @file plane_batch_node_rig.h
+ * @file
  * @brief A plane on an RSN9 for the suites of a whole batch: a KST servo with
  *        its own registers behind each of up to 9 ports of the node of
  *        servo_run_prep_rig.h, the angle node beside it, the card in memory,

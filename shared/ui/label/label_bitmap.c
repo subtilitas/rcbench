@@ -28,7 +28,7 @@ const label_geom_t label_geom_t50m = {
 /**
  * @brief The geometry a bitmap or a caller names.
  * @param g  the geometry, NULL the T50M Pro's
- * @return it
+ * @return @p g, or the T50M's for NULL
  */
 static const label_geom_t *geom_of(const label_geom_t *g)
 {

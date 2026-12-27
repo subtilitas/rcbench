@@ -1,5 +1,6 @@
-/*
- * The TONE link page at the IOmcu (shared/outputs/tone_page.c).
+/**
+ * @file
+ * @brief The TONE link page at the IOmcu (shared/outputs/tone_page.c).
  *
  * Under test: the set-up as a page starts; every value held to its range
  * at both ends, whether the tap is enabled or not; the combinations the
@@ -23,7 +24,8 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_tone.h"
 #include "outputs.h"
 #include "tone_page.h"
 

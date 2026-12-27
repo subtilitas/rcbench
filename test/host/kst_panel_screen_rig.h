@@ -1,5 +1,5 @@
 /**
- * @file kst_panel_screen_rig.h
+ * @file
  * @brief The programmer overlay's cases as test_kst_panel.c and
  * test_kst_panel_*.c share them: the SERVO tab's status line, the MORE
  * entry and the digits of a typed value, on top of kst_panel_rig.h.

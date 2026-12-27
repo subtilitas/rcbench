@@ -1,5 +1,5 @@
 /**
- * @file test_log_sweep.c
+ * @file
  * @brief A SERVO run against its pulse (log_sweep.h): the rising and the
  *        falling rows and the period, of a triangle, a sine and a square
  *        sweep the bench's curve drives servo_sim's servo through and the

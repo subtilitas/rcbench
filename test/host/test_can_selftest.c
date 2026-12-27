@@ -1,6 +1,7 @@
-/*
- * The CAN (Controller Area Network) echo self-test, run against a simulated
- * bus that can lose, delay, corrupt and reorder.
+/**
+ * @file
+ * @brief The CAN (Controller Area Network) echo self-test, run against a
+ *         simulated bus that can lose, delay, corrupt and reorder.
  *
  * Both ends are here, talking to each other through a bus this file controls,
  * so every fault a bring-up can meet is constructed rather than waited for.
@@ -14,7 +15,8 @@
 #include "tick_wrap.h"
 
 #include "can_selftest.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
 #include "supply_page.h"
 
 /* A bus with faults in it.  Frames go in one end and come out the other,

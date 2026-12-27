@@ -1,5 +1,5 @@
 /**
- * @file rxu_ring.c
+ * @file
  * @brief The reader of the receiver line's DMA ring; see rxu_ring.h.
  *
  * SPDX-License-Identifier: MIT

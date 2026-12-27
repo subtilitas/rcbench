@@ -1,5 +1,5 @@
 /**
- * @file test_prn_ble.c
+ * @file
  * @brief A printer file's Bluetooth LE side (shared/ui/label/prn_ble.c): the
  *        profile a parsed file asks for, and the scan over several files.
  *

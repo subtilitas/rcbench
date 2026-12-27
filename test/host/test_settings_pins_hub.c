@@ -1,8 +1,10 @@
-/*
- * The sensor bus pins, the PD mini's pins and the hub of tiles.
+/**
+ * @file
+ * @brief The sensor bus pins, the PD mini's pins and the hub of tiles.
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_sense.h"
 #include "settings_rig.h"
 
 /* ------------------------------------------------ the sensor bus's pins */

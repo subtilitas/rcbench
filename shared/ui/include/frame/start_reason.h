@@ -149,7 +149,7 @@ void start_keep_clear(start_keep_t *k);
  * @param waiting    The start's alert is still to be shown.
  * @param on_splash  The splash shows.
  * @param showing    ui_router_alert_number(): 0 with no alert on the band.
- * @return true when it does.
+ * @return true when the alert found at the start goes to the band now.
  */
 bool start_alert_due(bool waiting, bool on_splash, uint32_t showing);
 

@@ -1,5 +1,5 @@
 /**
- * @file node_srv_bind.c
+ * @file
  * @brief The servo node's reading of the bank's bindings (node_srv_bind.h).
  *
  * SPDX-License-Identifier: MIT
@@ -8,7 +8,8 @@
 
 #include <stdio.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "node_srv_policy.h"
 #include "node_srv_poll.h"
 #include "rsn9_pins.h"

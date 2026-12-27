@@ -1,7 +1,9 @@
-/*
- * The HITEC page's hold of the SUPPLY page (shared/outputs/hitec_port.c,
- * protocol 4.29): held in every state from the OPEN that takes the port to
- * the CLOSE that gives it back, and released by every way the port ends.
+/**
+ * @file
+ * @brief The HITEC page's hold of the SUPPLY page (shared/outputs/hitec_port.c,
+ *         protocol 4.29): held in every state from the OPEN that takes the port
+ *         to the CLOSE that gives it back, and released by every way the port
+ *         ends.
  *
  * The SUPPLY page is the real one (shared/outputs/supply_page.c), told of
  * the hold as the IOmcu tells it (firmware/iomcu/src/iomcu_ports.c,
@@ -20,6 +22,10 @@
 #include "hitec_port_rig.h"
 
 #include "link_msg.h"
+#include "link_pages_hitec.h"
+#include "link_pages_prog.h"
+#include "link_pages_supply.h"
+#include "link_version.h"
 #include "outputs.h"
 #include "supply_page.h"
 

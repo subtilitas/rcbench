@@ -1,8 +1,9 @@
-/*
- * AUTO end points (servo_rudder_auto.h) on the IMU through its low-pass
- * (imu.h): the surface of servo_rauto_rig.h read by an imu_t at 10Hz, the
- * run fed the filtered angle, the IMU's still time and the settle
- * allowance imu_filter_settle_ms() gives.
+/**
+ * @file
+ * @brief AUTO end points (servo_rudder_auto.h) on the IMU through its low-pass
+ *         (imu.h): the surface of servo_rauto_rig.h read by an imu_t at 10Hz,
+ *         the run fed the filtered angle, the IMU's still time and the settle
+ *         allowance imu_filter_settle_ms() gives.
  *
  * The failures this is about: a run that takes an angle the filter has
  * not settled to, and so programs an end point off by the lag; a run

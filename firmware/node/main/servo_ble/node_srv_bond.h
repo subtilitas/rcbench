@@ -1,5 +1,5 @@
 /**
- * @file node_srv_bond.h
+ * @file
  * @brief The servo node's Bluetooth LE bond: which CONTROL writes a
  *        central may send by its link's security and APP MODE, and the
  *        pairing window the node's own screen opens.  Pure C, under the
@@ -165,7 +165,7 @@ bool nbd_should_secure(bool stored, bool encrypted);
  * @brief Whether a link is a bond: encrypted, authenticated, bonded and
  *        a key of NBD_KEY_BYTES.
  * @param s The link's security; NULL is none.
- * @return true when it is.
+ * @return true when a link is a bond.
  */
 bool nbd_bonded(const nbd_sec_t *s);
 
@@ -189,7 +189,7 @@ void nbd_init(nbd_pair_t *p);
  * @brief The 2s hold on PAIR: the window opens, or opens again for its
  *        full time.  Refused while a comparison runs.
  * @param p      The window.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when it opened.
  */
 bool nbd_open(nbd_pair_t *p, uint32_t now_ms);
@@ -197,7 +197,7 @@ bool nbd_open(nbd_pair_t *p, uint32_t now_ms);
 /**
  * @brief Whether a Pairing Request is taken now: OPEN, COMPARE or WAIT.
  * @param p The window.
- * @return true when it is.
+ * @return true when a Pairing Request is taken now.
  */
 bool nbd_takes(const nbd_pair_t *p);
 
@@ -213,7 +213,7 @@ uint8_t nbd_sec_lvl(const nbd_pair_t *p);
  * @brief The number to compare arrived.
  * @param p      The window.
  * @param num    The number, 0 to 999,999.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return NBD_ANS_NONE when it shows and the operator decides;
  *         NBD_ANS_NO when the window is not open.
  */
@@ -222,7 +222,7 @@ nbd_ans_t nbd_number(nbd_pair_t *p, uint32_t num, uint32_t now_ms);
 /**
  * @brief The 2s hold on SAME NUMBER.
  * @param p      The window.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return NBD_ANS_YES in COMPARE, else NBD_ANS_NONE.
  */
 nbd_ans_t nbd_confirm(nbd_pair_t *p, uint32_t now_ms);
@@ -230,7 +230,7 @@ nbd_ans_t nbd_confirm(nbd_pair_t *p, uint32_t now_ms);
 /**
  * @brief The tap on NO.
  * @param p      The window.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return NBD_ANS_NO in COMPARE, else NBD_ANS_NONE.
  */
 nbd_ans_t nbd_refuse(nbd_pair_t *p, uint32_t now_ms);
@@ -238,7 +238,7 @@ nbd_ans_t nbd_refuse(nbd_pair_t *p, uint32_t now_ms);
 /**
  * @brief The clock: the window's, the comparison's and the notes' ends.
  * @param p      The window.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return NBD_ANS_NO when the comparison ran out, else NBD_ANS_NONE.
  */
 nbd_ans_t nbd_step(nbd_pair_t *p, uint32_t now_ms);
@@ -248,7 +248,7 @@ nbd_ans_t nbd_step(nbd_pair_t *p, uint32_t now_ms);
  * @param p      The window.
  * @param status 0 for success, else the host's error.
  * @param s      The link's security after it.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return NBD_R_DROP for a link encrypted without a bond; NBD_R_KEEP
  *         otherwise.
  */
@@ -258,14 +258,14 @@ nbd_res_t nbd_result(nbd_pair_t *p, int status, const nbd_sec_t *s,
 /**
  * @brief The link ended: a comparison or a wait fails.
  * @param p      The window.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void nbd_link_end(nbd_pair_t *p, uint32_t now_ms);
 
 /**
  * @brief A pairing was refused because the store is full.
  * @param p      The window.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void nbd_full(nbd_pair_t *p, uint32_t now_ms);
 
@@ -281,7 +281,7 @@ bool nbd_repeat(const nbd_pair_t *p);
 /**
  * @brief The seconds the window or the comparison has left, rounded up.
  * @param p      The window.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return 0 to 30; 0 in the other states.
  */
 uint8_t nbd_secs_left(const nbd_pair_t *p, uint32_t now_ms);

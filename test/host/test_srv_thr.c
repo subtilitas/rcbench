@@ -1,8 +1,10 @@
-/*
- * The panel's THROTTLE and BENCH subscription to the servo node
- * (shared/ui/node_link/srv_thr.c) through its controller (srv_node.c) on the
- * scripted node of srv_rig.h, and the panel's writes judged by the node's
- * own throttle rules (firmware/node/main/servo_ble/node_srv_thr.c, node_srv_policy.c).
+/**
+ * @file
+ * @brief The panel's THROTTLE and BENCH subscription to the servo node
+ *         (shared/ui/node_link/srv_thr.c) through its controller (srv_node.c)
+ *         on the scripted node of srv_rig.h, and the panel's writes judged by
+ *         the node's own throttle rules
+ *         (firmware/node/main/servo_ble/node_srv_thr.c, node_srv_policy.c).
  *
  * The failures this is about: a THROTTLE that goes before the run drives
  * or more than 50ms apart while it does; a seq that does not wrap 255 to
@@ -18,8 +20,12 @@
 #include "srv_rig.h"
 
 #include "heartbeat.h"
+#include "link_page_ids.h"
+#include "link_pages_bench.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
 #include "link_pages_sense.h"
-#include "link_pages.h"
 #include "node_srv_bind.h"
 #include "node_srv_policy.h"
 #include "node_srv_poll.h"

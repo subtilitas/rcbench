@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_fine.c
+ * @file
  * @brief FINE CENTER in a whole batch on a simulated plane
  *        (plane_batch_run_rig.h), by holds and taps on the PLANE screen.
  *

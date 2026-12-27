@@ -29,6 +29,7 @@ import sys
 
 import gen_log_presets as base
 from c_tables import TableError
+from lib.tsdoc import annotate
 
 PLANE = base.ROOT / "shared" / "plane"
 PLANE_C = PLANE / "plane.c"
@@ -127,6 +128,35 @@ KINDS = {
     "AILERON": "AILERONS", "FLAP": "FLAPS", "AIRBRAKE": "AIRBRAKES",
     "ELEVON": "ELEVONS", "VTAIL": "VTAIL", "ELEVATOR": "ELEVATORS",
     "RUDDER": "RUDDERS",
+}
+
+#: What each export of plane_tables.ts is, for tools/lib/tsdoc.py.
+DOCS = {
+    "PLANE_FORMAT": "The newest format of a plane file that the page reads.",
+    "BATCH_FORMAT": "The newest format of a batch file that the page reads.",
+    "PLANE_MAX": "The most bytes of a plane file the page reads.",
+    "BATCH_MAX": "The most bytes of a batch file the page reads.",
+    "REST_MA": "The rest current in mA up to which the currents of two runs "
+               "are compared.",
+    "PLANE_HEAD": "Line 1 of a plane file without the number of the format.",
+    "BATCH_HEAD": "Line 1 of a batch file without the number of the format.",
+    "GROUP_COLUMNS": "The head of the table of the groups in a plane file.",
+    "PLANE_COLUMNS": "The head of the table of the positions in a plane "
+                     "file.",
+    "BATCH_COLUMNS_1": "The head of the rows of a batch file in format 1.",
+    "BATCH_COLUMNS_2": "The head of the rows of a batch file in format 2.",
+    "BATCH_COLUMNS": "The head of the rows of a batch file in format 3.",
+    "TYPES": "The words of the types of a plane, by their number.",
+    "ASKS": "The words of the counts a plane asks for, by their number.",
+    "TAILS": "The words of the tail forms, by their number.",
+    "TARGETS": "The words of the targets a batch runs on, by their number.",
+    "RUNS": "The words of the runs a batch row names, by their number.",
+    "STATES": "The words of the result of a row, by their number.",
+    "PULSES": "The words of the pulse ranges, by their number.",
+    "BOUND": "The words of the ends that bind, by their number.",
+    "MAKERS": "The words of the makers and servo families, by their number.",
+    "CENTERS": "The words of the center a row was set to, by their number.",
+    "POSITIONS": "Every position of a plane, in the order of the C table.",
 }
 
 
@@ -329,7 +359,7 @@ def emit_tables() -> str:
             "}", "export const POSITIONS: readonly Position[] = ["]
     out += positions(texts)
     out += ["];", *reasons(texts), ""]
-    return "\n".join(out)
+    return annotate("\n".join(out), DOCS)
 
 
 def emit_words() -> str:

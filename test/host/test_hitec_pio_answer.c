@@ -1,9 +1,10 @@
-/*
- * The end of a LISTEN's answer on the Hitec line's PIO program
- * (protocols/hitec/rp2350/hitec_line.pio), run on the host by the model of
- * hitec_pio_model.h: the answer is 10 bit times, and the receiver waits for
- * the next byte from the end of the answer's stop bit, not from the end of
- * the 16 bit times of the answer word.
+/**
+ * @file
+ * @brief The end of a LISTEN's answer on the Hitec line's PIO program
+ *         (protocols/hitec/rp2350/hitec_line.pio), run on the host by the model
+ *         of hitec_pio_model.h: the answer is 10 bit times, and the receiver
+ *         waits for the next byte from the end of the answer's stop bit, not
+ *         from the end of the 16 bit times of the answer word.
  *
  * Under test, for classic open drain on a line the servo holds high and the
  * D series push-pull on a line that idles low:

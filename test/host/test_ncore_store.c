@@ -1,5 +1,6 @@
-/*
- * The node core's settings records (shared/ncore/ncore_store.c).
+/**
+ * @file
+ * @brief The node core's settings records (shared/ncore/ncore_store.c).
  *
  * The failures this is about: a buffer of the wrong size handed to the
  * backend (a u16 read into one byte, a blob cut short), a text written

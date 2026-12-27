@@ -1,7 +1,9 @@
-/*
- * The servo node's side of protocols/rcnode (firmware/node/main/
- * node_srv_frame.c): the panel's writes into the `srv` task's posts, and
- * the view into RCNODE_T_SRV and RCNODE_T_SRV_PW, and the KEEPALIVE gap.
+/**
+ * @file
+ * @brief The servo node's side of protocols/rcnode (firmware/node/main/
+ *         node_srv_frame.c): the panel's writes into the `srv` task's posts,
+ *         and the view into RCNODE_T_SRV and RCNODE_T_SRV_PW, and the KEEPALIVE
+ *         gap.
  *
  * The failures this is about: a KEEPALIVE with STOP posted as one without,
  * a STOP that goes the node task's queue, LANG taken as a servo write, a
@@ -15,6 +17,10 @@
  */
 #include "greatest.h"
 
+#include "link_pages_identity.h"
+#include "link_pages_power.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "link_pw_names.h"
 #include "node_srv_frame.h"
 #include "node_srv_poll.h"

@@ -1,5 +1,6 @@
-/*
- * Host unit tests for the gfx rasteriser.
+/**
+ * @file
+ * @brief Host unit tests for the gfx rasteriser.
  *
  * SPDX-License-Identifier: MIT
  */

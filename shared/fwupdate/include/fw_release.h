@@ -1,5 +1,5 @@
 /**
- * @file fw_release.h
+ * @file
  * @brief What GitHub says about the panel's releases, read strictly.
  *
  * The panel asks GitHub two things over HTTPS (HTTP, hypertext transfer

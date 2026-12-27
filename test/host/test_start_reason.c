@@ -1,9 +1,10 @@
-/*
- * Why the panel started (start_reason.h): the word and the log line of every
- * reason, which starts raise an alert, both languages, and the line owed to
- * the card: no card at first, a card that refuses it, a card taken out in
- * between, the reason kept over the restart for the radio, and the alert
- * that waits for the splash and for another alert.
+/**
+ * @file
+ * @brief Why the panel started (start_reason.h): the word and the log line of
+ *         every reason, which starts raise an alert, both languages, and the
+ *         line owed to the card: no card at first, a card that refuses it, a
+ *         card taken out in between, the reason kept over the restart for the
+ *         radio, and the alert that waits for the splash and for another alert.
  *
  * SPDX-License-Identifier: MIT
  */

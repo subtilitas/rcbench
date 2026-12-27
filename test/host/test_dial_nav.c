@@ -1,5 +1,5 @@
 /**
- * @file test_dial_nav.c
+ * @file
  * @brief The M5Stack Dial navigates the panel (ui_focus.h): the focus moves
  *        and wraps, a SELECT opens what a tap opens, SET keeps and cancels,
  *        nothing shows while the Dial is off, nothing moves while ARMED,

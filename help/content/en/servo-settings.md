@@ -77,7 +77,7 @@ OPTIONS in TEST's footer, or a tap on RANGE on TEST's READY card, opens the auto
 | BROWN-OUT | Brown-out | ON, OFF | ON | runs the walk after the supply steps |
 | BROWN-OUT | Brown-out minimum voltage | 2.0 to 4.8V | 3.0V | the walk's last voltage; a supply whose lowest set point is higher ends it there |
 | BROWN-OUT | Brown-out step | 0.1 to 1.0V | 0.2V | how far each voltage goes down; a last step shorter than this lands on the minimum |
-| PASS/FAIL LIMITS | Stall threshold | 0.1 to 5.0A | 2.00A | above this current the servo counts as stalled |
+| PASS/FAIL LIMITS | Stall threshold | 0.1 to 5.0A | 1.50A | above this current the servo counts as stalled |
 | PASS/FAIL LIMITS | Idle current max | 0 to 5.00A | 0, not checked | fail above this at rest |
 | PASS/FAIL LIMITS | Holding current max | 0 to 5.00A | 0, not checked | fail above this holding an end |
 | PASS/FAIL LIMITS | Travel time max | 0 to 5000ms | 0, not checked | fail above this from end to end |

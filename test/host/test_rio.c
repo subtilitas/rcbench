@@ -1,9 +1,12 @@
-/*
- * The remote IOmcu context (shared/ui/node_link/rio.c): the snapshot of the servo
- * node's IOmcu through the page tunnel, requests in session and snapshot
- * mode, which ends count as errors, and the link's end.  The tunnel is a
- * model that runs each frame on a link_dev as the node runs it on its UART,
- * stops at a NACK, and can end a job with any srv_tun status.
+/**
+ * @file
+ * @brief The remote IOmcu context (shared/ui/node_link/rio.c): the snapshot of
+ *         the servo node's IOmcu through the page tunnel, requests in session
+ *         and snapshot mode, which ends count as errors, and the link's end.
+ *
+ * The tunnel is a model that runs each frame on a link_dev as the node runs it
+ * on its UART, stops at a NACK, and can end a job with any srv_tun status.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -11,6 +14,11 @@
 
 #include "link_can.h"
 #include "link_dev.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 #include "rio.h"
 
 #include <stdint.h>

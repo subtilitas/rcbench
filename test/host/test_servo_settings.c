@@ -1,9 +1,10 @@
-/*
- * What the SERVO screen's SETTINGS overlay decides: the profiles
- * and the warning that applies a heli type or a rate above 60Hz,
- * the note on the rate in force and the target, and the supply's
- * PD MINI row on LIVE: its set point redrawn, its ON past 6.0V only
- * through the HV warning.
+/**
+ * @file
+ * @brief What the SERVO screen's SETTINGS overlay decides: the profiles and the
+ *         warning that applies a heli type or a rate above 60Hz, the note on
+ *         the rate in force and the target, and the supply's PD MINI row on
+ *         LIVE: its set point redrawn, its ON past 6.0V only through the HV
+ *         warning.
  *
  * The screen and its fixtures are servo_rig.h.
  *
@@ -25,7 +26,9 @@
 #include "ui_theme.h"
 #include "ui_widgets.h"
 #include "ui_workbench.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_servo.h"
 #include "outputs.h"
 #include "outputs_pages.h"
 #include "prog_link.h"

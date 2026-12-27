@@ -1,11 +1,17 @@
-/*
- * The panel's end of RX_PASS on CRSF (rx_pass_link.c) against the IOmcu's page
- * (rx_pass.c): only an IOmcu of link 4.60 or later is asked to pass bus 3; an
- * older one is asked nothing and the screen is told why in both languages;
- * STOP and a lost link end the ask as on the other buses.
+/**
+ * @file
+ * @brief The panel's end of RX_PASS on CRSF (rx_pass_link.c) against the
+ *         IOmcu's page (rx_pass.c): only an IOmcu of link 4.60 or later is
+ *         asked to pass bus 3; an older one is asked nothing and the screen is
+ *         told why in both languages; STOP and a lost link end the ask as on
+ *         the other buses.
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
+#include "link_version.h"
 #include "link_window.h"
 #include "rx_pass_link.h"
 #include "rx_pass_map.h"

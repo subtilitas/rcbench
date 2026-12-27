@@ -1,5 +1,5 @@
 /**
- * @file render_files.h
+ * @file
  * @brief FILES' views for render_screen.c: the card task and its card set
  *        up before the screen opens, the taps that reach a view after.
  *

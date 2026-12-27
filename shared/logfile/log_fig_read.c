@@ -1,5 +1,5 @@
 /**
- * @file log_fig_read.c
+ * @file
  * @brief A file's rows for the figures (log_fig.h): the columns found by
  *        name, one walk over the rows, each row's trace and direction, and
  *        the matched range of several runs.
@@ -73,7 +73,8 @@ typedef struct {
  *        folded.
  * @param col   The column's name.
  * @param word  The word.
- * @return true when it does.
+ * @return true when column name @p col ends in a space and @p word, case
+ *         folded.
  */
 static bool ends_in(const char *col, const char *word)
 {

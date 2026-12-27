@@ -43,7 +43,7 @@ extern "C" {
  * @param d the drawing
  * @param board the board
  * @param why receives the reason it does not; may be NULL
- * @return true when it does
+ * @return true when @p d describes @p board
  */
 bool board_drawing_agrees(const link_drawing_t *d,
                           const outbind_board_t *board, const char **why);

@@ -1,5 +1,5 @@
 /**
- * @file test_rpbb_sup.c
+ * @file
  * @brief Core 0's supervision of both rpbb converters
  *        (firmware/rpbb/core/rpbb_sup.c), without core 1.
  *

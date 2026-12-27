@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_notes.c
+ * @file
  * @brief The programmer overlay's notes: their flow under the rows, the
  * value tabs' hint, pages, the standing lines and the message.
  *

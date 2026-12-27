@@ -11,6 +11,7 @@ import type { ESPLoader } from 'esptool-js';
 
 /** The rate esptool-js asks the flasher stub for behind a USB-to-UART bridge. */
 export const ESP_BAUD = 460800;
+/** The rate behind the ESP USB Serial/JTAG, which the flasher stub does not speed up: 115200. */
 export const ROM_BAUD = 115200;
 
 /** USB ID of the USB Serial/JTAG built into the ESP32-P4, -S3 and -C6. */
@@ -27,6 +28,7 @@ export function stubBaud(info: { usbVendorId?: number; usbProductId?: number }):
   return jtag ? ROM_BAUD : ESP_BAUD;
 }
 
+/** A step of an ESP write: connect, write, verify or reset. */
 export type EspStep = 'connect' | 'write' | 'verify' | 'reset';
 
 /** Bytes of the image for one address of the flash. */
@@ -35,6 +37,10 @@ export interface EspChunk {
   data: Uint8Array;
 }
 
+/**
+ * An open connection to an ESP chip: the chip, its description and the rate, with the calls that
+ * write the chunks, check their MD5 and reset it.
+ */
 export interface EspSession {
   chip: Chip | null;
   /** The chip as esptool-js describes it, with its revision. */

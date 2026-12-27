@@ -52,7 +52,8 @@ static gfx_rect_t p5_button(void)
  * @brief Whether a dock on @p side leaves every control in view that stops
  *        something now.
  * @param side The dock's side.
- * @return True when it does.
+ * @return True when a dock on @p side leaves every control in view that stops
+ *         something now.
  */
 static bool stops_in_view(ui_help_side_t side)
 {

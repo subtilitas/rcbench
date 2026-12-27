@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_node_test.c
+ * @file
  * @brief servo_run.h with TEST on a servo node port, which is SERVO NODE >
  *        TEST's run, called without a screen of either (srvn_test_sim.h,
  *        servo_run_rig.h).
@@ -12,6 +12,7 @@
  */
 #include "srvn_test_sim.h"
 #include "servo_run_rig.h"
+#include "link_pages_outputs.h"
 
 #include "servo_screen.h"
 #include "wireless_srv.h"

@@ -12,7 +12,8 @@
 
 #include "link_control.h"
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_control.h"
+#include "link_pages_status.h"
 
 bool safety_gate_may_arm(const heartbeat_mon_t *beat, const link_dev_t *dev)
 {

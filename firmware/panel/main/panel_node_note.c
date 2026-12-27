@@ -1,5 +1,5 @@
 /**
- * @file panel_node_note.c
+ * @file
  * @brief See panel_node_note.h.
  *
  * SPDX-License-Identifier: MIT

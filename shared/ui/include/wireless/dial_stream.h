@@ -103,7 +103,7 @@ void dial_stream_reset(dial_stream_t *st);
  * @brief The next packet the model asks for at @p now_ms.
  * @param st       The scheduler.
  * @param m        The model.
- * @param now_ms   The clock; STATE carries it.
+ * @param now_ms   The clock, ms; STATE carries it.
  * @param degraded The panel marks the link DEGRADED.
  * @param out      Receives the packet, DK_PKT_MAX bytes.
  * @return Its length, 0 when nothing is due (or for NULL).

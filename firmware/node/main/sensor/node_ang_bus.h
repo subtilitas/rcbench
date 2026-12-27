@@ -1,5 +1,5 @@
 /**
- * @file node_ang_bus.h
+ * @file
  * @brief The angle role's accelerometer on its I2C bus (node_ang.c's
  *        half that talks to the part): the QMI8658's soft reset, WHO_AM_I
  *        and set-up, each write read back; the acceleration registers;

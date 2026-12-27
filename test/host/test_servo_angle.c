@@ -1,7 +1,8 @@
-/*
- * The angle source of the servo runs (servo_angle.h): the IMU's angle in
- * AS5600 counts, the center each source's degrees are taken from, and the
- * source's name.
+/**
+ * @file
+ * @brief The angle source of the servo runs (servo_angle.h): the IMU's angle in
+ *         AS5600 counts, the center each source's degrees are taken from, and
+ *         the source's name.
  *
  * Under test: 0, 90, -90, 180 and -180° and the smallest step that rounds
  * to a count; the wrap of an angle past a turn and of one not a number; a

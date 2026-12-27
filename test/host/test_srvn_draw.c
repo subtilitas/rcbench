@@ -1,5 +1,5 @@
 /**
- * @file test_srvn_draw.c
+ * @file
  * @brief SERVO NODE's drawing (srvn_draw.c, srvn_tabs.c) through the
  *        router onto the host framebuffer: every tab and the channel view
  *        of each channel, in the states the node reports (ARMED, SAFE, an
@@ -7,7 +7,7 @@
  *        with values stale, without a window, without a link, with the
  *        source list open and with a hold running.  Each picture differs
  *        from the one before its change and paints the panel.  The
- *        node is render_srvn.c's rsn9; its views are posed as the
+ *        node is render_srvn.c's servo node(9x); its views are posed as the
  *        screenshots are.
  *
  * SPDX-License-Identifier: MIT

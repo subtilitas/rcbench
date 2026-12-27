@@ -1,5 +1,5 @@
 /**
- * @file supply_screen.h
+ * @file
  * @brief The SUPPLY screen: a programmable supply set, switched and
  *        watched.
  *
@@ -258,7 +258,8 @@ supply_caps_t supply_screen_caps(void);
  * @brief Whether a set point typed now waits for a question before it
  *        reaches the supply: the output live or an ON on its way, and
  *        SETTINGS, CONFIRM WHILE ON, KEYPAD on.
- * @return true then
+ * @return true when a set point typed now waits for a question before it
+ *         reaches the supply
  */
 bool supply_screen_typed_asks(void);
 

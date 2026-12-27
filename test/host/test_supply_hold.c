@@ -1,6 +1,7 @@
-/*
- * The SUPPLY page's hold of the panel's OFF for a programming port's write
- * (shared/outputs/supply_page.c, protocol 4.31).
+/**
+ * @file
+ * @brief The SUPPLY page's hold of the panel's OFF for a programming port's
+ *         write (shared/outputs/supply_page.c, protocol 4.31).
  *
  * Under test: an OFF the panel writes while a port holds the page and
  * writes to the servo's memory reads 0 at once and keeps the driver and the
@@ -20,7 +21,7 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_supply.h"
 #include "outputs.h"
 #include "pdmini.h"
 #include "supply_page.h"

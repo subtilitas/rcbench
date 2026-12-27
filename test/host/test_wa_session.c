@@ -1,5 +1,6 @@
-/*
- * When the panel's Wi-Fi runs, what it keeps, and who its page answers.
+/**
+ * @file
+ * @brief When the panel's Wi-Fi runs, what it keeps, and who its page answers.
  *
  * The failures under test: a radio that stays on through an ARM, a STOP, a
  * supply switched on or a log run opened; a radio left on with nobody using

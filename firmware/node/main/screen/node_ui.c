@@ -1,5 +1,5 @@
 /**
- * @file node_ui.c
+ * @file
  * @brief The ES3C28P nodes' shared screen parts (node_ui.h).
  *
  * SPDX-License-Identifier: MIT

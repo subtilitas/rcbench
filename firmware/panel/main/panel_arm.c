@@ -50,7 +50,11 @@
 #include "hitec_link.h"
 #include "kst_link.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_bind.h"
+#include "link_pages_control.h"
+#include "link_pages_outputs.h"
+#include "link_pages_status.h"
 #include "motor_screen.h"
 #include "out_bind.h"
 #include "outputs.h"
@@ -98,7 +102,7 @@ static uint16_t pct_to_span(float pct)
  * @brief Whether a servo programmer holds a port: a local one
  *        (s_prog_taken), or a session on a servo node port
  *        (panel_rio_prog.h).  Programming and an armed bench are exclusive.
- * @return true then
+ * @return true when a servo programmer holds a port
  */
 static bool prog_or_node(void)
 {
@@ -1073,7 +1077,7 @@ static __attribute__((noinline)) void arm_overtaken_say(
  *        that carries the command out.
  * @param pc The command.
  * @param f  Receives the facts it was judged on.
- * @return The answer.
+ * @return A cmd_verdict_t: go on, or how the command ended.
  */
 static __attribute__((noinline)) cmd_verdict_t cmd_first(const panel_cmd_t *pc,
                                                          cmd_facts_t *f)

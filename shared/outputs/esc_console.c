@@ -10,7 +10,8 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_crc.h"
+#include "link_pages_esc.h"
 #include "page_console.h"
 
 /** @brief An operation with no argument. */

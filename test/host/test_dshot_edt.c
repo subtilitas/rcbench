@@ -1,6 +1,7 @@
-/*
- * When the bench asks an ESC (electronic speed controller) for extended
- * telemetry, held against a model of the ESC that has to accept it.
+/**
+ * @file
+ * @brief When the bench asks an ESC (electronic speed controller) for extended
+ *         telemetry, held against a model of the ESC that has to accept it.
  *
  * The model is AM32 2.21's command path, cut down to what decides whether
  * command 13 is taken:

@@ -14,8 +14,10 @@
 #include "about_gen.h"
 #include "about_screen.h"
 #include "gfx.h"
+#include "ui_cache.h"
 #include "ui_footer.h"
 #include "ui_layout.h"
+#include "ui_press.h"
 
 /*
  * The body below the band, 1024 x 540px.  The column from x 16, 936px wide,
@@ -48,7 +50,7 @@ _Static_assert(AB_TOP + AB_H <= UI_FOOTER_FLOOR,
 
 /** @brief What a press landed on. */
 enum {
-    AB_HIT_NONE = -1, /**< nothing that takes a press */
+    AB_HIT_NONE = UI_PRESS_NONE, /**< nothing that takes a press */
     AB_HIT_TEXT = 0,  /**< the rows: a drag scrolls   */
     AB_HIT_BAR,       /**< the scroll bar             */
     AB_HIT_BACK,      /**< BACK                       */
@@ -71,17 +73,15 @@ typedef struct {
 /** @brief The screen's state. */
 typedef struct {
     int      top;         /**< the row on top */
-    bool     have_press;  /**< a contact holds a control */
-    uint8_t  press_id;    /**< its touch id */
-    int      hit;         /**< what it pressed, AB_HIT_* */
+    ui_press_t press;     /**< the press, on an AB_HIT_* */
     int      x0;          /**< x of the DOWN, px */
     int      y0;          /**< y of the DOWN, px */
     int      top0;        /**< the top at the DOWN */
     bool     moved;       /**< it moved further than AB_SLOP */
     int      grab;        /**< where on the thumb the bar is held, px */
     bool     cu_known;    /**< the IOmcu's version as last drawn: named */
-    uint32_t cu_version;  /**< and which, major << 16 | minor << 8 | patch */
-    unsigned drawn_mask;  /**< per frame buffer: drawn and current */
+    ui_cache_t drawn;     /**< the picture; its key is that version,
+                               major << 16 | minor << 8 | patch */
 } ab_state_t;
 
 /** @brief The state, in about_screen.c. */

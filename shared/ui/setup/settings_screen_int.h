@@ -1,5 +1,5 @@
 /**
- * @file settings_screen_int.h
+ * @file
  * @brief SETUP's private seam between settings_screen.c, the state, the touch
  *        handling and the screen's interface, and settings_draw.c, its
  *        drawing: the layout both work on, the hub's tiles, the state and the
@@ -128,7 +128,8 @@ _Static_assert(SENS_ENTRY_COUNT <= STG_PANE_ENTRIES
  * The hub's tiles, in their order on the grid, row by row.  A category's
  * tile names the category and counts its settings; a screen's tile names
  * the screen by its title, English always, as the menu does.  The home tag
- * of a screen a tile opens leads back here (settings_screen_opens()).
+ * of a screen a tile opens leads back here: its ui_screen_t names SETUP as
+ * `parent`.
  * The hub holds the bench-wide tools only: ESC / BENCH's rows are MOTOR &
  * ESC > SETTINGS', beside the throttle they set.  WIRELESS stands beside
  * WI-FI, the two radios together; the Bluetooth IMU is WIRELESS' first

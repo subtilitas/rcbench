@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_node_row.c
+ * @file
  * @brief The bench under a start on a servo node port, from the 2s hold to
  *        the end of CENTER's row: the panel's link to its IOmcu, a fault on
  *        the band, the node and its IOmcu, each lost for 100ms or for good

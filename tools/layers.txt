@@ -79,8 +79,8 @@ shared/ui: protocols/bleuart protocols/dialknob protocols/escwire
     shared/rxbus shared/safety shared/scanner shared/sense shared/servo
     shared/settings shared/text shared/theme shared/touch shared/vibe
     third_party/qrcodegen
-shared/la_sr: shared/base shared/files shared/logfile shared/outputs
-    shared/webaccess
+shared/la_sr: shared/base shared/files shared/link shared/logfile
+    shared/outputs shared/webaccess
 
 [code 5 | Services on the bench's model | Dienste auf dem Modell des Prüfstands]
 shared/devupd: protocols/bleota protocols/bleuart protocols/dialknob

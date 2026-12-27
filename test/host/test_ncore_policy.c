@@ -1,5 +1,6 @@
-/*
- * The node core's power decisions (shared/ncore/ncore_policy.c).
+/**
+ * @file
+ * @brief The node core's power decisions (shared/ncore/ncore_policy.c).
  *
  * The failures this is about: a divider of another board read with the
  * C6's ratio, a board on USB switched off or put to sleep although

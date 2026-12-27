@@ -1,5 +1,5 @@
 /**
- * @file test_analyser_supply_disarm.c
+ * @file
  * @brief DISARM on RECEIVER switches the servo rail off and leaves no supply
  *        coming on: whoever switched it on, in a hold on either ON, and with
  *        an ON on its way (analyser_supply_all_off()).

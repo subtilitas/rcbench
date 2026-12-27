@@ -1,6 +1,7 @@
-/*
- * A model of the signal wire's PIO (programmable input/output) state machine,
- * for test_ew_pio.c.
+/**
+ * @file
+ * @brief A model of the signal wire's PIO (programmable input/output) state
+ *         machine, for test_ew_pio.c.
  *
  * assemble() reads protocols/escwire/rp2350/ew_line.pio with an assembler for
  * the instructions it uses; model_run() steps the program one state machine

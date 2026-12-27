@@ -1,7 +1,8 @@
-/*
- * The parameter cache: one value arrives per telemetry frame, and the table is
- * either whole or it is not the settings of the ESC (electronic speed
- * controller).
+/**
+ * @file
+ * @brief The parameter cache: one value arrives per telemetry frame, and the
+ *         table is either whole or it is not the settings of the ESC
+ *         (electronic speed controller).
  *
  * SPDX-License-Identifier: MIT
  */

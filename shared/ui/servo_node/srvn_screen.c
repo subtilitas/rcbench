@@ -51,7 +51,7 @@ _Static_assert(SN_TAB_X + SRVN_TABS * SN_TAB_W + (SRVN_TABS - 1) * SN_TAB_GAP <=
 
 srvn_t sn;
 
-void srvn_screen_invalidate(void) { sn.drawn_mask = 0u; }
+void srvn_screen_invalidate(void) { ui_cache_forget(&sn.drawn); }
 
 const srv_view_t *srvn_screen_view(void) { return &sn.view; }
 
@@ -193,7 +193,7 @@ static int port_of(srvn_part_t p, int k)
 
 /**
  * @brief What the node's log follows now.
- * @param v The view.  @return It.
+ * @param v The view.  @return The log's input for this pass.
  */
 static srv_log_in_t log_in(const srv_view_t *v)
 {
@@ -846,7 +846,7 @@ static void event(const touch_event_t *evt)
     }
 }
 
-/** @brief A frame: the hold, a key's repeats.  @param dt_s Its time. */
+/** @brief A frame: the hold, a key's repeats.  @param dt_s Its time, s. */
 static void tick(float dt_s)
 {
     if (sn.hold.down || sn.hold.flash_ms > 0) {
@@ -1016,7 +1016,7 @@ static void news(const srv_view_t *v)
  *        keys never show one value while another goes out.  Runs before
  *        news() takes the op count.
  * @param next   The view coming in.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void mv_settle(const srv_view_t *next, uint32_t now_ms)
 {
@@ -1194,8 +1194,7 @@ static bool safe_at(int x, int y)
  *  @param c The canvas.  @param buffer_index The buffer. */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
-    const unsigned bit = 1u << (buffer_index & 1);
-    if ((sn.drawn_mask & bit) != 0u) {
+    if (ui_cache_holds(&sn.drawn, buffer_index)) {
         return;
     }
     gfx_clear(c, UI_BG);
@@ -1221,11 +1220,8 @@ static void render(gfx_canvas_t *c, int buffer_index)
         sn_draw_list(c);
     }
     ui_hold_ghost(c, &sn.hold);
-    if (sn.hold.flash_ms > 0 || sn.hold.down) {
-        sn.drawn_mask = 0u;
-    } else {
-        sn.drawn_mask |= bit;
-    }
+    ui_cache_drew(&sn.drawn, buffer_index,
+                  sn.hold.flash_ms > 0 || sn.hold.down);
 }
 
 const char *srvn_screen_name(void) { return TR(SVN_TITLE); }
@@ -1246,6 +1242,9 @@ static const ui_screen_t k_screen = {
     .covered = covered,
     .help_count = srvn_help_count,
     .help_page  = srvn_help_page,
+    .invalidate = srvn_screen_invalidate,
+    .parent = SCREEN_SERVO,
+    .la_ok = true,
 };
 
 const ui_screen_t *srvn_screen(void) { return &k_screen; }

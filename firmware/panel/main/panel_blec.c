@@ -1,5 +1,5 @@
 /**
- * @file panel_blec.c
+ * @file
  * @brief The Bluetooth LE clients' task (panel_blec.h).
  *
  * The task owns the hub.  k_clients has a client's functions, made from the
@@ -120,7 +120,7 @@ __attribute__((noinline)) void panel_blec_set_live(bool live)
     }
 }
 
-/** @brief Each client's values and commands.  @param now The clock. */
+/** @brief Each client's values and commands.  @param now The clock, ms. */
 static __attribute__((noinline)) void clients_poll(uint32_t now)
 {
     for (unsigned i = 0u; i < PANEL_BLEC_COUNT; ++i) {
@@ -128,7 +128,7 @@ static __attribute__((noinline)) void clients_poll(uint32_t now)
     }
 }
 
-/** @brief Each client's view for the frame task.  @param now The clock. */
+/** @brief Each client's view for the frame task.  @param now The clock, ms. */
 static __attribute__((noinline)) void clients_publish(uint32_t now)
 {
     for (unsigned i = 0u; i < PANEL_BLEC_COUNT; ++i) {
@@ -154,7 +154,7 @@ static __attribute__((noinline)) const uint8_t *client_ext(
  * @brief An event to the client @p owner.
  * @param owner The client.
  * @param e     The event.
- * @param now   The clock.
+ * @param now   The clock, ms.
  */
 static __attribute__((noinline)) void client_event(
     uint8_t owner, const bleu_evt_t *e, uint32_t now)
@@ -167,7 +167,7 @@ static __attribute__((noinline)) void client_event(
 /**
  * @brief The next action of the client @p owner.
  * @param owner The client, below PANEL_BLEC_COUNT.
- * @param now   The clock.
+ * @param now   The clock, ms.
  * @param out   Receives the action.
  * @return true when @p out holds one.
  */
@@ -180,7 +180,7 @@ static __attribute__((noinline)) bool client_step(uint8_t owner, uint32_t now,
 /**
  * @brief The hub's events to their clients and its actions to NimBLE; a
  *        write without response is answered at once (bleu_hub_written()).
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void hand_out(uint32_t now)
 {

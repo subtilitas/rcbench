@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_pages_rx.h"
 #include "rx_pass_map.h"
 #include "ui_layout.h"
 #include "ui_text.h"
@@ -164,7 +165,7 @@ gfx_rect_t rx_pick_row(unsigned row)
  * @brief Whether row @p row takes a press: only while the bench is SAFE, and
  *        REVERSE only for a mapped output.
  * @param row The row.
- * @return true when it does.
+ * @return true when row @p row takes a press.
  */
 static bool row_free(unsigned row)
 {

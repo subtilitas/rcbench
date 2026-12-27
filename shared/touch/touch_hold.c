@@ -1,5 +1,5 @@
 /**
- * @file touch_hold.c
+ * @file
  * @brief One finger over failed reads of its touch controller
  *        (touch_hold.h).
  *

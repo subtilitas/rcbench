@@ -1,5 +1,5 @@
 /**
- * @file panel_prnfetch.h
+ * @file
  * @brief PRINTER FILES on UPDATES' devices' page: the release's signed
  *        bundle of label printer files fetched through wifi_access's
  *        DEVICE job and written to the SD card (shared/prnfiles).

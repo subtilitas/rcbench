@@ -1,5 +1,5 @@
 /**
- * @file outputs_grid_int.h
+ * @file
  * @brief What the grid view's two halves share: outputs_screen.c (state,
  *        geometry, touch) and outputs_grid_draw.c (reasons, cells, drawing).
  *        Private to those two files.
@@ -12,6 +12,7 @@
 #include <stdint.h>
 
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
+#include "ui_press.h"
 #include "ui_text.h"
 
 #include "out_bind_take.h"
@@ -22,7 +23,7 @@
 #include "outputs_grid_layout.h"
 
 enum {
-    HIT_NONE = 0, /**< no press */
+    HIT_NONE = UI_PRESS_NONE, /**< no press */
     HIT_DD, /**< the protocol drop-down */
     HIT_POP, /**< a row of the protocol list */
     HIT_CELL, /**< a pin's cell */
@@ -41,7 +42,7 @@ typedef struct {
      * entry is picked or the screen is left. */
     bool      off_picked;
     bool      open;  /**< the protocol list is open */
-    int       hit_kind;  /**< what the press is on, HIT_* */
+    ui_press_t press;  /**< the press, on a HIT_* */
     int       hit_index;  /**< the cell or the list row pressed */
     ui_hold_t clear;        /**< the hold on UNBIND ALL PINS */
     /** @brief The pin whose tap a PWM clash refused last, or -1: the line under the
@@ -97,7 +98,8 @@ gfx_rect_t ou_pop_rect(void);
 gfx_rect_t ou_pop_row_rect(int i);
 /** @brief UNBIND ALL PINS' key.  @return its rect */
 gfx_rect_t ou_clear_rect(void);
-/** @brief Whether UNBIND ALL PINS is offered.  @return true when it is */
+/** @brief Whether UNBIND ALL PINS is offered.
+ *  @return true when UNBIND ALL PINS is offered */
 bool ou_clear_offered(void);
 /** @brief Cell @p i's rect.  @param i the catalogue entry  @return its rect */
 gfx_rect_t ou_cell_rect(int i);

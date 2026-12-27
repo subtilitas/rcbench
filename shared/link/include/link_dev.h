@@ -17,7 +17,6 @@
 #include <stdint.h>
 
 #include "link_msg.h"
-#include "link_pages.h"
 
 #ifdef __cplusplus
 extern "C" {

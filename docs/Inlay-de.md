@@ -3,7 +3,7 @@
 <sub>[English](Inlay.md) · **Deutsch**</sub>
 
 Der Inlay-Creator ist eine Webseite, die die Einlage einer Transportbox für
-den Bench und seine Nodes entwirft. Die Einlage ist eine Platte aus
+den Bench und seine Module entwirft. Die Einlage ist eine Platte aus
 Schaumstoff oder TPU (thermoplastisches Polyurethan) so hoch wie die Box,
 mit einer Tasche für jedes Gerät. Die Seite schreibt eine STEP-Datei
 (Standard for the Exchange of Product data) und eine STL-Datei
@@ -23,7 +23,7 @@ gesponsert. Die Namen sagen, auf welchen Platinen ein Gerät aufbaut.
 | Schritt | Was die Seite fragt |
 | --- | --- |
 | 1. Innenmaß der Box | Breite, Länge und Höhe in mm, je 50 bis 1.000mm; den kleinsten Boden unter einer Tasche (3,0mm) und den kleinsten Steg (3,0mm) |
-| 2. Elemente | wie viele von jedem Gerät die Einlage aufnimmt: den Bench mit seinem Panel, die Nodes, das Servo Modul(9x) mit seinem Display, das M5Stack Dial in seiner Halterung, den Drehknopf, und freie Rechtecke und Kreise |
+| 2. Elemente | wie viele von jedem Gerät die Einlage aufnimmt: den Bench mit seinem Panel, die Module, das Servo Modul(9x) mit seinem Display, das M5Stack Dial in seiner Halterung, den Drehknopf, und freie Rechtecke und Kreise |
 | 3. Anordnen | die Box von oben, maßstäblich, mit den gewählten Elementen in einer Ablage daneben; jedes in die Box ziehen, auf dem Smartphone seinen Chip antippen |
 | 4. Export | die Schaltflächen STEP und STL, an, wenn keine Prüfung fehlschlägt |
 
@@ -44,7 +44,7 @@ Werte bewegen das Element sofort.
 
 Eine Tasche folgt dem Umriss des vollständigen Geräts, wie es verpackt wird,
 von oben, mit jedem Teil, das übersteht (der Not-Aus-Taster des Bench, die
-Klemme des Node 1,85in, das Dial auf seiner Halterung), und ist
+Klemme des Winkelmoduls 1,85in, das Dial auf seiner Halterung), und ist
 an jeder Seite 0,5mm weiter. Die Seite markiert und benennt ein Element, das aus der Box
 ragt, zwei Taschen, die sich überlappen, und einen Steg zwischen zwei
 Taschen oder zwischen einer Tasche und dem Boxrand, der dünner als der

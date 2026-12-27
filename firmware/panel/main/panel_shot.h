@@ -1,5 +1,5 @@
 /**
- * @file panel_shot.h
+ * @file
  * @brief The screenshot on the panel: its memory, its card task and the
  *        facts of its gate (ui_shot.h, shot_gate.h).
  *

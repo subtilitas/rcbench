@@ -1,5 +1,6 @@
-/*
- * See storage_fake.h.
+/**
+ * @file
+ * @brief See storage_fake.h.
  *
  * SPDX-License-Identifier: MIT
  */

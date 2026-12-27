@@ -1,5 +1,5 @@
 /**
- * @file node_main.c
+ * @file
  * @brief The node's start-up and its `node` task: the timer wake's quick
  *        check, then the role, Bluetooth and the console, then once a
  *        second the battery, the status, the console line and the sleep

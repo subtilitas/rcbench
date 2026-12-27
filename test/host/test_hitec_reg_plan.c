@@ -1,9 +1,12 @@
-/*
- * The writes of the Hitec register models (protocols/hitec/hitec_reg.c):
- * the edits' side effects and the write plans, on the bench reads of
- * hitec_reg_fix.h.  The expected writes are those the HFP-30 (D485HW) and
- * the HPP-21 Plus (HS-5645MG, HS-7955TG) sent on the wire for each
- * setting.
+/**
+ * @file
+ * @brief The writes of the Hitec register models (protocols/hitec/hitec_reg.c):
+ *         the edits' side effects and the write plans, on the bench reads of
+ *         hitec_reg_fix.h.
+ *
+ * The expected writes are those the HFP-30 (D485HW) and the HPP-21 Plus
+ * (HS-5645MG, HS-7955TG) sent on the wire for each setting.
+ *
  *
  * Under test:
  *  - the side effects of the classic center, direction and fail-safe

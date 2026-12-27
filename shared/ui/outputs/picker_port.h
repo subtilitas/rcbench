@@ -102,7 +102,8 @@ int picker_port_other(uint8_t gpio, uint8_t port);
  * @param b the binding
  * @param index the catalogue entry
  * @param port the port picked; -1 for none
- * @return true when it is
+ * @return true when catalogue entry @p index is the pin of port @p port (-1
+ *         for none picked)
  */
 bool picker_port_own_pin(const outbind_t *b, uint8_t index, int port);
 

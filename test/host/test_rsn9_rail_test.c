@@ -1,8 +1,9 @@
-/*
- * The rsn9 rail controller's console test runs (rsn9_rail_test() in
- * shared/rsn9/rsn9_rail.c) against the board model (rsn9_fake.h): each
- * test alone with its measured times, a run that fails, an OFF or an ON
- * while one runs, and what a cancelled or repeated run leaves behind.
+/**
+ * @file
+ * @brief The servo node(9x) rail controller's console test runs (rsn9_rail_test() in
+ *         shared/rsn9/rsn9_rail.c) against the board model (rsn9_fake.h): each
+ *         test alone with its measured times, a run that fails, an OFF or an ON
+ *         while one runs, and what a cancelled or repeated run leaves behind.
  *
  * SPDX-License-Identifier: MIT
  */

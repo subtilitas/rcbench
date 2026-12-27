@@ -15,8 +15,9 @@ parts the configurator draws.  The C file is generated from it and checked in,
 so the firmware build needs no Python and no Node.js; CI (continuous
 integration) runs --check so the two cannot drift apart.
 
-The payload is LINK_ART_DRAWING, laid out in shared/link/include/link_pages.h
-under LINK_DRAW_*.  This script refuses a drawing the panel would refuse
+The payload is LINK_ART_DRAWING, laid out under LINK_DRAW_* in
+shared/link/include/link_pages_artwork.h.  This script refuses a drawing the
+panel would refuse
 (shared/link/link_drawing.c), so a bad drawing fails here and not on a bench.
 The CRC (cyclic redundancy check) and the FNV-1a (Fowler-Noll-Vo) hash are
 emitted beside the bytes: the panel checks a finished transfer against both
@@ -40,7 +41,7 @@ BOARDS = [
      "firmware/iomcu/src/board_drawing_rp2350_can.c"),
 ]
 
-# shared/link/include/link_pages.h
+# shared/link/include/link_pages_artwork.h
 BD_VERSION = 1
 HEAD_BYTES = 16
 PAD_BYTES = 8
@@ -104,6 +105,13 @@ def encode(drawing: dict) -> bytes:
 
     Raises DrawingError, and no other exception, for anything the panel
     would refuse or this script cannot read.
+
+    Returns:
+        The payload bytes.
+
+    Raises:
+        DrawingError: The panel would refuse the drawing or this script cannot
+            read it.
     """
     try:
         return _encode(drawing)
@@ -208,7 +216,8 @@ def render(name: str, src: str, drawing: dict) -> str:
         " *",
         f" * {drawing.get('name', name)}: the board drawing the IOmcu"
         " serves over",
-        " * LINK_PAGE_ART_DATA, LINK_ART_DRAWING as link_pages.h lays it out.",
+        " * LINK_PAGE_ART_DATA, LINK_ART_DRAWING as link_pages_artwork.h lays"
+        " it out.",
         f" * Outline {w} x {h} (0.01mm), {len(pads)} pads, {len(shapes)}"
         f" shapes, {n} bytes.",
         f" * Source: {src}",

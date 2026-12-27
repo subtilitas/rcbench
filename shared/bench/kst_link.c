@@ -12,6 +12,10 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_crc.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+
 /* The exchange in flight. */
 enum {
     X_NONE = 0,      /**< none */

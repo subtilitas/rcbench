@@ -11,7 +11,7 @@
 #include <string.h>
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_status.h"
 #include "prog5v_box.h"
 #include "prog_registry.h"
 #include "servo_start_seq.h"
@@ -75,7 +75,7 @@ bool on_clear_waits(on_clear_supply_t k)
  *        fault but the failsafe, and no port held, whose session goes on
  *        where the failsafe cut it.
  * @param st The bench as the band has it.
- * @return true when it does.
+ * @return true when the bench lets a CLEAR be asked.
  */
 static bool bench_ok(const ui_bench_status_t *st)
 {

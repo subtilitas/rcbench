@@ -1,5 +1,5 @@
 /**
- * @file hitec_panel_int.h
+ * @file
  * @brief The seam between the files of the Hitec programmer's overlay.
  *
  * The servo frame (sprog.h) lays out, draws and presses it all: the tab,
@@ -639,7 +639,7 @@ void hpn_page_rules(uint16_t rules);
  * @brief Whether row @p r shows the -/+ keys: a position while MOVE SERVO
  *        is on.
  * @param r the row
- * @return true when it does
+ * @return true when row @p r shows the -/+ keys
  */
 bool hpn_stepped(const hpn_row_t *r);
 /**
@@ -682,7 +682,7 @@ int hpn_move_lines(const hitec_prog_msg_t *m,
  * @brief Whether FIND STOP's key of one side takes a tap: MOVE SERVO's
  *        passes run, and no search runs on the other side.
  * @param right true for RIGHT END's
- * @return true when it does
+ * @return true when FIND STOP's key of one side takes a tap
  */
 bool hpn_find_live(bool right);
 /**

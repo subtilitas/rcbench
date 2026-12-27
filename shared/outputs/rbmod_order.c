@@ -10,7 +10,7 @@
 
 #include <string.h>
 
-#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
 #include "prog_port.h"
 
 /** @brief The carrier's outputs as they rendered before 4.48, by GPIO. */

@@ -1,6 +1,7 @@
-/*
- * One finger over failed reads (shared/touch/touch_hold.c), alone and
- * through the touch nodes' gesture (shared/dial, nui_touch_step()).
+/**
+ * @file
+ * @brief One finger over failed reads (shared/touch/touch_hold.c), alone and
+ *         through the touch nodes' gesture (shared/dial, nui_touch_step()).
  *
  * The failures this is about: a failed I2C read between two good ones that
  * counts as a lift, so one press gives two taps, the second on the page the

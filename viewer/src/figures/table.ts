@@ -53,14 +53,17 @@ export const FIG_META: Readonly<Record<FigId, FigMeta>> = {
   untimed: { unit: '', decimals: 0, pct: false },
 };
 
+/** The figures of a LIMIT run, in the order of the table. */
 export const LIMIT_FIGS: readonly FigId[] = [
   'free_low', 'free_high', 'mean_cur', 'peak_cur', 'noise', 'bound_low', 'end_low', 'bound_high', 'end_high', 'gain',
   'gain_low', 'gain_high', 'center', 'dev_max', 'dev_rms', 'dev_max_pct', 'dev_rms_pct', 'volt',
 ];
+/** The figures of a SERVO run, in the order of the table. */
 export const SERVO_FIGS: readonly FigId[] = [
   'period', 'mean_rise', 'mean_fall', 'peak_rise', 'peak_fall', 'noise', 'reversal', 'gain', 'center', 'dev_max', 'dev_rms',
   'dev_max_pct', 'dev_rms_pct', 'hyst_mean', 'hyst_max', 'volt',
 ];
+/** The figures of an AUTOMATIC TEST, in the order of the table. */
 export const ATEST_FIGS: readonly FigId[] = [
   'step', 'idle_cur', 'idle_noise', 'move_cur', 'move_peak', 'hold_cur', 'travel_mean', 'travel_max', 'travel_ang', 'speed',
   'untimed',
@@ -68,6 +71,10 @@ export const ATEST_FIGS: readonly FigId[] = [
 
 /** One line: one figure of every file, null where a file cannot give it. */
 export interface FigLine { id: FigId; step: StepKey | null; v: (number | null)[] }
+/**
+ * The figures table of a comparison: the kind, the number of files, the matched range, the number
+ * of steps and the lines.
+ */
 export interface FigTable { kind: PresetId; files: number; matched: [number, number] | null; steps: number; lines: FigLine[] }
 
 /** steps_of(): the runs' steps, the first run's first, at most FIG_STEPS. */

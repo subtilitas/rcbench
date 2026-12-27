@@ -1,5 +1,5 @@
 /**
- * @file fw_c6.c
+ * @file
  * @brief The C6 radio's update: image check, UPDATES' row and the steps.
  *        See fw_c6.h.
  *

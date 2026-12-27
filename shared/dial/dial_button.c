@@ -20,7 +20,7 @@ void dial_button_init(dial_button_t *b)
 /**
  * @brief The button went up.
  * @param b   the state
- * @param now the time
+ * @param now the time, ms
  * @return DIAL_BTN_* bits
  */
 static unsigned released(dial_button_t *b, uint32_t now)
@@ -50,7 +50,7 @@ static unsigned released(dial_button_t *b, uint32_t now)
  * @brief The button is down: HOLD, the warning, the forget; in the
  *        choice, the hold that takes KEEP ON.
  * @param b   the state
- * @param now the time
+ * @param now the time, ms
  * @return DIAL_BTN_* bits
  */
 static unsigned held(dial_button_t *b, uint32_t now)

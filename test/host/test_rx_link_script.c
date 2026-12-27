@@ -1,12 +1,18 @@
-/*
- * The receiver link module (rx_link.h) against a scripted IOmcu page: what it
- * does with page states and answers the real page does not reach in the other
- * suites.  The script returns the registers it is given for RX_CTL, answers
- * writes with a chosen result and counts the commands by operation.  A hook
- * runs when a command is written.
+/**
+ * @file
+ * @brief The receiver link module (rx_link.h) against a scripted IOmcu page:
+ *         what it does with page states and answers the real page does not
+ *         reach in the other suites.
+ *
+ * The script returns the registers it is given for RX_CTL, answers writes with
+ * a chosen result and counts the commands by operation.  A hook runs when a
+ * command is written.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_page_ids.h"
+#include "link_pages_rx.h"
 #include "rx_link_rig.h"
 
 #include "rx_auto.h"

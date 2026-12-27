@@ -1,5 +1,5 @@
 /**
- * @file log_viewer_int.h
+ * @file
  * @brief The log viewer's private seam between log_viewer_screen.c, the state,
  *        the card's listing and paging and the screen's interface,
  *        log_viewer_load.c, a file's analysis, data and plot traces,
@@ -26,6 +26,7 @@
 #include "log_viewer_screen.h"
 #include "logs_strip.h"
 #include "touch_types.h"
+#include "ui_cache.h"
 #include "ui_footer.h"
 #include "ui_screen.h"
 #include "ui_tabs.h"
@@ -39,9 +40,6 @@
  * left, so the screen's own height is the body rather than the panel. */
 /** @brief The screen's height, UI_BODY_H px: the body under the band. */
 #define SCREEN_H UI_BODY_H
-/** @brief Frame buffers the router renders into. */
-#define MAX_FBS  3
-
 /* ------------------------------------------------------------- browse ---- */
 
 /**
@@ -567,7 +565,7 @@ typedef struct {
     bool key_repeated;                  /**< it has repeated: its release steps nothing */
     int knob_acc;                       /**< the wired knob's steps short of a row */
 
-    bool valid[MAX_FBS];                /**< per frame buffer: whether its content is current */
+    ui_cache_t drawn;                   /**< the picture */
 } lv_state_t;
 
 /* Defined in log_viewer_screen.c. */
@@ -792,7 +790,7 @@ void lv_open_selected(void);
 /**
  * @brief Draws the view on screen into frame buffer @p buffer_index.
  * @param c canvas drawn on
- * @param buffer_index the frame buffer, 0 to MAX_FBS - 1
+ * @param buffer_index the frame buffer, 0 or 1
  */
 void lv_render(gfx_canvas_t *c, int buffer_index);
 

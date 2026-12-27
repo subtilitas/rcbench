@@ -1,6 +1,7 @@
-/*
- * The panel's half of the YGE_PROG pages, shared/bench/yge_link.c: what it
- * sends to whom, and when.
+/**
+ * @file
+ * @brief The panel's half of the YGE_PROG pages, shared/bench/yge_link.c: what
+ *         it sends to whom, and when.
  *
  * Under test: an IOmcu below 4.42 is sent nothing; the CLOSE at link-up after
  * a panel restart and only then, with its retries every 1000ms on WRITING and
@@ -17,6 +18,7 @@
 #include <string.h>
 
 #include "error_sites.h"
+#include "link_pages_yge.h"
 #include "yge_link_rig.h"
 
 TEST_CASE(an_older_iomcu_is_sent_nothing)

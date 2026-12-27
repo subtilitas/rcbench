@@ -1,5 +1,5 @@
 /**
- * @file upd_dev.c
+ * @file
  * @brief SETUP > UPDATES' wireless devices: the entry and the page of
  *        rows. See upd_dev.h.
  *

@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief Reading a board drawing (LINK_ART_DRAWING): the layout link_pages.h
+ * @brief Reading a board drawing (LINK_ART_DRAWING): the layout link_pages_artwork.h
  * gives under LINK_DRAW_*.
  *
  * A drawing arrives over the link or out of the panel's flash, and either
@@ -22,7 +22,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -38,7 +37,7 @@ typedef struct {
     uint16_t y;        /**< pad center, 0.01mm from the outline's top       */
 } link_draw_pad_t;
 
-/** @brief One shape record; see link_pages.h for what a to d mean per kind. */
+/** @brief One shape record; see link_pages_artwork.h for what a to d mean per kind. */
 typedef struct {
     uint8_t  kind;     /**< a link_draw_shape_kind_t                        */
     uint8_t  param;    /**< RRECT corner radius, LINE width, else 0         */

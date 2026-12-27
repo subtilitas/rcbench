@@ -1,5 +1,5 @@
 /**
- * @file ew_map_e32.c
+ * @file
  * @brief The keys of ESCape32, revision 17, in the order of the wire's key
  *        numbers, with `music` left out: a text no write changes.  ESCape32 is
  *        a name of a firmware; it is used here only to say which ESCs this

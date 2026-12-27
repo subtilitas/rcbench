@@ -1,5 +1,5 @@
 /**
- * @file log_select.c
+ * @file
  * @brief Keeping the entries a bounded list can show, and ordering them for
  *        it: LOGS' order over the file manager's page keeping
  *        (fm_select.h).

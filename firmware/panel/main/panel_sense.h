@@ -1,5 +1,5 @@
 /**
- * @file panel_sense.h
+ * @file
  * @brief panel_sense.c: the SENSE_MAP page, the windows of the INA3221 and
  *        INA228 channels and the PROG 5V watch's reading.
  *

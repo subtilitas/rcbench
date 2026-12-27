@@ -1,5 +1,5 @@
 /**
- * @file ew_map_s.c
+ * @file
  * @brief The fields of BLHeli_S, layouts 32 and 33.  BLHeli_S is a name of a
  *        firmware; it is used here only to say which ESCs this module works
  *        with.

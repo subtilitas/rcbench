@@ -1,5 +1,5 @@
 /**
- * @file test_node_srv_tunq.c
+ * @file
  * @brief The page tunnel's glue on the servo node's `srv` task
  *        (firmware/node/main/servo_ble/node_srv_tunq.c) over the real tunnel, bindings
  *        and grant: a session's ON opens the node's RUN page before its frame
@@ -11,7 +11,13 @@
  */
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_esc.h"
+#include "link_pages_hitec.h"
+#include "link_pages_kst.h"
+#include "link_pages_power.h"
+#include "link_pages_yge.h"
 #include "node.h"
 #include "node_srv.h"
 #include "node_srv_chan.h"

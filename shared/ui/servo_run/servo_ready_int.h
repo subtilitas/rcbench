@@ -274,7 +274,7 @@ void ready_head(const rdy_row_t *row, int n, ready_head_t *h);
 const char *ready_head_text(const ready_head_t *h, char *buf, size_t n);
 /** @brief Whether the PORT list can mend a red PORT row: it opens, and
  *         another port ends the reason.  @param why the row's reason
- *  @return true then */
+ *  @return true when the PORT list can mend a red PORT row */
 bool ready_port_fix(const char *why);
 
 /** @brief One number for what the card shows but the rail line.
@@ -293,7 +293,8 @@ void ready_cancel(void);
  *  @return its rectangle */
 gfx_rect_t ready_hold_rect(void);
 /** @brief Whether a press on the hold stops something now: the sequence
- *         under way, or the function's run.  @return true then */
+ *         under way, or the function's run.
+ *  @return true when a press on the hold stops something now */
 bool ready_hold_stops(void);
 /** @brief A DOWN on the hold, the function's: it stops the sequence or the
  *         run, or begins the hold.  @param evt the DOWN
@@ -384,7 +385,7 @@ const char *svs_seq_label(char *buf, size_t n);
  *         1000ms`, until a hold begins a new one.  @return it, or NULL */
 const char *svs_seq_failure(void);
 /** @brief What svs_seq_end() stopped the last sequence with.
- *  @return it */
+ *  @return a servo_test_abort_t */
 servo_test_abort_t svs_seq_stop_why(void);
 /**
  * @brief Whether @p why is the servo rail read low (SV_LIM_RAIL_LOW,
@@ -393,13 +394,17 @@ servo_test_abort_t svs_seq_stop_why(void);
  *        (SERVO_SEQ_READBACK_MS): the READY card's row reads it amber, as
  *        a part the steps switch.
  * @param why a gate text, or NULL
- * @return true then
+ * @return true when @p why is the servo rail read low (SV_LIM_RAIL_LOW,
+ *         SV_LIM_PROG_RAIL) while the sequence's READ-BACK still gives the
+ *         supply it switched on its time to raise the rail
+ *         (SERVO_SEQ_READBACK_MS)
  */
 bool svs_seq_rail_waits(const char *why);
 
 /* --- servo_run_gate.c: rows LIMIT RUN, RUDDER AUTO and TEST share -------- */
 
-/** @brief The PD mini answers with its output on.  @return true then */
+/** @brief The PD mini answers with its output on.
+ *  @return true while its output is on */
 bool svs_pd_output_on(void);
 /**
  * @brief The supply row where its output is on, red, met or waiting on PORT:
@@ -545,13 +550,14 @@ const char *lim_write_note(void);
 /** @brief Whether @p why is the gate's Hitec range text, PULSE MIN and MAX
  *         short of the model's travel, and the two pulses it names.
  *  @param why a gate text  @param v receives the pulses, us
- *  @return true then */
+ *  @return true when @p why is the gate's Hitec range text, PULSE MIN and MAX
+ *          short of the model's travel */
 bool lim_hitec_nums(const char *why, unsigned v[2]);
 /** @brief Whether @p why is RUDDER AUTO's frame-rate text, the profile's rate
  *         past the highest that leaves its pause after the widest pulse
  *         the search's commands carry, and that rate.
  *  @param why a gate text  @param v receives the rate, Hz, and 0
- *  @return true then */
+ *  @return true when @p why is RUDDER AUTO's frame-rate text */
 bool rauto_rate_nums(const char *why, unsigned v[2]);
 
 /* --- servo_drive_ready.c: LIVE's, SWEEP's and RUDDER's rows -------------- */
@@ -569,7 +575,7 @@ typedef enum {
 
 /** @brief Whether the function shown is LIVE, SWEEP or RUDDER: the READY
  *         rows over its output card and ARM that switches the supply.
- *  @return true then */
+ *  @return true when the function shown is LIVE, SWEEP or RUDDER */
 bool drive_shown(void);
 /** @brief The rows shown.  @return 3 on LIVE and SWEEP, 5 on RUDDER, 0
  *         elsewhere */
@@ -603,7 +609,7 @@ void drive_ready_tap(int i);
 bool drive_enc_center_take(void);
 /** @brief Whether LIVE's ZERO reads SET: the IMU's own zero taken with
  *         ANGLE SOURCE IMU; with the AS5600 an ENC CENTER other than 0,
- *         or one taken since boot.  @return true then */
+ *         or one taken since boot.  @return true when LIVE's ZERO reads SET */
 bool drive_zero_set(void);
 /** @brief The output card's controls laid out for the function shown:
  *         SPEED, CENTER, SWEEP and RELEASE where it has them. */
@@ -617,7 +623,7 @@ bool drive_arm_press(const touch_event_t *evt);
  *         part reads off, else ARM.  @return false on any other screen */
 bool drive_arm_fired(void);
 /** @brief The frame: a hold dropped as a row turns red, the steps.
- *  @param dt_s the frame */
+ *  @param dt_s the frame, s */
 void drive_frame(float dt_s);
 /** @brief Whether ARM's hold switches a part on first.  @return true
  *         while a part ARM needs reads off */
@@ -707,7 +713,8 @@ bool prog_ready_row(int i, rdy_row_t *r);
  *  @return the reason; NULL where it takes a press or holds the port */
 const char *prog_ready_why(void);
 /** @brief Whether the session's CONNECT, read, write or LEAVE is on its
- *         way.  @return true then */
+ *         way.
+ *  @return true when the session's CONNECT, read, write or LEAVE is on its way */
 bool prog_ready_busy(void);
 /** @brief A tap on row @p i: PORT's list, SERIES' list, the supply off
  *         while its row reads ON, or the row's reason in the alert band.
@@ -715,7 +722,9 @@ bool prog_ready_busy(void);
 void prog_ready_tap(int i);
 /** @brief Whether a press at (@p x, @p y) lands on the supply row while it
  *         reads ON: a tap there switches an output off (svs_safe_at()).
- *  @param x the body's x @param y its y  @return true then */
+ *  @param x the body's x @param y its y
+ *  @return true when a press at (@p x, @p y) lands on the supply row while it
+ *          reads ON */
 bool prog_ready_stops_at(int x, int y);
 /** @brief The footer's WRITE n VALUES in the middle slot.
  *  @param c the canvas */
@@ -724,7 +733,7 @@ void prog_draw_write(gfx_canvas_t *c);
  *  @return the number; 0 on another screen */
 uint32_t prog_write_sig(void);
 /** @brief Whether a contact is on the footer's WRITE.
- *  @return true then */
+ *  @return true when a contact is on the footer's WRITE */
 bool prog_write_pressed(void);
 /** @brief A DOWN on the footer's middle slot on KST or HITEC.
  *  @param evt the DOWN  @return whether it landed there */

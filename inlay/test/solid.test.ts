@@ -1,3 +1,5 @@
+// The solid of a design: planar faces, a closed shell, the STEP file, the STL volume and the loop cleaner.
+
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { checkLayout } from '../src/checks.ts';

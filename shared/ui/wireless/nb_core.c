@@ -55,7 +55,7 @@ nb_quality_t nb_quality(uint16_t flags, uint8_t quality)
  * @brief Whether a report is fresh: within NB_STALE_MS of its arrival.
  * @param present Whether a node is on and bound.
  * @param r       The report, NULL none.
- * @param age_ms  Its age.
+ * @param age_ms  Its age, ms.
  * @return true when it may be shown.
  */
 static bool fresh(bool present, const rcnode_bal_report_t *r, uint32_t age_ms)

@@ -1,5 +1,5 @@
 /**
- * @file render_scanner.c
+ * @file
  * @brief The QR scanner's views for tools/render_ui.py (render_scanner.h).
  *
  * setup-scanner-ready: SETUP > SENSORS > SCANNER, the scanner ON and READY

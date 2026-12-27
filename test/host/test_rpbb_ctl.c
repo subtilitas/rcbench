@@ -1,5 +1,5 @@
 /**
- * @file test_rpbb_ctl.c
+ * @file
  * @brief The core 1 control tick of both rpbb converters
  *        (firmware/rpbb/core/rpbb_ctl.c), without a plant.
  *

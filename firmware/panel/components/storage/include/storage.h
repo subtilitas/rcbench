@@ -1,5 +1,5 @@
 /**
- * @file storage.h
+ * @file
  * @brief The SD (Secure Digital) card: mounting it, and listing what is on
  *        it.
  *

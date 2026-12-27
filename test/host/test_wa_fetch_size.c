@@ -1,5 +1,7 @@
-/*
- * TESTING's release list at the size GitHub sends it, and past the bound.
+/**
+ * @file
+ * @brief TESTING's release list at the size GitHub sends it, and past the
+ *         bound.
  *
  * The failure under test: an answer of the shape GitHub writes, each
  * release with its author, its notes and its assets (about 1648 bytes an

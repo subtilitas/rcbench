@@ -1,5 +1,5 @@
 /**
- * @file ncore_led.h
+ * @file
  * @brief A node board's status LED: what it shows for the link and for a
  *        firmware update's key window.  Pure C, under the host suite
  *        (test_ncore_led); the node's LED task (firmware/node,

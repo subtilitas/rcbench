@@ -1,5 +1,5 @@
 /**
- * @file rxu_ring.h
+ * @file
  * @brief The ring the receiver line's DMA (direct memory access) channels
  *        fill, and the reader that turns its words into bytes.
  *

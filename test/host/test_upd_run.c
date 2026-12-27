@@ -1,7 +1,8 @@
-/*
- * The update run across its two restarts (upd_run.c over fw_run.c): the
- * run note in a store in memory that survives each simulated start, the
- * driver and UPDATES' steps fed as the panel feeds them once a frame.
+/**
+ * @file
+ * @brief The update run across its two restarts (upd_run.c over fw_run.c): the
+ *         run note in a store in memory that survives each simulated start, the
+ *         driver and UPDATES' steps fed as the panel feeds them once a frame.
  *
  * The failures under test: UPDATES opening on a screen the operator is
  * using, while ARMED, with the supply on, the radio up or an install under

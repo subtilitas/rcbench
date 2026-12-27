@@ -14,6 +14,7 @@
 #include "base_crc32.h"
 #include "la_page.h"
 #include "link_crc.h"
+#include "link_page_ids.h"
 
 /** @brief The reason of a fetch that ran out of tries; la_fetch_resume()
  *         carries on after it. */
@@ -23,7 +24,7 @@ static const char k_lost[] = "the link was lost";
  * @brief Two registers as a 32-bit value, the low word first.
  *
  * @param r  The low word's register.
- * @return   The value.
+ * @return   The 32 bits as one number.
  */
 static uint32_t join32(const uint16_t *r)
 {

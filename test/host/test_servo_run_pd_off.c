@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_pd_off.c
+ * @file
  * @brief servo_run.h with RUDDER AUTO and LIMIT RUN on the bench's own
  *        port: STOP RUN and another SERVO screen at any moment of the read
  *        session, whose CONNECT cycles the PD mini (servo_run_bench_rig.h).

@@ -337,7 +337,7 @@ void print_ctl_init(print_ctl_t *c, const char *version);
  *        ends a lingering link: the next request connects with it.
  * @param c      The controller.
  * @param s      The spec, copied.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when taken.
  */
 bool print_ctl_driver(print_ctl_t *c, const prn_spec_t *s, uint32_t now_ms);
@@ -348,7 +348,7 @@ bool print_ctl_driver(print_ctl_t *c, const prn_spec_t *s, uint32_t now_ms);
  *        and nothing changes, while a request or a scan runs.  A lingering
  *        link ends.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when taken.
  */
 bool print_ctl_no_driver(print_ctl_t *c, uint32_t now_ms);
@@ -382,8 +382,8 @@ void print_ctl_index(print_ctl_t *c, const prn_index_t *x);
  *        the roll read, so the view shows no roll until the next job.  A
  *        file that reads its roll from the printer ignores it.
  * @param c    The controller.
- * @param w_mm Its width, 0 the file's first roll.
- * @param h_mm Its height.
+ * @param w_mm Its width, mm, 0 the file's first roll.
+ * @param h_mm Its height, mm.
  */
 void print_ctl_roll(print_ctl_t *c, uint8_t w_mm, uint8_t h_mm);
 
@@ -406,7 +406,7 @@ const bleu_profile_t *print_ctl_profile(const print_ctl_t *c);
  * @param addr   `A4:93:40:30:FA:71 P`; "", a random address or text
  *               bleu_addr_parse() refuses unbinds.
  * @param name   The name the scan gave, "" none.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void print_ctl_bind(print_ctl_t *c, const char *addr, const char *name,
                     uint32_t now_ms);
@@ -415,7 +415,7 @@ void print_ctl_bind(print_ctl_t *c, const char *addr, const char *name,
  * @brief The panel's Bluetooth state.
  * @param c      The controller.
  * @param radio  The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void print_ctl_radio(print_ctl_t *c, imu_radio_t radio, uint32_t now_ms);
 
@@ -426,7 +426,7 @@ void print_ctl_radio(print_ctl_t *c, imu_radio_t radio, uint32_t now_ms);
  * @param c      The controller.
  * @param armed  ARMED, or an arm waits.
  * @param update A device update runs or was asked for.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void print_ctl_gate(print_ctl_t *c, bool armed, bool update,
                     uint32_t now_ms);
@@ -435,7 +435,7 @@ void print_ctl_gate(print_ctl_t *c, bool armed, bool update,
  * @brief Take a request.
  * @param c      The controller.
  * @param r      The request; PRINT_REQ_ABORT ends the job that runs.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false, and nothing changes, while a job runs (an abort aside) or
  *         for a label whose id servo_id_parse() refuses; false for a scan
  *         refused (scan_refused counts it); true otherwise, a refusal by
@@ -448,7 +448,7 @@ bool print_ctl_request(print_ctl_t *c, const print_req_t *r,
  * @brief Take one event from the host stack.
  * @param c      The controller.
  * @param e      The event, its token the controller's.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void print_ctl_event(print_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms);
 
@@ -456,7 +456,7 @@ void print_ctl_event(print_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms);
  * @brief The next action: the job's write when one is due, then the
  *        central's.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param out    Receives the action.
  * @return true when @p out holds one.
  */
@@ -475,7 +475,7 @@ const uint8_t *print_ctl_ext(const print_ctl_t *c, const bleu_act_t *a);
  * @brief Advance: the request's deadline, the build's next step, the job's
  *        timeouts, the linger.  Call every poll.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void print_ctl_poll(print_ctl_t *c, uint32_t now_ms);
 
@@ -491,7 +491,7 @@ size_t print_ctl_block_want(const print_ctl_t *c);
  * @param c      The controller.
  * @param blk    The block, at least that many bytes, 8-byte aligned; NULL
  *               ends the request with PRINT_ERR_MEMORY.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void print_ctl_block_give(print_ctl_t *c, void *blk, uint32_t now_ms);
 

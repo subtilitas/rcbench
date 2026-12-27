@@ -1,5 +1,5 @@
 /**
- * @file wa_api_rig.h
+ * @file
  * @brief The rig of the file API's suites (wa_api.h): a card in memory
  *        (fm_fake.h) behind a runner whose bench and CANCEL the case sets,
  *        and the API's JSON caught in a string.  Included once per suite.

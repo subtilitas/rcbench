@@ -1,12 +1,16 @@
-/*
- * The Hitec programmer's overlay stops the servo on the press, whatever
- * other fingers hold (shared/ui/prog_servo/hitec_panel_touch.c): MOVE SERVO while it
- * reads ON, and the FIND STOP key whose side searches, act as the contact
- * comes down, the only contact on the glass with track id 1, 2 or 3, or a
- * further one while one contact holds the overlay's press and others rest
- * on the glass.  A slide off the control and a touch loss start nothing
- * again.  The overlay's bench is hitec_panel_rig.h, its servo
- * follows the target and stops at d_block_lo.
+/**
+ * @file
+ * @brief The Hitec programmer's overlay stops the servo on the press, whatever
+ *         other fingers hold (shared/ui/prog_servo/hitec_panel_touch.c): MOVE
+ *         SERVO while it reads ON, and the FIND STOP key whose side searches,
+ *         act as the contact comes down, the only contact on the glass with
+ *         track id 1, 2 or 3, or a further one while one contact holds the
+ *         overlay's press and others rest on the glass.
+ *
+ * A slide off the control and a touch loss start nothing again.  The overlay's
+ * bench is hitec_panel_rig.h, its servo follows the target and stops at
+ * d_block_lo.
+ *
  *
  * Cases:
  * - move_servo_on_ends_on_the_press_of_a_lone_contact_1_2_or_3

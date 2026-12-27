@@ -1,5 +1,6 @@
-/*
- * S.BUS, fed the byte streams a receiver and a noisy line produce.
+/**
+ * @file
+ * @brief S.BUS, fed the byte streams a receiver and a noisy line produce.
  *
  * The protocol has no checksum and its header byte is an ordinary channel
  * value, so the failures under test are all about framing: locking onto the

@@ -1,5 +1,6 @@
-/*
- * The Dial's model of its face (protocols/dialknob, dk_face_t).
+/**
+ * @file
+ * @brief The Dial's model of its face (protocols/dialknob, dk_face_t).
  *
  * The failures this is about: a face that shows the value of the screen
  * before after the panel moved on, a refused or repeated packet that

@@ -10,6 +10,8 @@
 #include <math.h>
 #include <string.h>
 
+#include "link_pages_bench.h"
+
 void telemetry_sim_init(telemetry_sim_t *s, const telemetry_sim_cfg_t *cfg)
 {
     if (s == NULL) {

@@ -1,5 +1,5 @@
 /**
- * @file mcp4728_i2c_rp2350.h
+ * @file
  * @brief RP2350 bus driver of the MCP4728: an I2C (Inter-Integrated
  *        Circuit) controller on one PIO (programmable input/output) state
  *        machine (mcp4728_i2c.pio), blocking, standard mode.

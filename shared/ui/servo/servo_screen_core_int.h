@@ -1,5 +1,5 @@
 /**
- * @file servo_screen_core_int.h
+ * @file
  * @brief The SERVO screen's seam between its own five files.
  *
  * The SERVO screen's own seam, between the five files the screen itself

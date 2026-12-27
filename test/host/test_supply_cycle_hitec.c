@@ -1,9 +1,12 @@
-/*
- * The PD mini over the Hitec programmer's power cycles, both series, and
- * SERVO left at any time of them: hitec_panel.c, hitec_prog.c, hitec_link.c,
- * hitec_port.c and the servo of hitec_sim.h on the supply of
- * supply_cycle_rig.h.  A classic servo is entered and left by a cycle; a
- * D series one by none.
+/**
+ * @file
+ * @brief The PD mini over the Hitec programmer's power cycles, both series, and
+ *         SERVO left at any time of them: hitec_panel.c, hitec_prog.c,
+ *         hitec_link.c, hitec_port.c and the servo of hitec_sim.h on the supply
+ *         of supply_cycle_rig.h.
+ *
+ * A classic servo is entered and left by a cycle; a D series one by none.
+ *
  *
  * Under test, with the panel's read of the SUPPLY page every 100ms and its
  * sample every 50ms at every phase against the cycle: after a LEAVE with
@@ -13,6 +16,9 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_panel_rig.h"
+#include "link_pages_hitec.h"
+#include "link_pages_supply.h"
+#include "link_version.h"
 #include "supply_cycle_rig.h"
 
 /* The port's request on the page; an ON gives the servo its boot. */

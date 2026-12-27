@@ -1,6 +1,7 @@
-/*
- * The servo node's ARM card (firmware/node/main/servo/node_srv_ask.c) with its
- * policy (node_srv_policy.c).
+/**
+ * @file
+ * @brief The servo node's ARM card (firmware/node/main/servo/node_srv_ask.c)
+ *         with its policy (node_srv_policy.c).
  *
  * The failures this is about: an ARM over Bluetooth LE that arms without
  * the 2s hold on the node, a card that outlives a release, its 10s, the
@@ -11,7 +12,7 @@
  */
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_control.h"
 #include "node_srv_ask.h"
 #include "node_srv_policy.h"
 

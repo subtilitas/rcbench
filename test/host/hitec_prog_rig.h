@@ -1,12 +1,13 @@
-/*
- * The bench the Hitec programmer's suites run on: the loopback of
- * hitec_link_rig.h (the panel's link module, the IOmcu's link dispatch, the
- * HITEC page and the servo model of hitec_sim.h) with the panel's two
- * halves around it as firmware/panel/main/panel_hitec.c and panel_render.c
- * have them: the control task's pass every 5ms (the queued commands claimed
- * at the gate and carried out, a stop's abort, hitec_link_service(), the
- * feed published) and the render loop's frame every g_frame_ms (the model
- * fed, its commands queued).
+/**
+ * @file
+ * @brief The bench the Hitec programmer's suites run on: the loopback of
+ *         hitec_link_rig.h (the panel's link module, the IOmcu's link dispatch,
+ *         the HITEC page and the servo model of hitec_sim.h) with the panel's
+ *         two halves around it as firmware/panel/main/panel_hitec.c and
+ *         panel_render.c have them: the control task's pass every 5ms (the
+ *         queued commands claimed at the gate and carried out, a stop's abort,
+ *         hitec_link_service(), the feed published) and the render loop's frame
+ *         every g_frame_ms (the model fed, its commands queued).
  *
  * The model is either a hitec_prog_t of the suite's own (g_p) or the
  * overlay's (hitec_panel.h), as rig_use_panel() says.
@@ -43,6 +44,9 @@
 #include "hitec_reg.h"
 #include "hitec_reg_fix.h"
 #include "hitec_rx_link.h"
+#include "link_pages_hitec.h"
+#include "link_pages_prog.h"
+#include "link_version.h"
 
 /* The control task's queue: HITEC_Q_LEN in main.c. */
 #define RIG_Q_LEN 4u

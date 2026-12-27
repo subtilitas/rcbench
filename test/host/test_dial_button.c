@@ -1,7 +1,8 @@
-/*
- * The Dial's screen button (shared/dial/dial_button.c): PRESS and HOLD for
- * the panel, the switch-off's warning at 5,000ms and its choice OFF /
- * KEEP ON, and the forget at 10,000ms.
+/**
+ * @file
+ * @brief The Dial's screen button (shared/dial/dial_button.c): PRESS and HOLD
+ *         for the panel, the switch-off's warning at 5,000ms and its choice OFF
+ *         / KEEP ON, and the forget at 10,000ms.
  *
  * The failures this is about: a Dial that switches off on a hold meant for
  * the panel; a choice that opens on a hold short of 5,000ms; a gesture or a

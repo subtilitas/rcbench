@@ -119,7 +119,7 @@ typedef struct {
  * @param min_us The throttle channels' low endpoint, µs
  *               (outbind_to_chan_cfg()).
  * @param max_us Their high endpoint, µs.
- * @param now_ms The clock when the job starts.
+ * @param now_ms The clock when the job starts, ms.
  * @param out    Receives what became of it; its end_ms is the tunnel's
  *               clock when it ended, or @p now_ms for a job not sent.
  */

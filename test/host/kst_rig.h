@@ -1,8 +1,9 @@
-/*
- * A bench for the overlay that programs KST and Chaservo servos (kst_panel.h): the
- * simulated servo of kst_sim.h, the IOmcu's programming port, link
- * dispatch and the panel's link module, with rig_frame() as the panel's
- * control task and its card.
+/**
+ * @file
+ * @brief A bench for the overlay that programs KST and Chaservo servos
+ *         (kst_panel.h): the simulated servo of kst_sim.h, the IOmcu's
+ *         programming port, link dispatch and the panel's link module, with
+ *         rig_frame() as the panel's control task and its card.
  *
  * The overlay is driven as the firmware drives it: a feed every frame, the
  * commands taken, the file written.  One frame is 1ms.
@@ -27,6 +28,9 @@
 #include "kst_sim.h"
 #include "link_dev.h"
 #include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
 #include "prog_supply.h"
 
 /* A suite with servos on several ports defines its own two. */
@@ -66,7 +70,7 @@ typedef struct {
     bool sup_on;
     bool sup_off_held;         /* an OFF came under the port's hold: its own
                                   ON is refused until it lets go, as the
-                                  IOmcu does (link_pages.h) */
+                                  IOmcu does (link_pages_kst.h) */
     uint16_t sup_mv, sup_ma;
     unsigned sup_sets;
     uint16_t vin_mv;           /* its input; 0 is RIG_VIN_MV */

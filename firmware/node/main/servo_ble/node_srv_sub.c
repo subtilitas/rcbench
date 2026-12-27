@@ -1,5 +1,5 @@
 /**
- * @file node_srv_sub.c
+ * @file
  * @brief The servo node's page subscriptions (node_srv_sub.h).
  *
  * SPDX-License-Identifier: MIT

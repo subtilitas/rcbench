@@ -6,6 +6,8 @@
  */
 #include "rsn9_console.h"
 
+#include "link_msg.h"
+
 #if IOMCU_CONSOLE && defined(IOMCU_BOARD_RSN9) && IOMCU_BOARD_RSN9
 
 #include <string.h>
@@ -13,7 +15,8 @@
 #include "console_hw.h"
 #include "iomcu_rsn9.h"
 #include "iomcu_rsn9_hw.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_power.h"
 #include "page_console.h"
 #include "rsn9_kv.h"
 #include "rsn9_pins.h"

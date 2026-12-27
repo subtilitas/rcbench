@@ -1,5 +1,5 @@
 /**
- * @file test_nav.c
+ * @file
  * @brief The shell: the band, the router, and the two safety properties they carry.
  *
  * STOP has to work from every screen that can have something armed behind it,
@@ -17,7 +17,8 @@
  * - no_screen_can_draw_over_the_band
  * - stop_latches_and_clears_when_read
  * - stop_works_from_every_screen_that_has_a_band
- * - a_press_that_slides_off_stop_does_nothing
+ * - stop_takes_the_edges_of_the_glass_on_every_screen
+ * - a_press_on_stop_stops_wherever_it_lifts
  * - the_home_tag_returns_to_the_overview
  * - the_overview_has_no_home_tag
  * - a_second_contact_cannot_steal_the_release
@@ -183,6 +184,94 @@ TEST_CASE(stop_works_from_every_screen_that_has_a_band)
     }
 }
 
+/** @brief One second finger's press at (@p x, @p y) while a first one is down
+ *         in the body, and whether it stopped. */
+static bool edge_stops(int x, int y, uint8_t id)
+{
+    (void)ui_router_take_stop();
+    const uint32_t handed = ui_router_dispatched();
+    touch(x, y, TOUCH_EVENT_DOWN, id);
+    const bool stopped = ui_router_take_stop();
+    touch(x, y, TOUCH_EVENT_UP, id);
+    if (ui_router_stop_live() && ui_router_dispatched() != handed) {
+        T_FAIL("screen %d was handed the touch at %d, %d",
+               (int)ui_router_current(), x, y);
+    }
+    return stopped;
+}
+
+/*
+ * STOP takes the glass above it and right of it: the panel's corner pixel,
+ * the last pixel of the top edge over it and of the right edge beside it,
+ * for one finger and for a second one beside a finger in the body, whose
+ * contact ends with the press.  The press opens and closes nothing else.  One
+ * pixel left of the area and one below it stop nothing.
+ */
+TEST_CASE(stop_takes_the_edges_of_the_glass_on_every_screen)
+{
+    fresh();
+    to_overview();
+    const gfx_rect_t r = ui_band_stop_rect();
+    const gfx_rect_t a = ui_band_stop_area();
+    CHECK_EQ(a.y, 0);
+    CHECK_EQ(a.x + a.w, W);
+    CHECK_EQ(a.x, r.x);
+    CHECK_EQ(a.y + a.h, r.y + r.h);
+    CHECK(!ui_band_guide_at(a.x, 0));
+
+    const int k_at[][2] = {
+        { W - 1, 0 },             /* the corner of the glass */
+        { r.x, 0 },               /* the top edge, over STOP's left end */
+        { r.x + r.w / 2, 0 },     /* the top edge, over its middle */
+        { W - 1, r.y + r.h / 2 }, /* the right edge, beside its middle */
+        { W - 1, r.y + r.h - 1 }, /* the right edge, beside its foot */
+        { r.x + r.w - 1, r.y },   /* the drawn button's own corner */
+    };
+    int seen = 0;
+    for (int id = SCREEN_OVERVIEW; id < SCREEN_COUNT; ++id) {
+        for (size_t k = 0; k < sizeof(k_at) / sizeof(k_at[0]); ++k) {
+            const int x = k_at[k][0], y = k_at[k][1];
+            ui_router_goto((ui_screen_id_t)id);
+            const ui_screen_id_t here = ui_router_current();
+            if (!ui_router_stop_live()) {
+                CHECK(!edge_stops(x, y, 1));
+                continue;
+            }
+            ++seen;
+            if (!edge_stops(x, y, 1)) {
+                T_FAIL("screen %d: no STOP at %d, %d", id, x, y);
+            }
+            CHECK_EQ(ui_router_current(), here);
+            touch(2, 300, TOUCH_EVENT_DOWN, 1);
+            const uint32_t up = ui_router_dispatched();
+            (void)ui_router_take_stop();
+            touch(x, y, TOUCH_EVENT_DOWN, 2);
+            if (!ui_router_take_stop()) {
+                T_FAIL("screen %d: no STOP at %d, %d for a second finger",
+                       id, x, y);
+            }
+            /* The first finger's release at most, never the press. */
+            CHECK(ui_router_dispatched() <= up + 1u);
+            touch(x, y, TOUCH_EVENT_UP, 2);
+            touch(2, 300, TOUCH_EVENT_UP, 1);
+            /* Over the open guide too, which the press closes. */
+            if (ui_router_guide_shown()) {
+                const gfx_rect_t g = ui_band_guide_rect();
+                tap(g.x + g.w / 2, g.y + g.h / 2);
+                CHECK(ui_router_guide_open());
+                CHECK(edge_stops(x, y, 3));
+                CHECK(!ui_router_guide_open());
+            }
+        }
+        if (ui_router_stop_live()) {
+            CHECK(!edge_stops(a.x - 1, 0, 1));
+            CHECK(!edge_stops(W - 1, a.y + a.h, 1));
+        }
+        to_overview();
+    }
+    CHECK(seen > 0);
+}
+
 /* A press on STOP stops at the press.  Sliding off and lifting elsewhere
  * takes nothing back and taps nothing it slid onto. */
 TEST_CASE(a_press_on_stop_stops_wherever_it_lifts)
@@ -331,6 +420,7 @@ int main(void)
     RUN(no_screen_can_draw_over_the_band);
     RUN(stop_latches_and_clears_when_read);
     RUN(stop_works_from_every_screen_that_has_a_band);
+    RUN(stop_takes_the_edges_of_the_glass_on_every_screen);
     RUN(a_press_on_stop_stops_wherever_it_lifts);
     RUN(the_home_tag_returns_to_the_overview);
     RUN(the_overview_has_no_home_tag);

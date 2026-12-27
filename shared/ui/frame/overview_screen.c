@@ -10,12 +10,14 @@
 #include <string.h>
 
 #include "ui_band.h"
+#include "ui_cache.h"
 #include "ui_help.h"
 #include "ui_icons.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "node_balance.h"
 #include "settings.h"
 #include "ui_text.h"
+#include "ui_press.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
 
@@ -208,10 +210,8 @@ const char *overview_screen_tile_line(int slot)
 int overview_screen_columns(void) { return COLS; }
 
 static struct {
-    unsigned drawn_mask;  /**< the parts drawn into each buffer, a bit a part */
-    int      pressed;      /**< index, or -1                              */
-    uint8_t  press_id;  /**< the contact that owns the press */
-    bool     have_press;  /**< a contact owns a press */
+    ui_cache_t drawn;     /**< the tiles */
+    ui_press_t press;     /**< the press, on a slot */
     /** @brief The control task's word on the supply: it holds whichever
      *         screen is up, so a start of the screens keeps it */
     bool     supply_real;
@@ -240,7 +240,7 @@ static bool node_pack_source(void)
            && settings_text(SET_TEXT_PNODE_ADDR)[0] != '\0';
 }
 
-void overview_invalidate(void) { s.drawn_mask = 0; }
+void overview_invalidate(void) { ui_cache_forget(&s.drawn); }
 
 void overview_screen_set_supply_real(bool real)
 {
@@ -256,7 +256,7 @@ static void reset(void)
     const bool supply_real = s.supply_real;
 
     memset(&s, 0, sizeof(s));
-    s.pressed = -1;
+    ui_press_drop(&s.press);
     s.supply_real = supply_real;
 }
 
@@ -356,21 +356,19 @@ static void event(const touch_event_t *evt)
     }
     const int hit = tile_at(evt->point.x, evt->point.y);
 
-    if (evt->type == TOUCH_EVENT_DOWN && hit >= 0) {
-        s.have_press = true;
-        s.press_id   = evt->point.id;
-        s.pressed    = hit;
-        s.drawn_mask = 0;
+    if (evt->type == TOUCH_EVENT_DOWN) {
+        if (hit >= 0 && !ui_press_taken(&s.press, evt)
+            && ui_press_down(&s.press, evt, hit)) {
+            overview_invalidate();
+        }
         return;
     }
-    if (!s.have_press || evt->point.id != s.press_id) {
+    if (!ui_press_mine(&s.press, evt)) {
         return;   /* a second finger cannot steal the first one's release */
     }
     if (evt->type == TOUCH_EVENT_UP) {
-        const int was = s.pressed;
-        s.have_press = false;
-        s.pressed    = -1;
-        s.drawn_mask = 0;
+        const int was = ui_press_up(&s.press);
+        overview_invalidate();
         /* A press that slid off its tile is not a tap on that tile, and
          * neither is a release the finger did not make. */
         if (was >= 0 && hit == was && touch_event_is_tap_up(evt)) {
@@ -386,11 +384,10 @@ static void event(const touch_event_t *evt)
  */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
-    const unsigned bit = 1u << (buffer_index & 1);
-    if ((s.drawn_mask & bit) != 0) {
+    if (ui_cache_holds(&s.drawn, buffer_index)) {
         return;   /* tiles are chrome: painted once per framebuffer */
     }
-    s.drawn_mask |= bit;
+    ui_cache_drew(&s.drawn, buffer_index, false);
     s.pack_node = node_pack_source();
     s.bal_node = node_balance_source();
 
@@ -402,7 +399,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
             continue;
         }
         const gfx_rect_t r = tile_rect(i);
-        const bool down = (i == s.pressed);
+        const bool down = ui_press_on(&s.press, i);
 
         /* A screen whose hardware is missing is fully usable, so its icon
          * stays lit. */
@@ -410,7 +407,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
 
         gfx_rect_t badge;
         if (mark_rect(i, &badge)) {
-            ui_pill_font(c, badge, TR(OV_MODELLED), 0,
+            ui_pill_font(c, badge, TR(OV_MODELLED), UI_PILL_NO_DOT,
                          ui_theme_color(UI_C_PANEL_SUNK), MARK_INSET,
                          &gfx_font_10x20);
         }
@@ -440,12 +437,15 @@ static void tick(float dt_s)
  */
 static void cancel(void)
 {
-    s.have_press = false;
+    ui_press_drop(&s.press);
     /* And the tile drawn pressed: with no contact to release it, it would
      * stay pressed on the glass until something else redrew the screen. */
-    s.pressed    = -1;
-    s.drawn_mask = 0;
+    overview_invalidate();
 }
+
+/** @brief On the way out, the tile under a finger is let go: the finger lifts
+ *         on the next screen, and this one never hears of it. */
+static void leave(void) { ui_press_drop(&s.press); }
 
 /* ---------------------------------------------------------- the guide */
 
@@ -558,13 +558,15 @@ static const ui_screen_t k_screen = {
     .covered = ui_screen_not_covered,
     .reset  = reset,
     .enter  = NULL,
-    .leave  = NULL,
+    .leave  = leave,
     .tick   = tick,
     .event  = event,
     .cancel = cancel,
     .render = render,
     .help_count = help_count,
     .help_page  = help_page,
+    .invalidate = overview_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *overview_screen(void) { return &k_screen; }

@@ -1,5 +1,6 @@
-/*
- * What a frame costs to draw, ARMED against SAFE.
+/**
+ * @file
+ * @brief What a frame costs to draw, ARMED against SAFE.
  *
  * The screens are fed the way the panel's frame loop feeds them
  * (firmware/panel/main/panel_frame.c): every frame the bench's state, the
@@ -32,7 +33,7 @@
 
 #include "gfx.h"
 #include "gfx_work.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "motor_screen.h"
 #include "servo_screen.h"
 #include "settings.h"

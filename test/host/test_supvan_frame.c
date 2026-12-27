@@ -1,5 +1,5 @@
 /**
- * @file test_supvan_frame.c
+ * @file
  * @brief protocols/supvan's frames: the 16-byte command against the
  *        station report's layout; the answer joiner with H0's 61-byte
  *        RETURN_MAT answer split 20 + 20 + 21 and fed one byte at a time, leading noise, a

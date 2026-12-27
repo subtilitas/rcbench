@@ -1,20 +1,25 @@
-/*
- * The invariant of the receiver page's stop path across all three layers:
- * every byte the line received before a stop is either readable through
- * RX_DATA until CLOSE or counted (LOST for a byte lost on the line or to a
- * lap of its ring, DROPPED for a record the queue could not hold), never
- * silently gone.  The real rxu_ring.c, rxu_line.c (on the SDK fake, whose DMA
- * writes the rings), rxu_burst.c, rxu_block.c and rx_port.c run random
- * sequences of bursts of 1 to 3000 bytes written between passes (laps of the
- * ring included, also with no byte after the lap), acknowledgements, a
- * stalled reader and a full queue, then one of the four stops at a random
- * point, checked byte by byte for 600 seeds.  A second invariant: no record
- * spans a loss.  Each byte the page gives is found in the received stream by
- * its stamp; the bytes of one record are consecutive there, and a record
- * that follows missing bytes carries the LOST or DROP mark.
+/**
+ * @file
+ * @brief The invariant of the receiver page's stop path across all three
+ *         layers: every byte the line received before a stop is either readable
+ *         through RX_DATA until CLOSE or counted (LOST for a byte lost on the
+ *         line or to a lap of its ring, DROPPED for a record the queue could
+ *         not hold), never silently gone.
+ *
+ * The real rxu_ring.c, rxu_line.c (on the SDK fake, whose DMA writes the
+ * rings), rxu_burst.c, rxu_block.c and rx_port.c run random sequences of
+ * bursts of 1 to 3000 bytes written between passes (laps of the ring included,
+ * also with no byte after the lap), acknowledgements, a stalled reader and a
+ * full queue, then one of the four stops at a random point, checked byte by
+ * byte for 600 seeds.  A second invariant: no record spans a loss.  Each byte
+ * the page gives is found in the received stream by its stamp; the bytes of
+ * one record are consecutive there, and a record that follows missing bytes
+ * carries the LOST or DROP mark.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_rx.h"
 #include "rx_port_rig.h"
 
 #include "rxu_block.h"

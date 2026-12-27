@@ -2674,6 +2674,10 @@ function deepFreeze<T>(value: T): T {
 
 // Frozen: a setup holds records of the catalogue by reference, so a write to
 // a setup or to the catalogue throws instead of changing later setups.
+/**
+ * The data of the bench: parts, pads, wires, functions, checks and safety notes in both languages.
+ * Deeply frozen: a write to it throws.
+ */
 export const CATALOGUE: Catalogue = deepFreeze({
   release: VERSION,
   hashVersion: 1,

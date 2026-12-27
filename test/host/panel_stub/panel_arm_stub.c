@@ -1,7 +1,8 @@
-/*
- * What panel_arm.c reaches of the panel, for its host suites: the
- * control task's objects, and calls that do nothing on a bench whose IOmcu
- * does not answer.
+/**
+ * @file
+ * @brief What panel_arm.c reaches of the panel, for its host suites: the
+ *         control task's objects, and calls that do nothing on a bench whose
+ *         IOmcu does not answer.
  *
  * SPDX-License-Identifier: MIT
  */

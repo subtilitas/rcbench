@@ -3,25 +3,38 @@
 
 import type { Lang, Text } from '../contract.ts';
 
+/** The font stack of the drawings. */
 export const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+/** The color of the board print (silkscreen) on a dark board. */
 export const SILK = '#f2f2f2';
+/** The color of text and outlines on the card. */
 export const INK = '#24262b';
 /** Fill of the card behind every drawing. */
 export const CARD = '#efebe3';
 
+/** A side of a drawing: north, east, south or west. */
 export type Side = 'N' | 'E' | 'S' | 'W';
+/** The color of a board in a drawing. */
 export type PcbColour = 'blue' | 'black' | 'green' | 'white' | 'teal' | 'indigo';
+/**
+ * The options of a text in a drawing: size, anchor, font, weight, rotation, id and letter spacing.
+ */
 export type TextOpt = {
   sz?: number; a?: 'start' | 'middle' | 'end'; f?: string; w?: number; rot?: number; id?: string; ls?: string;
 };
 /** The point of one pin where a wire attaches, in px of the viewBox, and the side the wire leaves on. */
 export type Anchor = { x: number; y: number; side: Side; label: string; labelId: string };
+/**
+ * What a drawing starts with: the file, the id prefix, the size in px, the title and description,
+ * the language and the label of each pin.
+ */
 export type DwgInit = {
   file: string; pfx: string; w: number; h: number; title: string; desc: string; lang: Lang;
   /** Pin id to label text. A pin outside this record is not drawn. */
   labels: Record<string, Text>;
 };
 
+/** Escapes a text for an XML attribute or element: `&`, `<`, `>` and `"`. */
 export const esc = (s: string | number): string =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const r1 = (n: number): number => Math.round(n * 10) / 10;
@@ -43,6 +56,10 @@ export function labelWidth(label: string, size: number): number {
   return label.length * size * LABEL_EM;
 }
 
+/**
+ * The builder of one SVG drawing: it collects the elements, the pin anchors and the gradients of a
+ * part, then writes the file.
+ */
 export class Dwg {
   readonly file: string;
   readonly pfx: string;

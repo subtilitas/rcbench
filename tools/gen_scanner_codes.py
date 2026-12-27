@@ -212,6 +212,9 @@ def segments(data):
 
     Returns:
         The decoded bytes of every segment, joined.
+
+    Raises:
+        ValueError: A segment has a mode that is not decoded here.
     """
     s = "".join(f"{b:08b}" for b in data)
     pos = 0

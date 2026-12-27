@@ -1,5 +1,5 @@
 /**
- * @file test_motor_balance_keys.c
+ * @file
  * @brief MOTOR & ESC > BALANCE's blade count, rotor and step line on the
  *        screen (motor_balance.h): one count and one rotor with BALANCE,
  *        the band's word when a change clears runs, the keypad SAFE only

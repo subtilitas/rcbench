@@ -84,7 +84,7 @@ uint16_t esc_wire_node_offered(bool yge);
 /**
  * @brief Whether a page's session holds a node port.
  * @param yge YGE's page, else ESC wire's.
- * @return true then.
+ * @return true when a page's session holds a node port.
  */
 bool esc_wire_node_held(bool yge);
 

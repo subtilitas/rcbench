@@ -1,5 +1,6 @@
-/*
- * The rasteriser's shortcuts past what it does not draw.
+/**
+ * @file
+ * @brief The rasteriser's shortcuts past what it does not draw.
  *
  * A glyph or a digit wholly outside the clip is skipped, an arc walks only
  * the directions in which the clip lies, and the antialiased disc, capsule

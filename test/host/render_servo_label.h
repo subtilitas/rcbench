@@ -1,5 +1,5 @@
 /**
- * @file render_servo_label.h
+ * @file
  * @brief The SERVO LABEL views for render_screen.c: the hub's list at its
  *        SERVO LABEL block, SERVO ID's choice list of 8, and TYPE ID's
  *        keyboard with an id typed and with one refused.

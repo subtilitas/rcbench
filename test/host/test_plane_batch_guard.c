@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_guard.c
+ * @file
  * @brief A batch against what a person and the bench do beside the plain way,
  *        on the simulated plane (plane_batch_run_rig.h).
  *
@@ -11,6 +11,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_version.h"
 #include "plane_batch_run_rig.h"
 
 /* servo_screen_int.h's, whose short names no rig may meet. */

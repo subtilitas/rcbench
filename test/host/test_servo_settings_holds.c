@@ -1,5 +1,5 @@
 /**
- * @file test_servo_settings_holds.c
+ * @file
  * @brief SERVO's SETTINGS while a programmer session holds its port: the
  *        session owns its settings until LEAVE, so the footer's SETTINGS
  *        opens no page and names the hold.

@@ -12,6 +12,9 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_msg.h"
+#include "link_pages_status.h"
+
 /** @brief The page's own bounds on the set points (shared/outputs/supply_page.c):
  * it refuses more and stores less as the module's least, so both ends are
  * kept here and a read-back matches what was written. */
@@ -171,7 +174,8 @@ void supply_link_again(supply_link_t *s)
  *        read since the last command showed: the page takes wiring then.
  *
  * @param s The link state.
- * @return true when it does.
+ * @return true when the page's output is off and nothing on it may be on, as a
+ *         read since the last command showed.
  */
 static bool page_off(const supply_link_t *s)
 {

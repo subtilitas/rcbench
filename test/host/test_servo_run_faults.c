@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_faults.c
+ * @file
  * @brief servo_run.h with RUDDER AUTO and LIMIT RUN on the bench's own
  *        port: every fault in the start's steps and in every phase of a run
  *        (servo_run_bench_rig.h).
@@ -11,6 +11,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "link_version.h"
 #include "servo_run_bench_rig.h"
 
 /** @brief What goes wrong. */

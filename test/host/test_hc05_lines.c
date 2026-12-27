@@ -1,5 +1,6 @@
-/*
- * The HC-05's answer lines and addresses (protocols/hc05/hc05_line.c).
+/**
+ * @file
+ * @brief The HC-05's answer lines and addresses (protocols/hc05/hc05_line.c).
  *
  * Under test: each kind of line hc05_parse_line() knows and every form it
  * refuses; the error code in hex at its limits; an +INQ line's address,

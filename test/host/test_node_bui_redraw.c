@@ -1,9 +1,11 @@
-/*
- * The touch nodes' redraw of what changed (shared/dial nui_dirty(),
- * nui_draw_rect()) on the ANGLE home (firmware/node/main/screen/node_bui*.c):
- * a new angle sample redraws its boxes only, a step without one redraws
- * nothing, the boxes drawn alone give the frame the whole page gives, and
- * the bytes a 20ms tick sends fit the bus of each board.
+/**
+ * @file
+ * @brief The touch nodes' redraw of what changed (shared/dial nui_dirty(),
+ *         nui_draw_rect()) on the ANGLE home
+ *         (firmware/node/main/screen/node_bui*.c): a new angle sample redraws
+ *         its boxes only, a step without one redraws nothing, the boxes drawn
+ *         alone give the frame the whole page gives, and the bytes a 20ms tick
+ *         sends fit the bus of each board.
  *
  * The failures this is about: a reading that moves only every 200ms; a
  * whole frame sent every 20ms, longer on the 1.69's SPI than the tick;

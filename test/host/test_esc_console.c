@@ -1,7 +1,8 @@
-/*
- * The bench console's `esc` command, shared/outputs/esc_console.c, on the ESC_WIRE
- * page: each operation reaches the page in the frame a panel sends, its limits
- * hold, and no command of it writes to an ESC.
+/**
+ * @file
+ * @brief The bench console's `esc` command, shared/outputs/esc_console.c, on
+ *         the ESC_WIRE page: each operation reaches the page in the frame a
+ *         panel sends, its limits hold, and no command of it writes to an ESC.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -10,6 +11,7 @@
 
 #include "esc_console.h"
 #include "esc_port_rig.h"
+#include "link_pages_esc.h"
 
 static char g_said[256];
 static uint8_t g_nack;

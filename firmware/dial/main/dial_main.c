@@ -53,7 +53,7 @@ static dk_face_t s_face;
  * @brief What the face shows besides the panel's model.
  * @param v    the view to fill
  * @param addr 20 bytes for the Dial's address
- * @param now  the time
+ * @param now  the time, ms
  */
 static void view_read(dial_face_view_t *v, char *addr, uint32_t now)
 {
@@ -139,7 +139,7 @@ static void send_status(uint8_t seq, bool lost)
 }
 
 /** @brief Take the panel's packets into the model; STATE's clock is the
- *         echo, SCREEN's sound flag the click.  @param now the time */
+ *         echo, SCREEN's sound flag the click.  @param now the time, ms */
 static void take_packets(uint32_t now)
 {
     uint8_t buf[DK_PKT_MAX];

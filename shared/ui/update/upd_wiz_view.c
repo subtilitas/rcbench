@@ -1,5 +1,5 @@
 /**
- * @file upd_wiz_view.c
+ * @file
  * @brief UPDATES' steps: the list, the card's controls and their presses.
  *        See upd_wiz_view.h; the card's texts are upd_wiz_card.c.
  *
@@ -22,12 +22,19 @@
 #include "upd_screen.h"
 #include "upd_screen_int.h"
 #include "upd_single.h"
+#include "upd_usb.h"
 
 _Static_assert(UPD_WIZ_ROW_Y0 >= RY + BH + 16,
                "the first row starts 16px under CHECK");
 _Static_assert(UPD_WIZ_ROW_Y0 + (UPD_WIZ_STEPS - 1) * UPD_WIZ_ROW_PITCH
                    + UPD_WIZ_ROW_H <= UI_FOOTER_FLOOR,
                "the last row ends over the footer");
+_Static_assert(UPD_WIZ_ROW_Y0 + UPD_WIZ_ROWS_AREA - 8 == UI_FOOTER_FLOOR,
+               "the rows' area ends over the footer");
+_Static_assert(UPD_WIZ_ROWS_AREA / UPD_WIZ_STEPS >= UPD_WIZ_ROW_PITCH,
+               "the six steps keep the pitch of 56px");
+_Static_assert(UPD_WIZ_ROWS_AREA / (UPD_WIZ_STEPS + UPD_USB_COUNT) - 8 >= 34,
+               "a node's two lines, 20 and 12px, fit its row");
 _Static_assert(UPD_WIZ_ROW_H <= UPD_WIZ_ROW_PITCH - 8,
                "the rows stand 8px apart");
 _Static_assert(UPD_WIZ_NAME_X >= UPD_WIZ_ROW_X + UPD_WIZ_BOX + 8,
@@ -166,12 +173,28 @@ bool upd_wiz_net_shown(const upd_wiz_t *w)
 
 /* ------------------------------------------------------------ the rects */
 
+unsigned upd_wiz_rows(void)
+{
+    return UPD_WIZ_STEPS + upd_usb_shown(NULL);
+}
+
+int upd_wiz_row_pitch(void)
+{
+    const int pitch = UPD_WIZ_ROWS_AREA / (int)upd_wiz_rows();
+    return pitch < UPD_WIZ_ROW_PITCH ? pitch : UPD_WIZ_ROW_PITCH;
+}
+
+int upd_wiz_row_h(void)
+{
+    return upd_wiz_row_pitch() - 8;
+}
+
 gfx_rect_t upd_wiz_row_rect(unsigned i)
 {
-    const unsigned k = i < UPD_WIZ_STEPS ? i : 0u;
+    const unsigned k = i < upd_wiz_rows() ? i : 0u;
     return gfx_rect_make(UPD_WIZ_ROW_X,
-                         UPD_WIZ_ROW_Y0 + (int)k * UPD_WIZ_ROW_PITCH,
-                         UPD_WIZ_ROW_W, UPD_WIZ_ROW_H);
+                         UPD_WIZ_ROW_Y0 + (int)k * upd_wiz_row_pitch(),
+                         UPD_WIZ_ROW_W, upd_wiz_row_h());
 }
 
 gfx_rect_t upd_wiz_card_rect(void)
@@ -403,7 +426,7 @@ static int hint_of(upd_wiz_act_t a)
  * @brief Whether CANCEL UPDATE ends the running device's transfer now:
  *        before END.
  * @param w the steps
- * @return true then
+ * @return true when CANCEL UPDATE ends the running device's transfer now
  */
 static bool cancel_live(const upd_wiz_t *w)
 {
@@ -605,7 +628,7 @@ const gfx_font_t *upd_wiz_ver_face(const upd_wiz_step_t *st)
     static const gfx_font_t *const k_face[] = { WIZ_FONT, &gfx_font_8x16 };
     const int w = upd_wiz_ver_width(st);
     for (unsigned i = 0u; i < sizeof(k_face) / sizeof(k_face[0]); ++i) {
-        if (ui_text_fits(k_face[i], st->ver, w, UPD_WIZ_ROW_H, 0)) {
+        if (ui_text_fits(k_face[i], st->ver, w, upd_wiz_row_h(), 0)) {
             return k_face[i];
         }
     }
@@ -631,12 +654,11 @@ static void row_render(gfx_canvas_t *c, const upd_wiz_t *w, unsigned i)
     const gfx_color_t box = current ? UI_ACCENT
                             : st->tag == UPD_WIZ_TAG_CURRENT ? UI_OK
                                                              : UI_PANEL_HI;
-    gfx_fill_rect(c, r.x, r.y, UPD_WIZ_BOX, UPD_WIZ_BOX, box);
+    gfx_fill_rect(c, r.x, r.y, r.h, r.h, box);
     char num[4];
     (void)snprintf(num, sizeof(num), "%u", i + 1u);
     const int fh = gfx_text_height(UPD_FONT_BODY, 1);
-    gfx_text_in(c, gfx_rect_make(r.x, r.y + (UPD_WIZ_BOX - fh) / 2,
-                                 UPD_WIZ_BOX, fh),
+    gfx_text_in(c, gfx_rect_make(r.x, r.y + (r.h - fh) / 2, r.h, fh),
                 num, UPD_FONT_BODY,
                 ui_is_light(box) ? UI_TEXT_ON_LIGHT : UI_TEXT, 1,
                 GFX_ALIGN_CENTER);
@@ -653,6 +675,39 @@ static void row_render(gfx_canvas_t *c, const upd_wiz_t *w, unsigned i)
                                  UPD_WIZ_TAG_W, h),
                 tag_text(st->tag), WIZ_FONT, tag_colour(st, current), 1,
                 GFX_ALIGN_RIGHT);
+}
+
+/**
+ * @brief A bound node's row: its box, its name and version, how it is
+ *        updated, and where.  A row of information: it takes no press.
+ * @param c  canvas, the body
+ * @param k  the row's place in the list, after the steps
+ * @param id the node
+ */
+static void usb_render(gfx_canvas_t *c, unsigned k, upd_usb_id_t id)
+{
+    const gfx_rect_t r = upd_wiz_row_rect(UPD_WIZ_STEPS + k);
+    ui_card(c, r, UI_PANEL);
+    gfx_fill_rect(c, r.x, r.y, r.h, r.h, UI_PANEL_HI);
+    const int bh = gfx_text_height(&gfx_font_6x12, 1);
+    gfx_text_in(c, gfx_rect_make(r.x, r.y + (r.h - bh) / 2, r.h, bh), "USB",
+                &gfx_font_6x12, UI_TEXT, 1, GFX_ALIGN_CENTER);
+    const int h = gfx_text_height(WIZ_FONT, 1);
+    const int wh = gfx_text_height(&gfx_font_6x12, 1);
+    const int ty = r.y + (r.h - h - wh - 1) / 2;
+    char ver[UPD_USB_VER_MAX];
+    upd_usb_ver(id, ver, sizeof(ver));
+    gfx_text_in(c, gfx_rect_make(UPD_WIZ_NAME_X, ty, UPD_WIZ_NAME_W, h),
+                upd_usb_name(id), WIZ_FONT, UI_TEXT_DIM, 1, GFX_ALIGN_LEFT);
+    gfx_text_in(c, gfx_rect_make(UPD_WIZ_VER_X, ty, UPD_WIZ_VER_W + 40, h),
+                ver, WIZ_FONT, UI_TEXT_DIM, 1, GFX_ALIGN_LEFT);
+    gfx_text_in(c, gfx_rect_make(r.x + r.w - 8 - UPD_WIZ_TAG_W, ty,
+                                 UPD_WIZ_TAG_W, h),
+                upd_usb_tag(), WIZ_FONT, UI_TEXT_DIM, 1, GFX_ALIGN_RIGHT);
+    gfx_text_in(c, gfx_rect_make(UPD_WIZ_NAME_X, ty + h + 1,
+                                 r.x + r.w - 8 - UPD_WIZ_NAME_X, wh),
+                upd_usb_where(), &gfx_font_6x12, UI_TEXT_DIM, 1,
+                GFX_ALIGN_LEFT);
 }
 
 /**
@@ -698,6 +753,11 @@ bool upd_wiz_render(gfx_canvas_t *c)
     const upd_wiz_t *w = now();
     for (unsigned i = 0u; i < UPD_WIZ_STEPS; ++i) {
         row_render(c, w, i);
+    }
+    upd_usb_id_t usb[UPD_USB_COUNT];
+    const unsigned n = upd_usb_shown(usb);
+    for (unsigned k = 0u; k < n; ++k) {
+        usb_render(c, k, usb[k]);
     }
     upd_wiz_card_render(c, w);
     controls_render(c, w);

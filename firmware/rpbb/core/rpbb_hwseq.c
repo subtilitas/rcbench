@@ -1,5 +1,5 @@
 /**
- * @file rpbb_hwseq.c
+ * @file
  * @brief DMA ring arithmetic of the rpbb hardware layer (rpbb_hwseq.h).
  *
  * SPDX-License-Identifier: MIT

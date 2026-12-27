@@ -1,10 +1,12 @@
-/*
- * The panel's joiner of a long STREAM notification (shared/ui/node_link/srv_win.c)
- * on RCNODE_T_SRV_PAGE (rcnode_sub.h), 14 + 2n bytes: its length taken
- * from the register count in byte 10, at n = 0, at the most one slice
- * holds (13, 40 bytes), one past it (14, 42 bytes), at the most (32, 78
- * bytes), and with a corrupt count: over 32, or a count that names fewer
- * bytes than the notification carries.
+/**
+ * @file
+ * @brief The panel's joiner of a long STREAM notification
+ *         (shared/ui/node_link/srv_win.c) on RCNODE_T_SRV_PAGE (rcnode_sub.h),
+ *         14 + 2n bytes: its length taken from the register count in byte 10,
+ *         at n = 0, at the most one slice holds (13, 40 bytes), one past it
+ *         (14, 42 bytes), at the most (32, 78 bytes), and with a corrupt count:
+ *         over 32, or a count that names fewer bytes than the notification
+ *         carries.
  *
  * The failure this is about: a page sized by its type alone (no fixed
  * length) passes as its first 40 bytes and never decodes from 14

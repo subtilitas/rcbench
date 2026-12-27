@@ -1,6 +1,7 @@
-/*
- * The AUTO end points run's rig, for test_servo_rauto.c,
- * test_servo_rauto_guard.c and test_servo_rauto_effect.c.
+/**
+ * @file
+ * @brief The AUTO end points run's rig, for test_servo_rauto.c,
+ *         test_servo_rauto_guard.c and test_servo_rauto_effect.c.
  *
  * The rig: a surface on a servo whose deflection at 1000us and at 2000us
  * is linear in the register that moves that side (map[]), dir[] giving

@@ -1,10 +1,13 @@
-/*
- * An ESC wire session on board 4's servo rail: the ESC_WIRE page of
- * shared/outputs/esc_port.c on the simulated ESC of ew_sim.h, its supply
- * the rsn9 rail controller through the target's port switch
- * (rsn9_prog.h), as firmware/iomcu/src/iomcu_esc.c hooks it there
- * (rsn_prog_view(), rsn_prog_set()).  The ESC loses its power when the
- * controller drops port k's enable.
+/**
+ * @file
+ * @brief An ESC wire session on board 4's servo rail: the ESC_WIRE page of
+ *         shared/outputs/esc_port.c on the simulated ESC of ew_sim.h, its
+ *         supply the servo node(9x) rail controller through the target's port switch
+ *         (rsn9_prog.h), as firmware/iomcu/src/iomcu_esc.c hooks it there
+ *         (rsn_prog_view(), rsn_prog_set()).
+ *
+ * The ESC loses its power when the controller drops port k's enable.
+ *
  *
  * Under test: ENTER from RAIL 0 starting the rail through every start-up
  * test (F8's 300ms heartbeat pause included, with the page stepped on the
@@ -23,6 +26,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "esc_port_rig.h"
+#include "link_pages_esc.h"
+#include "link_pages_power.h"
 #include "rsn9_prog_rig.h"
 
 #include "out_bind.h"

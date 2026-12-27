@@ -3,7 +3,7 @@
  * @brief The firmware update on this board.
  *
  * See update_hw.h and the update
- * section of link_pages.h.  The rules -- which slot runs, which one is
+ * section of link_pages_update.h.  The rules -- which slot runs, which one is
  * written, the trial, where a write lands, when a BUY counts -- are
  * shared/fwupdate/fw_slots.c, host-tested; this file makes the boot ROM's
  * and the flash's calls.
@@ -25,6 +25,7 @@
 #include "pico/bootrom.h"
 
 #include "fw_slots.h"
+#include "link_pages_update.h"
 #include "link_update_dev.h"
 #include "out_store.h"
 

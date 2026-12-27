@@ -1,11 +1,14 @@
-/*
- * A MOTOR file's commanded throttle (`throttle (%)`, after `rpm`): on an
- * IOmcu's sample the THROTTLE in force when it was read, the last one the
- * IOmcu acknowledged, 0 under an ARM that arms no motor (bench_throttle_t);
- * on the model's the throttle it runs at.  log_writer_row() writes it to
- * 0.1%, and the reader reads it back as column "throttle" in %, grouped as
- * Motor.  A file written without the
- * column reads as before.
+/**
+ * @file
+ * @brief A MOTOR file's commanded throttle (`throttle (%)`, after `rpm`): on an
+ *         IOmcu's sample the THROTTLE in force when it was read, the last one
+ *         the IOmcu acknowledged, 0 under an ARM that arms no motor
+ *         (bench_throttle_t); on the model's the throttle it runs at.
+ *
+ * log_writer_row() writes it to 0.1%, and the reader reads it back as column
+ * "throttle" in %, grouped as Motor.  A file written without the column reads
+ * as before.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,6 +19,8 @@
 #include "greatest.h"
 
 #include "bench_state.h"
+#include "link_pages_bench.h"
+#include "link_pages_control.h"
 #include "log_csv.h"
 #include "log_fields.h"
 #include "log_writer.h"

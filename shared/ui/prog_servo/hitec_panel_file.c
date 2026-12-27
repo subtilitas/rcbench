@@ -1,5 +1,5 @@
 /**
- * @file hitec_panel_file.c
+ * @file
  * @brief The servo files and backups of the Hitec programmer's overlay: the
  *        FILES list and its pages, the keyboard of a new file's name, CHECK
  *        THIS FILE, RESTORE of the session's backup, FACTORY DEFAULT, the

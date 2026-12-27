@@ -1,6 +1,7 @@
-/*
- * Both ends of the link, talking to each other over a simulated CAN
- * (Controller Area Network) bus.
+/**
+ * @file
+ * @brief Both ends of the link, talking to each other over a simulated CAN
+ *         (Controller Area Network) bus.
  *
  * The other link suites test one half each: the dispatcher's judgement, the
  * poller's matching, the identifier layout.  This one runs real requests
@@ -19,7 +20,12 @@
 #include "link_can.h"
 #include "link_dev.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_bench.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_version.h"
 
 /* ------------------------------------------------------------ the device */
 

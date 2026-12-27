@@ -310,7 +310,7 @@ uint16_t yge_prog_bad(const yge_prog_t *p);
  * @brief Whether the page holds a pin, or is asked to: any writer's.  ARM, the
  *        runs that arm the bench and the band's SAFE chip wait for it.
  * @param p The model.
- * @return true then.
+ * @return true when the page holds a pin, or is asked to.
  */
 bool yge_prog_holds_port(const yge_prog_t *p);
 
@@ -319,7 +319,8 @@ bool yge_prog_holds_port(const yge_prog_t *p);
  *        IOmcu has none.  Fails closed: a page not read yet, a command out and
  *        a CLOSE under way all say no.
  * @param p The model.
- * @return true then.
+ * @return true when the page is known free with nothing asked of it, or the
+ *         IOmcu has none.
  */
 bool yge_prog_idle(const yge_prog_t *p);
 
@@ -327,7 +328,7 @@ bool yge_prog_idle(const yge_prog_t *p);
  * @brief Whether the readout says a pin is held: the link's task's word for
  *        ARM, the PROG page and the supply's error rule.
  * @param rd The readout.
- * @return true then.
+ * @return true when the readout says a pin is held.
  */
 bool yge_prog_port_taken(const yge_link_readout_t *rd);
 
@@ -389,7 +390,7 @@ void yge_prog_card_done(yge_prog_t *p, uint32_t id, uint8_t result);
 /**
  * @brief Whether a write waits for the card to save the session's backup.
  * @param p The model.
- * @return true then.
+ * @return true when a write waits for the card to save the session's backup.
  */
 bool yge_prog_card_waits(const yge_prog_t *p);
 

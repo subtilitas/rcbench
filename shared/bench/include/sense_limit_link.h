@@ -1,5 +1,5 @@
 /**
- * @file sense_limit_link.h
+ * @file
  * @brief The panel's half of SENSE_LIMIT (0x36, protocol 4.27): a current
  *        limit per INA3221 channel, and the channels whose 50ms window
  *        passed it.
@@ -48,7 +48,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_sense_map.h"
 
 #ifdef __cplusplus
 extern "C" {

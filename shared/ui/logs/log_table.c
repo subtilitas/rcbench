@@ -1,5 +1,5 @@
 /**
- * @file log_table.c
+ * @file
  * @brief LOGS' TABLE (log_table_int.h): the GRAPH | TABLE tabs, the files'
  *        figures read from the card, the table's lines and cells, its
  *        scroll, and its drawing.

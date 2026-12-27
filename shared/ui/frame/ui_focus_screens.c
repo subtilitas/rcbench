@@ -34,7 +34,7 @@
 /**
  * @brief The overview's tiles, row by row from the top left.
  * @param out Receives them.
- * @return true.
+ * @return always true: the overview has tiles.
  */
 static bool overview_focus(ui_focus_list_t *out)
 {

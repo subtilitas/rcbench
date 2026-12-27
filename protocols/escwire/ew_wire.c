@@ -1,5 +1,5 @@
 /**
- * @file ew_wire.c
+ * @file
  * @brief The transaction's limits and timing; see ew_wire.h.
  *
  * SPDX-License-Identifier: MIT

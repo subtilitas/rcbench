@@ -1,5 +1,5 @@
 /**
- * @file test_files_ops.c
+ * @file
  * @brief FILES' operations over a card in memory: COPY and MOVE to the
  *        other pane, RENAME and NEW through the name keyboard, DELETE
  *        behind its question, INFO, OPEN into LOGS, the write gate while

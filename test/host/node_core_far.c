@@ -1,5 +1,5 @@
 /**
- * @file node_core_far.c
+ * @file
  * @brief See node_core_far.h.
  *
  * SPDX-License-Identifier: MIT
@@ -12,7 +12,12 @@
 #include "bench_pair.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_supply.h"
+#include "link_version.h"
 #include "node.h"
 #include "node_ble_far.h"
 #include "node_srv.h"

@@ -1,8 +1,9 @@
-/*
- * The balance node's readings, captures and solution on the panel
- * (node_balance.h), and both methods end to end: a rotor model's 1x
- * vectors encoded as reports, carried by bal_rig.h's node through the
- * controller's decode, captured and solved.
+/**
+ * @file
+ * @brief The balance node's readings, captures and solution on the panel
+ *         (node_balance.h), and both methods end to end: a rotor model's 1x
+ *         vectors encoded as reports, carried by bal_rig.h's node through the
+ *         controller's decode, captured and solved.
  *
  * Under test: a report to the reading (mg to g, 0.1° to degrees, no
  * magnitude and no angle without a counted revolution, no angle in

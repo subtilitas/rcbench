@@ -1,5 +1,5 @@
 /**
- * @file test_stop_hold.c
+ * @file
  * @brief The band's STOP as an emergency stop on the render side: a touch on
  * an unlatched STOP is a stop and nothing more, a hold of 2s on a latched
  * one asks for the reset once, an early release shows the hint and asks
@@ -17,6 +17,7 @@
  * - a_slow_frame_at_the_press_ends_no_hold_before_the_latch_takes_it
  * - an_early_release_shows_the_hint_and_asks_nothing
  * - a_press_that_slides_off_stop_asks_nothing
+ * - a_hold_on_the_edge_of_the_glass_resets_as_one_on_the_button
  * - a_touch_loss_during_the_hold_asks_nothing
  * - a_change_to_a_screen_without_the_band_asks_nothing
  * - a_touch_controller_failure_during_the_hold_asks_nothing
@@ -341,6 +342,35 @@ TEST_CASE(a_press_that_slides_off_stop_asks_nothing)
     CHECK(ui_router_alert() == NULL);
 }
 
+/* STOP takes the glass above it and right of it: a finger in the corner
+ * holds the reset, and one that slides from the button to the edge goes on
+ * holding.  Released early there, the hint shows as on the button. */
+TEST_CASE(a_hold_on_the_edge_of_the_glass_resets_as_one_on_the_button)
+{
+    router_on(true);
+    touch(UI_PANEL_W - 1, 0, TOUCH_EVENT_DOWN, TOUCH_FLAG_STOP_LATCHED);
+    CHECK(ui_router_take_stop());
+    ui_router_tick(0.016f);
+    ui_router_tick(0.016f);
+    hold_1999();
+    CHECK(!stop_hold_take_reset());
+    ui_router_tick(0.001f);
+    CHECK(stop_hold_take_reset());
+    touch(UI_PANEL_W - 1, 0, TOUCH_EVENT_UP, 0);
+
+    router_on(true);
+    press_latched();
+    ui_router_tick(1.0f);
+    const float held = stop_hold_held_s();
+    touch(UI_PANEL_W - 1, sy(), TOUCH_EVENT_MOVE, 0);
+    ui_router_tick(Q);
+    CHECK(stop_hold_held_s() > held);
+    touch(UI_PANEL_W - 1, sy(), TOUCH_EVENT_UP, 0);
+    CHECK(!stop_hold_take_reset());
+    const char *a = ui_router_alert();
+    CHECK(a != NULL && strcmp(a, TR(HOLD_HINT_STOP_RESET)) == 0);
+}
+
 TEST_CASE(a_touch_loss_during_the_hold_asks_nothing)
 {
     router_on(true);
@@ -500,6 +530,7 @@ int main(void)
     RUN(a_slow_frame_at_the_press_ends_no_hold_before_the_latch_takes_it);
     RUN(an_early_release_shows_the_hint_and_asks_nothing);
     RUN(a_press_that_slides_off_stop_asks_nothing);
+    RUN(a_hold_on_the_edge_of_the_glass_resets_as_one_on_the_button);
     RUN(a_touch_loss_during_the_hold_asks_nothing);
     RUN(a_change_to_a_screen_without_the_band_asks_nothing);
     RUN(a_touch_controller_failure_during_the_hold_asks_nothing);

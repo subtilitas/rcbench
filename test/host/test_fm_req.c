@@ -1,5 +1,5 @@
 /**
- * @file test_fm_req.c
+ * @file
  * @brief The runner of the FILES screen's requests (fm_req.h) over a card
  *        in memory (fm_fake.h): a page, a folder entered and left, INFO of
  *        a file and of a folder, a job to its end with the bench and CANCEL

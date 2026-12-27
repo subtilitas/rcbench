@@ -1,5 +1,5 @@
 /**
- * @file servo_run_carrier_rig.h
+ * @file
  * @brief A caller of servo_run.h on the rbmod carrier's PROG PORT 1 from
  *        SAFE with PORT PWM and the ports' 5V off: the configurations, the
  *        start by the caller's hold and what stands 10s after an end
@@ -9,6 +9,7 @@
  */
 #pragma once
 
+#include "link_pages_kst.h"
 #include "prog5v_page_rig.h"
 #include "servo_run_rig.h"
 

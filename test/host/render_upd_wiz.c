@@ -1,5 +1,5 @@
 /**
- * @file render_upd_wiz.c
+ * @file
  * @brief UPDATES' step views. See render_upd_wiz.h.
  *
  * Every view starts from a bench on 0.22.0 with every step current: a

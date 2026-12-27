@@ -1,6 +1,3 @@
-import { defineConfig } from '@playwright/test';
-import type { Project } from '@playwright/test';
-
 // One browser. The server is `vite preview` on the built page, on port 4173.
 // E2E_PORT names another port, for a machine where 4173 is taken.
 //
@@ -11,6 +8,9 @@ import type { Project } from '@playwright/test';
 // matrix   the other specs of e2e/matrix in 8 cells: phone (360 x 740px) and
 //          desktop (1280 x 800px), English and German, light and dark, each
 //          with reduced motion.
+
+import { defineConfig } from '@playwright/test';
+import type { Project } from '@playwright/test';
 
 const port = Number(process.env.E2E_PORT ?? 4173);
 const base = `http://localhost:${port}/rcbench/`;

@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_log.c
+ * @file
  * @brief The panel's automatic log beside a servo run: the runs of
  *        servo_run.h on the rbmod carrier (servo_run_carrier_rig.h), with
  *        main.c's log_follow_runs() modelled a pass every 10ms by

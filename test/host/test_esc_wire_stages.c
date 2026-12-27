@@ -1,12 +1,15 @@
-/*
- * The ESC signal-wire session's stages on the bench of esc_wire_rig.h: OPEN with
- * nothing going on is a page of its own with a way out, BACK names a button that
- * acts, a change of stage closes what was open and the screen says the link's state,
- * a leave on an erased AM32, what a press cut by the band does, and the identity tab.
+/**
+ * @file
+ * @brief The ESC signal-wire session's stages on the bench of esc_wire_rig.h:
+ *         OPEN with nothing going on is a page of its own with a way out, BACK
+ *         names a button that acts, a change of stage closes what was open and
+ *         the screen says the link's state, a leave on an erased AM32, what a
+ *         press cut by the band does, and the identity tab.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "esc_wire_int.h"
+#include "link_pages_esc.h"
 
 #include "esc_wire_rig.h"
 

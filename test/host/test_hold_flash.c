@@ -1,6 +1,7 @@
-/*
- * The hold flash walk: every 2s hold this rig reaches, driven through its
- * screen, flashes as it fires.
+/**
+ * @file
+ * @brief The hold flash walk: every 2s hold this rig reaches, driven through
+ *         its screen, flashes as it fires.
  *
  * The flash starts in ui_hold_tick() on the frame the hold completes, and
  * ui_hold_button() draws it (shared/ui/controls/ui_widgets.c), so a button flashes
@@ -37,7 +38,6 @@
 #include "greatest.h"
 #include "touch_feed.h"
 
-#include "link_pages.h"
 #include "motor_screen.h"
 #include "motor_spots.h"
 #include "servo_screen.h"

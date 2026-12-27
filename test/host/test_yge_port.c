@@ -1,11 +1,17 @@
-/*
- * The YGE_PROG and YGE_DATA pages, shared/outputs/yge_port.c: the port's way to
- * the line and back, every refusal of OPEN and ENTER, the switched entry in its
- * order, BY HAND at 60000ms and 60001ms, a read, a write, LEAVE, and the frames
- * and windows the pages do not take.  On the simulated ESC of oy_sim.h.
+/**
+ * @file
+ * @brief The YGE_PROG and YGE_DATA pages, shared/outputs/yge_port.c: the port's
+ *         way to the line and back, every refusal of OPEN and ENTER, the
+ *         switched entry in its order, BY HAND at 60000ms and 60001ms, a read,
+ *         a write, LEAVE, and the frames and windows the pages do not take.
+ *
+ * On the simulated ESC of oy_sim.h.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_prog.h"
+#include "link_pages_yge.h"
 #include "yge_port_rig.h"
 
 TEST_CASE(init_needs_every_hook)

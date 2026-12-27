@@ -11,6 +11,9 @@
 
 #include <string.h>
 
+#include "link_msg.h"
+#include "link_page_ids.h"
+
 /** @brief The page of each of the two window registers. */
 static const uint8_t k_page[2] = { LINK_PAGE_SENSE_WIN_A,
                                    LINK_PAGE_SENSE_WIN_B };

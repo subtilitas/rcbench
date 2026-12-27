@@ -67,14 +67,15 @@ extern ps_t ps;
 /* --------------------------------------------------- plane_sum_page.c */
 
 /** @brief Whether SUMMARY shows: on its page, or at the END of a batch while
- *         its list does not.  @return true then */
+ *         its list does not.  @return true when SUMMARY shows */
 bool ps_shows(void);
-/** @brief Whether it is of a batch that can go on: at the END.  @return true
- *         then */
+/** @brief Whether it is of a batch that can go on: at the END.
+ *  @return true when it is of a batch that can go on */
 bool ps_live(void);
 /** @brief The rows it is of.  @return They. */
 const plane_batch_data_t *ps_data(void);
-/** @brief Whether they are of the plane's last batch.  @return true then */
+/** @brief Whether they are of the plane's last batch.
+ *  @return true when they are of the plane's last batch */
 bool ps_last(void);
 /** @brief The summary, made anew.  @return It; no rows while the file is not
  *         read. */
@@ -85,10 +86,11 @@ const plane_sum_t *ps_sum(void);
 gfx_rect_t ps_row_rect(const plane_sum_t *s, int i);
 /** @brief Where a tap opens a row: the row with the gap to the next one, so no
  *         tap between two rows is lost.
- *  @param s The summary.  @param i The row, from 0.  @return It. */
+ *  @param s The summary.  @param i The row, from 0.
+ *  @return The rectangle a tap is taken on. */
 gfx_rect_t ps_row_hit(const plane_sum_t *s, int i);
 /** @brief The card of a side of a row's page.  @param i 0 left, 1 right.
- *  @return It. */
+ *  @return The card's rectangle. */
 gfx_rect_t ps_card_rect(int i);
 /** @brief The controls.
  *  @param out Receives them.  @param n Entries in it.  @param max Its room.
@@ -110,7 +112,8 @@ void ps_open(unsigned number);
 bool ps_back(void);
 /** @brief A row's name: "AILERONS OUTER" for a pair, the position's for a
  *         single one.
- *  @param w The row.  @param buf Room.  @param n Its bytes.  @return It. */
+ *  @param w The row.  @param buf Room.  @param n Its bytes.
+ *  @return The name, in @p buf or static text. */
 const char *ps_row_name(const plane_sum_row_t *w, char *buf, size_t n);
 
 /* --------------------------------------------------- plane_sum_draw.c */

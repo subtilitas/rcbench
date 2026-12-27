@@ -1,12 +1,15 @@
-/*
- * The ESC_WIRE page, shared/outputs/esc_port.c: the way in and out of a slot and a
- * port, every refusal of OPEN and ENTER at its limit (the board's supply ceiling
- * at 8400mV and 8410mV among them), the supply's order, BY HAND,
- * what the bank's masks say in each state.
+/**
+ * @file
+ * @brief The ESC_WIRE page, shared/outputs/esc_port.c: the way in and out of a
+ *         slot and a port, every refusal of OPEN and ENTER at its limit (the
+ *         board's supply ceiling at 8400mV and 8410mV among them), the supply's
+ *         order, BY HAND, what the bank's masks say in each state.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "esc_port_rig.h"
+#include "link_pages_esc.h"
+#include "link_pages_prog.h"
 
 TEST_CASE(init_needs_every_hook)
 {

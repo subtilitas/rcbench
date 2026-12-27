@@ -1,5 +1,5 @@
 /**
- * @file sensors_rows.h
+ * @file
  * @brief What SETUP > SENSORS says of its INA228 and INA3221 entries
  *        (sensors_pane.h): each part's state, the marks on its rows, and the
  *        words other screens use for its channels.

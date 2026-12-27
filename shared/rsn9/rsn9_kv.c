@@ -9,7 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_power.h"
 
 _Static_assert(RSN9_KV_POWER_REGS == LINK_PW_COUNT_RSN9,
                "the line reads POWER registers 0 to 12");
@@ -117,7 +117,7 @@ static const kv_key_t k_keys[] = {
 /**
  * @brief Whether a character ends the line: its terminating 0, a CR or an LF.
  * @param c The character.
- * @return true then.
+ * @return true when a character ends the line.
  */
 static bool at_end(char c)
 {

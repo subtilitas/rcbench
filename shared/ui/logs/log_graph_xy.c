@@ -1,5 +1,5 @@
 /**
- * @file log_graph_xy.c
+ * @file
  * @brief LOGS' graph of an XY file: the scales over the rows drawn and the
  *        markers, each row's place on screen, and the row under a finger.
  *        See log_graph_int.h.

@@ -1,5 +1,6 @@
-/*
- * A release job's task that outlives the radio.
+/**
+ * @file
+ * @brief A release job's task that outlives the radio.
  *
  * The radio goes off without waiting for a task still in a name lookup:
  * lwIP gives up on one only after about 7s a DNS (Domain Name System)

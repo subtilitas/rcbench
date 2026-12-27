@@ -1160,7 +1160,7 @@ kein ARM des Moduls hält, ist SRV_SAFE und ein Fehler; Rahmen binnen
 Nachziehen und kein Fehler. Der Arm-Chip des Bands liest das Modul aus
 dessen eigenem Rahmen: `ARMED MOTOR + MODUL`, `ARMED MODUL`,
 `AM MODUL HALTEN` (gelb), `MODUL SCHIENE EIN` und `MODUL PORT EIN` (gelb,
-der Prüfstand SAFE mit eingeschalteter Leistung am Modul) und `MODUL WEG`
+der Prüfstand SAFE mit eingeschalteter Leistung am Modul) und `MODUL VERLOREN`
 beim gesetzten STOP eines Fehlers des Moduls ([Das Statusband](Screens-de.md#das-statusband)).
 
 Ein messender Lauf darf ein Fenster der Kanalpakete verlieren: Eine Lücke

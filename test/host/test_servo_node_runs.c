@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_runs.c
+ * @file
  * @brief TEST, LIMIT RUN and RUDDER AUTO with a servo node port as the
  *        SERVO screen's target (servo_node_runs.c): TEST's hold handed to
  *        SERVO NODE > TEST on that port alone, LIMIT RUN's and RUDDER
@@ -42,6 +42,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "servo_node_runs_rig.h"
 
 #include "servo_rudder_auto.h"

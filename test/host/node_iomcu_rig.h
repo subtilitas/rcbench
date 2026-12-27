@@ -1,5 +1,5 @@
 /**
- * @file node_iomcu_rig.h
+ * @file
  * @brief The servo node's IOmcu behind the page tunnel, for the suites that
  *        set a node port up the way an operator does: OUTPUTS' binding
  *        through rio_bind_run() and the PROG page through the tunnel, both
@@ -32,7 +32,13 @@
 #include "link_can.h"
 #include "link_dev.h"
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_bind.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
+#include "link_version.h"
 #include "node_srv_tun.h"
 #include "out_bind.h"
 #include "out_stage.h"

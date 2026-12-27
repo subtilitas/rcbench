@@ -1,5 +1,5 @@
 /**
- * @file fm_logname.h
+ * @file
  * @brief RENAME LOG on MOTOR & ESC: the run log the bench closed last given
  *        a label behind its number, as a FILES rename.
  *

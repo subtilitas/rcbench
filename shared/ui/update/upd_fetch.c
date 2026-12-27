@@ -1,5 +1,5 @@
 /**
- * @file upd_fetch.c
+ * @file
  * @brief UPDATES' words for an image fetched on demand (upd_fetch.h).
  *
  * SPDX-License-Identifier: MIT

@@ -315,6 +315,9 @@ def build_root(area: str, cache: str) -> str:
 
     Returns:
         The absolute path of the repository root in the build's files.
+
+    Raises:
+        SystemExit: The build of the project does not exist.
     """
     project = "/" + PROJECTS[area][0].rstrip("/")
     home = re.search(r"^CMAKE_HOME_DIRECTORY:INTERNAL=(.*)$", cache, re.M)

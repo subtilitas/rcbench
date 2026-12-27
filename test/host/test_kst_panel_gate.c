@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_gate.c
+ * @file
  * @brief The programmer overlay's write gate around WRITE n VALUES' hold
  *        and the hold pages: what the press refuses, the gate opened for
  *        one operation and shut when it is refused or ends, the hold that

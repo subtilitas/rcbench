@@ -1,6 +1,7 @@
-/*
- * The hold's flash as ui_hold_tick() starts it, and the hold button that
- * draws it (ui_hold_button(), ui_hold_ghost()).
+/**
+ * @file
+ * @brief The hold's flash as ui_hold_tick() starts it, and the hold button that
+ *         draws it (ui_hold_button(), ui_hold_ghost()).
  *
  * Every hold flashes on the frame it fires, 300ms in phases of 50ms,
  * without a ui_hold_reached(); a reach inside the flash restarts nothing

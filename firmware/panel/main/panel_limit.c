@@ -1,5 +1,5 @@
 /**
- * @file panel_limit.c
+ * @file
  * @brief The INA3221 channels' current limits on their way to the IOmcu's
  *        SENSE_LIMIT page.
  *
@@ -19,7 +19,9 @@
 #include "freertos/FreeRTOS.h"
 
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_sense_map.h"
 #include "log_event.h"
 #include "panel.h"
 #include "panel_limit.h"

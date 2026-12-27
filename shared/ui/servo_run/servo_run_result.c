@@ -226,7 +226,8 @@ static uint16_t ma_of(float a)
     return !(ma > 0.0f) ? 0u : ma > 65535.0f ? 65535u : (uint16_t)lroundf(ma);
 }
 
-/** @brief The larger one.  @param a one  @param b the other  @return it */
+/** @brief The larger one.  @param a one  @param b the other
+ *  @return @p a or @p b */
 static uint16_t more(uint16_t a, uint16_t b)
 {
     return a > b ? a : b;

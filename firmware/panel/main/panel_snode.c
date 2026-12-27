@@ -1,5 +1,5 @@
 /**
- * @file panel_snode.c
+ * @file
  * @brief LIVE, SWEEP and RUDDER on a servo node port, on the panel; see
  *        panel_snode.h.
  *

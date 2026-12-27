@@ -1,5 +1,5 @@
 /**
- * @file kst_panel.c
+ * @file
  * @brief The overlay of the programmer for KST and Chaservo servos: its
  *        state, rows, shared helpers, geometry and the caller's side.
  *
@@ -23,7 +23,7 @@
 #include "hitec_panel.h"
 #include "kst_port.h"
 #include "kst_reg.h"
-#include "link_pages.h"
+#include "link_pages_kst.h"
 #include "port_name.h"
 #include "prog_choice.h"
 #include "prog_node.h"

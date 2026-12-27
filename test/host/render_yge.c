@@ -1,5 +1,5 @@
 /**
- * @file render_yge.c
+ * @file
  * @brief The views of programming for YGE ESCs for render_screen.c
  *        (render_yge.h).
  *
@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_yge.h"
 #include "openyge_guard.h"
 #include "openyge_map.h"
 #include "openyge_session.h"

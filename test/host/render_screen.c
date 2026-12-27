@@ -1,5 +1,6 @@
-/*
- * Renders any screen to a PPM (portable pixmap) on the host.
+/**
+ * @file
+ * @brief Renders any screen to a PPM (portable pixmap) on the host.
  *
  * The UI (user interface) is pure C over a gfx canvas, so the pixels produced
  * here are the pixels the panel shows: the same rasteriser, fonts, layout
@@ -17,7 +18,13 @@
 
 #include <stdio.h>
 
-#include "link_pages.h"
+#include "link_pages_bench.h"
+#include "link_pages_identity.h"
+#include "link_pages_kst.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
+#include "link_pages_rx.h"
+#include "link_version.h"
 #include "rcbench_version.h"
 #include <stdlib.h>
 #include <math.h>
@@ -40,6 +47,7 @@
 #include "ui_textkey.h"
 #include "upd_c6.h"
 #include "upd_dev.h"
+#include "upd_usb.h"
 #include "upd_prn.h"
 #include "upd_screen.h"
 #include "wifi_screen.h"
@@ -3180,6 +3188,7 @@ static void pose_upd(const char *view)
     v.budget_s = 30u;
     if (strcmp(view, "updates") == 0
         || strcmp(view, "updates-settings") == 0
+        || strncmp(view, "updates-usb", 11) == 0
         || strcmp(view, "updates-single") == 0) {
         v.phase = UPD_PH_IDLE;
     } else if (strcmp(view, "updates-checking") == 0) {
@@ -3457,6 +3466,29 @@ static void pose_upd(const char *view)
     }
     for (int i = 0; i < UPD_DEV_COUNT; ++i) {
         upd_dev_set((upd_dev_id_t)i, &dv[i]);
+    }
+    /* The servo node and the angle node: no row unless bound.
+     * updates-usb both bound and linked, the servo node a servo node(9x) on
+     * 0.24.1 and the angle node on 0.24.0; updates-usb-silent both bound
+     * and not linked: no version, the servo node's board not read;
+     * updates-usb-angle the angle node alone. */
+    upd_usb_view_t uv[UPD_USB_COUNT];
+    memset(uv, 0, sizeof(uv));
+    if (strcmp(view, "updates-usb") == 0) {
+        uv[UPD_USB_SERVO] = (upd_usb_view_t){
+            .bound = true, .known = true, .board = UPD_USB_BOARD_9X,
+            .running = { 0u, 24u, 1u, 0u } };
+        uv[UPD_USB_ANGLE] = (upd_usb_view_t){
+            .bound = true, .known = true, .running = { 0u, 24u, 0u, 0u } };
+    } else if (strcmp(view, "updates-usb-silent") == 0) {
+        uv[UPD_USB_SERVO].bound = true;
+        uv[UPD_USB_ANGLE].bound = true;
+    } else if (strcmp(view, "updates-usb-angle") == 0) {
+        uv[UPD_USB_ANGLE] = (upd_usb_view_t){
+            .bound = true, .known = true, .running = { 0u, 24u, 0u, 0u } };
+    }
+    for (int i = 0; i < UPD_USB_COUNT; ++i) {
+        upd_usb_set((upd_usb_id_t)i, &uv[i]);
     }
     /* PRINTER FILES: the release's files fetched once, one written. */
     upd_prn_view_t pv = { .rel = dv[UPD_DEV_DIAL].carried };
@@ -3802,6 +3834,23 @@ static void pose_motor_live(void)
 }
 
 /**
+ * @brief Refuse a MOTOR & ESC view whose footer reads DISARM while the band
+ *        reads SAFE.  The panel tells both from one snapshot in one frame
+ *        (panel_frame.c), so it never shows the pair.  Exits with 1.
+ * @param view The golden's name.
+ */
+static void check_motor_arm(const char *view)
+{
+    const ui_screen_t *scr = motor_screen();
+    if (!ui_router_status()->armed && scr->safe_at != NULL
+        && scr->safe_at(MO_ARM_X, MO_ARM_Y)) {
+        fprintf(stderr, "%s: DISARM on a SAFE bench: the pose arms the "
+                        "screen and not the band\n", view);
+        exit(1);
+    }
+}
+
+/**
  * @brief MOTOR's run and SUPPLY's offline views: the samples, the bindings and
  *        the PD mini.
  * @param id      The screen of the shot.
@@ -3897,10 +3946,19 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
          * views are of a SAFE bench after a run, but the one ARMED. */
         if (strcmp(view, "motor-held") == 0
             || strcmp(view, "motor-logname") == 0
+            || strcmp(view, "motor-graph") == 0
             || strcmp(view, "motor-balance-keypad") == 0
             || strcmp(view, "motor-balance-nonode") == 0
             || strncmp(view, "motor-settings", 14) == 0 || stopped) {
             motor_screen_set_armed(false);
+        }
+        /* GRAPH offers the log of a run that is over and closed: 6s after
+         * the disarm, the motor run down.  The plot holds the run's end. */
+        for (int i = 0; strcmp(view, "motor-graph") == 0 && i < 120; ++i) {
+            telemetry_sim_step(&tsim, 0.0f, 0.05f, &bench);
+            bench_totals_count(&totals, &bench, 0.05f, false);
+            bench_totals_show(&totals, &bench);
+            motor_screen_push(&bench);
         }
     }
 
@@ -6696,6 +6754,9 @@ int main(int argc, char **argv)
     /* Last: the guide opens over the screen as the poses left it. */
     if (render_help_view(shot_view)) {
         render_help_pose(shot_view);
+    }
+    if (id == SCREEN_MOTOR) {
+        check_motor_arm(view);
     }
     gfx_canvas_t c;
     gfx_canvas_init(&c, fb, W, H, W);

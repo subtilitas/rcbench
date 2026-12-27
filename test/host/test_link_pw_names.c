@@ -13,7 +13,7 @@
 
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_power.h"
 #include "link_pw_names.h"
 
 TEST_CASE(every_reason_has_its_name_and_the_unknown_is_a_question_mark)

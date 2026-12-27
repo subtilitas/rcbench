@@ -13,7 +13,8 @@
 
 /**
  * @brief Whether a node whose INFO stands is linked.
- * @param c The controller.  @return true when it is.
+ * @param c The controller.
+ * @return true when a node whose INFO stands is linked.
  */
 static inline bool srv_node_up(const srv_node_t *c)
 {
@@ -24,8 +25,8 @@ static inline bool srv_node_up(const srv_node_t *c)
  * @brief Whether the last frame is current: this link's, within
  *        SRV_STALE_MS, while the core runs the link and INFO stands.
  * @param c      The controller.
- * @param now_ms The clock.
- * @return true when it is.
+ * @param now_ms The clock, ms.
+ * @return true when the last frame is current.
  */
 static inline bool srv_node_fresh(const srv_node_t *c, uint32_t now_ms)
 {
@@ -48,7 +49,8 @@ static inline void srv_node_view_off(const srv_node_t *c, srv_view_t *out)
 /**
  * @brief Whether a bonded node whose INFO stands is linked: the panel's
  *        own writes may be owed.
- * @param c The controller.  @return true when it is.
+ * @param c The controller.
+ * @return true when a bonded node whose INFO stands is linked.
  */
 static inline bool srv_node_bonded_up(const srv_node_t *c)
 {
@@ -63,13 +65,13 @@ static inline bool srv_node_bonded_up(const srv_node_t *c)
  *        one is owed again, after SRV_OFF_RETRY_MS unless it timed out, and
  *        so is a late one the node refuses (srv_node_off_watch()).
  * @param c The controller, wr_op and wr_what those of the write.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srv_node_off_failed(srv_node_t *c, uint32_t now_ms);
 
 /**
  * @brief Whether an OFF owed again waits for its next try.
- * @param c The controller.  @param now_ms The clock.
+ * @param c The controller.  @param now_ms The clock, ms.
  * @return true under SRV_OFF_RETRY_MS after it failed.
  */
 bool srv_node_off_waits(srv_node_t *c, uint32_t now_ms);
@@ -111,7 +113,7 @@ void srv_node_off_sent(srv_node_t *c, uint32_t bits);
  *        STOP and SAFE count SRV_OFF_STOPS times while any OFF is open.
  *        A STOP or a SAFE gives the KEEPALIVE its turn between OFFs again.
  * @param c The controller, wr_op and wr_what those of the write.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srv_node_off_took(srv_node_t *c, uint32_t now_ms);
 
@@ -119,12 +121,12 @@ void srv_node_off_took(srv_node_t *c, uint32_t now_ms);
  * @brief Every step, after the write's end is followed: an OFF the node has
  *        not taken SRV_OFF_LATE_MS after it was asked is one error, with
  *        SAFE owed; while one is late no other counts.
- * @param c The controller.  @param now_ms The clock.
+ * @param c The controller.  @param now_ms The clock, ms.
  */
 void srv_node_off_watch(srv_node_t *c, uint32_t now_ms);
 
 /** @brief A write the node refused for good, and has not taken.
- *  @param st Its status.  @return true then. */
+ *  @param st Its status.  @return true when it is refused for good. */
 bool srv_node_refused(uint16_t st);
 
 /**
@@ -137,7 +139,7 @@ void srv_node_held_follow(srv_node_t *c);
 /**
  * @brief The write in flight ended.  A run's end that did not reach the node
  *        is owed again: without it the grant stands there up to 30000ms.
- * @param c The controller.  @param now_ms The clock.
+ * @param c The controller.  @param now_ms The clock, ms.
  * @return true when it was one.
  */
 bool srv_node_run_ended(srv_node_t *c, uint32_t now_ms);
@@ -154,13 +156,13 @@ void srv_node_off_judge(srv_node_t *c);
  *        between the two counted (srv_node_offs()).
  * @param c      The controller, its frame the last one.
  * @param f      The new one.
- * @param now_ms The arrival.
+ * @param now_ms The arrival, ms.
  */
 void srv_node_frame_in(srv_node_t *c, const rcnode_srv_t *f, uint32_t now_ms);
 
 /**
  * @brief The CMD owed went to the central.
- * @param c The controller.  @param now_ms The clock.
+ * @param c The controller.  @param now_ms The clock, ms.
  */
 void srv_node_cmd_sent(srv_node_t *c, uint32_t now_ms);
 
@@ -181,6 +183,6 @@ void srv_node_cmd_took(srv_node_t *c);
  * @brief The gap in the commands of an ARMED node: at SRV_CMD_GAP_MS, or
  *        SRV_CMD_REST_MS with every servo at its rest, one error, SAFE
  *        owed, no command until the node left ARMED.
- * @param c The controller.  @param now_ms The clock.
+ * @param c The controller.  @param now_ms The clock, ms.
  */
 void srv_node_cmd_watch(srv_node_t *c, uint32_t now_ms);

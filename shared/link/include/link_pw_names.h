@@ -1,5 +1,5 @@
 /**
- * @file link_pw_names.h
+ * @file
  * @brief The POWER page's values in words: board 4's REASON register, one
  *        name per rail controller failure, and board 3's TRIPPED bits.
  *        One table for every end that shows them: the rsn9 console

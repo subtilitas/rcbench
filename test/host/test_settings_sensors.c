@@ -1,13 +1,15 @@
-/*
- * SETUP > SENSORS' settings: the INA3221 parts' rows of the schema, a
- * shunt's 0 below 5.0mOhm, the seeds from the one INA3221 of 0.21, the
- * map the rows make (settings_sensors.h), and which rows SETUP lists
- * (sensors_rows.h).
+/**
+ * @file
+ * @brief SETUP > SENSORS' settings: the INA3221 parts' rows of the schema, a
+ *         shunt's 0 below 5.0mOhm, the seeds from the one INA3221 of 0.21, the
+ *         map the rows make (settings_sensors.h), and which rows SETUP lists
+ *         (sensors_rows.h).
  *
  * SPDX-License-Identifier: MIT
  */
 #include "settings_rig.h"
 
+#include "link_pages_sense_map.h"
 #include "sense_limit_link.h"
 #include "sensors_rows.h"
 #include "settings_sensors.h"

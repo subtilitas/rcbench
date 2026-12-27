@@ -44,7 +44,10 @@
 #include "sense_limit.h"
 #include "sense_map.h"
 #include "iomcu_link.h"
-#include "link_pages.h"
+#include "link_pages_bench.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
+#include "link_version.h"
 #include "rcbench_version.h"
 #include "update_hw.h"
 #if IOMCU_CONSOLE

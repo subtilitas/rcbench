@@ -1,5 +1,5 @@
 /**
- * @file render_files.c
+ * @file
  * @brief FILES' views for tools/render_ui.py: the screen over a card in
  *        memory behind the host card task (files_host_io.h), posed by taps
  *        through the router as a person reaches each state.

@@ -1,5 +1,5 @@
 /**
- * @file node_srv_tun.h
+ * @file
  * @brief The servo node's page tunnel (RCNODE_OP_SRV_TUN, rcnode_tun.h):
  *        one batch of a central's link frames, judged and run on the
  *        IOmcu's UART one exchange at a time.  Pure C, under the host suite

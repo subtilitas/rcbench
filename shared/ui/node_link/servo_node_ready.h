@@ -1,5 +1,5 @@
 /**
- * @file servo_node_ready.h
+ * @file
  * @brief LIVE, SWEEP and RUDDER with a servo node port as the target: the
  *        READY rows that name the node's rail and the port, the PORT row's
  *        tap that asks SOURCE BENCH, and the rail's reading from the node.
@@ -26,7 +26,7 @@ typedef enum {
 } node_cause_t;
 
 /** @brief The cause on node port @p k now.  @param k the port, 1 to 9
- *  @return it */
+ *  @return a node_cause_t */
 node_cause_t node_ready_cause(unsigned k);
 
 /**

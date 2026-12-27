@@ -1,10 +1,13 @@
-/*
- * CRSF, fed the byte streams a receiver and a noisy line produce.  The CRC
- * is held to the check value of CRC-8 with the polynomial 0xD5 and to the
- * two frames the specification prints (its type 0x32 examples, CRC 0x06 and
- * 0x8E).  The RC frame and the link statistics frame below carry literal
- * bytes packed and summed apart from this module (a script), so the decoder
- * is not held to its own encoder alone.
+/**
+ * @file
+ * @brief CRSF, fed the byte streams a receiver and a noisy line produce.
+ *
+ * The CRC is held to the check value of CRC-8 with the polynomial 0xD5 and to
+ * the two frames the specification prints (its type 0x32 examples, CRC 0x06
+ * and 0x8E).  The RC frame and the link statistics frame below carry literal
+ * bytes packed and summed apart from this module (a script), so the decoder is
+ * not held to its own encoder alone.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

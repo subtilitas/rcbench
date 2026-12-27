@@ -1,5 +1,5 @@
 /**
- * @file test_motor_logname.c
+ * @file
  * @brief RENAME LOG on MOTOR & ESC: the button in the strip row, dimmed
  *        and saying why while ARMED, while ARM is held, while a log is
  *        open, with no log since the start, with AUTO LOGS OFF and with

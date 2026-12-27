@@ -11,7 +11,6 @@
 
 #include "analyser_screen.h"
 
-#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -22,6 +21,7 @@
 #include "analyser_raw_int.h"
 #include "analyser_supply_int.h"
 #include "analyser_why_int.h"
+#include "link_pages_prog.h"
 #include "port_name.h"
 #include "port_view.h"
 #include "prog_choice.h"
@@ -352,7 +352,7 @@ static bool ppm_offered(void)
 
 /**
  * @brief Whether the bus list offers the scale: the bus shown is S.BUS.
- * @return true when it does
+ * @return true when the bus list offers the scale
  */
 static bool scale_rows(void);
 
@@ -553,7 +553,7 @@ static const char *list_text(int i, char *buf, size_t n)
 /**
  * @brief Whether entry @p i of the open bus list is PPM.
  * @param i the entry, from 0
- * @return true when it is
+ * @return true when entry @p i of the open bus list is PPM
  */
 static bool list_is_ppm(int i)
 {
@@ -565,7 +565,7 @@ static bool list_is_ppm(int i)
 /**
  * @brief Whether entry @p i of the open list is the choice in force.
  * @param i the entry, from 0
- * @return true when it is
+ * @return true when entry @p i of the open list is the choice in force
  */
 static bool list_chosen(int i)
 {
@@ -857,8 +857,7 @@ static bool safe_at(int x, int y)
  */
 static void event(const touch_event_t *evt)
 {
-    const int x = evt->point.x;
-    const int y = evt->point.y;
+    const int x = evt->point.x, y = evt->point.y;
     const bool up = evt->type == TOUCH_EVENT_UP;
     const gfx_rect_t box = list_box();
 
@@ -1476,6 +1475,7 @@ static const ui_screen_t k_screen = {
     .render = render,
     .help_count = receiver_help_count,
     .help_page  = receiver_help_page,
+    .invalidate = analyser_invalidate,
 };
 
 /**

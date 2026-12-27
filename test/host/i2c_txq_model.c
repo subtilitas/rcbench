@@ -1,5 +1,9 @@
-/*
- * A modelled I2C bus under protocols/i2c_txq.  See i2c_txq_model.h.
+/**
+ * @file
+ * @brief A modelled I2C bus under protocols/i2c_txq.
+ *
+ * See i2c_txq_model.h.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

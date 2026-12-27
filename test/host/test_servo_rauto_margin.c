@@ -1,5 +1,6 @@
-/*
- * AUTO end points (servo_rudder_auto.h): the margin in the pulse length.
+/**
+ * @file
+ * @brief AUTO end points (servo_rudder_auto.h): the margin in the pulse length.
  *
  * Under test: the margin's pulse range from the servo's NEUTRAL N, each
  * side extended by the margin's % of its span from N, and PULSE LOWER and
