@@ -713,6 +713,12 @@ TEST_CASE(what_is_on_comes_before_all_that_is_not)
         } else {
             CHECK(fill != ui_theme_color(UI_C_WARN));
         }
+        /* Its help says more than SAFE's alone. */
+        gfx_rect_t help, safe_help;
+        REQUIRE(ui_band_help_rect(&st, UI_BAND_CHIP_ARMED, &help));
+        REQUIRE(ui_band_help_rect(&k_all_chips, UI_BAND_CHIP_ARMED,
+                                  &safe_help));
+        CHECK_EQ(help.h > safe_help.h, on || waits);
         /* The move's word stands as if the node had nothing to say. */
         if (st.prog_moving && !drives && st.node != UI_NODE_RAIL) {
             ui_bench_status_t move = k_all_chips;
