@@ -407,7 +407,7 @@ TEST_CASE(the_tag_is_red_while_a_dangerous_profile_is_in_force)
     CHECK(calm != ui_theme_color(UI_C_DANGER));
     choose_type(3);
     scr->render(&cv, 0);
-    CHECK_EQ(fb[(SV_TAG_Y + 20) * W + 660], ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(fb[(SV_TAG_Y + 20) * W + 660], ui_theme_color(UI_C_DANGER_FILL));
 }
 
 TEST_CASE(drags_and_samples_leave_both_buffers_as_a_full_redraw_would)

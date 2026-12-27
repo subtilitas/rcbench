@@ -423,7 +423,7 @@ TEST_CASE(the_latched_stop_is_red_in_a_yellow_frame)
     router_on(false);
     draw();
     CHECK(px(r.x + r.w / 2, r.y + 1) != ui_theme_color(UI_C_WARN));
-    CHECK_EQ(px(r.x + 6, r.y + r.h / 2), ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(px(r.x + 6, r.y + r.h / 2), ui_theme_color(UI_C_DANGER_FILL));
     latch(true);
     draw();
     /* The 3px frame on every side, the red inside it. */
@@ -431,7 +431,7 @@ TEST_CASE(the_latched_stop_is_red_in_a_yellow_frame)
     CHECK_EQ(px(r.x + r.w / 2, r.y + r.h - 2), ui_theme_color(UI_C_WARN));
     CHECK_EQ(px(r.x + 1, r.y + r.h / 2), ui_theme_color(UI_C_WARN));
     CHECK_EQ(px(r.x + r.w - 2, r.y + r.h / 2), ui_theme_color(UI_C_WARN));
-    CHECK_EQ(px(r.x + 5, r.y + r.h / 2), ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(px(r.x + 5, r.y + r.h / 2), ui_theme_color(UI_C_DANGER_FILL));
 }
 
 TEST_CASE(the_hold_fades_the_fill_to_the_frame)
@@ -445,7 +445,7 @@ TEST_CASE(the_hold_fades_the_fill_to_the_frame)
     ui_router_tick(Q);
     draw();
     CHECK_EQ(px(r.x + 5, r.y + r.h / 2),
-             ui_hold_fill(ui_theme_color(UI_C_DANGER),
+             ui_hold_fill(ui_theme_color(UI_C_DANGER_FILL),
                           ui_theme_color(UI_C_WARN), 1.0f));
 }
 
@@ -458,12 +458,12 @@ TEST_CASE(the_armed_chip_reads_stop_while_latched)
     gfx_color_t fill = 0;
     gfx_color_t ink = 0;
     CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_ARMED, &fill, &ink));
-    CHECK(fill != ui_theme_color(UI_C_DANGER));
+    CHECK(fill != ui_theme_color(UI_C_DANGER_FILL));
     st.stop_latched = true;
     CHECK(ui_band_key("X", false, &st, NULL, false, UI_BAND_GUIDE_NONE)
           != safe_key);
     CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_ARMED, &fill, &ink));
-    CHECK_EQ(fill, ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(fill, ui_theme_color(UI_C_DANGER_FILL));
     /* Wider than SAFE's chip by the label's two cells. */
     gfx_rect_t stop_chip;
     gfx_rect_t safe_chip;

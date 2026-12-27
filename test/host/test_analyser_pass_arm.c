@@ -1037,7 +1037,7 @@ TEST_CASE(the_footer_draws_arm_disarm_and_the_state_under_the_name)
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
     analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
     CHECK(fb[(size_t)(st.y + 3) * W + (size_t)(st.x + 40)]
-          == ui_theme_color(UI_C_DANGER));
+          == ui_theme_color(UI_C_DANGER_FILL));
     /* The switch off: no ARM, the state in the middle slot. */
     f = live_feed(false);
     f.enabled = false;

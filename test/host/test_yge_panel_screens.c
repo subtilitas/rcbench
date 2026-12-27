@@ -87,7 +87,7 @@ TEST_CASE(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not)
     session_up();
     draw();
     CHECK(has(yge_panel_hold_rect(), UI_C_OK));
-    CHECK(!has(yge_panel_hold_rect(), UI_C_DANGER));
+    CHECK(!has(yge_panel_hold_rect(), UI_C_DANGER_FILL));
     CHECK(yge_panel_back_rect().x < 40);
     CHECK(has(all(), UI_C_WARN));
     yg_tap(yge_panel_value_rect(YGP_C_POWER));
@@ -208,7 +208,7 @@ TEST_CASE(a_stage_under_way_draws_abort_in_red_and_its_words)
             ygp_s.prog.f.rd.writing = 3u;
             ygp_session_text(s, sizeof(s));
             draw();
-            CHECK(has(yge_panel_action_rect(0), UI_C_DANGER));
+            CHECK(has(yge_panel_action_rect(0), UI_C_DANGER_FILL));
         }
         for (uint8_t line = 0u; line < 3u; ++line) {
             ygp_s.prog.f.rd.line = line;
@@ -345,7 +345,7 @@ TEST_CASE(the_pages_of_a_held_pin_draw_their_ways_out)
     poke(LINK_YGE_HAND_WAIT, LINK_YP_F_BY_HAND, true);
     CHECK_EQ(yge_panel_stage(), ESC_STAGE_HAND);
     draw();
-    CHECK(has(yge_panel_action_rect(0), UI_C_DANGER));
+    CHECK(has(yge_panel_action_rect(0), UI_C_DANGER_FILL));
 }
 
 /** @brief Every message the model says, with every detail it carries. */

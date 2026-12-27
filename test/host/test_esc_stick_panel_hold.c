@@ -576,7 +576,7 @@ static int foreign_in_manual_button(void)
     gfx_canvas_init(&rc, ref, W, H, W);
     const gfx_rect_t b = { ST_HAND_RES_L, ST_HAND_RES_T, ST_HAND_RES_W,
                            UI_TAP_MIN };
-    ui_button_font(&rc, b, TR(SP_HAND_BTN), ui_theme_color(UI_C_DANGER),
+    ui_button_font(&rc, b, TR(SP_HAND_BTN), ui_theme_color(UI_C_DANGER_FILL),
                    false, true, &gfx_font_10x20);
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
     stick_invalidate();

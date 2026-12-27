@@ -186,7 +186,7 @@ standardmäßig AUS, und mit AUS zeigt das Band FEHLER 10.
   gesetzte Bits stehen im Kasten von HWSTOP nach dessen zwei Absätzen und
   erscheinen wieder als FEHLER-Code, sobald HWSTOP verschwindet.
 - Der Chip hat das Rot des Badges eines gesetzten STOP, seine Schrift
-  die dunkle Farbe der hellen Flächen.
+  ist im dunklen Thema dunkel, im hellen weiß.
 - Solange er steht, liest das Panel STATUS bei jeder 50ms-Abfrage statt
   alle 500ms. Er verschwindet mit dem ersten Band, das aus einem STATUS ohne
   das Bit gezeichnet wird, 80 bis etwa 180ms nachdem die Leitung schließt,

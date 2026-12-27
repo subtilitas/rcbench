@@ -290,7 +290,7 @@ TEST_CASE(the_hint_is_amber_and_an_alert_is_the_danger_colour)
     CHECK_EQ(band_pixel(), ui_theme_color(UI_C_WARN));
     ui_router_set_alert("An alert.");
     CHECK(!ui_router_alert_is_notice());
-    CHECK_EQ(band_pixel(), ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(band_pixel(), ui_theme_color(UI_C_DANGER_FILL));
 }
 
 TEST_CASE(an_alert_that_arrives_replaces_the_hint)

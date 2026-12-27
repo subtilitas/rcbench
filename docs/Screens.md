@@ -169,8 +169,8 @@ default, and OFF the band shows FAULT 10.
 - HWSTOP takes FAULT's place, so the row of chips is no wider: HWSTOP is 6
   characters, `FEHLER 7F` 9. Other bits set with it are in HWSTOP's box,
   after its two paragraphs, and come back as a FAULT code when it goes.
-- The chip is the danger red of the latched STOP's badge, its text in the
-  dark ink of the bright fills.
+- The chip is the danger red of the latched STOP's badge, its text dark in
+  the dark theme and white in the light one.
 - While it stands the panel reads STATUS at every 50ms poll, not every
   500ms. It goes on the first band drawn from a read without the bit, 80
   to about 180ms after the line closes, with no ARM.

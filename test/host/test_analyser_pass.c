@@ -573,7 +573,7 @@ TEST_CASE(the_footer_draws_the_switch_and_the_state_in_both_languages)
     analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
     /* On: red, the word a press does is OFF. */
     CHECK(fb[(size_t)(sw.y + 4) * W + (size_t)(sw.x + 40)]
-          == ui_theme_color(UI_C_DANGER));
+          == ui_theme_color(UI_C_DANGER_FILL));
     CHECK_STR_EQ(TR(RXP_SWITCH_OFF), "PASS-THROUGH OFF");
     CHECK_STR_EQ(TR(RXP_SWITCH_ON), "PASS-THROUGH ON");
     /* Off: green while an ON would be taken, grey with a bus it is not. */
@@ -925,7 +925,7 @@ TEST_CASE(the_screen_routes_the_switch_and_repaints_on_a_report)
     memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
     scr->render(&cv, 1);
     CHECK(fb[(size_t)(r.y + 4) * W + (size_t)(r.x + 40)]
-          == ui_theme_color(UI_C_DANGER));
+          == ui_theme_color(UI_C_DANGER_FILL));
     scr->leave();
 }
 

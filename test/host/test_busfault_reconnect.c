@@ -226,7 +226,7 @@ TEST_CASE(a_new_report_withdraws_the_offer)
 TEST_CASE(a_short_press_shows_what_the_hold_does_for_4s)
 {
     fresh();
-    const gfx_color_t danger = ui_theme_color(UI_C_DANGER);
+    const gfx_color_t danger = ui_theme_color(UI_C_DANGER_FILL);
     const gfx_color_t warn   = ui_theme_color(UI_C_WARN);
     const gfx_color_t ok     = ui_theme_color(UI_C_OK);
     CHECK_EQ(bar_face(), danger);
@@ -282,7 +282,7 @@ TEST_CASE(a_tap_on_the_hint_closes_it)
     CHECK_EQ(bar_face(), ui_theme_color(UI_C_WARN));
     touch(TOUCH_EVENT_DOWN, 500, 30);
     touch(TOUCH_EVENT_UP, 500, 30);
-    CHECK_EQ(bar_face(), ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(bar_face(), ui_theme_color(UI_C_DANGER_FILL));
 }
 
 TEST_CASE(a_press_that_slides_off_shows_no_hint)
@@ -291,7 +291,7 @@ TEST_CASE(a_press_that_slides_off_shows_no_hint)
     touch(TOUCH_EVENT_DOWN, ack_cx(), ack_cy());
     touch(TOUCH_EVENT_MOVE, ack_cx(), BF_ACK_Y - 60);
     touch(TOUCH_EVENT_UP, ack_cx(), BF_ACK_Y - 60);
-    CHECK_EQ(bar_face(), ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(bar_face(), ui_theme_color(UI_C_DANGER_FILL));
     /* Nor does a hold that completed. */
     touch(TOUCH_EVENT_DOWN, ack_cx(), ack_cy());
     steps(HOLD_STEPS);
@@ -309,7 +309,7 @@ TEST_CASE(a_new_report_closes_the_hint)
     const busfault_report_t r = { .kind = BUSFAULT_LINK_LOST,
                                   .bus = BUSFAULT_BUS_OFF };
     busfault_screen_set(&r);
-    CHECK_EQ(bar_face(), ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(bar_face(), ui_theme_color(UI_C_DANGER_FILL));
 }
 
 TEST_CASE(the_hint_closes_on_the_bar_and_not_below_it)
@@ -325,8 +325,8 @@ TEST_CASE(the_hint_closes_on_the_bar_and_not_below_it)
         touch(TOUCH_EVENT_UP, ack_cx(), ack_cy());
         touch(TOUCH_EVENT_DOWN, 500, k[i].y);
         touch(TOUCH_EVENT_UP, 500, k[i].y);
-        CHECK_EQ(bar_face(), k[i].closes ? ui_theme_color(UI_C_DANGER)
-                                         : ui_theme_color(UI_C_WARN));
+        CHECK_EQ(bar_face(), k[i].closes ? ui_theme_color(UI_C_DANGER_FILL)
+                                         : ui_theme_color(UI_C_WARN_FILL));
     }
 }
 
@@ -388,7 +388,7 @@ TEST_CASE(the_hint_ends_at_exactly_4s)
     }
     CHECK_EQ(bar_face(), ui_theme_color(UI_C_WARN));
     scr()->tick(1.0f);                       /* 4.0s, exact in binary */
-    CHECK_EQ(bar_face(), ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(bar_face(), ui_theme_color(UI_C_DANGER_FILL));
 }
 
 /** @brief The sum of the link column's pixels, x 760 to 1000, y 124 to 432. */

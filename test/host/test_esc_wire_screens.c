@@ -102,7 +102,7 @@ TEST_CASE(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not)
     draw();
     /* As every hold that switches a supply on: green, no red edge. */
     CHECK(has(esc_wire_panel_hold_rect(), UI_C_OK));
-    CHECK(!has(esc_wire_panel_hold_rect(), UI_C_DANGER));
+    CHECK(!has(esc_wire_panel_hold_rect(), UI_C_DANGER_FILL));
     /* BACK at the top left, before the page's name. */
     CHECK_EQ(esc_wire_panel_back_rect().x, k_ew_area.x + 8);
     CHECK(has(lines_band(), UI_C_WARN));
@@ -195,14 +195,14 @@ TEST_CASE(a_stage_under_way_draws_abort_in_red)
     esc_wire_panel_feed(&g_f);
     CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_ENTERING);
     draw();
-    CHECK(has(esc_wire_panel_action_rect(0), UI_C_DANGER));
+    CHECK(has(esc_wire_panel_action_rect(0), UI_C_DANGER_FILL));
     /* BY HAND's two: ABORT red, POWER IS ON not. */
     g_f.rd.state = LINK_ESC_HAND_WAIT;
     esc_wire_panel_feed(&g_f);
     CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_HAND);
     draw();
-    CHECK(has(esc_wire_panel_action_rect(0), UI_C_DANGER));
-    CHECK(!has(esc_wire_panel_action_rect(1), UI_C_DANGER));
+    CHECK(has(esc_wire_panel_action_rect(0), UI_C_DANGER_FILL));
+    CHECK(!has(esc_wire_panel_action_rect(1), UI_C_DANGER_FILL));
     CHECK(has(lines_band(), UI_C_WARN));
     /* A write says so in the warning colour. */
     g_f.rd.state = LINK_ESC_RUN;
@@ -238,7 +238,7 @@ TEST_CASE(an_erased_page_draws_restore_in_red_and_a_change_marks_its_row)
 {
     fed(EW_FW_AM, 4u, LINK_EW_F_ERASED, EW_WHY_ERASED, LINK_ESC_READY);
     draw();
-    CHECK(has(esc_wire_panel_action_rect(0), UI_C_DANGER));
+    CHECK(has(esc_wire_panel_action_rect(0), UI_C_DANGER_FILL));
     fed(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u, LINK_ESC_READY);
     ew_tap(esc_wire_panel_tab_rect(1));
     draw();
@@ -249,7 +249,7 @@ TEST_CASE(an_erased_page_draws_restore_in_red_and_a_change_marks_its_row)
     ewp_s.draft[r.f->off] = (uint8_t)(ewp_s.prog.f.image.page[r.f->off] + 1u);
     draw();
     CHECK(has(ef_row_rect(&ewp_s.t, EWP_ROWS, 0), UI_C_WARN));
-    CHECK(has(esc_wire_panel_action_rect(2), UI_C_DANGER));
+    CHECK(has(esc_wire_panel_action_rect(2), UI_C_DANGER_FILL));
 }
 
 TEST_CASE(a_layout_with_no_names_draws_its_bytes)
@@ -301,7 +301,7 @@ TEST_CASE(the_write_page_draws_check_in_the_warning_colour_and_its_turn_buttons)
     ew_tap(esc_wire_panel_action_rect(2));
     draw();
     /* No hold yet: the line says when. */
-    CHECK(!has(esc_wire_panel_action_rect(0), UI_C_DANGER));
+    CHECK(!has(esc_wire_panel_action_rect(0), UI_C_DANGER_FILL));
     CHECK(has(esc_wire_panel_next_rect(), UI_C_TEXT));
 }
 

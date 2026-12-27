@@ -160,13 +160,13 @@ TEST_CASE(only_the_hold_that_deletes_is_red)
     CHECK(ink > 100u);
     tap(PLANE_C_DELETE, 0);
     draw();
-    CHECK_EQ(fill_of(PLANE_C_KEEP), UI_DANGER);
+    CHECK_EQ(fill_of(PLANE_C_KEEP), UI_DANGER_FILL);
     CHECK_EQ(fill_of(PLANE_C_STAY), UI_PANEL_HI);
     const gfx_rect_t k = plane_screen_part(PLANE_C_KEEP, 0);
     touch_at(k.x + 40, k.y + 9, TOUCH_EVENT_DOWN);
     ui_router_tick(1.0f);
     draw();
-    CHECK(fill_of(PLANE_C_KEEP) != UI_DANGER);
+    CHECK(fill_of(PLANE_C_KEEP) != UI_DANGER_FILL);
     touch_at(k.x + 40, k.y + 9, TOUCH_EVENT_UP);
 }
 
