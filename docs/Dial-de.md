@@ -90,7 +90,7 @@ des anderen.
 | Außerdem auf dem Board | ein ESP32-U4WDH mit seinem Audio-Image ab Werk, ein DAC (Digital-Analog-Wandler) an einer 3,5mm-Buchse, microSD, ein Mikrofon | von rcbench nicht benutzt |
 
 Die Pins stehen in `firmware/nodecore/include/nc_board_k518.h`. Das Image hat
-871.216 Bytes, 27,7% des Update-Slots von 3.145.728 Bytes.
+871.264 Bytes, 27,7% des Update-Slots von 3.145.728 Bytes.
 Die oberen 8MB des Flashs bleiben frei. Die Kapazität des Akkus, der
 Ladestrom des TP4055 und die Board-Revision (V1.0 oder V2.0) sind
 unbekannt.

@@ -87,7 +87,7 @@ INFO names hardware 2 (`DK_HW_K518`); its image names update kind 5
 | Also on the board | an ESP32-U4WDH with its factory audio image, a DAC (digital-to-analog converter) to a 3.5mm jack, microSD, a microphone | not used by rcbench |
 
 The pins are in `firmware/nodecore/include/nc_board_k518.h`. The image is
-871,216 bytes, 27.7% of the 3,145,728-byte update slot. The upper 8MB of the
+871,264 bytes, 27.7% of the 3,145,728-byte update slot. The upper 8MB of the
 flash stay free. The cell's capacity, the TP4055's charge current and the board revision (V1.0 or V2.0) are unknown.
 
 ### Power and the cable
