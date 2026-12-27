@@ -356,13 +356,12 @@ static void sentence(char *out, size_t n)
 static void draw_bar(gfx_canvas_t *c)
 {
     const gfx_rect_t t = tv_bar();
-    gfx_fill_chamfer_rect(c, t.x, t.y, t.w, t.h, UI_CHAMFER_SM, UI_PANEL_SUNK);
     int ty;
     int th;
     tv_bar_thumb(&ty, &th);
     const bool scrolls = !(text_view_at_start() && text_view_at_end());
-    gfx_fill_chamfer_rect(c, t.x + 4, ty + 2, t.w - 8, th - 4, UI_CHAMFER_SM,
-                          scrolls ? UI_ACCENT : UI_PANEL_HI);
+    ui_scroll_bar(c, t, gfx_rect_make(t.x + 4, ty + 2, t.w - 8, th - 4),
+                  scrolls ? UI_ACCENT : UI_PANEL_HI);
 }
 
 /** @brief One footer button: where, its words, whether it acts, its hit. */

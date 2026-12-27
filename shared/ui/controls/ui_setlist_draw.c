@@ -80,9 +80,7 @@ static void draw_text_row(const ui_setlist_t *sl, gfx_canvas_t *c, int index,
                           gfx_rect_t r, setting_text_id_t id)
 {
     const bool down = (sl->hit_kind == UI_SL_HIT_TEXT && sl->hit_index == index);
-    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0, UI_PANEL);
-    gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
-                             down ? UI_ACCENT : UI_EDGE);
+    ui_key_face(c, r, UI_PANEL, down ? UI_ACCENT : UI_EDGE);
 
     const char *label = ui_setlist_text_label(id);
     const char *help = sl_text_help(id);
@@ -129,10 +127,10 @@ static void draw_keys(const ui_setlist_t *sl, gfx_canvas_t *c, int index,
                              && sl->hit_index == index);
     const int by = r.y + (ROW_H - BTN_H) / 2;
     ui_button_font(c, gfx_rect_make(MINUS_X, by, BTN_W, BTN_H),
-                   cycles ? "<" : "-", UI_EDGE_HI, minus_down, true,
+                   cycles ? "<" : "-", UI_PANEL_HI, minus_down, true,
                    SL_F_BODY);
     ui_button_font(c, gfx_rect_make(PLUS_X, by, BTN_W, BTN_H),
-                   cycles ? ">" : "+", UI_EDGE_HI, plus_down, true,
+                   cycles ? ">" : "+", UI_PANEL_HI, plus_down, true,
                    SL_F_BODY);
 }
 
@@ -162,10 +160,8 @@ static void draw_setting_row(const ui_setlist_t *sl, gfx_canvas_t *c,
      * the row's edge as a press on a string's row does. */
     const bool value_down = (sl->hit_kind == UI_SL_HIT_VALUE
                              && sl->hit_index == index);
-    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0, UI_PANEL);
-    gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
-                             unheld ? UI_WARN
-                                    : value_down ? UI_ACCENT : UI_EDGE);
+    ui_key_face(c, r, UI_PANEL,
+                unheld ? UI_WARN : value_down ? UI_ACCENT : UI_EDGE);
 
     /* Label and help are clipped short of the keys rather than allowed to
      * run under them. */
@@ -257,9 +253,7 @@ static void draw_custom_row(ui_setlist_t *sl, gfx_canvas_t *c,
                           || (cu->choices != NULL && cu->choices() > 0));
     const bool down = (sl->hit_kind == UI_SL_HIT_ROW && sl->hit_index == index)
                       || sl->choice_row == index;
-    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0, UI_PANEL);
-    gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
-                             down ? UI_ACCENT : UI_EDGE);
+    ui_key_face(c, r, UI_PANEL, down ? UI_ACCENT : UI_EDGE);
 
     char value[48] = "";
     if (cu->value_text != NULL) {
@@ -414,10 +408,9 @@ void ui_setlist_draw_rows(ui_setlist_t *sl, gfx_canvas_t *c)
         if (knob_h < 32) { knob_h = 32; }
         const int knob_y = LIST_Y + (track_h - knob_h) * sl->scroll
                                     / sl->scroll_max;
-        gfx_fill_round_rect(c, SCROLL_X, LIST_Y, SCROLL_W, track_h,
-                            SCROLL_W / 2, UI_PANEL_SUNK);
-        gfx_fill_round_rect(c, SCROLL_X, knob_y, SCROLL_W, knob_h,
-                            SCROLL_W / 2, UI_ACCENT);
+        ui_scroll_bar(c, gfx_rect_make(SCROLL_X, LIST_Y, SCROLL_W, track_h),
+                      gfx_rect_make(SCROLL_X, knob_y, SCROLL_W, knob_h),
+                      UI_ACCENT);
     }
 }
 
@@ -476,11 +469,7 @@ void ui_setlist_draw_warning(ui_setlist_t *sl, gfx_canvas_t *c)
     sl->drawn_failed = settings_save_failed();
     sl->drawn_store  = sl_store_failed();
 
-    gfx_fill_rect(c, WARN_X, WARN_Y, WARN_W, WARN_H, UI_PANEL);
-    for (int i = 0; i < 3; ++i) {
-        gfx_draw_rect(c, WARN_X + i, WARN_Y + i, WARN_W - 2 * i,
-                      WARN_H - 2 * i, UI_WARN);
-    }
+    ui_page(c, gfx_rect_make(WARN_X, WARN_Y, WARN_W, WARN_H), UI_WARN, 3);
     const gfx_rect_t saved = gfx_clip_get(c);
     gfx_clip_intersect(c, gfx_rect_make(WARN_X + 4, WARN_Y + 4, WARN_W - 8,
                                         WARN_H - 8));

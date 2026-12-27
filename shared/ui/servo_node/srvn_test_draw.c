@@ -247,9 +247,10 @@ static void tag(gfx_canvas_t *c, srvn_part_t p, const char *label, const char *v
     const gfx_rect_t r = srvn_part_rect(p, 0);
     sn_text(c, gfx_rect_make(SN_X0 + 14, r.y, SN_T_TAG_X - SN_X0 - 20, r.h), label,
             UI_FONT_LABEL, UI_TEXT_DIM, GFX_ALIGN_LEFT);
-    gfx_fill_chamfer_rect(c, r.x, r.y, r.w, r.h, UI_CHAMFER_SM, ok ? UI_PANEL_HI : UI_PANEL);
-    if (sn_pressed(p, 0)) {
-        gfx_draw_chamfer_rect(c, r.x, r.y, r.w, r.h, UI_CHAMFER_SM, UI_ACCENT);
+    if (ok) {
+        ui_key_face(c, r, UI_PANEL_HI, sn_pressed(p, 0) ? UI_ACCENT : UI_EDGE);
+    } else {
+        ui_well_edge(c, r, UI_PANEL, UI_EDGE);
     }
     sn_text(c, gfx_rect_make(r.x + 10, r.y, r.w - 16, r.h), val, UI_FONT_LABEL,
             ok ? ink : UI_TEXT_DIM, GFX_ALIGN_LEFT);
@@ -278,7 +279,7 @@ static void run_card(gfx_canvas_t *c, const snt_t *t, uint16_t chans, uint8_t mo
                      uint16_t sag, bool hv)
 {
     const int x = SN_X0, y = SN_BODY_Y;
-    gfx_fill_round_rect(c, x, y, SN_T_W, SN_FLOOR - y, UI_R_CARD, UI_PANEL);
+    ui_card(c, gfx_rect_make(x, y, SN_T_W, SN_FLOOR - y), UI_PANEL);
     char word[96];
     char line[96];
     const gfx_color_t ink = state_text(t, chans, word, line, sizeof(word));
@@ -476,8 +477,7 @@ static void rows(gfx_canvas_t *c, const snt_t *t, uint16_t chans)
             break;
         }
         const gfx_rect_t b = srvn_part_rect(SRVN_P_T_ROW, r);
-        gfx_fill_round_rect(c, b.x, b.y, b.w, b.h, UI_R_CTL,
-                            sn_pressed(SRVN_P_T_ROW, r) ? UI_PANEL_HI : UI_PANEL_SUNK);
+        ui_key_face(c, b, sn_pressed(SRVN_P_T_ROW, r) ? UI_PANEL_HI : UI_PANEL_SUNK, UI_EDGE);
         char ch[12];
         char vd[24];
         char f[5][16];
@@ -507,7 +507,7 @@ static void steps_of(gfx_canvas_t *c, const snt_t *t, unsigned k)
         }
         const gfx_rect_t b = gfx_rect_make(SN_T_RX + 4, SN_T_ROW_Y + r * SN_T_ROW_P,
                                            SN_X1 - SN_T_RX - 8, SN_T_ROW_H);
-        gfx_fill_round_rect(c, b.x, b.y, b.w, b.h, UI_R_CTL, UI_PANEL_SUNK);
+        ui_well(c, b, UI_PANEL_SUNK);
         char sv[16];
         char f[5][16];
         (void)srvn_fmt_v(t->steps[s].mv, sv, sizeof(sv));
@@ -549,7 +549,6 @@ static void draw_list(gfx_canvas_t *c, uint8_t list, uint16_t chans, uint8_t mov
     const int n = sn_test_count(SRVN_P_T_LIST);
     const gfx_rect_t box = list_box();
     ui_choice_list(c, box);
-    gfx_draw_round_rect(c, box.x, box.y, box.w, box.h, UI_R_CARD, UI_ACCENT);
     sn_text(c, gfx_rect_make(box.x + 16, box.y + 4, box.w - 32, TL_HEAD - 8),
             list == 1u ? TR(SNT_CHANNELS) : list == 2u ? TR(SNT_MOVE) : TR(SNT_SAG),
             &gfx_font_12x24, UI_ACCENT, GFX_ALIGN_LEFT);
@@ -583,8 +582,8 @@ void sn_draw_test(gfx_canvas_t *c)
     int of;
     const snt_t *t = sn_test_state(&chans, &move, &sag, &hv, &list, &of);
     run_card(c, t, chans, move, sag, hv);
-    gfx_fill_round_rect(c, SN_T_RX, SN_BODY_Y, SN_X1 - SN_T_RX, SN_FLOOR - SN_BODY_Y,
-                        UI_R_CARD, UI_PANEL);
+    ui_card(c, gfx_rect_make(SN_T_RX, SN_BODY_Y, SN_X1 - SN_T_RX, SN_FLOOR - SN_BODY_Y),
+            UI_PANEL);
     const uint16_t table = sn_test_rows();
     const int k = of >= 0 ? row_chan(table, of) : -1;
     if (k >= 0) {

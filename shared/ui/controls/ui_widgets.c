@@ -171,6 +171,31 @@ void ui_buttons_rest(bool on) { s_rest = on; }
 
 bool ui_buttons_resting(void) { return s_rest; }
 
+/**
+ * @brief Whether a key of @p fill switches nothing: a panel's own colour.
+ * @param fill the key's fill at rest
+ * @return true for the raised, the plain and the sunken panel colour
+ */
+static bool neutral(gfx_color_t fill)
+{
+    return fill == UI_PANEL_HI || fill == UI_PANEL || fill == UI_PANEL_SUNK;
+}
+
+void ui_key_rim(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill,
+                gfx_color_t body)
+{
+    if (ui_theme_light() && neutral(fill)) {
+        /* The light theme's neutral fills are close to its page and its
+         * cards: the edge makes the key. */
+        gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL, UI_EDGE);
+        return;
+    }
+    /* The same hairline the cards get, so a button reads as cut from the
+     * same material rather than pasted onto it. */
+    gfx_hline(c, r.x + UI_R_CTL, r.y + 1, r.w - 2 * UI_R_CTL,
+              gfx_lerp(body, GFX_WHITE, 38));
+}
+
 void ui_button_font(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                     gfx_color_t fill, bool pressed, bool enabled,
                     const gfx_font_t *f)
@@ -185,10 +210,7 @@ void ui_button_font(gfx_canvas_t *c, gfx_rect_t r, const char *label,
 
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL, body);
     if (enabled) {
-        /* The same hairline the cards get, so a button reads as cut from the
-         * same material rather than pasted onto it. */
-        gfx_hline(c, r.x + UI_R_CTL, r.y + 1, r.w - 2 * UI_R_CTL,
-                  gfx_lerp(body, GFX_WHITE, 38));
+        ui_key_rim(c, r, fill, body);
     } else {
         gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL,
                             gfx_lerp(body, UI_EDGE, 160));
@@ -217,10 +239,7 @@ void ui_button_outline(gfx_canvas_t *c, gfx_rect_t r, const char *label,
     const bool on = enabled && !s_rest;
     ui_button_ink(c, r, label, UI_PANEL_SUNK, ink, pressed, enabled, f);
     if (on) {
-        /* 2px, so it is seen at arm's length. */
-        gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL, ink);
-        gfx_draw_round_rect(c, r.x + 1, r.y + 1, r.w - 2, r.h - 2,
-                            UI_R_CTL - 1, ink);
+        ui_key_frame(c, r, ink);
     }
 }
 
@@ -252,7 +271,7 @@ gfx_color_t ui_button_off_fill(void)
 /*
  * The surface everything else sits on: a raised fill with a hairline edge.
  */
-void ui_card(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill)
+void ui_card_parts(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill)
 {
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD, fill);
     gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD, UI_EDGE);
@@ -457,9 +476,7 @@ void ui_tile(gfx_canvas_t *c, gfx_rect_t r, const ui_tile_look_t *look,
              ui_icon_fn icon, const char *name, const char *line,
              bool pressed)
 {
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD,
-                        pressed ? UI_PANEL_HI : UI_PANEL);
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD, UI_EDGE);
+    ui_key_face(c, r, pressed ? UI_PANEL_HI : UI_PANEL, UI_EDGE);
     if (look == NULL) {
         return;
     }
@@ -590,18 +607,14 @@ static void choice_face_ink(gfx_canvas_t *c, gfx_rect_t r, const char *text,
 void ui_choice_face(gfx_canvas_t *c, gfx_rect_t r, const char *text,
                     bool pressed, bool open)
 {
-    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 10, 0, 10, 0,
-                             pressed ? UI_PANEL_HI : UI_PANEL);
-    gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 10, 0, 10, 0,
-                             open ? UI_ACCENT : UI_EDGE);
+    ui_key_face(c, r, pressed ? UI_PANEL_HI : UI_PANEL,
+                open ? UI_ACCENT : UI_EDGE);
     choice_face_ink(c, r, text, UI_TEXT, UI_TEXT_DIM);
 }
 
 void ui_choice_face_locked(gfx_canvas_t *c, gfx_rect_t r, const char *text)
 {
-    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 10, 0, 10, 0,
-                             UI_PANEL_SUNK);
-    gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 10, 0, 10, 0, UI_EDGE);
+    ui_key_face(c, r, UI_PANEL_SUNK, UI_EDGE);
     choice_face_ink(c, r, text, UI_TEXT_DIM, UI_EDGE);
 }
 
@@ -619,8 +632,7 @@ void ui_choice_row(gfx_canvas_t *c, gfx_rect_t r, const char *text,
                    bool chosen, bool pressed)
 {
     if (chosen || pressed) {
-        gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 6, 0, 6, 0,
-                                 chosen ? UI_ACCENT : UI_PANEL_HI);
+        ui_key_shade(c, r, chosen ? UI_ACCENT : UI_PANEL_HI);
     }
     const gfx_font_t *f = ui_choice_text_font(r.h, r.w - 24, text);
     gfx_text(c, r.x + 12, r.y + (r.h - gfx_text_height(f, 1)) / 2,

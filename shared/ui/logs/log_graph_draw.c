@@ -126,12 +126,11 @@ static void draw_chips(gfx_canvas_t *c)
     for (int k = lg_k0(); k < s.data.n_fields; ++k) {
         const gfx_rect_t chip = LG_SLOT(k - lg_k0());
         const gfx_color_t col = series_col(k);
-        gfx_fill_chamfer_rect(c, chip.x, chip.y, chip.w, chip.h,
-                              UI_CHAMFER_SM, UI_PANEL);
-        lv_series_mark(c, chip, k, col);
+        ui_key_face(c, chip, UI_PANEL, UI_EDGE);
         if (lg.focus == k) {
-            gfx_draw_rect(c, chip.x, chip.y, chip.w, chip.h, col);
+            ui_key_frame(c, chip, col);
         }
+        lv_series_mark(c, ui_key_mark(chip), k, col);
         char top[48];
         if (lv_chip_lines(k, decimals_of(lg.lo[k], lg.hi[k]), top,
                           sizeof(top), line, sizeof(line))) {
@@ -277,8 +276,7 @@ static void draw_legend(gfx_canvas_t *c)
     const gfx_rect_t a = LG_SLOT(first);
     const gfx_rect_t b = LG_SLOT(last);
     const gfx_rect_t box = gfx_rect_make(a.x, a.y, b.x + b.w - a.x, a.h);
-    gfx_fill_chamfer_rect(c, box.x, box.y, box.w, box.h, UI_CHAMFER_SM,
-                          UI_PANEL);
+    ui_well(c, box, UI_PANEL);
     int x = box.x + 8;
     int y = box.y + 3;
     if (s.preset == LOG_PRESET_SERVO_PULSE) {

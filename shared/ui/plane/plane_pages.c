@@ -108,7 +108,8 @@ static void draw_row(gfx_canvas_t *c, int row, const plane_entry_t *e)
 {
     const gfx_rect_t r = pl_rect(PLANE_C_ROW, row);
     const bool bad = e->err != (uint8_t)PLANE_FILE_OK;
-    ui_card(c, r, pl_pressed(PLANE_C_ROW, row) ? UI_PANEL_HI : UI_PANEL);
+    ui_key_face(c, r, pl_pressed(PLANE_C_ROW, row) ? UI_PANEL_HI : UI_PANEL,
+                UI_EDGE);
     char name[FM_NAME_BUF], line[96], work[48];
     ui_name_cut(e->name, 50, name, sizeof(name));
     text_at(c, r.x + 16, r.y + 8, r.w - 32, name, UI_FONT_BODY,
@@ -228,7 +229,8 @@ static void draw_types(gfx_canvas_t *c)
 {
     for (int i = 0; i < (int)PLANE_TYPE_COUNT; ++i) {
         const gfx_rect_t r = pl_rect(PLANE_C_TYPE, i);
-        ui_card(c, r, pl_pressed(PLANE_C_TYPE, i) ? UI_PANEL_HI : UI_PANEL);
+        ui_key_face(c, r, pl_pressed(PLANE_C_TYPE, i) ? UI_PANEL_HI : UI_PANEL,
+                    UI_EDGE);
         (void)plane_init(&s_sample, (plane_type_t)i);
         if (i == (int)PLANE_SERVOS) {
             (void)plane_set_count(&s_sample, PLANE_ASK_SERVOS, 4u);
@@ -303,11 +305,16 @@ static int setup_counts(gfx_canvas_t *c, int row)
         for (unsigned k = o.min; k <= o.max; ++k) {
             const int arg = plane_count_arg((plane_ask_t)a, k);
             char buf[8];
-            ui_button_font(c, pl_rect(PLANE_C_COUNT, arg),
-                           pl_ask_value((plane_ask_t)a, k, buf, sizeof(buf)),
-                           (p->count[a] == k) ? UI_ACCENT : UI_PANEL_HI,
-                           pl_pressed(PLANE_C_COUNT, arg), !pl_locked(),
-                           UI_FONT_BODY);
+            if (k == o.min) {
+                ui_seg_trough(c, pl_rect(PLANE_C_COUNT, arg),
+                              pl_rect(PLANE_C_COUNT,
+                                      plane_count_arg((plane_ask_t)a, o.max)),
+                              !pl_locked());
+            }
+            ui_seg(c, pl_rect(PLANE_C_COUNT, arg),
+                   pl_ask_value((plane_ask_t)a, k, buf, sizeof(buf)),
+                   p->count[a] == k, UI_ACCENT, pl_pressed(PLANE_C_COUNT, arg),
+                   !pl_locked(), UI_FONT_BODY);
         }
     }
     return row;

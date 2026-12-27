@@ -1209,6 +1209,7 @@ foreach(suite
     wa_walk
     wa_zip
     wall_clock
+    shapes
     widgets
     wifi_kept
     wifi_layout

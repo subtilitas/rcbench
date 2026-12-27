@@ -108,15 +108,13 @@ static void render_question(gfx_canvas_t *c)
 static void render_bar_of(gfx_canvas_t *c, int total, int visible, int scroll)
 {
     const gfx_rect_t t = BR_BAR;
-    gfx_fill_chamfer_rect(c, t.x, t.y, t.w, t.h, UI_CHAMFER_SM, UI_PANEL_SUNK);
     int ty;
     int th;
     lv_bar_thumb_of(total, visible, scroll, &ty, &th);
     /* Accent while there is something to scroll, as the SETUP lists' bar;
      * the raised panel colour when the page shows whole. */
     const gfx_color_t col = (total > visible) ? UI_ACCENT : UI_PANEL_HI;
-    gfx_fill_chamfer_rect(c, t.x + 4, ty + 2, t.w - 8, th - 4, UI_CHAMFER_SM,
-                          col);
+    ui_scroll_bar(c, t, gfx_rect_make(t.x + 4, ty + 2, t.w - 8, th - 4), col);
 }
 
 /**
@@ -236,10 +234,10 @@ static void render_browse(gfx_canvas_t *c)
             gfx_rect_t row = gfx_rect_make(BR_ROW_X, y, BR_ROW_W,
                                            BR_ROW_H - 4);
             bool on = (i == s.sel);
-            gfx_fill_chamfer_rect(c, row.x, row.y, row.w, row.h, UI_CHAMFER_SM,
-                                  on ? UI_PANEL_HI : UI_PANEL_SUNK);
+            ui_key_face(c, row, on ? UI_PANEL_HI : UI_PANEL_SUNK, UI_EDGE);
             if (on) {
-                gfx_fill_rect(c, row.x, row.y, 4, row.h, UI_ACCENT);
+                const gfx_rect_t m = ui_key_mark(row);
+                gfx_fill_rect(c, m.x, m.y, m.w, m.h, UI_ACCENT);
             }
             /* The name, the date in a column of its own and the size
              * right-aligned at the row's end (log_viewer_row_text()). */
@@ -504,13 +502,14 @@ static void render_import(gfx_canvas_t *c)
 
             gfx_rect_t row = gfx_rect_make(IM_RIGHT.x + 8, ry, IM_RIGHT.w - 16,
                                            IM_ROW_H - 4);
-            gfx_fill_chamfer_rect(c, row.x, row.y, row.w, row.h, UI_CHAMFER_SM,
-                                  (slot >= 0) ? UI_PANEL_HI : UI_PANEL_SUNK);
+            ui_key_face(c, row, (slot >= 0) ? UI_PANEL_HI : UI_PANEL_SUNK,
+                        UI_EDGE);
             gfx_color_t mark = is_time      ? UI_TEAL
                                : (slot >= 0) ? lv_pick_col(slot)
                                : col->numeric ? UI_EDGE_HI
                                               : UI_PANEL;
-            gfx_fill_rect(c, row.x, row.y, 5, row.h, mark);
+            const gfx_rect_t bar = ui_key_mark(row);
+            gfx_fill_rect(c, bar.x, bar.y, bar.w, bar.h, mark);
 
             /* The name in 20 cells from 16px in, the first value in 12
              * cells to x 344, and 12px short of the row's end the range, a
@@ -644,9 +643,9 @@ static void render_rows(gfx_canvas_t *c)
         gfx_rect_t chip = gfx_rect_make(CHIP_X + k * (CHIP_W + CHIP_GAP), CHIP_Y,
                                         CHIP_W, CHIP_H);
         gfx_color_t col = lv_series_col(k);
-        gfx_fill_chamfer_rect(c, chip.x, chip.y, chip.w, chip.h, UI_CHAMFER_SM,
-                              UI_PANEL);
-        lv_series_mark(c, chip, k, col);
+        ui_well(c, chip, UI_PANEL);
+        lv_series_mark(c, gfx_rect_make(chip.x, chip.y + UI_CHAMFER_SM, chip.w,
+                                        chip.h - UI_CHAMFER_SM), k, col);
         /* With two cursors: the name and the mean between them, the
          * minimum and maximum under them (log_cursors.c). */
         char top[48];

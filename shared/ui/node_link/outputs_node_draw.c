@@ -170,14 +170,12 @@ void outputs_node_sw_draw(gfx_canvas_t *c, bool board)
         return;
     }
     const bool node = outputs_node_shown();
+    ui_seg_trough(c, seg(board, 0), seg(board, 1), true);
     for (int i = 0; i < 2; ++i) {
         const gfx_rect_t r = seg(board, i);
         const bool on = (i == 1) == node;
         const bool down = ui_press_on(&on_s.sw, i);
-        gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
-                                 (down || on) ? UI_PANEL_HI : UI_PANEL);
-        gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
-                                 on ? UI_ACCENT : UI_EDGE);
+        ui_seg(c, r, NULL, on, UI_ACCENT, down, true, OU_FONT_LABEL);
         const char *name = (i == 1) ? TR(OUT_SW_NODE) : TR(OUT_SW_BENCH);
         unsigned bound = 0u, pins = 0u;
         outputs_node_counts(i == 1, &bound, &pins);
@@ -321,10 +319,7 @@ static void draw_cell(gfx_canvas_t *c, unsigned k)
     const bool down = ui_press_on(&on_s.press, ON_HIT_CELL)
                       && on_s.hit_index == (int)k;
     const bool lit = live && on;
-    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
-                             down ? UI_PANEL_HI : UI_PANEL);
-    gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
-                             lit ? UI_ACCENT : UI_EDGE);
+    ui_key_face(c, r, down ? UI_PANEL_HI : UI_PANEL, lit ? UI_ACCENT : UI_EDGE);
     const int bx = r.x + N_PAD, by = r.y + N_PAD + 2;
     const bool can = live && st == OUTPUTS_CELL_FREE
                      && (on_s.port_sel
@@ -332,16 +327,12 @@ static void draw_cell(gfx_canvas_t *c, unsigned k)
                              : outbind_can_add(&on_s.bind,
                                                (uint8_t)on_cell_index(k)));
     const bool reserved = st == OUTPUTS_CELL_RESERVED;
-    gfx_draw_chamfer_rect_ex(c, bx, by, N_BOX, N_BOX, 4, 0, 4, 0,
-                             reserved ? UI_DANGER
-                                      : (lit || can) ? UI_ACCENT : UI_EDGE_HI);
-    if (lit) {
-        gfx_fill_chamfer_rect_ex(c, bx + 6, by + 6, N_BOX - 12, N_BOX - 12,
-                                 3, 0, 3, 0, UI_ACCENT);
-    } else if (on || st == OUTPUTS_CELL_HELD) {
-        gfx_fill_chamfer_rect_ex(c, bx + 6, by + 6, N_BOX - 12, N_BOX - 12,
-                                 3, 0, 3, 0, UI_EDGE_HI);
-    } else if (reserved) {
+    const bool taken = on || st == OUTPUTS_CELL_HELD;
+    const gfx_color_t mark = lit ? UI_ACCENT : UI_EDGE_HI;
+    ui_tick_box(c, gfx_rect_make(bx, by, N_BOX, N_BOX),
+                reserved ? UI_DANGER : (lit || can) ? UI_ACCENT : UI_EDGE_HI,
+                (lit || taken) ? &mark : NULL);
+    if (!lit && !taken && reserved) {
         for (int i = 6; i < N_BOX - 6; ++i) {
             gfx_fill_rect(c, bx + i, by + i, 2, 2, UI_DANGER);
         }

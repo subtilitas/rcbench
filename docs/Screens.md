@@ -68,7 +68,7 @@ The status band occupies the top 60px of the panel.
   while the first finger drags. After the home tag, the finger still on the
   glass moves nothing on the screen the tag leads to.
 
-STOP is 168 x 48px at the right end of the band, starting at x 850. Its
+STOP is 168 x 48px, its word in the 16 x 28px face (2.9mm tall), at the right end of the band, starting at x 850. Its
 touch area runs on to the edges of the glass: 174 x 54px, x 850 to 1023 and
 y 0 to 53. "?" is
 40 x 44px, 8px left of STOP, from x 802 to 842. Its space stays empty on
@@ -845,6 +845,28 @@ waits for the hold on the node.
 - STOP's reset hold flashes in the same way, inside STOP's frame.
 - The flash rate on the panel is not measured.
 
+### Shapes
+
+A cut corner says something; a round corner takes a finger.
+
+| Shape | What has it |
+| --- | --- |
+| card, its top left and bottom right corner cut 10px | readings, a plot, a list of facts, a picture, a keypad, a page that asks |
+| box in a card, both corners cut 5px | one figure, a line that takes no press |
+| key, all corners round 8px, a hairline edge | a button, a tile, a value box, a field with a list, a row that opens or steps |
+| trough with raised parts | a choice of a few: the tabs, 2 RUNS to 4 RUNS, PROPELLER and EDF, the counts, runs, ports and pulses of PLANE, the bench or the servo node on OUTPUTS |
+
+- STOP is round. The home tag is cut and takes a press: it is the one exception.
+- In the light theme every neutral key has the hairline; its fill is close to the card's.
+- The chosen part of a trough has its word in cyan. In a list the chosen row is cyan. A key that is cyan over its whole
+  face is the page's main act.
+- `-` and `+` are neutral keys on every screen.
+- The bar that marks a chosen row stands inside the row, 3px from its edge and 4px wide.
+
+`shared/ui/controls/ui_shapes.c` draws these parts. `tools/check_shapes.py --check`
+fails on a screen that draws a corner itself and is not on the tool's list of
+pictures: icons, boards, connectors, a servo.
+
 ### Button colours
 
 The fill of a button says what a press does to an output. A full red
@@ -858,7 +880,7 @@ aborts. No full red button starts, saves, deletes, leaves or acknowledges.
 | Edit | `-` `+`, value boxes, RESET MAX and ZERO on RUDDER, RESET CATEGORY on SETUP, DISCARD, READ AGAIN | neutral (`UI_C_PANEL_HI`) | - | - | grey |
 | SAVE on SETUP | SAVE, SAVED, WHEN IDLE, NOT SAVED | cyan (`UI_C_ACCENT`) while something is unsaved or FAULT 40 shows (SAVE) | - | amber (WHEN IDLE) | neutral with the label in red (NOT SAVED); SAVED is neutral |
 | Next step: switches nothing on | CREATE, SAVE, CONTINUE and DONE on PLANE, BIND on WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grey |
-| Navigation | tiles, tabs, OPEN, PLOT, CLOSE, openers | neutral; a selected tab cyan (`UI_C_ACCENT`) | - | - | grey |
+| Navigation | tiles, tabs, OPEN, PLOT, CLOSE, openers | neutral; the word of a selected tab cyan (`UI_C_ACCENT`) | - | - | grey |
 | Delete | DELETE on FILES, LOGS and a plane's file | neutral, the label in red | - | - | grey |
 | Question | the hold of a page that asks: APPLY, WRITE, READ, RESTORE, LEAVE, RELEASE, OVERWRITE, DELETE; HOLD 2s TO ACKNOWLEDGE and HOLD 2s TO RECONNECT on the bus-fault screen | neutral or sunk; under the hold it fades to cyan, to red where the hold switches something off or destroys data (LEAVE, RELEASE, OVERWRITE, DELETE, UNBIND, a read or a leave that drops edits), ACKNOWLEDGE and RECONNECT to green | - | - | grey |
 | Opens a question | RUN n on ESC STICK | cyan (`UI_C_ACCENT`): a page with its own 2s hold follows | ABORT, red | - | neutral |
@@ -10837,7 +10859,7 @@ A key's colour says what a tap on it does:
 
 The tag is a role word of at most 5 cells, 40px of the key's 50px: its
 number ends 33px down the key, the tag runs from 35px to 51px, 5px above
-the foot, where the 8px chamfer cuts 3px in. The Dial (M5Stack knob) names
+the foot, where the round corner takes 1px. The Dial (M5Stack knob) names
 the key with its tag, `GPIO 7 ESC`.
 
 | Tag | Holder |

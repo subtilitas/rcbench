@@ -735,8 +735,8 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
 
     if ((s.drawn_mask & bit) == 0) {
         gfx_clear(c, ui_theme_color(UI_C_BG));
-        ui_card(c, page_area(), ui_theme_color(UI_C_PANEL));
-        ui_card(c, (gfx_rect_t){ RCARD_X, RCARD_Y, RCARD_W, RCARD_H },
+        ui_card_parts(c, page_area(), ui_theme_color(UI_C_PANEL));
+        ui_card_parts(c, (gfx_rect_t){ RCARD_X, RCARD_Y, RCARD_W, RCARD_H },
                 ui_theme_color(UI_C_PANEL));
         s.drawn_mask = (s.drawn_mask | bit) & ~(4u << buf);
         s.drawn_cover[buf] = cover;

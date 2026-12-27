@@ -254,10 +254,7 @@ static void draw_question(gfx_canvas_t *c)
     char why[256];
     const ask_t q = question(why, sizeof(why));
     gfx_clear(c, UI_BG);
-    gfx_fill_rect(c, r.x, r.y, r.w, r.h, UI_PANEL);
-    for (int i = 0; i < 3; ++i) {
-        gfx_draw_rect(c, r.x + i, r.y + i, r.w - 2 * i, r.h - 2 * i, UI_WARN);
-    }
+    ui_page(c, r, UI_WARN, 3);
     gfx_text(c, r.x + 16, r.y + 14, ui_tr(q.title), UI_FONT_TAG, UI_WARN, 1);
     const char *t = why;
     for (int n = 0; *t != '\0' && n < 5; ++n) {

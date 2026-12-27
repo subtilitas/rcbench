@@ -152,8 +152,11 @@ static void draw_chips(gfx_canvas_t *c)
     for (int f = 0; f < lc_files(); ++f) {
         const gfx_rect_t chip = LG_SLOT(f);
         const lc_slot_t *sl = &lc.slot[f];
-        gfx_fill_chamfer_rect(c, chip.x, chip.y, chip.w, chip.h,
-                              UI_CHAMFER_SM, UI_PANEL);
+        if (sl->used) {
+            ui_key_face(c, chip, UI_PANEL, UI_EDGE);
+        } else {
+            ui_well(c, chip, UI_PANEL);
+        }
         snprintf(num, sizeof(num), "%d", f + 1);
         if (!sl->used) {
             gfx_text(c, chip.x + 8, chip.y + 12, num, LV_FONT_LABEL,
@@ -163,7 +166,8 @@ static void draw_chips(gfx_canvas_t *c)
             continue;
         }
         const gfx_color_t col = file_col(f);
-        gfx_fill_rect(c, chip.x, chip.y, 5, chip.h, col);
+        const gfx_rect_t bar = ui_key_mark(chip);
+        gfx_fill_rect(c, bar.x, bar.y, bar.w, bar.h, col);
         gfx_text(c, chip.x + 10, chip.y + 2, num, LV_FONT_LABEL, col, 1);
         swatch(c, chip.x + 24, chip.y + 12, 24, f);
         /* The chip's top right stays free: the "!" tag, or the guide's
@@ -711,8 +715,7 @@ static void draw_row(gfx_canvas_t *c, int f)
         return;
     }
     if (f == 0) {
-        gfx_fill_chamfer_rect(c, r.x, r.y, r.w, r.h, UI_CHAMFER_SM,
-                              UI_PANEL_HI);
+        ui_well(c, r, UI_PANEL_HI);
     } else {
         ui_choice_face(c, r, "", lc.press == LC_PRESS_ROW && lc.press_at == f,
                        lc.picking == f);

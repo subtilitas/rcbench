@@ -39,11 +39,9 @@ static DRAWER void sp_draw_find(gfx_canvas_t *c)
     const gfx_rect_t b = t->find_box;
     const bool any = t->find[0] != '\0';
     const bool clr = any && !t->tk.open;
-    gfx_fill_round_rect(c, b.x, b.y, b.w, b.h, UI_R_CTL,
-                        ui_theme_color(UI_C_PANEL_SUNK));
-    gfx_draw_round_rect(c, b.x, b.y, b.w, b.h, UI_R_CTL,
-                        t->tk.open ? ui_theme_color(UI_C_ACCENT)
-                                   : ui_theme_color(UI_C_EDGE));
+    ui_key_face(c, b, ui_theme_color(UI_C_PANEL_SUNK),
+                t->tk.open ? ui_theme_color(UI_C_ACCENT)
+                           : ui_theme_color(UI_C_EDGE));
     gfx_text_in(c, (gfx_rect_t){ (int16_t)(b.x + 10), b.y,
                                  (int16_t)(b.w - 20 - (clr ? SP_CLR_W : 0)),
                                  b.h },
@@ -157,8 +155,9 @@ static DRAWER void sp_draw_maker(gfx_canvas_t *c, gfx_rect_t r,
                                  bool searching)
 {
     const bool runs = m->runs > 0u;
-    ui_card(c, r, runs ? ui_theme_color(UI_C_PANEL)
-                       : ui_theme_color(UI_C_PANEL_SUNK));
+    ui_key_face(c, r, runs ? ui_theme_color(UI_C_PANEL)
+                           : ui_theme_color(UI_C_PANEL_SUNK),
+                ui_theme_color(UI_C_EDGE));
     const gfx_color_t ink = runs ? ui_theme_color(UI_C_TEXT)
                                  : ui_theme_color(UI_C_TEXT_FAINT);
     char right[64];
@@ -254,8 +253,9 @@ static DRAWER void sp_draw_model(gfx_canvas_t *c, gfx_rect_t r,
     const esc_model_t *m = &p->models[row->model];
     sp_model_cols_t col;
     const bool runs = sp_model_cols(p, row->model, r.w, &col);
-    ui_card(c, r, runs ? ui_theme_color(UI_C_PANEL)
-                       : ui_theme_color(UI_C_PANEL_SUNK));
+    ui_key_face(c, r, runs ? ui_theme_color(UI_C_PANEL)
+                           : ui_theme_color(UI_C_PANEL_SUNK),
+                ui_theme_color(UI_C_EDGE));
     const gfx_color_t ink = runs ? ui_theme_color(UI_C_TEXT)
                                  : ui_theme_color(UI_C_TEXT_FAINT);
     const gfx_color_t dim = runs ? ui_theme_color(UI_C_TEXT_DIM)
@@ -474,8 +474,8 @@ static void sp_parm_card(gfx_canvas_t *c)
  */
 static void sp_row_shade(gfx_canvas_t *c, int i)
 {
-    gfx_fill_round_rect(c, ROW_X, ROW_Y0 + i * ROW_P, PARM_W - 16, ROW_H, 4,
-                        ui_theme_color(UI_C_PANEL_SUNK));
+    ui_key_shade(c, gfx_rect_make(ROW_X, ROW_Y0 + i * ROW_P, PARM_W - 16, ROW_H),
+                 ui_theme_color(UI_C_PANEL_SUNK));
 }
 
 

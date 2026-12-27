@@ -187,11 +187,9 @@ static const char *pulse_text(unsigned us, bool lost, char *buf, size_t n)
 static void row_ground(gfx_canvas_t *c, int y, int h, unsigned k, const gfx_font_t *f)
 {
     const bool down = sn_pressed(SRVN_P_ROW, (int)k);
-    gfx_fill_round_rect(c, SN_X0, y, SN_X1 - SN_X0, h, UI_R_CHIP,
-                        down ? UI_PANEL_HI : UI_PANEL);
-    if ((sn.view.f.tripped & (1u << k)) != 0u && srvn_up(&sn.view)) {
-        gfx_draw_round_rect(c, SN_X0, y, SN_X1 - SN_X0, h, UI_R_CHIP, UI_DANGER);
-    }
+    const bool tripped = (sn.view.f.tripped & (1u << k)) != 0u && srvn_up(&sn.view);
+    ui_key_face(c, gfx_rect_make(SN_X0, y, SN_X1 - SN_X0, h), down ? UI_PANEL_HI : UI_PANEL,
+                tripped ? UI_DANGER : UI_EDGE);
     char t[4];
     snprintf(t, sizeof(t), "S%u", k + 1u);
     cell(c, C_CH_X, 40, y, h, t, f, UI_TEXT, GFX_ALIGN_LEFT);
@@ -376,8 +374,7 @@ static void rail_card(gfx_canvas_t *c)
 {
     const srv_view_t *v = &sn.view;
     const bool up = srvn_up(v);
-    gfx_fill_round_rect(c, SN_X0, SN_BODY_Y, SN_CARD_W, SN_FLOOR - SN_BODY_Y, UI_R_CARD,
-                        UI_PANEL);
+    ui_card(c, gfx_rect_make(SN_X0, SN_BODY_Y, SN_CARD_W, SN_FLOOR - SN_BODY_Y), UI_PANEL);
     cell(c, SN_X0 + 12, 200, SN_BODY_Y + 4, 20, TR(SVN_RAIL_CARD), UI_FONT_LABEL,
          UI_ACCENT, GFX_ALIGN_LEFT);
     char t[48], u[16];
@@ -415,7 +412,7 @@ static void rail_card(gfx_canvas_t *c)
         sn_draw_hold(c, SRVN_P_MV_SET, 0, t, UI_ACTION_ACTIVE);
     } else {
         const gfx_rect_t r = srvn_part_rect(SRVN_P_MV_SET, 0);
-        gfx_fill_chamfer_rect(c, r.x, r.y, r.w, r.h, UI_CHAMFER_SM, UI_PANEL_SUNK);
+        ui_well(c, r, UI_PANEL_SUNK);
         cell(c, r.x + 10, r.w - 20, r.y, r.h, sn.mv != 0u ? srvn_fmt_v(sn.mv, u, sizeof(u))
                                                          : k_none,
              &gfx_font_12x24, UI_VOLT, GFX_ALIGN_LEFT);
@@ -465,9 +462,7 @@ static void port_tile(gfx_canvas_t *c, unsigned k)
     const uint16_t bit = (uint16_t)(1u << k);
     const bool on = srvn_port_live(v, k);
     const bool bec = v->pw_fresh && (v->pw.bec & bit) != 0u;
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CHIP, UI_PANEL);
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CHIP,
-                        on ? UI_DANGER : bec ? UI_WARN : UI_EDGE);
+    ui_well_edge(c, r, UI_PANEL, on ? UI_DANGER : bec ? UI_WARN : UI_EDGE);
     char t[24];
     snprintf(t, sizeof(t), "S%u", k + 1u);
     cell(c, r.x + 8, 40, r.y + 4, 26, t, &gfx_font_12x24, UI_TEXT, GFX_ALIGN_LEFT);
@@ -524,7 +519,7 @@ void sn_draw_power(gfx_canvas_t *c)
 static void figure(gfx_canvas_t *c, int x, int y, const char *name, const char *val,
                    gfx_color_t ink)
 {
-    gfx_fill_round_rect(c, x, y, 236, 52, UI_R_CHIP, UI_PANEL_SUNK);
+    ui_well(c, gfx_rect_make(x, y, 236, 52), UI_PANEL_SUNK);
     cell(c, x + 8, 120, y + 2, 18, name, UI_FONT_LABEL, UI_TEXT_DIM, GFX_ALIGN_LEFT);
     /* The numbers' face holds digits, the point and the signs only: a unit
      * after the number goes in the body face, a word whole. */
@@ -550,8 +545,8 @@ static void figure(gfx_canvas_t *c, int x, int y, const char *name, const char *
 static void traces(gfx_canvas_t *c, unsigned k)
 {
     const int x = SN_CV_RX + 8, w = SN_X1 - SN_CV_RX - 16;
-    gfx_fill_round_rect(c, SN_CV_RX, SN_BODY_Y, SN_X1 - SN_CV_RX, SN_FLOOR - SN_BODY_Y,
-                        UI_R_CARD, UI_PANEL);
+    ui_card(c, gfx_rect_make(SN_CV_RX, SN_BODY_Y, SN_X1 - SN_CV_RX, SN_FLOOR - SN_BODY_Y),
+            UI_PANEL);
     cell(c, x, 200, SN_BODY_Y + 4, 20, TR(SVN_CV_LAST), UI_FONT_LABEL, UI_ACCENT,
          GFX_ALIGN_LEFT);
     int lo = 0, hi = 0;
@@ -585,8 +580,7 @@ void sn_draw_channel(gfx_canvas_t *c)
     const unsigned k = (unsigned)sn.chan;
     const bool win = srvn_win(v);
     const rcnode_srv_ch_t *ch = &v->w.win.ch[k];
-    gfx_fill_round_rect(c, SN_X0, SN_BODY_Y, SN_CV_W, SN_FLOOR - SN_BODY_Y, UI_R_CARD,
-                        UI_PANEL);
+    ui_card(c, gfx_rect_make(SN_X0, SN_BODY_Y, SN_CV_W, SN_FLOOR - SN_BODY_Y), UI_PANEL);
     char t[48], u[24];
     snprintf(t, sizeof(t), "S%u", k + 1u);
     cell(c, SN_X0 + 10, 50, SN_BODY_Y + 8, 40, t, UI_FONT_HEAD, UI_TEXT, GFX_ALIGN_LEFT);

@@ -40,6 +40,14 @@ history is in git.
   and in its type line. Full red stays for what makes something safe.
 - The hold of a question fades to red only where it switches something off or destroys data, and to cyan elsewhere: APPLY
   of a type or a set point, WRITE and RESTORE of an ESC, HV SERVO, an unsigned image, CENTER's BACK on PLANE.
+- A card has cut corners and a key round ones, on every screen: a cut corner says something, a round one takes a finger.
+  The areas that take a press are as large as before.
+- In the light theme every neutral key has a thin edge. Its fill is close to the card's.
+- `-` and `+` look the same everywhere: neutral keys.
+- A choice of a few is a trough with the chosen part raised and its word in cyan, as the tabs: methods and rotor on
+  BALANCE, counts, runs, ports, pulses and the two views of SUMMARY on PLANE, the bench or the servo node on OUTPUTS. A key that is
+  cyan over its whole face is the page's main act.
+- STOP's letters are 16 x 28px, 2.9mm tall in place of 1.8mm.
 - After a STOP the key stands in a light frame (dark in the light theme) in place of the yellow one: red on yellow marks a
   hardware emergency stop.
 - YGE ESCs: when the card saved the backup after its write was given up, by ABORT, a stop or the card's 10s, the note

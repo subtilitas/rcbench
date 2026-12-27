@@ -1051,12 +1051,11 @@ static void draw_readings(gfx_canvas_t *c)
 
     gfx_text(c, x, CARD_Y + 12, "ROTOR", BL_FONT_LABEL,
              ui_theme_color(UI_C_ACCENT), 1);
+    ui_seg_trough(c, s.rotor_btn[0], s.rotor_btn[ROTOR_COUNT - 1], true);
     for (int i = 0; i < ROTOR_COUNT; ++i) {
-        ui_button_font(c, s.rotor_btn[i],
-                       (i == ROTOR_PROP) ? "PROPELLER" : "EDF",
-                       (s.rotor == i) ? ui_theme_color(UI_C_ACCENT)
-                                      : ui_theme_color(UI_C_PANEL_HI),
-                       false, true, BL_FONT_LABEL);
+        ui_seg(c, s.rotor_btn[i], (i == ROTOR_PROP) ? "PROPELLER" : "EDF",
+               s.rotor == i, ui_theme_color(UI_C_ACCENT), false, true,
+               BL_FONT_LABEL);
     }
 
     char buf[32];
@@ -1101,8 +1100,8 @@ static void draw_rules(gfx_canvas_t *c, const rule_t *rules, int count)
          * format is not told so. */
         char n[16];
         snprintf(n, sizeof(n), "%d", (i + 1) & 0xFF);
-        gfx_fill_round_rect(c, x, y - 2, 24, 24, 4,
-                            ui_theme_color(UI_C_PANEL_HI));
+        ui_well(c, gfx_rect_make(x, y - 2, 24, 24),
+                ui_theme_color(UI_C_PANEL_HI));
         gfx_text_in(c, (gfx_rect_t){ (int16_t)x, (int16_t)y, 24, 20 },
                     n, BL_FONT_LABEL, ui_theme_color(UI_C_ACCENT), 1,
                     GFX_ALIGN_CENTER);

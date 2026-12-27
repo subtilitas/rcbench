@@ -290,10 +290,8 @@ bool mpp_row(int k, gfx_rect_t *r, const prog_reg_row_t **row)
 
 void mpp_render_page(gfx_canvas_t *c)
 {
-    gfx_fill_rect(c, PAGE_X, PAGE_Y, PAGE_W, PAGE_H,
-                  ui_theme_color(UI_C_PANEL));
-    gfx_draw_rect(c, PAGE_X, PAGE_Y, PAGE_W, PAGE_H,
-                  ui_theme_color(UI_C_EDGE));
+    ui_page(c, gfx_rect_make(PAGE_X, PAGE_Y, PAGE_W, PAGE_H),
+            ui_theme_color(UI_C_EDGE), 1);
     size_t n = 0;
     const prog_reg_row_t *rows = prog_registry(&n);
     prog_list_t l;

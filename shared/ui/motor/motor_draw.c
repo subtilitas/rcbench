@@ -412,7 +412,7 @@ static void draw_rail_card(gfx_canvas_t *c, gfx_rect_t r,
     ui_card(c, r, ui_theme_color(UI_C_PANEL));
     gfx_hline(c, r.x + UI_R_CARD, r.y + 1, r.w - 2 * UI_R_CARD, def->color);
 
-    gfx_fill_round_rect(c, r.x + 10, r.y + 9, 4, 14, 1, def->color);
+    gfx_fill_rect(c, r.x + 10, r.y + 9, 4, 14, def->color);
     gfx_text(c, r.x + 20, r.y + 6, def->label, MO_FONT_LABEL,
              ui_theme_color(UI_C_TEXT), 1);
 
@@ -593,11 +593,11 @@ static void draw_throttle(gfx_canvas_t *c, bool ctrl_moved)
 
     /* Dimmed while the value is not live, as a button that takes no press
      * is: the track and its step keys take none. */
-    ui_button_font(c, s.down_rect, "-1", ui_theme_color(UI_C_PANEL_SUNK),
+    ui_button_font(c, s.down_rect, "-1", ui_theme_color(UI_C_PANEL_HI),
                    s.pressed == 3, mo_value_live(), MO_FONT_LABEL);
     s.slider.dim = !mo_value_live();
     ui_slider_render(&s.slider, c);
-    ui_button_font(c, s.up_rect, "+1", ui_theme_color(UI_C_PANEL_SUNK),
+    ui_button_font(c, s.up_rect, "+1", ui_theme_color(UI_C_PANEL_HI),
                    s.pressed == 4, mo_value_live(), MO_FONT_LABEL);
 }
 

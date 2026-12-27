@@ -122,12 +122,11 @@ static void draw_kind(gfx_canvas_t *c, plane_run_t run)
         no = pb_pulse_why((uint8_t)run, pb.pulses);
     }
     char buf[32];
-    ui_card(c, r, pl_pressed(PLANE_C_RUN, (int)run) ? UI_PANEL_HI : UI_PANEL);
+    ui_key_face(c, r,
+                pl_pressed(PLANE_C_RUN, (int)run) ? UI_PANEL_HI : UI_PANEL,
+                UI_EDGE);
     if (chosen) {
-        for (int i = 0; i < 3; ++i) {
-            gfx_draw_rect(c, r.x + i, r.y + i, r.w - 2 * i, r.h - 2 * i,
-                          UI_ACCENT);
-        }
+        ui_key_frame(c, r, UI_ACCENT);
     }
     pb_line(c, r.x + 14, r.y + 4, r.w - 28,
             pb_label(PLANE_C_RUN, (int)run, buf, sizeof(buf)), UI_FONT_BODY,
@@ -205,11 +204,13 @@ void pb_draw_runs(gfx_canvas_t *c)
     if (pb.run == (uint8_t)PLANE_RUN_LIMIT_RUN) {
         pb_line(c, PL_X + 4, y, PL_SET_W, TR(PB_LIMIT_MODE), UI_FONT_BAND,
                 UI_TEXT_DIM);
+        ui_seg_trough(c, pl_rect(PLANE_C_WRITES, 0), pl_rect(PLANE_C_WRITES, 1),
+                      true);
         for (int i = 0; i < 2; ++i) {
-            ui_button_font(c, pl_rect(PLANE_C_WRITES, i),
-                           pb_label(PLANE_C_WRITES, i, buf, sizeof(buf)),
-                           (pb.writes == (i != 0)) ? UI_ACCENT : UI_PANEL_HI,
-                           pl_pressed(PLANE_C_WRITES, i), true, UI_FONT_BODY);
+            ui_seg(c, pl_rect(PLANE_C_WRITES, i),
+                   pb_label(PLANE_C_WRITES, i, buf, sizeof(buf)),
+                   pb.writes == (i != 0), UI_ACCENT,
+                   pl_pressed(PLANE_C_WRITES, i), true, UI_FONT_BODY);
         }
     } else if (pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO
                && skipped_names(names, sizeof(names))) {
@@ -232,14 +233,14 @@ void pb_draw_runs(gfx_canvas_t *c)
     const char *no = pb_pulse_why(pb.run, (uint8_t)PLANE_PULSES_NARROW);
     pb_line(c, PL_X + 4, pl_rect(PLANE_C_PULSES, 0).y - 44, PL_SET_W,
             no != NULL ? no : "", UI_FONT_BAND, UI_WARN);
+    ui_seg_trough(c, pl_rect(PLANE_C_PULSES, 0),
+                  pl_rect(PLANE_C_PULSES, (int)PLANE_PULSES_COUNT - 1), true);
     for (int i = 0; i < (int)PLANE_PULSES_COUNT; ++i) {
-        ui_button_font(c, pl_rect(PLANE_C_PULSES, i),
-                       pb_label(PLANE_C_PULSES, i, us, sizeof(us)),
-                       (pb.pulses != (uint8_t)i) ? UI_PANEL_HI
-                       : std                     ? UI_ACCENT : UI_WARN,
-                       pl_pressed(PLANE_C_PULSES, i),
-                       pb_pulse_why(pb.run, (uint8_t)i) == NULL,
-                       UI_FONT_BODY);
+        ui_seg(c, pl_rect(PLANE_C_PULSES, i),
+               pb_label(PLANE_C_PULSES, i, us, sizeof(us)),
+               pb.pulses == (uint8_t)i, std ? UI_ACCENT : UI_WARN,
+               pl_pressed(PLANE_C_PULSES, i),
+               pb_pulse_why(pb.run, (uint8_t)i) == NULL, UI_FONT_BODY);
     }
     const gfx_rect_t card = gfx_rect_make(PL_X + PL_SET_W + 10, PL_Y,
                                           UI_PANEL_W - PL_SET_W - 30, PL_CH);
@@ -864,9 +865,16 @@ static void draw_by_hand(gfx_canvas_t *c)
         char buf[32];
         const plane_key_t who = pb.b.at[i - 1];
         const gfx_rect_t r = pl_rect(PLANE_C_PLUG, i);
-        ui_button_font(c, r, pb_label(PLANE_C_PLUG, i, buf, sizeof(buf)),
-                       (pb.plug == i) ? UI_ACCENT : UI_PANEL_HI,
-                       pl_pressed(PLANE_C_PLUG, i), true, UI_FONT_BODY);
+        if (i == 1 || r.y != pl_rect(PLANE_C_PLUG, i - 1).y) {
+            int end = i;        /* the row's last part */
+            while (end < (int)pb.b.ports
+                   && pl_rect(PLANE_C_PLUG, end + 1).y == r.y) {
+                ++end;
+            }
+            ui_seg_trough(c, r, pl_rect(PLANE_C_PLUG, end), true);
+        }
+        ui_seg(c, r, pb_label(PLANE_C_PLUG, i, buf, sizeof(buf)), pb.plug == i,
+               UI_ACCENT, pl_pressed(PLANE_C_PLUG, i), true, UI_FONT_BODY);
         if (pb.plug == i && who < PLANE_KEYS) {
             char name[48], line[80];
             (void)snprintf(line, sizeof(line), "%s: %s", buf,

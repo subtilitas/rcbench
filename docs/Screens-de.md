@@ -77,7 +77,7 @@ begonnen hat. Das Statusband belegt die oberen 60px des Panels.
   während der erste Finger zieht. Nach einem Druck auf das Home-Feld bewegt
   der auf dem Glas gebliebene Finger auf der geöffneten Seite nichts.
 
-STOP ist 168 x 48px groß und beginnt am rechten Ende des Bands bei x 850.
+STOP ist 168 x 48px groß, sein Wort steht in der Schrift 16 x 28px (2,9mm hoch), und beginnt am rechten Ende des Bands bei x 850.
 Seine Berührungsfläche reicht bis an die Ränder des Glases: 174 x 54px,
 x 850 bis 1023 und y 0 bis 53.
 "?" ist 40 x 44px groß und liegt 8px links von STOP, von x 802 bis 842.
@@ -914,6 +914,28 @@ wartet, und bei 2s HALTEN: ARM MODUL, das auf das Halten am Modul wartet.
   STOP.
 - Die Bildrate auf dem Panel während des Aufblitzens ist nicht gemessen.
 
+### Formen
+
+Eine geschnittene Ecke sagt etwas; eine runde Ecke nimmt einen Finger.
+
+| Form | Was sie hat |
+| --- | --- |
+| Karte, die Ecke oben links und die unten rechts um 10px geschnitten | Messwerte, eine Grafik, eine Liste von Angaben, ein Bild, ein Tastenfeld, eine Seite, die fragt |
+| Kasten in einer Karte, beide Ecken um 5px geschnitten | eine Zahl, eine Zeile, die keinen Druck nimmt |
+| Taste, alle Ecken mit 8px gerundet, eine feine Kante | eine Schaltfläche, eine Kachel, ein Wertefeld, ein Feld mit Liste, eine Zeile, die öffnet oder verstellt |
+| Wanne mit erhabenen Teilen | eine Wahl aus wenigen: die Reiter, 2 LÄUFE bis 4 LÄUFE, PROPELLER und EDF, die Anzahlen, Läufe, Ports und Pulse auf PLANE, der Prüfstand oder das Servo Modul auf OUTPUTS |
+
+- STOP ist rund. Das Home-Feld ist geschnitten und nimmt einen Druck: Es ist die eine Ausnahme.
+- Im hellen Thema hat jede neutrale Taste die feine Kante; ihre Füllung liegt nahe an der der Karte.
+- Der gewählte Teil einer Wanne hat sein Wort in Cyan. In einer Liste ist die gewählte Zeile cyan. Eine Taste, die auf ihrer ganzen
+  Fläche cyan ist, ist die Hauptaktion der Seite.
+- `-` und `+` sind auf jedem Bildschirm neutrale Tasten.
+- Der Balken, der eine gewählte Zeile markiert, steht in der Zeile, 3px von ihrem Rand und 4px breit.
+
+`shared/ui/controls/ui_shapes.c` zeichnet diese Teile. `tools/check_shapes.py --check`
+schlägt bei einem Bildschirm fehl, der eine Ecke selbst zeichnet und nicht in der
+Liste der Bilder des Tools steht: Symbole, Platinen, Stecker, ein Servo.
+
 ### Tastenfarben
 
 Die Füllung einer Taste sagt, was ein Druck mit einem Ausgang macht. Eine
@@ -928,7 +950,7 @@ löscht, verlässt oder bestätigt.
 | Bearbeiten | `-` `+`, Wertfelder, MAX LÖSCHEN und NULLPUNKT auf RUDER, KATEGORIE ZURÜCKSETZEN auf SETUP, VERWERFEN, NEU LESEN | neutral (`UI_C_PANEL_HI`) | - | - | grau |
 | SPEICHERN auf SETUP | SPEICHERN, GESPEICHERT, BEI STILLSTAND, NICHT GESPEICHERT | cyan (`UI_C_ACCENT`), solange etwas ungespeichert ist oder FEHLER 40 ansteht (SPEICHERN) | - | bernstein (BEI STILLSTAND) | neutral mit roter Beschriftung (NICHT GESPEICHERT); GESPEICHERT ist neutral |
 | Nächster Schritt: schaltet nichts ein | ANLEGEN, SPEICHERN, WEITER und FERTIG auf PLANE, BINDEN auf WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grau |
-| Navigation | Kacheln, Reiter, ÖFFNEN, GRAFIK, SCHLIESSEN, Öffner | neutral; ein gewählter Reiter cyan (`UI_C_ACCENT`) | - | - | grau |
+| Navigation | Kacheln, Reiter, ÖFFNEN, GRAFIK, SCHLIESSEN, Öffner | neutral; das Wort eines gewählten Reiters cyan (`UI_C_ACCENT`) | - | - | grau |
 | Löschen | LÖSCHEN auf FILES, LOGS und bei der Datei eines Flugzeugs | neutral, die Beschriftung rot | - | - | grau |
 | Rückfrage | das Halten einer Seite, die fragt: ÜBERNEHMEN, SCHREIBEN, AUSLESEN, ZURÜCKSPIELEN, VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN; 2s HALTEN ZUM BESTÄTIGEN und 2s HALTEN ZUM NEUVERBINDEN auf der Busfehler-Seite | neutral oder versenkt; beim Halten blendet sie zu Cyan, zu Rot, wo das Halten etwas ausschaltet oder Daten löscht (VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN, LÖSEN, ein Auslesen oder Verlassen, das Änderungen verwirft), BESTÄTIGEN und NEUVERBINDEN zu Grün | - | - | grau |
 | Öffnet eine Rückfrage | START n auf ESC STICK | cyan (`UI_C_ACCENT`): es folgt eine Seite mit eigenem 2s Halten | ABBRECHEN, rot | - | neutral |
@@ -11703,7 +11725,7 @@ Die Tastenfarbe zeigt die Wirkung eines Tipps:
 
 Der Tag ist ein Rollenwort von höchstens 5 Zellen, 40px der 50px breiten
 Taste: die Nummer endet 33px unter der Oberkante, der Tag reicht von 35px bis
-51px, 5px über dem Fuß, wo die 8px-Fase 3px einschneidet. Das Dial
+51px, 5px über dem Fuß, wo die runde Ecke 1px nimmt. Das Dial
 (M5Stack-Drehknopf) nennt die Taste samt Tag, `GPIO 7 ESC`.
 
 | Tag | Halter |

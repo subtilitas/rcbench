@@ -200,6 +200,8 @@ ui_theme_id_t ui_theme_get(void)
     return s.theme;
 }
 
+bool ui_theme_light(void) { return ui_theme_get() == UI_THEME_LIGHT; }
+
 int ui_theme_brightness(void)
 {
     ensure();

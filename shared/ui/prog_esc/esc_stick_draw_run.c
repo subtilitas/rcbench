@@ -770,9 +770,8 @@ static gfx_rect_t sp_panel(gfx_canvas_t *c, const char *title)
     const gfx_color_t red = ui_theme_color(UI_C_DANGER_FILL);
     gfx_fill_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_PANEL));
     gfx_fill_rect(c, a.x, a.y, a.w, 52, red);
-    gfx_draw_rect(c, a.x, a.y, a.w, a.h, red);
-    gfx_draw_rect(c, a.x + 1, a.y + 1, a.w - 2, a.h - 2, red);
-    gfx_draw_rect(c, a.x + 2, a.y + 2, a.w - 4, a.h - 4, red);
+    ui_card_corners(c, a);
+    ui_card_frame(c, a, red, 3);
     gfx_text_in(c, (gfx_rect_t){ a.x, (int16_t)(a.y + 8), a.w, 36 },
                 title, SP_FONT_HEAD,
                 ui_fill_ink(red), 1,

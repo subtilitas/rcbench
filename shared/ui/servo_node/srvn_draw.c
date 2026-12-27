@@ -60,10 +60,11 @@ void sn_draw_src(gfx_canvas_t *c, gfx_rect_t r, unsigned k, bool tappable)
                     : s == RCNODE_SSRC_OFF   ? TR(OFF) : "--";
     const gfx_color_t ink = s == RCNODE_SSRC_PASS    ? UI_ACCENT
                             : s == RCNODE_SSRC_BENCH ? UI_WARN : UI_TEXT_DIM;
-    gfx_fill_chamfer_rect(c, r.x, r.y, r.w, r.h, UI_CHAMFER_SM,
-                          tappable ? UI_PANEL_HI : UI_PANEL);
-    if (tappable && sn_pressed(SRVN_P_SRC, (int)k)) {
-        gfx_draw_chamfer_rect(c, r.x, r.y, r.w, r.h, UI_CHAMFER_SM, UI_ACCENT);
+    if (tappable) {
+        ui_key_face(c, r, UI_PANEL_HI,
+                    sn_pressed(SRVN_P_SRC, (int)k) ? UI_ACCENT : UI_EDGE);
+    } else {
+        ui_well(c, r, UI_PANEL);
     }
     sn_text(c, gfx_rect_make(r.x + 8, r.y, r.w - 12, r.h), t, UI_FONT_LABEL, ink,
             GFX_ALIGN_LEFT);
@@ -105,9 +106,8 @@ static void draw_strip(gfx_canvas_t *c)
 {
     const srv_view_t *v = &sn.view;
     const int x0 = SN_X0 + SN_RAIL_W + 6;
-    gfx_fill_round_rect(c, x0, SN_STRIP_Y, SN_X1 - x0, SN_STRIP_H, UI_R_CTL,
-                        UI_PANEL);
-    gfx_draw_round_rect(c, x0, SN_STRIP_Y, SN_X1 - x0, SN_STRIP_H, UI_R_CTL, UI_EDGE);
+    ui_well_edge(c, gfx_rect_make(x0, SN_STRIP_Y, SN_X1 - x0, SN_STRIP_H), UI_PANEL,
+                 UI_EDGE);
     if (sn_is_off(SRVN_P_RAIL, 0)) {
         draw_off(c, SRVN_P_RAIL, 0, TR(SVN_RAIL_OFF));
     } else {
@@ -251,7 +251,6 @@ void sn_draw_list(gfx_canvas_t *c)
     const gfx_rect_t box = gfx_rect_make(SN_LIST_X, SN_LIST_Y, SN_LIST_W,
                                          SN_LIST_HEAD + SRVN_LIST_ROWS * SN_LIST_RP + 4);
     ui_choice_list(c, box);
-    gfx_draw_round_rect(c, box.x, box.y, box.w, box.h, UI_R_CARD, UI_ACCENT);
     char t[48];
     snprintf(t, sizeof(t), TR(SVN_LIST_TITLE), k + 1u);
     sn_text(c, gfx_rect_make(box.x + 16, box.y + 4, box.w - 32, SN_LIST_HEAD - 8), t,

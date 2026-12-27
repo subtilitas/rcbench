@@ -216,6 +216,7 @@ static int num_text(gfx_canvas_t *c, int right, int y, int w, const char *t,
  *        right-aligned with its unit.
  * @param c the canvas
  * @param r the card
+ * @param key a tap on it sets the value: round
  * @param label the reading's name
  * @param set the set point in brackets, or NULL
  * @param unit the unit
@@ -227,16 +228,20 @@ static int num_text(gfx_canvas_t *c, int right, int y, int w, const char *t,
  * @param pressed whether a press holds the card
  * @param on whether it is the voltage of an output that is on
  */
-static void draw_card(gfx_canvas_t *c, gfx_rect_t r, const char *label,
+static void draw_card(gfx_canvas_t *c, gfx_rect_t r, bool key, const char *label,
                       const char *set, const char *unit, gfx_color_t color,
                       int decimals, float value, const char *extreme,
                       float peak, bool pressed, bool on)
 {
     gfx_fill_rect(c, r.x, r.y, r.w, r.h, ui_theme_color(UI_C_BG));
-    ui_card(c, r, pressed ? ui_theme_color(UI_C_PANEL_HI)
-                          : ui_theme_color(UI_C_PANEL));
+    if (key) {
+        ui_key_face(c, r, ui_theme_color(pressed ? UI_C_PANEL_HI : UI_C_PANEL),
+                    ui_theme_color(UI_C_EDGE));
+    } else {
+        ui_card(c, r, ui_theme_color(UI_C_PANEL));
+    }
     gfx_hline(c, r.x + UI_R_CARD, r.y + 1, r.w - 2 * UI_R_CARD, color);
-    gfx_fill_round_rect(c, r.x + 10, r.y + 11, 4, 14, 1, color);
+    gfx_fill_rect(c, r.x + 10, r.y + 11, 4, 14, color);
     const int lw = gfx_text(c, r.x + 20, r.y + 8, label, SU_FONT_LABEL,
                             ui_theme_color(UI_C_TEXT), 1);
     if (set != NULL) {
@@ -301,15 +306,15 @@ static void draw_cards(gfx_canvas_t *c)
     char vset[16], iset[16];
     snprintf(vset, sizeof(vset), "(%.2f)", (double)shown_set_v());
     snprintf(iset, sizeof(iset), "(%.2f)", (double)shown_set_i());
-    draw_card(c, sup_card_rect(0), TR(MO_VOLT), vset, "V",
+    draw_card(c, sup_card_rect(0), true, TR(MO_VOLT), vset, "V",
               ui_theme_color(UI_C_VOLT), 2, v_ok ? s.sup.v : NAN, TR(HERO_MIN),
               (v_ok && run && s.sup.sag_seeded) ? s.sup.v_min : NAN,
               s.pressed == P_CARD_V, s.sup.online && s.sup.output);
-    draw_card(c, sup_card_rect(1), TR(MO_CURR), iset, "A",
+    draw_card(c, sup_card_rect(1), true, TR(MO_CURR), iset, "A",
               ui_theme_color(UI_C_CURR), 2, i_ok ? s.sup.i : NAN,
               TR(HERO_PEAK), (i_ok && run) ? s.sup.i_max : NAN,
               s.pressed == P_CARD_I, false);
-    draw_card(c, sup_card_rect(2), TR(MO_PWR), NULL, "W",
+    draw_card(c, sup_card_rect(2), false, TR(MO_PWR), NULL, "W",
               ui_theme_color(UI_C_POWER), 1, (v_ok && i_ok) ? s.sup.p : NAN,
               TR(HERO_PEAK),
               (v_ok && i_ok && run) ? s.sup.p_max : NAN, false, false);
@@ -328,7 +333,7 @@ static void draw_cards(gfx_canvas_t *c)
                                ? ui_theme_color(UI_C_WARN)
                                : ui_theme_color(UI_C_ACCENT);
     gfx_hline(c, r.x + UI_R_CARD, r.y + 1, r.w - 2 * UI_R_CARD, mc);
-    gfx_fill_round_rect(c, r.x + 10, r.y + 11, 4, 14, 1, mc);
+    gfx_fill_rect(c, r.x + 10, r.y + 11, 4, 14, mc);
     gfx_text(c, r.x + 20, r.y + 8, TR(SUP_MODE), SU_FONT_LABEL,
              ui_theme_color(UI_C_TEXT), 1);
     /* The line under the label: why the supply holds what it holds, or
@@ -447,9 +452,8 @@ static void draw_setters(gfx_canvas_t *c)
         const bool pressed = s.pressed == ((row == 0) ? P_VALUE_V
                                                       : P_VALUE_I);
         const gfx_rect_t b = sup_set_value_rect(row);
-        gfx_fill_round_rect(c, b.x, b.y, b.w, b.h, UI_R_CTL,
-                            pressed ? ui_theme_color(UI_C_PANEL_HI)
-                                    : ui_theme_color(UI_C_PANEL_SUNK));
+        ui_key_face(c, b, ui_theme_color(pressed ? UI_C_PANEL_HI : UI_C_PANEL_SUNK),
+                    ui_theme_color(UI_C_EDGE));
         gfx_text_in(c, b, v, SU_FONT_LABEL,
                     supply_screen_port_held()
                         ? ui_theme_color(UI_C_TEXT_FAINT) : col[row],
@@ -469,7 +473,7 @@ static void draw_setters(gfx_canvas_t *c)
 static void draw_steps(gfx_canvas_t *c)
 {
     const bool free = !supply_screen_port_held();
-    const gfx_color_t f = ui_theme_color(UI_C_PANEL_SUNK);
+    const gfx_color_t f = ui_theme_color(UI_C_PANEL_HI);
     ui_button_font(c, s.v_down, "-0.1", f, s.pressed == P_V_DOWN, free,
                    SU_FONT_LABEL);
     ui_button_font(c, s.v_up, "+0.1", f, s.pressed == P_V_UP, free,
@@ -489,8 +493,7 @@ static void draw_steps(gfx_canvas_t *c)
 static void draw_confirm(gfx_canvas_t *c)
 {
     const gfx_rect_t a = sup_overlay_area();
-    gfx_fill_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_PANEL));
-    gfx_draw_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_WARN));
+    ui_page(c, a, ui_theme_color(UI_C_WARN), 1);
     const int tx = a.x + 20;
     const int tw = a.w - 40;
     (void)ui_text_on(c, tx, a.y + 16, TR(SUP_OUTPUT_IS_ON), SU_FONT_HEAD);

@@ -1381,9 +1381,9 @@ static void render(gfx_canvas_t *c, int buffer_index)
 
     if ((s.drawn_mask & bit) == 0) {
         gfx_clear(c, ui_theme_color(UI_C_BG));
-        ui_card(c, (gfx_rect_t){ PAD, LCARD_Y, LCARD_W, LCARD_H },
+        ui_card_parts(c, (gfx_rect_t){ PAD, LCARD_Y, LCARD_W, LCARD_H },
                 ui_theme_color(UI_C_PANEL));
-        ui_card(c, (gfx_rect_t){ RCARD_X, PAD, RCARD_W,
+        ui_card_parts(c, (gfx_rect_t){ RCARD_X, PAD, RCARD_W,
                                  (int16_t)(CARD_B - PAD) },
                 ui_theme_color(UI_C_PANEL));
         /* The footer's name slot is drawn with the pass-through's part,

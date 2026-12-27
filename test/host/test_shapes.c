@@ -1,0 +1,249 @@
+/**
+ * @file
+ * @brief The shapes of the panel's screens (ui_shapes.c): a card has its top
+ *        left and its bottom right corner cut, a key four round ones, a
+ *        neutral key an edge in the light theme, a choice of a few one raised
+ *        part and no cyan face, and the marks stay clear of the corners.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include <string.h>
+
+#include "greatest.h"
+
+#include "ui_text.h"
+#include "gfx.h"
+#include "ui_layout.h"
+#include "ui_shapes.h"
+#include "ui_theme.h"
+#include "ui_widgets.h"
+
+#define W 200
+#define H 80
+
+/** @brief What nothing painted. */
+#define BARE 0x0821u
+
+static gfx_color_t fb[W * H];
+static gfx_canvas_t cv;
+
+/** @brief The part drawn in the cases, px. */
+static const gfx_rect_t R = { 20, 10, 160, 60 };
+
+/** @brief A bare canvas in @p t. */
+static void fresh(ui_theme_id_t t)
+{
+    ui_theme_set_brightness(100);
+    ui_theme_set(t);
+    gfx_canvas_init(&cv, fb, W, H, W);
+    gfx_clear(&cv, BARE);
+}
+
+/** @brief The pixels no part painted in corner @p k of R, 12px square.
+ *  @param k 0 top left, 1 top right, 2 bottom right, 3 bottom left
+ *  @return how many */
+static int bare(int k)
+{
+    const int x0 = (k == 1 || k == 2) ? R.x + R.w - 12 : R.x;
+    const int y0 = (k >= 2) ? R.y + R.h - 12 : R.y;
+    int n = 0;
+    for (int y = y0; y < y0 + 12; ++y) {
+        for (int x = x0; x < x0 + 12; ++x) {
+            n += fb[y * W + x] == BARE;
+        }
+    }
+    return n;
+}
+
+/** @brief The pixels of @p col in @p r.  @return how many */
+static int count(gfx_rect_t r, gfx_color_t col)
+{
+    int n = 0;
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            n += fb[y * W + x] == col;
+        }
+    }
+    return n;
+}
+
+TEST_CASE(a_card_is_cut_at_two_corners)
+{
+    fresh(UI_THEME_DARK);
+    ui_card(&cv, R, UI_PANEL);
+    /* The triangle left of and over the cut: 10 + 9 + ... + 1 px. */
+    CHECK_EQ(bare(0), 55);
+    CHECK_EQ(bare(1), 0);
+    CHECK_EQ(bare(2), 55);
+    CHECK_EQ(bare(3), 0);
+    CHECK_EQ(fb[(R.y + 30) * W + R.x], UI_EDGE);
+    CHECK_EQ(fb[(R.y + 30) * W + R.x + 80], UI_PANEL);
+    /* The box of a figure, cut by 5px. */
+    fresh(UI_THEME_DARK);
+    ui_well(&cv, R, UI_PANEL_SUNK);
+    CHECK_EQ(bare(0), 15);
+    CHECK_EQ(bare(1), 0);
+    CHECK_EQ(bare(2), 15);
+    fresh(UI_THEME_DARK);
+    ui_well_edge(&cv, R, UI_PANEL_SUNK, UI_DANGER);
+    CHECK_EQ(bare(0), 15);
+    CHECK_EQ(fb[(R.y + 30) * W + R.x], UI_DANGER);
+}
+
+TEST_CASE(a_cards_corners_come_back_over_what_covered_them)
+{
+    static gfx_color_t want[W * H];
+    fresh(UI_THEME_LIGHT);
+    gfx_clear(&cv, UI_BG);
+    ui_card(&cv, R, UI_PANEL);
+    memcpy(want, fb, sizeof(want));
+    /* A tint over the whole rectangle, then the corners. */
+    gfx_fill_rect(&cv, R.x, R.y, 12, 12, UI_ACCENT);
+    gfx_fill_rect(&cv, R.x + R.w - 12, R.y + R.h - 12, 12, 12, UI_ACCENT);
+    ui_card_corners(&cv, R);
+    for (int i = 0; i < 10; ++i) {
+        for (int j = 0; j <= 10 - i; ++j) {
+            CHECK_EQ(fb[(R.y + i) * W + R.x + j], want[(R.y + i) * W + R.x + j]);
+            const int at = (R.y + R.h - 1 - i) * W + R.x + R.w - 1 - j;
+            CHECK_EQ(fb[at], want[at]);
+        }
+    }
+    CHECK_EQ(fb[(R.y + 11) * W + R.x + 11], UI_ACCENT);
+    /* A frame of 2px on the same outline. */
+    ui_card_frame(&cv, R, UI_WARN, 2);
+    CHECK_EQ(fb[R.y * W + R.x + 2], UI_BG);
+    CHECK_EQ(fb[(R.y + 30) * W + R.x], UI_WARN);
+    CHECK_EQ(fb[(R.y + 30) * W + R.x + 1], UI_WARN);
+}
+
+/* A page covers what was there: its corners are the ground again, its outline
+ * is closed on the cut, 3px as on a warning. */
+TEST_CASE(a_page_lies_over_what_was_there)
+{
+    fresh(UI_THEME_DARK);
+    gfx_clear(&cv, UI_ACCENT);
+    ui_page(&cv, R, UI_WARN, 3);
+    CHECK_EQ(bare(0), 0);
+    CHECK_EQ(count(gfx_rect_make(R.x, R.y, 5, 5), UI_BG), 25);
+    CHECK_EQ(count(gfx_rect_make(R.x + R.w - 5, R.y + R.h - 5, 5, 5), UI_BG),
+             25);
+    CHECK_EQ(count(R, UI_ACCENT), 0);
+    for (int k = 10; k <= 12; ++k) {
+        CHECK_EQ(fb[(R.y + 5) * W + R.x + k - 5], UI_WARN);
+    }
+    CHECK_EQ(fb[(R.y + 8) * W + R.x + 8], UI_PANEL);
+    CHECK_EQ(fb[(R.y + 30) * W + R.x + 2], UI_WARN);
+    CHECK_EQ(fb[(R.y + 30) * W + R.x + 3], UI_PANEL);
+}
+
+TEST_CASE(a_key_is_round_at_four_corners)
+{
+    fresh(UI_THEME_DARK);
+    ui_key_face(&cv, R, UI_PANEL, UI_EDGE);
+    const int n = bare(0);
+    CHECK(n > 5);
+    CHECK(n < 55);
+    for (int k = 1; k < 4; ++k) {
+        CHECK_EQ(bare(k), n);
+    }
+    ui_key_frame(&cv, R, UI_ACCENT);
+    CHECK_EQ(fb[(R.y + 30) * W + R.x + 1], UI_ACCENT);
+    CHECK_EQ(fb[(R.y + 30) * W + R.x + 2], UI_PANEL);
+    /* The mark at the left is inside the key, clear of both corners. */
+    const gfx_rect_t m = ui_key_mark(R);
+    CHECK_EQ(m.x, R.x + 3);
+    CHECK_EQ(m.w, 4);
+    CHECK_EQ(m.y, R.y + UI_R_CTL);
+    CHECK_EQ(m.h, R.h - 2 * UI_R_CTL);
+}
+
+/* The light theme's neutral keys have the edge, its colored ones and the dark
+ * theme's the light line under the top edge. */
+TEST_CASE(a_neutral_key_has_an_edge_in_the_light_theme)
+{
+    const gfx_font_t *f = UI_FONT_LABEL;
+    static const struct {
+        ui_theme_id_t theme;
+        ui_color_id_t fill;
+        bool          edge;
+    } k[] = {
+        { UI_THEME_LIGHT, UI_C_PANEL_HI, true },
+        { UI_THEME_LIGHT, UI_C_PANEL, true },
+        { UI_THEME_LIGHT, UI_C_PANEL_SUNK, true },
+        { UI_THEME_LIGHT, UI_C_ACCENT, false },
+        { UI_THEME_LIGHT, UI_C_DANGER_FILL, false },
+        { UI_THEME_DARK, UI_C_PANEL_HI, false },
+    };
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        fresh(k[i].theme);
+        CHECK_EQ(ui_theme_light(), k[i].theme == UI_THEME_LIGHT);
+        ui_button_font(&cv, R, "", ui_theme_color(k[i].fill), false, true, f);
+        CHECK_EQ(fb[(R.y + 30) * W + R.x] == UI_EDGE, k[i].edge);
+        CHECK_EQ(fb[(R.y + R.h - 1) * W + R.x + 80] == UI_EDGE, k[i].edge);
+    }
+}
+
+TEST_CASE(a_choice_of_a_few_raises_one_part_and_fills_none_with_cyan)
+{
+    const gfx_rect_t part[2] = { { 20, 20, 78, 40 }, { 100, 20, 80, 40 } };
+    static const ui_theme_id_t k_theme[] = { UI_THEME_DARK, UI_THEME_LIGHT };
+    for (int t = 0; t < 2; ++t) {
+        fresh(k_theme[t]);
+        ui_seg_trough(&cv, part[0], part[1], true);
+        /* The trough reaches 3px past the parts and fills the gap. */
+        CHECK_EQ(fb[40 * W + 99], UI_PANEL_SUNK);
+        CHECK(fb[40 * W + 17] != BARE);
+        CHECK_EQ(fb[40 * W + 16], BARE);
+        ui_seg(&cv, part[0], "A", true, UI_ACCENT, false, true, UI_FONT_BODY);
+        ui_seg(&cv, part[1], "A", false, UI_ACCENT, false, true, UI_FONT_BODY);
+        CHECK_EQ(fb[25 * W + 40], UI_PANEL_HI);
+        CHECK_EQ(fb[25 * W + 120], UI_PANEL_SUNK);
+        CHECK(count(part[0], UI_ACCENT) > 10);
+        CHECK(count(part[0], UI_ACCENT) < 200);     /* its letter alone */
+        CHECK_EQ(count(part[1], UI_ACCENT), 0);
+        CHECK(count(part[1], UI_TEXT_DIM) > 10);
+        /* A finger on the other part. */
+        ui_seg(&cv, part[1], NULL, false, UI_ACCENT, true, true, UI_FONT_BODY);
+        CHECK_EQ(fb[25 * W + 120], UI_PANEL);
+        /* Without a press: outlined, the chosen word still tells. */
+        fresh(k_theme[t]);
+        ui_seg_trough(&cv, part[0], part[1], false);
+        CHECK_EQ(fb[40 * W + 17], UI_EDGE);
+        ui_seg(&cv, part[0], "A", true, UI_ACCENT, false, false, UI_FONT_BODY);
+        ui_seg(&cv, part[1], "A", false, UI_ACCENT, true, false, UI_FONT_BODY);
+        CHECK_EQ(count(part[0], UI_ACCENT), 0);
+        CHECK(count(part[0], UI_TEXT_DIM) > 10);
+        CHECK(count(part[1], UI_TEXT_OFF) > 10);
+    }
+}
+
+TEST_CASE(a_tick_box_and_a_scroll_bar_draw_in_their_box)
+{
+    const gfx_rect_t b = { 40, 20, 24, 24 };
+    fresh(UI_THEME_DARK);
+    ui_tick_box(&cv, b, UI_EDGE_HI, NULL);
+    CHECK_EQ(fb[32 * W + 40], UI_EDGE_HI);
+    CHECK_EQ(fb[32 * W + 52], BARE);
+    const gfx_color_t mark = UI_ACCENT;
+    ui_tick_box(&cv, b, UI_EDGE_HI, &mark);
+    CHECK_EQ(fb[32 * W + 52], UI_ACCENT);
+    CHECK_EQ(fb[32 * W + 43], BARE);
+    fresh(UI_THEME_DARK);
+    ui_scroll_bar(&cv, gfx_rect_make(100, 4, 16, 70),
+                  gfx_rect_make(100, 30, 16, 24), UI_ACCENT);
+    CHECK_EQ(fb[20 * W + 108], UI_PANEL_SUNK);
+    CHECK_EQ(fb[40 * W + 108], UI_ACCENT);
+    CHECK_EQ(fb[4 * W + 100], BARE);
+}
+
+int main(void)
+{
+    RUN(a_card_is_cut_at_two_corners);
+    RUN(a_cards_corners_come_back_over_what_covered_them);
+    RUN(a_page_lies_over_what_was_there);
+    RUN(a_key_is_round_at_four_corners);
+    RUN(a_neutral_key_has_an_edge_in_the_light_theme);
+    RUN(a_choice_of_a_few_raises_one_part_and_fills_none_with_cyan);
+    RUN(a_tick_box_and_a_scroll_bar_draw_in_their_box);
+    return test_summary("shapes");
+}

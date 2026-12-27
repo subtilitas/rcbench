@@ -90,7 +90,7 @@ const char *sn_log_state(char *buf, size_t n, gfx_color_t *ink)
 static void box(gfx_canvas_t *c, int x, int y, int w, const char *name,
                 const char *val, gfx_color_t ink)
 {
-    gfx_fill_round_rect(c, x, y, w, 60, UI_R_CTL, UI_PANEL_SUNK);
+    ui_well(c, gfx_rect_make(x, y, w, 60), UI_PANEL_SUNK);
     sn_text(c, gfx_rect_make(x + 8, y + 2, w - 16, 18), name, UI_FONT_LABEL,
             UI_TEXT_DIM, GFX_ALIGN_LEFT);
     sn_text(c, gfx_rect_make(x + 8, y + 22, w - 16, 34), val, UI_FONT_NUM, ink,
@@ -116,7 +116,7 @@ static void file_card(gfx_canvas_t *c)
 {
     const srv_log_t *m = &sn.log;
     const int x = SN_X0, y = SN_BODY_Y;
-    gfx_fill_round_rect(c, x, y, SN_LOG_W, SN_FLOOR - y, UI_R_CARD, UI_PANEL);
+    ui_card(c, gfx_rect_make(x, y, SN_LOG_W, SN_FLOOR - y), UI_PANEL);
     const bool mine = card_mine();
     sn_text(c, gfx_rect_make(x + 14, y + 4, 300, 20),
             m->on ? TR(SVN_LOG_RUNNING) : m->id != 0u ? TR(SVN_LOG_ENDED)
@@ -195,7 +195,7 @@ static void rows_card(gfx_canvas_t *c)
 {
     const int x = SN_LOG_RX, y = SN_BODY_Y, w = SN_X1 - SN_LOG_RX;
     const unsigned k = (unsigned)sn.log_k;
-    gfx_fill_round_rect(c, x, y, w, SN_FLOOR - y, UI_R_CARD, UI_PANEL);
+    ui_card(c, gfx_rect_make(x, y, w, SN_FLOOR - y), UI_PANEL);
     char t[48];
     snprintf(t, sizeof(t), TR(SVN_LOG_LAST), k + 1u);
     sn_text(c, gfx_rect_make(x + 14, y + 4, w - 28, 20), t, UI_FONT_LABEL, UI_ACCENT,

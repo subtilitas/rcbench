@@ -204,8 +204,7 @@ void ef_question_hold(gfx_canvas_t *c, esc_frame_t *t, const char *label)
                    ui_theme_color(puts ? UI_C_ACCENT : UI_C_DANGER_FILL), &t->hold,
                    false, true, EF_FONT);
     /* Neutral before the hold fills it: a red key makes something safe. */
-    gfx_draw_rect(c, r.x, r.y, r.w, r.h, edge);
-    gfx_draw_rect(c, r.x + 1, r.y + 1, r.w - 2, r.h - 2, edge);
+    ui_key_frame(c, r, edge);
 }
 
 void ef_page_cancel(gfx_canvas_t *c, const esc_frame_t *t)

@@ -910,8 +910,7 @@ void ui_textkey_render(const ui_textkey_t *k, gfx_canvas_t *c)
         return;
     }
     const gfx_rect_t a = k->area;
-    gfx_fill_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_PANEL));
-    gfx_draw_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_ACCENT));
+    ui_page(c, a, ui_theme_color(UI_C_ACCENT), 1);
     if (!k->editor) {
         draw_field(k, c);
     }
@@ -1142,8 +1141,7 @@ static void draw_glass(const ui_textkey_t *k, gfx_canvas_t *c)
         }
         gfx_fill_rect_blend(c, r.x, r.y + UI_R_CTL, r.w, r.h - 2 * UI_R_CTL,
                             body, a);
-        gfx_hline(c, r.x + UI_R_CTL, r.y + 1, r.w - 2 * UI_R_CTL,
-                  gfx_lerp(body, GFX_WHITE, 38));
+        ui_key_rim(c, r, fill, body);
         gfx_text_in(c, r, label, is_word(k, key) ? wf : cf,
                     /* The key as it shows: its fill over the page. */
                     ui_fill_ink(gfx_lerp(ui_theme_color(UI_C_PANEL_SUNK),

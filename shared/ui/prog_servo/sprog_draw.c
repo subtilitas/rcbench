@@ -705,7 +705,7 @@ static void draw_notes(sprog_t *f, gfx_canvas_t *c)
  * @param fill    its sprog_fill_t
  * @param look    the cell's SPROG_L_* bits
  * @param pressed lightens the fill
- * @param enabled false dims a button
+ * @param enabled false dims a button, and cuts a flat value: it is read
  */
 static void control(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                     unsigned fill, unsigned look, bool pressed, bool enabled)
@@ -716,7 +716,11 @@ static void control(gfx_canvas_t *c, gfx_rect_t r, const char *label,
         const gfx_color_t body = fill == SPROG_F_SUNK && pressed
                                      ? ui_theme_color(UI_C_PANEL)
                                      : fill_color(fill);
-        gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL, body);
+        if (enabled) {
+            ui_key_face(c, r, body, ui_theme_color(UI_C_EDGE));
+        } else {
+            ui_well(c, r, body);
+        }
         gfx_text_in(c, r, label, FONT,
                     (look & SPROG_L_INK_WARN) != 0u
                         ? warn : ui_fill_ink(body),

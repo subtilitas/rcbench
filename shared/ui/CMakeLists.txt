@@ -5,6 +5,7 @@
 # bytes of code each, scalable, and no second asset to keep in sync.
 set(SRCS
     controls/ui_widgets.c
+    controls/ui_shapes.c
     controls/ui_icons.c
     frame/ui_band.c
     supply/band_supply.c

@@ -214,9 +214,7 @@ static void tile_plot(gfx_canvas_t *c, gfx_rect_t pr, unsigned k, int lo, int hi
 static void tile(gfx_canvas_t *c, unsigned k)
 {
     const gfx_rect_t r = srvn_part_rect(SRVN_P_TILE, (int)k);
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL, UI_PANEL);
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL,
-                        sn_pressed(SRVN_P_TILE, (int)k) ? UI_ACCENT : UI_EDGE);
+    ui_key_face(c, r, UI_PANEL, sn_pressed(SRVN_P_TILE, (int)k) ? UI_ACCENT : UI_EDGE);
     tile_head(c, r, k);
     const gfx_rect_t pr = gfx_rect_make(r.x + 6, r.y + 26, r.w - 12, r.h - 32);
     gfx_fill_rect(c, pr.x, pr.y, pr.w, pr.h, UI_PANEL_SUNK);

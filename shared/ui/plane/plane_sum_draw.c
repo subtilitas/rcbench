@@ -76,9 +76,11 @@ void ps_draw_views(gfx_canvas_t *c)
         const gfx_rect_t r = pl_rect(PLANE_C_VIEW, i);
         const bool on = (i == 1) == (ps.view == (uint8_t)PS_VIEW_LIST);
         if (!gfx_rect_empty(r)) {
-            ui_button_font(c, r, ps_label(PLANE_C_VIEW, i, buf, sizeof(buf)),
-                           on ? UI_ACCENT : UI_PANEL_HI,
-                           pl_pressed(PLANE_C_VIEW, i), true, UI_FONT_BAND);
+            if (i == 0) {
+                ui_seg_trough(c, r, pl_rect(PLANE_C_VIEW, 1), true);
+            }
+            ui_seg(c, r, ps_label(PLANE_C_VIEW, i, buf, sizeof(buf)), on,
+                   UI_ACCENT, pl_pressed(PLANE_C_VIEW, i), true, UI_FONT_BAND);
         }
     }
 }
@@ -333,7 +335,8 @@ static void draw_row(gfx_canvas_t *c, const plane_sum_t *s, int i)
     const int x = (r.x == PL_X) ? PS_LEFT_X : PS_DIFF_X;
     char name[48], cut[48], mark[48];
     const char *owed = owed_text(w, mark, sizeof(mark));
-    ui_card(c, r, pl_pressed(PLANE_C_SUM_ROW, i) ? UI_PANEL_HI : UI_PANEL);
+    ui_key_face(c, r, pl_pressed(PLANE_C_SUM_ROW, i) ? UI_PANEL_HI : UI_PANEL,
+                UI_EDGE);
     ui_name_cut(ps_row_name(w, name, sizeof(name)), (x - r.x - 12) / 10, cut,
                 sizeof(cut));
     pb_line(c, r.x + 8, r.y + (owed[0] != '\0' ? 1 : 8), x - r.x - 10, cut,

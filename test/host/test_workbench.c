@@ -13,6 +13,7 @@
 
 #include "ui_target_row.h"
 #include "ui_text.h"
+#include "ui_widgets.h"
 #include "ui_workbench.h"
 #include "ui_theme.h"
 
@@ -323,7 +324,7 @@ static unsigned ink(gfx_rect_t r, gfx_color_t col)
 }
 
 /* The warning colour on the label and the value when the target is none
- * or not known; a locked box outlined as a control that takes no press. */
+ * or not known; a locked box flat and dim, as a control that takes no press. */
 TEST_CASE(the_target_row_draws_the_warning_and_the_lock)
 {
     ui_target_row_t t;
@@ -337,7 +338,8 @@ TEST_CASE(the_target_row_draws_the_warning_and_the_lock)
     CHECK_EQ(ink(label, warn), 0u);
     CHECK_EQ(ink(v, warn), 0u);
     CHECK(ink(v, ui_theme_color(UI_C_TEXT)) > 20u);
-    CHECK_EQ(ink(v, UI_EDGE), 0u);
+    CHECK(ink(v, UI_EDGE) > 100u);      /* a key: round, with its hairline */
+    CHECK(ink(v, UI_PANEL_SUNK) > 1000u);
 
     canvas();
     ui_target_row_render(&t, &cv, "TARGET", "NONE", true, false);
@@ -346,7 +348,7 @@ TEST_CASE(the_target_row_draws_the_warning_and_the_lock)
 
     canvas();
     ui_target_row_render(&t, &cv, "TARGET", "GPIO 2 SERVO PWM", false, true);
-    CHECK(ink(v, UI_EDGE) > 100u);
+    CHECK(ink(v, UI_PANEL_SUNK) < 20u);
     CHECK(ink(v, ui_theme_color(UI_C_TEXT_DIM)) > 20u);
     CHECK_EQ(ink(v, ui_theme_color(UI_C_TEXT)), 0u);
 
@@ -360,7 +362,8 @@ TEST_CASE(the_target_row_draws_the_warning_and_the_lock)
     CHECK(fb[(size_t)(v.y + 10) * W + (size_t)(v.x + 20)] != idle);
     canvas();
     ui_target_row_render(&t, &cv, NULL, NULL, false, true);
-    CHECK_EQ(fb[(size_t)(v.y + 10) * W + (size_t)(v.x + 20)], idle);
+    CHECK_EQ(fb[(size_t)(v.y + 10) * W + (size_t)(v.x + 20)],
+             ui_button_off_fill());
 }
 
 /* `pins protocol` at its limits: the pins that fit and +N, the protocol

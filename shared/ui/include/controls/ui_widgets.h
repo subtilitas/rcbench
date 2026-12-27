@@ -14,6 +14,7 @@
 #include <stdbool.h>
 
 #include "gfx.h"
+#include "ui_shapes.h"
 #include "ui_icons.h"
 #include "touch_types.h"
 #include "ui_theme.h"
@@ -115,6 +116,17 @@ void ui_buttons_rest(bool on);
  * @return true meanwhile
  */
 bool ui_buttons_resting(void);
+
+/**
+ * @brief The rim of a key's body: in the light theme a hairline round a
+ *        neutral one, else a light line under the top edge.
+ * @param c    the canvas
+ * @param r    the key
+ * @param fill its fill at rest, which says whether it is neutral
+ * @param body the fill as drawn
+ */
+void ui_key_rim(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill,
+                gfx_color_t body);
 
 /**
  * @brief ui_button() with its label in face @p f.
@@ -266,13 +278,13 @@ const gfx_font_t *ui_button_face(const char *label, int w, int h, int pad,
 #define UI_KEYS_FOOT (UI_ALERT_Y - UI_BAND_H - 4)
 
 /**
- * @brief A raised surface with a hairline edge: the base of every panel.
+ * @brief A card of a screen that redraws in parts, with round corners.
  *
  * @param c the canvas to draw on
  * @param r the card's rectangle
  * @param fill its color
  */
-void ui_card(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill);
+void ui_card_parts(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill);
 
 /**
  * @brief @p t broken at spaces into lines as wide as @p first, each drawn left

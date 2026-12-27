@@ -268,7 +268,7 @@ void ui_plot_render_legend(const ui_plot_t *p, gfx_canvas_t *c, gfx_rect_t r)
         const int x = r.x + (at++) * slot;
         const int cy = r.y + r.h / 2;
 
-        gfx_fill_round_rect(c, x, cy - 1, 12, 3, 1, col);
+        gfx_fill_rect(c, x, cy - 1, 12, 3, col);
 
         int tx = x + 18;
         tx += gfx_text(c, tx, cy - 8, p->series[k].name, UI_FONT_LABEL,

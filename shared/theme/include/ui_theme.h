@@ -119,6 +119,12 @@ void ui_theme_set_contrast(int percent);
 
 /** @brief The palette in force. @return the theme */
 ui_theme_id_t ui_theme_get(void);
+
+/**
+ * @brief Whether the light theme is in force.
+ * @return true for UI_THEME_LIGHT
+ */
+bool ui_theme_light(void);
 /** @brief The brightness in force. @return 20 to 100, % */
 int ui_theme_brightness(void);
 /** @brief The contrast in force. @return 60 to 140, % */

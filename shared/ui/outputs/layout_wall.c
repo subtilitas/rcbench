@@ -25,6 +25,7 @@
 #include "outputs_screen.h"
 #include "ports_view.h"
 #include "ui_layout.h"
+#include "ui_shapes.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 
@@ -102,8 +103,7 @@ static void heading(gfx_canvas_t *c, int x, int y, const char *name,
 static void draw_pos(gfx_canvas_t *c, int x, int n, const layout_pos_t *p)
 {
     const int y = CARDS_Y;
-    gfx_fill_chamfer_rect_ex(c, x, y, CARD_W, CARD_H, 8, 0, 8, 0, UI_PANEL);
-    gfx_draw_chamfer_rect_ex(c, x, y, CARD_W, CARD_H, 8, 0, 8, 0, UI_EDGE);
+    ui_card(c, gfx_rect_make(x, y, CARD_W, CARD_H), UI_PANEL);
     char line[16];
     (void)snprintf(line, sizeof(line), "%d", n);
     (void)gfx_text(c, x + PAD, y + 6, line, LY_FONT_LABEL, UI_TEXT_FAINT, 1);
@@ -151,8 +151,7 @@ static void draw_nets(gfx_canvas_t *c, int x, const outbind_conn_t *cn)
 static void draw_other(gfx_canvas_t *c, const outbind_roles_t *r,
                        const outbind_other_t *o, int x, int y)
 {
-    gfx_fill_chamfer_rect_ex(c, x, y, OTHER_W, OTHER_H, 8, 0, 8, 0, UI_PANEL);
-    gfx_draw_chamfer_rect_ex(c, x, y, OTHER_W, OTHER_H, 8, 0, 8, 0, UI_EDGE);
+    ui_card(c, gfx_rect_make(x, y, OTHER_W, OTHER_H), UI_PANEL);
     (void)gfx_text(c, x + 12, y + 4, (o->name[0] != '\0') ? o->name : "-",
                    LY_FONT_LABEL, UI_ACCENT, 1);
     (void)gfx_text(c, x + 48, y + 4, o->what, LY_FONT_LABEL, UI_TEXT, 1);
