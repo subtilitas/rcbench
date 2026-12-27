@@ -100,6 +100,14 @@ int nui_title(gfx_canvas_t *c, gfx_rect_t r, const char *s,
               const gfx_font_t *f);
 
 /**
+ * @brief The font of a key's word: @p f, or the next smaller of 10 x 20,
+ *        8 x 16 and 6 x 12 that leaves 6px at both ends.
+ * @param s The word.  @param w The key's width, px.  @param f The font.
+ * @return The font; the larger fonts come back as they are.
+ */
+const gfx_font_t *nui_button_face(const char *s, int w, const gfx_font_t *f);
+
+/**
  * @brief A button that is one of a choice: the one in force has its word and
  *        its edge in the accent.
  * @param c The canvas.  @param r The box.  @param s The label.

@@ -17,6 +17,7 @@
 #define MARK_CUT    10   /**< the mark's cut corners */
 #define TITLE_PAD    7   /**< a title's word to its tag's ends */
 #define TITLE_CUT    6   /**< a title's cut corners */
+#define WORD_PAD     6   /**< a key's word to its ends, at least */
 #define KEY_R        8   /**< a key's round corners */
 /** @} */
 
@@ -30,8 +31,20 @@ void nui_button(gfx_canvas_t *c, gfx_rect_t r, const char *s,
                 const gfx_font_t *f, gfx_color_t face, gfx_color_t ink)
 {
     nui_key(c, gfx_rect_make(r.x + 1, r.y + 1, r.w - 2, r.h - 2), face, face);
+    f = nui_button_face(s, r.w, f);
     const int th = f->height;
     nui_center(c, gfx_rect_make(r.x, r.y + (r.h - th) / 2, r.w, th), s, f, ink);
+}
+
+const gfx_font_t *nui_button_face(const char *s, int w, const gfx_font_t *f)
+{
+    if (f == &gfx_font_10x20 && gfx_text_width(f, s, 1) + 2 * WORD_PAD > w) {
+        f = &gfx_font_8x16;
+    }
+    if (f == &gfx_font_8x16 && gfx_text_width(f, s, 1) + 2 * WORD_PAD > w) {
+        f = &gfx_font_6x12;
+    }
+    return f;
 }
 
 void nui_choice(gfx_canvas_t *c, gfx_rect_t r, const char *s,

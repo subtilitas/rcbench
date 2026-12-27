@@ -250,8 +250,9 @@ static void draw_tag(gfx_canvas_t *c, const nui_item_t *it, bool down)
     if (down) {
         fill = gfx_lerp(fill, GFX_WHITE, 120u);
     }
-    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 0, CHAMFER, 0, CHAMFER,
-                             fill);
+    /* A low tag of the 1.69 has a smaller cut: two cuts keep an edge. */
+    const int cut = r.h >= 3 * CHAMFER ? CHAMFER : r.h / 3;
+    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 0, cut, 0, cut, fill);
     const gfx_color_t ink = col(UI_C_TEXT_ON_FILL);
     /* A title without BACK keeps 4px off its ends. */
     const int pad = (it->flags & NUI_F_BACK) != 0u ? PAD : 4;

@@ -249,11 +249,11 @@ static void draw_button(gfx_canvas_t *c, gfx_rect_t r, const char *t, int look,
                              : look == BTN_ON ? C_GREEN : C_EDGE;
     const gfx_color_t ink = look == BTN_OFF ? C_INK : look == BTN_PORT_OFF ? C_RED : look == BTN_ON ? C_GREEN : C_DIM;
     nui_key(c, r, face, edge);
-    const int room = r.w - 6;
+    const int room = r.w - 12;
     const char *cut = NULL;
-    if (r.h >= NSS_TAP_MIN && gfx_text_width(&gfx_font_6x12, t, 1) > room) {
-        /* A finger-tall button breaks a long word at its colon, else at
-         * its last space: `HOLD 2s:` over `RAIL ON`. */
+    if (r.h >= NSS_TAP_MIN && gfx_text_width(&gfx_font_8x16, t, 1) > room) {
+        /* A finger-tall button breaks a word that needs the small font at
+         * its colon, else at its last space: `HOLD 2s:` over `RAIL ON`. */
         cut = strchr(t, ':');
         if (cut == NULL) {
             cut = strrchr(t, ' ');
