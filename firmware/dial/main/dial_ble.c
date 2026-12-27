@@ -226,7 +226,7 @@ static void bind_load(void)
  */
 static void bind_store(const ble_addr_t *a)
 {
-    uint8_t v[DIAL_BOND_LEN];
+    uint8_t v[DIAL_BOND_LEN] = { 0 };
     if (a != NULL) {
         v[0] = a->type;
         memcpy(v + 1, a->val, 6);
