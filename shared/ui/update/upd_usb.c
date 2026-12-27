@@ -17,7 +17,10 @@ static upd_usb_view_t g_view[UPD_USB_COUNT];
 
 /** @brief Whether two views show the same row.  Field by field: the panel
  *         builds a view every frame, and a difference in the padding would
- *         draw the page anew each time. */
+ *         draw the page anew each time.
+ *  @param a one view
+ *  @param b the other view
+ *  @return true when every field is equal */
 static bool same(const upd_usb_view_t *a, const upd_usb_view_t *b)
 {
     return a->bound == b->bound && a->known == b->known
