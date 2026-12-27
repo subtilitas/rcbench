@@ -373,6 +373,9 @@ UI_TEXT(BH_NODE_POWER, 0,
 UI_TEXT(BH_NODE_PORT, 0,
     "Servo node: port switched on, rail off. With RAIL ON the port has voltage at once.",
     "Servo Modul: Port eingeschaltet, Schiene aus. Mit SCHIENE EIN hat der Port sofort Spannung.")
+UI_TEXT(BH_NODE_PORT_START, 0,
+    "Servo node: port switched on, its rail is starting. The port has voltage as soon as the rail is on.",
+    "Servo Modul: Port eingeschaltet, seine Schiene startet. Der Port hat Spannung, sobald die Schiene eingeschaltet ist.")
 UI_TEXT(BH_NODE_ARMED, 0,
     "The servo node is ARMED: its pass-through and its bound outputs send pulses. Its own screen shows which.",
     "Das Servo Modul ist ARMED: sein Pass-Through und seine zugeordneten Ausgänge geben Pulse aus. Sein Bildschirm zeigt welche.")

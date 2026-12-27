@@ -841,7 +841,9 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
             case SAFE_RAIL:    ids[n++] = TX_BH_NODE_POWER;   break;
             case SAFE_MOVE:    ids[n++] = TX_BH_SAFE_MOVE;    break;
             case SAFE_CONFIRM: ids[n++] = TX_BH_NODE_CONFIRM; break;
-            case SAFE_PORT:    ids[n++] = TX_BH_NODE_PORT;    break;
+            case SAFE_PORT:    ids[n++] = srvn_rail(srvn_screen_view()) == SRVN_RAIL_STARTING
+                                              ? TX_BH_NODE_PORT_START : TX_BH_NODE_PORT;
+                break;
             case SAFE_PROG:    ids[n++] = TX_BH_SAFE_PROG;    break;
             default:           break;
             }

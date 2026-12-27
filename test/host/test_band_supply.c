@@ -842,6 +842,29 @@ static void outputs_usable(bool yes)
     srvn_screen_set_view(&v, 1000u);
 }
 
+/** @brief The box of NODE PORT ON says whether the rail is off or on its way:
+ *         a port on a rail that starts gets voltage by itself. */
+TEST_CASE(the_box_of_a_nodes_port_names_a_rail_that_starts)
+{
+    static srv_view_t v;
+    memset(&v, 0, sizeof(v));
+    v.link = SRV_LINK_UP;
+    v.fresh = true;
+    v.f.flags = RCNODE_SF_IOMCU;
+    v.f.port_on = 1u;
+    srvn_screen_set_view(&v, 1000u);
+    ui_bench_status_t st;
+    memset(&st, 0, sizeof(st));
+    st.link_up = true;
+    st.node = UI_NODE_PORT;
+    CHECK_STR_EQ(ui_band_help_line(&st, UI_BAND_CHIP_ARMED, 0),
+                 TR(BH_NODE_PORT));
+    v.f.flags |= RCNODE_SF_RAIL_BUSY;
+    srvn_screen_set_view(&v, 1000u);
+    CHECK_STR_EQ(ui_band_help_line(&st, UI_BAND_CHIP_ARMED, 0),
+                 TR(BH_NODE_PORT_START));
+}
+
 TEST_CASE(the_box_names_the_button_that_works_now)
 {
     ui_bench_status_t st;
@@ -963,6 +986,7 @@ int main(void)
     RUN(an_output_that_does_not_answer_hides_no_bolt);
     RUN(nothing_given_is_nothing_shown);
     RUN(on_without_a_reading_shows_no_voltage);
+    RUN(the_box_of_a_nodes_port_names_a_rail_that_starts);
     RUN(the_box_names_the_button_that_works_now);
     RUN(the_box_has_one_line_an_output);
     RUN(the_last_letter_stands_off_the_round_end);
