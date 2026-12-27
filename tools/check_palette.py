@@ -52,19 +52,6 @@ GROUNDS = ("UI_C_BG", "UI_C_PANEL", "UI_C_PANEL_HI", "UI_C_PANEL_SUNK")
 SUN_INKS = ("UI_C_TEXT", "UI_C_TEXT_DIM", "UI_C_TEXT_FAINT")
 #: The colours of the quantities, one each on every device.
 QUANTITIES = ("UI_C_VOLT", "UI_C_CURR", "UI_C_POWER", "UI_C_RPM")
-UI = ROOT / "shared" / "ui"
-
-#: The least contrast: a word, a word of the light theme, a card's edge.
-WORDS = 4.5
-WORDS_SUN = 7.0
-EDGES = 3.0
-
-#: The surfaces words stand on.
-GROUNDS = ("UI_C_BG", "UI_C_PANEL", "UI_C_PANEL_HI", "UI_C_PANEL_SUNK")
-#: The inks that hold WORDS_SUN in the light theme.
-SUN_INKS = ("UI_C_TEXT", "UI_C_TEXT_DIM", "UI_C_TEXT_FAINT")
-#: The colours of the quantities, one each on every device.
-QUANTITIES = ("UI_C_VOLT", "UI_C_CURR", "UI_C_POWER", "UI_C_RPM")
 #: The comparison's colours, file 1 to file 4.
 FILES = ("UI_C_FILE_1", "UI_C_FILE_2", "UI_C_FILE_3", "UI_C_FILE_4")
 #: The states a word tells.
@@ -76,7 +63,7 @@ INKS = (*SUN_INKS, "UI_C_ACCENT", *STATES)
 #: that takes no press and never a fact, has no limit.
 PAIRS = (
     (INKS, GROUNDS),
-    ((*QUANTITIES, "UI_C_TEMP", *FILES),
+    ((*QUANTITIES, "UI_C_TEMP", "UI_C_MEASURED", *FILES),
      ("UI_C_BG", "UI_C_PANEL", "UI_C_PANEL_SUNK")),
     (("UI_C_TEXT_ON_FILL",), ("UI_C_ACCENT", "UI_C_OK", "UI_C_DANGER_FILL")),
 )
@@ -105,24 +92,10 @@ APART = (
     ("quantities", QUANTITIES, QUANTITIES, 28.0,
      tuple(VISIONS)),
     ("a temperature", ("UI_C_TEMP",), QUANTITIES, 22.0, tuple(VISIONS)),
-    ("a quantity and a state", (*QUANTITIES, "UI_C_TEMP"), STATES, 23.0,
-     ("normal",)),
-)
-
-#: The files of shared/ui that hold colours of their own, and why.
-LITERALS = {
-    "outputs/picker_draw.c": "the picture of the module: board, pads, pins",
-    "outputs/picker_screen_int.h": "the picture of the module: its keys",
-}
-
-#: Groups whose colours stand apart, the least distance of two of them and the
-#: visions it holds in.  A state always has its word or its sign beside it, and
-#: a quantity its unit: their distance counts for normal vision.
-APART = (
-    ("files", FILES, FILES, 28.0, tuple(VISIONS)),
-    ("quantities", QUANTITIES, QUANTITIES, 28.0,
-     tuple(VISIONS)),
-    ("a temperature", ("UI_C_TEMP",), QUANTITIES, 22.0, tuple(VISIONS)),
+    ("a command and its measurement", ("UI_C_ACCENT",), ("UI_C_MEASURED",),
+     40.0, ("normal",)),
+    ("a command and its measurement", ("UI_C_ACCENT",), ("UI_C_MEASURED",),
+     11.0, tuple(VISIONS)),
     ("a quantity and a state", (*QUANTITIES, "UI_C_TEMP"), STATES, 23.0,
      ("normal",)),
 )

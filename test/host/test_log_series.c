@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "log_fields.h"
 #include "log_graph_int.h"
 #include "log_viewer_int.h"
 #include "log_viewer_screen.h"
@@ -38,6 +39,13 @@ static void plot_of(ui_theme_id_t th, int n, const char *const *unit)
         snprintf(lv_s.data.field[k].unit, sizeof(lv_s.data.field[k].unit),
                  "%s", unit[k]);
     }
+}
+
+/** @brief Series @p k's column is named @p name. */
+static void named(int k, const char *name)
+{
+    snprintf(lv_s.data.field[k].name, sizeof(lv_s.data.field[k].name), "%s",
+             name);
 }
 
 /** @brief The band cleared to the plot's ground. */
@@ -68,6 +76,7 @@ TEST_CASE(a_series_has_the_colour_of_its_quantity_in_any_place)
         { "mA", UI_C_CURR },  { "W", UI_C_POWER },  { "rpm", UI_C_RPM },
         { "1/min", UI_C_RPM }, { "\xC2\xB0" "C", UI_C_TEMP },
         { "us", UI_C_ACCENT }, { "deg", UI_C_ACCENT }, { "%", UI_C_ACCENT },
+        { "mm", UI_C_ACCENT },
     };
     for (int th = 0; th < (int)UI_THEME_COUNT; ++th) {
         for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
@@ -131,6 +140,49 @@ TEST_CASE(a_position_is_dashed_where_it_shares_the_plot_with_readings)
     plot_of(UI_THEME_DARK, 3, k_alone);
     CHECK_EQ(lv_series_dash(0), 0);
     CHECK_EQ(lv_series_dash(1), 0);
+}
+
+/* A servo run's point is how the angle follows the pulse: the angle has a
+ * colour of its own, is solid and lies on top; the pulse is dashed beside it
+ * without another reading.  The next angle differs from the first. */
+TEST_CASE(a_measured_position_stands_apart_from_its_command)
+{
+    static const char *const k_u[] = { "deg", "us", "deg", "A" };
+    for (int th = 0; th < (int)UI_THEME_COUNT; ++th) {
+        for (int n = 2; n <= 4; ++n) {
+            plot_of((ui_theme_id_t)th, n, k_u);
+            named(0, "Angle");
+            named(1, "pulse");
+            named(2, "measured");
+            named(3, "current");
+            CHECK_EQ(lv_series_col(0), UI_MEASURED);
+            CHECK_EQ(lv_series_col(1), UI_ACCENT);
+            CHECK_EQ(lv_series_dash(0), 0);
+            CHECK_EQ(lv_series_dash(1), LV_DASH_1);
+            CHECK(lv_series_measured(0) && !lv_series_measured(1));
+            if (n > 2) {
+                CHECK(lv_series_col(2) != lv_series_col(0));
+                CHECK(lv_series_col(2) != UI_PANEL_SUNK);
+                CHECK_EQ(lv_series_dash(2), 0);
+            }
+            bool drawn[4] = { false, false, false, false };
+            for (int i = 0; i < n; ++i) {
+                const int k = lv_series_drawn(i);
+                CHECK(k >= 0 && k < n && !drawn[k]);
+                /* No command after a measurement. */
+                CHECK(lv_series_measured(k) || !(drawn[0] || drawn[2]));
+                drawn[k] = true;
+            }
+            CHECK_EQ(lv_series_drawn(n), -1);
+        }
+    }
+    CHECK(!lv_series_measured(-1) && !lv_series_measured(LOG_MAX_SERIES));
+    CHECK(!log_field_measured(NULL) && !log_field_measured("angle source"));
+    /* An angle is in degrees; a column of that name in volts is volts. */
+    static const char *const k_v[] = { "V" };
+    plot_of(UI_THEME_DARK, 1, k_v);
+    named(0, "angle");
+    CHECK_EQ(lv_series_col(0), UI_VOLT);
 }
 
 TEST_CASE(a_flat_line_is_dashed_along_x_and_a_steep_one_down_its_column)
@@ -205,6 +257,7 @@ int main(void)
     RUN(no_two_series_of_a_plot_look_alike);
     RUN(the_columns_picked_have_the_colours_they_are_plotted_in);
     RUN(a_position_is_dashed_where_it_shares_the_plot_with_readings);
+    RUN(a_measured_position_stands_apart_from_its_command);
     RUN(a_flat_line_is_dashed_along_x_and_a_steep_one_down_its_column);
     RUN(a_wide_stroke_ends_at_the_plots_edge);
     RUN(a_chips_mark_has_the_dash_of_its_line);

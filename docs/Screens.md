@@ -872,7 +872,8 @@ dials and on the nodes:
 | watts | blue | blue |
 | rpm | leaf green | dark green |
 | temperature | copper | dark copper |
-| angle, pulse, throttle | cyan | dark cyan |
+| pulse, target, throttle; an angle outside a plot | cyan | dark cyan |
+| a position measured, beside its command in a plot and on the servo dial | white | near-black |
 
 The unit stands beside every value, so no reading needs its colour. A hold's fade runs
 from the available green to the colour the button holds next.
@@ -4666,9 +4667,12 @@ it; the cursors' line right-aligned beside them
   scale.
 - A series has the colour of its quantity ([Button colours](#button-colours)),
   a second one of the same quantity a lighter shade in the dark theme and a
-  darker one in the light theme. A position, a pulse or a throttle is dashed
-  where it shares the plot with readings: 8px in 12, a second one 4px in 12;
-  the mark at the chip's left has the same dash. LIMIT RUN's dashes are its
+  darker one in the light theme. A pulse, a goal or a throttle is dashed
+  where it shares the plot with readings or with the position measured: 8px
+  in 12, a second one 4px in 12; the mark at the chip's left has the same
+  dash. The measured position (`angle`, `measured`) is solid, white in the
+  dark theme and near-black in the light one (`UI_C_MEASURED`), and lies on
+  top of its command. LIMIT RUN's dashes are its
   searches 2 and 3.
 - Two fingers do not zoom the graph, and `-`, `+` and FIT are grey: it
   shows the whole file. MORE > COLUMNS reaches the import view, whose

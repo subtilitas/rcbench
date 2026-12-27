@@ -696,8 +696,12 @@ static void render_rows(gfx_canvas_t *c)
         gfx_canvas_init(&band, lv_plot.band, PV_W, rows, PV_W);
         gfx_clear(&band, UI_PANEL_SUNK);
         lv_grid_band(&band, PV_Y + by, rows);
-        for (int k = 0; k < s.data.n_fields; ++k) {
-            draw_trace_band(&band, k, PV_Y + by, rows);
+        /* The measured positions last, on top of their commands. */
+        for (int i = 0; i < 2 * s.data.n_fields; ++i) {
+            const int k = i % s.data.n_fields;
+            if (lv_series_measured(k) == (i >= s.data.n_fields)) {
+                draw_trace_band(&band, k, PV_Y + by, rows);
+            }
         }
         gfx_blit(c, PV_X, PV_Y + by, lv_plot.band, PV_W, rows, PV_W);
     }

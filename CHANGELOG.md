@@ -11,7 +11,8 @@ history is in git.
 - Words on red are dark in the dark theme (5.4:1 in place of 3.5:1) and white in the light one.
 - A reading has one color on the panel, the dials and the nodes: volts yellow, amperes pink, watts blue, rpm leaf green,
   temperatures copper, angle, pulse and throttle cyan. LOGS colors a line by its quantity and not by its place, dashes a
-  position among readings, and gives the files of a comparison four colors of their own.
+  command among readings, draws a measured position solid in white (near-black in the light theme) over its command, and
+  gives the files of a comparison four colors of their own.
 - Everything that is on is red with a bolt: the band's supply chip and NODE RAIL ON as a red outline, the READY card's
   sign and its word, PROG 5V on SERVO's hub, the servo node's rail and ports. A port that a programmer holds without
   voltage has the amber triangle in the READY card, not the bolt.

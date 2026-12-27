@@ -8,6 +8,7 @@
  */
 #include <string.h>
 
+#include "log_fields.h"
 #include "log_graph_int.h"
 #include "log_viewer_int.h"
 
@@ -17,6 +18,23 @@ typedef struct {
     ui_color_id_t col;   /**< the quantity's colour */
 } unit_look_t;
 
+/** @brief The units with a colour (tools/gen_log_presets.py reads them for
+ *         the log viewer). */
+static const unit_look_t k_unit[] = {
+    { "V", UI_C_VOLT },    { "mV", UI_C_VOLT },   { "A", UI_C_CURR },
+    { "mA", UI_C_CURR },   { "W", UI_C_POWER },   { "mW", UI_C_POWER },
+    { "rpm", UI_C_RPM },   { "RPM", UI_C_RPM },   { "1/min", UI_C_RPM },
+    { "eRPM", UI_C_RPM },  { "C", UI_C_TEMP },    { "\xC2\xB0" "C", UI_C_TEMP },
+    { "degC", UI_C_TEMP }, { "us", UI_C_ACCENT }, { "deg", UI_C_ACCENT },
+    { "\xC2\xB0", UI_C_ACCENT }, { "mm", UI_C_ACCENT }, { "%", UI_C_ACCENT },
+};
+
+/** @brief The colours of series of no known quantity, by their place: none is
+ *         a quantity's. */
+static const ui_color_id_t k_rest[LOG_MAX_SERIES] = {
+    UI_C_LILAC, UI_C_TEAL, UI_C_TEXT_DIM, UI_C_FILE_4,
+};
+
 /**
  * @brief A unit's colour.
  * @param u The unit, as the file has it.
@@ -24,15 +42,6 @@ typedef struct {
  */
 static ui_color_id_t unit_color(const char *u)
 {
-    static const unit_look_t k_unit[] = {
-        { "V", UI_C_VOLT },    { "mV", UI_C_VOLT },   { "A", UI_C_CURR },
-        { "mA", UI_C_CURR },   { "W", UI_C_POWER },   { "mW", UI_C_POWER },
-        { "rpm", UI_C_RPM },   { "RPM", UI_C_RPM },   { "1/min", UI_C_RPM },
-        { "eRPM", UI_C_RPM },  { "C", UI_C_TEMP },    { "\xC2\xB0" "C", UI_C_TEMP },
-        { "degC", UI_C_TEMP }, { "us", UI_C_ACCENT }, { "deg", UI_C_ACCENT },
-        { "\xC2\xB0", UI_C_ACCENT }, { "%", UI_C_ACCENT },
-    };
-
     for (size_t i = 0u; i < sizeof(k_unit) / sizeof(k_unit[0]); ++i) {
         if (strcmp(u, k_unit[i].unit) == 0) {
             return k_unit[i].col;
@@ -41,43 +50,65 @@ static ui_color_id_t unit_color(const char *u)
     return UI_C_COUNT;
 }
 
-/** @brief The unit of plotted series @p k.  @param k The series.
- *  @return the unit */
-static const char *field_unit(int k) { return s.data.field[k].unit; }
+/** @brief What the colour of a series follows from. */
+typedef struct {
+    const char *name;  /**< the column's name */
+    const char *unit;  /**< its unit */
+} col_ref_t;
 
-/** @brief The unit of the column picked as series @p k, before the file is
- *         read for the plot.  @param k The series.  @return the unit */
-static const char *pick_unit(int k)
+/** @brief Plotted series @p k.  @param k The series.
+ *  @return its name and unit */
+static col_ref_t field_of(int k)
 {
-    return s.an.columns[s.picked[k]].unit;
+    return (col_ref_t){ s.data.field[k].name, s.data.field[k].unit };
+}
+
+/** @brief The column picked as series @p k, before the file is read for the
+ *         plot.  @param k The series.  @return its name and unit */
+static col_ref_t pick_of(int k)
+{
+    const log_column_t *c = &s.an.columns[s.picked[k]];
+    return (col_ref_t){ c->name, c->unit };
 }
 
 /**
- * @brief A series' colour: its quantity's; a second series of a quantity a
- *        step towards the text's, and one of no known quantity by its place,
- *        in colours no quantity has.
- * @param unit Gives each series' unit.
+ * @brief The role of a series: its quantity's, and of positions the one
+ *        measured apart from the one commanded.
+ * @param r Its name and unit.
+ * @return the role; UI_C_COUNT for a quantity without one
+ */
+static ui_color_id_t role_of(col_ref_t r)
+{
+    const ui_color_id_t id = unit_color(r.unit);
+    return (id == UI_C_ACCENT && log_field_measured(r.name)) ? UI_C_MEASURED
+                                                             : id;
+}
+
+/**
+ * @brief A series' colour: its role's; a second series of a role a step
+ *        towards the text's, of measured positions towards the ground, and
+ *        one of no known quantity by its place.
+ * @param col   Gives each series' name and unit.
  * @param first The first series a chip stands for.
- * @param k    The series.
+ * @param k     The series.
  * @return the colour
  */
-static gfx_color_t color_of(const char *(*unit)(int), int first, int k)
+static gfx_color_t color_of(col_ref_t (*col)(int), int first, int k)
 {
-    static const ui_color_id_t k_rest[LOG_MAX_SERIES] = {
-        UI_C_TEXT, UI_C_TEAL, UI_C_LILAC, UI_C_TEXT_DIM,
-    };
     if (k < 0 || k >= LOG_MAX_SERIES) {
         return UI_TEXT;
     }
-    const ui_color_id_t id = unit_color(unit(k));
+    const ui_color_id_t id = role_of(col(k));
     if (id == UI_C_COUNT) {
         return ui_theme_color(k_rest[k]);
     }
     int same = 0;
     for (int i = first; i < k; ++i) {
-        same += (unit_color(unit(i)) == id) ? 1 : 0;
+        same += (role_of(col(i)) == id) ? 1 : 0;
     }
-    return gfx_lerp(ui_theme_color(id), UI_TEXT, (uint8_t)(same * 85));
+    return id == UI_C_MEASURED
+               ? gfx_lerp(UI_MEASURED, UI_PANEL_SUNK, (uint8_t)(same * 60))
+               : gfx_lerp(ui_theme_color(id), UI_TEXT, (uint8_t)(same * 85));
 }
 
 /** @brief The first series a chip stands for.  @return 1 on an XY plot,
@@ -86,22 +117,41 @@ static int first_series(void) { return lg_on() ? lg_k0() : 0; }
 
 gfx_color_t lv_series_col(int k)
 {
-    return color_of(field_unit, first_series(), k);
+    return color_of(field_of, first_series(), k);
 }
 
-gfx_color_t lv_pick_col(int k) { return color_of(pick_unit, 0, k); }
+gfx_color_t lv_pick_col(int k) { return color_of(pick_of, 0, k); }
+
+bool lv_series_measured(int k)
+{
+    return k >= 0 && k < s.data.n_fields
+           && role_of(field_of(k)) == UI_C_MEASURED;
+}
+
+int lv_series_drawn(int i)
+{
+    const int n = s.data.n_fields;
+    for (int pass = 0; pass < 2; ++pass) {
+        for (int k = n - 1; k >= 0; --k) {
+            if (lv_series_measured(k) == (pass == 1) && i-- == 0) {
+                return k;
+            }
+        }
+    }
+    return -1;
+}
 
 int lv_series_dash(int k)
 {
     /* LIMIT's dashes tell its searches apart (log_marks.h). */
     if (k < 0 || k >= s.data.n_fields || s.preset == LOG_PRESET_LIMIT
-        || unit_color(s.data.field[k].unit) != UI_C_ACCENT) {
+        || role_of(field_of(k)) != UI_C_ACCENT) {
         return 0;
     }
     int  before = 0;
     bool shared = false;
     for (int i = first_series(); i < s.data.n_fields; ++i) {
-        const ui_color_id_t id = unit_color(s.data.field[i].unit);
+        const ui_color_id_t id = role_of(field_of(i));
         shared = shared || (id != UI_C_ACCENT && id != UI_C_COUNT);
         before += (i < k && id == UI_C_ACCENT) ? 1 : 0;
     }

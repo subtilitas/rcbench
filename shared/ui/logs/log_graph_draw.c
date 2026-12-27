@@ -462,7 +462,7 @@ static void join(gfx_canvas_t *c, int k, int a, int b, gfx_color_t col,
  *        order, a trace of points as points; on STEPS a point at every row,
  *        in the warning colour where it is outside the tolerance.  A row
  *        that turns (LOG_ROW_TURN) is joined from the row before it in the
- *        file.  A position among readings is dashed (lv_series_dash()).
+ *        file.  A command among readings is dashed (lv_series_dash()).
  *        Over a SERVO run's pulse the rising trace is 2px, 3px
  *        focused, and the falling one 1px in the dim shade.
  * @param c  The canvas.
@@ -974,8 +974,9 @@ static void render_time(gfx_canvas_t *c)
         gfx_clear(&band, UI_PANEL_SUNK);
         lv_grid_band(&band, PV_Y + by, rows);
         hatch_band(&band, PV_Y + by, rows);
-        /* The first series last, on top. */
-        for (int k = s.data.n_fields - 1; k >= 0; --k) {
+        /* The first series on top, a measured position over all. */
+        for (int i = 0; i < s.data.n_fields; ++i) {
+            const int k = lv_series_drawn(i);
             if (!lg.hidden[k]) {
                 spans_band(&band, k, PV_Y + by, rows);
             }
@@ -1015,9 +1016,10 @@ void lg_render(gfx_canvas_t *c)
     }
     draw_marks(c, false);
     draw_ticks(c);
-    /* The first series last, on top. */
-    for (int k = s.data.n_fields - 1; k >= 1; --k) {
-        if (!lg.hidden[k]) {
+    /* The first series on top, a measured position over all. */
+    for (int i = 0; i < s.data.n_fields; ++i) {
+        const int k = lv_series_drawn(i);
+        if (k >= 1 && !lg.hidden[k]) {
             draw_series(c, k);
         }
     }

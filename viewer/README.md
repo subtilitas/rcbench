@@ -49,7 +49,7 @@ and header signatures, the run names' prefixes, the time and counter
 names, the units after a space, the time units, the column groups, the
 reader's ceilings (32 columns, 1,024 bytes a row, 28 bytes a name, 12 a
 unit), the gap rule, the kind texts, marker words and RUDDER AUTO's tab
-names of `ui_text.def`, and the 4 file colours of a comparison from the
+names of `ui_text.def`, the 4 file colours of a comparison and the colours of the quantities from the
 panel's themes (`ui_theme.c`). `src/gen/page_words.ts` and
 `src/gen/fig_words.ts` hold the words of the page and of TABLE that LOGS
 shows as well. `--check` fails when a file differs; CI
@@ -112,10 +112,10 @@ figures read it. As on the panel (3.11.2 of the plan):
 
 | File | Colour (light, dark) | Line |
 | --- | --- | --- |
-| 1, the reference | `#0a121c`, `#e8f8ff` (UI_C_TEXT) | solid, 2px |
-| 2 | `#c47a00`, `#ffbe1a` (UI_C_VOLT) | dashed, 8 on 4 off, 1.5px |
-| 3 | `#0084ba`, `#00d0ff` (UI_C_POWER) | dotted, 2 on 3 off, 1.5px |
-| 4 | `#d0184e`, `#ff2470` (UI_C_CURR) | dash-dot, 8, 3, 2, 3, 1.5px |
+| 1, the reference | `#081018`, `#e8f8ff` (UI_C_FILE_1) | solid, 2px |
+| 2 | `#187194`, `#08aec5` (UI_C_FILE_2) | dashed, 8 on 4 off, 1.5px |
+| 3 | `#6214d5`, `#ac65ff` (UI_C_FILE_3) | dotted, 2 on 3 off, 1.5px |
+| 4 | `#6a2800`, `#cd6120` (UI_C_FILE_4) | dash-dot, 8, 3, 2, 3, 1.5px |
 
 - **Legend.** A chip a file: its number, a sample of its line, the servo's
   name and the run's note from the `info` cell (`MG90S greased`) or the

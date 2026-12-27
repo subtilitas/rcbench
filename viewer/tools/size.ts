@@ -8,8 +8,8 @@
 import { fileURLToPath } from 'node:url';
 import { run } from '../../web/shared/size.ts';
 
-export const INITIAL_BUDGET = 84_000;
-export const TOTAL_BUDGET = 158_000;
+export const INITIAL_BUDGET = 84_500;
+export const TOTAL_BUDGET = 158_500;
 
 run({
   dist: fileURLToPath(new URL('../dist/', import.meta.url)),

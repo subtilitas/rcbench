@@ -585,8 +585,9 @@ extern lv_state_t lv_s;
 #define LV_DASH_2 4
 
 /**
- * @brief Plotted series @p k's colour: its quantity's (ui_theme.h), a second
- *        series of a quantity a step towards the text's (log_series.c).
+ * @brief Plotted series @p k's colour: its quantity's (ui_theme.h), a
+ *        measured position's own, a second series of either a step paler or
+ *        darker (log_series.c).
  * @param k The series.
  * @return the colour
  */
@@ -600,9 +601,25 @@ gfx_color_t lv_series_col(int k);
 gfx_color_t lv_pick_col(int k);
 
 /**
+ * @brief Whether series @p k is a measured position (log_field_measured()):
+ *        solid, and drawn after the others.
+ * @param k The series.
+ * @return true for one
+ */
+bool lv_series_measured(int k);
+
+/**
+ * @brief The series drawn @p i-th on a graph: the first series over the
+ *        others, a measured position over its command.
+ * @param i From 0, the lowest.
+ * @return the series; -1 past the last
+ */
+int lv_series_drawn(int i);
+
+/**
  * @brief The drawn part of each LV_DASH_P px of series @p k's line: a
- *        position or a command is dashed where it shares the plot with
- *        readings.  LIMIT's dashes are its searches'.
+ *        command is dashed where it shares the plot with readings or with
+ *        the position measured.  LIMIT's dashes are its searches'.
  * @param k The series.
  * @return px; 0 for a solid line
  */

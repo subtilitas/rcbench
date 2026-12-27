@@ -62,8 +62,10 @@ typedef enum {
     UI_C_CURR,       /**< amperes */
     UI_C_POWER,      /**< watts */
     UI_C_RPM,        /**< revolutions per minute */
-    UI_C_TEMP,       /**< a temperature.  Angle, pulse and throttle are
-                          UI_C_ACCENT */
+    UI_C_TEMP,       /**< a temperature.  A pulse, a target and a
+                          throttle are UI_C_ACCENT */
+    UI_C_MEASURED,   /**< a measured position beside its command, which is
+                          UI_C_ACCENT: the angle beside the pulse */
     UI_C_FILE_1,     /**< the first of the files LOGS compares */
     UI_C_FILE_2,     /**< the second */
     UI_C_FILE_3,     /**< the third */
@@ -166,6 +168,7 @@ uint32_t ui_theme_rgb24(ui_theme_id_t theme, ui_color_id_t id);
 #define UI_POWER         ui_theme_color(UI_C_POWER)  /**< the power series */
 #define UI_RPM           ui_theme_color(UI_C_RPM)  /**< the speed series */
 #define UI_TEMP          ui_theme_color(UI_C_TEMP)  /**< a temperature */
+#define UI_MEASURED      ui_theme_color(UI_C_MEASURED)  /**< a measured position */
 #define UI_LILAC         ui_theme_color(UI_C_LILAC)  /**< a series of no quantity */
 #define UI_TEAL          ui_theme_color(UI_C_TEAL)  /**< a second one */
 

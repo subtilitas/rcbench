@@ -296,7 +296,7 @@ static void servo(dial_scene_t *s, const dk_face_t *f)
          UI_C_ACCENT, end_of(v->cmd_ddeg + tr, 2 * tr));
     fixed(t, sizeof t, v->meas_cdeg, 2u, 1u, true);
     cell(s, 1, dial_text(l, DIAL_L_MEASURED), meas, t, "\xC2\xB0",
-         UI_C_TEAL, end_of(v->meas_cdeg + 10 * tr, 20 * tr));
+         UI_C_MEASURED, end_of(v->meas_cdeg + 10 * tr, 20 * tr));
     snprintf(t, sizeof t, "%u", (unsigned)v->cmd_us);
     cell(s, 2, dial_text(l, DIAL_L_PULSE), cmd, t, "us", UI_C_LILAC,
          fs ? end_of((int64_t)v->cmd_us - sc->us_min,

@@ -1,7 +1,6 @@
-/* The tokens, the header, the language switch, the card, the notes and the series colours come from web/shared. */
+/* The tokens, the header, the language switch, the card, and the notes come from web/shared. */
 @import '../../web/shared/shell.css';
 @import '../../web/shared/tools.css';
-@import '../../web/shared/series.css';
 :root { --cursor: #15191f; }
 @media (prefers-color-scheme: dark) { :root { --cursor: #e9edf2; } }
 h2 { font-size: 16px; margin: 0 0 8px; font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; white-space: pre-wrap; }

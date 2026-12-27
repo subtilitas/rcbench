@@ -277,10 +277,10 @@ MORE > COMPARE on a run's graph lays up to 3 more runs of the same kind from the
 
 | File | Colour | Line |
 |---|---|---|
-| 1 | white on the dark theme | solid, 2px |
+| 1 | white, black in the light theme | solid, 2px |
 | 2 | blue-green | dashed |
-| 3 | cyan | dotted |
-| 4 | red | dash-dot |
+| 3 | violet | dotted |
+| 4 | brown | dash-dot |
 
 - One quantity shows at a time on one scale for every file; QUANTITY steps through the columns. Its name and scale stand at the plot's left edge.
 - Each chip is a file: its number, line and name, and its value at the cursor. The name is what tells the file from the others: servo and note, the note, the servo's id, or the file's name. A `!` marks a file whose conditions differ. Tap a chip to switch its file off, again to switch it on.

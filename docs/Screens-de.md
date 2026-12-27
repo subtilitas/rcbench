@@ -940,7 +940,8 @@ Modulen die Farbe seiner Größe:
 | Watt | Blau | Blau |
 | rpm | Blattgrün | Dunkelgrün |
 | Temperatur | Kupfer | dunkles Kupfer |
-| Winkel, Puls, Gas | Cyan | dunkles Cyan |
+| Puls, Ziel, Gas; ein Winkel außerhalb eines Plots | Cyan | dunkles Cyan |
+| eine gemessene Stellung, neben ihrem Kommando im Plot und auf dem Servo-Dial | Weiß | fast Schwarz |
 
 Die Einheit steht neben jedem Wert, kein Messwert braucht also seine Farbe.
 Die Überblendung beim Halten läuft vom verfügbaren Grün zur Farbe, die die
@@ -5041,9 +5042,12 @@ der x-Spalte; die Cursorzeile rechtsbündig daneben
   Reihe am Cursor in den Nachkommastellen ihrer Skala.
 - Eine Reihe hat die Farbe ihrer Größe ([Tastenfarben](#tastenfarben)), eine
   zweite derselben Größe im dunklen Thema einen helleren, im hellen einen
-  dunkleren Ton. Eine Stellung, ein Puls oder Gas ist gestrichelt, wo sie die
-  Grafik mit Messwerten teilt: 8px von 12, eine zweite 4px von 12; die Marke
-  links am Chip hat denselben Strich. Die Striche von LIMIT RUN sind seine
+  dunkleren Ton. Ein Puls, ein Ziel oder Gas ist gestrichelt, wo
+  es die Grafik mit Messwerten oder mit der gemessenen Stellung teilt: 8px
+  von 12, eine zweite 4px von 12; die Marke links am Chip hat denselben
+  Strich. Die gemessene Stellung (`angle`, `measured`) ist durchgezogen, im
+  dunklen Theme weiß und im hellen fast schwarz (`UI_C_MEASURED`), und liegt
+  über ihrem Kommando. Die Striche von LIMIT RUN sind seine
   Suchen 2 und 3.
 - Zwei Finger zoomen die Grafik nicht, und `-`, `+` und ALLES sind grau:
   sie zeigt die ganze Datei. MEHR > SPALTEN führt zur Importansicht,
