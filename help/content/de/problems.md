@@ -474,7 +474,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Grenze:** der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine zweite Berührung darf das Halten stören ([STOP nicht gelöst](#stop-nicht-gelöst-nach-dem-halten)).
 
-**Mehr:** [STOP als Not-Aus](https://github.com/subtilitas/rcbench/wiki/Stop-de)
+**Mehr:** [STOP: anhalten und lösen](https://github.com/subtilitas/rcbench/wiki/Stop-de)
 
 ### STOP nicht gelöst nach dem Halten
 
@@ -487,7 +487,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 1. Halte STOP 2s in einer Berührung. Halte jeden anderen Finger vom Bildschirm fern.
 2. Kommt die erste Zeile wieder, prüfe, ob der Ausgang des Netzteils und PROG 5V aus sind und die Verbindung steht.
 
-**Mehr:** [STOP als Not-Aus](https://github.com/subtilitas/rcbench/wiki/Stop-de)
+**Mehr:** [STOP: anhalten und lösen](https://github.com/subtilitas/rcbench/wiki/Stop-de)
 
 ### `Das Bild stand 1s still, alles ist aus. Halte ARM zum Weitermachen; kommt es wieder, melde es.`
 

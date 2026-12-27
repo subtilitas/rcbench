@@ -505,7 +505,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
      the reset.
 - **Limit:** the IOmcu must report all outputs off within 2s, and no second
   touch may break the hold ([STOP not reset](#stop-not-reset-after-the-hold)).
-- **More:** [STOP as an emergency stop](Stop.md)
+- **More:** [STOP: stop and reset](Stop.md)
 
 ### STOP not reset after the hold
 
@@ -520,7 +520,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   1. Hold STOP for 2s on one contact. Keep every other finger off the screen.
   2. If the first line returns, check that the supply output and the PROG 5V
      are off and the link is up.
-- **More:** [STOP as an emergency stop](Stop.md)
+- **More:** [STOP: stop and reset](Stop.md)
 
 ### `The screen stood still for 1s, so all is off. Hold ARM to go on; report it if it returns.`
 

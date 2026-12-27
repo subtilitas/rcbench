@@ -40,7 +40,7 @@ Erhält ein Kanal 500ms lang keinen Befehl, nimmt er auch bei ARMED seine Ruhepo
 
 ## STOP
 
-STOP wirkt auf jeder Seite mit Statusband. Ein Druck schaltet den Prüfstand sofort auf SAFE und schaltet alle Ausgänge, den Netzteilausgang und die 5V der Programmierports aus. STOP bleibt gesetzt wie ein Not-Aus-Taster. Ein Seitenwechsel, ein gelöschter Alarm, die Rückkehr der Verbindung oder eine ARM-Anfrage löst ihn nicht.
+STOP wirkt auf jeder Seite mit Statusband. Ein Druck schaltet den Prüfstand sofort auf SAFE und schaltet alle Ausgänge, den Netzteilausgang und die 5V der Programmierports aus. STOP bleibt gesetzt. Ein Seitenwechsel, ein gelöschter Alarm, die Rückkehr der Verbindung oder eine ARM-Anfrage löst ihn nicht.
 
 ![Ein gesetzter STOP und sein Kasten](view:band-stop)
 

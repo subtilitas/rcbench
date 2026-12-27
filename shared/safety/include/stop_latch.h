@@ -4,7 +4,7 @@
  *        STOP to the heartbeat sent again and CLEAR written, with the bench
  *        SAFE throughout.
  *
- * STOP works as an emergency stop button.  One touch latches it
+ * One touch of STOP latches it
  * (arming_stop_pressed(): arming_held() true, the heartbeat withheld) and
  * nothing switches on while it stands: arming_request_arm_roles() takes no
  * arm, and the panel refuses every ON.  A hold of STOP for UI_HOLD_S (2s)

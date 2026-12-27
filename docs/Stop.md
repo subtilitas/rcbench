@@ -1,9 +1,11 @@
-# STOP as an emergency stop
+# STOP: stop and reset
 
 <sub>**English** · [Deutsch](Stop-de.md)</sub>
 
-The panel's STOP behaves as an emergency stop button. One touch stops the
-bench and latches the stop; holding STOP for 2s starts the reset procedure.
+One touch of the panel's STOP stops the bench and latches the stop; holding
+STOP for 2s starts the reset procedure. STOP is a key on the glass: it needs
+the touch controller, the panel and its program. The red button on the case
+([Hardware stop button](Safety.md#hardware-stop-button)) needs none of them.
 [Safety](Safety.md) describes the other stop mechanisms, the heartbeat line
 and the IOmcu's own latch. The code is `shared/safety/stop_latch.c`,
 `arming_held()` in `shared/safety/arming.c` and `shared/ui/frame/stop_hold.c`,

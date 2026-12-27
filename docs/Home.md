@@ -43,7 +43,7 @@ something does not work: [Problems and solutions](Problems.md).
 | Learn what a screen shows and does | [Panel help](https://subtilitas.github.io/rcbench/help/) (web page: every screen of the panel with pictures) |
 | Find the cause of what the panel shows or of what you see on the bench | [Problems and solutions](Problems.md) |
 | Know the stop mechanisms and the external circuit they require | [Safety](Safety.md) |
-| Use STOP and clear the latched stop | [STOP as an emergency stop](Stop.md) |
+| Use STOP and clear the latched stop | [STOP: stop and reset](Stop.md) |
 | Look up every detail of a screen | [Screens](Screens.md) |
 | Test a servo, measure its installed limit, or synchronise two servos | [Servo procedures](Servo.md) |
 | Set every servo of a plane, one after the other, and see left against right | [Planes](Planes.md) |

@@ -1,10 +1,13 @@
-# STOP als Not-Aus
+# STOP: anhalten und lösen
 
 <sub>[English](Stop.md) · **Deutsch**</sub>
 
-Die Taste STOP am Panel verhält sich wie ein Not-Aus-Taster. Eine Berührung
-stoppt den Prüfstand und setzt STOP. Halte STOP 2s, um das Lösen
-einzuleiten. [Sicherheit](Safety-de.md) beschreibt die weiteren
+Eine Berührung der Taste STOP am Panel stoppt den Prüfstand und setzt STOP.
+Halte STOP 2s, um das Lösen einzuleiten. STOP ist eine Taste auf dem Glas:
+Sie braucht den Touch-Controller, das Panel und sein Programm. Der rote
+Taster am Gehäuse
+([STOP-Taster am Prüfstand](Safety-de.md#stop-taster-am-prüfstand)) braucht
+nichts davon. [Sicherheit](Safety-de.md) beschreibt die weiteren
 Stoppmechanismen, die Heartbeat-Leitung und die eigene Sperre des IOmcu. Der Code ist
 `shared/safety/stop_latch.c`, `arming_held()` in `shared/safety/arming.c`
 und `shared/ui/frame/stop_hold.c`, auf dem Host getestet in `test_stop_latch`,

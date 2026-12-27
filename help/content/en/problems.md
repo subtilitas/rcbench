@@ -474,7 +474,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 **Limit:** the IOmcu must report all outputs off within 2s, and no second touch may break the hold ([STOP not reset](#stop-not-reset-after-the-hold)).
 
-**More:** [STOP as an emergency stop](https://github.com/subtilitas/rcbench/wiki/Stop)
+**More:** [STOP: stop and reset](https://github.com/subtilitas/rcbench/wiki/Stop)
 
 ### STOP not reset after the hold
 
@@ -487,7 +487,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 1. Hold STOP for 2s on one contact. Keep every other finger off the screen.
 2. If the first line returns, check that the supply output and the PROG 5V are off and the link is up.
 
-**More:** [STOP as an emergency stop](https://github.com/subtilitas/rcbench/wiki/Stop)
+**More:** [STOP: stop and reset](https://github.com/subtilitas/rcbench/wiki/Stop)
 
 ### `The screen stood still for 1s, so all is off. Hold ARM to go on; report it if it returns.`
 

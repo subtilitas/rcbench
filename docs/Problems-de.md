@@ -549,7 +549,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Grenze:** der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine
   zweite Berührung darf das Halten stören ([STOP nicht
   gelöst](#stop-nicht-gelöst-nach-dem-halten)).
-- **Mehr:** [STOP als Not-Aus](Stop-de.md)
+- **Mehr:** [STOP: anhalten und lösen](Stop-de.md)
 
 ### STOP nicht gelöst nach dem Halten
 
@@ -566,7 +566,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
      Bildschirm fern.
   2. Kommt die erste Zeile wieder, prüfe, ob der Ausgang des Netzteils und PROG
      5V aus sind und die Verbindung steht.
-- **Mehr:** [STOP als Not-Aus](Stop-de.md)
+- **Mehr:** [STOP: anhalten und lösen](Stop-de.md)
 
 ### `Das Bild stand 1s still, alles ist aus. Halte ARM zum Weitermachen; kommt es wieder, melde es.`
 

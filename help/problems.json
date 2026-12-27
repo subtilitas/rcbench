@@ -1825,7 +1825,7 @@
      "Hold ARM, OUTPUT ON or PROG 5V ON for 2s again. The bench stays SAFE after the reset."
     ],
     "limit": "the IOmcu must report all outputs off within 2s, and no second touch may break the hold ([STOP not reset](https://github.com/subtilitas/rcbench/wiki/Problems#stop-not-reset-after-the-hold)).",
-    "more": "[STOP as an emergency stop](https://github.com/subtilitas/rcbench/wiki/Stop)"
+    "more": "[STOP: stop and reset](https://github.com/subtilitas/rcbench/wiki/Stop)"
    },
    "de": {
     "title": "`STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`",
@@ -1837,7 +1837,7 @@
      "Halte ARM, OUTPUT ON oder PROG 5V ON erneut 2s. Der Prüfstand bleibt nach dem Lösen SAFE."
     ],
     "limit": "der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine zweite Berührung darf das Halten stören ([STOP nicht gelöst](https://github.com/subtilitas/rcbench/wiki/Problems-de#stop-nicht-gelöst-nach-dem-halten)).",
-    "more": "[STOP als Not-Aus](https://github.com/subtilitas/rcbench/wiki/Stop-de)"
+    "more": "[STOP: anhalten und lösen](https://github.com/subtilitas/rcbench/wiki/Stop-de)"
    }
   },
   {
@@ -1874,7 +1874,7 @@
      "Hold STOP for 2s on one contact. Keep every other finger off the screen.",
      "If the first line returns, check that the supply output and the PROG 5V are off and the link is up."
     ],
-    "more": "[STOP as an emergency stop](https://github.com/subtilitas/rcbench/wiki/Stop)"
+    "more": "[STOP: stop and reset](https://github.com/subtilitas/rcbench/wiki/Stop)"
    },
    "de": {
     "title": "STOP nicht gelöst nach dem Halten",
@@ -1885,7 +1885,7 @@
      "Halte STOP 2s in einer Berührung. Halte jeden anderen Finger vom Bildschirm fern.",
      "Kommt die erste Zeile wieder, prüfe, ob der Ausgang des Netzteils und PROG 5V aus sind und die Verbindung steht."
     ],
-    "more": "[STOP als Not-Aus](https://github.com/subtilitas/rcbench/wiki/Stop-de)"
+    "more": "[STOP: anhalten und lösen](https://github.com/subtilitas/rcbench/wiki/Stop-de)"
    }
   },
   {

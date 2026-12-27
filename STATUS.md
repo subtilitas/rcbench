@@ -61,12 +61,12 @@ good intervals before it is trusted). The IOmcu fails safe after 200ms
 of link silence; the panel escalates after 1s. The IOmcu starts with an
 arm latch set, sets it again on link silence and on a distrusted heartbeat,
 and releases it only on a CLEAR; the panel latches a stop when the link goes
-quiet while the bench is ARMED. STOP works as an emergency stop: one touch
+quiet while the bench is ARMED. One touch of STOP
 latches it, ARM and every ON are refused while it stands, and a hold of 2s
 on one unbroken contact resets it once the IOmcu reports everything off;
 the bench stays SAFE. One state machine carries the reset out, host-tested
 on its own and over the wire with an IOmcu that confirms and one that never
-does ([STOP as an emergency stop](docs/Stop.md), `test_arming_owner`, `test_rx_cancel`, `test_stop_latch`,
+does ([STOP: stop and reset](docs/Stop.md), `test_arming_owner`, `test_rx_cancel`, `test_stop_latch`,
 `test_stop_latch_confirm`, `test_stop_hold`, `test_safety_gate`). The RP2350's watchdog resets an
 IOmcu whose core 0 does not pass its main loop for 500ms: the reset releases
 every pad, the start after it switches a PD mini left on off, and STATUS
@@ -3817,8 +3817,8 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_srvn_test_words`](test/host/test_srvn_test_words.c): The state line of SERVO NODE > TEST's card over a whole run, read back from the pixels (`srvn_test_tab_rig.h`): the step's voltage, the phase and the port that moves.
 - [`test_start_clear`](test/host/test_start_clear.c): The panel's CLEAR (`start_clear.c`), and what waits for it.
 - [`test_start_reason`](test/host/test_start_reason.c): Why the panel started (`start_reason.h`): the word and the log line of every reason, which starts raise an alert, both languages, and the line owed to the card: no card at first, a card that refuses it, a card taken out in between, the reason kept over the restart for the radio, and the alert that waits for the splash and for another alert.
-- [`test_stop_hold`](test/host/test_stop_hold.c): The band's STOP as an emergency stop on the render side: a touch on an unlatched STOP is a stop and nothing more, a hold of 2s on a latched one asks for the reset once, an early release shows the hint and asks nothing, and the latched button reads STOPPED - HOLD 2s TO RESET, red in a light frame, with the armed chip reading STOP. Through the router, as the panel feeds it.
-- [`test_stop_latch`](test/host/test_stop_latch.c): The panel's STOP as an emergency stop: one touch latches it, a hold of 2s on one unbroken contact asks for the reset, and the reset machine walks LATCHED, `HOLD_DONE`, ASKING, CONFIRMED, RESUMED, `CLEAR_WRITTEN` and UNLATCHED. The machine's states and times: which hold counts, the 500ms floor from the STOP, the events' age and the clock's wrap. What the reset waits for and gives back is in `test_stop_latch_confirm.c`.
+- [`test_stop_hold`](test/host/test_stop_hold.c): The band's STOP, stop and reset, on the render side: a touch on an unlatched STOP is a stop and nothing more, a hold of 2s on a latched one asks for the reset once, an early release shows the hint and asks nothing, and the latched button reads STOPPED - HOLD 2s TO RESET, red in a light frame, with the armed chip reading STOP. Through the router, as the panel feeds it.
+- [`test_stop_latch`](test/host/test_stop_latch.c): The panel's STOP, its stop and its reset: one touch latches it, a hold of 2s on one unbroken contact asks for the reset, and the reset machine walks LATCHED, `HOLD_DONE`, ASKING, CONFIRMED, RESUMED, `CLEAR_WRITTEN` and UNLATCHED. The machine's states and times: which hold counts, the 500ms floor from the STOP, the events' age and the clock's wrap. What the reset waits for and gives back is in `test_stop_latch_confirm.c`.
 - [`test_stop_latch_confirm`](test/host/test_stop_latch_confirm.c): The reset of the panel's STOP from the IOmcu's confirmation on: the heartbeat is given back only once every served page and this end read off, CLEAR is written once after it, `LINK_FAULT_HEARTBEAT` stays hidden until the line is trusted again, and the STOP's alerts leave the band with the reset. The machine's states and times are in `test_stop_latch.c`.
 - [`test_storage`](test/host/test_storage.c): The panel's SD card mount (`firmware/panel/components/storage/storage.c`) over the ESP-IDF calls of `storage_stub/esp_fake.h.`
 - [`test_storage_swap`](test/host/test_storage_swap.c): A card taken out, swapped or put in while the panel runs (`firmware/panel/components/storage`), over the slot of `storage_stub/storage_fake.c.`

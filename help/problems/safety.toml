@@ -27,7 +27,7 @@ steps = [
 limit = """\
   the IOmcu must report all outputs off within 2s, and no second touch may \
   break the hold ([STOP not reset](#stop-not-reset-after-the-hold))."""
-more = "[STOP as an emergency stop](Stop.md)"
+more = "[STOP: stop and reset](Stop.md)"
 
 [problem.de]
 title = "`STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`"
@@ -51,7 +51,7 @@ limit = """\
   der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine zweite \
   Berührung darf das Halten stören ([STOP nicht \
   gelöst](#stop-nicht-gelöst-nach-dem-halten))."""
-more = "[STOP als Not-Aus](Stop-de.md)"
+more = "[STOP: anhalten und lösen](Stop-de.md)"
 
 [[problem]]
 id = "stop-not-reset"
@@ -78,7 +78,7 @@ steps = [
     If the first line returns, check that the supply output and the PROG \
     5V are off and the link is up.""",
 ]
-more = "[STOP as an emergency stop](Stop.md)"
+more = "[STOP: stop and reset](Stop.md)"
 
 [problem.de]
 title = "STOP nicht gelöst nach dem Halten"
@@ -101,7 +101,7 @@ steps = [
     Kommt die erste Zeile wieder, prüfe, ob der Ausgang des Netzteils und \
     PROG 5V aus sind und die Verbindung steht.""",
 ]
-more = "[STOP als Not-Aus](Stop-de.md)"
+more = "[STOP: anhalten und lösen](Stop-de.md)"
 
 [[problem]]
 id = "screen-stalled"

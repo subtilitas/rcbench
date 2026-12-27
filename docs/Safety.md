@@ -26,8 +26,8 @@ then ARM, THROTTLE and MOTOR_POLES in one frame, and a NACK (negative
 acknowledge) from the IOmcu to either leaves the panel SAFE.
 
 
-STOP works as an emergency stop button: one touch latches it, a hold of
-2s resets it ([STOP as an emergency stop](Stop.md)).
+One touch of STOP latches it, a hold of 2s resets it
+([STOP: stop and reset](Stop.md)).
 
 ### IOmcu loop watchdog
 
@@ -728,8 +728,8 @@ last edge, leaves no gap the IOmcu sees, and nothing stops. Host-tested in
 
 While the panel's own STOP is latched, while its reset runs and for 1000ms
 after it (`STOP_LATCH_GRACE_MS`), the panel withholds the line itself and
-the band leaves out bit 10 in both forms ([STOP as an emergency
-stop](Stop.md)). A button pressed in that time shows once the grace ends.
+the band leaves out bit 10 in both forms ([STOP: stop and
+reset](Stop.md)). A button pressed in that time shows once the grace ends.
 While the link is down the band shows no fault bits, so neither FAULT 10
 nor HWSTOP shows. Host-tested in `test_band_hwstop`.
 
@@ -754,7 +754,7 @@ The panel writes CLEAR in four places, each an operator's 2s hold:
 | Writer | Condition |
 | --- | --- |
 | The switch to ARMED | ARM held 2s; CLEAR once the IOmcu trusts the heartbeat, then the frame that arms |
-| STOP's reset | the STOP latch released and the IOmcu reporting every output off ([STOP as an emergency stop](Stop.md)) |
+| STOP's reset | the STOP latch released and the IOmcu reporting every output off ([STOP: stop and reset](Stop.md)) |
 | FAILSAFE CLEAR, the first of ARM's steps on SERVO | ARM or ARM + START held 2s on a SAFE bench while STATUS shows FAULT 01 and not FAULT 10; not while a pressed STOP stands, a programmer holds a port or the link is down. FAULT 01 has to read clear within 500ms (`SERVO_SEQ_CLEAR_MS`), or the steps end with every output off |
 
 | FAILSAFE CLEAR ahead of a supply's own ON: OUTPUT ON and PROG 5V ON on SUPPLY, the servo supply and PROG 5V ON on RECEIVER | the ON held 2s on a SAFE bench while STATUS shows FAULT 01 and no other fault; not while a STOP is latched, a programmer holds a port or the link is down. FAULT 01 has to read clear within 500ms, or the ON is not sent |
@@ -1176,7 +1176,7 @@ Current limitations:
 
 - STOP latches. The bench stays SAFE, and refuses ARM and every ON, until
   STOP is held for 2s and the IOmcu confirms everything off
-  ([STOP as an emergency stop](Stop.md)).
+  ([STOP: stop and reset](Stop.md)).
 - STOP closes the OUTPUT IS ON question on SUPPLY and SERVO. Each screen
   counts the stops it is told of, and a question stands only under the count
   it was asked with, so an APPLY tapped in the same frame as STOP changes no

@@ -40,7 +40,7 @@ A channel with no command for 500ms sits at rest while ARMED: a throttle at 0%, 
 
 ## STOP
 
-STOP works on every screen with a status band. Pressing it immediately switches the bench to SAFE and turns off every output, the supply output and the programming ports' 5V. It latches like an emergency stop button. Changing screens, clearing an alert, restoring the link or requesting ARMED does not clear the latch.
+STOP works on every screen with a status band. Pressing it immediately switches the bench to SAFE and turns off every output, the supply output and the programming ports' 5V. STOP then stays latched. Changing screens, clearing an alert, restoring the link or requesting ARMED does not clear the latch.
 
 ![A latched STOP and its box](view:band-stop)
 
