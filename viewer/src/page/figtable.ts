@@ -14,15 +14,10 @@ import { type FigRun, TEST, figRead } from '../figures/fig.ts';
 import { type FigLine, figFormat, figFormatDiff, figTable, fixed } from '../figures/table.ts';
 import type { Run } from '../runs.ts';
 
-/** The table's words, [English, German]: the panel's own (FIG_TEXT, from ui_text.def) and the page's. */
+/** The table's words, [English, German]: the panel's own (FIG_TEXT, from ui_text.def) and the column head, which the panel has none of. */
 const S = {
   ...FIG_TEXT,
   figLabel: ['Figure', 'Kennzahl'],
-  stepNo: ['STEP {n}', 'SCHRITT {n}'],
-  stepTest: ['STEP TEST {v}V', 'STEP-TEST {v}V'],
-  brownout: ['BROWN-OUT {v}V', 'BROWN-OUT {v}V'],
-  otherTest: ['TEST {v}V', 'TEST {v}V'],
-  fig_step: ['STEP', 'SCHRITT'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 /** The key of a string of the figures table. */
