@@ -904,7 +904,11 @@ void prog_view_render(const prog_view_t *v, const prog_list_t *l,
         if (v->pressed == k && !dim) {
             body = ui_press_fill(body);
         }
-        ui_key_face(c, r, body, ui_theme_color(UI_C_EDGE));
+        if (dim) {
+            ui_row_flat(c, r, ui_theme_color(UI_C_PANEL));
+        } else {
+            ui_key_face(c, r, body, ui_theme_color(UI_C_EDGE));
+        }
         const int ty = r.y + (r.h - 20) / 2;
         gfx_text(c, r.x + 12, ty, ui_tr(rows[i].name), PROG_VIEW_FONT,
                  dim ? ui_theme_color(UI_C_TEXT_DIM)

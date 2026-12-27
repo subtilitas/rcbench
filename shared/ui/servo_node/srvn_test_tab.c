@@ -189,7 +189,20 @@ bool sn_test_shown(srvn_part_t p)
     if (p == SRVN_P_T_GRAPH || p == SRVN_P_T_REPORT) {
         return !snt_running(&ts.run) && ts.run.end != (uint8_t)SNT_END_NONE;
     }
-    return p >= SRVN_P_T_CHANS && p <= SRVN_P_T_ROW;
+    if (p == SRVN_P_T_ROW) {
+        return ts.steps_of >= 0 || sn_test_steps();
+    }
+    return p >= SRVN_P_T_CHANS && p < SRVN_P_T_ROW;
+}
+
+bool sn_test_steps(void)
+{
+    for (unsigned k = 0; k < ts.run.n_steps; ++k) {
+        if (ts.run.steps[k].run) {
+            return true;
+        }
+    }
+    return false;
 }
 
 int sn_test_count(srvn_part_t p)

@@ -295,6 +295,8 @@ TEST_CASE(the_table_keeps_the_runs_channels_after_the_node_is_gone)
     CHECK(!snt_running(r));
     CHECK_EQ(r->end, (uint8_t)SNT_END_LINK);
     CHECK_EQ(sn_test_rows(), chans);       /* the run's rows stay */
+    /* A row is a key once the run has steps to show, a flat row before. */
+    CHECK_EQ(sn_test_shown(SRVN_P_T_ROW), sn_test_steps());
     CHECK(srvn_part_rect(SRVN_P_T_ROW, 0).w > 0);
 }
 

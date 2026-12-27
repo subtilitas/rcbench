@@ -99,6 +99,12 @@ void ui_key_frame(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t col)
                         col);
 }
 
+void ui_row_flat(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t ground)
+{
+    gfx_fill_rect(c, r.x, r.y, r.w, r.h, ground);
+    gfx_hline(c, r.x, r.y + r.h - 1, r.w, gfx_lerp(ground, UI_EDGE, 130));
+}
+
 gfx_rect_t ui_key_mark(gfx_rect_t r)
 {
     return gfx_rect_make(r.x + UI_KEY_MARK_X, r.y + UI_R_CTL, UI_KEY_MARK_W,

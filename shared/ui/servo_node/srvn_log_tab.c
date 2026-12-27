@@ -162,14 +162,14 @@ static void file_card(gfx_canvas_t *c)
     line(c, y + 234, TR(SVN_LOG_FILE), m->id != 0u ? t : "--",
          m->on ? UI_TEXT : ink);
     if (m->on) {
-        ui_button_font(c, srvn_part_rect(SRVN_P_LOG_RUN, 0), TR(SVN_LOG_STOP),
+        ui_button_font(c, sn_card_key(SRVN_P_LOG_RUN), TR(SVN_LOG_STOP),
                        UI_PANEL_HI, false, true, UI_FONT_LABEL);
     } else {
-        ui_button_font(c, srvn_part_rect(SRVN_P_LOG_RUN, 0), TR(SVN_LOG_START),
+        ui_button_font(c, sn_card_key(SRVN_P_LOG_RUN), TR(SVN_LOG_START),
                        UI_PANEL_HI, sn_pressed(SRVN_P_LOG_RUN, 0),
                        sn_why(SRVN_P_LOG_RUN, 0) == SRVN_WHY_OK, UI_FONT_LABEL);
     }
-    ui_button_font(c, srvn_part_rect(SRVN_P_LOG_GRAPH, 0), TR(GK_KEY), UI_PANEL_HI,
+    ui_button_font(c, sn_card_key(SRVN_P_LOG_GRAPH), TR(GK_KEY), UI_PANEL_HI,
                    sn_pressed(SRVN_P_LOG_GRAPH, 0),
                    sn_why(SRVN_P_LOG_GRAPH, 0) == SRVN_WHY_OK, UI_FONT_LABEL);
 }
@@ -241,10 +241,10 @@ static void rows_card(gfx_canvas_t *c)
     (void)ui_text_wrap(c, gfx_rect_make(x + 14, y + 52 + SN_LOG_ROWS * 22, w - 28, 18),
                        18, TR(SVN_LOG_ROW_HELP), UI_FONT_LABEL, UI_TEXT_DIM);
     snprintf(t, sizeof(t), "< S%u", (k + RCNODE_SRV_CH - 1u) % RCNODE_SRV_CH + 1u);
-    ui_button_font(c, srvn_part_rect(SRVN_P_LOG_PREV, 0), t, UI_PANEL_HI,
+    ui_button_font(c, sn_card_key(SRVN_P_LOG_PREV), t, UI_PANEL_HI,
                    sn_pressed(SRVN_P_LOG_PREV, 0), true, UI_FONT_LABEL);
     snprintf(t, sizeof(t), "S%u >", (k + 1u) % RCNODE_SRV_CH + 1u);
-    ui_button_font(c, srvn_part_rect(SRVN_P_LOG_NEXT, 0), t, UI_PANEL_HI,
+    ui_button_font(c, sn_card_key(SRVN_P_LOG_NEXT), t, UI_PANEL_HI,
                    sn_pressed(SRVN_P_LOG_NEXT, 0), true, UI_FONT_LABEL);
 }
 

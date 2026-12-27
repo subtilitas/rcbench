@@ -55,6 +55,7 @@
 #define SN_PROW_H  27   /**< a row's height, px */
 #define SN_BTN_Y   388  /**< the buttons' top on PASS and POWER, px */
 #define SN_BTN_H   48   /**< their height, px */
+#define SN_CARD_KEY_UP 6 /**< a key at a card's foot is drawn so much over it, px */
 /** @} */
 
 /** @brief POWER. @{ */
@@ -200,6 +201,19 @@ srvn_why_t sn_why(srvn_part_t p, int k);
  * @return true when the press is on part @p p at @p k.
  */
 bool sn_pressed(srvn_part_t p, int k);
+
+/** @brief Whether TEST has steps of a run to show for a channel: its rows
+ *         take a press.  @return true with one or more */
+bool sn_test_steps(void);
+
+/**
+ * @brief The drawn key of a button at a card's foot: its press area less
+ *        SN_CARD_KEY_UP px at the foot, clear of the card's edge and its cut
+ *        corner.
+ * @param p The part.
+ * @return The key.
+ */
+gfx_rect_t sn_card_key(srvn_part_t p);
 
 /** @brief The frame: tabs, rail strip, footer.  @param c The canvas. */
 void sn_draw_frame(gfx_canvas_t *c);

@@ -323,17 +323,17 @@ static void run_card(gfx_canvas_t *c, const snt_t *t, uint16_t chans, uint8_t mo
     sn_text(c, gfx_rect_make(x + 14, SN_BTN_Y - 24, SN_T_W - 28, 20), line, UI_FONT_LABEL,
             UI_TEXT_DIM, GFX_ALIGN_LEFT);
     if (!idle) {
-        ui_button_font(c, srvn_part_rect(SRVN_P_T_RUN, 0), TR(SV_STOP_TEST),
+        ui_button_font(c, sn_card_key(SRVN_P_T_RUN), TR(SV_STOP_TEST),
                        ui_action_fill(UI_ACTION_ACTIVE), false, true, UI_FONT_LABEL);
         return;
     }
     /* The node is armed first: amber, then STOP TEST. */
     sn_draw_hold(c, SRVN_P_T_RUN, 0, TR(SNT_START), UI_ACTION_WAITING);
     if (t->end != (uint8_t)SNT_END_NONE) {
-        ui_button_font(c, srvn_part_rect(SRVN_P_T_GRAPH, 0), TR(GK_KEY), UI_PANEL_HI,
+        ui_button_font(c, sn_card_key(SRVN_P_T_GRAPH), TR(GK_KEY), UI_PANEL_HI,
                        sn_pressed(SRVN_P_T_GRAPH, 0),
                        sn_why(SRVN_P_T_GRAPH, 0) == SRVN_WHY_OK, UI_FONT_LABEL);
-        ui_button_font(c, srvn_part_rect(SRVN_P_T_REPORT, 0), TR(FM_KIND_REPORT),
+        ui_button_font(c, sn_card_key(SRVN_P_T_REPORT), TR(FM_KIND_REPORT),
                        UI_PANEL_HI, sn_pressed(SRVN_P_T_REPORT, 0),
                        sn_why(SRVN_P_T_REPORT, 0) == SRVN_WHY_OK, UI_FONT_LABEL);
     }
@@ -477,7 +477,13 @@ static void rows(gfx_canvas_t *c, const snt_t *t, uint16_t chans)
             break;
         }
         const gfx_rect_t b = srvn_part_rect(SRVN_P_T_ROW, r);
-        ui_key_face(c, b, sn_pressed(SRVN_P_T_ROW, r) ? UI_PANEL_HI : UI_PANEL_SUNK, UI_EDGE);
+        /* A key once a tap has steps to show. */
+        if (sn_test_steps()) {
+            ui_key_face(c, b, sn_pressed(SRVN_P_T_ROW, r) ? UI_PANEL_HI : UI_PANEL_SUNK,
+                        UI_EDGE);
+        } else {
+            ui_row_flat(c, b, UI_PANEL);
+        }
         char ch[12];
         char vd[24];
         char f[5][16];
@@ -507,7 +513,7 @@ static void steps_of(gfx_canvas_t *c, const snt_t *t, unsigned k)
         }
         const gfx_rect_t b = gfx_rect_make(SN_T_RX + 4, SN_T_ROW_Y + r * SN_T_ROW_P,
                                            SN_X1 - SN_T_RX - 8, SN_T_ROW_H);
-        ui_well(c, b, UI_PANEL_SUNK);
+        ui_row_flat(c, b, UI_PANEL);
         char sv[16];
         char f[5][16];
         (void)srvn_fmt_v(t->steps[s].mv, sv, sizeof(sv));

@@ -739,6 +739,9 @@ TEST_CASE(setup_changes_no_held_setting)
         settings_screen_invalidate();
         ui_router_render(&s_c, 0);
         for (int x = MINUS_X; x < PLUS_X + BTN_W; ++x) {
+            if (x == MINUS_X + BTN_W) {
+                x = PLUS_X;     /* the value stands between the keys */
+            }
             drawn += gfx_pixel_get(&s_c, x, y) == face ? 1u : 0u;
             beside += gfx_pixel_get(&s_c, x, row_y(1 - row)) == face ? 1u
                                                                      : 0u;

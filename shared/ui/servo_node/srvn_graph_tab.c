@@ -84,6 +84,13 @@ gfx_rect_t sn_gl_rect(srvn_part_t p, int k)
     }
 }
 
+gfx_rect_t sn_card_key(srvn_part_t p)
+{
+    gfx_rect_t r = srvn_part_rect(p, 0);
+    r.h = (int16_t)(r.h - SN_CARD_KEY_UP);
+    return r;
+}
+
 void sn_draw_trace(gfx_canvas_t *c, gfx_rect_t r, srvn_span_t s, unsigned k,
                    srvn_q_t q, int lo, int hi, gfx_color_t ink)
 {

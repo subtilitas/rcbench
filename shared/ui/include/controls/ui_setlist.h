@@ -121,6 +121,10 @@ typedef struct ui_setlist_custom {
     void (*pick)(int i);
     /** @brief Why the row takes no press, NULL while it takes one. */
     const char *(*locked)(void);
+    /** @brief Whether the value in force can destroy what is connected: the
+     *         row's outline and its value are red, the warning sign before
+     *         the value; NULL for never. */
+    bool (*danger)(void);
     /** @brief The row's name now; NULL for label. */
     ui_text_id_t (*label_of)(void);
     /** @brief The row's 2s hold, reached; NULL for none. */

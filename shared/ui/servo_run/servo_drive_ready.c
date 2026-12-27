@@ -1119,9 +1119,13 @@ void drive_draw_set(gfx_canvas_t *c)
     for (int i = 0; i < 2; ++i) {
         const gfx_rect_t b = drive_set_rect(i);
         const bool down = s.ov_have && s.ov_pressed == k[i].op;
-        ui_key_face(c, b, down ? ui_theme_color(UI_C_PANEL_HI)
-                               : ui_theme_color(UI_C_PANEL_SUNK),
-                    ui_theme_color(UI_C_EDGE));
+        if (held) {
+            ui_well(c, b, ui_theme_color(UI_C_PANEL_SUNK));
+        } else {
+            ui_key_face(c, b, down ? ui_theme_color(UI_C_PANEL_HI)
+                                   : ui_theme_color(UI_C_PANEL_SUNK),
+                        ui_theme_color(UI_C_EDGE));
+        }
         gfx_text_in(c, (gfx_rect_t){ b.x, (int16_t)(b.y + 4), b.w, 16 },
                     k[i].label, UI_FONT_FINE,
                     ui_theme_color(UI_C_TEXT_DIM), 1, GFX_ALIGN_CENTER);

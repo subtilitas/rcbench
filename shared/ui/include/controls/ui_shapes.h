@@ -109,6 +109,15 @@ void ui_key_face(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill,
  */
 void ui_key_frame(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t col);
 
+/**
+ * @brief A row of a list or a table that takes no press: @p ground without a
+ *        box, and a hairline at its foot.
+ * @param c      the canvas
+ * @param r      the row
+ * @param ground what it lies on: the card's or the page's colour
+ */
+void ui_row_flat(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t ground);
+
 /** @brief The left edge of a ui_key_mark() from its key's, px. */
 #define UI_KEY_MARK_X 3
 /** @brief A ui_key_mark()'s width, px. */

@@ -452,8 +452,13 @@ static void draw_setters(gfx_canvas_t *c)
         const bool pressed = s.pressed == ((row == 0) ? P_VALUE_V
                                                       : P_VALUE_I);
         const gfx_rect_t b = sup_set_value_rect(row);
-        ui_key_face(c, b, ui_theme_color(pressed ? UI_C_PANEL_HI : UI_C_PANEL_SUNK),
-                    ui_theme_color(UI_C_EDGE));
+        if (supply_screen_port_held()) {
+            ui_well(c, b, ui_theme_color(UI_C_PANEL_SUNK));
+        } else {
+            ui_key_face(c, b,
+                        ui_theme_color(pressed ? UI_C_PANEL_HI : UI_C_PANEL_SUNK),
+                        ui_theme_color(UI_C_EDGE));
+        }
         gfx_text_in(c, b, v, SU_FONT_LABEL,
                     supply_screen_port_held()
                         ? ui_theme_color(UI_C_TEXT_FAINT) : col[row],

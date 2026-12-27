@@ -191,7 +191,7 @@ static void output_tap(void) { svs_profile_open(SVS_PROF_MIN); }
  *         it; a tap opens the profile. */
 static const ui_setlist_custom_t k_output = {
     .label = TX_SV_PG_OUTPUT, .help = TX_SVL_OUTPUT_HELP,
-    .value_text = svs_tag_text, .tap = output_tap,
+    .value_text = svs_tag_text, .tap = output_tap, .danger = svs_dangerous,
 };
 
 /* ------------------------------------------------------------- the rows */

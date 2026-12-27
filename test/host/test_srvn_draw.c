@@ -19,6 +19,7 @@
 #include "link_pw_names.h"
 #include "render_srvn.h"
 #include "srvn_screen.h"
+#include "srvn_test_sim.h"
 
 /** @brief A frame at 60 frames a second. */
 #define DT (1.0f / 60.0f)
@@ -56,6 +57,25 @@ static void tap_part(srvn_part_t p, int k)
     const gfx_rect_t r = srvn_part_rect(p, k);
     tap(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2);
     ui_router_tick(DT);
+}
+
+/* TEST's table before a run is flat and its rows take no press; after a run
+ * a row is a key.  The keys at the foot of a cut card stand clear of the cut,
+ * their press areas as large as before. */
+TEST_CASE(the_tables_rows_are_flat_until_a_run_has_steps)
+{
+    pose("snode-test");
+    (void)draw();
+    CHECK(!sn_test_steps());
+    CHECK(!sn_test_shown(SRVN_P_T_ROW));
+    static const srvn_part_t k[] = { SRVN_P_T_RUN, SRVN_P_LOG_RUN,
+                                     SRVN_P_LOG_NEXT };
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        const gfx_rect_t a = srvn_part_rect(k[i], 0), b = sn_card_key(k[i]);
+        CHECK_EQ(a.y, b.y);
+        CHECK_EQ(a.w, b.w);
+        CHECK(a.w == 0 || a.h - b.h == SN_CARD_KEY_UP);
+    }
 }
 
 /** @brief The view as posed, to change and set again. */
@@ -467,6 +487,7 @@ TEST_CASE(an_off_acts_with_the_source_list_open)
 int main(void)
 {
     RUN(every_screenshot_view_draws_and_paints_the_panel);
+    RUN(the_tables_rows_are_flat_until_a_run_has_steps);
     RUN(channels_draws_every_node_state);
     RUN(pass_draws_every_node_state);
     RUN(power_draws_every_node_state);

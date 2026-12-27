@@ -36,7 +36,8 @@ void sn_draw_hold(gfx_canvas_t *c, srvn_part_t p, int k, const char *label,
 {
     static ui_hold_t idle;
     const bool mine = sn.press_hold && sn_pressed(p, k);
-    ui_action_hold(c, srvn_part_rect(p, k), label, UI_ACTION_AVAILABLE, next,
+    const gfx_rect_t r = p == SRVN_P_T_RUN ? sn_card_key(p) : srvn_part_rect(p, k);
+    ui_action_hold(c, r, label, UI_ACTION_AVAILABLE, next,
                    mine ? &sn.hold : &idle, mine, sn_why(p, k) == SRVN_WHY_OK,
                    UI_FONT_LABEL);
 }

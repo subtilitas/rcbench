@@ -160,8 +160,14 @@ static void draw_setting_row(const ui_setlist_t *sl, gfx_canvas_t *c,
      * the row's edge as a press on a string's row does. */
     const bool value_down = (sl->hit_kind == UI_SL_HIT_VALUE
                              && sl->hit_index == index);
-    ui_key_face(c, r, UI_PANEL,
-                unheld ? UI_WARN : value_down ? UI_ACCENT : UI_EDGE);
+    const bool shown = settings_derived(id) || settings_fixed(id)
+                       || settings_held(id) || lock != NULL;
+    if (shown && !unheld) {
+        ui_row_flat(c, r, UI_BG);   /* shown, not set here: no key */
+    } else {
+        ui_key_face(c, r, UI_PANEL,
+                    unheld ? UI_WARN : value_down ? UI_ACCENT : UI_EDGE);
+    }
 
     /* Label and help are clipped short of the keys rather than allowed to
      * run under them. */
@@ -221,9 +227,8 @@ static void draw_setting_row(const ui_setlist_t *sl, gfx_canvas_t *c,
         }
     }
 
-    if (settings_derived(id) || settings_fixed(id) || settings_held(id)
-        || lock != NULL) {
-        return;                 /* shown, not set here: no keys */
+    if (shown) {
+        return;                 /* no keys */
     }
     draw_keys(sl, c, index, r, settings_cycles(id));
 }
@@ -253,7 +258,15 @@ static void draw_custom_row(ui_setlist_t *sl, gfx_canvas_t *c,
                           || (cu->choices != NULL && cu->choices() > 0));
     const bool down = (sl->hit_kind == UI_SL_HIT_ROW && sl->hit_index == index)
                       || sl->choice_row == index;
-    ui_key_face(c, r, UI_PANEL, down ? UI_ACCENT : UI_EDGE);
+    const bool danger = cu->danger != NULL && cu->danger();
+    if (!keys && !taps && (cu->held == NULL || lock != NULL)) {
+        ui_row_flat(c, r, UI_BG);           /* it takes no press */
+    } else {
+        ui_key_face(c, r, UI_PANEL, down ? UI_ACCENT : UI_EDGE);
+    }
+    if (danger) {
+        ui_key_frame(c, r, UI_DANGER);
+    }
 
     char value[48] = "";
     if (cu->value_text != NULL) {
@@ -287,7 +300,8 @@ static void draw_custom_row(ui_setlist_t *sl, gfx_canvas_t *c,
         vw = gfx_text_width(vf, value, 1);
     }
     const int vx = right - vw;
-    const int name_r = keys ? MINUS_X - 10 : vx - 10;
+    const int name_r = (keys     ? MINUS_X
+                        : danger ? vx - UI_WARN_SIGN_W : vx) - 10;
 
     gfx_rect_t saved = gfx_clip_get(c);
     gfx_clip_intersect(c, gfx_rect_make(r.x, r.y, name_r - r.x, r.h));
@@ -300,8 +314,12 @@ static void draw_custom_row(ui_setlist_t *sl, gfx_canvas_t *c,
                  (lock != NULL) ? UI_WARN : UI_TEXT_FAINT, 1);
     }
     c->clip = saved;
+    if (danger) {
+        ui_warn_sign(c, vx - UI_WARN_SIGN_W + 8, r.y + ROW_H / 2, UI_DANGER,
+                     UI_PANEL);
+    }
     gfx_text(c, vx, r.y + (ROW_H - gfx_text_height(vf, 1)) / 2, value, vf,
-             UI_ACCENT, 1);
+             danger ? UI_DANGER : UI_ACCENT, 1);
     if (chev) {
         gfx_text(c, PLUS_X + BTN_W - chev_w + 8,
                  r.y + (ROW_H - gfx_text_height(SL_F_BODY, 1)) / 2, ">",
