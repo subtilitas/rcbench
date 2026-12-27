@@ -1139,7 +1139,7 @@ static gfx_color_t stop_body(bool latched, const ui_band_stop_t *stop)
 }
 
 /**
- * @brief Draw STOP: the red button, or latched the red button in a frame of
+ * @brief Draw STOP: the red button, its word 2.9mm tall, or latched the red button in a frame of
  *        the text's colour with STOPPED over HOLD 2s TO RESET.
  * @param c       the canvas
  * @param latched a stop is latched
@@ -1157,7 +1157,7 @@ static void stop_render(gfx_canvas_t *c, bool latched,
         ui_button_font(c, r, "STOP",
                        flashing ? body : ui_theme_color(UI_C_DANGER_FILL),
                        !flashing && stop != NULL && stop->pressed, true,
-                       UI_FONT_BAND);
+                       UI_FONT_HEAD);
         return;
     }
     /* Not yellow: red on yellow marks a hardware emergency stop. */

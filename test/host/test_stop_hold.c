@@ -25,6 +25,7 @@
  * - the_latched_stop_is_red_in_a_light_frame
  * - the_hold_fades_the_fill_to_the_frame
  * - the_armed_chip_reads_stop_while_latched
+ * - stops_word_stands_in_the_large_letters
  * - the_latched_labels_fit_the_button
  *
  * SPDX-License-Identifier: MIT
@@ -511,6 +512,30 @@ TEST_CASE(the_armed_chip_reads_stop_while_latched)
                  - gfx_text_width(UI_FONT_BAND, TR(BAND_SAFE), 1));
 }
 
+/* STOP's word: 16 x 28 letters, 2.9mm tall on the 7" panel, whole inside the
+ * round key, in both themes. */
+TEST_CASE(stops_word_stands_in_the_large_letters)
+{
+    static gfx_color_t got[UI_PANEL_W * UI_BAND_H];
+    static gfx_color_t want[UI_PANEL_W * UI_BAND_H];
+    gfx_canvas_t c, w;
+    const gfx_rect_t r = ui_band_stop_rect();
+    gfx_canvas_init(&c, got, UI_PANEL_W, UI_BAND_H, UI_PANEL_W);
+    gfx_canvas_init(&w, want, UI_PANEL_W, UI_BAND_H, UI_PANEL_W);
+    CHECK_EQ(gfx_text_height(UI_FONT_HEAD, 1), 28);
+    CHECK(ui_text_fits(UI_FONT_HEAD, "STOP", r.w, r.h, UI_R_CTL));
+    for (int t = 0; t < 2; ++t) {
+        ui_theme_set(t == 0 ? UI_THEME_DARK : UI_THEME_LIGHT);
+        ui_bench_status_t st = { .link_up = true };
+        ui_band_render(&c, "X", true, &st, NULL, false, UI_BAND_GUIDE_NONE);
+        memcpy(want, got, sizeof(want));
+        ui_button_font(&w, r, "STOP", ui_theme_color(UI_C_DANGER_FILL), false,
+                       true, UI_FONT_HEAD);
+        CHECK(memcmp(want, got, sizeof(want)) == 0);
+    }
+    ui_theme_set(UI_THEME_DARK);
+}
+
 TEST_CASE(the_latched_labels_fit_the_button)
 {
     const gfx_rect_t r = ui_band_stop_rect();
@@ -544,6 +569,7 @@ int main(void)
     RUN(the_latched_stop_is_red_in_a_light_frame);
     RUN(the_hold_fades_the_fill_to_the_frame);
     RUN(the_armed_chip_reads_stop_while_latched);
+    RUN(stops_word_stands_in_the_large_letters);
     RUN(the_latched_labels_fit_the_button);
     free(fb);
     return test_summary("stop_hold");
