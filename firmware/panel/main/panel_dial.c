@@ -310,6 +310,7 @@ void panel_dial_blec_publish(uint32_t now)
     s_pub.v = s_view_next;
     s_pub.in.detents += in.detents;
     s_pub.in.presses += in.presses;
+    s_pub.in.stops += in.stops;
     s_pub.in.holds += in.holds;
     s_pub.bind_seq = s_ctl.bind_seq;
     taskEXIT_CRITICAL(&s_mux);

@@ -111,6 +111,15 @@ const dial_gest_t *dial_queue_front(const dial_queue_t *q)
     return q->n > 0u ? &q->g[0] : NULL;
 }
 
+uint8_t dial_queue_buttons(uint8_t buttons, const dial_gest_t *g)
+{
+    if (g == NULL || g->gesture != DK_G_PRESS) {
+        return buttons;
+    }
+    return (uint8_t)(g->stop ? buttons | DK_BTN_SCREEN
+                             : buttons & (uint8_t)~DK_BTN_SCREEN);
+}
+
 void dial_queue_sent(dial_queue_t *q)
 {
     if (q->n > 0u) {

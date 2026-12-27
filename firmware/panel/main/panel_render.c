@@ -603,8 +603,10 @@ void test_lines_service(void)
  *
  * The M5Stack Dial's turn takes the same path (dial_panel.h): its detents,
  * each SETUP's Dial step, add to the wired knob's span in the same frame
- * under the same rules.  Its button's PRESS is a throttle of 0% or a CENTER
- * under the turn's rules; its HOLD is a DISARM, which no frame refuses.
+ * under the same rules.  Its button's PRESS is a throttle of 0% in any
+ * frame, or a CENTER under the turn's rules; a PRESS of the touch-down
+ * (DK_BTN_SCREEN with it) is the 0% alone.  Its HOLD is a DISARM, which no
+ * frame refuses.
  * Neither arms.  On a screen the Dial navigates (dial_navigate(), never
  * while ARMED) the turn moves the focus, PRESS is a synthetic tap of one
  * call and HOLD is BACK, so no hold on the panel completes from it.

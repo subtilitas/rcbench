@@ -366,9 +366,11 @@ das Panel wendet sie an ([Das Panel](#das-panel)):
 - 0% oder ein HOLD bleibt im Dial, bis ein EVENT es mitgenommen hat: Ein
   voller Funkpuffer verzögert es, und das nächste EVENT, 5ms später, trägt
   es. Auf eine verlorene Verbindung wartet es bis zu 1.000ms. Wartende 0%
-  verfallen, sobald das Dial einen anderen Bildschirm liest, werden dort
-  also nie zu CENTER oder SELECT. Ein Druck in der Zeit, die ein gewechselter
-  Bildschirm bis zum Dial braucht, wirkt auf dem neuen. Nach 1.000ms
+  verfallen, sobald das Dial einen anderen Bildschirm liest. Das Panel nimmt
+  dieses PRESS nur als die 0%, nie als CENTER, SELECT oder Antwort, auch wenn
+  es den Bildschirm gewechselt und das Dial das noch nicht gelesen hat. Ein
+  Panel mit 0.24.1-rc7 oder älter nimmt es als PRESS auf seinem neuen
+  Bildschirm. Nach 1.000ms
   ohne EVENT hat das Panel einen Prüfstand auf ARMED auf SAFE geschaltet.
 - Ein Halten der Bildschirmtaste von 1s beendet einen Servotest, einen
   LIMIT RUN und einen Lauf von RUDER AUTO in jeder Phase, auch solange der

@@ -7,9 +7,10 @@
  *
  * The failures this is about: a touch on MOTOR & ESC while ARMED that does
  * not bring the throttle to 0%; a HOLD lost or doubled; and a CENTER or a
- * SELECT from a touch that was a hold, before its DISARM or BACK.  The last
- * is possible in one case alone, which the runs count apart: the panel had
- * changed its screen and the Dial had not read the SCREEN packet yet.
+ * SELECT from a touch that was a hold, before its DISARM or BACK.  A panel
+ * that reads the stop's DK_BTN_SCREEN has none.  With one that does not it
+ * is possible in one case, which the runs count apart: the panel had changed
+ * its screen and the Dial had not read the SCREEN packet yet.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -37,6 +38,7 @@ typedef struct {
                           0 for none */
     bool     armed;  /**< the bench's state */
     uint8_t  gesture; /**< dk_gesture_t */
+    uint8_t  buttons; /**< DK_BTN_* */
     uint32_t touch;  /**< the touch it came from */
     uint32_t made;   /**< when it was made */
 } air_t;
@@ -50,6 +52,7 @@ typedef struct {
 
 /** @brief The Dial, the radio and the panel. */
 typedef struct {
+    bool          bit;  /**< the panel reads a PRESS's DK_BTN_SCREEN */
     bool          k518; /**< the glass, else the button */
     uint32_t      rng;  /**< the random numbers' state */
     uint32_t      now;  /**< the time, ms; 0 is the run's start */
@@ -148,6 +151,7 @@ static void panel_gesture(world_t *w, const air_t *e)
         w->thr = 0;
         w->due = false;
     } else if (e->gesture == DK_G_PRESS
+               && !(w->bit && (e->buttons & DK_BTN_SCREEN) != 0u)
                && (w->face == DK_FACE_NAV || w->armed)) {
         w->moved = e->touch;        /* SELECT, or CENTER */
         w->moved_race = e->face != w->face;
@@ -227,6 +231,8 @@ static void dial_send(world_t *w)
         .at = 10u + rnd(w, 60u),
         .face = w->f.have_screen ? w->f.screen.face : 0u,
         .gesture = g != NULL ? g->gesture : (uint8_t)DK_G_NONE,
+        .buttons = dial_queue_buttons(w->down && !w->k518 ? DK_BTN_SCREEN
+                                                          : 0u, g),
         .touch = g == NULL ? 0u : g->x + ((uint32_t)g->y << 8),
         .made = g != NULL ? g->ms : 0u,
     };
@@ -383,17 +389,19 @@ static void one_run(world_t *w)
 
 TEST_CASE(every_stop_stops_and_a_hold_moves_nothing_first)
 {
-    for (int k = 0; k < 2; ++k) {
+    for (int k = 0; k < 4; ++k) {
         static world_t w;
         memset(&w, 0, sizeof w);
-        w.k518 = k != 0;
+        w.k518 = (k & 1) != 0;
+        w.bit = k >= 2;
         w.rng = 20261227u;
         for (unsigned i = 0u; i < RUNS; ++i) {
             one_run(&w);
         }
-        printf("%s: %u stops, %u missed; %u holds, %u taken, %u twice, %u "
+        printf("%s, %s panel: %u stops, %u missed; %u holds, %u taken, %u twice, %u "
                "after 1,000ms; first a CENTER or SELECT: %u, %u in the "
-               "SCREEN packet's time\n", k ? "K518" : "M5", w.stops,
+               "SCREEN packet's time\n", w.k518 ? "K518" : "M5",
+               w.bit ? "this" : "older", w.stops,
                w.missed, w.holds, w.took, w.twice, w.gone, w.before, w.race);
         CHECK(w.stops > 300u);
         CHECK_EQ(w.missed, 0u);
@@ -401,7 +409,7 @@ TEST_CASE(every_stop_stops_and_a_hold_moves_nothing_first)
         CHECK_EQ(w.twice, 0u);
         CHECK_EQ(w.took + w.gone, w.holds);
         CHECK_EQ(w.before, 0u);
-        CHECK(w.race < w.holds / 50u);
+        CHECK(w.bit ? w.race == 0u : w.race < w.holds / 50u);
     }
 }
 

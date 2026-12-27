@@ -111,6 +111,17 @@ TEST_CASE(a_press_sets_0_percent_and_a_hold_disarms)
     CHECK_FEQ(motor_screen_throttle(), 0.0f);
     /* At 0% already: nothing. */
     CHECK(!motor_screen_dial_press());
+    /* The PRESS of the touch-down does the same, in any frame. */
+    const dial_input_t stop = { .stops = 1u };
+    for (int k = 0; k < 2; ++k) {
+        motor_screen_knob_frame();
+        motor_screen_knob(0.3f);
+        (void)last_cmd();
+        dial_gestures(SCREEN_MOTOR, &stop, k != 0);
+        c = last_cmd();
+        CHECK_EQ(c.kind, MOTOR_CMD_THROTTLE);
+        CHECK_FEQ(c.value, 0.0f);
+    }
     /* A stop: also in a frame whose turn is dropped, for a touch lost or a
      * help bubble open, and over a peak reset not yet collected. */
     motor_screen_knob_frame();

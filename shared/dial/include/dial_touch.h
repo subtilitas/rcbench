@@ -27,8 +27,10 @@
  * long, which is LOST: an ARMED bench is SAFE.  The PRESS of a touch-down is
  * a stop and nothing else: once another screen than MOTOR & ESC is known, a
  * waiting one is dropped (dial_queue_view()), so it moves no servo and
- * selects nothing.  What is left is the time a SCREEN packet takes: a PRESS
- * that goes before the Dial has read the panel's new screen acts there.
+ * selects nothing.  Its EVENT carries DK_BTN_SCREEN (dial_queue_buttons()),
+ * by which the panel takes it as the 0% on MOTOR & ESC alone, also when it
+ * has left that screen and the SCREEN packet is still on its way.  A panel
+ * that does not read the bit takes it as a PRESS on its new screen.
  *
  * Pure C: no clock read, no I/O; the host suite runs the same code.
  *
@@ -151,6 +153,17 @@ void dial_queue_add(dial_queue_t *q, const dial_gest_t *g);
  * @return the oldest, NULL for none
  */
 const dial_gest_t *dial_queue_front(const dial_queue_t *q);
+
+/**
+ * @brief The buttons of the EVENT that carries @p g.  A PRESS of a
+ *        touch-down always has DK_BTN_SCREEN, on the K518 too and when the
+ *        button is up by then; a PRESS of a lift never has it, also when the
+ *        button is down again.  Any other EVENT tells the button as it is.
+ * @param buttons DK_BTN_* as read
+ * @param g       the gesture, NULL for none
+ * @return DK_BTN_* for the EVENT
+ */
+uint8_t dial_queue_buttons(uint8_t buttons, const dial_gest_t *g);
 
 /** @brief An EVENT took the oldest gesture.  @param q the queue */
 void dial_queue_sent(dial_queue_t *q);

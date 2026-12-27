@@ -444,6 +444,22 @@ TEST_CASE(a_waiting_stop_goes_to_no_other_screen)
     CHECK_EQ(dial_view_now(DIAL_VIEW_MAYBE, true), DIAL_VIEW_MAYBE);
 }
 
+/* The panel tells a stop from a SELECT or CENTER by the button's bit. */
+TEST_CASE(a_stop_carries_the_down_bit_and_a_lifts_press_never)
+{
+    const uint8_t other = DK_BTN_TOUCH | DK_BTN_STAMP;
+    const dial_gest_t stop = { DK_G_PRESS, 0u, 0u, true, 0u };
+    const dial_gest_t lift = { DK_G_PRESS, 0u, 0u, false, 0u };
+    const dial_gest_t hold = { DK_G_HOLD, 0u, 0u, true, 0u };
+    for (unsigned b = 0u; b < 8u; ++b) {
+        const uint8_t on = (uint8_t)b;
+        CHECK_EQ(dial_queue_buttons(on, &stop), (on & other) | DK_BTN_SCREEN);
+        CHECK_EQ(dial_queue_buttons(on, &lift), on & other);
+        CHECK_EQ(dial_queue_buttons(on, &hold), on);
+        CHECK_EQ(dial_queue_buttons(on, NULL), on);
+    }
+}
+
 TEST_CASE(a_full_queue_makes_room_for_a_stop)
 {
     dial_queue_t q;
@@ -477,6 +493,7 @@ int main(void)
     RUN(the_view_stops_where_the_model_does_not_say_otherwise);
     RUN(a_stop_waits_for_the_link_until_the_panel_has_lost_it);
     RUN(a_waiting_stop_goes_to_no_other_screen);
+    RUN(a_stop_carries_the_down_bit_and_a_lifts_press_never);
     RUN(a_full_queue_makes_room_for_a_stop);
     return test_summary("dial_touch");
 }

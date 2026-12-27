@@ -82,11 +82,21 @@ a change and every 200ms while idle (`DK_KEEPALIVE_MS`).
 | 1 | seq | 0 to 255, wrapping; one count for EVENT |
 | 2 to 3 | counter | int16, detents since power-up, wrapping, clockwise positive; 16 a turn (`DK_DETENTS_TURN`), 4 quadrature counts a detent (`DK_COUNTS_DETENT`) |
 | 4 | buttons | bit0 screen button (GPIO42), bit1 touch on the glass, bit2 Stamp button (GPIO0); bits 3 to 7 are 0 |
-| 5 | gesture | 0 none, 1 PRESS (the button released before 1,000ms, or pressed on MOTOR & ESC, where it is a stop), 2 HOLD (1,000ms, `DK_HOLD_MS`, sent once), 3 TAP on the glass |
+| 5 | gesture | 0 none, 1 PRESS (below), 2 HOLD (1,000ms, `DK_HOLD_MS`, sent once), 3 TAP on the glass |
 | 6 | touch x | 0 to 239 with bit1 or a TAP, else 0 |
 | 7 | touch y | as touch x |
 | 8 to 9 | ms | the Dial's ms clock, low 16 bits |
 | 10 to 11 | echo | the low 16 bits of the last STATE's panel ms |
+
+Bit0 tells the two kinds of PRESS apart:
+
+| PRESS | Sent | The panel takes it as |
+|---|---|---|
+| with bit0 | as the button or the finger goes down, on MOTOR & ESC or while the Dial does not know the screen; the K518 sets bit0 here alone | the throttle's 0% on MOTOR & ESC while ARMED; nothing on any other screen: no SELECT, no CENTER, no answer |
+| without bit0 | at the release before 1,000ms | the 0% on MOTOR & ESC, CENTER on SERVO, SELECT where the Dial navigates |
+
+A Dial of firmware 0.24.1-rc7 or older sends every PRESS at the release, so
+without bit0. A panel of 0.24.1-rc7 or older takes both alike.
 
 STATUS, kind 0x02, 12 bytes (`DK_LEN_STATUS`), every 1,000ms
 (`DK_STATUS_MS`) and on a change. The panel reads it after INFO and every

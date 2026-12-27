@@ -46,7 +46,8 @@
  * edges in every build.  The CST816S is read every 20ms (dial_k518_io.c).
  * While it does not answer (dk518_watch_step()) the task resets it, counts
  * no detents and sends no EVENT.  The still touch as the screen button (dk518_still_step()), which sends
- * DK_BTN_TOUCH alone, never DK_BTN_SCREEN or DK_BTN_STAMP.  The cues
+ * DK_BTN_TOUCH, never DK_BTN_STAMP, and DK_BTN_SCREEN with a PRESS of the
+ * touch-down alone (dial_queue_buttons()).  The cues
  * vibrate: the touch-down, HOLD, the warning, the forget, and a still lift while
  * an update waits for its accept.  It has no mark pin.
  *
@@ -657,6 +658,7 @@ static void send_poll(uint32_t now)
         e.touch_x = g->x;
         e.touch_y = g->y;
     }
+    e.buttons = dial_queue_buttons(e.buttons, g);
     e.seq = s_in.seq;
     e.counter = s_in.counter;
     e.gesture = g != NULL ? g->gesture : (uint8_t)DK_G_NONE;
