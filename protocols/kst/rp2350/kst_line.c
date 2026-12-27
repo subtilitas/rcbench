@@ -39,6 +39,16 @@ static PIO line_pio(const kst_line_t *l)
 }
 
 /**
+ * @brief The pad released at once: the direction of a running or stopped
+ *        machine, without its clock.
+ * @param l the line
+ */
+static void pad_release(const kst_line_t *l)
+{
+    pio_sm_exec(line_pio(l), l->sm, pio_encode_set(pio_pindirs, 0));
+}
+
+/**
  * @brief The state machine waits for a stream: it stalls on the first `out`,
  *        the FIFO is empty and the channel has handed over every word.
  *
@@ -168,8 +178,11 @@ void kst_line_close(kst_line_t *line)
     gpio_set_dir(line->pin, GPIO_IN);
     gpio_set_pulls(line->pin, false, true);
 
-    pio_sm_set_enabled(pio, line->sm, false);
     /* same text: release */
+    pio_sm_set_enabled(pio, line->sm, false);
+    /* No direction left behind for the block's next user of this pin: the
+     * machine idles driving low, and its latch may be high inside a frame. */
+    pad_release(line);
     dma_channel_abort((uint)line->dma_tx);
     dma_channel_abort((uint)line->dma_rx);
     dma_channel_unclaim((uint)line->dma_tx);

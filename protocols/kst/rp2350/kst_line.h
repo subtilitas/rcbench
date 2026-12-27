@@ -117,6 +117,8 @@ kst_line_err_t kst_line_open(kst_line_t *line, unsigned pin);
  * @brief Stop the state machine, give back what the open claimed and leave the
  *        pad an input with its pull-down on.
  *
+ * The pin's direction in the PIO block is an input too, so the block's next
+ * user of the pin finds nothing driven.
  * A transaction on the wire is cut. Safe on a closed line.
  *
  * @param line  Line object.

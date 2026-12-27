@@ -46,6 +46,16 @@ static PIO line_pio(const hitec_line_t *l)
 }
 
 /**
+ * @brief The pad released at once: the direction of a running or stopped
+ *        machine, without its clock.
+ * @param l the line
+ */
+static void pad_release(const hitec_line_t *l)
+{
+    pio_sm_exec(line_pio(l), l->sm, pio_encode_set(pio_pindirs, 0));
+}
+
+/**
  * @brief The family's pull: classic down, the D series up.
  * @param pin the GPIO
  * @param family a hitec_family_t
@@ -609,8 +619,10 @@ void hitec_line_close(hitec_line_t *line)
     gpio_set_inover(line->pin, GPIO_OVERRIDE_NORMAL);
     set_pull(line->pin, line->family);
 
-    pio_sm_set_enabled(pio, line->sm, false);
     /* same text: release */
+    pio_sm_set_enabled(pio, line->sm, false);
+    /* No direction left behind for the block's next user of this pin. */
+    pad_release(line);
     dma_channel_abort((uint)line->dma_tx);
     dma_channel_abort((uint)line->dma_rx);
     dma_channel_unclaim((uint)line->dma_tx);

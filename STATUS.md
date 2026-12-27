@@ -2723,7 +2723,7 @@ no test can fail on them: in `heartbeat_mon_window()`, `>` to `>=` and `HEARTBEA
 to `HEARTBEAT_MAX_GAP_MS - 1` on line 70 set a window of exactly 150ms to the 150ms it
 already is, and `>` to `>=` on line 73 stores the window already stored. A defined test case that is never called fails the build
 (`-Werror=unused-function`). `tools/check_docs.py` holds the list of the
-binaries to `test/host/CMakeLists.txt`. Of the 36 `test_kst_*` binaries, 34 run against the servo and
+binaries to `test/host/CMakeLists.txt`. Of the 37 `test_kst_*` binaries, 34 run against the servo and
 line model in `test/host/kst_sim.h`; no servo is connected. 5 run the core of
 `protocols/kst/`.
 
@@ -3095,6 +3095,7 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_kst_connect_grey`](test/host/test_kst_connect_grey.c): CONNECT of KST's session is green only where its press starts: with a reason that stands before anything is sent the button is grey, the press puts the reason in the alert band, no hold begins and the IOmcu gets nothing; the READY card's PORT row is red with no pin.
 - [`test_kst_cycle_wait`](test/host/test_kst_cycle_wait.c): The wait after a REBOOT's supply cycle (link protocol 4.30): the KST page on a programming port (`shared/outputs/kst_port.c`) takes `LINK_KS_W_CMD_LEAVE` on a REBOOT from PROGRAMMING and waits in LEAVING for `LINK_KS_W_LEAVE_MS` after `RAIL_WAIT`, and the panel's link module (`shared/bench/kst_link.c`) sends the bit and the wait to an IOmcu of 4.30 only.
 - [`test_kst_file`](test/host/test_kst_file.c): The KST servo configuration file: the text of an image, reading it back, reading a text a person wrote, and holding either against a servo.
+- [`test_kst_line`](test/host/test_kst_line.c): The KST line's RP2350 driver (`protocols/kst/rp2350/kst_line.c`) against a model of the pad and of the pico-sdk calls it makes (`fake_pico/`): the level on the wire at every call from the close to the next user of the pin.
 - [`test_kst_link`](test/host/test_kst_link.c): The panel's half of the KST page (`shared/bench/kst_link.c`) end to end: panel module, link dispatch (`shared/link/link_dev.c`), the programming port and its page (`shared/outputs/kst_port.c`), the session (`protocols/kst`) and the simulated servo of `kst_sim.h`.
 - [`test_kst_panel`](test/host/test_kst_panel.c): The overlay of the programmer for KST and Chaservo servos (`shared/ui/prog_servo/kst_panel.c`): what a touch does in each state, what each page asks for, and what the operator is told. The bench under it is `kst_panel_rig.h` on `kst_rig.h`: the simulated servo, the IOmcu's port, link dispatch and the panel's link module. The servo files, the cases with no card and the limit run are `test_kst_panel_files.c`, `test_kst_panel_nocard.c` and `test_kst_panel_limrun.c`.
 - [`test_kst_panel_edit`](test/host/test_kst_panel_edit.c): The programmer overlay's tabs and edits: the keypad's range, the hard and soft limits, the switch, the step key and its repeat.

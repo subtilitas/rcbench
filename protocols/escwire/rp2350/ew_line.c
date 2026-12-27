@@ -261,10 +261,10 @@ void ew_line_close(ew_pin_line_t *line)
                             (enum gpio_drive_strength)line->was_drive);
     gpio_set_slew_rate(line->pin, (enum gpio_slew_rate)line->was_slew);
 
+    /* same text: release */
     pio_sm_set_enabled(pio, line->sm, false);
     /* No direction left behind for the block's next user of this pin. */
     pad_release(line);
-    /* same text: release */
     dma_channel_abort((uint)line->dma_tx);
     dma_channel_abort((uint)line->dma_rx);
     dma_channel_unclaim((uint)line->dma_tx);

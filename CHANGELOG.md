@@ -8,6 +8,8 @@ history is in git.
 
 - Developers: the PD mini driver's choice of the next request and its handling of a reply are split by job
   (`protocols/pdmini`), with the order and the timing as they were. `test_pdmini_jobs` holds 13 corners of that order.
+- KST and Hitec: the pin drivers clear the pin's direction in the PIO block when they close, as those of the ESC signal
+  wire and OpenYGE do. The block's next user of the pin finds nothing driven.
 - Servo node: an APP MODE that cannot be read at the start is OFF; it was ON. The BOND screen names in red a mode that was
   not read and one that was not saved ([The servo node](docs/Nodes-servo.md)).
 - Dial and nodes: a hold-off for SETUP, a new name or a forgotten panel that comes while the Bluetooth LE advertising
