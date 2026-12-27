@@ -21,6 +21,7 @@
  * - a_cancelled_arm_asks_for_nothing
  * - a_cancel_drops_an_arm_the_hold_already_posted
  * - a_cancel_keeps_a_disarm_already_posted
+ * - the_rated_kv_follows_the_setting
  * - the_open_list_follows_what_the_throttle_drives
  *
  * SPDX-License-Identifier: MIT
@@ -665,6 +666,37 @@ TEST_CASE(a_cancel_keeps_a_disarm_already_posted)
     CHECK_EQ(last_cmd().kind, MOTOR_CMD_DISARM);
 }
 
+/* The rated kV set from elsewhere, with no reading after it: the rate's line
+ * in both buffers is the frame drawn whole. */
+TEST_CASE(the_rated_kv_follows_the_setting)
+{
+    const size_t n = (size_t)W * UI_BODY_H * sizeof(gfx_color_t);
+    gfx_color_t *px = calloc((size_t)W * H * 2u, sizeof(gfx_color_t));
+    REQUIRE_ALLOC(px);
+    gfx_color_t *whole = px + (size_t)W * H;
+    gfx_canvas_t cv1, cw;
+    gfx_canvas_init(&cv1, px, W, H, W);
+    gfx_canvas_init(&cw, whole, W, H, W);
+    settings_set_store(NULL);
+    settings_init();
+    settings_set(SET_SBUS_CH17, 1.0f);          /* unsaved already */
+    fresh();
+    scr->tick(0.02f);
+    scr->render(&cv, 0);
+    scr->render(&cv1, 1);
+    settings_set(SET_MOTOR_KV, settings_get(SET_MOTOR_KV) + 100.0f);
+    scr->tick(0.02f);
+    scr->render(&cv, 0);
+    scr->render(&cv1, 1);
+    motor_invalidate();
+    scr->render(&cw, 0);
+    CHECK_EQ(memcmp(fb, whole, n), 0);
+    CHECK_EQ(memcmp(px, whole, n), 0);
+    settings_init();
+    scr->reset();
+    free(px);
+}
+
 /* The line under MOTOR & ESC in the open OPTIONS list and a row's value
  * change without a press on them: both buffers are the frame drawn whole. */
 TEST_CASE(the_open_list_follows_what_the_throttle_drives)
@@ -730,6 +762,7 @@ int main(void)
     RUN(a_cancel_drops_an_arm_the_hold_already_posted);
     RUN(a_hold_drops_an_arm_already_posted);
     RUN(a_cancel_keeps_a_disarm_already_posted);
+    RUN(the_rated_kv_follows_the_setting);
     RUN(the_open_list_follows_what_the_throttle_drives);
     return test_summary("motor_draw");
 }

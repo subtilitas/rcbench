@@ -695,6 +695,40 @@ TEST_CASE(no_off_acts_through_the_box_of_an_open_list)
     ui_router_tick(DT);
 }
 
+/* SERVO > TEST's steps set from elsewhere show in the tab's line, in both
+ * buffers. */
+TEST_CASE(the_steps_line_follows_the_settings)
+{
+    const size_t n = (size_t)UI_PANEL_W * UI_PANEL_H * sizeof(gfx_color_t);
+    gfx_color_t *px = calloc(3u, n);
+    REQUIRE_ALLOC(px);
+    gfx_color_t *b[3];
+    gfx_canvas_t c[3];
+    for (int i = 0; i < 3; ++i) {
+        b[i] = px + (size_t)i * UI_PANEL_W * UI_PANEL_H;
+        gfx_canvas_init(&c[i], b[i], UI_PANEL_W, UI_PANEL_H, UI_PANEL_W);
+    }
+    const ui_screen_t *scr = srvn_screen();
+    open_tab();
+    for (int k = 0; k < 2; ++k) {
+        for (int i = 0; i < 4; ++i) {
+            scr->tick(0.02f);
+            scr->render(&c[i & 1], i & 1);
+        }
+        const setting_id_t id = k == 0 ? SET_SERVO_STEP_48 : SET_SERVO_BROWNOUT;
+        settings_set(id, settings_get_bool(id) ? 0.0f : 1.0f);
+        for (int i = 0; i < 2; ++i) {
+            scr->tick(0.02f);
+            scr->render(&c[i], i);
+        }
+        srvn_screen_invalidate();
+        scr->render(&c[2], 0);
+        CHECK_EQ(memcmp(b[0], b[2], n), 0);
+        CHECK_EQ(memcmp(b[1], b[2], n), 0);
+    }
+    free(px);
+}
+
 int main(void)
 {
     RUN(an_off_pressed_on_the_node_ends_the_tabs_run);
@@ -714,5 +748,6 @@ int main(void)
     RUN(hv_servo_goes_off_on_the_press_beside_an_open_list);
     RUN(the_box_of_a_list_is_on_test_only);
     RUN(no_off_acts_through_the_box_of_an_open_list);
+    RUN(the_steps_line_follows_the_settings);
     return test_summary("srvn_test_tab");
 }

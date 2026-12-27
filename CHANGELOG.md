@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- Values set from elsewhere, by a receiver, the browser or the supply's own answer, show at once on the open screen: TEST's
+  steps and CAPS, the limits in SUPPLY's OPTIONS, RECEIVER's bus and port, the state of each sensor in SETUP, the steps
+  on SERVO NODE's TEST and the rated kV on MOTOR & ESC. They stood as drawn until the next change on the screen.
 - SERVO, MOTOR & ESC and SUPPLY: with the OPTIONS list open, the line under the screen's name follows the port, the pulse
   and the source when they change from elsewhere. `PORT 1` could stand there while port 3 pulsed, until the list closed.
   A setting's value in an open list, the port in the PORT list and on KST's and HITEC's page, and the grey of the OPTIONS
