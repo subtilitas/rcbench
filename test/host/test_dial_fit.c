@@ -198,6 +198,17 @@ TEST_CASE(every_string_of_the_fixed_models_fits_where_it_is_drawn)
     }
 }
 
+/** Whether a drawn string holds @p part. */
+static bool drawn(const char *part)
+{
+    for (int i = 0; i < s_n; ++i) {
+        if (strstr(s_seen[i].text, part) != NULL) {
+            return true;
+        }
+    }
+    return false;
+}
+
 TEST_CASE(every_string_fits_at_the_ends_of_every_field)
 {
     dial_model_t m;
@@ -276,6 +287,21 @@ TEST_CASE(every_string_fits_at_the_ends_of_every_field)
         dial_model(&m, DM_WAITING, l);
         m.view.name = "DIAL-WWWWWWW";
         fits(&m, l, "long name waiting");
+        /* The switch-off without a panel, on every face without a link. */
+        static const int k_unlinked[] = { DM_BIND, DM_WAITING, DM_LINK_ENDED,
+                                          DM_TOUCH_SILENT };
+        for (unsigned i = 0; i < 4u; ++i) {
+            for (uint8_t secs = 1; secs <= 10u; ++secs) {
+                char want[16];
+                dial_model(&m, k_unlinked[i], l);
+                m.view.ready = false;
+                m.view.idle_secs = secs;
+                fits(&m, l, "off without a panel");
+                snprintf(want, sizeof want, l ? "AUS IN %us" : "OFF IN %us",
+                         (unsigned)secs);
+                CHECK(drawn(want));
+            }
+        }
         /* The switch-off: the blink's dark half with the longest name,
          * the choice with the focus on OFF and every count of seconds. */
         dial_model(&m, DM_OFF_WARN, l);
@@ -310,17 +336,6 @@ static void numbers_whole(const char *const *want, int n_want,
             }
         }
     }
-}
-
-/** Whether a drawn string holds @p part. */
-static bool drawn(const char *part)
-{
-    for (int i = 0; i < s_n; ++i) {
-        if (strstr(s_seen[i].text, part) != NULL) {
-            return true;
-        }
-    }
-    return false;
 }
 
 TEST_CASE(a_value_face_shows_no_number_in_part)

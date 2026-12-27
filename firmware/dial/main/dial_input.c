@@ -143,6 +143,8 @@ typedef struct {
     uint32_t  touch_poll_ms;     /**< the last touch read */
     dial_queue_t queue;          /**< gestures waiting for an EVENT */
     dial_touch_t touch;          /**< what the touch under way did */
+    bool      wake;              /**< the press or the finger of the start is
+                                      not up yet: it is nobody's */
     uint8_t   seq;               /**< the next EVENT's seq */
     bool      sent_any;          /**< an EVENT went since start */
     int16_t   sent_counter;      /**< the last EVENT's counter */
@@ -196,6 +198,8 @@ static atomic_bool s_touch_silent;
 static atomic_bool s_link_any;
 static atomic_uint_least32_t s_link_ms; /**< the last panel packet, ms */
 /** @} */
+/** @brief Turns and touches since the start (dial_input_acts()). */
+static atomic_uint_least32_t s_acts;
 /** @brief When a PRESS goes, dial_view_t of the panel's model. */
 static atomic_uint_least8_t s_view;
 
@@ -229,6 +233,11 @@ void dial_input_sound(bool on)
 bool dial_input_sound_on(void)
 {
     return atomic_load(&s_sound);
+}
+
+uint32_t dial_input_acts(void)
+{
+    return (uint32_t)atomic_load(&s_acts);
 }
 
 bool dial_input_touch_silent(void)
@@ -282,6 +291,7 @@ static void gesture_push(uint8_t g, uint8_t x, uint8_t y, bool stop)
  */
 static void turned(int32_t d, uint32_t now)
 {
+    atomic_fetch_add(&s_acts, 1u);
     if (atomic_load(&s_touch_silent)) {
         return;
     }
@@ -427,8 +437,8 @@ static void screen_button(uint32_t now)
     uint32_t id = 0u;
     const bool open = devota_offer(&id);
     /* While an update runs, its key takes the touch: no press may answer
-     * a hidden choice. */
-    const bool yield = devota_active();
+     * a hidden choice.  The finger that lay there at the start is no input. */
+    const bool yield = devota_active() || s_in.wake;
     bool empty = false;
     bool broken = false;
     if (now - s_in.touch_poll_ms >= TOUCH_MS) {
@@ -486,6 +496,7 @@ static void screen_button(uint32_t now)
         .local = yield || dial_button_local(BUTTON), .act = act,
     };
     button_acts(touch_down(&in), now);
+    s_in.wake = s_in.wake && !empty;
 }
 #else
 /** @brief The screen button: PRESS and HOLD for the panel, the
@@ -495,10 +506,11 @@ static void screen_button(uint32_t now)
 {
     unsigned act = 0u;
     (void)button_poll(&s_in.screen, now);
-    const bool yield = devota_active();
+    const bool yield = devota_active() || s_in.wake;
     if (yield) {
         /* The update's offer reads the screen button itself
-         * (dial_ble.c): its press must not answer a hidden choice. */
+         * (dial_ble.c): its press must not answer a hidden choice.  The
+         * press of WAKE that switched the Dial on is no input. */
         dial_button_yield(&s_in.button, s_in.screen.down, now);
     } else {
         act = dial_button_step(&s_in.button, s_in.screen.down,
@@ -511,6 +523,8 @@ static void screen_button(uint32_t now)
         .local = yield || dial_button_local(BUTTON), .act = act,
     };
     button_acts(touch_down(&in), now);
+    s_in.wake = s_in.wake
+                && (s_in.screen.down || gpio_get_level(DIAL_PIN_BTN) == 0);
 }
 
 /** @brief Read the touch controller every TOUCH_MS; a short touch that
@@ -888,6 +902,9 @@ static void input_task(void *arg)
         inject_poll(now);
 #endif
         screen_button(now);
+        if (s_in.screen.down || s_in.touch_down || s_in.stamp.down) {
+            atomic_fetch_add(&s_acts, 1u);
+        }
 #if !CONFIG_RCBENCH_DIAL_BOARD_K518
         (void)button_poll(&s_in.stamp, now);
         touch_poll(now);
@@ -925,6 +942,7 @@ static bool encoder_init(void)
 void dial_input_start(void)
 {
     memset(&s_in, 0, sizeof s_in);
+    s_in.wake = true;
     dk518_still_init(&s_in.still);
     dk518_key_init(&s_in.key);
     dk518_glass_init(&s_in.glass);
@@ -1008,6 +1026,7 @@ void dial_input_start(void)
         .pull_up_en = GPIO_PULLUP_ENABLE,
     };
     memset(&s_in, 0, sizeof s_in);
+    s_in.wake = true;
     dial_button_init(&s_in.button);
     s_in.screen.pin = DIAL_PIN_BTN;
     s_in.stamp.pin = DIAL_PIN_STAMP_BTN;

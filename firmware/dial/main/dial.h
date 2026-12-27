@@ -239,6 +239,11 @@ bool dial_input_offer_key(uint32_t *offer);
  */
 void dial_input_offer_shown(bool shown, uint32_t offer);
 
+/** @brief Turns and touches since the start, for the switch-off without a
+ *         panel (dial_idle.h).  @return the count; it moves on while a finger or
+ *         a button is down */
+uint32_t dial_input_acts(void);
+
 /** @brief Whether the Dial clicks per detent.  Default ON; the panel's
  *         SCREEN flag and the console's `sound` set it. @param on ON */
 void dial_input_sound(bool on);

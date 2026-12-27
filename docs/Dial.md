@@ -464,6 +464,29 @@ second hint line counts those seconds down. `OFF` drives GPIO46 low, and on
 the cell the power drops. On USB the Dial stays on after `OFF` and shows
 its faces again. `KEEP ON` returns to the faces.
 
+### Without a panel
+
+A Dial without a connection to a panel switches itself off after 120s
+(120,000ms), as `OFF` does. A bound panel makes no difference. On the last
+10s the face counts: `OFF IN 10s` to `OFF IN 1s`.
+
+| What | The 120s |
+| --- | --- |
+| a connection, and its end | start anew |
+| a turn, a touch, a press | start anew; they do not run while the finger or the button is down |
+| an update, its question, the switch-off's warning or choice | do not run |
+| a USB host on the USB-C socket | do not run: a sleeping ESP32-S3 leaves the bus and can be neither flashed nor read |
+| a charger | run |
+
+A turn wakes the K518. A press of WAKE switches the M5 Dial on. The Dial
+starts, keeps its bound panel and advertises. The turn moves nothing on the
+panel, and the press or the finger of the start is no input until it is up.
+The M5 Dial has no switch for USB power: on a charger it stays on, and the
+120s run anew. A bench that was ARMED at the loss is SAFE 119s before
+([Safety](#safety)).
+
+### During the warning and the choice
+
 While the warning or the choice is up, a turn clicks but leaves EVENT's
 counter alone, and no PRESS and no HOLD goes to the panel. A press that
 starts in the choice stays the choice's until it is up, even past 5s and

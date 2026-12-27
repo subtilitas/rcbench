@@ -358,6 +358,7 @@ foreach(suite
     dial_ctl
     dial_face
     dial_fit
+    dial_idle
     dial_motor
     dial_nav
     dial_nav_hold

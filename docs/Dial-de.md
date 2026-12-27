@@ -489,6 +489,30 @@ Bildschirmtaste; die zweite Hinweiszeile zählt diese Sekunden herunter.
 bleibt das Dial nach `AUS` an und zeigt wieder seine Faces. `AN LASSEN`
 kehrt zu den Faces zurück.
 
+### Ohne Panel
+
+Ein Dial ohne Verbindung zu einem Panel schaltet sich nach 120s (120.000ms)
+selbst aus, wie mit `AUS`. Ein gebundenes Panel ändert daran nichts. In den
+letzten 10s zählt das Face: `AUS IN 10s` bis `AUS IN 1s`.
+
+| Was | Die 120s |
+| --- | --- |
+| eine Verbindung und ihr Ende | beginnen neu |
+| eine Drehung, eine Berührung, ein Druck | beginnen neu; sie laufen nicht, solange der Finger oder die Taste unten ist |
+| ein Update, seine Frage, die Warnung oder die Wahl beim Ausschalten | laufen nicht |
+| ein USB-Host an der USB-C-Buchse | laufen nicht: Ein schlafender ESP32-S3 verlässt den Bus und lässt sich weder flashen noch auslesen |
+| ein Ladegerät | laufen |
+
+Ein Dreh weckt den K518. Ein Druck auf WAKE schaltet das M5 Dial ein. Das
+Dial startet, behält sein gebundenes Panel und sendet Advertising. Der Dreh
+bewegt am Panel nichts, und der Druck oder der Finger des Starts ist keine
+Eingabe, bis er oben ist. Das M5 Dial hat keinen Schalter für die
+USB-Versorgung: An einem Ladegerät bleibt es an, und die 120s beginnen neu.
+Ein Prüfstand, der beim Verlust auf ARMED war, ist 119s davor SAFE
+([Sicherheit](#sicherheit)).
+
+### Während der Warnung und der Wahl
+
 Solange die Warnung oder die Wahl steht, klickt eine Drehung, lässt aber
 den Zähler im EVENT unverändert, und kein PRESS und kein HOLD geht an das
 Panel. Ein Druck, der in der Wahl beginnt, gehört der Wahl, bis die Taste
