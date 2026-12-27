@@ -18,6 +18,7 @@ void dial_touch_reset(dial_touch_t *t)
 unsigned dial_touch_step(dial_touch_t *t, const dial_touch_in_t *in)
 {
     unsigned act = in->act;
+    t->turned = t->turned || (t->sent && in->turned);
     if (t->stopped || (t->sent && in->view == DIAL_VIEW_LIFT)) {
         act &= ~DIAL_BTN_PRESS;
     }
@@ -30,8 +31,9 @@ unsigned dial_touch_step(dial_touch_t *t, const dial_touch_in_t *in)
     }
     if (!t->down) {
         /* A finger read again goes on with the touch it was, or, with none
-         * known, starts one. */
-        if (!in->broken) {
+         * known, starts one.  After a detent it is a new one: the knob may
+         * have turned the throttle up under the failed reads. */
+        if (!in->broken || t->turned) {
             dial_touch_reset(t);
         }
         t->down = true;
@@ -73,6 +75,11 @@ dial_view_t dial_view(const dk_face_t *f)
     return armed ? DIAL_VIEW_STOP : DIAL_VIEW_MAYBE;
 }
 
+dial_view_t dial_view_now(dial_view_t view, bool open)
+{
+    return !open && view == DIAL_VIEW_MAYBE ? DIAL_VIEW_STOP : view;
+}
+
 /**
  * @brief Take gesture @p i out.
  * @param q the queue
@@ -108,6 +115,15 @@ void dial_queue_sent(dial_queue_t *q)
 {
     if (q->n > 0u) {
         take_out(q, 0u);
+    }
+}
+
+void dial_queue_view(dial_queue_t *q, dial_view_t view)
+{
+    for (unsigned i = q->n; view == DIAL_VIEW_LIFT && i-- > 0u;) {
+        if (q->g[i].stop && q->g[i].gesture == DK_G_PRESS) {
+            take_out(q, i);
+        }
     }
 }
 

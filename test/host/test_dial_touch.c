@@ -34,6 +34,7 @@ typedef struct {
     uint32_t      now;   /**< the clock, started near its wrap */
     uint8_t       view;  /**< dial_view_t */
     bool          yield; /**< an update runs */
+    bool          turned; /**< a detent before the next step */
     bool          offer; /**< its question stands, on the display */
     int           cue;   /**< cues */
     int           stop;  /**< PRESS as a stop */
@@ -62,7 +63,9 @@ static void start(dial_t *d, bool k518, dial_view_t view)
  *         button down for DK518_READ_DOWN @param x its column */
 static void step(dial_t *d, dk518_read_t r, uint16_t x)
 {
-    dial_touch_in_t in = { .view = d->view, .local = d->yield };
+    dial_touch_in_t in = { .view = d->view, .local = d->yield,
+                           .turned = d->turned };
+    d->turned = false;
     if (d->k518) {
         dk518_still_out_t o;
         if (dk518_glass_read(&d->g, r, x, 180u, d->now)) {
@@ -275,18 +278,28 @@ TEST_CASE(a_cancelled_glass_neither_takes_the_stop_back_nor_repeats_it)
     down(&d, 50u);
     CHECK_EQ(d.stop, 3);
     CHECK_EQ(d.cue, 3);
+    /* The same, with the throttle turned up under the failures: 0% again. */
+    up(&d, 100u);
+    down(&d, 50u);
+    CHECK_EQ(d.stop, 4);
+    run(&d, DK518_READ_FAIL, 0u, 120u);
+    d.turned = true;
+    run(&d, DK518_READ_FAIL, 0u, 100u);
+    down(&d, 50u);
+    CHECK_EQ(d.stop, 5);
+    CHECK_EQ(d.cue, 5);
     /* An outage with nothing on the glass gives nothing. */
     up(&d, 100u);
     run(&d, DK518_READ_FAIL, 0u, 300u);
     up(&d, 100u);
-    CHECK_EQ(d.stop, 3);
-    CHECK_EQ(d.cue, 3);
+    CHECK_EQ(d.stop, 5);
+    CHECK_EQ(d.cue, 5);
     /* The second finger under the first one's touch. */
     down(&d, 50u);
     run(&d, DK518_READ_FAIL, 0u, 300u);
     down(&d, 50u);
-    CHECK_EQ(d.stop, 4);
-    CHECK_EQ(d.cue, 4);
+    CHECK_EQ(d.stop, 6);
+    CHECK_EQ(d.cue, 6);
 }
 
 /* A touch that answers the update's question is felt; one from before it,
@@ -411,6 +424,26 @@ TEST_CASE(a_stop_waits_for_the_link_until_the_panel_has_lost_it)
     CHECK_EQ(q.n, 0u);
 }
 
+/* Known to be on another screen, a waiting 0% is nobody's; a HOLD goes. */
+TEST_CASE(a_waiting_stop_goes_to_no_other_screen)
+{
+    dial_queue_t q;
+    memset(&q, 0, sizeof q);
+    add(&q, DK_G_PRESS, true, 0u);
+    add(&q, DK_G_HOLD, true, 1u);
+    add(&q, DK_G_PRESS, false, 2u);
+    dial_queue_view(&q, DIAL_VIEW_STOP);
+    dial_queue_view(&q, DIAL_VIEW_MAYBE);
+    CHECK_EQ(q.n, 3u);
+    dial_queue_view(&q, DIAL_VIEW_LIFT);
+    CHECK_EQ(q.n, 2u);
+    CHECK_EQ(q.g[0].gesture, DK_G_HOLD);
+    CHECK_EQ(q.g[1].gesture, DK_G_PRESS);
+    CHECK_EQ(dial_view_now(DIAL_VIEW_LIFT, false), DIAL_VIEW_LIFT);
+    CHECK_EQ(dial_view_now(DIAL_VIEW_MAYBE, false), DIAL_VIEW_STOP);
+    CHECK_EQ(dial_view_now(DIAL_VIEW_MAYBE, true), DIAL_VIEW_MAYBE);
+}
+
 TEST_CASE(a_full_queue_makes_room_for_a_stop)
 {
     dial_queue_t q;
@@ -443,6 +476,7 @@ int main(void)
     RUN(the_choice_keeps_its_press);
     RUN(the_view_stops_where_the_model_does_not_say_otherwise);
     RUN(a_stop_waits_for_the_link_until_the_panel_has_lost_it);
+    RUN(a_waiting_stop_goes_to_no_other_screen);
     RUN(a_full_queue_makes_room_for_a_stop);
     return test_summary("dial_touch");
 }

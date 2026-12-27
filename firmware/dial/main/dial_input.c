@@ -143,6 +143,7 @@ typedef struct {
     uint32_t  touch_poll_ms;     /**< the last touch read */
     dial_queue_t queue;          /**< gestures waiting for an EVENT */
     dial_touch_t touch;          /**< what the touch under way did */
+    int16_t   touch_counter;     /**< the counter at the last touch_down() */
     bool      wake;              /**< the press or the finger of the start is
                                       not up yet: it is nobody's */
     uint8_t   seq;               /**< the next EVENT's seq */
@@ -356,7 +357,10 @@ static unsigned touch_down(dial_touch_in_t *in)
         in->panel = false;
         in->local = true;
     }
-    in->view = link_open() ? atomic_load(&s_view) : (uint8_t)DIAL_VIEW_STOP;
+    in->view = (uint8_t)dial_view_now((dial_view_t)atomic_load(&s_view),
+                                      link_open());
+    in->turned = s_in.counter != s_in.touch_counter;
+    s_in.touch_counter = s_in.counter;
     return dial_touch_step(&s_in.touch, in);
 }
 
@@ -635,6 +639,7 @@ static void send_poll(uint32_t now)
     bool changed;
     const bool open = link_open();
     dial_queue_age(&s_in.queue, open, now);
+    dial_queue_view(&s_in.queue, (dial_view_t)atomic_load(&s_view));
     /* A stop that waits for the link asks for no EVENT until it is back. */
     const dial_gest_t *g = open ? dial_queue_front(&s_in.queue) : NULL;
     e.buttons = (uint8_t)((s_in.screen.down ? DK_BTN_SCREEN : 0u)

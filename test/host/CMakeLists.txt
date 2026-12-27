@@ -362,6 +362,7 @@ foreach(suite
     dial_motor
     dial_nav
     dial_nav_hold
+    dial_runs
     dial_servo
     dial_stream
     dial_touch

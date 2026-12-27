@@ -12,7 +12,8 @@
  *   It goes at the touch-down, so a finger that slides off, or one the
  *   touch controller loses, does not take it back; the lift then sends no
  *   second one.  dial_view() tells from the panel's packets when:
- *   DIAL_VIEW_STOP while the screen or ARMED is not known, too.  On MOTOR &
+ *   DIAL_VIEW_STOP while the screen or ARMED is not known, too.  With the
+ *   link lost the last screen known stands (dial_view_now()).  On MOTOR &
  *   ESC read as SAFE an ARM may be on its way: the PRESS goes at the
  *   touch-down as well, again as soon as ARMED is read under the finger,
  *   and without that also at the lift, unless the panel has left the
@@ -23,7 +24,11 @@
  * A gesture leaves the queue only once an EVENT took it.  A stop, that is
  * this PRESS or a HOLD, waits through a full radio buffer and a lost link
  * for DK_LOST_MS (1,000ms); by then the panel has had no EVENT for that
- * long, which is LOST: an ARMED bench is SAFE.
+ * long, which is LOST: an ARMED bench is SAFE.  The PRESS of a touch-down is
+ * a stop and nothing else: once another screen than MOTOR & ESC is known, a
+ * waiting one is dropped (dial_queue_view()), so it moves no servo and
+ * selects nothing.  What is left is the time a SCREEN packet takes: a PRESS
+ * that goes before the Dial has read the panel's new screen acts there.
  *
  * Pure C: no clock read, no I/O; the host suite runs the same code.
  *
@@ -62,6 +67,7 @@ typedef struct {
     bool felt;    /**< its cue went */
     bool sent;    /**< a PRESS went at its touch-down */
     bool stopped; /**< and as a stop: none goes at the lift */
+    bool turned;  /**< a detent came after the PRESS */
 } dial_touch_t;
 
 /** @brief One step's inputs of dial_touch_step(). */
@@ -71,6 +77,7 @@ typedef struct {
                           its finger is read again after them */
     bool     empty;  /**< a read found the glass empty: a finger read
                           after later failures is another touch */
+    bool     turned; /**< a detent since the last step */
     bool     counts; /**< it can become a gesture, a key or an answer; read
                           at the touch-down */
     bool     panel;  /**< its gestures go to the panel; read at the
@@ -95,12 +102,21 @@ void dial_touch_reset(dial_touch_t *t);
 unsigned dial_touch_step(dial_touch_t *t, const dial_touch_in_t *in);
 
 /**
- * @brief When a PRESS goes, from the model the panel's packets built.  The
- *        caller takes DIAL_VIEW_STOP while the link is lost.
+ * @brief When a PRESS goes, from the model the panel's packets built.
  * @param f the model
  * @return the view
  */
 dial_view_t dial_view(const dk_face_t *f);
+
+/**
+ * @brief The view with the link's state: with no EVENT going, ARMED may
+ *        have changed unseen, so DIAL_VIEW_MAYBE is DIAL_VIEW_STOP; another
+ *        screen stays DIAL_VIEW_LIFT.
+ * @param view the last dial_view()
+ * @param open EVENTs go
+ * @return the view for dial_touch_step()
+ */
+dial_view_t dial_view_now(dial_view_t view, bool open);
 
 /** @brief Gestures that can wait for an EVENT. */
 #define DIAL_QUEUE_MAX 4u
@@ -138,6 +154,15 @@ const dial_gest_t *dial_queue_front(const dial_queue_t *q);
 
 /** @brief An EVENT took the oldest gesture.  @param q the queue */
 void dial_queue_sent(dial_queue_t *q);
+
+/**
+ * @brief Drop each waiting PRESS of a touch-down when the panel shows
+ *        another screen than MOTOR & ESC.  Call it before
+ *        dial_queue_front().
+ * @param q    the queue
+ * @param view the view now
+ */
+void dial_queue_view(dial_queue_t *q, dial_view_t view);
 
 /**
  * @brief Drop what waited too long: a stop after DK_LOST_MS, any other

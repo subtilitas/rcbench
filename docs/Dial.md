@@ -347,7 +347,9 @@ panel applies them ([The panel](#the-panel)):
   nothing on the panel.
 - A 0% or a HOLD stays in the Dial until an EVENT took it: a radio buffer
   that is full delays it, and the next EVENT, 5ms later, carries it. It waits up to
-  1,000ms for a lost link. After 1,000ms without an EVENT the panel has
+  1,000ms for a lost link. A waiting 0% is dropped once the Dial reads another
+  screen, so it is never a CENTER or a SELECT there. A press within the
+  time a changed screen needs to reach the Dial acts on the new one. After 1,000ms without an EVENT the panel has
   switched an ARMED bench SAFE.
 - A 1s hold of the screen button ends a servo test, a LIMIT RUN and a
   RUDDER AUTO run in every phase, also while the run holds the bench SAFE
