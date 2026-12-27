@@ -814,7 +814,7 @@ TEST_CASE(a_write_that_waits_for_the_card_says_so)
     CHECK_EQ(esc_wire_panel_model()->f.rd.flags & LINK_EW_F_WRITING, 0);
     draw();
     CHECK(has(lines_band(), UI_C_WARN));
-    CHECK(has(esc_wire_panel_action_rect(0), UI_C_DANGER));
+    CHECK(has(esc_wire_panel_action_rect(0), UI_C_DANGER_FILL));
     g_card_wait = false;
     bench_run(5000u);
     CHECK_EQ(esc.am[0x11], 0u);
