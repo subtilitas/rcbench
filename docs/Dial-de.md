@@ -504,7 +504,7 @@ letzten 10s zählt das Face: `AUS IN 10s` bis `AUS IN 1s`.
 | eine Verbindung und ihr Ende | beginnen neu |
 | eine Drehung, eine Berührung, ein Druck | beginnen neu; sie laufen nicht, solange der Finger oder die Taste unten ist |
 | ein Update, seine Frage, die Warnung oder die Wahl beim Ausschalten | laufen nicht |
-| ein USB-Host an der USB-C-Buchse | laufen nicht: Ein schlafender ESP32-S3 verlässt den Bus und lässt sich weder flashen noch auslesen |
+| ein USB-Host an der USB-C-Buchse | laufen nicht: Ein schlafendes Dial verlässt den Bus und lässt sich weder flashen noch auslesen |
 | ein neues Image, das noch keine Verbindung hatte ([Update](#update-über-bluetooth-le)) | laufen nicht: Der nächste Start brächte das Image davor zurück |
 | ein Ladegerät | laufen |
 

@@ -479,7 +479,7 @@ A Dial without a connection to a panel switches itself off after 120s
 | a connection, and its end | start anew |
 | a turn, a touch, a press | start anew; they do not run while the finger or the button is down |
 | an update, its question, the switch-off's warning or choice | do not run |
-| a USB host on the USB-C socket | do not run: a sleeping ESP32-S3 leaves the bus and can be neither flashed nor read |
+| a USB host on the USB-C socket | do not run: a sleeping Dial leaves the bus and can be neither flashed nor read |
 | a new image that has had no connection yet ([Update](#update-over-bluetooth-le)) | do not run: its next start would bring the image before it back |
 | a charger | run |
 
