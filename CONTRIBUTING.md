@@ -588,6 +588,25 @@ def read_baseline(path):
     """
 ```
 
+TypeScript and JavaScript of the web apps (`configurator/`, `flasher/`,
+`viewer/`, `inlay/`, `web/`) open with a comment of 3 words or more that says
+what the file holds. Each exported function, constant, type, interface, class
+and enum outside `test/` and `e2e/` has a `/** */` block that says what it is
+or does, with the unit and the limits where it has any. A block that repeats
+the name ("The limit." above `LIMIT`), says "we" or tells a history does not
+count.
+
+```ts
+/** The pulse width a channel drives, in microseconds: 500 to 2500. */
+export function clamp(us: number): number {
+```
+
+C and C++ files of `test/host/` open with the file block of the C files above:
+`@file`, and a `@brief` that names the behavior or the module the file tests,
+or what the helper holds. Shell scripts, CMake files and the workflows open
+with a comment of 3 words or more that says what the file does: after the
+shebang and the licence line in a script, after `name:` in a workflow.
+
 Two checks hold the rule. They apply to new and touched code and list
 the gaps of the rest of the tree, so an old gap does not fail a pull
 request and a new one does.
@@ -624,8 +643,15 @@ request and a new one does.
   Python file passes every D rule: a missing or malformed docstring is an
   error, and no file is excused.
 
-Two more checks keep the comments true to the tree. Both run in CI beside
+Three more checks keep the comments true to the tree. All run in CI beside
 `doc_check.py`.
+
+- `tools/check_file_comments.py --check` holds the files of the paragraphs
+  above that C and Python do not hold: the opening comment of a TypeScript,
+  JavaScript, host-test, shell, CMake or workflow file and the `/** */` block
+  of each web export. `tools/check_file_comments_baseline.txt` lists the
+  findings that stand; a finding outside it fails, and so does a line that no
+  finding matches, so the list only shrinks.
 
 - `tools/check_comment_refs.py --check` fails on a comment that names a
   test (`test_nui`), a call (`sbus_counts()`), a type (`fw_up_state_t`) or

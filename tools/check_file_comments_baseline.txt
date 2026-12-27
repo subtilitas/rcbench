@@ -1,0 +1,1489 @@
+# The findings of tools/check_file_comments.py that stand in the tree.
+# The list only shrinks: fix a file, run --update.
+configurator/contract.ts	export	Catalogue
+configurator/contract.ts	export	Check
+configurator/contract.ts	export	Cond
+configurator/contract.ts	export	FunctionId
+configurator/contract.ts	export	Lang
+configurator/contract.ts	export	OptionKey
+configurator/contract.ts	export	Options
+configurator/contract.ts	export	Pad
+configurator/contract.ts	export	PartId
+configurator/contract.ts	export	Pin
+configurator/contract.ts	export	PinChoice
+configurator/contract.ts	export	PinDefault
+configurator/contract.ts	export	PinId
+configurator/contract.ts	export	Reason
+configurator/contract.ts	export	Release
+configurator/contract.ts	export	ResolvedFunction
+configurator/contract.ts	export	ResolvedOption
+configurator/contract.ts	export	ResolvedPart
+configurator/contract.ts	export	Route
+configurator/contract.ts	export	Rule
+configurator/contract.ts	export	Selection
+configurator/contract.ts	export	Setup
+configurator/contract.ts	export	SignalClass
+configurator/contract.ts	export	Src
+configurator/contract.ts	export	Stage
+configurator/contract.ts	export	Text
+configurator/contract.ts	export	Unknown
+configurator/contract.ts	export	Wire
+configurator/core/catalogue.ts	export	CATALOGUE
+configurator/core/help.ts	export	FUNCTION_HELP
+configurator/core/panel_words.ts	export	DE
+configurator/core/panel_words.ts	export	EN
+configurator/core/resolve.ts	export	DEFAULT_OPTIONS
+configurator/core/resolve.ts	export	OPTION_KEYS
+configurator/core/resolve.ts	export	resolve
+configurator/core/sim.ts	export	SIM_WIRINGS
+configurator/core/sim.ts	export	sameSim
+configurator/core/tools/check.ts	export	BANNED_WORDS
+configurator/core/tools/check.ts	export	Finding
+configurator/core/tools/check.ts	export	FirmwarePad
+configurator/core/tools/check.ts	export	FirmwarePin
+configurator/core/tools/check.ts	export	LANE_MAX
+configurator/core/tools/check.ts	export	RELEASE_TAG
+configurator/core/tools/check.ts	export	Report
+configurator/core/tools/check.ts	export	SrcResult
+configurator/core/tools/check.ts	export	checkAll
+configurator/core/tools/check.ts	export	checkBuy
+configurator/core/tools/check.ts	export	checkCounts
+configurator/core/tools/check.ts	export	checkEnds
+configurator/core/tools/check.ts	export	checkFunctions
+configurator/core/tools/check.ts	export	checkIds
+configurator/core/tools/check.ts	export	checkPins
+configurator/core/tools/check.ts	export	checkRefs
+configurator/core/tools/check.ts	export	checkRoutes
+configurator/core/tools/check.ts	export	checkTexts
+configurator/core/tools/coverage.ts	export	BEGIN
+configurator/core/tools/coverage.ts	export	END
+configurator/core/tools/coverage.ts	export	FileCoverage
+configurator/core/tools/pictures.ts	export	checkPictures
+configurator/drawings/check.ts	export	Finding
+configurator/drawings/check.ts	export	FindingId
+configurator/drawings/cli.ts	export	ANCHORS_FILE
+configurator/drawings/cli.ts	export	readFiles
+configurator/drawings/generate.ts	export	Anchors
+configurator/drawings/generate.ts	export	DrawingRecord
+configurator/drawings/generate.ts	export	LANGS
+configurator/drawings/generate.ts	export	Output
+configurator/drawings/lib.ts	export	Dwg
+configurator/drawings/lib.ts	export	DwgInit
+configurator/drawings/lib.ts	export	FONT
+configurator/drawings/lib.ts	export	INK
+configurator/drawings/lib.ts	export	PcbColour
+configurator/drawings/lib.ts	export	SILK
+configurator/drawings/lib.ts	export	Side
+configurator/drawings/lib.ts	export	TextOpt
+configurator/drawings/lib.ts	export	esc
+configurator/drawings/panel.ts	export	PanelDrawing
+configurator/drawings/panel.ts	export	PanelPad
+configurator/drawings/panel.ts	export	PanelPadKind
+configurator/drawings/panel.ts	export	across
+configurator/drawings/parts.ts	export	LIST
+configurator/drawings/parts.ts	export	StripRow
+configurator/drawings/test/check.test.ts	opening	
+configurator/drawings/test/cli.test.ts	opening	
+configurator/drawings/test/generate.test.ts	opening	
+configurator/drawings/test/panel.test.ts	opening	
+configurator/drawings/test/wires.test.ts	opening	
+configurator/drawings/wires.ts	export	PALETTE
+configurator/e2e/matrix/corpus.spec.ts	wording	
+configurator/playwright.config.ts	opening	
+configurator/src/diagram/anchors.ts	export	ANCHORS
+configurator/src/diagram/export.ts	export	BOARD
+configurator/src/diagram/export.ts	export	EDGE_INK
+configurator/src/diagram/export.ts	export	PAPER
+configurator/src/diagram/layout.ts	export	Columns
+configurator/src/diagram/layout.ts	export	Placement
+configurator/src/diagram/picture.ts	export	BAND_FILL
+configurator/src/diagram/route.ts	export	Diagram
+configurator/src/diagram/route.ts	export	Pt
+configurator/src/diagram/route.ts	export	diagramOf
+configurator/src/diagram/scene.ts	export	ScenePart
+configurator/src/diagram/scene.ts	export	sceneOf
+configurator/src/diagram/view.ts	export	Size
+configurator/src/diagram/view.ts	export	ViewT
+configurator/src/diagram/view.ts	export	fit
+configurator/src/diagram/view.ts	export	pan
+configurator/src/diagram/view.ts	export	transformOf
+configurator/src/draw/layout.ts	export	Geometry
+configurator/src/draw/layout.ts	export	Layout
+configurator/src/draw/layout.ts	export	ModuleBox
+configurator/src/draw/layout.ts	export	PadBox
+configurator/src/draw/layout.ts	export	Pill
+configurator/src/draw/layout.ts	export	PinBox
+configurator/src/draw/layout.ts	export	Pt
+configurator/src/draw/layout.ts	export	WirePath
+configurator/src/draw/layout.ts	export	layout
+configurator/src/draw/svg.ts	export	render
+configurator/src/export/build.ts	export	ExportInput
+configurator/src/export/build.ts	export	Exported
+configurator/src/export/build.ts	export	buildPdf
+configurator/src/export/css.ts	export	Decls
+configurator/src/export/css.ts	export	parseCss
+configurator/src/export/diagram.ts	export	Diagram
+configurator/src/export/font.ts	export	Font
+configurator/src/export/font.ts	export	FontError
+configurator/src/export/font.ts	export	Fonts
+configurator/src/export/font.ts	export	use
+configurator/src/export/layout.ts	export	Entry
+configurator/src/export/layout.ts	export	Laid
+configurator/src/export/layout.ts	export	LayoutError
+configurator/src/export/layout.ts	export	MARGIN
+configurator/src/export/layout.ts	export	PAGE
+configurator/src/export/layout.ts	export	layoutDoc
+configurator/src/export/model.ts	export	Block
+configurator/src/export/model.ts	export	Doc
+configurator/src/export/model.ts	export	LegendEntry
+configurator/src/export/model.ts	export	Row
+configurator/src/export/model.ts	export	Run
+configurator/src/export/model.ts	export	SECTION_ORDER
+configurator/src/export/model.ts	export	Section
+configurator/src/export/model.ts	export	SectionId
+configurator/src/export/model.ts	export	documentModel
+configurator/src/export/pdf.ts	export	Link
+configurator/src/export/pdf.ts	export	Meta
+configurator/src/export/pdf.ts	export	PageSpec
+configurator/src/export/pdf.ts	export	deflate
+configurator/src/export/setup-pdf.ts	export	SetupPdf
+configurator/src/export/setup-pdf.ts	export	setupPdf
+configurator/src/export/svg.ts	export	Painted
+configurator/src/export/svg.ts	export	PaintedBox
+configurator/src/export/svg.ts	export	PaintedText
+configurator/src/export/svg.ts	export	SvgError
+configurator/src/export/svg.ts	export	paintSvg
+configurator/src/export/svg.ts	export	parseXml
+configurator/src/export/text.ts	export	PDF_STRINGS
+configurator/src/export/text.ts	export	PdfKey
+configurator/src/export/text.ts	export	lineWords
+configurator/src/export/text.ts	export	p
+configurator/src/hash.ts	export	HASH_VERSION
+configurator/src/hash.ts	export	Parsed
+configurator/src/hash.ts	export	parseHash
+configurator/src/i18n.ts	export	Key
+configurator/src/i18n.ts	export	LEGEND
+configurator/src/i18n.ts	export	RELEASE
+configurator/src/i18n.ts	export	STRINGS
+configurator/src/names.ts	export	NameCtx
+configurator/src/names.ts	export	endName
+configurator/src/store.ts	export	STORE_KEY
+configurator/src/store.ts	export	STORE_VERSION
+configurator/src/store.ts	export	Stored
+configurator/src/view/buy.ts	export	BuyLine
+configurator/src/view/buy.ts	filler	qtyText
+configurator/src/view/chooser.ts	export	VARIANTS
+configurator/src/view/chooser.ts	export	View
+configurator/src/view/chooser.ts	export	chooser
+configurator/src/view/order.ts	export	OrderStage
+configurator/src/view/result.ts	export	Notice
+configurator/src/view/result.ts	export	result
+configurator/src/view/sim.ts	export	SimText
+configurator/src/view/table.ts	export	wiresTable
+configurator/test/hash.test.ts	opening	
+configurator/test/i18n.test.ts	opening	
+configurator/test/layout.test.ts	opening	
+configurator/test/panel-words.test.ts	opening	
+configurator/test/pictures.test.ts	opening	
+configurator/test/store.test.ts	opening	
+configurator/test/view.test.ts	opening	
+configurator/vite.config.ts	opening	
+firmware/panel/components/board/CMakeLists.txt	opening	
+firmware/panel/components/can_twai/CMakeLists.txt	opening	
+firmware/panel/components/settings_nvs/CMakeLists.txt	opening	
+firmware/panel/components/storage/CMakeLists.txt	opening	
+flasher/playwright.config.ts	opening	
+flasher/src/actions.ts	export	connectSerial
+flasher/src/actions.ts	export	connectUsb
+flasher/src/actions.ts	export	dropConn
+flasher/src/actions.ts	export	enterBootsel
+flasher/src/actions.ts	export	failNote
+flasher/src/actions.ts	export	imageVerdict
+flasher/src/actions.ts	export	isLoad
+flasher/src/actions.ts	export	keptText
+flasher/src/advanced.ts	export	ta
+flasher/src/boards.ts	export	Board
+flasher/src/boards.ts	export	CHIPS
+flasher/src/boards.ts	export	Chip
+flasher/src/boards.ts	export	EspImageInfo
+flasher/src/boards.ts	export	ImageVerdict
+flasher/src/boards.ts	export	Link
+flasher/src/boards.ts	export	boardById
+flasher/src/boards.ts	export	chipLabel
+flasher/src/boards.ts	export	linkOf
+flasher/src/bootsel.ts	export	MAGIC_BAUD
+flasher/src/digest.ts	export	sha256Hex
+flasher/src/esp.ts	export	EspSession
+flasher/src/esp.ts	export	EspStep
+flasher/src/esp.ts	export	ROM_BAUD
+flasher/src/i18n.ts	export	Key
+flasher/src/i18n.ts	export	hasKey
+flasher/src/i18n.ts	export	strings
+flasher/src/i18n_adv.ts	export	AdvKey
+flasher/src/i18n_adv.ts	export	advStrings
+flasher/src/installed.ts	export	APP_DESC_MAGIC
+flasher/src/installed.ts	export	ROLE_MAGIC
+flasher/src/installed.ts	export	ROLE_OFFSET
+flasher/src/installed.ts	export	Unknown
+flasher/src/installed.ts	export	Verdict
+flasher/src/installed_read.ts	export	InstKey
+flasher/src/installed_read.ts	export	instStrings
+flasher/src/manifest.ts	export	FORMAT
+flasher/src/manifest.ts	export	ImageEntry
+flasher/src/manifest.ts	export	Kind
+flasher/src/manifest.ts	export	Manifest
+flasher/src/manifest.ts	export	ManifestError
+flasher/src/manifest.ts	export	ReleaseEntry
+flasher/src/panel_words.ts	export	DE
+flasher/src/panel_words.ts	export	EN
+flasher/src/partitions.ts	export	KeepRefusal
+flasher/src/partitions.ts	export	Partition
+flasher/src/partitions.ts	export	PlanVerdict
+flasher/src/partitions.ts	export	SECTOR
+flasher/src/partitions.ts	export	TABLE_MAX
+flasher/src/partitions.ts	export	TYPE_APP
+flasher/src/partitions.ts	export	TYPE_BOOTLOADER
+flasher/src/partitions.ts	export	TYPE_DATA
+flasher/src/partitions.ts	export	TYPE_TABLE
+flasher/src/partitions.ts	export	Table
+flasher/src/partitions.ts	export	WritePlan
+flasher/src/partitions.ts	export	hex
+flasher/src/picoboot.ts	export	CMD
+flasher/src/picoboot.ts	export	CmdStatus
+flasher/src/picoboot.ts	export	Command
+flasher/src/picoboot.ts	export	EXCLUSIVE
+flasher/src/picoboot.ts	export	FLASH_PAGE
+flasher/src/picoboot.ts	export	FLASH_SECTOR
+flasher/src/picoboot.ts	export	GET_INFO_SYS
+flasher/src/picoboot.ts	export	GET_INFO_UF2_TARGET_PARTITION
+flasher/src/picoboot.ts	export	IF_CMD_STATUS
+flasher/src/picoboot.ts	export	PICOBOOT_MAGIC
+flasher/src/picoboot.ts	export	REBOOT2_TYPE_NORMAL
+flasher/src/picoboot.ts	export	RP2350_BOOT_PID
+flasher/src/picoboot.ts	export	RPI_VENDOR_ID
+flasher/src/picoboot.ts	export	STATUS_NAMES
+flasher/src/picoboot.ts	export	TargetPartition
+flasher/src/picoboot.ts	export	argsExclusive
+flasher/src/picoboot.ts	export	argsRange
+flasher/src/picoboot.ts	export	argsReboot2
+flasher/src/picoboot.ts	export	statusName
+flasher/src/release.ts	export	ReleaseChoice
+flasher/src/release_key.ts	export	RELEASE_KEY_PEM
+flasher/src/rp2350.ts	export	EraseRange
+flasher/src/rp2350.ts	export	Progress
+flasher/src/rp2350.ts	export	Rp2350Step
+flasher/src/state.ts	export	Conn
+flasher/src/state.ts	export	Img
+flasher/src/state.ts	export	errText
+flasher/src/state.ts	export	esc
+flasher/src/state.ts	export	fmtBytes
+flasher/src/state.ts	export	hasSerial
+flasher/src/state.ts	export	hasUsb
+flasher/src/state.ts	export	log
+flasher/src/state.ts	export	st
+flasher/src/state.ts	export	tr
+flasher/src/tasks.ts	export	Source
+flasher/src/tasks.ts	export	Task
+flasher/src/tasks.ts	export	TaskId
+flasher/src/uf2.ts	export	FLAG_FAMILY_ID_PRESENT
+flasher/src/uf2.ts	export	FLAG_NOT_MAIN_FLASH
+flasher/src/uf2.ts	export	FLASH_BASE
+flasher/src/uf2.ts	export	UF2_BLOCK
+flasher/src/uf2.ts	export	UF2_PAYLOAD
+flasher/src/uf2.ts	export	Uf2ErrorCode
+flasher/src/uf2.ts	export	Uf2Image
+flasher/src/views.ts	export	renderFooter
+flasher/src/views.ts	export	renderNote
+flasher/src/wizard.ts	export	Block
+flasher/src/wizard.ts	export	Gate
+flasher/src/wizard.ts	export	Move
+flasher/src/wizard.ts	export	Step
+flasher/src/wizard.ts	export	Wiz
+flasher/test/boards.test.ts	opening	
+flasher/test/digest.test.ts	opening	
+flasher/test/esp.test.ts	opening	
+flasher/test/i18n.test.ts	opening	
+flasher/test/installed.test.ts	opening	
+flasher/test/manifest.test.ts	opening	
+flasher/test/partitions.test.ts	opening	
+flasher/test/picoboot.test.ts	opening	
+flasher/test/release.test.ts	opening	
+flasher/test/rp2350.test.ts	opening	
+flasher/test/signature.test.ts	opening	
+flasher/test/tasks.test.ts	opening	
+flasher/test/uf2.test.ts	opening	
+flasher/test/wizard.test.ts	opening	
+flasher/tools/size.ts	export	INITIAL_BUDGET
+flasher/tools/size.ts	export	TOTAL_BUDGET
+flasher/vite.config.ts	opening	
+inlay/playwright.config.ts	opening	
+inlay/src/catalogue.ts	export	CATALOGUE
+inlay/src/catalogue.ts	export	CatalogueElement
+inlay/src/catalogue.ts	export	CatalogueFile
+inlay/src/catalogue.ts	export	FREE_KINDS
+inlay/src/catalogue.ts	export	FreeKind
+inlay/src/catalogue.ts	export	find
+inlay/src/catalogue.ts	export	isFree
+inlay/src/catalogue.ts	export	outlineOf
+inlay/src/checks.ts	export	Issue
+inlay/src/checks.ts	export	Placed
+inlay/src/checks.ts	export	checkLayout
+inlay/src/design.ts	export	faces
+inlay/src/design.ts	export	layoutIssues
+inlay/src/design.ts	export	pockets
+inlay/src/design.ts	export	stepFile
+inlay/src/design.ts	export	stlFile
+inlay/src/fingers.ts	export	FINGER
+inlay/src/geom.ts	export	Box
+inlay/src/geom.ts	export	Poly
+inlay/src/geom.ts	export	Pt
+inlay/src/geom.ts	export	bounds
+inlay/src/geom.ts	export	pointSegment
+inlay/src/geom.ts	export	rectangle
+inlay/src/geom.ts	export	segmentSegment
+inlay/src/i18n.ts	export	ALL_KEYS
+inlay/src/i18n.ts	export	Key
+inlay/src/i18n.ts	export	strings
+inlay/src/label.ts	export	PlanLabel
+inlay/src/scene.ts	export	Item
+inlay/src/scene.ts	export	Scene
+inlay/src/scene.ts	export	TRAY_GAP
+inlay/src/scene.ts	export	TRAY_PAD
+inlay/src/solid.ts	export	Pocket
+inlay/src/solid.ts	export	Tri
+inlay/src/solid.ts	export	V3
+inlay/src/state.ts	export	Elem
+inlay/src/state.ts	export	KINDS
+inlay/src/state.ts	export	LIMITS
+inlay/src/state.ts	export	MAX_ELEMENTS
+inlay/src/state.ts	export	State
+inlay/src/state.ts	export	clamp
+inlay/src/state.ts	export	defaultState
+inlay/src/state.ts	export	heightOf
+inlay/src/state.ts	export	inBox
+inlay/src/state.ts	export	maxDepth
+inlay/src/state.ts	export	newElem
+inlay/src/state.ts	wording	Decoded
+inlay/src/state.ts	wording	decodeDesign
+inlay/src/step.ts	export	StepOptions
+inlay/src/view.ts	export	Cam
+inlay/src/view.ts	export	MIN_TARGET
+inlay/src/view.ts	export	Target
+inlay/src/view.ts	export	ZOOM_MAX
+inlay/src/view.ts	export	ZOOM_MIN
+inlay/test/checks.test.ts	opening	
+inlay/test/fingers.test.ts	opening	
+inlay/test/i18n.test.ts	opening	
+inlay/test/scene.test.ts	opening	
+inlay/test/solid.test.ts	opening	
+inlay/test/spot.test.ts	opening	
+inlay/test/state.test.ts	opening	
+inlay/test/triangulate.test.ts	opening	
+inlay/test/view.test.ts	opening	
+inlay/tools/size.ts	export	INITIAL_BUDGET
+inlay/tools/size.ts	export	TOTAL_BUDGET
+inlay/vite.config.ts	opening	
+test/host/adxl_synth.h	opening	
+test/host/ang_rig.h	opening	
+test/host/bal_rig.h	opening	
+test/host/bench_frame.c	opening	
+test/host/bench_pair_rig.h	opening	
+test/host/ble_capture.h	opening	
+test/host/ble_sim.h	opening	
+test/host/bui_scenes.h	opening	
+test/host/dial_rig.h	opening	
+test/host/drawing_fixture.h	opening	
+test/host/esc_link_rig.h	opening	
+test/host/esc_parse_dump.c	opening	
+test/host/esc_port_rig.h	opening	
+test/host/esc_stick_rig.h	opening	
+test/host/esc_wire_rig.h	opening	
+test/host/escwire_headers.cpp	opening	
+test/host/ew_file_rig.h	opening	
+test/host/ew_pio_model.h	opening	
+test/host/ew_sim.h	opening	
+test/host/ew_sim_text.h	opening	
+test/host/fake_ina.h	opening	
+test/host/fake_pico/ew_line.pio.h	opening	
+test/host/fake_pico/fake_pico.h	opening	
+test/host/fake_pico/hardware/clocks.h	opening	
+test/host/fake_pico/hardware/dma.h	opening	
+test/host/fake_pico/hardware/gpio.h	opening	
+test/host/fake_pico/hardware/pio.h	opening	
+test/host/fake_pico/hardware/timer.h	opening	
+test/host/fake_pico/pico.h	opening	
+test/host/fake_pico_dshot/dshot.pio.h	opening	
+test/host/fake_pico_dshot/fake_pico_dshot.h	opening	
+test/host/fake_pico_dshot/hardware/gpio.h	opening	
+test/host/fake_pico_dshot/hardware/pio.h	opening	
+test/host/fake_pico_dshot/hardware/structs/io_bank0.h	opening	
+test/host/fake_pico_hitec/fake_pico_hitec.h	opening	
+test/host/fake_pico_hitec/hardware/clocks.h	opening	
+test/host/fake_pico_hitec/hardware/dma.h	opening	
+test/host/fake_pico_hitec/hardware/gpio.h	opening	
+test/host/fake_pico_hitec/hardware/pio.h	opening	
+test/host/fake_pico_hitec/hardware/structs/io_bank0.h	opening	
+test/host/fake_pico_hitec/hardware/structs/pads_bank0.h	opening	
+test/host/fake_pico_hitec/hardware/timer.h	opening	
+test/host/fake_pico_hitec/hitec_line.pio.h	opening	
+test/host/fake_pico_hitec/pico.h	opening	
+test/host/fake_pico_rxu/fake_pico_rxu.h	opening	
+test/host/fake_pico_rxu/hardware/clocks.h	opening	
+test/host/fake_pico_rxu/hardware/dma.h	opening	
+test/host/fake_pico_rxu/hardware/gpio.h	opening	
+test/host/fake_pico_rxu/hardware/pio.h	opening	
+test/host/fake_pico_rxu/hardware/structs/timer.h	opening	
+test/host/fake_pico_rxu/hardware/timer.h	opening	
+test/host/fake_pico_rxu/pico.h	opening	
+test/host/fake_pico_rxu/rxu_fake_impl.h	opening	
+test/host/fake_pico_rxu/rxu_line.pio.h	opening	
+test/host/fake_pico_sbus/fake_pico_sbus.h	opening	
+test/host/fake_pico_sbus/hardware/dma.h	opening	
+test/host/fake_pico_sbus/hardware/gpio.h	opening	
+test/host/fake_pico_sbus/hardware/pio.h	opening	
+test/host/fake_pico_sbus/hardware/timer.h	opening	
+test/host/fake_pico_sbus/sbus_tx.pio.h	opening	
+test/host/fake_strip_hw.c	opening	
+test/host/fake_strip_hw.h	opening	
+test/host/fatfs/freertos/FreeRTOS.h	opening	
+test/host/fatfs/freertos/semphr.h	opening	
+test/host/fatfs/sdkconfig.h	opening	
+test/host/fw_fixture.h	opening	
+test/host/greatest.h	opening	
+test/host/guard_canvas.h	opening	
+test/host/hc05_rig.h	opening	
+test/host/hc05_sim.h	opening	
+test/host/hitec_headers.cpp	opening	
+test/host/hitec_limit_panel_rig.h	opening	
+test/host/hitec_limrun_rig.h	opening	
+test/host/hitec_link_rig.h	opening	
+test/host/hitec_panel_rig.h	opening	
+test/host/hitec_pio_model.h	opening	
+test/host/hitec_port_rig.h	opening	
+test/host/hitec_prog_rig.h	opening	
+test/host/hitec_reg_fix.h	opening	
+test/host/hitec_session_rig.h	opening	
+test/host/hitec_sim.h	opening	
+test/host/hold_flash.h	opening	
+test/host/hub_rig.h	opening	
+test/host/i2c_txq_headers.cpp	opening	
+test/host/i2c_txq_model.c	opening	
+test/host/i2c_txq_model.h	opening	
+test/host/i2c_txq_rig.h	opening	
+test/host/imu_rig.h	opening	
+test/host/iomcu_pins_check.h	opening	
+test/host/iomcu_rig.c	opening	
+test/host/kst_fake_card.h	opening	
+test/host/kst_headers.cpp	opening	
+test/host/kst_panel_rig.h	opening	
+test/host/kst_prog_fix.h	opening	
+test/host/kst_rig.h	opening	
+test/host/kst_sim.h	opening	
+test/host/la_sr_rd.h	opening	
+test/host/link_window.h	opening	
+test/host/logfile_rig.h	opening	
+test/host/nc_stub/driver/gpio.h	opening	
+test/host/nc_stub/driver/i2c_master.h	opening	
+test/host/nc_stub/esp_adc/adc_cali.h	opening	
+test/host/nc_stub/esp_adc/adc_cali_scheme.h	opening	
+test/host/nc_stub/esp_adc/adc_oneshot.h	opening	
+test/host/nc_stub/esp_attr.h	opening	
+test/host/nc_stub/esp_console.h	opening	
+test/host/nc_stub/esp_log.h	opening	
+test/host/nc_stub/esp_system.h	opening	
+test/host/nc_stub/freertos/FreeRTOS.h	opening	
+test/host/nc_stub/freertos/queue.h	opening	
+test/host/nc_stub/freertos/semphr.h	opening	
+test/host/nc_stub/freertos/task.h	opening	
+test/host/nc_stub/host/ble_hs.h	opening	
+test/host/nc_touch_check.h	opening	
+test/host/node_stub/driver/i2c_types.h	opening	
+test/host/node_stub/esp_log.h	opening	
+test/host/node_stub/freertos/FreeRTOS.h	opening	
+test/host/node_stub/freertos/queue.h	opening	
+test/host/node_stub/freertos/task.h	opening	
+test/host/node_stub/sdkconfig.h	opening	
+test/host/nvs_stub/esp_log.h	opening	
+test/host/nvs_stub/nvs.h	opening	
+test/host/nvs_stub/nvs_flash.h	opening	
+test/host/out_sbus_fake.c	opening	
+test/host/out_sbus_fake.h	opening	
+test/host/oy_pio_model.h	opening	
+test/host/oy_sim.h	opening	
+test/host/panel_stub/control_aim.h	opening	
+test/host/panel_stub/esp_err.h	opening	
+test/host/panel_stub/esp_timer.h	opening	
+test/host/panel_stub/freertos/semphr.h	opening	
+test/host/panel_stub/panel_arm_stub.c	opening	
+test/host/panel_stub/panel_prog_stub.c	opening	
+test/host/panel_stub/panel_supply_stub.c	opening	
+test/host/pico_stub/hardware/gpio.h	opening	
+test/host/pico_stub/pico/stdlib.h	opening	
+test/host/pico_stub/pico/time.h	opening	
+test/host/plane_card_rig.h	opening	
+test/host/plane_fat_rig.h	opening	
+test/host/plane_rig.h	opening	
+test/host/plane_screen_rig.h	opening	
+test/host/pnode_rig.h	opening	
+test/host/prn_parse_dump.c	opening	
+test/host/prog5v_page_rig.h	opening	
+test/host/prog_rail_rig.h	opening	
+test/host/render_screen.c	opening	
+test/host/rio_esc_rig.h	opening	
+test/host/rio_prog_rig.h	opening	
+test/host/rsn9_fake.h	opening	
+test/host/rsn9_prog_rig.h	opening	
+test/host/rx_auto_rig.h	opening	
+test/host/rx_frame_dev.h	opening	
+test/host/rx_link_rig.h	opening	
+test/host/rx_pass_rig.h	opening	
+test/host/rx_pass_tap.h	opening	
+test/host/rx_port_rig.h	opening	
+test/host/rxu_pio_model.h	opening	
+test/host/sbk_card_rig.h	opening	
+test/host/sense_chain.h	opening	
+test/host/sense_i2c_stub/hardware/sync.h	opening	
+test/host/sense_i2c_stub/pico/stdlib.h	opening	
+test/host/sense_link_fix.h	opening	
+test/host/sense_trace_gen.c	opening	
+test/host/sense_trace_replay.c	opening	
+test/host/sense_trace_rig.h	opening	
+test/host/sense_txq_rig.h	opening	
+test/host/servo_bench_rig.h	opening	
+test/host/servo_limrun_rig.h	opening	
+test/host/servo_rauto_kst_rig.h	opening	
+test/host/servo_rauto_rig.h	opening	
+test/host/servo_rig.h	opening	
+test/host/servo_test_rig.h	opening	
+test/host/servo_test_win_rig.h	opening	
+test/host/settings_rig.h	opening	
+test/host/sign_vectors.h	opening	
+test/host/sprog_rig.h	opening	
+test/host/srv_rig.h	opening	
+test/host/stick_rig.h	opening	
+test/host/storage_stub/diskio_impl.h	opening	
+test/host/storage_stub/diskio_sdmmc.h	opening	
+test/host/storage_stub/esp_check.h	opening	
+test/host/storage_stub/esp_err.h	opening	
+test/host/storage_stub/esp_fake.h	opening	
+test/host/storage_stub/esp_heap_caps.h	opening	
+test/host/storage_stub/esp_log.h	opening	
+test/host/storage_stub/esp_vfs_fat.h	opening	
+test/host/storage_stub/ff.h	opening	
+test/host/storage_stub/freertos/FreeRTOS.h	opening	
+test/host/storage_stub/freertos/semphr.h	opening	
+test/host/storage_stub/sdmmc_cmd.h	opening	
+test/host/storage_stub/storage_fake.c	opening	
+test/host/storage_stub/storage_fake.h	opening	
+test/host/stub/c6zero/sdkconfig.h	opening	
+test/host/stub/es3c28p/sdkconfig.h	opening	
+test/host/stub/es3c28p_srv/sdkconfig.h	opening	
+test/host/stub/k518/sdkconfig.h	opening	
+test/host/stub/ws169/sdkconfig.h	opening	
+test/host/stub/ws185/sdkconfig.h	opening	
+test/host/supply_cycle_rig.h	opening	
+test/host/test_acc_cal.c	opening	
+test/host/test_action_fill.c	opening	
+test/host/test_adxl345.c	opening	
+test/host/test_analyser.c	opening	
+test/host/test_analyser_lanes.c	opening	
+test/host/test_analyser_map.c	opening	
+test/host/test_analyser_pass.c	opening	
+test/host/test_analyser_pass_arm.c	opening	
+test/host/test_analyser_pass_gaps.c	opening	
+test/host/test_analyser_raw.c	opening	
+test/host/test_analyser_supply.c	opening	
+test/host/test_ang_node.c	opening	
+test/host/test_ang_source.c	opening	
+test/host/test_arming.c	opening	
+test/host/test_arming_owner.c	opening	
+test/host/test_art_fetch.c	opening	
+test/host/test_art_store.c	opening	
+test/host/test_as5600.c	opening	
+test/host/test_bal_bind.c	opening	
+test/host/test_bal_cfg.c	opening	
+test/host/test_bal_ctl.c	opening	
+test/host/test_balance.c	opening	
+test/host/test_band_rxpwm.c	opening	
+test/host/test_band_supply.c	opening	
+test/host/test_base_sha256.c	opening	
+test/host/test_bench.c	opening	
+test/host/test_bench_loss.c	opening	
+test/host/test_bench_pair.c	opening	
+test/host/test_bench_pair_acts.c	opening	
+test/host/test_bench_pair_halts.c	opening	
+test/host/test_bind_link.c	opening	
+test/host/test_bleuart.c	opening	
+test/host/test_bleuart_adv.c	opening	
+test/host/test_bleuart_backoff.c	opening	
+test/host/test_bleuart_fair.c	opening	
+test/host/test_bleuart_hub.c	opening	
+test/host/test_bleuart_link.c	opening	
+test/host/test_bleuart_profile.c	opening	
+test/host/test_board_ask.c	opening	
+test/host/test_board_drawing.c	opening	
+test/host/test_board_fix.c	opening	
+test/host/test_board_fix_rsn.c	opening	
+test/host/test_board_fix_rsn9.c	opening	
+test/host/test_boot_diag.c	opening	
+test/host/test_busfault_screen.c	opening	
+test/host/test_can_selftest.c	opening	
+test/host/test_can_timing.c	opening	
+test/host/test_can_txq.c	opening	
+test/host/test_can_watch.c	opening	
+test/host/test_card_tree.c	opening	
+test/host/test_carrier_rev_pins.c	opening	
+test/host/test_chip_gate.c	opening	
+test/host/test_cmd_judge.c	opening	
+test/host/test_cmd_queue.c	opening	
+test/host/test_console_tunnel.c	opening	
+test/host/test_coproc_update_screen.c	opening	
+test/host/test_copy_pick.c	opening	
+test/host/test_crsf.c	opening	
+test/host/test_cst816.c	opening	
+test/host/test_cu_carrier.c	opening	
+test/host/test_devimg.c	opening	
+test/host/test_devimg_board.c	opening	
+test/host/test_dial_batt.c	opening	
+test/host/test_dial_bind.c	opening	
+test/host/test_dial_button.c	opening	
+test/host/test_dial_ctl.c	opening	
+test/host/test_dial_face.c	opening	
+test/host/test_dial_fit.c	opening	
+test/host/test_dial_motor.c	opening	
+test/host/test_dial_servo.c	opening	
+test/host/test_dial_status.c	opening	
+test/host/test_dial_stream.c	opening	
+test/host/test_dialknob.c	opening	
+test/host/test_dialknob_face.c	opening	
+test/host/test_dialknob_golden.c	opening	
+test/host/test_dialknob_track.c	opening	
+test/host/test_dk518_boot.c	opening	
+test/host/test_dk518_face.c	opening	
+test/host/test_dk518_input.c	opening	
+test/host/test_dk518_scene.c	opening	
+test/host/test_dshot_cadence.c	opening	
+test/host/test_dshot_edt.c	opening	
+test/host/test_dshot_frame.c	opening	
+test/host/test_dshot_telem.c	opening	
+test/host/test_edge_ring.c	opening	
+test/host/test_endpoints_link.c	opening	
+test/host/test_error_remote.c	opening	
+test/host/test_error_sites.c	opening	
+test/host/test_error_steps.c	opening	
+test/host/test_error_stop.c	opening	
+test/host/test_esc_card.c	opening	
+test/host/test_esc_console.c	opening	
+test/host/test_esc_det.c	opening	
+test/host/test_esc_link.c	opening	
+test/host/test_esc_link_run.c	opening	
+test/host/test_esc_port.c	opening	
+test/host/test_esc_port_data.c	opening	
+test/host/test_esc_port_gate.c	opening	
+test/host/test_esc_port_stop.c	opening	
+test/host/test_esc_profiles.c	opening	
+test/host/test_esc_prog.c	opening	
+test/host/test_esc_stick.c	opening	
+test/host/test_esc_stick_entry.c	opening	
+test/host/test_esc_stick_hand.c	opening	
+test/host/test_esc_stick_marker.c	opening	
+test/host/test_esc_stick_profile_timing.c	opening	
+test/host/test_esc_stick_rules.c	opening	
+test/host/test_esc_stick_tap.c	opening	
+test/host/test_esc_wire_node.c	opening	
+test/host/test_esc_wire_panel.c	opening	
+test/host/test_esc_wire_press.c	opening	
+test/host/test_esc_wire_rows.c	opening	
+test/host/test_esc_wire_screens.c	opening	
+test/host/test_esc_wire_stages.c	opening	
+test/host/test_esc_wire_walk.c	opening	
+test/host/test_esc_wire_write.c	opening	
+test/host/test_ew_a.c	opening	
+test/host/test_ew_file.c	opening	
+test/host/test_ew_file_e32.c	opening	
+test/host/test_ew_file_load.c	opening	
+test/host/test_ew_guard.c	opening	
+test/host/test_ew_id.c	opening	
+test/host/test_ew_line.c	opening	
+test/host/test_ew_map.c	opening	
+test/host/test_ew_pio.c	opening	
+test/host/test_ew_session.c	opening	
+test/host/test_ew_session_text.c	opening	
+test/host/test_ew_session_write.c	opening	
+test/host/test_ew_text.c	opening	
+test/host/test_exbus.c	opening	
+test/host/test_fault_log.c	opening	
+test/host/test_flash_gate.c	opening	
+test/host/test_fm_name.c	opening	
+test/host/test_frame_watch.c	opening	
+test/host/test_frame_work.c	opening	
+test/host/test_ft5x06.c	opening	
+test/host/test_fuzz_engines.c	opening	
+test/host/test_fw_c6.c	opening	
+test/host/test_fw_cu.c	opening	
+test/host/test_fw_image.c	opening	
+test/host/test_fw_install.c	opening	
+test/host/test_fw_release.c	opening	
+test/host/test_fw_release_scan.c	opening	
+test/host/test_fw_run.c	opening	
+test/host/test_fw_slots.c	opening	
+test/host/test_fw_trial.c	opening	
+test/host/test_fw_upload.c	opening	
+test/host/test_fw_version_rc.c	opening	
+test/host/test_gfx.c	opening	
+test/host/test_gfx_clip.c	opening	
+test/host/test_gfx_damage.c	opening	
+test/host/test_gfx_ring.c	opening	
+test/host/test_gfx_subpixel.c	opening	
+test/host/test_gfx_turn.c	opening	
+test/host/test_hc05.c	opening	
+test/host/test_hc05_bind.c	opening	
+test/host/test_hc05_lines.c	opening	
+test/host/test_heartbeat.c	opening	
+test/host/test_hinge.c	opening	
+test/host/test_hitec_card.c	opening	
+test/host/test_hitec_card_run.c	opening	
+test/host/test_hitec_entry.c	opening	
+test/host/test_hitec_find.c	opening	
+test/host/test_hitec_line.c	opening	
+test/host/test_hitec_link.c	opening	
+test/host/test_hitec_link_loss.c	opening	
+test/host/test_hitec_link_run.c	opening	
+test/host/test_hitec_live.c	opening	
+test/host/test_hitec_move.c	opening	
+test/host/test_hitec_panel.c	opening	
+test/host/test_hitec_panel_file.c	opening	
+test/host/test_hitec_panel_find.c	opening	
+test/host/test_hitec_panel_move.c	opening	
+test/host/test_hitec_panel_node.c	opening	
+test/host/test_hitec_panel_run.c	opening	
+test/host/test_hitec_panel_states.c	opening	
+test/host/test_hitec_panel_stop_fingers.c	opening	
+test/host/test_hitec_panel_unit.c	opening	
+test/host/test_hitec_panel_write.c	opening	
+test/host/test_hitec_pio.c	opening	
+test/host/test_hitec_pio_answer.c	opening	
+test/host/test_hitec_port.c	opening	
+test/host/test_hitec_port_cut.c	opening	
+test/host/test_hitec_port_entry.c	opening	
+test/host/test_hitec_port_hold.c	opening	
+test/host/test_hitec_port_rx.c	opening	
+test/host/test_hitec_port_stop.c	opening	
+test/host/test_hitec_pre.c	opening	
+test/host/test_hitec_prog.c	opening	
+test/host/test_hitec_prog_backup.c	opening	
+test/host/test_hitec_prog_chain.c	opening	
+test/host/test_hitec_prog_codes.c	opening	
+test/host/test_hitec_prog_file.c	opening	
+test/host/test_hitec_prog_reread.c	opening	
+test/host/test_hitec_prog_run.c	opening	
+test/host/test_hitec_prog_safe.c	opening	
+test/host/test_hitec_prog_unit.c	opening	
+test/host/test_hitec_prog_write.c	opening	
+test/host/test_hitec_reg.c	opening	
+test/host/test_hitec_reg_plan.c	opening	
+test/host/test_hitec_rx_link.c	opening	
+test/host/test_hitec_session.c	opening	
+test/host/test_hitec_session_move.c	opening	
+test/host/test_hitec_session_write.c	opening	
+test/host/test_hitec_wire.c	opening	
+test/host/test_hold_button.c	opening	
+test/host/test_hold_flash.c	opening	
+test/host/test_hold_hint.c	opening	
+test/host/test_i2c_pair.c	opening	
+test/host/test_i2c_txq.c	opening	
+test/host/test_i2c_txq_calls.c	opening	
+test/host/test_i2c_txq_wire.c	opening	
+test/host/test_imu.c	opening	
+test/host/test_imu_angles.c	opening	
+test/host/test_imu_ctl.c	opening	
+test/host/test_imu_filter.c	opening	
+test/host/test_imu_pane.c	opening	
+test/host/test_imu_sensor.c	opening	
+test/host/test_ina228.c	opening	
+test/host/test_ina3221.c	opening	
+test/host/test_inj_emu.c	opening	
+test/host/test_inj_line_id.c	opening	
+test/host/test_inj_multi.c	opening	
+test/host/test_iomcu_pages.c	opening	
+test/host/test_iomcu_pages_rbmod.c	opening	
+test/host/test_iomcu_pins_gen.c	opening	
+test/host/test_iomcu_pins_rbmod.c	opening	
+test/host/test_iomcu_pins_rsn.c	opening	
+test/host/test_iomcu_pins_rsn9.c	opening	
+test/host/test_iomcu_ports.c	opening	
+test/host/test_iomcu_supply.c	opening	
+test/host/test_keypad.c	opening	
+test/host/test_knob.c	opening	
+test/host/test_kst_card.c	opening	
+test/host/test_kst_cycle_wait.c	opening	
+test/host/test_kst_file.c	opening	
+test/host/test_kst_link.c	opening	
+test/host/test_kst_panel_files.c	opening	
+test/host/test_kst_panel_limrun.c	opening	
+test/host/test_kst_panel_limrun_again.c	opening	
+test/host/test_kst_panel_nocard.c	opening	
+test/host/test_kst_panel_node.c	opening	
+test/host/test_kst_panel_orig.c	opening	
+test/host/test_kst_panel_ports.c	opening	
+test/host/test_kst_pio.c	opening	
+test/host/test_kst_plan.c	opening	
+test/host/test_kst_port.c	opening	
+test/host/test_kst_port_cut.c	opening	
+test/host/test_kst_prog.c	opening	
+test/host/test_kst_prog_card.c	opening	
+test/host/test_kst_prog_cycle.c	opening	
+test/host/test_kst_prog_gone.c	opening	
+test/host/test_kst_reg.c	opening	
+test/host/test_kst_session.c	opening	
+test/host/test_kst_wire.c	opening	
+test/host/test_la_cfg.c	opening	
+test/host/test_la_console.c	opening	
+test/host/test_la_fetch.c	opening	
+test/host/test_la_fmt_sr.c	opening	
+test/host/test_la_page.c	opening	
+test/host/test_la_page_run.c	opening	
+test/host/test_la_pio.c	opening	
+test/host/test_la_sr.c	opening	
+test/host/test_la_trig.c	opening	
+test/host/test_la_xfer.c	opening	
+test/host/test_ledstrip.c	opening	
+test/host/test_ledstrip_cap.c	opening	
+test/host/test_link_artxfer.c	opening	
+test/host/test_link_bringup.c	opening	
+test/host/test_link_can.c	opening	
+test/host/test_link_crc.c	opening	
+test/host/test_link_drawing.c	opening	
+test/host/test_link_loopback.c	opening	
+test/host/test_link_outage.c	opening	
+test/host/test_link_pages.c	opening	
+test/host/test_link_port_batch.c	opening	
+test/host/test_link_read_split.c	opening	
+test/host/test_link_reply_order.c	opening	
+test/host/test_link_update.c	opening	
+test/host/test_link_watchdog.c	opening	
+test/host/test_log_cadence.c	opening	
+test/host/test_log_cols.c	opening	
+test/host/test_log_csv.c	opening	
+test/host/test_log_name.c	opening	
+test/host/test_log_node_cols.c	opening	
+test/host/test_log_numbers.c	opening	
+test/host/test_log_open.c	opening	
+test/host/test_log_reader.c	opening	
+test/host/test_log_take.c	opening	
+test/host/test_log_throttle.c	opening	
+test/host/test_logwriter.c	opening	
+test/host/test_loop_watch.c	opening	
+test/host/test_mcp2515.c	opening	
+test/host/test_motor_arm.c	opening	
+test/host/test_motor_node_target.c	opening	
+test/host/test_motor_program.c	opening	
+test/host/test_motor_workbench.c	opening	
+test/host/test_nb_core.c	opening	
+test/host/test_nc_board_ws169.c	opening	
+test/host/test_nc_glue.c	opening	
+test/host/test_nc_link.c	opening	
+test/host/test_nc_touch_es3c28p.c	opening	
+test/host/test_nc_touch_k518.c	opening	
+test/host/test_nc_touch_ws169.c	opening	
+test/host/test_nc_touch_ws185.c	opening	
+test/host/test_ncore_latch.c	opening	
+test/host/test_ncore_led.c	opening	
+test/host/test_ncore_policy.c	opening	
+test/host/test_ncore_role.c	opening	
+test/host/test_ncore_store.c	opening	
+test/host/test_node_aface.c	opening	
+test/host/test_node_ang_policy.c	opening	
+test/host/test_node_ang_rcal.c	opening	
+test/host/test_node_balance.c	opening	
+test/host/test_node_bui.c	opening	
+test/host/test_node_bui_nav.c	opening	
+test/host/test_node_bui_redraw.c	opening	
+test/host/test_node_graph.c	opening	
+test/host/test_node_gview.c	opening	
+test/host/test_node_light.c	opening	
+test/host/test_node_motor.c	opening	
+test/host/test_node_policy.c	opening	
+test/host/test_node_pwr_sens.c	opening	
+test/host/test_node_role.c	opening	
+test/host/test_node_role_refused.c	opening	
+test/host/test_node_scan.c	opening	
+test/host/test_node_setup.c	opening	
+test/host/test_node_srv_ask.c	opening	
+test/host/test_node_srv_ble.c	opening	
+test/host/test_node_srv_bond.c	opening	
+test/host/test_node_srv_bscr.c	opening	
+test/host/test_node_srv_frame.c	opening	
+test/host/test_node_srv_grant.c	opening	
+test/host/test_node_srv_pump.c	opening	
+test/host/test_node_srv_role.c	opening	
+test/host/test_node_srv_stall.c	opening	
+test/host/test_node_srv_sub.c	opening	
+test/host/test_node_srv_thr.c	opening	
+test/host/test_node_srv_tun.c	opening	
+test/host/test_node_srv_view_run.c	opening	
+test/host/test_node_srv_win.c	opening	
+test/host/test_node_store.c	opening	
+test/host/test_node_strip.c	opening	
+test/host/test_node_temp.c	opening	
+test/host/test_node_vals.c	opening	
+test/host/test_node_view.c	opening	
+test/host/test_node_vmodel.c	opening	
+test/host/test_nui.c	opening	
+test/host/test_on_clear.c	opening	
+test/host/test_openyge_file.c	opening	
+test/host/test_openyge_frame.c	opening	
+test/host/test_openyge_guard.c	opening	
+test/host/test_openyge_map.c	opening	
+test/host/test_openyge_params.c	opening	
+test/host/test_openyge_pio.c	opening	
+test/host/test_openyge_session.c	opening	
+test/host/test_openyge_session_write.c	opening	
+test/host/test_openyge_status.c	opening	
+test/host/test_order_target.c	opening	
+test/host/test_out16.c	opening	
+test/host/test_out_copy.c	opening	
+test/host/test_out_dshot.c	opening	
+test/host/test_out_render.c	opening	
+test/host/test_out_store_run.c	opening	
+test/host/test_out_store_verify.c	opening	
+test/host/test_outbind.c	opening	
+test/host/test_outbind_take.c	opening	
+test/host/test_outputs.c	opening	
+test/host/test_outputs_fed.c	opening	
+test/host/test_outputs_hw.c	opening	
+test/host/test_outputs_hw_ports.c	opening	
+test/host/test_outputs_screen_copy.c	opening	
+test/host/test_outputs_screen_rx.c	opening	
+test/host/test_outstore.c	opening	
+test/host/test_outstore_range.c	opening	
+test/host/test_page_console.c	opening	
+test/host/test_pair_ways.c	opening	
+test/host/test_panel_arm_order.c	opening	
+test/host/test_panel_arm_say.c	opening	
+test/host/test_panel_control_settings.c	opening	
+test/host/test_panel_i2c.c	opening	
+test/host/test_panel_prog_order.c	opening	
+test/host/test_panel_snode.c	opening	
+test/host/test_panel_supply_say.c	opening	
+test/host/test_pass_decode.c	opening	
+test/host/test_pass_page.c	opening	
+test/host/test_pass_page_rsn9.c	opening	
+test/host/test_pass_pio.c	opening	
+test/host/test_pass_ring.c	opening	
+test/host/test_pass_stats.c	opening	
+test/host/test_pdmini.c	opening	
+test/host/test_perf_watch.c	opening	
+test/host/test_picker_screen_copy.c	opening	
+test/host/test_pinlist.c	opening	
+test/host/test_plane.c	opening	
+test/host/test_plane_art.c	opening	
+test/host/test_plane_batch.c	opening	
+test/host/test_plane_batch_end.c	opening	
+test/host/test_plane_batch_file.c	opening	
+test/host/test_plane_card.c	opening	
+test/host/test_plane_edit_page.c	opening	
+test/host/test_plane_file.c	opening	
+test/host/test_plane_run.c	opening	
+test/host/test_plane_screen.c	opening	
+test/host/test_plane_store.c	opening	
+test/host/test_plane_store_fat.c	opening	
+test/host/test_plane_store_move.c	opening	
+test/host/test_plane_sum.c	opening	
+test/host/test_pnode_bind.c	opening	
+test/host/test_pnode_cfg.c	opening	
+test/host/test_pnode_ctl.c	opening	
+test/host/test_pnode_meter.c	opening	
+test/host/test_pnode_shunt.c	opening	
+test/host/test_port_mail.c	opening	
+test/host/test_port_screens.c	opening	
+test/host/test_power_page.c	opening	
+test/host/test_ppm.c	opening	
+test/host/test_ppmin.c	opening	
+test/host/test_prn_fuzz.c	opening	
+test/host/test_prog5v_box.c	opening	
+test/host/test_prog5v_input.c	opening	
+test/host/test_prog5v_input_hitec.c	opening	
+test/host/test_prog5v_leave.c	opening	
+test/host/test_prog5v_leave_hitec.c	opening	
+test/host/test_prog5v_lost.c	opening	
+test/host/test_prog5v_wire.c	opening	
+test/host/test_prog_hold.c	opening	
+test/host/test_prog_link.c	opening	
+test/host/test_prog_link_ask.c	opening	
+test/host/test_prog_node.c	opening	
+test/host/test_prog_port.c	opening	
+test/host/test_prog_port_fn.c	opening	
+test/host/test_prog_rail.c	opening	
+test/host/test_prog_rail_bits.c	opening	
+test/host/test_prog_rail_esc.c	opening	
+test/host/test_prog_rail_hitec.c	opening	
+test/host/test_prog_rail_kst.c	opening	
+test/host/test_prog_rail_off.c	opening	
+test/host/test_prog_rail_pass.c	opening	
+test/host/test_prog_rail_yge.c	opening	
+test/host/test_prog_registry.c	opening	
+test/host/test_prog_supply.c	opening	
+test/host/test_prog_supply_link.c	opening	
+test/host/test_qmi8658.c	opening	
+test/host/test_rail_bind.c	opening	
+test/host/test_rcnode.c	opening	
+test/host/test_rcnode_ang.c	opening	
+test/host/test_rcnode_cfg.c	opening	
+test/host/test_rcnode_golden.c	opening	
+test/host/test_rcnode_srv.c	opening	
+test/host/test_rcnode_sub.c	opening	
+test/host/test_rcnode_tun.c	opening	
+test/host/test_repaint_parts.c	opening	
+test/host/test_report_lines.c	opening	
+test/host/test_report_steps.c	opening	
+test/host/test_reset_cause.c	opening	
+test/host/test_rio.c	opening	
+test/host/test_rio_bind.c	opening	
+test/host/test_rio_esc.c	opening	
+test/host/test_rio_esc_yge.c	opening	
+test/host/test_rio_prog.c	opening	
+test/host/test_rio_prog_hitec.c	opening	
+test/host/test_rnode_ctl.c	opening	
+test/host/test_rsn9_crit.c	opening	
+test/host/test_rsn9_glue.c	opening	
+test/host/test_rsn9_parts.c	opening	
+test/host/test_rsn9_portbits.c	opening	
+test/host/test_rsn9_power.c	opening	
+test/host/test_rsn9_prog.c	opening	
+test/host/test_rsn9_prog_esc.c	opening	
+test/host/test_rsn9_prog_off.c	opening	
+test/host/test_rsn9_prog_yge.c	opening	
+test/host/test_rsn9_rail.c	opening	
+test/host/test_rsn9_rail_test.c	opening	
+test/host/test_rsn_pio.c	opening	
+test/host/test_rsn_throttle.c	opening	
+test/host/test_rx_auto_pass.c	opening	
+test/host/test_rx_cancel.c	opening	
+test/host/test_rx_frames.c	opening	
+test/host/test_rx_frames_page.c	opening	
+test/host/test_rx_link.c	opening	
+test/host/test_rx_link_auto.c	opening	
+test/host/test_rx_link_buses.c	opening	
+test/host/test_rx_link_frames.c	opening	
+test/host/test_rx_link_ppm.c	opening	
+test/host/test_rx_link_rate.c	opening	
+test/host/test_rx_link_script.c	opening	
+test/host/test_rx_link_split.c	opening	
+test/host/test_rx_pass.c	opening	
+test/host/test_rx_pass_bound.c	opening	
+test/host/test_rx_pass_crsf.c	opening	
+test/host/test_rx_pass_crsf_link.c	opening	
+test/host/test_rx_pass_line.c	opening	
+test/host/test_rx_pass_link.c	opening	
+test/host/test_rx_pass_link_edges.c	opening	
+test/host/test_rx_pass_link_prop.c	opening	
+test/host/test_rx_pass_map.c	opening	
+test/host/test_rx_pass_page.c	opening	
+test/host/test_rx_pass_pio.c	opening	
+test/host/test_rx_pass_ppm.c	opening	
+test/host/test_rx_pass_ppm_line.c	opening	
+test/host/test_rx_pass_ppm_link.c	opening	
+test/host/test_rx_pass_scale.c	opening	
+test/host/test_rx_pass_servo.c	opening	
+test/host/test_rx_pass_shown.c	opening	
+test/host/test_rx_pass_sumd.c	opening	
+test/host/test_rx_pick.c	opening	
+test/host/test_rx_port.c	opening	
+test/host/test_rx_port_ppm.c	opening	
+test/host/test_rx_port_prop.c	opening	
+test/host/test_rx_port_yge.c	opening	
+test/host/test_rx_rate_shown.c	opening	
+test/host/test_rxbus.c	opening	
+test/host/test_rxbus_auto.c	opening	
+test/host/test_rxbus_ppm.c	opening	
+test/host/test_rxu_block.c	opening	
+test/host/test_rxu_burst.c	opening	
+test/host/test_rxu_cfg.c	opening	
+test/host/test_rxu_edge.c	opening	
+test/host/test_rxu_line.c	opening	
+test/host/test_rxu_pio.c	opening	
+test/host/test_rxu_ppm_pio.c	opening	
+test/host/test_rxu_ring.c	opening	
+test/host/test_safe_press.c	opening	
+test/host/test_safety_gate.c	opening	
+test/host/test_sbk_screen.c	opening	
+test/host/test_sbus.c	opening	
+test/host/test_sbus_copy.c	opening	
+test/host/test_sbus_line.c	opening	
+test/host/test_sbus_link.c	opening	
+test/host/test_sbus_out.c	opening	
+test/host/test_sbus_page.c	opening	
+test/host/test_sbus_pio.c	opening	
+test/host/test_sbus_servo.c	opening	
+test/host/test_self_goto.c	opening	
+test/host/test_sense_clip_alert.c	opening	
+test/host/test_sense_i228_setup.c	opening	
+test/host/test_sense_i2c.c	opening	
+test/host/test_sense_i2c_share.c	opening	
+test/host/test_sense_limit.c	opening	
+test/host/test_sense_link.c	opening	
+test/host/test_sense_link_view.c	opening	
+test/host/test_sense_map.c	opening	
+test/host/test_sense_map_link.c	opening	
+test/host/test_sense_page.c	opening	
+test/host/test_sense_parts.c	opening	
+test/host/test_sense_ro.c	opening	
+test/host/test_sense_sched.c	opening	
+test/host/test_sense_svc.c	opening	
+test/host/test_sense_trace.c	opening	
+test/host/test_sense_trace_feed.c	opening	
+test/host/test_sense_trace_lines.c	opening	
+test/host/test_sense_trace_next.c	opening	
+test/host/test_sense_trace_setup.c	opening	
+test/host/test_sense_txq.c	opening	
+test/host/test_sense_txq_svc.c	opening	
+test/host/test_sense_win_link.c	opening	
+test/host/test_sense_windows.c	opening	
+test/host/test_sensors_carrier.c	opening	
+test/host/test_sensors_pane.c	opening	
+test/host/test_servo_angle.c	opening	
+test/host/test_servo_angle_pick.c	opening	
+test/host/test_servo_angle_pick_node.c	opening	
+test/host/test_servo_arm.c	opening	
+test/host/test_servo_brownout.c	opening	
+test/host/test_servo_brownout_page.c	opening	
+test/host/test_servo_dial_runs.c	opening	
+test/host/test_servo_drag.c	opening	
+test/host/test_servo_drive_ready.c	opening	
+test/host/test_servo_end_ask.c	opening	
+test/host/test_servo_error_safe.c	opening	
+test/host/test_servo_fed_gate.c	opening	
+test/host/test_servo_fine.c	opening	
+test/host/test_servo_gap.c	opening	
+test/host/test_servo_limit.c	opening	
+test/host/test_servo_limit_hitec.c	opening	
+test/host/test_servo_limit_panel.c	opening	
+test/host/test_servo_limrun.c	opening	
+test/host/test_servo_limrun_abort.c	opening	
+test/host/test_servo_limrun_error.c	opening	
+test/host/test_servo_limrun_gaps.c	opening	
+test/host/test_servo_limrun_hitec.c	opening	
+test/host/test_servo_limrun_near.c	opening	
+test/host/test_servo_limrun_ramp.c	opening	
+test/host/test_servo_limrun_report.c	opening	
+test/host/test_servo_limrun_seq.c	opening	
+test/host/test_servo_link.c	opening	
+test/host/test_servo_link_bank.c	opening	
+test/host/test_servo_link_moved.c	opening	
+test/host/test_servo_link_restart.c	opening	
+test/host/test_servo_link_sbus.c	opening	
+test/host/test_servo_live_zero.c	opening	
+test/host/test_servo_move.c	opening	
+test/host/test_servo_node_source.c	opening	
+test/host/test_servo_order_at.c	opening	
+test/host/test_servo_orig.c	opening	
+test/host/test_servo_orig_rand.c	opening	
+test/host/test_servo_page.c	opening	
+test/host/test_servo_ramp.c	opening	
+test/host/test_servo_rauto.c	opening	
+test/host/test_servo_rauto_effect.c	opening	
+test/host/test_servo_rauto_filter.c	opening	
+test/host/test_servo_rauto_guard.c	opening	
+test/host/test_servo_rauto_hitec.c	opening	
+test/host/test_servo_rauto_kst.c	opening	
+test/host/test_servo_rauto_margin.c	opening	
+test/host/test_servo_rauto_ramp.c	opening	
+test/host/test_servo_rauto_search.c	opening	
+test/host/test_servo_rauto_seq.c	opening	
+test/host/test_servo_rauto_settle.c	opening	
+test/host/test_servo_rauto_verify.c	opening	
+test/host/test_servo_repaint.c	opening	
+test/host/test_servo_report_width.c	opening	
+test/host/test_servo_runlog.c	opening	
+test/host/test_servo_runlog_cols.c	opening	
+test/host/test_servo_sbus.c	opening	
+test/host/test_servo_settings.c	opening	
+test/host/test_servo_settle.c	opening	
+test/host/test_servo_source.c	opening	
+test/host/test_servo_store.c	opening	
+test/host/test_servo_sweep.c	opening	
+test/host/test_servo_sync.c	opening	
+test/host/test_servo_take.c	opening	
+test/host/test_servo_test.c	opening	
+test/host/test_servo_test_enc.c	opening	
+test/host/test_servo_test_judge.c	opening	
+test/host/test_servo_test_panel.c	opening	
+test/host/test_servo_test_replay.c	opening	
+test/host/test_servo_test_win.c	opening	
+test/host/test_servo_test_win_chain.c	opening	
+test/host/test_servo_test_win_read.c	opening	
+test/host/test_servo_workbench.c	opening	
+test/host/test_settings.c	opening	
+test/host/test_settings_backup.c	opening	
+test/host/test_settings_carrier.c	opening	
+test/host/test_settings_file.c	opening	
+test/host/test_settings_folders.c	opening	
+test/host/test_settings_gesture.c	opening	
+test/host/test_settings_leave.c	opening	
+test/host/test_settings_panes.c	opening	
+test/host/test_settings_pins_hub.c	opening	
+test/host/test_settings_sbus.c	opening	
+test/host/test_settings_screen.c	opening	
+test/host/test_settings_sensors.c	opening	
+test/host/test_sprog.c	opening	
+test/host/test_sprog_draw.c	opening	
+test/host/test_sprog_page.c	opening	
+test/host/test_srv_bond.c	opening	
+test/host/test_srv_node.c	opening	
+test/host/test_srv_node_bond.c	opening	
+test/host/test_srv_node_off.c	opening	
+test/host/test_srv_node_tun.c	opening	
+test/host/test_srv_node_win.c	opening	
+test/host/test_srv_pair.c	opening	
+test/host/test_srv_thr.c	opening	
+test/host/test_srv_tun.c	opening	
+test/host/test_srv_win.c	opening	
+test/host/test_srv_win_page.c	opening	
+test/host/test_start_clear.c	opening	
+test/host/test_start_reason.c	opening	
+test/host/test_storage.c	opening	
+test/host/test_storage_swap.c	opening	
+test/host/test_sumd.c	opening	
+test/host/test_supply.c	opening	
+test/host/test_supply_boot.c	opening	
+test/host/test_supply_cycle_esc.c	opening	
+test/host/test_supply_cycle_hitec.c	opening	
+test/host/test_supply_cycle_kst.c	opening	
+test/host/test_supply_cycle_yge.c	opening	
+test/host/test_supply_hold.c	opening	
+test/host/test_supply_keep.c	opening	
+test/host/test_supply_link.c	opening	
+test/host/test_supply_link_again.c	opening	
+test/host/test_supply_page.c	opening	
+test/host/test_supply_refused.c	opening	
+test/host/test_tca9554.c	opening	
+test/host/test_text.c	opening	
+test/host/test_text_buf.c	opening	
+test/host/test_text_hl.c	opening	
+test/host/test_text_hl_limrun.c	opening	
+test/host/test_tmp1075.c	opening	
+test/host/test_tone.c	opening	
+test/host/test_tone_link.c	opening	
+test/host/test_tone_page.c	opening	
+test/host/test_tone_pio.c	opening	
+test/host/test_tone_svc.c	opening	
+test/host/test_touch_hold.c	opening	
+test/host/test_touch_loss.c	opening	
+test/host/test_touch_map.c	opening	
+test/host/test_touch_merge.c	opening	
+test/host/test_touch_merge_multi.c	opening	
+test/host/test_tps55285_codec.c	opening	
+test/host/test_tps55285_target.c	opening	
+test/host/test_ui_wrap.c	opening	
+test/host/test_upd_c6.c	opening	
+test/host/test_upd_coproc.c	opening	
+test/host/test_upd_dev.c	opening	
+test/host/test_upd_run.c	opening	
+test/host/test_upd_screen.c	opening	
+test/host/test_upd_settings.c	opening	
+test/host/test_upd_single.c	opening	
+test/host/test_upd_wiz_view.c	opening	
+test/host/test_upd_wizard.c	opening	
+test/host/test_upd_wizard_map.c	opening	
+test/host/test_value_state.c	opening	
+test/host/test_vibe.c	opening	
+test/host/test_vibe_clock.c	opening	
+test/host/test_vibe_dig.c	opening	
+test/host/test_vibe_frame.c	opening	
+test/host/test_vibe_peak.c	opening	
+test/host/test_vibe_solve.c	opening	
+test/host/test_vibe_three.c	opening	
+test/host/test_wa_edit.c	opening	
+test/host/test_wa_fetch.c	opening	
+test/host/test_wa_fetch_channel.c	opening	
+test/host/test_wa_fetch_dev.c	opening	
+test/host/test_wa_fetch_size.c	opening	
+test/host/test_wa_fetch_task.c	opening	
+test/host/test_wa_guard.c	opening	
+test/host/test_wa_hl.c	opening	
+test/host/test_wa_mdns.c	opening	
+test/host/test_wa_page.c	opening	
+test/host/test_wa_read.c	opening	
+test/host/test_wa_scan.c	opening	
+test/host/test_wa_send.c	opening	
+test/host/test_wa_session.c	opening	
+test/host/test_wa_text.c	opening	
+test/host/test_wa_walk.c	opening	
+test/host/test_wa_zip.c	opening	
+test/host/test_wall_clock.c	opening	
+test/host/test_widgets.c	opening	
+test/host/test_wifi_screen.c	opening	
+test/host/test_wire_set.c	opening	
+test/host/test_wireless_ang.c	opening	
+test/host/test_wireless_bal.c	opening	
+test/host/test_wireless_imu.c	opening	
+test/host/test_wireless_pane.c	opening	
+test/host/test_wireless_pnode.c	opening	
+test/host/test_wireless_pnode_cfg.c	opening	
+test/host/test_wireless_role.c	opening	
+test/host/test_wireless_srv.c	opening	
+test/host/test_witmotion.c	opening	
+test/host/test_wl_search.c	opening	
+test/host/test_workbench.c	opening	
+test/host/test_yge_card.c	opening	
+test/host/test_yge_console.c	opening	
+test/host/test_yge_link.c	opening	
+test/host/test_yge_link_fetch.c	opening	
+test/host/test_yge_panel.c	opening	
+test/host/test_yge_panel_node.c	opening	
+test/host/test_yge_panel_screens.c	opening	
+test/host/test_yge_panel_stages.c	opening	
+test/host/test_yge_panel_write.c	opening	
+test/host/test_yge_port.c	opening	
+test/host/test_yge_port_gate.c	opening	
+test/host/test_yge_port_stop.c	opening	
+test/host/test_yge_prog.c	opening	
+test/host/test_yge_prog_base.c	opening	
+test/host/test_yge_prog_ends.c	opening	
+test/host/test_yge_supply_hold.c	opening	
+test/host/text_hl_rig.h	opening	
+test/host/text_mask.h	opening	
+test/host/tick_wrap.h	opening	
+test/host/touch_feed.h	opening	
+test/host/upd_wiz_fx.h	opening	
+test/host/vibe_synth.h	opening	
+test/host/wa_fakefs.h	opening	
+test/host/wit_frame.h	opening	
+test/host/wl_bind_rig.h	opening	
+test/host/yge_link_rig.h	opening	
+test/host/yge_panel_rig.h	opening	
+test/host/yge_port_rig.h	opening	
+test/host/yge_prog_rig.h	opening	
+testbench/host/capture.sh	opening	
+testbench/host/selftest.sh	opening	
+viewer/playwright.config.ts	opening	
+viewer/src/figures/fig.ts	export	BINS
+viewer/src/figures/fig.ts	export	BIN_US
+viewer/src/figures/fig.ts	export	DIR
+viewer/src/figures/fig.ts	export	FIG_FILES
+viewer/src/figures/fig.ts	export	FIG_STEPS
+viewer/src/figures/fig.ts	export	FigId
+viewer/src/figures/fig.ts	export	NOISE_ROWS
+viewer/src/figures/fig.ts	export	PH
+viewer/src/figures/fig.ts	export	REVERSAL_S
+viewer/src/figures/fig.ts	export	SPAN_MIN
+viewer/src/figures/fig.ts	export	ST
+viewer/src/figures/fig.ts	export	TEST
+viewer/src/figures/fig.ts	export	figKindOk
+viewer/src/figures/fig.ts	export	sameStep
+viewer/src/figures/table.ts	export	ATEST_FIGS
+viewer/src/figures/table.ts	export	FigTable
+viewer/src/figures/table.ts	export	LIMIT_FIGS
+viewer/src/figures/table.ts	export	SERVO_FIGS
+viewer/src/gen/plane_tables.ts	export	ASKS
+viewer/src/gen/plane_tables.ts	export	BATCH_COLUMNS
+viewer/src/gen/plane_tables.ts	export	BATCH_COLUMNS_1
+viewer/src/gen/plane_tables.ts	export	BATCH_COLUMNS_2
+viewer/src/gen/plane_tables.ts	export	BATCH_FORMAT
+viewer/src/gen/plane_tables.ts	export	BATCH_HEAD
+viewer/src/gen/plane_tables.ts	export	BATCH_MAX
+viewer/src/gen/plane_tables.ts	export	BOUND
+viewer/src/gen/plane_tables.ts	export	CENTERS
+viewer/src/gen/plane_tables.ts	export	MAKERS
+viewer/src/gen/plane_tables.ts	export	PLANE_COLUMNS
+viewer/src/gen/plane_tables.ts	export	PLANE_MAX
+viewer/src/gen/plane_tables.ts	export	POSITIONS
+viewer/src/gen/plane_tables.ts	export	PULSES
+viewer/src/gen/plane_tables.ts	export	REST_MA
+viewer/src/gen/plane_tables.ts	export	RUNS
+viewer/src/gen/plane_tables.ts	export	STATES
+viewer/src/gen/plane_tables.ts	export	TAILS
+viewer/src/gen/plane_tables.ts	export	TARGETS
+viewer/src/gen/tables.ts	export	BARE_UNITS
+viewer/src/gen/tables.ts	export	COUNTER_NAMES
+viewer/src/gen/tables.ts	export	DELIMITERS
+viewer/src/gen/tables.ts	export	LG_GAP_MEDIANS
+viewer/src/gen/tables.ts	export	LG_GAP_MIN_S
+viewer/src/gen/tables.ts	export	LOG_DEFAULT_MAX_ROWS
+viewer/src/gen/tables.ts	export	LOG_DIGITS_MAX
+viewer/src/gen/tables.ts	export	LOG_LABEL_SEP
+viewer/src/gen/tables.ts	export	LOG_MAX_COLUMNS
+viewer/src/gen/tables.ts	export	LOG_MAX_SERIES
+viewer/src/gen/tables.ts	export	LOG_NAME_MAX
+viewer/src/gen/tables.ts	export	LOG_ROW_MAX
+viewer/src/gen/tables.ts	export	LOG_RUN_FIRST
+viewer/src/gen/tables.ts	export	LOG_RUN_LAST
+viewer/src/gen/tables.ts	export	LOG_SAMPLES
+viewer/src/gen/tables.ts	export	LOG_SAMPLE_MAX
+viewer/src/gen/tables.ts	export	LOG_UNIT_MAX
+viewer/src/gen/tables.ts	export	LOG_UNIT_SLOTS
+viewer/src/gen/tables.ts	export	MatchKind
+viewer/src/gen/tables.ts	export	PlotKind
+viewer/src/gen/tables.ts	export	Preset
+viewer/src/gen/tables.ts	export	PresetId
+viewer/src/gen/tables.ts	export	TIME_NAMES
+viewer/src/i18n.ts	export	ALL_KEYS
+viewer/src/i18n.ts	export	Key
+viewer/src/i18n.ts	export	strings
+viewer/src/page/figtable.ts	export	Key
+viewer/src/page/figtable.ts	export	TABLE_KEYS
+viewer/src/page/figtable.ts	export	tableStrings
+viewer/src/page/legend.ts	export	LegendHooks
+viewer/src/page/plane_texts.ts	export	PLANE_TEXTS
+viewer/src/page/plane_texts.ts	export	PlaneKey
+viewer/src/page/plane_texts.ts	export	WordKey
+viewer/src/plane/folder.ts	export	baseName
+viewer/src/plane/sum.ts	export	Next
+viewer/src/plot/draw.ts	export	LEFT
+viewer/src/plot/draw.ts	export	Lane
+viewer/src/plot/draw.ts	export	Look
+viewer/src/plot/draw.ts	export	RIGHT
+viewer/src/plot/draw.ts	export	Scene
+viewer/src/plot/draw.ts	export	draw
+viewer/src/plot/marks.ts	export	MARKS_ROWS
+viewer/src/plot/marks.ts	export	MarkKind
+viewer/src/plot/marks.ts	export	ROW_TICK
+viewer/src/plot/marks.ts	export	ROW_WARN
+viewer/src/plot/marks.ts	export	SIDE_HIGH
+viewer/src/plot/marks.ts	export	SIDE_LOW
+viewer/src/plot/marks.ts	export	Side
+viewer/src/plot/marks.ts	export	TRACES_MAX
+viewer/src/plot/marks.ts	export	Trace
+viewer/src/plot/sweep.ts	export	SWEEP_MIN_PERIODS
+viewer/src/plot/sweep.ts	export	SWEEP_TURNS_MAX
+viewer/src/plot/sweep.ts	export	Sweep
+viewer/src/plot/sweep.ts	export	linkStart
+viewer/src/reader/csv.ts	export	Analysis
+viewer/src/reader/csv.ts	export	Column
+viewer/src/reader/csv.ts	export	Data
+viewer/src/reader/csv.ts	export	Err
+viewer/src/reader/csv.ts	export	Field
+viewer/src/reader/csv.ts	export	Options
+viewer/src/reader/csv.ts	export	hasContent
+viewer/src/reader/csv.ts	export	nextRow
+viewer/src/reader/info.ts	export	Info
+viewer/src/reader/info.ts	export	InfoKey
+viewer/src/reader/info.ts	export	emptyInfo
+viewer/src/reader/numbers.ts	export	Ambig
+viewer/src/reader/numbers.ts	export	Conv
+viewer/src/reader/numbers.ts	export	Evidence
+viewer/src/reader/numbers.ts	export	Value
+viewer/src/reader/numbers.ts	export	Votes
+viewer/src/reader/numbers.ts	export	ciContains
+viewer/src/reader/numbers.ts	export	ieq
+viewer/src/reader/numbers.ts	export	lowerAscii
+viewer/src/reader/numbers.ts	export	newVotes
+viewer/src/reader/presets.ts	export	presetGet
+viewer/src/reader/rows.ts	export	Row
+viewer/src/reader/units.ts	export	AMP
+viewer/src/reader/units.ts	export	DEG
+viewer/src/reader/units.ts	export	MS
+viewer/src/reader/units.ts	export	US
+viewer/src/reader/units.ts	export	VOLT
+viewer/src/runs.ts	export	FALL
+viewer/src/runs.ts	export	RISE
+viewer/src/runs.ts	export	Run
+viewer/tools/size.ts	export	INITIAL_BUDGET
+viewer/tools/size.ts	export	TOTAL_BUDGET
+viewer/vite.config.ts	opening	
+web/shared/lang.ts	export	Lang
+web/shared/size.ts	export	SizeOptions
+web/shared/test/lang.test.ts	opening	
+web/shared/test/size.test.ts	opening	
+web/shared/test/tokens.test.ts	opening	
