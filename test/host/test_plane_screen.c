@@ -10,6 +10,7 @@
 #include "plane_screen_rig.h"
 
 #include "../../shared/ui/plane/plane_art.h"
+#include "../../shared/ui/plane/plane_batch_int.h"
 #include "../../shared/ui/plane/plane_int.h"
 
 #include "port_view.h"
@@ -58,7 +59,7 @@ static int dot_sign(plane_key_t key)
     enum { S = 2 * READY_SIGN_R + 1 };
     static const uint8_t k_st[] = { RDY_OK, RDY_BAD, RDY_WARN };
     const gfx_rect_t r = plane_screen_part(PLANE_C_DOT, (int)key);
-    const int in = PLANE_ART_DOT * 3 / 4;
+    const int in = PLANE_DOT_SIGN;
     const int x = r.x + r.w / 2 + in - READY_SIGN_R;
     const int y = UI_BAND_H + r.y + r.h / 2 - in - READY_SIGN_R;
     for (size_t i = 0u; i < sizeof(k_st); ++i) {

@@ -912,8 +912,8 @@ wartet, und bei 2s HALTEN: ARM MODUL, das auf das Halten am Modul wartet.
 ### Tastenfarben
 
 Die Füllung einer Taste sagt, was ein Druck mit einem Ausgang macht. Eine
-voll rote Taste macht beim Druck etwas sicher: sie stoppt, entschärft,
-schaltet aus oder bricht ab. Keine voll rote Taste startet, speichert,
+voll rote Taste macht beim Druck etwas sicher: sie stoppt, schaltet
+auf SAFE, schaltet aus oder bricht ab. Keine voll rote Taste startet, speichert,
 löscht, verlässt oder bestätigt.
 
 | Klasse | Tasten | Verfügbar | Aktiv | Wartend | Abgelehnt |

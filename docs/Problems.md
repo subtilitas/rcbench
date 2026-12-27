@@ -496,8 +496,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 - **Why:** a STOP latches: it stays when the finger lifts, when the screen
   changes and when the link comes back. An ARM does not clear it.
 - **What to do:** reset the STOP.
-  1. Hold STOP for 2s on one unbroken contact. The fill fades from red to
-     the colour of the frame.
+  1. Hold STOP for 2s on one unbroken contact. The fill fades from red to the
+     colour of the frame.
   2. Hold ARM, OUTPUT ON or PROG 5V ON for 2s again. The bench stays SAFE after
      the reset.
 - **Limit:** the IOmcu must report all outputs off within 2s, and no second

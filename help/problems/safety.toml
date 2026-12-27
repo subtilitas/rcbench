@@ -10,7 +10,7 @@ texts = ["ALERT_STOP_HELD"]
 title = "`STOP is latched: hold STOP 2s to reset it.`"
 see = """\
   ARM, OUTPUT ON, PROG 5V ON or the start of a test is refused with this \
-  line. STOP stays red in a yellow frame and the arm chip reads STOP in \
+  line. STOP stays red in a light frame and the arm chip reads STOP in \
   place of SAFE or ARMED."""
 why = """\
   a STOP latches: it stays when the finger lifts, when the screen changes \
@@ -19,7 +19,7 @@ do = "reset the STOP."
 steps = [
   """\
     Hold STOP for 2s on one unbroken contact. The fill fades from red to \
-    yellow.""",
+    the colour of the frame.""",
   """\
     Hold ARM, OUTPUT ON or PROG 5V ON for 2s again. The bench stays SAFE \
     after the reset.""",
@@ -33,7 +33,7 @@ more = "[STOP as an emergency stop](Stop.md)"
 title = "`STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`"
 see = """\
   ARM, OUTPUT ON, PROG 5V ON oder der Start eines Tests wird mit dieser \
-  Zeile abgelehnt. STOP bleibt rot in einem gelben Rahmen, und der Chip \
+  Zeile abgelehnt. STOP bleibt rot in einem hellen Rahmen, und der Chip \
   für den Zustand lautet STOP statt SAFE oder ARMED."""
 why = """\
   ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der Bildschirm \
@@ -42,7 +42,7 @@ do = "Löse den STOP."
 steps = [
   """\
     Halte STOP 2s in einer ununterbrochenen Berührung. Die Füllung geht \
-    von Rot nach Gelb.""",
+    von Rot zur Farbe des Rahmens.""",
   """\
     Halte ARM, OUTPUT ON oder PROG 5V ON erneut 2s. Der Prüfstand bleibt \
     nach dem Lösen SAFE.""",

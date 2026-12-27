@@ -96,8 +96,8 @@ static const gfx_font_t *dot_face(const char *text, int radius)
 }
 
 /** @brief The smallest dot with a result's sign on its edge, px of radius;
- *         a smaller one is the sign alone. */
-#define DOT_SIGN_MIN 14
+ *         a smaller one, among near neighbours, is the sign alone. */
+#define DOT_SIGN_MIN 20
 
 /**
  * @brief A position's dot at @p x, @p y: its result's colour and sign
@@ -159,7 +159,7 @@ static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key, int x,
                 : ui_fill_ink(fill), 1, GFX_ALIGN_CENTER);
     if (result) {
         /* The sign on the dot's upper right edge, clear of its port. */
-        const int in = radius * 3 / 4;
+        const int in = PLANE_DOT_SIGN;
         gfx_fill_circle_aa(c, x + in, y - in, READY_SIGN_R + 3, UI_PANEL_SUNK);
         pl_state_sign(c, x + in, y - in, fill);
     }

@@ -645,9 +645,9 @@ TEST_CASE(the_small_drawing_keeps_its_dots_apart)
             gfx_canvas_init(&c, fb, UI_PANEL_W, UI_PANEL_H, UI_PANEL_W);
             gfx_clear(&c, UI_BG);
             pl_draw_small(&c, gfx_rect_make(20, 20, 980, k_h[h]));
-            /* 200px and less: the dot is its sign alone, a check that no
+            /* 260px and less: the dot is its sign alone, a check that no
              * neighbour's covers a pixel of. */
-            const unsigned whole = k_h[h] <= 200 ? check_size() : 40u;
+            const unsigned whole = k_h[h] <= 260 ? check_size() : 40u;
             for (int i = UI_PANEL_W; i < UI_PANEL_W * (UI_PANEL_H - 1); ++i) {
                 if (fb[i] == UI_OK) {
                     at[0] = i;
