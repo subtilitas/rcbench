@@ -191,7 +191,7 @@ static void uptime_end(void *ctx, const rio_req_t *req, const rio_res_t *res)
  *        run's motors are on the node, into the restart tracker; a new
  *        link starts it again.
  * @param snap The snapshot.  @param up The node's IOmcu answers for a run.
- * @param now  The clock.
+ * @param now  The clock, ms.
  */
 static void boot_sync(const rio_snap_t *snap, bool up, uint32_t now)
 {
@@ -228,7 +228,7 @@ static void boot_sync(const rio_snap_t *snap, bool up, uint32_t now)
  *        on each link and IOmcu, on each change, again after a failure
  *        (nmot_poles_due()).
  * @param snap The snapshot.  @param up The node's IOmcu answers for a run.
- * @param now  The clock.
+ * @param now  The clock, ms.
  */
 static void poles_sync(const rio_snap_t *snap, bool up, uint32_t now)
 {
@@ -278,7 +278,7 @@ static void endpoints_end(void *ctx, const rio_req_t *req,
  *        NMOT_POLES_RETRY_MS after the last write; never while a run is
  *        held.
  * @param snap The snapshot.  @param up The node's IOmcu answers for a run.
- * @param now  The clock.
+ * @param now  The clock, ms.
  */
 static void endpoints_sync(const rio_snap_t *snap, bool up, uint32_t now)
 {

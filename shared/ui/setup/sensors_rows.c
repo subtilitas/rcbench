@@ -96,7 +96,7 @@ sens_part_t sensors_rows_status(int a)
  * @brief Whether part @p a is fitted, by its setting.
  * @param a the INA3221 part, 0 to SET_INA_PARTS - 1; one out of range gives
  *          false
- * @return true when it is
+ * @return true when part @p a is fitted, by its setting
  */
 static bool fitted(int a)
 {

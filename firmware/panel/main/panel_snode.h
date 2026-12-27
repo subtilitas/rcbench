@@ -77,6 +77,6 @@ void panel_snode_frame(void);
  *        pair state: the queued commands, the session's step, its state
  *        published.
  * @param c   The controller.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 void panel_snode_blec(srv_node_t *c, uint32_t now);

@@ -58,7 +58,7 @@ uint8_t nce_event(const nce_t *c, const srv_ev_t *ev, const nce_in_t *in);
 /**
  * @brief A STOP: the latch, the card, the grant and its row.
  * @param c   What it acts on.
- * @param now The clock.
+ * @param now The clock, ms.
  * @return RCNODE_SEV_* for the next frame.
  */
 uint8_t nce_stop(const nce_t *c, uint32_t now);
@@ -74,7 +74,7 @@ uint8_t nce_safe(const nce_t *c);
  *        needs the card's acceptance and the panel's grant (nsg_on_ok()).
  * @param c   What it acts on.
  * @param ev  The operation.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 void nce_power_on(const nce_t *c, const srv_ev_t *ev, uint32_t now);
 
@@ -100,7 +100,7 @@ uint8_t nce_link(const nce_t *c, const nce_in_t *in);
  * @brief Each pump: the policy's step, the card, the grant, the outputs of a
  *        run that lost its grant, and the switch's part.
  * @param c   What it acts on.
- * @param now The clock.
+ * @param now The clock, ms.
  * @param out Receives what the policy asks.
  * @return RCNODE_SEV_* for the next frame.
  */

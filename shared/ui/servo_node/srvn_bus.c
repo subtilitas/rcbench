@@ -17,7 +17,7 @@
 
 /**
  * @brief The bit of port S @p k.
- * @param k 1 to 9.  @return It.
+ * @param k 1 to 9.  @return 1 << @p k.
  */
 static uint16_t bit_of(unsigned k)
 {
@@ -164,7 +164,7 @@ static void finish(snb_t *s, uint8_t end)
 
 /**
  * @brief The port's OFF, then its wait.
- * @param s The sequence.  @param now The clock.
+ * @param s The sequence.  @param now The clock, ms.
  */
 static void to_off(snb_t *s, uint32_t now)
 {
@@ -176,7 +176,7 @@ static void to_off(snb_t *s, uint32_t now)
 /**
  * @brief The next port's turn, the skipped ones' results on the way; the
  *        end after S9.
- * @param s The sequence.  @param in What it reads.  @param now The clock.
+ * @param s The sequence.  @param in What it reads.  @param now The clock, ms.
  */
 static void next(snb_t *s, const snb_in_t *in, uint32_t now)
 {
@@ -203,7 +203,7 @@ static void next(snb_t *s, const snb_in_t *in, uint32_t now)
 /**
  * @brief After a CONNECT's end: LEAVE when a session is open, else HITEC D
  *        or the port's OFF.
- * @param s The sequence.  @param now The clock.
+ * @param s The sequence.  @param now The clock, ms.
  */
 static void after_connect(snb_t *s, uint32_t now)
 {
@@ -221,7 +221,7 @@ static void after_connect(snb_t *s, uint32_t now)
 
 /**
  * @brief SETTLE: CONNECT once the feed names the port.
- * @param s The sequence.  @param now The clock.
+ * @param s The sequence.  @param now The clock, ms.
  */
 static void settle(snb_t *s, uint32_t now)
 {
@@ -250,7 +250,7 @@ static void settle(snb_t *s, uint32_t now)
 
 /**
  * @brief CONNECT: its end read.
- * @param s The sequence.  @param now The clock.
+ * @param s The sequence.  @param now The clock, ms.
  */
 static void connecting(snb_t *s, uint32_t now)
 {

@@ -180,7 +180,7 @@ void ef_editors_close(esc_frame_t *t)
 /**
  * @brief Whether the keypad or the choice list is open.
  * @param t The frame.
- * @return true then.
+ * @return true when the keypad or the choice list is open.
  */
 static bool editing(const esc_frame_t *t)
 {

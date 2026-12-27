@@ -179,7 +179,7 @@ void draw_footer(gfx_canvas_t *c)
 /**
  * @brief Whether OUTPUTS as the target has nowhere to go: off the carrier,
  *        the binding read and no output bound as SERVO PWM.
- * @return true then
+ * @return true when OUTPUTS as the target has nowhere to go
  */
 static bool outputs_no_pin(void)
 {

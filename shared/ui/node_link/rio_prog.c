@@ -68,7 +68,8 @@ uint8_t rio_prog_port_of(const rio_snap_t *s, uint8_t board, unsigned k)
 
 /**
  * @brief Whether the node's programming port @p port is a DShot throttle.
- * @param s The snapshot.  @param port The port.  @return true then.
+ * @param s The snapshot.  @param port The port.
+ * @return true when the node's programming port @p port is a DShot throttle.
  */
 static bool snap_dshot(const rio_snap_t *s, uint8_t port)
 {
@@ -79,7 +80,8 @@ static bool snap_dshot(const rio_snap_t *s, uint8_t port)
 
 /**
  * @brief Whether the node's KST page holds a port or runs an operation.
- * @param p The module.  @return true then.
+ * @param p The module.
+ * @return true when the node's KST page holds a port or runs an operation.
  */
 static bool kst_held(const rio_prog_t *p)
 {
@@ -102,7 +104,8 @@ static bool kst_held(const rio_prog_t *p)
 
 /**
  * @brief Whether the node's HITEC page holds a port or runs a request.
- * @param p The module.  @return true then.
+ * @param p The module.
+ * @return true when the node's HITEC page holds a port or runs a request.
  */
 static bool hitec_held(const rio_prog_t *p)
 {

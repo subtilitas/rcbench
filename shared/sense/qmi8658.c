@@ -97,7 +97,7 @@ size_t qmi8658_fifo_read_len(uint16_t bytes, size_t room)
  * @brief Two bytes, low first, as a signed 16-bit value.
  *
  * @param p The low byte; the high byte follows.
- * @return The value.
+ * @return -32768 to 32767.
  */
 static int16_t le16s(const uint8_t *p)
 {

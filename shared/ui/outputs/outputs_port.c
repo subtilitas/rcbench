@@ -160,7 +160,8 @@ void outputs_screen_set_iface_held(outputs_iface_t which, bool known,
  * @brief Whether part @p en of the sensor bus is on and the IOmcu has not
  * refused it.
  * @param en the part's enable setting
- * @return true when it is
+ * @return true when part @p en of the sensor bus is on and the IOmcu has not
+ *         refused it
  */
 static bool sense_part(setting_id_t en)
 {

@@ -99,14 +99,14 @@ bool nscan_answered(const nscan_t *r, uint8_t addr);
 /**
  * @brief Whether an address holds an INA228.
  * @param r The result.  @param addr The address.
- * @return true when it does.
+ * @return true when an address holds an INA228.
  */
 bool nscan_is_ina228(const nscan_t *r, uint8_t addr);
 
 /**
  * @brief Whether an address holds a TMP1075.
  * @param r The result.  @param addr The address.
- * @return true when it does.
+ * @return true when an address holds a TMP1075.
  */
 bool nscan_is_tmp1075(const nscan_t *r, uint8_t addr);
 

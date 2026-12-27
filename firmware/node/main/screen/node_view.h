@@ -92,7 +92,7 @@ typedef enum {
  * @param down   A finger is on the screen.
  * @param x      Where, screen px (nc_touch_point()).
  * @param y      Where, screen px.
- * @param now_ms The clock; wraps are handled.
+ * @param now_ms The clock, ms; wraps are handled.
  * @return NV_TOUCH_TAP when a press ends, NV_UP_MS after the last touch,
  *         at the point it began; NV_TOUCH_NONE otherwise.
  */

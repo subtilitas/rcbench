@@ -29,7 +29,8 @@
  *        (prog5v_box_input_why()), and its volts and tenths.
  * @param why a gate text
  * @param v receives the volts and the tenths
- * @return true then
+ * @return true when @p why is the carrier's input supply read low
+ *         (prog5v_box_input_why()), and its volts and tenths
  */
 static bool p5_in_nums(const char *why, unsigned v[2])
 {
@@ -229,7 +230,7 @@ const rdy_tag_t *ready_tags(size_t *n)
  *        `%s`, digits for a `%u`.
  * @param fmt  a UI_TEXT format of %s, %u and %%
  * @param line the text
- * @return true then
+ * @return true when @p line is @p fmt filled in, to its end
  */
 static bool line_of(const char *fmt, const char *line)
 {

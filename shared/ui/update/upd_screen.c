@@ -103,7 +103,7 @@ static bool check_allowed(void)
 
 /**
  * @brief Whether CHECK's button cancels: it does while a check runs.
- * @return true then
+ * @return true when CHECK's button cancels
  */
 static bool cancel_allowed(void)
 {

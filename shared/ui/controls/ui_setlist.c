@@ -388,7 +388,7 @@ static bool on_value(const ui_setlist_t *sl, int index, int x, int y)
  *        choice list, and not locked.
  * @param sl    The list.
  * @param index The row.
- * @return True when it is.
+ * @return True when row @p index is a custom row a tap acts on.
  */
 static bool tappable(const ui_setlist_t *sl, int index)
 {

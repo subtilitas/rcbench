@@ -173,7 +173,7 @@ void ns_init(ns_t *s, const nst_vals_t *vals, uint8_t lang,
  * @brief Time passes: the splash ends at NS_SPLASH_MS; SETUP ends after
  *        NS_IDLE_MS without a tap.  A link changes neither.
  * @param s      The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return NS_ACT_LEAVE when SETUP ended; NS_ACT_NONE otherwise, the end
  *         of the splash included (mode is then NS_METER).
  */
@@ -184,7 +184,7 @@ ns_act_t ns_tick(ns_t *s, uint32_t now_ms);
  * @param s      The state.
  * @param x      Screen px.
  * @param y      Screen px.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return What the caller does.
  */
 ns_act_t ns_tap(ns_t *s, int x, int y, uint32_t now_ms);
@@ -204,7 +204,7 @@ bool ns_in_setup(const ns_t *s);
 
 /**
  * @brief The splash's time left.
- * @param s The state.  @param now_ms The clock.
+ * @param s The state.  @param now_ms The clock, ms.
  * @return ms, 0 past NS_SPLASH_MS or off the splash.
  */
 uint32_t ns_splash_left(const ns_t *s, uint32_t now_ms);

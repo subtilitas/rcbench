@@ -241,7 +241,7 @@ void sn_draw_channels(gfx_canvas_t *c)
 
 /**
  * @brief An input's frame rate from its period: 50.0Hz.
- * @param period_us The period; 0 not known.
+ * @param period_us The period, us; 0 not known.
  * @param buf The text.  @param n Its size.  @return buf.
  */
 static const char *rate_text(unsigned period_us, char *buf, size_t n)

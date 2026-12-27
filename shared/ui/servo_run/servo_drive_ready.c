@@ -266,7 +266,7 @@ static feed_t feed_now(void)
 }
 
 /** @brief Whether the PD mini answers with its output on.
- *  @return true then */
+ *  @return true when the PD mini answers with its output on */
 static bool pd_on(void)
 {
     return s.have_sup && s.sup.online && s.sup.output;

@@ -64,7 +64,7 @@ void naf_set_default(naf_set_t *s)
 }
 
 /** @brief Whether a value is an ARC SCALE choice.  @param deg the value
- *  @return true when it is */
+ *  @return true when a value is an ARC SCALE choice */
 static bool arc_ok(uint8_t deg)
 {
     for (unsigned i = 0u; i < NAF_ARC_N; ++i) {

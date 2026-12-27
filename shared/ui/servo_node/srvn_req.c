@@ -44,7 +44,7 @@ void srvn_req_stops(srvn_req_t *r, uint32_t stamp, uint32_t stops)
 /** @brief An ON or a set point asked: the hold for it, where one completed.
  *  @param c The controller.  @param r The request, its b the hold's number.
  *  @param port 1 to 9.  @param what As srv_node_held()'s.
- *  @param ok The controller took it.  @param now_ms The clock.
+ *  @param ok The controller took it.  @param now_ms The clock, ms.
  *  @return @p ok. */
 static bool by_hold(srv_node_t *c, const srvn_req_t *r, unsigned port,
                     uint16_t what, bool ok, uint32_t now_ms)

@@ -171,7 +171,7 @@ void touch_merge_reset(touch_merge_t *m);
 /**
  * @brief Reset, with the injector attached and answering at @p now_ms.
  * @param m The merge.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void touch_merge_attach(touch_merge_t *m, uint32_t now_ms);
 
@@ -184,7 +184,7 @@ void touch_merge_attach(touch_merge_t *m, uint32_t now_ms);
  *
  * @param m The merge.
  * @param answered True when 0x14 answered as a GT911.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void touch_merge_start(touch_merge_t *m, bool answered, uint32_t now_ms);
 
@@ -200,7 +200,7 @@ bool touch_merge_attached(const touch_merge_t *m);
  * @brief Detach the injector when its last good read is
  *        TOUCH_MERGE_DETACH_MS or more old.  Detaching drops its contacts.
  * @param m The merge.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return True when this call detached it.
  */
 bool touch_merge_expire(touch_merge_t *m, uint32_t now_ms);
@@ -210,7 +210,7 @@ bool touch_merge_expire(touch_merge_t *m, uint32_t now_ms);
  *        TOUCH_MERGE_PROBE_MS after the detach and after every probe.
  *        Never for an absent one.
  * @param m The merge.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return Whether to probe.
  */
 bool touch_merge_probe_due(const touch_merge_t *m, uint32_t now_ms);
@@ -219,7 +219,7 @@ bool touch_merge_probe_due(const touch_merge_t *m, uint32_t now_ms);
  * @brief A detached injector was probed.
  * @param m The merge.
  * @param answered True when it answered as a GT911.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return True when this re-attached it.
  */
 bool touch_merge_probe(touch_merge_t *m, bool answered, uint32_t now_ms);
@@ -239,7 +239,7 @@ void touch_merge_glass(touch_merge_t *m, const touch_point_t *pts, int n);
  *        answers, and every TOUCH_MERGE_RETRY_MS once it has failed
  *        TOUCH_MERGE_FAIL_DROP times in a row.
  * @param m The merge.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return Whether to read it.
  */
 bool touch_merge_inject_due(const touch_merge_t *m, uint32_t now_ms);
@@ -255,7 +255,7 @@ bool touch_merge_inject_due(const touch_merge_t *m, uint32_t now_ms);
  * @param pts The points, in panel pixels; not read when @p fresh is false.
  * @param n How many.
  * @param fresh False when it had no new report.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return True when the merged set changed.
  */
 bool touch_merge_inject(touch_merge_t *m, const touch_point_t *pts, int n,
@@ -264,7 +264,7 @@ bool touch_merge_inject(touch_merge_t *m, const touch_point_t *pts, int n,
 /**
  * @brief An injector read failed.
  * @param m The merge.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return True when this failure dropped injected contacts, which changes
  *         the merged set.
  */
@@ -297,7 +297,7 @@ int touch_merge_mark_cut(const touch_merge_t *m, touch_event_t *evts, int n);
 /**
  * @brief How old touch is: the older of the two sources' ages.
  * @param glass_age_ms The glass's age, in ms.
- * @param inject_age_ms The injector's share (touch_merge_inject_age()).
+ * @param inject_age_ms The injector's share, ms (touch_merge_inject_age()).
  * @return The older, in ms.
  */
 static inline uint32_t touch_merge_age(uint32_t glass_age_ms,
@@ -309,8 +309,8 @@ static inline uint32_t touch_merge_age(uint32_t glass_age_ms,
 /**
  * @brief The injector's share of touch age.
  * @param attached Whether it is attached.
- * @param ok_ms Its last good read.
- * @param now_ms The clock.
+ * @param ok_ms Its last good read, ms.
+ * @param now_ms The clock, ms.
  * @return The time since @p ok_ms, in ms, while it is attached and that
  *         time is under TOUCH_MERGE_DETACH_MS; 0 otherwise, so the glass
  *         alone decides.

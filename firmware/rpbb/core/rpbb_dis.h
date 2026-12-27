@@ -153,7 +153,7 @@ void rpbb_dis_init(rpbb_dis_t *d);
  * @param vpre_mv VOUT_PRE, mV
  * @param high_us CLAMPk high time since the last step, us
  * @param abort   core 1 found a clamp run past the single-pulse limit
- * @param floor_mv 0 for a discharge (DIRECT below 1.0V); above 0 a pull
+ * @param floor_mv mV; 0 for a discharge (DIRECT below 1.0V); above 0 a pull
  *                down: the level stops at it and DISCHk stays low
  * @param now_us  time, us (wraps at 2^32)
  * @return the VLIM level, the DISCHk permission and the open request

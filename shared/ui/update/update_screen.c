@@ -20,7 +20,7 @@
  * @param r the box
  * @param x the column, in the box's coordinates
  * @param y the line, in the box's coordinates
- * @return true when it is
+ * @return true when the point is inside
  */
 static bool in(gfx_rect_t r, int x, int y) { return gfx_rect_contains(r, x, y); }
 

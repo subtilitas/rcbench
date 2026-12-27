@@ -121,7 +121,7 @@ const char *ui_tr_in(ui_lang_t lang, ui_text_id_t id);
  *
  * @param lang the language
  * @param id the text
- * @return true when it does
+ * @return true when @p lang's own table has @p id, rather than falling back
  */
 int ui_text_has(ui_lang_t lang, ui_text_id_t id);
 

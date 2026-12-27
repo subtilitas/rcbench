@@ -150,7 +150,7 @@ static void log_command(const bleu_act_t *a)
  * @brief The console's reading line, once a second while connected: frames
  *        in the second, the rate, the angles, bad frames, the battery and
  *        the dropped events.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void log_reading(uint32_t now)
 {

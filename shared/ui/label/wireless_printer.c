@@ -78,7 +78,7 @@ bool wireless_printer_printed(const char *id)
  * @brief Whether @p text is a printer's address: public, as the scan
  *        lists them.
  * @param text The address text.
- * @return true then.
+ * @return true when @p text is a printer's address.
  */
 static bool printer_addr(const char *text)
 {

@@ -45,7 +45,7 @@ void rio_esc_on_claim(rio_esc_t *p, rio_prog_claim_fn fn, void *ctx)
  * @param s    The snapshot.
  * @param sl   0 to LINK_OUT_SLOTS_ALL - 1.
  * @param gpio The pin.
- * @return true then.
+ * @return true when OUTPUTS slot @p sl renders a throttle channel on @p gpio.
  */
 static bool slot_throttle_on(const rio_snap_t *s, unsigned sl, uint8_t gpio)
 {
@@ -98,7 +98,7 @@ uint8_t rio_esc_yge_port_of(const rio_snap_t *s, uint8_t board, unsigned k)
 /**
  * @brief Whether a page of the node holds a pin or runs a request.
  * @param r Its module.
- * @return true then.
+ * @return true when a page of the node holds a pin or runs a request.
  */
 static bool page_held(const page_req_t *r)
 {
@@ -125,7 +125,7 @@ bool rio_esc_held(const rio_esc_t *p)
  * @param r   The context.
  * @param in  What the other tasks say.
  * @param yge The YGE page's.
- * @return true then.
+ * @return true when a page's node port has its target on the node.
  */
 static bool has_target(const rio_t *r, const rio_esc_in_t *in, bool yge)
 {
@@ -302,7 +302,7 @@ static void follow_link(rio_esc_t *p, const rio_t *r, const rio_esc_in_t *in)
  * @param p        The module.
  * @param r        The context.
  * @param yge      The YGE module's: else the ESC wire's.
- * @param now      The clock.
+ * @param now      The clock, ms.
  * @param can_hold A snapshot completed on this link.
  * @param keep     Hold the tunnel whatever this module does.
  */

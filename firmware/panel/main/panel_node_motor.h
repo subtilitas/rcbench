@@ -43,7 +43,7 @@ void panel_node_motor_frame(const srv_view_t *v);
  * @param bonded The link to the node is bonded (srv_node_bonded()).
  * @param win    The stream's last packet, for a THROTTLE the node refused;
  *               NULL for none.
- * @param now    The clock.
+ * @param now    The clock, ms.
  */
 void panel_node_motor_blec(srv_thr_t *t, bool bonded,
                            const rcnode_srv_win_t *win, uint32_t now);

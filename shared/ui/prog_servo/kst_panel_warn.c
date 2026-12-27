@@ -137,7 +137,7 @@ static void value_line(kst_field_id_t id, const kst_image_t *to,
  * @param used the rows taken so far
  * @param room the most lines
  * @param room_rows the most rows
- * @return true when it is
+ * @return true when the line has room
  */
 static bool warn_room(int i, int n, int rows, int used, int room,
                       int room_rows)

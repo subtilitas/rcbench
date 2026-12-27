@@ -24,7 +24,7 @@ static const char k_lost[] = "the link was lost";
  * @brief Two registers as a 32-bit value, the low word first.
  *
  * @param r  The low word's register.
- * @return   The value.
+ * @return   The 32 bits as one number.
  */
 static uint32_t join32(const uint16_t *r)
 {

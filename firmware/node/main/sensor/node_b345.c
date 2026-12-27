@@ -209,7 +209,7 @@ static void IRAM_ATTR on_int1(void *arg)
  *        `b345`, inside vibe_dig_push().
  *
  * @param r      The report, rpm on the host's clock.
- * @param end_us The host's time of its last sample.
+ * @param end_us The host's time of its last sample, us.
  * @param ctx    Unused.
  */
 static void on_report(const vibe_report_t *r, uint64_t end_us, void *ctx)
@@ -548,7 +548,7 @@ static void b345_line(char *buf, size_t n)
 }
 
 /** @brief Nothing holds the node awake but the link and the console.
- *  @return false. */
+ *  @return always false. */
 static bool b345_busy(void)
 {
     return false;
@@ -572,7 +572,7 @@ static void b345_sleep(void)
  * @brief Not called: a balance node has no timer wake.
  *
  * @param vbus_uv Receives 0.
- * @return false.
+ * @return always false.
  */
 static bool b345_wake(int32_t *vbus_uv)
 {

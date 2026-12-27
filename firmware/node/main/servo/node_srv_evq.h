@@ -90,7 +90,7 @@ unsigned node_srv_evq_off_take(void);
 
 /**
  * @brief What the OFFs pressed on this screen named since the last call.
- * @param at_ms Receives when the last one was pressed.
+ * @param at_ms Receives when the last one was pressed, ms.
  * @return NODE_SRV_PW_RAIL and port bits; 0 none.
  */
 uint16_t node_srv_evq_off_here_take(uint32_t *at_ms);

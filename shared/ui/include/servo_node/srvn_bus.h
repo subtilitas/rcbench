@@ -254,7 +254,7 @@ bool snb_start(snb_t *s, int target, uint16_t on, uint32_t now);
 
 /**
  * @brief A frame: the ends first, then the step.
- * @param s The sequence.  @param in What it reads.  @param now The clock.
+ * @param s The sequence.  @param in What it reads.  @param now The clock, ms.
  */
 void snb_step(snb_t *s, const snb_in_t *in, uint32_t now);
 
@@ -283,7 +283,7 @@ void snb_counts(const snb_t *s, unsigned *read, unsigned *skipped);
  * @brief The page tunnel's snapshot of the node's IOmcu for BUS's rows,
  *        every frame (frame task).
  * @param snap   The snapshot; NULL none.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srvn_bus_set_snap(const rio_snap_t *snap, uint32_t now_ms);
 

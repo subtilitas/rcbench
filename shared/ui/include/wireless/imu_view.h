@@ -152,7 +152,7 @@ const imu_view_t *imu_view_get(void);
 bool imu_view_bind(uint8_t i);
 /** @brief Whether a BIND is taken now: Bluetooth runs, no scan and no
  *         calibration runs (imu_view_bind()).
- *  @return Whether it is. */
+ *  @return True when a BIND is taken now. */
 bool imu_view_bind_free(void);
 /** @brief ZERO: the current angles as the IMU's zero.
  *  @return Whether the ZERO was queued: the view holds a valid reading. */
@@ -162,7 +162,7 @@ bool imu_view_zero(void);
 bool imu_view_unzero(void);
 /** @brief Whether CALIBRATE is taken now: the sensor sends frames
  *         (CONNECTED) and no calibration runs.
- *  @return Whether it is. */
+ *  @return True when CALIBRATE is taken now. */
 bool imu_view_cal_free(void);
 /** @brief CALIBRATE, the accelerometer's calibration of 3s.
  *  @return Whether it was queued (imu_view_cal_free()). */

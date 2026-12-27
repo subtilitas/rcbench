@@ -43,14 +43,14 @@ int node_srv_bsec_gap(struct ble_gap_event *ev);
  * @param conn  The connection.
  * @param op    The op.
  * @param arg   SRV_POWER's on byte, SRV_SOURCE's RCNODE_SSRC_*, else 0.
- * @return true when it does.
+ * @return true when the node takes a CONTROL write on @p conn.
  */
 bool node_srv_bsec_allows(uint16_t conn, uint8_t op, uint8_t arg);
 
 /**
  * @brief Whether the link @p conn is a bond.
  * @param conn The connection.
- * @return true when it is.
+ * @return true when the link @p conn is a bond.
  */
 bool node_srv_bsec_bonded(uint16_t conn);
 
@@ -77,24 +77,24 @@ void node_srv_bsec_link_end(void);
 /**
  * @brief The clock, each frame of the screen: the window's ends, the
  *        comparison's timeout and the security level.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void node_srv_bsec_step(uint32_t now_ms);
 
 /**
  * @brief The bond for the screen.
  * @param out    Receives it.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void node_srv_bsec_view(node_bond_view_t *out, uint32_t now_ms);
 
-/** @brief PAIR's 2s hold: the window opens.  @param now_ms The clock. */
+/** @brief PAIR's 2s hold: the window opens.  @param now_ms The clock, ms. */
 void node_srv_bsec_pair(uint32_t now_ms);
 
-/** @brief SAME NUMBER's 2s hold.  @param now_ms The clock. */
+/** @brief SAME NUMBER's 2s hold.  @param now_ms The clock, ms. */
 void node_srv_bsec_confirm(uint32_t now_ms);
 
-/** @brief NO's tap.  @param now_ms The clock. */
+/** @brief NO's tap.  @param now_ms The clock, ms. */
 void node_srv_bsec_refuse(uint32_t now_ms);
 
 /** @brief FORGET ALL's 2s hold: every bond goes, the link ends. */

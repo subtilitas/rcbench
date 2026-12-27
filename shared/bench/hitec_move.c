@@ -412,7 +412,8 @@ static void reboot(hitec_prog_t *p)
  * @param m The loop.
  * @param img The session's image at the end.
  * @param a The register.
- * @return true when it does.
+ * @return true when register @p a of the end differs from the start's, or
+ *         either does not know it.
  */
 static bool differs(const hitec_move_t *m, const hitec_image_t *img,
                     uint8_t a)

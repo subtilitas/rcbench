@@ -133,7 +133,7 @@ static void node_now(bool take, pair_node_t *out)
 
 /**
  * @brief The local bench now.
- * @param now The clock.  @param out Receives it.
+ * @param now The clock, ms.  @param out Receives it.
  */
 static void local_now(uint32_t now, pair_local_t *out)
 {
@@ -149,7 +149,7 @@ static void local_now(uint32_t now, pair_local_t *out)
  * @brief Do what the pair asks: its writes to `blec`, its local acts, its
  *        refusal's line, its error counted.
  * @param act The actions.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void apply(const pair_act_t *act, uint32_t now)
 {

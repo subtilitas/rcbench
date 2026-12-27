@@ -52,7 +52,7 @@ static struct {
 } tab; /**< the one instance */
 
 /** @brief The bench as it stands now.
- *  @return it */
+ *  @return its outputs and sources as a stood_t */
 static stood_t stands(void)
 {
     return (stood_t){ .up = s.link_up,

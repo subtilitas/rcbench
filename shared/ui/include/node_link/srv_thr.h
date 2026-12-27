@@ -165,7 +165,7 @@ void srv_thr_entry(srv_thr_t *t, bool entry);
  *        the run asked 0 once (the zero-first rule).  A wanted first value
  *        on its way (srv_thr_entry()) is none.
  * @param t The writer.
- * @return true then.
+ * @return true when the run asks a THROTTLE that is not sent yet.
  */
 bool srv_thr_waits(const srv_thr_t *t);
 
@@ -200,7 +200,7 @@ void srv_thr_want(srv_thr_t *t, bool want);
 /**
  * @brief Whether a write of this writer is due now.
  * @param t      The writer; NULL is false.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when srv_thr_build() has one.
  */
 bool srv_thr_due(const srv_thr_t *t, uint32_t now_ms);
@@ -211,8 +211,9 @@ bool srv_thr_due(const srv_thr_t *t, uint32_t now_ms);
  *        write but STOP, SAFE and the OFFs, so at most one other write
  *        stands between two THROTTLEs while the run drives.
  * @param t      The writer; NULL is false.
- * @param now_ms The clock.
- * @return true then.
+ * @param now_ms The clock, ms.
+ * @return true when the run's THROTTLE (or a 0 owed) is due and another write
+ *         went on the link since the last one.
  */
 bool srv_thr_first(const srv_thr_t *t, uint32_t now_ms);
 
@@ -227,7 +228,7 @@ void srv_thr_other(srv_thr_t *t);
  * @brief The write due now, in its order: a THROTTLE of 0 owed, a
  *        THROTTLE of the run, the SUB or its end.
  * @param t      The writer; NULL is false.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param w      Receives the write, cleared first.
  * @return true when there is one; the caller hands it to the central and
  *         then calls srv_thr_sent().
@@ -238,7 +239,7 @@ bool srv_thr_build(const srv_thr_t *t, uint32_t now_ms, rcnode_ctl_t *w);
  * @brief The write srv_thr_build() gave went to the central.
  * @param t      The writer; NULL does nothing.
  * @param w      The write.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srv_thr_sent(srv_thr_t *t, const rcnode_ctl_t *w, uint32_t now_ms);
 
@@ -247,7 +248,7 @@ void srv_thr_sent(srv_thr_t *t, const rcnode_ctl_t *w, uint32_t now_ms);
  * @param t      The writer; NULL does nothing.
  * @param ok     The node acknowledged it.
  * @param status The central's status for a failure: 0xFFFF a timeout.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srv_thr_written(srv_thr_t *t, bool ok, uint16_t status, uint32_t now_ms);
 
@@ -263,14 +264,14 @@ bool srv_thr_owns(const srv_thr_t *t, uint8_t op);
  * @brief A RCNODE_T_SRV_PAGE packet of this link.
  * @param t      The writer; NULL does nothing.
  * @param p      The packet, decoded.
- * @param now_ms Its arrival.
+ * @param now_ms Its arrival, ms.
  */
 void srv_thr_page(srv_thr_t *t, const rcnode_page_t *p, uint32_t now_ms);
 
 /**
  * @brief The INA228's clip bit from the last SENSE FLAGS packet.
  * @param t       The writer; NULL is false.
- * @param now_ms  The clock.
+ * @param now_ms  The clock, ms.
  * @param clipped Receives LINK_SN_I228_CLIPPED; NULL writes none.
  * @param age_ms  Receives its age: since the packet plus its age_ms; NULL
  *                writes none.
@@ -282,7 +283,7 @@ bool srv_thr_clip(const srv_thr_t *t, uint32_t now_ms, bool *clipped,
 /**
  * @brief The BENCH registers of the last DATA packet.
  * @param t      The writer; NULL is false.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param regs   Receives LINK_BN_COUNT registers; NULL writes none.
  * @param age_ms Receives their age: since the packet plus its age_ms;
  *               NULL writes none.

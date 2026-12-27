@@ -141,7 +141,7 @@ bool yge_prog_next_cmd(yge_prog_t *p, yge_prog_cmd_t *out)
  *        boot wait, and for SWITCHED the voltage and the limit.
  * @param p The model.
  * @param w The power.
- * @return true then.
+ * @return true when the values of a CONNECT or an ENTER are out of range.
  */
 static bool power_out_of_range(const yge_prog_t *p, const yge_link_power_t *w)
 {

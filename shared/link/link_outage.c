@@ -9,7 +9,7 @@
 
 /**
  * @brief A time that is not 0, which says that the link is up.
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  * @return @p now_ms, 1 for 0
  */
 static uint32_t stamp(uint32_t now_ms)

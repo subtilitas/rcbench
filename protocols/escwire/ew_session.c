@@ -163,7 +163,7 @@ void ew_ses_launch(ew_session_t *s)
  * @param n_tx     bytes in @c tx
  * @param n_head   bytes before the pause, 0 for none
  * @param max_rx   bytes to receive
- * @param first_us the wait for the first
+ * @param first_us the wait for the first, us
  */
 static void start_xfer(ew_session_t *s, uint16_t n_tx, uint16_t n_head,
                        uint16_t max_rx, uint32_t first_us)
@@ -221,7 +221,7 @@ static void act_read(ew_session_t *s, uint16_t n)
  *        the page may not be what was read.
  * @param s       the session
  * @param cmd     the command
- * @param wait_us the wait for its answer
+ * @param wait_us the wait for its answer, us
  */
 static void act_flash(ew_session_t *s, uint8_t cmd, uint32_t wait_us)
 {

@@ -293,7 +293,7 @@ void settings_screen_resume(void);
  * screen leads back to SETUP rather than to the menu.
  *
  * @param id the screen
- * @return true when it does
+ * @return true when a tile of the hub opens screen @p id
  */
 bool settings_screen_opens(ui_screen_id_t id);
 

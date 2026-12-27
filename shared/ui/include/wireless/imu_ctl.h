@@ -74,7 +74,7 @@ void imu_ctl_init(imu_ctl_t *c);
  * controller's) carry the address before it: the bound sensor stays.
  * @param c      The controller.
  * @param cfg    The values; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void imu_ctl_config(imu_ctl_t *c, const imu_cfg_t *cfg, uint32_t now_ms);
 
@@ -83,7 +83,7 @@ void imu_ctl_config(imu_ctl_t *c, const imu_cfg_t *cfg, uint32_t now_ms);
  * @param c       The controller; NULL does nothing.
  * @param radio   The state.
  * @param version The C6's version as text, "" or NULL unknown.
- * @param now_ms  The clock.
+ * @param now_ms  The clock, ms.
  */
 void imu_ctl_radio(imu_ctl_t *c, imu_radio_t radio, const char *version,
                    uint32_t now_ms);
@@ -107,7 +107,7 @@ void imu_ctl_live(imu_ctl_t *c, bool armed);
  *        with a valid reading.
  * @param c      The controller.
  * @param cmd    The command; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when the command was taken.
  */
 bool imu_ctl_command(imu_ctl_t *c, const imu_cmd_t *cmd, uint32_t now_ms);
@@ -117,7 +117,7 @@ bool imu_ctl_command(imu_ctl_t *c, const imu_cmd_t *cmd, uint32_t now_ms);
  *        bytes to the reading while IMU is ON.
  * @param c      The controller.
  * @param e      The event; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void imu_ctl_event(imu_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms);
 
@@ -125,7 +125,7 @@ void imu_ctl_event(imu_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms);
  * @brief Advance to @p now_ms and take the next action for the host stack.
  *        Call until it returns false, at least every 10ms.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param out    Receives the action.
  * @return true when @p out holds one.
  */

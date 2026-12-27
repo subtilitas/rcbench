@@ -63,7 +63,7 @@ typedef struct {
  *        NCORE_KEY_MAX characters, a known kind, and a size for STR and
  *        BLOB.
  * @param r the record; NULL is not
- * @return true when it is
+ * @return true when a record is well formed
  */
 bool ncore_rec_ok(const ncore_rec_t *r);
 
@@ -72,7 +72,7 @@ bool ncore_rec_ok(const ncore_rec_t *r);
  *        for BLOB, and for STR more than 0 and at most size + 1 bytes.
  * @param r the record
  * @param n the buffer's size
- * @return true when it does
+ * @return true when a buffer fits a record
  */
 bool ncore_rec_fits(const ncore_rec_t *r, size_t n);
 

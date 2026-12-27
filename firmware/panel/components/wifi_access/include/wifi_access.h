@@ -251,7 +251,7 @@ bool wifi_access_dev_take(uint32_t gen, uint8_t **buf, uint32_t *bytes,
  * @param bytes its length
  * @param sig   the DER signature
  * @param sig_n its length
- * @return the verdict
+ * @return an fw_sig_t: good, or what is wrong with it
  */
 fw_sig_t wifi_access_sig_verify(const uint8_t *img, uint32_t bytes,
                                 const uint8_t *sig, uint32_t sig_n);

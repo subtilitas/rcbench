@@ -152,7 +152,7 @@ void srv_tun_init(srv_tun_t *t);
  *        and as SRV_TUN_NONE on a link whose node refused SRV_TUN.
  * @param t      The tunnel.
  * @param job    The job: n 1 to SRV_TUN_JOB_MAX; held to srv_tun_take().
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false, and the job not taken, for NULL, a bad n, or a job
  *         already in hand or ended and not taken.
  */
@@ -172,9 +172,9 @@ bool srv_tun_due(const srv_tun_t *t);
  *        as SRV_TUN_NOT_SENT.
  * @param t     The tunnel.
  * @param ka    RCNODE_KA_* as the KEEPALIVE would carry them now.
- * @param ka_ms The panel's clock, low 16 bits, as the KEEPALIVE's.
+ * @param ka_ms The panel's clock, ms, low 16 bits, as the KEEPALIVE's.
  * @param mtu   The link's ATT MTU, 0 unknown (23).
- * @param now_ms The clock: srv_tun_tick()'s limits are checked first, so
+ * @param now_ms The clock, ms: srv_tun_tick()'s limits are checked first, so
  *               no write goes after its deadline.
  * @return The write's length, 0 when none is due.
  */
@@ -184,7 +184,7 @@ uint16_t srv_tun_build(srv_tun_t *t, uint8_t ka, uint16_t ka_ms,
 /**
  * @brief The write srv_tun_build() made went to the central.
  * @param t      The tunnel; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srv_tun_sent(srv_tun_t *t, uint32_t now_ms);
 
@@ -208,7 +208,7 @@ void srv_tun_written(srv_tun_t *t, bool ok, uint16_t status,
  * @param t      The tunnel; NULL takes nothing.
  * @param pkt    The packet, joined.
  * @param len    Its length.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true for a SRV_TANS, matched, late or bad.
  */
 bool srv_tun_feed(srv_tun_t *t, const uint8_t *pkt, size_t len,
@@ -219,7 +219,7 @@ bool srv_tun_feed(srv_tun_t *t, const uint8_t *pkt, size_t len,
  *        took (SRV_TUN_TIMEOUT when a write of the job went, else
  *        SRV_TUN_NOT_SENT).
  * @param t      The tunnel; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srv_tun_tick(srv_tun_t *t, uint32_t now_ms);
 

@@ -83,7 +83,7 @@ void wa_dos_time(int64_t t, uint16_t *time, uint16_t *date);
  * @brief Whether an entry of @p size bytes needs ZIP64 in its own headers.
  *
  * @param size The entry's size, in bytes.
- * @return true when it does.
+ * @return true when an entry of @p size bytes needs ZIP64 in its own headers.
  */
 bool wa_zip_entry64(uint64_t size);
 /**
@@ -92,7 +92,7 @@ bool wa_zip_entry64(uint64_t size);
  * @param entries The entries.
  * @param cd_bytes The central directory's size, in bytes.
  * @param cd_offset The central directory's offset, in bytes.
- * @return true when it does.
+ * @return true when the end of an archive needs the ZIP64 records.
  */
 bool wa_zip_end64(uint64_t entries, uint64_t cd_bytes, uint64_t cd_offset);
 

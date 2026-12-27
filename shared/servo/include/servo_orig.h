@@ -138,7 +138,7 @@ typedef struct {
  *         serial number, or where one of the two tells none the same label's
  *         id.
  *  @param o The record.  @param w The servo.
- *  @return true then */
+ *  @return true when the panel knows that a record is of a servo */
 bool servo_orig_own(const servo_orig_t *o, const servo_orig_who_t *w);
 
 /** @brief A record by its number.
@@ -159,7 +159,8 @@ const servo_orig_t *servo_orig_by_no(const servo_orig_list_t *l, uint32_t no);
  *
  * @param o The record.
  * @param r The servo; one with another label's id fits none.
- * @return true then.
+ * @return true when a servo holds what a record's run sent or was last seen to
+ *         leave.
  */
 bool servo_orig_fits(const servo_orig_t *o, const servo_orig_read_t *r);
 
@@ -174,7 +175,7 @@ const servo_orig_t *servo_orig_of(const servo_orig_list_t *l,
 /** @brief Whether a record is known to be of a servo: by the serial number, or
  *         by the label with the values.
  *  @param o The record.  @param r The servo.
- *  @return true then */
+ *  @return true when a record is known to be of a servo */
 bool servo_orig_sure(const servo_orig_t *o, const servo_orig_read_t *r);
 
 /**
@@ -281,7 +282,8 @@ void servo_orig_drop(servo_orig_list_t *l, uint32_t no);
  * @param l     The records.
  * @param id    The id; "" is none's.
  * @param value Its two ends before the run.
- * @return true then.
+ * @return true when the record of a labelled servo closed with its values back
+ *         or a PASS, for what else keeps its values.
  */
 bool servo_orig_closed(const servo_orig_list_t *l, const char *id,
                        const uint16_t value[2]);
@@ -310,7 +312,7 @@ size_t servo_orig_put(const servo_orig_list_t *l,
  * @param an How many bytes.
  * @param b  The other.
  * @param bn How many bytes; 0 for none.
- * @return true then.
+ * @return true when two lists as bytes hold the same records.
  */
 bool servo_orig_same(const uint8_t *a, size_t an, const uint8_t *b, size_t bn);
 

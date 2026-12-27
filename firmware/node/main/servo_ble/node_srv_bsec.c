@@ -27,7 +27,7 @@
 /** @brief NimBLE's NVS store (store/config); no header declares it. */
 void ble_store_config_init(void);
 
-/** @brief The clock, ms.  @return It. */
+/** @brief The clock, ms.  @return Ms since the start. */
 static uint32_t node_ms(void)
 {
     return (uint32_t)(node_us() / 1000u);

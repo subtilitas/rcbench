@@ -1043,7 +1043,7 @@ unsigned servo_test_brownout_count(float start_v, float floor_v,
  *        SERVO_TEST_BROWNOUT_START_V. NULL to skip.
  * @param floor_v   Out: the floor; the start when LOWEST VOLTAGE lies at or
  *        above it, raised to @p v_min when that lies higher. NULL to skip.
- * @param step_v    Out: the step. NULL to skip.
+ * @param step_v    Out: the step, V. NULL to skip.
  */
 void servo_test_brownout_walk(float floor_set, float step_set, float v_min,
                               float v_max, float *start_v, float *floor_v,

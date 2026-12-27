@@ -364,7 +364,7 @@ typedef struct {
  * @param servo_type  The servo's type as the caller states it, or
  *                    KST_TYPE_NONE while it states none.
  * @param out         Receives the load result.
- * @return The verdict.
+ * @return A kst_file_verdict_t: it fits, or why it does not.
  */
 kst_file_verdict_t kst_file_load(const kst_file_t *file,
                                  const kst_image_t *servo,

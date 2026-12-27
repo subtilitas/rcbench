@@ -463,7 +463,7 @@ void ui_router_invalidate(void);
 
 /**
  * @brief ui_screen_t's covered for a screen with no level over it.
- * @return false
+ * @return always false
  */
 bool ui_screen_not_covered(void);
 

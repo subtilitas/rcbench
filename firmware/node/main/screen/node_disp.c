@@ -225,7 +225,7 @@ static void setup_init(void)
  *        ask (the scan, SAVE), advertising held while SETUP is open, the
  *        meter drawn whole when they end.
  * @param ev  The touch's event.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void setup_step(nv_touch_ev_t ev, uint32_t now)
 {

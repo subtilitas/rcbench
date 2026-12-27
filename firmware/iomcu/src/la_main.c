@@ -266,7 +266,7 @@ static void loop_watch_feed_window(void)
 /**
  * @brief Whether flash may not be written now: never, nothing here drives.
  *
- * @return false
+ * @return true when flash may not be written now
  */
 static bool flash_busy(void)
 {

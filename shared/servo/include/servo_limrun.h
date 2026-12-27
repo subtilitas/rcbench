@@ -1001,7 +1001,8 @@ uint32_t servo_limrun_ask_left(const servo_limrun_t *r, uint32_t now_ms);
 
 /** @brief Whether an end refused now leaves both unwritten: two sides to
  *         write, and which register limits which is not known.
- *  @param r Run state.  @return true then */
+ *  @param r Run state.
+ *  @return true when an end refused now leaves both unwritten */
 bool servo_limrun_all_or_none(const servo_limrun_t *r);
 
 /**

@@ -39,7 +39,7 @@ static void put32(uint8_t *b, uint32_t v)
  * @brief Read a 32-bit value, little-endian.
  *
  * @param b The source.
- * @return The value.
+ * @return 0 to 4294967295.
  */
 static uint32_t get32(const uint8_t *b)
 {

@@ -158,7 +158,7 @@ gfx_rect_t upd_wiz_skip_rect(void);
 /** @brief Whether the last card shows the button that opens WI-FI: no
  *         step is current, Wi-Fi was set up and no home network is kept.
  *  @param w the steps
- *  @return true then */
+ *  @return true when the last card shows the button that opens WI-FI */
 bool upd_wiz_net_shown(const upd_wiz_t *w);
 
 /**

@@ -939,7 +939,7 @@ bool hitec_prog_mv_capped(const hitec_prog_t *p)
  * @brief Whether the bench is armed or asked to arm.
  *
  * @param p The programmer.
- * @return true when it is.
+ * @return true when the bench is armed or asked to arm.
  */
 static bool bench_armed(const hitec_prog_t *p)
 {

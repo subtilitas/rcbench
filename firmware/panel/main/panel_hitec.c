@@ -131,7 +131,7 @@ static void hitec_command(const hitec_prog_cmd_t *c)
  *        board it was pressed for, everything else to the board of the
  *        session.
  * @param c The command.
- * @return true then.
+ * @return true when the servo node's half takes a command.
  */
 static bool to_node(const hitec_prog_cmd_t *c)
 {

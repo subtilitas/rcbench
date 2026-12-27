@@ -148,13 +148,14 @@ extern pb_t pb;
 
 /* ---------------------------------------------------- plane_batch_run.c */
 
-/** @brief The batch's step.  @return It. */
+/** @brief The batch's step.  @return A plane_step_t. */
 plane_step_t pb_step(void);
 /** @brief The row of the position the step is about.  @return It; the first
  *         one's for none. */
 plane_row_t *pb_row_now(void);
 /** @brief Whether CENTER's hold is for one servo: the step's own, or the row
- *         before the first servo with one left in it.  @return true then */
+ *         before the first servo with one left in it.
+ *  @return true when CENTER's hold is for one servo */
 bool pb_center_one(void);
 /** @brief A servo whose values are back in it (servo_run_put_back()) is no
  *         longer to be restored.  @return whether a row changed */
@@ -166,12 +167,15 @@ void pb_close(void);
 /** @brief The frame.  @param dt_s Its time, s. */
 void pb_tick(float dt_s);
 /** @brief What the batch shows, as one number: a change repaints the page.
- *  @return it */
+ *  @return the number; a new value means another picture */
 uint32_t pb_signature(void);
 /** @brief Whether the angle node's face is more than PLANE_TILT_DEG off
- *         level (servo_run_node_tilt()): no run starts.  @return true then */
+ *         level (servo_run_node_tilt()): no run starts.
+ *  @return true when the angle node's face is more than PLANE_TILT_DEG off
+ *          level (servo_run_node_tilt()) */
 bool pb_steep(void);
-/** @brief Whether a pulse is driven or on its way.  @return true then */
+/** @brief Whether a pulse is driven or on its way.
+ *  @return true when a pulse is driven or on its way */
 bool pb_driven(void);
 /** @brief STOP RUN.  @return whether there was something to stop */
 bool pb_stop(void);
@@ -180,7 +184,7 @@ void pb_cancel(void);
 /** @brief The DOWN on the hold: it begins, or its reason goes to the band.
  *  @return whether it began */
 bool pb_press(void);
-/** @brief Whether the hold may begin.  @return true then */
+/** @brief Whether the hold may begin.  @return true when the hold may begin */
 bool pb_ready(void);
 /** @brief REPEAT. */
 void pb_repeat(void);
@@ -217,7 +221,8 @@ void pb_fine_sign(uint8_t sign);
 /** @brief The positions that have a FINE CENTER still to come, to the
  *         steps. */
 void pb_fine_want(void);
-/** @brief Whether the step is FINE CENTER's.  @return true then */
+/** @brief Whether the step is FINE CENTER's.
+ *  @return true when the step is FINE CENTER's */
 bool pb_fine_step(void);
 /** @brief FINE CENTER's part of a configuration.  @param c Receives it. */
 void pb_fine_cfg(servo_run_cfg_t *c);
@@ -228,7 +233,8 @@ void pb_fine_began(void);
  *  @param dt_s The frame's time, s. */
 void pb_fine_tick(float dt_s);
 /** @brief Whether the row of CENTER goes on by itself: another servo of it
- *         comes after the one that is over.  @return true then */
+ *         comes after the one that is over.
+ *  @return true when the row of CENTER goes on by itself */
 bool pb_row_goes_on(void);
 /** @brief A finger on the panel, anywhere: the time without one starts
  *         anew. */
@@ -269,7 +275,7 @@ void pb_owe_save(void);
 /** @brief The next of the two files on its way, one at a time. */
 void pb_save_tick(void);
 /** @brief Whether the plane held has a result the card did not take.
- *  @return true then. */
+ *  @return true when the plane held has a result the card did not take. */
 bool pb_unsaved(void);
 /** @brief SAVE of the plane: rows that are owed go first, with it.
  *  @param force Onto a card whose plane is not the one read.
@@ -285,7 +291,7 @@ void pb_leave(void);
  *  @return true while it is not known */
 bool pb_asks_maker(void);
 /** @brief Whether READY shows that question: not while LEAVE THAT PORT SO has
- *         its place.  @return true then */
+ *         its place.  @return true when READY shows that question */
 bool pb_shows_maker(void);
 /** @brief Ports in words: "P1 P2", "J1-1/2/4" for those of one connector of
  *         the carrier, "S1-S4 S6" of a node.
@@ -312,7 +318,7 @@ servo_run_profile_t pb_profile(uint8_t pulses);
  *  @return NULL when it does, else why not. */
 const char *pb_pulse_why(uint8_t run, uint8_t pulses);
 /** @brief Them as "1000/1500/2000us".  @param pulses A plane_pulses_t.
- *  @param buf Room for it.  @param n Its bytes.  @return It. */
+ *  @param buf Room for it.  @param n Its bytes.  @return @p buf. */
 const char *pb_pulse_text(uint8_t pulses, char *buf, size_t n);
 /** @brief READY's rows for the step now. */
 void pb_rows_tick(void);
@@ -339,7 +345,8 @@ const char *pb_why_row(const plane_row_t *r, char *buf, size_t n);
 const char *pb_why_check(uint16_t code);
 /** @brief Whether a row's ends are of a servo that no programmer read: LIMIT
  *         RUN with SEARCH ONLY searches it over the batch's pulses.
- *  @param r The row.  @param kind The batch's plane_run_t.  @return true then */
+ *  @param r The row.  @param kind The batch's plane_run_t.
+ *  @return true when a row's ends are of a servo that no programmer read */
 static inline bool pb_unread(const plane_row_t *r, uint8_t kind)
 {
     return kind == (uint8_t)PLANE_RUN_LIMIT_RUN && r->ends && !r->ident.known;
@@ -361,7 +368,8 @@ const char *pb_why_check_at(uint16_t code, unsigned port, bool node, char *buf,
  *  @param out Receives them.  @param n Entries in it.  @param max Its room.
  *  @return Entries in it now. */
 int pb_parts(plane_part_t *out, int n, int max);
-/** @brief The place of READY row @p i.  @param i From 0.  @return It. */
+/** @brief The place of READY row @p i.  @param i From 0.
+ *  @return The row's rectangle. */
 gfx_rect_t pb_check_rect(int i);
 /** @brief The READY rows that go over the maker's buttons, or over the
  *         reason under them.  @param lines Lines of the reason.
@@ -371,10 +379,10 @@ int pb_check_room(int lines);
 #define PB_END_ROWS 8
 /** @brief The place of row @p i of the END's list.  A tap on it does
  *         nothing yet: its place is the servo's run.
- *  @param i From 0.  @return It. */
+ *  @param i From 0.  @return The row's rectangle. */
 gfx_rect_t pb_end_row(int i);
 /** @brief How many positions the batch's run takes that have a servo and no
- *         result.  @return It. */
+ *         result.  @return The count, 0 when none is open. */
 unsigned pb_still_open(void);
 /** @brief A control tapped.  @param p It.  @return false for another's. */
 bool pb_act(const plane_part_t *p);
@@ -404,26 +412,30 @@ void pb_draw_batch(gfx_canvas_t *c);
 void pl_draw_art(gfx_canvas_t *c, plane_key_t chosen);
 /* ------------------------------------------ the node, plane_batch_node.c */
 
-/** @brief Whether the plane is on a servo node.  @return true then */
+/** @brief Whether the plane is on a servo node.
+ *  @return true when the plane is on a servo node */
 bool pb_on_node(void);
 /** @brief What of the plane's node keeps every start back: none bound,
  *         another one, or one whose firmware has no channel stream.
  *  @return the line, valid until the next call; NULL for nothing */
 const char *pb_node_why(void);
 /** @brief Whether USE THIS NODE is offered: another node is bound than the
- *         plane's.  @return true then */
+ *         plane's.  @return true when USE THIS NODE is offered */
 bool pb_node_offers(void);
 /** @brief The plane goes over to the bound node: every port is to be looked
  *         at before it is driven. */
 void pb_node_use(void);
 /** @brief Whether a node's port waits to go back, or a note of one does not
- *         read: LEAVE THAT PORT SO shows.  @return true then */
+ *         read: LEAVE THAT PORT SO shows.
+ *  @return true when a node's port waits to go back, or a note of one does not
+ *          read */
 bool pb_node_owes(void);
 /** @brief Whether the step waits for ACCEPT on the node's own screen: a new
- *         link, or after a STOP.  @return true then */
+ *         link, or after a STOP.
+ *  @return true when the step waits for ACCEPT on the node's own screen */
 bool pb_node_accept(void);
 /** @brief Whether the batch or the plane is on its way to the card.
- *  @return true then */
+ *  @return true when the batch or the plane is on its way to the card */
 bool pb_node_saving(void);
 /** @brief READY's rows of the node: why it cannot be, or what the hold
  *         switches on.  @param center the step is CENTER

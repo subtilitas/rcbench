@@ -39,7 +39,8 @@ void pb_fine_sign(uint8_t sign)
 
 /** @brief Whether a servo is a KST or Chaservo as far as the batch knows: as
  *         read, as a person said, or by its label.
- *  @param r The position's row.  @return true then */
+ *  @param r The position's row.
+ *  @return true when a servo is a KST or Chaservo as far as the batch knows */
 static bool is_kst(const plane_row_t *r)
 {
     if (r->ident.known) {
@@ -101,7 +102,8 @@ void pb_fine_began(void)
 }
 
 /** @brief Whether the run is over and its result not taken: the outputs go
- *         off and a node's port goes back.  @return true then */
+ *         off and a node's port goes back.
+ *  @return true when the run is over and its result not taken */
 static bool is_over(void)
 {
     return s.seen ? !servo_fine_running(&s.last)
@@ -152,7 +154,9 @@ bool pb_row_goes_on(void)
 }
 
 /** @brief Whether a run of another step than FINE CENTER's is over and its
- *         result or its port is not back.  @return true then */
+ *         result or its port is not back.
+ *  @return true when a run of another step than FINE CENTER's is over and its
+ *          result or its port is not back */
 static bool other_over(void)
 {
     return (pb_step() == PLANE_STEP_CENTERING
@@ -237,7 +241,7 @@ static void page_tick(float dt_s)
 }
 
 /** @brief Whether a page's hold may run: something to write, or a center to
- *         bring back.  @return true then */
+ *         bring back.  @return true when a page's hold may run */
 static bool may_hold(void)
 {
     const plane_fine_view_t *v = &pb.fine;
@@ -289,7 +293,7 @@ void pb_fine_touch(void)
 }
 
 /** @brief Whether a control is one of the two holds.
- *  @param id It.  @return true then */
+ *  @param id It.  @return true when a control is one of the two holds */
 static bool is_hold(uint8_t id)
 {
     return id == (uint8_t)PLANE_C_FINE_WRITE

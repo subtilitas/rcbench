@@ -197,7 +197,8 @@ static void put(dk518_render_t *r, gfx_canvas_t *c, const gfx_font_t *f,
 }
 
 /** @brief Whether a font holds every code point of a string.
- *  @param f the font @param t the text @return true when it does */
+ *  @param f the font @param t the text
+ *  @return true when a font holds every code point of a string */
 static bool holds(const gfx_font_t *f, const char *t)
 {
     const char *p = t;

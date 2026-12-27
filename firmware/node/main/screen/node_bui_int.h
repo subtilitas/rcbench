@@ -40,7 +40,7 @@ typedef enum {
  * @brief A word of the table in a language.
  * @param lang RCNODE_LANG_*
  * @param id   the word
- * @return it
+ * @return the word, static text
  */
 const char *nb_tx(uint8_t lang, dial_text_id_t id);
 
@@ -74,7 +74,7 @@ void nb_tile_text(uint8_t lang, uint8_t tile, const char **name,
  * @brief A row's name.
  * @param lang RCNODE_LANG_*
  * @param row  nrf_row_t
- * @return it
+ * @return the name, static text
  */
 const char *nb_row_name(uint8_t lang, uint8_t row);
 
@@ -220,7 +220,7 @@ void nb_state_of(const nb_live_t *l, const char **word, nui_state_t *st);
  * @brief The role's word: "POWER", "ANGLE".
  * @param lang RCNODE_LANG_*
  * @param role RCNODE_ROLE_*
- * @return it
+ * @return the word, static text
  */
 const char *nb_role_word(uint8_t lang, uint8_t role);
 

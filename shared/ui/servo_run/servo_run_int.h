@@ -65,7 +65,8 @@ void rauto_why_text(char *b, size_t n);
 /* --- the gate, servo_run_gate.c ------------------------------------------- */
 
 /** @brief The bench is SAFE and nothing arms it: the steps a hold switches
- *         are taken only then.  @return true then */
+ *         are taken only then.
+ *  @return true while SAFE with no ARM on its way */
 bool svs_bench_safe(void);
 
 /** @brief The first check of @p kind that is not met, in its order.
@@ -110,7 +111,8 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out);
 const char *svs_gate_loose(servo_run_kind_t kind);
 /** @brief Whether the INA3221 reads the servo's rail now: it is the meter,
  *         its last window holds a voltage, and nothing says it went silent
- *         (lim_meter_why()).  @return true then */
+ *         (lim_meter_why()).
+ *  @return true when the INA3221 reads the servo's rail now */
 bool svs_rail_read(void);
 /** @brief Whether @p kind's run is under way.  @param kind the run
  *  @return true then; for TEST the bench's own run */
@@ -121,7 +123,9 @@ bool svs_run_going(servo_run_kind_t kind);
  *         configuration changes the target, and by lim_meter_why(). */
 void lim_meter_note(void);
 /** @brief Whether @p why is lim_meter_why()'s text of a channel that is being
- *         set.  @param why a gate text, or NULL  @return true then */
+ *         set.  @param why a gate text, or NULL
+ *  @return true when @p why is lim_meter_why()'s text of a channel that is
+ *          being set */
 bool lim_meter_settles(const char *why);
 
 /* The rows LIMIT RUN and RUDDER AUTO share. */
@@ -163,7 +167,7 @@ void svs_row_amber_value(char *b, size_t n, bool arm, bool supply);
  * @brief Whether the supply row takes a tap: its caps leave out the run's
  *        5.0V, or it shows SET A and is neither red nor waiting on PORT.
  * @param st the row's state  @param why its text
- * @return true then
+ * @return true when the supply row takes a tap
  */
 bool svs_row_supply_fix(uint8_t st, const char *why);
 
@@ -228,7 +232,7 @@ bool lim_seam_holds(uint8_t fam);
 const char *svs_run_warn_family(void);
 /** @brief Whether the servo has power, for a run that ended well,
  *         servo_run_power.c.
- *  @param end_ms when it ended, on test_now()'s clock
+ *  @param end_ms when it ended, ms, on test_now()'s clock
  *  @param col receives the line's colour; NULL for none
  *  @return the line, in the language shown */
 const char *svs_run_power(uint32_t end_ms, ui_color_id_t *col);
@@ -269,7 +273,7 @@ void svs_error_begin(void);
  *  @return the text */
 const char *svs_error_cause(void);
 /** @brief Whether the steps' failure on show names an error's site.
- *  @return true then */
+ *  @return true when the steps' failure on show names an error's site */
 bool svs_error_start(void);
 
 /** @brief The code of RUDDER AUTO's reason.
@@ -333,18 +337,20 @@ void srn_service(void);
 bool srn_preparing(void);
 /** @brief Whether the run may start.  @return true at READY */
 bool srn_ready(void);
-/** @brief Whether anything of it is under way.  @return true then */
+/** @brief Whether anything of it is under way.
+ *  @return true when anything of it is under way */
 bool srn_working(void);
 /** @brief Why SERVO's own TEST, LIMIT RUN and RUDDER AUTO wait: a batch's port
  *         is on its way back.  @return the line; NULL when none is */
 const char *srn_busy_why(void);
-/** @brief Whether the last end was read off.  @return true then */
+/** @brief Whether the last end was read off.
+ *  @return true when the last end was read off */
 bool srn_proven(void);
 /** @brief Why the last preparation ended.  @return the line; NULL for a run
  *         that had its turn */
 const char *srn_failure(void);
 /** @brief The code of that end.  @param by_person a person pressed STOP
- *  @return it */
+ *  @return a servo_run_code_t */
 servo_run_code_t srn_code(bool by_person);
 /** @brief Rails and ports that did not come on, counted: an error each.
  *  @return the count */
@@ -352,10 +358,11 @@ uint32_t srn_errors(void);
 /** @brief The step by name.  @param b where it goes  @param n its size */
 void srn_phase(char *b, size_t n);
 /** @brief Whether the preparation mends what @p why names.
- *  @param why a gate text  @return true then */
+ *  @param why a gate text
+ *  @return true when the preparation mends what @p why names */
 bool srn_mends(const char *why);
 /** @brief Whether the node's link, its stream and its IOmcu are there.
- *  @return true then */
+ *  @return true when the node's link, its stream and its IOmcu are there */
 bool srn_streams(void);
 /** @brief A hold starts on a node's port: what the node reads now is none of
  *         srn_halt()'s. */
@@ -387,12 +394,14 @@ void svs_run_reset(void);
  *         and the function shown is the screen's from here on. */
 void svs_run_entered(void);
 /** @brief Whether a released configuration's values are still in force: no
- *         ARM until they are back.  @return true then */
+ *         ARM until they are back.
+ *  @return true when a released configuration's values are still in force */
 bool svs_run_giving(void);
 /** @brief The engine took the start: the result from here on is its. */
 void svs_run_went(void);
 /** @brief Whether CENTER goes from port to port of a servo node: one card on
- *         the node covers it.  @return true then */
+ *         the node covers it.
+ *  @return true when CENTER goes from port to port of a servo node */
 bool svs_row_on_node(void);
 /** @brief The panel's STOP: the hold noted counts no more, and a
  *         configuration's TEST on a servo node port ends. */
@@ -419,15 +428,20 @@ void svs_watch_tab(void);
  *          it; SERVO_RUN_C_NONE */
 servo_run_code_t svs_watch_off(bool waits);
 /** @brief Whether the INA3221 is the meter and its last window is older than
- *         120ms.  @return true then */
+ *         120ms.
+ *  @return true when the INA3221 is the meter and its last window is older
+ *          than 120ms */
 bool svs_watch_silent(void);
 /** @brief Whether TEST on a node port has not switched its rail and ports on
- *         yet.  @return true then */
+ *         yet.
+ *  @return true when TEST on a node port has not switched its rail and ports
+ *          on yet */
 bool svs_watch_test_starts(void);
 /** @brief That end, or SERVO_RUN_C_METER_STALE, as an engine's.
  *  @param code the end  @return the abort */
 servo_test_abort_t svs_watch_abort(servo_run_code_t code);
-/** @brief And as SERVO NODE > TEST's.  @param code the end  @return it */
+/** @brief And as SERVO NODE > TEST's.  @param code the end
+ *  @return an snt_end_t */
 snt_end_t svs_watch_test_end(servo_run_code_t code);
 /** @brief The bench under a start and CENTER's row, before each frame's steps
  *         and in each frame: a link lost or a fault since the hold ends them,
@@ -436,7 +450,7 @@ void svs_run_watch(void);
 /* --- FINE CENTER in LIMIT RUN's shell (servo_run_fine.c) ------------------ */
 
 /** @brief It is FINE CENTER, one of the two lim_center_only() is.
- *  @return true then */
+ *  @return true for FINE CENTER */
 bool lim_fine(void);
 /** @brief CENTER and FINE CENTER: a write of the servo on this port was
  *         interrupted, and its record is neither restored nor discarded.  The

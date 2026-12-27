@@ -309,7 +309,7 @@ void wa_forget(wa_conf_t *c, wa_pending_t *p);
  * @brief Whether a write is owed and due now.
  * @param p         The writes owed.
  * @param may_write This frame may write flash.
- * @param now_ms    Now.
+ * @param now_ms    Now, ms.
  * @return true when the caller writes now.
  */
 bool wa_pending_due(const wa_pending_t *p, bool may_write, uint32_t now_ms);
@@ -335,7 +335,7 @@ void wa_pending_write(const wa_store_t *st, const wa_pending_t *snap,
  * @param snap     The copy the write started from.
  * @param erase_ok The erase's result.
  * @param save_ok  The save's result.
- * @param now_ms   Now.
+ * @param now_ms   Now, ms.
  */
 void wa_pending_done(wa_pending_t *p, const wa_pending_t *snap,
                      bool erase_ok, bool save_ok, uint32_t now_ms);
@@ -511,7 +511,7 @@ wa_off_t wa_gate(bool armed, bool supply, bool run, bool update);
  * @param w      The session.
  * @param mode   What the session is for.
  * @param gate   wa_gate()'s answer.
- * @param now_ms Now.
+ * @param now_ms Now, ms.
  * @param rand   The source of the secrets.
  * @param ctx    Passed to @p rand.
  * @return WA_OFF_NONE, and the platform brings the radio up; otherwise the
@@ -573,7 +573,7 @@ bool wa_serving(const wa_t *w);
 /**
  * @brief The access point came up.
  * @param w      The session.
- * @param now_ms Now.
+ * @param now_ms Now, ms.
  */
 void wa_on_ap_up(wa_t *w, uint32_t now_ms);
 
@@ -587,7 +587,7 @@ void wa_on_scan_done(wa_t *w);
 /**
  * @brief The station reached the home network.
  * @param w      The session.
- * @param now_ms Now.
+ * @param now_ms Now, ms.
  */
 void wa_on_associated(wa_t *w, uint32_t now_ms);
 
@@ -595,7 +595,7 @@ void wa_on_associated(wa_t *w, uint32_t now_ms);
  * @brief The station has an address.
  * @param w      The session.
  * @param ip     The address, network byte order.
- * @param now_ms Now.
+ * @param now_ms Now, ms.
  */
 void wa_on_address(wa_t *w, uint32_t ip, uint32_t now_ms);
 
@@ -728,7 +728,7 @@ wa_scan_step_t wa_on_scan_end(wa_t *w, uint32_t tok, bool ok,
  * @brief Once a frame: the gate, STOP and the time-outs.  Off, a gate or
  *        STOP ends a linger (wa_lingers()).
  * @param w      The session.
- * @param now_ms Now.
+ * @param now_ms Now, ms.
  * @param gate   wa_gate()'s answer.
  * @param stop   STOP pressed since the last call.
  * @return Whether this call switched the session off or ended its linger.
@@ -738,21 +738,21 @@ bool wa_tick(wa_t *w, uint32_t now_ms, wa_off_t gate, bool stop);
 /**
  * @brief A request begins; one under way holds the idle time-out off.
  * @param w      The session.
- * @param now_ms Now.
+ * @param now_ms Now, ms.
  */
 void wa_request_begin(wa_t *w, uint32_t now_ms);
 
 /**
  * @brief A request ends; the idle time counts from now.
  * @param w      The session.
- * @param now_ms Now.
+ * @param now_ms Now, ms.
  */
 void wa_request_end(wa_t *w, uint32_t now_ms);
 
 /**
  * @brief The time left before the idle time-out.
  * @param w      The session.
- * @param now_ms Now.
+ * @param now_ms Now, ms.
  * @return ms; 0 while a request is under way or no page is served.
  */
 uint32_t wa_idle_left(const wa_t *w, uint32_t now_ms);

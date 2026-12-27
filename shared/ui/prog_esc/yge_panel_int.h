@@ -156,7 +156,8 @@ void ygp_file_chosen(int value);
 
 /**
  * @brief Whether the operator's own request is with the card or waits to go.
- * @return true then.
+ * @return true when the operator's own request is with the card or waits to
+ *         go.
  */
 bool ygp_card_busy(void);
 
@@ -186,7 +187,7 @@ void ygp_leave(void);
  * @brief Whether a press at (x, y) lands on ABORT.
  * @param x In body coordinates.
  * @param y In body coordinates.
- * @return true then.
+ * @return true when a press at (x, y) lands on ABORT.
  */
 bool ygp_safe_at(int x, int y);
 
@@ -233,14 +234,14 @@ void ygp_value_text(const ygp_row_t *r, uint16_t v, char *out, size_t size);
 /**
  * @brief Whether a row is a CHECK field.
  * @param r The row.
- * @return true then.
+ * @return true when a row is a CHECK field.
  */
 bool ygp_row_check(const ygp_row_t *r);
 
 /**
  * @brief Whether a row's draft differs from the read copy.
  * @param r The row.
- * @return true then.
+ * @return true when a row's draft differs from the read copy.
  */
 bool ygp_row_changed(const ygp_row_t *r);
 
@@ -315,7 +316,7 @@ const char *ygp_msg_text(prog_msg_t m);
 
 /**
  * @brief Whether the model's last message is an error.
- * @return true then.
+ * @return true when the model's last message is an error.
  */
 bool ygp_message_warns(void);
 

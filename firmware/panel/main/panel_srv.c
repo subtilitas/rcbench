@@ -236,7 +236,7 @@ static bool keys_claim(void)
 /**
  * @brief A command of SETUP's bond rows to the bond, or UNBIND's judgement.
  * @param kind SRV_CMD_PAIR, _SAME, _NOT_SAME, _FORGET or _UNBIND.
- * @param now  The clock.
+ * @param now  The clock, ms.
  * @return true when it was taken.
  */
 static bool bond_command(uint8_t kind, uint32_t now)
@@ -259,7 +259,7 @@ static bool bond_command(uint8_t kind, uint32_t now)
  * @brief The bond each poll: the link's start and end, the host's
  *        security events of this link, the clock, the actions owed on
  *        NimBLE, and the bond handed to the controller before its writes.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void bond_poll(uint32_t now)
 {
@@ -320,7 +320,7 @@ static void bond_poll(uint32_t now)
 /**
  * @brief One command of SETUP, with its console line.
  * @param cmd The command.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void run_command(const srv_cmd_t *cmd, uint32_t now)
 {
@@ -394,7 +394,7 @@ static void run_arm_drop(const char *why, bool touch)
  * @brief TEST's ARM, once the control task has drained the touch driver's
  *        queue since its post (arm_pump_judge()): 5ms to 10ms.  A touch lost
  *        since TEST's START refuses it, as a local ARM (arm_watch_take_ok()).
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void run_arm_poll(uint32_t now)
 {
@@ -428,7 +428,7 @@ static void run_arm_poll(uint32_t now)
 
 /**
  * @brief SETUP's SAFE, before whatever the queue holds.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void safe_service(uint32_t now)
 {
@@ -584,7 +584,7 @@ bool panel_srv_blec_step(uint32_t now, bleu_act_t *out)
 
 /**
  * @brief The console's counters line, every 5s while linked.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void log_counters(uint32_t now)
 {

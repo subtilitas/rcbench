@@ -61,7 +61,7 @@ bool ea_shown(void)
 }
 
 /** @brief Whether a side is part of this question.  @param k the side
- *  @return true then */
+ *  @return true when a side is part of this question */
 static bool asked(unsigned k)
 {
     return s.lim.end[k].asked != (uint8_t)SERVO_LIMRUN_END_NOT_ASKED
@@ -154,7 +154,7 @@ static int para(gfx_canvas_t *c, gfx_rect_t a, int y, const char *t,
 }
 
 /** @brief Whether a button is pressed.  @param part which  @param side its side
- *  @return true then */
+ *  @return true when a button is pressed */
 static bool pressed(ea_part_t part, unsigned side)
 {
     return ea.have && ea.part == (uint8_t)part && ea.side == side;

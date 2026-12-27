@@ -33,7 +33,7 @@ typedef struct {
  * @brief Whether row @p i is among a selection's rows.
  * @param s  The selection.
  * @param i  The row.
- * @return true when it is.
+ * @return true when row @p i is among a selection's rows.
  */
 static bool picked(const sel_t *s, int i)
 {

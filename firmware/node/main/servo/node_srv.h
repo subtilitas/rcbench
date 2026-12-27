@@ -335,7 +335,8 @@ void node_srv_link_sum(node_srv_sum_t *out);
  */
 void node_srv_link_console_ka(bool on);
 
-/** @brief Whether the console's keep-alive source is on.  @return It. */
+/** @brief Whether the console's keep-alive source is on.
+ *  @return True when the console's keep-alive source is on. */
 bool node_srv_link_console_ka_on(void);
 
 /* ------------------------------------------------------------- the pins */

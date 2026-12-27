@@ -98,7 +98,7 @@ uint32_t wa_zip_desc_bytes(uint64_t size)
  *
  * @param size the entry's bytes
  * @param offset its local header's offset
- * @return true when it does
+ * @return true when a central header carries its sizes in the ZIP64 field
  */
 static bool central_sizes64(uint64_t size, uint64_t offset)
 {

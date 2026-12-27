@@ -222,7 +222,7 @@ bool yge_port_supply_hold(const yge_port_t *p);
  * @brief Whether a write runs: from its first frame to the end of its read
  *        after.  CLOSE and LEAVE are refused then; STOP is not.
  * @param p the page, may be NULL
- * @return true then
+ * @return true when a write runs
  */
 bool yge_port_writing(const yge_port_t *p);
 

@@ -317,7 +317,7 @@ static uint8_t snap_next(const rio_t *r, uint8_t step)
 /**
  * @brief One page of the snapshot pass.
  * @param r      The context, with a pass under way.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void snap_step(rio_t *r, uint32_t now_ms)
 {

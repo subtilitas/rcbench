@@ -205,7 +205,7 @@ static bool file_line(const char *l, size_t n, prnb_file_t *f)
  * @param e    why
  * @param line the bundle's line
  * @param file the file, or PRNB_FILES_MAX
- * @return false
+ * @return always false, for the caller to return
  */
 static bool refuse(prnb_res_t *res, prnb_t *out, prnb_err_t e, uint32_t line,
                    unsigned file)

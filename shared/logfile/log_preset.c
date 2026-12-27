@@ -174,7 +174,8 @@ log_preset_id_t log_preset_match(const log_analysis_t *an, const char *name)
  *        folded: `ch1 current` ends in ` current`.
  * @param col   The column's name.
  * @param word  The word.
- * @return true when it does.
+ * @return true when column name @p col ends in a space and @p word, its case
+ *         folded.
  */
 static bool ends_in(const char *col, const char *word)
 {

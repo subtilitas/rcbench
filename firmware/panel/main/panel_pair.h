@@ -29,7 +29,7 @@
  *        to the control task, the pair's writes to the controller, the
  *        node's frame to the control task.
  * @param c   The controller.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 void panel_pair_blec(srv_node_t *c, uint32_t now);
 
@@ -73,7 +73,7 @@ void panel_pair_accept_again(void);
  *        loop's watchdog and the Dial's loss (srv_pair_node_live()), as of
  *        the control task's last pass: a node ARMED by ARM NODE alone, with
  *        the local bench SAFE, included.
- * @return true then.
+ * @return true while the node counts as armed.
  */
 bool panel_pair_node_live(void);
 

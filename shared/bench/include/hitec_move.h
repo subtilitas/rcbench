@@ -217,7 +217,8 @@ bool hitec_prog_move_on(const hitec_prog_t *p);
  *
  * @param p  The programmer.
  * @param id hitec_param_t.
- * @return true when it does.
+ * @return true when parameter @p id takes an edit through
+ *         hitec_prog_move_edit() now.
  */
 bool hitec_prog_move_live(const hitec_prog_t *p, uint8_t id);
 

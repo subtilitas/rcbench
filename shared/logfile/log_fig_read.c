@@ -73,7 +73,8 @@ typedef struct {
  *        folded.
  * @param col   The column's name.
  * @param word  The word.
- * @return true when it does.
+ * @return true when column name @p col ends in a space and @p word, case
+ *         folded.
  */
 static bool ends_in(const char *col, const char *word)
 {

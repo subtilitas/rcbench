@@ -343,7 +343,8 @@ void out_render_init(out_render_t *r);
  *
  * @param r The renderer.
  * @param o The output bank.
- * @param rate_hz OUT_MAX_SLOTS entries, from outputs_slot_rates().
+ * @param rate_hz OUT_MAX_SLOTS entries, Hz, or kbit/s for DShot, from
+ *                outputs_slot_rates().
  * @param may_bind Bit n set when slot n may be bound.
  */
 void out_render_apply(out_render_t *r, const outputs_t *o,
@@ -355,7 +356,8 @@ void out_render_apply(out_render_t *r, const outputs_t *o,
  *
  * @param r The renderer.
  * @param o The output bank.
- * @param rate_hz OUT_MAX_SLOTS entries, from outputs_slot_rates().
+ * @param rate_hz OUT_MAX_SLOTS entries, Hz, or kbit/s for DShot, from
+ *                outputs_slot_rates().
  * @param slot The slot.
  * @return true when the slot is bound (already, or now); false for a bad
  *         argument, a slot without a driver or a bind that failed.

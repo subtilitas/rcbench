@@ -433,7 +433,7 @@ static void rail_on(nsp_t *s, const nsp_ops_t *ops, uint16_t *power)
  * @brief Board 3's RAIL ON, step 1: the PD mini on with its stored set
  *        points, or found on already; the wait starts.
  * @param s The state.  @param ops The exchanges.  @param supply SUPPLY's copy.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void supply_on(nsp_t *s, const nsp_ops_t *ops, uint16_t *supply, uint32_t now)
 {

@@ -26,7 +26,7 @@ typedef enum {
 } node_cause_t;
 
 /** @brief The cause on node port @p k now.  @param k the port, 1 to 9
- *  @return it */
+ *  @return a node_cause_t */
 node_cause_t node_ready_cause(unsigned k);
 
 /**

@@ -861,7 +861,8 @@ bool settings_takes(setting_id_t id, float value);
  * @brief Whether the stored copy holds the schema's defaults only, every
  *        value within half a step and every string: a panel whose store
  *        held no setting, or one an erase left with the defaults.
- * @return true when it does.
+ * @return true when the stored copy holds the schema's defaults only, every
+ *         value within half a step and every string.
  */
 bool settings_stored_defaults(void);
 

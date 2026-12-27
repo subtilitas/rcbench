@@ -32,7 +32,7 @@
  * @param r the control's box
  * @param px the press's column
  * @param py the press's line
- * @return true when it is
+ * @return true when the press is on @p r and still free
  */
 static bool hit_down(gfx_rect_t r, int px, int py)
 {

@@ -17,7 +17,8 @@
  *        standard error.
  *
  * @param v  The run.
- * @return   true when it is.
+ * @return   true when a run is a finite magnitude with a finite, non-negative
+ *         standard error.
  */
 static bool good_run(vibe_mag_t v)
 {

@@ -24,7 +24,7 @@ void nsa_init(nsa_t *a)
  * @param run    A RUN card (RCNODE_OP_SRV_RUN): its hold grants the run.
  * @param roles  The ARM value; 0 for ACCEPT.
  * @param addr   The central's address; NULL gives zeros.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void request(nsa_t *a, bool accept, bool run, uint16_t roles,
                     const uint8_t addr[6], uint32_t now_ms)

@@ -18,8 +18,8 @@
  *        up to NODE_SRV_AHEAD_MS after @p now_ms is age 0: a THROTTLE or a
  *        KEEPALIVE posted after the caller read its clock is fresh, not
  *        2^32ms old.  Otherwise mstime_elapsed(), wrap-safe.
- * @param now_ms  The clock.
- * @param then_ms The stamp.
+ * @param now_ms  The clock, ms.
+ * @param then_ms The stamp, ms.
  * @param ms      The age asked about.
  * @return true when the stamp is @p ms or more old.
  */
@@ -36,7 +36,7 @@ static bool aged(uint32_t now_ms, uint32_t then_ms, uint32_t ms)
  * @brief Whether an ARM value is one the IOmcu takes: LINK_ARM_ALL, or a
  *        non-empty set of LINK_ARM_ROLES.
  * @param roles The value.
- * @return true when it is.
+ * @return true when an ARM value is one the IOmcu takes.
  */
 static bool roles_valid(uint16_t roles)
 {

@@ -47,7 +47,7 @@ void nsv_init(nsv_t *v);
  * @param v      The drawing's memory.
  * @param c      The canvas, 320 x 240.
  * @param s      The state; NS_METER draws nothing.
- * @param now_ms The clock, for the splash's bar.
+ * @param now_ms The clock, ms, for the splash's bar.
  * @return The parts drawn; 0 when nothing changed or an argument is NULL.
  */
 int nsv_render(nsv_t *v, gfx_canvas_t *c, const ns_t *s, uint32_t now_ms);

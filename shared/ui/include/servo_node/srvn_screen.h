@@ -164,7 +164,7 @@ void srvn_screen_invalidate(void);
  *        traces; a refusal the node reports since the last view, and a
  *        rail trip, show in the alert band while the screen is on top.
  * @param v      The view; NULL clears it.
- * @param now_ms The clock the view was taken at.
+ * @param now_ms The clock the view was taken at, ms.
  */
 void srvn_screen_set_view(const srv_view_t *v, uint32_t now_ms);
 
@@ -207,19 +207,19 @@ bool srvn_screen_open(void);
 gfx_rect_t srvn_part_rect(srvn_part_t p, int k);
 
 /**
- * @brief The tab shown.  @return It.
+ * @brief The tab shown.  @return An srvn_tab_t.
  */
 srvn_tab_t srvn_screen_tab(void);
 
 /**
  * @brief The channel view's channel, 0 to 8; -1 while it is closed.
- * @return It.
+ * @return 0 to 8, or -1.
  */
 int srvn_screen_channel(void);
 
 /**
  * @brief The channel whose source list is open, 0 to 8; -1 while closed.
- * @return It.
+ * @return 0 to 8, or -1.
  */
 int srvn_screen_list(void);
 
@@ -227,7 +227,7 @@ int srvn_screen_list(void);
  * @brief The 50ms buckets the channel view's 10s traces hold, 0 to 200
  *        (srvn_graph_count()); 0 again whenever no current window stands
  *        (the link's end, another node, a stalled stream) or the stream's
- *        count falls.  @return It.
+ *        count falls.  @return 0 to 200 buckets.
  */
 int srvn_screen_trace_count(void);
 
@@ -262,10 +262,10 @@ const srv_log_t *srvn_screen_log(void);
  */
 const srvn_graph_t *srvn_screen_graph(void);
 
-/** @brief GRAPH's span.  @return It. */
+/** @brief GRAPH's span.  @return An srvn_span_t. */
 srvn_span_t srvn_screen_span(void);
 
-/** @brief GRAPH's quantity.  @return It. */
+/** @brief GRAPH's quantity.  @return An srvn_gq_t. */
 srvn_gq_t srvn_screen_gq(void);
 
 /** @brief GRAPH's scale is one for all 9.  @return true for SHARED. */
@@ -273,7 +273,7 @@ bool srvn_screen_shared(void);
 
 /**
  * @brief The set point the POWER tab's keys hold, mV; 0 before one is
- *        read.  @return It.
+ *        read.  @return mV, or 0.
  */
 uint16_t srvn_screen_mv(void);
 
@@ -365,7 +365,7 @@ bool srvn_screen_test_file(char *dir, size_t dn, char *name, size_t nn);
 const char *srvn_screen_test_servo(void);
 
 /** @brief Whether SAG LIMIT has a choice of @p mv.
- *  @param mv mV, 0 OFF  @return true then */
+ *  @param mv mV, 0 OFF  @return true when SAG LIMIT has a choice of @p mv */
 bool srvn_screen_test_sag_ok(uint16_t mv);
 
 /**
@@ -394,7 +394,7 @@ void srvn_screen_test_logger_busy(bool busy);
 
 /**
  * @brief Whether a TEST run goes or its files still have lines.
- * @return true then.
+ * @return true when a TEST run goes or its files still have lines.
  */
 bool srvn_screen_test_busy(void);
 

@@ -223,7 +223,7 @@ bool nsp_rail_busy(const nsp_t *s);
  *        waiting for the PD mini is dropped when the gate closes, an OFF
  *        refused without a safer write makes the all-off writes owed, and
  *        the policy's pw_off follows the OFFs owed.
- * @param s The state.  @param p The policy.  @param now The clock.
+ * @param s The state.  @param p The policy.  @param now The clock, ms.
  */
 void nsp_pump(nsp_t *s, node_srv_pol_t *p, uint32_t now);
 
@@ -287,13 +287,14 @@ uint8_t nsp_sup(const uint16_t *sp);
 
 /**
  * @brief Start the wait.
- * @param w The wait.  @param sp SUPPLY.  @param now The clock.
+ * @param w The wait.  @param sp SUPPLY.  @param now The clock, ms.
  */
 void nsp_wait_init(nsp_wait_t *w, const uint16_t *sp, uint32_t now);
 
 /**
  * @brief One look at SUPPLY.
- * @param w The wait.  @param sp SUPPLY as last read.  @param now The clock.
+ * @param w The wait.  @param sp SUPPLY as last read.  @param now The clock,
+ *                            ms.
  * @return nsp_wres_t.
  */
 uint8_t nsp_wait(nsp_wait_t *w, const uint16_t *sp, uint32_t now);

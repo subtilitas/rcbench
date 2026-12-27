@@ -169,7 +169,7 @@ void prog_rail_view(const prog_rail_t *r, const power_page_t *pg,
  *
  * @param sp The SUPPLY page.
  * @param mv The voltage, mV.
- * @return   true then.
+ * @return   true when the PD mini runs at @p mv for port k.
  */
 static bool pd_at(const supply_page_t *sp, uint16_t mv)
 {

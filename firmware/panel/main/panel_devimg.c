@@ -258,7 +258,7 @@ void panel_devimg_view(devimg_id_t id, upd_fetch_t *out)
  *        (devimg_card_sig()): `devimg`'s, with the card held.
  * @param j    the job, its file read
  * @param path the file's path on the card
- * @return the verdict
+ * @return an fw_sig_t: good, or what is wrong with it
  */
 static fw_sig_t card_sig(const job_t *j, const char *path)
 {

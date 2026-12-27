@@ -233,7 +233,7 @@ static const char *fail_text(fw_c6_res_t res)
 /**
  * @brief Once, at an update's end: the console line, the alert, and the
  *        restart owed after a success (restart_service()).
- * @param now_ms now
+ * @param now_ms now, ms
  */
 static void report_end(uint32_t now_ms)
 {
@@ -322,7 +322,7 @@ static fw_c6_feed_t feed_now(bool armed)
 /**
  * @brief The completed hold: the gate once more, then the update's start.
  * @param armed ARMED or an arm waiting
- * @param now   now
+ * @param now   now, ms
  */
 static void start_update(bool armed, uint32_t now)
 {
@@ -368,7 +368,7 @@ static void start_update(bool armed, uint32_t now)
  * @brief The restart owed after a success, one frame: the run note and the
  *        restart only on a quiet bench, the alert while it is not.
  * @param armed ARMED, an arm waiting or an ARM queued
- * @param now   now
+ * @param now   now, ms
  */
 static void restart_service(bool armed, uint32_t now)
 {
@@ -410,7 +410,7 @@ static void restart_service(bool armed, uint32_t now)
  *        becomes owed, then the restart into the start with Bluetooth LE
  *        off, on the bench restart_service() waits for.
  * @param armed ARMED, an arm waiting or an ARM queued
- * @param now   now
+ * @param now   now, ms
  */
 static void retry_service(bool armed, uint32_t now)
 {
@@ -463,7 +463,7 @@ static void retry_service(bool armed, uint32_t now)
  *        once the row's hold would start it, kept while Wi-Fi goes off
  *        after the download, dropped with the row's reason otherwise.
  * @param armed ARMED, an arm waiting or an ARM queued
- * @param now   now
+ * @param now   now, ms
  */
 static void owed_service(bool armed, uint32_t now)
 {

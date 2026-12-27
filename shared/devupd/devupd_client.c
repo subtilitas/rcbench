@@ -78,7 +78,7 @@ void devupd_client_abort(devupd_client_t *c, uint32_t now)
  *        control write's answer; and switch the machine off once the
  *        transfer ended.
  * @param c   the client
- * @param now the clock
+ * @param now the clock, ms
  */
 static void follow(devupd_client_t *c, uint32_t now)
 {
@@ -134,7 +134,7 @@ void devupd_client_event(devupd_client_t *c, const bleu_evt_t *e,
  * @brief One engine step: a control write goes to the machine, a chunk is
  *        kept for devupd_client_chunk().
  * @param c   the client
- * @param now the clock
+ * @param now the clock, ms
  */
 static void pump(devupd_client_t *c, uint32_t now)
 {

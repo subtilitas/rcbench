@@ -107,7 +107,7 @@ bool ew_text_num(const uint8_t *s, size_t n, int16_t *v)
  * @param n    their count
  * @param word the line, without its LF
  * @param body takes the bytes before it when it does
- * @return true when it does
+ * @return true when a reply ends with a line
  */
 static bool ends_with(const uint8_t *rx, size_t n, const char *word,
                       size_t *body)

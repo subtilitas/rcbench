@@ -724,7 +724,8 @@ void plane_turn_room(const plane_turn_t *t, float room[2])
 }
 
 /** @brief Whether the run takes the node's face too near to
- *         upright.  @param t the move, its line known  @return true then */
+ *         upright.  @param t the move, its line known
+ *  @return true when the run takes the node's face too near to upright */
 static bool upright(const plane_turn_t *t)
 {
     float room[2];

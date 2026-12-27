@@ -299,7 +299,7 @@ static void recorded(const esc_card_done_t *d)
 /**
  * @brief Whether a list or a load has to stay out: a hold page or an editor is open,
  *        or the session is no longer on its rows.
- * @return true then.
+ * @return true when a list or a load has to stay out.
  */
 static bool under_page(void)
 {
@@ -863,7 +863,7 @@ static void esc_wire_ps_back(void)
 
 /**
  * @brief Whether the session holds a pin.
- * @return true then.
+ * @return true when the session holds a pin.
  */
 static bool esc_wire_ps_holds(void)
 {
@@ -891,7 +891,7 @@ static void esc_wire_ps_tick(float dt_s)
 /**
  * @brief Whether a press of this finger is the session's.
  * @param id The finger.
- * @return true then.
+ * @return true when a press of this finger is the session's.
  */
 static bool esc_wire_ps_has_press(uint8_t id)
 {

@@ -518,7 +518,7 @@ static void hst32(page_console_t *c, unsigned lo, uint32_t v)
  *
  * @param r  The register values.
  * @param lo Index of the low word.
- * @return The value.
+ * @return The 32 bits as one number.
  */
 static uint32_t u32_of(const uint16_t *r, unsigned lo)
 {

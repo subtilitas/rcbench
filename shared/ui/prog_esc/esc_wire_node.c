@@ -36,7 +36,7 @@ static ewn_t s_ewn = { { { { RIO_ESC_NO_NODE, false, 0u }, 0u },
 
 /**
  * @brief A page's state.
- * @param yge YGE's.  @return It.
+ * @param yge YGE's.  @return YGE's page for @p yge, else ESC wire's.
  */
 static ewn_page_t *page_of(bool yge)
 {

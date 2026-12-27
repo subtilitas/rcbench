@@ -808,7 +808,7 @@ unsigned servo_run_fine_left_s(void);
 /** @brief Whether a port of this bench has a FINE CENTER: it switches the
  *         servo's supply itself, by the carrier or a PD mini that answers.  A
  *         servo node's port has one always, by its rail and its switch.
- *  @return It. */
+ *  @return True when a port of this bench has a FINE CENTER. */
 bool servo_run_fine_here(void);
 /** @brief What the readings say of a run's outputs. */
 typedef enum {
@@ -853,7 +853,8 @@ const char *servo_run_node_owed(void);
 /** @brief The line of the port the run that just ended gives back; NULL for
  *         none.  @return Valid until the next call. */
 const char *servo_run_node_returns(void);
-/** @brief Whether that port is the bound node's.  @return true then. */
+/** @brief Whether that port is the bound node's.
+ *  @return true when that port is the bound node's. */
 bool servo_run_node_here(void);
 /** @brief The node port a screen needs the node's pages for: SERVO's target,
  *         and on PLANE the port that waits to go back.

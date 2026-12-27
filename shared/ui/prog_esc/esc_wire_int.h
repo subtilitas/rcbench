@@ -151,7 +151,7 @@ void ewp_words_clear(void);
 
 /**
  * @brief Whether a request is with the card or waits to go.
- * @return true then.
+ * @return true when a request is with the card or waits to go.
  */
 bool ewp_card_busy(void);
 
@@ -199,7 +199,7 @@ void ewp_files_show(void);
 /**
  * @brief Whether this session saved the file: no delete inside it takes the file.
  * @param name The base name.
- * @return true then.
+ * @return true when this session saved the file.
  */
 bool ewp_file_own(const char *name);
 
@@ -230,7 +230,7 @@ void ewp_back(void);
  * @brief Whether a press at (x, y) lands on ABORT (esc_abort_at()).
  * @param x In body coordinates.
  * @param y In body coordinates.
- * @return true then.
+ * @return true when a press at (x, y) lands on ABORT (esc_abort_at()).
  */
 bool ewp_safe_at(int x, int y);
 
@@ -299,7 +299,7 @@ void ewp_units_shown(char *text, size_t size);
 /**
  * @brief Whether a row's draft differs from the read copy.
  * @param r The row.
- * @return true then.
+ * @return true when a row's draft differs from the read copy.
  */
 bool ewp_row_changed(const ewp_row_t *r);
 
@@ -318,7 +318,7 @@ int ewp_changed_count(void);
 
 /**
  * @brief Whether the session's firmware has rows at all: else the hex page.
- * @return true then.
+ * @return true when the session's firmware has rows at all.
  */
 bool ewp_has_rows(void);
 
@@ -384,7 +384,7 @@ const char *ewp_msg_text(prog_msg_t m, uint16_t d);
 
 /**
  * @brief Whether the model's last message is an error.
- * @return true then.
+ * @return true when the model's last message is an error.
  */
 bool ewp_message_warns(void);
 

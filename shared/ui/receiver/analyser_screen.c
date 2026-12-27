@@ -352,7 +352,7 @@ static bool ppm_offered(void)
 
 /**
  * @brief Whether the bus list offers the scale: the bus shown is S.BUS.
- * @return true when it does
+ * @return true when the bus list offers the scale
  */
 static bool scale_rows(void);
 
@@ -553,7 +553,7 @@ static const char *list_text(int i, char *buf, size_t n)
 /**
  * @brief Whether entry @p i of the open bus list is PPM.
  * @param i the entry, from 0
- * @return true when it is
+ * @return true when entry @p i of the open bus list is PPM
  */
 static bool list_is_ppm(int i)
 {
@@ -565,7 +565,7 @@ static bool list_is_ppm(int i)
 /**
  * @brief Whether entry @p i of the open list is the choice in force.
  * @param i the entry, from 0
- * @return true when it is
+ * @return true when entry @p i of the open list is the choice in force
  */
 static bool list_chosen(int i)
 {

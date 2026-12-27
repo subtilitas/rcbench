@@ -288,7 +288,7 @@ static bool read_raw40(uint8_t reg, uint64_t *raw)
 /**
  * @brief The 500ms reads and the two packets.
  *
- * @param t_us The node's clock.
+ * @param t_us The node's clock, us.
  */
 static void slow_step(uint64_t t_us)
 {

@@ -219,7 +219,7 @@ bool nui_span(const nui_frame_t *f, int y0, int y1, int *x0, int *x1);
  * @brief Whether a rectangle lies inside the safe shape: all four corners.
  * @param f the frame
  * @param r the rectangle; an empty one is inside
- * @return true when it is
+ * @return true when a rectangle lies inside the safe shape
  */
 bool nui_inside(const nui_frame_t *f, gfx_rect_t r);
 

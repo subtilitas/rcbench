@@ -49,7 +49,8 @@ static const outbind_conn_t *conn_of(const outbind_roles_t *r, unsigned gpio,
  *        @p board: J1 of the rbmod carrier only while the version is known.
  * @param board the board's identity
  * @param c     the connector
- * @return true when it is
+ * @return true when a position of connector @p c is said for its pin on @p
+ *         board
  */
 static bool said(uint16_t board, const outbind_conn_t *c)
 {

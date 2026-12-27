@@ -238,7 +238,7 @@ size_t ew_key_text(const ew_key_t *k, int16_t v, char *out, size_t size);
  * @brief A value out of an ESCape32 page.
  * @param page the page
  * @param slot the key's place, under EW_E32_KEYS
- * @return the value
+ * @return the slot's 16 bits as a signed number
  */
 int16_t ew_e32_get(const uint8_t *page, size_t slot);
 

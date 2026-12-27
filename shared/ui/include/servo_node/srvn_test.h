@@ -373,7 +373,7 @@ snt_why_t snt_why(const snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
  * @param cfg      Its settings; copied.
  * @param v        The view.
  * @param drivable As snt_default_chans().
- * @param now_ms   The clock.
+ * @param now_ms   The clock, ms.
  * @return snt_why()'s answer; nothing happens unless SNT_WHY_OK.
  */
 snt_why_t snt_start(snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
@@ -384,7 +384,7 @@ snt_why_t snt_start(snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
  *        (SNT_END_SCREEN), on the press.  Nothing without a run.
  * @param t      The run.
  * @param why    The end.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void snt_abort(snt_t *t, snt_end_t why, uint32_t now_ms);
 
@@ -393,7 +393,7 @@ void snt_abort(snt_t *t, snt_end_t why, uint32_t now_ms);
  *        watch and its next step.
  * @param t      The run.
  * @param v      The view; NULL reads as no node.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void snt_view(snt_t *t, const srv_view_t *v, uint32_t now_ms);
 
@@ -490,7 +490,7 @@ const char *snt_phase_name(const snt_t *t);
 
 /**
  * @brief The set point of the step running, mV; 0 none.
- * @param t The run.  @return It.
+ * @param t The run.  @return mV, or 0.
  */
 uint16_t snt_step_mv(const snt_t *t);
 

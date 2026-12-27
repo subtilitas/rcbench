@@ -88,7 +88,7 @@ void ew_id_contact(const uint8_t *ans, ew_contact_t *out)
 /**
  * @brief Whether the tag of a page begins with the word for Bluejay.
  * @param page the page
- * @return true when it does
+ * @return true when the tag of a page begins with the word for Bluejay
  */
 static bool tagged_bj(const uint8_t *page)
 {

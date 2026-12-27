@@ -36,7 +36,7 @@ static int put(rio_t *r, unsigned off, uint8_t n, const uint16_t *regs)
 
 /**
  * @brief The clock after an exchange, which blocks.
- * @param r The context.  @param now The clock before it.  @return ms.
+ * @param r The context.  @param now The clock before it, ms.  @return ms.
  */
 static uint32_t clock_of(const rio_t *r, uint32_t now)
 {
@@ -47,7 +47,8 @@ static uint32_t clock_of(const rio_t *r, uint32_t now)
  * @brief Whether the PROG page @p g lets the port render the pulse on
  *        S<k>: it holds the pin, bound to the pulse generator.
  * @param g  The page.  @param in What the other tasks say.
- * @return true then.
+ * @return true when the PROG page @p g lets the port render the pulse on S<k>:
+ *         it holds the pin, bound to the pulse generator.
  */
 static bool port_ok(const uint16_t *g, const rio_pulse_in_t *in)
 {

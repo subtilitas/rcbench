@@ -97,7 +97,7 @@ void scanner_pane_set_view(const scanner_view_t *v, uint32_t now_ms);
 
 /**
  * @brief The view last handed in.
- * @return It.
+ * @return The view, never NULL.
  */
 const scanner_view_t *scanner_pane_view(void);
 
@@ -145,7 +145,7 @@ void scanner_pane_line(const char *line, servo_scan_t how, uint32_t now_ms);
 
 /**
  * @brief The last line kept and how it was taken.
- * @param at_ms Receives when it came; may be NULL.
+ * @param at_ms Receives when it came, ms; may be NULL.
  * @return The line, "" for none; scanner_pane_taken() says how.
  */
 const char *scanner_pane_last(uint32_t *at_ms);

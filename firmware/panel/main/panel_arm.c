@@ -102,7 +102,7 @@ static uint16_t pct_to_span(float pct)
  * @brief Whether a servo programmer holds a port: a local one
  *        (s_prog_taken), or a session on a servo node port
  *        (panel_rio_prog.h).  Programming and an armed bench are exclusive.
- * @return true then
+ * @return true when a servo programmer holds a port
  */
 static bool prog_or_node(void)
 {
@@ -1077,7 +1077,7 @@ static __attribute__((noinline)) void arm_overtaken_say(
  *        that carries the command out.
  * @param pc The command.
  * @param f  Receives the facts it was judged on.
- * @return The answer.
+ * @return A cmd_verdict_t: go on, or how the command ended.
  */
 static __attribute__((noinline)) cmd_verdict_t cmd_first(const panel_cmd_t *pc,
                                                          cmd_facts_t *f)

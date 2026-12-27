@@ -196,7 +196,7 @@ void balance_invalidate(void)
 
 /**
  * @brief Whether a balance node is on and bound: the readings are its own.
- * @return true when it is
+ * @return true when a balance node is on and bound
  */
 static bool node_live(void)
 {

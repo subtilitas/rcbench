@@ -281,7 +281,8 @@ size_t pp_fixed_len(const prn_spec_t *s, prn_tseq_t seq)
  *        length fits @p enc.
  * @param t   the token
  * @param len the frame's length
- * @return true when it does
+ * @return true when a range lies inside a frame of @p len bytes and its length
+ *         fits @p enc
  */
 static bool range_in(const prn_tok_t *t, size_t len)
 {
@@ -606,7 +607,7 @@ static uint8_t sub_num(pp_t *p, pp_sub_t sub, uint32_t lo, uint32_t hi,
  * @brief Whether a sub-key is on the step.
  * @param f   the step's sub-key bits
  * @param sub the sub-key
- * @return true when it is
+ * @return true when a sub-key is on the step
  */
 static bool has(uint16_t f, pp_sub_t sub)
 {

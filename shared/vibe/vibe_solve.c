@@ -40,7 +40,7 @@ float vibe_wrap_deg(float deg)
  * @brief Whether a value is a finite magnitude: finite and not negative.
  *
  * @param v  The value.
- * @return   true when it is.
+ * @return   true when a value is a finite magnitude.
  */
 static bool good_mag(float v)
 {

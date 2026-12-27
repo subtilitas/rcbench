@@ -16,7 +16,7 @@
  *         where that is more the one before a failed run that may have been on
  *         this servo.
  *  @param r Run state.  @param reg SERVO_LIMRUN_LEFT or SERVO_LIMRUN_RIGHT.
- *  @return the value */
+ *  @return the register's value the travel counts by */
 static uint16_t whole(const servo_limrun_t *r, unsigned reg)
 {
     const uint16_t now = r->servo.angle[reg], was = r->servo.wide[reg];
@@ -54,7 +54,8 @@ static uint16_t row_of(const servo_limrun_t *r, uint8_t side)
 
 /** @brief Whether the side a register limits is known: found by a write of
  *         this run or of a failed one before it.
- *  @param r Run state.  @return true then */
+ *  @param r Run state.
+ *  @return true when the side a register limits is known */
 static bool side_known(const servo_limrun_t *r)
 {
     return r->mapped

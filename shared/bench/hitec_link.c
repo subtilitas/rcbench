@@ -137,7 +137,7 @@ static uint16_t run_reg(const uint16_t *run, unsigned reg)
  *
  * @param run The registers read.
  * @param lo  The register of the low half, LINK_HT_I_*.
- * @return The value.
+ * @return The 32 bits as one number.
  */
 static uint32_t run32(const uint16_t *run, unsigned lo)
 {

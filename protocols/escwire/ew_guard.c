@@ -313,7 +313,7 @@ ew_refuse_t ew_guard_frame(ew_guard_t *g, const uint8_t *f, size_t n)
  * @param s    the line, without its LF
  * @param n    its length
  * @param word the word
- * @return true when it is
+ * @return true when a line is exactly a word
  */
 static bool is_word(const uint8_t *s, size_t n, const char *word)
 {

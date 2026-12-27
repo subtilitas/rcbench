@@ -403,7 +403,7 @@ static int hint_of(upd_wiz_act_t a)
  * @brief Whether CANCEL UPDATE ends the running device's transfer now:
  *        before END.
  * @param w the steps
- * @return true then
+ * @return true when CANCEL UPDATE ends the running device's transfer now
  */
 static bool cancel_live(const upd_wiz_t *w)
 {

@@ -95,7 +95,7 @@ static void gap_error(pnode_meter_t *m)
  *        sample; the run's peaks; the open dropout closed.
  * @param m      The meter.
  * @param w      The window.
- * @param now_ms Its arrival.
+ * @param now_ms Its arrival, ms.
  */
 static void take_win(pnode_meter_t *m, const rcnode_pwr_win_t *w,
                      uint32_t now_ms)
@@ -165,7 +165,7 @@ static void take_win(pnode_meter_t *m, const rcnode_pwr_win_t *w,
  *        from 0 after a restart; only with both CHARGE_OK and ENERGY_OK.
  * @param m      The meter.
  * @param a      The packet.
- * @param now_ms Its arrival.
+ * @param now_ms Its arrival, ms.
  */
 static void take_acc(pnode_meter_t *m, const rcnode_pwr_acc_t *a,
                      uint32_t now_ms)
@@ -258,7 +258,7 @@ uint8_t pnode_meter_packet(pnode_meter_t *m, const uint8_t *b, size_t n,
 
 /**
  * @brief Whether a reading came within PNODE_GAP_OPEN_MS of @p now_ms.
- * @param m The meter.  @param now_ms The clock.
+ * @param m The meter.  @param now_ms The clock, ms.
  * @return true when one did.
  */
 static bool recent(const pnode_meter_t *m, uint32_t now_ms)
@@ -269,7 +269,7 @@ static bool recent(const pnode_meter_t *m, uint32_t now_ms)
 /**
  * @brief A switch to ARMED: the peaks and totals start, the next RUN tag.
  * @param m      The meter.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void run_start(pnode_meter_t *m, uint32_t now_ms)
 {

@@ -470,7 +470,8 @@ static void cu_say(void *ctx, fw_cu_say_t what)
     }
 }
 
-/** @brief The sequence, its hands set once.  Control task.  @return It. */
+/** @brief The sequence, its hands set once.  Control task.
+ *  @return The one sequence, never NULL. */
 static fw_cu_t *cu_seq(void)
 {
     static const fw_cu_io_t k_io = {

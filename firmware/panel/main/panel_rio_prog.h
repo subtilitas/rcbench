@@ -68,7 +68,7 @@ void panel_rio_prog_esc_node(uint8_t esc_k, uint8_t yge_k, uint16_t bec);
  *        session holds a pin.
  * @param yge        YGE's, else ESC wire's.
  * @param local_held The local page holds a pin.
- * @return true then.
+ * @return true when they go to the node.
  */
 bool panel_rio_prog_esc_routes(bool yge, bool local_held);
 
@@ -85,7 +85,7 @@ uint8_t panel_rio_prog_esc_k(bool yge);
  *        session holds the bench's (rio_prog_routes()); an ESC wire or YGE
  *        session does not count.
  * @param local A session started on the bench's IOmcu holds its port.
- * @return true then.
+ * @return true when they go to the node.
  */
 bool panel_rio_prog_routes(bool local);
 
@@ -126,7 +126,7 @@ bool panel_rio_prog_held(void);
 
 /**
  * @brief Any task: whether the node's frame reads other than SAFE.
- * @return true then.
+ * @return true while it reads other than SAFE.
  */
 bool panel_rio_prog_node_armed(void);
 

@@ -53,7 +53,7 @@ uint8_t rsn9_ctl_test(uint8_t tests);
  * @brief Whether a flash window must wait: the controller is in a start,
  *        a start-up test or HOLD (rsn9_power_busy()).
  *
- * @return true then.
+ * @return true when a flash window must wait.
  */
 bool rsn9_ctl_busy(void);
 

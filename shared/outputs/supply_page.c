@@ -527,7 +527,7 @@ bool supply_page_boot_owed(const supply_page_t *p, const pdmini_t *drv,
  *        itself or for its input, or does not do what it is asked.
  *
  * @param drv The PD mini driver.
- * @return true when it is.
+ * @return true when the module is at fault.
  */
 static bool module_fault(const pdmini_t *drv)
 {

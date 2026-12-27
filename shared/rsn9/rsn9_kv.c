@@ -117,7 +117,7 @@ static const kv_key_t k_keys[] = {
 /**
  * @brief Whether a character ends the line: its terminating 0, a CR or an LF.
  * @param c The character.
- * @return true then.
+ * @return true when a character ends the line.
  */
 static bool at_end(char c)
 {

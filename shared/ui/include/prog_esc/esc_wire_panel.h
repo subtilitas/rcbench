@@ -78,7 +78,8 @@ bool esc_wire_panel_next_cmd(esc_prog_cmd_t *out);
 
 /**
  * @brief Whether the ESC_WIRE page holds a pin, any writer's, or is asked to.
- * @return true then.
+ * @return true when the ESC_WIRE page holds a pin, any writer's, or is asked
+ *         to.
  */
 bool esc_wire_panel_holds_port(void);
 
@@ -118,7 +119,7 @@ bool esc_wire_panel_target_text(char *out, size_t size);
 
 /**
  * @brief Whether a tap asked for a look at the card, once.
- * @return true then.
+ * @return true when a tap asked for a look at the card, once.
  */
 bool esc_wire_panel_card_look(void);
 
@@ -145,7 +146,7 @@ esc_stage_t esc_wire_panel_stage(void);
 
 /**
  * @brief The model.
- * @return It.
+ * @return The model, never NULL.
  */
 esc_prog_t *esc_wire_panel_model(void);
 
@@ -271,7 +272,7 @@ const char *esc_wire_panel_music_line(void);
 
 /**
  * @brief The keypad.
- * @return It.
+ * @return The keypad, never NULL.
  */
 ui_keypad_t *esc_wire_panel_keypad(void);
 

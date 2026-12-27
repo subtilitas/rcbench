@@ -100,7 +100,8 @@ bool mbal_event(const touch_event_t *evt, gfx_rect_t area, bool safe);
  */
 int mbal_next_key(void);
 
-/** @brief The blade count's keypad is open over the body. @return It is. */
+/** @brief The blade count's keypad is open over the body.
+ *  @return True while it is open. */
 bool mbal_kp_shown(void);
 
 /**
@@ -125,7 +126,8 @@ uint32_t mbal_kp_revision(void);
  */
 void mbal_kp_render(gfx_canvas_t *c);
 
-/** @brief The keypad, for the tests and the renders. @return It. */
+/** @brief The keypad, for the tests and the renders.
+ *  @return The keypad, never NULL. */
 const ui_keypad_t *mbal_keypad(void);
 
 #ifdef __cplusplus

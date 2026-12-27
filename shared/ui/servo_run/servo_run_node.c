@@ -97,7 +97,7 @@ static bool out_keep(void *ctx, const uint8_t *note, size_t n)
 
 /**
  * @brief The preparation, set up once.
- * @return It.
+ * @return The preparation, never NULL.
  */
 static snp_t *prep(void)
 {
@@ -127,7 +127,7 @@ void servo_run_node_written(const rio_bind_res_t *res)
 
 /**
  * @brief What the preparation sees now.
- * @return It.
+ * @return The preparation's input for this pass.
  */
 static snp_in_t in_now(void)
 {
@@ -373,8 +373,8 @@ static void go_new(uint8_t port)
 }
 
 /** @brief A set point SERVO's runs start on, as nr_rail_5v_why() reads the
- *         rail.  @param mv It, 0 while the node's is not read. @return true
- *         then. */
+ *         rail.  @param mv It, 0 while the node's is not read.
+ *  @return true when @p mv is such a set point. */
 static bool is_5v(uint16_t mv)
 {
     return mv >= SNR_RAIL_MV - SNR_RAIL_TOL_MV

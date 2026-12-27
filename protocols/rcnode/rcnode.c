@@ -55,7 +55,7 @@ static void put40(uint8_t *b, uint64_t v)
  * @brief Read a 16-bit value, little-endian.
  *
  * @param b The source.
- * @return The value.
+ * @return 0 to 65535.
  */
 static uint16_t get16(const uint8_t *b)
 {
@@ -66,7 +66,7 @@ static uint16_t get16(const uint8_t *b)
  * @brief Read a 32-bit value, little-endian.
  *
  * @param b The source.
- * @return The value.
+ * @return 0 to 4294967295.
  */
 static uint32_t get32(const uint8_t *b)
 {
@@ -552,7 +552,7 @@ static size_t ctl_len(uint8_t op)
  * @brief Whether a control write's value is in range.
  *
  * @param c The write.
- * @return true when it is.
+ * @return true when a control write's value is in range.
  */
 static bool ctl_in_range(const rcnode_ctl_t *c)
 {

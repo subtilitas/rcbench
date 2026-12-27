@@ -39,7 +39,7 @@ bool panel_files_lock_init(void);
 
 /**
  * @brief Take the card's job lock for one write of the Wi-Fi page.
- * @param wait_ms  how long to wait for a FILES job to end
+ * @param wait_ms  how long to wait for a FILES job to end, ms
  * @return false when FILES held it that long, or no lock was made
  */
 bool panel_files_lock(uint32_t wait_ms);

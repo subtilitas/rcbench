@@ -110,7 +110,7 @@ gfx_rect_t pb_check_rect(int i)
 
 /**
  * @brief Whether READY offers to forget the learned direction.
- * @return true then.
+ * @return true when READY offers to forget the learned direction.
  */
 static bool shows_way(void)
 {

@@ -321,7 +321,8 @@ static const char *soy_text(uint8_t why)
 }
 
 /**
- * @brief An operation's name.  @param op RCNODE_OP_SRV_*.  @return It.
+ * @brief An operation's name.  @param op RCNODE_OP_SRV_*.
+ * @return The name, static text.
  */
 static const char *op_name(uint8_t op)
 {

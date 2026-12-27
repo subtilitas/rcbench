@@ -95,7 +95,7 @@ static void post_cfg(void)
 /**
  * @brief The heap block the controller asks for, PSRAM first, and the one
  *        it hands back.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void block_service(uint32_t now)
 {
@@ -173,7 +173,7 @@ const uint8_t *panel_print_blec_ext(const bleu_act_t *a)
 /**
  * @brief The console's line for a change of phase: the link's times, the
  *        MTU, the build's time, the frames and the verdict.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void log_phase(uint32_t now)
 {

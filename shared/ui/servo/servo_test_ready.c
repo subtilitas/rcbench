@@ -128,7 +128,7 @@ const char *test_node_line(void)
  *        port: SERVO NODE > TEST's run arms the node, switches its rail and
  *        sets its set points itself.
  * @param k the check
- * @return true then
+ * @return true when check @p k is the local bench's alone, met on a node port
  */
 static bool node_skips(int k)
 {
@@ -136,14 +136,15 @@ static bool node_skips(int k)
            || k == CK_NO_SUPPLY || k == CK_FED || k == CK_CAP;
 }
 
-/** @brief Whether the tester drives a PROG PORT.  @return true then */
+/** @brief Whether the tester drives a PROG PORT.
+ *  @return true when the tester drives a PROG PORT */
 static bool port_target(void)
 {
     return s.drive_target >= 1u && s.drive_target <= LINK_PG_PORTS_MAX;
 }
 
 /** @brief Whether a PD mini answers that the steps set: not the panel's
- *         model.  @return true then */
+ *         model.  @return true when a PD mini answers that the steps set */
 static bool pd_real(void)
 {
     return s.have_sup && s.sup.online && !supply_screen_model();
@@ -332,7 +333,7 @@ const char *test_hold_blocked(test_row_t *row)
  * @brief Whether a tap on METER opens SETUP > SENSORS: no run under way,
  *        and one started now would read the PD mini, not the INA3221 nor
  *        the panel's model.
- * @return true then
+ * @return true when a tap on METER opens SETUP > SENSORS
  */
 static bool meter_opens(void)
 {

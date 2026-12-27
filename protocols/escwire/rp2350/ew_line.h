@@ -144,7 +144,7 @@ void ew_line_close(ew_pin_line_t *line);
 /**
  * @brief Whether a line is open.
  * @param line the line, may be NULL
- * @return true when it is
+ * @return true when a line is open
  */
 bool ew_line_is_open(const ew_pin_line_t *line);
 

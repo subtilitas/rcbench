@@ -116,7 +116,8 @@ bool ui_band_safe_drives(const ui_bench_status_t *st)
 /**
  * @brief Whether the arm chip is the red badge: the bench ARMED, the servo
  *        node ARMED, or a latched STOP.
- * @param st The bench status.  @return true when it is.
+ * @param st The bench status.
+ * @return true when the arm chip is the red badge.
  */
 static bool armed_badge(const ui_bench_status_t *st)
 {

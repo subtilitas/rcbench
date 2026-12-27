@@ -21,7 +21,7 @@ void panel_band_supply_step(void);
 /**
  * @brief `blec` task, before the controller's step: the servo node's rail.
  * @param c   The controller.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 void panel_band_node(const srv_node_t *c, uint32_t now);
 

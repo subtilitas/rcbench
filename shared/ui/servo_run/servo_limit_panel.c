@@ -111,7 +111,8 @@ void lim_meter_note(void)
 }
 
 /** @brief The channel changed a moment ago, and what is missing of the meter
- *         is what a channel being set has not given yet.  @return true then */
+ *         is what a channel being set has not given yet.
+ *  @return true while that is so */
 static bool meter_being_set(void)
 {
     lim_meter_note();

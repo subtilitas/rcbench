@@ -144,7 +144,7 @@ static const boot_geo_t k_boot[NUI_GEO_N] = {
 
 /** @brief The role's name on the boot screen: POWER NODE, ANGLE NODE; the
  *  word alone for another role.  @param lang RCNODE_LANG_* @param role
- *  RCNODE_ROLE_* @return it */
+ *  RCNODE_ROLE_* @return the name, static text */
 static const char *boot_role(uint8_t lang, uint8_t role)
 {
     return role == RCNODE_ROLE_POWER   ? ns_text(lang, NS_TX_ROLE)
@@ -155,7 +155,7 @@ static const char *boot_role(uint8_t lang, uint8_t role)
 /** @brief The boot screen: `rcbench`, the role, the name, the firmware,
  *  `JuWi made`, the bar of the time left and the SETUP button, as the
  *  display node's splash has them.  @param s the state @param l the
- *  readings @param now the clock @param p the page */
+ *  readings @param now the clock, ms @param p the page */
 static void page_boot(const nb_t *s, const nb_live_t *l, uint32_t now,
                       nui_page_t *p)
 {

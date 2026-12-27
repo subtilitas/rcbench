@@ -22,7 +22,8 @@ _Static_assert((PAIR_PW_PORTS & PAIR_PW_RAIL) == 0u,
 
 /**
  * @brief Whether the node's frame shows it ARMED or switching to it.
- * @param n The node.  @return true when it does.
+ * @param n The node.
+ * @return true when the node's frame shows it ARMED or switching to it.
  */
 static bool node_drives(const pair_node_t *n)
 {
@@ -33,7 +34,7 @@ static bool node_drives(const pair_node_t *n)
 /**
  * @brief Whether the node's frame shows an output live: ARMED or a switch
  *        to it, the rail on, a port on.
- * @param n The node.  @return true when it does.
+ * @param n The node.  @return true when the node's frame shows an output live.
  */
 static bool node_live(const pair_node_t *n)
 {
@@ -51,7 +52,7 @@ static bool held(pair_state_t st)
 
 /**
  * @brief Enter a state.
- * @param p The pair.  @param st The state.  @param now_ms The clock.
+ * @param p The pair.  @param st The state.  @param now_ms The clock, ms.
  */
 static void enter(bench_pair_t *p, pair_state_t st, uint32_t now_ms)
 {
@@ -61,7 +62,7 @@ static void enter(bench_pair_t *p, pair_state_t st, uint32_t now_ms)
 
 /**
  * @brief Back to IDLE, the panel's SAFE or stop settling on the node.
- * @param p The pair.  @param now_ms The clock.
+ * @param p The pair.  @param now_ms The clock, ms.
  */
 static void to_idle(bench_pair_t *p, uint32_t now_ms)
 {
@@ -118,7 +119,7 @@ static void refuse_card_end(bench_pair_t *p, const pair_node_t *node,
  *        forgotten (the stop that follows switches every output off).
  * @param p      The pair.
  * @param err    Its kind.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param act    The actions.
  */
 static void error(bench_pair_t *p, pair_err_t err, uint32_t now_ms,
@@ -163,7 +164,7 @@ static bool roles_cover(uint16_t held, uint16_t need)
  *        ARM's hold, or ARMED.
  * @param p      The pair.
  * @param node   The node.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param act    The actions.
  */
 static void all_armed(bench_pair_t *p, const pair_node_t *node,
@@ -190,7 +191,7 @@ static void all_armed(bench_pair_t *p, const pair_node_t *node,
  * @param p      The pair.
  * @param local  The local bench.
  * @param node   The node.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param act    The actions.
  */
 static void node_armed(bench_pair_t *p, const pair_local_t *local,
@@ -412,7 +413,7 @@ void bench_pair_lost(bench_pair_t *p, uint32_t now_ms)
  * @param p      The pair.
  * @param local  The local bench.
  * @param node   The node, a new frame.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param act    The actions.
  */
 static void judge_frame(bench_pair_t *p, const pair_local_t *local,
@@ -489,7 +490,7 @@ static void judge_frame(bench_pair_t *p, const pair_local_t *local,
  * @param local  The local bench.
  * @param node   The node.
  * @param newf   A new frame came.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param act    The actions.
  */
 static void step_card(bench_pair_t *p, const pair_local_t *local,
@@ -539,7 +540,7 @@ static void step_card(bench_pair_t *p, const pair_local_t *local,
  *        PAIR_RUN_MS (4c).
  * @param p      The pair.
  * @param node   The node.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param act    The actions.
  */
 static void step_power(bench_pair_t *p, const pair_node_t *node,
@@ -574,7 +575,7 @@ static void step_power(bench_pair_t *p, const pair_node_t *node,
  *        PAIR_LATE_WINDOW_MS, a second is an error (4d).
  * @param p      The pair.
  * @param node   The node.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param act    The actions.
  */
 static void step_gaps(bench_pair_t *p, const pair_node_t *node,

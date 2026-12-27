@@ -90,7 +90,7 @@ bool touch_pressed(touch_point_t *out);
  * nobody collected it.  touch_loss.h turns the numbers into losses.
  * @param out takes the event
  * @param seq takes the event's number; may be NULL
- * @param timeout_ms 0 polls, UINT32_MAX blocks
+ * @param timeout_ms ms; 0 polls, UINT32_MAX blocks
  * @return true when an event arrived in time
  */
 bool touch_wait_event(touch_event_t *out, uint32_t *seq, uint32_t timeout_ms);

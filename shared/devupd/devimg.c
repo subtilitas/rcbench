@@ -48,7 +48,7 @@ static const devimg_fact_t k_fact[DEVIMG_COUNT] = {
  * @brief Whether an image exists: an id in range that is not the reserved
  *        kind's.
  * @param id the image
- * @return true when it does
+ * @return true when an image exists
  */
 static bool known(devimg_id_t id)
 {
@@ -109,7 +109,7 @@ devimg_id_t devimg_node_image(devimg_id_t row, uint8_t kind)
  *        ESP32-C6-Zero, the display image for the ES3C28P.
  * @param id    the image
  * @param board RCNODE_BOARD_*
- * @return true when it does
+ * @return true when @p board takes image @p id
  */
 static bool board_takes(devimg_id_t id, uint8_t board)
 {

@@ -174,13 +174,15 @@ extern srvn_t sn;
 /**
  * @brief Whether a press on @p p at @p k acts on the press now: an OFF in
  *        its OFF state (RAIL OFF, DISARM, a port's OFF, ALL PORTS OFF).
- * @param p The part.  @param k Its index.  @return true when it does.
+ * @param p The part.  @param k Its index.
+ * @return true when a press on @p p at @p k acts on the press now.
  */
 bool sn_is_off(srvn_part_t p, int k);
 
 /**
  * @brief Whether a part is a 2s hold now.
- * @param p The part.  @param k Its index.  @return true when it is.
+ * @param p The part.  @param k Its index.
+ * @return true when a part is a 2s hold now.
  */
 bool sn_is_hold(srvn_part_t p, int k);
 
@@ -193,7 +195,8 @@ srvn_why_t sn_why(srvn_part_t p, int k);
 
 /**
  * @brief Whether the press is on part @p p at @p k.
- * @param p The part.  @param k Its index.  @return true when it is.
+ * @param p The part.  @param k Its index.
+ * @return true when the press is on part @p p at @p k.
  */
 bool sn_pressed(srvn_part_t p, int k);
 
@@ -273,7 +276,7 @@ void sn_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b);
 
 /**
  * @brief TEST's parts (srvn_test_tab.c): on the glass now.
- * @param p The part.  @return true when it is.
+ * @param p The part.  @return true while @p p is on the glass.
  */
 bool sn_test_shown(srvn_part_t p);
 
@@ -300,13 +303,16 @@ bool sn_test_list_at(int x, int y);
 /**
  * @brief Whether a TEST part acts on the press now, with a list open as well:
  *        STOP TEST, HV SERVO's OFF.
- * @param p The part.  @param k Its index.  @return true then.
+ * @param p The part.  @param k Its index.
+ * @return true when a TEST part acts on the press now, with a list open as
+ *         well.
  */
 bool sn_test_is_off(srvn_part_t p, int k);
 
 /**
  * @brief Whether a TEST part is a 2s hold now.
- * @param p The part.  @param k Its index.  @return true then.
+ * @param p The part.  @param k Its index.
+ * @return true when a TEST part is a 2s hold now.
  */
 bool sn_test_is_hold(srvn_part_t p, int k);
 
@@ -340,7 +346,7 @@ void sn_test_tap(srvn_part_t p, int k);
 
 /**
  * @brief The view to TEST's run, every view.
- * @param v The view.  @param now_ms The clock.
+ * @param v The view.  @param now_ms The clock, ms.
  */
 void sn_test_view(const srv_view_t *v, uint32_t now_ms);
 
@@ -389,7 +395,7 @@ uint16_t sn_test_sag(int k);
 
 /**
  * @brief Whether START would be refused now.
- * @return true then.
+ * @return true when START would be refused now.
  */
 bool sn_test_start_refused(void);
 
@@ -402,7 +408,7 @@ void sn_bus_in(snb_in_t *in, const srv_view_t *v);
 /** @brief READ ALL 9.  @return It; never NULL. */
 const snb_t *sn_bus_run(void);
 
-/** @brief BUS's selected row, 0 to 8.  @return It. */
+/** @brief BUS's selected row, 0 to 8.  @return 0 to 8. */
 int sn_bus_sel(void);
 
 /** @brief BUS's question covers the body.  @return true while open. */
@@ -429,7 +435,8 @@ void sn_draw_bus(gfx_canvas_t *c);
  *        tab's own: sn_test_*() for TEST's, srvn_bus_tab.c's for BUS's.
  */
 
-/** @brief Whether a part is on the glass now.  @param p The part.  @return true then. */
+/** @brief Whether a part is on the glass now.  @param p The part.
+ *  @return true when a part is on the glass now. */
 bool sn_ext_shown(srvn_part_t p);
 
 /** @brief How many of a part there are.  @param p The part.  @return Its count. */
@@ -438,10 +445,12 @@ int sn_ext_count(srvn_part_t p);
 /** @brief Where a part is.  @param p The part.  @param k Its index.  @return Its box. */
 gfx_rect_t sn_ext_rect(srvn_part_t p, int k);
 
-/** @brief Whether a part acts on the press now.  @param p The part.  @param k Its index.  @return true then. */
+/** @brief Whether a part acts on the press now.  @param p The part.  @param k Its index.
+ *  @return true when a part acts on the press now. */
 bool sn_ext_is_off(srvn_part_t p, int k);
 
-/** @brief Whether a part is a 2s hold now.  @param p The part.  @param k Its index.  @return true then. */
+/** @brief Whether a part is a 2s hold now.  @param p The part.  @param k Its index.
+ *  @return true when a part is a 2s hold now. */
 bool sn_ext_is_hold(srvn_part_t p, int k);
 
 /** @brief Whether a part takes its press.  @param p The part.  @param k Its index.  @return SRVN_WHY_OK, else SRVN_WHY_NO_STATE. */
@@ -462,7 +471,7 @@ void sn_ext_hold(srvn_part_t p, int k);
 /** @brief A part's tap.  @param p The part.  @param k Its index. */
 void sn_ext_tap(srvn_part_t p, int k);
 
-/** @brief The view to TEST and BUS, every view.  @param v The view.  @param now_ms The clock. */
+/** @brief The view to TEST and BUS, every view.  @param v The view.  @param now_ms The clock, ms. */
 void sn_ext_view(const srv_view_t *v, uint32_t now_ms);
 
 /**
@@ -481,7 +490,8 @@ void sn_ext_leave(void);
 /** @brief The home tag: BUS's question, then TEST's levels close.  @return true when a level closed. */
 bool sn_ext_back(void);
 
-/** @brief Whether a list or the question covers the body.  @return true then. */
+/** @brief Whether a list or the question covers the body.
+ *  @return true when a list or the question covers the body. */
 bool sn_ext_covered(void);
 
 /** @brief A column of CHANNELS, PASS or BUS that the guide marks. */

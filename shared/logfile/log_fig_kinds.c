@@ -127,7 +127,7 @@ static void add_line(const log_fig_run_t *const *runs, log_fig_table_t *out,
  * @param keys  The steps listed.
  * @param n     How many.
  * @param key   The step.
- * @return true when it does.
+ * @return true when the table lists a step already.
  */
 static bool listed(const log_fig_step_t *keys, int n, const log_fig_step_t *key)
 {

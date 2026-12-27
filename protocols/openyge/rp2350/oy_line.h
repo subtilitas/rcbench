@@ -143,7 +143,7 @@ void oy_line_close(oy_pin_line_t *line);
 /**
  * @brief Whether a line is open.
  * @param line the line, may be NULL
- * @return true when it is
+ * @return true when a line is open
  */
 bool oy_line_is_open(const oy_pin_line_t *line);
 

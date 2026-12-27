@@ -78,7 +78,7 @@ static const char *check_of(servo_run_kind_t kind, int k)
  * @brief Whether @p kind's hold fixes @p why itself.
  * @param kind the run
  * @param why a gate text
- * @return true then
+ * @return true when @p kind's hold fixes @p why itself
  */
 static bool fixes(servo_run_kind_t kind, const char *why)
 {

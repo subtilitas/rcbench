@@ -210,7 +210,7 @@ void srv_log_tell(srv_log_t *m, const srv_log_io_t *io);
 /**
  * @brief The level the logger follows: the running log's id, 0 for none.
  * @param m The log; NULL is 0.
- * @return It.
+ * @return The running log's id, 0 for none.
  */
 uint32_t srv_log_level(const srv_log_t *m);
 
@@ -224,7 +224,7 @@ size_t srv_log_header(char *buf, size_t n);
 /**
  * @brief A row's line, with its line feed.
  * @param w    The packet.
- * @param t_ms The row's time.
+ * @param t_ms The row's time, ms.
  * @param buf  Receives it.  @param n Its size, SRV_LOG_LINE_MAX.
  * @return Its length; 0 when it does not fit or for a NULL argument.
  */

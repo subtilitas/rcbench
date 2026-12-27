@@ -58,7 +58,7 @@ static void free_cells(void)
  *        XY file of at most LOG_MARKS_ROWS rows with its x column first, a
  *        time file with a series.
  * @param p  The preset.
- * @return true when it does.
+ * @return true when the file the plot just built suits its preset's graph.
  */
 static bool suits(const log_preset_t *p)
 {
@@ -405,7 +405,7 @@ bool lg_summary(char *out, size_t n)
 /**
  * @brief Whether MORE offers the X AXIS rows: a SERVO run with a `pulse`
  *        column, of rows the pulse graph takes.
- * @return true when it does.
+ * @return true when MORE offers the X AXIS rows.
  */
 static bool axis_offered(void)
 {

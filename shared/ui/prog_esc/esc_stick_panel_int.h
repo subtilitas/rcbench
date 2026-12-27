@@ -392,7 +392,7 @@ void sp_end_hold(void);
  * @brief Whether DONE is a 2s hold: a run's manual step before the power-up
  *        is asked (ESC_STICK_HAND_OFF), and the run switches the supply on
  *        after it.
- * @return true then
+ * @return true when DONE is a 2s hold
  */
 bool sp_done_holds(void);
 /**
@@ -562,7 +562,7 @@ void sp_find_close(void);
 /**
  * @brief Whether the footer's SETTINGS takes a press: no run under way and
  *        the bench SAFE.
- * @return True when it does.
+ * @return True when the footer's SETTINGS takes a press.
  */
 bool sp_settings_free(void);
 

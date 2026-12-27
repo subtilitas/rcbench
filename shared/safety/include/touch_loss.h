@@ -264,7 +264,7 @@ typedef enum {
  *
  * @param stamp  The drains ended when the ARM was posted.
  * @param pumps  The drains ended now; wraps at 2^32.
- * @param age_ms The ARM's age.
+ * @param age_ms The ARM's age, ms.
  * @param off    A DISARM or an OFF was asked after the ARM.
  * @return ARM_PUMP_OUT with @p off, and from ARM_PUMP_MAX_MS on without the
  *         drain; ARM_PUMP_GO after it; else ARM_PUMP_WAIT.

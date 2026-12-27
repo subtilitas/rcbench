@@ -203,7 +203,7 @@ static void esc_stick_ps_back(void)
 /**
  * @brief Whether the session holds a programming port: never, a run holds the
  *        bench instead, and leaving ends it.
- * @return false
+ * @return true when the session holds a programming port
  */
 static bool esc_stick_ps_holds(void)
 {
@@ -232,7 +232,7 @@ static void esc_stick_ps_tick(float dt_s)
 /**
  * @brief Whether the session holds the press of contact @p id.
  * @param id the contact
- * @return true when it does
+ * @return true when the session holds the press of contact @p id
  */
 static bool esc_stick_ps_has_press(uint8_t id)
 {
@@ -317,7 +317,8 @@ static uint8_t esc_stick_ps_pin(void)
  *        (esc_stick_panel_safe_at()).
  * @param x the column, the host screen's coordinates
  * @param y the line
- * @return true when it does
+ * @return true when a press lands on a run's ABORT, which stops a motor
+ *         (esc_stick_panel_safe_at())
  */
 static bool esc_stick_ps_safe_at(int x, int y)
 {

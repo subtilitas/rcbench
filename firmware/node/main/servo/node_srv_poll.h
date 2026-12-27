@@ -139,7 +139,7 @@ void node_srv_poll_set(node_srv_poll_t *p, node_srv_row_t row, bool on);
  * @param hardware IDENTITY's board.
  * @param minor    IDENTITY's protocol minor.
  * @param absent   node_srv_view_t's absent_rows.
- * @return true when it does.
+ * @return true when the IOmcu serves PASS and PASS_STAT.
  */
 bool node_srv_has_pass(uint16_t hardware, uint16_t minor, uint32_t absent);
 
@@ -184,7 +184,7 @@ node_srv_read_t node_srv_read_verdict(uint8_t op, uint16_t reason, uint8_t count
 /**
  * @brief The row due first.
  * @param p      The schedule.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param fast   Rows with a fast period run at it.
  * @return The row, or NODE_SRV_ROW_NONE.
  */
@@ -197,7 +197,7 @@ node_srv_row_t node_srv_poll_next(const node_srv_poll_t *p, uint32_t now_ms,
  *        STATUS).
  * @param p      The schedule.
  * @param row    The row; NODE_SRV_ROW_NONE is never due.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param fast   A row with a fast period runs at it.
  * @return true when due.
  */
@@ -211,7 +211,7 @@ bool node_srv_poll_due(const node_srv_poll_t *p, node_srv_row_t row,
  *        STATUS (`fast`), so a batch never holds back the read the ARM
  *        needs before its 300ms deadline, nor a fault bit.
  * @param p      The schedule.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param fast   Rows with a fast period run at it.
  * @return NODE_SRV_ROW_CONTROL, NODE_SRV_ROW_STATUS or NODE_SRV_ROW_NONE.
  */
@@ -222,7 +222,7 @@ node_srv_row_t node_srv_poll_urgent(const node_srv_poll_t *p, uint32_t now_ms,
  * @brief A row was taken.
  * @param p      The schedule.
  * @param row    The row; NODE_SRV_ROW_NONE does nothing.
- * @param now_ms The clock when it was taken.
+ * @param now_ms The clock when it was taken, ms.
  */
 void node_srv_poll_taken(node_srv_poll_t *p, node_srv_row_t row,
                          uint32_t now_ms);
@@ -305,14 +305,14 @@ void node_srv_pause_init(node_srv_pause_t *p);
  *        made before the display read the page is not acted on.
  * @param p      The state.
  * @param reg    HB_PAUSE.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void node_srv_pause_take(node_srv_pause_t *p, uint16_t reg, uint32_t now_ms);
 
 /**
  * @brief Whether the heartbeat is paused now; a pause past its end ends.
  * @param p      The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true while paused.
  */
 bool node_srv_pause_on(node_srv_pause_t *p, uint32_t now_ms);

@@ -250,7 +250,7 @@ void nb_aset(nb_t *s, const naf_set_t *set);
  *        notice ends.
  *        A link changes none of these.
  * @param s      the state
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  * @return NRF_ACT_LEAVE when SETUP ended, NRF_ACT_CAL_END when CALIBRATE
  *         did with it, else NRF_ACT_NONE
  */
@@ -261,7 +261,7 @@ nrf_act_t nb_tick(nb_t *s, uint32_t now_ms);
  * @param s      the state
  * @param act    the target's action (NB_A_*)
  * @param off    the target takes no tap
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  * @return what the caller does
  */
 nrf_act_t nb_tap(nb_t *s, uint16_t act, bool off, uint32_t now_ms);
@@ -304,7 +304,7 @@ void nb_scan_done(nb_t *s, const nscan_t *r);
  * @brief The answer to NRF_ACT_ZERO, a notice for NAF_MSG_MS.
  * @param s      the state; NULL does nothing
  * @param res    naf_zero_t
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void nb_zero_done(nb_t *s, naf_zero_t res, uint32_t now_ms);
 
@@ -352,7 +352,7 @@ void nb_title(const nb_t *s, const nb_live_t *l, char *buf, size_t n);
  * @brief The page the state shows.
  * @param s      the state
  * @param l      the readings
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  * @param p      receives the page
  */
 void nb_page(const nb_t *s, const nb_live_t *l, uint32_t now_ms,
@@ -365,7 +365,7 @@ void nb_page(const nb_t *s, const nb_live_t *l, uint32_t now_ms,
  * @param s      the state
  * @param l      the readings
  * @param o      the latch's output; o->msg is not NCORE_LM_NONE
- * @param now_ms the clock: the warning's blink
+ * @param now_ms the clock, ms: the warning's blink
  * @param p      receives the page
  */
 void nb_page_power(const nb_t *s, const nb_live_t *l,

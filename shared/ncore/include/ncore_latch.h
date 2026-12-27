@@ -173,14 +173,14 @@ void ncore_latch_cfg(ncore_latch_cfg_t *cfg, uint8_t auto_off_min,
 /**
  * @brief Whether a value is one of AUTO OFF's: 0 (OFF), 5, 10 or 30min.
  * @param min the value, min
- * @return true when it is
+ * @return true when a value is one of AUTO OFF's
  */
 bool ncore_auto_off_ok(uint8_t min);
 
 /**
  * @brief Whether a value is one of DIM AFTER's: 0 (OFF), 10, 30 or 60s.
  * @param s the value, s
- * @return true when it is
+ * @return true when a value is one of DIM AFTER's
  */
 bool ncore_dim_ok(uint8_t s);
 

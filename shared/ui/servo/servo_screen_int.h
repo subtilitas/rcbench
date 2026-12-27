@@ -1317,7 +1317,7 @@ static inline bool dangerous(int t, uint16_t hz)
 /**
  * @brief Whether the profile and rate in force need the warning.
  *
- * @return true then
+ * @return true when the profile and rate in force need the warning
  */
 static inline bool in_force_dangerous(void)
 {
@@ -1350,7 +1350,7 @@ static inline bool enc_wireless(void)
  * panel hands in valid only while it is on and connected.  A link that
  * goes down takes the reading with it (servo_screen_set_link()).
  *
- * @return true then
+ * @return true when the encoder's last reading is on show and may be used
  */
 static inline bool enc_shown(void)
 {
@@ -1428,7 +1428,7 @@ static inline servo_test_abort_t test_abort_of(servo_source_why_t why)
  * @brief A run with a step past a standard servo's rating starts only through the
  * HV warning.
  *
- * @return true then
+ * @return true when a step passes that rating
  */
 static inline bool test_needs_hv(void)
 {
@@ -1439,7 +1439,7 @@ static inline bool test_needs_hv(void)
  * @brief The run drives the programming port: a KST or Chaservo servo is read
  * first and searched within its own pulses.
  *
- * @return true then
+ * @return true when the run drives the programming port
  */
 static inline bool lim_reads(void)
 {
@@ -1469,7 +1469,8 @@ static inline bool lim_hitec_now(void)
  * rating, which OUTPUT ON on this screen applies only through the HV
  * warning.
  *
- * @return true then
+ * @return true when the voltage set point in force is past a standard servo's
+ *         rating
  */
 static inline bool hv_set_point(void)
 {
@@ -1484,7 +1485,7 @@ static inline bool hv_set_point(void)
  * that a sample later; an APPLY drained in the frame of the stop finds
  * the output still live and is refused by the count.
  *
- * @return true then
+ * @return true when the question about a live output still stands
  */
 static inline bool ask_stands(void)
 {
@@ -1595,7 +1596,8 @@ const char *svs_angle_text(char *buf, size_t n, float deg, bool plus);
  * @brief Whether a finger is on RUDDER AUTO's or LIMIT RUN's ARM + START
  *        before it fires, or its sequence is under way: the output it arms
  *        is the one shown when the hold began.
- * @return true then
+ * @return true when a finger is on RUDDER AUTO's or LIMIT RUN's ARM + START
+ *         before it fires
  */
 static inline bool svs_start_pending(void)
 {
@@ -1608,7 +1610,7 @@ static inline bool svs_start_pending(void)
  *        START.  An overlay that takes every event opens on none of them:
  *        it would take the hold's release, and the hold would fire without
  *        its finger.
- * @return true then
+ * @return true when a finger is on a hold that has not fired
  */
 static inline bool svs_hold_down(void)
 {
@@ -1620,7 +1622,7 @@ static inline bool svs_hold_down(void)
  * @brief Armed, asked to arm, or a finger on ARM, or the bench armed for the
  * motor: the programmer takes no port.
  *
- * @return true then
+ * @return true while any of these holds
  */
 static inline bool bench_arming(void)
 {
@@ -1638,7 +1640,7 @@ void svs_enter(void);
 void svs_leave(void);
 /** @brief Touch events lost: every press and drag ends. */
 void svs_cancel(void);
-/** @brief A frame of @p dt_s seconds. @param dt_s the frame */
+/** @brief A frame of @p dt_s seconds. @param dt_s the frame, s */
 void svs_tick(float dt_s);
 /** @brief A touch event on a SERVO screen. @param evt the event */
 void svs_event(const touch_event_t *evt);
@@ -1684,7 +1686,8 @@ const char *svs_list_bench_why(void);
 bool svs_profile_refused(void);
 /** @brief Whether a finger holds a press anywhere on the screen: a hold,
  *         a tap's control, a panel's press, the dial, SPEED or a
- *         programmer's session.  @return true then */
+ *         programmer's session.
+ *  @return true when a finger holds a press anywhere on the screen */
 bool svs_press_held(void);
 /** @brief SETTINGS tapped: the function's list, or its page of rows. */
 void svs_list_open(void);
@@ -1697,7 +1700,7 @@ bool svs_list_shown(void);
  *         leave warning over an unsaved change.  @return true when it
  *         took the tag */
 bool svs_list_back(void);
-/** @brief A frame of the list, @p dt_s seconds. @param dt_s the frame */
+/** @brief A frame of the list, @p dt_s seconds. @param dt_s the frame, s */
 void svs_list_tick(float dt_s);
 
 /** @brief The profile, the hub's list, opened in the list's place on the
@@ -1706,7 +1709,8 @@ void svs_list_tick(float dt_s);
  *         opens on a SAFE bench only, as the function's own list does.
  *  @param row an SVS_PROF_* row */
 void svs_profile_open(int row);
-/** @brief Whether the open list is the profile.  @return true then */
+/** @brief Whether the open list is the profile.
+ *  @return true when the open list is the profile */
 bool svs_profile_shown(void);
 /** @brief The type pill's text: the type, its frame rate and its pulse
  *         range, `STANDARD PWM  50Hz  1000-2000` (servo_screen_draw.c).
@@ -1730,7 +1734,8 @@ const char *svs_family_name(uint8_t fam);
  *         programming port.  @return the reason, NULL while it takes one */
 const char *svs_family_refused(void);
 /** @brief Whether the screen's list shows D RECEIVE: LIMIT RUN or RUDDER
- *         AUTO with its SERVO at HITEC D SERIES.  @return true then */
+ *         AUTO with its SERVO at HITEC D SERIES.
+ *  @return true when the screen's list shows D RECEIVE */
 bool svs_family_d_receive(void);
 /** @brief The READY card's SERVO tapped: the three families in the choice
  *         list, or the refusal in the band. */
@@ -1768,7 +1773,9 @@ uint32_t foot_sig(void);
 void draw_footer(gfx_canvas_t *c);
 /** @brief Whether the hub names PROG 5V ON and its reading, `PROG 5V ON
  *         5.02V 0.120A`, in its footer's middle slot: the ports' 5V reads
- *         ON while the hub shows.  @return true then */
+ *         ON while the hub shows.
+ *  @return true when the hub names PROG 5V ON and its reading, `PROG 5V ON
+ *          5.02V 0.120A`, in its footer's middle slot */
 bool svs_hub_p5_on(void);
 /** @brief The PORT button: PORT and the port line. @param c the canvas */
 void draw_port(gfx_canvas_t *c);
@@ -1794,7 +1801,7 @@ bool svs_target_line(char *out, size_t size, uint8_t target, uint8_t gpio,
 bool svs_port_line(char *out, size_t n);
 /** @brief Whether the output the tester drives is an S.BUS line: TARGET is
  *         OUTPUTS and the surface pins are bound as S.BUS or S.BUS FAST.
- * @return true then */
+ * @return true when the output the tester drives is an S.BUS line */
 bool svs_sbus_bound(void);
 /** @brief The S.BUS servo a command names: SET_SBUS_ID (1 to 8) while
  *         svs_sbus_bound(), else 0 (no ID).

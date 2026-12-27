@@ -138,7 +138,7 @@ bool node_srv_link_take_peaks(void)
  *        steps, RCNODE_T_SRV_PASS every RCNODE_SRV_PASS_MS.  The slots keep
  *        their period: a pump late by up to one period does not shift the
  *        next one.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void win_step(uint32_t now)
 {
@@ -334,7 +334,7 @@ static uint8_t cmd_write(void *ctx, uint8_t page, uint8_t off, uint8_t n,
  * @brief The last CMD: judged, then written by nsw_cmd_send(), which
  *        judges its age again before each request.  A CMD taken whole is
  *        not counted as an end; a refused, stale or failed one is.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void do_cmd(uint32_t now)
 {
@@ -447,7 +447,7 @@ static void do_trip(const nsw_op_t *o)
 /**
  * @brief RCNODE_T_SRV_LIM's turn: every RCNODE_SRV_LIM_MS on a link
  *        whose central wrote a TRIP, SENSE_LIMIT read first.
- * @param now The clock.
+ * @param now The clock, ms.
  * @return true when it read.
  */
 static bool lim_work(uint32_t now)

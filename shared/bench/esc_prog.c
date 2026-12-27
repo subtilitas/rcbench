@@ -141,7 +141,7 @@ bool esc_prog_next_cmd(esc_prog_t *p, esc_prog_cmd_t *out)
  * @brief Whether a SWITCHED power's voltage or limit is out of range.
  * @param p The model.
  * @param w The power.
- * @return true then.
+ * @return true when a SWITCHED power's voltage or limit is out of range.
  */
 static bool power_out_of_range(const esc_prog_t *p, const esc_link_power_t *w)
 {

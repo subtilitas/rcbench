@@ -159,7 +159,7 @@ void rsn9_prog_view(const prog_rail_t *r, const rsn9_prog_io_t *io,
  *
  * @param io Board 4's side.
  * @param mv The voltage, mV.
- * @return   true then.
+ * @return   true when the converter runs at @p mv.
  */
 static bool conv_at(const rsn9_prog_io_t *io, uint16_t mv)
 {

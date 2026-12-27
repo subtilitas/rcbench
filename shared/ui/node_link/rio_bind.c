@@ -34,7 +34,7 @@ static uint32_t clock_of(const rio_t *r, uint32_t fallback)
  * @brief Whether a job may go: the gates of rio_bind.h's table.
  * @param r      The context.
  * @param job    The job.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return RIO_BIND_SENT when it may, else the gate that stops it.
  */
 static uint8_t gate_of(const rio_t *r, const rio_bind_job_t *job,

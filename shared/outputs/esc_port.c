@@ -905,7 +905,7 @@ static void step_power_off(esc_port_t *p)
  *        mini that stopped answering, or read off; the hold starts only once it
  *        read on.
  * @param p the port
- * @return true then
+ * @return true when the supply this session switched on is gone
  */
 static bool supply_gone(const esc_port_t *p)
 {

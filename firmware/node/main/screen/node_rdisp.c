@@ -196,7 +196,7 @@ static void cal_solve(void)
 /**
  * @brief Do what the faces ask.
  * @param act what they ask
- * @param now the clock
+ * @param now the clock, ms
  */
 static void act_on(nrf_act_t act, uint32_t now)
 {
@@ -251,7 +251,7 @@ static void act_on(nrf_act_t act, uint32_t now)
  * @brief The faces' view of the node now.
  * @param l      receives it
  * @param linked a panel is linked
- * @param now    the clock
+ * @param now    the clock, ms
  */
 static void live_of(nrf_live_t *l, bool linked, uint32_t now)
 {
@@ -309,7 +309,7 @@ static bool update_of(dial_face_view_t *v)
  *        differs (nui_dirty()), or the whole frame when the layout moved
  *        or the last frame did not all go.  On the ANGLE home the readings
  *        change with every frame of the angle role, every 20ms.
- * @param now    the clock
+ * @param now    the clock, ms
  * @param linked a panel is linked
  */
 static void show(uint32_t now, bool linked)
@@ -400,7 +400,7 @@ static void adv_step(void)
  *        screen; while a power popup stands only its OFF and KEEP ON.  A
  *        link changes nothing here: the boot screen's SETUP and an open
  *        SETUP do not depend on it.
- * @param now the clock
+ * @param now the clock, ms
  */
 static void input_step(uint32_t now)
 {

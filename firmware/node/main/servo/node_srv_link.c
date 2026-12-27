@@ -226,7 +226,7 @@ void node_srv_link_sum(node_srv_sum_t *out)
  * @brief The node's state to the panel: one RCNODE_T_SRV on STREAM every
  *        RCNODE_SRV_MS (100ms), with the events collected since the last.
  *        Only this task writes s_view, so it reads it without the lock.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void frame_step(uint32_t now)
 {

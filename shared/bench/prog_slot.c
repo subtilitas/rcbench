@@ -208,7 +208,8 @@ bool prog_slot_take(prog_slot_t *s, prog_cmd_t *out)
  *        what a start or a supply that failed is put down to.
  * @param s   The slot.
  * @param now The page.
- * @return true then.
+ * @return true when a supply was asked off since the CONNECT, and no error
+ *         came.
  */
 static bool off_asked(const prog_slot_t *s, const prog_seen_t *now)
 {
@@ -474,7 +475,7 @@ static void follow_answer(prog_slot_t *s, const prog_seen_t *now)
  *        RESTORE_DONE do not: they are the only word of a finished write, and
  *        an error says what ended a flow.
  * @param m The message.
- * @return true then.
+ * @return true when a message gives way to the link's state.
  */
 static bool msg_is_good_word(prog_msg_t m)
 {

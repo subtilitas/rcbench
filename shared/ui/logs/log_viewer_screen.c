@@ -225,7 +225,7 @@ unsigned lv_mounts_now(void)
 
 /**
  * @brief Whether the volume is another than the one the page was read from.
- * @return true when it is
+ * @return true when the volume is another than the one the page was read from
  */
 static bool volume_changed(void)
 {

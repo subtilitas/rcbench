@@ -251,7 +251,7 @@ bool esc_port_supply_hold(const esc_port_t *p);
  *        write's first erase, program or `save` to its end, and
  *        ESC_PORT_WRITE_TAIL_MS after.
  * @param p the port, may be NULL
- * @return true then
+ * @return true when the panel's OFF waits (supply_page_port_writes())
  */
 bool esc_port_writing(const esc_port_t *p);
 

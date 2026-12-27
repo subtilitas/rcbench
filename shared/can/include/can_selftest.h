@@ -131,7 +131,7 @@ void can_selftest_init(can_selftest_t *st, uint32_t timeout_ms);
 /**
  * @brief Whether the start-up wait for the far end goes on.
  *
- * @param elapsed_ms  Time since the wait began.
+ * @param elapsed_ms  Time since the wait began, ms.
  * @param answered    The far end answered a status request.
  * @return            true while nothing answered and CAN_SELFTEST_WAIT_MS
  *                    has not passed.

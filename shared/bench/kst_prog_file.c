@@ -85,7 +85,8 @@ static char *put_image(char *at, const char *key, const kst_image_t *img)
 }
 
 /** @brief Whether the record names a servo node's port.
- *  @param p The programmer state.  @return true then */
+ *  @param p The programmer state.
+ *  @return true when the record names a servo node's port */
 static bool has_node(const kst_prog_t *p)
 {
     return p->journal_node != 0u && p->journal_node != KST_PROG_NODE_OPEN;

@@ -101,7 +101,7 @@ static bool touch_init(void)
 /**
  * @brief Take a new end of the screen's ON into the note, and end the note
  *        NSS_NOTE_MS after it came.
- * @param now The clock.
+ * @param now The clock, ms.
  * @return true when the note changed.
  */
 static bool note_step(uint32_t now)
@@ -126,7 +126,7 @@ static bool note_step(uint32_t now)
 
 /**
  * @brief Build the model and draw what changed.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void show(uint32_t now)
 {
@@ -151,7 +151,7 @@ static void show(uint32_t now)
 /**
  * @brief The BOND screen's actions (node_srv_bscr.h).
  * @param a   The action.
- * @param now The clock.
+ * @param now The clock, ms.
  * @return true when the screen changed.
  */
 static bool bond_act(nss_act_t a, uint32_t now)
@@ -189,7 +189,7 @@ static bool bond_act(nss_act_t a, uint32_t now)
 /**
  * @brief Act on a touch event.
  * @param ev  The event.
- * @param now The clock.
+ * @param now The clock, ms.
  * @return true when the screen changed.
  */
 static bool act(nss_ev_t ev, uint32_t now)

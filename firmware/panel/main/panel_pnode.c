@@ -137,7 +137,7 @@ static void post_cfg(void)
 /**
  * @brief One command of SETUP, with its console line.
  * @param cmd The command.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void run_command(const pnode_cmd_t *cmd, uint32_t now)
 {
@@ -262,7 +262,7 @@ bool panel_pnode_blec_step(uint32_t now, bleu_act_t *out)
  *        and packets in the second, the readings' windows, losses by seq,
  *        refused and unread packets, accumulator restarts, the cell, RUN
  *        writes, and the queue's drops.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void log_counters(uint32_t now)
 {

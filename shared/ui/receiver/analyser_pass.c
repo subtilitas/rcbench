@@ -189,7 +189,7 @@ static gfx_rect_t arm_rect(void)
 /**
  * @brief Whether the middle slot carries ARM or DISARM: the pass-through is
  *        enabled on a linked IOmcu.
- * @return true when it does.
+ * @return true when the middle slot carries ARM or DISARM.
  */
 static bool arm_shown(void)
 {

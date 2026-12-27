@@ -11,7 +11,7 @@
 /**
  * @brief Whether a namespace or key has 1 to NCORE_KEY_MAX characters.
  * @param s the name; NULL is not
- * @return true when it does
+ * @return true when a namespace or key has 1 to NCORE_KEY_MAX characters
  */
 static bool name_ok(const char *s)
 {

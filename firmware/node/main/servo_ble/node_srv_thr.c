@@ -64,7 +64,7 @@ uint32_t nthr_wrote(uint8_t page)
 /**
  * @brief Whether the policy is ARMED with the throttle among its roles.
  * @param p The policy.
- * @return true when it is.
+ * @return true when the policy is ARMED with the throttle among its roles.
  */
 static bool armed_for_throttle(const node_srv_pol_t *p)
 {

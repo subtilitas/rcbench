@@ -127,7 +127,7 @@ void imu_content_restart(imu_t *m);
  * @param m      The model; NULL does nothing.
  * @param b      The bytes; NULL does nothing.
  * @param n      Their count.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void imu_feed(imu_t *m, const uint8_t *b, size_t n, uint32_t now_ms);
 /**
@@ -146,14 +146,14 @@ void imu_feed(imu_t *m, const uint8_t *b, size_t n, uint32_t now_ms);
  * @param roll   Roll, X, °.
  * @param pitch  Pitch, Y, °.
  * @param yaw    Yaw, Z, °.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void imu_feed_angles(imu_t *m, float roll, float pitch, float yaw,
                      uint32_t now_ms);
 /** @brief Age the reading: valid goes false IMU_STALE_MS after the last
  *         angle frame; the rate window rolls.
  *  @param m      The model; NULL does nothing.
- *  @param now_ms The clock. */
+ *  @param now_ms The clock, ms. */
 void imu_tick(imu_t *m, uint32_t now_ms);
 /** @brief Take the zero from the current angles. @param m The model.
  *  @return false while not valid. */

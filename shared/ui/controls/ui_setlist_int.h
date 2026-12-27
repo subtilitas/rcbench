@@ -139,7 +139,7 @@ const char *sl_help(const ui_setlist_t *sl, setting_id_t id);
  * @brief Whether the IOmcu does not hold a setting, from the host.
  * @param sl The list.
  * @param id The setting.
- * @return True when it does not.
+ * @return True when the IOmcu does not hold a setting, from the host.
  */
 bool sl_unheld(const ui_setlist_t *sl, setting_id_t id);
 

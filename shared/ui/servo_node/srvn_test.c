@@ -31,7 +31,7 @@ static void ask(const snt_t *t, srvn_req_kind_t kind, uint8_t on, uint16_t a,
 
 /**
  * @brief The commands of the state, to the node.
- * @param t The run.  @param now_ms The clock.
+ * @param t The run.  @param now_ms The clock, ms.
  */
 static void send_cmd(snt_t *t, uint32_t now_ms)
 {
@@ -45,7 +45,7 @@ static void send_cmd(snt_t *t, uint32_t now_ms)
 
 /**
  * @brief Whether the node's current frame reads ARMED.
- * @param v The view.  @return true when it does.
+ * @param v The view.  @return true when the node's current frame reads ARMED.
  */
 static bool node_armed(const srv_view_t *v)
 {
@@ -64,7 +64,7 @@ static uint32_t period_ms(const srv_view_t *v)
 
 /**
  * @brief Whether the run's state is ARMED and driving: POWER to BACK.
- * @param t The run.  @return true then.
+ * @param t The run.  @return true when the run's state is ARMED and driving.
  */
 static bool driving(const snt_t *t)
 {
@@ -396,7 +396,7 @@ static void judge(snt_t *t)
  * @param why    The end.
  * @param ch     The channel it names, 1 to 9; 0 none.
  * @param error  It is an error the panel counts.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void finish(snt_t *t, snt_end_t why, uint8_t ch, bool error, uint32_t now_ms)
 {
@@ -442,7 +442,7 @@ void snt_abort(snt_t *t, snt_end_t why, uint32_t now_ms)
 
 /**
  * @brief A phase begins: its time and its sums cleared.
- * @param t The run.  @param st The state.  @param now_ms The clock.
+ * @param t The run.  @param st The state.  @param now_ms The clock, ms.
  */
 static void enter(snt_t *t, snt_state_t st, uint32_t now_ms)
 {
@@ -455,7 +455,7 @@ static void enter(snt_t *t, snt_state_t st, uint32_t now_ms)
 
 /**
  * @brief A step's set point: SET for a step after the first.
- * @param t The run.  @param v The view.  @param now_ms The clock.
+ * @param t The run.  @param v The view.  @param now_ms The clock, ms.
  */
 static void begin_set(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 {
@@ -480,7 +480,8 @@ static uint16_t movers(const snt_t *t)
 
 /**
  * @brief A move segment begins: OUT to the high end or BACK to center.
- * @param t The run.  @param st SNT_OUT or SNT_BACK.  @param now_ms The clock.
+ * @param t The run.  @param st SNT_OUT or SNT_BACK.  @param now_ms The clock,
+ *                            ms.
  */
 static void begin_move(snt_t *t, snt_state_t st, uint32_t now_ms)
 {
@@ -516,7 +517,7 @@ static void begin_move(snt_t *t, snt_state_t st, uint32_t now_ms)
 
 /**
  * @brief The first move segment of a step after IDLE.
- * @param t The run.  @param now_ms The clock.
+ * @param t The run.  @param now_ms The clock, ms.
  */
 static void begin_moves(snt_t *t, uint32_t now_ms)
 {
@@ -527,7 +528,7 @@ static void begin_moves(snt_t *t, uint32_t now_ms)
 
 /**
  * @brief The run's next step, or its end when none is left.
- * @param t The run.  @param v The view.  @param now_ms The clock.
+ * @param t The run.  @param v The view.  @param now_ms The clock, ms.
  */
 static void next_step(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 {
@@ -563,7 +564,7 @@ static void next_step(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 
 /**
  * @brief A move segment is over: its moves counted, and the next one.
- * @param t The run.  @param v The view.  @param now_ms The clock.
+ * @param t The run.  @param v The view.  @param now_ms The clock, ms.
  */
 static void move_over(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 {
@@ -607,7 +608,7 @@ static void move_over(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 
 /**
  * @brief HOLD is over: each holder's holding current, then BACK.
- * @param t The run.  @param now_ms The clock.
+ * @param t The run.  @param now_ms The clock, ms.
  */
 static void hold_over(snt_t *t, uint32_t now_ms)
 {
@@ -633,7 +634,7 @@ static void hold_over(snt_t *t, uint32_t now_ms)
 
 /**
  * @brief IDLE is over: each channel's idle mean and threshold.
- * @param t The run.  @param now_ms The clock.
+ * @param t The run.  @param now_ms The clock, ms.
  */
 static void idle_over(snt_t *t, uint32_t now_ms)
 {
@@ -677,7 +678,7 @@ static void put_row(snt_t *t, const srv_win_rec_t *r, const srv_view_t *v)
 /**
  * @brief One window's figures into the step's cells and the stall rows.
  * @param t The run.  @param r The window.  @param v The view.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void figures(snt_t *t, const srv_win_rec_t *r, const srv_view_t *v,
                     uint32_t now_ms)
@@ -773,7 +774,7 @@ static void figures(snt_t *t, const srv_win_rec_t *r, const srv_view_t *v,
 
 /**
  * @brief The windows that came since the last view.
- * @param t The run.  @param v The view.  @param now_ms The clock.
+ * @param t The run.  @param v The view.  @param now_ms The clock, ms.
  */
 static void take(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 {
@@ -840,7 +841,7 @@ static uint8_t stall_answer(snt_t *t, const srv_view_t *v)
 /**
  * @brief What ends a run from the view: the panel's stop, the node, its
  *        stream, a trip, the node's stall stop.
- * @param t The run.  @param v The view.  @param now_ms The clock.
+ * @param t The run.  @param v The view.  @param now_ms The clock, ms.
  */
 static void watch(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 {
@@ -901,7 +902,7 @@ static bool rail_ready(const snt_t *t, const srv_view_t *v, bool ports)
 /**
  * @brief POWER begins at the node's ARMED: the stall rule, the centers,
  *        the rail and the run's ports.
- * @param t The run.  @param v The view.  @param now_ms The clock.
+ * @param t The run.  @param v The view.  @param now_ms The clock, ms.
  */
 static void begin_power(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 {
@@ -926,7 +927,7 @@ static void begin_power(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 
 /**
  * @brief The state's next step.
- * @param t The run.  @param v The view.  @param now_ms The clock.
+ * @param t The run.  @param v The view.  @param now_ms The clock, ms.
  */
 static void advance(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 {
@@ -1003,7 +1004,7 @@ static void advance(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 
 /**
  * @brief After the end: the node SAFE, then the sources as they were.
- * @param t The run.  @param v The view.  @param now_ms The clock.
+ * @param t The run.  @param v The view.  @param now_ms The clock, ms.
  */
 static void after(snt_t *t, const srv_view_t *v, uint32_t now_ms)
 {

@@ -28,7 +28,7 @@ void dk_track_reset(dk_track_t *t)
  * @brief Make an EVENT the new reference.
  * @param t      the tracker
  * @param e      the event
- * @param now_ms its arrival
+ * @param now_ms its arrival, ms
  */
 static void take_ref(dk_track_t *t, const dk_evt_t *e, uint32_t now_ms)
 {

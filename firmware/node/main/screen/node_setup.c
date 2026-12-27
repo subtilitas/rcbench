@@ -211,7 +211,7 @@ uint8_t ns_chip_addr(const ns_t *s, int i)
  * @param y Its top.
  * @param w Its width.
  * @param h Its height.
- * @return true.
+ * @return always true.
  */
 static bool box(gfx_rect_t *out, int x, int y, int w, int h)
 {

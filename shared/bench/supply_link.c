@@ -174,7 +174,8 @@ void supply_link_again(supply_link_t *s)
  *        read since the last command showed: the page takes wiring then.
  *
  * @param s The link state.
- * @return true when it does.
+ * @return true when the page's output is off and nothing on it may be on, as a
+ *         read since the last command showed.
  */
 static bool page_off(const supply_link_t *s)
 {

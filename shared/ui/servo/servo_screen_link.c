@@ -691,7 +691,7 @@ int servo_screen_power_points(void) { return s.power.filled; }
  * @brief Returns a sample of the power plot.
  * @param series the series
  * @param back samples back from the newest
- * @return the value
+ * @return the sample in the series' unit
  */
 float servo_screen_power_sample(int series, int back)
 {

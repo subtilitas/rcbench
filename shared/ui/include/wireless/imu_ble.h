@@ -84,7 +84,7 @@ void imu_ble_init(imu_ble_t *l);
  * @param l       The link, not NULL.
  * @param radio   The state.
  * @param version The C6's version as text, "" or NULL unknown.
- * @param now_ms  The clock.
+ * @param now_ms  The clock, ms.
  */
 void imu_ble_radio(imu_ble_t *l, imu_radio_t radio, const char *version,
                    uint32_t now_ms);
@@ -94,7 +94,7 @@ void imu_ble_radio(imu_ble_t *l, imu_radio_t radio, const char *version,
  *        and forgets the list and the errors; the bound address stays.
  * @param l      The link, not NULL.
  * @param on     IMU ON.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void imu_ble_on(imu_ble_t *l, bool on, uint32_t now_ms);
 
@@ -103,18 +103,18 @@ void imu_ble_on(imu_ble_t *l, bool on, uint32_t now_ms);
  *        bleu_addr_parse() does not take.
  * @param l      The link, not NULL.
  * @param text   "00:0C:BF:08:19:29 P" or "... R".
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return Whether an address is bound now.
  */
 bool imu_ble_set_addr(imu_ble_t *l, const char *text, uint32_t now_ms);
 
 /** @brief Whether an address is bound.  @param l The link, not NULL.
- *  @return Whether it is. */
+ *  @return True when an address is bound. */
 bool imu_ble_bound(const imu_ble_t *l);
 
 /** @brief SCAN: the list, the hidden count and the last scan's or write's
  *         error cleared, then a scan of BLEU_SCAN_MS.
- *  @param l The link, not NULL.  @param now_ms The clock.
+ *  @param l The link, not NULL.  @param now_ms The clock, ms.
  *  @return Whether it started. */
 bool imu_ble_scan(imu_ble_t *l, uint32_t now_ms);
 
@@ -122,7 +122,7 @@ bool imu_ble_scan(imu_ble_t *l, uint32_t now_ms);
  * @brief Stop a running scan: the bench switched to ARMED.  What it heard
  *        so far is the list; an empty list is no error.
  * @param l      The link, not NULL.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void imu_ble_scan_stop(imu_ble_t *l, uint32_t now_ms);
 
@@ -130,7 +130,7 @@ void imu_ble_scan_stop(imu_ble_t *l, uint32_t now_ms);
  * @brief Bind sensor @p i of the last scan, at once.
  * @param l      The link, not NULL.
  * @param i      Its index; one past the list is refused.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param out    Takes the address with its type and the name.
  * @return Whether it bound.
  */
@@ -141,7 +141,7 @@ bool imu_ble_bind(imu_ble_t *l, uint8_t i, uint32_t now_ms,
  * @brief One event of the host stack.
  * @param l      The link, not NULL.
  * @param e      The event, not NULL.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when @p e carries the sensor's stream bytes, data[0] to
  *         data[len - 1].
  */
@@ -150,7 +150,7 @@ bool imu_ble_event(imu_ble_t *l, const bleu_evt_t *e, uint32_t now_ms);
 /**
  * @brief The central's next action.
  * @param l      The link, not NULL.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param out    Takes the action.
  * @return true when @p out holds one.
  */
@@ -174,7 +174,8 @@ bool imu_ble_write_failed(imu_ble_t *l);
 imu_link_t imu_ble_link(const imu_ble_t *l);
 
 /** @brief Whether the sensor's stream flows: subscribed.
- *  @param l The link, not NULL.  @return Whether it does. */
+ *  @param l The link, not NULL.
+ *  @return True when the sensor's stream flows. */
 bool imu_ble_up(const imu_ble_t *l);
 
 /** @brief Whether a sensor command can go now.
@@ -186,7 +187,7 @@ bool imu_ble_can_send(const imu_ble_t *l);
  *        imu_ble_act().
  * @param l      The link, not NULL.
  * @param cmd    WIT_CMD_LEN bytes.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return Whether the central took it.
  */
 bool imu_ble_send(imu_ble_t *l, const uint8_t cmd[WIT_CMD_LEN],

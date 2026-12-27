@@ -193,7 +193,7 @@ bool nsw_pop(nsw_t *w, node_srv_pw_why_t gate, nsw_op_t *out)
 
 /**
  * @brief Whether the view's IOmcu counts: IDENTITY taken, not lost.
- * @param v The view.  @return true when it does.
+ * @param v The view.  @return true when the view's IOmcu counts.
  */
 static bool iomcu(const node_srv_view_t *v)
 {

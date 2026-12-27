@@ -235,7 +235,7 @@ bool nsg_stop(nsg_t *g);
  * @brief RUN end from the panel.
  * @param g      The grant.
  * @param next   A port of the same row follows (RCNODE_RUN_NEXT).
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when a grant ended.
  */
 bool nsg_run_end(nsg_t *g, bool next, uint32_t now_ms);
@@ -255,7 +255,7 @@ bool nsg_number(nsg_t *g, uint16_t run);
  *        the card's acceptance, the IOmcu and NSG_SAFE_MS of SAFE.
  * @param g      The grant.
  * @param p      The policy.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return The end this step made, NSG_END_NONE when none.
  */
 nsg_end_t nsg_step(nsg_t *g, const node_srv_pol_t *p, uint32_t now_ms);
@@ -289,7 +289,7 @@ typedef enum {
  * @param addr    The central's address.
  * @param free_ok The link was bonded at the write, is now, APP MODE is on and
  *                the node takes GRANT (nsw_can_go()).
- * @param now_ms  The clock.
+ * @param now_ms  The clock, ms.
  * @return How it went.
  */
 nsg_acc_t nsg_accept(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
@@ -300,7 +300,7 @@ nsg_acc_t nsg_accept(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
  * @param g      The grant.
  * @param a      The card.
  * @param p      The policy.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return How it went; NSG_ACC_NONE while none waits.
  */
 nsg_acc_t nsg_accept_step(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
@@ -321,7 +321,7 @@ typedef enum {
  * @param addr     The central's address.
  * @param free_ok  The link was bonded at the write, is now, and APP MODE is on.
  * @param mv_ok    The node takes every set point of @p go by its own limits.
- * @param now_ms   The clock.
+ * @param now_ms   The clock, ms.
  * @return How it went.
  */
 nsg_gone_t nsg_go(nsg_t *g, const node_srv_pol_t *p, const nsg_go_t *go,
@@ -337,7 +337,7 @@ nsg_gone_t nsg_go(nsg_t *g, const node_srv_pol_t *p, const nsg_go_t *go,
  * @param addr     The central's address.
  * @param ports_on POWER's PORT_ON.
  * @param set_mv   The rail's set point in force, mV; 0 not known.
- * @param now_ms   The clock.
+ * @param now_ms   The clock, ms.
  * @return node_srv_pol_arm()'s answer, or NODE_SRV_ARM_NO_GRANT; a refusal is
  *         the policy's arm_why and ends the grant.
  */
@@ -360,7 +360,7 @@ bool nsg_on_ok(const nsg_t *g, uint16_t what, uint16_t set_mv);
  * @param p     The policy, whose THROTTLE goes to 0 and stays there.
  * @param what  RCNODE_SPT_RAIL, which stands for every port too, and port bits.
  * @param thr   The ports a throttle drives (nthr_bound()).
- * @param at_ms When it was pressed.
+ * @param at_ms When it was pressed, ms.
  */
 void nsg_off_here(nsg_t *g, node_srv_pol_t *p, uint16_t what, uint16_t thr,
                   uint32_t at_ms);
@@ -395,7 +395,7 @@ void nsg_began(nsg_t *g);
  *        that takes a row on, at once.  Until then the page under it stays,
  *        and its OFFs act.
  * @param g      The grant.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param next   Set while the page stands between two ports of a row: the
  *               port is the last one's.
  * @return 1 to RCNODE_SRV_CH; 0 for no page.
@@ -406,7 +406,7 @@ uint8_t nsg_shown(const nsg_t *g, uint32_t now_ms, bool *next);
  * @brief Whether a central's THROTTLE fits: refused after a grant that ended
  *        before its run did, until the next grant, ARM or card.
  * @param g The grant.
- * @return true when it does.
+ * @return true when a central's THROTTLE fits.
  */
 bool nsg_thr_ok(const nsg_t *g);
 
@@ -416,7 +416,7 @@ bool nsg_thr_ok(const nsg_t *g);
  *        an end.
  * @param g The grant.
  * @param p The policy.
- * @return true then.
+ * @return true when a panel's grant ended with every output owed off.
  */
 bool nsg_take_off(nsg_t *g, const node_srv_pol_t *p);
 
@@ -430,7 +430,7 @@ bool nsg_take_off(nsg_t *g, const node_srv_pol_t *p);
  * @param p      The policy.
  * @param roles  The ARM value, not 0.
  * @param addr   The central's address; NULL gives zeros.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param carded Set true when the card opened, false when the grant took
  *               it; may be NULL.
  * @return node_srv_pol_arm()'s answer for a granted ARM; NODE_SRV_ARM_OK
@@ -462,7 +462,7 @@ typedef enum {
  *                 judged it from its own link state, never from a field
  *                 the central sends.
  * @param app_mode APP MODE is on.
- * @param now_ms   The clock.
+ * @param now_ms   The clock, ms.
  * @param why      Receives node_srv_pol_arm()'s answer; NODE_SRV_ARM_OK
  *                 when the card opened.  May be NULL.
  * @return How it went.
@@ -479,7 +479,7 @@ nsg_arm_t nsg_arm(nsg_t *g, nsa_t *a, node_srv_pol_t *p, uint16_t roles,
  * @param a      The card.
  * @param p      The policy.
  * @param seq    The card the hold started on.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return node_srv_ask_confirm()'s answer.
  */
 node_srv_arm_why_t nsg_hold(nsg_t *g, nsa_t *a, node_srv_pol_t *p,

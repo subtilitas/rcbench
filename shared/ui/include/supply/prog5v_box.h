@@ -318,7 +318,7 @@ gfx_rect_t prog5v_box_button(const prog5v_box_t *b);
 /**
  * @brief Whether the button takes a press now: shown, read ON or OFF, and
  *        no port holding the supply.
- * @return true when it does
+ * @return true when the button takes a press now
  */
 bool prog5v_box_live(void);
 

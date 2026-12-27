@@ -104,7 +104,7 @@ void mbal_forget(void)
  * @brief BALANCE NODE stands in the TAKE keys' row: no node on and bound,
  *        and the runs not all taken (an unbind keeps them and their
  *        correction).
- * @return Whether it does.
+ * @return True while BALANCE NODE is shown.
  */
 static bool bind_shown(void)
 {

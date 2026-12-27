@@ -62,7 +62,7 @@ static inline bool nc_link_is(uint16_t link, uint16_t conn)
  *        BLE_HS_CONN_HANDLE_NONE, which is NC_LINK_NONE.
  * @param link The link's handle, NC_LINK_NONE for none.
  * @param conn The connection.
- * @return true when it is.
+ * @return true when a read on @p conn is answered.
  */
 static inline bool nc_link_reads(uint16_t link, uint16_t conn)
 {

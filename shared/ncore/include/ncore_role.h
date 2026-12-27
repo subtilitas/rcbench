@@ -54,7 +54,7 @@ typedef enum {
  * @brief Whether an image offers a role.
  * @param img  the image; NULL offers none
  * @param role the role
- * @return true when it does
+ * @return true when an image offers a role
  */
 bool ncore_role_offered(const ncore_role_image_t *img, uint8_t role);
 

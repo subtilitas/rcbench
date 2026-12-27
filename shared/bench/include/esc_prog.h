@@ -251,7 +251,7 @@ void esc_prog_abort(esc_prog_t *p);
  * @brief Whether the page holds a pin, or is asked to: any writer's.  ARM, the
  *        motor's TARGET row, a run that arms the bench wait for it.
  * @param p The model.
- * @return true then.
+ * @return true when the page holds a pin, or is asked to.
  */
 bool esc_prog_holds_port(const esc_prog_t *p);
 
@@ -260,7 +260,8 @@ bool esc_prog_holds_port(const esc_prog_t *p);
  *        has none.  Fails closed: a page not read yet, a command out and a
  *        CLOSE under way all say no.
  * @param p The model.
- * @return true then.
+ * @return true when the page is known free with nothing asked of it, or the
+ *         IOmcu has none.
  */
 bool esc_prog_idle(const esc_prog_t *p);
 
@@ -268,7 +269,7 @@ bool esc_prog_idle(const esc_prog_t *p);
  * @brief Whether the readout says a pin is held: the link's task's word for the
  *        PROG page and the supply's error rule.
  * @param rd The readout.
- * @return true then.
+ * @return true when the readout says a pin is held.
  */
 bool esc_prog_port_taken(const esc_link_readout_t *rd);
 

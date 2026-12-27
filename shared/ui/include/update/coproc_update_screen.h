@@ -103,7 +103,7 @@ bool coproc_update_same_number(cu_version_t running, cu_version_t carried);
  *
  * @param running the version the IOmcu runs
  * @param carried the version this panel carries
- * @return true when it is
+ * @return true when @p carried is older than @p running
  */
 bool coproc_update_older(cu_version_t running, cu_version_t carried);
 

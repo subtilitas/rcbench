@@ -329,7 +329,8 @@ void supply_own_leave_done(supply_own_t *o, supply_hold_t who)
  * @brief Whether the output is one the operator's set points can be offered
  *        onto: on, no port holding it, no OFF waiting or owed.
  * @param o the model
- * @return true when it is
+ * @return true when the output is one the operator's set points can be offered
+ *         onto
  */
 static bool offer_fits(const supply_own_t *o)
 {

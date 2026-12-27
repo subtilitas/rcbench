@@ -138,7 +138,7 @@ uint8_t pass_page_out_pin(const pass_page_t *p, unsigned k)
  * @param off    First register.
  * @param n      Registers.
  * @param first  The first read-only register.
- * @return       true when it does.
+ * @return       true when a write covers registers at or past @p first.
  */
 static bool past(uint8_t off, uint8_t n, unsigned first)
 {

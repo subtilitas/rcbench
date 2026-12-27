@@ -121,7 +121,7 @@ void ncl_link(ncl_t *n);
  * @param n      The state.
  * @param data   The bytes.
  * @param len    Their count.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when it was a CONFIG packet (taken, or one that would not
  *         decode): not the meter's.
  */
@@ -132,7 +132,7 @@ bool ncl_packet(ncl_t *n, const uint8_t *data, size_t len, uint32_t now_ms);
  *        wait for CONFIG.
  * @param n      The state.
  * @param b      The central.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void ncl_follow(ncl_t *n, const bleu_t *b, uint32_t now_ms);
 
@@ -144,7 +144,7 @@ void ncl_follow(ncl_t *n, const bleu_t *b, uint32_t now_ms);
  * @param b      The central.
  * @param ready  INFO taken and no write of the controller's owed first.
  * @param armed  The bench is ARMED, or a switch to ARMED waits.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when a write was handed to the central.
  */
 bool ncl_send(ncl_t *n, bleu_t *b, bool ready, bool armed, uint32_t now_ms);
@@ -221,7 +221,7 @@ bool ncl_pending(const ncl_t *n);
  * @brief The node's shunt change's age now: CONFIG's age plus the time
  *        since it came.
  * @param n      The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return s, RCNODE_AGE_NONE when the node named none, 65,534 at most.
  */
 uint16_t ncl_node_age_s(const ncl_t *n, uint32_t now_ms);

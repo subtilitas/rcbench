@@ -172,7 +172,7 @@ void devupd_init(devupd_t *e);
  * @brief Start a transfer: it waits for the link (devupd_link()).
  * @param e   the transfer
  * @param im  the image, copied
- * @param now the clock
+ * @param now the clock, ms
  * @return false while one runs (devupd_busy()); a NULL or empty image
  *         ends it at once with DEVUPD_E_IMAGE
  */
@@ -183,7 +183,7 @@ bool devupd_start(devupd_t *e, const devupd_image_t *im, uint32_t now);
  * @param e   the transfer
  * @param up  it stands, subscribed to CTRL
  * @param mtu the ATT MTU it agreed, 0 for none
- * @param now the clock
+ * @param now the clock, ms
  */
 void devupd_link(devupd_t *e, bool up, uint16_t mtu, uint32_t now);
 
@@ -192,7 +192,7 @@ void devupd_link(devupd_t *e, bool up, uint16_t mtu, uint32_t now);
  *        table holds no update service: a transfer waiting for its link
  *        ends at once with DEVUPD_E_NO_SERVICE.
  * @param e   the transfer
- * @param now the clock
+ * @param now the clock, ms
  */
 void devupd_no_service(devupd_t *e, uint32_t now);
 
@@ -200,7 +200,7 @@ void devupd_no_service(devupd_t *e, uint32_t now);
  * @brief The answer to the last control write.
  * @param e      the transfer
  * @param status 0 for taken, else the host stack's error
- * @param now    the clock
+ * @param now    the clock, ms
  */
 void devupd_written(devupd_t *e, uint16_t status, uint32_t now);
 
@@ -209,14 +209,14 @@ void devupd_written(devupd_t *e, uint16_t status, uint32_t now);
  * @param e   the transfer
  * @param b   its bytes
  * @param n   their count
- * @param now the clock
+ * @param now the clock, ms
  */
 void devupd_notify(devupd_t *e, const uint8_t *b, size_t n, uint32_t now);
 
 /**
  * @brief Run out the times and give the next write.
  * @param e        the transfer
- * @param now      the clock
+ * @param now      the clock, ms
  * @param can_ctrl the caller can send a control write now
  * @param out      the write
  * @return true when @p out holds one
@@ -237,7 +237,7 @@ void devupd_unsend(devupd_t *e, const devupd_out_t *out);
  *        ignores ABORT then: the transfer runs on to DONE or
  *        DEVUPD_E_UNSURE, and the call does nothing.
  * @param e   the transfer
- * @param now the clock
+ * @param now the clock, ms
  */
 void devupd_abort(devupd_t *e, uint32_t now);
 
@@ -414,7 +414,7 @@ void devupd_settler_arm(devupd_settler_t *s, unsigned dev, fw_version_t want,
  * @param s         the settle
  * @param seen      every device's link, by the caller's index
  * @param n         their count; a device past it reads as not reported
- * @param now       the clock
+ * @param now       the clock, ms
  * @param now_start a new update is to start
  * @param out       receives the outcome
  * @return true when the settle ended and @p out holds its outcome

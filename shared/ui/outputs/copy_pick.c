@@ -190,7 +190,7 @@ gfx_rect_t copy_pick_row(unsigned row)
  *        and every channel no other copy has.
  * @param b   The binding.
  * @param row The row.
- * @return true when it does
+ * @return true when row @p row takes a press
  */
 static bool row_free(const outbind_t *b, unsigned row)
 {

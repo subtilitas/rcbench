@@ -29,7 +29,7 @@ static void put16(uint8_t *b, uint16_t v)
  * @brief Read a 16-bit value, little-endian.
  *
  * @param b The source.
- * @return The value.
+ * @return 0 to 65535.
  */
 static uint16_t get16(const uint8_t *b)
 {
@@ -57,7 +57,7 @@ size_t rcnode_sub_ctl_len(uint8_t op)
  * @brief Whether a RCNODE_OP_SRV_GRANT is in range: a number, a port, roles
  *        and one set point or more, with nothing after the first 0.
  * @param c The write.
- * @return true then.
+ * @return true when a RCNODE_OP_SRV_GRANT is in range.
  */
 static bool grant_ok(const rcnode_ctl_t *c)
 {
@@ -73,7 +73,7 @@ static bool grant_ok(const rcnode_ctl_t *c)
 
 /** @brief Whether a RCNODE_OP_SRV_WHO names somebody: printable characters
  *         without a space, and nothing after the first 0.  @param c It.
- *  @return true then. */
+ *  @return true when a RCNODE_OP_SRV_WHO names somebody. */
 static bool who_ok(const rcnode_ctl_t *c)
 {
     bool ok = c->name[0] != '\0';

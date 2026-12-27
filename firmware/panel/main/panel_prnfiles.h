@@ -59,7 +59,7 @@ void panel_prnfiles_frame(void);
  * @brief The `blec` task, each poll: a driver that waits, to the
  *        controller.
  * @param c   The controller.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 void panel_prnfiles_blec(print_ctl_t *c, uint32_t now);
 

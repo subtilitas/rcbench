@@ -13,7 +13,7 @@
 
 /**
  * @brief Enter a state.
- * @param b The bond.  @param st The state.  @param now_ms The clock.
+ * @param b The bond.  @param st The state.  @param now_ms The clock, ms.
  */
 static void enter(srvb_t *b, srvb_st_t st, uint32_t now_ms)
 {

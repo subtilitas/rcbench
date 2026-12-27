@@ -170,7 +170,7 @@ bool bleu_hub_add(bleu_hub_t *h, uint8_t owner);
  *        a SCAN that waited for the slot to bleu_hub_next_action().
  * @param h      The hub.
  * @param e      The event.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void bleu_hub_event(bleu_hub_t *h, const bleu_evt_t *e, uint32_t now_ms);
 
@@ -180,7 +180,7 @@ void bleu_hub_event(bleu_hub_t *h, const bleu_evt_t *e, uint32_t now_ms);
  * @param h      The hub.
  * @param owner  The client whose machine gave it.
  * @param a      The action.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void bleu_hub_action(bleu_hub_t *h, uint8_t owner, const bleu_act_t *a,
                      uint32_t now_ms);
@@ -195,7 +195,7 @@ void bleu_hub_action(bleu_hub_t *h, uint8_t owner, const bleu_act_t *a,
  * @param h      The hub.
  * @param a      The action that was performed; any other kind is ignored.
  * @param status The host call's return code, 0 for taken.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void bleu_hub_written(bleu_hub_t *h, const bleu_act_t *a, int status,
                       uint32_t now_ms);
@@ -204,7 +204,7 @@ void bleu_hub_written(bleu_hub_t *h, const bleu_act_t *a, int status,
  * @brief End a slot whose answer did not come within its time.  Call at
  *        least every 10ms.
  * @param h      The hub.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void bleu_hub_tick(bleu_hub_t *h, uint32_t now_ms);
 

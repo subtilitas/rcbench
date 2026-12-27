@@ -337,7 +337,7 @@ void qmi8658_axis_init(qmi8658_axis_t *t);
  * @param n  Their number.
  * @param fs Their full scale.
  * @param t  The axis held, updated; NULL checks the batch alone.
- * @return The verdict.
+ * @return A qmi8658_batch_t: taken, or the rule it broke.
  */
 qmi8658_batch_t qmi8658_batch_check(const qmi8658_raw3_t *s, size_t n,
                                     qmi8658_afs_t fs, qmi8658_axis_t *t);

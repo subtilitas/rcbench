@@ -227,7 +227,7 @@ void prog_link_rest_note(prog_link_t *p, prog_link_wait_t why);
  *        is the caller's to reach, a sweep's state not known included.
  *
  * @param p The link state.
- * @return true then.
+ * @return true when an ask waits and nothing here stops it being written.
  */
 bool prog_link_ask_open(const prog_link_t *p);
 /**
