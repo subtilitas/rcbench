@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- The power node's temperature tiles show their digits whole. The digits stood on the last row of the tile and ran into
+  the dark ground under it; 2px of the tile's color stand under them now.
 - STOP takes a press at the edges of the glass. Its touch area runs from x 850 to the right edge and from the top edge
   to y 53; it ended 6px before both edges, and a finger in the corner stopped nothing. The button looks as before
   ([The status band](docs/Screens.md#the-status-band)).
