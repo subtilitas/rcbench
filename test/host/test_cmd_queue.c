@@ -314,17 +314,17 @@ static bool apart(const uint32_t *bits, unsigned n)
  * the PD mini's ON for a dropped ARM. */
 TEST_CASE(every_act_of_an_offer_and_of_a_drop_has_a_bit_of_its_own)
 {
-    static const uint32_t offer[] = {
+    static const uint32_t offers[] = {
         CMDQ_OFFER_LETS_GO, CMDQ_OFFER_DISARM, CMDQ_OFFER_RELEASE,
         CMDQ_OFFER_HOLD, CMDQ_OFFER_SUPPLY_OFF, CMDQ_OFFER_PROG_OFF,
         CMDQ_OFFER_ARM,
     };
-    static const uint32_t drop[] = {
+    static const uint32_t drops[] = {
         CMDQ_DROP_ARM, CMDQ_DROP_SUPPLY, CMDQ_DROP_PROG, CMDQ_DROP_BINDING,
         CMDQ_DROP_DISARM,
     };
-    CHECK(apart(offer, sizeof(offer) / sizeof(offer[0])));
-    CHECK(apart(drop, sizeof(drop) / sizeof(drop[0])));
+    CHECK(apart(offers, sizeof(offers) / sizeof(offers[0])));
+    CHECK(apart(drops, sizeof(drops) / sizeof(drops[0])));
 }
 
 int main(void)

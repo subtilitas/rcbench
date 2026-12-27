@@ -36,14 +36,6 @@ history is in git.
   its three states of a lost link, the firmware that does not fit, the restart of the IOmcu by its watchdog, a latched
   STOP and a reset that fails, a stalled screen, a touchscreen that does not answer, the restart of the panel, an update
   that blocks ARM, a programmer that holds a port, the card's messages in a run, and the AS5600's four lines.
-- The second Dial, the Guition JC3636K518C, takes input. A detent of its encoder counts once, as the line of its
-  direction goes low; the next one counts once the line was high for 3ms. A finger held still on the glass is the
-  screen button: PRESS before 1,000ms, HOLD at 1,000ms, also after a slide that then rests for 1,000ms, the warning
-  before the switch-off at 5s and the forget at 10s; a tap within 500ms is also a TAP. Its motor ticks at each detent
-  and confirms PRESS and HOLD. The update's question reads TAP TO ACCEPT, and only a touch that starts while the
-  question shows answers it. It reads its cell once a second and reports LOW below 3.50V and EMPTY below 3.35V; an
-  empty cell shows BATTERY EMPTY for 6s and switches the knob off. OFF in the switch-off's choice puts it into deep
-  sleep, and a turn wakes it. The console has `enc`, the encoder's last 32 edges ([The Guition
 - The second Dial, the Guition JC3636K518C, takes input. A detent of its encoder counts once, when the line of its
   direction was low for 300us; the next one counts once the line was high for 3ms, and a shorter spike counts nothing. A
   finger held still on the glass is the screen button: PRESS before 1,000ms, HOLD at 1,000ms, also after a slide that
