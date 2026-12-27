@@ -22,6 +22,7 @@
 
 #include "greatest.h"
 
+#include "control_aim.h"
 #include "panel_rio.h"
 #include "panel_rio_prog.h"
 #include "panel_snode.h"
@@ -97,7 +98,7 @@ void __wrap_ui_router_set_alert(const char *text) { g_alert = text; }
 /* SERVO's target: node port S@p k, or an output of the bench below 0. */
 static void target_node(unsigned k)
 {
-    settings_set(SET_SERVO_TARGET, (float)(PORT_REF_TARGET_NODE_FIRST + (int)k - 1));
+    control_aim(PORT_REF_TARGET_NODE_FIRST + (int)k - 1);
 }
 
 /* @p ms of the node's link with the module's poll after each, and a frame
@@ -215,7 +216,7 @@ TEST_CASE(an_arm_whose_target_moved_asks_no_card_and_says_so)
         if (way == 0u) {
             target_node(4u);
         } else if (way == 1u) {
-            settings_set(SET_SERVO_TARGET, (float)0);
+            control_aim(0);
         }
         pass(200u);
         CHECK_EQ(ops(0u, RCNODE_OP_SRV_ARM), 0u);
@@ -230,7 +231,7 @@ TEST_CASE(an_arm_whose_target_moved_asks_no_card_and_says_so)
 TEST_CASE(an_arm_for_the_bench_is_not_the_nodes)
 {
     bench();
-    settings_set(SET_SERVO_TARGET, (float)1);
+    control_aim(1);
     const servo_cmd_t c = pressed(SERVO_CMD_ARM);
     target_node(3u);
     CHECK(!route(&c));
@@ -282,7 +283,7 @@ TEST_CASE(a_disarm_reaches_the_node_whatever_the_target_is)
 {
     for (int to = 0; to <= PORT_REF_TARGET_NODE_LAST; ++to) {
         armed();
-        settings_set(SET_SERVO_TARGET, (float)to);
+        control_aim(to);
         const servo_cmd_t c = pressed(SERVO_CMD_DISARM);
         CHECK(!route(&c));
         g.nw = 0u;
@@ -294,7 +295,7 @@ TEST_CASE(a_disarm_reaches_the_node_whatever_the_target_is)
         CHECK(!panel_snode_watched());
     }
     /* No run and a target of the bench: nothing for the node. */
-    settings_set(SET_SERVO_TARGET, (float)0);
+    control_aim(0);
     const servo_cmd_t c = pressed(SERVO_CMD_DISARM);
     CHECK(!route(&c));
     CHECK(!panel_snode_watched());
@@ -308,7 +309,7 @@ TEST_CASE(a_disarm_in_the_same_pass_wins_over_an_arm)
         const servo_cmd_t c = pressed(SERVO_CMD_ARM);
         CHECK(route(&c));
         if (moved != 0u) {
-            settings_set(SET_SERVO_TARGET, (float)0);
+            control_aim(0);
         }
         const servo_cmd_t off = pressed(SERVO_CMD_DISARM);
         CHECK(!route(&off));
@@ -322,7 +323,7 @@ TEST_CASE(a_disarm_in_the_same_pass_wins_over_an_arm)
 /* The target moves off the node and DISARM is pressed. */
 static void off_and_disarm(void)
 {
-    settings_set(SET_SERVO_TARGET, 0.0f);
+    control_aim(0);
     const servo_cmd_t off = pressed(SERVO_CMD_DISARM);
     CHECK(!route(&off));
 }
@@ -391,7 +392,7 @@ TEST_CASE(an_armed_session_is_shown_and_stopped_on_every_target)
     for (int to = 0; to <= PORT_REF_TARGET_NODE_LAST; ++to) {
         for (unsigned i = 0u; i < 2u; ++i) {
             sweeping();
-            settings_set(SET_SERVO_TARGET, (float)to);
+            control_aim(to);
             CHECK(panel_snode_armed(false));
             const servo_cmd_t c = pressed(k_stops[i]);
             /* Pressed for the bench, it stops the bench as well. */
@@ -412,7 +413,7 @@ TEST_CASE(a_drive_for_another_target_stops_the_armed_ports_sweep)
             continue;                               /* S3 itself */
         }
         sweeping();
-        settings_set(SET_SERVO_TARGET, (float)to);
+        control_aim(to);
         const servo_cmd_t c = pressed(SERVO_CMD_POSITION);
         CHECK(route(&c));                           /* not the bench's */
         stands();

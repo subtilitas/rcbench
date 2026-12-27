@@ -20,6 +20,7 @@
 #include "greatest.h"
 
 #include "arming.h"
+#include "control_aim.h"
 #include "esc_link.h"
 #include "esc_prog.h"
 #include "esp_timer.h"
@@ -252,7 +253,7 @@ void panel_rio_prog_rx(uint8_t mode) { (void)mode; }
 static uint32_t g_id = 10u;
 
 /* SERVO's target: 0 to 4 the bench's, from 5 on S1 to S9. */
-static void target(int t) { settings_set(SET_SERVO_TARGET, (float)t); }
+static void target(int t) { control_aim(t); }
 
 /* The programming ports' page: PORT 1 on GPIO @p pin. */
 static void port_1_on(uint8_t pin)

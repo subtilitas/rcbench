@@ -7,7 +7,6 @@
  */
 #pragma once
 
-#include <stdatomic.h>
 #include <stdint.h>
 
 #include "arming.h"
@@ -60,28 +59,3 @@ static inline void throttle_to_zero(void)
  * Control task only.
  */
 extern uint32_t s_arm_gen;
-
-/**
- * @brief The throttle's ramp in proportion of travel per second; OUT_SPAN is
- *        full travel.
- *
- * Written by app_main, once before the control task starts and by the render
- * loop every frame (publish_throttle_ramp()), read by the control task;
- * atomic.
- */
-extern atomic_uint s_throttle_ramp;
-
-/**
- * @brief Convert the Ramp limit setting and publish it for the control task;
- *        app_main only, which owns the settings model.
- */
-void publish_throttle_ramp(void);
-
-/**
- * @brief The throttle's ramp as app_main published it.
- * @return the ramp in OUT_SPAN per second
- */
-static inline uint16_t panel_throttle_ramp(void)
-{
-    return (uint16_t)atomic_load(&s_throttle_ramp);
-}

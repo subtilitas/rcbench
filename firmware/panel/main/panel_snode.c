@@ -10,6 +10,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "panel_control_settings.h"
 #include "panel_snode.h"
 
 #include <string.h>
@@ -300,8 +301,9 @@ static bool ring_take(snode_item_t *out, arm_pump_t *judge)
  */
 static bool moved_refused(snode_item_t *it, const srv_node_t *c)
 {
-    const order_target_t to = servo_order_now(c->have_frame ? c->frame.board
-                                                            : (uint8_t)0u);
+    const order_target_t to = servo_order_at(
+        control_servo_target(),
+        c->have_frame ? c->frame.board : (uint8_t)0u);
     const bool arm = it->cmd.kind == SERVO_CMD_ARM;
     const bool armed = s_l.st == (uint8_t)SNL_ARMED;
     const bool moved = order_target_moved(&it->cmd.at, &to);

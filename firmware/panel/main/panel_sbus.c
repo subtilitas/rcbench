@@ -18,6 +18,7 @@
 #include "out_bind.h"
 #include "outputs.h"
 #include "panel_bench.h"
+#include "panel_control_settings.h"
 #include "panel_link.h"
 #include "panel_outputs.h"
 #include "panel_poll.h"
@@ -82,22 +83,22 @@ __attribute__((noinline)) void sbus_pass(bool link_up)
     if (!link_up) {
         return;
     }
+    const control_settings_t *set = control_settings();
     uint8_t want = 0u;
-    want |= settings_get_bool(SET_SBUS_CH17) ? (uint8_t)LINK_SB_F_CH17 : 0u;
-    want |= settings_get_bool(SET_SBUS_CH18) ? (uint8_t)LINK_SB_F_CH18 : 0u;
+    want |= set->sbus_ch17 ? (uint8_t)LINK_SB_F_CH17 : 0u;
+    want |= set->sbus_ch18 ? (uint8_t)LINK_SB_F_CH18 : 0u;
     /* The scale of the output: bits 2 to 3, dropped for an IOmcu before
      * 4.56 by the link module. */
-    want |= (uint8_t)((unsigned)settings_get_int(SET_SBUS_OUT_SCALE)
-                      << LINK_SB_F_SCALE_SHIFT);
+    want |= (uint8_t)((unsigned)set->sbus_out << LINK_SB_F_SCALE_SHIFT);
     /* The sweep and the hold command the servo the SERVO screen drives on
      * an S.BUS output: its ID while TARGET is OUTPUTS and the surface pins
      * are bound as S.BUS, else every surface. */
     uint8_t servo = 0u;
     const unsigned proto = atomic_load(&s_servo_proto);
-    if (settings_get_int(SET_SERVO_TARGET) == 0 && atomic_load(&s_servo_pins_known)
+    if (set->servo_target == 0 && atomic_load(&s_servo_pins_known)
         && proto < OUTBIND_PROTOS
         && outbind_protos()[proto].driver == OUT_DRIVER_SBUS) {
-        servo = (uint8_t)(settings_get_int(SET_SBUS_ID) + 1);
+        servo = (uint8_t)(set->sbus_id + 1u);
     }
     sbus_link_service(&s_sbus_link, &s_host, &k_port, now_ms(), want,
                       outputs_armed(&s_out), servo);

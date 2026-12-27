@@ -19,6 +19,9 @@ history is in git.
   wiki publish and the privacy page check out the files they read and not the whole tree.
 - Developers: a release starts at once when a CI run of its commit passed, and fails within 1min when each one failed or
   none exists. It waited 10min for another run to appear. It still waits, at most 90min, for a run under way.
+- Settings loaded together, from a settings backup, with a reset or with DISCARD, reach the outputs together. The S.BUS
+  scales, the servo ID, the servo target, the hardware stop, the range warnings and the ramp arrived one by one, and the
+  panel could go by a mix of old and new ones in between.
 - `STOP is latched` goes from the band with the reset of the STOP, and no other alert goes in its place. An alert of the card
   or of the C6 that came at the same moment was taken back instead, and one of two refusals close together stayed.
 - The link-lost screen opens for every new outage. When the IOmcu answered at the moment the screen opened and the link

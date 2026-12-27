@@ -33,6 +33,7 @@
 #include "panel_arm.h"
 #include "panel_bench.h"
 #include "panel_control.h"
+#include "panel_control_settings.h"
 #include "panel_link.h"
 #include "panel_log.h"
 #include "panel_log_run.h"
@@ -40,7 +41,6 @@
 #include "panel_poll.h"
 #include "panel_settings.h"
 #include "servo_link.h"
-#include "settings.h"
 #include "srv_pair.h"
 #include "ui_text.h"
 
@@ -573,7 +573,7 @@ void far_end_stop_here(void)
  */
 void far_end_refused_here(void)
 {
-    const bool hw_stop = settings_get_bool(SET_HW_STOP);
+    const bool hw_stop = control_settings()->hw_stop;
     far_stop_step_t steps[FAR_STOP_STEPS_MAX];
     const uint8_t n = far_stop_steps(true, hw_stop, steps);
     bool read = false;

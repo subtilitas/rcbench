@@ -12,6 +12,7 @@
 
 #include "arming.h"
 #include "bench_state.h"
+#include "control_aim.h"
 #include "esp_timer.h"
 #include "freertos/queue.h"
 #include "link_port.h"
@@ -89,7 +90,7 @@ static void hit(hit_t h)
         atomic_fetch_add(&s_loss_gen, 1u);
         break;
     case HIT_MOVE:
-        settings_set(SET_SERVO_TARGET, 2.0f);
+        control_aim(2);
         break;
     case HIT_NOTHING:
     default:
@@ -138,7 +139,7 @@ static bool arm(panel_cmd_kind_t kind, hit_t before, hit_t in_drain)
     } else {
         g_cmd.servo.kind = SERVO_CMD_ARM;
         g_cmd.servo.bank = !g_names_target; /* RECEIVER's names none */
-        settings_set(SET_SERVO_TARGET, 1.0f);
+        control_aim(1);
         g_cmd.servo.at = servo_order_now(0u);
         g_cmd.servo.ask = ask;
     }
@@ -227,18 +228,19 @@ TEST_CASE(a_stops_alert_is_kept_by_its_own_number)
     }
 }
 
-/* The ramp the bank starts with is the one published before the task: the
- * control task does not convert the setting itself (panel_arm_stub.c has no
- * publish_throttle_ramp() for it). */
+/* The ramp the bank starts with is the one published before the task. */
 TEST_CASE(the_bank_starts_on_the_ramp_published)
 {
     static telemetry_sim_t sim;
     static bench_state_t bench;
     settings_init();
-    atomic_store(&s_throttle_ramp, 123u);
+    settings_set(SET_OUT_RAMP, 125.0f);
+    control_settings_edited(SET_OUT_RAMP);
+    control_settings_publish();
+    settings_set(SET_OUT_RAMP, 50.0f);      /* edited, not published */
+    control_settings_take();
     control_setup(&sim, &bench);
-    CHECK_EQ(s_out.channel[PANEL_CH_THROTTLE].slew_per_s, 123u);
-    atomic_store(&s_throttle_ramp, 0u);
+    CHECK_EQ(s_out.channel[PANEL_CH_THROTTLE].slew_per_s, 1250u);
 }
 
 int main(void)

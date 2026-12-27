@@ -39,6 +39,7 @@
 #include "panel_art.h"
 #include "panel_bench.h"
 #include "panel_control.h"
+#include "panel_control_settings.h"
 #include "panel_esc.h"
 #include "panel_hitec.h"
 #include "panel_kst.h"
@@ -64,16 +65,15 @@
 #include "panel_supply_ask.h"
 #include "panel_update.h"
 #include "panel_yge.h"
+#include "port_ref.h"
 #include "prog_hold.h"
 #include "prog_link.h"
 #include "prog_supply_link.h"
 #include "sense_link.h"
 #include "servo_link.h"
-#include "servo_node_target.h"
 #include "servo_page.h"
 #include "servo_screen.h"
 #include "servo_source.h"
-#include "settings.h"
 #include "status_poll.h"
 #include "stop_latch.h"
 #include "supply_link.h"
@@ -909,7 +909,7 @@ bool poll_far_end(bool *link_up, bench_state_t *bench,
          * bitmap is the band's, the STOP latch's grace applied.
          */
         const bool status_fast = status_poll_fast(
-            settings_get_bool(SET_HW_STOP),
+            control_settings()->hw_stop,
             stop_latch_faults(&s_stop_latch, now_ms(), arming_held(&s_arm),
                               s_dev_faults));
         if (*link_up && status_poll_due(last_status, now_ms(), status_fast)) {
@@ -996,7 +996,8 @@ void log_node_run_start(log_run_kind_t kind)
 {
     uint16_t ports = 0u;
     if (kind == LOG_RUN_SERVO) {
-        const unsigned k = servo_node_target();
+        /* The target last published, as the run's ARM was judged by. */
+        const unsigned k = port_ref_target_node(control_servo_target());
         if (k >= 1u && k <= LOG_NODE_PORTS) {
             ports = (uint16_t)(1u << (k - 1u));
         }

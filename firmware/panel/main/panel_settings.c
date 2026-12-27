@@ -5,8 +5,9 @@
  *
  * Each value the settings screen writes is published into an atomic or
  * under a spinlock, beside the debt its write to the IOmcu is, and the
- * control task reads it from there.  settings_changed() is the settings
- * model's observer; bring_up() (panel_boot.c) publishes every value once.
+ * control task reads it from there; the settings it goes by without a
+ * debt are one set (panel_control_settings.h).  settings_changed() is the
+ * settings model's observer; bring_up() (panel_boot.c) publishes every value once.
  * Screen rotation goes to the display (apply_rotation()), whose flush
  * turns picture and touch together from the next frame.  The time zone
  * goes to the C library (publish_time_zone()), which FatFs's stamps and
@@ -28,6 +29,7 @@
 #include "esp_private/esp_clk.h"
 #include "freertos/FreeRTOS.h"
 #include "panel_ang.h"
+#include "panel_control_settings.h"
 #include "panel_link.h"
 #include "panel_log.h"
 #include "panel_sense.h"
@@ -286,6 +288,7 @@ void log_clock_at_start(void)
 
 void settings_changed(setting_id_t id)
 {
+    control_settings_edited(id);
     rxp_map_settings_changed(id);      /* a map entry, by any path */
     if (id == SET_SCREEN_ROT) {
         apply_rotation();

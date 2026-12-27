@@ -2882,11 +2882,15 @@ target_include_directories(test_servo_run_node_test PRIVATE
 # and `blec` task's halves of the servo node's commands (panel_snode.c) on
 # the scripted node, the control task's drain (panel_arm.c), and its KST,
 # HITEC, ESC wire and YGE commands (panel_kst.c, panel_hitec.c, panel_esc.c,
-# panel_yge.c).  FreeRTOS and ESP-IDF are node_stub/ and panel_stub/; the
+# panel_yge.c); and the settings the control task goes by
+# (panel_control_settings.c).  FreeRTOS and ESP-IDF are node_stub/ and panel_stub/; the
 # linker's --wrap takes the call each suite counts.
 set(PANEL_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/main")
-foreach(suite panel_arm_order panel_prog_order panel_snode)
+foreach(suite panel_arm_order panel_control_settings panel_prog_order
+        panel_snode)
     rcbench_suite(${suite})
+    target_sources(test_${suite} PRIVATE
+        "${PANEL_MAIN}/panel_control_settings.c")
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/panel_stub"
         "${CMAKE_CURRENT_SOURCE_DIR}/node_stub"
@@ -2924,6 +2928,7 @@ foreach(file arm supply)
     rcbench_suite(panel_${file}_say)
     target_sources(test_panel_${file}_say PRIVATE
         "${PANEL_MAIN}/panel_${file}.c"
+        "${PANEL_MAIN}/panel_control_settings.c"
         panel_stub/panel_${file}_stub.c)
     target_include_directories(test_panel_${file}_say PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/panel_stub"

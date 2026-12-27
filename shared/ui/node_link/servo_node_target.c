@@ -60,9 +60,8 @@ unsigned servo_node_target(void)
     return port_ref_target_node(settings_get_int(SET_SERVO_TARGET));
 }
 
-order_target_t servo_order_now(uint8_t board)
+order_target_t servo_order_at(int t, uint8_t board)
 {
-    const int t = settings_get_int(SET_SERVO_TARGET);
     const unsigned k = port_ref_target_node(t);
     order_target_t at = order_target((uint8_t)k,
                                      (uint8_t)(t >= 0 && t <= (int)LINK_PG_PORTS_MAX
@@ -71,9 +70,14 @@ order_target_t servo_order_now(uint8_t board)
     return at;
 }
 
-order_target_t servo_order_bench(const prog_link_t *prog)
+order_target_t servo_order_now(uint8_t board)
 {
-    order_target_t now = servo_order_now(0u);
+    return servo_order_at(settings_get_int(SET_SERVO_TARGET), board);
+}
+
+order_target_t servo_order_bench(int t, const prog_link_t *prog)
+{
+    order_target_t now = servo_order_at(t, 0u);
     if (now.node == 0u && now.port != 0u) {
         const uint8_t pin = prog_link_pin(prog, (uint8_t)(now.port - 1u));
         now.pin = pin == PROG_LINK_NO_PIN ? (uint8_t)ORDER_PIN_UNKNOWN : pin;

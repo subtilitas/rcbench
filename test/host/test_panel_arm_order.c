@@ -10,6 +10,7 @@
  * - what_lets_go_is_carried_out_whatever_the_target_is
  * - a_stop_after_the_press_refuses_without_the_targets_word
  * - the_receivers_bank_names_no_target
+ * - an_order_is_judged_by_a_target_no_older_than_itself
  *
  * SPDX-License-Identifier: MIT
  */
@@ -20,6 +21,7 @@
 
 #include "arming.h"
 #include "bench_state.h"
+#include "control_aim.h"
 #include "esp_timer.h"
 #include "freertos/queue.h"
 #include "link_pages.h"
@@ -63,7 +65,7 @@ BaseType_t xQueueReceive(QueueHandle_t q, void *item, TickType_t wait)
 void control_pump(void)
 {
     if (g_move_to >= 0) {
-        settings_set(SET_SERVO_TARGET, (float)(g_move_to));
+        control_aim(g_move_to);
     }
 }
 
@@ -127,7 +129,7 @@ TEST_CASE(a_command_with_the_target_unchanged_is_carried_out_in_the_same_pass)
     for (int t = 0; t <= (int)LINK_PG_PORTS_MAX; ++t) {
         for (unsigned i = 0u; i < DRIVES; ++i) {
             bench();
-            settings_set(SET_SERVO_TARGET, (float)t);
+            control_aim(t);
             (void)press(k_drives[i]);
             drain_commands(false, &g_bench);
             CHECK_EQ(g_applied[k_drives[i]], 1u);
@@ -145,9 +147,9 @@ TEST_CASE(a_command_whose_target_moved_drives_nothing_and_says_so)
     for (unsigned to = 0u; to < 3u; ++to) {
         for (unsigned i = 0u; i < DRIVES; ++i) {
             bench();
-            settings_set(SET_SERVO_TARGET, (float)1);
+            control_aim(1);
             const servo_cmd_t c = press(k_drives[i]);
-            settings_set(SET_SERVO_TARGET, (float)(k_to[to]));
+            control_aim(k_to[to]);
             drain_commands(false, &g_bench);
             CHECK_EQ(g_applied[k_drives[i]], 0u);
             CHECK(said_moved());
@@ -165,13 +167,43 @@ TEST_CASE(a_command_whose_target_moved_drives_nothing_and_says_so)
 TEST_CASE(a_target_that_moves_during_the_pump_refuses_the_arm)
 {
     bench();
-    settings_set(SET_SERVO_TARGET, (float)1);
+    control_aim(1);
     const servo_cmd_t c = press(SERVO_CMD_ARM);
     g_move_to = 2;
     drain_commands(false, &g_bench);
     CHECK_EQ(g_applied[SERVO_CMD_ARM], 0u);
     CHECK_EQ(arming_refused_ask(&s_arm), c.ask);
     CHECK(said_moved());
+}
+
+/* The settings of the pass are taken at its top; the edit and the order come
+ * after that, while the pass waits on the link.  The order is judged by the
+ * target published before it was queued, whatever the pass goes by. */
+TEST_CASE(an_order_is_judged_by_a_target_no_older_than_itself)
+{
+    for (unsigned i = 0u; i < DRIVES; ++i) {
+        /* The edit, then the order for the new target: carried out. */
+        bench();
+        control_aim(1);
+        control_settings_take();
+        control_aim(2);
+        (void)press(k_drives[i]);
+        drain_commands(false, &g_bench);
+        CHECK_EQ(control_settings()->servo_target, 1);
+        CHECK_EQ(g_applied[k_drives[i]], 1u);
+        CHECK(!s_snap.alert.pending);
+
+        /* The order, then the edit: refused. */
+        bench();
+        control_aim(1);
+        control_settings_take();
+        (void)press(k_drives[i]);
+        control_aim(2);
+        drain_commands(false, &g_bench);
+        CHECK_EQ(control_settings()->servo_target, 1);
+        CHECK_EQ(g_applied[k_drives[i]], 0u);
+        CHECK(said_moved());
+    }
 }
 
 TEST_CASE(what_lets_go_is_carried_out_whatever_the_target_is)
@@ -182,10 +214,10 @@ TEST_CASE(what_lets_go_is_carried_out_whatever_the_target_is)
     for (unsigned i = 0u; i < 3u; ++i) {
         for (int to = 0; to <= PORT_REF_TARGET_NODE_LAST; ++to) {
             bench();
-            settings_set(SET_SERVO_TARGET, (float)1);
+            control_aim(1);
             (void)press(SERVO_CMD_POSITION);
             (void)press(k_off[i]);
-            settings_set(SET_SERVO_TARGET, (float)to);
+            control_aim(to);
             drain_commands(false, &g_bench);
             CHECK_EQ(g_applied[k_off[i]], 1u);
             CHECK_EQ(g_applied[SERVO_CMD_POSITION], to == 1 ? 1u : 0u);
@@ -196,9 +228,9 @@ TEST_CASE(what_lets_go_is_carried_out_whatever_the_target_is)
 TEST_CASE(a_stop_after_the_press_refuses_without_the_targets_word)
 {
     bench();
-    settings_set(SET_SERVO_TARGET, (float)1);
+    control_aim(1);
     const servo_cmd_t c = press(SERVO_CMD_ARM);
-    settings_set(SET_SERVO_TARGET, (float)2);
+    control_aim(2);
     arming_stop(&s_arm);
     drain_commands(false, &g_bench);
     CHECK_EQ(g_applied[SERVO_CMD_ARM], 0u);
@@ -209,10 +241,10 @@ TEST_CASE(a_stop_after_the_press_refuses_without_the_targets_word)
 TEST_CASE(the_receivers_bank_names_no_target)
 {
     bench();
-    settings_set(SET_SERVO_TARGET, (float)1);
+    control_aim(1);
     (void)press(SERVO_CMD_ARM);
     g_q[0].servo.bank = true;
-    settings_set(SET_SERVO_TARGET, (float)2);
+    control_aim(2);
     drain_commands(false, &g_bench);
     CHECK_EQ(g_applied[SERVO_CMD_ARM], 1u);
     CHECK(!s_snap.alert.pending);
@@ -223,7 +255,7 @@ TEST_CASE(a_port_bound_to_another_pin_since_is_moved)
 {
     for (unsigned pin = 7u; pin <= 8u; ++pin) {
         bench();
-        settings_set(SET_SERVO_TARGET, 1.0f);
+        control_aim(1);
         s_prog_link.page = true;
         s_prog_link.known = true;
         s_prog_link.regs[LINK_PG_COUNT] = 1u;
@@ -241,6 +273,7 @@ int main(void)
     RUN(a_command_with_the_target_unchanged_is_carried_out_in_the_same_pass);
     RUN(a_command_whose_target_moved_drives_nothing_and_says_so);
     RUN(a_target_that_moves_during_the_pump_refuses_the_arm);
+    RUN(an_order_is_judged_by_a_target_no_older_than_itself);
     RUN(what_lets_go_is_carried_out_whatever_the_target_is);
     RUN(a_stop_after_the_press_refuses_without_the_targets_word);
     RUN(the_receivers_bank_names_no_target);
