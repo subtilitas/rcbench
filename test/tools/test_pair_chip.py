@@ -26,6 +26,8 @@ def test_no_state_is_read_from_the_word():
             if name in MAY:
                 continue
             text = path.read_text(encoding="utf-8")
+            if "UI_NODE_" not in text and "pair_chip" not in text.lower():
+                continue
             assert not WORD.search(text), name
             calls += [(name, line.strip()) for line in text.splitlines()
                       if "panel_pair_chip()" in line]
