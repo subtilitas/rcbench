@@ -12,6 +12,7 @@
 #include <stdint.h>
 
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
+#include "ui_press.h"
 #include "ui_text.h"
 
 #include "out_bind_take.h"
@@ -22,7 +23,7 @@
 #include "outputs_grid_layout.h"
 
 enum {
-    HIT_NONE = 0, /**< no press */
+    HIT_NONE = UI_PRESS_NONE, /**< no press */
     HIT_DD, /**< the protocol drop-down */
     HIT_POP, /**< a row of the protocol list */
     HIT_CELL, /**< a pin's cell */
@@ -41,7 +42,7 @@ typedef struct {
      * entry is picked or the screen is left. */
     bool      off_picked;
     bool      open;  /**< the protocol list is open */
-    int       hit_kind;  /**< what the press is on, HIT_* */
+    ui_press_t press;  /**< the press, on a HIT_* */
     int       hit_index;  /**< the cell or the list row pressed */
     ui_hold_t clear;        /**< the hold on UNBIND ALL PINS */
     /** @brief The pin whose tap a PWM clash refused last, or -1: the line under the

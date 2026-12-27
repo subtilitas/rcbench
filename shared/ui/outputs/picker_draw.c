@@ -209,7 +209,7 @@ static void draw_key(gfx_canvas_t *c, int i, bool asked)
 
     const bool on   = (st == PICKER_PIN_TICKED);
     const bool grey = !on && st != PICKER_PIN_FREE;
-    const bool down = (s.hit_kind == HIT_BUTTON && s.hit == i);
+    const bool down = (ui_press_on(&s.press, HIT_BUTTON) && s.hit == i);
 
     const gfx_color_t wire = grey ? GFX_RGB(104, 108, 116)
                              : (on ? UI_ACCENT : GFX_RGB(214, 218, 226));
@@ -295,7 +295,8 @@ static void draw_head(gfx_canvas_t *c)
     } else {
         snprintf(buf, sizeof(buf), "%s", outputs_proto_name(pk_proto_shown()));
     }
-    ui_choice_face(c, picker_screen_list_face(), buf, s.hit_kind == HIT_FACE,
+    ui_choice_face(c, picker_screen_list_face(), buf,
+                   ui_press_on(&s.press, HIT_FACE),
                    s.open);
     if (s.port >= 0) {
         return;                 /* the entry's rows say the rest */
@@ -615,14 +616,15 @@ static void draw_list(gfx_canvas_t *c)
         }
         ui_choice_row(c, picker_screen_list_row(i), outputs_proto_name(i),
                       s.port < 0 && i == pk_proto_shown(),
-                      s.hit_kind == HIT_ROW && s.hit == (int)i);
+                      ui_press_on(&s.press, HIT_ROW) && s.hit == (int)i);
     }
     for (int n = 0; n < (int)outputs_screen_port_entries(); ++n) {
         const int i = (int)OUTBIND_PROTOS + n;
         char name[24];
         outputs_port_name((uint8_t)n, name, sizeof(name));
         ui_choice_row(c, picker_screen_list_row((uint8_t)i), name,
-                      s.port == n, s.hit_kind == HIT_ROW && s.hit == i);
+                      s.port == n,
+                      ui_press_on(&s.press, HIT_ROW) && s.hit == i);
     }
 }
 

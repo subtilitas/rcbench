@@ -104,6 +104,31 @@ TEST_CASE(a_button_binds_the_pad_it_is_wired_to)
     CHECK_EQ(outbind_chosen(&s_last), 0);
 }
 
+/* A second finger on another button takes no press over: the first one's
+ * release binds its own pin, once. */
+TEST_CASE(a_second_finger_leaves_the_pressed_button_alone)
+{
+    fresh();
+    render();
+    gfx_rect_t a, b;
+    if (!picker_screen_button_rect(idx(4u), &a)) { T_FAIL("no button"); return; }
+    if (!picker_screen_button_rect(idx(6u), &b)) { T_FAIL("no button"); return; }
+    const int x = a.x + a.w / 2, y = a.y + a.h / 2;
+    const int x2 = b.x + b.w / 2, y2 = b.y + b.h / 2;
+    const touch_event_t k[] = {
+        { TOUCH_EVENT_DOWN, { 1, (int16_t)x, (int16_t)y, 40 }, 0u },
+        { TOUCH_EVENT_DOWN, { 2, (int16_t)x2, (int16_t)y2, 40 }, 0u },
+        { TOUCH_EVENT_UP, { 2, (int16_t)x2, (int16_t)y2, 40 }, 0u },
+        { TOUCH_EVENT_UP, { 1, (int16_t)x, (int16_t)y, 40 }, 0u },
+    };
+    for (int i = 0; i < 4; ++i) {
+        scr()->event(&k[i]);
+    }
+    CHECK_EQ(s_applied, 1);
+    CHECK_EQ(outbind_chosen(&s_last), 1);
+    CHECK_EQ(outbind_group_of(&s_last, idx(4u)), 1);
+}
+
 /*
  * A button press toggles its pin on the release, when the release lands on
  * the cell the press began on.  A press left latched after a lost event
@@ -711,6 +736,7 @@ int main(void)
     RUN(the_picker_follows_the_protocol_chosen_on_the_outputs_screen);
     RUN(the_protocol_list_covers_the_screen_while_open);
     RUN(a_button_binds_the_pad_it_is_wired_to);
+    RUN(a_second_finger_leaves_the_pressed_button_alone);
     RUN(every_button_binds_its_own_pin_and_no_other);
     RUN(a_reserved_pin_has_no_button_to_press);
     RUN(a_pin_another_protocol_holds_is_not_this_ones_to_take);

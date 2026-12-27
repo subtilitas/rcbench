@@ -2115,8 +2115,9 @@ target_include_directories(test_port_screens PRIVATE
 # test_pin_take the ports' PWM pins and the guide's pages.
 # test_picker_screen_copy the port rows under the channel list.
 # test_outputs_node the switch's place in the board view.
+# test_outputs_screen the key of UNBIND ALL PINS in the grid.
 # test_analyser_lanes the lanes' geometry (analyser_lanes_int.h).
-foreach(suite outputs_view outputs_node help_outputs dial_nav_hold pin_take
+foreach(suite outputs_screen outputs_view outputs_node help_outputs dial_nav_hold pin_take
               picker_screen_copy analyser_lanes)
     target_include_directories(test_${suite} PRIVATE
         ${RCBENCH_UI_PRIVATE})

@@ -31,6 +31,8 @@
 
 #include "outputs_screen_rig.h"
 
+#include "outputs_screen_int.h"
+
 /* Whether @p s ends in @p tail: "GPIO 1" at the end, not inside "GPIO 17". */
 static bool ends_with(const char *s, const char *tail)
 {
@@ -791,6 +793,47 @@ TEST_CASE(nothing_can_be_ticked_while_the_protocol_is_off)
     CHECK_EQ(s_applied, 0);
 }
 
+/* A second finger neither takes a press over nor ends one: not the hold of
+ * UNBIND ALL PINS, which fires at its 2s, and not a cell's. */
+TEST_CASE(a_second_finger_leaves_the_press_of_the_grid_alone)
+{
+    fresh();
+    bind_reading_t r;
+    memset(&r, 0, sizeof(r));
+    outbind_init(&r.bind);
+    outbind_set_board(&r.bind, OUTBIND_BOARD_PICO_HEADER);
+    r.state = BIND_READ_ODD;
+    outputs_screen_set_reading(&r);
+    CHECK(outputs_unbind_offered());
+    const gfx_rect_t key = outputs_unbind_rect();
+    const gfx_rect_t face = gfx_rect_make(DD_X, DD_Y, DD_W, DD_H);
+    contact_at(scr()->event, TOUCH_EVENT_DOWN, 1, key);
+    for (int i = 0; i < 5; ++i) { scr()->tick(0.1f); }
+    contact_at(scr()->event, TOUCH_EVENT_DOWN, 2, face);
+    contact_at(scr()->event, TOUCH_EVENT_UP, 2, face);
+    for (int i = 0; i < 14; ++i) { scr()->tick(0.1f); }
+    CHECK_EQ(s_applied, 0);
+    for (int i = 0; i < 3; ++i) { scr()->tick(0.1f); }
+    CHECK_EQ(s_applied, 1);
+    contact_at(scr()->event, TOUCH_EVENT_UP, 1, key);
+
+    fresh();
+    choose_named("SERVO PWM");
+    int x = 0, y = 0, x2 = 0, y2 = 0;
+    cell_center(4u, &x, &y);
+    cell_center(6u, &x2, &y2);
+    const gfx_rect_t a = gfx_rect_make(x, y, 1, 1);
+    const gfx_rect_t b = gfx_rect_make(x2, y2, 1, 1);
+    contact_at(scr()->event, TOUCH_EVENT_DOWN, 1, a);
+    contact_at(scr()->event, TOUCH_EVENT_DOWN, 2, b);
+    contact_at(scr()->event, TOUCH_EVENT_UP, 2, b);
+    CHECK_EQ(s_applied, 0);
+    contact_at(scr()->event, TOUCH_EVENT_UP, 1, a);
+    CHECK_EQ(s_applied, 1);
+    CHECK_EQ(outbind_chosen_total(&s_last), 1u);
+    CHECK_EQ(outbind_group_of(&s_last, idx(4u)), 1);
+}
+
 int main(void)
 {
     /* The IOmcu reports S.BUS output: its two entries are in the list. */
@@ -811,5 +854,6 @@ int main(void)
     RUN(nothing_can_be_ticked_while_the_protocol_is_off);
     RUN(a_cancelled_press_applies_nothing);
     RUN(a_release_the_tracker_makes_for_a_jump_picks_nothing);
+    RUN(a_second_finger_leaves_the_press_of_the_grid_alone);
     return test_summary("outputs_screen");
 }
