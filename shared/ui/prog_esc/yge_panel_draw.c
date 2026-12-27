@@ -403,7 +403,6 @@ static void draw_pin_held(gfx_canvas_t *c)
 
 void ygp_render(gfx_canvas_t *c)
 {
-    static char line[EF_LINE];
     const esc_stage_t st = ygp_stage();
 
     ef_draw_begin(c, &ygp_s.t);
@@ -422,6 +421,8 @@ void ygp_render(gfx_canvas_t *c)
     } else if (st == ESC_STAGE_PIN_HELD) {
         draw_pin_held(c);
     } else {
+        static char line[EF_LINE];
+
         ygp_line_text(line, sizeof(line));
         ef_draw_held(c, &ygp_s.t, st, line, ygp_s.prog.f.stopped);
         message_line(c);

@@ -541,7 +541,6 @@ static void draw_pin_held(gfx_canvas_t *c)
 
 void ewp_render(gfx_canvas_t *c)
 {
-    static char line[EF_LINE];
     const esc_stage_t st = ewp_stage();
 
     ef_draw_begin(c, &ewp_s.t);
@@ -564,6 +563,8 @@ void ewp_render(gfx_canvas_t *c)
     } else if (st == ESC_STAGE_PIN_HELD) {
         draw_pin_held(c);
     } else {
+        static char line[EF_LINE];
+
         ewp_line_text(line, sizeof(line));
         ef_draw_held(c, &ewp_s.t, st, line, ewp_s.prog.f.stopped);
         message_line(c);

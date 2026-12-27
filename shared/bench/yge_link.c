@@ -179,7 +179,7 @@ void yge_link_done(yge_link_t *l, int result, const uint16_t *regs)
     if (l == NULL) {
         return;
     }
-    if (page_req_done(&l->req, result, regs)) {
+    if (page_req_done(&l->req, result, regs) && regs != NULL) {
         fetch_took(l, regs);
     }
     l->image.gen = l->req.copy_gen;
