@@ -454,8 +454,14 @@ TEST_CASE(test_draws_its_states_its_lists_and_its_refusals)
     tap_part(SRVN_P_T_ROW, 0);
     const uint64_t steps = draw();
     CHECK(steps != last);
+    /* The steps are read, not pressed: a tap on them does nothing, the way
+     * back closes them. */
+    CHECK(!sn_test_shown(SRVN_P_T_ROW));
     tap_part(SRVN_P_T_ROW, 0);
-    CHECK(draw() != steps);
+    tap_part(SRVN_P_T_ROW, 1);
+    CHECK(draw() == steps);
+    CHECK(sn_test_back());
+    CHECK(draw() == last);
     ui_theme_set(UI_THEME_LIGHT);
     CHECK(draw() != last);
     ui_theme_set(UI_THEME_DARK);

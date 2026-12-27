@@ -190,7 +190,8 @@ bool sn_test_shown(srvn_part_t p)
         return !snt_running(&ts.run) && ts.run.end != (uint8_t)SNT_END_NONE;
     }
     if (p == SRVN_P_T_ROW) {
-        return ts.steps_of >= 0 || sn_test_steps();
+        /* A row opens its steps; only the way back closes them. */
+        return ts.steps_of < 0 && sn_test_steps();
     }
     return p >= SRVN_P_T_CHANS && p < SRVN_P_T_ROW;
 }
@@ -495,7 +496,7 @@ void sn_test_tap(srvn_part_t p, int k)
         open_file(p == SRVN_P_T_REPORT);
         break;
     case SRVN_P_T_ROW:
-        ts.steps_of = ts.steps_of >= 0 ? -1 : k;
+        ts.steps_of = k;
         break;
     case SRVN_P_T_LIST:
         if (ts.list == (uint8_t)TL_CHANS) {

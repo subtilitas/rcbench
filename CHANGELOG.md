@@ -54,6 +54,7 @@ history is in git.
 - ESC STICK on a servo node's port waits the 10s of the node's card with the node's rail on too. It ended after 3s with
   the bench not armed, because it read the wait from the band's word, which says NODE RAIL ON then.
 - The help of NODE PORT ON says that the node's rail is starting while it is. It said the rail is off.
+- The step table of SERVO NODE > TEST closes with the way back. A press on one of its rows, which are no keys, closed it.
 - In the light theme every neutral key has a thin edge. Its fill is close to the card's.
 - `-` and `+` look the same everywhere: neutral keys.
 - A choice of a few is a trough with the chosen part raised and its word in cyan, as the tabs: methods and rotor on
