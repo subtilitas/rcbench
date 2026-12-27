@@ -85,15 +85,14 @@ name: Configurator
 #   job that is needed succeeded or no web part is changed, failed when a
 #   needed job failed, was cancelled or was skipped. A branch ruleset can
 #   require it.
-# - deploy: publishes the built page to GitHub Pages, with the help in its
-#   help/ folder, the API reference in its api/ folder, the flasher in
-#   flash/, its images in flash/fw/, the log viewer in logs/, the inlay
-#   creator in inlay/ and the Android app's privacy policy in privacy/. It runs on a push to main and on a
-#   manual run on main only, when every job that ran passed. A pull
-#   request builds and tests and publishes
-#   nothing. Neither the help, the API reference, the flasher, the
-#   log viewer nor the inlay creator is part of the configurator's size budget: the budget is checked on the
-#   configurator's files alone.
+# - deploy: publishes the built page to GitHub Pages, with the help in its help/
+#   folder, the API reference in its api/ folder, the flasher in flash/, its images
+#   in flash/fw/, the log viewer in logs/, the inlay creator in inlay/ and the
+#   Android app's privacy policy in privacy/. It runs on a push to main and on a
+#   manual run on main only, when every job that ran passed. A pull request builds
+#   and tests and publishes nothing. Neither the help, the API reference, the
+#   flasher, the log viewer nor the inlay creator is part of the configurator's size
+#   budget: the budget is checked on the configurator's files alone.
 #
 # A pull request runs when the label `ci` is added, as ci.yml does: a push
 # to a pull request starts no run.  It has no path filter: a required check
@@ -129,6 +128,7 @@ on:
       - 'test/tools/test_flash_manifest.py'
       - 'viewer/**'
       - 'inlay/**'
+      - 'web/shared/**'
       - 'tools/inlay_catalogue.py'
       - 'tools/inlay_step_check.py'
       - 'tools/inlay_assembly_stl.py'

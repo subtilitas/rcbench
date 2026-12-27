@@ -64,6 +64,7 @@ FULL_PATHS = (
     "test/tools/test_flash_manifest.py",
     "viewer/",
     "inlay/",
+    "web/shared/",
     "tools/inlay_catalogue.py",
     "tools/inlay_step_check.py",
     "tools/inlay_assembly_stl.py",
