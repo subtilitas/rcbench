@@ -35,12 +35,11 @@ static uint32_t node_ms(void)
 
 /** @brief The log's tag. */
 static const char *TAG = "bond";
-/** @brief APP MODE's NVS namespace and key. */
-static const ncore_rec_t k_rec_app = { "srvbond", "app", NCORE_REC_U8, 0u };
 
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards s_pair */
 static nbd_pair_t   s_pair;          /**< the window */
-static atomic_bool  s_app = true;    /**< APP MODE */
+static atomic_bool  s_app;           /**< APP MODE */
+static atomic_uint_least8_t s_app_note; /**< nbd_app_note_t */
 static atomic_uint_least16_t s_cmp_conn = BLE_HS_CONN_HANDLE_NONE; /**< the comparison's link */
 
 /**
@@ -135,14 +134,16 @@ void node_srv_bsec_start(void)
     ble_hs_cfg.store_status_cb = store_full;
     set_level();
     ble_store_config_init();
-    uint8_t v = 1u;
-    if (!ncore_load(&nc_nvs, &k_rec_app, &v, sizeof v)) {
-        v = 1u;                     /* none stored: ON */
+    uint8_t note = NBD_APP_KEPT;
+    const bool on = nbd_app_load(&nc_nvs, &note);
+    atomic_store(&s_app, on);
+    atomic_store(&s_app_note, note);
+    if (note != NBD_APP_KEPT) {
+        ESP_LOGW(TAG, "APP MODE cannot be read: OFF until it is switched");
     }
-    atomic_store(&s_app, v != 0u);
     int n = 0;
     (void)ble_store_util_count(BLE_STORE_OBJ_TYPE_PEER_SEC, &n);
-    ESP_LOGI(TAG, "%d bond(s), APP MODE %s", n, v != 0u ? "ON" : "OFF");
+    ESP_LOGI(TAG, "%d bond(s), APP MODE %s", n, on ? "ON" : "OFF");
 }
 
 /**
@@ -304,6 +305,7 @@ void node_srv_bsec_view(node_bond_view_t *out, uint32_t now_ms)
                 : node_srv_bsec_bonded(conn) ? NODE_BOND_LINK_BONDED
                                              : NODE_BOND_LINK_OPEN;
     out->app_mode = atomic_load(&s_app);
+    out->app_note = (uint8_t)atomic_load(&s_app_note);
 }
 
 void node_srv_bsec_flags(bool *bonded, bool *app_mode)
@@ -353,9 +355,10 @@ void node_srv_bsec_app_toggle(void)
 {
     const bool on = !atomic_load(&s_app);
     atomic_store(&s_app, on);
-    const uint8_t v = on ? 1u : 0u;
-    if (!ncore_save(&nc_nvs, &k_rec_app, &v, sizeof v)) {
-        ESP_LOGW(TAG, "APP MODE not stored: a restart shows the old one");
+    const uint8_t note = nbd_app_save(&nc_nvs, on);
+    atomic_store(&s_app_note, note);
+    if (note != NBD_APP_KEPT) {
+        ESP_LOGW(TAG, "APP MODE not stored: a restart may switch it back");
     }
     ESP_LOGI(TAG, "APP MODE %s", on ? "ON" : "OFF");
 }

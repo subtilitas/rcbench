@@ -8,6 +8,8 @@ history is in git.
 
 - Developers: the PD mini driver's choice of the next request and its handling of a reply are split by job
   (`protocols/pdmini`), with the order and the timing as they were. `test_pdmini_jobs` holds 13 corners of that order.
+- Servo node: an APP MODE that cannot be read at the start is OFF; it was ON. The BOND screen names in red a mode that was
+  not read and one that was not saved ([The servo node](docs/Nodes-servo.md)).
 - Dial and nodes: a hold-off for SETUP, a new name or a forgotten panel that comes while the Bluetooth LE advertising
   starts is not missed: the advertising stops, or starts again with the new data.
 - Dial and nodes: Bluetooth LE advertising that does not start is started again every 1000ms. The device stayed

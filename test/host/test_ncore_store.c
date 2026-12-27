@@ -25,17 +25,20 @@ typedef struct {
     bool    fail;      /**< every call fails */
 } fake_t;
 
-static bool fake_get(void *ctx, const ncore_rec_t *r, void *buf, size_t n)
+static ncore_read_t fake_get(void *ctx, const ncore_rec_t *r, void *buf, size_t n)
 {
     fake_t *f = ctx;
     (void)r;
     f->calls++;
     f->last_n = n;
-    if (f->fail || f->len == 0u || f->len > n) {
-        return false;
+    if (f->fail || f->len > n) {
+        return NCORE_READ_ERROR;
+    }
+    if (f->len == 0u) {
+        return NCORE_READ_NONE;
     }
     memcpy(buf, f->val, f->len);
-    return true;
+    return NCORE_READ_OK;
 }
 
 static bool fake_set(void *ctx, const ncore_rec_t *r, const void *buf, size_t n)
@@ -176,6 +179,27 @@ TEST_CASE(a_backend_failure_is_a_failure)
     CHECK(!ncore_erase(&none, &k_lang));
 }
 
+TEST_CASE(a_record_never_stored_is_told_from_one_that_cannot_be_read)
+{
+    fake_t f = { .len = 0u };
+    const ncore_store_t s = { fake_get, fake_set, fake_erase, &f };
+    uint8_t v = 9u;
+    CHECK_EQ(ncore_read(&s, &k_lang, &v, 1u), NCORE_READ_NONE);
+    f.fail = true;
+    CHECK_EQ(ncore_read(&s, &k_lang, &v, 1u), NCORE_READ_ERROR);
+    CHECK_EQ(v, 9u);
+    f.fail = false;
+    v = 1u;
+    CHECK(ncore_save(&s, &k_lang, &v, 1u));
+    CHECK_EQ(ncore_read(&s, &k_lang, &v, 1u), NCORE_READ_OK);
+    CHECK_EQ(ncore_read(&s, &k_shunt, &v, 1u), NCORE_READ_ERROR);
+    CHECK_EQ(ncore_read(NULL, &k_lang, &v, 1u), NCORE_READ_ERROR);
+    f.len = 4u;
+    memcpy(f.val, "ABCD", 4u);
+    char back[4];
+    CHECK_EQ(ncore_read(&s, &k_name, back, sizeof back), NCORE_READ_ERROR);
+}
+
 int main(void)
 {
     RUN(a_record_needs_names_nvs_takes_and_a_size);
@@ -185,5 +209,6 @@ int main(void)
     RUN(a_text_back_without_its_nul_is_refused_and_emptied);
     RUN(numbers_and_blobs_go_through_unchanged);
     RUN(a_backend_failure_is_a_failure);
+    RUN(a_record_never_stored_is_told_from_one_that_cannot_be_read);
     return test_summary("ncore_store");
 }

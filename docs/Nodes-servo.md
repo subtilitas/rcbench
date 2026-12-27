@@ -1607,7 +1607,11 @@ limit (SRV_TRIP), and switches the rail and ports. The row `APP MODE`
 of the BOND screen reads `ON` in green or `OFF` in amber. The button below it,
 140px wide, names the action: `SWITCH APP MODE OFF` while it is on and
 `SWITCH APP MODE ON` while it is off. A 2s hold on it switches the mode; the
-node keeps it. With APP MODE off an unbonded central reads and switches off only.
+node keeps it. A mode the node could not store shows in red, with
+`APP MODE NOT SAVED: A RESTART MAY SWITCH IT BACK` in the middle of the screen,
+until a switch is stored. A stored mode that cannot be read at the start gives
+`OFF` in red and `APP MODE NOT READABLE: OFF UNTIL SWITCHED ON HERE`. With APP
+MODE off an unbonded central reads and switches off only.
 
 Every servo frame (RCNODE_T_SRV) carries both for the link it goes on:
 flag 0x0200 (`RCNODE_SF_BONDED`) while the node counts the link as bonded,

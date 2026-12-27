@@ -3234,6 +3234,7 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_nc_board_ws169`](test/host/test_nc_board_ws169.c): The Waveshare ESP32-S3-Touch-LCD-1.69's pin table (`firmware/nodecore/include/nc_board_ws169.h`), read through `nc_board.h` as the node image reads it.
 - [`test_nc_glue`](test/host/test_nc_glue.c): The node core's calls of ESP-IDF for the cell and the touch controller (`firmware/nodecore`, `nc_power.c` and `nc_touch.c`), on the calls of `nc_stub/` and the 1.69's board header.
 - [`test_nc_link`](test/host/test_nc_link.c): The node's one link (`firmware/nodecore/ble/nc_link.h`) and the reason a second panel reads from it.
+- [`test_nc_nvs`](test/host/test_nc_nvs.c): The node core's NVS (non-volatile storage) backend (`firmware/nodecore/store/nc_nvs.c`) on a stand-in of ESP-IDF's calls: a record never stored is told from one that cannot be read, each kind goes through its own call, and every write is committed and every handle closed.
 - [`test_nc_touch_es3c28p`](test/host/test_nc_touch_es3c28p.c): The touch controller of the LCDWIKI ES3C28P (FT6336G): `nc_touch_check.h` with the board's calls and its glass.
 - [`test_nc_touch_k518`](test/host/test_nc_touch_k518.c): The touch controller of the Guition JC3636K518C (CST816S): `nc_touch_check.h` with the board's calls.
 - [`test_nc_touch_ws169`](test/host/test_nc_touch_ws169.c): The touch controller of the Waveshare ESP32-S3-Touch-LCD-1.69 (CST816): `nc_touch_check.h` with the board's calls and its glass.

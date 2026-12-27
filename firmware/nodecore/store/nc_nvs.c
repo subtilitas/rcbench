@@ -14,21 +14,35 @@
 #include "nvs.h"
 
 /**
+ * @brief What an NVS read's result says of the record.
+ * @param e the result of nvs_open() or nvs_get_*()
+ * @return NCORE_READ_*
+ */
+static ncore_read_t read_of(esp_err_t e)
+{
+    return e == ESP_OK                  ? NCORE_READ_OK
+           : e == ESP_ERR_NVS_NOT_FOUND ? NCORE_READ_NONE
+                                        : NCORE_READ_ERROR;
+}
+
+/**
  * @brief Read a record (ncore_store_t's get).
  * @param ctx unused
  * @param r   the record
  * @param buf receives the value
  * @param n   its size, checked by ncore_load()
- * @return false when none is stored, it does not fit, or NVS failed
+ * @return NCORE_READ_NONE when NVS has no such namespace or key; NCORE_READ_ERROR
+ *         when it does not fit or NVS failed
  */
-static bool nvs_rec_get(void *ctx, const ncore_rec_t *r, void *buf, size_t n)
+static ncore_read_t nvs_rec_get(void *ctx, const ncore_rec_t *r, void *buf, size_t n)
 {
     nvs_handle_t h;
     esp_err_t e;
     size_t len = n;
     (void)ctx;
-    if (nvs_open(r->ns, NVS_READONLY, &h) != ESP_OK) {
-        return false;
+    e = nvs_open(r->ns, NVS_READONLY, &h);
+    if (e != ESP_OK) {
+        return read_of(e);
     }
     switch (r->kind) {
     case NCORE_REC_U8:
@@ -48,7 +62,7 @@ static bool nvs_rec_get(void *ctx, const ncore_rec_t *r, void *buf, size_t n)
         break;
     }
     nvs_close(h);
-    return e == ESP_OK;
+    return read_of(e);
 }
 
 /**

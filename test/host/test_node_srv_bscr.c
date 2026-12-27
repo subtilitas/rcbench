@@ -282,6 +282,41 @@ TEST_CASE(the_screen_says_what_app_mode_lets_a_paired_panel_do)
     }
 }
 
+/* The node runs in a mode it has not stored, or could not read: the row is red
+ * in every state, and the line says what a restart does. */
+TEST_CASE(an_app_mode_not_stored_or_not_read_is_on_the_screen)
+{
+    const gfx_color_t red = GFX_RGB(255, 45, 85);
+    const gfx_color_t amber = GFX_RGB(255, 200, 61);
+    const gfx_rect_t row = gfx_rect_make(120, 62, NSS_W - 120, 18);
+    const gfx_rect_t line = gfx_rect_make(0, 90, NSS_W, 24);
+    const int k_id[] = { NSS_T_B_APP_UNREAD, NSS_T_B_APP_UNSAVED };
+    for (uint8_t l = 0u; l < 2u; ++l) {
+        nss_model_t m = bond_model();
+        m.lang = l;
+        m.board = 4u;
+        m.io_major = 4u;
+        m.io_minor = 44u;
+        m.bond.st = NBD_P_CLOSED;
+        m.bond.app_mode = true;             /* the line it goes before */
+        CHECK_EQ(count_in(&m, row, red) + count_in(&m, line, red), 0u);
+        const uint32_t kept = nbs_sum(&m);
+        for (uint8_t n = NBD_APP_UNREAD; n <= NBD_APP_UNSAVED; ++n) {
+            m.bond.app_note = n;
+            CHECK(nbs_sum(&m) != kept);
+            CHECK(count_in(&m, row, red) > 0u);
+            CHECK(count_in(&m, line, red) > 0u);
+            CHECK_EQ(count_in(&m, line, amber), 0u);
+            CHECK(gfx_text_width(&gfx_font_6x12, nss_text(k_id[n - 1u], l), 1)
+                  <= NSS_W - 8);
+            m.bond.st = NBD_P_OPEN;
+            CHECK(count_in(&m, row, red) > 0u);
+            m.bond.st = NBD_P_CLOSED;
+        }
+        CHECK(strcmp(nss_text(k_id[0], l), nss_text(k_id[1], l)) != 0);
+    }
+}
+
 TEST_CASE(every_bond_control_is_a_finger_tall_and_the_zones_stay_apart)
 {
     nss_model_t m = bond_model();
@@ -367,6 +402,7 @@ int main(void)
     RUN(every_state_draws_and_a_change_redraws);
     RUN(the_app_mode_button_names_its_action_and_the_row_names_the_state);
     RUN(the_screen_says_what_app_mode_lets_a_paired_panel_do);
+    RUN(an_app_mode_not_stored_or_not_read_is_on_the_screen);
     RUN(every_bond_control_is_a_finger_tall_and_the_zones_stay_apart);
     RUN(all_off_draws_while_the_rail_is_on);
     RUN(the_band_names_a_link_without_a_bond_in_amber);

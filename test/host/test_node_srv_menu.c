@@ -433,16 +433,19 @@ static uint8_t *slot(fake_t *f, const ncore_rec_t *r, bool **has)
     return NULL;
 }
 
-static bool fake_get(void *ctx, const ncore_rec_t *r, void *buf, size_t n)
+static ncore_read_t fake_get(void *ctx, const ncore_rec_t *r, void *buf, size_t n)
 {
     fake_t *f = ctx;
     bool *has = NULL;
     const uint8_t *v = slot(f, r, &has);
-    if (f->fail || v == NULL || !*has || n != 1u) {
-        return false;
+    if (f->fail || v == NULL || n != 1u) {
+        return NCORE_READ_ERROR;
+    }
+    if (!*has) {
+        return NCORE_READ_NONE;
     }
     *(uint8_t *)buf = *v;
-    return true;
+    return NCORE_READ_OK;
 }
 
 static bool fake_set(void *ctx, const ncore_rec_t *r, const void *buf, size_t n)

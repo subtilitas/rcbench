@@ -173,10 +173,10 @@ bool devota_start(uint8_t kind, uint8_t confirm, devota_key_fn key)
     ++g_devota;
     return true;
 }
-static bool none_stored(void *ctx, const ncore_rec_t *r, void *buf, size_t n)
+static ncore_read_t none_stored(void *ctx, const ncore_rec_t *r, void *buf, size_t n)
 {
     (void)ctx; (void)r; (void)buf; (void)n;
-    return false;
+    return NCORE_READ_NONE;
 }
 const ncore_store_t nc_nvs = { .get = none_stored };
 

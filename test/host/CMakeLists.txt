@@ -1510,6 +1510,13 @@ target_include_directories(test_nc_ble PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/ble"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/devota/include")
+# The node core's NVS backend on a stand-in of ESP-IDF's nvs.h.
+rcbench_suite(nc_nvs)
+target_sources(test_nc_nvs PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/store/nc_nvs.c")
+target_include_directories(test_nc_nvs PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/store")
 # The Dial's STATUS value between its two tasks.
 rcbench_suite(dial_status)
 target_sources(test_dial_status PRIVATE

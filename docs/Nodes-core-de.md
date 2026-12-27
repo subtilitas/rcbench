@@ -184,7 +184,9 @@ Ein Einstellungswert ist ein Satz: ein NVS-Namensraum (Non-Volatile
 Storage), ein Schlüssel von 1 bis 15 Zeichen, eine Art (ein Byte, zwei
 Bytes, ein Text, ein Blob) und eine Größe (`ncore_rec_t`). `ncore_load()` und
 `ncore_save()` lehnen einen Puffer falscher Größe und einen Text ohne sein
-NUL ab, bevor das Backend ihn sieht. Das Backend ist `nc_nvs`, das jeden
+NUL ab, bevor das Backend ihn sieht. `ncore_read()` unterscheidet einen nie
+gespeicherten Satz von einem, der nicht lesbar ist, für eine Einstellung, deren
+Standard nicht der sichere Wert ist. Das Backend ist `nc_nvs`, das jeden
 Schreibzugriff festschreibt. Die Sätze, die der Kern selbst anfasst:
 Namensraum `node`, Schlüssel `role` (ein Byte, die gespeicherte Rolle), und
 Namensraum `dial`, Schlüssel `panel` (7 Bytes, das gebundene Panel). Die
