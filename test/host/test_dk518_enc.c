@@ -139,7 +139,9 @@ TEST_CASE(a_detent_opens_at_a_fall_after_3ms_high_and_counts_after_300us_low)
     CHECK_EQ(1u, e.line[DK518_LINE_CW].bounce);
     /* The low adds up over the bounce, the high in it does not count. */
     CHECK_EQ(0, dk518_enc_edge(&e, 1u, 60010000u + DK518_HIGH_US));
-    CHECK_EQ(0, dk518_enc_edge(&e, 3u, 60013100u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 3u, 60013060u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 1u, 60013500u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 3u, 60013540u));
     CHECK_EQ(0, dk518_enc_poll(&e, 60015000u));
     CHECK_EQ(0, dk518_enc_edge(&e, 1u, 60015100u));
     CHECK_EQ(0, dk518_enc_poll(&e, 60015299u));
