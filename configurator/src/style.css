@@ -2,7 +2,6 @@
    Here are the tokens only the configurator uses. Print forces the light set. */
 @import '../../web/shared/shell.css';
 :root {
-  --grey-bg: #ebedf0;
   --w-canh: #b54708; --w-canl: #1d4ed8; --w-gnd: #4b5563; --w-hb: #a21caf; --w-sda: #15803d; --w-scl: #8a5a00;
   --w-out: #6d28d9; --w-uart: #0e7490; --w-logic: #be185d; --w-power: #c0182b; --w-phase: #15191f; --w-nc: #4b5563;
   /* The least height of a link of the bottom bar, and the height of the bar with its 1 px border.
@@ -12,7 +11,6 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --grey-bg: #222833;
     --w-canh: #fb923c; --w-canl: #7aa7ff; --w-gnd: #b6bfcc; --w-hb: #e879f9; --w-sda: #4ade80; --w-scl: #fbbf24;
     --w-out: #a78bfa; --w-uart: #22d3ee; --w-logic: #f9a8d4; --w-power: #fb7185; --w-phase: #e9edf2; --w-nc: #b6bfcc;
   }
@@ -33,7 +31,7 @@ section { scroll-margin-top: 8px; min-width: 0; }
 
 fieldset { border: 0; padding: 0; margin: 0 0 10px; min-width: 0; }
 fieldset.grp { margin: 0 0 14px; }
-fieldset.grp > legend { width: 100%; color: var(--ink); background: var(--grey-bg); border-radius: 4px; padding: 6px 8px; margin: 8px 0 4px; }
+fieldset.grp > legend { width: 100%; color: var(--ink); background: var(--key); border-radius: 4px; padding: 6px 8px; margin: 8px 0 4px; }
 fieldset.grp > .hint { margin: 2px 8px; }
 fieldset.grp > .msg, details.own > .msg { font-size: 14px; }
 .warn { margin: 8px 0; padding: 10px 12px; border: 2px solid var(--danger); border-radius: 8px; background: var(--danger-bg); font-size: 15px; }
@@ -62,7 +60,7 @@ legend { font-weight: 600; font-size: 14px; color: var(--muted); padding: 0; mar
 .row > .info { flex: none; width: 44px; display: flex; align-items: flex-start; justify-content: center; padding-top: 10px; border-top: 1px solid var(--hair); cursor: pointer; }
 .row > .info::before { content: "i"; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1.5px solid var(--border); border-radius: 50%; color: var(--muted); font: italic 600 14px/1 Georgia, "Times New Roman", serif; }
 .row[data-open] > .info::before { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.bubble { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 6; margin-top: -1px; padding: 8px 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 12px rgb(0 0 0 / .25); font-size: 14px; line-height: 1.4; cursor: auto; }
+.bubble { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 6; margin-top: -1px; padding: 8px 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 12px rgb(0 0 0 / .25); font-size: 14px; line-height: 1.4; cursor: auto; }
 .row[data-up] > .bubble { top: auto; bottom: 100%; margin-top: 0; margin-bottom: -1px; }
 .bubble p { margin: 0; }
 .bubble p + p { margin-top: 4px; color: var(--muted); }
@@ -75,18 +73,18 @@ legend { font-weight: 600; font-size: 14px; color: var(--muted); padding: 0; mar
 .row[data-shut] > .bubble, .row[data-quiet] > .bubble { display: none !important; }
 .radios { margin: 0 0 8px; }
 .radios .hint { font-weight: 600; margin: 8px 0 4px; }
-.tag { display: inline-block; font-size: 12.5px; line-height: 1.3; border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; color: var(--muted); background: var(--grey-bg); font-weight: 400; }
+.tag { display: inline-block; font-size: 12.5px; line-height: 1.3; border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; color: var(--muted); background: var(--key); font-weight: 400; }
 details.own { border-top: 2px solid var(--hair); margin-top: 6px; padding-top: 4px; }
 details.own > summary { font-weight: 600; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; cursor: pointer; gap: 6px; }
 details.own > summary::before { content: "+"; display: inline-block; width: 16px; text-align: center; color: var(--muted); }
 details.own[open] > summary::before { content: "\2212"; }
-.nir { margin: 10px 0 0; padding: 8px 10px; background: var(--grey-bg); border: 1px dashed var(--border); border-radius: 6px; color: var(--muted); font-size: 14px; }
+.nir { margin: 10px 0 0; padding: 8px 10px; background: var(--key); border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); font-size: 14px; }
 .nir h3 { margin: 0 0 4px; color: var(--ink); font-size: 15px; }
 .nir ul { margin: 0; padding-left: 18px; }
 
 .sum { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; }
 .sum p { flex: 1 1 200px; margin: 0; }
-button.act { font: inherit; font-size: 15px; min-height: 44px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; }
+button.act { font: inherit; font-size: 15px; min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; }
 .linkbox { margin: 0 0 12px; }
 button.act[aria-disabled="true"] { color: var(--muted); border-style: dashed; cursor: progress; }
 .pdfmsg { margin: 0 0 12px; }
@@ -94,7 +92,7 @@ button.act[aria-disabled="true"] { color: var(--muted); border-style: dashed; cu
 .pdfmsg.err { padding: 8px 10px; border-left: 6px double var(--danger); background: var(--danger-bg); border-radius: 4px; }
 .pdfmsg a { display: inline-block; padding: 12px 0; overflow-wrap: anywhere; }
 .linkbox label { display: block; font-size: 14px; color: var(--muted); }
-.linkbox input, .linkbox textarea { font: inherit; font-size: 14px; width: 100%; min-height: 44px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.linkbox input, .linkbox textarea { font: inherit; font-size: 14px; width: 100%; min-height: 44px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); }
 .linkbox textarea { padding: 8px; resize: vertical; white-space: pre; overflow-wrap: normal; }
 .msg { margin: 8px 0; padding: 8px 10px; border-left: 6px solid var(--note); background: var(--note-bg); border-radius: 4px; }
 .msg.err { border-left-style: double; border-left-color: var(--danger); background: var(--danger-bg); }
@@ -107,7 +105,7 @@ noscript .msg { margin: 12px 16px; }
 .parts li { padding: 8px 0; border-top: 1px solid var(--hair); }
 .pics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .pics a { display: block; width: 320px; max-width: 100%; border-radius: 4px; }
-.pics img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 4px; background: var(--grey-bg); }
+.pics img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 4px; background: var(--key); }
 .parts small { color: var(--muted); display: block; font-size: 14px; }
 .why { font-size: 14px; display: block; }
 .sim { margin-top: 8px; font-size: 14px; }
@@ -115,7 +113,7 @@ noscript .msg { margin: 12px 16px; }
 .sim legend { margin: 0 0 4px; }
 .simin { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px 12px; }
 .simin label { display: block; color: var(--muted); }
-.simin select { display: block; width: 100%; font: inherit; min-height: 44px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.simin select { display: block; width: 100%; font: inherit; min-height: 44px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); }
 .sim p { margin: 6px 0; }
 .sim .msg { font-size: 14px; }
 .buy .qty { font-variant-numeric: tabular-nums; }
@@ -165,8 +163,8 @@ svg .dot { fill: var(--ink); }
 
 /* Wiring picture. The box shows the whole picture; pan and zoom move the group .vp inside it. */
 .views, .tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-button.seg, button.tool { font: inherit; font-size: 15px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; border-radius: 6px; }
-button.seg[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.seg, button.tool { font: inherit; font-size: 15px; min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; border-radius: 8px; }
+button.seg[aria-pressed="true"] { background: var(--key); color: var(--accent); font-weight: 700; border-color: var(--accent); }
 .dia { border: 1px solid var(--hair); border-radius: 8px; background: var(--surface); overflow: hidden; touch-action: pan-y; cursor: grab; max-width: 100%; }
 .dia.zoomed { touch-action: none; }
 .dia svg { display: block; width: 100%; height: auto; max-height: 80vh; color: var(--ink); user-select: none; -webkit-user-select: none; }
@@ -205,14 +203,14 @@ button.seg[aria-pressed="true"] { background: var(--accent); color: var(--on-acc
 .dia .dw:focus-visible .nb { stroke: var(--accent); stroke-width: 3; }
 .dia .dw:focus-visible .hit { stroke: var(--accent); stroke-opacity: .35; }
 @media (prefers-reduced-motion: reduce) { .dia .dw { transition: none; } }
-button.wn { font: inherit; display: inline-flex; flex-direction: column; align-items: center; gap: 3px; min-width: 44px; min-height: 44px; padding: 2px; border: 0; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+button.wn { font: inherit; display: inline-flex; flex-direction: column; align-items: center; gap: 3px; min-width: 44px; min-height: 44px; padding: 2px; border: 0; border-radius: 8px; background: none; color: inherit; cursor: pointer; }
 table.wires tr.on { background: var(--note-bg); }
 table.wires tr.marked td.n b { background: var(--ink); color: var(--surface); }
 
 table.wires { border-collapse: collapse; width: 100%; font-size: 14.5px; background: var(--surface); }
 table.wires caption { text-align: left; color: var(--muted); font-size: 13.5px; padding: 6px 0; background: var(--bg); }
 table.wires th, table.wires td { border: 1px solid var(--hair); padding: 6px 8px; text-align: left; vertical-align: top; }
-table.wires th { background: var(--grey-bg); font-size: 13.5px; }
+table.wires th { background: var(--key); font-size: 13.5px; }
 td.n b { display: inline-block; min-width: 26px; text-align: center; border: 1.5px solid var(--ink); border-radius: 8px; padding: 0 4px; font-size: 13px; }
 td.sig svg { vertical-align: middle; margin-right: 6px; }
 .stage { border-top: 1px solid var(--hair); padding: 8px 0; }
@@ -250,7 +248,7 @@ footer { color: var(--muted); font-size: 13.5px; margin-top: 28px; border-top: 1
 }
 @media print {
   :root {
-    --bg: #fff; --surface: #fff; --ink: #000; --muted: #333; --border: #555; --hair: #bbb; --grey-bg: #eee;
+    --bg: #fff; --surface: #fff; --ink: #000; --muted: #333; --border: #555; --hair: #bbb; --key: #eee;
     --danger: #000; --danger-bg: #fff; --note: #000; --note-bg: #fff; --accent: #000; --on-accent: #fff;
     --w-canh: #b54708; --w-canl: #1d4ed8; --w-gnd: #4b5563; --w-hb: #a21caf; --w-sda: #15803d; --w-scl: #8a5a00;
     --w-out: #6d28d9; --w-uart: #0e7490; --w-logic: #be185d; --w-power: #c0182b; --w-phase: #000; --w-nc: #4b5563;

@@ -205,7 +205,8 @@ static const struct {
     { "bg", UI_C_PANEL },       { "fg", UI_C_TEXT },
     { "dim", UI_C_TEXT_DIM },   { "faint", UI_C_TEXT_FAINT },
     { "ln", UI_C_EDGE },        { "hi", UI_C_ACCENT },
-    { "ac", UI_C_POWER },       { "warn", UI_C_WARN },
+    { "on", UI_C_TEXT_ON_FILL }, { "key", UI_C_PANEL_HI },
+    { "warn", UI_C_WARN },
 };
 
 /* The block of the page's tokens that starts at @p from, up to its "}". */

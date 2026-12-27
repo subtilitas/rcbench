@@ -1,18 +1,47 @@
-/* The colour tokens of the web apps. The theme follows prefers-color-scheme.
+/* The colour tokens of the web apps, from the panel's table: written by
+   tools/gen_web_tokens.py. The theme follows prefers-color-scheme.
    An app adds the tokens only it uses after its own import of this file. */
 :root {
-  --bg: #f4f5f7; --surface: #ffffff; --ink: #15191f; --muted: #4b5563; --border: #78828f; --hair: #d5d9df;
-  --accent: #0a4fc4; --on-accent: #ffffff;
-  --danger: #a4161a; --danger-bg: #fdecec; --ok: #14532d; --ok-bg: #e7f6ec; --note: #0b4a8f; --note-bg: #e7f0fd;
-  --warn: #8a4b00; --warn-bg: #fff3dc;
+  --bg: #e7effa;
+  --surface: #ffffff;
+  --key: #dee7f7;
+  --well: #eff3f7;
+  --ink: #081018;
+  --muted: #203444;
+  --border: #73879c;
+  --hair: #ccd7e4;
+  --accent: #006984;
+  --on-accent: #ffffff;
+  --danger: #bd1029;
+  --danger-bg: #f8e7ea;
+  --ok: #006d42;
+  --ok-bg: #e6f0ec;
+  --note: #006984;
+  --note-bg: #e6f0f3;
+  --warn: #8c4d00;
+  --warn-bg: #f4ede6;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1116; --surface: #171b22; --ink: #e9edf2; --muted: #aeb7c4; --border: #7c8797; --hair: #323a46;
-    --accent: #8ab4ff; --on-accent: #0b1b2e;
-    --danger: #ffb4b0; --danger-bg: #3d1517; --ok: #9be3b4; --ok-bg: #12301f; --note: #a9c9ff; --note-bg: #14284a;
-    --warn: #ffc46b; --warn-bg: #3a2a0c;
+    --bg: #020509;
+    --surface: #0e1621;
+    --key: #1a283a;
+    --well: #05090f;
+    --ink: #e8f8ff;
+    --muted: #84acca;
+    --border: #3a749c;
+    --hair: #22425a;
+    --accent: #00f0ff;
+    --on-accent: #04080e;
+    --danger: #ff4d5a;
+    --danger-bg: #261c27;
+    --ok: #00ff94;
+    --ok-bg: #0d2d2c;
+    --note: #00f0ff;
+    --note-bg: #0d2c37;
+    --warn: #ffa600;
+    --warn-bg: #26241e;
     color-scheme: dark;
   }
 }

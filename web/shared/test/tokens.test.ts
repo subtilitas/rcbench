@@ -65,10 +65,17 @@ test('text and status colours read at 4.5:1 or more on the surface and the page 
   }
 });
 
-test('the green of "ok" is the darker one in the light theme and the lighter one in the dark theme', () => {
+test('the tokens are the colours of the panel', () => {
   const { light, dark } = themes(TOKENS);
-  assert.equal(light.get('--ok'), '#14532d');
-  assert.equal(dark.get('--ok'), '#9be3b4');
+  const table = read('../../../shared/theme/ui_theme.c');
+  for (const [name, theme] of [['LIGHT', light], ['DARK', dark]] as const) {
+    const at = table.indexOf(`[UI_THEME_${name}]`);
+    for (const [token, role] of [['--bg', 'BG'], ['--surface', 'PANEL'], ['--ink', 'TEXT'], ['--accent', 'ACCENT'], ['--ok', 'OK'], ['--danger', 'DANGER'], ['--warn', 'WARN']] as const) {
+      const rgb = /\{\s*(\d+),\s*(\d+),\s*(\d+)/.exec(table.slice(table.indexOf(`[UI_C_${role}]`, at)));
+      const hex = '#' + [1, 2, 3].map((i) => Number(rgb?.[i]).toString(16).padStart(2, '0')).join('');
+      assert.equal(theme.get(token), hex, `${name} ${token}`);
+    }
+  }
 });
 
 test('no app defines a shared token again, and each app imports the shared shell', () => {

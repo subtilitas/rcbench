@@ -45,7 +45,7 @@ function look(): Look {
   const cs = getComputedStyle(document.documentElement);
   const v = (n: string): string => cs.getPropertyValue(n).trim();
   return {
-    ink: v('--ink'), muted: v('--muted'), hair: v('--hair'), surface: v('--surface'), cursor: v('--cursor'), ok: v('--ok'),
+    ink: v('--ink'), muted: v('--muted'), hair: v('--hair'), surface: v('--surface'), cursor: v('--ink'), ok: v('--ok'),
     warn: v('--warn'), danger: v('--danger'),
     files: FILE_COLORS[dark() ? 'dark' : 'light'],
   };

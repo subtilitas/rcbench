@@ -58,7 +58,7 @@ test('the palette mode prints 1 row per colour', () => {
   assert.equal(r.status, 0);
   assert.equal(r.stdout, paletteTable());
   assert.equal(r.stdout.trim().split('\n').length, 2 + Object.keys(PALETTE).length);
-  assert.match(r.stdout, /\| black \| `#15191f` \| `#c9d1dc` \| 17\.64 \(core\) \| 16\.17 \(core\) \| 11\.21 \(casing\) /);
+  assert.match(r.stdout, /\| black \| `#15191f` \| `#c9d1dc` \| 17\.64 \(core\) \| 15\.22 \(core\) \| 11\.80 \(casing\) /);
 });
 
 test('writing and reading round-trips, and a file the generator does not write is removed', () => {

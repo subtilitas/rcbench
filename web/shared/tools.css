@@ -7,6 +7,6 @@
 .mono { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 13px; }
 .act.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; letter-spacing: 0.04em; }
 .act:disabled { opacity: 0.5; cursor: not-allowed; }
-.note { border-radius: 6px; padding: 8px 12px; margin: 8px 0; border-left: 4px solid var(--note); background: var(--note-bg); }
+.note { border-radius: 8px; padding: 8px 12px; margin: 8px 0; border-left: 4px solid var(--note); background: var(--note-bg); }
 .note.bad { border-left-color: var(--danger); background: var(--danger-bg); }
 .note.warn { border-left-color: var(--warn); background: var(--warn-bg); }

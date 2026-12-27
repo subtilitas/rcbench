@@ -289,15 +289,15 @@ python3 ../tools/gen_log_presets.py --check
 npm run typecheck   # tsc --noEmit
 npm test            # unit tests, the reader against the C reader's figures
 npm run build       # writes dist/
-npm run size        # initial load at most 84kB with the static imports, dist/ at most 158kB
+npm run size        # initial load at most 85kB with the static imports, dist/ at most 159kB
 npx playwright install chromium
 npm run e2e         # browser tests at 1280px in English, 360px in German
 npm run dev         # http://localhost:5173/rcbench/logs/
 ```
 
-The page has no runtime dependency. The build measures 80.2kB at the
+The page has no runtime dependency. The build measures 84.8kB at the
 first load, the static imports of index.html's script included, and
-152.2kB in all; TABLE and the figures (19.2kB) load when TABLE is first
+158.8kB in all; TABLE and the figures (19.2kB) load when TABLE is first
 shown or a LIMIT RUN or SERVO file is drawn over its pulse, SAVE PNG's
 code (1.2kB) on its first press.
 

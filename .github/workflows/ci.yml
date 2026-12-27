@@ -411,6 +411,11 @@ jobs:
       - name: The palette holds its contrast and its distances
         run: python3 tools/check_palette.py --check
 
+      # The web pages, the help, the privacy page and the icons of the browser
+      # tab take their colours from the panel's table.
+      - name: The web pages have the panel's colours
+        run: python3 tools/gen_web_tokens.py --check
+
       # A card has cut corners and a key round ones, both drawn by
       # ui_shapes.c; no screen draws a corner of its own but a picture's.
       - name: Cards are cut and keys are round

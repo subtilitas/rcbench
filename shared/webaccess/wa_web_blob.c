@@ -12,18 +12,18 @@
 
 #include <stddef.h>
 
-/** @brief app.css, 4259 bytes. */
+/** @brief app.css, 4319 bytes. */
 const char *const wa_web_css[] = {
     "[hidden]{display:none!important}\n"
     ".fm button,.fm .btn{font:inherit;padding:8px 12px;min-height:40px;\n"
-    "border:1px solid var(--pg-ln);border-radius:4px;background:transparent;\n"
+    "border:1px solid var(--pg-ln);border-radius:8px;background:var(--pg-key);\n"
     "color:inherit;cursor:pointer;text-decoration:none;display:inline-block;\n"
     "box-sizing:border-box}\n"
     ".fm button:disabled{opacity:.4;cursor:default}\n"
     ".fm .btn.dim{opacity:.4}\n"
     ".fm .panes{display:grid;grid-template-columns:1fr 1fr;gap:8px}\n"
     "@media (max-width:40em){.fm .panes{grid-template-columns:1fr}}\n"
-    ".fm .pane{border:2px solid var(--pg-ln);border-radius:4px;padding:6px;\n"
+    ".fm .pane{border:2px solid var(--pg-ln);padding:6px;\n"
     "min-width:0}\n"
     ".fm .pane.on{border-color:var(--pg-hi)}\n"
     ".fm .ph{display:flex;gap:6px}\n"
@@ -50,14 +50,16 @@ const char *const wa_web_css[] = {
     ".fm .box{position:fixed;inset:0;background:var(--pg-shade);display:flex;\n"
     "align-items:center;justify-content:center;padding:16px;z-index:2}\n"
     ".fm .card{background:var(--pg-bg);color:var(--pg-fg);border:2px solid\n"
-    "var(--pg-hi);border-radius:4px;padding:12px 16px;max-width:40em;\n"
+    "var(--pg-hi);padding:12px 16px;max-width:40em;\n"
     "width:100%;box-sizing:border-box}\n"
     ".fm .card h3{margin:0 0 8px}\n"
-    ".fm .rows{border-collapse:collapse;margin-bottom:12px;width:100%}\n",
-    ".fm .rows th{text-align:left;padding:3px 12px 3px 0;font-weight:normal;\n"
+    ".fm .rows{border-collapse:collapse;margin-bottom:12px;width:100%}\n"
+    ".fm .rows th{text-align:left;padding:3px 12px 3px 0;font-weight:normal;\n",
     "color:var(--pg-dim);white-space:nowrap;vertical-align:top}\n"
     ".fm .rows td{word-break:break-all}\n"
     ".fm .warn,.fm .warn td{color:var(--pg-warn)}\n"
+    "@supports (corner-shape:bevel){.fm .pane,.fm .card{\n"
+    "border-radius:10px 0;corner-shape:bevel}}\n"
     ".fm .viewer{position:fixed;inset:0;display:flex;flex-direction:column;\n"
     "background:var(--pg-bg);color:var(--pg-fg);z-index:3}\n"
     ".fm .vh{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;\n"
@@ -74,7 +76,7 @@ const char *const wa_web_css[] = {
     ".fm .foot.wr{margin-top:6px}\n"
     ".fm .card input{font:inherit;padding:8px;min-height:40px;width:100%;\n"
     "box-sizing:border-box;margin-bottom:8px;border:1px solid var(--pg-ln);\n"
-    "border-radius:4px;background:var(--pg-bg);color:var(--pg-fg)}\n"
+    "border-radius:8px;background:var(--pg-bg);color:var(--pg-fg)}\n"
     ".fm .card .code{display:flex;gap:6px;margin-bottom:8px}\n"
     ".fm .card .code input{flex:1;margin:0}\n"
     ".fm .card progress{width:100%;height:16px;margin-bottom:8px}\n"
@@ -89,8 +91,8 @@ const char *const wa_web_css[] = {
     "font:13px/20px ui-monospace,Menlo,Consolas,monospace;white-space:pre;\n"
     "tab-size:8;overflow:auto;background:transparent;color:transparent;\n"
     "-webkit-text-fill-color:transparent;caret-color:var(--h-tx,var(--pg-fg))}\n"
-    ".fm .ed textarea::selection{background:var(--pg-sel)}\n"
-    ".fm .viewer .box{z-index:4}\n",
+    ".fm .ed textarea::selection{background:var(--pg-sel)}\n",
+    ".fm .viewer .box{z-index:4}\n"
     ".fm .vn.hint{display:block;margin:6px 0 0;min-height:1.5em}\n"
     ".fm .btn.hold{touch-action:none;user-select:none;-webkit-user-select:none;\n"
     "background-image:linear-gradient(var(--pg-warn),var(--pg-warn));\n"

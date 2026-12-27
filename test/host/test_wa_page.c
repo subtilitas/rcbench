@@ -87,7 +87,12 @@ static void self_contained(const char *html)
     CHECK(strstr(html, "http://") == NULL);
     CHECK(strstr(html, "https://") == NULL);
     CHECK(strstr(html, "src=") == NULL);
-    CHECK(strstr(html, "<link") == NULL);
+    /* The one link is the icon, a picture inside the page. */
+    const char *link = strstr(html, "<link");
+    CHECK(link != NULL
+          && strncmp(link, "<link rel=icon href=\"data:image/svg+xml,", 40u)
+                 == 0);
+    CHECK(link != NULL && strstr(link + 1, "<link") == NULL);
     CHECK(strstr(html, "@import") == NULL);
     CHECK(strncmp(html, "<!doctype html>", 15u) == 0);
     CHECK(strstr(html, "</html>") != NULL);

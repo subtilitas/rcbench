@@ -1,6 +1,6 @@
 /* A plane's batch: the pairs, and a card for every servo. */
 .choice { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
-.choice select { font: inherit; min-height: 44px; min-width: 88px; max-width: 60vw; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.choice select { font: inherit; min-height: 44px; min-width: 88px; max-width: 60vw; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); }
 .headline { font-size: 18px; font-weight: 700; margin: 10px 0 0; }
 .ok { color: var(--ok); }
 .warn { color: var(--warn); }

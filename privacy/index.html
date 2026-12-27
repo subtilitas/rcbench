@@ -6,14 +6,35 @@
 <title>RCBench for Android: privacy policy</title>
 <!-- SPDX-License-Identifier: MIT -->
 <style>
-  :root { color-scheme: light dark; }
+/* gen_web_tokens.py */
+:root {
+  --bg: #e7effa;
+  --ink: #081018;
+  --accent: #006984;
+  --on-accent: #ffffff;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #020509;
+    --ink: #e8f8ff;
+    --accent: #00f0ff;
+    --on-accent: #04080e;
+    color-scheme: dark;
+  }
+}
+/* /gen_web_tokens.py */
   body {
     font: 1rem/1.5 system-ui, sans-serif;
     max-width: 42rem;
     margin: 0 auto;
     padding: 1rem;
     overflow-wrap: break-word;
+    background: var(--bg);
+    color: var(--ink);
   }
+  a { color: var(--accent); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   nav { margin-bottom: 1.5rem; }
   nav a { margin-right: 1rem; }
   h1 { font-size: 1.5rem; line-height: 1.25; }
