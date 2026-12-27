@@ -1155,6 +1155,7 @@ foreach(suite
     tps55285_codec
     tps55285_i2c
     tps55285_target
+    ui_press
     ui_wrap
     upd_c6
     upd_coproc
