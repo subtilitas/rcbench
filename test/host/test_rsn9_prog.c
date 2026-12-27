@@ -1,9 +1,12 @@
-/*
- * Programming on board 4's servo rail (shared/rsn9/rsn9_prog.c over
- * prog_rail.c, power_page.c and the SUPPLY page), against the rsn9 rail
- * controller (rsn9_rail.c) on the board model of rsn9_fake.h.  The cases
- * follow board 3's (test_prog_rail.c, test_prog_rail_off.c) with the
+/**
+ * @file
+ * @brief Programming on board 4's servo rail (shared/rsn9/rsn9_prog.c over
+ *         prog_rail.c, power_page.c and the SUPPLY page), against the servo node(9x) rail
+ *         controller (rsn9_rail.c) on the board model of rsn9_fake.h.
+ *
+ * The cases follow board 3's (test_prog_rail.c, test_prog_rail_off.c) with the
  * converter in the PD mini's place.
+ *
  *
  * Under test: the session's view of the converter through port k's
  * switch; its OFF acting on port k only, and taken without a heartbeat or

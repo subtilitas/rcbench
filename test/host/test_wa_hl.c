@@ -1,7 +1,8 @@
-/*
- * The Wi-Fi page's highlighter against the panel's: the tables and the
- * colours the page carries, and the fixtures check_wa_hl.py runs the
- * page's own scripts on.
+/**
+ * @file
+ * @brief The Wi-Fi page's highlighter against the panel's: the tables and the
+ *         colours the page carries, and the fixtures check_wa_hl.py runs the
+ *         page's own scripts on.
  *
  * The failures under test: a class, a unit, a verdict word or a colour the
  * page lacks or holds other than the panel's viewer; and, through

@@ -1,10 +1,11 @@
-/*
- * The panel's end of RX_PASS (rx_pass_link.c) against a scripted IOmcu page:
- * the answers and orders the real page does not produce in
- * test_rx_pass_link.c: null arguments, each condition of the predicates
- * taken false alone, a STOP that passes between two reads of the count, the
- * results of ENABLE and of a map frame that the page gives only on a fault,
- * and the owner flag of the feed.
+/**
+ * @file
+ * @brief The panel's end of RX_PASS (rx_pass_link.c) against a scripted IOmcu
+ *         page: the answers and orders the real page does not produce in
+ *         test_rx_pass_link.c: null arguments, each condition of the predicates
+ *         taken false alone, a STOP that passes between two reads of the count,
+ *         the results of ENABLE and of a map frame that the page gives only on
+ *         a fault, and the owner flag of the feed.
  *
  * Cases:
  * - null_arguments_change_nothing_and_read_as_false

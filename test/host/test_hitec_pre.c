@@ -1,7 +1,8 @@
-/*
- * The precharge-and-sample receiver's core (protocols/hitec/hitec_pre.c):
- * the cycle arithmetic, the sampler's PIO program, the decoder and the
- * run, without a pin.
+/**
+ * @file
+ * @brief The precharge-and-sample receiver's core
+ *         (protocols/hitec/hitec_pre.c): the cycle arithmetic, the sampler's
+ *         PIO program, the decoder and the run, without a pin.
  *
  * A wire model gives the level a D series servo leaves on the line at any
  * time: low at rest, high for a start bit and a data 0, low for a data 1

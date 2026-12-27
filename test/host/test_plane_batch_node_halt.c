@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief A STOP at any moment of a plane's batch on an RSN9 that takes the
+ * @brief A STOP at any moment of a plane's batch on a servo node(9x) that takes the
  *        panel's hold: the panel's own model against the node's own modules
  *        (node_core_far.h), the bench's one state and the ACCEPT ask between
  *        them.

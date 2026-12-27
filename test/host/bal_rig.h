@@ -1,6 +1,7 @@
-/*
- * A scripted host stack and balance node for the suites of the panel's
- * balance node controller (bal_ctl.h).
+/**
+ * @file
+ * @brief A scripted host stack and balance node for the suites of the panel's
+ *         balance node controller (bal_ctl.h).
  *
  * The rig answers each action of the controller at once with the events
  * NimBLE's callbacks would give for a peer that serves the rcnode service:

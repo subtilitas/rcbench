@@ -1,10 +1,15 @@
-/*
- * A labelled servo's numbering, servo_take(), over a card held in memory:
- * Servos and Servos/<id> made on the way, each kind counted on its own from
- * 000 to 999, the report sharing its CSV's number, a gap not filled, a file
- * written since the walk stepped over, a kind at 999 full while the others
- * count, a card without room, without a card, and a walk that fails.  Then
- * the open marks of a servo's folder, where run 000 is a run like any other.
+/**
+ * @file
+ * @brief A labelled servo's numbering, servo_take(), over a card held in
+ *         memory: Servos and Servos/<id> made on the way, each kind counted on
+ *         its own from 000 to 999, the report sharing its CSV's number, a gap
+ *         not filled, a file written since the walk stepped over, a kind at 999
+ *         full while the others count, a card without room, without a card, and
+ *         a walk that fails.
+ *
+ * Then the open marks of a servo's folder, where run 000 is a run like any
+ * other.
+ *
  *
  * The fake answers as FatFs does: names compare without case, mkdir of a
  * name a file holds fails, a create on a folder's name fails.

@@ -1,6 +1,8 @@
-/*
- * What the suites of the settings file (protocols/escwire/ew_file.c) share: a
- * session on the simulated ESC, and its page as a file and a text.
+/**
+ * @file
+ * @brief What the suites of the settings file (protocols/escwire/ew_file.c)
+ *         share: a session on the simulated ESC, and its page as a file and a
+ *         text.
  *
  * SPDX-License-Identifier: MIT
  */

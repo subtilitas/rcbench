@@ -1,10 +1,12 @@
-/*
- * Throttle outputs on the servo node's pins (board 3, PLAN 2.8):
- * the IOmcu's output layer (firmware/iomcu/src/outputs_hw.c) over fake pin
- * drivers that keep every pin's state, run by a model of the main loop's
- * safety steps (safety_gate_step(), outputs_off(), outputs_arm_roles(),
- * outputs_step(), outputs_hw_service()) on a 1ms clock; the SENSE page
- * with board 3's fixed map; the sensor schedule with board 3's parts.
+/**
+ * @file
+ * @brief Throttle outputs on the servo node's pins (board 3, PLAN 2.8): the
+ *         IOmcu's output layer (firmware/iomcu/src/outputs_hw.c) over fake pin
+ *         drivers that keep every pin's state, run by a model of the main
+ *         loop's safety steps (safety_gate_step(), outputs_off(),
+ *         outputs_arm_roles(), outputs_step(), outputs_hw_service()) on a 1ms
+ *         clock; the SENSE page with board 3's fixed map; the sensor schedule
+ *         with board 3's parts.
  *
  * Under test: plain DShot on S1 (GPIO 16), MOTOR PWM on S3 (GPIO 20), PPM
  * on S5 (GPIO 24) and bidirectional DShot on S9 (GPIO 32, slot 9, on

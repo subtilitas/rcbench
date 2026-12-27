@@ -1,15 +1,19 @@
-/*
- * The touch nodes' bench-style screens on the glass
- * (firmware/node/main/screen/node_bui*.c): every scene the docs show, in English
- * and German, lies inside the safe circle (radius 174 about the middle,
- * 6px inside the glass's edge) on the round 1.85 and inside the rounded
- * outline, 3px off the edge, on the 1.69; every target is 56px (7.3mm) or
- * more, on the 1.69 62px (7.2mm) or more, in both directions, over the 48px of the display node and the servo node,
- * and the panel's 7.2mm or more; no two targets overlap and nothing lies
- * under a target; every text fits its item; no page runs out of items.
- * Every step of CALIBRATE draws with no two boxes on top of each other.
- * Every screen with a way back has BACK as the bottom left button, in the word
- * of the display node, and no page names CANCEL.
+/**
+ * @file
+ * @brief The touch nodes' bench-style screens on the glass
+ *         (firmware/node/main/screen/node_bui*.c): every scene the docs show,
+ *         in English and German, lies inside the safe circle (radius 174 about
+ *         the middle, 6px inside the glass's edge) on the round 1.85 and inside
+ *         the rounded outline, 3px off the edge, on the 1.69; every target is
+ *         56px (7.3mm) or more, on the 1.69 62px (7.2mm) or more, in both
+ *         directions, over the 48px of the display node and the servo node, and
+ *         the panel's 7.2mm or more; no two targets overlap and nothing lies
+ *         under a target; every text fits its item; no page runs out of items.
+ *
+ * Every step of CALIBRATE draws with no two boxes on top of each other. Every
+ * screen with a way back has BACK as the bottom left button, in the word of
+ * the display node, and no page names CANCEL.
+ *
  *
  * The failures this is about: a German word that runs out of its button;
  * a row or a key cut by the round edge; a button too small to hit on a

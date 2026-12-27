@@ -1,7 +1,9 @@
-/*
- * What each screen says of itself in its table (ui_screen_t), read through
- * the router: its picture drawn anew when the router asks, where its home
- * tag leads, and whether it opens under the logic analyser image.
+/**
+ * @file
+ * @brief What each screen says of itself in its table (ui_screen_t), read
+ *         through the router: its picture drawn anew when the router asks,
+ *         where its home tag leads, and whether it opens under the logic
+ *         analyser image.
  *
  * SPDX-License-Identifier: MIT
  */

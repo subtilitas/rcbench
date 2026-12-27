@@ -1,5 +1,6 @@
-/*
- * A card in memory for the Wi-Fi page's walks and transfers.
+/**
+ * @file
+ * @brief A card in memory for the Wi-Fi page's walks and transfers.
  *
  * Folders and files in the order they are added, which is the order a
  * folder lists them in, as FAT (file allocation table) folders list theirs.

@@ -1,7 +1,8 @@
-/*
- * Board drawings (LINK_ART_DRAWING) for the tests, written byte by byte the
- * way link_pages_artwork.h lays them out, so a test can build a valid one and then
- * spoil exactly one field of it.
+/**
+ * @file
+ * @brief Board drawings (LINK_ART_DRAWING) for the tests, written byte by byte
+ *         the way link_pages_artwork.h lays them out, so a test can build a
+ *         valid one and then spoil exactly one field of it.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,7 +1,9 @@
-/*
- * The PIO (programmable input/output) programs of the receiver line, run on
- * the host (protocols/rxuart/rp2350/rxu_line.pio), and the reader that turns
- * the words they push into bytes (protocols/rxuart/rxu_ring.c).
+/**
+ * @file
+ * @brief The PIO (programmable input/output) programs of the receiver line, run
+ *         on the host (protocols/rxuart/rp2350/rxu_line.pio), and the reader
+ *         that turns the words they push into bytes
+ *         (protocols/rxuart/rxu_ring.c).
  *
  * The programs are assembled from their source by a small assembler for the
  * instructions they use, and run by a model of the state machine that steps

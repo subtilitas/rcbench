@@ -1,9 +1,12 @@
-/*
- * An error's act as the steps the panel's control task takes, in order
- * (error_act_steps(), shared/safety/error_sites.c): the STOP latch first,
- * then one step per field of error_act_t in the order of the fields, for
- * each of the 32 acts; none for an act that asks nothing.
+/**
+ * @file
+ * @brief An error's act as the steps the panel's control task takes, in order
+ *         (error_act_steps(), shared/safety/error_sites.c): the STOP latch
+ *         first, then one step per field of error_act_t in the order of the
+ *         fields, for each of the 32 acts; none for an act that asks nothing.
+ *
  * firmware/panel/main/panel_supply.c's error_act() carries the steps out.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

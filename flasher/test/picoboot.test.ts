@@ -1,3 +1,5 @@
+// The PICOBOOT commands: the 32-byte frame, the command IDs, the argument bytes, the status and the info decoders.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {

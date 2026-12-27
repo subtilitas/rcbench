@@ -1,8 +1,12 @@
-/*
- * What a servo held before failed runs, through the screens: LIMIT RUN run
- * after run, KST's RESTORE with a label and its list without one, a restart
- * of the panel inside a run, and the stores (shared/ui/servo_run/servo_orig_keep.c).
+/**
+ * @file
+ * @brief What a servo held before failed runs, through the screens: LIMIT RUN
+ *         run after run, KST's RESTORE with a label and its list without one, a
+ *         restart of the panel inside a run, and the stores
+ *         (shared/ui/servo_run/servo_orig_keep.c).
+ *
  * The bench is kst_limrun_rig.h; the records alone are test_servo_orig.c's.
+ *
  *
  * The failures this is about: RESTORE that writes a failed run's values, or
  * another servo's without a person's pick; the originals lost by a restart

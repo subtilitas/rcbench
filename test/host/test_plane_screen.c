@@ -1,9 +1,13 @@
-/*
- * PLANE through the glass (plane_screen.h): from the hub's tile to a plane
- * saved, its servos by scan, list and keyboard, the ports of the bench and of
- * a node, the angles per group, the refusals of an id, a port and a value, a
- * gesture lost, and the repeat of a label over the wrap of the millisecond
- * clock.  The card under it is test_plane_card.c's.
+/**
+ * @file
+ * @brief PLANE through the glass (plane_screen.h): from the hub's tile to a
+ *         plane saved, its servos by scan, list and keyboard, the ports of the
+ *         bench and of a node, the angles per group, the refusals of an id, a
+ *         port and a value, a gesture lost, and the repeat of a label over the
+ *         wrap of the millisecond clock.
+ *
+ * The card under it is test_plane_card.c's.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

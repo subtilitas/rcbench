@@ -48,6 +48,7 @@ const A = {
   noReleaseFile: ['no release carries it: local file', 'kein Release enthält es: lokale Datei'],
 } as const satisfies Record<string, readonly [string, string]>;
 
+/** The key of a string of Advanced mode. */
 export type AdvKey = keyof typeof A;
 
 /** The Advanced string of a key in a language, with each {name} replaced. */
@@ -57,4 +58,5 @@ export function tAdv(lang: Lang, key: AdvKey, vars: Record<string, string | numb
 
 /** Every Advanced key with both strings, for the tests. */
 export const ADV_KEYS = Object.keys(A) as AdvKey[];
+/** The English and the German string of an Advanced key. */
 export const advStrings = (key: AdvKey): readonly [string, string] => A[key];

@@ -197,6 +197,10 @@ def _fences(text: str) -> str:
     same number of block quote markers.  A fence inside a block quote also ends
     where the quote ends, on a line with fewer markers; a fence outside one
     ends at the end of the page.
+
+    Returns:
+        The text, every character of a fenced block replaced by a space and its
+        line breaks kept.
     """
     out: list[str] = []
     fence = ""
@@ -242,6 +246,10 @@ def mask(text: str) -> str:
     that the next run of the same length closes, within one paragraph, and
     the span is blanked.  A run with no closer is literal.  An escaped
     backtick is literal, and the rest of its run may still open a span.
+
+    Returns:
+        A text of the length of `text`, with the blanked parts replaced by
+        spaces and the line breaks kept.
     """
     s = _fences(text)
     out = list(s)
@@ -279,6 +287,10 @@ def _close(masked: str, i: int) -> int | None:
     """Index of the `]` that closes the `[` at `i`, or None.
 
     The search goes to any depth of nesting.  A blank line ends it.
+
+    Returns:
+        The index of the closing `]`; None when the search ends at a blank line
+        or at the end of the text.
     """
     depth = 0
     n = len(masked)
@@ -309,6 +321,9 @@ def norm(label: str) -> str:
     Folded case, each run of spaces, tabs and line endings as one space, none
     at the ends.  Other white space, a no-break space (U+00A0) among it, stays
     as it is.
+
+    Returns:
+        The label in the form two labels are compared in.
     """
     return re.sub(r"[ \t\r\n]+", " ", label).strip(" ").casefold()
 
@@ -335,6 +350,10 @@ def find_links(text: str, masked: str) -> tuple[list[Link], set[str]]:
     The inline links of a page in order, and the normalised labels that
     an image uses by reference: `![alt][label]`, `![label][]` or
     `![label]`.
+
+    Returns:
+        The links in the order of the page, and the set of the normalised
+        labels.
     """
     links: list[Link] = []
     images: set[str] = set()
@@ -376,6 +395,9 @@ def outside(path: str) -> bool:
     """True when the normalised `path` is `..` or climbs with `../`.
 
     A name that merely starts with two dots, `..notes.md`, is inside.
+
+    Returns:
+        True when the path leaves its folder.
     """
     return path == ".." or path.startswith("../")
 
@@ -385,6 +407,10 @@ def split_query(target: str) -> tuple[str, str]:
 
     The tail starts at the first `?` or `#` and is kept verbatim, the path is
     the part that names a file.
+
+    Returns:
+        The path and the tail; the tail is empty when the target has no `?` or
+        `#`.
     """
     m = re.match(r"([^?#]*)(.*)", target, re.S)
     return m.group(1), m.group(2)
@@ -394,6 +420,9 @@ def leaves_docs(target: str, reldir: str) -> bool:
     """True when `target`, written in docs/<reldir>, is outside docs/.
 
     A query string or fragment is not part of the path.
+
+    Returns:
+        True when the target leaves docs/.
     """
     path = split_query(target)[0]
     return outside(posixpath.normpath(posixpath.join(reldir, path)))
@@ -405,6 +434,10 @@ def convert(target: str, reldir: str, root: Path, image: bool) -> str | None:
     The wiki form of one relative `target`, or None when it climbs above
     the repository and is left for the check.  Only the path is normalised;
     a query string or fragment is appended as written.
+
+    Returns:
+        The target as the wiki writes it, a path without `.md` for a page; None
+        when the target leaves the repository.
     """
     path, query = split_query(target)
     joined = posixpath.normpath(posixpath.join(reldir, path))
@@ -429,6 +462,9 @@ def rewrite(text: str, reldir: str = "", root: Path = ROOT) -> str:
     `reldir` is the page's directory relative to docs/, in POSIX form, empty
     for a page at the top.  `root` is the repository the targets are looked up
     in.
+
+    Returns:
+        The page text with each relative link and image target rewritten.
     """
     masked = mask(text)
     links, images = find_links(text, masked)
@@ -470,6 +506,10 @@ def targets(text: str):
     """Every relative target of an inline link or a definition line.
 
     Code is left out.
+
+    Yields:
+        The target text of each link, then of each definition; the offsets are
+        those of `text`.
     """
     masked = mask(text)
     for link in find_links(text, masked)[0]:
@@ -495,6 +535,9 @@ def judge(href: str, image: bool, reldir: str = "",
     the mirrored page names without their last `.md`, holds it.  An image
     inside docs/ stays relative; one above docs/ is a `/raw/main/` URL, and no
     other repository URL serves an image.
+
+    Returns:
+        The reason as a short phrase; None when the href is right.
     """
     if SCHEME.match(href):
         if href.startswith(REPO + "/"):
@@ -524,6 +567,10 @@ def verify_text(text: str, reldir: str = "",
     file's scanner, so a construct the rewriter does not see still counts.
     A link that shares a definition with an image may have the image's
     `/raw/main/` form, as in `gate`.  `pages` is as in `judge`.
+
+    Returns:
+        One (line, href, reason) for each link or image that fails; empty when
+        none does.
     """
     from markdown_it import MarkdownIt
 
@@ -572,6 +619,9 @@ def _line(lines: list[str], first: int, last: int, needle: str) -> int:
     """The 1-based line that holds `needle`.
 
     In lines first to last, else anywhere on the page, else `first`.
+
+    Returns:
+        The line number; `first` + 1 when the needle is nowhere on the page.
     """
     needle = needle.strip().split("\n")[0][:60]
     if needle:
@@ -588,6 +638,10 @@ def wiki_hrefs(md, href: str, image: bool, reldir: str,
     The hrefs the rewrite gives a parsed link or image `href`, as the
     parser writes them: the rule of `convert` on the part before `#`,
     tried on the target as parsed and with its percent escapes decoded.
+
+    Returns:
+        The hrefs the rewrite may give the link; the set holds `href` itself
+        when the rule gives nothing.
     """
     if not href or SCHEME.match(href) or href.startswith(("#", "/")):
         return {href}
@@ -622,6 +676,10 @@ def gate(before: str, after: str, reldir: str = "",
     `raw` form.  A missed link and altered prose both show here.  At the
     first token that differs in kind the walk stops: what follows no
     longer pairs up.
+
+    Returns:
+        One (line, what, before, after) for each difference; empty when the
+        pages agree.
     """
     from markdown_it import MarkdownIt
 
@@ -772,6 +830,10 @@ def main(argv: list[str]) -> int:
     """Rewrite the links under the folder in argv, or check them.
 
     Return the exit status.
+
+    Returns:
+        0 when the links are right (or are rewritten), 1 when a check finds one
+        that is wrong, 2 for a bad call.
     """
     check = "--check" in argv
     verify = "--verify" in argv

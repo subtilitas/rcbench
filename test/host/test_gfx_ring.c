@@ -1,5 +1,7 @@
-/*
- * The antialiased 1px ring from a coverage table (shared/gfx, gfx_ring.h).
+/**
+ * @file
+ * @brief The antialiased 1px ring from a coverage table (shared/gfx,
+ *         gfx_ring.h).
  *
  * The failures this is about: a ring that leaves out or doubles a pixel of
  * its annulus, a pixel coloured by the wrong side of the arc's end, an arc

@@ -1,7 +1,8 @@
-/*
- * ANGLE SOURCE NODE on the panel's side of the link (ang_node.h): every
- * frame of the angle node goes to the node's own IMU model, whose reading
- * the frame task hands to the servo runs as the IMU's.
+/**
+ * @file
+ * @brief ANGLE SOURCE NODE on the panel's side of the link (ang_node.h): every
+ *         frame of the angle node goes to the node's own IMU model, whose
+ *         reading the frame task hands to the servo runs as the IMU's.
  *
  * The failures this is about: a model that reads the node's angles other
  * than the BWT901CL's model reads the same angles (filter, still time,

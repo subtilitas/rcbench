@@ -1,6 +1,7 @@
-/*
- * The I2C transaction queue on a wire (protocols/i2c_txq), over the
- * modelled bus of i2c_txq_model.c, on a clock advanced 1us at a time.
+/**
+ * @file
+ * @brief The I2C transaction queue on a wire (protocols/i2c_txq), over the
+ *         modelled bus of i2c_txq_model.c, on a clock advanced 1us at a time.
  *
  * Under test:
  *  - a read: its bytes, its stamp, the stamp of a late report at the

@@ -5,11 +5,17 @@
 
 import { type Poly, bounds, distance } from './geom.ts';
 
+/** An element in the box: its uid and its outline in plan coordinates, mm. */
 export interface Placed {
   uid: number;
   poly: Poly;
 }
 
+/**
+ * A fault of the layout, by the uid of the element: `outside` the box, `overlap` of two, a `wall`
+ * thinner than the least between two (`mm` is the gap) or an `edge` too near the box wall (`mm` is
+ * the gap).
+ */
 export type Issue =
   | { kind: 'outside'; a: number }
   | { kind: 'overlap'; a: number; b: number }
@@ -18,6 +24,10 @@ export type Issue =
 
 const EPS = 1e-6;
 
+/**
+ * Checks the placed elements of a box of `w` x `l` mm: each inside the box with `minWall` mm to its
+ * wall, no two overlapping, and `minWall` mm between any two. Returns one issue for each fault.
+ */
 export function checkLayout(w: number, l: number, items: readonly Placed[], minWall: number): Issue[] {
   const out: Issue[] = [];
   const box = items.map((it) => bounds(it.poly));

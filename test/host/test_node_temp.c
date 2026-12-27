@@ -1,6 +1,7 @@
-/*
- * The display node's 8 TMP1075s (firmware/node/main/sensor/node_temp.c), over
- * the modelled bus of fake_ina.h.
+/**
+ * @file
+ * @brief The display node's 8 TMP1075s (firmware/node/main/sensor/node_temp.c),
+ *         over the modelled bus of fake_ina.h.
  *
  * The failures this is about: a tile fed by the wrong address, a part
  * that is no TMP1075 read for temperature, a sensor dropped at its first

@@ -1,9 +1,13 @@
-/*
- * The IOmcu's receiver pages as its main loop serves them: the receiver line
- * (rx_port.c on the hooks of rx_port_rig.h), the line's decoder, the
- * pass-through and the two pages of the newest frame, behind
- * link_dev_dispatch(), so a window past a page or past 32 registers is
- * refused as on the wire.  test_rx_frames_page.c uses it.
+/**
+ * @file
+ * @brief The IOmcu's receiver pages as its main loop serves them: the receiver
+ *         line (rx_port.c on the hooks of rx_port_rig.h), the line's decoder,
+ *         the pass-through and the two pages of the newest frame, behind
+ *         link_dev_dispatch(), so a window past a page or past 32 registers is
+ *         refused as on the wire.
+ *
+ * test_rx_frames_page.c uses it.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

@@ -98,6 +98,9 @@ class Elf:
         """The @p n bytes at address @p addr, or None.
 
         None when no section holds them.
+
+        Returns:
+            The bytes; None when no section holds them.
         """
         for base, off, size in self.sections:
             if base <= addr and addr + n <= base + size:
@@ -188,6 +191,10 @@ class Graph:
         """Address -> the strongly connected component it lies in.
 
         Read once with Tarjan's algorithm.
+
+        Returns:
+            The component of each address, as the address of its first
+            function.
         """
         if self._group is not None:
             return self._group
@@ -251,6 +258,9 @@ class Graph:
         no function of the group in @p on again; @p count holds the visits
         this entry into the group has made, and the function it entered
         at.
+
+        Returns:
+            The depth in bytes and the chain of (frame, depth, address) steps.
         """
         count[0] += 1
         self.visits += 1
@@ -278,6 +288,9 @@ class Graph:
 
         The functions of every strongly connected component of more than one
         function, and every function that calls itself.
+
+        Returns:
+            One line for each cycle.
         """
         group = self.groups()
         out = set()
@@ -306,6 +319,10 @@ def doc_rows(text: str, header: str) -> dict | None:
     {first cell's quoted name: [the numbers of the cells after the
     second]} for the table under @p header; None without the table.  A
     number is written 8,192 in English and 8.192 in German.
+
+    Returns:
+        The numbers of each row by the name in its first cell; None when the
+        page has no table under the header.
     """
     if header not in text:
         return None

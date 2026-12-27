@@ -1,10 +1,13 @@
-/*
- * The OpenYGE session's writes: the read before, one write per changed
- * index in rising order, the read after, and each way it ends: OK,
- * CHANGED, NOT_TAKEN, PARTIAL, GUARD, a refusal before any frame, write
- * replies at 399ms and 401ms, and an abort in every state.  On the
- * simulated ESC (electronic speed controller) of oy_sim.h, which records
- * every frame, so a write the guard should have stopped shows.
+/**
+ * @file
+ * @brief The OpenYGE session's writes: the read before, one write per changed
+ *         index in rising order, the read after, and each way it ends: OK,
+ *         CHANGED, NOT_TAKEN, PARTIAL, GUARD, a refusal before any frame, write
+ *         replies at 399ms and 401ms, and an abort in every state.
+ *
+ * On the simulated ESC (electronic speed controller) of oy_sim.h, which
+ * records every frame, so a write the guard should have stopped shows.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

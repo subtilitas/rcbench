@@ -1,9 +1,10 @@
-/*
- * What the SERVO screen's SETTINGS overlay decides: the profiles
- * and the warning that applies a heli type or a rate above 60Hz,
- * the note on the rate in force and the target, and the supply's
- * PD MINI row on LIVE: its set point redrawn, its ON past 6.0V only
- * through the HV warning.
+/**
+ * @file
+ * @brief What the SERVO screen's SETTINGS overlay decides: the profiles and the
+ *         warning that applies a heli type or a rate above 60Hz, the note on
+ *         the rate in force and the target, and the supply's PD MINI row on
+ *         LIVE: its set point redrawn, its ON past 6.0V only through the HV
+ *         warning.
  *
  * The screen and its fixtures are servo_rig.h.
  *

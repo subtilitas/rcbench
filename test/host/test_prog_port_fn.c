@@ -1,7 +1,8 @@
-/*
- * The programming ports' functions (shared/outputs/prog_port.c, protocol
- * 4.26 and 4.28): FUNC per port, SERVO PWM, NONE, DSHOT150, DSHOT300 or
- * DSHOT600.
+/**
+ * @file
+ * @brief The programming ports' functions (shared/outputs/prog_port.c, protocol
+ *         4.26 and 4.28): FUNC per port, SERVO PWM, NONE, DSHOT150, DSHOT300 or
+ *         DSHOT600.
  *
  * Under test: a fresh page with port 0 SERVO PWM and the others NONE; FUNC
  * writes of the two functions taken and every other value refused, a FUNC

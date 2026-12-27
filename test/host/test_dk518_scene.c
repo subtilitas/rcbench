@@ -1,7 +1,9 @@
-/*
- * The round GUI for nodes (shared/dial): dk518_render_scene() draws a scene
- * the caller built, the scene-only builders give the knob's faces from
- * plain values, and a signed ring runs anticlockwise for a negative share.
+/**
+ * @file
+ * @brief The round GUI for nodes (shared/dial): dk518_render_scene() draws a
+ *         scene the caller built, the scene-only builders give the knob's faces
+ *         from plain values, and a signed ring runs anticlockwise for a
+ *         negative share.
  *
  * The failures this is about: a node's scene drawn other than the knob's
  * scene of the same content; a builder whose list, value, update or

@@ -1,6 +1,7 @@
-/*
- * The servo tester's programming port after the IOmcu restarts
- * (shared/outputs/servo_link.c with shared/bench/prog_link.c).
+/**
+ * @file
+ * @brief The servo tester's programming port after the IOmcu restarts
+ *         (shared/outputs/servo_link.c with shared/bench/prog_link.c).
  *
  * PROG's TARGET and PWM are not kept: an IOmcu that starts again holds the
  * standard servo outputs as its target and no pulse bit.  The panel keeps

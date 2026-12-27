@@ -1,8 +1,9 @@
-/*
- * The bench log's INA3221 columns with SENSE_MAP in force (log_cols.h): a
- * group per watched target, named after it, FAST's first, at most three;
- * written from bench_state_t.chw on the row of its window, and read back
- * by the reader, which groups them as INA3221.
+/**
+ * @file
+ * @brief The bench log's INA3221 columns with SENSE_MAP in force (log_cols.h):
+ *         a group per watched target, named after it, FAST's first, at most
+ *         three; written from bench_state_t.chw on the row of its window, and
+ *         read back by the reader, which groups them as INA3221.
  *
  * SPDX-License-Identifier: MIT
  */

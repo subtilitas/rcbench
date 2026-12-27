@@ -1,7 +1,8 @@
-/*
- * The registry of programmers (prog_registry.h): the table as it ships,
- * its checks, a row's state and reason, the list rules and the view, the
- * rules exercised on fake tables.
+/**
+ * @file
+ * @brief The registry of programmers (prog_registry.h): the table as it ships,
+ *         its checks, a row's state and reason, the list rules and the view,
+ *         the rules exercised on fake tables.
  *
  * SPDX-License-Identifier: MIT
  */

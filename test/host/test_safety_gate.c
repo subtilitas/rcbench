@@ -1,6 +1,7 @@
-/*
- * The IOmcu's decision to arm and the panel's answer to a link that
- * goes or comes, each on its own and then the two ends against each other.
+/**
+ * @file
+ * @brief The IOmcu's decision to arm and the panel's answer to a link that goes
+ *         or comes, each on its own and then the two ends against each other.
  *
  * The second half is a model of both main loops around the real shared
  * code -- link_dev.c, link_control.c, safety_gate.c, heartbeat.c, arming.c

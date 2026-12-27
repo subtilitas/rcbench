@@ -1,7 +1,8 @@
-/*
- * The sensor bus's sampling schedule (sense_sched.h), against the modelled
- * INA228 and INA3221 of fake_ina.h and a clock the suite moves 1ms a
- * tick.
+/**
+ * @file
+ * @brief The sensor bus's sampling schedule (sense_sched.h), against the
+ *         modelled INA228 and INA3221 of fake_ina.h and a clock the suite moves
+ *         1ms a tick.
  *
  * Under test: the read rates, counted at the parts -- CH1 1000Hz, the
  * INA228's current and voltage 500Hz each, the rest 50Hz or 25Hz, CH2

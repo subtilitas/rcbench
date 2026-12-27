@@ -103,6 +103,11 @@ function optionSets(): Options[] {
   return sets as unknown as Options[];
 }
 
+/**
+ * The rules of the picture folder: at most PICTURES_MAX pictures apply to one set of options, each
+ * picture has a kind, a file name, an alt text in both languages and a size, each file exists and
+ * is of the size the record says, and no file of the folder is unused.
+ */
 export function checkPictures(c: Catalogue, folder: PictureFolder): Finding[] {
   const out: Finding[] = [];
   const named = new Set<string>();

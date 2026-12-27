@@ -1,11 +1,15 @@
-/*
- * The Hitec programmer's chain of custody (hitec_prog.c read_done(),
- * hitec_prog_file.c hpf_read_done()) on the whole loopback of
- * hitec_prog_rig.h: a D series read is of the servo read before it while
- * every writable register is as that read found it, or, after a write left
- * unverified, while the record's verdict is SAME, DONE or MIX.  Otherwise
- * the read is another servo's: it becomes the session's backup, its first
- * write saves a backup file of its own, and the message says so.
+/**
+ * @file
+ * @brief The Hitec programmer's chain of custody (hitec_prog.c read_done(),
+ *         hitec_prog_file.c hpf_read_done()) on the whole loopback of
+ *         hitec_prog_rig.h: a D series read is of the servo read before it
+ *         while every writable register is as that read found it, or, after a
+ *         write left unverified, while the record's verdict is SAME, DONE or
+ *         MIX.
+ *
+ * Otherwise the read is another servo's: it becomes the session's backup, its
+ * first write saves a backup file of its own, and the message says so.
+ *
  *
  *  - a swap mid-session to a D485HW with other values, and to one with the
  *    values of the last read (not told apart);

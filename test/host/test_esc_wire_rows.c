@@ -1,7 +1,9 @@
-/*
- * The ESC signal-wire session's rows against the maps: every field of every layout
- * that is written in one tab and only one, every tab within its 12 rows, a help line
- * for every row in both languages, and the fit of the controls above the alert band.
+/**
+ * @file
+ * @brief The ESC signal-wire session's rows against the maps: every field of
+ *         every layout that is written in one tab and only one, every tab
+ *         within its 12 rows, a help line for every row in both languages, and
+ *         the fit of the controls above the alert band.
  *
  * SPDX-License-Identifier: MIT
  */

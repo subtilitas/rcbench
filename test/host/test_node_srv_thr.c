@@ -1,8 +1,9 @@
-/*
- * A central's THROTTLE on the servo node (firmware/node/main/
- * node_srv_thr.c), with the policy's age and latch (node_srv_policy.c),
- * the frame's flag and the dispatch (node_srv_frame.c), and the channel
- * commands' rule for throttles (node_srv_win.c).
+/**
+ * @file
+ * @brief A central's THROTTLE on the servo node (firmware/node/main/
+ *         node_srv_thr.c), with the policy's age and latch (node_srv_policy.c),
+ *         the frame's flag and the dispatch (node_srv_frame.c), and the channel
+ *         commands' rule for throttles (node_srv_win.c).
  *
  * The failures this is about: a throttle kept at 150ms or cut at 149ms; a
  * radio gap of 150 to 299ms that cuts the motor and then restores the old

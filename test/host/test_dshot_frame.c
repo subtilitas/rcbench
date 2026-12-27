@@ -1,5 +1,6 @@
-/*
- * The outbound DShot frame, and the map from travel onto it.
+/**
+ * @file
+ * @brief The outbound DShot frame, and the map from travel onto it.
  *
  * The failures under test are the three that are silent on a wire: a checksum
  * that agrees with a shifted copy of the payload, a throttle map that walks

@@ -1,7 +1,8 @@
-/*
- * Several bleuart machines on one host stack through the hub of
- * protocols/bleuart (bleuart_hub.c), each against its own scripted peer of
- * test/host/ble_sim.h.
+/**
+ * @file
+ * @brief Several bleuart machines on one host stack through the hub of
+ *         protocols/bleuart (bleuart_hub.c), each against its own scripted peer
+ *         of test/host/ble_sim.h.
  *
  * Under test: one client through the hub runs action for action as
  * without it; three clients come up, their connects serialised, the
@@ -24,6 +25,9 @@
  * 200ms after the slot freed, and a hurried bind beside two absent peers
  * connecting within 20ms of the running attempt's end.  The queue's
  * fairness is test_bleuart_fair.c's.
+ *
+ * The slot's limits are 7000ms and 12000ms and the cancel's 2000ms, each held
+ * at the limit and 1ms before it.
  *
  * SPDX-License-Identifier: MIT
  */

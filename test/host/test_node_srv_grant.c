@@ -1,8 +1,9 @@
-/*
- * The servo node's run grant (firmware/node/main/servo/node_srv_grant.c) with
- * its card (node_srv_ask.c) and policy (node_srv_policy.c): one 2s hold on
- * the RUN card arms a LIMIT RUN or RUDDER AUTO on a node port for its
- * whole run.
+/**
+ * @file
+ * @brief The servo node's run grant (firmware/node/main/servo/node_srv_grant.c)
+ *         with its card (node_srv_ask.c) and policy (node_srv_policy.c): one 2s
+ *         hold on the RUN card arms a LIMIT RUN or RUDDER AUTO on a node port
+ *         for its whole run.
  *
  * The failures this is about: a run's second ARM that asks the card again;
  * a grant that outlives the run's end, a STOP, a latch, the link, the

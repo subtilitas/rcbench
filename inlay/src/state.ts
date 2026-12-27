@@ -6,6 +6,10 @@ import { CATALOGUE, CLEARANCE, type FreeKind, find, isFree } from './catalogue.t
 import { FINGER, defaultAngles, rayExit, withHoles } from './fingers.ts';
 import { type Poly, type Pt, circle, place, rectangle } from './geom.ts';
 
+/**
+ * The ranges of the inputs in mm: the box, the floor, the wall, the size of a free shape, the
+ * finger hole diameter, the height of a free shape and a pocket's depth.
+ */
 export const LIMITS = {
   box: [50, 1000],
   floor: [1, 20],
@@ -15,8 +19,13 @@ export const LIMITS = {
   freeHeight: [1, 300],
   depth: [1, 1000],
 } as const;
+/** The most elements a design holds; a link with more is cut at this number. */
 export const MAX_ELEMENTS = 40;
 
+/**
+ * An element of the design: its kind, its place (null while it waits in the tray), its rotation,
+ * its depth, the size of a free shape and its finger holes.
+ */
 export interface Elem {
   uid: number;
   kind: string;
@@ -37,6 +46,10 @@ export interface Elem {
   fa: [number | null, number | null];
 }
 
+/**
+ * The design: the box's inner size, the least floor and wall in mm, the elements and whether the
+ * arrange screen is open.
+ */
 export interface State {
   w: number;
   l: number;
@@ -48,6 +61,7 @@ export interface State {
   arrange: boolean;
 }
 
+/** Limits `v` to the range `[lo, hi]`. */
 export const clamp = (v: number, [lo, hi]: readonly [number, number] | readonly number[]): number =>
   Math.min(hi as number, Math.max(lo as number, v));
 
@@ -56,10 +70,15 @@ const FREE_DEFAULT: Record<FreeKind, { w: number; l: number; h: number }> = {
   circle: { w: 40, l: 40, h: 20 },
 };
 
+/** The design of a new visit: a box of 300 x 200 x 60mm, floor and wall 3mm, no element. */
 export function defaultState(): State {
   return { w: 300, l: 200, h: 60, floor: 3, wall: 3, elems: [], arrange: false };
 }
 
+/**
+ * A new element of `kind` with the uid `uid`: in the tray, not turned, as deep as the device, with
+ * the default size of a free shape and the default finger holes.
+ */
 export function newElem(uid: number, kind: string): Elem {
   const d = isFree(kind) ? FREE_DEFAULT[kind] : { w: 0, l: 0, h: 0 };
   return { uid, kind, x: null, y: null, rot: 0, depth: null, ...d, fc: FINGER.count, fd: FINGER.dia, fa: [null, null] };
@@ -102,6 +121,10 @@ export function outlineOf(e: Elem): Poly {
   return out;
 }
 
+/**
+ * The height of the device in mm: the size set for a free shape, the catalogue's for a device; 0
+ * for an unknown kind.
+ */
 export const heightOf = (e: Elem): number => (isFree(e.kind) ? e.h : (find(e.kind)?.height ?? 0));
 
 /** The pocket's depth: the set one, else the device's height; at most the slab less the floor. */
@@ -110,6 +133,7 @@ export function depthOf(s: Pick<State, 'h' | 'floor'>, e: Elem): number {
   return Math.max(Math.min(e.depth ?? heightOf(e), max), Math.min(LIMITS.depth[0], max));
 }
 
+/** The deepest a pocket goes in mm: the slab's height less the floor. */
 export const maxDepth = (s: Pick<State, 'h' | 'floor'>): number => s.h - s.floor;
 
 /** The outline in the box's plan; the outline at the origin while the element is in the tray. */
@@ -118,6 +142,7 @@ export const placedOutline = (e: Elem): Poly => place(outlineOf(e), e.x ?? 0, e.
 /** The finger holes' centers in the plan, for the drawing. */
 export const placedHoles = (e: Elem, x: number, y: number): Pt[] => place(fingerCenters(e), x, y, e.rot);
 
+/** Tells whether the element has a place in the box and is not in the tray. */
 export const inBox = (e: Elem): boolean => e.x !== null && e.y !== null;
 
 // --- text form -----------------------------------------------------------
@@ -143,14 +168,14 @@ const num = (t: string | undefined): number | null => {
 };
 
 /** The names of kinds that left the catalogue, in English and German. A dropped kind outside this table shows as its id. */
-const RETIRED: Readonly<Record<string, readonly [string, string]>> = { c6147: ['C6-1.47 node', 'C6-1.47-Node'] };
+const RETIRED: Readonly<Record<string, readonly [string, string]>> = { c6147: ['C6-1.47 node', 'C6-1.47-Modul'] };
 
 /** The name of a dropped kind in a language, for the notice. */
 export function droppedName(kind: string, lang: 'en' | 'de'): string {
   return RETIRED[kind]?.[lang === 'de' ? 1 : 0] ?? kind.slice(0, 40);
 }
 
-/** A decoded design and the kinds of the elements the text named that the catalogue no longer holds, one entry per element. */
+/** A decoded design and the kinds of the elements the text named that the catalogue does not hold, one entry per element. */
 export interface Decoded { state: State; dropped: string[] }
 
 /** The design from the hash's text, or null when it holds no box. Values are clamped, unknown elements dropped. */
@@ -158,7 +183,7 @@ export function decode(text: string): State | null {
   return decodeDesign(text)?.state ?? null;
 }
 
-/** `decode` with the kinds it dropped because the catalogue no longer holds them. Elements past the limit are not listed. */
+/** `decode` with the kinds it dropped because the catalogue does not hold them. Elements past the limit are not listed. */
 export function decodeDesign(text: string): Decoded | null {
   const params = new Map<string, string>();
   for (const part of text.replace(/^#/, '').split('&')) {
@@ -207,6 +232,7 @@ export function decodeDesign(text: string): Decoded | null {
   return { state: s, dropped };
 }
 
+/** Every kind a design may hold: the catalogue ids and the two free shapes. */
 export const KINDS: readonly string[] = [...CATALOGUE.elements.map((e) => e.id), 'rect', 'circle'];
 
 /** Set how many elements of a kind the design holds: new ones wait in the tray, removed ones are the tray's first, then the last added. */

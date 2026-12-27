@@ -1,7 +1,8 @@
-/*
- * The workbench pieces every device screen shares: the task strip under
- * the band (ui_workbench) and the output card's TARGET row
- * (ui_target_row).
+/**
+ * @file
+ * @brief The workbench pieces every device screen shares: the task strip under
+ *         the band (ui_workbench) and the output card's TARGET row
+ *         (ui_target_row).
  *
  * SPDX-License-Identifier: MIT
  */

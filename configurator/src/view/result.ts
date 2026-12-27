@@ -25,6 +25,7 @@ import { picture as wiringPicture } from '../diagram/picture.ts';
 /** View of the wiring: the picture of the parts, or the schematic. */
 export type Mode = 'pic' | 'sch';
 
+/** A message above the result: an error or a note, with its text. */
 export type Notice = { kind: 'err' | 'note'; text: string };
 
 const KIND: Record<Check['kind'], Key> = { measure: 'kM', unknown: 'kU', note: 'kN' };
@@ -252,6 +253,10 @@ function order(view: View): string {
   return h;
 }
 
+/**
+ * The markup of the result: parts, wires, checks and the picture in the mode, with the notices and
+ * the link.
+ */
 export function result(view: View, url: string, notices: Notice[], mode: Mode = 'pic'): string {
   const { lang, catalogue } = view;
   return head(lang, url, notices)

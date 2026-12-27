@@ -1,8 +1,9 @@
-/*
- * The servo programmers' frame (sprog_draw.c): the flow of the rows, the
- * head, the notes and their pager, the lists of 2 to 7 entries, the files
- * list, the rows' controls and the hold page, on the fake brand of
- * sprog_rig.h.
+/**
+ * @file
+ * @brief The servo programmers' frame (sprog_draw.c): the flow of the rows, the
+ *         head, the notes and their pager, the lists of 2 to 7 entries, the
+ *         files list, the rows' controls and the hold page, on the fake brand
+ *         of sprog_rig.h.
  *
  * On SERVO's left card, 620x428 at x 8, y 68: rows at y 132 + 56 x n,
  * column 0 at x 18 and column 1 at x 323, 295px wide; the notes from 8px

@@ -6,6 +6,10 @@
 
 import { type Poly, type Pt, area, bounds, inside, snap } from './geom.ts';
 
+/**
+ * The finger holes of an element: the number a new element gets, their diameter in mm and its
+ * limits, and the segments of a hole's disc.
+ */
 export const FINGER = {
   /** The holes a new element gets. */
   count: 2,

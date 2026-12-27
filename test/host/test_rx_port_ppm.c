@@ -1,8 +1,9 @@
-/*
- * The RX_CTL page on bus 7, the PPM (pulse-position modulation) sum signal
- * (LINK_RX_BUS_PPM, since 4.57): OPEN and REFORMAT take it, the registers
- * that count UART faults read 0, and the line's edges, 2 bytes each, reach
- * RX_DATA as records of whole edges.
+/**
+ * @file
+ * @brief The RX_CTL page on bus 7, the PPM (pulse-position modulation) sum
+ *         signal (LINK_RX_BUS_PPM, since 4.57): OPEN and REFORMAT take it, the
+ *         registers that count UART faults read 0, and the line's edges, 2
+ *         bytes each, reach RX_DATA as records of whole edges.
  *
  * The line is a model of the receiver line's rings read by the real edge
  * reader (protocols/rxuart/rxu_edge.c): the test writes (level, stamp)

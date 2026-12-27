@@ -1,10 +1,14 @@
-/*
- * The batch port (link_batch_port(), shared/link/link_port.c): every frame
- * of one write or read in one call of the transport, the answers through
- * link_host_accept().  The far end is a link_dev with one 32-register page;
- * the same writes and reads go once over a frame-by-frame port and once
- * over the batch port, and the replies are compared.  The CAN path's own
- * suites (test_link_read_split, test_bind_link, ...) run unchanged.
+/**
+ * @file
+ * @brief The batch port (link_batch_port(), shared/link/link_port.c): every
+ *         frame of one write or read in one call of the transport, the answers
+ *         through link_host_accept().
+ *
+ * The far end is a link_dev with one 32-register page; the same writes and
+ * reads go once over a frame-by-frame port and once over the batch port, and
+ * the replies are compared.  The CAN path's own suites (test_link_read_split,
+ * test_bind_link, ...) run unchanged.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

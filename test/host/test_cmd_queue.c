@@ -1,6 +1,7 @@
-/*
- * The offer of a screen's command to the control task's queue
- * (shared/safety/cmd_queue.c).
+/**
+ * @file
+ * @brief The offer of a screen's command to the control task's queue
+ *         (shared/safety/cmd_queue.c).
  *
  * The failures this is about: a command thrown out of a full queue whose
  * sender waits for its answer for ever; one told as lost that the control

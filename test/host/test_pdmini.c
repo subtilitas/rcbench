@@ -1,5 +1,6 @@
-/*
- * The PD mini's codec and driver, against a modelled module.
+/**
+ * @file
+ * @brief The PD mini's codec and driver, against a modelled module.
  *
  * Under test: the CRC against every value the vendor's sheet prints; reply
  * framing; a driver that identifies the module before saying anything to

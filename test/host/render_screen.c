@@ -1,5 +1,6 @@
-/*
- * Renders any screen to a PPM (portable pixmap) on the host.
+/**
+ * @file
+ * @brief Renders any screen to a PPM (portable pixmap) on the host.
  *
  * The UI (user interface) is pure C over a gfx canvas, so the pixels produced
  * here are the pixels the panel shows: the same rasteriser, fonts, layout
@@ -46,6 +47,7 @@
 #include "ui_textkey.h"
 #include "upd_c6.h"
 #include "upd_dev.h"
+#include "upd_usb.h"
 #include "upd_prn.h"
 #include "upd_screen.h"
 #include "wifi_screen.h"
@@ -3186,6 +3188,7 @@ static void pose_upd(const char *view)
     v.budget_s = 30u;
     if (strcmp(view, "updates") == 0
         || strcmp(view, "updates-settings") == 0
+        || strncmp(view, "updates-usb", 11) == 0
         || strcmp(view, "updates-single") == 0) {
         v.phase = UPD_PH_IDLE;
     } else if (strcmp(view, "updates-checking") == 0) {
@@ -3463,6 +3466,29 @@ static void pose_upd(const char *view)
     }
     for (int i = 0; i < UPD_DEV_COUNT; ++i) {
         upd_dev_set((upd_dev_id_t)i, &dv[i]);
+    }
+    /* The servo node and the angle node: no row unless bound.
+     * updates-usb both bound and linked, the servo node a servo node(9x) on
+     * 0.24.1 and the angle node on 0.24.0; updates-usb-silent both bound
+     * and not linked: no version, the servo node's board not read;
+     * updates-usb-angle the angle node alone. */
+    upd_usb_view_t uv[UPD_USB_COUNT];
+    memset(uv, 0, sizeof(uv));
+    if (strcmp(view, "updates-usb") == 0) {
+        uv[UPD_USB_SERVO] = (upd_usb_view_t){
+            .bound = true, .known = true, .board = UPD_USB_BOARD_9X,
+            .running = { 0u, 24u, 1u, 0u } };
+        uv[UPD_USB_ANGLE] = (upd_usb_view_t){
+            .bound = true, .known = true, .running = { 0u, 24u, 0u, 0u } };
+    } else if (strcmp(view, "updates-usb-silent") == 0) {
+        uv[UPD_USB_SERVO].bound = true;
+        uv[UPD_USB_ANGLE].bound = true;
+    } else if (strcmp(view, "updates-usb-angle") == 0) {
+        uv[UPD_USB_ANGLE] = (upd_usb_view_t){
+            .bound = true, .known = true, .running = { 0u, 24u, 0u, 0u } };
+    }
+    for (int i = 0; i < UPD_USB_COUNT; ++i) {
+        upd_usb_set((upd_usb_id_t)i, &uv[i]);
     }
     /* PRINTER FILES: the release's files fetched once, one written. */
     upd_prn_view_t pv = { .rel = dv[UPD_DEV_DIAL].carried };

@@ -1,8 +1,10 @@
-/*
- * Several injected contacts beside the glass's (touch_merge.h): their track
- * ids, the five GT911 slots the two sources share, a finger and an injected
- * contact on the same pixel, the order they lift in, the injected contact
- * cut for a finger on the glass, and the band's 60px rows.
+/**
+ * @file
+ * @brief Several injected contacts beside the glass's (touch_merge.h): their
+ *         track ids, the five GT911 slots the two sources share, a finger and
+ *         an injected contact on the same pixel, the order they lift in, the
+ *         injected contact cut for a finger on the glass, and the band's 60px
+ *         rows.
  *
  * The path is touch.c's: each source mapped with its own map, merged,
  * cropped to the UI's 1024 x 600, through the tracker, the cut UPs marked

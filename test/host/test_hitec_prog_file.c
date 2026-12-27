@@ -1,6 +1,8 @@
-/*
- * The Hitec programmer's files and backups (shared/bench/hitec_prog_file.c)
- * on the whole loopback of hitec_prog_rig.h:
+/**
+ * @file
+ * @brief The Hitec programmer's files and backups
+ *         (shared/bench/hitec_prog_file.c) on the whole loopback of
+ *         hitec_prog_rig.h:
  *
  *  - the backup file before the first write that sends a step: saved
  *    first, once a session; a card that is full, write protected, failing,

@@ -1,5 +1,6 @@
-/*
- * Receiving a panel image over the Wi-Fi page into memory.
+/**
+ * @file
+ * @brief Receiving a panel image over the Wi-Fi page into memory.
  *
  * The failure under test is an image that waits for the operator and
  * should not: one larger than the slot, one that arrived in part because

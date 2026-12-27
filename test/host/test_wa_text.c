@@ -1,5 +1,6 @@
-/*
- * The text the Wi-Fi page reads from a browser and writes back.
+/**
+ * @file
+ * @brief The text the Wi-Fi page reads from a browser and writes back.
  *
  * The failure under test is a download path that leaves the card: "..",
  * written or percent-encoded, an absolute path, a backslash, an encoded

@@ -42,6 +42,9 @@
 #include "upd_wizard.h"
 
 /** @name The step list, in the body
+ *  The values are those of the six steps alone.  With a bound servo node or
+ *  angle node the list holds a row more for each (upd_usb.h) and the rows
+ *  stand closer: upd_wiz_row_pitch() and upd_wiz_row_h().
  *  @{ */
 #define UPD_WIZ_ROW_X     16   /**< the rows' left edge: CHECK's          */
 #define UPD_WIZ_ROW_W     460  /**< their width: CHECK's                   */
@@ -54,6 +57,10 @@
 #define UPD_WIZ_VER_X     230  /**< the version's left edge                */
 #define UPD_WIZ_VER_W     80   /**< its least width, beside the widest tag */
 #define UPD_WIZ_TAG_W     150  /**< the tag's width, right-aligned 8px in */
+/** @brief The height the rows share, from the first row's top to 8px under
+ *         the last one's foot, px: 356.  A row of n takes pitch =
+ *         UPD_WIZ_ROWS_AREA / n, at most UPD_WIZ_ROW_PITCH. */
+#define UPD_WIZ_ROWS_AREA 356
 /** @} */
 
 /** @name The card and its controls, in the body
@@ -142,7 +149,22 @@ bool upd_wiz_tick(float dt_s);
  */
 bool upd_wiz_render(gfx_canvas_t *c);
 
-/** @brief A step's row. @param i the step @return its rectangle */
+/** @brief The rows of the list: the steps and the rows of the bound servo
+ *         node and angle node.
+ *  @return UPD_WIZ_STEPS to UPD_WIZ_STEPS + UPD_USB_COUNT */
+unsigned upd_wiz_rows(void);
+
+/** @brief From one row's top to the next's, px: UPD_WIZ_ROW_PITCH (56) with
+ *         six rows, 50 with seven, 44 with eight.
+ *  @return the pitch */
+int upd_wiz_row_pitch(void);
+
+/** @brief A row's height, px: the pitch less 8.
+ *  @return the height */
+int upd_wiz_row_h(void);
+
+/** @brief A row. @param i the row: a step, or UPD_WIZ_STEPS and on a node's
+ *         row @return its rectangle */
 gfx_rect_t upd_wiz_row_rect(unsigned i);
 
 /** @brief The card. @return its rectangle */

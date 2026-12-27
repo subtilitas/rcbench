@@ -1,5 +1,6 @@
-/*
- * The panel's rule for an error: every output off and the bench SAFE.
+/**
+ * @file
+ * @brief The panel's rule for an error: every output off and the bench SAFE.
  *
  * Under test: error_stop() for each of the 16 states of its four inputs --
  * the disarm only for a bench ARMED or on its way; with an IOmcu of link

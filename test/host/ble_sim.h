@@ -1,6 +1,7 @@
-/*
- * A scripted BLE peer and host stack for the suites that test
- * protocols/bleuart.
+/**
+ * @file
+ * @brief A scripted BLE peer and host stack for the suites that test
+ *         protocols/bleuart.
  *
  * The sim plays the host stack and the sensor at once: it takes the core's
  * actions and answers with the events NimBLE's callbacks would give.  It

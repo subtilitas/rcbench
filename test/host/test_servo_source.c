@@ -1,8 +1,9 @@
-/*
- * Which meter measures the servo rail (servo_source.h): the conditions on
- * their own, against facts written by hand, and through the whole chain of
- * sense_chain.h -- the modelled INA3221, the IOmcu's schedule and
- * pages, and the panel's sense_link.
+/**
+ * @file
+ * @brief Which meter measures the servo rail (servo_source.h): the conditions
+ *         on their own, against facts written by hand, and through the whole
+ *         chain of sense_chain.h: the modelled INA3221, the IOmcu's schedule
+ *         and pages, and the panel's sense_link.
  *
  * Under test: the INA3221 the meter only while every condition holds and
  * has held for 1000ms, at 999, 1000 and 1001ms; each of the conditions 1

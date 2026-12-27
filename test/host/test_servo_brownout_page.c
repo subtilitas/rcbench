@@ -1,9 +1,11 @@
-/*
- * The brown-out walk's rows on TEST's SETTINGS list (servo_test_list.c):
- * the BROWN-OUT heading and its line, the walk a run takes on the supply
- * in force; its three rows -- BROWN-OUT on or off, LOWEST VOLTAGE and
- * STEP -- with the keypads' bounds; the settings kept over a restart; and
- * a run started from the screen that walks what they say.
+/**
+ * @file
+ * @brief The brown-out walk's rows on TEST's SETTINGS list
+ *        (servo_test_list.c): the BROWN-OUT heading and its line, the walk a
+ *        run takes on the supply in force; its three rows (BROWN-OUT on or
+ *        off, LOWEST VOLTAGE and STEP) with the keypads' bounds; the settings
+ *        kept over a restart; and a run started from the screen that walks
+ *        what they say.
  *
  * The screen and its fixtures are servo_rig.h, the bench
  * servo_bench_rig.h.

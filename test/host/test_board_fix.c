@@ -1,7 +1,8 @@
-/*
- * A board with soldered pins: the rbmod carrier (shared/outputs/
- * out_board_rbmod.c, board_fix.c) and the IOmcu image a panel offers it
- * (shared/fwupdate fw_coproc_image()).
+/**
+ * @file
+ * @brief A board with soldered pins: the rbmod carrier (shared/outputs/
+ *         out_board_rbmod.c, board_fix.c) and the IOmcu image a panel offers it
+ *         (shared/fwupdate fw_coproc_image()).
  *
  * Under test: the carrier's catalogue against its role table (every role
  * pin free, every other pin reserved and named, PROGP04 on GP15 and GP26

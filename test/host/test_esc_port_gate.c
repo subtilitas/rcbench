@@ -1,9 +1,14 @@
-/*
- * The ESC_WIRE page with the safety gate and PROG_SUPPLY beside it: an ARM asked
- * during the hold is refused and none arms the bank at the CLOSE, a new ARM after
- * it works, and an error switches PROG_SUPPLY off, whose ON the hold refuses.  The
- * calls are the ones firmware/iomcu/src makes: control_write(), esc_hw_give(),
- * esc_hw_others_off(), ports_tell_supply(), ports_hold_follow().
+/**
+ * @file
+ * @brief The ESC_WIRE page with the safety gate and PROG_SUPPLY beside it: an
+ *         ARM asked during the hold is refused and none arms the bank at the
+ *         CLOSE, a new ARM after it works, and an error switches PROG_SUPPLY
+ *         off, whose ON the hold refuses.
+ *
+ * The calls are the ones firmware/iomcu/src makes: control_write(),
+ * esc_hw_give(), esc_hw_others_off(), ports_tell_supply(),
+ * ports_hold_follow().
+ *
  *
  * SPDX-License-Identifier: MIT
  */

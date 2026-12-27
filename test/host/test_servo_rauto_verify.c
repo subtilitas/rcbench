@@ -1,6 +1,7 @@
-/*
- * AUTO end points (servo_rudder_auto.h): the verify pass after
- * programming.
+/**
+ * @file
+ * @brief AUTO end points (servo_rudder_auto.h): the verify pass after
+ *         programming.
  *
  * Under test: a programmed run measures 1000us, 2000us and PULSE CENTER
  * once more and passes with all three within; an end that moves after the

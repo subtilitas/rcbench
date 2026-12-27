@@ -1,6 +1,7 @@
-/*
- * What the analyser decides: which state word it shows, and that a failsafe
- * frame is never presented as if it were live.
+/**
+ * @file
+ * @brief What the analyser decides: which state word it shows, and that a
+ *         failsafe frame is never presented as if it were live.
  *
  * SPDX-License-Identifier: MIT
  */

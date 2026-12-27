@@ -1,10 +1,14 @@
-/*
- * The drawing of every type at every combination of its counts
- * (plane_art.h): each position has a place, no two dots are closer than a
- * tap target, no label lies on a dot or on another label, everything is
- * inside the drawing and clear of the button in its corner, and every label
- * and name fits in English and German.  All through the screen as well: the
- * controls of a page overlap nowhere and are 48px or more.
+/**
+ * @file
+ * @brief The drawing of every type at every combination of its counts
+ *         (plane_art.h): each position has a place, no two dots are closer than
+ *         a tap target, no label lies on a dot or on another label, everything
+ *         is inside the drawing and clear of the button in its corner, and
+ *         every label and name fits in English and German.
+ *
+ * All through the screen as well: the controls of a page overlap nowhere and
+ * are 48px or more.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

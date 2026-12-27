@@ -1,8 +1,9 @@
-/*
- * A binding on the link: the panel's write and read sequences
- * (shared/outputs/bind_link.c, shared/link/link_port.c) against the
- * IOmcu's page rules and its prepared pages (shared/outputs/
- * outputs_pages.c, out_stage.c), over a modelled bus.
+/**
+ * @file
+ * @brief A binding on the link: the panel's write and read sequences
+ *         (shared/outputs/bind_link.c, shared/link/link_port.c) against the
+ *         IOmcu's page rules and its prepared pages (shared/outputs/
+ *         outputs_pages.c, out_stage.c), over a modelled bus.
  *
  * The model is the part of the bench the defect lives in.  The IOmcu's
  * CAN (Controller Area Network) controller holds 2 received frames and is

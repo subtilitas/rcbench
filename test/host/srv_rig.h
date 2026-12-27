@@ -1,10 +1,14 @@
-/*
- * The scripted host stack and servo node that test_srv_node and
- * test_srv_node_win drive srv_node.h with: the node's service and
- * characteristics, its INFO, its answers to CONTROL writes, its frames and
- * STATUS, and, with stream_ms set, its RCNODE_T_SRV_WIN every stream_ms in
- * 40-byte slices echoing the last KAT's clock.  old_node makes it one
- * built before the stream: operations 0x19 to 0x1E refused by their op.
+/**
+ * @file
+ * @brief The scripted host stack and servo node that test_srv_node and
+ *         test_srv_node_win drive srv_node.h with: the node's service and
+ *         characteristics, its INFO, its answers to CONTROL writes, its frames
+ *         and STATUS, and, with stream_ms set, its RCNODE_T_SRV_WIN every
+ *         stream_ms in 40-byte slices echoing the last KAT's clock.
+ *
+ * old_node makes it one built before the stream: operations 0x19 to 0x1E
+ * refused by their op.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

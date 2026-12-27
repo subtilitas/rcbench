@@ -241,6 +241,9 @@ class Rewriter:
 
         A `*.cmake` file is included, so its paths can also be relative to
         a folder above it.
+
+        Returns:
+            The rewritten text.
         """
         here = posixpath.dirname(path)
         folders = self._folders(here, text)
@@ -306,6 +309,9 @@ class Rewriter:
             rx: _LINK or _INCLUDE.
             path: The file's path before the move.
             text: Its text.
+
+        Returns:
+            The rewritten text.
         """
         here = posixpath.dirname(path)
         there = posixpath.dirname(self.moves.get(path, path))
@@ -369,6 +375,9 @@ def changed_lines(old: str, new: str) -> int:
     Args:
         old: The text before.
         new: The text after.
+
+    Returns:
+        The number of lines changed.
     """
     a, b = old.splitlines(), new.splitlines()
     if len(a) == len(b):
@@ -384,6 +393,9 @@ def apply(moves: dict[str, str], dry: bool) -> int:
     Args:
         moves: The table.
         dry: Change nothing.
+
+    Returns:
+        The exit status, 0.
     """
     if not dry and git("status", "--porcelain", "-uno"):
         die("the working tree has changes: commit them first, --check "
@@ -443,6 +455,10 @@ def check(moves: dict[str, str], base: str, hand_file: str | None) -> int:
         moves: The table.
         base: The commit before the move.
         hand_file: The list of files changed by hand, or None.
+
+    Returns:
+        The exit status: 1 when the tree differs from BASE moved by the table,
+        else 0.
     """
     hand = {}
     if hand_file:
@@ -507,6 +523,9 @@ def hashes(moves: dict[str, str], tree: str) -> dict[str, str]:
     Args:
         moves: The table; a moved source's object is matched by its name.
         tree: The build tree, or a file --hashes wrote.
+
+    Returns:
+        The SHA-256 of each object, by its key.
     """
     if os.path.isfile(tree):
         return dict(line.rstrip("\n").split("\t")
@@ -549,6 +568,10 @@ def objects(moves: dict[str, str], a: str, b: str) -> int:
         moves: The table.
         a: The build before the move, a tree or a hash file.
         b: The build after it.
+
+    Returns:
+        The exit status: 1 when an object is only in one build or differs, else
+        0.
     """
     old, new = hashes(moves, a), hashes(moves, b)
     bad = [f"{k}: only before" for k in sorted(old.keys() - new.keys())]
@@ -603,6 +626,9 @@ def left(moves: dict[str, str]) -> int:
 
     Args:
         moves: The table.
+
+    Returns:
+        The exit status, 0.
     """
     folders = {posixpath.dirname(p) for p in moves}
     news = {posixpath.dirname(p) for p in moves.values()} - folders

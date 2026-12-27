@@ -1,6 +1,8 @@
-/*
- * What the balance screen decides: both panes draw, the tabs switch them,
- * the blade arithmetic, and no line of guidance runs off its card.
+/**
+ * @file
+ * @brief What the balance screen decides: both panes draw, the tabs switch
+ *         them, the blade arithmetic, and no line of guidance runs off its
+ *         card.
  *
  * SPDX-License-Identifier: MIT
  */

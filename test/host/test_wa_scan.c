@@ -1,5 +1,6 @@
-/*
- * The home network scan: its list, and the scan session under it.
+/**
+ * @file
+ * @brief The home network scan: its list, and the scan session under it.
  *
  * The failures under test: an open, hidden or repeated network on the list;
  * a full list that drops a stronger network for a weaker one; a second or a

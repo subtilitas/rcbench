@@ -1,6 +1,8 @@
-/*
- * The second read before a Hitec write's plan (shared/bench/hitec_prog_write.c)
- * on the whole loopback of hitec_prog_rig.h:
+/**
+ * @file
+ * @brief The second read before a Hitec write's plan
+ *         (shared/bench/hitec_prog_write.c) on the whole loopback of
+ *         hitec_prog_rig.h:
  *
  *  - the reads agree: the write plans and goes on, after a second read of
  *    cells 0x00 to 0x23 (classic), of the factory block as well for FACTORY

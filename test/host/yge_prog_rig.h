@@ -1,7 +1,8 @@
-/*
- * The model of programming for YGE ESCs (yge_prog.c) on the panel's half of
- * the pages (yge_link_rig.h): the control task's handling of a command, the
- * feed it publishes, and a session connected and read.
+/**
+ * @file
+ * @brief The model of programming for YGE ESCs (yge_prog.c) on the panel's half
+ *         of the pages (yge_link_rig.h): the control task's handling of a
+ *         command, the feed it publishes, and a session connected and read.
  *
  * For test_yge_prog.c and test_yge_prog_ends.c.
  *

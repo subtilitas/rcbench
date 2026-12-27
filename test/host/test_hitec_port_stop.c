@@ -1,9 +1,13 @@
-/*
- * The HITEC page's stops and supply (shared/outputs/hitec_port.c): a stop
- * in each state and what it blocks until CLEAR, an unsafe bench, CLOSE, the
- * POWER cycle with its 4800 to 6000mV bounds, a supply that does not read
- * off or refuses the ON, the 10s abort, and each timer across the wrap of
- * the millisecond clock.  The rig is hitec_port_rig.h.
+/**
+ * @file
+ * @brief The HITEC page's stops and supply (shared/outputs/hitec_port.c): a
+ *         stop in each state and what it blocks until CLEAR, an unsafe bench,
+ *         CLOSE, the POWER cycle with its 4800 to 6000mV bounds, a supply that
+ *         does not read off or refuses the ON, the 10s abort, and each timer
+ *         across the wrap of the millisecond clock.
+ *
+ * The rig is hitec_port_rig.h.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

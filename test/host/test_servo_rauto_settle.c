@@ -1,7 +1,8 @@
-/*
- * AUTO end points (servo_rudder_auto.h) on an IMU that creeps after each
- * step, as the BWT901CL in 6-AXIS did on the bench of 2026-11-17
- * (RUDDR044, IMU filter 1, 100Hz): the settle rule of servo_settle.h.
+/**
+ * @file
+ * @brief AUTO end points (servo_rudder_auto.h) on an IMU that creeps after each
+ *         step, as the BWT901CL in 6-AXIS did on the bench of 2026-11-17
+ *         (RUDDR044, IMU filter 1, 100Hz): the settle rule of servo_settle.h.
  *
  * The sensor: after the surface of servo_rauto_rig.h arrives, the IMU
  * reads the surface plus an error along the step's direction that follows

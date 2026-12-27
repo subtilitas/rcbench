@@ -1,5 +1,6 @@
-/*
- * Keeping a board's drawing in the panel's flash.
+/**
+ * @file
+ * @brief Keeping a board's drawing in the panel's flash.
  *
  * The failure under test is a drawing that survives a write it should not
  * have survived, or one shown for an IOmcu that serves another.  What

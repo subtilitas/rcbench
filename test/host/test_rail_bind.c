@@ -1,12 +1,13 @@
-/*
- * Binding writes beside a programming session on the servo node's
- * common rail (shared/outputs/rail_bind.c, pass_page.c), wired as
- * firmware/iomcu/src/iomcu_pages.c and iomcu_pass.c wire them: the lock is
- * rail_bind_lock() of the POWER page, whether a session is open and the
- * session's output, taken at each write; an OUTPUTS write is judged by
- * rail_bind_slots() of the pages before and after it, a PROG write by
- * rail_bind_prog() of the ports before and after it (prog_port_revert()
- * on a refusal), a PASS write by pass_ctx_t.locked.
+/**
+ * @file
+ * @brief Binding writes beside a programming session on the servo node's common
+ *         rail (shared/outputs/rail_bind.c, pass_page.c), wired as
+ *         firmware/iomcu/src/iomcu_pages.c and iomcu_pass.c wire them: the lock
+ *         is rail_bind_lock() of the POWER page, whether a session is open and
+ *         the session's output, taken at each write; an OUTPUTS write is judged
+ *         by rail_bind_slots() of the pages before and after it, a PROG write
+ *         by rail_bind_prog() of the ports before and after it
+ *         (prog_port_revert() on a refusal), a PASS write by pass_ctx_t.locked.
  *
  * Under test, for each activation kind (a slot bound on an output, a
  * programming port given a function on an output, a port with a function

@@ -1,6 +1,7 @@
-/*
- * Renders real frames on the host so cachegrind can model the ESP32-S3's data
- * cache (64KiB, 8-way, 64-byte lines).
+/**
+ * @file
+ * @brief Renders real frames on the host so cachegrind can model the ESP32-S3's
+ *         data cache (64KiB, 8-way, 64-byte lines).
  *
  * On the board the framebuffer lives in PSRAM (pseudo-static random-access
  * memory) behind that cache, so every D1 (level-1 data cache) miss is a

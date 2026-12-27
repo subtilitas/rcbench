@@ -1,14 +1,18 @@
-/*
- * The way out of a servo node error, held to what the bench accepts next:
- * every error of the pair (bench_pair.c), taken as the panel's control task
- * takes it (error_sites_remote(), arming_stop()), refuses ARM until STOP is
- * pressed and then held for 2s.  follow() reads the steps out of the error's
- * text, in English and in German, and does them in the order they stand
- * there: the presses on STOP through stop_hold.c and stop_latch.c, ARM
- * through bench_pair.c.  A text is right when its last step is accepted.  A
- * refusal without an error latches nothing, and its text asks for ARM again.
- * The band's lines for the errors that are not the pair's, TEST's ends that
- * latch and a stop of the panel's own IOmcu are followed the same way.
+/**
+ * @file
+ * @brief The way out of a servo node error, held to what the bench accepts
+ *         next: every error of the pair (bench_pair.c), taken as the panel's
+ *         control task takes it (error_sites_remote(), arming_stop()), refuses
+ *         ARM until STOP is pressed and then held for 2s.
+ *
+ * follow() reads the steps out of the error's text, in English and in German,
+ * and does them in the order they stand there: the presses on STOP through
+ * stop_hold.c and stop_latch.c, ARM through bench_pair.c.  A text is right
+ * when its last step is accepted.  A refusal without an error latches nothing,
+ * and its text asks for ARM again. The band's lines for the errors that are
+ * not the pair's, TEST's ends that latch and a stop of the panel's own IOmcu
+ * are followed the same way.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

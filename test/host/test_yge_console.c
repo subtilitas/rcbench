@@ -1,8 +1,9 @@
-/*
- * The bench console's `yge` command, shared/outputs/yge_console.c, on the
- * YGE_PROG page: each operation reaches the page in the frame a panel sends,
- * ENTER carries the key, its limits hold, and no command of it writes to an
- * ESC.
+/**
+ * @file
+ * @brief The bench console's `yge` command, shared/outputs/yge_console.c, on
+ *         the YGE_PROG page: each operation reaches the page in the frame a
+ *         panel sends, ENTER carries the key, its limits hold, and no command
+ *         of it writes to an ESC.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,8 +1,12 @@
-/*
- * A modelled I2C bus under protocols/i2c_txq: a controller that finishes a
- * transaction a computed bus time after its start, the parts on the bus,
- * and the two lines with their pull-ups.  The suites drive the queue over
- * it on a clock they advance one microsecond at a time.
+/**
+ * @file
+ * @brief A modelled I2C bus under protocols/i2c_txq: a controller that finishes
+ *         a transaction a computed bus time after its start, the parts on the
+ *         bus, and the two lines with their pull-ups.
+ *
+ * The suites drive the queue over it on a clock they advance one microsecond
+ * at a time.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

@@ -6,6 +6,7 @@ import type { Text } from '../../contract.ts';
 import { tx } from '../i18n.ts';
 import type { View } from './chooser.ts';
 
+/** A stage of the build order: its title, the wire numbers and the parts without a wire. */
 export type OrderStage = {
   title: Text;
   /** Wire numbers of the stage, ascending. */

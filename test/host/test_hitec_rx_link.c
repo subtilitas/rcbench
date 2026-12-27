@@ -1,8 +1,9 @@
-/*
- * The panel's half of the Hitec receive mode (shared/bench/hitec_rx_link.c):
- * when SETUP's Hitec D receive is written to the HITEC page's register 23,
- * what each answer leaves, and what the row says, against an IOmcu of
- * 4.24 and of 4.23.
+/**
+ * @file
+ * @brief The panel's half of the Hitec receive mode
+ *         (shared/bench/hitec_rx_link.c): when SETUP's Hitec D receive is
+ *         written to the HITEC page's register 23, what each answer leaves, and
+ *         what the row says, against an IOmcu of 4.24 and of 4.23.
  *
  * SPDX-License-Identifier: MIT
  */

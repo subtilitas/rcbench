@@ -1,5 +1,6 @@
-/*
- * The page dispatcher: what the IOmcu answers, and what it refuses.
+/**
+ * @file
+ * @brief The page dispatcher: what the IOmcu answers, and what it refuses.
  *
  * The refusals are the interesting half.  Every one of them has to produce a
  * frame, because silence on this link already means "the IOmcu is not

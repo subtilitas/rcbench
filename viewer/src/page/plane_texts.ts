@@ -70,8 +70,11 @@ const P = {
   tol: ['tolerance {t}', 'Toleranz {t}'],
 } as const satisfies Record<string, Words>;
 
+/** The key of a sentence of the plane page. */
 export type PlaneKey = keyof typeof P;
+/** The key of a word of the panel that the plane page quotes. */
 export type WordKey = keyof typeof WORDS;
+/** The sentences of the plane page in English and German, for the tests. */
 export const PLANE_TEXTS = P;
 
 const at = (lang: Lang): 0 | 1 => (lang === 'de' ? 1 : 0);

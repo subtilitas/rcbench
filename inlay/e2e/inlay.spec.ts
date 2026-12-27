@@ -277,7 +277,7 @@ test('an element that left the catalogue is named once and the stored design sta
   const note = page.locator('#gone');
   await expect(note).toHaveText('1 element is no longer in the catalogue and was left out: C6-1.47 node');
   await page.locator('.lang button[data-lang="de"]').click();
-  await expect(note).toHaveText('1 Element ist nicht mehr im Katalog und wurde weggelassen: C6-1.47-Node');
+  await expect(note).toHaveText('1 Element ist nicht mehr im Katalog und wurde weggelassen: C6-1.47-Modul');
   expect(await page.evaluate(() => localStorage.getItem('rcbench-inlay'))).toBe(stored);
   await page.locator('#catalogue li button[data-d="1"]').first().click();
   await expect(note).toBeHidden();

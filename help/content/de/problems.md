@@ -723,6 +723,389 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Mehr:** [SENSORS: der Ausgangsencoder](https://github.com/subtilitas/rcbench/wiki/Screens-de#sensors-der-ausgangsencoder)
 
+## Servoprogrammierer
+
+### VERBINDEN im Hitec-Programmierer endet mit einer Zeile, oder ein Auslesen endet
+
+**Was du siehst:** eine Zeile auf der Seite HITEC nennt den IOmcu, den Port, STOP oder ein Protokoll, oder sagt, dass das Servo nicht antwortete, dass eine Antwort beschädigt war oder dass ein Schritt endete.
+
+**Warum:** die Firmware des IOmcu ist 0.21.1 oder neuer, der Port nennt einen Pin, und der Prüfstand ist SAFE ohne gesetzten STOP. Der IOmcu lehnt VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich aus beenden. Der Programmierer liest das Servo Register für Register: Ein Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP beendet den Schritt, und die Werte im Panel bleiben, wie sie vorher waren.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN oder ALLES AUSLESEN.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Dieser IOmcu kann noch kein Hitec-Servo programmieren: Aktualisiere ihn.` | Die Firmware des IOmcu ist älter als 0.21.1. Die zweite Zeile lautet `Aktualisiere den IOmcu auf Version 0.21.1 oder neuer.` |
+| `Der Port ist belegt: Beende KST, ESC, Empfänger, Ausgang oder Update, oder trenne einen BEC.` | Ein anderer Ausgang, eine Programmierung, der Empfänger oder ein Update belegt den Port, oder die Plusader eines BEC ist angeschlossen. |
+| `Gestoppt: Drücke STOP, dann halte ihn 2s.` | Ein STOP ist gesetzt. Löse ihn, dann tippe auf VERBINDEN. |
+| `Der IOmcu ist noch von vorhin gestoppt und lehnte ab.` | Der Schritt wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE. |
+| `Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Tippe auf VERBINDEN.` | Der Port ging ohne Befehl dieses Panels zurück auf PWM. |
+| `Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.` | Ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis. |
+| `Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.` | Für den Port wurde keine freie Leitung gefunden. |
+| `Das Netzteil hat den POWER-Befehl nicht ausgeführt. Prüfe den PD mini.` | POWER endete mit SUPPLY, und der PD mini tat nicht, was verlangt war. |
+| `Der IOmcu kann diesen Schritt gerade nicht: Tippe auf VERLASSEN, dann VERBINDEN (Code 7).` | Eine Ablehnung ohne eigene Meldung. Die Zahl ist der Code des IOmcu. |
+| `Das Servo antwortete bei 0x32 nicht: Prüfe den Stecker, dann ALLES AUSLESEN.` | Jeder Versuch bei einer Adresse scheiterte. Prüfe den Stecker, dann tippe auf ALLES AUSLESEN. |
+| `Die Antwort des Servos war beschädigt: Der Prüfstand liest erneut (Code 14).` | Ein Versuch scheiterte. Der Prüfstand liest erneut. Die Zahl ist ein Code des Fehlers. |
+| `Noch nicht ausgelesen. Tippe auf VERBINDEN, das liest alle Werte aus.` | Das Servo wurde noch nicht ausgelesen. VERBINDEN liest alle Werte. |
+| `ABBRECHEN beendete diesen Schritt: Tippe zum Fortsetzen auf ALLES AUSLESEN.` | ABBRECHEN beendete den Schritt. |
+| `Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.` | Der Prüfstand wurde auf SAFE geschaltet. Der Pin ist frei. LÖSEN setzt fort. |
+| `Gestoppt. Der Pin ist frei. Drücke STOP, dann halte ihn 2s.` | Ein STOP ist gesetzt. Der Pin ist frei. Löse den STOP. |
+
+**Mehr:** [Hitec-Programmer: Meldungen](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#meldungen); [Hitec-Programmer: STOP, SAFE und eine verlorene Verbindung](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#stop-safe-und-eine-verlorene-verbindung)
+
+### Der Hitec-Programmierer nimmt eine Änderung oder ein Verlassen nicht an
+
+**Was du siehst:** ein Tippen auf einen Wert, auf VERLASSEN oder ein Schreiben endet mit einer Zeile zum Wert oder zu ungeschriebenen Änderungen.
+
+**Warum:** eine Änderung ändert einen Entwurf im Panel, und das Tastenfeld nimmt nur Werte an, die die Einstellung zulässt. Der Wert einer Nachbarzelle kann eine Änderung sperren. Nichts erreicht das Servo vor dem 2s-Halten auf n WERTE SCHREIBEN.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Diese Einstellung nimmt den Wert nicht an: Wähle einen anderen.` | Der Wert liegt außerhalb des Bereichs oder der Schritte der Einstellung. Das Tastenfeld zeigt den Bereich. |
+| `Nur Anzeige: Der Prüfstand schreibt diesen Wert nicht.` | Die Zeile dient nur der Anzeige. |
+| `Ein Nachbarwert passt nicht, nichts geändert: Tippe auf ALLES AUSLESEN, dann versuche es neu.` | Ein Nachbarwert passt nicht. Nichts wurde geändert. Tippe auf ALLES AUSLESEN, dann versuche es neu. |
+| `Ein benötigter Wert wurde nicht ausgelesen. Tippe auf ALLES AUSLESEN.` | Ein Wert, den die Änderung braucht, wurde nicht ausgelesen. Tippe auf ALLES AUSLESEN. |
+| `Die Reihenfolge stimmt nicht: Setze ENDE LINKS unter NEUTRAL unter ENDE RECHTS.` | Bei einem Servo der D-Serie müssen die drei Positionen in der Reihenfolge ENDE LINKS, NEUTRAL, ENDE RECHTS stehen. |
+| `DREHRICHTUNG spiegelt die Positionen. Eine läge außerhalb von 1 bis 16383.` | DREHRICHTUNG spiegelt NEUTRAL und beide Enden. Eines davon läge außerhalb von 1 bis 16383. |
+| `Geänderte Werte sind noch nicht geschrieben. Schreibe sie zuerst oder verwirf sie unter WEITERES.` | Änderungen stehen im Entwurf. Schreibe sie oder verwirf sie unter WEITERES. |
+| `Prüfsumme von 0x00-0x1C falsch: Servo ignoriert evtl. PWM oder zieht viel Strom. Nutze PRÜFSUMME REPARIEREN.` | Die gespeicherten Werte eines klassischen Servos summieren sich nicht zu 0 modulo 256. PRÜFSUMME zeigt `FALSCH`. WEITERES > PRÜFSUMME REPARIEREN schreibt den Ausgleichswert. |
+
+**Mehr:** [Hitec-Programmer: Ändern](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#ändern)
+
+### Der Hitec-Programmierer meldet, dass ein Schreiben nicht geprüft wurde oder unterbrochen war
+
+**Was du siehst:** eine Zeile auf der Seite HITEC nach einem Schreiben nennt das Register, den gespeicherten Wert oder das Speichern. Die Schreibfreigabe ist geschlossen.
+
+**Warum:** ein Schreiben, das auf irgendeine Art außer geprüft endet, schließt die Freigabe. Der Vermerk des Schreibens steht auf der Karte, bis ein Schreiben oder ZURÜCKSPIELEN geprüft endet oder bis er verworfen wird. Solange er steht, werden n WERTE SCHREIBEN und PRÜFSUMME REPARIEREN abgelehnt.
+
+**Was du tust:** tippe auf ALLES AUSLESEN. Die Zeile nach dem Auslesen vergleicht das Servo mit dem Vermerk. Nennt sie ZURÜCKSPIELEN, spiele die Werte vor dem Schreiben zurück oder verwirf den Vermerk, wenn er zu einem anderen Servo gehört.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Servowerte stimmen nach dem Schreiben nicht überein. Tippe auf ALLES AUSLESEN.` | Das Zurücklesen fand andere Werte als die des Entwurfs. Der Vermerk steht. |
+| `Schreiben bei Register 0x54 unterbrochen. Tippe auf ALLES AUSLESEN.` | Das Servo nahm die Register der D-Serie vor diesem an. Es ist nichts gespeichert. |
+| `Schreiben vor dem Speichern im Servo unterbrochen. Tippe auf ALLES AUSLESEN.` | Das Servo nahm die Register an und speicherte sie nicht. |
+| `Schreiben nach dem Speichern, vor dem Neustart unterbrochen. Tippe auf ALLES AUSLESEN.` | Das Servo speicherte die Register. Der Neustart steht aus. |
+| `Alle Werte gesendet. Ihre Prüfung wurde unterbrochen. Tippe auf ALLES AUSLESEN.` | Das Servo nahm alle Werte an. Das Zurücklesen endete nicht. |
+| `Schreiben bei gespeichertem Wert 0x06 unterbrochen. Tippe auf ALLES AUSLESEN.` | Das Servo hält die neue Zelle womöglich ohne ihren Ausgleich. Die zweite Zeile lautet `Das Servo ignoriert evtl. PWM oder zieht viel Strom. Nutze nach ALLES AUSLESEN PRÜFSUMME REPARIEREN.` |
+| `Gespeicherter Wert 0x06 ist geschrieben, seine Prüfsumme in 0x1C nicht. Tippe auf ALLES AUSLESEN.` | Das Servo hält die neue Zelle und den alten Ausgleich, die Prüfsumme ist also falsch. Dieselbe zweite Zeile folgt. |
+| `Benutze dieses Servo nicht. ZURÜCKSPIELEN stellt die Werte vor dem Schreibvorgang wieder her.` | Nach dem Auslesen hält das Servo teils alte, teils neue Werte. Die erste Zeile lautet `Das Servo enthält alte und neue Werte gemischt.` |
+| `Schreiben und PRÜFSUMME REPARIEREN gesperrt. Spiele unter ZURÜCKSPIELEN Werte zurück oder verwirf den Vermerk.` | Ein Vermerk steht. Spiele die gesicherten Werte zurück oder verwirf den Vermerk. |
+| `HITEC.TXT auf der Karte ist nicht lesbar, das Panel übergeht sie. Lösche sie am Computer.` | Die Prüfung des Vermerks `HITEC.TXT` schlägt fehl, und das Panel benutzt ihn nicht. Lösche die Datei am Computer. |
+
+**Mehr:** [Hitec-Programmer: Der Vermerk eines Schreibvorgangs](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#der-vermerk-eines-schreibvorgangs)
+
+### Der Hitec-Programmierer speichert eine Datei nicht oder lädt sie nicht
+
+**Was du siehst:** eine Zeile auf der Seite HITEC nach einem Speichern, Laden oder ZURÜCKSPIELEN nennt die Karte, die Datei oder das Servo.
+
+**Warum:** eine Servodatei ist eine Textdatei in `BENCH/HITEC/CONF` der SD-Karte des Panels und heißt `HITEC001` bis `HITEC999`. Das Panel prüft vor dem Laden ihre Prüfsummenzeile, ihre Serie und ihr Layout. Eine von Hand geänderte Datei lässt sich nicht laden. Ein Zurückspielen startet nur für das Servo, aus dem das Backup stammt.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Nicht gespeichert: Nimm den Schreibschutz weg. Hilft das nicht, prüfe BENCH/HITEC/CONF am Computer.` | Die Karte ist schreibgeschützt, oder `BENCH`, `BENCH/HITEC` oder `BENCH/HITEC/CONF` ist auf der Karte eine Datei und kein Ordner. Nimm den Schreibschutz weg. Hilft das nicht, prüfe die Ordner am Computer. |
+| `Die Datei ist beschädigt, ihr Ende fehlt: Wähle eine andere.` | Die Datei endet vor ihrer Prüfzeile. Die zweite Zeile lautet `Von Hand geänderte Dateien gehen nicht: Wähle eine, die der Prüfstand gespeichert hat.` |
+| `1 gespeicherter Wert außerhalb der Einstellungen weicht ab. Er wird nicht geladen.` | Ein Wert außerhalb der Einstellungen weicht zwischen Datei und Servo ab. Er wird nicht geladen. |
+| `Der Prüfstand kann nicht prüfen, ob dies das Servo ist, von dem das Backup stammt. Halte nur, wenn es das ist.` | ZURÜCKSPIELEN: Ein Servo der D-Serie hat kein Seriennummernregister, das der Prüfstand kennt, und ein klassisches Servo hat vielleicht keine Seriennummer. Das 2s-Halten bestätigt das Gerät. Halte nur, wenn es das Servo des Backups ist. |
+| `Nicht gestartet, evtl. ist es nicht das Servo des Backups: Verbinde dieses, lies es aus.` | ZURÜCKSPIELEN startete nicht, weil dies nicht sicher das Servo des Backups ist. Verbinde das Servo des Backups und lies es aus. Die zweite Zeile lautet `Bestätige es mit 2s Halten auf der Seite ZURÜCKSPIELEN.` |
+| `2 gespeicherte Werte außerhalb der Einstellungen weichen ab. Sie werden nicht geladen.` | Werte außerhalb der Einstellungen weichen zwischen Datei und Servo ab. Sie werden nicht geladen. Die Zeile für einen Wert lautet `1 gespeicherter Wert außerhalb der Einstellungen weicht ab. Er wird nicht geladen.` |
+| `Nicht geschrieben: 1 Werte außerhalb der Einstellungen.` | Auf der Seite von VERLASSEN: Geladene Zellen, die zu keiner Einstellung gehören, werden gezählt und nicht geschrieben. |
+
+**Mehr:** [Hitec-Programmer: Servodateien](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#servodateien)
+
+### SERVO BEWEGEN oder ANSCHLAG SUCHEN im Hitec-Programmierer endet mit einer Zeile
+
+**Was du siehst:** eine Zeile auf der Seite HITEC nennt ein blockiertes Ruderhorn, einen Strom, den AS5600, die Versorgung oder eine Suche, die keinen Anschlag fand.
+
+**Warum:** SERVO BEWEGEN bewegt das Ruderhorn durch Befehle und beurteilt jeden Durchlauf. Ein Klemmen setzt das Horn auf die letzte freie Position abzüglich 75 Zählwerte (1,0°) Richtung NEUTRAL zurück und beendet die Schleife. Ein Klemmen ist kein Fehler, und die Versorgung bleibt ein. Ein hartes Ende schließt die Schreibfreigabe bis ALLES AUSLESEN.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Servo bei 6000 blockiert, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.` | Die Position bleibt mehr als 150 Zählwerte hinter einem Befehl zurück, der steht oder nach außen geht, bei 2 Durchläufen hintereinander. |
+| `0.4s lang 800mA oder mehr, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.` | Der Strom des PD mini bleibt 400ms bei 80% der Strombegrenzung der Sitzung oder darüber. |
+| `Der AS5600-Winkel folgt nicht, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.` | Der AS5600-Winkel bewegt sich weniger als die Hälfte einer befohlenen Änderung von 3° oder mehr. |
+| `Die Servoversorgung ging aus, SERVO BEWEGEN ist beendet: Schalte sie ein, dann VERBINDEN.` | Der Ausgang des PD mini zeigt aus oder liefert keinen Wert. |
+| `Der AS5600 schweigt, SERVO BEWEGEN ist beendet: Prüfe seine Kabel und SENSORS.` | Ein Messwert des AS5600 vom Start ist weg. |
+| `Nach SERVO BEWEGEN sind die Servowerte nicht bekannt. Tippe vor dem Schreiben auf ALLES AUSLESEN.` | Ein hartes Ende ließ die Servowerte unbekannt. Die Schreibfreigabe bleibt zu, bis ALLES AUSLESEN läuft. |
+| `In 40s kein Anschlag gefunden. Die Suche endete bei 3100.` | 40s nach dem Tippen, der Weg zu NEUTRAL eingeschlossen, fanden kein Klemmen. Die Änderungen bleiben unverändert. |
+| `ANSCHLAG SUCHEN beendet. Die Änderungen sind unverändert.` | Ein zweites Tippen auf die Taste beendete die Suche. Die Änderungen bleiben unverändert. |
+| `Anschlag bei 8152, zu nah an NEUTRAL, nichts geändert: Prüfe Ruderhorn und Gestänge.` | Das Klemmen liegt dort, wo der Endpunkt nicht außerhalb von NEUTRAL läge. Die Änderungen bleiben unverändert. |
+
+**Mehr:** [Hitec: SERVO BEWEGEN und ANSCHLAG SUCHEN](https://github.com/subtilitas/rcbench/wiki/HitecMove-de)
+
+### VERBINDEN im Servoprogrammierer endet mit einer Zeile zum Port oder zur Versorgung
+
+**Was du siehst:** die Zeile unter VERBINDEN auf der Seite KST nennt den Port, die Spannung, den Strom oder den PD mini, und es beginnt keine Sitzung.
+
+**Warum:** der IOmcu oder das Panel lehnt VERBINDEN ab, bevor die Sitzung beginnt. Der Port hat keinen Pin, existiert nicht oder ist belegt, der Prüfstand ist ARMED, oder das Netzteil kann die Programmierspannung und den Strom nicht liefern, die die Sitzung am PD mini einstellt.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Dieser PROG-PORT hat keinen Pin: Gib ihm einen auf OUTPUTS.` | Der IOmcu hat für diesen Port keinen Pin, oder ein Slot von OUTPUTS belegt ihn. Gib dem Port auf OUTPUTS einen Pin. |
+| `Diesen Port hat der IOmcu nicht: Tippe auf PORT und wähle einen anderen.` | Der IOmcu hat weniger Ports als der verlangte. Tippe auf PORT und wähle einen anderen. |
+| `Der Port ist belegt: Beende Ausgang, Programmierung oder Update, oder trenne die Plusader des BEC.` | Ein anderer Ausgang, eine Programmierung oder ein Update belegt den Port, oder die Plusader eines BEC ist angeschlossen. Tu, was die Zeile sagt. |
+| `Tippe zuerst auf DISARM. Bei ARMED kann der Port nicht übernommen werden.` | Der Prüfstand ist ARMED oder soll es werden. Der IOmcu lehnt dasselbe von sich aus ab. Tippe auf DISARM, dann auf VERBINDEN. |
+| `Programmierspannung oder -strom überschreitet die SUPPLY-Grenzen.` | PROGRAMMIERSPANNUNG liegt über der Spannungsgrenze der Seite SUPPLY, oder STROMBEGRENZUNG über deren Stromgrenze. Es wird nichts gesendet. Die zweite Zeile lautet `Senke den Wert unter WEITERES oder erhöhe die Grenze. Es wurde nichts übernommen.` |
+| `Das Netzteil kann diese Spannung oder diesen Strom nicht: Senke den Wert unter WEITERES.` | Die Spannung liegt über 8,4V, die Strombegrenzung außerhalb von 50mA bis 3000mA, oder die Spannung der Sitzung liegt weniger als 0,7V unter der Eingangsspannung des PD mini. Die Versorgung bleibt, wie sie ist. Senke den Wert unter WEITERES. |
+| `Die Versorgung liegt unter 4.8V, zu wenig zum Programmieren: Stelle mindestens 4.8V ein.` | Die Programmierspannung oder die Spannung eines eingeschalteten Ausgangs liegt unter 4,8V. Die Versorgung bleibt, wie sie ist. Stelle mindestens 4,8V ein. |
+| `Der PD mini antwortet nicht oder ist aus: Prüfe seine Kabel und OPTIONEN auf SUPPLY.` | Der PD mini antwortet nicht oder ist aus. Prüfe seine Kabel und OPTIONEN auf SUPPLY. |
+| `Die Versorgung hat nicht innerhalb von 3000ms geschaltet. Prüfe die Versorgung.` | Der PD mini zeigte innerhalb von 3000ms nicht den verlangten Wert. Der Port ist wieder in PWM, und ein Ausgang, den dieses VERBINDEN einschaltete, ist wieder aus. Prüfe die Versorgung. |
+| `Kein Servo verbunden. Tippe zuerst auf VERBINDEN.` | Ein Bedienelement, das eine Sitzung braucht, wurde getippt, während kein Servo verbunden ist. Tippe auf VERBINDEN. |
+
+**Mehr:** [Servoprogrammierer: Der Port](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#der-port)
+
+### VERBINDEN im Servoprogrammierer meldet, dass der IOmcu noch gestoppt ist
+
+**Was du siehst:** die Zeile unter VERBINDEN oder nach einem STOP nennt STOP oder den Heartbeat.
+
+**Warum:** in einem IOmcu ist ein STOP gesetzt, oder der IOmcu traut seinem Heartbeat nicht. Ein gesetzter STOP bleibt, wenn der Finger abhebt und wenn die Verbindung zurückkommt. Der IOmcu lehnt die Sitzung ab, bis er gelöst ist.
+
+**Was du tust:** suche die Zeile in der Tabelle, löse den Stopp wie beschrieben und tippe erneut auf VERBINDEN.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Der IOmcu ist noch von vorhin gestoppt: Drücke STOP, dann halte ihn 2s.` | Die Verbindung schwieg 200ms und der Failsafe verriegelte (FEHLER 01), oder der IOmcu startete mit verriegeltem FEHLER 01 neu. Der Reset von STOP löst ihn. |
+| `Der IOmcu des Servo Moduls ist noch gestoppt: Halte ARM auf LIVE, dann tippe auf DISARM.` | Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Ein ARM allein löst es am Modul. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls. |
+| `Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte ARM auf LIVE, dann DISARM.` | Dasselbe an einem Port des Moduls, solange die Sitzung den Port hält: Das Panel lehnt ARM ab. Tippe zuerst auf VERLASSEN. |
+| `Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.` | Der IOmcu traut dem Heartbeat nicht (FEHLER 10 im Band). Er löst sich, wenn die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP. |
+| `Gestoppt: Drücke STOP, dann halte ihn 2s. Dann VERBINDEN, bei belegtem Port ALLES AUSLESEN.` | Ein STOP oder ein gesetzter STOP beendete den Vorgang. Der Port verlangt ALLES AUSLESEN vor allem anderen. Die steuerbare Servoversorgung ist ausgeschaltet. |
+| `Gestoppt: Drücke STOP, dann halte ihn 2s.` | Dieselbe Zeile, wenn nur noch das Lösen von STOP fehlt. |
+
+**Mehr:** [Servoprogrammierer: Der Port](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#der-port); [Servoprogrammierer: Stopps und Ausfälle](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#stopps-und-ausfälle)
+
+### Der Servoprogrammierer liest kein Servo aus
+
+**Was du siehst:** VERBINDEN oder ALLES AUSLESEN endet mit einer Zeile, nach der kein Servo antwortete.
+
+**Warum:** das Servo antwortete am Port nicht. Die Ursache ist der Stecker, die Versorgung oder der Port. Der IOmcu weiß nicht, ob eine Platine die Antwort des Servos zum Pin zurückführt. Ein Servo an einem Port, der das nicht tut, beendet VERBINDEN mit der ersten Zeile der Tabelle.
+
+**Was du tust:** prüfe Stecker, Versorgung und Port, dann tippe erneut auf VERBINDEN oder ALLES AUSLESEN.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Kein Servo antwortet. Prüfe Stecker, Versorgung und Port.` | Beim VERBINDEN antwortete kein Servo. |
+| `Servo konnte nicht ausgelesen werden. Prüfe den Stecker, dann tippe auf ALLES AUSLESEN.` | Ein Auslesen des Servos schlug fehl. |
+| `Porttreiber ausgefallen. Tippe auf ALLES AUSLESEN.` | Der IOmcu meldet einen Ausfall des Porttreibers. Tippe auf ALLES AUSLESEN. |
+| `Das Servo ist nicht zum Programmieren verbunden: Tippe auf VERBINDEN.` | Der Port ist nicht im Programmiermodus. Tippe auf VERBINDEN. |
+
+**Mehr:** [Servoprogrammierer: Randbedingungen](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#randbedingungen)
+
+### Der Servoprogrammierer schreibt nichts, oder ein Schreiben schlägt fehl
+
+**Was du siehst:** eine Zeile nach dem 2s-Halten auf n WERTE SCHREIBEN sagt, dass nichts geschrieben wurde oder dass ein Schreiben fehlschlug. Eine Zeile zu einem Register nennt es und die Zahl der erledigten Schreibvorgänge, zum Beispiel `Register 03. 1 Schreibvorgang abgeschlossen.`
+
+**Warum:** der IOmcu plant die Reihenfolge der Register, bevor er schreibt, und lehnt eine Menge von Werten ab, die er nicht sicher ordnen kann, oder Werte, die beschädigt ankamen. Dann erreicht nichts das Servo. Ein Schreiben kann auch unterwegs scheitern: Das Servo nahm ein Register nicht an, oder was es enthält, weicht vom Geschriebenen ab. Die Tabelle sagt für jeden Fall, was das Servo enthält.
+
+**Was du tust:** suche die Zeile in der Tabelle. Wo das Servo im Zweifel ist, benutze es nicht, bevor ZURÜCKSPIELEN oder ein Auslesen es geklärt hat. Wo nichts gesendet wurde, ändere weniger Werte und schreibe erneut.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Schreiben gescheitert, das Servo behält die alten Werte: Prüfe den Stecker, schreibe neu.` | Das Servo hält, was es hielt. Prüfe den Stecker, dann schreibe erneut. |
+| `Schreiben gescheitert, der alte Wert steht wieder: Prüfe den Stecker, schreibe neu.` | Das Servo hält, was es hielt. Prüfe den Stecker, dann schreibe erneut. |
+| `Schreiben fehlgeschlagen. Zuvor geschriebene Werte bleiben. Tippe auf ALLES AUSLESEN.` | Das Servo hält die Register, die vor dem fehlgeschlagenen geschrieben wurden, und in den anderen den alten Wert. ALLES AUSLESEN kommt vor dem nächsten Schreiben. |
+| `Schreiben fehlgeschlagen. Der Vorgang ließ sich nicht rückgängig machen.` | Das Servo ist im Zweifel. Spiele es zurück, wie [Ein unterbrochenes Schreiben](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#ein-unterbrochenes-schreiben) beschreibt. |
+| `Das Servo enthält nicht die geschriebenen Werte: Lies es erneut aus, dann schreibe neu.` | Das Servo ist im Zweifel. Lies es erneut aus, dann schreibe erneut. |
+| `Was nach dem Schreiben im Servo steht, ist unklar, SCHREIBEN ist gesperrt.` | SCHREIBEN bleibt gesperrt. Die zweite Zeile lautet `Nutze ZURÜCKSPIELEN: Es nimmt das Backup dieser Sitzung.` Mit dem Zurückspielen kehren die Werte des ersten Auslesens der Sitzung zurück. |
+| `Für diese Werte gibt es keine sichere Reihenfolge: Schreibe weniger auf einmal.` | Für diese Werte gibt es keine sichere Reihenfolge. Schreibe weniger auf einmal. |
+| `Zu viele Änderungen auf einmal, nichts geschrieben: Ändere weniger, dann schreibe neu.` | Der IOmcu gibt die Planung der Reihenfolge ohne Ergebnis auf. Die Sitzung läuft weiter und die offenen Werte bleiben. Die zweite Zeile lautet `Teile die Änderungen auf. Schreibe weniger Werte auf einmal.` |
+| `Der IOmcu nahm die Reihenfolge nicht an, nichts geschrieben: Tippe auf ALLES AUSLESEN.` | Der IOmcu nahm die Reihenfolge nicht an. Tippe auf ALLES AUSLESEN. |
+| `Die Werte kamen beschädigt an, nichts geschrieben: Schreibe sie erneut.` | Die Werte kamen beschädigt an. Schreibe sie erneut. |
+| `Der IOmcu lässt diese Werte nicht zu: Tippe auf ALLES AUSLESEN, dann ändere weniger davon.` | Der IOmcu lässt diese Werte nicht zu. Tippe auf ALLES AUSLESEN, dann ändere weniger davon. |
+| `Der IOmcu verstand diesen Schritt nicht: ALLES AUSLESEN. Bleibt es dabei, melde es.` | Der IOmcu verstand den Schritt nicht. Tippe auf ALLES AUSLESEN. Bleibt es dabei, melde es. |
+| `Das Panel fragte falsch: Tippe auf ALLES AUSLESEN. Bleibt es dabei, melde es.` | Die Anfrage des Panels war falsch. Tippe auf ALLES AUSLESEN. Bleibt es dabei, melde es. |
+
+**Mehr:** [Servoprogrammierer: Schreiben](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#schreiben)
+
+### Der Servoprogrammierer meldet ein unterbrochenes Schreiben oder startet ein Zurückspielen nicht
+
+**Was du siehst:** `Schreiben wurde unterbrochen. Die Einstellungen können unvollständig sein.` bleibt auf dem Reiter SERVO stehen. Darunter steht `Benutze das Servo nicht. Schließe es an GPIO 13 an und tippe auf ALLES AUSLESEN.` Nach dem 2s-Halten auf ZURÜCKSPIELEN kann eine Zeile sagen, dass das Backup nicht zu diesem Servo gehört oder dass das Zurückspielen nicht bestätigt wurde.
+
+**Warum:** ein Schreiben gilt als unterbrochen, wenn die Verbindung abreißt, der IOmcu oder das Panel neu startet, ABBRECHEN oder ein Stopp es beendet oder kein Ergebnis rechtzeitig eintrifft. Das Panel behält einen Vermerk, der vor dem Schreiben angelegt wurde. Auf einer Karte übersteht der Vermerk ein Aus- und Einschalten des Prüfstands. Jedes Bedienelement außer VERBINDEN, ALLES AUSLESEN, ZURÜCKSPIELEN und VERLASSEN ist aus, bis das Servo gelesen ist. Das Backup der Sitzung gehört zu dem Servo, aus dem es gelesen wurde. Ein Auslesen, das sich vom Backup in einem Feld unterscheidet, das kein Schreiben der Sitzung änderte, gilt als anderes Servo. Die Schreibfreigabe schließt, die Liste von ZURÜCKSPIELEN enthält das Backup der Sitzung nicht, und es wird kein Zurückspielen davon gesendet.
+
+**Was du tust:** schließe das Servo an dem genannten Port an und tippe auf ALLES AUSLESEN. Das Auslesen vergleicht das Servo mit dem Vermerk. Die Zeile danach sagt, welcher Fall gilt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Ist dies das Servo, dessen Schreibvorgang an GPIO 13 unterbrochen wurde?` | Das Servo hält Register für Register das Abbild vor dem Schreiben oder das Abbild, das das Schreiben hinterlassen sollte. Die Zeile darunter lautet `Es enthält die alten Werte.` oder `Es enthält die neuen Werte.` Das Panel kann das Servo des Schreibens nicht von einem zweiten Servo mit denselben Werten unterscheiden. Ist es das Servo des Schreibens, verwirf den Vermerk mit `Verwirf den Vermerk zum unterbrochenen Schreibvorgang.` in der Liste von ZURÜCKSPIELEN. Wenn nicht, behält VERLASSEN den Vermerk für das Servo des Schreibens. |
+| `Das Servo enthält alte und neue Werte gemischt.` | Das Servo hält alte und neue Werte gemischt. Benutze es nicht. ZURÜCKSPIELEN bietet das Backup der Sitzung an, solange die Sitzung lebt, als `Werte vor dem unterbrochenen Schreibvorgang.` Die zweite Zeile lautet `Benutze dieses Servo nicht. Spiele das Backup mit ZURÜCKSPIELEN zurück.` |
+| `Der unterbrochene Schreibvorgang betraf ein anderes Servo.` | Das gelesene Servo ist nicht das Servo des Vermerks: Ein Register hält weder den Wert vor dem Schreiben noch den Wert, den das Schreiben hinterlassen sollte, oder das Servo sitzt an einem anderen Port. Es wird nichts zurückgespielt, geändert oder geschrieben. ZURÜCKSPIELEN enthält nur den Eintrag, der den Vermerk verwirft. Die zweite Zeile lautet `Es war an GPIO 13 angeschlossen. Verwirf den Vermerk unter ZURÜCKSPIELEN.` |
+| `Das ist ein anderes Servo. Das Backup dieser Sitzung gehört nicht dazu.` | Das Servo am Port ist ein anderes. VERLASSEN und VERBINDEN beginnen eine Sitzung, deren Backup dieses Servos ist. Ein Auslesen des ersten Servos bringt dessen Backup zurück. Die zweite Zeile lautet `Tippe auf VERLASSEN, dann VERBINDEN: Die neue Sitzung hat ein eigenes Backup.` |
+| `ZURÜCKSPIELEN wurde nicht bestätigt: Halte seine Taste 2s.` | Das Halten auf ZURÜCKSPIELEN endete vor 2s. Halte die Taste 2s. |
+| `Lies zuerst das Servo aus. Tippe auf ALLES AUSLESEN.` | Nach einem unsicheren Schreiben fehlt das Backup der Sitzung in der Liste von ZURÜCKSPIELEN, bis das Servo gelesen ist. |
+| `2 gesperrte Werte weichen ab. Sie bleiben unverändert.` | Auf der Seite des Zurückspielens: Gesperrte Werte des Servos weichen vom Backup ab. Ein Zurückspielen lässt sie. Die Zeile für einen Wert lautet `1 gesperrter Wert weicht ab. Er bleibt unverändert.` |
+
+**Mehr:** [Servoprogrammierer: Ein unterbrochenes Schreiben](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#ein-unterbrochenes-schreiben); [Servoprogrammierer: Zurückspielen](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#zurückspielen)
+
+### Der Servoprogrammierer nennt die Karte
+
+**Was du siehst:** ein Schreiben, Zurückspielen, Speichern oder Laden endet mit einer Zeile zur Karte, oder der Reiter SERVO sagt, dass es keine Backup-Datei gibt.
+
+**Warum:** das Schreiben einer Sitzung sichert zuerst die Werte des Servos als Datei auf der Karte. Die Karte muss FAT32 oder exFAT sein (File Allocation Table; extended FAT). Die Dateien liegen in `BENCH/KST/CONF` und heißen `KST001` bis `KST999`. Kann die Karte die Datei nicht aufnehmen, sendet ein Speichern, Zurückspielen oder Laden nichts an das Servo. Ein 2s-Halten auf n WERTE SCHREIBEN ohne Karte geht ohne Datei: ZURÜCKSPIELEN geht nur in dieser Sitzung. `Das Backup dieser Sitzung liegt nur im Speicher des Prüfstands.` `Es geht beim Sitzungsende oder bei Stromausfall am Prüfstand verloren.`
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt. Halte danach erneut n WERTE SCHREIBEN. Um eine Backup-Datei zu bekommen, lege vor dem Schreiben eine Karte ein. Eine Karte ohne FAT32 oder exFAT oder eine, die sich nicht lesen lässt, gilt als nicht vorhanden.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Keine Karte, nichts ins Servo geschrieben. Lege eine Karte ein.` | Es steckt keine Karte im Schacht. Lege eine Karte ein. |
+| `Karte ohne FAT32 oder exFAT, nichts ins Servo geschrieben. Nimm eine andere Karte.` | Die Karte ist NTFS (New Technology File System), GPT (GUID Partition Table) oder nicht formatiert. Nimm eine andere Karte oder formatiere sie am Computer. |
+| `Karte nicht lesbar, nichts ins Servo geschrieben. Lege sie neu ein.` | Die Karte lässt sich nicht lesen. Lege sie neu ein. |
+| `Die Karte ist voll, nichts ins Servo geschrieben. Lösche Dateien.` | Die Karte ist voll, oder `KST001` bis `KST999` sind beim Backup vor einem Schreiben alle vergeben. Lösche Dateien auf der Karte. |
+| `Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Lege sie neu ein.` | Die Karte schlug beim Schreiben der Datei fehl oder antwortete nicht innerhalb von 5s. Lege sie neu ein. |
+| `Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Prüfe die Karte.` | Die Karte nahm den Vermerk des Schreibens, `KST.TXT`, nicht innerhalb von 3s an. Das Schreiben wird nicht gesendet. Prüfe die Karte. |
+| `Nicht gespeichert: Nimm den Schreibschutz weg. Hilft das nicht, prüfe BENCH/KST/CONF am Computer.` | Die Karte ist schreibgeschützt, oder `BENCH`, `BENCH/KST` oder `BENCH/KST/CONF` ist auf der Karte eine Datei und kein Ordner. Nimm den Schreibschutz weg. Hilft das nicht, prüfe die Ordner am Computer. |
+| `Keine Karte, also keine Backup-Datei. Lege für ein Backup eine Karte ein.` | Es steckt keine Karte im Schacht. Lege eine Karte ein, dann halte n WERTE SCHREIBEN. |
+| `Karte ohne FAT32 oder exFAT, also keine Backup-Datei. Nimm eine andere Karte.` | Die Karte ist nicht FAT32 oder exFAT. Nimm eine andere Karte. |
+| `Karte nicht lesbar, also keine Backup-Datei. Lege sie neu ein.` | Die Karte lässt sich nicht lesen. Lege sie neu ein. |
+| `Keine Karte, keine Backup-Datei: ZURÜCKSPIELEN geht nur in dieser Sitzung. Lege eine Karte ein.` | Dasselbe auf der Seite des Zurückspielens, ohne Karte. |
+| `Keine Karte: Die alten Werte bleiben nur im Panel. Lege eine Karte ein, um sie zu sichern.` | Auf der Seite eines Zurückspielens oder Lösens, das zuerst die Datei sichert, ohne Karte: Die alten Werte bleiben nur im Panel. |
+| `Karte nicht lesbar: Die alten Werte bleiben nur im Panel. Lege sie neu ein.` | Dieselbe Seite mit einer Karte, die sich nicht lesen lässt. |
+| `Karte nicht lesbar: ZURÜCKSPIELEN geht nur in dieser Sitzung. Lege sie neu ein.` | Dieselbe Zeile auf dem Reiter SERVO mit einer Karte, die sich nicht lesen lässt: ZURÜCKSPIELEN geht nur in dieser Sitzung. Lege die Karte neu ein. |
+
+**Mehr:** [Servoprogrammierer: Speichern](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#speichern); [Servoprogrammierer: Das Backup vor dem ersten Schreiben](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#das-backup-vor-dem-ersten-schreiben)
+
+### Der Servoprogrammierer lädt eine Datei nicht
+
+**Was du siehst:** ein Tippen auf eine Datei in DATEIEN endet mit einer Zeile der Tabelle. Der Entwurf bleibt, wie er war.
+
+**Warum:** eine Servodatei ist eine Textdatei in `BENCH/KST/CONF` mit einer Prüfsummenzeile, einer Typzeile und einer Zeile je Wert. Das Panel lehnt eine Datei ab, die es nicht lesen kann, eine mit falscher Prüfsumme und eine mit einem Wert außerhalb seines Bereichs.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt. Eine Datei mit einem falschen Wert lässt sich am Computer korrigieren. Ohne ihre Prüfsummenzeile lädt eine Datei als bearbeitete Datei.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Keine Servodateien auf der Karte: Speichere zuerst eine.` | Auf der Karte liegt keine Servodatei. Speichere zuerst eine. |
+| `Die Karte lässt sich nicht lesen: Lege sie neu ein.` | Die Karte lässt sich nicht lesen oder antwortete nicht innerhalb von 5s. Lege sie neu ein. |
+| `Das ist keine Datei mit Servowerten: Wähle eine andere.` | Die Datei ist keine Servodatei. Wähle eine andere. |
+| `Zeile 12 der Datei ist nicht lesbar: Wähle eine andere Datei.` | Die Zeile ist nicht lesbar. Wähle eine andere Datei. |
+| `Die Datei ist beschädigt oder geändert: Wähle eine andere.` | Die Prüfsummenzeile ist vorhanden und falsch. Die zweite Zeile lautet `Ohne Prüfsummenzeile wird sie als bearbeitete Datei geladen.` |
+| `Die Datei ist für V6, TYP sagt V8: Wähle eine andere Datei oder korrigiere TYP.` | Die Datei ist von einem anderen Servotyp als dem unter TYP gewählten. Wähle eine andere Datei oder korrigiere TYP. |
+| `SERVOTYP VOR DEM LADEN WÄHLEN` | Ein Tippen auf eine Datei ohne gewählten Typ öffnet zuerst diese Liste. Die Wahl setzt den Typ, und das Laden folgt. ABBRECHEN lädt nichts. |
+| `Ein neuerer Prüfstand schrieb diese Datei: Aktualisiere das Panel, um sie zu laden.` | Eine spätere Formatversion schrieb die Datei. Aktualisiere das Panel, um sie zu laden. |
+| `Nicht geladen, Zeile 9: MAX. DUTY liegt außerhalb. Korrigiere sie oder wähle eine andere Datei.` | Ein Wert der Zeile liegt außerhalb seines harten Limits. Korrigiere ihn in der Datei oder wähle eine andere Datei. |
+| `Nicht geladen, Zeile 9: Ein Wert liegt außerhalb. Korrigiere ihn oder wähle eine andere Datei.` | Dasselbe, ohne Namen für den Wert. |
+| `Nicht geladen. Korrigiere diesen Wert in der Datei oder wähle eine andere:` | Werte der Datei verletzen zusammen ein hartes Limit. Die Zeile des Limits folgt. Korrigiere den Wert in der Datei oder wähle eine andere Datei. |
+| `KST.TXT auf der Karte ist nicht lesbar, das Panel übergeht sie. Lösche sie am Computer.` | Die Prüfung des Vermerks `KST.TXT` schlägt fehl, und das Panel benutzt ihn nicht. Lösche die Datei am Computer. |
+| `Typ nicht gewählt. 20k_sel deutet auf V6 hin. Prüfe das Etikett und stelle TYP ein.` | Es ist kein Servotyp gewählt. Das Servo speichert seinen Typ nicht. Der Vorschlag stammt aus einer Antriebseinstellung des Servos und ist eine Vermutung. TYP zeigt `V6?` oder `V8?`. Prüfe das Etikett und wähle TYP. |
+| `2 gesperrte Werte weichen ab. Sie werden nicht geschrieben.` | Gesperrte Werte der Datei weichen vom Servo ab. Sie werden nie geschrieben. Die Zeile für einen Wert lautet `1 gesperrter Wert weicht ab. Er wird nicht geschrieben.` |
+
+**Mehr:** [Servoprogrammierer: Laden](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#laden)
+
+### Der Servoprogrammierer nimmt einen Wert nicht an oder zeigt ein Servo, das er nicht schreibt
+
+**Was du siehst:** ein Tippen auf einen Wert, ein Laden oder ein Zurückspielen endet mit einer Zeile, die ein Feld und ein Limit nennt, oder der Reiter SERVO zeigt dauerhaft eine Zeile über ein Servo, das der Prüfstand liest und nicht schreibt.
+
+**Warum:** jedes Feld hat harte Limits, die der Prüfstand einhält. Ein Tippen, das eines verletzen würde, ändert nichts und sagt welches. Ein Zurückspielen oder Laden, das eines verletzen würde, wird ebenso abgelehnt, mit der Zeile des Limits unter der Ablehnung. Der IOmcu vergleicht außerdem das Abbild des Servos mit dem Layout des bekannten Servos: Ein Abbild, das durchfällt, wird angezeigt und nie geschrieben, und ein Servo im Modus Gyro Servo wird gelesen und nicht geschrieben, weil die Grenzen dieses Modus nicht bekannt sind.
+
+**Was du tust:** stelle bei einem Limit den Wert so ein, wie die Zeile sagt, und tippe erneut. Ändere bei einem Zurückspielen zuerst den Wert mit n WERTE SCHREIBEN, dann spiele zurück. Ändere ein Servo, das nur lesbar ist, mit dem Programmer des Herstellers.
+
+| Text im Panel | Feld |
+|---|---|
+| `Backup nicht geschrieben. Ändere zuerst diesen Wert mit WERTE SCHREIBEN:` | Das Zurückspielen würde ein Limit verletzen. Die Zeile des Limits folgt. Ändere diesen Wert zuerst mit n WERTE SCHREIBEN. |
+| `MAX. DUTY liegt über dem höchsten Wert: Senke ihn.` | Feld MAX. DUTY. |
+| `MAX. DUTY liegt unter dem niedrigsten Wert: Erhöhe ihn.` | Feld MAX. DUTY. |
+| `Im Servo stehen zwei verschiedene Werte für MAX. DUTY: Stelle MAX. DUTY neu ein.` | Feld MAX. DUTY, von dem das Servo zwei Kopien hält. |
+| `BOOST liegt über dem höchsten Wert: Senke ihn.` | Feld BOOST. |
+| `Der Prüfstand kennt diesen STRETCH-Wert nicht: Wähle einen anderen.` | Feld STRETCH. |
+| `TEMPO liegt über dem höchsten Wert: Senke es.` | Feld TEMPO. |
+| `TEMPOGRENZE braucht ein TEMPO über dem niedrigsten: Erhöhe TEMPO.` | Felder TEMPOGRENZE und TEMPO. |
+| `Die Failsafe-Position liegt unter dem niedrigsten Wert: Erhöhe sie.` | Failsafe-Position. |
+| `Die Failsafe-Position liegt über dem höchsten Wert: Senke sie.` | Failsafe-Position. |
+| `Die Failsafe-Position liegt außerhalb: Setze sie zwischen PULSE LOWER und PULSE UPPER.` | Failsafe-Position. |
+| `Die Failsafe-Zeit liegt unter dem niedrigsten Wert: Erhöhe sie.` | Failsafe-Zeit. |
+| `Die Failsafe-Zeit liegt über dem höchsten Wert: Senke sie.` | Failsafe-Zeit. |
+| `PULSE LOWER liegt unter dem niedrigsten Wert: Erhöhe ihn.` | Feld PULSE LOWER. |
+| `PULSE LOWER liegt zu nah an NEUTRAL: Senke ihn.` | Felder PULSE LOWER und NEUTRAL. |
+| `PULSE UPPER liegt über dem höchsten Wert: Senke ihn.` | Feld PULSE UPPER. |
+| `PULSE UPPER liegt zu nah an NEUTRAL: Erhöhe ihn.` | Felder PULSE UPPER und NEUTRAL. |
+| `PULSE LOWER und PULSE UPPER liegen zu nah beieinander: Vergrößere den Abstand.` | Felder PULSE LOWER und PULSE UPPER. |
+| `NEUTRAL liegt unter dem niedrigsten Wert: Erhöhe ihn.` | Feld NEUTRAL. |
+| `NEUTRAL liegt über dem höchsten Wert: Senke ihn.` | Feld NEUTRAL. |
+| `LEFT ANGLE darf nicht 0 sein: Stelle 1 oder mehr ein.` | Feld LEFT ANGLE. |
+| `RIGHT ANGLE darf nicht 0 sein: Stelle 1 oder mehr ein.` | Feld RIGHT ANGLE. |
+| `Nur Lesen: Der Prüfstand kennt diesen Servotyp nicht.` | Das Abbild fällt bei der Prüfung des Layouts durch. |
+| `Seine Werte passen zu keinem bekannten Servo. Ändere es mit dem Programmer des Herstellers.` | Die zweite Zeile des Hinweises darüber. |
+| `Der Prüfstand kennt die Grenzen dieses Gyro-Modus nicht: Ändere ihn mit dem Programmer des Herstellers.` | Das Servo ist im Modus Gyro Servo. |
+| `Nur Anzeige: Der Prüfstand schreibt diesen Wert nicht.` | Ein Tippen auf eine Zeile des Reiters GESPERRT, der Werte bei KST EXPERT MODE EIN zeigt. Keine Änderung betrifft sie. Der Hinweis auf dem Reiter lautet `Nur Anzeige. Funktion oder Datenformat sind nicht bestätigt.` |
+
+**Grenze:** die Zahlenwerte der Limits jedes Felds stehen nicht auf dieser Seite.
+
+**Mehr:** [Servoprogrammierer: Ein Wert, den ein hartes Limit ablehnt](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#ein-wert-den-ein-hartes-limit-ablehnt); [Servoprogrammierer: Ein Servo mit unbekanntem Layout](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#ein-servo-mit-unbekanntem-layout)
+
+### VERLASSEN im Servoprogrammierer endet mit einer Zeile zum Versorgungszyklus
+
+**Was du siehst:** eine Zeile zum Versorgungszyklus, zum Warten vor PWM oder zum PD mini steht nach VERLASSEN, ABBRECHEN oder STOP.
+
+**Warum:** nach einem Schreiben, Zurückspielen oder Lösen des Pairings schaltet VERLASSEN eine steuerbare Servoversorgung durch: Der Ausgang ist 1000ms aus, dann ein, und die geschriebenen Werte wirken ab diesem Einschalten. Danach bleibt die Leitung so lange tief, wie WARTEN VOR PWM einstellt, bevor PWM beginnt. Ein Stopp, ABBRECHEN oder eine Versorgung, die abschaltet, bricht diese Wartezeit ab.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `VERLASSEN wurde vor dem Ende der Wartezeit unterbrochen: Prüfe das Servo vor dem Einsatz.` | ABBRECHEN, STOP oder eine ausgefallene Versorgung beendete die Wartezeit. Das Servo ist aus dem Programmiermodus. Prüfe das Servo vor dem Einsatz. |
+| `Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.` | Der Ausgang der Versorgung ging während des Zyklus aus, und der Port ist sofort in PWM. Schalte den PD mini auf SUPPLY wieder ein. |
+| `Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Tippe auf VERBINDEN, das schaltet ein.` | Dasselbe an einem Port, der aus PROG 5V läuft. Tippe auf VERBINDEN, um es wieder einzuschalten. |
+| `Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Tippe auf VERBINDEN.` | Dasselbe an einem Port des Servo Moduls. Tippe erneut auf VERBINDEN. |
+| `WARTEN VOR PWM wirkte nicht: Aktualisiere den IOmcu, um es zu nutzen.` | Die Firmware des IOmcu ist älter und kennt kein Warten nach dem Zyklus: Der Port ist 1000ms nach dem Einschalten der Versorgung in PWM, was auch WARTEN VOR PWM hält. Aktualisiere den IOmcu, um das Warten zu nutzen. |
+| `Verlassen mit PD mini erfordert IOmcu-Firmware ab 0.17.0.` | Die Firmware des IOmcu ist älter als 0.17.0 und ein PD mini antwortet: Das Panel sendet kein VERLASSEN. Die Sitzung bleibt. Die zweite Zeile lautet `STOP beendet die Sitzung und schaltet die Versorgung aus.` |
+
+**Mehr:** [Servoprogrammierer: Verlassen](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#verlassen)
+
+### Der Servoprogrammierer meldet, dass der IOmcu nicht antwortete oder einen Schritt nicht kann
+
+**Was du siehst:** eine Zeile auf der Seite KST nennt den IOmcu, das CAN-Kabel, ein Update oder einen Code.
+
+**Warum:** Panel und IOmcu tauschen je Schritt einen Befehl und eine Antwort. Ein Befehl, der nicht angenommen wird, eine Antwort, die ausbleibt, ein IOmcu, der für den Schritt zu alt ist, und eine Antwort, die dieses Panel nicht kennt, haben je eine Zeile.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Der IOmcu antwortet nicht: Prüfe seine Versorgung und das CAN-Kabel.` | Der IOmcu antwortet zu Beginn eines Schritts nicht. Prüfe seine Versorgung und das CAN-Kabel. |
+| `Dieser IOmcu kann noch kein Servo programmieren.` | Der IOmcu hat keine Seite für den Servoprogrammierer. Aktualisiere ihn. Die zweite Zeile lautet `Aktualisiere den IOmcu auf Version 0.17.0 oder neuer.` |
+| `Dieser IOmcu kann diesen Schritt noch nicht: Aktualisiere ihn.` | Der IOmcu kennt diesen Schritt nicht. Aktualisiere ihn. |
+| `Der IOmcu nahm den Befehl nicht an: Versuche es erneut (Code 5).` | Der IOmcu lehnte den Befehl ab. Die Zahl ist der Code des IOmcu. Versuche es erneut. |
+| `Der IOmcu kann diesen Schritt gerade nicht: Tippe auf VERLASSEN, dann auf VERBINDEN.` | Der IOmcu lehnte den Schritt ohne eigene Meldung ab. Tippe auf VERLASSEN, dann auf VERBINDEN. |
+| `Verbindung während des Vorgangs verloren. Tippe auf ALLES AUSLESEN.` | Die Verbindung riss während des Vorgangs ab. Tippe auf ALLES AUSLESEN. |
+| `IOmcu neu gestartet. VERBINDEN, dann ALLES AUSLESEN.` | Der IOmcu startete neu: Seine Sitzung und das Backup sind weg, der Port ist in PWM, und das Servo wurde nicht aus dem Programmiermodus geführt. Die zweite Zeile lautet `Schalte zuerst die Servoversorgung aus und wieder ein.` |
+| `Das Programmieren endete, Versorgung aus oder IOmcu neu gestartet.` | Der Port liest PWM nach einem Auslesen, einem Schreiben oder einem angeforderten Auslesen, und kein Befehl des Programmierers setzte ihn dorthin. Die Werte und das Backup im Panel sind weg. Die zweite Zeile lautet `Schalte die Servoversorgung aus und ein, dann VERBINDEN.` |
+| `Dieses Panel kennt die Antwort des IOmcu nicht: Aktualisiere das Panel (Code 255).` | Der IOmcu meldete ein Ergebnis, für das dieses Panel keine Zeile hat. Aktualisiere das Panel. |
+| `Kein Ergebnis vom IOmcu. Tippe auf ALLES AUSLESEN.` | Kein Ergebnis eines Vorgangs kam in 30s oder in 120s ab seinem Start. Der Vorgang wird abgebrochen. Tippe auf ALLES AUSLESEN. |
+| `Keine Antwort vom IOmcu. Tippe auf ALLES AUSLESEN.` | Drei Austausche hintereinander blieben unbeantwortet. Tippe auf ALLES AUSLESEN. |
+
+**Mehr:** [Servoprogrammierer: Stopps und Ausfälle](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#stopps-und-ausfälle)
+
+### Eine Serie für ein Modell startet nicht oder meldet ein ungespeichertes Ergebnis
+
+**Was du siehst:** eine Zeile auf den Seiten SERIE nennt das Servo Modul, den Prüfstand oder die Karte. Die Serie startet nicht, oder das letzte Ergebnis ist nicht auf der Karte.
+
+**Warum:** eine Serie ist ein Lauf für jedes Servo des Modells. Ein Modell kann auf einem Servo Modul stehen, das gebunden, verbunden und neu genug sein muss. Ein Lauf braucht einen Prüfstand, der nicht ARMED und nicht beschäftigt ist. Alles geht nach jedem Servo auf die Karte.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `KEIN SERVO DIESES MODELLS MACHT MIT: GIB IHM EINES` | NEUE SERIE STARTEN findet kein Servo des Modells, das mitmacht. |
+| `DER PRÜFSTAND IST BESCHÄFTIGT: WARTE ODER SCHALTE AUF SAFE` | Die Werte des Laufs wurden abgelehnt, weil der Prüfstand ARMED oder beschäftigt ist. |
+| `SERVO MODUL DES MODELLS AUS ODER NICHT GEBUNDEN: SIEH AUF WIRELESS NACH` | Das Modell steht auf einem Servo Modul, und es ist keines gebunden, oder es ist aus. |
+| `DIE FIRMWARE DES SERVO MODULS IST ZU ALT: AKTUALISIERE SIE` | Die Firmware des Moduls ist älter, als die Serie braucht. |
+| `SERVO MODUL NICHT VERBUNDEN: SCHALTE ES EIN` | Die Verbindung des Moduls ist nicht frisch. |
+| `EIN ANDERES PANEL ODER TELEFON HAT DAS SERVO MODUL: ERST DORT TRENNEN` | Die Verbindung des Moduls hält ein anderes Panel oder ein Telefon. |
+| `SERVO MODUL NICHT GEKOPPELT. STARTE ES NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln` | Das Modul ist verbunden und nicht gekoppelt. |
+| `KEINE SD-KARTE: DAS LETZTE ERGEBNIS IST NICHT GESPEICHERT. LEGE EINE EIN` | Es steckt keine Karte, während das letzte Ergebnis ansteht. |
+| `DAS LETZTE ERGEBNIS IST NICHT GESPEICHERT: SPEICHERE ES UNTEN` | Das Speichern des letzten Ergebnisses scheiterte. |
+| `DAS LETZTE ERGEBNIS IST NICHT AUF DER KARTE` | Der Titel der Frage, wenn du das Modell mit einem Ergebnis verlässt, das nicht auf der Karte ist. Darunter steht: `Es bleibt mit dem Modell im Panel, bis du das Modell speicherst oder die Änderungen verwirfst. Ein Neustart verliert es.` |
+| `SERIE 3 IST NICHT LESBAR. STARTE EINE NEUE.` | Die Datei der Serie ist nicht lesbar. |
+
+**Mehr:** [Modelle: Ein Modell am Servo Modul](https://github.com/subtilitas/rcbench/wiki/Planes-de#ein-modell-am-servo-modul)
+
 ## Motor und ESC
 
 ### Der ESC piept, während der Prüfstand auf SAFE steht
@@ -786,6 +1169,392 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Was du tust:** Nimm für die Einstellungen das Werkzeug des Herstellers. Erkennung, DShot-Kommandos und Telemetrie laufen am Prüfstand.
 
 **Mehr:** [ESCs mit BLHeli\_32-Firmware](https://github.com/subtilitas/rcbench/wiki/BLHeli32-de)
+
+## ESC-Programmierung
+
+### VERBINDEN an der ESC-Signalleitung endet mit einer Zeile zum Ziel oder zum IOmcu
+
+**Was du siehst:** eine Zeile auf der Seite ESC-Signalleitung nennt den Ausgang, den Pin, die Spannung, den Heartbeat oder den IOmcu. Es beginnt keine Sitzung.
+
+**Warum:** der IOmcu nimmt für die Sitzung den Signalpin des Ziels und lehnt ab, wenn das Ziel nicht existiert, keinen Pin hat oder belegt ist oder wenn der IOmcu seinem Heartbeat nicht traut. Das Panel lehnt Spannungs- und Stromgrenzen ab, die das Netzteil nicht liefern kann.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Diesen Ausgang hat der IOmcu nicht: Wähle ein anderes ZIEL.` | Der IOmcu hat keinen Ausgang dieses ZIELs. Wähle ein anderes ZIEL. |
+| `Dieser Ausgang hat keinen Pin: Gib ihm einen auf OUTPUTS.` | Der Ausgang hat keinen Pin. Gib ihm einen auf OUTPUTS. |
+| `Ein Wert passt nicht, oder SPANNUNG liegt zu nah am Eingang: Senke SPANNUNG.` | Ein Wert passt nicht, oder SPANNUNG liegt zu nah an der Eingangsspannung. Senke SPANNUNG. |
+| `Der IOmcu bekommt keinen Heartbeat: Prüfe STOP-Taster und Heartbeat-Leitung.` | Der IOmcu traut seinem Heartbeat nicht. Prüfe den STOP-Taster und die Heartbeat-Leitung, dann versuche es erneut. |
+| `Der IOmcu des Moduls ist gestoppt: Tippe ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.` | Der IOmcu eines Servo Moduls ist noch gestoppt. Ein ARM allein löst es am Modul. |
+| `Der IOmcu lehnte die Anfrage ab: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Der IOmcu lehnte die Anfrage ab. |
+| `Der IOmcu antwortet nicht: Prüfe seine Versorgung und das CAN-Kabel.` | Der IOmcu antwortet nicht. |
+| `Dieser IOmcu kann noch keinen ESC programmieren: Aktualisiere ihn.` | Der IOmcu hat keine Seite für die ESC-Programmierung. |
+| `Der IOmcu hat keinen Platz für diese Leitung: Schalte auf OUTPUTS ein Protokoll aus.` | Der IOmcu hat keinen Platz für die Leitung des Pins. |
+| `Das Netzteil fiel aus, alles ist aus: Prüfe es, dann PIN ZURÜCK und VERBINDEN.` | Das Netzteil fiel während der Sitzung aus. Alle Ausgänge sind aus. |
+
+**Mehr:** [ESC-Signalleitung: Verbinden](https://github.com/subtilitas/rcbench/wiki/EscWire-de#verbinden)
+
+### Die Seite ESC-Signalleitung liest keinen ESC oder liest einen, den sie nicht schreibt
+
+**Was du siehst:** eine Zeile auf der Seite ESC-Signalleitung sagt, dass keine Antwort kam, dass das Auslesen scheiterte oder dass der ESC nicht bekannt ist, oder der Reiter IDENTITÄT zeigt `NUR LESEN` an Stelle von `SCHREIBBAR`, mit einem Grund, und SCHREIBEN fehlt.
+
+**Warum:** die Sitzung hält den Signalpin, versorgt den ESC und wartet die EINSTIEGSZEIT ab (0,5s bis 120s, Voreinstellung 3,0s), bevor sie fragt. Verkabelung, Versorgung und EINSTIEGSZEIT entscheiden, ob der ESC antwortet. Der Prüfstand schreibt nur Layouts, Revisionen und Einstellungen, die er kennt. Jeden anderen ESC liest er und nennt den Grund.
+
+**Was du tust:** suche die Zeile oder den Grund in der Tabelle. Wo er sagt, den Prüfstand zu aktualisieren, installiere eine neuere Version. Sonst nimm das Programm des Herstellers.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Keine Antwort. Prüfe Verkabelung, Versorgung und EINSTIEGSZEIT.` | Der ESC antwortete nicht. Prüfe die Verkabelung und die Versorgung. Eine längere EINSTIEGSZEIT gibt dem ESC mehr Zeit zum Start. |
+| `Auslesen gescheitert, nichts geändert: Prüfe den Stecker, dann NEU AUSLESEN.` | Das Auslesen scheiterte. Der Entwurf ist unverändert. Prüfe den Stecker, dann tippe auf NEU AUSLESEN. |
+| `Der ESC wurde nicht ausgelesen: Tippe auf NEU AUSLESEN.` | Ein Schreiben oder Verlassen braucht zuerst ein Auslesen. |
+| `Der Prüfstand kennt diesen ESC nicht: Nimm das Programm des Herstellers.` | Die Firmware oder das Layout ist dem Prüfstand nicht bekannt. Der ESC wird nicht geschrieben. |
+| `SimonK geht hier nicht: Nimm dessen eigenes Programm.` | SimonK wird über diese Seite nicht programmiert. |
+| `Die Sitzung endete mit einem Fehler: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Die Sitzung endete mit einem Fehler. |
+| `NUR LESEN: DER PRÜFSTAND SCHREIBT LAYOUT 7 NICHT. AKTUALISIERE IHN` | Das Layout der Einstellungsseite ist neuer, als der Prüfstand kennt. |
+| `NUR LESEN: DER PRÜFSTAND SCHREIBT REVISION 5 NICHT. AKTUALISIERE IHN` | Die Revision der Einstellungsseite ist neuer, als der Prüfstand kennt. |
+| `Nur lesen: Der ESC nennt Einstellungen, die der Prüfstand nicht kennt. Aktualisiere ihn.` | Der ESC nennt Einstellungen, für die der Prüfstand kein Feld hat. |
+| `NUR LESEN: DER PRÜFSTAND KENNT DIESEN ESC NICHT. AKTUALISIERE IHN (CODE 12)` | Der Prüfstand kennt diesen ESC nicht. Die Zahl ist der Code des ESC. |
+
+**Mehr:** [ESC-Signalleitung: Verbinden](https://github.com/subtilitas/rcbench/wiki/EscWire-de#verbinden); [ESC-Signalleitung: Die Einstellungen](https://github.com/subtilitas/rcbench/wiki/EscWire-de#die-einstellungen)
+
+### Ein Schreiben auf der Seite ESC-Signalleitung schlug fehl
+
+**Was du siehst:** eine Zeile auf der Seite nach SCHREIBEN sagt, dass das Schreiben scheiterte, dass der ESC verstummte oder dass die Schutzprüfung es anhielt.
+
+**Warum:** die Sitzung schreibt, liest zurück und meldet das Ergebnis. Ein Schreiben, das auf halbem Weg stoppt, lässt die Einstellungen des ESC im Zweifel. Nach `LOST` und `TORN` sind alle Ausgänge aus.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Schreiben gescheitert, der ESC behält die alten Werte: Tippe erneut auf SCHREIBEN.` | Der ESC behält seine alten Werte. Schreibe erneut. |
+| `LOST: Der ESC verstummte beim Schreiben, alles aus. Tippe auf PIN ZURÜCK, VERBINDEN, lies aus.` | Der ESC verstummte während des Schreibens. Tippe auf PIN ZURÜCK, dann VERBINDEN und lies aus. |
+| `Der ESC antwortete mit ERROR: Tippe auf NEU AUSLESEN, dann versuche den Wert erneut.` | Der ESC lehnte den Wert ab. Lies erneut aus, dann versuche den Wert erneut. |
+| `Die Schutzprüfung des Prüfstands hielt das Schreiben an: Tippe auf NEU AUSLESEN.` | Die Schutzprüfung des Prüfstands hielt das Schreiben an. Es wurde nichts gesendet. Tippe auf NEU AUSLESEN. |
+| `TORN: Einstellungen halb geschrieben, alles aus. PIN ZURÜCK, VERBINDEN, dann zurückspielen.` | Die Einstellungen sind halb geschrieben. Tippe auf PIN ZURÜCK, VERBINDEN, dann spiele das Backup zurück. |
+| `Der ESC hat andere Werte als gelesen, nichts geschrieben: Zuerst NEU AUSLESEN.` | Der ESC hat andere Werte als gelesen. Es wurde nichts geschrieben. Lies zuerst aus. |
+
+**Mehr:** [ESC-Signalleitung: Schreiben](https://github.com/subtilitas/rcbench/wiki/EscWire-de#schreiben)
+
+### Die Seite ESC-Signalleitung behält den Pin nach einem Stopp oder Fehler, oder ARM wird wegen eines Pins abgelehnt
+
+**Was du siehst:** die Seite bietet nach einem Stopp, einem Fehler oder einem abgelehnten Befehl STOP LÖSEN und PIN ZURÜCK an, oder nur PIN ZURÜCK, oder das Alarmband meldet kein ARM wegen eines ESC-Pins. Eine Zeile nennt den nächsten Schritt.
+
+**Warum:** die Sitzung hält den Signalpin von VERBINDEN bis PIN ZURÜCK oder ZURÜCK. Ein Stopp oder Fehler beendet den Schritt und behält den Pin. Nach einem Stopp oder Fehler hält das Panel SUPPLY OFF verriegelt, bis der Pin frei ist, sodass die Versorgung nicht einschalten kann, solange die Sitzung den Pin hält. ARM wird abgelehnt, solange ein Pin belegt ist.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Gestoppt: Drücke STOP, dann halte ihn 2s.` | Ein Stopp beendete den Schritt. Bei gesetztem STOP des Panels erscheint nur PIN ZURÜCK, und STOP LÖSEN braucht zuerst das Lösen von STOP. |
+| `Ein Stopp beendete den Schritt: Tippe auf STOP LÖSEN oder löse STOP. Dann PIN ZURÜCK, VERBINDEN.` | Ein Stopp beendete diesen Schritt. |
+| `Nichts gesendet, ein Stopp kam zuvor: Tippe auf STOP LÖSEN oder löse STOP. Dann starte neu.` | Ein Stopp kam, bevor der Befehl hinausging. Es wurde nichts gesendet. |
+| `ABBRECHEN hat den Vorgang beendet: Der Pin bleibt belegt.` | ABBRECHEN beendete den Vorgang. ABBRECHEN wirkt beim Drücken. Der Pin bleibt belegt. |
+| `Der IOmcu nahm den Befehl nicht an: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Der IOmcu nahm den Befehl nicht an. |
+| `Der IOmcu antwortete nicht: Prüfe das CAN-Kabel, dann versuche es erneut.` | Der IOmcu antwortete nicht. |
+| `Der Ausgang nahm den Pin nicht zurück, ARM bleibt gesperrt: Tippe auf PIN NOCHMALS.` | Der Ausgang nahm den Pin nicht zurück. ARM bleibt abgelehnt, bis er es tut. PIN NOCHMALS fordert den Ausgang erneut auf, den Pin zurückzunehmen. |
+| `Die Sitzung hält den Pin. Zuerst: tap PIN BACK.` | Ein zweiter Schritt braucht zuerst den Pin zurück. |
+| `Kein ARM: ESC-Programmierung belegt einen Pin. Öffne sie, tippe auf ZURÜCK oder PIN ZURÜCK.` | ARM wird abgelehnt, solange die ESC-Programmierung einen Pin belegt. Öffne PROGRAMMIEREN und verlasse den ESC dort mit ZURÜCK oder PIN ZURÜCK. |
+| `ESC-Leitung: GPIO 0 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.` | Ein Gas-Slot oder ein Port nahm seinen Pin nach der ESC-Sitzung nicht zurück. ARM bleibt abgelehnt, bis er es tut. Öffne PROGRAMMIEREN und tippe dort auf PIN NOCHMALS. |
+| `ESC-Leitung: MODUL S3 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.` | Dasselbe für einen Port eines Servo Moduls. |
+| `YGE-ESC: GPIO 0 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.` | Dasselbe nach einer YGE-ESC-Sitzung. Tippe auf der YGE-Seite auf PIN NOCHMALS. |
+| `YGE-ESC: MODUL S3 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.` | Dasselbe nach einer YGE-ESC-Sitzung an einem Port eines Servo Moduls. |
+
+**Mehr:** [ESC-Signalleitung: Stops und andere Schreiber](https://github.com/subtilitas/rcbench/wiki/EscWire-de#stops-und-andere-schreiber)
+
+### Die Seite ESC-Signalleitung schreibt nicht und nennt die Karte
+
+**Was du siehst:** eine Zeile auf der Seite nennt die Karte, das Backup oder den Schreibvermerk. DATEIEN, SCHREIBEN oder ein Löschen endet damit.
+
+**Warum:** das erste Schreiben einer Sitzung sichert die Werte des ESC in `BENCH/ESCW/CONF` als `ESCW001-AM32.TXT` bis `ESCW999-AM32.TXT`, und jedes Schreiben sichert seinen Vermerk `ESCW.TXT`. Fehlt die Karte oder scheitert das Sichern, verlangt die Seite eine Bestätigung, und ein Schreiben ohne Backup geht nur nach dem roten 2s-Halten auf `2s HALTEN: OHNE BACKUP`. `Ohne Backup kann der Prüfstand die alten Werte nicht zurückspielen.`
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Karte beschäftigt: SCHREIBEN wartet auf ihre Antwort.` | Die Karte hat eine Anfrage noch nicht beantwortet. SCHREIBEN wartet auf die Antwort. |
+| `Die Karte antwortete zu spät, nichts geladen. Versuche es erneut.` | Die Karte antwortete zu spät. Es wurde nichts geladen. Versuche es erneut. |
+| `Die Karte ist voll oder ESCW001 bis ESCW999 sind belegt: Lösche Dateien.` | Die Karte ist voll, oder alle 999 Namen der Backups sind vergeben. Lösche Dateien. |
+| `Die Karte nimmt die Datei nicht an: Prüfe ihren Schreibschutz.` | Die Karte nimmt die Datei nicht an. Prüfe ihren Schreibschutz. |
+| `Schreiben auf die Karte gescheitert: Lege sie neu ein.` | Das Schreiben auf die Karte scheiterte. Lege sie neu ein. |
+| `Lesen der Karte gescheitert: Lege sie neu ein.` | Das Lesen der Karte scheiterte. Lege sie neu ein. |
+| `Die Datei ist nicht mehr auf der Karte: Wähle eine andere.` | Die Datei fehlt auf der Karte. Wähle eine andere Datei. |
+| `Die Karte löschte die Datei nicht: Prüfe ihren Schreibschutz.` | Die Karte löschte die Datei nicht. Prüfe ihren Schreibschutz. |
+| `Die Karte nahm den Schreibvermerk nicht an: nichts geschrieben. Prüfe sie, dann SCHREIBEN.` | Die Karte nahm den Schreibvermerk nicht an. Es wurde nichts geschrieben. Prüfe die Karte, dann schreibe erneut. |
+| `Die Melodie (`music`) passt in kein Backup: nichts geschrieben. Ändere sie, dann NEU AUSLESEN.` | Eine Zeile `music` enthält ein Byte außerhalb von 0x20 bis 0x7E. Es entsteht keine Backup-Datei, und es wird nichts geschrieben. Ändere die Melodie, dann NEU AUSLESEN. |
+
+**Mehr:** [ESC-Signalleitung: Schreiben](https://github.com/subtilitas/rcbench/wiki/EscWire-de#schreiben)
+
+### Die Seite ESC-Signalleitung lädt eine Datei nicht oder spielt ein Backup nicht zurück
+
+**Was du siehst:** eine Zeile auf der Seite beginnt mit `Nicht geladen:` oder `Nicht zurückgespielt:` und endet mit einem Code. Eine abgelehnte Datei ändert nichts im Entwurf. Ein abgelehntes Zurückspielen sendet nichts an den ESC.
+
+**Warum:** der Prüfstand liest eine Datei vollständig, bevor er sie lädt. Der Grund stammt aus den Dateicodes 1 bis 18 und den Restore-Codes 1 bis 11 der Seite [Ablehnungscodes](https://github.com/subtilitas/rcbench/wiki/EscWire-de#ablehnungscodes). Eine Zeilennummer zählt ab 1.
+
+**Was du tust:** wähle eine andere Datei. Eine Datei mit einem Wert, den sein Feld nicht nimmt, lässt sich am Computer korrigieren.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Nicht geladen: diese Zeile gehört nicht hierher. Wähle eine andere (Code 8).` | Die Zeile ist nicht das, was das Format an dieser Stelle hat (Code 8). |
+| `Nicht geladen: der Prüfstand kennt diesen Firmware-Namen nicht. Wähle eine andere (Code 9).` | Das Format kennt den Firmware-Namen nicht (Code 9). |
+| `Nicht geladen: die Datei hat nicht die Länge, die ihre Firmware braucht. Wähle eine andere (Code 10).` | Die Zahl der Bytes passt nicht zur Firmware (Code 10). |
+| `Nicht geladen: die Datei ist beschädigt oder wurde geändert. Wähle eine andere (Code 11).` | Die Prüfsumme passt nicht (Code 11). |
+| `Ein Wert der Datei passt nicht in sein Feld: Korrigiere ihn oder wähle eine andere Datei.` | Ein Wert der Datei ist keiner, den sein Feld nimmt. Diese Ablehnung hat eine eigene Zeile ohne Code. |
+| `Dieses Backup passt nicht zum ESC: Wähle ein anderes (Code 10).` | Ein Zurückspielen wird abgelehnt. Die Codes sind 1 bis 11 der Restore-Tabelle. |
+| `Nicht zurückgespielt: die Datei nennt ihren ESC nicht. Wähle eine andere. (Code 11)` | Die Datei enthält keinen Namen zum Vergleichen (Restore-Code 11). |
+
+**Mehr:** [ESC-Signalleitung: Ablehnungscodes](https://github.com/subtilitas/rcbench/wiki/EscWire-de#ablehnungscodes)
+
+### STARTEN bei der ESC-STICK-Programmierung wird abgelehnt
+
+**Was du siehst:** eine Zeile neben STARTEN auf der Seite MOTOR & ESC > PROGRAMMIEREN > `ESCs per Gasknüppel` nennt den Gas-Pin, das Netzteil oder ein Profil. Der Lauf startet nicht.
+
+**Warum:** ein Lauf braucht einen Gas-Pin, den das Panel aus dem IOmcu gelesen hat, einen PD mini, von dem bekannt ist, dass er beim Start aus ist, und ein Profil von der Art, die die Engine fährt. 26 der 74 Profile sind von dieser Art.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Der Gas-Pin ist noch nicht ausgelesen. Prüfe die Verbindung zum IOmcu.` | Das Panel hat die Zuordnung des Gas-Pins noch nicht aus dem IOmcu gelesen. |
+| `Netzteil ist simuliert. START benötigt einen PD mini.` | Der PD mini ist auf SETUP abgeschaltet, daher tritt das Netzteilmodell des Panels an seine Stelle und schaltet nichts. |
+| `Das Panel sieht nicht, ob das Netzteil aus ist. Prüfe die Kabel des PD mini oder schalte es auf SUPPLY aus.` | STARTEN braucht einen Messwert, der nicht älter als 1000ms ist und in dem das Netzteil seinen Ausgang aus meldet, mit 20mA oder weniger für 200ms. Kein Messwert, ein älterer oder ein Netzteil, das nicht antwortet, lehnt STARTEN ab. |
+| `Netzteil AUS ist nicht bestätigt. Schalte es aus. Die Handgriffe erscheinen, sobald AUS bestätigt ist.` | Ein Lauf mit Handgriffen wartet, bis AUS des Netzteils bestätigt ist. |
+| `Der Prüfstand kann dieses Profil nicht (Grund): Mache es von Hand.` | Die Engine fährt dieses Profil nicht. Die Klammer nennt den Grund. Führe die Schritte von Hand aus. |
+
+**Mehr:** [Stick-Programmierung: Vor einem Lauf](https://github.com/subtilitas/rcbench/wiki/StickProgramming-de#vor-einem-lauf)
+
+### Ein Lauf der ESC-STICK-Programmierung endet mit einem Grund
+
+**Was du siehst:** die Seite nennt, wie der Lauf endete. Nach jedem Ende ist das Gas auf MIN, das Netzteil aus und der Prüfstand SAFE. Ein Grund, der ein Fehler ist, lässt die rote Signalsäule leuchten.
+
+**Warum:** der Lauf zählt die Pieptöne des ESC am Phasenabgriff oder am Strom eines INA3221-Kanals und überwacht das Netzteil. Jeder Grund der Tabelle beendet den Lauf.
+
+**Was du tust:** suche den Grund in der Tabelle, tu, was er sagt, und starte den Lauf neu.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Der Prüfstand hat wegen Touch oder IOmcu gestoppt. Lies den Grund in der Meldungsleiste.` | Der Prüfstand löste selbst einen Stopp aus: Touch 500ms stumm, Touch-Ereignisse verloren bei einem Druck auf STOP oder beim Wechsel auf ARMED, oder Ablehnung oder Failsafe des IOmcu. Das Band nennt welche. |
+| `Das Netzteil ging aus, von selbst oder per Abschaltung. Prüfe SUPPLY, dann starte neu.` | Der Ausgang ging aus: eine Abschaltung oder ein EIN, das das Netzteil verfallen ließ. |
+| `1000ms kein Messwert vom Netzteil. Prüfe die Kabel des PD mini, dann starte neu.` | Der Zähler der Messwerte des Netzteils bewegte sich 1000ms nicht. |
+| `Messwerte kamen zu langsam für PIEPTON MIN oder PAUSE MIN. Erhöhe sie in OPTIONEN.` | Drei späte INA3221-Fenster kamen hintereinander. |
+| `Das Netzteil ging in 3000ms nicht an. Prüfe seinen Eingang auf SUPPLY, dann starte neu.` | Der Ausgang wurde nicht innerhalb von 3000ms als ein gemeldet. |
+| `Das Netzteil bestätigte AUS nicht in 3000ms. Trenne seinen Eingang, wenn es noch an ist.` | Das Netzteil meldete seinen Ausgang nicht aus, bei gesunkenem Strom, innerhalb von 3000ms nach der Aufforderung des Laufs. Das rote Licht leuchtet. |
+| `Eine Berührung ging verloren, bevor der Prüfstand ARMED war. Starte neu.` | Touch-Ereignisse gingen verloren, solange das ARM des Laufs noch nicht angenommen oder der Prüfstand noch nicht ARMED war. |
+| `Ein Piepton ging auf dem Weg zum Panel verloren. Starte neu.` | Der Phasenabgriff verlor einen Piepton, oder ein Piepton erreichte den Lauf nicht. |
+| `Der Phasenabgriff hielt während des Laufs an. Prüfe ihn auf SENSORS, dann starte neu.` | Die Aufnahme des Phasenabgriffs hielt an, oder kein Statuslesen sagt, dass sie läuft. |
+| `Die erwarteten Pieptöne kamen nicht. Prüfe das Profil oder erhöhe ZEITLIMIT in OPTIONEN.` | Keine gewünschte Gruppe von Pieptönen wirkte innerhalb von ZEITLIMIT. |
+
+**Mehr:** [Stick-Programmierung: Wie ein Lauf endet](https://github.com/subtilitas/rcbench/wiki/StickProgramming-de#wie-ein-lauf-endet)
+
+### VERBINDEN auf der YGE-Seite endet mit einer Zeile zum Port
+
+**Was du siehst:** eine Zeile auf der Seite YGE-ESCs nennt den Port, einen Pin oder den IOmcu. Es beginnt keine Sitzung.
+
+**Warum:** die Sitzung nimmt für den ESC den Telemetriepin eines Programmierports. Sie wird abgelehnt, wenn der IOmcu den Port nicht hat, der Port keinen Pin hat oder der Prüfstand belegt ist. Die Seite warnt: `Schließe nur Telemetriesignal und Masse an. Zieh das Gaskabel ab; seine mittlere Ader (BEC) bleibt vom Prüfstand getrennt.` BEC steht für Battery Eliminator Circuit.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt. Halte danach erneut VERBINDEN.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Diesen Port hat der IOmcu nicht: Wähle einen anderen PORT.` | Der IOmcu hat weniger Ports als der verlangte. Wähle einen anderen PORT. |
+| `Dieser Port hat keinen Pin: Gib ihm einen auf OUTPUTS.` | Der Port hat keinen Pin. Gib ihm einen auf OUTPUTS. |
+| `Der IOmcu kann diesen Schritt gerade nicht: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Der IOmcu lehnte den Schritt in seinem jetzigen Zustand ab. |
+| `Dieser IOmcu kann noch keinen YGE-ESC programmieren: Aktualisiere ihn.` | Der IOmcu hat keine Seite für YGE-ESCs. |
+
+**Mehr:** [YGE-ESC-Programmierung: Verbinden](https://github.com/subtilitas/rcbench/wiki/YgeProgramming-de#verbinden)
+
+### Die YGE-Seite beendet die Sitzung mit allen Ausgängen aus
+
+**Was du siehst:** eine Zeile auf der Seite YGE-ESCs sagt, dass der ESC nicht antwortete, seine Tabelle nicht sandte oder dass die Verbindung endete. Alle Ausgänge sind aus.
+
+**Warum:** ein Stopp, ein Fehler, ein verlorener Heartbeat oder eine Verbindung, die 200ms schweigt, parkt die Leitung und schaltet den PD mini und die 5V der Programmierports sofort aus, auch während eines Schreibens. Die Seite bietet dann PIN ZURÜCK an. Der IOmcu liest die Tabelle vor einem Schreiben erneut und lehnt es ab, wenn sie von dem Auslesen abweicht, aus dem der Entwurf entstand.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Der ESC antwortete nicht, alles ist aus: Prüfe den Stecker, PIN ZURÜCK, dann VERBINDEN.` | Der ESC antwortete nicht. Prüfe den Stecker. Tippe auf PIN ZURÜCK, dann VERBINDEN. |
+| `Der ESC sandte nicht alle Einstellungen, alles ist aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Der ESC sandte nicht alle Einstellungen. Tippe auf PIN ZURÜCK, dann VERBINDEN. |
+| `Die Verbindung endete mit einem Fehler, alles aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Die Verbindung endete mit einem Fehler. Tippe auf PIN ZURÜCK, dann VERBINDEN. |
+| `Die Schutzprüfung des IOmcu hielt das Schreiben an: Tippe auf NEU AUSLESEN.` | Die Schutzprüfung des IOmcu hielt das Schreiben an. Es wurde nichts gesendet. Tippe auf NEU AUSLESEN. |
+| `Die Einstellungen sind nicht vollständig gelesen: Tippe zuerst auf NEU AUSLESEN.` | Die Tabelle wurde nicht vollständig gelesen. Tippe zuerst auf NEU AUSLESEN. |
+| `Nicht geschrieben: BEC VOLTAGE nimmt diesen Wert nicht an. Ändere ihn (Index 25, Code 3).` | Das Feld nimmt den Wert nicht an. Ändere ihn. Die Zahlen sind der Index der Tabelle und der Code des IOmcu. BEC VOLTAGE nimmt 5,5V bis 8,4V, solange BEC UP TO 12V aus ist. |
+
+**Mehr:** [YGE-ESC-Programmierung: Stopps und andere Schreiber](https://github.com/subtilitas/rcbench/wiki/YgeProgramming-de#stopps-und-andere-schreiber)
+
+### Die YGE-Seite schreibt oder lädt nicht und nennt die Karte oder die Datei
+
+**Was du siehst:** eine Zeile auf der Seite YGE-ESCs nennt die Karte, die Backup-Datei oder einen Wert einer Datei.
+
+**Warum:** das erste Schreiben einer Sitzung sichert zuerst das Backup `BENCH/YGE/CONF/YGE001-<Typ>.TXT`, zum Beispiel `YGE001-5712` für den Typcode 5712. DATEIEN listet `YGE001` bis `YGE999`. Eine Datei eines anderen ESC-Typs oder mit einem Wert außerhalb der schreibbaren Menge wird mit dem Grund abgelehnt, und der Entwurf bleibt.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Die Karte antwortete zu spät, nichts geladen. Versuche es erneut.` | Die Karte antwortete zu spät. Es wurde nichts geladen. Versuche es erneut. |
+| `Die Karte ist voll oder YGE001 bis YGE999 sind belegt: Lösche Dateien.` | Die Karte ist voll, oder alle 999 Namen sind vergeben. Lösche Dateien. |
+| `Die Karte antwortete 10s nicht, nichts geschrieben: Lege sie neu ein.` | Die Karte antwortete nicht innerhalb von 10s. Es wurde nichts geschrieben. Lege sie neu ein. |
+| `Ausgelesenes ergibt keine Datei: Tippe auf NEU AUSLESEN.` | Was das Auslesen lieferte, ergibt keine Datei. Tippe auf NEU AUSLESEN. |
+| `Sie hält einen Wert, den dieser ESC nicht nimmt. Wähle eine andere.` | Die Datei enthält einen Wert, den der ESC nicht nimmt. Die Zeile beginnt mit `Datei nicht geladen:`. Wähle eine andere Datei. |
+
+**Mehr:** [YGE-ESC-Programmierung: Dateien](https://github.com/subtilitas/rcbench/wiki/YgeProgramming-de#dateien)
+
+## Versorgung und Stromsensoren
+
+### Das Alarmband meldet, dass der PD mini oder das Netzteil seinen Ausgang ausgeschaltet hat
+
+**Was du siehst:** das Alarmband nennt den PD mini, die Eingangsspannung, eine Grenze oder den IOmcu. Der Ausgang von SUPPLY ist aus.
+
+**Warum:** der PD mini, der IOmcu oder das Panel hat den Ausgang ausgeschaltet. Der Ausgang bleibt aus, bis du ihn mit dem 2s-Halten auf OUTPUT ON wieder einschaltest.
+
+**Was du tust:** suche die Zeile in der Tabelle, beseitige die Ursache, dann schalte den Ausgang auf SUPPLY wieder ein.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `PD mini aus: Eingang 6.18V, nötig 6.0V + 0.5V. Senke die Spannung.` | Die Eingangsspannung des PD mini fiel unter den Sollwert plus 0,5V. Zwei aufeinanderfolgende Messwerte lösen das aus. Vom Einbruch bis zur Abschaltung vergeht etwa 1,0s bei sofortigen Antworten. Das Band nennt beide Werte. Senke die Spannung oder erhöhe den Eingang. |
+| `Der PD mini schaltete sich selbst ab. Prüfe Last und Eingang, dann schalte ihn ein.` | Der PD mini schaltete sich selbst ab. Prüfe die Last und seinen Eingang. |
+| `Das Netzteil überschritt die Grenze 1.50A, es ist aus. Prüfe die Last.` | Das Netzteil überschritt die Abschaltgrenze, die du gesetzt hast. Die Einheit ist A bei einer Stromgrenze und V bei einer Spannungsgrenze. Prüfe die Last. |
+| `Der IOmcu schaltete das Netzteil aus. Sieh ins Statusband, dann schalte es wieder ein.` | Der IOmcu schaltete den Ausgang aus. Das Band nennt den Grund. |
+| `Das Netzteil antwortet nicht, es ist aus. Prüfe seine Kabel, dann schalte es ein.` | Das Netzteil hat aufgehört zu antworten. Das Panel schaltet den Ausgang aus, damit er nicht von selbst zurückkommt, wenn das Netzteil wieder antwortet. |
+| `Keine Werte vom Netzteil, es ist aus. Prüfe seine Kabel, dann schalte es ein.` | Von einem PD mini, der antwortet, kam 3000ms lang kein Messwert. Prüfe seine Kabel. |
+
+**Mehr:** [Screens: Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-de#netzteil)
+
+### Der PD mini schaltet nicht ein, nimmt einen Wert nicht an oder seine Pins werden abgelehnt
+
+**Was du siehst:** eine Zeile im Alarmband oder auf SUPPLY sagt, dass der PD mini nicht antwortet, nicht schaltet, die Spannung nicht annimmt oder dass sich seine Pins oder Anschlüsse änderten.
+
+**Warum:** das Panel steuert den PD mini über den IOmcu, über seine Pins und eine serielle Leitung. OUTPUT ON ist grau und nimmt kein Halten an, solange der Kopf `ANTWORTET NICHT` zeigt. Der IOmcu lehnt reservierte Pins, Ausgangspins, Pins des Sensorbusses oder des Phasenabgriffs und den anderen Pin des PD mini ab. Er ändert die Pins nur, solange der Ausgang des Moduls AUS zeigt. Die Meldung verschwindet, sobald ein Lesen die verlangte Verdrahtung bestätigt.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `PD mini antwortet nicht. Prüfe seine Pins in den OPTIONEN und die Kabel.` | Ein Tippen auf OUTPUT ON, solange der Kopf `ANTWORTET NICHT` zeigt. Prüfe die Pins unter OPTIONEN und die Kabel. |
+| `Das Netzteil ging nicht an. Prüfe Eingang und Kabel des PD mini, dann versuche es neu.` | Das Netzteil ging nicht an. Prüfe Eingang und Kabel des PD mini, dann versuche es neu. |
+| `Der PD mini schaltete nicht. Bleibt er an, trenne seinen Eingang. Prüfe die Kabel.` | Der PD mini schaltete nicht. Bleibt er an, trenne seinen Eingang, dann prüfe die Kabel. |
+| `Der PD mini nahm Spannung oder Strom nicht an. Prüfe seine Kabel, dann stelle neu ein.` | Der PD mini nahm Spannung oder Strom nicht an. Prüfe seine Kabel, dann stelle neu ein. |
+| `Dieser IOmcu kann den PD mini nicht zurücksetzen. Aktualisiere ihn oder trenne den PD mini.` | Die Firmware des IOmcu ist zu alt, um den PD mini zurückzusetzen. Aktualisiere ihn oder trenne den PD mini. |
+| `Dieser IOmcu kann den PD mini noch nicht steuern. Aktualisiere ihn über UPDATES.` | Der IOmcu hat keine Seite für den PD mini. |
+| `PD-mini-Pins abgelehnt. Prüfe sie in den OPTIONEN von SUPPLY.` | Der IOmcu lehnte die Pins ab. Zum Beispiel wird RX auf GPIO 17 abgelehnt, wenn Sensor SDA GPIO 16 ist, weil SCL dann GPIO 17 ist. Wähle andere Pins. |
+| `Der IOmcu nahm die neuen Pins nicht an, der PD mini ist evtl. noch an. Trenne ihn.` | Der Zustand des Moduls war EIN oder das Lesen scheiterte, daher nahm der IOmcu die Pins nicht an. Das Modul kann sich zwischen Lesungen über seine Taste oder AUTO OUT selbst einschalten. Trenne seinen Eingang. |
+| `Die Anschlüsse des PD mini änderten sich, er ist aus. Schalte ihn auf SUPPLY wieder ein.` | Eine Änderung der Anschlüsse erreichte einen eingeschalteten Ausgang, zum Beispiel VERWERFEN nach einem abgelehnten Speichern auf der Warnung beim Verlassen von SETUP. Der Ausgang wird ausgeschaltet. |
+| `Das Netzteil wurde im SETUP geändert, es ist aus. Schalte es auf SUPPLY wieder ein.` | Das Netzteil wurde auf SETUP geändert. Der Ausgang wird ausgeschaltet. |
+
+**Mehr:** [Screens: Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-de#netzteil); [Screens: Die Zeilen des PD mini](https://github.com/subtilitas/rcbench/wiki/Screens-de#die-zeilen-des-pd-mini)
+
+### Der Ausgang bleibt nach dem 2s-Halten auf EIN aus
+
+**Was du siehst:** eine Zeile im Alarmband sagt, dass der Ausgang oder PROG 5V aus bleibt. Das Halten der Taste ist zu Ende.
+
+**Warum:** ein EIN, das 2s gehalten wird, gilt nur, wenn zwischen dem Beginn des Haltens und dem Befehl nichts dazwischen kam. Ein STOP, ein AUS, eine Änderung der PD-mini-Anschlüsse, eine verlorene Berührung oder ein laufendes Bluetooth-Koppeln lässt das Panel das EIN verwerfen. Eine Servo- oder ESC-Programmierung, die einen Port oder das Netzteil belegt, lehnt es ebenfalls ab.
+
+**Was du tust:** suche die Zeile in der Tabelle, tu, was sie sagt, und halte die Taste erneut.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Der Ausgang bleibt aus: Nach dem Halten kam ein STOP oder sein Lösen. Halte die Taste neu.` | Nach dem Halten kam ein STOP oder sein Lösen. |
+| `Der Ausgang bleibt aus: Nach dem Halten kam ein AUS. Halte die Taste noch einmal.` | Nach dem Halten kam ein AUS. |
+| `PROG 5V bleibt aus: Nach dem Halten kam ein AUS. Halte die Taste noch einmal.` | Nach dem Halten von PROG 5V EIN kam ein AUS. |
+| `Der Ausgang bleibt aus: Die PD-mini-Anschlüsse änderten sich. Halte die Taste noch einmal.` | Die Anschlüsse des PD mini änderten sich nach dem Halten. |
+| `Beim Einschalten ging eine Berührung verloren, PROG 5V bleibt aus. Halte die Taste erneut.` | Beim Einschalten ging eine Berührung verloren. Der Prüfstand geht auf SAFE. |
+| `Das Netzteil bleibt aus: Ein Bluetooth-Koppeln läuft. Schließe es zuerst ab.` | Das Flash-Schreiben der Schlüssel eines Koppelns blockiert OUTPUT OFF und die Abschaltungen. Schließe zuerst das Koppeln ab. |
+| `Die Servoprogrammierung belegt das Netzteil: Tippe dort zuerst auf VERLASSEN.` | Der Servoprogrammierer belegt das Netzteil. Öffne ihn auf SERVO und tippe auf VERLASSEN. |
+| `ESC-Programmierung belegt das Netzteil. Öffne sie, tippe auf ZURÜCK oder PIN ZURÜCK.` | Die ESC-Programmierung belegt das Netzteil. |
+| `Eine Programmierung belegt einen PROG-Port und dessen 5V. Tippe dort auf VERLASSEN.` | Ein Programmierport belegt das PROG 5V. Solange er es tut, schaltet ein Tippen auf das PROG-5V-Feld nichts. |
+
+**Mehr:** [Carrier: Das Feld PROG 5V](https://github.com/subtilitas/rcbench/wiki/Carrier-de#das-feld-prog-5v)
+
+### Das Alarmband meldet, dass PROG 5V fehlt, ausgefallen ist oder nicht bestätigt wurde
+
+**Was du siehst:** das Alarmband nennt PROG 5V mit einer Spannung des INA3221-Kanals. Alle Ausgänge sind aus und der Prüfstand ist SAFE.
+
+**Warum:** INA3221 0x40 CH3 misst die 5V der Programmierports auf dem Carrier. Nach jedem EIN liest das Panel 50ms-Mittelwerte dieser Spannung. Ein Befund ist ein Fehler des Prüfstands. Das nächste PROG 5V EIN startet den 5V-Wandler neu.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `PROG 5V FEHLT: 3.1V NACH 200ms. PRÜFE DIE VERSORGUNGSSPANNUNG` | Bis 200ms nach dem EIN kein Messwert von 4750mV oder mehr. Bei einem Eingang von 5V kann der Wandler keine 5V erzeugen. Was er dort erzeugt, ist nicht gemessen. |
+| `PROG 5V brach ein (INA3221 0x40 CH3: 0.12V), alles aus. Prüfe Servo und Kabel.` | Nachdem die 5V einmal 4750mV oder mehr erreichten, fielen zwei aufeinanderfolgende Messwerte unter 3000mV, beide mindestens 500ms nach dem EIN. Ein bremsendes Servo speist Energie in die 5V zurück, und eine Zenerdiode an der Schiene nimmt sie auf. Prüfe das Servo und die Verkabelung. |
+| `PROG 5V EIN wurde nicht bestätigt. Prüfe das CAN-Kabel, dann versuche es neu.` | Der IOmcu antwortete nicht auf das EIN. Das AUS folgt. Prüfe das CAN-Kabel. |
+
+**Mehr:** [Carrier: PROG 5V fehlt oder ausgefallen](https://github.com/subtilitas/rcbench/wiki/Carrier-de#prog-5v-fehlt-oder-ausgefallen)
+
+### Das Alarmband meldet, dass die Sensoreinstellung abgelehnt wurde
+
+**Was du siehst:** eine Zeile im Alarmband endet mit `Prüfe SENSORS.` oder nennt die Sensoreinstellung. Der betroffene Monitor bleibt aus.
+
+**Warum:** das Panel sendet dem IOmcu die Pins, die Adressen, die Shunts und die Grenzen der Strommonitore (INA228 und INA3221). Der IOmcu lehnt eine Einstellung ab, die er nicht nutzen kann, und behält, was er hielt. Eine abgelehnte Einstellung wird erst wieder geschrieben, wenn sie sich auf SETUP > SENSORS ändert.
+
+**Was du tust:** suche die Zeile in der Tabelle, korrigiere den Eintrag auf SETUP > SENSORS und prüfe, dass die Zeile verschwunden ist.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `SDA oder SCL der Sensoren nicht festgelegt. Prüfe SENSORS.` | Ein Monitor ist eingeschaltet und ein Pin steht auf -1. Keiner der beiden Monitore wird auf der Seite eingeschaltet. |
+| `INA228 und INA3221 nutzen beide 0x40. Prüfe SENSORS.` | Der INA228 liegt auf der Adresse eines bestückten INA3221. Keiner von beiden wird gelesen. |
+| `Sensor-Pins GPIO 16/GPIO 17 abgelehnt. Prüfe SENSORS.` | Der IOmcu lehnte die Pins ab: Sie sind an einen Ausgang gebunden, vom PD mini oder vom Phasenabgriff belegt oder reserviert. Beide Monitore bleiben aus. Die Zeile steht 30s oder bis zum Tippen, einmal je Änderung. |
+| `INA228-Shunt oder Höchststrom abgelehnt. Prüfe SENSORS.` | Die Spannung des Shunts beim Höchststrom überschreitet 163,84mV, oder der Bereich, den er ergibt, überschreitet 2000A. Der INA228 bleibt aus. |
+| `INA228 Shunt x Höchststrom über 163.84mV: an 1000uΩ bis 163.8A. Prüfe SENSORS.` | Dasselbe, mit dem höchsten Strom, den der Shunt zulässt. |
+| `INA3221-Einstellungen abgelehnt. Prüfe SENSORS.` | Der IOmcu lehnte die INA3221-Einstellung ab. Er behält, was er hielt. |
+| `INA3221 0x41 hat alle Kanäle aus. Prüfe SENSORS.` | Ein bestückter Baustein hat alle drei Shunts auf AUS. Es wird keine Zuordnung geschrieben, bis einer wieder an ist. |
+| `INA3221-Grenzen abgelehnt. Prüfe SENSORS.` | Der IOmcu lehnte das Schreiben der Grenzen ab. Er behält die Grenzen, die er hielt, und das Panel schreibt erst wieder, wenn sich eine Grenze ändert. |
+| `IOmcu ist ARMED. Sensorwerte bleiben. Schalte auf SAFE, dann ändere SENSORS erneut.` | Der IOmcu ist ARMED und behält die Einstellung, die er hält. |
+
+**Mehr:** [Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-de#sensors-die-strommonitore)
+
+### Das Alarmband meldet, dass ein Stromsensor nicht antwortet
+
+**Was du siehst:** eine Zeile im Alarmband nennt einen INA228 oder INA3221 und eine Adresse oder den Sensorbus.
+
+**Warum:** ein Sensor, der eingeschaltet ist und 2,5s nach seiner Einstellung nicht antwortet oder nach einer Antwort verstummt, hat die erste Zeile der Tabelle. Der IOmcu sucht auf dem Bus nach einem Gerät dort, wo der Baustein sein könnte. Eine Leitung, die tief liest, ohne dass etwas sie hält, etwa Pins ohne Baustein und ohne Pull-up, ist kein blockierter Bus.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `INA228 antwortet nicht unter 0x45. Prüfe Kabel und SENSORS.` | Prüfe die Kabel und die Adresse auf SENSORS. |
+| `INA228 antwortet nicht unter 0x45, eines unter 0x44. Stelle diese Adresse auf SENSORS ein.` | Die Suche fand ein Gerät unter einer anderen Adresse. Stelle diese Adresse auf SENSORS ein. |
+| `Gerät an 0x40 (1408h) ist kein INA3221 und bleibt ungenutzt. Prüfe die Adresse auf SENSORS.` | Etwas antwortet unter der Adresse des Bausteins mit einer anderen Kennung. Das Gerät wird nicht benutzt. Prüfe die Adresse auf SENSORS. |
+| `Sensorbus blockiert, das Panel versucht ihn zu lösen. Bleibt es dabei, prüfe die Sensorkabel.` | Der IOmcu fand SDA oder SCL tief gehalten und taktet den Bus frei. Bleibt die Zeile, prüfe die Sensorkabel. |
+| `INA3221 hat sich zurückgesetzt. Prüfe seine Stromversorgung.` | Der IOmcu fand den INA3221 in seiner Einschalt-Einstellung und stellte ihn 1000ms später neu ein. Die Zeile erscheint einmal je Zurücksetzen. Die Fenster dieser 1000ms enthalten keine Messwerte. |
+
+**Mehr:** [Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-de#sensors-die-strommonitore)
+
+### Das Alarmband meldet, dass ein Stromsensor über seinem Bereich oder seiner Grenze liegt
+
+**Was du siehst:** eine Zeile im Alarmband nennt den INA228 oder einen INA3221-Kanal mit einem Strom.
+
+**Warum:** ein INA228 las das Ende seines Bereichs im letzten Fenster von 50ms, oder ein INA3221-Kanal überschritt die für ihn gesetzte Grenze. Keine der beiden Zeilen erscheint bei Range warnings OFF, außer der Grenze eines Kanals.
+
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.` | Der INA228 las das Ende seines Bereichs im letzten Fenster von 50ms oder seit dem Wechsel auf ARMED. Erhöhe INA228 max current auf SENSORS. |
+| `INA3221 0x41 CH2 (PORT 1) ging über seine Grenze von 0.80A. Prüfe die Last.` | Ein Fenster des Kanals überschritt seine Grenze seit dem letzten Lesen. Das Ziel in Klammern ist, was der Kanal beobachtet. Prüfe die Last. |
+| `Ein INA3221-Kanal ging über seine Grenze, welcher ist unbekannt. Prüfe die Lasten.` | Der Zähler der Überschreitungen stieg, und die Antwort, die den Kanal nennt, kam nicht an. Die Zeile erscheint nach dem Lesen beim nächsten Verbindungsaufbau. |
+
+**Mehr:** [Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-de#sensors-die-strommonitore)
+
+### Das Alarmband meldet, dass der IOmcu ein Gerät noch nicht lesen kann
+
+**Was du siehst:** eine Zeile im Alarmband sagt, dass dieser IOmcu etwas noch nicht kann, und nennt UPDATES oder eine Version.
+
+**Warum:** Panel und IOmcu haben verschiedene Firmware-Versionen, und das Panel schaltet ein Gerät ein, für das die Firmware des IOmcu keine Seite hat.
+
+**Was du tust:** aktualisiere den IOmcu auf UPDATES. Nennt die Zeile eine Version, installiere diese oder eine neuere.
+
+| Text im Panel | Bedeutung und was du tust |
+|---|---|
+| `Dieser IOmcu kann die Stromsensoren noch nicht lesen. Aktualisiere ihn über UPDATES.` | Ein Strommonitor ist eingeschaltet und die Firmware des IOmcu ist dafür zu alt. Die Zeile erscheint beim Verbindungsaufbau und wenn ein Monitor bei antwortendem IOmcu eingeschaltet wird. |
+| `Der Servostrom kommt vom PD mini. Aktualisiere den IOmcu auf 0.16.0 für den INA3221.` | Der INA3221 ist mit CH1 an und die Firmware des IOmcu ist älter als 0.16.0. Dann misst der PD mini die Servoschiene. |
+| `Dieser IOmcu kann den AS5600 noch nicht lesen. Aktualisiere ihn über UPDATES (ab 0.15.0).` | Der AS5600 ist eingeschaltet, und der IOmcu ist älter als 0.15.0. |
+| `Dieser IOmcu kann den Phasenabgriff noch nicht lesen. Aktualisiere ihn über UPDATES.` | Der Phasenabgriff ist eingeschaltet, und der IOmcu hat keine Seite dafür. |
+
+**Mehr:** [Die Verbindung zum IOmcu](https://github.com/subtilitas/rcbench/wiki/Link-de)
 
 ## Module und Bluetooth
 

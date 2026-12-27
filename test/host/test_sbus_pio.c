@@ -1,7 +1,8 @@
-/*
- * The PIO (programmable input/output) program of S.BUS out
- * (protocols/sbus/rp2350/sbus_tx.pio) run on the host, and the pad it
- * produces read back as a UART.
+/**
+ * @file
+ * @brief The PIO (programmable input/output) program of S.BUS out
+ *         (protocols/sbus/rp2350/sbus_tx.pio) run on the host, and the pad it
+ *         produces read back as a UART.
  *
  * The program is one instruction, `out pins, 1 [1]`, with autopull at 12
  * bits and the shift to the right.  The instruction's word is held to

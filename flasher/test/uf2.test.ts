@@ -1,3 +1,5 @@
+// The UF2 reader: the families, the regions, the dropped RP2350-E10 block and the refusals.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FAMILY, FLAG_NOT_MAIN_FLASH, Uf2Error, familyName, isUf2, parseUf2, regionBytes } from '../src/uf2.ts';

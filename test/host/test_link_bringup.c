@@ -1,6 +1,7 @@
-/*
- * The bring-up diagnosis: each fault is constructed here rather than waited
- * for on a bench.
+/**
+ * @file
+ * @brief The bring-up diagnosis: each fault is constructed here rather than
+ *         waited for on a bench.
  *
  * The property that matters is the order.  A broken link shows several
  * symptoms at the same time (a silent one also times out on every poll), and

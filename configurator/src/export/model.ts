@@ -24,11 +24,16 @@ import { wiringDiagram } from './diagram.ts';
 import type { Diagram } from './diagram.ts';
 import { lineWords, p } from './text.ts';
 
+/** A run of text, bold or not. */
 export type Run = { text: string; bold?: boolean };
 /** A line in small type. `url`: the line is a link to that address. */
 export type Sub = { text: string; muted: boolean; url?: string };
 /** One list entry: a first line with tags in brackets, then lines in small type. */
 export type Item = { runs: Run[]; tags: string[]; lines: Sub[] };
+/**
+ * A row of the wire table: the number, both ends, the signal, the net, the signal class, the line
+ * in words and the note.
+ */
 export type Row = {
   n: number;
   from: string;
@@ -42,7 +47,9 @@ export type Row = {
   line: string;
   note: string;
 };
+/** An entry of the legend: a signal class, its label and its line in words. */
 export type LegendEntry = { cls: SignalClass; label: string; line: string };
+/** A block of a section: a title, a heading, a paragraph, a list, a drawing or a table. */
 export type Block =
   | { kind: 'title'; text: string }
   | { kind: 'heading'; text: string; level: 2 | 3 }
@@ -54,8 +61,13 @@ export type Block =
   | { kind: 'drawing'; svg: string }
   | { kind: 'table'; caption: string; head: string[]; noteLabel: string; rows: Row[] };
 
+/** The id of a section of the document. */
 export type SectionId = 'title' | 'safety' | 'parts' | 'tested' | 'buy' | 'power' | 'functions' | 'wiring' | 'order' | 'nir';
+/** A section of the document: its id and its blocks. */
 export type Section = { id: SectionId; blocks: Block[] };
+/**
+ * The document of the PDF: its language, title, file name, link, footer, page label and sections.
+ */
 export type Doc = {
   lang: Lang;
   title: string;
@@ -67,6 +79,7 @@ export type Doc = {
   sections: Section[];
 };
 
+/** The sections in the order they stand in the document. */
 export const SECTION_ORDER: readonly SectionId[] = [
   'title', 'safety', 'parts', 'tested', 'buy', 'power', 'functions', 'wiring', 'order', 'nir',
 ];
@@ -323,6 +336,7 @@ function orderSection(view: View): Section {
   };
 }
 
+/** Builds the document of a setup: the sections for the view at the link and the date. */
 export function documentModel(view: View, url: string, now: Date, diagram: Diagram = wiringDiagram): Doc {
   const { lang, catalogue } = view;
   const sections: Section[] = [

@@ -1,11 +1,15 @@
-/*
- * CONNECT of the HITEC programmer on a servo node port
- * (hitec_panel_edit.c, hitec_panel_page.c, hitec_panel_text.c): the PORT
- * row names the node port or the reason CONNECT is refused there, a
- * refused CONNECT opens nothing, and the ask page before a session at
- * another voltage switches the node's other ports off holds the OPEN back
- * until its hold.  The session's link is hitec_prog_rig.h's: the overlay
- * does not see which IOmcu answers.
+/**
+ * @file
+ * @brief CONNECT of the HITEC programmer on a servo node port
+ *         (hitec_panel_edit.c, hitec_panel_page.c, hitec_panel_text.c): the
+ *         PORT row names the node port or the reason CONNECT is refused there,
+ *         a refused CONNECT opens nothing, and the ask page before a session at
+ *         another voltage switches the node's other ports off holds the OPEN
+ *         back until its hold.
+ *
+ * The session's link is hitec_prog_rig.h's: the overlay does not see which
+ * IOmcu answers.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

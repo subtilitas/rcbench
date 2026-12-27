@@ -1,5 +1,7 @@
-/*
- * The stored copy of the values, DISCARD and the warning on leaving SETUP.
+/**
+ * @file
+ * @brief The stored copy of the values, DISCARD and the warning on leaving
+ *         SETUP.
  *
  * SPDX-License-Identifier: MIT
  */

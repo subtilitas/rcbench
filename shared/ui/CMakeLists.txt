@@ -263,6 +263,7 @@ set(SRCS
     update/upd_settings.c
     update/upd_c6.c
     update/upd_dev.c
+    update/upd_usb.c
     update/upd_prn.c
     update/upd_fetch.c
     update/upd_wizard.c

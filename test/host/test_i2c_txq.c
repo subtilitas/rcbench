@@ -1,6 +1,7 @@
-/*
- * The I2C transaction queue's order and limits (protocols/i2c_txq), over
- * the modelled bus of i2c_txq_model.c.
+/**
+ * @file
+ * @brief The I2C transaction queue's order and limits (protocols/i2c_txq), over
+ *         the modelled bus of i2c_txq_model.c.
  *
  * Under test:
  *  - the set-up and the refusals of a submit at every limit: address,

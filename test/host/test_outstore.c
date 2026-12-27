@@ -1,5 +1,6 @@
-/*
- * Where a saved output binding goes in the IOmcu's flash.
+/**
+ * @file
+ * @brief Where a saved output binding goes in the IOmcu's flash.
  *
  * The rules under test decide two things the bench feels: how often a save
  * costs a sector erase, and what a power cut in the middle of one leaves

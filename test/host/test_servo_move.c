@@ -1,5 +1,7 @@
-/*
- * One servo move judged from its current (servo_move.h), sample by sample.
+/**
+ * @file
+ * @brief One servo move judged from its current (servo_move.h), sample by
+ *         sample.
  *
  * Under test: the threshold from the idle noise; movement, arrival and
  * arrival at an end held harder than the servo moves, at the PD mini's 10

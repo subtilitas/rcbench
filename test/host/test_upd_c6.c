@@ -1,12 +1,13 @@
-/*
- * SETUP > UPDATES > SINGLE UPDATES' C6 RADIO row (upd_c6.c), the page
- * opened from OPTIONS first: the hold at 1,999ms and at
- * 2,000ms, once; a short press's hint on the band; a tap on the grey hold
- * naming why on the band, for every state and reason, the restart wait's
- * own; the refusal under an update naming the update; a state change
- * under the finger ending the hold unfired; sliding off; one press at a
- * time with the page's IOmcu hold and BACK; the versions' line and the button's
- * label in both languages inside the row, at every state.
+/**
+ * @file
+ * @brief SETUP > UPDATES > SINGLE UPDATES' C6 RADIO row (upd_c6.c), the page
+ *         opened from OPTIONS first: the hold at 1,999ms and at 2,000ms, once;
+ *         a short press's hint on the band; a tap on the grey hold naming why
+ *         on the band, for every state and reason, the restart wait's own; the
+ *         refusal under an update naming the update; a state change under the
+ *         finger ending the hold unfired; sliding off; one press at a time with
+ *         the page's IOmcu hold and BACK; the versions' line and the button's
+ *         label in both languages inside the row, at every state.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,5 +1,6 @@
-/*
- * The glass and the node peer of the bind suites of SETUP > WIRELESS.
+/**
+ * @file
+ * @brief The glass and the node peer of the bind suites of SETUP > WIRELESS.
  *
  * The glass: a finger DOWN and UP in panel coordinates, the middle of an
  * entry's custom row, SEARCH's found devices, its buttons and its home

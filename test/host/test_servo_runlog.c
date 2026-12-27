@@ -1,9 +1,13 @@
-/*
- * The run log of a bench ARMED from SERVO (SERVOnnn.CSV): the motor run's
- * columns, with voltage, current, power, charge and energy taken from the
- * supply's readings (log_rail_t) and the other columns from the bench.  A
- * motor run's rows are what they were.  Every case writes into memory and
+/**
+ * @file
+ * @brief The run log of a bench ARMED from SERVO (SERVOnnn.CSV): the motor
+ *         run's columns, with voltage, current, power, charge and energy taken
+ *         from the supply's readings (log_rail_t) and the other columns from
+ *         the bench.
+ *
+ * A motor run's rows are what they were.  Every case writes into memory and
  * compares the row text, or reads the file back with the CSV reader.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

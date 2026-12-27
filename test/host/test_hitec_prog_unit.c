@@ -1,7 +1,8 @@
-/*
- * The unit the Hitec programmer's session backup is of (shared/bench/
- * hitec_prog_unit.c, the RESTORE gate in hitec_prog_write.c) on the whole
- * loopback of hitec_prog_rig.h:
+/**
+ * @file
+ * @brief The unit the Hitec programmer's session backup is of (shared/bench/
+ *         hitec_prog_unit.c, the RESTORE gate in hitec_prog_write.c) on the
+ *         whole loopback of hitec_prog_rig.h:
  *
  *  - a second unit of one model on the port without LEAVE or CONNECT: a
  *    classic servo of another serial and a D485HW of another ID end the

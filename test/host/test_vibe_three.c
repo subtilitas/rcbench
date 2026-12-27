@@ -1,10 +1,11 @@
-/*
- * The three-run method (shared/vibe/vibe_three.c): exact magnitudes of
- * known rotors, the guard cases, and a Monte Carlo comparison of the
- * three-run method (magnitudes, a strip on each blade of a two-blade
- * propeller) with the two-run method (vectors against an index) and the
- * four-run method (magnitudes, trials at 0, 120 and 240 degrees) at the
- * same measurement noise.
+/**
+ * @file
+ * @brief The three-run method (shared/vibe/vibe_three.c): exact magnitudes of
+ *         known rotors, the guard cases, and a Monte Carlo comparison of the
+ *         three-run method (magnitudes, a strip on each blade of a two-blade
+ *         propeller) with the two-run method (vectors against an index) and the
+ *         four-run method (magnitudes, trials at 0, 120 and 240 degrees) at the
+ *         same measurement noise.
  *
  * The simulation.  A rotor's unbalance U (1 unit of mass at a uniform
  * random angle), an influence coefficient C of length 1 at a uniform

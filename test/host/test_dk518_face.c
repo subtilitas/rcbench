@@ -1,6 +1,7 @@
-/*
- * The Guition JC3636K518C's faces (shared/dial/dk518_draw.c), drawn
- * natively at 360 x 360 from the scene the M5Stack Dial's faces use.
+/**
+ * @file
+ * @brief The Guition JC3636K518C's faces (shared/dial/dk518_draw.c), drawn
+ *         natively at 360 x 360 from the scene the M5Stack Dial's faces use.
  *
  * The failures this is about: a string whose cells reach past radius 150,
  * where the rings run; a cell's text outside its cell; ink past the

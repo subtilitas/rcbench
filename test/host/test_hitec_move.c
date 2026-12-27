@@ -1,14 +1,29 @@
-/*
- * MOVE SERVO on the Hitec programmer's model (shared/bench/hitec_move.c):
- * the gate and each refusal with nothing sent, the passes toward the
- * followed position with the slew and the reach, the end with its reboot
- * and its compare, a bind by each judge with the move back, the current
- * at the stall level just under and over 400ms, the 32-bit ms wrap, and
- * every hard end: STOP, a switch to SAFE at the bench, the link lost, the
- * supply off, the AS5600 gone, a failed read, ABORT.  Every hard end but
- * ABORT counts one fault at the gate, the panel's error path that turns
- * every output off.  The rig is hitec_prog_rig.h, its servo follows the
- * target (hitec_sim.h, d_follow).
+/**
+ * @file
+ * @brief MOVE SERVO on the Hitec programmer's model
+ *         (shared/bench/hitec_move.c): the gate and each refusal with nothing
+ *         sent, the passes toward the followed position with the slew and the
+ *         reach, the end with its reboot and its compare, a bind by each judge
+ *         with the move back, the current at the stall level under and
+ *         over 400ms, the 32-bit ms wrap, and every hard end: STOP, a switch to
+ *         SAFE at the bench, the link lost, the supply off, the AS5600 gone, a
+ *         failed read, ABORT.
+ *
+ * Every hard end but ABORT counts one fault at the gate, the panel's error
+ * path that turns every output off.  The rig is hitec_prog_rig.h, its servo
+ * follows the target (hitec_sim.h, d_follow).
+ *
+ *
+ * Runs MOVE SERVO on the programmer's model over the page and a servo whose
+ * horn follows its target: the passes toward the followed position at 150
+ * counts a pass at most, the reach edge, the end with one restart and no save,
+ * a bind by the lag, by the current (799mA for 3s, 800mA for 350ms, 800mA held
+ * to 400ms and across the 32-bit millisecond wrap) and by the AS5600, the hard
+ * ends (STOP, a switch to SAFE at the bench, a lost link, a step the link does
+ * not run, the supply off, the AS5600 gone, a failed read), each one fault at
+ * the gate, ABORT at the start, in the loop and in the end, a register changed
+ * during the loop, a start outside the reach at 51 and 50 counts, the edits
+ * with the hold's consent, and every refusal with nothing sent.
  *
  * SPDX-License-Identifier: MIT
  */

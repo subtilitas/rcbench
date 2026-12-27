@@ -1,7 +1,8 @@
-/*
- * AUTO while the receiver pass-through holds the line (rx_auto_pass_on()): the
- * search stands still on its find, or ends when the pass-through runs on
- * another bus or port.
+/**
+ * @file
+ * @brief AUTO while the receiver pass-through holds the line
+ *         (rx_auto_pass_on()): the search stands still on its find, or ends
+ *         when the pass-through runs on another bus or port.
  *
  * SPDX-License-Identifier: MIT
  */

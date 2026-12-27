@@ -1,8 +1,10 @@
-/*
- * The ESC signal-wire session's WRITE on the bench of esc_wire_rig.h: the hold writes
- * what the page lists and nothing else, from the hold to the write's outcome the
- * session takes ABORT and STOP only, a card answer finds nothing to act on once the
- * session moved on, the list's pages, and what a backup is taken from.
+/**
+ * @file
+ * @brief The ESC signal-wire session's WRITE on the bench of esc_wire_rig.h:
+ *         the hold writes what the page lists and nothing else, from the hold
+ *         to the write's outcome the session takes ABORT and STOP only, a card
+ *         answer finds nothing to act on once the session moved on, the list's
+ *         pages, and what a backup is taken from.
  *
  * SPDX-License-Identifier: MIT
  */

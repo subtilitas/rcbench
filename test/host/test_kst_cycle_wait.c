@@ -1,10 +1,11 @@
-/*
- * The wait after a REBOOT's supply cycle (link protocol 4.30): the KST page
- * on a programming port (shared/outputs/kst_port.c) takes
- * LINK_KS_W_CMD_LEAVE on a REBOOT from PROGRAMMING and waits in LEAVING for
- * LINK_KS_W_LEAVE_MS after RAIL_WAIT, and the panel's link module
- * (shared/bench/kst_link.c) sends the bit and the wait to an IOmcu of 4.30
- * only.
+/**
+ * @file
+ * @brief The wait after a REBOOT's supply cycle (link protocol 4.30): the KST
+ *         page on a programming port (shared/outputs/kst_port.c) takes
+ *         LINK_KS_W_CMD_LEAVE on a REBOOT from PROGRAMMING and waits in LEAVING
+ *         for LINK_KS_W_LEAVE_MS after RAIL_WAIT, and the panel's link module
+ *         (shared/bench/kst_link.c) sends the bit and the wait to an IOmcu of
+ *         4.30 only.
  *
  * Under test at the port: the wait at 0, 1, 10,000 and 10,001ms, the bit on
  * every other operation and from PWM, the reserved bit 4, a REBOOT without

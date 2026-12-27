@@ -482,6 +482,9 @@ def reference_rows() -> list[tuple[str, str]]:
     """The screen's rows of the references: name, licence and copyright.
 
     What each is used for is prose and stays in the docs' table.
+
+    Returns:
+        One (name, licence and copyright) row for each reference.
     """
     rows: list[tuple[str, str]] = []
     for r in REFERENCES:
@@ -497,6 +500,9 @@ def notice_rows() -> list[tuple[str, str]]:
     """The notice texts, the Apache License 2.0 once at the end.
 
     Per component its heading, its copyright lines and its own texts.
+
+    Returns:
+        The rows of the notice, each a heading, a copyright line or a text.
     """
     by_key = {n.key: n for n in NOTICE_LIST}
     shown: set[str] = set()
@@ -711,6 +717,10 @@ def notice_problems(text: str, lock: str) -> list[str]:
     registry name must be such a line.  Every component dependencies.lock
     fetches must have a line, linked or not, and every line a lock entry.
     Every reference here must start a line of NOTICE's references.
+
+    Returns:
+        One line for each disagreement; one line when a section of NOTICE is
+        missing.
     """
     body = section(text, PANEL_FETCHES)
     if body is None:

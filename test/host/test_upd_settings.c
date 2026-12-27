@@ -1,7 +1,8 @@
-/*
- * UPDATES' settings list: the footer's SETTINGS opens it while no check or
- * download runs, its rows switch the reminder and the releases, and only
- * SAVE writes them.
+/**
+ * @file
+ * @brief UPDATES' settings list: the footer's SETTINGS opens it while no check
+ *         or download runs, its rows switch the reminder and the releases, and
+ *         only SAVE writes them.
  *
  * SPDX-License-Identifier: MIT
  */

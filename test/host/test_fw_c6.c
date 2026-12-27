@@ -1,22 +1,25 @@
-/*
- * The C6 radio's update (fw_c6.c): the carried image's check, the C6 RADIO
- * row's state and the order of its reasons, the reinstall offered to a C6
- * that runs the carried version and sent in full, and the update's steps: every
- * answer of every step, a late answer and another update's answer
- * ignored, each step's limit at one millisecond under it and at it, the
- * same across the 32-bit millisecond wrap, the activate call only from
- * 2.6.0 on, a failed write closed without an activate, and the write
- * lengths at one byte under and over a run.  Then the bench under the
- * update: what is refused while it is busy, what every other update (the
- * IOmcu's, the Dial's, the nodes') refuses the same way and which update a
- * refusal names, the row blocked from a success to the restart with its own
- * reason, and the restart's wait: the run note and the restart only
- * in a quiet frame, the restart not before FW_C6_RESTART_MS, the alert once
- * and again every FW_C6_RESTART_TELL_MS.  The rcbench build (FW_C6_BUILD):
- * the reinstall only for the carried version with this build, the update
- * for esp_hosted's own build and every other.  The link's start failure:
- * one retry start before Wi-Fi came up, never a second, and the mark that
- * makes it, read once per start.
+/**
+ * @file
+ * @brief The C6 radio's update (fw_c6.c): the carried image's check, the C6
+ *         RADIO row's state and the order of its reasons, the reinstall offered
+ *         to a C6 that runs the carried version and sent in full, and the
+ *         update's steps: every answer of every step, a late answer and another
+ *         update's answer ignored, each step's limit at one millisecond under
+ *         it and at it, the same across the 32-bit millisecond wrap, the
+ *         activate call only from 2.6.0 on, a failed write closed without an
+ *         activate, and the write lengths at one byte under and over a run.
+ *
+ * Then the bench under the update: what is refused while it is busy, what
+ * every other update (the IOmcu's, the Dial's, the nodes') refuses the same
+ * way and which update a refusal names, the row blocked from a success to the
+ * restart with its own reason, and the restart's wait: the run note and the
+ * restart only in a quiet frame, the restart not before FW_C6_RESTART_MS, the
+ * alert once and again every FW_C6_RESTART_TELL_MS.  The rcbench build
+ * (FW_C6_BUILD): the reinstall only for the carried version with this build,
+ * the update for esp_hosted's own build and every other.  The link's start
+ * failure: one retry start before Wi-Fi came up, never a second, and the mark
+ * that makes it, read once per start.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

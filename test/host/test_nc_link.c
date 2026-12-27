@@ -1,6 +1,7 @@
-/*
- * The node's one link (firmware/nodecore/ble/nc_link.h) and the reason a
- * second panel reads from it.
+/**
+ * @file
+ * @brief The node's one link (firmware/nodecore/ble/nc_link.h) and the reason a
+ *         second panel reads from it.
  *
  * The failures this is about: a second central that takes the link over, or
  * whose end frees the first one's; an access of it that is taken; a reason

@@ -1,9 +1,10 @@
-/*
- * The pass-through on the receiver line (shared/outputs/rx_port.c with
- * rx_pass.c as its listener): real S.BUS and SUMD frames arriving byte by byte
- * at their character times through the page's hooks, decoded and put on the
- * bank in the main loop's order (the line's step, the pass-through's, the
- * bank's).
+/**
+ * @file
+ * @brief The pass-through on the receiver line (shared/outputs/rx_port.c with
+ *         rx_pass.c as its listener): real S.BUS and SUMD frames arriving byte
+ *         by byte at their character times through the page's hooks, decoded
+ *         and put on the bank in the main loop's order (the line's step, the
+ *         pass-through's, the bank's).
  *
  * Under test: the pulse follows a frame in the pass that takes its last byte
  * and not before; the panel's RX_DATA keeps its bytes while the pass-through

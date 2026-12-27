@@ -1,6 +1,7 @@
-/*
- * The panel's side of the programming ports' page: what is read, what is
- * wanted and the one write between them.
+/**
+ * @file
+ * @brief The panel's side of the programming ports' page: what is read, what is
+ *         wanted and the one write between them.
  *
  * SPDX-License-Identifier: MIT
  */

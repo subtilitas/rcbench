@@ -10,6 +10,9 @@ import { t, tx } from '../i18n.ts';
 /** Column of the picture: left of the IOmcu, its own column, right of it. */
 export type Lane = 'L' | 'C' | 'R';
 
+/**
+ * A part of the picture: its id, drawing file, size in px, column, order in the column and name.
+ */
 export type ScenePart = {
   id: string; file: string; w: number; h: number; column: Lane; order: number; name: Text;
   /** The 2 parts this part sits between, from the data file: the first away from the IOmcu, the second towards it. */
@@ -67,6 +70,10 @@ export function drawingOf(part: string, values: ReadonlyArray<string>, anchors: 
     ?? null;
 }
 
+/**
+ * Builds the scene of a setup: the parts with their drawings, and the wires with the points of
+ * their ends from the anchors.
+ */
 export function sceneOf(setup: Pick<Setup, 'parts' | 'options' | 'wires'>, anchors: Anchors): Scene {
   const values = setup.options.map((o) => o.value);
   const files = new Map<string, [string, DrawingRecord]>();

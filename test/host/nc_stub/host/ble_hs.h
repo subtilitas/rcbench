@@ -1,7 +1,11 @@
-/* A stand-in for NimBLE, as far as node_ble.c needs it: its types and
- * error codes with NimBLE's values, one flat buffer for an os_mbuf; the
- * suite (test_node_srv_role) defines the calls.
- * SPDX-License-Identifier: MIT */
+/**
+ * @file
+ * @brief A stand-in for NimBLE, as far as node_ble.c needs it: its types and
+ *         error codes with NimBLE's values, one flat buffer for an os_mbuf; the
+ *         suite (test_node_srv_role) defines the calls.
+ *
+ * SPDX-License-Identifier: MIT
+ */
 #pragma once
 #include <stdint.h>
 #define BLE_OWN_ADDR_PUBLIC 0

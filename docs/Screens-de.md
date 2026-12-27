@@ -9878,7 +9878,9 @@ NACH UPDATES SUCHEN ist 460 x 56px bei y 16 im Körper, links. Darunter die
 sechs Schrittzeilen, 460 x 48px ab y 88 im Körper, 56px auseinander: ein
 Nummernfeld 48 x 48px, der Name des Schritts, die Version, die sein Ziel
 ausführt, und sein Etikett rechtsbündig, in der Schrift 10 x 20px. Die
-Zeilen nehmen keinen Druck an. Die Karte rechts, 532px breit von y 16 bis
+Zeilen nehmen keinen Druck an. Ein gebundenes Servo Modul oder Winkelmodul
+fügt unter den sechs eine Zeile hinzu
+([Das Servo Modul und das Winkelmodul](#das-servo-modul-und-das-winkelmodul)). Die Karte rechts, 532px breit von y 16 bis
 436 im Körper, zeigt den aktuellen Schritt; ihr Text läuft in Zeilen von
 41 Zeichen der Schrift 12 x 24px, 28px auseinander. Das Bedienelement des
 aktuellen Schritts, 500 x 64px, steht bei y 292 im Körper, SCHRITT
@@ -10074,6 +10076,33 @@ Schritt übersprungen ist. NACH UPDATES SUCHEN ist in der Akzentfarbe
 gezeichnet.
 
 ![Die letzte Karte mit übersprungenem Dial](img/de/updates-done.png)
+
+### Das Servo Modul und das Winkelmodul
+
+UPDATES aktualisiert das Servo Modul und das Winkelmodul nicht. Jedes
+gebundene Modul hat unter den sechs Schritten eine Zeile, die sagt, wie es
+aktualisiert wird: per USB (Universal Serial Bus), mit dem Web-Flasher. Das
+Update des Servo Moduls über Bluetooth LE wird nicht angeboten. Ein Modul
+ist gebunden, sobald SETUP > WIRELESS seine Adresse hält, bei Schalter EIN oder
+AUS; ein Modul, das nicht gebunden ist, hat keine Zeile.
+
+Die Zeile hat ein Feld von 36 oder 42px mit `USB`, den Namen des Moduls, die
+Version, die das Modul gemeldet hat, rechts das Etikett `PER USB` und unter dem
+Namen, in der Schrift 6 x 12px, die Adresse
+`Web-Flasher: subtilitas.github.io/rcbench/flash/`. Der Name ist `SERVO MODUL`,
+oder `SERVO MODUL(9x)`, sobald das INFO des Moduls diese Platine nennt, und
+`WINKELMODUL`. Die Version ist die Firmware des Moduls als
+`MAJOR.MINOR.PATCH`, solange das Modul verbunden ist und seinen Status
+gesendet hat, sonst `-`. Die Zeile ist eine Information: Sie nimmt keinen
+Druck an und hat kein Bedienelement, sie ist kein Schritt, wird also nie
+aktuell und sperrt nichts.
+
+Bei einem gebundenen Modul stehen die sieben Zeilen 50px auseinander und sind
+42px hoch; bei zwei die acht Zeilen 44px auseinander und 36px hoch; die letzte
+Zeile endet über der Fußleiste. Ohne Modul behalten die sechs Zeilen 56px und
+48px.
+
+![UPDATES mit gebundenem Servo Modul(9x) und Winkelmodul](img/de/updates-usb.png)
 
 ### Nach einem Neustart
 

@@ -1,8 +1,12 @@
-/*
- * The field map of OpenYGE ESCs (electronic speed controllers): access per
- * index exactly as docs/OpenYGE.md section 5.3 states it, and every
- * writable field at its minimum, its maximum and one past.  The expected
- * figures are written out here from the page, not read from the map.
+/**
+ * @file
+ * @brief The field map of OpenYGE ESCs (electronic speed controllers): access
+ *         per index exactly as docs/OpenYGE.md section 5.3 states it, and every
+ *         writable field at its minimum, its maximum and one past.
+ *
+ * The expected figures are written out here from the page, not read from the
+ * map.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

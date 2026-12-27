@@ -1,9 +1,13 @@
-/*
- * The OpenYGE session up to a read: the boot wait, listening, takeover,
- * table reads at the count limits, reply timeouts at 199ms and 201ms,
- * tries on CRC errors and sequence mismatches, the sequence number and the
- * clock across their wraps, and a legacy ESC (electronic speed controller)
- * read only.  On the simulated ESC of oy_sim.h.
+/**
+ * @file
+ * @brief The OpenYGE session up to a read: the boot wait, listening, takeover,
+ *         table reads at the count limits, reply timeouts at 199ms and 201ms,
+ *         tries on CRC errors and sequence mismatches, the sequence number and
+ *         the clock across their wraps, and a legacy ESC (electronic speed
+ *         controller) read only.
+ *
+ * On the simulated ESC of oy_sim.h.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

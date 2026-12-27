@@ -1,11 +1,12 @@
-/*
- * MOTOR & ESC > PROGRAM's ESC wire page on a servo node port
- * (shared/ui/prog_esc/esc_wire_node.c and its hooks in esc_wire_panel.c and
- * esc_wire_edit.c): the node port's name in English and German, every
- * reason CONNECT is refused, the refusal of a SWITCHED supply that would
- * switch the node's other ports off, the PORT row's node entries after the
- * local targets, and a CONNECT that sends nothing while a reason holds and
- * an OPEN of the node port when none does.
+/**
+ * @file
+ * @brief MOTOR & ESC > PROGRAM's ESC wire page on a servo node port
+ *         (shared/ui/prog_esc/esc_wire_node.c and its hooks in esc_wire_panel.c
+ *         and esc_wire_edit.c): the node port's name in English and German,
+ *         every reason CONNECT is refused, the refusal of a SWITCHED supply
+ *         that would switch the node's other ports off, the PORT row's node
+ *         entries after the local targets, and a CONNECT that sends nothing
+ *         while a reason holds and an OPEN of the node port when none does.
  *
  * SPDX-License-Identifier: MIT
  */

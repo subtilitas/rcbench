@@ -29,6 +29,10 @@ export const packText = (lang: Lang, cells: number): string => `${cells}S, ${vol
 
 const WIRING: Record<SimSettings['wiring'], Key> = { delta: 'simDelta', star: 'simStar' };
 
+/**
+ * The text of the motor simulator: the hottest resistor, the others, the warning or hint, the load
+ * case and the star wiring note.
+ */
 export type SimText = {
   /** The hottest resistor or resistors. */
   hot: string;

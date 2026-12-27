@@ -11788,8 +11788,8 @@ UI_TEXT(HG_UPD_STEPS_NAME, 0,
     "STEPS",
     "SCHRITTE")
 UI_TEXT(HG_UPD_STEPS, 0,
-    "Six steps in order. NEXT is the step on the card, CURRENT is done, LATER follows it. Rows take no press.",
-    "Sechs Schritte der Reihe nach. ALS NÄCHSTES steht auf der Karte, AKTUELL ist erledigt, SPÄTER folgt.")
+    "Six steps in order. NEXT is the step on the card, CURRENT is done, LATER follows it. A bound servo node or angle node adds a row: BY USB. Rows take no press.",
+    "Sechs Schritte der Reihe nach. ALS NÄCHSTES steht auf der Karte, AKTUELL ist erledigt, SPÄTER folgt. Ein gebundenes Servo Modul oder Winkelmodul fügt eine Zeile hinzu: PER USB. Zeilen nehmen kein Tippen an.")
 UI_TEXT(HG_UPD_ACT, 0,
     "A 2s hold starts the step's update. Grey while something blocks it; a press says why.",
     "2s Halten startet das Update. Grau, wenn gesperrt; Drücken nennt den Grund.")
@@ -14054,6 +14054,21 @@ UI_TEXT(UPD_WIZ_T_NOT_CONNECTED, 0,
 UI_TEXT(UPD_WIZ_T_NOT_BOUND, 0,
     "NOT BOUND",
     "NICHT GEBUNDEN")
+UI_TEXT(UPD_USB_N_SERVO, 0,
+    "SERVO NODE",
+    "SERVO MODUL")
+UI_TEXT(UPD_USB_N_SERVO9, 0,
+    "SERVO NODE(9x)",
+    "SERVO MODUL(9x)")
+UI_TEXT(UPD_USB_N_ANGLE, 0,
+    "ANGLE NODE",
+    "WINKELMODUL")
+UI_TEXT(UPD_USB_TAG, 0,
+    "BY USB",
+    "PER USB")
+UI_TEXT(UPD_USB_WHERE, 0,
+    "Web flasher: subtilitas.github.io/rcbench/flash/",
+    "Web-Flasher: subtilitas.github.io/rcbench/flash/")
 UI_TEXT(UPD_WIZ_T_OFF, 0,
     "OFF",
     "AUS")

@@ -1,6 +1,8 @@
-/*
- * The angle node's controller on the panel (ang_node.h): the angle role's
- * handler on the rcnode central, over a scripted host stack and node.
+/**
+ * @file
+ * @brief The angle node's controller on the panel (ang_node.h): the angle
+ *         role's handler on the rcnode central, over a scripted host stack and
+ *         node.
  *
  * The failures this is about: a frame taken from a node of another role,
  * protocol or board (an accelerometer that is not the 1.85 board's would
@@ -784,6 +786,7 @@ TEST_CASE(status_carries_the_cell_and_flags_reach_the_view)
     CHECK_EQ(v.flags & RCNODE_ANF_UNCAL, RCNODE_ANF_UNCAL);
     CHECK_EQ(v.flags & RCNODE_ANF_STEEP_X, RCNODE_ANF_STEEP_X);
     CHECK_EQ(g.c.fw[1], 24u);
+    CHECK(v.fw[0] == 0u && v.fw[1] == 24u && v.fw[2] == 3u);
     /* A packet that is no frame counts as bad. */
     bleu_evt_t e = ev(BLEU_EV_NOTIFY, 0u);
     e.h1 = AR_STREAM_VAL;
@@ -800,6 +803,7 @@ TEST_CASE(status_carries_the_cell_and_flags_reach_the_view)
     feed(&g, &d);
     ang_node_view(&g.c, g.now, &v);
     CHECK(!v.bat_known);
+    CHECK(v.fw[0] == 0u && v.fw[1] == 0u && v.fw[2] == 0u);
 }
 
 TEST_CASE(a_scan_lists_angle_nodes_and_is_refused_while_armed)

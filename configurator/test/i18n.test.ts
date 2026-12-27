@@ -1,3 +1,5 @@
+// The strings of the page: both languages, the same placeholders, the writing rules and the release in the header.
+
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';

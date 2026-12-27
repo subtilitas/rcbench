@@ -1,7 +1,8 @@
-/*
- * What refuses a session's ON on board 4's servo rail
- * (shared/rsn9/rsn9_prog.c): the panel's OFF alone, which the port's view
- * says with off_asked, or anything at fault beside it.
+/**
+ * @file
+ * @brief What refuses a session's ON on board 4's servo rail
+ *         (shared/rsn9/rsn9_prog.c): the panel's OFF alone, which the port's
+ *         view says with off_asked, or anything at fault beside it.
  *
  * Under test: PORT_WANT without the session's bit, RAIL 0 and SUPPLY's OFF
  * each alone; beside a trip, a refusing converter, a throttle on the port, a

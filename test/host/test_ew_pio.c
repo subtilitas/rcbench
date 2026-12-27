@@ -1,7 +1,8 @@
-/*
- * The signal wire's PIO (programmable input/output) program, run on the host
- * (protocols/escwire/rp2350/ew_line.pio), with the arithmetic that feeds it and
- * reads it (protocols/escwire/ew_pio.c).
+/**
+ * @file
+ * @brief The signal wire's PIO (programmable input/output) program, run on the
+ *         host (protocols/escwire/rp2350/ew_line.pio), with the arithmetic that
+ *         feeds it and reads it (protocols/escwire/ew_pio.c).
  *
  * The program is assembled from its source by a small assembler for the
  * instructions it uses, and run by a model of the state machine that steps one

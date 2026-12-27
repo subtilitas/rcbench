@@ -1,10 +1,14 @@
-/*
- * The I2C pin pair rule, three times over: the link's link_sn_pins_pair()
- * (shared/link/include/link_pages_sense.h), the queue driver's
- * i2c_txq_block_pair() (protocols/i2c_txq/rp2350/i2c_txq_block.h) and the
- * TPS55285 target driver's tps55285_i2c_rp2350_pair()
- * (protocols/tps55285/rp2350).  Each protocol folder carries its own copy,
- * so this suite holds all three to the RP2350's GPIO function table.
+/**
+ * @file
+ * @brief The I2C pin pair rule, three times over: the link's
+ *         link_sn_pins_pair() (shared/link/include/link_pages_sense.h), the
+ *         queue driver's i2c_txq_block_pair()
+ *         (protocols/i2c_txq/rp2350/i2c_txq_block.h) and the TPS55285 target
+ *         driver's tps55285_i2c_rp2350_pair() (protocols/tps55285/rp2350).
+ *
+ * Each protocol folder carries its own copy, so this suite holds all three to
+ * the RP2350's GPIO function table.
+ *
  *
  * Under test: every SDA and SCL from 0 to 63 against the table written out
  * here (F3: GPIO n is I2C (n / 2) mod 2, SDA for an even n, SCL for an odd

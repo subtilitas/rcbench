@@ -1,7 +1,8 @@
-/*
- * SETUP > WIRELESS > POWER NODE (wireless_pane.h, wireless_pnode.c): the
- * entry's rows, its settings and their defaults, its state words, SCAN FOR
- * NODE, BOUND NODE, NODE BATTERY, NODE INA228 and NODE SHUNT.
+/**
+ * @file
+ * @brief SETUP > WIRELESS > POWER NODE (wireless_pane.h, wireless_pnode.c): the
+ *         entry's rows, its settings and their defaults, its state words, SCAN
+ *         FOR NODE, BOUND NODE, NODE BATTERY, NODE INA228 and NODE SHUNT.
  *
  * The failures this is about: a scan asked while ARMED (the radio's scan
  * window would starve the links), a refusal the operator does not see, a

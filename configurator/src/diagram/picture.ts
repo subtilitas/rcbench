@@ -73,6 +73,7 @@ function middle(wire: Routed): Pt {
 
 /** Colours of the body of a component and of its band. */
 export const BODY_FILL = '#d8643a';
+/** The fill of the band of a component, which marks its cathode. */
 export const BAND_FILL = '#17181c';
 
 /** Body and band of a component as 2 rectangles: `[x, y, width, height]` each. */

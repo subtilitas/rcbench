@@ -2,6 +2,10 @@
 // the panel and its devices this page quotes, by their ID in shared/text,
 // at the tag v0.24.0, the release the flasher describes.
 
+/**
+ * The English words of the panel and its devices that the page quotes, by the ID of the text table.
+ * Written by tools/gen_panel_words.py.
+ */
 export const EN = {
   ANODE_ENTRY: 'ANGLE NODE',
   BNODE_ENTRY: 'BALANCE NODE',
@@ -12,6 +16,10 @@ export const EN = {
   UPD_WIZ_N_C6: 'C6 RADIO',
 } as const;
 
+/**
+ * The German words of the panel and its devices that the page quotes, by the ID of the text table.
+ * Written by tools/gen_panel_words.py.
+ */
 export const DE = {
   ANODE_ENTRY: 'WINKELKNOTEN',
   BNODE_ENTRY: 'AUSWUCHTKNOTEN',

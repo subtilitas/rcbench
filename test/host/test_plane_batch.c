@@ -1,8 +1,9 @@
-/*
- * A plane's batch, step by step (plane_batch.h): the order, every step's
- * ways on, and random walks against what a person must never see: a servo
- * driven without its step, a run that starts by itself, a GO on a servo that
- * was not centered since its last STOP, FAIL or error.
+/**
+ * @file
+ * @brief A plane's batch, step by step (plane_batch.h): the order, every step's
+ *         ways on, and random walks against what a person must never see: a
+ *         servo driven without its step, a run that starts by itself, a GO on a
+ *         servo that was not centered since its last STOP, FAIL or error.
  *
  * SPDX-License-Identifier: MIT
  */

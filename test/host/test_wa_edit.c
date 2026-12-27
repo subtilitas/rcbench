@@ -1,7 +1,8 @@
-/*
- * The Wi-Fi page's editor (edit.js) against the panel: the page carries
- * it and its texts, and the fixtures check_wa_edit.py runs the page's own
- * script on under node.
+/**
+ * @file
+ * @brief The Wi-Fi page's editor (edit.js) against the panel: the page carries
+ *         it and its texts, and the fixtures check_wa_edit.py runs the page's
+ *         own script on under node.
  *
  * The failures under test, through check_wa_edit.py: a file whose line
  * ends, BOM (byte order mark) or line-end count the editor reads other

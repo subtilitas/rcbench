@@ -127,9 +127,24 @@ en = "Servo and receiver"
 de = "Servo und Empfänger"
 
 [[section]]
+id = "servo-programmers"
+en = "Servo programmers"
+de = "Servoprogrammierer"
+
+[[section]]
 id = "motor"
 en = "Motor and ESC"
 de = "Motor und ESC"
+
+[[section]]
+id = "esc-programming"
+en = "ESC programming"
+de = "ESC-Programmierung"
+
+[[section]]
+id = "supply"
+en = "Supply and current sensors"
+de = "Versorgung und Stromsensoren"
 
 [[section]]
 id = "nodes"

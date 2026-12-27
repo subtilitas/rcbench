@@ -1,7 +1,8 @@
-/*
- * What the programmers hold (prog_hold.c): the ARM refusal and the band's
- * SAFE chip read one table, so every programmer that keeps the bench from
- * arming shows on the band, an ESC wire session included.
+/**
+ * @file
+ * @brief What the programmers hold (prog_hold.c): the ARM refusal and the
+ *         band's SAFE chip read one table, so every programmer that keeps the
+ *         bench from arming shows on the band, an ESC wire session included.
  *
  * SPDX-License-Identifier: MIT
  */

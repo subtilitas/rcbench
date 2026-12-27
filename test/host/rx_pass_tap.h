@@ -1,7 +1,10 @@
-/*
- * One byte, or a loss, of the receiver line given to a pass-through as
- * rx_port.c gives it on the IOmcu: to its decoder (rx_frames.h).  The
- * suites of rx_pass.c call these.
+/**
+ * @file
+ * @brief One byte, or a loss, of the receiver line given to a pass-through as
+ *         rx_port.c gives it on the IOmcu: to its decoder (rx_frames.h).
+ *
+ * The suites of rx_pass.c call these.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,5 +1,6 @@
-/*
- * The field maps (protocols/escwire/ew_map*.c).
+/**
+ * @file
+ * @brief The field maps (protocols/escwire/ew_map*.c).
  *
  * Under test: the count of editable fields per firmware and layout; every
  * field at both ends of its values and one past; a text for each kind of field,

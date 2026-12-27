@@ -1,5 +1,6 @@
-/*
- * The Wi-Fi page as a browser receives it.
+/**
+ * @file
+ * @brief The Wi-Fi page as a browser receives it.
  *
  * The failures under test: a page that loads anything from elsewhere and so
  * fails on the panel's own access point, a ZIP size on the page that

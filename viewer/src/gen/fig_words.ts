@@ -47,4 +47,9 @@ export const FIG_TEXT = {
   fig_travel_ang: ['TRAVEL TIME, ANGLE', 'STELLZEIT, WINKEL'],
   fig_speed: ['SPEED', 'GESCHWINDIGKEIT'],
   fig_untimed: ['MOVES WITHOUT TIME', 'BEWEGUNGEN OHNE ZEIT'],
+  fig_step: ['STEP', 'SCHRITT'],
+  stepNo: ['STEP {n}', 'SCHRITT {n}'],
+  stepTest: ['STEP TEST {v}V', 'STEP-TEST {v}V'],
+  brownout: ['BROWN-OUT {v}V', 'BROWN-OUT {v}V'],
+  otherTest: ['TEST {v}V', 'TEST {v}V'],
 } as const;

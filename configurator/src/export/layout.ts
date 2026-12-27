@@ -22,9 +22,12 @@ import type { Link, PageSpec } from './pdf.ts';
 import { paintSvg } from './svg.ts';
 import type { Painted } from './svg.ts';
 
+/** Thrown when a block does not fit on a page. */
 export class LayoutError extends Error {}
 
+/** The size of the page in pt: A4, 595.28 x 841.89. */
 export const PAGE: readonly [number, number] = [595.28, 841.89];
+/** The margin of the page in pt: 15mm. */
 export const MARGIN = 42.52;
 const LEFT = MARGIN;
 const WIDTH = PAGE[0] - 2 * MARGIN;
@@ -37,9 +40,14 @@ const PAD = 4;
 const SAMPLE = 0.6;
 const SAMPLE_W = 38 * SAMPLE;
 
+/** A block of a section by kind, with the index of its item when it has one. */
 export type Entry = { section: SectionId; kind: 'title' | 'heading' | 'text' | 'link' | 'safety' | 'item' | 'legend' | 'drawing' | 'head' | 'row'; ref?: number };
 /** A placed block: `y` is its top edge in pt from the bottom of the page, `h` its height. */
 export type Placed = Entry & { y: number; h: number };
+/**
+ * The laid out document: the pages, the placed blocks of each page, the lowest y a block may reach,
+ * and the scale of the drawing.
+ */
 export type Laid = {
   pages: PageSpec[];
   /** Per page, the placed blocks from top to bottom. */
@@ -143,6 +151,10 @@ export function wrap(fonts: Fonts, runs: Run[], size: number, max: number, break
   return lines;
 }
 
+/**
+ * Places the blocks of a document on A4 pages with the fonts and the style sheet; throws
+ * `LayoutError` when a block does not fit.
+ */
 export function layoutDoc(doc: Doc, css: Css, fonts: Fonts): Laid {
   const token = (name: string): RGB => {
     const value = css.tokens[name];

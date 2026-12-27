@@ -1,5 +1,3 @@
-import { defineConfig, devices } from '@playwright/test';
-
 // One browser, Chromium. The server is `vite preview` on the built page, on
 // port 4176 (E2E_PORT names another).
 //
@@ -14,6 +12,8 @@ import { defineConfig, devices } from '@playwright/test';
 // The phone profiles run in Chromium (the touch is real touch input through
 // the DevTools protocol); the iPhone profile is its size, pixel ratio and
 // user agent, not Safari's engine.
+
+import { defineConfig, devices } from '@playwright/test';
 
 /** A device profile without its default browser, which `browserName` sets. */
 const phone = (name: string): Record<string, unknown> => {

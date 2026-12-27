@@ -33,8 +33,10 @@ const P = {
   page: ['Page {x} of {y}', 'Seite {x} von {y}'],
 } as const satisfies Record<string, readonly [string, string]>;
 
+/** The key of a string of the PDF. */
 export type PdfKey = keyof typeof P;
 
+/** The English and the German string of each PDF key. */
 export const PDF_STRINGS: Record<PdfKey, readonly [string, string]> = P;
 
 /** Colour and pattern of the line of each signal class, in words. */
@@ -53,8 +55,10 @@ export const LINE_WORDS: Record<SignalClass, readonly [string, string]> = {
   nc: ['grey, short dashes, thin', 'grau, kurze Striche, dünn'],
 };
 
+/** The PDF string of a key in a language, with `{name}` filled from `vars`. */
 export function p(lang: Lang, key: PdfKey, vars: Record<string, string | number> = {}): string {
   return fill(pick(P[key], lang), vars);
 }
 
+/** The color and pattern of the line of a signal class in a language, in words. */
 export const lineWords = (lang: Lang, cls: SignalClass): string => LINE_WORDS[cls][lang === 'de' ? 1 : 0];

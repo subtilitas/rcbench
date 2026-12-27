@@ -1,8 +1,10 @@
-/*
- * Host unit tests for the CSV reader's byte layer (shared/logfile/log_reader.c):
- * the row splitter with its quoting, line ends and store limits, the
- * delimiter sniffer, a source that fails part way, and the tail read that
- * finds a cut last row past the row cap.
+/**
+ * @file
+ * @brief Host unit tests for the CSV reader's byte layer
+ *         (shared/logfile/log_reader.c): the row splitter with its quoting,
+ *         line ends and store limits, the delimiter sniffer, a source that
+ *         fails part way, and the tail read that finds a cut last row past the
+ *         row cap.
  *
  * SPDX-License-Identifier: MIT
  */

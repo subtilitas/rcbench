@@ -1,7 +1,9 @@
-/*
- * CRSF (Crossfire, ExpressLRS) on the PWM outputs, link 4.60
- * (shared/outputs/rx_pass.c on protocols/crsf): frames built by the encoder go
- * byte by byte through the line's decoder to the pulse of the bank.
+/**
+ * @file
+ * @brief CRSF (Crossfire, ExpressLRS) on the PWM outputs, link 4.60
+ *         (shared/outputs/rx_pass.c on protocols/crsf): frames built by the
+ *         encoder go byte by byte through the line's decoder to the pulse of
+ *         the bank.
  *
  * Under test: every count to its pulse; 3 channels frames before the first
  * pulse, link reports not among them; a wrong byte at every place of a frame;

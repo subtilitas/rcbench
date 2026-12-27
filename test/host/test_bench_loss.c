@@ -1,5 +1,7 @@
-/*
- * The counts of the link's losses and of new faults (shared/safety/bench_loss.c).
+/**
+ * @file
+ * @brief The counts of the link's losses and of new faults
+ *         (shared/safety/bench_loss.c).
  *
  * The failures this is about: a loss over before the next frame that no count
  * shows; a loss or a fault that lasts and is counted at every step; the

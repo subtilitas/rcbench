@@ -1,8 +1,9 @@
-/*
- * SETUP's split panes (settings_panes.c): SENSORS and WIRELESS, each
- * call handed to its own pane, a category without one and a pane out of
- * range answered with nothing; a power node view that changes repaints
- * SETUP, the same view does not.
+/**
+ * @file
+ * @brief SETUP's split panes (settings_panes.c): SENSORS and WIRELESS, each
+ *         call handed to its own pane, a category without one and a pane out of
+ *         range answered with nothing; a power node view that changes repaints
+ *         SETUP, the same view does not.
  *
  * SPDX-License-Identifier: MIT
  */

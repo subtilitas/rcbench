@@ -1,3 +1,5 @@
+// The finger holes: where a ray leaves an outline, the default holes, and the union of an outline with its discs.
+
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { CATALOGUE } from '../src/catalogue.ts';

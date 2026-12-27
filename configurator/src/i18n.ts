@@ -6,6 +6,7 @@ import { VERSION } from '../release.ts';
 import type { Lang, SignalClass, Text } from '../contract.ts';
 import { fill, pick } from '../../web/shared/lang.ts';
 
+/** The release the page describes, from `release.ts`. */
 export const RELEASE = VERSION;
 
 const S = {
@@ -436,10 +437,13 @@ const S = {
   ],
 } as const satisfies Record<string, readonly [string, string]>;
 
+/** The key of a string of the page. */
 export type Key = keyof typeof S;
 
+/** The English and the German string of each key. */
 export const STRINGS: Record<Key, readonly [string, string]> = S;
 
+/** The signal classes of the legend with the key of each one's text. */
 export const LEGEND: ReadonlyArray<readonly [SignalClass, Key]> = [
   ['canh', 'legCanh'], ['canl', 'legCanl'], ['gnd', 'legGnd'], ['hb', 'legHb'], ['out', 'legOut'], ['uart', 'legUart'],
   ['sda', 'legSda'], ['scl', 'legScl'], ['logic', 'legLogic'], ['power', 'legPower'], ['phase', 'legPhase'], ['nc', 'legNc'],

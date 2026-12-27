@@ -1,7 +1,9 @@
-/*
- * The servo node's page tunnel (firmware/node/main/servo_ble/node_srv_tun.c), with
- * the dispatch of RCNODE_OP_SRV_TUN (node_srv_frame.c) and the policy's
- * KEEPALIVE and STOP (node_srv_policy.c).
+/**
+ * @file
+ * @brief The servo node's page tunnel
+ *         (firmware/node/main/servo_ble/node_srv_tun.c), with the dispatch of
+ *         RCNODE_OP_SRV_TUN (node_srv_frame.c) and the policy's KEEPALIVE and
+ *         STOP (node_srv_policy.c).
  *
  * The failures this is about: a write the node judges through its own
  * operations (ARM, THROTTLE, CLEAR, PASS SOURCE, POWER, SUPPLY, the

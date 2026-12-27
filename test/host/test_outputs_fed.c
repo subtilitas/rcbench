@@ -1,7 +1,9 @@
-/*
- * The bank's two masks for a receiver's pass-through (outputs.h): the channels
- * a receiver feeds, which take no command from any other writer, and the
- * channels muted, which carry no pulse and rest while the arm stays as it is.
+/**
+ * @file
+ * @brief The bank's two masks for a receiver's pass-through (outputs.h): the
+ *         channels a receiver feeds, which take no command from any other
+ *         writer, and the channels muted, which carry no pulse and rest while
+ *         the arm stays as it is.
  *
  * SPDX-License-Identifier: MIT
  */

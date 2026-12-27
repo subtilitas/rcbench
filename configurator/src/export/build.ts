@@ -14,6 +14,10 @@ import { documentModel } from './model.ts';
 import type { Doc } from './model.ts';
 import { writePdf } from './pdf.ts';
 
+/**
+ * What the PDF is built from: the view, the share link, the date, the style sheet text, both fonts,
+ * the picture, and whether to deflate the streams.
+ */
 export type ExportInput = {
   view: View;
   /** Share link of the setup. */
@@ -28,8 +32,10 @@ export type ExportInput = {
   compress?: boolean;
 };
 
+/** The PDF: its bytes, its file name, the document model and the layout. */
 export type Exported = { bytes: Uint8Array; fileName: string; doc: Doc; laid: Laid };
 
+/** Builds the PDF of a setup: the document model, its layout and the bytes of the file. */
 export async function buildPdf(input: ExportInput): Promise<Exported> {
   const doc = documentModel(input.view, input.url, input.now, input.diagram);
   const fonts = { regular: use(parseFont(input.fonts.regular)), bold: use(parseFont(input.fonts.bold)) };

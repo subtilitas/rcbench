@@ -1,10 +1,14 @@
-/*
- * The M5Stack Dial's 1s hold while RUDDER AUTO or a limit run is under way
- * on the SERVO screen (servo_screen_dial_hold(), servo_drive_ready.c): the
- * hold ends the run in every phase, the phases in which the run itself
- * holds the bench SAFE for its programmer session included, and the run
- * arms nothing afterwards.  The rig is servo_rauto_kst_rig.h: a KST servo
- * on the programming port behind a PD mini.
+/**
+ * @file
+ * @brief The M5Stack Dial's 1s hold while RUDDER AUTO or a limit run is under
+ *         way on the SERVO screen (servo_screen_dial_hold(),
+ *         servo_drive_ready.c): the hold ends the run in every phase, the
+ *         phases in which the run itself holds the bench SAFE for its
+ *         programmer session included, and the run arms nothing afterwards.
+ *
+ * The rig is servo_rauto_kst_rig.h: a KST servo on the programming port behind
+ * a PD mini.
+ *
  *
  * Cases:
  * - a_dial_hold_ends_auto_in_every_phase

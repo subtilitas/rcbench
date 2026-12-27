@@ -1,8 +1,10 @@
-/*
- * The 1x found in the vibration (shared/vibe/vibe_peak.c): a tone between
- * bins, the 1x beside a stronger blade-pass and a stronger 2x, a band that
- * holds no peak, noise alone, the band around an rpm on a clock 5% off, a
- * blade-pass above half the rate, a line counted twice, ties and drift.
+/**
+ * @file
+ * @brief The 1x found in the vibration (shared/vibe/vibe_peak.c): a tone
+ *         between bins, the 1x beside a stronger blade-pass and a stronger 2x,
+ *         a band that holds no peak, noise alone, the band around an rpm on a
+ *         clock 5% off, a blade-pass above half the rate, a line counted twice,
+ *         ties and drift.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,7 +1,11 @@
-/*
- * The ADXL345's codec (shared/sense/adxl345.c): the set-up's writes, the
- * SPI command byte, an axis from its bytes, FIFO_STATUS's entries and the
- * self-test's limits, against the data sheet, Rev. G.
+/**
+ * @file
+ * @brief The ADXL345's codec (shared/sense/adxl345.c): the set-up's writes, the
+ *         SPI command byte, an axis from its bytes, FIFO_STATUS's entries and
+ *         the self-test's limits, against the data sheet, Rev.
+ *
+ * G.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

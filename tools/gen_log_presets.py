@@ -51,6 +51,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import textdb  # noqa: E402
 from c_tables import TableError, table_body  # noqa: E402
+from lib.tsdoc import annotate  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LOGFILE = ROOT / "shared" / "logfile"
@@ -71,6 +72,48 @@ CONSTANTS = (
     ("log_name.h", "LOG_RUN_FIRST"),
     ("log_name.h", "LOG_RUN_LAST"),
 )
+
+#: What each export of tables.ts without a comment of its own is, for
+#: tools/lib/tsdoc.py.  The numbers and the words come from the C sources.
+DOCS = {
+    "LOG_MAX_COLUMNS": "Most columns the reader keeps of a file.",
+    "LOG_MAX_SERIES": "Most series the reader builds of a file.",
+    "LOG_NAME_MAX": "Room for a column name, in bytes with its terminator.",
+    "LOG_SAMPLE_MAX": "Room for one sample cell, in bytes with its "
+                      "terminator.",
+    "LOG_SAMPLES": "Number of sample cells the reader keeps for each "
+                   "column.",
+    "LOG_ROW_MAX": "Most bytes in one row.",
+    "LOG_DEFAULT_MAX_ROWS": "The row cap of a read that names none, in "
+                            "rows.",
+    "LOG_DIGITS_MAX": "Longest numeric body and unit suffix the parser "
+                      "reads in one cell.",
+    "LOG_UNIT_MAX": "Longest unit suffix the parser reads in one cell, in "
+                    "characters.",
+    "LOG_UNIT_SLOTS": "Number of unit suffixes a column tallies, in "
+                      "first-seen order.",
+    "LOG_RUN_FIRST": "The first run number the panel writes.",
+    "LOG_RUN_LAST": "The highest run number the panel writes.",
+    "LOG_LABEL_SEP": "What stands between a run's number and its label: "
+                     "`MOTOR042_kv1200.CSV`.",
+    "LG_GAP_MIN_S": "The shortest step in time that is a gap, whatever the "
+                    "rate, in s.",
+    "LG_GAP_MEDIANS": "A step in time is a gap past this many median row "
+                      "intervals.",
+    "DELIMITERS": "The delimiters the reader tries, in order.",
+    "PresetId": "The id of a preset: the kind of a run file.",
+    "PlotKind": "How a preset plots: against time or as an XY graph.",
+    "Preset": "A preset: its id, plot kind, x column, series and the column "
+              "that splits the series.",
+    "TIME_NAMES": "The column names taken for a time column, in lower case.",
+    "COUNTER_NAMES": "The column names of a counter, in lower case: a "
+                     "rising first column under one of them is no time "
+                     "axis.",
+    "BARE_UNITS": "The units accepted after a space in a column name, such "
+                  "as `altitude m`.",
+    "MatchKind": "How a field rule matches a column name: by prefix, "
+                 "exactly, by prefix in any case or against a list.",
+}
 
 TOKEN = re.compile(r"""
     (?P<space>\s+|/\*.*?\*/|//[^\n]*)
@@ -411,7 +454,7 @@ def emit() -> str:
     lines.extend(kinds())
     lines.extend(texts())
     lines.extend(file_colors())
-    return "\n".join(lines) + "\n"
+    return annotate("\n".join(lines) + "\n", DOCS)
 
 
 def kinds() -> list[str]:
@@ -510,6 +553,13 @@ FIG_TEXTS = (
     ("fig_travel_ang", "LOG_FIG_TRAVEL_ANG"),
     ("fig_speed", "LOG_FIG_SPEED"),
     ("fig_untimed", "LOG_FIG_UNTIMED"),
+    # A text with a format names the variable of each conversion; a
+    # conversion left without a name is cut with the space before it.
+    ("fig_step", "LOG_FIG_STEP_NO", ()),
+    ("stepNo", "LOG_FIG_STEP_NO", ("n",)),
+    ("stepTest", "LOG_FIG_STEP_TEST", ("v",)),
+    ("brownout", "LOG_FIG_BROWNOUT", ("v",)),
+    ("otherTest", "LOG_FIG_OTHER_TEST", ("v",)),
 )
 
 # The words the page shares with LOGS and COMPARE on the panel.
@@ -536,20 +586,64 @@ WORD_FILES = (
 )
 
 
-def word_file(name: str, what: str, rows: tuple[tuple[str, str], ...]) -> str:
+#: The conversions a word may hold: an integer or a number with decimals.
+FORMAT = re.compile(r"%(?:\.\d+)?[df]")
+
+
+def word_text(ident: str, text: str, names: tuple[str, ...] | None) -> str:
+    """Turns the formats of a word into the viewer's `{name}` fields.
+
+    Args:
+        ident: The ui_text.def id, for the message.
+        text: The word of one language.
+        names: The variable of each conversion in order; None for a word
+            without a format.  A conversion beyond the names is cut with
+            the space before it.
+
+    Returns:
+        The word.
+
+    Raises:
+        TableError: A word with a format and no names, fewer conversions
+            than names, or a stray `%`.
+    """
+    found = FORMAT.findall(text)
+    if names is None:
+        names = ()
+        if found:
+            raise TableError(f"{ident} is a format")
+    if len(found) < len(names):
+        raise TableError(f"{ident} has {len(found)} conversion(s), "
+                         f"{len(names)} name(s)")
+    parts = FORMAT.split(text)
+    out = parts[0]
+    for i, rest in enumerate(parts[1:]):
+        if i < len(names):
+            out += "{" + names[i] + "}" + rest
+        else:
+            out = out.rstrip() + rest
+    if "%" in out:
+        raise TableError(f"{ident} holds a % that is no conversion")
+    return out
+
+
+def word_file(name: str, what: str,
+              rows: tuple[tuple[str, ...], ...]) -> str:
     """Writes a file with words of the panel.
 
     Args:
         name: The constant.
         what: What it holds, for its comment.
-        rows: The viewer's key and the ui_text.def id of each word.
+        rows: The viewer's key and the ui_text.def id of each word, and for
+            a word with a format the variable of each conversion.
 
     Returns:
         The TypeScript source, the words without the spaces that indent a
         line on the panel.
 
     Raises:
-        TableError: A text is missing from ui_text.def or is a format.
+        TableError: A text is missing from ui_text.def, or a format is not
+            named.
     """
     found = ui_texts()
     out = ["// Generated by tools/gen_log_presets.py from "
@@ -557,14 +651,12 @@ def word_file(name: str, what: str, rows: tuple[tuple[str, str], ...]) -> str:
            "// do not edit.", "",
            f"/** {what}, [English, German]. */",
            f"export const {name} = {{"]
-    for key, ident in rows:
+    for key, ident, *names in rows:
         if ident not in found:
             raise TableError(f"no {ident} in ui_text.def")
-        words = [w.strip() for w in found[ident]]
-        if "%" in "".join(words):
-            raise TableError(f"{ident} is a format")
-        en, de = (w.replace("\\", "\\\\").replace("'", "\\'")
-                  for w in words)
+        fields = names[0] if names else None
+        en, de = (word_text(ident, w.strip(), fields).replace("\\", "\\\\")
+                  .replace("'", "\\'") for w in found[ident])
         out.append(f"  {key}: ['{en}', '{de}'],")
     return "\n".join([*out, "} as const;", ""])
 

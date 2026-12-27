@@ -1,6 +1,7 @@
-/*
- * The automatic servo test against the servo model and the supply model:
- * the run.
+/**
+ * @file
+ * @brief The automatic servo test against the servo model and the supply model:
+ *         the run.
  *
  * Under test: what it measures at each step and how near the travel time
  * comes to the modelled servo's; length by time; the brown-out walk; PASS

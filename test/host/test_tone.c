@@ -1,5 +1,7 @@
-/*
- * The tone detector (protocols/phase_tap/tone.c) against synthetic phase taps.
+/**
+ * @file
+ * @brief The tone detector (protocols/phase_tap/tone.c) against synthetic phase
+ *         taps.
  *
  * A phase is modelled as the intervals it is driven, at the supply voltage
  * or, floating against a resistor star, at half of it.  The front end is

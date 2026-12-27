@@ -1,19 +1,22 @@
-/*
- * The IOmcu's update on SETUP > UPDATES: an offer opens UPDATES at step 2
- * (IOMCU) once per offer, only on the menu of a SAFE bench with the radio
- * down and no panel install; SKIP THIS STEP and the home tag decline the
- * offer UPDATES showed and no other; a replaced offer takes the new
- * versions and ends a hold under way; an offer under the fault screen
- * stands; a START the control task spends leaves step 2 open; an IOmcu of
- * another protocol major is offered as any other.  And SINGLE UPDATES'
- * IOmcu section, each case opening the page from OPTIONS first: the state
- * coproc_update_section() names, in its order; the line each state draws,
- * in both languages and in two lines of the left column; the hold at 1.99s
- * and 2.00s, slid off, cancelled and left; a link lost under it; a second
- * hold while one runs; the progress the driver opens for it and the way
- * back to UPDATES, after the update and across a snapshot that shows the
- * START taken before the update active; a mismatched IOmcu's build check
- * owed again after an update.
+/**
+ * @file
+ * @brief The IOmcu's update on SETUP > UPDATES: an offer opens UPDATES at step
+ *         2 (IOMCU) once per offer, only on the menu of a SAFE bench with the
+ *         radio down and no panel install; SKIP THIS STEP and the home tag
+ *         decline the offer UPDATES showed and no other; a replaced offer takes
+ *         the new versions and ends a hold under way; an offer under the fault
+ *         screen stands; a START the control task spends leaves step 2 open; an
+ *         IOmcu of another protocol major is offered as any other.
+ *
+ * And SINGLE UPDATES' IOmcu section, each case opening the page from OPTIONS
+ * first: the state coproc_update_section() names, in its order; the line each
+ * state draws, in both languages and in two lines of the left column; the hold
+ * at 1.99s and 2.00s, slid off, cancelled and left; a link lost under it; a
+ * second hold while one runs; the progress the driver opens for it and the way
+ * back to UPDATES, after the update and across a snapshot that shows the START
+ * taken before the update active; a mismatched IOmcu's build check owed again
+ * after an update.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

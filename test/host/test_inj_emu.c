@@ -1,8 +1,12 @@
-/*
- * The touch injector's core (testbench/touch-injector/core): the GT911
- * register file and the command and gesture engine for one contact, the
- * protocol-1 commands without id=, driven as the RP2350 build drives them
- * (inj_rig.h).  Several contacts at once: test_inj_multi.c.
+/**
+ * @file
+ * @brief The touch injector's core (testbench/touch-injector/core): the GT911
+ *         register file and the command and gesture engine for one contact, the
+ *         protocol-1 commands without id=, driven as the RP2350 build drives
+ *         them (inj_rig.h).
+ *
+ * Several contacts at once: test_inj_multi.c.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

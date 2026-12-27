@@ -19,8 +19,10 @@ function bytesOf(dataUrl: string): Uint8Array {
   return out;
 }
 
+/** The PDF of a setup as a blob and its file name. */
 export type SetupPdf = { blob: Blob; fileName: string };
 
+/** Builds the PDF of a setup in the browser with the fonts and the style text of the page. */
 export async function setupPdf(view: View, url: string, now: Date): Promise<SetupPdf> {
   const made = await buildPdf({ view, url, now, css: tokens + style, fonts: { regular: bytesOf(regular), bold: bytesOf(bold) } });
   return { blob: new Blob([made.bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' }), fileName: made.fileName };

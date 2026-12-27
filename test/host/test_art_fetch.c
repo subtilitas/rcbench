@@ -1,5 +1,6 @@
-/*
- * The order of the transactions that fetch a board's drawing.
+/**
+ * @file
+ * @brief The order of the transactions that fetch a board's drawing.
  *
  * On the panel this runs in the task that beats the safety line, so it can
  * never be tested there. Here the far end is memory and the link is a

@@ -1,8 +1,9 @@
-/*
- * Programming for YGE ESCs as drawn and as said, in both languages: every
- * stage's page on a canvas with the colour that carries its meaning, every
- * tab, editor and page, and every message, refusal, session result, card
- * answer, state and line in words.
+/**
+ * @file
+ * @brief Programming for YGE ESCs as drawn and as said, in both languages:
+ *         every stage's page on a canvas with the colour that carries its
+ *         meaning, every tab, editor and page, and every message, refusal,
+ *         session result, card answer, state and line in words.
  *
  * SPDX-License-Identifier: MIT
  */

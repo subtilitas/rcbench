@@ -70,6 +70,14 @@ With no step left the card names the steps not connected, not updatable here and
 
 ![The last card with the Dial skipped](view:updates-done)
 
+## The servo node and the angle node
+
+UPDATES does not update the servo node or the angle node. Each node that is bound has a row under the six steps that says how it is updated: by USB (Universal Serial Bus), with the [web flasher](https://subtilitas.github.io/rcbench/flash/). The update of the servo node over Bluetooth LE is not offered. A node is bound once [Setup](setup.md) > WIRELESS keeps its address, with its switch ON or OFF; a node that is not bound has no row.
+
+The row shows the node's name, `SERVO NODE`, `SERVO NODE(9x)` once the node's INFO names that board, or `ANGLE NODE`, the version the node reported as `MAJOR.MINOR.PATCH` while it is linked and has sent its status, else `-`, the tag `BY USB` at the right and under the name the address `Web flasher: subtilitas.github.io/rcbench/flash/`. The row is information: it takes no press and has no control, and it is no step, so it never becomes current and blocks nothing. With one bound node the rows stand 50px apart, with two 44px; with none the six rows keep 56px.
+
+![UPDATES with a servo node(9x) and an angle node bound](view:updates-usb)
+
 ## Settings
 
 ![UPDATES' OPTIONS list](view:updates-settings)

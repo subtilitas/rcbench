@@ -1,9 +1,13 @@
-/*
- * A card's folder BENCH/SETUP in memory, behind settings_backup.h's sb_io_t:
- * up to FAKE_FILES files of FAKE_BYTES, a room for the whole card, a card
- * that takes no file, a rename or a read that fails, and the card's job
- * lock held by another writer.  For the suites of the
- * settings backup and for the renderer's views of BACKUP.
+/**
+ * @file
+ * @brief A card's folder BENCH/SETUP in memory, behind settings_backup.h's
+ *         sb_io_t: up to FAKE_FILES files of FAKE_BYTES, a room for the whole
+ *         card, a card that takes no file, a rename or a read that fails, and
+ *         the card's job lock held by another writer.
+ *
+ * For the suites of the settings backup and for the renderer's views of
+ * BACKUP.
+ *
  *
  * Functions are `static inline` and the folder is `unused`, so a file that
  * includes this and calls only some compiles clean under

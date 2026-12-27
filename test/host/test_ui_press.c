@@ -1,6 +1,7 @@
-/*
- * The press of a screen and its record of what is drawn (ui_press.h,
- * ui_cache.h).
+/**
+ * @file
+ * @brief The press of a screen and its record of what is drawn (ui_press.h,
+ *         ui_cache.h).
  *
  * SPDX-License-Identifier: MIT
  */

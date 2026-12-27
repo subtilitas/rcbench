@@ -1,11 +1,15 @@
-/*
- * The pass-through beside a programming session on the servo node's
- * common rail: the PASS page (shared/outputs/pass_page.c) and the rail
- * (prog_rail.c) wired as firmware/iomcu/src/iomcu_rsn.c and iomcu_pass.c
- * wire them.  The rail's active channels are the slots' and programming
- * ports' ORed with pass_page_active(); the ports prog_rail_set() newly
- * drops go to pass_page_force_off(); the capture's window is flagged as
- * thru_service() flags it.
+/**
+ * @file
+ * @brief The pass-through beside a programming session on the servo node's
+ *         common rail: the PASS page (shared/outputs/pass_page.c) and the rail
+ *         (prog_rail.c) wired as firmware/iomcu/src/iomcu_rsn.c and
+ *         iomcu_pass.c wire them.
+ *
+ * The rail's active channels are the slots' and programming ports' ORed with
+ * pass_page_active(); the ports prog_rail_set() newly drops go to
+ * pass_page_force_off(); the capture's window is flagged as thru_service()
+ * flags it.
+ *
  *
  * Under test: without the port switches (FITTED 0) CONNECT and the
  * session's ON refused with OTHERS while a channel is on PASS-THROUGH, and

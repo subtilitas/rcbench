@@ -2,13 +2,13 @@
  * @file
  * @brief A SERVO function screen's lists as the bench goes live under them
  *        (servo_lists.c, servo_settings_panel.c): the profile a function
- *        opens -- from LIVE's type pill, the RANGE row of LIMIT RUN's and
- *        RUDDER AUTO's READY cards, TEST's OUTPUT row -- closes with every
- *        editor over it, its keypad, its choice list and its warning, and
- *        a value OK'd in the frame the bench arms is refused.  LIMIT RUN's
- *        CURRENT keypad closes with its list, TEST's list's own keyboard
- *        and keypad with TEST's.  The hub drives nothing: its profile
- *        takes an OK on an armed bench.  The bench is servo_bench_rig.h.
+ *        opens (from LIVE's type pill, the RANGE row of LIMIT RUN's and
+ *        RUDDER AUTO's READY cards, TEST's OUTPUT row) closes with every
+ *        editor over it, its keypad, its choice list and its warning, and a
+ *        value OK'd in the frame the bench arms is refused. LIMIT RUN's
+ *        CURRENT keypad closes with its list, TEST's list's own keyboard and
+ *        keypad with TEST's. The hub drives nothing: its profile takes an OK
+ *        on an armed bench. The bench is servo_bench_rig.h.
  *
  * Cases:
  * - a_profile_keypad_closes_with_the_profile_as_the_bench_arms

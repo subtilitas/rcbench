@@ -1,5 +1,6 @@
-/*
- * Screens that repaint a part of themselves for what changed on it.
+/**
+ * @file
+ * @brief Screens that repaint a part of themselves for what changed on it.
  *
  * SETUP > WIRELESS > IMU repaints the values of its live rows a new reading
  * changes, and the list whole for a change of the link; SUPPLY

@@ -1,15 +1,16 @@
-/*
- * SETUP > UPDATES > SINGLE UPDATES (upd_single.c): OPTIONS' row Single
- * updates opens the page, BACK and the home tag close it, an unsaved
- * option asks first; the home tag closes the devices' page, then the page,
- * then leaves UPDATES; leaving UPDATES and a lost touch end every hold
- * unfired; no check and no download starts from the page, and a job that
- * starts elsewhere closes nothing; UPDATES itself takes no press where the
- * IOmcu hold, the C6 RADIO row and the devices' entry stand on the page;
- * the IOmcu hold's rectangle at its edges and the other rows' rectangles;
- * one press at a time across the IOmcu hold, the C6 RADIO row, the
- * devices' entry and BACK; the page and the devices' page inside their
- * canvas in both languages.
+/**
+ * @file
+ * @brief SETUP > UPDATES > SINGLE UPDATES (upd_single.c): OPTIONS' row Single
+ *         updates opens the page, BACK and the home tag close it, an unsaved
+ *         option asks first; the home tag closes the devices' page, then the
+ *         page, then leaves UPDATES; leaving UPDATES and a lost touch end every
+ *         hold unfired; no check and no download starts from the page, and a
+ *         job that starts elsewhere closes nothing; UPDATES itself takes no
+ *         press where the IOmcu hold, the C6 RADIO row and the devices' entry
+ *         stand on the page; the IOmcu hold's rectangle at its edges and the
+ *         other rows' rectangles; one press at a time across the IOmcu hold,
+ *         the C6 RADIO row, the devices' entry and BACK; the page and the
+ *         devices' page inside their canvas in both languages.
  *
  * SPDX-License-Identifier: MIT
  */

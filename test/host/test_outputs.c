@@ -1,5 +1,6 @@
-/*
- * The output intermediary: one set of rules for every output.
+/**
+ * @file
+ * @brief The output intermediary: one set of rules for every output.
  *
  * A role decides where rest is and which direction is safe; a driver table
  * refuses two drivers on one pin and two slots rendering one channel; arming,

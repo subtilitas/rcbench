@@ -1,6 +1,7 @@
-/*
- * A model of the PIO (programmable input/output) state machine of programming
- * for YGE ESCs, for test_openyge_pio.c.
+/**
+ * @file
+ * @brief A model of the PIO (programmable input/output) state machine of
+ *         programming for YGE ESCs, for test_openyge_pio.c.
  *
  * assemble() reads protocols/openyge/rp2350/oy_line.pio with an assembler for
  * the instructions it uses; model_run() steps the program one state machine

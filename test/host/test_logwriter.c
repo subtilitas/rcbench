@@ -1,9 +1,12 @@
-/*
- * The logger, checked against this project's own reader: every case writes a
- * run, parses it with the CSV (comma-separated values) reader, and asserts on
- * what comes out.  The reader decides a file's decimal convention from every
- * value in it and rejects cells that do not conform, so a round trip proves
- * the format.
+/**
+ * @file
+ * @brief The logger, checked against this project's own reader: every case
+ *         writes a run, parses it with the CSV (comma-separated values) reader,
+ *         and asserts on what comes out.
+ *
+ * The reader decides a file's decimal convention from every value in it and
+ * rejects cells that do not conform, so a round trip proves the format.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

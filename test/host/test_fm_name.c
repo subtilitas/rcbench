@@ -1,7 +1,8 @@
-/*
- * The file manager's names and paths: every rule of a name a person
- * gives, with its reason, at the length limits; the ".NEW" name a save
- * writes; folder paths, joining, going up and the last name.
+/**
+ * @file
+ * @brief The file manager's names and paths: every rule of a name a person
+ *         gives, with its reason, at the length limits; the ".NEW" name a save
+ *         writes; folder paths, joining, going up and the last name.
  *
  * SPDX-License-Identifier: MIT
  */

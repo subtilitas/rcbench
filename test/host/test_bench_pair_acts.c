@@ -1,9 +1,10 @@
-/*
- * What the bench's one state across two IOmcus does and forgets at each
- * end (shared/safety/bench_pair.c): the SRV_SAFE and the OFF of the ARM's
- * power on every way out, what a STOP, an error or a lost node leaves
- * behind for the next ARM, which frame is the first to judge, and how the
- * actions merge.
+/**
+ * @file
+ * @brief What the bench's one state across two IOmcus does and forgets at each
+ *         end (shared/safety/bench_pair.c): the SRV_SAFE and the OFF of the
+ *         ARM's power on every way out, what a STOP, an error or a lost node
+ *         leaves behind for the next ARM, which frame is the first to judge,
+ *         and how the actions merge.
  *
  * The failures this is about: a role change or a refused local arm that
  * leaves the node's rail on, a card left open on a node, an error in the

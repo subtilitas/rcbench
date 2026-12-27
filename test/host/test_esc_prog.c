@@ -1,7 +1,8 @@
-/*
- * The ESC programmer's model on the panel's half of the pages: the flows, the
- * gates, the messages, the session's backup, a load and a restore; and the word
- * ARM and the runs read (esc_wire_panel.c).
+/**
+ * @file
+ * @brief The ESC programmer's model on the panel's half of the pages: the
+ *         flows, the gates, the messages, the session's backup, a load and a
+ *         restore; and the word ARM and the runs read (esc_wire_panel.c).
  *
  * SPDX-License-Identifier: MIT
  */

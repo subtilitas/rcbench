@@ -1,5 +1,6 @@
-/*
- * A recording fake of the LED strip's hardware (fake_strip_hw.h).
+/**
+ * @file
+ * @brief A recording fake of the LED strip's hardware (fake_strip_hw.h).
  *
  * SPDX-License-Identifier: MIT
  */

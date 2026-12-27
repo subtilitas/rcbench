@@ -1,11 +1,15 @@
-/*
- * The bench the rio_prog suites run on: the servo programmers' node half
- * (shared/ui/node_link/rio_prog.c) over the remote IOmcu context (shared/ui/node_link/rio.c),
- * whose tunnel is a model that runs each frame on the node IOmcu's link
- * dispatch (shared/link/link_dev.c) as the node runs it on its UART: in
- * order, to the first NACK, each job costing g_cost ms of the far end's
- * clock.  A job can be ended with any srv_tun status, once or for every
- * job, after a number of frames answered.
+/**
+ * @file
+ * @brief The bench the rio_prog suites run on: the servo programmers' node half
+ *         (shared/ui/node_link/rio_prog.c) over the remote IOmcu context
+ *         (shared/ui/node_link/rio.c), whose tunnel is a model that runs each
+ *         frame on the node IOmcu's link dispatch (shared/link/link_dev.c) as
+ *         the node runs it on its UART: in order, to the first NACK, each job
+ *         costing g_cost ms of the far end's clock.
+ *
+ * A job can be ended with any srv_tun status, once or for every job, after a
+ * number of frames answered.
+ *
  *
  * The node's IOmcu: IDENTITY (board 4, this build's minor), PROG with four
  * ports whose PINs the case sets, and the suite's wire page (KST or

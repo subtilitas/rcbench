@@ -2,7 +2,7 @@
 // entry stores and the wires of wires.json, writes the stored hash on the
 // first change, and neither throws nor logs. An entry that names an id the
 // catalogue has added since the corpus started is exempt from the stored
-// setup, alone. An entry that names a part the catalogue no longer offers a tick
+// setup, alone. An entry that names a part the catalogue does not offer a tick
 // for is held to no notice for it and to the stored setup without that tick. A test object under the owned parts of an entry is the tick
 // of the function that drives it alone: the page shows that tick and writes
 // the function in place of the part. The "have it" ticks the entry stores

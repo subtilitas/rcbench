@@ -1,7 +1,10 @@
-/*
- * Shared by the log parsing suites: test_log_numbers.c, test_log_reader.c and
- * test_log_csv.c.  Only static inline helpers and the buffer that
- * load_fixture() fills.
+/**
+ * @file
+ * @brief Shared by the log parsing suites: test_log_numbers.c,
+ *         test_log_reader.c and test_log_csv.c.
+ *
+ * Only static inline helpers and the buffer that load_fixture() fills.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

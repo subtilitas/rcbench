@@ -1,10 +1,13 @@
-/*
- * An ESC wire session on board 3's common rail: the ESC_WIRE page of
- * shared/outputs/esc_port.c on the simulated ESC of ew_sim.h, its supply
- * the PD mini through the target's port switch (prog_rail.h), as
- * firmware/iomcu/src/iomcu_esc.c and iomcu_rsn.c hook it there
- * (rsn_prog_view(), rsn_prog_set(), rsn_prog_tell(), rsn_pass()).  The
- * ESC loses its power when port k goes off.
+/**
+ * @file
+ * @brief An ESC wire session on board 3's common rail: the ESC_WIRE page of
+ *         shared/outputs/esc_port.c on the simulated ESC of ew_sim.h, its
+ *         supply the PD mini through the target's port switch (prog_rail.h), as
+ *         firmware/iomcu/src/iomcu_esc.c and iomcu_rsn.c hook it there
+ *         (rsn_prog_view(), rsn_prog_set(), rsn_prog_tell(), rsn_pass()).
+ *
+ * The ESC loses its power when port k goes off.
+ *
  *
  * Under test: the target's output is a throttle (esc_port_slot_pin() takes
  * no other slot), and ENTER with switched power reaches READY with port k

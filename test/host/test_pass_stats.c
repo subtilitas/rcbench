@@ -1,8 +1,9 @@
-/*
- * The IOmcu main loop's pass times (pass_stats.h): the longest pass, the
- * passes over 500us, the pass count and its five bins at each edge, the
- * longest run of each section, the clear on a read, and the wrap of the
- * 32-bit microsecond clock.
+/**
+ * @file
+ * @brief The IOmcu main loop's pass times (pass_stats.h): the longest pass, the
+ *         passes over 500us, the pass count and its five bins at each edge, the
+ *         longest run of each section, the clear on a read, and the wrap of the
+ *         32-bit microsecond clock.
  *
  * SPDX-License-Identifier: MIT
  */

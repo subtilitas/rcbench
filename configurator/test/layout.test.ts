@@ -1,3 +1,5 @@
+// The schematic layout: the sweep of every wire and drawn part, the geometry rules in both languages and the lane table.
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Lang, Selection } from '../contract.ts';

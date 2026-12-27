@@ -1,7 +1,8 @@
-/*
- * The servo node's columns in a SERVO and a MOTOR file (log_node.h,
- * log_writer_set_node_ports(), log_writer_set_node()) and the stream's
- * windows on their way into them (srv_win_log.h).
+/**
+ * @file
+ * @brief The servo node's columns in a SERVO and a MOTOR file (log_node.h,
+ *         log_writer_set_node_ports(), log_writer_set_node()) and the stream's
+ *         windows on their way into them (srv_win_log.h).
  *
  * The failures this is about: a file without a node target that changes
  * shape (an old reader reads it no more), a column named after the wrong

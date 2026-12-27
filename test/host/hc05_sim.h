@@ -1,5 +1,6 @@
-/*
- * A scripted HC-05 for the suites that test protocols/hc05.
+/**
+ * @file
+ * @brief A scripted HC-05 for the suites that test protocols/hc05.
  *
  * The module answers AT commands from a table per firmware version, as the
  * datasheet and reports state them: 2.0 (VERSION 2.0-20100601) takes an

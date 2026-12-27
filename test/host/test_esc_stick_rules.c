@@ -1,7 +1,11 @@
-/*
- * Stick programming: what can run (esc_stick_rules.c).  Which profiles the
- * engine runs, the set points a model is given, and the changes, timings,
- * manual steps and power-up positions a run refuses before it starts.
+/**
+ * @file
+ * @brief Stick programming: what can run (esc_stick_rules.c).
+ *
+ * Which profiles the engine runs, the set points a model is given, and the
+ * changes, timings, manual steps and power-up positions a run refuses before
+ * it starts.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

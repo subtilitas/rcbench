@@ -1,5 +1,8 @@
 name: CI
 
+# Builds the firmware, runs the host tests and the checks of the tree for a
+# pull request, for main and for a tag; the web pages are tested in pages.yml.
+
 on:
   push:
     branches: [main]
@@ -337,6 +340,11 @@ jobs:
       # binaries, the module tree and the compile table.
       - name: The docs agree with the tree
         run: python3 tools/check_docs.py
+
+      # The list of the host suites in STATUS.md is the @brief of each file
+      # of test/host, written by the tool.
+      - name: The list of host suites in STATUS.md matches the test files
+        run: python3 tools/gen_status_suites.py --check
 
       # What mutation.yml, STATUS.md, CONTRIBUTING.md and docs/Building*.md
       # say of the weekly mutation run (shards, budget, what a week reaches,
@@ -1032,6 +1040,11 @@ jobs:
       # tree has (tools/check_comment_refs.py says what is judged).
       - name: Comments name things that exist
         run: python3 tools/check_comment_refs.py --check
+
+      # A file outside C and Python opens with what it holds, and a web
+      # export says what it is (tools/check_file_comments.py).
+      - name: Files open with a comment and web exports are described
+        run: python3 tools/check_file_comments.py --check
 
       # An age is taken from a clock read after another task's stamp
       # (tools/check_stamps.py says what it sees).

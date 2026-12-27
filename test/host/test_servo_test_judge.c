@@ -1,6 +1,7 @@
-/*
- * The automatic servo test against the servo model and the supply model:
- * the judging of a move and of a reading.
+/**
+ * @file
+ * @brief The automatic servo test against the servo model and the supply model:
+ *         the judging of a move and of a reading.
  *
  * Under test: the arrival of a move, taken at a level held harder than the
  * servo moves, past an acceleration spike and at a moving current equal to

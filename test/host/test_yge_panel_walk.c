@@ -1,12 +1,14 @@
-/*
- * Programming for YGE ESCs on what the operator meets beside the straight way,
- * on the bench of yge_panel_rig.h: a card that answers late, under an open
- * keypad, under a write or after the write was given up; a file list with
- * pages; settings that were not read, and a table that is read-only, as
- * IDENTITY says them; the current limit typed; more changes than LEAVE's page
- * has lines; ENTER AGAIN, SWITCHED and BY HAND, and a STOP that comes and goes
- * under its hold; a button or a row that goes while a finger is on it; and what
- * BACK says where it cannot leave.
+/**
+ * @file
+ * @brief Programming for YGE ESCs on what the operator meets beside the
+ *         straight way, on the bench of yge_panel_rig.h: a card that answers
+ *         late, under an open keypad, under a write or after the write was
+ *         given up; a file list with pages; settings that were not read, and a
+ *         table that is read-only, as IDENTITY says them; the current limit
+ *         typed; more changes than LEAVE's page has lines; ENTER AGAIN,
+ *         SWITCHED and BY HAND, and a STOP that comes and goes under its hold;
+ *         a button or a row that goes while a finger is on it; and what BACK
+ *         says where it cannot leave.
  *
  * SPDX-License-Identifier: MIT
  */

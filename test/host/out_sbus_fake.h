@@ -1,7 +1,8 @@
-/*
- * A fake of the S.BUS pin driver (protocols/sbus/rp2350/out_sbus.h) for the
- * host suites that build firmware/iomcu/src/outputs_hw.c: it records what the
- * output layer asks of the driver.
+/**
+ * @file
+ * @brief A fake of the S.BUS pin driver (protocols/sbus/rp2350/out_sbus.h) for
+ *         the host suites that build firmware/iomcu/src/outputs_hw.c: it
+ *         records what the output layer asks of the driver.
  *
  * SPDX-License-Identifier: MIT
  */

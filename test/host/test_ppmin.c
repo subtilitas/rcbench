@@ -1,9 +1,12 @@
-/*
- * PPM sum input decoder, fed edge streams that a generator in this file
- * builds from channel widths, a frame length, a mark and a polarity.  The
- * generator is written apart from protocols/ppm; one test drives the
- * decoder from that module's output as a cross-check, and none uses it as
- * the oracle of a rule.
+/**
+ * @file
+ * @brief PPM sum input decoder, fed edge streams that a generator in this file
+ *         builds from channel widths, a frame length, a mark and a polarity.
+ *
+ * The generator is written apart from protocols/ppm; one test drives the
+ * decoder from that module's output as a cross-check, and none uses it as the
+ * oracle of a rule.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

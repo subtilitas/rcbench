@@ -62,6 +62,7 @@ const reference = (n: V3): V3 => {
   return [r[0] + 0, r[1] + 0, r[2] + 0];
 };
 
+/** The header of a STEP file: the file name and the time stamp. */
 export interface StepOptions {
   /** The file name written into the header. */
   name: string;

@@ -3,6 +3,7 @@
 // the text of a string pair. The configurator, the web flasher, the log viewer
 // and the inlay creator share the origin, so they share the stored choice.
 
+/** A language of the pages: English or German. */
 export type Lang = 'en' | 'de';
 
 /** The key under which the browser keeps the chosen language: the text `en` or `de`. */

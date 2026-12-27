@@ -1,9 +1,10 @@
-/*
- * The edge reader of the PPM (pulse-position modulation) line
- * (protocols/rxuart/rxu_edge.c), on rings the test fills the way the two DMA
- * (direct memory access) channels do: the word channel first (bit 0 the level
- * after the edge), then the stamp channel, the stamp channel's write position
- * the head.
+/**
+ * @file
+ * @brief The edge reader of the PPM (pulse-position modulation) line
+ *         (protocols/rxuart/rxu_edge.c), on rings the test fills the way the
+ *         two DMA (direct memory access) channels do: the word channel first
+ *         (bit 0 the level after the edge), then the stamp channel, the stamp
+ *         channel's write position the head.
  *
  * Under test: the 2 bytes of an edge (interval low byte, then the high 7 bits
  * with the level in bit 7), both with the edge's stamp; the first edge's

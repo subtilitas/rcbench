@@ -1,6 +1,7 @@
-/*
- * What the suites of the plane model share: ids, goals and planes to start
- * from.
+/**
+ * @file
+ * @brief What the suites of the plane model share: ids, goals and planes to
+ *         start from.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,7 +1,8 @@
-/*
- * The panel's rcnode central (rnode_ctl.h) under a third handler, the
- * probe, which is neither the power node's nor the balance node's: a role
- * runs on the core with its hooks alone.
+/**
+ * @file
+ * @brief The panel's rcnode central (rnode_ctl.h) under a third handler, the
+ *         probe, which is neither the power node's nor the balance node's: a
+ *         role runs on the core with its hooks alone.
  *
  * Under test: every function with a NULL argument; the link up with INFO
  * read once, the edge and info hooks called with what INFO named, an INFO

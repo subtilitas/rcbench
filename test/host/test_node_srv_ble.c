@@ -1,8 +1,9 @@
-/*
- * The servo role's part of the node's Bluetooth LE
- * (firmware/node/main/servo_ble/node_srv_ble.c) with the bond's rules
- * (node_srv_bond.c) as the firmware has them; the link's security and the
- * posts to `srv` are this suite's.
+/**
+ * @file
+ * @brief The servo role's part of the node's Bluetooth LE
+ *         (firmware/node/main/servo_ble/node_srv_ble.c) with the bond's rules
+ *         (node_srv_bond.c) as the firmware has them; the link's security and
+ *         the posts to `srv` are this suite's.
  *
  * Under test: the page tunnel from a bond only, its errors told apart;
  * STOP, SAFE and the OFFs from any central; ARM, ON and a source from a

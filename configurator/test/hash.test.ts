@@ -1,3 +1,5 @@
+// The link hash: the base setup, the round trip of every selection, and what the parser does with a token it does not know.
+
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

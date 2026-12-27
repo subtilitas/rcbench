@@ -7,8 +7,10 @@ import { boardById } from './boards.ts';
 import { boardUsable, boardsFor, singleBoard, taskById } from './tasks.ts';
 import type { Links, TaskId } from './tasks.ts';
 
+/** A step of the wizard: task, board, prepare, connect, check, write or done. */
 export type Step = 'task' | 'board' | 'prepare' | 'connect' | 'check' | 'write' | 'done';
 
+/** The position in the wizard: the task, the board, the step and whether Advanced is on. */
 export interface Wiz {
   task: TaskId | null;
   board: string | null;
@@ -34,6 +36,7 @@ export interface Drop {
   image: boolean;
 }
 
+/** The result of a wizard move: the new position and what the page drops with it. */
 export interface Move {
   wiz: Wiz;
   drop: Drop;
@@ -273,11 +276,19 @@ export interface CheckFacts {
   sig: SigState | null;
 }
 
+/**
+ * The reason WRITE is disabled: the connection, a write in progress, the release list, a load, the
+ * image, the source, "Keep settings" or the signature.
+ */
 export type Block = 'conn' | 'busy' | 'releases' | 'loading' | 'image' | 'source' | 'keep' | 'sig-pending' | 'sig-mismatch';
 
 /** A note on Check: the hint to Advanced, or the signature note. */
 export type CheckNote = 'advanced-file' | 'advanced-erase' | 'sig-none' | 'sig-mismatch' | 'sig-unchecked';
 
+/**
+ * The gate of WRITE on Check: whether it is enabled, the first reason it is not, and the notes to
+ * show.
+ */
 export interface Gate {
   /** True when WRITE is enabled. */
   write: boolean;

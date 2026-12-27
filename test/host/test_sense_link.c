@@ -1,7 +1,8 @@
-/*
- * The panel's half of the SENSE and SERVO_SENSE pages, against the
- * IOmcu's half (shared/outputs/sense_page.c) and against an
- * IOmcu that speaks protocol 4.6: what is sent and when.
+/**
+ * @file
+ * @brief The panel's half of the SENSE and SERVO_SENSE pages, against the
+ *         IOmcu's half (shared/outputs/sense_page.c) and against an IOmcu that
+ *         speaks protocol 4.6: what is sent and when.
  *
  * Under test: nothing sent to an IOmcu older than 4.7, and the
  * operator told once when a part is enabled for one; the page read before

@@ -1,6 +1,7 @@
-/*
- * The damage record: what the rasteriser wrote, for Screen rotation 180°
- * to copy and nothing else (gfx_damage.h).
+/**
+ * @file
+ * @brief The damage record: what the rasteriser wrote, for Screen rotation 180°
+ *         to copy and nothing else (gfx_damage.h).
  *
  * Held here:
  * - a record bound to a buffer starts empty, takes rectangles band by band

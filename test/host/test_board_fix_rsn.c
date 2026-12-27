@@ -1,6 +1,7 @@
-/*
- * The servo node, board 3 (shared/outputs/out_board_rsn.c,
- * rsn_pins.h, board_fix.c): its entry, its catalogue and its roles.
+/**
+ * @file
+ * @brief The servo node, board 3 (shared/outputs/out_board_rsn.c, rsn_pins.h,
+ *         board_fix.c): its entry, its catalogue and its roles.
  *
  * Under test: the board's entry and identity; the 27 catalogue entries
  * against the role table and the pin map, with each pad on its header

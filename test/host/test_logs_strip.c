@@ -9,6 +9,14 @@
  * files_events.c, the footer's WI-FI button, FILES' way back to LOGS from a
  * report.
  *
+ * Drives the LOGS tile's strip through the router: each tab and the home tag
+ * of each screen, a press slid off, cancelled or a second contact's, no tab
+ * over a level below the first (a file's views, a box, a keyboard, the viewer,
+ * the editor, a job), ARMED, a CSV from FILES to LOGS, a report from LOGS to
+ * FILES' viewer and back, and LOGS' WI-FI button: its way to WI-FI and back, a
+ * press slid off, cancelled or a second contact's, none under the DELETE
+ * question or a file's views, its label in both languages.
+ *
  * SPDX-License-Identifier: MIT
  */
 

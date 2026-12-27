@@ -1,7 +1,8 @@
-/*
- * The rig of the automatic servo test on the INA3221's CH1 windows:
- * test_servo_test_win.c, test_servo_test_win_read.c and
- * test_servo_test_win_chain.c.
+/**
+ * @file
+ * @brief The rig of the automatic servo test on the INA3221's CH1 windows:
+ *         test_servo_test_win.c, test_servo_test_win_read.c and
+ *         test_servo_test_win_chain.c.
  *
  * Shared: the abort and the meter as the SERVO screen maps them, what a
  * run hands over (report, CSV, counts) and the CSV's columns.  The hand:

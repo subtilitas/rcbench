@@ -13,12 +13,19 @@
 // No code is copied; this file is written for this page. The licence text is
 // in flasher/public/licenses.txt and NOTICE.
 
+/** The magic word at the start of a PICOBOOT command, 0x431FD10B. */
 export const PICOBOOT_MAGIC = 0x431fd10b;
+/** The USB vendor ID of Raspberry Pi, 0x2E8A. */
 export const RPI_VENDOR_ID = 0x2e8a;
+/** The USB product ID of the RP2350 boot ROM, 0x000F. */
 export const RP2350_BOOT_PID = 0x000f;
 /** USB product ID of a pico-sdk application with USB stdio, RP2350. */
 export const PICO_STDIO_PID = 0x0009;
 
+/**
+ * The PICOBOOT command IDs the page uses: exclusive access, flash erase, read, write, exit XIP,
+ * reboot2 and get info.
+ */
 export const CMD = {
   EXCLUSIVE_ACCESS: 0x01,
   FLASH_ERASE: 0x03,
@@ -31,19 +38,25 @@ export const CMD = {
 
 /** Control requests to the interface. */
 export const IF_RESET = 0x41;
+/** The control request that returns the status of the last command. */
 export const IF_CMD_STATUS = 0x42;
 
+/** The exclusive access type that blocks mass storage while the page writes. */
 export const EXCLUSIVE = 1;
+/** The GET_INFO type for system information. */
 export const GET_INFO_SYS = 1;
+/** The GET_INFO type for the partition a UF2 file targets. */
 export const GET_INFO_UF2_TARGET_PARTITION = 3;
 /** GET_INFO SYS flags (`boot/bootrom_constants.h`): 3 words package_id, device_id lo, hi. */
 export const SYS_INFO_CHIP_INFO = 0x0001;
 /** GET_INFO SYS flags: 1 word, the boot ROM's FLASH_DEVINFO (the OTP row, or 16MB on CS0 when OTP has none). */
 export const SYS_INFO_FLASH_DEV_INFO = 0x0008;
+/** The REBOOT2 flag for a normal reboot into the flashed application. */
 export const REBOOT2_TYPE_NORMAL = 0x0;
 /** Partition index GET_INFO returns for "no partition: absolute addresses". */
 export const NO_PARTITION_INDEX = 0xff;
 
+/** The names of the status codes of the boot ROM, indexed by code. */
 export const STATUS_NAMES = [
   'OK', 'UNKNOWN_CMD', 'INVALID_CMD_LENGTH', 'INVALID_TRANSFER_LENGTH', 'INVALID_ADDRESS',
   'BAD_ALIGNMENT', 'INTERLEAVED_WRITE', 'REBOOTING', 'UNKNOWN_ERROR', 'INVALID_STATE',
@@ -51,9 +64,15 @@ export const STATUS_NAMES = [
   'INVALID_DATA', 'NOT_FOUND', 'UNSUPPORTED_MODIFICATION',
 ] as const;
 
+/** The erase size of the flash, in bytes: 4096. */
 export const FLASH_SECTOR = 4096;
+/** The write size of the flash, in bytes: 256. */
 export const FLASH_PAGE = 256;
 
+/**
+ * A PICOBOOT command: its token, ID, up to 16 argument bytes and the length of its data phase in
+ * bytes.
+ */
 export interface Command {
   token: number;
   id: number;
@@ -85,8 +104,11 @@ const words = (...w: number[]): Uint8Array => {
   return out;
 };
 
+/** The argument bytes of EXCLUSIVE_ACCESS for the access `type`. */
 export const argsExclusive = (type: number): Uint8Array => Uint8Array.of(type);
+/** The argument bytes of a command on a flash range: the address and the size in bytes. */
 export const argsRange = (addr: number, size: number): Uint8Array => words(addr, size);
+/** The argument bytes of REBOOT2: the flags, the delay in ms and two parameters. */
 export const argsReboot2 = (flags: number, delayMs: number, p0: number, p1: number): Uint8Array =>
   words(flags, delayMs, p0, p1);
 /** GET_INFO: bType, bParam, wParam, then 3 parameter words: 16 bytes. */
@@ -98,6 +120,10 @@ export function argsGetInfo(type: number, params: readonly number[] = []): Uint8
   return out;
 }
 
+/**
+ * The status the boot ROM returns for a command: its token, status code, command ID and whether it
+ * is still running.
+ */
 export interface CmdStatus {
   token: number;
   code: number;
@@ -112,6 +138,7 @@ export function decodeStatus(bytes: Uint8Array): CmdStatus {
   return { token: v.getUint32(0, true), code: v.getUint32(4, true), cmdId: v.getUint8(8), inProgress: v.getUint8(9) !== 0 };
 }
 
+/** The name of a status code of the boot ROM, or `status N` for a code it does not know. */
 export const statusName = (code: number): string => STATUS_NAMES[code] ?? `status ${code}`;
 
 /** Location of a partition: first and last 4096-byte sector, bits 0-12 and 13-25. */
@@ -150,6 +177,10 @@ export function decodeSysInfo(bytes: Uint8Array): SysInfo {
   return { packageId, flashDevInfo };
 }
 
+/**
+ * The partition a UF2 file targets: its index (null for absolute addresses), its start and end
+ * offsets in bytes.
+ */
 export interface TargetPartition {
   /** Partition index, or null for absolute addresses. */
   index: number | null;

@@ -1,11 +1,27 @@
-/*
- * The Hitec programmer's model (shared/bench/hitec_prog.c) on the whole
- * loopback: CONNECT, the entry and the read of the full set for a D series
- * and a classic servo, READ ALL, LEAVE; every refusal of CONNECT, each
- * with nothing sent; the programming voltage and current at their bounds;
- * a command the control task does not take in time; the ids after a model
- * that starts again; the clock across its wrap.  The rig is
- * hitec_prog_rig.h.
+/**
+ * @file
+ * @brief The Hitec programmer's model (shared/bench/hitec_prog.c) on the whole
+ *         loopback: CONNECT, the entry and the read of the full set for a D
+ *         series and a classic servo, READ ALL, LEAVE; every refusal of
+ *         CONNECT, each with nothing sent; the programming voltage and current
+ *         at their bounds; a command the control task does not take in time;
+ *         the ids after a model that starts again; the clock across its wrap.
+ *
+ * The rig is hitec_prog_rig.h.
+ *
+ *
+ * Runs the SERVO screen's Hitec programmer (shared/bench/hitec_prog.c) over
+ * the link loopback with the panel's control task and render loop around it
+ * (test/host/hitec_prog_rig.h): CONNECT, the entry and the read of the full
+ * set for a D485HW and an HS-5645MG at a frame of 16ms and of 50ms, READ ALL,
+ * LEAVE of both series, every refusal of CONNECT with nothing sent, the supply
+ * at its limits, a command not taken in 2000ms, the ids after a model that
+ * starts again, and a session across the wrap of the millisecond clock.
+ *
+ * Also holds the write gate at CONNECT, link loss, STOP and LEAVE, every soft
+ * rule at its bound and one past it, a confirmation that holds for its value
+ * and asks one past, a raw value replaced and brought back by DISCARD EDITS,
+ * the edit refusals and a model the register model does not name.
  *
  * SPDX-License-Identifier: MIT
  */

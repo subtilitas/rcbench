@@ -1,8 +1,11 @@
-/*
- * What protocols/dshot/rp2350/dshot.pio gives out_dshot.c, for
- * test_out_dshot.c: the three programs and their init functions.  The test
- * defines the init functions to do on its pad what the ones in dshot.pio do
- * to the chip's, in the same order.
+/**
+ * @file
+ * @brief What protocols/dshot/rp2350/dshot.pio gives out_dshot.c, for
+ *         test_out_dshot.c: the three programs and their init functions.
+ *
+ * The test defines the init functions to do on its pad what the ones in
+ * dshot.pio do to the chip's, in the same order.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

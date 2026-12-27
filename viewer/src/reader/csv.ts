@@ -15,8 +15,16 @@ import {
 import { RowReader, isBlank, sniffFile } from './rows.ts';
 import { fieldGroup } from './fields.ts';
 
+/**
+ * Why a file cannot be read: a read error, no header, no rows, no numeric column or too many
+ * columns.
+ */
 export type Err = 'OK' | 'READ' | 'NO_HEADER' | 'NO_ROWS' | 'NO_NUMERIC' | 'TOO_MANY_COLUMNS';
 
+/**
+ * A column of the analysis: its names, unit, sample cells, counts, whether it is numeric or
+ * monotonic, and its range.
+ */
 export interface Column {
   rawHeader: string; name: string; unit: string; samples: string[];
   nonEmpty: number; parsed: number; bounds: number;
@@ -24,6 +32,10 @@ export interface Column {
   min: number; max: number; first: number; last: number;
 }
 
+/**
+ * What the first pass finds in a file: the delimiter, the number convention with its votes, the
+ * columns, the time column and the row counts.
+ */
 export interface Analysis {
   delimiter: string; convention: Conv; conventionConfident: boolean; conventionConflict: boolean;
   votes: Votes; columns: Column[]; timeIndex: number; timeUnit: string;
@@ -31,15 +43,27 @@ export interface Analysis {
   truncated: boolean; cutRow: boolean;
 }
 
+/**
+ * What a read may be told: the delimiter, the convention, how to read an ambiguous separator and
+ * the most rows and columns.
+ */
 export interface Options {
   delimiter?: string; convention?: Conv; ambiguousAs?: Ambig; maxRows?: number; maxColumns?: number;
 }
 
+/**
+ * A field of the data: its name, unit, group, column, range and whether it is constant or in mixed
+ * units.
+ */
 export interface Field {
   name: string; unit: string; group: string; column: number;
   min: number; max: number; constant: boolean; mixedUnits: boolean;
 }
 
+/**
+ * The numbers of a file: the row count, the time, the values of each field, the time name and unit,
+ * the unparsed cells and the rate figures.
+ */
 export interface Data {
   count: number; time: Float32Array; values: Float32Array[]; fields: Field[];
   timeName: string; timeUnit: string; unparsedCells: number;
@@ -55,6 +79,10 @@ export function trim(s: string): string {
   return a === 0 && b === s.length ? s : s.slice(a, b);
 }
 
+/**
+ * The next row with content of the reader, the stored fields and the true field count; null at the
+ * end.
+ */
 export function nextRow(r: RowReader, delimiter: string): { fields: string[]; total: number } | null {
   for (;;) {
     const row = r.row(delimiter, LOG_ROW_MAX, LOG_MAX_COLUMNS);
@@ -64,6 +92,7 @@ export function nextRow(r: RowReader, delimiter: string): { fields: string[]; to
   }
 }
 
+/** Tells whether any field of a row holds more than white space. */
 export const hasContent = (fields: string[]): boolean => fields.some((f) => trim(f) !== '');
 const timeName = (name: string): boolean => TIME_NAMES.some((n) => ieq(name, n));
 const counterName = (name: string): boolean => COUNTER_NAMES.some((n) => ieq(name, n));

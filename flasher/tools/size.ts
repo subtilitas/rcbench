@@ -9,7 +9,9 @@
 import { fileURLToPath } from 'node:url';
 import { run } from '../../web/shared/size.ts';
 
+/** The budget of the first load of the page, in bytes: 120,000. */
 export const INITIAL_BUDGET = 120_000;
+/** The budget of the whole build, in bytes: 600,000. */
 export const TOTAL_BUDGET = 600_000;
 
 run({

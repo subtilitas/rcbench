@@ -1,5 +1,6 @@
-/*
- * The IOmcu's page files on the host: iomcu_rig.h.
+/**
+ * @file
+ * @brief The IOmcu's page files on the host: iomcu_rig.h.
  *
  * This file is what main.c and the drivers are to those files: the state
  * iomcu.h declares, the start, the pass, and the calls that end in hardware.

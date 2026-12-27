@@ -28,6 +28,19 @@ history is in git.
 - The 1.69 node charges its cell over USB-C: SETUP > BATTERY and the face at the cell's end read CHARGE OVER USB-C, and
   the texts against a small cell on USB are gone. Three boards charge with an estimated 350mA at most
   ([The charger](docs/Nodes-ws169.md#the-charger)).
+- The web flasher names the Waveshare 1.85 board "Rundes Modul" in German, as the configurator does. The inlay creator
+  names its elements Leistungsmodul, Winkelmodul, Anzeigemodul and Auswuchtmodul in German in place of Power-Node,
+  Angle-Node, Display-Node-Box and Balance-Node-Box ([Interface language](docs/Language.md)).
+- Developers: ruff checks that a multi-line docstring in `tools/` has a `Returns:`, `Yields:` or `Raises:` section where
+  the function returns, yields or raises (rules DOC201, DOC402 and DOC501, preview rules of ruff 0.16.5). 194 docstrings
+  gained a section; DOC502 stays off.
+- Developers: the list of the host suites in `STATUS.md` is written by `tools/gen_status_suites.py --write` from the
+  `@brief` of each file of `test/host/`, and CI holds it with `--check`. A new suite needs no line in `STATUS.md`. What
+  the hand-written paragraphs of Tests and CI said of single suites is in the briefs and the blocks below them.
+- Developers: `tools/check_file_comments.py --check` fails on a file without an opening comment and on a web export
+  without a description: TypeScript and JavaScript of the web apps, C and C++ of `test/host/`, shell scripts, CMake
+  files and workflows. The 972 files of `test/host/` open with `@file` and `@brief`. The generators of `viewer/src/gen/`
+  write a description above each export; the words of the figures table come from `ui_text.def`.
 - Developers: the weekly mutation run fails on a survivor in `shared/safety` that `test/mutation_accepted.toml` does not
   list, and names the new ones in `shared/outputs`. It has 12 shards in place of 6, so every mutant of `shared/safety`
   runs each week: at the measured 84s a mutant 6 shards left 105 of them. The part of `shared/outputs` starts a tenth
@@ -58,6 +71,29 @@ history is in git.
   its three states of a lost link, the firmware that does not fit, the restart of the IOmcu by its watchdog, a latched
   STOP and a reset that fails, a stalled screen, a touchscreen that does not answer, the restart of the panel, an update
   that blocks ARM, a programmer that holds a port, the card's messages in a run, and the AS5600's four lines.
+- UPDATES shows a row for each bound servo node and angle node under the six steps: the node's name (`SERVO NODE`,
+  `SERVO NODE(9x)` once its INFO names that board, `ANGLE NODE`), the version it reported while linked or `-`, the tag
+  `BY USB` and the address `subtilitas.github.io/rcbench/flash/`. The row is information, no step and no control. With
+  one bound node the rows stand 50px apart, with two 44px; with none they keep 56px. The servo node's update over
+  Bluetooth LE is not offered. The angle node's view carries its firmware version
+  ([Updates](docs/Screens.md#the-servo-node-and-the-angle-node)).
+- Problems and solutions: 35 more problems, 103 in all, in three new sections. "Servo programmers" holds the KST and
+  Chaservo programmer, the Hitec programmer and the batch of a plane: refusals of CONNECT, failed and interrupted writes,
+  the card, files, hard limits, LEAVE and the IOmcu's answers. "ESC programming" holds the ESC signal wire, the YGE
+  page and ESC STICK programming. "Supply and current sensors" holds the PD mini's alerts, an ON that does not take,
+  PROG 5V missing or lost, the refused set-up of the current sensors, a sensor that does not answer, and an IOmcu that is
+  too old for a device. Texts of the panel named by a problem: alerts 44 to 94 of 177, refusals 5 to 233 of 709.
+- Developers: `tools/check_docs.py` does not report a German quote that is a whole text of the screen and begins with
+  the English name of a label, such as `PULSE LOWER liegt zu tief.` The Problems pages are generated and are not
+  counted by `tools/check_sizes.py`.
+- The second Dial, the Guition JC3636K518C, takes input. A detent of its encoder counts once, as the line of its
+  direction goes low; the next one counts once the line was high for 3ms. A finger held still on the glass is the
+  screen button: PRESS before 1,000ms, HOLD at 1,000ms, also after a slide that then rests for 1,000ms, the warning
+  before the switch-off at 5s and the forget at 10s; a tap within 500ms is also a TAP. Its motor ticks at each detent
+  and confirms PRESS and HOLD. The update's question reads TAP TO ACCEPT, and only a touch that starts while the
+  question shows answers it. It reads its cell once a second and reports LOW below 3.50V and EMPTY below 3.35V; an
+  empty cell shows BATTERY EMPTY for 6s and switches the knob off. OFF in the switch-off's choice puts it into deep
+  sleep, and a turn wakes it. The console has `enc`, the encoder's last 32 edges ([The Guition
 - The second Dial, the Guition JC3636K518C, takes input. A detent of its encoder counts once, when the line of its
   direction was low for 300us; the next one counts once the line was high for 3ms, and a shorter spike counts nothing. A
   finger held still on the glass is the screen button: PRESS before 1,000ms, HOLD at 1,000ms, also after a slide that

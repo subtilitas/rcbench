@@ -1,8 +1,9 @@
-/*
- * The write that asks the IOmcu for a failed save again
- * (supply_link_again()), against the IOmcu's half of the SUPPLY page: the
- * page's own wiring, once a press, with the settings' wiring refused, and
- * only with the output off and no port on the page.
+/**
+ * @file
+ * @brief The write that asks the IOmcu for a failed save again
+ *         (supply_link_again()), against the IOmcu's half of the SUPPLY page:
+ *         the page's own wiring, once a press, with the settings' wiring
+ *         refused, and only with the output off and no port on the page.
  *
  * SPDX-License-Identifier: MIT
  */

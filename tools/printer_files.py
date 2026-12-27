@@ -203,6 +203,9 @@ class Reader(StepLines):
 
         Returns:
             False for another key.
+
+        Raises:
+            Refused: E07, E17 or E30, as the file format numbers the rules.
         """
         s = self.s
         if self.is_(0, "id"):
@@ -263,6 +266,9 @@ class Reader(StepLines):
 
         Returns:
             False for another key.
+
+        Raises:
+            Refused: E07 or E08.
         """
         s = self.s
         if self.is_(0, "service"):
@@ -314,6 +320,9 @@ class Reader(StepLines):
 
         Returns:
             False for another key.
+
+        Raises:
+            Refused: E07 or E09.
         """
         s = self.s
         if self.is_(0, "head_dots"):
@@ -440,6 +449,9 @@ class Reader(StepLines):
 
         Returns:
             False for another key.
+
+        Raises:
+            Refused: E06, E07, E09, E12 or E23.
         """
         s = self.s
         if self.is_(0, "compress"):
@@ -502,6 +514,9 @@ class Reader(StepLines):
 
         Returns:
             False for another key.
+
+        Raises:
+            Refused: E06, E07, E09, E18, E19 or E30.
         """
         s = self.s
         if self.is_(0, "write") and self.is_(1, "refused"):
@@ -665,6 +680,9 @@ class Reader(StepLines):
 
         Args:
             state: header and ended flags.
+
+        Raises:
+            Refused: E05, E06, E07 or E16.
         """
         line = self.line
         indented = line.startswith("  ") or line.startswith("\t")
@@ -732,7 +750,7 @@ def parse(data: bytes, fname: str | None) -> tuple[Spec | None, int, int]:
 
     Returns:
         The spec or None, the code (0 when taken) and the line.
-    """
+    """  # noqa: DOC501 (the Refused of the rules are caught below)
     r = Reader(fname)
     if not data or len(data) > FILE_MAX:
         return None, 1, 0

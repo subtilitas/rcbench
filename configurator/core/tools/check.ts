@@ -26,6 +26,7 @@ import { PICTURE_DIR, checkPictures, pictureFolder } from './pictures.ts';
 import type { PictureFolder } from './pictures.ts';
 import { RELEASE_VERSION, checkReleaseSources, compareVersions, headerVersion } from './release-sources.ts';
 
+/** The result of a check: an error or a warning, the id of the item and the message. */
 export type Finding = { level: 'error' | 'warn'; id: string; msg: string };
 
 /** The repository at the release tag. `read` returns null for a path the tag does not hold. */
@@ -37,6 +38,7 @@ export type Tree = {
   ref?: string;
 };
 
+/** The release tag the data is checked against, from release.ts. */
 export const RELEASE_TAG = TAG;
 
 /** Section ids of the build guide. The generator is not in the repository; only the id is checked. */
@@ -51,6 +53,7 @@ export const DOC_URL = /^https:\/\/[^\s/]+\/\S*$/;
 /** Dates of the owner statements a source may name. */
 export const OWNER_STATEMENTS: ReadonlyArray<string> = ['2026-10-11', '2026-10-21', '2026-11-10'];
 
+/** Words a text of the catalogue may not hold, in English and German. */
 export const BANNED_WORDS: ReadonlyArray<string> = [
   'powerful', 'seamless', 'simply', 'just', 'easy', 'robust', 'mächtig', 'nahtlos', 'einfach',
 ];
@@ -60,6 +63,10 @@ export const COMPARE_PARTNERS: ReadonlyArray<readonly [number, number]> = [
   [0, 16], [1, 17], [2, 18], [4, 20], [5, 21], [6, 22],
 ];
 
+/**
+ * The highest lane number of a route on the left (L), the right (R) and the outside (O) of the
+ * picture, and the highest channel.
+ */
 export const LANE_MAX = { L: 18, R: 22, O: 7, channel: 6 } as const;
 
 const PART_ID = /^[a-z0-9]+$/;
@@ -104,6 +111,7 @@ function endsOf(wire: Wire): string[] {
 // Invariant 1: ids
 // ---------------------------------------------------------------------------
 
+/** Invariant 1: the ids of the records and the pin ids of a part are well formed and unique, the wire numbers ascend and a signal is listed once. */
 export function checkIds(c: Catalogue): Finding[] {
   const out: Finding[] = [];
   const kinds: Array<[string, string[], RegExp]> = [
@@ -143,6 +151,7 @@ export function checkIds(c: Catalogue): Finding[] {
 // Invariants 2, 4 and 9: wire ends
 // ---------------------------------------------------------------------------
 
+/** Invariants 2, 4 and 9: each wire has the ends its kind needs, and each end is a pad 1 to 40 that is not reserved or a declared pin that the wire's condition allows. */
 export function checkEnds(c: Catalogue): Finding[] {
   const out: Finding[] = [];
   const parts = new Map(c.parts.map((p) => [p.id, p]));
@@ -193,6 +202,7 @@ export function checkEnds(c: Catalogue): Finding[] {
 // Invariant 3: references
 // ---------------------------------------------------------------------------
 
+/** Invariant 3: every condition, rule and power source names parts and option values that exist, and each power source has a range in order. */
 export function checkRefs(c: Catalogue): Finding[] {
   const out: Finding[] = [];
   const parts = new Map(c.parts.map((p) => [p.id, p]));
@@ -381,6 +391,7 @@ export function collectTexts(c: Catalogue): Array<{ id: string; text: Record<str
   return out;
 }
 
+/** Invariant 5, first half: each text of the catalogue is in English and German and holds no banned word, exclamation mark or markup other than bold in a safety note. */
 export function checkTexts(c: Catalogue): Finding[] {
   const out: Finding[] = [];
   for (const { id, text } of collectTexts(c)) {
@@ -433,6 +444,10 @@ function lineCount(content: string): number {
   return content.endsWith('\n') ? lines - 1 : lines;
 }
 
+/**
+ * The result of the source check: the findings, the anchors found in the repository and the anchors
+ * checked there.
+ */
 export type SrcResult = { findings: Finding[]; repoAnchors: number; repoChecked: number };
 
 /** The shortest text an anchor may name, in characters. */
@@ -541,6 +556,7 @@ export function checkSrc(
 // Invariant 6: counts
 // ---------------------------------------------------------------------------
 
+/** Invariant 6: the data holds 7 safety notes, 5 stages and 40 pads numbered in order, the hash version is 1 and the release is the one the anchors name. */
 export function checkCounts(c: Catalogue): Finding[] {
   const out: Finding[] = [];
   if (c.safety.length !== 7) out.push(err('safety', `${c.safety.length} entries, not 7`));
@@ -565,6 +581,7 @@ export function checkCounts(c: Catalogue): Finding[] {
 // Invariant 7: every function resolves on its own
 // ---------------------------------------------------------------------------
 
+/** Invariant 7: every function chosen alone is enabled by its own parts, and exactly the functions with a tick have a help text. */
 export function checkFunctions(c: Catalogue): Finding[] {
   const out: Finding[] = [];
   for (const fn of c.functions) {
@@ -634,6 +651,10 @@ function allowedSet(c: Catalogue, pin: PinDefault): number[] {
   return pin.allowed === 'catalogue' ? outputCatalogue(c) : pin.allowed;
 }
 
+/**
+ * The rules of the pin defaults: allowed in the firmware, off the reserved pads, one signal for
+ * each GPIO, and the SDA and SCL pair the firmware offers.
+ */
 export function checkPins(c: Catalogue): Finding[] {
   const out: Finding[] = [];
   const pads = new Map(c.pads.map((p) => [p.n, p]));
@@ -744,6 +765,10 @@ export function checkPins(c: Catalogue): Finding[] {
 // Invariant 10: slots and lanes
 // ---------------------------------------------------------------------------
 
+/**
+ * Invariant 10: the slot order of a column is unique and the lane and channel of each wire are in
+ * range.
+ */
 export function checkRoutes(c: Catalogue): Finding[] {
   const out: Finding[] = [];
   for (const column of ['L', 'R', 'none'] as const) {
@@ -780,7 +805,15 @@ const SETTINGS = 'shared/settings/settings.c';
 const SETTINGS_SCHEMA = 'shared/settings/settings_schema.c';
 const IOMCU_PINS = 'firmware/iomcu/include/iomcu_pins.h';
 
+/**
+ * A GPIO row of the firmware's pin table: the GPIO number, its pad on the header, whether it is
+ * reserved and the line in the source.
+ */
 export type FirmwarePin = { gpio: number; pad: number; reserved: boolean; line: number };
+/**
+ * A pad of the firmware's pin table that is no GPIO: the pad number, whether it is ground, its name
+ * (null when it has none) and the line in the source.
+ */
 export type FirmwarePad = { pad: number; ground: boolean; name: string | null; line: number };
 
 /** The rows of `k_pico_pins` in out_bind.c. */
@@ -938,6 +971,10 @@ export function pageProblem(page: string): string | null {
   return null;
 }
 
+/**
+ * The rows of the parts list: a part the visitor brings is locked or selectable, every set of
+ * options gives a row, and each variant has a row of its own.
+ */
 export function checkBuy(c: Catalogue): Finding[] {
   const out: Finding[] = [];
   const sets = allOptions();
@@ -984,6 +1021,10 @@ export function checkBuy(c: Catalogue): Finding[] {
 // All checks, the wire table, the command line
 // ---------------------------------------------------------------------------
 
+/**
+ * The result of every check: the findings, the anchors found in the repository and the anchors
+ * checked there.
+ */
 export type Report = { findings: Finding[]; repoAnchors: number; repoChecked: number };
 
 /** A catalogue that is not the shape the checks walk gives one finding, not an exception. */
@@ -995,6 +1036,11 @@ function guarded(name: string, run: () => Finding[]): Finding[] {
   }
 }
 
+/**
+ * Runs every check on the catalogue; `tree` is the repository to check the anchors against,
+ * `strict` makes a missing repository or release tag an error, and `pictures` is the picture
+ * folder.
+ */
 export function checkAll(
   c: Catalogue, tree: Tree | null, strict = false, texts: ReadonlyArray<AnchorText> = ANCHOR_TEXTS,
   pictures: PictureFolder | null = null,

@@ -553,6 +553,9 @@ void ang_node_view(const ang_node_t *c, uint32_t now_ms, ang_view_t *out)
     out->bat_known = c->bat_known && c->linked;
     out->bat_mv = c->bat_mv;
     out->bat_flags = c->bat_flags;
+    if (out->bat_known) {
+        memcpy(out->fw, c->fw, sizeof(out->fw));
+    }
     out->zeroed = c->zeroed;
     out->zero_none = c->zero_none && c->linked;
     out->zero_refused = (uint16_t)c->zero_refused;

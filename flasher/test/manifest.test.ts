@@ -1,3 +1,5 @@
+// The manifest and the index: release kinds by minor number, the order of tags, and the files the page refuses.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ManifestError, compareTags, defaultRelease, kindOf, readIndex, readManifest } from '../src/manifest.ts';

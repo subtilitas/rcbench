@@ -1,7 +1,9 @@
-/*
- * OUTPUTS and the receiver: a tap on a servo's PWM pin in the overview opens
- * the receiver list, a channel there maps the pin's bank channel, the cell
- * says which channel, and a pin of a throttle keeps its old behaviour.
+/**
+ * @file
+ * @brief OUTPUTS and the receiver: a tap on a servo's PWM pin in the overview
+ *         opens the receiver list, a channel there maps the pin's bank channel,
+ *         the cell says which channel, and a pin of a throttle keeps its old
+ *         behaviour.
  *
  * SPDX-License-Identifier: MIT
  */

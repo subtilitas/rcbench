@@ -1,8 +1,10 @@
-/*
- * Protocol 4.41: 16 slots and 16 channels over the output pages and their
- * _HI halves (shared/link/include/link_pages_outputs.h), the binding prepared and
- * taken over both halves (shared/outputs/out_stage.c, bind_link.c), and a
- * 4.40 end against a 4.41 one.
+/**
+ * @file
+ * @brief Protocol 4.41: 16 slots and 16 channels over the output pages and
+ *         their _HI halves (shared/link/include/link_pages_outputs.h), the
+ *         binding prepared and taken over both halves
+ *         (shared/outputs/out_stage.c, bind_link.c), and a 4.40 end against a
+ *         4.41 one.
  *
  * The far end is a link_dev serving the output pages as
  * firmware/iomcu/src/iomcu_pages.c and iomcu_bind.c do, less the rules

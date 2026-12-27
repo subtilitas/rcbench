@@ -1,5 +1,7 @@
-/*
- * The panel's half of the ESC_WIRE pages: what it sends to whom, and when.
+/**
+ * @file
+ * @brief The panel's half of the ESC_WIRE pages: what it sends to whom, and
+ *         when.
  *
  * Under test: an IOmcu below 4.34 is sent nothing; a CLOSE after a panel restart
  * and only then, with its retries and with NOT_BACK; a link that came back closes

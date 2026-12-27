@@ -179,6 +179,8 @@ typedef struct {
     bool     bat_known;   /**< a STATUS came on this link */
     uint16_t bat_mv;      /**< its cell, mV; 0 with RCNODE_ST_BAT_NONE */
     uint16_t bat_flags;   /**< its RCNODE_ST_* flags */
+    uint8_t  fw[3];       /**< its firmware, MAJOR, MINOR, PATCH, from the
+                               STATUS; zeros while bat_known is false */
     bool     fresh;       /**< a frame within ANG_STALE_MS: the angles
                                below are current */
     int16_t  ang_x;       /**< the angle about X from the panel's zero,

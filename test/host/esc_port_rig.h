@@ -1,7 +1,9 @@
-/*
- * The bench the ESC_WIRE suites run on: the page of shared/outputs/esc_port.c on
- * the simulated ESC of ew_sim.h, with the pin's and the supply's hooks faked and
- * a clock that steps 500us a pass.
+/**
+ * @file
+ * @brief The bench the ESC_WIRE suites run on: the page of
+ *         shared/outputs/esc_port.c on the simulated ESC of ew_sim.h, with the
+ *         pin's and the supply's hooks faked and a clock that steps 500us a
+ *         pass.
  *
  * For test_esc_port.c, test_esc_port_data.c and test_esc_port_stop.c.
  *

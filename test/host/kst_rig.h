@@ -1,8 +1,9 @@
-/*
- * A bench for the overlay that programs KST and Chaservo servos (kst_panel.h): the
- * simulated servo of kst_sim.h, the IOmcu's programming port, link
- * dispatch and the panel's link module, with rig_frame() as the panel's
- * control task and its card.
+/**
+ * @file
+ * @brief A bench for the overlay that programs KST and Chaservo servos
+ *         (kst_panel.h): the simulated servo of kst_sim.h, the IOmcu's
+ *         programming port, link dispatch and the panel's link module, with
+ *         rig_frame() as the panel's control task and its card.
  *
  * The overlay is driven as the firmware drives it: a feed every frame, the
  * commands taken, the file written.  One frame is 1ms.

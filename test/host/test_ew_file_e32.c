@@ -1,6 +1,7 @@
-/*
- * ESCape32's settings file (protocols/escwire/ew_file*.c) against the simulated
- * ESC of ew_sim_text.h.
+/**
+ * @file
+ * @brief ESCape32's settings file (protocols/escwire/ew_file*.c) against the
+ *         simulated ESC of ew_sim_text.h.
  *
  * Under test: the text and the round trip with `music` at its limit; a file cut
  * at every byte and damaged in every byte; each refusal of a file whose checksum

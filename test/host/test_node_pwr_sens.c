@@ -1,7 +1,8 @@
-/*
- * The power node's INA228 search and shunt setting
- * (firmware/node/main/sensor/node_pwr_sens.c), over the modelled bus of
- * fake_ina.h.
+/**
+ * @file
+ * @brief The power node's INA228 search and shunt setting
+ *         (firmware/node/main/sensor/node_pwr_sens.c), over the modelled bus of
+ *         fake_ina.h.
  *
  * The failures this is about: a node that finds only the MATEK at 0x45
  * and not a board at 0x40 or 0x4F; a search that stalls the 1130µs tick

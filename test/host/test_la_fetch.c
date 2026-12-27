@@ -1,7 +1,8 @@
-/*
- * A logic analyser capture fetched for the card and saved there: the
- * sequencer (shared/la_sr/la_get.c) over la_xfer.c against the IOmcu's
- * pages (la_page.c), then la_save.c on a card in memory (fm_fake.h).
+/**
+ * @file
+ * @brief A logic analyser capture fetched for the card and saved there: the
+ *         sequencer (shared/la_sr/la_get.c) over la_xfer.c against the IOmcu's
+ *         pages (la_page.c), then la_save.c on a card in memory (fm_fake.h).
  *
  * The failures under test: a fetch that goes on while the bench arms; a
  * fetch that sends exchanges while the link is down; a lost link that ends

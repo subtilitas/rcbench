@@ -1,10 +1,14 @@
-/*
- * ANGLE SOURCE NODE on the SERVO screens: the angle node's reading takes
- * the IMU's place in the runs (shared/ui/servo/servo_screen_int.h enc_src()),
- * with the node's own AXIS, SIGN, zero, filter settle and settle rule.
+/**
+ * @file
+ * @brief ANGLE SOURCE NODE on the SERVO screens: the angle node's reading takes
+ *         the IMU's place in the runs (shared/ui/servo/servo_screen_int.h
+ *         enc_src()), with the node's own AXIS, SIGN, zero, filter settle and
+ *         settle rule.
+ *
  * The bench is servo_rauto_kst_rig.h; the surface's angle comes in as the
  * IMU's path hands it, which is the path the panel takes for the node too
  * (panel_ang_angle()).
+ *
  *
  * The failures this is about: a run that names the IMU or the AS5600
  * while it reads the node, the IMU's axis or settle rule applied to the

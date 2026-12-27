@@ -1,5 +1,6 @@
-/*
- * WI-FI and PANEL UPDATE: what the screens ask for, and when.
+/**
+ * @file
+ * @brief WI-FI and PANEL UPDATE: what the screens ask for, and when.
  *
  * Under test: which control asks for what with and without a kept home
  * network, with the radio's gate shut, the home network picked from a scan

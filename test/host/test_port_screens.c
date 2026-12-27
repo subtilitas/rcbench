@@ -1,8 +1,9 @@
-/*
- * The programming ports on the screens (protocol 4.26): the view the
- * control task hands them (shared/ui/outputs/port_view.c), the OUTPUTS PROG PORT
- * entry (outputs_port_entry.c) and the board view with a port picked
- * (picker_port.c).
+/**
+ * @file
+ * @brief The programming ports on the screens (protocol 4.26): the view the
+ *         control task hands them (shared/ui/outputs/port_view.c), the OUTPUTS
+ *         PROG PORT entry (outputs_port_entry.c) and the board view with a port
+ *         picked (picker_port.c).
  *
  * Under test: the view not known until the page is read, and an ask
  * refused then; an ask numbered 1 to 255 and never 0, a word on an older

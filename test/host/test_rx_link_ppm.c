@@ -1,9 +1,12 @@
-/*
- * The panel's end of RX_CTL on bus 7, the PPM (pulse-position modulation) sum
- * signal (LINK_RX_BUS_PPM, since 4.57), against the IOmcu's page
- * (rx_port.c) behind the rig of rx_link_rig.h.  The page here takes bus 7
- * whatever minor the panel was told, so a command that reaches it shows as a
- * take or a reformat.
+/**
+ * @file
+ * @brief The panel's end of RX_CTL on bus 7, the PPM (pulse-position
+ *         modulation) sum signal (LINK_RX_BUS_PPM, since 4.57), against the
+ *         IOmcu's page (rx_port.c) behind the rig of rx_link_rig.h.
+ *
+ * The page here takes bus 7 whatever minor the panel was told, so a command
+ * that reaches it shows as a take or a reformat.
+ *
  *
  * Under test: rx_link_has_ppm() for each minor and for a build without the
  * receiver pages; bus 7 asked of an IOmcu before 4.57 sends no OPEN and no

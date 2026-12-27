@@ -1,8 +1,9 @@
-/*
- * A sensor's sample clock timed against the host's
- * (shared/vibe/vibe_clock.c): the nominal rate before a span, the measured
- * rate of a clock 5% fast and 5% slow with jittered stamps, a sample's
- * time, a gap, refused marks and the wrap of the sample count.
+/**
+ * @file
+ * @brief A sensor's sample clock timed against the host's
+ *         (shared/vibe/vibe_clock.c): the nominal rate before a span, the
+ *         measured rate of a clock 5% fast and 5% slow with jittered stamps, a
+ *         sample's time, a gap, refused marks and the wrap of the sample count.
  *
  * SPDX-License-Identifier: MIT
  */

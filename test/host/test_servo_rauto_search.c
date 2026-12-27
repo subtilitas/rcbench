@@ -1,6 +1,7 @@
-/*
- * AUTO end points (servo_rudder_auto.h): the limit search that opens every
- * run (servo_rudder_auto_search.c).
+/**
+ * @file
+ * @brief AUTO end points (servo_rudder_auto.h): the limit search that opens
+ *         every run (servo_rudder_auto_search.c).
  *
  * Under test: the search runs after the read session and before any other
  * pulse, out to the margin's range on both sides, scaled from the read's

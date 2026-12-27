@@ -1,9 +1,11 @@
-/*
- * Real S.BUS, SUMD and CRSF frames from the wire to the pulse: the PIO program of
- * the receiver line (protocols/rxuart/rp2350/rxu_line.pio) run in the host
- * model with a sender 3% fast, exact and 3% slow, the words it pushes read
- * back as bytes with their stamps by the ring reader, and the bytes given to
- * the pass-through, which commands a bank channel for each receiver channel.
+/**
+ * @file
+ * @brief Real S.BUS, SUMD and CRSF frames from the wire to the pulse: the PIO
+ *         program of the receiver line (protocols/rxuart/rp2350/rxu_line.pio)
+ *         run in the host model with a sender 3% fast, exact and 3% slow, the
+ *         words it pushes read back as bytes with their stamps by the ring
+ *         reader, and the bytes given to the pass-through, which commands a
+ *         bank channel for each receiver channel.
  *
  * The model is the one of test_rxu_pio.c and has its limits: the host has no
  * PIO, so the chip's input synchroniser, the pad's inversion and pull, the

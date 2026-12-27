@@ -1,3 +1,5 @@
+# The panel's TWAI (Two-Wire Automotive Interface) controller on the link to
+# the IOmcu: start, stop, send and receive.
 idf_component_register(
     SRCS "can_twai.c"
     INCLUDE_DIRS "include"

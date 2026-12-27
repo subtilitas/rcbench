@@ -1,9 +1,13 @@
-/*
- * The start of a display node's touch controller and its points
- * (firmware/nodecore/touch/nc_touch.c), on the ESP-IDF calls of nc_stub/.
+/**
+ * @file
+ * @brief The start of a display node's touch controller and its points
+ *         (firmware/nodecore/touch/nc_touch.c), on the ESP-IDF calls of
+ *         nc_stub/.
+ *
  * The including suite is one board: it defines TOUCH_START, the calls the
  * board makes from the reset to the probe, written down by the fakes below,
  * and TOUCH_BUS, the bus the start is given.
+ *
  *
  * Under test: the calls in their order with their pins, waits, clock and
  * address; a controller that does not answer is kept, one the bus refuses

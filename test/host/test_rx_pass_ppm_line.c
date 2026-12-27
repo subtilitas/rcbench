@@ -1,9 +1,10 @@
-/*
- * The pass-through on the receiver line with the PPM sum signal as the bus
- * (shared/outputs/rx_port.c on bus 7 with rx_pass.c as its listener): the
- * pin's edges, 2 bytes each, arrive at their times through the page's hooks
- * and are decoded and put on the bank in the main loop's order (the line's
- * step, the pass-through's, the bank's).
+/**
+ * @file
+ * @brief The pass-through on the receiver line with the PPM sum signal as the
+ *         bus (shared/outputs/rx_port.c on bus 7 with rx_pass.c as its
+ *         listener): the pin's edges, 2 bytes each, arrive at their times
+ *         through the page's hooks and are decoded and put on the bank in the
+ *         main loop's order (the line's step, the pass-through's, the bank's).
  *
  * Under test: a frame of 8 channels reaches the bank through the line; the
  * panel's RX_DATA keeps the bytes while the pass-through runs; a STOP, an

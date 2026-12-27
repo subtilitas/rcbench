@@ -152,6 +152,9 @@ def changed_lines(diff: str) -> dict[str, set[int]]:
     """{path: line numbers} of the lines a unified diff adds or changes.
 
     Read from its hunk headers; the diff is made with -U0.
+
+    Returns:
+        The line numbers of each path; a path with none is left out.
     """
     out: dict[str, set[int]] = {}
     path = None
@@ -172,6 +175,9 @@ def mask(text: str) -> str:
 
     String and character literals are blanked too.  Line breaks are kept, so a
     column in the result is the same column in the source.
+
+    Returns:
+        The text with the same length, comments and literals blanked.
     """
     out = []
     i, n = 0, len(text)
@@ -278,6 +284,9 @@ def line_mutants(path: str, number: int, raw: str, code: str) -> list[Mutant]:
 
     @p raw is the line, @p code the same line with comments and literals
     blanked.
+
+    Returns:
+        The mutants of the line; empty when the line has none.
     """
     found: list[tuple[str, int, str, str]] = []
     stripped = code.lstrip()
@@ -444,6 +453,10 @@ def run(cmd: list[str], cwd: pathlib.Path, timeout: float) -> tuple:
 
     The command runs in its own process group, so a stop takes the compiler or
     the test it started along.
+
+    Returns:
+        The exit code, None when the command was stopped at the timeout, and
+        its output.
     """
     proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True,
@@ -508,6 +521,10 @@ class Bench:
         """Run the host suite in the bench and stop at the first failure.
 
         The whole suite gets @p times timeouts.
+
+        Returns:
+            The exit code, None when the suite was stopped at the time limit,
+            and the output.
         """
         return run(["ctest", "--test-dir", str(self.build), "-j",
                     str(self.jobs), "--stop-on-failure", "--timeout",
@@ -518,6 +535,13 @@ class Bench:
         """("killed" | "survived" | "nobuild", detail) for one mutant.
 
         The copy holds the original again afterwards.
+
+        Returns:
+            The verdict and its detail: `killed` with the failing test,
+            `survived` with none, or `nobuild` with the reason.
+
+        Raises:
+            Stop: The copy does not rebuild after a build that was stopped.
         """
         path = self.root / mutant.path
         original = path.read_text(encoding="utf-8")

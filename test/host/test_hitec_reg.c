@@ -1,8 +1,11 @@
-/*
- * The register models of Hitec servos (protocols/hitec/hitec_reg.c): the
- * image, the parameter table, every encoding and model identification, on
- * the bench reads of hitec_reg_fix.h.  The edits' side effects and the
- * write plans are in test_hitec_reg_plan.c.
+/**
+ * @file
+ * @brief The register models of Hitec servos (protocols/hitec/hitec_reg.c): the
+ *         image, the parameter table, every encoding and model identification,
+ *         on the bench reads of hitec_reg_fix.h.
+ *
+ * The edits' side effects and the write plans are in test_hitec_reg_plan.c.
+ *
  *
  * Under test:
  *  - every encoding at both ends of its range and one step past, its round

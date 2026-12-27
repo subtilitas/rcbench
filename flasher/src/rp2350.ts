@@ -9,6 +9,10 @@ import type { Region, Uf2Image } from './uf2.ts';
 /** Bytes per erase, write and read command: 16 sectors. */
 export const CHUNK = 16 * FLASH_SECTOR;
 
+/**
+ * A flash range to erase: its offset in bytes from the flash start, 4096-byte aligned, and its
+ * size.
+ */
 export interface EraseRange {
   /** Bytes from the flash start; 4096-byte aligned. */
   offset: number;
@@ -264,8 +268,13 @@ export function planUf2(img: Uf2Image, target: TargetPartition | 'refused' | nul
   return { writes, erases: [...erases] };
 }
 
+/**
+ * A step of an RP2350 write: exclusive access, flash info, partition info, erase, write, verify or
+ * reboot.
+ */
 export type Rp2350Step = 'exclusive' | 'flash' | 'partition' | 'erase' | 'write' | 'verify' | 'reboot';
 
+/** The progress of an RP2350 write: the step, the bytes done and the bytes in total. */
 export interface Progress {
   step: Rp2350Step;
   done: number;

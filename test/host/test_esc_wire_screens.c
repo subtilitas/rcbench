@@ -1,8 +1,10 @@
-/*
- * The ESC signal-wire session as drawn and as said, in both languages: every stage's
- * page on a canvas with the colour that carries its meaning, every message, refusal
- * and session result in words, the connect page's editors, ESCape32's editors, the
- * card's answers in words and the file list's pages.
+/**
+ * @file
+ * @brief The ESC signal-wire session as drawn and as said, in both languages:
+ *         every stage's page on a canvas with the colour that carries its
+ *         meaning, every message, refusal and session result in words, the
+ *         connect page's editors, ESCape32's editors, the card's answers in
+ *         words and the file list's pages.
  *
  * SPDX-License-Identifier: MIT
  */

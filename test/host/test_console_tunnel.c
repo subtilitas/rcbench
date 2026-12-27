@@ -1,8 +1,12 @@
-/*
- * The bench console over the link: the IOmcu's page and console, the panel's
- * relay, and between them both ends of the link over a bus that can drop frames.
- * A line in, its output out, overflow, a lost frame, a restart inside a line, the
- * link down, an IOmcu with no page.
+/**
+ * @file
+ * @brief The bench console over the link: the IOmcu's page and console, the
+ *         panel's relay, and between them both ends of the link over a bus that
+ *         can drop frames.
+ *
+ * A line in, its output out, overflow, a lost frame, a restart inside a line,
+ * the link down, an IOmcu with no page.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

@@ -2,6 +2,10 @@
 // the panel and its devices this page quotes, by their ID in shared/text,
 // at the tag v0.24.1-rc7, the release the configurator describes.
 
+/**
+ * The English words of the panel and its devices that the page quotes, by the ID of the text table.
+ * Written by tools/gen_panel_words.py.
+ */
 export const EN = {
   ANODE_ENTRY: 'ANGLE NODE',
   DIAL_N_CALIBRATE: 'CALIBRATE',
@@ -54,6 +58,10 @@ export const EN = {
   'watch[13]': 'SUPPLY',
 } as const;
 
+/**
+ * The German words of the panel and its devices that the page quotes, by the ID of the text table.
+ * Written by tools/gen_panel_words.py.
+ */
 export const DE = {
   ANODE_ENTRY: 'WINKELMODUL',
   DIAL_N_CALIBRATE: 'KALIBRIEREN',

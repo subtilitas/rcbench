@@ -1,8 +1,10 @@
-/*
- * The servo node's own halts as errors of the bench's one state
- * (shared/safety/bench_pair.c): a stall stop on the node (RCNODE_SEV_STALL)
- * and a THROTTLE aged out on the node (RCNODE_SF_THR_AGED), each one error
- * of its own kind, once an episode, while the node is involved.
+/**
+ * @file
+ * @brief The servo node's own halts as errors of the bench's one state
+ *         (shared/safety/bench_pair.c): a stall stop on the node
+ *         (RCNODE_SEV_STALL) and a THROTTLE aged out on the node
+ *         (RCNODE_SF_THR_AGED), each one error of its own kind, once an
+ *         episode, while the node is involved.
  *
  * The failures this is about: a stall stop counted as a plain STOP (its
  * frame reads STOPPED too) or excused as the panel's own STOP, a stall

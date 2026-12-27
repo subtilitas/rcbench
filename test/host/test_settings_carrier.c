@@ -1,6 +1,7 @@
-/*
- * SETUP on a board that solders its pins, the rbmod carrier
- * (shared/settings settings_fix(), shared/ui ui_board.c).
+/**
+ * @file
+ * @brief SETUP on a board that solders its pins, the rbmod carrier
+ *         (shared/settings settings_fix(), shared/ui ui_board.c).
  *
  * Under test: a fixed setting reads its fixed value and keeps its stored
  * one, which comes back when it is let go; the interface pins follow the

@@ -1,10 +1,11 @@
-/*
- * The QMI8658's register codec and accelerometer FIFO parse
- * (shared/sense/qmi8658.c), against the register map of the datasheet
- * (QST QMI8658C Rev 0.9: Table 22 register map, Table 26 CTRL2/CTRL5/
- * CTRL7, Table 35 FIFO registers, Section 8.1 FIFO byte order, Table 7
- * sensitivity, Table 21 temperature; QMI8658A Rev A Section 8.4: the
- * FIFO count in words of 2 bytes).
+/**
+ * @file
+ * @brief The QMI8658's register codec and accelerometer FIFO parse
+ *         (shared/sense/qmi8658.c), against the register map of the datasheet
+ *         (QST QMI8658C Rev 0.9: Table 22 register map, Table 26 CTRL2/CTRL5/
+ *         CTRL7, Table 35 FIFO registers, Section 8.1 FIFO byte order, Table 7
+ *         sensitivity, Table 21 temperature; QMI8658A Rev A Section 8.4: the
+ *         FIFO count in words of 2 bytes).
  *
  * The failures this is about: a field shifted into its neighbour's bits,
  * the FIFO's 10-bit count losing its high bits or taking the reserved

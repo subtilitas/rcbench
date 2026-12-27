@@ -9,6 +9,10 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
+/**
+ * What a build is judged by: the folder of the build, the address the page is served at, the
+ * budgets in bytes, the folders outside the total and the folders a build may not hold.
+ */
 export type SizeOptions = {
   /** The folder of the build. */
   dist: string;

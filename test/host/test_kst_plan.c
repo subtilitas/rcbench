@@ -1,6 +1,7 @@
-/*
- * KST write plans: which registers are written, in which order, and what
- * the servo holds between two writes.
+/**
+ * @file
+ * @brief KST write plans: which registers are written, in which order, and what
+ *         the servo holds between two writes.
  *
  * SPDX-License-Identifier: MIT
  */

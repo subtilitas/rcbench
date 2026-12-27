@@ -1,12 +1,17 @@
-/*
- * One servo of an S.BUS line (SBUS_CTL's SERVO register, sbus_page.c) with
- * the IOmcu's own servo page and renderer: 8 channels on one S.BUS slot, the
- * SERVO page's sweep, hold and resume and a position, with servo 3 named.
+/**
+ * @file
+ * @brief One servo of an S.BUS line (SBUS_CTL's SERVO register, sbus_page.c)
+ *         with the IOmcu's own servo page and renderer: 8 channels on one S.BUS
+ *         slot, the SERVO page's sweep, hold and resume and a position, with
+ *         servo 3 named.
+ *
  * Asserted on the encoded S.BUS frames the pin takes: the channel of servo 3
  * (index 2) moves and every other channel of the 16 stays at 1024 (1500us, the
  * rest), frame after frame.  With SERVO 0 or past the slot, as after an IOmcu
- * restart, the sweep, hold and resume are refused and no channel moves.  The firmware's glue (target_sync() in
- * firmware/iomcu/src/iomcu_pages.c) calls sbus_page_aim(), as target() does.
+ * restart, the sweep, hold and resume are refused and no channel moves.  The
+ * firmware's glue (target_sync() in firmware/iomcu/src/iomcu_pages.c) calls
+ * sbus_page_aim(), as target() does.
+ *
  *
  * Not tested here: that a servo takes these frames.
  *

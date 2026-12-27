@@ -1,16 +1,22 @@
-/*
- * The Hitec programmer's overlay (shared/ui/prog_servo/hitec_panel*.c) in every state
- * and with every editor, on the loopback of hitec_prog_rig.h: the state
- * line of each state, a retry and its code, a port without a pin; MORE
- * with the programming voltage and current on the keypad at their limits
- * and CANCEL, and on the rbmod carrier the 5V fixed in their place; READ ALL, ABORT and CLEAR by their buttons; the home tag over
- * an editor, without a port and over another session's port; a hold that
- * the finger leaves; values that show raw, a fail-safe position, LIMP and
- * an overload limit; a classic resolution and a classic servo whose name
- * no model has; a D series servo whose number no model has, a classic
- * checksum that does not balance, a voltage above 6.0V, a message the state
- * line says, the registry's hooks, a D series leave and a note that does
- * not fit above the message.  The overlay's bench is hitec_panel_rig.h.
+/**
+ * @file
+ * @brief The Hitec programmer's overlay (shared/ui/prog_servo/hitec_panel*.c)
+ *         in every state and with every editor, on the loopback of
+ *         hitec_prog_rig.h: the state line of each state, a retry and its code,
+ *         a port without a pin; MORE with the programming voltage and current
+ *         on the keypad at their limits and CANCEL, and on the rbmod carrier
+ *         the 5V fixed in their place; READ ALL, ABORT and CLEAR by their
+ *         buttons; the home tag over an editor, without a port and over another
+ *         session's port; a hold that the finger leaves; values that show raw,
+ *         a fail-safe position, LIMP and an overload limit; a classic
+ *         resolution and a classic servo whose name no model has; a D series
+ *         servo whose number no model has, a classic checksum that does not
+ *         balance, a voltage above 6.0V, a message the state line says, the
+ *         registry's hooks, a D series leave and a note that does not fit above
+ *         the message.
+ *
+ * The overlay's bench is hitec_panel_rig.h.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

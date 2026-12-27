@@ -1,6 +1,7 @@
-/*
- * Random printer files and random printers for the printer engine, with
- * what a caller relies on checked on every case.
+/**
+ * @file
+ * @brief Random printer files and random printers for the printer engine, with
+ *         what a caller relies on checked on every case.
  *
  * The cases are drawn from a 32-bit xorshift generator.  Each case seeds
  * it from a fixed seed and its own number, so the suite is the same every

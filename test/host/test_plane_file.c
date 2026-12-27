@@ -1,7 +1,8 @@
-/*
- * The plane's file (shared/plane/plane_file.c): the paths, the text, the
- * round trip over random planes, every refusal with its line, and changed
- * files: every byte, every cut and random edits.
+/**
+ * @file
+ * @brief The plane's file (shared/plane/plane_file.c): the paths, the text, the
+ *         round trip over random planes, every refusal with its line, and
+ *         changed files: every byte, every cut and random edits.
  *
  * Every text is parsed from a heap block of its exact length, so a read
  * past its end stops the sanitizer build.

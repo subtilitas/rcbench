@@ -1,7 +1,8 @@
-/*
- * The C side of prn_parity.py: parses each printer file named on stdin
- * with prn_parse(), the file's own name given for the id rule, and prints
- * one line for it,
+/**
+ * @file
+ * @brief The C side of prn_parity.py: parses each printer file named on stdin
+ *         with prn_parse(), the file's own name given for the id rule, and
+ *         prints one line for it,
  *
  *     <path> TAB BAD TAB E<code> <line>
  *     <path> TAB OK  TAB <every parsed field, in a fixed order>

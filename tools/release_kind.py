@@ -60,6 +60,12 @@ def parse(tag: str) -> tuple[int, int, int, int]:
     """(MAJOR, MINOR, PATCH, RC) of `tag`, RC 0 for a final release.
 
     ValueError when the tag is out of form.
+
+    Returns:
+        The four numbers, RC 0 for a final release.
+
+    Raises:
+        ValueError: The tag is out of form or a number is above its limit.
     """
     m = _TAG.fullmatch(tag)
     if m is None:
@@ -89,6 +95,10 @@ def is_latest(tag: str, published: list[str] = ()) -> bool:
     """True when `tag` is a stable release at or above all of `published`.
 
     Tags out of form there are left out.
+
+    Returns:
+        True when the tag is a stable release at or above every stable one of
+        `published`.
     """
     if is_testing(tag):
         return False

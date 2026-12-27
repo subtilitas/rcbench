@@ -1,9 +1,11 @@
-/*
- * The servo node's PIO block placement (shared/outputs/rsn_pio.c)
- * against a model of the RP2350's 3 blocks of 4 state machines and 32
- * words, searched as pico-sdk 2.3.0 and out_dshot.c's claim_pair() search
- * them: PIO2 down to PIO0, the lowest free state machine (a free adjacent
- * pair n, n + 1 modulo 4 for bidirectional DShot), room for the program.
+/**
+ * @file
+ * @brief The servo node's PIO block placement (shared/outputs/rsn_pio.c)
+ *         against a model of the RP2350's 3 blocks of 4 state machines and 32
+ *         words, searched as pico-sdk 2.3.0 and out_dshot.c's claim_pair()
+ *         search them: PIO2 down to PIO0, the lowest free state machine (a free
+ *         adjacent pair n, n + 1 modulo 4 for bidirectional DShot), room for
+ *         the program.
  *
  * Under test: the fixed load (the PD mini UART 4 + 8 words, MIRROR 1,
  * CAPTURE 6) in PIO0 and nothing else there; the outputs in PIO2 first,

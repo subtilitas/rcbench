@@ -4,6 +4,10 @@
 
 import { type Box, type Poly, type Pt, bounds, inside, pointSegment } from './geom.ts';
 
+/**
+ * The camera of the plan: the point at the middle of the drawing in mm and the scale in pixels per
+ * mm.
+ */
 export interface Cam {
   /** The point of the plan at the middle of the drawing, mm. */
   cx: number;
@@ -12,7 +16,9 @@ export interface Cam {
   k: number;
 }
 
+/** The largest scale of the plan, in pixels per mm. */
 export const ZOOM_MAX = 12;
+/** The smallest scale of the plan, in pixels per mm. */
 export const ZOOM_MIN = 0.8;
 
 /** The camera that shows `content` whole in a drawing of w x h pixels. */
@@ -78,6 +84,7 @@ export function revealShift(box: Box, rect: Box, margin: number): { dx: number; 
   return { dx: one(box.x0, box.x1, rect.x0, rect.x1), dy: one(box.y0, box.y1, rect.y0, rect.y1) };
 }
 
+/** An element a press can choose: its uid and its outline in plan coordinates. */
 export interface Target {
   uid: number;
   poly: Poly;
@@ -92,6 +99,7 @@ export function outlineDistance(p: Pt, poly: Poly): number {
 
 /** A finger's reach in px: 22px, more for an element smaller than 44px. */
 export const TOUCH_REACH = 22;
+/** The least size of a target a finger can choose, in px. */
 export const MIN_TARGET = 44;
 
 /**

@@ -52,6 +52,7 @@ export function nameHead(name: string): number {
   return pre !== undefined && digits.length >= RUN_DIGITS ? pre.length + digits.length : 0;
 }
 
+/** The preset with the id, or null. */
 export const presetGet = (id: PresetId): Preset | null => PRESETS.find((p) => p.id === id) ?? null;
 
 const holdsAll = (an: Analysis, cols: readonly string[]): boolean => cols.every((c) => fieldsFind(an, c, false) >= 0);

@@ -1,5 +1,6 @@
-/*
- * The SERVO screen's moving horn as the frames draw it.
+/**
+ * @file
+ * @brief The SERVO screen's moving horn as the frames draw it.
  *
  * A horn that moves repaints the boxes around it, as each buffer last drew
  * it and as it is now, and the numerals that follow it, not the two cards.

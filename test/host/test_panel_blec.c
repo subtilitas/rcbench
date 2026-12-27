@@ -1,7 +1,8 @@
-/*
- * The Bluetooth LE clients' task (firmware/panel/main/panel_blec.c, the
- * panel's own code) on the real hub, with a stand-in for each client that
- * writes its name and call into a trace.
+/**
+ * @file
+ * @brief The Bluetooth LE clients' task (firmware/panel/main/panel_blec.c, the
+ *         panel's own code) on the real hub, with a stand-in for each client
+ *         that writes its name and call into a trace.
  *
  * Cases:
  * - the_task_is_made_once_with_its_figures

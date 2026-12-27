@@ -1,12 +1,13 @@
-/*
- * The card's side of the Hitec programmer's servo files
- * (shared/bench/hitec_card_run.c) over a folder held in memory: a save
- * named by the card and by the operator, each refusal of the card, all 999
- * proposed names taken, a list
- * of 1 page and of pages behind the first 64 files with each file's model,
- * a load, a file larger than any servo file, a file that does not parse
- * and one the folder does not hold; the backup line written and read, and
- * a file without it counted a backup by its proposed name.
+/**
+ * @file
+ * @brief The card's side of the Hitec programmer's servo files
+ *         (shared/bench/hitec_card_run.c) over a folder held in memory: a save
+ *         named by the card and by the operator, each refusal of the card, all
+ *         999 proposed names taken, a list of 1 page and of pages behind the
+ *         first 64 files with each file's model, a load, a file larger than any
+ *         servo file, a file that does not parse and one the folder does not
+ *         hold; the backup line written and read, and a file without it counted
+ *         a backup by its proposed name.
  *
  * SPDX-License-Identifier: MIT
  */

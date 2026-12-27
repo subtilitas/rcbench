@@ -30,10 +30,12 @@ export const OPTION_VALUES: { readonly [K in OptionKey]: ReadonlyArray<Options[K
 /** Pictures of one part that one set of options shows, at most. */
 export const PICTURES_MAX = 2;
 
+/** The keys of the variants a setup can choose, in the order of the link and the chooser. */
 export const OPTION_KEYS: ReadonlyArray<OptionKey> = Object.freeze(
   ['connection', 'ina228Board', 'escPower', 'servoPower', 'stickBeep', 'servoPort', 'inaSource', 'pnodeBoard', 'anodeBoard'] as const,
 );
 
+/** The value of each variant when the visitor chooses none. */
 export const DEFAULT_OPTIONS: Options = Object.freeze({
   connection: 'pads',
   ina228Board: 'matek',
@@ -97,6 +99,11 @@ function isValue(key: OptionKey, value: unknown): boolean {
   return typeof value === 'string' && (OPTION_VALUES[key] as ReadonlyArray<string>).includes(value);
 }
 
+/**
+ * Turns a selection into a setup: the functions, the parts they need and the wires between them. An
+ * id the catalogue does not know goes into `ignored`; the order and repeats of the input do not
+ * matter.
+ */
 export function resolve(catalogue: Catalogue, selection: Selection): Setup {
   const ignored = new Set<string>();
 

@@ -1,5 +1,6 @@
-/*
- * The limit run riding through the output encoder's gaps (servo_gap.h).
+/**
+ * @file
+ * @brief The limit run riding through the output encoder's gaps (servo_gap.h).
  *
  * Under test: with AS5600 in use, a gap of 300ms rides and one of 301ms
  * ends the run as an error, SAFE asked while it searches, both when the

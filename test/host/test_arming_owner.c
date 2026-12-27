@@ -1,7 +1,9 @@
-/*
- * Who asked the arm in force or waiting (arming_owner()): set when the ask is
- * taken, gone with the arm, and an arm cancelled before it landed publishes
- * its stamp as refused, so the screen that asked can read the end.
+/**
+ * @file
+ * @brief Who asked the arm in force or waiting (arming_owner()): set when the
+ *         ask is taken, gone with the arm, and an arm cancelled before it
+ *         landed publishes its stamp as refused, so the screen that asked can
+ *         read the end.
  *
  * Cases:
  * - the_owner_is_the_one_who_asked_and_none_after_the_arm_ends

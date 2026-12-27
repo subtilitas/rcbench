@@ -1,3 +1,5 @@
+// The wizard: the steps of each task, the moves between them and what a move drops.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boardsFor, sourceFor, tasksFor } from '../src/tasks.ts';

@@ -1,3 +1,5 @@
+// The size check: the first load with its static imports, the budgets, a folder outside the budget and a forbidden folder.
+
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

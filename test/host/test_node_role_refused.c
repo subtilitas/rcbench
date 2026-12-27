@@ -1,6 +1,8 @@
-/*
- * The start of an image whose servo role has no write gate
- * (firmware/node/main/common/node_role.c, with a role table of this suite).
+/**
+ * @file
+ * @brief The start of an image whose servo role has no write gate
+ *         (firmware/node/main/common/node_role.c, with a role table of this
+ *         suite).
  *
  * Under test: node_role_start() refuses the role, runs its refused() once
  * and gives false, so app_main() starts nothing; the role is whole only

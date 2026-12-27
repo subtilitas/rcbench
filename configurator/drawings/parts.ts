@@ -143,6 +143,7 @@ function copro(d: Dwg): void {
 
 /** The 3 rows of the servo strips of the breakout board, from the screw terminal inward. */
 export const STRIP_ROWS = ['S', 'V', 'G'] as const;
+/** A row of the servo strips of the breakout board: signal, plus or ground. */
 export type StripRow = (typeof STRIP_ROWS)[number];
 const STRIP = { pitch: 34, y0: 84, left: [126, 135, 144], right: [344, 335, 326], colours: ['#1c4fa8', '#b3261e', '#17181c'] } as const;
 
@@ -799,6 +800,10 @@ export type Entry = {
   desc: Text;
 };
 
+/**
+ * The drawings, one entry each: file, part, id prefix, size in px, the function that draws it and
+ * its description.
+ */
 export const LIST: Entry[] = [
   { file: 'ina3221', part: 'ina3221', pfx: 'ina', w: 480, h: 444, draw: ina3221, native: INA3221_NATIVE,
     desc: T('Illustration of the INA3221 board, front: 3 channel pad pairs at the top, 3 large pads GND, GND, VPU at the left, 8-hole header VS, GND, SCL, SDA, PV, CRI, WAR, TC at the bottom.', 'Illustration der INA3221-Platine, Vorderseite: 3 Kanal-Padpaare oben, 3 große Pads GND, GND, VPU links, 8-polige Leiste VS, GND, SCL, SDA, PV, CRI, WAR, TC unten.') },

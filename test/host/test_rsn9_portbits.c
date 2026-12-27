@@ -1,10 +1,12 @@
-/*
- * POWER's PORT_SET and PORT_CLR on board 4 (rsn9_glue_page_wr(),
- * shared/rsn9/rsn9_glue.c) on the board model: a set judged by the glue's
- * own rules for a new PORT_WANT bit (a port the check found no switch on,
- * a BEC, the heartbeat, a throttle) and taken or refused as a whole; a
- * clear always taken, a session's claimed bit cleared as the panel's OFF,
- * held for a running write; RAIL 0 still switching every port off.
+/**
+ * @file
+ * @brief POWER's PORT_SET and PORT_CLR on board 4 (rsn9_glue_page_wr(),
+ *         shared/rsn9/rsn9_glue.c) on the board model: a set judged by the
+ *         glue's own rules for a new PORT_WANT bit (a port the check found no
+ *         switch on, a BEC, the heartbeat, a throttle) and taken or refused as
+ *         a whole; a clear always taken, a session's claimed bit cleared as the
+ *         panel's OFF, held for a running write; RAIL 0 still switching every
+ *         port off.
  *
  * SPDX-License-Identifier: MIT
  */

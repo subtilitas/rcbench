@@ -1,9 +1,10 @@
-/*
- * Several bleuart machines on one host stack through the hub of
- * protocols/bleuart (bleuart_hub.c), each against its own scripted peer of
- * test/host/ble_sim.h: the hub, up to 6 clients with their own addresses
- * and stream bytes, the actions each peer took, and one ms of the panel's
- * task (rig_tick()).
+/**
+ * @file
+ * @brief Several bleuart machines on one host stack through the hub of
+ *         protocols/bleuart (bleuart_hub.c), each against its own scripted peer
+ *         of test/host/ble_sim.h: the hub, up to 6 clients with their own
+ *         addresses and stream bytes, the actions each peer took, and one ms of
+ *         the panel's task (rig_tick()).
  *
  * Only static inline helpers and one static rig.
  *

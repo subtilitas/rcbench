@@ -1,7 +1,8 @@
-/*
- * The one pico-sdk GPIO (general-purpose input/output) call iomcu.h makes, for
- * a host suite that compiles the IOmcu's page files: the level of a pin, which
- * the suite sets.
+/**
+ * @file
+ * @brief The one pico-sdk GPIO (general-purpose input/output) call iomcu.h
+ *         makes, for a host suite that compiles the IOmcu's page files: the
+ *         level of a pin, which the suite sets.
  *
  * SPDX-License-Identifier: MIT
  */

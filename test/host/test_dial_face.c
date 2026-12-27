@@ -1,7 +1,8 @@
-/*
- * The M5Stack Dial's faces (shared/dial): which face a model shows, what
- * each reading says and in which colour, where its ring ends, and that a
- * draw of only what changed leaves the canvas as a full draw would.
+/**
+ * @file
+ * @brief The M5Stack Dial's faces (shared/dial): which face a model shows, what
+ *         each reading says and in which colour, where its ring ends, and that
+ *         a draw of only what changed leaves the canvas as a full draw would.
  *
  * The failures this is about: a reading shown without its valid bit, a
  * reading in another type's colour, a ring that ends at the wrong angle

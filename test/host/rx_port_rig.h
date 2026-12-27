@@ -1,7 +1,8 @@
-/*
- * The fixture of the RX_CTL page's host suites (test_rx_port.c and
- * test_rx_port_prop.c): the hooks of rx_port_hw_t on a model that keeps the
- * events the line received, the clock and the page's registers.
+/**
+ * @file
+ * @brief The fixture of the RX_CTL page's host suites (test_rx_port.c and
+ *         test_rx_port_prop.c): the hooks of rx_port_hw_t on a model that keeps
+ *         the events the line received, the clock and the page's registers.
  *
  * SPDX-License-Identifier: MIT
  */

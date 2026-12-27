@@ -1,5 +1,7 @@
-/*
- * The panel's update of its IOmcu as a sequence (shared/fwupdate/fw_cu.c).
+/**
+ * @file
+ * @brief The panel's update of its IOmcu as a sequence
+ *         (shared/fwupdate/fw_cu.c).
  *
  * The failures this is about: an update that starts under the panel's own
  * install or radio; one that starts for an image replaced since the hold; one

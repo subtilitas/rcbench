@@ -1,6 +1,7 @@
-/*
- * The angle node's packets (protocols/rcnode): RCNODE_T_ANG, the ZERO
- * write, the ANGLE role's writes, its advertising and the 1.85 board.
+/**
+ * @file
+ * @brief The angle node's packets (protocols/rcnode): RCNODE_T_ANG, the ZERO
+ *         write, the ANGLE role's writes, its advertising and the 1.85 board.
  *
  * The failures this is about: an angle written at the wrong offset or
  * with the wrong sign, an angle at either end of -180.00° to 179.99° that

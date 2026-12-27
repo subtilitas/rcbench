@@ -1,6 +1,7 @@
-/*
- * An error of an output the panel does not drive itself, the servo
- * node's (shared/safety/error_sites.c, error_sites_remote()).
+/**
+ * @file
+ * @brief An error of an output the panel does not drive itself, the servo
+ *         node's (shared/safety/error_sites.c, error_sites_remote()).
  *
  * The failure this is about: a servo node lost with an output on while
  * the local bench is SAFE with no SUPPLY or PROG_SUPPLY page, where the

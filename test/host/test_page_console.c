@@ -1,12 +1,22 @@
-/*
- * The bench console (shared/outputs/page_console.c) on a page table with a
- * read-write page, a read-only page and the HITEC page of a
- * shared/outputs/hitec_port.c whose driver hands back a set capture: the
- * raw read and write, the refusals as the link gives them, the parsing of
- * numbers and lines, the hitec conveniences down to the registers they
- * stage, the report when a transaction ends, the output taken in whole
- * lines or a long line in pieces with lines said from outside after it,
- * and a console that does not hold the link's failsafe off.
+/**
+ * @file
+ * @brief The bench console (shared/outputs/page_console.c) on a page table with
+ *         a read-write page, a read-only page and the HITEC page of a
+ *         shared/outputs/hitec_port.c whose driver hands back a set capture:
+ *         the raw read and write, the refusals as the link gives them, the
+ *         parsing of numbers and lines, the hitec conveniences down to the
+ *         registers they stage, the report when a transaction ends, the output
+ *         taken in whole lines or a long line in pieces with lines said from
+ *         outside after it, and a console that does not hold the link's
+ *         failsafe off.
+ *
+ * Runs the bench console (shared/outputs/page_console.c) on a page table with
+ * the HITEC page: the raw read and write, the link's refusals, the parsing,
+ * the hitec commands down to the registers they stage, hitec open with pu and
+ * pre, the classic and D series commands refused on a line of the other
+ * family, one report for a CLOSE of a watched transaction, the worked example
+ * of docs/LinkHitec.md, more setting the MORE bit on each step command and on
+ * no other, and a console that does not hold the link's failsafe off.
  *
  * SPDX-License-Identifier: MIT
  */

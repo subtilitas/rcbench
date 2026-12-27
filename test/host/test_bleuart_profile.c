@@ -1,6 +1,7 @@
-/*
- * The profile and the owner of protocols/bleuart against the scripted peer
- * of test/host/ble_sim.h.
+/**
+ * @file
+ * @brief The profile and the owner of protocols/bleuart against the scripted
+ *         peer of test/host/ble_sim.h.
  *
  * Under test: the tokens' owner in their top 3 bits and its count's wrap;
  * DISC_SVC carrying the profile's service; a profile with other UUIDs

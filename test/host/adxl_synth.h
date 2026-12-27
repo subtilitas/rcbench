@@ -1,10 +1,11 @@
-/*
- * A synthetic ADXL345 for test_vibe_peak and test_vibe_dig: one axis at
- * full resolution (3.9mg a count, the LSB 0 at 3,200Hz, held to 13 bits),
- * sampled on its own clock, which runs a set fraction fast or slow; the
- * 1x, 2x and blade-pass of a rotor at a set rpm on the host's clock, a
- * gravity offset and Gaussian noise; FIFO watermark marks every 16
- * samples, stamped late by a random 0 to max_late_us.
+/**
+ * @file
+ * @brief A synthetic ADXL345 for test_vibe_peak and test_vibe_dig: one axis at
+ *         full resolution (3.9mg a count, the LSB 0 at 3,200Hz, held to 13
+ *         bits), sampled on its own clock, which runs a set fraction fast or
+ *         slow; the 1x, 2x and blade-pass of a rotor at a set rpm on the host's
+ *         clock, a gravity offset and Gaussian noise; FIFO watermark marks
+ *         every 16 samples, stamped late by a random 0 to max_late_us.
  *
  * SPDX-License-Identifier: MIT
  */

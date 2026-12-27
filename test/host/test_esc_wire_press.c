@@ -1,7 +1,9 @@
-/*
- * The ESC signal-wire session's presses: every button shows the pressed colour from
- * press to release and only its own pixels change, every hold fills and only its own
- * pixels change, and a move redraws nothing.
+/**
+ * @file
+ * @brief The ESC signal-wire session's presses: every button shows the pressed
+ *         colour from press to release and only its own pixels change, every
+ *         hold fills and only its own pixels change, and a move redraws
+ *         nothing.
  *
  * SPDX-License-Identifier: MIT
  */

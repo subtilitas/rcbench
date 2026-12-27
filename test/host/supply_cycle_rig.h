@@ -1,7 +1,8 @@
-/*
- * The PD mini as a programming port's power cycle moves it and as the panel
- * follows it, for the suites that leave a screen at every instant of a cycle
- * (test_supply_cycle_*.c).
+/**
+ * @file
+ * @brief The PD mini as a programming port's power cycle moves it and as the
+ *         panel follows it, for the suites that leave a screen at every instant
+ *         of a cycle (test_supply_cycle_*.c).
  *
  * The IOmcu's half is the SUPPLY page itself (shared/outputs/supply_page.c)
  * with a module that does what it is asked SUP_LAG_MS late, told of the

@@ -1,6 +1,8 @@
-/*
- * The servo node's page tunnel on the air (protocols/rcnode/rcnode_tun.c):
- * RCNODE_OP_SRV_TUN and RCNODE_T_SRV_TANS.
+/**
+ * @file
+ * @brief The servo node's page tunnel on the air
+ *         (protocols/rcnode/rcnode_tun.c): RCNODE_OP_SRV_TUN and
+ *         RCNODE_T_SRV_TANS.
  *
  * The failures this is about: a batch of 0 or 19 frames taken, a tag 0, a
  * DLC over 8 or an identifier over 29 bits that reaches the node, a tag

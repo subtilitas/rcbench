@@ -1,7 +1,8 @@
-/*
- * The rsn9 rail's part drivers (shared/rsn9/rsn9_parts.c): the TPS55285
- * REF clamp and read-back of F13, the HUSB238 contract, the IOUT_LIMIT
- * of F11, the FPWM rule of F6 and the INA3221 Critical limits.
+/**
+ * @file
+ * @brief The servo node(9x) rail's part drivers (shared/rsn9/rsn9_parts.c): the TPS55285
+ *         REF clamp and read-back of F13, the HUSB238 contract, the IOUT_LIMIT
+ *         of F11, the FPWM rule of F6 and the INA3221 Critical limits.
  *
  * The failures this is about: a set point above 8.40V reaching REF, a
  * write that is taken as done without its read-back, a contract decoded

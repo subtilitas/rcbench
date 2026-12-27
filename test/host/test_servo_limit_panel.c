@@ -1,7 +1,8 @@
-/*
- * What the SERVO screen's limit run decides: ARM + START in LIMIT RUN's
- * footer, what refuses it, its report, every source
- * that aborts it, and the knob moving nothing while it runs.
+/**
+ * @file
+ * @brief What the SERVO screen's limit run decides: ARM + START in LIMIT RUN's
+ *         footer, what refuses it, its report, every source that aborts it, and
+ *         the knob moving nothing while it runs.
  *
  * The screen and its fixtures are servo_rig.h, the bench
  * servo_bench_rig.h.

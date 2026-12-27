@@ -1,9 +1,13 @@
-/*
- * The window a link read or write may name, as the panel's transport applies
- * it (link_host.c, start()): 1 to 32 registers that end at register 31 or
- * before, for the CAN identifier has 5 bits for the register.  A rig that
- * carries a module's exchanges without link_host.c asks this first and answers
- * nothing when it is false, as the control task's exchange does.
+/**
+ * @file
+ * @brief The window a link read or write may name, as the panel's transport
+ *         applies it (link_host.c, start()): 1 to 32 registers that end at
+ *         register 31 or before, for the CAN identifier has 5 bits for the
+ *         register.
+ *
+ * A rig that carries a module's exchanges without link_host.c asks this first
+ * and answers nothing when it is false, as the control task's exchange does.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

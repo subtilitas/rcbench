@@ -1,8 +1,9 @@
-/*
- * The pico-sdk spin lock firmware/iomcu/src/sense_i2c.c takes for the
- * shared bus's slot (SENSE_I2C_SHARED), for test_sense_i2c_share: one
- * thread plays both cores, so the lock only counts its takes and checks
- * that every take is given back before the next.
+/**
+ * @file
+ * @brief The pico-sdk spin lock firmware/iomcu/src/sense_i2c.c takes for the
+ *         shared bus's slot (SENSE_I2C_SHARED), for test_sense_i2c_share: one
+ *         thread plays both cores, so the lock only counts its takes and checks
+ *         that every take is given back before the next.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,5 +1,6 @@
-/*
- * The limit run's ends near the center, against the modelled servo.
+/**
+ * @file
+ * @brief The limit run's ends near the center, against the modelled servo.
  *
  * Under test: an end at the center is never written; an end under
  * SERVO_LIMRUN_ASK_PCT of the travel waits for a person's word, after the

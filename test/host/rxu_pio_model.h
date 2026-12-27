@@ -1,6 +1,7 @@
-/*
- * A model of the PIO (programmable input/output) state machine of the
- * receiver line, for test_rxu_pio.c.
+/**
+ * @file
+ * @brief A model of the PIO (programmable input/output) state machine of the
+ *         receiver line, for test_rxu_pio.c.
  *
  * assemble() reads one program of protocols/rxuart/rp2350/rxu_line.pio with
  * an assembler for the instructions it uses; model_run() steps the program

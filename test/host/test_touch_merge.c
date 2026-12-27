@@ -1,7 +1,9 @@
-/*
- * The glass's contacts and a touch injector's, merged (shared/touch,
- * touch_merge.h), and what the merge must never do: hide or delay a STOP
- * pressed on the glass, or keep touch healthy while the injector is silent.
+/**
+ * @file
+ * @brief The glass's contacts and a touch injector's, merged (shared/touch,
+ *         touch_merge.h), and what the merge must never do: hide or delay a
+ *         STOP pressed on the glass, or keep touch healthy while the injector
+ *         is silent.
  *
  * The panel's path is the same as here: the merged frame goes through the
  * tracker, and the tracker's events to ui_router_event().  Touch health is

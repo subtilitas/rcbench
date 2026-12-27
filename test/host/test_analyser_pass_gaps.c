@@ -1,9 +1,11 @@
-/*
- * The RECEIVER screen's pass-through part (analyser_pass.c): the places the
- * other two suites leave: which feeds show ARM, a second contact beside the
- * ARM hold, OFF on a press while the line is only asked for, an ARM refused
- * because a SERVO run holds the surface role, and the footer and the list
- * for a state, a reason and a pulse width the other cases do not draw.
+/**
+ * @file
+ * @brief The RECEIVER screen's pass-through part (analyser_pass.c): the places
+ *         the other two suites leave: which feeds show ARM, a second contact
+ *         beside the ARM hold, OFF on a press while the line is only asked for,
+ *         an ARM refused because a SERVO run holds the surface role, and the
+ *         footer and the list for a state, a reason and a pulse width the other
+ *         cases do not draw.
  *
  * Cases:
  * - arm_is_shown_only_for_a_linked_iomcu_with_the_page_and_the_switch_on

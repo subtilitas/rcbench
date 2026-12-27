@@ -1,8 +1,9 @@
-/*
- * What RECEIVER shows of a fast bus: RATE against the rate sent, with the
- * control task's pass at 5ms, 18ms and 25ms and the screen's at 20ms, 100ms and
- * 250ms; LINE ERR 0 over 10s at 1000Hz; and the line under LIVE on an IOmcu
- * before link 4.59 whose queue drops records.
+/**
+ * @file
+ * @brief What RECEIVER shows of a fast bus: RATE against the rate sent, with
+ *         the control task's pass at 5ms, 18ms and 25ms and the screen's at
+ *         20ms, 100ms and 250ms; LINE ERR 0 over 10s at 1000Hz; and the line
+ *         under LIVE on an IOmcu before link 4.59 whose queue drops records.
  *
  * SPDX-License-Identifier: MIT
  */

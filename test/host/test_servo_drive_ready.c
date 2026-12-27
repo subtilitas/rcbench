@@ -1,10 +1,14 @@
-/*
- * LIVE, SWEEP and RUDDER on the function screens' frame
- * (servo_drive_ready.c): their READY rows over the output card, ARM that
- * switches the servo's supply on first through the shared steps
- * (servo_start_seq.c), DISARM that switches every output off, and the PD
- * mini's HV warning and a rail fed from elsewhere, which ARM never
- * switches past.  The rig is servo_rauto_kst_rig.h.
+/**
+ * @file
+ * @brief LIVE, SWEEP and RUDDER on the function screens' frame
+ *         (servo_drive_ready.c): their READY rows over the output card, ARM
+ *         that switches the servo's supply on first through the shared steps
+ *         (servo_start_seq.c), DISARM that switches every output off, and the
+ *         PD mini's HV warning and a rail fed from elsewhere, which ARM never
+ *         switches past.
+ *
+ * The rig is servo_rauto_kst_rig.h.
+ *
  *
  * Cases:
  * - each_screen_names_its_rows_and_shows_no_supply_box

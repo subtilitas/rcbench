@@ -1,4 +1,10 @@
-/* FreeRTOS's types for freertos/queue.h.  SPDX-License-Identifier: MIT */
+/**
+ * @file
+ * @brief FreeRTOS's types for freertos/queue.h.
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ */
 #pragma once
 #include <stddef.h>
 #include <stdint.h>

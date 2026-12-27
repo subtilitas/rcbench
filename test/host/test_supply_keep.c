@@ -1,18 +1,21 @@
-/*
- * A programming port's ON that an error leaves to the port
- * (supply_link_keep(), for an IOmcu older than link 4.31): the panel's half
- * of the SUPPLY link page asks what the page held at its last read, writes
- * no OFF over it and does not refuse it again until the port lets go; and
- * nothing is left to a port the link cannot name.  Whether a port holds
- * the PD mini for the error rule (supply_link_port_holds()): the page's
- * flag as last read and a session with a port; whether a session keeps the
- * panel's ON and set points off it (supply_link_session_blocks()), on a
- * board whose ports run from the PD mini and on one with their own supply.
- * A panel restarted inside an ESC_WIRE hold: its wiring is taken, and the next
- * session's ON is not refused or switched off.
- * An OFF a screen asks in a port's power cycle (supply_link_ask_off()): on
- * the page, though the panel reads the output off.
- * Against the IOmcu's half of the page.
+/**
+ * @file
+ * @brief A programming port's ON that an error leaves to the port
+ *         (supply_link_keep(), for an IOmcu older than link 4.31): the panel's
+ *         half of the SUPPLY link page asks what the page held at its last
+ *         read, writes no OFF over it and does not refuse it again until the
+ *         port lets go; and nothing is left to a port the link cannot name.
+ *
+ * Whether a port holds the PD mini for the error rule
+ * (supply_link_port_holds()): the page's flag as last read and a session with
+ * a port; whether a session keeps the panel's ON and set points off it
+ * (supply_link_session_blocks()), on a board whose ports run from the PD mini
+ * and on one with their own supply. A panel restarted inside an ESC_WIRE hold:
+ * its wiring is taken, and the next session's ON is not refused or switched
+ * off. An OFF a screen asks in a port's power cycle (supply_link_ask_off()):
+ * on the page, though the panel reads the output off. Against the IOmcu's half
+ * of the page.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

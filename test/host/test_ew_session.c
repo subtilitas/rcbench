@@ -1,7 +1,11 @@
-/*
- * The session's entry, reads, leave and refusals
- * (protocols/escwire/ew_session.c), against the simulated ESC of ew_sim.h.
+/**
+ * @file
+ * @brief The session's entry, reads, leave and refusals
+ *         (protocols/escwire/ew_session.c), against the simulated ESC of
+ *         ew_sim.h.
+ *
  * Writes are in test_ew_session_write.c.
+ *
  *
  * Under test: the line through an entry; the hold to its limit and across the
  * clock's wrap; the first contact on its first and third try, silent, with a

@@ -105,6 +105,13 @@ def encode(drawing: dict) -> bytes:
 
     Raises DrawingError, and no other exception, for anything the panel
     would refuse or this script cannot read.
+
+    Returns:
+        The payload bytes.
+
+    Raises:
+        DrawingError: The panel would refuse the drawing or this script cannot
+            read it.
     """
     try:
         return _encode(drawing)

@@ -1,5 +1,6 @@
-/*
- * The ramp of a run's moves (servo_ramp.h).
+/**
+ * @file
+ * @brief The ramp of a run's moves (servo_ramp.h).
  *
  * Under test: 500us in 1.0s at any rate of calls; a late call and a missed
  * one; the first target from a pulse not known; a move of one step; a new

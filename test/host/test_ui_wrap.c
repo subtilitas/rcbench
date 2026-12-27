@@ -1,9 +1,10 @@
-/*
- * ui_wrap.h at its limits: a text that fits one row, a text that is exactly
- * one row wide, a break at the last space, a word wider than the row, runs of
- * spaces between rows, the most rows drawn, a row longer than the 63 bytes of
- * the row buffer, and no text; a file's name cut to its cells with its last
- * number and its end kept.
+/**
+ * @file
+ * @brief ui_wrap.h at its limits: a text that fits one row, a text that is
+ *         exactly one row wide, a break at the last space, a word wider than
+ *         the row, runs of spaces between rows, the most rows drawn, a row
+ *         longer than the 63 bytes of the row buffer, and no text; a file's
+ *         name cut to its cells with its last number and its end kept.
  *
  * SPDX-License-Identifier: MIT
  */

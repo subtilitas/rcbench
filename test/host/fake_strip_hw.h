@@ -1,7 +1,8 @@
-/*
- * A recording fake of the LED strip's hardware (node_strip_hw.h) for
- * test_node_strip: every frame that would go out on IO44, and the
- * highest current estimate of all of them.
+/**
+ * @file
+ * @brief A recording fake of the LED strip's hardware (node_strip_hw.h) for
+ *         test_node_strip: every frame that would go out on IO44, and the
+ *         highest current estimate of all of them.
  *
  * SPDX-License-Identifier: MIT
  */

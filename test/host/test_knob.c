@@ -1,13 +1,16 @@
-/*
- * The rotary knob: the MT6701 angle decode, the relative-motion mapping
- * across the 16383 to 0 wrap, and the rules that stop a knob that is gone
- * from moving anything.  A model of an I2C (Inter-Integrated Circuit) bus
- * with the GT911 touch controller on it holds the knob's traffic to its
- * own address.  On the 7-inch ESP32-P4 board the knob has a bus of its
- * own; a bus it shares with the GT911 is the harder case, and the one the
- * table in panel_i2c.h guards.  And one rule of the
- * knob's command on the SERVO screen, through the router, with touch fed as
- * the panel produces it (touch_feed.h).
+/**
+ * @file
+ * @brief The rotary knob: the MT6701 angle decode, the relative-motion mapping
+ *         across the 16383 to 0 wrap, and the rules that stop a knob that is
+ *         gone from moving anything.
+ *
+ * A model of an I2C (Inter-Integrated Circuit) bus with the GT911 touch
+ * controller on it holds the knob's traffic to its own address.  On the 7-inch
+ * ESP32-P4 board the knob has a bus of its own; a bus it shares with the GT911
+ * is the harder case, and the one the table in panel_i2c.h guards.  And one
+ * rule of the knob's command on the SERVO screen, through the router, with
+ * touch fed as the panel produces it (touch_feed.h).
+ *
  *
  * SPDX-License-Identifier: MIT
  */

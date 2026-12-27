@@ -1,5 +1,6 @@
-/*
- * The whole card as one ZIP archive, written while it is sent.
+/**
+ * @file
+ * @brief The whole card as one ZIP archive, written while it is sent.
  *
  * The failures under test: an archive another program cannot open, a
  * Content-Length that differs from the bytes sent (the browser then

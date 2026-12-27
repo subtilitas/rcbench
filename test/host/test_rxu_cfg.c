@@ -1,8 +1,9 @@
-/*
- * The line formats of the receiver line and the divider that reads them
- * (protocols/rxuart/rxu_cfg.c): each bus's baud and character format, the
- * character time, the gap that ends a burst, the divider at 150MHz for every
- * bus, and the refusals at the limits of the divider.
+/**
+ * @file
+ * @brief The line formats of the receiver line and the divider that reads them
+ *         (protocols/rxuart/rxu_cfg.c): each bus's baud and character format,
+ *         the character time, the gap that ends a burst, the divider at 150MHz
+ *         for every bus, and the refusals at the limits of the divider.
  *
  * SPDX-License-Identifier: MIT
  */

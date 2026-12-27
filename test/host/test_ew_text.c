@@ -1,6 +1,7 @@
-/*
- * The text interface's lines and replies (protocols/escwire/ew_text.c), and
- * ESCape32's keys (ew_map_e32.c).
+/**
+ * @file
+ * @brief The text interface's lines and replies (protocols/escwire/ew_text.c),
+ *         and ESCape32's keys (ew_map_e32.c).
  *
  * Under test: the lines of the specification byte for byte; a line that does
  * not fit; numbers at their limits and in forms the wire does not write; the
