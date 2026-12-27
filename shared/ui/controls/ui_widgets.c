@@ -156,15 +156,25 @@ int ui_text_star(gfx_canvas_t *c, int x, int y, const char *text,
 void ui_text_star_in(gfx_canvas_t *c, gfx_rect_t r, const char *text,
                      const gfx_font_t *f, gfx_color_t ink, gfx_align_t align)
 {
-    const int free = r.w - gfx_text_width(f, text, 1);
-    if (strncmp(text, UI_STAR, sizeof(UI_STAR) - 1u) != 0 || free < 0) {
+    int free = r.w - gfx_text_width(f, text, 1);
+    const int blank = gfx_text_width(f, " ", 1);
+    if (strncmp(text, UI_STAR, sizeof(UI_STAR) - 1u) != 0 || free < -blank) {
         gfx_text_in(c, r, text, f, ink, 1, align);
+        return;
+    }
+    const int y = r.y + (r.h - gfx_text_height(f, 1)) / 2;
+    if (free < 0) {
+        /* Room for the star and not for its blank. */
+        free += blank;
+        const int x = r.x + (align == GFX_ALIGN_LEFT ? 0
+                             : align == GFX_ALIGN_RIGHT ? free : free / 2);
+        const int w = gfx_text(c, x, y, "*", f, UI_ACCENT, 1);
+        (void)gfx_text(c, x + w, y, text + sizeof(UI_STAR) - 1u, f, ink, 1);
         return;
     }
     const int x = align == GFX_ALIGN_LEFT ? 0
                   : align == GFX_ALIGN_RIGHT ? free : free / 2;
-    (void)ui_text_star(c, r.x + x, r.y + (r.h - gfx_text_height(f, 1)) / 2,
-                       text, f, ink);
+    (void)ui_text_star(c, r.x + x, y, text, f, ink);
 }
 
 /** @brief The room a key keeps at each side of a word that grows, px. */

@@ -829,6 +829,7 @@ foreach(suite
     prog_rail_pass
     prog_rail_yge
     prog_registry
+    prog_star
     prog_supply
     prog_supply_link
     qmi8658
@@ -2170,6 +2171,10 @@ endforeach()
 # seam, yge_prog_int.h.
 target_include_directories(test_yge_panel_screens PRIVATE
                            ${RCBENCH_BENCH_PRIVATE})
+
+# test_prog_star measures the values of all three through their seams.
+target_include_directories(test_prog_star PRIVATE
+                           ${RCBENCH_UI_PRIVATE})
 
 # test_yge_prog_base sends a WRITE past every panel check, through the
 # model's private seam, yge_prog_int.h.

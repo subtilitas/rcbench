@@ -55,6 +55,8 @@ history is in git.
   the bench not armed, because it read the wait from the band's word, which says NODE RAIL ON then.
 - The help of NODE PORT ON says that the node's rail is starting while it is. It said the rail is off.
 - The step table of SERVO NODE > TEST closes with the way back. A press on one of its rows, which are no keys, closed it.
+- A changed value on ESC STICK stands whole beside its star. The star took two cells, so 38 values of 24 and 25 cells
+  were cut.
 - In the light theme every neutral key has a thin edge. Its fill is close to the card's.
 - `-` and `+` look the same everywhere: neutral keys.
 - A choice of a few is a trough with the chosen part raised and its word in cyan, as the tabs: methods and rotor on

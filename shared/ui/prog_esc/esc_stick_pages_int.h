@@ -276,7 +276,9 @@ SP_SHARED void draw_crumb(gfx_canvas_t *c, const char *trail)
 }
 
 /**
- * @brief A row's value, right-aligned in the value column.
+ * @brief A row's value, right-aligned in the value column.  The star of a
+ *        change may stand in the cell left of the column, so a value of 25
+ *        cells stays whole.
  * @param c The canvas.
  * @param y The row's top.
  * @param text The value.
@@ -285,7 +287,8 @@ SP_SHARED void draw_crumb(gfx_canvas_t *c, const char *trail)
 SP_SHARED void widget_enum(gfx_canvas_t *c, int y, const char *text,
                         gfx_color_t ink)
 {
-    ui_text_star_in(c, (gfx_rect_t){ CTRL_X, (int16_t)(y + ROW_TY), CTRL_W, 20 },
+    ui_text_star_in(c, (gfx_rect_t){ CTRL_X - SP_CELL, (int16_t)(y + ROW_TY),
+                                     CTRL_W + SP_CELL, 20 },
                     text, SP_FONT, ink, GFX_ALIGN_RIGHT);
 }
 

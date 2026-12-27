@@ -286,7 +286,9 @@ int ui_text_star(gfx_canvas_t *c, int x, int y, const char *text,
                  const gfx_font_t *f, gfx_color_t ink);
 
 /**
- * @brief ui_text_star() inside @p r, centered in its height.
+ * @brief ui_text_star() inside @p r, centered in its height.  A text that
+ *        fills the box has the star without its blank; one wider than that
+ *        stands as gfx_text_in() draws it.
  * @param c     the canvas
  * @param r     the box
  * @param text  the text

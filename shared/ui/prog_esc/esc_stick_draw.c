@@ -660,6 +660,8 @@ static DRAWER void sp_draw_items(gfx_canvas_t *c)
         const bool action = esc_stick_not_offered(it)
                                 != ESC_STICK_WHY_NONE;
         char v[64];
+        /* The star stands before the 25 cells of the value. */
+        const size_t star = (!action && pick >= 0) ? sizeof(UI_STAR) - 1u : 0u;
         if (action) {
             snprintf(v, sizeof(v), "%s", esc_stick_is_action(it)
                                              ? TR(SP_ACTION)
@@ -671,7 +673,7 @@ static DRAWER void sp_draw_items(gfx_canvas_t *c)
                      (unsigned)it->values[pick].number,
                      it->values[pick].name);
         }
-        sp_cut(v, sizeof(v), CTRL_W / SP_CELL);
+        sp_cut(v + star, sizeof(v) - star, CTRL_W / SP_CELL);
         widget_enum(c, y, v, (pick >= 0) ? ui_theme_color(UI_C_TEXT)
                                          : ui_theme_color(UI_C_TEXT_FAINT));
         ui_button_font(c, pg.down[i], "-", ui_theme_color(UI_C_PANEL_HI),
