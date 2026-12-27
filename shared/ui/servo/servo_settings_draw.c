@@ -426,9 +426,20 @@ static void draw_warning(gfx_canvas_t *c)
 }
 
 /**
+ * @brief Whether the HV warning's APPLY raises the voltage at a live output.
+ * @return true while the output is on under a question for a set point
+ */
+static bool ask_live(void)
+{
+    return (s.ask.purpose == ASK_SET || s.ask.purpose == ASK_RESTORE)
+           && supply_screen_output_on();
+}
+
+/**
  * @brief The HV warning's hold: OUTPUT ON or ARM + START where it does
  *        that, as those buttons are drawn; else HOLD TO APPLY of a set
- *        point.
+ *        point, which fades to red with the bolt while the output is on
+ *        and to cyan while it is off.
  * @param c the canvas
  */
 void draw_ask_apply(gfx_canvas_t *c)
@@ -444,10 +455,27 @@ void draw_ask_apply(gfx_canvas_t *c)
                        SV_FONT_LABEL);
         return;
     }
-    ui_hold_button(c, warn_apply_rect(), TR(SV_HOLD_TO_APPLY),
-                   ui_theme_color(UI_C_PANEL_SUNK),
-                   ui_theme_color(UI_C_ACCENT), &s.ask.hold, s.ask.down,
-                   true, SV_FONT_LABEL);
+    const gfx_rect_t r = warn_apply_rect();
+    const bool live = ask_live();
+    const gfx_color_t sunk = ui_theme_color(UI_C_PANEL_SUNK);
+    const gfx_color_t to = ui_theme_color(live ? UI_C_DANGER_FILL
+                                               : UI_C_ACCENT);
+    /* The bolt stands left of the word; a word that leaves it no room takes
+     * the small face. */
+    const char *t = TR(SV_HOLD_TO_APPLY);
+    const bool fits = r.w - gfx_text_width(SV_FONT_LABEL, t, 1)
+                      >= 2 * (UI_BOLT_W + 4);
+    const gfx_font_t *f = !live || fits ? SV_FONT_LABEL : UI_FONT_FINE;
+    ui_hold_button(c, r, t, sunk, to, &s.ask.hold, s.ask.down, true, f);
+    if (live) {
+        const int w = gfx_text_width(f, t, 1);
+        const gfx_color_t fill = s.ask.hold.down
+                                  ? ui_hold_fill(sunk, to, s.ask.hold.held_s)
+                                  : sunk;
+        ui_bolt(c, r.x + (r.w - w) / 2 - UI_BOLT_W / 2 - 2, r.y + r.h / 2,
+                s.ask.hold.down ? ui_fill_ink(fill)
+                                : ui_theme_color(UI_C_DANGER));
+    }
 }
 
 /**
@@ -487,8 +515,7 @@ static void draw_hv(gfx_canvas_t *c)
                                             : ui_theme_color(UI_C_TEXT_DIM),
                                     SV_FONT_BODY);
     }
-    if ((s.ask.purpose == ASK_SET || s.ask.purpose == ASK_RESTORE)
-        && supply_screen_output_on()) {
+    if (ask_live()) {
         (void)wrap_text(c, a.x + 20, y + 8, WARN_PITCH, TR(SV_HV_LIVE),
                         WARN_CELLS, ui_theme_color(UI_C_WARN), SV_FONT_BODY);
     }
