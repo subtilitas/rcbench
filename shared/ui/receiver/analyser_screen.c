@@ -187,7 +187,6 @@ static struct {
     bool     rate_known;  /**< a window closed since the last silence */
 
     uint32_t rev;  /**< a count of the screen's look */
-    uint32_t look;      /**< settings_look() as last drawn */
     uint32_t drawn[2];  /**< rev as each buffer drew it */
     unsigned drawn_mask;  /**< the parts drawn into each buffer, a bit a part */
 } s; /**< The screen's state. */
@@ -339,18 +338,6 @@ static sbus_scale_t scale_id(void)
 
     return (v < 0 || v >= (int)SBUS_SCALE_COUNT) ? SBUS_SCALE_DEFAULT
                                                  : (sbus_scale_t)v;
-}
-
-/**
- * @brief The settings the screen shows, as one number: the port, the bus and
- *        the S.BUS scale, whoever set them.
- * @return the number
- */
-static uint32_t settings_look(void)
-{
-    return ((uint32_t)settings_get_int(SET_RX_PORT) << 16)
-           ^ ((uint32_t)settings_get_int(SET_RX_BUS) << 8)
-           ^ (uint32_t)settings_get_int(SET_SBUS_IN_SCALE);
 }
 
 /**
@@ -1035,9 +1022,6 @@ static void tick(float dt_s)
         s.ports_rev = port_view_revision();
         ++s.rev;                    /* the port face names the port */
     }
-    if (s.look != settings_look()) {
-        ++s.rev;                    /* set from elsewhere */
-    }
     if (analyser_supply_tick(dt_s,
                              s.status != (uint8_t)RX_LINK_S_NO_PAGE)) {
         ++s.rev;
@@ -1411,7 +1395,6 @@ static void render(gfx_canvas_t *c, int buffer_index)
         return;
     }
     s.drawn[buf] = s.rev;
-    s.look = settings_look();
 
     ui_tabs_render(&s.tabs, c);
     draw_faces(c);
