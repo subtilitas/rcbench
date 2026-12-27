@@ -52,12 +52,13 @@ TEST_CASE(each_state_has_its_sign_and_its_colours)
         uint8_t st, sign, ink, value;
     } k[] = {
         { RDY_OK, READY_SIGN_CHECK, UI_C_OK, UI_C_TEXT },
-        { RDY_LIVE, READY_SIGN_BOLT, UI_C_WARN, UI_C_TEXT },
+        { RDY_LIVE, READY_SIGN_BOLT, UI_C_DANGER, UI_C_DANGER },
         { RDY_SEQ, READY_SIGN_ARROW, UI_C_OK, UI_C_OK },
         { RDY_BAD, READY_SIGN_CROSS, UI_C_DANGER, UI_C_DANGER },
         { RDY_IDLE, READY_SIGN_DASH, UI_C_TEXT_DIM, UI_C_TEXT_DIM },
         { RDY_WARN, READY_SIGN_LOOK, UI_C_WARN, UI_C_WARN },
         { RDY_OPT, READY_SIGN_DASH, UI_C_TEXT_DIM, UI_C_TEXT_DIM },
+        { RDY_HELD, READY_SIGN_LOOK, UI_C_WARN, UI_C_TEXT },
     };
     CHECK_EQ(sizeof(k) / sizeof(k[0]), (size_t)RDY_STATES);
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
@@ -69,13 +70,17 @@ TEST_CASE(each_state_has_its_sign_and_its_colours)
     }
 }
 
-TEST_CASE(only_a_row_that_refuses_has_a_cross)
+/* Red is two things, told apart by the sign: the cross of a reason and the
+ * bolt of an output that is on.  A port that is only held has neither. */
+TEST_CASE(red_is_a_cross_or_a_bolt)
 {
     for (int st = 0; st < (int)RDY_STATES; ++st) {
         const ready_look_t *l = ready_look((uint8_t)st);
         CHECK_EQ(l->sign == READY_SIGN_CROSS, st == (int)RDY_BAD);
-        CHECK_EQ(l->ink == UI_C_DANGER, st == (int)RDY_BAD);
-        CHECK_EQ(l->value == UI_C_DANGER, st == (int)RDY_BAD);
+        CHECK_EQ(l->sign == READY_SIGN_BOLT, st == (int)RDY_LIVE);
+        const bool red = st == (int)RDY_BAD || st == (int)RDY_LIVE;
+        CHECK_EQ(l->ink == UI_C_DANGER, red);
+        CHECK_EQ(l->value == UI_C_DANGER, red);
     }
 }
 
@@ -124,7 +129,8 @@ TEST_CASE(the_cross_has_two_strokes_and_the_triangle_its_mark)
     draw(READY_SIGN_CROSS);
     for (int k = 0; k < 4; ++k) {
         const int dx = (k & 1) != 0 ? 3 : -3, dy = (k & 2) != 0 ? 3 : -3;
-        CHECK_EQ(s_px[READY_SIGN_CROSS][mid + dy * SIDE + dx], GFX_WHITE);
+        CHECK_EQ(s_px[READY_SIGN_CROSS][mid + dy * SIDE + dx],
+                 ui_theme_color(UI_C_TEXT_ON_FILL));
     }
     draw(READY_SIGN_LOOK);
     CHECK_EQ(s_px[READY_SIGN_LOOK][mid], ui_theme_color(UI_C_BG));
@@ -141,7 +147,7 @@ TEST_CASE(a_state_past_the_last_is_to_be_looked_at)
 int main(void)
 {
     RUN(each_state_has_its_sign_and_its_colours);
-    RUN(only_a_row_that_refuses_has_a_cross);
+    RUN(red_is_a_cross_or_a_bolt);
     RUN(each_sign_is_told_from_the_others_without_its_colour);
     RUN(a_sign_stays_inside_its_square_in_its_own_colour);
     RUN(the_cross_has_two_strokes_and_the_triangle_its_mark);

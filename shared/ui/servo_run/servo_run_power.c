@@ -110,7 +110,8 @@ const char *svs_run_power(uint32_t end_ms, ui_color_id_t *col)
     const bool going = p == SRP_ON && own
                        && test_now() - end_ms < SRP_GOING_MS;
     if (col != NULL) {
-        *col = p == SRP_OFF || going ? UI_C_TEXT : UI_C_WARN;
+        *col = p == SRP_OFF || going ? UI_C_TEXT
+               : p == SRP_ON         ? UI_C_DANGER : UI_C_WARN;
     }
     return p == SRP_OFF      ? TR(SRP_IS_OFF)
            : going           ? TR(SRP_IS_GOING)

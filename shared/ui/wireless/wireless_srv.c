@@ -568,11 +568,11 @@ static gfx_color_t live_word(const srv_view_t *v, char *buf, size_t n)
     }
     if ((v->f.flags & (RCNODE_SF_RAIL | RCNODE_SF_RAIL_BUSY)) != 0u) {
         snprintf(buf, n, "%s", TR(SNODE_ST_RAIL_ON));
-        return UI_WARN;
+        return UI_DANGER;
     }
     if ((v->f.port_on & 0x01FFu) != 0u) {
         snprintf(buf, n, "%s", TR(SNODE_ST_PORTS_ON));
-        return UI_WARN;
+        return UI_DANGER;
     }
     snprintf(buf, n, "%s", panel_word(v->f.panel));
     return v->f.panel == RCNODE_SRV_LINKED ? UI_OK : UI_WARN;

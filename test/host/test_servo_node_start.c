@@ -145,7 +145,7 @@ static void no_power(void)
     CHECK_STR_EQ(line_of(false, 2999u, true, true), TR(SRP_IS_OFF));
     CHECK_STR_EQ(line_of(true, 0u, true, true), TR(SRP_IS_ON));
     CHECK_STR_EQ(svs_run_power(0u, &col), TR(SRP_IS_ON));
-    CHECK_EQ(col, UI_C_WARN);
+    CHECK_EQ(col, UI_C_DANGER);
     v.fresh = false;
     push();
     CHECK_STR_EQ(svs_run_power(0u, NULL), TR(SRP_IS_UNREAD));

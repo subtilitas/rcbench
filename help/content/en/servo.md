@@ -142,7 +142,7 @@ Every READY card and the card of a [PLANE batch](plane.md) show a row's state as
 | green check | met |
 | red cross | missing: it refuses START, ARM or CONNECT. An output that is on says so: `ON: BELOW 4.8V` |
 | green arrow | START, ARM or CONNECT does it itself |
-| amber bolt | an output is on through this row |
+| red bolt | voltage or pulses are on through this row |
 | grey dash | not needed: it waits on PORT, or its part is off |
 | amber triangle | have a look; it refuses nothing. A rail with `NO READING` may be live |
 

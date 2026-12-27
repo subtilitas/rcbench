@@ -81,6 +81,20 @@ gfx_color_t ui_fill_of(gfx_color_t col)
            : col == UI_DANGER ? UI_DANGER_FILL : col;
 }
 
+void ui_bolt(gfx_canvas_t *c, int cx, int cy, gfx_color_t ink)
+{
+    gfx_fill_trapezoid(c, cy - 8, 9, cx, cx + 5, cx - 5, cx, ink);
+    gfx_fill_rect(c, cx - 5, cy - 1, 10, 2, ink);
+    gfx_fill_trapezoid(c, cy, 9, cx, cx + 5, cx - 4, cx - 3, ink);
+}
+
+int ui_text_on(gfx_canvas_t *c, int x, int y, const char *text,
+               const gfx_font_t *f)
+{
+    ui_bolt(c, x + 5, y + f->height / 2, UI_DANGER);
+    return UI_BOLT_W + gfx_text(c, x + UI_BOLT_W, y, text, f, UI_DANGER, 1);
+}
+
 gfx_color_t ui_press_fill(gfx_color_t fill)
 {
     return ui_is_light(UI_TEXT) ? gfx_lerp(fill, GFX_WHITE, 110)

@@ -42,7 +42,7 @@ Das Verlassen von SERVO MODUL schaltet das Modul auf SAFE. Schiene und Ports ble
 | Zustand der Schiene | `SCHIENE AUS`, `SCHIENE STARTET`, `SCHIENE EIN 6.02V` in Rot, `SCHIENENFEHLER` mit dem Grund |
 | SOLL, GESAMT, PORTS, VIN | der Sollwert, der Strom aller Kanäle zusammen, die eingeschalteten Ports, die Spannung, die das Modul speist |
 | `20/s LÜCKEN 3` | die Pakete pro Sekunde vom Modul und die auf dieser Verbindung verlorenen |
-| Fußzeile | der Tab und was aktiv ist: `S1-S6 AKTIV: 5 PASS, 1 BENCH` in Rot, `SCHIENE EIN 6.02V, PORTS S1-S6` in Gelb oder `MODUL: KEIN AUSGANG AKTIV` |
+| Fußzeile | der Tab und was aktiv ist: `S1-S6 AKTIV: 5 PASS, 1 BENCH` in Rot, `SCHIENE EIN 6.02V, PORTS S1-S6` in Rot oder `MODUL: KEIN AUSGANG AKTIV` |
 | `2s HALTEN: ARM MODUL`, `2s AM MODUL HALTEN`, `DISARM` | schaltet das Modul auf ARMED; wartet auf das Halten am Modul; zurück auf SAFE beim Drücken |
 
 Ein Wert, der älter als 300ms ist, zeigt `--`.

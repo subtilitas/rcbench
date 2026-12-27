@@ -9909,8 +9909,8 @@ UI_TEXT(HG_SV_TITLE_READY, 0,
     "SERVO: READY AND START",
     "SERVO: BEREIT UND START")
 UI_TEXT(HG_SV_READY, 0,
-    "One row per check. Green met, amber done by the hold, red stops the hold; a tap fixes it or says why.",
-    "Eine Zeile je Prüfung. Grün erfüllt, gelb erledigt das Halten, rot sperrt es; Tippen behebt oder sagt warum.")
+    "One row per check. Green met, amber done by the hold, bolt on, cross stops; a tap fixes or says why.",
+    "Eine Zeile je Prüfung. Grün erfüllt, gelb durchs Halten, Blitz an, Kreuz sperrt; Tippen behebt oder erklärt.")
 UI_TEXT(HG_SV_RDY_RAIL, 0,
     "The meter the run reads, its volts and amps now.",
     "Das Messgerät des Laufs, seine Volt und Ampere jetzt.")
@@ -18346,8 +18346,8 @@ UI_TEXT(HG_SV_TITLE_DRV_READY, 0,
     "SERVO: READY AND ARM",
     "SERVO: BEREIT UND ARM")
 UI_TEXT(HG_SV_DRV_READY, 0,
-    "One row per check. Green met, amber done by ARM or to check, red stops ARM; a tap fixes or says why.",
-    "Eine Zeile je Prüfung. Grün erfüllt, gelb macht ARM oder prüfen, rot sperrt ARM; Tippen behebt oder erklärt.")
+    "One row per check. Green met, amber done by ARM or to check, bolt on, cross stops; a tap fixes or says why.",
+    "Eine Zeile je Prüfung. Grün erfüllt, gelb ARM oder prüfen, Blitz an, Kreuz sperrt; Tippen behebt oder erklärt.")
 UI_TEXT(HG_SV_DRV_RAIL, 0,
     "The servo rail's meter, its volts and amps now.",
     "Das Messgerät der Servoschiene, seine Volt und Ampere jetzt.")

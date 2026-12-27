@@ -526,7 +526,7 @@ const char *srvn_live_text(const srv_view_t *v, char *buf, size_t n,
             snprintf(buf, n, TR(SVN_LIVE_RAIL_NONE), volts);
         }
         if (ink != NULL) {
-            *ink = UI_WARN;
+            *ink = r == SRVN_RAIL_ON ? UI_DANGER : UI_WARN;
         }
         return buf;
     }

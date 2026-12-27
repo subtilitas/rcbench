@@ -29,7 +29,7 @@ The arm chip identifies the outputs enabled by switching to ARMED:
 | ARMED NODE | the servo node's outputs alone: ARM NODE, the local bench SAFE |
 | CONFIRM ON NODE (amber) | none yet: the servo node's card waits for its 2s hold |
 | NODE LOST | in place of STOP, when the latched STOP is an error of the servo node |
-| NODE RAIL ON, NODE PORT ON (amber) | the bench SAFE and the servo node's rail, or a port of it alone, on |
+| NODE RAIL ON, NODE PORT ON (red outline, bolt) | the bench SAFE and the servo node's rail, or a port of it alone, on |
 
 STOP works on every screen. It switches to SAFE and latches, as an emergency
 stop button does: STOP then reads `STOPPED` over `HOLD 2s TO RESET` in a
@@ -192,8 +192,10 @@ WAIT, FAILSAFE, SILENT and OFF show no chip.
 
 ![The supply chip and its box](img/band-supply.png)
 
-While a supply output is on, every screen's band shows it in amber, left of
-the arm chip: `7.4V ON`. It follows what the IOmcu reports, not what the
+While a supply output is on, every screen's band shows it left of the arm
+chip: a bolt and `7.4V ON` in red inside a red outline. The full red fills
+belong to ARMED and STOP. An output that does not answer reads `--V ?` on an
+amber fill. It follows what the IOmcu reports, not what the
 panel asked.
 
 | Chip | Meaning |
@@ -887,8 +889,11 @@ reason to the draw and to the press, which shows it and starts no hold. A
 reason that comes under the finger ends the hold.
 
 A word that says an output is on has the same red as its OFF button: `RAIL ON
-6.02V` and a port's `ON` on SERVO NODE. The band's supply chip stays amber on
-every screen.
+6.02V` and a port's `ON` on SERVO NODE, `PROG 5V ON 5.02V 0.120A` on SERVO's
+hub, `ON` in the PROG 5V box and the band's supply chip. The bolt stands
+before it where the line has room; the word says it everywhere. Amber means
+look here, never on: a port that a programmer holds with no voltage on it
+is amber.
 
 A tap on a grey HOLD 2s: ARM + START puts the first red row of the READY
 card in the alert band as a notice, amber for 4s, as a hold's hint: `PORT:
@@ -2370,7 +2375,7 @@ names the reason in the alert band and opens nothing. The last tile is
 The hub drives nothing. Its footer holds SERVO with the port line under
 it, an empty middle slot and OPTIONS, which opens the servo profile's
 list ([Settings](#settings)). While the programming ports' 5V reads ON,
-the middle slot reads `PROG 5V ON 5.02V 0.120A` in the warning colour, the
+the middle slot reads `PROG 5V ON 5.02V 0.120A` in red behind a bolt, the
 last window of the INA3221 channel that watches the 5V, or
 `PROG 5V ON --V --A` without one: the 5V is switched on the function
 screens only, and it stays on from one SERVO screen to the next. The bench is SAFE on the hub: every leave of
@@ -3165,9 +3170,9 @@ a card without one does.
 | check | green | met |
 | cross on a disc | red | missing: it refuses START, ARM or CONNECT; an output that is on says so, `ON: BELOW 4.8V` |
 | arrow | green | START, ARM or CONNECT does it itself, `START SWITCHES IT ON` |
-| lightning bolt | amber | an output is on through this row, and a supply reads `ON`: the supply, the pulse, ARMED, a port a session holds |
+| lightning bolt | red, the value too | voltage or pulses are on through this row, and a supply reads `ON`: the supply, the pulse, ARMED |
 | dash | grey | not needed: it waits on PORT, or its part is off |
-| triangle | amber | have a look: it refuses nothing; a rail with `NO READING` may be live |
+| triangle | amber | have a look: it refuses nothing; a rail with `NO READING` may be live; a port a session holds, whose voltage the supply row names |
 
 The card's first line says what comes next:
 
@@ -3177,7 +3182,7 @@ The card's first line says what comes next:
 | `1 MISSING: TAP METER` | one reason against it, and the row whose tap can mend it; with more, the first such row and the count, `2 MISSING: TAP PORT` |
 | `1 MISSING: ARM` | no tap on the card mends it; a tap on the row names the reason in the alert band |
 | `RUNNING` | the start's steps, the run, or a step of the session is under way |
-| `ARMED` | the bench is ARMED |
+| `ARMED`, red behind a bolt | the bench is ARMED |
 
 RUDDER AUTO's targets have no row. Inside twice the tolerance the line
 reads `1 MISSING: TAP TOLERANCE`, the box on the left card. One cause is one cross: with a
@@ -3221,7 +3226,7 @@ KST's and HITEC's frame around the session:
 | Part | Holds |
 | --- | --- |
 | PORT button | what the tester drives; a tap opens the PORT list, locked while the session holds the port |
-| READY card, PORT | the port line; red with `NO PROG PORT` on OUTPUTS and with `PORT WITHOUT A PIN` for a port without a pin, a tap opens the PORT list; a bolt while the session holds the port |
+| READY card, PORT | the port line; red with `NO PROG PORT` on OUTPUTS and with `PORT WITHOUT A PIN` for a port without a pin, a tap opens the PORT list; the amber triangle while the session holds the port |
 | READY card, supply | PROG 5V on the rbmod carrier, PD MINI where one answers, SUPPLY otherwise. `ON AT CONNECT` behind an arrow while off; `ON` behind a bolt while on, and then a press switches it off as OUTPUT OFF does (PROG 5V not while a port holds it). KST with no supply the bench switches: `OFF, ON BY HAND` behind a triangle. Hitec D series with none: `UNCHANGED`. CLASSIC with none: red `NEEDS A PD MINI`. Red too with SUPPLY's limits against the session, `ABOVE SUPPLY LIMITS`, and under 4.8V |
 | READY card, SERVO | grey `NOT CONNECTED` before CONNECT, red with a reason against CONNECT that is neither the port's nor the supply's (`STOP LATCHED`, `BENCH ARMED: DISARM`, `NO IOMCU LINK`), `IN PROGRESS` behind an arrow while a step runs, `NOT READ` behind a triangle with the port held and no servo read, the servo's model (Hitec) or type (KST, `V6?` for 20k_sel's guess) once read |
 | rail line | the meter's volts and amps, under the rows |
@@ -4076,7 +4081,7 @@ PROG 5V OFF: a stop switches off on every finger's press.
 On the [rbmod carrier](Carrier.md#power), a line below OUTPUT names the
 programming ports' separate 5V: `PROG PORTS 5V, GPIO 21: ON`, `OFF` or
 `UNKNOWN` after an unanswered read, at the foot of the CONTROL card. ON
-uses the accent colour. KST and Hitec programmers switch this supply. The
+is red. KST and Hitec programmers switch this supply. The
 PROG 5V box to the right of PLOT and TABLE allows manual switching and
 shows its INA3221 reading, as on [SERVO](#servo).
 Leaving SUPPLY turns off 5V switched on by its box; while a port holds it,

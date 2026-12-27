@@ -115,6 +115,31 @@ void ui_button_font(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                     gfx_color_t fill, bool pressed, bool enabled,
                     const gfx_font_t *f);
 
+/** @brief The bolt before a word, 10px, and the 6px after it. */
+#define UI_BOLT_W 16
+
+/**
+ * @brief The bolt of an output that is on, 10 x 17px.
+ * @param c   the canvas
+ * @param cx  its center, px
+ * @param cy  its center, px
+ * @param ink its colour: UI_DANGER beside a word that says so
+ */
+void ui_bolt(gfx_canvas_t *c, int cx, int cy, gfx_color_t ink);
+
+/**
+ * @brief A word that says an output is on: the bolt and the word, red.
+ *        Voltage or pulses that are really on, never a port that is only held.
+ * @param c    the canvas
+ * @param x    the bolt's left edge, px
+ * @param y    the word's top, px
+ * @param text the word
+ * @param f    its face
+ * @return the width drawn, px
+ */
+int ui_text_on(gfx_canvas_t *c, int x, int y, const char *text,
+               const gfx_font_t *f);
+
 /**
  * @brief True when dark text has more contrast on @p c than white has.
  *

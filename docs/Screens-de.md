@@ -31,7 +31,7 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 | ARMED MODUL | nur die Ausgänge des Servo Moduls: ARM MODUL, der lokale Prüfstand SAFE |
 | AM MODUL HALTEN (gelb) | noch keine: die Karte des Servo Moduls wartet auf ihr 2s Halten |
 | MODUL WEG | statt STOP, wenn der gesetzte STOP ein Fehler des Servo Moduls ist |
-| MODUL SCHIENE EIN, MODUL PORT EIN (gelb) | der Prüfstand SAFE und Schiene oder nur ein Port des Servo Moduls eingeschaltet |
+| MODUL SCHIENE EIN, MODUL PORT EIN (roter Rand, Blitz) | der Prüfstand SAFE und Schiene oder nur ein Port des Servo Moduls eingeschaltet |
 
 STOP wirkt auf jeder Seite. Ein Druck schaltet den Prüfstand auf SAFE und
 bleibt gesetzt wie ein Not-Aus-Taster. STOP zeigt dann `GESTOPPT` über
@@ -212,7 +212,9 @@ zeigen keinen Chip.
 ![Der Versorgungs-Chip und seine Hilfe](img/de/band-supply.png)
 
 Solange ein Versorgungsausgang eingeschaltet ist, zeigt ihn die Leiste auf
-jedem Bildschirm in Gelb, links vom Arm-Chip: `7.4V EIN`. Er folgt dem, was
+jedem Bildschirm links vom Arm-Chip: ein Blitz und `7.4V EIN` in Rot in
+einem roten Rand. Die vollen roten Flächen gehören ARMED und STOP. Ein
+Ausgang, der nicht antwortet, liest `--V ?` auf gelber Fläche. Er folgt dem, was
 der IOmcu meldet, nicht dem, was das Panel verlangt hat.
 
 | Chip | Bedeutung |
@@ -956,8 +958,11 @@ an die Zeichnung und an den Druck, der ihn zeigt und kein Halten beginnt. Ein
 Grund, der unter dem Finger auftritt, beendet das Halten.
 
 Ein Wort, das einen eingeschalteten Ausgang nennt, hat dasselbe Rot wie seine
-AUS-Taste: `SCHIENE EIN 6.02V` und das `EIN` eines Ports auf SERVO MODUL. Der
-Versorgungs-Chip im Band bleibt auf jeder Seite bernstein.
+AUS-Taste: `SCHIENE EIN 6.02V` und das `EIN` eines Ports auf SERVO MODUL,
+`PROG 5V EIN 5.02V 0.120A` auf dem Hub von SERVO, `EIN` im Feld PROG 5V und
+der Versorgungs-Chip im Band. Der Blitz steht davor, wo die Zeile Platz hat;
+das Wort sagt es überall. Bernstein heißt sieh nach, nie ein: Ein Port, den
+ein Programmierer ohne Spannung hält, ist bernsteinfarben.
 
 Ein Tipp auf ein graues 2s HALTEN: ARM + START zeigt die erste rote Zeile
 der Karte BEREIT im Alarmband als Mitteilung, 4s in Bernstein, wie der
@@ -2551,7 +2556,7 @@ S.BUS-Block, und ein Kommando trägt das S.BUS-Servo, für das es gilt
 Der Hub steuert nichts. Seine Fußleiste zeigt SERVO mit der Portzeile
 darunter, einen leeren mittleren Platz und OPTIONEN, das die Liste des
 Servoprofils öffnet. Solange die 5V der Programmierports EIN lesen, steht
-im mittleren Platz `PROG 5V EIN 5.02V 0.120A` in der Warnfarbe, das
+im mittleren Platz `PROG 5V EIN 5.02V 0.120A` in Rot hinter einem Blitz, das
 letzte Fenster des INA3221-Kanals, der die 5V überwacht, ohne Fenster
 `PROG 5V EIN --V --A`: die 5V schalten nur die Funktionsbildschirme, und
 sie bleiben von einem SERVO-Bildschirm zum nächsten an. Auf dem Hub ist der Prüfstand SAFE: jedes Verlassen
@@ -3420,9 +3425,9 @@ kein START an, eine ohne nimmt es an.
 | Haken | grün | erfüllt |
 | Kreuz auf einer Scheibe | rot | fehlt: sperrt START, ARM oder VERBINDEN; ein Ausgang, der an ist, sagt es, `EIN: UNTER 4.8V` |
 | Pfeil | grün | START, ARM oder VERBINDEN erledigt es selbst, `START SCHALTET EIN` |
-| Blitz | gelb | ein Ausgang ist über diese Zeile an, und eine Versorgung zeigt `EIN`: die Versorgung, der Puls, ARMED, ein Port, den eine Sitzung hält |
+| Blitz | rot, der Wert auch | Spannung oder Pulse sind über diese Zeile an, und eine Versorgung zeigt `EIN`: die Versorgung, der Puls, ARMED |
 | Strich | grau | nicht nötig: wartet auf PORT, oder der Teil ist aus |
-| Dreieck | gelb | sieh nach: es sperrt nichts; eine Schiene mit `KEIN MESSWERT` kann an sein |
+| Dreieck | gelb | sieh nach: es sperrt nichts; eine Schiene mit `KEIN MESSWERT` kann an sein; ein Port, den eine Sitzung hält: seine Spannung nennt die Zeile der Versorgung |
 
 Die erste Zeile der Karte sagt, was als Nächstes kommt:
 
@@ -3480,7 +3485,7 @@ Der Rahmen von KST und HITEC um die Sitzung:
 | Teil | Zeigt |
 | --- | --- |
 | Taste PORT | was der Tester ansteuert; ein Tippen öffnet die Liste PORT, gesperrt, solange die Sitzung den Port hält |
-| BEREIT, PORT | die Portzeile; rot mit `KEIN PROG-PORT` bei OUTPUTS und mit `PORT OHNE PIN` bei einem Port ohne Pin, ein Tippen öffnet die Liste PORT; ein Blitz, solange die Sitzung den Port hält |
+| BEREIT, PORT | die Portzeile; rot mit `KEIN PROG-PORT` bei OUTPUTS und mit `PORT OHNE PIN` bei einem Port ohne Pin, ein Tippen öffnet die Liste PORT; das gelbe Dreieck, solange die Sitzung den Port hält |
 | BEREIT, Versorgung | PROG 5V am rbmod-Carrier, PD MINI, wo einer antwortet, sonst VERSORGUNG. `EIN BEI VERBINDEN` hinter einem Pfeil, solange aus; `EIN` hinter einem Blitz, solange an, dann schaltet ein Druck sie aus wie AUSGANG AUS (PROG 5V nicht, solange ein Port sie hält). KST ohne Versorgung, die der Prüfstand schaltet: `AUS, EIN VON HAND` hinter einem Dreieck. Hitec D-Serie ohne: `UNVERÄNDERT`. KLASSISCH ohne: rot `BRAUCHT PD MINI`. Rot auch bei Grenzen von SUPPLY gegen die Sitzung, `ÜBER SUPPLY-GRENZE`, und unter 4.8V |
 | BEREIT, SERVO | grau `NICHT VERBUNDEN` vor VERBINDEN, rot mit einem Grund gegen VERBINDEN, der weder am Port noch an der Versorgung liegt (`STOP GESETZT`, `PRÜFSTAND ARMED`, `KEINE VERBINDUNG`), `LÄUFT` hinter einem Pfeil, solange ein Schritt läuft, `NICHT AUSGELESEN` hinter einem Dreieck bei gehaltenem Port ohne gelesenes Servo, nach dem Lesen das Modell (Hitec) oder der Typ (KST, `V6?` für die Vermutung aus 20k_sel) |
 | Schienenzeile | Volt und Ampere des Messgeräts, unter den Zeilen |
@@ -4398,7 +4403,7 @@ Stopp schaltet beim Aufsetzen jedes Fingers aus.
 Auf dem [rbmod-Carrier](Carrier-de.md#versorgung) nennt eine Zeile am Fuß
 von STEUERUNG die getrennten 5V der Programmierports:
 `PROG-PORTS 5V, GPIO 21: EIN`, `AUS` oder nach unbeantworteter Abfrage
-`UNBEKANNT`. EIN erscheint in Akzentfarbe. KST- und Hitec-Programmierung
+`UNBEKANNT`. EIN erscheint in Rot. KST- und Hitec-Programmierung
 schalten diese Versorgung. PROG 5V rechts von GRAFIK und TABELLE
 ermöglicht das manuelle Schalten und zeigt den INA3221-Messwert wie auf
 [SERVO](#servo).

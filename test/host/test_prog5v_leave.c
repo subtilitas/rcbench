@@ -87,7 +87,7 @@ TEST_CASE(a_live_rail_behind_a_5v_that_is_off_has_power)
     }
     CHECK_EQ(power_lines, 1u);
     (void)svs_run_power(g_rig.ms - 3000u, &col);
-    CHECK_EQ(col, UI_C_WARN);
+    CHECK_EQ(col, UI_C_DANGER);
     p5_done();
 }
 

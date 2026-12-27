@@ -486,8 +486,7 @@ static void draw_confirm(gfx_canvas_t *c)
     gfx_draw_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_WARN));
     const int tx = a.x + 20;
     const int tw = a.w - 40;
-    gfx_text(c, tx, a.y + 16, TR(SUP_OUTPUT_IS_ON), SU_FONT_HEAD,
-             ui_theme_color(UI_C_WARN), 1);
+    (void)ui_text_on(c, tx, a.y + 16, TR(SUP_OUTPUT_IS_ON), SU_FONT_HEAD);
     (void)ui_text_wrap(c, (gfx_rect_t){ (int16_t)tx, (int16_t)(a.y + 62),
                                         (int16_t)tw, 24 },
                        ASK_PITCH, TR(SUP_ASK_WHY), SU_FONT_BODY,

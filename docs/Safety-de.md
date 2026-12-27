@@ -1159,7 +1159,7 @@ kein ARM des Moduls hält, ist SRV_SAFE und ein Fehler; Rahmen binnen
 1000ms nach dem eigenen SAFE oder Stopp des Panels sind das Modul beim
 Nachziehen und kein Fehler. Der Arm-Chip des Bands liest das Modul aus
 dessen eigenem Rahmen: `ARMED MOTOR + MODUL`, `ARMED MODUL`,
-`AM MODUL HALTEN` (gelb), `MODUL SCHIENE EIN` und `MODUL PORT EIN` (gelb,
+`AM MODUL HALTEN` (gelb), `MODUL SCHIENE EIN` und `MODUL PORT EIN` (rot,
 der Prüfstand SAFE mit eingeschalteter Leistung am Modul) und `MODUL WEG`
 beim gesetzten STOP eines Fehlers des Moduls ([Das Statusband](Screens-de.md#das-statusband)).
 

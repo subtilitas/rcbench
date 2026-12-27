@@ -42,7 +42,7 @@ Leaving SERVO NODE switches the node to SAFE. The rail and the ports stay as the
 | rail state | `RAIL OFF`, `RAIL STARTING`, `RAIL ON 6.02V` in red, `RAIL FAULT` with its reason |
 | SET, TOTAL, PORTS, VIN | the set point, the current of all channels together, the ports switched on, the voltage that feeds the node |
 | `20/s GAPS 3` | the packets a second from the node and the packets lost on this link |
-| footer | the tab, and what is live: `S1-S6 LIVE: 5 PASS, 1 BENCH` in red, `RAIL ON 6.02V, PORTS S1-S6` in amber, or `NODE: NO OUTPUT LIVE` |
+| footer | the tab, and what is live: `S1-S6 LIVE: 5 PASS, 1 BENCH` in red, `RAIL ON 6.02V, PORTS S1-S6` in red, or `NODE: NO OUTPUT LIVE` |
 | `HOLD 2s: ARM NODE`, `HOLD 2s ON THE NODE`, `DISARM` | arms the node; waits for the hold on the node; back to SAFE on the press |
 
 A value older than 300ms reads `--`.

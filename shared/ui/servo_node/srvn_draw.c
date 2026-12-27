@@ -130,9 +130,14 @@ static void draw_strip(gfx_canvas_t *c)
                  : r == SRVN_RAIL_FAULT  ? TR(SVN_ST_FAULT) : TR(SVN_ST_OFF));
     }
     const int wa = gfx_text_width(&gfx_font_10x20, a, 1);
-    sn_text(c, gfx_rect_make(x0 + 10, SN_STRIP_Y, wa + 2, SN_STRIP_H), a,
+    int x = x0 + 10;
+    if (up && r == SRVN_RAIL_ON) {
+        ui_bolt(c, x + 5, SN_STRIP_Y + SN_STRIP_H / 2, ink);
+        x += UI_BOLT_W;
+    }
+    sn_text(c, gfx_rect_make(x, SN_STRIP_Y, wa + 2, SN_STRIP_H), a,
             &gfx_font_10x20, ink, GFX_ALIGN_LEFT);
-    int x = x0 + 10 + wa + 16;
+    x += wa + 16;
     if (up && r == SRVN_RAIL_FAULT) {
         if (srvn_fault_text(v, b, sizeof(b)) > 0u) {
             field(c, &x, b, UI_DANGER);

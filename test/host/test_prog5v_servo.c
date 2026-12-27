@@ -191,33 +191,35 @@ TEST_CASE(the_5v_rudder_autos_hold_asks_is_servos_and_goes_with_the_hub)
 
 /* The hub shows no PROG 5V box: while the ports' 5V reads ON, PROG 5V ON
  * and the INA3221 channel's reading stand in the footer's middle slot in
- * the warning colour, `--V --A` without one; OFF leaves the slot empty. */
-static int hold_slot_warn_pixels(void)
+ * red behind a bolt, `--V --A` without one; OFF leaves the slot empty. */
+static int hold_slot_red_pixels(void)
 {
     const gfx_rect_t r = ui_footer_rect(UI_FOOTER_HOLD);
     int n = 0;
     for (int y = r.y; y < r.y + r.h; ++y) {
         for (int x = r.x; x < r.x + r.w; ++x) {
-            n += gfx_pixel_get(&cv, x, y) == ui_theme_color(UI_C_WARN);
+            n += gfx_pixel_get(&cv, x, y) == ui_theme_color(UI_C_DANGER);
         }
     }
     return n;
 }
 
-/* Whether the slot's warning-colour pixels are @p t's, centred in the
+/* Whether the slot's red pixels are a bolt's and @p t's, centered in the
  * 12 x 24 face. */
 static bool hold_slot_reads(const char *t)
 {
     const gfx_rect_t r = ui_footer_rect(UI_FOOTER_HOLD);
     want_fresh();
     gfx_fill_rect(&want_cv, r.x, r.y, r.w, r.h, 0u);
-    gfx_text_in(&want_cv, r, t, &gfx_font_12x24, ui_theme_color(UI_C_WARN),
-                1, GFX_ALIGN_CENTER);
-    const gfx_color_t warn = ui_theme_color(UI_C_WARN);
+    const gfx_color_t red = ui_theme_color(UI_C_DANGER);
+    const int x0 = r.x + (r.w - 16 - gfx_text_width(&gfx_font_12x24, t, 1)) / 2;
+    ui_bolt(&want_cv, x0 + 5, r.y + r.h / 2, red);
+    gfx_text(&want_cv, x0 + 16, r.y + (r.h - 24) / 2, t, &gfx_font_12x24, red,
+             1);
     for (int y = r.y; y < r.y + r.h; ++y) {
         for (int x = r.x; x < r.x + r.w; ++x) {
-            if ((gfx_pixel_get(&cv, x, y) == warn)
-                != (gfx_pixel_get(&want_cv, x, y) == warn)) {
+            if ((gfx_pixel_get(&cv, x, y) == red)
+                != (gfx_pixel_get(&want_cv, x, y) == red)) {
                 return false;
             }
         }
@@ -230,7 +232,7 @@ TEST_CASE(the_hub_names_prog_5v_on_in_its_footer)
     fresh_p5(ST_ON);
     go(SERVO_FN_HUB);
     scr->render(&cv, 0);
-    CHECK(hold_slot_warn_pixels() > 100);
+    CHECK(hold_slot_red_pixels() > 100);
     CHECK(hold_slot_reads("PROG 5V ON --V --A"));
     /* A window: its reading, repainted without a call for it. */
     prog5v_box_reading(true, 5020u, 120, 1u);
@@ -246,7 +248,7 @@ TEST_CASE(the_hub_names_prog_5v_on_in_its_footer)
     prog5v_box_publish(ST_OFF, 21u, (uint8_t)PROG5V_HELD_NONE);
     scr->tick(0.02f);
     scr->render(&cv, 0);
-    CHECK_EQ(hold_slot_warn_pixels(), 0);
+    CHECK_EQ(hold_slot_red_pixels(), 0);
 }
 
 int main(void)

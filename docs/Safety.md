@@ -1055,7 +1055,7 @@ ARMED, or a switch to it, while the pair holds no ARM of the node is
 SRV_SAFE and an error; frames within 1000ms of the panel's own SAFE or
 stop are the node catching up and no error. The band's arm chip reads the
 node from its own frame: `ARMED MOTOR + NODE`, `ARMED NODE`,
-`CONFIRM ON NODE` (amber), `NODE RAIL ON` and `NODE PORT ON` (amber, the
+`CONFIRM ON NODE` (amber), `NODE RAIL ON` and `NODE PORT ON` (red, the
 bench SAFE with the node's power on) and `NODE LOST` on the latched STOP
 of a node's error ([The status band](Screens.md#the-status-band)).
 

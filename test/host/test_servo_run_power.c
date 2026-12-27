@@ -180,7 +180,7 @@ TEST_CASE(a_supply_from_elsewhere_is_named)
         CHECK(lr_card_line(TR(SRP_IS_ON)));
         ui_color_id_t col = UI_C_TEXT;
         (void)svs_run_power(g_rig.ms - 2500u, &col);
-        CHECK_EQ(col, UI_C_WARN);
+        CHECK_EQ(col, UI_C_DANGER);
         lr.rail_mv = 2900u;
         run_ms(200u);
         CHECK(lr_card_line(TR(SRP_IS_OFF)));

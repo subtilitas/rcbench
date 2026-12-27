@@ -3042,7 +3042,7 @@ hardware.
 | footer | the tab's name; the node's live outputs; ARM or DISARM |
 
 The footer's line names what the node drives: `S1-S6 LIVE: 5 PASS, 1
-BENCH` in red while the node is ARMED, `RAIL ON 6.02V, PORTS S1-S6` in amber
+BENCH` in red while the node is ARMED, `RAIL ON 6.02V, PORTS S1-S6` in red
 while it is SAFE with the rail on, `NODE: NO OUTPUT LIVE` otherwise. A
 channel is live when the node is ARMED, its source is not OFF, and its port
 has power (a port without a switch follows the rail) or its own supply (a

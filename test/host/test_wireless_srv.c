@@ -175,7 +175,7 @@ TEST_CASE(the_word_names_what_is_live_first)
     v.f.port_on = 0x0002u;
     CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink),
                  TR(SNODE_ST_PORTS_ON));
-    CHECK(ink == UI_WARN);
+    CHECK(ink == UI_DANGER);
     v.f.flags |= RCNODE_SF_RAIL;
     CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink),
                  TR(SNODE_ST_RAIL_ON));

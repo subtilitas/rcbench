@@ -183,14 +183,15 @@ static void supply_row(const prog_session_t *ps, rdy_row_t *r)
 
 /**
  * @brief The PORT row on a servo node port: `NODE S3`, red with why CONNECT
- *        is refused there, a bolt while the session holds it.
+ *        is refused there, the amber sign while the session holds it: no
+ *        voltage comes by the port, which the supply row names.
  * @param ps the session
  * @param r  the row, its label set
  */
 static void node_port_row(const prog_session_t *ps, rdy_row_t *r)
 {
     (void)prog_node_name(r->value, sizeof(r->value));
-    r->st = (uint8_t)(ps->held ? RDY_LIVE : RDY_OK);
+    r->st = (uint8_t)(ps->held ? RDY_HELD : RDY_OK);
 }
 
 /**
@@ -312,7 +313,7 @@ bool prog_ready_row(int i, rdy_row_t *r)
             r->st = (uint8_t)RDY_IDLE;
             ready_set_why(r, TR(KP_NEED_TARGET_2));      /* NO PROG PORT */
         } else {
-            r->st = (uint8_t)(ps.held ? RDY_LIVE : RDY_OK);
+            r->st = (uint8_t)(ps.held ? RDY_HELD : RDY_OK);
             (void)ready_port_line(r->value, sizeof(r->value));
         }
         row_refused(r, ps.port_why);
@@ -400,8 +401,8 @@ void prog_ready_tap(int i)
         ++s.power_rev;
         return;
     }
-    if ((r.st == (uint8_t)RDY_OK || r.st == (uint8_t)RDY_LIVE)
-        && r.why == NULL) {
+    if ((r.st == (uint8_t)RDY_OK || r.st == (uint8_t)RDY_LIVE
+         || r.st == (uint8_t)RDY_HELD) && r.why == NULL) {
         return;
     }
     char line[128];

@@ -635,7 +635,7 @@ TEST_CASE(the_run_clock_gives_way_first)
     CHECK(!ui_band_chip_rect(&st, UI_BAND_CHIP_SUPPLY, NULL));
 }
 
-TEST_CASE(the_chip_wears_the_warning_and_the_band_key_moves_with_it)
+TEST_CASE(the_chip_is_red_and_the_band_key_moves_with_it)
 {
     const ui_band_stop_t stop = { 0 };
     ui_bench_status_t st;
@@ -654,13 +654,64 @@ TEST_CASE(the_chip_wears_the_warning_and_the_band_key_moves_with_it)
     CHECK(on != ui_band_key("X", true, &st, &stop, false,
                             UI_BAND_GUIDE_NONE));
     CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_SUPPLY, &fill, &ink));
-    CHECK_EQ(fill, ui_theme_color(UI_C_WARN));
-    CHECK_EQ(ink, ui_theme_color(UI_C_TEXT_ON_FILL));
+    /* Red words on the band's own chip ground: ARMED and STOP are the full
+     * reds. */
+    CHECK_EQ(fill, ui_theme_color(UI_C_PANEL_SUNK));
+    CHECK_EQ(ink, ui_theme_color(UI_C_DANGER));
     /* Its box says one paragraph more while the output is not known. */
     CHECK(ui_band_help_rect(&st, UI_BAND_CHIP_SUPPLY, &known));
     st.supply[0].state = BAND_SUPPLY_UNKNOWN;
+    CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_SUPPLY, &fill, &ink));
+    CHECK_EQ(fill, ui_theme_color(UI_C_WARN_FILL));      /* may be on */
     CHECK(ui_band_help_rect(&st, UI_BAND_CHIP_SUPPLY, &lost));
     CHECK(lost.h > known.h);
+}
+
+/* Voltage that is on: a red edge, a bolt and the words.  A port that is only
+ * held is the amber of SAFE PROG, with no bolt. */
+TEST_CASE(what_is_on_has_a_red_edge_and_a_bolt)
+{
+    static gfx_color_t px[1024 * UI_BAND_H];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, 1024, UI_BAND_H, 1024);
+    const struct {
+        uint8_t node;
+        uint8_t port;
+        bool supply;
+        ui_band_chip_t chip;
+        bool on;
+    } k[] = {
+        { UI_NODE_NONE, 0u, true, UI_BAND_CHIP_SUPPLY, true },
+        { UI_NODE_RAIL, 0u, false, UI_BAND_CHIP_ARMED, true },
+        { UI_NODE_PORT, 2u, false, UI_BAND_CHIP_ARMED, true },
+        { UI_NODE_NONE, 2u, false, UI_BAND_CHIP_ARMED, false },
+        { UI_NODE_NONE, 0u, false, UI_BAND_CHIP_ARMED, false },
+    };
+    const gfx_color_t red = ui_theme_color(UI_C_DANGER);
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        ui_bench_status_t st;
+        memset(&st, 0, sizeof(st));
+        st.link_up = true;
+        st.node = k[i].node;
+        st.prog_port = k[i].port;
+        if (k[i].supply) {
+            st.supply[0] = on_at(7400u, false);
+        }
+        ui_band_render(&c, "X", true, &st, NULL, false, UI_BAND_GUIDE_NONE);
+        gfx_rect_t r;
+        CHECK(ui_band_chip_rect(&st, k[i].chip, &r));
+        const int mid = r.x + r.w / 2;
+        CHECK_EQ(gfx_pixel_get(&c, mid, r.y) == red, k[i].on);
+        CHECK_EQ(gfx_pixel_get(&c, mid, r.y + r.h - 1) == red, k[i].on);
+        CHECK(gfx_pixel_get(&c, mid, r.y + 4) != red);     /* no full block */
+        int bolt = 0;
+        for (int y = r.y + r.h / 2 - 8; y <= r.y + r.h / 2 + 8; ++y) {
+            for (int x = r.x + 8; x < r.x + 22; ++x) {
+                bolt += gfx_pixel_get(&c, x, y) == red ? 1 : 0;
+            }
+        }
+        CHECK_EQ(bolt > 50, k[i].on);
+    }
 }
 
 TEST_CASE(nothing_given_is_nothing_shown)
@@ -871,7 +922,8 @@ int main(void)
     RUN(the_text_names_every_voltage_and_the_unknown);
     RUN(every_row_keeps_the_state_the_link_and_the_supply);
     RUN(the_run_clock_gives_way_first);
-    RUN(the_chip_wears_the_warning_and_the_band_key_moves_with_it);
+    RUN(the_chip_is_red_and_the_band_key_moves_with_it);
+    RUN(what_is_on_has_a_red_edge_and_a_bolt);
     RUN(nothing_given_is_nothing_shown);
     RUN(on_without_a_reading_shows_no_voltage);
     RUN(the_box_names_the_button_that_works_now);

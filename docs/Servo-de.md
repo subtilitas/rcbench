@@ -3240,7 +3240,7 @@ gemessen.
 
 Die Zeile der Fußzeile nennt, was das Modul gerade treibt:
 `S1-S6 AKTIV: 5 PASS, 1 BENCH` in Rot, solange das Modul ARMED ist,
-`SCHIENE EIN 6.02V, PORTS S1-S6` in Gelb bei SAFE mit Schiene ein, sonst
+`SCHIENE EIN 6.02V, PORTS S1-S6` in Rot bei SAFE mit Schiene ein, sonst
 `MODUL: KEIN AUSGANG AKTIV`. Ein Kanal ist aktiv, wenn das Modul ARMED
 ist, seine Quelle nicht OFF ist und sein Port Strom hat (ein Port ohne
 Schalter folgt der Schiene) oder eine eigene Versorgung (BEC). Der IOmcu

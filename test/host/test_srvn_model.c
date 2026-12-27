@@ -340,7 +340,7 @@ TEST_CASE(the_footer_line_names_live_then_the_rail_then_none)
     v.f.rail_mv = 6020u;
     v.f.port_on = 0x0007u;
     CHECK_STR_EQ(srvn_live_text(&v, b, sizeof(b), &ink), "RAIL ON 6.02V, PORTS S1-S3");
-    CHECK(ink == ui_theme_color(UI_C_WARN));
+    CHECK(ink == ui_theme_color(UI_C_DANGER));
     v.f.arm = RCNODE_SRV_ARMED;
     v.w.win.src = 1u | (1u << 2) | (2u << 4);
     CHECK_STR_EQ(srvn_live_text(&v, b, sizeof(b), &ink), "S1-S3 LIVE: 2 PASS, 1 BENCH");

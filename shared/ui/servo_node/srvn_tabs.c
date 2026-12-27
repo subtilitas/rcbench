@@ -120,6 +120,18 @@ static const char *port_word(unsigned k, gfx_color_t *ink)
 }
 
 /**
+ * @brief Whether port @p k is on: its word takes a bolt.
+ * @param k The port.
+ * @return true while it is on and has not tripped
+ */
+static bool port_on(unsigned k)
+{
+    const uint16_t bit = (uint16_t)(1u << k);
+    return srvn_up(&sn.view) && (sn.view.f.port_on & bit) != 0u
+           && (sn.view.f.tripped & bit) == 0u;
+}
+
+/**
  * @brief The column heads.
  * @param c The canvas.  @param pass PASS's, else CHANNELS'.
  */
@@ -200,7 +212,12 @@ void sn_draw_channels(gfx_canvas_t *c)
         sn_draw_src(c, gfx_rect_make(SN_SRC_X, y + 3, SN_SRC_W, h - 6), k, tap_src);
         gfx_color_t ink;
         const char *pw = port_word(k, &ink);
-        cell(c, C_PORT_X, C_PORT_W, y, h, pw, UI_FONT_LABEL, ink, GFX_ALIGN_LEFT);
+        const int in = port_on(k) ? UI_BOLT_W : 0;
+        if (in != 0) {
+            ui_bolt(c, C_PORT_X + 5, y + h / 2, ink);
+        }
+        cell(c, C_PORT_X + in, C_PORT_W - in, y, h, pw, UI_FONT_LABEL, ink,
+             GFX_ALIGN_LEFT);
         const rcnode_srv_ch_t *ch = &v->w.win.ch[k];
         const bool lost = win && (v->w.win.lost & (1u << k)) != 0u;
         char t[24];
@@ -456,6 +473,9 @@ static void port_tile(gfx_canvas_t *c, unsigned k)
     char t[24];
     snprintf(t, sizeof(t), "S%u", k + 1u);
     cell(c, r.x + 8, 40, r.y + 4, 26, t, &gfx_font_12x24, UI_TEXT, GFX_ALIGN_LEFT);
+    if (port_on(k)) {
+        ui_bolt(c, r.x + 44, r.y + 17, UI_DANGER);
+    }
     const uint8_t s = srvn_src(v, k);
     cell(c, r.x + 60, r.w - 68, r.y + 4, 26,
          s == RCNODE_SSRC_PASS ? "PASS" : s == RCNODE_SSRC_BENCH ? "BENCH"
@@ -577,6 +597,10 @@ void sn_draw_channel(gfx_canvas_t *c)
     const char *pw = port_word(k, &ink);
     cell(c, SN_X0 + SN_CV_W - 130, 120, SN_BODY_Y + 8, 40, pw, UI_FONT_LABEL, ink,
          GFX_ALIGN_RIGHT);
+    if (port_on(k)) {
+        ui_bolt(c, SN_X0 + SN_CV_W - 21 - gfx_text_width(UI_FONT_LABEL, pw, 1),
+                SN_BODY_Y + 28, ink);
+    }
     const bool lost = win && (v->w.win.lost & (1u << k)) != 0u;
     const bool hi = win && (v->w.win.have_i & (1u << k)) != 0u;
     const bool hv = win && (v->w.win.have_v & (1u << k)) != 0u;

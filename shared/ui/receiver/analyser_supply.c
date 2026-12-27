@@ -419,7 +419,7 @@ void analyser_supply_draw(gfx_canvas_t *c)
     }
     gfx_text(c, r.x, r.y + 6, analyser_supply_text(0, line, sizeof(line)),
              UI_FONT_FINE,
-             ui_theme_color(on ? UI_C_ACCENT
+             ui_theme_color(on ? UI_C_DANGER
                                : own_supply() ? UI_C_WARN : UI_C_TEXT), 1);
     gfx_text(c, r.x, r.y + 26, analyser_supply_text(1, line, sizeof(line)),
              UI_FONT_FINE, ui_theme_color(UI_C_TEXT_DIM), 1);

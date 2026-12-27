@@ -482,7 +482,8 @@ static void draw_row(gfx_canvas_t *c, int i, const rdy_row_t *r, int left)
 
 /**
  * @brief The first line: white behind a cross while something is missing,
- *        so that it reads without its colour, else in the accent.
+ *        so that it reads without its colour, red behind a bolt while
+ *        the bench is ARMED, else in the accent.
  * @param c the canvas
  * @param row the rows, ready_rows()
  * @param n how many
@@ -497,9 +498,15 @@ static void draw_head(gfx_canvas_t *c, const rdy_row_t *row, int n)
         ready_sign_draw(c, RDY_X + DOT_DX, READY_TITLE_Y + 10,
                         (uint8_t)RDY_BAD);
     }
-    gfx_text(c, missing ? RDY_X + 18 : RDY_X, READY_TITLE_Y,
+    const bool armed = h.say == (uint8_t)READY_SAY_ARMED;
+    if (armed) {
+        ready_sign_draw(c, RDY_X + DOT_DX, READY_TITLE_Y + 10,
+                        (uint8_t)RDY_LIVE);
+    }
+    gfx_text(c, missing || armed ? RDY_X + 18 : RDY_X, READY_TITLE_Y,
              ready_head_text(&h, line, sizeof(line)), SV_FONT_LABEL,
-             ui_theme_color(missing ? UI_C_TEXT : UI_C_ACCENT), 1);
+             ui_theme_color(missing ? UI_C_TEXT
+                            : armed ? UI_C_DANGER : UI_C_ACCENT), 1);
 }
 
 /* ------------------------------------------------------- the rail line */
