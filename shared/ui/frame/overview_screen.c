@@ -443,6 +443,10 @@ static void cancel(void)
     overview_invalidate();
 }
 
+/** @brief On the way out, the tile under a finger is let go: the finger lifts
+ *         on the next screen, and this one never hears of it. */
+static void leave(void) { ui_press_drop(&s.press); }
+
 /* ---------------------------------------------------------- the guide */
 
 /*
@@ -554,7 +558,7 @@ static const ui_screen_t k_screen = {
     .covered = ui_screen_not_covered,
     .reset  = reset,
     .enter  = NULL,
-    .leave  = NULL,
+    .leave  = leave,
     .tick   = tick,
     .event  = event,
     .cancel = cancel,

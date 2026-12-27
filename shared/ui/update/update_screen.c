@@ -275,6 +275,14 @@ static void u_cancel(void)
     ui_cache_forget(&u.drawn);
 }
 
+/** @brief On the way out, a press ends without acting: INSTALL ANYWAY's hold
+ *         needs a finger that is on this screen. */
+static void u_leave(void)
+{
+    ui_press_drop(&u.press);
+    ui_hold_reset(&u.hold);
+}
+
 /**
  * @brief One line of @p t in @p f from (U_X, @p y), as wide as the column.
  * @param c   Canvas, the whole panel.
@@ -409,7 +417,7 @@ static const ui_screen_t k_update = {
     .title  = "PANEL UPDATE",
     .reset  = u_reset,
     .enter  = NULL,
-    .leave  = NULL,
+    .leave  = u_leave,
     .tick   = u_tick,
     .event  = u_event,
     .cancel = u_cancel,

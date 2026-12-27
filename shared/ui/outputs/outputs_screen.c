@@ -488,6 +488,7 @@ static void leave(void)
 {
     s.open = false;
     drop_clear_hold();
+    ui_press_drop(&s.press);
     outputs_port_cancel();
     pin_take_close();
     rx_pick_close();
