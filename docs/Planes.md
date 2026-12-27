@@ -250,7 +250,7 @@ A cyan ring and a cyan surface mark the position chosen.
 | `+`, grey ring | no servo |
 | `--`, cyan ring | a servo, no port |
 | `P2` or `S4`, filled cyan | a servo and its port |
-| green, amber, red | the result the file holds for it: passed or free, binds, failed |
+| green with a check, amber with a triangle, red with a cross | the result the file holds for it: passed or free, binds, failed |
 
 The card on the right belongs to the chosen position:
 

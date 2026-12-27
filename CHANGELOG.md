@@ -28,6 +28,8 @@ history is in git.
   Each hold is as long as before.
 - LEAVE is neutral, not red: it gives a port back and makes nothing safe. ZERO on RUDDER is neutral, not green: it takes
   the present angle as zero and moves nothing.
+- A result of a plane has a sign beside its color, on the drawing, in the END's list and in SUMMARY: a check for passed, a
+  triangle for binds or open, a cross for failed, a dash for skipped.
 - The chosen part of a plane is cyan, not amber.
 - After a STOP the key stands in a light frame (dark in the light theme) in place of the yellow one: red on yellow marks a
   hardware emergency stop.

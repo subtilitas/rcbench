@@ -13,6 +13,7 @@
 #include "../../shared/ui/plane/plane_int.h"
 
 #include "port_view.h"
+#include "../../shared/ui/servo_run/ready_sign.h"
 #include "scan_flow.h"
 #include "servo_active.h"
 #include "servo_screen.h"
@@ -48,6 +49,36 @@ static gfx_color_t dot_fill(plane_key_t key)
     const gfx_rect_t r = plane_screen_part(PLANE_C_DOT, (int)key);
     const int x = r.x + r.w / 2, y = UI_BAND_H + r.y + r.h / 2 + 16;
     return g_fb[(size_t)y * UI_PANEL_W + (size_t)x];
+}
+
+/* The sign on a dot's upper right edge, an rdy_state_t; -1 for none: drawn
+ * by itself on the same ground and compared, so its shape counts. */
+static int dot_sign(plane_key_t key)
+{
+    enum { S = 2 * READY_SIGN_R + 1 };
+    static const uint8_t k_st[] = { RDY_OK, RDY_BAD, RDY_WARN };
+    const gfx_rect_t r = plane_screen_part(PLANE_C_DOT, (int)key);
+    const int in = PLANE_ART_DOT * 3 / 4;
+    const int x = r.x + r.w / 2 + in - READY_SIGN_R;
+    const int y = UI_BAND_H + r.y + r.h / 2 - in - READY_SIGN_R;
+    for (size_t i = 0u; i < sizeof(k_st); ++i) {
+        gfx_color_t ref[S * S];
+        gfx_canvas_t c;
+        gfx_canvas_init(&c, ref, S, S, S);
+        gfx_clear(&c, UI_PANEL_SUNK);
+        ready_sign_draw(&c, READY_SIGN_R, READY_SIGN_R, k_st[i]);
+        bool same = true;
+        for (int p = 0; p < S * S; ++p) {
+            const int dx = p % S - READY_SIGN_R, dy = p / S - READY_SIGN_R;
+            same = same && (dx * dx + dy * dy > 81         /* the ground's rim */
+                            || ref[p] == g_fb[(size_t)(y + p / S) * UI_PANEL_W
+                                              + (size_t)(x + p % S)]);
+        }
+        if (same) {
+            return k_st[i];
+        }
+    }
+    return -1;
 }
 
 /* The guide's pages of every page: each names a control and fits its dock;
@@ -778,6 +809,11 @@ TEST_CASE(the_dots_show_what_a_position_has)
     CHECK_EQ(dot_fill(PLANE_K_FLAP_L1), UI_OK);
     CHECK_EQ(dot_fill(PLANE_K_FLAP_R1), UI_DANGER);
     CHECK(dot_fill(PLANE_K_RUDDER_1) != UI_ACCENT);     /* no servo */
+    /* A result has its sign on the dot's edge too: a check, a cross; a dot
+     * without a result has none. */
+    CHECK_EQ(dot_sign(PLANE_K_FLAP_L1), (int)RDY_OK);
+    CHECK_EQ(dot_sign(PLANE_K_FLAP_R1), (int)RDY_BAD);
+    CHECK_EQ(dot_sign(PLANE_K_AILERON_R1), -1);
     /* TYPE starts from the id that is there. */
     tap(PLANE_C_DOT, PLANE_K_FLAP_L1);
     tap(PLANE_C_TYPE_ID, 0);

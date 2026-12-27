@@ -386,11 +386,18 @@ const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n);
 
 /* --------------------------------------------------- plane_batch_draw.c */
 
-/** @brief The colour of a position's result, for its dot and its word.
+/** @brief The colour of a position's result, for its sign and its word.
  *  @param state A plane_state_t.
  *  @param ink   Receives it.
  *  @return false for one without a result. */
 bool pl_state_ink(uint8_t state, gfx_color_t *ink);
+/** @brief A result's sign as on the READY card, so it reads without its
+ *         colour: a check, a cross on a disc, a triangle, else a dash.
+ *  @param c   The canvas.
+ *  @param cx  Its center.
+ *  @param cy  Its center.
+ *  @param ink The colour of the result's word, which names the sign. */
+void pl_state_sign(gfx_canvas_t *c, int cx, int cy, gfx_color_t ink);
 /** @brief The plane, its surfaces and its dots, without labels.
  *  @param c The canvas.  @param box Where; scaled to fit, centered. */
 void pl_draw_small(gfx_canvas_t *c, gfx_rect_t box);

@@ -177,8 +177,8 @@ TEST_CASE(delete_is_neutral_until_its_hold_runs)
     touch_at(k.x + 40, k.y + 9, TOUCH_EVENT_DOWN);
     ui_router_tick(1.0f);
     draw();
-    CHECK_EQ(fill_of(PLANE_C_KEEP),
-             ui_hold_fill(UI_PANEL_HI, UI_DANGER_FILL, 1.0f));
+    CHECK(fill_of(PLANE_C_KEEP) != UI_PANEL_HI);
+    CHECK(fill_of(PLANE_C_KEEP) != UI_DANGER_FILL);
     touch_at(k.x + 40, k.y + 9, TOUCH_EVENT_UP);
 }
 

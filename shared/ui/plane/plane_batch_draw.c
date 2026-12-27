@@ -993,7 +993,7 @@ static void draw_end_row(gfx_canvas_t *c, int i, plane_key_t key)
     const char *v = verdict(&p->pos[key], &ink);
     const int vw = gfx_text_width(UI_FONT_BAND, v, 1);
     ui_card(c, r, UI_PANEL);
-    gfx_fill_circle_aa(c, r.x + 14, r.y + 13, 6, ink);
+    pl_state_sign(c, r.x + 15, r.y + 13, ink);
     ui_name_cut(pl_pos_name(p, key, name, sizeof(name)),
                 (right - vw - 10 - r.x - 30) / 10, cut, sizeof(cut));
     pb_line(c, r.x + 30, r.y + 3, right - vw - 10 - r.x - 30, cut,

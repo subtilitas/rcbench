@@ -13,6 +13,7 @@
 
 #include "plane_art.h"
 #include "plane_batch_int.h"
+#include "ready_sign.h"
 #include "scanner_pane.h"
 #include "ui_theme.h"
 #include "ui_wrap.h"
@@ -68,6 +69,14 @@ bool pl_state_ink(uint8_t state, gfx_color_t *ink)
     }
 }
 
+void pl_state_sign(gfx_canvas_t *c, int cx, int cy, gfx_color_t ink)
+{
+    ready_sign_draw(c, cx, cy, (uint8_t)(ink == UI_OK       ? RDY_OK
+                                         : ink == UI_DANGER ? RDY_BAD
+                                         : ink == UI_WARN   ? RDY_WARN
+                                                            : RDY_IDLE));
+}
+
 /**
  * @brief The face of a dot's text: the largest that fits across it.
  * @param text   the text
@@ -86,8 +95,13 @@ static const gfx_font_t *dot_face(const char *text, int radius)
     return NULL;
 }
 
+/** @brief The smallest dot with a result's sign on its edge, px of radius;
+ *         a smaller one is the sign alone. */
+#define DOT_SIGN_MIN 14
+
 /**
- * @brief A position's dot at @p x, @p y: its result where it has one; else
+ * @brief A position's dot at @p x, @p y: its result's colour and sign
+ *        where it has one; else
  *        filled with a servo and a port, a ring with "--" with a servo only,
  *        a faint ring with "+" while it has none.  In a batch the port is
  *        the one the servo is plugged in at now.  The chosen one stands in a
@@ -117,8 +131,15 @@ static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key, int x,
     }
     gfx_color_t fill = ready ? UI_ACCENT : UI_PANEL;
     gfx_color_t ring = (servo && !out) ? UI_ACCENT : UI_TEXT_FAINT;
-    if (pl_state_ink(pos->state, &fill)) {
+    const bool result = pl_state_ink(pos->state, &fill);
+    if (result) {
         ring = fill;
+        if (radius < DOT_SIGN_MIN) {
+            /* No room beside its port: the sign stands for the dot. */
+            gfx_fill_circle_aa(c, x, y, READY_SIGN_R + 3, UI_PANEL_SUNK);
+            pl_state_sign(c, x, y, fill);
+            return;
+        }
     }
     gfx_fill_circle_aa(c, x, y, radius, ring);
     if (fill != ring) {
@@ -136,6 +157,12 @@ static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key, int x,
                 face,
                 out ? UI_TEXT_DIM
                 : ui_fill_ink(fill), 1, GFX_ALIGN_CENTER);
+    if (result) {
+        /* The sign on the dot's upper right edge, clear of its port. */
+        const int in = radius * 3 / 4;
+        gfx_fill_circle_aa(c, x + in, y - in, READY_SIGN_R + 3, UI_PANEL_SUNK);
+        pl_state_sign(c, x + in, y - in, fill);
+    }
 }
 
 void pl_draw_small(gfx_canvas_t *c, gfx_rect_t box)

@@ -260,7 +260,7 @@ Ein Ring und ein Ruder in Cyan zeigen die gewählte Position.
 | `+`, grauer Ring | kein Servo |
 | `--`, blauer Ring | ein Servo, kein Port |
 | `P2` oder `S4`, blau gefüllt | ein Servo und sein Port |
-| grün, gelb, rot | das Ergebnis in der Datei: bestanden oder frei, blockiert, nicht bestanden |
+| grün mit Haken, gelb mit Dreieck, rot mit Kreuz | das Ergebnis in der Datei: bestanden oder frei, blockiert, nicht bestanden |
 
 Die Karte rechts gehört zur gewählten Position:
 
