@@ -114,42 +114,6 @@ TEST_CASE(a_non_finite_sample_cannot_poison_the_plot)
     CHECK(p.scale[0] > 0.0f);
 }
 
-/* A plot's line is 2px, flat or steep; the focused one's width is 3px. */
-TEST_CASE(a_plots_line_is_two_pixels_wide)
-{
-    canvas();
-    static const int w[] = { UI_PLOT_LINE_W, UI_PLOT_FOCUS_W };
-    for (int k = 0; k < 2; ++k) {
-        gfx_fill_rect(&cv, 0, 0, 200, 200, 0);
-        ui_plot_line(&cv, 10, 40, 60, 40, w[k], 0x1234);
-        ui_plot_line(&cv, 100, 20, 100, 90, w[k], 0x1234);
-        int flat = 0, steep = 0;
-        for (int i = 0; i < 200; ++i) {
-            flat += gfx_pixel_get(&cv, 30, i) == 0x1234;
-            steep += gfx_pixel_get(&cv, i, 60) == 0x1234;
-        }
-        CHECK_EQ(flat, w[k]);
-        CHECK_EQ(steep, w[k]);
-    }
-    /* The live plot: a steady line. */
-    ui_plot_t p;
-    ui_plot_init(&p, k_series, 1, 24.0f);
-    p.series[0].color = 0x1234;
-    for (int i = 0; i < 100; ++i) {
-        const float v[1] = { 10.0f };
-        ui_plot_push(&p, v);
-    }
-    ui_plot_update_scales(&p, 400);
-    const gfx_rect_t body = { 40, 10, 400, 180 };
-    gfx_fill_rect(&cv, 0, 0, 600, 200, 0);
-    ui_plot_render(&p, &cv, body);
-    int n = 0;
-    for (int y = 0; y < 200; ++y) {
-        n += gfx_pixel_get(&cv, body.x + body.w - 20, y) == 0x1234;
-    }
-    CHECK_EQ(n, UI_PLOT_LINE_W);
-}
-
 TEST_CASE(a_gap_breaks_the_trace_and_draws_nothing_at_zero)
 {
     /* A steady 10V with gaps: nothing of the series' colour on the zero
@@ -1334,7 +1298,6 @@ int main(void)
     RUN(the_scale_ladder_has_its_fine_steps);
     RUN(the_ring_holds_its_history_and_wraps);
     RUN(a_non_finite_sample_cannot_poison_the_plot);
-    RUN(a_plots_line_is_two_pixels_wide);
     RUN(a_gap_breaks_the_trace_and_draws_nothing_at_zero);
     RUN(a_stopped_plot_does_not_advance);
     RUN(a_stopped_plot_keeps_its_scales);

@@ -3,7 +3,8 @@
  * @brief The shapes of the panel's screens (ui_shapes.c): a card has its top
  *        left and its bottom right corner cut, a key four round ones, a
  *        neutral key an edge in the light theme, a choice of a few one raised
- *        part and no cyan face, and the marks stay clear of the corners.
+ *        part and no cyan face, a plot's line its width, and the marks stay
+ *        clear of the corners.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -14,6 +15,7 @@
 #include "ui_text.h"
 #include "gfx.h"
 #include "ui_layout.h"
+#include "ui_plot.h"
 #include "ui_shapes.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -288,6 +290,36 @@ TEST_CASE(a_keys_word_grows_where_it_fits)
     CHECK(ui_key_text_face("RAIL OFF", k, UI_FONT_BODY) == UI_FONT_BODY);
 }
 
+/** @brief A plot's line colour in the cases. */
+#define TRACE 0x1234u
+
+/* A plot's line is 2px, flat or steep; the focused one's width is 3px. */
+TEST_CASE(a_plots_line_is_two_pixels_wide)
+{
+    static const int w[] = { UI_PLOT_LINE_W, UI_PLOT_FOCUS_W };
+    for (int k = 0; k < 2; ++k) {
+        fresh(UI_THEME_DARK);
+        ui_plot_line(&cv, 10, 40, 60, 40, w[k], TRACE);
+        ui_plot_line(&cv, 100, 10, 100, 70, w[k], TRACE);
+        CHECK_EQ(count(gfx_rect_make(30, 0, 1, H), TRACE), w[k]);
+        CHECK_EQ(count(gfx_rect_make(80, 50, W - 80, 1), TRACE), w[k]);
+    }
+    /* The live plot: a steady line. */
+    static const ui_plot_series_t k_series[] = {
+        { "VOLT", "V", TRACE, 2, 5.0f, 0 },
+    };
+    static ui_plot_t p;
+    ui_plot_init(&p, k_series, 1, 24.0f);
+    for (int i = 0; i < 100; ++i) {
+        const float v[1] = { 10.0f };
+        ui_plot_push(&p, v);
+    }
+    ui_plot_update_scales(&p, W);
+    fresh(UI_THEME_DARK);
+    ui_plot_render(&p, &cv, gfx_rect_make(0, 0, W, H));
+    CHECK_EQ(count(gfx_rect_make(W - 20, 0, 1, H), TRACE), UI_PLOT_LINE_W);
+}
+
 TEST_CASE(a_tick_box_and_a_scroll_bar_draw_in_their_box)
 {
     const gfx_rect_t b = { 40, 20, 24, 24 };
@@ -347,6 +379,7 @@ int main(void)
     RUN(the_parts_of_a_choice_leave_no_dead_strip);
     RUN(a_changed_value_has_a_cyan_star);
     RUN(a_keys_word_grows_where_it_fits);
+    RUN(a_plots_line_is_two_pixels_wide);
     RUN(a_tick_box_and_a_scroll_bar_draw_in_their_box);
     RUN(the_bolt_goes_with_its_word_and_the_word_stays_where_both_do_not_fit);
     return test_summary("shapes");
