@@ -563,9 +563,9 @@ static void page_leave(const nb_t *s, const nb_live_t *l, nui_page_t *p)
 }
 
 /** @brief BATTERY, the 1.69 alone: the cell in mV as read over the last
- *  200ms, its charge, and the charger's limit on the cell's size.  The
- *  board has no pin that tells of USB, so the page reads the same with and
- *  without it.  @param l the readings @param p the page */
+ *  200ms, and under it the line "CHARGE OVER USB-C".  The board has no pin
+ *  that tells of USB, so the page reads the same with and without it.
+ *  @param l the readings @param p the page */
 static void page_batt(const nb_live_t *l, nui_page_t *p)
 {
     const nui_frame_t *f = nui_frame(p->geo);
@@ -589,13 +589,8 @@ static void page_batt(const nb_live_t *l, nui_page_t *p)
         snprintf(it->val, sizeof it->val, "%u", (unsigned)l->cell_mv);
         it->ink = l->cell_mv < NCORE_BAT_LOW_MV ? UI_C_WARN : UI_C_VOLT;
     }
-    static const dial_text_id_t k_line[3] = {
-        DIAL_N_CHARGE_1, DIAL_N_CHARGE_2, DIAL_N_CHARGE_3,
-    };
-    for (int i = 0; i < 3; ++i) {
-        nui_line(p, f->body_y + BATT_CARD_H + 5 + i * 17, LINE_H,
-                 nb_tx(lang, k_line[i]), NUI_FONT_8, UI_C_WARN);
-    }
+    nui_line(p, f->body_y + BATT_CARD_H + 22, LINE_H,
+             nb_tx(lang, DIAL_N_CHARGE_USB), NUI_FONT_8, UI_C_TEXT_DIM);
     nui_strip(p, NULL, 0u);
 }
 
@@ -721,15 +716,8 @@ void nb_page_power(const nb_t *s, const nb_live_t *l,
         nui_line(p, mid - 24, 30, v, NUI_FONT_N24, UI_C_TEXT);
         nui_line(p, mid + 14, LINE_H, nb_tx(lang, DIAL_N_SWITCHING_OFF),
                  NUI_FONT_8, UI_C_TEXT_DIM);
-        /* A board whose charger is too strong for a small cell never asks
-         * for USB: it names the limit, in the warning's color. */
-        if (l->usb_any_cell) {
-            nui_line(p, mid + 40, 14, nb_tx(lang, DIAL_N_CHARGE_USB),
-                     NUI_FONT_6, UI_C_TEXT_FAINT);
-        } else {
-            nui_line(p, mid + 40, 14, nb_tx(lang, DIAL_N_CELL_NOT_USB),
-                     NUI_FONT_6, UI_C_WARN);
-        }
+        nui_line(p, mid + 40, 14, nb_tx(lang, DIAL_N_CHARGE_USB),
+                 NUI_FONT_6, UI_C_TEXT_FAINT);
         return;
     }
     if (o->msg == NCORE_LM_ON_USB) {

@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- The 1.69 node charges its cell over USB-C: SETUP > BATTERY and the face at the cell's end read CHARGE OVER USB-C, and
+  the texts against a small cell on USB are gone. Three boards charge with an estimated 350mA at most
+  ([The charger](docs/Nodes-ws169.md#the-charger)).
 - Developers: the weekly mutation run fails on a survivor in `shared/safety` that `test/mutation_accepted.toml` does not
   list, and names the new ones in `shared/outputs`. It has 12 shards in place of 6, so every mutant of `shared/safety`
   runs each week: at the measured 84s a mutant 6 shards left 105 of them. The part of `shared/outputs` starts a tenth
@@ -424,6 +427,14 @@ history is in git.
   stays in sight. They covered the middle of the drawing, or all of it. SELECT turns pages of 6 rows.
 - LOGS: the chips of a comparison and the heads of TABLE show what tells the files apart: DUT NAME with RUN NOTE, the
   note, the servo's id, or the file's name. Runs of one servo all read `SERVO`.
+- Docs, web help, flasher and configurator: the cell of the 1.69 node, type 702030 (380mAh), stays in the node and
+  charges over the USB-C socket. The configurator lists this cell for the node in both roles. The charger section states
+  the currents by source: 324mA measured at the USB input with the cell at 4.062V, about 0.26A into the cell calculated
+  from that, 350mA at most estimated from three boards. The schematic states 2A; the board's inductor is too small for
+  that ([The charger](docs/Nodes-ws169.md#the-charger)). The node's SETUP > BATTERY page and its BATTERY EMPTY popup
+  name no charger limit: the page shows the cell in mV with the line CHARGE OVER USB-C under it, and the popup ends on
+  the same line.
+  that ([The charger](docs/Nodes-ws169.md#the-charger)).
 - Angle node, German: the hinge hint reads `SCHARNIER WAAGERECHT LEGEN`, an instruction as in English; the old text
   read as a statement.
 - Log viewer: a folder opened after another one stays on the page when the older one's `plane.ren` is read late.
