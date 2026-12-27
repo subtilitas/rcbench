@@ -748,7 +748,7 @@ Bedienelemente zum Anhalten des Prüfstands enden darüber.
   einer Halte-Taste](#halte-tasten) erscheint dagegen 4s lang in
   Bernsteinfarbe und weicht einem Alarm.
 - Dass etwas Verlangtes geklappt hat, steht 4s lang in Grün
-  (`UI_C_OK_BAND`) mit dunkler Schrift: ein [gespeichertes
+  (`UI_C_OK`) mit der Schriftfarbe einer Füllung: ein [gespeichertes
   Modell](Planes-de.md#speichern), ein SCANNEN auf MODELL, das jeder Position
   ihr Servo gegeben hat, ein umbenanntes Log, ein aufgenommener oder
   gespeicherter Screenshot, der kalibrierte Beschleunigungssensor des IMU, die

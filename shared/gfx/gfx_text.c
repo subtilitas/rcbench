@@ -359,7 +359,7 @@ int gfx_text(gfx_canvas_t *c, int x, int y, const char *s,
     }
 #ifdef GFX_TEXT_TRACE
     gfx_trace_text(c, x, y, gfx_text_width(font, s, scale),
-                   gfx_text_height(font, scale), s, NULL);
+                   gfx_text_height(font, scale), s, NULL, fg);
 #endif
     if (s_watch != NULL && c != NULL) {
         watch_text(c, x, y, s, font, scale, NULL);
@@ -391,7 +391,7 @@ void gfx_text_in(gfx_canvas_t *c, gfx_rect_t box, const char *s,
     int y = box.y + (box.h - th) / 2;
 
 #ifdef GFX_TEXT_TRACE
-    gfx_trace_text(c, x, y, tw, th, s, &box);
+    gfx_trace_text(c, x, y, tw, th, s, &box, fg);
 #endif
     if (s_watch != NULL) {
         watch_text(c, x, y, s, font, scale, &box);

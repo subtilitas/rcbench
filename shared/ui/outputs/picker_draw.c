@@ -229,7 +229,7 @@ static void draw_key(gfx_canvas_t *c, int i, bool asked)
     gfx_color_t face, ink, edge;
     if (grey) {
         face = GFX_RGB(52, 55, 62);
-        ink  = GFX_RGB(132, 136, 144);
+        ink  = GFX_RGB(154, 158, 166);
         edge = GFX_RGB(78, 82, 90);
     } else if (on) {
         face = UI_ACCENT;

@@ -6,6 +6,19 @@ history is in git.
 
 ## Unreleased
 
+- The light theme reads in sunshine: its own dark cyan, green, amber and red for words, signs and lines, white ink on
+  coloured buttons, 7:1 for text, labels and notes. Cyan words on white had 2:1.
+- Words on red are dark in the dark theme (5.4:1 in place of 3.5:1) and white in the light one.
+- A reading has one color on the panel, the dials and the nodes: volts yellow, amperes pink, watts blue, rpm leaf green,
+  temperatures copper, angle, pulse and throttle cyan. LOGS colors a line by its quantity and not by its place, dashes a
+  position among readings, and gives the files of a comparison four colors of their own.
+- Everything that is on is red with a bolt: the band's supply chip and NODE RAIL ON as a red outline, the READY card's
+  sign and its word, PROG 5V on SERVO's hub, the servo node's rail and ports. A port that a programmer holds without
+  voltage has the amber triangle in the READY card, not the bolt.
+- The name of a programming port is plain text. Amber stays for a port whose pulse is off.
+- SAVE, CREATE, CONTINUE and BIND are cyan: they switch nothing on. Green belongs to outputs.
+- Peaks and notes are brighter (at least 4.5:1); the old grey-blue stays for keys that take no press.
+- The chosen part of a plane is cyan, not amber.
 - STOP on the IOMCU screen stops a capture under a finger that holds another control too. It was ignored until that
   finger lifted.
 - A second finger on the menu or on OUTPUTS leaves the first one's press alone. On OUTPUTS it ended the hold of UNBIND ALL
@@ -18,6 +31,8 @@ history is in git.
   too; it stored nothing before.
 - The log viewer and the inlay creator show the "ok" color as the web flasher does: `#14532d` in the light theme (9.1:1
   on the surface in place of 5.5:1) and `#9be3b4` in the dark theme (11.5:1 in place of 9.4:1).
+- Developers: `tools/check_palette.py` holds the contrast of every ink of both themes and finds a color written in a
+  screen, `tools/ui_contrast.py` measures every word of every view.
 - Developers: `web/shared/` holds the color tokens, the header with its language switch, the card, the notes, the rules
   of the links to the other pages (`tools/web_nav.py` writes `nav.css`), the language code and the size check of the four
   web apps ([web/shared/README.md](web/shared/README.md)). Each app imports it and its build stays self-contained.

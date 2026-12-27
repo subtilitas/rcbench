@@ -698,7 +698,7 @@ end above it.
   same text, starts the 30s again. A notice, the [hint of a hold
   button](#hold-buttons), shows in amber for 4s and gives way to an alert.
 - The word that something asked for has worked shows in green
-  (`UI_C_OK_BAND`) with dark text for 4s: a [plane saved](Planes.md#saving), a
+  (`UI_C_OK`) with the ink of a fill for 4s: a [plane saved](Planes.md#saving), a
   SCAN on PLANE that has given every position its servo, a log renamed, a
   screenshot taken or saved, the IMU's accelerometer calibrated, a release's
   printer files written with none failed or refused, the servo node bonded. An
