@@ -13,6 +13,7 @@
 #include "link_pages_rx.h"
 #include "outputs_screen.h"
 #include "rx_pick.h"
+#include "settings.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
@@ -34,6 +35,7 @@ static struct {
     int      press; /**< the bank channel pressed, ON_OPEN, NO_CH        */
     int      open;  /**< the bank channel of the open list, NO_CH        */
     uint32_t rev;   /**< the list's and the map's changes at the last tick */
+    uint32_t look;  /**< settings_look() at the last tick */
     bind_read_t read; /**< the reading's state then                      */
     outs_t   outs;  /**< the outputs shown then                          */
 } m = { .press = NO_CH, .open = NO_CH }; /**< The tab's state. */
@@ -184,6 +186,18 @@ void analyser_map_cancel(void)
     rx_pick_cancel();
 }
 
+/**
+ * @brief The settings RECEIVER shows, as one number: the port, the bus and
+ *        the S.BUS scale, whoever set them.
+ * @return the number
+ */
+static uint32_t settings_look(void)
+{
+    return ((uint32_t)settings_get_int(SET_RX_PORT) << 16)
+           ^ ((uint32_t)settings_get_int(SET_RX_BUS) << 8)
+           ^ (uint32_t)settings_get_int(SET_SBUS_IN_SCALE);
+}
+
 bool analyser_map_tick(float dt_s)
 {
     rx_pick_tick(dt_s);
@@ -200,10 +214,12 @@ bool analyser_map_tick(float dt_s)
     const uint32_t rev = rx_pick_revision() + rxp_map_revision();
     const outs_t o = outs();
     const bind_read_t read = outputs_screen_read_state();
-    const bool moved = rev != m.rev || read != m.read
+    const uint32_t look = settings_look();
+    const bool moved = rev != m.rev || look != m.look || read != m.read
                        || !same_outs(&o, &m.outs);
 
     m.rev = rev;
+    m.look = look;
     m.read = read;
     m.outs = o;
     return moved;

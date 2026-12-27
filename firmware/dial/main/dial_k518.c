@@ -104,21 +104,27 @@ static bool lines_high(void)
 
 void dial_power_off(void)
 {
-    const uint64_t lines = (1ULL << DIAL_PIN_ENC_CW)
-                           | (1ULL << DIAL_PIN_ENC_CCW);
+    static const uint8_t k_pin[DK518_LINES] = {
+        [DK518_LINE_CCW] = DIAL_PIN_ENC_CCW, [DK518_LINE_CW] = DIAL_PIN_ENC_CW,
+    };
     ESP_LOGI(TAG, "soft OFF: deep sleep, a turn wakes the K518");
-    if (!lines_high()) {
-        ESP_LOGW(TAG, "an encoder line stays low: the K518 may wake at once");
-    }
+    (void)lines_high();
     dial_k518_io_sleep();
     dial_k518_lcd_sleep();
-    rtc_gpio_pullup_en(DIAL_PIN_ENC_CW);
-    rtc_gpio_pulldown_dis(DIAL_PIN_ENC_CW);
-    rtc_gpio_pullup_en(DIAL_PIN_ENC_CCW);
-    rtc_gpio_pulldown_dis(DIAL_PIN_ENC_CCW);
+    const uint8_t wake = dk518_enc_wake(
+        (uint8_t)((gpio_get_level(DIAL_PIN_ENC_CW) != 0 ? 2u : 0u)
+                  | (gpio_get_level(DIAL_PIN_ENC_CCW) != 0 ? 1u : 0u)));
+    uint64_t lines = 0u;
+    for (unsigned i = 0u; i < DK518_LINES; ++i) {
+        rtc_gpio_pullup_en(k_pin[i]);
+        rtc_gpio_pulldown_dis(k_pin[i]);
+        lines |= ((wake >> i) & 1u) != 0u ? 1ULL << k_pin[i] : 0u;
+    }
     esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
-    if (esp_sleep_enable_ext1_wakeup_io(lines, ESP_EXT1_WAKEUP_ANY_LOW)
-        != ESP_OK) {
+    if (wake == 0u) {
+        ESP_LOGW(TAG, "both encoder lines are low: the slide switch wakes it");
+    } else if (esp_sleep_enable_ext1_wakeup_io(lines, ESP_EXT1_WAKEUP_ANY_LOW)
+               != ESP_OK) {
         ESP_LOGE(TAG, "no wake on the encoder: the slide switch wakes it");
     }
     esp_deep_sleep_start();

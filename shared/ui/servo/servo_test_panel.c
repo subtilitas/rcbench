@@ -894,7 +894,21 @@ uint32_t test_signature(void)
     for (size_t k = 0; k < sizeof(f) / sizeof(f[0]); ++k) {
         h = (h ^ f[k]) * 16777619u;
     }
-    return h;
+    /* The card's steps and length, its Stall threshold's note and CAPS:
+     * settings and the supply's limits, whoever changed them. */
+    char line[2][96] = { "", "" };
+    servo_test_cfg_t tc;
+    test_cfg(&tc);
+    servo_screen_test_summary(line[0], sizeof(line[0]));
+    (void)servo_test_stall_note(&tc, line[1], sizeof(line[1]));
+    for (size_t k = 0; k < 2u; ++k) {
+        for (const char *p = line[k]; *p != '\0'; ++p) {
+            h = (h ^ (uint8_t)*p) * 16777619u;
+        }
+    }
+    const supply_caps_t caps = supply_screen_caps();
+    h = (h ^ (uint32_t)lroundf(caps.v_max * 1000.0f)) * 16777619u;
+    return (h ^ (uint32_t)lroundf(caps.i_max * 1000.0f)) * 16777619u;
 }
 
 /*

@@ -191,6 +191,10 @@ Bildschirmtaste.
 | 5.000ms und 10.000ms gehalten | die Warnung zum Ausschalten und das Vergessen, wie beim M5 ([Ausschalten](#ausschalten)) |
 | vor 1.000ms über 20px bewegt | das Halten beginnt am neuen Punkt von vorn: 1.000ms ruhig dort geben einmal HOLD; kein PRESS, TAP, keine Warnung, kein Vergessen und keine Antwort auf ein Update |
 
+Auf MOTOR & ESC geht PRESS schon beim Berühren hinaus, nicht beim Abheben:
+Weder eine Bewegung noch eine verlorene Berührung nimmt seine 0% zurück
+([Sicherheit](#sicherheit)).
+
 HOLD schaltet auf MOTOR & ESC und SERVO LIVE auf SAFE; das tut also auch
 eine Hand, die bei ARMED 1s ruhig auf dem Glas liegt. EVENT trägt den
 Berührungspunkt von 0-359 auf 0-239 skaliert. Die Update-Frage lautet
@@ -219,7 +223,7 @@ Ein fehlgeschlagenes I2C-Lesen (Inter-Integrated Circuit) des Glases, oder
 eines mit einer Fingerzahl, die der Baustein nie sendet, behält den letzten
 Zustand: Es beendet keine Berührung und zählt nie als
 leeres Glas. Das 5. fehlgeschlagene Lesen in Folge (100ms) bricht die
-laufende Berührung ab, ohne PRESS, TAP oder Antwort auf die Frage. Ein
+laufende Berührung ab: Ihr Abheben gibt kein PRESS, kein TAP und keine Antwort auf die Frage. Ein
 Finger, der danach gelesen wird, bevor das Glas leer war, kann die ganze
 Zeit dort gelegen haben: 1.000ms ruhig ab da geben einmal HOLD, ein
 Abheben gibt nichts.
@@ -249,10 +253,14 @@ LRA (Bibliothek 6):
 | Ereignis | Effekt |
 | --- | --- |
 | eine Rastung | "Sharp Tick 3" (26) |
-| PRESS | "Sharp Click 100%" (4) |
+| eine Berührung, sobald der Finger das erste Mal gelesen ist, einmal | "Sharp Click 100%" (4) |
 | HOLD, ein angenommenes Update | "Strong Click 100%" (1) |
 | die 5s-Warnung | "Buzz 1" mit 100% (47) |
 | das Vergessen | "Double Click 100%" (10), zweimal |
+
+Das Abheben spielt nichts. Eine Berührung, die für nichts zählt, spielt
+nichts: eine von vor der Frage des Updates, eine während das Image ankommt
+und jede, solange der Touch-Controller schweigt.
 
 SOUND aus stoppt nur das Ticken der Rastung. Antwortet kein DRV2605 auf
 0x5A, geht GPIO38 auf high (der Enable der V1.0-Boards) und es folgt ein
@@ -266,10 +274,14 @@ im Schlaf (DISPOFF, dann SLPIN und 120ms, gesendet, sobald das Bild des
 Face-Tasks auf der Leitung zu Ende ist, bis zu 2000ms, und danach kein
 Bild mehr), der Pin des Hintergrundlichts auf low gehalten,
 Touch-Controller und DRV2605 in ihrem eigenen Schlaf. Ein Dreh am Knopf
-(eine Encoder-Leitung low) weckt ihn zu einem neuen Start, ebenso der
+(eine Encoder-Leitung geht auf low) weckt ihn zu einem neuen Start, ebenso der
 Schiebeschalter. Mit Schalter EIN speist der Akku den Deep Sleep weiter:
 Der Teiler allein zieht etwa 190µA aus einem Akku mit 3,8V, der Strom des
-ganzen Boards im Deep Sleep ist nicht gemessen. Zum Lagern den Schalter
+ganzen Boards im Deep Sleep ist nicht gemessen. Eine Encoder-Leitung, die
+beim Einschlafen low ist, weil der Ring halb zwischen zwei Rastungen steht oder
+ein Kontakt klemmt, weckt den K518 nicht: Ein Dreh in die andere Richtung weckt
+ihn. Sind beide Leitungen low, weckt ihn nur der Schiebeschalter, AUS und
+wieder EIN. Zum Lagern den Schalter
 auf AUS schieben.
 
 ![die Warnung vor dem Ausschalten auf dem K518](img/de/dial-k518-off-warn.png)
@@ -346,8 +358,23 @@ das Panel wendet sie an ([Das Panel](#das-panel)):
   Prüfstand im Zustand ARMED geht auf SAFE. Nach weiteren 500ms beendet das
   Dial den Link und sendet nichts mehr, bis es wieder verbunden ist und das
   erste Paket des Panels kam.
-- Die Bildschirmtaste im Zustand ARMED: Ein Tippen setzt das Gas auf MOTOR
-  auf 0% und auf SERVO auf CENTER; ein Halten von 1s macht DISARM.
+- Die Bildschirmtaste im Zustand ARMED: Auf MOTOR & ESC geht das Gas beim
+  Drücken oder Berühren auf 0%, nicht beim Loslassen. Ein Finger, der
+  abrutscht oder den das Glas des K518 verliert, nimmt das nicht zurück. Auf
+  SERVO ist ein Loslassen vor 1s CENTER: Es bewegt das Servo und ist kein
+  Stopp. Ein Halten von 1s macht auf beiden DISARM.
+- Das Dial sendet diese 0% auch, solange die Pakete des Panels ihm den
+  Bildschirm oder ARMED noch nicht genannt haben. Auf MOTOR & ESC bei SAFE
+  sendet es sie beim Drücken, sobald es während des Drückens ARMED liest und
+  beim Loslassen; bei SAFE bewirken sie am Panel nichts.
+- 0% oder ein HOLD bleibt im Dial, bis ein EVENT es mitgenommen hat: Ein
+  voller Funkpuffer verzögert es, und das nächste EVENT, 5ms später, trägt
+  es. Auf eine verlorene Verbindung wartet es bis zu 1.000ms. Wartende 0%
+  verfallen, sobald das Dial einen anderen Bildschirm liest. Das Panel nimmt
+  dieses PRESS nur als die 0%, nie als CENTER, SELECT oder Antwort, auch wenn
+  es den Bildschirm gewechselt hat und das SCREEN dazu noch auf dem Weg zum
+  Dial ist. Ein Panel bis v0.24.1-rc7 nimmt es als PRESS auf seinem neuen
+  Bildschirm. Nach 1.000ms ohne EVENT hat das Panel einen Prüfstand auf ARMED auf SAFE geschaltet.
 - Ein Halten der Bildschirmtaste von 1s beendet einen Servotest, einen
   LIMIT RUN und einen Lauf von RUDER AUTO in jeder Phase, auch solange der
   Lauf den Prüfstand für seine Programmiersitzung auf SAFE hält, und nimmt ein
@@ -454,7 +481,8 @@ erst ab, wenn die Taste oben ist.
 
 | Die Bildschirmtaste | Was folgt |
 | --- | --- |
-| vor 1.000ms losgelassen | PRESS an das Panel |
+| auf MOTOR & ESC gedrückt | PRESS an das Panel: 0% bei ARMED ([Sicherheit](#sicherheit)) |
+| vor 1.000ms losgelassen | PRESS an das Panel; auf MOTOR & ESC bei ARMED nicht noch einmal |
 | 1.000ms gehalten | HOLD an das Panel, einmal, wie bei jedem Halten |
 | 5.000ms gehalten | ein Piepton mit 600Hz für 150ms; das Face blinkt rot, 500ms rot und 500ms dunkel: `JETZT LOSLASSEN: AUSSCHALTEN` und `WEITER HALTEN: PANEL VERGESSEN`, rot mit sechs roten Ringen am Rand, dann weiß über der matten Spur der Ringe |
 | ab 5.000ms und vor 10.000ms losgelassen | die Wahl: `AN LASSEN` über `AUS`, der Fokus auf `AN LASSEN` |
@@ -468,6 +496,31 @@ Bildschirmtaste; die zweite Hinweiszeile zählt diese Sekunden herunter.
 `AUS` setzt GPIO46 auf low, und an der Zelle fällt die Versorgung ab. An USB
 bleibt das Dial nach `AUS` an und zeigt wieder seine Faces. `AN LASSEN`
 kehrt zu den Faces zurück.
+
+### Ohne Panel
+
+Ein Dial ohne Verbindung zu einem Panel schaltet sich nach 120s (120.000ms)
+selbst aus, wie mit `AUS`. Ein gebundenes Panel ändert daran nichts. In den
+letzten 10s zählt das Face: `AUS IN 10s` bis `AUS IN 1s`.
+
+| Was | Die 120s |
+| --- | --- |
+| eine Verbindung und ihr Ende | beginnen neu |
+| eine Drehung, eine Berührung, ein Druck | beginnen neu; sie laufen nicht, solange der Finger oder die Taste unten ist |
+| ein Update, seine Frage, die Warnung oder die Wahl beim Ausschalten | laufen nicht |
+| ein USB-Host an der USB-C-Buchse | laufen nicht: Ein schlafendes Dial verlässt den Bus und lässt sich weder flashen noch auslesen |
+| ein neues Image, das noch keine Verbindung hatte ([Update](#update-über-bluetooth-le)) | laufen nicht: Der nächste Start brächte das Image davor zurück |
+| ein Ladegerät | laufen |
+
+Ein Dreh weckt den K518. Ein Druck auf WAKE schaltet das M5 Dial ein. Das
+Dial startet, behält sein gebundenes Panel und sendet Advertising. Der Dreh
+bewegt am Panel nichts, und der Druck oder der Finger des Starts ist keine
+Eingabe, bis er oben ist. Das M5 Dial hat keinen Schalter für die
+USB-Versorgung: An einem Ladegerät bleibt es an, und die 120s beginnen neu.
+Ein Prüfstand, der beim Verlust auf ARMED war, ist 119s davor SAFE
+([Sicherheit](#sicherheit)).
+
+### Während der Warnung und der Wahl
 
 Solange die Warnung oder die Wahl steht, klickt eine Drehung, lässt aber
 den Zähler im EVENT unverändert, und kein PRESS und kein HOLD geht an das
@@ -540,8 +593,11 @@ sagen. Das Panel liest die Version des Dial, sobald es zurück ist, bis zu
 60s lang, und meldet, was es findet
 ([Bildschirme, Das Dial](Screens-de.md#das-dial)).
 
-Ein neues Image, das vor seiner ersten Verbindung neu startet, auch durch
-einen Stromausfall, startet wieder das Image davor
+Bis zu dieser Verbindung zeigt das Warte-Face `NEUES IMAGE: PANEL VERBINDEN`,
+und so lange schalten die 120s ohne Panel das Dial nicht aus
+([Ohne Panel](#ohne-panel)). Startet ein neues Image vor seiner ersten
+Verbindung neu, auch nach einem Stromausfall, `AUS` oder leerem Akku,
+startet wieder das Image davor
 (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`). Probe und Rollback gehören dem
 Bootloader: Ein Dial, das über USB mit einem Image vor dieser
 Update-Firmware geflasht wurde, hat einen Bootloader ohne beides. Es nimmt
@@ -688,14 +744,14 @@ als Schritt des Fokus; alle anderen nehmen keine an.
 
 | Geste | MOTOR & ESC, ARMED | SERVO LIVE, ARMED | SAFE, oder ein anderer Bildschirm |
 | --- | --- | --- | --- |
-| PRESS: Bildschirmtaste vor 1.000ms losgelassen | Gas 0% | CENTER | nichts |
+| PRESS: Bildschirmtaste vor 1.000ms losgelassen; auf MOTOR & ESC beim Drücken | Gas 0% | CENTER | nichts |
 | HOLD: Bildschirmtaste 1.000ms gedrückt | DISARM | DISARM; eine laufende Folge ARM + START endet mit allen Ausgängen aus, auch vor ARMED | nichts; BACK auf einem Bildschirm, den das Dial navigiert |
 
 Auf MOTOR & ESC schaltet ein HOLD auch DISARM, solange ein ARM unterwegs
 ist, angefragt und noch nicht bestätigt, und beendet einen ESC-STICK-Lauf
 wie ABORT, auch in ARMING: Nach einem HOLD schaltet der Prüfstand nie auf ARMED.
-Ein PRESS zählt nur in einem Frame mit einer Drehung oder einem Druck, den
-das Panel nimmt; ein HOLD immer. Ein Frame ohne Eingabe lässt eine offene
+Ein HOLD und die 0% des Gases wirken in jedem Frame, auch bei offener
+Hilfeblase; CENTER nur in einem Frame, dessen Drehung das Panel nimmt. Ein Frame ohne Eingabe lässt eine offene
 Hilfeblase offen. Die gehaltenen Zustände von Taste und Touch im EVENT werden nie als
 Druck oder Berührung gelesen, eine am Dial gehaltene Taste ist also kein
 Halten am Panel: ARM und jedes andere 2s-Halten bleiben beim Panel.

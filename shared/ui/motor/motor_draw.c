@@ -139,6 +139,13 @@ static void draw_header(gfx_canvas_t *c, bool on_live)
                 GFX_ALIGN_RIGHT);
 }
 
+/** @brief The motor's rated kV: what the ESC says, or failing that what
+ *         somebody typed in.  @return it, 0 for neither */
+static int rated_kv(void)
+{
+    return (s.esc_kv > 0) ? s.esc_kv : settings_get_int(SET_MOTOR_KV);
+}
+
 /**
  * @brief The rated kV, what the motor is actually turning per volt, and what the
  *        ratio of the two says about the drivetrain.
@@ -171,9 +178,7 @@ static void draw_derived(gfx_canvas_t *c)
                              (int16_t)(LEFT_W - 186 - INNER), 20 };
     gfx_fill_rect(c, box.x, box.y, box.w, box.h, ui_theme_color(UI_C_PANEL));
 
-    /* What the ESC says, or failing that what somebody typed in. */
-    const int rated = (s.esc_kv > 0) ? s.esc_kv
-                                     : settings_get_int(SET_MOTOR_KV);
+    const int rated = rated_kv();
     const bool measurable =
         s.bench.valid
         && (s.bench.flags & LINK_BN_VOLTAGE_OK) != 0u
@@ -883,11 +888,13 @@ static void render_body(gfx_canvas_t *c, unsigned bit, int buf)
     }
     if (data_moved) {
         s.drawn_push[buf] = s.plot.pushes;
-        if (on_live) {
-            draw_derived(c);
-        }
         draw_heroes(c);
         draw_totals(c);
+    }
+    /* The rate, with the numbers or as somebody sets the kV. */
+    if (on_live && (data_moved || s.drawn_kv[buf] != rated_kv())) {
+        s.drawn_kv[buf] = rated_kv();
+        draw_derived(c);
     }
 
     /*

@@ -580,8 +580,22 @@ static void draw_list(gfx_canvas_t *c, uint8_t list, uint16_t chans, uint8_t mov
     }
 }
 
+unsigned sn_test_steps_look(void)
+{
+    static const setting_id_t k_ids[] = {
+        SET_SERVO_STEP_48, SET_SERVO_STEP_60, SET_SERVO_STEP_74,
+        SET_SERVO_STEP_84, SET_SERVO_BROWNOUT,
+    };
+    unsigned look = 1u;
+    for (size_t i = 0; i < sizeof(k_ids) / sizeof(k_ids[0]); ++i) {
+        look = look << 1 | (settings_get_bool(k_ids[i]) ? 1u : 0u);
+    }
+    return look;
+}
+
 void sn_draw_test(gfx_canvas_t *c)
 {
+    sn.steps_drawn = sn_test_steps_look();
     uint16_t chans, sag;
     uint8_t move, list;
     bool hv;

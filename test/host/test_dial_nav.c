@@ -572,6 +572,25 @@ TEST_CASE(a_select_on_a_dim_panel_wakes_it_and_opens_nothing)
     CHECK_EQ(settings_screen_category(), (int)SET_CAT_APP);
 }
 
+/* The PRESS of a touch-down is a stop for MOTOR & ESC: it selects nothing,
+ * alone or in a frame with a turn, which still moves the focus. */
+TEST_CASE(a_stop_selects_nothing)
+{
+    on(SCREEN_OVERVIEW);
+    CHECK(focus_on("MOTOR & ESC"));
+    const int at = ui_focus_index();
+    dial_input_t in = { .stops = 1u };
+    CHECK(!dial_knob_take(0, &in));
+    CHECK(dial_navigate(SCREEN_OVERVIEW, &in, true, false));
+    CHECK(dial_navigate(SCREEN_OVERVIEW, &in, true, true));
+    CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
+    CHECK_EQ(ui_focus_index(), at);
+    in.detents = 1;
+    CHECK(dial_navigate(SCREEN_OVERVIEW, &in, true, true));
+    CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
+    CHECK_EQ(ui_focus_index(), at + 1);
+}
+
 TEST_CASE(a_turn_on_a_dim_panel_wakes_it_and_moves_nothing)
 {
     on(SCREEN_OVERVIEW);
@@ -923,6 +942,7 @@ int main(void)
     RUN(the_dial_shows_nav_and_value);
     RUN(a_ring_move_costs_its_pixels_and_restores_the_screen);
     RUN(a_select_on_a_dim_panel_wakes_it_and_opens_nothing);
+    RUN(a_stop_selects_nothing);
     RUN(a_turn_on_a_dim_panel_wakes_it_and_moves_nothing);
     RUN(a_hold_on_a_dim_armed_bench_disarms);
     RUN(an_awake_panel_takes_the_dial_as_before);

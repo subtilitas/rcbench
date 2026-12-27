@@ -265,6 +265,8 @@ typedef struct ui_setlist {
     bool     drawn_failed;              /**< ditto: the last save refused     */
     bool     drawn_store;               /**< ditto: the IOmcu's save failed   */
     bool     drawn_armed;               /**< ARMED as last drawn              */
+    uint32_t drawn_look;                /**< the strip's line and the rows'
+                                             values as last drawn             */
 
     ui_textkey_t      tk;               /**< the keyboard of a string         */
     setting_text_id_t tk_text;          /**< the string it types              */
@@ -411,7 +413,8 @@ void ui_setlist_event(ui_setlist_t *sl, const touch_event_t *evt);
 void ui_setlist_cancel(ui_setlist_t *sl);
 
 /**
- * @brief A frame: SAVE's inputs followed, a keypad whose row is held since
+ * @brief A frame: SAVE's inputs, the strip's line and the settings' values
+ *        followed, whoever changed them, a keypad whose row is held since
  *        it opened closed, a held key repeated.
  * @param sl   The list.
  * @param dt_s The frame's time, s.
@@ -426,6 +429,14 @@ void ui_setlist_tick(ui_setlist_t *sl, float dt_s);
  * @param c  The canvas.
  */
 void ui_setlist_render(ui_setlist_t *sl, gfx_canvas_t *c);
+
+/**
+ * @brief Records the strip's line and the rows' values as drawn: a host that
+ *        draws the list's parts itself, not through ui_setlist_render(),
+ *        calls it with each whole draw, whatever covers the list.
+ * @param sl The list.
+ */
+void ui_setlist_look_drawn(ui_setlist_t *sl);
 
 /**
  * @brief The rows and the scroll bar, clipped to the list.

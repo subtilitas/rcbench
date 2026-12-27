@@ -14,6 +14,7 @@
  * - cancel_and_the_home_tag_change_nothing
  * - nothing_under_the_keypad_presses
  * - an_armed_bench_closes_the_list_and_refuses_it
+ * - the_footers_options_follows_the_bench_while_run_stays_refused
  * - a_lost_press_keeps_what_was_typed
  * - a_scrolled_list_opens_the_row_shown_and_takes_six_digits
  * - a_stop_over_the_keypad_sets_nothing
@@ -217,6 +218,34 @@ TEST_CASE(an_armed_bench_closes_the_list_and_refuses_it)
     CHECK(esc_stick_settings_list()->open);
 }
 
+/* RUN refused for the link, whatever the bench: an arm and a disarm still
+ * grey the footer's OPTIONS and bring it back, in both buffers. */
+TEST_CASE(the_footers_options_follows_the_bench_while_run_stays_refused)
+{
+    const size_t n = (size_t)W * UI_BODY_H * sizeof(gfx_color_t);
+    gfx_color_t *px = calloc((size_t)W * H * 2u, sizeof(gfx_color_t));
+    REQUIRE_ALLOC(px);
+    gfx_color_t *whole = px + (size_t)W * H;
+    gfx_canvas_t cv1, cw;
+    gfx_canvas_init(&cv1, px, W, H, W);
+    gfx_canvas_init(&cw, whole, W, H, W);
+    fresh();
+    descend_to_hobbywing();
+    for (uint32_t k = 0u; k < 3u; ++k) {
+        esc_stick_panel_bench(100u * k, k == 1u, 0u, 0u, false);
+        scr->tick(0.02f);
+        scr->render(&cv, 0);
+        scr->render(&cv1, 1);
+        stick_invalidate();
+        scr->render(&cw, 0);
+        CHECK_EQ(memcmp(fb, whole, n), 0);
+        CHECK_EQ(memcmp(px, whole, n), 0);
+        scr->render(&cv, 0);
+        scr->render(&cv1, 1);
+    }
+    free(px);
+}
+
 TEST_CASE(a_lost_press_keeps_what_was_typed)
 {
     at_timing_page();
@@ -287,6 +316,7 @@ int main(void)
     RUN(cancel_and_the_home_tag_change_nothing);
     RUN(nothing_under_the_keypad_presses);
     RUN(an_armed_bench_closes_the_list_and_refuses_it);
+    RUN(the_footers_options_follows_the_bench_while_run_stays_refused);
     RUN(a_lost_press_keeps_what_was_typed);
     RUN(a_scrolled_list_opens_the_row_shown_and_takes_six_digits);
     RUN(a_stop_over_the_keypad_sets_nothing);

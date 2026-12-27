@@ -96,6 +96,11 @@ TEST_CASE(a_press_is_center_and_a_hold_disarms)
     servo_screen_knob(0.25f);
     CHECK_EQ(last_cmd().kind, SERVO_CMD_POSITION);
     CHECK(servo_screen_commanded_deg() > 1.0f);
+    /* A stop meant for MOTOR & ESC moves no servo. */
+    const dial_input_t stop = { .stops = 1u };
+    CHECK(!dial_gestures(LIVE_ROUTE, &stop, true));
+    CHECK_EQ(last_cmd().kind, SERVO_CMD_NONE);
+    CHECK(servo_screen_commanded_deg() > 1.0f);
     const dial_input_t press = { .presses = 1u };
     dial_gestures(LIVE_ROUTE, &press, true);
     const servo_cmd_t c = last_cmd();

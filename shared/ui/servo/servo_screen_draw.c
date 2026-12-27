@@ -745,7 +745,10 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
 
     /* The keypad and the keyboard keep their own counts of what changed;
      * the dial too, which repaints whole only under a run's box. */
-    const uint32_t ov_rev = s.ctrl_rev + s.kp.revision + s.tk.revision;
+    uint32_t ov_rev = s.ctrl_rev + s.kp.revision + s.tk.revision;
+    /* The PORT list and KST's and HITEC's page name the port that is set,
+     * whoever set it. */
+    ov_rev ^= (uint32_t)settings_get_int(SET_SERVO_TARGET) * 2654435761u;
     /* RUDDER repaints its readout on its own (rudder_render_part()). */
     const bool rudder_alone = !cover && wb_task() == UI_WB_RUDDER;
     if (s.drawn_ctrl[buf] != ov_rev) {

@@ -27,6 +27,7 @@
  * - an_on_posted_by_a_hold_that_lost_its_release_is_dropped
  * - a_second_contact_does_not_end_a_press_that_is_held
  * - a_release_the_tracker_makes_for_a_jump_presses_nothing_but_off
+ * - the_footer_follows_an_output_asked_or_dropped_elsewhere
  *
  * SPDX-License-Identifier: MIT
  */
@@ -840,6 +841,65 @@ TEST_CASE(the_pins_in_the_header_are_drawn_and_a_change_redraws_it)
     CHECK(header_differs() > 0);
 }
 
+/* An ON asked for from another screen or dropped on its way, the pins, and
+ * a cap: bare, with the OPTIONS list open and with the keypad open, both
+ * buffers are the frame drawn whole.  OPTIONS is grey and OUTPUT reads OFF
+ * while the output is on or asked on. */
+TEST_CASE(the_footer_follows_an_output_asked_or_dropped_elsewhere)
+{
+    const size_t n = (size_t)W * UI_BODY_H * sizeof(gfx_color_t);
+    gfx_color_t *whole = calloc((size_t)W * H, sizeof(gfx_color_t));
+    REQUIRE_ALLOC(whole);
+    gfx_canvas_t cw;
+    gfx_canvas_init(&cw, whole, W, H, W);
+    for (int k = 0; k < 18; ++k) {
+        const int open = k / 6;
+        const int m = k % 6;
+        fresh();
+        settings_set(SET_SBUS_CH17, 1.0f);      /* unsaved already */
+        supply_screen_set_pins(4, 5);
+        if (m == 1) {
+            supply_screen_ask_on(SUPPLY_BY_RECEIVER);
+            drain();
+        }
+        if (open == 1) {
+            open_settings();
+        } else if (open == 2) {
+            tap(TEXT_X, TEXT_V_Y);
+        }
+        scr->tick(0.02f);
+        scr->render(&cv, 0);
+        scr->render(&cv2, 1);
+        if (m == 0) {
+            supply_screen_ask_on(SUPPLY_BY_RECEIVER);
+        } else if (m == 1) {
+            supply_screen_set_on_coming(false);
+        } else if (m == 2) {
+            supply_screen_set_pins(8, 9);
+        } else if (m == 3) {
+            supply_state_t st = reading(6.0f, 1.0f);
+            st.online = false;
+            supply_screen_push(&st);
+        } else if (m == 4) {
+            const supply_caps_t less = { 3.0f, 9.0f, 0.1f, 0.1f, 1.0f, 0.01f };
+            supply_screen_set_caps(&less);
+        } else {
+            settings_set(SET_SUPPLY_V_MAX, settings_get(SET_SUPPLY_V_MAX)
+                                               - 1.0f);
+        }
+        scr->tick(0.02f);
+        scr->render(&cv, 0);
+        scr->render(&cv2, 1);
+        supply_invalidate();
+        scr->render(&cw, 0);
+        if (memcmp(fb, whole, n) != 0 || memcmp(fb2, whole, n) != 0) {
+            T_FAIL("cover %d, change %d is stale", open, m);
+        }
+    }
+    free(whole);
+    fresh();
+}
+
 int main(void)
 {
     RUN(reset_pd_mini_is_offered_only_for_the_module);
@@ -866,6 +926,7 @@ int main(void)
     RUN(an_on_posted_by_a_hold_that_lost_its_release_is_dropped);
     RUN(a_second_contact_does_not_end_a_press_that_is_held);
     RUN(a_release_the_tracker_makes_for_a_jump_presses_nothing_but_off);
+    RUN(the_footer_follows_an_output_asked_or_dropped_elsewhere);
     free(fb);
     free(fb2);
     return test_summary("supply_screen_draw");

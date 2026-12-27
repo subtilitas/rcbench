@@ -56,6 +56,27 @@ static void draw_hub(gfx_canvas_t *c)
 }
 
 /**
+ * @brief What the left list says, as one number (FNV-1a): each entry's
+ *        state and its colour.
+ * @param pane The pane (stg_pane()).
+ * @return The number.
+ */
+static uint32_t entries_look(int pane)
+{
+    uint32_t h = 2166136261u;
+    for (int e = 0; e < stg_pane_count(pane); ++e) {
+        char state[48] = "";
+        gfx_color_t ink = UI_TEXT_DIM;
+        (void)stg_pane_state(pane, e, state, sizeof(state), &ink);
+        for (const char *p = state; *p != '\0'; ++p) {
+            h = (h ^ (uint8_t)*p) * 16777619u;
+        }
+        h = (h ^ (uint32_t)ink) * 16777619u;
+    }
+    return h;
+}
+
+/**
  * @brief A split pane's left list, SENSORS' or WIRELESS': each entry's name
  *        and its state under it, the selected entry lit, a pressed one with
  *        the accent edge.
@@ -87,6 +108,14 @@ static void draw_entries(gfx_canvas_t *c, int pane)
                      ink, 1);
         }
     }
+    s.drawn_entries = entries_look(pane);
+}
+
+bool stg_entries_moved(void)
+{
+    const int pane = stg_pane(s.cat);
+    return pane >= 0 && s.sl.open && !s.sl.kp.open && !s.sl.warn
+           && s.drawn_entries != entries_look(pane);
 }
 
 /**
@@ -208,6 +237,7 @@ void stg_render(gfx_canvas_t *c, int buffer_index)
     /* A list draws a SAFE-only row without keys while ARMED
      * (settings_safe_only()), so an arm or a disarm redraws it. */
     sl->drawn_armed = stg_bench_armed();
+    ui_setlist_look_drawn(sl);
     gfx_clear(c, UI_BG);
     if (sl->kp.open) {
         /* The keypad covers the list and the strip: nothing under it is

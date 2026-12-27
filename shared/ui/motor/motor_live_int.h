@@ -179,6 +179,7 @@ typedef struct {
      *        none
      */
     uint32_t      drawn_push[2];
+    int           drawn_kv[2]; /**< the rated kV each buffer last drew */
     /* And the plot revision, which moves for fewer reasons: a stopped plot
      * takes no samples, so a disarmed bench repaints its readouts and leaves
      * the trace alone. */
