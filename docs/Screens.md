@@ -36,12 +36,11 @@ One word stands on the chip. On a SAFE bench what is on comes first, in this
 order: ARMED NODE, NODE RAIL ON, SAFE MOVE, CONFIRM ON NODE, NODE PORT ON,
 SAFE PROG, SAFE.
 
-STOP works on every screen. It switches to SAFE and latches, as an emergency
-stop button does: STOP then reads `STOPPED` over `HOLD 2s TO RESET` in a
+STOP works on every screen. It switches to SAFE and latches: STOP then reads `STOPPED` over `HOLD 2s TO RESET` in a
 light frame (dark in the light theme), the arm chip reads STOP, and ARM and every ON are refused.
 Navigating away, an alert expiring, the link recovering or ARM does not
 clear it. A hold of STOP for 2s resets it once the IOmcu reports everything
-off ([STOP as an emergency stop](Stop.md)).
+off ([STOP: stop and reset](Stop.md)).
 The bench stays SAFE after the reset.
 
 ARM is at the bottom of a bench screen; STOP is at the top of the band.
@@ -907,7 +906,9 @@ Both themes use the same roles; the light theme, the one for sunshine, has
 its own colours (`shared/theme/ui_theme.c`). `tools/check_palette.py --check`
 holds their contrast: 4.5 to 1 for every word, 7 to 1 for the light theme's
 text, labels and notes. `tools/ui_contrast.py --check` measures it on every
-view.
+view. The nodes and the dials draw with the dark theme's roles, the web
+pages with both themes' (`tools/gen_web_tokens.py`): one table holds the
+colours of all of them.
 
 A reading has the colour of its quantity on every screen, in LOGS, on the
 dials and on the nodes:

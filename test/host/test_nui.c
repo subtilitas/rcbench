@@ -183,31 +183,63 @@ TEST_CASE(back_is_the_strips_first_button_on_every_frame)
     }
 }
 
-/** @brief The nodes' screens draw in the display node's colours: the keys,
- *  the choice in force, the text and the warning are node_ui.h's. */
-TEST_CASE(the_palette_is_the_display_nodes)
+/** @brief Every colour of the nodes' screens is the panel's dark theme's. */
+TEST_CASE(the_palette_is_the_panels_dark_theme)
 {
-    CHECK_EQ(nui_color(UI_C_BG), NUI_C_BG);
-    CHECK_EQ(nui_color(UI_C_PANEL), NUI_C_BAND);
-    CHECK_EQ(nui_color(UI_C_PANEL_HI), NUI_C_KEY);
-    CHECK_EQ(nui_color(UI_C_EDGE), NUI_C_LINE);
-    CHECK_EQ(nui_color(UI_C_EDGE_HI), NUI_C_SEL);
-    CHECK_EQ(nui_color(UI_C_TEXT), NUI_C_TEXT);
-    CHECK_EQ(nui_color(UI_C_TEXT_DIM), NUI_C_DIM);
-    CHECK_EQ(nui_color(UI_C_ACCENT), NUI_C_ACCENT);
-    CHECK_EQ(nui_color(UI_C_WARN), NUI_C_WARN);
-    /* A quantity has the panel's colour on every device. */
-    static const uint8_t k_q[] = { UI_C_VOLT, UI_C_CURR, UI_C_POWER, UI_C_RPM,
-                                   UI_C_TEMP };
-    for (size_t i = 0u; i < sizeof(k_q) / sizeof(k_q[0]); ++i) {
-        const uint32_t q = ui_theme_rgb24(UI_THEME_DARK, (ui_color_id_t)k_q[i]);
-        CHECK_EQ(nui_color(k_q[i]),
-                 GFX_RGB((q >> 16) & 0xFFu, (q >> 8) & 0xFFu, q & 0xFFu));
+    for (unsigned id = 0u; id < (unsigned)UI_C_COUNT; ++id) {
+        const uint32_t c = ui_theme_rgb24(UI_THEME_DARK, (ui_color_id_t)id);
+        CHECK_EQ(nui_color((uint8_t)id),
+                 GFX_RGB((c >> 16) & 0xFFu, (c >> 8) & 0xFFu, c & 0xFFu));
     }
-    /* An id the nodes do not use keeps the panel's dark colour. */
-    const uint32_t c = ui_theme_rgb24(UI_THEME_DARK, UI_C_LILAC);
-    CHECK_EQ(nui_color(UI_C_LILAC),
-             GFX_RGB((c >> 16) & 0xFFu, (c >> 8) & 0xFFu, c & 0xFFu));
+}
+
+/** @brief A word on a face has the ink that reads better: dark on the red of
+ *  STOP, on amber, green and the accent, light on a key and a card. */
+TEST_CASE(a_word_on_a_face_has_the_better_ink)
+{
+    static const uint8_t k_dark[] = { UI_C_DANGER_FILL, UI_C_DANGER, UI_C_WARN,
+                                      UI_C_OK, UI_C_ACCENT, UI_C_EDGE_HI };
+    static const uint8_t k_light[] = { UI_C_BG, UI_C_PANEL, UI_C_PANEL_HI,
+                                       UI_C_PANEL_SUNK, UI_C_EDGE };
+    for (size_t i = 0u; i < sizeof k_dark; ++i) {
+        CHECK_EQ(nui_ink(nui_color(k_dark[i])), NUI_C_INK);
+    }
+    for (size_t i = 0u; i < sizeof k_light; ++i) {
+        CHECK_EQ(nui_ink(nui_color(k_light[i])), NUI_C_TEXT);
+    }
+}
+
+/** @brief A canvas for the shapes: 40 x 40. */
+static gfx_color_t g_shape[40 * 40];
+
+/** @brief A card is cut at the top left and the bottom right corner, a key
+ *  round at all four and a tag cut at the other two; each fills its box. */
+TEST_CASE(a_card_is_cut_and_a_key_is_round)
+{
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, g_shape, 40, 40, 40);
+    const gfx_rect_t r = gfx_rect_make(0, 0, 40, 40);
+    const gfx_color_t bg = NUI_C_BG;
+    gfx_clear(&c, bg);
+    nui_card(&c, r, NUI_C_CARD, NUI_C_EDGE);
+    CHECK_EQ(g_shape[0], bg);
+    CHECK_EQ(g_shape[40 * 40 - 1], bg);
+    CHECK_EQ(g_shape[39], NUI_C_EDGE);
+    CHECK_EQ(g_shape[39 * 40], NUI_C_EDGE);
+    gfx_clear(&c, bg);
+    nui_key(&c, r, NUI_C_KEY, NUI_C_ACCENT);
+    CHECK_EQ(g_shape[0], bg);
+    CHECK_EQ(g_shape[39], bg);
+    CHECK_EQ(g_shape[39 * 40], bg);
+    CHECK_EQ(g_shape[40 * 40 - 1], bg);
+    CHECK_EQ(g_shape[20], NUI_C_ACCENT);
+    CHECK_EQ(g_shape[20 * 40 + 20], NUI_C_KEY);
+    gfx_clear(&c, bg);
+    nui_tag(&c, r, "", nui_font(NUI_FONT_8), 10);
+    CHECK_EQ(g_shape[0], NUI_C_ACCENT);
+    CHECK_EQ(g_shape[39], bg);
+    CHECK_EQ(g_shape[39 * 40], bg);
+    CHECK_EQ(g_shape[40 * 40 - 1], NUI_C_ACCENT);
 }
 
 /** @brief A page holds NUI_ITEMS items; one more goes to the spare and
@@ -470,7 +502,9 @@ int main(void)
     RUN(a_list_shows_whole_rows_and_a_position_bar);
     RUN(strip_buttons_fit_the_glass);
     RUN(back_is_the_strips_first_button_on_every_frame);
-    RUN(the_palette_is_the_display_nodes);
+    RUN(the_palette_is_the_panels_dark_theme);
+    RUN(a_word_on_a_face_has_the_better_ink);
+    RUN(a_card_is_cut_and_a_key_is_round);
     RUN(a_full_page_says_so);
     RUN(fit_takes_the_largest_that_fits);
     RUN(a_tap_acts_on_the_release_on_its_target);

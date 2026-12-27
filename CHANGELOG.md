@@ -42,6 +42,15 @@ history is in git.
   of a type or a set point, WRITE and RESTORE of an ESC, HV SERVO, an unsigned image, CENTER's BACK on PLANE.
 - A card has cut corners and a key round ones, on every screen: a cut corner says something, a round one takes a finger.
   The areas that take a press are as large as before.
+- The nodes have the panel's look: its dark theme, cut cards, round keys, titles on the cyan tag. SAVE, OK and SETUP are
+  cyan, the choice in force has its word and its edge in cyan. The traces of a servo node have nine colors of which none
+  is the green, amber or red of a state.
+- The web pages have the panel's colors in both themes: the configurator, the web flasher, the log viewer, the inlay
+  creator, the help, the models from users, the privacy page and the panel's Wi-Fi page. Their name stands on the cyan
+  tag, and the browser tab shows the sign `rc`. A page sends what it sent before.
+- STOP is no longer called an emergency stop in the documents and the help: it is a key on the glass and needs the panel
+  and its program. The page is titled [STOP: stop and reset](docs/Stop.md). The red button on the case works without them.
+- The keys of SERVO NODE > TEST keep their words 12px or more off their ends. The German word of the start filled its key.
 - In the light theme every neutral key has a thin edge. Its fill is close to the card's.
 - `-` and `+` look the same everywhere: neutral keys.
 - A choice of a few is a trough with the chosen part raised and its word in cyan, as the tabs: methods and rotor on
@@ -101,8 +110,8 @@ history is in git.
   `rcbench.lang`, so a pick on one page holds on the others. The language kept before under `rcbench.configurator`,
   `rcbench.flasher` or `rcbench-inlay-lang` is taken over when `rcbench.lang` holds none. The log viewer keeps the language
   too; it stored nothing before.
-- The log viewer and the inlay creator show the "ok" color as the web flasher does: `#14532d` in the light theme (9.1:1
-  on the surface in place of 5.5:1) and `#9be3b4` in the dark theme (11.5:1 in place of 9.4:1).
+- Developers: `tools/gen_web_tokens.py` writes the colors of the web pages from `shared/theme/ui_theme.c` and holds their
+  contrast.
 - Developers: `tools/check_palette.py` holds the contrast of every ink of both themes and finds a color written in a
   screen, `tools/ui_contrast.py` measures every word of every view.
 - Developers: `web/shared/` holds the color tokens, the header with its language switch, the card, the notes, the rules

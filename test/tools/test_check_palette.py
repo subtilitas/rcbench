@@ -35,6 +35,7 @@ def test_the_tree_holds_every_limit():
     assert len(lines) > 100
     assert not fails(cp.THEME.read_text(encoding="utf-8"))
     assert not cp.check_literals()
+    assert not cp.check_nodes()
     assert not fails(edited("dark"))
 
 
@@ -97,6 +98,16 @@ def test_a_colour_written_in_a_screen_fails():
     assert "motor/motor_draw.c" in cp.check_literals(new)[0]
     gone = dict(list(pictures.items())[1:])
     assert "holds no colour" in cp.check_literals(gone)[0]
+
+
+def test_a_colour_of_a_nodes_own_is_named():
+    """Numbers, black and grey fail; a role and a mix toward white pass."""
+    held = {"a.c": "GFX_RGB(r, g, b) GFX_WHITE nui_color(UI_C_BG)"}
+    assert not cp.check_nodes(held)
+    for own in ("GFX_RGB(9, 9, 9)", "GFX_RGB( 0,0,0)", "GFX_GREY(28)",
+                "GFX_BLACK"):
+        bad = cp.check_nodes({**held, "b.c": f"x = {own};"})
+        assert bad == ["FAIL b.c: a colour of its own; use a role of nui.h"]
 
 
 def test_the_ink_of_a_fill_is_the_better_one_at_every_brightness():

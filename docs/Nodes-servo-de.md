@@ -16,7 +16,7 @@ ist `firmware/node/main/servo_screen/node_srv_view.c` (Modell, Aufteilung, Texte
 Ablehnungen der Schiene), `node_srv_touch.c` (Berührung),
 `node_srv_spl.c` (der Startbildschirm), `node_srv_menu.c` (MENÜ und seine
 Seiten), `node_srv_uiset.c` (die eigenen Einstellungen des Bildschirms),
-`node_ui.c` (die Farben, der Startbildschirm und die Fußzeile, die die
+`node_ui.c` (der Startbildschirm und die Fußzeile, die die
 Bildschirme des Anzeigemoduls teilen) und `node_srv_disp.c` (die Task
 `sdisp`); alle außer der letzten laufen in der Host-Testsuite und in `tools/render_node.py`, das die Bilder dieser Seite
 zeichnet.
@@ -72,7 +72,7 @@ wird mit dem ATT-Fehler 0x0E beantwortet, nicht mit Erfolg.
 | Teil | Feld | Inhalt |
 | --- | --- | --- |
 | Band | y 0 bis 22 | `SERVO MODUL` ab x 8, `SERVO MODUL(9x)` sobald IDENTITY Board 4 liest, keine Taste; der Verbindungspunkt und `VERBUNDEN`, `STANDALONE`, `PANEL WEG`, `STOP` oder `IOMCU WEG` ab x 180; die Zustandspille bei x 256, 60x14: `SAFE`, `ARMED` in Rot, `FAILSAFE` in Bernstein. Ein gekoppeltes Panel, das seinen Namen gesendet hat (SRV_WHO), steht mit ihm da, etwa `rcbench-1A2B`, links der Pille an der Stelle des Wortes, und bei STOP oder PANEL WEG ab x 8 |
-| Graph | x 4, 312 breit, von y 26 bis 4px über den Kacheln | der Strom jedes aktiven Ausgangs über 10s, eine Farbe je Ausgang, unterhalb von y 34; das Skalenende 1A, 2A, 3A, 5A, 10A, 20A oder 30A, das erste ab dem größten Wert |
+| Graph | x 4, 312 breit, von y 26 bis 4px über den Kacheln | der Strom jedes aktiven Ausgangs über 10s, eine Farbe je Ausgang (Cyan, Gelb, Blattgrün, Pink, Violett, Braun, Blau, Türkis, Weiß für S1 bis S9: keine ist das Grün, Bernstein oder Rot eines Zustands), unterhalb von y 34; das Skalenende 1A, 2A, 3A, 5A, 10A, 20A oder 30A, das erste ab dem größten Wert |
 | Schienenleiste | oben im Graphen, y 28 bis 52 | die Taste SCHIENE bei x 6, 104x24; ab x 116 der Zustand der Schiene und ihre Spannung, darunter der Grund oder VIN; rechts der Strom der aktiven Ausgänge zusammen ([Die Schiene](#die-schiene)) |
 | Kacheln, 1 bis 3 aktiv | eine Reihe, 62px hoch, 312px, 154px und 155px oder 102px breit | `S<k> PT` (PASS-THROUGH) oder `S<k> BN` (BENCH) und `>`, die Spannung, der Ausgangspuls, der Strom, `PK` und die Spitze |
 | Kacheln, 4 bis 9 aktiv | 3 je Reihe, 40px hoch, 102px breit, 3px Abstand | Beschriftung und `>`, Spannung, Ausgangspuls, Strom |
@@ -164,7 +164,8 @@ Bildschirm öffnet oder verlässt sich durch Wischen oder Ziehen.
 | ein Druck auf `SCHIENE AUS` oder `PORT AUS` | schaltet die Schiene oder den Port beim Druck aus und beendet ein VERBINDEN, ein VERLASSEN und einen Lauf des Panels an diesem Modul ([Safety](Safety-de.md)) |
 | 2s Halten auf `2s: SCHIENE EIN` oder `2s HALTEN: PORT EIN` | schaltet sie ein, wenn das Halten auslöst; der Balken der Taste wächst ab 300ms |
 
-`ZURÜCK` zeigt sich blau vom Druck auf die Taste bis zum Loslassen und
+`ZURÜCK` zeigt Wort und Rand in Cyan vom Druck auf die Taste bis zum
+Loslassen und
 wirkt beim Loslassen. Auf BOND ist sie grau und nimmt keinen Tipp, solange
 der Zahlenvergleich läuft oder auf das Panel wartet. Der FT6336G wird alle
 20ms auf dem I2C-Bus des Boards gelesen (IO16 SDA, IO15 SCL, 400kHz). Ein
@@ -243,7 +244,7 @@ gelöscht.
 
 SPRACHE hat 3 Tasten, 312x48: `VOM PANEL`, `ENGLISH` und `DEUTSCH`. Ein
 Tipp übernimmt diese Wahl sofort auf jeder Seite und speichert sie. Die
-geltende Wahl hat die blaue Fläche. Die Zeile rechts von `ZURÜCK` nennt
+geltende Wahl hat Wort und Rand in Cyan. Die Zeile rechts von `ZURÜCK` nennt
 die Sprache des verbundenen Panels, oder `KEIN PANEL VERBUNDEN: ENGLISH`.
 
 ![HELLIGKEIT bei 75%](img/de/node-srv-bright.png)
@@ -1748,9 +1749,9 @@ Was das Modul zeigt:
 
 | Wo | Gebundener Link | Link ohne Bond |
 | --- | --- | --- |
-| das Wort des Links im Band | der Name des Panels, sonst `BONDED` | `APP LINK`, gelb |
-| die ARM-Karte, unter der Adresse | `PANEL MIT BOND`, grün | `GERÄT OHNE BOND`, gelb |
-| DIESER LINK auf dem BOND-Bildschirm | `BONDED`, grün | `OHNE BOND`, gelb |
+| das Wort des Links im Band | der Name des Panels, sonst `BONDED` | `APP LINK`, bernstein |
+| die ARM-Karte, unter der Adresse | `PANEL MIT BOND`, grün | `GERÄT OHNE BOND`, bernstein |
+| DIESER LINK auf dem BOND-Bildschirm | `BONDED`, grün | `OHNE BOND`, bernstein |
 
 Jeder Link verschlüsselt mit dem gespeicherten Schlüssel. Das Panel
 startet die Verschlüsselung selbst. Android verschlüsselt einen

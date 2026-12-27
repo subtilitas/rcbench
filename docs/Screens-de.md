@@ -39,7 +39,7 @@ Reihenfolge: ARMED MODUL, MODUL SCHIENE EIN, SAFE MOVE, AM MODUL HALTEN,
 MODUL PORT EIN, SAFE PROG, SAFE.
 
 STOP wirkt auf jeder Seite. Ein Druck schaltet den Prüfstand auf SAFE und
-bleibt gesetzt wie ein Not-Aus-Taster. STOP zeigt dann `GESTOPPT` über
+bleibt gesetzt. STOP zeigt dann `GESTOPPT` über
 `2s HALTEN ZUM LÖSEN` in einem hellen Rahmen (dunkel im
 hellen Thema), der Arm-Chip zeigt STOP.
 ARM und jedes Einschalten werden abgelehnt.
@@ -47,7 +47,7 @@ ARM und jedes Einschalten werden abgelehnt.
 Ein Seitenwechsel, das Ende eines Hinweises, die Rückkehr der Verbindung
 oder ARM löst den Stopp nicht. Halte STOP 2s, um ihn zu lösen. Das Panel
 wartet dabei auf die Meldung des IOmcu, dass alles ausgeschaltet ist
-([STOP als Not-Aus](Stop-de.md)). Der Prüfstand bleibt nach dem Lösen SAFE.
+([STOP: anhalten und lösen](Stop-de.md)). Der Prüfstand bleibt nach dem Lösen SAFE.
 
 ARM steht unten auf einer Prüfstandsseite; STOP steht oben im Statusband.
 
@@ -978,7 +978,9 @@ Beide Themen nutzen dieselben Rollen; das helle Thema, das für Sonnenlicht,
 hat eigene Farben (`shared/theme/ui_theme.c`). `tools/check_palette.py
 --check` hält ihren Kontrast: 4,5 zu 1 für jedes Wort, 7 zu 1 für Text,
 Beschriftungen und Hinweise des hellen Themas. `tools/ui_contrast.py --check`
-misst ihn auf jeder Ansicht.
+misst ihn auf jeder Ansicht. Die Module und die Dials zeichnen mit den
+Rollen des dunklen Themas, die Webseiten mit denen beider Themen
+(`tools/gen_web_tokens.py`): Eine Tabelle hält die Farben für alle.
 
 Ein Messwert hat auf jedem Bildschirm, in LOGS, auf den Dials und auf den
 Modulen die Farbe seiner Größe:

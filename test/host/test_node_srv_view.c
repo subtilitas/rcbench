@@ -12,6 +12,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "nui.h"
 #include "node_srv_view_rig.h"
 
 #include "link_pages_bench.h"
@@ -1052,7 +1053,7 @@ static int port_red(void)
     for (int y = NSS_CV_ROW_Y + 3 * NSS_CV_PITCH;
          y < NSS_CV_ROW_Y + 4 * NSS_CV_PITCH; ++y) {
         for (int x = 164; x < 240; ++x) {
-            n += s_fb[y * NSS_W + x] == GFX_RGB(255, 45, 85) ? 1 : 0;
+            n += s_fb[y * NSS_W + x] == NUI_C_ON ? 1 : 0;
         }
     }
     return n;

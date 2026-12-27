@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The parts of the ES3C28P nodes' screens that every role shares:
- *        the colours, the key face, the boot splash and the foot row of
+ *        the key face, the boot splash and the foot row of
  *        buttons.  Pure C, under the host suite (test_node_setup,
  *        test_nui, tools/render_node.py).  The display node's splash and SETUP
  *        (node_setup_view.h) and the servo node's splash and MENU
@@ -25,22 +25,11 @@
 #include <stdint.h>
 
 #include "gfx.h"
+#include "nui.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-/** @brief The colours. @{ */
-#define NUI_C_BG      GFX_BLACK              /**< the screen */
-#define NUI_C_BAND    GFX_GREY(28)           /**< a title band */
-#define NUI_C_TEXT    GFX_WHITE              /**< text */
-#define NUI_C_DIM     GFX_GREY(140)          /**< second lines, values */
-#define NUI_C_LINE    GFX_GREY(70)           /**< separators */
-#define NUI_C_KEY     GFX_GREY(48)           /**< a key's face */
-#define NUI_C_ACCENT  GFX_RGB(120, 200, 255) /**< the name, the splash's button text */
-#define NUI_C_WARN    GFX_RGB(255, 170, 0)   /**< a refusal, the splash's bar */
-#define NUI_C_SEL     GFX_RGB(40, 90, 140)   /**< the choice in force, the splash's button */
-/** @} */
 
 /** @brief The splash, px and ms. @{ */
 #define NUI_SPLASH_MS 10000u  /**< how long it shows */
@@ -94,9 +83,37 @@ void nui_center(gfx_canvas_t *c, gfx_rect_t r, const char *s,
                 const gfx_font_t *f, gfx_color_t col);
 
 /**
- * @brief A button or key: its face and its label in the middle.
+ * @brief The mark `rcbench` in its tag, centered at the top of a 320 x 240
+ *        screen.
+ * @param c The canvas.
+ */
+void nui_mark(gfx_canvas_t *c);
+
+/**
+ * @brief A title in its tag at the left of a band.
+ * @param c The canvas.  @param r The room: the tag takes its height, and of
+ *        its width what the title needs.
+ * @param s The title.  @param f Its font.
+ * @return The tag's right edge, px.
+ */
+int nui_title(gfx_canvas_t *c, gfx_rect_t r, const char *s,
+              const gfx_font_t *f);
+
+/**
+ * @brief A button that is one of a choice: the one in force has its word and
+ *        its edge in the accent.
  * @param c The canvas.  @param r The box.  @param s The label.
- * @param f The face.  @param face The face's colour.  @param ink The label's.
+ * @param f Its font.  @param on It is in force.
+ * @param ink The label's colour while it is not.
+ */
+void nui_choice(gfx_canvas_t *c, gfx_rect_t r, const char *s,
+                const gfx_font_t *f, bool on, gfx_color_t ink);
+
+/**
+ * @brief A button or key: a round face and its label in the middle.  It keeps
+ *        1px inside its box.
+ * @param c The canvas.  @param r The box.  @param s The label.
+ * @param f Its font.  @param face The face's colour.  @param ink The label's.
  */
 void nui_button(gfx_canvas_t *c, gfx_rect_t r, const char *s,
                 const gfx_font_t *f, gfx_color_t face, gfx_color_t ink);

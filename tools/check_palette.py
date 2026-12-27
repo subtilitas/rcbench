@@ -10,7 +10,8 @@ It reads the base palettes from shared/theme/ui_theme.c and checks
 - the distance of colours that stand for different things (APART): the four
   files LOGS compares, the quantities, a quantity and a state;
 - that no screen writes a colour of its own: a GFX_RGB in shared/ui stands in
-  LITERALS with its reason, or fails.
+  LITERALS with its reason, or fails.  The nodes and the Dial draw with
+  the dark theme's roles: the same for their folders and NODE_LITERALS.
 
 A distance is the CIE76 colour difference (Delta E, the distance in CIELAB, D65
 white point) in the vision where it is least: normal, protanopia, deuteranopia
@@ -115,6 +116,15 @@ LITERALS = {
     "outputs/picker_draw.c": "the picture of the module: board, pads, pins",
     "outputs/picker_screen_int.h": "the picture of the module: its keys",
 }
+
+
+#: Where the nodes' and the Dial's screens are drawn.
+NODE_DIRS = ("firmware/node/main", "shared/dial")
+#: A colour written in numbers, or gfx.h's black and grey.  Its white stays:
+#: a pressed face and a key's hairline are blended toward it.
+NUMBERS = re.compile(r"GFX_RGB\(\s*\d|GFX_(?:GREY|BLACK|RED|GREEN|BLUE)\b")
+#: Their files with a colour of their own, and why.
+NODE_LITERALS: dict[str, str] = {}
 
 
 def read_palettes(text: str) -> dict[str, dict[str, tuple[int, int, int]]]:
@@ -337,6 +347,28 @@ def check_literals(files: dict[str, str] | None = None) -> list[str]:
                for name in sorted(set(LITERALS) - found)])
 
 
+def check_nodes(files: dict[str, str] | None = None) -> list[str]:
+    """Finds colours that a node's or the Dial's screen writes itself.
+
+    Args:
+        files: Per path from the repository's root its source; None reads
+            the tree's.
+
+    Returns:
+        A "FAIL" line a file with a colour of numbers that NODE_LITERALS
+        does not hold, and an entry of it whose file holds none.
+    """
+    if files is None:
+        files = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8")
+                 for d in NODE_DIRS
+                 for p in sorted((ROOT / d).rglob("*.[ch]"))}
+    found = {name for name, text in files.items() if NUMBERS.search(text)}
+    return ([f"FAIL {name}: a colour of its own; use a role of nui.h"
+             for name in sorted(found - set(NODE_LITERALS))]
+            + [f"FAIL NODE_LITERALS: {name} holds no colour"
+               for name in sorted(set(NODE_LITERALS) - found)])
+
+
 def check(text: str | None = None) -> list[str]:
     """Checks every theme.
 
@@ -361,8 +393,9 @@ def main() -> int:
     ap.add_argument("--check", action="store_true",
                     help="exit 1 under a limit")
     args = ap.parse_args()
-    lines = check() + check_inks(read_palettes(
-        THEME.read_text(encoding="utf-8"))) + check_literals()
+    lines = (check() + check_inks(read_palettes(
+        THEME.read_text(encoding="utf-8")))
+        + check_literals() + check_nodes())
     for line in lines:
         print(line)
     failed = any(line.startswith("FAIL") for line in lines)

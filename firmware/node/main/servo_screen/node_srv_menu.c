@@ -13,13 +13,12 @@
 #include "node_srv_rail.h"
 #include "node_srv_uiset.h"
 
-/** @brief The colours: node_ui.h's, and the hold's amber. @{ */
+/** @brief The colours, the panel's (nui.h). @{ */
 #define C_BG    NUI_C_BG       /**< the screen */
 #define C_KEY   NUI_C_KEY      /**< a button's face */
-#define C_SEL   NUI_C_SEL      /**< the choice in force, a pressed button */
 #define C_TEXT  NUI_C_TEXT     /**< text */
 #define C_DIM   NUI_C_DIM      /**< second texts, a button that cannot act */
-#define C_AMBER GFX_RGB(255, 200, 61)  /**< a hold */
+#define C_HOLD  NUI_C_ACCENT   /**< a hold: it switches nothing on */
 /** @} */
 
 #define ROW_Y0    28  /**< NODE INFO: the first row's top, px */
@@ -219,7 +218,7 @@ uint32_t nsm_sum(const nss_model_t *m)
 static void button(gfx_canvas_t *c, gfx_rect_t r, const char *word, const char *hint,
                    uint16_t pm, gfx_color_t ink, gfx_color_t hint_ink, gfx_color_t face)
 {
-    gfx_fill_rect(c, r.x + 1, r.y + 1, r.w - 2, r.h - 2, face);
+    nui_key(c, gfx_rect_make(r.x + 1, r.y + 1, r.w - 2, r.h - 2), face, face);
     const gfx_font_t *f = gfx_text_width(&gfx_font_8x16, word, 1) <= r.w - 8
                           ? &gfx_font_8x16 : &gfx_font_6x12;
     const int ty = hint != NULL ? r.y + 6 : r.y + (r.h - f->height) / 2;
@@ -229,16 +228,15 @@ static void button(gfx_canvas_t *c, gfx_rect_t r, const char *word, const char *
                     hint_ink, 1, GFX_ALIGN_CENTER);
     }
     if (pm > 0u) {
-        gfx_fill_rect(c, r.x + 2, r.y + r.h - 5, (int)((uint32_t)(r.w - 4) * pm / 1000u), 3,
-                      C_AMBER);
+        gfx_fill_rect(c, r.x + 9, r.y + r.h - 5, (int)((uint32_t)(r.w - 18) * pm / 1000u), 3,
+                      C_HOLD);
     }
 }
 
 void nsm_draw_back(gfx_canvas_t *c, const nss_model_t *m)
 {
-    nui_button(c, nss_back_rect(), nss_text(NSS_T_BACK, m->lang), &gfx_font_10x20,
-               m->ui.back_down && nss_back_ok(m) ? C_SEL : C_KEY,
-               nss_back_ok(m) ? C_TEXT : C_DIM);
+    nui_choice(c, nss_back_rect(), nss_text(NSS_T_BACK, m->lang), &gfx_font_10x20,
+               m->ui.back_down && nss_back_ok(m), nss_back_ok(m) ? C_TEXT : C_DIM);
 }
 
 /**
@@ -284,12 +282,12 @@ static void draw_menu(gfx_canvas_t *c, const nss_model_t *m)
            opens(w, sizeof w, nss_text(NSS_T_M_BRIGHT, L)), pct, 0u, C_TEXT, C_DIM, C_KEY);
     const char *hold = nss_text(NSS_T_B_HOLD, L);
     button(c, nsm_btn_rect(NSS_PG_MENU, NSM_B_PEAKS), nss_text(NSS_T_RESET_PEAKS, L), hold,
-           m->hold_on == NSS_HOLD_PEAKS ? m->hold_pm : 0u, C_TEXT, C_AMBER, C_KEY);
+           m->hold_on == NSS_HOLD_PEAKS ? m->hold_pm : 0u, C_TEXT, C_HOLD, C_KEY);
     const bool ok = nsm_restart_ok(m);
     button(c, nsm_btn_rect(NSS_PG_MENU, NSM_B_RESTART), nss_text(NSS_T_M_RESTART, L),
            ok ? hold : nss_text(NSS_T_M_NO_RESTART, L),
            ok && m->hold_on == NSS_HOLD_RESTART ? m->hold_pm : 0u, ok ? C_TEXT : C_DIM,
-           ok ? C_AMBER : C_DIM, C_KEY);
+           ok ? C_HOLD : C_DIM, C_KEY);
 }
 
 /**
@@ -356,7 +354,7 @@ static void draw_info(gfx_canvas_t *c, const nss_model_t *m)
 }
 
 /**
- * @brief LANGUAGE: three choices, the one in force on the blue face; under
+ * @brief LANGUAGE: three choices, the one in force in the accent; under
  *        them, right of BACK, the panel's language.
  * @param c The canvas.  @param m The model.
  */
@@ -364,8 +362,8 @@ static void draw_lang(gfx_canvas_t *c, const nss_model_t *m)
 {
     const uint8_t L = m->lang;
     for (int b = 0; b < NSS_LANG_COUNT; ++b) {
-        nui_button(c, nsm_btn_rect(NSS_PG_LANG, b), lang_word((uint8_t)b, L), &gfx_font_12x24,
-                   m->ui.lang_set == b ? C_SEL : C_KEY, C_TEXT);
+        nui_choice(c, nsm_btn_rect(NSS_PG_LANG, b), lang_word((uint8_t)b, L), &gfx_font_12x24,
+                   m->ui.lang_set == b, C_TEXT);
     }
     const int t = m->link != NSS_LINK_LINKED ? NSS_T_L_NO_PANEL
                   : m->lang_panel == RCNODE_LANG_DE ? NSS_T_L_NOW_DE : NSS_T_L_NOW_EN;

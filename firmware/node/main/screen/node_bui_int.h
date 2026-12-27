@@ -32,7 +32,7 @@ typedef enum {
 #define NB_SCAN_MAX 24u
 /** @brief The colour of the choice in force and of the primary button: the
  *  display node's blue (nui_color()). */
-#define NB_C_SEL UI_C_EDGE_HI
+#define NB_C_SEL UI_C_ACCENT
 /** @brief The keypad's longest number, digits. */
 #define NB_PAD_DIGITS 5u
 

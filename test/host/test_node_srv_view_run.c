@@ -22,6 +22,7 @@
 #include "link_pages_sense_map.h"
 #include "link_pages_supply.h"
 #include "link_version.h"
+#include "nui.h"
 #include "node_srv_bind.h"
 #include "node_srv_draw.h"
 #include "node_srv_poll.h"
@@ -378,9 +379,9 @@ static unsigned count(const nss_model_t *m, const nss_trace_t *t, gfx_rect_t r,
  * channel view and on the RUN page; a key that switches on is green. */
 TEST_CASE(what_is_on_is_red_with_a_bolt_and_an_on_key_green)
 {
-    const gfx_color_t red = GFX_RGB(255, 45, 85);
-    const gfx_color_t green = GFX_RGB(25, 230, 140);
-    const gfx_color_t amber = GFX_RGB(255, 200, 61);
+    const gfx_color_t red = NUI_C_ON;
+    const gfx_color_t green = NUI_C_OK;
+    const gfx_color_t amber = NUI_C_WARN;
     static node_srv_view_t v;
     nss_trace_t t;
     nss_trace_init(&t);
