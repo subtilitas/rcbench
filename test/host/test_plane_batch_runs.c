@@ -344,7 +344,7 @@ TEST_CASE(accept_stands_alone_until_the_node_is_held)
                 CHECK_EQ(pb_node_accept(), alone);
                 CHECK_EQ(shows(PLANE_C_ACCEPT, 0), alone);
                 CHECK_EQ(shows(PLANE_C_HOLD, 0), !alone);
-                PG_LINE(TR(PB_ACC_HEAD), UI_ACCENT, alone);
+                CHECK_EQ(pg_tag(TR(PB_ACC_HEAD)), alone);
                 PG_LINE(TR(PB_ACC_TITLE), UI_WARN, alone);
                 PG_LINE(TR(PB_ACC_WHAT), UI_TEXT, alone);
                 PG_LINE(TR(PB_ACC_HOLD), UI_WARN, alone);

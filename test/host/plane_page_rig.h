@@ -87,6 +87,13 @@ static inline bool pg_line(const char *text, gfx_color_t ink)
     return pg_says(PG_CARD, text, UI_FONT_BAND, ink);
 }
 
+/** @brief The card's title tag.  @param title its words
+ *  @return true where the card shows it */
+static inline bool pg_tag(const char *title)
+{
+    return pg_says(PG_CARD, title, UI_FONT_LABEL, ui_fill_ink(UI_ACCENT));
+}
+
 /** @brief Whether each row of a broken text stands on the card.
  *  @param text the text  @param rows rows drawn at most  @param ink its
  *         colour  @return true for all of them */

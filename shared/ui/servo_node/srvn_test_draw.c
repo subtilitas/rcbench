@@ -284,8 +284,7 @@ static void run_card(gfx_canvas_t *c, const snt_t *t, uint16_t chans, uint8_t mo
     char word[96];
     char line[96];
     const gfx_color_t ink = state_text(t, chans, word, line, sizeof(word));
-    sn_text(c, gfx_rect_make(x + 14, y + 4, SN_T_W - 28, 18), word, UI_FONT_LABEL,
-            UI_ACCENT, GFX_ALIGN_LEFT);
+    ui_panel_header(c, gfx_rect_make(x, y, SN_T_W, SN_FLOOR - y), word, UI_ACCENT);
     sn_text(c, gfx_rect_make(x + 14, y + 22, SN_T_W - 28, 18), line,
             gfx_text_width(&gfx_font_10x20, line, 1) <= SN_T_W - 28 ? &gfx_font_10x20
                                                                     : UI_FONT_LABEL,
@@ -443,8 +442,8 @@ static void heads(gfx_canvas_t *c, const char *title, const char *first)
 {
     const bool steps = first[0] != '\0';   /* the steps' table has no verdict */
     const int y = SN_BODY_Y;
-    sn_text(c, gfx_rect_make(SN_T_RX + 10, y + 4, SN_X1 - SN_T_RX - 20, 18), title,
-            UI_FONT_LABEL, UI_ACCENT, GFX_ALIGN_LEFT);
+    ui_panel_header(c, gfx_rect_make(SN_T_RX, y, SN_X1 - SN_T_RX, SN_FLOOR - y), title,
+                    UI_ACCENT);
     const char *const h[T_COLS] = {
         first, steps ? "" : TR(SNT_C_VERDICT), TR(SNT_C_IDLE), TR(SNT_C_HOLD), TR(SNT_C_PEAK),
         TR(SNT_C_LOW), TR(SNT_C_MOVES),
@@ -556,9 +555,9 @@ static void draw_list(gfx_canvas_t *c, uint8_t list, uint16_t chans, uint8_t mov
     const int n = sn_test_count(SRVN_P_T_LIST);
     const gfx_rect_t box = list_box();
     ui_choice_list(c, box);
-    sn_text(c, gfx_rect_make(box.x + 16, box.y + 4, box.w - 32, TL_HEAD - 8),
-            list == 1u ? TR(SNT_CHANNELS) : list == 2u ? TR(SNT_MOVE) : TR(SNT_SAG),
-            &gfx_font_12x24, UI_ACCENT, GFX_ALIGN_LEFT);
+    ui_panel_header(c, box,
+                    list == 1u ? TR(SNT_CHANNELS) : list == 2u ? TR(SNT_MOVE) : TR(SNT_SAG),
+                    UI_ACCENT);
     for (int k = 0; k < n; ++k) {
         char t[28];
         bool on = false;

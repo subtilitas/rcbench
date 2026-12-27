@@ -354,8 +354,7 @@ void draw_test_page(gfx_canvas_t *c)
         const gfx_rect_t r = test_card_rect();
         ui_well_edge(c, r, ui_theme_color(UI_C_PANEL_SUNK),
                      ui_theme_color(UI_C_EDGE));
-        gfx_text(c, r.x + 10, r.y + RUN_NAME_DY, TR(SV_AUTO_TEST),
-                 SV_FONT_LABEL, ui_theme_color(UI_C_ACCENT), 1);
+        ui_panel_header(c, r, TR(SV_AUTO_TEST), ui_theme_color(UI_C_ACCENT));
     }
     draw_test_lines(c);
     draw_caps_button(c);

@@ -375,8 +375,8 @@ static void rail_card(gfx_canvas_t *c)
     const srv_view_t *v = &sn.view;
     const bool up = srvn_up(v);
     ui_card(c, gfx_rect_make(SN_X0, SN_BODY_Y, SN_CARD_W, SN_FLOOR - SN_BODY_Y), UI_PANEL);
-    cell(c, SN_X0 + 12, 200, SN_BODY_Y + 4, 20, TR(SVN_RAIL_CARD), UI_FONT_LABEL,
-         UI_ACCENT, GFX_ALIGN_LEFT);
+    ui_panel_header(c, gfx_rect_make(SN_X0, SN_BODY_Y, SN_CARD_W, SN_FLOOR - SN_BODY_Y),
+                    TR(SVN_RAIL_CARD), UI_ACCENT);
     char t[48], u[16];
     /* The number in the numbers' face, which holds no letters; its unit
      * beside it in the body face. */

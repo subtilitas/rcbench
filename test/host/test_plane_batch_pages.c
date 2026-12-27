@@ -381,7 +381,7 @@ TEST_CASE(center_says_what_it_moves)
                             : off   ? TR(PB_CENTER_ONE_OFF)
                                     : TR(PB_CENTER_ONE);
             PG_PARA(t, all ? 4 : 3, !all && node && off ? UI_WARN : UI_TEXT);
-            PG_LINE(TR(PB_BEFORE), UI_ACCENT, all);
+            CHECK_EQ(pg_tag(TR(PB_BEFORE)), all);
             /* Beside the hold: hands off, at the servo's own speed. */
             char row[64];
             const char *w = all ? TR(PB_FULL_SPEED) : TR(PB_FULL_SPEED_ONE);

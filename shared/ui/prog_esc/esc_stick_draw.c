@@ -425,11 +425,11 @@ static int sp_side_room(int y)
 }
 
 /**
- * @brief The side column's card and its page keys' row: @p title at the
- *        left, @p count right-aligned before "^" and "v" where it is not
+ * @brief The side column's card, @p title its tag, and its page keys' row:
+ *        @p count right-aligned before "^" and "v" where it is not
  *        NULL.
  * @param c The canvas.
- * @param title The row's title.
+ * @param title The card's title.
  * @param count The rows shown of how many, or NULL.
  * @param up Whether "^" pages.
  * @param dn Whether "v" pages.
@@ -437,14 +437,13 @@ static int sp_side_room(int y)
 static void sp_side(gfx_canvas_t *c, const char *title, const char *count,
                     bool up, bool dn)
 {
-    ui_card(c, (gfx_rect_t){ SIDE_X, CARD_Y, SIDE_W,
-                             (int16_t)(CARD_B - CARD_Y) },
-            ui_theme_color(UI_C_PANEL));
-    const int ty = PAGE_Y + (UI_TAP_MIN - 20) / 2;
-    const int tw = gfx_text(c, SIDE_IN, ty, title, SP_FONT,
-                            ui_theme_color(UI_C_ACCENT), 1);
+    const gfx_rect_t card = { SIDE_X, CARD_Y, SIDE_W,
+                              (int16_t)(CARD_B - CARD_Y) };
+    ui_card(c, card, ui_theme_color(UI_C_PANEL));
+    ui_panel_header(c, card, title, ui_theme_color(UI_C_ACCENT));
     if (count != NULL) {
-        const int x = SIDE_IN + tw + 8;
+        const int x = SIDE_IN;
+        const int ty = PAGE_Y + (UI_TAP_MIN - 20) / 2;
         gfx_text_in(c, (gfx_rect_t){ (int16_t)x, (int16_t)ty,
                                      (int16_t)(pg.page_up.x - 8 - x), 20 },
                     count, SP_FONT, ui_theme_color(UI_C_TEXT_FAINT), 1,

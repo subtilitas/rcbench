@@ -262,8 +262,7 @@ void draw_rows_page(gfx_canvas_t *c)
 {
     const int page = rows_page();
     ui_card_clear(c, page_area(), ui_theme_color(UI_C_PANEL));
-    gfx_text(c, OV_X + 10, CARD_Y + RUN_PAGE_NAME_DY, "KST", SV_FONT_LABEL,
-             ui_theme_color(UI_C_ACCENT), 1);
+    ui_panel_header(c, page_area(), "KST", ui_theme_color(UI_C_ACCENT));
     ui_button_font(c, run_close_rect(), TR(SUP_CLOSE),
                    ui_theme_color(UI_C_PANEL_HI),
                    s.ov_have && s.ov_pressed == OP_RUN_CLOSE, true,
@@ -297,8 +296,7 @@ void draw_rows_page(gfx_canvas_t *c)
  */
 static void draw_choice(gfx_canvas_t *c)
 {
-    gfx_text(c, OV_X + 10, OV_Y + 18, s.ch.title, SV_FONT_LABEL,
-             ui_theme_color(UI_C_TEXT), 1);
+    ui_panel_header(c, page_area(), s.ch.title, ui_theme_color(UI_C_ACCENT));
     for (int k = 0; k < s.ch.count; ++k) {
         bool current = false;
         if (s.ch.target == CH_TYPE) {

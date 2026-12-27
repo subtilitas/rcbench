@@ -254,8 +254,7 @@ void sn_draw_list(gfx_canvas_t *c)
     ui_choice_list(c, box);
     char t[48];
     snprintf(t, sizeof(t), TR(SVN_LIST_TITLE), k + 1u);
-    sn_text(c, gfx_rect_make(box.x + 16, box.y + 4, box.w - 32, SN_LIST_HEAD - 8), t,
-            &gfx_font_12x24, UI_ACCENT, GFX_ALIGN_LEFT);
+    ui_panel_header(c, box, t, UI_ACCENT);
     const char *const rows[SRVN_LIST_ROWS - 1] = {
         TR(OFF), "PASS-THROUGH", "BENCH",
     };

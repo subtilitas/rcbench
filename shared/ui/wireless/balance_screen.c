@@ -32,6 +32,7 @@
 #include "ui_keypad.h"
 #include "ui_footer.h"
 #include "ui_tabs.h"
+#include "ui_shapes.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -1050,8 +1051,8 @@ static void draw_readings(gfx_canvas_t *c)
     const int x = RC_X;
     const int w = RC_W;
 
-    gfx_text(c, x, CARD_Y + 12, "ROTOR", BL_FONT_LABEL,
-             ui_theme_color(UI_C_ACCENT), 1);
+    ui_panel_header(c, (gfx_rect_t){ RCARD_X, CARD_Y, RCARD_W, CARD_H },
+                    "ROTOR", ui_theme_color(UI_C_ACCENT));
     ui_seg_trough(c, s.rotor_btn[0], s.rotor_btn[ROTOR_COUNT - 1], true);
     for (int i = 0; i < ROTOR_COUNT; ++i) {
         ui_seg(c, s.rotor_btn[i], (i == ROTOR_PROP) ? "PROPELLER" : "EDF",
@@ -1092,8 +1093,8 @@ static void draw_readings(gfx_canvas_t *c)
 static void draw_rules(gfx_canvas_t *c, const rule_t *rules, int count)
 {
     const int x = RC_X;
-    gfx_text(c, x, CARD_Y + 10, TR(BAL_WRONG), BL_FONT_LABEL,
-             ui_theme_color(UI_C_ACCENT), 1);
+    ui_panel_header(c, (gfx_rect_t){ RCARD_X, CARD_Y, RCARD_W, CARD_H },
+                    TR(BAL_WRONG), ui_theme_color(UI_C_ACCENT));
 
     for (int i = 0; i < count; ++i) {
         const int y = RULE_Y0 + i * RULE_PITCH;

@@ -678,7 +678,11 @@ void draw_test_box(gfx_canvas_t *c)
         snprintf(l3, sizeof(l3), "%s%s", f,
                  (s.test_file > 0 && s.test_report) ? " + .TXT" : "");
     }
-    gfx_text(c, b.x + 10, b.y + 10, l1, SV_FONT_LABEL, head, 1);
+    if (running) {
+        ui_panel_header(c, b, l1, head);
+    } else {
+        gfx_text(c, b.x + 10, b.y + 10, l1, SV_FONT_LABEL, head, 1);
+    }
     /* The second line takes the box's third as well where it is longer
      * than the box is wide; the third moves down to the fourth. */
     const int n2 = wrap_text(c, b.x + 10, b.y + 10 + BOX_PITCH, BOX_PITCH,

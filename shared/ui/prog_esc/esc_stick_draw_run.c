@@ -419,13 +419,13 @@ DRAWER void sp_draw_progress(gfx_canvas_t *c)
     const gfx_color_t txt = ui_theme_color(UI_C_TEXT);
     char line[128];
 
-    gfx_text(c, PAD + 12, RUN_Y + 12, TR(SP_RUN), SP_FONT,
-             ui_theme_color(UI_C_ACCENT), 1);
+    ui_panel_header(c, (gfx_rect_t){ PAD, RUN_Y, (int16_t)(W - 2 * PAD), RUN_H },
+                    TR(SP_RUN), ui_theme_color(UI_C_ACCENT));
     if (e->entry != ESC_THR_MIN) {
         snprintf(line, sizeof(line), TR(SP_POWER_UP_AT),
                  sp_pos(esc_stick_pct(e->entry)));
         gfx_text(c, PAD + 12 + gfx_text_cells(TR(SP_RUN)) * SP_CELL + 24,
-                 RUN_Y + 12, line, SP_FONT,
+                 RUN_Y + 1, line, SP_FONT,
                  ui_theme_color(UI_C_WARN), 1);
     }
     gfx_text(c, PAD + 12, RUN_Y + 38, sp_phase_text(e->phase),
@@ -624,8 +624,8 @@ DRAWER void sp_draw_result(gfx_canvas_t *c)
     const bool done = e->phase == ESC_STICK_DONE;
     const gfx_color_t dim = ui_theme_color(UI_C_TEXT_DIM);
     char line[128];
-    gfx_text(c, PAD + 12, RUN_Y + 12, TR(SP_RESULT), SP_FONT,
-             ui_theme_color(UI_C_ACCENT), 1);
+    ui_panel_header(c, (gfx_rect_t){ PAD, RUN_Y, (int16_t)(W - 2 * PAD), RUN_H },
+                    TR(SP_RESULT), ui_theme_color(UI_C_ACCENT));
     snprintf(line, sizeof(line), "%s", TR(SP_PH_DONE));
     if (!done) {
         snprintf(line, sizeof(line), TR(SP_ABORTED_WHY),

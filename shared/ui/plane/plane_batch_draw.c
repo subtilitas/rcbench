@@ -245,8 +245,7 @@ void pb_draw_runs(gfx_canvas_t *c)
     const gfx_rect_t card = gfx_rect_make(PL_X + PL_SET_W + 10, PL_Y,
                                           UI_PANEL_W - PL_SET_W - 30, PL_CH);
     ui_card(c, card, UI_PANEL_SUNK);
-    pb_line(c, card.x + 14, card.y + 10, card.w - 28, plane_ctl_name(),
-            UI_FONT_BODY, UI_ACCENT);
+    ui_panel_header(c, card, plane_ctl_name(), UI_ACCENT);
     draw_last(c, card.x + 14, card.y + 38,
               card.w - (gfx_rect_empty(pl_rect(PLANE_C_SUMMARY, 0)) ? 28
                                                                     : 184));
@@ -430,7 +429,7 @@ static void draw_center(gfx_canvas_t *c)
 {
     const bool all = pb.b.all, node = with_node();
     if (all && (pb.only || !pb_center_one())) {
-        pb_line(c, CX, PL_Y + 12, CW, TR(PB_BEFORE), UI_FONT_BAND, UI_ACCENT);
+        ui_panel_header(c, gfx_rect_make(PL_RX, PL_Y, PL_RW, PL_CH), TR(PB_BEFORE), UI_ACCENT);
         (void)pb_para(c, CX, PL_Y + 36, CW, 4,
                    pb.only ? TR(PB_ONLY_WHICH)
                    : node  ? TR(PB_CENTER_ALL) : TR(PB_CENTER_ALL_FREE),
@@ -897,7 +896,7 @@ static void draw_by_hand(gfx_canvas_t *c)
 static void draw_wire(gfx_canvas_t *c)
 {
     const plane_t *p = plane_ctl_plane();
-    pb_line(c, CX, PL_Y + 12, CW, TR(PB_BEFORE), UI_FONT_BAND, UI_ACCENT);
+    ui_panel_header(c, gfx_rect_make(PL_RX, PL_Y, PL_RW, PL_CH), TR(PB_BEFORE), UI_ACCENT);
     int y = pb_para(c, CX, PL_Y + 40, CW, 3, TR(PB_WIRE), UI_WARN) + 6;
     unsigned due = 0u;
     for (unsigned i = 0u; i < pb.b.ports; ++i) {

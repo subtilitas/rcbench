@@ -178,7 +178,7 @@ static int draw_picture(gfx_canvas_t *c, int y)
 void pb_draw_accept(gfx_canvas_t *c)
 {
     const int x = PL_RX + 10, w = PL_RW - 20;
-    pb_line(c, x, PL_Y + 12, w, TR(PB_ACC_HEAD), UI_FONT_BAND, UI_ACCENT);
+    ui_panel_header(c, gfx_rect_make(PL_RX, PL_Y, PL_RW, PL_CH), TR(PB_ACC_HEAD), UI_ACCENT);
     int y = pb_para(c, x, PL_Y + 38, w, 4, TR(PB_ACC_HOW), UI_TEXT) + 8;
     y = draw_picture(c, y) + 8;
     (void)pb_para(c, x, y, w, 3, TR(PB_ACC_WHY), UI_TEXT_DIM);

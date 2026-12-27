@@ -484,7 +484,7 @@ static void draw_row(gfx_canvas_t *c, int i, const rdy_row_t *r, int left)
 /**
  * @brief The first line: white behind a cross while something is missing,
  *        so that it reads without its colour, red behind a bolt while
- *        the bench is ARMED, else in the accent.
+ *        the bench is ARMED, else the card's title tag.
  * @param c the canvas
  * @param row the rows, ready_rows()
  * @param n how many
@@ -504,10 +504,20 @@ static void draw_head(gfx_canvas_t *c, const rdy_row_t *row, int n)
         ready_sign_draw(c, RDY_X + DOT_DX, READY_TITLE_Y + 10,
                         (uint8_t)RDY_LIVE);
     }
-    gfx_text(c, missing || armed ? RDY_X + 18 : RDY_X, READY_TITLE_Y,
-             ready_head_text(&h, line, sizeof(line)), SV_FONT_LABEL,
-             ui_theme_color(missing ? UI_C_TEXT
-                            : armed ? UI_C_DANGER : UI_C_ACCENT), 1);
+    const char *t = ready_head_text(&h, line, sizeof(line));
+    if (!missing && !armed) {
+        ui_panel_header(c, ready_card_rect(), t, ui_theme_color(UI_C_ACCENT));
+        return;
+    }
+    /* No tag: the card's corner and its top edge, which the tag covered. */
+    const gfx_rect_t a = { RCARD_X, RCARD_Y, RCARD_W, RCARD_H };
+    const gfx_rect_t old = gfx_clip_get(c);
+    gfx_clip_intersect(c, gfx_rect_make(a.x, a.y, a.w, UI_CHAMFER * 2));
+    ui_card_corners(c, a);
+    ui_card_frame(c, a, ui_theme_color(UI_C_EDGE), 1);
+    gfx_clip_set(c, old);
+    gfx_text(c, RDY_X + 18, READY_TITLE_Y, t, SV_FONT_LABEL,
+             ui_theme_color(missing ? UI_C_TEXT : UI_C_DANGER), 1);
 }
 
 /* ------------------------------------------------------- the rail line */

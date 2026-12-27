@@ -118,10 +118,9 @@ static void file_card(gfx_canvas_t *c)
     const int x = SN_X0, y = SN_BODY_Y;
     ui_card(c, gfx_rect_make(x, y, SN_LOG_W, SN_FLOOR - y), UI_PANEL);
     const bool mine = card_mine();
-    sn_text(c, gfx_rect_make(x + 14, y + 4, 300, 20),
-            m->on ? TR(SVN_LOG_RUNNING) : m->id != 0u ? TR(SVN_LOG_ENDED)
-                                                      : TR(SVN_LOG_IDLE),
-            UI_FONT_LABEL, UI_ACCENT, GFX_ALIGN_LEFT);
+    ui_panel_header(c, gfx_rect_make(x, y, SN_LOG_W, SN_FLOOR - y),
+                    m->on ? TR(SVN_LOG_RUNNING) : m->id != 0u ? TR(SVN_LOG_ENDED)
+                                                              : TR(SVN_LOG_IDLE), UI_ACCENT);
     char t[64], u[16];
     gfx_color_t ink;
     (void)sn_log_state(t, sizeof(t), &ink);
@@ -198,8 +197,7 @@ static void rows_card(gfx_canvas_t *c)
     ui_card(c, gfx_rect_make(x, y, w, SN_FLOOR - y), UI_PANEL);
     char t[48];
     snprintf(t, sizeof(t), TR(SVN_LOG_LAST), k + 1u);
-    sn_text(c, gfx_rect_make(x + 14, y + 4, w - 28, 20), t, UI_FONT_LABEL, UI_ACCENT,
-            GFX_ALIGN_LEFT);
+    ui_panel_header(c, gfx_rect_make(x, y, w, SN_FLOOR - y), t, UI_ACCENT);
     static const ui_text_id_t k_head[R_COLS] = {
         TX_SVN_LOG_C_WIN, TX_SVN_LOG_C_IN, TX_SVN_LOG_C_OUT, TX_SVN_LOG_C_CUR,
         TX_SVN_LOG_C_MAX, TX_SVN_LOG_C_VOLT,

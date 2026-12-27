@@ -361,8 +361,7 @@ static void draw_setup(gfx_canvas_t *c)
     const gfx_rect_t card = gfx_rect_make(PL_X + PL_SET_W + 10, PL_Y,
                                           UI_PANEL_W - PL_SET_W - 30, PL_CH);
     ui_card(c, card, UI_PANEL_SUNK);
-    text_at(c, card.x + 14, card.y + 10, card.w - 28,
-            pl_type_name((plane_type_t)p->type), UI_FONT_BODY, UI_ACCENT);
+    ui_panel_header(c, card, pl_type_name((plane_type_t)p->type), UI_ACCENT);
     (void)snprintf(buf, sizeof(buf), TR(PL_COUNT_LINE),
                    (unsigned)plane_list(p, NULL));
     text_at(c, card.x + 14, card.y + 38, card.w - 28, buf, UI_FONT_BAND,

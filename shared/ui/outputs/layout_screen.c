@@ -31,6 +31,7 @@
 #include "ui_shapes.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "ui_widgets.h"
 
 /** @brief The body's width, 1024px. */
 #define SCREEN_W UI_PANEL_W
@@ -242,8 +243,8 @@ static void draw_other(gfx_canvas_t *c, const outbind_roles_t *r,
                        const outbind_other_t *o, int x, int y)
 {
     ui_card(c, gfx_rect_make(x, y, COL_W, OTHER_H), UI_PANEL);
-    (void)gfx_text(c, x + PAD, y + 4, (o->name[0] != '\0') ? o->name : "-",
-                   LY_FONT_LABEL, UI_ACCENT, 1);
+    ui_panel_header(c, gfx_rect_make(x, y, COL_W, OTHER_H),
+                    (o->name[0] != '\0') ? o->name : "-", UI_ACCENT);
     (void)gfx_text(c, x + ROLE_X, y + 4, o->what, LY_FONT_LABEL, UI_TEXT, 1);
     char line[24];
     if (o->gpio[1] != OUTBIND_NO_GPIO) {

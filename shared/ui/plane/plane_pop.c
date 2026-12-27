@@ -174,10 +174,7 @@ static void draw_list(gfx_canvas_t *c)
     char buf[96];
     ui_choice_list(c, b);
     const char *head = title(buf, sizeof(buf));
-    gfx_text_in(c, gfx_rect_make(b.x + 14, b.y + 10, b.w - 24, 20), head,
-                gfx_text_width(UI_FONT_BAND, head, 1) <= b.w - 24
-                    ? UI_FONT_BAND : UI_FONT_LABEL,
-                UI_ACCENT, 1, GFX_ALIGN_LEFT);
+    ui_panel_header(c, b, head, UI_ACCENT);
     const int n = pl_pop_count();
     for (int i = 0; i < pl_pop_rows()
                     && pl_v.pop_page * pl_pop_page() + i < n; ++i) {
