@@ -183,6 +183,10 @@ button.
 | held 5,000ms and 10,000ms | the switch-off's warning and the forget, as on the M5 ([Switching off](#switching-off)) |
 | moved over 20px before 1,000ms | the hold starts again at the new point: 1,000ms still there gives HOLD, once; no PRESS, TAP, warning or forget, and no answer to an update |
 
+On MOTOR & ESC PRESS goes at the touch, not at the lift: neither the
+move nor a lost touch takes its 0% back
+([Safety](#safety)).
+
 HOLD disarms on MOTOR & ESC and SERVO LIVE, so a hand resting still on the
 glass for 1s while ARMED disarms the bench. EVENT carries the touch point
 scaled from 0-359 to 0-239. The update's question reads `TAP TO ACCEPT`,
@@ -209,8 +213,8 @@ it.
 A failed I2C (inter-integrated circuit) read of the glass, or one with a
 finger count the part never sends, keeps the last
 state: it never ends a touch and never counts as an empty glass. The 5th
-failed read in a row (100ms) cancels the touch under way without PRESS,
-TAP or an answer to the question. A finger read after that, before the
+failed read in a row (100ms) cancels the touch under way: its lift gives no PRESS,
+TAP or answer to the question. A finger read after that, before the
 glass reads empty, may have rested there all along: 1,000ms still from there
 gives HOLD, once, and a lift gives nothing.
 
@@ -237,10 +241,14 @@ M5's buzzer:
 | Event | Effect |
 | --- | --- |
 | a detent | "Sharp Tick 3" (26) |
-| PRESS | "Sharp Click 100%" (4) |
+| a touch, at the first read of the finger, once | "Sharp Click 100%" (4) |
 | HOLD, an accepted update | "Strong Click 100%" (1) |
 | the 5s warning | "Buzz 1 100%" (47) |
 | the forget | "Double Click 100%" (10), twice |
+
+The lift plays nothing. A touch that counts for nothing plays nothing: one
+from before the update's question, one while the image comes in, and any
+while the touch controller is silent.
 
 SOUND off stops the detent's tick only. A DRV2605 that does not answer at
 0x5A gets GPIO38 high (the enable of V1.0 boards) and a second probe; with
@@ -328,8 +336,19 @@ panel applies them ([The panel](#the-panel)):
   panel sees LOST 1,000ms after the last EVENT and an ARMED bench goes
   SAFE. After 500ms more the Dial ends the link and sends nothing until it
   is connected again and the panel's first packet came.
-- The screen button while ARMED: a tap sets the throttle to 0% on MOTOR and
-  CENTER on SERVO; a 1s hold DISARMs.
+- The screen button while ARMED: on MOTOR & ESC the throttle goes to 0% at
+  the press or the touch, not at the release. A finger that slides off or
+  that the K518's glass loses does not take it back. On SERVO a release before
+  1s is CENTER: it moves the servo and is no stop. A 1s hold DISARMs on
+  both.
+- The Dial sends this 0% also while the panel's packets have not told it the
+  screen or ARMED. On MOTOR & ESC, SAFE, it sends it at the press, as soon
+  as it reads ARMED during the press, and at the release; while SAFE it does
+  nothing on the panel.
+- A 0% or a HOLD stays in the Dial until an EVENT took it: a radio buffer
+  that is full delays it, and the next EVENT, 5ms later, carries it. It waits up to
+  1,000ms for a lost link. After 1,000ms without an EVENT the panel has
+  switched an ARMED bench SAFE.
 - A 1s hold of the screen button ends a servo test, a LIMIT RUN and a
   RUDDER AUTO run in every phase, also while the run holds the bench SAFE
   for its programmer session, and takes back an ARM that is on its way.
@@ -430,7 +449,8 @@ the button is up.
 
 | The screen button | What follows |
 | --- | --- |
-| released before 1,000ms | PRESS to the panel |
+| pressed on MOTOR & ESC | PRESS to the panel: 0% while ARMED ([Safety](#safety)) |
+| released before 1,000ms | PRESS to the panel; not again on MOTOR & ESC while ARMED |
 | held 1,000ms | HOLD to the panel, once, as at every hold |
 | held 5,000ms | a beep at 600Hz for 150ms; the face blinks red, 500ms red and 500ms dark: `RELEASE NOW TO SWITCH OFF` and `HOLD ON TO UNBIND`, in red with six red rings at the rim, then in white over the rings' dim track |
 | released from 5,000ms and before 10,000ms | the choice: `KEEP ON` above `OFF`, the focus on `KEEP ON` |
@@ -646,13 +666,14 @@ focus; every other screen takes none.
 
 | Gesture | MOTOR & ESC, ARMED | SERVO LIVE, ARMED | SAFE, or another screen |
 | --- | --- | --- | --- |
-| PRESS: the screen button released before 1,000ms | throttle 0% | CENTER | nothing |
+| PRESS: the screen button released before 1,000ms; on MOTOR & ESC as it goes down | throttle 0% | CENTER | nothing |
 | HOLD: the screen button down for 1,000ms | DISARM | DISARM; an ARM + START sequence under way ends with every output off, also before ARMED | nothing; BACK on a screen the Dial navigates |
 
 On MOTOR & ESC a HOLD also DISARMs while an ARM is on its way, asked and
 not yet confirmed, and ends an ESC STICK run as ABORT does, in ARMING too:
-the bench never arms after a HOLD. A PRESS counts only in a frame with a
-turn or a press that the panel takes; a HOLD always. A frame without input
+the bench never arms after a HOLD. A HOLD and the throttle's 0% act in any
+frame, also with a help bubble open; CENTER only in a frame whose turn the
+panel takes. A frame without input
 leaves an open help bubble open.
 The EVENT's held button and touch states are never read as a press or a
 touch, so a button held down on the Dial is no hold on the panel: ARM and

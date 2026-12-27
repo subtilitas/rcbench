@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "dial.h"
+#include "dial_touch.h"
 #include "dial_batt.h"
 
 #include "devota.h"
@@ -202,7 +203,8 @@ void app_main(void)
             dk_face_link_reset(&s_face);
         }
         take_packets(now);
-        dial_input_link(s_face.any, s_face.last_ms);
+        dial_input_link(s_face.any, s_face.last_ms,
+                        (uint8_t)dial_view(&s_face));
         view_read(&view, addr, now);
         if (!view.batt_empty) {
             empty_ms = 0u;

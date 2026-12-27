@@ -176,7 +176,8 @@ extern "C" {
 /** @brief EVENT gestures, one a packet. */
 typedef enum {
     DK_G_NONE = 0,  /**< none */
-    DK_G_PRESS = 1, /**< the screen button released before DK_HOLD_MS */
+    DK_G_PRESS = 1, /**< the screen button released before DK_HOLD_MS;
+                         pressed, on MOTOR & ESC (dial_touch.h) */
     DK_G_HOLD = 2,  /**< the screen button down for DK_HOLD_MS, sent once */
     DK_G_TAP = 3,   /**< a tap on the glass at touch_x, touch_y */
 } dk_gesture_t;

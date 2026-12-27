@@ -191,6 +191,10 @@ Bildschirmtaste.
 | 5.000ms und 10.000ms gehalten | die Warnung zum Ausschalten und das Vergessen, wie beim M5 ([Ausschalten](#ausschalten)) |
 | vor 1.000ms über 20px bewegt | das Halten beginnt am neuen Punkt von vorn: 1.000ms ruhig dort geben einmal HOLD; kein PRESS, TAP, keine Warnung, kein Vergessen und keine Antwort auf ein Update |
 
+Auf MOTOR & ESC geht PRESS schon beim Berühren hinaus, nicht beim Abheben:
+Weder eine Bewegung noch eine verlorene Berührung nimmt seine 0% zurück
+([Sicherheit](#sicherheit)).
+
 HOLD schaltet auf MOTOR & ESC und SERVO LIVE auf SAFE; das tut also auch
 eine Hand, die bei ARMED 1s ruhig auf dem Glas liegt. EVENT trägt den
 Berührungspunkt von 0-359 auf 0-239 skaliert. Die Update-Frage lautet
@@ -219,7 +223,7 @@ Ein fehlgeschlagenes I2C-Lesen (Inter-Integrated Circuit) des Glases, oder
 eines mit einer Fingerzahl, die der Baustein nie sendet, behält den letzten
 Zustand: Es beendet keine Berührung und zählt nie als
 leeres Glas. Das 5. fehlgeschlagene Lesen in Folge (100ms) bricht die
-laufende Berührung ab, ohne PRESS, TAP oder Antwort auf die Frage. Ein
+laufende Berührung ab: Ihr Abheben gibt kein PRESS, kein TAP und keine Antwort auf die Frage. Ein
 Finger, der danach gelesen wird, bevor das Glas leer war, kann die ganze
 Zeit dort gelegen haben: 1.000ms ruhig ab da geben einmal HOLD, ein
 Abheben gibt nichts.
@@ -249,10 +253,14 @@ LRA (Bibliothek 6):
 | Ereignis | Effekt |
 | --- | --- |
 | eine Rastung | "Sharp Tick 3" (26) |
-| PRESS | "Sharp Click 100%" (4) |
+| eine Berührung, sobald der Finger das erste Mal gelesen ist, einmal | "Sharp Click 100%" (4) |
 | HOLD, ein angenommenes Update | "Strong Click 100%" (1) |
 | die 5s-Warnung | "Buzz 1" mit 100% (47) |
 | das Vergessen | "Double Click 100%" (10), zweimal |
+
+Das Abheben spielt nichts. Eine Berührung, die für nichts zählt, spielt
+nichts: eine von vor der Frage des Updates, eine während das Image ankommt
+und jede, solange der Touch-Controller schweigt.
 
 SOUND aus stoppt nur das Ticken der Rastung. Antwortet kein DRV2605 auf
 0x5A, geht GPIO38 auf high (der Enable der V1.0-Boards) und es folgt ein
@@ -346,8 +354,19 @@ das Panel wendet sie an ([Das Panel](#das-panel)):
   Prüfstand im Zustand ARMED geht auf SAFE. Nach weiteren 500ms beendet das
   Dial den Link und sendet nichts mehr, bis es wieder verbunden ist und das
   erste Paket des Panels kam.
-- Die Bildschirmtaste im Zustand ARMED: Ein Tippen setzt das Gas auf MOTOR
-  auf 0% und auf SERVO auf CENTER; ein Halten von 1s macht DISARM.
+- Die Bildschirmtaste im Zustand ARMED: Auf MOTOR & ESC geht das Gas beim
+  Drücken oder Berühren auf 0%, nicht beim Loslassen. Ein Finger, der
+  abrutscht oder den das Glas des K518 verliert, nimmt das nicht zurück. Auf
+  SERVO ist ein Loslassen vor 1s CENTER: Es bewegt das Servo und ist kein
+  Stopp. Ein Halten von 1s macht auf beiden DISARM.
+- Das Dial sendet diese 0% auch, solange die Pakete des Panels ihm den
+  Bildschirm oder ARMED noch nicht genannt haben. Auf MOTOR & ESC bei SAFE
+  sendet es sie beim Drücken, sobald es während des Drückens ARMED liest und
+  beim Loslassen; bei SAFE bewirken sie am Panel nichts.
+- 0% oder ein HOLD bleibt im Dial, bis ein EVENT es mitgenommen hat: Ein
+  voller Funkpuffer verzögert es, und das nächste EVENT, 5ms später, trägt
+  es. Auf eine verlorene Verbindung wartet es bis zu 1.000ms. Nach 1.000ms
+  ohne EVENT hat das Panel einen Prüfstand auf ARMED auf SAFE geschaltet.
 - Ein Halten der Bildschirmtaste von 1s beendet einen Servotest, einen
   LIMIT RUN und einen Lauf von RUDER AUTO in jeder Phase, auch solange der
   Lauf den Prüfstand für seine Programmiersitzung auf SAFE hält, und nimmt ein
@@ -454,7 +473,8 @@ erst ab, wenn die Taste oben ist.
 
 | Die Bildschirmtaste | Was folgt |
 | --- | --- |
-| vor 1.000ms losgelassen | PRESS an das Panel |
+| auf MOTOR & ESC gedrückt | PRESS an das Panel: 0% bei ARMED ([Sicherheit](#sicherheit)) |
+| vor 1.000ms losgelassen | PRESS an das Panel; auf MOTOR & ESC bei ARMED nicht noch einmal |
 | 1.000ms gehalten | HOLD an das Panel, einmal, wie bei jedem Halten |
 | 5.000ms gehalten | ein Piepton mit 600Hz für 150ms; das Face blinkt rot, 500ms rot und 500ms dunkel: `JETZT LOSLASSEN: AUSSCHALTEN` und `WEITER HALTEN: PANEL VERGESSEN`, rot mit sechs roten Ringen am Rand, dann weiß über der matten Spur der Ringe |
 | ab 5.000ms und vor 10.000ms losgelassen | die Wahl: `AN LASSEN` über `AUS`, der Fokus auf `AN LASSEN` |
@@ -688,14 +708,14 @@ als Schritt des Fokus; alle anderen nehmen keine an.
 
 | Geste | MOTOR & ESC, ARMED | SERVO LIVE, ARMED | SAFE, oder ein anderer Bildschirm |
 | --- | --- | --- | --- |
-| PRESS: Bildschirmtaste vor 1.000ms losgelassen | Gas 0% | CENTER | nichts |
+| PRESS: Bildschirmtaste vor 1.000ms losgelassen; auf MOTOR & ESC beim Drücken | Gas 0% | CENTER | nichts |
 | HOLD: Bildschirmtaste 1.000ms gedrückt | DISARM | DISARM; eine laufende Folge ARM + START endet mit allen Ausgängen aus, auch vor ARMED | nichts; BACK auf einem Bildschirm, den das Dial navigiert |
 
 Auf MOTOR & ESC schaltet ein HOLD auch DISARM, solange ein ARM unterwegs
 ist, angefragt und noch nicht bestätigt, und beendet einen ESC-STICK-Lauf
 wie ABORT, auch in ARMING: Nach einem HOLD schaltet der Prüfstand nie auf ARMED.
-Ein PRESS zählt nur in einem Frame mit einer Drehung oder einem Druck, den
-das Panel nimmt; ein HOLD immer. Ein Frame ohne Eingabe lässt eine offene
+Ein HOLD und die 0% des Gases wirken in jedem Frame, auch bei offener
+Hilfeblase; CENTER nur in einem Frame, dessen Drehung das Panel nimmt. Ein Frame ohne Eingabe lässt eine offene
 Hilfeblase offen. Die gehaltenen Zustände von Taste und Touch im EVENT werden nie als
 Druck oder Berührung gelesen, eine am Dial gehaltene Taste ist also kein
 Halten am Panel: ARM und jedes andere 2s-Halten bleiben beim Panel.

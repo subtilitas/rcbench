@@ -363,6 +363,7 @@ foreach(suite
     dial_nav_hold
     dial_servo
     dial_stream
+    dial_touch
     dialknob
     dialknob_face
     dialknob_track

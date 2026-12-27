@@ -111,13 +111,25 @@ TEST_CASE(a_press_sets_0_percent_and_a_hold_disarms)
     CHECK_FEQ(motor_screen_throttle(), 0.0f);
     /* At 0% already: nothing. */
     CHECK(!motor_screen_dial_press());
-    /* Not in a frame whose turn is dropped. */
+    /* A stop: also in a frame whose turn is dropped, for a touch lost or a
+     * help bubble open, and over a peak reset not yet collected. */
     motor_screen_knob_frame();
     motor_screen_knob(0.2f);
     (void)last_cmd();
     dial_gestures(SCREEN_MOTOR, &in, false);
-    CHECK_EQ(last_cmd().kind, MOTOR_CMD_NONE);
-    CHECK_NEAR(motor_screen_throttle(), 20.0f, 0.001f);
+    CHECK_EQ(last_cmd().kind, MOTOR_CMD_THROTTLE);
+    CHECK_FEQ(motor_screen_throttle(), 0.0f);
+    motor_screen_knob_frame();
+    motor_screen_knob(0.2f);
+    (void)last_cmd();
+    tap(MO_RESET_X, MO_RESET_Y);
+    dial_gestures(SCREEN_MOTOR, &in, true);
+    c = last_cmd();
+    CHECK_EQ(c.kind, MOTOR_CMD_THROTTLE);
+    CHECK_FEQ(c.value, 0.0f);
+    motor_screen_knob_frame();
+    motor_screen_knob(0.2f);
+    (void)last_cmd();
     /* HOLD: DISARM, whatever the frame lost, over a PRESS in it. */
     const dial_input_t hold = { .presses = 1u, .holds = 1u };
     dial_gestures(SCREEN_MOTOR, &hold, false);

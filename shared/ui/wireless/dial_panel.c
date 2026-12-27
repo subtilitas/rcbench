@@ -64,11 +64,15 @@ bool dial_gestures(ui_screen_id_t route, const dial_input_t *in,
          * SAFE then. */
         return acted;
     }
-    if (in->presses == 0u || !press_ok) {
+    if (in->presses == 0u) {
         return false;
     }
     if (motor) {
+        /* 0% is a stop: as a hold, it acts in any frame. */
         return motor_screen_dial_press();
+    }
+    if (!press_ok) {
+        return false;
     }
     if (servo) {
         return servo_screen_dial_press();
