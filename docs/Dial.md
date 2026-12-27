@@ -20,40 +20,9 @@ BLE from SETUP > UPDATES > SINGLE UPDATES ([Update over Bluetooth
 LE](#update-over-bluetooth-le)). The programmers' screens (KST, Hitec,
 ESC) and pairing are later slices.
 
-The same firmware builds for a second board, the Guition JC3636K518C
-knob: an ESP32-S3R8 with a round 360 x 360 display, touch, an encoder
-without a push switch and a vibration motor. Its build
-([Flashing over USB](#flashing-over-usb)) runs the BLE peripheral, the
-bind, the face task, the console and the display. The display, an ST77916
-over QSPI (quad SPI) at 40MHz, shows its own faces, drawn at 360 x 360:
-every face of the M5, from the same scene: MOTOR & ESC and SERVO with six
-readings, six rings, title, pill and hints, and the other faces with their
-text blocks, a list's rim ticks and the rim decorations. A text block
-stands on the M5 face's row taken about the middle at 3/2, one font size
-up, every string inside radius 150. The boot face with the BLE name and
-the firmware version stands until the first face. A change of a face
-draws and sends the whole frame of 259,200 bytes. Its touch, encoder, vibration and battery reading
-do nothing yet: it sends no EVENT, its
-STATUS names the battery unknown, and it refuses every update, since no key
-confirms one. Its INFO names hardware 2 (`DK_HW_K518`); its image names
-update kind 5 (`BLEOTA_KIND_DIAL_K518`), so neither board takes the other's
-image.
-
-![The K518's boot face](img/dial-k518-boot.png)
-![MOTOR & ESC on the K518, ARMED](img/dial-k518-motor-armed.png)
-![MOTOR & ESC on the K518, SAFE](img/dial-k518-motor-safe.png)
-![SERVO LIVE on the K518, ARMED](img/dial-k518-servo-live.png)
-![a list on the K518](img/dial-k518-navigation.png)
-![a value being set on the K518](img/dial-k518-value-set.png)
-![LINK LOST on the K518](img/dial-k518-link-lost.png)
-![the ended link on the K518](img/dial-k518-link-ended.png)
-![waiting for the panel on the K518](img/dial-k518-waiting.png)
-![no bound panel on the K518](img/dial-k518-bind.png)
-![a screen the knob does nothing on on the K518](img/dial-k518-other.png)
-![the update offered on the K518](img/dial-k518-update-ask.png)
-![the update coming in on the K518](img/dial-k518-update-send.png)
-![the switch-off warning on the K518](img/dial-k518-off-warn.png)
-![the switch-off choice on the K518](img/dial-k518-off-ask.png)
+The same firmware builds for a second board, the Guition JC3636K518C knob
+([The Guition K518](#the-guition-k518)). Where a section names no board, it
+holds for both.
 
 M5Stack, Dial and Stamp-S3A are names of their owner and its products,
 Guition and JC3636K518C are names of their owner and its product, and
@@ -63,7 +32,7 @@ device the panel talks to.
 [Legal notice and disclaimer](../README.md#legal-notice-and-disclaimer) holds
 the project's notice.
 
-## The device
+## The M5Stack Dial's parts
 
 | Part | What it is | Pins |
 | --- | --- | --- |
@@ -91,21 +60,246 @@ The firmware reaches the parts through the node core
 | BLE peripheral | `nc_ble_start()` with the Dial's GATT table | `firmware/nodecore/ble/nc_ble.c`, `firmware/dial/main/dial_ble.c` |
 | USB console | `nc_console_begin()` on stdio, prompt `dial>` | `firmware/nodecore/store/nc_console.c`, `firmware/dial/main/dial_console.c` |
 
-The Guition JC3636K518C's parts, from `firmware/nodecore/include/nc_board_k518.h`:
-
-| Part | What it is | Pins |
-| --- | --- | --- |
-| Module | ESP32-S3R8, 16MB flash, 8MB octal PSRAM | |
-| Display | ST77916, 360 × 360, QSPI at 40MHz, through `nc_lcd` with `st77916.c` and the vendor's init table | SCLK GPIO13, CS GPIO14, D0 to D3 GPIO15 to GPIO18, reset GPIO21, backlight GPIO47 |
-| Touch | CST816S at I2C address 0x15; the firmware does not read it yet | SDA GPIO11, SCL GPIO12, interrupt GPIO9, reset GPIO10 |
-| Encoder | one low pulse per detent, one pin per direction | counter-clockwise GPIO7, clockwise GPIO8 |
-| Vibration driver | DRV2605 at 0x5A on the touch's bus; not driven yet | GPIO11, GPIO12 |
-| Boot key | behind the pinhole beside the USB-C socket; held at reset, ROM download mode | GPIO0 |
-| Battery | the cell through a 10kΩ over 10kΩ divider (divider 2); not read yet | GPIO1 |
-
 The cell is held to 1,000mAh or less until the charge current is measured:
 the charger (TP4057 in the schematic text) and its current are not
 confirmed.
+
+## The Guition K518
+
+The Guition JC3636K518C ("K518" in the code, `GUITION K518` on the panel)
+is a round knob with an ESP32-S3R8, a 360 x 360 display, a touch glass, an
+encoder without a push switch, a vibration motor and a LiPo cell. It runs
+the Dial's firmware built with `sdkconfig.k518`: the same protocol, bind,
+link, navigation, faces, switch-off and update as the M5Stack Dial. Its
+INFO names hardware 2 (`DK_HW_K518`); its image names update kind 5
+(`BLEOTA_KIND_DIAL_K518`), so neither board takes the other's image.
+
+| Part | What it is | Pins |
+| --- | --- | --- |
+| Module | ESP32-S3R8: 8MB octal PSRAM (pseudo-static RAM) in the package, 16MB flash | |
+| Display | ST77916, 1.8 inch, 360 x 360, QSPI (quad SPI) at 40MHz, RGB565, through `nc_lcd` with `st77916.c` | SCLK GPIO13, CS GPIO14, D0 to D3 GPIO15 to GPIO18, reset GPIO21, backlight GPIO47 (LEDC PWM, high on) |
+| Touch | CST816S at I2C address 0x15, 400kHz, read every 20ms through `nc_touch_poll()` | SDA GPIO11, SCL GPIO12, reset GPIO10, interrupt GPIO9 (not used) |
+| Encoder | one low pulse a detent on the line of its direction, both on pull-ups; no push switch | clockwise GPIO8, anticlockwise GPIO7 |
+| Vibration | DRV2605 at I2C address 0x5A with an LRA (linear resonant actuator) | the touch's I2C bus; enable GPIO38 on V1.0 boards |
+| Buttons | none on the glass or the knob; BOOT behind the pinhole beside USB-C, read at reset | GPIO0 |
+| Power | slide switch on the base (left is ON), USB-C, one LiPo cell on an MX1.25 socket, TP4055 charger | |
+| Supply reading | the rail behind the power path through a 10k/10k divider | GPIO1, ADC1 (analog-to-digital converter 1) channel 0 |
+| Also on the board | an ESP32-U4WDH with its factory audio image, a DAC (digital-to-analog converter) to a 3.5mm jack, microSD, a microphone | not used by rcbench |
+
+The pins are in `firmware/nodecore/include/nc_board_k518.h`. The image is
+870,736 bytes, 27.7% of the 3,145,728-byte update slot. The upper 8MB of the
+flash stay free. The cell's capacity, the TP4055's charge current and the board revision (V1.0 or V2.0) are unknown.
+
+### Power and the cable
+
+Any USB-C cable powers the K518, USB-C to USB-C or USB-A to USB-C, from a
+port with 5V and 1A or more.
+
+- The plug's orientation decides which chip answers. One reaches the USB
+  Serial/JTAG port of the Dial's ESP32-S3, the console and the flashing port. The
+  other reaches the ESP32-U4WDH through a CH340 USB-UART bridge. When the
+  computer shows no port of the Dial's ESP32-S3 (`/dev/ttyACM0` on Linux), turn
+  the plug over.
+- The 1A covers the run current, about 1.3W by Guition's data, and the
+  charge current.
+- The slide switch cuts the power. Whether the TP4055 charges the cell
+  with the switch OFF is not measured.
+
+The K518 reads its supply on GPIO1 (12dB, calibrated) once a second: 16
+samples averaged, times 2 (`nc_bat_read()`). The divider sits on the rail behind the
+power path, so on USB it reads VBUS (the USB supply line) less a diode, not
+the cell.
+
+| Reading | STATUS | DIAL BATTERY on the panel |
+| --- | --- | --- |
+| above 4,450mV, or a USB host on the console's port | USB flag, battery unknown | `USB` |
+| below 2,500mV | battery unknown | `NOT MEASURED` |
+| 2,500mV to 4,450mV | the cell's voltage | the volts, for example `3.92V` |
+| 3 readings in a row below 3,500mV, until 3 at 3,600mV or more | LOW, bit4 | `LOW 3.45V` |
+| 3 readings in a row below 3,350mV, until 3 at 3,450mV or more | EMPTY, bit5 | `EMPTY 3.30V` |
+
+EMPTY shows `BATTERY EMPTY` for 6s, then the K518 switches itself off
+([Switching off the K518](#switching-off-the-k518)). The link drops, and
+the panel's loss rule switches an ARMED bench SAFE ([Safety](#safety)).
+The battery on the faces shows a share, linear from 3,300mV (0%) to
+4,200mV (100%).
+No charge status pin is known, so STATUS never sets CHARGING.
+
+### The display and the faces
+
+The K518 draws its own faces at 360 x 360, every face of the M5, from the
+same scene: MOTOR & ESC and SERVO with six readings, six rings, title,
+pill and hints, and the other faces with their text blocks, a list's rim
+ticks and the rim decorations. A text block stands on the M5 face's row
+taken about the middle at 3/2, one font size up, every string inside
+radius 150. The boot face with the BLE name and the firmware version
+stands until the first face. A change of a face draws and sends the whole
+frame of 259,200 bytes from PSRAM, about 13ms on the wire at 40MHz.
+
+![The K518's boot face](img/dial-k518-boot.png)
+![MOTOR & ESC on the K518, ARMED](img/dial-k518-motor-armed.png)
+![MOTOR & ESC on the K518, SAFE](img/dial-k518-motor-safe.png)
+![SERVO LIVE on the K518, ARMED](img/dial-k518-servo-live.png)
+![a list on the K518](img/dial-k518-navigation.png)
+![a value being set on the K518](img/dial-k518-value-set.png)
+![LINK LOST on the K518](img/dial-k518-link-lost.png)
+![the ended link on the K518](img/dial-k518-link-ended.png)
+![waiting for the panel on the K518](img/dial-k518-waiting.png)
+![no bound panel on the K518](img/dial-k518-bind.png)
+![a screen the knob does nothing on on the K518](img/dial-k518-other.png)
+
+### The encoder
+
+The encoder has two lines on pull-ups, one for each direction, and
+is no quadrature encoder. A detent clockwise pulls GPIO8 low and lets it
+rise again, a detent anticlockwise GPIO7; the other line stays high. At one
+detent a second the line is low for more than 30ms and bounces at its fall,
+up to 9 edges within 6ms. The widths of a fast turn are not measured. An
+interrupt on every edge reads both levels and the time; the input task
+decodes the edges every 5ms (`shared/dial/dk518_enc.c`). Each line is
+decoded alone. One detent counts at the first fall after the line was high
+for 3ms (`DK518_HIGH_US`) without an edge, so the tick comes at most 5ms
+after the fall. Every later fall counts nothing until the line was high for
+3ms again: bounce counts nothing, and a detent of a few ms counts too. A line
+that stays low counted its one detent, and the other line goes on. Both lines
+low at once count one detent each way, which cancel. A line that is low at
+the start counts from its next fall on. `status` shows the detents of each direction,
+and `enc` the last 32 raw edges with the time each level lasted
+([The USB console](#the-usb-console)).
+
+### The touch as the button
+
+The K518 has no button: a finger held still on the glass is the screen
+button.
+
+| A still finger on the glass | What follows |
+| --- | --- |
+| lifted before 1,000ms, no move over 20px | PRESS |
+| lifted within 500ms | also a TAP at its start, as the M5's glass sends one |
+| held 1,000ms | HOLD, once |
+| held 5,000ms and 10,000ms | the switch-off's warning and the forget, as on the M5 ([Switching off](#switching-off)) |
+| moved over 20px before 1,000ms | the hold starts again at the new point: 1,000ms still there gives HOLD, once; no PRESS, TAP, warning or forget, and no answer to an update |
+
+HOLD disarms on MOTOR & ESC and SERVO LIVE, so a hand resting still on the
+glass for 1s while ARMED disarms the bench. EVENT carries the touch point
+scaled from 0-359 to 0-239. The update's question reads `TAP TO ACCEPT`,
+the switch-off's choice `TAP: SELECT`.
+
+The update takes the still touch alone: a still lift before 1,000ms
+accepts it, a still touch of 1,000ms refuses it, and a swipe does neither.
+Only a touch that starts while the question stands answers it; a touch
+from before it, from before a lost link, or from a question that another
+one replaced, answers nothing until it lifts. A touch counts only when a
+read of the glass, every 20ms, found no finger while the question of that
+offer was already on the display, sent whole by the face task (every
+50ms): a tap within the question's first 20ms on the glass needs a second
+tap. Each question has its own number, and the update takes the key only
+for the question it was made in. While `BATTERY EMPTY` covers an open
+question, no touch answers it.
+
+A finger is lifted, and the glass empty, after 2 reads in a row without a
+finger (`DK518_UP_READS`, 40ms); the lift counts from the first of them. One
+read that misses the finger neither ends its hold nor makes two presses of
+it.
+
+A failed I2C (inter-integrated circuit) read of the glass, or one with a
+finger count the part never sends, keeps the last
+state: it never ends a touch and never counts as an empty glass. The 5th
+failed read in a row (100ms) cancels the touch under way without PRESS,
+TAP or an answer to the question; the finger, read again, starts nothing
+until the glass reads empty.
+
+The glass is the K518's only button: with a silent touch controller nothing
+on the knob switches an ARMED bench SAFE. So the knob goes off with it:
+
+| Touch controller | The K518 |
+| --- | --- |
+| no 5 reads in a row that worked for 500ms | resets it (GPIO10, 60ms) and writes its settings again |
+| still none 200ms after that reset, also at the start | shows `THE TOUCH DOES NOT ANSWER`, counts no detents and sends no EVENT: the panel's loss rule switches an ARMED bench SAFE 1,000ms after the last EVENT ([Safety](#safety)) |
+| still none | resets it every 1,000ms |
+| 5 reads in a row that worked | the knob works again, without a new connection |
+
+![the touch controller does not answer on the K518](img/dial-k518-touch-silent.png)
+
+### Vibration
+
+The DRV2605 plays its ROM effects for an LRA (library 6) in place of the
+M5's buzzer:
+
+| Event | Effect |
+| --- | --- |
+| a detent | "Sharp Tick 3" (26) |
+| PRESS | "Sharp Click 100%" (4) |
+| HOLD, an accepted update | "Strong Click 100%" (1) |
+| the 5s warning | "Buzz 1 100%" (47) |
+| the forget | "Double Click 100%" (10), twice |
+
+SOUND off stops the detent's tick only. A DRV2605 that does not answer at
+0x5A gets GPIO38 high (the enable of V1.0 boards) and a second probe; with
+no answer then, the K518 does not vibrate.
+
+### Switching off the K518
+
+The slide switch cuts the power. `OFF` in the switch-off's choice and an
+empty cell put the K518 into deep sleep: the ST77916 off and asleep
+(DISPOFF, then SLPIN and 120ms, sent once the face task's frame on the
+wire has ended, up to 2000ms, and no frame after them), its backlight's
+pin held low, the touch controller and the DRV2605 in their own sleep. A
+turn of the knob (either encoder line low) wakes it into a new start, as
+does the slide switch. With the switch ON the cell keeps feeding the deep
+sleep: the divider alone draws about 190µA from a 3.8V cell, the whole
+board's deep sleep current is not measured. For storage, slide the switch
+OFF.
+
+![the switch-off warning on the K518](img/dial-k518-off-warn.png)
+![the switch-off choice on the K518](img/dial-k518-off-ask.png)
+![an empty cell on the K518](img/dial-k518-batt-empty.png)
+
+### Flashing the K518
+
+The release carries `rcbench-dial-k518-merged-<version>.bin` for offset
+0x0 and `rcbench-dial-k518-<version>.bin`, the application alone, each
+with its `.sig`, and their SHA-256 sums in `SHA256SUMS`. The web flasher
+lists the merged image as "Dial on the Guition JC3636K518C (K518)".
+
+1. Check the image: `sha256sum -c SHA256SUMS --ignore-missing`.
+2. Connect the K518 with a USB-C cable
+   ([Power and the cable](#power-and-the-cable)). A K518 that runs this
+   firmware is reset into the ROM download mode by esptool. A K518 that
+   does not: hold BOOT behind the pinhole beside USB-C with a pin while
+   plugging in the cable.
+3. Flash:
+
+   ```bash
+   python -m esptool --chip esp32s3 -p /dev/ttyACM0 -b 460800 \
+     write-flash 0x0 rcbench-dial-k518-merged-0.24.1-rc7.bin
+   ```
+
+4. The K518 restarts and shows `NOT BOUND` and its name, `DIAL-` and the
+   last 4 hex digits of its address.
+
+The merged image writes the partition table, so the NVS at 0x9000 is
+written anew and the bound panel is forgotten. The ESP32-U4WDH keeps its
+factory image; rcbench does not flash it.
+
+### The update of the K518
+
+The panel offers the K518 `rcbench-dial-k518-<version>.bin`, picked by the
+hardware its INFO names ([The panel](#the-panel)). The image is downloaded
+from the release or read from `BENCH/UPDATES` on the SD card, as the
+M5Stack Dial's is ([Update over Bluetooth LE](#update-over-bluetooth-le)).
+
+A K518 on a release before 0.24.1-rc8 needs one flash over USB
+([Flashing the K518](#flashing-the-k518)): its firmware reads no tap, so it
+never accepts an update.
+
+| The K518 runs | The panel's UPDATES |
+| --- | --- |
+| a version below 0.24.1 | the row reads `K518: 0.24.0. Flash it over USB once.` and takes no hold |
+| 0.24.1-rc3 to 0.24.1-rc7 | offers the update: INFO names 0.24.1 for every rc. The K518 shows the question and takes no answer, and after 30s the panel reads `Dial update stopped: not accepted in 30s, try again. Previous firmware is running.` |
+
+![the update offered on the K518](img/dial-k518-update-ask.png)
+![the update coming in on the K518](img/dial-k518-update-send.png)
 
 ## Safety
 
@@ -183,17 +377,16 @@ idf.py -B build-k518 -D SDKCONFIG=build-k518/sdkconfig \
 
 The board is a choice of `firmware/dial/main/Kconfig.projbuild`;
 `sdkconfig.k518` picks the K518 and its 16MB flash and 8MB octal PSRAM.
-CI names the K518's images `rcbench-dial-k518-<version>.bin` and
-`rcbench-dial-k518-merged-<version>.bin`. A release carries both, each
-with its `.sig` file: the merged image for offset 0x0 as the Dial's, which
-the web flasher lists as the K518 ([flasher/README.md](../flasher/README.md)),
-and the application image, the file `shared/devupd/devimg.c` names for
-the K518's update. No row of UPDATES sends it yet.
+The release carries the K518's images as `rcbench-dial-k518-<version>.bin`
+and `rcbench-dial-k518-merged-<version>.bin`
+([Flashing the K518](#flashing-the-k518)). The test builds with the
+console's hooks, `rcbench-dial-hooks-merged-<version>.bin` and
+`rcbench-dial-k518-hooks-merged-<version>.bin`, are CI artifacts.
 
 The partition table (`firmware/dial/partitions.csv`) holds NVS, two
 application slots of 3,072kB and their otadata. The image is
-850,864 bytes, 27.0% of a slot; the eight fonts of the faces are 250,716
-bytes of it and the ring tables 25,044. Its static RAM: 216,550 of 341,760
+860,160 bytes, 27.3% of a slot; the eight fonts of the faces are 250,716
+bytes of it and the ring tables 25,044. Its static RAM: 216,614 of 341,760
 bytes of internal DRAM and IRAM, the frame of 115,200 bytes among them. The
 heap that NimBLE takes at run time is not measured; the log at start and
 `status` give the internal heap free and its lowest since the start.
@@ -215,7 +408,11 @@ shows the switch-off's warning ([Switching off](#switching-off)).
 
 ## Switching off
 
-The screen button is the Dial's WAKE button: on the cell alone, a press
+The holds and the choice below hold for both boards; the power differs. On
+the K518 `OFF` and an empty cell mean deep sleep
+([Switching off the K518](#switching-off-the-k518)).
+
+The screen button is the M5Stack Dial's WAKE button: on the cell alone, a press
 switches the Dial on, and the firmware holds the power with GPIO46 high.
 While the button is down the Dial has power, so the power drops only once
 the button is up.
@@ -333,9 +530,23 @@ state.
 
 SETUP > WIRELESS > DIAL holds the Dial's rows
 ([Screens](Screens.md#wireless-the-imu-and-the-dial)): Dial ON or OFF (OFF by
-default), SCAN FOR DIAL, BOUND DIAL, and the steps of a detent, 0.5%, 1%, 2%
-or 5% of throttle (1% by default) and 0.5°, 1°, 2° or 5° of horn angle (1° by
-default). The first Dial ON starts Bluetooth LE on the board's ESP32-C6,
+default), SCAN FOR DIAL, BOUND DIAL, DIAL MODEL, DIAL BATTERY, and the
+steps of a detent, 0.5%, 1%, 2% or 5% of throttle (1% by default) and 0.5°,
+1°, 2° or 5° of horn angle (1° by default). DIAL MODEL names the board the
+linked Dial's INFO names, `M5STACK DIAL` (hardware 1) or `GUITION K518`
+(hardware 2). DIAL BATTERY reads the Dial's STATUS, after INFO and every
+5,000ms while linked, every 2,000ms on a LOW or EMPTY cell: the cell's
+volts, `LOW` (bit4) or `EMPTY` (bit5)
+before them, `USB` while USB powers it, `NOT MEASURED` for a Dial without
+a reading (the M5Stack Dial). A STATUS read waits for the link's PARAM
+read and holds the panel's packets to the Dial for its round trip; a read
+that fails keeps the last STATUS. A Dial of an older release sends flags
+bit0 to bit3 only; the panel reads them with the same meaning in both releases. The update offers each Dial
+the image of its board: `rcbench-dial-<version>.bin` to the M5Stack Dial
+and to a Dial whose INFO is not read yet, `rcbench-dial-k518-<version>.bin` to
+the K518, and the panel checks the image's head against the board before
+the first byte goes. The K518's accept on UPDATES reads `TAP THE DIAL TO
+ACCEPT`. The first Dial ON starts Bluetooth LE on the board's ESP32-C6,
 as the first IMU ON does; it runs until the panel restarts. The Dial, the
 IMU and the nodes are clients of the panel's Bluetooth LE central, one
 connect or scan at a time between them.
@@ -720,16 +931,17 @@ dashed rim are computed at run time with the device's math library, whose
 rounding can differ: the device's antialiasing may differ from the images
 by one coverage step.
 
-## The console
+## The USB console
 
 The console is the USB Serial/JTAG port of the USB-C socket, with the
 prompt `dial>` and the log on the same port.
 
 | Command | What it does |
 | --- | --- |
-| `status` | name, address, firmware and protocol version, the board, the bound panel, the link and its RSSI (received signal strength indication), the EVENT counts, the click setting, the battery reading, the internal heap free and its lowest since the start |
+| `status` | name, address, firmware and protocol version, the board, the bound panel, the link and its RSSI (received signal strength indication), the connections since the start, the last disconnect's reason and the parameter requests the host refused, the EVENT counts, the click setting, on the K518 the encoder's detents and bounces of each direction, the battery reading, the internal heap free and its lowest since the start |
 | `sound on` / `sound off` | the click per detent; the panel's SCREEN packet sets it as well, default ON |
 | `forget` | forget the bound panel, as the 10s hold |
+| `enc` | the K518 only: the encoder's last 32 raw edges, each as the ms since the edge before, both lines before and after it (GPIO8 first, 1 for high) and how long the level that ended lasted (`+31.25 01>11  GPIO8 low for 31.25ms`), the edges a full ring dropped, and both lines' levels at the call |
 | `help` | the commands |
 
 The test build (`RCBENCH_DIAL_HOOKS=ON`) adds the hooks. Each injects as if
@@ -771,7 +983,8 @@ documentation and by M5Unified; GPIO1 is the pin by number either way.
   their track only.
 - The panel has no console command that injects a Dial turn or press; the
   Dial's test build does that from the Dial's side.
-- The battery's voltage is unknown: no source names the pin it reaches.
+- The M5Stack Dial's battery voltage is unknown: no source names the pin it
+  reaches.
   STATUS carries 0 and its "battery unknown" flag. The charger's state is
   unknown as well.
 - The encoder's count falls clockwise on the Dial v1.1; the firmware
@@ -801,5 +1014,21 @@ documentation and by M5Unified; GPIO1 is the pin by number either way.
 - The Dial checks the image's kind, chip and segments, not its origin: a
   central in range can offer any Dial image, older ones included, and a
   press installs it.
-- No sleep, no backlight steps and no auto-off: the Dial stays on until
+- No sleep, no backlight steps and no auto-off: the M5Stack Dial stays on until
   `OFF` in the switch-off's choice, RST or an empty cell. Runtime on a cell is not measured.
+
+### Limits of the K518
+
+- Not measured: the detents a turn (24 in Guition's demo code), the width of
+  the encoder's pulses in a fast turn, the vibration's strength, the ADC
+  against a meter, the deep sleep current, the run current, runtime on a
+  cell, the cell's capacity, the TP4055's charge current and charging with
+  the slide switch OFF.
+- No charge state: STATUS never sets CHARGING, and on USB the cell's
+  voltage is unknown.
+- With the slide switch ON, a K518 put to sleep by `OFF` keeps drawing from
+  the cell, the divider alone about 190µA.
+- A hand resting still on the glass for 1s sends HOLD, which disarms an
+  ARMED bench on MOTOR & ESC and SERVO LIVE.
+- The board revision, V1.0 or V2.0, is not read by the firmware; the
+  DRV2605's second probe with GPIO38 high covers the V1.0 enable.

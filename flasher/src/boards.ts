@@ -16,6 +16,8 @@ export interface Board {
   planned?: boolean;
   /** True for a board that shows in Advanced only, with a release image all the same. */
   advancedOnly?: boolean;
+  /** The first release whose image works on the board; an older release counts as without one. */
+  since?: string;
   /** An RP2350 board's flash: its size in bytes and the image slots of its partition table. */
   flash?: { bytes: number; slots: readonly EraseRange[] };
 }
@@ -36,7 +38,7 @@ export const BOARDS: readonly Board[] = [
   { id: 'node-ws185', chip: 'esp32s3', group: 'wireless' },
   { id: 'node-ws169', chip: 'esp32s3', group: 'wireless' },
   { id: 'dial', chip: 'esp32s3', group: 'wireless' },
-  { id: 'dial-k518', chip: 'esp32s3', group: 'wireless' },
+  { id: 'dial-k518', chip: 'esp32s3', group: 'wireless', since: 'v0.24.1-rc8' },
   { id: 'node-pwr', chip: 'esp32c6', group: 'wireless' },
   { id: 'node-bal', chip: 'esp32c6', group: 'wireless' },
   { id: 'c6', chip: 'esp32c6', group: 'wireless' },

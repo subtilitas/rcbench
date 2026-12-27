@@ -96,12 +96,23 @@ typedef struct {
     uint8_t     upd_pct; /**< DIAL_UPD_SEND: the share taken, 0 to 100 */
     uint16_t    upd_from[3]; /**< the version the Dial runs */
     uint16_t    upd_to[3];   /**< the version offered */
+    uint32_t    upd_offer;   /**< DIAL_UPD_ASK: the confirmation's identity
+                                  (bleota_dev_offer()); the face does not
+                                  draw it */
     uint8_t     off;     /**< the switch-off on the screen button:
                               DIAL_OFF_*, DIAL_OFF_NONE for none */
     bool        off_lit; /**< DIAL_OFF_WARN: the blink's red half */
     bool        off_focus; /**< DIAL_OFF_ASK: the focus is on OFF, not on
                                 KEEP ON */
     uint8_t     off_secs; /**< DIAL_OFF_ASK: seconds left until KEEP ON */
+    bool        batt_empty; /**< the cell is empty: BATTERY EMPTY until
+                                 the Dial switches itself off */
+    bool        touch_press; /**< the press is a still touch on the glass
+                                  (the Guition JC3636K518C): the update
+                                  and the switch-off's choice say TAP */
+    bool        touch_silent; /**< the touch controller of the Guition
+                                   JC3636K518C does not answer: the knob
+                                   turns and sends nothing */
 } dial_face_view_t;
 
 /** @brief Where a firmware update stands on the Dial. @{ */
@@ -133,6 +144,9 @@ typedef enum {
     DIAL_FACE_OFF_ASK,     /**< then released: OFF or KEEP ON */
     DIAL_FACE_ANGLE,       /**< an ANGLE face: its body blocks as
                                 OTHER's */
+    DIAL_FACE_EMPTY,       /**< the cell is empty: the Dial switches off */
+    DIAL_FACE_TOUCH,       /**< the touch controller does not answer: the
+                                knob is off */
 } dial_face_id_t;
 
 /** @brief Kinds of body block. @{ */

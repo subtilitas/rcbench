@@ -352,6 +352,7 @@ foreach(suite
     devimg_board
     devupd
     devupd_client
+    dial_batt
     dial_bind
     dial_button
     dial_ctl
@@ -366,7 +367,9 @@ foreach(suite
     dialknob_face
     dialknob_track
     dk518_boot
+    dk518_enc
     dk518_face
+    dk518_input
     dshot_cadence
     dshot_edt
     dshot_frame
@@ -1490,12 +1493,20 @@ target_include_directories(test_nc_glue PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/power"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch")
+# The Dial's STATUS value between its two tasks.
+rcbench_suite(dial_status)
+target_sources(test_dial_status PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/dial/main/dial_status.c")
+target_include_directories(test_dial_status PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/dial/main")
 # The start and the points of each display node's touch controller: the same
 # source with the board's header.
 rcbench_suite(nc_touch_es3c28p)
+rcbench_suite(nc_touch_k518)
 rcbench_suite(nc_touch_ws169)
 rcbench_suite(nc_touch_ws185)
-foreach(board es3c28p ws169 ws185)
+foreach(board es3c28p k518 ws169 ws185)
     target_sources(test_nc_touch_${board} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch/nc_touch.c")
     target_include_directories(test_nc_touch_${board} PRIVATE

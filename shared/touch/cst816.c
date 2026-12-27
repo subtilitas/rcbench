@@ -17,3 +17,8 @@ bool cst816_decode(const uint8_t *d, uint16_t *x, uint16_t *y)
     *y = (uint16_t)(((unsigned)(d[3] & 0x0Fu) << 8) | d[4]);
     return true;
 }
+
+bool cst816_lifted(const uint8_t *d)
+{
+    return d != NULL && d[0] == 0u;
+}

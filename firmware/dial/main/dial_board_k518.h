@@ -22,10 +22,9 @@
 #define DIAL_PIN_BATT      NC_PIN_BAT       /**< the cell's divider */
 #define DIAL_PIN_ENC_CCW   NC_PIN_ENC_CCW   /**< encoder, anticlockwise */
 #define DIAL_PIN_ENC_CW    NC_PIN_ENC_CW    /**< encoder, clockwise */
-#define DIAL_PIN_TOUCH_INT NC_PIN_TOUCH_INT /**< CST816S interrupt */
-#define DIAL_PIN_TOUCH_RST NC_PIN_TOUCH_RST /**< CST816S reset */
 #define DIAL_PIN_I2C_SDA   NC_PIN_I2C_SDA   /**< I2C data */
 #define DIAL_PIN_I2C_SCL   NC_PIN_I2C_SCL   /**< I2C clock */
+#define DIAL_PIN_HAPTIC_EN NC_PIN_HAPTIC_EN /**< DRV2605 enable, V1.0 */
 #define DIAL_PIN_LCD_SCLK  NC_PIN_LCD_SCLK  /**< ST77916 QSPI clock */
 #define DIAL_PIN_LCD_CS    NC_PIN_LCD_CS    /**< ST77916 chip select */
 #define DIAL_PIN_LCD_D0    NC_PIN_LCD_D0    /**< ST77916 QSPI data 0 */

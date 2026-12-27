@@ -25,9 +25,8 @@ docs/C6.md	iomcu.en	3
 docs/Carrier-de.md	link.de	9
 docs/DShot-de.md	armed.de	1
 docs/DShot-de.md	link.de	4
-docs/Dial-de.md	link.de	29
+docs/Dial-de.md	link.de	28
 docs/Dial-de.md	node.de	3
-docs/Dial-de.md	not-read.de	1
 docs/EscProfiles-de.md	power.de	1
 docs/EscWire-de.md	power.de	4
 docs/FirstRun-de.md	bench.de	1

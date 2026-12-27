@@ -16,6 +16,10 @@
  * calls are not used on this board.  A boot face that did not go whole is
  * drawn and sent again at the next call.
  *
+ * dial_k518_lcd_sleep() ends it before deep sleep: it waits for the face
+ * task's frame, puts the display to sleep (nc_lcd_sleep()), after which no
+ * frame goes, and holds the backlight's pin low.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include <string.h>
@@ -23,9 +27,12 @@
 #include "dial.h"
 #include "dk518_face.h"
 
+#include "driver/gpio.h"
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "nc_lcd.h"
 #include "st77916_init.h"
 
@@ -35,6 +42,12 @@ static const char *TAG = "lcd";
 static gfx_color_t *s_fb;
 /** @brief The display took its set-up. */
 static bool s_ready;
+/** @brief The display's owner: the face task for a frame, the task that
+ *         switches the K518 off for the shutdown. */
+static SemaphoreHandle_t s_lcd_lock;
+/** @brief How long the shutdown waits for a frame on the wire, ms: 18
+ *         strips at NC_LCD_STRIP_TIMEOUT_MS each are 900ms. */
+#define LCD_OFF_WAIT_MS 2000u
 /** @brief The BLE name the boot face shows; "" before the first draw. */
 static char s_shown[DK_NAME_MAX + 1u];
 
@@ -50,7 +63,13 @@ gfx_color_t *dial_k518_frame(void)
 
 bool dial_k518_send(void)
 {
-    return s_ready && nc_lcd_flush_rect(s_fb, 0, 0, DK518_SIZE, DK518_SIZE);
+    if (!s_ready) {
+        return false;
+    }
+    xSemaphoreTake(s_lcd_lock, portMAX_DELAY);
+    const bool ok = nc_lcd_flush_rect(s_fb, 0, 0, DK518_SIZE, DK518_SIZE);
+    xSemaphoreGive(s_lcd_lock);
+    return ok;
 }
 
 bool dial_k518_boot(bool force)
@@ -83,7 +102,8 @@ bool dial_lcd_init(void)
     };
     s_fb = heap_caps_malloc((size_t)DK518_SIZE * DK518_SIZE
                                 * sizeof(gfx_color_t), MALLOC_CAP_SPIRAM);
-    if (s_fb == NULL) {
+    s_lcd_lock = xSemaphoreCreateMutex();
+    if (s_fb == NULL || s_lcd_lock == NULL) {
         ESP_LOGE(TAG, "no memory for the frame (PSRAM)");
         return false;
     }
@@ -110,4 +130,29 @@ void dial_lcd_flush(const uint16_t *fb, int y0, int y1)
     (void)fb;
     (void)y0;
     (void)y1;
+}
+
+void dial_k518_lcd_sleep(void)
+{
+    /* The face task may be sending a frame: one task at a time drives the
+     * display's SPI device. */
+    if (s_ready) {
+        if (xSemaphoreTake(s_lcd_lock, pdMS_TO_TICKS(LCD_OFF_WAIT_MS))
+            == pdTRUE) {
+            if (!nc_lcd_sleep()) {
+                ESP_LOGW(TAG, "the ST77916 did not take its sleep");
+            }
+            xSemaphoreGive(s_lcd_lock);
+        } else {
+            ESP_LOGW(TAG, "a frame held the display %ums: the ST77916 stays "
+                          "awake",
+                     (unsigned)LCD_OFF_WAIT_MS);
+            nc_lcd_backlight(0u);
+        }
+    }
+    /* A digital pad loses its level in deep sleep unless it is held. */
+    gpio_set_level(DIAL_PIN_LCD_BL, 0);
+    gpio_set_direction(DIAL_PIN_LCD_BL, GPIO_MODE_OUTPUT);
+    gpio_hold_en(DIAL_PIN_LCD_BL);
+    gpio_deep_sleep_hold_en();
 }

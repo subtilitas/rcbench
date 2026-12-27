@@ -115,7 +115,8 @@ typedef enum {
     UPD_WIZ_TAG_BAD_IMAGE,       /**< the carried image fails its check    */
     UPD_WIZ_TAG_NO_LINK,         /**< no IOmcu answers                     */
     UPD_WIZ_TAG_CHECK_FAILED,    /**< the IOmcu's build check gave no answer */
-    UPD_WIZ_TAG_USB_ONLY,        /**< the IOmcu takes no update over CAN   */
+    UPD_WIZ_TAG_USB_ONLY,        /**< the IOmcu takes no update over CAN,
+                                      or a K518 none over Bluetooth LE     */
     UPD_WIZ_TAG_LINK_FAILED,     /**< the C6's link failed since the start */
     UPD_WIZ_TAG_NOT_REPORTED,    /**< the C6 named no version              */
     UPD_WIZ_TAG_NOT_CONNECTED,   /**< a bound device is not connected      */

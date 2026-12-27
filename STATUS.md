@@ -1637,13 +1637,18 @@ number shown in part), and the antialiased ring from a coverage table
 (`test_gfx_ring`, against a reference from the same formula; the Dial's
 six tables generated as const data by `tools/gen_dial_rings.py`, held to
 `gfx_ring_build()` by `test_dial_face`); `tools/render_dial.py --check`
-holds the 28 committed images. The Dial sends no EVENT while it shows LINK
+holds the 62 committed images. The Dial sends no EVENT while it shows LINK
 LOST (`dk_link_lost()`, `test_dialknob_face`). The screen button's gestures
 (`shared/dial/dial_button.c`): PRESS, HOLD, the switch-off's warning at
 5,000ms and its choice OFF / KEEP ON, and the forget at 10,000ms, with no
 panel gesture and no turn while the warning or the choice is up
-(`test_dial_button`). Built, not run on the
-device: the Dial's
+(`test_dial_button`). Built and host-tested for the Guition JC3636K518C
+([The Guition K518](docs/Dial.md#the-guition-k518)): the encoder's decode over
+the patterns measured on the device (`test_dk518_enc`), the still touch as the
+screen button and the update's answer (`test_dk518_input`), the cell with LOW
+and EMPTY (`test_dial_batt`), and the panel's choice of its image
+(`test_devimg_board`). Built, not run on the
+device: the M5Stack Dial's
 firmware (`firmware/dial`, ESP-IDF v6.1 for the ESP32-S3; CI's `dial.yml`)
 with the power latch, the encoder on PCNT, the buttons, the FT3267 touch
 glass, the click per detent, the GC9A01 display with the faces and its

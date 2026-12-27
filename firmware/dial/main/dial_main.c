@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "dial.h"
+#include "dial_batt.h"
 
 #include "devota.h"
 #include "esp_app_desc.h"
@@ -68,6 +69,8 @@ static void view_read(dial_face_view_t *v, char *addr, uint32_t now)
     v->rssi = dial_ble_rssi();
     v->batt_mv = sup.known ? sup.mv : 0u;
     v->usb = sup.usb;
+    v->batt_empty = sup.empty;
+    v->touch_silent = dial_input_touch_silent();
     devota_view_t u;
     devota_view(&u);
     v->upd = u.st == BLEOTA_DEV_IDLE ? DIAL_UPD_NONE
@@ -77,6 +80,7 @@ static void view_read(dial_face_view_t *v, char *addr, uint32_t now)
     v->upd_pct = (uint8_t)(u.percent > 100u ? 100u : u.percent);
     memcpy(v->upd_from, u.from, sizeof v->upd_from);
     memcpy(v->upd_to, u.to, sizeof v->upd_to);
+    v->upd_offer = u.offer;
     dial_input_off(v);
 }
 
@@ -120,7 +124,9 @@ static void send_status(uint8_t seq, bool lost)
     st.flags = (uint8_t)((sup.usb ? DK_ST_USB : 0u)
                          | (sup.charging ? DK_ST_CHARGING : 0u)
                          | (sup.known ? 0u : DK_ST_BATT_UNKNOWN)
-                         | (lost ? DK_ST_PANEL_LOST : 0u));
+                         | (lost ? DK_ST_PANEL_LOST : 0u)
+                         | (sup.low ? DK_ST_BATT_LOW : 0u)
+                         | (sup.empty ? DK_ST_BATT_EMPTY : 0u));
     for (unsigned k = 0; k < 3u; ++k) {
         st.fw[k] = (uint8_t)(v[k] > 255u ? 255u : v[k]);
     }
@@ -153,11 +159,12 @@ static void take_packets(uint32_t now)
 /** @brief The start, then the face task's loop; never returns. */
 void app_main(void)
 {
-    dial_face_view_t view;
+    dial_face_view_t view = { 0 };
     char addr[20];
     uint32_t links = 0;
     uint32_t drawn_ms = 0;
     uint32_t status_ms = 0;
+    uint32_t empty_ms = 0;
     uint8_t status_seq = 0;
     bool status_lost = true;
     bool was_lost = true;
@@ -197,6 +204,15 @@ void app_main(void)
         take_packets(now);
         dial_input_link(s_face.any, s_face.last_ms);
         view_read(&view, addr, now);
+        if (!view.batt_empty) {
+            empty_ms = 0u;
+        } else if (empty_ms == 0u) {
+            empty_ms = now | 1u;
+            ESP_LOGW(TAG, "battery empty: switching off in %ums",
+                     (unsigned)DIAL_EMPTY_SHOW_MS);
+        } else if (now - empty_ms >= DIAL_EMPTY_SHOW_MS) {
+            dial_power_off();
+        }
         if (view.ready && !devota_active() && dk_face_drop(&s_face, now)) {
             /* LINK LOST has held for 500ms: end the link, so the panel
              * sees the disconnect.  No EVENT has gone since LINK LOST

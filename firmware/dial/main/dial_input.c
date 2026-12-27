@@ -32,6 +32,19 @@
  * panel.  A tap on the glass is a touch of at most 500ms that moves at
  * most 24px; it is TAP at the point it started.
  *
+ * The Guition JC3636K518C (CONFIG_RCBENCH_DIAL_BOARD_K518) runs the same
+ * task with its own sources (shared/dial/dk518_input.h, dk518_enc.h).  Its
+ * encoder is two lines, GPIO8 low once a detent clockwise and GPIO7
+ * anticlockwise, with their pull-ups.  An interrupt on every edge reads
+ * both levels and the time into a ring of ENC_RING edges; every 5ms the
+ * task hands them to dk518_enc_edge().  `enc` prints the last ENC_HIST
+ * edges in every build.  The CST816S is read every 20ms (dial_k518_io.c).
+ * While it does not answer (dk518_watch_step()) the task resets it, counts
+ * no detents and sends no EVENT.  The still touch as the screen button (dk518_still_step()), which sends
+ * DK_BTN_TOUCH alone, never DK_BTN_SCREEN or DK_BTN_STAMP.  The cues
+ * vibrate: PRESS, HOLD, the warning, the forget, and a still lift while
+ * an update waits for its accept.  It has no mark pin.
+ *
  * A test build (RCBENCH_DIAL_HOOKS) takes input from the console as well:
  * an injected turn moves the counter one detent every 20ms, and the packet
  * of each injected detent raises GPIO1 (PORT.B G1) for 1ms when it is
@@ -41,11 +54,17 @@
  * SPDX-License-Identifier: MIT
  */
 #include <stdatomic.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "dial.h"
 #include "dial_button.h"
 #include "devota.h"
+#if CONFIG_RCBENCH_DIAL_BOARD_K518
+#include "bleota.h"
+#include "dk518_enc.h"
+#include "dk518_input.h"
+#endif
 
 #include "driver/gpio.h"
 #include "driver/pulse_cnt.h"
@@ -101,20 +120,29 @@ typedef struct {
 
 /** @brief The input task's state. */
 typedef struct {
+#if CONFIG_RCBENCH_DIAL_BOARD_K518
+    dk518_enc_t   enc;           /**< the encoder's decode */
+    dk518_still_t still;         /**< the still touch: the screen button */
+    dk518_key_t   key;           /**< the update's confirming key */
+    dk518_glass_t glass;         /**< the glass as the reads tell it: a
+                                      failed read keeps the last state */
+    dk518_watch_t watch;         /**< whether the controller answers */
+#else
     pcnt_unit_handle_t pcnt;     /**< the encoder's unit */
     int32_t   detent;            /**< the last detent read from PCNT */
-    int16_t   counter;           /**< EVENT's counter, wrapping */
-    button_t  screen;            /**< GPIO42 */
-    button_t  stamp;             /**< GPIO0 */
     dial_button_t button;        /**< the screen button's gestures */
-    int32_t   local_turns;       /**< detents the switch-off's choice takes */
-    bool      touch_down;        /**< a finger is on the glass */
     bool      touch_moved;       /**< it moved more than TAP_MOVE */
-    uint8_t   tx;                /**< the touch point */
-    uint8_t   ty;                /**< the touch point */
     uint8_t   tx0;               /**< where the touch started */
     uint8_t   ty0;               /**< where the touch started */
     uint32_t  touch_ms;          /**< when it started */
+#endif
+    int16_t   counter;           /**< EVENT's counter, wrapping */
+    button_t  screen;            /**< GPIO42; never down on the K518 */
+    button_t  stamp;             /**< GPIO0; never down on the K518 */
+    int32_t   local_turns;       /**< detents the switch-off's choice takes */
+    bool      touch_down;        /**< a finger is on the glass */
+    uint8_t   tx;                /**< the touch point */
+    uint8_t   ty;                /**< the touch point */
     uint32_t  touch_poll_ms;     /**< the last touch read */
     pending_t queue[GESTURE_QUEUE]; /**< gestures waiting */
     unsigned  queued;            /**< how many */
@@ -133,6 +161,24 @@ typedef struct {
 #endif
 } input_t;
 
+#if CONFIG_RCBENCH_DIAL_BOARD_K518
+/** @brief The screen button's gestures: the still touch's. */
+#define BUTTON (&s_in.still.button)
+/** @brief The update's key for the `ota` task: KEY_DOWN while
+ *         dk518_key_down(), and the offer it belongs to in KEY_OFFER. */
+static atomic_uint_least32_t s_key;
+/** @brief s_key's fields. @{ */
+#define KEY_DOWN  0x80000000u
+#define KEY_OFFER 0x7FFFFFFFu /**< the offer's identity, low 31 bits */
+/** @} */
+/** @brief The offer whose question the face last sent whole: KEY_DOWN
+ *         set once one was, the identity in KEY_OFFER. */
+static atomic_uint_least32_t s_shown;
+#else
+/** @brief The screen button's gestures. */
+#define BUTTON (&s_in.button)
+#endif
+
 /** @brief The task's state; the task alone touches it. */
 static input_t s_in;
 /** @brief The counts the console reads. */
@@ -143,6 +189,10 @@ static dial_input_stats_t s_stats;
 static atomic_uint_least32_t s_off;
 /** @brief Whether a detent clicks; the face and console tasks set it. */
 static atomic_bool s_sound = true;
+/** @brief The K518's touch controller does not answer: the knob turns
+ *         nothing and sends no EVENT.  Always false on the M5Stack Dial,
+ *         whose screen button is a pin. */
+static atomic_bool s_touch_silent;
 /** @brief The face task's view of the link: a panel packet came on this
  *         connection, and the last one's arrival, ms.  dk_link_lost() of
  *         them mutes the EVENTs. @{ */
@@ -160,8 +210,10 @@ typedef struct {
 } inject_t;
 /** @brief The console's queue to the task. */
 static QueueHandle_t s_inject;
+#ifdef DIAL_PIN_MARK
 /** @brief The timer that ends the mark on GPIO1. */
 static esp_timer_handle_t s_mark_off;
+#endif
 #endif
 
 /** @brief The ms clock, low 32 bits. @return ms since start */
@@ -178,6 +230,11 @@ void dial_input_sound(bool on)
 bool dial_input_sound_on(void)
 {
     return atomic_load(&s_sound);
+}
+
+bool dial_input_touch_silent(void)
+{
+    return atomic_load(&s_touch_silent);
 }
 
 void dial_input_link(bool any, uint32_t last_ms)
@@ -235,16 +292,21 @@ static void gesture_pop(pending_t *out)
 /**
  * @brief Move the counter by detents that turned, with a click and the
  *        link's latency back to 0; while the switch-off's warning or
- *        choice is up, the detents go to the choice instead.
+ *        choice is up, the detents go to the choice instead.  With a
+ *        silent touch controller nothing counts and nothing clicks: the
+ *        knob must not turn what it cannot switch SAFE.
  * @param d   detents
  * @param now the time
  */
 static void turned(int32_t d, uint32_t now)
 {
+    if (atomic_load(&s_touch_silent)) {
+        return;
+    }
     if (atomic_load(&s_sound)) {
         dial_buzz_click();
     }
-    if (dial_button_local(&s_in.button)) {
+    if (dial_button_local(BUTTON)) {
         s_in.local_turns += d;
         return;
     }
@@ -252,6 +314,7 @@ static void turned(int32_t d, uint32_t now)
     dial_ble_turned(now);
 }
 
+#if !CONFIG_RCBENCH_DIAL_BOARD_K518
 /**
  * @brief Debounce one button.
  * @param b   the button
@@ -271,13 +334,133 @@ static bool button_poll(button_t *b, uint32_t now)
     }
     return false;
 }
+#endif
 
-/** @brief The screen button: PRESS and HOLD for the panel, the
- *         switch-off's warning and choice, the forget; and the
- *         switch-off's state for the face.  @param now the time */
-static void screen_button(uint32_t now)
+/** @brief The screen button's actions, and the switch-off's state for
+ *         the face.  @param act DIAL_BTN_* bits  @param now the time */
+static void button_acts(unsigned act, uint32_t now)
 {
     dial_face_view_t v;
+    if ((act & DIAL_BTN_PRESS) != 0u) {
+        gesture_push(DK_G_PRESS, 0, 0);
+        dial_buzz_cue(DIAL_CUE_PRESS);
+    }
+    if ((act & DIAL_BTN_HOLD) != 0u) {
+        gesture_push(DK_G_HOLD, 0, 0);
+        dial_buzz_cue(DIAL_CUE_HOLD);
+    }
+    if ((act & DIAL_BTN_WARN) != 0u) {
+        ESP_LOGI(TAG, "5s hold: release to switch off, hold on to unbind");
+        dial_buzz_cue(DIAL_CUE_WARN);
+    }
+    if ((act & DIAL_BTN_FORGET) != 0u) {
+        ESP_LOGI(TAG, "10s hold: the bound panel is forgotten");
+        dial_ble_forget();
+        dial_buzz_cue(DIAL_CUE_FORGET);
+    }
+    if ((act & DIAL_BTN_KEEP) != 0u) {
+        ESP_LOGI(TAG, "switch-off: KEEP ON");
+    }
+    if ((act & DIAL_BTN_OFF) != 0u) {
+        ESP_LOGI(TAG, "switch-off: OFF");
+        dial_power_off();
+    }
+    dial_button_view(BUTTON, now, &v);
+    atomic_store(&s_off, (uint_least32_t)v.off | (v.off_lit ? 4u : 0u)
+                             | (v.off_focus ? 8u : 0u)
+                             | ((uint32_t)v.off_secs << 8));
+}
+
+#if CONFIG_RCBENCH_DIAL_BOARD_K518
+/** @brief The watch over the touch controller after a read: its reset,
+ *         which takes the task about 60ms, and the knob off while it is
+ *         silent.  @param ok the read worked  @param now the time */
+static void touch_watch(bool ok, uint32_t now)
+{
+    const bool was = s_in.watch.silent;
+    if (dk518_watch_step(&s_in.watch, ok, now)) {
+        if (!was) {
+            ESP_LOGW(TAG, "touch: no answer for %ums, reset",
+                     (unsigned)DK518_WATCH_MS);
+        }
+        (void)dial_k518_touch_again();
+    }
+    if (s_in.watch.silent != was) {
+        atomic_store(&s_touch_silent, !was);
+        if (was) {
+            ESP_LOGI(TAG, "touch: it answers again, the knob works");
+        } else {
+            ESP_LOGE(TAG, "touch: silent, the knob is off and sends "
+                          "nothing; a reset every %ums",
+                     (unsigned)DK518_WATCH_RETRY_MS);
+        }
+    }
+}
+
+/** @brief The touch, read every TOUCH_MS, stepped every DIAL_INPUT_MS as
+ *         the still touch: the screen button, the TAP, and the update's
+ *         accept.  @param now the time */
+static void screen_button(uint32_t now)
+{
+    dk518_still_out_t o;
+    /* The offer first, then the glass: a touch is judged against the
+     * offer that stood before it was read, never one that opened after
+     * (dk518_key_step()).  Nothing below reads the offer again. */
+    uint32_t id = 0u;
+    const bool open = devota_offer(&id);
+    /* While an update runs, its key takes the touch: no press may answer
+     * a hidden choice. */
+    const bool yield = devota_active();
+    bool empty = false;
+    if (now - s_in.touch_poll_ms >= TOUCH_MS) {
+        s_in.touch_poll_ms = now;
+        uint16_t nx = 0u;
+        uint16_t ny = 0u;
+        const dk518_read_t r = dial_k518_touch(&nx, &ny);
+        if (dk518_glass_read(&s_in.glass, r, nx, ny, now)) {
+            ESP_LOGW(TAG, "touch: %u failed reads, the touch is cancelled",
+                     (unsigned)DK518_READ_FAILS);
+            dk518_still_lost(&s_in.still, now);
+        }
+        /* Reads that worked and found no finger: a failed one says
+         * nothing (dk518_glass_read()). */
+        empty = r == DK518_READ_UP && dk518_glass_empty(&s_in.glass);
+        s_in.touch_down = s_in.glass.down;
+        if (s_in.touch_down) {
+            s_in.tx = dk518_touch_scale(s_in.glass.x);
+            s_in.ty = dk518_touch_scale(s_in.glass.y);
+        }
+        touch_watch(r != DK518_READ_FAIL, now);
+    }
+    const unsigned act = dk518_still_step(&s_in.still, s_in.touch_down,
+                                          s_in.glass.x, s_in.glass.y,
+                                          s_in.local_turns, yield,
+                                          dk518_glass_ms(&s_in.glass, now),
+                                          &o);
+    s_in.local_turns = 0;
+    /* The update takes the still touch's events, never the raw touch:
+     * a swipe, or a touch from before the offer, must not answer it. */
+    const uint32_t shown = (uint32_t)atomic_load(&s_shown);
+    const bool seen = (shown & KEY_DOWN) != 0u
+                      && (shown & KEY_OFFER) == (id & KEY_OFFER);
+    if (dk518_key_step(&s_in.key, open, id, seen, empty, &o, now)) {
+        dial_buzz_cue(DIAL_CUE_ACCEPT);
+    }
+    /* The key and its offer in one word, so the `ota` task never pairs
+     * one offer's key with another's identity. */
+    atomic_store(&s_key, (dk518_key_down(&s_in.key, now) ? KEY_DOWN : 0u)
+                             | (dk518_key_offer(&s_in.key) & KEY_OFFER));
+    if (o.tap) {
+        gesture_push(DK_G_TAP, o.tap_x, o.tap_y);
+    }
+    button_acts(act, now);
+}
+#else
+/** @brief The screen button: PRESS and HOLD for the panel, the
+ *         switch-off's warning and choice, the forget.  @param now the
+ *         time */
+static void screen_button(uint32_t now)
+{
     unsigned act = 0u;
     (void)button_poll(&s_in.screen, now);
     if (devota_active()) {
@@ -289,32 +472,7 @@ static void screen_button(uint32_t now)
                                s_in.local_turns, now);
     }
     s_in.local_turns = 0;
-    if ((act & DIAL_BTN_PRESS) != 0u) {
-        gesture_push(DK_G_PRESS, 0, 0);
-    }
-    if ((act & DIAL_BTN_HOLD) != 0u) {
-        gesture_push(DK_G_HOLD, 0, 0);
-    }
-    if ((act & DIAL_BTN_WARN) != 0u) {
-        ESP_LOGI(TAG, "5s hold: release to switch off, hold on to unbind");
-        dial_buzz_tone(600, 150);
-    }
-    if ((act & DIAL_BTN_FORGET) != 0u) {
-        ESP_LOGI(TAG, "10s hold: the bound panel is forgotten");
-        dial_ble_forget();
-        dial_buzz_tone(1000, 200);
-    }
-    if ((act & DIAL_BTN_KEEP) != 0u) {
-        ESP_LOGI(TAG, "switch-off: KEEP ON");
-    }
-    if ((act & DIAL_BTN_OFF) != 0u) {
-        ESP_LOGI(TAG, "switch-off: OFF");
-        dial_power_off();
-    }
-    dial_button_view(&s_in.button, now, &v);
-    atomic_store(&s_off, (uint_least32_t)v.off | (v.off_lit ? 4u : 0u)
-                             | (v.off_focus ? 8u : 0u)
-                             | ((uint32_t)v.off_secs << 8));
+    button_acts(act, now);
 }
 
 /** @brief Read the touch controller every TOUCH_MS; a short touch that
@@ -350,8 +508,10 @@ static void touch_poll(uint32_t now)
         s_in.ty = y;
     }
 }
+#endif
 
 #if RCBENCH_DIAL_HOOKS
+#ifdef DIAL_PIN_MARK
 /** @brief End the mark on GPIO1. @param arg unused */
 static void mark_off(void *arg)
 {
@@ -366,6 +526,12 @@ static void mark(void)
     esp_timer_stop(s_mark_off);
     esp_timer_start_once(s_mark_off, MARK_US);
 }
+#else
+/** @brief The K518 has no mark pin: GPIO1 is its cell's divider. */
+static void mark(void)
+{
+}
+#endif
 
 bool dial_input_inject(uint8_t kind, int32_t arg, uint8_t x, uint8_t y)
 {
@@ -451,8 +617,9 @@ static void send_poll(uint32_t now)
     const bool any = atomic_load(&s_link_any);
     const uint32_t heard_ms = (uint32_t)atomic_load(&s_link_ms);
     const bool lost = dk_link_lost(any, heard_ms, now_ms());
-    if (!dial_ble_ready() || lost || dk_evt_encode(&e, pkt) == 0u) {
-        /* No link, or LINK LOST: no EVENT and no keepalive, so the panel's
+    if (!dial_ble_ready() || lost || atomic_load(&s_touch_silent)
+        || dk_evt_encode(&e, pkt) == 0u) {
+        /* No link, LINK LOST or a silent touch controller: no EVENT and no keepalive, so the panel's
          * clock runs out as the Dial's did.  The gesture and the turn go
          * stale; the panel takes the next EVENT, more than 300ms later, as
          * a new reference (DK_STALE_MS). */
@@ -481,6 +648,189 @@ static void send_poll(uint32_t now)
     s_stats.counter = e.counter;
 }
 
+#if CONFIG_RCBENCH_DIAL_BOARD_K518
+/** @brief Edges the interrupt holds for the task; a power of 2. */
+#define ENC_RING 64u
+
+/** @brief One edge: both lines' levels after it and its time. */
+typedef struct {
+    uint8_t  pair; /**< (GPIO8 << 1) | GPIO7 */
+    uint64_t us;   /**< when, us since the start */
+} enc_edge_t;
+
+/** @brief The edges, written by the interrupt, read by the task. */
+static enc_edge_t s_ring[ENC_RING];
+/** @brief Edges written; the interrupt's alone. */
+static atomic_uint s_ring_head;
+/** @brief Edges read; the task's alone. */
+static atomic_uint s_ring_tail;
+/** @brief Edges dropped on a full ring since the task last looked. */
+static atomic_uint s_ring_lost;
+/** @brief Guards the decode and the edge history between the input task
+ *         and the console. */
+static portMUX_TYPE s_enc_lock = portMUX_INITIALIZER_UNLOCKED;
+
+/** @brief Raw edges the console's `enc` shows. */
+#define ENC_HIST 32u
+
+/** @brief One raw edge as the interrupt read it, for `enc`. */
+typedef struct {
+    uint64_t dt;                 /**< us since the edge before */
+    uint64_t lasted[DK518_LINES]; /**< us each line had its level */
+    uint8_t  from;               /**< the pair before it */
+    uint8_t  to;                 /**< the pair after it */
+} enc_hist_t;
+
+/** @brief The last ENC_HIST edges, oldest at s_hist_n - ENC_HIST. */
+static enc_hist_t s_hist[ENC_HIST];
+/** @brief Edges put in s_hist since the start. */
+static uint32_t s_hist_n;
+/** @brief The last edge's time, for the next one's entry, us. */
+static uint64_t s_hist_us;
+/** @brief Edges a full ring dropped since the start. */
+static uint32_t s_lost_total;
+
+/** @brief Both lines now.
+ *  @return (GPIO8 << 1) | GPIO7, 1 for high */
+static uint8_t enc_pair(void)
+{
+    return (uint8_t)((gpio_get_level(DIAL_PIN_ENC_CW) != 0 ? 2u : 0u)
+                     | (gpio_get_level(DIAL_PIN_ENC_CCW) != 0 ? 1u : 0u));
+}
+
+/** @brief An edge on either line: both levels and the time into the ring.
+ *  @param arg unused */
+static void enc_isr(void *arg)
+{
+    (void)arg;
+    const unsigned h = atomic_load_explicit(&s_ring_head,
+                                            memory_order_relaxed);
+    const unsigned t = atomic_load_explicit(&s_ring_tail,
+                                            memory_order_acquire);
+    if (h - t >= ENC_RING) {
+        atomic_fetch_add_explicit(&s_ring_lost, 1u, memory_order_relaxed);
+        return;
+    }
+    s_ring[h & (ENC_RING - 1u)] = (enc_edge_t){
+        enc_pair(), (uint64_t)esp_timer_get_time()
+    };
+    atomic_store_explicit(&s_ring_head, h + 1u, memory_order_release);
+}
+
+/**
+ * @brief One edge into the decode, and into the history for `enc`.
+ * @param g the edge
+ * @return the detents counted, clockwise positive
+ */
+static int enc_take(const enc_edge_t *g)
+{
+    const dk518_enc_line_t *const l = s_in.enc.line;
+    portENTER_CRITICAL(&s_enc_lock);
+    enc_hist_t *const e = &s_hist[s_hist_n++ % ENC_HIST];
+    e->dt = g->us - s_hist_us;
+    e->lasted[DK518_LINE_CW] = g->us - l[DK518_LINE_CW].since;
+    e->lasted[DK518_LINE_CCW] = g->us - l[DK518_LINE_CCW].since;
+    e->from = dk518_enc_pair(&s_in.enc);
+    e->to = g->pair;
+    s_hist_us = g->us;
+    const int d = dk518_enc_edge(&s_in.enc, g->pair, g->us);
+    portEXIT_CRITICAL(&s_enc_lock);
+    return d;
+}
+
+/** @brief Hand the ring's edges to the decode, and turn by the detents
+ *         they give.  A full ring takes both lines anew.
+ *  @param now the time */
+static void encoder_poll(uint32_t now)
+{
+    unsigned t = atomic_load_explicit(&s_ring_tail, memory_order_relaxed);
+    const unsigned h = atomic_load_explicit(&s_ring_head,
+                                            memory_order_acquire);
+    int32_t d = 0;
+    while (t != h) {
+        const enc_edge_t e = s_ring[t & (ENC_RING - 1u)];
+        ++t;
+        d += enc_take(&e);
+    }
+    atomic_store_explicit(&s_ring_tail, t, memory_order_release);
+    const unsigned lost = atomic_exchange_explicit(&s_ring_lost, 0u,
+                                                   memory_order_relaxed);
+    if (lost != 0u) {
+        portENTER_CRITICAL(&s_enc_lock);
+        s_lost_total += lost;
+        dk518_enc_resync(&s_in.enc, enc_pair(),
+                         (uint64_t)esp_timer_get_time());
+        portEXIT_CRITICAL(&s_enc_lock);
+    }
+    if (d != 0) {
+#if RCBENCH_DIAL_HOOKS
+        ESP_LOGI(TAG, "detents %+ld", (long)d);
+#endif
+        turned(d, now);
+    }
+}
+
+/** @brief us as the two arguments of "%lu.%02lu", ms.  @param us the time */
+#define ENC_MS(us) (unsigned long)((us) / 1000u), \
+                   (unsigned long)((us) % 1000u / 10u)
+
+void dial_input_enc_dump(void)
+{
+    static const char *const k_pair[4] = { "00", "01", "10", "11" };
+    enc_hist_t h[ENC_HIST];
+    portENTER_CRITICAL(&s_enc_lock);
+    const uint32_t n = s_hist_n;
+    const uint32_t lost = s_lost_total;
+    memcpy(h, s_hist, sizeof h);
+    portEXIT_CRITICAL(&s_enc_lock);
+    const uint32_t k = n < ENC_HIST ? n : ENC_HIST;
+    printf("encoder: %lu edges since the start, the last %lu, %lu lost\n"
+           "+ms since the edge before, GPIO8 and GPIO7 before>after, the "
+           "level that ended\n",
+           (unsigned long)n, (unsigned long)k, (unsigned long)lost);
+    for (uint32_t i = 0; i < k; ++i) {
+        const enc_hist_t *e = &h[(n - k + i) % ENC_HIST];
+        printf("+%lu.%02lu %s>%s", ENC_MS(e->dt), k_pair[e->from & 3u],
+               k_pair[e->to & 3u]);
+        for (unsigned j = DK518_LINES; j-- > 0u;) {
+            if ((((unsigned)e->from ^ e->to) >> j & 1u) != 0u) {
+                printf("  GPIO%d %s for %lu.%02lums",
+                       j == DK518_LINE_CW ? DIAL_PIN_ENC_CW
+                                          : DIAL_PIN_ENC_CCW,
+                       (e->from >> j & 1u) != 0u ? "high" : "low",
+                       ENC_MS(e->lasted[j]));
+            }
+        }
+        printf("\n");
+    }
+    printf("now GPIO%d %d, GPIO%d %d\n",
+           DIAL_PIN_ENC_CW, gpio_get_level(DIAL_PIN_ENC_CW),
+           DIAL_PIN_ENC_CCW, gpio_get_level(DIAL_PIN_ENC_CCW));
+}
+
+void dial_input_enc_counts(dk518_enc_t *out)
+{
+    portENTER_CRITICAL(&s_enc_lock);
+    *out = s_in.enc;
+    portEXIT_CRITICAL(&s_enc_lock);
+}
+#else
+/** @brief Read the count and turn when the detent moved.
+ *  @param now the time */
+static void encoder_poll(uint32_t now)
+{
+    int count = 0;
+    if (pcnt_unit_get_count(s_in.pcnt, &count) == ESP_OK) {
+        const int32_t d = dk_detent_follow(s_in.detent,
+                                           (int32_t)count * DIAL_ENC_SIGN);
+        if (d != s_in.detent) {
+            turned(d - s_in.detent, now);
+            s_in.detent = d;
+        }
+    }
+}
+#endif
+
 /** @brief The input task: every DIAL_INPUT_MS. @param arg unused */
 static void input_task(void *arg)
 {
@@ -488,26 +838,78 @@ static void input_task(void *arg)
     (void)arg;
     for (;;) {
         const uint32_t now = now_ms();
-        int count = 0;
-        if (pcnt_unit_get_count(s_in.pcnt, &count) == ESP_OK) {
-            const int32_t d = dk_detent_follow(s_in.detent,
-                                               (int32_t)count * DIAL_ENC_SIGN);
-            if (d != s_in.detent) {
-                turned(d - s_in.detent, now);
-                s_in.detent = d;
-            }
-        }
+        encoder_poll(now);
 #if RCBENCH_DIAL_HOOKS
         inject_poll(now);
 #endif
         screen_button(now);
+#if !CONFIG_RCBENCH_DIAL_BOARD_K518
         (void)button_poll(&s_in.stamp, now);
         touch_poll(now);
+#endif
         send_poll(now);
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(DIAL_INPUT_MS));
     }
 }
 
+#if CONFIG_RCBENCH_DIAL_BOARD_K518
+/** @brief Both encoder lines as inputs with their pull-ups and an
+ *         interrupt on every edge; the decode starts at their levels.
+ *  @return true when both interrupts are on */
+static bool encoder_init(void)
+{
+    const gpio_config_t lines = {
+        .pin_bit_mask = (1ULL << DIAL_PIN_ENC_CW) | (1ULL << DIAL_PIN_ENC_CCW),
+        .mode = GPIO_MODE_INPUT,
+        .pull_up_en = GPIO_PULLUP_ENABLE,
+        .intr_type = GPIO_INTR_ANYEDGE,
+    };
+    if (gpio_config(&lines) != ESP_OK) {
+        return false;
+    }
+    const esp_err_t svc = gpio_install_isr_service(0);
+    if (svc != ESP_OK && svc != ESP_ERR_INVALID_STATE) {
+        return false;
+    }
+    s_hist_us = (uint64_t)esp_timer_get_time();
+    dk518_enc_init(&s_in.enc, enc_pair(), s_hist_us);
+    return gpio_isr_handler_add(DIAL_PIN_ENC_CW, enc_isr, NULL) == ESP_OK
+           && gpio_isr_handler_add(DIAL_PIN_ENC_CCW, enc_isr, NULL) == ESP_OK;
+}
+
+void dial_input_start(void)
+{
+    memset(&s_in, 0, sizeof s_in);
+    dk518_still_init(&s_in.still);
+    dk518_key_init(&s_in.key);
+    dk518_glass_init(&s_in.glass);
+    dk518_watch_init(&s_in.watch, now_ms());
+    if (!encoder_init()) {
+        ESP_LOGE(TAG, "the encoder's interrupts did not start");
+    }
+#if RCBENCH_DIAL_HOOKS
+    s_inject = xQueueCreate(8, sizeof(inject_t));
+#endif
+    xTaskCreate(input_task, "input", INPUT_STACK, NULL, 5, NULL);
+}
+
+bool dial_input_update_key(void)
+{
+    return (atomic_load(&s_key) & KEY_DOWN) != 0u;
+}
+
+void dial_input_offer_shown(bool shown, uint32_t offer)
+{
+    atomic_store(&s_shown, shown ? KEY_DOWN | (offer & KEY_OFFER) : 0u);
+}
+
+bool dial_input_offer_key(uint32_t *offer)
+{
+    const uint32_t w = (uint32_t)atomic_load(&s_key);
+    *offer = w & KEY_OFFER;
+    return (w & KEY_DOWN) != 0u;
+}
+#else
 /** @brief Set up PCNT for the encoder, x4 with the glitch filter.
  *  @return true when the unit runs */
 static bool encoder_init(void)
@@ -591,3 +993,4 @@ bool dial_input_update_key(void)
 {
     return gpio_get_level(DIAL_PIN_BTN) == 0;
 }
+#endif

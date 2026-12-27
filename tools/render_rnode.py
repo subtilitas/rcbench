@@ -59,6 +59,7 @@ SOURCES = [
     "shared/dial/nui_frame.c",
     "shared/dial/nui_draw.c",
     "shared/dial/nui_build.c",
+    "shared/dial/dial_batt.c",
     "shared/dial/dial_scene.c",
     "shared/dial/dial_text.c",
     "shared/theme/ui_theme.c",

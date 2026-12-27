@@ -33,6 +33,27 @@ history is in git.
   its three states of a lost link, the firmware that does not fit, the restart of the IOmcu by its watchdog, a latched
   STOP and a reset that fails, a stalled screen, a touchscreen that does not answer, the restart of the panel, an update
   that blocks ARM, a programmer that holds a port, the card's messages in a run, and the AS5600's four lines.
+- The second Dial, the Guition JC3636K518C, takes input. A detent of its encoder counts once, as the line of its
+  direction goes low; the next one counts once the line was high for 3ms. A finger held still on the glass is the
+  screen button: PRESS before 1,000ms, HOLD at 1,000ms, also after a slide that then rests for 1,000ms, the warning
+  before the switch-off at 5s and the forget at 10s; a tap within 500ms is also a TAP. Its motor ticks at each detent
+  and confirms PRESS and HOLD. The update's question reads TAP TO ACCEPT, and only a touch that starts while the
+  question shows answers it. It reads its cell once a second and reports LOW below 3.50V and EMPTY below 3.35V; an
+  empty cell shows BATTERY EMPTY for 6s and switches the knob off. OFF in the switch-off's choice puts it into deep
+  sleep, and a turn wakes it. The console has `enc`, the encoder's last 32 edges ([The Guition
+  K518](docs/Dial.md#the-guition-k518)).
+- A read of a Dial's STATUS never mixes the bytes of two of them.
+- The JC3636K518C whose touch controller does not answer resets it after 500ms. While it stays silent the knob counts no
+  detents and sends nothing, so the panel switches an ARMED bench SAFE: the glass is the knob's only way to do that. Its
+  face reads THE TOUCH DOES NOT ANSWER, and it comes back by itself.
+- SETUP > WIRELESS > DIAL shows the linked Dial's model and its cell, read every 5s, and every 2s once
+  it is low. The Dial's row on UPDATES offers the
+  image of its board, `rcbench-dial-k518-<version>.bin` for the JC3636K518C, whose accept reads TAP THE DIAL TO ACCEPT.
+  A JC3636K518C on a release before 0.24.1-rc8 needs one flash over USB: its firmware reads no tap to accept. Below
+  0.24.1 its row says so; 0.24.1-rc3 to rc7 read as 0.24.1, and their update ends as `not accepted in 30s, try again`
+  ([The panel](docs/Dial.md#the-panel)).
+- The web flasher's hint for the JC3636K518C names any USB-C cable, USB-C to USB-C too; it asked for USB-A to USB-C.
+  It offers no release before 0.24.1-rc8 for this board, whose image reads no turn.
 - ESC wire and YGE: ABORT ends every other press with it. With `BY HAND`, a finger held on `POWER IS ON` while another
   pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. A new tap
   in the ABORT's own frame does not take its place either. The page with ABORT covers whatever the session has open
