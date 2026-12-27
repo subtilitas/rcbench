@@ -189,7 +189,8 @@ optional callback `security` takes the security manager's events, and
 without it there is neither. Advertising runs
 whenever no link stands and `adv()` gives data: after the host's sync, after
 a failed connect, after a disconnect and when it ends. A start that NimBLE
-refuses is made again every 1000ms. The update's device
+refuses is made again every 1000ms. `adv()` is asked again once it runs, and an
+answer that changed meanwhile stops it. The update's device
 side (`firmware/devota`) hooks into the same GAP events. The rcnode GATT
 table, payloads and callbacks are `firmware/node/main/common/node_ble.c`; the Dial's
 are `firmware/dial/main/dial_ble.c`.

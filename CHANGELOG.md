@@ -8,6 +8,8 @@ history is in git.
 
 - Developers: the PD mini driver's choice of the next request and its handling of a reply are split by job
   (`protocols/pdmini`), with the order and the timing as they were. `test_pdmini_jobs` holds 13 corners of that order.
+- Dial and nodes: a hold-off for SETUP, a new name or a forgotten panel that comes while the Bluetooth LE advertising
+  starts is not missed: the advertising stops, or starts again with the new data.
 - Dial and nodes: Bluetooth LE advertising that does not start is started again every 1000ms. The device stayed
   invisible until its next restart.
 - Developers: the counters of the byte decoders in `protocols/` have one name for one meaning. exbus's `packets` is

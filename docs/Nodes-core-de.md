@@ -212,7 +212,8 @@ Manager, ohne ihn gibt es beides nicht. Das
 Advertising läuft, solange keine Verbindung steht und `adv()` Daten gibt: nach
 dem Sync des Hosts, nach einem fehlgeschlagenen Verbinden, nach einem
 Trennen und wenn es endet. Einen Start, den NimBLE ablehnt, wiederholt es alle
-1000ms. Die Geräteseite des Updates (`firmware/devota`)
+1000ms. Sobald es läuft, wird `adv()` noch einmal gefragt; eine inzwischen andere
+Antwort beendet es. Die Geräteseite des Updates (`firmware/devota`)
 hängt sich an dieselben GAP-Ereignisse. GATT-Tabelle, Nutzdaten und Rückrufe
 von rcnode sind `firmware/node/main/common/node_ble.c`; die des Dial sind
 `firmware/dial/main/dial_ble.c`.

@@ -12,6 +12,10 @@
  * - no_start_is_made_again_while_it_is_held_off_or_a_link_stands
  * - a_start_that_succeeds_leaves_nothing_to_run
  * - a_stack_that_did_not_start_has_no_timer_to_set
+ * - a_hold_off_inside_the_start_is_not_missed
+ * - a_hold_off_released_as_it_is_obeyed_leaves_the_advertising_on
+ * - a_set_up_that_changes_inside_the_start_is_advertised_anew
+ * - a_link_that_comes_inside_the_start_is_not_advertised_over
  * - a_second_central_is_turned_away_until_it_is_gone
  * - only_the_links_events_reach_the_protocol
  * - a_link_that_is_named_is_the_one_notified_and_ended
@@ -41,6 +45,7 @@ static struct {
     int      data_rc;    /* ble_gap_adv_set_data()'s                       */
     bool     active;     /* advertising runs                               */
     int      port_rc;    /* nimble_port_init()'s                           */
+    unsigned stops;      /* ble_gap_adv_stop()                             */
     unsigned starts;     /* starts asked                                   */
     int      end_rc;     /* ble_gap_terminate()'s                          */
     int      gatt_rc;    /* ble_gatts_count_cfg()'s                        */
@@ -61,6 +66,10 @@ static struct {
 } g;
 /** @brief The device holds the advertising off. */
 static bool g_held;
+/** @brief Another task's work inside the next start, or none. */
+static void (*g_in_start)(void);
+/** @brief And before the next stop takes effect. */
+static void (*g_in_stop)(void);
 
 int ble_gap_adv_active(void) { return g.active; }
 int ble_gap_adv_set_data(const uint8_t *b, int n) { (void)b; (void)n; return g.data_rc; }
@@ -74,10 +83,25 @@ int ble_gap_adv_start(uint8_t own, const ble_addr_t *direct, int32_t ms,
     g.p = *p;
     ++g.starts;
     g.cb = cb;
+    if (g_in_start != NULL) {
+        void (*const f)(void) = g_in_start;
+        g_in_start = NULL;
+        f();
+    }
     g.active = g.start_rc == 0;
     return g.start_rc;
 }
-int ble_gap_adv_stop(void) { g.active = false; return 0; }
+int ble_gap_adv_stop(void)
+{
+    ++g.stops;
+    if (g_in_stop != NULL) {
+        void (*const f)(void) = g_in_stop;
+        g_in_stop = NULL;
+        f();
+    }
+    g.active = false;
+    return 0;
+}
 int ble_gap_terminate(uint16_t c, uint8_t r)
 {
     ++g.ends;
@@ -149,6 +173,41 @@ static bool adv(nc_ble_adv_t *out)
 
 static const nc_ble_proto_t k_proto = { .adv = adv };
 
+/** @brief node_ble_hold_adv(true) of the node task. */
+static void hold(void)
+{
+    g_held = true;
+    nc_ble_adv_stop();
+}
+/** @brief And its false. */
+static void let_go(void)
+{
+    g_held = false;
+    nc_ble_advertise();
+}
+
+/** @brief The bound central's last address byte, adv_bound()'s. */
+static uint8_t g_bound;
+/** @brief Each question is answered with another central. */
+static bool g_restless;
+/** @brief The Dial's advertising: to the bound central alone. */
+static bool adv_bound(nc_ble_adv_t *out)
+{
+    out->ad_len = out->rsp_len = 1u;
+    out->itvl_ms = 500u;
+    out->accept_only = g_bound != 0u;
+    out->accept.val[0] = g_bound;
+    g_bound = (uint8_t)(g_bound + (g_restless ? 1u : 0u));
+    return true;
+}
+static const nc_ble_proto_t k_bound = { .adv = adv_bound };
+/** @brief dial_ble_forget() of another task. */
+static void forget(void)
+{
+    g_bound = 0u;
+    nc_ble_adv_stop();
+}
+
 static void on_sync(void) { ++h.syncs; }
 static void on_conn(uint16_t conn) { h.conn = conn; ++h.conns; }
 static void on_gone(int reason) { h.why = reason; }
@@ -209,6 +268,17 @@ static void link(bool on)
     e.disconnect.conn.conn_handle = 1u;
     g.active = false;
     (void)g.cb(&e, NULL);
+}
+
+/** @brief The link of connection 1, while a start runs. */
+static void link_comes(void) { link(true); }
+
+/** @brief The hold-off set, its stop already made; it is released inside the
+ *         next stop, the host task's. */
+static void hold_then_let_go_in_the_stop(void)
+{
+    hold();
+    g_in_stop = let_go;
 }
 
 /** @brief The full protocol, its link on connection 1. */
@@ -316,6 +386,84 @@ TEST_CASE(a_stack_that_did_not_start_has_no_timer_to_set)
     nc_ble_advertise();
     CHECK_EQ(g.starts, 1u);
     CHECK_EQ(g.blind, 0u);
+}
+
+/* The host task asks, is told yes, and the node task sets SETUP's hold-off and
+ * stops an advertising that does not run yet. */
+TEST_CASE(a_hold_off_inside_the_start_is_not_missed)
+{
+    start(BLE_HS_ENOMEM);                    /* the retry's start */
+    g.start_rc = 0;
+    g_in_start = hold;
+    pass(NC_BLE_ADV_AGAIN_MS);
+    CHECK_EQ(g.starts, 2u);
+    CHECK(!g.active);
+    pass(3u * NC_BLE_ADV_AGAIN_MS);
+    CHECK_EQ(g.starts, 2u);
+    let_go();
+    CHECK(g.active);
+    /* The start after a link's end. */
+    link(true);
+    g_in_start = hold;
+    link(false);
+    CHECK(!g.active);
+    /* And the one after the host's sync. */
+    start(0);
+    g.active = false;
+    g_in_start = hold;
+    ble_hs_cfg.sync_cb();
+    CHECK(!g.active);
+}
+
+/* Told no after the start, the host task stops it, while the node task lets go
+ * and finds it running: the host task asks once more. */
+TEST_CASE(a_hold_off_released_as_it_is_obeyed_leaves_the_advertising_on)
+{
+    start(0);
+    g.active = false;
+    g_in_start = hold_then_let_go_in_the_stop;
+    nc_ble_advertise();
+    CHECK(!g_held);
+    CHECK(g.active);
+}
+
+/* The Dial forgets its panel inside the start: the accept list of the old one
+ * does not stay on air. */
+TEST_CASE(a_set_up_that_changes_inside_the_start_is_advertised_anew)
+{
+    memset(&g, 0, sizeof g);
+    g_restless = false;
+    g_bound = 9u;
+    CHECK(nc_ble_start(&k_bound));
+    g_in_start = forget;
+    nc_ble_advertise();
+    CHECK(g.active);
+    CHECK_EQ(g.starts, 2u);
+    CHECK_EQ(g.p.filter_policy, BLE_HCI_ADV_FILT_NONE);
+    /* One that never settles ends the call, and the timer asks again. */
+    g.active = false;
+    g.starts = 0u;
+    g_restless = true;
+    g_bound = 1u;
+    nc_ble_advertise();
+    CHECK_EQ(g.starts, 4u);
+    CHECK(!g.active);
+    g_restless = false;
+    pass(NC_BLE_ADV_AGAIN_MS);
+    CHECK_EQ(g.starts, 5u);
+    CHECK(g.active);
+}
+
+TEST_CASE(a_link_that_comes_inside_the_start_is_not_advertised_over)
+{
+    start(0);
+    g.active = false;
+    g_in_start = link_comes;
+    nc_ble_advertise();
+    CHECK_EQ(nc_ble_conn(), 1u);
+    CHECK(!g.active);
+    link(false);
+    CHECK(g.active);
 }
 
 /* The controller may be busy: the end is asked again every 100ms until the
@@ -491,6 +639,10 @@ int main(void)
     RUN(the_data_refused_counts_as_a_refused_start);
     RUN(no_start_is_made_again_while_it_is_held_off_or_a_link_stands);
     RUN(a_start_that_succeeds_leaves_nothing_to_run);
+    RUN(a_hold_off_inside_the_start_is_not_missed);
+    RUN(a_hold_off_released_as_it_is_obeyed_leaves_the_advertising_on);
+    RUN(a_set_up_that_changes_inside_the_start_is_advertised_anew);
+    RUN(a_link_that_comes_inside_the_start_is_not_advertised_over);
     RUN(a_second_central_is_turned_away_until_it_is_gone);
     RUN(only_the_links_events_reach_the_protocol);
     RUN(a_link_that_is_named_is_the_one_notified_and_ended);

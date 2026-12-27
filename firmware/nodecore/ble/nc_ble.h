@@ -92,7 +92,10 @@ void nc_ble_run(void);
 /** @brief Advertise, unless advertising runs, the protocol's adv() gives none,
  *         or a link stands and the protocol tells no second central.  A start
  *         NimBLE refuses is made again every NC_BLE_ADV_AGAIN_MS until one
- *         succeeds or one of these holds. */
+ *         succeeds or one of these holds.  adv() is asked again once it runs,
+ *         so a hold-off or a new set-up from another task is never missed: the
+ *         other task changes what adv() answers first, then stops the
+ *         advertising. */
 void nc_ble_advertise(void);
 
 /** @brief Stop advertising. */
