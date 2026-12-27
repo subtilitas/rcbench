@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- MOTOR & ESC's guide after a run, in German: the badge of LOG UMBENENNEN stands left of its label. It covered the first
+  letter while GRAFIK stood beside the button.
 - The chips of the status band without a state dot (SAFE, ARMED, BENCH, the run clock, FAULT) and the menu's SIMULATED
   marks show no black dot. It read as a state of its own on the amber and red chips.
 - German texts: `MODUL VERLOREN` on the arm chip in place of `MODUL WEG`, and `NICHT AUSGELESEN` in place of `NICHT
