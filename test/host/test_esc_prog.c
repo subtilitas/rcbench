@@ -894,6 +894,41 @@ TEST_CASE(a_supply_that_fails_after_no_answer_has_its_own_word)
     CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_SUPPLY);
 }
 
+/* The ESC entered and its READ never made: nothing to write, to load against or
+ * to restore over.  With the bench ARMED a restore waits too. */
+TEST_CASE(nothing_goes_to_an_esc_that_was_not_read)
+{
+    static uint8_t draft[ESC_LINK_PAGE_MAX];
+
+    up_am_rig();
+    model_up();
+    connected();
+    const size_t n = esc_prog_backup_text(&g_m, g_text, sizeof(g_text));
+
+    CHECK(n != 0u);
+    memcpy(draft, g_f.image.page, g_f.image.len);
+    draft[0x18] ^= 1u;
+    g_armed = true;
+    model_run(5u);
+    CHECK_EQ(esc_prog_file_restore(&g_m, g_text, n), PROG_MSG_BUSY);
+    g_armed = false;
+    model_run(5u);
+    const int before = g_commands;
+
+    esc_prog_feed_t f = g_f;
+    f.image.gen = 0u;
+    f.rd.flags = (uint16_t)(f.rd.flags & (uint16_t)~LINK_EW_F_HAVE_READ);
+    esc_prog_feed(&g_m, &f);
+    CHECK_EQ(esc_prog_write(&g_m, draft, g_f.image.len), PROG_MSG_NOT_READ);
+    CHECK_EQ(esc_prog_file_load(&g_m, g_text, n, NULL), PROG_MSG_NOT_READ);
+    CHECK_EQ(esc_prog_file_restore(&g_m, g_text, n), PROG_MSG_NOT_READ);
+    CHECK_EQ(esc_prog_connect_why(NULL, &k_conn), PROG_MSG_RANGE);
+    CHECK_EQ(esc_prog_again_why(NULL, &k_conn), PROG_MSG_BUSY);
+    model_run(500u);
+    CHECK_EQ(g_commands, before);
+    CHECK_EQ(esc.programs, 0);
+}
+
 int main(void)
 {
     RUN(a_supply_that_fails_after_no_answer_has_its_own_word);
@@ -919,5 +954,6 @@ int main(void)
     RUN(a_page_gone_silent_keeps_its_word_over_the_links_own_stop);
     RUN(a_connect_whose_port_moved_says_so_and_the_next_one_goes);
     RUN(an_abort_not_handed_out_yet_is_not_written_over);
+    RUN(nothing_goes_to_an_esc_that_was_not_read);
     return test_summary("esc_prog");
 }
