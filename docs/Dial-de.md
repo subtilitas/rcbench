@@ -506,6 +506,7 @@ letzten 10s zählt das Face: `AUS IN 10s` bis `AUS IN 1s`.
 | eine Drehung, eine Berührung, ein Druck | beginnen neu; sie laufen nicht, solange der Finger oder die Taste unten ist |
 | ein Update, seine Frage, die Warnung oder die Wahl beim Ausschalten | laufen nicht |
 | ein USB-Host an der USB-C-Buchse | laufen nicht: Ein schlafender ESP32-S3 verlässt den Bus und lässt sich weder flashen noch auslesen |
+| ein neues Image, das noch keine Verbindung hatte ([Update](#update-über-bluetooth-le)) | laufen nicht: Der nächste Start brächte das Image davor zurück |
 | ein Ladegerät | laufen |
 
 Ein Dreh weckt den K518. Ein Druck auf WAKE schaltet das M5 Dial ein. Das
@@ -589,8 +590,10 @@ sagen. Das Panel liest die Version des Dial, sobald es zurück ist, bis zu
 60s lang, und meldet, was es findet
 ([Bildschirme, Das Dial](Screens-de.md#das-dial)).
 
-Ein neues Image, das vor seiner ersten Verbindung neu startet, auch durch
-einen Stromausfall, startet wieder das Image davor
+Bis zu dieser Verbindung schalten die 120s ohne Panel das Dial nicht aus
+([Ohne Panel](#ohne-panel)). Startet ein neues Image vor seiner ersten
+Verbindung neu, auch nach einem Stromausfall, `AUS` oder leerem Akku,
+startet wieder das Image davor
 (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`). Probe und Rollback gehören dem
 Bootloader: Ein Dial, das über USB mit einem Image vor dieser
 Update-Firmware geflasht wurde, hat einen Bootloader ohne beides. Es nimmt

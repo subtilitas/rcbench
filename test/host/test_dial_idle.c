@@ -141,6 +141,30 @@ TEST_CASE(an_update_or_the_choice_or_a_usb_host_holds_it)
     }
 }
 
+/* An update's new image, no panel near: awake until its first connection
+ * confirms it, 120s after that link's end off. */
+TEST_CASE(an_image_on_trial_never_sleeps_until_it_is_confirmed)
+{
+    rig_t r;
+    memset(&r, 0, sizeof r);
+    r.now = 0u - 60000u;
+    r.in.trial = true;
+    for (int i = 0; i < 72; ++i) {      /* 24h */
+        run(&r, 1200000u);
+        CHECK_EQ(r.off, 0);
+        CHECK_EQ(r.secs, 0);
+    }
+    ++r.in.links;
+    r.in.trial = false;
+    r.in.ready = true;
+    run(&r, 1000u);
+    r.in.ready = false;
+    run(&r, 119950u);
+    CHECK_EQ(r.off, 0);
+    run(&r, STEP);
+    CHECK_EQ(r.off, 1);
+}
+
 int main(void)
 {
     RUN(without_a_panel_it_goes_at_120s_and_counts_from_10);
@@ -148,5 +172,6 @@ int main(void)
     RUN(a_connection_without_a_panel_gives_120s_more_and_no_more);
     RUN(a_turn_or_a_touch_starts_anew);
     RUN(an_update_or_the_choice_or_a_usb_host_holds_it);
+    RUN(an_image_on_trial_never_sleeps_until_it_is_confirmed);
     return test_summary("dial_idle");
 }

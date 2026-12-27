@@ -10,7 +10,7 @@ bool dial_idle_step(dial_idle_t *s, const dial_idle_in_t *in, uint32_t now,
                     uint8_t *secs)
 {
     *secs = 0u;
-    if (!s->any || in->ready || in->busy || in->host
+    if (!s->any || in->ready || in->busy || in->host || in->trial
         || in->links != s->links || in->acts != s->acts) {
         s->any = true;
         s->since = now;

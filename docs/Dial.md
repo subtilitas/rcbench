@@ -480,6 +480,7 @@ A Dial without a connection to a panel switches itself off after 120s
 | a turn, a touch, a press | start anew; they do not run while the finger or the button is down |
 | an update, its question, the switch-off's warning or choice | do not run |
 | a USB host on the USB-C socket | do not run: a sleeping ESP32-S3 leaves the bus and can be neither flashed nor read |
+| a new image that has had no connection yet ([Update](#update-over-bluetooth-le)) | do not run: its next start would bring the image before it back |
 | a charger | run |
 
 A turn wakes the K518. A press of WAKE switches the M5 Dial on. The Dial
@@ -557,8 +558,9 @@ if it passed ESP-IDF's check, without a link to tell the panel. The panel
 reads the Dial's version once it is back, up to 60s, and reports what it
 finds ([Screens, The Dial](Screens.md#the-dial)).
 
-A new image that restarts before its first connection, a power cut
-included, starts the image before it again
+Until that connection the 120s without a panel do not switch the Dial off
+([Without a panel](#without-a-panel)). A new image that restarts before its
+first connection, after a power cut, `OFF` or an empty cell too, starts the image before it again
 (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`). The trial and the rollback are
 the bootloader's: a Dial flashed over USB with an image older than this
 update firmware has a bootloader without them. It takes updates over the

@@ -6,7 +6,9 @@
  * A turn, a touch, a connection, an update, and the switch-off's warning
  * or choice start the 120s anew, and so does a USB (Universal Serial Bus)
  * host on the console's port: a sleeping ESP32-S3 leaves the bus and could
- * neither be flashed nor read.  A charger is no host.  A bound panel makes
+ * neither be flashed nor read.  So does a new image on trial: its next start
+ * would bring the image before it back (devota_trial()).  A charger is no
+ * host.  A bound panel makes
  * no difference.  A bench ARMED at the loss is SAFE long before, by the
  * panel's loss rule after DK_LOST_MS.
  *
@@ -42,6 +44,8 @@ typedef struct {
     bool     busy;  /**< an update, its question, or the switch-off's warning
                          or choice */
     bool     host;  /**< a USB host reads the console's port */
+    bool     trial; /**< the image waits for its first connection after an
+                         update */
     uint32_t links; /**< connections since the start */
     uint32_t acts;  /**< turns and touches since the start; it moves on
                          while a finger or a button is down */

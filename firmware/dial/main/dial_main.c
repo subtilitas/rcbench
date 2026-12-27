@@ -176,6 +176,7 @@ static void idle_poll(dial_face_view_t *v, uint32_t now)
         .ready = v->ready,
         .busy = devota_active() || v->off != DIAL_OFF_NONE,
         .host = usb_serial_jtag_is_connected(),
+        .trial = devota_trial(),
         .links = dial_ble_link_count(),
         .acts = dial_input_acts(),
     };
