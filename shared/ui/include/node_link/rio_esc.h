@@ -44,9 +44,9 @@
  *   of this module (rio_esc_errors()), once per loss, unless the panel's
  *   STOP is latched already.
  * - Every new stop (the panel's stop count moving) is the page's STOP
- *   operation (esc_link_stop_follow(), yge_link_stop_follow()).
+ *   operation (page_req_stop_follow()).
  * - A rising FAULT and a pin that did not come back count as errors
- *   (esc_link_faults(), yge_link_faults()); the pin that did not come back
+ *   (page_req_faults()); the pin that did not come back
  *   is handed out once (rio_esc_pub_t.esc_not_back) for the alert.
  * - A module is served only while its screen names a node port or it
  *   holds one: no tunnel traffic otherwise.
@@ -130,16 +130,16 @@ typedef struct {
     uint32_t     errors_in; /**< the panel's error count last seen */
     uint32_t     offs_in;   /**< the supplies asked off last seen */
     uint32_t     esc_answer_id;   /**< the last ESC wire command carried out */
-    uint8_t      esc_answer;      /**< esc_link_start_t of it */
+    uint8_t      esc_answer;      /**< page_req_start_t of it */
     uint32_t     esc_outcomes;    /**< ESC wire outcomes handed out */
-    esc_link_outcome_t esc_outcome; /**< the last */
+    page_req_outcome_t esc_outcome; /**< the last */
     uint32_t     esc_not_back;    /**< pins not given back, counted */
     uint8_t      esc_nb_k;        /**< the node port of the last, 0 none */
     uint8_t      esc_k;           /**< the node port of the last OPEN */
     uint32_t     yge_answer_id;   /**< the last YGE command carried out */
-    uint8_t      yge_answer;      /**< yge_link_start_t of it */
+    uint8_t      yge_answer;      /**< page_req_start_t of it */
     uint32_t     yge_outcomes;    /**< YGE outcomes handed out */
-    yge_link_outcome_t yge_outcome; /**< the last */
+    page_req_outcome_t yge_outcome; /**< the last */
     uint32_t     yge_not_back;    /**< pins not given back, counted */
     uint8_t      yge_nb_k;        /**< the node port of the last, 0 none */
     uint8_t      yge_k;           /**< the node port of the last OPEN */
@@ -158,17 +158,17 @@ typedef struct {
     esc_link_readout_t esc_rd;  /**< the node's ESC_WIRE page */
     esc_link_image_t esc_image; /**< its read copy */
     uint32_t esc_answer_id;     /**< the last ESC wire command carried out */
-    uint8_t  esc_answer;        /**< esc_link_start_t of it */
+    uint8_t  esc_answer;        /**< page_req_start_t of it */
     uint32_t esc_outcomes;      /**< ESC wire outcomes handed out */
-    esc_link_outcome_t esc_outcome; /**< the last */
+    page_req_outcome_t esc_outcome; /**< the last */
     uint32_t esc_not_back;      /**< pins not given back, counted */
     uint8_t  esc_nb_k;          /**< the node port of the last */
     yge_link_readout_t yge_rd;  /**< the node's YGE_PROG page */
     yge_link_image_t yge_image; /**< its read copy */
     uint32_t yge_answer_id;     /**< the last YGE command carried out */
-    uint8_t  yge_answer;        /**< yge_link_start_t of it */
+    uint8_t  yge_answer;        /**< page_req_start_t of it */
     uint32_t yge_outcomes;      /**< YGE outcomes handed out */
-    yge_link_outcome_t yge_outcome; /**< the last */
+    page_req_outcome_t yge_outcome; /**< the last */
     uint32_t yge_not_back;      /**< pins not given back, counted */
     uint8_t  yge_nb_k;          /**< the node port of the last */
     uint32_t errors;            /**< rio_esc_errors() */
@@ -324,7 +324,7 @@ void rio_esc_yge_refusal(yge_prog_feed_t *f, uint32_t id);
  *        than the feed's.
  * @param f      The feed, filled; NULL does nothing.
  * @param id     The command's id; 0 none.
- * @param answer esc_link_start_t.
+ * @param answer page_req_start_t.
  */
 void rio_esc_esc_answer(esc_prog_feed_t *f, uint32_t id, uint8_t answer);
 
@@ -332,7 +332,7 @@ void rio_esc_esc_answer(esc_prog_feed_t *f, uint32_t id, uint8_t answer);
  * @brief rio_esc_esc_answer() for the YGE model.
  * @param f      The feed, filled; NULL does nothing.
  * @param id     The command's id; 0 none.
- * @param answer yge_link_start_t.
+ * @param answer page_req_start_t.
  */
 void rio_esc_yge_answer(yge_prog_feed_t *f, uint32_t id, uint8_t answer);
 

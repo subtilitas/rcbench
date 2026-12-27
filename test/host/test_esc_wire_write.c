@@ -22,7 +22,7 @@ static void edit_reversed(void)
 /** @brief Runs the bench until no request is out, at most 10s. */
 static void wait_idle(void)
 {
-    for (int i = 0; i < 2000 && esc_wire_panel_stage() != ESC_WIRE_SESSION; ++i) {
+    for (int i = 0; i < 2000 && esc_wire_panel_stage() != ESC_STAGE_SESSION; ++i) {
         bench_run(5u);
     }
 }
@@ -34,7 +34,7 @@ static void hold_with_slow_card(void)
     connected();
     edit_reversed();
     ew_tap(esc_wire_panel_action_rect(2));
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_WRITE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_WRITE);
     g_card_wait = true;
     ew_hold(2.2f);
     bench_run(20u);
@@ -55,10 +55,10 @@ TEST_CASE(an_edit_after_the_hold_is_not_taken_and_the_hold_writes_the_page)
 {
     hold_with_slow_card();
     /* The rows are gone, and so are the tabs. */
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_RUNNING);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_RUNNING);
     press(esc_wire_panel_tab_rect(4), 1u);
     ew_tap(esc_wire_panel_value_rect(8));
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_NONE);
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_NONE);
     /* Whatever the draft holds, the snapshot goes. */
     ewp_s.draft[0x16] = 0u;
     g_card_wait = false;
@@ -80,11 +80,11 @@ TEST_CASE(from_the_hold_on_no_files_no_read_and_no_second_write)
     ew_tap(esc_wire_panel_action_rect(1));
     CHECK_EQ(ewp_s.card.op, (uint8_t)ESC_CARD_SAVE);
     ew_tap(esc_wire_panel_action_rect(2));
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NONE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
     CHECK(esc_wire_panel_hold_rect().w == 0);
     /* BACK names ABORT, which ends it. */
     ew_tap(esc_wire_panel_back_rect());
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NONE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
     CHECK(strstr(esc_wire_panel_message(), TR(EW_ABORT)) != NULL);
     CHECK_EQ(esc_wire_panel_model()->f.rd.reads, reads);
 }
@@ -97,7 +97,7 @@ TEST_CASE(abort_gives_up_a_write_that_waits_for_the_card)
     press(esc_wire_panel_action_rect(0), 1u);
     CHECK_EQ(ewp_s.w_step, EWP_W_NONE);
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_WRITE_GIVEN_UP));
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_SESSION);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_SESSION);
     g_card_wait = false;
     bench_run(100u);
     CHECK_EQ(esc.am[0x11], 1u);
@@ -107,9 +107,9 @@ TEST_CASE(abort_gives_up_a_write_that_waits_for_the_card)
 TEST_CASE(a_stop_under_a_write_that_waits_ends_it_and_the_late_answer_does_nothing)
 {
     hold_with_slow_card();
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     bench_run(300u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_STOPPED);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_STOPPED);
     CHECK_EQ(ewp_s.w_step, EWP_W_NONE);
     g_card_wait = false;
     bench_run(100u);
@@ -150,7 +150,7 @@ TEST_CASE(connect_and_leave_clear_the_step_and_the_snapshot)
     CHECK_EQ(ewp_s.w_step, EWP_W_NONE);
     CHECK(memcmp(ewp_s.w_draft, k_zero, sizeof(k_zero)) == 0);
     bench_run(2000u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
     /* A snapshot and a step left from before go with CONNECT too. */
     ewp_s.w_draft[3] = 9u;
     ewp_s.w_step = EWP_W_RECORD;
@@ -168,11 +168,11 @@ TEST_CASE(a_late_card_answer_acts_on_nothing_of_a_new_session)
     static esc_card_req_t r;
 
     CHECK(esc_wire_panel_card_take(&r));
-    esc_link_stop(&g_l);
+    page_req_stop(&g_l.req);
     bench_run(300u);
     ew_tap(esc_wire_panel_action_rect(1));
     bench_run(500u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
     connected();
     edit_reversed();
     CHECK_EQ(esc_prog_backup_state(esc_wire_panel_model()), ESC_PROG_BACKUP_OWED);
@@ -200,7 +200,7 @@ TEST_CASE(a_load_in_flight_blocks_write)
     g_card_wait = true;
     ew_tap(esc_wire_panel_choice_rect(2));
     ew_tap(esc_wire_panel_action_rect(2));
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NONE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_CARD_BUSY));
     g_card_wait = false;
     bench_run(20u);
@@ -227,11 +227,11 @@ TEST_CASE(a_load_answer_under_an_open_page_is_dropped_with_a_message)
     g_card_wait = false;
     ewp_s.card_out = false;
     ew_tap(esc_wire_panel_action_rect(2));
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_WRITE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_WRITE);
     ewp_s.card_out = true;
     esc_card_run(&k_ew_io, &r, &g_done);
     esc_wire_panel_card_done(&g_done);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_WRITE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_WRITE);
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_CARD_LATE));
     CHECK_EQ(ewp_s.draft[0x09], 1u);
 }
@@ -387,7 +387,7 @@ TEST_CASE(a_page_of_ff_only_is_no_backup_without_the_flag)
     session_up(up_am_rig);
     g_hand = true;
     memset(&g_f, 0, sizeof(g_f));
-    g_f.rd.phase = ESC_LINK_READY;
+    g_f.rd.phase = PAGE_REQ_READY;
     g_f.rd.known = true;
     g_f.rd.held = true;
     g_f.rd.ours = true;
@@ -410,7 +410,7 @@ static void e32_with_music(const char *music)
     session_up(up_am_rig);
     g_hand = true;
     memset(&g_f, 0, sizeof(g_f));
-    g_f.rd.phase = ESC_LINK_READY;
+    g_f.rd.phase = PAGE_REQ_READY;
     g_f.rd.known = true;
     g_f.rd.held = true;
     g_f.rd.ours = true;
@@ -437,9 +437,9 @@ TEST_CASE(music_with_a_byte_the_format_has_not_refuses_and_says_why)
     CHECK_EQ(esc_prog_backup_state(esc_wire_panel_model()), ESC_PROG_BACKUP_NONE);
     CHECK_EQ(esc_prog_no_backup(esc_wire_panel_model()), ESC_PROG_NO_BACKUP_MUSIC);
     ew_e32_put(ewp_s.draft, 0u, 1);
-    ewp_s.tabs.selected = 1;
+    ewp_s.t.tabs.selected = 1;
     ew_tap(esc_wire_panel_action_rect(2));
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NONE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MUSIC_NO_BACKUP));
     /* The same reason from the hold, if the state moved under it. */
     ewp_page_write();
@@ -470,7 +470,7 @@ TEST_CASE(read_again_over_edits_asks_and_reads_on_the_hold)
 
     /* No edit: the tap reads. */
     ew_tap(esc_wire_panel_action_rect(0));
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NONE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
     bench_run(50u);
     wait_idle();
     CHECK(esc_wire_panel_model()->f.rd.reads != reads);
@@ -479,7 +479,7 @@ TEST_CASE(read_again_over_edits_asks_and_reads_on_the_hold)
     edit_reversed();
     CHECK_EQ(ewp_changed_count(), 1);
     ew_tap(esc_wire_panel_action_rect(0));
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_READ);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_READ);
     CHECK_STR_EQ(esc_wire_panel_page_line(0), TR(EW_READ_1));
     CHECK_STR_EQ(esc_wire_panel_page_line(1), TR(EW_LEAVE_DRAFT));
     bench_run(500u);
@@ -488,17 +488,17 @@ TEST_CASE(read_again_over_edits_asks_and_reads_on_the_hold)
     /* A hold let go before 2s reads nothing. */
     ew_hold(1.0f);
     bench_run(500u);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_READ);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_READ);
     CHECK_EQ(esc_wire_panel_model()->f.rd.reads, reads_2);
     ew_tap(esc_wire_panel_cancel_rect());
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NONE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
     bench_run(500u);
     CHECK_EQ(esc_wire_panel_model()->f.rd.reads, reads_2);
     CHECK_EQ(ewp_changed_count(), 1);
     CHECK_EQ(ewp_s.draft[0x11], 0u);
     /* The hold reads, and the draft is the ESC's again. */
     ew_tap(esc_wire_panel_action_rect(0));
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_READ);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_READ);
     ew_hold(2.2f);
     bench_run(50u);
     wait_idle();
@@ -536,7 +536,7 @@ TEST_CASE(the_no_backup_hold_stands_for_one_write)
     ew_tap(esc_wire_panel_action_rect(2));
     ew_hold(2.2f);
     bench_run(20u);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NO_BACKUP);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NO_BACKUP);
     ew_hold(2.2f);
     bench_run(50u);
     wait_idle();
@@ -550,7 +550,7 @@ TEST_CASE(the_no_backup_hold_stands_for_one_write)
     ew_hold(2.2f);
     bench_run(20u);
     CHECK(g_card_requests > before);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NO_BACKUP);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NO_BACKUP);
     CHECK(esc.am[0x05] != 77u);
     ew_tap(esc_wire_panel_cancel_rect());
     /* The card takes files again: the write has its record. */
@@ -583,7 +583,7 @@ TEST_CASE(a_backup_gone_without_is_saved_before_the_next_write)
     ew_tap(esc_wire_panel_action_rect(2));
     ew_hold(2.2f);
     bench_run(20u);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NO_BACKUP);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NO_BACKUP);
     ew_hold(2.2f);
     bench_run(50u);
     wait_idle();

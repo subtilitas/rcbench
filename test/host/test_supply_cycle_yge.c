@@ -44,7 +44,7 @@ static void cyc_ms(uint32_t n)
                 carry_out(&c);
             }
             if (sup_off_seen()) {
-                yge_link_error(&g_l);
+                page_req_error(&g_l.req);
             }
             (void)yge_link_service(&g_l, now_ms(), link_xchg, NULL);
             feed_now();
@@ -70,7 +70,7 @@ static void connect_from(supply_by_t by, uint32_t read_at, uint32_t sample_at)
     g_p.hw.supply_set = port_set;
     sup_start(now_ms(), by, 7400u, 1000u, read_at, sample_at);
     supply_page_port_view(&sup.pg, &g.v);
-    CHECK_EQ(yge_prog_connect(&g_m, &k_conn), YGE_PROG_MSG_NONE);
+    CHECK_EQ(yge_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
 }
 
 /* LEAVE until the port is free, 20s at most. */
@@ -78,7 +78,7 @@ static void leave_now(void)
 {
     for (unsigned i = 0u; i < 400u
                           && yge_port_state(&g_p) != LINK_YGE_FREE; ++i) {
-        if (!yge_prog_busy(&g_m)) {
+        if (!prog_slot_busy(&g_m.s)) {
             (void)yge_prog_leave(&g_m);
         }
         cyc_ms(50u);
@@ -126,7 +126,7 @@ static unsigned cuts_from(supply_by_t by, bool left)
             if (left) {
                 supply_screen_left(SUPPLY_BY_STICK);
             }
-            read = yge_prog_message(&g_m, NULL) == YGE_PROG_MSG_READ_DONE;
+            read = prog_slot_message(&g_m.s, NULL) == PROG_MSG_READ_DONE;
             if (!read) {
                 yge_prog_abort(&g_m);
                 cyc_ms(20u);
@@ -164,11 +164,11 @@ static sup_off_tally_t off_during(supply_by_t by)
         for (uint32_t at = 1u + r * 7u; !read; at += at < 100u ? 7u : 173u) {
             connect_from(by, r * 5u, (r % 5u) * 10u);
             cyc_ms(at);
-            read = yge_prog_message(&g_m, NULL) == YGE_PROG_MSG_READ_DONE;
+            read = prog_slot_message(&g_m.s, NULL) == PROG_MSG_READ_DONE;
             sup_person_off(&t, cyc_ms);
             /* One in the ms the read ended in is the session's. */
-            if (!read && !g_m.was_read && yge_prog_message(&g_m, NULL)
-                             != YGE_PROG_MSG_OFF_ASKED) {
+            if (!read && !g_m.s.was_read && prog_slot_message(&g_m.s, NULL)
+                             != PROG_MSG_OFF_ASKED) {
                 ++t.unsaid;
             }
             CHECK(at < 60000u);

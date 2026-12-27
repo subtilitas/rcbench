@@ -175,11 +175,11 @@ TEST_CASE(the_port_row_lists_node_ports_after_the_local_targets)
     node_clear();
     judge(RIO_ESC_OK, false, (uint16_t)((1u << 2) | (1u << 8)));
     ewp_connect_row(0);
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_TARGET);
-    CHECK_EQ(ewp_s.ch_count, 4);
-    CHECK_STR_EQ(ewp_s.ch_labels[2], "NODE S3");
-    CHECK_STR_EQ(ewp_s.ch_labels[3], "NODE S9");
-    CHECK_EQ(ewp_s.ch_values[2], ESC_WIRE_NODE_CHOICE + 3);
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_TARGET);
+    CHECK_EQ(ewp_s.t.ch_count, 4);
+    CHECK_STR_EQ(ewp_s.t.ch_labels[2], "NODE S3");
+    CHECK_STR_EQ(ewp_s.t.ch_labels[3], "NODE S9");
+    CHECK_EQ(ewp_s.t.ch_values[2], ESC_WIRE_NODE_CHOICE + 3);
     /* The node port picked: the PORT row names it, and the session's GPIO
      * is not one of this bench's. */
     ewp_choice_done(2);
@@ -237,7 +237,7 @@ TEST_CASE(connect_on_a_refused_node_port_sends_nothing)
     judge(RIO_ESC_OK, false, (uint16_t)(1u << 2));
     hold_hand(2.2f);
     CHECK(esc_wire_panel_next_cmd(&c));
-    CHECK_EQ(c.kind, ESC_PROG_CMD_OPEN);
+    CHECK_EQ(c.h.kind, PROG_CMD_OPEN);
     CHECK_EQ(c.target, (uint16_t)(ESC_PROG_TARGET_NODE | 3u));
     g_hand = false;
     node_clear();
@@ -258,30 +258,30 @@ TEST_CASE(the_port_row_keeps_every_node_port_reachable)
     esc_wire_panel_set_targets(t, ESC_WIRE_TARGETS, true);
     judge(RIO_ESC_OK, false, 0x01FFu);
     ewp_connect_row(0);
-    CHECK_EQ(ewp_s.ch_count, 17);
-    CHECK_STR_EQ(ewp_s.ch_labels[8], "NODE S1");
-    CHECK_STR_EQ(ewp_s.ch_labels[16], "NODE S9");
-    const gfx_rect_t cancel = ewp_choice_cancel_rect();
-    for (int i = 0; i < ewp_s.ch_count; ++i) {
-        const gfx_rect_t a = ewp_choice_rect(i);
-        CHECK(a.x >= ewp_s.area.x && a.x + a.w <= ewp_s.area.x + ewp_s.area.w);
+    CHECK_EQ(ewp_s.t.ch_count, 17);
+    CHECK_STR_EQ(ewp_s.t.ch_labels[8], "NODE S1");
+    CHECK_STR_EQ(ewp_s.t.ch_labels[16], "NODE S9");
+    const gfx_rect_t cancel = ef_cancel_rect(&ewp_s.t);
+    for (int i = 0; i < ewp_s.t.ch_count; ++i) {
+        const gfx_rect_t a = ef_choice_rect(&ewp_s.t, i);
+        CHECK(a.x >= ewp_s.t.area.x && a.x + a.w <= ewp_s.t.area.x + ewp_s.t.area.w);
         CHECK(a.y + a.h <= cancel.y);
         CHECK(a.w >= 200);
-        for (int j = i + 1; j < ewp_s.ch_count; ++j) {
-            const gfx_rect_t b = ewp_choice_rect(j);
+        for (int j = i + 1; j < ewp_s.t.ch_count; ++j) {
+            const gfx_rect_t b = ef_choice_rect(&ewp_s.t, j);
             CHECK(a.x + a.w <= b.x || b.x + b.w <= a.x
                   || a.y + a.h <= b.y || b.y + b.h <= a.y);
         }
     }
     /* A tap on the last picks NODE S9. */
-    ew_tap(ewp_choice_rect(16));
+    ew_tap(ef_choice_rect(&ewp_s.t, 16));
     CHECK_EQ(esc_wire_node_k(false), 9u);
     /* At 14 entries the list keeps its two columns. */
     esc_wire_panel_set_targets(t, 5u, true);
     ewp_connect_row(0);
-    CHECK_EQ(ewp_s.ch_count, 14);
-    CHECK_EQ(ewp_choice_rect(7).x, ewp_choice_rect(13).x);
-    CHECK(ewp_choice_rect(7).w > 400);
+    CHECK_EQ(ewp_s.t.ch_count, 14);
+    CHECK_EQ(ef_choice_rect(&ewp_s.t, 7).x, ef_choice_rect(&ewp_s.t, 13).x);
+    CHECK(ef_choice_rect(&ewp_s.t, 7).w > 400);
     node_clear();
 }
 
@@ -316,11 +316,11 @@ TEST_CASE(a_node_port_takes_the_node_rails_limits)
     CHECK(esc_wire_node_caps(true).i_max > 2.99f);
     /* The feed hands the model the node's limits: 7.40V is in range. */
     esc_wire_panel_feed(&g_f);
-    CHECK_EQ(ewp_s.prog.limit_mv, 8400u);
-    CHECK_EQ(ewp_s.prog.limit_ma, 0u);
+    CHECK_EQ(ewp_s.prog.s.limit_mv, 8400u);
+    CHECK_EQ(ewp_s.prog.s.limit_ma, 0u);
     /* The VOLTAGE row's keypad opens on the node's range. */
     ewp_connect_row(2);
-    CHECK_EQ(ewp_s.kp_what, EWP_KP_VOLT);
+    CHECK_EQ(ewp_s.t.kp_what, EF_KP_VOLT);
     caps = (supply_caps_t)SUPPLY_CAPS_PPS_DEFAULT;
     supply_screen_set_caps(&caps);
     node_clear();
@@ -332,30 +332,30 @@ TEST_CASE(a_node_port_session_does_not_follow_supply)
 {
     session_up(up_am_rig);
     node_clear();
-    ewp_s.supply_typed = false;
+    ewp_s.t.supply_typed = false;
     supply_screen_adopt(12.0f, 2.0f);
     esc_wire_panel_feed(&g_f);
-    CHECK_EQ(ewp_s.mv, 12000u);
-    CHECK_EQ(ewp_s.ma, 2000u);
+    CHECK_EQ(ewp_s.t.mv, 12000u);
+    CHECK_EQ(ewp_s.t.ma, 2000u);
     esc_wire_node_pick(false, 3u);
     esc_wire_panel_feed(&g_f);
-    CHECK_EQ(ewp_s.mv, (uint16_t)LINK_PW_MV_MAX);
-    CHECK_EQ(ewp_s.ma, 2000u);
+    CHECK_EQ(ewp_s.t.mv, (uint16_t)LINK_PW_MV_MAX);
+    CHECK_EQ(ewp_s.t.ma, 2000u);
     supply_screen_adopt(6.0f, 1.0f);
     esc_wire_panel_feed(&g_f);
-    CHECK_EQ(ewp_s.mv, (uint16_t)LINK_PW_MV_MAX);
-    CHECK_EQ(ewp_s.ma, 2000u);
+    CHECK_EQ(ewp_s.t.mv, (uint16_t)LINK_PW_MV_MAX);
+    CHECK_EQ(ewp_s.t.ma, 2000u);
     /* Back on a local target, SUPPLY's values again. */
     esc_wire_node_pick(false, 0u);
     esc_wire_panel_feed(&g_f);
-    CHECK_EQ(ewp_s.mv, 6000u);
-    CHECK_EQ(ewp_s.ma, 1000u);
+    CHECK_EQ(ewp_s.t.mv, 6000u);
+    CHECK_EQ(ewp_s.t.ma, 1000u);
     /* Below the node rail's floor reads the floor; NULL does nothing. */
     uint16_t mv = 100u, ma = 1u;
     esc_wire_node_pick(true, 3u);
     esc_wire_node_untyped(true, &mv, &ma);
     CHECK_EQ(mv, (uint16_t)LINK_PW_MV_MIN);
-    CHECK_EQ(ma, (uint16_t)ESC_PROG_MIN_MA);
+    CHECK_EQ(ma, (uint16_t)PROG_SUPPLY_MIN_MA);
     esc_wire_node_untyped(true, NULL, &ma);
     node_clear();
 }

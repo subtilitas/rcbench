@@ -301,7 +301,7 @@ bool rio_prog_routes(uint8_t k, bool servo_held, bool local);
  * @param n     Registers.
  * @param wregs A write's registers.
  * @param regs  Receives a read's; NULL for a write.
- * @return KST_LINK_ACK (HITEC_LINK_ACK, ESC_LINK_ACK, YGE_LINK_ACK), a
+ * @return KST_LINK_ACK (HITEC_LINK_ACK, PAGE_REQ_ACK), a
  *         NACK's reason, or KST_LINK_NO_ANSWER (the same for the others).
  */
 int rio_prog_xchg(rio_t *r, bool write, uint8_t page, uint8_t off, uint8_t n,

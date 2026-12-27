@@ -27,6 +27,7 @@
 
 #include "esc_card.h"
 #include "esc_prog.h"
+#include "esc_stage.h"
 #include "gfx.h"
 #include "prog_registry.h"
 #include "touch_types.h"
@@ -52,19 +53,6 @@ typedef struct {
     uint16_t target; /**< LINK_EW_W_TARGET's value                            */
     uint8_t  gpio;   /**< its GPIO                                            */
 } esc_wire_target_t;
-
-/** @brief Where the session is. */
-typedef enum {
-    ESC_WIRE_CONNECT = 0, /**< nothing held: the values, CONNECT              */
-    ESC_WIRE_ENTERING,    /**< OPEN to the first read                         */
-    ESC_WIRE_HAND,        /**< BY HAND: connect the power                     */
-    ESC_WIRE_SESSION,     /**< the ESC answered: tabs and rows                */
-    ESC_WIRE_RUNNING,     /**< a read, a write or a leave runs                */
-    ESC_WIRE_STOPPED,     /**< a stop or a fault stands                       */
-    ESC_WIRE_OTHER,       /**< another writer holds a pin                     */
-    ESC_WIRE_NOT_BACK,    /**< the output did not take the pin back           */
-    ESC_WIRE_PIN_HELD,    /**< OPEN, no stop, no flow: ENTER again or PIN BACK */
-} esc_wire_stage_t;
 
 /** @brief The session's hooks, for the programmers' registry. */
 extern const prog_page_set_t esc_wire_pages;
@@ -151,7 +139,7 @@ void esc_wire_panel_card_done(const esc_card_done_t *d);
  * @brief Where the session is.
  * @return The stage.
  */
-esc_wire_stage_t esc_wire_panel_stage(void);
+esc_stage_t esc_wire_panel_stage(void);
 
 /* --- for the tests and the renderer -------------------------------------- */
 

@@ -193,7 +193,7 @@ static void wire_open(void)
     ui_router_set_status(&st);
     supply_screen_put(7.4f, 1.0f);
     memset(&s_wire, 0, sizeof(s_wire));
-    s_wire.rd.phase = ESC_LINK_READY;
+    s_wire.rd.phase = PAGE_REQ_READY;
     s_wire.rd.minor = LINK_MINOR_ESC_WIRE;
     s_wire.rd.known = true;
     s_wire.rd.gpio = 0xFFu;
@@ -237,7 +237,7 @@ static void wire_open(void)
     s_wire.image.page[1] = 3u;
     wire_frame(1);
     wire_frame(2);
-    if (esc_wire_panel_stage() != ESC_WIRE_SESSION) {
+    if (esc_wire_panel_stage() != ESC_STAGE_SESSION) {
         fprintf(stderr, "bench_frame: the session is on stage %d\n",
                 (int)esc_wire_panel_stage());
         exit(1);

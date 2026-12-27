@@ -441,7 +441,7 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3.072 | 1.168 | 864 |
 | `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3.072 | 1.296 | 736 |
 | `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensormodule aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servo Moduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1.664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4.096 | 2.048 | 1.008 |
-| `rio` | `rio_task`, der IOmcu des Servo Moduls durch den Seitentunnel: sein Abbild, die Anfragen der anderen Tasks und die KST- und HITEC-Sitzungen an Modulports (`panel_rio.c`, `shared/ui/node_link/rio.c`, `panel_rio_prog.c`, `shared/ui/node_link/rio_prog.c`, sein Dienst per Name verfolgt); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5.120 | 3.376 | 704 |
+| `rio` | `rio_task`, der IOmcu des Servo Moduls durch den Seitentunnel: sein Abbild, die Anfragen der anderen Tasks und die KST- und HITEC-Sitzungen an Modulports (`panel_rio.c`, `shared/ui/node_link/rio.c`, `panel_rio_prog.c`, `shared/ui/node_link/rio_prog.c`, sein Dienst per Name verfolgt); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5.120 | 3.392 | 688 |
 | `blestart` | `ble_start_task`, die Verbindung zum C6, seine Controller-Anfragen, der Start des Hosts und das Warten auf seinen Sync, dann weg (`panel_ble.c`) | 4.096 | 1.712 | 1.344 |
 | `nimble_host` | `ble_host_task`, der Host von NimBLE: HCI (Host Controller Interface) zum C6 und zurück, die Berichte des Scans, die Antworten der Verbindung und von GATT (`panel_ble.c`) | 5.120 | 2.032 | 2.048 |
 | `touch` | `touch_task`, der GT911-Leser (`components/gt911`) | 4.096 | 1.408 | 1.648 |
@@ -868,10 +868,10 @@ und `panel_srv.c` (15.156), `panel_rio_prog.c` (7.104), `wireless_srv.c`
 (3.848) und `panel_rio.c` (2.596). Die Pools von NimBLE liegen im PSRAM
 (`CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`), und der Host startet nach der
 Verbindung. Dieser Stand legt die .bss von 8 Bildschirm-Objekten ins PSRAM
-(`psram_bss.lf`): `ui_focus.c` 42.832 Bytes, `srvn_screen.c` 36.600,
-`esc_wire_panel.c` 20.852, `prn_index.c` 8.766, `yge_panel.c` 8.652,
-`wireless_srv.c` 3.848, `log_graph_draw.c` 3.080 und `upd_wiz_card.c`
-2.836, zusammen 127.466 Bytes. Die Dateilisten von `esc_card.c` und `yge_card.c`, je
+(`psram_bss.lf`): `ui_focus.c` 42.832 Bytes, `srvn_screen.c` 36.668,
+`esc_wire_panel.c` 21.228, `prn_index.c` 8.766, `yge_panel.c` 9.552,
+`wireless_srv.c` 3.904, `log_graph_draw.c` 3.080 und `upd_wiz_card.c`
+2.836, zusammen 128.866 Bytes. Die Dateilisten von `esc_card.c` und `yge_card.c`, je
 2.368 Bytes, liegen ebenfalls im PSRAM. `tools/psram_bss.py` lässt einen Build mit
 mehr als 240.000 Bytes interner .bss und .data scheitern (`DRAM_MAX`). Der
 Heap, den der Start des Funks zur Laufzeit auf diesem Stand vorfindet, ist

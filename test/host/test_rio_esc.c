@@ -88,11 +88,11 @@ static void fresh_esc_at(uint32_t t0, bool efm8)
 /* Passes until the module is ready for a request: a read copy fetched. */
 static void settle(void)
 {
-    for (unsigned i = 0u; i < 500u && tr_pub.esc_rd.phase != ESC_LINK_READY;
+    for (unsigned i = 0u; i < 500u && tr_pub.esc_rd.phase != PAGE_REQ_READY;
          ++i) {
         tr_pass();
     }
-    CHECK_EQ(tr_pub.esc_rd.phase, ESC_LINK_READY);
+    CHECK_EQ(tr_pub.esc_rd.phase, PAGE_REQ_READY);
 }
 
 static void fresh_esc(void)
@@ -104,11 +104,11 @@ static esc_prog_cmd_t g_cmd;
 static uint32_t g_id;
 
 /* A command through the module, answered at once. */
-static esc_link_start_t command(esc_prog_cmd_kind_t kind)
+static page_req_start_t command(prog_cmd_kind_t kind)
 {
     memset(&g_cmd, 0, sizeof g_cmd);
-    g_cmd.kind = (uint8_t)kind;
-    g_cmd.id = ++g_id;
+    g_cmd.h.kind = (uint8_t)kind;
+    g_cmd.h.id = ++g_id;
     g_cmd.target = (uint16_t)(ESC_PROG_TARGET_NODE | tr_in.esc_k);
     g_cmd.power.power = LINK_ESC_SWITCHED;
     g_cmd.power.mv = 7400u;
@@ -117,11 +117,11 @@ static esc_link_start_t command(esc_prog_cmd_kind_t kind)
     g_cmd.power.off_ms = 1000u;
     rio_esc_esc_cmd(&tr_p, &tr_r, &tr_in, &g_cmd);
     CHECK_EQ(tr_p.esc_answer_id, g_id);
-    return (esc_link_start_t)tr_p.esc_answer;
+    return (page_req_start_t)tr_p.esc_answer;
 }
 
 /* Passes until an ESC wire outcome is published; 60s of passes at most. */
-static esc_link_outcome_t outcome(void)
+static page_req_outcome_t outcome(void)
 {
     const uint32_t had = tr_pub.esc_outcomes;
     for (unsigned i = 0u; i < 6000u && tr_pub.esc_outcomes == had; ++i) {
@@ -137,12 +137,12 @@ static void entered(void)
     if (!tr_up) {
         tr_link_up();
     }
-    CHECK_EQ(command(ESC_PROG_CMD_OPEN), ESC_LINK_START_OK);
-    esc_link_outcome_t o = outcome();
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
-    CHECK_EQ(command(ESC_PROG_CMD_ENTER), ESC_LINK_START_OK);
+    CHECK_EQ(command(PROG_CMD_OPEN), PAGE_REQ_START_OK);
+    page_req_outcome_t o = outcome();
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
+    CHECK_EQ(command(PROG_CMD_ENTER), PAGE_REQ_START_OK);
     o = outcome();
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK_EQ(o.state, LINK_ESC_READY);
     CHECK(tr_pub.esc_held);
 }
@@ -202,7 +202,7 @@ TEST_CASE(an_open_is_judged_reason_by_reason_and_sends_nothing)
     CHECK_EQ(rio_esc_why(&tr_p, &tr_r, &tr_in, false), RIO_ESC_NO_NODE);
     tr_in.esc_k = 3u;
     CHECK_EQ(rio_esc_why(&tr_p, &tr_r, &tr_in, false), RIO_ESC_NO_TUNNEL);
-    CHECK_EQ(command(ESC_PROG_CMD_OPEN), ESC_LINK_START_BUSY);
+    CHECK_EQ(command(PROG_CMD_OPEN), PAGE_REQ_START_BUSY);
     tr_link_up();
     CHECK_EQ(rio_esc_why(&tr_p, &tr_r, &tr_in, false), RIO_ESC_OK);
     tr_in.board = 3u;
@@ -216,7 +216,7 @@ TEST_CASE(an_open_is_judged_reason_by_reason_and_sends_nothing)
     CHECK_EQ(rio_esc_why(&tr_p, &tr_r, &tr_in, false), RIO_ESC_OK);
     tr_in.bec = (uint16_t)(1u << 2);
     CHECK_EQ(rio_esc_why(&tr_p, &tr_r, &tr_in, false), RIO_ESC_BEC);
-    CHECK_EQ(command(ESC_PROG_CMD_OPEN), ESC_LINK_START_BUSY);
+    CHECK_EQ(command(PROG_CMD_OPEN), PAGE_REQ_START_BUSY);
     tr_in.stopped = true;
     CHECK_EQ(rio_esc_why(&tr_p, &tr_r, &tr_in, false), RIO_ESC_BEC);
     tr_in.bec = 0u;
@@ -228,18 +228,18 @@ TEST_CASE(an_open_is_judged_reason_by_reason_and_sends_nothing)
     tr_in.local_armed = false;
     tr_in.off_late = true;
     CHECK_EQ(rio_esc_why(&tr_p, &tr_r, &tr_in, false), RIO_ESC_OFF_LATE);
-    CHECK_EQ(command(ESC_PROG_CMD_OPEN), ESC_LINK_START_BUSY);
+    CHECK_EQ(command(PROG_CMD_OPEN), PAGE_REQ_START_BUSY);
     /* ENTER switches the port's supply on: not in an open session either. */
-    CHECK_EQ(command(ESC_PROG_CMD_ENTER), ESC_LINK_START_BUSY);
+    CHECK_EQ(command(PROG_CMD_ENTER), PAGE_REQ_START_BUSY);
     tr_in.off_late = false;
     /* The node ARMED for a run that drives its throttle. */
     tr_in.node_armed = true;
     CHECK_EQ(rio_esc_why(&tr_p, &tr_r, &tr_in, false), RIO_ESC_NODE_ARMED);
-    CHECK_EQ(command(ESC_PROG_CMD_OPEN), ESC_LINK_START_BUSY);
+    CHECK_EQ(command(PROG_CMD_OPEN), PAGE_REQ_START_BUSY);
     tr_in.node_armed = false;
     tr_in.ext_held = true;
     CHECK_EQ(rio_esc_why(&tr_p, &tr_r, &tr_in, false), RIO_ESC_OTHER_HELD);
-    CHECK_EQ(command(ESC_PROG_CMD_OPEN), ESC_LINK_START_BUSY);
+    CHECK_EQ(command(PROG_CMD_OPEN), PAGE_REQ_START_BUSY);
     tr_in.ext_held = false;
     tr_passes(20u);
     /* Nothing went: the page never took a pin. */
@@ -247,14 +247,14 @@ TEST_CASE(an_open_is_judged_reason_by_reason_and_sends_nothing)
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
     /* Another target than the screen's node port is MOVED. */
     memset(&g_cmd, 0, sizeof g_cmd);
-    g_cmd.kind = ESC_PROG_CMD_OPEN;
-    g_cmd.id = ++g_id;
+    g_cmd.h.kind = PROG_CMD_OPEN;
+    g_cmd.h.id = ++g_id;
     g_cmd.target = 2u;
     rio_esc_esc_cmd(&tr_p, &tr_r, &tr_in, &g_cmd);
-    CHECK_EQ(tr_p.esc_answer, ESC_LINK_START_MOVED);
+    CHECK_EQ(tr_p.esc_answer, PAGE_REQ_START_MOVED);
     g_cmd.target = (uint16_t)(ESC_PROG_TARGET_NODE | 4u);
     rio_esc_esc_cmd(&tr_p, &tr_r, &tr_in, &g_cmd);
-    CHECK_EQ(tr_p.esc_answer, ESC_LINK_START_MOVED);
+    CHECK_EQ(tr_p.esc_answer, PAGE_REQ_START_MOVED);
     CHECK_EQ(g.takes, 0);
 }
 
@@ -279,9 +279,9 @@ TEST_CASE(a_session_reads_and_writes_through_the_tunnel)
     CHECK_EQ(g.last_pin, s3());
     CHECK(tr_r.held);
     CHECK(rio_esc_held(&tr_p));
-    CHECK_EQ(command(ESC_PROG_CMD_READ), ESC_LINK_START_OK);
-    esc_link_outcome_t o = outcome();
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(command(PROG_CMD_READ), PAGE_REQ_START_OK);
+    page_req_outcome_t o = outcome();
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK_EQ(o.result, LINK_ESC_RESULT_DONE);
     for (unsigned i = 0u; i < 200u && tr_pub.esc_image.gen == 0u; ++i) {
         tr_pass();
@@ -293,28 +293,28 @@ TEST_CASE(a_session_reads_and_writes_through_the_tunnel)
     memcpy(page, tr_pub.esc_image.page, tr_pub.esc_image.len);
     page[0x18] = 48u;
     memset(&g_cmd, 0, sizeof g_cmd);
-    g_cmd.kind = ESC_PROG_CMD_WRITE;
-    g_cmd.id = ++g_id;
+    g_cmd.h.kind = PROG_CMD_WRITE;
+    g_cmd.h.id = ++g_id;
     g_cmd.len = tr_pub.esc_image.len;
     g_cmd.reads = tr_pub.esc_image.reads;
     g_cmd.read_crc = tr_pub.esc_image.read_crc;
     memcpy(g_cmd.draft, page, sizeof(g_cmd.draft));
     rio_esc_esc_cmd(&tr_p, &tr_r, &tr_in, &g_cmd);
-    CHECK_EQ(tr_p.esc_answer, ESC_LINK_START_OK);
+    CHECK_EQ(tr_p.esc_answer, PAGE_REQ_START_OK);
     o = outcome();
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK_EQ(o.op, LINK_ESC_OP_WRITE);
     CHECK_EQ(o.result, LINK_ESC_RESULT_DONE);
     CHECK_EQ(esc.am[0x18], 48u);
     CHECK_EQ(rio_esc_errors(&tr_p), 0u);
     /* LEAVE and CLOSE give the pin back, and the tunnel goes. */
     settle();
-    CHECK_EQ(command(ESC_PROG_CMD_LEAVE), ESC_LINK_START_OK);
+    CHECK_EQ(command(PROG_CMD_LEAVE), PAGE_REQ_START_OK);
     (void)outcome();
     settle();
-    CHECK_EQ(command(ESC_PROG_CMD_CLOSE), ESC_LINK_START_OK);
+    CHECK_EQ(command(PROG_CMD_CLOSE), PAGE_REQ_START_OK);
     o = outcome();
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     tr_passes(5u);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
     CHECK(!tr_pub.esc_held);
@@ -412,7 +412,7 @@ TEST_CASE(torn_is_reported_as_locally)
 
     fresh_esc_at(100000u, true);
     entered();
-    CHECK_EQ(command(ESC_PROG_CMD_READ), ESC_LINK_START_OK);
+    CHECK_EQ(command(PROG_CMD_READ), PAGE_REQ_START_OK);
     CHECK_EQ(outcome().result, LINK_ESC_RESULT_DONE);
     for (unsigned i = 0u; i < 200u && tr_pub.esc_image.gen == 0u; ++i) {
         tr_pass();
@@ -421,16 +421,16 @@ TEST_CASE(torn_is_reported_as_locally)
     page[0x15] = 2u;
     sim_script(&esc, F_NO_TAKE, 0, 999, 0u);
     memset(&g_cmd, 0, sizeof g_cmd);
-    g_cmd.kind = ESC_PROG_CMD_WRITE;
-    g_cmd.id = ++g_id;
+    g_cmd.h.kind = PROG_CMD_WRITE;
+    g_cmd.h.id = ++g_id;
     g_cmd.len = tr_pub.esc_image.len;
     g_cmd.reads = tr_pub.esc_image.reads;
     g_cmd.read_crc = tr_pub.esc_image.read_crc;
     memcpy(g_cmd.draft, page, sizeof(g_cmd.draft));
     rio_esc_esc_cmd(&tr_p, &tr_r, &tr_in, &g_cmd);
-    CHECK_EQ(tr_p.esc_answer, ESC_LINK_START_OK);
-    const esc_link_outcome_t o = outcome();
-    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(tr_p.esc_answer, PAGE_REQ_START_OK);
+    const page_req_outcome_t o = outcome();
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK_EQ(o.result, LINK_ESC_RESULT_SESSION);
     CHECK_EQ(o.ses, EW_SES_ERR_TORN);
     tr_passes(20u);
@@ -450,7 +450,7 @@ TEST_CASE(a_pin_not_given_back_is_counted_with_its_node_port)
     fresh_esc();
     entered();
     g.give_refused = true;
-    CHECK_EQ(command(ESC_PROG_CMD_CLOSE), ESC_LINK_START_OK);
+    CHECK_EQ(command(PROG_CMD_CLOSE), PAGE_REQ_START_OK);
     (void)outcome();
     tr_passes(20u);
     CHECK_EQ(tr_pub.esc_not_back, 1u);
@@ -499,7 +499,7 @@ TEST_CASE(a_session_runs_across_the_clock_wrap)
 {
     fresh_esc_at(0xFFFFF000u, false);
     entered();
-    CHECK_EQ(command(ESC_PROG_CMD_READ), ESC_LINK_START_OK);
+    CHECK_EQ(command(PROG_CMD_READ), PAGE_REQ_START_OK);
     CHECK_EQ(outcome().result, LINK_ESC_RESULT_DONE);
     CHECK(tr_ms < 0x80000000u);
     CHECK_EQ(rio_esc_errors(&tr_p), 0u);
@@ -513,25 +513,25 @@ TEST_CASE(busy_abort_feed_and_null)
     entered();
     rio_esc_busy(&tr_p, false, 77u);
     CHECK_EQ(tr_p.esc_answer_id, 77u);
-    CHECK_EQ(tr_p.esc_answer, ESC_LINK_START_BUSY);
+    CHECK_EQ(tr_p.esc_answer, PAGE_REQ_START_BUSY);
     rio_esc_busy(&tr_p, true, 78u);
     CHECK_EQ(tr_p.yge_answer_id, 78u);
-    CHECK_EQ(tr_p.yge_answer, YGE_LINK_START_BUSY);
+    CHECK_EQ(tr_p.yge_answer, PAGE_REQ_START_BUSY);
     /* ABORT goes ahead of everything: the session is cut. */
     memset(&g_cmd, 0, sizeof g_cmd);
-    g_cmd.kind = ESC_PROG_CMD_ABORT;
+    g_cmd.h.kind = PROG_CMD_ABORT;
     rio_esc_esc_cmd(&tr_p, &tr_r, &tr_in, &g_cmd);
     tr_passes(20u);
     CHECK(!g.v.asked_on);
     CHECK_EQ(esc.line, EW_LINE_PARK);
     /* Every other command reaches the page. */
-    CHECK_EQ(command(ESC_PROG_CMD_CLEAR), ESC_LINK_START_OK);
+    CHECK_EQ(command(PROG_CMD_CLEAR), PAGE_REQ_START_OK);
     (void)outcome();
-    CHECK_EQ(command(ESC_PROG_CMD_ENTER), ESC_LINK_START_OK);
+    CHECK_EQ(command(PROG_CMD_ENTER), PAGE_REQ_START_OK);
     (void)outcome();
-    CHECK_EQ(command(ESC_PROG_CMD_POWERED), ESC_LINK_START_OK);
+    CHECK_EQ(command(PROG_CMD_HAND_DONE), PAGE_REQ_START_OK);
     (void)outcome();
-    CHECK(command(ESC_PROG_CMD_RESTORE) != ESC_LINK_START_OK);
+    CHECK(command(PROG_CMD_RESTORE) != PAGE_REQ_START_OK);
     rio_esc_esc_feed(&tr_pub, &f);
     CHECK_EQ(f.answer_id, tr_pub.esc_answer_id);
     CHECK_EQ(f.outcomes, tr_pub.esc_outcomes);
@@ -585,17 +585,17 @@ TEST_CASE(a_command_the_queue_lost_is_answered_busy)
     rio_esc_esc_refusal(&f, 0u);
     CHECK_EQ(f.answer_id, last);
     rio_esc_esc_refusal(&f, last);
-    CHECK_EQ(f.answer, (uint8_t)ESC_LINK_START_OK);
+    CHECK_EQ(f.answer, (uint8_t)PAGE_REQ_START_OK);
     rio_esc_esc_refusal(&f, last + 1u);
     CHECK_EQ(f.answer_id, last + 1u);
-    CHECK_EQ(f.answer, (uint8_t)ESC_LINK_START_BUSY);
+    CHECK_EQ(f.answer, (uint8_t)PAGE_REQ_START_BUSY);
     /* A later answer of the node's wins over the older refusal. */
-    CHECK_EQ(command(ESC_PROG_CMD_READ), ESC_LINK_START_OK);
+    CHECK_EQ(command(PROG_CMD_READ), PAGE_REQ_START_OK);
     rio_esc_publish(&tr_p, &tr_r, &tr_in, &tr_pub);
     rio_esc_esc_feed(&tr_pub, &f);
     rio_esc_esc_refusal(&f, last + 1u);
     CHECK_EQ(f.answer_id, g_id);
-    CHECK_EQ(f.answer, (uint8_t)ESC_LINK_START_OK);
+    CHECK_EQ(f.answer, (uint8_t)PAGE_REQ_START_OK);
     /* Across the id wrap. */
     f.answer_id = 0xFFFFFFFFu;
     rio_esc_esc_refusal(&f, 1u);
@@ -608,7 +608,7 @@ TEST_CASE(a_command_the_queue_lost_is_answered_busy)
     CHECK_EQ(y.answer, 0u);
     rio_esc_yge_refusal(&y, 8u);
     CHECK_EQ(y.answer_id, 8u);
-    CHECK_EQ(y.answer, (uint8_t)YGE_LINK_START_BUSY);
+    CHECK_EQ(y.answer, (uint8_t)PAGE_REQ_START_BUSY);
     rio_esc_yge_refusal(&y, 0u);
     CHECK_EQ(y.answer_id, 8u);
     rio_esc_yge_refusal(NULL, 9u);
@@ -625,19 +625,19 @@ TEST_CASE(the_claim_is_published_before_the_first_exchange)
     settle();
     CHECK(!tr_claim);
     memset(&g_cmd, 0, sizeof g_cmd);
-    g_cmd.kind = (uint8_t)ESC_PROG_CMD_OPEN;
-    g_cmd.id = ++g_id;
+    g_cmd.h.kind = (uint8_t)PROG_CMD_OPEN;
+    g_cmd.h.id = ++g_id;
     g_cmd.target = (uint16_t)(ESC_PROG_TARGET_NODE | tr_in.esc_k);
     rio_esc_esc_cmd(&tr_p, &tr_r, &tr_in, &g_cmd);
-    CHECK_EQ(tr_p.esc_answer, ESC_LINK_START_OK);
+    CHECK_EQ(tr_p.esc_answer, PAGE_REQ_START_OK);
     tr_claim_at_job = -1;
     tr_watch = true;
     tr_pass();
     CHECK_EQ(tr_claim_at_job, 1);
     CHECK(tr_claim);
-    CHECK_EQ(outcome().kind, ESC_LINK_OUT_DONE);
-    CHECK_EQ(command(ESC_PROG_CMD_CLOSE), ESC_LINK_START_OK);
-    CHECK_EQ(outcome().kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(outcome().kind, PAGE_REQ_OUT_DONE);
+    CHECK_EQ(command(PROG_CMD_CLOSE), PAGE_REQ_START_OK);
+    CHECK_EQ(outcome().kind, PAGE_REQ_OUT_DONE);
     tr_pass();
     tr_pass();
     CHECK(!tr_claim);
@@ -654,14 +654,14 @@ TEST_CASE(a_esc_start_asked_before_an_error_or_an_off_is_refused)
         tr_in.errors = 0u;
         tr_in.offs = 0u;
         tr_link_up();
-        CHECK_EQ(command(ESC_PROG_CMD_OPEN), ESC_LINK_START_OK);
+        CHECK_EQ(command(PROG_CMD_OPEN), PAGE_REQ_START_OK);
         ++*(k == 0u ? &tr_in.errors : &tr_in.offs);
-        CHECK_EQ(outcome().kind, ESC_LINK_OUT_DROPPED);
-        CHECK_EQ(command(ESC_PROG_CMD_OPEN), ESC_LINK_START_ERROR);
-        CHECK_EQ(command(ESC_PROG_CMD_ENTER), ESC_LINK_START_ERROR);
+        CHECK_EQ(outcome().kind, PAGE_REQ_OUT_DROPPED);
+        CHECK_EQ(command(PROG_CMD_OPEN), PAGE_REQ_START_ERROR);
+        CHECK_EQ(command(PROG_CMD_ENTER), PAGE_REQ_START_ERROR);
         tr_passes(100u);
         CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
-        CHECK_EQ(command(ESC_PROG_CMD_CLOSE), ESC_LINK_START_OK);
+        CHECK_EQ(command(PROG_CMD_CLOSE), PAGE_REQ_START_OK);
     }
 }
 

@@ -15,13 +15,13 @@
 /** @brief The session's voltage. */
 static unsigned ewp_s_mv(void)
 {
-    return ewp_s.mv;
+    return ewp_s.t.mv;
 }
 
 /** @brief The session's limit. */
 static unsigned ewp_s_ma(void)
 {
-    return ewp_s.ma;
+    return ewp_s.t.ma;
 }
 
 TEST_CASE(connect_shows_what_it_will_drive_and_takes_a_hold)
@@ -29,12 +29,12 @@ TEST_CASE(connect_shows_what_it_will_drive_and_takes_a_hold)
     char s[40];
 
     session_up(up_am_rig);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
     CHECK(!esc_wire_panel_target_text(s, sizeof(s)));
     CHECK_STR_EQ(s, "GPIO 5 SLOT 3");
     /* A release before 2s connects nothing. */
     ew_hold(1.0f);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
     CHECK(!esc_wire_panel_holds_port());
     connected();
     CHECK(esc_wire_panel_holds_port());
@@ -52,7 +52,7 @@ TEST_CASE(no_target_says_so_and_connects_nothing)
     CHECK(esc_wire_panel_target_text(s, sizeof(s)));
     CHECK_STR_EQ(s, TR(EW_NO_PIN));
     ew_hold(2.2f);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_NO_TARGET));
     esc_wire_panel_set_targets(NULL, 0u, false);
     CHECK(esc_wire_panel_target_text(s, sizeof(s)));
@@ -92,7 +92,7 @@ TEST_CASE(no_voltage_refuses_connect_with_its_reason)
         return;     /* The caps snap it up: nothing below the lowest to try. */
     }
     ew_hold(2.2f);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MSG_RANGE));
     CHECK_EQ(g.ons, 0);
 }
@@ -165,7 +165,7 @@ static void two_changes(void)
 /** @brief Runs the bench until no request is out, at most 10s. */
 static void wait_idle(void)
 {
-    for (int i = 0; i < 2000 && esc_wire_panel_stage() != ESC_WIRE_SESSION; ++i) {
+    for (int i = 0; i < 2000 && esc_wire_panel_stage() != ESC_STAGE_SESSION; ++i) {
         bench_run(5u);
     }
 }
@@ -176,7 +176,7 @@ TEST_CASE(the_warning_names_each_second_look_field_with_its_value)
     connected();
     two_changes();
     ew_tap(esc_wire_panel_action_rect(2));
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_WRITE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_WRITE);
     /* The second-look field first, with its check word and new value. */
     CHECK(strstr(esc_wire_panel_page_line(0), "CHECK STUCK ROTOR") != NULL);
     CHECK(strstr(esc_wire_panel_page_line(0), "ON -> OFF") != NULL);
@@ -184,7 +184,7 @@ TEST_CASE(the_warning_names_each_second_look_field_with_its_value)
     CHECK(strncmp(esc_wire_panel_page_line(1), "CHECK", 5u) != 0);
     /* CANCEL writes nothing. */
     ew_tap(esc_wire_panel_cancel_rect());
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NONE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
     CHECK_EQ(g_card_requests, 0);
     CHECK_EQ(esc.am[0x11], 1u);
     CHECK_EQ(ewp_changed_count(), 2);
@@ -198,7 +198,7 @@ TEST_CASE(a_write_saves_the_backup_writes_the_record_then_goes)
     ew_tap(esc_wire_panel_action_rect(2));
     /* Not before the hold. */
     ew_hold(1.0f);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_WRITE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_WRITE);
     CHECK_EQ(g_card_requests, 0);
     ew_hold(2.2f);
     bench_run(50u);
@@ -236,7 +236,7 @@ TEST_CASE(without_a_card_it_asks_and_goes_only_on_a_hold)
     ew_tap(esc_wire_panel_action_rect(2));
     ew_hold(2.2f);
     bench_run(20u);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NO_BACKUP);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NO_BACKUP);
     CHECK_STR_EQ(esc_wire_panel_page_line(0), TR(EW_CARD_NONE));
     CHECK_EQ(esc.am[0x16], 1u);
     ew_hold(2.2f);
@@ -257,7 +257,7 @@ TEST_CASE(a_card_that_refuses_the_record_stops_the_write_and_asks)
     ew_tap(esc_wire_panel_action_rect(2));
     ew_hold(2.2f);
     bench_run(20u);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NO_BACKUP);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NO_BACKUP);
     CHECK_STR_EQ(esc_wire_panel_page_line(0), TR(EW_CARD_DENIED));
     CHECK_EQ(esc.am[0x16], 1u);
     ew_tap(esc_wire_panel_cancel_rect());
@@ -273,7 +273,7 @@ TEST_CASE(a_card_that_refuses_the_record_stops_the_write_and_asks)
     ew_tap(esc_wire_panel_action_rect(2));
     ew_hold(2.2f);
     bench_run(20u);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NO_BACKUP);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NO_BACKUP);
     CHECK_EQ(esc.am[0x16], 1u);
 }
 
@@ -297,7 +297,7 @@ TEST_CASE(a_file_loaded_goes_into_the_draft_and_writes_nothing)
     CHECK_EQ(ewp_s.draft[0x05], 123u);
     CHECK_EQ(ewp_changed_count(), 1);
     CHECK(esc.am[0x05] != 123u);
-    char line[EWP_LINE];
+    char line[EF_LINE];
 
     snprintf(line, sizeof(line), TR(EW_MSG_LOADED), 1u);
     CHECK_STR_EQ(esc_wire_panel_message(), line);
@@ -319,12 +319,12 @@ TEST_CASE(an_erased_am32_offers_only_the_restore_of_its_own_file)
     gfx_rect_t far = esc_wire_panel_back_rect();
     far.x = (int16_t)(k_ew_area.x + k_ew_area.w - 8 - far.w);
     ew_tap(far);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NONE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
     ew_tap(esc_wire_panel_back_rect());
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_LEAVE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_LEAVE);
     ew_hold(2.2f);
     bench_run(2000u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
     memset(esc.am, 0xFF, sizeof(esc.am));
     snprintf(g_names[0], sizeof(g_names[0]), "ESCW001.TXT");
     memcpy(g_texts[0], s_file, n);
@@ -339,7 +339,7 @@ TEST_CASE(an_erased_am32_offers_only_the_restore_of_its_own_file)
     CHECK(esc_wire_panel_choice_label(1) == NULL);
     ew_tap(esc_wire_panel_choice_rect(0));
     bench_run(10u);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_RESTORE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_RESTORE);
     CHECK_EQ(esc.am[0], 0xFFu);
     ew_hold(2.2f);
     bench_run(50u);
@@ -354,12 +354,12 @@ TEST_CASE(leave_takes_a_hold_and_gives_the_pin_back)
     session_up(up_am_rig);
     connected();
     ew_tap(esc_wire_panel_back_rect());
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_LEAVE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_LEAVE);
     CHECK_STR_EQ(esc_wire_panel_page_line(0), TR(EW_LEAVE_1));
     CHECK(esc_wire_panel_holds_port());
     ew_hold(2.2f);
     bench_run(2000u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
     CHECK(!esc_wire_panel_holds_port());
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MSG_LEFT));
     CHECK(!g.v.asked_on);
@@ -372,7 +372,7 @@ TEST_CASE(abort_acts_on_the_press)
     kp_type("5");
     ew_hold(2.2f);
     bench_run(10u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_ENTERING);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_ENTERING);
     const gfx_rect_t a = esc_wire_panel_action_rect(0);
 
     CHECK(esc_wire_pages.safe_at(a.x + 5, a.y + 5));
@@ -392,7 +392,7 @@ TEST_CASE(back_on_a_session_under_way_stays_and_says_why)
     session_up(up_am_rig);
     ew_hold(2.2f);
     bench_run(10u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_ENTERING);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_ENTERING);
     esc_wire_pages.back();
     CHECK(esc_wire_pages.is_open());
     /* BACK names the button that ends it. */
@@ -410,7 +410,7 @@ static void fed_as(uint8_t fw, uint8_t layout, uint16_t flags, uint8_t why)
 {
     session_up(up_am_rig);
     memset(&g_f, 0, sizeof(g_f));
-    g_f.rd.phase = ESC_LINK_READY;
+    g_f.rd.phase = PAGE_REQ_READY;
     g_f.rd.known = true;
     g_f.rd.held = true;
     g_f.rd.ours = true;
@@ -428,7 +428,7 @@ static void fed_as(uint8_t fw, uint8_t layout, uint16_t flags, uint8_t why)
 
 TEST_CASE(a_page_not_written_is_dimmed_and_has_no_write)
 {
-    char why[EWP_LINE];
+    char why[EF_LINE];
 
     fed_as(EW_FW_BJ, 204u, 0u, EW_WHY_OLD_LAYOUT);
     ew_tap(esc_wire_panel_tab_rect(1));
@@ -438,7 +438,7 @@ TEST_CASE(a_page_not_written_is_dimmed_and_has_no_write)
     CHECK(esc_wire_panel_choice_label(0) == NULL);
     /* WRITE is absent: the place takes no tap. */
     ew_tap(esc_wire_panel_action_rect(2));
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NONE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
     ewp_why_text(EW_WHY_OLD_LAYOUT, why, sizeof(why));
     CHECK(strstr(why, "204") != NULL);
 }
@@ -465,12 +465,12 @@ TEST_CASE(escape32s_leave_says_a_power_cycle_ends_it)
 {
     fed_as(EW_FW_E32, 17u, LINK_EW_F_WRITABLE, 0u);
     ew_tap(esc_wire_panel_back_rect());
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_LEAVE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_LEAVE);
     CHECK_STR_EQ(esc_wire_panel_page_line(0), TR(EW_LEAVE_E32));
     CHECK_STR_EQ(esc_wire_panel_page_line(1), TR(EW_LEAVE_E32_SWITCHED));
     esc_wire_pages.back();
     /* BY HAND: disconnect it. */
-    ewp_s.power = LINK_ESC_BY_HAND;
+    ewp_s.t.power = LINK_ESC_BY_HAND;
     ew_tap(esc_wire_panel_back_rect());
     CHECK_STR_EQ(esc_wire_panel_page_line(1), TR(EW_LEAVE_E32_HAND));
     /* The other firmwares' leave says none of it. */
@@ -515,7 +515,7 @@ static void two_files_listed(void)
     ew_tap(esc_wire_panel_choice_rect(1));
     bench_run(10u);
     /* The list that deletes: the names alone, newest first. */
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_FILES);
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_FILES);
     CHECK_STR_EQ(esc_wire_panel_choice_label(0), "ESCW002-AM32");
     CHECK_STR_EQ(esc_wire_panel_choice_label(1), "ESCW001");
     CHECK(esc_wire_panel_choice_label(2) == NULL);
@@ -523,14 +523,14 @@ static void two_files_listed(void)
 
 TEST_CASE(a_file_is_deleted_on_a_hold_and_the_list_reads_again)
 {
-    char line[EWP_LINE];
+    char line[EF_LINE];
 
     session_up(up_am_rig);
     connected();
     two_files_listed();
     ew_tap(esc_wire_panel_choice_rect(1));
     bench_run(10u);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_DELETE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_DELETE);
     /* Not before the hold. */
     ew_hold(1.0f);
     CHECK_EQ(g_card_files, 2);
@@ -541,7 +541,7 @@ TEST_CASE(a_file_is_deleted_on_a_hold_and_the_list_reads_again)
     snprintf(line, sizeof(line), TR(EW_DELETED), "ESCW001");
     CHECK_STR_EQ(esc_wire_panel_message(), line);
     /* Read again: SAVE, DELETE and the one file left. */
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_FILES);
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_FILES);
     CHECK_STR_EQ(esc_wire_panel_choice_label(0), TR(EW_FILE_SAVE));
     CHECK_STR_EQ(esc_wire_panel_choice_label(2), "ESCW002-AM32");
     CHECK(esc_wire_panel_choice_label(3) == NULL);
@@ -549,7 +549,7 @@ TEST_CASE(a_file_is_deleted_on_a_hold_and_the_list_reads_again)
 
 TEST_CASE(a_failed_delete_says_so_and_the_file_stays)
 {
-    char line[EWP_LINE];
+    char line[EF_LINE];
 
     session_up(up_am_rig);
     connected();
@@ -566,7 +566,7 @@ TEST_CASE(a_failed_delete_says_so_and_the_file_stays)
 
 TEST_CASE(this_sessions_backup_is_not_deleted_inside_the_session)
 {
-    char line[EWP_LINE];
+    char line[EF_LINE];
 
     session_up(up_am_rig);
     connected();
@@ -583,7 +583,7 @@ TEST_CASE(this_sessions_backup_is_not_deleted_inside_the_session)
     bench_run(10u);
     ew_tap(esc_wire_panel_choice_rect(0));
     bench_run(10u);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NONE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
     CHECK_EQ(g_card_files, 1);
     snprintf(line, sizeof(line), TR(EW_DELETE_OWN), "ESCW001-AM32");
     CHECK_STR_EQ(esc_wire_panel_message(), line);
@@ -592,7 +592,7 @@ TEST_CASE(this_sessions_backup_is_not_deleted_inside_the_session)
 /* Another card put in after the list: the hold deletes nothing on it. */
 TEST_CASE(a_delete_on_another_card_than_the_lists_deletes_nothing)
 {
-    char line[EWP_LINE];
+    char line[EF_LINE];
 
     session_up(up_am_rig);
     connected();
@@ -670,32 +670,32 @@ TEST_CASE(power_keeps_its_last_choice_over_a_restart)
     settings_set_store(&k_kept);
     session_up(up_am_rig);
     /* Nothing stored: SWITCHED. */
-    CHECK_EQ(ewp_s.power, (uint8_t)LINK_ESC_SWITCHED);
+    CHECK_EQ(ewp_s.t.power, (uint8_t)LINK_ESC_SWITCHED);
     CHECK(!settings_get_bool(SET_ESCW_BY_HAND));
-    ewp_s.ch_what = EWP_CH_POWER;
-    ewp_s.ch_count = 0;
-    ewp_choice_add(TR(EW_POWER_SWITCHED), LINK_ESC_SWITCHED);
-    ewp_choice_add(TR(EW_POWER_HAND), LINK_ESC_BY_HAND);
+    ewp_s.t.ch_what = EF_CH_POWER;
+    ewp_s.t.ch_count = 0;
+    ef_choice_add(&ewp_s.t, TR(EW_POWER_SWITCHED), LINK_ESC_SWITCHED);
+    ef_choice_add(&ewp_s.t, TR(EW_POWER_HAND), LINK_ESC_BY_HAND);
     ewp_choice_done(1);
-    CHECK_EQ(ewp_s.power, (uint8_t)LINK_ESC_BY_HAND);
+    CHECK_EQ(ewp_s.t.power, (uint8_t)LINK_ESC_BY_HAND);
     CHECK(settings_get_bool(SET_ESCW_BY_HAND));
     CHECK(settings_save_asked());
     CHECK(settings_save());
     panel_restart();
-    CHECK_EQ(ewp_s.power, (uint8_t)LINK_ESC_BY_HAND);
+    CHECK_EQ(ewp_s.t.power, (uint8_t)LINK_ESC_BY_HAND);
     /* Back to SWITCHED, kept the same way. */
-    ewp_s.ch_what = EWP_CH_POWER;
-    ewp_s.ch_count = 0;
-    ewp_choice_add(TR(EW_POWER_SWITCHED), LINK_ESC_SWITCHED);
-    ewp_choice_add(TR(EW_POWER_HAND), LINK_ESC_BY_HAND);
+    ewp_s.t.ch_what = EF_CH_POWER;
+    ewp_s.t.ch_count = 0;
+    ef_choice_add(&ewp_s.t, TR(EW_POWER_SWITCHED), LINK_ESC_SWITCHED);
+    ef_choice_add(&ewp_s.t, TR(EW_POWER_HAND), LINK_ESC_BY_HAND);
     ewp_choice_done(0);
     CHECK(settings_save());
     panel_restart();
-    CHECK_EQ(ewp_s.power, (uint8_t)LINK_ESC_SWITCHED);
+    CHECK_EQ(ewp_s.t.power, (uint8_t)LINK_ESC_SWITCHED);
     /* A store that holds nothing: SWITCHED. */
     s_have_kept = false;
     panel_restart();
-    CHECK_EQ(ewp_s.power, (uint8_t)LINK_ESC_SWITCHED);
+    CHECK_EQ(ewp_s.t.power, (uint8_t)LINK_ESC_SWITCHED);
     settings_set_store(NULL);
     settings_init();
 }
@@ -708,14 +708,14 @@ TEST_CASE(the_gate_outlives_a_start_of_the_screens)
 
     esc_prog_gate_init(&boot);
     esc_wire_panel_gate(&boot);
-    CHECK(esc_wire_panel_model()->gate == &boot);
+    CHECK(esc_wire_panel_model()->s.gate == &boot);
     esc_wire_pages.init(k_ew_area);
-    CHECK(esc_wire_panel_model()->gate == &boot);
+    CHECK(esc_wire_panel_model()->s.gate == &boot);
     esc_wire_pages.init(k_ew_area);
-    CHECK(esc_wire_panel_model()->gate == &boot);
+    CHECK(esc_wire_panel_model()->s.gate == &boot);
     esc_wire_panel_gate(&g_gate);
     esc_wire_pages.init(k_ew_area);
-    CHECK(esc_wire_panel_model()->gate == &g_gate);
+    CHECK(esc_wire_panel_model()->s.gate == &g_gate);
 }
 
 /** @brief The card's one file, chosen from FILES. */
@@ -734,7 +734,7 @@ static void load_text(const char *text)
  * table in docs/EscWire.md and the line the refusal is at, in both languages. */
 TEST_CASE(a_refused_file_names_its_reason_and_its_line)
 {
-    char want[EWP_LINE];
+    char want[EF_LINE];
 
     session_up(up_am_rig);
     connected();
@@ -774,32 +774,32 @@ TEST_CASE(every_file_and_restore_refusal_has_words)
             char code[16];
 
             m->file_line = 80u;
-            m->msg = ESC_PROG_MSG_FILE_REFUSED;
-            m->detail = (uint16_t)e;
+            m->s.msg = PROG_MSG_FILE_REFUSED;
+            m->s.detail = (uint16_t)e;
             const char *s = esc_wire_panel_message();
 
             snprintf(code, sizeof(code), "ode %u)", e);
             CHECK(strstr(s, code) != NULL);
             CHECK(strstr(s, ": ") != NULL && strstr(s, ": ")[2] != '\0');
-            CHECK(gfx_text_cells(s) <= EWP_LINE - 1);
+            CHECK(gfx_text_cells(s) <= EF_LINE - 1);
         }
         for (unsigned r = EW_RESTORE_ARG; r <= EW_RESTORE_NO_NAME; ++r) {
             char code[16];
 
-            m->msg = ESC_PROG_MSG_RESTORE_REFUSED;
-            m->detail = (uint16_t)r;
+            m->s.msg = PROG_MSG_RESTORE_REFUSED;
+            m->s.detail = (uint16_t)r;
             const char *s = esc_wire_panel_message();
 
             snprintf(code, sizeof(code), "ode %u)", r);
             CHECK(strstr(s, code) != NULL);
             CHECK(strstr(s, ": ")[2] != '\0');
-            CHECK(gfx_text_cells(s) <= EWP_LINE - 1);
+            CHECK(gfx_text_cells(s) <= EF_LINE - 1);
         }
     }
     ui_text_set_language(UI_LANG_EN);
     /* A code this build has no words for keeps its number. */
-    m->msg = ESC_PROG_MSG_RESTORE_REFUSED;
-    m->detail = 99u;
+    m->s.msg = PROG_MSG_RESTORE_REFUSED;
+    m->s.detail = 99u;
     CHECK_STR_EQ(esc_wire_panel_message(), "This backup does not fit the ESC: "
                  "choose another one (code 99).");
 }
@@ -818,7 +818,7 @@ TEST_CASE(a_restore_from_another_escs_backup_says_why)
     ew_tap(esc_wire_panel_back_rect());
     ew_hold(2.2f);
     bench_run(2000u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
     /* This ESC has another name than the file's. */
     memset(esc.am, 0xFF, sizeof(esc.am));
     esc.am_name[0] = 'X';
@@ -831,7 +831,7 @@ TEST_CASE(a_restore_from_another_escs_backup_says_why)
     bench_run(10u);
     ew_tap(esc_wire_panel_choice_rect(0));
     bench_run(10u);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_RESTORE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_RESTORE);
     ew_hold(2.2f);
     bench_run(50u);
     CHECK_EQ(esc.am[0], 0xFFu);
