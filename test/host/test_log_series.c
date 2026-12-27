@@ -1,8 +1,8 @@
 /**
- * @file test_log_series.c
+ * @file
  * @brief The colour and the dash of LOGS' series (log_series.c): the
  *        quantity's colour whatever the column's place, a step for a second
- *        series of a quantity, positions dashed among readings, on a band and
+ *        series of a quantity, commands dashed among readings, on a band and
  *        on a chip's mark.
  *
  * The failures under test: a colour by the column's place, so rpm is drawn in

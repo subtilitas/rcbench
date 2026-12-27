@@ -228,7 +228,7 @@ TEST_CASE(a_pill_without_a_dot_draws_none_and_keeps_its_labels_place)
     gfx_canvas_init(&cv, fb, PILL_W, PILL_H, PILL_W);
     ui_theme_set(UI_THEME_DARK);
     const gfx_color_t fill = ui_theme_color(UI_C_WARN);
-    const gfx_color_t ink = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+    const gfx_color_t ink = ui_fill_ink(fill);
     static const int k_h[2] = { 26, 44 };
     for (int k = 0; k < 2; ++k) {
         const int h = k_h[k];
