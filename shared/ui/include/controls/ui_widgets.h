@@ -278,15 +278,6 @@ const gfx_font_t *ui_button_face(const char *label, int w, int h, int pad,
 #define UI_KEYS_FOOT (UI_ALERT_Y - UI_BAND_H - 4)
 
 /**
- * @brief A card of a screen that redraws in parts, with round corners.
- *
- * @param c the canvas to draw on
- * @param r the card's rectangle
- * @param fill its color
- */
-void ui_card_parts(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill);
-
-/**
  * @brief @p t broken at spaces into lines as wide as @p first, each drawn left
  * aligned in a box of @p first's size, @p pitch px under the one before.
  * A word wider than a line is cut where the line ends.  Draws when @p c is

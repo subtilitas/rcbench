@@ -268,25 +268,6 @@ gfx_color_t ui_button_off_fill(void)
     return UI_BG;
 }
 
-/*
- * The surface everything else sits on: a raised fill with a hairline edge.
- */
-void ui_card_parts(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill)
-{
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD, fill);
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD, UI_EDGE);
-    /*
-     * One hairline inside the top edge and one along the bottom.  Light comes
-     * from above, so the top inside edge catches it and the bottom sits in
-     * its own shadow; two lines do what a gradient would, for two rows of
-     * pixels instead of the card's whole height.
-     */
-    gfx_hline(c, r.x + UI_R_CARD, r.y + 1, r.w - 2 * UI_R_CARD,
-              gfx_lerp(fill, GFX_WHITE, 24));
-    gfx_hline(c, r.x + UI_R_CARD, r.y + r.h - 2, r.w - 2 * UI_R_CARD,
-              gfx_lerp(fill, GFX_BLACK, 40));
-}
-
 int ui_text_wrap(gfx_canvas_t *c, gfx_rect_t first, int pitch, const char *t,
                  const gfx_font_t *f, gfx_color_t col)
 {
