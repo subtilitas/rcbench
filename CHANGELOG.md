@@ -80,6 +80,39 @@ history is in git.
 - STOP's letters are 16 x 28px, 2.9mm tall in place of 1.8mm.
 - After a STOP the key stands in a light frame (dark in the light theme) in place of the yellow one: red on yellow marks a
   hardware emergency stop.
+## 0.24.1-rc8 - 2026-12-28
+
+0.24.1-rc8 is a release candidate of 0.24.1, a testing release: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel; an
+ESP32-S3 panel stays on the 0.22 line. The panel, the IOmcu and, from this
+release, every node report `0.24.1-rc8`. The Dial's Bluetooth LE status
+carries 0.24.1 alone, so a Dial on this release reports 0.24.1. A node on an
+earlier release reports its version without the release candidate.
+
+Update together, in this order:
+
+- The panel, then every IOmcu with the image the panel offers. The link
+  protocol goes from 4.60 to 4.61.
+- The Dial and the K518, then the power, balance, display, 1.85 and 1.69
+  nodes, from UPDATES. A K518 on an earlier release needs one flash over
+  USB.
+- The servo node, its board 3 or 4 IOmcu and the angle node, over USB or
+  with the [web flasher](flasher/README.md): the panel does not update
+  them. An OFF pressed on the servo node ends a run of the panel only when
+  the panel AND the servo node are on this release.
+- The C6 radio's image is that of 0.24.1-rc4, `rcbench-c6-2.13.0.bin`:
+  `firmware/c6` is unchanged since that release.
+
+The panel image with its IOmcu images is 5,840,336 bytes, 2,286,128
+bytes (28.1%) under its slot of 8,126,464 (release build, measured on
+this tree). The assets are those of 0.24.1-rc7 under the new version.
+
+A bench on 0.24.0-rc1 to 0.24.1-rc7 set to RELEASES: TESTING is offered
+0.24.1-rc8. A bench on 0.23.18 or older is not: load it once by hand,
+`rcbench-panel-p4-v0.24.1-rc8.bin` and its `.sig` on the Wi-Fi page, or
+the web flasher over USB.
+
 - M5Stack Dial and Guition JC3636K518C: after an update over the air the waiting face shows `NEW IMAGE: CONNECT PANEL`
   until the panel has connected. A start before that brings the earlier image back.
 - Guition JC3636K518C: a ring that rests halfway between two detents, or a stuck encoder contact, no longer wakes the knob
