@@ -29,9 +29,15 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "outputs_screen_rig.h"
-
+#include "outputs_screen.h"
 #include "outputs_screen_int.h"
+
+/* The rig states the geometry itself (outputs_spots.h), so a moved layout
+ * shows. */
+#undef COL_X
+#undef DD_Y
+#undef DD_H
+#include "outputs_screen_rig.h"
 
 /* Whether @p s ends in @p tail: "GPIO 1" at the end, not inside "GPIO 17". */
 static bool ends_with(const char *s, const char *tail)
