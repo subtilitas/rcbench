@@ -134,7 +134,7 @@ GPIO (`S2 GP18`), seine Quelle (`PASS-THROUGH` in Cyan, `BENCH`,
 `PROGRAMMIERPORT` oder das Protokoll des Gases in Bernstein) und in zwei Spalten Puls ein und Puls
 aus, die Pulsrate des Eingangs und die seit dem letzten Rücksetzen von
 PASS_STAT verpassten Frames, Strom und Spitze, Spannung und
-Port-Versorgung. Ein Gas zeigt GAS statt Puls aus und DREHZAHL statt
+Port-Versorgung (`EIN` rot mit einem Blitz, `AUS` in Bernstein). Ein Gas zeigt GAS statt Puls aus und DREHZAHL statt
 Strom. Board 3, und Board 4 ab Protokoll 4.46, messen beide Pulse; Board
 4 vor 4.46 zeigt im Zustand ARMED den Puls, auf den sein PWM-Slot gesetzt
 ist (MIN_US von CHAN_CFG plus der Anteil des
@@ -271,7 +271,7 @@ Die Schienenleiste zeigt die Servoschiene, wie die Seite POWER sie meldet:
 | --- | --- | --- | --- |
 | `SCHIENE AUS` | RAIL 0, TRIPPED 0 | STATE 0 (OFF) | grau |
 | `SCHIENE STARTET` | das SCHIENE EIN des Bildschirms läuft (Schritt und Warten des PD mini) | STATE 1 bis 7 oder 9 (die Schritte des Starts, HOLD) | Bernstein |
-| `SCHIENE EIN <V>` | RAIL 1, die Ausgangsspannung des PD mini | STATE 8 (RUN), RAIL_V | grün |
+| `SCHIENE EIN <V>` | RAIL 1, die Ausgangsspannung des PD mini | STATE 8 (RUN), RAIL_V | rot, hinter einem Blitz |
 | `SCHIENE FEHLER` | ein Bit in TRIPPED gesetzt | STATE 10 (FAULT) | rot |
 
 Unter dem Zustand schreibt die Leiste den Grund: auf Board 4 REASON mit
@@ -297,7 +297,7 @@ nichts tut. Die Kanalansicht wiederholt die Taste
 SCHIENE bei x 6, y 204, 150x32, ihr EIN als `2s HALTEN: SCHIENE EIN`, und daneben bei x 164 die Taste des Ports:
 `2s HALTEN: PORT EIN`, `PORT AUS` oder `KEIN PORTSCHALTER` (kein FITTED-Bit,
 Board 3 oder ein Board 4 ohne den Schalter), die nichts tut. Ein EIN wirkt
-nach vollständigem 2s-Halten, nie beim Druck; ein AUS wirkt beim Druck.
+nach vollständigem 2s-Halten, nie beim Druck, seine Taste ist grün umrandet; ein AUS wirkt beim Druck und ist voll rot.
 Ein Halten tut, wofür sein Druck begann: ein Druck auf `SCHIENE AUS` oder
 `PORT AUS` wird kein EIN, wenn die Taste unter dem Finger wechselt, und
 ein Druck auf den Graphen bleibt ein Rücksetzen der Spitzen. Eine Änderung
@@ -1226,7 +1226,7 @@ bevor dieser Ausgang ein ist, und spätestens 500ms nach der Freigabe
 (`NSG_SHOW_MS`). Der Bildschirm zeichnet sie binnen 100ms. Bis dahin bleibt die Seite darunter, und ihr `SCHIENE AUS`
 und `PORT AUS` wirken. Die kurze Freigabe eines Haltens für ein EIN zeigt also
 keine RUN-Seite. Die Seite zeigt den Port, das Panel mit seinem Namen oder seiner
-Adresse, was Spannung hat, und `STOP`, 280x56px. Was Spannung hat, steht da als `AUSGANG EIN` bei einem
+Adresse, was Spannung hat, und `STOP`, 280x56px. Was Spannung hat, steht rot hinter einem Blitz da, ein laufender Start in Bernstein: `AUSGANG EIN` bei einem
 Port, `ALLE PORTS EIN` bei allen, `SCHIENE EIN` bei der Schiene allein, jeweils mit deren
 Spannung, `SCHIENE STARTET` oder `AUSGANG AUS`. Ein Port ohne Schalter (FITTED 0) folgt der
 Schiene und zählt mit ihr als ein: An einem Träger ohne Portschalter versorgt eine Freigabe

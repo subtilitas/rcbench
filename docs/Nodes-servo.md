@@ -127,7 +127,7 @@ A tap on a tile opens the channel view of that output: its name and GPIO
 (`S2 GP18`), its source (`PASS-THROUGH` in cyan, `BENCH`,
 `PROGRAMMING PORT` or the throttle's protocol in amber), and in two columns pulse in and pulse out, the input's
 frame rate and the frames missed since PASS_STAT's last reset, current
-and peak, voltage and port power. A throttle shows THROTTLE in place of
+and peak, voltage and port power (`ON` in red with a bolt, `OFF` in amber). A throttle shows THROTTLE in place of
 pulse out and SPEED in place of current. Board 3, and board 4 from
 protocol 4.46, measure both pulses; board 4 before 4.46 shows the pulse
 its PWM slot is commanded to while ARMED (CHAN_CFG's MIN_US plus the
@@ -252,7 +252,7 @@ The rail strip shows the servo rail as the POWER page reports it:
 | --- | --- | --- | --- |
 | `RAIL OFF` | RAIL 0, TRIPPED 0 | STATE 0 (OFF) | grey |
 | `RAIL STARTING` | the screen's RAIL ON under way (the PD mini's step and wait) | STATE 1 to 7 or 9 (the start's steps, HOLD) | amber |
-| `RAIL ON <V>` | RAIL 1, the PD mini's output voltage | STATE 8 (RUN), RAIL_V | green |
+| `RAIL ON <V>` | RAIL 1, the PD mini's output voltage | STATE 8 (RUN), RAIL_V | red, behind a bolt |
 | `RAIL FAULT` | a TRIPPED bit set | STATE 10 (FAULT) | red |
 
 Below the state the strip writes why: on board 4 REASON by name
@@ -277,7 +277,7 @@ not yet read, and otherwise `RAIL`, which does nothing. The channel view repeats
 150x32, and beside it at x 164 the port's button: `HOLD 2s: PORT ON`,
 `PORT OFF`, or `NO PORT SWITCH` (no FITTED bit, board 3 or a board 4
 without the switch), which does nothing. An ON acts after a completed 2s
-hold, never on the press; an OFF acts on the press. A hold does what its
+hold, never on the press, and its button is an outline in green; an OFF acts on the press and is full red. A hold does what its
 press started on: a press on `RAIL OFF` or `PORT OFF` is no ON when the
 button changes under the finger, and a press on the graph stays a peaks
 reset. A change of the link (STANDALONE, PANEL LOST, STOP, the IOmcu lost
@@ -1147,7 +1147,7 @@ screen draws it within 100ms. Until then the page
 under it stays, and its `RAIL OFF` and `PORT OFF` act. So the short grant of
 a hold for an ON shows no RUN page. The page shows the
 port, the panel by its name or its address, what has power, and `STOP`, 280x56px.
-What has power reads `OUTPUT ON` with a port on, `ALL PORTS ON` with every port on, `RAIL ON`
+What has power stands in red behind a bolt, a start under way in amber. It reads `OUTPUT ON` with a port on, `ALL PORTS ON` with every port on, `RAIL ON`
 with the rail alone, each with the rail's voltage, `RAIL STARTING` or `OUTPUT OFF`. A
 port without a switch (FITTED 0) follows the rail and counts as on with it: on a
 carrier without port switches a grant for one port powers every servo plugged in. STOP acts on the press: it latches, ends

@@ -19,6 +19,7 @@
 #define C_DIM   NUI_C_DIM              /**< second texts */
 #define C_RED   GFX_RGB(255, 45, 85)   /**< FAILED, ALL OFF, NO */
 #define C_AMBER GFX_RGB(255, 200, 61)  /**< the window, unbonded, the hold */
+#define C_INK   GFX_RGB(3, 20, 26)     /**< words on red */
 #define C_GREEN GFX_RGB(25, 230, 140)  /**< bonded, PAIRED */
 /** @} */
 
@@ -290,7 +291,7 @@ void nbs_draw(gfx_canvas_t *c, const nss_model_t *m)
     state_area(c, m);
     const gfx_rect_t off = nbs_off_rect(m);
     if (off.w > 0) {
-        nui_button(c, off, nss_text(NSS_T_B_ALL_OFF, L), &gfx_font_10x20, C_RED, C_TEXT);
+        nui_button(c, off, nss_text(NSS_T_B_ALL_OFF, L), &gfx_font_10x20, C_RED, C_INK);
     }
     const char *hold = nss_text(NSS_T_B_HOLD, L);
     if (nbs_comparing(m)) {

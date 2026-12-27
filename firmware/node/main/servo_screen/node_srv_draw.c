@@ -23,11 +23,12 @@
 #define C_GRID  GFX_RGB(22, 40, 58)    /**< gridlines */
 #define C_TEXT  GFX_RGB(242, 246, 250) /**< text */
 #define C_DIM   GFX_RGB(127, 147, 168) /**< second texts */
-#define C_RED   GFX_RGB(255, 45, 85)   /**< ARMED, a lost link */
-#define C_AMBER GFX_RGB(255, 200, 61)  /**< NO ACTIVE OUTPUT, PWR OFF, the hold */
-#define C_GREEN GFX_RGB(25, 230, 140)  /**< LINKED */
+#define C_RED   GFX_RGB(255, 45, 85)   /**< ARMED, a lost link, what is on */
+#define C_AMBER GFX_RGB(255, 200, 61)  /**< NO ACTIVE OUTPUT, PWR OFF */
+#define C_GREEN GFX_RGB(25, 230, 140)  /**< LINKED, a key that switches on */
 #define C_CYAN  GFX_RGB(0, 229, 255)   /**< PASS-THROUGH */
-#define C_INK   GFX_RGB(3, 20, 26)     /**< text on amber */
+#define C_INK   GFX_RGB(3, 20, 26)     /**< text on amber and red */
+#define BOLT_W 10                      /**< bolt()'s room before a word */
 #define C_AMP   nui_color(UI_C_CURR)   /**< amperes */
 /** @} */
 
@@ -168,7 +169,7 @@ static void draw_band(gfx_canvas_t *c, const nss_model_t *m)
     const uint8_t pill = m->pill;
     const gfx_color_t face = pill == NSS_PILL_ARMED ? C_RED
                              : pill == NSS_PILL_FAILSAFE ? C_AMBER : C_EDGE;
-    const gfx_color_t ink = pill == NSS_PILL_FAILSAFE ? C_INK : C_TEXT;
+    const gfx_color_t ink = pill == NSS_PILL_SAFE ? C_TEXT : C_INK;
     const int word = pill == NSS_PILL_ARMED ? NSS_T_ARMED
                      : pill == NSS_PILL_FAILSAFE ? NSS_T_FAILSAFE : NSS_T_SAFE;
     gfx_fill_round_rect(c, NSS_PILL_X, NSS_PILL_Y, NSS_PILL_W, NSS_PILL_H, 3, face);
@@ -225,9 +226,18 @@ static void strip_texts(const nss_model_t *m, strip_t *s)
     (void)nss_fmt_a(m->top_ma, s->amps, sizeof s->amps);
 }
 
+/** @brief The bolt of what is on, 7 x 11px, red.  @param c The canvas.
+ *  @param x Its center.  @param y Its center. */
+static void bolt(gfx_canvas_t *c, int x, int y)
+{
+    gfx_fill_trapezoid(c, y - 5, 6, x, x + 3, x - 3, x, C_RED);
+    gfx_fill_rect(c, x - 3, y, 7, 1, C_RED);
+    gfx_fill_trapezoid(c, y + 1, 5, x, x + 3, x - 2, x - 1, C_RED);
+}
+
 /** @brief A button's look. */
 typedef enum {
-    BTN_ON = 0,  /**< an ON: a 2s hold, amber */
+    BTN_ON = 0,  /**< an ON: a 2s hold, green */
     BTN_ON_DIM,  /**< an ON the node will refuse: grey */
     BTN_OFF,     /**< an OFF on the press: red */
     BTN_NONE,    /**< no action: grey on the card */
@@ -242,8 +252,8 @@ static void draw_button(gfx_canvas_t *c, gfx_rect_t r, const char *t, int look,
                         uint16_t pm)
 {
     const gfx_color_t face = look == BTN_OFF ? C_RED : C_CARD;
-    const gfx_color_t edge = look == BTN_OFF ? C_RED : look == BTN_ON ? C_AMBER : C_EDGE;
-    const gfx_color_t ink = look == BTN_OFF ? C_TEXT : look == BTN_ON ? C_AMBER : C_DIM;
+    const gfx_color_t edge = look == BTN_OFF ? C_RED : look == BTN_ON ? C_GREEN : C_EDGE;
+    const gfx_color_t ink = look == BTN_OFF ? C_INK : look == BTN_ON ? C_GREEN : C_DIM;
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 4, face);
     gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 4, edge);
     const int room = r.w - 6;
@@ -277,7 +287,7 @@ static void draw_button(gfx_canvas_t *c, gfx_rect_t r, const char *t, int look,
     }
     if (pm > 0u) {
         gfx_fill_rect(c, r.x + 2, r.y + r.h - 4, (int)((uint32_t)(r.w - 4) * pm / 1000u), 3,
-                      C_AMBER);
+                      C_GREEN);
     }
 }
 
@@ -404,9 +414,14 @@ static void draw_graph(gfx_canvas_t *c, const nss_model_t *m, const nss_trace_t 
     int look;
     const char *bt = rail_button(m, &look);
     draw_button(c, nss_rail_rect(false), bt, look, button_pm(m, NSS_HOLD_RAIL));
-    static const gfx_color_t k_col[] = { C_DIM, C_AMBER, C_GREEN, C_RED };
+    static const gfx_color_t k_col[] = { C_DIM, C_AMBER, C_RED, C_RED };
     const int ax = text_r(c, g.x + g.w - 4, g.y + 3, st.amps, &gfx_font_6x12, C_TEXT);
-    gfx_text_in(c, gfx_rect_make(NSS_STRIP_X, g.y + 2, ax - 4 - NSS_STRIP_X, 12), st.state,
+    const int in = m->rail == 2u ? BOLT_W : 0;
+    if (in != 0) {
+        bolt(c, NSS_STRIP_X + 3, g.y + 8);
+    }
+    gfx_text_in(c, gfx_rect_make(NSS_STRIP_X + in, g.y + 2, ax - 4 - NSS_STRIP_X - in, 12),
+                st.state,
                 &gfx_font_6x12, k_col[m->rail <= 3u ? m->rail : 0u], 1, GFX_ALIGN_LEFT);
     gfx_text_in(c, gfx_rect_make(NSS_STRIP_X, g.y + 14, g.x + g.w - 4 - NSS_STRIP_X, 12),
                 st.why, &gfx_font_6x12, st.why_red ? C_RED : m->rail_why[0] != '\0' ? C_AMBER
@@ -683,7 +698,11 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
     y += NSS_CV_PITCH;
     cell(c, x0, y, nss_text(NSS_T_VOLTAGE, L), volt, C_TEXT);
     cell(c, x1, y, nss_text(NSS_T_PORT, L),
-         nss_text(ch->pwr_off ? NSS_T_OFF : NSS_T_ON, L), ch->pwr_off ? C_AMBER : C_GREEN);
+         nss_text(ch->pwr_off ? NSS_T_OFF : NSS_T_ON, L), ch->pwr_off ? C_AMBER : C_RED);
+    if (!ch->pwr_off) {
+        bolt(c, x1 + gfx_text_width(&gfx_font_10x20, nss_text(NSS_T_ON, L), 1) + BOLT_W,
+             y + 23);
+    }
     int look;
     const char *bt = rail_button(m, &look);
     if (look == BTN_ON || look == BTN_ON_DIM) {
@@ -767,13 +786,13 @@ static void draw_ask(gfx_canvas_t *c, const nss_model_t *m)
     const gfx_rect_t b = nss_ask_hold_rect();
     const uint16_t pm = m->hold_on == NSS_HOLD_ASK ? m->hold_pm : 0u;
     gfx_fill_round_rect(c, b.x, b.y, b.w, b.h, 6, C_BG);
-    gfx_draw_round_rect(c, b.x, b.y, b.w, b.h, 6, C_AMBER);
+    gfx_draw_round_rect(c, b.x, b.y, b.w, b.h, 6, C_GREEN);
     gfx_text_in(c, gfx_rect_make(b.x, b.y, b.w, b.h - 6),
                 nss_text(acc ? NSS_T_ACC_HOLD : NSS_T_ASK_HOLD, L),
-                &gfx_font_8x16, C_AMBER, 1, GFX_ALIGN_CENTER);
+                &gfx_font_8x16, C_GREEN, 1, GFX_ALIGN_CENTER);
     if (pm > 0u) {
         gfx_fill_rect(c, b.x + 3, b.y + b.h - 7, (int)((uint32_t)(b.w - 6) * pm / 1000u), 4,
-                      C_AMBER);
+                      C_GREEN);
     }
     char foot[40];
     (void)snprintf(foot, sizeof foot, "%s  %us", nss_text(NSS_T_ASK_CANCEL, L),
@@ -833,15 +852,20 @@ static void draw_run(gfx_canvas_t *c, const nss_model_t *m)
     static const uint8_t k_out[] = { NSS_T_OUT_OFF, NSS_T_R_STARTING, NSS_T_R_ON,
                                      NSS_T_OUT_ON, NSS_T_OUT_ALL };
     const uint8_t out = m->run_out <= (uint8_t)NSS_OUT_ALL ? m->run_out : 0u;
-    const bool on = out != (uint8_t)NSS_OUT_OFF;
     char v[12] = "";
     if (out >= (uint8_t)NSS_OUT_RAIL && m->rail_mv_ok) {
         v[0] = ' ';
         (void)nss_fmt_v(m->rail_mv, v + 1, sizeof v - 1u);
     }
     (void)snprintf(t, sizeof t, "%s%s", nss_text(k_out[out], L), v);
+    /* On is red with the bolt, a start under way amber. */
+    const bool on = out >= (uint8_t)NSS_OUT_RAIL;
     gfx_text_in(c, gfx_rect_make(r.x, r.y + 60, r.w, 20), t, &gfx_font_8x16,
-                on ? C_AMBER : C_DIM, 1, GFX_ALIGN_CENTER);
+                on ? C_RED : out != (uint8_t)NSS_OUT_OFF ? C_AMBER : C_DIM, 1,
+                GFX_ALIGN_CENTER);
+    if (on) {
+        bolt(c, r.x + (r.w - gfx_text_width(&gfx_font_8x16, t, 1)) / 2 - BOLT_W, r.y + 70);
+    }
     draw_button(c, nss_ask_hold_rect(), nss_text(NSS_T_STOP, L), BTN_OFF, 0u);
 }
 

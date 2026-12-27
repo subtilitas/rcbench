@@ -342,8 +342,85 @@ TEST_CASE(the_band_names_the_paired_panel_on_every_page)
     }
 }
 
+/**
+ * @brief The pixels of a colour in a box, the model drawn whole.
+ * @param m The model.  @param t The traces.  @param r The box.
+ * @param col The colour.
+ * @return How many.
+ */
+static unsigned count(const nss_model_t *m, const nss_trace_t *t, gfx_rect_t r,
+                      gfx_color_t col)
+{
+    gfx_canvas_t c;
+    nss_view_t d;
+    gfx_canvas_init(&c, s_fb, NSS_W, NSS_H, 0);
+    nss_view_init(&d);
+    CHECK(nss_render(&d, &c, m, t) > 0);
+    unsigned n = 0u;
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            n += s_fb[y * NSS_W + x] == col ? 1u : 0u;
+        }
+    }
+    return n;
+}
+
+/* Point 8 of the look: what is on is red behind a bolt, on the strip, in the
+ * channel view and on the RUN page; a key that switches on is green. */
+TEST_CASE(what_is_on_is_red_with_a_bolt_and_an_on_key_green)
+{
+    const gfx_color_t red = GFX_RGB(255, 45, 85);
+    const gfx_color_t green = GFX_RGB(25, 230, 140);
+    const gfx_color_t amber = GFX_RGB(255, 200, 61);
+    static node_srv_view_t v;
+    nss_trace_t t;
+    nss_trace_init(&t);
+    board3(&v, 6u);
+    nss_model_t m = { .view = -1 };
+    nss_build(&m, &v, &t, RCNODE_LANG_EN);
+    m.on_ok = true;
+    const gfx_rect_t strip = gfx_rect_make(NSS_STRIP_X, NSS_GY + 2, 120, 12);
+    const gfx_rect_t bolt = gfx_rect_make(NSS_STRIP_X, NSS_GY + 3, 7, 11);
+    m.rail = 0u;
+    CHECK_EQ(count(&m, &t, strip, red), 0u);
+    CHECK(count(&m, &t, nss_rail_rect(false), green) > 0u);
+    CHECK_EQ(count(&m, &t, nss_rail_rect(false), amber), 0u);
+    m.hold_on = NSS_HOLD_RAIL;                       /* the hold's bar too */
+    m.hold_pm = 500u;
+    CHECK(count(&m, &t, nss_rail_rect(false), green) > 100u);
+    CHECK_EQ(count(&m, &t, nss_rail_rect(false), amber), 0u);
+    m.hold_on = NSS_HOLD_NONE;
+    m.rail = 1u;                                     /* starting: no bolt */
+    CHECK(count(&m, &t, strip, amber) > 0u);
+    m.rail = 2u;
+    CHECK(count(&m, &t, strip, red) > 0u);
+    CHECK(count(&m, &t, bolt, red) > 20u);
+    CHECK_EQ(count(&m, &t, strip, green), 0u);
+    /* The channel view: PORT POWER, right of its last row. */
+    const gfx_rect_t port = gfx_rect_make(164, NSS_CV_ROW_Y + 3 * NSS_CV_PITCH + 13, 60, 20);
+    m.view = (int8_t)m.ch[0].k;
+    m.ch[0].pwr_off = false;
+    const unsigned word = count(&m, &t, port, red);
+    CHECK(word > 60u);                               /* ON and its bolt */
+    CHECK_EQ(count(&m, &t, port, green), 0u);
+    m.ch[0].pwr_off = true;
+    CHECK_EQ(count(&m, &t, port, red), 0u);
+    CHECK(count(&m, &t, port, amber) > 0u);
+    /* The RUN page: red from the rail on, amber while it starts. */
+    const gfx_rect_t line = gfx_rect_make(NSS_GX + 2, NSS_GY + 60, NSS_GW - 4, 20);
+    m.view = -1;
+    m.run_port = 3u;
+    m.run_out = (uint8_t)NSS_OUT_STARTING;
+    CHECK_EQ(count(&m, &t, line, red), 0u);
+    CHECK(count(&m, &t, line, amber) > 0u);
+    m.run_out = (uint8_t)NSS_OUT_RAIL;
+    CHECK(count(&m, &t, line, red) > 0u);
+    CHECK_EQ(count(&m, &t, line, amber), 0u);
+}
+
 int main(void)
 {
+    RUN(what_is_on_is_red_with_a_bolt_and_an_on_key_green);
     RUN(the_run_page_says_what_has_power);
     RUN(the_run_page_stays_between_two_ports_with_its_stop);
     RUN(the_overview_says_that_a_panel_may_start_by_itself);
