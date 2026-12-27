@@ -169,14 +169,14 @@ static void command(rio_t *r, rio_prog_in_t *in, rio_esc_in_t *ein, bool run)
         break;
     case RPROG_ESC:
         if (s_msg.busy) {
-            rio_esc_busy(&s_re, false, s_msg.u.e.id);
+            rio_esc_busy(&s_re, false, s_msg.u.e.h.id);
         } else {
             rio_esc_esc_cmd(&s_re, r, ein, &s_msg.u.e);
         }
         break;
     case RPROG_YGE:
         if (s_msg.busy) {
-            rio_esc_busy(&s_re, true, s_msg.u.y.id);
+            rio_esc_busy(&s_re, true, s_msg.u.y.h.id);
         } else {
             rio_esc_yge_cmd(&s_re, r, ein, &s_msg.u.y);
         }
