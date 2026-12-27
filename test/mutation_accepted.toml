@@ -90,13 +90,6 @@ changes = ["> -> >="]
 reason = "An equal window is written over itself."
 
 [[accepted]]
-path = "shared/safety/include/bench_pair.h"
-in = ""
-line = "#define PAIR_SRV_STALE_MS 500u"
-changes = ["500u -> 499u", "500u -> 501u"]
-reason = "No code reads the name: srv_node_link() judges the frame's age by SRV_STALE_MS."
-
-[[accepted]]
 path = "shared/safety/include/boot_diag.h"
 in = ""
 line = "#define BOOT_DIAG_TEXT_MAX 112u"
@@ -275,13 +268,6 @@ reason = "An equal number is written over itself."
 
 [[accepted]]
 path = "shared/safety/stop_latch.c"
-in = "ask"
-line = "l->read_any = true;"
-changes = ["drop"]
-reason = "Nothing reads read_any."
-
-[[accepted]]
-path = "shared/safety/stop_latch.c"
 in = "follow"
 line = "back = back || l->state != STOP_LATCH_LATCHED;"
 changes = [
@@ -290,13 +276,6 @@ changes = [
     "STOP_LATCH_LATCHED -> (STOP_LATCH_LATCHED - 1)",
 ]
 reason = "A read lands here with the machine past LATCHED. The STOP latches it whatever is returned, and the next hold reads anew."
-
-[[accepted]]
-path = "shared/safety/stop_latch.c"
-in = "take_hold"
-line = "l->read_any = false;"
-changes = ["drop"]
-reason = "Nothing reads read_any."
 
 [[accepted]]
 path = "shared/safety/stop_latch.c"
