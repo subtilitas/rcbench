@@ -938,7 +938,8 @@ protocol is transmitted. ESCs with BLHeli_32 firmware are not supported:
 ### Balancing measurement
 
 The screen and the placement guides are built. The balance node's firmware is built
-(`firmware/node`, `node_bal.c`); no node has run on hardware.
+(`firmware/node`, `node_bal.c`). A beta bench has balanced with it; no figures of the
+run are recorded.
 
 Built and host-tested: the panel's side of the balance node. Its client on the Bluetooth
 LE hub (`shared/ui/wireless/bal_ctl.c`, `test_bal_ctl`, against a scripted host stack and node):
@@ -954,8 +955,8 @@ a model of the frame and `blec` glue to the controller and a node: a bind or a s
 controller refuses says why on the band, a scan tapped while one runs too, and a settings
 post read before the frame kept a bind leaves the bind and the address SETUP keeps),
 BALANCE's readings and MOTOR & ESC's BALANCE tab
-(`test_motor_balance`). The panel firmware runs it in the `blec` task (`panel_bal.c`); not
-run on hardware.
+(`test_motor_balance`). The panel firmware runs it in the `blec` task (`panel_bal.c`),
+and a beta bench has run it with the node.
 
 Built and host-tested (`shared/vibe/`, `test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`,
 `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`; `shared/sense/adxl345.c`, `test_adxl345`):
@@ -3566,7 +3567,7 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_scanner_codes`](test/host/test_scanner_codes.c): The stored setup code (`scanner_codes.h`) read as a QR code of version 1: the 3 finder patterns, the timing patterns, the dark module, and both copies of the format bits equal and a valid BCH code word. `tools/gen_scanner_codes.py` checks the same and the Reed-Solomon code words; this holds the C table the panel draws.
 - [`test_scanner_pane`](test/host/test_scanner_pane.c): SETUP > SENSORS > SCANNER (`scanner_pane.h`) and SETUP CODE (`scanner_code.h`): the rows ON and OFF, TEST's 30s window, TEST during a run, Last scan and Taken as, ACTIVE SERVO's NONE inside and outside a run, Check again, the entry's state word, the factory reset's 2s hold, and the code drawn dark on white.
 - [`test_screen_dim`](test/host/test_screen_dim.c): Dim after (`screen_dim.h`): the backlight dims after the minutes without a touch on an idle bench and never on a busy one; a touch wakes it; the press that wakes it reaches no screen, except a press on STOP, which stops the bench. The rule alone, and in front of the router as the panel's render loop puts it.
-- [`test_screen_table`](test/host/test_screen_table.c): What each screen says of itself in its table (`ui_screen_t`), read through the router: its picture drawn anew when the router asks, where its home tag leads, whether it opens under the logic analyser image, and that a press ends with the screen it began on.
+- [`test_screen_table`](test/host/test_screen_table.c): What each screen says of itself in its table (`ui_screen_t`), read through the router: its picture drawn anew when the router asks, where its home tag leads, whether it opens under the logic analyser image, that every screen but the menu has a table of its own, and that a press ends with the screen it began on.
 - [`test_self_goto`](test/host/test_self_goto.c): The screens the panel opens by itself, and a contact on the glass (`ui_router_goto_self()`).
 - [`test_sense_clip_alert`](test/host/test_sense_clip_alert.c): SETUP > SENSORS > Range warnings (`SET_SENSE_CLIP`): the setting's default, key and stored copy, and what it does to the link's range- limit events.
 - [`test_sense_i228_setup`](test/host/test_sense_i228_setup.c): The INA228's shunt and maximum from SETUP to the page: the rule the rows name against the driver's for every shunt the page takes, a value edited with the INA3221 parts on `SENSE_MAP` reaching the real page, and what the operator reads when the page refuses it.

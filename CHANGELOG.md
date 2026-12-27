@@ -23,6 +23,11 @@ history is in git.
   CMake lines for another project. `check_protocols.py` checks the three.
 - Developers: `tools/check_same_text.py` holds the set-up text that the pin drivers of KST, Hitec, the ESC signal wire and
   OpenYGE share to one text.
+- A first pairing of the servo node and the servo node(9x) works without the documents. The guide of the SERVO NODE entry
+  on WIRELESS and the help line of `Pair node` name the steps in order: restart the node, tap `MENU` within the
+  splash's 10s, tap `BOND >`, hold `PAIR`, then hold `Pair node` within the node's 30s window. The note `PAIRING
+  FAILED` names the 10s. The same steps stand in the wiki pages of both nodes, in WIRELESS' help and, as a problem
+  with its cause and steps, in the list of problems.
 - Licences: the DShot output's PIO program is named as the pico-examples' ws2812 (BSD-3-Clause, Raspberry Pi), in SETUP >
   ABOUT, NOTICE, [Licenses](docs/Licenses.md) and the file itself. It stood under the project's MIT line alone.
 - YGE ESCs: when the card saved the backup after its write was given up, by ABORT, a stop or the card's 10s, the note

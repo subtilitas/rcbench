@@ -3026,8 +3026,8 @@ UI_TEXT(HG_SET_ENTRY_ANG, 0,
     "The angle node, a control surface's angle from its accelerometer over Bluetooth LE. A tap shows its rows on the right.",
     "Das Winkelmodul, Ruderwinkel aus seinem Beschleunigungssensor über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
 UI_TEXT(HG_SET_ENTRY_SRV, 0,
-    "The servo node, a display board beside its own IOmcu, over Bluetooth LE. A tap shows its rows on the right.",
-    "Das Servo Modul, eine Anzeigeplatine neben ihrem eigenen IOmcu, über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
+    "First pairing on the node: restart, MENU in 10s, BOND, hold PAIR 2s. Then hold Pair node here.",
+    "Erstes Koppeln am Modul: Neustart, MENÜ in 10s, BOND, KOPPELN 2s halten. Dann hier Modul koppeln halten.")
 UI_TEXT(HG_SET_ENTRY_PRINTER, 0,
     "The label printer, a Supvan T50M Pro over Bluetooth LE. A tap shows its rows on the right.",
     "Der Etikettendrucker, ein Supvan T50M Pro über Bluetooth LE. Tippen zeigt rechts seine Zeilen.")
@@ -6029,7 +6029,7 @@ UI_TEXT(PB_NODE_TAKEN, 94,
     "EIN ANDERES PANEL ODER TELEFON HAT DAS SERVO MODUL: ERST DORT TRENNEN")
 UI_TEXT(PB_NODE_BOND, 94,
     "SERVO NODE NOT PAIRED. ON IT: RESTART, MENU, BOND, HOLD PAIR. HERE: HOLD Pair node ON WIRELESS",
-    "SERVO MODUL NICHT GEKOPPELT. STARTE ES NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln")
+    "SERVO MODUL NICHT GEKOPPELT. STARTE MODUL NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln")
 UI_TEXT(PB_NODE_CARD, 0,
     "HOLD ON THE NODE TOO: first here, then 2s there.",
     "AUCH AM MODUL HALTEN: erst hier, dann dort 2s.")
@@ -19910,8 +19910,8 @@ UI_TEXT(SNODE_ROW_SAME, 31,
     "Same number",
     "Gleiche Zahl")
 UI_TEXT(SNODE_ROW_PAIR_HELP, 43,
-    "On node: restart, MENU, BOND, hold PAIR",
-    "Modul: Neustart, MENÜ, BOND, KOPPELN halten")
+    "Restart node, MENU in 10s, BOND, hold PAIR",
+    "Neustart, MENÜ in 10s, BOND, KOPPELN halten")
 UI_TEXT(SNODE_PAIR_HOLD, 18,
     "HOLD 2s: PAIR",
     "2s HALTEN: KOPPELN")
@@ -19955,8 +19955,8 @@ UI_TEXT(SNODE_BOND_ALERT_OK, 94,
     "SERVO NODE BONDED",
     "SERVO MODUL BONDED")
 UI_TEXT(SNODE_BOND_ALERT_FAIL, 94,
-    "PAIRING FAILED. ON THE NODE: RESTART, MENU, BOND, HOLD PAIR. THEN HOLD Pair node AGAIN",
-    "KOPPELN GESCHEITERT. STARTE DAS MODUL NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln")
+    "PAIRING FAILED. ON THE NODE: RESTART, MENU IN 10s, BOND, HOLD PAIR. THEN HOLD Pair node AGAIN",
+    "KOPPELN GESCHEITERT. STARTE MODUL NEU: MENÜ IN 10s, BOND, KOPPELN HALTEN. DANN Modul koppeln")
 UI_TEXT(SNODE_BOND_ALERT_LOST, 94,
     "THE SERVO NODE REFUSED THE PANEL'S KEY: PAIR AGAIN",
     "SERVO MODUL LEHNT DEN SCHLÜSSEL DES PANELS AB: KOPPLE ES NEU")

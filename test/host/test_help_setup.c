@@ -11,6 +11,7 @@
  * - the_keypad_leaves_no_page
  * - the_list_draws_nothing_under_the_dock
  * - the_imu_entry_says_the_panel_reads_it
+ * - the_servo_entry_names_the_four_steps_of_a_first_pairing
  *
  * SPDX-License-Identifier: MIT
  */
@@ -94,6 +95,15 @@ static void pose_wireless_dial(void)
     wireless_pane_select(WL_ENTRY_DIAL);
 }
 
+/** @brief WIRELESS on top, the servo node selected and on. */
+static void pose_wireless_srv(void)
+{
+    pose_hub();
+    settings_set(SET_SNODE_EN, 1.0f);
+    open_cat(SET_CAT_WIRELESS);
+    wireless_pane_select(WL_ENTRY_SRV);
+}
+
 TEST_CASE(every_page_of_setup_fits)
 {
     for (int b = 0; b < 2; ++b) {
@@ -109,7 +119,10 @@ TEST_CASE(every_page_of_setup_fits)
                                    "wireless imu"), 2);
         CHECK_EQ(check_every_state(settings_screen(), pose_wireless_dial,
                                    "wireless dial"), 2);
+        CHECK_EQ(check_every_state(settings_screen(), pose_wireless_srv,
+                                   "wireless servo node"), 2);
         settings_set(SET_DIAL_EN, 0.0f);
+        settings_set(SET_SNODE_EN, 0.0f);
     }
     s_board = (uint16_t)OUTBIND_BOARD_UNKNOWN;
     ui_board_set(s_board);
@@ -298,6 +311,34 @@ TEST_CASE(the_list_draws_nothing_under_the_dock)
     }
 }
 
+/* A first pairing works without the documents: the entry's guide and the
+ * pairing row's help line name 10s and the node's words in order, in both
+ * languages: MENU, then BOND, then PAIR. */
+TEST_CASE(the_servo_entry_names_the_four_steps_of_a_first_pairing)
+{
+    static const char *const k_en[] = { "MENU", "BOND", "PAIR" };
+    static const char *const k_de[] = { "MENÜ", "BOND", "KOPPELN" };
+    static const ui_text_id_t k_text[] = { TX_HG_SET_ENTRY_SRV,
+                                           TX_SNODE_ROW_PAIR_HELP };
+    for (int l = 0; l < (int)UI_LANG_COUNT; ++l) {
+        const char *const *w = (l == (int)UI_LANG_DE) ? k_de : k_en;
+        for (size_t t = 0; t < sizeof(k_text) / sizeof(k_text[0]); ++t) {
+            const char *s = ui_tr_in((ui_lang_t)l, k_text[t]);
+            CHECK(strstr(s, "10s") != NULL);
+            const char *at = s;
+            for (int i = 0; i < 3; ++i) {
+                const char *hit = strstr(at, w[i]);
+                if (hit == NULL) {
+                    T_FAIL("language %d text %d: no %s after the step before",
+                           l, (int)t, w[i]);
+                    break;
+                }
+                at = hit;
+            }
+        }
+    }
+}
+
 int main(void)
 {
     RUN(every_page_of_setup_fits);
@@ -306,5 +347,6 @@ int main(void)
     RUN(the_keypad_leaves_no_page);
     RUN(the_list_draws_nothing_under_the_dock);
     RUN(the_imu_entry_says_the_panel_reads_it);
+    RUN(the_servo_entry_names_the_four_steps_of_a_first_pairing);
     return test_summary("help_setup");
 }

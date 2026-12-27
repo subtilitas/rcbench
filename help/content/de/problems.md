@@ -1098,7 +1098,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `DIE FIRMWARE DES SERVO MODULS IST ZU ALT: AKTUALISIERE SIE` | Die Firmware des Moduls ist älter, als die Serie braucht. |
 | `SERVO MODUL NICHT VERBUNDEN: SCHALTE ES EIN` | Die Verbindung des Moduls ist nicht frisch. |
 | `EIN ANDERES PANEL ODER TELEFON HAT DAS SERVO MODUL: ERST DORT TRENNEN` | Die Verbindung des Moduls hält ein anderes Panel oder ein Telefon. |
-| `SERVO MODUL NICHT GEKOPPELT. STARTE ES NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln` | Das Modul ist verbunden und nicht gekoppelt. |
+| `SERVO MODUL NICHT GEKOPPELT. STARTE MODUL NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln` | Das Modul ist verbunden und nicht gekoppelt. |
 | `KEINE SD-KARTE: DAS LETZTE ERGEBNIS IST NICHT GESPEICHERT. LEGE EINE EIN` | Es steckt keine Karte, während das letzte Ergebnis ansteht. |
 | `DAS LETZTE ERGEBNIS IST NICHT GESPEICHERT: SPEICHERE ES UNTEN` | Das Speichern des letzten Ergebnisses scheiterte. |
 | `DAS LETZTE ERGEBNIS IST NICHT AUF DER KARTE` | Der Titel der Frage, wenn du das Modell mit einem Ergebnis verlässt, das nicht auf der Karte ist. Darunter steht: `Es bleibt mit dem Modell im Panel, bis du das Modell speicherst oder die Änderungen verwirfst. Ein Neustart verliert es.` |
@@ -1604,6 +1604,21 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 4. Schließe die Versorgung des Moduls wieder an und warte, bis SETUP > WIRELESS seine Verbindung zeigt.
 
 **Mehr:** [Ein AUS, das das Modul nicht annimmt](https://github.com/subtilitas/rcbench/wiki/Nodes-servo-de#ein-aus-das-das-modul-nicht-annimmt)
+
+### `KOPPELN GESCHEITERT. STARTE MODUL NEU: MENÜ IN 10s, BOND, KOPPELN HALTEN. DANN Modul koppeln`
+
+**Was du siehst:** Diese Zeile im Band, und `FEHLGESCHLAGEN` 3s lang in der Zeile Bond auf SETUP > WIRELESS > SERVO MODUL.
+
+**Warum:** Das Koppeln endete nicht innerhalb von 30s mit einer bestätigten Zahl. Meist ist das Koppelfenster des Moduls zu. Es öffnet 30s lang nach 2s Halten von `KOPPELN`, und `KOPPELN` erreicht man nur über `MENÜ`, das nach dem Einschalten oder einem Neustart 10s lang erscheint. Weitere Ursachen: Die Zahl wurde nicht innerhalb von 30s auf beiden Bildschirmen bestätigt, `NEIN` oder `Nicht die gleiche Zahl` wurde gedrückt, oder die Verbindung endete.
+
+**Was du tust:**
+
+1. Starte das Modul neu: Schalte seine Versorgung aus und ein.
+2. Tippe innerhalb von 10s auf `MENÜ` im Startbildschirm, dann auf `BOND >`.
+3. Halte `KOPPELN` 2s lang. Das Fenster ist 30s offen.
+4. Halte innerhalb der 30s `Modul koppeln` 2s lang auf SETUP > WIRELESS > SERVO MODUL. Vergleiche die Zahl auf beiden Bildschirmen und halte `GLEICHE ZAHL` am Modul und `Gleiche Zahl` am Panel 2s lang.
+
+**Mehr:** [Bonding](https://github.com/subtilitas/rcbench/wiki/Nodes-servo-de#bonding)
 
 ### `KEINE FIRMWARE` beim Leistungsmodul auf UPDATES
 
