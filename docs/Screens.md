@@ -9118,7 +9118,9 @@ and its update restarts the panel. Only the current step has a control
 CHECK FOR UPDATES is 460 x 56px at body y 16 on the left. Under it the six
 step rows, 460 x 48px from body y 88, 56px apart: a 48 x 48px number box,
 the step's name, the version its target runs and the step's tag,
-right-aligned, in the 10 x 20px face. The rows take no press. The card on
+right-aligned, in the 10 x 20px face. The rows take no press. A bound servo node
+or angle node adds a row under the six
+([The servo node and the angle node](#the-servo-node-and-the-angle-node)). The card on
 the right, 532px wide from body y 16 to 436, shows the current step; its
 text runs in lines of 41 characters of the 12 x 24px face, 28px apart. The
 current step's control, 500 x 64px, stands at body y 292, SKIP THIS STEP,
@@ -9299,6 +9301,29 @@ SKIPPED STEPS stands under them while a step is skipped. CHECK FOR
 UPDATES is drawn in the accent colour.
 
 ![The last card with the Dial skipped](img/updates-done.png)
+
+### The servo node and the angle node
+
+UPDATES does not update the servo node or the angle node. Each node that is
+bound has a row under the six steps that says how it is updated: by USB
+(Universal Serial Bus), with the web flasher. The update of the servo node
+over Bluetooth LE is not offered. A node is bound once SETUP > WIRELESS keeps
+its address, with its switch ON or OFF; a node that is not bound has no row.
+
+The row has a 36 or 42px box that reads `USB`, the node's name, the version
+the node reported, the tag `BY USB` at the right and under the name, in the 6 x
+12px face, the address `Web flasher: subtilitas.github.io/rcbench/flash/`.
+The name is `SERVO NODE`, or `SERVO NODE(9x)` once the node's INFO names that
+board, and `ANGLE NODE`. The version is the node's firmware as `MAJOR.MINOR.PATCH`
+while the node is linked and has sent its status, else `-`. The row is
+information: it takes no press and has no control, and it is no step, so it
+never becomes current and blocks nothing.
+
+With one bound node the seven rows stand 50px apart and are 42px tall; with
+two, the eight rows stand 44px apart and are 36px tall; the last row ends over
+the footer. With none, the six rows keep 56px and 48px.
+
+![UPDATES with a servo node(9x) and an angle node bound](img/updates-usb.png)
 
 ### After a restart
 

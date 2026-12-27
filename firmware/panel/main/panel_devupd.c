@@ -47,11 +47,15 @@
 #include "panel_print.h"
 #include "panel_snap.h"
 #include "panel_update.h"
+#include "settings.h"
+#include "srvn_screen.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "upd_dev.h"
 #include "upd_screen.h"
+#include "upd_usb.h"
 #include "upd_wizard.h"
+#include "wireless_ang.h"
 #include "wifi_access.h"
 
 /** @brief The console lines' tag. */
@@ -717,8 +721,32 @@ static const char *fail_text(const end_t *p, char *buf, size_t n)
     }
 }
 
+/**
+ * @brief Hand UPDATES the rows of the servo node and the angle node: a node
+ *        is bound once SETUP > WIRELESS keeps its address, and reports a
+ *        version while it is linked.
+ */
+static void usb_rows(void)
+{
+    const srv_view_t *sv = srvn_screen_view();
+    const ang_view_t *av = wireless_ang_view();
+    const upd_usb_view_t s = {
+        .bound = settings_text(SET_TEXT_SNODE_ADDR)[0] != '\0',
+        .known = sv->fw_known, .board = sv->info_board,
+        .running = { sv->fw[0], sv->fw[1], sv->fw[2], 0u },
+    };
+    const upd_usb_view_t a = {
+        .bound = settings_text(SET_TEXT_ANODE_ADDR)[0] != '\0',
+        .known = av->bat_known,
+        .running = { av->fw[0], av->fw[1], av->fw[2], 0u },
+    };
+    upd_usb_set(UPD_USB_SERVO, &s);
+    upd_usb_set(UPD_USB_ANGLE, &a);
+}
+
 void devupd_service(bool armed)
 {
+    usb_rows();
     pub_t p;
     taskENTER_CRITICAL(&s_mux);
     p = s_pub;

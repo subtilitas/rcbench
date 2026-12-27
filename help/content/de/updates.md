@@ -70,6 +70,14 @@ Ist kein Schritt mehr übrig, nennt die Karte die Schritte, die nicht verbunden,
 
 ![Die letzte Karte mit übersprungenem Dial](view:updates-done)
 
+## Das Servo Modul und das Winkelmodul
+
+UPDATES aktualisiert das Servo Modul und das Winkelmodul nicht. Jedes gebundene Modul hat unter den sechs Schritten eine Zeile, die sagt, wie es aktualisiert wird: per USB (Universal Serial Bus), mit dem [Web-Flasher](https://subtilitas.github.io/rcbench/flash/). Das Update des Servo Moduls über Bluetooth LE wird nicht angeboten. Ein Modul ist gebunden, sobald [Setup](setup.md) > WIRELESS seine Adresse hält, bei Schalter EIN oder AUS; ein Modul, das nicht gebunden ist, hat keine Zeile.
+
+Die Zeile zeigt den Namen des Moduls, `SERVO MODUL`, `SERVO MODUL(9x)`, sobald das INFO des Moduls diese Platine nennt, oder `WINKELMODUL`, die Version, die das Modul gemeldet hat, als `MAJOR.MINOR.PATCH`, solange es verbunden ist und seinen Status gesendet hat, sonst `-`, rechts das Etikett `PER USB` und unter dem Namen die Adresse `Web-Flasher: subtilitas.github.io/rcbench/flash/`. Die Zeile ist eine Information: Sie nimmt keinen Druck an und hat kein Bedienelement, sie ist kein Schritt, wird also nie aktuell und sperrt nichts. Bei einem gebundenen Modul stehen die Zeilen 50px auseinander, bei zwei 44px; ohne Modul behalten die sechs Zeilen 56px.
+
+![UPDATES mit gebundenem Servo Modul(9x) und Winkelmodul](view:updates-usb)
+
 ## Optionen
 
 ![Die OPTIONEN von UPDATES](view:updates-settings)

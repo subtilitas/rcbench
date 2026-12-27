@@ -60,6 +60,12 @@ history is in git.
   its three states of a lost link, the firmware that does not fit, the restart of the IOmcu by its watchdog, a latched
   STOP and a reset that fails, a stalled screen, a touchscreen that does not answer, the restart of the panel, an update
   that blocks ARM, a programmer that holds a port, the card's messages in a run, and the AS5600's four lines.
+- UPDATES shows a row for each bound servo node and angle node under the six steps: the node's name (`SERVO NODE`,
+  `SERVO NODE(9x)` once its INFO names that board, `ANGLE NODE`), the version it reported while linked or `-`, the tag
+  `BY USB` and the address `subtilitas.github.io/rcbench/flash/`. The row is information, no step and no control. With
+  one bound node the rows stand 50px apart, with two 44px; with none they keep 56px. The servo node's update over
+  Bluetooth LE is not offered. The angle node's view carries its firmware version
+  ([Updates](docs/Screens.md#the-servo-node-and-the-angle-node)).
 - Problems and solutions: 35 more problems, 103 in all, in three new sections. "Servo programmers" holds the KST and
   Chaservo programmer, the Hitec programmer and the batch of a plane: refusals of CONNECT, failed and interrupted writes,
   the card, files, hard limits, LEAVE and the IOmcu's answers. "ESC programming" holds the ESC signal wire, the YGE

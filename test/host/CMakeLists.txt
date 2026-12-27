@@ -1166,6 +1166,7 @@ foreach(suite
     upd_screen
     upd_settings
     upd_single
+    upd_usb
     upd_wiz_view
     upd_wizard
     upd_wizard_map
@@ -2092,8 +2093,8 @@ target_sources(test_plane_batch_end PRIVATE servo_limit_state.c)
 # rectangles through upd_wiz_view.h, the IOmcu's suites the steps and
 # SINGLE UPDATES' latch through it and upd_single.h; the wireless devices'
 # suite a step's name.
-foreach(suite upd_wiz_view upd_run upd_coproc coproc_update_screen upd_dev
-        cu_carrier)
+foreach(suite upd_wiz_view upd_usb upd_run upd_coproc coproc_update_screen
+        upd_dev cu_carrier)
     target_include_directories(test_${suite} PRIVATE
         ${RCBENCH_UI_PRIVATE})
 endforeach()

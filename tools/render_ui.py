@@ -1205,6 +1205,9 @@ SCREENS = {
     "updates-step-dial-card": ("updates-step-dial-card.png", "updates",
                                "dark"),
     "updates-done": ("updates-done.png", "updates", "dark"),
+    # The servo node and the angle node bound, each with its row: BY USB,
+    # the web flasher's address and the version it reported.
+    "updates-usb": ("updates-usb.png", "updates", "dark"),
     # SINGLE UPDATES' IOmcu section with an IOmcu on another build: the
     # hold that starts the IOmcu's update.
     "updates-coproc": ("updates-coproc.png", "updates", "dark"),
@@ -1922,6 +1925,9 @@ FIT_ONLY = {
     "updates-c6-failed":   (None, "updates", "dark"),
     "updates-c6-noram":    (None, "updates", "dark"),
     "updates-c6-btoff":    (None, "updates", "dark"),
+    # The rows of the bound nodes with no version, and the angle node alone.
+    "updates-usb-silent":  (None, "updates", "dark"),
+    "updates-usb-angle":   (None, "updates", "dark"),
     # UPDATES' steps: every tag and every line of the card.
     "updates-wiz-node":       (None, "updates", "dark"),
     "updates-wiz-node-ask":   (None, "updates", "dark"),
