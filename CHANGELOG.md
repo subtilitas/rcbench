@@ -20,6 +20,9 @@ history is in git.
 - The web flasher names the Waveshare 1.85 board "Rundes Modul" in German, as the configurator does. The inlay creator
   names its elements Leistungsmodul, Winkelmodul, Anzeigemodul and Auswuchtmodul in German in place of Power-Node,
   Angle-Node, Display-Node-Box and Balance-Node-Box ([Interface language](docs/Language.md)).
+- Developers: the list of the host suites in `STATUS.md` is written by `tools/gen_status_suites.py --write` from the
+  `@brief` of each file of `test/host/`, and CI holds it with `--check`. A new suite needs no line in `STATUS.md`. What
+  the hand-written paragraphs of Tests and CI said of single suites is in the briefs and the blocks below them.
 - Developers: `tools/check_file_comments.py --check` fails on a file without an opening comment and on a web export
   without a description: TypeScript and JavaScript of the web apps, C and C++ of `test/host/`, shell scripts, CMake
   files and workflows. The 972 files of `test/host/` open with `@file` and `@brief`. The generators of `viewer/src/gen/`

@@ -188,7 +188,10 @@ A change fails if:
   has no German counterpart, or a link goes nowhere;
 - a page counts "more than N" of what the tree has fewer of; `STATUS.md` names
   a suite CMake does not build; the list of suites in `test/host/CMakeLists.txt`
-  is not one name a line, sorted. Counts that grow with every change are floors
+  is not one name a line, sorted; the list of the host suites in `STATUS.md`
+  differs from the `@brief` of the test files (`python3 tools/gen_status_suites.py
+  --write` rewrites it; after a merge conflict between its marks run it and
+  take its result). Counts that grow with every change are floors
   in the pages; `python3 tools/check_docs.py --figures` prints them;
 - a released section of `CHANGELOG.md` differs from the one at its tag and is
   not pinned in `tools/changelog_changed.txt`, or two unreleased entries have
@@ -728,7 +731,9 @@ sentence, and keep technical vocabulary in English: protocol names, mode names,
 register and field names.
 
 The wiki is the user manual. `STATUS.md` records implemented features,
-open work and settled decisions. `CHANGELOG.md` records version history;
+open work and settled decisions. A host suite needs no line in it: the list of
+the suites is written from the `@brief` of each test file, and what a suite
+holds goes into that brief and the block below it. `CHANGELOG.md` records version history;
 `CHANGELOG-0.9.md` covers versions 0.9.1 and older.
 
 A new entry goes under `Unreleased`. `CHANGELOG.md` merges with `merge=union`

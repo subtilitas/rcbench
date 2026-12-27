@@ -341,6 +341,11 @@ jobs:
       - name: The docs agree with the tree
         run: python3 tools/check_docs.py
 
+      # The list of the host suites in STATUS.md is the @brief of each file
+      # of test/host, written by the tool.
+      - name: The list of host suites in STATUS.md matches the test files
+        run: python3 tools/gen_status_suites.py --check
+
       # What mutation.yml, STATUS.md, CONTRIBUTING.md and docs/Building*.md
       # say of the weekly mutation run (shards, budget, what a week reaches,
       # a floor of the mutants) against the mutants tools/mutate.py makes of
