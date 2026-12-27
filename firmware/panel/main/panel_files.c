@@ -54,13 +54,16 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 
+#include "card_tree.h"
 #include "files_screen.h"
 #include "fm_io.h"
 #include "fm_ops.h"
 #include "fm_req.h"
 #include "log_take.h"
-#include "panel.h"
+#include "panel_files.h"
+#include "panel_log.h"
 #include "panel_prnfetch.h"
+#include "panel_snap.h"
 #include "storage.h"
 #include "text_view.h"
 #include "ui_screen.h"
@@ -570,7 +573,7 @@ static char s_job_run_dir[CARD_RUN_DIR_MAX];
 /** @brief The folder of s_job_marks' test. */
 static char s_job_test_dir[CARD_RUN_DIR_MAX];
 
-/* The control task's snapshot and the logger's open files (panel.h). */
+/* The control task's snapshot and the logger's open files (panel_files.h). */
 void panel_files_bench(fm_bench_t *out, log_marks_t *marks, char *run_dir,
                        char *test_dir)
 {

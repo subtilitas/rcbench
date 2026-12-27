@@ -66,6 +66,32 @@ def candidates(root: pathlib.Path = REPO) -> set[str]:
     return found
 
 
+def parser_files(root: pathlib.Path = REPO) -> list[str]:
+    """List the C files that define a parse-like public function.
+
+    The part of the modules that takes the outside input: a module's other
+    files draw or store what these let through.  tools/coverage.py holds them
+    to a floor of their branches.
+
+    Args:
+        root: The repository root.
+
+    Returns:
+        Repo paths of the C files of every candidate module that define one
+        of the functions its public headers declare, sorted.
+    """
+    out = []
+    for module in sorted(candidates(root) - set(NOT_UNTRUSTED)):
+        names = set()
+        for header in (root / module / "include").rglob("*.h"):
+            names.update(NAME.findall(header.read_text(errors="replace")))
+        for path in (root / module).rglob("*.c"):
+            text = path.read_text(errors="replace")
+            if names & set(NAME.findall(text)):
+                out.append(path.relative_to(root).as_posix())
+    return sorted(out)
+
+
 def table(text: str) -> set[str]:
     """Module paths in the first column of the 'Input parsing' table."""
     m = re.search(r"^## Input parsing\n(.*?)(?=^## |\Z)", text, re.M | re.S)

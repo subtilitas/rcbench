@@ -13,8 +13,12 @@
 # lists, keys and cards on the Waveshare ESP32-S3-Touch-LCD-1.85's round
 # 360 x 360 glass and the Waveshare ESP32-S3-Touch-LCD-1.69's 280 x 240
 # frame with rounded corners, and the finger's gesture on them.
+# dial_batt.c is the battery's share and the K518's supply reading,
+# dk518_input.c is the K518's still touch, dk518_enc.c its encoder decode.
 set(SRCS dial_scene.c dial_draw.c dial_text.c dial_rings.c dial_button.c
-         dk518_boot.c dk518_draw.c nui_frame.c nui_draw.c nui_build.c)
+         dial_batt.c
+         dk518_boot.c dk518_draw.c dk518_input.c dk518_enc.c nui_frame.c
+         nui_draw.c nui_build.c)
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include

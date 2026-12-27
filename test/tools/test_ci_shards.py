@@ -88,7 +88,7 @@ def test_every_folder_with_a_header_is_an_include_path(monkeypatch):
 
     The private headers of a flat module are found beside its files.
     """
-    monkeypatch.setattr(ci_shards, "tracked", lambda: [
+    monkeypatch.setattr(ci_shards, "tracked", lambda **_: [
         "shared/ui/include/u.h", "shared/ui/include/logs/l.h",
         "shared/ui/logs/l_int.h", "shared/ui/logs/l.c", "shared/ui/x_int.h",
         "shared/servo/x_int.h", "shared/servo/x.c",

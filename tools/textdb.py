@@ -38,10 +38,11 @@ import dataclasses
 import functools
 import json
 import re
-import subprocess
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+
+from lib.git import tracked
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLE_PATH = "shared/text/include/ui_text.def"
@@ -868,11 +869,7 @@ def tree_files(root: Path | None = None) -> list[str]:
         The paths git tracks and the new files it does not ignore, from the
         root with "/", sorted.
     """
-    out = subprocess.run(
-        ["git", "ls-files", "-z", "--cached", "--others",
-         "--exclude-standard"], cwd=root or ROOT, check=True,
-        capture_output=True).stdout.decode("utf-8")
-    return sorted({p for p in out.split("\0") if p})
+    return tracked(root=root or ROOT, new=True)
 
 
 def reader_of(path: str):

@@ -15,8 +15,11 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 
+#include "card_tree.h"
 #include "log_name.h"
+#include "log_take.h"
 #include "panel.h"
+#include "panel_log.h"
 #include "srv_log.h"
 #include "srvn_screen.h"
 #include "storage.h"

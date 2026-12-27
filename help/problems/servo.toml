@@ -1,0 +1,370 @@
+# The problems of the section "servo" (see index.toml). tools/problems.py
+# writes the pages from them; the schema is in index.toml.
+
+[[problem]]
+id = "j2-servo-no-move"
+where = ["servo"]
+
+[problem.en]
+title = "A servo on J2 of the rbmod carrier does not move"
+see = "the servo on J2 stands still while SERVO is ARMED."
+why = """\
+  PORT is on a programming port of J1, the position on J2 is not bound as \
+  SERVO PWM, or J2 has no supply. An image of 0.24.0 or older calls J2 \
+  `OUTPUTS` in the list PORT."""
+steps = [
+  """\
+    Open SETUP > OUTPUTS, choose SERVO PWM and tap the cell of the \
+    position, J2-1 to J2-4.""",
+  "Open SERVO, tap PORT and choose `J2 SERVO OUTPUTS`.",
+  """\
+    J2 gets its power from the PD mini. Set it up ([`NOT \
+    ANSWERING`](#not-answering-or-simulated-switch-on-in-pd-mini-on-supply)).""",
+  "Hold ARM for 2s.",
+]
+more = "[Carrier: On the panel](Carrier.md#on-the-panel)"
+
+[problem.de]
+title = "Ein Servo an J2 des rbmod-Carriers bewegt sich nicht"
+see = "Das Servo an J2 steht still, obwohl SERVO auf ARMED ist."
+why = """\
+  PORT steht auf einem Programmierport von J1, die Position an J2 ist \
+  nicht als SERVO PWM zugeordnet, oder J2 hat keine Versorgung. Ein Image \
+  0.24.0 oder älter nennt J2 in der Liste PORT `OUTPUTS`."""
+steps = [
+  """\
+    Öffne SETUP > OUTPUTS, wähle SERVO PWM und tippe auf das Feld der \
+    Position, J2-1 bis J2-4.""",
+  "Öffne SERVO, tippe auf PORT und wähle `J2 SERVOAUSGÄNGE`.",
+  """\
+    J2 bekommt seinen Strom vom PD mini. Richte ihn ein ([`ANTWORTET \
+    NICHT`](#antwortet-nicht-oder-simuliert-schalte-in-pd-mini-ein-auf-supply)).""",
+  "Halte ARM 2s.",
+]
+more = "[Carrier: Am Panel](Carrier-de.md#am-panel)"
+
+[[problem]]
+id = "servo-test-wrong-connector"
+where = ["servo"]
+
+[problem.en]
+title = "The servo test drives the wrong connector"
+see = "the servo stands still, and another one moves."
+why = """\
+  the servo tester drives either the servo outputs or one programming \
+  port, never both. It keeps the choice over a restart."""
+steps = [
+  """\
+    Read the PORT button on SERVO. It names what is driven, for example \
+    `J2-1,2 SERVO PWM` on the rbmod carrier or `GPIO 2 SERVO PWM` on a \
+    module.""",
+  """\
+    Move the servo's plug to that connector, or tap PORT and choose the \
+    right one.""",
+]
+more = "[The programming port](Carrier.md#the-programming-port)"
+
+[problem.de]
+title = "Der Servotest steuert den falschen Anschluss an"
+see = "Das Servo steht still, und ein anderes bewegt sich."
+why = """\
+  Der Servotester steuert entweder die Servoausgänge oder einen \
+  Programmierport an, nie beides. Er behält die Wahl über einen Neustart."""
+steps = [
+  """\
+    Lies die Taste PORT auf SERVO. Sie nennt, was angesteuert wird, zum \
+    Beispiel `J2-1,2 SERVO PWM` am rbmod-Carrier oder `GPIO 2 SERVO PWM` \
+    an einem Modul.""",
+  """\
+    Stecke das Servo an diesen Anschluss, oder tippe auf PORT und wähle \
+    den richtigen.""",
+]
+more = "[Der Programmierport](Carrier-de.md#der-programmierport)"
+
+[[problem]]
+id = "j1-numbering"
+where = ["servo", "setup"]
+
+[problem.en]
+title = "J1-1 is not at the first position of J1"
+see = """\
+  the servo is on position 1 of J1, PORT reads `J1-1 PROG PORT`, and \
+  another position moves."""
+why = """\
+  the carrier is a V1 and the panel counts it as a V2 ([V1 or \
+  V2](Carrier.md#v1-or-v2)), or the numbers are those of an older release. \
+  They changed with `v0.24.1-rc1`; on a V2:"""
+why_table = [
+  ["J1 position", "GPIO", "From `v0.24.1-rc1`", "0.24.0 and older"],
+  ["1", "0", "J1-1", "PROG PORT 4"],
+  ["2", "13", "J1-2", "PROG PORT 1"],
+  ["3", "14", "J1-3", "PROG PORT 2"],
+  ["4", "15", "J1-4", "PROG PORT 3"],
+]
+do = """\
+  open SETUP > LAYOUT. It draws J1 and J2 with the names of the running \
+  firmware. Seen from the front, position 1 is on the right."""
+more = "[Connectors J1 and J2](Carrier.md#connectors-j1-and-j2)"
+
+[problem.de]
+title = "J1-1 liegt nicht an der ersten Position von J1"
+see = """\
+  Das Servo steckt an Position 1 von J1, PORT zeigt `J1-1 PROG-PORT`, und \
+  eine andere Position bewegt sich."""
+why = """\
+  Der Carrier ist ein V1, und das Panel führt ihn als V2 ([V1 oder \
+  V2](Carrier-de.md#v1-oder-v2)), oder die Nummern sind die eines älteren \
+  Release. Sie haben sich mit `v0.24.1-rc1` geändert; bei einem V2:"""
+why_table = [
+  ["Position an J1", "GPIO", "Ab `v0.24.1-rc1`", "0.24.0 und älter"],
+  ["1", "0", "J1-1", "PROG-PORT 4"],
+  ["2", "13", "J1-2", "PROG-PORT 1"],
+  ["3", "14", "J1-3", "PROG-PORT 2"],
+  ["4", "15", "J1-4", "PROG-PORT 3"],
+]
+do = """\
+  Öffne SETUP > LAYOUT. Die Seite zeichnet J1 und J2 mit den Namen der \
+  laufenden Firmware. Von vorne gesehen liegt Position 1 rechts."""
+more = "[Die Stecker J1 und J2](Carrier-de.md#die-stecker-j1-und-j2)"
+
+[[problem]]
+id = "plug-orientation"
+where = ["build"]
+
+[problem.en]
+title = "Which way round a servo plug goes on J1 and J2"
+see = "three pins one above the other, without a guide for the plug."
+why = "the connectors are plain pin headers."
+do = """\
+  on the rbmod V2 plug the servo with its signal wire up. Signal is on \
+  top, + in the middle, GND at the bottom. On the V1 plug it with its \
+  signal wire down: GND is on top, signal at the bottom."""
+more = "[Connectors J1 and J2](Carrier.md#connectors-j1-and-j2)"
+
+[problem.de]
+title = "Wie herum ein Servostecker an J1 und J2 gehört"
+see = "drei Pins übereinander, ohne Führung für den Stecker."
+why = "Die Anschlüsse sind offene Stiftleisten."
+do = """\
+  Stecke das Servo beim rbmod V2 mit der Signalleitung nach oben. Signal \
+  liegt oben, + in der Mitte, GND unten. Beim V1 steckst du es mit der \
+  Signalleitung nach unten: GND liegt oben, Signal unten."""
+more = "[Die Stecker J1 und J2](Carrier-de.md#die-stecker-j1-und-j2)"
+
+[[problem]]
+id = "j1-power-no-move"
+where = ["servo"]
+
+[problem.en]
+title = "A servo on J1 has power and does not move"
+see = """\
+  PROG 5V reads ON, the chosen PROG PORT is the servo's position, and the \
+  servo gets no pulse."""
+why = """\
+  the carrier is a V1 and the panel counts it as a V2. The two wire J1's \
+  positions to the GPIOs in another order."""
+do = """\
+  at SAFE with every supply off, open SETUP > LAYOUT and tap V1 at \
+  CARRIER. Then choose the PROG PORT of the servo's position again."""
+more = "[V1 or V2](Carrier.md#v1-or-v2)"
+
+[problem.de]
+title = "Ein Servo an J1 hat Spannung und bewegt sich nicht"
+see = """\
+  PROG 5V zeigt EIN, der gewählte PROG-PORT ist die Position des Servos, \
+  und das Servo bekommt keinen Puls."""
+why = """\
+  Der Carrier ist ein V1, und das Panel führt ihn als V2. Die zwei \
+  verbinden die Positionen von J1 in anderer Reihenfolge mit den GPIOs."""
+do = """\
+  Öffne bei SAFE und mit allen Versorgungen aus SETUP > LAYOUT und tippe \
+  bei CARRIER auf V1. Wähle danach den PROG-PORT der Position des Servos \
+  erneut."""
+more = "[V1 oder V2](Carrier-de.md#v1-oder-v2)"
+
+[[problem]]
+id = "j1-no-power"
+where = ["servo"]
+
+[problem.en]
+title = "A servo on J1 has no power"
+see = "0V between + and GND of J1."
+why = """\
+  the 5V of the programming ports is off until a screen switches it on. \
+  Leaving that screen switches it off again."""
+do = "hold the control for 2s that belongs to your task:"
+do_table = [
+  ["Task", "Control"],
+  ["move the servo on LIVE, SWEEP or RUDDER", "ARM"],
+  ["read or program a servo on KST or HITEC", "CONNECT, with the bench SAFE"],
+  ["any other use", "PROG 5V ON on SUPPLY"],
+]
+more = "[The programming port](Carrier.md#the-programming-port)"
+
+[problem.de]
+title = "Ein Servo an J1 hat keine Spannung"
+see = "0V zwischen + und GND an J1."
+why = """\
+  Die 5V der Programmierports sind aus, bis eine Seite sie einschaltet. \
+  Beim Verlassen dieser Seite gehen sie wieder aus."""
+do = "Halte die Taste 2s, die zu deiner Aufgabe gehört:"
+do_table = [
+  ["Aufgabe", "Taste"],
+  ["das Servo auf LIVE, SWEEP oder RUDER bewegen", "ARM"],
+  ["ein Servo auf KST oder HITEC auslesen oder programmieren", "VERBINDEN, bei SAFE"],
+  ["jeder andere Zweck", "PROG 5V EIN auf SUPPLY"],
+]
+more = "[Der Programmierport](Carrier-de.md#der-programmierport)"
+
+[[problem]]
+id = "ina3221-range"
+where = ["band", "servo"]
+texts = ["ALERT_SENSE_I3221_CLIPPED"]
+
+[problem.en]
+title = """\
+  `INA3221 0x40 CH2 shows 1.64A at most, the current is higher. Fit a \
+  smaller shunt.`"""
+see = "this line while a servo moves. The number after CH is the channel."
+why = """\
+  the module's 0.1Ω shunt reads up to 1.638A. A larger servo draws more \
+  for a few ms at the start of a move. The reading is a lower bound. The \
+  bench stays on."""
+do = "to read higher currents on the servo rails:"
+steps = [
+  """\
+    Switch off the supply and solder a second 0.1Ω shunt on top of the one \
+    of CH1 and of CH2.""",
+  """\
+    On SETUP > SENSORS set 0x40 CH1 shunt and 0x40 CH2 shunt to 50.0mΩ. \
+    The range is then 3.28A.""",
+  """\
+    To hide the line only, set Range warnings to OFF on SETUP > SENSORS > \
+    SENSOR BUS.""",
+]
+more = """\
+  [Full scale of the rail \
+  channels](Carrier.md#full-scale-of-the-rail-channels)"""
+
+[problem.de]
+title = """\
+  `INA3221 0x40 CH2 zeigt höchstens 1.64A, der Strom ist höher. Nimm \
+  kleineren Shunt.`"""
+see = """\
+  diese Zeile, während sich ein Servo bewegt. Die Zahl nach CH ist der \
+  Kanal."""
+why = """\
+  Der Shunt des Moduls mit 0,1Ω misst bis 1,638A. Ein größeres Servo zieht \
+  zu Beginn einer Bewegung für einige ms mehr. Der Wert ist eine \
+  Untergrenze. Der Prüfstand bleibt eingeschaltet."""
+do = "Um höhere Ströme der Servoschienen zu messen:"
+steps = [
+  """\
+    Schalte die Versorgung aus und löte je einen zweiten Shunt mit 0,1Ω \
+    auf den von CH1 und den von CH2.""",
+  """\
+    Stelle auf SETUP > SENSORS 0x40 CH1 Shunt und 0x40 CH2 Shunt auf \
+    50.0mΩ. Der Messbereich reicht dann bis 3,28A.""",
+  """\
+    Um nur die Zeile auszublenden, stelle Messbereichswarnung auf SETUP > \
+    SENSORS > SENSORBUS auf AUS.""",
+]
+more = """\
+  [Vollausschlag der \
+  Schienenkanäle](Carrier-de.md#vollausschlag-der-schienenkanäle)"""
+
+[[problem]]
+id = "receiver-no-signal"
+where = ["receiver"]
+texts = ["AN_SILENT"]
+to = "0.24.1-rc6"
+
+[problem.en]
+title = "RECEIVER shows `NO SIGNAL`"
+see = "the lanes stay empty with a receiver connected."
+why = """\
+  no frames arrive. The receiver has no power, sits on another port, or \
+  sends a bus the screen does not listen to. Releases up to `v0.24.1-rc6` \
+  have no receiver input: they show `NO SIGNAL` with every receiver."""
+steps = [
+  "Connect the receiver to one position of J1.",
+  "On RECEIVER choose that port and the bus `AUTO`.",
+  "Hold PROG 5V ON for 2s.",
+  "Switch the transmitter on. Some receivers send nothing without it.",
+  "Read the line under `NO SIGNAL`. It names the reason.",
+]
+more = "[Connect a receiver](Receivers.md#connect-a-receiver)"
+
+[problem.de]
+title = "RECEIVER zeigt `KEIN SIGNAL`"
+see = "Die Spuren bleiben mit angeschlossenem Empfänger leer."
+why = """\
+  Es kommen keine Frames an. Der Empfänger hat keinen Strom, steckt an \
+  einem anderen Port oder sendet einen Bus, auf den die Seite nicht hört. \
+  Releases bis `v0.24.1-rc6` haben keinen Empfängereingang: Sie zeigen bei \
+  jedem Empfänger `KEIN SIGNAL`."""
+steps = [
+  "Schließe den Empfänger an eine Position von J1 an.",
+  "Wähle auf RECEIVER diesen Port und den Bus `AUTO`.",
+  "Halte PROG 5V EIN 2s.",
+  "Schalte den Sender ein. Manche Empfänger senden ohne ihn nichts.",
+  "Lies die Zeile unter `KEIN SIGNAL`. Sie nennt den Grund.",
+]
+more = """\
+  [Einen Empfänger \
+  anschließen](Receivers-de.md#einen-empfänger-anschließen)"""
+
+[[problem]]
+id = "as5600-messages"
+where = ["band", "setup"]
+texts = ["ALERT_ENC_SILENT", "ALERT_ENC_NO_MAGNET", "ALERT_ENC_WEAK", "ALERT_ENC_STRONG"]
+
+[problem.en]
+title = "The band names the AS5600"
+see = "the band reads one of the four lines in the table, one at a time."
+why = """\
+  the output encoder AS5600 is enabled on SENSORS. The band names the \
+  state of its wires and of its magnet."""
+why_table = [
+  ["Message", "Cause"],
+  ["`The AS5600 does not answer at 0x36. Check its wires, or switch it off on SENSORS.`", "enabled, and not answering 2.5s after its set-up was taken, or it stopped answering"],
+  ["`AS5600 detects no magnet. Check the magnet on the servo horn shaft.`", "it answers, an angle has been read, and the magnet-detected bit is clear. MEASURED shows `---` and a run logs and judges no angle"],
+  ["`AS5600: magnetic field too weak. Move the magnet closer.`", "the magnet-detected bit and the too-weak bit are set. The angle is used"],
+  ["`AS5600: magnetic field too strong. Move the magnet farther away.`", "the magnet-detected bit and the too-strong bit are set. The angle is used"],
+]
+do = "do what the line says."
+steps = [
+  """\
+    For the first line: check the wires of the AS5600, or switch it off on \
+    SENSORS.""",
+  """\
+    For the other lines: move the magnet on the servo horn shaft closer or \
+    farther away until the line goes.""",
+]
+more = "[SENSORS: the output encoder](Screens.md#sensors-the-output-encoder)"
+
+[problem.de]
+title = "Das Band nennt den AS5600"
+see = "das Band zeigt eine der vier Zeilen der Tabelle, jeweils eine."
+why = """\
+  der Ausgangsencoder AS5600 ist auf SENSORS freigegeben. Das Band nennt \
+  den Zustand seiner Kabel und seines Magneten."""
+why_table = [
+  ["Meldung", "Ursache"],
+  ["`Der AS5600 antwortet nicht unter 0x36. Prüfe die Kabel oder schalte ihn auf SENSORS aus.`", "freigegeben und 2,5s nach der Übernahme seiner Einstellung ohne Antwort, oder er hat geantwortet und schweigt seitdem"],
+  ["`AS5600 erkennt keinen Magneten. Prüfe den Magneten an der Servoabtriebswelle.`", "er antwortet, ein Winkel wurde gelesen, und das Bit für den erkannten Magneten ist gelöscht. GEMESSEN zeigt `---`, und ein Lauf protokolliert und bewertet keinen Winkel"],
+  ["`AS5600: Magnetfeld zu schwach. Bringe den Magneten näher heran.`", "das Bit für den erkannten Magneten und das Bit für zu schwach sind gesetzt. Der Winkel wird benutzt"],
+  ["`AS5600: Magnetfeld zu stark. Vergrößere den Abstand zum Magneten.`", "das Bit für den erkannten Magneten und das Bit für zu stark sind gesetzt. Der Winkel wird benutzt"],
+]
+do = "Tue, was die Zeile sagt."
+steps = [
+  """\
+    Bei der ersten Zeile: Prüfe die Kabel des AS5600, oder schalte ihn auf \
+    SENSORS aus.""",
+  """\
+    Bei den anderen Zeilen: Rücke den Magneten an der Servoabtriebswelle \
+    näher heran oder weiter weg, bis die Zeile verschwindet.""",
+]
+more = """\
+  [SENSORS: der \
+  Ausgangsencoder](Screens-de.md#sensors-der-ausgangsencoder)"""

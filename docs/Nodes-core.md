@@ -53,7 +53,7 @@ its pins as `NC_PIN_*`. `firmware/node/main/board/node_board.h` and
 | Waveshare ESP32-S3-Touch-LCD-1.85 | `nc_board_ws185.h` | board 3 | ESP32-S3, 16MB flash | ST77916, 360 × 360, QSPI (quad SPI) | CST816 at 0x15 | IO8, ADC1 channel 7, divider 3 | IO7 | `rcbench-node-ws185` (6) |
 | Waveshare ESP32-S3-Touch-LCD-1.69 | `nc_board_ws169.h` | board 5 | ESP32-S3, 16MB flash | ST7789V2, 280 × 240, SPI | CST816 at 0x15 | IO1, ADC1 channel 0, divider 3, 6dB | IO41 | `rcbench-node-ws169` (8) |
 | M5Stack Dial v1.1 | `nc_board_m5dial.h` | hardware 1 | ESP32-S3 | GC9A01, 240 × 240, SPI | FT3267 at 0x38 | none | GPIO46 | `rcbench-dial` (1) |
-| Guition JC3636K518C | `nc_board_k518.h` | hardware 2 | ESP32-S3, 16MB flash | ST77916, 360 × 360, QSPI | CST816S at 0x15 | GPIO1, divider 2 (10kΩ over 10kΩ); the Dial firmware does not read it | none | `rcbench-dial-k518` (5) |
+| Guition JC3636K518C | `nc_board_k518.h` | hardware 2 | ESP32-S3, 16MB flash | ST77916, 360 × 360, QSPI | CST816S at 0x15 | GPIO1, divider 2 (10kΩ over 10kΩ) | none | `rcbench-dial-k518` (5) |
 
 The divider is the number the pin's millivolts are multiplied by to give the
 cell's. The pins, the other devices on each board's buses and the sources of
@@ -89,7 +89,8 @@ strip that timed out is waited for, at most 200ms (`NC_LCD_LATE_MS`), before
 the buffer is written again. On the ILI9341V and the ST7789V2 the window
 commands before a strip wait for the strip before it to leave. The ST77916's
 set-up table is a parameter (`nc_lcd_cfg_t`); the 1.85 node and the K518
-pass their own. The GC9A01 (`esp_lcd_gc9a01` 2.0.4) and the ST77916
+pass their own. `nc_lcd_sleep()` switches the ST77916 off and into its sleep
+before the K518's deep sleep; the other drivers have none. The GC9A01 (`esp_lcd_gc9a01` 2.0.4) and the ST77916
 (`esp_lcd_st77916` 2.0.2) drivers come from the Espressif component registry
 (`firmware/nodecore/idf_component.yml`); an image links its own board's.
 
@@ -108,8 +109,11 @@ between the boards stands in `nc_board_*.h` as the `NC_TP_*` constants:
   the INA228's bus, which `pwr` opens; on the 1.69 it is on the bus
   `node_ws169.c` opens.
 - `nc_touch_start()` adds the controller to the bus at 400kHz
-  (`NC_TOUCH_HZ`) and probes it. With `NC_TP_NO_SLEEP`, on the 1.85 and the
-  1.69, it switches the controller's auto sleep off first.
+  (`NC_TOUCH_HZ`) and probes it. With `NC_TP_NO_SLEEP`, on the 1.85, the 1.69
+  and the K518, it switches the controller's auto sleep off first. With
+  `NC_TP_LONG_TOUCH`, on the K518, it also writes 0 to registers 0xFB and
+  0xFC: the CST816S resets itself after that many seconds of a touch
+  without a gesture and of a long press (10 at reset), and 0 turns that off.
 
 `nc_touch_point()` reads the first point and maps it to the frame: from the
 glass's `NC_TP_W` × `NC_TP_H`, turned by `NC_TP_ROTATION`, to `NC_LCD_W` ×
@@ -118,9 +122,11 @@ The 1.85 and the 1.69 use it with `touch_hold.c`: a failed read keeps the
 finger's last state for up to 3 reads (60ms), and the next one ends the
 finger without a tap. The ES3C28P takes a failed read as no finger.
 
-The Dials use `nc_touch_add()` and `nc_touch_read()`: the caller owns the
-bus, resets the part and maps its coordinates to the screen, and a failed
-read is no finger. The register decoders are pure C: `ft5x06.c` reads the
+The M5Stack Dial uses `nc_touch_add()` and `nc_touch_read()`: the caller
+owns the bus, resets the part and maps its coordinates to the screen, and a
+failed read is no finger. The K518 uses `nc_touch_reset()`,
+`nc_touch_start()` and `nc_touch_poll()`, which tells a failed read from no
+finger, and `nc_touch_sleep()` before its deep sleep. The register decoders are pure C: `ft5x06.c` reads the
 FT6336G and the FT3267 (the same registers), `cst816.c` the CST816S and
 CST816T.
 
@@ -267,7 +273,8 @@ change of an image's facts ([Building](Building.md#tools)).
    states `NC_TP_ADDR`, `NC_TP_W`, `NC_TP_H` and `NC_TP_ROTATION`;
    `NC_TP_RST_LOW_MS` and `NC_TP_RST_WAIT_MS` where a pin resets the
    controller; `NC_TP_PULLUP` where `nc_touch_bus()` opens the bus;
-   `NC_TP_NO_SLEEP` where the controller falls asleep by itself.
+   `NC_TP_NO_SLEEP` where the controller falls asleep by itself;
+   `NC_TP_LONG_TOUCH` where a touch lasts 5s or longer.
 2. Add the board's Kconfig choice (`firmware/node/main/Kconfig.projbuild` or
    the Dial's) and an `sdkconfig.<name>` file.
 3. For a node: add the board's `RCNODE_BOARD_*` and update kind to

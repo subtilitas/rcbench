@@ -33,7 +33,6 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 
-#include "panel.h"
 #include "panel_ble.h"
 #include "panel_ble_sec.h"
 #include "panel_blec.h"
@@ -44,6 +43,10 @@
 #include "panel_snode.h"
 #include "esc_wire_node.h"
 #include "esc_wire_panel.h"
+#include "panel_time.h"
+#include "panel_touch.h"
+#include "settings.h"
+#include "ui_screen.h"
 #include "yge_panel.h"
 #include "servo_node_target.h"
 #include "srv_accept.h"

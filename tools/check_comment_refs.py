@@ -62,11 +62,11 @@ import argparse
 import collections
 import pathlib
 import re
-import subprocess
 import sys
 from typing import NamedTuple
 
 import check_units as cu
+from lib.git import tracked
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ALLOW = pathlib.Path("tools") / "check_comment_refs_allow.txt"
@@ -217,7 +217,7 @@ def comment_parts(path: str, text: str) -> list:
     return []
 
 
-def tracked(root: pathlib.Path) -> list[str]:
+def source_paths(root: pathlib.Path) -> list[str]:
     """List the tracked files the tool reads.
 
     Args:
@@ -227,11 +227,8 @@ def tracked(root: pathlib.Path) -> list[str]:
         The paths relative to the root, tracked or not yet tracked and
         not ignored, without third-party code.
     """
-    out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others",
-                          "--exclude-standard"], cwd=root, check=True,
-                         capture_output=True).stdout.decode()
-    return [p for p in out.split("\0")
-            if p and not p.startswith(SKIP)
+    return [p for p in tracked(root=root, new=True)
+            if not p.startswith(SKIP)
             and not any(part in "/" + p for part in SKIP_PARTS)]
 
 
@@ -244,7 +241,7 @@ def load(root: pathlib.Path) -> tuple[list[Source], list[str]]:
     Returns:
         The sources with their comments, and every tracked path.
     """
-    paths = tracked(root)
+    paths = source_paths(root)
     sources = []
     for path in paths:
         name = path.rsplit("/", 1)[-1]

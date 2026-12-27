@@ -20,7 +20,7 @@ def _code(path: Path) -> str:
 def test_every_command_kind_has_a_sender():
     """A PANEL_CMD_ kind that no screen queues is handled for nothing."""
     enum = re.search(r"typedef enum \{([^}]*)\} panel_cmd_kind_t;",
-                     _code(MAIN / "panel.h"))
+                     _code(MAIN / "panel_cmd.h"))
     assert enum
     kinds = set(re.findall(r"PANEL_CMD_\w+", enum.group(1)))
     assert len(kinds) >= 6

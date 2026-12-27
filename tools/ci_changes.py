@@ -57,6 +57,8 @@ import shlex
 import subprocess
 import sys
 
+from lib import git
+
 REPO = pathlib.Path(__file__).resolve().parent.parent
 
 # The folders of each area's project.  The area is the id of its job in
@@ -237,20 +239,6 @@ def affected(paths: list[str], table: dict[str, set[str]]
     return areas, f"{len(paths)} path(s) changed"
 
 
-def git(*args: str) -> str:
-    """Run git in the repository.
-
-    Args:
-        *args: The git arguments.
-
-    Returns:
-        Its output; a failure raises subprocess.CalledProcessError.
-    """
-    return subprocess.run(("git",) + args, cwd=REPO, capture_output=True,
-                          text=True, encoding="utf-8",
-                          errors="surrogateescape", check=True).stdout
-
-
 def changed_paths(head: str) -> list[str] | None:
     """List what a pull request changes.
 
@@ -261,12 +249,13 @@ def changed_paths(head: str) -> list[str] | None:
         Both sides of every change between the first parent of the merge
         commit HEAD and HEAD; None when HEAD is not the merge of head.
     """
-    parents = git("rev-list", "--parents", "-n", "1", "HEAD").split()[1:]
+    parents = git.output("rev-list", "--parents", "-n", "1", "HEAD",
+                         root=REPO).split()[1:]
     if len(parents) != 2 or parents[1] != head:
         return None
     # -z: without it git quotes a name with a character outside ASCII.
-    out = git("diff", "--name-only", "-z", "--no-renames", "--no-ext-diff",
-              parents[0], "HEAD")
+    out = git.output("diff", "--name-only", "-z", "--no-renames",
+                     "--no-ext-diff", parents[0], "HEAD", root=REPO)
     return [path for path in out.split("\0") if path]
 
 
@@ -374,7 +363,7 @@ def sources() -> dict[str, str]:
         The text of each file of SOURCE_SUFFIXES under SOURCE_ROOTS.
     """
     return {path: (REPO / path).read_text(encoding="utf-8", errors="replace")
-            for path in git("ls-files", "-z", *SOURCE_ROOTS).split("\0")
+            for path in git.tracked(*SOURCE_ROOTS, root=REPO)
             if path.endswith(SOURCE_SUFFIXES)}
 
 
@@ -412,7 +401,7 @@ def ignored(path: str) -> bool:
     Returns:
         True when git tracks nothing at or below it.
     """
-    return not git("ls-files", "--", path)
+    return not git.output("ls-files", "--", path, root=REPO)
 
 
 def main(argv: list[str] | None = None) -> int:

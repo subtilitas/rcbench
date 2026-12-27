@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 """Let a publishing workflow go on only when CI passed on its commit.
 
-docs.yml publishes the wiki and release.yml publishes the firmware.  Each
-starts on its own trigger, at the same moment as the CI (continuous
-integration) run for the same commit, so its first act is to wait for that
-run and to stop unless it passed.
+docs.yml publishes the wiki, on a manual run, and release.yml publishes the
+firmware.  Before it does, each takes the result of the CI (continuous
+integration) runs of its commit from here and stops unless one passed.
 
     tools/ci_gate.py --repo OWNER/REPO --sha COMMIT
 
-It asks GitHub for the runs of the CI workflow on COMMIT, every 30s:
+It asks GitHub for the runs of the CI workflow on COMMIT:
 
-- one of them passed: exit 0;
-- one is queued or running: wait, at most 5400s from the start;
-- there is none, or every one ended and none passed: wait 600s for a run
-  to appear, then exit 1.  The workflow and the CI run of the same push
-  start together, so an older failed run on the commit can be listed before
-  the run this push started is.
+- one of them passed: exit 0 at the first look;
+- one is queued or running: look again every 30s, at most 5400s from the
+  start;
+- there is none, or every one ended and none passed: exit 1 at the second
+  look, 30s after the first.  A tag starts release.yml and its CI run in the
+  same second, and the second look finds a run that GitHub listed late.
+
+A pass is the only way to exit 0: no wait and no missing answer becomes one.
 
 A run that is re-run counts as running again.  Only runs started by a push
 or by hand count: a pull request's run is listed under the head commit of
@@ -39,7 +40,7 @@ WORKFLOW = "ci.yml"
 # The events whose run tests the commit it is listed under.
 EVENTS = ("push", "workflow_dispatch")
 POLL_S = 30
-APPEAR_S = 600
+APPEAR_S = POLL_S
 TIMEOUT_S = 5400
 
 
@@ -56,15 +57,16 @@ def verdict(runs: list[dict], waited_s: float, appear_s: float = APPEAR_S,
         if waited_s >= appear_s:
             return "fail", (f"no CI run exists for this commit after "
                             f"{appear_s:.0f} s")
-        return "wait", "no CI run for this commit yet"
+        return "wait", (f"no CI run for this commit; one more look after "
+                        f"{appear_s:.0f} s")
     running = [r for r in runs if r.get("status") != "completed"]
     if not running:
         ended = ", ".join(sorted({str(r.get("conclusion")) for r in runs}))
         if waited_s >= appear_s:
             return "fail", ("CI ended on this commit without a pass: "
                             + ended)
-        return "wait", (f"CI ended without a pass ({ended}); waiting "
-                        f"{appear_s:.0f} s for another run to appear")
+        return "wait", (f"CI ended without a pass ({ended}); one more look "
+                        f"after {appear_s:.0f} s")
     if waited_s >= timeout_s:
         return "fail", f"CI has not ended after {timeout_s:.0f} s"
     return "wait", f"{len(running)} CI run(s) queued or running"

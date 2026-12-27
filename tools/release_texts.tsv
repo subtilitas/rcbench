@@ -14,7 +14,7 @@
 # than one split by a space.  A row that matches no text fails --check.
 place	shared/link/include/rcbench_version.h	^/\*\* @brief "{V}", for anything that prints it	the header's own comment
 place	docs/BenchConsole.md docs/BenchConsole-de.md	`rcbench-iomcu: firmware {V}, protocol	the IOmcu's start line
-place	docs/*.md help/content/*.md	rcbench-dial-(?:merged-)?{V}\.bin	the Dial's image, by the name the release gives it
+place	docs/*.md help/content/*.md	rcbench-dial-(?:k518-)?(?:merged-)?{V}\.bin	the Dial's image, by the name the release gives it
 place	docs/*.md help/content/*.md	\b0\.23\.18\. Release: {V}\.	the rows of UPDATES that show the panel's release
 place	docs/Screens.md help/content/en/updates.md	; this release has {V}\.	the failed check V05
 place	docs/Screens-de.md help/content/de/updates.md	, dieses Release {V}\.	the failed check V05
@@ -33,10 +33,10 @@ fact	docs/C6.md	with panel firmware v0.24.1-rc6	the C6 update of 2026-12-18
 fact	docs/C6-de.md	mit der Panel-Firmware v0.24.1-rc6	the C6 update of 2026-12-18
 fact	docs/FirstRun.md docs/FirstRun-de.md help/content/*/updates.md	anel v0.24.1-rc6)	the C6 update of 2026-12-18
 fact	tools/changelog_changed.txt	0.24.1-rc7 | a266bdcc854da4fa	the pin of the released section corrected afterwards
-limit	docs/Problems.md	a release newer than `v0.24.1-rc6`	the first release with RECEIVER comes after it
-limit	docs/Problems-de.md	ein Release neuer als `v0.24.1-rc6`	the first release with RECEIVER comes after it
-limit	docs/Problems.md	Releases up to `v0.24.1-rc6` have	releases without a receiver input
-limit	docs/Problems-de.md	Releases bis `v0.24.1-rc6` haben	releases without a receiver input
+limit	docs/Problems.md help/content/en/problems.md	a release newer than `v0.24.1-rc6`	the first release with RECEIVER comes after it
+limit	docs/Problems-de.md help/content/de/problems.md	ein Release neuer als `v0.24.1-rc6`	the first release with RECEIVER comes after it
+limit	docs/Problems.md help/content/en/problems.md	Releases up to `v0.24.1-rc6` have	releases without a receiver input
+limit	docs/Problems-de.md help/content/de/problems.md	Releases bis `v0.24.1-rc6` haben	releases without a receiver input
 limit	docs/Link.md	firmware up to v0.24.1-rc6 takes it then	SUPPLY register 17 under a port's hold
 limit	docs/Link-de.md	Firmware bis v0.24.1-rc6 nimmt es dann an	SUPPLY register 17 under a port's hold
 limit	docs/LinkKST.md	Firmware up to v0.24.1-rc6 gives	result 19 for a cycle the panel's OFF cut comes after it
@@ -51,3 +51,14 @@ limit	docs/Nodes.md	A node built before 0.24.1-rc8 names	the first release whose
 limit	docs/Nodes-de.md	aus der Zeit vor 0.24.1-rc8 nennt	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
 limit	help/content/en/updates.md	A node from before 0.24.1-rc8 names	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
 limit	help/content/de/updates.md	aus der Zeit vor 0.24.1-rc8 nennt	the first release whose nodes name their rc (DEVUPD_RC_SINCE)
+limit	flasher/README.md	from release 0.24.1-rc8 on	the first release whose K518 image reads the encoder
+limit	flasher/README.md	A release before 0.24.1-rc8 counts	the first release whose K518 image reads the encoder
+limit	flasher/src/boards.ts	since: 'v0.24.1-rc8'	the first release whose K518 image reads the encoder
+limit	docs/Dial.md	A K518 on a release before 0.24.1-rc8 needs	the first release whose K518 image reads its touch
+limit	docs/Dial.md	| 0.24.1-rc3 to 0.24.1-rc7 |	the last release whose K518 image does not
+limit	docs/Dial-de.md	Ein K518 mit einem Release vor 0.24.1-rc8 braucht	the first release whose K518 image reads its touch
+limit	docs/Dial-de.md	| 0.24.1-rc3 bis 0.24.1-rc7 |	the last release whose K518 image does not
+limit	help/content/en/updates.md	on a release before 0.24.1-rc8 reads no tap	the first release whose K518 image reads its touch
+limit	help/content/en/updates.md	reports 0.24.1-rc3 to 0.24.1-rc7 as 0.24.1	the last release whose K518 image does not
+limit	help/content/de/updates.md	einem Release vor 0.24.1-rc8 liest kein Tippen	the first release whose K518 image reads its touch
+limit	help/content/de/updates.md	meldet 0.24.1-rc3 bis 0.24.1-rc7 als 0.24.1	the last release whose K518 image does not

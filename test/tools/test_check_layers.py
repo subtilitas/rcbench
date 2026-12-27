@@ -256,7 +256,7 @@ def test_a_new_file_is_read_before_it_is_added(tmp_path):
     subprocess.run(["git", "add", "gone.c"], cwd=tmp_path, check=True)
     (tmp_path / "gone.c").unlink()
     (tmp_path / "new.c").write_text("", encoding="utf-8")
-    assert cl.tracked(tmp_path) == [".gitignore", "new.c"]
+    assert cl.tree_files(tmp_path) == [".gitignore", "new.c"]
 
 
 def test_the_tree_keeps_to_its_list(capsys):

@@ -6,8 +6,9 @@
  * dial_board.h, by the board the image is built for.  The K518 build runs
  * the BLE peripheral, the console, the face task and its display, which
  * shows the reading faces and otherwise the boot face (dial_k518_lcd.c,
- * dial_k518_screen.c); dial_k518.c holds its touch, input, buzzer and
- * power calls, which do nothing yet.
+ * dial_k518_screen.c), the input task with its encoder, still touch
+ * and vibration (dial_input.c, dial_k518_io.c), and its supply reading
+ * and soft OFF (dial_k518.c).
  *
  * Tasks: the input task (dial_input.c) polls the encoder, the buttons and
  * the touch controller every 5ms and sends EVENT; the face task
@@ -25,6 +26,8 @@
 #include <stdint.h>
 
 #include "dial_face.h"
+#include "dk518_enc.h"
+#include "dk518_input.h"
 #include "dialknob.h"
 #include "gfx.h"
 
@@ -41,12 +44,14 @@
 /* --- dial_power.c ---------------------------------------------------- */
 
 /** @brief Drive GPIO46 high: the Dial stays on after the WAKE button is
- *         let go.  The first call of app_main(). */
+ *         let go.  On the K518: release the backlight pin's sleep hold
+ *         and start the supply reading.  The first call of app_main(). */
 void dial_power_hold(void);
 
 /** @brief Drive GPIO46 low: on the cell alone the power drops once the
- *         WAKE button is up; on USB the Dial stays on.  The switch-off's
- *         OFF calls it (dial_button.h). */
+ *         WAKE button is up; on USB the Dial stays on.  On the K518: deep
+ *         sleep until a turn.  The switch-off's OFF calls it
+ *         (dial_button.h), and an empty cell after 3s of BATTERY EMPTY. */
 void dial_power_off(void);
 
 /** @brief What the Dial knows of its supply. */
@@ -54,13 +59,17 @@ typedef struct {
     uint16_t mv;       /**< the cell's voltage, mV; 0 unknown */
     bool     known;    /**< mv is a reading */
     bool     charging; /**< the charger reports charging; false unknown */
-    bool     usb;      /**< a USB host reads the console port */
+    bool     usb;      /**< USB powers the Dial or reads its console */
+    bool     low;      /**< the cell is low (the K518 alone) */
+    bool     empty;    /**< the cell is empty: the Dial switches itself
+                            off (the K518 alone) */
 } dial_supply_t;
 
 /**
- * @brief Read the supply.  No source names the pin the cell's voltage
- *        reaches, so the reading is unknown unless a test build's console
- *        injected one (`batt <mV>`).
+ * @brief Read the supply.  On the M5Stack Dial no source names the pin
+ *        the cell's voltage reaches, so the reading is unknown unless a
+ *        test build's console injected one (`batt <mV>`).  The K518 reads
+ *        GPIO1 once a second (dial_k518.c).
  * @param out the supply
  */
 void dial_supply_read(dial_supply_t *out);
@@ -83,6 +92,23 @@ void dial_buzz_click(void);
  * @param ms its length, 1 to 1,000ms
  */
 void dial_buzz_tone(uint32_t hz, uint32_t ms);
+
+/** @brief What a cue confirms (dial_buzz_cue()). */
+typedef enum {
+    DIAL_CUE_PRESS,  /**< PRESS taken */
+    DIAL_CUE_HOLD,   /**< HOLD taken */
+    DIAL_CUE_WARN,   /**< the switch-off's warning at 5,000ms */
+    DIAL_CUE_FORGET, /**< the bound panel forgotten at 10,000ms */
+    DIAL_CUE_ACCEPT, /**< an update accepted */
+} dial_cue_t;
+
+/**
+ * @brief A confirmation.  The M5Stack Dial beeps for the warning (600Hz,
+ *        150ms) and the forget (1,000Hz, 200ms) and is silent for the
+ *        rest; the K518 vibrates for each (dial_k518_io.c).
+ * @param cue dial_cue_t
+ */
+void dial_buzz_cue(dial_cue_t cue);
 
 /* --- dial_lcd.c ------------------------------------------------------ */
 
@@ -130,11 +156,19 @@ bool dial_k518_send(void);
  * @return true when it drew
  */
 bool dial_k518_boot(bool force);
+/** @brief Before deep sleep: the display's sleep, and the backlight's pin
+ *         held low through it (dial_k518_lcd.c). */
+void dial_k518_lcd_sleep(void);
+/** @brief Before deep sleep: the CST816S and the DRV2605 into their own
+ *         sleep (dial_k518_io.c). */
+void dial_k518_io_sleep(void);
 
 /* --- dial_touch.c ---------------------------------------------------- */
 
-/** @brief Set up the internal I2C bus and the FT3267 at 0x38.
- *  @return true when the controller answered */
+/** @brief Set up the internal I2C bus and the touch controller: the
+ *         FT3267 at 0x38, on the K518 the CST816S at 0x15.
+ *  @return true when the controller answered; on the K518 when it was
+ *          added, also while it does not answer yet */
 bool dial_touch_init(void);
 /**
  * @brief Read one touch point.
@@ -143,6 +177,24 @@ bool dial_touch_init(void);
  * @return true when a finger is on the glass
  */
 bool dial_touch_read(uint8_t *x, uint8_t *y);
+/**
+ * @brief The K518's touch point at the panel's native 0 to 359; the K518
+ *        build only (dial_k518_io.c).
+ * @param x the column, written for DK518_READ_DOWN
+ * @param y the row, written for DK518_READ_DOWN
+ * @return DK518_READ_DOWN with a finger on the glass, DK518_READ_UP
+ *         without one, DK518_READ_FAIL when the I2C read failed
+ */
+dk518_read_t dial_k518_touch(uint16_t *x, uint16_t *y);
+
+/** @brief Reset the K518's touch controller and write its settings again,
+ *         about 60ms.  @return true when it took them */
+bool dial_k518_touch_again(void);
+
+/** @brief Whether the K518's touch controller does not answer: the knob
+ *         counts no detents and sends no EVENT (dk518_watch_step()).
+ *  @return true while it does not; always false on the M5Stack Dial */
+bool dial_input_touch_silent(void);
 
 /* --- dial_input.c ---------------------------------------------------- */
 
@@ -171,9 +223,21 @@ bool dial_input_inject(uint8_t kind, int32_t arg, uint8_t x, uint8_t y);
 
 /** @brief The update's confirming key (protocols/bleota): a press
  *         accepts, a hold of 1,000ms refuses.  The M5Stack Dial's screen
- *         button; the K518 has none yet and refuses every update.
+ *         button; on the K518 the key made from its still touch.
  *  @return true while it is pressed */
 bool dial_input_update_key(void);
+/** @brief The K518's confirming key with the offer it belongs to, for
+ *         devota_offer_key(); the K518 build only.
+ *  @param offer receives the offer's identity
+ *  @return true while it is pressed */
+bool dial_input_offer_key(uint32_t *offer);
+/**
+ * @brief What the K518's face last sent whole; the K518 build only.
+ * @param shown the update's question for @p offer is on the display;
+ *              false for any other face, the battery's EMPTY included
+ * @param offer the confirmation's identity
+ */
+void dial_input_offer_shown(bool shown, uint32_t offer);
 
 /** @brief Whether the Dial clicks per detent.  Default ON; the panel's
  *         SCREEN flag and the console's `sound` set it. @param on ON */
@@ -204,6 +268,18 @@ typedef struct {
 } dial_input_stats_t;
 /** @brief Copy the input task's counts. @param out the counts */
 void dial_input_stats(dial_input_stats_t *out);
+#if CONFIG_RCBENCH_DIAL_BOARD_K518
+/**
+ * @brief The K518 encoder's decode with its counts, for `status`.
+ * @param out receives a copy
+ */
+void dial_input_enc_counts(dk518_enc_t *out);
+/** @brief Print the K518 encoder's last 32 raw edges, each as the ms since
+ *         the edge before, both lines before and after it and how long the
+ *         level that ended lasted, then both lines now: the console's
+ *         `enc`. */
+void dial_input_enc_dump(void);
+#endif
 
 /* --- dial_ble.c ------------------------------------------------------ */
 
@@ -250,6 +326,12 @@ bool dial_ble_bound(void);
 /** @brief The connection count: it changes at every connect, so the face
  *         task resets its model. @return the count */
 uint32_t dial_ble_link_count(void);
+/** @brief The last disconnect's reason.
+ *  @return NimBLE's code, 0 before the first disconnect */
+uint16_t dial_ble_last_reason(void);
+/** @brief Parameter requests the host refused.
+ *  @return the count since the start */
+uint32_t dial_ble_param_fails(void);
 /** @brief The link's RSSI on the Dial. @return dBm, or DK_RSSI_NONE */
 int8_t dial_ble_rssi(void);
 /** @brief The advertised name, "DIAL-3A10". @return the name */

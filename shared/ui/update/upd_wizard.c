@@ -362,6 +362,8 @@ static void dev_step(upd_wiz_step_t *st, const upd_dev_view_t *v, bool run)
     st->older = both && devupd_image_older(v->running, v->carried, v->no_rc);
     if (v->row == DEVUPD_ROW_UPDATING) {
         set(st, UPD_WIZ_RUNNING, UPD_WIZ_TAG_UPDATING, UPD_WIZ_WHY_NONE);
+    } else if (v->row == DEVUPD_ROW_USB) {
+        set(st, UPD_WIZ_ABSENT, UPD_WIZ_TAG_USB_ONLY, UPD_WIZ_WHY_NONE);
     } else if (v->row == DEVUPD_ROW_NO_IMAGE) {
         set(st, UPD_WIZ_ABSENT, UPD_WIZ_TAG_NO_IMAGE, UPD_WIZ_WHY_NONE);
     } else if (v->row == DEVUPD_ROW_BAD_IMAGE) {

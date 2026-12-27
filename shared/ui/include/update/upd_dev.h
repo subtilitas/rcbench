@@ -69,9 +69,9 @@ typedef enum {
     UPD_DEV_COUNT,
 } upd_dev_id_t;
 
-/** @brief The board a node row's image is for, as UPDATES names it: the
- *         image the row sends (devimg_node_image()) follows the board
- *         byte of the node's INFO.  0 is the row's own name. */
+/** @brief The board a row's image is for, as UPDATES names it: the image
+ *         the row sends (devimg_node_image(), devimg_dial_image()) follows
+ *         the board byte of the device's INFO.  0 is the row's own name. */
 typedef enum {
     UPD_DEV_BOARD_ROW = 0, /**< the row's name: POWER NODE, BALANCE NODE */
     UPD_DEV_BOARD_DISPLAY, /**< the ES3C28P display node, DISPLAY NODE  */
@@ -79,6 +79,8 @@ typedef enum {
                                 node, 1.85 NODE                         */
     UPD_DEV_BOARD_WS169,   /**< the Waveshare ESP32-S3-Touch-LCD-1.69
                                 node, 1.69 NODE                         */
+    UPD_DEV_BOARD_K518,    /**< the Guition JC3636K518C on the Dial's row:
+                                its line and its accept name it         */
     UPD_DEV_BOARD_COUNT,
 } upd_dev_board_t;
 
@@ -123,10 +125,10 @@ typedef struct {
     bool         no_rc;      /**< the device's message has no room for an
                                   rc (devupd_same())                      */
     bool         have_image; /**< this panel carries an image that passed */
-    uint8_t      board;      /**< UPD_DEV_PNODE: upd_dev_board_t of the
-                                  image the row sends
-                                  (upd_dev_board_of()): the row's
-                                  heading, hold and step name it         */
+    uint8_t      board;      /**< upd_dev_board_t of the image the row
+                                  sends (upd_dev_board_of()): the power
+                                  node's heading, hold and step name it,
+                                  the Dial's line and accept             */
     fw_version_t carried;    /**< its version                             */
     uint8_t      phase;      /**< DEVUPD_ROW_UPDATING: devupd_phase_t     */
     unsigned     percent;    /**< DEVUPD_SEND: the share taken, 0-100     */

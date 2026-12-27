@@ -67,6 +67,8 @@ import sys
 import tokenize
 from pathlib import Path
 
+from lib.git import tracked
+
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / "tools" / "check_sizes.txt"
 CI = ROOT / ".github" / "workflows" / "ci.yml"
@@ -83,18 +85,16 @@ def die(msg: str) -> None:
     sys.exit(f"check_sizes: {msg}")
 
 
-def tracked() -> list:
+def listed() -> list:
     """Every path git tracks under ROOT, relative and with '/'.
 
     Returns:
         The paths as text.
     """
     try:
-        out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"],
-                             capture_output=True, check=True).stdout
+        return tracked(root=ROOT)
     except (OSError, subprocess.CalledProcessError) as exc:
         die(f"git ls-files failed: {exc}")
-    return [p for p in out.decode("utf-8").split("\0") if p]
 
 
 def count_c(text: str, templates: bool) -> int:
@@ -395,7 +395,7 @@ def main() -> int:
                          "disagree")
     args = ap.parse_args()
     files = {}
-    for rel in tracked():
+    for rel in listed():
         path = ROOT / rel
         if path.is_file():
             files[rel] = path.read_bytes()

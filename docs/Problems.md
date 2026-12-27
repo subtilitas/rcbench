@@ -4,7 +4,8 @@
 
 Each entry starts with what the panel shows or what you see on the bench, then
 gives the cause and the steps to take. The sections follow the order in which a
-builder meets them. Texts in `code` are the panel's own.
+builder meets them. Texts in `code` are the panel's own. To find your problem,
+search the page for the text on the screen.
 
 The IOmcu (input/output microcontroller) is the RP2350-CAN module. The rbmod
 carrier is the board that holds this module ([The rbmod carrier](Carrier.md)).
@@ -19,6 +20,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 - [Building and power](#building-and-power)
 - [First start](#first-start)
 - [Link to the IOmcu](#link-to-the-iomcu)
+- [STOP and safety stops](#stop-and-safety-stops)
 - [Updates](#updates)
 - [Servo and receiver](#servo-and-receiver)
 - [Motor and ESC](#motor-and-esc)
@@ -61,8 +63,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 - **What you see:** two groups of holes on the rbmod carrier are too large for
   a pin header.
-- **Why:** the bench's supply current and the current of the servos flow through
-  them.
+- **Why:** the bench's supply current and the current of the servos flow
+  through them.
 - **What to do:** use stranded wire of 1mm² to 1.5mm².
 
 ### The bench case has an XT60 socket beside the USB-C input
@@ -127,17 +129,16 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 ### `NOT ANSWERING` or `SIMULATED: SWITCH ON IN PD MINI` on SUPPLY
 
-- **What you see:** SUPPLY's header shows one of these texts, or
-  `PD MINI NO PINS`. RECEIVER shows `PD MINI NOT ANSWERING` or
-  `NO PD MINI SET UP`.
+- **What you see:** SUPPLY's header shows one of these texts, or `PD MINI NO
+  PINS`. RECEIVER shows `PD MINI NOT ANSWERING` or `NO PD MINI SET UP`.
 - **Why:** the PD mini is OFF in the settings (the default), its pins are not
   set, its two signal wires are swapped, or the baud rates differ.
 - **What to do:**
   1. Open SUPPLY > OPTIONS and scroll to PD MINI.
   2. Set PD mini to ON.
   3. Set PD mini TX to the IOmcu pin that is wired to the module's DM, and PD
-     mini RX to the pin at its DP. On the rbmod carrier both are fixed: TX
-     GPIO 7, RX GPIO 6.
+     mini RX to the pin at its DP. On the rbmod carrier both are fixed: TX GPIO
+     7, RX GPIO 6.
   4. Set PD mini baud to AUTO.
   5. Tap SAVE.
 - **Check:** SUPPLY's header reads `ONLINE` and the baud rate. The output is
@@ -149,7 +150,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 - **What you see:** with a 5V input the set point ends at 4.3V.
 - **Why:** the PD mini only steps the voltage down. Its output stays at least
   0.7V under its input.
-- **What to do:** feed the PD mini from a USB-C PD source with a higher voltage.
+- **What to do:** feed the PD mini from a USB-C PD source with a higher
+  voltage.
 - **More:** [Supply](Screens.md#supply)
 
 ## First start
@@ -173,8 +175,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 ### The web flasher says that the browser has no Web Serial or no WebUSB
 
-- **What you see:** `This browser has neither Web Serial nor WebUSB.` or
-  one of the two lines that name only one of them.
+- **What you see:** `This browser has neither Web Serial nor WebUSB.` or one of
+  the two lines that name only one of them.
 - **Why:** the web flasher writes through these two interfaces. It works in
   Chrome or Edge on a desktop computer.
 - **What to do:** open the page in Chrome or Edge, or flash without a browser:
@@ -197,16 +199,15 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 ### On the rbmod carrier the pins can be edited, or PD mini TX and RX read -1
 
-- **What you see:** SETUP has no tile LAYOUT, and OUTPUTS shows a board in place
-  of the cells J2-1 to J2-4. The panel asks `IS THE MODULE ON THE RBMOD
-  CARRIER?`. It can also show `IOmcu has the generic
-  image on the rbmod carrier. Install rcbench-iomcu-rbmod on UPDATES.`
+- **What you see:** SETUP has no tile LAYOUT, and OUTPUTS shows a board in
+  place of the cells J2-1 to J2-4. The panel asks `IS THE MODULE ON THE RBMOD
+  CARRIER?`. It can also show `IOmcu has the generic image on the rbmod
+  carrier. Install rcbench-iomcu-rbmod on UPDATES.`
 - **Why:** the IOmcu runs `rcbench-iomcu`, the image for a module wired by
   hand. With the carrier's image the pins are fixed.
 - **What to do:** answer YES, without opening the case:
-  1. If the question is not on the screen, open SETUP > IOMCU and tap ASK
-     AGAIN under RBMOD CARRIER. It takes a tap while the bench is SAFE and
-     idle.
+  1. If the question is not on the screen, open SETUP > IOMCU and tap ASK AGAIN
+     under RBMOD CARRIER. It takes a tap while the bench is SAFE and idle.
   2. YES opens UPDATES. Hold the control of step 2 IOMCU for 2s. If step 1
      PANEL is open, SKIP THIS STEP leads to step 2.
   3. After the restart SETUP has the tile LAYOUT.
@@ -220,8 +221,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 - **What you see:** the panel starts with its default settings, and the nodes
   are not bound.
-- **Why:** `rcbench-panel-merged.bin` written at 0x0 also covers the part of the
-  flash that holds the settings.
+- **Why:** `rcbench-panel-merged.bin` written at 0x0 also covers the part of
+  the flash that holds the settings.
 - **What to do:**
   1. If the card holds a backup, open SETUP > SD CARD > Load settings.
   2. Next time use the web flasher. It keeps the settings unless "Keep
@@ -240,8 +241,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
      cable for the panel.
   2. On the rbmod carrier, set the USB-C trigger to 15V and use a USB-C PD
      charger of at least 45W that offers 15V at 3A.
-  3. If the start still differs, follow
-     [`NO IOMCU` before the menu](#no-iomcu-before-the-menu).
+  3. If the start still differs, follow [`NO IOMCU` before the
+     menu](#no-iomcu-before-the-menu).
 
 ### `INA3221 does not answer at 0x40, but one does at 0x41. Set that address on SENSORS.`
 
@@ -250,8 +251,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   Its address then changes between 0x40 and 0x41.
 - **What to do:** close the A0 bridge to GND on the module. The address is then
   0x40.
-- **More:** [Current
-  monitors](FirstRun.md#8-current-monitors-ina228-ina3221)
+- **More:** [Current monitors](FirstRun.md#8-current-monitors-ina228-ina3221)
 
 ### A tile of the menu reads `SIMULATED`
 
@@ -275,8 +275,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 ### `NO IOMCU` before the menu
 
-- **What you see:** an amber bar with `NO IOMCU` and `No IOmcu answered.` TAP TO
-  CONTINUE leads to the menu in simulation.
+- **What you see:** an amber bar with `NO IOMCU` and `No IOmcu answered.` TAP
+  TO CONTINUE leads to the menu in simulation.
 - **Why:** no IOmcu answers on the CAN (Controller Area Network) bus. It has no
   power, holds no rcbench image, or the wires do not reach it.
 - **What to do:**
@@ -301,7 +301,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 ### A red screen with test frames before the menu
 
 - **What you see:** `No test frames returned.`, `Test frames returned with
-  changed data.`, `Some test frames were lost.` or `Test frames lost without a bus error. Test again.`
+  changed data.`, `Some test frames were lost.` or `Test frames lost without a
+  bus error. Test again.`
 - **Why:** at every start the panel sends test frames over the CAN bus. They
   did not come back, or came back changed.
 - **What to do:**
@@ -311,13 +312,119 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
      in simulation and drives no output.
 - **More:** [The bus-fault screen](Bringup.md#the-bus-fault-screen)
 
+### `No test frames returned.`
+
+- **What you see:** the red bar `CAN BUS FAULT` before the menu. The heading is
+  `No test frames returned.` WHAT THIS MEANS reads `No response on the bus. The
+  two boards cannot communicate.`
+- **Why:** no frame of the start-up test crossed the bus. The IOmcu has no
+  power or runs another release, CANH and CANL are crossed, or a terminator is
+  missing.
+- **What to do:** check in the order of the list on the screen.
+  1. Read the IOmcu's USB console: it prints CAN up.
+  2. Connect CANH to CANH and CANL to CANL. Do not cross them.
+  3. Both boards must use firmware from the same release.
+  4. With the bench off, measure about 60Ω between CANH and CANL. A reading of
+     120Ω means one terminator is missing.
+  5. Restart the panel. The test runs again at every start-up.
+- **More:** [The bus-fault screen](Bringup.md#the-bus-fault-screen)
+
+### `Test frames returned with changed data.`
+
+- **What you see:** the red bar `CAN BUS FAULT` before the menu. The heading is
+  `Test frames returned with changed data.` WHAT THIS MEANS reads `Frames
+  arrive with changed data. Check the wiring and bit timing.`
+- **Why:** frames cross the bus and arrive wrong. A missing terminator reflects
+  them, and the sample point or the bit timing of the two ends can differ.
+- **What to do:** check in the order of the list on the screen.
+  1. With the bench off, expect about 60Ω between CANH and CANL.
+  2. A reading of 120Ω means one terminator is missing.
+  3. Keep the branch to each board under 30cm.
+  4. Twist CANH and CANL together. Keep them away from motor wires.
+- **More:** [The bus-fault screen](Bringup.md#the-bus-fault-screen)
+
+### `Some test frames were lost.`
+
+- **What you see:** the red bar `CAN BUS FAULT` before the menu. The heading is
+  `Some test frames were lost.` WHAT THIS MEANS reads `Some frames are lost,
+  and the bus reports errors.`
+- **Why:** the bus is marginal. Frames lost with bus errors were corrupted on
+  the wire: by the termination, the timing or the length.
+- **What to do:** check in the order of the list on the screen.
+  1. With the bench off, check for about 60Ω between CANH and CANL.
+  2. Keep the total bus below 5m and each branch below 30cm.
+  3. Twist CANH and CANL together. Keep them away from motor wires.
+  4. Check that every connector is fully seated.
+- **More:** [The bus-fault screen](Bringup.md#the-bus-fault-screen)
+
+### `Test frames lost without a bus error. Test again.`
+
+- **What you see:** the red bar `CAN BUS FAULT` before the menu. The heading is
+  `Test frames lost without a bus error. Test again.` WHAT THIS MEANS reads
+  `Frames arrived intact, then were discarded unread. Not a wiring fault.`
+- **Why:** the frames arrived intact on the wire, and the panel did not read
+  them in time: a receive buffer overran. The wiring is not the cause.
+- **What to do:** report it with the numbers.
+  1. Restart the panel. The test runs again at every start-up.
+  2. If it returns, take a photo of the numbers on the right of the screen and
+     report the fault.
+- **More:** [The bus-fault screen](Bringup.md#the-bus-fault-screen)
+
+### `Panel disconnected from the bus.` or `Panel is reconnecting.`
+
+- **What you see:** the bus-fault screen opens when a link that worked has been
+  lost for 4s. The bar reads `LINK LOST`, the heading `Panel disconnected from
+  the bus.` or `Panel is reconnecting.` WHAT THIS MEANS reads `Too many frames
+  were not confirmed. The controller stopped sending.` or `The controller is
+  waiting for the bus to be quiet before reconnecting. Wait 3s.` The screen
+  stays closed while the bench is ARMED; the alert band reports the lost link
+  then.
+- **Why:** too many frames were not confirmed, so the panel's CAN controller
+  stopped sending. It waits for the bus to be quiet before it reconnects. A
+  missing confirmation has several causes, among them an IOmcu that lost its
+  power and a cable that came off.
+- **What to do:** wait. The panel reconnects by itself.
+  1. Wait 3s. The panel tries to reconnect once a second.
+  2. If the connection returns on its own, this is not a defect.
+  3. If the problem remains, take a photo of this screen and report it. Check
+     the IOmcu's power and the CAN wires as under [`NO IOMCU` before the
+     menu](#no-iomcu-before-the-menu).
+- **More:** [Bus off](Link.md#bus-off)
+
+### `The link stopped responding.`
+
+- **What you see:** the bus-fault screen with the bar `LINK LOST` and the
+  heading `The link stopped responding.` WHAT THIS MEANS reads `The controller
+  is connected to the bus, but no device confirms its frames.` The right column
+  reads `running`.
+- **Why:** the panel's CAN controller is on the bus, and no device confirms its
+  frames. The IOmcu is off or the wires do not reach it.
+- **What to do:** check in the order of the list on the screen.
+  1. Check the IOmcu's power LED. Is it still powered?
+  2. Check that every connector is fully seated.
+  3. If both are OK, take a photo of this screen.
+- **More:** [The bus-fault screen](Bringup.md#the-bus-fault-screen)
+
+### `The panel's CAN controller has stopped.` or `Cannot read the controller's state.`
+
+- **What you see:** the bus-fault screen with the bar `LINK LOST` and one of
+  these headings. WHAT THIS MEANS reads `The controller stopped and was not
+  restarted. This is a fault in the panel.` or `The driver is not running. No
+  data can be sent.`
+- **Why:** the controller stopped and was not restarted, or its driver is not
+  running, so no data can be sent. This is a fault in the panel's firmware, not
+  in the connected bench hardware.
+- **What to do:** report it.
+  1. Take a photo of this screen and report the fault.
+- **More:** [The bus-fault screen](Bringup.md#the-bus-fault-screen)
+
 ### `ARM refused: IOmcu gets no heartbeat.`
 
-- **What you see:** the line ends with `Check wire IO28 to GPIO 3 or stop button
-  (FAULT 10).` With the setting for a stop button it reads
-  `ARM refused: HWSTOP. Release the stop button or check its wire, IO28 to GPIO 3.`
-- **Why:** the IOmcu sees no edges on the heartbeat wire. The wire is open, or a
-  stop button in it is pressed.
+- **What you see:** the line ends with `Check wire IO28 to GPIO 3 or stop
+  button (FAULT 10).` With the setting for a stop button it reads `ARM refused:
+  HWSTOP. Release the stop button or check its wire, IO28 to GPIO 3.`
+- **Why:** the IOmcu sees no edges on the heartbeat wire. The wire is open, or
+  a stop button in it is pressed.
 - **What to do:**
   1. Release the stop button.
   2. Check the wire from IO28 on the panel's header P3 to GPIO 3 of the IOmcu.
@@ -328,12 +435,12 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 ### `The supply stays off: the IOmcu is still stopped from before. Press STOP, then hold it 2s.`
 
 - **What you see:** the band shows `FAULT 01`, and the supply does not switch
-  on. For the 5V of the programming ports the line begins
-  `PROG 5V stays off: the IOmcu is still stopped from before.`
-- **Why:** the link was silent for 200ms, for example while the panel restarted.
-  The IOmcu holds its failsafe until it is cleared. The 2s hold of the ON clears
-  it, but only with the bench SAFE, FAULT 01 as the only fault and no
-  programming port held.
+  on. For the 5V of the programming ports the line begins `PROG 5V stays off:
+  the IOmcu is still stopped from before.`
+- **Why:** the link was silent for 200ms, for example while the panel
+  restarted. The IOmcu holds its failsafe until it is cleared. The 2s hold of
+  the ON clears it, but only with the bench SAFE, FAULT 01 as the only fault
+  and no programming port held.
 - **What to do:**
   1. Press STOP. The bench stays SAFE, and no output switches on.
   2. Hold STOP for 2s. The reset clears the failsafe.
@@ -343,15 +450,147 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 ### `The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.`
 
 - **What you see:** the band shows `FAULT 10`, and the supply does not switch
-  on. For the 5V of the programming ports the line reads
-  `PROG 5V stays off: the IOmcu gets no heartbeat. Check stop button and heartbeat wire.`
-- **Why:** the IOmcu sees no edges on the heartbeat wire. The wire is open, or a
-  stop button in it is pressed. STOP on the panel does not clear this.
+  on. For the 5V of the programming ports the line reads `PROG 5V stays off:
+  the IOmcu gets no heartbeat. Check stop button and heartbeat wire.`
+- **Why:** the IOmcu sees no edges on the heartbeat wire. The wire is open, or
+  a stop button in it is pressed. STOP on the panel does not clear this.
 - **What to do:**
   1. Release the stop button.
   2. Check the wire from IO28 on the panel's header P3 to GPIO 3 of the IOmcu.
   3. Hold the ON again for 2s.
 - **More:** [The heartbeat wire](FirstRun.md#3-the-heartbeat-wire)
+
+### `Panel and IOmcu have firmware that does not fit, ARMED is blocked. Update on UPDATES.`
+
+- **What you see:** this line in the alert band. The splash marks the IOmcu
+  step failed beside the version the IOmcu reported.
+- **Why:** the IOmcu reports another major version of the link protocol than
+  the panel. The panel treats it as absent: the link stays down, no write
+  reaches the IOmcu and its outputs stay off.
+- **What to do:** bring both boards to one release.
+  1. Open UPDATES.
+  2. Update the IOmcu or the panel, so that both run firmware of one release.
+     If no update starts over CAN, load the install file over USB ([Which file
+     belongs to my board](#which-file-belongs-to-my-board)).
+- **More:** [Protocol](Link.md#protocol)
+
+### `THE IOMCU HUNG AND RESTARTED ITSELF. HOLD ARM TO GO ON; REPORT IT IF IT RETURNS`
+
+- **What you see:** this line in the alert band, with `FAULT 80` in the band.
+- **Why:** the IOmcu's watchdog restarted it after its main loop stood still
+  for 500ms. Its outputs are off. The bench is SAFE and the supply's output is
+  off. The IOmcu's console prints `reset LOOP_WATCHDOG`.
+- **What to do:** hold ARM to go on.
+  1. Hold ARM for 2s. The fault goes with the next ARM, with ARM + START's
+     FAILSAFE CLEAR or with STOP's reset.
+  2. If it returns, report it with the version of the IOmcu.
+- **More:** [IOmcu loop watchdog](Safety.md#iomcu-loop-watchdog)
+
+## STOP and safety stops
+
+### `STOP is latched: hold STOP 2s to reset it.`
+
+- **What you see:** ARM, OUTPUT ON, PROG 5V ON or the start of a test is
+  refused with this line. STOP stays red in a yellow frame and the arm chip
+  reads STOP in place of SAFE or ARMED.
+- **Why:** a STOP latches: it stays when the finger lifts, when the screen
+  changes and when the link comes back. An ARM does not clear it.
+- **What to do:** reset the STOP.
+  1. Hold STOP for 2s on one unbroken contact. The fill fades from red to
+     yellow.
+  2. Hold ARM, OUTPUT ON or PROG 5V ON for 2s again. The bench stays SAFE after
+     the reset.
+- **Limit:** the IOmcu must report all outputs off within 2s, and no second
+  touch may break the hold ([STOP not reset](#stop-not-reset-after-the-hold)).
+- **More:** [STOP as an emergency stop](Stop.md)
+
+### STOP not reset after the hold
+
+- **What you see:** the band reads `STOP not reset: the IOmcu did not report
+  all outputs off in 2s. Hold STOP 2s again.` or `STOP not reset: a second
+  touch or a touch dropout broke the hold. Hold STOP 2s again.`
+- **Why:** the first line: the IOmcu did not read all outputs off within
+  2000ms, so the latch stands and the heartbeat stays withheld. The second
+  line: a second contact, a lost touch or a touch controller that did not
+  answer for 100ms broke the hold.
+- **What to do:** hold STOP again.
+  1. Hold STOP for 2s on one contact. Keep every other finger off the screen.
+  2. If the first line returns, check that the supply output and the PROG 5V
+     are off and the link is up.
+- **More:** [STOP as an emergency stop](Stop.md)
+
+### `The screen stood still for 1s, so all is off. Hold ARM to go on; report it if it returns.`
+
+- **What you see:** this line in the alert band after the screen drew again.
+- **Why:** the render loop did not move for 1000ms while the bench was ARMED,
+  while the supply output was on, or while a run on a servo node was under way.
+  The bench stopped itself as STOP does: the heartbeat dropped and the outputs
+  switched off.
+- **What to do:** hold ARM to go on.
+  1. Hold ARM for 2s. A loop that recovers arms nothing and switches nothing
+     on.
+  2. If it returns, report it.
+- **More:** [Render-loop watchdog](Safety.md#render-loop-watchdog)
+
+### `The touchscreen does not answer, ARMED is blocked. Switch the panel off and on.`
+
+- **What you see:** this line in the alert band after the start screen. It has
+  no x.
+- **Why:** the touch controller did not answer at the start. The alert stays
+  until a restart because no touch is there to tap with. The bench starts SAFE
+  and cannot switch to ARMED.
+- **What to do:** restart the panel.
+  1. Switch the panel off and on.
+- **More:** [The alert band](Screens.md#the-alert-band)
+
+### The panel restarted after a fault, or after its supply voltage dropped
+
+- **What you see:** after the start screen the alert band reads `The panel
+  restarted after a fault of its firmware. Report it (PANIC).` or `The panel
+  restarted: its supply voltage dropped (BROWNOUT). Check cable and supply.`
+- **Why:** the panel's last reset was a fault of its firmware (PANIC,
+  INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG or CPU_LOCKUP) or a drop of its supply
+  voltage (BROWNOUT or POWER_GLITCH). The bench starts SAFE as at every start.
+- **What to do:** act by the word in the brackets.
+  1. After a fault of the firmware: report it with the word in the brackets.
+  2. After a drop of the supply voltage: check the cable and the supply. Use a
+     short cable and a charger as under [The IOmcu is found at one start and
+     not at the next](#the-iomcu-is-found-at-one-start-and-not-at-the-next).
+- **More:** [A start in the fault log](Screens.md#a-start-in-the-fault-log)
+
+### `Cannot switch to ARMED: the IOmcu update is running. Wait for its end.`
+
+- **What you see:** ARM, the supply's OUTPUT ON, PROG 5V ON or the start of a
+  programmer is refused with a line of this kind. The IOmcu's update reads
+  `Cannot switch to ARMED: the IOmcu update is running. Wait for its end.`, the
+  C6 radio's `Cannot switch to ARMED: the C6 radio update is running. Wait for
+  its end.`, and a wireless device's `Cannot switch to ARMED: a wireless device
+  is being updated. Wait for its end.` The other three read `Supply stays off:
+  the Dial update is running. Wait for its end.`, `PROG 5V stays off: the IOmcu
+  update is running. Wait for its end.` and `Programmer not started: the node
+  update is running. Wait for its end.`
+- **Why:** an update runs: the one of the IOmcu, of the C6 radio, or of the
+  Dial, the power node or the balance node. Wi-Fi does not start meanwhile.
+  OFF, DISARM, STOP and a programmer's LEAVE are never refused.
+- **What to do:** wait for the end of the update.
+  1. Wait until the update ends. The panel shows its progress on UPDATES.
+  2. Hold ARM, the ON or the programmer's start again.
+- **Limit:** how long an update takes is not measured.
+- **More:** [The update over SDIO](C6.md#the-update-over-sdio)
+
+### `Cannot switch to ARMED: the servo programmer holds a port. Open it on SERVO, tap LEAVE.`
+
+- **What you see:** this line when ARM is held, or `PROG 5V stays off: a
+  programmer holds a port. Tap LEAVE there first.` when PROG 5V ON is held. The
+  arm chip reads `SAFE PROG 2` in amber, with the number of the port.
+- **Why:** a servo programmer session holds a programming port and its 5V. ARM
+  is off on the other SERVO screens and on MOTOR & ESC while it does. Leaving
+  SERVO keeps the held port.
+- **What to do:** leave the programmer.
+  1. Open the programmer on SERVO.
+  2. Tap LEAVE.
+  3. Hold ARM or PROG 5V ON again.
+- **More:** [The programming port](Carrier.md#the-programming-port)
 
 ## Updates
 
@@ -361,8 +600,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 - **Why:** the IOmcu's flash has no partition table. This is the case with
   0.18.0 and older, and with an image loaded without its install file.
 - **What to do:**
-  1. Load the install file for your board once over USB
-     ([Which file belongs to my board](#which-file-belongs-to-my-board)).
+  1. Load the install file for your board once over USB ([Which file belongs to
+     my board](#which-file-belongs-to-my-board)).
   2. Later updates come from the panel over CAN, on UPDATES.
 - **More:** [The IOmcu over CAN](FirstRun.md#the-iomcu-over-can)
 
@@ -380,8 +619,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 - **What to do:** install one newer release by hand:
   1. Download `rcbench-panel-p4-vX.Y.Z.bin` and
      `rcbench-panel-p4-vX.Y.Z.bin.sig` from the release.
-  2. Upload both on the panel's Wi-Fi page. Or flash the panel with the
-     [web flasher](https://subtilitas.github.io/rcbench/flash/).
+  2. Upload both on the panel's Wi-Fi page. Or flash the panel with the [web
+     flasher](https://subtilitas.github.io/rcbench/flash/).
   3. From then on the panel finds releases by itself. The setting STABLE is not
      affected.
 - **More:** [Updates](Screens.md#updates)
@@ -398,8 +637,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   1. Open SETUP > OUTPUTS, choose SERVO PWM and tap the cell of the position,
      J2-1 to J2-4.
   2. Open SERVO, tap PORT and choose `J2 SERVO OUTPUTS`.
-  3. J2 gets its power from the PD mini. Set it up
-     ([`NOT ANSWERING`](#not-answering-or-simulated-switch-on-in-pd-mini-on-supply)).
+  3. J2 gets its power from the PD mini. Set it up ([`NOT
+     ANSWERING`](#not-answering-or-simulated-switch-on-in-pd-mini-on-supply)).
   4. Hold ARM for 2s.
 - **More:** [Carrier: On the panel](Carrier.md#on-the-panel)
 
@@ -417,11 +656,11 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 ### J1-1 is not at the first position of J1
 
-- **What you see:** the servo is on position 1 of J1, PORT reads `J1-1 PROG PORT`, and
-  another position moves.
-- **Why:** the carrier is a V1 and the panel counts it as a V2
-  ([V1 or V2](Carrier.md#v1-or-v2)), or the numbers are those of an older
-  release. They changed with `v0.24.1-rc1`; on a V2:
+- **What you see:** the servo is on position 1 of J1, PORT reads `J1-1 PROG
+  PORT`, and another position moves.
+- **Why:** the carrier is a V1 and the panel counts it as a V2 ([V1 or
+  V2](Carrier.md#v1-or-v2)), or the numbers are those of an older release. They
+  changed with `v0.24.1-rc1`; on a V2:
 
 | J1 position | GPIO | From `v0.24.1-rc1` | 0.24.0 and older |
 | --- | --- | --- | --- |
@@ -439,17 +678,17 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 - **What you see:** three pins one above the other, without a guide for the
   plug.
 - **Why:** the connectors are plain pin headers.
-- **What to do:** on the rbmod V2 plug the servo with its signal wire up. Signal
-  is on top, + in the middle, GND at the bottom. On the V1 plug it with its
-  signal wire down: GND is on top, signal at the bottom.
+- **What to do:** on the rbmod V2 plug the servo with its signal wire up.
+  Signal is on top, + in the middle, GND at the bottom. On the V1 plug it with
+  its signal wire down: GND is on top, signal at the bottom.
 - **More:** [Connectors J1 and J2](Carrier.md#connectors-j1-and-j2)
 
 ### A servo on J1 has power and does not move
 
 - **What you see:** PROG 5V reads ON, the chosen PROG PORT is the servo's
   position, and the servo gets no pulse.
-- **Why:** the carrier is a V1 and the panel counts it as a V2. The two wire J1's
-  positions to the GPIOs in another order.
+- **Why:** the carrier is a V1 and the panel counts it as a V2. The two wire
+  J1's positions to the GPIOs in another order.
 - **What to do:** at SAFE with every supply off, open SETUP > LAYOUT and tap V1
   at CARRIER. Then choose the PROG PORT of the servo's position again.
 - **More:** [V1 or V2](Carrier.md#v1-or-v2)
@@ -457,8 +696,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 ### A servo on J1 has no power
 
 - **What you see:** 0V between + and GND of J1.
-- **Why:** the 5V of the programming ports is off until a screen switches it on.
-  Leaving that screen switches it off again.
+- **Why:** the 5V of the programming ports is off until a screen switches it
+  on. Leaving that screen switches it off again.
 - **What to do:** hold the control for 2s that belongs to your task:
 
 | Task | Control |
@@ -473,9 +712,9 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 - **What you see:** this line while a servo moves. The number after CH is the
   channel.
-- **Why:** the module's 0.1Ω shunt reads up to 1.638A. A larger servo draws more
-  for a few ms at the start of a move. The reading is a lower bound. The bench
-  stays on.
+- **Why:** the module's 0.1Ω shunt reads up to 1.638A. A larger servo draws
+  more for a few ms at the start of a move. The reading is a lower bound. The
+  bench stays on.
 - **What to do:** to read higher currents on the servo rails:
   1. Switch off the supply and solder a second 0.1Ω shunt on top of the one of
      CH1 and of CH2.
@@ -489,9 +728,9 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 ### RECEIVER shows `NO SIGNAL`
 
 - **What you see:** the lanes stay empty with a receiver connected.
-- **Why:** no frames arrive. The receiver has no power, sits on another port, or
-  sends a bus the screen does not listen to. Releases up to `v0.24.1-rc6` have
-  no receiver input: they show `NO SIGNAL` with every receiver.
+- **Why:** no frames arrive. The receiver has no power, sits on another port,
+  or sends a bus the screen does not listen to. Releases up to `v0.24.1-rc6`
+  have no receiver input: they show `NO SIGNAL` with every receiver.
 - **What to do:**
   1. Connect the receiver to one position of J1.
   2. On RECEIVER choose that port and the bus `AUTO`.
@@ -499,6 +738,28 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   4. Switch the transmitter on. Some receivers send nothing without it.
   5. Read the line under `NO SIGNAL`. It names the reason.
 - **More:** [Connect a receiver](Receivers.md#connect-a-receiver)
+
+### The band names the AS5600
+
+- **What you see:** the band reads one of the four lines in the table, one at a
+  time.
+- **Why:** the output encoder AS5600 is enabled on SENSORS. The band names the
+  state of its wires and of its magnet.
+
+| Message | Cause |
+| --- | --- |
+| `The AS5600 does not answer at 0x36. Check its wires, or switch it off on SENSORS.` | enabled, and not answering 2.5s after its set-up was taken, or it stopped answering |
+| `AS5600 detects no magnet. Check the magnet on the servo horn shaft.` | it answers, an angle has been read, and the magnet-detected bit is clear. MEASURED shows `---` and a run logs and judges no angle |
+| `AS5600: magnetic field too weak. Move the magnet closer.` | the magnet-detected bit and the too-weak bit are set. The angle is used |
+| `AS5600: magnetic field too strong. Move the magnet farther away.` | the magnet-detected bit and the too-strong bit are set. The angle is used |
+
+- **What to do:** do what the line says.
+  1. For the first line: check the wires of the AS5600, or switch it off on
+     SENSORS.
+  2. For the other lines: move the magnet on the servo horn shaft closer or
+     farther away until the line goes.
+- **More:** [SENSORS: the output
+  encoder](Screens.md#sensors-the-output-encoder)
 
 ## Motor and ESC
 
@@ -511,8 +772,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   1. Hold ARM for 2s. The bench then sends the signal.
   2. To make the ESC quieter, change the beep volume of AM32, or the beep and
      beacon strength of BLHeli_S and Bluejay, on MOTOR & ESC > PROGRAM.
-- **More:** [A stopped pin is driven
-  low](DShot.md#a-stopped-pin-is-driven-low)
+- **More:** [A stopped pin is driven low](DShot.md#a-stopped-pin-is-driven-low)
 
 ### The ESC beeps after ARM and the motor does not start
 
@@ -533,8 +793,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 - **What you see:** no RPM (revolutions per minute) on MOTOR & ESC while the
   motor turns.
-- **Why:** the pin is bound to DSHOT300 or DSHOT600. These protocols have no way
-  back.
+- **Why:** the pin is bound to DSHOT300 or DSHOT600. These protocols have no
+  way back.
 - **What to do:**
   1. Switch the bench to SAFE and open SETUP > OUTPUTS.
   2. Bind the pin to DSHOT300 BIDIR or DSHOT600 BIDIR.
@@ -578,30 +838,29 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 - **More:** [The sensor nodes](Nodes.md)
 
-### `Cannot switch to ARMED: no power node readings.`
+### `No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.`
 
-- **What you see:** the line ends with `Set INA228 source WIRED or connect the
-  node.`
+- **What you see:** this line in the alert band when ARM is held on MOTOR & ESC
+  or ESC STICK.
 - **Why:** INA228 source is NODE, and no reading of the power node came in the
   last 100ms.
 - **What to do:**
   1. Switch the node on and wait until SETUP > WIRELESS shows its link.
   2. If no node is bound, tap Scan for node, then the node, then BIND.
   3. To run without the node, set INA228 source to WIRED.
-- **More:** [The power node on
-  WIRELESS](Screens.md#wireless-the-power-node)
+- **More:** [The power node on WIRELESS](Screens.md#wireless-the-power-node)
 
 ### `SERVO NODE: ITS RAIL MAY STILL BE ON. PULL THE NODE'S SUPPLY.`
 
-- **What you see:** the line ends with `BENCH OUTPUTS OFF`. It can name
-  ports in place of the rail, for example `S3` or `S1-S3`. Every ARM is refused
-  with `NO ARM: THE SERVO NODE HAS NOT TAKEN AN OFF.`
+- **What you see:** the line ends with `BENCH OUTPUTS OFF`. It can name ports
+  in place of the rail, for example `S3` or `S1-S3`. Every ARM is refused with
+  `NO ARM: THE SERVO NODE HAS NOT TAKEN AN OFF.`
 - **Why:** the panel sent an OFF, and the servo node did not take it within
   1000ms. The panel switched every output of the bench off and repeats the OFF.
 - **What to do:**
   1. Keep away from the servos at the node. Pull the node's supply.
-  2. The band can then read `SERVO NODE LOST: SWITCH IT ON, MOVE IT CLOSER WITH AN OUTPUT ON`. This is the
-     lost link.
+  2. The band can then read `SERVO NODE LOST, OUTPUT ON: ALL OFF. MOVE IT
+     CLOSER. PRESS STOP, THEN HOLD IT 2s, THEN ARM`. This is the lost link.
   3. Reset the STOP: hold it for 2s.
   4. Connect the node's supply again and wait until SETUP > WIRELESS shows its
      link.
@@ -610,11 +869,12 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 ### `NO FIRMWARE` for the power node on UPDATES
 
-- **What you see:** a tap reads `This release has no firmware for this device: check for a newer one.`
+- **What you see:** a tap reads `This release has no firmware for this device:
+  check for a newer one.`
 - **Why:** the node is a Waveshare ESP32-C6-Touch-LCD-1.47. This board is
   discontinued, and releases carry no image for it.
-- **What to do:** keep the node with the firmware it has. For a new node use the
-  round node.
+- **What to do:** keep the node with the firmware it has. For a new node use
+  the round node.
 - **More:** [The discontinued C6-1.47
   node](Nodes.md#the-discontinued-c6-147-node)
 
@@ -622,8 +882,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 - **What you see:** the cell warms up or swells while USB-C is connected.
 - **Why:** the charger of the Waveshare ESP32-S3-Touch-LCD-1.69 may give more
-  current than the cell takes. Three boards charge with an estimated
-  350mA at most, the schematic sets 2A. No firmware changes it.
+  current than the cell takes. Three boards charge with an estimated 350mA at
+  most, the schematic sets 2A. No firmware changes it.
 - **What to do:**
   1. Unplug USB-C, then take the cell off the board. Do not use the cell again.
   2. Connect USB-C only without a cell, or with a cell of 2000mAh or more that
@@ -656,10 +916,52 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   3. Put the card in and tap RESCAN.
 - **More:** [The SD card's format](Screens.md#the-sd-cards-format)
 
+### A run is not recorded
+
+- **What you see:** the band names the card when a run starts, with one of the
+  five messages in the table.
+- **Why:** no run file was created. The run itself goes on.
+- **What to do:** find the message in the table and do what its last column
+  says.
+
+| Message | What happened | What to do |
+| --- | --- | --- |
+| `No card: this run is not recorded. Insert one, then arm again.` | nothing is mounted, so the run was never opened | Insert a card, then hold ARM again. |
+| `The card is not FAT32 or exFAT: run not recorded. Format it on a computer.` | the card holds no FAT volume, so nothing is mounted | Format the card on a computer. |
+| `The card does not read: this run is not recorded. Insert it again.` | the card would not list or look up a name, or it does not mount | Insert the card again. |
+| `The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.` | no run number could be created | Check the lock slider, or delete files in FILES. |
+| `The card is too slow: run not recorded. Use another card.` | every row was dropped, so there is no file for this run | Use another card. |
+
+- **More:** [The card's messages in a
+  run](Screens.md#the-cards-messages-in-a-run)
+
+### A recording has gaps or ends early
+
+- **What you see:** the band reads one of the four messages in the table while
+  a run is recorded or when it ends.
+- **Why:** a run file exists, and rows are missing or the end is missing. A
+  failed write or close is an error: the bench switches to SAFE and the supply
+  off.
+
+| Message | What happened |
+| --- | --- |
+| `The card was too slow: the recording has gaps. Use another card.` | some rows were dropped; the file's time column shows where |
+| `The card takes no more data: the recording stopped here. Check the card.` | a write failed in the run; every later row is rejected. A card taken out during the run is found at this failure |
+| `The card stopped taking data: the end of this run is missing. Check the card.` | the same failure, said again when the run closes |
+| `The card failed at the last write: the end of the log is missing. Check the card.` | the close failed, so the rows since the last commit are not in the file |
+
+- **What to do:** check the card, then repeat the run.
+  1. Check that the card sits fully in its slot and that its lock slider is
+     open.
+  2. Use another card if the same message returns.
+  3. Repeat the run.
+- **More:** [The card's messages in a
+  run](Screens.md#the-cards-messages-in-a-run)
+
 ### The browser page does not show the latest logs
 
-- **What you see:** the right pane shows `USER/LOGS`, without the run you
-  look for.
+- **What you see:** the right pane shows `USER/LOGS`, without the run you look
+  for.
 - **Why:** `USER/LOGS` holds the reports of the automatic test, LIMIT RUN and
   RUDDER AUTO. The logs of ARMED and supply runs are in `BENCH/LOGS`.
 - **What to do:**
@@ -682,12 +984,13 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 ### The buttons on WI-FI are grey
 
-- **What you see:** the card on the right reads `Wi-Fi requires SAFE, the supply
-  output off,` and `and no open recording session.`
+- **What you see:** the card on the right reads `Wi-Fi requires SAFE, the
+  supply output off,` and `and no open recording session.`
 - **Why:** the radio starts only in this state.
 - **What to do:**
   1. Tap DISARM.
   2. Switch the supply's output off.
-  3. If the card reads `Wi-Fi stays off, the IOmcu or C6 radio update is running: wait for its end.`, wait for the end of the update.
+  3. If the card reads `Wi-Fi stays off, the IOmcu or C6 radio update is
+     running: wait for its end.`, wait for the end of the update.
   4. Start Wi-Fi again.
 - **More:** [Wi-Fi](Screens.md#wi-fi)

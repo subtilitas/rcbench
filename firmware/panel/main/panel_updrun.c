@@ -20,8 +20,10 @@
 #include "esp_log.h"
 
 #include "fw_ota.h"
-#include "panel.h"
+#include "panel_c6.h"
 #include "panel_devupd.h"
+#include "panel_update.h"
+#include "panel_updrun.h"
 #include "upd_run.h"
 #include "wifi_access.h"
 

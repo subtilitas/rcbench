@@ -23,9 +23,9 @@ from __future__ import annotations
 import argparse
 import pathlib
 import re
-import subprocess
 import sys
 
+from lib.git import tracked
 import textdb
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -102,7 +102,7 @@ CONVERSION = re.compile(r"%[-+ #0]*\d*(?:\.\d+)?(?:hh|h|ll|l|z)?[a-zA-Z%]"
                         r"|\\x[0-9A-Fa-f]{2}")
 
 
-def tracked(patterns: tuple[str, ...], root: pathlib.Path) -> list[str]:
+def drawn_files(patterns: tuple[str, ...], root: pathlib.Path) -> list[str]:
     """Returns the tracked files that match the patterns.
 
     Args:
@@ -112,10 +112,7 @@ def tracked(patterns: tuple[str, ...], root: pathlib.Path) -> list[str]:
     Returns:
         The paths relative to root, sorted.
     """
-    out = subprocess.run(["git", "ls-files", "-z", "--", *patterns], cwd=root,
-                         check=True, capture_output=True).stdout.decode()
-    return sorted(p for p in out.split("\0")
-                  if p and (root / p).is_file())
+    return [p for p in tracked(*patterns, root=root) if (root / p).is_file()]
 
 
 def find_literals(path: str, text: str) -> list[tuple[int, str]]:
@@ -165,8 +162,9 @@ def check(root: pathlib.Path = ROOT) -> list[str]:
     problems, drawn = [], ""
     problems += [f"tools/check_literals.py: {pattern} matches no file, so "
                  "its words are not read: correct the pattern"
-                 for pattern in LITERAL_FILES if not tracked((pattern,), root)]
-    for path in tracked(LITERAL_FILES, root):
+                 for pattern in LITERAL_FILES
+                 if not drawn_files((pattern,), root)]
+    for path in drawn_files(LITERAL_FILES, root):
         text = (root / path).read_text(encoding="utf-8")
         drawn += " ".join(m[1] for m in C_TOKEN.finditer(text) if m[1])
         problems += [f"{path}:{row}: {lit!r} is drawn without the table"

@@ -92,7 +92,7 @@ def fixture_tree(tmp_path):
 
 def files(root):
     """Give the bytes of every file git tracks."""
-    return {f: (root / f).read_bytes() for f in rel.tracked(root)}
+    return {f: (root / f).read_bytes() for f in rel.tree_files(root)}
 
 
 def bump(root, version, *flags):
@@ -277,8 +277,8 @@ def test_the_screenshots_are_drawn_in_both_languages(tree, monkeypatch):
         calls.append(args[1:])
         return subprocess.CompletedProcess(args, 0)
 
-    listed = rel.tracked(tree)
-    monkeypatch.setattr(rel, "tracked", lambda _root: listed)
+    listed = rel.tree_files(tree)
+    monkeypatch.setattr(rel, "tree_files", lambda _root: listed)
     monkeypatch.setattr(rel.subprocess, "run", run)
     assert rel.main(["bump", "0.24.1-rc7"], tree) == 0
     assert calls == [["tools/render_ui.py", "--lang", "all", "splash",
@@ -415,3 +415,11 @@ def test_the_screens_exist_in_the_renderer():
     text = pathlib.Path(render_ui.__file__).read_text(encoding="utf-8")
     for name in rel.SCREENS:
         assert f'"{name}"' in text
+
+
+def test_a_limit_text_matches_across_a_line_break():
+    """A page a tool wraps puts the break where a space of the row is."""
+    row = rel.Row("limit", ("docs/A.md",), "up to v0.24.1-rc6 have", "r", 1)
+    assert row.pattern().search("Releases up to\nv0.24.1-rc6   have none.")
+    assert row.pattern().search("up to v0.24.1-rc6 have")
+    assert not row.pattern().search("up to v0.24.1-rc6 has")

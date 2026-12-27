@@ -17,10 +17,20 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 
+#include "bench_state.h"
+#include "freertos/queue.h"
 #include "link_host.h"
 #include "link_pages.h"
-#include "panel.h"
 #include "log_cols.h"
+#include "log_event.h"
+#include "panel.h"
+#include "panel_limit.h"
+#include "panel_link.h"
+#include "panel_samples.h"
+#include "panel_sense.h"
+#include "panel_services.h"
+#include "panel_supply.h"
+#include "prog5v_box.h"
 #include "prog5v_lost.h"
 #include "sense_link.h"
 #include "sense_map_link.h"
@@ -197,6 +207,8 @@ static void map_alerts(void)
     }
     s_map_alert_gen = control_alert_numbered(line);
     if (ev == SENSE_MAP_LINK_EV_REFUSED || ev == SENSE_MAP_LINK_EV_DARK) {
+        /* An earlier one the band may still show goes with this one. */
+        control_alert_withdraw(s_map_setup_gen);
         s_map_setup_gen  = s_map_alert_gen;
         s_map_setup_ev   = ev;
         s_map_setup_part = part;

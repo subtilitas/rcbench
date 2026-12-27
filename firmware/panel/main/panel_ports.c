@@ -8,8 +8,12 @@
  *
  * SPDX-License-Identifier: MIT
  */
-#include "panel.h"
-#include "panel_main.h"
+#include "link_pages.h"
+#include "panel_link.h"
+#include "panel_ports.h"
+#include "panel_services.h"
+#include "panel_settings.h"
+#include "prog_link.h"
 
 #include "board_rev_link.h"
 #include "carrier_rev.h"

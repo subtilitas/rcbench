@@ -1,13 +1,17 @@
-# The Dial's application: start-up and the face task, the BLE peripheral,
+# The Dial's application: start-up and the face task, the BLE peripheral
+# with its STATUS value,
 # the console and the face renderer for every board; the input task, the
 # display, the touch controller, the buzzer and the power latch of the
 # board the image is built for (main/dial_board.h, main/Kconfig.projbuild).
-set(SRCS "dial_main.c" "dial_ble.c" "dial_console.c")
+set(SRCS "dial_main.c" "dial_ble.c" "dial_status.c" "dial_console.c")
 if(CONFIG_RCBENCH_DIAL_BOARD_K518)
     # The Guition JC3636K518C: the display, its boot face and its reading
-    # faces at 360 x 360 (dial_k518_lcd.c, dial_k518_screen.c); its other
-    # parts do nothing yet (dial_k518.c).
-    list(APPEND SRCS "dial_k518.c" "dial_k518_lcd.c" "dial_k518_screen.c")
+    # faces at 360 x 360 (dial_k518_lcd.c, dial_k518_screen.c); the input
+    # task with its encoder and still touch (dial_input.c), the touch
+    # controller and the vibration (dial_k518_io.c); its supply reading
+    # and soft OFF (dial_k518.c).
+    list(APPEND SRCS "dial_k518.c" "dial_k518_lcd.c" "dial_k518_screen.c"
+                     "dial_k518_io.c" "dial_input.c")
 else()
     list(APPEND SRCS "dial_screen.c" "dial_power.c" "dial_buzz.c"
                      "dial_lcd.c" "dial_touch.c" "dial_input.c")
@@ -17,7 +21,7 @@ endif()
 idf_component_register(
     SRCS ${SRCS}
     INCLUDE_DIRS "."
-    REQUIRES dial dialknob devota bleota gfx nodecore bt nvs_flash console esp_app_format esp_timer
+    REQUIRES dial dialknob devota bleota gfx ncore nodecore bt nvs_flash console esp_app_format esp_timer
              esp_lcd esp_driver_gpio esp_driver_pcnt esp_driver_ledc
              esp_driver_spi esp_driver_i2c esp_driver_usb_serial_jtag
 )

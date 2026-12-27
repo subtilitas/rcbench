@@ -88,4 +88,4 @@ def test_a_screen_in_a_subfolder_is_read(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("", encoding="utf-8")
     subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)
-    assert len(cl.tracked(cl.LITERAL_FILES, tmp_path)) == 3
+    assert len(cl.drawn_files(cl.LITERAL_FILES, tmp_path)) == 3

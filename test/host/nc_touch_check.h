@@ -132,6 +132,7 @@ static bool start(void)
     return nc_touch_start(TOUCH_BUS, "t");
 }
 
+#ifdef NC_TP_ROTATION
 /** @brief The frame's pixel of a point on the glass. */
 static void lands(unsigned tx, unsigned ty, int x, int y)
 {
@@ -147,6 +148,7 @@ static void lands(unsigned tx, unsigned ty, int x, int y)
     CHECK_EQ(gx, x);
     CHECK_EQ(gy, y);
 }
+#endif
 
 TEST_CASE(the_start_makes_the_boards_calls_in_order)
 {
@@ -154,6 +156,7 @@ TEST_CASE(the_start_makes_the_boards_calls_in_order)
     CHECK_STR_EQ(g_log, TOUCH_START);
 }
 
+#ifdef NC_TP_ROTATION
 TEST_CASE(a_silent_controller_is_kept_and_a_refused_one_is_not)
 {
     int x = 7;
@@ -184,10 +187,13 @@ TEST_CASE(a_silent_controller_is_kept_and_a_refused_one_is_not)
     g_new_err = ESP_OK;
 #endif
 }
+#endif
 
 /** @brief The cases every board runs. */
 static void nc_touch_check_run(void)
 {
     RUN(the_start_makes_the_boards_calls_in_order);
+#ifdef NC_TP_ROTATION
     RUN(a_silent_controller_is_kept_and_a_refused_one_is_not);
+#endif
 }

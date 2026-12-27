@@ -27,8 +27,9 @@
 #include "freertos/task.h"
 
 #include "fw_release.h"
-#include "panel.h"
 #include "panel_prnfetch.h"
+#include "panel_time.h"
+#include "panel_update.h"
 #include "rcbench_version.h"
 #include "storage.h"
 #include "ui_screen.h"

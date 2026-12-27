@@ -32,8 +32,9 @@ from __future__ import annotations
 import argparse
 import pathlib
 import re
-import subprocess
 import sys
+
+from lib.git import tracked
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ROOTS = ("shared", "protocols", "firmware", "testbench")
@@ -86,10 +87,8 @@ def check(root: pathlib.Path) -> list[tuple[str, int, str]]:
     Returns:
         (path, line number, line) of each age taken in one expression.
     """
-    names = subprocess.run(["git", "ls-files", "-z", "--", *ROOTS], cwd=root,
-                           check=True, capture_output=True, text=True).stdout
     out = []
-    for name in sorted(names.split("\0")):
+    for name in tracked(*ROOTS, root=root):
         path = root / name
         if name.endswith((".c", ".h")) and path.is_file():
             text = path.read_text(encoding="utf-8")

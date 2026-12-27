@@ -129,6 +129,7 @@
   "dial-k518": {
     "chip": "esp32s3",
     "commands": [
+      "enc",
       "forget",
       "sound",
       "status"
@@ -175,6 +176,7 @@
       "name:DIAL-%02X%02X",
       "nvs:dial",
       "nvs:dial/panel",
+      "nvs:node",
       "nvs:node/name",
       "nvs:node/range",
       "nvs:pwr",

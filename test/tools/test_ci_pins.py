@@ -362,3 +362,58 @@ def test_docs_are_published_from_a_passed_push_run_on_main():
     for part in ("conclusion == 'success'", "event == 'push'",
                  "head_branch == 'main'"):
         assert f"github.event.workflow_run.{part}" in docs
+
+
+def test_an_action_has_one_version():
+    """Two versions of one action are two behaviors to know and to move."""
+    versions = {}
+    for path in sorted((REPO / ".github").rglob("*.yml")):
+        for name, version in re.findall(
+                r"^ *(?:- )?uses: ([\w.-]+/[\w./-]+)@(\S+)",
+                path.read_text(encoding="utf-8"), re.M):
+            versions.setdefault(name, {}).setdefault(version, []).append(
+                path.name)
+    assert versions["actions/download-artifact"].keys() == {"v8"}
+    assert not {n: v for n, v in versions.items() if len(v) > 1}
+
+
+def sparse_jobs():
+    """List the jobs that check out a part of the tree.
+
+    Returns:
+        (workflow, job, steps, {checkout folder: its sparse paths}) of each.
+    """
+    out = []
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        jobs = rc_ci.parse(path.read_text(encoding="utf-8"))["jobs"]
+        for name, body in jobs.items():
+            asked = [step.get("with") or {} for step in body.get("steps", [])
+                     if step.get("uses", "").startswith("actions/checkout@")]
+            parts = {w.get("path", "."): w["sparse-checkout"].split()
+                     for w in asked if "sparse-checkout" in w}
+            if parts:
+                out.append((path.name, name, body["steps"], parts))
+    return out
+
+
+def test_a_sparse_checkout_holds_the_tools_its_job_runs():
+    """A tool added to such a job is checked out, or the job cannot run it."""
+    found = sparse_jobs()
+    assert {(w, j) for w, j, _, _ in found} >= {
+        ("ci.yml", "changes"), ("docs.yml", "publish"),
+        ("pages.yml", "privacy"), ("release.yml", "version")}
+    for workflow, name, steps, parts in found:
+        text = "\n".join(step.get("run", "") for step in steps)
+        for folder, tool in re.findall(
+                r"python3 (?:(\w+)/)?(tools/\w+\.py)", text):
+            paths = parts.get(folder or ".")
+            assert paths is None or {"tools", tool} & set(paths), (
+                f"{workflow} {name}: {tool}")
+
+
+def test_a_job_with_a_sparse_checkout_reads_no_history():
+    """The path tables need the merge base; ci.yml's takes two commits."""
+    for workflow, name, steps, _ in sparse_jobs():
+        text = "\n".join(step.get("run", "") for step in steps)
+        assert "merge-base" not in text and "--base" not in text, (
+            f"{workflow} {name}")

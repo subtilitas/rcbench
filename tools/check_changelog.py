@@ -37,8 +37,9 @@ import argparse
 import hashlib
 import pathlib
 import re
-import subprocess
 import sys
+
+from lib import git
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 LOG = "CHANGELOG.md"
@@ -69,16 +70,10 @@ def digest(section: str) -> str:
     return hashlib.sha256(section.encode()).hexdigest()[:16]
 
 
-def git(root: pathlib.Path, *args: str) -> str | None:
-    """The output of a git command in @p root, None when it fails."""
-    done = subprocess.run(["git", *args], cwd=root, capture_output=True,
-                          text=True, encoding="utf-8", check=False)
-    return done.stdout if done.returncode == 0 else None
-
-
 def tagged(root: pathlib.Path, version: str) -> str | None:
     """CHANGELOG.md at the tag of @p version, None without the tag."""
-    return git(root, "show", f"refs/tags/v{version}:{LOG}")
+    return git.output_or_none("show", f"refs/tags/v{version}:{LOG}",
+                              root=root)
 
 
 def read_pins(root: pathlib.Path) -> tuple[dict[str, tuple[str, str]],
@@ -187,7 +182,7 @@ def fetch(root: pathlib.Path) -> int:
                if version != UNRELEASED and tagged(root, version) is None]
     if not lacking:
         return 0
-    there = git(root, "ls-remote", "--tags", "origin")
+    there = git.output_or_none("ls-remote", "--tags", "origin", root=root)
     if there is None:
         print("check_changelog: the tags of origin cannot be read",
               file=sys.stderr)
@@ -195,11 +190,11 @@ def fetch(root: pathlib.Path) -> int:
     known = {line.split("\t")[1] for line in there.splitlines()}
     wanted = [f"+{ref}:{ref}" for ref in lacking if ref in known]
     # In a full clone --depth would cut the history.
-    shallow = (git(root, "rev-parse", "--is-shallow-repository") or ""
-               ).strip() == "true"
-    if wanted and git(root, "fetch", "--quiet", "--no-tags",
-                      *(["--depth", "1"] if shallow else []), "origin",
-                      *wanted) is None:
+    shallow = (git.output_or_none("rev-parse", "--is-shallow-repository",
+                                  root=root) or "").strip() == "true"
+    depth = ["--depth", "1"] if shallow else []
+    if wanted and git.output_or_none("fetch", "--quiet", "--no-tags", *depth,
+                                     "origin", *wanted, root=root) is None:
         print("check_changelog: the tags could not be fetched",
               file=sys.stderr)
         return 1

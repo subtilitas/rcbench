@@ -27,7 +27,9 @@
 #include "log_select.h"
 #include "log_take.h"
 #include "log_viewer_screen.h"
-#include "panel.h"
+#include "panel_card.h"
+#include "panel_log.h"
+#include "panel_touch.h"
 #include "storage.h"
 
 static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */
@@ -226,44 +228,6 @@ static void card_tick(void)
 {
     render_progress();
 }
-
-/*
- * The run the logger has open, as a run number, or 0 for none.
- *
- * Written by the runlog task and read by the task that renders.  A run whose
- * file is still open is not a run this viewer can read: FAT keeps a file's
- * length in its directory entry and f_close is what writes it, so the size
- * the walk sees is the size at the last commit and the rows since then are
- * not in it.  The viewer would show a run that is still growing as a
- * finished one, and the operator has no way to tell the two apart.
- *
- * So it is left out of the list until the logger closes it, which is one
- * pass of the logger after the queue drains.  A stalled card makes that
- * window long, which is exactly when the difference matters.
- */
-atomic_uint s_log_open_run;
-
-/*
- * The servo test's CSV while the logger writes it, as a run number, or 0:
- * held back from the viewer for the reason s_log_open_run is.  A bench run
- * and a test run are open at once, so it is a second marker.
- */
-atomic_uint s_test_open_run;
-
-/*
- * The servo node's RSRVnnn.CSV while the logger writes it, as a run
- * number, or 0 (panel_srvlog.c): held back from the viewer for the reason
- * s_log_open_run is, in the folder log_open_marks() names.
- */
-atomic_uint s_srv_open_run;
-
-/*
- * A test's report, ATESTnnn.TXT or LIMITnnn.TXT, from its open to its
- * close, as a run number, or 0: the automatic test's after its CSV, and the
- * limit run's, which has no CSV.  An open report is an open run
- * (panel_run_open()).
- */
-atomic_uint s_test_open_txt;
 
 /**
  * @brief The folder the viewer lists, opens in and deletes from: a path from

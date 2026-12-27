@@ -36,7 +36,7 @@ def test_no_volatile_flag():
 
 def test_flags_read_by_another_task_are_atomic():
     """One flash writer at a time, the IOmcu's minor, the last loss notice."""
-    header = _code(MAIN / "panel.h")
+    header = " ".join(_code(p) for p in sorted(MAIN.glob("*.h")))
     for name in ("s_artbusy", "s_far_minor", "s_pump_notice", "s_pumps",
                  "s_outputs_lost", "s_supply_port_on"):
         assert re.search(rf"extern\s+atomic_\w+\s+{name}\s*;", header), name
@@ -45,8 +45,58 @@ def test_flags_read_by_another_task_are_atomic():
 def test_touch_producer_stays_in_the_control_task():
     """`s_tq_tx` is a plain struct: only the control task's files name it."""
     users = {p.name for p in _sources() if "s_tq_tx" in _code(p)}
-    assert users == {"main.c", "panel.h", "panel_arm.c", "panel_control.c",
-                     "panel_supply.c"}
+    assert users == {"main.c", "panel_touch.h", "panel_arm.c",
+                     "panel_control.c", "panel_supply.c"}
+
+
+# What a header of main says of a variable other files use: one task's own, or
+# who writes it, who reads it and what stands between them.
+_OWNER = re.compile(
+    r"\b(Control task|Render loop) only\."
+    r"|\bControl task; bring-up before the task starts\."
+    r"|\bConstant\."
+    r"|\b(Queue|Mutex), made before the tasks start\b"
+    r"|\bbefore the tasks start, read by\b"
+    r"|\b([Ww]ritten|Set|Claimed)\b.*\b(by|once by)\b.*"
+    r"(atomics?\b|s_\w+_lock|handed over by|plain\b)")
+
+
+def _unowned(text: str) -> list[str]:
+    """The extern variables of a header whose comment names no task."""
+    return [m[2] for m in re.finditer(
+        r"(?:/\*\*((?:(?!\*/).)*)\*/\n)?extern\s(?!\"C\")[^;(]*?"
+        r"(\w+)(?:\[[^\]]*\])*;", text, flags=re.S)
+        if not _OWNER.search(re.sub(r"\s*\n \*\s*", " ", m[1] or ""))]
+
+
+def test_a_shared_variable_names_its_tasks():
+    """Every variable a header of main shares says whose it is."""
+    bad = [f"{p.name}: {name}" for p in sorted(MAIN.glob("*.h"))
+           for name in _unowned(p.read_text(encoding="utf-8"))]
+    assert bad == []
+
+
+def test_a_variable_without_an_owner_is_found():
+    """A bare extern and one with a brief alone are named; an owned one not."""
+    assert _unowned("extern int s_a;\n"
+                    "/** @brief The b. */\nextern bool s_b[4];\n"
+                    "/** @brief The c.  Control task only. */\n"
+                    "extern int s_c;\n"
+                    "/**\n * @brief The d.\n *\n * Written by the render "
+                    "loop, read by the\n * control task; atomic.\n */\n"
+                    "extern atomic_uint s_d;\n") == ["s_a", "s_b"]
+
+
+def test_an_outage_is_begun_and_ended_by_the_control_task():
+    """The render loop reads the outage and marks its own number alone."""
+    writers = {p.name for p in _sources() if re.search(
+        r"link_outage_(begin|end|restart)\(&s_link_outage", _code(p))}
+    assert writers == {"panel_poll.c", "panel_update.c"}
+    for p in _sources():
+        assert not re.search(r"s_link_outage\s*\.", _code(p)), p.name
+    frame = _code(MAIN / "panel_frame.c")
+    assert re.findall(r"outage_shown = (\S+);", frame) \
+        == ["0", "out.number", "outage.number"]
 
 
 def _function(name: str, file: str) -> str:

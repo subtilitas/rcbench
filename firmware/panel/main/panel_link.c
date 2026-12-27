@@ -17,18 +17,30 @@
 #include "freertos/queue.h"
 
 #include "arming.h"
+#include "bench_state.h"
 #include "busfault_screen.h"
 #include "can_twai.h"
+#include "endpoints_link.h"
 #include "far_stop.h"
 #include "link_bringup.h"
 #include "link_host.h"
 #include "link_pages.h"
 #include "link_port.h"
+#include "log_event.h"
 #include "outputs.h"
 #include "outputs_pages.h"
 #include "panel.h"
+#include "panel_arm.h"
+#include "panel_bench.h"
+#include "panel_control.h"
+#include "panel_control_settings.h"
+#include "panel_link.h"
+#include "panel_log.h"
+#include "panel_log_run.h"
 #include "panel_pair.h"
-#include "settings.h"
+#include "panel_poll.h"
+#include "panel_settings.h"
+#include "servo_link.h"
 #include "srv_pair.h"
 #include "ui_text.h"
 
@@ -384,7 +396,7 @@ bool poles_service(void)
     memset(&pr, 0, sizeof(pr));
     if (!control_write_poles(&pr)) {
         if (pr.op == LINK_OP_NACK) {
-            s_poles_alert_gen = control_alert_numbered(TR(ALERT_POLES));
+            control_alert_keep(&s_poles_alert_gen, TR(ALERT_POLES));
             return false;
         }
         atomic_store(&s_poles_owed, true);
@@ -435,7 +447,7 @@ static endpoints_outcome_t endpoints_pay(uint16_t lo, uint16_t hi)
         /* Idle pulse and Full pulse overlap in their ranges (800 to 1600 and
          * 1400 to 2400us), so the pair can be inverted while it is being
          * edited.  Said, and the far end keeps the last pair it took. */
-        s_pulse_alert_gen = control_alert_numbered(TR(ALERT_PULSE_ORDER));
+        control_alert_keep(&s_pulse_alert_gen, TR(ALERT_PULSE_ORDER));
         return ENDPOINTS_ORDER;
     }
     if (memcmp(cfg, ccr.regs, sizeof(cfg)) == 0) {
@@ -447,7 +459,7 @@ static endpoints_outcome_t endpoints_pay(uint16_t lo, uint16_t hi)
         return ENDPOINTS_NO_ANSWER;
     }
     if (reply.op != LINK_OP_ACK) {
-        s_pulse_alert_gen = control_alert_numbered(TR(ALERT_PULSE_REFUSED));
+        control_alert_keep(&s_pulse_alert_gen, TR(ALERT_PULSE_REFUSED));
         return ENDPOINTS_WRITE_REFUSED;
     }
     /* The acknowledgement carries what the far end stored. */
@@ -561,7 +573,7 @@ void far_end_stop_here(void)
  */
 void far_end_refused_here(void)
 {
-    const bool hw_stop = settings_get_bool(SET_HW_STOP);
+    const bool hw_stop = control_settings()->hw_stop;
     far_stop_step_t steps[FAR_STOP_STEPS_MAX];
     const uint8_t n = far_stop_steps(true, hw_stop, steps);
     bool read = false;
@@ -680,6 +692,9 @@ static busfault_bus_t bus_state(void)
  * What the panel knows about a link that stopped, for the screen and for the
  * card.  Everything in it is read here rather than remembered, so a
  * photograph of the screen and a line in the file describe the same moment.
+ * The render loop reads the control task's three counters with no lock: each
+ * is one aligned 32-bit word with one writer, so a figure is never torn, and
+ * two of them can be a poll apart.
  */
 void link_lost_report(busfault_report_t *r)
 {
@@ -692,10 +707,8 @@ void link_lost_report(busfault_report_t *r)
      * zero would make this now_ms() / 1000 -- the uptime, printed as how
      * long the link has been down.
      */
-    const uint32_t lost_ms = atomic_load(&s_link_lost_ms);
-    r->down_s     = lost_ms == 0u
-                        ? 0u
-                        : (uint32_t)(now_ms() - lost_ms) / 1000u;
+    const link_outage_view_t out = link_outage_read(&s_link_outage);
+    r->down_s     = link_outage_down_ms(&out, now_ms()) / 1000u;
     r->recoveries = s_recoveries;
     r->polls      = s_host.polls;
     r->timeouts   = s_host.timeouts;
@@ -808,12 +821,11 @@ void link_report(void)
      */
     /* Read once, like every other reader of it: the control task can clear
      * it between the test and the subtraction. */
-    const uint32_t lost_ms = atomic_load(&s_link_lost_ms);
+    const link_outage_view_t out = link_outage_read(&s_link_outage);
     const link_card_in_t card = {
         .link_up       = s_link_is_up,
         .up_s          = now_ms() / 1000u,
-        .down_s        = (lost_ms == 0u)
-                             ? 0u : (uint32_t)(now_ms() - lost_ms) / 1000u,
+        .down_s        = link_outage_down_ms(&out, now_ms()) / 1000u,
         .rejoins       = s_recoveries,
         .rejoins_total = s_recoveries_total,
     };

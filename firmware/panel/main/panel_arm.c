@@ -15,6 +15,29 @@
 #include "freertos/queue.h"
 
 #include "arming.h"
+#include "endpoints_link.h"
+#include "log_event.h"
+#include "panel.h"
+#include "panel_arm.h"
+#include "panel_bench.h"
+#include "panel_cmd.h"
+#include "panel_control.h"
+#include "panel_control_settings.h"
+#include "panel_esc.h"
+#include "panel_hitec.h"
+#include "panel_kst.h"
+#include "panel_link.h"
+#include "panel_log_run.h"
+#include "panel_outputs.h"
+#include "panel_poll.h"
+#include "panel_rx.h"
+#include "panel_services.h"
+#include "panel_settings.h"
+#include "panel_stop.h"
+#include "panel_supply.h"
+#include "panel_touch.h"
+#include "panel_yge.h"
+#include "prog_hold.h"
 #include "rx_cancel.h"
 #include "bench_state.h"
 #include "bind_link.h"
@@ -33,7 +56,6 @@
 #include "outputs.h"
 #include "outputs_pages.h"
 #include "outputs_screen.h"
-#include "panel.h"
 #include "panel_ble_sec.h"
 #include "panel_devupd.h"
 #include "panel_node_motor.h"
@@ -46,7 +68,6 @@
 #include "servo_link.h"
 #include "servo_node_target.h"
 #include "servo_source.h"
-#include "settings.h"
 #include "start_clear.h"
 #include "supply.h"
 #include "supply_link.h"
@@ -83,6 +104,18 @@ static bool prog_or_node(void)
 {
     return s_prog_taken || panel_rio_prog_held();
 }
+
+/*
+ * The arm in flight, control task only.  An arm's two stamps are kept from
+ * the moment it is taken, because the exchanges that apply it can take two
+ * seconds, and the watch starts once it is applied.
+ */
+/** @brief The command's loss_gen when the arm in flight was taken. */
+static uint32_t    s_arm_take_gen;
+/** @brief s_drv_gaps when the arm in flight was taken. */
+static uint32_t    s_arm_take_drv;
+/** @brief The watch on the arm in flight. */
+static arm_watch_t s_arm_watch;
 
 /**
  * @brief The stop count this task has already let go for; see
@@ -132,8 +165,8 @@ void control_setup(telemetry_sim_t *sim, bench_state_t *bench)
      */
     outputs_init(&s_out, now_ms());
     (void)outputs_set_role(&s_out, PANEL_CH_THROTTLE, OUT_ROLE_THROTTLE);
-    publish_throttle_ramp();
-    (void)outputs_set_slew(&s_out, PANEL_CH_THROTTLE, panel_throttle_ramp());
+    (void)outputs_set_slew(&s_out, PANEL_CH_THROTTLE,
+                           control_settings()->ramp);
     arming_init(&s_arm, now_ms(), HEARTBEAT_SETTLE_MS);
     /* And past the settle an arm waits for the far end's own word on the
      * line; see far_line_trusted(). */
@@ -169,12 +202,8 @@ void control_setup(telemetry_sim_t *sim, bench_state_t *bench)
  */
 bench_totals_t s_totals;
 uint32_t       s_totals_ms;
-/*
- * A SERVO run's voltage, current, power, charge and energy are the supply's:
- * its reading at each sample, and the run's totals of it counted here over
- * the same steps as s_totals.  Control task only.
- */
-log_rail_t     s_rail;
+/* The run's totals of the supply's readings (s_rail, panel_poll.c), counted
+ * over the same steps as s_totals.  Control task only. */
 bench_totals_t s_rail_totals;
 
 /**
@@ -324,7 +353,7 @@ static const char *arm_refused_alert(void)
                             | (s_line_faults
                                & (uint16_t)LINK_FAULT_HEARTBEAT));
     }
-    return ui_tr(ui_band_arm_refused(faults, settings_get_bool(SET_HW_STOP)));
+    return ui_tr(ui_band_arm_refused(faults, control_settings()->hw_stop));
 }
 
 /**
@@ -906,7 +935,8 @@ bool drive_moved_take(void)
 
 /**
  * @brief Whether SERVO's target is another one than the command was pressed
- *        for (servo_cmd_targets()), read now.
+ *        for (servo_cmd_targets()), by the target last published: never one
+ *        older than the command (control_servo_target()).
  * @param pc The command.
  * @return true then; false for every command that names no target.
  */
@@ -915,7 +945,8 @@ static bool servo_order_moved(const panel_cmd_t *pc)
     if (pc->kind != PANEL_CMD_SERVO || !servo_cmd_targets(&pc->servo)) {
         return false;
     }
-    const order_target_t now = servo_order_bench(&s_prog_link);
+    const order_target_t now =
+        servo_order_bench(control_servo_target(), &s_prog_link);
     return order_target_moved(&pc->servo.at, &now);
 }
 
@@ -962,7 +993,7 @@ static void arm_refused_say(cmd_verdict_t v, const char *line)
     case CMD_HELD:
         /* A pressed STOP stands: its reset releases it, not an arm, and
          * takes this alert back.  The latch stays as it is. */
-        s_stop_alert = control_alert_kept(TR(ALERT_STOP_HELD));
+        control_alert_keep(&s_stop_alert, TR(ALERT_STOP_HELD));
         break;
     case CMD_MOVED:
         /* Pressed for another output than SERVO's target is now: nothing
@@ -1030,7 +1061,7 @@ static __attribute__((noinline)) void arm_overtaken_say(
 {
     const ui_text_id_t say = cmd_say_arm(v, f, after);
     if (say == TX_ALERT_STOP_HELD) {
-        s_stop_alert = control_alert_kept(ui_tr(say));
+        control_alert_keep(&s_stop_alert, ui_tr(say));
     } else if (say != TX_COUNT) {
         control_alert(ui_tr(say));
     }

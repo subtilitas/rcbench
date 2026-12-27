@@ -47,13 +47,29 @@ test('the K518, the servo node, the 1.85, the 1.69, the rsn9 IOmcu and its conso
   }
   const m = MANIFESTS.get('v0.23.16')!;
   const dial = m.images.find((i) => i.board === 'dial')!;
+  // The K518 waits for its first working release, whatever a manifest carries.
+  const here = LATER.filter((id) => id !== 'dial-k518');
   const extra = LATER.map((board) => ({ ...dial, board, chip: board.startsWith('iomcu-rsn9') ? 'rp2350' as const : dial.chip, file: `rcbench-${board}-merged-0.23.16.bin` }));
   const withThem = new Map(MANIFESTS);
   withThem.set('v0.23.16', { ...m, images: [...m.images, ...extra] });
-  for (const id of LATER) {
+  assert.deepEqual(releasesFor('dial-k518', RELEASES, withThem), []);
+  for (const id of here) {
     assert.deepEqual(releasesFor(id, RELEASES, withThem).map((r) => r.tag), ['v0.23.16'], id);
     assert.equal(releaseFor(id, RELEASES, withThem, simple(visit)), 'v0.23.16', id);
   }
+});
+
+test('the K518 takes no release below v0.24.1-rc8, in Advanced neither', () => {
+  const dial = MANIFESTS.get('v0.23.16')!.images.find((i) => i.board === 'dial')!;
+  const rel = (tag: string, kind: ReleaseEntry['kind']): ReleaseEntry => ({ tag, kind, published: '2026-12-26T00:00:00Z' });
+  const old = [rel('v0.24.1-rc7', 'testing'), rel('v0.24.1-rc3', 'testing'), rel('v0.24.0', 'stable')];
+  const all = [rel('v0.24.1', 'testing'), rel('v0.24.1-rc8', 'testing'), ...old];
+  const map = new Map<string, Manifest>(all.map((r) => [r.tag, { ...r, images: [dial, { ...dial, board: 'dial-k518' }] }]));
+  assert.deepEqual(releasesFor('dial-k518', all, map).map((r) => r.tag), ['v0.24.1', 'v0.24.1-rc8']);
+  assert.equal(releaseFor('dial-k518', old, map, { visit: 'v0.24.0', chosen: 'v0.24.1-rc7', advanced: true }), null);
+  assert.equal(releaseFor('dial-k518', all, map, simple('v0.24.0')), 'v0.24.1');
+  // The M5Stack Dial has no such floor.
+  assert.equal(releaseFor('dial', old, map, simple('v0.24.0')), 'v0.24.0');
 });
 
 test('a board the visit release does not carry falls back to the per-board rule', () => {

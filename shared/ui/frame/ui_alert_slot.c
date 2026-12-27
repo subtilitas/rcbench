@@ -32,6 +32,13 @@ void ui_alert_slot_withdraw(ui_alert_slot_t *s, uint32_t number)
     }
 }
 
+void ui_alert_slot_post_kept(ui_alert_slot_t *s, const char *text,
+                             uint32_t *number)
+{
+    ui_alert_slot_withdraw(s, *number);
+    *number = ui_alert_slot_post(s, text);
+}
+
 bool ui_alert_slot_withdraw_over(ui_alert_slot_t *s, uint32_t *number,
                                  bool stands)
 {

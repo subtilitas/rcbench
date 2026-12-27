@@ -70,10 +70,11 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import re
-import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
+
+from lib.git import tracked
 
 ROOT = Path(__file__).resolve().parent.parent
 ALLOW = ROOT / "tools" / "check_prose_allow.txt"
@@ -445,13 +446,6 @@ def allows(part: str, line: str) -> bool:
     return part in line
 
 
-def tracked() -> list:
-    """Returns the paths git tracks, relative to the tree's root."""
-    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True,
-                         capture_output=True).stdout.decode()
-    return [p for p in out.split("\0") if p]
-
-
 def scan(paths: list, allow: list, root: Path | None = None,
          long: bool = False) -> tuple:
     """Reads the pages and collects hits and long sentences.
@@ -604,7 +598,7 @@ def main(argv: list) -> int:
     given = [a for a in args if not a.startswith("--")]
     allow = parse_allow(ALLOW.read_text(encoding="utf-8")) \
         if ALLOW.exists() else []
-    paths = given or [p for p in tracked() if in_scope(p)]
+    paths = given or [p for p in tracked(root=ROOT) if in_scope(p)]
     hits, longs, used = scan(paths, allow, long=long)
     for path, row, rule, _, line in hits:
         print(f"{path}:{row}: [{rule}] {line.strip()[:160]}")

@@ -193,7 +193,6 @@ typedef struct {
     bool     event_known;  /**< one was seen within STOP_LATCH_EVENT_AGE_MS */
     uint32_t ask_ms;       /**< when ASKING began                         */
     uint32_t hold_ms;      /**< when the hold the reset runs on completed */
-    bool     read_any;     /**< a reading was made in this reset          */
     uint32_t read_ms;      /**< when the last one was made                */
     bool     read_off;     /**< the last reading confirmed all off        */
     bool     grace;        /**< within STOP_LATCH_GRACE_MS of grace_ms    */

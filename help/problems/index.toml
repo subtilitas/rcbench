@@ -1,0 +1,142 @@
+# Every problem a person can meet, once, in English and German.
+#
+# tools/problems.py writes from this file
+#   docs/Problems.md, docs/Problems-de.md   the wiki pages,
+#   help/content/en|de/problems.md          the page of the web help,
+#   help/problems.json                      the list for a program.
+# tools/problems.py --check fails when one of them differs, when a text ID
+# is not in the text tables, when the prose of a problem does not quote the
+# text it names word for word, when English and German differ in shape, and
+# when a link goes nowhere.
+#
+# index.toml holds the page texts, the words of [where] and the sections.  The
+# problems of a section stand in <section id>.toml, in the order of the page.
+# A problem is one [[problem]] with an [problem.en] and a [problem.de];
+# its section is the name of its file.
+#   id         the name of the problem for ever; lower case words and hyphens
+#   where      keys of [where]: where a person meets it
+#   texts      IDs of the panel's text table (shared/text/include/ui_text.def,
+#              node_text.def) that the problem shows, or "path:key" of a text
+#              in another place (textdb.py); each stands in the prose in
+#              backticks, word for word, in the language of that prose
+#   from, to   first and last release that shows the problem; none when it
+#              is not tied to a release
+# One language holds
+#   title      the heading; the panel's own text in backticks when the
+#              problem is one text
+#   see        what the person sees
+#   why        the cause
+#   do         the first sentence of "what to do", before the steps
+#   steps      the steps in order; the same number in both languages
+#   why_table, do_table   a table after "why" or after "do": the header row
+#              first, the same shape in both languages
+#   check, limit, more   how to see that it worked, the condition that
+#              still holds, a link into the documentation
+# A text is one line of Markdown; the end of a line in a quoted
+# string with a backslash joins the next line.  A link is written as
+# in docs/: Screens.md#anchor, Screens-de.md#anchor in German.
+
+[page.en]
+title = "Problems and solutions"
+intro = [
+  """\
+    Each entry starts with what the panel shows or what you see on the \
+    bench, then gives the cause and the steps to take. The sections follow \
+    the order in which a builder meets them. Texts in `code` are the \
+    panel's own. To find your problem, search the page for the text on the \
+    screen.""",
+  """\
+    The IOmcu (input/output microcontroller) is the RP2350-CAN module. The \
+    rbmod carrier is the board that holds this module ([The rbmod \
+    carrier](Carrier.md)).""",
+  """\
+    If your problem is not here, open an \
+    [issue](https://github.com/subtilitas/rcbench/issues). Name the board, \
+    the firmware versions of the panel and the IOmcu, the steps and the \
+    exact text on the screen. SETUP > PANEL > About rcbench shows the \
+    versions.""",
+]
+
+[page.de]
+title = "Probleme und Lösungen"
+intro = [
+  """\
+    Jeder Eintrag beginnt mit dem, was das Panel zeigt oder was du am \
+    Prüfstand siehst. Danach folgen die Ursache und die Schritte. Die \
+    Abschnitte stehen in der Reihenfolge, in der man beim Aufbau auf sie \
+    trifft. Texte in `code` stehen so auf dem Panel. Suche auf der Seite \
+    nach dem Text auf dem Bildschirm, um dein Problem zu finden.""",
+  """\
+    Der IOmcu (Input/Output-Mikrocontroller) ist das Modul RP2350-CAN. Der \
+    rbmod-Carrier ist die Platine, die dieses Modul trägt ([Der \
+    rbmod-Carrier](Carrier-de.md)).""",
+  """\
+    Steht dein Problem nicht hier, eröffne ein \
+    [Issue](https://github.com/subtilitas/rcbench/issues). Nenne die \
+    Platine, die Firmware-Versionen von Panel und IOmcu, die Schritte und \
+    den genauen Text auf dem Bildschirm. SETUP > PANEL > Über rcbench \
+    zeigt die Versionen.""",
+]
+
+[where]
+build = { en = "building the hardware", de = "Aufbau der Hardware" }
+flash = { en = "loading firmware", de = "Firmware laden" }
+boot = { en = "start-up, before the menu", de = "Start, vor dem Menü" }
+menu = { en = "the menu", de = "das Menü" }
+band = { en = "alert band", de = "Alarmband" }
+supply = { en = "SUPPLY", de = "SUPPLY" }
+receiver = { en = "RECEIVER", de = "RECEIVER" }
+servo = { en = "SERVO", de = "SERVO" }
+motor = { en = "MOTOR & ESC", de = "MOTOR & ESC" }
+setup = { en = "SETUP", de = "SETUP" }
+updates = { en = "UPDATES", de = "UPDATES" }
+nodes = { en = "nodes", de = "Module" }
+sdcard = { en = "SD card, LOGS, FILES", de = "SD-Karte, LOGS, FILES" }
+wifi = { en = "WI-FI", de = "WI-FI" }
+busfault = { en = "bus-fault screen", de = "Bus-Fehler-Bildschirm" }
+stop = { en = "STOP", de = "STOP" }
+
+[[section]]
+id = "building"
+en = "Building and power"
+de = "Aufbau und Versorgung"
+
+[[section]]
+id = "first-start"
+en = "First start"
+de = "Erster Start"
+
+[[section]]
+id = "link"
+en = "Link to the IOmcu"
+de = "Verbindung zum IOmcu"
+
+[[section]]
+id = "safety"
+en = "STOP and safety stops"
+de = "STOP und Sicherheitsstopps"
+
+[[section]]
+id = "updates"
+en = "Updates"
+de = "Updates"
+
+[[section]]
+id = "servo"
+en = "Servo and receiver"
+de = "Servo und Empfänger"
+
+[[section]]
+id = "motor"
+en = "Motor and ESC"
+de = "Motor und ESC"
+
+[[section]]
+id = "nodes"
+en = "Nodes and Bluetooth"
+de = "Module und Bluetooth"
+
+[[section]]
+id = "sdcard"
+en = "SD card, files and Wi-Fi"
+de = "SD-Karte, Dateien und WLAN"

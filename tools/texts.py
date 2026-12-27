@@ -427,6 +427,9 @@ STEPS = (
     Step(("tools/gen_panel_words.py", "--check"),
          rf"{TABLE}.*\.def|{WEB}|tools/panel_words_literal\.tsv"),
     Step(("tools/check_docs.py",), rf"{TABLE}.*|{PAGE}"),
+    Step(("tools/problems.py", "--check"),
+         rf"{TABLE}.*\.def|help/problems(?:/.*\.toml|\.json)|tools/problems\.py"
+         r"|docs/Problems(?:-de)?\.md|help/content/(?:en|de)/problems\.md"),
     Step(("tools/gen_log_presets.py", "--check"), rf"{TABLE}.*\.def"),
     Step(("tools/gen_plane_tables.py", "--check"), rf"{TABLE}.*\.def"),
     Step(("tools/gen_esc_profiles.py", "--check"), r"shared/esc/profiles/.*"),

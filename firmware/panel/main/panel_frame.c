@@ -21,7 +21,11 @@
 #include "freertos/semphr.h"
 
 #include "analyser_pass.h"
+#include "bench_loss.h"
+#include "bench_state.h"
+#include "bind_link.h"
 #include "busfault_screen.h"
+#include "dial_ctl.h"
 #include "display.h"
 #include "esc_stick_panel.h"
 #include "esc_wire_panel.h"
@@ -29,20 +33,45 @@
 #include "hitec_move.h"
 #include "hitec_panel.h"
 #include "knob.h"
+#include "link_pages.h"
+#include "log_writer.h"
 #include "motor_screen.h"
+#include "outputs.h"
 #include "outputs_pages.h"
 #include "outputs_screen.h"
 #include "overview_screen.h"
 #include "panel.h"
+#include "panel_arm.h"
+#include "panel_art.h"
 #include "panel_band.h"
+#include "panel_bench.h"
+#include "panel_boot.h"
+#include "panel_c6.h"
+#include "panel_cmd.h"
+#include "panel_control.h"
+#include "panel_control_settings.h"
 #include "panel_cu_images.h"
+#include "panel_frame.h"
 #include "panel_la.h"
 #include "balance_screen.h"
 #include "panel_ang.h"
+#include "panel_limit.h"
+#include "panel_link.h"
+#include "panel_log_rename.h"
+#include "panel_outputs.h"
 #include "panel_pair.h"
 #include "panel_node_note.h"
+#include "panel_poll.h"
+#include "panel_ports.h"
+#include "panel_render.h"
+#include "panel_rx.h"
+#include "panel_samples.h"
+#include "panel_sbus.h"
+#include "panel_sense.h"
+#include "panel_services.h"
 #include "panel_servo_orig.h"
 #include "panel_rio_bind.h"
+#include "panel_settings.h"
 #include "panel_srv.h"
 #include "panel_bal.h"
 #include "panel_devimg.h"
@@ -54,13 +83,21 @@
 #include "panel_rio_prog.h"
 #include "panel_rio.h"
 #include "panel_prnfetch.h"
-#include "panel_main.h"
 #include "panel_perf.h"
 #include "panel_plane.h"
 #include "panel_sbk.h"
 #include "panel_scan.h"
 #include "panel_servo.h"
 #include "panel_snode.h"
+#include "panel_stop.h"
+#include "panel_supply.h"
+#include "panel_supply_ask.h"
+#include "panel_touch.h"
+#include "panel_update.h"
+#include "panel_updrun.h"
+#include "prog5v_box.h"
+#include "prog_hold.h"
+#include "sense_map_link.h"
 #include "servo_node_drive.h"
 #include "panel_shot.h"
 #include "panel_trial.h"
@@ -77,14 +114,20 @@
 #include "screen_dim.h"
 #include "servo_angle.h"
 #include "servo_screen.h"
+#include "servo_source.h"
+#include "servo_test_io.h"
 #include "settings.h"
 #include "settings_screen.h"
 #include "settings_sensors.h"
+#include "shot_gate.h"
 #include "splash_screen.h"
 #include "start_reason.h"
 #include "stop_hold.h"
+#include "supply.h"
+#include "supply_link.h"
 #include "supply_screen.h"
 #include "touch.h"
+#include "ui_alert_slot.h"
 #include "ui_band.h"
 #include "ui_screen.h"
 #include "ui_setlist.h"
@@ -152,7 +195,7 @@ gfx_canvas_t *panel_canvas(void)
     return display_canvas();
 }
 
-/** @brief The render loop (panel_main.h).  Does not return. */
+/** @brief The render loop (panel_frame.h).  Does not return. */
 void panel_frame_loop(void)
 {
     uint32_t last_us = (uint32_t)esp_timer_get_time();
@@ -160,6 +203,7 @@ void panel_frame_loop(void)
     uint32_t last_stops = 0;
     uint32_t last_pressed = 0;
     uint32_t last_resets = 0;
+    uint32_t outage_shown = 0;   /* whose link-lost screen has had its turn */
     /* The contact breaks the reset's hold has answered. */
     unsigned stop_breaks_seen = atomic_load(&s_touch_breaks);
 
@@ -301,7 +345,9 @@ void panel_frame_loop(void)
         snap_lock();
         esc_stick_panel_tone(&s_snap.tone);
         snap_unlock();
-        /* And the servo programmer on SERVO. */
+        /* And the servo programmer on SERVO.  The settings first: a command
+         * is judged by the target its page showed, or a newer one. */
+        control_settings_publish();
         prog_asked_frame();
 /// @cond X_MACRO
 #define PROG_UI(name, NAME, panel, kind, wait) name##_ui_service();
@@ -906,9 +952,9 @@ void panel_frame_loop(void)
          */
         const busfault_exit_t bf_exit = busfault_screen_take_exit();
         if (bf_exit != BUSFAULT_EXIT_NONE) {
-            if (bf_exit == BUSFAULT_EXIT_SIMULATION
-                && atomic_load(&s_link_lost_ms) != 0u) {
-                s_link_lost_shown = true;
+            const link_outage_view_t out = link_outage_read(&s_link_outage);
+            if (bf_exit == BUSFAULT_EXIT_SIMULATION && out.since_ms != 0u) {
+                outage_shown = out.number;
             }
             ui_router_goto(SCREEN_OVERVIEW);
         }
@@ -977,16 +1023,15 @@ void panel_frame_loop(void)
          * An IOmcu offer on UPDATES under it stays unanswered: the next
          * link-up's check offers again.
          *
-         * The timestamp is read once and tested twice.  The control task
-         * clears it on the other core the moment the link answers, and a
-         * second read that caught the zero would test now_ms() - 0, the
-         * uptime, against LINK_LOST_SCREEN_MS: past 4000ms of uptime that
-         * passes, and the screen takes over on a link that is up.
+         * The outage is read once, its number and its time, and marked by
+         * the number read: the control task ends it on the other core the
+         * moment the link answers, and a mark that lands after that is the
+         * mark of an outage that is over (link_outage.h).
          */
-        const uint32_t lost_ms = atomic_load(&s_link_lost_ms);
+        const link_outage_view_t outage = link_outage_read(&s_link_outage);
         if (!armed && !cu_active && !supply_now && !supply_seen && !supply_live_or_coming()
-            && lost_ms != 0u && !s_link_lost_shown
-            && (uint32_t)(now_ms() - lost_ms) >= LINK_LOST_SCREEN_MS
+            && link_outage_due(&outage, outage_shown, now_ms(),
+                               LINK_LOST_SCREEN_MS)
             && ui_router_current() != SCREEN_SPLASH
             && ui_router_current() != SCREEN_BUSFAULT
             && ui_router_current() != SCREEN_WIFI
@@ -1003,7 +1048,7 @@ void panel_frame_loop(void)
             busfault_report_t r;
             link_lost_report(&r);
             busfault_screen_set(&r);
-            s_link_lost_shown = true;
+            outage_shown = outage.number;
             ui_router_goto(SCREEN_BUSFAULT);
         }
         /*
@@ -1104,9 +1149,9 @@ void panel_frame_loop(void)
         if (ui_setlist_take_store_again() || committed) {
             atomic_fetch_add(&s_store_again, 1u);
         }
-        /* And the ramp, from the task that owns the values, for the control
-         * task to read on its next pump. */
-        publish_throttle_ramp();
+        /* And the settings the control task goes by, for an edit after this
+         * frame's commands were queued. */
+        control_settings_publish();
 
         gfx_canvas_t *c = panel_canvas();
         const ui_screen_id_t shown = ui_router_current();

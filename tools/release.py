@@ -71,6 +71,7 @@ from pathlib import Path
 import c6_image
 import gen_panel_words
 import image_slot
+from lib.git import output_or_none, tracked
 import release_kind
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -128,7 +129,9 @@ class Row:
     def pattern(self) -> re.Pattern[str]:
         """Gives the row's text as a pattern; the group is the version."""
         if self.kind not in MOVING:
-            return re.compile(re.escape(self.text))
+            # A line break in a text that a tool wraps is a space.
+            return re.compile(r"\s+".join(map(re.escape,
+                                              self.text.split(" "))))
         return re.compile(self.text.replace("{V}", f"({VERSION})"), re.M)
 
 
@@ -195,13 +198,13 @@ def table(root: Path) -> list[Row]:
     return rows
 
 
-def tracked(root: Path) -> list[str]:
+def tree_files(root: Path) -> list[str]:
     """Lists the files of the tree that git tracks."""
-    out = subprocess.run(["git", "-C", str(root), "ls-files", "-z"],
-                         capture_output=True, text=True, check=False)
-    if out.returncode:
-        raise ReleaseError(f"git ls-files: {out.stderr.strip()}")
-    return [f for f in out.stdout.split("\0") if f and (root / f).is_file()]
+    try:
+        files = tracked(root=root)
+    except subprocess.CalledProcessError as err:
+        raise ReleaseError(f"git ls-files: {err.stderr.strip()}") from err
+    return [f for f in files if (root / f).is_file()]
 
 
 def line_of(text: str, at: int) -> int:
@@ -230,7 +233,7 @@ def scan(root: Path, rows: list[Row]) -> tuple[list[Text], list[Row]]:
         The texts, and the rows that match none.
     """
     texts, used = [], set()
-    for path in tracked(root):
+    for path in tree_files(root):
         if path == TABLE or not path.endswith(SUFFIXES) \
                 or any(fnmatch.fnmatchcase(path, s) for s in SKIP):
             continue
@@ -553,8 +556,8 @@ def pages(root: Path, version: str) -> None:
             print(f"wrote {path} ({n})")
 
     def at(where: str):
-        return lambda path: gen_panel_words.git(root, "show",
-                                                f"{where}:{path}")
+        return lambda path: output_or_none("show", f"{where}:{path}",
+                                           root=root)
 
     source, moved, odd = moved_anchors(read(root, CATALOGUE), at(ref),
                                        at(f"v{was}"))

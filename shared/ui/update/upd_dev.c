@@ -253,6 +253,7 @@ const char *upd_dev_reason(const upd_dev_view_t *v)
     case DEVUPD_ROW_ARMED:      return TR(DEV_WHY_ARMED);
     case DEVUPD_ROW_BUSY:       return TR(DEV_WHY_BUSY);
     case DEVUPD_ROW_UPDATING:   return TR(DEV_WHY_UPDATING);
+    case DEVUPD_ROW_USB:        return TR(DEV_WHY_USB);
     case DEVUPD_ROW_READY:
     case DEVUPD_ROW_REINSTALL:
     default:
@@ -296,6 +297,9 @@ static const board_words_t k_board[UPD_DEV_BOARD_COUNT] = {
                               TX_DEV_NAME_WS185 },
     [UPD_DEV_BOARD_WS169] = { TX_UPD_WS169_HEAD, TX_UPD_WIZ_N_WS169,
                               TX_DEV_NAME_WS169 },
+    /* On the Dial's row only: a node never has it. */
+    [UPD_DEV_BOARD_K518] = { TX_UPD_PNODE_HEAD, TX_UPD_WIZ_N_PNODE,
+                             TX_DEV_NAME_PNODE },
 };
 
 /**
@@ -314,6 +318,7 @@ upd_dev_board_t upd_dev_board_of(unsigned img)
     case DEVIMG_PNODE_S3:   return UPD_DEV_BOARD_DISPLAY;
     case DEVIMG_NODE_WS185: return UPD_DEV_BOARD_WS185;
     case DEVIMG_NODE_WS169: return UPD_DEV_BOARD_WS169;
+    case DEVIMG_DIAL_K518:  return UPD_DEV_BOARD_K518;
     default:                return UPD_DEV_BOARD_ROW;
     }
 }
@@ -348,11 +353,17 @@ void upd_dev_line(upd_dev_id_t id, const upd_dev_view_t *v, char *out,
     char run[24], car[24];
     ver_text(run, sizeof(run), v->known, v->running, TR(UPD_DEV_NOT_LINKED));
     ver_text(car, sizeof(car), v->have_image, v->carried, TR(UPD_C6_NONE));
-    /* Both formats are named at their call, so that
-     * tools/check_formats.py holds them to their arguments.  The heading
+    /* Each format is named at its call, so that
+     * tools/check_formats.py holds it to its arguments.  The heading
      * names a node's board. */
     if (in_range(id) == UPD_DEV_DIAL) {
-        snprintf(out, n, TR(UPD_DIAL_LINE), run, car);
+        if (v->row == DEVUPD_ROW_USB) {
+            snprintf(out, n, TR(UPD_K518_USB), run);
+        } else if (v->board == UPD_DEV_BOARD_K518) {
+            snprintf(out, n, TR(UPD_K518_LINE), run, car);
+        } else {
+            snprintf(out, n, TR(UPD_DIAL_LINE), run, car);
+        }
     } else {
         snprintf(out, n, TR(UPD_NODE_LINE), run, car);
     }
@@ -361,11 +372,14 @@ void upd_dev_line(upd_dev_id_t id, const upd_dev_view_t *v, char *out,
 /**
  * @brief The label while the device asks for its confirmation.
  * @param id   the row
+ * @param board upd_dev_board_t: the Guition JC3636K518C asks for a tap, not
+ *              a press
  * @param secs the seconds the device gave
  * @param out  receives it
  * @param n    its bytes
  */
-static void press_label(upd_dev_id_t id, unsigned secs, char *out, size_t n)
+static void press_label(upd_dev_id_t id, unsigned board, unsigned secs,
+                        char *out, size_t n)
 {
     switch (id) {
     case UPD_DEV_PNODE:
@@ -374,7 +388,11 @@ static void press_label(upd_dev_id_t id, unsigned secs, char *out, size_t n)
         break;
     case UPD_DEV_DIAL:
     default:
-        snprintf(out, n, TR(UPD_DIAL_PRESS), secs);
+        if (board == UPD_DEV_BOARD_K518) {
+            snprintf(out, n, TR(UPD_K518_PRESS), secs);
+        } else {
+            snprintf(out, n, TR(UPD_DIAL_PRESS), secs);
+        }
         break;
     }
 }
@@ -432,7 +450,7 @@ void upd_dev_label(upd_dev_id_t id, const upd_dev_view_t *v, char *out,
         return;
     }
     if (v->row == DEVUPD_ROW_UPDATING && v->phase == DEVUPD_CONFIRM) {
-        press_label(r, v->secs, out, n);
+        press_label(r, v->board, v->secs, out, n);
     } else if (r == UPD_DEV_DIAL) {
         dial_label(v, out, n);
     } else {

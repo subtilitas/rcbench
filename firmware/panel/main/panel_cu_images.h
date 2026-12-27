@@ -11,8 +11,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "fw_cu.h"
 #include "fw_install.h"
-#include "panel.h"
+#include "link_msg.h"
+#include "panel_snap.h"
 
 /**
  * @brief The images this build carries, one entry per board.  Any task.
@@ -81,3 +83,20 @@ bool panel_cu_take_unsaid(void);
  * @return The version, the panel's own.
  */
 cu_version_t panel_cu_carried(void);
+
+/**
+ * @brief Whether this panel carries an IOmcu image for @p board.  Any task.
+ * @param board The board, LINK_ID_HARDWARE.
+ * @param la    The logic analyser image (true) or the normal one.
+ * @return true when the build carries it.
+ */
+bool panel_cu_carries(uint16_t board, bool la);
+
+/**
+ * @brief The version of the IOmcu that answered @p reply, rc included: reads
+ *        IDENTITY register 9 when its protocol serves it.  Control task;
+ *        bring-up before the task starts.
+ * @param reply The identity page that said who answered.
+ * @return The version; its rc is CU_RC_UNKNOWN when it is not reported.
+ */
+cu_version_t cu_read_running(const link_msg_t *reply);

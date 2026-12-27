@@ -27,12 +27,14 @@
 
 #include "imu_ctl.h"
 #include "imu_view.h"
-#include "panel.h"
 #include "panel_ble.h"
 #include "panel_blec.h"
+#include "panel_time.h"
 #include "sensors_rows.h"
 #include "servo_angle.h"
 #include "servo_screen.h"
+#include "servo_test_io.h"
+#include "settings.h"
 #include "ui_screen.h"
 
 /** @brief The console lines' tag. */

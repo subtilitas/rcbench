@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure host-test line coverage, enforce the floors, and hold the README.
+"""Measure the host tests' coverage, enforce the floors, hold the README.
 
 The pure-C core under shared/, the protocol cores under protocols/ and the
 node firmware's files with a host test build and run on the host.  This
@@ -29,6 +29,15 @@ artifact and the table into the job summary.  gcov counts the lines of a file
 by the rules of its GCC release, so another release gives other numbers.
 ``--from-json`` takes the numbers of a CI run without building or measuring
 anything.
+
+A line with a condition counts as covered when it ran once.  For the files of
+BRANCH_FLOORS the branches are held as well: the share of gcov's branches a
+test took, each side of each part of a condition.  They are the files of
+shared/safety and shared/outputs and the C files that take input from
+outside (security_parsers.py, parser_files()).  Each group has a floor for
+its total and one for each file; BRANCH_LOW holds the files below their
+group's, each at a floor of its own.  A file under a floor is named with its
+value.
 
 Every C file under shared/ and protocols/ has to be in the measurement,
 except a module's rp2350/ folder: a pin driver is compiled by the
@@ -61,6 +70,7 @@ import subprocess
 import sys
 
 import module_sources
+import security_parsers
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 TEST_DIR = REPO / "test" / "host"
@@ -186,6 +196,26 @@ MIN_TOTAL_COVERAGE = 94.0
 # every file match the best.  Raise it as the suite improves.
 MIN_FILE_COVERAGE = 85.0
 
+# The floors of the branches, in percent, by group of files: (the group's
+# total, each file).  They stand just under what the suite takes on GCC 15.2,
+# CI's compiler.  Raise them as the suite improves.
+BRANCH_FLOORS: dict[str, tuple[float, float]] = {
+    "shared/safety": (95.0, 87.0),
+    "shared/outputs": (93.5, 80.0),
+    "parsers": (91.0, 80.0),
+}
+
+# The files below their group's floor for a file, each with its own.  Take a
+# file out when its branches pass the group's; no new file goes in.
+BRANCH_LOW: dict[str, float] = {
+    "protocols/la/la_con.c": 77.0,
+    "shared/bench/yge_prog_file.c": 75.5,
+    "shared/esc/esc_json.c": 65.0,
+    "shared/outputs/la_page_run.c": 77.5,
+    "shared/ui/prog_esc/yge_panel.c": 74.0,
+    "shared/ui/prog_servo/kst_panel_run.c": 79.0,
+}
+
 # How far the whole percent in the READMEs may be from the measured total, in
 # percentage points.  The figure is rounded to the nearest percent, so a figure
 # just written stays valid for a move of at least half a point either way.
@@ -200,6 +230,7 @@ JOBS = "4"
 FAIL_LINES = 60
 
 LINES_RE = re.compile(r"Lines executed:([0-9.]+)% of (\d+)")
+TAKEN_RE = re.compile(r"Taken at least once:([0-9.]+)% of (\d+)")
 
 
 def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
@@ -357,8 +388,83 @@ def measure_merged(objects: list[pathlib.Path], src: pathlib.Path
             "lines": len(counts), "covered": covered}
 
 
+def branch_groups() -> dict[str, list[str]]:
+    """The files of TRACKED each group of BRANCH_FLOORS holds.
+
+    Returns:
+        {group: repo paths}; a file is in the first group that takes it.
+    """
+    parsers = set(security_parsers.parser_files())
+    groups: dict[str, list[str]] = {name: [] for name in BRANCH_FLOORS}
+    for rel in TRACKED:
+        folder = "/".join(rel.split("/")[:2])
+        if folder in groups:
+            groups[folder].append(rel)
+        elif rel in parsers:
+            groups["parsers"].append(rel)
+    return groups
+
+
+def branch_numbers(text: str) -> dict[str, float]:
+    """The branches in gcov's summary of one file.
+
+    @param text what `gcov -b` prints of the file
+    @return {"branches", "taken"}; both 0 for a file without a condition
+    """
+    m = TAKEN_RE.search(text)
+    if m is None:
+        return {"branches": 0, "taken": 0}
+    total = int(m.group(2))
+    return {"branches": total,
+            "taken": round(total * float(m.group(1)) / 100.0)}
+
+
+def branch_problems(results: dict[str, dict[str, float]],
+                    groups: dict[str, list[str]]) -> list[str]:
+    """Hold the branches of every group to its floors.
+
+    Args:
+        results: The measurement, by file.
+        groups: What branch_groups() gives.
+
+    Returns:
+        One line per group and per file under its floor, with the value; per
+        file without branch figures; per BRANCH_LOW entry of no group.
+    """
+    out = []
+    for name, files in groups.items():
+        total_floor, file_floor = BRANCH_FLOORS[name]
+        total = taken = 0
+        for rel in files:
+            r = results.get(rel, {})
+            if "branches" not in r:
+                out.append(f"{rel} has no branch figures in the numbers")
+                continue
+            total += int(r["branches"])
+            taken += int(r["taken"])
+            floor = BRANCH_LOW.get(rel, file_floor)
+            if r["branches"] and 100.0 * r["taken"] / r["branches"] < floor:
+                out.append(
+                    f"{rel} takes {100.0 * r['taken'] / r['branches']:.1f}% "
+                    f"of its {int(r['branches'])} branches, below its floor "
+                    f"of {floor:.1f}%")
+        if total and 100.0 * taken / total < total_floor:
+            out.append(f"{name}: {100.0 * taken / total:.2f}% of {total} "
+                       f"branches in {len(files)} files are taken, below the "
+                       f"floor of {total_floor:.1f}%")
+    known = {rel for files in groups.values() for rel in files}
+    out += [f"BRANCH_LOW in tools/coverage.py names {rel}, which is in no "
+            "group of BRANCH_FLOORS"
+            for rel in sorted(set(BRANCH_LOW) - known)]
+    return out
+
+
 def measure() -> dict[str, dict[str, float]]:
-    """Line coverage per tracked file: {path: {lines, covered, percent}}."""
+    """Coverage per tracked file: {path: {lines, covered, percent}}.
+
+    A file of BRANCH_FLOORS has its branches as well: {branches, taken}.
+    """
+    branched = {rel for files in branch_groups().values() for rel in files}
     results: dict[str, dict[str, float]] = {}
     notes, data = build_files(".gcno"), build_files(".gcda")
 
@@ -375,7 +481,7 @@ def measure() -> dict[str, dict[str, float]]:
             continue
         gcda = objects[0]
         proc = subprocess.run(
-            ["gcov", gcda.name],
+            ["gcov", *(["-b"] if rel in branched else []), gcda.name],
             cwd=gcda.parent, capture_output=True, text=True,
         )
         # gcov prints one "File '...'" / "Lines executed:..." pair per source
@@ -395,6 +501,8 @@ def measure() -> dict[str, dict[str, float]]:
                 "lines": total,
                 "covered": round(total * pct / 100.0),
             }
+            if rel in branched:
+                results[rel].update(branch_numbers(rest))
             break
         else:
             sys.exit(f"gcov produced no data for {rel}\n"
@@ -427,6 +535,23 @@ def total_percent(results: dict[str, dict[str, float]]) -> float:
     return (100.0 * covered / lines) if lines else 0.0
 
 
+def branch_rows(results: dict[str, dict[str, float]]) -> list[str]:
+    """The table rows of the groups of BRANCH_FLOORS.
+
+    @param results the measurement, by file
+    @return one Markdown row a group: its branches, the share taken, floors
+    """
+    rows = []
+    for name, files in branch_groups().items():
+        total = sum(int(results[f].get("branches", 0)) for f in files)
+        taken = sum(int(results[f].get("taken", 0)) for f in files)
+        floor, file_floor = BRANCH_FLOORS[name]
+        rows.append(f"| {name} | {len(files)} | {total} | "
+                    f"{100.0 * taken / total if total else 0.0:.1f}% | "
+                    f"{floor:.1f}% | {file_floor:.1f}% |")
+    return rows
+
+
 def render(results: dict[str, dict[str, float]]) -> str:
     """The Markdown table of @p results, the total first."""
     rows = ["## Host suite line coverage",
@@ -434,16 +559,25 @@ def render(results: dict[str, dict[str, float]]) -> str:
             f"Floors: {MIN_TOTAL_COVERAGE:.0f}% in total, "
             f"{MIN_FILE_COVERAGE:.0f}% in every file.",
             "",
-            "| File | Lines | Covered | Coverage |",
-            "| --- | ---: | ---: | ---: |",
-            "| **total** | **%d** | **%d** | **%.1f%%** |"
+            "| Branches of | Files | Branches | Taken | Floor | "
+            "Floor of a file |",
+            "| --- | ---: | ---: | ---: | ---: | ---: |",
+            *branch_rows(results),
+            "",
+            "| File | Lines | Covered | Coverage | Branches | Taken |",
+            "| --- | ---: | ---: | ---: | ---: | ---: |",
+            "| **total** | **%d** | **%d** | **%.1f%%** | | |"
             % (sum(int(r["lines"]) for r in results.values()),
                sum(int(r["covered"]) for r in results.values()),
                total_percent(results))]
     for rel in TRACKED:
         r = results[rel]
+        branches = (f" {int(r['branches'])} | "
+                    f"{100.0 * r['taken'] / r['branches']:.1f}% |"
+                    if r.get("branches") else " | |")
         rows.append("| `%s` | %d | %d | %.1f%% |"
-                    % (rel, int(r["lines"]), int(r["covered"]), r["percent"]))
+                    % (rel, int(r["lines"]), int(r["covered"]), r["percent"])
+                    + branches)
     return "\n".join(rows) + "\n"
 
 
@@ -594,6 +728,9 @@ def main() -> int:
                   f"of {MIN_FILE_COVERAGE:.1f}%", file=sys.stderr)
             failed = True
 
+    for line in branch_problems(results, branch_groups()):
+        print(line, file=sys.stderr)
+        failed = True
     return 1 if failed else 0
 
 

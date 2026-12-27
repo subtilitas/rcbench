@@ -36,12 +36,13 @@
 #include "hal/usb_serial_jtag_ll.h"
 
 #include "console_relay.h"
-#include "panel.h"
 #include "panel_ble.h"
 #include "panel_la.h"
+#include "panel_link.h"
 #include "panel_print.h"
 #include "panel_scan.h"
 #include "panel_servo.h"
+#include "panel_time.h"
 #include "scan_flow.h"
 
 /** @brief The console task's stack: printf and its buffers. */

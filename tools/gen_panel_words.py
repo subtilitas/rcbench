@@ -54,12 +54,12 @@ import functools
 import json
 import os
 import re
-import subprocess
 import sys
 from pathlib import Path
 
 import release_kind
 import textdb
+from lib.git import output_or_none
 
 ROOT = Path(__file__).resolve().parent.parent
 LITERALS = "tools/panel_words_literal.tsv"
@@ -85,24 +85,10 @@ class WordError(Exception):
 Words = dict[str, tuple[str, str]]
 
 
-def git(root: Path, *args: str) -> str | None:
-    """Runs git.
-
-    Args:
-        root: The repository.
-        args: The arguments.
-
-    Returns:
-        Its output, None when it fails.
-    """
-    run = subprocess.run(["git", "-C", str(root), *args],
-                         capture_output=True)
-    return run.stdout.decode("utf-8") if run.returncode == 0 else None
-
-
 def tags(root: Path) -> list[str]:
     """Gives the release tags of the clone, newest first."""
-    out = (git(root, "tag", "--list", "v[0-9]*") or "").split()
+    out = (output_or_none("tag", "--list", "v[0-9]*", root=root)
+           or "").split()
     return sorted((t for t in out if re.fullmatch(
         r"v\d+\.\d+\.\d+(-rc\d+)?", t)), key=release_kind.order_key,
         reverse=True)
@@ -125,12 +111,12 @@ def ref_of(root: Path, tag: str) -> str | None:
         The tag; HEAD before the tag exists, when BEFORE_TAG_ENV is 1 and
         the firmware header at HEAD names the release; None otherwise.
     """
-    if git(root, "rev-parse", "--quiet", "--verify",
-           f"refs/tags/{tag}^{{commit}}") is not None:
+    if output_or_none("rev-parse", "--quiet", "--verify",
+                      f"refs/tags/{tag}^{{commit}}", root=root) is not None:
         return tag
     if os.environ.get(BEFORE_TAG_ENV) != "1":
         return None
-    src = git(root, "show", f"HEAD:{HEADER}") or ""
+    src = output_or_none("show", f"HEAD:{HEADER}", root=root) or ""
     found = dict(re.findall(
         r"#define\s+RCBENCH_VERSION_(MAJOR|MINOR|PATCH|RC)\s+(\d+)", src))
     if not {"MAJOR", "MINOR", "PATCH"} <= found.keys():
@@ -153,19 +139,21 @@ def table_at(root: Path, ref: str) -> tuple[textdb.Text, ...]:
         The entries of the text tables; before node_text.def, the pairs in
         the nodes' own sources as well.
     """
-    src = git(root, "show", f"{ref}:{textdb.TABLE_PATH}")
+    src = output_or_none("show", f"{ref}:{textdb.TABLE_PATH}", root=root)
     if src is None:
         raise WordError(f"{ref} has no {textdb.TABLE_PATH}")
     out = list(textdb.parse_table(src))
-    node = git(root, "show", f"{ref}:{textdb.NODE_TABLE_PATH}")
+    node = output_or_none("show", f"{ref}:{textdb.NODE_TABLE_PATH}",
+                          root=root)
     if node is not None:
         return (*out, *textdb.parse_table(node, textdb.NODE_TABLE_PATH))
-    names = (git(root, "ls-tree", "-r", "--name-only", ref,
-                 "firmware/node/main/") or "").split("\n")
+    names = (output_or_none("ls-tree", "-r", "--name-only", ref,
+                            "firmware/node/main/", root=root)
+             or "").split("\n")
     for name in names:
         if name.endswith(".c"):
-            out += textdb.c_pairs(name, git(root, "show", f"{ref}:{name}")
-                                  or "")
+            out += textdb.c_pairs(name, output_or_none(
+                "show", f"{ref}:{name}", root=root) or "")
     return tuple(out)
 
 

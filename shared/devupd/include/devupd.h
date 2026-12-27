@@ -312,6 +312,8 @@ typedef enum {
     DEVUPD_ROW_REINSTALL,    /**< the hold is live: the carried version */
     DEVUPD_ROW_UPDATING,     /**< the transfer runs */
     DEVUPD_ROW_CHECKING,     /**< the carried image's check has not run */
+    DEVUPD_ROW_USB,          /**< its firmware cannot accept an update: it
+                                  needs one flash over USB */
 } devupd_row_t;
 
 /** @brief What the row is decided from. */
@@ -327,10 +329,13 @@ typedef struct {
     bool         armed;      /**< the bench is ARMED or an arm waits */
     bool         other;      /**< another update runs or waits */
     bool         busy;       /**< this device's transfer runs */
+    bool         usb_first;  /**< @p running cannot accept an update
+                                  (devimg_usb_first()) */
 } devupd_row_in_t;
 
 /**
- * @brief What the row offers, the first of: updating, no image, an image
+ * @brief What the row offers, the first of: updating, a connected device
+ *        that needs USB first, no image, an image
  *        not checked yet, a failed image, ARMED, another update, not
  *        connected or no version, then REINSTALL for the carried version
  *        and READY for another (devupd_same()).

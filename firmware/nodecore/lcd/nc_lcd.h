@@ -67,3 +67,16 @@ void nc_lcd_backlight(unsigned pct);
  *         NULL frame, or when a strip was refused or did not go
  */
 bool nc_lcd_flush_rect(const uint16_t *fb, int x, int y, int w, int h);
+
+#if NC_BOARD_LCD == NC_LCD_ST77916
+/**
+ * @brief Put the display to sleep for good: DISPOFF and SLPIN, 120ms, then
+ *        the backlight's PWM stopped at low.  A strip still on the wire is
+ *        waited for, at most NC_LCD_LATE_MS.  Every flush after it returns
+ *        false; the next nc_lcd_init() after a restart wakes the display.
+ *        The caller holds off a flush of another task meanwhile.
+ * @return true when the display took both commands; false leaves it awake,
+ *         with the backlight off all the same
+ */
+bool nc_lcd_sleep(void);
+#endif

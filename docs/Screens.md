@@ -5290,6 +5290,8 @@ readable. A partial final row has no LF and is skipped on import
 The card has its own write task. An SD (Secure Digital) card may take
 250ms for a write, longer than the safety-heartbeat task's 150ms ceiling.
 
+<a id="the-cards-messages-in-a-run"></a>
+
 Nine messages say what a card did to a run. Each appears on the band:
 
 | Message | What happened |
@@ -7960,7 +7962,7 @@ until the panel restarts.
 | Entry | State while on | Rows |
 | --- | --- | --- |
 | IMU | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO SENSOR BOUND`, `SCANNING`, `CONNECTING`, `BOUND`, `CONNECTED 50Hz`, `NO FRAMES` ([The Bluetooth IMU](#the-bluetooth-imu)) | 2 while off: IMU and ANGLE SOURCE; 20 while on, 21 with LAST ERROR |
-| DIAL | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO DIAL BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A DIAL`, `CONNECTED, NO EVENT`, `OTHER PROTOCOL n`, `CONNECTED`, `DEGRADED`, `DIAL LOST` | 1 while off; 5 while on |
+| DIAL | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO DIAL BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A DIAL`, `CONNECTED, NO EVENT`, `OTHER PROTOCOL n`, `CONNECTED`, `DEGRADED`, `DIAL LOST` | 1 while off; 7 while on |
 | BALANCE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `CONNECTED, NO REPORT`, `REPORTING` | 1 while off; 5 while on |
 | PRINTER | `NOT BOUND`, the bound printer's name while idle, `SCANNING`, `LINK UP`, a request's phase or its result ([WIRELESS: the label printer](#wireless-the-label-printer)) | 8 |
 | ANGLE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO ANGLE NODE`, `CONNECTED, NO ANGLE`, `SENDING ANGLES` ([WIRELESS: the angle node](#wireless-the-angle-node)) | 1 while off; 17 while on |
@@ -7969,6 +7971,8 @@ until the panel restarts.
 
 ![WIRELESS on the DIAL entry](img/setup-wireless-dial.png)
 
+![WIRELESS on the DIAL entry with a Guition K518 on a low cell](img/setup-wireless-dial-k518.png)
+
 The DIAL entry's rows ([The M5Stack Dial](Dial.md#the-panel)):
 
 | Row | Values | Default | What it does |
@@ -7976,6 +7980,8 @@ The DIAL entry's rows ([The M5Stack Dial](Dial.md#the-panel)):
 | Dial | ON, OFF | OFF | the link to the bound Dial; OFF ends it without an error |
 | Scan for Dial | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | | a tap opens SEARCH ([WIRELESS: SEARCH](#wireless-search)) and scans 10s; a switch to ARMED stops the scan; while ARMED it scans nothing and the band reads `NO DIAL SCAN WHILE ARMED: SWITCH TO SAFE FIRST`; while a scan runs it starts none and the band reads `A SCAN IS RUNNING: IT ENDS WITHIN 10s`; before Bluetooth LE runs, `NO DIAL SCAN, BLUETOOTH IS NOT READY: WAIT, OR RESTART THE PANEL`. SEARCH opens in each case |
 | Bound Dial | the bound Dial's name, else its address, else `NONE` | `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
+| Dial model | `M5STACK DIAL`, `GUITION K518`, `NOT LINKED` | | the board the linked Dial's INFO names; read only |
+| Dial battery | `3.92V`, `LOW 3.45V` (STATUS bit4), `EMPTY 3.33V` (bit5), `USB`, `NOT MEASURED`, `NOT LINKED` | | the cell from the Dial's STATUS, read after INFO and every 5s while linked, every 2s on a low cell; `USB` while USB powers it, `NOT MEASURED` for a Dial that has no reading (the M5Stack Dial); read only |
 | Dial step, throttle | 0.5%, 1%, 2%, 5% | 1% | the throttle a detent moves on MOTOR & ESC |
 | Dial step, servo | 0.5°, 1°, 2°, 5° | 1° | the horn angle a detent moves on SERVO |
 
@@ -9652,6 +9658,7 @@ the release the panel runs, tag `vMAJOR.MINOR.PATCH` or
 | --- | --- | ---: |
 | C6 RADIO | `rcbench-c6-<esp_hosted version>.bin`, `rcbench-c6-2.13.0.bin` | 1,966,080 |
 | DIAL | `rcbench-dial-<version>.bin` | 3,145,728 |
+| DIAL, while the linked Dial's INFO names the Guition K518 | `rcbench-dial-k518-<version>.bin` | 3,145,728 |
 | POWER NODE | `rcbench-node-pwr-<version>.bin` | 1,572,864 |
 | BALANCE NODE | `rcbench-node-bal-<version>.bin` | 1,572,864 |
 | DISPLAY NODE, the POWER NODE step while the bound power node is the ES3C28P display node | `rcbench-node-display-<version>.bin` | 1,572,864 |
@@ -9877,6 +9884,7 @@ reason on the alert band:
 | `The device update requires SAFE.` | ARMED, or an arm waiting. |
 | `The device update waits for the other update to finish.` | The C6's or the IOmcu's update, or the panel's download or install, runs. |
 | `Connect the device on WIRELESS first.` | No Dial is linked, or its INFO has not come. |
+| `This K518's firmware reads no tap to accept: flash it over USB once.` | The linked Dial is a Guition K518 on a version below 0.24.1; its row reads `K518: 0.24.0. Flash it over USB once.`, its step `USB ONLY` ([The update of the K518](Dial.md#the-update-of-the-k518)). |
 
 The alert band says how an update ended:
 

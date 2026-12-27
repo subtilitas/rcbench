@@ -23,7 +23,7 @@
  * The rules (docs/Safety.md, "Two IOmcus"):
  *
  * - ARM (bench_pair_arm()) is taken only with every IOmcu the run uses
- *   ready: the node up (a frame within PAIR_SRV_STALE_MS), its channel
+ *   ready: the node up (a frame within SRV_STALE_MS), its channel
  *   stream running with a packet within PAIR_WIN_STALE_MS, its IOmcu taken
  *   and present, its board 3 or 4 (board 4 for a run of a merged screen),
  *   no panel STOP.  A run that switches the node's rail or a port on
@@ -84,7 +84,6 @@ extern "C" {
 #define PAIR_CARD_MS        11000u /**< card given up: the node's 10000ms plus 1000ms */
 #define PAIR_RUN_MS          3000u /**< rail RUN and ports on after the acknowledged ON */
 #define PAIR_PW_ACK_MS       1000u /**< a POWER ON write acknowledged within this */
-#define PAIR_SRV_STALE_MS     500u /**< a node frame older than this: the node is not up */
 #define PAIR_WIN_STALE_MS     300u /**< a channel packet older than this: the stream is stale */
 #define PAIR_WIN_PERIOD_MS     50u /**< the stream's period at 1 step */
 #define PAIR_WIN_LATE_ADD_MS   50u /**< late at 2 periods plus this */
@@ -134,7 +133,7 @@ typedef enum {
 
 /** @brief The node as its frames last showed it. */
 typedef struct {
-    bool     up;          /**< linked, INFO taken, a frame within PAIR_SRV_STALE_MS */
+    bool     up;          /**< linked, INFO taken, a frame within SRV_STALE_MS, srv_node.h */
     bool     win_on;      /**< the channel stream runs */
     uint8_t  win_steps;   /**< its period in steps of PAIR_WIN_PERIOD_MS: 1 or 2 */
     uint32_t win_age_ms;  /**< the last channel packet's age; UINT32_MAX none */
