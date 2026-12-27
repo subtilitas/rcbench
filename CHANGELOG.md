@@ -45,6 +45,7 @@ history is in git.
 - The nodes have the panel's look: its dark theme, cut cards, round keys, titles on the cyan tag. SAVE, OK and SETUP are
   cyan, the choice in force has its word and its edge in cyan. The traces of a servo node have nine colors of which none
   is the green, amber or red of a state.
+- SAFE, BENCH, the clock and every other word of the band stand in the middle of their chips, LINK with its dot.
 - The Dials show ARMED on the red of the panel's band and SAFE in its dark well.
 - The web pages have the panel's colors in both themes: the configurator, the web flasher, the log viewer, the inlay
   creator, the help, the models from users, the privacy page and the panel's Wi-Fi page. Their name stands on the cyan
@@ -80,6 +81,11 @@ history is in git.
 - STOP's letters are 16 x 28px, 2.9mm tall in place of 1.8mm.
 - After a STOP the key stands in a light frame (dark in the light theme) in place of the yellow one: red on yellow marks a
   hardware emergency stop.
+- Developers: `tools/gen_web_tokens.py` writes the colors of the web pages from `shared/theme/ui_theme.c` and holds their
+  contrast.
+- Developers: `tools/check_palette.py` holds the contrast of every ink of both themes and finds a color written in a
+  screen, `tools/ui_contrast.py` measures every word of every view.
+
 ## 0.24.1-rc8 - 2026-12-28
 
 0.24.1-rc8 is a release candidate of 0.24.1, a testing release: GitHub
@@ -168,10 +174,8 @@ the web flasher over USB.
   `rcbench.lang`, so a pick on one page holds on the others. The language kept before under `rcbench.configurator`,
   `rcbench.flasher` or `rcbench-inlay-lang` is taken over when `rcbench.lang` holds none. The log viewer keeps the language
   too; it stored nothing before.
-- Developers: `tools/gen_web_tokens.py` writes the colors of the web pages from `shared/theme/ui_theme.c` and holds their
-  contrast.
-- Developers: `tools/check_palette.py` holds the contrast of every ink of both themes and finds a color written in a
-  screen, `tools/ui_contrast.py` measures every word of every view.
+- The log viewer and the inlay creator show the "ok" color as the web flasher does: `#14532d` in the light theme (9.1:1
+  on the surface in place of 5.5:1) and `#9be3b4` in the dark theme (11.5:1 in place of 9.4:1).
 - Developers: `web/shared/` holds the color tokens, the header with its language switch, the card, the notes, the rules
   of the links to the other pages (`tools/web_nav.py` writes `nav.css`), the language code and the size check of the four
   web apps ([web/shared/README.md](web/shared/README.md)). Each app imports it and its build stays self-contained.
