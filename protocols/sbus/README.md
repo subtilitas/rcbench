@@ -170,3 +170,13 @@ project is not affiliated with them. No vendor code is included.
 The full notice is in the repository's
 [README](../../README.md#legal-notice-and-disclaimer) and in the section
 "Trademarks" of [NOTICE](../../NOTICE).
+
+## Tests
+
+The suites run on the host. They are in `test/host` of the repository.
+
+| Suite | Holds |
+|---|---|
+| `test_sbus` | the decoder on the byte streams of a receiver and of a noisy line, and the encoder |
+| `test_sbus_pio` | the PIO program run in a model of the state machine, its pad read back as a UART |
+| `test_sbus_line` | the pin driver on a fake of the pico-sdk calls it makes |

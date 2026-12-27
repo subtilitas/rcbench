@@ -165,3 +165,11 @@ vendor code is included.
 The full notice is in the repository's
 [README](../../README.md#legal-notice-and-disclaimer) and in the section
 "Trademarks" of [NOTICE](../../NOTICE).
+
+## Tests
+
+The suites run on the host. They are in `test/host` of the repository.
+
+| Suite | Holds |
+|---|---|
+| `test_pdmini` | the codec and the driver against a modelled module |

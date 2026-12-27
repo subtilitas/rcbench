@@ -84,3 +84,11 @@ used here only to say which receivers this module works with. The project is
 not affiliated with them. No vendor code is included. The full notice is in
 the repository's [README](../../README.md#legal-notice-and-disclaimer) and in
 the section "Trademarks" of [NOTICE](../../NOTICE).
+
+## Tests
+
+The suites run on the host. They are in `test/host` of the repository.
+
+| Suite | Holds |
+|---|---|
+| `test_exbus` | the decoder on the byte streams of a receiver and of a noisy line: whole and cut packets, a wrong check value, bytes between packets, the counters |

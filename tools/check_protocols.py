@@ -114,6 +114,14 @@ module and fails when one of these does not hold:
   (`kst_session_t`, `hitec_x.c`, `www.futaba.com`, `2kst`).  A brand next
   to a letter is part of a longer word and does not match: `KSTART`, and
   also a CamelCase identifier such as `KstSession`;
+- the module can be taken alone.  Its LICENSE opens with the text of the
+  repository's LICENSE.  Each .c, .h and .pio file of the module names its
+  terms on an SPDX line, and a file under other terms than MIT stands in the
+  LICENSE with its path in the module and the terms' SPDX id.  A folder of
+  DATA_DIRS carries the LICENSE too;
+- the README.md has the line `add_subdirectory(protocols/<name>)` and a
+  section "Tests" that names a suite `test_<...>`.  Each suite that section
+  names is a file of test/host (.c, .cpp) or of test/tools (.py);
 - the module's CMake files name no ESP-IDF (Espressif Internet-of-Things
   Development Framework) requirement and no `rcbench_` library of another
   module;
@@ -393,6 +401,14 @@ FENCE_RE = re.compile(r"^[ ]{0,3}(`{3,}|~{3,})")
 BACKTICK_FENCE_RE = re.compile(r"^[ ]{0,3}`{3,}[^`\n]*$")
 NO_DRIVER_RE = re.compile(r"\bno\s+pin\s+driver\b", re.I)
 NO_PIO_RE = re.compile(r"\bno\s+PIO\s+program\b", re.I)
+
+# On a line of a comment, not in a string literal of the code.
+SPDX_RE = re.compile(r"^[ \t]*(?:/\*+|\*|//|;)?[ \t]*SPDX-License-Identifier:"
+                     r"[ \t]*([^\n*]*[^\s*])", re.M)
+SPDX_AND_RE = re.compile(r"\s+AND\s+")
+TESTS_RE = re.compile(r"^##[ \t]+Tests[ \t]*$", re.M)
+NEXT_RE = re.compile(r"^##[ \t]", re.M)
+SUITE_RE = re.compile(r"\btest_[a-z0-9_]*[a-z0-9]\b")
 
 CMAKE_COMMENT_RE = re.compile(r"#[^\n]*")
 REQUIRES_RE = re.compile(r"\b(?:PRIV_)?REQUIRES\b")
@@ -936,6 +952,70 @@ def readme_problems(module: pathlib.Path) -> list[str]:
     return problems
 
 
+def licence_problems(module: pathlib.Path) -> list[str]:
+    """What the LICENSE of @p module lacks to go along with a copy of it.
+
+    Returns:
+        One message for each finding; empty when none is.
+    """
+    rel = f"{module.parent.name}/{module.name}"
+    path = module / "LICENSE"
+    if not path.is_file():
+        return [f"{rel}/ has no LICENSE"]
+    text = path.read_text(encoding="utf-8")
+    problems = []
+    if not text.startswith(
+            (module.parent.parent / "LICENSE").read_text(encoding="utf-8")):
+        problems.append(f"{rel}/LICENSE does not open with the repository's "
+                        "LICENSE")
+    for src in sorted(module.rglob("*")):
+        if src.suffix not in (".c", ".h", ".pio"):
+            continue
+        name = src.relative_to(module).as_posix()
+        found = SPDX_RE.findall(src.read_text(encoding="utf-8",
+                                              errors="replace"))
+        if not found:
+            problems.append(f"{rel}/{name} has no SPDX-License-Identifier")
+        for terms in SPDX_AND_RE.split(" AND ".join(found)):
+            if terms not in ("", "MIT") and not (name in text
+                                                 and terms in text):
+                problems.append(f"{rel}/{name} is under {terms}, which "
+                                f"{rel}/LICENSE does not say")
+    return problems
+
+
+def alone_problems(module: pathlib.Path) -> list[str]:
+    """What the README of @p module lacks for a copy of the module.
+
+    Returns:
+        One message for each finding; empty when none is.
+    """
+    path = module / "README.md"
+    if not path.is_file():
+        return []
+    text = path.read_text(encoding="utf-8")
+    rel = path.relative_to(module.parent).as_posix()
+    problems = []
+    if f"add_subdirectory(protocols/{module.name})" not in text:
+        problems.append(f"{rel} has no line "
+                        f"add_subdirectory(protocols/{module.name})")
+    parts = TESTS_RE.split(prose(text))
+    if len(parts) < 2:
+        return [*problems, f'{rel} has no section "Tests"']
+    named = {name for part in parts[1:]
+             for name in SUITE_RE.findall(NEXT_RE.split(part)[0])}
+    if not named:
+        problems.append(f"{rel} names no suite under Tests")
+    tests = module.parent.parent / "test"
+    for name in sorted(named):
+        if not any((tests / where).is_file() for where in
+                   (f"host/{name}.c", f"host/{name}.cpp",
+                    f"tools/{name}.py")):
+            problems.append(f"{rel} names {name}, no suite of test/host or "
+                            "test/tools")
+    return problems
+
+
 def cmake_problems(module: pathlib.Path) -> list[str]:
     """What the module's CMake files take from outside the module."""
     problems = []
@@ -1193,11 +1273,16 @@ def check(root: pathlib.Path = PROTOCOLS) -> list[str]:
         problems += layout_problems(module)
         problems += include_problems(module)
         problems += readme_problems(module)
+        problems += licence_problems(module)
+        problems += alone_problems(module)
         problems += cmake_problems(module)
         problems += header_problems(module, cc, cxx)
         problems += core_problems(module, cc)
         problems += platform_problems(module)
     problems += data_problems(root)
+    for name in DATA_DIRS:
+        if (root / name).is_dir():
+            problems += licence_problems(root / name)
     problems += assertion_problems(root, ASSERTED if root == PROTOCOLS
                                    else {})
     return problems

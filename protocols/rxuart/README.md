@@ -228,3 +228,18 @@ only to say which line format a table row is. The project is not affiliated
 with them. No vendor code is included. The full notice is in the repository's
 [README](../../README.md#legal-notice-and-disclaimer) and in the section
 "Trademarks" of [NOTICE](../../NOTICE).
+
+## Tests
+
+The suites run on the host. They are in `test/host` of the repository.
+
+| Suite | Holds |
+|---|---|
+| `test_rxu_cfg` | each bus's baud, character format and gap, and the divider's limits |
+| `test_rxu_ring` | the reader of the DMA (direct memory access) ring |
+| `test_rxu_edge` | the edge reader of the PPM line |
+| `test_rxu_burst` | the grouping of bytes into records |
+| `test_rxu_block` | the queue of sealed blocks and its acknowledgements |
+| `test_rxu_pio` | the PIO programs `rxu_rx8` and `rxu_rx9` run in a model of the state machine |
+| `test_rxu_ppm_pio` | the PIO program `rxu_ppm`, run the same way |
+| `test_rxu_line` | the pin driver on a fake of the pico-sdk calls it makes |

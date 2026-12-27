@@ -319,7 +319,10 @@ whose line is not in the tree: a change of that line takes the entry along.
     fixed-function block of the chip, such as an I2C block, has no `.pio`
     program, and its `README.md` says "no PIO program";
   - a `README.md`: what the module does, its constraints with numbers, its
-    interface, and the CMake lines that add it to another project.
+    interface, the CMake lines that add it to another project, and a section
+    "Tests" with the suites that hold it;
+  - a `LICENSE`: the repository's, and behind it the terms of each file that
+    stands under others, with the file's path and the SPDX id.
 
   A module's `CMakeLists.txt` builds the library `rcbench_<name>` and, in a
   pico-sdk build, the INTERFACE library `rcbench_<name>_rp2350`. It names no
@@ -415,8 +418,11 @@ whose line is not in the tree: a change of that line takes the entry along.
   sequence hides in C and that C++11 or later reads is not found
   (`R"(a" /* ")"`, then `""R"(" '/*)" /*'`, hides the include on the next
   line from the tool, and GCC 13 with `-std=c++17` reads it).
-  The SPDX line of the module's `.c` and `.h` files is checked by
-  `tools/check_docs.py`.
+  Per module it also checks that the `LICENSE` opens with the repository's
+  text and names each file under other terms, that each `.c`, `.h` and `.pio`
+  file has its SPDX line, and that the `README.md` has the line
+  `add_subdirectory(protocols/<name>)` and a section "Tests" whose suites
+  exist in `test/host` or `test/tools`.
 - Everything specific to this project stays outside `protocols/` and calls
   the module: link pages, the binding of an output to a pin, switching to ARMED, STOP,
   the stores and the screens.
