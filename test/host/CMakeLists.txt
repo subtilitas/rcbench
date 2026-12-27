@@ -1567,6 +1567,7 @@ target_include_directories(test_node_vmodel PRIVATE
 rcbench_suite(node_aface)
 target_sources(test_node_aface PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_aface.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_rface.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_scan.c")
 target_include_directories(test_node_aface PRIVATE

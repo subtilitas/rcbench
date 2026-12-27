@@ -100,6 +100,41 @@ bool nang_frame(const hinge_t *h, const nang_frame_in_t *in,
     return true;
 }
 
+/* ---------------------------------------------------------- NODE AXIS */
+
+/** @brief NODE AXIS in NVS (non-volatile storage). */
+static const ncore_rec_t k_rec_axis = { "ang", "axis", NCORE_REC_U8, 0u };
+
+uint8_t nang_axis_load(const ncore_store_t *s)
+{
+    uint8_t v = 0u;
+    switch (ncore_lookup(s, &k_rec_axis, &v, sizeof v)) {
+    case NCORE_READ_NONE:
+        return HINGE_AXIS_X;
+    case NCORE_READ_OK:
+        return v == HINGE_AXIS_X || v == HINGE_AXIS_Y ? v : NANG_AXIS_UNREAD;
+    case NCORE_READ_ERROR:
+    default:
+        return NANG_AXIS_UNREAD;
+    }
+}
+
+bool nang_axis_save(const ncore_store_t *s, uint8_t axis)
+{
+    return axis == NANG_AXIS_UNREAD
+           || ncore_save(s, &k_rec_axis, &axis, sizeof axis);
+}
+
+hinge_axis_t nang_axis_used(uint8_t axis)
+{
+    return axis == HINGE_AXIS_Y ? HINGE_AXIS_Y : HINGE_AXIS_X;
+}
+
+bool nang_cal_holds(bool cal, uint8_t axis)
+{
+    return cal && axis != NANG_AXIS_UNREAD;
+}
+
 /* ------------------------------------------------------- the FIFO read */
 
 void nang_rd_init(nang_rd_t *r)

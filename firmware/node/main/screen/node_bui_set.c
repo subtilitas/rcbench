@@ -230,7 +230,7 @@ static unsigned opt_of(const nb_t *s, uint8_t row, uint8_t role,
                    ? 0u : (unsigned)(v->i228 - RCNODE_I228_MIN + 1u);
     case NRF_ROW_RANGE:    return v->range;
     case NRF_ROW_LIGHT:    return v->light;
-    case NRF_ROW_AXIS:     return a->axis == NAF_AXIS_Y ? 1u : 0u;
+    case NRF_ROW_AXIS:     return a->axis;   /* UNREAD: no choice of the two */
     case NRF_ROW_ARC: {
         uint8_t arcs[NAF_ARC_N];
         for (unsigned i = 0u; i < NAF_ARC_N; ++i) {
@@ -269,7 +269,7 @@ const char *nb_opt_label(const nb_t *s, uint8_t lang, uint8_t row,
     case NRF_ROW_LIGHT:
         return ns_text(lang, k_light[i < NST_LIGHT_N ? i : 0u]);
     case NRF_ROW_AXIS:
-        naf_value(lang, 'a', i != 0u ? NAF_AXIS_Y : NAF_AXIS_X, buf, n);
+        naf_value(lang, 'a', i, buf, n);
         return buf;
     case NRF_ROW_ARC:
         naf_value(lang, 'r', naf_arc_deg(i), buf, n);

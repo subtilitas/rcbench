@@ -191,6 +191,7 @@ SETUP opens from the boot screen's button only, for 10s after the start
 | ![A steep hinge](img/ws169-angle-steep.png) | about Y, q 0.62g, not calibrated |
 | ![A hinge too steep](img/ws169-angle-too-steep.png) | q 0.31g: the card dimmed |
 | ![No LENGTH](img/ws169-angle-no-length.png) | no LENGTH on either end |
+| ![The axis cannot be read](img/ws169-angle-axis.png) | the stored NODE AXIS cannot be read: the title ends in `?` |
 | ![ZERO SET](img/ws169-zero-set.png) | the 2s after a ZERO |
 | ![ZERO refused](img/ws169-zero-panel.png) | ZERO tapped while linked |
 | ![REMOTE CALIBRATION](img/ws169-angle-remote.png) | a central runs CALIBRATE |

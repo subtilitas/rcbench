@@ -222,7 +222,7 @@ static void bs_mark(nscan_t *r, uint8_t a, bool ina, bool tmp)
 static const char *const k_bs_names[] = {
     "boot", "boot-linked", "meter", "no-sensor", "extremes", "angle",
     "angle-local", "angle-steep", "angle-too-steep", "angle-no-length",
-    "angle-warming", "angle-remote",
+    "angle-axis", "angle-warming", "angle-remote",
     "zero-set", "zero-panel", "zero-warming", "battery-low", "setup-hub", "setup-hub-dirty",
     "setup-angle-hub", "setup-node", "setup-sensor", "setup-light",
     "setup-mount", "setup-screen", "setup-role", "setup-addr",
@@ -368,6 +368,9 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
         } else if (strcmp(name, "angle-no-length") == 0) {
             l->linked = false;
             l->ang.len_mm = 0u;
+        } else if (strcmp(name, "angle-axis") == 0) {
+            b->s.aset.axis = NAF_AXIS_UNREAD;
+            l->ang.axis_unread = true;
         } else if (strcmp(name, "zero-set") == 0) {
             l->linked = false;
             l->ang.deg = 0.0f;

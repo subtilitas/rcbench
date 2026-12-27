@@ -83,6 +83,10 @@ UI_NODE_TEXT(NS_TX_AGAIN,
 UI_NODE_TEXT(NS_TX_NONE,
     "NONE",
     "KEINER")
+/* A setting whose stored value cannot be read */
+UI_NODE_TEXT(NS_TX_NOT_READ,
+    "NOT READABLE",
+    "NICHT LESBAR")
 UI_NODE_TEXT(NS_TX_TAP_SCAN,
     "TAP TO SCAN",
     "ZUM SCANNEN TIPPEN")

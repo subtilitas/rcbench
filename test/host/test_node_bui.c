@@ -627,6 +627,42 @@ TEST_CASE(the_hinge_level_hint_fits_in_amber_and_red)
     g_bs_geo = NUI_GEO_ROUND;
 }
 
+/** @brief A node whose axis cannot be read says so on its home and in
+ *  MOUNT; SAVE stores an axis only once one is chosen. */
+TEST_CASE(an_axis_that_cannot_be_read_waits_for_a_choice)
+{
+    static bs_t b;
+    static nui_page_t p;
+    g_bs_geo = NUI_GEO_ROUND;
+    CHECK_EQ(bs_scene("angle-axis", RCNODE_LANG_EN, &b), 0);
+    bs_page(&b, &p);
+    bool asks = false;
+    for (unsigned i = 0u; i < p.n; ++i) {
+        asks = asks || strcmp(p.it[i].text, "SET THE AXIS IN SETUP") == 0;
+    }
+    CHECK(asks);
+    bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
+    naf_set_t a;
+    naf_set_default(&a);
+    a.axis = NAF_AXIS_UNREAD;
+    nb_aset(&b.s, &a);
+    bs_setup(&b);
+    char v[24];
+    nb_row_value(&b.s, RCNODE_LANG_EN, NRF_ROW_AXIS, v, sizeof v);
+    CHECK_STR_EQ(v, "NOT READABLE");
+    CHECK(!nb_dirty(&b.s));
+    bs_row(&b, NRF_ROW_AXIS);
+    CHECK_EQ(b.s.ptop, 0u);
+    bs_page(&b, &p);
+    for (unsigned i = 0u; i < 2u; ++i) {   /* neither X nor Y is in force */
+        const nui_item_t *o = nui_find(&p, (uint16_t)(NB_A_OPT + i));
+        CHECK(o != NULL && (o->flags & NUI_F_ON) == 0u);
+    }
+    (void)bs_tap(&b, NB_A_OPT + 0u);
+    CHECK_EQ(b.s.aedit.axis, NAF_AXIS_X);
+    CHECK(nb_dirty(&b.s));
+}
+
 int main(void)
 {
     RUN(every_scene_fits_the_glass_in_both_languages);
@@ -639,5 +675,6 @@ int main(void)
     RUN(calibrate_fits_in_every_state);
     RUN(no_page_names_a_charger_limit_and_battery_empty_asks_for_usb);
     RUN(the_hinge_level_hint_fits_in_amber_and_red);
+    RUN(an_axis_that_cannot_be_read_waits_for_a_choice);
     return test_summary("node_bui");
 }

@@ -107,6 +107,7 @@ SCENES = {
     "angle-steep": "about Y, HINGE STEEP 0.62g, NOT CALIBRATED",
     "angle-too-steep": "HINGE TOO STEEP 0.31g, the number dimmed",
     "angle-no-length": "no LENGTH: SET LENGTH FOR mm",
+    "angle-axis": "the stored NODE AXIS cannot be read: SET THE AXIS IN SETUP",
     "angle-warming": "WARMING UP +0.4C/min in amber after power-up",
     "angle-remote": "a central runs CALIBRATE: REMOTE CALIBRATION",
     "zero-set": "ZERO SET: this screen only, not saved",

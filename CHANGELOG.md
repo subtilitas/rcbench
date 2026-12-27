@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- Angle node: a NODE AXIS that cannot be read is marked. The frames carry the flag of a missing calibration and the node's
+  screen asks for the axis; the node turned about X as if that were the choice ([The touch nodes](docs/Nodes-round.md)).
 - Dial: a bound panel that cannot be read keeps the Dial closed. It does not advertise, its face reads `BOUND PANEL NOT
   READABLE`, and the 10s hold that forgets the panel opens it to a new bind. It advertised to anyone, and the next bench in
   range took it ([Dial, Bind](docs/Dial.md#bind)).

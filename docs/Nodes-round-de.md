@@ -208,6 +208,15 @@ Bereich.
 `NICHT KALIBRIERT` steht in Bernstein, solange keine Kalibrierung gilt,
 `AKKU SCHWACH 3.48V` in Bernstein bei einer Zelle unter 3,50V.
 
+`ACHSE IM SETUP WÄHLEN` steht in Bernstein, solange das NVS die gespeicherte
+MODULACHSE nicht zurückgibt. Das Modul dreht dann um X, der Titel des Bandes
+endet mit `?`, MODULACHSE in MONTAGE zeigt `NICHT LESBAR`, und die Frames
+tragen `RCNODE_ANF_UNCAL` wie ohne Kalibrierung: Ein Panel zeigt
+`NICHT KALIBRIERT`, und RUDER AUTO startet nicht. Eine Kalibrierung beendet
+das nicht, sondern X oder Y, in MONTAGE gewählt und gespeichert, oder eine
+MODULACHSE über die Verbindung. SPEICHERN ohne eine Wahl lässt die Achse, wie
+sie ist.
+
 `FERNKALIBRIERUNG` steht als erste Zeile in der Akzentfarbe, solange eine
 Zentrale über die Verbindung kalibriert
 ([Einstellungen und KALIBRIEREN von einer Zentrale](Nodes-angle-de.md#einstellungen-und-kalibrieren-von-einer-zentrale)).
@@ -239,6 +248,7 @@ der Update-Bildschirm über der Startseite nimmt seine Berührungen selbst.
 | ![Ein steiles Scharnier](img/de/rnode-angle-steep.png) | um Y, q 0,62g, nicht kalibriert |
 | ![Ein zu steiles Scharnier](img/de/rnode-angle-too-steep.png) | q 0,31g: die Karten gedimmt |
 | ![Keine LÄNGE](img/de/rnode-angle-no-length.png) | keine LÄNGE an beiden Enden |
+| ![Die Achse ist nicht lesbar](img/de/rnode-angle-axis.png) | die gespeicherte MODULACHSE ist nicht lesbar: der Titel endet mit `?` |
 | ![NULLPUNKT GESETZT](img/de/rnode-zero-set.png) | die 2s nach einem NULLPUNKT |
 | ![NULLPUNKT abgelehnt](img/de/rnode-zero-panel.png) | NULLPUNKT mit Verbindung getippt |
 | ![FERNKALIBRIERUNG](img/de/rnode-angle-remote.png) | eine Zentrale kalibriert |

@@ -194,6 +194,14 @@ that wanders across 0.87g or 0.50g keeps the band on show.
 `NOT CALIBRATED` stands in amber while no calibration is applied,
 `BATTERY LOW 3.48V` in amber with the cell under 3.50V.
 
+`SET THE AXIS IN SETUP` stands in amber while NVS does not give the stored
+NODE AXIS back. The node turns about X then, the band's title ends
+in `?`, NODE AXIS in MOUNT reads `NOT READABLE`, and the frames carry
+`RCNODE_ANF_UNCAL` as they do without a calibration: a panel shows
+`NOT CALIBRATED`, and RUDDER AUTO does not start. A calibration does not end it;
+X or Y chosen in MOUNT and saved, or NODE AXIS set over the link, does. SAVE
+without a choice leaves the axis as it is.
+
 `REMOTE CALIBRATION` stands first, in the accent colour, while a central
 runs CALIBRATE over the link
 ([Settings and CALIBRATE from a central](Nodes-angle.md#settings-and-calibrate-from-a-central)).
@@ -221,6 +229,7 @@ The console's `ang zero` and `ang cal` remain.
 | ![A steep hinge](img/rnode-angle-steep.png) | about Y, q 0.62g, not calibrated |
 | ![A hinge too steep](img/rnode-angle-too-steep.png) | q 0.31g: the cards dimmed |
 | ![No LENGTH](img/rnode-angle-no-length.png) | no LENGTH on either end |
+| ![The axis cannot be read](img/rnode-angle-axis.png) | the stored NODE AXIS cannot be read: the title ends in `?` |
 | ![ZERO SET](img/rnode-zero-set.png) | the 2s after a ZERO |
 | ![ZERO refused](img/rnode-zero-panel.png) | ZERO tapped while linked |
 | ![REMOTE CALIBRATION](img/rnode-angle-remote.png) | a central runs CALIBRATE |
