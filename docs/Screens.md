@@ -5290,6 +5290,8 @@ readable. A partial final row has no LF and is skipped on import
 The card has its own write task. An SD (Secure Digital) card may take
 250ms for a write, longer than the safety-heartbeat task's 150ms ceiling.
 
+<a id="the-cards-messages-in-a-run"></a>
+
 Nine messages say what a card did to a run. Each appears on the band:
 
 | Message | What happened |

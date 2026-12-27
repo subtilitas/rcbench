@@ -129,7 +129,9 @@ class Row:
     def pattern(self) -> re.Pattern[str]:
         """Gives the row's text as a pattern; the group is the version."""
         if self.kind not in MOVING:
-            return re.compile(re.escape(self.text))
+            # A line break in a text that a tool wraps is a space.
+            return re.compile(r"\s+".join(map(re.escape,
+                                              self.text.split(" "))))
         return re.compile(self.text.replace("{V}", f"({VERSION})"), re.M)
 
 

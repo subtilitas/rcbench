@@ -71,7 +71,6 @@ docs/Performance-de.md	iomcu.de	2
 docs/Performance-de.md	link.de	6
 docs/Performance.md	iomcu.en	2
 docs/Printers-de.md	bench.de	2
-docs/Problems-de.md	link.de	2
 docs/Receivers-de.md	bench.de	6
 docs/Receivers-de.md	link.de	22
 docs/RemoteServo-de.md	link.de	1

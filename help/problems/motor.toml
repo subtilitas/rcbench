@@ -1,0 +1,164 @@
+# The problems of the section "motor" (see index.toml). tools/problems.py
+# writes the pages from them; the schema is in index.toml.
+
+[[problem]]
+id = "esc-beeps-safe"
+where = ["motor"]
+
+[problem.en]
+title = "The ESC beeps while the bench is SAFE"
+see = "the ESC repeats its tones until ARM."
+why = """\
+  the bench sends no signal before ARM, and the ESC reports a missing \
+  signal. This is not a fault."""
+steps = [
+  "Hold ARM for 2s. The bench then sends the signal.",
+  """\
+    To make the ESC quieter, change the beep volume of AM32, or the beep \
+    and beacon strength of BLHeli_S and Bluejay, on MOTOR & ESC > PROGRAM.""",
+]
+more = "[A stopped pin is driven low](DShot.md#a-stopped-pin-is-driven-low)"
+
+[problem.de]
+title = "Der ESC piept, während der Prüfstand auf SAFE steht"
+see = "Der ESC wiederholt seine Töne bis ARM."
+why = """\
+  Der Prüfstand sendet vor ARM kein Signal, und der ESC meldet das \
+  fehlende Signal. Das ist kein Fehler."""
+steps = [
+  "Halte ARM 2s. Der Prüfstand sendet dann das Signal.",
+  """\
+    Soll der ESC leiser werden, ändere auf MOTOR & ESC > PROGRAMMIEREN bei \
+    AM32 die Pieptonlautstärke, bei BLHeli_S und Bluejay die Pieptonstärke \
+    und die Beacon-Stärke.""",
+]
+more = """\
+  [Ein gestoppter Pin wird low \
+  getrieben](DShot-de.md#ein-gestoppter-pin-wird-low-getrieben)"""
+
+[[problem]]
+id = "esc-beeps-armed"
+where = ["motor"]
+
+[problem.en]
+title = "The ESC beeps after ARM and the motor does not start"
+see = """\
+  the bench is ARMED with MOTOR PWM, and the ESC does not accept zero \
+  throttle."""
+why = """\
+  the ESC is calibrated to a transmitter whose shortest pulse is under the \
+  bench's 1000us."""
+steps = [
+  "Open MOTOR & ESC > OPTIONS.",
+  "Set Idle pulse to the transmitter's shortest pulse or lower.",
+  """\
+    Set Full pulse to its longest pulse or higher. Example: a transmitter \
+    with 985us to 2012us needs 980us and 2020us.""",
+  "Tap SAVE, then hold ARM again.",
+]
+more = """\
+  [Help: Motor \
+  settings](https://subtilitas.github.io/rcbench/help/motor-settings.html)"""
+
+[problem.de]
+title = "Der ESC piept nach ARM, und der Motor läuft nicht an"
+see = """\
+  Der Prüfstand steht mit MOTOR PWM auf ARMED, und der ESC nimmt das Gas 0 \
+  nicht an."""
+why = """\
+  Der ESC ist auf einen Sender kalibriert, dessen kürzester Puls unter den \
+  1000us des Prüfstands liegt."""
+steps = [
+  "Öffne MOTOR & ESC > OPTIONEN.",
+  """\
+    Stelle Leerlaufpuls auf den kürzesten Puls des Senders oder darunter.""",
+  """\
+    Stelle Vollgaspuls auf den längsten Puls oder darüber. Beispiel: Ein \
+    Sender mit 985us bis 2012us braucht 980us und 2020us.""",
+  "Tippe auf SPEICHERN und halte ARM erneut.",
+]
+more = """\
+  [Hilfe: \
+  Motoreinstellungen](https://subtilitas.github.io/rcbench/help/de/motor-settings.html)"""
+
+[[problem]]
+id = "esc-no-telemetry"
+where = ["motor"]
+
+[problem.en]
+title = "The ESC runs and shows no telemetry"
+see = """\
+  no RPM (revolutions per minute) on MOTOR & ESC while the motor turns."""
+why = """\
+  the pin is bound to DSHOT300 or DSHOT600. These protocols have no way \
+  back."""
+steps = [
+  "Switch the bench to SAFE and open SETUP > OUTPUTS.",
+  "Bind the pin to DSHOT300 BIDIR or DSHOT600 BIDIR.",
+  """\
+    RPM comes from every ESC that answers. Voltage, current and \
+    temperature come only from firmware with extended telemetry.""",
+]
+more = "[Bidirectional DShot](DShot.md#bidirectional-dshot)"
+
+[problem.de]
+title = "Der ESC läuft und zeigt keine Telemetrie"
+see = "keine Drehzahl auf MOTOR & ESC, während der Motor dreht."
+why = """\
+  Der Pin ist DSHOT300 oder DSHOT600 zugeordnet. Diese Protokolle haben \
+  keinen Rückweg."""
+steps = [
+  "Schalte den Prüfstand auf SAFE und öffne SETUP > OUTPUTS.",
+  "Ordne den Pin DSHOT300 BIDIR oder DSHOT600 BIDIR zu.",
+  """\
+    Die Drehzahl kommt von jedem ESC, der antwortet. Spannung, Strom und \
+    Temperatur kommen nur von Firmware mit Extended Telemetry.""",
+]
+more = "[Bidirektionales DShot](DShot-de.md#bidirektionales-dshot)"
+
+[[problem]]
+id = "rpm-factor"
+where = ["motor"]
+
+[problem.en]
+title = "The RPM is wrong by a fixed factor"
+see = "the RPM differs from a tachometer by the same factor at every speed."
+why = "Motor poles does not match the motor. The default is 14."
+do = """\
+  count the magnets of the bell and set Motor poles on MOTOR & ESC > \
+  OPTIONS."""
+more = "[Pole count](DShot.md#pole-count)"
+
+[problem.de]
+title = "Die Drehzahl ist um einen festen Faktor falsch"
+see = """\
+  Die Drehzahl weicht bei jeder Geschwindigkeit um denselben Faktor von \
+  einem Drehzahlmesser ab."""
+why = "Motorpole passt nicht zum Motor. Die Vorgabe ist 14."
+do = """\
+  Zähle die Magnete der Glocke und stelle Motorpole auf MOTOR & ESC > \
+  OPTIONEN ein."""
+more = "[Polzahl](DShot-de.md#polzahl)"
+
+[[problem]]
+id = "blheli32"
+where = ["motor"]
+
+[problem.en]
+title = "An ESC with BLHeli_32 cannot be programmed"
+see = "PROGRAM has no entry for BLHeli_32."
+why = "the information needed to read its settings is not published."
+do = """\
+  use the maker's tool for the settings. Identification, DShot commands \
+  and telemetry work on the bench."""
+more = "[ESCs with BLHeli_32 firmware](BLHeli32.md)"
+
+[problem.de]
+title = "Ein ESC mit BLHeli_32 lässt sich nicht programmieren"
+see = "PROGRAMMIEREN hat keinen Eintrag für BLHeli_32."
+why = """\
+  Was zum Lesen seiner Einstellungen nötig ist, ist nicht veröffentlicht."""
+do = """\
+  Nimm für die Einstellungen das Werkzeug des Herstellers. Erkennung, \
+  DShot-Kommandos und Telemetrie laufen am Prüfstand."""
+more = "[ESCs mit BLHeli_32-Firmware](BLHeli32-de.md)"

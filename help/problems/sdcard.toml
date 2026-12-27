@@ -1,0 +1,251 @@
+# The problems of the section "sdcard" (see index.toml). tools/problems.py
+# writes the pages from them; the schema is in index.toml.
+
+[[problem]]
+id = "card-not-fat"
+where = ["sdcard"]
+texts = ["LOG_CARD_NO_FAT", "SPLASH_CARD_NO_FAT"]
+
+[problem.en]
+title = "`Card is not FAT32 or exFAT. Format it on a computer.`"
+see = "this line on LOGS, or `not FAT32/exFAT` at the start."
+why = """\
+  the card is formatted with NTFS or another file system, or it has a GPT \
+  partition table."""
+steps = [
+  "Copy the files you need from the card. Formatting erases it.",
+  """\
+    Format the card on a computer with FAT32 or exFAT and an MBR partition \
+    table. The panel formats no card.""",
+  "Put the card in and tap RESCAN.",
+]
+more = "[The SD card's format](Screens.md#the-sd-cards-format)"
+
+[problem.de]
+title = "`Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.`"
+see = "diese Zeile auf LOGS, oder `nicht FAT32/exFAT` beim Start."
+why = """\
+  Die Karte ist mit NTFS oder einem anderen Dateisystem formatiert, oder \
+  sie hat eine GPT-Partitionstabelle."""
+steps = [
+  """\
+    Kopiere die Dateien, die du brauchst, von der Karte. Das Formatieren \
+    löscht sie.""",
+  """\
+    Formatiere die Karte am Computer mit FAT32 oder exFAT und einer \
+    MBR-Partitionstabelle. Das Panel formatiert keine Karte.""",
+  "Stecke die Karte ein und tippe auf AKTUALISIEREN.",
+]
+more = "[Das Format der SD-Karte](Screens-de.md#das-format-der-sd-karte)"
+
+[[problem]]
+id = "run-not-recorded"
+where = ["band", "sdcard"]
+texts = ["ALERT_NO_CARD_RUN", "ALERT_CARD_NO_FAT_RUN", "ALERT_CARD_UNREADABLE", "ALERT_CARD_FULL", "ALERT_CARD_SLOW"]
+
+[problem.en]
+title = "A run is not recorded"
+see = """\
+  the band names the card when a run starts, with one of the five messages \
+  in the table."""
+why = "no run file was created. The run itself goes on."
+do = "find the message in the table and do what its last column says."
+do_table = [
+  ["Message", "What happened", "What to do"],
+  ["`No card: this run is not recorded. Insert one, then arm again.`", "nothing is mounted, so the run was never opened", "Insert a card, then hold ARM again."],
+  ["`The card is not FAT32 or exFAT: run not recorded. Format it on a computer.`", "the card holds no FAT volume, so nothing is mounted", "Format the card on a computer."],
+  ["`The card does not read: this run is not recorded. Insert it again.`", "the card would not list or look up a name, or it does not mount", "Insert the card again."],
+  ["`The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.`", "no run number could be created", "Check the lock slider, or delete files in FILES."],
+  ["`The card is too slow: run not recorded. Use another card.`", "every row was dropped, so there is no file for this run", "Use another card."],
+]
+more = """\
+  [The card's messages in a run](Screens.md#the-cards-messages-in-a-run)"""
+
+[problem.de]
+title = "Ein Lauf wird nicht aufgezeichnet"
+see = """\
+  das Band nennt die Karte, wenn ein Lauf startet, mit einer der fünf \
+  Meldungen der Tabelle."""
+why = "es wurde keine Laufdatei angelegt. Der Lauf selbst geht weiter."
+do = """\
+  Suche die Meldung in der Tabelle und tue, was die letzte Spalte sagt."""
+do_table = [
+  ["Meldung", "Was geschah", "Was du tust"],
+  ["`Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann halte ARM neu.`", "keine Karte ist eingebunden, der Lauf wurde nie geöffnet", "Lege eine Karte ein, dann halte ARM erneut."],
+  ["`Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.`", "die Karte trägt kein FAT-Volume, darum ist nichts eingebunden", "Formatiere die Karte am Computer."],
+  ["`Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.`", "die Karte ließ sich nicht auflisten oder ein Name nicht suchen, oder sie wird nicht eingebunden", "Lege die Karte neu ein."],
+  ["`Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.`", "es ließ sich keine Laufnummer anlegen", "Prüfe den Riegel, oder lösche Dateien in FILES."],
+  ["`Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte.`", "jede Zeile wurde verworfen, darum gibt es keine Datei für diesen Lauf", "Nimm eine andere Karte."],
+]
+more = """\
+  [Die Meldungen der Karte in einem \
+  Lauf](Screens-de.md#die-meldungen-der-karte-in-einem-lauf)"""
+
+[[problem]]
+id = "recording-incomplete"
+where = ["band", "sdcard"]
+texts = ["ALERT_CARD_GAPS", "ALERT_CARD_ROWS_PAST", "ALERT_CARD_ROWS_SHORT", "ALERT_CARD_LAST_WRITE"]
+
+[problem.en]
+title = "A recording has gaps or ends early"
+see = """\
+  the band reads one of the four messages in the table while a run is \
+  recorded or when it ends."""
+why = """\
+  a run file exists, and rows are missing or the end is missing. A failed \
+  write or close is an error: the bench switches to SAFE and the supply \
+  off."""
+why_table = [
+  ["Message", "What happened"],
+  ["`The card was too slow: the recording has gaps. Use another card.`", "some rows were dropped; the file's time column shows where"],
+  ["`The card takes no more data: the recording stopped here. Check the card.`", "a write failed in the run; every later row is rejected. A card taken out during the run is found at this failure"],
+  ["`The card stopped taking data: the end of this run is missing. Check the card.`", "the same failure, said again when the run closes"],
+  ["`The card failed at the last write: the end of the log is missing. Check the card.`", "the close failed, so the rows since the last commit are not in the file"],
+]
+do = "check the card, then repeat the run."
+steps = [
+  """\
+    Check that the card sits fully in its slot and that its lock slider is \
+    open.""",
+  "Use another card if the same message returns.",
+  "Repeat the run.",
+]
+more = """\
+  [The card's messages in a run](Screens.md#the-cards-messages-in-a-run)"""
+
+[problem.de]
+title = "Eine Aufzeichnung hat Lücken oder endet früh"
+see = """\
+  das Band zeigt eine der vier Meldungen der Tabelle, während ein Lauf \
+  aufgezeichnet wird oder wenn er endet."""
+why = """\
+  es gibt eine Laufdatei, und Zeilen fehlen oder das Ende fehlt. Ein \
+  fehlgeschlagenes Schreiben oder Schließen ist ein Fehler: Der Prüfstand \
+  schaltet auf SAFE und das Netzteil aus."""
+why_table = [
+  ["Meldung", "Was geschah"],
+  ["`Die Karte war zu langsam: Die Aufzeichnung hat Lücken. Nimm eine andere Karte.`", "einige Zeilen wurden verworfen; die Zeitspalte der Datei zeigt, wo"],
+  ["`Die Karte nimmt keine Daten mehr an: Die Aufzeichnung endet hier. Prüfe die Karte.`", "ein Schreibzugriff im Lauf ist fehlgeschlagen; jede spätere Zeile wird abgewiesen. Eine Karte, die im Lauf gezogen wird, fällt an diesem Fehler auf"],
+  ["`Die Karte nahm keine Daten mehr an: Das Ende des Laufs fehlt. Prüfe die Karte.`", "derselbe Fehler, beim Schließen des Laufs noch einmal gemeldet"],
+  ["`Kartenfehler beim letzten Schreiben: Das Ende der Aufzeichnung fehlt. Prüfe die Karte.`", "das Schließen ist fehlgeschlagen, darum fehlen die Zeilen seit dem letzten Übertragen in der Datei"],
+]
+do = "Prüfe die Karte, dann wiederhole den Lauf."
+steps = [
+  """\
+    Prüfe, ob die Karte ganz im Steckplatz sitzt und ihr Riegel offen ist.""",
+  "Nimm eine andere Karte, wenn dieselbe Meldung wiederkommt.",
+  "Wiederhole den Lauf.",
+]
+more = """\
+  [Die Meldungen der Karte in einem \
+  Lauf](Screens-de.md#die-meldungen-der-karte-in-einem-lauf)"""
+
+[[problem]]
+id = "logs-folder"
+where = ["sdcard"]
+
+[problem.en]
+title = "The browser page does not show the latest logs"
+see = "the right pane shows `USER/LOGS`, without the run you look for."
+why = """\
+  `USER/LOGS` holds the reports of the automatic test, LIMIT RUN and \
+  RUDDER AUTO. The logs of ARMED and supply runs are in `BENCH/LOGS`."""
+steps = [
+  """\
+    In the left pane open `BENCH`, then `LOGS`. The first tap selects a \
+    folder, the second opens it.""",
+  """\
+    To keep all logs in one folder, set Auto log folder on SETUP > SD CARD \
+    to `USER/LOGS`.""",
+]
+more = """\
+  [Which logs are written, and \
+  where](Screens.md#sd-card-which-logs-are-written-and-where)"""
+
+[problem.de]
+title = "Die Browserseite zeigt die neuesten Aufzeichnungen nicht"
+see = "Die rechte Spalte zeigt `USER/LOGS` ohne den Lauf, den du suchst."
+why = """\
+  `USER/LOGS` enthält die Berichte des automatischen Tests, von LIMIT RUN \
+  und von RUDER AUTO. Die Aufzeichnungen der Läufe in ARMED und des \
+  Netzteils liegen in `BENCH/LOGS`."""
+steps = [
+  """\
+    Öffne in der linken Spalte `BENCH`, dann `LOGS`. Das erste Tippen \
+    wählt einen Ordner, das zweite öffnet ihn.""",
+  """\
+    Sollen alle Aufzeichnungen in einem Ordner liegen, stelle Ordner \
+    Auto-Aufzeichnungen auf SETUP > SD CARD auf `USER/LOGS`.""",
+]
+more = """\
+  [Welche Logs geschrieben werden, und \
+  wohin](Screens-de.md#sd-card-welche-logs-geschrieben-werden-und-wohin)"""
+
+[[problem]]
+id = "date-1980"
+where = ["sdcard"]
+texts = ["FM_INFO_NO_TIME"]
+
+[problem.en]
+title = "Files carry a date of 1980"
+see = """\
+  a computer shows 1980 for files the bench wrote. INFO on FILES reads \
+  `not known`."""
+why = """\
+  the panel has no clock that runs without power. The time is unset after \
+  each power-on."""
+do = """\
+  open WI-FI and join your home network. The panel then takes the time \
+  from the internet. Files written before that keep their date."""
+more = "[Time zone and the clock](Screens.md#panel-time-zone-and-the-clock)"
+
+[problem.de]
+title = "Dateien tragen das Jahr 1980"
+see = """\
+  Ein Computer zeigt 1980 bei Dateien, die der Prüfstand geschrieben hat. \
+  INFO auf DATEIEN zeigt `nicht bekannt`."""
+why = """\
+  Das Panel hat keine Uhr, die ohne Strom läuft. Nach jedem Einschalten \
+  ist die Zeit nicht gestellt."""
+do = """\
+  Öffne WI-FI und verbinde das Panel mit deinem Heimnetz. Es holt sich \
+  dann die Zeit aus dem Internet. Dateien, die vorher geschrieben wurden, \
+  behalten ihr Datum."""
+more = "[Zeitzone und Uhr](Screens-de.md#panel-zeitzone-und-uhr)"
+
+[[problem]]
+id = "wifi-buttons-grey"
+where = ["wifi"]
+texts = ["WF_NEEDS_1", "WF_NEEDS_2", "WF_NEEDS_UPDATE"]
+
+[problem.en]
+title = "The buttons on WI-FI are grey"
+see = """\
+  the card on the right reads `Wi-Fi requires SAFE, the supply output \
+  off,` and `and no open recording session.`"""
+why = "the radio starts only in this state."
+steps = [
+  "Tap DISARM.",
+  "Switch the supply's output off.",
+  """\
+    If the card reads `Wi-Fi stays off, the IOmcu or C6 radio update is \
+    running: wait for its end.`, wait for the end of the update.""",
+  "Start Wi-Fi again.",
+]
+more = "[Wi-Fi](Screens.md#wi-fi)"
+
+[problem.de]
+title = "Die Tasten auf WI-FI sind grau"
+see = """\
+  Die Karte rechts zeigt `WLAN benötigt SAFE und einen ausgeschalteten \
+  Netzteilausgang.` und `Es darf kein Aufzeichnungslauf offen sein.`"""
+why = "Das WLAN startet nur in diesem Zustand."
+steps = [
+  "Tippe auf DISARM.",
+  "Schalte den Ausgang des Netzteils aus.",
+  """\
+    Zeigt die Karte `WLAN bleibt aus, das Update von IOmcu oder C6-Funk \
+    läuft: Warte auf sein Ende.`, warte das Ende des Updates ab.""",
+  "Starte das WLAN erneut.",
+]
+more = "[WLAN](Screens-de.md#wlan)"

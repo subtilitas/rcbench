@@ -1,0 +1,344 @@
+# The problems of the section "safety" (see index.toml). tools/problems.py
+# writes the pages from them; the schema is in index.toml.
+
+[[problem]]
+id = "stop-latched"
+where = ["band", "stop"]
+texts = ["ALERT_STOP_HELD"]
+
+[problem.en]
+title = "`STOP is latched: hold STOP 2s to reset it.`"
+see = """\
+  ARM, OUTPUT ON, PROG 5V ON or the start of a test is refused with this \
+  line. STOP stays red in a yellow frame and the arm chip reads STOP in \
+  place of SAFE or ARMED."""
+why = """\
+  a STOP latches: it stays when the finger lifts, when the screen changes \
+  and when the link comes back. An ARM does not clear it."""
+do = "reset the STOP."
+steps = [
+  """\
+    Hold STOP for 2s on one unbroken contact. The fill fades from red to \
+    yellow.""",
+  """\
+    Hold ARM, OUTPUT ON or PROG 5V ON for 2s again. The bench stays SAFE \
+    after the reset.""",
+]
+limit = """\
+  the IOmcu must report all outputs off within 2s, and no second touch may \
+  break the hold ([STOP not reset](#stop-not-reset-after-the-hold))."""
+more = "[STOP as an emergency stop](Stop.md)"
+
+[problem.de]
+title = "`STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`"
+see = """\
+  ARM, OUTPUT ON, PROG 5V ON oder der Start eines Tests wird mit dieser \
+  Zeile abgelehnt. STOP bleibt rot in einem gelben Rahmen, und der Chip \
+  für den Zustand lautet STOP statt SAFE oder ARMED."""
+why = """\
+  ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der Bildschirm \
+  wechselt und wenn die Verbindung zurückkommt. Ein ARM löst ihn nicht."""
+do = "Löse den STOP."
+steps = [
+  """\
+    Halte STOP 2s in einer ununterbrochenen Berührung. Die Füllung geht \
+    von Rot nach Gelb.""",
+  """\
+    Halte ARM, OUTPUT ON oder PROG 5V ON erneut 2s. Der Prüfstand bleibt \
+    nach dem Lösen SAFE.""",
+]
+limit = """\
+  der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine zweite \
+  Berührung darf das Halten stören ([STOP nicht \
+  gelöst](#stop-nicht-gelöst-nach-dem-halten))."""
+more = "[STOP als Not-Aus](Stop-de.md)"
+
+[[problem]]
+id = "stop-not-reset"
+where = ["band", "stop"]
+texts = ["ALERT_STOP_NO_CONFIRM", "ALERT_STOP_HOLD_BROKEN"]
+
+[problem.en]
+title = "STOP not reset after the hold"
+see = """\
+  the band reads `STOP not reset: the IOmcu did not report all outputs off \
+  in 2s. Hold STOP 2s again.` or `STOP not reset: a second touch or a \
+  touch dropout broke the hold. Hold STOP 2s again.`"""
+why = """\
+  the first line: the IOmcu did not read all outputs off within 2000ms, so \
+  the latch stands and the heartbeat stays withheld. The second line: a \
+  second contact, a lost touch or a touch controller that did not answer \
+  for 100ms broke the hold."""
+do = "hold STOP again."
+steps = [
+  """\
+    Hold STOP for 2s on one contact. Keep every other finger off the \
+    screen.""",
+  """\
+    If the first line returns, check that the supply output and the PROG \
+    5V are off and the link is up.""",
+]
+more = "[STOP as an emergency stop](Stop.md)"
+
+[problem.de]
+title = "STOP nicht gelöst nach dem Halten"
+see = """\
+  das Band zeigt `STOP nicht gelöst: IOmcu meldete nicht binnen 2s alles \
+  aus. Halte STOP noch einmal 2s.` oder `STOP nicht gelöst: Zweite \
+  Berührung oder Touch-Aussetzer im Halten. Halte STOP 2s erneut.`"""
+why = """\
+  erste Zeile: Der IOmcu hat nicht binnen 2000ms alle Ausgänge als aus \
+  gelesen, darum bleibt die Sperre, und der Heartbeat bleibt \
+  zurückgehalten. Zweite Zeile: Eine zweite Berührung, ein verlorenes \
+  Touch-Ereignis oder ein Touch-Controller, der 100ms nicht antwortete, \
+  hat das Halten gestört."""
+do = "Halte STOP noch einmal."
+steps = [
+  """\
+    Halte STOP 2s in einer Berührung. Halte jeden anderen Finger vom \
+    Bildschirm fern.""",
+  """\
+    Kommt die erste Zeile wieder, prüfe, ob der Ausgang des Netzteils und \
+    PROG 5V aus sind und die Verbindung steht.""",
+]
+more = "[STOP als Not-Aus](Stop-de.md)"
+
+[[problem]]
+id = "screen-stalled"
+where = ["band", "stop"]
+texts = ["ALERT_SCREEN_STALLED"]
+
+[problem.en]
+title = """\
+  `The screen stood still for 1s, so all is off. Hold ARM to go on; report \
+  it if it returns.`"""
+see = "this line in the alert band after the screen drew again."
+why = """\
+  the render loop did not move for 1000ms while the bench was ARMED, while \
+  the supply output was on, or while a run on a servo node was under way. \
+  The bench stopped itself as STOP does: the heartbeat dropped and the \
+  outputs switched off."""
+do = "hold ARM to go on."
+steps = [
+  """\
+    Hold ARM for 2s. A loop that recovers arms nothing and switches \
+    nothing on.""",
+  "If it returns, report it.",
+]
+more = "[Render-loop watchdog](Safety.md#render-loop-watchdog)"
+
+[problem.de]
+title = """\
+  `Das Bild stand 1s still, alles ist aus. Halte ARM zum Weitermachen; \
+  kommt es wieder, melde es.`"""
+see = "diese Zeile im Alarmband, nachdem der Bildschirm wieder zeichnet."
+why = """\
+  die Render-Schleife bewegte sich 1000ms nicht, während der Prüfstand \
+  ARMED war, der Ausgang des Netzteils an war oder ein Lauf an einem Servo \
+  Modul lief. Der Prüfstand hat sich selbst gestoppt wie bei STOP: Der \
+  Heartbeat fiel, und die Ausgänge schalteten ab."""
+do = "Halte ARM, um weiterzumachen."
+steps = [
+  "Halte ARM 2s. Eine Schleife, die sich erholt, schaltet nichts ein.",
+  "Kommt es wieder, melde es.",
+]
+more = """\
+  [Watchdog der \
+  Render-Schleife](Safety-de.md#watchdog-der-render-schleife)"""
+
+[[problem]]
+id = "touch-no-answer"
+where = ["band"]
+texts = ["ALERT_TOUCH_NO_ANSWER"]
+
+[problem.en]
+title = """\
+  `The touchscreen does not answer, ARMED is blocked. Switch the panel off \
+  and on.`"""
+see = "this line in the alert band after the start screen. It has no x."
+why = """\
+  the touch controller did not answer at the start. The alert stays until \
+  a restart because no touch is there to tap with. The bench starts SAFE \
+  and cannot switch to ARMED."""
+do = "restart the panel."
+steps = [
+  "Switch the panel off and on.",
+]
+more = "[The alert band](Screens.md#the-alert-band)"
+
+[problem.de]
+title = """\
+  `Der Touchscreen antwortet nicht, ARMED ist gesperrt. Schalte das Panel \
+  aus und ein.`"""
+see = "diese Zeile im Alarmband nach dem Startbildschirm. Sie hat kein x."
+why = """\
+  der Touch-Controller hat beim Start nicht geantwortet. Der Alarm bleibt \
+  bis zum Neustart, weil keine Berührung zum Antippen da ist. Der \
+  Prüfstand startet SAFE und kann nicht auf ARMED schalten."""
+do = "Starte das Panel neu."
+steps = [
+  "Schalte das Panel aus und ein.",
+]
+more = "[Das Alarmband](Screens-de.md#das-alarmband)"
+
+[[problem]]
+id = "panel-restarted"
+where = ["band"]
+texts = ["ALERT_START_FAULT", "ALERT_START_SUPPLY"]
+
+[problem.en]
+title = """\
+  The panel restarted after a fault, or after its supply voltage dropped"""
+see = """\
+  after the start screen the alert band reads `The panel restarted after a \
+  fault of its firmware. Report it (PANIC).` or `The panel restarted: its \
+  supply voltage dropped (BROWNOUT). Check cable and supply.`"""
+why = """\
+  the panel's last reset was a fault of its firmware (PANIC, INT_WATCHDOG, \
+  TASK_WATCHDOG, WATCHDOG or CPU_LOCKUP) or a drop of its supply voltage \
+  (BROWNOUT or POWER_GLITCH). The bench starts SAFE as at every start."""
+do = "act by the word in the brackets."
+steps = [
+  """\
+    After a fault of the firmware: report it with the word in the \
+    brackets.""",
+  """\
+    After a drop of the supply voltage: check the cable and the supply. \
+    Use a short cable and a charger as under [The IOmcu is found at one \
+    start and not at the \
+    next](#the-iomcu-is-found-at-one-start-and-not-at-the-next).""",
+]
+more = "[A start in the fault log](Screens.md#a-start-in-the-fault-log)"
+
+[problem.de]
+title = """\
+  Das Panel ist nach einem Fehler oder nach einem Einbruch der \
+  Versorgungsspannung neu gestartet"""
+see = """\
+  nach dem Startbildschirm zeigt das Alarmband `Das Panel startete nach \
+  einem Fehler seiner Firmware neu. Melde ihn (PANIC).` oder `Panel neu \
+  gestartet: Versorgungsspannung eingebrochen (BROWNOUT). Prüfe Kabel und \
+  Netzteil.`"""
+why = """\
+  der letzte Reset des Panels war ein Fehler seiner Firmware (PANIC, \
+  INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG oder CPU_LOCKUP) oder ein Einbruch \
+  der Versorgungsspannung (BROWNOUT oder POWER_GLITCH). Der Prüfstand \
+  startet SAFE wie bei jedem Start."""
+do = "Richte dich nach dem Wort in der Klammer."
+steps = [
+  """\
+    Nach einem Fehler der Firmware: Melde ihn mit dem Wort in der Klammer.""",
+  """\
+    Nach einem Einbruch der Versorgungsspannung: Prüfe Kabel und Netzteil. \
+    Nimm ein kurzes Kabel und ein Ladegerät wie unter [Der IOmcu wird bei \
+    einem Start gefunden und beim nächsten \
+    nicht](#der-iomcu-wird-bei-einem-start-gefunden-und-beim-nächsten-nicht).""",
+]
+more = """\
+  [Ein Start im \
+  Fehlerprotokoll](Screens-de.md#ein-start-im-fehlerprotokoll)"""
+
+[[problem]]
+id = "arm-update-running"
+where = ["band", "updates"]
+texts = ["ALERT_ARM_C6", "ALERT_ARM_CU", "ALERT_ARM_DEVUPD", "ALERT_SUPPLY_UPD", "ALERT_P5_UPD", "ALERT_PROG_UPD"]
+
+[problem.en]
+title = """\
+  `Cannot switch to ARMED: the IOmcu update is running. Wait for its end.`"""
+see = """\
+  ARM, the supply's OUTPUT ON, PROG 5V ON or the start of a programmer is \
+  refused with a line of this kind. The IOmcu's update reads `Cannot \
+  switch to ARMED: the IOmcu update is running. Wait for its end.`, the C6 \
+  radio's `Cannot switch to ARMED: the C6 radio update is running. Wait \
+  for its end.`, and a wireless device's `Cannot switch to ARMED: a \
+  wireless device is being updated. Wait for its end.` The other three \
+  read `Supply stays off: the Dial update is running. Wait for its end.`, \
+  `PROG 5V stays off: the IOmcu update is running. Wait for its end.` and \
+  `Programmer not started: the node update is running. Wait for its end.`"""
+why = """\
+  an update runs: the one of the IOmcu, of the C6 radio, or of the Dial, \
+  the power node or the balance node. Wi-Fi does not start meanwhile. OFF, \
+  DISARM, STOP and a programmer's LEAVE are never refused."""
+do = "wait for the end of the update."
+steps = [
+  """\
+    Wait until the update ends. The panel shows its progress on UPDATES.""",
+  "Hold ARM, the ON or the programmer's start again.",
+]
+limit = "how long an update takes is not measured."
+more = "[The update over SDIO](C6.md#the-update-over-sdio)"
+
+[problem.de]
+title = "`ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`"
+see = """\
+  ARM, ON des Netzteils, PROG 5V ON oder der Start einer Programmierung \
+  wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet \
+  `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das \
+  des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es \
+  fertig ist.` und das eines Funkgeräts `ARMED gesperrt: Ein Funkgerät \
+  wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten \
+  `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, \
+  `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` \
+  und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis \
+  es fertig ist.`"""
+why = """\
+  ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des \
+  Leistungsmoduls oder des Wuchtmoduls. Das WLAN startet währenddessen \
+  nicht. OFF, DISARM, STOP und das VERLASSEN einer Programmierung werden \
+  nie abgelehnt."""
+do = "Warte das Ende des Updates ab."
+steps = [
+  """\
+    Warte, bis das Update endet. Das Panel zeigt seinen Fortschritt auf \
+    UPDATES.""",
+  "Halte ARM, das ON oder den Start der Programmierung erneut.",
+]
+limit = "wie lange ein Update dauert, ist nicht gemessen."
+more = "[Das Update über SDIO](C6-de.md#das-update-über-sdio)"
+
+[[problem]]
+id = "programmer-holds-port"
+where = ["band", "servo"]
+texts = ["ALERT_ARM_PROG", "ALERT_P5_HELD"]
+
+[problem.en]
+title = """\
+  `Cannot switch to ARMED: the servo programmer holds a port. Open it on \
+  SERVO, tap LEAVE.`"""
+see = """\
+  this line when ARM is held, or `PROG 5V stays off: a programmer holds a \
+  port. Tap LEAVE there first.` when PROG 5V ON is held. The arm chip \
+  reads `SAFE PROG 2` in amber, with the number of the port."""
+why = """\
+  a servo programmer session holds a programming port and its 5V. ARM is \
+  off on the other SERVO screens and on MOTOR & ESC while it does. Leaving \
+  SERVO keeps the held port."""
+do = "leave the programmer."
+steps = [
+  "Open the programmer on SERVO.",
+  "Tap LEAVE.",
+  "Hold ARM or PROG 5V ON again.",
+]
+more = "[The programming port](Carrier.md#the-programming-port)"
+
+[problem.de]
+title = """\
+  `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, \
+  tippe auf VERLASSEN.`"""
+see = """\
+  diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine \
+  Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG \
+  5V ON gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE \
+  PROG 2`, mit der Nummer des Ports."""
+why = """\
+  eine Sitzung der Servoprogrammierung belegt einen Programmierport und \
+  seine 5V. ARM ist auf den anderen SERVO-Seiten und auf MOTOR & ESC aus, \
+  solange das gilt. Das Verlassen von SERVO behält den belegten Port."""
+do = "Verlasse die Programmierung."
+steps = [
+  "Öffne die Programmierung auf SERVO.",
+  "Tippe auf VERLASSEN.",
+  "Halte ARM oder PROG 5V ON erneut.",
+]
+more = "[Der Programmierport](Carrier-de.md#der-programmierport)"
