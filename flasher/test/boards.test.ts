@@ -1,3 +1,5 @@
+// The boards of the page: their chips, groups and flash, the image check of each chip and the ESP image header.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOARDS, chipFromEspName, chipMatches, checkImage, espImageInfo } from '../src/boards.ts';

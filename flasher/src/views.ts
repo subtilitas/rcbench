@@ -26,6 +26,7 @@ const API = { serial: 'Web Serial', picoboot: 'WebUSB' } as const;
 const btn = (id: string, key: Key, on: boolean, cls = 'act', vars?: Record<string, string>): string =>
   `<button type="button" class="${cls}" id="${id}"${on ? '' : ' disabled'}>${esc(tr(key, vars))}</button>`;
 
+/** The markup of a note with the element id `id`; empty for no note. */
 export function renderNote(n: Note | null, id: string): string {
   if (!n) return '';
   return `<div class="note ${n.kind}" id="${id}" role="${n.kind === 'bad' ? 'alert' : 'status'}"><p>${esc(n.text)}</p>`
@@ -304,6 +305,10 @@ export function renderStep(): string {
   }
 }
 
+/**
+ * The markup of the footer: the notes on development and data, and the links to the configurator,
+ * the licences and the trademark notice.
+ */
 export function renderFooter(): string {
   return `<p>${esc(tr('footDev'))}</p><p>${esc(tr('footNoData'))}</p>`
     + `<p><a id="cfglink" href="../">${esc(tr('footConfigurator'))}</a> · `

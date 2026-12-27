@@ -1,3 +1,5 @@
+// The ESP link: the baud rate by USB ID and the padding of a chunk.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ESP_BAUD, ROM_BAUD, padTo4, stubBaud } from '../src/esp.ts';

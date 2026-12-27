@@ -1,3 +1,5 @@
+// The strings of the page, of Advanced mode and of the board check: both languages, the same placeholders, a name for each board and the start language.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL_KEYS, browserLang, hasKey, nextKey, strings, t } from '../src/i18n.ts';

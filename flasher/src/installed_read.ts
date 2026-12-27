@@ -63,6 +63,7 @@ const I = {
   'n_c6': ['C6 radio of the panel', 'C6-Funk des Panels'],
 } as const satisfies Record<string, readonly [string, string]>;
 
+/** The key of a string of the board check. */
 export type InstKey = keyof typeof I;
 
 /** The string of a key in a language, with each {name} replaced. */
@@ -72,6 +73,7 @@ export function tInst(lang: Lang, key: InstKey, vars: Record<string, string> = {
 
 /** Every key with both strings, for the tests. */
 export const INST_KEYS = Object.keys(I) as InstKey[];
+/** The English and the German string of a key of the board check. */
 export const instStrings = (key: InstKey): readonly [string, string] => I[key];
 
 const ti = (key: InstKey, vars?: Record<string, string>): string => tInst(st.lang, key, vars);

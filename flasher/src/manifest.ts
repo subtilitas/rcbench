@@ -5,6 +5,7 @@ import { BOARDS, CHIPS, boardById } from './boards.ts';
 import type { Chip } from './boards.ts';
 import type { EraseRange } from './rp2350.ts';
 
+/** The version of the manifest format the page reads: 1. */
 export const FORMAT = 1;
 /** The largest image the page accepts: 32MB, the largest flash of the boards. */
 export const MAX_IMAGE = 32 * 1024 * 1024;
@@ -15,14 +16,20 @@ const RC_MAX = 255;
 const FILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 
+/** The kind of a release: stable or testing. */
 export type Kind = 'stable' | 'testing';
 
+/** A release of the index: its tag, its kind and its publication date. */
 export interface ReleaseEntry {
   tag: string;
   kind: Kind;
   published: string;
 }
 
+/**
+ * An image of a release: its board, chip, file, size in bytes, SHA-256, flash offset, format and
+ * the ranges its write erases.
+ */
 export interface ImageEntry {
   board: string;
   chip: Chip;
@@ -34,6 +41,7 @@ export interface ImageEntry {
   erase: EraseRange[];
 }
 
+/** The manifest of a release: its tag, kind, publication date and images. */
 export interface Manifest {
   tag: string;
   kind: Kind;
@@ -41,6 +49,7 @@ export interface Manifest {
   images: ImageEntry[];
 }
 
+/** Thrown when a manifest or an index is not in the form the page reads. */
 export class ManifestError extends Error {}
 
 const fail = (where: string, what: string): never => { throw new ManifestError(`${where}: ${what}`); };

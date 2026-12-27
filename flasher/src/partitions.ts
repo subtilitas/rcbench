@@ -11,14 +11,20 @@
 
 import { md5Hex } from './digest.ts';
 
+/** The size of a flash sector of an ESP chip, in bytes: 0x1000. */
 export const SECTOR = 0x1000;
+/** The largest partition table, in bytes: 0xC00, 96 entries of 32 bytes. */
 export const TABLE_MAX = 0xc00;
 /** The highest offset the page looks for the table at: an application starts at 0x10000 at the lowest. */
 export const TABLE_SEARCH_END = 0xf000;
 
+/** The partition type of an application. */
 export const TYPE_APP = 0x00;
+/** The partition type of data. */
 export const TYPE_DATA = 0x01;
+/** The partition type of the bootloader. */
 export const TYPE_BOOTLOADER = 0x02;
+/** The partition type of the partition table. */
 export const TYPE_TABLE = 0x03;
 
 /**
@@ -33,6 +39,7 @@ export const KEEP_SUBTYPES: Readonly<Record<number, string>> = {
   0x83: 'littlefs',
 };
 
+/** An entry of a partition table: its name, type, subtype, offset and size in bytes, and flags. */
 export interface Partition {
   name: string;
   type: number;
@@ -42,6 +49,9 @@ export interface Partition {
   flags: number;
 }
 
+/**
+ * A partition table found in an image: its offset in the image and on the flash, and its entries.
+ */
 export interface Table {
   /** Offset of the table in the image and on the flash. */
   offset: number;
@@ -60,6 +70,10 @@ export interface Kept extends Range {
   subtype: string;
 }
 
+/**
+ * What a write does to the flash: the ranges it writes, the partition ranges it keeps and the
+ * offset of the table it comes from.
+ */
 export interface WritePlan {
   /** The ranges of the image to write, ascending, each with its own MD5 check. */
   ranges: Range[];
@@ -69,11 +83,17 @@ export interface WritePlan {
   table: number | null;
 }
 
+/**
+ * Why "Keep settings" refuses an image: the bootloader, the table, the checksum, the layout or the
+ * alignment.
+ */
 export type KeepRefusal =
   | 'bootloader' | 'no-table' | 'two-tables' | 'end' | 'md5-missing' | 'md5' | 'magic' | 'layout' | 'overlap' | 'align';
 
+/** The write plan, or the reason "Keep settings" refuses the image. */
 export type PlanVerdict = { ok: true; plan: WritePlan } | { ok: false; reason: KeepRefusal; detail: string };
 
+/** A number as `0x` and upper-case hex digits. */
 export const hex = (n: number): string => `0x${n.toString(16).toUpperCase()}`;
 
 class Refusal extends Error {

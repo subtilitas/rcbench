@@ -16,6 +16,10 @@ import type { Source } from './tasks.ts';
 import { start } from './wizard.ts';
 import type { Facts, Wiz } from './wizard.ts';
 
+/**
+ * The image in hand: its bytes, name, release tag, SHA-256, format, manifest entry, the slots a
+ * write erases and its signature state.
+ */
 export interface Img {
   bytes: Uint8Array;
   name: string;
@@ -64,14 +68,21 @@ export interface InstApi {
 /** The board check of the connection in hand. */
 export type Installed = { state: 'reading' } | { state: 'done'; verdict: Verdict };
 
+/** The connection in hand: an ESP session over Web Serial or a PICOBOOT connection to an RP2350. */
 export type Conn = { kind: 'esp'; session: EspSession } | { kind: 'pico'; pb: Picoboot };
 
 /** A note on a screen; `retry` adds RETRY for a download that failed or did not match. */
 export interface Note { kind: 'ok' | 'bad' | 'info'; text: string; hint?: string; retry?: boolean }
 
+/** True when the browser has Web Serial. */
 export const hasSerial = 'serial' in navigator;
+/** True when the browser has WebUSB. */
 export const hasUsb = 'usb' in navigator;
 
+/**
+ * The state of the page: the language, the wizard, the releases and manifests, the image, the
+ * connection, the progress, the notes and the flags that gate the buttons.
+ */
 export const st = {
   lang: 'en' as Lang,
   wiz: start() as Wiz,
@@ -142,11 +153,16 @@ export const ui = {
 };
 
 export const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+/** Escapes a text for HTML: `&`, `<`, `>`, `"` and `'` as character references. */
 export const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** A string of the page in the language of the state, with `{name}` filled from `vars`. */
 export const tr = (key: Key, vars?: Record<string, string | number>): string => t(st.lang, key, vars);
+/** A number of bytes with the digit grouping of the page's language. */
 export const fmtBytes = (n: number): string => n.toLocaleString(st.lang === 'de' ? 'de-DE' : 'en-GB');
+/** The message of an error, or the text of any other thrown value. */
 export const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
+/** Adds a line to the log of the page; empty lines are dropped and the log keeps 400 lines. */
 export function log(line: string): void {
   const s = line.replace(/\s+$/, '');
   if (!s) return;

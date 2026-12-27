@@ -4,8 +4,13 @@
 import { BOARDS, boardById, linkOf } from './boards.ts';
 import type { Board, Link } from './boards.ts';
 
+/** A task of the first screen: panel, IOmcu, wireless device, C6 repair or local file. */
 export type TaskId = 'panel' | 'iomcu' | 'wireless' | 'c6' | 'file';
 
+/**
+ * A task: its id, the boards it offers, whether it shows in Advanced only and whether it has a
+ * Prepare step.
+ */
 export interface Task {
   id: TaskId;
   /** Board ids of `BOARDS`, in the order the board step lists them. */
@@ -53,6 +58,7 @@ export function boardsFor(task: TaskId, advanced: boolean): Board[] {
 /** True when the task offers one board only, so the wizard skips the board step. */
 export const singleBoard = (task: TaskId): boolean => taskById(task)?.boards.length === 1;
 
+/** Where an image comes from: a release or a local file. */
 export type Source = 'release' | 'file';
 
 /**

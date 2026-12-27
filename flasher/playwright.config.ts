@@ -1,5 +1,3 @@
-import { defineConfig } from '@playwright/test';
-
 // One browser, Chromium: the page runs in Chrome and Edge only. The server is
 // `vite preview` on the built page, on port 4174 (E2E_PORT names another).
 // Web Serial and WebUSB are fakes (e2e/fake-devices.js); the firmware folder
@@ -7,6 +5,8 @@ import { defineConfig } from '@playwright/test';
 //
 // desktop  1280 x 800px, English
 // phone    360 x 740px, German, dark
+
+import { defineConfig } from '@playwright/test';
 
 const port = Number(process.env.E2E_PORT ?? 4174);
 const base = `http://localhost:${port}/rcbench/flash/`;

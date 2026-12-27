@@ -136,8 +136,16 @@ export async function loadAdvanced(): Promise<AdvApi> {
 
 /** A new load of the image in hand: the number a load holds to see whether it is still the current one. */
 export const newLoad = (): number => ++loadSeq;
+/**
+ * Tells whether `seq` is still the number of the current image load; a slower load that returns
+ * later is dropped.
+ */
 export const isLoad = (seq: number): boolean => seq === loadSeq;
 
+/**
+ * The note that tells why the image in `bytes` does not fit the board in hand, or null when it
+ * fits.
+ */
 export function imageVerdict(bytes: Uint8Array, name: string): Note | null {
   const b = board();
   if (!b) return null;
@@ -241,10 +249,18 @@ export function espPlan(): PlanVerdict | null {
   return planCache.verdict;
 }
 
+/**
+ * The ranges "Keep settings" leaves on the board as a list of name, offset and size in hex; empty
+ * when the plan refuses or there is none.
+ */
 export const keptText = (v: PlanVerdict | null): string => (v?.ok ? v.plan.kept.map((k) => `${k.name} ${hex(k.offset)}+${hex(k.size)}`).join(', ') : '');
 
 // ---- Connection ----
 
+/**
+ * Closes the connection in hand and clears what depends on it: the board check, the kept settings,
+ * the failed step and the progress.
+ */
 export async function dropConn(): Promise<void> {
   const c = st.conn;
   st.conn = null;
@@ -282,6 +298,10 @@ export function resetConnect(): void {
   st.progress = null;
 }
 
+/**
+ * The note for a failed step: the step in the language, the cause and a hint on what to try, by
+ * step and link.
+ */
 export function failNote(e: unknown): Note {
   const step = e instanceof StepError ? e.step : 'connect';
   const stepName = hasKey(`step_${step}`) ? tr(`step_${step}` as Key) : step;
@@ -296,6 +316,7 @@ export function failNote(e: unknown): Note {
   return { kind: 'bad', text: tr('failed', { step: stepName, x: errText(cause) }), hint: tr(hintKey) };
 }
 
+/** Asks for a serial port, connects the ESP chip on it and runs the board check. */
 export async function connectSerial(): Promise<void> {
   const b = board();
   if (!b) return;
@@ -324,6 +345,10 @@ export async function connectSerial(): Promise<void> {
   else ui.render();
 }
 
+/**
+ * Asks for the IOmcu's serial port and sends the 1200 baud touch that makes the RP2350 reboot into
+ * BOOTSEL.
+ */
 export async function enterBootsel(): Promise<void> {
   let port: SerialPort;
   try { port = await navigator.serial.requestPort({ filters: IOMCU_PORT_FILTER }); } catch { return; }
@@ -339,6 +364,7 @@ export async function enterBootsel(): Promise<void> {
   ui.render();
 }
 
+/** Asks for the RP2350 boot ROM over WebUSB and opens the PICOBOOT connection. */
 export async function connectUsb(): Promise<void> {
   st.connNote = null;
   try {

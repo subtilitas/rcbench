@@ -18,6 +18,7 @@ import type { Img } from './state.ts';
 import { keepFor, sourcesFor } from './tasks.ts';
 import { FAMILY, parseUf2 } from './uf2.ts';
 
+/** A string of Advanced mode in the language of the page. */
 export const ta = (key: AdvKey, vars?: Record<string, string | number>): string => tAdv(st.lang, key, vars);
 
 const dis = (off: boolean): string => (off || st.busy ? ' disabled' : '');
