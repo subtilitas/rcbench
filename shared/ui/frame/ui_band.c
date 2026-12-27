@@ -139,6 +139,33 @@ ui_text_id_t ui_band_arm_refused(uint16_t faults, bool hw_stop)
     return (faults != 0u) ? TX_ALERT_ARM_REFUSED_FAULT : TX_ALERT_ARM_REFUSED;
 }
 
+/** @brief What a SAFE bench's arm chip names. */
+typedef enum {
+    SAFE_NODE,      /**< the servo node is ARMED: ARMED NODE               */
+    SAFE_RAIL,      /**< the servo node's rail is on: NODE RAIL ON         */
+    SAFE_MOVE,      /**< MOVE SERVO drives a servo: SAFE MOVE              */
+    SAFE_CONFIRM,   /**< the node's card waits: CONFIRM ON NODE            */
+    SAFE_PORT,      /**< a node's port switched on, its rail off           */
+    SAFE_PROG,      /**< a programmer holds a port                         */
+    SAFE_PLAIN,     /**< nothing of these: SAFE                            */
+} safe_word_t;
+
+/**
+ * @brief The word of a SAFE bench's arm chip: what is on comes before
+ *        everything that is not.
+ * @param st the bench status, neither ARMED nor with a latched STOP
+ * @return the word
+ */
+static safe_word_t safe_word(const ui_bench_status_t *st)
+{
+    return st->node == UI_NODE_ARMED     ? SAFE_NODE
+           : st->node == UI_NODE_RAIL    ? SAFE_RAIL
+           : st->prog_moving             ? SAFE_MOVE
+           : st->node == UI_NODE_CONFIRM ? SAFE_CONFIRM
+           : st->node == UI_NODE_PORT    ? SAFE_PORT
+           : st->prog_port != 0u         ? SAFE_PROG : SAFE_PLAIN;
+}
+
 /**
  * @brief The chip's label for @p st, in @p buf where it is formatted.
  * @param st the bench status
@@ -168,23 +195,16 @@ static const char *chip_label(const ui_bench_status_t *st,
         if (st->armed) {
             return ui_band_armed_label(st->armed_roles);
         }
-        if (st->node == UI_NODE_ARMED) {
-            return TR(BAND_ARMED_NODE);
-        }
-        if (st->node == UI_NODE_CONFIRM) {
-            return TR(BAND_CONFIRM_NODE);
-        }
-        if (st->node == UI_NODE_RAIL || st->node == UI_NODE_PORT) {
-            /* SAFE, and the servo node's power on: visible on every
-             * screen. */
-            return st->node == UI_NODE_RAIL ? TR(BAND_NODE_RAIL)
-                                            : TR(BAND_NODE_PORT);
-        }
-        /* What a SAFE bench still drives: the servo MOVE SERVO moves, or
-         * the programming port a programmer holds.  11 cells at most, as
-         * ARMED MOTOR, so the row is no wider than an armed one. */
-        if (st->prog_moving) {
-            return TR(BAND_SAFE_MOVE);
+        /* What a SAFE bench still drives.  SAFE MOVE and SAFE P1 are 11
+         * cells at most, as ARMED MOTOR, so the row is no wider than an
+         * armed one. */
+        switch (safe_word(st)) {
+        case SAFE_NODE:    return TR(BAND_ARMED_NODE);
+        case SAFE_RAIL:    return TR(BAND_NODE_RAIL);
+        case SAFE_MOVE:    return TR(BAND_SAFE_MOVE);
+        case SAFE_CONFIRM: return TR(BAND_CONFIRM_NODE);
+        case SAFE_PORT:    return TR(BAND_NODE_PORT);
+        default:           break;
         }
         if (st->prog_port >= 1u && st->prog_port <= 4u) {
             snprintf(buf, n, TR(BAND_SAFE_PROG), (unsigned)st->prog_port);
@@ -234,11 +254,8 @@ static bool chip_power_on(const ui_bench_status_t *st, ui_band_chip_t chip)
         /* The pulses come with the ARM of the servo role. */
         return st->armed && st->armed_roles != (uint8_t)UI_ARMED_MOTOR;
     }
-    /* What the chip's word names, in chip_label()'s order. */
     return chip == UI_BAND_CHIP_ARMED && ui_band_safe_drives(st)
-           && (st->node == UI_NODE_RAIL
-               || (st->prog_moving && st->node != UI_NODE_PORT
-                   && st->node != UI_NODE_CONFIRM));
+           && (safe_word(st) == SAFE_RAIL || safe_word(st) == SAFE_MOVE);
 }
 
 /**
@@ -817,29 +834,18 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
             ids[n++] = TX_BH_STOP_RESET;
             break;
         }
-        if (!st->armed && st->node == UI_NODE_ARMED) {
-            ids[n++] = TX_BH_NODE_ARMED;
-            ids[n++] = TX_BH_NODE_SAFE;
-            break;
-        }
-        if (!st->armed && st->node == UI_NODE_CONFIRM) {
-            ids[n++] = TX_BH_NODE_CONFIRM;
-            ids[n++] = TX_BH_SAFE;
-            break;
-        }
-        if (!st->armed
-            && (st->node == UI_NODE_RAIL || st->node == UI_NODE_PORT)) {
-            ids[n++] = TX_BH_NODE_POWER;
-            ids[n++] = TX_BH_SAFE;
-            break;
-        }
         if (!st->armed) {
-            if (st->prog_moving) {
-                ids[n++] = TX_BH_SAFE_MOVE;
-            } else if (st->prog_port != 0u) {
-                ids[n++] = TX_BH_SAFE_PROG;
+            const safe_word_t w = safe_word(st);
+            switch (w) {
+            case SAFE_NODE:    ids[n++] = TX_BH_NODE_ARMED;   break;
+            case SAFE_RAIL:    ids[n++] = TX_BH_NODE_POWER;   break;
+            case SAFE_MOVE:    ids[n++] = TX_BH_SAFE_MOVE;    break;
+            case SAFE_CONFIRM: ids[n++] = TX_BH_NODE_CONFIRM; break;
+            case SAFE_PORT:    ids[n++] = TX_BH_NODE_PORT;    break;
+            case SAFE_PROG:    ids[n++] = TX_BH_SAFE_PROG;    break;
+            default:           break;
             }
-            ids[n++] = TX_BH_SAFE;
+            ids[n++] = w == SAFE_NODE ? TX_BH_NODE_SAFE : TX_BH_SAFE;
             break;
         }
         switch (st->armed_roles & (UI_ARMED_MOTOR | UI_ARMED_SERVO)) {

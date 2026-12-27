@@ -743,13 +743,14 @@ pair_chip_t bench_pair_chip(const bench_pair_t *p, const pair_local_t *local,
     if (node_drives(node)) {
         return PAIR_CHIP_NODE;
     }
+    /* SAFE with power on comes before a card that waits: what is on stays
+     * visible. */
+    if (node->up && node->rail) {
+        return PAIR_CHIP_RAIL;
+    }
     if (p->st == PAIR_CARD || p->st == PAIR_ACCEPT
         || (node->up && (node->arm == PAIR_NARM_ASK || node->accept_ask))) {
         return PAIR_CHIP_CONFIRM;
-    }
-    /* SAFE with power on: the node's rail or a port stays visible. */
-    if (node->up && node->rail) {
-        return PAIR_CHIP_RAIL;
     }
     if (node->up && (node->port_on & PAIR_PW_PORTS) != 0u) {
         return PAIR_CHIP_PORT;

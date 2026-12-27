@@ -938,6 +938,12 @@ TEST_CASE(the_chip_shows_the_node_s_power_on_a_safe_bench)
     N.rail = false;
     N.port_on = 0x0100u;
     CHECK_EQ(bench_pair_chip(&p, &L, &N), PAIR_CHIP_PORT);
+    /* A card that waits: over a port without its rail, under a rail that is
+     * on. */
+    N.arm = PAIR_NARM_ASK;
+    CHECK_EQ(bench_pair_chip(&p, &L, &N), PAIR_CHIP_CONFIRM);
+    N.rail = true;
+    CHECK_EQ(bench_pair_chip(&p, &L, &N), PAIR_CHIP_RAIL);
     N.arm = PAIR_NARM_ARMED;
     CHECK_EQ(bench_pair_chip(&p, &L, &N), PAIR_CHIP_NODE);
 }

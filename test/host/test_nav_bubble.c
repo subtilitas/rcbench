@@ -685,6 +685,46 @@ TEST_CASE(the_safe_chip_names_a_held_port_and_a_move)
     CHECK_EQ(ui_band_prog_port(PROG5V_HELD_NONE), 0u);
 }
 
+/* Every state of the node with a move and a held port: what is on is a red
+ * outline whatever stands beside it, amber only where nothing is on. */
+TEST_CASE(what_is_on_comes_before_all_that_is_not)
+{
+    static const uint8_t nodes[] = { UI_NODE_NONE, UI_NODE_CONFIRM,
+                                     UI_NODE_ARMED, UI_NODE_RAIL,
+                                     UI_NODE_PORT };
+    static const uint8_t ports[] = { 0u, 2u, UI_PROG_PORT_SOME };
+    for (size_t i = 0; i < 5u * 2u * 3u; ++i) {
+        ui_bench_status_t st = k_all_chips;
+        st.node = nodes[i % 5u];
+        st.prog_moving = (i / 5u) % 2u != 0u;
+        st.prog_port = ports[i / 10u];
+        const bool drives = st.node == UI_NODE_ARMED;
+        const bool on = st.node == UI_NODE_RAIL || st.prog_moving;
+        const bool waits = st.node != UI_NODE_NONE || st.prog_port != 0u;
+        gfx_color_t fill, ink;
+        REQUIRE(ui_band_chip_colors(&st, UI_BAND_CHIP_ARMED, &fill, &ink));
+        if (drives) {
+            CHECK_EQ(fill, ui_theme_color(UI_C_DANGER_FILL));
+        } else if (on) {
+            CHECK_EQ(fill, ui_theme_color(UI_C_PANEL_SUNK));
+            CHECK_EQ(ink, ui_theme_color(UI_C_DANGER));
+        } else if (waits) {
+            CHECK_EQ(fill, ui_theme_color(UI_C_WARN));
+        } else {
+            CHECK(fill != ui_theme_color(UI_C_WARN));
+        }
+        /* The move's word stands as if the node had nothing to say. */
+        if (st.prog_moving && !drives && st.node != UI_NODE_RAIL) {
+            ui_bench_status_t move = k_all_chips;
+            move.prog_moving = true;
+            gfx_rect_t a, b;
+            REQUIRE(ui_band_chip_rect(&st, UI_BAND_CHIP_ARMED, &a));
+            REQUIRE(ui_band_chip_rect(&move, UI_BAND_CHIP_ARMED, &b));
+            CHECK_EQ(a.w, b.w);
+        }
+    }
+}
+
 /*
  * INJECT, the mode a build with RCBENCH_TOUCH_INJECTOR names while a touch
  * injector is attached, has both its paragraphs under its title in both
@@ -1051,6 +1091,7 @@ int main(void)
     RUN(the_armed_chip_names_the_role);
     RUN(a_frame_without_knob_input_leaves_the_bubble_open);
     RUN(the_safe_chip_names_a_held_port_and_a_move);
+    RUN(what_is_on_comes_before_all_that_is_not);
     RUN(the_band_renders_the_role_of_the_arm);
     RUN(the_fault_chip_text_reads_on_its_fill_in_both_themes);
     RUN(a_tap_on_each_chip_opens_its_bubble);
