@@ -310,6 +310,11 @@ static void event(const touch_event_t *evt)
     }
     if (evt->type == TOUCH_EVENT_DOWN) {
         const int at = hit_at(x, y);
+        if (at == (int)IOMCU_PART_STOP) {
+            /* STOP acts on the touch, whatever other fingers hold. */
+            ask(IOMCU_CMD_STOP);
+            iomcu_screen_invalidate();
+        }
         if (at < 0 || at == (int)IOMCU_PART_EDGE || at == (int)IOMCU_PART_RAW
             || !ui_press_down(&v.press, evt, at)) {
             return;             /* MODE's tabs have their own press */
@@ -318,9 +323,6 @@ static void event(const touch_event_t *evt)
             ui_hold_begin(&v.hold, TX_HOLD_HINT_LA_INSTALL);
         } else if (at == (int)IOMCU_PART_NORMAL) {
             ui_hold_begin(&v.hold, TX_HOLD_HINT_LA_NORMAL);
-        } else if (at == (int)IOMCU_PART_STOP) {
-            /* STOP acts on the touch. */
-            ask(IOMCU_CMD_STOP);
         }
         iomcu_screen_invalidate();
         return;

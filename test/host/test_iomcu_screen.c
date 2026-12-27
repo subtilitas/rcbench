@@ -265,6 +265,28 @@ TEST_CASE(stop_acts_on_the_touch)
     CHECK(!s->safe_at(ax, ay - UI_BAND_H));
 }
 
+/* STOP counts under a finger that holds another control. */
+TEST_CASE(stop_answers_a_second_finger)
+{
+    const iomcu_view_t v = la_view(LINK_LA_WAIT);
+    open(&v, true);
+    REQUIRE(ui_router_current() == SCREEN_IOMCU);
+    int x = 0, y = 0;
+    centre(IOMCU_PART_NORMAL, &x, &y);
+    REQUIRE(iomcu_screen_ready(IOMCU_PART_NORMAL));
+    touch(x, y, TOUCH_EVENT_DOWN, 1);
+    iomcu_cmd_t c;
+    CHECK(!iomcu_screen_take(&c));
+    int sx = 0, sy = 0;
+    centre(IOMCU_PART_STOP, &sx, &sy);
+    touch(sx, sy, TOUCH_EVENT_DOWN, 2);
+    REQUIRE(iomcu_screen_take(&c));
+    CHECK_EQ(c.op, IOMCU_CMD_STOP);
+    touch(sx, sy, TOUCH_EVENT_UP, 2);
+    touch(x, y, TOUCH_EVENT_UP, 1);
+    CHECK(!iomcu_screen_take(&c));
+}
+
 TEST_CASE(save_takes_a_held_capture_and_back_is_a_hold)
 {
     iomcu_view_t v = la_view(LINK_LA_DONE);
@@ -437,6 +459,7 @@ int main(void)
     RUN(install_is_grey_without_link_image_or_safe);
     RUN(pin_mode_and_arm_under_the_la_image);
     RUN(stop_acts_on_the_touch);
+    RUN(stop_answers_a_second_finger);
     RUN(save_takes_a_held_capture_and_back_is_a_hold);
     RUN(every_state_and_save_draws);
     RUN(the_la_image_keeps_the_output_screens_shut);

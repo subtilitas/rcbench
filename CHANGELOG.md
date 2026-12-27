@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- STOP on the IOMCU screen stops a capture under a finger that holds another control too. It was ignored until that
+  finger lifted.
 - A Bluetooth IMU stays bound when an IMU setting is changed at the moment of the bind. The setting came with the address
   from before the bind and could unbind the sensor.
 - The configurator, the web flasher, the log viewer and the inlay creator keep the chosen language in one key,
