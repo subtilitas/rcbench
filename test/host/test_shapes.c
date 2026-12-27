@@ -237,6 +237,34 @@ TEST_CASE(a_tick_box_and_a_scroll_bar_draw_in_their_box)
     CHECK_EQ(fb[4 * W + 100], BARE);
 }
 
+/* The word of an output that is on keeps its bolt at either end and in the
+ * middle; where both do not fit, the red word stands alone. */
+TEST_CASE(the_bolt_goes_with_its_word_and_the_word_stays_where_both_do_not_fit)
+{
+    const gfx_font_t *f = UI_FONT_BODY;
+    const int word = gfx_text_width(f, "ON", 1);
+    const int w = UI_BOLT_W + word;
+    const gfx_align_t k_at[] = { GFX_ALIGN_LEFT, GFX_ALIGN_CENTER,
+                                 GFX_ALIGN_RIGHT };
+    const int k_x[] = { R.x, R.x + (R.w - w) / 2, R.x + R.w - w };
+    for (int i = 0; i < 3; ++i) {
+        fresh(UI_THEME_DARK);
+        ui_text_on_in(&cv, R, "ON", f, k_at[i]);
+        const gfx_rect_t bolt = { (int16_t)k_x[i], R.y, UI_BOLT_W, R.h };
+        const gfx_rect_t text = { (int16_t)(k_x[i] + UI_BOLT_W), R.y,
+                                  (int16_t)word, R.h };
+        CHECK(count(bolt, UI_DANGER) > 10);
+        CHECK(count(text, UI_DANGER) > 20);
+        CHECK_EQ(count(R, UI_DANGER), count(bolt, UI_DANGER)
+                                          + count(text, UI_DANGER));
+    }
+    fresh(UI_THEME_DARK);
+    const gfx_rect_t slim = { R.x, R.y, (int16_t)(word + 2), R.h };
+    ui_text_on_in(&cv, slim, "ON", f, GFX_ALIGN_LEFT);
+    CHECK(count(slim, UI_DANGER) > 20);
+    CHECK_EQ(count(R, UI_DANGER), count(slim, UI_DANGER));
+}
+
 int main(void)
 {
     RUN(a_card_is_cut_at_two_corners);
@@ -246,5 +274,6 @@ int main(void)
     RUN(a_neutral_key_has_an_edge_in_the_light_theme);
     RUN(a_choice_of_a_few_raises_one_part_and_fills_none_with_cyan);
     RUN(a_tick_box_and_a_scroll_bar_draw_in_their_box);
+    RUN(the_bolt_goes_with_its_word_and_the_word_stays_where_both_do_not_fit);
     return test_summary("shapes");
 }

@@ -279,27 +279,7 @@ void draw_rows_page(gfx_canvas_t *c)
         gfx_text(c, rr.x, rr.y, ui_tr(r->label), SV_FONT_LABEL,
                  faint ? ui_theme_color(UI_C_TEXT_FAINT)
                        : ui_theme_color(UI_C_TEXT_DIM), 1);
-        const gfx_rect_t vr = value_rect(i);
-        char v[32];
-        ov_row_value(r, v, sizeof(v));
-        const bool pressed = s.ov_have && s.ov_pressed == OP_ROW
-                             && s.ov_row == i;
-        if (r->kind == R_KST_EXPERT) {
-            draw_kx_value(c);
-            continue;
-        }
-        /* The type and the rate in force as an outline with the warning
-         * sign when they are ones that can destroy a servo not made for
-         * them. */
-        const bool danger = ((r->kind == R_TYPE || r->kind == R_RATE)
-                             && in_force_dangerous())
-                            || (r->kind == R_HV && s.test_hv);
-        if (danger) {
-            ui_button_danger(c, vr, v, pressed, !faint, SV_FONT_LABEL);
-        } else {
-            ui_button_font(c, vr, v, ui_theme_color(UI_C_PANEL_SUNK), pressed,
-                           !faint, SV_FONT_LABEL);
-        }
+        draw_kx_value(c);
     }
 
     const int nx = OV_X + 10;
