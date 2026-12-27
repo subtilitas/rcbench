@@ -3,6 +3,7 @@
 // page.
 
 import type { Lang } from './i18n.ts';
+import { fill, pick } from '../../web/shared/lang.ts';
 
 const A = {
   srcRelease: ['Release', 'Release'],
@@ -51,8 +52,7 @@ export type AdvKey = keyof typeof A;
 
 /** The Advanced string of a key in a language, with each {name} replaced. */
 export function tAdv(lang: Lang, key: AdvKey, vars: Record<string, string | number> = {}): string {
-  const s: string = A[key][lang === 'de' ? 1 : 0];
-  return s.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
+  return fill(pick(A[key], lang), vars);
 }
 
 /** Every Advanced key with both strings, for the tests. */

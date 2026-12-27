@@ -7,7 +7,7 @@ import { MAX_STORED, STORE_KEY, STORE_VERSION, browserStore, readStore, writeSto
 import type { Store, Stored } from '../src/store.ts';
 import { describe, sweep } from './geometry.ts';
 
-const EMPTY: Stored = { lang: null, setup: null };
+const EMPTY: Stored = { setup: null };
 
 /** A store in memory. `items` is what it holds. */
 function memory(first?: string): Store & { items: Map<string, string> } {
@@ -30,7 +30,7 @@ test('no store and an empty store read as the empty state', () => {
 
 test('a written state reads back, under one key', () => {
   const store = memory();
-  const stored: Stored = { lang: 'de', setup: 'v=1&f=servo,esc&o=osoyoo' };
+  const stored: Stored = { setup: 'v=1&f=servo,esc&o=osoyoo' };
   assert.equal(writeStore(store, stored), true);
   assert.deepEqual([...store.items.keys()], [STORE_KEY]);
   assert.deepEqual(JSON.parse(store.items.get(STORE_KEY) as string), { v: STORE_VERSION, ...stored });
@@ -47,9 +47,9 @@ test('every selection of the sweep survives the store, in both languages', () =>
     for (const lang of ['en', 'de'] as Lang[]) {
       const store = memory();
       const setup = formatHash(selection, lang, lang, CATALOGUE);
-      writeStore(store, { lang, setup });
+      writeStore(store, { setup });
       const back = readStore(store, DEFAULT_OPTIONS);
-      assert.deepEqual(back, { lang, setup }, describe(selection));
+      assert.deepEqual(back, { setup }, describe(selection));
       const parsed = parseHash(back.setup as string, DEFAULT_OPTIONS);
       assert.equal(parsed.lang, null, describe(selection));
       assert.deepEqual(parsed.unknown, [], describe(selection));
@@ -74,10 +74,11 @@ test('a value that is no JSON object of this version reads as the empty state', 
   }
 });
 
-test('a field that does not pass the check is null and the other field stays', () => {
+test('a setup that does not pass the check is null, and a stored language is not part of the state', () => {
   const setup = 'v=1&f=servo';
-  for (const lang of [null, undefined, '', 'fr', 'DE', 'de-DE', 1, true, ['de'], { de: 1 }]) {
-    assert.deepEqual(read(json({ v: 1, lang, setup })), { lang: null, setup }, json(lang));
+  // The language of an earlier version is read by web/shared/lang.ts, not here.
+  for (const lang of [null, undefined, '', 'fr', 'de', 1, true, ['de'], { de: 1 }]) {
+    assert.deepEqual(read(json({ v: 1, lang, setup })), { setup }, json(lang));
   }
   for (const bad of [
     null, undefined, '', 1, true, ['v=1'], { f: 'servo' },
@@ -85,16 +86,16 @@ test('a field that does not pass the check is null and the other field stays', (
     'v=2&f=servo', 'f=servo', 'p=pdmini', 'o=pd', 'v=&f=servo',
     `v=1&f=${'a'.repeat(MAX_HASH)}`,
   ]) {
-    assert.deepEqual(read(json({ v: 1, lang: 'de', setup: bad })), { lang: 'de', setup: null }, json(bad));
+    assert.deepEqual(read(json({ v: 1, lang: 'de', setup: bad })), { setup: null }, json(bad));
   }
-  assert.deepEqual(read(json({ v: 1, lang: 'en', setup, more: { x: 1 } })), { lang: 'en', setup });
+  assert.deepEqual(read(json({ v: 1, lang: 'en', setup, more: { x: 1 } })), { setup });
 });
 
 test('a stored selection of the largest length is read and 1 character more is not', () => {
   const at = (length: number): string => `v=1&f=${'a,'.repeat((length - 6) / 2)}`;
   assert.equal(at(MAX_HASH).length, MAX_HASH);
-  assert.deepEqual(read(json({ v: 1, lang: null, setup: at(MAX_HASH) })), { lang: null, setup: at(MAX_HASH) });
-  assert.deepEqual(read(json({ v: 1, lang: null, setup: `${at(MAX_HASH)}a` })), EMPTY);
+  assert.deepEqual(read(json({ v: 1, setup: at(MAX_HASH) })), { setup: at(MAX_HASH) });
+  assert.deepEqual(read(json({ v: 1, setup: `${at(MAX_HASH)}a` })), EMPTY);
 });
 
 test('a stored value of the largest length is read and 1 character more is not', () => {
@@ -103,14 +104,14 @@ test('a stored value of the largest length is read and 1 character more is not',
     return json({ v: 1, lang: 'de', setup: 'v=1', pad: 'x'.repeat(length - head.length) });
   };
   assert.equal(padded(MAX_STORED).length, MAX_STORED);
-  assert.deepEqual(read(padded(MAX_STORED)), { lang: 'de', setup: 'v=1' });
+  assert.deepEqual(read(padded(MAX_STORED)), { setup: 'v=1' });
   assert.deepEqual(read(padded(MAX_STORED + 1)), EMPTY);
 });
 
 test('ids the catalogue does not know stay in the stored text and parse without a throw', () => {
   const setup = 'v=1&f=servo,gone,alsogone&p=nopart&o=pd,notoken';
-  const back = read(json({ v: 1, lang: 'de', setup }));
-  assert.deepEqual(back, { lang: 'de', setup });
+  const back = read(json({ v: 1, setup }));
+  assert.deepEqual(back, { setup });
   const parsed = parseHash(setup, DEFAULT_OPTIONS);
   assert.deepEqual(parsed.selection.functions, ['servo', 'gone', 'alsogone']);
   assert.deepEqual(parsed.unknown, ['notoken']);
@@ -125,12 +126,12 @@ test('a store that throws reads as the empty state and takes no write', () => {
   const denied = (): never => { throw new DOMException('denied', 'SecurityError'); };
   const full = (): never => { throw new DOMException('full', 'QuotaExceededError'); };
   assert.deepEqual(readStore({ getItem: denied, setItem: denied }, DEFAULT_OPTIONS), EMPTY);
-  assert.equal(writeStore({ getItem: denied, setItem: denied }, { lang: 'de', setup: 'v=1' }), false);
-  const store = memory(json({ v: 1, lang: 'en', setup: 'v=1&f=esc' }));
-  assert.equal(writeStore({ getItem: store.getItem, setItem: full }, { lang: 'de', setup: 'v=1' }), false);
+  assert.equal(writeStore({ getItem: denied, setItem: denied }, { setup: 'v=1' }), false);
+  const store = memory(json({ v: 1, setup: 'v=1&f=esc' }));
+  assert.equal(writeStore({ getItem: store.getItem, setItem: full }, { setup: 'v=1' }), false);
   // The value from before the refused write stays.
-  assert.deepEqual(readStore(store, DEFAULT_OPTIONS), { lang: 'en', setup: 'v=1&f=esc' });
-  assert.equal(writeStore(null, { lang: 'de', setup: 'v=1' }), false);
+  assert.deepEqual(readStore(store, DEFAULT_OPTIONS), { setup: 'v=1&f=esc' });
+  assert.equal(writeStore(null, { setup: 'v=1' }), false);
 });
 
 test('a store that returns no string reads as the empty state', () => {

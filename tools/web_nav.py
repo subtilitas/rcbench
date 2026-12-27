@@ -13,7 +13,8 @@ rcbench pages" on a narrow one.  It needs no script.
 The configurator, the flasher, the viewer and the inlay creator hold it
 between two marks in their index.html, in English and German: the page's
 own language switch sets `html[lang]`, and the style sheet shows that
-language.  Their src/style.css holds the rules between two marks.
+language.  The four share the rules in web/shared/nav.css, which holds
+them between two marks and which web/shared/shell.css imports.
 help/site/help.css holds them for the help and the models from users;
 tools/help_site.py and tools/contributions_site.py call render() for a page
 in one language.  Links are relative to the page, so a build under another
@@ -55,7 +56,7 @@ TOOLS = {"configurator": "", "flasher": "../", "viewer": "../",
 HTML_MARKS = ("<!-- web_nav.py -->\n", "<!-- /web_nav.py -->\n")
 CSS_MARKS = ("/* web_nav.py */\n", "/* /web_nav.py */\n")
 
-# The rules with the names the tools' style sheets give their colours.
+# The rules, with the names the shared tokens give the colours.
 CSS = """\
 /* The links to the other pages: tools/web_nav.py writes this block. */
 .sites { background: var(--surface); border-bottom: 1px solid var(--hair); font-size: 15px; }
@@ -79,6 +80,7 @@ html[lang="en"] .sites [lang="de"], html[lang="de"] .sites [lang="en"] { display
 # The help's style sheet, which the models' page takes too, has its own
 # names for the colours and one narrow column.
 HELP_CSS = "help/site/help.css"
+NAV_CSS = "web/shared/nav.css"
 HELP_RULES = (CSS.replace("--surface", "--panel").replace("--hair", "--line")
               .replace("--accent", "--link")
               + ".sites > *, .sites ul { max-width: 48rem; "
@@ -163,10 +165,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=pathlib.Path, default=REPO,
                         help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
-    files = [(HELP_CSS, CSS_MARKS, HELP_RULES)]
+    files = [(HELP_CSS, CSS_MARKS, HELP_RULES), (NAV_CSS, CSS_MARKS, CSS)]
     for tool, root in TOOLS.items():
-        files += [(f"{tool}/index.html", HTML_MARKS, render(tool, root)),
-                  (f"{tool}/src/style.css", CSS_MARKS, CSS)]
+        files += [(f"{tool}/index.html", HTML_MARKS, render(tool, root))]
     bad = 0
     for name, marks, block in files:
         path = args.root / name

@@ -8,6 +8,17 @@ history is in git.
 
 - A Bluetooth IMU stays bound when an IMU setting is changed at the moment of the bind. The setting came with the address
   from before the bind and could unbind the sensor.
+- The configurator, the web flasher, the log viewer and the inlay creator keep the chosen language in one key,
+  `rcbench.lang`, so a pick on one page holds on the others. The language kept before under `rcbench.configurator`,
+  `rcbench.flasher` or `rcbench-inlay-lang` is taken over when `rcbench.lang` holds none. The log viewer keeps the language
+  too; it stored nothing before.
+- The log viewer and the inlay creator show the "ok" color as the web flasher does: `#14532d` in the light theme (9.1:1
+  on the surface in place of 5.5:1) and `#9be3b4` in the dark theme (11.5:1 in place of 9.4:1).
+- Developers: `web/shared/` holds the color tokens, the header with its language switch, the card, the notes, the rules
+  of the links to the other pages (`tools/web_nav.py` writes `nav.css`), the language code and the size check of the four
+  web apps ([web/shared/README.md](web/shared/README.md)). Each app imports it and its build stays self-contained.
+  `pages.yml` runs for a change in it. The configurator's store holds the selection only; its PDF export reads the tokens
+  from `web/shared/tokens.css`.
 - Developers: the weekly mutation run fails on a survivor in `shared/safety` that `test/mutation_accepted.toml` does not
   list, and names the new ones in `shared/outputs`. It has 12 shards in place of 6, so every mutant of `shared/safety`
   runs each week: at the measured 84s a mutant 6 shards left 105 of them. The part of `shared/outputs` starts a tenth

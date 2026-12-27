@@ -118,7 +118,7 @@ IMAGE_TOOLS = (
 # A folder ends in /.
 NO_IMAGE = (
     "configurator/", "contributions/", "docs/", "flasher/", "hardware/",
-    "help/", "inlay/", "privacy/", "test/", "tools/", "viewer/",
+    "help/", "inlay/", "privacy/", "test/", "tools/", "viewer/", "web/",
     ".clang-tidy", ".cppcheck-suppress", ".gitignore", "CHANGELOG-0.9.md",
     "CHANGELOG.md", "CONTRIBUTING.md", "Doxyfile", "LICENSE", "NOTICE",
     "README-de.md", "README.md", "SECURITY.md", "STATUS.md", "codecov.yml",

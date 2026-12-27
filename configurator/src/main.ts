@@ -16,7 +16,8 @@ import {
 import type { Deselect, Removal } from './core.ts';
 import { exportPdf, syncPdf } from './export/button.ts';
 import { HASH_VERSION, formatHash, namesSetup, parseHash, withoutFormerTicks, reportIds, shareAddress, testObjectTicks } from './hash.ts';
-import { browserLang, t } from './i18n.ts';
+import { t } from './i18n.ts';
+import { browserLang, langOf, readLang, showLang, writeLang } from '../../web/shared/lang.ts';
 import { benchParts, optionsOf } from './names.ts';
 import { browserStore, readStore, writeStore } from './store.ts';
 import { chooser, deselectText } from './view/chooser.ts';
@@ -28,7 +29,7 @@ import type { Mode, Notice } from './view/result.ts';
 import { install, sync } from './diagram/control.ts';
 
 /** The language of the browser. The hash names a language that differs from it. */
-const startLang: Lang = browserLang(navigator.language);
+const startLang: Lang = browserLang(navigator.languages ?? [navigator.language]);
 const storage = browserStore();
 const base = (): Selection => ({ functions: [], owned: [], options: { ...DEFAULT_OPTIONS } });
 
@@ -104,10 +105,11 @@ function storedSelection(setup: string | null): { selection: Selection; sim: Sim
 function readHash(): void {
   const parsed = parseHash(location.hash, DEFAULT_OPTIONS);
   const stored = readStore(storage, DEFAULT_OPTIONS);
+  const chosen = readLang(storage, 'configurator');
   const linked = namesSetup(location.hash);
   // A stored selection names the tokens the parser rejects, like a link.
   const kept = linked ? null : storedSelection(stored.setup);
-  lang = parsed.lang ?? stored.lang ?? startLang;
+  lang = parsed.lang ?? chosen ?? startLang;
   notices = [];
   pending = null;
   note = null;
@@ -134,7 +136,7 @@ function readHash(): void {
   // What the browser kept stands in the address like a change on the page: the link to copy and the PDF read it there.
   // A link stays as it is until a change.
   const hash = formatHash(selection, lang, startLang, CATALOGUE, have, sim);
-  const restored = kept !== null || (parsed.lang === null && stored.lang !== null);
+  const restored = kept !== null || (parsed.lang === null && chosen !== null);
   if (!linked && restored && hash !== `v=${HASH_VERSION}`) history.replaceState(null, '', `#${hash}`);
 }
 
@@ -150,14 +152,9 @@ function writeHash(): void {
   history.replaceState(null, '', `#${formatHash(selection, lang, startLang, CATALOGUE, have, sim)}`);
 }
 
-/** Stores the selection of the page. The stored language stays. */
+/** Stores the selection of the page. */
 function storeSetup(): void {
   writeStore(storage, { ...readStore(storage, DEFAULT_OPTIONS), setup: formatHash(selection, lang, lang, CATALOGUE, have, sim) });
-}
-
-/** Stores the language of the page. The stored selection stays. */
-function storeLang(): void {
-  writeStore(storage, { ...readStore(storage, DEFAULT_OPTIONS), lang });
 }
 
 function updatePanHint(): void {
@@ -167,15 +164,12 @@ function updatePanHint(): void {
 }
 
 function render(focusId?: string): void {
-  document.documentElement.lang = lang;
+  showLang(lang);
   document.title = t(lang, 'title');
   const title = byId('title');
   if (title) title.textContent = t(lang, 'title');
   const rel = byId('rel');
   if (rel) rel.textContent = t(lang, 'rel');
-  for (const b of document.querySelectorAll<HTMLElement>('.lang button')) {
-    b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
-  }
   const choose = byId('choose');
   const res = byId('result');
   const bar = byId('bar');
@@ -496,10 +490,11 @@ document.addEventListener('click', (event) => {
     event.preventDefault();
     return;
   }
-  if (el.dataset.lang === 'en' || el.dataset.lang === 'de') {
-    lang = el.dataset.lang;
+  const picked = langOf(el);
+  if (picked) {
+    lang = picked;
     writeHash();
-    storeLang();
+    writeLang(storage, lang);
     render();
     el.focus();
   } else if (el.dataset.jump) {

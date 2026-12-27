@@ -138,16 +138,16 @@ protocols/*:
 third_party/*:
 
 [web 4 | Build and size tools | Werkzeuge für Build und Größe]
-configurator/tools: configurator configurator/core configurator/src tests
-flasher/tools:
-inlay/tools: inlay/src
-viewer/tools:
+configurator/tools: configurator configurator/core configurator/src tests web/shared
+flasher/tools: web/shared
+inlay/tools: inlay/src web/shared
+viewer/tools: web/shared
 
 [web 3 | The pages | Die Seiten]
-configurator/src: configurator configurator/core configurator/drawings
-flasher/src:
-inlay/src:
-viewer/src: viewer/src/gen viewer/src/reader
+configurator/src: configurator configurator/core configurator/drawings web/shared
+flasher/src: web/shared
+inlay/src: web/shared
+viewer/src: viewer/src/gen viewer/src/reader web/shared
 
 [web 2 | Part drawings | Zeichnungen der Teile]
 configurator/drawings: configurator configurator/core
@@ -159,3 +159,4 @@ viewer/src/reader: viewer/src/gen
 [web 0 | Shared types and generated tables | Gemeinsame Typen und erzeugte Tabellen]
 configurator:
 viewer/src/gen:
+web/shared:

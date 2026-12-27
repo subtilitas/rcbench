@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { LEGEND, RELEASE, STRINGS, browserLang, esc, safeBold, t } from '../src/i18n.ts';
+import { LEGEND, RELEASE, STRINGS, esc, safeBold, t } from '../src/i18n.ts';
 import type { Key } from '../src/i18n.ts';
 
 const keys = Object.keys(STRINGS) as Key[];
@@ -79,16 +79,6 @@ test('chrome strings hold the writing rules', () => {
     for (const s of STRINGS[key]) assert.ok(!banned.test(s), `${key}: ${s}`);
     assert.ok(!/\d\.\d+ ?(V|A|mA|Ω|kΩ|mm|cm|m|ms|s|px)\b/.test(STRINGS[key][1]), `${key}: German value has a decimal point`);
   }
-});
-
-test('the start language follows the browser', () => {
-  assert.equal(browserLang('de'), 'de');
-  assert.equal(browserLang('de-AT'), 'de');
-  assert.equal(browserLang('DE-ch'), 'de');
-  assert.equal(browserLang('en-GB'), 'en');
-  assert.equal(browserLang('fr'), 'en');
-  assert.equal(browserLang(''), 'en');
-  assert.equal(browserLang(undefined), 'en');
 });
 
 test('data text reaches the page escaped', () => {

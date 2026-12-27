@@ -14,6 +14,7 @@
 import type { Board } from './boards.ts';
 import type { EspSession } from './esp.ts';
 import type { Key, Lang } from './i18n.ts';
+import { fill, pick } from '../../web/shared/lang.ts';
 import { checkEsp } from './installed.ts';
 import type { AppHead, Reader, Verdict } from './installed.ts';
 import { md5Hex } from './digest.ts';
@@ -66,8 +67,7 @@ export type InstKey = keyof typeof I;
 
 /** The string of a key in a language, with each {name} replaced. */
 export function tInst(lang: Lang, key: InstKey, vars: Record<string, string> = {}): string {
-  const s: string = I[key][lang === 'de' ? 1 : 0];
-  return s.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? vars[name]! : m));
+  return fill(pick(I[key], lang), vars);
 }
 
 /** Every key with both strings, for the tests. */
