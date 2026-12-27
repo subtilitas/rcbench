@@ -258,7 +258,7 @@ static void motor(dial_scene_t *s, const dk_face_t *f)
          fs ? end_of((int64_t)m->dw * 10000, (int64_t)sc->mv * sc->ca) : 0u);
     snprintf(t, sizeof t, "%d", (int)m->esc_c);
     cell(s, 5, dial_text(l, DIAL_L_ESC), have && (m->valid & DK_MV_ESC_T),
-         t, "\xC2\xB0" "C", UI_C_LILAC, end_of(m->esc_c, DIAL_TEMP_FS_C));
+         t, "\xC2\xB0" "C", UI_C_TEMP, end_of(m->esc_c, DIAL_TEMP_FS_C));
     if (armed) {
         hints(s, dial_text(l, DIAL_PRESS_ZERO), dial_text(l, DIAL_HOLD_DISARM),
               UI_C_TEXT_FAINT);

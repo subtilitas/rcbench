@@ -194,6 +194,14 @@ TEST_CASE(the_palette_is_the_display_nodes)
     CHECK_EQ(nui_color(UI_C_TEXT_DIM), NUI_C_DIM);
     CHECK_EQ(nui_color(UI_C_ACCENT), NUI_C_ACCENT);
     CHECK_EQ(nui_color(UI_C_WARN), NUI_C_WARN);
+    /* A quantity has the panel's colour on every device. */
+    static const uint8_t k_q[] = { UI_C_VOLT, UI_C_CURR, UI_C_POWER, UI_C_RPM,
+                                   UI_C_TEMP };
+    for (size_t i = 0u; i < sizeof(k_q) / sizeof(k_q[0]); ++i) {
+        const uint32_t q = ui_theme_rgb24(UI_THEME_DARK, (ui_color_id_t)k_q[i]);
+        CHECK_EQ(nui_color(k_q[i]),
+                 GFX_RGB((q >> 16) & 0xFFu, (q >> 8) & 0xFFu, q & 0xFFu));
+    }
     /* An id the nodes do not use keeps the panel's dark colour. */
     const uint32_t c = ui_theme_rgb24(UI_THEME_DARK, UI_C_LILAC);
     CHECK_EQ(nui_color(UI_C_LILAC),

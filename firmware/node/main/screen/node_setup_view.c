@@ -7,6 +7,8 @@
 #include "node_setup_view.h"
 
 #include "node_ui.h"
+#include "nui.h"
+#include "ui_theme.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -27,7 +29,7 @@
 #define C_KEY     NUI_C_KEY              /**< a key's face */
 #define C_ACCENT  NUI_C_ACCENT           /**< the name */
 #define C_INA     GFX_RGB(140, 235, 140) /**< an INA228's chip */
-#define C_TMP     GFX_RGB(255, 200, 61)  /**< a TMP1075's chip */
+#define C_TMP     nui_color(UI_C_TEMP)     /**< a TMP1075's chip */
 #define C_WARN    NUI_C_WARN             /**< a refusal */
 #define C_SEL     NUI_C_SEL              /**< the choice in force */
 /** @} */

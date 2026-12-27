@@ -23,10 +23,10 @@
  * off, red 8 on 3 off 2 on 3 off. */
 TEST_CASE(each_file_has_its_colour_and_pattern)
 {
-    CHECK_EQ(log_compare_color(0), UI_TEXT);
-    CHECK_EQ(log_compare_color(1), UI_VOLT);
-    CHECK_EQ(log_compare_color(2), UI_POWER);
-    CHECK_EQ(log_compare_color(3), UI_CURR);
+    CHECK_EQ(log_compare_color(0), ui_theme_color(UI_C_FILE_1));
+    CHECK_EQ(log_compare_color(1), ui_theme_color(UI_C_FILE_2));
+    CHECK_EQ(log_compare_color(2), ui_theme_color(UI_C_FILE_3));
+    CHECK_EQ(log_compare_color(3), ui_theme_color(UI_C_FILE_4));
     for (int x = 0; x < 48; ++x) {
         CHECK(log_compare_pattern_on(0, x));
         CHECK_EQ(log_compare_pattern_on(1, x), x % 12 < 8);
@@ -121,16 +121,16 @@ TEST_CASE(a_chip_switches_its_file_off_and_on)
     REQUIRE(choose(1, "LIMIT002.CSV"));
     done();
     const int top = log_compare_y_px(0.15f);
-    REQUIRE(plot_count(UI_VOLT) > 100);
+    REQUIRE(plot_count(ui_theme_color(UI_C_FILE_2)) > 100);
     tap(LV_GR_CHIP_CX(1), LV_GR_CHIP_CY);
     draw();
     CHECK(log_compare_off(1));
-    CHECK_EQ(plot_count(UI_VOLT), 0);
+    CHECK_EQ(plot_count(ui_theme_color(UI_C_FILE_2)), 0);
     CHECK_EQ(log_compare_y_px(0.15f), top);
     tap(LV_GR_CHIP_CX(1), LV_GR_CHIP_CY);
     draw();
     CHECK(!log_compare_off(1));
-    CHECK(plot_count(UI_VOLT) > 100);
+    CHECK(plot_count(ui_theme_color(UI_C_FILE_2)) > 100);
     /* The reference switches off as well. */
     tap(LV_GR_CHIP_CX(0), LV_GR_CHIP_CY);
     draw();
@@ -150,7 +150,7 @@ TEST_CASE(a_line_is_drawn_in_its_pattern)
     int off = 0;
     for (int x = log_compare_x_px(1200.0f); x < log_compare_x_px(1400.0f);
          ++x) {
-        const bool drawn = column_count(x, UI_VOLT) > 0;
+        const bool drawn = column_count(x, ui_theme_color(UI_C_FILE_2)) > 0;
         if (log_compare_pattern_on(1, x - PLOT_X0)) {
             on += drawn ? 1 : 0;
         } else {
@@ -255,7 +255,7 @@ TEST_CASE(time_files_align_at_their_first_rows)
     CHECK(fabsf(hi - 1.95f) < 1e-3f);
     CHECK_EQ(log_compare_x_px(0.0f), PLOT_X0);
     CHECK_EQ(log_compare_x_px(2.95f), PLOT_X1);
-    CHECK(plot_count(UI_VOLT) > 100);
+    CHECK(plot_count(ui_theme_color(UI_C_FILE_2)) > 100);
     CHECK(plot_count(UI_TEXT) > 100);
     /* The values at the cursor: the reference's last row at 1.95s, the
      * other's row at the same time. */
@@ -411,7 +411,7 @@ TEST_CASE(the_fourth_files_allocation_is_refused)
                  "Too little memory for LIMIT004.CSV: take another file out first.");
     done();
     CHECK_EQ(log_compare_files(), 3);
-    CHECK(plot_count(UI_POWER) > 100);
+    CHECK(plot_count(ui_theme_color(UI_C_FILE_3)) > 100);
     /* With the memory back, the same file is taken. */
     open_panel();
     REQUIRE(choose(3, "LIMIT004.CSV"));
@@ -429,7 +429,7 @@ TEST_CASE(a_compared_file_deleted_while_shown)
     card_find("LIMIT002.CSV")->gone = true;
     draw();
     CHECK_EQ(log_compare_files(), 3);
-    CHECK(plot_count(UI_VOLT) > 100);
+    CHECK(plot_count(ui_theme_color(UI_C_FILE_2)) > 100);
     open_panel();
     tap(LV_CMP_ROW_CX, LV_CMP_ROW_CY(1));
     draw();
@@ -549,7 +549,7 @@ TEST_CASE(rudder_autos_other_picture_keeps_the_comparison)
     CHECK_EQ(log_viewer_preset(), LOG_PRESET_RUDDR_STEPS);
     CHECK_EQ(log_compare_files(), 2);
     CHECK_STR_EQ(d->field[log_compare_quantity()].name, "measured");
-    CHECK(plot_count(UI_VOLT) > 0);
+    CHECK(plot_count(ui_theme_color(UI_C_FILE_2)) > 0);
 }
 
 /* A press held on a chip while another finger turns RUDDER AUTO's tab:

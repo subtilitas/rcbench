@@ -34,7 +34,7 @@ static lc_slot_t g_new;
 
 /** @brief Each file's colour, in the order of the files. */
 static const ui_color_id_t k_color[LC_FILES] = {
-    UI_C_TEXT, UI_C_VOLT, UI_C_POWER, UI_C_CURR,
+    UI_C_FILE_1, UI_C_FILE_2, UI_C_FILE_3, UI_C_FILE_4,
 };
 
 /* ------------------------------------------------------------ the slots */

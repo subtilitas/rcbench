@@ -50,10 +50,6 @@
 
 #include "log_compare_int.h"
 
-const ui_color_id_t lv_series_color[LOG_MAX_SERIES] = {
-    UI_C_VOLT, UI_C_CURR, UI_C_POWER, UI_C_RPM,
-};
-
 /* The screen's state; log_viewer_int.h names it s. */
 lv_state_t lv_s;
 
@@ -108,7 +104,7 @@ gfx_color_t log_viewer_series_color(int k)
     if (k < 0 || k >= LOG_MAX_SERIES) {
         return 0;
     }
-    return ui_theme_color(lv_series_color[k]);
+    return lv_series_col(k);
 }
 
 void log_viewer_range_text(char *out, size_t n, double lo, double hi,

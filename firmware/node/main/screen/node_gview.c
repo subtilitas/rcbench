@@ -9,6 +9,8 @@
 #include "node_temp.h"
 #include "node_text.h"
 #include "node_ui.h"
+#include "nui.h"
+#include "ui_theme.h"
 
 #include <inttypes.h>
 #include <stdio.h>
@@ -22,15 +24,16 @@
 #define C_TEXT  GFX_RGB(242, 246, 250) /**< text */
 #define C_DIM   GFX_RGB(127, 147, 168) /**< second texts */
 #define C_GRID  GFX_RGB(22, 40, 58)    /**< gridlines */
-#define C_VOLT  GFX_RGB(88, 184, 255)  /**< volts */
-#define C_AMP   GFX_RGB(255, 200, 61)  /**< amperes */
-#define C_WATT  GFX_RGB(25, 230, 140)  /**< watts on the cards and totals */
-#define C_WLINE GFX_RGB(255, 92, 214)  /**< the power line */
-#define C_FILL  GFX_RGB(58, 47, 18)    /**< the current's fill */
+#define C_VOLT  nui_color(UI_C_VOLT)   /**< volts */
+#define C_AMP   nui_color(UI_C_CURR)   /**< amperes */
+#define C_WATT  nui_color(UI_C_POWER)  /**< watts */
+#define C_TEMP  nui_color(UI_C_TEMP)   /**< a temperature */
+#define C_OK    nui_color(UI_C_OK)     /**< a panel is linked */
+#define C_FILL  gfx_lerp(C_CARD, C_AMP, 44)  /**< the current's fill */
 /** @} */
 
 /** @brief The cards' colours, NV_Q_* order. */
-static const gfx_color_t k_q_color[NV_Q_N] = { C_VOLT, C_AMP, C_WATT };
+static const uint8_t k_q_color[NV_Q_N] = { UI_C_VOLT, UI_C_CURR, UI_C_POWER };
 /** @brief The cards' units, NV_Q_* order. */
 static const char *const k_unit[NV_Q_N] = { "V", "A", "W" };
 
@@ -253,7 +256,7 @@ static void draw_link_cells(gfx_canvas_t *c, bool linked, const char *cells)
 {
     gfx_fill_rect(c, NGV_LINK_X, 0, 320 - NGV_LINK_X, NGV_BAR_H, C_BAND);
     if (linked) {
-        gfx_fill_circle(c, NGV_LINK_X + 4, 10, 4, C_WATT);
+        gfx_fill_circle(c, NGV_LINK_X + 4, 10, 4, C_OK);
     } else {
         gfx_draw_circle(c, NGV_LINK_X + 4, 10, 4, C_DIM);
     }
@@ -274,10 +277,10 @@ static void draw_card(gfx_canvas_t *c, int q, const char *t)
     gfx_fill_rect(c, NGV_CARD_X, y, NGV_CARD_W, NGV_CARD_H, C_CARD);
     gfx_draw_rect(c, NGV_CARD_X, y, NGV_CARD_W, NGV_CARD_H, C_EDGE);
     gfx_text_in(c, gfx_rect_make(NGV_CARD_X + 2, y + 3, NGV_VAL_R - NGV_CARD_X - 2,
-                                 28), t, &gfx_font_16x28, k_q_color[q], 1,
+                                 28), t, &gfx_font_16x28, nui_color(k_q_color[q]), 1,
                 GFX_ALIGN_RIGHT);
     (void)gfx_text(c, NGV_VAL_R + 2, y + 5, k_unit[q], &gfx_font_12x24,
-                   k_q_color[q], 1);
+                   nui_color(k_q_color[q]), 1);
 }
 
 /* -------------------------------------------------------------- graph */
@@ -428,7 +431,7 @@ static void draw_graph(gfx_canvas_t *c, const ngv_model_t *m)
         gfx_vline(c, NGV_PX0 + k, top, h, C_FILL);
     }
     series(c, m, 0, C_AMP, true);
-    series(c, m, 1, C_WLINE, false);
+    series(c, m, 1, C_WATT, false);
     if (ax->v_top > 0) {
         series(c, m, 2, C_VOLT, false);
     }
@@ -438,7 +441,7 @@ static void draw_graph(gfx_canvas_t *c, const ngv_model_t *m)
     (void)gfx_text(c, NGV_GX + 4, NGV_GY + 3, "5s", &gfx_font_6x12, C_DIM, 1);
     (void)gfx_text(c, NGV_GX + 22, NGV_GY + 3, "A", &gfx_font_6x12, C_AMP, 1);
     (void)gfx_text(c, NGV_GX + 32, NGV_GY + 3, "V", &gfx_font_6x12, C_VOLT, 1);
-    (void)gfx_text(c, NGV_GX + 42, NGV_GY + 3, "W", &gfx_font_6x12, C_WLINE, 1);
+    (void)gfx_text(c, NGV_GX + 42, NGV_GY + 3, "W", &gfx_font_6x12, C_WATT, 1);
 }
 
 /* -------------------------------------------------- tiles and totals */
@@ -474,7 +477,7 @@ static void draw_totals(gfx_canvas_t *c, char t[3][16])
     gfx_fill_rect(c, 0, NGV_TOT_Y, NGV_TOT_W, NGV_TOT_H, C_BG);
     (void)gfx_text(c, NGV_WH_X, NGV_TOT_Y + 2, t[0], &gfx_font_10x20, C_WATT, 1);
     (void)gfx_text(c, NGV_AH_X, NGV_TOT_Y + 2, t[1], &gfx_font_10x20, C_AMP, 1);
-    (void)gfx_text(c, NGV_MAX_X, NGV_TOT_Y + 28, t[2], &gfx_font_10x20, C_DIM, 1);
+    (void)gfx_text(c, NGV_MAX_X, NGV_TOT_Y + 28, t[2], &gfx_font_10x20, C_TEMP, 1);
 }
 
 /**

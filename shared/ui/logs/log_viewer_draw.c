@@ -507,7 +507,7 @@ static void render_import(gfx_canvas_t *c)
             gfx_fill_chamfer_rect(c, row.x, row.y, row.w, row.h, UI_CHAMFER_SM,
                                   (slot >= 0) ? UI_PANEL_HI : UI_PANEL_SUNK);
             gfx_color_t mark = is_time      ? UI_TEAL
-                               : (slot >= 0) ? ui_theme_color(lv_series_color[slot])
+                               : (slot >= 0) ? lv_pick_col(slot)
                                : col->numeric ? UI_EDGE_HI
                                               : UI_PANEL;
             gfx_fill_rect(c, row.x, row.y, 5, row.h, mark);
@@ -592,17 +592,8 @@ void lv_grid_band(gfx_canvas_t *band, int band_y0, int rows)
  */
 static void draw_trace_band(gfx_canvas_t *band, int k, int band_y0, int rows)
 {
-    gfx_color_t col = ui_theme_color(lv_series_color[k]);
-    for (int x = 0; x < PV_W; ++x) {
-        int y0 = lv_plot.span[k][x][0];
-        int y1 = lv_plot.span[k][x][1];
-        if (y0 == PV_EMPTY || y1 < band_y0 || y0 >= band_y0 + rows) {
-            continue;
-        }
-        int a = (y0 < band_y0) ? band_y0 : y0;
-        int b = (y1 >= band_y0 + rows) ? band_y0 + rows - 1 : y1;
-        gfx_vline(band, x, a - band_y0, b - a + 1, col);
-    }
+    gfx_color_t col = lv_series_col(k);
+    lv_trace_band(band, k, band_y0, rows, 1, col);
 }
 
 /**
@@ -652,10 +643,10 @@ static void render_rows(gfx_canvas_t *c)
     for (int k = 0; k < s.data.n_fields; ++k) {
         gfx_rect_t chip = gfx_rect_make(CHIP_X + k * (CHIP_W + CHIP_GAP), CHIP_Y,
                                         CHIP_W, CHIP_H);
-        gfx_color_t col = ui_theme_color(lv_series_color[k]);
+        gfx_color_t col = lv_series_col(k);
         gfx_fill_chamfer_rect(c, chip.x, chip.y, chip.w, chip.h, UI_CHAMFER_SM,
                               UI_PANEL);
-        gfx_fill_rect(c, chip.x, chip.y, 5, chip.h, col);
+        lv_series_mark(c, chip, k, col);
         /* With two cursors: the name and the mean between them, the
          * minimum and maximum under them (log_cursors.c). */
         char top[48];
@@ -720,7 +711,7 @@ static void render_rows(gfx_canvas_t *c)
                 continue;
             }
             int y = (lv_plot.span[k][x][0] + lv_plot.span[k][x][1]) / 2;
-            gfx_fill_circle(c, cx, y, 3, ui_theme_color(lv_series_color[k]));
+            gfx_fill_circle(c, cx, y, 3, lv_series_col(k));
         }
     }
     lv_draw_cursor_pair(c, PV_H);

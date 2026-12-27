@@ -50,7 +50,7 @@ static const mark_look_t k_look[LOG_MARK_KINDS] = {
 /** @brief A PHASE strip's colour for its codes 1 to LOG_STRIP_VALUES. */
 static const ui_color_id_t k_phase_col[LOG_STRIP_VALUES] = {
     UI_C_ACCENT, UI_C_OK, UI_C_LILAC, UI_C_TEAL,
-    UI_C_WARN, UI_C_POWER, UI_C_RPM, UI_C_TEXT_DIM,
+    UI_C_WARN, UI_C_EDGE_HI, UI_C_FILE_3, UI_C_TEXT_DIM,
 };
 
 /** @brief The kinds each preset's legend names, ended by LOG_MARK_KINDS. */
@@ -95,7 +95,7 @@ static void value_text(char *out, size_t n, int k, float v)
  */
 static gfx_color_t series_col(int k)
 {
-    return lg.hidden[k] ? UI_TEXT_FAINT : ui_theme_color(lv_series_color[k]);
+    return lg.hidden[k] ? UI_TEXT_FAINT : lv_series_col(k);
 }
 
 /**
@@ -128,7 +128,7 @@ static void draw_chips(gfx_canvas_t *c)
         const gfx_color_t col = series_col(k);
         gfx_fill_chamfer_rect(c, chip.x, chip.y, chip.w, chip.h,
                               UI_CHAMFER_SM, UI_PANEL);
-        gfx_fill_rect(c, chip.x, chip.y, 5, chip.h, col);
+        lv_series_mark(c, chip, k, col);
         if (lg.focus == k) {
             gfx_draw_rect(c, chip.x, chip.y, chip.w, chip.h, col);
         }
@@ -401,6 +401,13 @@ static void draw_marks(gfx_canvas_t *c, bool tags)
     }
 }
 
+/** @brief A trace's dash and how far it has run. */
+typedef struct {
+    int at;      /**< pixels drawn so far */
+    int on;      /**< pixels drawn of each period */
+    int period;  /**< the period, px */
+} dash_t;
+
 /**
  * @brief One step of a trace from row @p a to row @p b, dashed where the
  *        trace is: the dash runs on across the steps.
@@ -409,11 +416,11 @@ static void draw_marks(gfx_canvas_t *c, bool tags)
  * @param a     The row it comes from.
  * @param b     The row it goes to.
  * @param col   Its colour.
- * @param dash  The trace's dash phase, px; NULL draws it solid.
+ * @param dash  The trace's dash; NULL draws it solid.
  * @param thick Its thickness, px.
  */
 static void join(gfx_canvas_t *c, int k, int a, int b, gfx_color_t col,
-                 int *dash, int thick)
+                 dash_t *dash, int thick)
 {
     int x0 = lg.px[a];
     int y0 = lg.py[k][a];
@@ -431,10 +438,10 @@ static void join(gfx_canvas_t *c, int k, int a, int b, gfx_color_t col,
     const int sy = (y0 < y1) ? 1 : -1;
     int err = dx + dy;
     for (;;) {
-        if (*dash % (LG_DASH + LG_GAP) < LG_DASH) {
+        if (dash->at % dash->period < dash->on) {
             gfx_fill_rect(c, x0, y0, 1, thick, col);
         }
-        ++*dash;
+        ++dash->at;
         if (x0 == x1 && y0 == y1) {
             break;
         }
@@ -455,7 +462,8 @@ static void join(gfx_canvas_t *c, int k, int a, int b, gfx_color_t col,
  *        order, a trace of points as points; on STEPS a point at every row,
  *        in the warning colour where it is outside the tolerance.  A row
  *        that turns (LOG_ROW_TURN) is joined from the row before it in the
- *        file.  Over a SERVO run's pulse the rising trace is 2px, 3px
+ *        file.  A position among readings is dashed (lv_series_dash()).
+ *        Over a SERVO run's pulse the rising trace is 2px, 3px
  *        focused, and the falling one 1px in the dim shade.
  * @param c  The canvas.
  * @param k  The series.
@@ -464,9 +472,11 @@ static void draw_series(gfx_canvas_t *c, int k)
 {
     const gfx_color_t col = series_col(k);
     const bool dots = s.preset == LOG_PRESET_RUDDR_STEPS;
-    int dash[LOG_TRACES_MAX];
+    const int on = lv_series_dash(k);
+    dash_t dash[LOG_TRACES_MAX];
     for (int t = 0; t < LOG_TRACES_MAX; ++t) {
-        dash[t] = 0;
+        dash[t] = (on != 0) ? (dash_t){ 0, on, LV_DASH_P }
+                            : (dash_t){ 0, LG_DASH, LG_DASH + LG_GAP };
     }
     const bool dirs = s.preset == LOG_PRESET_SERVO_PULSE;
     const int thick = ((lg.focus == k) ? 2 : 1) + (dirs ? 1 : 0);
@@ -482,7 +492,8 @@ static void draw_series(gfx_canvas_t *c, int k)
         const log_trace_t *tr = &lg.mk.trace[t];
         if (!tr->points) {
             join(c, k, from, i, tr->falling ? fall_col(col) : col,
-                 tr->dashed ? &dash[t] : NULL, tr->falling ? 1 : thick);
+                 (tr->dashed || on != 0) ? &dash[t] : NULL,
+                 tr->falling ? 1 : thick);
         }
     }
     /* The points over the lines; the measure outside the tolerance in the
@@ -640,18 +651,7 @@ static void spans_band(gfx_canvas_t *band, int k, int band_y0, int rows)
 {
     const gfx_color_t col = series_col(k);
     const int thick = (lg.focus == k) ? 2 : 1;
-    for (int x = 0; x < PV_W; ++x) {
-        const int y0 = lv_plot.span[k][x][0];
-        const int y1 = lv_plot.span[k][x][1];
-        if (y0 == PV_EMPTY || y1 < band_y0 || y0 >= band_y0 + rows) {
-            continue;
-        }
-        const int a = (y0 < band_y0) ? band_y0 : y0;
-        const int b = (y1 >= band_y0 + rows) ? band_y0 + rows - 1 : y1;
-        for (int t = 0; t < thick && x + t < PV_W; ++t) {
-            gfx_vline(band, x + t, a - band_y0, b - a + 1, col);
-        }
-    }
+    lv_trace_band(band, k, band_y0, rows, thick, col);
 }
 
 /**

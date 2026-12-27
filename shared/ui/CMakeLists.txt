@@ -202,6 +202,7 @@ set(SRCS
     logs/graph_key.c
     logs/logs_strip.c
     logs/log_select.c
+    logs/log_series.c
     logs/log_table.c
     setup/settings_screen.c
     setup/settings_draw.c

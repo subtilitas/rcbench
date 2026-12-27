@@ -74,7 +74,7 @@ TEST_CASE(output_off_acts_where_it_is_drawn_and_is_a_finger_tall)
     tick_for(10);
     supply_invalidate();
     scr->render(&cv, 0);
-    const gfx_color_t red = ui_theme_color(UI_C_DANGER);
+    const gfx_color_t red = ui_theme_color(UI_C_DANGER_FILL);
     int lo = -1, hi = -1;
     for (int x = r.x - 20; x < r.x + r.w + 10; ++x) {
         if (fb[(size_t)(r.y + r.h / 2) * W + x] == red) {

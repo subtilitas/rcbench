@@ -655,6 +655,7 @@ foreach(suite
     log_name
     log_numbers
     log_open
+    log_series
     log_preset
     log_reader
     log_span
@@ -2102,6 +2103,10 @@ endforeach()
 # test_text_formats measures LOGS' footer messages in the footer's own
 # geometry (log_viewer_int.h).
 target_include_directories(test_text_formats PRIVATE
+    ${RCBENCH_UI_PRIVATE})
+# test_log_series sets the plot's columns and reads its traces
+# (log_viewer_int.h, log_graph_int.h).
+target_include_directories(test_log_series PRIVATE
     ${RCBENCH_UI_PRIVATE})
 # SETUP's split-pane dispatch (settings_screen_int.h).
 target_include_directories(test_settings_panes PRIVATE

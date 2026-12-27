@@ -16,6 +16,8 @@
 
 #include "f5b_replay.h"
 #include "gfx_damage.h"
+#include "nui.h"
+#include "ui_theme.h"
 #include "node_gview.h"
 
 /** @brief The frame the render cases draw into. */
@@ -186,7 +188,7 @@ TEST_CASE(a_render_draws_all_once_then_nothing_for_the_same_model)
     const int x = NGV_PX0 + s_m.peak_col;
     bool amp = false;
     for (int y = NGV_PY0; y <= NGV_PY1; ++y) {
-        amp = amp || gfx_pixel_get(&c, x, y) == GFX_RGB(255, 200, 61);
+        amp = amp || gfx_pixel_get(&c, x, y) == nui_color(UI_C_CURR);
     }
     CHECK(amp);
     /* The triangle's tip sits above the peak's row. */

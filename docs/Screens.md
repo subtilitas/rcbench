@@ -853,9 +853,26 @@ The fill of a button says what a press does to an output.
 | Question | the hold of a page that asks: APPLY, WRITE, READ, RESTORE, LEAVE, RELEASE, OVERWRITE | neutral or sunk, fading to the red or amber of its page; the hold that deletes a plane is red | - | - | grey |
 | Choice | HV SERVO's hold on SERVO NODE's TEST, KST EXPERT MODE | neutral; no output follows it before a START | - | - | grey |
 
-Both themes use the same roles; the light theme's tokens are its own
-green, red and amber (`shared/theme/ui_theme.c`). A hold's fade runs from
-the available green to the colour the button holds next.
+Both themes use the same roles; the light theme, the one for sunshine, has
+its own colours (`shared/theme/ui_theme.c`). `tools/check_palette.py --check`
+holds their contrast: 4.5 to 1 for every word, 7 to 1 for the light theme's
+text, labels and notes. `tools/ui_contrast.py --check` measures it on every
+view.
+
+A reading has the colour of its quantity on every screen, in LOGS, on the
+dials and on the nodes:
+
+| Quantity | Dark theme | Light theme |
+| --- | --- | --- |
+| volts | yellow | dark yellow |
+| amperes | pink | dark pink |
+| watts | blue | blue |
+| rpm | leaf green | dark green |
+| temperature | copper | dark copper |
+| angle, pulse, throttle | cyan | dark cyan |
+
+The unit stands beside every value, so no reading needs its colour. A hold's fade runs
+from the available green to the colour the button holds next.
 
 One function draws every hold of the output action class,
 `ui_action_hold()` (`shared/ui/controls/ui_widgets.c`). `tools/check_holds.py --check`
@@ -4641,6 +4658,12 @@ it; the cursors' line right-aligned beside them
   series shown. `<` and `>` step to the next row the picture draws. The
   chips show each series' value at the cursor in the decimals of its
   scale.
+- A series has the colour of its quantity ([Button colours](#button-colours)),
+  a second one of the same quantity a lighter shade in the dark theme and a
+  darker one in the light theme. A position, a pulse or a throttle is dashed
+  where it shares the plot with readings: 8px in 12, a second one 4px in 12;
+  the mark at the chip's left has the same dash. LIMIT RUN's dashes are its
+  searches 2 and 3.
 - Two fingers do not zoom the graph, and `-`, `+` and FIT are grey: it
   shows the whole file. MORE > COLUMNS reaches the import view, whose
   PLOT draws the picked columns by row number.
@@ -4900,15 +4923,15 @@ With a file in row 2, 3 or 4 the graph is a comparison:
 
 | File | Colour | Line |
 | --- | --- | --- |
-| 1, the reference | text (white on the dark theme) | solid, 2px |
-| 2 | amber | dashed, 8 pixel columns on, 4 off, 1px |
-| 3 | cyan | dotted, 2 on, 3 off, 1px |
-| 4 | red | dash-dot, 8 on, 3 off, 2 on, 3 off, 1px |
+| 1, the reference | white (dark theme), black (light) | solid, 2px |
+| 2 | blue-green | dashed, 8 pixel columns on, 4 off, 1px |
+| 3 | violet | dotted, 2 on, 3 off, 1px |
+| 4 | brown | dash-dot, 8 on, 3 off, 2 on, 3 off, 1px |
 
 - The 4 colours stay at least 28 apart (CIE76 colour difference) under
   protanopia, deuteranopia and tritanopia in both themes;
   `tools/check_palette.py --check` holds the figure in CI. The closest pair
-  is white and cyan, 28.8 for a protanope on the dark theme.
+  is files 1 and 2, 31.4 for a protanope on the dark theme.
 - The summary line counts the files: `LIMIT009.CSV   4 FILES   LIMIT RUN`.
 - The 4 chips are the files' legend: the number, a sample of the line, the
   file's name as in TABLE's head row, and where that is not the file's,

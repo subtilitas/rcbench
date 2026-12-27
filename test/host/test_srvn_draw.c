@@ -315,8 +315,8 @@ TEST_CASE(the_holds_that_switch_on_are_green_and_what_is_on_is_red)
 
     pose("snode-power");
     (void)draw();
-    CHECK_EQ(fill_of(SRVN_P_RAIL, 0), UI_DANGER);
-    CHECK_EQ(fill_of(SRVN_P_PORT, 0), UI_DANGER);
+    CHECK_EQ(fill_of(SRVN_P_RAIL, 0), UI_DANGER_FILL);
+    CHECK_EQ(fill_of(SRVN_P_PORT, 0), UI_DANGER_FILL);
     CHECK_EQ(fill_of(SRVN_P_PORT, 6), UI_OK);
     CHECK_EQ(fill_of(SRVN_P_ACTIVE_ON, 0), UI_OK);
     /* The strip's RAIL ON 6.02V: red, no green word. */

@@ -253,7 +253,7 @@ TEST_CASE(a_reading_without_its_valid_bit_shows_two_dashes_and_no_arc)
 TEST_CASE(readings_are_written_with_their_units_and_their_types_colours)
 {
     static const uint8_t motor_col[DIAL_CELLS] = {
-        UI_C_ACCENT, UI_C_RPM, UI_C_VOLT, UI_C_CURR, UI_C_POWER, UI_C_LILAC };
+        UI_C_ACCENT, UI_C_RPM, UI_C_VOLT, UI_C_CURR, UI_C_POWER, UI_C_TEMP };
     static const uint8_t servo_col[DIAL_CELLS] = {
         UI_C_ACCENT, UI_C_TEAL, UI_C_LILAC, UI_C_VOLT, UI_C_CURR, UI_C_POWER };
     static const char *const motor_txt[DIAL_CELLS][2] = {

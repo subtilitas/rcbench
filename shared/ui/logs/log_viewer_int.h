@@ -577,8 +577,60 @@ extern lv_state_t lv_s;
 /* --- log_viewer_screen.c: the series' colours, the plot's traces, the
  *     tabs, the card's listing and paging -------------------------------- */
 
-/** @brief Colour id of each plot series. */
-extern const ui_color_id_t lv_series_color[LOG_MAX_SERIES];
+/** @brief A dashed series' period, px, and what is drawn of it: on the first
+ *         position or command of a plot, on the others.  @{ */
+#define LV_DASH_P 12
+#define LV_DASH_1 8
+#define LV_DASH_2 4
+/** @} */
+
+/**
+ * @brief Plotted series @p k's colour: its quantity's (ui_theme.h), a second
+ *        series of a quantity a step towards the text's (log_series.c).
+ * @param k The series.
+ * @return the colour
+ */
+gfx_color_t lv_series_col(int k);
+
+/**
+ * @brief The colour the column picked as series @p k is plotted in.
+ * @param k The series.
+ * @return the colour
+ */
+gfx_color_t lv_pick_col(int k);
+
+/**
+ * @brief The drawn part of each LV_DASH_P px of series @p k's line: a
+ *        position or a command is dashed where it shares the plot with
+ *        readings.  LIMIT's dashes are its searches'.
+ * @param k The series.
+ * @return px; 0 for a solid line
+ */
+int lv_series_dash(int k);
+
+/**
+ * @brief Series @p k's trace on a band of the plot, a pixel column a line,
+ *        dashed where the series is.
+ * @param band    The band's own canvas.
+ * @param k       The series.
+ * @param band_y0 The plot's row the band starts at.
+ * @param rows    The band's height, px.
+ * @param wide    The line's width, px.
+ * @param col     The colour.
+ */
+void lv_trace_band(gfx_canvas_t *band, int k, int band_y0, int rows, int wide,
+                   gfx_color_t col);
+
+/**
+ * @brief The mark at a chip's left: 5px in the series' colour, dashed as its
+ *        line is.
+ * @param c    The canvas.
+ * @param chip The chip.
+ * @param k    The series.
+ * @param col  The colour.
+ */
+void lv_series_mark(gfx_canvas_t *c, gfx_rect_t chip, int k, gfx_color_t col);
+
 /**
  * @brief The plot's traces, filled by lv_compute_spans()
  *        (log_viewer_load.c).  The screen's reset leaves them.

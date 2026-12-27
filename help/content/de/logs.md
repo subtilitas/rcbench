@@ -278,7 +278,7 @@ MEHR > VERGLEICH auf der Grafik eines Laufs legt bis zu 3 weitere Läufe derselb
 | Datei | Farbe | Linie |
 |---|---|---|
 | 1 | weiß im dunklen Thema | durchgezogen, 2px |
-| 2 | Bernstein | gestrichelt |
+| 2 | Blaugrün | gestrichelt |
 | 3 | Cyan | gepunktet |
 | 4 | Rot | Strich-Punkt |
 

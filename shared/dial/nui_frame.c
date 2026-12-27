@@ -304,7 +304,8 @@ typedef struct {
 /**
  * @brief The display node's palette (node_ui.h): the ids the nodes' screens
  *        use, as red, green and blue.  An id without an entry keeps the
- *        panel's dark colour.
+ *        panel's dark colour, as volts, amperes, watts and temperatures do:
+ *        a quantity has one colour on every device.
  */
 static const node_rgb_t k_node_palette[] = {
     { UI_C_BG,            0,   0,   0 },   /* the screen */
@@ -318,12 +319,9 @@ static const node_rgb_t k_node_palette[] = {
     { UI_C_TEXT_FAINT,  100, 100, 100 },   /* hints, a button off */
     { UI_C_TEXT_ON_FILL, 0,   0,   0 },   /* text on a light face */
     { UI_C_ACCENT,      120, 200, 255 },   /* the name, the title */
-    { UI_C_OK,          140, 235, 140 },   /* good, watts */
+    { UI_C_OK,          140, 235, 140 },   /* good */
     { UI_C_WARN,        255, 170,   0 },   /* a refusal, the splash's bar */
     { UI_C_DANGER,      255,  90,  70 },   /* a fault, the highest */
-    { UI_C_VOLT,        120, 200, 255 },   /* volts */
-    { UI_C_CURR,        255, 210,  90 },   /* amperes */
-    { UI_C_POWER,       140, 235, 140 },   /* watts */
 };
 
 gfx_color_t nui_color(uint8_t id)

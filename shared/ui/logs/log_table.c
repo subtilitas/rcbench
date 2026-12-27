@@ -636,7 +636,7 @@ void lt_render_tabs(gfx_canvas_t *c)
 static gfx_color_t file_color(int f)
 {
     static const ui_color_id_t k_color[LOG_FIG_FILES] = {
-        UI_C_TEXT, UI_C_VOLT, UI_C_POWER, UI_C_CURR,
+        UI_C_FILE_1, UI_C_FILE_2, UI_C_FILE_3, UI_C_FILE_4,
     };
     return ui_theme_color(k_color[f]);
 }

@@ -9,6 +9,8 @@
 #include "node_srv_bscr.h"
 #include "node_srv_menu.h"
 #include "node_srv_spl.h"
+#include "nui.h"
+#include "ui_theme.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -26,6 +28,7 @@
 #define C_GREEN GFX_RGB(25, 230, 140)  /**< LINKED */
 #define C_CYAN  GFX_RGB(0, 229, 255)   /**< PASS-THROUGH */
 #define C_INK   GFX_RGB(3, 20, 26)     /**< text on amber */
+#define C_AMP   nui_color(UI_C_CURR)   /**< amperes */
 /** @} */
 
 /** @brief The traces' colours, S1 to S9. */
@@ -516,7 +519,7 @@ static void draw_tile(gfx_canvas_t *c, gfx_rect_t r, const nss_chan_t *ch,
         volt = nss_text(NSS_T_PWR_OFF_SHORT, lang);   /* "S3 BD1200" leaves no room */
     }
     (void)text_r(c, right, ty, volt, &gfx_font_6x12, ch->pwr_off ? C_AMBER : C_DIM);
-    const gfx_color_t amp_col = ch->src == NSS_SRC_THROTTLE ? C_TEXT : col;
+    const gfx_color_t amp_col = ch->src == NSS_SRC_THROTTLE ? C_TEXT : C_AMP;
     const gfx_color_t pulse_col = ch->rx_lost ? C_AMBER : C_TEXT;
     if (big) {
         const gfx_font_t *f = fit(t.pulse, r.w - 13, &gfx_font_12x24, &gfx_font_10x20,
@@ -667,7 +670,7 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
     cell(c, x1, y, nss_text(NSS_T_MISSED, L), missed, C_TEXT);
     y += NSS_CV_PITCH;
     cell(c, x0, y, nss_text(thr ? NSS_T_SPEED : NSS_T_CURRENT, L), t.amps,
-         thr ? C_TEXT : col);
+         thr ? C_TEXT : C_AMP);
     char pk_label[32];
     if (m->skipped > 0u && !thr) {
         (void)snprintf(pk_label, sizeof pk_label, "%s (%lu %s)", nss_text(NSS_T_PEAK, L),

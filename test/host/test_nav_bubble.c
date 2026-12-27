@@ -70,7 +70,7 @@ static void band_look(uint8_t roles, int *danger, uint32_t *hash)
     for (int y = 0; y < UI_BAND_H; ++y) {
         for (int x = 0; x < W; ++x) {
             const gfx_color_t px = fb[(size_t)y * W + x];
-            if (px == ui_theme_color(UI_C_DANGER)) { ++*danger; }
+            if (px == ui_theme_color(UI_C_DANGER_FILL)) { ++*danger; }
             *hash = (*hash ^ (uint32_t)px) * 16777619u;
         }
     }
@@ -661,7 +661,7 @@ TEST_CASE(the_safe_chip_names_a_held_port_and_a_move)
         CHECK(!ui_band_safe_drives(&stop));
         REQUIRE(ui_band_chip_colors(&stop, UI_BAND_CHIP_ARMED, &fill,
                                          NULL));
-        CHECK_EQ(fill, ui_theme_color(UI_C_DANGER));
+        CHECK_EQ(fill, ui_theme_color(UI_C_DANGER_FILL));
         ui_bench_status_t armed = st;
         armed.armed = true;
         CHECK(!ui_band_safe_drives(&armed));

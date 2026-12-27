@@ -135,7 +135,7 @@ static void draw_header(gfx_canvas_t *c, bool on_live)
     snprintf(temps, sizeof(temps), "%s  %s  %s", esc, mot, mcu);
     const gfx_rect_t t = { RIGHT_X, HDR_Y, (int16_t)(RIGHT_W - 4), HDR_H };
     gfx_fill_rect(c, t.x, t.y, t.w, t.h, ui_theme_color(UI_C_BG));
-    gfx_text_in(c, t, temps, MO_FONT_LABEL, ui_theme_color(UI_C_TEXT_DIM), 1,
+    gfx_text_in(c, t, temps, MO_FONT_LABEL, ui_theme_color(UI_C_TEMP), 1,
                 GFX_ALIGN_RIGHT);
 }
 

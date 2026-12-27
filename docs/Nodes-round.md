@@ -91,8 +91,8 @@ circle, radius 174 about the middle, 6px (0.8mm) inside the glass's edge
 
 The colours are the display node's: black ground, grey 28 band and 48
 keys, 70 lines, white text, grey 140 second lines, the accent (120, 200,
-255), green (140, 235, 140), amber (255, 170, 0), red (255, 90, 70), and
-the blue face (40, 90, 140) for the choice in force and the boot screen's
+255), green (140, 235, 140), amber (255, 170, 0), red (255, 90, 70), the
+panel's colours for volts, amperes, watts and temperatures, and the blue face (40, 90, 140) for the choice in force and the boot screen's
 SETUP.
 
 The state line shows a green dot and `PANEL` while a panel is linked, a

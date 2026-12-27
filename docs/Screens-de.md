@@ -921,9 +921,27 @@ Die Füllung einer Taste sagt, was ein Druck mit einem Ausgang macht.
 | Rückfrage | das Halten einer Seite, die fragt: ÜBERNEHMEN, SCHREIBEN, AUSLESEN, ZURÜCKSPIELEN, VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN | neutral oder versenkt, blendet zum Rot oder Bernstein der Seite; das Halten, das ein Flugzeug löscht, ist rot | - | - | grau |
 | Auswahl | das Halten von HV-SERVO im TEST von SERVO MODUL, KST EXPERT MODE | neutral; vor einem START folgt kein Ausgang | - | - | grau |
 
-Beide Themen nutzen dieselben Rollen; das helle Thema hat sein eigenes
-Grün, Rot und Bernstein (`shared/theme/ui_theme.c`). Die Überblendung beim
-Halten läuft vom verfügbaren Grün zur Farbe, die die Taste danach hält.
+Beide Themen nutzen dieselben Rollen; das helle Thema, das für Sonnenlicht,
+hat eigene Farben (`shared/theme/ui_theme.c`). `tools/check_palette.py
+--check` hält ihren Kontrast: 4,5 zu 1 für jedes Wort, 7 zu 1 für Text,
+Beschriftungen und Hinweise des hellen Themas. `tools/ui_contrast.py --check`
+misst ihn auf jeder Ansicht.
+
+Ein Messwert hat auf jedem Bildschirm, in LOGS, auf den Dials und auf den
+Modulen die Farbe seiner Größe:
+
+| Größe | Dunkles Thema | Helles Thema |
+| --- | --- | --- |
+| Volt | Gelb | Dunkelgelb |
+| Ampere | Rosa | dunkles Rosa |
+| Watt | Blau | Blau |
+| rpm | Blattgrün | Dunkelgrün |
+| Temperatur | Kupfer | dunkles Kupfer |
+| Winkel, Puls, Gas | Cyan | dunkles Cyan |
+
+Die Einheit steht neben jedem Wert, kein Messwert braucht also seine Farbe.
+Die Überblendung beim Halten läuft vom verfügbaren Grün zur Farbe, die die
+Taste danach hält.
 
 Eine Funktion zeichnet jedes Halten der Klasse Ausgangsaktion,
 `ui_action_hold()` (`shared/ui/controls/ui_widgets.c`). `tools/check_holds.py --check`
@@ -5015,6 +5033,12 @@ der x-Spalte; die Cursorzeile rechtsbündig daneben
   gezeigte Reihe dem Finger am nächsten liegt. `<` und `>` gehen zur
   nächsten Zeile, die das Bild zeichnet. Die Chips zeigen den Wert jeder
   Reihe am Cursor in den Nachkommastellen ihrer Skala.
+- Eine Reihe hat die Farbe ihrer Größe ([Tastenfarben](#tastenfarben)), eine
+  zweite derselben Größe im dunklen Thema einen helleren, im hellen einen
+  dunkleren Ton. Eine Stellung, ein Puls oder Gas ist gestrichelt, wo sie die
+  Grafik mit Messwerten teilt: 8px von 12, eine zweite 4px von 12; die Marke
+  links am Chip hat denselben Strich. Die Striche von LIMIT RUN sind seine
+  Suchen 2 und 3.
 - Zwei Finger zoomen die Grafik nicht, und `-`, `+` und ALLES sind grau:
   sie zeigt die ganze Datei. MEHR > SPALTEN führt zur Importansicht,
   deren GRAFIK die gewählten Spalten nach Zeilennummer zeichnet.
@@ -5306,15 +5330,15 @@ Mit einer Datei in Zeile 2, 3 oder 4 wird die Grafik zum Vergleich:
 
 | Datei | Farbe | Linie |
 | --- | --- | --- |
-| 1, die Referenz | Textfarbe (weiß im dunklen Thema) | durchgezogen, 2px |
-| 2 | Bernstein | gestrichelt, 8 Pixelspalten an, 4 aus, 1px |
-| 3 | Cyan | gepunktet, 2 an, 3 aus, 1px |
-| 4 | Rot | Strich-Punkt, 8 an, 3 aus, 2 an, 3 aus, 1px |
+| 1, die Referenz | Weiß (dunkles Thema), Schwarz (helles) | durchgezogen, 2px |
+| 2 | Blaugrün | gestrichelt, 8 Pixelspalten an, 4 aus, 1px |
+| 3 | Violett | gepunktet, 2 an, 3 aus, 1px |
+| 4 | Braun | Strich-Punkt, 8 an, 3 aus, 2 an, 3 aus, 1px |
 
 - Die 4 Farben bleiben in beiden Themen unter Protanopie, Deuteranopie und
   Tritanopie mindestens 28 auseinander (CIE76-Farbabstand);
   `tools/check_palette.py --check` hält die Zahl in der CI. Das nächste
-  Paar sind Weiß und Cyan, 28,8 für einen Protanopen im dunklen Thema.
+  Paar sind die Dateien 1 und 2, 31,4 für einen Protanopen im dunklen Thema.
 - Die Kopfzeile zählt die Dateien: `LIMIT009.CSV   4 DATEIEN   LIMIT RUN`.
 - Die 4 Chips sind die Legende der Dateien: Nummer, ein Stück der Linie,
   der Name wie in der Kopfreihe von TABELLE und, wo das nicht der Dateiname ist,

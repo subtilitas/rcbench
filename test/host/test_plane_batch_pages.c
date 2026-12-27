@@ -39,9 +39,9 @@ TEST_CASE(every_end_has_its_word_and_its_colour)
     EACH_LANGUAGE {
         for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
             const gfx_color_t fill = k[i].fill == 0u   ? UI_OK
-                                     : k[i].fill == 1u ? UI_DANGER : UI_WARN;
-            const gfx_color_t ink = ui_is_light(fill) ? UI_TEXT_ON_FILL
-                                                      : UI_TEXT;
+                                     : k[i].fill == 1u ? UI_DANGER_FILL
+                                                       : UI_WARN_FILL;
+            const gfx_color_t ink = ui_fill_ink(fill);
             pg_pose(PLANE_STEP_RESULT, PLANE_RUN_LIMIT_RUN, AIL);
             pb.b.ended = (uint8_t)k[i].end;
             pg_draw();

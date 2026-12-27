@@ -57,12 +57,19 @@ typedef enum {
     UI_C_DANGER,     /**< a word, a sign and an edge: an output is on, a
                           fault */
     UI_C_DANGER_FILL, /**< a red fill: STOP, OUTPUT OFF, a fault's band */
-    UI_C_VOLT,       /**< the voltage series */
-    UI_C_CURR,       /**< the current series */
-    UI_C_POWER,      /**< the power series */
-    UI_C_RPM,        /**< the speed series */
-    UI_C_LILAC,      /**< the fifth series color */
-    UI_C_TEAL,       /**< the sixth series color */
+    UI_C_VOLT,       /**< volts, on every screen of the panel, the dials and
+                          the nodes */
+    UI_C_CURR,       /**< amperes */
+    UI_C_POWER,      /**< watts */
+    UI_C_RPM,        /**< revolutions per minute */
+    UI_C_TEMP,       /**< a temperature.  Angle, pulse and throttle are
+                          UI_C_ACCENT */
+    UI_C_FILE_1,     /**< the first of the files LOGS compares */
+    UI_C_FILE_2,     /**< the second */
+    UI_C_FILE_3,     /**< the third */
+    UI_C_FILE_4,     /**< the fourth */
+    UI_C_LILAC,      /**< a series of no quantity */
+    UI_C_TEAL,       /**< a second series of no quantity */
     UI_C_BEVEL_LIT,  /**< a raised face's lit top and left edge: lighter
                           than UI_C_PANEL_HI in both themes */
     UI_C_BEVEL_DARK, /**< a raised face's bottom edge: darker than
@@ -158,8 +165,9 @@ uint32_t ui_theme_rgb24(ui_theme_id_t theme, ui_color_id_t id);
 #define UI_CURR          ui_theme_color(UI_C_CURR)  /**< the current series */
 #define UI_POWER         ui_theme_color(UI_C_POWER)  /**< the power series */
 #define UI_RPM           ui_theme_color(UI_C_RPM)  /**< the speed series */
-#define UI_LILAC         ui_theme_color(UI_C_LILAC)  /**< the fifth series color */
-#define UI_TEAL          ui_theme_color(UI_C_TEAL)  /**< the sixth series color */
+#define UI_TEMP          ui_theme_color(UI_C_TEMP)  /**< a temperature */
+#define UI_LILAC         ui_theme_color(UI_C_LILAC)  /**< a series of no quantity */
+#define UI_TEAL          ui_theme_color(UI_C_TEAL)  /**< a second one */
 
 /* ----------------------------------------------------------------- metrics */
 

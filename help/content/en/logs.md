@@ -278,7 +278,7 @@ MORE > COMPARE on a run's graph lays up to 3 more runs of the same kind from the
 | File | Colour | Line |
 |---|---|---|
 | 1 | white on the dark theme | solid, 2px |
-| 2 | amber | dashed |
+| 2 | blue-green | dashed |
 | 3 | cyan | dotted |
 | 4 | red | dash-dot |
 
