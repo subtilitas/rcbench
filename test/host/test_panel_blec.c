@@ -6,6 +6,7 @@
  * Cases:
  * - the_task_is_made_once_with_its_figures
  * - a_poll_calls_every_client_in_the_owners_order
+ * - what_reaches_the_clients_from_the_other_tasks_reaches_each_of_them
  * - an_event_reaches_the_client_of_its_token_alone
  * - a_long_writes_bytes_are_the_clients
  * - a_client_gives_16_actions_in_a_poll_at_most
@@ -152,7 +153,8 @@ uint16_t panel_ble_write_long_nr(uint16_t conn, uint16_t handle,
     {                                                                    \
         (void)now;                                                       \
         note(#name, "publish");                                          \
-    }
+    }                                                                    \
+    void panel_##name##_start(void) { note(#name, "start"); }
 CLIENT(imu, 0)
 CLIENT(dial, 1)
 CLIENT(pnode, 2)
@@ -161,6 +163,40 @@ CLIENT(devupd, 4)
 CLIENT(print, 5)
 CLIENT(ang, 6)
 CLIENT(srv, 7)
+
+#define TEXT(name)                                                       \
+    void panel_##name##_text_changed(setting_text_id_t id)               \
+    {                                                                    \
+        CHECK_EQ(id, SET_TEXT_PRN_NAME);                                 \
+        note(#name, "text");                                             \
+    }
+#define SETTING(name)                                                    \
+    void panel_##name##_settings_changed(setting_id_t id)                \
+    {                                                                    \
+        CHECK_EQ(id, SET_ANODE_EN);                                      \
+        note(#name, "setting");                                          \
+    }
+#define LIVE(name)                                                       \
+    void panel_##name##_set_live(bool live)                              \
+    {                                                                    \
+        note(#name, live ? "live" : "safe");                             \
+    }
+TEXT(imu)
+TEXT(dial)
+TEXT(pnode)
+TEXT(bal)
+TEXT(print)
+TEXT(ang)
+TEXT(srv)
+SETTING(imu)
+SETTING(dial)
+SETTING(pnode)
+SETTING(bal)
+SETTING(ang)
+SETTING(srv)
+LIVE(imu)
+LIVE(bal)
+LIVE(ang)
 
 void panel_devupd_blec_chunks(uint32_t now)
 {
@@ -208,6 +244,27 @@ TEST_CASE(a_poll_calls_every_client_in_the_owners_order)
                  "devupd.chunks "
                  "imu.publish dial.publish pnode.publish bal.publish "
                  "devupd.publish print.publish ang.publish srv.publish ");
+}
+
+TEST_CASE(what_reaches_the_clients_from_the_other_tasks_reaches_each_of_them)
+{
+    g_trace[0] = '\0';
+    panel_blec_boot();
+    CHECK_STR_EQ(g_trace, "imu.start dial.start pnode.start bal.start "
+                          "devupd.start print.start ang.start srv.start ");
+    g_trace[0] = '\0';
+    panel_blec_text_changed(SET_TEXT_PRN_NAME);
+    CHECK_STR_EQ(g_trace, "imu.text dial.text pnode.text bal.text print.text "
+                          "ang.text srv.text ");
+    g_trace[0] = '\0';
+    panel_blec_settings_changed(SET_ANODE_EN);
+    CHECK_STR_EQ(g_trace, "imu.setting dial.setting pnode.setting "
+                          "bal.setting ang.setting srv.setting ");
+    g_trace[0] = '\0';
+    panel_blec_set_live(true);
+    panel_blec_set_live(false);
+    CHECK_STR_EQ(g_trace, "imu.live bal.live ang.live imu.safe bal.safe "
+                          "ang.safe ");
 }
 
 TEST_CASE(an_event_reaches_the_client_of_its_token_alone)
@@ -265,6 +322,7 @@ int main(void)
 {
     RUN(the_task_is_made_once_with_its_figures);
     RUN(a_poll_calls_every_client_in_the_owners_order);
+    RUN(what_reaches_the_clients_from_the_other_tasks_reaches_each_of_them);
     RUN(an_event_reaches_the_client_of_its_token_alone);
     RUN(a_long_writes_bytes_are_the_clients);
     RUN(a_client_gives_16_actions_in_a_poll_at_most);

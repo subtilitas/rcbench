@@ -46,7 +46,7 @@ ASSERTED = {
             "BLE_HS_HCI_ERR(BLE_ERR_MEM_CAPACITY) == BLEU_STATUS_MEM_CAP",
         ),
         "firmware/panel/main/panel_blec.c": (
-            "PANEL_BLEC_SRV < BLEU_HUB_CLIENTS",
+            "PANEL_BLEC_COUNT <= BLEU_HUB_CLIENTS",
         ),
         "firmware/panel/main/panel_devupd.c": (
             "PANEL_BLEC_UPD < BLEU_OWNER_MAX",

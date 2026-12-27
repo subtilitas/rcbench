@@ -255,6 +255,30 @@ CU_CALLS = {
     "fwcu_say": ("cu_say",),
 }
 
+# The panel_blec_client_t slots of the Bluetooth LE clients
+# (PANEL_BLEC_CLIENTS(), firmware/panel/main/panel_blec.h).  Each slot is
+# called from one function of its own in panel_blec.c.  The same checks as
+# PORT_CALLS; test/tools/test_panel_blec_clients.py holds the table to the
+# list.
+CLIENT_CALLS = {
+    "panel_blec_boot": tuple(f"panel_{c}_start" for c in (
+        "imu", "dial", "pnode", "bal", "devupd", "print", "ang", "srv")),
+    "panel_blec_text_changed": tuple(f"panel_{c}_text_changed" for c in (
+        "imu", "dial", "pnode", "bal", "print", "ang", "srv")),
+    "panel_blec_settings_changed": tuple(
+        f"panel_{c}_settings_changed" for c in (
+            "imu", "dial", "pnode", "bal", "ang", "srv")),
+    "panel_blec_set_live": ("panel_imu_set_live", "panel_bal_set_live",
+                            "panel_ang_set_live"),
+    "client_ext": ("panel_print_blec_ext", "panel_srv_blec_ext"),
+    **{caller: tuple(f"panel_{c}_blec_{call}" for c in (
+        "imu", "dial", "pnode", "bal", "devupd", "print", "ang", "srv"))
+       for caller, call in (("clients_poll", "poll"),
+                            ("client_event", "event"),
+                            ("client_step", "step"),
+                            ("clients_publish", "publish"))},
+}
+
 # The prog_page_set_t hooks of the programmers' registry
 # (shared/ui/include/supply/prog_registry.h): the sessions SERVO and
 # MOTOR & ESC open from their PROGRAM lists, on the main task.  Each hook is
@@ -1007,6 +1031,8 @@ def main() -> int:
                                ("SERVO_CALLS", "shared/outputs",
                                 SERVO_CALLS),
                                ("CU_CALLS", "shared/fwupdate", CU_CALLS),
+                               ("CLIENT_CALLS", "firmware/panel",
+                                CLIENT_CALLS),
                                ("PROG_CALLS", "shared/ui", PROG_CALLS),
                                ("UI_HOOK_CALLS", "shared/ui and shared/gfx",
                                 UI_HOOK_CALLS),
