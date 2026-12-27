@@ -1,5 +1,5 @@
 /**
- * @file render_outputs.h
+ * @file
  * @brief OUTPUTS' views of a pin another protocol holds, for
  *        render_screen.c: the question card over the board and beside the
  *        grid, and the reason a tap on an interface's pin gives.

@@ -1,5 +1,5 @@
 /**
- * @file upd_run.c
+ * @file
  * @brief The update run on the screens. See upd_run.h.
  *
  * SPDX-License-Identifier: MIT

@@ -1,5 +1,5 @@
 /**
- * @file node_ang_policy.h
+ * @file
  * @brief The angle role's decisions that need no hardware (node_ang.c):
  *        the screen zero and its refusal while linked, the warm-up after
  *        power-up, the frame's flags,

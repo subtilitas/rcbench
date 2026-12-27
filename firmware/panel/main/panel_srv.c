@@ -1,5 +1,5 @@
 /**
- * @file panel_srv.c
+ * @file
  * @brief The servo node on the panel (panel_srv.h).
  *
  * The `blec` task runs it every 5ms beside the other clients: the queue's

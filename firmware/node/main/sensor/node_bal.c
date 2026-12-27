@@ -1,5 +1,5 @@
 /**
- * @file node_bal.c
+ * @file
  * @brief The balance role: an ADXL335 or ADXL337 axis and the TCRT5000
  *        module's comparator output in one ADC (analogue-to-digital
  *        converter) stream, shared/vibe's demodulator on it, and an

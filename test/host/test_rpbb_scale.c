@@ -1,5 +1,5 @@
 /**
- * @file test_rpbb_scale.c
+ * @file
  * @brief Measurement scaling of the rpbb board
  *        (firmware/rpbb/core/rpbb_scale.c).
  *

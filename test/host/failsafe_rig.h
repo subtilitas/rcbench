@@ -1,5 +1,5 @@
 /**
- * @file failsafe_rig.h
+ * @file
  * @brief A panel's safety line, link and STOP against an IOmcu's gate and its
  *        two supplies, on a 1ms clock: the shared code of both ends, no
  *        stand-in for a rule.

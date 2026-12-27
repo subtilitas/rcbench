@@ -1,5 +1,5 @@
 /**
- * @file log_viewer_events.c
+ * @file
  * @brief The log viewer's touch events: taps, drags and the scroll bar on the
  *        browse view, the DELETE question, the import view's columns and
  *        overrides, and the plot's cursor, pinch zoom and pan.

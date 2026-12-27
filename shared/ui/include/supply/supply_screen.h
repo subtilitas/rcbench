@@ -1,5 +1,5 @@
 /**
- * @file supply_screen.h
+ * @file
  * @brief The SUPPLY screen: a programmable supply set, switched and
  *        watched.
  *

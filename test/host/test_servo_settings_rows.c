@@ -1,5 +1,5 @@
 /**
- * @file test_servo_settings_rows.c
+ * @file
  * @brief The settings each SERVO function screen sets on itself
  *        (servo_lists.c, servo_test_list.c, servo_test_ready.c,
  *        servo_drive_ready.c): the profile opens in place from the type

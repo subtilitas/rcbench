@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_screen_carrier.c
+ * @file
  * @brief OUTPUTS on a board that solders its pins, the rbmod carrier.
  *
  * Cases:

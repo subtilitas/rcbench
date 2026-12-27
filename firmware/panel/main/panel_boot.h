@@ -1,5 +1,5 @@
 /**
- * @file panel_boot.h
+ * @file
  * @brief panel_boot.c: the start-up.
  *
  * SPDX-License-Identifier: MIT

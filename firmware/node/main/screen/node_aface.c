@@ -1,5 +1,5 @@
 /**
- * @file node_aface.c
+ * @file
  * @brief The angle role's settings, travel and CALIBRATE's steps for the
  *        touch-face board's screens (node_aface.h).
  *

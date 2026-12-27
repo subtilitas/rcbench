@@ -1,5 +1,5 @@
 /**
- * @file files_int.h
+ * @file
  * @brief FILES' private seam between files_screen.c, the state, the
  *        requests to the card's task and the screen's interface,
  *        files_draw.c, the drawing, and files_events.c, the touch events:

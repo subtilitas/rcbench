@@ -1,5 +1,5 @@
 /**
- * @file node_srv_grant_rig.h
+ * @file
  * @brief The servo node's run grant (node_srv_grant.c) with its card and
  *        policy, for test_node_srv_grant.c and test_node_srv_grant_off.c: a
  *        node with a taken IOmcu, its panel, the RUN card's grant and the

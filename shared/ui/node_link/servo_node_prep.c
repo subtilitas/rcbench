@@ -1,5 +1,5 @@
 /**
- * @file servo_node_prep.c
+ * @file
  * @brief A servo node port set up for one run and given back; see
  *        servo_node_prep.h.
  *

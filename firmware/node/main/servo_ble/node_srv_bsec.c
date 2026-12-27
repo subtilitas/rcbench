@@ -1,5 +1,5 @@
 /**
- * @file node_srv_bsec.c
+ * @file
  * @brief The servo node's bond on NimBLE (node_srv_bsec.h).
  *
  * The window (s_pair) is shared by the host task (GAP events, the

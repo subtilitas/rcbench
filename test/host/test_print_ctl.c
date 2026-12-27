@@ -1,5 +1,5 @@
 /**
- * @file test_print_ctl.c
+ * @file
  * @brief The label printer's controller (print_ctl.h) on the scripted
  *        stack and printer of print_rig.h: a label from the request to
  *        DONE, with the GATT steps H0 settles (no descriptor discovery,

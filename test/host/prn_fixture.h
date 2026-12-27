@@ -1,5 +1,5 @@
 /**
- * @file prn_fixture.h
+ * @file
  * @brief The printer files of record for the engine's suites: read from
  *        protocols/printers/ (the suites run in test/host) and parsed.
  *

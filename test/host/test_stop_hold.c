@@ -1,5 +1,5 @@
 /**
- * @file test_stop_hold.c
+ * @file
  * @brief The band's STOP as an emergency stop on the render side: a touch on
  * an unlatched STOP is a stop and nothing more, a hold of 2s on a latched
  * one asks for the reset once, an early release shows the hint and asks

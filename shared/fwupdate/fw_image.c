@@ -1,5 +1,5 @@
 /**
- * @file fw_image.c
+ * @file
  * @brief An ESP-IDF application image: the panel's own and the C6's. See
  *        fw_image.h.
  *

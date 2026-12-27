@@ -1,5 +1,5 @@
 /**
- * @file test_picker_tags.c
+ * @file
  * @brief OUTPUTS' board view: the tag under a grey key's number that names
  * what holds the pin (picker_screen_pin_tag()), where it is drawn and how
  * the Dial names the key.

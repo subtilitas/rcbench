@@ -1,5 +1,5 @@
 /**
- * @file node_graph.c
+ * @file
  * @brief The display node's graph model without hardware (node_graph.h).
  *
  * SPDX-License-Identifier: MIT

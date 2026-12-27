@@ -1,5 +1,5 @@
 /**
- * @file hitec_pio.h
+ * @file
  * @brief The numbers and words a PIO pin driver for the Hitec wire works
  *        with.
  *

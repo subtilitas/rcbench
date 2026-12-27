@@ -1,5 +1,5 @@
 /**
- * @file panel_scan.c
+ * @file
  * @brief The QR scanner's task and UART1 (panel_scan.h).
  *
  * The task owns the port (scan_port.h) and UART1.  The frame task reaches

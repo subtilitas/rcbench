@@ -1,5 +1,5 @@
 /**
- * @file link_pages_board.h
+ * @file
  * @brief The BOARD page (0x50, since 4.61): which version of the rbmod
  *        carrier the IOmcu is soldered on.
  *

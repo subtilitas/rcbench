@@ -1,5 +1,5 @@
 /**
- * @file panel_servo.c
+ * @file
  * @brief The labelled servos on the panel; see panel_servo.h.
  *
  * Two hand-overs, both as main's other card jobs make them: NEW ID is a

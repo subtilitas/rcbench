@@ -1,5 +1,5 @@
 /**
- * @file render_srvn_bus.c
+ * @file
  * @brief SERVO NODE's BUS views for tools/render_ui.py (render_srvn.h).
  *
  * The node is a rsn9 on board 4, protocol 4.47, its rail on at 5.00V,

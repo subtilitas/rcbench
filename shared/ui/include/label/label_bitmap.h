@@ -1,5 +1,5 @@
 /**
- * @file label_bitmap.h
+ * @file
  * @brief The 1-bit canvas of a label in the label printer's own layout, drawn
  *        in reading coordinates.
  *

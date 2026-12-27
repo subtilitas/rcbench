@@ -1,5 +1,5 @@
 /**
- * @file rpbb_plant.c
+ * @file
  * @brief Averaged plant of one rpbb converter with its output filter, and
  *        the closed-loop rig.
  *

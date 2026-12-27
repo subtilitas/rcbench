@@ -1,5 +1,5 @@
 /**
- * @file motor_program_page.c
+ * @file
  * @brief MOTOR & ESC's PROGRAM: the registry's list and the output strip
  *        over a full-width session.
  *

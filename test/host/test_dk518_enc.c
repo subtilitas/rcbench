@@ -1,5 +1,5 @@
 /**
- * @file test_dk518_enc.c
+ * @file
  * @brief The Guition JC3636K518C's encoder decode (dk518_enc.h) over edges
  *        in the text the console's `enc` prints.
  *

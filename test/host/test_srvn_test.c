@@ -1,5 +1,5 @@
 /**
- * @file test_srvn_test.c
+ * @file
  * @brief SERVO NODE > TEST's engine (srvn_test.c, srvn_test_report.c): the
  *        run against srvn_test_sim.h's model of the node that takes the run's requests, at its limits:
  *        the default channel list (switch, no BEC, no throttle); the rail

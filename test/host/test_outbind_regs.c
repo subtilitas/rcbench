@@ -1,5 +1,5 @@
 /**
- * @file test_outbind_regs.c
+ * @file
  * @brief A board as the registers of its link pages (out_bind_regs.c) at the
  *        edges a board's description can reach: a holder the page has no code
  *        for, a board without pads or a shape, and more of either than the

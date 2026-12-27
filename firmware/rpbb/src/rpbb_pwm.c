@@ -1,5 +1,5 @@
 /**
- * @file rpbb_pwm.c
+ * @file
  * @brief PWM slices, compare DMA rings and leg enable lines (rpbb_pwm.h).
  *
  * SPDX-License-Identifier: MIT

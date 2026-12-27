@@ -1,5 +1,5 @@
 /**
- * @file ft5x06.c
+ * @file
  * @brief The FT5x06 touch register map's first point (ft5x06.h).
  *
  * SPDX-License-Identifier: MIT

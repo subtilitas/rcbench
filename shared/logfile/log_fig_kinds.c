@@ -1,5 +1,5 @@
 /**
- * @file log_fig_kinds.c
+ * @file
  * @brief Each kind's figures in the table's order, how a figure is written
  *        and compared, and the table of up to 4 runs (log_fig.h).
  *

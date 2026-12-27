@@ -1,5 +1,5 @@
 /**
- * @file node_b345.h
+ * @file
  * @brief The balance role on an ADXL345 over SPI: the probe at start and
  *        the role's callbacks, which node_bal.c hands over to when the
  *        probe finds the part.

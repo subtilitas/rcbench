@@ -1,5 +1,5 @@
 /**
- * @file panel_band.c
+ * @file
  * @brief The supply outputs the status band shows.
  *
  * SPDX-License-Identifier: MIT

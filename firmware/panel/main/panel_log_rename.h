@@ -1,5 +1,5 @@
 /**
- * @file panel_log_rename.h
+ * @file
  * @brief panel_log_rename.c: RENAME LOG, and the logs closed last for the
  *        GRAPH keys.
  *

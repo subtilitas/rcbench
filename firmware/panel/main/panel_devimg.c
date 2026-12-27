@@ -1,5 +1,5 @@
 /**
- * @file panel_devimg.c
+ * @file
  * @brief The device images fetched on demand (panel_devimg.h): the
  *        download through wifi_access's DEVICE job, the SD card's read, the
  *        checks on the task `devimg`, and each image's place in PSRAM.

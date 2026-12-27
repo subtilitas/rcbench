@@ -1,5 +1,5 @@
 /**
- * @file node_srv_policy.c
+ * @file
  * @brief The servo node's safety decisions (node_srv_policy.h).
  *
  * SPDX-License-Identifier: MIT

@@ -1,5 +1,5 @@
 /**
- * @file wireless_imu.c
+ * @file
  * @brief SETUP > WIRELESS' IMU entry: its custom rows, SEARCH's view of
  *        the sensors and the live rows' repaint.  See wireless_pane.h;
  *        the view and the commands are imu_view.h's.

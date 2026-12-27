@@ -1,5 +1,5 @@
 /**
- * @file servo_screen_draw.c
+ * @file
  * @brief The SERVO screen's drawing.
  *
  * The SERVO screen's drawing: the servo on the dial, the left card, the

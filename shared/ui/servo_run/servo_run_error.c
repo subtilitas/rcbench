@@ -1,5 +1,5 @@
 /**
- * @file servo_run_error.c
+ * @file
  * @brief The error that ended a servo run, by its site, in the place of the
  *        STOP, the SAFE or the supply's OFF that it came to the run as.
  *

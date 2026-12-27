@@ -1,5 +1,5 @@
 /**
- * @file test_dial_nav_hold.c
+ * @file
  * @brief The M5Stack Dial on OUTPUTS' board view (ui_focus.h): the focus
  *        walks the list's face, CLEAR ALL and the pins, a SELECT opens and
  *        picks in the protocol list, and a SELECT on CLEAR ALL, a 2s hold,

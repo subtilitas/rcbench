@@ -1,5 +1,5 @@
 /**
- * @file panel_pair.h
+ * @file
  * @brief The bench's one state across the local IOmcu and the servo node
  *        (bench_pair.h) on the panel: the control task runs the pair, the
  *        `blec` task hands it the node and performs its writes.

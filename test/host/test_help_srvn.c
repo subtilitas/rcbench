@@ -1,5 +1,5 @@
 /**
- * @file test_help_srvn.c
+ * @file
  * @brief SERVO NODE's screen guide (help_srvn.c): two pages on each tab and
  *        on the channel view, a third on TEST after a run; every page fits
  *        in both languages and themes, SAFE and ARMED, and no dock covers a

@@ -1,5 +1,5 @@
 /**
- * @file hitec_panel.h
+ * @file
  * @brief The overlay of the programmer for servos by Hitec on SERVO: its
  *        interface.
  *

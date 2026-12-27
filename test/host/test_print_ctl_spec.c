@@ -1,5 +1,5 @@
 /**
- * @file test_print_ctl_spec.c
+ * @file
  * @brief The label printer's controller (print_ctl.h) driven by its
  *        printer file: the built-in T50M Pro file, its profile and its
  *        scan match, each

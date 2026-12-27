@@ -1,5 +1,5 @@
 /**
- * @file rxu_edge.c
+ * @file
  * @brief The edge reader of the PPM line's DMA ring; see rxu_edge.h.
  *
  * SPDX-License-Identifier: MIT

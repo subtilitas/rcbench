@@ -1,5 +1,5 @@
 /**
- * @file node_ws169.c
+ * @file
  * @brief The Waveshare ESP32-S3-Touch-LCD-1.69's bring-up (node.h): the
  *        power latch, the buzzer held silent, the board's one I2C bus, the
  *        touch controller's reset, the ST7789V2 display with its frame in

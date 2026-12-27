@@ -1,5 +1,5 @@
 /**
- * @file ew_session.h
+ * @file
  * @brief One ESC (electronic speed controller) on one wire: holding the line,
  *        first contact or `info`, identification, reads, writes with read-back,
  *        leaving.  A state machine that never waits.

@@ -1,5 +1,5 @@
 /**
- * @file test_srv_node_pw.c
+ * @file
  * @brief The servo node's controller (srv_node.h): the rail packet asked
  *        for while SERVO NODE wants it, once a link, and a node that
  *        refuses it; a rail trip on the frames owes SAFE and every OFF and

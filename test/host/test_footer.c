@@ -1,5 +1,5 @@
 /**
- * @file test_footer.c
+ * @file
  * @brief The common footer (ui_footer.h): its three slots of 328 x 48px at
  *        x 10, 348 and 686, body y 444 to 492, 4px above the alert band;
  *        the hit test with its 10px gaps; the name and its line, the line

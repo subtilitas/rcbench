@@ -1,5 +1,5 @@
 /**
- * @file test_nav_mark.c
+ * @file
  * @brief The shell's simulation mark and the cached chrome: what it covers, what
  * it lets through, and what repaints when it switches.
  *

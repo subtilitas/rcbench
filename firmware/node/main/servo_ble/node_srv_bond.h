@@ -1,5 +1,5 @@
 /**
- * @file node_srv_bond.h
+ * @file
  * @brief The servo node's Bluetooth LE bond: which CONTROL writes a
  *        central may send by its link's security and APP MODE, and the
  *        pairing window the node's own screen opens.  Pure C, under the

@@ -1,5 +1,5 @@
 /**
- * @file test_logview_compare_refuse.c
+ * @file
  * @brief LOGS' comparison at its edges (log_compare.h): the refusals of a
  *        file of more than 2,048 rows, of a file gone from the card and of
  *        a file with no rows, in English and German; a compared file

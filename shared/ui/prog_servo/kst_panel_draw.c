@@ -1,5 +1,5 @@
 /**
- * @file kst_panel_draw.c
+ * @file
  * @brief The drawing of the programmer's overlay.
  *
  * The drawing of the programmer's overlay for KST and Chaservo servos.

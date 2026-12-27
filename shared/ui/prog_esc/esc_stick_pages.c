@@ -1,5 +1,5 @@
 /**
- * @file esc_stick_pages.c
+ * @file
  * @brief ESC STICK as a page set (prog_registry.h): the session's frame.
  *
  * ESC STICK as a page set (prog_registry.h): the session MOTOR & ESC opens

@@ -1,5 +1,5 @@
 /**
- * @file plane_batch_fault_rig.h
+ * @file
  * @brief Nine faults, each in every phase of CENTER's row or of a run on the
  *        simulated plane (plane_batch_run_rig.h): every output off, nothing
  *        that starts by itself, and the servo centered again before its next

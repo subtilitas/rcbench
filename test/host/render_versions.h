@@ -1,5 +1,5 @@
 /**
- * @file render_versions.h
+ * @file
  * @brief The versions of the update screens' examples.
  *
  * Fixed rather than read from rcbench_version.h: a panel and an IOmcu on

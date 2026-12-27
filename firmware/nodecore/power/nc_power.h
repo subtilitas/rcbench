@@ -1,5 +1,5 @@
 /**
- * @file nc_power.h
+ * @file
  * @brief The node core's power hardware: the cell's ADC read through the
  *        board's divider (NC_PIN_BAT, NC_BAT_DIVIDER) and the power latch
  *        of the boards that have one (NC_BOARD_LATCH, NC_PIN_HOLD).  The

@@ -1,5 +1,5 @@
 /**
- * @file touch.h
+ * @file
  * @brief Touch input for the 7-inch ESP32-P4 display board.
  *
  * A background task polls the GT911 every poll_interval_ms, maps the

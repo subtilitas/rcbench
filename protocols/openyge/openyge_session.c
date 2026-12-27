@@ -1,5 +1,5 @@
 /**
- * @file openyge_session.c
+ * @file
  * @brief The session on one OpenYGE ESC (electronic speed controller): the
  *        states of openyge_session.h, the request clock, tries, and the
  *        compare steps of a write.

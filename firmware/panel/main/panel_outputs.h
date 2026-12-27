@@ -1,5 +1,5 @@
 /**
- * @file panel_outputs.h
+ * @file
  * @brief main.c: what the IOmcu says of its outputs, for the screens and the
  *        control task.
  *

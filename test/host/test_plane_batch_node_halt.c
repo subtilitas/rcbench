@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_node_halt.c
+ * @file
  * @brief A STOP at any moment of a plane's batch on an RSN9 that takes the
  *        panel's hold: the panel's own model against the node's own modules
  *        (node_core_far.h), the bench's one state and the ACCEPT ask between

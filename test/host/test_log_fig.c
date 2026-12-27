@@ -1,5 +1,5 @@
 /**
- * @file test_log_fig.c
+ * @file
  * @brief The figures LOGS' TABLE compares (log_fig.h): every figure of a
  *        LIMIT, a SERVO sweep and an AUTOMATIC TEST fixture against a
  *        hand-computed answer, and each limit: an empty matched range, one

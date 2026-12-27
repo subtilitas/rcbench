@@ -1,5 +1,5 @@
 /**
- * @file render_plane_fine.c
+ * @file
  * @brief FINE CENTER's pages for tools/render_ui.py (render_plane_int.h).
  *
  * The view struct is posed; plane_batch_fine.c fills it from a run.

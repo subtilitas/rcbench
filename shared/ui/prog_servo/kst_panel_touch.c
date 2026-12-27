@@ -1,5 +1,5 @@
 /**
- * @file kst_panel_touch.c
+ * @file
  * @brief The presses on the programmer's overlay.
  *
  * The presses on the programmer's overlay for KST and Chaservo servos.

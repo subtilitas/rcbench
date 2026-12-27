@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_frame.c
+ * @file
  * @brief KST's screen around its session (servo_prog_ready.c): the
  *        session has no CLOSE and the home tag is its way back; the READY
  *        card in the output card's place names PORT, the supply CONNECT

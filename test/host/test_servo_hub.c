@@ -1,5 +1,5 @@
 /**
- * @file test_servo_hub.c
+ * @file
  * @brief The SERVO hub through the router: its eight tiles in SETUP's grid,
  * their names and lines in both languages, each tile's function screen, a
  * grey tile's reason, the footer with no ARM and the profile's list, the

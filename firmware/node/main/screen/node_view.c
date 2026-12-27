@@ -1,5 +1,5 @@
 /**
- * @file node_view.c
+ * @file
  * @brief The display node's screen without hardware (node_view.h).
  *
  * SPDX-License-Identifier: MIT

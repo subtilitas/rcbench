@@ -1,5 +1,5 @@
 /**
- * @file node_run_rig.h
+ * @file
  * @brief A LIMIT RUN or RUDDER AUTO on a servo node port from the SERVO
  *        screen to the servo, for test_servo_node_start.c: the screen, the
  *        panel's `rio` task (rio_prog.c and rio_pulse.c in the order

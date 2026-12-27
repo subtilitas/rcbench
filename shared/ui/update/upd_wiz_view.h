@@ -1,5 +1,5 @@
 /**
- * @file upd_wiz_view.h
+ * @file
  * @brief UPDATES' steps: the step list, the current step's card and its
  *        one control, SKIP THIS STEP, SHOW SKIPPED STEPS and CANCEL UPDATE.
  *        Private to upd_screen.c, upd_wiz_card.c and help_upd.c.

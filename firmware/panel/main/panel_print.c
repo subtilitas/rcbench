@@ -1,5 +1,5 @@
 /**
- * @file panel_print.c
+ * @file
  * @brief The label printer on the panel (panel_print.h): the client of the
  *        `blec` task that runs print_ctl.h, and the frame task's glue.
  *

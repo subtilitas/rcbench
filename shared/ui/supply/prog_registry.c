@@ -1,5 +1,5 @@
 /**
- * @file prog_registry.c
+ * @file
  * @brief The programmers' registry: the rows of SERVO's and MOTOR & ESC's
  *        PROGRAM lists, the list built from them and the view that draws
  *        it.

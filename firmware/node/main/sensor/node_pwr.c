@@ -1,5 +1,5 @@
 /**
- * @file node_pwr.c
+ * @file
  * @brief The power role: an INA228 board on the node's I2C
  *        (Inter-Integrated Circuit) bus at any of 0x40 to 0x4F, the 20ms
  *        windows and the 500ms accumulators.

@@ -1,5 +1,5 @@
 /**
- * @file panel_frame.c
+ * @file
  * @brief The render loop, from app_main once the tasks are running.
  *
  * What the control task published goes into the screens; touch, into the

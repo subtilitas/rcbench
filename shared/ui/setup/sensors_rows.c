@@ -1,5 +1,5 @@
 /**
- * @file sensors_rows.c
+ * @file
  * @brief SETUP > SENSORS' list.  See sensors_rows.h.
  *
  * SPDX-License-Identifier: MIT

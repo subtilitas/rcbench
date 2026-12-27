@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_layout.c
+ * @file
  * @brief OUTPUTS at the 1024 x 600 sizes: every control a finger tall and
  *        acting to its edges, nothing drawn under the alert band in English
  *        or German at the longest texts, the fullest list and the empty

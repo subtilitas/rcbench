@@ -1,5 +1,5 @@
 /**
- * @file test_esc_stick_panel_steps.c
+ * @file
  * @brief ESC STICK's stack light and manual steps: the green light, the prompt
  * for a manual step, DONE, and what the supply does until it.
  *

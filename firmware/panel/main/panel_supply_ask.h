@@ -1,5 +1,5 @@
 /**
- * @file panel_supply_ask.h
+ * @file
  * @brief main.c: what the render loop asks of the supply and of the
  *        programming ports' 5V, and what the control task answers.
  *

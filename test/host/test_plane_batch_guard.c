@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_guard.c
+ * @file
  * @brief A batch against what a person and the bench do beside the plain way,
  *        on the simulated plane (plane_batch_run_rig.h).
  *

@@ -1,5 +1,5 @@
 /**
- * @file test_carrier_rev.c
+ * @file
  * @brief The rbmod carrier's version on the panel: the BOARD page's exchange
  *        (board_rev_link.h), the kept port numbers (ui_board_rev_step()) and
  *        the choice V1 | V2 on LAYOUT (carrier_rev.h).

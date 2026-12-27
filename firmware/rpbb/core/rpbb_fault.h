@@ -1,5 +1,5 @@
 /**
- * @file rpbb_fault.h
+ * @file
  * @brief Fault policy of the rpbb board: which condition stops what, the
  *        latch, its release, the TPS55285 STATUS fault bits, the core 1
  *        heartbeat and the start state after a reset.

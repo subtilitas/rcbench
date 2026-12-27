@@ -1,5 +1,5 @@
 /**
- * @file panel_update.c
+ * @file
  * @brief The updates: the IOmcu's over CAN (Controller Area Network) from
  * the image this panel carries, the panel's own from WI-FI or
  * from GitHub, and the IOmcu update's screen on the render side.

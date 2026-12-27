@@ -1,5 +1,5 @@
 /**
- * @file node_srv_stall.c
+ * @file
  * @brief The servo node's stall stop (node_srv_stall.h).
  *
  * SPDX-License-Identifier: MIT

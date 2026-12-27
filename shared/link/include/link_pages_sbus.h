@@ -1,5 +1,5 @@
 /**
- * @file link_pages_sbus.h
+ * @file
  * @brief The SBUS_CTL page (0x4A, since 4.52): the two digital channels of
  *        the S.BUS frame and the frame counts of the S.BUS output.
  *

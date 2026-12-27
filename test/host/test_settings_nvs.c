@@ -1,5 +1,5 @@
 /**
- * @file test_settings_nvs.c
+ * @file
  * @brief The panel's settings in NVS (settings_nvs.c) with the power cut
  *        after every write of a save that moves the port numbers.
  *

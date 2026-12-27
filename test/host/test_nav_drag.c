@@ -1,5 +1,5 @@
 /**
- * @file test_nav_drag.c
+ * @file
  * @brief A drag that leaves by the band or ends under STOP, ARM, HOME or a touch
  * loss, for the throttle, the dial, the speed and the set point.
  *

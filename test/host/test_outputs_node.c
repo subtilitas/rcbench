@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_node.c
+ * @file
  * @brief OUTPUTS with two boards (outputs_node.h): the board switch shown
  *        only with a node ON, linked and answering, its counts and its
  *        taps in both views; the node's grid, a binding written to the node

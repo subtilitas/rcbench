@@ -1,5 +1,5 @@
 /**
- * @file supply_own.h
+ * @file
  * @brief Who switched the supply on, and what is still to be sent to it: the
  *        output's owner, an ON on its way, an OFF owed after a leave, and
  *        the programming ports that hold the supply.

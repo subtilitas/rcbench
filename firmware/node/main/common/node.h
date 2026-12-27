@@ -1,5 +1,5 @@
 /**
- * @file node.h
+ * @file
  * @brief The node firmware's parts and how they meet: the role (power or
  *        balance, chosen at build time), Bluetooth LE (Low Energy), the
  *        battery, sleep and the console.

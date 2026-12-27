@@ -1,5 +1,5 @@
 /**
- * @file sprog_draw.c
+ * @file
  * @brief The layout and the drawing of the servo programmers' frame: the
  *        flow of the rows, the head, the notes and their pager, the rows'
  *        controls, the list and the hold page.  See sprog.h.

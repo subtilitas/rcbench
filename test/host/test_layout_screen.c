@@ -1,5 +1,5 @@
 /**
- * @file test_layout_screen.c
+ * @file
  * @brief LAYOUT on the rbmod carrier and on a board without
  *        soldered pins.
  *

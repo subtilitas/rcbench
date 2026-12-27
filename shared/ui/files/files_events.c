@@ -1,5 +1,5 @@
 /**
- * @file files_events.c
+ * @file
  * @brief FILES' touch events: the tile's strip, the rows, the scroll bars,
  *        the headers and the footer of the panes, NEW's choice, the DELETE question, the
  *        INFO box, the progress box and the keyboard.  files_screen.c holds

@@ -1,5 +1,5 @@
 /**
- * @file log_viewer_screen.c
+ * @file
  * @brief The log viewer: browse the card, review the import, plot the file.
  *
  * The first screen of the LOGS tile's strip (logs_strip.h), which the file

@@ -1,5 +1,5 @@
 /**
- * @file ncore_store.h
+ * @file
  * @brief The node core's settings records: where each value lives (NVS
  *        namespace and key), its kind and size, and the checks every load
  *        and save makes before the backend sees it.  Pure C, under the

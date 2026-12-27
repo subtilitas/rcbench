@@ -1,5 +1,5 @@
 /**
- * @file node_srv_pw.h
+ * @file
  * @brief The screen's switch of the servo rail and the ports, as a
  *        sequence of POWER and SUPPLY writes over an exchange interface.
  *        Pure C, under the host suite (test_node_srv_pw); the `srv` task

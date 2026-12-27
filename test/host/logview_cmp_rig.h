@@ -1,5 +1,5 @@
 /**
- * @file logview_cmp_rig.h
+ * @file
  * @brief The card and the helpers of LOGS' comparison tests
  *        (test_logview_compare.c, test_logview_compare_more.c): LIMIT,
  *        SUPPLY and RUDDER AUTO files, the panel's taps and pixel counts.

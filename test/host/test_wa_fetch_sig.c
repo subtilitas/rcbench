@@ -1,5 +1,5 @@
 /**
- * @file test_wa_fetch_sig.c
+ * @file
  * @brief The release signature a download fetches after the image.
  *
  * The failures under test: a download whose image is shown as signed when

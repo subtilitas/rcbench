@@ -1,5 +1,5 @@
 /**
- * @file panel_card_job.c
+ * @file
  * @brief A programmer's request to the card; see panel_card_job.h.
  *
  * SPDX-License-Identifier: MIT

@@ -1,5 +1,5 @@
 /**
- * @file test_servo_print_row.c
+ * @file
  * @brief SERVO LABEL's PRINT row (servo_label_rows.c): under NEW ID on
  *        every list that carries the block; each lock with its reason; a
  *        tap hands print_ctl the active servo's id and DUT NAME, 23

@@ -1,5 +1,5 @@
 /**
- * @file render_printer.h
+ * @file
  * @brief SETUP > WIRELESS > PRINTER's views and SEARCH for the printer,
  *        for tools/render_ui.py (render_printer.c).
  *

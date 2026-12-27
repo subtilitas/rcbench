@@ -1,5 +1,5 @@
 /**
- * @file kst_panel.c
+ * @file
  * @brief The overlay of the programmer for KST and Chaservo servos: its
  *        state, rows, shared helpers, geometry and the caller's side.
  *

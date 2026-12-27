@@ -1,5 +1,5 @@
 /**
- * @file devupd_client.h
+ * @file
  * @brief The panel's Bluetooth LE client of a device update: a bleuart
  *        machine bound to the device, with bleota's service as its profile,
  *        and the transfer engine (devupd.h) on it.

@@ -1,5 +1,5 @@
 /**
- * @file node_srv_chan.c
+ * @file
  * @brief The `srv` task's side of the central's channel stream and
  *        operations (node_srv_chan.h, node_srv_win.h).
  *

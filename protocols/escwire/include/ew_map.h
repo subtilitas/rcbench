@@ -1,5 +1,5 @@
 /**
- * @file ew_map.h
+ * @file
  * @brief The settings of an ESC (electronic speed controller) as data: which
  *        byte of the page is which field, in which layouts, with which values.
  *

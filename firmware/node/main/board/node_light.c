@@ -1,5 +1,5 @@
 /**
- * @file node_light.c
+ * @file
  * @brief The strip's inputs and the LIGHT chip, without hardware
  *        (node_light.h).
  *

@@ -1,5 +1,5 @@
 /**
- * @file rpbb_ctl.c
+ * @file
  * @brief The core 1 control tick of both converters (rpbb_ctl.h).
  *
  * SPDX-License-Identifier: MIT

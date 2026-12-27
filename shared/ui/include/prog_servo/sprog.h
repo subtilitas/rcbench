@@ -1,5 +1,5 @@
 /**
- * @file sprog.h
+ * @file
  * @brief The common frame of the servo programmers ("sprog"): one page
  *        shape, one press state machine, one set of editors and one page
  *        builder for every servo brand.

@@ -1,5 +1,5 @@
 /**
- * @file panel_snap.h
+ * @file
  * @brief main.c: the snapshot the control task hands the screens, and the
  *        band's alerts, posted into it.
  *

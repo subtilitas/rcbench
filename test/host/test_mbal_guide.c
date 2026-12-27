@@ -1,5 +1,5 @@
 /**
- * @file test_mbal_guide.c
+ * @file
  * @brief MOTOR & ESC > BALANCE's step line (mbal_guide.h): the step from
  *        the node's reading, the runs and the solver's status, and its
  *        text in English and German.

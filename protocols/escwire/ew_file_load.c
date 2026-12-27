@@ -1,5 +1,5 @@
 /**
- * @file ew_file_load.c
+ * @file
  * @brief The settings of an ESC as a text file: a file held against an ESC, for
  *        a load or a restore; see ew_file.h.
  *

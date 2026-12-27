@@ -1,5 +1,5 @@
 /**
- * @file node_srv.c
+ * @file
  * @brief The servo role on the ES3C28P (CONFIG_RCNODE_ROLE_SERVO): its
  *        node_role_t, its part of the console line and the console's `srv`
  *        command.

@@ -1,5 +1,5 @@
 /**
- * @file node_srv_stream.h
+ * @file
  * @brief The servo node's state to the panel: the RCNODE_T_SRV frame and,
  *        when owed, the RCNODE_T_SRV_PW frame, put on the STREAM
  *        characteristic.

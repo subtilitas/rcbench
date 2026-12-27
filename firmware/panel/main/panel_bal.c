@@ -1,5 +1,5 @@
 /**
- * @file panel_bal.c
+ * @file
  * @brief The balance node on the panel (panel_bal.h).
  *
  * The `blec` task runs it every 5ms beside the IMU and the Dial: the

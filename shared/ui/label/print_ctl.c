@@ -1,5 +1,5 @@
 /**
- * @file print_ctl.c
+ * @file
  * @brief The label printer's controller (print_ctl.h), the `blec`
  *        task's.  The frame task's requests and view are print_req.c's.
  *

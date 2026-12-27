@@ -1,5 +1,5 @@
 /**
- * @file sense_limit_link.h
+ * @file
  * @brief The panel's half of SENSE_LIMIT (0x36, protocol 4.27): a current
  *        limit per INA3221 channel, and the channels whose 50ms window
  *        passed it.

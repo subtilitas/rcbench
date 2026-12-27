@@ -1,5 +1,5 @@
 /**
- * @file test_screen_dim.c
+ * @file
  * @brief Dim after (screen_dim.h): the backlight dims after the minutes
  *        without a touch on an idle bench and never on a busy one; a touch
  *        wakes it; the press that wakes it reaches no screen, except a press

@@ -1,5 +1,5 @@
 /**
- * @file fm_select.c
+ * @file
  * @brief Keeping the page a bounded list shows while a folder is read, in
  *        the caller's order (fm_select.h).
  *

@@ -1,5 +1,5 @@
 /**
- * @file outputs_port_entry.c
+ * @file
  * @brief The OUTPUTS screen's PROG PORT entry: the left column when a
  *        programming port is picked, beside the board or the grid.  See
  *        outputs_screen.h.

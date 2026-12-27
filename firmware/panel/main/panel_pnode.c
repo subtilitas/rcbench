@@ -1,5 +1,5 @@
 /**
- * @file panel_pnode.c
+ * @file
  * @brief The power node on the panel (panel_pnode.h): the client of the
  *        `blec` task that runs pnode_ctl.h over Bluetooth LE, and the frame
  *        and control tasks' glue.

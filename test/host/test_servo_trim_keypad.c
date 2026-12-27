@@ -1,5 +1,5 @@
 /**
- * @file test_servo_trim_keypad.c
+ * @file
  * @brief SERVO > SETTINGS > TRIM's keypad, on the hub's list: a tap on TRIM
  *        opens a signed keypad of -200 to +200us; OK puts the value on the
  *        5us steps of "-" and "+" and sends the pulse at once, as a step

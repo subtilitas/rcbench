@@ -1,5 +1,5 @@
 /**
- * @file ew_session_int.h
+ * @file
  * @brief What the session's two source files share: its phases, operations and
  *        actions, and the moves both make.  Not for callers of the module.
  *

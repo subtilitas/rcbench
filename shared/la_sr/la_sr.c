@@ -1,5 +1,5 @@
 /**
- * @file la_sr.c
+ * @file
  * @brief A logic analyser capture as a sigrok `.sr` file. See la_sr.h.
  *
  * The metadata follows libsigrok's srzip output (src/output/srzip.c):

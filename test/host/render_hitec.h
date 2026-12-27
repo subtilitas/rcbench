@@ -1,5 +1,5 @@
 /**
- * @file render_hitec.h
+ * @file
  * @brief The Hitec programmer's views for render_screen.c: the overlay on
  *        SERVO driven by taps against the loopback of hitec_prog_rig.h, a
  *        D485HW or an HS-5645MG on programming port 1.

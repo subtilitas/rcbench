@@ -1,5 +1,5 @@
 /**
- * @file f5b_replay.c
+ * @file
  * @brief An F5B motor run as 20ms windows (f5b_replay.h).
  *
  * SPDX-License-Identifier: MIT

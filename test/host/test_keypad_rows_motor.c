@@ -1,5 +1,5 @@
 /**
- * @file test_keypad_rows_motor.c
+ * @file
  * @brief Every row of MOTOR & ESC > SETTINGS held to keypad_rows_rig.h's
  *        four rules on a SAFE bench: a tap on its value box opens the
  *        keypad with the row's label, unit, range and its step's digits; a

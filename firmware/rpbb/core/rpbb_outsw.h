@@ -1,5 +1,5 @@
 /**
- * @file rpbb_outsw.h
+ * @file
  * @brief Output disconnect (DCON) and leg enable (OE) sequence of one
  *        rpbb converter, and the heartbeat line of the external
  *        monostable.

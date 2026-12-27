@@ -1,5 +1,5 @@
 /**
- * @file mcp4728.h
+ * @file
  * @brief Microchip MCP4728 4-channel 12-bit DAC (digital-to-analog
  *        converter) on I2C (Inter-Integrated Circuit): command bytes,
  *        read-back parsing, code conversion, and the record format of

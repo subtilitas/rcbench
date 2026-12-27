@@ -1,5 +1,5 @@
 /**
- * @file panel_limit.c
+ * @file
  * @brief The INA3221 channels' current limits on their way to the IOmcu's
  *        SENSE_LIMIT page.
  *

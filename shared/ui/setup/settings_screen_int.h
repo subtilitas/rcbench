@@ -1,5 +1,5 @@
 /**
- * @file settings_screen_int.h
+ * @file
  * @brief SETUP's private seam between settings_screen.c, the state, the touch
  *        handling and the screen's interface, and settings_draw.c, its
  *        drawing: the layout both work on, the hub's tiles, the state and the

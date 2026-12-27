@@ -1,5 +1,5 @@
 /**
- * @file test_iomcu_screen.c
+ * @file
  * @brief IOMCU (iomcu_screen.h) and the router's gate of the logic
  *        analyser image: SETUP's tile, the install's and the way back's 2s
  *        holds and what greys them, PIN, MODE, ARM, STOP on the touch,

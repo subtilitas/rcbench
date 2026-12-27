@@ -1,5 +1,5 @@
 /**
- * @file test_prn_tmpl.c
+ * @file
  * @brief The engine's templates: every checksum kind against its reference
  *        value over "123456789"; ranges at both ends of a frame, negative
  *        offsets, a range one byte past the frame; lengths; values at the

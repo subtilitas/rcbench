@@ -1,5 +1,5 @@
 /**
- * @file test_node_srv_grant_off.c
+ * @file
  * @brief An OFF pressed on the servo node against what a central sends after
  *        it (nsg_off_here() of node_srv_grant.c, node_srv_grant_rig.h).
  *

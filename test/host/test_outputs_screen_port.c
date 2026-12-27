@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_screen_port.c
+ * @file
  * @brief The outputs screen's PROG PORT entries: one per port reported, the pin a
  * port lights and the tester it sets.
  *

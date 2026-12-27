@@ -1,5 +1,5 @@
 /**
- * @file run_digest.h
+ * @file
  * @brief A digest of what a run asked for, step by step, for the suites
  *        that hold an engine to the outputs it gave before a change: FNV-1a
  *        over the rig's values, and a small random generator with a seed.

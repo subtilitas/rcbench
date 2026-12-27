@@ -1,5 +1,5 @@
 /**
- * @file test_rpbb_limits.c
+ * @file
  * @brief Limit DAC levels of the rpbb board
  *        (firmware/rpbb/core/rpbb_limits.c).
  *

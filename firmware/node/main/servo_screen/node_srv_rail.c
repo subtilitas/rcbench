@@ -1,5 +1,5 @@
 /**
- * @file node_srv_rail.c
+ * @file
  * @brief The servo rail as the node's screen shows it (node_srv_rail.h).
  *
  * SPDX-License-Identifier: MIT

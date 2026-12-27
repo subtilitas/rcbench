@@ -1,5 +1,5 @@
 /**
- * @file panel_snode.h
+ * @file
  * @brief LIVE, SWEEP and RUDDER on a servo node port, on the panel: the
  *        SERVO screen's commands for a node target carried from the frame
  *        task to the `blec` task, which runs the session

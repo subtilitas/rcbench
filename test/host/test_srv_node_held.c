@@ -1,5 +1,5 @@
 /**
- * @file test_srv_node_held.c
+ * @file
  * @brief A person's completed 2s hold for an ON or a set point as the panel's
  *        controller gives it to the node (srv_node_held(), srv_node_go.c),
  *        the requests that carry its number (srvn_req.h), and a run's end

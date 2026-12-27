@@ -1,5 +1,5 @@
 /**
- * @file log_graph_events.c
+ * @file
  * @brief The plot footer's keys < > - + FIT A|B, their repeat while held,
  *        and a turn of the knob or the Dial on the plot.  See
  *        log_cursors.h; log_viewer_events.c hands the keys' presses here.

@@ -1,5 +1,5 @@
 /**
- * @file esc_stick_touch.c
+ * @file
  * @brief The presses on ESC STICK's pages.
  *
  * The presses on ESC STICK's pages: the search field and its keyboard,

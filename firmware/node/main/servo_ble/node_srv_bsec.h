@@ -1,5 +1,5 @@
 /**
- * @file node_srv_bsec.h
+ * @file
  * @brief The servo node's bond on NimBLE's security manager: its set-up,
  *        its GAP events, the CONTROL gate, APP MODE and the BOND screen's
  *        actions.  The rules are node_srv_bond.h's.

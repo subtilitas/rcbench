@@ -1,5 +1,5 @@
 /**
- * @file test_log_span.c
+ * @file
  * @brief The arithmetic of LOGS' two cursors and zoom keys (log_span.h):
  *        the figures between two rows against a direct sum, in either
  *        order, over one row, with cells that hold no number and with rows

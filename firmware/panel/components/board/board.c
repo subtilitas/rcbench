@@ -1,5 +1,5 @@
 /**
- * @file board.c
+ * @file
  * @brief Board bring-up for the 7-inch ESP32-P4 display board: touch I2C
  *        bus, backlight PWM and the GT911 reset.
  *

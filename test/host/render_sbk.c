@@ -1,5 +1,5 @@
 /**
- * @file render_sbk.c
+ * @file
  * @brief The settings backup's views for tools/render_ui.py (render_sbk.h).
  *
  * The card is a folder in memory (sbk_card_rig.h) holding four files a

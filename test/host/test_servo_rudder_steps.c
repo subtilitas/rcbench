@@ -1,5 +1,5 @@
 /**
- * @file test_servo_rudder_steps.c
+ * @file
  * @brief SERVO's RUDDER task: the step keys -10us and +10us
  *        (servo_rudder_panel.c), on the card while SETUP > PANEL's Rotary
  *        knob is OFF or the knob does not answer; a tap moves the pulse

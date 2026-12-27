@@ -1,5 +1,5 @@
 /**
- * @file sumd_model.h
+ * @file
  * @brief The SUMD decoder as sumd.h describes it: one buffer whose first byte
  *        is dropped by moving the rest, the CRC step by step.  The suites hold
  *        sumd.c, with its table and its moving start, against it.

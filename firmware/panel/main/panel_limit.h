@@ -1,5 +1,5 @@
 /**
- * @file panel_limit.h
+ * @file
  * @brief panel_limit.c: the SENSE_LIMIT page (4.27).
  *
  * SETUP > SENSORS' LIMIT rows are taken on app_main by publish_limits(); the

@@ -1,5 +1,5 @@
 /**
- * @file panel_supply.h
+ * @file
  * @brief panel_supply.c: the supply in the control task, the PD mini, the
  *        ports' own 5V, and the errors found.
  *

@@ -1,5 +1,5 @@
 /**
- * @file settings_rows.c
+ * @file
  * @brief SETUP's list rows: a category's settings in schema order and the
  * category's strings after its settings; SD CARD's last two rows are SAVE
  * SETTINGS and LOAD SETTINGS (sbk_screen.h), PANEL's last row About rcbench

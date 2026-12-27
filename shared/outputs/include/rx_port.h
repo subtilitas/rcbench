@@ -1,5 +1,5 @@
 /**
- * @file rx_port.h
+ * @file
  * @brief A receiver's bus on a programming port: takes the port's pin, runs
  *        one receiver line (protocols/rxuart) on it and carries the bytes it
  *        receives to the panel behind the RX_CTL and RX_DATA pages.

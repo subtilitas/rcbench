@@ -1,5 +1,5 @@
 /**
- * @file node_srv_link.c
+ * @file
  * @brief The servo node's `srv` task: the UART link host to the Core2350B
  *        (the IOmcu of board 3), its poll, and the pump that runs the
  *        policy and the heartbeat between and during exchanges.

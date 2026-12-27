@@ -1,5 +1,5 @@
 /**
- * @file ew_file.h
+ * @file
  * @brief The settings of an ESC (electronic speed controller) as a text file:
  *        write, read, hold against an ESC.
  *

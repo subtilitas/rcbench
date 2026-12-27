@@ -1,5 +1,5 @@
 /**
- * @file ew_map_am.c
+ * @file
  * @brief The fields of AM32, settings revisions 3 and 4.  AM32 is a name of a
  *        firmware; it is used here only to say which ESCs this module works
  *        with.

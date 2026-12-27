@@ -1,5 +1,5 @@
 /**
- * @file panel_plane.h
+ * @file
  * @brief The planes on the panel: the render loop's side and the logger
  *        task's side of PLANE's card requests (panel_plane.c).
  *

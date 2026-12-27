@@ -1,5 +1,5 @@
 /**
- * @file nc_board_c6zero.h
+ * @file
  * @brief Waveshare ESP32-C6-Zero: the power and the balance node, on a
  *        LiPo cell through a CD42 charger board, asleep when idle.
  *

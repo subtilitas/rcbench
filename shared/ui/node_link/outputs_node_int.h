@@ -1,5 +1,5 @@
 /**
- * @file outputs_node_int.h
+ * @file
  * @brief What outputs_node.c (the node's binding, gates and writes) and
  *        outputs_node_draw.c (its drawing, the switch and touch) share.
  *        Private to those two files.

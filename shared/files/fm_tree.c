@@ -1,5 +1,5 @@
 /**
- * @file fm_tree.c
+ * @file
  * @brief One pane of the file manager: its folder, its page and its
  *        selection (fm_tree.h).
  *

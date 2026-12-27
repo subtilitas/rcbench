@@ -1,5 +1,5 @@
 /**
- * @file motor_balance.h
+ * @file
  * @brief MOTOR & ESC > BALANCE, the telemetry card's third pane: the step
  *        line that names the next action (mbal_guide.h), the balance
  *        node's live line, a TAKE key per run with its state inside, the

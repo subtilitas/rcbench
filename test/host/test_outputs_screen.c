@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_screen.c
+ * @file
  * @brief The outputs screen: a protocol list that opens, and a pin grid that ticks.
  *
  * The screen owns no rules -- out_bind does -- so what is under test here is

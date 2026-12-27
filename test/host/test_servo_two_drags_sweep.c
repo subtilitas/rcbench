@@ -1,5 +1,5 @@
 /**
- * @file test_servo_two_drags_sweep.c
+ * @file
  * @brief A dial drag and a second finger on SWEEP's task: SWEEP pressed by
  *        another finger takes the horn from the drag, so the dragging
  *        finger's travel after it commands no position and leaves the sweep

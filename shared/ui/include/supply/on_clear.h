@@ -1,5 +1,5 @@
 /**
- * @file on_clear.h
+ * @file
  * @brief FAILSAFE CLEAR ahead of a supply's own ON: SUPPLY's OUTPUT ON and
  *        PROG 5V ON, and RECEIVER's servo supply and PROG 5V ON.
  *

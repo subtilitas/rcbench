@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_node_end.c
+ * @file
  * @brief STOP RUN and another SERVO screen at any moment of a run of
  *        servo_run.h's on a servo node port (servo_run_node_rig.h).
  *

@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_fine.c
+ * @file
  * @brief servo_run.h's FINE CENTER on the bench's own port, with the
  *        modelled KST servo and its programmer (servo_run_bench_rig.h).
  *

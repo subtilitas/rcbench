@@ -1,5 +1,5 @@
 /**
- * @file test_servo_supply.c
+ * @file
  * @brief What the servo screen does with the supply's output and set points when a
  * run ends, the screen is left or a hold is asked.
  *

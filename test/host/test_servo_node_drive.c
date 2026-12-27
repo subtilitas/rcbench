@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_drive.c
+ * @file
  * @brief What LIVE, SWEEP and RUDDER need of a servo node port before ARM
  *        drives it (servo_node_drive.h), its readings, and the READY rows
  *        and ARM of a node target (servo_node_ready.c): every check at its

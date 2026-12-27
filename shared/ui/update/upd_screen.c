@@ -1,5 +1,5 @@
 /**
- * @file upd_screen.c
+ * @file
  * @brief UPDATES: upd_screen.h says what it is for.  CHECK, OPTIONS and
  *        the result texts; the steps and the card are upd_wiz_view.c and
  *        upd_wiz_card.c, the reminder upd_remind.c, SINGLE UPDATES

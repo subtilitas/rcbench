@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_row.c
+ * @file
  * @brief servo_run_center_next(): what one hold covers over several ports,
  *        on the rbmod carrier with a servo at PROG PORT 1 to 3
  *        (plane_batch_run_rig.h).

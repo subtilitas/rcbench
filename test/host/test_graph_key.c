@@ -1,5 +1,5 @@
 /**
- * @file test_graph_key.c
+ * @file
  * @brief GRAPH on the result cards (graph_key.h): the key on LIMIT RUN,
  *        RUDDER AUTO, TEST, MOTOR & ESC and SUPPLY in each state -- no run,
  *        the run's file open, ARMED, written, USER LOGS off, the card

@@ -1,5 +1,5 @@
 /**
- * @file fw_cu.c
+ * @file
  * @brief The panel's update of its IOmcu, as a sequence.  See fw_cu.h.
  *
  * SPDX-License-Identifier: MIT

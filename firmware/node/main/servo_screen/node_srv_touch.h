@@ -1,5 +1,5 @@
 /**
- * @file node_srv_touch.h
+ * @file
  * @brief The servo node's touch without hardware: the press, the tap and
  *        the 2s hold from the FT6336G's reads, and what each does on the
  *        screen of node_srv_view.h.  Pure C, under the host suite

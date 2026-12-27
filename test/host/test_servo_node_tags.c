@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_tags.c
+ * @file
  * @brief The READY rows' tags with a servo node port or the receiver as
  *        the reason: every line that can refuse a function of SERVO there
  *        shows a tag that fits the row's 20 cells, in English and German,

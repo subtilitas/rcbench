@@ -1,5 +1,5 @@
 /**
- * @file esc_stick_list.c
+ * @file
  * @brief ESC STICK's profile list.
  *
  * ESC STICK's profile list: the texts a row and a page are drawn from,

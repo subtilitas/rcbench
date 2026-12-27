@@ -1,5 +1,5 @@
 /**
- * @file fm_ops.h
+ * @file
  * @brief The file manager's jobs on the card: copy, move, rename, delete,
  *        make a folder, make an empty file, save a text and load a file,
  *        one step at a time.

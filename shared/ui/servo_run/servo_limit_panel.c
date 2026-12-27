@@ -1,5 +1,5 @@
 /**
- * @file servo_limit_panel.c
+ * @file
  * @brief The SERVO screen's limit run: the supply and the programmer it
  *        reads, its start by ARM + START, its steps, and the programmer's
  *        sessions it asks for.

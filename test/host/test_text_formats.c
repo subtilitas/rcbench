@@ -1,5 +1,5 @@
 /**
- * @file test_text_formats.c
+ * @file
  * @brief The format strings of ui_text.def against their declared fields,
  *        as the panel shows them: formatted with the widest arguments
  *        their callers pass.

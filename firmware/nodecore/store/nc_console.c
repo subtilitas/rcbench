@@ -1,5 +1,5 @@
 /**
- * @file nc_console.c
+ * @file
  * @brief The node core's USB console (nc_console.h).
  *
  * SPDX-License-Identifier: MIT

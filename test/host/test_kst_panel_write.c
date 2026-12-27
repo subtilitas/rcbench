@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_write.c
+ * @file
  * @brief The programmer overlay's write: WRITE n VALUES' 2s hold, the card,
  * the working line, an abort, a lost link, the record of an interrupted
  * write and LEAVE with unwritten edits.

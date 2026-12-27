@@ -1,5 +1,5 @@
 /**
- * @file band_supply.c
+ * @file
  * @brief The band's supply chip: what it knows of each output and its text.
  *
  * SPDX-License-Identifier: MIT

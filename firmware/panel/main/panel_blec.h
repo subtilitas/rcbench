@@ -1,5 +1,5 @@
 /**
- * @file panel_blec.h
+ * @file
  * @brief The Bluetooth LE clients on the panel: one task, `blec`, that
  *        runs every client's link through the hub (bleuart_hub.h) on the
  *        one NimBLE host (panel_ble.h).

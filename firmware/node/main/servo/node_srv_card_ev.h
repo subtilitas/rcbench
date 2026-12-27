@@ -1,5 +1,5 @@
 /**
- * @file node_srv_card_ev.h
+ * @file
  * @brief The panel's operations into the ARM card and the run's grant: ARM,
  *        ACCEPT, GRANT, RUN and the card's own hold, with their log lines; and
  *        the pump's steps of the policy, the card and the grant.

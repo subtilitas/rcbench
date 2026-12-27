@@ -1,5 +1,5 @@
 /**
- * @file test_instruments_layout.c
+ * @file
  * @brief RECEIVER and BALANCE at the 1024 x 600 sizes: every tab,
  *        button and key is a finger tall and acts where it is drawn; none
  *        of BALANCE's is a stop control; nothing is drawn under the

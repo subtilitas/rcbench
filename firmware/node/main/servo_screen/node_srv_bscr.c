@@ -1,5 +1,5 @@
 /**
- * @file node_srv_bscr.c
+ * @file
  * @brief The servo node's BOND screen (node_srv_bscr.h).
  *
  * SPDX-License-Identifier: MIT

@@ -1,5 +1,5 @@
 /**
- * @file test_motor.c
+ * @file
  * @brief What the bench screen decides: hit regions, the commands it produces, and
  * the two rules that keep a tap from spinning something.
  *

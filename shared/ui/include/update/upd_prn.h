@@ -1,5 +1,5 @@
 /**
- * @file upd_prn.h
+ * @file
  * @brief SETUP > UPDATES > SINGLE UPDATES > WIRELESS DEVICE FIRMWARE's
  *        PRINTER FILES row: the label printer files of the release the
  *        panel runs, fetched as one signed bundle and written to the SD

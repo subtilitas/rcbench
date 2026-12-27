@@ -1,5 +1,5 @@
 /**
- * @file node_led.c
+ * @file
  * @brief The C6-Zero's status LED, its WS2812 on GPIO8 (node_board.h):
  *        the `led` task steps the LED's rules (ncore_led.h) every
  *        NCORE_LED_STEP_MS and sends a frame when the colour changes.

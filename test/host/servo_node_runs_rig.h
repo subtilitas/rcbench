@@ -1,5 +1,5 @@
 /**
- * @file servo_node_runs_rig.h
+ * @file
  * @brief The SERVO screen with a servo node port as its target, for the
  *        suites that start LIMIT RUN and RUDDER AUTO on one: the node's view
  *        and packets, the tunnel's snapshot, the KST model's port, the

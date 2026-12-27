@@ -1,5 +1,5 @@
 /**
- * @file servo_run_fine.c
+ * @file
  * @brief FINE CENTER between LIMIT RUN's shell and the bench: what its gate
  *        adds, the programmer's answers, the record of the old center, and
  *        the caller's taps (servo_run.h).

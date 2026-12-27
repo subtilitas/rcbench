@@ -1,5 +1,5 @@
 /**
- * @file devupd.c
+ * @file
  * @brief The wireless device update's transfer engine and its row
  *        (devupd.h).
  *

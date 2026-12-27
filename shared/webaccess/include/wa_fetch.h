@@ -1,5 +1,5 @@
 /**
- * @file wa_fetch.h
+ * @file
  * @brief The panel asking GitHub for its newest release, and fetching it.
  *
  * Two jobs, each on the home network the panel keeps (wa_session.h,

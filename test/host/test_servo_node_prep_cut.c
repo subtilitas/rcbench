@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_prep_cut.c
+ * @file
  * @brief servo_node_prep.h where a step's answer never comes, on a node whose
  *        first eight slots are taken, and with a note that names nothing
  *        (servo_node_prep_rig.h).

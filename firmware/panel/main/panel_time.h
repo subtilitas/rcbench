@@ -1,5 +1,5 @@
 /**
- * @file panel_time.h
+ * @file
  * @brief The panel's clock.
  *
  * SPDX-License-Identifier: MIT

@@ -1,5 +1,5 @@
 /**
- * @file rpbb_host.h
+ * @file
  * @brief The host bus side of the rpbb firmware: two TPS55285 register
  *        models, converter 1 at 75h on I2C0 and converter 2 at 74h on
  *        I2C1, both blocks on the one host bus (decisions D2 and D3).

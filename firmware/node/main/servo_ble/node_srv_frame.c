@@ -1,5 +1,5 @@
 /**
- * @file node_srv_frame.c
+ * @file
  * @brief The servo node's side of protocols/rcnode (node_srv_frame.h).
  *
  * SPDX-License-Identifier: MIT

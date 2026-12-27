@@ -1,5 +1,5 @@
 /**
- * @file prog_link.h
+ * @file
  * @brief The panel's side of the programming ports' page (0x33).
  *
  * The SERVO screen's tester drives one of two things: the standard servo

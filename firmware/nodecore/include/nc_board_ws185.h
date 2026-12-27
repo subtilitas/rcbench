@@ -1,5 +1,5 @@
 /**
- * @file nc_board_ws185.h
+ * @file
  * @brief Waveshare ESP32-S3-Touch-LCD-1.85 Rev2.1: an ESP32-S3R8 (8MB
  *        octal PSRAM in the package) with 16MB QSPI flash, a round
  *        ST77916 display of 360 x 360 pixels over QSPI, a CST816 touch

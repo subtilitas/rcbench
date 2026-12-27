@@ -1,5 +1,5 @@
 /**
- * @file panel_node_note.h
+ * @file
  * @brief What a servo node's port had before a run set it up, kept in the
  *        panel's flash (Non-Volatile Storage, NVS) until the port is back:
  *        a restart in between gives it back too (servo_node_prep.h).

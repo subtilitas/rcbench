@@ -1,5 +1,5 @@
 /**
- * @file node_srv_policy.h
+ * @file
  * @brief The servo node's safety decisions: the panel's keep-alive, STOP,
  *        the throttle's age, the IOmcu's silence, the switch to ARMED and
  *        whether the heartbeat on IO21 edges.  Pure C, under the host

@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_start.c
+ * @file
  * @brief LIMIT RUN and RUDDER AUTO on a servo node port with the node set
  *        up through the writes OUTPUTS makes, judged by its IOmcu's own
  *        rules, from the screen's START to the servo (node_run_rig.h).

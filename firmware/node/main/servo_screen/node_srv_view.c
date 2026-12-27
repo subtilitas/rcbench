@@ -1,5 +1,5 @@
 /**
- * @file node_srv_view.c
+ * @file
  * @brief The servo node's screen without hardware: model, traces, layout
  *        and texts (node_srv_view.h).
  *

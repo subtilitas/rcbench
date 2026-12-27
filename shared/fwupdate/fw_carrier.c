@@ -1,5 +1,5 @@
 /**
- * @file fw_carrier.c
+ * @file
  * @brief The generic image on the rbmod carrier: the rule (fw_carrier.h).
  *
  * SPDX-License-Identifier: MIT

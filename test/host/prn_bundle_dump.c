@@ -1,5 +1,5 @@
 /**
- * @file prn_bundle_dump.c
+ * @file
  * @brief prnb_read() of one file, for test/host/prn_bundle_parity.py.
  *
  * usage: prn_bundle_dump BUNDLE MAJOR MINOR PATCH

@@ -1,5 +1,5 @@
 /**
- * @file hitec_port.h
+ * @file
  * @brief Raw transactions of the Hitec servo wire on a programming port, and
  *        their link page (0x34).
  *

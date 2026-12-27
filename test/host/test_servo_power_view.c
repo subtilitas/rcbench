@@ -1,5 +1,5 @@
 /**
- * @file test_servo_power_view.c
+ * @file
  * @brief The plot of what feeds the servo (svs_power_view()), the same on
  *        every SERVO function screen: LIVE, SWEEP and RUDDER on the SET
  *        row, KST and HITEC under their READY rows, TEST under the caps

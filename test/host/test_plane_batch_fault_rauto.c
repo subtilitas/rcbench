@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_fault_rauto.c
+ * @file
  * @brief The faults of plane_batch_fault_rig.h in RUDDER AUTO's phases.
  *
  * The failures this is about: an output that stays on after a STOP or an

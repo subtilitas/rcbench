@@ -1,5 +1,5 @@
 /**
- * @file panel_cu_images.c
+ * @file
  * @brief The IOmcu images this panel build carries (panel_cu_images.h).
  *
  * SPDX-License-Identifier: MIT

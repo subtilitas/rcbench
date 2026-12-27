@@ -1,5 +1,5 @@
 /**
- * @file fw_slots.c
+ * @file
  * @brief The IOmcu's two update slots on the RP2350 boot ROM: see
  *        fw_slots.h.
  *

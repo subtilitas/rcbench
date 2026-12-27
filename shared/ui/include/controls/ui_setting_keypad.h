@@ -1,5 +1,5 @@
 /**
- * @file ui_setting_keypad.h
+ * @file
  * @brief The numeric keypad (ui_keypad.h) for a number of the settings
  *        schema: opened with the setting's label, unit, range and the
  *        decimals of its step, and its OK set through settings_set(), the

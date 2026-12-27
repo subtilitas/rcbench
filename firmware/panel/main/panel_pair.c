@@ -1,5 +1,5 @@
 /**
- * @file panel_pair.c
+ * @file
  * @brief The bench's one state across the local IOmcu and the servo node
  *        on the panel (panel_pair.h).
  *

@@ -1,5 +1,5 @@
 /**
- * @file panel_devupd.c
+ * @file
  * @brief The wireless devices' update on the panel (panel_devupd.h): the
  *        images of the release the panel runs, fetched by a row's hold
  *        (panel_devimg.h), the `blec` task's update client, and the

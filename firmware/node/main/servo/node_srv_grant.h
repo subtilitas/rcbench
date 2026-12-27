@@ -1,5 +1,5 @@
 /**
- * @file node_srv_grant.h
+ * @file
  * @brief The servo node's run grant: one 2s hold on the RUN card arms the
  *        node for one run of the panel, and the run's later ARMs (after
  *        each servo programmer session's SAFE) are taken without a card.

@@ -1,5 +1,5 @@
 /**
- * @file test_node_srv_tunq.c
+ * @file
  * @brief The page tunnel's glue on the servo node's `srv` task
  *        (firmware/node/main/servo_ble/node_srv_tunq.c) over the real tunnel, bindings
  *        and grant: a session's ON opens the node's RUN page before its frame

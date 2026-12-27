@@ -1,5 +1,5 @@
 /**
- * @file test_esc_stick_panel_list.c
+ * @file
  * @brief ESC STICK's profile list: what it offers for a voltage and a cap, the
  * search and its keys, and the header at the registry's most.
  *

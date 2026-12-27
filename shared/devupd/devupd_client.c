@@ -1,5 +1,5 @@
 /**
- * @file devupd_client.c
+ * @file
  * @brief The panel's Bluetooth LE client of a device update
  *        (devupd_client.h).
  *

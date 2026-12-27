@@ -1,5 +1,5 @@
 /**
- * @file la_get.c
+ * @file
  * @brief Fetching a logic analyser capture for the card. See la_get.h.
  *
  * SPDX-License-Identifier: MIT

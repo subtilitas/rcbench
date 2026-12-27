@@ -1,5 +1,5 @@
 /**
- * @file ew_text.c
+ * @file
  * @brief The text interface's lines and replies; see ew_text.h.
  *
  * SPDX-License-Identifier: MIT

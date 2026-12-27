@@ -1,5 +1,5 @@
 /**
- * @file test_supvan_job_ends.c
+ * @file
  * @brief protocols/supvan's job against the simulated printer (sv_sim.h)
  *        where it ends early: each of the 7 error flags before START and
  *        during step 11; no answer at each step; a write refused and a

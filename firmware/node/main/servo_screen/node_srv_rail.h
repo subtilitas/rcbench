@@ -1,5 +1,5 @@
 /**
- * @file node_srv_rail.h
+ * @file
  * @brief The servo rail as the node's screen shows it: its state from the
  *        POWER page, why it is off or failed, and the words for a refused
  *        ON.  Pure C, under the host suite (test_node_srv_power).

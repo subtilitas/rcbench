@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_expert.c
+ * @file
  * @brief KST EXPERT MODE: what the KST and Chaservo programmer hides with
  * the mode OFF, the SERVO > SETTINGS > DUT row that switches it, and the
  * pages that name a hidden value an unwritten edit or a restore changes.

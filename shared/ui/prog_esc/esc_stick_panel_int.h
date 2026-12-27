@@ -1,5 +1,5 @@
 /**
- * @file esc_stick_panel_int.h
+ * @file
  * @brief The seam between the files of ESC STICK's pages.
  *
  * The private seam between the files of ESC STICK's pages:

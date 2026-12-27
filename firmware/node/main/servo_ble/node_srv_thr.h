@@ -1,5 +1,5 @@
 /**
- * @file node_srv_thr.h
+ * @file
  * @brief The servo node's judgement of a central's THROTTLE
  *        (RCNODE_OP_SRV_THR, rcnode_sub.h).  Pure C, under the host suite
  *        (test_node_srv_thr); node_srv_subq.c is its glue on `srv`.

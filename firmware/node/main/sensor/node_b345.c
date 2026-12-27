@@ -1,5 +1,5 @@
 /**
- * @file node_b345.c
+ * @file
  * @brief The balance role on an ADXL345 breakout: no index, one axis over
  *        SPI, shared/vibe's digital path (vibe_dig.h), an
  *        RCNODE_T_BAL_REPORT every RCNODE_BAL_MS on STREAM with

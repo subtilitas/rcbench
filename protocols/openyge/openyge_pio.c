@@ -1,5 +1,5 @@
 /**
- * @file openyge_pio.c
+ * @file
  * @brief The arithmetic of the PIO (programmable input/output) pin driver of
  *        programming for YGE ESCs; see openyge_pio.h.
  *

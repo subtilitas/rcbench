@@ -1,5 +1,5 @@
 /**
- * @file servo_screen_link.c
+ * @file
  * @brief What the panel tells the SERVO screen and takes from it.
  *
  * What the panel tells the SERVO screen and takes from it: the bench's

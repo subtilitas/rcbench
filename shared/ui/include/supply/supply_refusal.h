@@ -1,5 +1,5 @@
 /**
- * @file supply_refusal.h
+ * @file
  * @brief The words for a supply's ON that did not take, one choice for the
  *        control task, the steps of SERVO and the supplies' own holds.
  *

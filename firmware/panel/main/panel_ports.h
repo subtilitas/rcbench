@@ -1,5 +1,5 @@
 /**
- * @file panel_ports.h
+ * @file
  * @brief panel_ports.c: the PROG ports and the rbmod carrier's version, for
  *        the screens.
  *

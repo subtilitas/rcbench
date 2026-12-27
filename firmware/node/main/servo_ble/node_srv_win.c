@@ -1,5 +1,5 @@
 /**
- * @file node_srv_win.c
+ * @file
  * @brief The servo node's channel stream and the central's channel
  *        operations (node_srv_win.h).
  *

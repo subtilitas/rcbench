@@ -1,5 +1,5 @@
 /**
- * @file main.c
+ * @file
  * @brief The panel application: app_main, the console report and the
  *        main loop's hardware glue.
  *

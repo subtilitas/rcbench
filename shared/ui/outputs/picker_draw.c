@@ -1,5 +1,5 @@
 /**
- * @file picker_draw.c
+ * @file
  * @brief OUTPUTS' board view's drawing: the board, its buttons and marks, the
  *        head with the protocol list's face, the PINS and IN USE tables, the
  *        PROG PORT entry's rows, LAST WRITE, UNBIND ALL PINS and the open

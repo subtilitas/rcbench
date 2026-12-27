@@ -1,5 +1,5 @@
 /**
- * @file test_plane_bench_pulse.c
+ * @file
  * @brief A batch on the bench's own programming port down to the pin: the
  *        PLANE screen over the panel's link and the IOmcu's renderer
  *        (bench_port_glue.h), on the simulated plane.

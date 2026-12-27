@@ -1,5 +1,5 @@
 /**
- * @file ncore_led.c
+ * @file
  * @brief A node board's status LED (ncore_led.h).
  *
  * SPDX-License-Identifier: MIT

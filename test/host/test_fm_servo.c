@@ -1,5 +1,5 @@
 /**
- * @file test_fm_servo.c
+ * @file
  * @brief FILES' rules for the labelled servos' folders (fm_rules.h):
  *        `Servos` and every id folder in it SERVO, with no RENAME, MOVE or
  *        DELETE; a folder that is no id, and every file inside, FREE; the

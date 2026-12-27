@@ -1,5 +1,5 @@
 /**
- * @file test_tps55285_i2c.c
+ * @file
  * @brief The I2C event adapter of the TPS55285 target model
  *        (protocols/tps55285/tps55285_i2c.c).
  *

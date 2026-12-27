@@ -1,5 +1,5 @@
 /**
- * @file openyge_file.c
+ * @file
  * @brief The parameter table of an OpenYGE ESC as a text file: the checksum,
  *        the text written, the text read and the load against the table read
  *        last; see openyge_file.h.

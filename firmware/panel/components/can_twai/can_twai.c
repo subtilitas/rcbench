@@ -1,5 +1,5 @@
 /**
- * @file can_twai.c
+ * @file
  * @brief The panel's TWAI controller on the link: start, stop, send and
  *        receive.
  *

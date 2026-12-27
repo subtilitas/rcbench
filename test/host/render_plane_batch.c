@@ -1,5 +1,5 @@
 /**
- * @file render_plane_batch.c
+ * @file
  * @brief The steps of PLANE's batch for tools/render_ui.py
  *        (render_plane_int.h).
  *

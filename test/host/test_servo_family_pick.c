@@ -1,5 +1,5 @@
 /**
- * @file test_servo_family_pick.c
+ * @file
  * @brief The programmer each run writes with (servo_pick.c): LIMIT RUN's
  *        and RUDDER AUTO's SERVO, picked on the READY card's SERVO row
  *        from the choice list over the left column, each screen's own and

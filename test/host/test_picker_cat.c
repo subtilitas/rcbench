@@ -1,5 +1,5 @@
 /**
- * @file test_picker_cat.c
+ * @file
  * @brief The cat on OUTPUTS' board view: it covers nothing the screen draws or takes a
  *        press on, in every state the screen shows; a tap on it does
  *        nothing; the pick is random among the poses that fit and made once

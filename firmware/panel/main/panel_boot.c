@@ -1,5 +1,5 @@
 /**
- * @file panel_boot.c
+ * @file
  * @brief The panel's start-up: the board, the settings, the display,
  *        touch, the card, the link and the IOmcu, each reported to the
  *        splash as it happens.

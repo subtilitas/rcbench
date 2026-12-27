@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_test.c
+ * @file
  * @brief servo_run.h with TEST on the bench's own outputs, called without a
  *        SERVO screen (servo_bench_rig.h, servo_run_rig.h).
  *

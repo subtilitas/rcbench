@@ -1,5 +1,5 @@
 /**
- * @file outputs_screen_int.h
+ * @file
  * @brief What the OUTPUTS screen (outputs_screen.c) and its PROG PORT entry
  *        (outputs_port_entry.c, outputs_port.c) share: the left column's
  *        layout, the faces they draw in and the entry's hooks.

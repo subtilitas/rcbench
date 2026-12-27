@@ -1,5 +1,5 @@
 /**
- * @file srvn_test_sim.h
+ * @file
  * @brief A model of the servo node for SERVO NODE > TEST's suites
  *        (test_srvn_test.c, test_srvn_test_tab.c): it takes the run's
  *        requests and commands and answers with the node's state, rail and

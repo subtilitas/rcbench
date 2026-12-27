@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_leave.c
+ * @file
  * @brief The programmer overlay's current limit, the supply it asks for, and the
  * port it gives back: connect, the wait before PWM and what a leave, a STOP
  * and a lost link leave behind.

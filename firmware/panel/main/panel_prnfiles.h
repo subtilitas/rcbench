@@ -1,5 +1,5 @@
 /**
- * @file panel_prnfiles.h
+ * @file
  * @brief The label printer files on the panel: the card folder
  *        BENCH/PRINTER/CONF read into the index (prn_index.h) at start and
  *        on RESCAN FILES, the file that drives the bound printer parsed

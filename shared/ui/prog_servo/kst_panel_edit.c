@@ -1,5 +1,5 @@
 /**
- * @file kst_panel_edit.c
+ * @file
  * @brief The editors of the programmer's overlay.
  *
  * The editors of the programmer's overlay for KST and Chaservo servos: what

@@ -1,5 +1,5 @@
 /**
- * @file test_keypad_rows_supply.c
+ * @file
  * @brief SUPPLY's keypads held to keypad_rows_rig.h's four rules: the two
  *        set points on LIVE and every number row of the SETTINGS list.  A tap opens
  *        the keypad with the row's title, unit, range and digits; a value

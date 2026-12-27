@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_center.c
+ * @file
  * @brief servo_run.h's CENTER on the bench's own port, and the warning of a
  *        TEST with ANGLE SOURCE NODE (servo_run_bench_rig.h).
  *

@@ -1,5 +1,5 @@
 /**
- * @file upd_wiz_view.c
+ * @file
  * @brief UPDATES' steps: the list, the card's controls and their presses.
  *        See upd_wiz_view.h; the card's texts are upd_wiz_card.c.
  *

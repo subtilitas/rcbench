@@ -1,5 +1,5 @@
 /**
- * @file test_nav_tiles.c
+ * @file
  * @brief The shell's navigation: the SETUP tiles, WiFi and its opener, the home tag
  * climbing one level from every screen, the home grid with its texts in both
  * languages, and every screen's title.

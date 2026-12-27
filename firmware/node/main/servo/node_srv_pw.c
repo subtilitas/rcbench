@@ -1,5 +1,5 @@
 /**
- * @file node_srv_pw.c
+ * @file
  * @brief The screen's switch of the rail and the ports (node_srv_pw.h).
  *
  * SPDX-License-Identifier: MIT

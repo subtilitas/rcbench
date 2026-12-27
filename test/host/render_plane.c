@@ -1,5 +1,5 @@
 /**
- * @file render_plane.c
+ * @file
  * @brief PLANE's views for tools/render_ui.py (render_plane.h).
  *
  * The card is in memory (plane_card_rig.h): the glider DISCUS 3m on the

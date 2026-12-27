@@ -1,5 +1,5 @@
 /**
- * @file console_tunnel.h
+ * @file
  * @brief The IOmcu's end of the CONSOLE page (link_pages_console.h): command
  *        lines off the link into the bench console, the console's output onto
  *        the link.

@@ -1,5 +1,5 @@
 /**
- * @file picker_screen.c
+ * @file
  * @brief OUTPUTS' board view, its state, touch handling and interface: the
  *        board, with a button on every pin an output may have.  See
  *        picker_screen.h.

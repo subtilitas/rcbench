@@ -1,5 +1,5 @@
 /**
- * @file test_wa_api.c
+ * @file
  * @brief The Wi-Fi page's file API (wa_api.h) over a card in memory
  *        (fm_fake.h): every reason with its word, status and texts; the
  *        status answer; a folder's pages at 0, 1, 47, 48, 49 and 999

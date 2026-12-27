@@ -1,5 +1,5 @@
 /**
- * @file yge_port.h
+ * @file
  * @brief Programming for YGE ESCs (electronic speed controllers) on a
  *        programming port: takes the port's pin, switches the supply and runs
  *        one protocols/openyge session behind the YGE_PROG and YGE_DATA pages.

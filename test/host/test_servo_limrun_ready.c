@@ -1,5 +1,5 @@
 /**
- * @file test_servo_limrun_ready.c
+ * @file
  * @brief LIMIT RUN's READY card (servo_ready.c, servo_limit_ready.c) and
  *        its list (servo_lists.c): every text of the start gate belongs to
  *        exactly one row, in both languages; on each bench state the

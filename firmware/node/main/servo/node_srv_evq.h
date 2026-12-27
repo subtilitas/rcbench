@@ -1,5 +1,5 @@
 /**
- * @file node_srv_evq.h
+ * @file
  * @brief The panel's operations on their way to the `srv` task's pump
  *        (node_srv_link.c): node_srv_post_*() of node_srv.h queue them,
  *        the pump takes them.  Internal to the servo role.

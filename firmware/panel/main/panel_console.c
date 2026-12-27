@@ -1,5 +1,5 @@
 /**
- * @file panel_console.c
+ * @file
  * @brief The RCBENCH_PANEL_CONSOLE build; see panel_console.h.
  *
  * The characters come from both serial ways the board has, UART0 and

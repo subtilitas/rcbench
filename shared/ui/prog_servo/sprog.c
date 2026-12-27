@@ -1,5 +1,5 @@
 /**
- * @file sprog.c
+ * @file
  * @brief The state of the servo programmers' frame: the tabs, the view's
  *        cells, the presses, the row holds and their due, the step keys'
  *        repeat, the keypad, the keyboard and the list.  See sprog.h.

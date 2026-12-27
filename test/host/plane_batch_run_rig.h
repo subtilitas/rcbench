@@ -1,5 +1,5 @@
 /**
- * @file plane_batch_run_rig.h
+ * @file
  * @brief A plane on the rbmod carrier for the suites of a whole batch: a
  *        servo behind each position with its own horn, linkage and register
  *        values, up to four of them plugged in at PROG PORT 1 to 4, one angle

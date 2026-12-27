@@ -1,5 +1,5 @@
 /**
- * @file band_rig.h
+ * @file
  * @brief The alert band for suites that drive a screen or a session without
  *        the router: a refusal's notice shows only on a screen with the band
  *        (ui_action_refused()).

@@ -1,5 +1,5 @@
 /**
- * @file test_servo_rauto_panel.c
+ * @file
  * @brief RUDDER AUTO's box: RUDDER AUTO's screen shows it in place of
  *        LENGTH, the drive buttons and the state lines, RUDDER's shows
  *        those; the box's places, ARM + START in the footer's middle

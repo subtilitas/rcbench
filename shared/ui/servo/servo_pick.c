@@ -1,5 +1,5 @@
 /**
- * @file servo_pick.c
+ * @file
  * @brief The programmer a run writes with, chosen on the screen that runs
  *        it: LIMIT RUN's and RUDDER AUTO's SERVO, KST/CHASERVO, HITEC D
  *        SERIES or HITEC CLASSIC.

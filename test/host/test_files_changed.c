@@ -1,5 +1,5 @@
 /**
- * @file test_files_changed.c
+ * @file
  * @brief The editor's SAVE against a file changed on the card since it was
  *        read: the CRC-32 (cyclic redundancy check) the LOAD and each SAVE
  *        take, the compare before a byte is written, the question CANCEL,

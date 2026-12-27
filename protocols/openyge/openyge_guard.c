@@ -1,5 +1,5 @@
 /**
- * @file openyge_guard.c
+ * @file
  * @brief The gate before the driver: the allow-list of frame types, the
  *        read-only rules, and every written index and value against the map.
  *

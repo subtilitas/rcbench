@@ -1,5 +1,5 @@
 /**
- * @file node_srv_card_ev.c
+ * @file
  * @brief The panel's operations into the ARM card and the run's grant
  *        (node_srv_card_ev.h).
  *

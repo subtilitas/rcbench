@@ -1,5 +1,5 @@
 /**
- * @file rpbb_map.c
+ * @file
  * @brief Register image to physical targets (rpbb_map.h).
  *
  * SPDX-License-Identifier: MIT

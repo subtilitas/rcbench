@@ -1,5 +1,5 @@
 /**
- * @file render_shot.c
+ * @file
  * @brief The screenshot popup's views for render_screen.c: the popup, a save
  *        under way and a failed save, over the menu.
  *

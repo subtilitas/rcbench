@@ -1,5 +1,5 @@
 /**
- * @file test_esc_stick_panel.c
+ * @file
  * @brief ESC STICK, the session MOTOR & ESC > PROGRAM opens: that a run starts
  * only from the warning held for its two seconds, that it is refused
  * rather than adjusted when the supply cannot give what it needs, and that

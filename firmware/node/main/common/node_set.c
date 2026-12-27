@@ -1,5 +1,5 @@
 /**
- * @file node_set.c
+ * @file
  * @brief The node's own settings on the node (node_store.h over NVS): the
  *        name, the INA228's address setting, the shunt and its agreed
  *        value, the range choice, the last panel's language; the writes from the panel and

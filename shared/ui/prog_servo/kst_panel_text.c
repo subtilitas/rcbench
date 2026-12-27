@@ -1,5 +1,5 @@
 /**
- * @file kst_panel_text.c
+ * @file
  * @brief The texts of the programmer's overlay.
  *
  * The texts of the programmer's overlay for KST and Chaservo servos: the

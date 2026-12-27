@@ -1,5 +1,5 @@
 /**
- * @file touch.c
+ * @file
  * @brief The GT911 polling task: reads contacts, maps them into the
  *        panel's coordinates, crops them to the UI's area and publishes
  *        snapshots and events.

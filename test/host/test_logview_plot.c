@@ -1,5 +1,5 @@
 /**
- * @file test_logview_plot.c
+ * @file
  * @brief Host unit tests for the log viewer's plot view.
  *
  * Tested is what the plot draws (the columns, the cursor and the range), what

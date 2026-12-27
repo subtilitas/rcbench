@@ -1,5 +1,5 @@
 /**
- * @file node_srv_draw.c
+ * @file
  * @brief The servo node's screen drawn onto a gfx canvas (node_srv_draw.h).
  *
  * SPDX-License-Identifier: MIT

@@ -1,5 +1,5 @@
 /**
- * @file mcp4728.c
+ * @file
  * @brief MCP4728 command bytes, read-back parsing and code conversion
  *        (mcp4728.h).
  *

@@ -1,5 +1,5 @@
 /**
- * @file node_ble_far.c
+ * @file
  * @brief See node_ble_far.h.
  *
  * SPDX-License-Identifier: MIT

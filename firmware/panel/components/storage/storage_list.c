@@ -1,5 +1,5 @@
 /**
- * @file storage_list.c
+ * @file
  * @brief Listing the mounted card: storage_walk(), storage_walk_counted(),
  *        storage_stat(), storage_dir_open() and its reads, and
  *        storage_path().

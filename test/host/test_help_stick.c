@@ -1,5 +1,5 @@
 /**
- * @file test_help_stick.c
+ * @file
  * @brief ESC STICK's screen guide: two pages on the makers and on a maker's
  * models, two on a profile, the OPTIONS list's two over it, none over the
  * keyboard, the RUN warning, the manual steps, a run or its result; every

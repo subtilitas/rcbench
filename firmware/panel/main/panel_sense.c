@@ -1,5 +1,5 @@
 /**
- * @file panel_sense.c
+ * @file
  * @brief The current monitors' set-up on its way to the IOmcu: SETUP
  *        SENSORS' INA228, bus, encoder and INA3221 rows, published by the settings observer on app_main and
  *        taken by the control task; and the SENSE_MAP page's service there

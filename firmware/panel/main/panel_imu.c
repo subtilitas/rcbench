@@ -1,5 +1,5 @@
 /**
- * @file panel_imu.c
+ * @file
  * @brief The Bluetooth IMU on the panel (panel_imu.h): the client of the
  *        `blec` task (panel_blec.h) that runs imu_ctl.h over Bluetooth LE
  *        (panel_ble.h), and the frame task's glue.

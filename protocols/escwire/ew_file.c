@@ -1,5 +1,5 @@
 /**
- * @file ew_file.c
+ * @file
  * @brief The settings of an ESC as a text file: the checksum, a capture and the
  *        text written; see ew_file.h.
  *

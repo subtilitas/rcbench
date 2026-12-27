@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_limrun.c
+ * @file
  * @brief LIMIT RUN as a servo node port runs it (servo_node_runs.c): each
  *        switch of the bench waits SNR_BENCH_MS (12000ms) for the node's
  *        card, and the meter's silence is the node stream's 300ms, both at

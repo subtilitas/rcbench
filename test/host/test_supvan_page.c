@@ -1,5 +1,5 @@
 /**
- * @file test_supvan_page.c
+ * @file
  * @brief protocols/supvan's pages: the 40 x 30mm label's 224 columns as 3
  *        print buffers of 84, 84 and 56 columns, byte for byte against
  *        test/host/fixtures/supvan/label-bufs.bin, with the page flags on

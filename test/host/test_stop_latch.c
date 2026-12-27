@@ -1,5 +1,5 @@
 /**
- * @file test_stop_latch.c
+ * @file
  * @brief The panel's STOP as an emergency stop: one touch latches it, a hold
  * of 2s on one unbroken contact asks for the reset, and the reset machine
  * walks LATCHED, HOLD_DONE, ASKING, CONFIRMED, RESUMED, CLEAR_WRITTEN and

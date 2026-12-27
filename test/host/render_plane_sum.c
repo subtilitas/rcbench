@@ -1,5 +1,5 @@
 /**
- * @file render_plane_sum.c
+ * @file
  * @brief SUMMARY of a batch for tools/render_ui.py (render_plane_int.h): the
  *        END of each kind of run posed with its rows, and a batch read off
  *        the card.

@@ -1,5 +1,5 @@
 /**
- * @file panel_ble_sec.h
+ * @file
  * @brief The panel's security manager on NimBLE: the bond with the servo
  *        node.  LE Secure Connections only, bonding, MITM, IO capability
  *        DisplayYesNo (Numeric Comparison with the node), the keys in

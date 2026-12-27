@@ -1,5 +1,5 @@
 /**
- * @file outputs_grid_int.h
+ * @file
  * @brief What the grid view's two halves share: outputs_screen.c (state,
  *        geometry, touch) and outputs_grid_draw.c (reasons, cells, drawing).
  *        Private to those two files.

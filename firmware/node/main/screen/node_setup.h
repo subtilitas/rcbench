@@ -1,5 +1,5 @@
 /**
- * @file node_setup.h
+ * @file
  * @brief The display node's boot splash and its own SETUP without
  *        hardware: the screens, their taps, the timers and the edits.
  *        Pure C, under the host suite (test_node_setup); drawn by

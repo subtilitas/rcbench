@@ -1,5 +1,5 @@
 /**
- * @file kst_port.h
+ * @file
  * @brief The KST programming protocol on a programming port, and its link page
  *        (0x32).
  *

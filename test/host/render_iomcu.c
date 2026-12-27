@@ -1,5 +1,5 @@
 /**
- * @file render_iomcu.c
+ * @file
  * @brief IOMCU's views for tools/render_ui.py (render_iomcu.h).
  *
  * iomcu: the normal image on the rbmod carrier, both images carried, the

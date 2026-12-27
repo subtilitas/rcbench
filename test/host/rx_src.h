@@ -1,5 +1,5 @@
 /**
- * @file rx_src.h
+ * @file
  * @brief A receiver in front of rx_link_rig.h's rig: CRSF or SUMD frames at a
  *        period, each with other channel values, and CRSF's link reports.
  *

@@ -1,5 +1,5 @@
 /**
- * @file test_motor_layout.c
+ * @file
  * @brief MOTOR & ESC at the 1024 x 600 sizes: DISARM is the footer's middle
  *        slot, a finger tall, acts where it is drawn and lies above the
  *        alert band, apart from the other controls; the cards end 8px over

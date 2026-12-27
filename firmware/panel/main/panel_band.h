@@ -1,5 +1,5 @@
 /**
- * @file panel_band.h
+ * @file
  * @brief The supply outputs the status band shows (band_supply.h): stepped
  *        by the tasks that own the links, read by the frame task.
  *

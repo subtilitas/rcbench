@@ -1,5 +1,5 @@
 /**
- * @file test_files_layout.c
+ * @file
  * @brief FILES' layout and its edges: nothing that acts under the alert
  *        band in any view, every label in its button in both languages,
  *        the sizes and times as the rows and INFO write them, the name

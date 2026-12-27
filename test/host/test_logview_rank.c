@@ -1,5 +1,5 @@
 /**
- * @file test_logview_rank.c
+ * @file
  * @brief Host unit tests for the order of a card's runs in the log viewer.
  *
  * Tested is which run outranks which, how the list is cut and what it says

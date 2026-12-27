@@ -1,5 +1,5 @@
 /**
- * @file link_pages_power.h
+ * @file
  * @brief The POWER page (0x43, protocol 4.41): the servo rail's master
  *        switch and the 9 port switches of the servo node's IOmcu
  *        (board 3).

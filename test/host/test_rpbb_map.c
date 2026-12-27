@@ -1,5 +1,5 @@
 /**
- * @file test_rpbb_map.c
+ * @file
  * @brief The TPS55285 register image as rpbb targets
  *        (firmware/rpbb/core/rpbb_map.c).
  *

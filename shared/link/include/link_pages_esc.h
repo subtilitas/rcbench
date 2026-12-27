@@ -1,5 +1,5 @@
 /**
- * @file link_pages_esc.h
+ * @file
  * @brief The ESC_WIRE and ESC_DATA pages (0x3A, 0x3B, since 4.34): the settings
  *        of an ESC (electronic speed controller) over its signal wire.
  *

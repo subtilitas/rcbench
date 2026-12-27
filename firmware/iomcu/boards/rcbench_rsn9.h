@@ -1,5 +1,5 @@
 /**
- * @file rcbench_rsn9.h
+ * @file
  * @brief pico-sdk board header of the servo node(9x) (IOMCU_BOARD=rsn9).
  *
  * An RP2354B: the RP2350B die with a 2MB Winbond W25Q16JV flash in the

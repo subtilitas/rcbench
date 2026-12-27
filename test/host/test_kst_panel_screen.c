@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_screen.c
+ * @file
  * @brief The programmer overlay on the SERVO screen: the pulse while the port is
  * held, the settings that cannot move, the supply and the ARM hold.
  *

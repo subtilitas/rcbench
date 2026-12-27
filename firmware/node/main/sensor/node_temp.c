@@ -1,5 +1,5 @@
 /**
- * @file node_temp.c
+ * @file
  * @brief The display node's 8 TMP1075 sensors (node_temp.h).
  *
  * The tile order (decision D9).  The order of the tiles follows the rpn2

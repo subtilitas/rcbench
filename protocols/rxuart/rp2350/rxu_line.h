@@ -1,5 +1,5 @@
 /**
- * @file rxu_line.h
+ * @file
  * @brief The receiver line on one RP2350 pin: one PIO (programmable
  *        input/output) state machine (rxu_line.pio) that receives bytes, or
  *        on the edge bus the edges of the pin, and two chained DMA (direct

@@ -1,5 +1,5 @@
 /**
- * @file node_srv_ask.c
+ * @file
  * @brief The servo node's ARM request and its 2s hold on the node's
  *        screen (node_srv_ask.h).
  *

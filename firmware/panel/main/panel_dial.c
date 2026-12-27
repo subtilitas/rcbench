@@ -1,5 +1,5 @@
 /**
- * @file panel_dial.c
+ * @file
  * @brief The M5Stack Dial on the panel (panel_dial.h): the client of the
  *        `blec` task that runs dial_ctl.h over Bluetooth LE, and the frame
  *        and control tasks' glue.

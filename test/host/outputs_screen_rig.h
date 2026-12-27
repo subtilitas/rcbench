@@ -1,5 +1,5 @@
 /**
- * @file outputs_screen_rig.h
+ * @file
  * @brief The outputs screen's cases as test_outputs_screen.c and
  * test_outputs_screen_*.c share them.
  *

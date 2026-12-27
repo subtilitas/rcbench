@@ -1,5 +1,5 @@
 /**
- * @file servo_run_bench_rig.h
+ * @file
  * @brief A caller of servo_run.h on the bench's own port: the modelled KST
  *        servo of servo_rauto_kst_rig.h, a configuration for each run, the
  *        caller's hold, and the person's values photographed before it and

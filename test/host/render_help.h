@@ -1,5 +1,5 @@
 /**
- * @file render_help.h
+ * @file
  * @brief The screen guide's views for render_screen.c: the guide opened by
  *        a tap on the band's "?" and turned to a page, and the band's
  *        widest row of chips.

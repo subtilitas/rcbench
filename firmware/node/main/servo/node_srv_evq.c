@@ -1,5 +1,5 @@
 /**
- * @file node_srv_evq.c
+ * @file
  * @brief The panel's operations on their way to the `srv` task's pump
  *        (node_srv_evq.h).
  *

@@ -1,5 +1,5 @@
 /**
- * @file render_yge.c
+ * @file
  * @brief The views of programming for YGE ESCs for render_screen.c
  *        (render_yge.h).
  *

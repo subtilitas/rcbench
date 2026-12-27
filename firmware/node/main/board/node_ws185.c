@@ -1,5 +1,5 @@
 /**
- * @file node_ws185.c
+ * @file
  * @brief The Waveshare ESP32-S3-Touch-LCD-1.85's bring-up (node.h): the
  *        power latch, the TCA9554 expander and the resets it drives, the
  *        ST77916 display with its backlight, and the boot face with the

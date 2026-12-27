@@ -1,5 +1,5 @@
 /**
- * @file test_upd_prn.c
+ * @file
  * @brief The PRINTER FILES row on UPDATES' devices' page (upd_prn.c): the
  *        hold at 1,999ms and at 2,000ms, once; its hint after a short
  *        press; grey while a fetch runs or another update is on its way,

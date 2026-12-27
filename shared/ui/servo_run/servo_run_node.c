@@ -1,5 +1,5 @@
 /**
- * @file servo_run_node.c
+ * @file
  * @brief A configuration's servo node port set up before its run and given
  *        back after it (servo_node_prep.h), for servo_run.c: what the
  *        preparation sees and asks, its words, and its ends as codes.

@@ -1,5 +1,5 @@
 /**
- * @file prn_bundle.c
+ * @file
  * @brief The printer files' bundle of a release, read strictly
  *        (prn_bundle.h).
  *

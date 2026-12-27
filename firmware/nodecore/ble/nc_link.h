@@ -1,5 +1,5 @@
 /**
- * @file nc_link.h
+ * @file
  * @brief The node's one link: the first central keeps it, a second one is
  *        turned away with a reason it can show.  Pure C, under the host suite
  *        (test_nc_link); nc_ble.c runs it on NimBLE's connection events.

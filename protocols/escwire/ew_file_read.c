@@ -1,5 +1,5 @@
 /**
- * @file ew_file_read.c
+ * @file
  * @brief The settings of an ESC as a text file: a text read; see ew_file.h.
  *
  * SPDX-License-Identifier: MIT

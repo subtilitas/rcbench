@@ -1,5 +1,5 @@
 /**
- * @file fw_boot.h
+ * @file
  * @brief The first start after an update: keep the new build, or go back.
  *
  * The bootloader is built with rollback: a build's first start is a trial

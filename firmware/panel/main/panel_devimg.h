@@ -1,5 +1,5 @@
 /**
- * @file panel_devimg.h
+ * @file
  * @brief The images of the C6 radio, the M5Stack Dial, the power node, the
  *        balance node and the display node, fetched when an update's hold
  *        asks for one: from GitHub over the panel's own download path, or

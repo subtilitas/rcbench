@@ -1,5 +1,5 @@
 /**
- * @file servo_sweep_csv.h
+ * @file
  * @brief SERVO runs as the logger writes them (log_writer_servo_row()),
  *        swept by the bench's own curve (servo_sweep.h) on servo_sim's
  *        servo: the pulse the sweep commands, the current servo_sim

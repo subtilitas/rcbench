@@ -1,5 +1,5 @@
 /**
- * @file test_files_screen.c
+ * @file
  * @brief FILES' panes over a card in memory: where they start, their order
  *        and counts, the taps that select, switch and open, UP, PREV and
  *        NEXT, the scroll by drag and by the bar, the card gone, swapped or

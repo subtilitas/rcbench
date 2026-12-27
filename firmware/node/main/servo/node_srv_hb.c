@@ -1,5 +1,5 @@
 /**
- * @file node_srv_hb.c
+ * @file
  * @brief The servo node's two safety pins: HEARTBEAT on IO21 to the
  *        Core2350B's GPIO3 and the master switch's monostable, and RUN's
  *        MOSFET on IO14.

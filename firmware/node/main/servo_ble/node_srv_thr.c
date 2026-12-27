@@ -1,5 +1,5 @@
 /**
- * @file node_srv_thr.c
+ * @file
  * @brief The servo node's judgement of a central's THROTTLE
  *        (node_srv_thr.h).
  *

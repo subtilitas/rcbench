@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_target.c
+ * @file
  * @brief The servo node's ports S1 to S9 in SERVO's PORT list and as the
  *        stored target (servo_node_target.h): listed while SERVO NODE is
  *        ON, picked only from a linked board 4 node, refused under the

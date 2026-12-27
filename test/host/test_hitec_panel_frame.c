@@ -1,5 +1,5 @@
 /**
- * @file test_hitec_panel_frame.c
+ * @file
  * @brief HITEC's screen around its session (servo_prog_ready.c): no CLOSE,
  *        the home tag closes the session; the READY card names PORT, the
  *        supply CONNECT switches and the servo read, and follows SERIES

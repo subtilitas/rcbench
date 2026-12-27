@@ -1,5 +1,5 @@
 /**
- * @file panel_esc_card.h
+ * @file
  * @brief panel_esc_card.c: the card requests of the ESC wire programmer and of
  *        programming for YGE ESCs.
  *

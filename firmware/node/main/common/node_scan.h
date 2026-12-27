@@ -1,5 +1,5 @@
 /**
- * @file node_scan.h
+ * @file
  * @brief The node SETUP's I2C (Inter-Integrated Circuit) SCAN: every 7-bit
  *        address of 0x08 to 0x77 asked once, the INA228s and TMP1075s among
  *        them marked.

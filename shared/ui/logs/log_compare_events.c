@@ -1,5 +1,5 @@
 /**
- * @file log_compare_events.c
+ * @file
  * @brief LOGS' comparison of up to 4 files: the COMPARE panel and its
  *        choice list of files, and the touches on the panel, the chips,
  *        the plot and QUANTITY.  See log_compare_int.h.

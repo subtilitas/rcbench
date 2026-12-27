@@ -1,5 +1,5 @@
 /**
- * @file test_sense_limit_link.c
+ * @file
  * @brief The panel's half of SENSE_LIMIT (sense_limit_link.h) against the
  *        IOmcu's page code (sense_limit.c).
  *

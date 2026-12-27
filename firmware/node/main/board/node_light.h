@@ -1,5 +1,5 @@
 /**
- * @file node_light.h
+ * @file
  * @brief The display node's LED strip light without hardware: the inputs
  *        a strip frame takes from the graph model and the temperature
  *        tiles, and the top bar's LIGHT chip.  Pure C, under the host

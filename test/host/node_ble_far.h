@@ -1,5 +1,5 @@
 /**
- * @file node_ble_far.h
+ * @file
  * @brief The panel's Bluetooth side and the servo node behind it, as one
  *        object of its own: the node controller (srv_node.h), the SERVO
  *        screen's session (servo_node_link.h) and a scripted node that takes

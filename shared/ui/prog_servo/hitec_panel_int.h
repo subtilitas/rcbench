@@ -1,5 +1,5 @@
 /**
- * @file hitec_panel_int.h
+ * @file
  * @brief The seam between the files of the Hitec programmer's overlay.
  *
  * The servo frame (sprog.h) lays out, draws and presses it all: the tab,

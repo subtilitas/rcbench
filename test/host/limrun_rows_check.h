@@ -1,5 +1,5 @@
 /**
- * @file limrun_rows_check.h
+ * @file
  * @brief LIMITnnn.CSV against the run that wrote it, for
  *        test_servo_limrun_rows.c and test_servo_limrun_hitec.c: the file read
  *        back with LOGS' reader (log_csv.h) and the rows' shape checked

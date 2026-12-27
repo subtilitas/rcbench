@@ -1,5 +1,5 @@
 /**
- * @file ncore_latch.h
+ * @file
  * @brief The power of a node board with a latch (the Waveshare
  *        ESP32-S3-Touch-LCD-1.85): the PWR key's gestures, the backlight's
  *        dimming, the auto off, the low-cell cutoff and what switching off

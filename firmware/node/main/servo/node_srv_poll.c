@@ -1,5 +1,5 @@
 /**
- * @file node_srv_poll.c
+ * @file
  * @brief The servo node's poll of the Core2350B (node_srv_poll.h).
  *
  * SPDX-License-Identifier: MIT

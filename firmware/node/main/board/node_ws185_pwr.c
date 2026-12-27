@@ -1,5 +1,5 @@
 /**
- * @file node_ws185_pwr.c
+ * @file
  * @brief The touch-face boards' power in both roles (node.h): the key,
  *        the backlight's dimming, AUTO OFF, the low-cell cutoff and the
  *        off.  The decisions are shared/ncore's (ncore_latch.h); this file

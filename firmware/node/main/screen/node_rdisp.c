@@ -1,5 +1,5 @@
 /**
- * @file node_rdisp.c
+ * @file
  * @brief The touch-face boards' screen and touch: the `disp` task that
  *        reads the touch controller, takes the values and the run's
  *        totals (node_vals.h), and draws the screen the

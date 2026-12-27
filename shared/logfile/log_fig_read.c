@@ -1,5 +1,5 @@
 /**
- * @file log_fig_read.c
+ * @file
  * @brief A file's rows for the figures (log_fig.h): the columns found by
  *        name, one walk over the rows, each row's trace and direction, and
  *        the matched range of several runs.

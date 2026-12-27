@@ -1,5 +1,5 @@
 /**
- * @file node_policy.c
+ * @file
  * @brief The node's battery and sleep decisions (node_policy.h): the node
  *        core's policy (ncore_policy.c) with the C6's values.
  *

@@ -1,5 +1,5 @@
 /**
- * @file test_help_outputs.c
+ * @file
  * @brief OUTPUTS' screen guide: the board view's two pages on a protocol
  * and on a PROG PORT entry, the grid view's one on a board without a
  * drawing and on the rbmod carrier, none over an open list; every page

@@ -1,5 +1,5 @@
 /**
- * @file wireless_pane.h
+ * @file
  * @brief SETUP > WIRELESS' split pane: the panel's Bluetooth LE devices,
  *        IMU, DIAL and POWER NODE, in a left list of the kind SENSORS has
  *        (sensors_pane.h), the rows each one shows, its state word and its

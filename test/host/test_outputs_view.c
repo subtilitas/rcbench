@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_view.c
+ * @file
  * @brief OUTPUTS as one screen: which view a board gets, the entry a TARGET
  *        row opens on and the opener the home tag returns to, the PROG PORT
  *        rows in the board view's column, LAST WRITE, UNBIND ALL PINS and

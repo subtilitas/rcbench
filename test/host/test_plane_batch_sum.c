@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_sum.c
+ * @file
  * @brief SUMMARY of a batch on the PLANE screen (plane_sum_int.h), on the
  *        simulated plane of plane_batch_run_rig.h: the END opens on it, what
  *        a tap on it does, the figures of simulated runs, a batch read off the

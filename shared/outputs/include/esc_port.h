@@ -1,5 +1,5 @@
 /**
- * @file esc_port.h
+ * @file
  * @brief The ESC (electronic speed controller) on its signal wire: takes the pin
  *        of a throttle slot or a DShot programming port, switches the supply and
  *        runs one protocols/escwire session behind the ESC_WIRE and ESC_DATA pages.

@@ -1,5 +1,5 @@
 /**
- * @file hitec_panel_edit.c
+ * @file
  * @brief The actions and editors of the Hitec programmer's overlay: the
  *        SERVO tab's buttons, the lists (SERIES, MORE, RESTORE, a value's
  *        choices), the keypad of the supply and of a value, and the options

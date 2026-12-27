@@ -1,5 +1,5 @@
 /**
- * @file la_sr_cap.c
+ * @file
  * @brief A fetched logic analyser capture as a sigrok session file. See
  *        la_sr_cap.h.
  *

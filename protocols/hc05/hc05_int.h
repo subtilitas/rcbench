@@ -1,5 +1,5 @@
 /**
- * @file hc05_int.h
+ * @file
  * @brief What the two source files of the HC-05 module share: the fields
  *        of an +INQ line and the copy of a text the module sent.  Not for
  *        callers of the module.

@@ -1,5 +1,5 @@
 /**
- * @file panel_rio_prog.c
+ * @file
  * @brief The servo and ESC programmers on the servo node's ports, on the
  *        panel (panel_rio_prog.h).
  *

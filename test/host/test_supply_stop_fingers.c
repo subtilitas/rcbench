@@ -1,5 +1,5 @@
 /**
- * @file test_supply_stop_fingers.c
+ * @file
  * @brief SUPPLY's stops act on the press, whatever other fingers hold:
  *        OUTPUT OFF and PROG 5V OFF switch off as the contact comes down,
  *        the only contact on the glass with track id 1, 2 or 3, or a

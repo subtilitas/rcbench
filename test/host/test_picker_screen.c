@@ -1,5 +1,5 @@
 /**
- * @file test_picker_screen.c
+ * @file
  * @brief The pin picker: a board with a button on every pin an output may have.
  *
  * The screen owns no rules -- out_bind does -- so what is under test is the

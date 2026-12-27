@@ -1,5 +1,5 @@
 /**
- * @file panel_perf.h
+ * @file
  * @brief The console's measurements of the panel itself: PSRAM
  *        (pseudo-static RAM) speed at start-up, the frame times, and every
  *        task's stack and the internal heap at their lowest.

@@ -1,5 +1,5 @@
 /**
- * @file info_check.h
+ * @file
  * @brief A run's CSV file against its `info` cell, for the suites of the six
  *        kinds of file: read with LOGS' reader at this build's column
  *        ceiling and at firmware 0.23.17's (25), and the cell read back

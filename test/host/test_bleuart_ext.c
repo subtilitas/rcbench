@@ -1,5 +1,5 @@
 /**
- * @file test_bleuart_ext.c
+ * @file
  * @brief protocols/bleuart's long write, 16-bit characteristic UUIDs, the
  *        scan by address prefix and the hub's seven clients, against the
  *        scripted peer of test/host/ble_sim.h and the hub rig.

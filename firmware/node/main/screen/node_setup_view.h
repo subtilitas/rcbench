@@ -1,5 +1,5 @@
 /**
- * @file node_setup_view.h
+ * @file
  * @brief The boot splash's and SETUP's drawing onto a gfx canvas
  *        (node_setup.h).  Pure C, under the host suite (test_node_setup,
  *        tools/render_node.py).

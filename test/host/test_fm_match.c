@@ -1,5 +1,5 @@
 /**
- * @file test_fm_match.c
+ * @file
  * @brief A save that checks what it replaces (fm_job_match(), fm_ops.h),
  *        over a card in memory (fm_fake.h): the sum equal replaces the
  *        file, the sum different or the file gone fails CHANGED with

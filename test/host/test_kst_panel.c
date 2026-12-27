@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel.c
+ * @file
  * @brief The overlay of the programmer for KST and Chaservo servos
  * (shared/ui/prog_servo/kst_panel.c): what a touch does in each state, what each page
  * asks for, and what the operator is told.  The bench under it is

@@ -1,5 +1,5 @@
 /**
- * @file render_outputs.c
+ * @file
  * @brief OUTPUTS' views of a pin another protocol holds for
  *        tools/render_ui.py (render_outputs.h).
  *

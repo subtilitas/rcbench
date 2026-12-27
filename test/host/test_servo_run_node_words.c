@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_node_words.c
+ * @file
  * @brief servo_run.h with node_prep where a servo node port cannot be set up,
  *        or does not go back as it was (servo_run_prep_rig.h): the reason a
  *        person reads, the code beside it, and the bench after it.

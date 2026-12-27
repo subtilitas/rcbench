@@ -1,5 +1,5 @@
 /**
- * @file hitec_panel_touch.c
+ * @file
  * @brief The presses on the Hitec programmer's overlay: the switch on what
  *        the servo frame returns for a touch and for a frame, the home
  *        tag, and the supply's lock while a port is held.

@@ -1,5 +1,5 @@
 /**
- * @file node_srv_bond.c
+ * @file
  * @brief The servo node's bond rules and pairing window (node_srv_bond.h).
  *
  * SPDX-License-Identifier: MIT

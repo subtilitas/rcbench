@@ -1,5 +1,5 @@
 /**
- * @file test_srvn_bus_tab.c
+ * @file
  * @brief SERVO NODE > BUS's tab (srvn_bus_tab.c, srvn_bus_draw.c) through
  *        the router, against srvn_test_sim.h's model of the node and the
  *        KST and HITEC models fed as the control task feeds them: READ ALL

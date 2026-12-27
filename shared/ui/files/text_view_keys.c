@@ -1,5 +1,5 @@
 /**
- * @file text_view_keys.c
+ * @file
  * @brief The text editor on the viewer: EDIT, the keyboard's keys into the
  *        text, the cursor, SAVE's preparation and answer, REVERT and the
  *        question over unsaved changes (text_view.h).  text_view.c holds

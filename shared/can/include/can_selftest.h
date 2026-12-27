@@ -1,5 +1,5 @@
 /**
- * @file can_selftest.h
+ * @file
  * @brief The CAN (Controller Area Network) echo self-test: the first check
  *        when two nodes are wired together.
  *

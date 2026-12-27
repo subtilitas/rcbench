@@ -1,5 +1,5 @@
 /**
- * @file node_pwr_sens.c
+ * @file
  * @brief The power role's INA228: the search, the shunt (node_pwr_sens.h).
  *
  * SPDX-License-Identifier: MIT

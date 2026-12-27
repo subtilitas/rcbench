@@ -1,5 +1,5 @@
 /**
- * @file node_graph.h
+ * @file
  * @brief The display node's graph model without hardware: the last 5s of
  *        20ms windows, their columns on the graph, the axes, the PEAK,
  *        the run clock and the run's totals.  Pure C, under the host suite

@@ -1,5 +1,5 @@
 /**
- * @file kst_far.c
+ * @file
  * @brief kst_far.h on kst_rig.h.
  *
  * SPDX-License-Identifier: MIT

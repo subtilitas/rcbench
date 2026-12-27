@@ -1,5 +1,5 @@
 /**
- * @file servo_node_ready.h
+ * @file
  * @brief LIVE, SWEEP and RUDDER with a servo node port as the target: the
  *        READY rows that name the node's rail and the port, the PORT row's
  *        tap that asks SOURCE BENCH, and the rail's reading from the node.

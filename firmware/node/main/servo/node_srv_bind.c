@@ -1,5 +1,5 @@
 /**
- * @file node_srv_bind.c
+ * @file
  * @brief The servo node's reading of the bank's bindings (node_srv_bind.h).
  *
  * SPDX-License-Identifier: MIT

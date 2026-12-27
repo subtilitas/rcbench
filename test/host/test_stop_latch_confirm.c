@@ -1,5 +1,5 @@
 /**
- * @file test_stop_latch_confirm.c
+ * @file
  * @brief The reset of the panel's STOP from the IOmcu's confirmation on: the
  * heartbeat is given back only once every served page and this end read off,
  * CLEAR is written once after it, LINK_FAULT_HEARTBEAT stays hidden until the

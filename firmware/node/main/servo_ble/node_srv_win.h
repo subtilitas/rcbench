@@ -1,5 +1,5 @@
 /**
- * @file node_srv_win.h
+ * @file
  * @brief The servo node's channel stream and the central's channel
  *        operations: RCNODE_T_SRV_WIN and RCNODE_T_SRV_PASS from the view,
  *        and the rules that take or refuse RCNODE_OP_SRV_SETMV,

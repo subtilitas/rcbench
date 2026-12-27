@@ -1,5 +1,5 @@
 /**
- * @file wa_zip.h
+ * @file
  * @brief The whole card as one ZIP archive, written as it is sent.
  *
  * Stored, not compressed (method 0): deflate would cost the panel's cores

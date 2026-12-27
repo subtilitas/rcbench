@@ -1,5 +1,5 @@
 /**
- * @file node_bui.h
+ * @file
  * @brief The touch node's screens in the bench's menu style, without
  *        hardware: the boot screen, the POWER home and MAX/MIN, the ANGLE
  *        home, the SETUP hub with its lists, popup lists, keypad and

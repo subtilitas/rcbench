@@ -1,5 +1,5 @@
 /**
- * @file panel_blec.c
+ * @file
  * @brief The Bluetooth LE clients' task (panel_blec.h).
  *
  * The task owns the hub.  k_clients has a client's functions, made from the

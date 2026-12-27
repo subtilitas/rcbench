@@ -1,5 +1,5 @@
 /**
- * @file ew_session.c
+ * @file
  * @brief The session; see ew_session.h.
  *
  * An operation is a list of actions.  An action that talks makes one

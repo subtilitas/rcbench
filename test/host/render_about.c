@@ -1,5 +1,5 @@
 /**
- * @file render_about.c
+ * @file
  * @brief ABOUT's views for tools/render_ui.py (render_about.h).
  *
  * setup-about: ABOUT at its top, the IOmcu running the panel's own

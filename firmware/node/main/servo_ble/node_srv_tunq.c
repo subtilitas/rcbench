@@ -1,5 +1,5 @@
 /**
- * @file node_srv_tunq.c
+ * @file
  * @brief The page tunnel's glue on the `srv` task (node_srv_tunq.h).
  *
  * The GATT callback puts a batch into a mailbox of one (node_srv_post_tun());

@@ -1,5 +1,5 @@
 /**
- * @file render_upd_wiz.h
+ * @file
  * @brief UPDATES' step views for render_screen.c: each step current, the
  *        IOmcu's opened by an update run after the panel's restart, the
  *        Dial asking for its press, a step waiting in a run, a step held,

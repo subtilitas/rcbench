@@ -1,5 +1,5 @@
 /**
- * @file la_sr_cap.h
+ * @file
  * @brief A logic analyser (LA) capture as LA_DATA serves it, in one of the
  *        layouts of protocols/la/include/la_fmt.h, written as a sigrok
  *        session file through la_sr.h.

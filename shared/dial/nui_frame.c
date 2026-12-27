@@ -1,5 +1,5 @@
 /**
- * @file nui_frame.c
+ * @file
  * @brief The boards' frames, their safe shapes, the fonts and the page's
  *        items (nui.h).
  *

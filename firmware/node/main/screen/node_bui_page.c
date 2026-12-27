@@ -1,5 +1,5 @@
 /**
- * @file node_bui_page.c
+ * @file
  * @brief The bench-style pages (node_bui.h): the boot screen, the POWER
  *        home, MAX/MIN, SETUP's hub, a category's list, a popup list,
  *        I2C SCAN, UNSAVED CHANGES, and the power and update popups.  The

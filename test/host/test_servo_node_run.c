@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_run.c
+ * @file
  * @brief A servo node run's rules beyond the CMD's cadence
  *        (servo_node_link.h) over the scripted node of snl_rig.h: the
  *        ARM's roles through the bench's one state, the render and Dial

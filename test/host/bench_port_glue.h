@@ -1,5 +1,5 @@
 /**
- * @file bench_port_glue.h
+ * @file
  * @brief The bench's own programming port from the SERVO screen's command to
  *        the pin, with the code of both ends: the panel's servo_link.c,
  *        prog_link.c and port_mail.c, the IOmcu's prog_port.c, outputs.c and

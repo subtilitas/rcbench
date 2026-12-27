@@ -1,5 +1,5 @@
 /**
- * @file test_srv_accept.c
+ * @file
  * @brief The panel's own ACCEPT ask and its rail packet ask (srv_accept.h)
  *        over the scripted node of srv_rig.h and the bench's one state
  *        (bench_pair.h, srv_pair.h).

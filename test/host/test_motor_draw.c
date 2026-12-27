@@ -1,5 +1,5 @@
 /**
- * @file test_motor_draw.c
+ * @file
  * @brief The bench screen's panes and redraws: both framebuffers, the plot of a run,
  * and the gestures that are cancelled.
  *

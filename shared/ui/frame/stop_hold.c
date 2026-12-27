@@ -1,5 +1,5 @@
 /**
- * @file stop_hold.c
+ * @file
  * @brief The hold that resets a latched STOP (stop_hold.h).
  *
  * SPDX-License-Identifier: MIT

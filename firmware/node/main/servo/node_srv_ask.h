@@ -1,5 +1,5 @@
 /**
- * @file node_srv_ask.h
+ * @file
  * @brief The servo node's ARM request: an ARM over Bluetooth LE arms
  *        nothing by itself.  It opens the ARM card on the node's screen,
  *        and only a 2s hold on that card hands the ARM to the policy

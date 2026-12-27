@@ -1,5 +1,5 @@
 /**
- * @file supply_own.c
+ * @file
  * @brief The supply's owner, its commands and its holds.  See supply_own.h.
  *
  * SPDX-License-Identifier: MIT

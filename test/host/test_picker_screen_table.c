@@ -1,5 +1,5 @@
 /**
- * @file test_picker_screen_table.c
+ * @file
  * @brief The pin picker's tables and fit: the pins in use, the pins table, every
  * state inside its canvas, the home tag and the reasons.
  *

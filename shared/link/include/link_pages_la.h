@@ -1,5 +1,5 @@
 /**
- * @file link_pages_la.h
+ * @file
  * @brief The LA_CTL and LA_DATA pages (0x46, 0x47, since 4.43): the bench
  *        logic analyser (LA) on the IOmcu, its capture's state and the
  *        capture itself, a block of 62 bytes at a time.

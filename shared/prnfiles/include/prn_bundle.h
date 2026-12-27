@@ -1,5 +1,5 @@
 /**
- * @file prn_bundle.h
+ * @file
  * @brief The printer files of a release: the signed bundle
  *        `rcbench-printers-vX.Y.Z.txt`, read strictly, and the card files
  *        it writes.

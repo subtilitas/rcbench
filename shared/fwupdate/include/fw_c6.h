@@ -1,5 +1,5 @@
 /**
- * @file fw_c6.h
+ * @file
  * @brief The update of the board's ESP32-C6 radio from the image this panel
  *        carries: the image's check, SETUP > UPDATES' C6 RADIO row and its
  *        gate, and the steps of the update over SDIO (Secure Digital

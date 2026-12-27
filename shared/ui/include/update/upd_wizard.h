@@ -1,5 +1,5 @@
 /**
- * @file upd_wizard.h
+ * @file
  * @brief SETUP > UPDATES' step model: six steps in a fixed order, PANEL,
  *        IOMCU, C6 RADIO, DIAL, POWER NODE and BALANCE NODE, each step's
  *        state, its list tag and the one control of the current step.

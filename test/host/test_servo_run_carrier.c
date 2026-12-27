@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_carrier.c
+ * @file
  * @brief servo_run.h on the rbmod carrier's PROG PORT 1 from SAFE with
  *        PORT PWM and the ports' 5V off, called without a SERVO screen
  *        (servo_run_carrier_rig.h): a SERVO screen

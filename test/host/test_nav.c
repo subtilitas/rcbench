@@ -1,5 +1,5 @@
 /**
- * @file test_nav.c
+ * @file
  * @brief The shell: the band, the router, and the two safety properties they carry.
  *
  * STOP has to work from every screen that can have something armed behind it,

@@ -1,5 +1,5 @@
 /**
- * @file link_pages_rx.h
+ * @file
  * @brief The RX_CTL and RX_DATA pages (0x48, 0x49, since 4.51): a receiver's
  *        signal wire on a programming port, received as bytes, and the bytes
  *        carried to the panel in blocks of 62 bytes.

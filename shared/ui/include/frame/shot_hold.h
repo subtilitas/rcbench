@@ -1,5 +1,5 @@
 /**
- * @file shot_hold.h
+ * @file
  * @brief The screenshot's hold: every contact on the glass, and the one
  *        contact that stays in the band's gap for 1000ms.
  *

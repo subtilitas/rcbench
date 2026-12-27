@@ -1,5 +1,5 @@
 /**
- * @file files_screen.h
+ * @file
  * @brief FILES: the SD (Secure Digital) card in two panes, commander style,
  *        and the operations on its files and folders.
  *

@@ -1,5 +1,5 @@
 /**
- * @file ew_text.h
+ * @file
  * @brief The text interface of ESCape32: its lines and its replies, at
  *        38400baud, with no checksum and no echo.  No function here touches a
  *        wire.

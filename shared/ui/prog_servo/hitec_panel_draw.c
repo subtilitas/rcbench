@@ -1,5 +1,5 @@
 /**
- * @file hitec_panel_draw.c
+ * @file
  * @brief The frame's view of the Hitec programmer's tab shown: its cells
  *        (text, fill, how each takes a press: a tap, a 2s hold, a stop on
  *        the press, off), the head, the notes and the last message.  The

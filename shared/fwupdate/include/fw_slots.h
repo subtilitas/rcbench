@@ -1,5 +1,5 @@
 /**
- * @file fw_slots.h
+ * @file
  * @brief The IOmcu's two update slots on the RP2350 boot ROM: which slot
  *        runs, which one an update writes, whether the running image is on
  *        trial, where a write lands, and whether a BUY was taken.

@@ -1,5 +1,5 @@
 /**
- * @file test_hitec_connect_grey.c
+ * @file
  * @brief CONNECT of HITEC's session is green only where its press starts:
  *        with a reason that stands before anything is sent, a classic servo
  *        without a PD mini among them, the button is grey, the press puts

@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_screen_draw.c
+ * @file
  * @brief The outputs screen's rendering, its read-back of the binding, a change of
  * board, and the fit of its strings.
  *

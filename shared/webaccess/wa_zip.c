@@ -1,5 +1,5 @@
 /**
- * @file wa_zip.c
+ * @file
  * @brief The card as a ZIP archive. See wa_zip.h.
  *
  * Layouts from PKWARE's APPNOTE.TXT 6.3.10: local file header 4.3.7, data

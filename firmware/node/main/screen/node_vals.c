@@ -1,5 +1,5 @@
 /**
- * @file node_vals.c
+ * @file
  * @brief The values the screens of the power and the angle role show
  *        (node_vals.h).
  *

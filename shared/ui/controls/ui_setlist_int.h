@@ -1,5 +1,5 @@
 /**
- * @file ui_setlist_int.h
+ * @file
  * @brief The settings list's private seam between ui_setlist.c, its rows,
  *        touch handling and geometry, and ui_setlist_draw.c, its drawing: the
  *        layout both work on and the functions one calls in the other.

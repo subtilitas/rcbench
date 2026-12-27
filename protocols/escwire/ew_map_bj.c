@@ -1,5 +1,5 @@
 /**
- * @file ew_map_bj.c
+ * @file
  * @brief The fields of Bluejay.  Bluejay is a name of a firmware; it is used
  *        here only to say which ESCs this module works with.
  *

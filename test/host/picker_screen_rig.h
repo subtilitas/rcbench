@@ -1,5 +1,5 @@
 /**
- * @file picker_screen_rig.h
+ * @file
  * @brief The pin picker's cases as test_picker_screen.c and
  * test_picker_screen_*.c share them.
  *

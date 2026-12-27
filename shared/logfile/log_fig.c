@@ -1,5 +1,5 @@
 /**
- * @file log_fig.c
+ * @file
  * @brief The figures of a LIMIT, ATEST or SERVO file (log_fig.h): the rows
  *        a figure takes, bins, the noise, the line, a side's bound, a
  *        sweep's reversals, a step's moves, and each figure's value.  The

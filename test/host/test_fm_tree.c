@@ -1,5 +1,5 @@
 /**
- * @file test_fm_tree.c
+ * @file
  * @brief A pane of the file manager over a card in memory (fm_fake.h):
  *        folders of 0, 1, 47, 48, 49 and 999 entries, paging by key to
  *        every edge and back, a pane started at a key it does not hold, the pane's order, names of 63 and 64

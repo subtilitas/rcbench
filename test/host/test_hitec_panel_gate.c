@@ -1,5 +1,5 @@
 /**
- * @file test_hitec_panel_gate.c
+ * @file
  * @brief The Hitec overlay's write gate around WRITE n VALUES' hold: the
  *        gate opened for one write and shut when the write is refused,
  *        the hold that a finger, the home tag or the session ends, the

@@ -1,5 +1,5 @@
 /**
- * @file kst_panel_warn.c
+ * @file
  * @brief The warning pages of the programmer's overlay.
  *
  * The warning pages of the programmer's overlay for KST and Chaservo

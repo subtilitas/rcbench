@@ -1,5 +1,5 @@
 /**
- * @file kst_panel.h
+ * @file
  * @brief The KST and Chaservo programmer's overlay on SERVO: its interface.
  *
  * The programmer for KST and Chaservo servos on the SERVO screen: a

@@ -1,5 +1,5 @@
 /**
- * @file panel_poll.c
+ * @file
  * @brief The poll of the far end, once a control pass: the bench page and the
  * services while the IOmcu answers, its identity while it does not,
  * the link-up and link-lost edges, the model and the log while nothing

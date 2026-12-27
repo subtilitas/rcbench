@@ -1,5 +1,5 @@
 /**
- * @file node_disp.c
+ * @file
  * @brief The display node's screen and touch on the ES3C28P: the `disp`
  *        task that reads the FT6336G, takes the values and the graph
  *        (node_vals.h), and draws what changed of the screen

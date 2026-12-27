@@ -1,5 +1,5 @@
 /**
- * @file panel_pnode.h
+ * @file
  * @brief The power node on the panel: the client of the `blec` task
  *        (panel_blec.h) that runs the controller (pnode_ctl.h) over
  *        Bluetooth LE (panel_ble.h), the frame task's side of it (SETUP >

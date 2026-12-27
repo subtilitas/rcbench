@@ -1,5 +1,5 @@
 /**
- * @file nui_draw.c
+ * @file
  * @brief Drawing a page (nui.h) in the panel's look: the tag's chamfer and
  *        chevron, the buttons' rounded faces and hairline, the rows'
  *        chamfered faces with the value in the accent, the choice rows,

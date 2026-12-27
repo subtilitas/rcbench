@@ -1,5 +1,5 @@
 /**
- * @file test_pin_take.c
+ * @file
  * @brief OUTPUTS' board view: a tap on a pin another protocol holds asks
  *        to move it, MOVE PIN writes the binding the move gives once, and
  *        everything else writes nothing; a pin the card does not ask about

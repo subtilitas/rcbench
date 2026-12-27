@@ -1,5 +1,5 @@
 /**
- * @file panel_render.h
+ * @file
  * @brief panel_render.c: the render loop's services, the touch drain and the
  *        queueing of commands.
  *

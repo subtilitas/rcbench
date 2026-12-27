@@ -1,5 +1,5 @@
 /**
- * @file panel_srv.h
+ * @file
  * @brief The servo node on the panel: the client of the `blec` task that
  *        runs srv_node.h over Bluetooth LE, the control task's liveness and
  *        stops for its keep-alive, and the frame task's glue to SETUP >

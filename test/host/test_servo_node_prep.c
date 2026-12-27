@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_prep.c
+ * @file
  * @brief servo_node_prep.h against the node's IOmcu (node_iomcu_rig.h) and a
  *        node that takes each request @c far.lat ms after it was asked.
  *

@@ -1,5 +1,5 @@
 /**
- * @file test_lzlit.c
+ * @file
  * @brief protocols/supvan's literal-only LZMA encoder against golden
  *        streams of tools/lzlit.py (test/host/fixtures/supvan/lzlit-*.bin,
  *        and label-lit.lz of the captured print buffers label-bufs.bin),

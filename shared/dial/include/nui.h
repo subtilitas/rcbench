@@ -1,5 +1,5 @@
 /**
- * @file nui.h
+ * @file
  * @brief The bench's menu style for the touch nodes' small screens: the
  *        panel's band, hub tiles, list rows, popup lists, keypad,
  *        keyboard, buttons, reading cards and popups (shared/ui), as one

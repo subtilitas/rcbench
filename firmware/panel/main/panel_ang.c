@@ -1,5 +1,5 @@
 /**
- * @file panel_ang.c
+ * @file
  * @brief The angle node on the panel (panel_ang.h).
  *
  * The `blec` task runs it every 5ms beside the other clients: the queue's

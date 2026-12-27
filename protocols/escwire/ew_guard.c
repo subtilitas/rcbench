@@ -1,5 +1,5 @@
 /**
- * @file ew_guard.c
+ * @file
  * @brief The gate; see ew_guard.h.
  *
  * SPDX-License-Identifier: MIT

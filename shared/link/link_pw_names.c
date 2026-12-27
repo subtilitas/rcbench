@@ -1,5 +1,5 @@
 /**
- * @file link_pw_names.c
+ * @file
  * @brief The POWER page's values in words (link_pw_names.h).
  *
  * SPDX-License-Identifier: MIT

@@ -1,5 +1,5 @@
 /**
- * @file node_srv_spl.c
+ * @file
  * @brief The servo node's boot splash (node_srv_spl.h).
  *
  * SPDX-License-Identifier: MIT

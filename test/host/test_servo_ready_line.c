@@ -1,5 +1,5 @@
 /**
- * @file test_servo_ready_line.c
+ * @file
  * @brief The READY card's first line (servo_ready_line.c) on every SERVO
  *        function with a START: it says READY only where a press on START
  *        begins the hold, and else how many reasons there are and which

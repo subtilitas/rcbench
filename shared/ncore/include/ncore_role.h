@@ -1,5 +1,5 @@
 /**
- * @file ncore_role.h
+ * @file
  * @brief The node core's role rules: which roles an image offers, the role
  *        a node starts in, and whether a change of role is taken.  Pure C,
  *        under the host suite (test_ncore_role).

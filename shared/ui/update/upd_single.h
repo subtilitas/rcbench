@@ -1,5 +1,5 @@
 /**
- * @file upd_single.h
+ * @file
  * @brief SINGLE UPDATES, the page of UPDATES that OPTIONS' row Single
  *        updates opens (upd_settings.c): one update or reinstall at a
  *        time, outside the order of UPDATES.  Private to upd_screen.c,

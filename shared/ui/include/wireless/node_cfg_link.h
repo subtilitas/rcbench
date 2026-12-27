@@ -1,5 +1,5 @@
 /**
- * @file node_cfg_link.h
+ * @file
  * @brief A node's own settings over the link, on the panel: the ask for
  *        RCNODE_T_CONFIG, the packets taken, the NAME, I228, RANGE and
  *        ROLE writes.

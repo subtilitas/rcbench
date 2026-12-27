@@ -1,5 +1,5 @@
 /**
- * @file ncore_store.c
+ * @file
  * @brief The node core's settings records (ncore_store.h).
  *
  * SPDX-License-Identifier: MIT

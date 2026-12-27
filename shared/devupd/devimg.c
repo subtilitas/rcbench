@@ -1,5 +1,5 @@
 /**
- * @file devimg.c
+ * @file
  * @brief The device images fetched on demand (devimg.h).
  *
  * SPDX-License-Identifier: MIT

@@ -1,5 +1,5 @@
 /**
- * @file panel_sbus.h
+ * @file
  * @brief panel_sbus.c: the S.BUS page's module.
  *
  * SPDX-License-Identifier: MIT

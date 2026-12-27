@@ -1,5 +1,5 @@
 /**
- * @file node_ang.c
+ * @file
  * @brief The angle role on the Waveshare ESP32-S3-Touch-LCD-1.85 and -1.69
  *        (node.h):
  *        the QMI8658's accelerometer, one frame every 20ms on STREAM

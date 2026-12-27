@@ -1,5 +1,5 @@
 /**
- * @file panel_files.h
+ * @file
  * @brief panel_files.c: FILES' and the Wi-Fi page's way to the card.
  *
  * SPDX-License-Identifier: MIT

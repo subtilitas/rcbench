@@ -1,5 +1,5 @@
 /**
- * @file devupd_ver.c
+ * @file
  * @brief The version a wireless device reports against an image's
  *        (devupd.h), apart from the transfer engine: UPDATES' step model
  *        takes it alone.

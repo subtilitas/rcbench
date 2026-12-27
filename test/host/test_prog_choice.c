@@ -1,5 +1,5 @@
 /**
- * @file test_prog_choice.c
+ * @file
  * @brief The programming port chosen on the rbmod carrier (prog_choice.h,
  *        protocol 4.48), and the OUTPUTS PROG PORT entry that offers it.
  *

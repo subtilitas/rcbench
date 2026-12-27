@@ -1,5 +1,5 @@
 /**
- * @file panel_node_motor.c
+ * @file
  * @brief MOTOR & ESC on the servo node's outputs on the panel
  *        (panel_node_motor.h).
  *

@@ -1,5 +1,5 @@
 /**
- * @file node_srv_grant.c
+ * @file
  * @brief The servo node's run grant (node_srv_grant.h).
  *
  * SPDX-License-Identifier: MIT

@@ -1,5 +1,5 @@
 /**
- * @file test_kst_connect_grey.c
+ * @file
  * @brief CONNECT of KST's session is green only where its press starts: with
  *        a reason that stands before anything is sent the button is grey, the
  *        press puts the reason in the alert band, no hold begins and the

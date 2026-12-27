@@ -1,5 +1,5 @@
 /**
- * @file console_relay.h
+ * @file
  * @brief The panel's end of the CONSOLE page (link_pages_console.h): the
  *        panel's serial port to and from the IOmcu's bench console.
  *

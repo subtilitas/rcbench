@@ -1,5 +1,5 @@
 /**
- * @file panel_rx.h
+ * @file
  * @brief panel_rx.c: the receiver pages and the pass-through of a bus
  *        receiver.
  *

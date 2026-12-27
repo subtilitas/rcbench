@@ -1,5 +1,5 @@
 /**
- * @file test_picker_screen_hold.c
+ * @file
  * @brief The pin picker's held pins and its OFF state: the programming ports' pins,
  * clear buttons, a full bench, PPM, a reserved pin, and what every visit opens
  * on.

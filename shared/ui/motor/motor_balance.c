@@ -1,5 +1,5 @@
 /**
- * @file motor_balance.c
+ * @file
  * @brief MOTOR & ESC > BALANCE.  See motor_balance.h.
  *
  * Inside the pane, top down: the step line (20px) that names the next

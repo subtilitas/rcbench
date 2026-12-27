@@ -1,5 +1,5 @@
 /**
- * @file link_pages_yge.h
+ * @file
  * @brief The YGE_PROG and YGE_DATA pages (0x44, 0x45, since 4.42):
  *        programming for YGE ESCs (electronic speed controllers) over the
  *        ESC's telemetry wire on a programming port.

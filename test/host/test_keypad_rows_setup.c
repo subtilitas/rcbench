@@ -1,5 +1,5 @@
 /**
- * @file test_keypad_rows_setup.c
+ * @file
  * @brief Every number row of SETUP's lists (PANEL, SD CARD,
  *        SENSORS) held to keypad_rows_rig.h's four rules: a tap on its
  *        value opens the keypad with the row's label, unit, range and its

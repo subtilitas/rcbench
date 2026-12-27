@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_texts.c
+ * @file
  * @brief The programmer overlay's texts: a line for every message in English and
  * German, every state drawn in both, and the rows a wrapped text takes.
  *

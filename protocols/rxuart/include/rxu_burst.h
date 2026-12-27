@@ -1,5 +1,5 @@
 /**
- * @file rxu_burst.h
+ * @file
  * @brief Received bytes grouped into bursts, and the bursts into records.
  *
  * Bytes less than the gap apart (RXU_GAP_CHARS character times) are one

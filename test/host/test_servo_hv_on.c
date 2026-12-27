@@ -1,5 +1,5 @@
 /**
- * @file test_servo_hv_on.c
+ * @file
  * @brief The HV warning before an OUTPUT ON past 6.0V: its hold's label, and
  *        its colour together with its press while the PD mini answers and
  *        while it does not.

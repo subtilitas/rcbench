@@ -1,5 +1,5 @@
 /**
- * @file node_srv_bscr.h
+ * @file
  * @brief The servo node's BOND screen: its layout, its drawing and its
  *        touch.  Pure C, under the host suite (test_node_srv_bscr,
  *        tools/render_node.py).

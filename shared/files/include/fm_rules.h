@@ -1,5 +1,5 @@
 /**
- * @file fm_rules.h
+ * @file
  * @brief What the file manager may do to a name: the places the bench
  *        keeps, the files the logger writes, and the write gate of the
  *        bench's state.

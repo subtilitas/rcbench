@@ -1,5 +1,5 @@
 /**
- * @file rpbb_dis.h
+ * @file
  * @brief Output discharge of one rpbb converter with any external
  *        capacitance: the VLIM ramp and the direct DISCHk discharge.
  *

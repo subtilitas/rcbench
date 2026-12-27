@@ -1,5 +1,5 @@
 /**
- * @file test_srvn_bus.c
+ * @file
  * @brief SERVO NODE > BUS's model (srvn_bus.c): the rows per binding, the
  *        skips of READ ALL 9 (a BEC, its state not known, a throttle, no
  *        switch, no programming port), and the sequence against a model of

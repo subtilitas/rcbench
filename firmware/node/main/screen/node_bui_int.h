@@ -1,5 +1,5 @@
 /**
- * @file node_bui_int.h
+ * @file
  * @brief What node_bui.c, node_bui_set.c, node_bui_page.c and
  *        node_bui_ang.c share: SETUP's tiles, rows, values and choices,
  *        the words, and the band's state.  Not for other files.

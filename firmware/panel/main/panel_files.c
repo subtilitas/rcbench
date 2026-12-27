@@ -1,5 +1,5 @@
 /**
- * @file panel_files.c
+ * @file
  * @brief FILES' card task: the file manager's card (fm_io.h) over the
  *        storage component, the task cardjob that runs the screen's
  *        requests (fm_req.h), and the screen's way to it (files_io_t).

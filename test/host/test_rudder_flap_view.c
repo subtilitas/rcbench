@@ -1,5 +1,5 @@
 /**
- * @file test_rudder_flap_view.c
+ * @file
  * @brief RUDDER's side view of the surface on the SERVO screen: the flap
  *        at the deflection DEFLECTION shows, after ZERO and REVERSE; no
  *        live flap without a reading; an angle past ±90° drawn at ±90°;

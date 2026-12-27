@@ -1,5 +1,5 @@
 /**
- * @file node_gview.c
+ * @file
  * @brief The display node's graph screen without hardware (node_gview.h).
  *
  * SPDX-License-Identifier: MIT

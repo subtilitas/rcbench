@@ -1,5 +1,5 @@
 /**
- * @file panel_shot.c
+ * @file
  * @brief The screenshot on the panel: one picture in PSRAM (pseudo-static
  *        RAM), a task that writes it, and the facts of the gate.
  *

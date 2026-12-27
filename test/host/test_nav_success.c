@@ -1,5 +1,5 @@
 /**
- * @file test_nav_success.c
+ * @file
  * @brief The alert band's success (ui_router_set_success()): its colour, its
  *        time, and the alert and the notice that go before it.
  *

@@ -1,5 +1,5 @@
 /**
- * @file servo_limit_seam.c
+ * @file
  * @brief The programmer a SERVO screen limit run's sessions go to: the KST
  *        and Chaservo programmer (kst_panel.h) or the Hitec programmer
  *        (hitec_panel_run.h), by the run's SERVO (servo_pick.c).

@@ -1,5 +1,5 @@
 /**
- * @file panel_c6.c
+ * @file
  * @brief The C6 radio's update from the image of the release the panel
  *        runs, fetched by the row's hold (panel_devimg.h): SETUP >
  *        UPDATES' C6 RADIO row, the gate, and the steps over SDIO (Secure

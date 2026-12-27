@@ -1,5 +1,5 @@
 /**
- * @file devupd.h
+ * @file
  * @brief The update of a wireless device (the M5Stack Dial, a sensor node)
  *        from the image this panel carries, over Bluetooth LE: the
  *        transfer engine that drives bleota's BEGIN, HASH, chunks and END

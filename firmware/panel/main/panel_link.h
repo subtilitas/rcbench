@@ -1,5 +1,5 @@
 /**
- * @file panel_link.h
+ * @file
  * @brief panel_link.c and main.c: the link to the IOmcu, its exchanges and the
  *        CONTROL page.
  *

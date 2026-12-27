@@ -1,5 +1,5 @@
 /**
- * @file panel_control_settings.h
+ * @file
  * @brief panel_control_settings.c: the settings the control task goes by, as
  *        one set.
  *

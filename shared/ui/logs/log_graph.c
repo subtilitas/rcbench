@@ -1,5 +1,5 @@
 /**
- * @file log_graph.c
+ * @file
  * @brief LOGS' graph of a file the bench wrote: the load beside the plot's,
  *        the cursor, the chips' focus and the touches.  See
  *        log_graph_int.h.

@@ -1,5 +1,5 @@
 /**
- * @file rxu_block.h
+ * @file
  * @brief Records of received bytes packed into blocks of 62 bytes, and the
  *        queue of blocks that waits for the host's acknowledgement.
  *

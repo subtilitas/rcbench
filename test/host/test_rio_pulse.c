@@ -1,5 +1,5 @@
 /**
- * @file test_rio_pulse.c
+ * @file
  * @brief The run's pulse on a programming port of the node's IOmcu
  *        (shared/ui/node_link/rio_pulse.c) against the IOmcu's own rules
  *        (node_iomcu_rig.h): the set-up, the commands and their period, the

@@ -1,5 +1,5 @@
 /**
- * @file sense_limit_link.c
+ * @file
  * @brief SENSE_LIMIT, the panel's half.  See sense_limit_link.h.
  *
  * SPDX-License-Identifier: MIT

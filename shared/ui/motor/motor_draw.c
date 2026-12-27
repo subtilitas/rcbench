@@ -1,5 +1,5 @@
 /**
- * @file motor_draw.c
+ * @file
  * @brief The MOTOR & ESC screen's drawing: the strip row, the rail with the
  *        readouts and the CONTROL card, LIVE's plot or table and the throttle,
  *        and the page of the task shown.  motor_screen.c holds the state, the

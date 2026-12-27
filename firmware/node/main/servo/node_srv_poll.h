@@ -1,5 +1,5 @@
 /**
- * @file node_srv_poll.h
+ * @file
  * @brief The servo node's poll of the Core2350B: which exchange is due
  *        next, and the start of its UART receiver.  Pure C, under the host suite (test_node_srv_poll).
  *

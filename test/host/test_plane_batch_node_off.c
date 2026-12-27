@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_node_off.c
+ * @file
  * @brief An OFF pressed on the servo node's own screen at any moment of a
  *        plane's batch: in the run, in its set-up with an ON on its way, in
  *        the 2s hold and right before one.  The panel's own model against the

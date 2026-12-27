@@ -1,5 +1,5 @@
 /**
- * @file page_console.h
+ * @file
  * @brief A bench console: link pages read and written from command lines,
  *        through the page handlers the link uses.
  *

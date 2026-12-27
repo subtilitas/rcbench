@@ -1,5 +1,5 @@
 /**
- * @file panel_ble.c
+ * @file
  * @brief Bluetooth LE on the panel; see panel_ble.h.
  *
  * The host stack is NimBLE (sdkconfig.defaults, "Bluetooth LE through the

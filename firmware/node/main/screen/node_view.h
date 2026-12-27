@@ -1,5 +1,5 @@
 /**
- * @file node_view.h
+ * @file
  * @brief The display node's 320 x 240 screen without hardware: the
  *        touch's tap, the layout and the drawing onto a gfx canvas of the
  *        values node_vmodel.h keeps.  Pure C, under the host suite

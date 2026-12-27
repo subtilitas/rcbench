@@ -1,5 +1,5 @@
 /**
- * @file rpbb_pwm.h
+ * @file
  * @brief PWM (pulse-width modulation) slices, compare DMA (direct memory
  *        access) rings and leg enable lines of the rpbb board.
  *

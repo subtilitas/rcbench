@@ -1,5 +1,5 @@
 /**
- * @file node_bui.c
+ * @file
  * @brief The bench-style screens' state and taps (node_bui.h): which
  *        screen shows, what a tap on a target does, SETUP's copy, SAVE,
  *        the leave, the keypad's and the keyboard's typing, CALIBRATE's

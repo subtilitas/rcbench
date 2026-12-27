@@ -1,5 +1,5 @@
 /**
- * @file servo_orig_keep.c
+ * @file
  * @brief The records of servos' original values (servo_orig.h) between the
  *        programmers, the runs and their two stores: see servo_orig_keep.h.
  *

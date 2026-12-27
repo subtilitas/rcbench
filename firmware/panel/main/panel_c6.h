@@ -1,5 +1,5 @@
 /**
- * @file panel_c6.h
+ * @file
  * @brief panel_c6.c: the C6 radio's update.
  *
  * SPDX-License-Identifier: MIT

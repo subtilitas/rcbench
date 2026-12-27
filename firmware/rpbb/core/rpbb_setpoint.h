@@ -1,5 +1,5 @@
 /**
- * @file rpbb_setpoint.h
+ * @file
  * @brief Setpoint generator of one rpbb converter: soft start, slew,
  *        cable droop compensation (CDC), current limit with OCP delay.
  *

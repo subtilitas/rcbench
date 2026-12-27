@@ -1,5 +1,5 @@
 /**
- * @file lzlit_cli.c
+ * @file
  * @brief Encode a file with protocols/supvan's literal-only LZMA encoder,
  *        for test/tools/test_lzlit.py, which decodes the output with
  *        Python's lzma (liblzma) and compares it with tools/lzlit.py.

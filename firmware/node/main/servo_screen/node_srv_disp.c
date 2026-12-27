@@ -1,5 +1,5 @@
 /**
- * @file node_srv_disp.c
+ * @file
  * @brief The servo node's screen on the ES3C28P: the boot splash for 10s
  *        (node_srv_spl.h), then the overview; the `sdisp` task that
  *        reads the FT6336G every 20ms, takes the sense windows into the

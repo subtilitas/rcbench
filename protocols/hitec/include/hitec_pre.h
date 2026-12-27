@@ -1,5 +1,5 @@
 /**
- * @file hitec_pre.h
+ * @file
  * @brief Receive a D series answer by precharge and sample: the cycle
  *        arithmetic, the sampler's PIO program, the decoder and the run.
  *

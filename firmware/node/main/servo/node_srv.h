@@ -1,5 +1,5 @@
 /**
- * @file node_srv.h
+ * @file
  * @brief The servo role (CONFIG_RCNODE_ROLE_SERVO): the servo
  *        node's ES3C28P.  How its parts meet.
  *

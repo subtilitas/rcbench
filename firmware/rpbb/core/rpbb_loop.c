@@ -1,5 +1,5 @@
 /**
- * @file rpbb_loop.c
+ * @file
  * @brief Average-current inner loop and voltage outer loop of one rpbb
  *        converter.
  *

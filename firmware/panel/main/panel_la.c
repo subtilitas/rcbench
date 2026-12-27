@@ -1,5 +1,5 @@
 /**
- * @file panel_la.c
+ * @file
  * @brief The panel's side of the logic analyser image; see panel_la.h.
  *
  * The control task owns the link, LA_CTL as read last, the fetch and its

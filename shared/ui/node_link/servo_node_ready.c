@@ -1,5 +1,5 @@
 /**
- * @file servo_node_ready.c
+ * @file
  * @brief LIVE, SWEEP and RUDDER's READY rows and rail reading for a servo
  *        node target; see servo_node_ready.h.
  *

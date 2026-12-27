@@ -1,5 +1,5 @@
 /**
- * @file render_about.h
+ * @file
  * @brief ABOUT's views for tools/render_ui.py (render_about.c).
  *
  * SPDX-License-Identifier: MIT

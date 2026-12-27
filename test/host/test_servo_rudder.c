@@ -1,5 +1,5 @@
 /**
- * @file test_servo_rudder.c
+ * @file
  * @brief The control surface's geometry (servo_rudder.h): the trailing
  *        edge's travel L x sin(theta) and its inverse, the deflection from
  *        a zero wrapped at 180°, and the largest deflection each side.

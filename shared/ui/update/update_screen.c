@@ -1,5 +1,5 @@
 /**
- * @file update_screen.c
+ * @file
  * @brief PANEL UPDATE, the screen that writes an uploaded or downloaded image:
  *        wifi_screen.h says what it is for and declares its interface.
  *
