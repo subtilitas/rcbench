@@ -45,6 +45,7 @@ history is in git.
 - The nodes have the panel's look: its dark theme, cut cards, round keys, titles on the cyan tag. SAVE, OK and SETUP are
   cyan, the choice in force has its word and its edge in cyan. The traces of a servo node have nine colors of which none
   is the green, amber or red of a state.
+- The Dials show ARMED on the red of the panel's band and SAFE in its dark well.
 - The web pages have the panel's colors in both themes: the configurator, the web flasher, the log viewer, the inlay
   creator, the help, the models from users, the privacy page and the panel's Wi-Fi page. Their name stands on the cyan
   tag, and the browser tab shows the sign `rc`. A page sends what it sent before.

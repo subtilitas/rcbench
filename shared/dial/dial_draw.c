@@ -677,7 +677,7 @@ static void draw_pill_row(dial_render_t *r, gfx_canvas_t *c,
         line_t l;
         gfx_fill_round_rect(c, p.left, PILL_Y - PILL_H / 2, w, PILL_H,
                             PILL_H / 2,
-                            col(armed ? UI_C_DANGER : UI_C_PANEL_HI));
+                            col(armed ? UI_C_DANGER_FILL : UI_C_PANEL_SUNK));
         if (!armed) {
             gfx_draw_round_rect(c, p.left, PILL_Y - PILL_H / 2, w, PILL_H,
                                 PILL_H / 2, col(UI_C_EDGE));
