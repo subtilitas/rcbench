@@ -2884,11 +2884,12 @@ target_include_directories(test_servo_run_node_test PRIVATE
 # the scripted node, the control task's drain (panel_arm.c), and its KST,
 # HITEC, ESC wire and YGE commands (panel_kst.c, panel_hitec.c, panel_esc.c,
 # panel_yge.c); and the settings the control task goes by
-# (panel_control_settings.c).  FreeRTOS and ESP-IDF are node_stub/ and panel_stub/; the
+# (panel_control_settings.c), the Bluetooth LE clients' task
+# (panel_blec.c), and a programmer's request to the card (panel_card_job.c).  FreeRTOS and ESP-IDF are node_stub/ and panel_stub/; the
 # linker's --wrap takes the call each suite counts.
 set(PANEL_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/main")
-foreach(suite panel_arm_order panel_control_settings panel_prog_order
-        panel_snode)
+foreach(suite panel_arm_order panel_blec panel_card_job
+        panel_control_settings panel_prog_order panel_snode)
     rcbench_suite(${suite})
     target_sources(test_${suite} PRIVATE
         "${PANEL_MAIN}/panel_control_settings.c")
@@ -2916,6 +2917,11 @@ target_link_options(test_panel_prog_order PRIVATE
     -Wl,--wrap=hitec_link_open,--wrap=hitec_link_close
     -Wl,--wrap=hitec_link_abort,--wrap=hitec_link_readout
     -Wl,--wrap=esc_link_open,--wrap=yge_link_open)
+target_sources(test_panel_blec PRIVATE "${PANEL_MAIN}/panel_blec.c")
+target_sources(test_panel_card_job PRIVATE "${PANEL_MAIN}/panel_card_job.c")
+target_link_options(test_panel_card_job PRIVATE
+    -Wl,--wrap=stat,--wrap=open,--wrap=write,--wrap=fopen
+    -Wl,--wrap=remove,--wrap=unlink,--wrap=rename)
 target_sources(test_panel_snode PRIVATE "${PANEL_MAIN}/panel_snode.c")
 target_link_options(test_panel_snode PRIVATE
     -Wl,--wrap=servo_screen_arm_refused,--wrap=servo_screen_sweep_refused

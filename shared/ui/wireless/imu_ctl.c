@@ -52,6 +52,14 @@ void imu_ctl_config(imu_ctl_t *c, const imu_cfg_t *cfg, uint32_t now_ms)
     }
     const imu_cfg_t was = c->cfg;
     c->cfg = *cfg;
+    if (cfg->bind_seq != c->bind_seq) {
+        /* Read from SETUP before the frame kept the last bind there: taking
+         * the address would unbind the sensor picked.  The write-back's
+         * values come next. */
+        memcpy(c->cfg.addr, was.addr, sizeof(c->cfg.addr));
+        memcpy(c->cfg.name, was.name, sizeof(c->cfg.name));
+        c->cfg.bind_seq = c->bind_seq;
+    }
     c->cfg.addr[IMU_ADDR_MAX - 1u] = '\0';
     c->cfg.name[IMU_NAME_MAX - 1u] = '\0';
     imu_sensor_values(&c->sensor, cfg->rate_code, cfg->six, c->configured);
@@ -107,6 +115,7 @@ bool imu_ctl_command(imu_ctl_t *c, const imu_cmd_t *cmd, uint32_t now_ms)
         memcpy(c->cfg.name, b.name, sizeof(c->cfg.name));
         imu_sensor_rebind(&c->sensor);
         ++c->bind_seq;
+        c->cfg.bind_seq = c->bind_seq;
         return true;
     }
     case IMU_CMD_CALIBRATE:

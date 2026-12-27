@@ -30,11 +30,11 @@
 #include "out_bind.h"
 #include "outputs.h"
 #include "panel.h"
-#include "panel_ang.h"
 #include "panel_arm.h"
 #include "panel_band.h"
 #include "panel_bench.h"
 #include "panel_ble_sec.h"
+#include "panel_blec.h"
 #include "panel_cmd.h"
 #include "panel_control.h"
 #include "panel_link.h"
@@ -45,8 +45,6 @@
 #include "panel_samples.h"
 #include "panel_services.h"
 #include "panel_srv.h"
-#include "panel_bal.h"
-#include "panel_imu.h"
 #include "panel_dial.h"
 #include "panel_pnode.h"
 #include "panel_snode.h"
@@ -449,9 +447,7 @@ static __attribute__((noinline)) void dial_faults_follow(void)
     error_bench_t b = error_bench();
     const bool node = panel_snode_watched() || panel_pair_node_live();
     panel_dial_set_live(snl_dial_live(b.live, node));
-    panel_bal_set_live(b.live);
-    panel_ang_set_live(b.live);
-    panel_imu_set_live(b.live);
+    panel_blec_set_live(b.live);
     const uint32_t count = panel_dial_errors();
     if (count == s_dial_watch.seen) {
         return;

@@ -28,6 +28,7 @@
 #include "dial_ctl.h"
 #include "panel_ble.h"
 #include "panel_blec.h"
+#include "panel_rnode.h"
 #include "settings.h"
 #include "ui_focus.h"
 #include "ui_screen.h"
@@ -124,19 +125,6 @@ static void post_cfg(void)
     }
 }
 
-/** @brief The panel's Bluetooth state as the controller's. @return It. */
-static imu_radio_t radio_now(void)
-{
-    switch (panel_ble_state()) {
-    case PANEL_BLE_STARTING: return IMU_RADIO_STARTING;
-    case PANEL_BLE_NO_LINK:  return IMU_RADIO_NO_LINK;
-    case PANEL_BLE_NO_SYNC:  return IMU_RADIO_NO_SYNC;
-    case PANEL_BLE_READY:    return IMU_RADIO_READY;
-    case PANEL_BLE_OFF:
-    default:                 return IMU_RADIO_OFF;
-    }
-}
-
 /**
  * @brief One command of SETUP, with its console line.
  * @param cmd The command.
@@ -196,7 +184,7 @@ void panel_dial_blec_poll(uint32_t now)
             run_command(&m.cmd, now);
         }
     }
-    dial_ctl_radio(&s_ctl, radio_now(), now);
+    dial_ctl_radio(&s_ctl, panel_rnode_radio(), now);
     taskENTER_CRITICAL(&s_mux);
     s_model_blec = s_model;
     taskEXIT_CRITICAL(&s_mux);

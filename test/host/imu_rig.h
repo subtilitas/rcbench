@@ -186,6 +186,7 @@ static void rig_cfg(rig_t *r, bool en, const char *addr, int rate, bool six)
     snprintf(cfg.addr, sizeof cfg.addr, "%s", addr);
     cfg.rate_code = imu_ctl_rate_code(rate);
     cfg.six = six;
+    cfg.bind_seq = r->c.bind_seq;       /* SETUP has kept every bind */
     imu_ctl_config(&r->c, &cfg, r->t);
 }
 

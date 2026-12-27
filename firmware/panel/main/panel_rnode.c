@@ -58,6 +58,16 @@ void panel_rnode_log_unbind(const char *tag, bool ok, const char *was)
     }
 }
 
+void panel_rnode_log_name(const char *tag, ncl_req_t r)
+{
+    if (r != NCL_REQ_OK) {
+        ESP_LOGW(tag, "NAME refused: %s", r == NCL_REQ_ARMED ? "ARMED"
+                 : r == NCL_REQ_BAD ? "value" : "no settings from the node");
+    } else {
+        ESP_LOGI(tag, "NAME to the node");
+    }
+}
+
 void panel_rnode_role(const char *tag, rnode_ctl_t *c, uint8_t role,
                       bool armed)
 {

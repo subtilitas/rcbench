@@ -255,6 +255,30 @@ CU_CALLS = {
     "fwcu_say": ("cu_say",),
 }
 
+# The panel_blec_client_t slots of the Bluetooth LE clients
+# (PANEL_BLEC_CLIENTS(), firmware/panel/main/panel_blec.h).  Each slot is
+# called from one function of its own in panel_blec.c.  The same checks as
+# PORT_CALLS; test/tools/test_panel_blec_clients.py holds the table to the
+# list.
+CLIENT_CALLS = {
+    "panel_blec_boot": tuple(f"panel_{c}_start" for c in (
+        "imu", "dial", "pnode", "bal", "devupd", "print", "ang", "srv")),
+    "panel_blec_text_changed": tuple(f"panel_{c}_text_changed" for c in (
+        "imu", "dial", "pnode", "bal", "print", "ang", "srv")),
+    "panel_blec_settings_changed": tuple(
+        f"panel_{c}_settings_changed" for c in (
+            "imu", "dial", "pnode", "bal", "ang", "srv")),
+    "panel_blec_set_live": ("panel_imu_set_live", "panel_bal_set_live",
+                            "panel_ang_set_live"),
+    "client_ext": ("panel_print_blec_ext", "panel_srv_blec_ext"),
+    **{caller: tuple(f"panel_{c}_blec_{call}" for c in (
+        "imu", "dial", "pnode", "bal", "devupd", "print", "ang", "srv"))
+       for caller, call in (("clients_poll", "poll"),
+                            ("client_event", "event"),
+                            ("client_step", "step"),
+                            ("clients_publish", "publish"))},
+}
+
 # The prog_page_set_t hooks of the programmers' registry
 # (shared/ui/include/supply/prog_registry.h): the sessions SERVO and
 # MOTOR & ESC open from their PROGRAM lists, on the main task.  Each hook is
@@ -400,24 +424,16 @@ FAULT_CALLS = {
     "fault_level": ("panel_card_make_dir",),
 }
 
-# servo_store_io_t (servo_store.c), the servo files of kst_files.c and of
-# hitec_files.c.  A callback written `file:name` is the static function of
-# that name in that source file: panel_files.c has an io_mounted, an io_walk
-# and an io_read of its own, and so have both servo file sources.
+# servo_store_io_t (servo_store.c): the servo files of the KST and the Hitec
+# programmer go through the card functions of panel_card_job.c
+# (CARD_JOB_IO()).
 SERVO_STORE_CALLS = {
-    "servo_store_preset": ("kst_files.c:io_mounted", "kst_files.c:io_walk",
-                           "hitec_files.c:io_mounted",
-                           "hitec_files.c:io_walk"),
-    "servo_store_save": ("kst_files.c:io_mounted", "kst_files.c:io_walk",
-                         "kst_files.c:io_create", "hitec_files.c:io_mounted",
-                         "hitec_files.c:io_walk", "hitec_files.c:io_create"),
-    "servo_store_list_after": ("kst_files.c:io_mounted",
-                               "kst_files.c:io_walk",
-                               "hitec_files.c:io_mounted",
-                               "hitec_files.c:io_walk"),
-    "servo_store_load": ("kst_files.c:io_mounted", "kst_files.c:io_size",
-                         "kst_files.c:io_read", "hitec_files.c:io_mounted",
-                         "hitec_files.c:io_size", "hitec_files.c:io_read"),
+    "servo_store_preset": ("card_job_mounted", "card_job_walk"),
+    "servo_store_save": ("card_job_mounted", "card_job_walk",
+                         "card_job_create"),
+    "servo_store_list_after": ("card_job_mounted", "card_job_walk"),
+    "servo_store_load": ("card_job_mounted", "card_job_size",
+                         "card_job_read"),
 }
 
 # prnb_io_t (shared/prnfiles/prn_bundle_apply.c), the card of the printer
@@ -1007,6 +1023,8 @@ def main() -> int:
                                ("SERVO_CALLS", "shared/outputs",
                                 SERVO_CALLS),
                                ("CU_CALLS", "shared/fwupdate", CU_CALLS),
+                               ("CLIENT_CALLS", "firmware/panel",
+                                CLIENT_CALLS),
                                ("PROG_CALLS", "shared/ui", PROG_CALLS),
                                ("UI_HOOK_CALLS", "shared/ui and shared/gfx",
                                 UI_HOOK_CALLS),
