@@ -25,6 +25,9 @@
  * in PWM, after which an ENTER switches the supply on again; the heartbeat
  * lost during a held OFF switches it off at once, within the frame wait.
  *
+ * KST_PORT_WRITE_TAIL_MS is 150ms: an OFF reaches the PD mini 150ms after the
+ * last write frame and its read-backs.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include <stdio.h>

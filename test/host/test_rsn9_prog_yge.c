@@ -2,7 +2,7 @@
  * @file
  * @brief A YGE session on board 4's servo rail: the YGE_PROG page of
  *         shared/outputs/yge_port.c on the simulated ESC of oy_sim.h, its
- *         supply the rsn9 rail controller through the port's switch
+ *         supply the servo node(9x) rail controller through the port's switch
  *         (rsn9_prog.h), as firmware/iomcu/src/iomcu_yge.c hooks it there
  *         (rsn_prog_view(), rsn_prog_set()).
  *

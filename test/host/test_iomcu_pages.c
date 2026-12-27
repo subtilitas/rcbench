@@ -16,6 +16,11 @@
  * a DISARM never.  THROTTLE reaches the motors alone, and a CHANNELS frame
  * the channels it names.
  *
+ * The suites test_iomcu_pages, test_iomcu_pages_rbmod and test_iomcu_supply
+ * build the page files as they stand: iomcu_pages.c, iomcu_bind.c,
+ * iomcu_ports.c, iomcu_sense.c and outputs_hw.c of firmware/iomcu/src, with
+ * iomcu.h, over the fake pins, flash store and UART of iomcu_rig.c.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include "greatest.h"

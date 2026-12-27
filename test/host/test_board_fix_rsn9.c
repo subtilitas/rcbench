@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The rsn9 carrier, board 4 (shared/outputs/out_board_rsn9.c,
+ * @brief The servo node(9x) carrier, board 4 (shared/outputs/out_board_rsn9.c,
  *         rsn9_pins.h, board_fix.c): its entry, its catalogue, its roles, and
  *         the arithmetic the IOmcu image runs on its pins.
  *

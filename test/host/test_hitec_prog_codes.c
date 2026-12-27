@@ -19,6 +19,9 @@
  * under the model, and LEAVE of a servo that never entered.
  *
  *
+ * A command unanswered for 2000ms (HITEC_PROG_START_MS) is held with no gate
+ * and with its pass claimed.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_prog_rig.h"

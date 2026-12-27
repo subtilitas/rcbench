@@ -36,6 +36,10 @@
  * here loses readings on purpose, and what the engine does then is the
  * subject of test_esc_stick.
  *
+ * Runs 200 random servo tests and 800 random stick programming runs from each
+ * of 3 fixed seeds, 600 and 2400 in all; a failure states the seed and the
+ * case number.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include <math.h>

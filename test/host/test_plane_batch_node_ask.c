@@ -1,7 +1,7 @@
 /**
  * @file test_plane_batch_node_ask.c
  * @brief LIMIT RUN's question on an end near the center, in a batch on an
- *        RSN9 that takes the panel's hold: the node's own modules
+ *        servo node(9x) that takes the panel's hold: the node's own modules
  *        (node_core_far.h) behind the panel's controller.
  *
  * The rule: the grant stands as long as the question does, 300s and 60s for GO

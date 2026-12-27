@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief Each port's INA3221 critical limit on the rsn9 servo rail
+ * @brief Each port's INA3221 critical limit on the servo node(9x) servo rail
  *         (rsn9_rail_set_crit(), shared/rsn9/rsn9_rail.c) against the board
  *         model (rsn9_fake.h): the range and its default, the write to the part
  *         while the rail runs and at the next start otherwise, and the cut a

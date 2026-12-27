@@ -2,7 +2,7 @@
  * @file
  * @brief An ESC wire session on board 4's servo rail: the ESC_WIRE page of
  *         shared/outputs/esc_port.c on the simulated ESC of ew_sim.h, its
- *         supply the rsn9 rail controller through the target's port switch
+ *         supply the servo node(9x) rail controller through the target's port switch
  *         (rsn9_prog.h), as firmware/iomcu/src/iomcu_esc.c hooks it there
  *         (rsn_prog_view(), rsn_prog_set()).
  *

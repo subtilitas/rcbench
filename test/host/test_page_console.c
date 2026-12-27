@@ -10,6 +10,14 @@
  *         outside after it, and a console that does not hold the link's
  *         failsafe off.
  *
+ * Runs the bench console (shared/outputs/page_console.c) on a page table with
+ * the HITEC page: the raw read and write, the link's refusals, the parsing,
+ * the hitec commands down to the registers they stage, hitec open with pu and
+ * pre, the classic and D series commands refused on a line of the other
+ * family, one report for a CLOSE of a watched transaction, the worked example
+ * of docs/LinkHitec.md, more setting the MORE bit on each step command and on
+ * no other, and a console that does not hold the link's failsafe off.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include <stdio.h>

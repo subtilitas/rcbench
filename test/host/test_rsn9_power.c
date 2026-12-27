@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief Board 4's POWER registers beside the rsn9 rail controller
+ * @brief Board 4's POWER registers beside the servo node(9x) rail controller
  *         (shared/rsn9/rsn9_power.c): registers 6 to 12, FITTED, the refusal of
  *         RAIL 1, the trip and the F8 heartbeat pause request.
  *

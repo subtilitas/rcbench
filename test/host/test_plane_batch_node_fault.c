@@ -1,6 +1,6 @@
 /**
  * @file test_plane_batch_node_fault.c
- * @brief A batch on an RSN9 against what a person, the link, the node and
+ * @brief A batch on a servo node(9x) against what a person, the link, the node and
  *        the angle node do beside the plain way (plane_batch_node_rig.h).
  *
  * The failures this is about: a rail or a port that stays on or comes on

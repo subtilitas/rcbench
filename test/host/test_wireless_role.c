@@ -5,7 +5,7 @@
  *         band's reasons for a tap without a list, a pick refused while the
  *         role's entry has another node bound, the ROLE command queued, and the
  *         node's move to the role's entry once its INFO names the role, held
- *         while ARMED or an arm waits, and read from the view just taken.
+ *         while ARMED or an arm waits, and read from the view taken last.
  *
  * The failures this is about: a role offered that the node's image does
  * not run, a ROLE written while ARMED, a pick that overwrites the bind of

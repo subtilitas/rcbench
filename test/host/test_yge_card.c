@@ -5,6 +5,10 @@
  *         pages, a load, what each says of a card that is not there, full or
  *         refusing, and how a save's answer reaches the model.
  *
+ * Runs the card's side (shared/bench/yge_card.c): the backup saved as
+ * YGE001-5712, a list in pages of 12, a load at and past 4620B, each refusal
+ * of the card.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include <stdio.h>

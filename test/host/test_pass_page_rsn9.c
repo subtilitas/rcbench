@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The PASS and PASS_STAT pages on the rsn9 carrier (board 4,
+ * @brief The PASS and PASS_STAT pages on the servo node(9x) carrier (board 4,
  *         shared/outputs/pass_page.c, protocol 4.46): its channel order on the
  *         capture's pairs.
  *

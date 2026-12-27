@@ -1,9 +1,9 @@
 /**
  * @file
  * @brief The CAN transmit queue (can_txq.h) on a modelled MCP2515: three
- *         transmit buffers with TXREQ and TXP, sent as the datasheet orders
- *         them -- the requested buffer of the highest TXP first, and of equal
- *         TXP the highest buffer number first -- one frame per wire step.
+ *        transmit buffers with TXREQ and TXP, sent as the datasheet orders
+ *        them (the requested buffer of the highest TXP first, and of equal
+ *        TXP the highest buffer number first), one frame per wire step.
  *
  * The model records every call and every frame it puts on the wire.  Its READ
  * STATUS also carries what the part reports beside TXREQ: each buffer's TXnIF,

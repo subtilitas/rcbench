@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief Board 4's glue (shared/rsn9/rsn9_glue.c): the decisions the IOmcu's
- *         rsn9 image takes around its POWER page, rail controller and
+ *         servo node(9x) image takes around its POWER page, rail controller and
  *         programming sessions, on the board model of rsn9_fake.h with board
  *         4's roles.
  *

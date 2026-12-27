@@ -1,11 +1,11 @@
 /**
  * @file test_graph_key.c
  * @brief GRAPH on the result cards (graph_key.h): the key on LIMIT RUN,
- *        RUDDER AUTO, TEST, MOTOR & ESC and SUPPLY in each state -- no run,
- *        the run's file open, ARMED, written, USER LOGS off, the card
- *        swapped -- the tap that opens LOGS on the file in the graph, the
- *        home tag back to the card with its result still shown, two
- *        fingers, and a release the router flags TOUCH_FLAG_NO_TAP.
+ *        RUDDER AUTO, TEST, MOTOR & ESC and SUPPLY in each state (no run, the
+ *        run's file open, ARMED, written, USER LOGS off, the card swapped)
+ *        the tap that opens LOGS on the file in the graph, the home tag back
+ *        to the card with its result still shown, two fingers, and a release
+ *        the router flags TOUCH_FLAG_NO_TAP.
  *
  * The failures under test: a key that opens a file still being written,
  * opens one while ARMED, opens the same name on another card, opens with

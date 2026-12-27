@@ -1,10 +1,11 @@
 /**
  * @file
  * @brief Stick programming against the simulated ESC (electronic speed
- *         controller): whole runs through the modelled bench of esc_stick_rig.h
- *         -- an arm that follows the ARM the engine asks for, a supply that
- *         switches when asked and is read at a chosen rate, and the simulation
- *         drawing the current -- and the limits to the readings a run takes.
+ *        controller): whole runs through the modelled bench of
+ *        esc_stick_rig.h (an arm that follows the ARM the engine asks for, a
+ *        supply that switches when asked and is read at a chosen rate, and
+ *        the simulation drawing the current) and the limits to the readings a
+ *        run takes.
  *
  * The cases that matter most are the ones where a count could go wrong: a
  * beep that never shows in the current must not become a selection of the

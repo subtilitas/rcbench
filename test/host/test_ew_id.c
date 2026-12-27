@@ -1,6 +1,7 @@
 /**
  * @file
- * @brief Identification (protocols/escwire/ew_id.c).
+ * @brief The identification of an ESC from its contact bytes
+ *         (protocols/escwire/ew_id.c).
  *
  * Under test, each branch of the specification's section 8 with its
  * boundaries: the signature pairs, ARM's byte 4 at 0x01 and 0x8F and one past,

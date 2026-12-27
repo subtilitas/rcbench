@@ -18,6 +18,15 @@
  * The rig is hitec_panel_rig.h.
  *
  *
+ * Runs the overlay's FILES row, its pages and their turn back to the first,
+ * the keyboard of a new name and the names the card refuses, a load, CHECK
+ * THIS FILE, a backup file's stored values on the load page, in its message
+ * and on LEAVE, the backup file's lines on the SERVO tab, the SERVO tab's
+ * no-card line and the notes of what the write does (D series, classic, stored
+ * values outside the settings) while edits wait, RESTORE and FACTORY DEFAULT
+ * from their rows, both refused with an edit standing, and every new page and
+ * message in both languages.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_panel_rig.h"

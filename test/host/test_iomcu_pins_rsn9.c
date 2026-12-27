@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The pins the IOmcu image for the rsn9 carrier (board 4) reserves at
+ * @brief The pins the IOmcu image for the servo node(9x) carrier (board 4) reserves at
  *         boot, and the boot chain that depends on them: main.c reserves
  *         outbind_reserved_mask() | IOMCU_RESERVED_PINS, restores the SENSE
  *         page's frame and map from the stored set-up, and SENSE then reads the

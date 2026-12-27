@@ -10,6 +10,8 @@
  * The clock: a pass is 100us on the wire's clock, and every tenth pass is
  * 1ms on the port's.
  *
+ * Holds the KST page to a port the HITEC page holds.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include <stdio.h>

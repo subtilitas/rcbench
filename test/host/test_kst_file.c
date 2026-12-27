@@ -7,6 +7,8 @@
  * Every text is parsed from a heap block of its exact length, so a read
  * past its end stops the sanitizer build.
  *
+ * Reads 40000 random texts from 1 fixed seed.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include <stdlib.h>

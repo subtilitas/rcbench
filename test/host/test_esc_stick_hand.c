@@ -1,8 +1,8 @@
 /**
  * @file
  * @brief Stick programming: the steps a person does at the ESC (electronic
- *         speed controller) -- a jumper, a button -- asked for with a prompt
- *         and DONE, and the supply held or kept off around them.
+ *        speed controller) (a jumper, a button) asked for with a prompt and
+ *        DONE, and the supply held or kept off around them.
  *
  * SPDX-License-Identifier: MIT
  */

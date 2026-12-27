@@ -14,6 +14,17 @@
  * The rig is hitec_panel_rig.h.
  *
  *
+ * Runs the overlay's lists, keypad refusals, the D series FAILSAFE list and
+ * its keypad, CHECK THIS CHANGE, the write's 2s hold (a tap, a release before
+ * 2s, a hold of 2s, a refusal at the press), LEAVE PROGRAMMING with unwritten
+ * edits and without, BACK that keeps the edits and the hold that drops them,
+ * in English and German, REPAIR CHECKSUM under MORE, RESTORE after an
+ * interrupted write, with STOP latched a foot line that offers no CLEAR, the
+ * card half and the state line of each phase, the record notes, RESTORE's
+ * page, the refusals the pages say, the keypads on a raw value, a pressed row,
+ * every write message's lines, and a message line a note already says shown
+ * once with the message's other lines kept.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_panel_rig.h"

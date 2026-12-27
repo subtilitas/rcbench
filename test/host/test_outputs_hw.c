@@ -20,6 +20,11 @@
  * poll returns the one reply the case queued.  The clock is
  * pico_stub/pico/stdlib.h's.
  *
+ * Builds the IOmcu's output layer, firmware/iomcu/src/outputs_hw.c with
+ * shared/outputs/out_render.c, over fake pin drivers and the two pico-sdk
+ * clocks in pico_stub/pico/stdlib.h, and holds the age of an ESC's last
+ * reading across the wrap of the 32-bit millisecond count.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include <stdbool.h>

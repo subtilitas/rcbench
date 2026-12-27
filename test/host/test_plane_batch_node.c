@@ -1,6 +1,6 @@
 /**
  * @file test_plane_batch_node.c
- * @brief A whole batch of a plane on an RSN9 (plane_batch_node_rig.h): the
+ * @brief A whole batch of a plane on a servo node(9x) (plane_batch_node_rig.h): the
  *        node set up and given back by the holds alone.
  *
  * SPDX-License-Identifier: MIT
