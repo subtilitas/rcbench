@@ -3063,8 +3063,10 @@ a choice listing only its writable values and the keypad refusing outside them; 
 LEAVE and READ AGAIN over edits a page held 2s; a file loaded; a stop leaving CLEAR STOP and PIN
 BACK; ABORT on the press with another finger down; a link loss closing the editors; another
 writer's pin released; BY HAND; the revision unchanged at rest; every text and row in its field
-in English and German; every page drawn and every message said in both languages; and a
-card that answers after its write was given up.
+in English and German; every page drawn and every message said in both languages; a card that answers late, under a
+keypad, under a write or after it was given up; the pages of the file list; settings not read
+and a table read-only as IDENTITY says them; a button or a row that goes under the finger; and a
+STOP that comes and goes under ENTER AGAIN's hold sending nothing.
 `test_outputs_hw` and `test_outputs_hw_ports` hold that a held slot or DShot port is let go
 alone and comes back the same.
 
