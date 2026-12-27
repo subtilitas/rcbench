@@ -492,10 +492,7 @@ jobs:
           python3 -m pip install pillow==12.3.0
           python3 tools/render_ui.py --check
 
-      # Python 3 of the runner image and its standard library: the
-      # generator imports nothing else.
-      # help/problems.json is written by tools/problems.py (ci.yml holds it
-      # to its source); the site carries it beside its pages.
+      # Standard library only; tools/problems.py writes problems.json.
       - name: Build the help
         run: |
           python3 tools/help_site.py --out help-site
