@@ -909,6 +909,7 @@ foreach(suite
     safe_press
     safety_gate
     sbk_screen
+    sbk_states
     sbus
     sbus_copy
     sbus_line
@@ -2275,7 +2276,7 @@ target_include_directories(test_fm_name PRIVATE
 # settings suite finds it.
 foreach(suite settings settings_sbus settings_stall settings_screen settings_gesture settings_pins_hub settings_carrier sensors_carrier sensors_pane settings_keypad
               keypad_rows_setup
-              settings_leave settings_folders settings_file settings_backup sbk_screen settings_sensors settings_rows settings_grid
+              settings_leave settings_folders settings_file settings_backup sbk_screen sbk_states settings_sensors settings_rows settings_grid
               wall_clock wireless_imu imu_pane wireless_pane wireless_pnode wireless_pnode_cfg wireless_bal dial_nav
               dial_bind pnode_bind bal_bind wl_search wireless_printer
               wireless_printer_drv wireless_ang wireless_srv wireless_role iomcu_pins_gen iomcu_pins_rbmod iomcu_pins_rsn iomcu_pins_rsn9)
