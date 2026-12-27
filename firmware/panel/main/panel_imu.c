@@ -99,6 +99,9 @@ static void cfg_from_settings(imu_cfg_t *out)
     out->rate_code = imu_ctl_rate_code(settings_get_int(SET_IMU_RATE));
     out->six = settings_get_int(SET_IMU_ALGO) == 0;
     out->filter = imu_filter_clamp(settings_get_int(SET_IMU_FILTER));
+    /* The binds kept in SETUP so far: values read before the frame keeps
+     * a bind carry the address before it, which the controller leaves. */
+    out->bind_seq = s_kept_seq;
 }
 
 /** @brief SETUP's values to the task; dropped while its queue is full. */

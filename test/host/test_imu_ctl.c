@@ -138,6 +138,32 @@ TEST_CASE(scan_lists_the_sensor_hides_the_rest_and_bind_keeps_its_address)
     CHECK_EQ(imu_ctl_link(&r.c), IMU_LINK_NO_FRAMES);
 }
 
+/* A RATE edited between the bind and the frame that keeps it in SETUP comes
+ * with the address before the bind: the rate counts, the bind stays. */
+TEST_CASE(values_read_before_a_bind_was_kept_leave_the_bind)
+{
+    rig_t r;
+    connected(&r);
+    CHECK(imu_ctl_command(&r.c, &(imu_cmd_t){ IMU_CMD_SCAN, 0u }, r.t));
+    rig_stream(&r, BLEU_SCAN_MS + 10u, 20u, 0.0f, 0.0f, 0.0f);
+    CHECK(imu_ctl_command(&r.c, &(imu_cmd_t){ IMU_CMD_BIND, 0u }, r.t));
+    imu_cfg_t old;
+    memset(&old, 0, sizeof old);
+    old.en = true;
+    old.rate_code = imu_ctl_rate_code(3);
+    imu_ctl_config(&r.c, &old, r.t);
+    imu_view_t v;
+    imu_ctl_view(&r.c, &v);
+    CHECK_STR_EQ(v.bound_addr, RIG_ADDR);
+    CHECK_STR_EQ(v.bound_name, "HC-06");
+    CHECK_EQ(imu_ctl_link(&r.c), IMU_LINK_CONNECTED);
+    CHECK_EQ(r.c.cfg.rate_code, imu_ctl_rate_code(3));
+    /* Kept: SETUP's address counts again, an empty one unbinds. */
+    rig_cfg(&r, true, "", 3, true);
+    imu_ctl_view(&r.c, &v);
+    CHECK_STR_EQ(v.bound_addr, "");
+}
+
 /* While the bench is ARMED a SCAN is refused and counted; a scan started
  * while SAFE stops at the switch to ARMED, and its empty list is no error. */
 TEST_CASE(a_scan_is_refused_while_armed_and_a_running_one_stops)
@@ -1013,6 +1039,7 @@ int main(void)
 {
     RUN(the_link_waits_for_bluetooth_and_reads_its_state);
     RUN(scan_lists_the_sensor_hides_the_rest_and_bind_keeps_its_address);
+    RUN(values_read_before_a_bind_was_kept_leave_the_bind);
     RUN(a_scan_is_refused_while_armed_and_a_running_one_stops);
     RUN(a_scan_without_a_sensor_or_refused_says_why);
     RUN(the_stream_reaches_the_reading_once_subscribed);

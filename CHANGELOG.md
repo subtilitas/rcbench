@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- A Bluetooth IMU stays bound when an IMU setting is changed at the moment of the bind. The setting came with the address
+  from before the bind and could unbind the sensor.
 - Developers: the weekly mutation run fails on a survivor in `shared/safety` that `test/mutation_accepted.toml` does not
   list, and names the new ones in `shared/outputs`. It has 12 shards in place of 6, so every mutant of `shared/safety`
   runs each week: at the measured 84s a mutant 6 shards left 105 of them. The part of `shared/outputs` starts a tenth
