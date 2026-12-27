@@ -1608,7 +1608,7 @@ of the BOND screen reads `ON` in green or `OFF` in amber. The button below it,
 140px wide, names the action: `SWITCH APP MODE OFF` while it is on and
 `SWITCH APP MODE ON` while it is off. A 2s hold on it switches the mode; the
 node keeps it. A mode the node could not store shows in red, with
-`APP MODE NOT SAVED: A RESTART MAY SWITCH IT BACK` in the middle of the screen,
+`NOT SAVED, HOLDS UNTIL A RESTART: SWITCH TWICE` in the middle of the screen,
 until a switch is stored. A stored mode that cannot be read at the start gives
 `OFF` in red and `APP MODE NOT READABLE: OFF UNTIL SWITCHED ON HERE`. With APP
 MODE off an unbonded central reads and switches off only.
