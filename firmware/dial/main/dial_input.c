@@ -731,8 +731,10 @@ static int enc_take(const enc_edge_t *g)
     portENTER_CRITICAL(&s_enc_lock);
     enc_hist_t *const e = &s_hist[s_hist_n++ % ENC_HIST];
     e->dt = g->us - s_hist_us;
-    e->lasted[DK518_LINE_CW] = g->us - l[DK518_LINE_CW].since;
-    e->lasted[DK518_LINE_CCW] = g->us - l[DK518_LINE_CCW].since;
+    for (unsigned i = 0; i < DK518_LINES; ++i) {
+        /* An edge from before a resync lasted nothing. */
+        e->lasted[i] = g->us > l[i].since ? g->us - l[i].since : 0u;
+    }
     e->from = dk518_enc_pair(&s_in.enc);
     e->to = g->pair;
     s_hist_us = g->us;
@@ -763,8 +765,10 @@ static void encoder_poll(uint32_t now)
     if (lost != 0u) {
         portENTER_CRITICAL(&s_enc_lock);
         s_lost_total += lost;
-        dk518_enc_resync(&s_in.enc, enc_pair(),
-                         (uint64_t)esp_timer_get_time());
+        /* The time before the levels: an edge between the two is not older
+         * than the resync, and shows the level read. */
+        const uint64_t since = (uint64_t)esp_timer_get_time();
+        dk518_enc_resync(&s_in.enc, enc_pair(), since);
         portEXIT_CRITICAL(&s_enc_lock);
     }
     portENTER_CRITICAL(&s_enc_lock);
