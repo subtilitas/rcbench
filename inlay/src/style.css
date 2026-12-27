@@ -147,4 +147,3 @@ html.compact #prop-state:empty { display: none; }
 .fingers { margin: 6px 0; }
 .fingers summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
 .fingerrow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-

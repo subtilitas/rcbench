@@ -50,4 +50,3 @@ details summary { cursor: pointer; min-height: 32px; font-weight: 600; }
 @media (max-width: 600px) {
   #table th:nth-child(5), #table td:nth-child(5) { display: none; }
 }
-

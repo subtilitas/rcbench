@@ -155,4 +155,3 @@ export function log(line: string): void {
   const pre = document.getElementById('log');
   if (pre) pre.textContent = st.log.join('\n');
 }
-
