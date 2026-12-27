@@ -1,3 +1,5 @@
+// The strings of the page: both languages, the same placeholders, the writing rules and the start language.
+
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { ALL_KEYS, browserLang, strings, t } from '../src/i18n.ts';

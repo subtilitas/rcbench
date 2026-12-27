@@ -1,7 +1,13 @@
 // Plane geometry of the inlay: polygons in mm, counter-clockwise, y up.
 
+/** A point in the plan: x and y in mm. */
 export type Pt = readonly [number, number];
+/** A polygon in the plan: its points in mm, counter-clockwise, y up. */
 export type Poly = readonly Pt[];
+/**
+ * An axis-aligned rectangle in mm: the lower-left corner (x0, y0) and the upper-right corner (x1,
+ * y1).
+ */
 export interface Box { x0: number; y0: number; x1: number; y1: number }
 
 /** Coordinates are kept on a 0.001mm grid so that an exported point is the point that was checked. */
@@ -26,6 +32,7 @@ export function area(poly: Poly): number {
   return a / 2;
 }
 
+/** The smallest axis-aligned box that holds the polygon; infinite corners for an empty polygon. */
 export function bounds(poly: Poly): Box {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const [x, y] of poly) {
@@ -78,6 +85,7 @@ export function segmentsCross(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
   return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
 }
 
+/** The distance in mm from the point `p` to the segment from `a` to `b`. */
 export function pointSegment(p: Pt, a: Pt, b: Pt): number {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
@@ -86,6 +94,9 @@ export function pointSegment(p: Pt, a: Pt, b: Pt): number {
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
 }
 
+/**
+ * The least distance in mm between the segment `a`-`b` and the segment `c`-`d`; 0 when they meet.
+ */
 export function segmentSegment(a: Pt, b: Pt, c: Pt, d: Pt): number {
   if (segmentsMeet(a, b, c, d)) return 0;
   return Math.min(pointSegment(a, c, d), pointSegment(b, c, d), pointSegment(c, a, b), pointSegment(d, a, b));
@@ -120,6 +131,7 @@ export function circle(r: number, n = 72): Pt[] {
   return Array.from({ length: n }, (_, i) => [rr * Math.cos((2 * Math.PI * i) / n), rr * Math.sin((2 * Math.PI * i) / n)] as const);
 }
 
+/** A rectangle of width `w` and length `l` in mm, centered on the origin, counter-clockwise. */
 export function rectangle(w: number, l: number): Pt[] {
   return [[-w / 2, -l / 2], [w / 2, -l / 2], [w / 2, l / 2], [-w / 2, l / 2]];
 }

@@ -1,3 +1,5 @@
+// The layout checks: the distance of two outlines, and the outside, overlap, wall and edge faults of a layout.
+
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { checkLayout } from '../src/checks.ts';

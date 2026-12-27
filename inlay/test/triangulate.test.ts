@@ -1,3 +1,5 @@
+// The triangulation of an outline with holes: the number and the area of the triangles.
+
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { type Pt, area, circle, rectangle } from '../src/geom.ts';

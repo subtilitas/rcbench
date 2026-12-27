@@ -125,8 +125,11 @@ const S = {
   ],
 } as const satisfies Record<string, readonly [string, string]>;
 
+/** The key of a string of the page. */
 export type Key = keyof typeof S;
+/** Every string key, for the tests that hold both languages to the same placeholders. */
 export const ALL_KEYS = Object.keys(S) as Key[];
+/** The English and the German string of a key. */
 export const strings = (key: Key): readonly [string, string] => S[key];
 
 /** A string with its {placeholders} filled. */

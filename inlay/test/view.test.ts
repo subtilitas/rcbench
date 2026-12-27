@@ -1,3 +1,5 @@
+// The camera of the plan: fit, zoom, pan, pinch, the limits and the choice of an element by a press.
+
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { rectangle } from '../src/geom.ts';

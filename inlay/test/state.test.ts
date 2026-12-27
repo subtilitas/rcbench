@@ -1,3 +1,5 @@
+// The design state: the hash round trip, clamped values, element counts, pocket depth and outlines.
+
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { CATALOGUE } from '../src/catalogue.ts';

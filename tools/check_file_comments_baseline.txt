@@ -309,76 +309,7 @@ flasher/test/signature.test.ts	opening
 flasher/test/tasks.test.ts	opening	
 flasher/test/uf2.test.ts	opening	
 flasher/test/wizard.test.ts	opening	
-flasher/tools/size.ts	export	INITIAL_BUDGET
-flasher/tools/size.ts	export	TOTAL_BUDGET
 flasher/vite.config.ts	opening	
-inlay/playwright.config.ts	opening	
-inlay/src/catalogue.ts	export	CATALOGUE
-inlay/src/catalogue.ts	export	CatalogueElement
-inlay/src/catalogue.ts	export	CatalogueFile
-inlay/src/catalogue.ts	export	FREE_KINDS
-inlay/src/catalogue.ts	export	FreeKind
-inlay/src/catalogue.ts	export	find
-inlay/src/catalogue.ts	export	isFree
-inlay/src/catalogue.ts	export	outlineOf
-inlay/src/checks.ts	export	Issue
-inlay/src/checks.ts	export	Placed
-inlay/src/checks.ts	export	checkLayout
-inlay/src/design.ts	export	faces
-inlay/src/design.ts	export	layoutIssues
-inlay/src/design.ts	export	pockets
-inlay/src/design.ts	export	stepFile
-inlay/src/design.ts	export	stlFile
-inlay/src/fingers.ts	export	FINGER
-inlay/src/geom.ts	export	Box
-inlay/src/geom.ts	export	Poly
-inlay/src/geom.ts	export	Pt
-inlay/src/geom.ts	export	bounds
-inlay/src/geom.ts	export	pointSegment
-inlay/src/geom.ts	export	rectangle
-inlay/src/geom.ts	export	segmentSegment
-inlay/src/i18n.ts	export	ALL_KEYS
-inlay/src/i18n.ts	export	Key
-inlay/src/i18n.ts	export	strings
-inlay/src/label.ts	export	PlanLabel
-inlay/src/scene.ts	export	Item
-inlay/src/scene.ts	export	Scene
-inlay/src/scene.ts	export	TRAY_GAP
-inlay/src/scene.ts	export	TRAY_PAD
-inlay/src/solid.ts	export	Pocket
-inlay/src/solid.ts	export	Tri
-inlay/src/solid.ts	export	V3
-inlay/src/state.ts	export	Elem
-inlay/src/state.ts	export	KINDS
-inlay/src/state.ts	export	LIMITS
-inlay/src/state.ts	export	MAX_ELEMENTS
-inlay/src/state.ts	export	State
-inlay/src/state.ts	export	clamp
-inlay/src/state.ts	export	defaultState
-inlay/src/state.ts	export	heightOf
-inlay/src/state.ts	export	inBox
-inlay/src/state.ts	export	maxDepth
-inlay/src/state.ts	export	newElem
-inlay/src/state.ts	wording	Decoded
-inlay/src/state.ts	wording	decodeDesign
-inlay/src/step.ts	export	StepOptions
-inlay/src/view.ts	export	Cam
-inlay/src/view.ts	export	MIN_TARGET
-inlay/src/view.ts	export	Target
-inlay/src/view.ts	export	ZOOM_MAX
-inlay/src/view.ts	export	ZOOM_MIN
-inlay/test/checks.test.ts	opening	
-inlay/test/fingers.test.ts	opening	
-inlay/test/i18n.test.ts	opening	
-inlay/test/scene.test.ts	opening	
-inlay/test/solid.test.ts	opening	
-inlay/test/spot.test.ts	opening	
-inlay/test/state.test.ts	opening	
-inlay/test/triangulate.test.ts	opening	
-inlay/test/view.test.ts	opening	
-inlay/tools/size.ts	export	INITIAL_BUDGET
-inlay/tools/size.ts	export	TOTAL_BUDGET
-inlay/vite.config.ts	opening	
 viewer/playwright.config.ts	opening	
 viewer/src/figures/fig.ts	export	BINS
 viewer/src/figures/fig.ts	export	BIN_US
@@ -501,11 +432,4 @@ viewer/src/reader/units.ts	export	VOLT
 viewer/src/runs.ts	export	FALL
 viewer/src/runs.ts	export	RISE
 viewer/src/runs.ts	export	Run
-viewer/tools/size.ts	export	INITIAL_BUDGET
-viewer/tools/size.ts	export	TOTAL_BUDGET
 viewer/vite.config.ts	opening	
-web/shared/lang.ts	export	Lang
-web/shared/size.ts	export	SizeOptions
-web/shared/test/lang.test.ts	opening	
-web/shared/test/size.test.ts	opening	
-web/shared/test/tokens.test.ts	opening	
