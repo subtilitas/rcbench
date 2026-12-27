@@ -26,6 +26,16 @@ TEST_CASE(the_tab_starts_after_its_hold_and_stop_test_acts_on_the_press)
     CHECK(!srvn_screen_test_busy());
     hold_part(SRVN_P_T_RUN, 0, 0u);
     CHECK(srvn_screen_test_busy());
+    {
+        /* The run takes SERVO > TEST's Stall threshold as shipped, 1.50A:
+         * under the node's 1 to 32767mA and the node's 1.638A range. */
+        uint16_t chans, sag;
+        uint8_t move, list;
+        bool hv;
+        int of;
+        const snt_t *st = sn_test_state(&chans, &move, &sag, &hv, &list, &of);
+        CHECK_EQ(st->cfg.stall_ma, 1500u);
+    }
     srvn_req_t r;
     bool bench = false, by_hold = false;
     while (srvn_screen_take(&r)) {
@@ -46,6 +56,21 @@ TEST_CASE(the_tab_starts_after_its_hold_and_stop_test_acts_on_the_press)
     touch(x, y, TOUCH_EVENT_UP, 3u);
     ui_router_tick(DT);
     CHECK(!srvn_screen_take_cmd(cmd));   /* no command after the end */
+}
+
+/* A Stall threshold a person has stored is the run's, not the shipped one. */
+TEST_CASE(the_tab_runs_with_the_stored_stall_threshold)
+{
+    open_tab();
+    settings_set(SET_SERVO_STALL_A, 0.8f);
+    hold_part(SRVN_P_T_RUN, 0, 0u);
+    CHECK(srvn_screen_test_busy());
+    uint16_t chans, sag;
+    uint8_t move, list;
+    bool hv;
+    int of;
+    const snt_t *st = sn_test_state(&chans, &move, &sag, &hv, &list, &of);
+    CHECK_EQ(st->cfg.stall_ma, 800u);
 }
 
 TEST_CASE(the_tab_refuses_start_with_its_reason_and_keeps_choices_while_running)
@@ -675,6 +700,7 @@ int main(void)
     RUN(an_off_pressed_on_the_node_ends_the_tabs_run);
     RUN(the_set_points_named_are_the_ones_the_run_sets);
     RUN(the_tab_starts_after_its_hold_and_stop_test_acts_on_the_press);
+    RUN(the_tab_runs_with_the_stored_stall_threshold);
     RUN(the_tab_refuses_start_with_its_reason_and_keeps_choices_while_running);
     RUN(the_tab_drives_the_run_and_hands_its_commands_files_and_errors);
     RUN(a_test_run_writes_no_rsrv_log_beside_it);

@@ -1425,16 +1425,21 @@ PWM-Frame misst, verwendet der Lauf nicht.
   Fensters über Blockierschwelle: 20 Fenster in Folge beenden den Lauf.
 - Ein Netzteil im Konstantstrom hält seine Strombegrenzung; kein Messwert
   liegt also über einer Blockierschwelle bei oder über dieser Grenze.
-  Blockierschwelle und der Startstrom des Netzteils stehen beide ab Werk auf 2,00A. Die
-  Konstantstrom-Regel beendet einen solchen Lauf: ein Servo am Anschlag,
-  das die Grenze zieht, beendet ihn 1,0 bis 1,1s, nachdem das Netzteil
-  Konstantstrom meldet.
-- Mit dem INA3221 an seinem 0,1-Ω-Shunt und Blockierschwelle auf dem Werkswert
-  2,00A ist Blockierschwelle unerreichbar. Ein Servo am Anschlag, das weniger
+  Blockierschwelle steht ab Werk auf 1,50A, unter dem Startstrom des Netzteils
+  von 2,00A und unter dem Bereich des INA3221 von 1,638A an seinem
+  0,1-Ω-Shunt: mit den Werkswerten tragen die Karte AUTOMATISCHER TEST und der
+  Bericht keine der beiden Zeilen `muss unter`. Bei oder über der Grenze
+  beendet die Konstantstrom-Regel den Lauf: ein Servo am Anschlag, das die
+  Grenze zieht, beendet ihn 1,0 bis 1,1s, nachdem das Netzteil Konstantstrom
+  meldet.
+- Mit dem INA3221 an seinem 0,1-Ω-Shunt und Blockierschwelle auf 1,65A oder
+  höher ist Blockierschwelle unerreichbar. Ein Servo am Anschlag, das weniger
   zieht als die Grenze des Netzteils und mehr als 1,638A, liest sich den
   ganzen Lauf als 1,638A; der Bericht hat dann die Zeile `Übersteuert` und
   die Zeile `muss unter`. Blockierschwelle auf 1,60A oder tiefer oder ein
   Shunt von 0,05Ω legt Blockierschwelle in den Bereich.
+- Eine gespeicherte Blockierschwelle bleibt, wie sie gespeichert ist; die
+  Werkseinstellung 1,50A gilt für einen Prüfstand ohne gespeicherten Wert.
 
 Nicht gemessen: was der PD mini mit einem Servo am Anschlag meldet
 (Konstantstrom oder Überstrom, und ob er selbst abschaltet) und wie lange er

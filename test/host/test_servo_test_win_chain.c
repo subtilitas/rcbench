@@ -595,7 +595,7 @@ TEST_CASE(the_link_going_ends_a_run_on_the_ina3221)
 /* A servo on a stop, on a bench whose supply limit is above what it
  * draws there.  The model's 2.4A is over the 0.1Ohm shunt's 1.638A:
  * every sample clips and the windows read 1.638A.  With Stall threshold under
- * that the run ends on Stall threshold.  With Stall threshold at its default, 2.00A,
+ * that the run ends on Stall threshold.  With Stall threshold at 2.00A,
  * no reading passes it: the run goes on to its end, counts the clipped
  * windows and says Stall threshold cannot be reached -- the shunt decides what
  * this meter can show. */

@@ -3776,6 +3776,7 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_settings_sbus`](test/host/test_settings_sbus.c): The two S.BUS scales: `sbus_in_scale` (the RECEIVER screen's, in no category) and `sbus_out_scale` (the SERVO list's S.BUS scale row), their keys, ranges and order, which is `protocols/sbus`'s `sbus_scale_t`.
 - [`test_settings_screen`](test/host/test_settings_screen.c): The SETUP screen: keys, the SAVE and RESET buttons, save failures and held values.
 - [`test_settings_sensors`](test/host/test_settings_sensors.c): SETUP > SENSORS' settings: the INA3221 parts' rows of the schema, a shunt's 0 below 5.0mOhm, the seeds from the one INA3221 of 0.21, the map the rows make (`settings_sensors.h`), and which rows SETUP lists (`sensors_rows.h`).
+- [`test_settings_stall`](test/host/test_settings_stall.c): The AUTOMATIC TEST's Stall threshold (`SET_SERVO_STALL_A`): 1.50A as shipped, and a stored value loads as stored.
 - [`test_shot`](test/host/test_shot.c): The screenshot: the 1000ms hold on the band's empty part, and the capture and its one picture.
 - [`test_shot_file`](test/host/test_shot_file.c): A screenshot on the card: the folder made, the next number, the name rules and every failure leaving no file of the real name.
 - [`test_shot_popup`](test/host/test_shot_popup.c): The screenshot's gate and its popup against the bench, the screen and the card.

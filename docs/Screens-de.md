@@ -3272,8 +3272,9 @@ Der Hinweis zur Blockierschwelle nennt unerreichbare Schwellen:
 mindestens so hoch wie SET A von SUPPLY ist. Andernfalls,
 bei INA3221 als Messgerät und einer Schwelle mindestens in Höhe seines
 Messbereichs, erscheint
-`Blockierschwelle 2.00A: muss unter INA3221-Bereich 1.638A`.
-Der Hinweis lehnt das Halten nicht ab; siehe
+`Blockierschwelle 2.00A: muss unter INA3221-Bereich 1.638A`. Der Werkswert,
+1.50A, liegt unter 2.00A und unter 1.638A; mit den Werkswerten erscheint
+keiner der beiden Hinweise. Der Hinweis lehnt das Halten nicht ab; siehe
 [Blockieren und Konstantstrom](Servo-de.md#blockieren-und-konstantstrom).
 
 Das Halten dauert 2s, weil es auf ARMED schaltet, das Netzteil einschaltet

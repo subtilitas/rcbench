@@ -3028,8 +3028,9 @@ The Stall threshold note identifies thresholds no reading can exceed. It shows
 `Stall threshold 2.00A must be below current limit 2.00A` when Stall threshold is at
 or above SUPPLY's SET A. Otherwise, with the INA3221 as meter and
 Stall threshold at or above its range, it shows
-`Stall threshold 2.00A must be below INA3221 range 1.638A`. The note does not
-refuse the hold; see
+`Stall threshold 2.00A must be below INA3221 range 1.638A`. The factory value,
+1.50A, is below 2.00A and below 1.638A, so neither note shows at the factory
+values. The note does not refuse the hold; see
 [Stall and constant current](Servo.md#stall-and-constant-current).
 
 The hold takes 2s because it arms the bench, switches the supply on and
