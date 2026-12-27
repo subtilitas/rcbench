@@ -494,8 +494,12 @@ jobs:
 
       # Python 3 of the runner image and its standard library: the
       # generator imports nothing else.
+      # help/problems.json is written by tools/problems.py (ci.yml holds it
+      # to its source); the site carries it beside its pages.
       - name: Build the help
-        run: python3 tools/help_site.py --out help-site
+        run: |
+          python3 tools/help_site.py --out help-site
+          cp help/problems.json help-site/problems.json
 
       - name: Keep the built help
         uses: actions/upload-artifact@v7

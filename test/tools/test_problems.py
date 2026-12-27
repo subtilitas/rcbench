@@ -13,7 +13,7 @@ import problems as pr
 import textdb as db
 from test_textdb import HEAD, git_tree
 
-SOURCE = '''
+INDEX = '''
 [page.en]
 title = "Problems and solutions"
 intro = ["""First paragraph. It is long enough to need a second line when it \\
@@ -36,10 +36,11 @@ de = "Eins"
 id = "two"
 en = "Two"
 de = "Zwei"
+'''
 
+ONE = '''
 [[problem]]
 id = "no-answer"
-section = "one"
 where = ["band"]
 texts = ["ALERT_NO_ANSWER"]
 from = "0.20.0"
@@ -60,10 +61,11 @@ why = "das Board ist aus."
 do = "Schalte es ein."
 steps = ["Stecke es an.", "Halte ARM. Siehe [Carrier](Carrier-de.md#stecker)."]
 more = "[Carrier](Carrier-de.md#stecker)"
+'''
 
+TWO = '''
 [[problem]]
 id = "wire"
-section = "two"
 where = ["build"]
 
 [problem.en]
@@ -98,7 +100,9 @@ CARRIER_DE = "# Carrier\n\n## Stecker\n"
 def tree(tmp_path):
     """A tree with a source of 2 problems, the text tables and 2 pages."""
     root = git_tree(tmp_path, {
-        pr.SOURCE_PATH: SOURCE, db.TABLE_PATH: TABLE,
+        f"{pr.SOURCE_PATH}/index.toml": INDEX,
+        f"{pr.SOURCE_PATH}/one.toml": ONE,
+        f"{pr.SOURCE_PATH}/two.toml": TWO, db.TABLE_PATH: TABLE,
         db.NODE_TABLE_PATH: NODE,
         "docs/Carrier.md": CARRIER, "docs/Carrier-de.md": CARRIER_DE})
     assert pr.main([], root) == 0
@@ -106,11 +110,12 @@ def tree(tmp_path):
 
 
 def edit(root, old, new):
-    """Replaces a text in the source."""
-    path = root / pr.SOURCE_PATH
-    text = path.read_text(encoding="utf-8")
-    assert old in text
-    path.write_text(text.replace(old, new), encoding="utf-8")
+    """Replaces a text that stands once in the files of the source."""
+    found = [p for p in sorted((root / pr.SOURCE_PATH).glob("*.toml"))
+             if old in p.read_text(encoding="utf-8")]
+    assert len(found) == 1, (old, found)
+    text = found[0].read_text(encoding="utf-8")
+    found[0].write_text(text.replace(old, new), encoding="utf-8")
 
 
 def faults(root):
@@ -246,7 +251,6 @@ def test_a_text_of_another_place_is_found_by_its_name(tree):
 
 @pytest.mark.parametrize("old, new, message", [
     ('where = ["band"]', 'where = ["bnad"]', "where 'bnad' is not in [where]"),
-    ('section = "one"', 'section = "three"', "no section 'three'"),
     ('from = "0.20.0"', 'from = "v0.20"', "from 'v0.20' is not a version"),
     ('id = "wire"', 'id = "no-answer"', "or is used twice"),
     ('steps = ["Solder it."]', 'steps = ["Solder it.", "Test it."]',
@@ -265,11 +269,50 @@ def test_a_source_that_breaks_its_shape_fails(tree, old, new, message):
 
 def test_a_missing_language_fails(tree):
     """A problem without its German is no problem."""
-    path = tree / pr.SOURCE_PATH
+    path = tree / pr.SOURCE_PATH / "two.toml"
     text = path.read_text(encoding="utf-8")
     cut = text.index("[problem.de]\ntitle = \"Ein Draht")
     path.write_text(text[:cut], encoding="utf-8")
     assert any("problem wire: keys are" in f for f in faults(tree))
+
+
+def test_a_problem_that_names_its_section_fails(tree):
+    """The section of a problem is the name of its file."""
+    edit(tree, 'id = "wire"\n', 'id = "wire"\nsection = "one"\n')
+    with pytest.raises(pr.SourceError, match="the name of the file"):
+        pr.read_source(tree)
+    assert pr.main(["--check"], tree) == 1
+
+
+def test_a_section_without_a_file_and_a_file_without_a_section_fail(tree):
+    """index.toml and the files of the sections name each other."""
+    folder = tree / pr.SOURCE_PATH
+    (folder / "extra.toml").write_text("", encoding="utf-8")
+    with pytest.raises(pr.SourceError, match="extra.toml: no section"):
+        pr.read_source(tree)
+    (folder / "extra.toml").unlink()
+    (folder / "two.toml").unlink()
+    with pytest.raises(pr.SourceError, match="two.toml"):
+        pr.read_source(tree)
+
+
+def test_a_section_id_is_a_file_name(tree):
+    """An id that is no lower case word is not read as a path."""
+    edit(tree, 'id = "two"', 'id = "../two"')
+    assert faults(tree) == [
+        f"{pr.SOURCE_PATH}/index.toml: section id '../two' is not lower "
+        "case words with hyphens"]
+
+
+def test_the_helps_build_must_carry_the_list(tree):
+    """pages.yml copies the JSON file into the help's folder."""
+    workflow = tree / pr.PAGES_WORKFLOW
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text("run: python3 tools/help_site.py --out help-site\n",
+                        encoding="utf-8")
+    assert any(pr.PUBLISH in f for f in faults(tree))
+    workflow.write_text(f"run: {pr.PUBLISH}\n", encoding="utf-8")
+    assert faults(tree) == []
 
 
 def test_a_section_with_one_language_fails(tree):
@@ -284,8 +327,7 @@ def test_a_section_with_one_language_fails(tree):
     ("(Carrier.md#plugs)\"\n\n[problem.de]",
      "(Carrier.md#sockets)\"\n\n[problem.de]",
      "Carrier.md has no heading #sockets"),
-    ("(Carrier-de.md#stecker)\"\n\n[[problem]]",
-     "(Carrier.md#plugs)\"\n\n[[problem]]",
+    ("Carrier-de.md#stecker)\"", "Carrier.md#plugs)\"",
      "Carrier.md is a page of the other language"),
     ("(Carrier.md#plugs).\"]", "(#nowhere).\"]",
      "#nowhere is no heading of the page"),
@@ -319,7 +361,8 @@ def test_coverage_prints_the_families_and_with_list_the_keys(tree, capsys):
     assert "alert: 2 texts, 1 named by a problem, 1 not" in out
     assert "without: ALERT 1" in out
     assert pr.main(["--coverage", "--list"], tree) == 0
-    assert "  ALERT_FAILED_TO_SAVE\n" in capsys.readouterr().out
+    assert ("  ALERT_FAILED_TO_SAVE\tCould not save the file.\n"
+            in capsys.readouterr().out)
 
 
 def test_wrap_keeps_a_list_marker_off_the_start_of_a_line():

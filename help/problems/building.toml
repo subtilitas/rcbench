@@ -1,0 +1,367 @@
+# The problems of the section "building" (see index.toml). tools/problems.py
+# writes the pages from them; the schema is in index.toml.
+
+[[problem]]
+id = "display-fit"
+where = ["build"]
+
+[problem.en]
+title = "The display does not fit into the bench case"
+see = """\
+  the glass meets the edge of the case window before the board sits flat."""
+why = """\
+  the case is drawn without play. The glass sits about 0.5mm off center to \
+  the board's screw holes."""
+do = "do not press on a corner of the glass."
+steps = [
+  "Cut off the switch on the display board with a side cutter.",
+  "Put the side with the ribbon cables into the recess in the rim.",
+  """\
+    Press the display in past the switch's place, then press in the rest.""",
+]
+more = """\
+  [The bench enclosure's \
+  display](../hardware/mechanical/README.md#the-bench-enclosures-display)"""
+
+[problem.de]
+title = "Das Display passt nicht in das Gehäuse"
+see = """\
+  Das Glas stößt an den Rand des Fensters, bevor die Platine plan \
+  aufliegt."""
+why = """\
+  Das Gehäuse ist ohne Spiel gezeichnet. Das Glas sitzt etwa 0,5mm \
+  außermittig zu den Schraublöchern der Platine."""
+do = "Drücke nicht auf eine Ecke des Glases."
+steps = [
+  """\
+    Schneide den Schalter an der Displayplatine mit einem Seitenschneider \
+    ab.""",
+  "Lege die Seite mit den Flachbandkabeln in die Vertiefung im Rand.",
+  """\
+    Drücke das Display an der Stelle des Schalters vorbei hinein, dann den \
+    Rest.""",
+]
+more = """\
+  [Das Display im Gehäuse \
+  (englisch)](../hardware/mechanical/README.md#the-bench-enclosures-display)"""
+
+[[problem]]
+id = "solder-order"
+where = ["build"]
+
+[problem.en]
+title = """\
+  The soldering iron does not reach the pins of the module on the carrier"""
+see = """\
+  the JST PH connectors stand beside a pin row of the RP2350-CAN module \
+  and are in the way of the iron."""
+why = "the connectors were soldered before the module."
+steps = [
+  "Solder the RP2350-CAN module first.",
+  "Solder the JST PH connectors after it.",
+]
+
+[problem.de]
+title = "Der Lötkolben erreicht die Pins des Moduls auf dem Carrier nicht"
+see = """\
+  Die JST-PH-Stecker stehen neben einer Pinreihe des Moduls RP2350-CAN und \
+  sind dem Lötkolben im Weg."""
+why = "Die Stecker wurden vor dem Modul gelötet."
+steps = [
+  "Löte zuerst das Modul RP2350-CAN.",
+  "Löte danach die JST-PH-Stecker.",
+]
+
+[[problem]]
+id = "capacitor-1500uf"
+where = ["build"]
+
+[problem.en]
+title = """\
+  A parts list names a capacitor of 25V 1500µF, and the carrier has no \
+  place for it"""
+see = "a filter capacitor is left over after the build."
+why = """\
+  some older parts lists name it. The rbmod carrier does not use it. A \
+  capacitor of this size on the supply input stops USB-C PD (Power \
+  Delivery) from agreeing on 15V."""
+do = "leave it out. Remove it if it is fitted on the input."
+
+[problem.de]
+title = """\
+  Eine Teileliste nennt einen Elko mit 25V 1500µF, und der Carrier hat \
+  keinen Platz dafür"""
+see = "Nach dem Aufbau bleibt ein Filterkondensator übrig."
+why = """\
+  Einige ältere Teilelisten nennen ihn. Der rbmod-Carrier verwendet ihn \
+  nicht. Ein Kondensator dieser Größe am Versorgungseingang verhindert, \
+  dass USB-C PD (Power Delivery) 15V aushandelt."""
+do = "Lass ihn weg. Entferne ihn, falls er am Eingang sitzt."
+
+[[problem]]
+id = "large-holes-wire"
+where = ["build"]
+
+[problem.en]
+title = """\
+  The large holes of the INA3221 board and of the USB-C trigger need a \
+  wire"""
+see = """\
+  two groups of holes on the rbmod carrier are too large for a pin header."""
+why = """\
+  the bench's supply current and the current of the servos flow through \
+  them."""
+do = "use stranded wire of 1mm² to 1.5mm²."
+
+[problem.de]
+title = """\
+  Die großen Löcher der INA3221-Platine und des USB-C-Triggers brauchen \
+  einen Draht"""
+see = """\
+  Zwei Gruppen von Löchern auf dem rbmod-Carrier sind zu groß für eine \
+  Stiftleiste."""
+why = """\
+  Durch sie fließen der Versorgungsstrom des Prüfstands und der Strom der \
+  Servos."""
+do = "Nimm Litze mit 1mm² bis 1,5mm²."
+
+[[problem]]
+id = "xt60-socket"
+where = ["build"]
+
+[problem.en]
+title = "The bench case has an XT60 socket beside the USB-C input"
+see = "two power connectors on the bottom wall of the case."
+why = """\
+  only USB-C is an input. The XT60 socket carries the output of the PD \
+  mini, the bench's programmable supply."""
+steps = [
+  "Supply the bench through USB-C.",
+  """\
+    Use the XT60 socket to power an ESC (electronic speed controller) \
+    while its settings are programmed, or as a small bench supply.""",
+  "Do not connect a battery or a supply to the XT60 socket.",
+]
+
+[problem.de]
+title = "Das Gehäuse hat neben dem USB-C-Eingang eine XT60-Buchse"
+see = "zwei Stecker für Strom an der unteren Wand des Gehäuses."
+why = """\
+  Nur USB-C ist ein Eingang. Die XT60-Buchse führt den Ausgang des PD \
+  mini, des einstellbaren Netzteils des Prüfstands."""
+steps = [
+  "Versorge den Prüfstand über USB-C.",
+  """\
+    Versorge über die XT60-Buchse einen ESC (Electronic Speed Controller, \
+    Motorregler), während du seine Einstellungen programmierst, oder \
+    benutze sie als kleines Labornetzteil.""",
+  "Schließe an die XT60-Buchse keinen Akku und kein Netzteil an.",
+]
+
+[[problem]]
+id = "two-gnd-wires"
+where = ["build"]
+
+[problem.en]
+title = "Two GND wires lead from the panel to the IOmcu"
+see = "the CAN cable and the heartbeat cable each hold a GND wire."
+why = """\
+  each cable carries its own return beside its signals. Both wires are the \
+  same net."""
+do = "fit both. One of them is enough for the function."
+
+[problem.de]
+title = "Zwei GND-Leitungen führen vom Panel zum IOmcu"
+see = "Das CAN-Kabel und das Heartbeat-Kabel enthalten je eine GND-Leitung."
+why = """\
+  Jedes Kabel führt seine eigene Rückleitung neben den Signalen. Beide \
+  Leitungen sind dasselbe Netz."""
+do = "Schließe beide an. Für die Funktion genügt eine."
+
+[[problem]]
+id = "meter-carrier"
+where = ["build"]
+
+[problem.en]
+title = "A meter shows a connection between pins of the carrier"
+see = """\
+  the meter beeps or reads a low resistance on a carrier without power."""
+why = "these readings are normal on the rbmod carrier:"
+why_table = [
+  ["Between", "Reading"],
+  ["J7 pin 1 and pin 2", "connected: both +5V"],
+  ["J7 pin 3 and pin 4", "connected: both GND"],
+  ["J9 pin 1 and pin 2", "connected: both the input of the phase tap"],
+  ["J4 pin 1 (+3.3V) and pin 4 (GND)", "about 1.9kΩ, about 500Ω with the leads reversed"],
+]
+do = """\
+  compare your reading with the table. A direct connection between J4 pin \
+  1 and pin 4, or between J7 pin 1 and pin 3, is a short: look for a \
+  solder bridge before you connect power."""
+
+[problem.de]
+title = "Ein Messgerät zeigt eine Verbindung zwischen Pins des Carriers"
+see = """\
+  Das Messgerät piept oder zeigt am Carrier ohne Versorgung einen kleinen \
+  Widerstand."""
+why = "Diese Werte sind am rbmod-Carrier normal:"
+why_table = [
+  ["Zwischen", "Messwert"],
+  ["J7 Pin 1 und Pin 2", "verbunden: beide +5V"],
+  ["J7 Pin 3 und Pin 4", "verbunden: beide GND"],
+  ["J9 Pin 1 und Pin 2", "verbunden: beide der Eingang des Phasenabgriffs"],
+  ["J4 Pin 1 (+3,3V) und Pin 4 (GND)", "etwa 1,9kΩ, mit vertauschten Messleitungen etwa 500Ω"],
+]
+do = """\
+  Vergleiche deinen Wert mit der Tabelle. Eine direkte Verbindung zwischen \
+  J4 Pin 1 und Pin 4 oder zwischen J7 Pin 1 und Pin 3 ist ein Kurzschluss: \
+  Suche eine Lötbrücke, bevor du die Versorgung anschließt."""
+
+[[problem]]
+id = "meter-ina3221-225k"
+where = ["build"]
+
+[problem.en]
+title = """\
+  A meter shows about 225kΩ between VCC_PDMINI and VIN3+ of the INA3221"""
+see = "channels 1 and 2 read a direct connection, channel 3 does not."
+why = """\
+  this is as designed. Channels 1 and 2 measure the servo rails, which the \
+  PD mini feeds. Channel 3 measures the 5V of the programming ports, which \
+  has its own converter, M7."""
+do = """\
+  measure VIN3+ against the output of M7. This is a direct connection. The \
+  leads of a meter read 0.1Ω to 0.2Ω by themselves."""
+more = "[The current monitor](Carrier.md#the-current-monitor)"
+
+[problem.de]
+title = """\
+  Ein Messgerät zeigt etwa 225kΩ zwischen VCC_PDMINI und VIN3+ des INA3221"""
+see = "Kanal 1 und 2 zeigen eine direkte Verbindung, Kanal 3 nicht."
+why = """\
+  Das ist so vorgesehen. Kanal 1 und 2 messen die Servoschienen, die der \
+  PD mini speist. Kanal 3 misst die 5V der Programmierports, die ein \
+  eigener Wandler liefert, M7."""
+do = """\
+  Miss VIN3+ gegen den Ausgang von M7. Das ist eine direkte Verbindung. \
+  Die Messleitungen selbst haben 0,1Ω bis 0,2Ω."""
+more = "[Der Strommonitor](Carrier-de.md#der-strommonitor)"
+
+[[problem]]
+id = "input-needs-15v"
+where = ["band", "supply"]
+texts = ["P5_IN_WHY"]
+
+[problem.en]
+title = "`INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`"
+see = """\
+  this line in the alert band, or a servo on J1 that does not answer \
+  CONNECT."""
+why = """\
+  the rbmod carrier gets 5V in place of 15V. The converter of the \
+  programming ports then has too little input for its 5V."""
+steps = [
+  "Disconnect the bench from its supply.",
+  "Set the DIP switch of the USB-C trigger to 15V.",
+  "Use a USB-C PD charger of at least 45W that offers 15V at 3A.",
+]
+limit = """\
+  the line needs a PD mini that is switched on in the settings and \
+  answers. Without one there is no warning from the input."""
+more = "[The input supply](Carrier.md#the-input-supply)"
+
+[problem.de]
+title = "`EINGANG 5.1V: BENÖTIGT 15V. VERSORGUNGSSPANNUNG PRÜFEN`"
+see = """\
+  diese Zeile im Alarmband, oder ein Servo an J1, das nicht auf VERBINDEN \
+  antwortet."""
+why = """\
+  Der rbmod-Carrier bekommt 5V statt 15V. Der Wandler der Programmierports \
+  hat dann zu wenig Eingangsspannung für seine 5V."""
+steps = [
+  "Trenne den Prüfstand von der Versorgung.",
+  "Stelle den DIP-Schalter des USB-C-Triggers auf 15V.",
+  """\
+    Nimm ein USB-C-PD-Ladegerät mit mindestens 45W, das 15V bei 3A \
+    anbietet.""",
+]
+limit = """\
+  Die Zeile braucht einen PD mini, der in den Einstellungen eingeschaltet \
+  ist und antwortet. Ohne ihn warnt am Eingang nichts."""
+more = "[Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)"
+
+[[problem]]
+id = "pd-mini-not-answering"
+where = ["supply", "receiver"]
+texts = ["SUP_NOT_ANSWERING", "SUP_MODEL", "SUP_PD_NO_PINS", "RXS_NO_ANSWER", "RXS_NO_PDMINI"]
+
+[problem.en]
+title = "`NOT ANSWERING` or `SIMULATED: SWITCH ON IN PD MINI` on SUPPLY"
+see = """\
+  SUPPLY's header shows one of these texts, or `PD MINI NO PINS`. RECEIVER \
+  shows `PD MINI NOT ANSWERING` or `NO PD MINI SET UP`."""
+why = """\
+  the PD mini is OFF in the settings (the default), its pins are not set, \
+  its two signal wires are swapped, or the baud rates differ."""
+steps = [
+  "Open SUPPLY > OPTIONS and scroll to PD MINI.",
+  "Set PD mini to ON.",
+  """\
+    Set PD mini TX to the IOmcu pin that is wired to the module's DM, and \
+    PD mini RX to the pin at its DP. On the rbmod carrier both are fixed: \
+    TX GPIO 7, RX GPIO 6.""",
+  "Set PD mini baud to AUTO.",
+  "Tap SAVE.",
+]
+check = """\
+  SUPPLY's header reads `ONLINE` and the baud rate. The output is OFF \
+  after every start; this is the normal state."""
+more = "[The PD mini's rows](Screens.md#the-pd-minis-rows)"
+
+[problem.de]
+title = """\
+  `ANTWORTET NICHT` oder `SIMULIERT: SCHALTE IN PD MINI EIN` auf SUPPLY"""
+see = """\
+  Die Kopfzeile von SUPPLY zeigt einen dieser Texte oder `PD MINI OHNE \
+  PINS`. RECEIVER zeigt `PD MINI ANTWORTET NICHT` oder `KEIN PD MINI \
+  EINGERICHTET`."""
+why = """\
+  Der PD mini steht in den Einstellungen auf AUS (die Vorgabe), seine Pins \
+  sind nicht gesetzt, seine beiden Signalleitungen sind vertauscht, oder \
+  die Baudraten sind verschieden."""
+steps = [
+  "Öffne SUPPLY > OPTIONEN und scrolle zu PD MINI.",
+  "Stelle PD mini auf EIN.",
+  """\
+    Stelle PD mini TX auf den IOmcu-Pin, der mit DM des Moduls verbunden \
+    ist, und PD mini RX auf den Pin an DP. Auf dem rbmod-Carrier sind \
+    beide fest: TX GPIO 7, RX GPIO 6.""",
+  "Stelle PD mini Baud auf AUTO.",
+  "Tippe auf SPEICHERN.",
+]
+check = """\
+  Die Kopfzeile von SUPPLY zeigt `ONLINE` und die Baudrate. Der Ausgang \
+  ist nach jedem Start AUS; das ist der Normalzustand."""
+more = "[Die Zeilen des PD mini](Screens-de.md#die-zeilen-des-pd-mini)"
+
+[[problem]]
+id = "pd-mini-voltage-limit"
+where = ["supply"]
+
+[problem.en]
+title = "The output voltage of the PD mini does not go higher"
+see = "with a 5V input the set point ends at 4.3V."
+why = """\
+  the PD mini only steps the voltage down. Its output stays at least 0.7V \
+  under its input."""
+do = "feed the PD mini from a USB-C PD source with a higher voltage."
+more = "[Supply](Screens.md#supply)"
+
+[problem.de]
+title = "Die Ausgangsspannung des PD mini lässt sich nicht höher stellen"
+see = "An einem Eingang mit 5V endet der Sollwert bei 4,3V."
+why = """\
+  Der PD mini setzt die Spannung nur herab. Sein Ausgang bleibt mindestens \
+  0,7V unter dem Eingang."""
+do = "Speise den PD mini aus einer USB-C-PD-Quelle mit höherer Spannung."
+more = "[Netzteil](Screens-de.md#netzteil)"

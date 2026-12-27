@@ -42,9 +42,6 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 CONTENT = REPO / "help" / "content"
 SITE = REPO / "help" / "site"
 IMG = REPO / "docs" / "img"
-# The list of the problems, which tools/problems.py writes beside the site's
-# folder; the build copies it into the help's root.
-PROBLEMS_JSON = "problems.json"
 SCREEN_HEADER = REPO / "shared" / "ui" / "include" / "frame" / "ui_screen.h"
 DEFAULT_OUT = REPO / "build" / "help"
 
@@ -1190,10 +1187,6 @@ def write(out: pathlib.Path, pages: dict[str, dict[str, Page]],
     count = 0
     shutil.copyfile(site / "help.css", out / "style.css")
     count += 1
-    problems = site.parent / PROBLEMS_JSON
-    if problems.is_file():
-        shutil.copyfile(problems, out / PROBLEMS_JSON)
-        count += 1
     for lang in LANGS:
         folder = out / LANG_DIR[lang]
         folder.mkdir(parents=True, exist_ok=True)

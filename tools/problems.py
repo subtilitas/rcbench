@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Write the two Problems pages, the help's page and problems.json.
 
-help/problems.toml holds every problem once, in English and German: what the
+help/problems/ holds every problem once, in English and German: what the
 person sees, where, the cause, the steps, the versions that show it and the
-link into the documentation.  This tool writes from it
+link into the documentation.  index.toml has the page texts and the sections;
+the problems of a section stand in <section id>.toml.  This tool writes from
+them
 
 - docs/Problems.md and docs/Problems-de.md, the wiki pages;
 - help/content/en/problems.md and help/content/de/problems.md, the page of
@@ -28,6 +30,8 @@ link into the documentation.  This tool writes from it
   whole or as the start of its sentence;
 - a problem has no English or no German, or the two differ in the number of
   steps or in the shape of a table, or a section has one language only;
+- the help's build in .github/workflows/pages.yml does not copy
+  help/problems.json into its output;
 - a link of the prose goes nowhere: a file that is not there, a heading
   that is not on the page, a documentation page of the other language.
 
@@ -50,7 +54,8 @@ import refusal_texts
 import textdb
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE_PATH = "help/problems.toml"
+# The folder of the source: index.toml and one <section id>.toml a section.
+SOURCE_PATH = "help/problems"
 JSON_PATH = "help/problems.json"
 LANGS = ("en", "de")
 
@@ -62,6 +67,9 @@ HELP_PAGES = {"en": "help/content/en/problems.md",
 REPO_URL = "https://github.com/subtilitas/rcbench"
 WIKI_URL = REPO_URL + "/wiki/"
 SITE_URL = "https://subtilitas.github.io/rcbench/help/"
+# The step of pages.yml that puts the JSON file into the help's folder.
+PAGES_WORKFLOW = ".github/workflows/pages.yml"
+PUBLISH = "cp help/problems.json help-site/problems.json"
 HELP_ORDER = 90
 WIDTH = 79
 
@@ -113,22 +121,50 @@ class SourceError(Exception):
 # ------------------------------------------------------------------ reading
 
 def read_source(root: Path) -> dict:
-    """Reads help/problems.toml.
+    """Reads the source folder, help/problems/.
 
     Args:
         root: The tree's root.
 
     Returns:
-        The parsed file.
+        index.toml with the problems of every section file under "problem",
+        each with its "section" set to the name of its file.
 
     Raises:
-        SourceError: The file is not there or is not TOML.
+        SourceError: A file is not there or is not TOML, a section has no
+            file, a file has no section, or a problem names its section.
     """
-    path = root / SOURCE_PATH
-    try:
-        return tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError) as err:
-        raise SourceError(f"{SOURCE_PATH}: {err}") from err
+    folder = root / SOURCE_PATH
+
+    def load(name: str) -> dict:
+        try:
+            return tomllib.loads((folder / name).read_text(encoding="utf-8"))
+        except (OSError, tomllib.TOMLDecodeError) as err:
+            raise SourceError(f"{SOURCE_PATH}/{name}: {err}") from err
+
+    data = load("index.toml")
+    data["problem"] = []
+    named = {"index.toml"}
+    for sec in data.get("section", []):
+        sid = sec.get("id") if isinstance(sec, dict) else None
+        if not isinstance(sid, str):
+            continue
+        if not ID_RE.match(sid):
+            raise SourceError(f"{SOURCE_PATH}/index.toml: section id "
+                              f"{sid!r} is not lower case words with "
+                              "hyphens")
+        named.add(f"{sid}.toml")
+        for prob in load(f"{sid}.toml").get("problem", []):
+            if "section" in prob:
+                raise SourceError(f"{SOURCE_PATH}/{sid}.toml: problem "
+                                  f"{prob.get('id')}: the section is the "
+                                  "name of the file, not a key")
+            data["problem"].append({**prob, "section": sid})
+    for path in sorted(folder.glob("*.toml")):
+        if path.name not in named:
+            raise SourceError(f"{SOURCE_PATH}/{path.name}: no section of "
+                              "index.toml has this name")
+    return data
 
 
 def slug(heading: str) -> str:
@@ -429,6 +465,19 @@ def check_files(data: dict, root: Path, texts: dict[str, textdb.Text],
                             "tools/problems.py")
 
 
+def check_published(root: Path, problems: list[str]) -> None:
+    """Holds the web help's build to the JSON file.
+
+    Args:
+        root: The tree's root.
+        problems: Receives one line per fault.
+    """
+    path = root / PAGES_WORKFLOW
+    if path.is_file() and PUBLISH not in path.read_text(encoding="utf-8"):
+        problems.append(f"{PAGES_WORKFLOW}: the help's build does not "
+                        f"carry the list: add `{PUBLISH}`")
+
+
 def check(root: Path) -> list[str]:
     """Runs every check of --check.
 
@@ -438,7 +487,10 @@ def check(root: Path) -> list[str]:
     Returns:
         One line per fault; empty when the source and the files agree.
     """
-    data = read_source(root)
+    try:
+        data = read_source(root)
+    except SourceError as err:
+        return [str(err)]
     problems: list[str] = []
     check_shape(data, problems)
     if problems:
@@ -447,6 +499,7 @@ def check(root: Path) -> list[str]:
     check_texts(data, texts, problems)
     check_links(data, root, problems)
     check_files(data, root, texts, problems)
+    check_published(root, problems)
     return problems
 
 
@@ -879,8 +932,9 @@ def print_coverage(data: dict, texts: list[textdb.Text],
         print(f"{kind}: {len(have) + len(lack)} texts, {len(have)} named by "
               f"a problem, {len(lack)} not")
         if every_key:
+            english = {t.key: t.en for t in texts if t.macro}
             for key in lack:
-                print(f"  {key}")
+                print(f"  {key}\t{' '.join(english[key].split())}")
         else:
             counts: dict[str, int] = {}
             for key in lack:

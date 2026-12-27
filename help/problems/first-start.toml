@@ -1,0 +1,346 @@
+# The problems of the section "first-start" (see index.toml). tools/problems.py
+# writes the pages from them; the schema is in index.toml.
+
+[[problem]]
+id = "which-file"
+where = ["flash"]
+
+[problem.en]
+title = "Which file belongs to my board"
+see = "a release holds several files for the IOmcu."
+why = "the pins of the boards differ, so each board has its own image."
+do = "take the file for your board. It is for the first load over USB."
+do_table = [
+  ["Board", "File", "In the archive"],
+  ["RP2350-CAN module wired by hand", "`rcbench-iomcu-install.uf2`", "`rcbench-iomcu-vX.Y.Z.zip`"],
+  ["the same module on the rbmod carrier", "`rcbench-iomcu-rbmod-install.uf2`", "`rcbench-iomcu-rbmod-vX.Y.Z.zip`"],
+  ["Servo node(9x)", "`rcbench-iomcu-rsn9-install.uf2`", "`rcbench-iomcu-rsn9-vX.Y.Z.zip`"],
+  ["panel", "`rcbench-panel-merged.bin`", "`rcbench-panel-p4-vX.Y.Z.zip`"],
+]
+more = """\
+  [First run: From the release \
+  assets](FirstRun.md#from-the-release-assets)"""
+
+[problem.de]
+title = "Welche Datei zu meiner Platine gehört"
+see = "Ein Release enthält mehrere Dateien für den IOmcu."
+why = """\
+  Die Pins der Platinen sind verschieden belegt. Jede Platine hat deshalb \
+  ihr eigenes Image."""
+do = """\
+  Nimm die Datei für deine Platine. Sie ist für das erste Laden über USB."""
+do_table = [
+  ["Platine", "Datei", "Im Archiv"],
+  ["Modul RP2350-CAN, von Hand verdrahtet", "`rcbench-iomcu-install.uf2`", "`rcbench-iomcu-vX.Y.Z.zip`"],
+  ["dasselbe Modul auf dem rbmod-Carrier", "`rcbench-iomcu-rbmod-install.uf2`", "`rcbench-iomcu-rbmod-vX.Y.Z.zip`"],
+  ["Servo Modul(9x)", "`rcbench-iomcu-rsn9-install.uf2`", "`rcbench-iomcu-rsn9-vX.Y.Z.zip`"],
+  ["Panel", "`rcbench-panel-merged.bin`", "`rcbench-panel-p4-vX.Y.Z.zip`"],
+]
+more = """\
+  [Erster Lauf: Aus den \
+  Release-Assets](FirstRun-de.md#aus-den-release-assets)"""
+
+[[problem]]
+id = "flasher-browser"
+where = ["flash"]
+texts = ["flasher/src/i18n.ts:noBrowser"]
+
+[problem.en]
+title = "The web flasher says that the browser has no Web Serial or no WebUSB"
+see = """\
+  `This browser has neither Web Serial nor WebUSB.` or one of the two \
+  lines that name only one of them."""
+why = """\
+  the web flasher writes through these two interfaces. It works in Chrome \
+  or Edge on a desktop computer."""
+do = "open the page in Chrome or Edge, or flash without a browser:"
+steps = [
+  """\
+    IOmcu: hold BOOTSEL while you connect its USB socket. The module shows \
+    the drive `RP2350`.""",
+  "Copy the install file for your board onto the drive.",
+  """\
+    Panel: write `rcbench-panel-merged.bin` with `esptool.py`. The command \
+    is in [First run](FirstRun.md#from-the-release-assets).""",
+]
+
+[problem.de]
+title = """\
+  Der Web-Flasher meldet, dass der Browser kein Web Serial oder kein \
+  WebUSB hat"""
+see = """\
+  `Dieser Browser hat weder Web Serial noch WebUSB.` oder eine der beiden \
+  Zeilen, die nur eines davon nennen."""
+why = """\
+  Der Web-Flasher schreibt über diese beiden Schnittstellen. Er läuft in \
+  Chrome oder Edge auf einem Desktop-Computer."""
+do = "Öffne die Seite in Chrome oder Edge, oder flashe ohne Browser:"
+steps = [
+  """\
+    IOmcu: Halte BOOTSEL, während du seine USB-Buchse verbindest. Das \
+    Modul zeigt das Laufwerk `RP2350`.""",
+  "Kopiere die Installationsdatei für deine Platine auf das Laufwerk.",
+  """\
+    Panel: Schreibe `rcbench-panel-merged.bin` mit `esptool.py`. Der \
+    Befehl steht in [Erster Lauf](FirstRun-de.md#aus-den-release-assets).""",
+]
+
+[[problem]]
+id = "drive-disappears"
+where = ["flash"]
+
+[problem.en]
+title = "The drive `RP2350` disappears after the copy"
+see = """\
+  the drive closes as soon as the file is copied. Some computers report a \
+  removed drive."""
+why = """\
+  this is the normal end of the load. The module restarts into its new \
+  image."""
+do = """\
+  nothing more. To check, open the IOmcu's USB port in a serial terminal: \
+  it prints `rcbench-iomcu: running from slot A` every 3s."""
+more = """\
+  [The IOmcu's partition table](FirstRun.md#the-iomcus-partition-table)"""
+
+[problem.de]
+title = "Das Laufwerk `RP2350` verschwindet nach dem Kopieren"
+see = """\
+  Das Laufwerk schließt sich, sobald die Datei kopiert ist. Manche \
+  Computer melden ein entferntes Laufwerk."""
+why = """\
+  Das ist das normale Ende des Ladens. Das Modul startet in sein neues \
+  Image."""
+do = """\
+  Nichts weiter. Zur Prüfung öffne den USB-Port des IOmcu in einem \
+  seriellen Terminal: Er schreibt alle 3s `rcbench-iomcu: running from \
+  slot A`."""
+more = """\
+  [Die Partitionstabelle des \
+  IOmcu](FirstRun-de.md#die-partitionstabelle-des-iomcu)"""
+
+[[problem]]
+id = "generic-image-on-carrier"
+where = ["setup", "updates"]
+texts = ["BA_QUESTION", "ALERT_CU_RBMOD"]
+
+[problem.en]
+title = """\
+  On the rbmod carrier the pins can be edited, or PD mini TX and RX read \
+  -1"""
+see = """\
+  SETUP has no tile LAYOUT, and OUTPUTS shows a board in place of the \
+  cells J2-1 to J2-4. The panel asks `IS THE MODULE ON THE RBMOD \
+  CARRIER?`. It can also show `IOmcu has the generic image on the rbmod \
+  carrier. Install rcbench-iomcu-rbmod on UPDATES.`"""
+why = """\
+  the IOmcu runs `rcbench-iomcu`, the image for a module wired by hand. \
+  With the carrier's image the pins are fixed."""
+do = "answer YES, without opening the case:"
+steps = [
+  """\
+    If the question is not on the screen, open SETUP > IOMCU and tap ASK \
+    AGAIN under RBMOD CARRIER. It takes a tap while the bench is SAFE and \
+    idle.""",
+  """\
+    YES opens UPDATES. Hold the control of step 2 IOMCU for 2s. If step 1 \
+    PANEL is open, SKIP THIS STEP leads to step 2.""",
+  "After the restart SETUP has the tile LAYOUT.",
+]
+limit = """\
+  without RBMOD CARRIER on SETUP > IOMCU the panel cannot ask: no IOmcu \
+  answers, or it takes no update over CAN. Load \
+  `rcbench-iomcu-rbmod-install.uf2` over USB."""
+more = """\
+  [The generic image on the \
+  carrier](Carrier.md#the-generic-image-on-the-carrier)"""
+
+[problem.de]
+title = """\
+  Auf dem rbmod-Carrier lassen sich Pins ändern, oder PD mini TX und RX \
+  zeigen -1"""
+see = """\
+  SETUP hat keine Kachel LAYOUT, und OUTPUTS zeigt eine Platine statt der \
+  Felder J2-1 bis J2-4. Das Panel fragt `SITZT DAS MODUL AUF DEM \
+  RBMOD-CARRIER?`. Es kann auch `Generisches IOmcu-Image auf dem \
+  rbmod-Carrier. Installiere rcbench-iomcu-rbmod auf UPDATES.` zeigen."""
+why = """\
+  Auf dem IOmcu läuft `rcbench-iomcu`, das Image für ein von Hand \
+  verdrahtetes Modul. Mit dem Image des Carriers sind die Pins fest."""
+do = "Antworte mit JA, ohne das Gehäuse zu öffnen:"
+steps = [
+  """\
+    Steht die Frage nicht auf dem Bildschirm, öffne SETUP > IOMCU und \
+    tippe unter RBMOD-CARRIER auf ERNEUT FRAGEN. Das geht, solange der \
+    Prüfstand SAFE ist und nichts läuft.""",
+  """\
+    JA öffnet UPDATES. Halte die Taste von Schritt 2 IOMCU 2s. Ist Schritt \
+    1 PANEL offen, führt SCHRITT ÜBERSPRINGEN zu Schritt 2.""",
+  "Nach dem Neustart hat SETUP die Kachel LAYOUT.",
+]
+limit = """\
+  Ohne RBMOD-CARRIER auf SETUP > IOMCU kann das Panel nicht fragen: Es \
+  antwortet kein IOmcu, oder er nimmt kein Update über CAN an. Lade \
+  `rcbench-iomcu-rbmod-install.uf2` über USB."""
+more = """\
+  [Das generische Image auf dem \
+  Carrier](Carrier-de.md#das-generische-image-auf-dem-carrier)"""
+
+[[problem]]
+id = "settings-gone-after-usb"
+where = ["flash"]
+
+[problem.en]
+title = "The panel's settings are gone after flashing over USB"
+see = """\
+  the panel starts with its default settings, and the nodes are not bound."""
+why = """\
+  `rcbench-panel-merged.bin` written at 0x0 also covers the part of the \
+  flash that holds the settings."""
+steps = [
+  "If the card holds a backup, open SETUP > SD CARD > Load settings.",
+  """\
+    Next time use the web flasher. It keeps the settings unless "Keep \
+    settings" is cleared under Advanced. With `esptool.py` use \
+    `@flash_args`.""",
+  """\
+    Before you flash, tap SETUP > SD CARD > Save settings. An update over \
+    Wi-Fi keeps the settings.""",
+]
+more = "[The settings backup](Screens.md#sd-card-the-settings-backup)"
+
+[problem.de]
+title = "Nach dem Flashen über USB fehlen die Einstellungen des Panels"
+see = """\
+  Das Panel startet mit seinen Vorgaben, und die Module sind nicht \
+  gebunden."""
+why = """\
+  `rcbench-panel-merged.bin` an 0x0 überschreibt auch den Teil des Flash, \
+  in dem die Einstellungen liegen."""
+steps = [
+  """\
+    Liegt eine Sicherung auf der Karte, öffne SETUP > SD CARD > \
+    Einstellungen laden.""",
+  """\
+    Nimm beim nächsten Mal den Web-Flasher. Er behält die Einstellungen, \
+    solange „Einstellungen behalten“ unter Erweitert nicht abgewählt ist. \
+    Mit `esptool.py` nimm `@flash_args`.""",
+  """\
+    Tippe vor dem Flashen auf SETUP > SD CARD > Einstellungen sichern. Ein \
+    Update über WLAN behält die Einstellungen.""",
+]
+more = """\
+  [Die Sicherung der \
+  Einstellungen](Screens-de.md#sd-card-die-sicherung-der-einstellungen)"""
+
+[[problem]]
+id = "iomcu-found-sometimes"
+where = ["boot"]
+texts = ["BF_NOIO_TITLE"]
+
+[problem.en]
+title = "The IOmcu is found at one start and not at the next"
+see = "`NO IOMCU` at some starts, with the same wiring."
+why = """\
+  the supply can be too weak. On a computer's USB port or a thin cable the \
+  voltage drops while the panel starts."""
+steps = [
+  """\
+    On a bench wired by hand, use a charger of at least 3A at 5V and a \
+    short cable for the panel.""",
+  """\
+    On the rbmod carrier, set the USB-C trigger to 15V and use a USB-C PD \
+    charger of at least 45W that offers 15V at 3A.""",
+  """\
+    If the start still differs, follow [`NO IOMCU` before the \
+    menu](#no-iomcu-before-the-menu).""",
+]
+
+[problem.de]
+title = "Der IOmcu wird bei einem Start gefunden und beim nächsten nicht"
+see = "`KEIN IOMCU` bei manchen Starts, mit derselben Verdrahtung."
+why = """\
+  Die Versorgung kann zu schwach sein. Am USB-Port eines Computers oder an \
+  einem dünnen Kabel bricht die Spannung ein, während das Panel startet."""
+steps = [
+  """\
+    Nimm bei einem von Hand verdrahteten Prüfstand für das Panel ein \
+    Ladegerät mit mindestens 3A bei 5V und ein kurzes Kabel.""",
+  """\
+    Stelle beim rbmod-Carrier den USB-C-Trigger auf 15V und nimm ein \
+    USB-C-PD-Ladegerät mit mindestens 45W, das 15V bei 3A anbietet.""",
+  """\
+    Startet der Prüfstand weiter unterschiedlich, gehe nach [`KEIN IOMCU` \
+    vor dem Menü](#kein-iomcu-vor-dem-menü) vor.""",
+]
+
+[[problem]]
+id = "ina3221-address"
+where = ["band", "setup"]
+texts = ["ALERT_SENSE_SILENT_FOUND"]
+
+[problem.en]
+title = """\
+  `INA3221 does not answer at 0x40, but one does at 0x41. Set that address \
+  on SENSORS.`"""
+see = "this line in the alert band, sometimes only at some starts."
+why = """\
+  the four A0 solder bridges of the DAOKAI module are open as shipped. Its \
+  address then changes between 0x40 and 0x41."""
+do = "close the A0 bridge to GND on the module. The address is then 0x40."
+more = "[Current monitors](FirstRun.md#8-current-monitors-ina228-ina3221)"
+
+[problem.de]
+title = """\
+  `INA3221 antwortet nicht unter 0x40, eines unter 0x41. Stelle diese \
+  Adresse auf SENSORS ein.`"""
+see = "diese Zeile im Alarmband, manchmal nur bei einzelnen Starts."
+why = """\
+  Die vier Lötbrücken A0 des Moduls von DAOKAI sind im Lieferzustand \
+  offen. Seine Adresse wechselt dann zwischen 0x40 und 0x41."""
+do = """\
+  Schließe auf dem Modul die Brücke A0 nach GND. Die Adresse ist dann \
+  0x40."""
+more = "[Strommonitore](FirstRun-de.md#8-strommonitore-ina228-ina3221)"
+
+[[problem]]
+id = "simulated-tile"
+where = ["menu"]
+
+[problem.en]
+title = "A tile of the menu reads `SIMULATED`"
+see = "the mark stands on the tile although parts are connected."
+why = """\
+  the source of that screen's values is not set up. For MOTOR & ESC this \
+  is the current sensor, not the ESC. With no IOmcu on the link, MOTOR & \
+  ESC, SERVO and RECEIVER are marked too."""
+do = "set up the source:"
+do_table = [
+  ["Tile", "Source"],
+  ["MOTOR & ESC", "INA228 ON under SETUP > SENSORS, or under SETUP > WIRELESS a bound power node with Power node ON and INA228 source NODE"],
+  ["SUPPLY", "PD mini ON on SUPPLY > OPTIONS, under PD MINI"],
+  ["BALANCE", "Balance node ON and a node bound under SETUP > WIRELESS"],
+  ["RECEIVER", "a release newer than `v0.24.1-rc6` on panel and IOmcu, with the RP2350-CAN module"],
+]
+more = """\
+  [The SIMULATED \
+  mark](https://subtilitas.github.io/rcbench/help/overview.html)"""
+
+[problem.de]
+title = "Eine Kachel im Menü zeigt `SIMULIERT`"
+see = "Die Marke steht auf der Kachel, obwohl Teile angeschlossen sind."
+why = """\
+  Die Quelle für die Werte dieser Seite ist nicht eingerichtet. Bei MOTOR \
+  & ESC ist das der Stromsensor, nicht der ESC. Ohne IOmcu an der \
+  Verbindung tragen auch MOTOR & ESC, SERVO und RECEIVER die Marke."""
+do = "Richte die Quelle ein:"
+do_table = [
+  ["Kachel", "Quelle"],
+  ["MOTOR & ESC", "INA228 EIN unter SETUP > SENSORS, oder unter SETUP > WIRELESS ein gebundenes Leistungsmodul mit Leistungsmodul EIN und INA228-Quelle NODE"],
+  ["SUPPLY", "PD mini EIN auf SUPPLY > OPTIONEN unter PD MINI"],
+  ["BALANCE", "Auswuchtmodul EIN und ein Modul gebunden unter SETUP > WIRELESS"],
+  ["RECEIVER", "ein Release neuer als `v0.24.1-rc6` auf Panel und IOmcu, mit dem Modul RP2350-CAN"],
+]
+more = """\
+  [Die Marke \
+  SIMULIERT](https://subtilitas.github.io/rcbench/help/de/overview.html)"""

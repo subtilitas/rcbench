@@ -7,7 +7,7 @@ history is in git.
 ## Unreleased
 
 - The pages [Problems and solutions](docs/Problems.md) and [Probleme und Lösungen](docs/Problems-de.md) are written
-  from one file, `help/problems.toml`, which holds each problem in English and German with the ID of the
+  from the files of `help/problems/`, which hold each problem in English and German with the ID of the
   panel's text it shows. The web help has them as a page, "Problems and solutions", and `help/problems.json` lists them
   for a program; the help site publishes it as `help/problems.json` beside its pages. `tools/problems.py --check` fails when a quoted text is not the panel's word for word. Two quotes had
   changed on the panel and are corrected: the line for a missing power node reading (ARM on MOTOR & ESC or ESC STICK)

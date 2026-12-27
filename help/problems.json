@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "source": "help/problems.toml",
+ "source": "help/problems",
  "page": {
   "en": "https://github.com/subtilitas/rcbench/wiki/Problems",
   "de": "https://github.com/subtilitas/rcbench/wiki/Problems-de"
