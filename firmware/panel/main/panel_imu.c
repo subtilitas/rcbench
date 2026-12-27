@@ -29,6 +29,7 @@
 #include "imu_view.h"
 #include "panel_ble.h"
 #include "panel_blec.h"
+#include "panel_rnode.h"
 #include "panel_time.h"
 #include "sensors_rows.h"
 #include "servo_angle.h"
@@ -114,27 +115,17 @@ static void post_cfg(void)
 }
 
 /**
- * @brief The panel's Bluetooth state as the controller's, and the C6's
- *        version as text.
+ * @brief The C6's version as text.
  * @param ver Takes "2.13.0", or "" when the C6 reported none.
  * @param n   Its size.
- * @return The state.
  */
-static imu_radio_t radio_now(char *ver, size_t n)
+static void c6_version(char *ver, size_t n)
 {
     c6_link_version_t v;
     ver[0] = '\0';
     if (c6_link_version(&v)) {
         snprintf(ver, n, "%u.%u.%u", (unsigned)v.major, (unsigned)v.minor,
                  (unsigned)v.patch);
-    }
-    switch (panel_ble_state()) {
-    case PANEL_BLE_STARTING: return IMU_RADIO_STARTING;
-    case PANEL_BLE_NO_LINK:  return IMU_RADIO_NO_LINK;
-    case PANEL_BLE_NO_SYNC:  return IMU_RADIO_NO_SYNC;
-    case PANEL_BLE_READY:    return IMU_RADIO_READY;
-    case PANEL_BLE_OFF:
-    default:                 return IMU_RADIO_OFF;
     }
 }
 
@@ -198,8 +189,8 @@ void panel_imu_blec_poll(uint32_t now)
         }
     }
     char ver[IMU_VERSION_MAX];
-    const imu_radio_t radio = radio_now(ver, sizeof(ver));
-    imu_ctl_radio(&s_ctl, radio, ver, now);
+    c6_version(ver, sizeof(ver));
+    imu_ctl_radio(&s_ctl, panel_rnode_radio(), ver, now);
 }
 
 void panel_imu_set_live(bool live)

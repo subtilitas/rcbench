@@ -145,14 +145,8 @@ static void run_command(const ang_cmd_t *cmd, uint32_t now)
         memcpy(was, s_ctl.cfg.addr, sizeof(was));
         panel_rnode_log_unbind(TAG, ang_node_unbind(&s_ctl, now), was);
     } else if (cmd->kind == ANG_CMD_NAME) {
-        const ncl_req_t r = ang_node_name(&s_ctl, cmd->text,
-                                          atomic_load(&s_live));
-        if (r != NCL_REQ_OK) {
-            ESP_LOGW(TAG, "NAME refused: %s", r == NCL_REQ_ARMED ? "ARMED"
-                     : r == NCL_REQ_BAD ? "value" : "no settings from the node");
-        } else {
-            ESP_LOGI(TAG, "NAME to the node");
-        }
+        panel_rnode_log_name(TAG, ang_node_name(&s_ctl, cmd->text,
+                                                atomic_load(&s_live)));
     } else if (cmd->kind == RNODE_CMD_SETROLE) {
         panel_rnode_role(TAG, &s_ctl.core, cmd->arg, atomic_load(&s_live));
     } else if (cmd->kind == ANG_CMD_ZERO) {
