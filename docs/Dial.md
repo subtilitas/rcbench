@@ -207,8 +207,9 @@ A failed I2C (inter-integrated circuit) read of the glass, or one with a
 finger count the part never sends, keeps the last
 state: it never ends a touch and never counts as an empty glass. The 5th
 failed read in a row (100ms) cancels the touch under way without PRESS,
-TAP or an answer to the question; the finger, read again, starts nothing
-until the glass reads empty.
+TAP or an answer to the question. A finger read after that, before the
+glass reads empty, may have rested there all along: 1,000ms still from there
+gives `HOLD`, once, and a lift gives nothing.
 
 The glass is the K518's only button: with a silent touch controller nothing
 on the knob switches an ARMED bench SAFE. So the knob goes off with it:

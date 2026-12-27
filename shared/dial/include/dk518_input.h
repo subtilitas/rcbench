@@ -62,8 +62,12 @@
  * error never ends a press and never counts as an empty glass.  The
  * 5th failed read in a row (DK518_READ_FAILS, 100ms at the 20ms reads)
  * cancels the touch under way: dk518_still_lost() ends it without PRESS,
- * TAP or the update's accept.  A finger read after that is the same
- * touch and starts nothing until the glass reads empty.
+ * TAP or the update's accept.  A finger read after 5 such failures,
+ * with no empty glass between, is taken for one that rested through them
+ * (dk518_glass_again()): dk518_still_again() starts the hold's clock at
+ * its point as after a move, so 1,000ms still there gives HOLD and a lift
+ * nothing: no PRESS, no TAP, no warning, no forget, no answer to an
+ * update.  The next touch after an empty glass is a new one.
  *
  * The glass is empty, and the finger lifted, after 2 reads in a row
  * without a finger (DK518_UP_READS, 40ms); a failed read between them
@@ -158,9 +162,9 @@ typedef struct {
     uint32_t up_ms; /**< when the first of them came */
     bool     lifted; /**< the last read lifted the finger */
     uint32_t step_ms; /**< the last step's time with no empty read out */
-    bool     lost;  /**< a touch was lost and no read found the glass
-                         empty since: a finger read now is still that
-                         touch, not a new one */
+    bool     lost;  /**< DK518_READ_FAILS reads in a row failed and none
+                         found a finger or the glass empty since */
+    bool     again; /**< the last read found a finger while lost */
 } dk518_glass_t;
 
 /** @brief The watch over the touch controller. */
@@ -245,12 +249,20 @@ void dk518_glass_init(dk518_glass_t *g);
  * @param y its row, native px; read for DK518_READ_DOWN
  * @param now the time, ms
  * @return true when this read is the DK518_READ_FAILS-th failure in a row
- *         while a finger was down: the touch is lost, g->down is false
- *         until a read finds the glass empty, and the caller ends the
- *         touch with dk518_still_lost()
+ *         while a finger was down: the touch is lost, g->down is false,
+ *         and the caller ends the touch with dk518_still_lost()
  */
 bool dk518_glass_read(dk518_glass_t *g, dk518_read_t r, uint16_t x,
                       uint16_t y, uint32_t now);
+
+/**
+ * @brief Whether the last read found a finger that may have rested on the
+ *        glass through DK518_READ_FAILS failed reads: the caller takes it
+ *        with dk518_still_again() before the next dk518_still_step().
+ * @param g the glass
+ * @return true for the read that found it
+ */
+bool dk518_glass_again(const dk518_glass_t *g);
 
 /**
  * @brief Whether the glass is empty: DK518_UP_READS reads without a finger.
@@ -294,6 +306,17 @@ bool dk518_watch_step(dk518_watch_t *w, bool ok, uint32_t now);
  * @param now the time, ms
  */
 void dk518_still_lost(dk518_still_t *s, uint32_t now);
+
+/**
+ * @brief Go on with a finger read again after failed reads: HOLD after
+ *        DK_HOLD_MS still from here, and nothing else until it lifts.
+ * @param s   the state
+ * @param x   its column, native px
+ * @param y   its row, native px
+ * @param now the time, ms
+ */
+void dk518_still_again(dk518_still_t *s, uint16_t x, uint16_t y,
+                       uint32_t now);
 
 /** @brief Start with the key up and no offer.  @param k the key */
 void dk518_key_init(dk518_key_t *k);

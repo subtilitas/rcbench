@@ -216,8 +216,10 @@ Ein fehlgeschlagenes I2C-Lesen (Inter-Integrated Circuit) des Glases, oder
 eines mit einer Fingerzahl, die der Baustein nie sendet, behält den letzten
 Zustand: Es beendet keine Berührung und zählt nie als
 leeres Glas. Das 5. fehlgeschlagene Lesen in Folge (100ms) bricht die
-laufende Berührung ab, ohne PRESS, TAP oder Antwort auf die Frage; der
-Finger, wieder gelesen, startet nichts, bis das Glas leer gelesen wird.
+laufende Berührung ab, ohne PRESS, TAP oder Antwort auf die Frage. Ein
+Finger, der danach gelesen wird, bevor das Glas leer war, kann die ganze
+Zeit dort gelegen haben: 1.000ms ruhig ab da geben einmal `HOLD`, ein
+Abheben gibt nichts.
 
 Das Glas ist die einzige Taste des K518: Schweigt der Touch-Controller,
 schaltet nichts am Knopf einen Prüfstand auf ARMED auf SAFE. Also geht der

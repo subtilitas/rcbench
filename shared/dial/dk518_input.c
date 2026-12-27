@@ -137,16 +137,15 @@ bool dk518_glass_read(dk518_glass_t *g, dk518_read_t r, uint16_t x,
                       uint16_t y, uint32_t now)
 {
     g->lifted = false;
+    g->again = false;
     if (r == DK518_READ_DOWN) {
         g->fails = 0u;
         g->ups = 0u;
-        /* After a loss, the finger read again is the same touch: it
-         * counts once the glass read empty. */
-        g->down = !g->lost;
-        if (g->down) {
-            g->x = x;
-            g->y = y;
-        }
+        g->again = g->lost;
+        g->lost = false;
+        g->down = true;
+        g->x = x;
+        g->y = y;
         return false;
     }
     if (r == DK518_READ_UP) {
@@ -169,13 +168,20 @@ bool dk518_glass_read(dk518_glass_t *g, dk518_read_t r, uint16_t x,
     if (g->fails < DK518_READ_FAILS) {
         ++g->fails;
     }
-    if (g->fails == DK518_READ_FAILS && g->down) {
-        g->down = false;
-        g->lost = true;
-        g->ups = 0u;
-        return true;
+    if (g->fails < DK518_READ_FAILS || g->lost) {
+        return false;
     }
-    return false;
+    /* With no finger known too: one may have come down since. */
+    const bool was = g->down;
+    g->down = false;
+    g->lost = true;
+    g->ups = 0u;
+    return was;
+}
+
+bool dk518_glass_again(const dk518_glass_t *g)
+{
+    return g->again;
 }
 
 bool dk518_glass_empty(const dk518_glass_t *g)
@@ -246,6 +252,16 @@ void dk518_still_lost(dk518_still_t *s, uint32_t now)
     s->moved = true;
     s->again = false;
     dial_button_yield(&s->button, true, now);
+}
+
+void dk518_still_again(dk518_still_t *s, uint16_t x, uint16_t y,
+                       uint32_t now)
+{
+    s->down = true;
+    s->moved = true;
+    s->held = false;
+    dial_button_yield(&s->button, true, now);
+    hold_again(s, x, y, now);
 }
 
 void dk518_key_init(dk518_key_t *k)

@@ -422,6 +422,9 @@ static void screen_button(uint32_t now)
                      (unsigned)DK518_READ_FAILS);
             dk518_still_lost(&s_in.still, now);
         }
+        if (dk518_glass_again(&s_in.glass)) {
+            dk518_still_again(&s_in.still, nx, ny, now);
+        }
         /* Reads that worked and found no finger: a failed one says
          * nothing (dk518_glass_read()). */
         empty = r == DK518_READ_UP && dk518_glass_empty(&s_in.glass);
