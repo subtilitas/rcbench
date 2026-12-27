@@ -234,7 +234,7 @@ void ef_page_add(esc_frame_t *t, const char *s)
 
 void ef_ask_release(esc_frame_t *t, const char *pin)
 {
-    char line[EF_LINE + 16];
+    char line[EF_LINE];
 
     ef_page_open(t, EF_PAGE_RELEASE);
     ef_page_add(t, TR(EW_RELEASE_1));
