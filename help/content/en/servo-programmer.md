@@ -276,7 +276,7 @@ MOVE SERVO on the Hitec programmer's TRAVEL tab moves a D series servo's horn to
 - NEUTRAL, LEFT END and RIGHT END get `-` and `+` keys of 8 counts, 0.11°, repeating while held. The horn follows the row last stepped, its label in the accent colour; it starts on NEUTRAL. A tap on the value opens the keypad.
 - The horn moves at most 2.0° per pass and stays within the stored endpoints. The factory range for the D485HW is 2606 to 13743.
 - A horn that lags more than 2.0° on 2 passes, a current at 80% of the current limit for 0.4s, or an AS5600 angle that does not follow moves the horn back 1.0° and ends the loop: `Servo blocked at 6000, moved back to 6167: free the horn.`
-- While it is on, the band's arm chip reads `SAFE MOVE` in amber.
+- While it is on, the band's arm chip reads `SAFE MOVE` in red with a bolt.
 - A press on ON, a tab change or the home tag ends it: target 3000, a restart of the servo, and a read held against the start, about 2.6s in the host model. `MOVE SERVO is OFF. The stored values read back unchanged.`
 - STOP, a switch to SAFE at the bench, a lost link, the supply going off and a failed read end it at once with every output off.
 

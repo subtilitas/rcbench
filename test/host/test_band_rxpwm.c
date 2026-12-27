@@ -17,6 +17,7 @@
 #include "ui_band.h"
 #include "ui_screen.h"
 #include "ui_text.h"
+#include "bolt_look.h"
 #include "ui_theme.h"
 #include "link_pages_rx.h"
 #include "ui_widgets.h"
@@ -94,7 +95,7 @@ TEST_CASE(the_chip_sits_left_of_link_and_right_of_the_servo_chip)
     }
 }
 
-TEST_CASE(the_chip_wears_the_accent_and_the_band_key_moves_with_it)
+TEST_CASE(the_chip_is_red_while_pulses_go_out_and_plain_before)
 {
     ui_bench_status_t st = status();
     gfx_color_t fill = 0, ink = 0;
@@ -107,8 +108,36 @@ TEST_CASE(the_chip_wears_the_accent_and_the_band_key_moves_with_it)
     on = ui_band_key("X", false, &st, &stop, false, UI_BAND_GUIDE_NONE);
     CHECK(on != off);
     CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_RXPWM, &fill, &ink));
-    CHECK_EQ(fill, ui_theme_color(UI_C_ACCENT));
-    CHECK_EQ(ink, ui_theme_color(UI_C_TEXT_ON_FILL));
+    CHECK_EQ(fill, ui_theme_color(UI_C_PANEL_SUNK));
+    CHECK_EQ(ink, ui_theme_color(UI_C_TEXT));
+    /* ARMED with the servo role the pulses go out: red, an outline and the
+     * bolt.  An ARM of the motor alone leaves them off. */
+    static gfx_color_t px[1024 * UI_BAND_H];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, 1024, UI_BAND_H, 1024);
+    static const struct {
+        bool    armed;
+        uint8_t roles;
+        bool    on;
+    } k[] = {
+        { true, UI_ARMED_SERVO, true },
+        { true, UI_ARMED_SERVO | UI_ARMED_MOTOR, true },
+        { true, 0u, true },
+        { true, UI_ARMED_MOTOR, false },
+        { false, 0u, false },
+    };
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        gfx_rect_t r;
+        st.armed = k[i].armed;
+        st.armed_roles = k[i].roles;
+        CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_RXPWM, NULL, &ink));
+        CHECK_EQ(ink == ui_theme_color(UI_C_DANGER), k[i].on);
+        ui_band_render(&c, "X", true, &st, NULL, false, UI_BAND_GUIDE_NONE);
+        CHECK(ui_band_chip_rect(&st, UI_BAND_CHIP_RXPWM, &r));
+        CHECK_EQ(bolts_in(&c, r), k[i].on ? 1 : 0);
+        CHECK_EQ(gfx_pixel_get(&c, r.x + r.w / 2, r.y)
+                     == ui_theme_color(UI_C_DANGER), k[i].on);
+    }
 }
 
 TEST_CASE(the_widest_row_drops_the_chip_rather_than_cross_the_home_tag)
@@ -264,7 +293,7 @@ int main(void)
     RUN(the_chip_stands_in_live_and_hold_and_not_otherwise);
     RUN(a_tap_finds_the_chip_and_its_bubble_names_what_ends_it);
     RUN(the_chip_sits_left_of_link_and_right_of_the_servo_chip);
-    RUN(the_chip_wears_the_accent_and_the_band_key_moves_with_it);
+    RUN(the_chip_is_red_while_pulses_go_out_and_plain_before);
     RUN(the_widest_row_drops_the_chip_rather_than_cross_the_home_tag);
     RUN(off_and_disarm_act_on_the_press_with_the_chips_bubble_open);
     RUN(a_pill_without_a_dot_draws_none_and_keeps_its_labels_place);

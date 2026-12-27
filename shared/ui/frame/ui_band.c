@@ -217,22 +217,28 @@ static const char *chip_label(const ui_bench_status_t *st,
 
 /**
  * @brief Whether @p chip names power that is on, drawn red with a bolt: the
- *        supply's while every output it names answers, and the servo node's
- *        rail or port on a SAFE bench.
+ *        supply's while one of its outputs is on as read, RX>PWM while the
+ *        receiver's pulses go out, and on a SAFE bench the servo node's rail
+ *        and the servo MOVE SERVO moves.
  * @param st   the bench status
  * @param chip the chip
- * @return true when it does; false for an output that does not answer and
- *         for a port that is only held
+ * @return true when it does; false for outputs that do not answer, for a port
+ *         that is only held and for a node's port with its rail off
  */
 static bool chip_power_on(const ui_bench_status_t *st, ui_band_chip_t chip)
 {
     if (chip == UI_BAND_CHIP_SUPPLY) {
-        return band_supply_shown(st->supply)
-               && !band_supply_unknown(st->supply);
+        return band_supply_on(st->supply);
     }
-    return chip == UI_BAND_CHIP_ARMED && !st->armed
-           && ui_band_safe_drives(st)
-           && (st->node == UI_NODE_RAIL || st->node == UI_NODE_PORT);
+    if (chip == UI_BAND_CHIP_RXPWM) {
+        /* The pulses come with the ARM of the servo role. */
+        return st->armed && st->armed_roles != (uint8_t)UI_ARMED_MOTOR;
+    }
+    /* What the chip's word names, in chip_label()'s order. */
+    return chip == UI_BAND_CHIP_ARMED && ui_band_safe_drives(st)
+           && (st->node == UI_NODE_RAIL
+               || (st->prog_moving && st->node != UI_NODE_PORT
+                   && st->node != UI_NODE_CONFIRM));
 }
 
 /**
@@ -1049,10 +1055,10 @@ static void chip_look(const ui_bench_status_t *st, ui_band_chip_t chip,
          * on the same red badge. */
         if (armed_badge(st)) {
             *fill = ui_theme_color(UI_C_DANGER_FILL);
-            *ink  = ui_theme_color(UI_C_TEXT_ON_FILL);
+            *ink  = ui_fill_ink(*fill);
         } else if (ui_band_safe_drives(st)) {
-            /* SAFE with a port held or a servo moving: the warning's
-             * amber, as FAULT's. */
+            /* SAFE with a port held, or a node's port on without its rail:
+             * the warning's amber, as FAULT's. */
             *fill = ui_theme_color(UI_C_WARN_FILL);
             *ink  = ui_fill_ink(*fill);
         }
@@ -1067,16 +1073,15 @@ static void chip_look(const ui_bench_status_t *st, ui_band_chip_t chip,
     case UI_BAND_CHIP_HWSTOP:
         /* The latched STOP's red badge: the bench is stopped. */
         *fill = ui_theme_color(UI_C_DANGER_FILL);
-        *ink  = ui_theme_color(UI_C_TEXT_ON_FILL);
+        *ink  = ui_fill_ink(*fill);
         break;
     case UI_BAND_CHIP_LINK:
         *dot = st->link_up ? ui_theme_color(UI_C_OK)
                            : ui_theme_color(UI_C_DANGER);
         break;
     case UI_BAND_CHIP_RXPWM:
-        /* An output driven from the receiver: the accent's fill. */
-        *fill = ui_theme_color(UI_C_ACCENT);
-        *ink  = ui_fill_ink(*fill);
+        /* Mapped and heard, no pulses yet: a fact, no colour.  Driving is
+         * chip_power_on()'s. */
         break;
     case UI_BAND_CHIP_SERVO:
         /* A run holds the servo: the accent's fill, fixed to its end. */
@@ -1233,7 +1238,7 @@ uint32_t ui_band_key(const char *title, bool show_home,
 }
 
 /**
- * @brief The chip of power that is on: a 2px outline, the bolt and the words
+ * @brief The chip of what is on: a 2px outline, the bolt and the words
  *        in red.  STOP and ARMED beside it are full red.
  * @param c     the canvas
  * @param r     the chip
@@ -1250,8 +1255,14 @@ static void power_chip(gfx_canvas_t *c, gfx_rect_t r, const char *label,
     const int w = UI_BOLT_W + gfx_text_width(UI_FONT_BAND, label, 1);
     const int x = r.x + (r.w - w) / 2;
     ui_bolt(c, x + 5, r.y + r.h / 2, ink);
-    gfx_text(c, x + UI_BOLT_W, r.y + (r.h - UI_FONT_BAND->height) / 2,
-             label, UI_FONT_BAND, ink, 1);
+    const int y = r.y + (r.h - UI_FONT_BAND->height) / 2;
+    gfx_text(c, x + UI_BOLT_W, y, label, UI_FONT_BAND, ink, 1);
+    const size_t n = strlen(label);
+    if (n > 0u && label[n - 1u] == '?') {
+        /* Another output does not answer: its sign in the warning's colour. */
+        gfx_text(c, x + w - gfx_text_width(UI_FONT_BAND, "?", 1), y, "?",
+                 UI_FONT_BAND, ui_theme_color(UI_C_WARN), 1);
+    }
 }
 
 void ui_band_render(gfx_canvas_t *c, const char *title, bool show_home,

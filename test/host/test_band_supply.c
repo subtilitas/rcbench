@@ -15,6 +15,7 @@
  */
 #include <string.h>
 
+#include "bolt_look.h"
 #include "greatest.h"
 
 #include "band_supply_src.h"
@@ -680,14 +681,17 @@ TEST_CASE(what_is_on_has_a_red_edge_and_a_bolt)
         uint8_t node;
         uint8_t port;
         bool supply;
+        bool moving;            /* MOVE SERVO on the held port */
         ui_band_chip_t chip;
         bool on;
     } k[] = {
-        { UI_NODE_NONE, 0u, true, UI_BAND_CHIP_SUPPLY, true },
-        { UI_NODE_RAIL, 0u, false, UI_BAND_CHIP_ARMED, true },
-        { UI_NODE_PORT, 2u, false, UI_BAND_CHIP_ARMED, true },
-        { UI_NODE_NONE, 2u, false, UI_BAND_CHIP_ARMED, false },
-        { UI_NODE_NONE, 0u, false, UI_BAND_CHIP_ARMED, false },
+        { UI_NODE_NONE, 0u, true, false, UI_BAND_CHIP_SUPPLY, true },
+        { UI_NODE_RAIL, 0u, false, false, UI_BAND_CHIP_ARMED, true },
+        /* A node's port with its rail off has no voltage on it. */
+        { UI_NODE_PORT, 2u, false, false, UI_BAND_CHIP_ARMED, false },
+        { UI_NODE_NONE, 2u, false, false, UI_BAND_CHIP_ARMED, false },
+        { UI_NODE_NONE, 2u, false, true, UI_BAND_CHIP_ARMED, true },
+        { UI_NODE_NONE, 0u, false, false, UI_BAND_CHIP_ARMED, false },
     };
     const gfx_color_t red = ui_theme_color(UI_C_DANGER);
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
@@ -696,6 +700,7 @@ TEST_CASE(what_is_on_has_a_red_edge_and_a_bolt)
         st.link_up = true;
         st.node = k[i].node;
         st.prog_port = k[i].port;
+        st.prog_moving = k[i].moving;
         if (k[i].supply) {
             st.supply[0] = on_at(7400u, false);
         }
@@ -714,6 +719,35 @@ TEST_CASE(what_is_on_has_a_red_edge_and_a_bolt)
         }
         CHECK_EQ(bolt > 50, k[i].on);
     }
+}
+
+/* Two outputs, one on and one that does not answer: the bolt of the first and
+ * the amber "?" of the other. */
+TEST_CASE(an_output_that_does_not_answer_hides_no_bolt)
+{
+    static gfx_color_t px[1024 * UI_BAND_H];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, 1024, UI_BAND_H, 1024);
+    ui_bench_status_t st;
+    memset(&st, 0, sizeof(st));
+    st.link_up = true;
+    st.supply[BAND_SUPPLY_MAIN].state = BAND_SUPPLY_UNKNOWN;
+    st.supply[BAND_SUPPLY_NODE] = on_at(7400u, false);
+    ui_band_render(&c, "X", true, &st, NULL, false, UI_BAND_GUIDE_NONE);
+    gfx_rect_t r;
+    CHECK(ui_band_chip_rect(&st, UI_BAND_CHIP_SUPPLY, &r));
+    CHECK_EQ(bolts_in(&c, r), 1);
+    int sign = 0;
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x + r.w - 24; x < r.x + r.w; ++x) {
+            sign += gfx_pixel_get(&c, x, y) == ui_theme_color(UI_C_WARN);
+        }
+    }
+    CHECK(sign > 10);
+    st.supply[BAND_SUPPLY_NODE].state = BAND_SUPPLY_UNKNOWN;
+    ui_band_render(&c, "X", true, &st, NULL, false, UI_BAND_GUIDE_NONE);
+    CHECK_EQ(bolts_in(&c, r), 0);
+    CHECK(!band_supply_on(NULL));
 }
 
 TEST_CASE(nothing_given_is_nothing_shown)
@@ -926,6 +960,7 @@ int main(void)
     RUN(the_run_clock_gives_way_first);
     RUN(the_chip_is_red_and_the_band_key_moves_with_it);
     RUN(what_is_on_has_a_red_edge_and_a_bolt);
+    RUN(an_output_that_does_not_answer_hides_no_bolt);
     RUN(nothing_given_is_nothing_shown);
     RUN(on_without_a_reading_shows_no_voltage);
     RUN(the_box_names_the_button_that_works_now);

@@ -1159,8 +1159,9 @@ kein ARM des Moduls hält, ist SRV_SAFE und ein Fehler; Rahmen binnen
 1000ms nach dem eigenen SAFE oder Stopp des Panels sind das Modul beim
 Nachziehen und kein Fehler. Der Arm-Chip des Bands liest das Modul aus
 dessen eigenem Rahmen: `ARMED MOTOR + MODUL`, `ARMED MODUL`,
-`AM MODUL HALTEN` (gelb), `MODUL SCHIENE EIN` und `MODUL PORT EIN` (rot,
-der Prüfstand SAFE mit eingeschalteter Leistung am Modul) und `MODUL VERLOREN`
+`AM MODUL HALTEN` (gelb), `MODUL SCHIENE EIN` (rot mit einem Blitz, der
+Prüfstand SAFE mit eingeschalteter Leistung am Modul), `MODUL PORT EIN` (gelb, der
+Schalter eines Ports ein bei ausgeschalteter Schiene) und `MODUL VERLOREN`
 beim gesetzten STOP eines Fehlers des Moduls ([Das Statusband](Screens-de.md#das-statusband)).
 
 Ein messender Lauf darf ein Fenster der Kanalpakete verlieren: Eine Lücke
@@ -1792,7 +1793,7 @@ Die Regel:
   damit das Servo. Die eigene Stromgrenze des PD mini ist die feste
   Obergrenze. Die festen 5V des rbmod-Carriers haben keinen Strommesswert:
   dort wird SERVO BEWEGEN abgelehnt.
-- Der Arm-Chip des Bands zeigt auf jeder Seite bernsteinfarben `SAFE MOVE`,
+- Der Arm-Chip des Bands zeigt auf jeder Seite `SAFE MOVE` in Rot mit einem Blitz,
   solange SERVO BEWEGEN läuft, `SAFE PROG n`, solange eine KST-, HITEC-, YGE- oder
   ESC-Leitungssitzung einen Programmierport belegt, `SAFE PROG`, solange sie einen anderen
   Pin oder einen Port des Servo Moduls belegt (`ui_band_safe_drives()`, `prog_hold.h`).

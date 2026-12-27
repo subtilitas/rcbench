@@ -652,8 +652,9 @@ TEST_CASE(the_safe_chip_names_a_held_port_and_a_move)
         CHECK(help.h > plain_help.h);
         REQUIRE(ui_band_chip_colors(&st, UI_BAND_CHIP_ARMED, &fill,
                                          &ink));
-        CHECK_EQ(fill, ui_theme_color(UI_C_WARN));
-        CHECK_EQ(ink, ui_theme_color(UI_C_TEXT_ON_FILL));
+        /* A held port is amber; a servo that moves is red, as all that is on. */
+        CHECK_EQ(fill, ui_theme_color(k == 3 ? UI_C_PANEL_SUNK : UI_C_WARN));
+        CHECK_EQ(ink, ui_theme_color(k == 3 ? UI_C_DANGER : UI_C_TEXT_ON_FILL));
 
         /* A latched STOP reads STOP, an arm its role: neither names it. */
         ui_bench_status_t stop = st;

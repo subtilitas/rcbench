@@ -1055,8 +1055,9 @@ ARMED, or a switch to it, while the pair holds no ARM of the node is
 SRV_SAFE and an error; frames within 1000ms of the panel's own SAFE or
 stop are the node catching up and no error. The band's arm chip reads the
 node from its own frame: `ARMED MOTOR + NODE`, `ARMED NODE`,
-`CONFIRM ON NODE` (amber), `NODE RAIL ON` and `NODE PORT ON` (red, the
-bench SAFE with the node's power on) and `NODE LOST` on the latched STOP
+`CONFIRM ON NODE` (amber), `NODE RAIL ON` (red with a bolt, the
+bench SAFE with the node's power on), `NODE PORT ON` (amber, a port's switch on
+with the rail off) and `NODE LOST` on the latched STOP
 of a node's error ([The status band](Screens.md#the-status-band)).
 
 A measuring run may lose one channel packet window: a gap of 2 periods
@@ -1591,7 +1592,7 @@ The rule:
   STOP switches the PD mini off, and with it the servo. The PD mini's own
   current limit is the hard ceiling. The rbmod carrier's fixed 5V has no
   current reading: MOVE SERVO is refused there.
-- The band's arm chip reads `SAFE MOVE` in amber on every screen while MOVE
+- The band's arm chip reads `SAFE MOVE` in red with a bolt on every screen while MOVE
   SERVO is on, `SAFE PROG n` while a KST, HITEC, YGE or ESC wire session holds
   a programming port, `SAFE PROG` while it holds another pin or a port of the
   servo node (`ui_band_safe_drives()`, `prog_hold.h`).
