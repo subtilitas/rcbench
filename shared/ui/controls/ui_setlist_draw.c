@@ -48,7 +48,7 @@ void ui_setlist_draw_save(ui_setlist_t *sl, gfx_canvas_t *c)
     const char *label = !dirty ? (store ? TR(SET_SAVE) : TR(SET_SAVED))
                         : asked ? TR(SET_WHEN_IDLE)
                         : failed ? TR(SET_NOT_SAVED) : TR(SET_SAVE);
-    /* Green while a press saves, amber while it waits for a SAFE bench,
+    /* Cyan while a press saves, amber while it waits for a SAFE bench,
      * the label red on a neutral button after a failed write. */
     if (dirty && failed && !asked) {
         ui_button_ink(c, ui_setlist_strip_rect(2), label, UI_PANEL_HI,
@@ -57,8 +57,8 @@ void ui_setlist_draw_save(ui_setlist_t *sl, gfx_canvas_t *c)
         return;
     }
     ui_button_font(c, ui_setlist_strip_rect(2), label,
-                   dirty ? (asked ? UI_WARN_FILL : UI_OK)
-                         : store ? UI_OK : UI_PANEL_HI,
+                   dirty ? (asked ? UI_WARN_FILL : UI_ACCENT)
+                         : store ? UI_ACCENT : UI_PANEL_HI,
                    sl->hit_kind == UI_SL_HIT_SAVE, ui_setlist_save_offered(),
                    SL_F_LABEL);
 }
@@ -511,7 +511,7 @@ void ui_setlist_draw_warning(ui_setlist_t *sl, gfx_canvas_t *c)
                    sl->hit_kind == UI_SL_HIT_STAY, true, SL_F_LABEL);
     ui_button_font(c, ui_setlist_strip_rect(1), TR(SET_DISCARD), UI_PANEL_HI,
                    sl->hit_kind == UI_SL_HIT_DISCARD, !armed, SL_F_LABEL);
-    ui_button_font(c, ui_setlist_strip_rect(2), TR(SET_SAVE), UI_OK,
+    ui_button_font(c, ui_setlist_strip_rect(2), TR(SET_SAVE), UI_ACCENT,
                    sl->hit_kind == UI_SL_HIT_LEAVE_SAVE, true, SL_F_LABEL);
 }
 

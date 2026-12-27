@@ -915,7 +915,8 @@ Die Füllung einer Taste sagt, was ein Druck mit einem Ausgang macht.
 | Ausgangsaktion: schaltet einen Ausgang ein, schaltet auf ARMED, startet einen Lauf, schreibt ein Servo | ARM, AUSGANG EIN, PROG 5V EIN, 2s HALTEN: ARM + START auf TEST, RUDER AUTO und LIMIT RUN, ZENTRIEREN auf LIVE, SWEEP auf SWEEP, 1000us, ZENTRIEREN, 2000us, -10us, +10us und NULLPUNKT auf RUDER, VERBINDEN, n WERTE SCHREIBEN und SERVO BEWEGEN der Servo- und ESC-Programmierungen, 2s HALTEN: STARTEN eines Stick-Laufs, DURCHLEITUNG EIN auf RECEIVER; auf SERVO MODUL ARM MODUL, SCHIENE EIN, das EIN eines Ports, AKTIVE PORTS EIN, ein höherer Sollwert bei eingeschalteter Schiene, ALLE 9 LESEN und ARM + START | grün (`UI_C_OK`) | rot (`UI_C_DANGER`): ein Ausgang ist ein, ARMED, ein Schreiben läuft, das Servo wird angesteuert; die Beschriftung sagt, was ein Druck anhält (DISARM, AUSGANG AUS, DURCHLEITUNG AUS, SCHIENE AUS, LAUF BEENDEN, PAUSE, VERLASSEN, ABBRECHEN; nur SERVO BEWEGEN zeigt EIN) | bernstein (`UI_C_WARN`): PAUSIERT, WARTEN, der Schritt von ARM + START und von ARM auf LIVE, SWEEP und RUDER und von n WERTE SCHREIBEN der Programmierungen; ARM MODUL bis zum Halten am Modul | grau (`ui_button_off_fill()`), blasse Beschriftung |
 | Notfall | STOP | rot | rot, blitzt beim Druck | - | nie |
 | Bearbeiten | `-` `+`, Wertfelder, MAX LÖSCHEN, KATEGORIE ZURÜCKSETZEN auf SETUP, VERWERFEN, NEU LESEN | neutral (`UI_C_PANEL_HI`) | - | - | grau |
-| SPEICHERN auf SETUP | SPEICHERN, GESPEICHERT, BEI STILLSTAND, NICHT GESPEICHERT | grün, solange etwas ungespeichert ist oder FEHLER 40 ansteht (SPEICHERN) | - | bernstein (BEI STILLSTAND) | neutral mit roter Beschriftung (NICHT GESPEICHERT); GESPEICHERT ist neutral |
+| SPEICHERN auf SETUP | SPEICHERN, GESPEICHERT, BEI STILLSTAND, NICHT GESPEICHERT | cyan (`UI_C_ACCENT`), solange etwas ungespeichert ist oder FEHLER 40 ansteht (SPEICHERN) | - | bernstein (BEI STILLSTAND) | neutral mit roter Beschriftung (NICHT GESPEICHERT); GESPEICHERT ist neutral |
+| Nächster Schritt: schaltet nichts ein | ANLEGEN, SPEICHERN, WEITER und FERTIG auf PLANE, BINDEN auf WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grau |
 | Navigation | Kacheln, Reiter, ÖFFNEN, GRAFIK, SCHLIESSEN, Öffner | neutral; ein gewählter Reiter cyan (`UI_C_ACCENT`) | - | - | grau |
 | Löschen | LÖSCHEN auf FILES und LOGS | neutral, die Beschriftung rot | - | - | grau |
 | Rückfrage | das Halten einer Seite, die fragt: ÜBERNEHMEN, SCHREIBEN, AUSLESEN, ZURÜCKSPIELEN, VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN | neutral oder versenkt, blendet zum Rot oder Bernstein der Seite; das Halten, das ein Flugzeug löscht, ist rot | - | - | grau |
@@ -1248,7 +1249,7 @@ SETUP; die Liste selbst schreibt nichts.
 | SPEICHERN zeigt | Farbe | Stand |
 | --- | --- | --- |
 | `GESPEICHERT` | neutral, ohne Wirkung | nichts ist ungeschrieben |
-| `SPEICHERN` | grün | eine Änderung ist ungeschrieben, oder FEHLER 40 (`STORE_OFF`) steht an; ein Tippen fordert das Schreiben an |
+| `SPEICHERN` | cyan | eine Änderung ist ungeschrieben, oder FEHLER 40 (`STORE_OFF`) steht an; ein Tippen fordert das Schreiben an |
 | `BEI STILLSTAND` | gelb | Schreiben ist angefordert und wartet auf einen Prüfstand in SAFE |
 | `NICHT GESPEICHERT` | rote Schrift auf neutral | das letzte Schreiben wurde abgelehnt |
 

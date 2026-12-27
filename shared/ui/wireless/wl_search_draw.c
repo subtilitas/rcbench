@@ -186,7 +186,7 @@ static void draw_ask(gfx_canvas_t *c, const wls_view_t *v)
     ui_button_font(c, wl_search_part(WLS_PART_CANCEL), TR(CANCEL),
                    UI_PANEL_HI, ui_press_on(&wls.press, WLS_HIT_CANCEL),
                    true, WLS_F_LABEL);
-    ui_button_font(c, wl_search_part(WLS_PART_BIND), TR(WLS_BIND), UI_OK,
+    ui_button_font(c, wl_search_part(WLS_PART_BIND), TR(WLS_BIND), UI_ACCENT,
                    ui_press_on(&wls.press, WLS_HIT_BIND), true,
                    WLS_F_LABEL);
 }

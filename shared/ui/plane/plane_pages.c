@@ -30,8 +30,7 @@ void pl_button(gfx_canvas_t *c, plane_ctl_id_t id, int arg, const char *text,
     }
     const gfx_font_t *f = ui_button_face(text, r.w, r.h, 6, UI_FONT_BODY,
                                          UI_FONT_BAND);
-    ui_button_font(c, r, text, go ? ui_action_fill(UI_ACTION_AVAILABLE)
-                                  : UI_PANEL_HI, pl_pressed(id, arg), on, f);
+    ui_button_font(c, r, text, go ? UI_ACCENT : UI_PANEL_HI, pl_pressed(id, arg), on, f);
 }
 
 /**

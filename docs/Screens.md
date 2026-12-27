@@ -847,7 +847,8 @@ The fill of a button says what a press does to an output.
 | Output action: switches an output on, arms, starts a run, writes a servo | ARM, OUTPUT ON, PROG 5V ON, HOLD 2s: ARM + START on TEST, RUDDER AUTO and LIMIT RUN, CENTER on LIVE, SWEEP on SWEEP, 1000us, CENTER, 2000us, -10us, +10us and ZERO on RUDDER, the servo and ESC programmers' CONNECT, WRITE n VALUES and MOVE SERVO, HOLD 2s: RUN of a stick run, PASS-THROUGH ON on RECEIVER; on SERVO NODE ARM NODE, RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of the set point while the rail is on, READ ALL 9 and ARM + START | green (`UI_C_OK`) | red (`UI_C_DANGER`): an output is on, ARMED, a write runs, the servo is driven; the label says what a press stops (DISARM, OUTPUT OFF, PASS-THROUGH OFF, RAIL OFF, STOP RUN, PAUSE, LEAVE, ABORT; MOVE SERVO alone reads ON) | amber (`UI_C_WARN`): PAUSED, WAIT, the step of ARM + START and of ARM on LIVE, SWEEP and RUDDER, and of the programmers' WRITE n VALUES; ARM NODE until the node's own hold | grey (`ui_button_off_fill()`), faint label |
 | Emergency | STOP | red | red, flashes on the press | - | never |
 | Edit | `-` `+`, value boxes, RESET MAX, RESET CATEGORY on SETUP, DISCARD, READ AGAIN | neutral (`UI_C_PANEL_HI`) | - | - | grey |
-| SAVE on SETUP | SAVE, SAVED, WHEN IDLE, NOT SAVED | green while something is unsaved or FAULT 40 shows (SAVE) | - | amber (WHEN IDLE) | neutral with the label in red (NOT SAVED); SAVED is neutral |
+| SAVE on SETUP | SAVE, SAVED, WHEN IDLE, NOT SAVED | cyan (`UI_C_ACCENT`) while something is unsaved or FAULT 40 shows (SAVE) | - | amber (WHEN IDLE) | neutral with the label in red (NOT SAVED); SAVED is neutral |
+| Next step: switches nothing on | CREATE, SAVE, CONTINUE and DONE on PLANE, BIND on WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grey |
 | Navigation | tiles, tabs, OPEN, PLOT, CLOSE, openers | neutral; a selected tab cyan (`UI_C_ACCENT`) | - | - | grey |
 | Delete | DELETE on FILES and LOGS | neutral, the label in red | - | - | grey |
 | Question | the hold of a page that asks: APPLY, WRITE, READ, RESTORE, LEAVE, RELEASE, OVERWRITE | neutral or sunk, fading to the red or amber of its page; the hold that deletes a plane is red | - | - | grey |
@@ -1158,7 +1159,7 @@ SETUP; the list itself writes nothing.
 | SAVE reads | Colour | State |
 | --- | --- | --- |
 | `SAVED` | neutral, no press | nothing is unwritten |
-| `SAVE` | green | a change is unwritten, or FAULT 40 (`STORE_OFF`) shows; a tap asks for the write |
+| `SAVE` | cyan | a change is unwritten, or FAULT 40 (`STORE_OFF`) shows; a tap asks for the write |
 | `WHEN IDLE` | amber | a write is asked and waits for a SAFE bench |
 | `NOT SAVED` | red label on neutral | the last write was refused |
 

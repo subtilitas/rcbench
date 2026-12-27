@@ -381,6 +381,30 @@ TEST_CASE(save_is_offered_for_a_change_and_asks_for_the_write)
     settings_cancel_save();
 }
 
+/** @brief The fill of the strip's SAVE, 12px in from its left. */
+static gfx_color_t save_fill(void)
+{
+    static gfx_color_t px[UI_PANEL_W * 600];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, UI_PANEL_W, 600, UI_PANEL_W);
+    ui_setlist_draw_save(&sl, &c);
+    const gfx_rect_t r = ui_setlist_strip_rect(2);
+    return gfx_pixel_get(&c, r.x + 12, r.y + r.h / 2);
+}
+
+/* SAVE switches nothing on: cyan, never the green of an output; amber while
+ * it waits for a SAFE bench. */
+TEST_CASE(save_is_cyan_and_waits_in_amber)
+{
+    fresh(true);
+    tap_part(1, UI_SL_PART_PLUS);
+    CHECK_EQ(save_fill(), UI_ACCENT);
+    tap_rect(ui_setlist_strip_rect(2));
+    CHECK(settings_save_asked());
+    CHECK(save_fill() != UI_ACCENT && save_fill() != UI_OK);
+    settings_cancel_save();
+}
+
 TEST_CASE(save_is_offered_while_the_iomcus_save_has_failed)
 {
     fresh(true);
@@ -603,6 +627,7 @@ int main(void)
     RUN(a_custom_row_steps_taps_and_offers_its_choices);
     RUN(reset_sets_the_lists_settings_and_no_other);
     RUN(save_is_offered_for_a_change_and_asks_for_the_write);
+    RUN(save_is_cyan_and_waits_in_amber);
     RUN(save_is_offered_while_the_iomcus_save_has_failed);
     RUN(the_warning_holds_an_unsaved_change_and_discard_restores_it);
     RUN(a_locked_row_takes_no_press_and_says_why);
