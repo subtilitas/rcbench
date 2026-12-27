@@ -1590,6 +1590,20 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Mehr:** [Das Leistungsmodul auf WIRELESS](https://github.com/subtilitas/rcbench/wiki/Screens-de#wireless-das-leistungsmodul)
 
+### `Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu.`
+
+**Was du siehst:** Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder ESC STICK hältst, und `MODULWERT NICHT LESBAR` auf SETUP > WIRELESS.
+
+**Warum:** Der Speicher des Moduls gab seinen Shunt oder die Adresse seines INA228 nicht zurück. Das Modul sendet dann keinen Messwert: Ein Strom mit falschem Shunt ist falsch. Den Shunt sendet das Panel von selbst, die Adresse braucht eine Wahl.
+
+**Was du tust:**
+
+1. Öffne den Eintrag LEISTUNGSMODUL in SETUP > WIRELESS und tippe bei INA228-Adresse auf `>`: Sie zeigt `AUTO`, das passt für ein Modul mit einem INA228. Bei mehreren schalte weiter bis zur richtigen Adresse.
+2. Kommt die Zeile beim nächsten Start des Moduls wieder, behält sein Speicher keinen Wert: Tausche die Platine des Moduls.
+3. Um ohne das Modul zu arbeiten, stelle INA228-Quelle auf WIRED.
+
+**Mehr:** [Ein Shunt oder eine Adresse, die nicht lesbar sind](https://github.com/subtilitas/rcbench/wiki/Nodes-setup-de#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)
+
 ### `SERVO MODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN.`
 
 **Was du siehst:** Die Zeile endet mit `PRÜFSTAND-AUSGÄNGE AUS`. Statt der Schiene kann sie Ports nennen, zum Beispiel `S3` oder `S1-S3`. Jedes ARM wird abgelehnt mit `KEIN ARM: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN.`

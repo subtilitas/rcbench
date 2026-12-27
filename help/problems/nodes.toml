@@ -85,6 +85,62 @@ more = """\
   WIRELESS](Screens-de.md#wireless-das-leistungsmodul)"""
 
 [[problem]]
+id = "arm-power-node-setting"
+where = ["band", "nodes"]
+texts = ["ALERT_ARM_PNODE_UNREAD"]
+
+[problem.en]
+title = """\
+  `No ARM: the power node cannot read a setting. Set its INA228 address \
+  again under WIRELESS.`"""
+see = """\
+  this line in the alert band when ARM is held on MOTOR & ESC or ESC \
+  STICK, and `NODE SETTING UNREADABLE` on SETUP > WIRELESS."""
+why = """\
+  the node's memory did not give back its shunt or the address of its \
+  INA228. The node sends no value then: a current under a wrong shunt is \
+  wrong. The panel sends the shunt by itself, the address needs a choice."""
+steps = [
+  """\
+    Open the POWER NODE entry of SETUP > WIRELESS and tap `>` at INA228 \
+    address: it reads `AUTO`, which suits a node with one INA228. With \
+    several, step on to the right address.""",
+  """\
+    If the line comes back at the next start of the node, its memory keeps \
+    no value: replace the node's board.""",
+  "To run without the node, set INA228 source to WIRED.",
+]
+more = """\
+  [A shunt or address that cannot be \
+  read](Nodes-setup.md#a-shunt-or-address-that-cannot-be-read)"""
+
+[problem.de]
+title = """\
+  `Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine \
+  INA228-Adresse in WIRELESS neu.`"""
+see = """\
+  Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder ESC STICK \
+  hältst, und `MODULWERT NICHT LESBAR` auf SETUP > WIRELESS."""
+why = """\
+  Der Speicher des Moduls gab seinen Shunt oder die Adresse seines INA228 \
+  nicht zurück. Das Modul sendet dann keinen Messwert: Ein Strom mit falschem \
+  Shunt ist falsch. Den Shunt sendet das Panel von selbst, die Adresse \
+  braucht eine Wahl."""
+steps = [
+  """\
+    Öffne den Eintrag LEISTUNGSMODUL in SETUP > WIRELESS und tippe bei \
+    INA228-Adresse auf `>`: Sie zeigt `AUTO`, das passt für ein Modul mit \
+    einem INA228. Bei mehreren schalte weiter bis zur richtigen Adresse.""",
+  """\
+    Kommt die Zeile beim nächsten Start des Moduls wieder, behält sein \
+    Speicher keinen Wert: Tausche die Platine des Moduls.""",
+  "Um ohne das Modul zu arbeiten, stelle INA228-Quelle auf WIRED.",
+]
+more = """\
+  [Ein Shunt oder eine Adresse, die nicht lesbar \
+  sind](Nodes-setup-de.md#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)"""
+
+[[problem]]
 id = "servo-node-rail-on"
 where = ["band", "nodes"]
 texts = ["ALERT_SRV_OFF_LATE_RAIL", "ALERT_SRV_OFF_LATE", "SNODE_ARM_OFF_LATE", "ALERT_SRV_LOST"]

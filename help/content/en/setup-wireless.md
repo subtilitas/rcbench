@@ -153,7 +153,7 @@ With INA228 source on NODE:
 - MOTOR & ESC's voltage, current, power, peaks, charge and energy are the node's while the IOmcu link is up. The ESC's own telemetry stays beside them. The log's `source` column reads `node`.
 - A reading older than 300ms is none.
 - With Power node ON and a node bound, the MOTOR & ESC tile on the [menu](overview.md#the-simulated-mark) carries no SIMULATED mark, also with the IOmcu's INA228 OFF and with the node not connected.
-- An ARM of MOTOR & ESC or ESC STICK is refused while Power node is OFF or no reading came in the last 100ms, with `No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.` in the band. SERVO and OUTPUTS arm whatever the node does.
+- An ARM of MOTOR & ESC or ESC STICK is refused while Power node is OFF or no reading came in the last 100ms, with `No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.` in the band. When the node cannot read its shunt or the address of its INA228, the band reads `No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.` and the entry `NODE SETTING UNREADABLE`. SERVO and OUTPUTS arm whatever the node does.
 - In a MOTOR & ESC or ESC STICK run, a gap without a reading of up to 300ms rides, once in 10s. A longer gap, or a second one within 10s, switches the bench to SAFE with all outputs off, and the band shows `POWER NODE LOST WHILE ARMED: SAFE, ALL OUTPUTS OFF. MOVE IT CLOSER, HOLD ARM AGAIN`. A SERVO or OUTPUTS run does not end on the node.
 - INA228 source, Node shunt, Node name, INA228 address and Node range do not change while ARMED: `NO NODE SETTING CHANGE WHILE ARMED: SWITCH TO SAFE FIRST`. A node whose firmware has no name: `THE NODE TAKES NO NAME OR ADDRESS: UPDATE ITS FIRMWARE`.
 - The node's readings feed no protection: the current limits and trips read their own sensors.
@@ -173,6 +173,7 @@ With INA228 source on NODE:
 | `OTHER PROTOCOL 2` | the node's firmware speaks another protocol version; nothing it sends is taken |
 | `INA228 SET-UP REFUSED` | the node names a shunt and range the panel cannot scale; nothing it sends is taken |
 | `NO INA228 ON THE NODE` | the node sends, but its INA228 is not online |
+| `NODE SETTING UNREADABLE` | the node cannot read its shunt or its INA228's address and sends no value; the panel sends the shunt at SAFE, the address waits for INA228 address |
 | `CONNECTED` | a reading within the last 300ms |
 | `NO READING FOR 300ms` | linked, no reading for 300ms |
 | `NODE LOST` | the link dropped after a reading |

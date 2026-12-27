@@ -153,7 +153,7 @@ Mit INA228-Quelle auf NODE:
 - Spannung, Strom, Leistung, Spitzen, Ladung und Energie von MOTOR & ESC sind die des Moduls, solange die IOmcu-Verbindung steht. Die eigene Telemetrie des ESC bleibt daneben. Die Spalte `source` des Logs zeigt `node`.
 - Ein Messwert, der älter als 300ms ist, gilt als keiner.
 - Mit Leistungsmodul EIN und einem gebundenen Modul trägt die Kachel MOTOR & ESC im [Menü](overview.md#die-marke-simuliert) keine Marke SIMULIERT, auch bei ausgeschaltetem INA228 des IOmcu und ohne Verbindung zum Modul.
-- Ein ARM von MOTOR & ESC oder ESC STICK wird abgelehnt, solange Leistungsmodul AUS ist oder in den letzten 100ms kein Messwert kam, mit `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.` im Band. SERVO und OUTPUTS schalten unabhängig vom Modul auf ARMED.
+- Ein ARM von MOTOR & ESC oder ESC STICK wird abgelehnt, solange Leistungsmodul AUS ist oder in den letzten 100ms kein Messwert kam, mit `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.` im Band. Kann das Modul seinen Shunt oder die Adresse seines INA228 nicht lesen, zeigt das Band `Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu.` und der Eintrag `MODULWERT NICHT LESBAR`. SERVO und OUTPUTS schalten unabhängig vom Modul auf ARMED.
 - In einem Lauf von MOTOR & ESC oder ESC STICK wird eine Lücke ohne Messwert bis 300ms überbrückt, einmal in 10s. Eine längere Lücke oder eine zweite innerhalb von 10s schaltet den Prüfstand auf SAFE mit allen Ausgängen aus, und das Band zeigt `LEISTUNGSMODUL BEI ARMED VERLOREN: SAFE, ALLES AUS. HOLE ES NÄHER, DANN HALTE ARM`. Ein SERVO- oder OUTPUTS-Lauf endet nicht am Modul.
 - INA228-Quelle, Modul-Shunt, Modulname, INA228-Adresse und Messbereich am Modul ändern sich bei ARMED nicht: `KEINE MODULEINSTELLUNG BEI ARMED: SCHALTE ERST AUF SAFE`. Ein Modul, dessen Firmware keinen Namen kennt: `MODUL NIMMT KEINEN NAMEN UND KEINE ADRESSE: FIRMWARE AKTUALISIEREN`.
 - Die Messwerte des Moduls speisen keine Schutzfunktion: Stromgrenzen und Abschaltungen lesen ihre eigenen Sensoren.
@@ -173,6 +173,7 @@ Mit INA228-Quelle auf NODE:
 | `ANDERES PROTOKOLL 2` | die Firmware des Moduls spricht eine andere Protokollversion; nichts, was es sendet, wird genommen |
 | `INA228-SETUP ABGELEHNT` | das Modul nennt einen Shunt und Bereich, die das Panel nicht umrechnen kann; nichts, was es sendet, wird genommen |
 | `KEIN INA228 AM MODUL` | das Modul sendet, aber sein INA228 ist nicht online |
+| `MODULWERT NICHT LESBAR` | das Modul kann seinen Shunt oder die Adresse seines INA228 nicht lesen und sendet keinen Messwert; den Shunt sendet das Panel bei SAFE, die Adresse wartet auf INA228-Adresse |
 | `VERBUNDEN` | ein Messwert in den letzten 300ms |
 | `300ms KEIN MESSWERT` | verbunden, 300ms kein Messwert |
 | `MODUL VERLOREN` | die Verbindung brach nach einem Messwert ab |

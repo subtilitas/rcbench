@@ -94,9 +94,10 @@ _Static_assert((int)NAF_ZERO_TAKEN == (int)NANG_ZERO_TAKEN
                && (int)NAF_ZERO_WARMING == (int)NANG_ZERO_WARMING,
                "the faces' ZERO answers are the policy's");
 
-_Static_assert(RCNODE_AXIS_X == NAF_AXIS_X && RCNODE_AXIS_Y == NAF_AXIS_Y
-               && NANG_AXIS_UNREAD == NAF_AXIS_UNREAD,
+_Static_assert(RCNODE_AXIS_X == NAF_AXIS_X && RCNODE_AXIS_Y == NAF_AXIS_Y,
                "the link's axes are the faces' axes");
+_Static_assert(NANG_AXIS_UNREAD == NAF_AXIS_UNREAD,
+               "an axis not readable is one value for the policy and the faces");
 _Static_assert(RCNODE_FACE_XP == (unsigned)ACC_CAL_X_UP
                && RCNODE_FACE_ZN == (unsigned)ACC_CAL_Z_DN,
                "the link's faces are the calibration's");
