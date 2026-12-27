@@ -94,8 +94,8 @@ bool ncore_rec_fits(const ncore_rec_t *r, size_t n);
  * @param n   the buffer's size (ncore_rec_fits())
  * @return NCORE_READ_*; NCORE_READ_ERROR as well for a wrong size or no backend
  */
-ncore_read_t ncore_read(const ncore_store_t *s, const ncore_rec_t *r,
-                        void *buf, size_t n);
+ncore_read_t ncore_lookup(const ncore_store_t *s, const ncore_rec_t *r,
+                          void *buf, size_t n);
 
 /**
  * @brief Read a record through a backend.  A text that comes back without
@@ -105,7 +105,7 @@ ncore_read_t ncore_read(const ncore_store_t *s, const ncore_rec_t *r,
  * @param buf receives the value
  * @param n   the buffer's size (ncore_rec_fits())
  * @return true when a value was read; false for none stored and for a failed
- *         read alike (ncore_read() tells them apart)
+ *         read alike (ncore_lookup() tells them apart)
  */
 bool ncore_load(const ncore_store_t *s, const ncore_rec_t *r, void *buf,
                 size_t n);

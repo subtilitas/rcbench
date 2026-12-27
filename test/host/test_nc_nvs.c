@@ -129,16 +129,16 @@ TEST_CASE(a_missing_namespace_or_key_is_none_and_any_other_result_an_error)
                                        ESP_ERR_NVS_INVALID_LENGTH };
     uint8_t v = 3u;
     memset(&g, 0, sizeof g);
-    CHECK_EQ(ncore_read(&nc_nvs, &k_u8, &v, 1u), NCORE_READ_NONE);
+    CHECK_EQ(ncore_lookup(&nc_nvs, &k_u8, &v, 1u), NCORE_READ_NONE);
     g.open_rc = ESP_ERR_NVS_NOT_FOUND;
-    CHECK_EQ(ncore_read(&nc_nvs, &k_u8, &v, 1u), NCORE_READ_NONE);
+    CHECK_EQ(ncore_lookup(&nc_nvs, &k_u8, &v, 1u), NCORE_READ_NONE);
     for (size_t i = 0u; i < sizeof k_bad / sizeof k_bad[0]; ++i) {
         memset(&g, 0, sizeof g);
         g.open_rc = k_bad[i];
-        CHECK_EQ(ncore_read(&nc_nvs, &k_u8, &v, 1u), NCORE_READ_ERROR);
+        CHECK_EQ(ncore_lookup(&nc_nvs, &k_u8, &v, 1u), NCORE_READ_ERROR);
         g.open_rc = ESP_OK;
         g.get_rc = k_bad[i];
-        CHECK_EQ(ncore_read(&nc_nvs, &k_u8, &v, 1u), NCORE_READ_ERROR);
+        CHECK_EQ(ncore_lookup(&nc_nvs, &k_u8, &v, 1u), NCORE_READ_ERROR);
         CHECK_EQ(g.open, 0);
     }
     CHECK_EQ(v, 3u);
@@ -149,9 +149,9 @@ TEST_CASE(a_blob_of_another_size_is_an_error)
     uint8_t d[7] = { 0u };
     memset(&g, 0, sizeof g);
     g.len = 6u;
-    CHECK_EQ(ncore_read(&nc_nvs, &k_blob, d, sizeof d), NCORE_READ_ERROR);
+    CHECK_EQ(ncore_lookup(&nc_nvs, &k_blob, d, sizeof d), NCORE_READ_ERROR);
     g.len = 8u;
-    CHECK_EQ(ncore_read(&nc_nvs, &k_blob, d, sizeof d), NCORE_READ_ERROR);
+    CHECK_EQ(ncore_lookup(&nc_nvs, &k_blob, d, sizeof d), NCORE_READ_ERROR);
 }
 
 TEST_CASE(a_write_counts_only_once_it_is_committed)

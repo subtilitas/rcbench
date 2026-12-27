@@ -59,7 +59,7 @@ static const ncore_rec_t k_rec_app = { "srvbond", "app", NCORE_REC_U8, 0u };
 bool nbd_app_load(const ncore_store_t *s, uint8_t *note)
 {
     uint8_t v = 0u;
-    const ncore_read_t got = ncore_read(s, &k_rec_app, &v, sizeof v);
+    const ncore_read_t got = ncore_lookup(s, &k_rec_app, &v, sizeof v);
     const bool sound = got == NCORE_READ_NONE
                        || (got == NCORE_READ_OK && v <= 1u);
     *note = (uint8_t)(sound ? NBD_APP_KEPT : NBD_APP_UNREAD);

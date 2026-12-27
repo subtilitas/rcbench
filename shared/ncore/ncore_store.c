@@ -55,8 +55,8 @@ bool ncore_rec_fits(const ncore_rec_t *r, size_t n)
     }
 }
 
-ncore_read_t ncore_read(const ncore_store_t *s, const ncore_rec_t *r,
-                        void *buf, size_t n)
+ncore_read_t ncore_lookup(const ncore_store_t *s, const ncore_rec_t *r,
+                          void *buf, size_t n)
 {
     if (s == NULL || s->get == NULL || buf == NULL || !ncore_rec_fits(r, n)) {
         return NCORE_READ_ERROR;
@@ -75,7 +75,7 @@ ncore_read_t ncore_read(const ncore_store_t *s, const ncore_rec_t *r,
 bool ncore_load(const ncore_store_t *s, const ncore_rec_t *r, void *buf,
                 size_t n)
 {
-    return ncore_read(s, r, buf, n) == NCORE_READ_OK;
+    return ncore_lookup(s, r, buf, n) == NCORE_READ_OK;
 }
 
 bool ncore_save(const ncore_store_t *s, const ncore_rec_t *r, const void *buf,

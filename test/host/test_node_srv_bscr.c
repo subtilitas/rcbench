@@ -301,13 +301,13 @@ TEST_CASE(an_app_mode_not_stored_or_not_read_is_on_the_screen)
         m.bond.app_mode = true;             /* the line it goes before */
         CHECK_EQ(count_in(&m, row, red) + count_in(&m, line, red), 0u);
         const uint32_t kept = nbs_sum(&m);
-        for (uint8_t n = NBD_APP_UNREAD; n <= NBD_APP_UNSAVED; ++n) {
-            m.bond.app_note = n;
+        for (int n = NBD_APP_UNREAD; n <= NBD_APP_UNSAVED; ++n) {
+            m.bond.app_note = (uint8_t)n;
             CHECK(nbs_sum(&m) != kept);
             CHECK(count_in(&m, row, red) > 0u);
             CHECK(count_in(&m, line, red) > 0u);
             CHECK_EQ(count_in(&m, line, amber), 0u);
-            CHECK(gfx_text_width(&gfx_font_6x12, nss_text(k_id[n - 1u], l), 1)
+            CHECK(gfx_text_width(&gfx_font_6x12, nss_text(k_id[n - 1], l), 1)
                   <= NSS_W - 8);
             m.bond.st = NBD_P_OPEN;
             CHECK(count_in(&m, row, red) > 0u);

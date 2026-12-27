@@ -49,10 +49,7 @@ NAME = re.compile(
 # Modules with a matching function whose input is not somebody else's file
 # or frame, each with the reason.  Empty: every candidate module has a row
 # in the SECURITY.md table.
-NOT_UNTRUSTED: dict[str, str] = {
-    "shared/ncore": "ncore_read() copies a setting the device stored in its "
-                    "own flash; it takes nothing from a link or a card",
-}
+NOT_UNTRUSTED: dict[str, str] = {}
 
 # Modules with outside input whose public functions the name rule does not
 # match.  Each reason names the input.

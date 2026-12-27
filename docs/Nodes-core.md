@@ -164,7 +164,7 @@ before the release. Its popups are [The round node's screens](Nodes-round.md#the
 A settings value is a record: an NVS (non-volatile storage) namespace, a
 key of 1 to 15 characters, a kind (one byte, two bytes, a text, a blob) and a
 size (`ncore_rec_t`). `ncore_load()` and `ncore_save()` refuse a buffer of the
-wrong size and a text without its NUL before the backend sees it. `ncore_read()` tells a record never
+wrong size and a text without its NUL before the backend sees it. `ncore_lookup()` tells a record never
 stored from one that cannot be read, for a setting whose default is not the safe
 value. The
 backend is `nc_nvs`, which commits every write. The records the core

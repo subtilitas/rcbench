@@ -184,20 +184,20 @@ TEST_CASE(a_record_never_stored_is_told_from_one_that_cannot_be_read)
     fake_t f = { .len = 0u };
     const ncore_store_t s = { fake_get, fake_set, fake_erase, &f };
     uint8_t v = 9u;
-    CHECK_EQ(ncore_read(&s, &k_lang, &v, 1u), NCORE_READ_NONE);
-    f.fail = true;
-    CHECK_EQ(ncore_read(&s, &k_lang, &v, 1u), NCORE_READ_ERROR);
+    CHECK_EQ(ncore_lookup(&s, &k_lang, &v, 1u), NCORE_READ_NONE);
+    fake_t bad = { .len = 0u, .fail = true };
+    const ncore_store_t sb = { fake_get, fake_set, fake_erase, &bad };
+    CHECK_EQ(ncore_lookup(&sb, &k_lang, &v, 1u), NCORE_READ_ERROR);
     CHECK_EQ(v, 9u);
-    f.fail = false;
     v = 1u;
     CHECK(ncore_save(&s, &k_lang, &v, 1u));
-    CHECK_EQ(ncore_read(&s, &k_lang, &v, 1u), NCORE_READ_OK);
-    CHECK_EQ(ncore_read(&s, &k_shunt, &v, 1u), NCORE_READ_ERROR);
-    CHECK_EQ(ncore_read(NULL, &k_lang, &v, 1u), NCORE_READ_ERROR);
+    CHECK_EQ(ncore_lookup(&s, &k_lang, &v, 1u), NCORE_READ_OK);
+    CHECK_EQ(ncore_lookup(&s, &k_shunt, &v, 1u), NCORE_READ_ERROR);
+    CHECK_EQ(ncore_lookup(NULL, &k_lang, &v, 1u), NCORE_READ_ERROR);
     f.len = 4u;
     memcpy(f.val, "ABCD", 4u);
     char back[4];
-    CHECK_EQ(ncore_read(&s, &k_name, back, sizeof back), NCORE_READ_ERROR);
+    CHECK_EQ(ncore_lookup(&s, &k_name, back, sizeof back), NCORE_READ_ERROR);
 }
 
 int main(void)
