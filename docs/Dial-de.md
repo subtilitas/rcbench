@@ -593,7 +593,8 @@ sagen. Das Panel liest die Version des Dial, sobald es zurück ist, bis zu
 60s lang, und meldet, was es findet
 ([Bildschirme, Das Dial](Screens-de.md#das-dial)).
 
-Bis zu dieser Verbindung schalten die 120s ohne Panel das Dial nicht aus
+Bis zu dieser Verbindung zeigt das Warte-Face `NEUES IMAGE: PANEL VERBINDEN`,
+und so lange schalten die 120s ohne Panel das Dial nicht aus
 ([Ohne Panel](#ohne-panel)). Startet ein neues Image vor seiner ersten
 Verbindung neu, auch nach einem Stromausfall, `AUS` oder leerem Akku,
 startet wieder das Image davor

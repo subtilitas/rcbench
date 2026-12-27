@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- M5Stack Dial and Guition JC3636K518C: after an update over the air the waiting face shows `NEW IMAGE: CONNECT PANEL`
+  until the panel has connected. A start before that brings the earlier image back.
 - Guition JC3636K518C: a ring that rests halfway between two detents, or a stuck encoder contact, no longer wakes the knob
   from its deep sleep at once, again and again. A turn the other way wakes it, and with both lines low the slide switch.
 - Values set from elsewhere, by a receiver, the browser or the supply's own answer, show at once on the open screen: TEST's

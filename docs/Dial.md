@@ -561,7 +561,8 @@ if it passed ESP-IDF's check, without a link to tell the panel. The panel
 reads the Dial's version once it is back, up to 60s, and reports what it
 finds ([Screens, The Dial](Screens.md#the-dial)).
 
-Until that connection the 120s without a panel do not switch the Dial off
+Until that connection the waiting face shows `NEW IMAGE: CONNECT PANEL`, and
+the 120s without a panel do not switch the Dial off
 ([Without a panel](#without-a-panel)). A new image that restarts before its
 first connection, after a power cut, `OFF` or an empty cell too, starts the image before it again
 (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`). The trial and the rollback are

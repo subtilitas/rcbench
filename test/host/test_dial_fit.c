@@ -287,6 +287,23 @@ TEST_CASE(every_string_fits_at_the_ends_of_every_field)
         dial_model(&m, DM_WAITING, l);
         m.view.name = "DIAL-WWWWWWW";
         fits(&m, l, "long name waiting");
+        /* A new image before its first connection, whole in both languages;
+         * confirmed, the turn's line stands there again. */
+        static const char *const k_new[2][2] = {
+            { "NEW IMAGE: CONNECT", "PANEL" },
+            { "NEUES IMAGE: PANEL", "VERBINDEN" },
+        };
+        dial_model(&m, DM_WAITING, l);
+        m.view.ready = false;
+        m.view.trial = true;
+        fits(&m, l, "new image");
+        CHECK(drawn(k_new[l][0]));
+        CHECK(drawn(k_new[l][1]));
+        CHECK(!drawn(l ? "DREHEN" : "TURN"));
+        m.view.trial = false;
+        fits(&m, l, "new image confirmed");
+        CHECK(!drawn(k_new[l][0]));
+        CHECK(drawn(l ? "DREHEN" : "TURN"));
         /* The switch-off without a panel, on every face without a link. */
         static const int k_unlinked[] = { DM_BIND, DM_WAITING, DM_LINK_ENDED,
                                           DM_TOUCH_SILENT };

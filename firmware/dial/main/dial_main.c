@@ -87,6 +87,7 @@ static void view_read(dial_face_view_t *v, char *addr, uint32_t now)
     memcpy(v->upd_from, u.from, sizeof v->upd_from);
     memcpy(v->upd_to, u.to, sizeof v->upd_to);
     v->upd_offer = u.offer;
+    v->trial = devota_trial();
     dial_input_off(v);
 }
 
