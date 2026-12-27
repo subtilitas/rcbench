@@ -157,11 +157,14 @@ detent a second the line is low for more than 30ms and bounces at its fall,
 up to 9 edges within 6ms. The widths of a fast turn are not measured. An
 interrupt on every edge reads both levels and the time; the input task
 decodes the edges every 5ms (`shared/dial/dk518_enc.c`). Each line is
-decoded alone. One detent counts at the first fall after the line was high
-for 3ms (`DK518_HIGH_US`) without an edge, so the tick comes at most 5ms
-after the fall. Every later fall counts nothing until the line was high for
-3ms again: bounce counts nothing, and a detent of a few ms counts too. A line
-that stays low counted its one detent, and the other line goes on. Both lines
+decoded alone. The first fall after the line was high for 3ms
+(`DK518_HIGH_US`) without an edge opens a detent. It counts once the line
+was low for 300µs in total (`DK518_LOW_US`), bounce left out, and the tick
+comes with the next 5ms step. It is dropped when the line was high for 3ms
+again before that, so a spike of up to 299µs counts nothing. After a count
+no fall counts until the line was high for 3ms again: bounce counts nothing,
+and a detent of 0.5ms counts too. A line
+that stays low counts its one detent, and the other line goes on. Both lines
 low at once count one detent each way, which cancel. A line that is low at
 the start counts from its next fall on. `status` shows the detents of each direction,
 and `enc` the last 32 raw edges with the time each level lasted

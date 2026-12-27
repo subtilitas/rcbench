@@ -37,7 +37,8 @@
  * encoder is two lines, GPIO8 low once a detent clockwise and GPIO7
  * anticlockwise, with their pull-ups.  An interrupt on every edge reads
  * both levels and the time into a ring of ENC_RING edges; every 5ms the
- * task hands them to dk518_enc_edge().  `enc` prints the last ENC_HIST
+ * task hands them to dk518_enc_edge(), then the time to dk518_enc_poll().
+ * `enc` prints the last ENC_HIST
  * edges in every build.  The CST816S is read every 20ms (dial_k518_io.c).
  * While it does not answer (dk518_watch_step()) the task resets it, counts
  * no detents and sends no EVENT.  The still touch as the screen button (dk518_still_step()), which sends
@@ -740,11 +741,13 @@ static int enc_take(const enc_edge_t *g)
     return d;
 }
 
-/** @brief Hand the ring's edges to the decode, and turn by the detents
- *         they give.  A full ring takes both lines anew.
+/** @brief Hand the ring's edges to the decode, then the time for a line
+ *         that stays low, and turn by the detents they give.  A full ring takes both lines anew.
  *  @param now the time */
 static void encoder_poll(uint32_t now)
 {
+    /* Before the ring's head: every edge up to here is in it. */
+    const uint64_t us = (uint64_t)esp_timer_get_time();
     unsigned t = atomic_load_explicit(&s_ring_tail, memory_order_relaxed);
     const unsigned h = atomic_load_explicit(&s_ring_head,
                                             memory_order_acquire);
@@ -764,6 +767,9 @@ static void encoder_poll(uint32_t now)
                          (uint64_t)esp_timer_get_time());
         portEXIT_CRITICAL(&s_enc_lock);
     }
+    portENTER_CRITICAL(&s_enc_lock);
+    d += dk518_enc_poll(&s_in.enc, us);
+    portEXIT_CRITICAL(&s_enc_lock);
     if (d != 0) {
 #if RCBENCH_DIAL_HOOKS
         ESP_LOGI(TAG, "detents %+ld", (long)d);
