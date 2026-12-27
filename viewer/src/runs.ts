@@ -24,6 +24,10 @@ export const MAX_FILES = 4;
 /** Set voltages further apart than this differ, V (LC_VOLT_APART). */
 export const VOLT_APART = Math.fround(0.1);
 
+/**
+ * A file read for the page: its name and text, the analysis and data, the preset, the markers, the
+ * `info`, the set voltage, the threshold, whether it is shown, the sweep and the window cache.
+ */
 export interface Run {
   name: string; text: string; an: Analysis; data: Data; preset: PresetId; picks: number;
   marks: Partial<Record<PresetId, MarkSet>>; info: Info; hasInfo: boolean;
@@ -203,7 +207,9 @@ export interface Layout {
   marks: Mark[]; warn: Uint8Array | null; tick: Uint8Array | null; time: boolean;
 }
 
+/** The index of the rising trace of a SERVO run. */
 export const RISE = 0;
+/** The index of the falling trace of a SERVO run. */
 export const FALL = 1;
 
 /** A pulse to us by factor k; 7 digits, a float's, keep 1.55ms at 1550us. */

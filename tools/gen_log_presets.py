@@ -51,6 +51,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import textdb  # noqa: E402
 from c_tables import TableError, table_body  # noqa: E402
+from lib.tsdoc import annotate  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LOGFILE = ROOT / "shared" / "logfile"
@@ -71,6 +72,48 @@ CONSTANTS = (
     ("log_name.h", "LOG_RUN_FIRST"),
     ("log_name.h", "LOG_RUN_LAST"),
 )
+
+#: What each export of tables.ts without a comment of its own is, for
+#: tools/lib/tsdoc.py.  The numbers and the words come from the C sources.
+DOCS = {
+    "LOG_MAX_COLUMNS": "Most columns the reader keeps of a file.",
+    "LOG_MAX_SERIES": "Most series the reader builds of a file.",
+    "LOG_NAME_MAX": "Room for a column name, in bytes with its terminator.",
+    "LOG_SAMPLE_MAX": "Room for one sample cell, in bytes with its "
+                      "terminator.",
+    "LOG_SAMPLES": "Number of sample cells the reader keeps for each "
+                   "column.",
+    "LOG_ROW_MAX": "Most bytes in one row.",
+    "LOG_DEFAULT_MAX_ROWS": "The row cap of a read that names none, in "
+                            "rows.",
+    "LOG_DIGITS_MAX": "Longest numeric body and unit suffix the parser "
+                      "reads in one cell.",
+    "LOG_UNIT_MAX": "Longest unit suffix the parser reads in one cell, in "
+                    "characters.",
+    "LOG_UNIT_SLOTS": "Number of unit suffixes a column tallies, in "
+                      "first-seen order.",
+    "LOG_RUN_FIRST": "The first run number the panel writes.",
+    "LOG_RUN_LAST": "The highest run number the panel writes.",
+    "LOG_LABEL_SEP": "What stands between a run's number and its label: "
+                     "`MOTOR042_kv1200.CSV`.",
+    "LG_GAP_MIN_S": "The shortest step in time that is a gap, whatever the "
+                    "rate, in s.",
+    "LG_GAP_MEDIANS": "A step in time is a gap past this many median row "
+                      "intervals.",
+    "DELIMITERS": "The delimiters the reader tries, in order.",
+    "PresetId": "The id of a preset: the kind of a run file.",
+    "PlotKind": "How a preset plots: against time or as an XY graph.",
+    "Preset": "A preset: its id, plot kind, x column, series and the column "
+              "that splits the series.",
+    "TIME_NAMES": "The column names taken for a time column, in lower case.",
+    "COUNTER_NAMES": "The column names of a counter, in lower case: a "
+                     "rising first column under one of them is no time "
+                     "axis.",
+    "BARE_UNITS": "The units accepted after a space in a column name, such "
+                  "as `altitude m`.",
+    "MatchKind": "How a field rule matches a column name: by prefix, "
+                 "exactly, by prefix in any case or against a list.",
+}
 
 TOKEN = re.compile(r"""
     (?P<space>\s+|/\*.*?\*/|//[^\n]*)
@@ -411,7 +454,7 @@ def emit() -> str:
     lines.extend(kinds())
     lines.extend(texts())
     lines.extend(file_colors())
-    return "\n".join(lines) + "\n"
+    return annotate("\n".join(lines) + "\n", DOCS)
 
 
 def kinds() -> list[str]:

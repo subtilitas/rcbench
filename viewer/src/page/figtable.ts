@@ -25,8 +25,11 @@ const S = {
   fig_step: ['STEP', 'SCHRITT'],
 } as const satisfies Record<string, readonly [string, string]>;
 
+/** The key of a string of the figures table. */
 export type Key = keyof typeof S;
+/** Every key of the figures table, for the tests. */
 export const TABLE_KEYS = Object.keys(S) as Key[];
+/** The English and the German string of a key of the figures table. */
 export const tableStrings = (key: Key): readonly [string, string] => S[key];
 
 function t(lang: Lang, key: Key, vars: Record<string, string | number> = {}): string {

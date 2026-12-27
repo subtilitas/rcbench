@@ -649,9 +649,8 @@ Three more checks keep the comments true to the tree. All run in CI beside
 - `tools/check_file_comments.py --check` holds the files of the paragraphs
   above that C and Python do not hold: the opening comment of a TypeScript,
   JavaScript, host-test, shell, CMake or workflow file and the `/** */` block
-  of each web export. `tools/check_file_comments_baseline.txt` lists the
-  findings that stand; a finding outside it fails, and so does a line that no
-  finding matches, so the list only shrinks.
+  of each web export. Every tracked file is held to the rules; there is no
+  baseline.
 
 - `tools/check_comment_refs.py --check` fails on a comment that names a
   test (`test_nui`), a call (`sbus_counts()`), a type (`fw_up_state_t`) or

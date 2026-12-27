@@ -8,6 +8,7 @@ import { isSpace } from './numbers.ts';
 /** Space, tab, CR: the bytes after the last line feed that are no row. */
 export const isBlank = (c: string): boolean => c === ' ' || c === '\t' || c === '\r';
 
+/** A row of the reader: the stored fields and the true field count. */
 export interface Row {
   /** The fields stored, at most maxFields. */
   fields: string[];

@@ -10,6 +10,7 @@ import { nameHead } from '../reader/presets.ts';
 import { PATTERNS, fileWidth } from '../plot/draw.ts';
 import { type Run, differs } from '../runs.ts';
 
+/** What the legend calls when a file is toggled or removed: both take the index of the file. */
 export interface LegendHooks { toggle: (k: number) => void; remove: (k: number) => void }
 
 /** A file's name in the legend: `MG90S greased`, or its file name without an `info` cell. */

@@ -23,19 +23,30 @@ import { lowerAscii, parseWith, timeUnitScale } from '../reader/numbers.ts';
 
 const f32 = Math.fround;
 
-/** LOG_FIG_ROWS, LOG_FIG_BIN_US, LOG_FIG_BINS, LOG_FIG_NOISE_ROWS, LOG_FIG_REVERSAL_S, LOG_FIG_SPAN_MIN, LOG_FIG_FILES, LOG_FIG_STEPS. */
+/** The rows the figures take of a file, 4096 (LOG_FIG_ROWS of log_fig.h). */
 export { FIG_ROWS };
+/** Width of a bin of the pulse histogram, in us (LOG_FIG_BIN_US). */
 export const BIN_US = 10;
+/** The most bins of the pulse histogram (LOG_FIG_BINS). */
 export const BINS = 256;
+/** The window of the noise figure, in rows centered on each row (LOG_FIG_NOISE_ROWS). */
 export const NOISE_ROWS = 5;
+/** The time in s after a reversal in which the reversal figure looks for the largest current (LOG_FIG_REVERSAL_S). */
 export const REVERSAL_S = f32(0.2);
+/** The least angle in degrees that a move spans to count for the speed figure (LOG_FIG_SPAN_MIN). */
 export const SPAN_MIN = 1;
+/** The most files the figures table compares (LOG_FIG_FILES). */
 export const FIG_FILES = 4;
+/** The most AUTOMATIC TEST steps the figures table lists (LOG_FIG_STEPS). */
 export const FIG_STEPS = 16;
 
+/** The phase of a row of an AUTOMATIC TEST: none, set, settle, idle, move or hold. */
 export const PH = { NONE: 0, SET: 1, SETTLE: 2, IDLE: 3, MOVE: 4, HOLD: 5 } as const;
+/** The test of a row of an AUTOMATIC TEST: none, step, brown-out or other. */
 export const TEST = { NONE: 0, STEP: 1, BROWNOUT: 2, OTHER: 3 } as const;
+/** The state of a row of a LIMIT run: none, base, free or bound. */
 export const ST = { NONE: 0, BASE: 1, FREE: 2, BOUND: 3 } as const;
+/** The direction of a row of a SERVO run: none, rising or falling. */
 export const DIR = { NONE: 0, RISE: 1, FALL: 2 } as const;
 const SIDE_LOW = 1;
 const SIDE_HIGH = 2;
@@ -52,6 +63,7 @@ export interface FigRun {
   kind: PresetId; rows: FigRow[]; cut: boolean; hasAngle: boolean; hasTime: boolean; hasInfo: boolean; info: Info;
 }
 
+/** Tells whether a kind of file has figures: LIMIT, AUTOMATIC TEST or SERVO. */
 export const figKindOk = (kind: PresetId): boolean => kind === 'LIMIT' || kind === 'ATEST' || kind === 'SERVO';
 
 /** A numeric column by its name; without it, the first numeric column whose name ends in ` <name>`. */
@@ -519,6 +531,9 @@ function movesOf(r: FigRun, step: number): Moves {
 
 /** An AUTOMATIC TEST step: its `test` word and its set voltage; within 0.05V matches. */
 export interface StepKey { test: number; set: number }
+/**
+ * Tells whether two keys are one AUTOMATIC TEST step: the same test and set voltages within 0.05V.
+ */
 export const sameStep = (a: StepKey, b: StepKey): boolean => a.test === b.test && sameSet(a.set, b.set);
 
 /** step_of(): the step number of the first row of the key's test and voltage; 0 for none. */
@@ -535,6 +550,7 @@ export const FIG_IDS = [
   'dev_max_pct', 'dev_rms_pct', 'hyst_mean', 'hyst_max', 'volt', 'step', 'idle_cur', 'idle_noise', 'move_cur', 'move_peak',
   'hold_cur', 'travel_mean', 'travel_max', 'travel_ang', 'speed', 'untimed',
 ] as const;
+/** The id of a figure, in the order of log_fig_id_t. */
 export type FigId = (typeof FIG_IDS)[number];
 
 function atestValue(r: FigRun, id: FigId, key: StepKey | null): number | null {

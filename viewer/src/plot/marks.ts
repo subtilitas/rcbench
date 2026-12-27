@@ -16,26 +16,38 @@ import { fieldsFind } from '../reader/fields.ts';
 import { presetGet } from '../reader/presets.ts';
 import { AMP, US, type Units, unitFactor } from '../reader/units.ts';
 
-/** LOG_MARKS_MAX, LOG_TRACES_MAX, LOG_MARKS_ROWS. */
+/** The most markers of a file; more are counted in `dropped` (LOG_MARKS_MAX). */
 export const MARKS_MAX = 256;
+/** The most traces of a file; a row beyond them joins none (LOG_TRACES_MAX). */
 export const TRACES_MAX = 14;
+/** The most rows the markers read of a file; later rows are cut (LOG_MARKS_ROWS). */
 export const MARKS_ROWS = 2048;
 /** LOG_FIG_ROWS: the rows TABLE's figures take (log_fig.h); here so the page names them without the figures' code. */
 export const FIG_ROWS = 4096;
 /** A row in no trace. */
 export const TRACE_NONE = 0x0f;
+/** The row bit of a row whose `within` cell is 0. */
 export const ROW_WARN = 0x10;
+/** The row bit of a row whose `write` cell is above 0. */
 export const ROW_TICK = 0x20;
 /** A SERVO run's row that reverses: joined from the last row drawn of any trace (log_sweep.c). */
 export const ROW_TURN = 0x40;
 
+/** The kind of a marker: center, bound, end, last, free or threshold. */
 export type MarkKind = 'CENTER' | 'BOUND' | 'END' | 'LAST' | 'FREE' | 'THRESHOLD';
+/** The side of a LIMIT search: none, low or high. */
 export type Side = 0 | 1 | 2;
+/** The side of a search that runs from the low end. */
 export const SIDE_LOW: Side = 1;
+/** The side of a search that runs from the high end. */
 export const SIDE_HIGH: Side = 2;
 
 /** One marker: a vertical line at `at`, or a level of value `at` from x0 to x1 in column `column`. */
 export interface Mark { kind: MarkKind; level: boolean; column: number; at: number; x0: number; x1: number }
+/**
+ * A trace of a file: the search it belongs to, its side, whether it is drawn dashed and whether it
+ * is drawn as points.
+ */
 export interface Trace { search: number; side: Side; dashed: boolean; points: boolean }
 /**
  * levelRefused: the `free` or `threshold` column whose unit does not convert

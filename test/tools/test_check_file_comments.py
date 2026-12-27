@@ -182,8 +182,8 @@ def make_tree(tmp_path, files):
     return root
 
 
-def test_the_baseline_only_shrinks(tmp_path, capsys):
-    """A finding outside the list fails, and so does a line nothing matches."""
+def test_a_finding_fails_the_check(tmp_path, capsys):
+    """A finding fails --check, and a fixed file passes."""
     files = {
         "viewer/src/a.ts": "// Holds the page's state.\nexport const A = 1;\n",
         "viewer/src/b.ts": "// Holds the page's other state.\n"}
@@ -191,15 +191,9 @@ def test_the_baseline_only_shrinks(tmp_path, capsys):
     args = ["--check", "--root", str(root)]
     assert cfc.main(args) == 1
     assert "viewer/src/a.ts: export A" in capsys.readouterr().out
-    assert cfc.main(["--update", "--root", str(root)]) == 0
-    assert cfc.main(args) == 0
-    # A fixed file leaves a stale line.
     (root / "viewer/src/a.ts").write_text(
         "// Holds the page's state.\n/** The state of the page. */\n"
         "export const A = 1;\n", encoding="utf-8")
-    assert cfc.main(args) == 1
-    assert "stale baseline line" in capsys.readouterr().out
-    assert cfc.main(["--update", "--root", str(root)]) == 0
     assert cfc.main(args) == 0
     # A new file without a comment fails.
     (root / "viewer/src/c.ts").write_text("export const C = 1;\n",
@@ -219,6 +213,6 @@ def test_the_listing_prints_each_finding(tmp_path, capsys):
         "inlay/src/a.ts\texport\tA", "inlay/src/a.ts\topening\t"]
 
 
-def test_the_tree_is_held_to_its_baseline():
-    """The committed baseline is the tool's answer for the committed tree."""
+def test_the_tree_has_no_finding():
+    """Every tracked file of the tree passes the rules."""
     assert cfc.main(["--check"]) == 0

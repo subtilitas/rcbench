@@ -19,15 +19,11 @@ and Python by ruff.  This tool holds the rest, one rule per kind of file:
   files of `third_party/` and `pico_sdk_import.cmake`, a copy of the SDK's
   file, are not read.
 
-A finding is a line `file<TAB>kind<TAB>name`.
-tools/check_file_comments_baseline.txt lists the findings of the files that
-were there when the tool began; the tool fails on a finding that is not in
-the list and on a line of the list that no finding matches, so the list only
-shrinks.
+A finding is a line `file<TAB>kind<TAB>name`.  There is no baseline: every
+file is held to the rules.
 
     tools/check_file_comments.py            list every finding
-    tools/check_file_comments.py --check    exit 1 on a new or a stale line
-    tools/check_file_comments.py --update   write the baseline
+    tools/check_file_comments.py --check    exit 1 on a finding
 
 SPDX-License-Identifier: MIT
 """
@@ -40,8 +36,6 @@ import re
 import sys
 
 from lib.git import REPO, tracked
-
-BASELINE = pathlib.Path("tools") / "check_file_comments_baseline.txt"
 
 WEB_ROOTS = ("configurator/", "flasher/", "viewer/", "inlay/", "web/")
 WEB_SUFFIXES = (".ts", ".tsx", ".mts", ".js", ".mjs")
@@ -319,22 +313,6 @@ def scan(root: pathlib.Path = REPO) -> list[str]:
     return sorted(out)
 
 
-def read_baseline(root: pathlib.Path) -> list[str]:
-    """Read the baseline.
-
-    Args:
-        root: The repository.
-
-    Returns:
-        Its lines without the comment lines; empty when the file is missing.
-    """
-    path = root / BASELINE
-    if not path.is_file():
-        return []
-    return [ln for ln in path.read_text(encoding="utf-8").split("\n")
-            if ln and not ln.startswith("#")]
-
-
 def main(argv: list[str] | None = None) -> int:
     """Run the tool.
 
@@ -342,38 +320,22 @@ def main(argv: list[str] | None = None) -> int:
         argv: The arguments; sys.argv[1:] when None.
 
     Returns:
-        0, or 1 when --check finds a new finding or a stale baseline line.
+        0, or 1 when --check finds a finding.
     """
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--update", action="store_true")
     parser.add_argument("--root", type=pathlib.Path, default=REPO,
                         help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     found = scan(args.root)
-    if args.update:
-        head = ("# The findings of tools/check_file_comments.py that stand"
-                " in the tree.\n# The list only shrinks: fix a file, run"
-                " --update.\n")
-        (args.root / BASELINE).parent.mkdir(parents=True, exist_ok=True)
-        (args.root / BASELINE).write_text(
-            head + "".join(f"{ln}\n" for ln in found), encoding="utf-8")
-        print(f"wrote {BASELINE}: {len(found)} line(s)")
-        return 0
     if not args.check:
         print("\n".join(found))
         return 0
-    known = set(read_baseline(args.root))
-    new = [ln for ln in found if ln not in known]
-    stale = sorted(known - set(found))
-    for ln in new:
+    for ln in found:
         print(f"{ln.replace(chr(9), ': ', 1).replace(chr(9), ' ')}"
               " (see tools/check_file_comments.py)")
-    for ln in stale:
-        print(f"stale baseline line, run --update: {ln}")
-    print(f"check_file_comments: {len(found)} finding(s), "
-          f"{len(known)} in the baseline, {len(new)} new, {len(stale)} stale")
-    return 1 if new or stale else 0
+    print(f"check_file_comments: {len(found)} finding(s)")
+    return 1 if found else 0
 
 
 if __name__ == "__main__":

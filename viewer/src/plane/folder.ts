@@ -9,6 +9,7 @@ const SERVOS = 'servos';
 const USER_LOGS = 'user/logs';
 
 const lower = (s: string): string => s.toLowerCase();
+/** The part of a path after its last `/`. */
 export const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
 const dirOf = (path: string): string => path.slice(0, Math.max(0, path.lastIndexOf('/')));
 

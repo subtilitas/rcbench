@@ -1,10 +1,10 @@
-import { defineConfig } from '@playwright/test';
-
 // One browser, Chromium. The server is `vite preview` on the built page, on
 // port 4175 (E2E_PORT names another).
 //
 // desktop  1280 x 800px, English, light
 // phone    360 x 740px, German, dark, touch
+
+import { defineConfig } from '@playwright/test';
 
 const port = Number(process.env.E2E_PORT ?? 4175);
 const base = `http://localhost:${port}/rcbench/logs/`;

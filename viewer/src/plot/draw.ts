@@ -12,7 +12,9 @@ import { linkStart, linkStep } from './sweep.ts';
 import type { Layout } from '../runs.ts';
 import { type Window, type WindowFigures, decimals, formatValue, gapRanges, ticks, traceColumns } from './view.ts';
 
+/** The width of the left margin of the plot, in px. */
 export const LEFT = 72;
+/** The width of the right margin of the plot, in px. */
 export const RIGHT = 12;
 const TOP = 6;
 const LANE_GAP = 10;
@@ -20,6 +22,10 @@ const AXIS = 30;
 /** The matched range's bar under the x axis, with its text. */
 const BAR = 18;
 
+/**
+ * The colors of the plot: ink, muted text, hairlines, surface, cursor, ok, warn, danger, the series
+ * and the files.
+ */
 export interface Look {
   ink: string; muted: string; hair: string; surface: string; cursor: string; ok: string; warn: string; danger: string;
   series: readonly string[]; files: readonly string[];
@@ -30,6 +36,7 @@ export const PATTERNS: readonly (readonly number[])[] = [[], [8, 4], [2, 3], [8,
 /** A file's line width, px: the reference 2px, the others 1.5px. */
 export const fileWidth = (f: number): number => (f === 0 ? 2 : 1.5);
 
+/** A lane of the plot: its column name and unit and the range it shows. */
 export interface Lane { name: string; unit: string; lo: number; hi: number }
 
 /**
@@ -43,6 +50,10 @@ export interface FileScene {
   cursor: number; figs?: WindowFigures;
 }
 
+/**
+ * What the canvas draws: the lanes, the files, the window, the cursor, the lane height, the colors,
+ * the texts and the markers.
+ */
 export interface Scene {
   lanes: Lane[]; files: FileScene[]; win: Window; cursorX: number; compare: boolean; laneH: number; look: Look;
   gapText: string; xUnit: string; marks: Mark[]; markText: (k: MarkKind) => string;
@@ -75,6 +86,10 @@ function markColor(s: Scene, k: MarkKind): string {
   return s.look.muted;
 }
 
+/**
+ * Draws the scene on the canvas of `width` CSS px: the lanes with their traces, the axes, the
+ * markers and the cursor.
+ */
 export function draw(ctx: CanvasRenderingContext2D, width: number, s: Scene): void {
   const { win, look } = s;
   const height = sceneHeight(s.lanes.length, s.laneH, s.compare);
