@@ -26,7 +26,7 @@
 
 #include "board_ask.h"
 #include "link_pages.h"
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "touch_types.h"
 #include "ui_cache.h"
 #include "ui_layout.h"

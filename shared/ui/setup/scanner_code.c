@@ -21,7 +21,7 @@
 #include "scanner_codes.h"
 #include "scanner_pane.h"
 #include "settings.h"
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "touch_types.h"
 #include "ui_cache.h"
 #include "ui_layout.h"

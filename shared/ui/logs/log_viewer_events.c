@@ -16,7 +16,7 @@
 
 #include "log_viewer_screen.h"
 #include "settings.h"
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "ui_screen.h"
 #include "ui_tabs.h"
 #include "ui_text.h"

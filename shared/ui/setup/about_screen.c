@@ -11,7 +11,7 @@
 
 #include <string.h>
 
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "touch_types.h"
 #include "ui_footer.h"
 #include "ui_text.h"

@@ -18,7 +18,7 @@
 #include <string.h>
 
 #include "files_screen.h"
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "text_view.h"
 #include "ui_textkey.h"
 

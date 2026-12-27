@@ -13,7 +13,7 @@
 
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
 #include "ui_text.h"
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "ui_theme.h"
 #include "wl_search_int.h"
 
