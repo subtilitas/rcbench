@@ -904,7 +904,7 @@ Jedes Face hat dieselbe Ausstattung:
 | Element | Wo | Was |
 | --- | --- | --- |
 | Titel-Tag | mittlere Zeile 42, 20px hoch | der Name des Panel-Bildschirms im Font 8x16 auf dem Akzent, im Font 6x12, wenn 8x16 Radius 101 verlassen würde (12 bis 14 Zellen); gedimmt, solange der Link verloren ist; ein Titel, der auch in 6x12 nicht passt, wird gekürzt |
-| Zustandspille | mittlere Zeile 66, 19px hoch | `SAFE` in einer dunklen Mulde mit dünnem Rand, oder `ARMED` auf dem roten Grund der Leiste des Panels, mit der Laufuhr (`0:42`, ab 1h `1h05`) auf MOTOR & ESC; im Font 10x20, im Font 8x16, wenn die Symbole daneben Radius 101 verlassen würden |
+| Zustandspille | mittlere Zeile 66, 19px hoch | `SAFE` in einer dunklen Mulde mit dünnem Rand, oder `ARMED` auf dem roten Grund der Leiste des Panels, mit der Laufuhr (`0:42`, ab 1h `1h05`) auf MOTOR & ESC; im Font 10x20, im Font 8x16, wenn die Symbole daneben Radius 101 verlassen würden; keine, bis STATE oder LIVE über den Link gekommen ist |
 | Link-Balken | 6px links der Pille | 4 Balken, 3px breit: 4 ab -60dBm, 3 ab -70dBm, 2 ab -80dBm, darunter 1; gelb, solange das Panel den Link als DEGRADED markiert; keine ohne Verbindung |
 | Akku | 6px rechts der Pille | 18 x 9px, gefüllt von 3.300 bis 4.200mV; ein Strich, solange der Messwert unbekannt ist; `USB` an seiner Stelle, solange der Messwert unbekannt ist und ein USB-Host den Port liest, wo die Zeile Platz hat |
 | Hinweise | mittlere Zeilen 183 und 197, ab Zeile 176, unter den unteren Zellen | was Drücken und Halten hier tun, im Font 8x16 |
