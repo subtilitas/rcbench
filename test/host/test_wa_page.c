@@ -216,8 +216,8 @@ TEST_CASE(the_card_part_is_the_zip_link_and_the_file_manager)
      * class, no palette by class. */
     CHECK(strstr(g_p.buf, ":root{color-scheme:light dark;--pg-bg:")
           != NULL);
-    CHECK(strstr(g_p.buf, "a{color:var(--pg-ac);word-break:break-all}"
-                          ".h-tx{color:var(--h-tx)}") != NULL);
+    CHECK(strstr(g_p.buf, "100% 100%,10px 100%,0 calc(100% - 10px))}"
+                 ".h-tx{color:var(--h-tx)}") != NULL);
     CHECK(strstr(g_p.buf, ".h-ch{color:var(--h-ch)}") != NULL);
     CHECK(strstr(g_p.buf, "--h-tx:") == NULL);
     /* The upload is offered, with the slot as the size limit. */

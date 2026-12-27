@@ -17,6 +17,7 @@ a { color: var(--accent); }
 h1 { font-size: 18px; margin: 0; }
 /* The page's name is the panel's home tag: cut at two corners. */
 .top h1 { display: inline-block; max-width: 100%; padding: 6px 18px 6px 12px; background: var(--accent); color: var(--on-accent); font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-weight: 700; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+@media (max-width: 480px) { .top h1 { font-size: 15px; padding: 6px 16px 6px 10px; } }
 @media print { .top h1 { padding: 0; background: none; color: inherit; clip-path: none; } }
 p { margin: 6px 0; }
 .top { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--hair); }
