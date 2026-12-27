@@ -10,21 +10,35 @@
 #include <string.h>
 
 #include "ui_text.h"
+#include "upd_screen.h"
 
 /** @brief The rows' views, one instance per image. */
 static upd_usb_view_t g_view[UPD_USB_COUNT];
 
+/** @brief Whether two views show the same row.  Field by field: the panel
+ *         builds a view every frame, and a difference in the padding would
+ *         draw the page anew each time. */
+static bool same(const upd_usb_view_t *a, const upd_usb_view_t *b)
+{
+    return a->bound == b->bound && a->known == b->known
+           && a->board == b->board
+           && fw_version_cmp(a->running, b->running) == 0;
+}
+
 void upd_usb_set(upd_usb_id_t id, const upd_usb_view_t *v)
 {
-    if (v == NULL || (unsigned)id >= (unsigned)UPD_USB_COUNT) {
+    if (v == NULL || (unsigned)id >= (unsigned)UPD_USB_COUNT
+        || same(v, &g_view[id])) {
         return;
     }
     g_view[id] = *v;
+    upd_screen_invalidate();
 }
 
 void upd_usb_reset(void)
 {
     memset(g_view, 0, sizeof(g_view));
+    upd_screen_invalidate();
 }
 
 const upd_usb_view_t *upd_usb_view(upd_usb_id_t id)

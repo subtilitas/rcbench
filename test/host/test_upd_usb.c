@@ -8,7 +8,9 @@
  *        servo node by the plain name before; the rows stand in the order servo
  *        node, angle node; the tag and the address line are the same for
  *        both; the texts of both languages; a view of NULL, an id out of range
- *        and a reset change nothing they should not; a version text that does
+ *        and a reset change nothing they should not; a node that changes while
+ *        UPDATES is open is drawn anew in both framebuffers, and the same
+ *        view again draws nothing; a version text that does
  *        not fit its buffer stays terminated; a bound node adds a row to
  *        UPDATES' list and the rows stand 50px apart with one, 44px with two,
  *        the last over the footer; a tap and a 3s press on any row change
@@ -272,8 +274,56 @@ TEST_CASE(the_nodes_rows_render_inside_their_canvas_in_both_languages)
     usb_set(false, false, false);
 }
 
+/* UPDATES stands open while the node connects, reports another version, goes
+ * silent and is unbound: each change is drawn into both framebuffers without
+ * a tap, and the same view again draws nothing. */
+TEST_CASE(a_node_that_changes_while_updates_is_open_is_drawn_anew)
+{
+    static gfx_color_t px[2][UI_PANEL_W * UI_BODY_H];
+    static gfx_color_t want[UI_PANEL_W * UI_BODY_H];
+    gfx_canvas_t c[2], w;
+    static const upd_usb_view_t k[] = {
+        { .bound = true },
+        { .bound = true, .known = true, .running = { 0u, 24u, 0u, 0u } },
+        { .bound = true, .known = true, .board = UPD_USB_BOARD_9X,
+          .running = { 0u, 24u, 0u, 0u } },
+        { .bound = true, .known = true, .board = UPD_USB_BOARD_9X,
+          .running = { 0u, 24u, 1u, 0u } },
+        { .bound = true, .board = UPD_USB_BOARD_9X },
+        { .bound = false },
+    };
+    fresh();
+    clear();
+    gfx_canvas_init(&w, want, UI_PANEL_W, UI_BODY_H,
+                    UI_PANEL_W);
+    for (int b = 0; b < 2; ++b) {
+        gfx_canvas_init(&c[b], px[b], UI_PANEL_W, UI_BODY_H,
+                        UI_PANEL_W);
+        upd()->render(&c[b], b);
+    }
+    for (size_t j = 0; j < sizeof(k) / sizeof(k[0]); ++j) {
+        upd_usb_set(UPD_USB_SERVO, &k[j]);
+        for (int b = 0; b < 2; ++b) {
+            upd()->render(&c[b], b);
+        }
+        upd_screen_invalidate();
+        upd()->render(&w, 0);
+        upd()->render(&w, 1);
+        CHECK(memcmp(px[0], want, sizeof(want)) == 0);
+        CHECK(memcmp(px[1], want, sizeof(want)) == 0);
+        /* The same view again: the picture is not touched. */
+        memset(px[0], 0, sizeof(px[0]));
+        upd_usb_set(UPD_USB_SERVO, &k[j]);
+        upd()->render(&c[0], 0);
+        CHECK_EQ(px[0][0], (gfx_color_t)0);
+        CHECK(memcmp(px[0], want, sizeof(want)) != 0);
+        memcpy(px[0], want, sizeof(want));
+    }
+}
+
 int main(void)
 {
+    RUN(a_node_that_changes_while_updates_is_open_is_drawn_anew);
     RUN(the_nodes_rows_take_no_press);
     RUN(the_nodes_rows_render_inside_their_canvas_in_both_languages);
     RUN(a_bound_node_adds_a_row_and_the_rows_stand_closer);

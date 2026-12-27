@@ -51,7 +51,8 @@ typedef struct {
 #define UPD_USB_VER_MAX 24
 
 /**
- * @brief Hand a row what to show.
+ * @brief Hand a row what to show.  A view that differs from the one shown
+ *        draws UPDATES anew; the same view again does not.
  * @param id the node
  * @param v  the view; NULL or an id out of range does nothing
  */
