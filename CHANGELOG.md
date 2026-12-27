@@ -17,6 +17,13 @@ history is in git.
   web apps ([web/shared/README.md](web/shared/README.md)). Each app imports it and its build stays self-contained.
   `pages.yml` runs for a change in it. The configurator's store holds the selection only; its PDF export reads the tokens
   from `web/shared/tokens.css`.
+- The web flasher names the Waveshare 1.85 board "Rundes Modul" in German, as the configurator does. The inlay creator
+  names its elements Leistungsmodul, Winkelmodul, Anzeigemodul and Auswuchtmodul in German in place of Power-Node,
+  Angle-Node, Display-Node-Box and Balance-Node-Box ([Interface language](docs/Language.md)).
+- Developers: `tools/check_file_comments.py --check` fails on a file without an opening comment and on a web export
+  without a description: TypeScript and JavaScript of the web apps, C and C++ of `test/host/`, shell scripts, CMake
+  files and workflows. The 972 files of `test/host/` open with `@file` and `@brief`. The generators of `viewer/src/gen/`
+  write a description above each export; the words of the figures table come from `ui_text.def`.
 - Developers: the weekly mutation run fails on a survivor in `shared/safety` that `test/mutation_accepted.toml` does not
   list, and names the new ones in `shared/outputs`. It has 12 shards in place of 6, so every mutant of `shared/safety`
   runs each week: at the measured 84s a mutant 6 shards left 105 of them. The part of `shared/outputs` starts a tenth

@@ -593,8 +593,8 @@ TypeScript and JavaScript of the web apps (`configurator/`, `flasher/`,
 what the file holds. Each exported function, constant, type, interface, class
 and enum outside `test/` and `e2e/` has a `/** */` block that says what it is
 or does, with the unit and the limits where it has any. A block that repeats
-the name ("The limit." above `LIMIT`), says "we" or tells a history does not
-count.
+the name ("The limit." above `LIMIT`), speaks in the first person plural or
+tells a history does not count.
 
 ```ts
 /** The pulse width a channel drives, in microseconds: 500 to 2500. */
