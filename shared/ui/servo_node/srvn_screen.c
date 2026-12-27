@@ -1220,7 +1220,8 @@ static void render(gfx_canvas_t *c, int buffer_index)
         sn_draw_list(c);
     }
     ui_hold_ghost(c, &sn.hold);
-    ui_cache_drew(&sn.drawn, buffer_index, sn.hold.flash_ms > 0 || sn.hold.down);
+    ui_cache_drew(&sn.drawn, buffer_index,
+                  sn.hold.flash_ms > 0 || sn.hold.down);
 }
 
 const char *srvn_screen_name(void) { return TR(SVN_TITLE); }

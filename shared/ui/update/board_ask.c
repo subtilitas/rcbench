@@ -412,7 +412,8 @@ static void render(gfx_canvas_t *c, int buffer_index)
                                                   "X" };
     for (int p = 0; p < (int)BOARD_ASK_PARTS; ++p) {
         ui_button_font(c, board_ask_part((board_ask_part_t)p), labels[p],
-                       UI_PANEL_HI, ui_press_on(&a.press, p), a.live, UI_FONT_BODY);
+                       UI_PANEL_HI, ui_press_on(&a.press, p), a.live,
+                       UI_FONT_BODY);
     }
     ui_cache_drew(&a.drawn, buffer_index, false);
 }

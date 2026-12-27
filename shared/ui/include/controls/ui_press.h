@@ -12,7 +12,7 @@
  *         return;                      // another finger has the press
  *     }
  *     if (v.press.hit == HIT_HOLD) {
- *         ui_hold_begin(&v.hold, TX_HOLD_HINT_SOMETHING);
+ *         ui_hold_begin(&v.hold, TX_HOLD_HINT_SBK_LOAD);
  *     }
  *     repaint();
  *     return;
