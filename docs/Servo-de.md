@@ -1439,7 +1439,7 @@ PWM-Frame misst, verwendet der Lauf nicht.
   die Zeile `muss unter`. Blockierschwelle auf 1,60A oder tiefer oder ein
   Shunt von 0,05Ω legt Blockierschwelle in den Bereich.
 - Eine gespeicherte Blockierschwelle bleibt, wie sie gespeichert ist; die
-  Werkseinstellung 1,50A gilt für einen Bench ohne gespeicherten Wert.
+  Werkseinstellung 1,50A gilt für einen Prüfstand ohne gespeicherten Wert.
 
 Nicht gemessen: was der PD mini mit einem Servo am Anschlag meldet
 (Konstantstrom oder Überstrom, und ob er selbst abschaltet) und wie lange er
