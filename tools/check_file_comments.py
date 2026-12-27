@@ -258,7 +258,7 @@ def hash_findings(path: str, text: str) -> list[tuple[str, str]]:
         if not line.startswith("#"):
             break
         body = line.lstrip("#").strip()
-        if LICENCE.match(body) or PRAGMA.match(body):
+        if not body or LICENCE.match(body) or PRAGMA.match(body):
             continue
         if len(words(body)) >= MIN_WORDS and not WORDING.search(body):
             return []

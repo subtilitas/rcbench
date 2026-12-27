@@ -188,10 +188,6 @@ configurator/test/pictures.test.ts	opening
 configurator/test/store.test.ts	opening	
 configurator/test/view.test.ts	opening	
 configurator/vite.config.ts	opening	
-firmware/panel/components/board/CMakeLists.txt	opening	
-firmware/panel/components/can_twai/CMakeLists.txt	opening	
-firmware/panel/components/settings_nvs/CMakeLists.txt	opening	
-firmware/panel/components/storage/CMakeLists.txt	opening	
 flasher/playwright.config.ts	opening	
 flasher/src/actions.ts	export	connectSerial
 flasher/src/actions.ts	export	connectUsb
@@ -383,8 +379,6 @@ inlay/test/view.test.ts	opening
 inlay/tools/size.ts	export	INITIAL_BUDGET
 inlay/tools/size.ts	export	TOTAL_BUDGET
 inlay/vite.config.ts	opening	
-testbench/host/capture.sh	opening	
-testbench/host/selftest.sh	opening	
 viewer/playwright.config.ts	opening	
 viewer/src/figures/fig.ts	export	BINS
 viewer/src/figures/fig.ts	export	BIN_US

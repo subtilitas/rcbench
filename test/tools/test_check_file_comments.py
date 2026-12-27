@@ -145,6 +145,7 @@ def test_a_host_test_opens_with_a_file_block_that_has_a_brief(text, found):
      ["opening:"]),
     ("a.sh", "#!/bin/sh\nset -e\n# Signs the images.\n", ["opening:"]),
     ("a.sh", "#!/bin/sh\n# Signs.\nset -e\n", ["opening:"]),
+    ("a.sh", "#!/bin/sh\n#\n# Signs the images of a build.\n", []),
     ("CMakeLists.txt", "# The decoder of the S.BUS frames.\nproject(x)\n", []),
     ("CMakeLists.txt", "idf_component_register(SRCS a.c)\n", ["opening:"]),
     ("x/role.cmake", "\ncmake_minimum_required(VERSION 3.20)\n",
