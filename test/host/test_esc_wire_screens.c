@@ -17,6 +17,7 @@
 #include "link_pages.h"
 #include "out_bind.h"
 #include "outputs_pages.h"
+#include "port_view.h"
 #include "ui_board.h"
 #include "ui_theme.h"
 
@@ -264,7 +265,7 @@ TEST_CASE(a_layout_with_no_names_draws_its_bytes)
 TEST_CASE(every_hold_page_draws_its_title_its_lines_and_a_red_hold)
 {
     static const int k_page[] = { EF_PAGE_NO_BACKUP, EF_PAGE_LEAVE, EF_PAGE_RELEASE,
-                                  EF_PAGE_RESTORE };
+                                  EF_PAGE_RESTORE, EF_PAGE_DELETE, EF_PAGE_READ };
 
     fed(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u, LINK_ESC_READY);
     for (size_t i = 0u; i < sizeof(k_page) / sizeof(k_page[0]); ++i) {
@@ -768,6 +769,20 @@ TEST_CASE(the_output_pages_name_what_can_be_programmed)
     CHECK_EQ(ewp_s.target_count, 1u);
     CHECK_EQ(ewp_s.targets[0].target, 2u);
     CHECK_EQ(ewp_s.targets[0].gpio, 9u);
+    /* A programming port that sends DShot is one too, on its own pin. */
+    port_view_t v;
+
+    port_view_unknown(&v);
+    v.count = 4u;
+    v.func[1] = LINK_PG_FN_DSHOT300;
+    v.pin[1] = 14u;
+    port_view_set(&v);
+    esc_wire_panel_read_binding(slots, cfg, true);
+    CHECK_EQ(ewp_s.target_count, 2u);
+    CHECK_EQ(ewp_s.targets[1].target, LINK_EW_TARGET_PORT | 1u);
+    CHECK_EQ(ewp_s.targets[1].gpio, 14u);
+    port_view_unknown(&v);
+    port_view_set(&v);
     esc_wire_panel_read_binding(NULL, NULL, false);
     CHECK(!ewp_s.targets_known);
     /* No binding read: no pin named as if it were. */
@@ -775,6 +790,26 @@ TEST_CASE(the_output_pages_name_what_can_be_programmed)
 
     CHECK(esc_wire_panel_target_text(s, sizeof(s)));
     CHECK_STR_EQ(s, TR(EW_NOT_READ_YET));
+}
+
+/* A write waiting for the card says so where an entry shows its hold. */
+TEST_CASE(a_write_that_waits_for_the_card_says_so)
+{
+    session_up(up_am_rig);
+    connected();
+    ewp_s.draft[0x11] = 0u;
+    ew_tap(esc_wire_panel_action_rect(2));
+    g_card_wait = true;
+    ew_hold(2.2f);
+    bench_run(20u);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_RUNNING);
+    CHECK_EQ(esc_wire_panel_model()->f.rd.flags & LINK_EW_F_WRITING, 0);
+    draw();
+    CHECK(has(lines_band(), UI_C_WARN));
+    CHECK(has(esc_wire_panel_action_rect(0), UI_C_DANGER));
+    g_card_wait = false;
+    bench_run(5000u);
+    CHECK_EQ(esc.am[0x11], 0u);
 }
 
 int main(void)
@@ -803,6 +838,7 @@ int main(void)
     RUN(the_page_set_tells_its_host_what_it_holds);
     RUN(a_finger_that_leaves_the_hold_abandons_it);
     RUN(the_output_pages_name_what_can_be_programmed);
+    RUN(a_write_that_waits_for_the_card_says_so);
     free(g_fb);
     return test_summary("esc_wire_screens");
 }
