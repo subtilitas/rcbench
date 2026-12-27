@@ -151,7 +151,8 @@ OWN_FILL = {
     ("servo_settings_draw.c", "draw_warn_apply", "warn.hold"): Own(
         "applies a servo type or rate"),
     ("servo_settings_draw.c", "draw_ask_apply", "ask.hold"): Own(
-        "applies a set point; ON and START go through the action"),
+        "applies a set point, red with the bolt on a live output; ON and "
+        "START go through the action", calls=2),
     ("sprog_draw.c", "draw_entry_two", "list.hold"): Own(
         "takes a record off a list"),
     ("sprog_draw.c", "draw_page", "page.hold"): Own(

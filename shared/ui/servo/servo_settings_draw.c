@@ -467,12 +467,10 @@ void draw_ask_apply(gfx_canvas_t *c)
     ui_hold_button(c, r, t, sunk, to, &s.ask.hold, s.ask.down, true, f);
     if (live) {
         const int w = gfx_text_width(f, t, 1);
-        const gfx_color_t fill = s.ask.hold.down
-                                  ? ui_hold_fill(sunk, to, s.ask.hold.held_s)
-                                  : sunk;
+        const gfx_color_t fill = ui_hold_button_fill(sunk, to, &s.ask.hold);
         ui_bolt(c, r.x + (r.w - w) / 2 - UI_BOLT_W / 2 - 2, r.y + r.h / 2,
-                s.ask.hold.down ? ui_fill_ink(fill)
-                                : ui_theme_color(UI_C_DANGER));
+                fill != sunk ? ui_fill_ink(fill)
+                             : ui_theme_color(UI_C_DANGER));
     }
 }
 
