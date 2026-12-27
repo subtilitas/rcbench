@@ -1225,6 +1225,7 @@ foreach(suite
     yge_panel
     yge_panel_screens
     yge_panel_stages
+    yge_panel_walk
     yge_panel_write
     yge_port
     yge_port_gate
@@ -2149,7 +2150,7 @@ endforeach()
 # The screens' suites of programming for YGE ESCs read its state through its
 # private seam, yge_panel_int.h.
 foreach(suite yge_panel yge_panel_write yge_panel_stages yge_panel_screens
-        yge_panel_node)
+        yge_panel_node yge_panel_walk)
     target_include_directories(test_${suite} PRIVATE
                                ${RCBENCH_UI_PRIVATE})
 endforeach()

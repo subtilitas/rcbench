@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- YGE ESCs: when the card saved the backup after its write was given up, by ABORT, a stop or the card's 10s, the note
+  reads `Backup saved as YGE001-5712.` It said `Writing.` as well, with nothing written.
 - A Bluetooth IMU stays bound when an IMU setting is changed at the moment of the bind. The setting came with the address
   from before the bind and could unbind the sensor.
 - The configurator, the web flasher, the log viewer and the inlay creator keep the chosen language in one key,

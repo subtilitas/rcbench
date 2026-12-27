@@ -213,7 +213,12 @@ void yge_panel_card_done(const yge_card_done_t *d)
         if (d->id == ygp_s.backup_id && d->result == (uint8_t)YGE_CARD_DONE_OK) {
             char line[EF_LINE];
 
-            snprintf(line, sizeof(line), TR(YG_BACKUP_SAVED), d->name);
+            /* Only a write that still waits goes on: an ABORT, a stop or the
+             * card's 10s may have ended it. */
+            snprintf(line, sizeof(line),
+                     yge_prog_card_waits(&ygp_s.prog) ? TR(YG_BACKUP_SAVED)
+                                                      : TR(EW_BACKUP_SAVED),
+                     d->name);
             ef_note(&ygp_s.t, line, false);
         }
         ygp_s.backup_id = 0u;
