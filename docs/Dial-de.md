@@ -209,7 +209,8 @@ Update nimmt die Taste nur für die Frage, in der sie entstand. Solange
 Ein Finger ist abgehoben und das Glas leer nach 2 Lesungen in Folge ohne
 Finger (`DK518_UP_READS`, 40ms); das Abheben zählt ab der ersten. Eine
 Lesung, die den Finger verpasst, beendet kein Halten und macht keine zwei
-Druckvorgänge daraus.
+Druckvorgänge daraus. Kein `HOLD` geht hinaus, bis die nächste Lesung den
+Finger wiedergefunden oder abgehoben hat.
 
 Ein fehlgeschlagenes I2C-Lesen (Inter-Integrated Circuit) des Glases, oder
 eines mit einer Fingerzahl, die der Baustein nie sendet, behält den letzten

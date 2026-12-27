@@ -827,13 +827,13 @@ TEST_CASE(the_glass_lifts_at_the_first_of_two_empty_reads)
     CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 40u));
     CHECK(g.down);
     CHECK(!dk518_glass_empty(&g));
-    CHECK_EQ(dk518_glass_ms(&g, 45u), 40u);
+    CHECK_EQ(dk518_glass_ms(&g, 45u), 5u);   /* the last step before it */
     CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 100, 200, 60u));
-    CHECK_EQ(dk518_glass_ms(&g, 60u), 60u);
+    CHECK_EQ(dk518_glass_ms(&g, 65u), 65u);
     CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 80u));
     CHECK(!dk518_glass_read(&g, DK518_READ_FAIL, 0, 0, 100u));
     CHECK(g.down);
-    CHECK_EQ(dk518_glass_ms(&g, 105u), 80u);
+    CHECK_EQ(dk518_glass_ms(&g, 105u), 65u);
     CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 120u));
     CHECK(!g.down);
     CHECK(dk518_glass_empty(&g));
@@ -870,6 +870,37 @@ TEST_CASE(one_missed_read_neither_accepts_nor_splits_a_hold)
     offer_run(&o, false, 0, 0, 100);
     CHECK_EQ(o.press, 1);
     CHECK_EQ(o.hold, 0);
+}
+
+/* The first read without the finger comes exactly where the hold would:
+ * while the second is out no HOLD goes.  Lifted, it is a press, for the
+ * update an accept; found again, the hold comes with that read. */
+TEST_CASE(no_hold_goes_while_an_empty_read_is_out)
+{
+    offer_t o;
+    offer_init(&o);
+    offer_run(&o, true, 180, 180, DK_HOLD_MS);
+    offer_run(&o, false, 0, 0, STEP);
+    CHECK_EQ(o.hold, 0);
+    offer_read(&o, DK518_READ_FAIL, 0, 0, 3u * STEP);
+    CHECK_EQ(o.hold, 0);
+    offer_run(&o, true, 180, 180, STEP);
+    CHECK_EQ(o.hold, 1);
+    CHECK_EQ(o.press, 0);
+
+    offer_init(&o);
+    offer_run(&o, true, 180, 180, DK_HOLD_MS);
+    offer_run(&o, false, 0, 0, 100);
+    CHECK_EQ(o.hold, 0);
+    CHECK_EQ(o.press, 1);
+
+    offer_init(&o);
+    offer_open(&o);
+    offer_run(&o, false, 0, 0, 60);
+    offer_run(&o, true, 180, 180, DK_HOLD_MS);
+    offer_run(&o, false, 0, 0, 100);
+    CHECK_EQ(o.d.st, BLEOTA_DEV_OPEN);
+    CHECK_EQ(o.cues, 1);
 }
 
 /**
@@ -1018,6 +1049,7 @@ int main(void)
     RUN(the_glass_lifts_at_the_first_of_two_empty_reads);
     RUN(a_silent_controller_is_reset_and_switches_the_knob_off);
     RUN(a_controller_silent_from_the_start_or_mostly_failing_is_silent);
+    RUN(no_hold_goes_while_an_empty_read_is_out);
     RUN(one_missed_read_neither_accepts_nor_splits_a_hold);
     return test_summary("dk518_input");
 }

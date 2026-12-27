@@ -200,6 +200,7 @@ question, no touch answers it.
 A finger is lifted, and the glass empty, after 2 reads in a row without a
 finger (`DK518_UP_READS`, 40ms); the lift counts from the first of them. One
 read that misses the finger neither ends its hold nor makes two presses of
+it. No `HOLD` goes until the next read has found the finger again or lifted
 it.
 
 A failed I2C (inter-integrated circuit) read of the glass, or one with a

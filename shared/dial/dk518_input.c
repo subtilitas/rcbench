@@ -90,7 +90,7 @@ unsigned dk518_still_step(dk518_still_t *s, bool touch, uint16_t x,
         s->again = false;
         o.lifted = true;
         if (!s->moved) {
-            o.still_lift = t < DK_HOLD_MS;
+            o.still_lift = !s->held;
             if (t <= DK518_TAP_MS) {
                 o.tap = true;
                 o.tap_x = dk518_touch_scale(s->x0);
@@ -185,9 +185,14 @@ bool dk518_glass_empty(const dk518_glass_t *g)
 
 uint32_t dk518_glass_ms(dk518_glass_t *g, uint32_t now)
 {
-    const bool lift = g->lifted;
-    g->lifted = false;
-    return lift || (g->down && g->ups > 0u) ? g->up_ms : now;
+    if (g->lifted) {
+        g->lifted = false;
+        return g->up_ms;
+    }
+    if (!g->down || g->ups == 0u) {
+        g->step_ms = now;
+    }
+    return g->step_ms;
 }
 
 void dk518_watch_init(dk518_watch_t *w, uint32_t now)

@@ -68,10 +68,11 @@
  * The glass is empty, and the finger lifted, after 2 reads in a row
  * without a finger (DK518_UP_READS, 40ms); a failed read between them
  * says nothing and leaves the count.  The lift happened at the first of
- * them: dk518_glass_ms() holds that time while the second one is out and
- * gives it to the step that lifts.  So one read that missed a finger
- * neither ends its hold nor splits it into two presses, and a finger that
- * lifted before 1,000ms never becomes a hold.
+ * them: dk518_glass_ms() gives that time to the step that lifts, and while
+ * the second one is out it stands at the last step before the first.  So
+ * one read that missed a finger neither ends its hold nor splits it into
+ * two presses, and no hold, warning or forget comes of a finger that may
+ * be gone: they come once a read finds it again.
  *
  * The watch over the touch controller (dk518_watch_step()): the glass is
  * the K518's only button, so with a silent controller nothing on the knob
@@ -156,6 +157,7 @@ typedef struct {
                          one, up to DK518_UP_READS */
     uint32_t up_ms; /**< when the first of them came */
     bool     lifted; /**< the last read lifted the finger */
+    uint32_t step_ms; /**< the last step's time with no empty read out */
     bool     lost;  /**< a touch was lost and no read found the glass
                          empty since: a finger read now is still that
                          touch, not a new one */
@@ -208,8 +210,8 @@ typedef struct {
     bool    began; /**< a finger came down this step */
     bool    held;  /**< the touch reached DK_HOLD_MS still this step */
     bool    lifted; /**< the finger lifted this step */
-    bool    still_lift; /**< lifted before DK_HOLD_MS, still: the press
-                             an update's offer takes as its accept */
+    bool    still_lift; /**< lifted still, with no hold told: the press an
+                             update's offer takes as its accept */
 } dk518_still_out_t;
 
 /** @brief Start with no finger on the glass.  @param s the state */
@@ -258,9 +260,10 @@ bool dk518_glass_read(dk518_glass_t *g, dk518_read_t r, uint16_t x,
 bool dk518_glass_empty(const dk518_glass_t *g);
 
 /**
- * @brief The time for the still touch's step: the first read without the
- *        finger while the next one is out and in the step that lifts it,
- *        else now.
+ * @brief The time for the still touch's step, called once a step: in the
+ *        step that lifts the finger the first read without it, while the
+ *        second is out the time of the last step before the first, else
+ *        now.
  * @param g   the glass
  * @param now the time, ms
  * @return the time for dk518_still_step()
