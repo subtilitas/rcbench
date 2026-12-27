@@ -121,7 +121,9 @@ the page's line, the PD mini and PROG_SUPPLY are all the IOmcu has on.
 
 `shared/bench/yge_link.c` sends the requests and follows them on every
 panel; `shared/bench/yge_prog.c` and `yge_prog_file.c` hold the session's
-flow, its refusals and its backup. The screens are
+flow, its refusals and its backup. The request and the session's one
+command are `shared/bench/page_req.c` and `prog_slot.c`, which the
+ESC_WIRE page uses too. The screens are
 [YGE ESC programming](YgeProgramming.md) under MOTOR & ESC > PROGRAM.
 
 | Event | What the panel does |
@@ -133,7 +135,7 @@ flow, its refusals and its backup. The screens are
 | `FAULT` rises, or the state reaches `NOT_BACK` | an error: all outputs off (`prog_faults_follow()`). A `FAULT` standing on the first read after a link came up is not counted. |
 | The state reaches `NOT_BACK` | an alert naming the port |
 | A pin held, any writer's | ARM refused, with the ESC programmer's alert; the band's SAFE chip names the port; the PROG page is not written |
-| A stop latched | no command but CLOSE, LEAVE and ABORT goes (`yge_prog_cmd_allowed()`) |
+| A stop latched | no command but CLOSE, LEAVE and ABORT goes (`prog_cmd_allowed()`) |
 | 10 reads of the page failed in a row, in a request | the request ends. With a hold in the last read: an error, and `STOP` |
 | A request running 90000ms after the page took it | ABORT |
 | A read copy with a new `READS`, `READ_CRC` or `ENTRIES` | fetched from blocks 0 and, for more than 32 entries, 1, and held against `oy_guard_table_crc()` = `READ_CRC`; 3 fetches, then given up until the page names another copy. No request is taken while it comes. |

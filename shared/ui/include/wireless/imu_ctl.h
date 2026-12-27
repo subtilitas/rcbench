@@ -43,6 +43,9 @@ typedef struct {
     uint8_t rate_code;                /**< wit_rate_t */
     bool    six;                      /**< ALGORITHM 6-AXIS (AXIS6 1) */
     uint8_t filter;                   /**< IMU FILTER, 1 to 50; 0 is 1 */
+    uint32_t bind_seq;                /**< the binds SETUP had kept when these
+                                           values were read (imu_ctl_t's
+                                           bind_seq) */
 } imu_cfg_t;
 
 /** @brief The controller.  Its members are private but for the tests. */
@@ -66,6 +69,9 @@ void imu_ctl_init(imu_ctl_t *c);
  *        A RATE or an ALGORITHM that differs from the one before is sent
  *        once the sensor is connected; the first call only takes the
  *        values.  IMU FILTER holds from the next angle frame on.
+ *
+ * Values read before SETUP kept the last bind (cfg->bind_seq behind the
+ * controller's) carry the address before it: the bound sensor stays.
  * @param c      The controller.
  * @param cfg    The values; NULL does nothing.
  * @param now_ms The clock.

@@ -28,20 +28,14 @@
 #include "esp_log.h"
 #include "esp_private/esp_clk.h"
 #include "freertos/FreeRTOS.h"
-#include "panel_ang.h"
+#include "panel_blec.h"
 #include "panel_control_settings.h"
 #include "panel_link.h"
 #include "panel_log.h"
 #include "panel_sense.h"
 #include "panel_services.h"
 #include "panel_settings.h"
-#include "panel_srv.h"
-#include "panel_bal.h"
-#include "panel_dial.h"
-#include "panel_pnode.h"
 #include "panel_scan.h"
-#include "panel_imu.h"
-#include "panel_print.h"
 #include "panel_supply_ask.h"
 #include "panel_time.h"
 #include "rx_pass_map.h"
@@ -179,13 +173,7 @@ void settings_text_changed(setting_text_id_t id)
 {
     publish_log_folder(id);
     log_set_run_text(id, settings_text(id));
-    panel_imu_text_changed(id);
-    panel_dial_text_changed(id);
-    panel_pnode_text_changed(id);
-    panel_bal_text_changed(id);
-    panel_ang_text_changed(id);
-    panel_srv_text_changed(id);
-    panel_print_text_changed(id);
+    panel_blec_text_changed(id);
 }
 
 void publish_log_folder(setting_text_id_t id)
@@ -289,6 +277,7 @@ void log_clock_at_start(void)
 void settings_changed(setting_id_t id)
 {
     control_settings_edited(id);
+    panel_blec_settings_changed(id);
     rxp_map_settings_changed(id);      /* a map entry, by any path */
     if (id == SET_SCREEN_ROT) {
         apply_rotation();
@@ -305,24 +294,6 @@ void settings_changed(setting_id_t id)
         publish_pdmini();
     } else if (id == SET_HITEC_RX) {
         publish_hitec_rx();
-    } else if (id >= SET_IMU_EN && id <= SET_IMU_FILTER) {
-        panel_imu_settings_changed(id);
-    } else if (id == SET_DIAL_EN || id == SET_DIAL_THR
-               || id == SET_DIAL_SRV) {
-        panel_dial_settings_changed(id);
-    } else if (id == SET_PNODE_EN || id == SET_I228_SRC
-               || id == SET_PNODE_UOHM) {
-        panel_pnode_settings_changed(id);
-    } else if (id == SET_BNODE_EN) {
-        panel_bal_settings_changed(id);
-    } else if (id == SET_ANODE_EN || id == SET_RUDDER_LEN_MM
-               || id == SET_NOD_AXIS || id == SET_NOD_SIGN
-               || id == SET_NOD_FILTER) {
-        /* LENGTH to the angle node; AXIS, SIGN and FILTER: ANGLE SOURCE
-         * NODE's angle. */
-        panel_ang_settings_changed(id);
-    } else if (id == SET_SNODE_EN) {
-        panel_srv_settings_changed(id);
     } else if (id == SET_SCANNER_ENABLE || id == SET_SCANNER_MODE) {
         panel_scan_settings_changed(id);
     } else if (settings_sensors_row(id)) {

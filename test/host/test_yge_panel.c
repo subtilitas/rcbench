@@ -36,7 +36,7 @@ TEST_CASE(connect_names_the_port_and_takes_a_hold_of_2000ms)
     yge_prog_cmd_t c;
 
     session_up();
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_CONNECT);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_CONNECT);
     CHECK(!yge_panel_target_text(s, sizeof(s)));
     CHECK_STR_EQ(s, "GPIO 13 PROG PORT 1");
     CHECK(!yge_panel_by_hand());
@@ -50,13 +50,13 @@ TEST_CASE(connect_names_the_port_and_takes_a_hold_of_2000ms)
     hold_frames(0.250f);
     CHECK(yge_panel_holds_port());
     CHECK(yge_panel_next_cmd(&c));
-    CHECK_EQ(c.kind, YGE_PROG_CMD_OPEN);
+    CHECK_EQ(c.h.kind, PROG_CMD_OPEN);
     CHECK_EQ(c.port, 0u);
     carry_out(&c);
-    for (int i = 0; i < 6000 && yge_panel_stage() != YGE_PANEL_SESSION; ++i) {
+    for (int i = 0; i < 6000 && yge_panel_stage() != ESC_STAGE_SESSION; ++i) {
         bench_run(5u);
     }
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_SESSION);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_SESSION);
     CHECK_EQ(g_cmd_op[1], LINK_YGE_OP_ENTER);
     CHECK_EQ(g_cmd_key[1], LINK_YGE_KEY);
     /* SUPPLY's values, and the pin the page holds. */
@@ -73,7 +73,7 @@ TEST_CASE(the_port_and_the_power_are_chosen_on_the_page)
 
     session_up();
     yg_tap(yge_panel_value_rect(YGP_C_PORT));
-    CHECK_EQ(ygp_s.ch_what, YGP_CH_PORT);
+    CHECK_EQ(ygp_s.t.ch_what, EF_CH_TARGET);
     CHECK_STR_EQ(yge_panel_choice_label(2), "GPIO 15 PROG PORT 3");
     choose("GPIO 15 PROG PORT 3");
     CHECK(!yge_panel_target_text(s, sizeof(s)));
@@ -100,18 +100,18 @@ TEST_CASE(the_port_and_the_power_are_chosen_on_the_page)
 TEST_CASE(the_values_follow_supply_until_typed_and_boot_wait_keeps_its_limits)
 {
     session_up();
-    CHECK_EQ(ygp_s.mv, 7400u);
+    CHECK_EQ(ygp_s.t.mv, 7400u);
     supply_screen_put(5.0f, 0.5f);
     bench_run(5u);
-    CHECK_EQ(ygp_s.mv, 5000u);
-    CHECK_EQ(ygp_s.ma, 500u);
+    CHECK_EQ(ygp_s.t.mv, 5000u);
+    CHECK_EQ(ygp_s.t.ma, 500u);
     yg_tap(yge_panel_value_rect(YGP_C_VOLT));
     CHECK(yge_panel_keypad()->open);
     kp_type("6");
-    CHECK_EQ(ygp_s.mv, 6000u);
+    CHECK_EQ(ygp_s.t.mv, 6000u);
     supply_screen_put(5.0f, 0.5f);
     bench_run(5u);
-    CHECK_EQ(ygp_s.mv, 6000u);
+    CHECK_EQ(ygp_s.t.mv, 6000u);
     /* BOOT WAIT: 1.0s to 20.0s; 0.9s and 20.1s are refused. */
     yg_tap(yge_panel_value_rect(YGP_C_BOOT));
     kp_type("0.9");
@@ -211,7 +211,7 @@ TEST_CASE(a_choice_lists_the_writable_set_and_a_number_is_held_to_it)
 
     CHECK(t >= 0);
     yg_tap(yge_panel_value_rect(t));
-    CHECK_EQ(ygp_s.ch_count, 10);
+    CHECK_EQ(ygp_s.t.ch_count, 10);
     CHECK_STR_EQ(yge_panel_choice_label(1), "0°");
     CHECK_STR_EQ(yge_panel_choice_label(7), "AUTO EFFICIENT");
     choose("12°");

@@ -7,7 +7,8 @@
 
 import './style.css';
 import { FILE_COLORS, LOG_MAX_COLUMNS, type PresetId } from './gen/tables.ts';
-import { type Lang, browserLang, graphText, kindText, t } from './i18n.ts';
+import { type Lang, graphText, kindText, t } from './i18n.ts';
+import { bindLang, browserStore, showLang, startLang, writeLang } from '../../web/shared/lang.ts';
 import { byteString, shown } from './reader/bytes.ts';
 import { type FileScene, LEFT, RIGHT, type Look, type Scene, draw, sceneHeight, xValue } from './plot/draw.ts';
 import { type Axis, Latest, type Window, clampTo, followX, formatValue, zoomOn } from './plot/view.ts';
@@ -26,7 +27,8 @@ interface State {
 }
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
-let lang: Lang = browserLang(navigator.languages ?? [navigator.language]);
+const store = browserStore();
+let lang: Lang = startLang(store);
 let st: State | null = null;
 let lastFiles: { name: string; text: string }[] = [];
 /** Only the newest open may change the page. */
@@ -51,8 +53,7 @@ function look(): Look {
 const laneH = (): number => (window.innerWidth < 600 ? 96 : 132);
 
 function texts(): void {
-  document.documentElement.lang = lang;
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+  showLang(lang);
   const set = (id: string, key: Parameters<typeof t>[1]): void => { $(id).textContent = t(lang, key); };
   set('title', 'title');
   document.title = t(lang, 'title');
@@ -565,13 +566,12 @@ async function savePng(): Promise<void> {
 }
 
 function wire(): void {
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.lang button')) {
-    b.addEventListener('click', () => {
-      lang = b.dataset.lang === 'de' ? 'de' : 'en';
-      texts();
-      if (st === null && lastFiles.length > 0 && !$('error').hidden) showFiles(lastFiles, false);
-    });
-  }
+  bindLang((picked) => {
+    lang = picked;
+    writeLang(store, lang);
+    texts();
+    if (st === null && lastFiles.length > 0 && !$('error').hidden) showFiles(lastFiles, false);
+  });
   // Real buttons open the hidden inputs, so the keyboard reaches them.
   $('open').addEventListener('click', () => $<HTMLInputElement>('file').click());
   $('add-box').addEventListener('click', () => $<HTMLInputElement>('add').click());

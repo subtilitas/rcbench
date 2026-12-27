@@ -2309,7 +2309,8 @@ Built and tested against a modelled servo.
 
 Built and tested on the host; the IOmcu runs the session behind the link pages YGE_PROG and
 YGE_DATA (protocol 4.42, [docs/LinkYge.md](docs/LinkYge.md), `shared/outputs/yge_port.c`).
-The panel's half (`shared/bench/yge_link.c`, `yge_prog.c`, `yge_prog_file.c`) follows the page
+The panel's half (`shared/bench/yge_link.c`, `yge_prog.c`, `yge_prog_file.c`, over `page_req.c`
+and `prog_slot.c`, which the ESC wire's half uses too) follows the page
 on every panel: CLOSE at the first read after a restart, ARM refused and the band's SAFE chip
 while a pin is held, the page's errors followed to all outputs off; no screen yet.
 `protocols/openyge/` holds the frame codec, the
@@ -3054,15 +3055,18 @@ an error followed by the page's STOP, the link's loss, `TORN`, a pin not given b
 entries and CONNECT's refusals on a node port.
 `test_yge_card` runs the card's side (`shared/bench/yge_card.c`): the backup saved as
 `YGE001-5712`, a list in pages of 12, a load at and past 4620B, each refusal of the card.
-`test_yge_panel`, `test_yge_panel_write`, `test_yge_panel_stages` and `test_yge_panel_screens`
-run the screens (`shared/ui/prog_esc/yge_panel*.c`, `test/host/yge_panel_rig.h`) on that bench: CONNECT
+`test_yge_panel`, `test_yge_panel_write`, `test_yge_panel_stages`, `test_yge_panel_walk` and
+`test_yge_panel_screens` run the screens (`shared/ui/prog_esc/yge_panel*.c`, `test/host/yge_panel_rig.h`) on that bench: CONNECT
 and WRITE released at 1999ms with nothing sent and held to 2000ms; WRITE greyed with no change,
 the backup before the first write, no card keeping RAM, a card silent 10000ms sending no write;
 a choice listing only its writable values and the keypad refusing outside them; the CHECK line;
 LEAVE and READ AGAIN over edits a page held 2s; a file loaded; a stop leaving CLEAR STOP and PIN
 BACK; ABORT on the press with another finger down; a link loss closing the editors; another
 writer's pin released; BY HAND; the revision unchanged at rest; every text and row in its field
-in English and German; every page drawn and every message said in both languages.
+in English and German; every page drawn and every message said in both languages; a card that answers late, under a
+keypad, under a write or after it was given up; the pages of the file list; settings not read
+and a table read-only as IDENTITY says them; a button or a row that goes under the finger; and a
+STOP that comes and goes under ENTER AGAIN's hold sending nothing.
 `test_outputs_hw` and `test_outputs_hw_ports` hold that a held slot or DShot port is let go
 alone and comes back the same.
 

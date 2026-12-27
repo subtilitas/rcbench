@@ -6,6 +6,21 @@ history is in git.
 
 ## Unreleased
 
+- YGE ESCs: when the card saved the backup after its write was given up, by ABORT, a stop or the card's 10s, the note
+  reads `Backup saved as YGE001-5712.` It said `Writing.` as well, with nothing written.
+- A Bluetooth IMU stays bound when an IMU setting is changed at the moment of the bind. The setting came with the address
+  from before the bind and could unbind the sensor.
+- The configurator, the web flasher, the log viewer and the inlay creator keep the chosen language in one key,
+  `rcbench.lang`, so a pick on one page holds on the others. The language kept before under `rcbench.configurator`,
+  `rcbench.flasher` or `rcbench-inlay-lang` is taken over when `rcbench.lang` holds none. The log viewer keeps the language
+  too; it stored nothing before.
+- The log viewer and the inlay creator show the "ok" color as the web flasher does: `#14532d` in the light theme (9.1:1
+  on the surface in place of 5.5:1) and `#9be3b4` in the dark theme (11.5:1 in place of 9.4:1).
+- Developers: `web/shared/` holds the color tokens, the header with its language switch, the card, the notes, the rules
+  of the links to the other pages (`tools/web_nav.py` writes `nav.css`), the language code and the size check of the four
+  web apps ([web/shared/README.md](web/shared/README.md)). Each app imports it and its build stays self-contained.
+  `pages.yml` runs for a change in it. The configurator's store holds the selection only; its PDF export reads the tokens
+  from `web/shared/tokens.css`.
 - The 1.69 node charges its cell over USB-C: SETUP > BATTERY and the face at the cell's end read CHARGE OVER USB-C, and
   the texts against a small cell on USB are gone. Three boards charge with an estimated 350mA at most
   ([The charger](docs/Nodes-ws169.md#the-charger)).
@@ -65,6 +80,10 @@ history is in git.
   pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. A new tap
   in the ABORT's own frame does not take its place either. The page with ABORT covers whatever the session has open
   ([Safety](docs/Safety.md)).
+- ESC wire: an IOmcu page that stops answering during a session keeps its own message. The message of a STOP by the
+  operator took its place, from the STOP the link itself sends.
+- ESC wire and YGE: a supply that fails after a request with no answer has its own message, and so has every other
+  error that follows. The message of the unanswered request stood in its place.
 - KST: ABORT during a CONNECT ends its READ too. When the ENTER ended before the ABORT was sent, the READ went out all
   the same. ABORT also cancels a LEAVE the IOmcu refuses or does not know. LEAVE went on in another form after it.
 - The bus-fault screen's hold is the one of every other screen: an OFF pressed on the servo node ends it, and a report

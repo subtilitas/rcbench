@@ -4,6 +4,7 @@
 import { DE, EN } from '../core/panel_words.ts';
 import { VERSION } from '../release.ts';
 import type { Lang, SignalClass, Text } from '../contract.ts';
+import { fill, pick } from '../../web/shared/lang.ts';
 
 export const RELEASE = VERSION;
 
@@ -446,19 +447,12 @@ export const LEGEND: ReadonlyArray<readonly [SignalClass, Key]> = [
 
 /** Chrome string `key` in `lang`, with `{name}` placeholders filled from `vars`. */
 export function t(lang: Lang, key: Key, vars: Record<string, string | number> = {}): string {
-  let s: string = S[key][lang === 'de' ? 1 : 0];
-  for (const name of Object.keys(vars)) s = s.split(`{${name}}`).join(String(vars[name]));
-  return s;
+  return fill(pick(S[key], lang), vars);
 }
 
 /** Data string in `lang`. */
 export function tx(lang: Lang, text: Text): string {
   return lang === 'de' ? text.de : text.en;
-}
-
-/** Start language without a hash key: German for a German browser, else English. */
-export function browserLang(language: string | undefined): Lang {
-  return typeof language === 'string' && language.toLowerCase().startsWith('de') ? 'de' : 'en';
 }
 
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };

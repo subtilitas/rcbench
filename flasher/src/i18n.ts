@@ -2,8 +2,9 @@
 // browser; the buttons EN and DE switch it.
 
 import { DE, EN, FRESH } from './panel_words.ts';
+import { type Lang, fill, pick } from '../../web/shared/lang.ts';
 
-export type Lang = 'en' | 'de';
+export { type Lang, browserLang } from '../../web/shared/lang.ts';
 
 const S = {
   title: ['rcbench web flasher', 'rcbench-Web-Flasher'],
@@ -382,17 +383,10 @@ export type Key = keyof typeof S;
 
 /** The string of a key in a language, with each {name} replaced. */
 export function t(lang: Lang, key: Key, vars: Record<string, string | number> = {}): string {
-  const s: string = S[key][lang === 'de' ? 1 : 0];
-  return s.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
+  return fill(pick(S[key], lang), vars);
 }
 
 export const hasKey = (key: string): key is Key => key in S;
-
-/** The start language: German for a browser that prefers German, else English. */
-export function browserLang(languages: readonly string[]): Lang {
-  const first = languages[0]?.toLowerCase() ?? 'en';
-  return first.startsWith('de') ? 'de' : 'en';
-}
 
 /**
  * The key of the next-step line on Done. `keptNvs`: the write left an NVS

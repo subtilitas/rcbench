@@ -112,7 +112,6 @@ void prog_asked_frame(void)
 void kst_ui_service(void)
 {
     static kst_prog_feed_t feed;
-    static bool            file_out;
 
     snap_lock();
     feed = s_snap.kst;
@@ -135,7 +134,7 @@ void kst_ui_service(void)
         loaded_known = true;
         loaded_mount = storage_mount_count();
     }
-    if (!file_out && kst_panel_card_look()
+    if (card_job_idle(&s_kst_record) && kst_panel_card_look()
         && storage_check() == CARD_STATE_MOUNTED
         && storage_mount_count() != loaded_mount) {
         loaded_mount = storage_mount_count();
@@ -155,35 +154,25 @@ void kst_ui_service(void)
 
     /* The servo files: the log task has the card.  No card call is made
      * here. */
-    static bool card_out;
-    if (card_out
-        && atomic_load(&s_kst_card_answered)
-               == atomic_load(&s_kst_card_sent)) {
-        card_out = false;
+    if (card_job_answered(&s_kst_card)) {
         kst_panel_card_done(&s_kst_card_done);
     }
-    if (!card_out && kst_panel_card_take(&s_kst_card_req)) {
-        /* Before the count, which hands the request and this over. */
-        s_kst_card_mount = storage_mount_count();
-        atomic_fetch_add(&s_kst_card_sent, 1u);
-        card_out = true;
+    if (card_job_idle(&s_kst_card) && kst_panel_card_take(&s_kst_card_req)) {
+        card_job_send(&s_kst_card, storage_mount_count());
     }
 
-    if (file_out) {
-        if (atomic_load(&s_kst_file_done) != atomic_load(&s_kst_file_sent)) {
-            return;
-        }
-        file_out = false;
-        kst_panel_file_done(atomic_load(&s_kst_file_ok));
+    if (card_job_answered(&s_kst_record)) {
+        kst_panel_file_done(s_kst_file_ok);
+    }
+    if (!card_job_idle(&s_kst_record)) {
+        return;
     }
     const size_t len = kst_panel_file_take(s_kst_file, sizeof(s_kst_file));
     if (len != 0u) {
         s_kst_file_len = len;
         /* The card the model's record came from: a card mounted in its
          * place keeps its own record until the next look reads it. */
-        s_kst_file_mount = loaded_mount;
-        atomic_fetch_add(&s_kst_file_sent, 1u);
-        file_out = true;
+        card_job_send(&s_kst_record, loaded_mount);
     }
 }
 
@@ -199,7 +188,6 @@ void kst_ui_service(void)
 void hitec_ui_service(void)
 {
     static hitec_prog_feed_t feed;
-    static bool file_out;
     hitec_prog_cmd_t cmd;
 
     snap_lock();
@@ -224,38 +212,27 @@ void hitec_ui_service(void)
 
     /* The servo files: the log task has the card.  No card call is made
      * here. */
-    static bool card_out;
-    if (card_out
-        && atomic_load(&s_hitec_card_answered)
-               == atomic_load(&s_hitec_card_sent)) {
-        card_out = false;
+    if (card_job_answered(&s_hitec_card)) {
         hitec_panel_card_done(&s_hitec_card_done);
     }
-    if (!card_out && hitec_panel_card_take(&s_hitec_card_req)) {
-        /* Before the count, which hands the request and this over. */
-        s_hitec_card_mount = storage_mount_count();
-        atomic_fetch_add(&s_hitec_card_sent, 1u);
-        card_out = true;
+    if (card_job_idle(&s_hitec_card) && hitec_panel_card_take(&s_hitec_card_req)) {
+        card_job_send(&s_hitec_card, storage_mount_count());
     }
 
     /* The record of a write: the log task has the card.  No card call is
      * made here. */
-    if (file_out) {
-        if (atomic_load(&s_hitec_file_done)
-            != atomic_load(&s_hitec_file_sent)) {
-            return;
-        }
-        file_out = false;
-        hitec_panel_file_done(atomic_load(&s_hitec_file_ok));
+    if (card_job_answered(&s_hitec_record)) {
+        hitec_panel_file_done(s_hitec_file_ok);
+    }
+    if (!card_job_idle(&s_hitec_record)) {
+        return;
     }
     const size_t len = hitec_panel_file_take(s_hitec_file,
                                              sizeof(s_hitec_file));
     if (len != 0u) {
         s_hitec_file_len = len;
         /* Written to the card mounted now, or to none. */
-        s_hitec_file_mount = storage_mount_count();
-        atomic_fetch_add(&s_hitec_file_sent, 1u);
-        file_out = true;
+        card_job_send(&s_hitec_record, storage_mount_count());
     }
 }
 
@@ -1101,18 +1078,11 @@ void esc_ui_service(void)
         (void)storage_check();
     }
     /* The files: the log task has the card.  No card call is made here. */
-    static bool card_out;
-
-    if (card_out
-        && atomic_load(&s_esc_card_answered) == atomic_load(&s_esc_card_sent)) {
-        card_out = false;
+    if (card_job_answered(&s_esc_card)) {
         esc_wire_panel_card_done(&s_esc_card_done);
     }
-    if (!card_out && esc_wire_panel_card_take(&s_esc_card_req)) {
-        /* Before the count, which hands the request over. */
-        s_esc_card_mount = storage_mount_count();
-        atomic_fetch_add(&s_esc_card_sent, 1u);
-        card_out = true;
+    if (card_job_idle(&s_esc_card) && esc_wire_panel_card_take(&s_esc_card_req)) {
+        card_job_send(&s_esc_card, storage_mount_count());
     }
 }
 
@@ -1136,17 +1106,10 @@ void yge_ui_service(void)
         (void)storage_check();
     }
     /* The files: the log task has the card.  No card call is made here. */
-    static bool card_out;
-
-    if (card_out
-        && atomic_load(&s_yge_card_answered) == atomic_load(&s_yge_card_sent)) {
-        card_out = false;
+    if (card_job_answered(&s_yge_card)) {
         yge_panel_card_done(&s_yge_card_done);
     }
-    if (!card_out && yge_panel_card_take(&s_yge_card_req)) {
-        /* Before the count, which hands the request over. */
-        s_yge_card_mount = storage_mount_count();
-        atomic_fetch_add(&s_yge_card_sent, 1u);
-        card_out = true;
+    if (card_job_idle(&s_yge_card) && yge_panel_card_take(&s_yge_card_req)) {
+        card_job_send(&s_yge_card, storage_mount_count());
     }
 }

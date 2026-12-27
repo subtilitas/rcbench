@@ -20,7 +20,6 @@
 #include "esc_profile.h"
 #include "fm_rules.h"
 #include "kst_card.h"
-#include "kst_files.h"
 #include "kst_panel.h"
 #include "kst_prog.h"
 #include "log_name.h"
@@ -689,57 +688,31 @@ const log_viewer_io_t k_card_io = {
  * @brief The programmer's record, KST.TXT in the folder BENCH/KST/CONF beside
  *        the servo files (servo_store.h keeps the name free): a write under
  *        way with the servo's values before it (kst_prog.h).  The render loop
- *        fills s_kst_file and counts s_kst_file_sent up; this task writes it,
- *        says in s_kst_file_ok whether the card took it whole, and counts
- *        s_kst_file_done up.  One file at a time: the render loop fills the
- *        buffer only while the two counts are equal.
+ *        fills s_kst_file; the logger task writes it and says in
+ *        s_kst_file_ok whether the card took it whole (panel_card_job.h).
  *
  * The text goes to KST.NEW and takes the name KST.TXT once the card holds
- * it whole, so that a write the card or the supply ends leaves one of the
- * two whole: KST.TXT as it was, or KST.NEW complete.  FAT has no rename
- * over a file, so KST.TXT is removed between the two; kst_record_load()
- * takes a whole KST.NEW before KST.TXT.
+ * it whole (card_job_replace()); kst_record_load() takes a whole KST.NEW
+ * before KST.TXT.
  */
 #define KST_FILE_NAME "KST.TXT"
 /** @brief The name a record is written to first, then renamed to KST.TXT. */
 #define KST_FILE_NEW  "KST.NEW"
-char        s_kst_file[KST_PROG_FILE_MAX];
-static char        s_kst_path[64];  /**< The path of KST.TXT. */
-static char        s_kst_path_new[64];  /**< The path of KST.NEW. */
-size_t      s_kst_file_len;
-unsigned    s_kst_file_mount;
-atomic_uint s_kst_file_sent;
-atomic_uint s_kst_file_done;
-atomic_bool s_kst_file_ok;
+card_job_t s_kst_record = { .dir = CARD_KST_CONF };
+char       s_kst_file[KST_PROG_FILE_MAX];
+static char s_kst_path[64];  /**< The path of KST.TXT. */
+static char s_kst_path_new[64];  /**< The path of KST.NEW. */
+size_t     s_kst_file_len;
+bool       s_kst_file_ok;
 
 void kst_record_write(void)
 {
-    const unsigned sent = atomic_load(&s_kst_file_sent);
-    if (sent == atomic_load(&s_kst_file_done)) {
-        return;
+    if (card_job_begin(&s_kst_record)) {
+        s_kst_file_ok = card_job_replace(&s_kst_record, KST_FILE_NEW,
+                                         KST_FILE_NAME, s_kst_file,
+                                         s_kst_file_len);
+        card_job_end(&s_kst_record);
     }
-    bool ok = false;
-    const bool held = storage_hold_mount(s_kst_file_mount);
-    if (held && kst_files_dir()) {
-        kst_files_path(KST_FILE_NAME, s_kst_path, sizeof(s_kst_path));
-        kst_files_path(KST_FILE_NEW, s_kst_path_new, sizeof(s_kst_path_new));
-        FILE *f = fopen(s_kst_path_new, "w");
-        if (f != NULL) {
-            ok = fwrite(s_kst_file, 1, s_kst_file_len, f) == s_kst_file_len;
-            ok = (fflush(f) == 0) && ok;
-            ok = (fsync(fileno(f)) == 0) && ok;
-            ok = (fclose(f) == 0) && ok;
-        }
-        if (ok) {
-            (void)unlink(s_kst_path);   /* fails where there is none */
-            ok = rename(s_kst_path_new, s_kst_path) == 0;
-        }
-    }
-    if (held) {
-        storage_release();
-    }
-    atomic_store(&s_kst_file_ok, ok);
-    atomic_store(&s_kst_file_done, sent);
 }
 
 /**
@@ -750,16 +723,7 @@ void kst_record_write(void)
  */
 static bool kst_record_read(const char *path, size_t *len)
 {
-    FILE *f = fopen(path, "rb");
-    if (f == NULL) {
-        return false;
-    }
-    const size_t n = fread(s_kst_file, 1, sizeof(s_kst_file) - 1u, f);
-    const bool read_failed = (ferror(f) != 0);
-    fclose(f);
-    s_kst_file[n] = '\0';
-    *len = read_failed ? 0u : n;
-    return true;
+    return card_job_read_text(path, s_kst_file, sizeof(s_kst_file), len);
 }
 
 /**
@@ -802,8 +766,10 @@ void kst_record_load(bool late)
 static void kst_record_load_held(bool late)
 {
     size_t len = 0;
-    kst_files_path(KST_FILE_NAME, s_kst_path, sizeof(s_kst_path));
-    kst_files_path(KST_FILE_NEW, s_kst_path_new, sizeof(s_kst_path_new));
+    card_job_path(&s_kst_record, KST_FILE_NAME, s_kst_path,
+                  sizeof(s_kst_path));
+    card_job_path(&s_kst_record, KST_FILE_NEW, s_kst_path_new,
+                  sizeof(s_kst_path_new));
     if (kst_record_read(s_kst_path_new, &len)) {
         if (kst_prog_file_whole(s_kst_file, len)) {
             /* From a card mounted later it takes the name only as the
@@ -832,38 +798,27 @@ static void kst_record_load_held(bool late)
 
 /*
  * A servo file request (kst_prog.h): list, load or save in the folder
- * BENCH/KST/CONF.  The render loop fills s_kst_card_req and counts
- * s_kst_card_sent up; this task runs it on the card, leaves the answer in
- * s_kst_card_done and counts s_kst_card_answered up.  One request at a time: the render
- * loop takes the next from the model only while the two counts are equal,
- * and reads the answer only after they are equal again.
+ * BENCH/KST/CONF, run by the logger task (panel_card_job.h).
  */
+card_job_t           s_kst_card = { .dir = CARD_KST_CONF };
 kst_prog_card_req_t  s_kst_card_req;
-unsigned             s_kst_card_mount;
 kst_prog_card_done_t s_kst_card_done;
-atomic_uint          s_kst_card_sent;
-atomic_uint          s_kst_card_answered;
+
+/** @brief The card for kst_card_run(). */
+static const servo_store_io_t k_kst_io = {
+    .stem = KST_CARD_STEM,
+    CARD_JOB_IO(s_kst_card),
+};
 
 void kst_card_serve(void)
 {
-    const unsigned sent = atomic_load(&s_kst_card_sent);
-    if (sent == atomic_load(&s_kst_card_answered)) {
-        return;
+    if (card_job_begin(&s_kst_card)) {
+        kst_card_run(&k_kst_io, &s_kst_card_req, &s_kst_card_done);
+        card_job_end(&s_kst_card);
     }
-    /* Held across the request's card calls, on the volume it was taken
-     * under: a card mounted in its place since holds other files under
-     * the same names, and the request finds no card. */
-    const bool held = storage_hold_mount(s_kst_card_mount);
-    kst_card_run(kst_files_io(held), &s_kst_card_req, &s_kst_card_done);
-    if (held) {
-        storage_release();
-    }
-    atomic_store(&s_kst_card_answered, sent);
 }
 
 bool kst_card_busy(void)
 {
-    return atomic_load(&s_kst_file_sent) != atomic_load(&s_kst_file_done)
-           || atomic_load(&s_kst_card_sent)
-                  != atomic_load(&s_kst_card_answered);
+    return card_job_busy(&s_kst_record) || card_job_busy(&s_kst_card);
 }

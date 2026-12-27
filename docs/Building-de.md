@@ -146,7 +146,7 @@ Diese Tabelle schreibt `tools/check_layers.py --update` aus der Liste:
 | web 3 | Die Seiten | `configurator/src` · `flasher/src` · `inlay/src` · `viewer/src` |
 | web 2 | Zeichnungen der Teile | `configurator/drawings` |
 | web 1 | Regeln ohne Seite | `configurator/core` · `viewer/src/reader` |
-| web 0 | Gemeinsame Typen und erzeugte Tabellen | `configurator` · `viewer/src/gen` |
+| web 0 | Gemeinsame Typen und erzeugte Tabellen | `configurator` · `viewer/src/gen` · `web/shared` |
 <!-- layers:end -->
 
 ### Eine neue C-Datei

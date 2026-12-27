@@ -17,8 +17,12 @@ MAIN = ROOT / "firmware" / "panel" / "main"
 SOURCES = (MAIN, ROOT / "firmware" / "panel" / "components", ROOT / "shared",
            ROOT / "protocols")
 
-# The list of the programmers' families.
-PROG_HOLD = ROOT / "shared" / "ui" / "include" / "supply" / "prog_hold.h"
+# The lists of names a macro pastes into functions, and their headers.
+LISTS = {
+    "PROG_FAMILIES": ROOT / "shared" / "ui" / "include" / "supply"
+    / "prog_hold.h",
+    "PANEL_BLEC_CLIENTS": MAIN / "panel_blec.h",
+}
 
 # The model's readers of a value or a string.
 READERS = re.compile(r"settings_(?:get\w*|text|value_text\w*|stored\w*)$")
@@ -41,12 +45,45 @@ def _strip(text: str) -> str:
                   flags=re.M)
 
 
+def _split(args: str) -> list[str]:
+    """A macro's arguments, cut at the commas outside brackets."""
+    out, depth = [""], 0
+    for c in args:
+        depth += (c in "([{") - (c in ")]}")
+        if c == "," and depth == 0:
+            out.append("")
+        else:
+            out[-1] += c
+    return [a.strip() for a in out]
+
+
 @cache
-def _families() -> list[str]:
-    """The names PROG_FAMILIES() pastes into the programmers' functions."""
-    code = _strip(PROG_HOLD.read_text(encoding="utf-8"))
-    m = re.search(r"#define PROG_FAMILIES\(X\)((?:\\\n|[^\n])*)", code)
-    return re.findall(r"X\((\w+)", m[1])
+def _entries(name: str) -> list[list[str]]:
+    """The arguments of each line of a list in LISTS."""
+    code = _strip(LISTS[name].read_text(encoding="utf-8"))
+    m = re.search(rf"#define {name}\(X\)((?:\\\n|[^\n])*)", code)
+    return [_split(a) for a in re.findall(
+        r"\bX\(((?:[^()]|\([^()]*\))*)\)", m[1].replace("\\\n", " "))]
+
+
+def _expand(path: Path, body: str) -> str:
+    """The body with what its lists (LISTS) expand to behind it."""
+    out = body
+    for lst, macro in re.findall(rf"\b({'|'.join(LISTS)})\((\w+)\)", body):
+        text = _strip(path.read_text(encoding="utf-8"))
+        for m in re.finditer(rf"#define {macro}\(([^)]*)\)((?:\\\n|[^\n])*)",
+                             text):
+            params = _split(m[1])
+            for args in _entries(lst):
+                line = m[2].replace("\\\n", " ")
+                named = [p for p in params if p != "..."]
+                line = line.replace("__VA_ARGS__",
+                                    ", ".join(args[len(named):]))
+                for param, arg in zip(named, args, strict=False):
+                    line = re.sub(rf"##{param}##|##{param}\b|\b{param}##"
+                                  rf"|\b{param}\b", arg, line)
+                out += " " + line
+    return out
 
 
 def _blocks(code: str) -> list[tuple[str, str, bool]]:
@@ -87,7 +124,6 @@ def _graph() -> tuple[dict, dict]:
 
     A definition is (file, its body, static).
     """
-    families = _families()
     defs: dict[str, list] = {}
     macros: dict[str, set] = {}
     for top in SOURCES:
@@ -97,8 +133,8 @@ def _graph() -> tuple[dict, dict]:
             code = _strip(p.read_text(encoding="utf-8", errors="replace"))
             for m in re.finditer(r"#[ \t]*define[ \t]+(\w+)((?:\\\n|[^\n])*)",
                                  code):
-                macros.setdefault(m[1], set()).update(
-                    _names(m[2], families))
+                if m[1] not in LISTS:       # _expand() has their names
+                    macros.setdefault(m[1], set()).update(_names(m[2]))
             code = re.sub(r"#[ \t]*define(?:\\\n|[^\n])*", "", code)
             for name, body, own in _blocks(code):
                 defs.setdefault(name, []).append(
@@ -106,34 +142,35 @@ def _graph() -> tuple[dict, dict]:
     return defs, macros
 
 
-def _with_pastes(path: Path, body: str) -> str:
-    """The body with the macros it defines for the programmers' functions."""
-    if "PROG_FAMILIES" not in body:
-        return body
-    text = _strip(path.read_text(encoding="utf-8"))
-    used = re.findall(r"PROG_FAMILIES\((\w+)\)", body)
-    return body + " ".join(
-        m[0] for u in used
-        for m in re.finditer(rf"#define {u}\((?:\\\n|[^\n])*", text))
-
-
-def _names(text: str, families: list[str]) -> set[str]:
-    """The names in a text, name##_x as one for each programmer.
+def _names(text: str) -> set[str]:
+    """The names in a text.
 
     A structure's members are none, nor is a variable the text declares.
     """
     own = set(_LOCAL.findall(text)) - set(re.findall(r"\b(\w+)\s*\(", text))
-    pasted = {f + m for m in re.findall(r"\bname##(\w+)", text)
-              for f in families}
-    return (pasted | set(
-        re.findall(r"(?<![\w.])(?<!->)[A-Za-z_]\w*", text))) - own
+    return set(re.findall(r"(?<![\w.])(?<!->)[A-Za-z_]\w*", text)) - own
 
 
 @cache
-def _body(at: tuple[str, str]) -> frozenset:
-    """The names a definition holds."""
+def _text(at: tuple[str, str]) -> str:
+    """A definition's code, its lists expanded."""
     body = next(b for f, b, _ in _graph()[0][at[0]] if f == at[1])
-    return frozenset(_names(_with_pastes(ROOT / at[1], body), _families()))
+    return _expand(ROOT / at[1], body)
+
+
+def _body(at: tuple[str, str]) -> set[str]:
+    """The names a definition holds."""
+    return _names(_text(at))
+
+
+def _slots(at: tuple[str, str]) -> set[tuple[str, str]]:
+    """The (member, function) pairs of the client table, else none.
+
+    The table holds functions of three tasks: one counts as reached once
+    its member is named in a function that is.
+    """
+    return set(re.findall(r"\.(\w+)\s*=\s*(\w+)", _text(at))) \
+        if at[0] == "k_clients" else set()
 
 
 def _reached(roots: tuple[str, ...]) -> dict[tuple[str, str], tuple | None]:
@@ -142,17 +179,11 @@ def _reached(roots: tuple[str, ...]) -> dict[tuple[str, str], tuple | None]:
     assert [len(defs[r]) for r in roots] == [1] * len(roots)
     work = [(r, defs[r][0][0]) for r in roots]
     seen: dict[tuple[str, str], tuple | None] = dict.fromkeys(work)
-    while work:
-        at = work.pop()
-        names = set(_body(at))
-        todo = list(names)
-        while todo:
-            more = macros.get(todo.pop(), set()) - names
-            names |= more
-            todo += more
-        for n in names:
-            if n == at[0]:
-                continue
+    slots: set[tuple[str, str, tuple]] = set()
+    used: set[str] = set()
+
+    def reach(names: set[str], at: tuple) -> None:
+        for n in names - {at[0]}:
             # The file's own function of that name, else the global one.
             found = defs.get(n, ())
             for f in [f for f, _, _ in found if f == at[1]] \
@@ -160,6 +191,22 @@ def _reached(roots: tuple[str, ...]) -> dict[tuple[str, str], tuple | None]:
                 if (n, f) not in seen:
                     seen[(n, f)] = at
                     work.append((n, f))
+
+    while work:
+        at = work.pop()
+        pairs = _slots(at)
+        slots |= {(member, fn, at) for member, fn in pairs}
+        used |= set(re.findall(r"(?:->|[\w\])]\.)([A-Za-z_]\w*)", _text(at)))
+        names = _body(at) - {fn for _, fn in pairs}
+        todo = list(names)
+        while todo:
+            more = macros.get(todo.pop(), set()) - names
+            names |= more
+            todo += more
+        reach(names, at)
+        for member, fn, table in slots:
+            if member in used:
+                reach({fn}, table)
     return seen
 
 
@@ -193,7 +240,16 @@ def test_no_other_task_reads_the_model():
                for a, b in made.findall(_strip(p.read_text("utf-8")))}
     assert {"control_task", "blec_task", "rio_task", "log_task",
             "ble_host_task"} <= entries
-    bad = _reads(_reached(tuple(sorted(entries))))
+    seen = _reached(tuple(sorted(entries)))
+    # Each client's side of `blec`, through its table; the frame task's not.
+    names = {n for n, _ in seen}
+    for args in _entries("PANEL_BLEC_CLIENTS"):
+        for call in ("poll", "event", "step", "publish"):
+            assert f"panel_{args[1]}_blec_{call}" in names, args[1]
+    assert "panel_srv_blec_ext" in names
+    assert "panel_imu_set_live" in names
+    assert "panel_imu_text_changed" not in names
+    bad = _reads(seen)
     assert not bad, "\n".join(bad)
 
 

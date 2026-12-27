@@ -177,10 +177,10 @@ void prog_node_off_pressed(void)
         || hitec_prog_connecting(hitec_panel_model())) {
         srvn_screen_port_off(prog_node_k());
     }
-    if (esc_prog_connecting(esc_wire_panel_model())) {
+    if (prog_slot_connecting(&esc_wire_panel_model()->s)) {
         srvn_screen_port_off(esc_wire_node_k(false));
     }
-    if (yge_prog_connecting(yge_panel_model())) {
+    if (prog_slot_connecting(&yge_panel_model()->s)) {
         srvn_screen_port_off(esc_wire_node_k(true));
     }
 }

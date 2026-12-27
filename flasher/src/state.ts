@@ -1,6 +1,5 @@
 // The page's state, its types, and the helpers every part of the page uses:
-// strings, escaping, the log, the stored language, the facts the wizard's
-// guards read.
+// strings, escaping, the log, the facts the wizard's guards read.
 
 import { boardById } from './boards.ts';
 import type { Board } from './boards.ts';
@@ -16,8 +15,6 @@ import type { SigShown } from './signature.ts';
 import type { Source } from './tasks.ts';
 import { start } from './wizard.ts';
 import type { Facts, Wiz } from './wizard.ts';
-
-const STORE_KEY = 'rcbench.flasher';
 
 export interface Img {
   bytes: Uint8Array;
@@ -157,16 +154,4 @@ export function log(line: string): void {
   if (st.log.length > 400) st.log.shift();
   const pre = document.getElementById('log');
   if (pre) pre.textContent = st.log.join('\n');
-}
-
-export function readStoredLang(): Lang | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as unknown;
-    if (v && typeof v === 'object' && 'lang' in v && (v.lang === 'en' || v.lang === 'de')) return v.lang;
-  } catch { /* a blocked or damaged store leaves the browser language */ }
-  return null;
-}
-
-export function storeLang(lang: Lang): void {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, lang })); } catch { /* not kept */ }
 }

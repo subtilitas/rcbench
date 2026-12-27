@@ -46,12 +46,12 @@ bool yge_prog_guard_of(const yge_prog_t *p, oy_guard_t *g)
  */
 static void pending_write_goes(yge_prog_t *p)
 {
-    p->flow = YGE_PROG_FLOW_NONE;
-    const yge_prog_msg_t m =
+    p->s.flow = PROG_FLOW_NONE;
+    const prog_msg_t m =
         yge_prog_write_gate(p, p->pend_n, p->pend_reads, p->pend_crc);
 
-    if (m != YGE_PROG_MSG_NONE) {
-        (void)yge_prog_say(p, m, 0u);
+    if (m != PROG_MSG_NONE) {
+        (void)prog_slot_say(&p->s, m, 0u);
         return;
     }
     yge_prog_write_go(p, p->pend, p->pend_n, p->pend_reads, p->pend_crc);
@@ -65,25 +65,25 @@ static void pending_write_goes(yge_prog_t *p)
  */
 static void pending_write_follow(yge_prog_t *p)
 {
-    if (p->flow != YGE_PROG_FLOW_BACKUP) {
+    if (p->s.flow != PROG_FLOW_BACKUP) {
         return;
     }
-    yge_prog_msg_t m = YGE_PROG_MSG_NONE;
+    prog_msg_t m = PROG_MSG_NONE;
 
     if (p->f.stopped) {
-        m = YGE_PROG_MSG_STOPPED;
+        m = PROG_MSG_STOPPED;
     } else if (p->f.armed) {
-        m = YGE_PROG_MSG_ARMED;
-    } else if (p->f.rd.phase != YGE_LINK_READY
+        m = PROG_MSG_ARMED;
+    } else if (p->f.rd.phase != PAGE_REQ_READY
                || p->f.rd.state != (uint8_t)LINK_YGE_READY) {
-        m = YGE_PROG_MSG_NOT_READY;
+        m = PROG_MSG_NOT_READY;
     } else if ((uint32_t)(p->f.now_ms - p->card_ms) >= YGE_PROG_CARD_WAIT_MS) {
-        m = YGE_PROG_MSG_NO_ANSWER;
+        m = PROG_MSG_NO_ANSWER;
     }
-    if (m != YGE_PROG_MSG_NONE) {
-        p->flow = YGE_PROG_FLOW_NONE;
+    if (m != PROG_MSG_NONE) {
+        p->s.flow = PROG_FLOW_NONE;
         p->card_owed = 0u;
-        (void)yge_prog_say(p, m, 0u);
+        (void)prog_slot_say(&p->s, m, 0u);
     }
 }
 
@@ -98,7 +98,7 @@ void yge_prog_backup_follow(yge_prog_t *p)
     pending_write_follow(p);
     /* HAVE_READ clears at the page's ENTER and at its free: a new session.
      * A link that is gone says nothing of the session. */
-    if (rd->phase == YGE_LINK_DOWN || rd->phase == YGE_LINK_NO_PAGE
+    if (rd->phase == PAGE_REQ_DOWN || rd->phase == PAGE_REQ_NO_PAGE
         || (rd->known && (!rd->held || (rd->flags & LINK_YP_F_HAVE_READ) == 0u))) {
         if (rd->known) {
             p->backup_state = (uint8_t)YGE_PROG_BACKUP_NONE;
@@ -156,13 +156,13 @@ static void card_answer(yge_prog_t *p, uint8_t result)
                               : (uint8_t)YGE_PROG_BACKUP_RAM;
         p->backup_why = result;
     }
-    if (p->flow != YGE_PROG_FLOW_BACKUP) {
+    if (p->s.flow != PROG_FLOW_BACKUP) {
         return;
     }
     pending_write_goes(p);
-    if (p->flow != YGE_PROG_FLOW_NONE
+    if (p->s.flow != PROG_FLOW_NONE
         && p->backup_state == (uint8_t)YGE_PROG_BACKUP_RAM) {
-        (void)yge_prog_say(p, YGE_PROG_MSG_BACKUP_RAM, p->backup_why);
+        (void)prog_slot_say(&p->s, PROG_MSG_BACKUP_RAM, p->backup_why);
     }
 }
 
@@ -205,7 +205,7 @@ void yge_prog_card_done(yge_prog_t *p, uint32_t id, uint8_t result)
 
 bool yge_prog_card_waits(const yge_prog_t *p)
 {
-    return p != NULL && p->flow == YGE_PROG_FLOW_BACKUP;
+    return p != NULL && p->s.flow == PROG_FLOW_BACKUP;
 }
 
 uint32_t yge_prog_card_stale(const yge_prog_t *p)
@@ -213,11 +213,11 @@ uint32_t yge_prog_card_stale(const yge_prog_t *p)
     return p != NULL ? p->card_stale : 0u;
 }
 
-yge_prog_msg_t yge_prog_file_load(yge_prog_t *p, const char *text, size_t len,
-                                  unsigned *line)
+prog_msg_t yge_prog_file_load(yge_prog_t *p, const char *text, size_t len,
+                              unsigned *line)
 {
     if (p == NULL || text == NULL) {
-        return YGE_PROG_MSG_FILE_REFUSED;
+        return PROG_MSG_FILE_REFUSED;
     }
     unsigned at = 0u;
     oy_guard_t g;
@@ -230,20 +230,20 @@ yge_prog_msg_t yge_prog_file_load(yge_prog_t *p, const char *text, size_t len,
     }
     if (e != OY_FILE_OK) {
         p->file_line = (uint16_t)at;
-        return yge_prog_say(p, YGE_PROG_MSG_FILE_REFUSED, (uint16_t)e);
+        return prog_slot_say(&p->s, PROG_MSG_FILE_REFUSED, (uint16_t)e);
     }
     if (!yge_prog_guard_of(p, &g) || p->f.image.reads != p->f.rd.reads) {
-        return yge_prog_say(p, YGE_PROG_MSG_NOT_READ, 0u);
+        return prog_slot_say(&p->s, PROG_MSG_NOT_READ, 0u);
     }
     const oy_load_t l = oy_file_load(&p->loaded, &g, &p->load);
 
     if (l != OY_LOAD_OK) {
-        return yge_prog_say(p, YGE_PROG_MSG_LOAD_REFUSED, (uint16_t)l);
+        return prog_slot_say(&p->s, PROG_MSG_LOAD_REFUSED, (uint16_t)l);
     }
     p->load_ok = 1u;
     p->load_reads = p->f.image.reads;
     p->load_crc = p->f.image.read_crc;
-    return yge_prog_say(p, YGE_PROG_MSG_LOADED, p->load.changed);
+    return prog_slot_say(&p->s, PROG_MSG_LOADED, p->load.changed);
 }
 
 const uint16_t *yge_prog_file_draft(const yge_prog_t *p, uint16_t *n,

@@ -99,9 +99,9 @@ hitec_link_start_t __wrap_hitec_link_close(hitec_link_t *l, uint8_t port,
                                            uint32_t id);
 void __wrap_hitec_link_abort(hitec_link_t *l);
 void __wrap_hitec_link_readout(const hitec_link_t *l, hitec_link_readout_t *r);
-esc_link_start_t __wrap_esc_link_open(esc_link_t *l, uint16_t target,
+page_req_start_t __wrap_esc_link_open(esc_link_t *l, uint16_t target,
                                       uint32_t id);
-yge_link_start_t __wrap_yge_link_open(yge_link_t *l, uint8_t port,
+page_req_start_t __wrap_yge_link_open(yge_link_t *l, uint8_t port,
                                       uint32_t id);
 
 kst_link_start_t __wrap_kst_link_start(kst_link_t *k,
@@ -168,23 +168,23 @@ void __wrap_hitec_link_readout(const hitec_link_t *l, hitec_link_readout_t *r)
     r->held = g.held;
 }
 
-esc_link_start_t __wrap_esc_link_open(esc_link_t *l, uint16_t target,
+page_req_start_t __wrap_esc_link_open(esc_link_t *l, uint16_t target,
                                       uint32_t id)
 {
     (void)l;
     (void)target;
     (void)id;
     ++g.starts;
-    return ESC_LINK_START_OK;
+    return PAGE_REQ_START_OK;
 }
 
-yge_link_start_t __wrap_yge_link_open(yge_link_t *l, uint8_t port, uint32_t id)
+page_req_start_t __wrap_yge_link_open(yge_link_t *l, uint8_t port, uint32_t id)
 {
     (void)l;
     (void)port;
     (void)id;
     ++g.starts;
-    return YGE_LINK_START_OK;
+    return PAGE_REQ_START_OK;
 }
 /* NOLINTEND(bugprone-reserved-identifier,misc-use-internal-linkage) */
 
@@ -455,10 +455,10 @@ static void esc_open(unsigned k)
 {
     esc_prog_cmd_t e;
     memset(&e, 0, sizeof e);
-    e.kind = ESC_PROG_CMD_OPEN;
-    e.id = ++g_id;
+    e.h.kind = PROG_CMD_OPEN;
+    e.h.id = ++g_id;
     e.target = k == 0u ? 0u : (uint16_t)(ESC_PROG_TARGET_NODE | k);
-    atomic_store(&s_esc_gate.pass, e.id);
+    atomic_store(&s_esc_gate.pass, e.h.id);
     put(&g_esc, &e, sizeof e);
     esc_commands();
 }
@@ -468,10 +468,10 @@ static void yge_open(unsigned k)
 {
     yge_prog_cmd_t y;
     memset(&y, 0, sizeof y);
-    y.kind = YGE_PROG_CMD_OPEN;
-    y.id = ++g_id;
+    y.h.kind = PROG_CMD_OPEN;
+    y.h.id = ++g_id;
     y.port = k == 0u ? 0u : (uint8_t)(YGE_PROG_PORT_NODE + k);
-    atomic_store(&s_yge_gate.pass, y.id);
+    atomic_store(&s_yge_gate.pass, y.h.id);
     put(&g_yge, &y, sizeof y);
     yge_commands();
 }
@@ -497,14 +497,14 @@ TEST_CASE(an_esc_wire_and_a_yge_open_go_to_the_port_picked)
             yge_publish(&yf);
             if (asked != now) {
                 CHECK_EQ(ef.answer_id, e_id);
-                CHECK_EQ(ef.answer, ESC_LINK_START_MOVED);
+                CHECK_EQ(ef.answer, PAGE_REQ_START_MOVED);
                 CHECK_EQ(yf.answer_id, y_id);
-                CHECK_EQ(yf.answer, YGE_LINK_START_MOVED);
+                CHECK_EQ(yf.answer, PAGE_REQ_START_MOVED);
             } else {
                 CHECK(ef.answer_id != e_id
-                      || ef.answer != ESC_LINK_START_MOVED);
+                      || ef.answer != PAGE_REQ_START_MOVED);
                 CHECK(yf.answer_id != y_id
-                      || yf.answer != YGE_LINK_START_MOVED);
+                      || yf.answer != PAGE_REQ_START_MOVED);
             }
         }
     }
@@ -534,13 +534,13 @@ TEST_CASE(an_error_is_named_before_a_moved_port)
     memset(&ef, 0, sizeof ef);
     esc_publish(&ef);
     CHECK_EQ(ef.answer_id, g_id);
-    CHECK_EQ(ef.answer, ESC_LINK_START_ERROR);
+    CHECK_EQ(ef.answer, PAGE_REQ_START_ERROR);
     yge_open(0u);
     g_yge_k = 0u;
     memset(&yf, 0, sizeof yf);
     yge_publish(&yf);
     CHECK_EQ(yf.answer_id, g_id);
-    CHECK_EQ(yf.answer, YGE_LINK_START_ERROR);
+    CHECK_EQ(yf.answer, PAGE_REQ_START_ERROR);
     CHECK_EQ(g.starts, 0u);
     CHECK_EQ(g.node, 0u);
     /* One for a node port goes to the node half, which names it. */

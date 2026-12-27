@@ -191,6 +191,7 @@ def test_a_pull_request_counts_from_the_merge_base(monkeypatch):
 
 @pytest.mark.parametrize("paths, web, full", [
     (["STATUS.md", "viewer/src/main.ts"], True, True),
+    (["web/shared/lang.ts"], True, True),
     (["Doxyfile"], True, False),
     (["tools/doxygen/modules_shared.dox"], True, False),
     (["shared/x.c", "tools/install_doxygen.sh"], True, False),

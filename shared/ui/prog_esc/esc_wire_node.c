@@ -189,10 +189,6 @@ bool esc_wire_node_target_text(bool yge, char *out, size_t size, bool *warn)
     return true;
 }
 
-_Static_assert(ESC_PROG_MIN_MA == YGE_PROG_MIN_MA
-                   && ESC_PROG_MAX_MA == YGE_PROG_MAX_MA,
-               "one current-limit range serves both pages on a node port");
-
 supply_caps_t esc_wire_node_caps(bool yge)
 {
     if (page_of(yge)->k == 0u) {
@@ -201,8 +197,8 @@ supply_caps_t esc_wire_node_caps(bool yge)
     supply_caps_t c = supply_screen_caps();
     c.v_min = (float)LINK_PW_MV_MIN / 1000.0f;
     c.v_max = (float)LINK_PW_MV_MAX / 1000.0f;
-    c.i_min = (float)ESC_PROG_MIN_MA / 1000.0f;
-    c.i_max = (float)ESC_PROG_MAX_MA / 1000.0f;
+    c.i_min = (float)PROG_SUPPLY_MIN_MA / 1000.0f;
+    c.i_max = (float)PROG_SUPPLY_MAX_MA / 1000.0f;
     return c;
 }
 

@@ -17,6 +17,7 @@
 #include "link_pages.h"
 #include "out_bind.h"
 #include "outputs_pages.h"
+#include "port_view.h"
 #include "ui_board.h"
 #include "ui_theme.h"
 
@@ -80,7 +81,7 @@ static void fed(uint8_t fw, uint8_t layout, uint16_t flags, uint8_t why, uint8_t
 {
     session_up(up_am_rig);
     memset(&g_f, 0, sizeof(g_f));
-    g_f.rd.phase = ESC_LINK_READY;
+    g_f.rd.phase = PAGE_REQ_READY;
     g_f.rd.known = true;
     g_f.rd.held = true;
     g_f.rd.ours = true;
@@ -106,17 +107,17 @@ TEST_CASE(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not)
     /* BACK at the top left, before the page's name. */
     CHECK_EQ(esc_wire_panel_back_rect().x, k_ew_area.x + 8);
     CHECK(has(lines_band(), UI_C_WARN));
-    CHECK(!has(ewp_row_rect(2), UI_C_TEXT_FAINT));
-    ewp_s.power = LINK_ESC_BY_HAND;
+    CHECK(!has(ef_row_rect(&ewp_s.t, EWP_ROWS, 2), UI_C_TEXT_FAINT));
+    ewp_s.t.power = LINK_ESC_BY_HAND;
     draw();
-    CHECK(has(ewp_row_rect(2), UI_C_TEXT_FAINT));
-    CHECK(has(ewp_row_rect(3), UI_C_TEXT_FAINT));
-    CHECK(has(ewp_row_rect(5), UI_C_TEXT_FAINT));
-    CHECK(!has(ewp_row_rect(4), UI_C_TEXT_FAINT));
+    CHECK(has(ef_row_rect(&ewp_s.t, EWP_ROWS, 2), UI_C_TEXT_FAINT));
+    CHECK(has(ef_row_rect(&ewp_s.t, EWP_ROWS, 3), UI_C_TEXT_FAINT));
+    CHECK(has(ef_row_rect(&ewp_s.t, EWP_ROWS, 5), UI_C_TEXT_FAINT));
+    CHECK(!has(ef_row_rect(&ewp_s.t, EWP_ROWS, 4), UI_C_TEXT_FAINT));
     esc_wire_panel_set_targets(NULL, 0u, true);
     draw();
     /* No pin: the row in the warning colour. */
-    CHECK(has(ewp_row_rect(0), UI_C_WARN));
+    CHECK(has(ef_row_rect(&ewp_s.t, EWP_ROWS, 0), UI_C_WARN));
 }
 
 /* CONNECT and ENTER AGAIN are green only where the hold goes: grey with no
@@ -150,12 +151,12 @@ TEST_CASE(connect_and_enter_again_are_grey_with_the_reason_on_the_press)
     draw();
     CHECK(!has(esc_wire_panel_hold_rect(), UI_C_OK));
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MSG_ARMED));
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
     CHECK(!esc_wire_panel_holds_port());
     g_armed = false;
 
     fed(EW_FW_AM, 4u, 0u, 0u, LINK_ESC_OPEN);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_PIN_HELD);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_PIN_HELD);
     draw();
     CHECK(has(esc_wire_panel_hold_rect(), UI_C_OK));
     while (esc_wire_panel_next_cmd(&c)) {
@@ -174,7 +175,7 @@ TEST_CASE(the_leave_pages_no_is_stay)
 {
     fed(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u, LINK_ESC_READY);
     for (int k = 0; k < 2; ++k) {
-        ewp_page_open(k == 0 ? EWP_PAGE_LEAVE : EWP_PAGE_RELEASE);
+        ef_page_open(&ewp_s.t, k == 0 ? EF_PAGE_LEAVE : EF_PAGE_RELEASE);
         draw();
         const gfx_rect_t r = esc_wire_panel_cancel_rect();
         gfx_color_t *was = malloc((size_t)W * H * sizeof(*was));
@@ -193,13 +194,13 @@ TEST_CASE(a_stage_under_way_draws_abort_in_red)
     fed(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u, LINK_ESC_POWER_ON);
     g_f.rd.flags = 0u;
     esc_wire_panel_feed(&g_f);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_ENTERING);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_ENTERING);
     draw();
     CHECK(has(esc_wire_panel_action_rect(0), UI_C_DANGER));
     /* BY HAND's two: ABORT red, POWER IS ON not. */
     g_f.rd.state = LINK_ESC_HAND_WAIT;
     esc_wire_panel_feed(&g_f);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_HAND);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_HAND);
     draw();
     CHECK(has(esc_wire_panel_action_rect(0), UI_C_DANGER));
     CHECK(!has(esc_wire_panel_action_rect(1), UI_C_DANGER));
@@ -208,7 +209,7 @@ TEST_CASE(a_stage_under_way_draws_abort_in_red)
     g_f.rd.state = LINK_ESC_RUN;
     g_f.rd.flags = LINK_EW_F_HAVE_READ | LINK_EW_F_WRITING;
     esc_wire_panel_feed(&g_f);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_RUNNING);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_RUNNING);
     draw();
     CHECK(has(lines_band(), UI_C_WARN));
 }
@@ -222,7 +223,7 @@ TEST_CASE(the_identity_tab_says_writable_or_read_only_for_every_firmware)
 
     for (size_t i = 0u; i < sizeof(k_fw) / sizeof(k_fw[0]); ++i) {
         fed(k_fw[i].fw, k_fw[i].layout, LINK_EW_F_WRITABLE, 0u, LINK_ESC_READY);
-        CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_SESSION);
+        CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_SESSION);
         draw();
         CHECK(has(lines_band(), UI_C_OK));
         CHECK(has(esc_wire_panel_action_rect(2), UI_C_TEXT_FAINT)
@@ -242,13 +243,13 @@ TEST_CASE(an_erased_page_draws_restore_in_red_and_a_change_marks_its_row)
     fed(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u, LINK_ESC_READY);
     ew_tap(esc_wire_panel_tab_rect(1));
     draw();
-    CHECK(!has(ewp_row_rect(0), UI_C_WARN));
+    CHECK(!has(ef_row_rect(&ewp_s.t, EWP_ROWS, 0), UI_C_WARN));
     ewp_row_t r;
 
     CHECK(ewp_row(1, 0, &r));
     ewp_s.draft[r.f->off] = (uint8_t)(ewp_s.prog.f.image.page[r.f->off] + 1u);
     draw();
-    CHECK(has(ewp_row_rect(0), UI_C_WARN));
+    CHECK(has(ef_row_rect(&ewp_s.t, EWP_ROWS, 0), UI_C_WARN));
     CHECK(has(esc_wire_panel_action_rect(2), UI_C_DANGER));
 }
 
@@ -263,20 +264,20 @@ TEST_CASE(a_layout_with_no_names_draws_its_bytes)
 
 TEST_CASE(every_hold_page_draws_its_title_its_lines_and_a_red_hold)
 {
-    static const int k_page[] = { EWP_PAGE_NO_BACKUP, EWP_PAGE_LEAVE, EWP_PAGE_RELEASE,
-                                  EWP_PAGE_RESTORE };
+    static const int k_page[] = { EF_PAGE_NO_BACKUP, EF_PAGE_LEAVE, EF_PAGE_RELEASE,
+                                  EF_PAGE_RESTORE, EF_PAGE_DELETE, EF_PAGE_READ };
 
     fed(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u, LINK_ESC_READY);
     for (size_t i = 0u; i < sizeof(k_page) / sizeof(k_page[0]); ++i) {
-        ewp_page_open(k_page[i]);
-        ewp_page_add("a line");
+        ef_page_open(&ewp_s.t, k_page[i]);
+        ef_page_add(&ewp_s.t, "a line");
         draw();
         CHECK(has(esc_wire_panel_hold_rect(), UI_C_DANGER));
         CHECK(has(lines_band(), UI_C_TEXT));
         CHECK(!has(lines_band(), UI_C_WARN));
     }
     /* A note goes under a page's lines, in its colour. */
-    ewp_note("a note", true);
+    ef_note(&ewp_s.t, "a note", true);
     draw();
     CHECK(has(lines_band(), UI_C_WARN));
 }
@@ -311,7 +312,7 @@ TEST_CASE(the_choice_list_and_the_keypad_draw_a_rows_help_line)
     connected();
     ew_tap(esc_wire_panel_tab_rect(1));
     ew_tap(esc_wire_panel_value_rect(2));
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_FIELD);
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_FIELD);
     draw();
     CHECK(has((gfx_rect_t){ 0, k_ew_area.y, W, 26 }, UI_C_TEXT_DIM));
     ew_tap(esc_wire_panel_cancel_rect());
@@ -324,35 +325,35 @@ TEST_CASE(the_choice_list_and_the_keypad_draw_a_rows_help_line)
 TEST_CASE(the_pages_of_a_held_pin_draw_their_ways_out)
 {
     fed(EW_FW_AM, 4u, LINK_EW_F_STOPPED, 0u, LINK_ESC_OPEN);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_STOPPED);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_STOPPED);
     draw();
     CHECK(has(lines_band(), UI_C_WARN));
     CHECK(has(esc_wire_panel_action_rect(1), UI_C_TEXT));
     /* The pin back. */
     fed(EW_FW_AM, 4u, 0u, 0u, LINK_ESC_NOT_BACK);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_NOT_BACK);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_NOT_BACK);
     draw();
     CHECK(has(esc_wire_panel_action_rect(0), UI_C_TEXT));
     /* Another writer. */
     fed(EW_FW_AM, 4u, 0u, 0u, LINK_ESC_OPEN);
     g_f.rd.ours = false;
     esc_wire_panel_feed(&g_f);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_OTHER);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_OTHER);
     draw();
     CHECK(has(esc_wire_panel_action_rect(0), UI_C_TEXT));
     ew_tap(esc_wire_panel_action_rect(0));
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_RELEASE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_RELEASE);
     CHECK_STR_EQ(esc_wire_panel_page_line(0), TR(EW_RELEASE_1));
     /* Held, nothing going on: the hold in green, PIN BACK beside it. */
     fed(EW_FW_AM, 4u, 0u, 0u, LINK_ESC_OPEN);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_PIN_HELD);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_PIN_HELD);
     draw();
     CHECK(has(esc_wire_panel_hold_rect(), UI_C_OK));
     CHECK(has(esc_wire_panel_action_rect(2), UI_C_TEXT));
     /* Its values above the hold, read-only: their names dim, and a tap opens nothing. */
     for (int row = 1; row <= 5; ++row) {
-        CHECK(has(ewp_row_rect(row), UI_C_TEXT_FAINT));
-        const gfx_rect_t v = ewp_value_rect(row);
+        CHECK(has(ef_row_rect(&ewp_s.t, EWP_ROWS, row), UI_C_TEXT_FAINT));
+        const gfx_rect_t v = ef_value_rect(&ewp_s.t, EWP_ROWS, row);
         const touch_event_t e = { .type = TOUCH_EVENT_DOWN,
                                   .point = { .id = 1, .x = (int16_t)(v.x + 5),
                                              .y = (int16_t)(v.y + 5), .strength = 40 } };
@@ -361,29 +362,29 @@ TEST_CASE(the_pages_of_a_held_pin_draw_their_ways_out)
         CHECK(!esc_wire_pages.has_press(1u));
     }
     CHECK(!esc_wire_panel_keypad()->open);
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_NONE);
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_NONE);
 }
 
 /** @brief Every message says something, in the language set; an error warns. */
 static void all_messages(void)
 {
     esc_prog_t *m = esc_wire_panel_model();
-    char why[EWP_LINE];
+    char why[EF_LINE];
 
-    for (int k = (int)ESC_PROG_MSG_ARMED; k <= (int)ESC_PROG_MSG_LOADED; ++k) {
-        m->msg = (esc_prog_msg_t)k;
-        m->detail = 0u;
+    for (int k = (int)PROG_MSG_ARMED; k < (int)PROG_MSG_END_ESC; ++k) {
+        m->s.msg = (prog_msg_t)k;
+        m->s.detail = 0u;
         CHECK(ewp_message_text()[0] != '\0');
     }
     for (uint16_t d = 0u; d < 40u; ++d) {
-        m->msg = ESC_PROG_MSG_SESSION;
-        m->detail = d;
+        m->s.msg = PROG_MSG_SESSION;
+        m->s.detail = d;
         CHECK(ewp_message_text()[0] != '\0');
         CHECK(ewp_message_warns());
-        m->msg = ESC_PROG_MSG_REFUSED;
+        m->s.msg = PROG_MSG_REFUSED;
         CHECK(ewp_message_text()[0] != '\0');
         CHECK(ewp_message_warns());
-        m->msg = ESC_PROG_MSG_LOAD_REFUSED;
+        m->s.msg = PROG_MSG_LOAD_REFUSED;
         CHECK(ewp_message_text()[0] != '\0');
     }
     for (uint8_t w = 0u; w < 24u; ++w) {
@@ -416,12 +417,12 @@ static void all_messages(void)
     esc_wire_node_pick(false, 0u);
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
     ui_text_set_language(lang);
-    m->msg = ESC_PROG_MSG_NONE;
+    m->s.msg = PROG_MSG_NONE;
     CHECK_STR_EQ(ewp_message_text(), "");
     CHECK(!ewp_message_warns());
-    m->msg = ESC_PROG_MSG_WRITE_DONE;
+    m->s.msg = PROG_MSG_WRITE_DONE;
     CHECK(!ewp_message_warns());
-    m->msg = ESC_PROG_MSG_NO_LINK;
+    m->s.msg = PROG_MSG_NO_LINK;
     CHECK(ewp_message_warns());
 }
 
@@ -432,8 +433,8 @@ TEST_CASE(every_message_refusal_and_result_has_its_words_in_both_languages)
     ui_text_set_language(UI_LANG_DE);
     all_messages();
     /* The refusal a screen most needs. */
-    esc_wire_panel_model()->msg = ESC_PROG_MSG_REFUSED;
-    esc_wire_panel_model()->detail = LINK_ESC_REF_RANGE;
+    esc_wire_panel_model()->s.msg = PROG_MSG_REFUSED;
+    esc_wire_panel_model()->s.detail = LINK_ESC_REF_RANGE;
     CHECK_STR_EQ(ewp_message_text(), TR(EW_REF_RANGE));
     ui_text_set_language(UI_LANG_EN);
 }
@@ -444,8 +445,8 @@ TEST_CASE(every_message_refusal_and_result_has_its_words_in_both_languages)
 TEST_CASE(unsafe_names_the_way_out_of_its_cause)
 {
     session_up(up_am_rig);
-    esc_wire_panel_model()->msg = ESC_PROG_MSG_REFUSED;
-    esc_wire_panel_model()->detail = LINK_ESC_REF_UNSAFE;
+    esc_wire_panel_model()->s.msg = PROG_MSG_REFUSED;
+    esc_wire_panel_model()->s.detail = LINK_ESC_REF_UNSAFE;
     ui_bench_status_t b = *ui_router_status();
     b.faults = (uint16_t)(LINK_FAULT_HEARTBEAT | LINK_FAULT_LINK_SILENT);
     ui_router_set_status(&b);
@@ -459,13 +460,13 @@ TEST_CASE(unsafe_names_the_way_out_of_its_cause)
     /* The page draws again when the fault comes or goes, and only then. */
     esc_wire_panel_feed(&g_f);
     esc_wire_panel_feed(&g_f);
-    const uint32_t rev = ewp_s.rev;
+    const uint32_t rev = ewp_s.t.rev;
     esc_wire_panel_feed(&g_f);
-    CHECK_EQ(ewp_s.rev, rev);
+    CHECK_EQ(ewp_s.t.rev, rev);
     b.faults = (uint16_t)LINK_FAULT_HEARTBEAT;
     ui_router_set_status(&b);
     esc_wire_panel_feed(&g_f);
-    CHECK(ewp_s.rev != rev);
+    CHECK(ewp_s.t.rev != rev);
     b.faults = 0u;
     ui_router_set_status(&b);
 }
@@ -477,14 +478,14 @@ TEST_CASE(unsafe_on_a_node_port_leaves_a_running_session_first)
     fed(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u, LINK_ESC_POWER_ON);
     CHECK(esc_wire_panel_holds_port());
     esc_wire_node_pick(false, 3u);
-    esc_wire_panel_model()->msg = ESC_PROG_MSG_REFUSED;
-    esc_wire_panel_model()->detail = LINK_ESC_REF_UNSAFE;
+    esc_wire_panel_model()->s.msg = PROG_MSG_REFUSED;
+    esc_wire_panel_model()->s.detail = LINK_ESC_REF_UNSAFE;
     CHECK_STR_EQ(ewp_message_text(), TR(EW_REF_UNSAFE_NODE));
     session_up(up_am_rig);
     CHECK(!esc_wire_panel_holds_port());
     esc_wire_node_pick(false, 3u);
-    esc_wire_panel_model()->msg = ESC_PROG_MSG_REFUSED;
-    esc_wire_panel_model()->detail = LINK_ESC_REF_UNSAFE;
+    esc_wire_panel_model()->s.msg = PROG_MSG_REFUSED;
+    esc_wire_panel_model()->s.detail = LINK_ESC_REF_UNSAFE;
     CHECK_STR_EQ(ewp_message_text(), TR(KP_R_UNSAFE_NODE));
     esc_wire_node_pick(false, 0u);
 }
@@ -494,20 +495,20 @@ TEST_CASE(the_connect_rows_open_their_editors_and_take_their_values)
     session_up(up_am_rig);
     /* TARGET's list. */
     ew_tap(esc_wire_panel_value_rect(0));
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_TARGET);
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_TARGET);
     CHECK_STR_EQ(esc_wire_panel_choice_label(0), "GPIO 5 SLOT 3");
     CHECK_STR_EQ(esc_wire_panel_choice_label(1), "GPIO 13 PROG PORT 1");
     ew_tap(esc_wire_panel_choice_rect(1));
     CHECK_EQ(ewp_s.target_at, 1u);
     /* POWER's. */
     ew_tap(esc_wire_panel_value_rect(1));
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_POWER);
-    ew_tap(ewp_choice_cancel_rect());
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_NONE);
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_POWER);
+    ew_tap(ef_cancel_rect(&ewp_s.t));
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_NONE);
     /* The numbers. */
     ew_tap(esc_wire_panel_value_rect(3));
     kp_type("0.5");
-    CHECK_EQ(ewp_s.ma, 500u);
+    CHECK_EQ(ewp_s.t.ma, 500u);
     ew_tap(esc_wire_panel_value_rect(4));
     kp_type("4");
     CHECK_EQ(ewp_s.hold_ms, 4000u);
@@ -541,7 +542,7 @@ TEST_CASE(escape32s_rows_edit_by_list_by_off_and_by_a_signed_number)
     r.k = &ew_map_e32[r.slot];
     CHECK(ewp_row_live(&r));
     ewp_edit_open(&r);
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_FIELD);
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_FIELD);
     ewp_choice_done(1);
     CHECK_EQ(ew_e32_get(ewp_s.draft, r.slot), r.k->lo + 1);
     CHECK(ewp_row_changed(&r));
@@ -572,7 +573,7 @@ TEST_CASE(escape32s_rows_edit_by_list_by_off_and_by_a_signed_number)
     ewp_choice_done(1);
     ewp_keypad_done(15.0f);
     CHECK(esc_wire_panel_keypad()->open);
-    ewp_editors_close();
+    ef_editors_close(&ewp_s.t);
     CHECK(ewp_changed_count() > 0);
     /* The list on the page, by its own walk. */
     ewp_page_write();
@@ -591,12 +592,12 @@ TEST_CASE(a_byte_field_refuses_a_value_outside_it)
     ewp_keypad_done(100000.0f);
     CHECK(esc_wire_panel_keypad()->open);
     CHECK_EQ(ewp_s.draft[ewp_s.edit.f->off], was);
-    ewp_editors_close();
+    ef_editors_close(&ewp_s.t);
     /* BACK closes an editor before anything else. */
     ew_tap(esc_wire_panel_value_rect(0));
     esc_wire_pages.back();
     CHECK(!esc_wire_panel_keypad()->open);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NONE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
 }
 
 TEST_CASE(the_cards_answers_have_their_words)
@@ -630,7 +631,7 @@ TEST_CASE(the_cards_answers_have_their_words)
     g_done.op = 200u;
     esc_wire_panel_card_done(&g_done);
     esc_wire_panel_card_done(NULL);
-    CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NONE);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
 }
 
 TEST_CASE(a_list_answer_under_a_page_stays_out_and_the_list_has_pages)
@@ -645,21 +646,21 @@ TEST_CASE(a_list_answer_under_a_page_stays_out_and_the_list_has_pages)
     g_card_files = 13;
     ew_tap(esc_wire_panel_action_rect(1));
     bench_run(10u);
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_FILES);
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_FILES);
     CHECK_STR_EQ(esc_wire_panel_choice_label(0), TR(EW_FILE_SAVE));
     CHECK_STR_EQ(esc_wire_panel_choice_label(13), TR(EW_FILES_NEXT));
     ew_tap(esc_wire_panel_choice_rect(13));
     bench_run(10u);
     CHECK_EQ(ewp_s.files_first, EWP_FILES_PAGE);
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_FILES);
-    ew_tap(ewp_choice_cancel_rect());
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_FILES);
+    ew_tap(ef_cancel_rect(&ewp_s.t));
     /* A list asked, and a page opened before it answers. */
     g_card_wait = true;
     ew_tap(esc_wire_panel_action_rect(1));
-    ewp_page_open(EWP_PAGE_LEAVE);
+    ef_page_open(&ewp_s.t, EF_PAGE_LEAVE);
     g_card_wait = false;
     bench_run(10u);
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_NONE);
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_NONE);
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_CARD_LATE));
 }
 
@@ -694,7 +695,7 @@ TEST_CASE(a_file_that_is_refused_says_why_and_leaves_the_draft)
     ew_tap(esc_wire_panel_choice_rect(2));
     bench_run(10u);
     CHECK_EQ(ewp_s.draft[0x11], was);
-    CHECK_EQ(esc_prog_message(esc_wire_panel_model(), NULL), ESC_PROG_MSG_FILE_REFUSED);
+    CHECK_EQ(prog_slot_message(&esc_wire_panel_model()->s, NULL), PROG_MSG_FILE_REFUSED);
     CHECK(esc_wire_panel_message()[0] != '\0');
 }
 
@@ -706,11 +707,11 @@ TEST_CASE(the_page_set_tells_its_host_what_it_holds)
     CHECK(ewp_s.armed);
     esc_wire_pages.armed(false);
     esc_wire_pages.entry();
-    const uint32_t rev = ewp_s.rev;
+    const uint32_t rev = ewp_s.t.rev;
 
     connected();
-    CHECK(ewp_s.rev != rev);
-    CHECK_EQ(esc_wire_pages.revision(), ewp_s.rev + ewp_s.kp.revision);
+    CHECK(ewp_s.t.rev != rev);
+    CHECK_EQ(esc_wire_pages.revision(), ewp_s.t.rev + ewp_s.t.kp.revision);
     CHECK_EQ(esc_wire_pages.pin(), 5u);
     CHECK(esc_wire_pages.holds_port());
     /* Left with a pin held, it stays open; a press and an editor go. */
@@ -739,7 +740,7 @@ TEST_CASE(a_finger_that_leaves_the_hold_abandons_it)
     esc_wire_pages.event(&e);
     CHECK(!esc_wire_pages.has_press(1u));
     bench_run(3000u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
     CHECK_EQ(esc_wire_pages.hold_revision(), hold);
 }
 
@@ -768,6 +769,20 @@ TEST_CASE(the_output_pages_name_what_can_be_programmed)
     CHECK_EQ(ewp_s.target_count, 1u);
     CHECK_EQ(ewp_s.targets[0].target, 2u);
     CHECK_EQ(ewp_s.targets[0].gpio, 9u);
+    /* A programming port that sends DShot is one too, on its own pin. */
+    port_view_t v;
+
+    port_view_unknown(&v);
+    v.count = 4u;
+    v.func[1] = LINK_PG_FN_DSHOT300;
+    v.pin[1] = 14u;
+    port_view_set(&v);
+    esc_wire_panel_read_binding(slots, cfg, true);
+    CHECK_EQ(ewp_s.target_count, 2u);
+    CHECK_EQ(ewp_s.targets[1].target, LINK_EW_TARGET_PORT | 1u);
+    CHECK_EQ(ewp_s.targets[1].gpio, 14u);
+    port_view_unknown(&v);
+    port_view_set(&v);
     esc_wire_panel_read_binding(NULL, NULL, false);
     CHECK(!ewp_s.targets_known);
     /* No binding read: no pin named as if it were. */
@@ -775,6 +790,26 @@ TEST_CASE(the_output_pages_name_what_can_be_programmed)
 
     CHECK(esc_wire_panel_target_text(s, sizeof(s)));
     CHECK_STR_EQ(s, TR(EW_NOT_READ_YET));
+}
+
+/* A write waiting for the card says so where an entry shows its hold. */
+TEST_CASE(a_write_that_waits_for_the_card_says_so)
+{
+    session_up(up_am_rig);
+    connected();
+    ewp_s.draft[0x11] = 0u;
+    ew_tap(esc_wire_panel_action_rect(2));
+    g_card_wait = true;
+    ew_hold(2.2f);
+    bench_run(20u);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_RUNNING);
+    CHECK_EQ(esc_wire_panel_model()->f.rd.flags & LINK_EW_F_WRITING, 0);
+    draw();
+    CHECK(has(lines_band(), UI_C_WARN));
+    CHECK(has(esc_wire_panel_action_rect(0), UI_C_DANGER));
+    g_card_wait = false;
+    bench_run(5000u);
+    CHECK_EQ(esc.am[0x11], 0u);
 }
 
 int main(void)
@@ -803,6 +838,7 @@ int main(void)
     RUN(the_page_set_tells_its_host_what_it_holds);
     RUN(a_finger_that_leaves_the_hold_abandons_it);
     RUN(the_output_pages_name_what_can_be_programmed);
+    RUN(a_write_that_waits_for_the_card_says_so);
     free(g_fb);
     return test_summary("esc_wire_screens");
 }

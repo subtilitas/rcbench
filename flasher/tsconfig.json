@@ -16,5 +16,5 @@
     "erasableSyntaxOnly": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "e2e", "tools", "vite.config.ts", "playwright.config.ts"]
+  "include": ["src", "../web/shared", "test", "e2e", "tools", "vite.config.ts", "playwright.config.ts"]
 }

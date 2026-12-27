@@ -14,40 +14,40 @@
 /* One exchange at most, 1ms on. */
 static void link_step(void)
 {
-    yge_link_xfer_t x;
+    page_req_xfer_t x;
 
     pass();
-    if (yge_link_next(&g_l, now_ms(), &x)) {
+    if (page_req_next(&g_l.req, now_ms(), &x)) {
         static uint16_t regs[LINK_YD_COUNT];
         const int a = link_xchg(NULL, &x, x.write ? NULL : regs);
 
-        yge_link_done(&g_l, a, (!x.write && a == YGE_LINK_ACK) ? regs : NULL);
+        yge_link_done(&g_l, a, (!x.write && a == PAGE_REQ_ACK) ? regs : NULL);
     }
 }
 
 TEST_CASE(the_read_copy_arrives_and_is_checked)
 {
     const yge_link_image_t *im = yge_link_image(&g_l);
-    yge_link_outcome_t o;
+    page_req_outcome_t o;
 
     rig_up();
     link_up();
     CHECK_EQ(im->gen, 0u);
     link_ready(0u);
     CHECK_EQ(im->gen, 0u);
-    CHECK_EQ(yge_link_read(&g_l, 3u), YGE_LINK_START_OK);
-    for (int i = 0; i < 30000 && !yge_link_outcome(&g_l, &o); ++i) {
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_YGE_OP_READ, 3u), PAGE_REQ_START_OK);
+    for (int i = 0; i < 30000 && !page_req_outcome(&g_l.req, &o); ++i) {
         link_step();
     }
-    CHECK_EQ(o.kind, YGE_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     /* The copy comes after the outcome; no request is taken meanwhile. */
-    CHECK_EQ(yge_link_phase(&g_l), YGE_LINK_FETCHING);
-    CHECK_EQ(yge_link_read(&g_l, 4u), YGE_LINK_START_BUSY);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_FETCHING);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_YGE_OP_READ, 4u), PAGE_REQ_START_BUSY);
     link_step();
     link_step();
-    CHECK_EQ(yge_link_phase(&g_l), YGE_LINK_READY);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_READY);
     link_run(50u);
-    CHECK_EQ(yge_link_phase(&g_l), YGE_LINK_READY);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_READY);
     CHECK(im->gen != 0u);
     CHECK_EQ(im->entries, 32u);
     CHECK_EQ(im->reads, reg(LINK_YP_READS));
@@ -97,7 +97,7 @@ TEST_CASE(three_fetches_with_a_wrong_crc_give_the_copy_up)
     CHECK_EQ(g_data_reads, 3);
     CHECK_EQ(im->gen, 0u);
     /* Given up: requests go, and nothing spins on it. */
-    CHECK_EQ(yge_link_phase(&g_l), YGE_LINK_READY);
+    CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_READY);
     const int before = g_exchanges;
 
     link_run(1000u);
@@ -144,7 +144,7 @@ TEST_CASE(a_table_of_40_entries_comes_in_2_blocks)
 TEST_CASE(no_copy_over_a_free_page_or_a_lost_link)
 {
     const yge_link_image_t *im = yge_link_image(&g_l);
-    yge_link_outcome_t o;
+    page_req_outcome_t o;
     yge_link_readout_t r;
 
     rig_up();
@@ -162,12 +162,12 @@ TEST_CASE(no_copy_over_a_free_page_or_a_lost_link)
      * knows.  Back: the copy comes again. */
     yge_link_lost(&g_l);
     CHECK_EQ(im->gen, 0u);
-    yge_link_came_up(&g_l, YGE_LINK_MINOR);
+    yge_link_came_up(&g_l, LINK_MINOR_YGE);
     link_run(100u);
     CHECK(im->gen != 0u);
     CHECK_EQ(memcmp(im->value, sim.table, 32u * sizeof(im->value[0])), 0);
     /* Free: none. */
-    CHECK_EQ(yge_link_close(&g_l, 4u), YGE_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_YGE_OP_CLOSE, 4u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 500u));
     link_run(10u);
     CHECK_EQ(im->gen, 0u);

@@ -327,11 +327,17 @@ def test_a_programmers_start_goes_back_to_its_tap():
         assert "feed.offs = prog_offs_asked();" in feed, m
         follow = _function("kst_cuts_follow" if m == "kst" else name, src)
         assert "static prog_cuts_t cuts;" in follow, m
+        # The ESC wire and YGE share the request and the command's head.
+        esc = m in ("esc", "yge")
+        cut = (f"page_req_error(&s_{m}_link.req);" if esc
+               else f"{m}_link_error(&s_{m}_link);")
+        assert cut in follow, m
         assert follow.index("if (prog_cuts_moved(&cuts)) {") \
-            < follow.index(f"{m}_link_error(&s_{m}_link);"), m
-        assert f"{m}_link_error(&s_{m}_link);" in follow, m
+            < follow.index(cut), m
         judge = _function(take or name, src)
-        assert re.search(rf"{m}_prog_cmd_late\(&?c(md)?,\s*"
+        late = r"prog_cmd_late\(&c->h" if esc \
+            else rf"{m}_prog_cmd_late\(&?c(md)?"
+        assert re.search(late + r",\s*"
                          r"atomic_load\(&s_errors_found\),\s*"
                          r"prog_offs_asked\(\)\)", judge), m
     now = _function("bench_now", "panel_rio_prog.c")

@@ -66,7 +66,6 @@
 #include "hitec_panel.h"
 #include "kst_panel.h"
 #include "kst_card.h"
-#include "kst_files.h"
 #include "kst_prog.h"
 #include "link_bringup.h"
 #include "link_host.h"
@@ -119,22 +118,14 @@
 #include "fw_release.h"
 #include "fw_trial.h"
 #include "panel_blec.h"
-#include "panel_ang.h"
 #include "panel_control_settings.h"
 #include "panel_rio.h"
 #include "panel_node_note.h"
 #include "panel_servo_orig.h"
 #include "panel_rio_bind.h"
 #include "panel_rio_prog.h"
-#include "panel_srv.h"
 #include "panel_srvlog.h"
-#include "panel_bal.h"
-#include "panel_devupd.h"
-#include "panel_dial.h"
-#include "panel_pnode.h"
 #include "panel_scan.h"
-#include "panel_imu.h"
-#include "panel_print.h"
 #include "upd_screen.h"
 #include "wifi_access.h"
 #include "wifi_screen.h"
@@ -1212,17 +1203,9 @@ void app_main(void)
                     ? ESP_OK : ESP_ERR_NO_MEM);
 
     knob_task_start();
-    /* The Bluetooth IMU's, the Dial's, the power and balance nodes', the
-     * label printer's, the angle node's and the servo node's controllers, with the settings
-     * loaded, then the task of every Bluetooth LE client. */
-    panel_imu_start();
-    panel_dial_start();
-    panel_pnode_start();
-    panel_bal_start();
-    panel_devupd_start();
-    panel_print_start();
-    panel_ang_start();
-    panel_srv_start();
+    /* The Bluetooth LE clients' controllers, with the settings loaded, then
+     * further down the task that runs them (panel_blec.h). */
+    panel_blec_boot();
     panel_srvlog_start();
     /* The servo node's IOmcu through the page tunnel, on its own task;
      * OUTPUTS' node binding and the programmers' node half are its

@@ -1,10 +1,11 @@
 /**
  * @file panel_rnode.h
- * @brief The glue every rcnode role shares on the panel (panel_pnode.c,
- *        panel_bal.c): the Bluetooth state as the controllers take it, the
- *        console lines of SCAN, BIND and UNBIND, NODE ROLE's write, the frame task's check of
- *        a scan before it goes to the `blec` task, and the bind and the
- *        node's own name kept in SETUP.
+ * @brief The glue the Bluetooth LE clients share on the panel: for every
+ *        client the Bluetooth state as its controller takes it; for the
+ *        rcnode roles (panel_pnode.c, panel_bal.c, panel_ang.c, panel_srv.c)
+ *        the console lines of SCAN, BIND, UNBIND and NAME, NODE ROLE's
+ *        write, the frame task's check of a scan before it goes to the
+ *        `blec` task, and the bind and the node's own name kept in SETUP.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -50,6 +51,13 @@ void panel_rnode_log_bind(const char *tag, const rnode_ctl_t *c, uint8_t i,
  * @param was The address bound before.
  */
 void panel_rnode_log_unbind(const char *tag, bool ok, const char *was);
+
+/**
+ * @brief The console line of a NAME request.
+ * @param tag The role's console tag.
+ * @param r   The answer.
+ */
+void panel_rnode_log_name(const char *tag, ncl_req_t r);
 
 /**
  * @brief NODE ROLE's command on the `blec` task: the ROLE write asked of

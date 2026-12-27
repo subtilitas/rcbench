@@ -524,22 +524,28 @@ PANEL_MAIN = sc.PANEL_DIR / "main"
 OPTIONAL = {"servo_store_io_t": {"remove"}}
 
 
-def io_given(path, struct):
-    """{field: function} of the one `struct` initialised in @p path."""
+def io_given(path, struct, table=r"\w+"):
+    """{field: function} of the one `struct` @p table that @p path has."""
     text = path.read_text(encoding="utf-8")
-    inits = re.findall(struct + r" \w+ = \{(.*?)\};", text, re.S)
+    inits = re.findall(struct + " " + table + r" = \{(.*?)\};", text, re.S)
     assert len(inits) == 1, (path, struct)
-    return dict(re.findall(r"\.(\w+)\s*=\s*(\w+)", inits[0]))
+    if "CARD_JOB_IO(" in inits[0]:
+        job = (PANEL_MAIN / "panel_card_job.h").read_text(encoding="utf-8")
+        inits[0] += re.search(r"#define CARD_JOB_IO\(job\)((?:.*\\\n)*.*)",
+                              job)[1]
+    return dict(re.findall(r"\.(\w+)\s*=\s*&?\(?(\w+)", inits[0]))
 
 
-def io_table_holds(table, header, struct, source, panel, home=None):
+def io_table_holds(table, header, struct, source, panel, home=None,
+                   name=r"\w+"):
     """A table of callbacks names the fields of @p struct that @p source calls.
 
     A table of callbacks names, over its callers, the panel function of
     every field of @p struct that @p source calls, and every caller is a
     function of @p source.  A field left out is a FatFs chain on the runlog
     task the graph does not follow.  @p home is the module's folder,
-    shared/logfile when None.
+    shared/logfile when None, @p name the struct's in a panel source that has
+    several.
     """
     home = LOGFILE if home is None else home
     text = (home / "include" / header).read_text(encoding="utf-8")
@@ -551,7 +557,7 @@ def io_table_holds(table, header, struct, source, panel, home=None):
     src = (home / source).read_text(encoding="utf-8")
     called = set(re.findall(r"\bio->(\w+)\(", src))
     assert called <= fields
-    given = io_given(PANEL_MAIN / panel, struct)
+    given = io_given(PANEL_MAIN / panel, struct, name)
     have = set(given) - {"ctx", "stem", "tagged"}
     assert fields - OPTIONAL.get(struct, set()) <= have <= fields
     called &= have
@@ -629,42 +635,20 @@ def test_fault_calls_name_every_card_function_of_the_fault_log():
     assert rest == set()
 
 
-def servo_store_calls_of(panel):
-    """SERVO_STORE_CALLS cut to the callbacks of one panel source."""
-    cut = {caller: tuple(c for c in callbacks if c.startswith(panel + ":"))
-           for caller, callbacks in sc.SERVO_STORE_CALLS.items()}
-    assert all(cut.values())
-    return cut
+@pytest.mark.parametrize(("panel", "name", "unused"), [
+    ("panel_card.c", r"\w+", {"card_job_remove"}),
+    ("hitec_files.c", r"\w+", {"card_job_remove"}),
+    ("panel_esc_card.c", "k_io", set()),
+    ("panel_esc_card.c", "k_yge_io", set())])
+def test_servo_store_calls_name_every_card_function(panel, name, unused):
+    """The four programmers' files, through panel_card_job.c.
 
-
-def test_servo_store_calls_name_every_card_function_of_the_kst_files():
-    """Servo store calls name every card function of the kst files."""
-    rest = io_table_holds(servo_store_calls_of("kst_files.c"),
-                          "servo_store.h", "servo_store_io_t",
-                          "servo_store.c", "kst_files.c")
-    assert rest == set()
-
-
-def test_servo_store_calls_name_every_card_function_of_the_hitec_files():
-    """Servo store calls name every card function of the hitec files."""
-    rest = io_table_holds(servo_store_calls_of("hitec_files.c"),
-                          "servo_store.h", "servo_store_io_t",
-                          "servo_store.c", "hitec_files.c")
-    assert rest == set()
-
-
-def test_servo_store_calls_are_qualified_where_another_file_has_the_name():
-    """panel_files.c defines static io_mounted, io_walk and io_read of its own.
-
-    A bare name would be two functions in the ELF and fail the run.
+    The KST and the Hitec programmer remove none.
     """
-    for caller, callbacks in sc.SERVO_STORE_CALLS.items():
-        for cb in callbacks:
-            assert cb.startswith(("kst_files.c:", "hitec_files.c:")), (
-                caller, cb)
-    other = (PANEL_MAIN / "panel_files.c").read_text(encoding="utf-8")
-    for name in ("io_mounted", "io_walk", "io_read"):
-        assert re.search(r"\bstatic\b[^;{]*\b" + name + r"\(", other), name
+    rest = io_table_holds(sc.SERVO_STORE_CALLS, "servo_store.h",
+                          "servo_store_io_t", "servo_store.c", panel,
+                          name=name)
+    assert rest == unused
 
 
 def test_card_calls_name_every_folder_maker_handed_to_card_make_dirs():

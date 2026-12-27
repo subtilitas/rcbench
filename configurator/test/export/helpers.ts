@@ -19,7 +19,8 @@ import type { Sample } from '../geometry.ts';
 const bytes = (path: string): Uint8Array => new Uint8Array(readFileSync(new URL(path, import.meta.url)));
 
 export const LANGS: readonly Lang[] = ['en', 'de'];
-export const CSS_TEXT = readFileSync(new URL('../../src/style.css', import.meta.url), 'utf8');
+export const CSS_TEXT = readFileSync(new URL('../../../web/shared/tokens.css', import.meta.url), 'utf8')
+  + readFileSync(new URL('../../src/style.css', import.meta.url), 'utf8');
 export const FONT_BYTES = {
   regular: bytes('../../src/export/font/Inter-Regular-subset.ttf'),
   bold: bytes('../../src/export/font/Inter-Bold-subset.ttf'),

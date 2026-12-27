@@ -29,6 +29,7 @@
 #include "panel_devupd.h"
 #include "panel_dial.h"
 #include "panel_prnfiles.h"
+#include "panel_rnode.h"
 #include "print_ctl.h"
 #include "rcbench_version.h"
 #include "settings.h"
@@ -92,22 +93,6 @@ static void post_cfg(void)
 }
 
 /**
- * @brief The panel's Bluetooth state as the controller's.
- * @return The state.
- */
-static imu_radio_t radio_now(void)
-{
-    switch (panel_ble_state()) {
-    case PANEL_BLE_STARTING: return IMU_RADIO_STARTING;
-    case PANEL_BLE_NO_LINK:  return IMU_RADIO_NO_LINK;
-    case PANEL_BLE_NO_SYNC:  return IMU_RADIO_NO_SYNC;
-    case PANEL_BLE_READY:    return IMU_RADIO_READY;
-    case PANEL_BLE_OFF:
-    default:                 return IMU_RADIO_OFF;
-    }
-}
-
-/**
  * @brief The heap block the controller asks for, PSRAM first, and the one
  *        it hands back.
  * @param now The clock.
@@ -135,7 +120,7 @@ void panel_print_blec_poll(uint32_t now)
     if (s_q == NULL) {
         return;
     }
-    print_ctl_radio(&s_ctl, radio_now(), now);
+    print_ctl_radio(&s_ctl, panel_rnode_radio(), now);
     print_ctl_gate(&s_ctl, panel_dial_live(), panel_devupd_busy(), now);
     panel_prnfiles_blec(&s_ctl, now);
     print_msg_t m;

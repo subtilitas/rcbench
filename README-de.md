@@ -106,6 +106,7 @@ Seitenleiste auf. Bearbeite die Dateien im Repository, nicht das Wiki.
 | `third_party/` | Lizenztexte und der QR-Code-Generator |
 | `tools/` | die Prüfungen, Generatoren und Messungen; `./rc help` listet die Befehle zum Bauen, Testen und Prüfen |
 | `viewer/` | die Webseite des Log-Viewers |
+| `web/` | `shared/` enthält, was Konfigurator, Web-Flasher, Log-Viewer und Inlay-Creator teilen: Farb-Tokens, Kopfzeile, Sprachwahl, Größenprüfung |
 
 [Building](docs/Building-de.md#der-baum) listet die Module unter `shared/` und
 `protocols/`.

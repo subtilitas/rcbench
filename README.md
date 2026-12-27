@@ -106,6 +106,7 @@ Edit the files, not the wiki.
 | `third_party/` | licence texts and the QR code generator |
 | `tools/` | the checks, generators and measurements; `./rc help` lists the build, test and check commands |
 | `viewer/` | the log viewer web page |
+| `web/` | `shared/` holds what the configurator, the web flasher, the log viewer and the inlay creator share: color tokens, header, language switch, size check |
 
 [Building](docs/Building.md#the-tree) lists the modules below `shared/` and
 `protocols/`.

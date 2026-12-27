@@ -311,12 +311,12 @@ TEST_CASE(an_off_on_the_node_asks_the_off_of_the_connects_port)
     static esc_prog_feed_t ef;
     static const esc_prog_connect_t k_esc = {
         2u, { LINK_ESC_SWITCHED, 7400u, 1000u, 3000u, 1000u } };
-    ef.rd.phase = ESC_LINK_READY;
+    ef.rd.phase = PAGE_REQ_READY;
     ef.rd.known = true;
     esc_prog_init(e);
     esc_prog_feed(e, &ef);
     CHECK_EQ(off_on_node(), 0u);
-    CHECK_EQ(esc_prog_connect(e, &k_esc), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(e, &k_esc), PROG_MSG_NONE);
     CHECK_EQ(off_on_node(), 1u << 1);
     esc_prog_init(e);
 
@@ -324,12 +324,12 @@ TEST_CASE(an_off_on_the_node_asks_the_off_of_the_connects_port)
     static yge_prog_feed_t yf;
     static const yge_prog_connect_t k_yge = {
         0u, { LINK_YGE_SWITCHED, 7400u, 1000u, 3000u } };
-    yf.rd.phase = YGE_LINK_READY;
+    yf.rd.phase = PAGE_REQ_READY;
     yf.rd.known = true;
     yge_prog_init(y);
     yge_prog_feed(y, &yf);
     CHECK_EQ(off_on_node(), 0u);
-    CHECK_EQ(yge_prog_connect(y, &k_yge), YGE_PROG_MSG_NONE);
+    CHECK_EQ(yge_prog_connect(y, &k_yge), PROG_MSG_NONE);
     CHECK_EQ(off_on_node(), 1u << 6);
     yge_prog_init(y);
     esc_wire_node_pick(false, 0u);

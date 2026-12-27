@@ -77,7 +77,7 @@ stays on the part.
 | `e2e/nodes.spec.ts` | Playwright test of the power node and the angle node: the variant "INA228 read by", the 3 boards of the power node, the 1 board of the angle node, their rows to buy, the link tokens, the stored state and the help bubble of the function. |
 | `e2e/export.spec.ts` | Playwright test of the PDF export against `vite preview`. |
 | `e2e/diagram.spec.ts` | Playwright test of the wiring picture. Writes screenshots of 3 setups to `test-results/diagram-shots/`. |
-| `tools/size.ts` | Size check of the build. |
+| `tools/size.ts` | Size check of the build: the budgets of this page; the check is `web/shared/size.ts`. |
 | `tools/panel-words.ts` | Build step: puts the words of `core/panel_words.ts` into the texts that quote them. |
 | `tools/shots.ts` | Screenshots of the build. |
 | `tools/pdf-samples.ts` | 2 sample files of the PDF export. |
@@ -190,22 +190,26 @@ exactly when wire 19 does.
 
 ## Stored state
 
-The page keeps 1 entry in `localStorage`, under the key
+The page keeps 2 entries in `localStorage`. The selection is under the key
 `rcbench.configurator`:
 
 ```json
-{"v":1,"lang":"de","setup":"v=1&f=servo,esc&o=osoyoo"}
+{"v":1,"setup":"v=1&f=servo,esc&o=osoyoo"}
 ```
 
 | Field | Meaning |
 |---|---|
 | `v` | Format version, `1`. An entry with another value is not read. |
-| `lang` | `en` or `de`: the language the visitor picked with the language buttons. `null` before the first pick. |
 | `setup` | The selection in the format of the URL hash, without the key `l`: ids, option tokens, row tokens and the tokens of the motor simulator, no text of a language. `null` before the first change. |
 
+The language is under the key `rcbench.lang`: the text `en` or `de`. The
+flasher, the log viewer and the inlay creator read and write the same key, so
+a pick on one page holds on the others
+([`web/shared/README.md`](../web/shared/README.md)).
+
 The page writes `setup` on every change of the selection: a tick, a variant,
-a "have it" tick, a value of the motor simulator, the removal of a part, "Start over". It writes `lang` on a click on a
-language button. It writes nothing when it opens, so a link that is opened
+a "have it" tick, a value of the motor simulator, the removal of a part, "Start over". It writes `rcbench.lang` on a
+click on a language button. It writes nothing when it opens, so a link that is opened
 and not changed leaves the stored setup as it is.
 
 Precedence when the page opens and when the hash changes:
@@ -213,15 +217,15 @@ Precedence when the page opens and when the hash changes:
 | State | Source, first match |
 |---|---|
 | Setup | A hash with a key other than `l`; the stored `setup`; the base setup. |
-| Language | The key `l` of the hash; the stored `lang`; the browser language. |
+| Language | The key `l` of the hash; the stored `rcbench.lang`; the browser language. |
 
 A setup that comes from the store is written into the hash, so the link to
 copy and the PDF name it. The key `l` of the hash still compares with the
 browser language, not with the stored one.
 
 The entry is checked on every read. An entry of more than 4096 characters, no
-JSON object, another `v`: the page reads none and shows the base setup in the
-browser language. A `lang` other than `en` and `de` reads as `null`. A `setup`
+JSON object, another `v`: the page reads none and shows the base setup. A `rcbench.lang` other than `en` and `de`
+reads as no choice, and the page shows the browser language. A `setup`
 of more than 2000 characters or of another hash version reads as `null`. An
 id the catalogue does not know is left out of a stored setup without a
 notice. A browser that blocks `localStorage` or refuses a write leaves the

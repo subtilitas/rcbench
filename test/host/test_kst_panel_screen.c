@@ -747,7 +747,7 @@ TEST_CASE(a_wire_hold_locks_arm_and_drops_the_ask)
     esc_prog_gate_init(&gate);
     esc_wire_panel_gate(&gate);
     memset(&f, 0, sizeof(f));
-    f.rd.phase = ESC_LINK_READY;
+    f.rd.phase = PAGE_REQ_READY;
     f.rd.known = true;
     f.rd.held = true;
     esc_wire_panel_feed(&f);

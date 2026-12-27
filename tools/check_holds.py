@@ -26,6 +26,11 @@ name: one element drawn and stepped passes for all of them.
 ui_widgets.c, which defines the calls, is not checked.  A hold drawn by
 another module is an entry in EXCEPTIONS below, with the reason.
 
+The two ESC sessions share a frame that has the hold (esc_frame.c), so a
+session names its frame, `&ygp_s.t`, and not the hold.  Each frame begun by a
+call in FRAMES below owes a draw and a step of that same frame in the files of
+the session's own module: the frame's own functions do not count for it.
+
 A hold that switches an output on, arms or starts a run is drawn by
 ui_action_hold(), which gives it the fill and the fade of docs/Screens.md,
 "Button colours".  A call that gives a hold its own fill, ui_hold_button()
@@ -33,7 +38,8 @@ or ui_hold_button_fill(), needs an entry in OWN_FILL below with what the
 hold does instead.  The entry names the file, the function and the hold, and
 counts the calls, so a second hold in a listed file fails.  Where the
 function draws what its caller hands it, a label or a hold, the entry names
-its callers too: a CONNECT handed to the question page's draw fails.
+its callers too, each with its file: a CONNECT handed to the question page's
+draw fails, and so does the draw of a page in another module.
 ui_hold_ghost() draws the flash of a button that has gone, over whatever
 fill the button had: each call needs an entry in GHOSTS, or a plain button
 with a ghost over it would pass for a hold.  An entry the source does not
@@ -75,6 +81,26 @@ EXCEPTIONS = {
 
 BEGINS = ("ui_hold_begin", "servo_run_press")
 
+
+class Frame(NamedTuple):
+    """The calls of a frame that has the hold of several screens.
+
+    Attributes:
+        draws: The calls that draw the hold's button; none that draws a flash
+            over a button that has gone.
+        step: The call that steps it.
+    """
+
+    draws: tuple[str, ...]
+    step: str
+
+
+#: The call that begins the hold of the frame it is handed: its other calls.
+FRAMES = {
+    "ef_hold_begin": Frame(("ef_action_hold", "ef_question_hold"), "ef_tick"),
+}
+
+
 class Own(NamedTuple):
     """What a hold with a fill of its own does.
 
@@ -82,7 +108,8 @@ class Own(NamedTuple):
         why: What it does in place of switching on, arming or starting.
         calls: The calls that draw it, in that function.
         callers: The functions that call a function drawing what it is
-            handed; None for one that draws its own hold and label.
+            handed, as `file:function`; None for one that draws its own
+            hold and label.
     """
 
     why: str
@@ -97,10 +124,11 @@ OWN_FILL = {
     ("busfault_screen.c", "render", "hold"): Own(
         "acknowledges a bus fault or goes back to the live bench, SAFE; "
         "from the danger's red to green"),
-    ("esc_wire_draw.c", "hold_btn", "hold"): Own(
-        "a question's page: write, read, leave, release, delete, "
-        "restore",
-        callers=("draw_page",)),
+    ("esc_frame_draw.c", "ef_question_hold", "hold"): Own(
+        "a question's page of the two ESC sessions: write, read, leave, "
+        "release, delete, restore",
+        callers=("esc_wire_draw.c:draw_page",
+                 "yge_panel_draw.c:draw_page")),
     ("iomcu_screen.c", "draw_install", "hold"): Own(
         "installs an image"),
     ("iomcu_screen.c", "draw_controls", "hold"): Own(
@@ -109,7 +137,9 @@ OWN_FILL = {
         "clears the pin assignments"),
     ("plane_fine_draw.c", "hold_button", "h"): Own(
         "the way back to the old center",
-        callers=("draw_check", "draw_linkage", "pf_draw",)),
+        callers=("plane_fine_draw.c:draw_check",
+                 "plane_fine_draw.c:draw_linkage",
+                 "plane_fine_draw.c:pf_draw")),
     ("plane_pop.c", "draw_question", "hold"): Own(
         "OVERWRITE or DELETE of a plane's file"),
     ("sbk_draw.c", "draw_side", "hold"): Own(
@@ -133,7 +163,7 @@ OWN_FILL = {
     ("ui_setlist_hold.c", "hold_button", "hold"): Own(
         "a row's calibration, pairing or forget; an ARM row goes "
         "through the action",
-        callers=("sl_hold_draw",)),
+        callers=("ui_setlist_hold.c:sl_hold_draw",)),
     ("upd_c6.c", "upd_c6_render", "p.hold"): Own(
         "installs an image"),
     ("upd_dev.c", "upd_dev_render_page", "p.hold"): Own(
@@ -142,7 +172,8 @@ OWN_FILL = {
         "fetches the printer files"),
     ("upd_screen.c", "upd_hold_fill", "h"): Own(
         "installs an image",
-        callers=("r_render", "render_coproc",)),
+        callers=("upd_remind.c:r_render",
+                 "upd_single.c:render_coproc")),
     ("upd_wiz_view.c", "controls_render", "hold"): Own(
         "installs an image"),
     ("update_screen.c", "u_render", "hold"): Own(
@@ -151,9 +182,6 @@ OWN_FILL = {
         "installs an upload or allows browser writes"),
     ("wl_search_draw.c", "draw_card", "unbind"): Own(
         "forgets a device"),
-    ("yge_panel_draw.c", "hold_btn", "hold"): Own(
-        "a question's page: read, leave, release",
-        callers=("draw_page",)),
 }
 
 #: Flashes drawn over a button that has gone as its hold fired, by (file,
@@ -163,7 +191,7 @@ GHOSTS = {
         "RUN, as the warning goes",
     ("esc_stick_draw.c", "esc_stick_panel_render", "st.done"):
         "DONE, as its prompt goes",
-    ("esc_wire_draw.c", "ewp_render", "hold"):
+    ("esc_frame_draw.c", "ef_draw_end", "hold"):
         "CONNECT or a question's hold, as its page goes",
     ("iomcu_screen.c", "render", "hold"):
         "an install, as its page goes",
@@ -181,8 +209,6 @@ GHOSTS = {
         "OVERWRITE, as the question goes",
     ("upd_wiz_view.c", "controls_render", "hold"):
         "an install, as its step goes",
-    ("yge_panel_draw.c", "ygp_render", "hold"):
-        "CONNECT or a question's hold, as its page goes",
 }
 
 #: What a hold is made of, in ui_widgets.c alone.
@@ -333,6 +359,35 @@ def module(name: str) -> str:
     return name.removesuffix(".c").split("_", 1)[0]
 
 
+def check_frames(sources: dict[str, str]) -> list[str]:
+    """Returns one line per frame begun without its session's draw or step.
+
+    Args:
+        sources: File name to source without comments.
+
+    Returns:
+        The problems, empty when each session draws and steps its frame.
+    """
+    problems = []
+    for name, text in sources.items():
+        mates = [t for n, t in sources.items() if module(n) == module(name)]
+        for begin, frame in FRAMES.items():
+            for args in calls(text, begin):
+                of = split_args(args)[0]
+                if re.match(r"\w+_t\s*\*", of):
+                    continue        # the function itself, not a call
+                handed_to = {d for d in (*frame.draws, frame.step)
+                             for t in mates for a in calls(t, d)
+                             if of in split_args(a)}
+                if not handed_to.intersection(frame.draws):
+                    problems.append(f"{name}: the hold of {of} is drawn by "
+                                    f"none of {', '.join(frame.draws)}")
+                if frame.step not in handed_to:
+                    problems.append(f"{name}: the hold of {of} is not "
+                                    f"stepped by {frame.step}")
+    return problems
+
+
 def check(ui: pathlib.Path = UI) -> list[str]:
     """Returns one line per hold that lacks its draw or its step.
 
@@ -371,7 +426,7 @@ def check(ui: pathlib.Path = UI) -> list[str]:
             if not stepped:
                 problems.append(f"{name}: {hold.strip()} is not stepped by "
                                 f"{STEP}")
-    return problems
+    return problems + check_frames(sources)
 
 
 def split_args(args: str) -> list[str]:
@@ -461,7 +516,10 @@ def tally(ui: pathlib.Path, names: dict[str, int]) -> dict[tuple, list]:
 
 
 def callers_of(ui: pathlib.Path, file: str, name: str) -> tuple[str, ...]:
-    """Returns the functions of @p file's module that call @p name.
+    """Returns the functions that call @p name, each with its file.
+
+    A static function is looked for in its file's module, any other in every
+    file.
 
     Args:
         ui: The directory of the screens' sources.
@@ -469,13 +527,15 @@ def callers_of(ui: pathlib.Path, file: str, name: str) -> tuple[str, ...]:
         name: The function.
 
     Returns:
-        Their names, sorted, each once.
+        `file:function`, sorted, each once.
     """
     found = set()
+    own = strip_comments(next(ui.rglob(file)).read_text(encoding="utf-8"))
+    static = re.search(rf"\bstatic\b[^;{{}}]*\b{name}\s*\(", own) is not None
     for p in ui.rglob("*.c"):
-        if module(p.name) == module(file):
+        if not static or module(p.name) == module(file):
             text = strip_comments(p.read_text(encoding="utf-8"))
-            found |= {fn for fn, _, body in functions(text)
+            found |= {f"{p.name}:{fn}" for fn, _, body in functions(text)
                       if calls(body, name)}
     return tuple(sorted(found))
 

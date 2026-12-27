@@ -12,15 +12,13 @@
 #include "log_cadence.h"
 #include "log_event.h"
 #include "outputs.h"
-#include "panel_ang.h"
 #include "panel_arm.h"
-#include "panel_bal.h"
+#include "panel_blec.h"
 #include "panel_band.h"
 #include "panel_bench.h"
 #include "panel_ble_sec.h"
 #include "panel_cmd.h"
 #include "panel_dial.h"
-#include "panel_imu.h"
 #include "panel_link.h"
 #include "panel_log.h"
 #include "panel_log_run.h"
@@ -59,11 +57,9 @@ void control_alert_withdraw(uint32_t gen) { (void)gen; }
 void log_event_here(log_ev_kind_t kind, log_site_t site) { (void)kind; (void)site; }
 void log_follow_runs(void) { }
 void log_post(log_row_t *row) { (void)row; }
-void panel_ang_set_live(bool live) { (void)live; }
-void panel_bal_set_live(bool live) { (void)live; }
+void panel_blec_set_live(bool live) { (void)live; }
 void panel_band_supply_step(void) { }
 void panel_dial_set_live(bool live) { (void)live; }
-void panel_imu_set_live(bool live) { (void)live; }
 void panel_pair_seq(uint32_t stop_seq, uint32_t lost) { (void)stop_seq; (void)lost; }
 void panel_pnode_set_live(bool live, bool bench_run) { (void)live; (void)bench_run; }
 void panel_prog_holds(prog_hold_t held[PROG_HOLD_COUNT]) { (void)held; }

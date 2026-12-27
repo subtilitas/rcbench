@@ -34,53 +34,34 @@ static esc_prog_feed_t g_f;
 static uint32_t g_answer_id;
 static uint8_t g_answer;
 static uint32_t g_outcomes;
-static esc_link_outcome_t g_out;
+static page_req_outcome_t g_out;
 
 static void carry_out(const esc_prog_cmd_t *c)
 {
-    esc_link_start_t a = ESC_LINK_START_ARG;
+    page_req_start_t a;
 
-    if (!esc_prog_gate_claim(&g_gate, c->id)) {
+    if (!prog_gate_claim(&g_gate, c->h.id)) {
         return;
     }
-    if (esc_prog_cmd_late(c, 0u, sup.offs)) {
-        g_answer = (uint8_t)ESC_LINK_START_ERROR;
-        g_answer_id = c->id;
+    if (prog_cmd_late(&c->h, 0u, sup.offs)) {
+        g_answer = (uint8_t)PAGE_REQ_START_ERROR;
+        g_answer_id = c->h.id;
         return;
     }
-    switch (c->kind) {
-    case ESC_PROG_CMD_OPEN:
-        a = esc_link_open(&g_l, c->target, c->id);
-        break;
-    case ESC_PROG_CMD_ENTER:
-        a = esc_link_enter(&g_l, &c->power, c->id);
-        break;
-    case ESC_PROG_CMD_READ:
-        a = esc_link_read(&g_l, c->id);
-        break;
-    case ESC_PROG_CMD_LEAVE:
-        a = esc_link_leave(&g_l, c->id);
-        break;
-    case ESC_PROG_CMD_CLEAR:
-        a = esc_link_clear(&g_l, c->id);
-        break;
-    case ESC_PROG_CMD_CLOSE:
-        a = esc_link_close(&g_l, c->id);
-        break;
-    default:
-        esc_link_abort(&g_l);
+    a = esc_prog_cmd_send(c, &g_l);
+    if (c->h.kind == (uint8_t)PROG_CMD_ABORT) {
         return;
     }
     g_answer = (uint8_t)a;
-    g_answer_id = c->id;
+    g_answer_id = c->h.id;
 }
 
 /* The feed as the control task publishes it. */
 static void feed_now(void)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
-    if (esc_link_outcome(&g_l, &o)) {
+    if (page_req_outcome(&g_l.req, &o)) {
         g_out = o;
         ++g_outcomes;
     }
@@ -141,7 +122,7 @@ static void cyc_ms(uint32_t n)
                 carry_out(&c);
             }
             if (sup_off_seen()) {
-                esc_link_error(&g_l);
+                page_req_error(&g_l.req);
             }
             (void)esc_link_service(&g_l, now_ms(), link_xchg, NULL);
             feed_now();
@@ -168,7 +149,7 @@ static void connect_from(supply_by_t by, uint32_t read_at, uint32_t sample_at)
     sup_start(now_ms(), by, 7400u, 1000u, read_at, sample_at);
     supply_page_port_view(&sup.pg, &g.v);
     feed_now();
-    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+    CHECK_EQ(esc_prog_connect(&g_m, &k_conn), PROG_MSG_NONE);
 }
 
 /* LEAVE until the port is free, 20s at most. */
@@ -176,7 +157,7 @@ static void leave_now(void)
 {
     for (unsigned i = 0u; i < 400u
                           && esc_port_state(&g_p) != LINK_ESC_FREE; ++i) {
-        if (!esc_prog_busy(&g_m)) {
+        if (!prog_slot_busy(&g_m.s)) {
             (void)esc_prog_leave(&g_m);
         }
         cyc_ms(50u);
@@ -224,7 +205,7 @@ static unsigned cuts_from(supply_by_t by, bool left)
             if (left) {
                 supply_screen_left(SUPPLY_BY_STICK);
             }
-            read = esc_prog_message(&g_m, NULL) == ESC_PROG_MSG_READ_DONE;
+            read = prog_slot_message(&g_m.s, NULL) == PROG_MSG_READ_DONE;
             if (!read) {
                 esc_prog_abort(&g_m);
                 cyc_ms(20u);
@@ -262,11 +243,11 @@ static sup_off_tally_t off_during(supply_by_t by)
         for (uint32_t at = 1u + r * 7u; !read; at += at < 100u ? 7u : 173u) {
             connect_from(by, r * 5u, (r % 5u) * 10u);
             cyc_ms(at);
-            read = esc_prog_message(&g_m, NULL) == ESC_PROG_MSG_READ_DONE;
+            read = prog_slot_message(&g_m.s, NULL) == PROG_MSG_READ_DONE;
             sup_person_off(&t, cyc_ms);
             /* One in the ms the read ended in is the session's. */
-            if (!read && !g_m.was_read && esc_prog_message(&g_m, NULL)
-                             != ESC_PROG_MSG_OFF_ASKED) {
+            if (!read && !g_m.s.was_read && prog_slot_message(&g_m.s, NULL)
+                             != PROG_MSG_OFF_ASKED) {
                 ++t.unsaid;
             }
             CHECK(at < 60000u);

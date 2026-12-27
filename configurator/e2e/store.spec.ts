@@ -1,6 +1,7 @@
 // The state the browser keeps between visits, against the built page under
-// `vite preview`: the selection and the language come back on a reload and
-// on a visit without a hash, a change of language keeps the setup, a link
+// `vite preview`: the selection comes back on a reload and on a visit without
+// a hash, the language comes back with it (it is kept under the key all web
+// apps share, `rcbench.lang`), a change of language keeps the setup, a link
 // wins over the stored state, and a store that is blocked, full or holds
 // another shape leaves the page at work.
 
@@ -11,6 +12,7 @@ import type { Lang, Selection } from '../contract.ts';
 import { CATALOGUE, removalEffect } from '../src/core.ts';
 import { formatHash } from '../src/hash.ts';
 import { t } from '../src/i18n.ts';
+import { LANG_KEY } from '../../web/shared/lang.ts';
 import { STORE_KEY, STORE_VERSION } from '../src/store.ts';
 import { SEL, expectSetup, hashOf, openHash, readSetup, selectionOf, stateOf } from './lib/setup.ts';
 import { expectQuiet, watchPage } from './lib/watch.ts';
@@ -28,6 +30,11 @@ async function stored(page: Page): Promise<unknown> {
     const raw = localStorage.getItem(key);
     return raw === null ? null : JSON.parse(raw) as unknown;
   }, STORE_KEY);
+}
+
+/** The language the browser holds under the key all web apps share, or null. */
+async function chosen(page: Page): Promise<string | null> {
+  return page.evaluate((key) => localStorage.getItem(key), LANG_KEY);
 }
 
 /** Puts a raw value under the key of the page. The page is on its origin. */
@@ -59,7 +66,7 @@ for (const lang of ['en', 'de'] as Lang[]) {
       await build(page);
       const built = await expectSetup(page, BUILT);
       expect(built.hash).toBe(hashOf(BUILT));
-      expect(await stored(page)).toEqual({ v: STORE_VERSION, lang: null, setup: setupOf(BUILT) });
+      expect(await stored(page)).toEqual({ v: STORE_VERSION, setup: setupOf(BUILT) });
 
       await page.reload();
       await page.locator(SEL.picture).waitFor();
@@ -92,7 +99,8 @@ for (const lang of ['en', 'de'] as Lang[]) {
         expect(switched.notices).toEqual([]);
         expect(switched.hash).toBe(hashOf(BUILT, other(lang)));
         // The stored selection is the same text in both languages.
-        expect(await stored(page)).toEqual({ v: STORE_VERSION, lang: other(lang), setup: setupOf(BUILT) });
+        expect(await stored(page)).toEqual({ v: STORE_VERSION, setup: setupOf(BUILT) });
+        expect(await chosen(page)).toBe(other(lang));
 
         // The other language holds over a reload and a visit without a hash.
         await page.reload();
@@ -104,7 +112,8 @@ for (const lang of ['en', 'de'] as Lang[]) {
         await page.locator(SEL.lang(lang)).click();
         await expect(page.locator('html')).toHaveAttribute('lang', lang);
         expect(await expectSetup(page, BUILT)).toEqual(built);
-        expect(await stored(page)).toEqual({ v: STORE_VERSION, lang, setup: setupOf(BUILT) });
+        expect(await stored(page)).toEqual({ v: STORE_VERSION, setup: setupOf(BUILT) });
+        expect(await chosen(page)).toBe(lang);
         await page.reload();
         await page.locator(SEL.picture).waitFor();
         expect(await expectSetup(page, BUILT)).toEqual(built);
@@ -133,7 +142,7 @@ for (const lang of ['en', 'de'] as Lang[]) {
       const linked = selectionOf({ functions: ['angle'], options: { escPower: 'pd' } });
       await visit(page);
       await build(page);
-      const kept = { v: STORE_VERSION, lang: null, setup: setupOf(BUILT) };
+      const kept = { v: STORE_VERSION, setup: setupOf(BUILT) };
 
       await openHash(page, hashOf(linked));
       expect((await expectSetup(page, linked)).hash).toBe(hashOf(linked));
@@ -171,13 +180,14 @@ for (const lang of ['en', 'de'] as Lang[]) {
       const shown = await expectSetup(page, BUILT);
       expect(shown.lang).toBe(other(lang));
       expect(shown.hash).toBe(hashOf(BUILT, other(lang)));
-      expect(await stored(page)).toEqual({ v: STORE_VERSION, lang: null, setup: setupOf(BUILT) });
+      expect(await stored(page)).toEqual({ v: STORE_VERSION, setup: setupOf(BUILT) });
     });
 
     test('a link without a language opens in the stored language and keeps its address', async ({ page }) => {
       await visit(page);
       await page.locator(SEL.lang(other(lang))).click();
-      expect(await stored(page)).toEqual({ v: STORE_VERSION, lang: other(lang), setup: null });
+      expect(await stored(page)).toBeNull();
+      expect(await chosen(page)).toBe(other(lang));
       const link = '#v=1&f=servo,warp';
       await openHash(page, link);
       const shown = await expectSetup(page, selectionOf({ functions: ['servo'] }));
@@ -201,7 +211,7 @@ for (const lang of ['en', 'de'] as Lang[]) {
 
       await page.locator(SEL.reset).click();
       await expectSetup(page, BASE);
-      expect(await stored(page)).toEqual({ v: STORE_VERSION, lang: null, setup: setupOf(BASE) });
+      expect(await stored(page)).toEqual({ v: STORE_VERSION, setup: setupOf(BASE) });
       await visit(page);
       const base = await expectSetup(page, BASE);
       // The base setup is the page without a hash.
@@ -228,7 +238,7 @@ for (const lang of ['en', 'de'] as Lang[]) {
         // The page works on: a tick is stored in the shape of this version.
         await page.locator(SEL.fn('servo')).check();
         await expectSetup(page, selectionOf({ functions: ['servo'] }));
-        expect(await stored(page)).toEqual({ v: STORE_VERSION, lang: null, setup: setupOf(selectionOf({ functions: ['servo'] })) });
+        expect(await stored(page)).toEqual({ v: STORE_VERSION, setup: setupOf(selectionOf({ functions: ['servo'] })) });
       }
       expectQuiet(seen);
     });
@@ -244,6 +254,8 @@ for (const lang of ['en', 'de'] as Lang[]) {
       const want = selectionOf({ functions: ['servo', 'supply'], owned: ['ina228'], options: { connection: 'osoyoo' } });
       const shown = await expectSetup(page, want);
       expect({ lang: shown.lang, hash: shown.hash, notices: shown.notices }).toEqual({ lang: other(lang), hash: hashOf(want, other(lang)), notices: [{ kind: 'note', text: t(other(lang), 'badId', { x: 'notoken' }) }] });
+      // The language of the earlier store is taken over under the shared key.
+      expect(await chosen(page)).toBe(other(lang));
 
       // No id of the catalogue at all: the base setup, in the stored language.
       await put(page, JSON.stringify({ v: 1, lang: other(lang), setup: 'v=1&f=gone&p=nopart' }));
