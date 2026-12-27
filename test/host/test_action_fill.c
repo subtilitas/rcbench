@@ -6,8 +6,8 @@
  * Available is the OK green, active the danger red, waiting the warning
  * amber, refused ui_button_off_fill(): four fills, all different, the same
  * tokens in the dark theme and the light one.  A label on each reads: the
- * ink ui_is_light() picks on a live fill, the faint label on the refused
- * one.
+ * ink ui_fill_ink() picks on a live fill, the same at every BRIGHTNESS, the
+ * faint label on the refused one.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -127,11 +127,50 @@ TEST_CASE(a_tap_on_a_refused_button_puts_its_reason_in_the_band)
     CHECK(!ui_router_alert_is_notice());
 }
 
+/** @brief The three channels of @p c added, 0 to 125. */
+static int channels(gfx_color_t c)
+{
+    return (c >> 11) + ((c >> 5) & 0x3F) + (c & 0x1F);
+}
+
+/* BRIGHTNESS dims the palette: the ink on a fill is the one of 100% at every
+ * step, and a finger moves the fill the same way. */
+TEST_CASE(a_dimmed_panel_keeps_the_ink_of_each_fill)
+{
+    static const struct {
+        ui_color_id_t fill;
+        bool dark, light;       /* the ink is TEXT_ON_FILL */
+    } k[] = {
+        { UI_C_PANEL, false, false },   { UI_C_PANEL_HI, false, false },
+        { UI_C_ACCENT, true, true },    { UI_C_OK, true, true },
+        { UI_C_WARN_FILL, true, false }, { UI_C_DANGER_FILL, true, true },
+    };
+    for (int t = 0; t < 2; ++t) {
+        ui_theme_set(t == 0 ? UI_THEME_DARK : UI_THEME_LIGHT);
+        for (int b = 20; b <= 100; b += 5) {
+            ui_theme_set_brightness(b);
+            for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+                const gfx_color_t f = ui_theme_color(k[i].fill);
+                const gfx_color_t want = (t == 0 ? k[i].dark : k[i].light)
+                                             ? UI_TEXT_ON_FILL : UI_TEXT;
+                CHECK_EQ(ui_fill_ink(f), want);
+                /* A finger lightens it in the dark theme, darkens it in the
+                 * light one. */
+                const int up = channels(ui_press_fill(f)) - channels(f);
+                CHECK(t == 0 ? up > 0 : up <= 0);
+            }
+        }
+    }
+    ui_theme_set_brightness(100);
+    ui_theme_set(UI_THEME_DARK);
+}
+
 int main(void)
 {
     RUN(each_state_has_its_token_in_both_themes);
     RUN(the_four_states_differ_and_none_is_a_neutral_or_the_accent);
     RUN(a_label_reads_on_each_state_and_the_refused_one_is_faint);
     RUN(a_tap_on_a_refused_button_puts_its_reason_in_the_band);
+    RUN(a_dimmed_panel_keeps_the_ink_of_each_fill);
     return test_summary("action_fill");
 }

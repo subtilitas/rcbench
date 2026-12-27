@@ -54,25 +54,34 @@ void ui_panel(gfx_canvas_t *c, gfx_rect_t r, const char *title,
     ui_panel_header(c, r, title, accent);
 }
 
-/*
- * Relative luminance of the 5-6-5 channels (sRGB, the eye's curve taken as a
- * square), against 0.18, where black and white text have the same contrast.
+/**
+ * @brief Relative luminance of the 5-6-5 channels: sRGB, the eye's curve
+ *        taken as a square.
+ * @param c the colour
+ * @return 0 to 1,000 times 255 times 255
  */
-bool ui_is_light(gfx_color_t c)
+static uint32_t luminance(gfx_color_t c)
 {
     const unsigned r = ((c >> 11) & 0x1Fu) * 255u / 31u;
     const unsigned g = ((c >> 5) & 0x3Fu) * 255u / 63u;
     const unsigned b = (c & 0x1Fu) * 255u / 31u;
-    const unsigned lum = (213u * r * r + 715u * g * g + 72u * b * b) / 65025u;
-    return lum >= 180u;
+    return 213u * r * r + 715u * g * g + 72u * b * b;
 }
+
+/* 0.18 is where black and white text have the same contrast. */
+bool ui_is_light(gfx_color_t c) { return luminance(c) / 65025u >= 180u; }
 
 gfx_color_t ui_fill_ink(gfx_color_t fill)
 {
     /* The page's own ink is the light one in the dark theme and the dark one
-     * in the light theme; UI_TEXT_ON_FILL is the other. */
-    return ui_is_light(fill) == ui_is_light(UI_TEXT) ? UI_TEXT_ON_FILL
-                                                     : UI_TEXT;
+     * in the light theme; UI_TEXT_ON_FILL is the other.  The farther one in
+     * contrast, (a + k) / (b + k): the fill against the middle of both.  k
+     * is a twentieth of the brighter ink, so BRIGHTNESS, which scales all
+     * three, changes no answer. */
+    const uint64_t t = luminance(UI_TEXT), o = luminance(UI_TEXT_ON_FILL);
+    const uint64_t k = (t > o ? t : o) / 20u, f = luminance(fill) + k;
+    const bool bright = f * f > (t + k) * (o + k);
+    return bright == (t > o) ? UI_TEXT_ON_FILL : UI_TEXT;
 }
 
 gfx_color_t ui_fill_of(gfx_color_t col)
@@ -97,8 +106,10 @@ int ui_text_on(gfx_canvas_t *c, int x, int y, const char *text,
 
 gfx_color_t ui_press_fill(gfx_color_t fill)
 {
-    return ui_is_light(UI_TEXT) ? gfx_lerp(fill, GFX_WHITE, 110)
-                                : gfx_lerp(fill, GFX_BLACK, 60);
+    /* The dark theme's text is the brighter of its two inks. */
+    return luminance(UI_TEXT) > luminance(UI_TEXT_ON_FILL)
+               ? gfx_lerp(fill, GFX_WHITE, 110)
+               : gfx_lerp(fill, GFX_BLACK, 60);
 }
 
 bool ui_text_fits(const gfx_font_t *f, const char *s, int w, int h, int pad)
