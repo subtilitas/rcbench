@@ -35,7 +35,7 @@
 #include "servo_rig.h"
 
 /** @brief The stall note a Stall threshold of 2.00A at a limit of 2.00A gives. */
-#define STALL_NOTE_SHIPPED \
+#define STALL_NOTE_AT_LIMIT \
     "Stall threshold 2.00A must be below current limit 2.00A"
 
 /** @brief A fresh bench on TEST with its SETTINGS list open (the bench is
@@ -87,7 +87,8 @@ static const char *locked_why(setting_id_t id)
 
 /* Four headings: the first three carry a line, LENGTH AND TIMING none.  As
  * shipped the steps are 4.8V and 6.0V and the brown-out, the walk starts at
- * 5.00V and the stall note is the shipped 2.00A at 2.00A. */
+ * 5.00V and the stall line is empty: the shipped 1.50A is under the 2.00A
+ * limit.  At 2.00A it carries the note. */
 TEST_CASE(the_headings_carry_a_live_line_each)
 {
     list_fresh();
@@ -97,8 +98,13 @@ TEST_CASE(the_headings_carry_a_live_line_each)
     CHECK_STR_EQ(line, "4.8V, 6.0V, BROWN-OUT");
     CHECK(!heading_line(TL_H_BO, line, sizeof(line)));
     CHECK(strstr(line, "From 5.00V down in 0.20V steps to 3.30V") == line);
+    CHECK_NEAR(settings_get(SET_SERVO_STALL_A), 1.5f, 1e-6f);
+    CHECK(!heading_line(TL_H_LIMITS, line, sizeof(line)));
+    CHECK_STR_EQ(line, "");
+    settings_set(SET_SERVO_STALL_A, 2.0f);
     CHECK(heading_line(TL_H_LIMITS, line, sizeof(line)));
-    CHECK_STR_EQ(line, STALL_NOTE_SHIPPED);
+    CHECK_STR_EQ(line, STALL_NOTE_AT_LIMIT);
+    settings_set(SET_SERVO_STALL_A, 1.5f);
     CHECK(!heading_line(TL_H_LENGTH, line, sizeof(line)));
     CHECK_STR_EQ(line, "");
     /* The steps line follows its rows. */
@@ -205,21 +211,27 @@ TEST_CASE(the_hubs_test_tile_names_the_steps_test_takes)
     ui_text_set_language(UI_LANG_EN);
 }
 
-/* Stall threshold at 1.95A is under the 2.00A limit: the note and its colour go
- * and come back with the edit. */
+/* Stall threshold at 1.5A is under the 2.00A limit: it carries no note.  The
+ * steps of 0.05A up to the limit bring the note and its colour, a step down
+ * takes them away. */
 TEST_CASE(the_stall_line_goes_with_the_edit_that_answers_it)
 {
     list_fresh();
     char line[96];
-    CHECK(heading_line(TL_H_LIMITS, line, sizeof(line)));
-    CHECK_STR_EQ(line, STALL_NOTE_SHIPPED);
-    sl_step(TL_STALL, -1);
-    CHECK_NEAR(settings_get(SET_SERVO_STALL_A), 1.95f, 1e-4f);
     CHECK(!heading_line(TL_H_LIMITS, line, sizeof(line)));
     CHECK_STR_EQ(line, "");
+    for (int k = 0; k < 9; ++k) {
+        sl_step(TL_STALL, +1);
+    }
+    CHECK_NEAR(settings_get(SET_SERVO_STALL_A), 1.95f, 1e-4f);
+    CHECK(!heading_line(TL_H_LIMITS, line, sizeof(line)));
     sl_step(TL_STALL, +1);
+    CHECK_NEAR(settings_get(SET_SERVO_STALL_A), 2.0f, 1e-4f);
     CHECK(heading_line(TL_H_LIMITS, line, sizeof(line)));
-    CHECK_STR_EQ(line, STALL_NOTE_SHIPPED);
+    CHECK_STR_EQ(line, STALL_NOTE_AT_LIMIT);
+    sl_step(TL_STALL, -1);
+    CHECK(!heading_line(TL_H_LIMITS, line, sizeof(line)));
+    CHECK_STR_EQ(line, "");
 }
 
 /* 7.4V and 8.4V give "With HV SERVO on only" until HV SERVO is on, and
@@ -272,7 +284,7 @@ TEST_CASE(save_asks_for_the_write_and_discard_restores_the_list)
 {
     list_fresh();
     char line[96];
-    sl_step(TL_STALL, -1);                              /* 1.95A */
+    sl_step(TL_STALL, -1);                              /* 1.45A */
     CHECK(settings_dirty());
     CHECK(!settings_save_asked());
     const gfx_rect_t save = ui_setlist_strip_rect(2);
@@ -282,7 +294,7 @@ TEST_CASE(save_asks_for_the_write_and_discard_restores_the_list)
     CHECK(home_tag());
     CHECK(!servo_screen_list()->warn);
     CHECK(!servo_screen_list()->open);
-    CHECK_NEAR(settings_get(SET_SERVO_STALL_A), 1.95f, 1e-4f);
+    CHECK_NEAR(settings_get(SET_SERVO_STALL_A), 1.45f, 1e-4f);
     settings_cancel_save();
 
     /* A second change, left with DISCARD: all of it goes. */
@@ -298,6 +310,7 @@ TEST_CASE(save_asks_for_the_write_and_discard_restores_the_list)
     tap(d.x + d.w / 2, d.y + d.h / 2);
     CHECK(settings_get_bool(SET_SERVO_STEP_48));
     CHECK(settings_get_bool(SET_SERVO_BROWNOUT));
+    CHECK_NEAR(settings_get(SET_SERVO_STALL_A), 1.5f, 1e-4f);
     CHECK(!settings_save_asked());
     heading_line(TL_H_STEPS, line, sizeof(line));
     CHECK_STR_EQ(line, "4.8V, 6.0V, BROWN-OUT");

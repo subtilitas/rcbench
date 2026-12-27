@@ -559,7 +559,7 @@ static float limit_held(unsigned ma)
 }
 
 /* A servo binding at its high end against a supply whose current limit is
- * Stall threshold, both 2.00A as shipped: no reading is above Stall threshold, the
+ * Stall threshold, both 2.00A: no reading is above Stall threshold, the
  * supply reads constant current, and the run ends on that. */
 TEST_CASE(a_servo_held_at_the_current_limit_ends_the_run)
 {

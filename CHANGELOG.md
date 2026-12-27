@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- The AUTOMATIC TEST's Stall threshold is 1.50A as shipped, in place of 2.00A. At 2.00A it equalled the supply's start
+  current of 2.00A, so no reading could pass it and the AUTOMATIC TEST card carried the note `Stall threshold 2.00A must be
+  below current limit 2.00A`; it also lay above the INA3221's range of 1.638A on the 0.1Ω shunt. At 1.50A neither note
+  shows at the shipped values. A Stall threshold a person has stored stays as stored. LIMIT RUN and RUDDER AUTO keep
+  their own 1.0A.
 - A Bluetooth IMU stays bound when an IMU setting is changed at the moment of the bind. The setting came with the address
   from before the bind and could unbind the sensor.
 - The configurator, the web flasher, the log viewer and the inlay creator keep the chosen language in one key,
