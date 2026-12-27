@@ -511,7 +511,7 @@ void ready_render_rail(gfx_canvas_t *c)
     gfx_fill_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_PANEL));
     svs_feed_t f;
     svs_feed_now(&f);
-    char t[3][16], line[48];
+    char t[3][16];
     svs_feed_values(&f, t);
     gfx_text(c, RDY_X, y, f.name, SV_FONT_LABEL,
              ui_theme_color(UI_C_TEXT_DIM), 1);
@@ -519,10 +519,11 @@ void ready_render_rail(gfx_canvas_t *c)
         gfx_text(c, RDY_X + gfx_text_width(SV_FONT_LABEL, f.name, 1) + SV_CELL,
                  y, f.word, SV_FONT_LABEL, ui_theme_color(UI_C_WARN), 1);
     }
-    snprintf(line, sizeof(line), "%s  %s", t[0], t[1]);
-    gfx_text_in(c, (gfx_rect_t){ RDY_X, (int16_t)y, RDY_W, 20 }, line,
-                SV_FONT_LABEL, ui_theme_color(UI_C_TEXT), 1,
-                GFX_ALIGN_RIGHT);
+    /* The amperes at the right edge, the volts two cells before them. */
+    int x = RDY_X + RDY_W - gfx_text_width(SV_FONT_LABEL, t[1], 1);
+    gfx_text(c, x, y, t[1], SV_FONT_LABEL, ui_theme_color(UI_C_CURR), 1);
+    x -= gfx_text_width(SV_FONT_LABEL, t[0], 1) + 2 * SV_CELL;
+    gfx_text(c, x, y, t[0], SV_FONT_LABEL, ui_theme_color(UI_C_VOLT), 1);
 }
 
 void ready_render(gfx_canvas_t *c)

@@ -149,7 +149,7 @@ static void draw_strip(gfx_canvas_t *c)
         }
         snprintf(b, sizeof(b), TR(SVN_TOTAL),
                  srvn_win(v) ? srvn_fmt_a(total, t, sizeof(t)) : "--");
-        field(c, &x, b, UI_TEXT);
+        field(c, &x, b, UI_CURR);
         unsigned on = 0u;
         for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
             on += (v->f.port_on >> k) & 1u;

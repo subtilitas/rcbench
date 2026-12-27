@@ -588,7 +588,7 @@ void sn_draw_channel(gfx_canvas_t *c)
     figure(c, x0, y0 + 58, TR(SVN_H_CURRENT), hi ? srvn_fmt_a(ch->mean_ma, t, sizeof(t))
                                                  : k_none, UI_CURR);
     figure(c, x1, y0 + 58, TR(SVN_H_PEAK), hi ? srvn_fmt_a(v->w.peak_ma[k], t, sizeof(t))
-                                              : k_none, UI_TEXT);
+                                              : k_none, UI_CURR);
     figure(c, x0, y0 + 116, TR(SVN_CV_VOLT), hv ? srvn_fmt_v(ch->mean_mv, t, sizeof(t))
                                                 : k_none, UI_VOLT);
     figure(c, x1, y0 + 116, TR(SVN_L_CRIT), srvn_fmt_a(srvn_crit_ma(v, k), t, sizeof(t)),
