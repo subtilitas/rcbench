@@ -375,6 +375,10 @@ def bump(root: Path, version: str, back: bool, draw: bool) -> None:
         version: The new version.
         back: Take an older version.
         draw: Draw the screenshots as well.
+
+    Raises:
+        ReleaseError: The tree is at the version already, the version is older
+            and --back is not given, or the tree disagrees with itself.
     """
     new = key(version)
     was = tree_version(read(root, HEADER))
@@ -411,6 +415,13 @@ def image_facts(build: Path, version: str) -> tuple[int, int]:
     """Gives the bytes of the panel image in @p build and of its slot.
 
     ReleaseError when the image is not the whole release image of @p version.
+
+    Returns:
+        The size of the image in bytes and the size of the smaller of its
+        slots.
+
+    Raises:
+        ReleaseError: The image is not the whole release image of the version.
     """
     try:
         data = (build / image_slot.IMAGE).read_bytes()

@@ -123,6 +123,10 @@ def linked_pages() -> list[pathlib.Path]:
 
     A root page that does not exist is reported by check_translations rather
     than crashing the link walk.
+
+    Returns:
+        The paths, sorted, of the pages, the root pages that exist and the
+        hardware pages.
     """
     return pages() + [p for p in ROOT_PAGES if p.exists()] + hardware_pages()
 
@@ -149,6 +153,9 @@ def anchors(text: str) -> set[str]:
     "Files & update" is "files--update".  Close enough to GitHub's rule for
     the links this project actually writes.  A line `<a id="name"></a>` is
     an anchor as well.
+
+    Returns:
+        The ids, one for each heading and each `<a id>` line.
     """
     out = set(ANCHOR_ID_RE.findall(text))
     for heading in HEADING_RE.findall(text):
@@ -192,6 +199,9 @@ def help_images() -> set[pathlib.Path]:
     The help's own parser decides what is an image, so view syntax in a code
     span or in prose counts for nothing; tools/help_site.py --check holds that
     each one exists.
+
+    Returns:
+        The paths of the screenshots, relative to the repository.
     """
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     try:
@@ -672,6 +682,10 @@ def format_pattern(fmt: str) -> re.Pattern[str] | None:
     """A format as a pattern a quote of its output matches.
 
     None for a literal or a format with too few words of its own.
+
+    Returns:
+        The compiled pattern; None for a literal or a format with too few words
+        of its own.
     """
     pieces = CONVERSION.split(fmt.replace("%%", "\0"))
     if len(pieces) == 1:
@@ -694,6 +708,10 @@ def quoted_spans(page: pathlib.Path):
     (line, quote) for every backtick quote outside a code block, a quote
     wrapped over two lines joined with one space, and whether it follows
     "Konsole: ".
+
+    Yields:
+        The line number of each quote, the quote with its line breaks
+        collapsed, and whether it follows "Konsole: ".
     """
     text = re.sub(r"```.*?```", lambda m: "\n" * m.group().count("\n"),
                   read(page), flags=re.S)
@@ -772,6 +790,9 @@ def module_dirs() -> dict[str, pathlib.Path]:
 
     The three builds name a module by its last path element, so a name is in
     one root.  DATA_DIRS are no modules.
+
+    Returns:
+        The directory of each module, by its name.
     """
     found: dict[str, pathlib.Path] = {}
     for root in MODULE_ROOTS:
@@ -837,6 +858,9 @@ def panel_modules() -> set[str]:
     """The modules the panel compiles.
 
     main's REQUIRES, closed over each module's own REQUIRES.
+
+    Returns:
+        The names of the modules, REQUIRES followed to the end.
     """
     dirs = module_dirs()
     shared = set(dirs)
@@ -937,6 +961,9 @@ def render_ui_views() -> int:
     per cat pose with update().  The module is run to build them, so the
     count is the panel's: the views --fit takes from its two tables.
     Returns -1 when the module has no SCREENS table.
+
+    Returns:
+        The number of views; -1 when the tool has no SCREENS table.
     """
     import importlib.util
     tools = REPO / "tools"
@@ -1068,6 +1095,9 @@ def reason_faults() -> dict[str, bool]:
     """ESC_STICK_R_* suffix -> whether esc_stick_reason_is_fault() lights red.
 
     Read from the switch's case labels and their returns.
+
+    Returns:
+        Each suffix with True when the reason is a fault.
     """
     src = read(STICK_C)
     start = src.index("bool esc_stick_reason_is_fault(")
@@ -1167,6 +1197,9 @@ def own_folders(folder: str, names: list[str]) -> list[str]:
     Args:
         folder: The folder the walk is in.
         names: The folders in it.
+
+    Returns:
+        The names kept, sorted.
     """
     copy = REPO / C6_COPY
     return sorted(name for name in names if not name.startswith("build")
@@ -1179,6 +1212,10 @@ def defines() -> dict[str, str | None]:
 
     The defines are those under shared/, protocols/ and firmware/; None where
     two definitions disagree.
+
+    Returns:
+        The value text of each name; None for a name two definitions disagree
+        on.
     """
     import os
     found: dict[str, str | None] = {}
@@ -1210,6 +1247,9 @@ def constant(name: str, table: dict[str, str | None],
 
     A number, another constant, or arithmetic over both.  None when it is not
     one, or not known.
+
+    Returns:
+        The value; None when the name is not defined or its text is no number.
     """
     import ast
     text = table.get(name)
@@ -1262,6 +1302,9 @@ def doc_number(text: str, german: bool) -> float | None:
     15,600 and 0.020 in English, 15.600 and 0,020 in German.  A German
     number of 1 to 3 digits, then groups of 3 after dots, is grouped
     thousands: 1.500 is 1500.
+
+    Returns:
+        The number; None when the text is no number.
     """
     text = re.sub(r"[\s  ]", "", text)
     if german and re.fullmatch(r"[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?", text):
@@ -1563,6 +1606,10 @@ def doc_ceilings(text: str, header: str, german: bool):
 
     The modes a row names are in backticks; otherwise it says how many modes it
     speaks of and the suffix they share.
+
+    Returns:
+        One (modes named, count, suffix, ceiling, cell text) for each row; None
+        when the page has no table under `header`.
     """
     if header not in text:
         return None
@@ -1836,6 +1883,9 @@ def top_folders() -> list[str]:
 
     Folders whose name starts with a dot (.github) hold the repository's own
     settings and are left out.
+
+    Returns:
+        The folder names, sorted.
     """
     return sorted({p.split("/", 1)[0] for p in tracked(root=REPO) if "/" in p
                    and not p.startswith(".")})

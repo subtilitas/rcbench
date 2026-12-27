@@ -490,6 +490,9 @@ class StepLines:
 
         Returns:
             False for another key.
+
+        Raises:
+            Refused: E07, E08 or E28.
         """
         s = self.s
         if self.in_step:

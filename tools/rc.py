@@ -255,6 +255,9 @@ def bash() -> str:
 
     On Windows the first bash on the path can be the one of WSL, which sees
     another file system; the one of Git for Windows is meant.
+
+    Returns:
+        The path of bash.
     """
     found = shutil.which("bash")
     if WINDOWS and (not found or "system32" in found.lower()
@@ -319,6 +322,9 @@ def changed_files(base: str) -> list[str]:
     """The files that differ from the merge base with @p base.
 
     Committed, staged, unstaged and untracked ones; a deleted file counts.
+
+    Returns:
+        The paths of the files, sorted.
     """
     fork = git("merge-base", base, "HEAD").strip()
     names = git("diff", "--name-only", "--no-renames", fork).splitlines()
@@ -376,6 +382,9 @@ def here(step: rc_ci.Step, base: str) -> tuple[str, dict[str, str]]:
     CI's fixed paths become folders of the run, $RC_OWN.  A value GitHub
     fills in is left out, but for the base of a comparison and the folder
     of the repository.
+
+    Returns:
+        The script and the environment variables to run it with.
     """
     script = re.sub(r"(?<![\w/])test/host/build(-san)?(?![\w-])",
                     lambda m: '"$RC_OWN"/' + ("san" if m[1] else "host"),
@@ -917,6 +926,9 @@ def renderer(name: str) -> tuple[str, str]:
     """The render tool and the screen that @p name stands for.
 
     A name two tools draw needs the tool in front: ``node:splash``.
+
+    Returns:
+        The renderer and the name of the screen.
     """
     known = screens()
     short, _, screen = name.rpartition(":")

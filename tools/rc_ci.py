@@ -161,6 +161,9 @@ def script_steps(workflow: dict) -> list[Step]:
     """Every step with a script, in the order of the file.
 
     A step without a name goes by its script.
+
+    Returns:
+        The steps with a script, each with its name or its script.
     """
     out = []
     for job, body in workflow["jobs"].items():
@@ -188,6 +191,9 @@ def pins(folder: pathlib.Path = WORKFLOWS) -> dict[str, str]:
 
     Python packages are pinned where a step installs them (``ruff==0.16.5``),
     the others in the environment of ci.yml (``DOXYGEN_VERSION``).
+
+    Returns:
+        The pinned version of each package or tool.
     """
     ci = (folder / "ci.yml").read_text(encoding="utf-8")
     deps = (folder.parent / "actions" / "host-deps" / "action.yml"
@@ -333,6 +339,9 @@ def idf_images(workflow: dict) -> list[Image]:
     that follows for the same folder belongs to it.  A build without -B is
     named after the matrix variant the step is for; ``default`` and a build
     without a variant are the project's plain name.
+
+    Returns:
+        The images, each with the folder it builds.
     """
     out = []
     for job_id, job in workflow["jobs"].items():
@@ -409,6 +418,9 @@ def images(folder: pathlib.Path = WORKFLOWS) -> dict[str, Image]:
     """Every firmware image CI builds, by its name.
 
     The panel comes last: it carries the IOmcu images.
+
+    Returns:
+        The images by name; the panel is the last.
     """
     found = []
     for path in sorted(folder.glob("*.yml"),

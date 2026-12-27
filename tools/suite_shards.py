@@ -83,6 +83,9 @@ def targets_of(words: list[str], build: pathlib.Path, known: set[str]
         build: The build folder.
         known: The files the build makes, from the build folder.
 
+    Returns:
+        The names of the targets the command line builds.
+
     Raises:
         SuiteError: The program is in the build folder and no target.
     """

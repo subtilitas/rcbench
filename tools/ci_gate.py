@@ -50,6 +50,9 @@ def verdict(runs: list[dict], waited_s: float, appear_s: float = APPEAR_S,
 
     The verdict is taken after @p waited_s seconds; a run is {"status": ...,
     "conclusion": ...}.
+
+    Returns:
+        The verdict and the reason.
     """
     if any(r.get("conclusion") == "success" for r in runs):
         return "pass", "CI passed on this commit"
@@ -87,6 +90,10 @@ def on_this_tree(runs: list[dict]) -> list[dict]:
     """The runs that tested the commit itself.
 
     Each is cut down to what verdict() reads.
+
+    Returns:
+        The runs as {status, conclusion}, those of the events that test the
+        commit.
     """
     return [{"status": r.get("status"), "conclusion": r.get("conclusion")}
             for r in runs if r.get("event") in EVENTS]

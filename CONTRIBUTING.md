@@ -577,7 +577,10 @@ uint16_t servo_clamp(uint8_t ch, uint16_t us);
 
 Python modules, public functions, classes and methods carry a Google-style
 docstring: a summary line, a blank line, then `Args:`, `Returns:` and
-`Raises:` as they apply.
+`Raises:` as they apply. A docstring of more than one line has a `Returns:`
+for what the function returns, a `Yields:` for what it yields and a `Raises:`
+for each exception it raises or lets a call raise; a one-line docstring is
+exempt, and the summary of a function with no further section says all of it.
 
 ```python
 def read_baseline(path):
@@ -645,6 +648,12 @@ request and a new one does.
 - ruff's D rules (pydocstyle, Google convention) in `ruff.toml`. Every
   Python file passes every D rule: a missing or malformed docstring is an
   error, and no file is excused.
+- ruff's DOC201, DOC402 and DOC501 rules (pydoclint, preview rules of ruff
+  0.16.5) in `ruff.toml`. Every multi-line docstring in `tools/` names what the
+  function returns, yields and raises; `test/` and `testbench/` are not held to
+  them. DOC502 is off, since a `Raises:` section also names what a called
+  function raises, such as the `SystemExit` of `die()`. A raise that the
+  function itself catches takes a `# noqa: DOC501` after the closing quotes.
 
 Three more checks keep the comments true to the tree. All run in CI beside
 `doc_check.py`.

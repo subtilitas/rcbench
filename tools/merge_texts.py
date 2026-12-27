@@ -662,6 +662,7 @@ def cmd_merge(base: str, theirs: str, done: list[str]) -> int:
     Raises:
         TableError: A side is not in the shape the tool reads.
         subprocess.CalledProcessError: git add or git rm fails.
+        ConvertError: git merge-file fails on a file.
     """
     ours = read_rev("HEAD")
     before = convert(read_rev(base))

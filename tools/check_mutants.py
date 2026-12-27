@@ -155,6 +155,9 @@ def figures(files: int, safety: int, outputs: int, shards: int,
 def count(root: pathlib.Path = REPO) -> dict[str, int]:
     """Count the weekly run's mutants in the tree and derive the figures.
 
+    Returns:
+        The counts and the figures derived from them, by name.
+
     Raises:
         ValueError: The workflow cannot be read.
     """

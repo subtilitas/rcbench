@@ -268,6 +268,9 @@ def size_bytes(value: int | str) -> int:
 
     Returns:
         The size in bytes.
+
+    Raises:
+        BuildError: The size is no number of bytes.
     """
     if isinstance(value, int):
         return value
@@ -476,6 +479,9 @@ def build(releases_dir: pathlib.Path, listing: list[dict],
 
     Returns:
         The manifests written, newest first.
+
+    Raises:
+        BuildError: A release of the list has no folder.
     """
     out.mkdir(parents=True, exist_ok=True)
     manifests = []

@@ -526,6 +526,10 @@ def screen_tables(elf: Elf) -> tuple:
 
     How many tables came from the ELF and which from their source; and the
     errors.
+
+    Returns:
+        The callbacks of each screen by slot, the number of tables read from
+        the ELF, the number read from their source, and the error messages.
     """
     slots = screen_slots()
     found = {s: set() for s in slots}
@@ -601,6 +605,10 @@ def task_stacks() -> tuple:
     or stack size is not a plain identifier, string or number (or a macro
     defined as one in the same file) fails the check rather than being
     skipped.
+
+    Returns:
+        One (entry function, task name, stack bytes, where) for each task, and
+        the error messages.
     """
     tasks, errors = [], []
     for src in sorted(PANEL_DIR.rglob("*.c")):
@@ -907,6 +915,10 @@ def by_clone(by_name: dict, name: str) -> list:
 
     A static function GCC gives other parameters stands in the ELF as
     name.isra.0 or name.constprop.0, and not under its own name.
+
+    Returns:
+        The addresses of the function, or of the clones GCC made of it; empty
+        when there are none.
     """
     if name in by_name:
         return by_name[name]

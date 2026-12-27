@@ -290,6 +290,9 @@ def main(argv: list[str]) -> int:
     Returns:
         0 when the facts agree (or were written), 1 on a difference, 2 on a
         usage error or a missing file.
+
+    Raises:
+        FactsError: A role of an image is missing.
     """
     try:
         if len(argv) == 2 and argv[0] == "show":

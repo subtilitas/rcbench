@@ -20,6 +20,9 @@ history is in git.
 - The web flasher names the Waveshare 1.85 board "Rundes Modul" in German, as the configurator does. The inlay creator
   names its elements Leistungsmodul, Winkelmodul, Anzeigemodul and Auswuchtmodul in German in place of Power-Node,
   Angle-Node, Display-Node-Box and Balance-Node-Box ([Interface language](docs/Language.md)).
+- Developers: ruff checks that a multi-line docstring in `tools/` has a `Returns:`, `Yields:` or `Raises:` section where
+  the function returns, yields or raises (rules DOC201, DOC402 and DOC501, preview rules of ruff 0.16.5). 194 docstrings
+  gained a section; DOC502 stays off.
 - Developers: the list of the host suites in `STATUS.md` is written by `tools/gen_status_suites.py --write` from the
   `@brief` of each file of `test/host/`, and CI holds it with `--check`. A new suite needs no line in `STATUS.md`. What
   the hand-written paragraphs of Tests and CI said of single suites is in the briefs and the blocks below them.

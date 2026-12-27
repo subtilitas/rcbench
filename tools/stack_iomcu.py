@@ -96,6 +96,11 @@ def thumb(pc: int, hw1: int, hw2: int) -> tuple:
     table), "jumplit" (a jump to the address a literal holds; the literal's
     address), "end" (a return), "dynamic" (the stack pointer set from a
     register), "lit" (register, literal address), or None.
+
+    Returns:
+        The instruction as (length, kind, argument); the kind and argument are
+        None for an instruction that does not move the stack pointer or leave
+        the function.
     """
     if hw1 >> 11 < 0x1D:                               # 16 bits
         if hw1 & 0xFE00 == 0xB400:                     # push
@@ -205,6 +210,9 @@ def code_spans(addr: int, size: int, marks: list) -> list:
     The parts of [addr, addr + size) that are Thumb code: the linker
     keeps the assembler's $t and $d symbols, which say where code stops and
     a literal pool or a jump table starts.
+
+    Returns:
+        The (start, end) address pairs of the code spans, in address order.
     """
     end = addr + size
     i = bisect.bisect_right(marks, (addr, "~")) - 1
@@ -232,6 +240,9 @@ def analyse_thumb(elf: Elf, addr: int, size: int, name: str, marks: list,
     resumes at the lowest point seen so far, because the block that follows
     is entered from a branch at a depth this pass does not know; that never
     counts a frame too small.
+
+    Returns:
+        The function with its frame and its calls.
     """
     f = ArmFunc(addr, name)
 
@@ -354,6 +365,9 @@ def iomcu_check(build: Path, verbose: bool) -> tuple:
     (rows, fails, lines to print) for the IOmcu image: one row per
     core, (name, entry, stack, depth, interrupt, spare, calls and jumps
     through a register reachable from the entry).
+
+    Returns:
+        The rows, the number of failures and the lines to print.
     """
     path = iomcu_elf(build)
     if not path.exists():
@@ -623,6 +637,10 @@ def check_iomcu_prose(core0: dict) -> list:
     """The sentences of IOMCU_PROSE against core 0's measurement.
 
     {"stack", "depth", "interrupt", "spare", "calls": int}.
+
+    Returns:
+        One line for each sentence of IOMCU_PROSE that differs from the
+        measurement; empty when none does.
     """
     out = []
     for page, pattern, names in IOMCU_PROSE:
@@ -647,6 +665,10 @@ def check_iomcu_doc(rows: list) -> list:
     Core 0's row of the IOmcu table in Performance.md and its
     German page, and the sentences of IOMCU_PROSE, against iomcu_check()'s
     rows.
+
+    Returns:
+        One line for each difference; one line saying core 0 is not measured
+        when iomcu_check() gave no row for it.
     """
     measured = [r for r in rows if r[0] == CORE0[0]]
     if len(measured) != 1:

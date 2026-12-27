@@ -128,6 +128,10 @@ def http(url, data=None, headers=None, timeout=40):
     """(status, body) of a request.
 
     A network error gives status 0 and the error text.
+
+    Returns:
+        The HTTP status, 0 for a network error, and the body; the error text
+        for status 0.
     """
     req = urllib.request.Request(url, data=data, headers=headers or {})
     try:
@@ -207,6 +211,10 @@ class DigiKey:
         """(error, stock) for the part number.
 
         The maker's product is used when several products carry it.
+
+        Returns:
+            The error text, empty when the lookup worked, and the stock; None
+            when there is none.
         """
         if self.headers is None:
             return self.error, None
@@ -239,6 +247,9 @@ def available(product: dict) -> int:
     """Tape and reel, cut tape and Digi-Reel are views of one stock.
 
     The product's QuantityAvailable, or else the largest of them.
+
+    Returns:
+        The quantity available.
     """
     if product.get("QuantityAvailable") is not None:
         return int(product["QuantityAvailable"])
@@ -291,6 +302,9 @@ def check_jlc(rep: Report, row: Row, boards: int) -> set[str]:
     """Rule 4 at JLCPCB for an on-board row and its alternate.
 
     Returns the LCSC numbers read.
+
+    Returns:
+        The LCSC numbers read.
     """
     row_gate = gate(boards, row.placements)
     read = {row.lcsc}
@@ -365,6 +379,9 @@ def check(boards: int) -> int:
     """Check every selected part for @p boards boards.
 
     Return the failure count.
+
+    Returns:
+        The number of failures.
     """
     rows = read_rows()
     selected = [r for r in rows if r.table == SELECTED]
