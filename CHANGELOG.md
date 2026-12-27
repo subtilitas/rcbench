@@ -8,6 +8,8 @@ history is in git.
 
 - Developers: each folder of `protocols/` carries its LICENSE, and its README names the suites that hold the module and the
   CMake lines for another project. `check_protocols.py` checks the three.
+- Developers: `tools/check_same_text.py` holds the set-up text that the pin drivers of KST, Hitec, the ESC signal wire and
+  OpenYGE share to one text.
 - Licences: the DShot output's PIO program is named as the pico-examples' ws2812 (BSD-3-Clause, Raspberry Pi), in SETUP >
   ABOUT, NOTICE, [Licenses](docs/Licenses.md) and the file itself. It stood under the project's MIT line alone.
 - YGE ESCs: when the card saved the backup after its write was given up, by ABORT, a stop or the card's 10s, the note

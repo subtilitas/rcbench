@@ -458,6 +458,11 @@ jobs:
       - name: The protocol modules stand alone
         run: python3 tools/check_protocols.py --check
 
+      # Pin drivers of several modules carry the same set-up text each, because
+      # a module takes nothing from another: a correction reaches all of them.
+      - name: The text pin drivers share is one text
+        run: python3 tools/check_same_text.py --check
+
       # Every module of shared/, protocols/, firmware/ and the web pages
       # includes modules of lower levels only, those its line in
       # tools/layers.txt names; the tables of docs/Building*.md are written

@@ -149,6 +149,8 @@ A change fails if:
   [Where code goes](#where-code-goes): `tools/check_protocols.py` names the
   file and the include, the header that does not compile as C11 or C++17,
   or the part that is missing;
+- the text two pin drivers of `protocols/` share, between the marks
+  `same text`, differs between them (`tools/check_same_text.py --check`);
 - a module includes a header of its own or a higher level, or one its line in
   `tools/layers.txt` does not name: `tools/check_layers.py --check` names the
   file, the line and what to do

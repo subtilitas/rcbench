@@ -510,6 +510,7 @@ hitec_line_err_t hitec_line_open_rx(hitec_line_t *line, unsigned pin,
     if (!hitec_pio_clock(clock_get_hz(clk_sys), family, &clock)) {
         return HITEC_LINE_ERR_CLOCK;
     }
+    /* same text: claim */
     if (!pio_claim_free_sm_and_add_program_for_gpio_range(
             &hitec_line_program, &pio, &sm, &offset, pin, 1, true)) {
         return HITEC_LINE_ERR_PIO;
@@ -527,6 +528,7 @@ hitec_line_err_t hitec_line_open_rx(hitec_line_t *line, unsigned pin,
                                           offset);
         return HITEC_LINE_ERR_DMA;
     }
+    /* end of same text: claim */
     /* The sampler after the line's own program, so the line's 30 words
      * find a block first. */
     line->dma_pre = -1;
@@ -546,12 +548,14 @@ hitec_line_err_t hitec_line_open_rx(hitec_line_t *line, unsigned pin,
     line->pre_on = 0;
     line->pre_held = 0;
     line->clock = clock;
+    /* same text: keep */
     line->pio = pio;
     line->sm = sm;
     line->offset = offset;
     line->dma_tx = (int8_t)tx;
     line->dma_rx = (int8_t)rx;
     line->pin = (uint8_t)pin;
+    /* end of same text: keep */
     line->family = family;
     line->drive = drive;
     line->busy = 0;
@@ -606,6 +610,7 @@ void hitec_line_close(hitec_line_t *line)
     set_pull(line->pin, line->family);
 
     pio_sm_set_enabled(pio, line->sm, false);
+    /* same text: release */
     dma_channel_abort((uint)line->dma_tx);
     dma_channel_abort((uint)line->dma_rx);
     dma_channel_unclaim((uint)line->dma_tx);
@@ -614,6 +619,7 @@ void hitec_line_close(hitec_line_t *line)
     pio_sm_restart(pio, line->sm);
     pio_remove_program_and_unclaim_sm(&hitec_line_program, pio, line->sm,
                                       line->offset);
+    /* end of same text: release */
     pre_unclaim(line);
     line->dma_tx = -1;
     line->dma_rx = -1;
@@ -756,6 +762,7 @@ static bool line_start(hitec_line_t *l, const hitec_xfer_t *xfer)
                               l->run.max_rx, true);
     }
 
+    /* same text: send */
     dma_channel_config tc = dma_channel_get_default_config((uint)l->dma_tx);
     channel_config_set_transfer_data_size(&tc, DMA_SIZE_32);
     channel_config_set_read_increment(&tc, true);
@@ -764,6 +771,7 @@ static bool line_start(hitec_line_t *l, const hitec_xfer_t *xfer)
     l->t_start_us = time_us_32();
     dma_channel_configure((uint)l->dma_tx, &tc, &pio->txf[l->sm], l->tx, n,
                           true);
+    /* end of same text: send */
     l->busy = 1;
     return true;
 }
