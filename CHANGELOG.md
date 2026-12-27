@@ -12,6 +12,8 @@ history is in git.
   finger lifted.
 - A second finger on the menu or on OUTPUTS leaves the first one's press alone. On OUTPUTS it ended the hold of UNBIND ALL
   PINS or bound the pin it lifted from; on the menu it opened its own tile.
+- PANEL UPDATE: CLOSE, CANCEL and INSTALL ANYWAY take a press after the screen changed under a finger. They ignored a
+  finger that the touch controller gave another number, until the next loss of touch events.
 - The AUTOMATIC TEST's Stall threshold is 1.50A as shipped, in place of 2.00A. At 2.00A it equalled the supply's start
   current of 2.00A, so no reading could pass it and the AUTOMATIC TEST card carried the note `Stall threshold 2.00A must be
   below current limit 2.00A`; it also lay above the INA3221's range of 1.638A on the 0.1Ω shunt. At 1.50A neither note
