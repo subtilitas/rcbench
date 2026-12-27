@@ -262,7 +262,6 @@ TEST_CASE(the_home_tag_of_each_tab_goes_to_the_menu_whichever_opened_it)
             tab(to);
             CHECK_EQ(ui_router_current(), screens[to]);
             CHECK_EQ(ui_router_parent(screens[to]), SCREEN_OVERVIEW);
-            CHECK(!settings_screen_opens(screens[to]));
             tag();
             CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
         }

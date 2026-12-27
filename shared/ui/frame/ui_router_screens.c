@@ -25,7 +25,6 @@
 #include "motor_screen.h"
 #include "outputs_screen.h"
 #include "overview_screen.h"
-#include "picker_screen.h"
 #include "plane_screen.h"
 #include "sbk_screen.h"
 #include "scanner_code.h"
@@ -148,32 +147,16 @@ const ui_screen_t *ui_router_screen(ui_screen_id_t id)
     }
 }
 
-void ui_router_screens_invalidate(void)
+/* One piece, and by this name: tools/stack_check.py follows its calls. */
+__attribute__((noinline, noclone)) void ui_router_screens_invalidate(void)
 {
-    splash_invalidate();
-    overview_invalidate();
-    motor_invalidate();
-    log_viewer_invalidate();
-    settings_screen_invalidate();
-    sbk_screen_invalidate();
-    scanner_code_invalidate();
-    iomcu_screen_invalidate();
-    board_ask_invalidate();
-    srvn_screen_invalidate();
-    plane_screen_invalidate();
-    about_screen_invalidate();
-    analyser_invalidate();
-    balance_invalidate();
-    servo_invalidate();
-    outputs_screen_invalidate();
-    picker_screen_invalidate();
-    busfault_screen_invalidate();
-    coproc_update_screen_invalidate();
-    supply_invalidate();
-    wifi_screen_invalidate();
-    update_screen_invalidate();
-    upd_screen_invalidate();
-    files_screen_invalidate();
-    layout_screen_invalidate();
-    wl_search_invalidate();
+    void (*last)(void) = NULL;
+    for (int id = 0; id < SCREEN_COUNT; ++id) {
+        const ui_screen_t *scr = ui_router_screen((ui_screen_id_t)id);
+        /* SERVO's function screens share one state: once is enough. */
+        if (scr->invalidate != NULL && scr->invalidate != last) {
+            scr->invalidate();
+        }
+        last = scr->invalidate;
+    }
 }

@@ -270,6 +270,8 @@ static const ui_screen_t k_screen = {
     .event   = event,
     .cancel  = cancel,
     .render  = sbk_render,
+    .invalidate = sbk_screen_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *sbk_screen(void) { return &k_screen; }

@@ -926,6 +926,7 @@ foreach(suite
     scanner_codes
     scanner_pane
     screen_dim
+    screen_table
     sense_clip_alert
     sense_i228_setup
     sense_i2c

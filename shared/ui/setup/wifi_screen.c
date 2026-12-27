@@ -1363,6 +1363,9 @@ static const ui_screen_t k_screen = {
     .back   = back,
     .help_count = wifi_help_count,
     .help_page  = wifi_help_page,
+    .invalidate = wifi_screen_invalidate,
+    .parent = SCREEN_SETUP,
+    .la_ok = true,
 };
 
 const ui_screen_t *wifi_screen(void) { return &k_screen; }

@@ -325,6 +325,8 @@ static const ui_screen_t k_screen = {
     .event   = event,
     .cancel  = cancel,
     .render  = render,
+    .invalidate = scanner_code_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *scanner_code_screen(void) { return &k_screen; }

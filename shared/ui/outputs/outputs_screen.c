@@ -855,6 +855,7 @@ static const ui_screen_t s_screen = {
     .cancel = cancel,
     .render = ou_render,
     .back   = back,
+    .invalidate = outputs_screen_invalidate,
 };
 
 const ui_screen_t *outputs_screen(void) { return &s_screen; }

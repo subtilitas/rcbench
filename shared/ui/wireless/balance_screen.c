@@ -1219,6 +1219,7 @@ static const ui_screen_t k_screen = {
     .cancel = cancel,
     .render = render,
     .back   = back,
+    .invalidate = balance_invalidate,
 };
 
 const ui_screen_t *balance_screen(void) { return &k_screen; }

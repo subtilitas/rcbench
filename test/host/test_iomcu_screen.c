@@ -380,9 +380,6 @@ TEST_CASE(the_la_image_keeps_the_output_screens_shut)
     ui_router_set_status(&st);
     ui_router_goto(SCREEN_SUPPLY);
     CHECK_EQ(ui_router_current(), SCREEN_SUPPLY);
-    CHECK(iomcu_screen_shuts(SCREEN_SERVO_RAUTO));
-    CHECK(!iomcu_screen_shuts(SCREEN_IOMCU));
-    CHECK(!iomcu_screen_shuts(SCREEN_FILES));
 }
 
 TEST_CASE(the_band_names_the_la_mode)

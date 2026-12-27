@@ -719,7 +719,6 @@ TEST_CASE(the_wifi_tile_opens_wifi_and_the_tag_returns_to_setup)
     start();
     wifi_from_tile();
     CHECK_EQ(ui_router_parent(SCREEN_WIFI), SCREEN_SETUP);
-    CHECK(settings_screen_opens(SCREEN_WIFI));
     CHECK_EQ(wifi_screen_take(), 0u);      /* opening starts no radio */
     wifi_view_t v;
     memset(&v, 0, sizeof(v));

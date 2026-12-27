@@ -92,29 +92,6 @@ static iomcu_screen_t v;
 
 void iomcu_screen_invalidate(void) { ui_cache_forget(&v.drawn); }
 
-bool iomcu_screen_shuts(ui_screen_id_t id)
-{
-    switch (id) {
-    case SCREEN_MOTOR:
-    case SCREEN_SERVO:
-    case SCREEN_ANALYSER:
-    case SCREEN_BALANCE:
-    case SCREEN_OUTPUTS:
-    case SCREEN_SUPPLY:
-    case SCREEN_SERVO_LIVE:
-    case SCREEN_SERVO_SWEEP:
-    case SCREEN_SERVO_TEST:
-    case SCREEN_SERVO_LIMRUN:
-    case SCREEN_SERVO_RUDDER:
-    case SCREEN_SERVO_RAUTO:
-    case SCREEN_SERVO_KST:
-    case SCREEN_SERVO_HITEC:
-        return true;
-    default:
-        return false;
-    }
-}
-
 gfx_rect_t iomcu_screen_part(iomcu_part_t part)
 {
     switch (part) {
@@ -807,6 +784,9 @@ static const ui_screen_t k_screen = {
     .cancel  = cancel,
     .render  = render,
     .safe_at = safe_at,
+    .invalidate = iomcu_screen_invalidate,
+    .parent = SCREEN_SETUP,
+    .la_ok = true,
 };
 
 const ui_screen_t *iomcu_screen(void) { return &k_screen; }

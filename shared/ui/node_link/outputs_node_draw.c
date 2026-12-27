@@ -481,6 +481,7 @@ static const ui_screen_t s_node_screen = {
     .cancel  = cancel,
     .render  = render,
     .back    = back,
+    .invalidate = outputs_node_invalidate,
 };
 
 const ui_screen_t *outputs_node_screen(void) { return &s_node_screen; }

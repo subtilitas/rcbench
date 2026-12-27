@@ -994,6 +994,8 @@ static const ui_screen_t k_screen = {
     .event  = event,
     .cancel = cancel,
     .render = render,
+    .invalidate = busfault_screen_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *busfault_screen(void) { return &k_screen; }

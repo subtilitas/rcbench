@@ -355,6 +355,9 @@ static const ui_screen_t k_screen = {
     .event  = event,
     .cancel = carrier_rev_cancel,
     .render = render,
+    .invalidate = layout_screen_invalidate,
+    .parent = SCREEN_SETUP,
+    .la_ok = true,
 };
 
 const ui_screen_t *layout_screen(void)

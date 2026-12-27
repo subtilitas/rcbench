@@ -255,6 +255,8 @@ static const ui_screen_t k_remind = {
     .event  = r_event,
     .cancel = r_cancel,
     .render = r_render,
+    .invalidate = upd_screen_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *upd_remind_screen(void) { return &k_remind; }

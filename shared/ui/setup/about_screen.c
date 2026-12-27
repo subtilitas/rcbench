@@ -347,6 +347,8 @@ static const ui_screen_t k_screen = {
     .event   = event,
     .cancel  = cancel,
     .render  = ab_render,
+    .invalidate = about_screen_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *about_screen(void) { return &k_screen; }

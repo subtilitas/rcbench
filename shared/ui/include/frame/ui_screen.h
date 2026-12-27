@@ -256,6 +256,28 @@ typedef struct {
      * read from the browser.  NULL: never.
      */
     bool (*no_shot)(void);
+    /**
+     * @brief Forget what each framebuffer holds, so the next frame of each
+     *        draws the screen whole: after a change of theme or language and
+     *        after the router drew over the screen (ui_router_invalidate()).
+     *        No screen may leave it NULL: it would keep its old colours.
+     *        Screens that share one state, SERVO's and the two of UPDATES,
+     *        may share it.
+     */
+    void (*invalidate)(void);
+    /**
+     * @brief Where the home tag leads when no control of another screen
+     *        opened this one (ui_router_parent()): SCREEN_SETUP for the
+     *        screens of SETUP's tiles, SCREEN_SERVO for those of the SERVO
+     *        hub.  Left out, SCREEN_SPLASH, it is the menu.
+     */
+    ui_screen_id_t parent;
+    /**
+     * @brief The screen opens while the IOmcu runs the logic analyser image:
+     *        it neither drives nor reads outputs, sensors or a supply.  Left
+     *        out it stays shut, as that image serves none of their pages.
+     */
+    bool la_ok;
 } ui_screen_t;
 
 /*

@@ -521,6 +521,8 @@ static const ui_screen_t k_screen = {
     .reset  = reset,
     .enter  = enter,
     .render = render,
+    .invalidate = coproc_update_screen_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *coproc_update_screen(void) { return &k_screen; }

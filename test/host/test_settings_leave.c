@@ -700,7 +700,7 @@ TEST_CASE(a_tool_tile_is_no_way_out)
             CHECK(settings_screen_category() >= 0);   /* a category */
             continue;
         }
-        CHECK(settings_screen_opens(ui_router_current()));
+        CHECK_EQ(ui_router_parent(ui_router_current()), SCREEN_SETUP);
         tap(home_x(), home_y());
         CHECK_EQ(ui_router_current(), SCREEN_SETUP);
         CHECK(!settings_screen_warning());

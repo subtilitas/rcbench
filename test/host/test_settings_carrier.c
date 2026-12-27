@@ -184,7 +184,6 @@ TEST_CASE(the_carrier_adds_a_layout_tile_and_keeps_outputs)
     CHECK_EQ(settings_hub_tile_screen(0), SCREEN_SETUP);
     CHECK_EQ(settings_hub_tile_screen(-1), SCREEN_COUNT);
     CHECK_EQ(settings_hub_tile_screen(settings_hub_tiles()), SCREEN_COUNT);
-    CHECK(settings_screen_opens(SCREEN_LAYOUT));
     ui_router_render(&s_c, 0);
     tap(tile_x(t), tile_y(t));
     CHECK_EQ(ui_router_current(), SCREEN_LAYOUT);

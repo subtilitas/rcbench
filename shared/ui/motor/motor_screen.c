@@ -804,6 +804,7 @@ static const ui_screen_t k_screen = {
     .safe_at = mo_safe_at,
     .help_count = mo_help_count,
     .help_page  = mo_help_page,
+    .invalidate = motor_invalidate,
 };
 
 const ui_screen_t *motor_screen(void) { return &k_screen; }

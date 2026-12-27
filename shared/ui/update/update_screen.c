@@ -414,6 +414,8 @@ static const ui_screen_t k_update = {
     .event  = u_event,
     .cancel = u_cancel,
     .render = u_render,
+    .invalidate = update_screen_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *update_screen(void) { return &k_update; }

@@ -931,6 +931,8 @@ static const ui_screen_t s_screen = {
     .back = back,
     .help_count = lv_help_count,
     .help_page = lv_help_page,
+    .invalidate = log_viewer_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *log_viewer_screen(void)

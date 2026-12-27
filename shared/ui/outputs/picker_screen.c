@@ -866,6 +866,7 @@ static const ui_screen_t s_screen = {
     .cancel = cancel,
     .render = pk_render,
     .back   = back,
+    .invalidate = picker_screen_invalidate,
 };
 
 /**

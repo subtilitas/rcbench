@@ -1476,6 +1476,7 @@ static const ui_screen_t k_screen = {
     .render = render,
     .help_count = receiver_help_count,
     .help_page  = receiver_help_page,
+    .invalidate = analyser_invalidate,
 };
 
 /**

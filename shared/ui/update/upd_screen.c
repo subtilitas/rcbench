@@ -683,6 +683,9 @@ static const ui_screen_t k_screen = {
     .render = render,
     .help_count = upd_help_count,
     .help_page  = upd_help_page,
+    .invalidate = upd_screen_invalidate,
+    .parent = SCREEN_SETUP,
+    .la_ok = true,
 };
 
 const ui_screen_t *upd_screen(void) { return &k_screen; }

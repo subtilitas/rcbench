@@ -237,6 +237,8 @@ static const ui_screen_t k_screen = {
     .tick   = tick,
     .event  = event,
     .render = render,
+    .invalidate = splash_invalidate,
+    .la_ok = true,
 };
 
 /** @brief The splash.

@@ -426,6 +426,8 @@ static const ui_screen_t k_screen = {
     .back    = back,
     .help_count = wls_help_count,
     .help_page  = wls_help_page,
+    .invalidate = wl_search_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *wl_search_screen(void) { return &k_screen; }

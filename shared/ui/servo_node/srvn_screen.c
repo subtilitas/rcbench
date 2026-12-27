@@ -1241,6 +1241,9 @@ static const ui_screen_t k_screen = {
     .covered = covered,
     .help_count = srvn_help_count,
     .help_page  = srvn_help_page,
+    .invalidate = srvn_screen_invalidate,
+    .parent = SCREEN_SERVO,
+    .la_ok = true,
 };
 
 const ui_screen_t *srvn_screen(void) { return &k_screen; }

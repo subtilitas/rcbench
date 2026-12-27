@@ -289,15 +289,6 @@ void settings_screen_open_on(setting_cat_t cat, int entry);
 void settings_screen_resume(void);
 
 /**
- * @brief Whether a tile of the hub opens screen @p id.  The home tag of such a
- * screen leads back to SETUP rather than to the menu.
- *
- * @param id the screen
- * @return true when it does
- */
-bool settings_screen_opens(ui_screen_id_t id);
-
-/**
  * @brief Whether the warning shows: the home tag left SETUP with settings unsaved
  * and no save asked (settings_dirty() and not settings_save_asked()), and
  * nothing has answered it yet.  STAY, the home tag again, SAVE, DISCARD and

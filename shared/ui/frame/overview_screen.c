@@ -565,6 +565,8 @@ static const ui_screen_t k_screen = {
     .render = render,
     .help_count = help_count,
     .help_page  = help_page,
+    .invalidate = overview_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *overview_screen(void) { return &k_screen; }
