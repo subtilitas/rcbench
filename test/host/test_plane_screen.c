@@ -72,14 +72,14 @@ static int dot_sign(plane_key_t key)
         gfx_canvas_init(&c, ref, S, S, S);
         gfx_clear(&c, UI_PANEL_SUNK);
         ready_sign_draw(&c, READY_SIGN_R, READY_SIGN_R, k_st[i]);
-        bool same = true;
+        bool match = true;
         for (int p = 0; p < S * S; ++p) {
             const int dx = p % S - READY_SIGN_R, dy = p / S - READY_SIGN_R;
-            same = same && (dx * dx + dy * dy > 81         /* the ground's rim */
+            match = match && (dx * dx + dy * dy > 81         /* the ground's rim */
                             || ref[p] == g_fb[(size_t)(y + p / S) * UI_PANEL_W
                                               + (size_t)(x + p % S)]);
         }
-        if (same) {
+        if (match) {
             return k_st[i];
         }
     }
