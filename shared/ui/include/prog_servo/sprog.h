@@ -139,7 +139,7 @@ typedef enum {
 typedef enum {
     SPROG_F_SUNK = 0,  /**< UI_C_PANEL_SUNK: a value, a neutral button      */
     SPROG_F_ACCENT,    /**< UI_C_ACCENT: a value that differs, the current  */
-    SPROG_F_WARN,      /**< UI_C_WARN                                       */
+    SPROG_F_WARN,      /**< UI_C_WARN_FILL                                  */
     SPROG_F_GO,        /**< ui_action_fill(UI_ACTION_AVAILABLE): green      */
     SPROG_F_ACTIVE,    /**< ui_action_fill(UI_ACTION_ACTIVE): red           */
     SPROG_F_WAITING,   /**< ui_action_fill(UI_ACTION_WAITING): amber        */

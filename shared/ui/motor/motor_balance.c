@@ -441,10 +441,8 @@ static void draw_take(gfx_canvas_t *c, gfx_rect_t k, const nb_session_t *ses,
         fill = ui_theme_color(UI_C_OK);
     }
     ui_button_font(c, k, NULL, fill, false, live, MB_FONT);
-    const gfx_color_t ink = !live ? ui_theme_color(UI_C_TEXT_FAINT)
-                            : ui_is_light(fill)
-                                ? ui_theme_color(UI_C_TEXT_ON_LIGHT)
-                                : ui_theme_color(UI_C_TEXT);
+    const gfx_color_t ink = !live ? ui_theme_color(UI_C_TEXT_OFF)
+                                  : ui_fill_ink(fill);
     char label[24];
     (void)mbg_slot_label(ses->method, i, label, sizeof(label));
     gfx_text_in(c, (gfx_rect_t){ k.x, (int16_t)(k.y + 4), k.w, 20 }, label,
@@ -453,7 +451,8 @@ static void draw_take(gfx_canvas_t *c, gfx_rect_t k, const nb_session_t *ses,
     cap_text(cap, ses->method == NB_TWO_RUNS, st, sizeof(st));
     gfx_text_in(c, (gfx_rect_t){ k.x, (int16_t)(k.y + 27), k.w, 16 }, st,
                 MB_FINE,
-                cap->state == NB_CAP_FAILED && !ui_is_light(fill)
+                cap->state == NB_CAP_FAILED
+                    && fill == ui_theme_color(UI_C_PANEL_HI)
                     ? ui_theme_color(UI_C_WARN) : ink,
                 1, GFX_ALIGN_CENTER);
 }

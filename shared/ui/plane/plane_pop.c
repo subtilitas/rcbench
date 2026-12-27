@@ -136,8 +136,8 @@ static void draw_pop_row(gfx_canvas_t *c, int i)
     const int at = pl_v.pop_page * pl_pop_page() + i;
     const char *t = pl_row_text(at, buf, sizeof(buf), &chosen, &taken);
     const gfx_rect_t r = pl_rect(PLANE_C_POP_ROW, i);
-    const gfx_color_t ink = chosen  ? UI_TEXT_ON_LIGHT
-                            : taken ? UI_TEXT_FAINT : UI_TEXT;
+    const gfx_color_t ink = chosen  ? ui_fill_ink(UI_ACCENT)
+                            : taken ? UI_TEXT_OFF : UI_TEXT;
     ui_choice_row(c, r, "", chosen, pl_pressed(PLANE_C_POP_ROW, i));
     /* A port that gives no pulse now, under whose it is: the plane is
      * stored for a bench that does, so the row takes a tap. */
@@ -160,7 +160,7 @@ static void draw_pop_row(gfx_canvas_t *c, int i)
     if (why != NULL) {
         char tag[32];
         gfx_text_in(c, low, ready_tag(why, tag, sizeof(tag)), UI_FONT_BAND,
-                    chosen ? UI_TEXT_ON_LIGHT : UI_WARN, 1, GFX_ALIGN_LEFT);
+                    chosen ? ink : UI_WARN, 1, GFX_ALIGN_LEFT);
     }
 }
 
@@ -277,8 +277,8 @@ static void draw_question(gfx_canvas_t *c)
         /* DELETE is in the danger colour from the start and brightens. */
         const bool gone = pl_v.pop == (uint8_t)PLANE_POP_DELETE;
         ui_hold_button(c, pl_rect(PLANE_C_KEEP, 0), ui_tr(q.keep),
-                       gone ? UI_DANGER : UI_PANEL_HI,
-                       gone ? gfx_lerp(UI_DANGER, GFX_WHITE, 120) : UI_DANGER,
+                       gone ? UI_DANGER_FILL : UI_PANEL_HI,
+                       gone ? ui_press_fill(UI_DANGER_FILL) : UI_DANGER_FILL,
                        &pl_v.hold, pl_v.hold.down, true, UI_FONT_BAND);
     } else {
         pl_button(c, PLANE_C_KEEP, 0, ui_tr(q.keep), true,

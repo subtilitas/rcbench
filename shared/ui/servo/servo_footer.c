@@ -89,7 +89,7 @@ void draw_port(gfx_canvas_t *c)
     const bool warn = svs_port_line(line, sizeof(line));
     const int ty = r.y + (r.h - 20) / 2;
     gfx_text(c, r.x + PORT_LABEL_DX, ty, TR(SVH_PORT), SV_FONT_LABEL,
-             locked ? ui_theme_color(UI_C_TEXT_FAINT)
+             locked ? ui_theme_color(UI_C_TEXT_OFF)
                     : ui_theme_color(UI_C_TEXT_DIM), 1);
     gfx_text_in(c, (gfx_rect_t){ (int16_t)(r.x + 80), r.y,
                                  (int16_t)(r.w - 80 - PORT_VALUE_DX), r.h },

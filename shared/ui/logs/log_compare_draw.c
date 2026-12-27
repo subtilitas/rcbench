@@ -132,9 +132,10 @@ static bool legend_name(int f, int cells, char *out, size_t n)
  */
 static void warn_tag(gfx_canvas_t *c, int x, int y)
 {
-    gfx_fill_rect(c, x, y, LG_TAG_W, LG_TAG_H, UI_WARN);
+    gfx_fill_rect(c, x, y, LG_TAG_W, LG_TAG_H, UI_WARN_FILL);
     gfx_text_in(c, gfx_rect_make(x, y + 1, LG_TAG_W, LG_TAG_H - 2), "!",
-                LV_FONT_FINE, UI_BG, 1, GFX_ALIGN_CENTER);
+                LV_FONT_FINE, ui_fill_ink(UI_WARN_FILL), 1,
+                GFX_ALIGN_CENTER);
 }
 
 /**
@@ -462,7 +463,8 @@ static void draw_number(gfx_canvas_t *c, int f, const lc_end_t *end,
     ++*n;
     gfx_fill_rect(c, x, y, LC_NUM_W, LC_NUM_H, file_col(f));
     gfx_text_in(c, gfx_rect_make(x, y + 1, LC_NUM_W, LC_NUM_H - 2), num,
-                LV_FONT_FINE, UI_BG, 1, GFX_ALIGN_CENTER);
+                LV_FONT_FINE, ui_fill_ink(file_col(f)), 1,
+                GFX_ALIGN_CENTER);
 }
 
 /**

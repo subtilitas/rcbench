@@ -127,7 +127,8 @@ void ef_action_btn(gfx_canvas_t *c, const esc_frame_t *t, int i, const char *lab
                    bool danger, bool on)
 {
     ui_button_font(c, ef_action_rect(t, i), label,
-                   ui_theme_color(danger ? UI_C_DANGER : UI_C_PANEL_HI),
+                   ui_theme_color(danger ? UI_C_DANGER_FILL
+                                         : UI_C_PANEL_HI),
                    ef_pressed(t, EF_P_ACT, i), on, EF_FONT);
 }
 
@@ -196,8 +197,8 @@ void ef_question_hold(gfx_canvas_t *c, esc_frame_t *t, const char *label)
     const gfx_color_t edge = ui_theme_color(UI_C_DANGER);
 
     s_hold_drawn = true;
-    ui_hold_button(c, r, label, ui_theme_color(UI_C_PANEL_SUNK), edge, &t->hold,
-                   false, true, EF_FONT);
+    ui_hold_button(c, r, label, ui_theme_color(UI_C_PANEL_SUNK),
+                   ui_theme_color(UI_C_DANGER_FILL), &t->hold, false, true, EF_FONT);
     /* Red before the hold fills it. */
     gfx_draw_rect(c, r.x, r.y, r.w, r.h, edge);
     gfx_draw_rect(c, r.x + 1, r.y + 1, r.w - 2, r.h - 2, edge);

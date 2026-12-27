@@ -302,10 +302,10 @@ static void cursor_tag(gfx_canvas_t *c, int x, int foot, const char *letter,
     tx = (tx < PV_X) ? PV_X : (tx > PV_X + PV_W - LG_TAG_W)
                                   ? PV_X + PV_W - LG_TAG_W : tx;
     const int ty = foot - LG_TAG_H - LG_TICK_H - 2;
-    gfx_fill_rect(c, tx, ty, LG_TAG_W, LG_TAG_H,
-                  moved ? UI_ACCENT : UI_TEXT_DIM);
+    const gfx_color_t fill = moved ? UI_ACCENT : UI_TEXT_DIM;
+    gfx_fill_rect(c, tx, ty, LG_TAG_W, LG_TAG_H, fill);
     gfx_text_in(c, gfx_rect_make(tx, ty + 1, LG_TAG_W, LG_TAG_H - 2), letter,
-                LV_FONT_FINE, UI_BG, 1, GFX_ALIGN_CENTER);
+                LV_FONT_FINE, ui_fill_ink(fill), 1, GFX_ALIGN_CENTER);
 }
 
 void lv_draw_cursor_pair(gfx_canvas_t *c, int plot_h)

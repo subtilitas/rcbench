@@ -265,7 +265,7 @@ static void hv_hold(gfx_canvas_t *c)
     static ui_hold_t idle;
     const bool mine = sn.press_hold && sn_pressed(SRVN_P_T_HV, 0);
     ui_hold_button(c, srvn_part_rect(SRVN_P_T_HV, 0), TR(SNT_HV_HOLD),
-                   UI_PANEL_HI, UI_WARN, mine ? &sn.hold : &idle, mine,
+                   UI_PANEL_HI, UI_WARN_FILL, mine ? &sn.hold : &idle, mine,
                    sn_why(SRVN_P_T_HV, 0) == SRVN_WHY_OK, UI_FONT_LABEL);
 }
 

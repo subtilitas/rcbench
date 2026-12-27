@@ -317,7 +317,7 @@ void outputs_unbind_draw(gfx_canvas_t *c)
     /* Danger red as it is held, as the other held controls fade to the
      * colour of what they are about to do. */
     const gfx_rect_t k = ou_clear_rect();
-    const gfx_color_t fill = ui_hold_button_fill(UI_PANEL, UI_DANGER,
+    const gfx_color_t fill = ui_hold_button_fill(UI_PANEL, UI_DANGER_FILL,
                                                  &s.clear);
     gfx_fill_chamfer_rect_ex(c, k.x, k.y, k.w, k.h, 10, 0, 10, 0, fill);
     gfx_draw_chamfer_rect_ex(c, k.x, k.y, k.w, k.h, 10, 0, 10, 0, UI_DANGER);
@@ -329,8 +329,7 @@ void outputs_unbind_draw(gfx_canvas_t *c)
     const int most = s.board_view ? 4 : 2;
     const int h = gfx_text_height(font, 1);
     const gfx_rect_t in = gfx_rect_make(k.x + 10, k.y, k.w - 20, h);
-    const gfx_color_t ink = !ui_hold_flashing(&s.clear) ? UI_TEXT
-                            : ui_is_light(fill) ? GFX_BLACK : GFX_WHITE;
+    const gfx_color_t ink = ui_fill_ink(fill);
     const int lines = outputs_wrap(NULL, in, pitch, label, most, font, ink,
                                    true);
     (void)outputs_wrap(c,

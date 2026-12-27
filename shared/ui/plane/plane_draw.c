@@ -134,9 +134,8 @@ static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key, int x,
     }
     gfx_text_in(c, gfx_rect_make(x - radius, y - 12, 2 * radius, 24), text,
                 face,
-                out                  ? UI_TEXT_DIM
-                : ui_is_light(fill) ? UI_TEXT_ON_LIGHT
-                                     : UI_TEXT, 1, GFX_ALIGN_CENTER);
+                out ? UI_TEXT_DIM
+                : ui_fill_ink(fill), 1, GFX_ALIGN_CENTER);
 }
 
 void pl_draw_small(gfx_canvas_t *c, gfx_rect_t box)

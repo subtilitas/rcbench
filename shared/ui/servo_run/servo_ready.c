@@ -445,7 +445,7 @@ void ready_draw_tag(gfx_canvas_t *c, int x, int r, int y, bool pressed)
     gfx_fill_trapezoid(c, y, h, x, r, x, r - k, ui_theme_color(UI_C_GRID));
     gfx_color_t body = ui_theme_color(UI_C_PANEL_HI);
     if (pressed) {
-        body = gfx_lerp(body, GFX_WHITE, 110);
+        body = ui_press_fill(body);
     }
     gfx_fill_trapezoid(c, y, h, x + 1, r - 1, x + 1, r - 1 - k, body);
     const gfx_color_t lit = ui_theme_color(UI_C_BEVEL_LIT);

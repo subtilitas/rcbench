@@ -1126,12 +1126,12 @@ static void draw_glass(const ui_textkey_t *k, gfx_canvas_t *c)
             continue;                /* not shown, or a blank */
         }
         /* The accent on DONE, the sunk panel on the rest; lighter while
-         * pressed, the label's colour from the fill as it is. */
+         * pressed, the label's colour the fill's ink. */
         const gfx_color_t fill = (key == UI_TK_DONE)
                                      ? ui_theme_color(UI_C_ACCENT)
                                      : ui_theme_color(UI_C_PANEL_SUNK);
         const gfx_color_t body = (k->pressed == key)
-                                     ? gfx_lerp(fill, GFX_WHITE, 110) : fill;
+                                     ? ui_press_fill(fill) : fill;
         /* The rounded rows one by one, the slab between them whole. */
         for (int j = 0; j < UI_R_CTL; ++j) {
             const int in = k_corner_in[j];
@@ -1145,8 +1145,8 @@ static void draw_glass(const ui_textkey_t *k, gfx_canvas_t *c)
         gfx_hline(c, r.x + UI_R_CTL, r.y + 1, r.w - 2 * UI_R_CTL,
                   gfx_lerp(body, GFX_WHITE, 38));
         gfx_text_in(c, r, label, is_word(k, key) ? wf : cf,
-                    ui_is_light(fill) ? ui_theme_color(UI_C_TEXT_ON_LIGHT)
-                                      : ui_theme_color(UI_C_TEXT),
-                    1, GFX_ALIGN_CENTER);
+                    /* The key as it shows: its fill over the page. */
+                    ui_fill_ink(gfx_lerp(ui_theme_color(UI_C_PANEL_SUNK),
+                                         body, a)), 1, GFX_ALIGN_CENTER);
     }
 }

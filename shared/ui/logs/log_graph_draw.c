@@ -107,11 +107,11 @@ static gfx_color_t series_col(int k)
  */
 static void tag(gfx_canvas_t *c, int x, int y, log_mark_kind_t kind)
 {
-    gfx_fill_rect(c, x, y, LG_TAG_W, LG_TAG_H,
-                  ui_theme_color(k_look[kind].color));
+    const gfx_color_t fill = ui_fill_of(ui_theme_color(k_look[kind].color));
+    gfx_fill_rect(c, x, y, LG_TAG_W, LG_TAG_H, fill);
     gfx_text_in(c, gfx_rect_make(x, y + 1, LG_TAG_W, LG_TAG_H - 2),
-                ui_tr(k_look[kind].letter), LV_FONT_FINE, UI_BG, 1,
-                GFX_ALIGN_CENTER);
+                ui_tr(k_look[kind].letter), LV_FONT_FINE, ui_fill_ink(fill),
+                1, GFX_ALIGN_CENTER);
 }
 
 /**
@@ -781,9 +781,10 @@ static void draw_time_marks(gfx_canvas_t *c, bool tags)
             continue;
         }
         const int ty = tags_top() + r * (LG_TAG_H + 2);
-        gfx_fill_rect(c, tx, ty, tw, LG_TAG_H, col);
+        gfx_fill_rect(c, tx, ty, tw, LG_TAG_H, ui_fill_of(col));
         gfx_text_in(c, gfx_rect_make(tx, ty + 1, tw, LG_TAG_H - 2), txt,
-                    LV_FONT_FINE, UI_BG, 1, GFX_ALIGN_CENTER);
+                    LV_FONT_FINE, ui_fill_ink(ui_fill_of(col)), 1,
+                    GFX_ALIGN_CENTER);
     }
 }
 

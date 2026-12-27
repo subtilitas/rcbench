@@ -134,15 +134,19 @@ TEST_CASE(the_fault_chip_text_reads_on_its_fill_in_both_themes)
         ui_router_render(&cv, 0);
         gfx_rect_t r;
         CHECK(ui_band_chip_rect(&st, UI_BAND_CHIP_FAULT, &r));
-        const gfx_color_t fill = ui_theme_color(UI_C_WARN);
-        const gfx_color_t ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+        /* Dark in both themes: the page's own ink in the light one. */
+        const gfx_color_t fill = ui_theme_color(UI_C_WARN_FILL);
+        const gfx_color_t ink  = ui_theme_color(
+            th == (int)UI_THEME_DARK ? UI_C_TEXT_ON_FILL : UI_C_TEXT);
+        const gfx_color_t not_ink = ui_theme_color(
+            th == (int)UI_THEME_DARK ? UI_C_TEXT : UI_C_TEXT_ON_FILL);
         int ink_px = 0;
         int text_px = 0;
         for (int y = r.y; y < r.y + r.h; ++y) {
             for (int x = r.x + r.h; x < r.x + r.w - r.h; ++x) {
                 const gfx_color_t px = fb[(size_t)y * W + x];
                 ink_px  += (px == ink);
-                text_px += (px == ui_theme_color(UI_C_TEXT));
+                text_px += (px == not_ink);
             }
         }
         CHECK(ink_px > 0);
@@ -649,7 +653,7 @@ TEST_CASE(the_safe_chip_names_a_held_port_and_a_move)
         REQUIRE(ui_band_chip_colors(&st, UI_BAND_CHIP_ARMED, &fill,
                                          &ink));
         CHECK_EQ(fill, ui_theme_color(UI_C_WARN));
-        CHECK_EQ(ink, ui_theme_color(UI_C_TEXT_ON_LIGHT));
+        CHECK_EQ(ink, ui_theme_color(UI_C_TEXT_ON_FILL));
 
         /* A latched STOP reads STOP, an arm its role: neither names it. */
         ui_bench_status_t stop = st;

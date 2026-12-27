@@ -638,7 +638,7 @@ static void row_render(gfx_canvas_t *c, const upd_wiz_t *w, unsigned i)
     gfx_text_in(c, gfx_rect_make(r.x, r.y + (UPD_WIZ_BOX - fh) / 2,
                                  UPD_WIZ_BOX, fh),
                 num, UPD_FONT_BODY,
-                ui_is_light(box) ? UI_TEXT_ON_LIGHT : UI_TEXT, 1,
+                ui_fill_ink(box), 1,
                 GFX_ALIGN_CENTER);
     const int h = gfx_text_height(WIZ_FONT, 1);
     const int ty = r.y + (r.h - h) / 2;

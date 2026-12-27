@@ -292,7 +292,7 @@ void draw_rows_page(gfx_canvas_t *c)
                              && in_force_dangerous())
                             || (r->kind == R_HV && s.test_hv);
         ui_button_font(c, vr, v,
-                       danger ? ui_theme_color(UI_C_DANGER)
+                       danger ? ui_theme_color(UI_C_DANGER_FILL)
                               : ui_theme_color(UI_C_PANEL_SUNK),
                        pressed, !faint, SV_FONT_LABEL);
     }
@@ -376,7 +376,7 @@ void draw_warn_apply(gfx_canvas_t *c)
 {
     ui_hold_button(c, warn_apply_rect(), TR(SV_HOLD_TO_APPLY),
                    ui_theme_color(UI_C_PANEL_SUNK),
-                   ui_theme_color(UI_C_DANGER), &s.warn.hold, s.warn.down,
+                   ui_theme_color(UI_C_DANGER_FILL), &s.warn.hold, s.warn.down,
                    true, SV_FONT_LABEL);
 }
 
@@ -463,7 +463,7 @@ void draw_ask_apply(gfx_canvas_t *c)
     }
     ui_hold_button(c, warn_apply_rect(), TR(SV_HOLD_TO_APPLY),
                    ui_theme_color(UI_C_PANEL_SUNK),
-                   ui_theme_color(UI_C_DANGER), &s.ask.hold, s.ask.down,
+                   ui_theme_color(UI_C_DANGER_FILL), &s.ask.hold, s.ask.down,
                    true, SV_FONT_LABEL);
 }
 
@@ -574,7 +574,7 @@ static void draw_restore(gfx_canvas_t *c)
     (void)wrap_text(c, a.x + 20, y + 8, WARN_PITCH, TR(SV_RESTORE_NO),
                     WARN_CELLS, ui_theme_color(UI_C_TEXT_DIM), SV_FONT_BODY);
     ui_button_font(c, warn_apply_rect(), TR(SV_ASK_YES),
-                   ui_theme_color(UI_C_WARN),
+                   ui_theme_color(UI_C_WARN_FILL),
                    s.ov_have && s.ov_pressed == OP_ASK_APPLY, true,
                    SV_FONT_LABEL);
     ui_button_font(c, warn_cancel_rect(), TR(SV_ASK_NO),
@@ -610,7 +610,7 @@ static void draw_ask(gfx_canvas_t *c)
              SV_FONT_BODY, ui_theme_color(UI_C_TEXT_DIM), 1);
     (void)draw_changes(c, a.x + 20, a.y + WARN_LINE_DY + 10);
     ui_button_font(c, warn_apply_rect(), TR(SUP_APPLY),
-                   ui_theme_color(UI_C_WARN),
+                   ui_theme_color(UI_C_WARN_FILL),
                    s.ov_have && s.ov_pressed == OP_ASK_APPLY, true,
                    SV_FONT_LABEL);
     ui_button_font(c, warn_cancel_rect(), TR(CANCEL),

@@ -30,7 +30,7 @@ gfx_rect_t ui_band_stop_rect(void);
  * @brief What STOP looks like beyond the bench's status.
  *
  * Unlatched, STOP is a red button.  With ui_bench_status_t.stop_latched it
- * stays filled red inside a 3px yellow (UI_C_WARN) frame, as a pressed
+ * stays filled red inside a 3px yellow (UI_C_WARN_FILL) frame, as a pressed
  * emergency stop inside its ring, and reads STOPPED over HOLD 2s TO RESET.
  * The reset's hold fades the fill to the frame's yellow across UI_HOLD_S
  * (2s) and flashes when the reset is done (stop_hold.h).

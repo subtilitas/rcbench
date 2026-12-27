@@ -316,7 +316,7 @@ static const node_rgb_t k_node_palette[] = {
     { UI_C_TEXT,        255, 255, 255 },   /* text */
     { UI_C_TEXT_DIM,    140, 140, 140 },   /* second lines, values */
     { UI_C_TEXT_FAINT,  100, 100, 100 },   /* hints, a button off */
-    { UI_C_TEXT_ON_LIGHT, 0,   0,   0 },   /* text on a light face */
+    { UI_C_TEXT_ON_FILL, 0,   0,   0 },   /* text on a light face */
     { UI_C_ACCENT,      120, 200, 255 },   /* the name, the title */
     { UI_C_OK,          140, 235, 140 },   /* good, watts */
     { UI_C_WARN,        255, 170,   0 },   /* a refusal, the splash's bar */

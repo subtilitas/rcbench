@@ -190,10 +190,10 @@ TEST_CASE(every_class_is_drawn_in_its_own_colour)
     strcat(cls, "]");
     CHECK(strstr(html, cls) != NULL);
     /* The label class, which the panel draws in TEXT_DIM: #84acca in the
-     * dark palette, #46586c in the light one. */
+     * dark palette, #203444 in the light one. */
     CHECK_EQ(k_role[TEXT_HL_LABEL], UI_C_TEXT_DIM);
     CHECK(strstr(html, "--h-lb:#84acca;") != NULL);
-    CHECK(strstr(html, "--h-lb:#46586c;") != NULL);
+    CHECK(strstr(html, "--h-lb:#203444;") != NULL);
 }
 
 /* The page's tokens and the panel's role each stands for. */

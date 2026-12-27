@@ -80,10 +80,10 @@ static void head(wa_out_t *o, const wa_page_info_t *pi, bool app)
      * colour of the page is one of them (app.css); test_wa_hl holds them
      * to ui_theme. */
     wa_out_str(o, "</title><style>"
-                  ":root{color-scheme:light dark;--pg-bg:#fcfdff;"
-                  "--pg-fg:#0a121c;--pg-dim:#46586c;--pg-faint:#788a9e;"
-                  "--pg-ln:#aabacc;--pg-hi:#00c4e8;--pg-ac:#0084ba;"
-                  "--pg-warn:#f6a800;--pg-sel:#00c4e833;--pg-shade:#0008}"
+                  ":root{color-scheme:light dark;--pg-bg:#ffffff;"
+                  "--pg-fg:#081018;--pg-dim:#203444;--pg-faint:#31495f;"
+                  "--pg-ln:#73879c;--pg-hi:#006984;--pg-ac:#215de7;"
+                  "--pg-warn:#8c4d00;--pg-sel:#00698433;--pg-shade:#0008}"
                   "@media (prefers-color-scheme:dark){:root{"
                   "--pg-bg:#0e1621;--pg-fg:#e8f8ff;--pg-dim:#84acca;"
                   "--pg-faint:#486a86;--pg-ln:#3a749c;--pg-hi:#00f0ff;"

@@ -24,9 +24,9 @@ typedef struct {
  * @brief Base palettes in 8-bit RGB (red, green, blue), so brightness and contrast
  * are applied before the 5/6/5 quantisation rather than after it.
  *
- * The light theme is not the dark one inverted.  Series colours are darker
- * to stay readable on white; the accent blocks stay bright because near-black
- * text is drawn on them in both themes.
+ * The light theme is not the dark one inverted.  It is the theme for
+ * sunshine: words, signs, series and fills are dark, the ink on a fill is
+ * white, and an amber fill alone stays bright under dark ink.
  */
 static const ui_rgb_t k_base[UI_THEME_COUNT][UI_C_COUNT] = {
     [UI_THEME_DARK] = {
@@ -41,11 +41,14 @@ static const ui_rgb_t k_base[UI_THEME_COUNT][UI_C_COUNT] = {
         [UI_C_TEXT]          = { 232, 248, 255 },
         [UI_C_TEXT_DIM]      = { 132, 172, 202 },
         [UI_C_TEXT_FAINT]    = {  72, 106, 134 },
-        [UI_C_TEXT_ON_LIGHT] = {   4,   8,  14 },
+        [UI_C_TEXT_OFF]      = {  72, 106, 134 },
+        [UI_C_TEXT_ON_FILL]  = {   4,   8,  14 },
         [UI_C_ACCENT]        = {   0, 240, 255 },
         [UI_C_OK]            = {   0, 255, 148 },
         [UI_C_WARN]          = { 255, 186,   0 },
+        [UI_C_WARN_FILL]     = { 255, 186,   0 },
         [UI_C_DANGER]        = { 255,  40,  72 },
+        [UI_C_DANGER_FILL]   = { 255,  40,  72 },
         [UI_C_VOLT]          = { 255, 190,  26 },
         [UI_C_CURR]          = { 255,  36, 112 },
         [UI_C_POWER]         = {   0, 208, 255 },
@@ -54,34 +57,35 @@ static const ui_rgb_t k_base[UI_THEME_COUNT][UI_C_COUNT] = {
         [UI_C_TEAL]          = {  34, 244, 202 },
         [UI_C_BEVEL_LIT]     = {  74, 106, 140 },
         [UI_C_BEVEL_DARK]    = {   2,   5,   9 },
-        [UI_C_OK_BAND]       = {   0, 255, 148 },
     },
     [UI_THEME_LIGHT] = {
-        [UI_C_BG]            = { 234, 239, 245 },
-        [UI_C_PANEL]         = { 252, 253, 255 },
-        [UI_C_PANEL_HI]      = { 228, 236, 246 },
-        [UI_C_PANEL_SUNK]    = { 216, 225, 236 },
-        [UI_C_EDGE]          = { 170, 186, 204 },
-        [UI_C_EDGE_HI]       = { 104, 126, 150 },
+        [UI_C_BG]            = { 231, 239, 250 },
+        [UI_C_PANEL]         = { 255, 255, 255 },
+        [UI_C_PANEL_HI]      = { 222, 231, 247 },
+        [UI_C_PANEL_SUNK]    = { 239, 243, 247 },
+        [UI_C_EDGE]          = { 115, 135, 156 },
+        [UI_C_EDGE_HI]       = {  74,  97, 115 },
         [UI_C_GRID]          = { 204, 215, 228 },
-        [UI_C_GRID_STRONG]   = { 162, 180, 200 },
-        [UI_C_TEXT]          = {  10,  18,  28 },
-        [UI_C_TEXT_DIM]      = {  70,  88, 108 },
-        [UI_C_TEXT_FAINT]    = { 120, 138, 158 },
-        [UI_C_TEXT_ON_LIGHT] = {   4,   8,  14 },
-        [UI_C_ACCENT]        = {   0, 196, 232 },
-        [UI_C_OK]            = {   0, 198, 128 },
-        [UI_C_WARN]          = { 246, 168,   0 },
-        [UI_C_DANGER]        = { 232,  48,  48 },
-        [UI_C_VOLT]          = { 196, 122,   0 },
-        [UI_C_CURR]          = { 208,  24,  78 },
-        [UI_C_POWER]         = {   0, 132, 186 },
-        [UI_C_RPM]           = {  46, 148,  22 },
+        [UI_C_GRID_STRONG]   = { 140, 158, 181 },
+        [UI_C_TEXT]          = {   8,  16,  24 },
+        [UI_C_TEXT_DIM]      = {  32,  52,  68 },
+        [UI_C_TEXT_FAINT]    = {  49,  73,  95 },
+        [UI_C_TEXT_OFF]      = { 132, 150, 165 },
+        [UI_C_TEXT_ON_FILL]  = { 255, 255, 255 },
+        [UI_C_ACCENT]        = {   0, 105, 132 },
+        [UI_C_OK]            = {   0, 109,  66 },
+        [UI_C_WARN]          = { 140,  77,   0 },
+        [UI_C_WARN_FILL]     = { 255, 166,   0 },
+        [UI_C_DANGER]        = { 189,  16,  41 },
+        [UI_C_DANGER_FILL]   = { 189,  16,  41 },
+        [UI_C_VOLT]          = { 123, 105,  16 },
+        [UI_C_CURR]          = { 165,  24, 132 },
+        [UI_C_POWER]         = {  33,  93, 231 },
+        [UI_C_RPM]           = {  41,  64,  24 },
         [UI_C_LILAC]         = { 118,  80, 200 },
-        [UI_C_TEAL]          = {   0, 150, 130 },
+        [UI_C_TEAL]          = {   0, 110,  98 },
         [UI_C_BEVEL_LIT]     = { 255, 255, 255 },
-        [UI_C_BEVEL_DARK]    = { 150, 166, 186 },
-        [UI_C_OK_BAND]       = {   0, 216, 140 },
+        [UI_C_BEVEL_DARK]    = { 115, 135, 156 },
     },
 };
 

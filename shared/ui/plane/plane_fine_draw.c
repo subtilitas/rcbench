@@ -125,7 +125,7 @@ static void hold_button(gfx_canvas_t *c, ui_hold_t *h, plane_ctl_id_t id,
                                          UI_FONT_BAND);
     if (back) {
         /* The way back stays neutral beside the action. */
-        ui_hold_button(c, r, t, UI_PANEL_HI, UI_DANGER, h, h->down, on, f);
+        ui_hold_button(c, r, t, UI_PANEL_HI, UI_DANGER_FILL, h, h->down, on, f);
     } else {
         ui_action_hold(c, r, t, UI_ACTION_AVAILABLE, UI_ACTION_ACTIVE, h,
                        h->down, on, f);
@@ -321,7 +321,7 @@ static void draw_check(gfx_canvas_t *c, const plane_fine_view_t *f)
     gfx_fill_rect(c, r.x, r.y, r.w, r.h, UI_OK);
     gfx_text_in(c, r, f->us != 0 ? TR(PF_WRITTEN) : TR(PF_BACK_IN),
                 UI_FONT_BODY,
-                ui_is_light(UI_OK) ? UI_TEXT_ON_LIGHT : UI_TEXT, 1,
+                ui_fill_ink(UI_OK), 1,
                 GFX_ALIGN_CENTER);
     (void)snprintf(buf, sizeof(buf), TR(PF_READ_BACK), (int)f->us);
     if (f->us == 0) {

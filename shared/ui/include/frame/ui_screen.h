@@ -804,7 +804,7 @@ bool ui_router_take_stop(void);
 void ui_router_set_alert(const char *text);
 
 /**
- * @brief Show @p text in the alert band as a notice: amber (UI_C_WARN) with
+ * @brief Show @p text in the alert band as a notice: amber (UI_C_WARN_FILL) with
  *        dark text, for what is not a fault, such as the hint of a hold
  *        button released early.
  *
@@ -825,7 +825,7 @@ void ui_router_set_alert(const char *text);
 void ui_router_set_notice(const char *text);
 
 /**
- * @brief Show @p text in the alert band as a success: green (UI_C_OK_BAND)
+ * @brief Show @p text in the alert band as a success: green (UI_C_OK)
  *        with dark text, for the word that something the person asked for
  *        has worked, such as a saved plane.
  *

@@ -1231,7 +1231,7 @@ TEST_CASE(a_wrapped_text_breaks_at_spaces_and_measures_what_it_draws)
 /*
  * A button that takes no press is dimmer than an enabled one in both
  * themes: its fill is the ground, never a fill an enabled button takes,
- * and its label is the faint text colour.
+ * and its label is UI_TEXT_OFF.
  */
 TEST_CASE(a_disabled_button_is_dimmer_than_an_enabled_one_in_both_themes)
 {
@@ -1252,14 +1252,13 @@ TEST_CASE(a_disabled_button_is_dimmer_than_an_enabled_one_in_both_themes)
         CHECK(body_off != UI_PANEL_SUNK);
         CHECK(body_off != UI_EDGE_HI);
         CHECK_EQ(fb[(on.y + 8) * W + on.x + 12], UI_PANEL_HI);
-        /* The labels: the full label_ink on, the faint text colour off. */
-        const gfx_color_t label_ink = ui_is_light(UI_PANEL_HI) ? UI_TEXT_ON_LIGHT
-                                                         : UI_TEXT;
+        /* The labels: the full label_ink on, the colour of a dead label off. */
+        const gfx_color_t label_ink = ui_fill_ink(UI_PANEL_HI);
         unsigned text_on = 0, faint_off = 0, text_off = 0;
         for (int y = 0; y < 56; ++y) {
             for (int x = 0; x < 160; ++x) {
                 text_on   += fb[(on.y + y) * W + on.x + x] == label_ink;
-                faint_off += fb[(off.y + y) * W + off.x + x] == UI_TEXT_FAINT;
+                faint_off += fb[(off.y + y) * W + off.x + x] == UI_TEXT_OFF;
                 text_off  += fb[(off.y + y) * W + off.x + x] == label_ink;
             }
         }
@@ -1280,7 +1279,7 @@ TEST_CASE(the_wordmark_text_reads_on_its_fill_in_both_themes)
         ui_theme_set(k_themes[t]);
         const gfx_color_t fill = UI_TEXT;
         ui_wordmark(&cv, "rcbench", fill);
-        const gfx_color_t label_ink = ui_is_light(fill) ? UI_TEXT_ON_LIGHT
+        const gfx_color_t label_ink = ui_is_light(fill) ? UI_TEXT_ON_FILL
                                                   : UI_PANEL;
         unsigned inked = 0;
         for (int y = UI_TAG_Y; y < UI_TAG_Y + UI_TAG_H; ++y) {

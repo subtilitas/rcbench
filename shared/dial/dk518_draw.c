@@ -408,7 +408,7 @@ static void draw_title(dk518_render_t *r, gfx_canvas_t *c,
                              col(s->title_dim ? UI_C_PANEL_HI : UI_C_ACCENT));
     put(r, c, f, t, MID - gfx_text_width(f, t, 1) / 2,
         TAG_Y + 1 - metric(f)->mid,
-        col(s->title_dim ? UI_C_TEXT_DIM : UI_C_TEXT_ON_LIGHT), -1);
+        col(s->title_dim ? UI_C_TEXT_DIM : UI_C_TEXT_ON_FILL), -1);
 }
 
 /** @brief The pill, the link bars and the battery.  @param r the renderer
@@ -447,7 +447,7 @@ static void draw_pill_row(dk518_render_t *r, gfx_canvas_t *c,
         }
         const int tw = gfx_text_width(f, s->pill_text, 1);
         put(r, c, f, s->pill_text, MID - tw / 2, PILL_Y - metric(f)->mid,
-            col(armed ? UI_C_TEXT_ON_LIGHT : UI_C_TEXT), -1);
+            col(armed ? UI_C_TEXT_ON_FILL : UI_C_TEXT), -1);
     }
     const uint8_t icon = s->icons_dim ? UI_C_TEXT_FAINT : UI_C_TEXT_DIM;
     /* Four bars, 4px wide, 6, 10, 14 and 18px tall, 9px left of the pill. */

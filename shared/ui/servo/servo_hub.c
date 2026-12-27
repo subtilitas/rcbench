@@ -190,7 +190,7 @@ static void draw_face(gfx_canvas_t *c, int i, const tile_face_t *t)
     const int nw = gfx_text_width(&gfx_font_12x24, t->name, 1);
     const int x = r.x + (r.w - nw - HUB_ICON - HUB_M) / 2;
     t->icon(c, x + HUB_ICON / 2, r.y + HUB_NAME_DY + 12, HUB_ICON,
-            t->grey ? ui_theme_color(UI_C_TEXT_FAINT)
+            t->grey ? ui_theme_color(UI_C_TEXT_OFF)
                     : ui_theme_color(UI_C_ACCENT));
     const gfx_rect_t inner = { (int16_t)(r.x + 8), r.y, (int16_t)(r.w - 16),
                                r.h };
@@ -200,7 +200,7 @@ static void draw_face(gfx_canvas_t *c, int i, const tile_face_t *t)
                                  (int16_t)(r.y + HUB_NAME_DY), (int16_t)nw,
                                  24 },
                 t->name, &gfx_font_12x24,
-                t->grey ? ui_theme_color(UI_C_TEXT_FAINT)
+                t->grey ? ui_theme_color(UI_C_TEXT_OFF)
                         : ui_theme_color(UI_C_TEXT), 1, GFX_ALIGN_LEFT);
     gfx_text_in(c, (gfx_rect_t){ inner.x, (int16_t)(r.y + HUB_LINE_DY),
                                  inner.w, 20 },

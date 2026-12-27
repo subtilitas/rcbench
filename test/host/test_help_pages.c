@@ -511,7 +511,7 @@ TEST_CASE(a_badge_shows_on_a_fill_of_its_own_colour)
         const int cy = b.y + 14;
         /* The ring's pixels at the disc's left edge are not the fill's. */
         CHECK(fb[(size_t)cy * W + (size_t)(b.x + 1)] != UI_ACCENT);
-        CHECK_EQ(fb[(size_t)cy * W + (size_t)(b.x + 1)], UI_TEXT_ON_LIGHT);
+        CHECK_EQ(fb[(size_t)cy * W + (size_t)(b.x + 1)], UI_TEXT_ON_FILL);
         /* The disc inside it is the accent. */
         CHECK_EQ(fb[(size_t)cy * W + (size_t)(b.x + 4)], UI_ACCENT);
     }

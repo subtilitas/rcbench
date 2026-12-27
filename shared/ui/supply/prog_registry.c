@@ -903,7 +903,7 @@ void prog_view_render(const prog_view_t *v, const prog_list_t *l,
         }
         gfx_color_t body = ui_theme_color(UI_C_PANEL_SUNK);
         if (v->pressed == k && !dim) {
-            body = gfx_lerp(body, GFX_WHITE, 110);
+            body = ui_press_fill(body);
         }
         gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL, body);
         if (dim) {

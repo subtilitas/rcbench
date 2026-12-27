@@ -189,7 +189,7 @@ static gfx_color_t fill_color(unsigned fill)
 {
     switch (fill) {
     case SPROG_F_ACCENT:  return ui_theme_color(UI_C_ACCENT);
-    case SPROG_F_WARN:    return ui_theme_color(UI_C_WARN);
+    case SPROG_F_WARN:    return ui_theme_color(UI_C_WARN_FILL);
     case SPROG_F_GO:
     case SPROG_F_ACTIVE:
     case SPROG_F_WAITING: return ui_action_fill(action_of(fill));
@@ -713,13 +713,13 @@ static void control(gfx_canvas_t *c, gfx_rect_t r, const char *label,
     const gfx_color_t warn = ui_theme_color(UI_C_WARN);
 
     if ((look & SPROG_L_FLAT) != 0u) {
-        gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL,
-                            fill != SPROG_F_SUNK ? fill_color(fill)
-                            : pressed ? ui_theme_color(UI_C_PANEL)
-                                      : fill_color(SPROG_F_SUNK));
+        const gfx_color_t body = fill == SPROG_F_SUNK && pressed
+                                     ? ui_theme_color(UI_C_PANEL)
+                                     : fill_color(fill);
+        gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL, body);
         gfx_text_in(c, r, label, FONT,
                     (look & SPROG_L_INK_WARN) != 0u
-                        ? warn : ui_theme_color(UI_C_TEXT),
+                        ? warn : ui_fill_ink(body),
                     1, GFX_ALIGN_CENTER);
     } else if ((look & SPROG_L_INK_WARN) != 0u) {
         ui_button_ink(c, r, label, fill_color(fill), warn, pressed, enabled,
@@ -913,8 +913,7 @@ static void draw_list(sprog_t *f, gfx_canvas_t *c)
             /* Half as wide beside J1 and J2: a refusal too long wraps. */
             (void)ports_view_entry(c, sprog_list_rect(f, i), f->list.label[i],
                                    fill,
-                                   ui_is_light(fill) ? UI_TEXT_ON_LIGHT
-                                                     : UI_TEXT,
+                                   ui_fill_ink(fill),
                                    down);
             continue;
         }
@@ -980,8 +979,10 @@ static void draw_page(sprog_t *f, gfx_canvas_t *c)
                        f->page.down, true, FONT);
     } else {
         ui_hold_button(c, sprog_apply_rect(f), f->page.apply,
-                       fill_color(SPROG_F_SUNK), edge, &f->page.hold,
-                       f->page.down, true, FONT);
+                       fill_color(SPROG_F_SUNK),
+                       ui_theme_color(f->page.danger ? UI_C_DANGER_FILL
+                                                     : UI_C_WARN_FILL),
+                       &f->page.hold, f->page.down, true, FONT);
     }
     ui_button_font(c, sprog_page_cancel_rect(f), f->page.cancel,
                    fill_color(SPROG_F_SUNK),

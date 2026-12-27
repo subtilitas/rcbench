@@ -115,7 +115,7 @@ static void sp_draw_tower(gfx_canvas_t *c, bool red, bool green)
     sp_cylinder(c, x + 6, y, SP_TOWER_W - 12, SP_TOWER_CAP, GFX_GREY(90),
                 false, false);
     y += SP_TOWER_CAP;
-    sp_lens(c, x, y, ui_theme_color(UI_C_DANGER), red);
+    sp_lens(c, x, y, ui_theme_color(UI_C_DANGER_FILL), red);
     y += SP_TOWER_LENS;
     sp_cylinder(c, x, y, SP_TOWER_W, SP_TOWER_RING, grey, false, false);
     y += SP_TOWER_RING;
@@ -580,7 +580,7 @@ DRAWER void sp_draw_progress(gfx_canvas_t *c)
                   (W - 2 * PAD - 24) / SP_CELL, 2,
                   ui_theme_color(UI_C_TEXT_FAINT));
     ui_button_font(c, pg.write_btn, TR(SP_ABORT),
-                   ui_theme_color(UI_C_DANGER), false, true, SP_FONT);
+                   ui_theme_color(UI_C_DANGER_FILL), false, true, SP_FONT);
 }
 
 /* The red light: a result on screen, until OK, of a run that ended on
@@ -647,7 +647,7 @@ DRAWER void sp_draw_result(gfx_canvas_t *c)
                                               : SP_LINE_CELLS;
     if (p->manual_count > 0u) {
         ui_button_font(c, s.st.hand_res, TR(SP_HAND_BTN),
-                       ui_theme_color(UI_C_DANGER), false, true, SP_FONT);
+                       ui_theme_color(UI_C_DANGER_FILL), false, true, SP_FONT);
     }
     /* Five lines fit; past five, the fifth says how many more. */
     const unsigned shown = (e->n > 5u) ? 4u : e->n;
@@ -767,7 +767,7 @@ static gfx_rect_t sp_panel(gfx_canvas_t *c, const char *title)
 {
     const gfx_rect_t a = { PAD, SP_PANEL_Y, (int16_t)(W - 2 * PAD),
                            SP_PANEL_H };
-    const gfx_color_t red = ui_theme_color(UI_C_DANGER);
+    const gfx_color_t red = ui_theme_color(UI_C_DANGER_FILL);
     gfx_fill_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_PANEL));
     gfx_fill_rect(c, a.x, a.y, a.w, 52, red);
     gfx_draw_rect(c, a.x, a.y, a.w, a.h, red);
@@ -775,8 +775,7 @@ static gfx_rect_t sp_panel(gfx_canvas_t *c, const char *title)
     gfx_draw_rect(c, a.x + 2, a.y + 2, a.w - 4, a.h - 4, red);
     gfx_text_in(c, (gfx_rect_t){ a.x, (int16_t)(a.y + 8), a.w, 36 },
                 title, SP_FONT_HEAD,
-                ui_is_light(red) ? ui_theme_color(UI_C_TEXT_ON_LIGHT)
-                                 : ui_theme_color(UI_C_TEXT), 1,
+                ui_fill_ink(red), 1,
                 GFX_ALIGN_CENTER);
     return a;
 }
@@ -1026,5 +1025,5 @@ DRAWER void sp_draw_prompt(gfx_canvas_t *c)
                    UI_ACTION_ACTIVE, &s.st.done, t->done_down, ready,
                    SP_FONT);
     ui_button_font(c, t->cancel_btn, TR(SP_ABORT),
-                   ui_theme_color(UI_C_DANGER), false, true, SP_FONT);
+                   ui_theme_color(UI_C_DANGER_FILL), false, true, SP_FONT);
 }

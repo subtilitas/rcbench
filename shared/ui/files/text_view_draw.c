@@ -483,7 +483,7 @@ static void draw_question(gfx_canvas_t *c)
         ui_button_font(c, TV_Q3_READ, TR(ED_READ_AGAIN), UI_PANEL_HI,
                        tv.press == TV_HIT_DISCARD, !tv.saving, TV_FONT_LABEL);
         ui_hold_button(c, TV_Q3_OVER, TR(ED_OVERWRITE), UI_PANEL_HI,
-                       UI_DANGER, &tv.over, false, tv_over_live(),
+                       UI_DANGER_FILL, &tv.over, false, tv_over_live(),
                        TV_FONT_LABEL);
         return;
     }

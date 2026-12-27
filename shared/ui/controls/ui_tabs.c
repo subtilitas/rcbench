@@ -196,7 +196,7 @@ void ui_tabs_render_locked(const ui_tabs_t *t, gfx_canvas_t *c, bool locked)
                              : ui_theme_color(UI_C_TEXT_DIM);
         if (locked) {
             ink = on ? ui_theme_color(UI_C_TEXT_DIM)
-                     : ui_theme_color(UI_C_TEXT_FAINT);
+                     : ui_theme_color(UI_C_TEXT_OFF);
         }
         gfx_text_in(c, r, ui_tabs_label(t, i), f, ink, 1, GFX_ALIGN_CENTER);
     }

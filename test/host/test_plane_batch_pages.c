@@ -40,7 +40,7 @@ TEST_CASE(every_end_has_its_word_and_its_colour)
         for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
             const gfx_color_t fill = k[i].fill == 0u   ? UI_OK
                                      : k[i].fill == 1u ? UI_DANGER : UI_WARN;
-            const gfx_color_t ink = ui_is_light(fill) ? UI_TEXT_ON_LIGHT
+            const gfx_color_t ink = ui_is_light(fill) ? UI_TEXT_ON_FILL
                                                       : UI_TEXT;
             pg_pose(PLANE_STEP_RESULT, PLANE_RUN_LIMIT_RUN, AIL);
             pb.b.ended = (uint8_t)k[i].end;

@@ -131,7 +131,7 @@ static void draw_kind(gfx_canvas_t *c, plane_run_t run)
     }
     pb_line(c, r.x + 14, r.y + 4, r.w - 28,
             pb_label(PLANE_C_RUN, (int)run, buf, sizeof(buf)), UI_FONT_BODY,
-            no != NULL ? UI_TEXT_FAINT : chosen ? UI_ACCENT : UI_TEXT);
+            no != NULL ? UI_TEXT_OFF : chosen ? UI_ACCENT : UI_TEXT);
     (void)pb_para(c, r.x + 14, r.y + 30, r.w - 28, 2,
                no != NULL ? no : ui_tr(k_why[run]),
                no != NULL ? UI_WARN : UI_TEXT_DIM);
@@ -793,7 +793,7 @@ static void draw_result(gfx_canvas_t *c)
                                  ? UI_OK
                              : (e == PLANE_ENDED_FAIL
                                 || e == PLANE_ENDED_ERROR)
-                                 ? UI_DANGER : UI_WARN;
+                                 ? UI_DANGER_FILL : UI_WARN_FILL;
     pb_draw_head(c, "", UI_TEXT);
     const gfx_rect_t r = gfx_rect_make(CX, PL_Y + 68, CW, 52);
     gfx_fill_rect(c, r.x, r.y, r.w, r.h, fill);
@@ -801,7 +801,7 @@ static void draw_result(gfx_canvas_t *c)
     gfx_text_in(c, r, t,
                 ui_text_fits(UI_FONT_HEAD, t, r.w - 12, r.h, 0) ? UI_FONT_HEAD
                                                                 : UI_FONT_BODY,
-                ui_is_light(fill) ? UI_TEXT_ON_LIGHT : UI_TEXT, 1,
+                ui_fill_ink(fill), 1,
                 GFX_ALIGN_CENTER);
     int y = PL_Y + 132;
     const uint16_t code = pb_row_now()->code;

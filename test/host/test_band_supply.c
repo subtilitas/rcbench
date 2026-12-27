@@ -655,7 +655,7 @@ TEST_CASE(the_chip_wears_the_warning_and_the_band_key_moves_with_it)
                             UI_BAND_GUIDE_NONE));
     CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_SUPPLY, &fill, &ink));
     CHECK_EQ(fill, ui_theme_color(UI_C_WARN));
-    CHECK_EQ(ink, ui_theme_color(UI_C_TEXT_ON_LIGHT));
+    CHECK_EQ(ink, ui_theme_color(UI_C_TEXT_ON_FILL));
     /* Its box says one paragraph more while the output is not known. */
     CHECK(ui_band_help_rect(&st, UI_BAND_CHIP_SUPPLY, &known));
     st.supply[0].state = BAND_SUPPLY_UNKNOWN;

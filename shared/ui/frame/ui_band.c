@@ -493,7 +493,7 @@ static void guide_render(gfx_canvas_t *c, ui_band_guide_t guide)
                         open ? ui_theme_color(UI_C_ACCENT)
                              : ui_theme_color(UI_C_PANEL_SUNK));
     gfx_text_in(c, r, "?", UI_FONT_TAG,
-                open ? ui_theme_color(UI_C_TEXT_ON_LIGHT)
+                open ? ui_fill_ink(ui_theme_color(UI_C_ACCENT))
                      : ui_theme_color(UI_C_ACCENT),
                 1, GFX_ALIGN_CENTER);
 }
@@ -1013,26 +1013,26 @@ static void chip_look(const ui_bench_status_t *st, ui_band_chip_t chip,
          * pulse, and one on SERVO the motor.  A latched stop reads STOP
          * on the same red badge. */
         if (armed_badge(st)) {
-            *fill = ui_theme_color(UI_C_DANGER);
-            *ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+            *fill = ui_theme_color(UI_C_DANGER_FILL);
+            *ink  = ui_theme_color(UI_C_TEXT_ON_FILL);
         } else if (ui_band_safe_drives(st)) {
             /* SAFE with a port held or a servo moving: the warning's
              * amber, as FAULT's. */
-            *fill = ui_theme_color(UI_C_WARN);
-            *ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+            *fill = ui_theme_color(UI_C_WARN_FILL);
+            *ink  = ui_fill_ink(*fill);
         }
         break;
     case UI_BAND_CHIP_FAULT:
     case UI_BAND_CHIP_SUPPLY:
         /* An output with power on it, or one that may have: the amber of a
          * SAFE bench that still drives something. */
-        *fill = ui_theme_color(UI_C_WARN);
-        *ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+        *fill = ui_theme_color(UI_C_WARN_FILL);
+        *ink  = ui_fill_ink(*fill);
         break;
     case UI_BAND_CHIP_HWSTOP:
         /* The latched STOP's red badge: the bench is stopped. */
-        *fill = ui_theme_color(UI_C_DANGER);
-        *ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+        *fill = ui_theme_color(UI_C_DANGER_FILL);
+        *ink  = ui_theme_color(UI_C_TEXT_ON_FILL);
         break;
     case UI_BAND_CHIP_LINK:
         *dot = st->link_up ? ui_theme_color(UI_C_OK)
@@ -1041,13 +1041,13 @@ static void chip_look(const ui_bench_status_t *st, ui_band_chip_t chip,
     case UI_BAND_CHIP_RXPWM:
         /* An output driven from the receiver: the accent's fill. */
         *fill = ui_theme_color(UI_C_ACCENT);
-        *ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+        *ink  = ui_fill_ink(*fill);
         break;
     case UI_BAND_CHIP_SERVO:
         /* A run holds the servo: the accent's fill, fixed to its end. */
         if (st->servo_run) {
             *fill = ui_theme_color(UI_C_ACCENT);
-            *ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+            *ink  = ui_fill_ink(*fill);
         }
         break;
     default:
@@ -1086,14 +1086,14 @@ bool ui_band_chip_colors(const ui_bench_status_t *st, ui_band_chip_t chip,
  */
 static gfx_color_t stop_body(bool latched, const ui_band_stop_t *stop)
 {
-    const gfx_color_t red = ui_theme_color(UI_C_DANGER);
+    const gfx_color_t red = ui_theme_color(UI_C_DANGER_FILL);
     const bool pressed = stop != NULL && stop->pressed;
     const int flash = (stop != NULL) ? stop->flash_ms : 0;
     if (!latched) {
-        return ui_hold_flash(pressed ? gfx_lerp(red, GFX_WHITE, 110) : red,
+        return ui_hold_flash(pressed ? ui_press_fill(red) : red,
                              flash);
     }
-    return ui_hold_flash(ui_hold_fill(red, ui_theme_color(UI_C_WARN),
+    return ui_hold_flash(ui_hold_fill(red, ui_theme_color(UI_C_WARN_FILL),
                                       (stop != NULL) ? stop->held_s : 0.0f),
                          flash);
 }
@@ -1115,19 +1115,17 @@ static void stop_render(gfx_canvas_t *c, bool latched,
          * of its own. */
         const bool flashing = stop != NULL && stop->flash_ms > 0;
         ui_button_font(c, r, "STOP",
-                       flashing ? body : ui_theme_color(UI_C_DANGER),
+                       flashing ? body : ui_theme_color(UI_C_DANGER_FILL),
                        !flashing && stop != NULL && stop->pressed, true,
                        UI_FONT_BAND);
         return;
     }
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL,
-                        ui_theme_color(UI_C_WARN));
+                        ui_theme_color(UI_C_WARN_FILL));
     gfx_fill_round_rect(c, r.x + STOP_RING, r.y + STOP_RING,
                         r.w - 2 * STOP_RING, r.h - 2 * STOP_RING,
                         UI_R_CTL - STOP_RING, body);
-    const gfx_color_t ink = ui_is_light(body)
-                                ? ui_theme_color(UI_C_TEXT_ON_LIGHT)
-                                : ui_theme_color(UI_C_TEXT);
+    const gfx_color_t ink = ui_fill_ink(body);
     /* Two lines inside the frame's 42px: 20px of UI_FONT_BAND, 2px, 16px
      * of UI_FONT_LABEL. */
     const int top = r.y + STOP_RING + 2;

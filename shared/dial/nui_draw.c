@@ -220,7 +220,7 @@ static void draw_tag(gfx_canvas_t *c, const nui_item_t *it, bool down)
     }
     gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 0, CHAMFER, 0, CHAMFER,
                              fill);
-    const gfx_color_t ink = col(UI_C_TEXT_ON_LIGHT);
+    const gfx_color_t ink = col(UI_C_TEXT_ON_FILL);
     /* A title without BACK keeps 4px off its ends. */
     const int pad = (it->flags & NUI_F_BACK) != 0u ? PAD : 4;
     int x = r.x + pad;
@@ -241,7 +241,7 @@ static void draw_button(gfx_canvas_t *c, const nui_item_t *it, bool down)
     const bool off = (it->flags & NUI_F_OFF) != 0u;
     gfx_color_t body = off ? col(UI_C_PANEL_SUNK) : col(it->fill);
     gfx_color_t ink = off ? col(UI_C_TEXT_FAINT)
-                          : light(body) ? col(UI_C_TEXT_ON_LIGHT)
+                          : light(body) ? col(UI_C_TEXT_ON_FILL)
                                         : col(UI_C_TEXT);
     if (down && !off) {
         body = gfx_lerp(body, GFX_WHITE, PRESS_MIX);

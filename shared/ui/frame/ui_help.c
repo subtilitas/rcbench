@@ -839,10 +839,10 @@ static void badge(gfx_canvas_t *c, gfx_rect_t r, int num)
 {
     const char d[2] = { (char)('0' + num), '\0' };
     gfx_fill_circle(c, r.x + BADGE / 2, r.y + BADGE / 2, BADGE / 2,
-                    UI_TEXT_ON_LIGHT);
+                    UI_TEXT_ON_FILL);
     gfx_fill_circle(c, r.x + BADGE / 2, r.y + BADGE / 2,
                     BADGE / 2 - BADGE_RING, UI_ACCENT);
-    gfx_text_in(c, r, d, UI_FONT_BAND, UI_TEXT_ON_LIGHT, 1,
+    gfx_text_in(c, r, d, UI_FONT_BAND, UI_TEXT_ON_FILL, 1,
                 GFX_ALIGN_CENTER);
 }
 

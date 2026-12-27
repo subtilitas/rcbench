@@ -104,7 +104,7 @@ TEST_CASE(the_chip_wears_the_accent_and_the_band_key_moves_with_it)
     CHECK(on != off);
     CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_RXPWM, &fill, &ink));
     CHECK_EQ(fill, ui_theme_color(UI_C_ACCENT));
-    CHECK_EQ(ink, ui_theme_color(UI_C_TEXT_ON_LIGHT));
+    CHECK_EQ(ink, ui_theme_color(UI_C_TEXT_ON_FILL));
 }
 
 TEST_CASE(the_widest_row_drops_the_chip_rather_than_cross_the_home_tag)

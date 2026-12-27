@@ -37,10 +37,11 @@ static bool tag_reads(const char *text, bool danger)
     const gfx_rect_t r = { TGT_X, TAG_BOX_Y, TGT_W, TAG_BOX_H };
     gfx_fill_rect(&want_cv, r.x, r.y, r.w, r.h, ui_theme_color(UI_C_PANEL));
     gfx_fill_round_rect(&want_cv, r.x, r.y, r.w, r.h, UI_R_CTL,
-                        danger ? ui_theme_color(UI_C_DANGER)
+                        danger ? ui_theme_color(UI_C_DANGER_FILL)
                                : ui_theme_color(UI_C_PANEL_SUNK));
     gfx_text_in(&want_cv, r, text, &gfx_font_10x20,
-                danger ? GFX_WHITE : ui_theme_color(UI_C_TEXT), 1,
+                ui_fill_ink(ui_theme_color(danger ? UI_C_DANGER_FILL
+                                                  : UI_C_PANEL_SUNK)), 1,
                 GFX_ALIGN_CENTER);
     for (int y = r.y; y < r.y + r.h; ++y) {
         if (memcmp(fb + (size_t)y * W + r.x, want_fb + (size_t)y * W + r.x,

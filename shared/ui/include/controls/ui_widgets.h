@@ -124,6 +124,34 @@ void ui_button_font(gfx_canvas_t *c, gfx_rect_t r, const char *label,
 bool ui_is_light(gfx_color_t c);
 
 /**
+ * @brief The ink on a fill: of UI_C_TEXT and UI_C_TEXT_ON_FILL the one that
+ *        reads on it.  Dark on colour in the dark theme, white on colour in
+ *        the light one, and dark on amber in both.
+ *
+ * @param fill the fill
+ * @return the ink
+ */
+gfx_color_t ui_fill_ink(gfx_color_t fill);
+
+/**
+ * @brief The fill of a tag whose edge or word is in @p col: amber and red
+ *        have a colour of their own for a fill, any other colour is both.
+ *
+ * @param col the colour of the word or the edge
+ * @return the fill
+ */
+gfx_color_t ui_fill_of(gfx_color_t col);
+
+/**
+ * @brief A fill while a finger is on it: lighter in the dark theme, darker in
+ *        the light one, away from its ink.
+ *
+ * @param fill the fill
+ * @return the fill pressed
+ */
+gfx_color_t ui_press_fill(gfx_color_t fill);
+
+/**
  * @brief Whether @p s in face @p f fits a box @p w x @p h px with @p pad px
  *        to spare at each side.
  *
@@ -840,7 +868,7 @@ typedef enum {
  * @brief The fill of an output-action button in state @p a, in the theme
  *        in force.
  * @param a The state; a value outside the enum is UI_ACTION_REFUSED.
- * @return UI_C_OK, UI_C_DANGER, UI_C_WARN or ui_button_off_fill().
+ * @return UI_C_OK, UI_C_DANGER_FILL, UI_C_WARN_FILL or ui_button_off_fill().
  */
 gfx_color_t ui_action_fill(ui_action_t a);
 

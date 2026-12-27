@@ -32,9 +32,9 @@ TEST_CASE(each_state_has_its_token_in_both_themes)
         CHECK_EQ(ui_action_fill(UI_ACTION_AVAILABLE),
                  ui_theme_color(UI_C_OK));
         CHECK_EQ(ui_action_fill(UI_ACTION_ACTIVE),
-                 ui_theme_color(UI_C_DANGER));
+                 ui_theme_color(UI_C_DANGER_FILL));
         CHECK_EQ(ui_action_fill(UI_ACTION_WAITING),
-                 ui_theme_color(UI_C_WARN));
+                 ui_theme_color(UI_C_WARN_FILL));
         CHECK_EQ(ui_action_fill(UI_ACTION_REFUSED), ui_button_off_fill());
         /* Outside the enum: refused, never a live colour. */
         CHECK_EQ(ui_action_fill(UI_ACTION_COUNT), ui_button_off_fill());
@@ -76,9 +76,8 @@ TEST_CASE(a_label_reads_on_each_state_and_the_refused_one_is_faint)
             const bool refused = (a == UI_ACTION_REFUSED);
             memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
             ui_button(&cv, r, "START", fill, false, !refused);
-            const gfx_color_t want = refused ? UI_TEXT_FAINT
-                                   : ui_is_light(fill) ? UI_TEXT_ON_LIGHT
-                                                       : UI_TEXT;
+            const gfx_color_t want = refused ? UI_TEXT_OFF
+                                             : ui_fill_ink(fill);
             unsigned ink = 0u;
             for (size_t i = 0; i < (size_t)W * H; ++i) {
                 ink += (fb[i] == want);

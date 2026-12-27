@@ -699,7 +699,7 @@ void draw_test_box(gfx_canvas_t *c)
                 s.ov_have && s.ov_pressed == OP_GRAPH);
     ui_button_font(c, test_btn_rect(),
                    running ? TR(SV_STOP_TEST) : TR(SUP_CLOSE),
-                   running ? ui_theme_color(UI_C_DANGER)
+                   running ? ui_theme_color(UI_C_DANGER_FILL)
                            : ui_theme_color(UI_C_PANEL_HI), false, true,
                    SV_FONT_LABEL);
     /* The meter the run reads or read, beside the button, flush right. */

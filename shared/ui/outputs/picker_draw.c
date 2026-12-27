@@ -233,7 +233,7 @@ static void draw_key(gfx_canvas_t *c, int i, bool asked)
         edge = GFX_RGB(78, 82, 90);
     } else if (on) {
         face = UI_ACCENT;
-        ink  = GFX_RGB(6, 30, 36);
+        ink  = ui_fill_ink(face);
         edge = GFX_RGB(6, 40, 48);
     } else if (down) {
         face = UI_PANEL_HI;
@@ -546,7 +546,7 @@ static void draw_theirs(gfx_canvas_t *c)
 {
     const int tx = USE_X;
     int ty = USE_Y;
-    const gfx_color_t grey = GFX_RGB(150, 154, 162);
+    const gfx_color_t grey = UI_TEXT_DIM;
 
     gfx_text(c, tx, ty, TR(PK_IN_USE), PK_FONT_HEAD, grey, 1);
     /* The rule under the heading's 36px, BY OTHERS in 8 x 16 under it,

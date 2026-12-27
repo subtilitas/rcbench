@@ -57,7 +57,7 @@ void ui_setlist_draw_save(ui_setlist_t *sl, gfx_canvas_t *c)
         return;
     }
     ui_button_font(c, ui_setlist_strip_rect(2), label,
-                   dirty ? (asked ? UI_WARN : UI_OK)
+                   dirty ? (asked ? UI_WARN_FILL : UI_OK)
                          : store ? UI_OK : UI_PANEL_HI,
                    sl->hit_kind == UI_SL_HIT_SAVE, ui_setlist_save_offered(),
                    SL_F_LABEL);

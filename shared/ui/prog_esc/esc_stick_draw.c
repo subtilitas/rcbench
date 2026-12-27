@@ -80,14 +80,13 @@ static int sp_draw_tag(gfx_canvas_t *c, int right, int y)
 {
     const char *tag = TR(SP_HAND_TAG);
     const int w = sp_tag_w();
-    const gfx_color_t red = ui_theme_color(UI_C_DANGER);
+    const gfx_color_t red = ui_theme_color(UI_C_DANGER_FILL);
     y += (SP_ROW_H - SP_TAG_H) / 2;
     gfx_fill_round_rect(c, right - w, y, w, SP_TAG_H, 4, red);
     gfx_text_in(c, (gfx_rect_t){ (int16_t)(right - w), (int16_t)y,
                                  (int16_t)w, SP_TAG_H },
                 tag, SP_FONT,
-                ui_is_light(red) ? ui_theme_color(UI_C_TEXT_ON_LIGHT)
-                                 : ui_theme_color(UI_C_TEXT), 1,
+                ui_fill_ink(red), 1,
                 GFX_ALIGN_CENTER);
     return w;
 }
@@ -636,7 +635,7 @@ static DRAWER void sp_draw_items(gfx_canvas_t *c)
     int sy = HAND_Y + 2;
     if (p->manual_count > 0u) {
         ui_button_font(c, t->hand_btn, TR(SP_HAND_BTN),
-                       ui_theme_color(UI_C_DANGER), false, true, SP_FONT);
+                       ui_theme_color(UI_C_DANGER_FILL), false, true, SP_FONT);
         sy = HAND_Y + UI_TAP_MIN + 10;
     }
     sy = sp_device_lines(c, SIDE_IN, sy, SIDE_CELLS, true) + 10;
@@ -732,7 +731,7 @@ static DRAWER void sp_draw_items(gfx_canvas_t *c)
         snprintf(run, sizeof(run), "%s", TR(SP_RUN_BTN));
     }
     ui_button_font(c, pg.write_btn, run,
-                   can ? ui_theme_color(UI_C_DANGER)
+                   can ? ui_theme_color(UI_C_DANGER_FILL)
                        : ui_theme_color(UI_C_PANEL_HI), false, can, SP_FONT);
 }
 

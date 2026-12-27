@@ -5,7 +5,7 @@
  *
  * Cases:
  * - a_success_is_green_and_neither_an_alert_nor_a_notice
- * - the_text_on_the_green_reads_as_well_as_on_the_amber
+ * - the_text_reads_on_the_green_the_amber_and_the_red
  * - a_success_shows_for_4_s_and_a_tap_clears_it
  * - an_alert_and_a_notice_replace_a_success
  * - a_success_waits_for_an_alert_and_for_a_notice
@@ -76,14 +76,14 @@ TEST_CASE(a_success_is_green_and_neither_an_alert_nor_a_notice)
         ui_router_set_success("ASW 28 SAVED");
         CHECK(success_is("ASW 28 SAVED"));
         CHECK(!ui_router_alert_is_notice());
-        CHECK_EQ(band_fill(), ui_theme_color(UI_C_OK_BAND));
-        /* Its text is dark on the green, and no text is in the light ink. */
+        CHECK_EQ(band_fill(), ui_theme_color(UI_C_OK));
+        /* Its text is in the ink of a fill, none in the page's. */
         int dark = 0;
         int light = 0;
         for (int y = UI_ALERT_Y; y < H; ++y) {
             for (int x = 0; x < W; ++x) {
                 const gfx_color_t p = fb[(size_t)y * W + x];
-                dark += (p == ui_theme_color(UI_C_TEXT_ON_LIGHT));
+                dark += (p == ui_theme_color(UI_C_TEXT_ON_FILL));
                 light += (p == ui_theme_color(UI_C_TEXT));
             }
         }
@@ -91,10 +91,10 @@ TEST_CASE(a_success_is_green_and_neither_an_alert_nor_a_notice)
         CHECK_EQ(light, 0);
         ui_router_set_notice("a notice");
         CHECK(notice_is("a notice"));
-        CHECK_EQ(band_fill(), ui_theme_color(UI_C_WARN));
+        CHECK_EQ(band_fill(), ui_theme_color(UI_C_WARN_FILL));
         ui_router_set_alert("an alert");
         CHECK(alert_is("an alert"));
-        CHECK_EQ(band_fill(), ui_theme_color(UI_C_DANGER));
+        CHECK_EQ(band_fill(), ui_theme_color(UI_C_DANGER_FILL));
         ui_router_set_alert(NULL);
     }
     ui_theme_set(UI_THEME_DARK);
@@ -115,22 +115,25 @@ static double luminance(uint32_t rgb)
     return sum;
 }
 
-/** @brief The WCAG contrast of the band's dark text on a fill of a theme. */
-static double text_on(ui_theme_id_t th, ui_color_id_t fill)
+/** @brief The WCAG contrast of an ink on a fill of a theme. */
+static double text_on(ui_theme_id_t th, ui_color_id_t fill, ui_color_id_t ink)
 {
-    return (luminance(ui_theme_rgb24(th, fill)) + 0.05)
-         / (luminance(ui_theme_rgb24(th, UI_C_TEXT_ON_LIGHT)) + 0.05);
+    const double a = luminance(ui_theme_rgb24(th, fill)) + 0.05;
+    const double b = luminance(ui_theme_rgb24(th, ink)) + 0.05;
+    return (a > b) ? a / b : b / a;
 }
 
-TEST_CASE(the_text_on_the_green_reads_as_well_as_on_the_amber)
+/* Each of the band's three fills under its ink: dark in the dark theme, white
+ * in the light one, and dark on the amber in both. */
+TEST_CASE(the_text_reads_on_the_green_the_amber_and_the_red)
 {
     for (int th = 0; th < (int)UI_THEME_COUNT; ++th) {
-        const double green = text_on((ui_theme_id_t)th, UI_C_OK_BAND);
-        const double amber = text_on((ui_theme_id_t)th, UI_C_WARN);
-        if (green < amber) {
-            T_FAIL("theme %d: %.2f on the green, %.2f on the amber", th,
-                   green, amber);
-        }
+        const ui_color_id_t amber = th == (int)UI_THEME_DARK
+                                        ? UI_C_TEXT_ON_FILL : UI_C_TEXT;
+        CHECK(text_on((ui_theme_id_t)th, UI_C_OK, UI_C_TEXT_ON_FILL) >= 4.5);
+        CHECK(text_on((ui_theme_id_t)th, UI_C_WARN_FILL, amber) >= 4.5);
+        CHECK(text_on((ui_theme_id_t)th, UI_C_DANGER_FILL,
+                      UI_C_TEXT_ON_FILL) >= 4.5);
     }
 }
 
@@ -267,7 +270,7 @@ TEST_CASE(a_held_alert_covers_a_success_and_drops_the_one_waiting)
     ui_router_set_success("ASW 28 SAVED");
     ui_router_hold_alert("a held alert");
     CHECK(alert_is("a held alert"));
-    CHECK_EQ(band_fill(), ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(band_fill(), ui_theme_color(UI_C_DANGER_FILL));
     ui_router_hold_alert(NULL);
     CHECK(ui_router_alert() == NULL);
 }
@@ -335,7 +338,7 @@ TEST_CASE(a_success_leaves_the_status_band_as_it_is)
     REQUIRE_ALLOC(was);
     memcpy(was, fb, n * sizeof(*was));
     ui_router_set_success("ASW 28 SAVED");
-    CHECK_EQ(band_fill(), ui_theme_color(UI_C_OK_BAND));
+    CHECK_EQ(band_fill(), ui_theme_color(UI_C_OK));
     CHECK(memcmp(was, fb, n * sizeof(*was)) == 0);
     free(was);
     status(0u, false);
@@ -349,7 +352,7 @@ TEST_CASE(a_long_success_shows_for_30_s_and_only_an_alert_ends_it)
     ui_router_set_success_long(NULL);
     CHECK(ui_router_alert() == NULL);
     ui_router_set_success_long("IOmcu updated");
-    CHECK_EQ(band_fill(), ui_theme_color(UI_C_OK_BAND));
+    CHECK_EQ(band_fill(), ui_theme_color(UI_C_OK));
     ui_router_tick(0.0f);
     const gfx_rect_t stop = ui_band_stop_rect();
     touch(stop.x + stop.w / 2, stop.y + stop.h / 2, TOUCH_EVENT_DOWN, 1);
@@ -446,7 +449,7 @@ TEST_CASE(a_success_from_the_slot_never_touches_its_alert)
     CHECK_EQ(slot.posted, n);
     slot_frame(&slot, &band);
     CHECK(alert_is("an alert"));
-    CHECK_EQ(band_fill(), ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(band_fill(), ui_theme_color(UI_C_DANGER_FILL));
     ui_alert_slot_withdraw(&slot, n);
     slot_frame(&slot, &band);
     CHECK(success_is("IOmcu updated"));
@@ -600,7 +603,7 @@ TEST_CASE(in_any_order_no_success_hides_an_alert_or_follows_a_newer_one)
 int main(void)
 {
     RUN(a_success_is_green_and_neither_an_alert_nor_a_notice);
-    RUN(the_text_on_the_green_reads_as_well_as_on_the_amber);
+    RUN(the_text_reads_on_the_green_the_amber_and_the_red);
     RUN(a_success_shows_for_4_s_and_a_tap_clears_it);
     RUN(an_alert_and_a_notice_replace_a_success);
     RUN(a_success_waits_for_an_alert_and_for_a_notice);
