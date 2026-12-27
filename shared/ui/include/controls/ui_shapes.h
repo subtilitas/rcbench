@@ -152,6 +152,15 @@ void ui_tick_box(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t edge,
                  const gfx_color_t *mark);
 
 /**
+ * @brief Where a part of a choice takes its press: half the gap to its
+ *        neighbours more on every side, so two parts meet in the middle.
+ * @param r   the part as drawn
+ * @param gap the gap between two parts, px, even
+ * @return the press area; @p r itself for an empty one
+ */
+gfx_rect_t ui_seg_hit(gfx_rect_t r, int gap);
+
+/**
  * @brief The trough behind a choice of a few, drawn before its parts: 3px
  *        round them, sunken.
  * @param c       the canvas

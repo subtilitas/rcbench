@@ -22,6 +22,7 @@
 #include "outputs_grid_layout.h"
 #include "settings.h"
 #include "srvn_model.h"
+#include "ui_shapes.h"
 #include "ui_widgets.h"
 #include "wireless_srv.h"
 
@@ -119,6 +120,17 @@ static gfx_rect_t seg(bool board, int i)
     return gfx_rect_make(r.x + i * (w + OU_SW_GAP), r.y, w, r.h);
 }
 
+/**
+ * @brief Where segment @p i takes its press.
+ * @param board true for the board view
+ * @param i     the segment
+ * @return its press area; the two meet in the middle of the gap
+ */
+static gfx_rect_t seg_hit(bool board, int i)
+{
+    return ui_seg_hit(seg(board, i), board ? 4 : OU_SW_GAP);
+}
+
 /* -------------------------------------------------------------- switch */
 
 bool outputs_node_sw_event(const touch_event_t *evt, bool board)
@@ -132,7 +144,7 @@ bool outputs_node_sw_event(const touch_event_t *evt, bool board)
             return false;
         }
         for (int i = 0; i < 2; ++i) {
-            if (inside(seg(board, i), x, y)) {
+            if (inside(seg_hit(board, i), x, y)) {
                 if (ui_press_down(&on_s.sw, evt, i)) {
                     ++on_s.sw_gen;
                 }
@@ -149,7 +161,7 @@ bool outputs_node_sw_event(const touch_event_t *evt, bool board)
     if (evt->type == TOUCH_EVENT_UP) {
         const int i = ui_press_up(&on_s.sw);
         ++on_s.sw_gen;
-        if (touch_event_is_tap_up(evt) && inside(seg(board, i), x, y)) {
+        if (touch_event_is_tap_up(evt) && inside(seg_hit(board, i), x, y)) {
             outputs_node_show(i == 1);
         }
     }

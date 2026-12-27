@@ -125,6 +125,13 @@ void ui_tick_box(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t edge,
     }
 }
 
+gfx_rect_t ui_seg_hit(gfx_rect_t r, int gap)
+{
+    return r.w > 0 ? gfx_rect_make(r.x - gap / 2, r.y - gap / 2, r.w + gap,
+                                   r.h + gap)
+                   : r;
+}
+
 void ui_seg_trough(gfx_canvas_t *c, gfx_rect_t first, gfx_rect_t last,
                    bool enabled)
 {

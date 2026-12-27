@@ -131,8 +131,8 @@ static int ink_under_the_band(const ui_screen_t *scr, void (*inv)(void),
 /*
  * The tabs of RECEIVER and BALANCE are UI_TAP_MIN tall and take a tap at
  * every corner of their 48px and 98px (RECEIVER) or 150px: a tap 1px inside each corner of the
- * second tab switches the pane, one 1px outside its left edge does not
- * (that is the first tab's gap).
+ * second tab switches the pane, one past the middle of the 4px gap on
+ * its left is the first tab's.
  */
 TEST_CASE(the_tabs_are_a_finger_tall_and_act_to_their_edges)
 {
@@ -149,11 +149,11 @@ TEST_CASE(the_tabs_are_a_finger_tall_and_act_to_their_edges)
     const uint32_t channels = picture();
     for (int i = 0; i < 4; ++i) {
         fresh(an);
-        tap(an, AN_TAB_L(1) - 2, ys[i & 1]);      /* the gap: no tab */
+        tap(an, AN_TAB_L(1) - 3, ys[i & 1]);      /* the first tab's */
         analyser_invalidate();
         an->render(&cv, 0);
         CHECK_EQ(picture(), channels);
-        tap(an, an_xs[i >> 1], ys[i & 1]);
+        tap(an, i == 0 ? AN_TAB_L(1) - 2 : an_xs[i >> 1], ys[i & 1]);
         analyser_invalidate();
         an->render(&cv, 0);
         CHECK(picture() != channels);             /* RAW DATA */
@@ -163,7 +163,7 @@ TEST_CASE(the_tabs_are_a_finger_tall_and_act_to_their_edges)
     for (int i = 0; i < 4; ++i) {
         fresh(bl);
         CHECK(balance_screen_model_mark() != NULL);   /* BALANCE */
-        tap(bl, IN_TAB_L(1) - 2, ys[i & 1]);
+        tap(bl, IN_TAB_L(1) - 3, ys[i & 1]);
         CHECK(balance_screen_model_mark() != NULL);
         tap(bl, xs[i >> 1], ys[i & 1]);
         CHECK(balance_screen_model_mark() == NULL);   /* TEST RIG */

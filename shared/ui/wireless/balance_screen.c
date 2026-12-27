@@ -84,6 +84,7 @@
  */
 #define ROTOR_Y   (CARD_Y + 38)   /**< PROPELLER and EDF: y 102. */
 #define ROTOR_H   UI_TAP_MIN      /**< Their height: 48px. */
+#define ROTOR_GAP 8               /**< Between the two, px. */
 #define BLADES_Y  (ROTOR_Y + ROTOR_H + 10)  /**< The BLADES row: y 160. */
 #define STEP_W    56              /**< The "-" and "+" keys' width, px. */
 #define STEP_H    UI_TAP_MIN      /**< Their height: 48px. */
@@ -231,9 +232,9 @@ static void reset(void)
                       (gfx_rect_t){ TAB_X, TAB_Y, TAB_ROW_W, TAB_H });
 
     for (int i = 0; i < ROTOR_COUNT; ++i) {
-        s.rotor_btn[i] = (gfx_rect_t){ (int16_t)(RC_X + i * (RC_W / 2 + 4)),
+        s.rotor_btn[i] = (gfx_rect_t){ (int16_t)(RC_X + i * (RC_W + ROTOR_GAP) / 2),
                                        (int16_t)ROTOR_Y,
-                                       (int16_t)(RC_W / 2 - 4), ROTOR_H };
+                                       (int16_t)((RC_W - ROTOR_GAP) / 2), ROTOR_H };
     }
     s.blade_dn = (gfx_rect_t){ (int16_t)(RC_X + RC_W - 2 * STEP_W - 8),
                                (int16_t)BLADES_Y, STEP_W, STEP_H };
@@ -460,7 +461,7 @@ static void event(const touch_event_t *evt)
         return;
     }
     for (int i = 0; i < ROTOR_COUNT; ++i) {
-        if (gfx_rect_contains(s.rotor_btn[i], px, py)) {
+        if (gfx_rect_contains(ui_seg_hit(s.rotor_btn[i], ROTOR_GAP), px, py)) {
             if (s.rotor != i) { s.rotor = i; ++s.rev; }
             return;
         }

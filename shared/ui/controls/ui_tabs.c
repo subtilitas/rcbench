@@ -14,6 +14,9 @@
 #include "ui_theme.h"
 #include "ui_widgets.h"
 
+/** @brief The gap between two tabs: 4px. */
+#define UI_TABS_GAP 4
+
 void ui_tabs_init(ui_tabs_t *t, const char *const *labels, int count,
                   gfx_rect_t row)
 {
@@ -30,7 +33,7 @@ void ui_tabs_init(ui_tabs_t *t, const char *const *labels, int count,
     if (count <= 0) {
         return;
     }
-    const int gap = 4;
+    const int gap = UI_TABS_GAP;
     const int w = (row.w - (count - 1) * gap) / count;
     for (int i = 0; i < UI_TABS_MAX; ++i) {
         t->text[i] = -1;
@@ -78,6 +81,14 @@ gfx_rect_t ui_tabs_tap_rect(const ui_tabs_t *t, int i)
     if (t->tap_h > 0) {
         r.y = t->tap_y;
         r.h = t->tap_h;
+    }
+    /* Two tabs meet in the middle of the gap between them. */
+    if (i > 0) {
+        r.x = (int16_t)(r.x - UI_TABS_GAP / 2);
+        r.w = (int16_t)(r.w + UI_TABS_GAP / 2);
+    }
+    if (i < t->count - 1) {
+        r.w = (int16_t)(r.w + UI_TABS_GAP / 2);
     }
     return r;
 }

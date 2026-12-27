@@ -33,6 +33,7 @@
 #include "settings_nav.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
+#include "ui_shapes.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -54,6 +55,7 @@
 #define MB_GAP     8                      /**< between two TAKE keys */
 #define MB_LOW_W   60                     /**< 2 RUNS, 3 RUNS, 4 RUNS, CLEAR */
 #define MB_LOW_GAP 6                      /**< between two of them */
+#define MB_ROTOR_GAP 4                    /**< between PROPELLER and EDF */
 #define MB_TRIAL_W 120                    /**< the trial mass, right */
 /** @} */
 _Static_assert(MB_KEY_H >= UI_TAP_MIN, "every key is a finger tall");
@@ -667,7 +669,12 @@ bool mbal_event(const touch_event_t *evt, gfx_rect_t a, bool safe)
     nb_session_t *ses = node_balance_session();
     int key = -1;
     for (int k = 0; k < MBAL_KEY_COUNT; ++k) {
-        const gfx_rect_t r = mbal_key_rect(k, a);
+        gfx_rect_t r = mbal_key_rect(k, a);
+        if (k >= MBAL_KEY_TWO && k <= MBAL_KEY_FOUR) {
+            r = ui_seg_hit(r, MB_LOW_GAP);
+        } else if (k == MBAL_KEY_PROP || k == MBAL_KEY_EDF) {
+            r = ui_seg_hit(r, MB_ROTOR_GAP);
+        }
         if (r.w > 0 && gfx_rect_contains(r, evt->point.x, evt->point.y)) {
             key = k;
             break;

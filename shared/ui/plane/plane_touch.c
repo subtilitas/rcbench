@@ -19,7 +19,25 @@
 #define v pl_v
 
 /**
- * @brief The control under a point; id NONE off every one.
+ * @brief The gap between the parts of a choice.
+ * @param id the control
+ * @return the gap, px; 0 for a control that is no part of one
+ */
+static int seg_gap(uint8_t id)
+{
+    switch ((plane_ctl_id_t)id) {
+    case PLANE_C_COUNT:
+    case PLANE_C_VIEW:   return 4;
+    case PLANE_C_PLUG:   return 6;
+    case PLANE_C_WRITES:
+    case PLANE_C_PULSES: return 8;
+    default:             return 0;
+    }
+}
+
+/**
+ * @brief The control under a point; id NONE off every one.  The parts of a
+ *        choice meet in the middle of the gap between them.
  * @param x the column, body pixels
  * @param y the line, body pixels
  * @return the first one there
@@ -29,6 +47,10 @@ static plane_part_t part_at(int x, int y)
     plane_part_t all[PL_PARTS_MAX];
     const int n = pl_parts(all);
     for (int i = 0; i < n; ++i) {
+        const int gap = seg_gap(all[i].id);
+        if (gap != 0) {
+            all[i].r = ui_seg_hit(all[i].r, gap);
+        }
         if (gfx_rect_contains(all[i].r, x, y)) {
             return all[i];
         }
