@@ -655,9 +655,9 @@ foreach(suite
     log_name
     log_numbers
     log_open
-    log_series
     log_preset
     log_reader
+    log_series
     log_span
     log_sweep
     log_take

@@ -158,6 +158,6 @@ export const GRAPH_TEXT: Readonly<Record<string, readonly [string, string]>> = {
 
 /** A comparison's file colours, files 1 to 4, per theme (ui_theme.c). */
 export const FILE_COLORS: Readonly<Record<'dark' | 'light', readonly string[]>> = {
-  dark: ['#e8f8ff', '#ffbe1a', '#00d0ff', '#ff2470'],
-  light: ['#0a121c', '#c47a00', '#0084ba', '#d0184e'],
+  dark: ['#e8f8ff', '#fff341', '#6b92ff', '#ff82c6'],
+  light: ['#081018', '#7b6910', '#215de7', '#a51884'],
 };

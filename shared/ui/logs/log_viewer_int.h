@@ -577,12 +577,12 @@ extern lv_state_t lv_s;
 /* --- log_viewer_screen.c: the series' colours, the plot's traces, the
  *     tabs, the card's listing and paging -------------------------------- */
 
-/** @brief A dashed series' period, px, and what is drawn of it: on the first
- *         position or command of a plot, on the others.  @{ */
+/** @brief A dashed series' period, px. */
 #define LV_DASH_P 12
+/** @brief What is drawn of a period on a plot's first position or command. */
 #define LV_DASH_1 8
+/** @brief What is drawn of a period on the others. */
 #define LV_DASH_2 4
-/** @} */
 
 /**
  * @brief Plotted series @p k's colour: its quantity's (ui_theme.h), a second
