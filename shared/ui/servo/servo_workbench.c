@@ -420,7 +420,7 @@ bool svs_target_line(char *out, size_t size, uint8_t target, uint8_t gpio,
             /* The port and its state stay, the rest goes. */
             port_name_bench_port(target, gpio, PORT_NAME_OFF_SHORT, out, size);
         }
-        return true;
+        return !on;
     }
     if (!known) {
         snprintf(out, size, "%s", TR(SV_TARGET_UNREAD));

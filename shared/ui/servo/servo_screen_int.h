@@ -1790,7 +1790,7 @@ bool svs_target_line(char *out, size_t size, uint8_t target, uint8_t gpio,
  *         words, `GPIO 2 SERVO PWM`, `GPIO 20 PPM` or `GPIO 13 PROG PORT 1`, `NO SERVO
  *         PWM PIN` with none.
  * @param out takes it @param n its size
- * @return true in the warning colour: a port, no pin, no link */
+ * @return true in the warning colour: a port's pulse off, no pin, no link */
 bool svs_port_line(char *out, size_t n);
 /** @brief Whether the output the tester drives is an S.BUS line: TARGET is
  *         OUTPUTS and the surface pins are bound as S.BUS or S.BUS FAST.

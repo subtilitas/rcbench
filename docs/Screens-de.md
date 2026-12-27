@@ -4023,17 +4023,17 @@ lokalen Pins, dann die Modulports, dann `+N` für die, die nicht in ihre
 SERVO-TESTER wählt OUTPUTS oder PORT 1, PORT 2, PORT 3 oder PORT 4. Bei OUTPUTS nennt die Taste PORT
 die der Rolle SERVO PWM zugeordneten GPIOs, etwa `GPIO 4 SERVO PWM` oder
 `GPIO 2 GPIO 4 SERVO PWM`. Es nutzt 25 Zeichen und zählt weitere Pins mit
-`+N`: 8 Pins ab GPIO 40 ergeben `GPIO 40 +7 SERVO PWM`. Name und Wert
-stehen in Warnfarbe, wenn kein Pin zugeordnet ist (`KEIN SERVO-PWM-PIN`)
+`+N`: 8 Pins ab GPIO 40 ergeben `GPIO 40 +7 SERVO PWM`. Der Wert
+steht in Warnfarbe, wenn kein Pin zugeordnet ist (`KEIN SERVO-PWM-PIN`)
 oder keine Zuordnung ausgelesen wurde (`PINS NICHT AUSGELESEN`).
 
-Bei einem Programmierport nennt die Taste PORT in Warnfarbe dessen Nummer und den
+Bei einem Programmierport nennt die Taste PORT als einfachen Text dessen Nummer und den
 vom IOmcu gemeldeten GPIO, etwa `GPIO 13 PROG-PORT 1`. Testerbefehle
 verändern dann die Standard-Servo-PWM-Ausgänge nicht. Diese halten bei
 ARMED ihre Ruhepulse in der Mitte zwischen den Endpunkten.
 
-Ein Port ohne nutzbaren Pin zeigt nur `PROG-PORT 1`, ebenfalls in
-Warnfarbe. Das gilt ohne Pin, bei beim Start abgelehntem Pin, FUNKTION
+Ein Port ohne nutzbaren Pin zeigt nur `PROG-PORT 1`; den Grund nennt
+die Karte BEREIT in Rot. Das gilt ohne Pin, bei beim Start abgelehntem Pin, FUNKTION
 KEINE oder einem im IOmcu fehlenden Port. Der IOmcu behält dann die
 Standardausgänge als Ziel; der Tester sendet ihnen jedoch nur eine
 Freigabe. SWEEP bleibt abgeblendet, bis der Port einen SERVO-PWM-Pin hat

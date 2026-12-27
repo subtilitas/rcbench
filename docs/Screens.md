@@ -3728,17 +3728,17 @@ SERVO TESTER selects OUTPUTS or PORT 1, PORT 2, PORT 3 or PORT 4. With OUTPUTS,
 the PORT button names the GPIOs assigned to SERVO PWM in the active binding:
 `GPIO 4 SERVO PWM` or `GPIO 2 GPIO 4 SERVO PWM`. It fills the 25-character
 value field and counts remaining pins as `+N`: 8 pins from GPIO 40 give
-`GPIO 40 +7 SERVO PWM`. Both label and value use the warning colour when
+`GPIO 40 +7 SERVO PWM`. The value uses the warning colour when
 no pin is assigned (`NO SERVO PWM PIN`) or no binding has been read
 (`PINS NOT READ`).
 
 With a programming-port target, it shows the port number and GPIO reported
-by the IOmcu, such as `GPIO 13 PROG PORT 1`, in the warning colour. Tester
+by the IOmcu, such as `GPIO 13 PROG PORT 1`, in plain text. Tester
 commands then leave standard SERVO PWM outputs untouched; while ARMED,
 those outputs hold their rest pulses at the midpoint of their endpoints.
 
-A port without a usable pin shows only `PROG PORT 1`, also in the warning
-colour. This includes no pin, a pin refused at startup, FUNCTION NONE or
+A port without a usable pin shows only `PROG PORT 1`; the READY card has the
+reason in red. This includes no pin, a pin refused at startup, FUNCTION NONE or
 a port absent from the IOmcu. The IOmcu then keeps standard outputs as its
 target, but the tester sends them only release. SWEEP stays dimmed until
 the port has a SERVO PWM pin or SERVO TESTER selects standard outputs. With PORT

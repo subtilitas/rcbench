@@ -100,8 +100,8 @@ void ui_target_row_render(const ui_target_row_t *t, gfx_canvas_t *c,
     if (t == NULL || c == NULL) {
         return;
     }
-    const gfx_color_t ink = warn ? ui_theme_color(UI_C_WARN)
-                                 : ui_theme_color(UI_C_TEXT_DIM);
+    /* The label keeps its colour: the value says what to look at. */
+    const gfx_color_t ink = ui_theme_color(UI_C_TEXT_DIM);
     const gfx_font_t *f = ui_target_row_font(t);
     if (label != NULL) {
         gfx_text(c, t->rect.x,

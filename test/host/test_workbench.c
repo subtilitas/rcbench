@@ -340,7 +340,7 @@ TEST_CASE(the_target_row_draws_the_warning_and_the_lock)
 
     canvas();
     ui_target_row_render(&t, &cv, "TARGET", "NONE", true, false);
-    CHECK(ink(label, warn) > 20u);
+    CHECK_EQ(ink(label, warn), 0u);     /* the value says it */
     CHECK(ink(v, warn) > 20u);
 
     canvas();
