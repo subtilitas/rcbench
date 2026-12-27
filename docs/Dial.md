@@ -87,7 +87,7 @@ INFO names hardware 2 (`DK_HW_K518`); its image names update kind 5
 | Also on the board | an ESP32-U4WDH with its factory audio image, a DAC (digital-to-analog converter) to a 3.5mm jack, microSD, a microphone | not used by rcbench |
 
 The pins are in `firmware/nodecore/include/nc_board_k518.h`. The image is
-870,736 bytes, 27.7% of the 3,145,728-byte update slot. The upper 8MB of the
+871,216 bytes, 27.7% of the 3,145,728-byte update slot. The upper 8MB of the
 flash stay free. The cell's capacity, the TP4055's charge current and the board revision (V1.0 or V2.0) are unknown.
 
 ### Power and the cable
@@ -203,7 +203,7 @@ question, no touch answers it.
 A finger is lifted, and the glass empty, after 2 reads in a row without a
 finger (`DK518_UP_READS`, 40ms); the lift counts from the first of them. One
 read that misses the finger neither ends its hold nor makes two presses of
-it. No `HOLD` goes until the next read has found the finger again or lifted
+it. No HOLD goes until the next read has found the finger again or lifted
 it.
 
 A failed I2C (inter-integrated circuit) read of the glass, or one with a
@@ -212,7 +212,7 @@ state: it never ends a touch and never counts as an empty glass. The 5th
 failed read in a row (100ms) cancels the touch under way without PRESS,
 TAP or an answer to the question. A finger read after that, before the
 glass reads empty, may have rested there all along: 1,000ms still from there
-gives `HOLD`, once, and a lift gives nothing.
+gives HOLD, once, and a lift gives nothing.
 
 The glass is the K518's only button: with a silent touch controller nothing
 on the knob switches an ARMED bench SAFE. So the knob goes off with it. A

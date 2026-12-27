@@ -370,6 +370,7 @@ foreach(suite
     dk518_enc
     dk518_face
     dk518_input
+    dk518_watch
     dshot_cadence
     dshot_edt
     dshot_frame

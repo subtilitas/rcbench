@@ -90,7 +90,7 @@ des anderen.
 | Außerdem auf dem Board | ein ESP32-U4WDH mit seinem Audio-Image ab Werk, ein DAC (Digital-Analog-Wandler) an einer 3,5mm-Buchse, microSD, ein Mikrofon | von rcbench nicht benutzt |
 
 Die Pins stehen in `firmware/nodecore/include/nc_board_k518.h`. Das Image hat
-870.736 Bytes, 27,7% des Update-Slots von 3.145.728 Bytes.
+871.216 Bytes, 27,7% des Update-Slots von 3.145.728 Bytes.
 Die oberen 8MB des Flashs bleiben frei. Die Kapazität des Akkus, der
 Ladestrom des TP4055 und die Board-Revision (V1.0 oder V2.0) sind
 unbekannt.
@@ -212,7 +212,7 @@ Update nimmt die Taste nur für die Frage, in der sie entstand. Solange
 Ein Finger ist abgehoben und das Glas leer nach 2 Lesungen in Folge ohne
 Finger (`DK518_UP_READS`, 40ms); das Abheben zählt ab der ersten. Eine
 Lesung, die den Finger verpasst, beendet kein Halten und macht keine zwei
-Druckvorgänge daraus. Kein `HOLD` geht hinaus, bis die nächste Lesung den
+Druckvorgänge daraus. Kein HOLD geht hinaus, bis die nächste Lesung den
 Finger wiedergefunden oder abgehoben hat.
 
 Ein fehlgeschlagenes I2C-Lesen (Inter-Integrated Circuit) des Glases, oder
@@ -221,7 +221,7 @@ Zustand: Es beendet keine Berührung und zählt nie als
 leeres Glas. Das 5. fehlgeschlagene Lesen in Folge (100ms) bricht die
 laufende Berührung ab, ohne PRESS, TAP oder Antwort auf die Frage. Ein
 Finger, der danach gelesen wird, bevor das Glas leer war, kann die ganze
-Zeit dort gelegen haben: 1.000ms ruhig ab da geben einmal `HOLD`, ein
+Zeit dort gelegen haben: 1.000ms ruhig ab da geben einmal HOLD, ein
 Abheben gibt nichts.
 
 Das Glas ist die einzige Taste des K518: Schweigt der Touch-Controller,
