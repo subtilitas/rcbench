@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- A first pairing of the servo node and the servo node(9x) works without the documents. The guide of the SERVO NODE entry
+  on WIRELESS and the help line of `Pair node` name the steps in order: restart the node, tap `MENU` within the
+  splash's 10s, tap `BOND >`, hold `PAIR`, then hold `Pair node` within the node's 30s window. The note `PAIRING
+  FAILED` names the 10s. The same steps stand in the wiki pages of both nodes, in WIRELESS' help and, as a problem
+  with its cause and steps, in the list of problems.
 - YGE ESCs: when the card saved the backup after its write was given up, by ABORT, a stop or the card's 10s, the note
   reads `Backup saved as YGE001-5712.` It said `Writing.` as well, with nothing written.
 - STOP on the IOMCU screen stops a capture under a finger that holds another control too. It was ignored until that

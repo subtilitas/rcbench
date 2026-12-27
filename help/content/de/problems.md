@@ -1605,6 +1605,21 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Mehr:** [Ein AUS, das das Modul nicht annimmt](https://github.com/subtilitas/rcbench/wiki/Nodes-servo-de#ein-aus-das-das-modul-nicht-annimmt)
 
+### `KOPPELN GESCHEITERT. STARTE ES NEU: MENÜ IN 10s, BOND, KOPPELN HALTEN. DANN Modul koppeln`
+
+**Was du siehst:** Diese Zeile im Band, und `FEHLGESCHLAGEN` 3s lang in der Zeile Bond auf SETUP > WIRELESS > SERVO MODUL.
+
+**Warum:** Das Koppeln endete nicht innerhalb von 30s mit einer bestätigten Zahl. Meist ist das Koppelfenster des Moduls zu. Es öffnet 30s lang nach 2s Halten von `KOPPELN`, und `KOPPELN` erreicht man nur über `MENÜ`, das nach dem Einschalten oder einem Neustart 10s lang erscheint. Weitere Ursachen: Die Zahl wurde nicht innerhalb von 30s auf beiden Bildschirmen bestätigt, `NEIN` oder `Nicht die gleiche Zahl` wurde gedrückt, oder die Verbindung endete.
+
+**Was du tust:**
+
+1. Starte das Modul neu: Schalte seine Versorgung aus und ein.
+2. Tippe innerhalb von 10s auf `MENÜ` im Startbildschirm, dann auf `BOND >`.
+3. Halte `KOPPELN` 2s lang. Das Fenster ist 30s offen.
+4. Halte innerhalb der 30s `Modul koppeln` 2s lang auf SETUP > WIRELESS > SERVO MODUL. Vergleiche die Zahl auf beiden Bildschirmen und halte `GLEICHE ZAHL` am Modul und `Gleiche Zahl` am Panel 2s lang.
+
+**Mehr:** [Bonding](https://github.com/subtilitas/rcbench/wiki/Nodes-servo-de#bonding)
+
 ### `KEINE FIRMWARE` beim Leistungsmodul auf UPDATES
 
 **Was du siehst:** Ein Tippen zeigt `Dieses Release hat keine Firmware für dieses Gerät: Suche nach einem neueren.`

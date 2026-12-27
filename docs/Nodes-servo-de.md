@@ -1645,16 +1645,32 @@ dieselbe 6-stellige Zahl, der Bediener bestätigt sie auf beiden. Der Schlüssel
 Seiten halten ihn im NVS (nichtflüchtiger Speicher) über Neustarts. Das
 Modul hält höchstens 3 Bonds.
 
-Koppeln, einmal je Panel und Modul:
+Koppeln, einmal je Panel und Modul. Die Schritte sind am Servo Modul und
+am Servo Modul(9x) dieselben; der Name im Band, `SERVO MODUL(9x)`, ist der
+einzige Unterschied. Zuerst ist das Modul gebunden und verbunden: SETUP >
+WIRELESS > SERVO MODUL, Servo Modul EIN, das Modul unter `Modul suchen`
+gewählt. Ohne Verbindung ist `Modul koppeln` grau und liest `KEIN LINK ZUM
+MODUL`.
 
-1. Am Modul: neu starten, innerhalb von 10s auf dem Startbildschirm `MENÜ` tippen, dann `BOND >`. Der
-   BOND-Bildschirm öffnet sich. `KOPPELN` 2s halten: das Koppelfenster ist 30s offen.
-2. Am Panel: SETUP > WIRELESS > SERVO MODUL, `Modul koppeln` 2s halten.
-3. Beide Bildschirme zeigen die Zahl, höchstens 30s. Vergleichen. Am
+1. Am Modul: neu starten. Schalte seine Versorgung aus und ein: Der
+   Startbildschirm erscheint nur nach dem Einschalten oder einem Neustart.
+2. Innerhalb der 10s des Startbildschirms `MENÜ` tippen. Nach den 10s hat die
+   Übersicht kein `MENÜ`: starte das Modul noch einmal neu.
+3. `BOND >` tippen. Der BOND-Bildschirm öffnet sich.
+4. `KOPPELN` 2s halten: das Koppelfenster ist 30s offen.
+5. Am Panel, innerhalb der 30s: SETUP > WIRELESS > SERVO MODUL, `Modul koppeln`
+   2s halten.
+6. Beide Bildschirme zeigen die Zahl, höchstens 30s. Vergleichen. Am
    Modul `GLEICHE ZAHL` 2s halten, am Panel `Gleiche Zahl` 2s halten.
    `NEIN` am Modul und `Nicht die gleiche Zahl` am Panel lehnen beim
    Drücken ab.
-4. Das Modul zeigt `GEKOPPELT`, das Panel `BONDED`.
+7. Das Modul zeigt `GEKOPPELT`, das Panel `BONDED`.
+
+Das Modul zeigt `MENU`, `BOND >` und `PAIR`, wenn seine SPRACHE-Wahl oder die
+Sprache des verbundenen Panels Englisch ist. Kommt innerhalb der 30s keine
+Zahl, zeigt das Panel 3s lang `FEHLGESCHLAGEN`, und das Band liest `KOPPELN
+GESCHEITERT. STARTE ES NEU: MENÜ IN 10s, BOND, KOPPELN HALTEN. DANN Modul
+koppeln`: beginne wieder bei Schritt 1.
 
 Das Panel koppelt, löscht den Bond und löst die Bindung nur auf einem
 Prüfstand in SAFE mit ausgeschalteten Netzteilen und nimmt kein ARM und kein
