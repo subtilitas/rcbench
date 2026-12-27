@@ -54,7 +54,7 @@ const I = {
   'n_dial': ['M5Stack Dial', 'M5Stack Dial'],
   'n_node-display': ['Display node', 'Anzeigemodul'],
   'n_node-srv': ['Servo node', 'Servo Modul'],
-  'n_node-ws185': ['Round node (1.85)', 'Rundmodul (1.85)'],
+  'n_node-ws185': ['Round node (1.85)', 'rundes Modul (1.85)'],
   'n_node-ws169': ['1.69 node', '1.69-Modul'],
   'n_dial-k518': ['Dial on the K518', 'Dial auf dem K518'],
   'n_node-pwr': ['Power node', 'Leistungsmodul'],

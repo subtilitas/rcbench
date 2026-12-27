@@ -168,7 +168,7 @@ const num = (t: string | undefined): number | null => {
 };
 
 /** The names of kinds that left the catalogue, in English and German. A dropped kind outside this table shows as its id. */
-const RETIRED: Readonly<Record<string, readonly [string, string]>> = { c6147: ['C6-1.47 node', 'C6-1.47-Node'] };
+const RETIRED: Readonly<Record<string, readonly [string, string]>> = { c6147: ['C6-1.47 node', 'C6-1.47-Modul'] };
 
 /** The name of a dropped kind in a language, for the notice. */
 export function droppedName(kind: string, lang: 'en' | 'de'): string {

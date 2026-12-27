@@ -189,7 +189,7 @@ const S = {
   b_core2350b: ['Servo node: Waveshare Core2350B (RP2350B)', 'Servo Modul: Waveshare Core2350B (RP2350B)'],
   'b_node-display': ['Display node: ES3C28P', 'Anzeigemodul: ES3C28P'],
   'b_node-srv': ['Servo node: ES3C28P', 'Servo Modul: ES3C28P'],
-  'b_node-ws185': ['Round node: Waveshare ESP32-S3-Touch-LCD-1.85', 'Rundmodul: Waveshare ESP32-S3-Touch-LCD-1.85'],
+  'b_node-ws185': ['Round node: Waveshare ESP32-S3-Touch-LCD-1.85', 'Rundes Modul: Waveshare ESP32-S3-Touch-LCD-1.85'],
   'b_node-ws169': ['1.69 node: Waveshare ESP32-S3-Touch-LCD-1.69', '1.69-Modul: Waveshare ESP32-S3-Touch-LCD-1.69'],
   b_dial: ['M5Stack Dial', 'M5Stack Dial'],
   'b_dial-k518': ['Dial on the Guition JC3636K518C (K518)', 'Dial auf dem Guition JC3636K518C (K518)'],
