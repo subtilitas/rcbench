@@ -212,14 +212,17 @@ glass reads empty, may have rested there all along: 1,000ms still from there
 gives `HOLD`, once, and a lift gives nothing.
 
 The glass is the K518's only button: with a silent touch controller nothing
-on the knob switches an ARMED bench SAFE. So the knob goes off with it:
+on the knob switches an ARMED bench SAFE. So the knob goes off with it. A
+gap is 5 failed reads in a row, up to the next read that works:
 
 | Touch controller | The K518 |
 | --- | --- |
-| no 5 reads in a row that worked for 500ms | resets it (GPIO10, 60ms) and writes its settings again |
-| still none 200ms after that reset, also at the start | shows `THE TOUCH DOES NOT ANSWER`, counts no detents and sends no EVENT: the panel's loss rule switches an ARMED bench SAFE 1,000ms after the last EVENT ([Safety](#safety)) |
-| still none | resets it every 1,000ms |
-| 5 reads in a row that worked | the knob works again, without a new connection |
+| a gap of 500ms | resets it (GPIO10, 60ms) and writes its settings again, then every 1,000ms while the gap lasts |
+| a gap of 600ms, or a second gap within 3,000ms, also at the start | shows `THE TOUCH DOES NOT ANSWER`, counts no detents and sends no EVENT: the panel's loss rule switches an ARMED bench SAFE 1,000ms after the last EVENT ([Safety](#safety)) |
+| no gap for 1,000ms, 1,200ms after the knob went off at the earliest | the knob works again, without a new connection |
+
+The 1,200ms are longer than the panel's 1,000ms, so every such silence
+switches the bench SAFE. Fewer than 5 failed reads in a row leave the knob on.
 
 ![the touch controller does not answer on the K518](img/dial-k518-touch-silent.png)
 

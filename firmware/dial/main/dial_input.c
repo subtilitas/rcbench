@@ -381,7 +381,7 @@ static void touch_watch(bool ok, uint32_t now)
     if (dk518_watch_step(&s_in.watch, ok, now)) {
         if (!was) {
             ESP_LOGW(TAG, "touch: no answer for %ums, reset",
-                     (unsigned)DK518_WATCH_MS);
+                     (unsigned)DK518_WATCH_RESET_MS);
         }
         (void)dial_k518_touch_again();
     }
@@ -391,8 +391,7 @@ static void touch_watch(bool ok, uint32_t now)
             ESP_LOGI(TAG, "touch: it answers again, the knob works");
         } else {
             ESP_LOGE(TAG, "touch: silent, the knob is off and sends "
-                          "nothing; a reset every %ums",
-                     (unsigned)DK518_WATCH_RETRY_MS);
+                          "nothing");
         }
     }
 }
@@ -886,7 +885,7 @@ void dial_input_start(void)
     dk518_still_init(&s_in.still);
     dk518_key_init(&s_in.key);
     dk518_glass_init(&s_in.glass);
-    dk518_watch_init(&s_in.watch, now_ms());
+    dk518_watch_init(&s_in.watch);
     if (!encoder_init()) {
         ESP_LOGE(TAG, "the encoder's interrupts did not start");
     }

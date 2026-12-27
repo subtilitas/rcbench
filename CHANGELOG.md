@@ -16,9 +16,10 @@ history is in git.
   sleep, and a turn wakes it. The console has `enc`, the encoder's last 32 edges ([The Guition
   K518](docs/Dial.md#the-guition-k518)).
 - A read of a Dial's STATUS never mixes the bytes of two of them.
-- The JC3636K518C whose touch controller does not answer resets it after 500ms. While it stays silent the knob counts no
-  detents and sends nothing, so the panel switches an ARMED bench SAFE: the glass is the knob's only way to do that. Its
-  face reads THE TOUCH DOES NOT ANSWER, and it comes back by itself.
+- The JC3636K518C whose touch controller does not answer resets it after 500ms. After 600ms, or when it fails 5 reads
+  in a row twice within 3,000ms, the knob counts no detents and sends nothing for 1,200ms at least, so the panel
+  switches an ARMED bench SAFE: the glass is the knob's only way to do that. Its face reads THE TOUCH DOES NOT ANSWER,
+  and it comes back by itself. A finger that rested through failed reads gives HOLD after 1,000ms.
 - SETUP > WIRELESS > DIAL shows the linked Dial's model and its cell, read every 5s, and every 2s once
   it is low. The Dial's row on UPDATES offers the
   image of its board, `rcbench-dial-k518-<version>.bin` for the JC3636K518C, whose accept reads TAP THE DIAL TO ACCEPT.

@@ -80,14 +80,21 @@
  *
  * The watch over the touch controller (dk518_watch_step()): the glass is
  * the K518's only button, so with a silent controller nothing on the knob
- * can switch an ARMED bench SAFE.  A controller answers once 5 reads in a
- * row worked (DK518_WATCH_GOOD).  After 500ms without that
- * (DK518_WATCH_MS) the caller resets the part and writes its settings
- * again.  When it still does not answer 200ms after that reset
- * (DK518_WATCH_WAIT_MS), or at the start of the firmware after the same
- * times, it is silent: the caller counts no detents and sends no EVENT, so
- * the panel's loss rule takes an ARMED bench to SAFE.  The reset repeats
- * every 1,000ms (DK518_WATCH_RETRY_MS) until the controller answers.
+ * can switch an ARMED bench SAFE.  A gap is 5 failed reads in a row
+ * (DK518_READ_FAILS) up to the next read that works: it cancels a touch,
+ * so gaps that come again and again keep every HOLD from its 1,000ms.
+ * - The controller is silent once a gap lasts 600ms from its first failed
+ *   read (DK518_WATCH_MS), or with the second gap within 3,000ms
+ *   (DK518_WATCH_AGAIN_MS).  Silent, the caller counts no detents and
+ *   sends no EVENT, so the panel's loss rule takes an ARMED bench to SAFE.
+ * - It answers again 1,000ms after the last gap (DK518_WATCH_CLEAR_MS),
+ *   and 1,200ms after it fell silent at the earliest
+ *   (DK518_WATCH_LEAST_MS): longer than the panel's 1,000ms (DK_LOST_MS),
+ *   so every silence switches the bench SAFE.
+ * - 500ms into a gap (DK518_WATCH_RESET_MS) the caller resets the part and
+ *   writes its settings again, and every 1,000ms (DK518_WATCH_RETRY_MS)
+ *   while the gap lasts.
+ * Fewer failed reads in a row are no gap: the finger stays through them.
  *
  * Points are the panel's native 0 to 359; EVENT carries 0 to 239
  * (dk518_touch_scale()).
@@ -123,15 +130,20 @@ extern "C" {
 #define DK518_READ_FAILS 5u
 /** @brief Reads without a finger in a row that lift it. */
 #define DK518_UP_READS 2u
-/** @brief Reads that worked in a row for a controller that answers. */
-#define DK518_WATCH_GOOD 5u
-/** @brief Without them for this long the part is reset, ms. */
-#define DK518_WATCH_MS 500u
-/** @brief Without them this long after the first reset the controller is
- *         silent, ms: the reset's 60ms and 7 reads. */
-#define DK518_WATCH_WAIT_MS 200u
-/** @brief The next reset of a controller without them, ms. */
+/** @brief The part is reset this long into a gap, ms. */
+#define DK518_WATCH_RESET_MS 500u
+/** @brief The next resets while the gap lasts, ms. */
 #define DK518_WATCH_RETRY_MS 1000u
+/** @brief The controller is silent this long into a gap, ms: the reset's
+ *         60ms and the read after it. */
+#define DK518_WATCH_MS 600u
+/** @brief It is silent with a gap within this long of the one before,
+ *         start to start, ms. */
+#define DK518_WATCH_AGAIN_MS 3000u
+/** @brief It answers again after this long without a gap, ms. */
+#define DK518_WATCH_CLEAR_MS 1000u
+/** @brief A silence lasts this long at least, ms: over DK_LOST_MS. */
+#define DK518_WATCH_LEAST_MS 1200u
 /** @brief The panel's native size, px. */
 #define DK518_TOUCH_SIZE 360u
 
@@ -169,13 +181,16 @@ typedef struct {
 
 /** @brief The watch over the touch controller. */
 typedef struct {
-    uint8_t  good;     /**< reads that worked in a row, up to
-                            DK518_WATCH_GOOD */
-    uint32_t good_ms;  /**< the last read that made them DK518_WATCH_GOOD */
-    bool     reset;    /**< the part was reset since */
-    uint32_t reset_ms; /**< the first reset since */
-    uint32_t again_ms; /**< the last reset */
-    bool     silent;   /**< the controller does not answer */
+    uint8_t  fails;     /**< failed reads in a row, up to
+                             DK518_READ_FAILS: from there it is a gap */
+    uint32_t fail_ms;   /**< the first of them */
+    bool     seen;      /**< a gap began within DK518_WATCH_AGAIN_MS */
+    uint32_t gap_ms;    /**< when the last gap reached DK518_READ_FAILS */
+    uint32_t last_ms;   /**< the last failed read of a gap */
+    bool     reset;     /**< the part was reset in this gap */
+    uint32_t reset_ms;  /**< the last reset */
+    bool     silent;    /**< the controller does not answer */
+    uint32_t silent_ms; /**< since when */
 } dk518_watch_t;
 
 /** @brief The still touch: the button's state and the touch's. */
@@ -282,12 +297,8 @@ bool dk518_glass_empty(const dk518_glass_t *g);
  */
 uint32_t dk518_glass_ms(dk518_glass_t *g, uint32_t now);
 
-/**
- * @brief Start with a controller taken to answer.
- * @param w   the watch
- * @param now the time, ms
- */
-void dk518_watch_init(dk518_watch_t *w, uint32_t now);
+/** @brief Start with a controller taken to answer.  @param w the watch */
+void dk518_watch_init(dk518_watch_t *w);
 
 /**
  * @brief One read of the touch controller.

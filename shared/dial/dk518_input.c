@@ -201,44 +201,72 @@ uint32_t dk518_glass_ms(dk518_glass_t *g, uint32_t now)
     return g->step_ms;
 }
 
-void dk518_watch_init(dk518_watch_t *w, uint32_t now)
+void dk518_watch_init(dk518_watch_t *w)
 {
     memset(w, 0, sizeof *w);
-    w->good_ms = now;
+}
+
+/**
+ * @brief The controller is silent from now, unless it was already.
+ * @param w   the watch
+ * @param now the time
+ */
+static void fall_silent(dk518_watch_t *w, uint32_t now)
+{
+    if (!w->silent) {
+        w->silent = true;
+        w->silent_ms = now;
+    }
+}
+
+/**
+ * @brief A read that worked: the gap ends, and the silence once it lasted
+ *        and the last gap is long enough ago.
+ * @param w   the watch
+ * @param now the time
+ */
+static void read_worked(dk518_watch_t *w, uint32_t now)
+{
+    w->fails = 0u;
+    w->reset = false;
+    if (w->seen && now - w->gap_ms > DK518_WATCH_AGAIN_MS) {
+        w->seen = false;
+    }
+    if (w->silent && now - w->last_ms >= DK518_WATCH_CLEAR_MS
+        && now - w->silent_ms >= DK518_WATCH_LEAST_MS) {
+        w->silent = false;
+    }
 }
 
 bool dk518_watch_step(dk518_watch_t *w, bool ok, uint32_t now)
 {
-    if (!ok) {
-        w->good = 0u;
-    } else if (w->good < DK518_WATCH_GOOD) {
-        ++w->good;
-    }
-    if (w->good == DK518_WATCH_GOOD) {
-        w->good_ms = now;
-        w->reset = false;
-        w->silent = false;
+    if (ok) {
+        read_worked(w, now);
         return false;
     }
-    if (ok) {
-        return false;     /* on its way: the next failure decides */
+    if (w->fails == 0u) {
+        w->fail_ms = now;
     }
-    if (!w->reset) {
-        if (now - w->good_ms < DK518_WATCH_MS) {
+    if (w->fails < DK518_READ_FAILS) {
+        if (++w->fails < DK518_READ_FAILS) {
             return false;
         }
-        w->reset = true;
-        w->reset_ms = now;
-        w->again_ms = now;
-        return true;
+        if (w->seen && now - w->gap_ms <= DK518_WATCH_AGAIN_MS) {
+            fall_silent(w, now);
+        }
+        w->seen = true;
+        w->gap_ms = now;
     }
-    if (now - w->reset_ms >= DK518_WATCH_WAIT_MS) {
-        w->silent = true;
+    w->last_ms = now;
+    if (now - w->fail_ms >= DK518_WATCH_MS) {
+        fall_silent(w, now);
     }
-    if (now - w->again_ms < DK518_WATCH_RETRY_MS) {
+    if (now - w->fail_ms < DK518_WATCH_RESET_MS
+        || (w->reset && now - w->reset_ms < DK518_WATCH_RETRY_MS)) {
         return false;
     }
-    w->again_ms = now;
+    w->reset = true;
+    w->reset_ms = now;
     return true;
 }
 

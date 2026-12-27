@@ -223,14 +223,18 @@ Abheben gibt nichts.
 
 Das Glas ist die einzige Taste des K518: Schweigt der Touch-Controller,
 schaltet nichts am Knopf einen Prüfstand auf ARMED auf SAFE. Also geht der
-Knopf mit ihm aus:
+Knopf mit ihm aus. Eine Lücke sind 5 fehlgeschlagene Lesungen in Folge, bis
+zur nächsten gelungenen:
 
 | Touch-Controller | Der K518 |
 | --- | --- |
-| 500ms lang keine 5 gelungenen Lesungen in Folge | setzt ihn zurück (GPIO10, 60ms) und schreibt seine Einstellungen neu |
-| auch 200ms nach diesem Reset keine, ebenso beim Start | zeigt `TOUCH ANTWORTET NICHT`, zählt keine Rastungen und sendet kein EVENT: Die Verlustregel des Panels schaltet einen Prüfstand auf ARMED 1.000ms nach dem letzten EVENT auf SAFE ([Sicherheit](#sicherheit)) |
-| weiter keine | setzt ihn alle 1.000ms zurück |
-| 5 gelungene Lesungen in Folge | der Knopf arbeitet wieder, ohne neue Verbindung |
+| eine Lücke von 500ms | setzt ihn zurück (GPIO10, 60ms) und schreibt seine Einstellungen neu, danach alle 1.000ms, solange die Lücke dauert |
+| eine Lücke von 600ms oder eine zweite Lücke innerhalb von 3.000ms, ebenso beim Start | zeigt `TOUCH ANTWORTET NICHT`, zählt keine Rastungen und sendet kein EVENT: Die Verlustregel des Panels schaltet einen Prüfstand auf ARMED 1.000ms nach dem letzten EVENT auf SAFE ([Sicherheit](#sicherheit)) |
+| 1.000ms ohne Lücke, frühestens 1.200ms nach dem Ausgehen des Knopfs | der Knopf arbeitet wieder, ohne neue Verbindung |
+
+Die 1.200ms sind länger als die 1.000ms des Panels, also schaltet jedes
+solche Schweigen den Prüfstand auf SAFE. Weniger als 5 fehlgeschlagene
+Lesungen in Folge lassen den Knopf an.
 
 ![der Touch-Controller antwortet nicht auf dem K518](img/de/dial-k518-touch-silent.png)
 
