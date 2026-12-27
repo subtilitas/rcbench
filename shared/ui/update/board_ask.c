@@ -349,7 +349,8 @@ static void event(const touch_event_t *evt)
     }
     const int hit = a.press.hit;
     cancel();
-    if (touch_event_is_tap_up(evt) && at == hit && shot_hold_glass_free()) {
+    if (touch_event_is_tap_up(evt) && at >= 0 && at == hit
+        && shot_hold_glass_free()) {
         answer((board_ask_part_t)hit);
     }
 }
