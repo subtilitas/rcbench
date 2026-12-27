@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT
 import re
 
 import check_holds as ch
+import pytest
 
 
 def tree(tmp_path, files):
@@ -236,11 +237,12 @@ def test_a_hold_handed_to_a_listed_draw_fails(tmp_path):
     con = ("static void draw_connect(gfx_canvas_t *c)"
            " { hold_btn(c, \"GO\"); }\n")
     own = {("esc_a.c", "hold_btn", "arm"): ch.Own("a question",
-                                                 callers=("draw_page",))}
+                                                 callers=("esc_a.c:draw_page",))}
     ui = tree(tmp_path, {"esc_a.c": btn})
     assert fills(ui, own) == []
     ui = tree(tmp_path, {"esc_a.c": btn + con})
-    assert "handed over by draw_connect, draw_page" in fills(ui, own)[0]
+    assert ("handed over by esc_a.c:draw_connect, esc_a.c:draw_page"
+            in fills(ui, own)[0])
 
 
 def test_connect_of_the_esc_pages_back_on_the_question_draw_fails(tmp_path):
@@ -262,7 +264,53 @@ def test_connect_of_the_esc_pages_back_on_the_question_draw_fails(tmp_path):
         where = tmp_path / name.removesuffix(".c")
         where.mkdir()
         ui = tree(where, {**src, name: back})
-        assert "draw_connect" in fills(ui, own, ghosts)[0]
+        assert f"{name}:draw_connect" in fills(ui, own, ghosts)[0]
+
+
+def test_a_page_of_another_module_on_the_question_draw_fails(tmp_path):
+    """The caller's file counts: a draw_page() elsewhere is not listed."""
+    names = ("esc_frame_draw.c", "esc_wire_draw.c", "yge_panel_draw.c")
+    src = {n: next(ch.UI.rglob(n)).read_text(encoding="utf-8") for n in names}
+    own = {k: v for k, v in ch.OWN_FILL.items() if k[0] == names[0]}
+    ghosts = {k: v for k, v in ch.GHOSTS.items() if k[0] == names[0]}
+    other = ("static void draw_page(gfx_canvas_t *c)"
+             " { ef_question_hold(c, &kst.t, \"ON\"); }\n")
+    ui = tree(tmp_path, {**src, "kst_a.c": other})
+    assert "kst_a.c:draw_page" in fills(ui, own, ghosts)[0]
+
+
+def session_sources(name):
+    """Reads the files of one ESC session and of the frame it shares.
+
+    Args:
+        name: The session's module, the first word of its files.
+
+    Returns:
+        File name to its source.
+    """
+    return {p.name: p.read_text(encoding="utf-8")
+            for p in (ch.UI / "prog_esc").glob("*.c")
+            if p.name.startswith(("esc_frame", name))}
+
+
+@pytest.mark.parametrize(("name", "root"), [("yge_", "ygp_s"),
+                                            ("esc_wire", "ewp_s")])
+def test_a_session_owes_its_frames_hold_a_button(tmp_path, name, root):
+    """Every hold button a plain one, or no step: the session is named."""
+    src = session_sources(name)
+    assert ch.check(tree(tmp_path, src)) == []
+    draw = next(n for n in src if n.startswith(name) and n.endswith("_draw.c"))
+    plain, n = re.subn(r"\bef_(?:action|question)_hold\(", "plain_btn(",
+                       src[draw])
+    assert n >= 3
+    ui = tree(tmp_path, {draw: plain})
+    assert [f"the hold of &{root}.t is drawn by none" in p
+            for p in ch.check(ui)] == [True]
+    touch = draw.replace("_draw", "_touch")
+    still = src[touch].replace("ef_tick(", "no_tick(")
+    ui = tree(tmp_path, {**src, touch: still})
+    assert ch.check(ui) == [f"{touch}: the hold of &{root}.t is not stepped "
+                            "by ef_tick"]
 
 
 def test_no_screen_of_the_tree_makes_a_hold_by_hand():
