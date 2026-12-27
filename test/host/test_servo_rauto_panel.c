@@ -79,6 +79,26 @@ TEST_CASE(rudder_auto_shows_the_box_and_rudder_the_manual_controls)
     scr->render(&cv, 0);
 }
 
+/* What RUDDER and RUDDER AUTO clear and draw anew ends over the card's bottom
+ * edge: the row is one line from corner to corner. */
+TEST_CASE(the_left_cards_foot_stays_one_line)
+{
+    static const int k_fn[] = { SERVO_FN_RUDDER, SERVO_FN_RAUTO };
+    fresh();
+    scr->enter();
+    for (int i = 0; i < 2; ++i) {
+        go(k_fn[i]);
+        scr->render(&cv, 0);
+        scr->render(&cv, 0);
+        int broken = 0;
+        for (int x = 20; x < 590; ++x) {
+            broken += fb[(size_t)(UI_FOOTER_FLOOR - 1) * W + (size_t)x]
+                      != ui_theme_color(UI_C_EDGE);
+        }
+        CHECK_EQ(broken, 0);
+    }
+}
+
 /* The box's controls lie inside x 18 to 518, each at least the tap
  * minimum tall, none on another, on the ZERO row or on the readout; the
  * lines end above the STOP floor's band. */
@@ -409,6 +429,7 @@ TEST_CASE(the_targets_take_the_direction_the_run_measured)
 
 int main(void)
 {
+    RUN(the_left_cards_foot_stays_one_line);
     RUN(rudder_auto_shows_the_box_and_rudder_the_manual_controls);
     RUN(the_box_lies_in_the_left_column_clear_of_the_zero_row_and_the_stop_floor);
     RUN(a_start_that_cannot_run_says_why_and_drives_nothing);

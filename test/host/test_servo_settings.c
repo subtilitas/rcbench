@@ -425,18 +425,6 @@ TEST_CASE(the_tag_is_an_outline_and_a_sign_while_a_dangerous_profile_is_in_force
     CHECK(in_tag(ui_theme_color(UI_C_PANEL_SUNK)) > 5000);
 }
 
-TEST_CASE(the_tag_of_a_safe_profile_changes_its_face_under_a_finger)
-{
-    fresh();
-    scr->render(&cv, 0);
-    const int rest = in_tag(ui_theme_color(UI_C_PANEL_SUNK));
-    CHECK(rest > 5000);
-    ev(820, SV_TAG_Y + 16, TOUCH_EVENT_DOWN, 1);
-    scr->render(&cv, 0);
-    CHECK_EQ(in_tag(ui_theme_color(UI_C_PANEL_SUNK)), 0);
-    ev(820, SV_TAG_Y + 16, TOUCH_EVENT_UP, 1);
-}
-
 TEST_CASE(drags_and_samples_leave_both_buffers_as_a_full_redraw_would)
 {
     /* The horn's drag repaints the right card without its plot, and the
@@ -1220,7 +1208,6 @@ int main(void)
     RUN(reverse_and_the_pulse_widths_reshape_the_command);
     RUN(the_sweep_and_run_settings_are_kept);
     RUN(the_overlay_leaves_the_right_card_working);
-    RUN(the_tag_of_a_safe_profile_changes_its_face_under_a_finger);
     RUN(the_tag_is_an_outline_and_a_sign_while_a_dangerous_profile_is_in_force);
     RUN(a_supply_sample_repaints_only_the_power_plot_and_the_current_row);
     RUN(each_face_of_the_overlay_draws_as_a_full_redraw_would);

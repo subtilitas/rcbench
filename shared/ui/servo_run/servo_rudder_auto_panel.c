@@ -34,8 +34,8 @@
 #define RA_ROW2_Y (CARD_Y + 172)         /**< MARGIN and TOLERANCE. */
 #define RA_LINE_Y (CARD_Y + 292)         /**< The first line. */
 #define RA_LINE_GAP 3                    /**< Between two lines, px. */
-/** @brief The room the lines take, down to the card's floor: 136px. */
-#define RA_LINES_H (CARD_FLOOR - RA_LINE_Y)
+/** @brief The room the lines take, down to the card's edge: 135px. */
+#define RA_LINES_H (CARD_FLOOR - 1 - RA_LINE_Y)
 /** @brief The plot of what feeds the servo: on ZERO's row, right of ZERO
  *         and RESET MAX (2 x 160px and their gaps), to 10px inside the
  *         card's right edge: 260 x 48px, over the side view. */

@@ -28,6 +28,7 @@
  * - run_note_sits_under_dut_name_on_every_list
  * - the_log_row_switches_user_logs_and_saves
  * - the_log_row_is_refused_under_a_run
+ * - the_tag_of_a_safe_profile_changes_its_face_under_a_finger
  * - user_logs_is_a_list_row_on_limit_run_and_rudder_auto
  *
  * SPDX-License-Identifier: MIT
@@ -505,6 +506,30 @@ TEST_CASE(user_logs_is_a_list_row_on_limit_run_and_rudder_auto)
     settings_cancel_save();
 }
 
+/** @brief The pixels of @p col in the type tag. */
+static int in_tag(gfx_color_t col)
+{
+    int n = 0;
+    for (int y = SV_TAG_Y; y < SV_TAG_Y + 32; ++y) {
+        for (int x = 654; x < 1004; ++x) {
+            n += fb[y * W + x] == col;
+        }
+    }
+    return n;
+}
+
+TEST_CASE(the_tag_of_a_safe_profile_changes_its_face_under_a_finger)
+{
+    fresh();
+    scr->render(&cv, 0);
+    const int rest = in_tag(ui_theme_color(UI_C_PANEL_SUNK));
+    CHECK(rest > 5000);
+    ev(820, SV_TAG_Y + 16, TOUCH_EVENT_DOWN, 1);
+    scr->render(&cv, 0);
+    CHECK_EQ(in_tag(ui_theme_color(UI_C_PANEL_SUNK)), 0);
+    ev(820, SV_TAG_Y + 16, TOUCH_EVENT_UP, 1);
+}
+
 int main(void)
 {
     RUN(the_type_pill_opens_the_profile_on_type);
@@ -522,5 +547,6 @@ int main(void)
     RUN(the_log_row_switches_user_logs_and_saves);
     RUN(the_log_row_is_refused_under_a_run);
     RUN(user_logs_is_a_list_row_on_limit_run_and_rudder_auto);
+    RUN(the_tag_of_a_safe_profile_changes_its_face_under_a_finger);
     return test_summary("servo_settings_rows");
 }
