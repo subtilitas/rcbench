@@ -1,5 +1,5 @@
 /**
- * @file test_slider_fingers.c
+ * @file
  * @brief The slider's drag and its contacts (ui_slider.c): a drag is the
  *        contact's that began it, a second finger leaves it running, and a
  *        value set from outside during a drag re-anchors it at the finger.

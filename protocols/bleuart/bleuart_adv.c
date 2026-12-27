@@ -250,7 +250,7 @@ static bool remember(bleu_list_t *l, const bleu_addr_t *a, bool matched)
  * @brief Whether @p a is a public address that starts with @p p's adv_oui.
  * @param p The profile; NULL has none.
  * @param a The address, least significant byte first.
- * @return true when it does.
+ * @return true when @p a is a public address that starts with @p p's adv_oui.
  */
 static bool oui_is(const bleu_profile_t *p, const bleu_addr_t *a)
 {

@@ -135,7 +135,7 @@ static setting_id_t row_setting(rauto_ctl_t k)
 }
 
 /** @brief Whether MARGIN takes no keypad: SERVO at a Hitec entry.
- *  @return true then */
+ *  @return true when MARGIN takes no keypad */
 static bool margin_locked(void)
 {
     return svs_family_of(SERVO_FN_RAUTO) != SERVO_RAUTO_FAM_KST;

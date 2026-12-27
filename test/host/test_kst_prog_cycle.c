@@ -10,6 +10,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "kst_prog_fix.h"
+#include "link_pages_kst.h"
 
 /**
  * @brief The servo on the PD mini's output, on at @p mv and @p ma for a

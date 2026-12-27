@@ -1,5 +1,5 @@
 /**
- * @file picker_geometry.c
+ * @file
  * @brief OUTPUTS' board view's geometry: the box the board takes, where each pad sits,
  *        the buttons above and below the board, the marks inside it, and the
  *        protocol list's rows.  picker_screen.c holds the state, the touch
@@ -10,7 +10,7 @@
  */
 
 #include "board_drawing.h"
-#include "link_pages.h"
+#include "link_pages_pins.h"
 #include "outputs_node.h"
 #include "outputs_screen.h"
 #include "outputs_screen_int.h"

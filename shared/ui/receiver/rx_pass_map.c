@@ -10,7 +10,8 @@
 #include <string.h>
 
 #include "analyser_pass.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_rx.h"
 #include "outputs.h"
 #include "outputs_screen.h"
 #include "port_name.h"

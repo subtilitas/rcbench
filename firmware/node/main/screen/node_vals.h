@@ -1,5 +1,5 @@
 /**
- * @file node_vals.h
+ * @file
  * @brief The values the screens of the power and the angle role show: the
  *        last window with its highest and lowest (node_vmodel.h), the run's
  *        totals and the graph (node_graph.h), the TMP1075s' readings and

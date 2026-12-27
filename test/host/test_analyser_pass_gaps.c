@@ -27,6 +27,7 @@
 
 #include "analyser_pass.h"
 #include "analyser_screen.h"
+#include "link_pages_rx.h"
 #include "rx_cancel.h"
 #include "rx_pass_map.h"
 #include "servo_screen.h"

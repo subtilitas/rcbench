@@ -1,6 +1,6 @@
 /*
  * Protocol 4.41: 16 slots and 16 channels over the output pages and their
- * _HI halves (shared/link/include/link_pages.h), the binding prepared and
+ * _HI halves (shared/link/include/link_pages_outputs.h), the binding prepared and
  * taken over both halves (shared/outputs/out_stage.c, bind_link.c), and a
  * 4.40 end against a 4.41 one.
  *
@@ -20,7 +20,11 @@
 #include "link_can.h"
 #include "link_dev.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_bind.h"
+#include "link_pages_outputs.h"
+#include "link_pages_servo.h"
 #include "link_port.h"
 #include "out_bind.h"
 #include "out_stage.h"

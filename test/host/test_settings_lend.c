@@ -1,5 +1,5 @@
 /**
- * @file test_settings_lend.c
+ * @file
  * @brief settings_lend(): values a run reads in front of the person's own,
  *        which no save, reset or edit touches meanwhile.
  *

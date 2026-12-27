@@ -1,5 +1,5 @@
 /**
- * @file test_servo_port_button.c
+ * @file
  * @brief The PORT button over SERVO's output card: the choice of OUTPUTS
  * and PROG PORT 1 to 4 over the left card on every function screen but the
  * programmers', a pick as SET_SERVO_TARGET, and the TARGET lock that greys
@@ -19,6 +19,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_prog.h"
 #include "servo_screen_rig.h"
 
 #include "prog_choice.h"

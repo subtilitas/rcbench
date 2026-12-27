@@ -23,7 +23,7 @@
 #include <stdint.h>
 
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "link_port.h"
 #include "base_sha256.h"
 #include "link_update_image.h"

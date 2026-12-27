@@ -1,5 +1,5 @@
 /**
- * @file node_rface.c
+ * @file
  * @brief The INA228's full scale and an I2C SCAN line for the touch-face
  *        boards' screens (node_rface.h).
  *

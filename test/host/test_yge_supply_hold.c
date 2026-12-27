@@ -19,6 +19,8 @@
  */
 #include "yge_port_rig.h"
 #include "prog_rail_rig.h"
+#include "link_pages_supply.h"
+#include "link_pages_yge.h"
 
 static void b1_supply(void *ctx, supply_port_view_t *out)
 {

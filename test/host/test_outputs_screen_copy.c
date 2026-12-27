@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "copy_pick.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "pin_take.h"
 

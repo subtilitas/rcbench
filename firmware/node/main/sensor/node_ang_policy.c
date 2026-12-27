@@ -1,5 +1,5 @@
 /**
- * @file node_ang_policy.c
+ * @file
  * @brief The angle role's pure decisions (node_ang_policy.h).
  *
  * SPDX-License-Identifier: MIT

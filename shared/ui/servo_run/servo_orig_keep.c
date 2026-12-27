@@ -1,5 +1,5 @@
 /**
- * @file servo_orig_keep.c
+ * @file
  * @brief The records of servos' original values (servo_orig.h) between the
  *        programmers, the runs and their two stores: see servo_orig_keep.h.
  *
@@ -188,7 +188,7 @@ static bool read_of(uint8_t fam, const char *id, servo_orig_read_t *r)
 
 /** @brief What a record's end is on the servo's page: a Hitec D series one
  *         as its register, NEUTRAL and the travel.
- *  @param o the record  @param g the end  @return it */
+ *  @param o the record  @param g the end  @return the value the page shows */
 static unsigned shown(const servo_orig_t *o, uint8_t g)
 {
     if (o->who.family != SERVO_LIMRUN_FAM_HITEC_D) {
@@ -200,7 +200,7 @@ static unsigned shown(const servo_orig_t *o, uint8_t g)
 }
 
 /** @brief A record of FINE CENTER alone: nothing but NEUTRAL was sent.
- *  @param o the record  @return true then */
+ *  @param o the record  @return true when only NEUTRAL was sent */
 static bool center_only(const servo_orig_t *o)
 {
     return o->value[SERVO_ORIG_F_NEUTRAL] != 0u
@@ -410,7 +410,8 @@ static void to_programmer(void)
 }
 
 /** @brief Whether the servo read holds the values of a record.
- *  @param o the record  @return true then */
+ *  @param o the record
+ *  @return true when the servo read holds the values of a record */
 static bool holds(const servo_orig_t *o)
 {
     const servo_orig_read_t *r = &keep.last;
@@ -434,7 +435,8 @@ static bool holds(const servo_orig_t *o)
 }
 
 /** @brief Two reads of one servo with the same values.
- *  @param a the one  @param b the other  @return true then */
+ *  @param a the one  @param b the other
+ *  @return true when the servo and the values agree */
 static bool same_read(const servo_orig_read_t *a, const servo_orig_read_t *b)
 {
     return a->who.family == b->who.family && a->who.mid == b->who.mid

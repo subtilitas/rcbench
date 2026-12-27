@@ -217,7 +217,8 @@ bool servo_ask_late(const servo_ask_t *a, uint32_t now_ms);
  * @param taken_ms The window's end, ms.
  * @param win_ms   Its length, ms: one that began before the ask tells
  *                 nothing.
- * @return true then.
+ * @return true when a window shows the servo's rail off while the comparison's
+ *         ask waits.
  */
 bool servo_ask_rail_off(const servo_ask_t *a, uint16_t mv, uint16_t min_mv,
                         uint32_t taken_ms, uint32_t win_ms);

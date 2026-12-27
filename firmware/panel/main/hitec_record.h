@@ -1,5 +1,5 @@
 /**
- * @file hitec_record.h
+ * @file
  * @brief hitec_record.c: the Hitec programmer's record, HITEC.TXT.
  *
  * SPDX-License-Identifier: MIT

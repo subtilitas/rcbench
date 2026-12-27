@@ -33,6 +33,7 @@
 #include "ui_board.h"
 #include "ui_help.h"
 #include "rbmod_told.h"
+#include "link_pages_prog.h"
 
 /* The PORT row's label, left of its CONNECT button. */
 static void tap_port_label(void)

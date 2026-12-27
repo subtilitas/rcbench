@@ -67,8 +67,8 @@ static void pin_lose(pass_pin_t *p)
  *        last one.
  *
  * @param p         The pin.
- * @param rise_us   Its rise.
- * @param width_us  Its width.
+ * @param rise_us   Its rise, us.
+ * @param width_us  Its width, us.
  */
 static void take(pass_pin_t *p, uint32_t rise_us, uint32_t width_us)
 {
@@ -110,7 +110,7 @@ static void take(pass_pin_t *p, uint32_t rise_us, uint32_t width_us)
  *
  * @param p         The pin.
  * @param high      The level after it.
- * @param stamp_us  When.
+ * @param stamp_us  When, us.
  */
 static void edge(pass_pin_t *p, bool high, uint32_t stamp_us)
 {

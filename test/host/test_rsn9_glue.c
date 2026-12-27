@@ -17,7 +17,9 @@
  */
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
 #include "rsn9_glue.h"
 #include "rsn9_pins.h"
 #include "rsn9_prog_rig.h"

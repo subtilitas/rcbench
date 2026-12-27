@@ -13,6 +13,9 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_crc.h"
+#include "link_page_ids.h"
+
 /** @brief A staged register of @p l by its write offset @p reg. */
 #define SG(l, reg) ((l)->req.staged[(unsigned)(reg) - (unsigned)LINK_EW_W_TARGET])
 /** @brief The bit of a state or an operation in a set of page_req_kind_t. */

@@ -155,6 +155,9 @@ A change fails if:
   ([Layers](docs/Building.md#layers));
 - a module's CMake file does not name a module it includes, or names one it
   includes nothing of: `tools/check_cmake_edges.py --check`;
+- a C file names a register, a flag or a minor of the link and does not include
+  the header of its page, or includes the header of a page it names nothing of:
+  `tools/check_link_pages.py --check`; `--write` corrects the include lines;
 - a screen's render changes and the committed images in `docs/img/` were not
   regenerated with `tools/render_ui.py`. Review the new images before
   committing them;
@@ -540,10 +543,13 @@ C files under `shared/`, `protocols/`, `firmware/panel/`, `firmware/iomcu/`
 and `testbench/touch-injector/core/` carry Doxygen comments. The generated
 tables (`gfx_font*`, `*_gen.c`, `board_drawing_*`) do not.
 
-- Each file opens with a `@file` block that has a `@brief`.
+- Each file opens with a `@file` block that has a `@brief`. `@file` stands
+  alone, without the file's name: `tools/doc_forms.py --write` takes it out.
 - Each public function, type and macro group has a `/** */` block with
   `@brief`, a `@param` for every parameter and a `@return` for a non-void
   result.
+- A `@return` names the value or its range, `true when the rail is on` and not
+  `true then` or `it`. A `@param` with a unit names it: `now_ms The clock, ms.`
 - Each file-scope variable, `static` ones too, has a block with a
   `@brief`; a struct member has one or a trailing `/**< */`.
 - A `static` helper in a `.c` file has the same block: units and ranges of the

@@ -119,7 +119,7 @@ void rio_pulse_pass(rio_pulse_t *p, rio_t *r, const rio_pulse_in_t *in);
  *        commands, and no programmer session starts.
  * @param p  The module.
  * @param in What the other tasks say now.
- * @return true then.
+ * @return true when the port drives now.
  */
 bool rio_pulse_driving(const rio_pulse_t *p, const rio_pulse_in_t *in);
 

@@ -18,7 +18,8 @@
 
 #include "esc_wire_panel.h"
 #include "kst_panel.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
+#include "link_pages_prog.h"
 #include "outputs_screen.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"

@@ -88,7 +88,7 @@ void ncl_follow(ncl_t *n, const bleu_t *b, uint32_t now_ms)
 
 /**
  * @brief Hand a control write to the central.
- * @param b The central.  @param w The write.  @param now_ms The clock.
+ * @param b The central.  @param w The write.  @param now_ms The clock, ms.
  * @return true when it took it.
  */
 static bool write(bleu_t *b, const rcnode_ctl_t *w, uint32_t now_ms)

@@ -1,5 +1,5 @@
 /**
- * @file outputs_grid_layout.h
+ * @file
  * @brief The grid view's layout: its left column, its pin grid and its
  *        list, which the node view (outputs_node_draw.c) shares, and the
  *        board switch's place in every view.
@@ -8,7 +8,7 @@
  */
 #pragma once
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "outputs_screen_int.h"
 #include "ui_layout.h"

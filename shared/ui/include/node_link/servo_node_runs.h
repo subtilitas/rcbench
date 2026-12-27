@@ -45,7 +45,7 @@ const char *servo_node_runs_alert(char *buf, size_t n);
 
 /**
  * @brief Whether a run on a node port goes (its guard runs).
- * @return true then.
+ * @return true when a run on a node port goes (its guard runs).
  */
 bool servo_node_runs_running(void);
 
@@ -55,7 +55,8 @@ bool servo_node_runs_running(void);
  *        the node goes as RCNODE_OP_SRV_RUN, so one 2s hold, here
  *        (servo_run_node_go()) or on the node's card, arms the whole run
  *        (node_srv_grant.h).
- * @return true then.
+ * @return true when a LIMIT RUN or RUDDER AUTO on a node port stands, from its
+ *         ARM + START sequence to its end.
  */
 bool servo_node_runs_scope(void);
 

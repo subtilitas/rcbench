@@ -1,5 +1,5 @@
 /**
- * @file log_viewer_draw.c
+ * @file
  * @brief The log viewer's drawing: the browse view with its tabs, list, scroll
  *        bar and DELETE question, the import view, and the plot.
  *        log_viewer_screen.c holds the state, the card's listing and paging

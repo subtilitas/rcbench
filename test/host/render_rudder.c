@@ -1,5 +1,5 @@
 /**
- * @file render_rudder.c
+ * @file
  * @brief SERVO's RUDDER views for tools/render_ui.py (render_rudder.h).
  *
  * The AS5600 is on with its center at count 2048 and reads through
@@ -41,7 +41,7 @@
 #include "servo_screen.h"
 #include "servo_spots.h"
 #include "servo_test.h"
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "prog_choice.h"
 #include "settings.h"
 #include "ui_layout.h"

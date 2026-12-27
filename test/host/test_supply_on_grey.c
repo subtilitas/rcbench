@@ -1,5 +1,5 @@
 /**
- * @file test_supply_on_grey.c
+ * @file
  * @brief SUPPLY's OUTPUT ON is green only where its press begins a hold: with
  *        no reading of the PD mini, or a programming port holding the supply,
  *        it is grey, the press puts the reason in the alert band and no ON is

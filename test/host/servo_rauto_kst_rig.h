@@ -29,6 +29,8 @@
 #include "settings_sensors.h"
 #include "ui_board.h"
 #include "wit_frame.h"
+#include "link_pages_prog.h"
+#include "link_pages_status.h"
 
 /** @brief The AS5600's center count. */
 #define CENTER_COUNT 2048

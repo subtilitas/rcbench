@@ -1,5 +1,5 @@
 /**
- * @file test_outbind_regs.c
+ * @file
  * @brief A board as the registers of its link pages (out_bind_regs.c) at the
  *        edges a board's description can reach: a holder the page has no code
  *        for, a board without pads or a shape, and more of either than the
@@ -13,7 +13,7 @@
 #include <string.h>
 
 #include "greatest.h"
-#include "link_pages.h"
+#include "link_pages_pins.h"
 #include "out_bind.h"
 
 /** @brief What the registers behind a page hold before and after. */

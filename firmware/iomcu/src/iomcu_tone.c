@@ -11,6 +11,8 @@
 #include "iomcu_rsn_pio.h"
 #include "board_fix.h"
 #include "iomcu_pins.h"
+#include "link_page_ids.h"
+#include "link_pages_tone.h"
 
 #include "pd_uart.h"
 #include "tone_cap.h"

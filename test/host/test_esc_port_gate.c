@@ -8,6 +8,10 @@
  * SPDX-License-Identifier: MIT
  */
 #include "esc_port_rig.h"
+#include "link_pages_control.h"
+#include "link_pages_esc.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 
 static link_dev_t      g_dev;
 static heartbeat_mon_t g_beat;

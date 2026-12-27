@@ -1,5 +1,5 @@
 /**
- * @file test_nav_mark.c
+ * @file
  * @brief The shell's simulation mark and the cached chrome: what it covers, what
  * it lets through, and what repaints when it switches.
  *
@@ -25,6 +25,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_identity.h"
 #include "nav_rig.h"
 
 #include "node_balance.h"

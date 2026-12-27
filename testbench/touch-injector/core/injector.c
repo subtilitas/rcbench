@@ -347,7 +347,7 @@ static void cmd_gesture(injector_t *in, inj_gesture_t kind, char **tok,
 /**
  * @brief `status`: the state, the bus counts and contact 0.
  * @param in the injector
- * @param now_ms the clock, for the age of the last read
+ * @param now_ms the clock, ms, for the age of the last read
  */
 static void cmd_status(injector_t *in, uint32_t now_ms)
 {
@@ -478,7 +478,7 @@ static void cmd_release(injector_t *in, char **tok, int ntok)
  * @brief Split one line into tokens and run its command.
  * @param in the injector
  * @param line the line; it is cut into its tokens
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 static void run_line(injector_t *in, char *line, uint32_t now_ms)
 {
@@ -646,7 +646,7 @@ static long labs_(long v) { return v < 0 ? -v : v; }
 /**
  * @brief Where a swipe's next frame puts its contact at @p now_ms.
  * @param c The swipe.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param x The column.
  * @param y The row.
  * @return Whether the 100px step limit shortened this step.
@@ -706,7 +706,7 @@ static void finish(injector_t *in, inj_contact_t *c, uint32_t now_ms)
 /**
  * @brief The panel acknowledged the frame out at @p now_ms.
  * @param in the injector
- * @param now_ms the clock; a gesture's time runs from the first frame read
+ * @param now_ms the clock, ms; a gesture's time runs from the first frame read
  */
 static void frame_read(injector_t *in, uint32_t now_ms)
 {
@@ -743,7 +743,7 @@ typedef struct {
 /**
  * @brief Plan contact @p c's part in a frame published at @p now_ms.
  * @param c the contact; its id is in use
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  * @return whether it needs the frame, and where it is in it
  */
 static plan_t plan(const inj_contact_t *c, uint32_t now_ms)
@@ -783,7 +783,7 @@ static plan_t plan(const inj_contact_t *c, uint32_t now_ms)
 /**
  * @brief Publish the next frame when a contact needs one.
  * @param in the injector
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 static void publish_next(injector_t *in, uint32_t now_ms)
 {

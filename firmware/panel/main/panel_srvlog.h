@@ -1,5 +1,5 @@
 /**
- * @file panel_srvlog.h
+ * @file
  * @brief The servo node's log on the panel's card: the rows the SERVO NODE
  *        screen hands out (srv_log.h) cross from the frame task to the
  *        logger task, which writes RSRVnnn.CSV.

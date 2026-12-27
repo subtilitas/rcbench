@@ -1,5 +1,5 @@
 /**
- * @file nc_lcd.h
+ * @file
  * @brief The node core's display: one interface for the ILI9341V of the
  *        ES3C28P, the GC9A01 of the M5Stack Dial, the ST7789V2 of the
  *        Waveshare ESP32-S3-Touch-LCD-1.69 and the ST77916 of the

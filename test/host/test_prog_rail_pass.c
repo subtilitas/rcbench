@@ -25,6 +25,8 @@
 
 #include "prog_rail_rig.h"
 
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
 #include "pass_decode.h"
 #include "pass_page.h"
 #include "pass_ring.h"

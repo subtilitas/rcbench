@@ -66,7 +66,7 @@
 #include "chip_gate.h"
 #include "iomcu.h"
 #include "iomcu_rsn_pio.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "i2c_txq.h"
 #include "rsn9_pins.h"
 #include "rsn9_power.h"

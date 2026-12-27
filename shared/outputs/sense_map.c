@@ -14,7 +14,9 @@
 
 #include "ina3221.h"
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
 #include "sense_page_int.h"
 
 _Static_assert(LINK_SM_PARTS == SENSE_I3221_PARTS, "the map's parts");

@@ -15,7 +15,7 @@
 #include <string.h>
 
 #include "iomcu_screen.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "on_clear.h"
 #include "servo_screen.h"
 #include "settings.h"
@@ -682,7 +682,7 @@ bool ui_router_stop_live(void) { return has_band(s.current); }
 /**
  * @brief Whether @p evt lies in the alert band.
  * @param evt the event, panel pixels
- * @return true when it does
+ * @return true when @p evt lies in the alert band
  */
 static bool in_alert(const touch_event_t *evt)
 {

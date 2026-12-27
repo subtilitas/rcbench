@@ -203,7 +203,7 @@ void snl_init(snl_t *l);
  * @brief A pulse as the node's command: its share of [@p min_us,
  *        @p max_us] in 0 to RCNODE_CMD_MAX, rounded, held to the ends.
  * @param us     The pulse, µs.
- * @param min_us The range's low end.
+ * @param min_us The range's low end, us.
  * @param max_us Its high end; not above @p min_us: 500 (the middle).
  * @return The command.
  */
@@ -313,7 +313,7 @@ void snl_set_range(snl_t *l, const snl_range_t *r);
  * @param port   The target's node port, 1 to 9; another value refuses an
  *               ARM and is ignored otherwise.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void snl_post(snl_t *l, const servo_cmd_t *cmd, unsigned port,
               srv_node_t *c, uint32_t now_ms);
@@ -324,7 +324,7 @@ void snl_post(snl_t *l, const servo_cmd_t *cmd, unsigned port,
  *        srv_node_panel() of the same pass.
  * @param l      The session.
  * @param c      The controller; NULL ends a session as SNL_END_LINK.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void snl_step(snl_t *l, srv_node_t *c, uint32_t now_ms);
 

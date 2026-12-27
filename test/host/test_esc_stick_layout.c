@@ -1,5 +1,5 @@
 /**
- * @file test_esc_stick_layout.c
+ * @file
  * @brief ESC STICK's layout on the 1024 x 540px body: tap targets, the
  *        alert band, the fullest pages and the longest labels, through
  *        the session's private seam (esc_stick_panel_int.h).

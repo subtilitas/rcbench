@@ -1,5 +1,5 @@
 /**
- * @file log_fig_kinds.c
+ * @file
  * @brief Each kind's figures in the table's order, how a figure is written
  *        and compared, and the table of up to 4 runs (log_fig.h).
  *
@@ -127,7 +127,7 @@ static void add_line(const log_fig_run_t *const *runs, log_fig_table_t *out,
  * @param keys  The steps listed.
  * @param n     How many.
  * @param key   The step.
- * @return true when it does.
+ * @return true when the table lists a step already.
  */
 static bool listed(const log_fig_step_t *keys, int n, const log_fig_step_t *key)
 {

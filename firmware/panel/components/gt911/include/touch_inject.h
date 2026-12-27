@@ -69,7 +69,7 @@ extern "C" {
  * @param bus The touch bus.
  * @param glass_addr The address that controller answered on.
  * @param glass_role Its role (touch_merge_role()).
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void touch_inject_attach(i2c_master_bus_handle_t bus, uint16_t glass_addr,
                          touch_role_t glass_role, uint32_t now_ms);
@@ -96,7 +96,7 @@ bool touch_inject_glass(touch_point_t *pts, int *count, bool fresh);
  *        has been silent too long, and probe it when it is detached and due.
  * @param pts The merged set, written when this returns true.
  * @param count Its count.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return True when its contacts changed or it was detached.
  */
 bool touch_inject_read(touch_point_t *pts, int *count, uint32_t now_ms);
@@ -111,7 +111,7 @@ void touch_inject_mark(touch_event_t *evts, int n);
 
 /**
  * @brief How old the injector's share of touch is.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return Milliseconds since the injector last answered; 0 when none is
  *         attached, and from TOUCH_MERGE_DETACH_MS on, when it counts as
  *         detached.

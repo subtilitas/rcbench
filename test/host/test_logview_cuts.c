@@ -1,5 +1,5 @@
 /**
- * @file test_logview_cuts.c
+ * @file
  * @brief LOGS' notes on a file past a limit (log_table.h, log_graph.h):
  *        TABLE's figures from rows 1-4096 of a SERVO run of 4,097 rows,
  *        none for one of 4,096; in a comparison the note names the file; a

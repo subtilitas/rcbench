@@ -1,5 +1,5 @@
 /**
- * @file test_bleota_dev.c
+ * @file
  * @brief The device's side of a bleota transfer (bleota_dev_t): BEGIN's
  *        refusals before anything opens (kind, size against the slot,
  *        the running version, protocol and flags, a BEGIN while busy), the

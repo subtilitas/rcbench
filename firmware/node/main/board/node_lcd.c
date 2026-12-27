@@ -1,5 +1,5 @@
 /**
- * @file node_lcd.c
+ * @file
  * @brief The ES3C28P's display for the display node: the node core's
  *        display (firmware/nodecore, nc_lcd.h, ili9341.c) under the names
  *        node.h gives it.

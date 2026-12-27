@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_screen_off.c
+ * @file
  * @brief The outputs screen's overview and OFF: every bound pin named, a pick and
  * back, and a binding that did not read.
  *
@@ -22,6 +22,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_outputs.h"
 #include "outputs_screen_rig.h"
 #include "rx_pick.h"
 

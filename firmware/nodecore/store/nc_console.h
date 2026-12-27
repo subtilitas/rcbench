@@ -1,5 +1,5 @@
 /**
- * @file nc_console.h
+ * @file
  * @brief The node core's USB console: the REPL (read-eval-print loop) on
  *        the board's USB, the `help` command, and the command tables a
  *        node or the Dial adds.  The commands are the caller's.

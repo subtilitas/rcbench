@@ -158,10 +158,10 @@ unsigned pl_bench_ports(void);
  *         node's 9.  @return how many */
 unsigned pl_ports(void);
 /** @brief Whether SETUP has a servo node bound and ON.
- *  @return Whether it is so. */
+ *  @return True when SETUP has a servo node bound and ON. */
 bool pl_node_bound(void);
 /** @brief Whether the plane's servo node is another than the one bound.
- *  @return Whether it is so. */
+ *  @return True when the plane's servo node is another than the one bound. */
 bool pl_other_node(void);
 
 /* -------------------------------------------------------- plane_parts.c */
@@ -190,7 +190,8 @@ int pl_pop_rows(void);
 /** @brief The columns of the list that covers the page.
  *  @return 2 for the ports of a node, else 1 */
 int pl_pop_cols(void);
-/** @brief The rows of a full page of that list.  @return Them */
+/** @brief The rows of a full page of that list.
+ *  @return The rows a full page holds */
 int pl_pop_page(void);
 /** @brief What a row of SELECT's list is.
  *  @param i The row, from 0 over all pages.
@@ -271,7 +272,8 @@ bool pl_help_page(int i, struct ui_help_page *out);
 /** @brief A touch event in the body. @param evt The event. */
 void pl_event(const touch_event_t *evt);
 /** @brief Whether a press stops what the page drives: STOP RUN.
- *  @param x Where, in the body.  @param y See @p x.  @return true then. */
+ *  @param x Where, in the body.  @param y See @p x.
+ *  @return true when a press stops what the page drives. */
 bool pl_stops_at(int x, int y);
 /** @brief Touches were lost: the press goes. */
 void pl_cancel(void);
@@ -314,7 +316,7 @@ void pl_button(gfx_canvas_t *c, plane_ctl_id_t id, int arg, const char *text,
 /** @brief Whether the press is on this control.
  *  @param id The control.
  *  @param arg Its argument.
- *  @return Whether it is so. */
+ *  @return True when the press is on this control. */
 bool pl_pressed(plane_ctl_id_t id, int arg);
 /** @brief The footer's left slot: the plane, its counts of servos and
  *         ports, or what is wrong with the card.

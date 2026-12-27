@@ -233,7 +233,7 @@ static void bind_store(const ble_addr_t *a)
  *        panel otherwise.  The bytes are protocols/dialknob's
  *        (dk_adv_build(), dk_rsp_build()), held by test_dialknob_golden.
  * @param out the set-up
- * @return true
+ * @return always true: there is always something to advertise
  */
 static bool adv_fill(nc_ble_adv_t *out)
 {

@@ -1,5 +1,5 @@
 /**
- * @file test_servo_test_list.c
+ * @file
  * @brief TEST's SETTINGS list (servo_test_list.c): the live line of each
  *        heading, the rows that lock and the reason each gives, HV SERVO's
  *        value and step, and SAVE and DISCARD.  The screen and its

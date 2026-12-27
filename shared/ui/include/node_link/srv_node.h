@@ -146,7 +146,7 @@
 
 #include "bleuart.h"
 #include "imu_ble.h"
-#include "link_pages.h"
+#include "link_pages_control.h"
 #include "rcnode.h"
 #include "rnode_ctl.h"
 #include "srv_thr.h"
@@ -573,7 +573,7 @@ void srv_node_thr(srv_node_t *c, srv_thr_t *t);
  *        the link; a new address binds it.
  * @param c      The controller.
  * @param cfg    The values; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srv_node_config(srv_node_t *c, const srv_cfg_t *cfg, uint32_t now_ms);
 
@@ -581,7 +581,7 @@ void srv_node_config(srv_node_t *c, const srv_cfg_t *cfg, uint32_t now_ms);
  * @brief The panel's Bluetooth state.
  * @param c      The controller; NULL does nothing.
  * @param radio  The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srv_node_radio(srv_node_t *c, imu_radio_t radio, uint32_t now_ms);
 
@@ -611,7 +611,7 @@ void srv_node_lang(srv_node_t *c, uint8_t lang);
  * @brief SCAN FOR NODE: the list cleared and a scan of BLEU_SCAN_MS.
  * @param c      The controller.
  * @param armed  The bench is ARMED, or a switch to ARMED waits.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return SRV_SCAN_ARMED while @p armed, counted in refused;
  *         SRV_SCAN_NOT_READY counted in scan_unready, and for NULL.
  */
@@ -621,7 +621,7 @@ srv_scan_t srv_node_scan(srv_node_t *c, bool armed, uint32_t now_ms);
  * @brief Bind node @p i of the last scan, at once.
  * @param c      The controller.
  * @param i      Its index; one past the list is refused.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return Whether it bound; cfg.addr and cfg.name then hold it.
  */
 bool srv_node_bind(srv_node_t *c, uint8_t i, uint32_t now_ms);
@@ -630,7 +630,7 @@ bool srv_node_bind(srv_node_t *c, uint8_t i, uint32_t now_ms);
  * @brief Forget the bound node, at once: the link ends, which the node
  *        takes as PANEL LOST; cfg.addr and cfg.name are cleared.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false with nothing bound or @p c NULL: nothing changes.
  */
 bool srv_node_unbind(srv_node_t *c, uint32_t now_ms);
@@ -641,7 +641,7 @@ bool srv_node_unbind(srv_node_t *c, uint32_t now_ms);
  *        STATUS taken; INFO's read taken.
  * @param c      The controller.
  * @param e      The event; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srv_node_event(srv_node_t *c, const bleu_evt_t *e, uint32_t now_ms);
 
@@ -650,7 +650,7 @@ void srv_node_event(srv_node_t *c, const bleu_evt_t *e, uint32_t now_ms);
  *        action, else the write due: STOP, SAFE, a KEEPALIVE, ARM, LANG,
  *        in that order.  Call until it returns false, at least every 10ms.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param armed  The bench is ARMED, or a switch to ARMED waits.
  * @param out    Receives the action.
  * @return true when @p out holds one.
@@ -661,7 +661,7 @@ bool srv_node_step(srv_node_t *c, uint32_t now_ms, bool armed,
 /**
  * @brief ARM, after the page's 2s hold: owed to the node.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return SRV_ARM_OK, or why not, counted in arm_refused; SRV_ARM_NO_NODE
  *         for NULL.
  */
@@ -672,7 +672,7 @@ srv_arm_t srv_node_arm(srv_node_t *c, uint32_t now_ms);
  *        (bench_pair.h) sends the run's roles.
  * @param c      The controller.
  * @param roles  The ARM value: LINK_ARM_ALL or LINK_ARM_ROLES bits, not 0.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return As srv_node_arm(); SRV_ARM_NO_NODE for a roles value of 0.
  */
 srv_arm_t srv_node_arm_roles(srv_node_t *c, uint16_t roles, uint32_t now_ms);
@@ -686,7 +686,7 @@ srv_arm_t srv_node_arm_roles(srv_node_t *c, uint16_t roles, uint32_t now_ms);
  * @param c      The controller.
  * @param roles  The ARM value: LINK_ARM_ALL or LINK_ARM_ROLES bits, not 0.
  * @param board4 The run needs board 4.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return As srv_node_arm_roles().
  */
 srv_arm_t srv_node_arm_run(srv_node_t *c, uint16_t roles, bool board4,
@@ -697,7 +697,7 @@ srv_arm_t srv_node_arm_run(srv_node_t *c, uint16_t roles, bool board4,
  *        whose 2s hold accepts this link and ends the node's latch without
  *        arming.  Owed as an ARM is, and dropped by a stop or a SAFE.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return As srv_node_arm().
  */
 srv_arm_t srv_node_accept(srv_node_t *c, uint32_t now_ms);
@@ -759,7 +759,7 @@ void srv_node_run_go(srv_node_t *c, const srv_go_t *go);
  *               0 does nothing.
  * @param port   1 to RCNODE_SRV_CH; the rail's hold names any.
  * @param what   What it was held for: RCNODE_SPT_RAIL, ports, SRV_HELD_MV.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srv_node_held(srv_node_t *c, uint16_t run, uint8_t port, uint16_t what,
                    uint32_t now_ms);
@@ -777,7 +777,7 @@ void srv_node_held(srv_node_t *c, uint16_t run, uint8_t port, uint16_t what,
  * @param c      The controller.
  * @param card   SRV_PAIR_ARM or SRV_PAIR_ACCEPT.
  * @param roles  The ARM value for SRV_PAIR_ARM, not 0.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return As srv_node_arm(); SRV_ARM_NO_NODE for a bad argument.
  */
 srv_arm_t srv_node_pair_card(srv_node_t *c, srv_pair_due_t card,
@@ -863,7 +863,7 @@ bool srv_node_peaks(srv_node_t *c, uint8_t what);
  * @param c      The controller.
  * @param cmd    RCNODE_SRV_CH commands, 0 to RCNODE_CMD_MAX or
  *               RCNODE_CMD_NONE.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false for a value out of range, without the stream, after the
  *         node took none (cmd_gaps) until it left ARMED, or NULL.
  */
@@ -959,7 +959,7 @@ bool srv_node_frame_live(const rcnode_srv_t *f);
 /**
  * @brief Where the node stands at @p now_ms.
  * @param c      The controller; NULL is SRV_LINK_OFF.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return The state.
  */
 srv_link_t srv_node_link(const srv_node_t *c, uint32_t now_ms);
@@ -967,7 +967,7 @@ srv_link_t srv_node_link(const srv_node_t *c, uint32_t now_ms);
 /**
  * @brief What SETUP shows at @p now_ms.
  * @param c      The controller; NULL gives an OFF view.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param out    Receives the view; NULL does nothing.
  */
 void srv_node_view(const srv_node_t *c, uint32_t now_ms, srv_view_t *out);

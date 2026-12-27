@@ -1,5 +1,5 @@
 /**
- * @file log_span.c
+ * @file
  * @brief The figures between LOGS' two cursors, the windows of its zoom
  *        keys and the rows of a knob's turn.  See log_span.h.
  *

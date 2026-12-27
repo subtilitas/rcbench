@@ -1,5 +1,5 @@
 /**
- * @file node_scan.h
+ * @file
  * @brief The node SETUP's I2C (Inter-Integrated Circuit) SCAN: every 7-bit
  *        address of 0x08 to 0x77 asked once, the INA228s and TMP1075s among
  *        them marked.
@@ -99,14 +99,14 @@ bool nscan_answered(const nscan_t *r, uint8_t addr);
 /**
  * @brief Whether an address holds an INA228.
  * @param r The result.  @param addr The address.
- * @return true when it does.
+ * @return true when an address holds an INA228.
  */
 bool nscan_is_ina228(const nscan_t *r, uint8_t addr);
 
 /**
  * @brief Whether an address holds a TMP1075.
  * @param r The result.  @param addr The address.
- * @return true when it does.
+ * @return true when an address holds a TMP1075.
  */
 bool nscan_is_tmp1075(const nscan_t *r, uint8_t addr);
 

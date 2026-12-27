@@ -12,7 +12,7 @@
 #include "ui_band.h"
 #include "ui_help.h"
 #include "ui_icons.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "node_balance.h"
 #include "settings.h"
 #include "ui_text.h"

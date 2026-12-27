@@ -1,5 +1,5 @@
 /**
- * @file panel_log_run.h
+ * @file
  * @brief main.c: the control task's side of the run log, which numbers the
  *        runs and posts the rows.
  *

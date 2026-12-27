@@ -1,5 +1,5 @@
 /**
- * @file panel_ang.c
+ * @file
  * @brief The angle node on the panel (panel_ang.h).
  *
  * The `blec` task runs it every 5ms beside the other clients: the queue's
@@ -129,7 +129,7 @@ static void post_cfg(void)
 /**
  * @brief One command of SETUP, with its console line.
  * @param cmd The command.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void run_command(const ang_cmd_t *cmd, uint32_t now)
 {
@@ -203,7 +203,7 @@ bool panel_ang_blec_step(uint32_t now, bleu_act_t *out)
  * @brief The console's counters line, every 5s while linked: frames in the
  *        period, frames lost by their seq, packets that were no frame,
  *        CONTROL writes and refusals, the cell.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void log_counters(uint32_t now)
 {

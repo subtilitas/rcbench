@@ -1,5 +1,5 @@
 /**
- * @file node_srv_chan.h
+ * @file
  * @brief The `srv` task's side of the central's channel stream and
  *        operations (node_srv_win.h), and what node_srv_link.c lends it.
  *        Internal to the servo role.

@@ -9,6 +9,7 @@
  */
 #include "hitec_limit_panel_rig.h"
 
+#include "link_pages_hitec.h"
 #include "overview_screen.h"
 #include "prog5v_box.h"
 #include "servo_ready_int.h"

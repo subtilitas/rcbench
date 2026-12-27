@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_gaps.c
+ * @file
  * @brief The SERVO screen's runs and the output encoder's gaps, as the panel
  * hands the readings over (servo_screen_encoder()).
  *

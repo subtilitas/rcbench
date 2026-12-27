@@ -1,5 +1,5 @@
 /**
- * @file test_prn_job_vs_sv.c
+ * @file
  * @brief Byte identity, layer 3: protocols/supvan's sv_job and the engine
  *        with protocols/printers/supvan-t50m-pro.prn, each against its own
  *        simulated printer (sv_sim.h), through every scenario of

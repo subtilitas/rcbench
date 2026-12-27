@@ -1,5 +1,5 @@
 /**
- * @file tps55285_i2c.c
+ * @file
  * @brief Event adapter between an I2C target block that ACKs by itself
  *        and the TPS55285 target model (tps55285_i2c.h).
  *

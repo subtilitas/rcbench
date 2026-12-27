@@ -1,5 +1,5 @@
 /**
- * @file devimg.h
+ * @file
  * @brief The images the panel sends to the C6 radio, the M5Stack Dial, the
  *        power node, the balance node and the display node, fetched when an
  *        update asks for one: their names in a release, the SD card's

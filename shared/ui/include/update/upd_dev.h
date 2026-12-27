@@ -1,5 +1,5 @@
 /**
- * @file upd_dev.h
+ * @file
  * @brief SETUP > UPDATES > SINGLE UPDATES' wireless devices: the WIRELESS
  *        DEVICES entry on SINGLE UPDATES and the page it opens with one row per device, DIAL
  *        FIRMWARE (the M5Stack Dial), POWER NODE FIRMWARE and BALANCE NODE

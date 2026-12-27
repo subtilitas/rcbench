@@ -1,5 +1,5 @@
 /**
- * @file test_hitec_series_row.c
+ * @file
  * @brief HITEC's READY card SERIES row (servo_prog_ready.c, servo_pick.c):
  *        the second of four rows, D SERIES or CLASSIC as SET_HITEC_SERIES
  *        holds it; a tap opens the two over the left column and a pick

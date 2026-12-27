@@ -1,5 +1,5 @@
 /**
- * @file kst_panel_int.h
+ * @file
  * @brief The seam between the files of the KST and Chaservo programmer's
  *        overlay.
  *

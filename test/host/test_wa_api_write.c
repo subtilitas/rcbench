@@ -1,5 +1,5 @@
 /**
- * @file test_wa_api_write.c
+ * @file
  * @brief The writes of the Wi-Fi page's file API (wa_api.h) over a card in
  *        memory (fm_fake.h): PUT of a file new and replaced, its limits at
  *        their edges (1MiB, 65,536 line ends, a NUL at byte 4,095 and

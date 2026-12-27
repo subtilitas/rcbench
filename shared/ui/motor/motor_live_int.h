@@ -1,5 +1,5 @@
 /**
- * @file motor_live_int.h
+ * @file
  * @brief The private seam between motor_screen.c, the MOTOR & ESC screen's
  *        state, commands and interface, motor_events.c, its touch events and
  *        frames, and motor_draw.c, its drawing: LIVE's layout inside

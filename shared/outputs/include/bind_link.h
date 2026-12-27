@@ -16,7 +16,7 @@
 #include <stdint.h>
 
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 #include "link_port.h"
 #include "out_bind.h"
 

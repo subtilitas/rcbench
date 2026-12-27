@@ -11,6 +11,9 @@
  */
 #include "rx_link_rig.h"
 
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
+#include "link_version.h"
 #include "ppmin.h"
 #include "sbus.h"
 #include "sumd.h"

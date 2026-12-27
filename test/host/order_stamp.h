@@ -1,5 +1,5 @@
 /**
- * @file order_stamp.h
+ * @file
  * @brief What every rig of the SERVO screen checks on each command it takes:
  *        in a run whose target nobody changes, the target the command was
  *        pressed for is SERVO's target as it is taken, so the judge

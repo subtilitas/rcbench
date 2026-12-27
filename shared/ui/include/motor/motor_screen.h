@@ -444,7 +444,7 @@ bool motor_screen_dial_hold(void);
 /**
  * @brief Whether the rotary knob and the Dial act on the throttle now:
  *        LIVE, no settings panel and no log name keyboard over it.
- * @return true then.
+ * @return true when the rotary knob and the Dial act on the throttle now.
  */
 bool motor_screen_knob_shown(void);
 

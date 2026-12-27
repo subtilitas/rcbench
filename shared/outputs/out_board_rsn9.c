@@ -38,7 +38,7 @@
 
 #include <stddef.h>
 
-#include "link_pages.h"
+#include "link_pages_sense_map.h"
 #include "rsn9_pins.h"
 
 const outbind_pin_t outbind_rsn9_pins[OUTBIND_RSN9_PIN_COUNT] = {

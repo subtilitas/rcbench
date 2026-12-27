@@ -1,5 +1,5 @@
 /**
- * @file test_fw_sign.c
+ * @file
  * @brief The release signature of an image, verified with Mbed TLS.
  *
  * The failure under test is a signature that is accepted and should not be:

@@ -1,5 +1,5 @@
 /**
- * @file render_srvn.h
+ * @file
  * @brief SERVO NODE's views for tools/render_ui.py (render_srvn.c).
  *
  * SPDX-License-Identifier: MIT

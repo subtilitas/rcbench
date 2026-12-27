@@ -1,5 +1,5 @@
 /**
- * @file test_logview_cursors.c
+ * @file
  * @brief LOGS' plot keys and two cursors (log_cursors.h): `-`, `+` and FIT
  *        on a MOTOR run over its time and on a file plotted by row number,
  *        at both ends of the file and at 8 rows; the hold-repeat of `<`

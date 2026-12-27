@@ -10,6 +10,10 @@
 
 #include "greatest.h"
 
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_rx.h"
 #include "link_window.h"
 #include "rx_pass_link.h"
 #include "rx_pass_rig.h"

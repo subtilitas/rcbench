@@ -1,5 +1,5 @@
 /**
- * @file board_pins.h
+ * @file
  * @brief Pin map for the 7-inch ESP32-P4 display board from Waveshare
  *        (ESP32-P4-WIFI6-Touch-LCD-7B).
  *

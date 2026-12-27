@@ -24,7 +24,7 @@
 #include "control_aim.h"
 #include "esp_timer.h"
 #include "freertos/queue.h"
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "link_port.h"
 #include "panel.h"
 #include "panel_arm.h"

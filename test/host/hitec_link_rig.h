@@ -23,6 +23,10 @@
 #include "hitec_session.h"
 #include "link_dev.h"
 #include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_hitec.h"
+#include "link_version.h"
+#include "link_crc.h"
 
 static link_dev_t g_dev;
 static hitec_link_t g_l;

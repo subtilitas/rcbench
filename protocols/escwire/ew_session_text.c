@@ -1,5 +1,5 @@
 /**
- * @file ew_session_text.c
+ * @file
  * @brief The session's branch for the text interface; see ew_session.h.
  *
  * `set` changes the ESC's RAM and only `save` its flash, so a failure before a

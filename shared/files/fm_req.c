@@ -1,5 +1,5 @@
 /**
- * @file fm_req.c
+ * @file
  * @brief The runner of the FILES screen's requests on the card's task
  *        (fm_req.h).
  *

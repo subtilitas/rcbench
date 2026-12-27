@@ -1,5 +1,5 @@
 /**
- * @file node_srv_policy.h
+ * @file
  * @brief The servo node's safety decisions: the panel's keep-alive, STOP,
  *        the throttle's age, the IOmcu's silence, the switch to ARMED and
  *        whether the heartbeat on IO21 edges.  Pure C, under the host
@@ -213,14 +213,14 @@ typedef struct {
  * @brief Start: STANDALONE, SAFE, the IOmcu not yet answered, the all-off
  *        writes owed.
  * @param p      The state.
- * @param now_ms The clock; the IOmcu's silence counts from here.
+ * @param now_ms The clock, ms; the IOmcu's silence counts from here.
  */
 void node_srv_pol_init(node_srv_pol_t *p, uint32_t now_ms);
 
 /**
  * @brief A KEEPALIVE from the panel.
  * @param p      The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param stop   Its STOP flag: a STOP as node_srv_pol_stop().
  */
 void node_srv_pol_keepalive(node_srv_pol_t *p, uint32_t now_ms, bool stop);
@@ -243,7 +243,7 @@ void node_srv_pol_card_lost(node_srv_pol_t *p);
  * @brief STOP: SAFE, the all-off writes, no heartbeat, latched until an ARM
  *        is taken.  Taken in every state, STANDALONE included.
  * @param p      The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void node_srv_pol_stop(node_srv_pol_t *p, uint32_t now_ms);
 
@@ -266,7 +266,7 @@ void node_srv_pol_stall(node_srv_pol_t *p);
 /**
  * @brief The BLE link: a disconnect is a panel loss at once.
  * @param p      The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param up     Whether a central is connected.
  */
 void node_srv_pol_ble(node_srv_pol_t *p, uint32_t now_ms, bool up);
@@ -278,7 +278,7 @@ void node_srv_pol_ble(node_srv_pol_t *p, uint32_t now_ms, bool up);
  *        so a value that arrives at the age-out cannot take the old one's
  *        place unlatched.
  * @param p      The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void node_srv_pol_thr_age(node_srv_pol_t *p, uint32_t now_ms);
 
@@ -287,7 +287,7 @@ void node_srv_pol_thr_age(node_srv_pol_t *p, uint32_t now_ms);
  *        after an ARM is taken only when it is 0; so is the first after an
  *        age-out (thr_aged), and it ends the latch.
  * @param p      The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param value  0 to 10000; above is taken as 10000.
  */
 void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value);
@@ -310,7 +310,7 @@ void node_srv_pol_thr_shut(node_srv_pol_t *p, bool shut);
  *        ARMED.  Over an ARM already in force with the same roles it
  *        accepts the link and records the card, and the ARM runs on.
  * @param p      The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param roles  The ARM value: LINK_ARM_ALL or LINK_ARM_THROTTLE and
  *               LINK_ARM_SURFACE.
  * @return NODE_SRV_ARM_OK, or why it is refused.
@@ -357,7 +357,7 @@ void node_srv_pol_arm_failed(node_srv_pol_t *p, node_srv_arm_why_t why);
  *        link (accepted and card) and ends a latch.  Arms nothing: ARM
  *        and the throttle stay as they are.
  * @param p      The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return NODE_SRV_ARM_OK, or why it is refused: NO_PANEL, STOP (the STOP
  *         flag on the last KEEPALIVE), NO_IOMCU, OFF_OWED.
  */
@@ -372,7 +372,7 @@ void node_srv_pol_safe(node_srv_pol_t *p);
 /**
  * @brief An exchange with the IOmcu answered (a NACK included).
  * @param p      The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void node_srv_pol_answer(node_srv_pol_t *p, uint32_t now_ms);
 
@@ -390,7 +390,7 @@ bool node_srv_pol_identity(node_srv_pol_t *p, uint16_t major, uint16_t minor,
 /**
  * @brief STATUS FAULTS as read.
  * @param p      The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param faults The register.
  */
 void node_srv_pol_status(node_srv_pol_t *p, uint32_t now_ms, uint16_t faults);
@@ -425,7 +425,7 @@ void node_srv_pol_ctl_done(node_srv_pol_t *p, uint16_t arm, uint16_t throttle);
 /**
  * @brief How CLEAR and the arming frame ended.
  * @param p      The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param taken  Both acknowledged: ARMED.  Otherwise SAFE and
  *               NODE_SRV_EV_ARM_FAILED.
  */
@@ -498,7 +498,7 @@ bool node_srv_pol_keep(const node_srv_pol_t *p, const node_srv_out_t *out,
 /**
  * @brief Advance the clocks and say what to do now.
  * @param p      The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param out    Receives what to do.
  */
 void node_srv_pol_step(node_srv_pol_t *p, uint32_t now_ms, node_srv_out_t *out);
@@ -507,7 +507,7 @@ void node_srv_pol_step(node_srv_pol_t *p, uint32_t now_ms, node_srv_out_t *out);
  * @brief Whether the screen's ON may be sent now: RAIL 1 or a new
  *        PORT_WANT bit, after its 2s hold.
  * @param p      The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return NODE_SRV_PW_OK, or why not.
  */
 node_srv_pw_why_t node_srv_pol_power_on(const node_srv_pol_t *p, uint32_t now_ms);

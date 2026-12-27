@@ -1,5 +1,5 @@
 /**
- * @file panel_control_settings.c
+ * @file
  * @brief The settings the control task goes by, published by the render loop
  *        as one set; see panel_control_settings.h.
  *

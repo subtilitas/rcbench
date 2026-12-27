@@ -22,6 +22,14 @@
 #include <string.h>
 
 #include "iomcu_rig.h"
+#include "link_page_ids.h"
+#include "link_pages_bind.h"
+#include "link_pages_control.h"
+#include "link_pages_esc.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_supply.h"
+#include "link_pages_tone.h"
 #include "out_stage.h"
 #include "outputs_pages.h"
 

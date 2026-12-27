@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_link.c
+ * @file
  * @brief LIVE, SWEEP and RUDDER on a servo node port (servo_node_link.h)
  *        over the scripted node of srv_rig.h: the ARM through the bench's
  *        one state, no CMD before the node's ARMED nor after any end, the
@@ -35,6 +35,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_control.h"
 #include "snl_rig.h"
 
 TEST_CASE(a_node_run_asks_surface_roles_and_sends_no_cmd_before_armed)

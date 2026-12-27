@@ -1608,6 +1608,20 @@ Einstellung aus SETUP, die eine Page ablehnt, ist ein NACK je
 abgelehntem Wert, einmal geschrieben, bis sich der Wert ändert, und ein Pin,
 den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 
+### Die Header der Pages
+
+Die Register jeder Page, oder einer Gruppe von Pages, die zusammengehören,
+stehen in einem eigenen Header, `shared/link/include/link_pages_*.h`, mit den
+ersten Minors der Page. `link_page_ids.h` enthält die Page-Nummern,
+`link_version.h` die Protokollversion und `link_msg.h` die Gründe, die ein NACK
+(Negative Acknowledge) trägt. Eine C-Datei bindet den Header jeder Page ein, die
+sie nennt, selbst oder über ihren eigenen Header (`x.h` von `x.c`), und keinen
+anderen. Ein neues Register übersetzt damit die Benutzer
+seiner Page neu, die erhöhte Minor die Dateien, die Versionen vergleichen. Kein
+Header bindet alle Pages ein. `tools/check_link_pages.py --check` prüft die
+Includes und höchstens 200 Codezeilen je Header; `--write` korrigiert die
+Include-Zeilen, auch die eines Branches, der `link_pages.h` einbindet.
+
 ### Page Map
 
 | Page | Name | Zugriff | Register |
@@ -2033,7 +2047,7 @@ Die längsten Nutzdaten haben 5.328 Bytes, 86 Blöcke. Jeder Ring und jede
 Form muss innerhalb des Umrisses liegen. Die Länge muss der Gesamtgröße von
 Kopf, Pads und Formen entsprechen. Andernfalls weist das Panel die gesamte
 Zeichnung ab und verwendet stattdessen SHAPE (0x25). Das Layout ist `LINK_DRAW_*` in
-`shared/link/include/link_pages.h`; `link_drawing_parse()` in
+`shared/link/include/link_pages_artwork.h`; `link_drawing_parse()` in
 `shared/link/link_drawing.c` ist die Prüfung des Panels.
 
 Das Panel weist auch eine Zeichnung ab, die den anderen Pages der Platine

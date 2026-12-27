@@ -1,5 +1,5 @@
 /**
- * @file test_srvn_test_words.c
+ * @file
  * @brief The state line of SERVO NODE > TEST's card over a whole run, read
  *        back from the pixels (srvn_test_tab_rig.h): the step's voltage, the
  *        phase and the port that moves.

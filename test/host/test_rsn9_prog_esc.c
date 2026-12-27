@@ -23,6 +23,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "esc_port_rig.h"
+#include "link_pages_esc.h"
+#include "link_pages_power.h"
 #include "rsn9_prog_rig.h"
 
 #include "out_bind.h"

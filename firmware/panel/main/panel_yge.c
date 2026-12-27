@@ -23,7 +23,6 @@
 #include "arming.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
-#include "link_pages.h"
 #include "outputs.h"
 #include "panel.h"
 #include "panel_bench.h"

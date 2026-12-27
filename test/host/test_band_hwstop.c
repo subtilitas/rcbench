@@ -1,5 +1,5 @@
 /**
- * @file test_band_hwstop.c
+ * @file
  * @brief SETUP > PANEL > Hardware stop: the band's red HWSTOP chip in
  * FAULT's place while the heartbeat bit stands, the band as without the
  * setting while it is OFF, the STOP latch's grace over both, the setting
@@ -34,6 +34,8 @@
 
 #include "heartbeat.h"
 #include "link_dev.h"
+#include "link_pages_control.h"
+#include "link_pages_status.h"
 #include "safety_gate.h"
 #include "status_poll.h"
 #include "stop_latch.h"

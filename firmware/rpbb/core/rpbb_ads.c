@@ -1,5 +1,5 @@
 /**
- * @file rpbb_ads.c
+ * @file
  * @brief ADS131M08 frame codec (rpbb_ads.h).
  *
  * SPDX-License-Identifier: MIT

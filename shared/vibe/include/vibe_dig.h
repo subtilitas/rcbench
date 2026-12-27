@@ -86,7 +86,7 @@ void vibe_dig_cfg_default(vibe_dig_cfg_t *cfg);
  * @brief Called once for each report.
  *
  * @param r       The report; rpm on the host's clock.  Valid for the call.
- * @param end_us  The host's time of the window's last sample; 0 before
+ * @param end_us  The host's time of the window's last sample, us; 0 before
  *                the first mark.
  * @param ctx     The context given to vibe_dig_init().
  */
@@ -156,7 +156,7 @@ void vibe_dig_set_blades(vibe_dig_t *g, uint8_t blades);
  *
  * @param g     The state.
  * @param n     The sample count at the mark.
- * @param t_us  The stamp.
+ * @param t_us  The stamp, us.
  * @return      What the clock did with it; VIBE_CLOCK_GAP restarts the
  *              path as vibe_dig_restart() does, keeping this mark.
  */

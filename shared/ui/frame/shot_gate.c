@@ -11,7 +11,7 @@
 #include <string.h>
 
 #include "esc_stick_panel.h"
-#include "link_pages.h"
+#include "link_pages_status.h"
 #include "prog_registry.h"
 #include "servo_screen.h"
 #include "supply_screen.h"

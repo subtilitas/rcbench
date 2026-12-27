@@ -1,5 +1,5 @@
 /**
- * @file test_devupd_client.c
+ * @file
  * @brief The panel's client of a device update (devupd_client_t) over a
  *        scripted host stack with the device side of protocols/bleota
  *        behind it: the connect to the bound address, the discovery that

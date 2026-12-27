@@ -19,7 +19,6 @@
 #include "coproc_update_screen.h"
 #include "fw_carrier.h"
 #include "iomcu_screen.h"
-#include "link_pages.h"
 #include "screen_dim.h"
 #include "settings.h"
 #include "stop_hold.h"

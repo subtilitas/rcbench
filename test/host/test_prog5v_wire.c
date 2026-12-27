@@ -24,7 +24,8 @@
 #include "greatest.h"
 
 #include "error_sites.h"
-#include "link_pages.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_supply.h"
 #include "prog5v_lost.h"
 #include "prog_supply_link.h"
 #include "sense_win_link.h"

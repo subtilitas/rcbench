@@ -1,5 +1,5 @@
 /**
- * @file render_scanner.h
+ * @file
  * @brief SETUP > SENSORS > SCANNER's views and SETUP CODE for
  *        tools/render_ui.py (render_scanner.c).
  *

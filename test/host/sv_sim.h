@@ -1,5 +1,5 @@
 /**
- * @file sv_sim.h
+ * @file
  * @brief A simulated Supvan label printer for the job's suites: it takes
  *        the job's writes, answers each command after a latency in
  *        notifications of 20 bytes, joins the data frames to the stream,

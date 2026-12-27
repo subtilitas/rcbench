@@ -239,7 +239,7 @@ bool wire_writing(const wire_facts_t f[WIRE_COUNT]);
  * @brief Whether a session is open or a line driver still has a pin: from
  *        its first command until its line is given back.
  * @param f the families' facts
- * @return true then
+ * @return true when a session is open or a line driver still has a pin
  */
 bool wire_session(const wire_facts_t f[WIRE_COUNT]);
 

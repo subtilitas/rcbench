@@ -1,5 +1,5 @@
 /**
- * @file console_relay.h
+ * @file
  * @brief The panel's end of the CONSOLE page (link_pages_console.h): the
  *        panel's serial port to and from the IOmcu's bench console.
  *
@@ -131,14 +131,14 @@ void console_relay_init(console_relay_t *r);
  *        was not followed between them.
  * @param r      the relay
  * @param up     the link is up
- * @param now_ms the time
+ * @param now_ms the time, ms
  */
 void console_relay_link(console_relay_t *r, bool up, uint32_t now_ms);
 
 /**
  * @brief Control task: this pass's exchange.
  * @param r      the relay
- * @param now_ms the time
+ * @param now_ms the time, ms
  * @param op     takes it
  * @return false for none
  */

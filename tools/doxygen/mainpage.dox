@@ -29,7 +29,7 @@
  * | The IOmcu's loop and its shared state | \ref firmware/iomcu/src/main.c "main.c", \ref firmware/iomcu/src/iomcu.h "iomcu.h" |
  * | A sensor node's start-up and task | \ref firmware/node/main/common/node_main.c "node_main.c" |
  * | When an output may be on, and what an error does | \ref shared/safety/include/safety_gate.h "safety_gate.h", \ref shared/safety/include/error_stop.h "error_stop.h", \ref shared/outputs/include/outputs.h "outputs.h" |
- * | What the panel and the IOmcu say to each other | \ref shared/link/include/link_pages.h "link_pages.h" |
+ * | What the panel and the IOmcu say to each other | \ref shared/link/include/link_page_ids.h "link_page_ids.h" |
  * | The readings a screen shows | \ref shared/bench/include/bench_state.h "bench_state.h" |
  * | How a screen gets its frame and its touches | \ref shared/ui/include/frame/ui_screen.h "ui_screen.h" |
  * | A setting, or a word of the interface | \ref shared/settings/include/settings.h "settings.h", \ref shared/text |

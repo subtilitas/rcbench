@@ -1,5 +1,5 @@
 /**
- * @file kst_cut_record.h
+ * @file
  * @brief A record of an interrupted KST write, for the suites of the runs that
  *        do not start on its port.
  *

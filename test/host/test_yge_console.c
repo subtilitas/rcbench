@@ -9,6 +9,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 
+#include "link_pages_yge.h"
 #include "yge_console.h"
 #include "yge_port_rig.h"
 

@@ -9,6 +9,8 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_identity.h"
+#include "link_pages_yge.h"
 #include "yge_panel_rig.h"
 
 /* A hold of the session's 2s control, the frames as the router gives them:

@@ -1,5 +1,5 @@
 /**
- * @file test_servo_start_seq.c
+ * @file
  * @brief ARM + START's steps (servo_start_seq.h): the order PORT PWM,
  *        supply, read-back, ARM, ARMED, run; the read-back's 1000ms and
  *        ARMED's 500ms either side of the limit; the part each failure

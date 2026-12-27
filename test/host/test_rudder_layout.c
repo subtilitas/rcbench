@@ -1,5 +1,5 @@
 /**
- * @file test_rudder_layout.c
+ * @file
  * @brief RUDDER's card at the 1024 x 600 sizes: every control a finger
  *        tall, inside the card and the guide's live half, above the alert
  *        band and apart from the others; the strip's five tabs left of the

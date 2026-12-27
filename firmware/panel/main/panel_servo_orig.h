@@ -1,5 +1,5 @@
 /**
- * @file panel_servo_orig.h
+ * @file
  * @brief The two stores of what servos held before a failed run
  *        (servo_orig_keep.h): internal memory that a restart leaves, and the
  *        panel's flash (Non-Volatile Storage, NVS).

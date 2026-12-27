@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_run.c
+ * @file
  * @brief Whole batches on a simulated plane (plane_batch_run_rig.h), from the
  *        RUNS page to the END, by holds and taps on the PLANE screen.
  *

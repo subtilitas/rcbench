@@ -20,7 +20,7 @@
 #include "greatest.h"
 
 #include "i2c_txq_block.h"
-#include "link_pages.h"
+#include "link_pages_sense.h"
 #include "out_bind.h"
 #include "tps55285_i2c_rp2350.h"
 

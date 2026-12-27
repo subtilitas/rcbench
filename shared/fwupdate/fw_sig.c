@@ -1,5 +1,5 @@
 /**
- * @file fw_sig.c
+ * @file
  * @brief The verdict on a release signature, the policy and the hex form.
  *        See fw_sig.h.
  *

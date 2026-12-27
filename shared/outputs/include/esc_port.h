@@ -1,5 +1,5 @@
 /**
- * @file esc_port.h
+ * @file
  * @brief The ESC (electronic speed controller) on its signal wire: takes the pin
  *        of a throttle slot or a DShot programming port, switches the supply and
  *        runs one protocols/escwire session behind the ESC_WIRE and ESC_DATA pages.
@@ -37,7 +37,7 @@
 #include <stdint.h>
 
 #include "ew_session.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
 #include "outputs.h"
 #include "supply_page.h"
 #include "wire_set.h"
@@ -251,7 +251,7 @@ bool esc_port_supply_hold(const esc_port_t *p);
  *        write's first erase, program or `save` to its end, and
  *        ESC_PORT_WRITE_TAIL_MS after.
  * @param p the port, may be NULL
- * @return true then
+ * @return true when the panel's OFF waits (supply_page_port_writes())
  */
 bool esc_port_writing(const esc_port_t *p);
 

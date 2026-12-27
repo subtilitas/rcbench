@@ -81,7 +81,7 @@ void rsn9_off(void);
  * @brief Once a pass: the LED, and GPIO 37's pull-down by F3.
  *
  * @param now         The pass's clock, ms.
- * @param last_rx_ms  When the link last took a frame; 0 before the first.
+ * @param last_rx_ms  When the link last took a frame, ms; 0 before the first.
  */
 void rsn9_pass(uint32_t now, uint32_t last_rx_ms);
 

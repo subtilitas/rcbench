@@ -133,7 +133,7 @@ static void line_drop(console_relay_t *r)
 /**
  * @brief Whether a line waits.
  * @param r the relay
- * @return true then
+ * @return true when a line waits
  */
 static bool line_waits(const console_relay_t *r)
 {

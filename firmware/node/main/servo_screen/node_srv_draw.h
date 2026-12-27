@@ -1,5 +1,5 @@
 /**
- * @file node_srv_draw.h
+ * @file
  * @brief The servo node's screen drawn onto a gfx canvas: the model of
  *        node_srv_view.h and the traces.  Pure C, under the host suite
  *        (test_node_srv_view, tools/render_node.py).

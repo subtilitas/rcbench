@@ -1,5 +1,5 @@
 /**
- * @file panel_frame.c
+ * @file
  * @brief The render loop, from app_main once the tasks are running.
  *
  * What the control task published goes into the screens; touch, into the
@@ -33,7 +33,7 @@
 #include "hitec_move.h"
 #include "hitec_panel.h"
 #include "knob.h"
-#include "link_pages.h"
+#include "link_pages_bench.h"
 #include "log_writer.h"
 #include "motor_screen.h"
 #include "outputs.h"

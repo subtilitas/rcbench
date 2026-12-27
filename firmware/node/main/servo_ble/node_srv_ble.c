@@ -1,5 +1,5 @@
 /**
- * @file node_srv_ble.c
+ * @file
  * @brief The servo role's part of node_ble.c (node_role_t's `ble`): which
  *        CONTROL writes the link's bond lets through and where they go,
  *        and the security manager's hooks (node_srv_bsec.h).

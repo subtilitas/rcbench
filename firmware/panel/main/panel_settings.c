@@ -1,5 +1,5 @@
 /**
- * @file panel_settings.c
+ * @file
  * @brief The settings the control task follows, handed across from
  *        app_main.
  *

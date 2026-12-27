@@ -9,6 +9,7 @@
 
 #include "greatest.h"
 
+#include "link_pages_rx.h"
 #include "rx_pass_map.h"
 #include "rx_pick.h"
 #include "settings.h"

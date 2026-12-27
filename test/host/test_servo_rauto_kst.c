@@ -44,6 +44,8 @@
 #include "ui_setlist.h"
 #include "servo_rudder_int.h"
 #include "ui_widgets.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense_map.h"
 
 /* The run to its end on the rig: the margin's pulse range, 950.4 to
  * 2049.6us at 10%, written in the read session, the backup saved once

@@ -1,5 +1,5 @@
 /**
- * @file test_setting_keypad_eq.c
+ * @file
  * @brief Every value the "-" and "+" keys reach on a row that opens a
  *        setting's keypad, typed on the keypad: the stored float equals the
  *        stepped one bit for bit.

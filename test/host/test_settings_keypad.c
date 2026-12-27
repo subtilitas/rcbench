@@ -1,5 +1,5 @@
 /**
- * @file test_settings_keypad.c
+ * @file
  * @brief SETUP's keypad: a tap on a number's value opens it; OK sets the
  *        value through settings_set(), the call a "-" or "+" step ends in,
  *        so SAVE keeps what a step would have kept; a value outside the

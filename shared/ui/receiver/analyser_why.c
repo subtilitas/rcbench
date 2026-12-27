@@ -10,7 +10,7 @@
 
 #include <stddef.h>
 
-#include "link_pages.h"
+#include "link_pages_rx.h"
 #include "rx_link.h"
 #include "ui_text.h"
 

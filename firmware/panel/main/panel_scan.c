@@ -1,5 +1,5 @@
 /**
- * @file panel_scan.c
+ * @file
  * @brief The QR scanner's task and UART1 (panel_scan.h).
  *
  * The task owns the port (scan_port.h) and UART1.  The frame task reaches
@@ -165,7 +165,7 @@ static void apply(bool on, gm861_mode_t mode)
  * has its event drained here; one still in the FIFO comes within the burst
  * scan_port_flush() drops.  On any of them the read is dropped whole.
  *
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void receive(uint32_t now)
 {
@@ -201,7 +201,7 @@ static void receive(uint32_t now)
 /**
  * @brief One step of the sequence: the re-open at the rate it asks, then
  *        its request.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void step(uint32_t now)
 {

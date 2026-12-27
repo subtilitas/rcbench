@@ -10,6 +10,9 @@
  * SPDX-License-Identifier: MIT
  */
 #include "iomcu.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_supply.h"
 
 #if defined(IOMCU_BOARD_RBMOD) && IOMCU_BOARD_RBMOD
 

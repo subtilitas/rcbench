@@ -360,7 +360,7 @@ void nmot_need(pair_need_t *out);
  *        Without a page, or one too old, their valid bits go.
  * @param b        The bench state; NULL does nothing.
  * @param regs     The page, LINK_BN_COUNT registers; NULL for none.
- * @param age_ms   Its age.
+ * @param age_ms   Its age, ms.
  * @param src_node INA228 SOURCE is SERVO NODE.
  */
 void nmot_bench(bench_state_t *b, const uint16_t *regs, uint32_t age_ms,
@@ -381,7 +381,7 @@ void nmot_poles_init(nmot_poles_t *p);
  * @param gen    The link and IOmcu: changes with either.
  * @param up     The node's IOmcu answers.
  * @param drives The run drives.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when the caller writes it and calls nmot_poles_sent().
  */
 bool nmot_poles_due(const nmot_poles_t *p, uint16_t poles, uint32_t gen,
@@ -390,7 +390,7 @@ bool nmot_poles_due(const nmot_poles_t *p, uint16_t poles, uint32_t gen,
 /**
  * @brief The write went.
  * @param p NULL does nothing.  @param poles Its count.
- * @param gen The link and IOmcu.  @param now_ms The clock.
+ * @param gen The link and IOmcu.  @param now_ms The clock, ms.
  */
 void nmot_poles_sent(nmot_poles_t *p, uint16_t poles, uint32_t gen,
                      uint32_t now_ms);
@@ -415,7 +415,7 @@ bool nmot_poles_taken(const nmot_poles_t *p, uint16_t poles, uint32_t gen);
  *        (CHAN_CFG_HI too from protocol minor 41) holds @p min_us and
  *        @p max_us.
  * @param sn     The snapshot; NULL or CHAN_CFG not read is false.
- * @param min_us Idle pulse.  @param max_us Full pulse.
+ * @param min_us Idle pulse, us.  @param max_us Full pulse, us.
  * @return true when every one does.
  */
 bool nmot_endpoints_hold(const rio_snap_t *sn, uint16_t min_us,
@@ -427,7 +427,7 @@ bool nmot_endpoints_hold(const rio_snap_t *sn, uint16_t min_us,
  *        channel; ROLE and SLEW as read.
  * @param sn     The snapshot; NULL is false.
  * @param hi     The high page.
- * @param min_us Idle pulse.  @param max_us Full pulse.
+ * @param min_us Idle pulse, us.  @param max_us Full pulse, us.
  * @param regs   Receives LINK_CC_COUNT registers.
  * @return true when the page as read differs: a write is owed.
  */
@@ -438,7 +438,7 @@ bool nmot_endpoints_page(const rio_snap_t *sn, bool hi, uint16_t min_us,
  * @brief Whether a BENCH page carries an INA228 voltage and current:
  *        both valid bits and LINK_BN_SENSED.
  * @param flags Its LINK_BN_FLAGS.
- * @return true when it does.
+ * @return true when a BENCH page carries an INA228 voltage and current.
  */
 bool nmot_ina228(uint16_t flags);
 
@@ -451,7 +451,7 @@ bool nmot_ina228(uint16_t flags);
  * @param src_node INA228 SOURCE is SERVO NODE; else nothing changes.
  * @param have     A clip bit came on this link.
  * @param clipped  It: the node's INA228 clipped.
- * @param age_ms   Its age.
+ * @param age_ms   Its age, ms.
  */
 void nmot_clip(bench_state_t *b, bool src_node, bool have, bool clipped,
                uint32_t age_ms);
@@ -477,23 +477,24 @@ void nmot_boot_init(nmot_boot_t *b);
  *        wrap of either clock taken).
  * @param b      The tracker; NULL is false.
  * @param uptime STATUS UPTIME, ms.
- * @param at_ms  When it was read, panel clock.
+ * @param at_ms  When it was read, ms, panel clock.
  * @return true when this read shows a restart.
  */
 bool nmot_boot_feed(nmot_boot_t *b, uint32_t uptime, uint32_t at_ms);
 
 /**
  * @brief Whether an uptime read is younger than NMOT_BOOT_FRESH_MS.
- * @param b NULL is false.  @param now_ms The clock.
- * @return true when it is.
+ * @param b NULL is false.  @param now_ms The clock, ms.
+ * @return true when an uptime read is younger than NMOT_BOOT_FRESH_MS.
  */
 bool nmot_boot_fresh(const nmot_boot_t *b, uint32_t now_ms);
 
 /**
  * @brief Whether a snapshot pass that started at @p from_ms counts after
  *        the restarts seen: none seen, or it started after the last.
- * @param b NULL is true.  @param from_ms The pass's start.
- * @return true when it does.
+ * @param b NULL is true.  @param from_ms The pass's start, ms.
+ * @return true when a snapshot pass that started at @p from_ms counts after
+ *         the restarts seen.
  */
 bool nmot_boot_after(const nmot_boot_t *b, uint32_t from_ms);
 
@@ -524,8 +525,8 @@ bool nmot_bond_step(nmot_bond_t *b, bool armed, bool bonded);
  * @param g      The judgement; NULL is false.
  * @param drives The run drives (the pair ARMED for it).
  * @param have   A BENCH page is held.
- * @param age_ms Its age.
- * @param now_ms The clock.
+ * @param age_ms Its age, ms.
+ * @param now_ms The clock, ms.
  * @return true when this pass counts the run's error.
  */
 bool nmot_gap_step(nmot_gap_t *g, bool drives, bool have, uint32_t age_ms,
@@ -552,7 +553,7 @@ void nmot_run_take(nmot_run_t *r, uint16_t mask, bool entry);
  *        the motor read off before it with a throttle over 0.
  * @param o      The state.
  * @param in     What it reads.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return Whether the last one is younger than NMOT_OFF_MS (2500ms); o->hits
  *         counts them.
  */
@@ -571,7 +572,7 @@ ui_text_id_t nmot_zero_text(const nmot_run_t *r);
  * @brief One control pass of the run, after the pair's.
  * @param r      The run; NULL drives nothing.
  * @param in     What it reads.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param out    Receives what it does.
  */
 void nmot_run_step(nmot_run_t *r, const nmot_run_in_t *in, uint32_t now_ms,

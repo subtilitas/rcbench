@@ -22,6 +22,8 @@
 #include <string.h>
 
 #include "greatest.h"
+#include "link_pages_sense.h"
+#include "link_version.h"
 #include "tick_wrap.h"
 
 #include "sense_chain.h"

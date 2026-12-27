@@ -1,5 +1,5 @@
 /**
- * @file tps55285_i2c_rp2350.h
+ * @file
  * @brief I2C (Inter-Integrated Circuit) target pin driver of the TPS55285
  *        model on the RP2350's two I2C blocks: each block answers one
  *        target address on the same bus and feeds one model.

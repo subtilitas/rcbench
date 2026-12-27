@@ -1,5 +1,5 @@
 /**
- * @file render_imu.h
+ * @file
  * @brief The Bluetooth views for render_screen.c: SETUP > WIRELESS on each
  *        entry with a view handed to it, and SEARCH opened from an entry's
  *        rows.

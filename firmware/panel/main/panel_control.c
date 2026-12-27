@@ -1,5 +1,5 @@
 /**
- * @file panel_control.c
+ * @file
  * @brief The control task: touch, STOP, arming, the outputs, the link and
  *        the heartbeat.
  *

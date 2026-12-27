@@ -11,7 +11,7 @@
 
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 #include "out_bind.h"
 #include "out_bind_take.h"
 #include "outputs.h"

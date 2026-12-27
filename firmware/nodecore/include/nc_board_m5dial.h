@@ -1,5 +1,5 @@
 /**
- * @file nc_board_m5dial.h
+ * @file
  * @brief M5Stack Dial v1.1: the knob, an ESP32-S3FN8 (8MB flash, no PSRAM)
  *        with a GC9A01 round display, an FT3267 touch controller, a rotary
  *        encoder, a button, a buzzer and a power latch.

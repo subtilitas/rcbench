@@ -1,5 +1,5 @@
 /**
- * @file test_servo_two_drags.c
+ * @file
  * @brief Two fingers on SERVO's LIVE task: one on the dial and one on SPEED,
  *        each drag its own contact's.  A second finger leaves the first
  *        one's drag running; a DOWN with a drag's own track id ends that

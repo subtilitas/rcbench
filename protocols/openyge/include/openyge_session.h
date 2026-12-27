@@ -1,5 +1,5 @@
 /**
- * @file openyge_session.h
+ * @file
  * @brief One OpenYGE ESC (electronic speed controller) on one telemetry
  *        wire: boot wait, listening, takeover, table read, writes with a
  *        read before and after.  A state machine that never waits.

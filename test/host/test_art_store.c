@@ -23,7 +23,7 @@
 
 #include "art_store.h"
 #include "link_crc.h"
-#include "link_pages.h"
+#include "link_pages_artwork.h"
 
 #define SECTOR  4096u
 #define SLOTS   4u

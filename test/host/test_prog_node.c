@@ -22,6 +22,9 @@
 #include "splash_screen.h"
 #include "srvn_screen.h"
 #include "yge_panel.h"
+#include "link_pages_esc.h"
+#include "link_pages_hitec.h"
+#include "link_pages_yge.h"
 
 /** @brief The node's view as the frame task hands it on: copied by
  *         srvn_screen_set_view(), so each change is handed on again. */

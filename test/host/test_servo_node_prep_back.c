@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_prep_back.c
+ * @file
  * @brief servo_node_prep.h's way back when it does not follow at once, or is
  *        not taken (servo_node_prep_rig.h).
  *
@@ -10,6 +10,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_prog.h"
 #include "servo_node_prep_rig.h"
 
 /* The link gone at READY: the note stays, and goes back once the same node

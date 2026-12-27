@@ -1,5 +1,5 @@
 /**
- * @file test_servo_list_guards.c
+ * @file
  * @brief When SERVO's lists, pages of rows and PORT list open and stay
  *        open: the run card's SETTINGS by the footer's rule, a page closed
  *        as the bench goes live, and no list or PORT pick while a finger

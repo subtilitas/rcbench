@@ -1,5 +1,5 @@
 /**
- * @file test_rpbb_pins.c
+ * @file
  * @brief The rpbb GPIO map (firmware/rpbb/include/rpbb_pins.h).
  *
  * Under test: all 48 GPIO listed, none twice; every function name one

@@ -11,6 +11,9 @@
 #include "button_look.h"
 #include "kst_panel_rig.h"
 
+#include "link_pages_board.h"
+#include "link_pages_kst.h"
+#include "link_pages_status.h"
 #include "port_ref.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"

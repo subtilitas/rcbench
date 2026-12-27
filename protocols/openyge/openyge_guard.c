@@ -1,5 +1,5 @@
 /**
- * @file openyge_guard.c
+ * @file
  * @brief The gate before the driver: the allow-list of frame types, the
  *        read-only rules, and every written index and value against the map.
  *
@@ -17,7 +17,7 @@
 /**
  * @brief Little-endian 16-bit field.
  * @param p two bytes, least significant first
- * @return the value
+ * @return 0 to 65535
  */
 static uint16_t rd16(const uint8_t *p)
 {

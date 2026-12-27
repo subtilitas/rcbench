@@ -1,5 +1,5 @@
 /**
- * @file rpbb_ads_hw.h
+ * @file
  * @brief The ADS131M08 on SPI1 of the rpbb board: CLKIN, reset,
  *        configuration and DRDY-paced frame reads by DMA (direct memory
  *        access).

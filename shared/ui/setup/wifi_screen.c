@@ -205,7 +205,7 @@ static bool serving(void)
 }
 
 /** @brief The writes' button shows: HOLD, the page served, no image
- *         waiting.  @return true when it does */
+ *         waiting.  @return true while the button shows */
 static bool writes_button(void)
 {
     return s.v.writes == WIFI_WRITES_HOLD && serving() && !staged()
@@ -364,7 +364,7 @@ static gfx_rect_t scan_cancel_rect(void)
  * @param r the box
  * @param x the column, in the box's coordinates
  * @param y the line, in the box's coordinates
- * @return true when it does
+ * @return true when a point lies in a rectangle
  */
 static bool in(gfx_rect_t r, int x, int y) { return gfx_rect_contains(r, x, y); }
 

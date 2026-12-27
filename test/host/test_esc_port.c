@@ -7,6 +7,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "esc_port_rig.h"
+#include "link_pages_esc.h"
+#include "link_pages_prog.h"
 
 TEST_CASE(init_needs_every_hook)
 {

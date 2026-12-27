@@ -343,7 +343,7 @@ void servo_limrun_refused(servo_limrun_t *r, uint32_t now_ms)
  *        reads.
  *
  * @param r Run state.
- * @return true then.
+ * @return true when the run writes nothing.
  */
 static bool any_servo(const servo_limrun_t *r)
 {

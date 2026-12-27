@@ -1,5 +1,5 @@
 /**
- * @file text_view.h
+ * @file
  * @brief The text viewer and editor: a file of the SD (Secure Digital)
  *        card shown as text with the bench's words in colour, and changed
  *        and saved on EDIT.

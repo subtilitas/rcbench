@@ -1,5 +1,5 @@
 /**
- * @file node_srv_view.h
+ * @file
  * @brief The servo node's screen without hardware: its model, built from
  *        the node's view of the IOmcu (node_srv.h), the 10s current traces
  *        and peaks, the layout of the overview and the channel view, and

@@ -2,7 +2,7 @@
 """tools/gen_board_drawing.py: the IOmcu's board drawing.
 
 The board drawing the IOmcu serves is
-the configurator's panel drawing, laid out as link_pages.h says, and a
+the configurator's panel drawing, laid out as link_pages_artwork.h says, and a
 drawing the panel would refuse is refused here with the generator's own
 error.
 """

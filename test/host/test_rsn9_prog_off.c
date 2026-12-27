@@ -12,6 +12,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "greatest.h"
+#include "link_pages_power.h"
+#include "link_pages_supply.h"
 
 #include "rsn9_prog_rig.h"
 

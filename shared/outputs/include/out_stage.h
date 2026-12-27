@@ -3,7 +3,7 @@
  * @brief A binding prepared beside the one in force, and taken whole.
  *
  * The IOmcu's half of the BIND_CFG, BIND_OUT and BIND pages (protocol
- * 4.10; see link_pages.h).  A CHAN_CFG and an OUTPUTS page are written here
+ * 4.10; see link_pages_bind.h).  A CHAN_CFG and an OUTPUTS page are written here
  * a frame at a time and change nothing; a commit that names their CRC
  * (cyclic redundancy check) puts both in force or neither.
  * From protocol 4.41 BIND_CFG_HI and BIND_OUT_HI prepare the _HI halves
@@ -23,7 +23,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 #include "outputs.h"
 
 #ifdef __cplusplus

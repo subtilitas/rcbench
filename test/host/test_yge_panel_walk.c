@@ -14,6 +14,7 @@
 
 #include "yge_panel_rig.h"
 
+#include "link_pages_yge.h"
 #include "openyge_file.h"
 #include "ui_theme.h"
 

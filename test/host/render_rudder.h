@@ -1,5 +1,5 @@
 /**
- * @file render_rudder.h
+ * @file
  * @brief SERVO's RUDDER views for render_screen.c: the task opened by a tap
  *        on its tab after the router opened SERVO, the angle source fed,
  *        ZERO taken and the surface moved.

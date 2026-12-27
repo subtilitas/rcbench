@@ -1,5 +1,5 @@
 /**
- * @file panel_link.h
+ * @file
  * @brief panel_link.c and main.c: the link to the IOmcu, its exchanges and the
  *        CONTROL page.
  *
@@ -17,7 +17,10 @@
 #include "link_host.h"
 #include "link_msg.h"
 #include "link_outage.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_bench.h"
+#include "link_pages_control.h"
+#include "link_pages_status.h"
 #include "link_port.h"
 #include "panel_bench.h"
 #include "safety_gate.h"

@@ -270,7 +270,8 @@ void rsn9_glue_tell(rsn9_glue_t *g, const rsn9_glue_in_t *in, uint32_t now);
  *        session's ON began (rsn9_prog_own_pause()).
  *
  * @param g The state.
- * @return  true then.
+ * @return  true when the heartbeat is lost to F8 of the start the holding
+ *         session's ON began (rsn9_prog_own_pause()).
  */
 bool rsn9_glue_session_pause(const rsn9_glue_t *g);
 
@@ -298,7 +299,8 @@ uint8_t rsn9_glue_refused(rsn9_glue_t *g, uint16_t active,
  * @param active The active ports.
  * @param k      The target's output.
  * @param held   Bit q: KST or Hitec holds programming port q.
- * @return       true then.
+ * @return       true when ESC wire may open on output @p k
+ *         (prog_rail_open_ok()).
  */
 bool rsn9_glue_esc_open_ok(rsn9_glue_t *g, uint16_t active, int k,
                            uint8_t held);

@@ -463,7 +463,7 @@ bool hitec_session_abort(hitec_session_t *s);
  * operation runs.
  *
  * @param s    Session.
- * @param now  The clock.
+ * @param now  The clock, ms.
  * @param out  Receives the step; NULL takes the kind only.
  * @return The step's hitec_ses_kind_t; DONE for a NULL session.
  */
@@ -489,7 +489,7 @@ hitec_ses_kind_t hitec_session_next(hitec_session_t *s, uint32_t now,
  * end of the operation keeps it; the next operation waits it out.
  *
  * @param s    Session.
- * @param now  The clock when the step ended.
+ * @param now  The clock when the step ended, ms.
  * @param r    The result.
  * @return HITEC_SES_BUSY while the operation runs, then its result;
  *         HITEC_SES_ERR_ARG, and no change, for NULL or no step out.

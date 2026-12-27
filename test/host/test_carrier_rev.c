@@ -1,5 +1,5 @@
 /**
- * @file test_carrier_rev.c
+ * @file
  * @brief The rbmod carrier's version on the panel: the BOARD page's exchange
  *        (board_rev_link.h), the kept port numbers (ui_board_rev_step()) and
  *        the choice V1 | V2 on LAYOUT (carrier_rev.h).
@@ -36,7 +36,10 @@
 #include "guard_canvas.h"
 #include "layout_screen.h"
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_board.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense_map.h"
+#include "link_version.h"
 #include "port_name.h"
 #include "prog_choice.h"
 #include "rbmod_order.h"

@@ -1,5 +1,5 @@
 /**
- * @file test_update_sig.c
+ * @file
  * @brief What the WI-FI question and PANEL UPDATE say about the release
  *        signature, and the second hold of a build that enforces it.
  *

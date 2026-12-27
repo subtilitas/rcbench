@@ -38,7 +38,7 @@ typedef struct {
 /**
  * @brief The smallest rect that holds part @p p from @p a to @p b.
  * @param p The part.  @param a An index.  @param b Another, after it.
- * @return Both.
+ * @return The rectangle around @p a to @p b.
  */
 static gfx_rect_t span(srvn_part_t p, int a, int b)
 {
@@ -287,7 +287,7 @@ static void channel_r(ui_help_page_t *p)
  *        ALL PORTS OFF counts while the rail, a port, a request or a hold is
  *        on its way or on: with none of them it stops nothing.
  * @param live A half of the body, in body coordinates.
- * @return True when it does.
+ * @return True when every part that stops something now lies whole in @p live.
  */
 static bool stops_in(gfx_rect_t live)
 {

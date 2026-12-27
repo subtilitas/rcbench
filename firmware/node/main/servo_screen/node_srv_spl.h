@@ -1,5 +1,5 @@
 /**
- * @file node_srv_spl.h
+ * @file
  * @brief The servo node's boot splash without hardware: its timer, its
  *        end and its drawing.  Pure C, under the host suite
  *        (test_node_srv_view, tools/render_node.py).  The layout, the

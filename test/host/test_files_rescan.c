@@ -1,5 +1,5 @@
 /**
- * @file test_files_rescan.c
+ * @file
  * @brief RESCAN and the way back into FILES list every entry the card
  *        holds now: a log the logger writes while FILES shows its folder,
  *        a file a Wi-Fi upload writes, a folder made beside the panes,

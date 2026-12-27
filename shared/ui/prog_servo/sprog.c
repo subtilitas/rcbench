@@ -1,5 +1,5 @@
 /**
- * @file sprog.c
+ * @file
  * @brief The state of the servo programmers' frame: the tabs, the view's
  *        cells, the presses, the row holds and their due, the step keys'
  *        repeat, the keypad, the keyboard and the list.  See sprog.h.
@@ -27,7 +27,7 @@
  * @param key   the key, the direction or the tab
  * @param what  the brand's code
  * @param value the value
- * @return the result
+ * @return a sprog_result_t of the arguments
  */
 static sprog_result_t result(int kind, int row, int key, int what,
                              int32_t value)
@@ -506,7 +506,7 @@ static sprog_result_t down(sprog_t *f, const touch_event_t *evt)
  * @brief The value of the keypad's @p v, x 10^decimals, rounded.
  * @param f the frame
  * @param v the value
- * @return the value
+ * @return @p v x 10^decimals, rounded
  */
 static int32_t scaled(const sprog_t *f, float v)
 {

@@ -1,5 +1,5 @@
 /**
- * @file outputs_grid_int.h
+ * @file
  * @brief What the grid view's two halves share: outputs_screen.c (state,
  *        geometry, touch) and outputs_grid_draw.c (reasons, cells, drawing).
  *        Private to those two files.
@@ -97,7 +97,8 @@ gfx_rect_t ou_pop_rect(void);
 gfx_rect_t ou_pop_row_rect(int i);
 /** @brief UNBIND ALL PINS' key.  @return its rect */
 gfx_rect_t ou_clear_rect(void);
-/** @brief Whether UNBIND ALL PINS is offered.  @return true when it is */
+/** @brief Whether UNBIND ALL PINS is offered.
+ *  @return true when UNBIND ALL PINS is offered */
 bool ou_clear_offered(void);
 /** @brief Cell @p i's rect.  @param i the catalogue entry  @return its rect */
 gfx_rect_t ou_cell_rect(int i);

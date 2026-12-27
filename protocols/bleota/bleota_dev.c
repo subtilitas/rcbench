@@ -122,7 +122,7 @@ static uint8_t begin_refusal(const bleota_dev_t *d, const bleota_ctrl_t *c)
  * @brief BEGIN: checked before anything else happens.
  * @param d   the device
  * @param c   the write
- * @param now the clock
+ * @param now the clock, ms
  */
 static void begin(bleota_dev_t *d, const bleota_ctrl_t *c, uint32_t now)
 {
@@ -156,7 +156,7 @@ static void begin(bleota_dev_t *d, const bleota_ctrl_t *c, uint32_t now)
  * @brief Open the confirmation window.  A key already down must be let go
  *        first, so a stuck key confirms nothing.
  * @param d   the device
- * @param now the clock
+ * @param now the clock, ms
  */
 static void ask_confirm(bleota_dev_t *d, uint32_t now)
 {

@@ -1,5 +1,5 @@
 /**
- * @file wifi_access.c
+ * @file
  * @brief The panel's Wi-Fi over esp_wifi, esp_http_server, esp_http_client
  *        and a UDP (user datagram protocol) socket for the mDNS name.
  *

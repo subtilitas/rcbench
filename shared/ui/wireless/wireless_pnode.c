@@ -1,5 +1,5 @@
 /**
- * @file wireless_pnode.c
+ * @file
  * @brief SETUP > WIRELESS' POWER NODE entry: its custom rows, its state
  *        word and its commands.  See wireless_pane.h.
  *

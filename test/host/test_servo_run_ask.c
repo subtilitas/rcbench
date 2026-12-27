@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_ask.c
+ * @file
  * @brief servo_run.h's asks before a write (servo_ask.h), the family read
  *        from the servo, and what a result holds, on the bench's own port
  *        (servo_run_bench_rig.h).

@@ -1,5 +1,5 @@
 /**
- * @file test_supply_screen_tasks.c
+ * @file
  * @brief The supply screen's footer SETTINGS and the list it opens, and its
  * question: the caps and the start values, a change to a live output, and
  * the keypads.

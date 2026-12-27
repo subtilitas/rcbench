@@ -11,6 +11,8 @@
 
 #include <stddef.h>
 
+#include "link_msg.h"
+#include "link_pages_sbus.h"
 #include "sbus.h"
 
 void sbus_page_init(sbus_page_t *p)

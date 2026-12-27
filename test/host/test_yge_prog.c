@@ -11,6 +11,7 @@
  */
 #include "arming.h"
 #include "heartbeat.h"
+#include "link_pages_yge.h"
 #include "prog5v_box.h"
 #include "yge_prog_rig.h"
 

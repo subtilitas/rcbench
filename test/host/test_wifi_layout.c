@@ -1,5 +1,5 @@
 /**
- * @file test_wifi_layout.c
+ * @file
  * @brief WI-FI at the 1024 x 600 sizes: every control is a finger tall,
  *        acts where wifi_spots.h says it is drawn and nowhere beside it;
  *        nothing of any view, keyboards included, reaches the alert band,

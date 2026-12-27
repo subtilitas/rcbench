@@ -1,5 +1,5 @@
 /**
- * @file test_servo_limrun_rows.c
+ * @file
  * @brief LIMITnnn.CSV, the limit run's judged positions: one row a position a
  *        search judged, written before the report under one number, read
  *        back with LOGS' reader.

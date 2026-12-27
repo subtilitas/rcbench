@@ -30,8 +30,8 @@ _Static_assert(sizeof(prn_job_t) <= 2048u, "prn_job_t is over 2,048 bytes");
 
 /**
  * @brief Whether @p ms have passed since @p since, across the clock's wrap.
- * @param now   the clock
- * @param since the start
+ * @param now   the clock, ms
+ * @param since the start, ms
  * @param ms    the time
  * @return true when they have
  */
@@ -42,7 +42,7 @@ static bool passed(uint32_t now, uint32_t since, uint32_t ms)
 
 /**
  * @brief Whether a time has come, across the clock's wrap.
- * @param now the clock
+ * @param now the clock, ms
  * @param at  the time
  * @return true from @p at on, for 2^31ms
  */
@@ -99,7 +99,7 @@ static void end(prn_job_t *j, prn_err_t err)
  *        of the abort range went out and the job is inside it.
  * @param j   the job
  * @param err the error
- * @param now the clock
+ * @param now the clock, ms
  */
 static void fail(prn_job_t *j, prn_err_t err, uint32_t now)
 {
@@ -121,7 +121,7 @@ static void fail(prn_job_t *j, prn_err_t err, uint32_t now)
  * @brief Enter the step at a position.
  * @param j      the job
  * @param pos    the position
- * @param now    the clock
+ * @param now    the clock, ms
  * @param relink entered by a relink: no delay
  */
 static void enter(prn_job_t *j, unsigned pos, uint32_t now, bool relink)
@@ -154,7 +154,7 @@ static void enter(prn_job_t *j, unsigned pos, uint32_t now, bool relink)
 /**
  * @brief Start the verdict, or end a job whose verdict needs no read.
  * @param j   the job
- * @param now the clock
+ * @param now the clock, ms
  */
 static void verdict(prn_job_t *j, uint32_t now)
 {
@@ -191,7 +191,7 @@ static void verdict(prn_job_t *j, uint32_t now)
 /**
  * @brief Go on after a step: the next step, or the job's end.
  * @param j   the job
- * @param now the clock
+ * @param now the clock, ms
  */
 static void next(prn_job_t *j, uint32_t now)
 {
@@ -210,7 +210,7 @@ static void next(prn_job_t *j, uint32_t now)
  * @brief A variable's value in the job.
  * @param j   the job
  * @param var prn_var_t
- * @return the value
+ * @return the variable's number; 0 for one the job has not read
  */
 static uint64_t var_of(const prn_job_t *j, uint8_t var)
 {
@@ -373,7 +373,7 @@ static prn_err_t roll_error(const prn_job_t *j)
 /**
  * @brief An answer in the counter verdict.
  * @param j   the job
- * @param now the clock
+ * @param now the clock, ms
  */
 static void on_counter(prn_job_t *j, uint32_t now)
 {
@@ -401,7 +401,7 @@ static void on_counter(prn_job_t *j, uint32_t now)
  * @brief An answer in a step.
  * @param j   the job
  * @param key its key
- * @param now the clock
+ * @param now the clock, ms
  */
 static void on_step(prn_job_t *j, uint8_t key, uint32_t now)
 {
@@ -445,7 +445,7 @@ static void on_step(prn_job_t *j, uint8_t key, uint32_t now)
  * @param j   the job
  * @param f   the frame
  * @param n   its length
- * @param now the clock
+ * @param now the clock, ms
  */
 static void on_frame(prn_job_t *j, const uint8_t *f, uint16_t n, uint32_t now)
 {
@@ -568,7 +568,7 @@ static size_t feed(prn_job_t *j, const uint8_t *in, size_t n,
  * @param s the spec
  * @param f the frame
  * @param n its length
- * @return true when it does
+ * @return true when a joined frame passes the file's tail and check
  */
 static bool frame_ok(const prn_spec_t *s, const uint8_t *f, uint16_t n)
 {
@@ -934,7 +934,7 @@ bool prn_job_tx(prn_job_t *j, uint32_t now_ms, const uint8_t **data,
 /**
  * @brief The write in flight got no answer in time.
  * @param j   the job
- * @param now the clock
+ * @param now the clock, ms
  */
 static void write_lost(prn_job_t *j, uint32_t now)
 {

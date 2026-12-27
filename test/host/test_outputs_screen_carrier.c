@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_screen_carrier.c
+ * @file
  * @brief OUTPUTS on a board that solders its pins, the rbmod carrier.
  *
  * Cases:
@@ -18,6 +18,8 @@
 #include "port_name.h"
 #include "ui_board.h"
 #include "rbmod_told.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 
 #define RBMOD ((uint16_t)OUTBIND_BOARD_RBMOD)
 

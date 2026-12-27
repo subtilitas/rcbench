@@ -1,5 +1,5 @@
 /**
- * @file node_ang_policy.h
+ * @file
  * @brief The angle role's decisions that need no hardware (node_ang.c):
  *        the screen zero and its refusal while linked, the warm-up after
  *        power-up, the frame's flags,
@@ -233,7 +233,7 @@ uint8_t nang_sensor_frame(uint8_t state, uint8_t *fails, bool ok);
  *        1 to 3 or -1 to -3, determinant +1.
  * @param map node X, Y and Z: chip axis |v| (1 X, 2 Y, 3 Z), negated for
  *            v < 0
- * @return true when it is
+ * @return true when a chip-to-node axis map is a proper rotation
  */
 bool nang_axes_proper(const int map[3]);
 

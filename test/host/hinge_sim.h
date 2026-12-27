@@ -1,5 +1,5 @@
 /**
- * @file hinge_sim.h
+ * @file
  * @brief A control surface with the angle node on it, as gravity sees it: any
  *        hinge, any stand of the surface and a node turned on it, through the
  *        node's own arithmetic (hinge.h).

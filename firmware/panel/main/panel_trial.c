@@ -1,5 +1,5 @@
 /**
- * @file panel_trial.c
+ * @file
  * @brief A new build's first start, kept once the panel works as a whole:
  *        see panel_trial.h and shared/fwupdate/fw_trial.h.
  *

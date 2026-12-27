@@ -105,7 +105,7 @@ static void io_cmd(void *ctx, const uint16_t *cmd)
     ts.cmd_due = true;
 }
 
-/** @brief The run, its io set once. @return It. */
+/** @brief The run, its io set once. @return The run, never NULL. */
 static snt_t *run(void)
 {
     if (!ts.ready) {

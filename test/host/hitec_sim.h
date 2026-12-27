@@ -30,6 +30,8 @@
 #include "hitec_port.h"
 #include "hitec_reg.h"
 #include "hitec_wire.h"
+#include "link_pages_hitec.h"
+#include "link_pages_prog.h"
 #include "pdmini.h"
 #include "tick_wrap.h"
 

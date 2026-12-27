@@ -20,6 +20,7 @@
 #include "arming.h"
 #include "bench_pair_rig.h"
 #include "error_sites.h"
+#include "link_pages_control.h"
 #include "rcnode.h"
 #include "srv_pair.h"
 #include "stop_hold.h"

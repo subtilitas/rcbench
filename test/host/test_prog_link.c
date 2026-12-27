@@ -8,7 +8,9 @@
 
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_servo.h"
 #include "prog_link.h"
 
 static prog_link_t g_p;

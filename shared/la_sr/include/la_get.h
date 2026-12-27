@@ -1,5 +1,5 @@
 /**
- * @file la_get.h
+ * @file
  * @brief Fetching a logic analyser (LA) capture for the card: la_xfer.h's
  *        fetch, run a slice at a time, through a lost link and stopped by
  *        an arm.
@@ -38,6 +38,7 @@
 
 #include "la_sr_cap.h"
 #include "la_xfer.h"
+#include "link_pages_la.h"
 
 #ifdef __cplusplus
 extern "C" {

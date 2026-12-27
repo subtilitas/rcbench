@@ -1,5 +1,5 @@
 /**
- * @file sprog.h
+ * @file
  * @brief The common frame of the servo programmers ("sprog"): one page
  *        shape, one press state machine, one set of editors and one page
  *        builder for every servo brand.
@@ -490,7 +490,7 @@ sprog_result_t sprog_tick(sprog_t *f, float dt_s);
 /** @brief Whether contact @p id holds the frame's press.
  * @param f the frame
  * @param id the touch id
- * @return true when it does */
+ * @return true when contact @p id holds the frame's press */
 bool sprog_has_press(const sprog_t *f, uint8_t id);
 /** @brief Whether a finger holds a row's 2s hold.
  * @param f the frame

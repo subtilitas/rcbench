@@ -38,6 +38,9 @@
 #include "rx_pass_map.h"
 #include "start_clear.h"
 #include "ui_setlist.h"
+#include "link_pages_prog.h"
+#include "link_pages_rx.h"
+#include "link_pages_status.h"
 
 /* LIVE's rows, and RUDDER's, as the card orders them; SWEEP's are
  * PORT, SUPPLY and ARM. */

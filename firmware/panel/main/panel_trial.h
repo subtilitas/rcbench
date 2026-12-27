@@ -1,5 +1,5 @@
 /**
- * @file panel_trial.h
+ * @file
  * @brief A new build's first start, kept once the panel works as a whole.
  *
  * The bootloader starts a new build once on trial; a panic, a watchdog

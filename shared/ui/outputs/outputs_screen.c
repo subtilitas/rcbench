@@ -13,7 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "outputs_node.h"
 #include "pin_take.h"
 #include "rx_pass_map.h"
@@ -385,7 +385,7 @@ static gfx_rect_t copy_bounds(void)
  * @param r the rectangle; its right and bottom edges are outside
  * @param x the column
  * @param y the line
- * @return true when it does
+ * @return true when (@p x, @p y) lies in @p r
  */
 static bool inside(gfx_rect_t r, int x, int y)
 {

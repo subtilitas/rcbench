@@ -1,5 +1,5 @@
 /**
- * @file test_far_stop.c
+ * @file
  * @brief A stop the IOmcu made (far_stop.h): a pressed hardware stop button
  *        ends the run with `STOP`, a lost heartbeat with `ERROR LINK`, and
  *        both take the same outputs-off steps in the same order.
@@ -29,7 +29,7 @@
 #include "greatest.h"
 
 #include "far_stop.h"
-#include "link_pages.h"
+#include "link_pages_status.h"
 #include "log_event.h"
 
 /** @brief The outputs-off steps every far-end stop takes, in the order the

@@ -1,5 +1,5 @@
 /**
- * @file test_prog_choice.c
+ * @file
  * @brief The programming port chosen on the rbmod carrier (prog_choice.h,
  *        protocol 4.48), and the OUTPUTS PROG PORT entry that offers it.
  *
@@ -36,6 +36,8 @@
 #include "prog_link.h"
 #include "ui_board.h"
 #include "rbmod_told.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense_map.h"
 
 #define RBMOD ((uint16_t)OUTBIND_BOARD_RBMOD)
 

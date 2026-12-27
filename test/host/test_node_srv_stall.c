@@ -13,7 +13,8 @@
  */
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_control.h"
+#include "link_pages_sense_map.h"
 #include "node_srv_frame.h"
 #include "node_srv_policy.h"
 #include "node_srv_stall.h"

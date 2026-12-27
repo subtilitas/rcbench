@@ -12,6 +12,8 @@
 
 #include "greatest.h"
 
+#include "link_pages_bench.h"
+#include "link_version.h"
 #include "log_cadence.h"
 #include "log_csv.h"
 #include "log_numbers.h"

@@ -1,5 +1,5 @@
 /**
- * @file log_graph_time.c
+ * @file
  * @brief LOGS' graph of a time file: each row at its time in the window,
  *        the traces' spans per pixel column, the gaps where rows are
  *        missing and the strips' codes per column.  See log_graph_int.h.

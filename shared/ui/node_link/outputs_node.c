@@ -12,7 +12,9 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_bind.h"
+#include "link_pages_identity.h"
+#include "link_pages_prog.h"
 #include "servo_node_drive.h"
 #include "settings.h"
 #include "srvn_model.h"
@@ -37,7 +39,7 @@ void on_touched(void)
 /**
  * @brief Whether a snapshot names an IOmcu now: complete, current, with
  *        IDENTITY read.
- * @return true when it does
+ * @return true when a snapshot names an IOmcu now
  */
 static bool snap_ok(void)
 {
@@ -50,7 +52,7 @@ static bool snap_ok(void)
  *        last one while a write is on its way.  The write holds the
  *        tunnel, so no snapshot pass runs until it ends; the write's own
  *        result, or its give-up after NODE_WRITE_GIVE_UP_MS, ends the wait.
- * @return true when it does
+ * @return true when the node counts as answering
  */
 static bool node_answers(void)
 {

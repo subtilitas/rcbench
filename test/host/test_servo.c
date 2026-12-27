@@ -1,5 +1,5 @@
 /**
- * @file test_servo.c
+ * @file
  * @brief What the servo screen decides: where a touch on the dial points the horn,
  * what the travel limit refuses, and the commands it produces.  The
  * SETTINGS overlay, the automatic test and the limit run have their own

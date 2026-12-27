@@ -1,5 +1,5 @@
 /**
- * @file fw_ota.c
+ * @file
  * @brief The application slots over esp_ota_ops.
  *
  * SPDX-License-Identifier: MIT

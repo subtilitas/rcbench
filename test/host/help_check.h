@@ -1,5 +1,5 @@
 /**
- * @file help_check.h
+ * @file
  * @brief The screen guide's page check the help suites share: every page
  *        of a screen, as the bench is now, fits its dock and marks controls
  *        the dock leaves in view (check_pages()), and the same over every

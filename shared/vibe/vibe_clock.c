@@ -19,7 +19,7 @@ void vibe_clock_init(vibe_clock_t *c, uint32_t nominal_mhz)
  * @brief The oldest kept mark.
  *
  * @param c  The state, with at least one mark.
- * @return   It.
+ * @return   A pointer to the mark.
  */
 static const vibe_clock_mark_t *oldest(const vibe_clock_t *c)
 {
@@ -31,7 +31,7 @@ static const vibe_clock_mark_t *oldest(const vibe_clock_t *c)
  * @brief The newest kept mark.
  *
  * @param c  The state, with at least one mark.
- * @return   It.
+ * @return   A pointer to the mark.
  */
 static const vibe_clock_mark_t *newest(const vibe_clock_t *c)
 {
@@ -43,7 +43,7 @@ static const vibe_clock_mark_t *newest(const vibe_clock_t *c)
  *
  * @param c     The state.
  * @param n     The sample number.
- * @param t_us  The stamp.
+ * @param t_us  The stamp, us.
  */
 static void keep(vibe_clock_t *c, uint32_t n, uint64_t t_us)
 {

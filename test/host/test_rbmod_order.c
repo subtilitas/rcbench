@@ -1,5 +1,5 @@
 /**
- * @file test_rbmod_order.c
+ * @file
  * @brief The rbmod carrier's binding, watches and port settings kept by an
  *        image before link 4.48 survive the update on the same pins
  *        (rbmod_order.h).
@@ -20,8 +20,8 @@
 #include "greatest.h"
 
 #include "bind_link.h"
-#include "link_pages.h"
-#include "link_pages_sense.h"
+#include "link_pages_outputs.h"
+#include "link_pages_sense_map.h"
 #include "out_bind.h"
 #include "out_store_rec.h"
 #include "outputs_pages.h"

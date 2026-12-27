@@ -1,5 +1,5 @@
 /**
- * @file upd_rig.h
+ * @file
  * @brief The UPDATES suites' rig: a settings store that survives, the
  *        screen's view, a fresh screen and the taps.  Taken by
  *        test_upd_screen.c and test_upd_settings.c.

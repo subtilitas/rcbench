@@ -1,5 +1,5 @@
 /**
- * @file node_srv_pump.c
+ * @file
  * @brief The order in which the servo node's pump takes the panel's
  *        operations (node_srv_pump.h).
  *

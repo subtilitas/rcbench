@@ -1,5 +1,5 @@
 /**
- * @file panel_sbk.h
+ * @file
  * @brief The settings backup on the panel: the render loop's side and the
  *        logger task's side of its card requests (panel_sbk.c).
  *

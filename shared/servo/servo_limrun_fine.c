@@ -110,7 +110,8 @@ static void after(servo_limrun_t *r, uint32_t now_ms)
 }
 
 /** @brief Whether the run is a FINE CENTER under way.
- *  @param r Run state.  @return true then */
+ *  @param r Run state.
+ *  @return true when the run is a FINE CENTER under way */
 static bool fine_runs(const servo_limrun_t *r)
 {
     return servo_limrun_running(r) && r->cfg.fine;

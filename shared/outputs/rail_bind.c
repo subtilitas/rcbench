@@ -12,7 +12,9 @@
 #include <stddef.h>
 
 #include "board_fix.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
 
 /**
  * @brief The bit of an output, 0 for none.

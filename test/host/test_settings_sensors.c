@@ -8,6 +8,7 @@
  */
 #include "settings_rig.h"
 
+#include "link_pages_sense_map.h"
 #include "sense_limit_link.h"
 #include "sensors_rows.h"
 #include "settings_sensors.h"

@@ -12,6 +12,7 @@
 #include "ew_file.h"
 #include "ew_id.h"
 #include "shot_gate.h"
+#include "link_pages_esc.h"
 
 static esc_prog_t g_m;
 static esc_prog_gate_t g_gate;

@@ -1,5 +1,5 @@
 /**
- * @file rpbb_safety.h
+ * @file
  * @brief Core 0's watch over core 1: heartbeat line and watchdog.
  *
  * A repeating timer on core 0 runs every 1ms (alarm interrupt, default

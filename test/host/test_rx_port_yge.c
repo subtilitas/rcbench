@@ -8,6 +8,8 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_rx.h"
+#include "link_pages_yge.h"
 #include "yge_port_rig.h"
 
 #include "rx_port.h"

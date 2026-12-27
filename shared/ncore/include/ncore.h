@@ -1,5 +1,5 @@
 /**
- * @file ncore.h
+ * @file
  * @brief The node core's pure C half (shared/ncore): the decisions of the
  *        sensor nodes and the knob that need no hardware.  Each subsystem
  *        adds its own header beside this one.

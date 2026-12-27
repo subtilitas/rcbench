@@ -1,5 +1,5 @@
 /**
- * @file node_srv_bond.c
+ * @file
  * @brief The servo node's bond rules and pairing window (node_srv_bond.h).
  *
  * SPDX-License-Identifier: MIT
@@ -42,7 +42,7 @@ bool nbd_allows(uint8_t op, uint8_t arg, bool bonded, bool app_mode)
 
 /**
  * @brief Enter a state.
- * @param p The window.  @param st The state.  @param now_ms The clock.
+ * @param p The window.  @param st The state.  @param now_ms The clock, ms.
  */
 static void enter(nbd_pair_t *p, nbd_pst_t st, uint32_t now_ms)
 {

@@ -11,7 +11,9 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "mstime.h"
 
 /**

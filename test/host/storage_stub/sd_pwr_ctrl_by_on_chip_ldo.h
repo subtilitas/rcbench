@@ -1,5 +1,5 @@
 /**
- * @file sd_pwr_ctrl_by_on_chip_ldo.h
+ * @file
  * @brief Host stand-in for ESP-IDF's sd_pwr_ctrl_by_on_chip_ldo.h; see esp_fake.h.
  *
  * SPDX-License-Identifier: MIT

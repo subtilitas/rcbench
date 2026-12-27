@@ -12,6 +12,8 @@ Two warnings are added that
 Doxygen does not give: a C file or header in the Doxyfile's input with no
 `@file` block, and a `@file` block with no `@brief`.  Without a `@file`
 block Doxygen documents nothing of a file and warns about none of it.
+Three more are tools/doc_forms.py's: text behind `@file`, a `@return` that
+names no value, and a `@param` whose unit its text does not name.
 
 Two warnings Doxygen gives are counted and not listed: "parameters of member
 X are not documented" and "return type of member X is not documented" for a
@@ -79,6 +81,7 @@ import subprocess
 import sys
 from typing import NamedTuple
 
+import doc_forms
 import doc_gaps
 from lib import git
 
@@ -272,6 +275,30 @@ def file_block_warnings(root: pathlib.Path,
         elif not _BRIEF_CMD_RE.search(block.group(0)):
             line = text.count("\n", 0, block.start()) + 1
             found.append(DocWarning(rel, line, NO_FILE_BRIEF))
+    return found
+
+
+def form_warnings(root: pathlib.Path, files: list[str]) -> list[DocWarning]:
+    """Find the forms a comment does not take (tools/doc_forms.py).
+
+    Args:
+        root: The repository root.
+        files: The files Doxygen reads, relative to root.
+
+    Returns:
+        One warning for each bare `@return` and each `@param` without its
+        unit in those files, and for each text behind `@file` in any C file
+        of the tree.
+    """
+    found = []
+    for rel in sorted({*files, *doc_forms.c_files(root)}):
+        text = (root / rel).read_text(encoding="utf-8", errors="replace")
+        problems = [(line, doc_forms.NAMED_FILE)
+                    for line in doc_forms.named_files(text)]
+        if rel in files:
+            problems += doc_forms.tag_problems(text)
+        found += [DocWarning(rel, line, message)
+                  for line, message in problems]
     return found
 
 
@@ -473,12 +500,14 @@ def collect(log_text: str, root: pathlib.Path) -> list[DocWarning]:
     Returns:
         Doxygen's warnings without the static helper noise, each with the
         text of its line, followed by the missing `@file` blocks and
-        briefs.
+        briefs and the forms of tools/doc_forms.py.
     """
     settings = read_doxyfile(root / "Doxyfile")
     warnings = with_source([w for w in parse_log(log_text, root)
                             if not is_helper_noise(w, root)], root)
-    warnings += file_block_warnings(root, source_files(root, settings))
+    files = source_files(root, settings)
+    warnings += file_block_warnings(root, files)
+    warnings += form_warnings(root, files)
     return warnings
 
 

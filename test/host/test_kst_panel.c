@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel.c
+ * @file
  * @brief The overlay of the programmer for KST and Chaservo servos
  * (shared/ui/prog_servo/kst_panel.c): what a touch does in each state, what each page
  * asks for, and what the operator is told.  The bench under it is
@@ -36,6 +36,9 @@
 #include "band_rig.h"
 #include "ui_board.h"
 #include "rbmod_told.h"
+#include "link_pages_kst.h"
+#include "link_pages_status.h"
+#include "link_version.h"
 
 /* ------------------------------------------------------------ port and tabs */
 

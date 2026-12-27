@@ -1,5 +1,5 @@
 /**
- * @file nc_touch.c
+ * @file
  * @brief The node core's touch controller on the caller's I2C bus
  *        (nc_touch.h): the FT5x06 map of the ES3C28P's FT6336G and the M5
  *        Dial's FT3267, the CST816 of the Guition JC3636K518C and the

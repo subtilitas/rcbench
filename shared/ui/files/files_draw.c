@@ -1,5 +1,5 @@
 /**
- * @file files_draw.c
+ * @file
  * @brief FILES' drawing: the two panes with their headers, rows and scroll
  *        bars, the message line and the footer, NEW's choice, the DELETE
  *        question, the INFO box, the progress box and the keyboard.

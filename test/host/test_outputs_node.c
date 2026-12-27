@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_node.c
+ * @file
  * @brief OUTPUTS with two boards (outputs_node.h): the board switch shown
  *        only with a node ON, linked and answering, its counts and its
  *        taps in both views; the node's grid, a binding written to the node
@@ -51,6 +51,10 @@
 #include "ui_cats.h"
 #include "srvn_screen.h"
 #include "wireless_srv.h"
+#include "link_pages_bind.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 
 #define NODE ((uint16_t)OUTBIND_BOARD_RSN9)
 

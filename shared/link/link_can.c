@@ -9,7 +9,7 @@
 
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_page_ids.h"
 
 /**
  * @brief Test whether an op is one the protocol defines.

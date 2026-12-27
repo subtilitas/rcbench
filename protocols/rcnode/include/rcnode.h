@@ -1643,7 +1643,8 @@ size_t rcnode_enc_srv_lim(const rcnode_srv_lim_t *p, uint8_t *out, size_t cap);
  *        carry: 0, or RCNODE_TRIP_MA_MIN to RCNODE_TRIP_MA_MAX.
  *
  * @param ma The limit, mA.
- * @return true when it is.
+ * @return true when @p ma is a critical limit SRV_TRIP and RCNODE_T_SRV_LIM
+ *         carry.
  */
 bool rcnode_trip_ma_ok(uint16_t ma);
 

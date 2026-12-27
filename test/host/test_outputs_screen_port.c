@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_screen_port.c
+ * @file
  * @brief The outputs screen's PROG PORT entries: one per port reported, the pin a
  * port lights and the tester it sets.
  *
@@ -18,6 +18,7 @@
 #include "out_bind.h"
 #include "pin_take.h"
 #include "rx_pick.h"
+#include "link_pages_prog.h"
 
 /* ------------------------------------------------------ the PROG PORT entry */
 

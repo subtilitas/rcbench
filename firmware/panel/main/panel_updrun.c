@@ -1,5 +1,5 @@
 /**
- * @file panel_updrun.c
+ * @file
  * @brief The update run after a restart: UPDATES opens by itself once per
  *        start, and the run ends (shared/ui's upd_run.h decides both).
  *

@@ -1,5 +1,5 @@
 /**
- * @file test_servo_profile_live.c
+ * @file
  * @brief A SERVO function screen's lists as the bench goes live under them
  *        (servo_lists.c, servo_settings_panel.c): the profile a function
  *        opens -- from LIVE's type pill, the RANGE row of LIMIT RUN's and

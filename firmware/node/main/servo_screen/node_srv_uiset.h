@@ -1,5 +1,5 @@
 /**
- * @file node_srv_uiset.h
+ * @file
  * @brief The servo node's own screen settings on the node: LANGUAGE and
  *        BRIGHTNESS, through a node core store (ncore_store.h).  Pure C,
  *        under the host suite (test_node_srv_menu).

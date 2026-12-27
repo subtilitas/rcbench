@@ -1,5 +1,5 @@
 /**
- * @file render_shot.h
+ * @file
  * @brief The screenshot popup's views for render_screen.c.
  *
  * SPDX-License-Identifier: MIT

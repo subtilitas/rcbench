@@ -15,6 +15,7 @@
  */
 #include "kst_limrun_rig.h"
 
+#include "link_pages_prog.h"
 #include "servo_active.h"
 #include "servo_end_ask.h"
 #include "servo_limit_state.h"

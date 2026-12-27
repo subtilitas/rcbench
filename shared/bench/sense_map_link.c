@@ -12,6 +12,9 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_page_ids.h"
+#include "link_pages_sense.h"
+
 /** @brief The ID and FLAGS registers a status read takes: 26 to 30. */
 #define STATUS_AT ((uint8_t)LINK_SM_ID_0)
 #define STATUS_N  ((uint8_t)(LINK_SM_FLAGS - LINK_SM_ID_0 + 1))  /**< the number of registers */

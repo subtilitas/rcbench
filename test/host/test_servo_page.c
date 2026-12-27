@@ -19,7 +19,7 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_servo.h"
 #include "outputs.h"
 #include "outputs_pages.h"
 #include "prog_port.h"

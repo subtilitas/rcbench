@@ -1,5 +1,5 @@
 /**
- * @file test_help_motor.c
+ * @file
  * @brief MOTOR & ESC's screen guide: LIVE's and PROGRAM's page and the
  * rail's, the OPTIONS list's two, ESC STICK's over its session, none over
  * the signal-wire session and none off SAFE; every page fits in both
@@ -22,7 +22,7 @@
 
 #include "esc_wire_panel.h"
 #include "help_check.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "prog_registry.h"
 #include "ui_help.h"
 

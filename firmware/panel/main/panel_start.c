@@ -1,5 +1,5 @@
 /**
- * @file panel_start.c
+ * @file
  * @brief Why the panel started: see panel_start.h.
  *
  * SPDX-License-Identifier: MIT

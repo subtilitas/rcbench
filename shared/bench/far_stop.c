@@ -10,7 +10,7 @@
 
 #include <stddef.h>
 
-#include "link_pages.h"
+#include "link_pages_status.h"
 
 uint8_t far_stop_steps(bool refused, bool hw_stop,
                        far_stop_step_t steps[FAR_STOP_STEPS_MAX])

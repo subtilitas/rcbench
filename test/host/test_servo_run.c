@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run.c
+ * @file
  * @brief The automatic test as the servo screen starts and reports it: the start
  * line, the caps, the refusal and the encoder's angle columns.
  *

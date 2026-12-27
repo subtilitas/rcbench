@@ -1,5 +1,5 @@
 /**
- * @file test_wa_api_file.c
+ * @file
  * @brief /api/file of the Wi-Fi page's file API (wa_api.h) over a card in
  *        memory (fm_fake.h): a text file sent byte for byte with its ETag,
  *        line ends, BOM and line count; the viewer's limits at their edges

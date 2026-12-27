@@ -1,5 +1,5 @@
 /**
- * @file node_vmodel.h
+ * @file
  * @brief The power node's values without a screen: the 20ms windows made
  *        into each frame's means and each quantity's highest and lowest,
  *        and the value formats.  Pure C, no drawing: the 320 x 240 screen

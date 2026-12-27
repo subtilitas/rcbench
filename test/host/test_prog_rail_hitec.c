@@ -28,6 +28,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_port_rig.h"
+#include "link_pages_hitec.h"
+#include "link_pages_power.h"
 
 #include "prog_rail_rig.h"
 

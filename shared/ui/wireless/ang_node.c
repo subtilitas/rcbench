@@ -77,7 +77,7 @@ static void link_reset(rnode_ctl_t *r, bool up)
  * @param r      The core.
  * @param i      INFO.
  * @param match  It names RCNODE_PROTO and RCNODE_ROLE_ANGLE.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return Whether INFO is accepted.
  */
 static bool info(rnode_ctl_t *r, const rcnode_info_t *i, bool match,
@@ -200,7 +200,7 @@ bool ang_node_unbind(ang_node_t *c, uint32_t now_ms)
  *        axis level again after frames flagged it steep seeds the filter.  A frame ANG_STALE_MS or
  *        more after the one before counts a gap, timed at the stale point.
  * @param c      The controller.
- * @param now_ms The arrival.
+ * @param now_ms The arrival, ms.
  */
 static void feed_model(ang_node_t *c, uint32_t now_ms)
 {
@@ -228,7 +228,7 @@ static void feed_model(ang_node_t *c, uint32_t now_ms)
  * @param c      The controller.
  * @param data   The bytes.
  * @param len    Their count.
- * @param now_ms The arrival.
+ * @param now_ms The arrival, ms.
  */
 static void take_stream(ang_node_t *c, const uint8_t *data, size_t len,
                         uint32_t now_ms)
@@ -324,7 +324,7 @@ static void follow_write(ang_node_t *c)
 /**
  * @brief Whether the last write is ANG_CTL_MS old, or none went.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when the next may go.
  */
 static bool paced(const ang_node_t *c, uint32_t now_ms)
@@ -359,7 +359,7 @@ static bool zero_first(const ang_node_t *c)
  * @brief The ZERO owed, when the link takes a write and the node is not
  *        warming up.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when it was handed to the central.
  */
 static bool write_due(ang_node_t *c, uint32_t now_ms)
@@ -387,7 +387,7 @@ static bool write_due(ang_node_t *c, uint32_t now_ms)
  * @brief The LENGTH owed, when the link takes a write: the panel's, once
  *        a link and on each change, 0 once after it was cleared.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when it was handed to the central.
  */
 static bool length_due(ang_node_t *c, uint32_t now_ms)
@@ -456,8 +456,8 @@ bool ang_node_step(ang_node_t *c, uint32_t now_ms, bool armed,
  * @brief Whether the last frame is current: the bound node's, within
  *        ANG_STALE_MS, while the core runs the link and INFO stands.
  * @param c      The controller.
- * @param now_ms The clock.
- * @return true when it is.
+ * @param now_ms The clock, ms.
+ * @return true when the last frame is current.
  */
 static bool fresh(const ang_node_t *c, uint32_t now_ms)
 {

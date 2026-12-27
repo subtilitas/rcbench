@@ -20,7 +20,7 @@
 #include "greatest.h"
 #include "touch_feed.h"
 
-#include "link_pages.h"
+#include "link_pages_status.h"
 
 #include "gfx.h"
 #include "motor_screen.h"

@@ -1,5 +1,5 @@
 /**
- * @file test_logview_delete.c
+ * @file
  * @brief Host unit tests for deleting a file in the log viewer.
  *
  * Tested is the question, who may answer it, and what a delete, a cancel, a

@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_family.c
+ * @file
  * @brief servo_run.h with the family read from the servo, on the Hitec
  *        bench (hitec_limit_panel_rig.h): a classic servo behind a label
  *        that names Hitec.

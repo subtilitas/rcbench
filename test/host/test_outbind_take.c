@@ -20,7 +20,8 @@
 
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "out_bind_take.h"
 #include "out_pwm_map.h"

@@ -1,5 +1,5 @@
 /**
- * @file node_console.c
+ * @file
  * @brief The console on USB Serial/JTAG: the `node` task's line every
  *        second, and the commands `status`, `stay`, `sleep` and `off`;
  *        the display node adds `strip`.

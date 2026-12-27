@@ -1,5 +1,5 @@
 /**
- * @file files_edit_rig.h
+ * @file
  * @brief What the editor's cases share over files_rig.h: a file put on
  *        the card and opened in the viewer, the editor's keyboard typed
  *        on, its buttons tapped, and the card's bytes read back.

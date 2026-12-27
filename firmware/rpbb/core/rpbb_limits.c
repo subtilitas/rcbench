@@ -1,5 +1,5 @@
 /**
- * @file rpbb_limits.c
+ * @file
  * @brief Limit DAC levels and their order (rpbb_limits.h).
  *
  * SPDX-License-Identifier: MIT

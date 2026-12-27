@@ -1,5 +1,5 @@
 /**
- * @file sprog_page.c
+ * @file
  * @brief The hold page builder of the servo programmers' frame: the lines,
  *        the room they take, the groups that fold into "and n more", the
  *        fit and the parts.  See sprog.h.

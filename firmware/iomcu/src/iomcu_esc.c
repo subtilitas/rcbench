@@ -7,6 +7,9 @@
  */
 #include "iomcu.h"
 #include "iomcu_rsn_pio.h"
+#include "link_pages_control.h"
+#include "link_pages_esc.h"
+#include "link_pages_prog.h"
 
 /**
  * @brief The pin of a throttle slot or a DShot port the IOmcu holds now.

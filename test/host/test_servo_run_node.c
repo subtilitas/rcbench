@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_node.c
+ * @file
  * @brief servo_run.h with RUDDER AUTO and LIMIT RUN on a servo node port,
  *        called without a SERVO screen, judged by the node's IOmcu
  *        (servo_run_node_rig.h).
@@ -13,6 +13,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "link_pages_kst.h"
 #include "servo_run_node_rig.h"
 
 /* Both runs to their end on a node port, one card each; the servo's folder

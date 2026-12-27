@@ -1,5 +1,5 @@
 /**
- * @file ready_judge.h
+ * @file
  * @brief The READY card shown against the START beside it: START takes a
  *        press if and only if no row is red and the first line has no cross.
  *        servo_bench_rig.h and servo_rauto_kst_rig.h look at it after each

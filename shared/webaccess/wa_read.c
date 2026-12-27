@@ -1,5 +1,5 @@
 /**
- * @file wa_read.c
+ * @file
  * @brief See wa_read.h.
  *
  * SPDX-License-Identifier: MIT

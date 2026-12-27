@@ -133,7 +133,7 @@ board_ask_row_t board_ask_row(void);
 /**
  * @brief Whether ASK AGAIN takes a press: the bench is idle and SAFE, no
  *        STOP is latched, no alert is up, and an answer changes something.
- * @return true when it does
+ * @return true when ASK AGAIN takes a press
  */
 bool board_ask_ready(void);
 

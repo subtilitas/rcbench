@@ -9,6 +9,7 @@
 
 #include "greatest.h"
 
+#include "link_pages_rx.h"
 #include "outputs.h"
 #include "rx_pass.h"
 #include "sumd_model.h"

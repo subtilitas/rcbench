@@ -1,5 +1,5 @@
 /**
- * @file rpbb_pins.h
+ * @file
  * @brief GPIO (general-purpose input/output) map of the rpbb board: an
  *        RP2354B (RP2350B die, QFN-80, 48 GPIO) that runs two 4-switch
  *        buck-boost converters.

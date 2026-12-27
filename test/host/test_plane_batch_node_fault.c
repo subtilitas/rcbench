@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_node_fault.c
+ * @file
  * @brief A batch on an RSN9 against what a person, the link, the node and
  *        the angle node do beside the plain way (plane_batch_node_rig.h).
  *
@@ -11,6 +11,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "link_pages_outputs.h"
 #include "plane_batch_node_rig.h"
 
 /** @brief What goes wrong. */

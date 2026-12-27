@@ -1,5 +1,5 @@
 /**
- * @file log_compare.c
+ * @file
  * @brief LOGS' comparison of up to 4 files of one kind: the slots and
  *        their loads, the scales, the rows' places and values, and what
  *        the tests and the renderer read.  The panel and the touches are

@@ -1,5 +1,5 @@
 /**
- * @file rpbb_map.h
+ * @file
  * @brief The TPS55285 register image of one rpbb converter as physical
  *        targets: output voltage, slew rate, cable compensation, current
  *        limit, OCP delay and the MODE bits the converter acts on.

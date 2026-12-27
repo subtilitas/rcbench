@@ -9,7 +9,8 @@
 #include <stdatomic.h>
 #include <stddef.h>
 
-#include "link_pages.h"
+#include "link_pages_control.h"
+#include "link_pages_status.h"
 
 /** @brief CLEARs withdrawn: the UI task counts, the control task reads. */
 static atomic_uint s_withdrawn;

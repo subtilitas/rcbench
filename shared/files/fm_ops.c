@@ -1,5 +1,5 @@
 /**
- * @file fm_ops.c
+ * @file
  * @brief The file manager's jobs, one step at a time (fm_ops.h).
  *
  * SPDX-License-Identifier: MIT

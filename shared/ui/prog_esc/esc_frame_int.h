@@ -189,7 +189,7 @@ esc_stage_t ef_stage_of(const ef_page_t *p);
 /**
  * @brief Whether a stage shows ABORT, which acts on the press.
  * @param st The stage.
- * @return true then.
+ * @return true when a stage shows ABORT, which acts on the press.
  */
 bool ef_stage_aborts(esc_stage_t st);
 
@@ -292,7 +292,7 @@ void ef_editors_close(esc_frame_t *t);
 /**
  * @brief Whether an editor or a hold page is open.
  * @param t The frame.
- * @return true then.
+ * @return true when an editor or a hold page is open.
  */
 bool ef_covered(const esc_frame_t *t);
 
@@ -359,7 +359,7 @@ typedef enum {
  * @param st The stage.
  * @param x  In body coordinates.
  * @param y  In body coordinates.
- * @return true then.
+ * @return true when a press at (x, y) lands on ABORT (esc_abort_at()).
  */
 bool ef_safe_at(const esc_frame_t *t, esc_stage_t st, int x, int y);
 
@@ -409,7 +409,7 @@ bool ef_editor_at(const esc_frame_t *t, int x, int y, int *what, int *i);
  * @param t The frame.
  * @param x In body coordinates.
  * @param y In body coordinates.
- * @return true then.
+ * @return true when a tab is at (x, y).
  */
 bool ef_tab_at(const esc_frame_t *t, int x, int y);
 

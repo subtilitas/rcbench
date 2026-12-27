@@ -30,7 +30,10 @@
 #include "ina228.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_bench.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_sense.h"
 #include "outputs.h"
 #include "sense_page.h"
 

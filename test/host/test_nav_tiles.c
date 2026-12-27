@@ -1,5 +1,5 @@
 /**
- * @file test_nav_tiles.c
+ * @file
  * @brief The shell's navigation: the SETUP tiles, WiFi and its opener, the home tag
  * climbing one level from every screen, the home grid with its texts in both
  * languages, and every screen's title.
@@ -33,6 +33,7 @@
 #include "supply_spots.h"
 #include "ui_setlist.h"
 #include "wifi_spots.h"
+#include "link_pages_identity.h"
 
 static void tap_tile(int index)
 {

@@ -10,6 +10,9 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_msg.h"
+#include "link_pages_supply.h"
+
 void prog_supply_init(prog_supply_t *p, uint8_t pin, uint16_t mv)
 {
     if (p == NULL) {

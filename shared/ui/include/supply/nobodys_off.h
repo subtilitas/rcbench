@@ -1,5 +1,5 @@
 /**
- * @file nobodys_off.h
+ * @file
  * @brief A supply on that no screen switched on, as after a restart of the
  *        panel alone: what keeps it on, and the band's line once it is off.
  *

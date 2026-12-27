@@ -9,6 +9,8 @@
 
 #include <string.h>
 
+#include "link_page_ids.h"
+
 _Static_assert(sizeof(((rcnode_tun_frame_t *)0)->data)
                    == sizeof(((link_can_frame_t *)0)->data),
                "a tunnel frame carries a CAN frame's payload");
@@ -315,7 +317,7 @@ static uint8_t snap_next(const rio_t *r, uint8_t step)
 /**
  * @brief One page of the snapshot pass.
  * @param r      The context, with a pass under way.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void snap_step(rio_t *r, uint32_t now_ms)
 {

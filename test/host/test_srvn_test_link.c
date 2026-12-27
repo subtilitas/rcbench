@@ -1,5 +1,5 @@
 /**
- * @file test_srvn_test_link.c
+ * @file
  * @brief SERVO NODE > TEST's engine (srvn_test.c) through the panel's node
  *        controller (srv_node.h) and a link whose writes each take a given
  *        time: the rail, the ports, the stall rule and the commands of a

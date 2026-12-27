@@ -1,5 +1,5 @@
 /**
- * @file panel_cu_images.h
+ * @file
  * @brief The IOmcu images this panel build carries, normal and logic
  *        analyser, one per board (panel_cu_images.c).
  *

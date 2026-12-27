@@ -1,5 +1,5 @@
 /**
- * @file fw_sign.c
+ * @file
  * @brief The release signature check: the pinned public key is parsed and
  *        the ECDSA signature verified by Mbed TLS 4.  See fw_sign.h.
  *

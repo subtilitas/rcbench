@@ -1,5 +1,5 @@
 /**
- * @file node_srv_bind.h
+ * @file
  * @brief The servo node's reading of the bank's bindings: which slot
  *        drives each of the 9 servo outputs S1 to S9, with which driver,
  *        and whether it is a throttle.  Pure C, under the host suite

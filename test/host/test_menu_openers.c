@@ -1,5 +1,5 @@
 /**
- * @file test_menu_openers.c
+ * @file
  * @brief The menu's openers through the router: SERVO's caps button to SUPPLY's
  * LIMITS, DUT's AS5600 button to SENSORS, UPDATES' and LOGS' buttons to WI-FI
  * and the TARGET row from a programmer asking for a port, RUDDER AUTO's READY

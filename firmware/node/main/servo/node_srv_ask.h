@@ -1,5 +1,5 @@
 /**
- * @file node_srv_ask.h
+ * @file
  * @brief The servo node's ARM request: an ARM over Bluetooth LE arms
  *        nothing by itself.  It opens the ARM card on the node's screen,
  *        and only a 2s hold on that card hands the ARM to the policy
@@ -79,7 +79,7 @@ void nsa_init(nsa_t *a);
  * @param a      The card.
  * @param roles  The ARM value.
  * @param addr   The central's address; NULL gives zeros.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void nsa_request(nsa_t *a, uint16_t roles, const uint8_t addr[6],
                  uint32_t now_ms);
@@ -92,7 +92,7 @@ void nsa_request(nsa_t *a, uint16_t roles, const uint8_t addr[6],
  * @param a      The card.
  * @param roles  The ARM value.
  * @param addr   The central's address; NULL gives zeros.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void nsa_request_run(nsa_t *a, uint16_t roles, const uint8_t addr[6],
                      uint32_t now_ms);
@@ -104,7 +104,7 @@ void nsa_request_run(nsa_t *a, uint16_t roles, const uint8_t addr[6],
  *        reverse.
  * @param a      The card.
  * @param addr   The central's address; NULL gives zeros.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void nsa_request_accept(nsa_t *a, const uint8_t addr[6], uint32_t now_ms);
 
@@ -123,7 +123,7 @@ bool nsa_close(nsa_t *a, nsa_end_t why);
  *        does not close it: ending that latch is what its ARM is for.
  * @param a      The card.
  * @param p      The policy, after its step.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return The close this step made, NSA_END_NONE when none.
  */
 nsa_end_t nsa_step(nsa_t *a, const node_srv_pol_t *p, uint32_t now_ms);
@@ -135,7 +135,7 @@ nsa_end_t nsa_step(nsa_t *a, const node_srv_pol_t *p, uint32_t now_ms);
  * @param a      The card.
  * @param p      The policy.
  * @param seq    The card the hold started on.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return node_srv_pol_arm()'s answer; NODE_SRV_ARM_NO_PANEL when no card
  *         or another card is open.
  */
@@ -145,7 +145,7 @@ node_srv_arm_why_t node_srv_ask_confirm(nsa_t *a, node_srv_pol_t *p,
 /**
  * @brief The seconds the card has left, rounded up, for its countdown.
  * @param a      The card.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return 0 without a card, else 1 to 10.
  */
 unsigned nsa_left_s(const nsa_t *a, uint32_t now_ms);

@@ -1,5 +1,5 @@
 /**
- * @file rxu_edge.h
+ * @file
  * @brief The edge reader: the words of the PPM (pulse-position modulation)
  *        line's ring as the bytes a host decodes.
  *

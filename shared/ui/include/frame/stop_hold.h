@@ -1,5 +1,5 @@
 /**
- * @file stop_hold.h
+ * @file
  * @brief The hold that resets a latched STOP: a press on the band's STOP that
  *        began with the stop already latched and stays on STOP for UI_HOLD_S
  *        (2s).

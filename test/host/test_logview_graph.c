@@ -1,5 +1,5 @@
 /**
- * @file test_logview_graph.c
+ * @file
  * @brief LOGS' graph of an XY file (log_graph.h): a LIMIT RUN's and a RUDDER
  *        AUTO's file open in the graph over the pulse; the markers at the
  *        plot's first and last pixel column; a side with no bound; a file of

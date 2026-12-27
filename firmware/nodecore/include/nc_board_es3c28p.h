@@ -1,5 +1,5 @@
 /**
- * @file nc_board_es3c28p.h
+ * @file
  * @brief LCDWIKI ES3C28P, the 2.8" ESP32-S3 display board (Hosyond sells
  *        it): the display node on 5V from the pack, or the servo node's
  *        board on 5V from its carrier; never asleep.

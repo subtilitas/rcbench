@@ -301,7 +301,8 @@ prog_msg_t prog_slot_state_why(const prog_slot_t *s, const prog_seen_t *now,
  * @param s  The slot.
  * @param mv The voltage, mV.
  * @param ma The limit, mA.
- * @return true then.
+ * @return true when a voltage or a limit is out of range, the module's or
+ *         SUPPLY's for this board and setting.
  */
 bool prog_slot_supply_over(const prog_slot_t *s, uint16_t mv, uint16_t ma);
 
@@ -365,7 +366,7 @@ prog_msg_t prog_slot_message(const prog_slot_t *s, uint16_t *detail);
 /**
  * @brief Whether a flow runs or a command is out.
  * @param s The slot; NULL has none.
- * @return true then.
+ * @return true when a flow runs or a command is out.
  */
 bool prog_slot_busy(const prog_slot_t *s);
 
@@ -381,7 +382,7 @@ bool prog_slot_connecting(const prog_slot_t *s);
  *        runs that arm the bench and the band's SAFE chip wait for it.
  * @param s   The slot.
  * @param now The page.
- * @return true then.
+ * @return true when the page holds a pin, or is asked to.
  */
 bool prog_slot_holds_port(const prog_slot_t *s, const prog_seen_t *now);
 
@@ -391,7 +392,8 @@ bool prog_slot_holds_port(const prog_slot_t *s, const prog_seen_t *now);
  *        a CLOSE under way all say no.
  * @param s   The slot.
  * @param now The page.
- * @return true then.
+ * @return true when the page is known free with nothing asked of it, or the
+ *         IOmcu has none.
  */
 bool prog_slot_idle(const prog_slot_t *s, const prog_seen_t *now);
 

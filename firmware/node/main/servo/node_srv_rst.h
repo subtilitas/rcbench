@@ -1,5 +1,5 @@
 /**
- * @file node_srv_rst.h
+ * @file
  * @brief The servo node's RESTART in the control task: the request's
  *        judgement on the live state, the gate that refuses every ON, ARM
  *        and RUN once it is taken, and the moment the node restarts.  Pure

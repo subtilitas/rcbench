@@ -178,7 +178,7 @@ void injector_init(injector_t *in);
  * @param in The injector.
  * @param bytes The bytes.
  * @param n How many.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void injector_input(injector_t *in, const char *bytes, size_t n,
                     uint32_t now_ms);
@@ -186,7 +186,7 @@ void injector_input(injector_t *in, const char *bytes, size_t n,
 /**
  * @brief Move the gestures on: frames, acknowledges, timeouts.  Call often.
  * @param in The injector.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void injector_poll(injector_t *in, uint32_t now_ms);
 
@@ -232,7 +232,7 @@ bool injector_take_reply(injector_t *in, char *out, size_t n);
 /**
  * @brief What the status LED shows at @p now_ms.
  * @param in The injector.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return The colour.
  */
 inj_led_t injector_led(const injector_t *in, uint32_t now_ms);

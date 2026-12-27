@@ -5,7 +5,7 @@
  *        watch target for each of their 12 channels, the FAST channel, and
  *        every channel's last 50ms window.
  *
- * The registers are in link_pages.h (LINK_SM_*, LINK_SX_*); the state is the
+ * The registers are in link_pages_sense_map.h (LINK_SM_*, LINK_SX_*); the state is the
  * SENSE page's (sense_page_t), so one set-up generation covers both.
  *
  * Until it is first written the map is SENSE's one part (derived): ENABLE

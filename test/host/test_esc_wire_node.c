@@ -13,6 +13,8 @@
 #include "esc_wire_rig.h"
 
 #include "esc_wire_node.h"
+#include "link_pages_esc.h"
+#include "link_pages_power.h"
 #include "port_ref.h"
 #include "rio_esc.h"
 #include "srvn_screen.h"

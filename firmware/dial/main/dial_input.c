@@ -297,7 +297,7 @@ static void gesture_pop(pending_t *out)
  *        silent touch controller nothing counts and nothing clicks: the
  *        knob must not turn what it cannot switch SAFE.
  * @param d   detents
- * @param now the time
+ * @param now the time, ms
  */
 static void turned(int32_t d, uint32_t now)
 {
@@ -319,7 +319,7 @@ static void turned(int32_t d, uint32_t now)
 /**
  * @brief Debounce one button.
  * @param b   the button
- * @param now the time
+ * @param now the time, ms
  * @return true when its debounced state changed
  */
 static bool button_poll(button_t *b, uint32_t now)
@@ -338,7 +338,7 @@ static bool button_poll(button_t *b, uint32_t now)
 #endif
 
 /** @brief The screen button's actions, and the switch-off's state for
- *         the face.  @param act DIAL_BTN_* bits  @param now the time */
+ *         the face.  @param act DIAL_BTN_* bits  @param now the time, ms */
 static void button_acts(unsigned act, uint32_t now)
 {
     dial_face_view_t v;
@@ -375,7 +375,7 @@ static void button_acts(unsigned act, uint32_t now)
 #if CONFIG_RCBENCH_DIAL_BOARD_K518
 /** @brief The watch over the touch controller after a read: its reset,
  *         which takes the task about 60ms, and the knob off while it is
- *         silent.  @param ok the read worked  @param now the time */
+ *         silent.  @param ok the read worked  @param now the time, ms */
 static void touch_watch(bool ok, uint32_t now)
 {
     const bool was = s_in.watch.silent;
@@ -399,7 +399,7 @@ static void touch_watch(bool ok, uint32_t now)
 
 /** @brief The touch, read every TOUCH_MS, stepped every DIAL_INPUT_MS as
  *         the still touch: the screen button, the TAP, and the update's
- *         accept.  @param now the time */
+ *         accept.  @param now the time, ms */
 static void screen_button(uint32_t now)
 {
     dk518_still_out_t o;
@@ -461,7 +461,7 @@ static void screen_button(uint32_t now)
 #else
 /** @brief The screen button: PRESS and HOLD for the panel, the
  *         switch-off's warning and choice, the forget.  @param now the
- *         time */
+ *         time, ms */
 static void screen_button(uint32_t now)
 {
     unsigned act = 0u;
@@ -479,7 +479,7 @@ static void screen_button(uint32_t now)
 }
 
 /** @brief Read the touch controller every TOUCH_MS; a short touch that
- *         stays put is a TAP.  @param now the time */
+ *         stays put is a TAP.  @param now the time, ms */
 static void touch_poll(uint32_t now)
 {
     uint8_t x = 0;
@@ -543,7 +543,7 @@ bool dial_input_inject(uint8_t kind, int32_t arg, uint8_t x, uint8_t y)
 }
 
 /** @brief Take the console's injections: turns step one detent every
- *         INJ_STEP_MS.  @param now the time */
+ *         INJ_STEP_MS.  @param now the time, ms */
 static void inject_poll(uint32_t now)
 {
     inject_t i;
@@ -578,7 +578,7 @@ static void inject_poll(uint32_t now)
 #endif
 
 /** @brief Build and send an EVENT when something changed or the keepalive
- *         is due.  @param now the time */
+ *         is due.  @param now the time, ms */
 static void send_poll(uint32_t now)
 {
     dk_evt_t e;
@@ -745,7 +745,7 @@ static int enc_take(const enc_edge_t *g)
 
 /** @brief Hand the ring's edges to the decode, then the time for a line
  *         that stays low, and turn by the detents they give.  A full ring takes both lines anew.
- *  @param now the time */
+ *  @param now the time, ms */
 static void encoder_poll(uint32_t now)
 {
     /* Before the ring's head: every edge up to here is in it. */
@@ -828,7 +828,7 @@ void dial_input_enc_counts(dk518_enc_t *out)
 }
 #else
 /** @brief Read the count and turn when the detent moved.
- *  @param now the time */
+ *  @param now the time, ms */
 static void encoder_poll(uint32_t now)
 {
     int count = 0;

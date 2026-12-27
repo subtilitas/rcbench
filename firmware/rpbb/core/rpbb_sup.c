@@ -1,5 +1,5 @@
 /**
- * @file rpbb_sup.c
+ * @file
  * @brief Core 0's supervision of both converters (rpbb_sup.h).
  *
  * SPDX-License-Identifier: MIT

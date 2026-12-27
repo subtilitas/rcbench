@@ -171,7 +171,7 @@ void srv_win_init(srv_win_t *m);
  * @brief The stream starts now (the node took WINREP): the age counts from
  *        here; the packets, counts and peaks of an earlier stream go.
  * @param m      The model; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srv_win_expect(srv_win_t *m, uint32_t now_ms);
 
@@ -186,7 +186,7 @@ void srv_win_stop(srv_win_t *m);
  * @brief Take a decoded packet: RCNODE_T_SRV_WIN or RCNODE_T_SRV_PASS.
  * @param m      The model.
  * @param p      The packet.
- * @param now_ms Its arrival, the panel's clock.
+ * @param now_ms Its arrival, ms, the panel's clock.
  * @return true when it was one of the two; false for another type or a
  *         NULL argument.
  */
@@ -195,7 +195,7 @@ bool srv_win_take(srv_win_t *m, const rcnode_pkt_t *p, uint32_t now_ms);
 /**
  * @brief The last RCNODE_T_SRV_WIN's age.
  * @param m      The model.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return ms since it came, or since srv_win_expect() before the first;
  *         UINT32_MAX without either, and for NULL.
  */
@@ -205,8 +205,8 @@ uint32_t srv_win_age(const srv_win_t *m, uint32_t now_ms);
  * @brief Whether the last RCNODE_T_SRV_WIN is fresh: younger than
  *        SRV_WIN_STALE_MS.
  * @param m      The model; NULL is not.
- * @param now_ms The clock.
- * @return true when it is.
+ * @param now_ms The clock, ms.
+ * @return true when the last RCNODE_T_SRV_WIN is fresh.
  */
 bool srv_win_fresh(const srv_win_t *m, uint32_t now_ms);
 

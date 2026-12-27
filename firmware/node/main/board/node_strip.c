@@ -1,5 +1,5 @@
 /**
- * @file node_strip.c
+ * @file
  * @brief The LED strip's frames, the cap before every send, and the
  *        update by mode (node_strip.h).
  *

@@ -11,6 +11,11 @@
 
 #include "link_can.h"
 #include "link_dev.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 #include "rio.h"
 
 #include <stdint.h>

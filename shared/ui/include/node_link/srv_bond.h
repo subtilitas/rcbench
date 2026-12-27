@@ -86,7 +86,7 @@ void srvb_init(srvb_t *b);
  * @param b      The bond.
  * @param up     It came up.
  * @param key    A key is stored for the node (with up).
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srvb_link(srvb_t *b, bool up, bool key, uint32_t now_ms);
 
@@ -96,7 +96,7 @@ void srvb_link(srvb_t *b, bool up, bool key, uint32_t now_ms);
  * @param status 0 for success, else the host's error.
  * @param bond   The link reads encrypted, authenticated, bonded and a
  *               16-byte key.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srvb_enc(srvb_t *b, int status, bool bond, uint32_t now_ms);
 
@@ -104,14 +104,14 @@ void srvb_enc(srvb_t *b, int status, bool bond, uint32_t now_ms);
  * @brief The number to compare came.
  * @param b      The bond.
  * @param num    The number.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srvb_number(srvb_t *b, uint32_t num, uint32_t now_ms);
 
 /**
  * @brief PAIR NODE's 2s hold.
  * @param b      The bond.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when the pairing started: a link, no pairing under way.
  */
 bool srvb_pair(srvb_t *b, uint32_t now_ms);
@@ -119,7 +119,7 @@ bool srvb_pair(srvb_t *b, uint32_t now_ms);
 /**
  * @brief SAME NUMBER's 2s hold.
  * @param b      The bond.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true in COMPARE.
  */
 bool srvb_confirm(srvb_t *b, uint32_t now_ms);
@@ -127,7 +127,7 @@ bool srvb_confirm(srvb_t *b, uint32_t now_ms);
 /**
  * @brief NOT SAME's tap.
  * @param b      The bond.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true in COMPARE.
  */
 bool srvb_refuse(srvb_t *b, uint32_t now_ms);
@@ -135,7 +135,7 @@ bool srvb_refuse(srvb_t *b, uint32_t now_ms);
 /**
  * @brief FORGET BOND's 2s hold, or the node's UNBIND: the keys go.
  * @param b      The bond.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when taken: not in COMPARE or WAIT.
  */
 bool srvb_forget(srvb_t *b, uint32_t now_ms);
@@ -143,7 +143,7 @@ bool srvb_forget(srvb_t *b, uint32_t now_ms);
 /**
  * @brief The clock: the comparison's, the pairing's and the note's ends.
  * @param b      The bond.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void srvb_step(srvb_t *b, uint32_t now_ms);
 
@@ -181,7 +181,7 @@ bool srvb_writes_keys(uint8_t kind);
  * @param held   The node is not SAFE and off (srv_node_bond_held()).
  * @param quiet  The key store may be written: the bench SAFE, no supply on
  *               and none of them coming.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return What became of it; SRVB_ASK_REFUSED for another command.
  */
 srvb_ask_t srvb_ask(srvb_t *b, uint8_t kind, bool held, bool quiet,
@@ -192,7 +192,7 @@ srvb_ask_t srvb_ask(srvb_t *b, uint8_t kind, bool held, bool quiet,
  *        the host stores when the node answers, or a deletion is owed.  No
  *        ARM and no supply's ON is taken meanwhile.
  * @param b The bond.
- * @return true then.
+ * @return true when the bond holds the key store.
  */
 bool srvb_holds_keys(const srvb_t *b);
 
@@ -206,7 +206,7 @@ bool srvb_bonded(const srvb_t *b);
 /**
  * @brief The seconds the comparison has left, rounded up.
  * @param b      The bond.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return 0 to 30; 0 outside COMPARE.
  */
 uint8_t srvb_secs_left(const srvb_t *b, uint32_t now_ms);

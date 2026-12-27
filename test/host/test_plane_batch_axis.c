@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_axis.c
+ * @file
  * @brief The angle node's axis at each position of a batch, on the simulated
  *        plane of plane_batch_run_rig.h with hinges of any stand
  *        (hinge_sim.h): the axis found by the first move, a hinge too steep,

@@ -14,7 +14,7 @@
 #include <string.h>
 
 #include "esc_wire_node.h"
-#include "link_pages.h"
+#include "link_pages_yge.h"
 #include "openyge_session.h"
 #include "port_name.h"
 #include "port_view.h"
@@ -343,7 +343,7 @@ void ygp_page_changes(void)
  *        writable set, or the value as read.
  * @param index The index.
  * @param v     The value.
- * @return true then.
+ * @return true when the draft may take @p v at the row's index.
  */
 static bool value_takes(uint8_t index, uint16_t v)
 {

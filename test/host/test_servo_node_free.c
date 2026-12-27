@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_free.c
+ * @file
  * @brief LIMIT RUN and RUDDER AUTO started on the SERVO screen on a port of a
  *        paired servo node in APP MODE: the 2s hold on the panel is the only
  *        one, by the node's own policy and grant (node_core_far.h).

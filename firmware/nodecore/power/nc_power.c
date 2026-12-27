@@ -1,5 +1,5 @@
 /**
- * @file nc_power.c
+ * @file
  * @brief The node core's cell read and power latch (nc_power.h), from the
  *        node's node_bat.c and the M5 Dial's dial_power.c.
  *

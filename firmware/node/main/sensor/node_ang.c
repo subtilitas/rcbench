@@ -1,5 +1,5 @@
 /**
- * @file node_ang.c
+ * @file
  * @brief The angle role on the Waveshare ESP32-S3-Touch-LCD-1.85 and -1.69
  *        (node.h):
  *        the QMI8658's accelerometer, one frame every 20ms on STREAM
@@ -668,7 +668,7 @@ static void ang_line(char *buf, size_t n)
                    (unsigned long)nab_fifo_resets(), (unsigned long)drops);
 }
 
-/** @brief Nothing holds the node in the role.  @return false. */
+/** @brief Nothing holds the node in the role.  @return always false. */
 static bool ang_busy(void)
 {
     return false;
@@ -682,7 +682,7 @@ static void ang_sleep(void)
 /**
  * @brief No timer wake: the board never sleeps.
  * @param vbus_uv Receives 0.
- * @return false.
+ * @return always false.
  */
 static bool ang_wake(int32_t *vbus_uv)
 {

@@ -1,5 +1,5 @@
 /**
- * @file panel_files.c
+ * @file
  * @brief FILES' card task: the file manager's card (fm_io.h) over the
  *        storage component, the task cardjob that runs the screen's
  *        requests (fm_req.h), and the screen's way to it (files_io_t).
@@ -106,7 +106,7 @@ static bool full_path(const char *path, char *out, size_t n)
  * @brief The core's answer for a failed call's errno.  A failure with no
  *        other reason looks at the slot: a card taken out answers so.
  * @param e  the errno
- * @return the answer
+ * @return the fm_err_t for @p e
  */
 static fm_err_t err_of(int e)
 {

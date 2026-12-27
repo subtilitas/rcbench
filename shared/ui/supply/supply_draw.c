@@ -1,5 +1,5 @@
 /**
- * @file supply_draw.c
+ * @file
  * @brief The SUPPLY screen's drawing: the header row, the rail with the
  *        readings and the CONTROL card, LIVE's plot or table and set points,
  *        the question, the footer and the SETTINGS list over the body.  supply_screen.c holds the state,

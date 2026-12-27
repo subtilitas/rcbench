@@ -71,7 +71,8 @@ bool yge_panel_next_cmd(yge_prog_cmd_t *out);
 
 /**
  * @brief Whether the YGE_PROG page holds a pin, any writer's, or is asked to.
- * @return true then.
+ * @return true when the YGE_PROG page holds a pin, any writer's, or is asked
+ *         to.
  */
 bool yge_panel_holds_port(void);
 
@@ -93,13 +94,13 @@ bool yge_panel_target_text(char *out, size_t size);
 /**
  * @brief Whether the session's power is BY HAND: the strip says so in the
  *        supply's place.
- * @return true then.
+ * @return true when the session's power is BY HAND.
  */
 bool yge_panel_by_hand(void);
 
 /**
  * @brief Whether a tap asked for a look at the card, once.
- * @return true then.
+ * @return true when a tap asked for a look at the card, once.
  */
 bool yge_panel_card_look(void);
 
@@ -127,7 +128,7 @@ esc_stage_t yge_panel_stage(void);
 
 /**
  * @brief The model.
- * @return It.
+ * @return The model, never NULL.
  */
 yge_prog_t *yge_panel_model(void);
 
@@ -155,14 +156,14 @@ const char *yge_panel_row_value(int i);
 /**
  * @brief Whether a row on the tab shown is a CHECK field.
  * @param i The row, from 0.
- * @return true then.
+ * @return true when a row on the tab shown is a CHECK field.
  */
 bool yge_panel_row_check(int i);
 
 /**
  * @brief Whether a row on the tab shown takes an edit.
  * @param i The row, from 0.
- * @return true then.
+ * @return true when a row on the tab shown takes an edit.
  */
 bool yge_panel_row_live(int i);
 
@@ -196,7 +197,7 @@ gfx_rect_t yge_panel_hold_rect(void);
 /**
  * @brief Whether a 2s hold on yge_panel_hold_rect() does anything: WRITE n
  *        VALUES is greyed with no write to make.
- * @return true then.
+ * @return true when a 2s hold on yge_panel_hold_rect() does anything.
  */
 bool yge_panel_hold_live(void);
 
@@ -235,7 +236,7 @@ const char *yge_panel_page_line(int i);
 
 /**
  * @brief The keypad.
- * @return It.
+ * @return The keypad, never NULL.
  */
 ui_keypad_t *yge_panel_keypad(void);
 

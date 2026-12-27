@@ -1,5 +1,5 @@
 /**
- * @file node_text.c
+ * @file
  * @brief The words of the display node's and the touch nodes' screens
  *        (node_text.h).
  *

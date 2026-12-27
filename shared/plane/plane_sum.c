@@ -54,7 +54,7 @@ static void ends_of(plane_sum_side_t *s, const plane_row_t *r)
 /**
  * @brief What a side's currents are.
  * @param r Its row.
- * @return It.
+ * @return A plane_amps_t: measured, or why there are none.
  */
 static plane_amps_t amps_of(const plane_row_t *r)
 {
@@ -138,7 +138,7 @@ static void side_of(plane_sum_side_t *s, const plane_batch_data_t *d,
  * @brief Whether a side's figures count in a comparison: those of a run that
  *        finished, of the servo and the goals of now.
  * @param s The side.
- * @return Whether it is so.
+ * @return True when a side's figures count in a comparison.
  */
 static bool counts(const plane_sum_side_t *s)
 {
@@ -286,7 +286,7 @@ static void count_new(plane_sum_t *s, const plane_batch_data_t *d,
  * @param d    The batch.
  * @param then The plane then.
  * @param now  The plane now.
- * @return Whether it is so.
+ * @return True when the plane has other servos or surfaces than the batch's.
  */
 static bool other(const plane_batch_data_t *d, const plane_t *then,
                   const plane_t *now)

@@ -1,5 +1,5 @@
 /**
- * @file upd_wiz_view.c
+ * @file
  * @brief UPDATES' steps: the list, the card's controls and their presses.
  *        See upd_wiz_view.h; the card's texts are upd_wiz_card.c.
  *
@@ -403,7 +403,7 @@ static int hint_of(upd_wiz_act_t a)
  * @brief Whether CANCEL UPDATE ends the running device's transfer now:
  *        before END.
  * @param w the steps
- * @return true then
+ * @return true when CANCEL UPDATE ends the running device's transfer now
  */
 static bool cancel_live(const upd_wiz_t *w)
 {

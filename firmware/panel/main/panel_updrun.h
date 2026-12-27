@@ -1,5 +1,5 @@
 /**
- * @file panel_updrun.h
+ * @file
  * @brief panel_updrun.c: the update run after a restart.
  *
  * SPDX-License-Identifier: MIT

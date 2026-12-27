@@ -14,6 +14,7 @@
 
 #include "esc_link_rig.h"
 #include "esc_prog.h"
+#include "link_pages_esc.h"
 
 /* An operation that stages registers goes by its own call alone: the plain one
  * refuses it, in any state, and asks nothing of the page. */

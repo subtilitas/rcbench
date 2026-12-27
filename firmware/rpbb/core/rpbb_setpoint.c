@@ -1,5 +1,5 @@
 /**
- * @file rpbb_setpoint.c
+ * @file
  * @brief Soft start, slew, CDC and the OCP-delayed current limit of one
  *        rpbb converter.
  *

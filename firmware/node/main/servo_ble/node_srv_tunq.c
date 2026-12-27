@@ -1,5 +1,5 @@
 /**
- * @file node_srv_tunq.c
+ * @file
  * @brief The page tunnel's glue on the `srv` task (node_srv_tunq.h).
  *
  * The GATT callback puts a batch into a mailbox of one (node_srv_post_tun());
@@ -12,6 +12,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_power.h"
 #include "node.h"
 #include "node_srv.h"
 #include "node_srv_bind.h"

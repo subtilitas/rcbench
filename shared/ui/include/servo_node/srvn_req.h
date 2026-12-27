@@ -95,7 +95,7 @@ void srvn_req_stops(srvn_req_t *r, uint32_t stamp, uint32_t stops);
  * of the node being a call there.
  * @param c      The controller.
  * @param r      The request.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return Whether the controller took it: for ARM SRV_ARM_OK; false for
  *         a NULL argument or SRVN_REQ_NONE.
  */

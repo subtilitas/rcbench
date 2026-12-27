@@ -1,5 +1,5 @@
 /**
- * @file test_servo_test_ready.c
+ * @file
  * @brief TEST's HOLD 2s: ARM + START and its READY card
  *        (servo_test_ready.c, servo_ready.c, servo_start_seq.c): every
  *        text of TEST's gate belongs to exactly one row; from SAFE one

@@ -15,7 +15,8 @@
 #include "greatest.h"
 
 #include "link_can.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
 #include "mcp2515.h"
 
 TEST_CASE(every_bit_of_the_identifier_lands_where_the_datasheet_says)

@@ -1,5 +1,5 @@
 /**
- * @file srvn_push.h
+ * @file
  * @brief A window packet into a view's stream model as srv_win_take()
  *        puts it there: the last window, the ring, the count.  For the
  *        SERVO NODE tests and views, which build views by hand.

@@ -1,5 +1,5 @@
 /**
- * @file test_rpbb_mod.c
+ * @file
  * @brief The rpbb modulator (firmware/rpbb/core/rpbb_mod.c).
  *
  * Under test: the PWM timing constants; mode selection at each threshold

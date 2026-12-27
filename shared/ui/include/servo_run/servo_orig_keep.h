@@ -1,5 +1,5 @@
 /**
- * @file servo_orig_keep.h
+ * @file
  * @brief Where the records of servos' original values (servo_orig.h) are
  *        kept: in memory that a restart leaves, and in the panel's flash.
  *

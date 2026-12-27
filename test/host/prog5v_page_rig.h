@@ -13,6 +13,7 @@
 #include "servo_rauto_kst_rig.h"
 #include "overview_screen.h"
 #include "prog_supply_link.h"
+#include "link_pages_supply.h"
 
 static prog_supply_t      g_p5_page;    /* the IOmcu's page              */
 static prog_supply_link_t g_p5_link;    /* the control task's end        */

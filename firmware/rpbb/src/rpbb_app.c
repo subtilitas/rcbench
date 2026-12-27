@@ -1,5 +1,5 @@
 /**
- * @file rpbb_app.c
+ * @file
  * @brief Core 0's supervision on the hardware (rpbb_app.h).
  *
  * SPDX-License-Identifier: MIT

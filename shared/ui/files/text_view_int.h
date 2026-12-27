@@ -1,5 +1,5 @@
 /**
- * @file text_view_int.h
+ * @file
  * @brief The text viewer's private seam between text_view.c, the state,
  *        the scrolling and the touch events, and text_view_draw.c, the
  *        drawing: the layout both work on, the state and the functions one

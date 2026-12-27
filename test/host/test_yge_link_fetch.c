@@ -9,6 +9,7 @@
  */
 #include <stddef.h>
 
+#include "link_pages_yge.h"
 #include "yge_link_rig.h"
 
 /* One exchange at most, 1ms on. */

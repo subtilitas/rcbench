@@ -13,7 +13,9 @@
 #include <string.h>
 
 #include "copy_pick.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_rx.h"
 #include "outputs_node.h"
 #include "pin_take.h"
 #include "port_name.h"

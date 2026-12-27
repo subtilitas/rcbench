@@ -1,5 +1,5 @@
 /**
- * @file test_logview_time.c
+ * @file
  * @brief LOGS' graph of a time file (log_graph.h, log_graph_int.h): an
  *        AUTOMATIC TEST recorded on the bench (fixtures/servo-mg90s.csv)
  *        and a SERVO run of INA3221 windows (fixtures/servo-ms24-windows.csv)

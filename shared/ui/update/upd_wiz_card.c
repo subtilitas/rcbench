@@ -1,5 +1,5 @@
 /**
- * @file upd_wiz_card.c
+ * @file
  * @brief UPDATES' card: the current step's heading, its versions, what
  *        its update does, why it waits and how its last attempt ended; or,
  *        with no step current, the last card: one of three headings

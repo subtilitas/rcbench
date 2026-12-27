@@ -1,5 +1,5 @@
 /**
- * @file test_pin_take_grid.c
+ * @file
  * @brief OUTPUTS' grid view and the rbmod carrier: a tap on a cell another
  *        protocol holds asks on a card beside the cell, MOVE PIN writes
  *        once, and the carrier's slice rule refuses with its reason.
@@ -24,6 +24,7 @@
 #include "outputs_screen_rig.h"
 
 #include "copy_pick.h"
+#include "link_pages_prog.h"
 #include "pin_take.h"
 #include "port_view.h"
 #include "ui_board.h"

@@ -1,5 +1,5 @@
 /**
- * @file test_log_marks.c
+ * @file
  * @brief The traces and markers of LOGS' XY graph (log_marks.h), read from
  *        the files the bench writes: a LIMIT RUN of servo_limrun_rig.h
  *        written by the run and read back, its bound rows the markers;

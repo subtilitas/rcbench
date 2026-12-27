@@ -1,5 +1,5 @@
 /**
- * @file main.c
+ * @file
  * @brief rpbb firmware entry: console on UART0 (J6), the status LED, the
  *        two TPS55285 targets on the host bus and the hardware layer.
  *

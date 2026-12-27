@@ -15,7 +15,8 @@
 
 #include "drawing_fixture.h"
 #include "link_drawing.h"
-#include "link_pages.h"
+#include "link_pages_artwork.h"
+#include "link_pages_pins.h"
 
 static uint8_t g_buf[LINK_DRAW_MAX_BYTES + 16u];
 

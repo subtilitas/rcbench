@@ -1,5 +1,5 @@
 /**
- * @file ew_pio.h
+ * @file
  * @brief The numbers and words the PIO (programmable input/output) pin driver
  *        of the signal wire works with.
  *

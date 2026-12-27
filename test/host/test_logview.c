@@ -1,5 +1,5 @@
 /**
- * @file test_logview.c
+ * @file
  * @brief Host unit tests for the log viewer screen: opening a file, the states of
  * the card, and the import view.
  *

@@ -30,21 +30,24 @@ static const uint8_t k_magic[4] = { 'S', 'O', 'R', 'G' };
 /* ----------------------------------------------------- which servo it is */
 
 /** @brief Two texts, both there and the same.
- *  @param a the one  @param b the other  @return true then */
+ *  @param a the one  @param b the other
+ *  @return true when both are there and equal */
 static bool both(const char *a, const char *b)
 {
     return a[0] != '\0' && strcmp(a, b) == 0;
 }
 
 /** @brief Two texts, both there and not the same.
- *  @param a the one  @param b the other  @return true then */
+ *  @param a the one  @param b the other
+ *  @return true when both are there and differ */
 static bool differ(const char *a, const char *b)
 {
     return a[0] != '\0' && b[0] != '\0' && strcmp(a, b) != 0;
 }
 
 /** @brief One model, and no two serial numbers.
- *  @param a the one  @param b the other  @return true then */
+ *  @param a the one  @param b the other
+ *  @return true when the models agree and no two serial numbers differ */
 static bool alike(const servo_orig_who_t *a, const servo_orig_who_t *b)
 {
     return a->family == b->family && strcmp(a->model, b->model) == 0
@@ -77,14 +80,14 @@ const servo_orig_t *servo_orig_by_no(const servo_orig_list_t *l, uint32_t no)
 
 /** @brief Whether one register holds the old or the new value.
  *  @param now what it holds  @param a the old  @param b the new
- *  @return true then */
+ *  @return true when one register holds the old or the new value */
 static bool either(unsigned now, unsigned a, unsigned b)
 {
     return now == a || now == b;
 }
 
 /** @brief KST's register 09: the upper four bits of PULSE LOWER and UPPER.
- *  @param v the four fields  @return it */
+ *  @param v the four fields  @return the register's value, 0 to 255 */
 static unsigned shared_reg(const uint16_t v[SERVO_ORIG_FIELDS])
 {
     return ((unsigned)v[SERVO_ORIG_F_LOWER] >> 8u)
@@ -95,7 +98,8 @@ static unsigned shared_reg(const uint16_t v[SERVO_ORIG_FIELDS])
  *         new in each.  One that no run of the record wrote says nothing: a
  *         person can have set it since.
  *  @param o the record  @param now what the servo holds; 0 not known
- *  @return true then */
+ *  @return true when NEUTRAL, in KST's registers 0B and 0A, is the old or the
+ *          new in each */
 static bool neutral_fits(const servo_orig_t *o, unsigned now)
 {
     const unsigned a = o->left[SERVO_ORIG_F_NEUTRAL];
@@ -106,7 +110,7 @@ static bool neutral_fits(const servo_orig_t *o, unsigned now)
 }
 
 /** @brief One value beside another.
- *  @param a the one  @param b the other  @return true then */
+ *  @param a the one  @param b the other  @return true when they are 1 apart */
 static bool beside(uint16_t a, uint16_t b)
 {
     return (a > b ? a - b : b - a) == 1u;
@@ -210,7 +214,7 @@ enum {
  *         itself, the servo's own ones, the only one that fits, the others,
  *         and last those of another label.
  *  @param l the records  @param r the servo  @param i which record
- *  @param only only_fit()  @return it */
+ *  @param only only_fit()  @return an R_* rank, 0 the first in the list */
 static unsigned rank_of(const servo_orig_list_t *l, const servo_orig_read_t *r,
                         unsigned i, unsigned only)
 {
@@ -377,7 +381,7 @@ static servo_orig_t *of_the_run(servo_orig_list_t *l)
 
 /** @brief A new record, the oldest gone where the list is full.
  *  @param l the records  @param r the servo  @param when the time
- *  @return it */
+ *  @return the new record with its values filled in */
 static servo_orig_t *open_one(servo_orig_list_t *l, const servo_orig_read_t *r,
                               uint32_t when)
 {

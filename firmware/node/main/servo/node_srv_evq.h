@@ -1,5 +1,5 @@
 /**
- * @file node_srv_evq.h
+ * @file
  * @brief The panel's operations on their way to the `srv` task's pump
  *        (node_srv_link.c): node_srv_post_*() of node_srv.h queue them,
  *        the pump takes them.  Internal to the servo role.
@@ -90,7 +90,7 @@ unsigned node_srv_evq_off_take(void);
 
 /**
  * @brief What the OFFs pressed on this screen named since the last call.
- * @param at_ms Receives when the last one was pressed.
+ * @param at_ms Receives when the last one was pressed, ms.
  * @return NODE_SRV_PW_RAIL and port bits; 0 none.
  */
 uint16_t node_srv_evq_off_here_take(uint32_t *at_ms);

@@ -1,5 +1,5 @@
 /**
- * @file panel_start.h
+ * @file
  * @brief Why the panel started, read from the chip and handed to the alert
  *        band and the fault log (shared/ui/include/frame/start_reason.h).
  *

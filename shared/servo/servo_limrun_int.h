@@ -190,7 +190,8 @@ void limrun_fine_over(servo_limrun_t *r);
 
 /** @brief Whether a side is written: bound in the first search, and not left
  *         as it is by the person.  @param r Run state.
- *  @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI.  @return true then */
+ *  @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI.
+ *  @return true when a side is written */
 static inline bool limrun_writes(const servo_limrun_t *r, uint8_t side)
 {
     return r->need[side]
@@ -198,7 +199,8 @@ static inline bool limrun_writes(const servo_limrun_t *r, uint8_t side)
 }
 
 /** @brief Whether the person left a side as it is.  @param r Run state.
- *  @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI.  @return true then */
+ *  @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI.
+ *  @return true when the person left a side as it is */
 static inline bool limrun_refused(const servo_limrun_t *r, uint8_t side)
 {
     return r->end[side].asked == (uint8_t)SERVO_LIMRUN_END_REFUSED;
@@ -225,7 +227,7 @@ bool limrun_end_near(servo_limrun_t *r, const servo_limrun_side_t *res,
                      uint8_t side, unsigned reg, uint16_t v);
 
 /** @brief Whether a side waits for an answer.  @param r Run state.
- *  @return true then */
+ *  @return true when a side waits for an answer */
 bool limrun_ask_waits(const servo_limrun_t *r);
 
 /** @brief The ask begins: the bench is SAFE, the supply is asked off.

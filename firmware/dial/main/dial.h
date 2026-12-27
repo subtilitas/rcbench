@@ -310,7 +310,7 @@ void dial_ble_send_status(const uint8_t *pkt, size_t len);
  */
 bool dial_ble_take(uint8_t *buf, size_t *len);
 /** @brief A turn happened: ask for latency 0 if the link idles at
- *         DK_LATENCY_IDLE. @param now_ms the time */
+ *         DK_LATENCY_IDLE. @param now_ms the time, ms */
 void dial_ble_turned(uint32_t now_ms);
 /** @brief Ask for DK_LATENCY_IDLE after DK_IDLE_MS without a turn; called
  *         by the face task */
@@ -345,7 +345,7 @@ void dial_ble_addresses(char *own, char *panel);
 /** @brief The low 16 bits of the last STATE's panel ms, for EVENT's echo.
  *  @param ms the value */
 void dial_ble_set_echo(uint16_t ms);
-/** @brief The echo EVENT carries. @return the value */
+/** @brief The echo EVENT carries. @return the echoed counter */
 uint16_t dial_ble_echo(void);
 
 /* --- dial_console.c -------------------------------------------------- */

@@ -1,5 +1,5 @@
 /**
- * @file gfx_subpixel.h
+ * @file
  * @brief gfx's anti-aliased disc, capsule and ring placed in fractions of a
  *        pixel.
  *

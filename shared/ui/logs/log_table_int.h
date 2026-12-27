@@ -1,5 +1,5 @@
 /**
- * @file log_table_int.h
+ * @file
  * @brief LOGS' TABLE: the GRAPH | TABLE tabs at the summary row's right
  *        end and the table of figures under them, and what the log viewer
  *        and the graph (log_graph.c) call in log_table.c.

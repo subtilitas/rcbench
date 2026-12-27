@@ -23,6 +23,9 @@
 #include "rx_link_rig.h"
 
 #include "instruments_spots.h"
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
+#include "link_version.h"
 #include "rxu_edge.h"
 
 /* The decoder of bus 7: it takes bytes, and counts how many came since the

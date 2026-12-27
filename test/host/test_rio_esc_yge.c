@@ -16,6 +16,9 @@
 
 #include "link_dev.h"
 #include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_outputs.h"
+#include "link_pages_yge.h"
 #include "yge_port_rig.h"
 
 #include "rio_esc_rig.h"

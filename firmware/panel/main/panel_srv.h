@@ -1,5 +1,5 @@
 /**
- * @file panel_srv.h
+ * @file
  * @brief The servo node on the panel: the client of the `blec` task that
  *        runs srv_node.h over Bluetooth LE, the control task's liveness and
  *        stops for its keep-alive, and the frame task's glue to SETUP >
@@ -37,20 +37,20 @@ void panel_srv_start(void);
 /**
  * @brief `blec` task: SETUP's values and commands, the panel's state and
  *        the Bluetooth state to the controller.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 void panel_srv_blec_poll(uint32_t now);
 
 /**
  * @brief `blec` task: one event the hub routed to the node's client.
  * @param e   The event.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 void panel_srv_blec_event(const bleu_evt_t *e, uint32_t now);
 
 /**
  * @brief `blec` task: the client's next action.
- * @param now The clock.
+ * @param now The clock, ms.
  * @param out Receives it.
  * @return true when @p out holds one.
  */
@@ -58,7 +58,7 @@ bool panel_srv_blec_step(uint32_t now, bleu_act_t *out);
 
 /**
  * @brief `blec` task: the view published for the frame task.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 void panel_srv_blec_publish(uint32_t now);
 

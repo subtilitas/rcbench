@@ -7,6 +7,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_yge.h"
 #include "yge_prog_int.h"
 #include "yge_prog_rig.h"
 

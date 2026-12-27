@@ -15,6 +15,7 @@
  */
 #include <stdlib.h>
 #include "analyser_supply_rig.h"
+#include "link_pages_rx.h"
 
 TEST_CASE(a_2s_hold_switches_the_servo_supply_on_and_a_press_off)
 {

@@ -25,7 +25,10 @@
 #include "link_artxfer.h"
 #include "link_crc.h"
 #include "link_drawing.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_artwork.h"
+#include "link_pages_pins.h"
 #include "out_bind.h"
 
 /* firmware/iomcu/src/board_drawing_rp2350_can.c */

@@ -1,5 +1,5 @@
 /**
- * @file render_esc_wire.h
+ * @file
  * @brief The ESC signal-wire session's views for render_screen.c.
  *
  * SPDX-License-Identifier: MIT

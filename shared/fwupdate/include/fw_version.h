@@ -1,5 +1,5 @@
 /**
- * @file fw_version.h
+ * @file
  * @brief A release number, MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rcN: read
  *        from text, compared and written.
  *

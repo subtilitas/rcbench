@@ -47,7 +47,8 @@
 #include <stdint.h>
 
 #include "gfx.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
 #include "ui_screen.h"
@@ -478,7 +479,7 @@ bool picker_screen_cat(gfx_rect_t *box, int *pose);
 /**
  * @brief Whether the board is drawn from the IOmcu's drawing.
  *
- * @return true when it is
+ * @return true when the board is drawn from the IOmcu's drawing
  */
 bool picker_screen_has_drawing(void);
 

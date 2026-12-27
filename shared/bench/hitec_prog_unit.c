@@ -26,7 +26,7 @@
  *        each an ASCII digit.
  *
  * @param img A classic image of a full read.
- * @return true when it does.
+ * @return true when a classic image holds a serial.
  */
 static bool serial_read(const hitec_image_t *img)
 {

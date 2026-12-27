@@ -12,6 +12,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "crsf.h"
+#include "link_pages_rx.h"
 
 #include "rx_pass_rig.h"
 

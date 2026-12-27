@@ -19,6 +19,8 @@
  */
 #include "yge_port_rig.h"
 #include "prog_rail_rig.h"
+#include "link_pages_power.h"
+#include "link_pages_yge.h"
 
 #define K     4          /* the port's output, S5 */
 #define K_BIT 0x0010u

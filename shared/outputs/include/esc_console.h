@@ -1,5 +1,5 @@
 /**
- * @file esc_console.h
+ * @file
  * @brief The bench console's `esc` command: the ESC_WIRE page's status and its
  *        operations, in the same frames a panel sends.  A build option only
  *        (IOMCU_CONSOLE), for a station with no panel screen for it.

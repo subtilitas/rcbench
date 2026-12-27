@@ -1,5 +1,5 @@
 /**
- * @file text_view_draw.c
+ * @file
  * @brief The text viewer and editor drawn: the header, the rows of the
  *        text with their classes' colours, the wrap marks, the cursor, the
  *        scroll bar, the footer, the keyboard and the question.

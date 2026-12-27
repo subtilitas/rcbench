@@ -1378,7 +1378,7 @@ the last edit and while SAFE, a refused map not again until the next edit, a par
 channel off or on the INA228's address never written, and reads the parts' IDs and FLAGS
 every 500ms; with the map in force SENSE's ENABLE bit 1 and registers 8 to 10 are the
 IOmcu's mirror and are never written (`shared/bench/sense_map_link.c`, `test_sense_map_link`
-against a model of the page as `link_pages.h` states it).
+against a model of the page as `link_pages_sense_map.h` states it).
 
 An IOmcu older than 4.25 is sent SENSE's one-part frame: FAST's part, else the lowest
 fitted. FAST, the channel read at 1kHz with the window ring, is the lowest channel with a

@@ -1,5 +1,5 @@
 /**
- * @file upd_fetch.h
+ * @file
  * @brief How UPDATES shows where the C6 radio's, the Dial's and the sensor
  *        nodes' update takes its image from (devimg.h): the hold's label
  *        for the SD card, the label while the image is on its way, the

@@ -13,6 +13,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_yge.h"
 #include "settings.h"
 #include "supply_cycle_rig.h"
 

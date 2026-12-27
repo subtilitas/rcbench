@@ -1,5 +1,5 @@
 /**
- * @file test_help_files.c
+ * @file
  * @brief FILES' screen guide: three pages over the panes, none over a box or
  * the text viewer; every page fits in both languages and themes, SAFE and
  * ARMED, and the footer's eight buttons are each marked once.

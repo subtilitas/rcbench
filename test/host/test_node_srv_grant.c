@@ -18,6 +18,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_control.h"
 #include "node_srv_bond.h"
 #include "node_srv_grant_rig.h"
 

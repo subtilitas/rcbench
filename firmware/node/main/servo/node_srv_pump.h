@@ -1,5 +1,5 @@
 /**
- * @file node_srv_pump.h
+ * @file
  * @brief The order in which the servo node's pump takes the panel's
  *        operations (node_srv_evq.h): a STOP or a SAFE goes before every
  *        operation posted before it.  Pure C, under the host suite

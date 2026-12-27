@@ -11,6 +11,8 @@
 #include "esc_link.h"
 #include "link_window.h"
 #include "esc_port_rig.h"
+#include "link_page_ids.h"
+#include "link_pages_esc.h"
 
 /* The module, and what a block placed behind it would land on. */
 static struct {

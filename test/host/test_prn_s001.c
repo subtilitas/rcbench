@@ -1,5 +1,5 @@
 /**
- * @file test_prn_s001.c
+ * @file
  * @brief The ORGSTA S001 file (protocols/printers/orgsta-s001.prn) on the
  *        engine, against a fake S001 that follows the station's decode of
  *        2026-12-02: 7 credits at the connect, one back after each write,

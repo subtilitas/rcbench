@@ -1,5 +1,5 @@
 /**
- * @file analyser_supply_rig.h
+ * @file
  * @brief The bench of RECEIVER's supplies as test_analyser_supply.c and
  *        test_analyser_supply_disarm.c share it: the real screen under the
  *        router, a PD mini that takes a command one or more frames after it

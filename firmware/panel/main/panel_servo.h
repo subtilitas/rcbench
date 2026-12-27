@@ -1,5 +1,5 @@
 /**
- * @file panel_servo.h
+ * @file
  * @brief The labelled servos on the panel: the card's ids (one walk of
  *        `Servos` on the logger task), NEW ID's folder, and the console's
  *        `servo` lines.

@@ -1,5 +1,5 @@
 /**
- * @file wa_fetch.c
+ * @file
  * @brief wa_fetch.h says what the jobs do; fw_release.h how strictly answers
  *        are read.
  *
@@ -258,7 +258,8 @@ bool wa_fetch_take_run(wa_fetch_t *f)
  *        the join.
  * @param f the job state
  * @param gen the job the report names
- * @return true when it does
+ * @return true when a report for job @p gen belongs to the job that runs past
+ *         the join
  */
 static bool mine(const wa_fetch_t *f, uint32_t gen)
 {
@@ -759,7 +760,7 @@ typedef struct {
  * @param ctx the sums_t
  * @param bytes not used: fetch() holds the cap
  * @param out not used
- * @return true
+ * @return always true
  */
 static bool sums_begin(const wa_run_t *r, void *ctx, uint32_t bytes,
                        wa_fetch_res_t *out)
@@ -848,7 +849,7 @@ typedef struct {
  * @param ctx the sigbuf_t
  * @param bytes not used: fetch() holds the cap
  * @param out not used
- * @return true
+ * @return always true
  */
 static bool sig_begin(const wa_run_t *r, void *ctx, uint32_t bytes,
                       wa_fetch_res_t *out)

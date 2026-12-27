@@ -1,5 +1,5 @@
 /**
- * @file panel_sbk.c
+ * @file
  * @brief The settings backup on the panel: the frame's side of the driver
  *        (sbk_ctl.h), the request handed to the logger task, and the card
  *        functions of BENCH/SETUP (settings_backup.h) it runs them with.

@@ -1,5 +1,5 @@
 /**
- * @file cst816.h
+ * @file
  * @brief The CST816S and CST816T touch controllers' point: a read of
  *        CST816_READ_LEN bytes from CST816_REG_FINGERS at CST816_ADDR.
  *

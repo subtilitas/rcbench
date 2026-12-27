@@ -1,13 +1,13 @@
 /**
- * @file link_pages_board.h
+ * @file
  * @brief The BOARD page (0x50, since 4.61): which version of the rbmod
  *        carrier the IOmcu is soldered on.
  *
- * Included by link_pages.h.  V1 and V2 wire J1's four positions to the same
- * GPIOs in another order, so the version decides which GPIO programming port
- * n is on.  The IOmcu of board 2 serves the page; every other board and an
- * older IOmcu refuse it with LINK_NACK_BAD_PAGE.  The rules in code are
- * shared/outputs/board_rev.h; docs/Link.md describes the page.
+ * V1 and V2 wire J1's four positions to the same GPIOs in another order, so
+ * the version decides which GPIO programming port n is on.  The IOmcu of
+ * board 2 serves the page; every other board and an older IOmcu refuse it
+ * with LINK_NACK_BAD_PAGE.  The rules in code are shared/outputs/board_rev.h;
+ * docs/Link.md describes the page.
  *
  * BOARD, read and written: REV, LINK_BR_V1 or LINK_BR_V2.  It is kept in the
  * IOmcu's flash; V2 with nothing kept.

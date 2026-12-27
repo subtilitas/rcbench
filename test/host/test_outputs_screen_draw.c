@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_screen_draw.c
+ * @file
  * @brief The outputs screen's rendering, its read-back of the binding, a change of
  * board, and the fit of its strings.
  *
@@ -25,6 +25,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_bind.h"
+#include "link_pages_outputs.h"
 #include "outputs_screen_rig.h"
 #include "picker_screen.h"
 #include "text_mask.h"

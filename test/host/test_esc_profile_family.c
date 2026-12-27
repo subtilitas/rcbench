@@ -1,5 +1,5 @@
 /**
- * @file test_esc_profile_family.c
+ * @file
  * @brief The German family beside an ESC profile's family: the card reader
  *        takes family_de as the generator does (absent or null: none; 1 to
  *        120 bytes; escapes read), and refuses an empty or mistyped one.

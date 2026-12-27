@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "link_msg.h"
+#include "link_page_ids.h"
 
 /** @brief The two frames of the set-up, each four registers from its first; the
  * second carries three set-up registers and register 7, which is 0. */

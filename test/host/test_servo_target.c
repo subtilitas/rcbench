@@ -1,5 +1,5 @@
 /**
- * @file test_servo_target.c
+ * @file
  * @brief The pins the servo screen says it drives: the target row, the target line
  * and the port's pulse.
  *

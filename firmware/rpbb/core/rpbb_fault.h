@@ -1,5 +1,5 @@
 /**
- * @file rpbb_fault.h
+ * @file
  * @brief Fault policy of the rpbb board: which condition stops what, the
  *        latch, its release, the TPS55285 STATUS fault bits, the core 1
  *        heartbeat and the start state after a reset.
@@ -190,7 +190,7 @@ void rpbb_fault_init(rpbb_fault_t *f, rpbb_reset_t cause);
  * @brief MODE.OE of a converter after a reset: 0 for every cause (no
  *        default-OE strap on the board).
  * @param cause reset cause
- * @return false
+ * @return always false
  */
 bool rpbb_fault_start_oe(rpbb_reset_t cause);
 

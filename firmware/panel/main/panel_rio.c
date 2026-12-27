@@ -1,5 +1,5 @@
 /**
- * @file panel_rio.c
+ * @file
  * @brief The servo node's IOmcu on the panel (panel_rio.h).
  *
  * The task `rio` passes every RIO_POLL_MS: the tunnel's state from the

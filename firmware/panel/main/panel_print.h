@@ -1,5 +1,5 @@
 /**
- * @file panel_print.h
+ * @file
  * @brief The label printer on the panel: the client of the `blec` task
  *        (panel_blec.h) that runs the controller (print_ctl.h) over
  *        Bluetooth LE (panel_ble.h), and the frame task's side of it.

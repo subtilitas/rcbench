@@ -1,5 +1,5 @@
 /**
- * @file shot_hold.c
+ * @file
  * @brief The screenshot's hold (shot_hold.h).
  *
  * SPDX-License-Identifier: MIT

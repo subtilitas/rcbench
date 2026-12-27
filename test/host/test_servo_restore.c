@@ -1,5 +1,5 @@
 /**
- * @file test_servo_restore.c
+ * @file
  * @brief SERVO's question after a programming port let go of a live output
  *        at its own set points: the operator's set points from before the
  *        session back onto it, YES or NO (supply_screen_restore_offer(),

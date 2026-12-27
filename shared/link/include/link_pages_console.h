@@ -1,5 +1,5 @@
 /**
- * @file link_pages_console.h
+ * @file
  * @brief The CONSOLE page: the bench console's bytes over the link, in debug
  *        builds only.
  *

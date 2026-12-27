@@ -1,5 +1,5 @@
 /**
- * @file test_keypad_rows_stick.c
+ * @file
  * @brief Every row of ESC STICK's SETTINGS list held to keypad_rows_rig.h's
  *        four rules: a tap on its value opens the keypad with the row's
  *        label, unit, range and its step's digits; a value past the range

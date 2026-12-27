@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_pages_prog.h"
 #include "outputs.h"
 #include "port_ref.h"
 #include "servo_active.h"
@@ -144,7 +145,7 @@ servo_run_kind_t servo_run_kind(void)
  * @brief Whether @p kind is SERVO NODE > TEST's run: TEST with a servo node
  *        port as the target.
  * @param kind the run
- * @return true then
+ * @return true when @p kind is SERVO NODE > TEST's run
  */
 static bool on_node_test(servo_run_kind_t kind)
 {
@@ -154,7 +155,7 @@ static bool on_node_test(servo_run_kind_t kind)
 /**
  * @brief Whether the run of @p kind is under way, wherever it runs.
  * @param kind the run
- * @return true then
+ * @return true when the run of @p kind is under way, wherever it runs
  */
 static bool going(servo_run_kind_t kind)
 {
@@ -229,7 +230,7 @@ static void row_follow(void)
 static void prep_end(void);
 
 /** @brief Whether what starts, or runs, is on a servo node port.
- *  @return true then */
+ *  @return true when what starts, or runs, is on a servo node port */
 static bool on_node(void)
 {
     return taken.own ? taken.cfg.node : nr_on();

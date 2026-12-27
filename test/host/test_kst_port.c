@@ -20,6 +20,10 @@
 #include "kst_port.h"
 #include "kst_reg.h"
 #include "kst_sim.h"
+#include "link_crc.h"
+#include "link_msg.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
 #include "pdmini.h"
 #include "tick_wrap.h"
 

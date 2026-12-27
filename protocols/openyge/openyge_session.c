@@ -1,5 +1,5 @@
 /**
- * @file openyge_session.c
+ * @file
  * @brief The session on one OpenYGE ESC (electronic speed controller): the
  *        states of openyge_session.h, the request clock, tries, and the
  *        compare steps of a write.
@@ -40,7 +40,7 @@ static uint32_t since(uint32_t now, uint32_t then)
 /**
  * @brief Little-endian 16-bit field.
  * @param p two bytes, least significant first
- * @return the value
+ * @return 0 to 65535
  */
 static uint16_t rd16(const uint8_t *p)
 {

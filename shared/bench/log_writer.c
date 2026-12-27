@@ -7,6 +7,7 @@
 
 #include "log_writer.h"
 
+#include "link_pages_bench.h"
 #include "supply.h"
 
 #include <math.h>

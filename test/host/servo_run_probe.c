@@ -1,5 +1,5 @@
 /**
- * @file servo_run_probe.c
+ * @file
  * @brief See servo_run_probe.h.
  *
  * SPDX-License-Identifier: MIT

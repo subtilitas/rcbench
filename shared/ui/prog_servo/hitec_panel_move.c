@@ -1,5 +1,5 @@
 /**
- * @file hitec_panel_move.c
+ * @file
  * @brief MOVE SERVO on the Hitec programmer's TRAVEL tab: its row and hold
  *        page, the -/+ keys of NEUTRAL, LEFT END and RIGHT END while it is
  *        on, their repeat, the live lines and its messages.  The loop is

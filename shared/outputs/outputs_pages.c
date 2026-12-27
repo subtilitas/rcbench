@@ -14,7 +14,8 @@
 
 #include "link_control.h"
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_control.h"
+#include "link_pages_outputs.h"
 #include "out_pwm_map.h"
 #if OUT_SBUS
 #include "sbus.h"

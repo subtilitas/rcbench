@@ -1,5 +1,5 @@
 /**
- * @file test_help_net.c
+ * @file
  * @brief WI-FI's and UPDATES' screen guides: the pages each state offers,
  * that every page fits its dock and marks controls in the live half in
  * both languages and themes, SAFE and ARMED, that the labels follow what

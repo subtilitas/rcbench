@@ -1,5 +1,5 @@
 /**
- * @file ui_setlist_int.h
+ * @file
  * @brief The settings list's private seam between ui_setlist.c, its rows,
  *        touch handling and geometry, and ui_setlist_draw.c, its drawing: the
  *        layout both work on and the functions one calls in the other.
@@ -139,7 +139,7 @@ const char *sl_help(const ui_setlist_t *sl, setting_id_t id);
  * @brief Whether the IOmcu does not hold a setting, from the host.
  * @param sl The list.
  * @param id The setting.
- * @return True when it does not.
+ * @return True when the IOmcu does not hold a setting, from the host.
  */
 bool sl_unheld(const ui_setlist_t *sl, setting_id_t id);
 

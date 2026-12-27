@@ -1,5 +1,5 @@
 /**
- * @file node_roles.c
+ * @file
  * @brief The node images and their roles (node_roles.h).
  *
  * SPDX-License-Identifier: MIT

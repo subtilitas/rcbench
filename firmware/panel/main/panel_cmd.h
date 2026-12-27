@@ -1,5 +1,5 @@
 /**
- * @file panel_cmd.h
+ * @file
  * @brief main.c: the screens' commands to the control task, its STOP and
  *        disarm requests, and the counts a command carries.
  *

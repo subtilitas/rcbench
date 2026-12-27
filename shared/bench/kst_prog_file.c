@@ -12,6 +12,7 @@
 #include "kst_prog.h"
 #include "kst_prog_int.h"
 #include "link_crc.h"
+#include "link_pages_prog.h"
 
 /** @brief The text written, and the version before it, which has no pin line. */
 static const char k_head[] = "RCBENCH KST 2\n";
@@ -84,7 +85,8 @@ static char *put_image(char *at, const char *key, const kst_image_t *img)
 }
 
 /** @brief Whether the record names a servo node's port.
- *  @param p The programmer state.  @return true then */
+ *  @param p The programmer state.
+ *  @return true when the record names a servo node's port */
 static bool has_node(const kst_prog_t *p)
 {
     return p->journal_node != 0u && p->journal_node != KST_PROG_NODE_OPEN;

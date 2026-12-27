@@ -1,5 +1,5 @@
 /**
- * @file rpbb_sup.h
+ * @file
  * @brief Core 0's supervision of both rpbb converters: the TPS55285
  *        register models, the EN inputs, the STATUS flags and the INT
  *        outputs, the start requests, the gated output voltage target and

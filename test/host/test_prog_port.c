@@ -28,7 +28,8 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "outputs.h"
 #include "prog_port.h"
 

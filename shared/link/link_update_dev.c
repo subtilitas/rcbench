@@ -2,7 +2,7 @@
  * @file
  * @brief The IOmcu's half of the firmware update.
  *
- * See link_update_dev.h and the update section of link_pages.h.
+ * See link_update_dev.h and the update section of link_pages_update.h.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -14,6 +14,7 @@
 
 #include "link_crc.h"
 #include "link_msg.h"
+#include "link_pages_control.h"
 
 /* link_update_dev_refuses_arm() reads ARM from a frame's first register. */
 _Static_assert(LINK_CT_ARM == 0, "ARM is not CONTROL's first register");

@@ -133,7 +133,7 @@ static void count_step(srv_win_t *m, uint16_t step)
  * @brief Take an RCNODE_T_SRV_WIN.
  * @param m      The model.
  * @param w      The packet.
- * @param now_ms Its arrival.
+ * @param now_ms Its arrival, ms.
  */
 static void take_win(srv_win_t *m, const rcnode_srv_win_t *w, uint32_t now_ms)
 {

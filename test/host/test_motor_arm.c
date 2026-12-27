@@ -27,6 +27,7 @@
 #include "ui_theme.h"
 #include "ui_widgets.h"
 #include "motor_spots.h"
+#include "link_pages_kst.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

@@ -18,7 +18,8 @@
 
 #include "link_can.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
 
 #define PIECES LINK_CAN_MAX_FRAMES
 

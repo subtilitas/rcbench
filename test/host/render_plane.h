@@ -1,5 +1,5 @@
 /**
- * @file render_plane.h
+ * @file
  * @brief PLANE's views for render_screen.c: the planes on the card, a new
  *        plane, the drawing with its servos, the lists, the keyboard, the
  *        angles and the questions.

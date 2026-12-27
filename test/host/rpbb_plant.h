@@ -1,5 +1,5 @@
 /**
- * @file rpbb_plant.h
+ * @file
  * @brief Host plant simulator of one rpbb converter and a closed-loop rig
  *        around the control core (rpbb_mod, rpbb_loop, rpbb_setpoint).
  *

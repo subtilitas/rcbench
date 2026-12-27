@@ -1,5 +1,5 @@
 /**
- * @file test_iomcu_screen.c
+ * @file
  * @brief IOMCU (iomcu_screen.h) and the router's gate of the logic
  *        analyser image: SETUP's tile, the install's and the way back's 2s
  *        holds and what greys them, PIN, MODE, ARM, STOP on the touch,
@@ -12,7 +12,8 @@
 
 #include "board_ask.h"
 #include "iomcu_screen.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
+#include "link_pages_la.h"
 #include "settings_screen.h"
 #include "ui_band.h"
 #include "ui_text.h"

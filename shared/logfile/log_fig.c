@@ -1,5 +1,5 @@
 /**
- * @file log_fig.c
+ * @file
  * @brief The figures of a LIMIT, ATEST or SERVO file (log_fig.h): the rows
  *        a figure takes, bins, the noise, the line, a side's bound, a
  *        sweep's reversals, a step's moves, and each figure's value.  The
@@ -33,7 +33,7 @@ typedef struct {
  * @brief Whether row @p i is among a selection's rows.
  * @param s  The selection.
  * @param i  The row.
- * @return true when it is.
+ * @return true when row @p i is among a selection's rows.
  */
 static bool picked(const sel_t *s, int i)
 {

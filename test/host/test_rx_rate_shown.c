@@ -10,6 +10,7 @@
 
 #include "analyser_screen.h"
 #include "gfx.h"
+#include "link_pages_identity.h"
 #include "settings.h"
 #include "ui_text.h"
 

@@ -1,5 +1,5 @@
 /**
- * @file node_srv_stall.c
+ * @file
  * @brief The servo node's stall stop (node_srv_stall.h).
  *
  * SPDX-License-Identifier: MIT
@@ -8,7 +8,7 @@
 
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_sense_map.h"
 
 void nstall_init(nstall_t *s)
 {

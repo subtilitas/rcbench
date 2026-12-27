@@ -1,5 +1,5 @@
 /**
- * @file node_ang_rcal.h
+ * @file
  * @brief The angle node's remote CALIBRATE (RCNODE_OP_CAL) and its report
  *        (RCNODE_T_ANG_SET), without hardware: a central starts a
  *        session, gathers the 6 faces one at a time, solves or cancels.

@@ -1,5 +1,5 @@
 /**
- * @file sensors_pane.c
+ * @file
  * @brief SETUP > SENSORS' split pane.  See sensors_pane.h.
  *
  * SPDX-License-Identifier: MIT

@@ -19,6 +19,8 @@
 #include "hitec_pre.h"
 #include "hitec_wire.h"
 #include "link_dev.h"
+#include "link_page_ids.h"
+#include "link_pages_hitec.h"
 #include "page_console.h"
 
 #define PAGE_RW 0x10u

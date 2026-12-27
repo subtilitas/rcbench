@@ -21,6 +21,9 @@
 #include "error_stop.h"
 #include "hitec_prog.h"
 #include "kst_link.h"
+#include "link_msg.h"
+#include "link_pages_kst.h"
+#include "link_pages_supply.h"
 #include "supply_link.h"
 
 TEST_CASE(every_state_of_the_rule)

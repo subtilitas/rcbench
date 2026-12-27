@@ -26,6 +26,10 @@
 #include "kst_link.h"
 #include "kst_port.h"
 #include "kst_sim.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_kst.h"
+#include "link_version.h"
 
 #define CH    0u     /* the port under test */
 #define PIN   13u

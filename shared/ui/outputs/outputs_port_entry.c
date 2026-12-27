@@ -1,5 +1,5 @@
 /**
- * @file outputs_port_entry.c
+ * @file
  * @brief The OUTPUTS screen's PROG PORT entry: the left column when a
  *        programming port is picked, beside the board or the grid.  See
  *        outputs_screen.h.
@@ -41,7 +41,7 @@
 #include "port_ref.h"
 #include "prog_registry.h"
 #include "hitec_panel.h"
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "port_view.h"
 #include "prog_choice.h"
 #include "servo_screen.h"

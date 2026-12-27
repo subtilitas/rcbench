@@ -17,6 +17,7 @@
 #include "analyser_screen.h"
 #include "analyser_supply_int.h"
 #include "instruments_spots.h"
+#include "link_pages_rx.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
 #include "rx_pass_cmd.h"

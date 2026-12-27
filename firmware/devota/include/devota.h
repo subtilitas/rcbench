@@ -1,5 +1,5 @@
 /**
- * @file devota.h
+ * @file
  * @brief A device's end of the firmware update over Bluetooth LE: bleota's
  *        GATT service on NimBLE, the device side of protocols/bleota run on
  *        a task of its own (`ota`), the slot that is not running written

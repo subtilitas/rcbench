@@ -20,7 +20,7 @@
  */
 #include "hitec_session_rig.h"
 
-#include "link_pages.h"
+#include "link_pages_hitec.h"
 
 _Static_assert((int)HITEC_DEC_ENTRY == (int)LINK_HITEC_DEC_ENTRY,
                "decoder entry");

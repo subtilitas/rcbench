@@ -1,5 +1,5 @@
 /**
- * @file test_servo_label_rows.c
+ * @file
  * @brief The SERVO LABEL rows (servo_label_rows.c): the block on every
  *        SERVO list that carries DUT NAME; SERVO ID's choice list of NONE,
  *        the card's ids and TYPE ID, and its picks; TYPE ID's keyboard,

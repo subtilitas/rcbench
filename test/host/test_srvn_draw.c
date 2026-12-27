@@ -1,5 +1,5 @@
 /**
- * @file test_srvn_draw.c
+ * @file
  * @brief SERVO NODE's drawing (srvn_draw.c, srvn_tabs.c) through the
  *        router onto the host framebuffer: every tab and the channel view
  *        of each channel, in the states the node reports (ARMED, SAFE, an

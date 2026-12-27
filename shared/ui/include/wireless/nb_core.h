@@ -188,7 +188,7 @@ typedef struct {
  * @param present Whether the node is on and bound: false shows the
  *                screen's model (NB_LIVE_SIMULATED).
  * @param r       The last report while the link is up, NULL otherwise.
- * @param age_ms  Its age.
+ * @param age_ms  Its age, ms.
  * @param out     Receives the reading.
  */
 void nb_read(bool present, const rcnode_bal_report_t *r, uint32_t age_ms,
@@ -240,7 +240,7 @@ void nb_clear(nb_session_t *s);
  * @param s       The session.
  * @param present Whether the node is on and bound.
  * @param r       The last report while the link is up, NULL otherwise.
- * @param age_ms  Its age.
+ * @param age_ms  Its age, ms.
  */
 void nb_feed(nb_session_t *s, bool present, const rcnode_bal_report_t *r,
              uint32_t age_ms);

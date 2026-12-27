@@ -1,5 +1,5 @@
 /**
- * @file test_scanner_pane.c
+ * @file
  * @brief SETUP > SENSORS > SCANNER (scanner_pane.h) and SETUP CODE
  *        (scanner_code.h): the rows ON and OFF, TEST's 30s window, TEST
  *        during a run, Last scan and Taken as, ACTIVE SERVO's NONE inside

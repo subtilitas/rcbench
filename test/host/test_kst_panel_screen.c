@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_screen.c
+ * @file
  * @brief The programmer overlay on the SERVO screen: the pulse while the port is
  * held, the settings that cannot move, the supply and the ARM hold.
  *
@@ -38,6 +38,9 @@
 #include "prog_choice.h"
 #include "ui_board.h"
 #include "ui_help.h"
+#include "link_pages_identity.h"
+#include "link_pages_kst.h"
+#include "link_version.h"
 
 /* The SERVO tab's head names the port and, under it, what CONNECT asks
  * of the supply where the bench sets the supply; the labels of the rows

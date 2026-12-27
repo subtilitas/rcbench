@@ -1,5 +1,5 @@
 /**
- * @file nc_lcd_drv.h
+ * @file
  * @brief The node core's display drivers, one per controller
  *        (ili9341.c, gc9a01.c, st77916.c, st7789.c); the board's
  *        NC_BOARD_LCD compiles one of them.  nc_lcd.c calls them and holds

@@ -1,5 +1,5 @@
 /**
- * @file render_plane_batch.c
+ * @file
  * @brief The steps of PLANE's batch for tools/render_ui.py
  *        (render_plane_int.h).
  *
@@ -47,6 +47,7 @@
 #include "srvn_screen.h"
 #include "rbmod_told.h"
 #include "ui_board.h"
+#include "link_pages_board.h"
 
 /** @brief The batch's plane: a file's, or a motor plane with 5 servos on 4
  *         ports.  @return its name */

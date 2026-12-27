@@ -10,7 +10,7 @@
 #include "greatest.h"
 
 #include "esc_prog.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
 #include "prog5v_box.h"
 #include "prog_hold.h"
 #include "ui_band.h"

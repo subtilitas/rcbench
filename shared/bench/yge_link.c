@@ -13,6 +13,9 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_crc.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
 #include "openyge_guard.h"
 
 /** @brief A staged register of @p l by its write offset @p reg. */

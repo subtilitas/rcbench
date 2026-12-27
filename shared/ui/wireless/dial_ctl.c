@@ -77,7 +77,7 @@ void dial_ctl_init(dial_ctl_t *c)
 /**
  * @brief Run the central while Dial is ON and the radio is synced.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void apply(dial_ctl_t *c, uint32_t now_ms)
 {
@@ -89,7 +89,7 @@ static void apply(dial_ctl_t *c, uint32_t now_ms)
  *        connect, the loss clock waiting for the first EVENT; its end a
  *        disconnect; INFO taken once its read ended.
  * @param c The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void follow_link(dial_ctl_t *c, uint32_t now_ms)
 {
@@ -145,7 +145,7 @@ static void follow_link(dial_ctl_t *c, uint32_t now_ms)
  *        trip.  A Dial of an older release sends flags bit0 to bit3 alone,
  *        which decode as they did.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void follow_status(dial_ctl_t *c, uint32_t now_ms)
 {
@@ -203,7 +203,7 @@ static void take_scan(dial_ctl_t *c)
  * @brief The address SETUP keeps: bind it, or unbind for "" or a text
  *        bleu_addr_parse() does not take.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void set_addr(dial_ctl_t *c, uint32_t now_ms)
 {
@@ -340,7 +340,7 @@ bool dial_ctl_unbind(dial_ctl_t *c, uint32_t now_ms)
  * @param c      The controller.
  * @param data   The bytes.
  * @param len    Their count.
- * @param now_ms The arrival.
+ * @param now_ms The arrival, ms.
  */
 static void take_event(dial_ctl_t *c, const uint8_t *data, size_t len,
                        uint32_t now_ms)

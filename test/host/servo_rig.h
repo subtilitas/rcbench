@@ -22,7 +22,7 @@
 
 #include "gfx.h"
 #include "kst_panel.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "servo_screen.h"
 #include "settings.h"
 #include "supply_screen.h"

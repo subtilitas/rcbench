@@ -15,6 +15,7 @@
 #include "esc_prog_int.h"
 #include "ew_id.h"
 #include "ew_map.h"
+#include "link_pages_esc.h"
 
 /**
  * @brief The identity the page reports, as identification gave it.

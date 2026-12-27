@@ -1,5 +1,5 @@
 /**
- * @file settings_draw.c
+ * @file
  * @brief SETUP's drawing: the hub's tiles and a split pane's left list; a
  *        category's rows, the SAVE strip and the warning that holds the way
  *        out are the settings list's (ui_setlist.h).

@@ -1,5 +1,5 @@
 /**
- * @file prog_page_rig.h
+ * @file
  * @brief The PROG page of an IOmcu (prog_port.h) and the panel's way to it:
  *        prog_link.h reads it, port_mail.h takes it to the screens.  TARGET,
  *        PIN and FUNC are what the IOmcu answers, not what a case sets: a
@@ -16,7 +16,8 @@
 #include <string.h>
 
 #include "greatest.h"
-#include "link_pages.h"
+#include "link_pages_prog.h"
+#include "link_version.h"
 #include "outputs.h"
 #include "port_mail.h"
 #include "port_view.h"

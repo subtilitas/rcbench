@@ -1,5 +1,5 @@
 /**
- * @file node_policy.h
+ * @file
  * @brief The node's decisions that need no hardware: the battery from the
  *        divider, the battery words, and when the node sleeps or switches
  *        itself off.  Pure C, under the host suite (test_node_policy).

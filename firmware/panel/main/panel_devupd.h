@@ -1,5 +1,5 @@
 /**
- * @file panel_devupd.h
+ * @file
  * @brief The wireless devices' update on the panel: the images this panel
  *        carries, their check, the rows of SETUP > UPDATES' devices' page
  *        (DIAL FIRMWARE, POWER NODE FIRMWARE, BALANCE NODE FIRMWARE), and

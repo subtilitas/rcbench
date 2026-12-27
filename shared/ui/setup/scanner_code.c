@@ -333,7 +333,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
     }
 }
 
-/** @brief Nothing covers the screen. @return false. */
+/** @brief Nothing covers the screen. @return always false. */
 static bool covered(void) { return false; }
 
 /** @brief The screen, for the router. */

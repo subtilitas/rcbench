@@ -1,5 +1,5 @@
 /**
- * @file node_strip_rmt.c
+ * @file
  * @brief The LED strip's hardware on the ES3C28P (node_strip_hw.h) and
  *        the `strip` task that updates it 25 times a second.
  *

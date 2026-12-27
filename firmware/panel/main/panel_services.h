@@ -1,5 +1,5 @@
 /**
- * @file panel_services.h
+ * @file
  * @brief panel_services.c: the SENSE, TONE and PROG pages, the servo rail's
  *        meter and what the programmers hold; with s_prog_open of main.c.
  *

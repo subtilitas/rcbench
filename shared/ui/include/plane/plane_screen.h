@@ -175,10 +175,11 @@ static inline int plane_goal_arg(plane_group_t g, plane_cell_t cell)
     return (int)g * 8 + (int)cell;
 }
 
-/** @brief The screen, for the router. @return It. */
+/** @brief The screen, for the router. @return The screen, never NULL. */
 const ui_screen_t *plane_screen(void);
 
-/** @brief Its name in the language showing: PLANE, MODELL. @return It. */
+/** @brief Its name in the language showing: PLANE, MODELL.
+ *  @return The name, static text. */
 const char *plane_screen_name(void);
 
 /**
@@ -194,10 +195,11 @@ void plane_screen_show(const char *name, int batch);
 /** @brief Repaint it on the next frame. */
 void plane_screen_invalidate(void);
 
-/** @brief The page showing. @return It. */
+/** @brief The page showing. @return A plane_page_t. */
 plane_page_t plane_screen_page(void);
 
-/** @brief What covers it. @return It. */
+/** @brief What covers it.
+ *  @return A plane_pop_t, the one for none while nothing does. */
 plane_pop_t plane_screen_pop(void);
 
 /** @brief The position chosen on PLANE. @return It; PLANE_K_NONE without. */

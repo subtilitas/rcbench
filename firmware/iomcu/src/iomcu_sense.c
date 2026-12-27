@@ -14,6 +14,11 @@
 #include "iomcu_rsn_pio.h"
 #include "board_fix.h"
 #include "iomcu_pins.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_supply.h"
 
 #include "pd_uart.h"
 #include "sense_limit.h"

@@ -787,7 +787,7 @@ static void search_done(servo_limrun_t *r, uint16_t bind_us, uint32_t now_ms)
  * @brief Whether the families to try are ones there are.
  *
  * @param c What the run is to ask.
- * @return true then.
+ * @return true when the families to try are ones there are.
  */
 static bool more_ok(const servo_ask_cfg_t *c)
 {

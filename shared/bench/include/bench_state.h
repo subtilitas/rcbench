@@ -8,7 +8,7 @@
  * modelled; the screen does not distinguish the two.
  *
  * Floats here, fixed-point on the wire: 16 bits with a documented scale is
- * the contract between the two firmwares.  The scales are in link_pages.h.
+ * the contract between the two firmwares.  The scales are in link_pages_bench.h.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -18,7 +18,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_bench.h"
 
 #ifdef __cplusplus
 extern "C" {

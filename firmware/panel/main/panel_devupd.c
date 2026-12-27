@@ -1,5 +1,5 @@
 /**
- * @file panel_devupd.c
+ * @file
  * @brief The wireless devices' update on the panel (panel_devupd.h): the
  *        images of the release the panel runs, fetched by a row's hold
  *        (panel_devimg.h), the `blec` task's update client, and the
@@ -365,7 +365,7 @@ static const char *cur_word(void)
  * @param ok   installed
  * @param err  devupd_err_t otherwise
  * @param code the device's BLEOTA_E_*
- * @param now  the clock
+ * @param now  the clock, ms
  */
 static void finish(bool ok, uint8_t err, uint8_t code, uint32_t now)
 {
@@ -407,7 +407,7 @@ static void finish(bool ok, uint8_t err, uint8_t code, uint32_t now)
  *        version, its time ran out, or a new update is to start
  *        (devupd_settler_step()).
  * @param t         what each device's link says, by s_img's index
- * @param now       the clock
+ * @param now       the clock, ms
  * @param now_start a new update is to start
  */
 static void settle(const seen_t t[DEV_N], uint32_t now,
@@ -447,7 +447,7 @@ static void settle(const seen_t t[DEV_N], uint32_t now,
  *        touched or a byte is sent.
  * @param dev the device's row
  * @param t   what its link says
- * @param now the clock
+ * @param now the clock, ms
  */
 static void begin(unsigned dev, const seen_t *t, uint32_t now)
 {

@@ -1,5 +1,5 @@
 /**
- * @file prog_port.h
+ * @file
  * @brief The programming ports and their link page (0x33).
  *
  * A programming port is an output of its own kind.  It has its own pin, is
@@ -64,7 +64,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "outputs.h"
 
 #ifdef __cplusplus

@@ -23,7 +23,9 @@
 
 #include "board_fix.h"
 #include "fake_ina.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
 #include "out_store_rec.h"
 #include "outputs.h"
 #include "rsn9_pins.h"

@@ -1,5 +1,5 @@
 /**
- * @file node_ang_rcal.c
+ * @file
  * @brief The angle node's remote CALIBRATE (node_ang_rcal.h).
  *
  * SPDX-License-Identifier: MIT

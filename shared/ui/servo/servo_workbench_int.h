@@ -61,7 +61,7 @@ const prog_page_set_t *prog_shown_set(void);
 /**
  * @brief Whether a programmer's page set is shown.
  *
- * @return true then
+ * @return true when a programmer's page set is shown
  */
 static inline bool prog_shown(void) { return prog_shown_set() != NULL; }
 /**
@@ -125,7 +125,7 @@ static inline int rows_page(void)
  * @brief Whether LIVE's dial is in sight and takes presses: LIVE or SWEEP, no
  * panel, no session.  The hub shows no dial.
  *
- * @return true then
+ * @return true when LIVE's dial is in sight and takes presses
  */
 static inline bool live_shown(void)
 {
@@ -316,7 +316,7 @@ _Static_assert(BOX_Y_TEST >= RUN_CAPS_Y + UI_TAP_MIN + 4,
 
 /** @brief Whether the run's box shows and takes presses: TEST's with the
  *         automatic test's, no page, panel or session over it.
- *  @return true when it does */
+ *  @return true when the run's box shows and takes presses */
 static inline bool run_box_shown(void)
 {
     return wb_task() == UI_WB_TEST && rows_page() < 0 && !modal_open()

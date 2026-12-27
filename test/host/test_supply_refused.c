@@ -11,6 +11,9 @@
  * SPDX-License-Identifier: MIT
  */
 #include "failsafe_rig.h"
+#include "link_page_ids.h"
+#include "link_pages_control.h"
+#include "link_pages_status.h"
 #include "supply_link.h"
 #include "ui_text.h"
 

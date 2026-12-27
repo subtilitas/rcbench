@@ -1,5 +1,5 @@
 /**
- * @file ui_icons.h
+ * @file
  * @brief Icons drawn with primitives rather than stored as bitmaps.
  *
  * Fourteen glyphs at any size, a few hundred bytes of code each, built from

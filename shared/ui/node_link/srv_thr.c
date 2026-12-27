@@ -10,6 +10,8 @@
 
 #include <string.h>
 
+#include "link_page_ids.h"
+#include "link_pages_bench.h"
 #include "link_pages_sense.h"
 
 _Static_assert(SRV_THR_SLOT < RCNODE_SUB_SLOTS, "the slot is one of the node's");
@@ -30,7 +32,8 @@ static uint8_t *st_of(srv_thr_t *t, uint8_t slot)
 
 /**
  * @brief A slot's refusal time.
- * @param t The writer.  @param slot The slot.  @return It.
+ * @param t The writer.  @param slot The slot.
+ * @return A pointer to the slot's time, ms.
  */
 static uint32_t *ms_of(srv_thr_t *t, uint8_t slot)
 {
@@ -81,7 +84,8 @@ static void try_open(srv_thr_t *t)
 
 /**
  * @brief Whether no THROTTLE reached the node for so long that it holds 0.
- * @param t The writer.  @param now_ms The clock.  @return true then.
+ * @param t The writer.  @param now_ms The clock, ms.
+ * @return true when no THROTTLE reached the node for so long that it holds 0.
  */
 static bool gone(const srv_thr_t *t, uint32_t now_ms)
 {
@@ -187,7 +191,7 @@ void srv_thr_want(srv_thr_t *t, bool want)
 /**
  * @brief Whether the run's THROTTLE is due: the run drives, the panel is
  *        not stopped, and none went or the last went SRV_THR_MS ago.
- * @param t The writer.  @param now_ms The clock.  @return true when due.
+ * @param t The writer.  @param now_ms The clock, ms.  @return true when due.
  */
 static bool run_due(const srv_thr_t *t, uint32_t now_ms)
 {
@@ -198,7 +202,7 @@ static bool run_due(const srv_thr_t *t, uint32_t now_ms)
 /**
  * @brief Whether a slot's SUB or end is due.
  * @param st Its state.  @param ms Its refusal time.  @param want Wanted.
- * @param now_ms The clock.  @return true then.
+ * @param now_ms The clock, ms.  @return true when a slot's SUB or end is due.
  */
 static bool slot_due(uint8_t st, uint32_t ms, bool want, uint32_t now_ms)
 {
@@ -209,7 +213,7 @@ static bool slot_due(uint8_t st, uint32_t ms, bool want, uint32_t now_ms)
 
 /**
  * @brief Whether a SUB or an end of either slot is due.
- * @param t The writer.  @param now_ms The clock.  @return true when due.
+ * @param t The writer.  @param now_ms The clock, ms.  @return true when due.
  */
 static bool sub_due(const srv_thr_t *t, uint32_t now_ms)
 {
@@ -348,7 +352,7 @@ bool srv_thr_owns(const srv_thr_t *t, uint8_t op)
 /**
  * @brief A slot's state on one of its packets that is not DATA.
  * @param t The writer.  @param slot The slot.  @param status Its status.
- * @param now_ms Its arrival.
+ * @param now_ms Its arrival, ms.
  */
 static void slot_status(srv_thr_t *t, uint8_t slot, uint8_t status,
                         uint32_t now_ms)

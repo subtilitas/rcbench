@@ -26,7 +26,11 @@
 
 #include "link_can.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_servo.h"
 #include "link_port.h"
 #include "outputs.h"
 #include "prog_link.h"

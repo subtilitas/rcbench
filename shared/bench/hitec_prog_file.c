@@ -238,7 +238,7 @@ bool hitec_prog_backup_differs(const hitec_prog_t *p)
  *        backup's value.  A save of it is a backup file.
  *
  * @param p The programmer.
- * @return true when it is.
+ * @return true when the servo read is the session's backup still.
  */
 static bool holds_backup(const hitec_prog_t *p)
 {

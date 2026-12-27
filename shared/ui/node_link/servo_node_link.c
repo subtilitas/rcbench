@@ -9,7 +9,7 @@
 
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_control.h"
 #include "rcnode.h"
 #include "srv_win.h"
 #include "touch_loss.h"
@@ -141,7 +141,7 @@ static void safe_end(snl_t *l, srv_node_t *c, snl_end_t why)
 /**
  * @brief The node channel's position for @p us in the profile's range,
  *        thousandths of a unit, held to the range.
- * @param l The session.  @param us The pulse.  @return It.
+ * @param l The session.  @param us The pulse.  @return Thousandths of a unit.
  */
 static int32_t mu_of_us(const snl_t *l, uint16_t us)
 {
@@ -160,7 +160,7 @@ static int32_t mu_of_us(const snl_t *l, uint16_t us)
 /**
  * @brief The ARM to the bench's one state.
  * @param l The session, its ask stamped.  @param c The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false when the controller refused it.
  */
 static bool arm_go(snl_t *l, srv_node_t *c, uint32_t now_ms)
@@ -179,7 +179,7 @@ static bool arm_go(snl_t *l, srv_node_t *c, uint32_t now_ms)
  * @brief The ARM: SAFE first for another port's session, then the ask.  A
  *        programming port is set up first, the node SAFE.
  * @param l The session.  @param cmd The command.  @param port The port.
- * @param c The controller.  @param now_ms The clock.
+ * @param c The controller.  @param now_ms The clock, ms.
  */
 static void arm(snl_t *l, const servo_cmd_t *cmd, unsigned port,
                 srv_node_t *c, uint32_t now_ms)
@@ -222,7 +222,7 @@ static void arm(snl_t *l, const servo_cmd_t *cmd, unsigned port,
 
 /**
  * @brief A sweep command: a start, a repeat or a resume.
- * @param l The session.  @param cmd It.  @param now_ms The clock.
+ * @param l The session.  @param cmd It.  @param now_ms The clock, ms.
  */
 static void sweep(snl_t *l, const servo_cmd_t *cmd, uint32_t now_ms)
 {
@@ -384,7 +384,8 @@ void snl_post(snl_t *l, const servo_cmd_t *cmd, unsigned port,
 /**
  * @brief The watch while the programming port is set up: the ARM once it
  *        is READY.
- * @param l The session.  @param c The controller.  @param now_ms The clock.
+ * @param l The session.  @param c The controller.  @param now_ms The clock,
+ *                            ms.
  */
 static void watch_prep(snl_t *l, srv_node_t *c, uint32_t now_ms)
 {
@@ -401,7 +402,8 @@ static void watch_prep(snl_t *l, srv_node_t *c, uint32_t now_ms)
 
 /**
  * @brief The watch while ASKED: the card's ends and the node's ARMED.
- * @param l The session.  @param c The controller.  @param now_ms The clock.
+ * @param l The session.  @param c The controller.  @param now_ms The clock,
+ *                            ms.
  */
 static void watch_ask(snl_t *l, srv_node_t *c, uint32_t now_ms)
 {
@@ -442,7 +444,8 @@ static void watch_ask(snl_t *l, srv_node_t *c, uint32_t now_ms)
 
 /**
  * @brief Whether the session must end, and how.
- * @param l The session.  @param c The controller.  @param now_ms The clock.
+ * @param l The session.  @param c The controller.  @param now_ms The clock,
+ *                            ms.
  * @return The end, SNL_END_NONE for none.
  */
 static snl_end_t must_end(const snl_t *l, const srv_node_t *c, uint32_t now_ms)
@@ -470,7 +473,7 @@ static snl_end_t must_end(const snl_t *l, const srv_node_t *c, uint32_t now_ms)
 
 /**
  * @brief The output at @p now_ms: the drive's target, chased at SPEED.
- * @param l The session.  @param now_ms The clock.
+ * @param l The session.  @param now_ms The clock, ms.
  */
 static void move(snl_t *l, uint32_t now_ms)
 {

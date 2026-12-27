@@ -1,5 +1,5 @@
 /**
- * @file node_strip.h
+ * @file
  * @brief The display node's LED strip: 28 WS2812B on IO44 (rpn's J403),
  *        G, R, B order, 800kHz.  This file is the strip's only way out:
  *        every frame goes through node_strip_show()'s body, which caps it.

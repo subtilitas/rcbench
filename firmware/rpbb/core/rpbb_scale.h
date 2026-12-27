@@ -1,5 +1,5 @@
 /**
- * @file rpbb_scale.h
+ * @file
  * @brief Scaling of the rpbb board's measurements: RP2354B ADC codes and
  *        ADS131M08 codes to millivolts, milliamperes and 0.1C.
  *

@@ -128,7 +128,7 @@ float ui_plot_nice_ceil(float v);
  * @param p      The plot.
  * @param series The series, copied.
  * @param count  How many, at most UI_PLOT_MAX_SERIES.
- * @param span_s The width of the time base, for the axis label.
+ * @param span_s The width of the time base, s, for the axis label.
  */
 void ui_plot_init(ui_plot_t *p, const ui_plot_series_t *series, int count,
                   float span_s);

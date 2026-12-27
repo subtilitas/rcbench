@@ -1,5 +1,5 @@
 /**
- * @file kst_panel_run.c
+ * @file
  * @brief The limit run's sessions on the programmer.
  *
  * The limit run's sessions on the programmer for KST and Chaservo servos:

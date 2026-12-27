@@ -14,7 +14,7 @@
 #include <string.h>
 
 #include "bench_pair.h"
-#include "link_pages.h"
+#include "link_pages_control.h"
 
 /** @brief The clock at setup(); a case may start before the wrap. */
 static uint32_t T0 = 1000u;

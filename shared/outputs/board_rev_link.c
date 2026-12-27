@@ -9,7 +9,8 @@
 #include <stddef.h>
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_board.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 
 /**

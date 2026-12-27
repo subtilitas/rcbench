@@ -9,6 +9,9 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_control.h"
+#include "link_pages_supply.h"
+#include "link_pages_yge.h"
 #include "yge_port_rig.h"
 
 static link_dev_t      g_dev;

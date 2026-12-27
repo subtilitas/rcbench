@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_edit.c
+ * @file
  * @brief The programmer overlay's tabs and edits: the keypad's range, the hard
  * and soft limits, the switch, the step key and its repeat.
  *

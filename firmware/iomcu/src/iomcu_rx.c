@@ -17,6 +17,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "iomcu.h"
+#include "link_pages_prog.h"
+#include "link_pages_rx.h"
 
 #if IOMCU_RX
 

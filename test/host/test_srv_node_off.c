@@ -17,6 +17,7 @@
 #include "srv_rig.h"
 
 #include "bench_pair.h"
+#include "link_pages_control.h"
 #include "node_srv_policy.h"
 #include "srv_accept.h"
 #include "srv_pair.h"

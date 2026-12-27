@@ -1,5 +1,5 @@
 /**
- * @file rxu_cfg.h
+ * @file
  * @brief The line formats a receiver bus uses and the clock divider that
  *        reads them: baud, character format, input inversion and idle pull.
  *

@@ -1,5 +1,5 @@
 /**
- * @file test_pin_take.c
+ * @file
  * @brief OUTPUTS' board view: a tap on a pin another protocol holds asks
  *        to move it, MOVE PIN writes the binding the move gives once, and
  *        everything else writes nothing; a pin the card does not ask about
@@ -49,6 +49,9 @@
 #include "ui_band.h"
 #include "ui_screen.h"
 #include "ui_widgets.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 
 /** @brief A point off the card: the IN USE column. */
 #define USE_X_PROBE 900

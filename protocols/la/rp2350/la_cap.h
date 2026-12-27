@@ -145,7 +145,7 @@ void la_cap_pad_restore(uint8_t gpio, const la_pad_t *pad);
  *        off or its isolation latch set.
  *
  * @param gpio  The pin.
- * @return      true when it does.
+ * @return      true when a pad's input reads 0 whatever the line.
  */
 bool la_cap_pad_blind(uint8_t gpio);
 

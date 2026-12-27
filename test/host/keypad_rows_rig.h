@@ -1,5 +1,5 @@
 /**
- * @file keypad_rows_rig.h
+ * @file
  * @brief One check for every row whose value a tap opens the numeric keypad
  *        on (ui_keypad.h), shared by the test_keypad_rows_*.c suites.
  *

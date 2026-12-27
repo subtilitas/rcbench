@@ -1,5 +1,5 @@
 /**
- * @file supply_screen_int.h
+ * @file
  * @brief The SUPPLY screen's private seam between supply_screen.c, the state,
  *        the commands and the screen's interface, supply_events.c, its touch
  *        events and frames, and supply_draw.c, its drawing: the layout the

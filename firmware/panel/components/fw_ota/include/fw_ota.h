@@ -1,5 +1,5 @@
 /**
- * @file fw_ota.h
+ * @file
  * @brief The application slots, as the installer and the start-up need
  *        them.
  *

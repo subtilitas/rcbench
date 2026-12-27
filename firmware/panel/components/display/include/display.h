@@ -1,5 +1,5 @@
 /**
- * @file display.h
+ * @file
  * @brief Double-buffered display driver for the 7-inch ESP32-P4 display
  *        board.
  *

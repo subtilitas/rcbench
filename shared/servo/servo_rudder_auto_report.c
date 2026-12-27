@@ -111,7 +111,7 @@ typedef struct {
 /**
  * @brief Count one line, and tell whether it is the one asked for.
  * @param c Cursor.
- * @return true when it is.
+ * @return true when this line is the one asked for.
  */
 static bool here(cur_t *c)
 {

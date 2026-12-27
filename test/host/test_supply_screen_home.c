@@ -1,5 +1,5 @@
 /**
- * @file test_supply_screen_home.c
+ * @file
  * @brief The supply screen's drags, the home tag and the supply held by a
  * programming port: what each ends, answers or draws dimmed.
  *

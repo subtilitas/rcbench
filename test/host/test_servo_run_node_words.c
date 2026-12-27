@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_node_words.c
+ * @file
  * @brief servo_run.h with node_prep where a servo node port cannot be set up,
  *        or does not go back as it was (servo_run_prep_rig.h): the reason a
  *        person reads, the code beside it, and the bench after it.
@@ -11,6 +11,9 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "servo_run_prep_rig.h"
 
 #include "../../shared/ui/servo_run/servo_run_int.h"

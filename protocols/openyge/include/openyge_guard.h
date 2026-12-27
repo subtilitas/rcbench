@@ -1,5 +1,5 @@
 /**
- * @file openyge_guard.h
+ * @file
  * @brief The one gate every frame to an OpenYGE ESC (electronic speed
  *        controller) passes right before the driver.
  *

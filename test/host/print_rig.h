@@ -1,5 +1,5 @@
 /**
- * @file print_rig.h
+ * @file
  * @brief The label printer's controller (print_ctl.h) on a scripted host
  *        stack with the simulated printer of sv_sim.h behind it, for the
  *        suites test_print_ctl.c, test_print_ctl_ends.c,

@@ -1,5 +1,5 @@
 /**
- * @file test_plane_stop_fingers.c
+ * @file
  * @brief PLANE's STOP RUN acts on the press, whatever other fingers hold:
  *        through the router, on the simulated plane
  *        (plane_batch_run_rig.h).

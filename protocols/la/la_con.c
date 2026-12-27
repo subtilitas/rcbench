@@ -239,7 +239,7 @@ static bool parse_trig(const char *s, la_trigdef_t *t)
  * @param wn    Its size.
  * @param what  The token's name.
  * @param tok   The token.
- * @return      false.
+ * @return      always false, for the caller to return.
  */
 static bool bad(char *why, size_t wn, const char *what, const char *tok)
 {

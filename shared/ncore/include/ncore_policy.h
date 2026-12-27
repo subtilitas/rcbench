@@ -1,5 +1,5 @@
 /**
- * @file ncore_policy.h
+ * @file
  * @brief The node core's power decisions that need no hardware: the cell
  *        from its divider, the cell's state, when a node sleeps or
  *        switches itself off, and what switching off does on a board.

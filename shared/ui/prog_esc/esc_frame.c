@@ -12,7 +12,8 @@
 #include "esc_abort_int.h"
 #include "esc_frame_int.h"
 #include "esc_wire_node.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
+#include "link_pages_yge.h"
 #include "page_req.h"
 #include "port_name.h"
 
@@ -179,7 +180,7 @@ void ef_editors_close(esc_frame_t *t)
 /**
  * @brief Whether the keypad or the choice list is open.
  * @param t The frame.
- * @return true then.
+ * @return true when the keypad or the choice list is open.
  */
 static bool editing(const esc_frame_t *t)
 {

@@ -1,5 +1,5 @@
 /**
- * @file yge_console.h
+ * @file
  * @brief The bench console's `yge` command: the YGE_PROG page's status and its
  *        operations, in the same frames a panel sends.  A build option only
  *        (IOMCU_CONSOLE), for a station with no panel screen for it.

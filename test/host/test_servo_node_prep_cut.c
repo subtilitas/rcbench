@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_prep_cut.c
+ * @file
  * @brief servo_node_prep.h where a step's answer never comes, on a node whose
  *        first eight slots are taken, and with a note that names nothing
  *        (servo_node_prep_rig.h).
@@ -11,6 +11,9 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_page_ids.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "servo_node_prep_rig.h"
 
 /** @brief A plan for S@p k on the snapshot as it stands. */

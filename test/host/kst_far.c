@@ -1,5 +1,5 @@
 /**
- * @file kst_far.c
+ * @file
  * @brief kst_far.h on kst_rig.h.
  *
  * SPDX-License-Identifier: MIT
@@ -7,6 +7,8 @@
 #include "kst_far.h"
 
 #include "kst_rig.h"
+#include "link_pages_kst.h"
+#include "link_version.h"
 
 void kst_far_fresh(void)
 {

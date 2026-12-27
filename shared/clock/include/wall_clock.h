@@ -125,7 +125,7 @@ char *wall_utc_text(char *out, size_t n, int64_t unix_s);
  *               and a 12-digit offset.
  * @param server The server asked.
  * @param new_us The time the answer set, microseconds since 1970 UTC.
- * @param old_us What the clock read at that moment before the answer.
+ * @param old_us What the clock read at that moment before the answer, us.
  * @return @p out, or NULL when @p out is NULL or @p n is 0.
  */
 char *wall_ntp_line(char *out, size_t n, const char *server, int64_t new_us,

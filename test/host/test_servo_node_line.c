@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_line.c
+ * @file
  * @brief The angle about a hinge line from the angle node's gravity
  *        (servo_node_line.h): its rest, its mean, its zero and its sign.
  *

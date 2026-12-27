@@ -1,5 +1,5 @@
 /**
- * @file fw_run.c
+ * @file
  * @brief The run note: see fw_run.h.
  *
  * SPDX-License-Identifier: MIT

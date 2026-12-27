@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_screen.c
+ * @file
  * @brief The outputs screen: a protocol list that opens, and a pin grid that ticks.
  *
  * The screen owns no rules -- out_bind does -- so what is under test here is
@@ -29,6 +29,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_outputs.h"
 #include "outputs_screen_rig.h"
 
 /* Whether @p s ends in @p tail: "GPIO 1" at the end, not inside "GPIO 17". */

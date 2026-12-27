@@ -25,7 +25,7 @@
 #include <string.h>
 
 #include "board_ask.h"
-#include "link_pages.h"
+#include "link_pages_la.h"
 #include "settings_screen.h"
 #include "touch_types.h"
 #include "ui_layout.h"
@@ -170,7 +170,7 @@ bool iomcu_screen_raw(void) { return v.mode.selected == 1; }
 /**
  * @brief The bench reports SAFE and no ARM is on its way: the control task
  *        refuses an IOmcu update for either.
- * @return true then
+ * @return true while SAFE with no ARM on its way
  */
 static bool bench_safe(void)
 {
@@ -234,7 +234,7 @@ bool iomcu_screen_ready(iomcu_part_t part)
  * @brief Whether the view shows a part: the install and the carrier's row with
  *        the normal image, every other part with the logic analyser image.
  * @param part the part
- * @return true when it does
+ * @return true when the view shows a part
  */
 static bool shown(iomcu_part_t part)
 {
@@ -311,7 +311,7 @@ static void pin_step(int d)
 /**
  * @brief Whether a press is on one of the two holds, INSTALL and NORMAL.
  * @param hit an iomcu_part_t, -1 for no press
- * @return true when it is
+ * @return true when a press is on one of the two holds, INSTALL and NORMAL
  */
 static bool is_hold(int hit)
 {
@@ -812,7 +812,7 @@ static bool safe_at(int x, int y)
            && gfx_rect_contains(iomcu_screen_part(IOMCU_PART_STOP), x, y);
 }
 
-/** @brief Nothing covers the screen. @return false. */
+/** @brief Nothing covers the screen. @return always false. */
 static bool covered(void) { return false; }
 
 /** @brief The screen, for the router. */

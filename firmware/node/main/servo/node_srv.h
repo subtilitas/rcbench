@@ -1,5 +1,5 @@
 /**
- * @file node_srv.h
+ * @file
  * @brief The servo role (CONFIG_RCNODE_ROLE_SERVO): the servo
  *        node's ES3C28P.  How its parts meet.
  *
@@ -26,7 +26,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_bench.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "node_srv_ask.h"
 #include "node_srv_policy.h"
 #include "rcnode.h"
@@ -327,7 +335,8 @@ void node_srv_link_sum(node_srv_sum_t *out);
  */
 void node_srv_link_console_ka(bool on);
 
-/** @brief Whether the console's keep-alive source is on.  @return It. */
+/** @brief Whether the console's keep-alive source is on.
+ *  @return True when the console's keep-alive source is on. */
 bool node_srv_link_console_ka_on(void);
 
 /* ------------------------------------------------------------- the pins */

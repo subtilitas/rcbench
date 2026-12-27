@@ -1,5 +1,5 @@
 /**
- * @file la_save.h
+ * @file
  * @brief A fetched logic analyser (LA) capture on the SD (Secure Digital)
  *        card: BENCH/LA/LAnnn.SR, the sigrok session file, and
  *        BENCH/LA/LAnnn.TXT, its sidecar.

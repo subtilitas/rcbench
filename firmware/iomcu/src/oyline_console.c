@@ -291,7 +291,7 @@ static bool send_request(void)
  *        10 bit times.
  * @param value  the byte
  * @param stop   the stop bit's level
- * @param bit_ns the bit time
+ * @param bit_ns the bit time, ns
  */
 static void feed_byte(uint8_t value, bool stop, uint32_t bit_ns)
 {

@@ -15,6 +15,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_rx.h"
 #include "rx_port_rig.h"
 
 #include "rxu_block.h"

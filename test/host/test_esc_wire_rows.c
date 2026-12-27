@@ -8,7 +8,7 @@
 #include "esc_wire_int.h"
 #include "ew_id.h"
 #include "greatest.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
 #include "ui_text.h"
 
 /**

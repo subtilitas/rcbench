@@ -26,6 +26,8 @@
 #include "greatest.h"
 
 #include "bench_state.h"
+#include "link_pages_sense.h"
+#include "link_version.h"
 #include "sense_chain.h"
 
 /* What was handed over since tally_clear(). */

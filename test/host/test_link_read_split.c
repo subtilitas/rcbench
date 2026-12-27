@@ -18,9 +18,11 @@
 #include "link_can.h"
 #include "link_dev.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
 #include "link_pages_console.h"
+#include "link_pages_prog.h"
 #include "link_port.h"
+#include "link_version.h"
 
 #define PAGE 0x33u
 

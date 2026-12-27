@@ -8,6 +8,7 @@
  */
 #include "iomcu.h"
 #include "iomcu_pins.h"
+#include "link_pages_supply.h"
 
 #include "hardware/gpio.h"
 

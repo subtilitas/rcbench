@@ -1,5 +1,5 @@
 /**
- * @file test_help_router.c
+ * @file
  * @brief The screen guide in the router: the band's "?" opens it, its
  * buttons turn the pages, every other press closes it, and STOP, the chips,
  * the knob and a lost touch stream act through it as they act through a

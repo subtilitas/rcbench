@@ -21,6 +21,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "esc_port_rig.h"
+#include "link_pages_esc.h"
+#include "link_pages_power.h"
 #include "prog_rail_rig.h"
 
 #define K     4          /* the target's port, S5 */

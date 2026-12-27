@@ -1,5 +1,5 @@
 /**
- * @file test_servo_ready.c
+ * @file
  * @brief RUDDER AUTO's READY card (servo_ready.c,
  *        servo_rudder_auto_ready.c): every text of the start gate
  *        belongs to exactly one row, in both languages; on each bench

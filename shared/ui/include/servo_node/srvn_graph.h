@@ -116,7 +116,7 @@ int16_t srvn_graph_at(const srvn_graph_t *g, srvn_span_t s, unsigned k,
  *        packets a second) or a gap.
  * @param g The traces.  @param s The span.  @param i The bucket, as
  *          srvn_graph_at()'s.
- * @return true when it does.
+ * @return true when a bucket holds a packet, values or none.
  */
 bool srvn_graph_held(const srvn_graph_t *g, srvn_span_t s, int i);
 

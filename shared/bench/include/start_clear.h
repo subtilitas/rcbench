@@ -1,5 +1,5 @@
 /**
- * @file start_clear.h
+ * @file
  * @brief The panel's CLEAR: whether a start step may write it, and the one
  *        write of it.
  *

@@ -9,10 +9,17 @@
 
 #include "link_gate.h"
 
+#include <stdbool.h>
 #include <stddef.h>
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_control.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
+#include "link_pages_supply.h"
 
 /**
  * @brief Whether the write puts a value other than 0 into register @p reg.

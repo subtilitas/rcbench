@@ -1,5 +1,5 @@
 /**
- * @file render_plane_int.h
+ * @file
  * @brief What the two files of PLANE's views share: render_plane.c, the card
  *        and the pages that set a plane up, and render_plane_batch.c.
  *

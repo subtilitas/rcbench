@@ -11,12 +11,14 @@
 #include "servo_link.h"
 
 #include <stdatomic.h>
-#include <stddef.h>
 #include <string.h>
 
 #include "bind_link.h"
-#include "link_pages.h"
-#include "outputs.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_servo.h"
 #include "servo_page.h"
 
 /**
@@ -721,8 +723,7 @@ static bool write_servo(const servo_cmd_t sv)
         }
         const uint16_t hold = LINK_SV_HOLD;
         const uint32_t sent = sl_now_ms();
-        if (!write_regs(LINK_PAGE_SERVO, LINK_SV_SWEEP, 1u, &hold,
-                        &reply)) {
+        if (!write_regs(LINK_PAGE_SERVO, LINK_SV_SWEEP, 1u, &hold, &reply)) {
             s_link.hold_unanswered = s_link.hold_unanswered
                                 || (s_link.sweeping && !s_link.holding);
             return false;
@@ -1194,8 +1195,7 @@ static rate_result_t write_servo_rate(uint16_t hz)
         return RATE_REFUSED;
     }
     link_msg_t reply;
-    if (!write_regs(LINK_PAGE_SERVO, LINK_SV_FRAME_HZ, 1u, &hz,
-                    &reply)) {
+    if (!write_regs(LINK_PAGE_SERVO, LINK_SV_FRAME_HZ, 1u, &hz, &reply)) {
         return RATE_NO_ANSWER;
     }
     if (reply.op == LINK_OP_ACK) {

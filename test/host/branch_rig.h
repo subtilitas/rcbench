@@ -1,5 +1,5 @@
 /**
- * @file branch_rig.h
+ * @file
  * @brief A simulated run branched at a moment: a case that strikes one run
  *        at many moments simulates the run once and strikes a copy of the
  *        process at each of them, rather than the whole run up to the

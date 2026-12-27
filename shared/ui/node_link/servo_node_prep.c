@@ -1,5 +1,5 @@
 /**
- * @file servo_node_prep.c
+ * @file
  * @brief A servo node port set up for one run and given back; see
  *        servo_node_prep.h.
  *
@@ -11,7 +11,10 @@
 
 #include "base_bytes.h"
 #include "link_crc.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
 #include "port_ref.h"
@@ -349,7 +352,7 @@ static snp_why_t plan_slot(const rio_snap_t *s, uint8_t gpio, snp_note_t *o)
 /**
  * @brief Whether the pages a plan needs are read and current.
  * @param in What it sees.
- * @return true then.
+ * @return true when the pages a plan needs are read and current.
  */
 static bool pages_ok(const snp_in_t *in)
 {
@@ -414,7 +417,7 @@ snp_why_t snp_plan(const snp_in_t *in, unsigned k, snp_for_t what,
  * @brief To a step.
  * @param p The state.
  * @param st The step.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void go(snp_t *p, snp_st_t st, uint32_t now_ms)
 {
@@ -428,7 +431,7 @@ static void go(snp_t *p, snp_st_t st, uint32_t now_ms)
  * @param p The state.
  * @param in What it sees.
  * @param ms How long.
- * @return true then.
+ * @return true when the step has stood @p ms.
  */
 static bool past(const snp_t *p, const snp_in_t *in, uint32_t ms)
 {
@@ -438,7 +441,7 @@ static bool past(const snp_t *p, const snp_in_t *in, uint32_t ms)
 /**
  * @brief Whether the node's frame is current and reads SAFE and off.
  * @param v The node.
- * @return true then.
+ * @return true when the node's frame is current and reads SAFE and off.
  */
 static bool reads_off(const srv_view_t *v)
 {
@@ -467,7 +470,8 @@ static void all_off(snp_t *p, const snp_in_t *in)
  *        OFF.
  * @param p The state.
  * @param in What it sees.
- * @return true then.
+ * @return true when a snapshot began after the last write, or the last proof
+ *         of OFF.
  */
 static bool read_after(const snp_t *p, const snp_in_t *in)
 {
@@ -480,7 +484,7 @@ static bool read_after(const snp_t *p, const snp_in_t *in)
  * @param s The pages.
  * @param b The block.
  * @param v The values.
- * @return true then.
+ * @return true when a block stands as @p v.
  */
 static bool stands(const rio_snap_t *s, const rio_bind_blk_t *b,
                    const uint16_t *v)
@@ -521,7 +525,7 @@ static bool post(snp_t *p, const snp_in_t *in, bool back, bool *none)
 
 /** @brief The flash emptied; where it does not erase, its note marked, so that
  *         it is not given back a second time after a restart.
- *  @param p The state.  @param now_ms The clock. */
+ *  @param p The state.  @param now_ms The clock, ms. */
 static void clean(snp_t *p, uint32_t now_ms)
 {
     static const uint8_t k_done[2] = { NOTE_MAGIC, NOTE_DONE };
@@ -535,7 +539,7 @@ static void clean(snp_t *p, uint32_t now_ms)
 /**
  * @brief The note is of no more use: out of the flash.
  * @param p The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void forget(snp_t *p, uint32_t now_ms)
 {
@@ -605,7 +609,7 @@ static void back_refused(snp_t *p, const snp_in_t *in)
  *        off, and nobody else at its tunnel.
  * @param p The state.
  * @param in What it sees.
- * @return true then.
+ * @return true when the way back may go.
  */
 static bool may_back(const snp_t *p, const snp_in_t *in)
 {

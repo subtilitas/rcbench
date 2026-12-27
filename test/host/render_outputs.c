@@ -1,5 +1,5 @@
 /**
- * @file render_outputs.c
+ * @file
  * @brief OUTPUTS' views of a pin another protocol holds for
  *        tools/render_ui.py (render_outputs.h).
  *
@@ -33,6 +33,12 @@
 
 #include <string.h>
 
+#include "link_pages_bind.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
+#include "link_pages_rx.h"
 #include "out_bind.h"
 #include "outputs_node.h"
 #include "outputs_pages.h"

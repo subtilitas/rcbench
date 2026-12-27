@@ -32,6 +32,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_pass.h"
 #include "pico/stdlib.h"
 
 #include "iomcu.h"

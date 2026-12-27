@@ -1,5 +1,5 @@
 /**
- * @file panel_ble.h
+ * @file
  * @brief Bluetooth LE (Low Energy) on the panel: the NimBLE host on the P4,
  *        the controller on the board's ESP32-C6, HCI (host controller
  *        interface) over the SDIO link (c6_link.h), and the queue of events

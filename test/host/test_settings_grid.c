@@ -1,5 +1,5 @@
 /**
- * @file test_settings_grid.c
+ * @file
  * @brief The number rows' grid: every row walked from end to end with the
  *        +/- keys lands on its max, its min and its default to the bit,
  *        and each step changes the text the row shows.

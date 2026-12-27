@@ -1,5 +1,5 @@
 /**
- * @file node_srv_pw.c
+ * @file
  * @brief The screen's switch of the rail and the ports (node_srv_pw.h).
  *
  * SPDX-License-Identifier: MIT
@@ -8,7 +8,10 @@
 
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_power.h"
+#include "link_pages_supply.h"
 #include "node_srv.h"
 
 /** @brief The target bits a post takes. */
@@ -430,7 +433,7 @@ static void rail_on(nsp_t *s, const nsp_ops_t *ops, uint16_t *power)
  * @brief Board 3's RAIL ON, step 1: the PD mini on with its stored set
  *        points, or found on already; the wait starts.
  * @param s The state.  @param ops The exchanges.  @param supply SUPPLY's copy.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void supply_on(nsp_t *s, const nsp_ops_t *ops, uint16_t *supply, uint32_t now)
 {

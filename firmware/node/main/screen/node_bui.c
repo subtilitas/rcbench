@@ -1,5 +1,5 @@
 /**
- * @file node_bui.c
+ * @file
  * @brief The bench-style screens' state and taps (node_bui.h): which
  *        screen shows, what a tap on a target does, SETUP's copy, SAVE,
  *        the leave, the keypad's and the keyboard's typing, CALIBRATE's
@@ -74,7 +74,7 @@ static uint8_t home_of(const nb_t *s)
 }
 
 /** @brief A notice from now.  @param s the state @param note nb_note_t
- *  @param now the clock */
+ *  @param now the clock, ms */
 static void notice(nb_t *s, uint8_t note, uint32_t now)
 {
     s->note = note;
@@ -122,7 +122,7 @@ static void open_setup(nb_t *s)
 }
 
 /** @brief SAVE: the copy goes in force.  @param s the state @param now the
- *  clock @return NRF_ACT_SAVE */
+ *  clock, ms @return NRF_ACT_SAVE */
 static nrf_act_t save(nb_t *s, uint32_t now)
 {
     s->vals = s->edit;
@@ -170,7 +170,7 @@ static nrf_act_t tap_home(nb_t *s, uint16_t act)
 }
 
 /** @brief A tap on the hub.  @param s the state @param act the action
- *  @param now the clock @return what the caller does */
+ *  @param now the clock, ms @return what the caller does */
 static nrf_act_t tap_hub(nb_t *s, uint16_t act, uint32_t now)
 {
     if (act == NB_A_BACK) {
@@ -207,7 +207,7 @@ static nrf_act_t tap_hub(nb_t *s, uint16_t act, uint32_t now)
 }
 
 /** @brief A tap on a category's list.  @param s the state @param act the
- *  action @param now the clock @return what the caller does */
+ *  action @param now the clock, ms @return what the caller does */
 static nrf_act_t tap_list(nb_t *s, uint16_t act, uint32_t now)
 {
     if (act == NB_A_BACK) {
@@ -331,7 +331,7 @@ static nrf_act_t tap_cal(nb_t *s, uint16_t act)
 }
 
 /** @brief A tap on UNSAVED CHANGES.  @param s the state @param act the
- *  action @param now the clock @return what the caller does */
+ *  action @param now the clock, ms @return what the caller does */
 static nrf_act_t tap_leave(nb_t *s, uint16_t act, uint32_t now)
 {
     switch (act) {

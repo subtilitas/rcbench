@@ -11,6 +11,8 @@
  */
 #include "iomcu.h"
 #include "iomcu_rsn_pio.h"
+#include "link_pages_control.h"
+#include "link_pages_prog.h"
 
 /**
  * @brief The port's pin from its generator to the line.  The page says it holds

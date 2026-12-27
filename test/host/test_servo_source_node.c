@@ -1,5 +1,5 @@
 /**
- * @file test_servo_source_node.c
+ * @file
  * @brief The SERVO screen's runs with ANGLE SOURCE NODE: the angle node's
  * angle handed in as AS5600 counts (servo_angle_enc()), as the panel does
  * it (panel_ang_angle()), named after the node with its own AXIS and SIGN.

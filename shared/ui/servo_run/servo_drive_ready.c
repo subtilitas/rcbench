@@ -102,6 +102,7 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
+#include "link_pages_prog.h"
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
@@ -265,7 +266,7 @@ static feed_t feed_now(void)
 }
 
 /** @brief Whether the PD mini answers with its output on.
- *  @return true then */
+ *  @return true when the PD mini answers with its output on */
 static bool pd_on(void)
 {
     return s.have_sup && s.sup.online && s.sup.output;

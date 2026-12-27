@@ -10,7 +10,7 @@
 
 #include <stddef.h>
 
-#include "link_pages.h"
+#include "link_pages_status.h"
 
 bool status_poll_fast(bool hw_stop, uint16_t faults)
 {

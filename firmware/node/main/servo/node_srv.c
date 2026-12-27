@@ -1,5 +1,5 @@
 /**
- * @file node_srv.c
+ * @file
  * @brief The servo role on the ES3C28P (CONFIG_RCNODE_ROLE_SERVO): its
  *        node_role_t, its part of the console line and the console's `srv`
  *        command.
@@ -172,7 +172,7 @@ static void srv_line(char *buf, size_t n)
              (unsigned long)v.unanswered, (unsigned long)v.refused);
 }
 
-/** @brief Never busy: the board is always on.  @return false. */
+/** @brief Never busy: the board is always on.  @return always false. */
 static bool srv_busy(void)
 {
     return false;
@@ -187,7 +187,7 @@ static void srv_sleep(void)
 /**
  * @brief No timer wake on this board.
  * @param vbus_uv Receives 0.
- * @return false.
+ * @return always false.
  */
 static bool srv_wake(int32_t *vbus_uv)
 {

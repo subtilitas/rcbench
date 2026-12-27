@@ -13,6 +13,8 @@
 #include "greatest.h"
 
 #include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_sense_map.h"
 #include "sense_win_link.h"
 
 static sense_win_link_t s;

@@ -47,7 +47,11 @@
 #include <stdint.h>
 
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 #include "link_port.h"
 #include "srv_tun.h"
 
@@ -209,7 +213,7 @@ bool rio_submit(rio_t *r, const rio_req_t *req);
  * @brief One step: the first request waiting, else one page of a snapshot
  *        pass when one is due.
  * @param r      The context; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when it carried a job or ended a request.
  */
 bool rio_step(rio_t *r, uint32_t now_ms);
@@ -272,8 +276,8 @@ uint32_t rio_errors(const rio_t *r);
  * @brief Whether a snapshot is current: a pass completed on this link
  *        within RIO_SNAP_STALE_MS.
  * @param s      The snapshot; NULL is not.
- * @param now_ms The clock.
- * @return true when it is.
+ * @param now_ms The clock, ms.
+ * @return true when a snapshot is current.
  */
 bool rio_snap_fresh(const rio_snap_t *s, uint32_t now_ms);
 

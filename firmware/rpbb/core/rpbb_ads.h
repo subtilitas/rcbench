@@ -1,5 +1,5 @@
 /**
- * @file rpbb_ads.h
+ * @file
  * @brief Frame codec of the ADS131M08 precision ADC (analog-to-digital
  *        converter) on the rpbb board: command words, frame packing, the
  *        output CRC (cyclic redundancy check) and the channel data.

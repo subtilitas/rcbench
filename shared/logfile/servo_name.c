@@ -76,7 +76,7 @@ static char lower(char c)
  * @brief Whether @p name starts with @p want, any case.
  * @param name The text.
  * @param want The lower-case start.
- * @return true when it does.
+ * @return true when @p name starts with @p want, any case.
  */
 static bool starts(const char *name, const char *want)
 {

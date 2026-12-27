@@ -1,5 +1,5 @@
 /**
- * @file rpbb_limits.h
+ * @file
  * @brief Trip levels of the rpbb board's limit DAC (MCP4728): the
  *        inductor current trip ILIMk and the output voltage trip VLIMk of
  *        each converter, their codes, and the order in which VLIM follows

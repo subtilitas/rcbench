@@ -1,5 +1,5 @@
 /**
- * @file cst816.c
+ * @file
  * @brief The CST816S and CST816T touch controllers' point (cst816.h).
  *
  * SPDX-License-Identifier: MIT

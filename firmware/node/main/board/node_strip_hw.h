@@ -1,5 +1,5 @@
 /**
- * @file node_strip_hw.h
+ * @file
  * @brief The LED strip's hardware behind four calls: node_strip_rmt.c on
  *        the ES3C28P, a recording fake in the host suite.  Only
  *        node_strip.c includes this file and calls them: a frame reaches

@@ -1,5 +1,5 @@
 /**
- * @file test_nav_stop.c
+ * @file
  * @brief STOP and DISARM act on the press, and a press the router keeps ends
  * a latched drag, with the second contact on the glass and injected.
  *

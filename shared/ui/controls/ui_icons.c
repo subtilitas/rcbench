@@ -1,5 +1,5 @@
 /**
- * @file ui_icons.c
+ * @file
  * @brief The menu icons, drawn from primitives rather than stored as
  *        bitmaps.
  *

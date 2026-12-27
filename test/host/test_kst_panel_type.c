@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_type.c
+ * @file
  * @brief The programmer overlay's TYPE row and the supply cycle as the
  * overlay shows it: the type asked before a load, the lines under the
  * rows, the notes after a write and the page of LEAVE.
@@ -21,6 +21,7 @@
  */
 
 #include "kst_panel_screen_rig.h"
+#include "link_pages_kst.h"
 
 /** @brief CONNECT and the read, the type left unset. */
 static void read_untyped(void)

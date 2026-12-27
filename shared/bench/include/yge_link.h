@@ -31,7 +31,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_yge.h"
 #include "openyge.h"
 #include "page_req.h"
 

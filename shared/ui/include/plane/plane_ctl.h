@@ -96,7 +96,7 @@ bool plane_ctl_list_turns(void);
  *         page. @return How many. */
 uint16_t plane_ctl_list_odd(void);
 
-/** @brief The list's state. @return It. */
+/** @brief The list's state. @return A plane_list_state_t. */
 plane_list_state_t plane_ctl_list_state(void);
 
 /** @brief How the last list ended. @return A plane_st_t. */
@@ -112,14 +112,14 @@ const plane_entry_t *plane_ctl_planes(uint8_t *count);
 /** @brief Read the ids of `Servos` anew; the last ones are gone at once. */
 void plane_ctl_ask_servos(void);
 
-/** @brief Their state. @return It. */
+/** @brief Their state. @return A plane_list_state_t. */
 plane_list_state_t plane_ctl_servos_state(void);
 
 /**
  * @brief The ids of the last read, highest serial first.
  * @param count Receives how many are held; may be NULL.
  * @param total Receives how many the card has; may be NULL.
- * @return Them.
+ * @return The ids, @p count of them.
  */
 const char (*plane_ctl_servos(uint8_t *count, uint16_t *total))[SERVO_ID_SIZE];
 
@@ -133,7 +133,8 @@ const char (*plane_ctl_servos(uint8_t *count, uint16_t *total))[SERVO_ID_SIZE];
  */
 void plane_ctl_ask_new_id(const char *prefix, uint32_t serial);
 
-/** @brief Whether that is asked and not answered. @return true then. */
+/** @brief Whether that is asked and not answered.
+ *  @return true when that is asked and not answered. */
 bool plane_ctl_new_id_busy(void);
 
 /**
@@ -168,7 +169,7 @@ void plane_ctl_set_name(const char *name);
 const plane_t *plane_ctl_plane(void);
 
 /** @brief The plane held, for a setter of plane.h: call plane_ctl_edited()
- *         after one that changed it. @return It. */
+ *         after one that changed it. @return The plane, never NULL. */
 plane_t *plane_ctl_edit(void);
 
 /** @brief The plane held was changed: it is unsaved. */
@@ -177,10 +178,11 @@ void plane_ctl_edited(void);
 /** @brief Its name. @return "" for a new one without. */
 const char *plane_ctl_name(void);
 
-/** @brief Whether it is new: not saved once. @return true then. */
+/** @brief Whether it is new: not saved once. @return true when it is new. */
 bool plane_ctl_fresh(void);
 
-/** @brief Whether it holds changes the card does not. @return true then. */
+/** @brief Whether it holds changes the card does not.
+ *  @return true when it holds changes the card does not. */
 bool plane_ctl_dirty(void);
 
 /**
@@ -189,7 +191,8 @@ bool plane_ctl_dirty(void);
  */
 void plane_ctl_ask_save(bool force);
 
-/** @brief Whether a save is asked and not answered. @return true then. */
+/** @brief Whether a save is asked and not answered.
+ *  @return true when a save is asked and not answered. */
 bool plane_ctl_saving(void);
 
 /**
@@ -205,14 +208,15 @@ void plane_ctl_ask_rename(const char *to);
 void plane_ctl_ask_delete(void);
 
 /** @brief Whether a rename or a deletion is asked and not answered.
- *  @return true then. */
+ *  @return true when a rename or a deletion is asked and not answered. */
 bool plane_ctl_moving(void);
 
-/** @brief Whether a read of a plane is asked and not answered. @return true
- *         then. */
+/** @brief Whether a read of a plane is asked and not answered.
+ *  @return true when a read of a plane is asked and not answered. */
 bool plane_ctl_opening(void);
 
-/** @brief The plane held, by number: another one has another. @return It. */
+/** @brief The plane held, by number: another one has another.
+ *  @return The plane's number. */
 uint32_t plane_ctl_held(void);
 
 /**
@@ -227,7 +231,7 @@ void plane_ctl_drop(void);
 /* --------------------------------------------------------------- the batch */
 
 /** @brief The batch's rows, held beside the plane: read and written by the
- *         batch (plane_batch_run.c). @return Them. */
+ *         batch (plane_batch_run.c). @return The rows, never NULL. */
 plane_batch_data_t *plane_ctl_batch(void);
 
 /**
@@ -237,8 +241,8 @@ plane_batch_data_t *plane_ctl_batch(void);
  */
 void plane_ctl_ask_batch(unsigned number);
 
-/** @brief The rows of the batch plane_ctl_ask_look() read last. @return
- *         Them. */
+/** @brief The rows of the batch plane_ctl_ask_look() read last.
+ *  @return The rows, never NULL. */
 const plane_batch_data_t *plane_ctl_look(void);
 
 /**
@@ -258,7 +262,7 @@ void plane_ctl_ask_look(unsigned number);
 void plane_ctl_save_batch(bool fresh, bool force);
 
 /** @brief A count of what the screens show of the driver: a change repaints
- *         them. @return It. */
+ *         them. @return The count; a new value means a change. */
 uint32_t plane_ctl_revision(void);
 
 #ifdef __cplusplus

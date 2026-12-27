@@ -1,5 +1,5 @@
 /**
- * @file test_logs_strip.c
+ * @file
  * @brief The LOGS tile's strip: one tile, two screens.  Tabs change screen,
  *        the home tag of each goes to the menu, a level under the first takes
  *        no tab.  LOGS' WI-FI button: where it sits, what takes no press on

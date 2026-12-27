@@ -9,6 +9,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "out_pwm_map.h"
 #include "outputs_screen.h"
 #include "port_view.h"

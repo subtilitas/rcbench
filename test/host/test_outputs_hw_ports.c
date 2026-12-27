@@ -28,7 +28,8 @@
 
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_control.h"
+#include "link_pages_prog.h"
 #include "out_dshot.h"
 #include "out_ppm.h"
 #include "out_pwm.h"

@@ -1,5 +1,5 @@
 /**
- * @file test_srvn_test_tab.c
+ * @file
  * @brief SERVO NODE > TEST's tab (srvn_test_tab.c, srvn_test_draw.c)
  *        through the router, against srvn_test_sim.h's model of the node:
  *        START after its 2s hold, STOP TEST on the press with 2 and 3

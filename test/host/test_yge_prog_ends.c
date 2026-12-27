@@ -9,6 +9,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_yge.h"
 #include "yge_prog_rig.h"
 
 /* Every way the link ends a request has its own word, and ends the flow. */

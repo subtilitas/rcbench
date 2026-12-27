@@ -28,7 +28,7 @@ static void put16(uint8_t *b, uint16_t v)
  * @brief Read a 16-bit value, little-endian.
  *
  * @param b The source.
- * @return The value.
+ * @return 0 to 65535.
  */
 static uint16_t get16(const uint8_t *b)
 {
@@ -39,7 +39,7 @@ static uint16_t get16(const uint8_t *b)
  * @brief A 16-bit two's complement value as a signed one.
  *
  * @param u The bits.
- * @return The value.
+ * @return -32768 to 32767.
  */
 static int16_t as_i16(uint16_t u)
 {

@@ -13,7 +13,8 @@
 #include "greatest.h"
 
 #include "out_bind.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
 #include "outputs_pages.h"
 
 #define BOARD ((uint16_t)OUTBIND_BOARD_PICO_HEADER)

@@ -1,5 +1,5 @@
 /**
- * @file upd_wiz_view.h
+ * @file
  * @brief UPDATES' steps: the step list, the current step's card and its
  *        one control, SKIP THIS STEP, SHOW SKIPPED STEPS and CANCEL UPDATE.
  *        Private to upd_screen.c, upd_wiz_card.c and help_upd.c.
@@ -158,7 +158,7 @@ gfx_rect_t upd_wiz_skip_rect(void);
 /** @brief Whether the last card shows the button that opens WI-FI: no
  *         step is current, Wi-Fi was set up and no home network is kept.
  *  @param w the steps
- *  @return true then */
+ *  @return true when the last card shows the button that opens WI-FI */
 bool upd_wiz_net_shown(const upd_wiz_t *w);
 
 /**

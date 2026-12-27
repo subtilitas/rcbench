@@ -971,7 +971,7 @@ static bool plan_is_sound(const kst_plan_t *plan, kst_plan_t *built)
  * @brief True when @p plan shares a byte with the session's own plan.
  * @param s the session
  * @param plan the caller's plan
- * @return true when it does
+ * @return true when @p plan shares a byte with the session's own plan
  */
 static bool plan_is_own(const kst_session_t *s, const kst_plan_t *plan)
 {

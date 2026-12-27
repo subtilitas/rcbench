@@ -18,6 +18,11 @@
 #include "esc_port_rig.h"
 #include "link_dev.h"
 #include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_esc.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 
 #include "rio_esc_rig.h"
 #include "rio_prog.h"

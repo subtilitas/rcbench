@@ -1,5 +1,5 @@
 /**
- * @file test_about_screen.c
+ * @file
  * @brief ABOUT (about_screen.h): SETUP > PANEL's last row opens it, BACK
  *        and the home tag return to PANEL's list as it was left, the bar
  *        and a drag scroll the column to its last row, PAGE UP and PAGE

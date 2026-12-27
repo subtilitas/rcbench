@@ -91,7 +91,7 @@ static void fft(vibe_peak_t *pk)
  * @param v  The values.
  * @param n  How many, > 0.
  * @param k  0 to n - 1.
- * @return   The value.
+ * @return   The k-th smallest.
  */
 static uint64_t select_kth(uint64_t *v, uint32_t n, uint32_t k)
 {

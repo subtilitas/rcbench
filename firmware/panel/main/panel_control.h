@@ -1,5 +1,5 @@
 /**
- * @file panel_control.h
+ * @file
  * @brief panel_control.c: the control task and its pump, and the pump's flag
  *        of main.c.
  *

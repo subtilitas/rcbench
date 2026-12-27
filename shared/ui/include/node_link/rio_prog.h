@@ -57,6 +57,7 @@
 #include "hitec_rx_link.h"
 #include "kst_link.h"
 #include "kst_prog.h"
+#include "link_pages_prog.h"
 #include "rio.h"
 
 #ifdef __cplusplus
@@ -286,7 +287,7 @@ void rio_prog_pass(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in);
  * @param servo_held rio_prog_held() of this module, not the ESC half's.
  * @param local      A session of the model started on the bench's IOmcu and
  *                   holds its port.
- * @return true then.
+ * @return true when the KST and HITEC models' commands go to this module.
  */
 bool rio_prog_routes(uint8_t k, bool servo_held, bool local);
 

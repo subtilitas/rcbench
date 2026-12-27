@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "esc_port_rig.h"
+#include "link_pages_esc.h"
 
 static uint8_t g_page[EW_PAGE_MAX];
 

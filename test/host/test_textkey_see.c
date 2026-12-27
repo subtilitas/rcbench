@@ -1,5 +1,5 @@
 /**
- * @file test_textkey_see.c
+ * @file
  * @brief The text editor's see-through keyboard: SETUP > PANEL's Keyboard
  *        see-through, its three steps, its default, what a save and a
  *        restart keep and what a stored value off the list becomes; and

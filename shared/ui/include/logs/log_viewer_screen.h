@@ -1,5 +1,5 @@
 /**
- * @file log_viewer_screen.h
+ * @file
  * @brief Log viewer: browse the card, review the import, plot the file.
  *
  * The screen owns no filesystem.  It is handed an I/O (input/output) vtable

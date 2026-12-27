@@ -20,7 +20,8 @@
 
 #include "dshot.h"
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_sbus.h"
+#include "link_pages_servo.h"
 #include "out_render.h"
 #include "outputs.h"
 #include "sbus.h"

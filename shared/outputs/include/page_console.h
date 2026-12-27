@@ -1,5 +1,5 @@
 /**
- * @file page_console.h
+ * @file
  * @brief A bench console: link pages read and written from command lines,
  *        through the page handlers the link uses.
  *
@@ -83,7 +83,8 @@
 #include <stdint.h>
 
 #include "link_dev.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_hitec.h"
 
 #ifdef __cplusplus
 extern "C" {

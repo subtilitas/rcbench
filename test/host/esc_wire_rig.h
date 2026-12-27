@@ -11,6 +11,7 @@
 
 #include "esc_card.h"
 #include "esc_wire_panel.h"
+#include "link_pages_esc.h"
 #include "motor_screen.h"
 #include "settings.h"
 #include "supply_screen.h"

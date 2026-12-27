@@ -1,5 +1,5 @@
 /**
- * @file test_wa_cookie.c
+ * @file
  * @brief A wrong code in a cookie counts once (wa_code_check_cookie()): what a
  *        browser repeats without anyone typing leaves the radio on, and new
  *        values and the entry still reach WA_GUESS_MAX.

@@ -12,6 +12,9 @@
 #include <string.h>
 
 #include "kst_plan.h"
+#include "link_crc.h"
+#include "link_msg.h"
+#include "link_pages_prog.h"
 
 /** @brief The page carries the session's result as the core numbers it. */
 _Static_assert(KST_SES_OK == 0 && KST_SES_BUSY == 1, "kst_ses_t on the page");

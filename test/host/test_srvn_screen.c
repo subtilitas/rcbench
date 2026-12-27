@@ -1,5 +1,5 @@
 /**
- * @file test_srvn_screen.c
+ * @file
  * @brief SERVO NODE (srvn_screen.h) through the router: the hub's ninth
  *        tile opens it, grey without a node; the tabs; every ON a 2s hold
  *        that sends nothing on an early release or without its gate; every

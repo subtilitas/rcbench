@@ -18,6 +18,7 @@
 #include "rx_pass_rig.h"
 #include "crsf.h"
 #include "rx_port.h"
+#include "link_pages_rx.h"
 
 /* What a taker was called with. */
 typedef struct {

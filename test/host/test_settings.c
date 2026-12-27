@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "card_tree.h"
+#include "link_pages_control.h"
+#include "link_pages_tone.h"
 #include "settings_rig.h"
 
 /* ------------------------------------------------------------------ model */

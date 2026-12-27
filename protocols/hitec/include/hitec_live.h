@@ -378,7 +378,7 @@ uint16_t hitec_live_back(const hitec_live_judge_t *j);
  * @param e         The stored positions, left < mid < right.
  * @param side      hitec_find_side_t.
  * @param limit_ma  The session's current limit, mA.
- * @param now_ms    The clock.
+ * @param now_ms    The clock, ms.
  * @return false for NULL, positions that do not ascend or an unknown
  *         side.
  */

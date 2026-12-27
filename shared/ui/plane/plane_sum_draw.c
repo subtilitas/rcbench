@@ -18,7 +18,7 @@
 
 /** @brief The figures' text, "20.3°" or "350mA".
  *  @param run The batch's plane_run_t.  @param f The figure.  @param v It.
- *  @param buf Room.  @param n Its bytes.  @return It. */
+ *  @param buf Room.  @param n Its bytes.  @return @p buf. */
 static const char *fig_text(uint8_t run, unsigned f, int v, char *buf,
                             size_t n)
 {
@@ -59,7 +59,7 @@ static const char *side_word(const plane_sum_side_t *e, gfx_color_t *ink)
 }
 
 /** @brief Whether a side's figures are of now: else they are drawn grey.
- *  @param e The side.  @return Whether it is so. */
+ *  @param e The side.  @return True when a side's figures are of now. */
 static bool stands(const plane_sum_side_t *e)
 {
     return e->mark == (uint8_t)PLANE_MARK_NONE
@@ -166,7 +166,8 @@ static void draw_head(gfx_canvas_t *c, const plane_sum_t *s)
 /* ------------------------------------------------------------- the rows */
 
 /** @brief A figure's name.  @param run The batch's plane_run_t.
- *  @param f The figure.  @param side On a rudder.  @return It. */
+ *  @param f The figure.  @param side On a rudder.
+ *  @return The name, static text. */
 static const char *fig_name(uint8_t run, unsigned f, bool side)
 {
     static const ui_text_id_t k_test[] = { TX_PS_TIME, TX_PS_HOLD,
