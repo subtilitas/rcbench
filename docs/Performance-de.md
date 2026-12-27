@@ -102,7 +102,7 @@ wifi-idle                        0       0 KiB
 imu                              3       0 KiB
 imu-hold                       183      23 KiB
 balance-node                   683      85 KiB
-node-graph                  42,751    5344 KiB
+node-graph                  42,788    5348 KiB
 clear                       19,207    2401 KiB
 vlines                      10,201    1275 KiB
 hlines                         180      22 KiB
