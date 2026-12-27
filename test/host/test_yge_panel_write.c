@@ -44,7 +44,7 @@ static void write_held(float total_s)
 /* The bench run until no flow is out. */
 static void settle(void)
 {
-    for (int i = 0; i < 8000 && yge_prog_busy(yge_panel_model()); ++i) {
+    for (int i = 0; i < 8000 && prog_slot_busy(&yge_panel_model()->s); ++i) {
         bench_run(5u);
     }
     bench_run(300u);
@@ -152,7 +152,7 @@ TEST_CASE(a_read_only_table_has_no_write_and_no_live_row)
     /* A tap on a row opens nothing. */
     yg_tap(yge_panel_value_rect(0));
     CHECK(!yge_panel_keypad()->open);
-    CHECK_EQ(ygp_s.ch_what, YGP_CH_NONE);
+    CHECK_EQ(ygp_s.t.ch_what, EF_CH_NONE);
 }
 
 TEST_CASE(leave_with_no_edits_is_a_tap_and_with_edits_a_page_held_2s)
@@ -161,34 +161,34 @@ TEST_CASE(leave_with_no_edits_is_a_tap_and_with_edits_a_page_held_2s)
     connected();
     bec_to("8");
     yg_tap(yge_panel_action_rect(3));
-    CHECK_EQ(yge_panel_page(), YGP_PAGE_LEAVE);
+    CHECK_EQ(yge_panel_page(), EF_PAGE_LEAVE);
     CHECK_STR_EQ(yge_panel_page_line(0), "1 edits are not written and are lost:");
     CHECK_STR_EQ(yge_panel_page_line(1), "BEC VOLTAGE: 7.4V -> 8.0V");
     /* BACK keeps the edits. */
     yg_tap(yge_panel_cancel_rect());
-    CHECK_EQ(yge_panel_page(), YGP_PAGE_NONE);
+    CHECK_EQ(yge_panel_page(), EF_PAGE_NONE);
     CHECK_EQ(yge_panel_changed(), 1);
     /* BACK at the top asks the same; 1999ms leaves nothing. */
     /* The top right corner, across from BACK, asks nothing. */
     gfx_rect_t far = yge_panel_back_rect();
     far.x = (int16_t)(k_yg_area.x + k_yg_area.w - 8 - far.w);
     yg_tap(far);
-    CHECK_EQ(yge_panel_page(), YGP_PAGE_NONE);
+    CHECK_EQ(yge_panel_page(), EF_PAGE_NONE);
     yg_tap(yge_panel_back_rect());
-    CHECK_EQ(yge_panel_page(), YGP_PAGE_LEAVE);
+    CHECK_EQ(yge_panel_page(), EF_PAGE_LEAVE);
     write_held(1.999f);
     settle();
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_SESSION);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_SESSION);
     write_held(2.0f);
     settle();
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_CONNECT);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_CONNECT);
     CHECK(!yge_panel_holds_port());
     CHECK(!g.v.asked_on);
     /* Again, with no edits: LEAVE is a tap. */
     connected();
     yg_tap(yge_panel_action_rect(3));
     settle();
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_CONNECT);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_CONNECT);
     CHECK_STR_EQ(yge_panel_message(),
                  "YGE session closed. The pin is back on its port.");
 }
@@ -201,7 +201,7 @@ TEST_CASE(read_again_over_edits_asks_first)
     const int before = g_commands;
 
     yg_tap(yge_panel_action_rect(0));
-    CHECK_EQ(yge_panel_page(), YGP_PAGE_READ);
+    CHECK_EQ(yge_panel_page(), EF_PAGE_READ);
     yg_tap(yge_panel_cancel_rect());
     CHECK_EQ(g_commands, before);
     CHECK_EQ(yge_panel_changed(), 1);
@@ -235,7 +235,7 @@ TEST_CASE(a_file_loads_into_the_draft)
     g_texts[0][n] = '\0';
     g_card_files = 1;
     yg_tap(yge_panel_action_rect(1));
-    CHECK_EQ(ygp_s.ch_what, YGP_CH_FILES);
+    CHECK_EQ(ygp_s.t.ch_what, EF_CH_FILES);
     CHECK_STR_EQ(yge_panel_choice_label(0), "YGE001-5712");
     yg_tap(yge_panel_choice_rect(0));
     bench_run(10u);
@@ -265,7 +265,7 @@ TEST_CASE(a_file_loads_into_the_draft)
     g_card_files = 0;
     yg_tap(yge_panel_action_rect(1));
     bench_run(10u);
-    CHECK_EQ(ygp_s.ch_what, YGP_CH_NONE);
+    CHECK_EQ(ygp_s.t.ch_what, EF_CH_NONE);
     CHECK_STR_EQ(yge_panel_message(), "No YGE files in BENCH/YGE/CONF.");
 }
 

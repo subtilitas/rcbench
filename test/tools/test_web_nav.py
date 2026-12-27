@@ -13,9 +13,9 @@ import web_nav
 
 def copy_pages(root: pathlib.Path) -> None:
     """Copy the files web_nav.py writes into below @p root."""
-    names = [web_nav.HELP_CSS]
+    names = [web_nav.HELP_CSS, web_nav.NAV_CSS]
     for tool in web_nav.TOOLS:
-        names += [f"{tool}/index.html", f"{tool}/src/style.css"]
+        names += [f"{tool}/index.html"]
     for name in names:
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(web_nav.REPO / name, root / name)
@@ -24,6 +24,16 @@ def copy_pages(root: pathlib.Path) -> None:
 def test_the_committed_pages_hold_the_list():
     """The committed pages hold the list."""
     assert web_nav.main(["--check"]) == 0
+
+
+def test_every_tool_takes_the_rules_from_the_shared_sheet():
+    """Each tool imports the shared shell, which holds the navigation rules."""
+    for tool in web_nav.TOOLS:
+        sheet = (web_nav.REPO / tool / "src" / "style.css").read_text("utf-8")
+        assert "@import '../../web/shared/shell.css';" in sheet
+        assert "web_nav.py" not in sheet
+    shell = (web_nav.REPO / "web" / "shared" / "shell.css").read_text("utf-8")
+    assert "@import './nav.css';" in shell
 
 
 def test_a_changed_block_fails_and_is_written_again(tmp_path, capsys):

@@ -4,6 +4,7 @@
 import { WORDS } from '../gen/plane_words.ts';
 import type { Words } from '../gen/plane_tables.ts';
 import type { Lang } from '../i18n.ts';
+import { fill } from '../../../web/shared/lang.ts';
 
 const P = {
   toPlane: ['BACK TO THE BATCH', 'ZURÜCK ZUR SERIE'],
@@ -77,7 +78,7 @@ const at = (lang: Lang): 0 | 1 => (lang === 'de' ? 1 : 0);
 
 /** A sentence of the page with its {placeholders} filled. */
 export const p = (lang: Lang, key: PlaneKey, vars: Record<string, string | number> = {}): string =>
-  P[key][at(lang)].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`));
+  fill(P[key][at(lang)], vars);
 
 /** A word of the panel; its %s, %u, %03u and %.1f take the arguments in their order. */
 export function w(lang: Lang, key: WordKey, ...args: (string | number)[]): string {

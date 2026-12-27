@@ -584,7 +584,7 @@ TEST_CASE(the_wire_sessions_hold_and_press_reach_both_framebuffers)
     /* An IOmcu whose page is read: CONNECT takes its hold. */
     esc_prog_feed_t link;
     memset(&link, 0, sizeof(link));
-    link.rd.phase = ESC_LINK_READY;
+    link.rd.phase = PAGE_REQ_READY;
     link.rd.known = true;
     esc_wire_panel_feed(&link);
     gfx_canvas_t *const canv[2] = { &cv, &second };

@@ -75,8 +75,8 @@ void ygp_tabs_follow(void)
         return;
     }
     ygp_s.tabs_set = true;
-    ui_tabs_init_text(&ygp_s.tabs, k_ids, YGP_TABS, ygp_tabs_rect());
-    ++ygp_s.rev;
+    ui_tabs_init_text(&ygp_s.t.tabs, k_ids, YGP_TABS, ef_tabs_rect(&ygp_s.t));
+    ++ygp_s.t.rev;
 }
 
 bool ygp_row(int tab, int i, ygp_row_t *out)
@@ -243,7 +243,7 @@ void ygp_draft_follow(void)
     memcpy(ygp_s.draft, im->value, sizeof(ygp_s.draft));
     ygp_s.draft_reads = im->reads;
     ygp_s.draft_crc = im->read_crc;
-    ++ygp_s.rev;
+    ++ygp_s.t.rev;
 }
 
 /** @brief The walk over every row of every field tab. */
@@ -320,13 +320,15 @@ static void page_visit(const ygp_row_t *r, void *ctx)
 {
     char from[32];
     char to[32];
-    char line[YGP_LINE];
+    char line[EF_LINE];
 
     (void)ctx;
     ygp_value_text(r, ygp_s.prog.f.image.value[r->index], from, sizeof(from));
     ygp_value_text(r, ygp_s.draft[r->index], to, sizeof(to));
     snprintf(line, sizeof(line), "%s: %s -> %s", ygp_row_name(r), from, to);
-    ygp_page_add(line);
+    if (ygp_s.t.page_lines < YGP_PAGE_LINES) {
+        ef_page_add(&ygp_s.t, line);
+    }
 }
 
 void ygp_page_changes(void)
@@ -335,25 +337,6 @@ void ygp_page_changes(void)
 }
 
 /* ------------------------------------------------------------- the editors */
-
-void ygp_editors_close(void)
-{
-    ui_keypad_close(&ygp_s.kp);
-    ygp_s.kp_what = YGP_KP_NONE;
-    ygp_s.ch_what = YGP_CH_NONE;
-    ygp_s.ch_count = 0;
-    ++ygp_s.rev;
-}
-
-void ygp_choice_add(const char *label, int value)
-{
-    if (ygp_s.ch_count < YGP_CHOICE_MAX) {
-        ygp_s.ch_values[ygp_s.ch_count] = value;
-        snprintf(ygp_s.ch_labels[ygp_s.ch_count], sizeof(ygp_s.ch_labels[0]),
-                 "%s", label);
-        ++ygp_s.ch_count;
-    }
-}
 
 /**
  * @brief Whether the draft may take @p v at the row's index: in the field's
@@ -381,28 +364,28 @@ static void keypad_for_row(const oy_field_t *f)
                         && (ygp_s.draft[OY_I_FLAGS] & OY_FLAG_BEC12V) != 0u;
     const uint16_t hi = flag12 ? f->hi_flag : f->hi;
 
-    ygp_s.kp_what = YGP_KP_ROW;
+    ygp_s.t.kp_what = EF_KP_ROW;
     snprintf(s_unit, sizeof(s_unit), "%s", unit_shown(f->unit));
-    ui_keypad_open(&ygp_s.kp, ygp_editor_area(), f->key, s_unit,
+    ui_keypad_open(&ygp_s.t.kp, ef_editor_area(&ygp_s.t), f->key, s_unit,
                    (float)ygp_s.draft[ygp_s.edit.index] / t, (float)f->lo / t,
                    (float)hi / t, (int)f->decimals);
 }
 
 void ygp_edit_open(const ygp_row_t *r)
 {
-    ygp_editors_close();
+    ef_editors_close(&ygp_s.t);
     ygp_s.edit = *r;
     if (r->bit != 0u) {
         const uint16_t now = ygp_s.draft[r->index];
 
-        ygp_s.ch_what = YGP_CH_FIELD;
+        ygp_s.t.ch_what = EF_CH_FIELD;
         for (unsigned on = 0u; on < 2u; ++on) {
             const uint16_t v = on != 0u ? (uint16_t)(now | r->bit)
                                         : (uint16_t)(now & (uint16_t)~r->bit);
             char text[32];
 
             ygp_value_text(r, v, text, sizeof(text));
-            ygp_choice_add(text, (int)v);
+            ef_choice_add(&ygp_s.t, text, (int)v);
         }
         return;
     }
@@ -412,10 +395,10 @@ void ygp_edit_open(const ygp_row_t *r)
         return;
     }
     if (f->kind == (uint8_t)OY_KIND_CHOICE) {
-        ygp_s.ch_what = YGP_CH_FIELD;
+        ygp_s.t.ch_what = EF_CH_FIELD;
         for (unsigned v = 0u; v < f->n_names; ++v) {
             if (f->names[v] != NULL && value_takes(r->index, (uint16_t)v)) {
-                ygp_choice_add(f->names[v], (int)v);
+                ef_choice_add(&ygp_s.t, f->names[v], (int)v);
             }
         }
         return;
@@ -425,15 +408,15 @@ void ygp_edit_open(const ygp_row_t *r)
 
 void ygp_choice_done(int i)
 {
-    if (i < 0 || i >= ygp_s.ch_count) {
+    if (i < 0 || i >= ygp_s.t.ch_count) {
         return;
     }
-    const int v = ygp_s.ch_values[i];
-    const int what = ygp_s.ch_what;
+    const int v = ygp_s.t.ch_values[i];
+    const int what = ygp_s.t.ch_what;
 
-    ygp_editors_close();
+    ef_editors_close(&ygp_s.t);
     switch (what) {
-    case YGP_CH_PORT:
+    case EF_CH_TARGET:
         if (v > ESC_WIRE_NODE_CHOICE) {
             esc_wire_node_pick(true, (unsigned)(v - ESC_WIRE_NODE_CHOICE));
         } else {
@@ -441,14 +424,14 @@ void ygp_choice_done(int i)
             esc_wire_node_pick(true, 0u);
         }
         break;
-    case YGP_CH_POWER:
-        ygp_s.power = (uint8_t)v;
+    case EF_CH_POWER:
+        ygp_s.t.power = (uint8_t)v;
         break;
-    case YGP_CH_FIELD:
+    case EF_CH_FIELD:
         ygp_s.draft[ygp_s.edit.index] = (uint16_t)v;
-        ygp_s.note[0] = '\0';
+        ygp_s.t.note[0] = '\0';
         break;
-    case YGP_CH_FILES:
+    case EF_CH_FILES:
         ygp_file_chosen(v);
         break;
     default:
@@ -466,41 +449,41 @@ static void keypad_row(float v)
     const oy_field_t *f = oy_map_field(ygp_s.edit.index);
 
     if (f == NULL) {
-        ygp_editors_close();
+        ef_editors_close(&ygp_s.t);
         return;
     }
     const long raw = lroundf(v * (float)tens(f->decimals));
 
     if (raw < 0 || raw > 0xFFFF || !value_takes(ygp_s.edit.index, (uint16_t)raw)) {
-        ui_keypad_refuse(&ygp_s.kp);
+        ui_keypad_refuse(&ygp_s.t.kp);
         return;
     }
     ygp_s.draft[ygp_s.edit.index] = (uint16_t)raw;
-    ygp_s.note[0] = '\0';
-    ygp_editors_close();
+    ygp_s.t.note[0] = '\0';
+    ef_editors_close(&ygp_s.t);
 }
 
 void ygp_keypad_done(float v)
 {
-    switch (ygp_s.kp_what) {
-    case YGP_KP_VOLT:
-        ygp_s.mv = (uint16_t)lroundf(v * 1000.0f);
-        ygp_s.supply_typed = true;
+    switch (ygp_s.t.kp_what) {
+    case EF_KP_VOLT:
+        ygp_s.t.mv = (uint16_t)lroundf(v * 1000.0f);
+        ygp_s.t.supply_typed = true;
         break;
-    case YGP_KP_AMP:
-        ygp_s.ma = (uint16_t)lroundf(v * 1000.0f);
-        ygp_s.supply_typed = true;
+    case EF_KP_AMP:
+        ygp_s.t.ma = (uint16_t)lroundf(v * 1000.0f);
+        ygp_s.t.supply_typed = true;
         break;
-    case YGP_KP_BOOT:
+    case EF_KP_BOOT:
         ygp_s.boot_ms = (uint16_t)lroundf(v * 1000.0f);
         break;
-    case YGP_KP_ROW:
+    case EF_KP_ROW:
         keypad_row(v);
         return;
     default:
         break;
     }
-    ygp_editors_close();
+    ef_editors_close(&ygp_s.t);
 }
 
 /**
@@ -525,70 +508,52 @@ static float lo_of(float a, float b)
     return a < b ? a : b;
 }
 
-/**
- * @brief The PORT row's servo node ports, after the local ports
- *        (esc_wire_node.h).
- */
-static void ygp_node_choices(void)
-{
-    const uint16_t pins = esc_wire_node_offered(true);
-
-    for (unsigned k = 1u; k <= 9u; ++k) {
-        if ((pins & (1u << (k - 1u))) != 0u) {
-            char name[32] = "";
-
-            ygp_choice_add(esc_wire_node_name(k, name, sizeof(name)),
-                           ESC_WIRE_NODE_CHOICE + (int)k);
-        }
-    }
-}
-
 void ygp_connect_row(int row)
 {
-    const gfx_rect_t area = ygp_editor_area();
+    const gfx_rect_t area = ef_editor_area(&ygp_s.t);
     const supply_caps_t lim = esc_wire_node_caps(true);
     const port_view_t *pv = port_view_get();
 
-    ygp_editors_close();
+    ef_editors_close(&ygp_s.t);
     switch (row) {
     case YGP_C_PORT: {
         const unsigned n = pv->count != PORT_VIEW_UNKNOWN && pv->count != 0u
                                    && pv->count < YGE_PANEL_PORTS
                                ? pv->count : YGE_PANEL_PORTS;
 
-        ygp_s.ch_what = YGP_CH_PORT;
-        (void)port_name_moved(&ygp_s.port_names);
+        ygp_s.t.ch_what = EF_CH_TARGET;
+        (void)port_name_moved(&ygp_s.t.port_names);
         for (unsigned p = 0u; p < n; ++p) {
             char line[32];
 
             port_name_listed(p + 1u, line, sizeof(line));
-            ygp_choice_add(line, (int)p);
+            ef_choice_add(&ygp_s.t, line, (int)p);
         }
-        ygp_node_choices();
+        ef_node_choices(&ygp_s.t);
         break;
     }
     case YGP_C_POWER:
-        ygp_s.ch_what = YGP_CH_POWER;
-        ygp_choice_add(TR(EW_POWER_SWITCHED), LINK_YGE_SWITCHED);
-        ygp_choice_add(TR(EW_POWER_HAND), LINK_YGE_BY_HAND);
+        ygp_s.t.ch_what = EF_CH_POWER;
+        ef_choice_add(&ygp_s.t, TR(EW_POWER_SWITCHED), LINK_YGE_SWITCHED);
+        ef_choice_add(&ygp_s.t, TR(EW_POWER_HAND), LINK_YGE_BY_HAND);
         break;
     case YGP_C_VOLT:
-        ygp_s.kp_what = YGP_KP_VOLT;
-        ui_keypad_open(&ygp_s.kp, area, TR(EW_ROW_VOLT), "V",
-                       (float)ygp_s.mv / 1000.0f,
+        ygp_s.t.kp_what = EF_KP_VOLT;
+        ui_keypad_open(&ygp_s.t.kp, area, TR(EW_ROW_VOLT), "V",
+                       (float)ygp_s.t.mv / 1000.0f,
                        hi_of(lim.v_min, (float)LINK_YGE_SUPPLY_MIN_MV / 1000.0f),
-                       lo_of(lim.v_max, (float)YGE_PROG_MAX_MV / 1000.0f), 2);
+                       lo_of(lim.v_max, (float)PROG_SUPPLY_MAX_MV / 1000.0f), 2);
         break;
     case YGP_C_AMP:
-        ygp_s.kp_what = YGP_KP_AMP;
-        ui_keypad_open(&ygp_s.kp, area, TR(EW_ROW_AMP), "A",
-                       (float)ygp_s.ma / 1000.0f,
-                       hi_of(lim.i_min, (float)YGE_PROG_MIN_MA / 1000.0f),
-                       lo_of(lim.i_max, (float)YGE_PROG_MAX_MA / 1000.0f), 2);
+        ygp_s.t.kp_what = EF_KP_AMP;
+        ui_keypad_open(&ygp_s.t.kp, area, TR(EW_ROW_AMP), "A",
+                       (float)ygp_s.t.ma / 1000.0f,
+                       hi_of(lim.i_min, (float)PROG_SUPPLY_MIN_MA / 1000.0f),
+                       lo_of(lim.i_max, (float)PROG_SUPPLY_MAX_MA / 1000.0f), 2);
         break;
     case YGP_C_BOOT:
-        ygp_s.kp_what = YGP_KP_BOOT;
-        ui_keypad_open(&ygp_s.kp, area, TR(YG_ROW_BOOT), "s",
+        ygp_s.t.kp_what = EF_KP_BOOT;
+        ui_keypad_open(&ygp_s.t.kp, area, TR(YG_ROW_BOOT), "s",
                        (float)ygp_s.boot_ms / 1000.0f,
                        (float)OY_BOOT_MS_MIN / 1000.0f,
                        (float)OY_BOOT_MS_MAX / 1000.0f, 1);
@@ -600,50 +565,20 @@ void ygp_connect_row(int row)
 
 void ygp_connect_text(int row, char *out, size_t size)
 {
-    yge_prog_connect_t v;
-
-    ygp_connect_values(&v);
-    const bool hand = v.power.power == (uint8_t)LINK_YGE_BY_HAND;
-
     switch (row) {
     case YGP_C_PORT:
         (void)yge_panel_target_text(out, size);
         break;
     case YGP_C_POWER:
-        snprintf(out, size, "%s", hand ? TR(EW_POWER_HAND) : TR(EW_POWER_SWITCHED));
+        ef_supply_text(&ygp_s.t, EF_KP_NONE, out, size);
         break;
     case YGP_C_VOLT:
     case YGP_C_AMP:
-        if (hand) {
-            snprintf(out, size, "%s", TR(EW_POWER_NONE));
-        } else {
-            const unsigned m = row == YGP_C_VOLT ? v.power.mv : v.power.ma;
-
-            snprintf(out, size, row == YGP_C_VOLT ? "%u.%02uV" : "%u.%02uA",
-                     m / 1000u, m % 1000u / 10u);
-        }
+        ef_supply_text(&ygp_s.t, row == YGP_C_VOLT ? EF_KP_VOLT : EF_KP_AMP, out, size);
         break;
     default:
-        snprintf(out, size, "%u.%us", (unsigned)v.power.boot_ms / 1000u,
-                 (unsigned)v.power.boot_ms % 1000u / 100u);
+        snprintf(out, size, "%u.%us", (unsigned)ygp_s.boot_ms / 1000u,
+                 (unsigned)ygp_s.boot_ms % 1000u / 100u);
         break;
-    }
-}
-
-/* ------------------------------------------------------------ the hold pages */
-
-void ygp_page_open(int kind)
-{
-    ygp_editors_close();
-    ygp_s.page = kind;
-    ygp_s.page_lines = 0;
-    ygp_s.note[0] = '\0';
-}
-
-void ygp_page_add(const char *s)
-{
-    if (ygp_s.page_lines < YGP_PAGE_LINES) {
-        snprintf(ygp_s.lines[ygp_s.page_lines], sizeof(ygp_s.lines[0]), "%s", s);
-        ++ygp_s.page_lines;
     }
 }

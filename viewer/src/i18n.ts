@@ -5,8 +5,9 @@
 import { PAGE_TEXT } from './gen/page_words.ts';
 import { GRAPH_TEXT, KIND_TEXT } from './gen/tables.ts';
 import { shown } from './reader/bytes.ts';
+import { type Lang, fill, pick } from '../../web/shared/lang.ts';
 
-export type Lang = 'en' | 'de';
+export { type Lang, browserLang } from '../../web/shared/lang.ts';
 
 const S = {
   ...PAGE_TEXT,
@@ -127,8 +128,7 @@ export const strings = (key: Key): readonly [string, string] => S[key];
 
 /** A string with its {placeholders} filled. */
 export function t(lang: Lang, key: Key, vars: Record<string, string | number> = {}): string {
-  const s = S[key][lang === 'de' ? 1 : 0];
-  return s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`));
+  return fill(pick(S[key], lang), vars);
 }
 
 /** The kind of a run in words, from its preset. */
@@ -140,6 +140,3 @@ export function kindText(lang: Lang, preset: string): string {
 
 /** A marker's word or a RUDDER AUTO tab's name, the panel's own text. */
 export const graphText = (lang: Lang, key: string): string => shown(GRAPH_TEXT[key]?.[lang === 'de' ? 1 : 0] ?? key);
-
-/** The page's start language: German for a German browser, else English. */
-export const browserLang = (langs: readonly string[]): Lang => (langs[0]?.toLowerCase().startsWith('de') ? 'de' : 'en');

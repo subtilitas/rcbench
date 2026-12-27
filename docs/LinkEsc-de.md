@@ -126,7 +126,9 @@ das Panel, das den Prüfstand ebenfalls auf SAFE setzt.
 ## Die Hälfte des Panels
 
 `shared/bench/esc_link.c` sendet Anfragen und verfolgt ihren Ablauf
-auf jedem Panel. [ESC-Signalleitung](EscWire-de.md) beschreibt die
+auf jedem Panel. Die Anfrage, ABORT, das Holen der Blöcke und die
+Fehlerzählung liegen in `shared/bench/page_req.c`, der eine Befehl der
+Sitzung in `shared/bench/prog_slot.c`; YGE_PROG nutzt beide ebenso. [ESC-Signalleitung](EscWire-de.md) beschreibt die
 Programmierseite; der unten beschriebene Alarm kann auf jeder Seite
 erscheinen.
 
@@ -139,7 +141,7 @@ erscheinen.
 | `FAULT` steigt, oder der Zustand erreicht `NOT_BACK` | ein Fehler: alle Ausgänge aus (`prog_faults_follow()`). Ein `FAULT`, der beim ersten Lesen nach Link-Aufbau schon steht, zählt nicht. |
 | Der Zustand erreicht `NOT_BACK` | ein Alarm, der Slot oder Port nennt |
 | Ein Pin gehalten, von wem auch immer | ARM auf MOTOR und SERVO, die TARGET-Zeile des Motors, ESC STICK, der Limit-Lauf und der Screenshot warten; ein angefragtes, abgelehntes ARM entfällt auf MOTOR und SERVO |
-| Ein Stopp gesetzt | kein Befehl außer CLOSE, LEAVE und ABORT geht (`esc_prog_cmd_allowed()`) |
+| Ein Stopp gesetzt | kein Befehl außer CLOSE, LEAVE und ABORT geht (`prog_cmd_allowed()`) |
 | 10 Lesezugriffe der Page in Folge fehlgeschlagen, in einer Anfrage | die Anfrage endet. Mit einem Halten im letzten Lesen: ein Fehler, und `STOP` |
 | Eine Lesekopie mit neuem `READS` oder `READ_CRC` | in Blöcken geholt und gegen `READ_CRC` geprüft, 3 Versuche |
 

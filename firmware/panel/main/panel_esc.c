@@ -8,7 +8,7 @@
  * through s_esc_q and reads what became of them in the snapshot.
  *
  * esc_link_service() runs every pass of the control task, 5ms, with at most
- * ESC_LINK_PASS_MAX exchanges.  esc_commands(), esc_pass() and esc_publish() are
+ * PAGE_REQ_PASS_MAX exchanges.  esc_commands(), esc_pass() and esc_publish() are
  * kept out of line: their locals stay out of control_task()'s frame.
  *
  * SPDX-License-Identifier: MIT
@@ -52,79 +52,49 @@ QueueHandle_t s_esc_q;
 /* What became of the commands and the requests.  Control task only. */
 /** @brief The id of the last command carried out; 0 none. */
 static uint32_t           s_esc_answer_id;
-/** @brief What the link module said to it: esc_link_start_t. */
+/** @brief What the link module said to it: page_req_start_t. */
 static uint8_t            s_esc_answer;
 /** @brief Counts the outcomes handed out. */
 static uint32_t           s_esc_outcomes;
 /** @brief The last outcome handed out. */
-static esc_link_outcome_t s_esc_outcome;
+static page_req_outcome_t s_esc_outcome;
 
 /**
  * @brief Carry out one command.  No pin is taken on an armed bench: an OPEN is
  *        answered BUSY and nothing is sent.  While an update runs (the C6
  *        radio's, the IOmcu's or a wireless device's) an OPEN and an ENTER,
  *        which powers the ESC, are answered BUSY.  With a stop latched only
- *        what gives the pin back or cuts goes (esc_prog_cmd_allowed()).
+ *        what gives the pin back or cuts goes (prog_cmd_allowed()).
  * @param c The command.
  */
 static void esc_command(const esc_prog_cmd_t *c)
 {
-    esc_link_start_t a = ESC_LINK_START_ARG;
+    page_req_start_t a = PAGE_REQ_START_BUSY;   /* an OPEN on an armed bench */
 
-    if (esc_prog_cmd_late(c, atomic_load(&s_errors_found),
-                          prog_offs_asked())) {
-        s_esc_answer = (uint8_t)ESC_LINK_START_ERROR;
-        s_esc_answer_id = c->id;
+    if (prog_cmd_late(&c->h, atomic_load(&s_errors_found), prog_offs_asked())) {
+        s_esc_answer = (uint8_t)PAGE_REQ_START_ERROR;
+        s_esc_answer_id = c->h.id;
         return;
     }
-    if (!esc_prog_cmd_allowed(c->kind, arming_stopped(&s_arm))) {
-        s_esc_answer = (uint8_t)ESC_LINK_START_BUSY;
-        s_esc_answer_id = c->id;
+    if (!prog_cmd_allowed(c->h.kind, arming_stopped(&s_arm))) {
+        s_esc_answer = (uint8_t)PAGE_REQ_START_BUSY;
+        s_esc_answer_id = c->h.id;
         return;
     }
-    if ((c->kind == ESC_PROG_CMD_OPEN || c->kind == ESC_PROG_CMD_ENTER)
+    if ((c->h.kind == PROG_CMD_OPEN || c->h.kind == PROG_CMD_ENTER)
         && prog_start_refused_upd()) {
-        s_esc_answer = (uint8_t)ESC_LINK_START_BUSY;
-        s_esc_answer_id = c->id;
+        s_esc_answer = (uint8_t)PAGE_REQ_START_BUSY;
+        s_esc_answer_id = c->h.id;
         return;
     }
-    switch (c->kind) {
-    case ESC_PROG_CMD_OPEN:
-        a = outputs_armed(&s_out) ? ESC_LINK_START_BUSY
-                                  : esc_link_open(&s_esc_link, c->target, c->id);
-        break;
-    case ESC_PROG_CMD_ENTER:
-        a = esc_link_enter(&s_esc_link, &c->power, c->id);
-        break;
-    case ESC_PROG_CMD_POWERED:
-        a = esc_link_powered(&s_esc_link, c->id);
-        break;
-    case ESC_PROG_CMD_READ:
-        a = esc_link_read(&s_esc_link, c->id);
-        break;
-    case ESC_PROG_CMD_WRITE:
-        a = esc_link_write(&s_esc_link, c->draft, c->len, c->reads, c->read_crc,
-                           c->id);
-        break;
-    case ESC_PROG_CMD_RESTORE:
-        a = esc_link_restore(&s_esc_link, c->draft, c->len, c->identity, c->reads,
-                             c->read_crc, c->id);
-        break;
-    case ESC_PROG_CMD_LEAVE:
-        a = esc_link_leave(&s_esc_link, c->id);
-        break;
-    case ESC_PROG_CMD_CLEAR:
-        a = esc_link_clear(&s_esc_link, c->id);
-        break;
-    case ESC_PROG_CMD_CLOSE:
-        a = esc_link_close(&s_esc_link, c->id);
-        break;
-    default:
-        esc_link_abort(&s_esc_link);
+    if (c->h.kind != PROG_CMD_OPEN || !outputs_armed(&s_out)) {
+        a = esc_prog_cmd_send(c, &s_esc_link);
+    }
+    if (c->h.kind == PROG_CMD_ABORT) {
         return;
     }
     s_esc_answer = (uint8_t)a;
-    s_esc_answer_id = c->id;
+    s_esc_answer_id = c->h.id;
 }
 
 /**
@@ -153,7 +123,7 @@ static void esc_not_back_alert(void)
 {
     uint16_t target = 0u;
 
-    if (esc_link_not_back(&s_esc_link, &target)) {
+    if (page_req_not_back(&s_esc_link.req, &target)) {
         char line[UI_ALERT_MAX];
         const unsigned number = (target & 0xFFu) + 1u;
 
@@ -192,36 +162,36 @@ static uint32_t s_moved_id;
  */
 static bool esc_node_command(const esc_prog_cmd_t *c)
 {
-    const bool open = c->kind == ESC_PROG_CMD_OPEN;
+    const bool open = c->h.kind == PROG_CMD_OPEN;
     const bool node = open ? (c->target & ESC_PROG_TARGET_NODE) != 0u
                            : panel_rio_prog_esc_routes(false, esc_taken());
     if (open && (node ? (uint8_t)(c->target & 0xFFu) : 0u)
                     != panel_rio_prog_esc_k(false)
-        && !esc_prog_cmd_late(c, atomic_load(&s_errors_found),
-                              prog_offs_asked())) {
+        && !prog_cmd_late(&c->h, atomic_load(&s_errors_found),
+                          prog_offs_asked())) {
         /* Pressed for another port than the page's pick is now; an error or
          * an OFF since the press is named first. */
-        s_moved_id = c->id;
+        s_moved_id = c->h.id;
         return true;
     }
     if (!node) {
         return false;
     }
     const bool busy =
-        !esc_prog_cmd_allowed(c->kind, arming_stopped(&s_arm))
-        || ((open || c->kind == ESC_PROG_CMD_ENTER) && prog_start_refused_upd())
+        !prog_cmd_allowed(c->h.kind, arming_stopped(&s_arm))
+        || ((open || c->h.kind == PROG_CMD_ENTER) && prog_start_refused_upd())
         || (open && outputs_armed(&s_out));
     if (!panel_rio_prog_esc(c, busy)) {
         /* The queue is full: answered BUSY in the node feed, as the
          * model's gate claim is spent. */
-        s_node_refused = c->id;
+        s_node_refused = c->h.id;
     }
     return true;
 }
 
 /*
  * The model's commands, every pass and whatever the link does: a command with no
- * link is answered ESC_LINK_START_DOWN.  A servo node port's go to the node
+ * link is answered PAGE_REQ_START_DOWN.  A servo node port's go to the node
  * half (esc_node_command()).
  *
  * And STOP.  Every stop this end latches, pressed or the bench's own, is the
@@ -234,8 +204,8 @@ __attribute__((noinline)) void esc_commands(void)
     static esc_prog_cmd_t cmd;
 
     while (xQueueReceive(s_esc_q, &cmd, 0) == pdTRUE) {
-        if (cmd.kind != ESC_PROG_CMD_ABORT
-            && !esc_prog_gate_claim(&s_esc_gate, cmd.id)) {
+        if (cmd.h.kind != PROG_CMD_ABORT
+            && !prog_gate_claim(&s_esc_gate, cmd.h.id)) {
             /* Given up by the model while it waited here. */
             continue;
         }
@@ -243,22 +213,15 @@ __attribute__((noinline)) void esc_commands(void)
             esc_command(&cmd);
         }
     }
-    esc_link_stop_follow(&s_esc_link, arming_stop_count(&s_arm));
+    page_req_stop_follow(&s_esc_link.req, arming_stop_count(&s_arm));
     /* An error or an OFF ends an OPEN or an ENTER the page has not taken. */
     static prog_cuts_t cuts;
     if (prog_cuts_moved(&cuts)) {
-        esc_link_error(&s_esc_link);
+        page_req_error(&s_esc_link.req);
     }
 }
 
-/**
- * @brief One exchange of the pages, as esc_link_xchg_fn.
- * @param ctx  Unused.
- * @param x    The exchange.
- * @param regs Receives a read's registers.
- * @return ESC_LINK_ACK, a NACK's reason, or ESC_LINK_NO_ANSWER.
- */
-static int esc_xchg(void *ctx, const esc_link_xfer_t *x, uint16_t *regs)
+int esc_page_xchg(void *ctx, const page_req_xfer_t *x, uint16_t *regs)
 {
     link_msg_t reply = { 0 };
     const bool answered =
@@ -267,18 +230,18 @@ static int esc_xchg(void *ctx, const esc_link_xfer_t *x, uint16_t *regs)
 
     (void)ctx;
     if (!answered) {
-        return ESC_LINK_NO_ANSWER;
+        return PAGE_REQ_NO_ANSWER;
     }
     if (reply.op == LINK_OP_NACK) {
         return (int)reply.regs[0];
     }
     if (!x->write) {
         if (reply.op != LINK_OP_DATA || reply.count < x->n) {
-            return ESC_LINK_NO_ANSWER;
+            return PAGE_REQ_NO_ANSWER;
         }
         memcpy(regs, reply.regs, (size_t)x->n * sizeof(regs[0]));
     }
-    return ESC_LINK_ACK;
+    return PAGE_REQ_ACK;
 }
 
 /**
@@ -302,7 +265,7 @@ static void esc_node_not_back_alert(void)
 __attribute__((noinline)) void esc_pass(bool link_up)
 {
     if (link_up) {
-        (void)esc_link_service(&s_esc_link, now_ms(), esc_xchg, NULL);
+        (void)esc_link_service(&s_esc_link, now_ms(), esc_page_xchg, NULL);
     }
     esc_not_back_alert();
     esc_node_not_back_alert();
@@ -326,7 +289,7 @@ int esc_taken_port(void)
 
 uint32_t esc_faults(void)
 {
-    return esc_link_faults(&s_esc_link);
+    return page_req_faults(&s_esc_link.req);
 }
 
 /** @brief The node half's publication, as this task last took it.  Off the
@@ -337,9 +300,9 @@ static uint32_t      s_node_seen;
 
 __attribute__((noinline)) void esc_publish(esc_prog_feed_t *f)
 {
-    esc_link_outcome_t o;
+    page_req_outcome_t o;
 
-    if (esc_link_outcome(&s_esc_link, &o)) {
+    if (page_req_outcome(&s_esc_link.req, &o)) {
         s_esc_outcome = o;
         ++s_esc_outcomes;
     }
@@ -361,7 +324,7 @@ __attribute__((noinline)) void esc_publish(esc_prog_feed_t *f)
          * node's. */
         rio_esc_esc_feed(&s_node_pub, f);
         rio_esc_esc_refusal(f, s_node_refused);
-        rio_esc_esc_answer(f, s_moved_id, (uint8_t)ESC_LINK_START_MOVED);
+        rio_esc_esc_answer(f, s_moved_id, (uint8_t)PAGE_REQ_START_MOVED);
         f->outcomes = s_esc_outcomes;
         f->outcome = s_esc_outcome;
         f->armed = outputs_armed(&s_out) || panel_rio_prog_node_armed();
@@ -371,7 +334,7 @@ __attribute__((noinline)) void esc_publish(esc_prog_feed_t *f)
     f->image = *esc_link_image(&s_esc_link);
     f->answer_id = s_esc_answer_id;
     f->answer = s_esc_answer;
-    rio_esc_esc_answer(f, s_moved_id, (uint8_t)ESC_LINK_START_MOVED);
+    rio_esc_esc_answer(f, s_moved_id, (uint8_t)PAGE_REQ_START_MOVED);
     f->outcomes = s_esc_outcomes;
     f->outcome = s_esc_outcome;
     f->armed = outputs_armed(&s_out);

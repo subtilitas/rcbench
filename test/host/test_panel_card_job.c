@@ -1,7 +1,8 @@
 /*
  * A programmer's request to the card (firmware/panel/main/panel_card_job.c,
  * the panel's own code): the hand-over between the two tasks, and the card
- * functions of its files.  The card is a folder of the test's own: the
+ * functions of its files, and the two ESC programmers' requests over them
+ * (panel_esc_card.c).  The card is a folder of the test's own: the
  * linker's --wrap turns "/sdcard" into it.
  *
  * Cases:
@@ -12,6 +13,10 @@
  * - a_write_that_fails_leaves_no_file
  * - a_replace_leaves_one_of_the_two_whole
  * - two_jobs_do_not_share_a_volume_or_a_folder
+ * - a_remove_names_what_the_card_refused
+ * - the_esc_wires_requests_run_on_the_card_they_were_made_for
+ * - the_esc_wires_record_names_how_it_ended
+ * - the_yge_programmers_requests_run_in_its_own_folder
  *
  * SPDX-License-Identifier: MIT
  */
@@ -27,6 +32,7 @@
 #include "greatest.h"
 
 #include "panel_card_job.h"
+#include "panel_esc_card.h"
 #include "panel_log.h"
 #include "storage.h"
 
@@ -37,6 +43,7 @@ static int      g_holds;        /* volumes held now */
 static ssize_t  g_write = -1;   /* what write() takes, -1 all */
 static int      g_err;          /* the errno of the next open or write */
 static bool     g_rename_fails;
+static int      g_unlink_err;   /* the errno of an unlink(); 0 none */
 
 /* "/sdcard..." as the test's folder. */
 static const char *here(const char *path)
@@ -91,7 +98,14 @@ int __wrap_remove(const char *path);
 int __wrap_remove(const char *path) { return __real_remove(here(path)); }
 int __real_unlink(const char *path);
 int __wrap_unlink(const char *path);
-int __wrap_unlink(const char *path) { return __real_unlink(here(path)); }
+int __wrap_unlink(const char *path)
+{
+    if (g_unlink_err != 0) {
+        errno = g_unlink_err;
+        return -1;
+    }
+    return __real_unlink(here(path));
+}
 int __real_rename(const char *from, const char *to);
 int __wrap_rename(const char *from, const char *to);
 int __wrap_rename(const char *from, const char *to)
@@ -172,8 +186,11 @@ static void card(void)
     static const char *const k_files[] = {
         "BENCH/KST/CONF/A.TXT", "BENCH/KST/CONF/KST.TXT",
         "BENCH/KST/CONF/KST.NEW", "BENCH/HITEC/CONF/A.TXT",
-        "BENCH/KST/CONF", "BENCH/HITEC/CONF", "BENCH/KST", "BENCH/HITEC",
-        "BENCH",
+        "BENCH/ESCW/CONF/ESCW001.TXT", "BENCH/ESCW/CONF/ESCW.TXT",
+        "BENCH/ESCW/CONF/ESCW.NEW", "BENCH/YGE/CONF/YGE001.TXT",
+        "BENCH/KST/CONF", "BENCH/HITEC/CONF", "BENCH/ESCW/CONF",
+        "BENCH/YGE/CONF", "BENCH/KST", "BENCH/HITEC", "BENCH/ESCW",
+        "BENCH/YGE", "BENCH",
     };
     for (unsigned i = 0u; i < sizeof k_files / sizeof k_files[0]; ++i) {
         char path[256];
@@ -188,6 +205,7 @@ static void card(void)
     g_write = -1;
     g_err = 0;
     g_rename_fails = false;
+    g_unlink_err = 0;
     g_made = CARD_DIR_OK;
 }
 
@@ -377,6 +395,109 @@ TEST_CASE(two_jobs_do_not_share_a_volume_or_a_folder)
     card();
 }
 
+TEST_CASE(a_remove_names_what_the_card_refused)
+{
+    static const struct { int err; servo_store_io_result_t want; } k_t[] = {
+        { EROFS, SERVO_STORE_IO_DENIED }, { EACCES, SERVO_STORE_IO_DENIED },
+        { EPERM, SERVO_STORE_IO_DENIED }, { EIO, SERVO_STORE_IO_ERROR },
+    };
+    card();
+    begin(&s_kst);
+    CHECK_EQ(save("x"), SERVO_STORE_IO_OK);
+    for (unsigned i = 0u; i < sizeof k_t / sizeof k_t[0]; ++i) {
+        g_unlink_err = k_t[i].err;
+        CHECK_EQ(card_job_remove(&s_kst, "A.TXT"), k_t[i].want);
+        CHECK_STR_EQ(text_of("A.TXT"), "x");
+    }
+    g_unlink_err = 0;
+    CHECK_EQ(card_job_remove(&s_kst, "A.TXT"), SERVO_STORE_IO_OK);
+    CHECK_STR_EQ(text_of("A.TXT"), "-");
+}
+
+/* A request of the ESC wire, from the render loop to its answer. */
+static uint8_t esc_ask(esc_card_op_t op, const char *text, unsigned mount)
+{
+    static uint32_t id;
+    s_esc_card_req.op = (uint8_t)op;
+    s_esc_card_req.id = ++id;
+    s_esc_card_req.len = strlen(text);
+    (void)snprintf(s_esc_card_req.text, sizeof s_esc_card_req.text, "%s", text);
+    CHECK(card_job_idle(&s_esc_card));
+    card_job_send(&s_esc_card, mount);
+    CHECK(esc_card_busy());
+    CHECK(!yge_card_busy());
+    esc_card_serve();
+    CHECK(!esc_card_busy());
+    CHECK_EQ(g_holds, 0);
+    CHECK(card_job_answered(&s_esc_card));
+    CHECK_EQ(s_esc_card_done.op, op);
+    CHECK_EQ(s_esc_card_done.id, id);
+    CHECK_EQ(s_esc_card_done.mount, mount);
+    return s_esc_card_done.result;
+}
+
+TEST_CASE(the_esc_wires_requests_run_on_the_card_they_were_made_for)
+{
+    card();
+    esc_card_serve();               /* none waits: no card call */
+    CHECK_EQ(g_holds, 0);
+    CHECK_EQ(esc_ask(ESC_CARD_SAVE, "x", 2u), ESC_CARD_DONE_NO_CARD);
+    s_esc_card_req.tag[0] = '\0';
+    CHECK_EQ(esc_ask(ESC_CARD_SAVE, "abc", 3u), ESC_CARD_DONE_OK);
+    CHECK_STR_EQ(s_esc_card_done.name, "ESCW001");
+    CHECK_EQ(card_job_size(&s_esc_card, "ESCW001.TXT"), 3);
+    /* The list of the card before: the file of this one stays. */
+    (void)snprintf(s_esc_card_req.name, sizeof s_esc_card_req.name, "ESCW001");
+    s_esc_card_req.mount = 2u;
+    CHECK_EQ(esc_ask(ESC_CARD_DELETE, "", 3u), ESC_CARD_DONE_CHANGED);
+    CHECK_EQ(card_job_size(&s_esc_card, "ESCW001.TXT"), 3);
+    s_esc_card_req.mount = 3u;
+    CHECK_EQ(esc_ask(ESC_CARD_DELETE, "", 3u), ESC_CARD_DONE_OK);
+    CHECK_EQ(card_job_size(&s_esc_card, "ESCW001.TXT"), -1);
+}
+
+TEST_CASE(the_esc_wires_record_names_how_it_ended)
+{
+    card();
+    CHECK_EQ(esc_ask(ESC_CARD_RECORD, "one", 2u), ESC_CARD_DONE_NO_CARD);
+    CHECK_EQ(esc_ask(ESC_CARD_RECORD, "one", 3u), ESC_CARD_DONE_OK);
+    CHECK_EQ(card_job_size(&s_esc_card, "ESCW.TXT"), 3);
+    CHECK_EQ(card_job_size(&s_esc_card, "ESCW.NEW"), -1);
+    g_rename_fails = true;
+    CHECK_EQ(esc_ask(ESC_CARD_RECORD, "three", 3u), ESC_CARD_DONE_WRITE);
+    CHECK_EQ(card_job_size(&s_esc_card, "ESCW.NEW"), 5);
+    CHECK_EQ(s_esc_card_done.count, 0u);
+    CHECK_EQ(s_esc_card_done.total, 0u);
+    CHECK_EQ(s_esc_card_done.len, 0u);
+    CHECK_STR_EQ(s_esc_card_done.name, "");
+}
+
+TEST_CASE(the_yge_programmers_requests_run_in_its_own_folder)
+{
+    card();
+    yge_card_serve();
+    s_yge_card_req.op = (uint8_t)YGE_CARD_SAVE;
+    s_yge_card_req.id = 7u;
+    s_yge_card_req.len = 2u;
+    memcpy(s_yge_card_req.text, "ab", 2u);
+    for (unsigned mount = 2u; mount <= 3u; ++mount) {
+        card_job_send(&s_yge_card, mount);
+        CHECK(yge_card_busy());
+        CHECK(!esc_card_busy());
+        yge_card_serve();
+        CHECK(!yge_card_busy());
+        CHECK_EQ(g_holds, 0);
+        CHECK(card_job_answered(&s_yge_card));
+        CHECK_EQ(s_yge_card_done.id, 7u);
+        CHECK_EQ(s_yge_card_done.result, mount == 3u ? YGE_CARD_DONE_OK
+                                                     : YGE_CARD_DONE_NO_CARD);
+    }
+    CHECK_STR_EQ(s_yge_card_done.name, "YGE001");
+    CHECK_EQ(card_job_size(&s_yge_card, "YGE001.TXT"), 2);
+    CHECK_EQ(card_job_size(&s_esc_card, "YGE001.TXT"), -1);
+    card();
+}
+
 int main(void)
 {
     RUN(a_request_goes_out_once_and_its_answer_is_read_once);
@@ -386,6 +507,10 @@ int main(void)
     RUN(a_write_that_fails_leaves_no_file);
     RUN(a_replace_leaves_one_of_the_two_whole);
     RUN(two_jobs_do_not_share_a_volume_or_a_folder);
+    RUN(a_remove_names_what_the_card_refused);
+    RUN(the_esc_wires_requests_run_on_the_card_they_were_made_for);
+    RUN(the_esc_wires_record_names_how_it_ended);
+    RUN(the_yge_programmers_requests_run_in_its_own_folder);
     (void)__real_remove(ROOT);
     return test_summary("panel_card_job");
 }

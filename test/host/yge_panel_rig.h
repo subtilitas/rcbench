@@ -32,7 +32,7 @@ static yge_prog_feed_t g_f;
 static uint32_t g_answer_id;
 static uint8_t g_answer;
 static uint32_t g_outcomes;
-static yge_link_outcome_t g_out;
+static page_req_outcome_t g_out;
 static bool g_stopped;
 static bool g_armed;
 static bool g_link_down;   /* the feed says no IOmcu answers */
@@ -141,62 +141,37 @@ static void card_serve(void)
 /* What the control task does with a command (firmware/panel/main/panel_yge.c). */
 static void carry_out(const yge_prog_cmd_t *c)
 {
-    yge_link_start_t a = YGE_LINK_START_ARG;
+    page_req_start_t a;
 
-    if (c->kind != YGE_PROG_CMD_ABORT && !yge_prog_gate_claim(&g_gate, c->id)) {
+    if (c->h.kind != PROG_CMD_ABORT && !prog_gate_claim(&g_gate, c->h.id)) {
         return;
     }
-    if (!yge_prog_cmd_allowed(c->kind, g_stopped)) {
-        g_answer = (uint8_t)YGE_LINK_START_BUSY;
-        g_answer_id = c->id;
+    if (!prog_cmd_allowed(c->h.kind, g_stopped)) {
+        g_answer = (uint8_t)PAGE_REQ_START_BUSY;
+        g_answer_id = c->h.id;
         return;
     }
-    switch (c->kind) {
-    case YGE_PROG_CMD_OPEN:
-        a = yge_link_open(&g_l, c->port, c->id);
-        break;
-    case YGE_PROG_CMD_ENTER:
-        a = yge_link_enter(&g_l, &c->power, c->id);
-        break;
-    case YGE_PROG_CMD_HAND_DONE:
-        a = yge_link_hand_done(&g_l, c->id);
-        break;
-    case YGE_PROG_CMD_READ:
-        a = yge_link_read(&g_l, c->id);
-        break;
-    case YGE_PROG_CMD_WRITE:
-        a = yge_link_write(&g_l, c->draft, c->n, c->reads, c->read_crc, c->id);
-        break;
-    case YGE_PROG_CMD_LEAVE:
-        a = yge_link_leave(&g_l, c->id);
-        break;
-    case YGE_PROG_CMD_CLEAR:
-        a = yge_link_clear(&g_l, c->id);
-        break;
-    case YGE_PROG_CMD_CLOSE:
-        a = yge_link_close(&g_l, c->id);
-        break;
-    default:
-        yge_link_abort(&g_l);
+    a = yge_prog_cmd_send(c, &g_l);
+    if (c->h.kind == (uint8_t)PROG_CMD_ABORT) {
         return;
     }
     g_answer = (uint8_t)a;
-    g_answer_id = c->id;
+    g_answer_id = c->h.id;
 }
 
 /* One frame's feed, as the control task publishes it. */
 static void feed_now(void)
 {
-    yge_link_outcome_t o;
+    page_req_outcome_t o;
 
-    if (yge_link_outcome(&g_l, &o)) {
+    if (page_req_outcome(&g_l.req, &o)) {
         g_out = o;
         ++g_outcomes;
     }
     g_f.now_ms = now_ms();
     yge_link_readout(&g_l, &g_f.rd);
     if (g_link_down) {
-        g_f.rd.phase = YGE_LINK_DOWN;
+        g_f.rd.phase = PAGE_REQ_DOWN;
     }
     g_f.image = *yge_link_image(&g_l);
     g_f.answer_id = g_answer_id;
@@ -316,17 +291,17 @@ static RIG_MAY_GO_UNUSED void session_up(void)
 static RIG_MAY_GO_UNUSED void connected(void)
 {
     yg_hold_ms(2100u);
-    for (int i = 0; i < 6000 && yge_panel_stage() != YGE_PANEL_SESSION; ++i) {
+    for (int i = 0; i < 6000 && yge_panel_stage() != ESC_STAGE_SESSION; ++i) {
         bench_run(5u);
     }
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_SESSION);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_SESSION);
 }
 
 /* The tab @p t shown. */
 static RIG_MAY_GO_UNUSED void tab(int t)
 {
     yg_tap(yge_panel_tab_rect(t));
-    CHECK_EQ(ygp_s.tabs.selected, t);
+    CHECK_EQ(ygp_s.t.tabs.selected, t);
 }
 
 /* The row of tab @p t named @p name: its place. */

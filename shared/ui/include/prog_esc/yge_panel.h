@@ -32,6 +32,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "esc_stage.h"
 #include "gfx.h"
 #include "prog_registry.h"
 #include "touch_types.h"
@@ -45,19 +46,6 @@ extern "C" {
 
 /** @brief Programming ports the CONNECT page offers at most. */
 #define YGE_PANEL_PORTS 4u
-
-/** @brief Where the session is. */
-typedef enum {
-    YGE_PANEL_CONNECT = 0, /**< nothing held: the values, CONNECT             */
-    YGE_PANEL_ENTERING,    /**< OPEN to the first read                        */
-    YGE_PANEL_HAND,        /**< BY HAND: connect the ESC's battery            */
-    YGE_PANEL_SESSION,     /**< the ESC answered: tabs and rows               */
-    YGE_PANEL_RUNNING,     /**< a read, a write or a leave runs               */
-    YGE_PANEL_STOPPED,     /**< a stop or a fault stands                      */
-    YGE_PANEL_OTHER,       /**< another writer holds the pin                  */
-    YGE_PANEL_NOT_BACK,    /**< the port did not take the pin back            */
-    YGE_PANEL_PIN_HELD,    /**< OPEN, no stop, no flow: ENTER again or PIN BACK */
-} yge_panel_stage_t;
 
 /** @brief The session's hooks, for the programmers' registry. */
 extern const prog_page_set_t yge_pages;
@@ -133,7 +121,7 @@ void yge_panel_card_done(const yge_card_done_t *d);
  * @brief Where the session is.
  * @return The stage.
  */
-yge_panel_stage_t yge_panel_stage(void);
+esc_stage_t yge_panel_stage(void);
 
 /* --- for the tests and the renderer -------------------------------------- */
 

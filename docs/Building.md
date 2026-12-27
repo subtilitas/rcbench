@@ -147,7 +147,7 @@ This table is written from the list with `tools/check_layers.py --update`:
 | web 3 | The pages | `configurator/src` · `flasher/src` · `inlay/src` · `viewer/src` |
 | web 2 | Part drawings | `configurator/drawings` |
 | web 1 | Rules without a page | `configurator/core` · `viewer/src/reader` |
-| web 0 | Shared types and generated tables | `configurator` · `viewer/src/gen` |
+| web 0 | Shared types and generated tables | `configurator` · `viewer/src/gen` · `web/shared` |
 <!-- layers:end -->
 
 ### A new C file

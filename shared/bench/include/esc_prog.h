@@ -7,7 +7,7 @@
  * The session runs on the IOmcu.  This model asks and follows:
  *
  *   - CONNECT, esc_prog_connect(): OPEN, ENTER and READ, each after the one
- *     before ended well.  BY HAND stops at HAND_WAIT until esc_prog_powered().
+ *     before ended well.  BY HAND stops at HAND_WAIT until esc_prog_hand_done().
  *     Refused, with nothing sent, on an ARMED bench, with STOP latched, on an
  *     IOmcu without the page, with a pin held already, and with the supply's
  *     values out of the page's range.  The voltage and the limit are the
@@ -20,10 +20,10 @@
  *   - esc_prog_clear() clears a stop or a fault; esc_prog_close() gives the pin
  *     back, one another writer holds included.
  *
- * A stop reaches the page by the task that owns the link (esc_link_stop()), not
+ * A stop reaches the page by the task that owns the link (page_req_stop()), not
  * through this model; esc_prog_abort() is the operator's cut.
  *
- * Every refusal and outcome becomes one message (esc_prog_msg_t).  A screen has
+ * Every refusal and outcome becomes one message (prog_msg_t).  A screen has
  * the texts.  Whether a pin is held counts any writer's: the bench console's, and
  * one held over a panel restart until its CLOSE (esc_prog_holds_port()).
  *
@@ -35,7 +35,6 @@
 #ifndef RCBENCH_ESC_PROG_H
 #define RCBENCH_ESC_PROG_H
 
-#include <stdatomic.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -44,43 +43,19 @@
 #include "ew_file.h"
 #include "ew_map.h"
 #include "link_pages_esc.h"
+#include "prog_slot.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/** @brief A command not carried out this long after it went is given up, ms. */
-#define ESC_PROG_CMD_WAIT_MS 2000u
-
-/** @brief The highest voltage SUPPLY takes, mV. */
-#define ESC_PROG_MAX_MV 20000u
-/** @brief The lowest limit SUPPLY takes, mA. */
-#define ESC_PROG_MIN_MA 50u
-/** @brief The highest limit SUPPLY takes, mA. */
-#define ESC_PROG_MAX_MA 3000u
 /** @brief An OPEN's target on the servo node's port S<k>: this bit and k,
  *         1 to 9 (rio_esc.h).  No LINK_EW_W_TARGET value carries it. */
 #define ESC_PROG_TARGET_NODE 0x8000u
 
-/** @brief What a command asks the link. */
-typedef enum {
-    ESC_PROG_CMD_NONE = 0, /**< nothing */
-    ESC_PROG_CMD_OPEN,     /**< take the pin */
-    ESC_PROG_CMD_ENTER,    /**< switch the supply and enter the bootloader */
-    ESC_PROG_CMD_POWERED,  /**< BY HAND: the ESC's power is connected */
-    ESC_PROG_CMD_READ,     /**< read the settings page */
-    ESC_PROG_CMD_WRITE,    /**< write the draft and read it back */
-    ESC_PROG_CMD_RESTORE,  /**< write a backup and read it back */
-    ESC_PROG_CMD_LEAVE,    /**< end the session on the wire */
-    ESC_PROG_CMD_CLEAR,    /**< clear a stop or a fault */
-    ESC_PROG_CMD_CLOSE,    /**< give the pin back */
-    ESC_PROG_CMD_ABORT,    /**< end the running operation */
-} esc_prog_cmd_kind_t;
-
 /** @brief One command for the link's task. */
 typedef struct {
-    uint8_t  kind;     /**< an esc_prog_cmd_kind_t                            */
-    uint32_t id;       /**< its number, never 0                               */
+    prog_cmd_t h;      /**< what every command has                            */
     uint16_t target;   /**< OPEN: LINK_EW_W_TARGET's value                    */
     esc_link_power_t power; /**< ENTER                                        */
     uint16_t reads;    /**< WRITE, RESTORE: LINK_EW_READS                     */
@@ -88,41 +63,29 @@ typedef struct {
     uint16_t len;      /**< WRITE, RESTORE: bytes of @c draft                 */
     uint8_t  draft[ESC_LINK_PAGE_MAX];    /**< WRITE, RESTORE                 */
     uint8_t  identity[LINK_ED_BLOCK_BYTES]; /**< RESTORE: block LINK_ED_BACKUP */
-    uint32_t errors;   /**< the panel's errors, counted, before the tap or the
-                            hold that asked it (the feed's)                */
-    uint32_t offs;     /**< supplies asked off, counted, as the CONNECT was
-                            asked (the feed's)                             */
 } esc_prog_cmd_t;
 
 /**
- * @brief Whether a command would switch a supply on after an error or an OFF
- *        that came since the tap or the hold that asked it: an OPEN or an ENTER
- *        with another count than now.
- * @param c      The command.
- * @param errors The panel's errors, counted.
- * @param offs   The supplies asked off at the panel, counted.
- * @return true: it is answered ESC_LINK_START_ERROR and not carried out.
+ * @brief Gives the link's module a command, on the task that owns the link.
+ *        The caller has judged it: its pass, prog_cmd_late(), prog_cmd_allowed()
+ *        and its own bench.
+ * @param c The command.
+ * @param l The module.
+ * @return What it said; PAGE_REQ_START_OK for an ABORT.
  */
-bool esc_prog_cmd_late(const esc_prog_cmd_t *c, uint32_t errors, uint32_t offs);
+page_req_start_t esc_prog_cmd_send(const esc_prog_cmd_t *c, esc_link_t *l);
 
-/** @brief The pass a command needs to be carried out, as hitec_prog.h's gate. */
-typedef struct {
-    _Atomic uint32_t pass; /**< the id that may go; 0 none                    */
-} esc_prog_gate_t;
+/** @brief The pass a command needs to be carried out. */
+typedef prog_gate_t esc_prog_gate_t;
 
 /**
  * @brief Sets up a gate: no pass offered.
- * @param g The gate.
+ * @param gate The gate.
  */
-void esc_prog_gate_init(esc_prog_gate_t *g);
-
-/**
- * @brief The link's task takes the pass of @p id.
- * @param g  The gate.
- * @param id The command's id.
- * @return true when it may be carried out.
- */
-bool esc_prog_gate_claim(esc_prog_gate_t *g, uint32_t id);
+static inline void esc_prog_gate_init(esc_prog_gate_t *gate)
+{
+    prog_gate_init(gate);
+}
 
 /** @brief What the model is fed every frame. */
 typedef struct {
@@ -130,9 +93,9 @@ typedef struct {
     esc_link_readout_t rd; /**< the page                                      */
     esc_link_image_t image; /**< the read copy                                */
     uint32_t answer_id;   /**< the last command carried out; 0 none           */
-    uint8_t  answer;      /**< what the link said: an esc_link_start_t        */
+    uint8_t  answer;      /**< what the link said: an page_req_start_t        */
     uint32_t outcomes;    /**< counts the outcomes handed out                 */
-    esc_link_outcome_t outcome; /**< the last of them                         */
+    page_req_outcome_t outcome; /**< the last of them                         */
     bool     stopped;     /**< STOP is latched at the panel                   */
     bool     armed;       /**< the bench is ARMED or asked to arm             */
     uint32_t errors;     /**< the panel's errors, counted, that a tap or a
@@ -142,53 +105,6 @@ typedef struct {
                               PD mini's output, PROG 5V, a servo node's
                               port and rail                                */
 } esc_prog_feed_t;
-
-/** @brief What happened last; a screen has the text. */
-typedef enum {
-    ESC_PROG_MSG_NONE = 0,      /**< nothing */
-    ESC_PROG_MSG_ARMED,         /**< refused: the bench is ARMED              */
-    ESC_PROG_MSG_STOPPED,       /**< refused: STOP is latched                 */
-    ESC_PROG_MSG_NO_LINK,       /**< no IOmcu answers                         */
-    ESC_PROG_MSG_NO_PAGE,       /**< the IOmcu has no ESC_WIRE page           */
-    ESC_PROG_MSG_BUSY,          /**< another operation runs                   */
-    ESC_PROG_MSG_HELD,          /**< a pin is held already                    */
-    ESC_PROG_MSG_RANGE,         /**< the supply's values are out of range     */
-    ESC_PROG_MSG_NOT_IN_MODE,   /**< no ESC has answered                      */
-    ESC_PROG_MSG_NOT_READ,      /**< the page was not read                    */
-    ESC_PROG_MSG_READ_ONLY,     /**< this page is not written                 */
-    ESC_PROG_MSG_ERASED,        /**< AM32 settings erased: only a restore     */
-    ESC_PROG_MSG_STALE,         /**< the draft is of an older read copy       */
-    ESC_PROG_MSG_NO_CHANGE,     /**< the draft equals the read copy           */
-    ESC_PROG_MSG_BACKUP_FIRST,  /**< the session's backup is not settled      */
-    ESC_PROG_MSG_REFUSED,       /**< the page refused: detail, a link_esc_ref_t */
-    ESC_PROG_MSG_NO_LINE,       /**< OPEN: no resources for the line          */
-    ESC_PROG_MSG_SUPPLY,        /**< the supply failed                        */
-    ESC_PROG_MSG_TIMEOUT,       /**< BY HAND: no DONE in time                 */
-    ESC_PROG_MSG_CUT,           /**< a stop ended it                          */
-    ESC_PROG_MSG_SESSION,       /**< the session: detail, an ew_ses_t         */
-    ESC_PROG_MSG_NOT_BACK,      /**< the output did not take the pin back     */
-    ESC_PROG_MSG_NO_ANSWER,     /**< the IOmcu did not answer                 */
-    ESC_PROG_MSG_RESTARTED,     /**< the IOmcu started again, or another writer */
-    ESC_PROG_MSG_NACK,          /**< a frame refused: detail, a link_nack_t   */
-    ESC_PROG_MSG_DROPPED,       /**< a stop came before the command went      */
-    ESC_PROG_MSG_ABORTED,       /**< ABORT ended it; the pin stays held       */
-    ESC_PROG_MSG_HAND_WAIT,     /**< BY HAND: connect the ESC's power         */
-    ESC_PROG_MSG_READ_DONE,     /**< the page is read                         */
-    ESC_PROG_MSG_WRITE_DONE,    /**< written and read back                    */
-    ESC_PROG_MSG_RESTORE_DONE,  /**< restored and read back                   */
-    ESC_PROG_MSG_LEFT,          /**< the ESC left, the pin back               */
-    ESC_PROG_MSG_CLEARED,       /**< stop or fault cleared                    */
-    ESC_PROG_MSG_FILE_REFUSED,  /**< a file refused: detail, an ew_file_err_t */
-    ESC_PROG_MSG_LOAD_REFUSED,  /**< a load refused: detail, an ew_load_t     */
-    ESC_PROG_MSG_RESTORE_REFUSED, /**< detail, an ew_restore_t                */
-    ESC_PROG_MSG_LOADED,        /**< a file is in the draft                   */
-    ESC_PROG_MSG_ERROR,         /**< an error came before the start: nothing
-                                     started                                 */
-    ESC_PROG_MSG_OFF_ASKED,     /**< a supply was asked off since the CONNECT:
-                                     it stays off                            */
-    ESC_PROG_MSG_MOVED,         /**< the port changed since the CONNECT: nothing
-                                     started                                 */
-} esc_prog_msg_t;
 
 /** @brief What CONNECT asks. */
 typedef struct {
@@ -205,26 +121,11 @@ typedef enum {
 
 /** @brief The state of the model. */
 typedef struct {
-    uint32_t errors;     /**< the feed's, at the last tap or hold       */
-    uint32_t offs;       /**< the feed's, at the last CONNECT           */
-    bool     was_read;   /**< that CONNECT's first read has ended well  */
+    prog_slot_t s;           /**< the command, its flow and the message       */
     esc_prog_feed_t f;       /**< the last feed                               */
-    esc_prog_gate_t *gate;   /**< esc_prog_gate_set()                         */
-    uint32_t next_id;        /**< the next command's id                       */
-    uint32_t wait_id;        /**< the command out, 0 for none                 */
-    uint32_t wait_ms;        /**< when it went                                */
-    uint32_t outcomes_seen;  /**< outcomes taken                              */
-    uint8_t  flow;           /**< what the commands are part of               */
-    uint8_t  out_new;        /**< out holds a command to hand over            */
-    esc_prog_cmd_t out;      /**< it                                          */
+    esc_prog_cmd_t out;      /**< what the slot's command carries             */
     esc_prog_connect_t conn; /**< CONNECT's values                            */
-    uint16_t flags_seen;     /**< LINK_EW_F_FAULT and _STOPPED at the last feed */
-    uint16_t limit_mv;       /**< SUPPLY's upper voltage, mV; 0 for none      */
-    uint16_t limit_ma;       /**< SUPPLY's upper limit, mA; 0 for none        */
-    uint8_t  aborted;        /**< ABORT went: the outcome it cuts is its own  */
-    esc_prog_msg_t msg;      /**< the last message                            */
-    uint16_t detail;         /**< its code                                    */
-    uint16_t file_line;      /**< ESC_PROG_MSG_FILE_REFUSED: the line of the
+    uint16_t file_line;      /**< PROG_MSG_FILE_REFUSED: the line of the
                                   file the refusal is at, from 1; 0 for none  */
     uint8_t  backup_state;   /**< an esc_prog_backup_t                        */
     uint32_t backup_gen;     /**< the image it was taken from                 */
@@ -265,49 +166,49 @@ bool esc_prog_next_cmd(esc_prog_t *p, esc_prog_cmd_t *out);
  * @brief CONNECT.
  * @param p The model.
  * @param c The target and the power.
- * @return ESC_PROG_MSG_NONE when it goes, else why not.
+ * @return PROG_MSG_NONE when it goes, else why not.
  */
-esc_prog_msg_t esc_prog_connect(esc_prog_t *p, const esc_prog_connect_t *c);
+prog_msg_t esc_prog_connect(esc_prog_t *p, const esc_prog_connect_t *c);
 
 /**
  * @brief Why esc_prog_connect() would refuse now; it asks nothing.
  * @param p The model.
  * @param c The values.
- * @return ESC_PROG_MSG_NONE when it would go, else why not.
+ * @return PROG_MSG_NONE when it would go, else why not.
  */
-esc_prog_msg_t esc_prog_connect_why(const esc_prog_t *p,
+prog_msg_t esc_prog_connect_why(const esc_prog_t *p,
                                       const esc_prog_connect_t *c);
 
 /**
  * @brief BY HAND: the ESC has its power.
  * @param p The model.
- * @return ESC_PROG_MSG_NONE when it goes, else why not.
+ * @return PROG_MSG_NONE when it goes, else why not.
  */
-esc_prog_msg_t esc_prog_powered(esc_prog_t *p);
+prog_msg_t esc_prog_hand_done(esc_prog_t *p);
 
 /**
  * @brief READ the ESC's page again.
  * @param p The model.
- * @return ESC_PROG_MSG_NONE when it goes, else why not.
+ * @return PROG_MSG_NONE when it goes, else why not.
  */
-esc_prog_msg_t esc_prog_read(esc_prog_t *p);
+prog_msg_t esc_prog_read(esc_prog_t *p);
 
 /**
  * @brief ENTER again on a pin held in OPEN.  The power is the caller's, what its page
  *        shows: the model keeps none of its own for this.
  * @param p The model.
  * @param c The values; its target is not used, as the pin stays held.
- * @return ESC_PROG_MSG_NONE when it goes, else why not.
+ * @return PROG_MSG_NONE when it goes, else why not.
  */
-esc_prog_msg_t esc_prog_enter_again(esc_prog_t *p, const esc_prog_connect_t *c);
+prog_msg_t esc_prog_enter_again(esc_prog_t *p, const esc_prog_connect_t *c);
 
 /**
  * @brief Why esc_prog_enter_again() would refuse now; it asks nothing.
  * @param p The model.
  * @param c The values.
- * @return ESC_PROG_MSG_NONE when it would go, else why not.
+ * @return PROG_MSG_NONE when it would go, else why not.
  */
-esc_prog_msg_t esc_prog_again_why(const esc_prog_t *p,
+prog_msg_t esc_prog_again_why(const esc_prog_t *p,
                                     const esc_prog_connect_t *c);
 
 /**
@@ -315,30 +216,30 @@ esc_prog_msg_t esc_prog_again_why(const esc_prog_t *p,
  * @param p     The model.
  * @param draft The draft.
  * @param len   Its bytes, the read copy's.
- * @return ESC_PROG_MSG_NONE when it goes, else why not.
+ * @return PROG_MSG_NONE when it goes, else why not.
  */
-esc_prog_msg_t esc_prog_write(esc_prog_t *p, const uint8_t *draft, uint16_t len);
+prog_msg_t esc_prog_write(esc_prog_t *p, const uint8_t *draft, uint16_t len);
 
 /**
  * @brief LEAVE, then CLOSE.
  * @param p The model.
- * @return ESC_PROG_MSG_NONE when it goes, else why not.
+ * @return PROG_MSG_NONE when it goes, else why not.
  */
-esc_prog_msg_t esc_prog_leave(esc_prog_t *p);
+prog_msg_t esc_prog_leave(esc_prog_t *p);
 
 /**
  * @brief CLEAR a stop or fault.
  * @param p The model.
- * @return ESC_PROG_MSG_NONE when it goes, else why not.
+ * @return PROG_MSG_NONE when it goes, else why not.
  */
-esc_prog_msg_t esc_prog_clear(esc_prog_t *p);
+prog_msg_t esc_prog_clear(esc_prog_t *p);
 
 /**
  * @brief CLOSE: the pin back, whoever opened it.
  * @param p The model.
- * @return ESC_PROG_MSG_NONE when it goes, else why not.
+ * @return PROG_MSG_NONE when it goes, else why not.
  */
-esc_prog_msg_t esc_prog_close(esc_prog_t *p);
+prog_msg_t esc_prog_close(esc_prog_t *p);
 
 /**
  * @brief The operator's cut: ABORT, at once and past whatever is out.
@@ -347,44 +248,12 @@ esc_prog_msg_t esc_prog_close(esc_prog_t *p);
 void esc_prog_abort(esc_prog_t *p);
 
 /**
- * @brief The last message, with its code.
- * @param p      The model.
- * @param detail Receives the code; may be NULL.
- * @return The message.
- */
-esc_prog_msg_t esc_prog_message(const esc_prog_t *p, uint16_t *detail);
-
-/**
- * @brief Whether a CONNECT is under way, up to the end of its first read.
- * @param p the model
- * @return true while one is
- */
-bool esc_prog_connecting(const esc_prog_t *p);
-
-/**
  * @brief Whether the page holds a pin, or is asked to: any writer's.  ARM, the
  *        motor's TARGET row, a run that arms the bench wait for it.
  * @param p The model.
  * @return true then.
  */
 bool esc_prog_holds_port(const esc_prog_t *p);
-
-/**
- * @brief Whether a flow runs or a command is out.
- * @param p The model.
- * @return true then.
- */
-bool esc_prog_busy(const esc_prog_t *p);
-
-/**
- * @brief Whether a command may go with a stop latched at the panel: CLOSE and
- *        LEAVE give the pin back, and ABORT cuts; nothing else starts under a
- *        stop.
- * @param kind    An esc_prog_cmd_kind_t.
- * @param stopped STOP is latched.
- * @return true when it may go.
- */
-bool esc_prog_cmd_allowed(uint8_t kind, bool stopped);
 
 /**
  * @brief Whether the page is known free with nothing asked of it, or the IOmcu
@@ -444,15 +313,6 @@ size_t esc_prog_backup_text(const esc_prog_t *p, char *out, size_t size);
 void esc_prog_backup_settled(esc_prog_t *p);
 
 /**
- * @brief SUPPLY's upper limits for this board and setting: a connect above them goes
- *        nowhere.
- * @param p      The model.
- * @param max_mv The voltage, mV; 0 for only the module's.
- * @param max_ma The limit, mA; 0 for only the module's.
- */
-void esc_prog_limits(esc_prog_t *p, uint16_t max_mv, uint16_t max_ma);
-
-/**
  * @brief The operator's next action: the word goes.
  * @param p The model.
  */
@@ -506,14 +366,14 @@ size_t esc_prog_record_text(const esc_prog_t *p, const uint8_t *draft, char *out
  * @param text The file.
  * @param len  Its bytes.
  * @param line Receives the line of a refusal; may be NULL.
- * @return ESC_PROG_MSG_LOADED, ESC_PROG_MSG_FILE_REFUSED or
- *         ESC_PROG_MSG_LOAD_REFUSED, with the code in the message's detail.
+ * @return PROG_MSG_LOADED, PROG_MSG_FILE_REFUSED or
+ *         PROG_MSG_LOAD_REFUSED, with the code in the message's detail.
  */
-esc_prog_msg_t esc_prog_file_load(esc_prog_t *p, const char *text, size_t len,
+prog_msg_t esc_prog_file_load(esc_prog_t *p, const char *text, size_t len,
                                   unsigned *line);
 
 /**
- * @brief The line of the file the last ESC_PROG_MSG_FILE_REFUSED is at, from
+ * @brief The line of the file the last PROG_MSG_FILE_REFUSED is at, from
  *        esc_prog_file_load() or esc_prog_file_restore().
  * @param p The model.
  * @return The line, from 1; 0 when the refusal has none.
@@ -533,10 +393,10 @@ const uint8_t *esc_prog_file_draft(const esc_prog_t *p, uint16_t *len);
  * @param p    The model.
  * @param text The file.
  * @param len  Its bytes.
- * @return ESC_PROG_MSG_NONE when it goes, else why not, with the code in the
+ * @return PROG_MSG_NONE when it goes, else why not, with the code in the
  *         message's detail.
  */
-esc_prog_msg_t esc_prog_file_restore(esc_prog_t *p, const char *text, size_t len);
+prog_msg_t esc_prog_file_restore(esc_prog_t *p, const char *text, size_t len);
 
 #ifdef __cplusplus
 }

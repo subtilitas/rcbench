@@ -2,6 +2,7 @@
 // page shows as well come from `src/i18n.ts`.
 
 import type { Lang, SignalClass } from '../../contract.ts';
+import { fill, pick } from '../../../web/shared/lang.ts';
 
 const P = {
   docTitle: [
@@ -53,9 +54,7 @@ export const LINE_WORDS: Record<SignalClass, readonly [string, string]> = {
 };
 
 export function p(lang: Lang, key: PdfKey, vars: Record<string, string | number> = {}): string {
-  let s: string = P[key][lang === 'de' ? 1 : 0];
-  for (const name of Object.keys(vars)) s = s.split(`{${name}}`).join(String(vars[name]));
-  return s;
+  return fill(pick(P[key], lang), vars);
 }
 
 export const lineWords = (lang: Lang, cls: SignalClass): string => LINE_WORDS[cls][lang === 'de' ? 1 : 0];

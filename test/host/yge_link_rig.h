@@ -29,17 +29,17 @@ static uint8_t g_corrupt;   /* read-copy blocks that come back with a wrong
 static uint16_t g_cmd_op[64];  /* the commands, in order */
 static uint16_t g_cmd_key[64]; /* their keys */
 
-static RIG_MAY_GO_UNUSED int link_xchg(void *ctx, const yge_link_xfer_t *x,
+static RIG_MAY_GO_UNUSED int link_xchg(void *ctx, const page_req_xfer_t *x,
                                        uint16_t *regs)
 {
     (void)ctx;
     ++g_exchanges;
     if (!link_window_ok(x->off, x->n)) {
-        return YGE_LINK_NO_ANSWER;
+        return PAGE_REQ_NO_ANSWER;
     }
     if (g_drop > 0) {
         --g_drop;
-        return YGE_LINK_NO_ANSWER;
+        return PAGE_REQ_NO_ANSWER;
     }
     if (x->write) {
         if (x->page != LINK_PAGE_YGE_PROG) {
@@ -59,10 +59,10 @@ static RIG_MAY_GO_UNUSED int link_xchg(void *ctx, const yge_link_xfer_t *x,
     if (x->page == LINK_PAGE_YGE_PROG) {
         if (g_drop_status > 0) {
             --g_drop_status;
-            return YGE_LINK_NO_ANSWER;
+            return PAGE_REQ_NO_ANSWER;
         }
         yge_port_read(&g_p, x->off, x->n, regs);
-        return YGE_LINK_ACK;
+        return PAGE_REQ_ACK;
     }
     ++g_data_reads;
     yge_port_data_read(&g_p, x->off, x->n, regs);
@@ -70,7 +70,7 @@ static RIG_MAY_GO_UNUSED int link_xchg(void *ctx, const yge_link_xfer_t *x,
         regs[1] ^= 0x0001u;
         g_corrupt = g_corrupt == 0xFFu ? g_corrupt : (uint8_t)(g_corrupt - 1u);
     }
-    return YGE_LINK_ACK;
+    return PAGE_REQ_ACK;
 }
 
 /* @p ms of the bench, the panel's task every 5ms. */
@@ -83,11 +83,11 @@ static RIG_MAY_GO_UNUSED void link_run(uint32_t ms)
 }
 
 /* Until an outcome comes, or @p ms have gone. */
-static RIG_MAY_GO_UNUSED bool link_wait(yge_link_outcome_t *o, uint32_t ms)
+static RIG_MAY_GO_UNUSED bool link_wait(page_req_outcome_t *o, uint32_t ms)
 {
     for (uint32_t i = 0u; i < ms; i += 5u) {
         link_run(5u);
-        if (yge_link_outcome(&g_l, o)) {
+        if (page_req_outcome(&g_l.req, o)) {
             return true;
         }
     }
@@ -110,7 +110,7 @@ static RIG_MAY_GO_UNUSED void link_counts_zero(void)
 static RIG_MAY_GO_UNUSED void link_up(void)
 {
     yge_link_init(&g_l);
-    yge_link_came_up(&g_l, YGE_LINK_MINOR);
+    yge_link_came_up(&g_l, LINK_MINOR_YGE);
     link_counts_zero();
     link_run(10u);
 }
@@ -122,26 +122,26 @@ static const yge_link_power_t k_pw = { LINK_YGE_SWITCHED, 7400u, 1000u,
 /* OPEN and ENTER through the link, to an ESC that answered. */
 static RIG_MAY_GO_UNUSED void link_ready(uint8_t port)
 {
-    yge_link_outcome_t o;
+    page_req_outcome_t o;
 
-    CHECK_EQ(yge_link_open(&g_l, port, 1u), YGE_LINK_START_OK);
+    CHECK_EQ(yge_link_open(&g_l, port, 1u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 500u));
-    CHECK_EQ(o.kind, YGE_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK_EQ(o.state, LINK_YGE_OPEN);
-    CHECK_EQ(yge_link_enter(&g_l, &k_pw, 2u), YGE_LINK_START_OK);
+    CHECK_EQ(yge_link_enter(&g_l, &k_pw, 2u), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 30000u));
-    CHECK_EQ(o.kind, YGE_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK_EQ(o.state, LINK_YGE_READY);
 }
 
 /* A READ through the link, to its end and the copy fetched. */
 static RIG_MAY_GO_UNUSED void link_read(uint32_t id)
 {
-    yge_link_outcome_t o;
+    page_req_outcome_t o;
 
-    CHECK_EQ(yge_link_read(&g_l, id), YGE_LINK_START_OK);
+    CHECK_EQ(page_req_plain(&g_l.req, LINK_YGE_OP_READ, id), PAGE_REQ_START_OK);
     CHECK(link_wait(&o, 30000u));
-    CHECK_EQ(o.kind, YGE_LINK_OUT_DONE);
+    CHECK_EQ(o.kind, PAGE_REQ_OUT_DONE);
     CHECK_EQ(o.result, LINK_YGE_RESULT_DONE);
     link_run(200u);
 }

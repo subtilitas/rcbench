@@ -95,7 +95,8 @@ int dk518_enc_poll(dk518_enc_t *e, uint64_t us);
 
 /**
  * @brief Go on after lost edges: the levels start to last now, and an
- *        open detent is dropped.
+ *        open detent is dropped.  An edge handed in later with a time
+ *        before @p us changes nothing.
  * @param e    the decode
  * @param pair the levels now
  * @param us   the time, us

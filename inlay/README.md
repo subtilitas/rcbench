@@ -131,7 +131,9 @@ and STL buttons stay off while one check fails or no element is in the box.
 They write `inlay-<W>x<L>x<H>.step` and `.stl`, for example
 `inlay-300x200x60.step`.
 
-The design is in the URL's hash and in `localStorage` (`rcbench-inlay`).
+The design is in the URL's hash and in `localStorage` (`rcbench-inlay`). The language picked with the buttons
+is in `localStorage` under `rcbench.lang`, the key the configurator, the flasher and the log viewer share
+([`web/shared/README.md`](../web/shared/README.md)).
 The link reproduces it: a new browser with the link shows the same box,
 elements, places and depths. The hash holds `box=W,L,H`, `floor`, `wall`,
 `e=kind,x,y,rot,depth,w,l,h;...` (x and y empty for an element in the

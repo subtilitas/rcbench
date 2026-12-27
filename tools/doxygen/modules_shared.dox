@@ -36,7 +36,8 @@
  * `*_link.h` headers are the panel's side of one link page each (supply,
  * sense, tone, programming ports, receiver pages). `kst_prog.h`,
  * `hitec_prog.h`, `esc_prog.h` and `yge_prog.h` are the servo and ESC
- * programmers; `log_writer.h` writes a run as CSV (comma-separated values).
+ * programmers; `page_req.h` and `prog_slot.h` are what the two ESC sessions
+ * share; `log_writer.h` writes a run as CSV (comma-separated values).
  */
 
 /**

@@ -23,7 +23,7 @@ static void read_as(uint8_t fw, uint8_t layout)
     esc_wire_pages.init((gfx_rect_t){ 0, PROG_FULL_Y, UI_PANEL_W,
                                       (int16_t)(UI_BODY_H - PROG_FULL_Y) });
     memset(&f, 0, sizeof(f));
-    f.rd.phase = ESC_LINK_READY;
+    f.rd.phase = PAGE_REQ_READY;
     f.rd.known = true;
     f.rd.held = true;
     f.rd.ours = true;
@@ -130,11 +130,11 @@ static void tap(gfx_rect_t r)
 static void every_tab_reached(uint8_t fw, uint8_t layout)
 {
     read_as(fw, layout);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_SESSION);
-    CHECK_EQ(ewp_s.tabs.count, ewp_s.tab_count);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_SESSION);
+    CHECK_EQ(ewp_s.t.tabs.count, ewp_s.tab_count);
     for (int tab = ewp_s.tab_count - 1; tab >= 0; --tab) {
         tap(esc_wire_panel_tab_rect(tab));
-        CHECK_EQ(ewp_s.tabs.selected, tab);
+        CHECK_EQ(ewp_s.t.tabs.selected, tab);
         ewp_row_t r;
         int last = -1;
 
@@ -152,10 +152,10 @@ static void every_tab_reached(uint8_t fw, uint8_t layout)
               <= esc_wire_panel_action_rect(0).y);
         tap(esc_wire_panel_value_rect(last));
         if (ewp_row_live(&r)) {
-            CHECK(esc_wire_panel_keypad()->open || ewp_s.ch_what != EWP_CH_NONE);
+            CHECK(esc_wire_panel_keypad()->open || ewp_s.t.ch_what != EF_CH_NONE);
             esc_wire_pages.back();
         }
-        CHECK_EQ(esc_wire_panel_page(), EWP_PAGE_NONE);
+        CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
     }
 }
 
@@ -188,34 +188,34 @@ TEST_CASE(the_warning_page_has_room_for_every_second_look_field)
     for (size_t i = 0u; (f = ew_map_nth(EW_FW_AM, 4u, i)) != NULL; ++i) {
         n += (f->flags & EW_FF_WARN) != 0u ? 1 : 0;
     }
-    CHECK(n + 2 <= EWP_PAGE_LINES);
+    CHECK(n + 2 <= EF_PAGE_LINES);
     n = 0;
     for (size_t i = 0u; i < EW_E32_KEYS; ++i) {
         n += (ew_map_e32[i].flags & EW_FF_WARN) != 0u ? 1 : 0;
     }
-    CHECK(n + 2 <= EWP_PAGE_LINES);
+    CHECK(n + 2 <= EF_PAGE_LINES);
 }
 
 TEST_CASE(the_controls_stay_above_the_alert_band)
 {
     read_as(EW_FW_AM, 4u);
     for (int i = 0; i < EWP_ROWS * EWP_COLS; ++i) {
-        const gfx_rect_t r = ewp_value_rect(i);
+        const gfx_rect_t r = ef_value_rect(&ewp_s.t, EWP_ROWS, i);
 
-        CHECK(r.y + r.h <= UI_KEYS_FOOT - EWP_ACT_H - 24);
+        CHECK(r.y + r.h <= UI_KEYS_FOOT - EF_ACT_H - 24);
         CHECK(r.h >= UI_TAP_MIN);
         CHECK(r.x + r.w <= UI_PANEL_W);
     }
     for (int i = 0; i < 4; ++i) {
-        const gfx_rect_t r = ewp_action_rect(i);
+        const gfx_rect_t r = ef_action_rect(&ewp_s.t, i);
 
         CHECK_EQ(r.y + r.h, UI_KEYS_FOOT);
         CHECK(r.x + r.w <= UI_PANEL_W);
     }
-    for (int i = 0; i < EWP_CHOICE_MAX; ++i) {
-        const gfx_rect_t r = ewp_choice_rect(i);
+    for (int i = 0; i < EF_CHOICE_MAX; ++i) {
+        const gfx_rect_t r = ef_choice_rect(&ewp_s.t, i);
 
-        CHECK(r.y + r.h <= UI_KEYS_FOOT - EWP_ACT_H);
+        CHECK(r.y + r.h <= UI_KEYS_FOOT - EF_ACT_H);
     }
 }
 

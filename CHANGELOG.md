@@ -8,6 +8,17 @@ history is in git.
 
 - A Bluetooth IMU stays bound when an IMU setting is changed at the moment of the bind. The setting came with the address
   from before the bind and could unbind the sensor.
+- The configurator, the web flasher, the log viewer and the inlay creator keep the chosen language in one key,
+  `rcbench.lang`, so a pick on one page holds on the others. The language kept before under `rcbench.configurator`,
+  `rcbench.flasher` or `rcbench-inlay-lang` is taken over when `rcbench.lang` holds none. The log viewer keeps the language
+  too; it stored nothing before.
+- The log viewer and the inlay creator show the "ok" color as the web flasher does: `#14532d` in the light theme (9.1:1
+  on the surface in place of 5.5:1) and `#9be3b4` in the dark theme (11.5:1 in place of 9.4:1).
+- Developers: `web/shared/` holds the color tokens, the header with its language switch, the card, the notes, the rules
+  of the links to the other pages (`tools/web_nav.py` writes `nav.css`), the language code and the size check of the four
+  web apps ([web/shared/README.md](web/shared/README.md)). Each app imports it and its build stays self-contained.
+  `pages.yml` runs for a change in it. The configurator's store holds the selection only; its PDF export reads the tokens
+  from `web/shared/tokens.css`.
 - Developers: the weekly mutation run fails on a survivor in `shared/safety` that `test/mutation_accepted.toml` does not
   list, and names the new ones in `shared/outputs`. It has 12 shards in place of 6, so every mutant of `shared/safety`
   runs each week: at the measured 84s a mutant 6 shards left 105 of them. The part of `shared/outputs` starts a tenth
@@ -38,14 +49,6 @@ history is in git.
   its three states of a lost link, the firmware that does not fit, the restart of the IOmcu by its watchdog, a latched
   STOP and a reset that fails, a stalled screen, a touchscreen that does not answer, the restart of the panel, an update
   that blocks ARM, a programmer that holds a port, the card's messages in a run, and the AS5600's four lines.
-- The second Dial, the Guition JC3636K518C, takes input. A detent of its encoder counts once, as the line of its
-  direction goes low; the next one counts once the line was high for 3ms. A finger held still on the glass is the
-  screen button: PRESS before 1,000ms, HOLD at 1,000ms, also after a slide that then rests for 1,000ms, the warning
-  before the switch-off at 5s and the forget at 10s; a tap within 500ms is also a TAP. Its motor ticks at each detent
-  and confirms PRESS and HOLD. The update's question reads TAP TO ACCEPT, and only a touch that starts while the
-  question shows answers it. It reads its cell once a second and reports LOW below 3.50V and EMPTY below 3.35V; an
-  empty cell shows BATTERY EMPTY for 6s and switches the knob off. OFF in the switch-off's choice puts it into deep
-  sleep, and a turn wakes it. The console has `enc`, the encoder's last 32 edges ([The Guition
 - The second Dial, the Guition JC3636K518C, takes input. A detent of its encoder counts once, when the line of its
   direction was low for 300us; the next one counts once the line was high for 3ms, and a shorter spike counts nothing. A
   finger held still on the glass is the screen button: PRESS before 1,000ms, HOLD at 1,000ms, also after a slide that
@@ -72,6 +75,10 @@ history is in git.
   pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. A new tap
   in the ABORT's own frame does not take its place either. The page with ABORT covers whatever the session has open
   ([Safety](docs/Safety.md)).
+- ESC wire: an IOmcu page that stops answering during a session keeps its own message. The message of a STOP by the
+  operator took its place, from the STOP the link itself sends.
+- ESC wire and YGE: a supply that fails after a request with no answer has its own message, and so has every other
+  error that follows. The message of the unanswered request stood in its place.
 - KST: ABORT during a CONNECT ends its READ too. When the ENTER ended before the ABORT was sent, the READ went out all
   the same. ABORT also cancels a LEAVE the IOmcu refuses or does not know. LEAVE went on in another form after it.
 - The bus-fault screen's hold is the one of every other screen: an OFF pressed on the servo node ends it, and a report

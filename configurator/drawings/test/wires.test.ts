@@ -45,9 +45,9 @@ test('the contrast formula matches the reference values of WCAG', () => {
 
 test('the backgrounds are the page tokens of both themes and the card of the drawings', async () => {
   const { readFileSync } = await import('node:fs');
-  const css = readFileSync(new URL('../../src/style.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../web/shared/tokens.css', import.meta.url), 'utf8');
   const light = css.slice(css.indexOf(':root {'), css.indexOf('@media (prefers-color-scheme: dark)'));
-  const dark = css.slice(css.indexOf('@media (prefers-color-scheme: dark)'), css.indexOf('* { box-sizing'));
+  const dark = css.slice(css.indexOf('@media (prefers-color-scheme: dark)'));
   const token = (block: string, name: string): string => block.match(new RegExp(`--${name}: (#[0-9a-f]{6});`))![1]!;
   assert.equal(BACKGROUNDS['light surface'], token(light, 'surface'));
   assert.equal(BACKGROUNDS['light page'], token(light, 'bg'));

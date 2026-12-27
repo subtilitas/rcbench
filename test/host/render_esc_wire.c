@@ -72,7 +72,7 @@ static void feed_free(void)
 {
     memset(&s_f, 0, sizeof(s_f));
     s_f.now_ms = 1000u;
-    s_f.rd.phase = ESC_LINK_READY;
+    s_f.rd.phase = PAGE_REQ_READY;
     s_f.rd.minor = LINK_MINOR_ESC_WIRE;
     s_f.rd.known = true;
     s_f.rd.gpio = 0xFFu;
@@ -271,18 +271,18 @@ static void view_up(const char *view)
     } else if (strcmp(view, "motor-wire-held") == 0) {
         s_f.rd.flags = 0u;
         feed_state(LINK_ESC_OPEN, LINK_ESC_LINE_PARK, 100u);
-        esc_wire_panel_model()->msg = ESC_PROG_MSG_REFUSED;
-        esc_wire_panel_model()->detail = LINK_ESC_REF_NO_SUPPLY;
+        esc_wire_panel_model()->s.msg = PROG_MSG_REFUSED;
+        esc_wire_panel_model()->s.detail = LINK_ESC_REF_NO_SUPPLY;
     } else if (strcmp(view, "motor-wire-held-hand") == 0) {
         tap(esc_wire_panel_value_rect(1));
         tap(esc_wire_panel_choice_rect(1));
         s_f.rd.flags = 0u;
         feed_state(LINK_ESC_OPEN, LINK_ESC_LINE_PARK, 100u);
-        esc_wire_panel_model()->msg = ESC_PROG_MSG_ABORTED;
+        esc_wire_panel_model()->s.msg = PROG_MSG_ABORTED;
     } else if (strcmp(view, "motor-wire-not-back") == 0) {
         s_f.rd.result = LINK_ESC_RESULT_NOT_BACK;
         feed_state(LINK_ESC_NOT_BACK, LINK_ESC_LINE_PARK, 100u);
-        esc_wire_panel_model()->msg = ESC_PROG_MSG_NOT_BACK;
+        esc_wire_panel_model()->s.msg = PROG_MSG_NOT_BACK;
     } else if (strcmp(view, "motor-wire-release") == 0) {
         s_f.rd.state = LINK_ESC_OPEN;
         s_f.rd.held = true;
@@ -360,7 +360,7 @@ static void view_up(const char *view)
         }
     } else if (strcmp(view, "motor-wire-erased") == 0) {
         feed_read(EW_FW_AM, 0u, LINK_EW_F_ERASED, EW_WHY_ERASED);
-        esc_wire_panel_model()->msg = ESC_PROG_MSG_READ_DONE;
+        esc_wire_panel_model()->s.msg = PROG_MSG_READ_DONE;
     } else if (strcmp(view, "motor-wire-no-backup") == 0) {
         feed_read(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u);
         tap(esc_wire_panel_tab_rect(4));

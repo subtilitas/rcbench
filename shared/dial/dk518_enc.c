@@ -57,7 +57,8 @@ int dk518_enc_edge(dk518_enc_t *e, uint8_t pair, uint64_t us)
     int d = 0;
     for (unsigned i = 0; i < DK518_LINES; ++i) {
         dk518_enc_line_t *l = &e->line[i];
-        if (level_of(pair, i) == l->raw) {
+        /* An edge from before a resync: the level taken there is newer. */
+        if (level_of(pair, i) == l->raw || us < l->since) {
             continue;
         }
         const uint64_t lasted = us - l->since;

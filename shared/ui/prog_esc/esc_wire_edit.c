@@ -183,8 +183,8 @@ void ewp_tabs_follow(void)
     for (int i = 0; i < ewp_s.tab_count; ++i) {
         s_ids[i] = ewp_tab_text(i);
     }
-    ui_tabs_init_text(&ewp_s.tabs, s_ids, ewp_s.tab_count, ewp_tabs_rect());
-    ++ewp_s.rev;
+    ui_tabs_init_text(&ewp_s.t.tabs, s_ids, ewp_s.tab_count, ef_tabs_rect(&ewp_s.t));
+    ++ewp_s.t.rev;
 }
 
 bool ewp_row(int tab, int i, ewp_row_t *out)
@@ -310,25 +310,6 @@ int ewp_changed_count(void)
 
 /* ------------------------------------------------------------- the editors */
 
-void ewp_editors_close(void)
-{
-    ui_keypad_close(&ewp_s.kp);
-    ewp_s.kp_what = EWP_KP_NONE;
-    ewp_s.ch_what = EWP_CH_NONE;
-    ewp_s.ch_count = 0;
-    ++ewp_s.rev;
-}
-
-void ewp_choice_add(const char *label, int value)
-{
-    if (ewp_s.ch_count < EWP_CHOICE_MAX) {
-        ewp_s.ch_values[ewp_s.ch_count] = value;
-        snprintf(ewp_s.ch_labels[ewp_s.ch_count],
-                 sizeof(ewp_s.ch_labels[0]), "%s", label);
-        ++ewp_s.ch_count;
-    }
-}
-
 /**
  * @brief The power of ten of a field's decimals.
  * @param dec The decimals.
@@ -365,16 +346,16 @@ static void keypad_for_row(void)
 {
     static char s_unit[8];
     const ewp_row_t *r = &ewp_s.edit;
-    const gfx_rect_t area = ewp_editor_area();
+    const gfx_rect_t area = ef_editor_area(&ewp_s.t);
 
-    ewp_s.kp_what = EWP_KP_ROW;
-    ewp_s.ch_what = EWP_CH_NONE;
+    ewp_s.t.kp_what = EF_KP_ROW;
+    ewp_s.t.ch_what = EF_CH_NONE;
     if (r->f != NULL) {
         const ew_field_t *f = r->f;
         const int dec = f->dec < 3u ? (int)f->dec : 3;
 
         snprintf(s_unit, sizeof(s_unit), "%s", ewp_unit_shown(f->unit));
-        ui_keypad_open(&ewp_s.kp, area, f->name, s_unit,
+        ui_keypad_open(&ewp_s.t.kp, area, f->name, s_unit,
                        field_value(f, ewp_s.draft[f->off]), field_value(f, f->lo),
                        field_value(f, f->hi), f->div != 0u ? 1 : dec);
         return;
@@ -386,11 +367,11 @@ static void keypad_for_row(void)
 
     snprintf(s_unit, sizeof(s_unit), "%s", ewp_unit_shown(k->unit));
     if (k->lo < 0) {
-        ui_keypad_open_signed(&ewp_s.kp, area, k->key, s_unit, now,
+        ui_keypad_open_signed(&ewp_s.t.kp, area, k->key, s_unit, now,
                               (float)k->lo * scale, (float)k->hi * scale,
                               (int)k->dec);
     } else {
-        ui_keypad_open(&ewp_s.kp, area, k->key, s_unit, now, (float)k->lo * scale,
+        ui_keypad_open(&ewp_s.t.kp, area, k->key, s_unit, now, (float)k->lo * scale,
                        (float)k->hi * scale, (int)k->dec);
     }
 }
@@ -399,24 +380,24 @@ void ewp_edit_open(const ewp_row_t *r)
 {
     char text[32];
 
-    ewp_editors_close();
+    ef_editors_close(&ewp_s.t);
     ewp_s.edit = *r;
     if (r->f != NULL) {
         const ew_field_t *f = r->f;
 
         if (f->labels != NULL) {
-            ewp_s.ch_what = EWP_CH_FIELD;
+            ewp_s.t.ch_what = EF_CH_FIELD;
             for (unsigned v = f->lo; v <= f->hi; ++v) {
                 (void)ew_field_text(f, (uint8_t)v, text, sizeof(text));
                 ewp_units_shown(text, sizeof(text));
-                ewp_choice_add(text, (int)v);
+                ef_choice_add(&ewp_s.t, text, (int)v);
             }
             return;
         }
         if (f->has_alt) {
-            ewp_s.ch_what = EWP_CH_FIELD;
-            ewp_choice_add(f->alt_label, (int)f->alt);
-            ewp_choice_add(TR(EW_TYPE_NUMBER), EWP_CHOICE_NUMBER);
+            ewp_s.t.ch_what = EF_CH_FIELD;
+            ef_choice_add(&ewp_s.t, f->alt_label, (int)f->alt);
+            ef_choice_add(&ewp_s.t, TR(EW_TYPE_NUMBER), EWP_CHOICE_NUMBER);
             return;
         }
         keypad_for_row();
@@ -425,18 +406,18 @@ void ewp_edit_open(const ewp_row_t *r)
     const ew_key_t *k = r->k;
 
     if (k->labels != NULL) {
-        ewp_s.ch_what = EWP_CH_FIELD;
+        ewp_s.t.ch_what = EF_CH_FIELD;
         for (int v = k->lo; v <= k->hi; ++v) {
             (void)ew_key_text(k, (int16_t)v, text, sizeof(text));
             ewp_units_shown(text, sizeof(text));
-            ewp_choice_add(text, v);
+            ef_choice_add(&ewp_s.t, text, v);
         }
         return;
     }
     if (k->has_alt) {
-        ewp_s.ch_what = EWP_CH_FIELD;
-        ewp_choice_add(k->alt_label, (int)k->alt);
-        ewp_choice_add(TR(EW_TYPE_NUMBER), EWP_CHOICE_NUMBER);
+        ewp_s.t.ch_what = EF_CH_FIELD;
+        ef_choice_add(&ewp_s.t, k->alt_label, (int)k->alt);
+        ef_choice_add(&ewp_s.t, TR(EW_TYPE_NUMBER), EWP_CHOICE_NUMBER);
         return;
     }
     keypad_for_row();
@@ -453,25 +434,25 @@ static void row_set(int v)
     } else {
         ew_e32_put(ewp_s.draft, ewp_s.edit.slot, (int16_t)v);
     }
-    ewp_s.note[0] = '\0';
+    ewp_s.t.note[0] = '\0';
 }
 
 void ewp_choice_done(int i)
 {
-    if (i < 0 || i >= ewp_s.ch_count) {
+    if (i < 0 || i >= ewp_s.t.ch_count) {
         return;
     }
-    const int v = ewp_s.ch_values[i];
-    const int what = ewp_s.ch_what;
+    const int v = ewp_s.t.ch_values[i];
+    const int what = ewp_s.t.ch_what;
 
-    if (what == EWP_CH_FIELD && v == EWP_CHOICE_NUMBER) {
-        ewp_s.ch_count = 0;
+    if (what == EF_CH_FIELD && v == EWP_CHOICE_NUMBER) {
+        ewp_s.t.ch_count = 0;
         keypad_for_row();
         return;
     }
-    ewp_editors_close();
+    ef_editors_close(&ewp_s.t);
     switch (what) {
-    case EWP_CH_TARGET:
+    case EF_CH_TARGET:
         if (v > ESC_WIRE_NODE_CHOICE) {
             esc_wire_node_pick(false, (unsigned)(v - ESC_WIRE_NODE_CHOICE));
         } else {
@@ -479,15 +460,15 @@ void ewp_choice_done(int i)
             esc_wire_node_pick(false, 0u);
         }
         break;
-    case EWP_CH_POWER:
-        ewp_s.power = (uint8_t)v;
+    case EF_CH_POWER:
+        ewp_s.t.power = (uint8_t)v;
         settings_set(SET_ESCW_BY_HAND, v == (int)LINK_ESC_BY_HAND ? 1.0f : 0.0f);
         settings_request_save();
         break;
-    case EWP_CH_FIELD:
+    case EF_CH_FIELD:
         row_set(v);
         break;
-    case EWP_CH_FILES:
+    case EF_CH_FILES:
         ewp_file_chosen(v);
         break;
     default:
@@ -510,7 +491,7 @@ static void keypad_row(float v)
         const long raw = lroundf((v * tens(f->dec) * div - (float)f->add) / mul);
 
         if (raw < 0 || raw > 255 || !ew_field_ok(f, (uint8_t)raw)) {
-            ui_keypad_refuse(&ewp_s.kp);
+            ui_keypad_refuse(&ewp_s.t.kp);
             return;
         }
         row_set((int)raw);
@@ -520,56 +501,38 @@ static void keypad_row(float v)
         const long raw = lroundf(v / scale);
 
         if (raw < INT16_MIN || raw > INT16_MAX || !ew_key_ok(k, (int16_t)raw)) {
-            ui_keypad_refuse(&ewp_s.kp);
+            ui_keypad_refuse(&ewp_s.t.kp);
             return;
         }
         row_set((int)raw);
     }
-    ewp_editors_close();
+    ef_editors_close(&ewp_s.t);
 }
 
 void ewp_keypad_done(float v)
 {
-    switch (ewp_s.kp_what) {
-    case EWP_KP_VOLT:
-        ewp_s.mv = (uint16_t)lroundf(v * 1000.0f);
-        ewp_s.supply_typed = true;
+    switch (ewp_s.t.kp_what) {
+    case EF_KP_VOLT:
+        ewp_s.t.mv = (uint16_t)lroundf(v * 1000.0f);
+        ewp_s.t.supply_typed = true;
         break;
-    case EWP_KP_AMP:
-        ewp_s.ma = (uint16_t)lroundf(v * 1000.0f);
-        ewp_s.supply_typed = true;
+    case EF_KP_AMP:
+        ewp_s.t.ma = (uint16_t)lroundf(v * 1000.0f);
+        ewp_s.t.supply_typed = true;
         break;
-    case EWP_KP_HOLD:
+    case EF_KP_HOLD:
         ewp_s.hold_ms = (uint32_t)lroundf(v * 1000.0f);
         break;
-    case EWP_KP_OFF:
+    case EF_KP_OFF:
         ewp_s.off_ms = (uint16_t)lroundf(v * 1000.0f);
         break;
-    case EWP_KP_ROW:
+    case EF_KP_ROW:
         keypad_row(v);
         return;
     default:
         break;
     }
-    ewp_editors_close();
-}
-
-/**
- * @brief The PORT row's servo node ports, after the local targets
- *        (esc_wire_node.h).
- */
-static void ewp_node_choices(void)
-{
-    const uint16_t pins = esc_wire_node_offered(false);
-
-    for (unsigned k = 1u; k <= 9u; ++k) {
-        if ((pins & (1u << (k - 1u))) != 0u) {
-            char name[32] = "";
-
-            ewp_choice_add(esc_wire_node_name(k, name, sizeof(name)),
-                           ESC_WIRE_NODE_CHOICE + (int)k);
-        }
-    }
+    ef_editors_close(&ewp_s.t);
 }
 
 /**
@@ -593,55 +556,55 @@ static void target_text(uint16_t target, uint8_t gpio, char *out, size_t size)
 
 void ewp_connect_row(int row)
 {
-    const gfx_rect_t area = ewp_editor_area();
+    const gfx_rect_t area = ef_editor_area(&ewp_s.t);
 
-    ewp_editors_close();
+    ef_editors_close(&ewp_s.t);
     switch (row) {
     case 0:
-        ewp_s.ch_what = EWP_CH_TARGET;
-        (void)port_name_moved(&ewp_s.port_names);
+        ewp_s.t.ch_what = EF_CH_TARGET;
+        (void)port_name_moved(&ewp_s.t.port_names);
         for (unsigned i = 0u; i < ewp_s.target_count; ++i) {
             char line[32];
             const esc_wire_target_t *t = &ewp_s.targets[i];
 
             target_text(t->target, t->gpio, line, sizeof(line));
-            ewp_choice_add(line, (int)i);
+            ef_choice_add(&ewp_s.t, line, (int)i);
         }
-        ewp_node_choices();
+        ef_node_choices(&ewp_s.t);
         break;
     case 1:
-        ewp_s.ch_what = EWP_CH_POWER;
-        ewp_choice_add(TR(EW_POWER_SWITCHED), LINK_ESC_SWITCHED);
-        ewp_choice_add(TR(EW_POWER_HAND), LINK_ESC_BY_HAND);
+        ewp_s.t.ch_what = EF_CH_POWER;
+        ef_choice_add(&ewp_s.t, TR(EW_POWER_SWITCHED), LINK_ESC_SWITCHED);
+        ef_choice_add(&ewp_s.t, TR(EW_POWER_HAND), LINK_ESC_BY_HAND);
         break;
     case 2: {
         const supply_caps_t lim = esc_wire_node_caps(false);
         const float lo = (float)LINK_ESC_SUPPLY_MIN_MV / 1000.0f;
 
-        ewp_s.kp_what = EWP_KP_VOLT;
-        ui_keypad_open(&ewp_s.kp, area, TR(EW_ROW_VOLT), "V", (float)ewp_s.mv / 1000.0f,
+        ewp_s.t.kp_what = EF_KP_VOLT;
+        ui_keypad_open(&ewp_s.t.kp, area, TR(EW_ROW_VOLT), "V", (float)ewp_s.t.mv / 1000.0f,
                        lim.v_min > lo ? lim.v_min : lo, lim.v_max, 2);
         break;
     }
     case 3: {
         const supply_caps_t lim = esc_wire_node_caps(false);
-        const float lo = (float)ESC_PROG_MIN_MA / 1000.0f;
+        const float lo = (float)PROG_SUPPLY_MIN_MA / 1000.0f;
 
-        ewp_s.kp_what = EWP_KP_AMP;
-        ui_keypad_open(&ewp_s.kp, area, TR(EW_ROW_AMP), "A", (float)ewp_s.ma / 1000.0f,
+        ewp_s.t.kp_what = EF_KP_AMP;
+        ui_keypad_open(&ewp_s.t.kp, area, TR(EW_ROW_AMP), "A", (float)ewp_s.t.ma / 1000.0f,
                        lim.i_min > lo ? lim.i_min : lo, lim.i_max, 2);
         break;
     }
     case 4:
-        ewp_s.kp_what = EWP_KP_HOLD;
-        ui_keypad_open(&ewp_s.kp, area, TR(EW_ROW_HOLD), "s",
+        ewp_s.t.kp_what = EF_KP_HOLD;
+        ui_keypad_open(&ewp_s.t.kp, area, TR(EW_ROW_HOLD), "s",
                        (float)ewp_s.hold_ms / 1000.0f,
                        (float)ESC_WIRE_HOLD_MIN_MS / 1000.0f,
                        (float)ESC_WIRE_HOLD_MAX_MS / 1000.0f, 1);
         break;
     case 5:
-        ewp_s.kp_what = EWP_KP_OFF;
-        ui_keypad_open(&ewp_s.kp, area, TR(EW_ROW_OFF), "s",
+        ewp_s.t.kp_what = EF_KP_OFF;
+        ui_keypad_open(&ewp_s.t.kp, area, TR(EW_ROW_OFF), "s",
                        (float)ewp_s.off_ms / 1000.0f, 0.0f,
                        (float)LINK_ESC_OFF_MS_MAX / 1000.0f, 1);
         break;
@@ -651,23 +614,6 @@ void ewp_connect_row(int row)
 }
 
 /* ------------------------------------------------------------ the hold pages */
-
-void ewp_page_open(int kind)
-{
-    ewp_editors_close();
-    ewp_s.page = kind;
-    ewp_s.page_lines = 0;
-    memset(ewp_s.line_warn, 0, sizeof(ewp_s.line_warn));
-    ewp_s.note[0] = '\0';
-}
-
-void ewp_page_add(const char *s)
-{
-    if (ewp_s.page_lines < EWP_PAGE_LINES) {
-        snprintf(ewp_s.lines[ewp_s.page_lines], sizeof(ewp_s.lines[0]), "%s", s);
-        ++ewp_s.page_lines;
-    }
-}
 
 /**
  * @brief Whether a change to @p to is one the warning names.
@@ -701,13 +647,13 @@ static void write_line(write_walk_t *w, const char *name, const char *from,
                        const char *to, bool warns)
 {
     if (w->at >= w->first && w->at < w->first + EWP_WRITE_PER_PAGE) {
-        char line[EWP_LINE];
+        char line[EF_LINE];
 
         snprintf(line, sizeof(line), warns ? TR(EW_WRITE_WARN_LINE) : "%s: %s -> %s",
                  name, from, to);
-        ewp_page_add(line);
+        ef_page_add(&ewp_s.t, line);
         if (warns) {
-            ewp_s.line_warn[ewp_s.page_lines - 1] = true;
+            ewp_s.t.line_warn[ewp_s.t.page_lines - 1] = true;
         }
     }
     ++w->at;
@@ -776,19 +722,19 @@ static void write_fill(void)
     const int pages = ewp_write_pages();
     write_walk_t w = { 0, ewp_s.w_page * EWP_WRITE_PER_PAGE };
 
-    ewp_s.page_lines = 0;
-    memset(ewp_s.line_warn, 0, sizeof(ewp_s.line_warn));
+    ewp_s.t.page_lines = 0;
+    memset(ewp_s.t.line_warn, 0, sizeof(ewp_s.t.line_warn));
     write_walk(&w);
     if (ewp_s.w_page == pages - 1) {
         ewp_s.w_seen_last = true;
-        ewp_page_add(TR(EW_WRITE_NOTE));
+        ef_page_add(&ewp_s.t, TR(EW_WRITE_NOTE));
     }
-    ++ewp_s.rev;
+    ++ewp_s.t.rev;
 }
 
 void ewp_page_write(void)
 {
-    ewp_page_open(EWP_PAGE_WRITE);
+    ef_page_open(&ewp_s.t, EF_PAGE_WRITE);
     memcpy(ewp_s.w_draft, ewp_s.draft, sizeof(ewp_s.w_draft));
     ewp_s.w_page = 0;
     ewp_s.w_seen_last = false;
@@ -799,7 +745,7 @@ void ewp_write_turn(int delta)
 {
     const int to = ewp_s.w_page + delta;
 
-    if (ewp_s.page == EWP_PAGE_WRITE && to >= 0 && to < ewp_write_pages()) {
+    if (ewp_s.t.page == EF_PAGE_WRITE && to >= 0 && to < ewp_write_pages()) {
         ewp_s.w_page = to;
         write_fill();
     }

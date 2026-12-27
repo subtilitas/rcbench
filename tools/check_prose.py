@@ -41,7 +41,7 @@ test holds the two to each other), so it is not repeated here.
 Read are README.md, README-de.md, STATUS.md, SECURITY.md, CONTRIBUTING.md,
 every page under docs/, help/content/, testbench/ and hardware/, the
 README.md of each directory under protocols/, configurator/, flasher/,
-viewer/ and inlay/.
+viewer/, inlay/ and web/.
 CHANGELOG pages are history and are not read.  Left out of every page:
 fenced and indented code blocks, inline code, link targets, bare URLs, HTML
 tags and comments, the front matter, and table separator rows.  A page is
@@ -85,7 +85,7 @@ SCOPE_FILES = frozenset({"README.md", "README-de.md", "STATUS.md",
                          "SECURITY.md", "CONTRIBUTING.md"})
 SCOPE_DIRS = ("docs/", "help/content/", "testbench/", "hardware/")
 SCOPE_README_DIRS = ("protocols/", "configurator/", "flasher/",
-                     "viewer/", "inlay/")
+                     "viewer/", "inlay/", "web/")
 
 
 def in_scope(path: str) -> bool:

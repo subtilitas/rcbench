@@ -82,7 +82,7 @@ static void feed_free(void)
 {
     memset(&s_f, 0, sizeof(s_f));
     s_f.now_ms = 1000u;
-    s_f.rd.phase = YGE_LINK_READY;
+    s_f.rd.phase = PAGE_REQ_READY;
     s_f.rd.minor = LINK_MINOR_YGE;
     s_f.rd.known = true;
     s_f.rd.port = 0xFFu;

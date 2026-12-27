@@ -351,8 +351,8 @@ PROG_CALLS = {
                       "ygp_ps_leave"),
     "prog_ps_cancel": ("kst_panel_cancel", "hitec_panel_cancel",
                        "esc_stick_ps_cancel",
-                       "ewp_cancel",
-                       "ygp_cancel"),
+                       "esc_wire_ps_cancel",
+                       "ygp_ps_cancel"),
     "prog_ps_pin": ("kst_panel_pin", "hitec_panel_pin", "esc_stick_ps_pin",
                     "esc_wire_ps_pin",
                     "ygp_ps_pin"),
@@ -424,9 +424,10 @@ FAULT_CALLS = {
     "fault_level": ("panel_card_make_dir",),
 }
 
-# servo_store_io_t (servo_store.c): the servo files of the KST and the Hitec
-# programmer go through the card functions of panel_card_job.c
-# (CARD_JOB_IO()).
+# servo_store_io_t (servo_store.c): the files of the KST, the Hitec, the ESC
+# wire and the YGE programmer go through the card functions of
+# panel_card_job.c (CARD_JOB_IO()); the ESC wire programmer removes files
+# with them too.
 SERVO_STORE_CALLS = {
     "servo_store_preset": ("card_job_mounted", "card_job_walk"),
     "servo_store_save": ("card_job_mounted", "card_job_walk",
@@ -434,6 +435,8 @@ SERVO_STORE_CALLS = {
     "servo_store_list_after": ("card_job_mounted", "card_job_walk"),
     "servo_store_load": ("card_job_mounted", "card_job_size",
                          "card_job_read"),
+    "servo_store_remove": ("card_job_mounted", "card_job_walk",
+                           "card_job_remove"),
 }
 
 # prnb_io_t (shared/prnfiles/prn_bundle_apply.c), the card of the printer

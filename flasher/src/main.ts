@@ -8,8 +8,8 @@ import {
   chooseImage, connectSerial, connectUsb, dropConn, dropImage, enterBootsel, leaveAdvanced, loadAdvanced, loadReleaseImage, loadReleases,
   releasesIn, resetConnect, write,
 } from './actions.ts';
-import { browserLang } from './i18n.ts';
-import { $, board, errText, facts, hasSerial, hasUsb, log, readStoredLang, st, storeLang, tr, ui } from './state.ts';
+import { browserStore, langOf, showLang, startLang, writeLang } from '../../web/shared/lang.ts';
+import { $, board, errText, facts, hasSerial, hasUsb, log, st, tr, ui } from './state.ts';
 import type { TaskId } from './tasks.ts';
 import { renderFooter, renderStep, stepTitle } from './views.ts';
 import {
@@ -18,6 +18,7 @@ import {
 import type { Drop, Move, Wiz } from './wizard.ts';
 
 let shown = '';
+const langStore = browserStore();
 
 /**
  * Sets the step body. A file input that the new body carries unchanged
@@ -38,13 +39,10 @@ function setStepBody(html: string): void {
 
 function render(): void {
   const focus = document.activeElement?.id;
-  document.documentElement.lang = st.lang;
+  showLang(st.lang);
   document.title = tr('title');
   $('title').textContent = tr('title');
   $('sub').textContent = tr('sub');
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.lang button')) {
-    b.setAttribute('aria-pressed', String(b.dataset.lang === st.lang));
-  }
   const none = !hasSerial && !hasUsb;
   $('notice').innerHTML = none ? `<p>${tr('noBrowser')}</p>` : '';
   $('notice').hidden = !none;
@@ -164,9 +162,10 @@ function onChange(ev: Event): void {
 function onClick(ev: Event): void {
   const el = (ev.target as HTMLElement).closest('button');
   if (!el || el.disabled) return;
-  if (el.dataset.lang === 'en' || el.dataset.lang === 'de') {
-    st.lang = el.dataset.lang;
-    storeLang(st.lang);
+  const picked = langOf(el);
+  if (picked) {
+    st.lang = picked;
+    writeLang(langStore, picked);
     render();
     return;
   }
@@ -204,7 +203,7 @@ function onClick(ev: Event): void {
 }
 
 async function main(): Promise<void> {
-  st.lang = readStoredLang() ?? browserLang(navigator.languages ?? [navigator.language]);
+  st.lang = startLang(langStore, undefined, 'flasher');
   document.addEventListener('click', onClick);
   document.addEventListener('change', onChange);
   window.addEventListener('popstate', onPop);

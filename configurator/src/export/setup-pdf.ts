@@ -1,9 +1,11 @@
 // Browser entry of the PDF export. The page loads this module and everything
 // it imports as one separate chunk on the first use of the PDF button. The
 // chunk holds the style sheet text and both font files, so the export makes no
-// further request.
+// further request. The style sheet text is the shared color tokens and the
+// page's own sheet: the export reads the tokens of both.
 
-import css from '../style.css?raw';
+import tokens from '../../../web/shared/tokens.css?raw';
+import style from '../style.css?raw';
 import type { View } from '../view/chooser.ts';
 import { buildPdf } from './build.ts';
 import bold from './font/Inter-Bold-subset.ttf?inline';
@@ -20,6 +22,6 @@ function bytesOf(dataUrl: string): Uint8Array {
 export type SetupPdf = { blob: Blob; fileName: string };
 
 export async function setupPdf(view: View, url: string, now: Date): Promise<SetupPdf> {
-  const made = await buildPdf({ view, url, now, css, fonts: { regular: bytesOf(regular), bold: bytesOf(bold) } });
+  const made = await buildPdf({ view, url, now, css: tokens + style, fonts: { regular: bytesOf(regular), bold: bytesOf(bold) } });
   return { blob: new Blob([made.bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' }), fileName: made.fileName };
 }

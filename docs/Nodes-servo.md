@@ -1455,7 +1455,7 @@ ones). The node's IOmcu runs the session as the local one does
 | the tunnel held | while a session holds a node port or a request is on its way, once a snapshot completed on the link |
 | a tunnel job that times out (1000ms), goes unanswered, ends with the link or stays BUSY in a session | an error of the panel: STOP latched, both IOmcus SAFE, every output off; the page's STOP follows through the tunnel and parks the line with the supply off |
 | the tunnel lost while a session holds a node port | an error of the panel, once a loss, unless its STOP is latched already; the node's PANEL LOST stop cuts the line and the supply on the node |
-| every new stop of the panel | the page's STOP operation (`esc_link_stop_follow()`, `yge_link_stop_follow()`) |
+| every new stop of the panel | the page's STOP operation (`page_req_stop_follow()`) |
 | a rising FAULT, `TORN`, `LOST`, a pin not given back | reported as on a local port, and an error of the panel; a pin not given back raises `ESC wire: NODE S3 did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.` |
 | a command the full queue to `rio` loses (4 deep) | answered BUSY to the screen's model, which ends its wait |
 | no node port named and no session | no traffic to the node's ESC_WIRE and YGE_PROG pages |
