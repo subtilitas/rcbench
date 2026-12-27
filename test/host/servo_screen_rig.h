@@ -209,8 +209,8 @@ static inline int rail_line_y(void)
 
 /** @brief Buffer 0 drawn, and whether the READY card's rail line reads the
  *  meter's name @p label, @p word after it in the warning colour (NULL for
- *  none), and the volts @p v and amps @p a at its right end
- *  (ready_render_rail()). */
+ *  none), and the volts @p v and amps @p a at its right end,
+ *  each in its quantity's colour (ready_render_rail()). */
 static inline bool rail_line_reads(const char *label, const char *word,
                                    const char *v, const char *a)
 {
@@ -232,11 +232,12 @@ static inline bool rail_line_reads(const char *label, const char *word,
                  y, word, &gfx_font_10x20,
                  ui_theme_color(UI_C_WARN), 1);
     }
-    char line[48];
-    snprintf(line, sizeof(line), "%s  %s", v, a);
-    gfx_text_in(&want_cv, (gfx_rect_t){ RAIL_X, (int16_t)y, RAIL_W, 20 },
-                line, &gfx_font_10x20, ui_theme_color(UI_C_TEXT), 1,
-                GFX_ALIGN_RIGHT);
+    /* The amps end at the right edge, the volts two cells before them. */
+    const int ax = RAIL_X + RAIL_W - gfx_text_width(&gfx_font_10x20, a, 1);
+    gfx_text(&want_cv, ax, y, a, &gfx_font_10x20, ui_theme_color(UI_C_CURR),
+             1);
+    gfx_text(&want_cv, ax - 20 - gfx_text_width(&gfx_font_10x20, v, 1), y, v,
+             &gfx_font_10x20, ui_theme_color(UI_C_VOLT), 1);
     return same_in(fb, want_fb, box.x, box.y, box.w, box.h);
 }
 
