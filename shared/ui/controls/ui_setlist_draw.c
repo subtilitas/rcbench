@@ -515,6 +515,8 @@ void ui_setlist_draw_warning(ui_setlist_t *sl, gfx_canvas_t *c)
                    sl->hit_kind == UI_SL_HIT_LEAVE_SAVE, true, SL_F_LABEL);
 }
 
+void ui_setlist_look_drawn(ui_setlist_t *sl) { sl->drawn_look = sl_look(sl); }
+
 void ui_setlist_render(ui_setlist_t *sl, gfx_canvas_t *c)
 {
     /* The keyboard and the keypad move on their own events: their
@@ -526,6 +528,7 @@ void ui_setlist_render(ui_setlist_t *sl, gfx_canvas_t *c)
     /* A list draws a SAFE-only row without keys while ARMED
      * (settings_safe_only()), so an arm or a disarm redraws it. */
     sl->drawn_armed = sl_bench_armed();
+    ui_setlist_look_drawn(sl);
     gfx_fill_rect(c, 0, 0, UI_PANEL_W, UI_BODY_H, UI_BG);
     if (sl->kp.open) {
         /* The keypad covers the list and the strip: nothing under it is
