@@ -543,10 +543,13 @@ C files under `shared/`, `protocols/`, `firmware/panel/`, `firmware/iomcu/`
 and `testbench/touch-injector/core/` carry Doxygen comments. The generated
 tables (`gfx_font*`, `*_gen.c`, `board_drawing_*`) do not.
 
-- Each file opens with a `@file` block that has a `@brief`.
+- Each file opens with a `@file` block that has a `@brief`. `@file` stands
+  alone, without the file's name: `tools/doc_forms.py --write` takes it out.
 - Each public function, type and macro group has a `/** */` block with
   `@brief`, a `@param` for every parameter and a `@return` for a non-void
   result.
+- A `@return` names the value or its range, `true when the rail is on` and not
+  `true then` or `it`. A `@param` with a unit names it: `now_ms The clock, ms.`
 - Each file-scope variable, `static` ones too, has a block with a
   `@brief`; a struct member has one or a trailing `/**< */`.
 - A `static` helper in a `.c` file has the same block: units and ranges of the

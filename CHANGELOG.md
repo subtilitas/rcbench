@@ -448,6 +448,9 @@ history is in git.
   numbers and `link_version.h` for the protocol's version. A new register rebuilds the users of its page. No value and no
   name changed. `tools/check_link_pages.py --check` holds the includes; on a branch that includes `link_pages.h`,
   `--write` replaces them ([The headers of the pages](docs/Link.md#the-headers-of-the-pages)).
+- Developers: `@file` stands without the file's name in every C file, each `@return` names a value or its range, and each
+  `@param` with a unit names it. `tools/doc_check.py` fails on another form (`tools/doc_forms.py`). The codes of the
+  printer file reader are an enum, `pp_ret_t`, in place of numbers.
 
 ## 0.24.1-rc7 - 2026-12-25
 
