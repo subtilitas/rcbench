@@ -245,11 +245,12 @@ TEST_CASE(off_and_disarm_act_on_the_press_with_the_chips_bubble_open)
 /** @} */
 
 /*
- * A pill without a dot is its fill alone where the dot and its ring stand,
- * and its label starts where it does on a pill with one.  On the amber and
- * red fills of the band's chips a black dot reads as a state of its own.
+ * A pill without a dot is its fill alone but for its label, which stands in
+ * the pill's middle (point 17); with a dot the label starts at the inset.  On
+ * the amber and red fills of the band's chips a black dot reads as a state of
+ * its own.
  */
-TEST_CASE(a_pill_without_a_dot_draws_none_and_keeps_its_labels_place)
+TEST_CASE(a_pill_without_a_dot_has_its_label_in_the_middle)
 {
     gfx_color_t *fb = calloc((size_t)PILL_W * PILL_H, sizeof(gfx_color_t));
     REQUIRE_ALLOC(fb);
@@ -278,10 +279,15 @@ TEST_CASE(a_pill_without_a_dot_draws_none_and_keeps_its_labels_place)
             }
         }
         CHECK(dot);
-        for (int y = 0; y < h; ++y) {
-            for (int x = 24; x < 140; ++x) {
-                CHECK_EQ(fb[(size_t)(a.y + y) * PILL_W + a.x + x],
-                         fb[(size_t)(b.y + y) * PILL_W + b.x + x]);
+        /* The label is the same, moved from the inset to the middle: 4
+         * cells of 8px in 140px start at 54. */
+        for (int y = cy - 8; y < cy + 8; ++y) {
+            for (int x = 14; x < 126; ++x) {
+                const int from = x - 54 + 24;
+                CHECK_EQ(fb[(size_t)y * PILL_W + a.x + x],
+                         from < 24 || x >= 54 + 32
+                             ? fill
+                             : fb[(size_t)(y + 100) * PILL_W + b.x + from]);
             }
         }
     }
@@ -296,6 +302,6 @@ int main(void)
     RUN(the_chip_is_red_while_pulses_go_out_and_plain_before);
     RUN(the_widest_row_drops_the_chip_rather_than_cross_the_home_tag);
     RUN(off_and_disarm_act_on_the_press_with_the_chips_bubble_open);
-    RUN(a_pill_without_a_dot_draws_none_and_keeps_its_labels_place);
+    RUN(a_pill_without_a_dot_has_its_label_in_the_middle);
     return test_summary("band_rxpwm");
 }

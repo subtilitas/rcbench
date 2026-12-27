@@ -295,9 +295,9 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
  * tap finds the chip that is drawn.  A chip is 44px tall, 8px from the
  * band's top, its label in UI_FONT_BAND.  Chips stand CHIP_GAP (4) px apart
  * and each takes the CHIP_HIT (2) px beside it for a tap, so the strips
- * meet without overlapping.  A label starts CHIP_INSET (22) px into its
- * chip, right of LINK's dot, and ends CHIP_PAD_R (4) px short of its right
- * edge, LINK's 16px and the supply's 8px.  The widest row, a clock of 10
+ * meet without overlapping.  A label, with LINK's dot or a bolt before it,
+ * stands in the middle of its chip.  A chip is CHIP_INSET + CHIP_PAD_R (26) px
+ * wider than its label, LINK's 38px and the supply's 30px.  The widest row, a clock of 10
  * hours or more, ARMED MOTOR, FEHLER 7F, BENCH and LINK in German, is 528px
  * and starts at x 270, right of MOTOR & ESC's home tag, the widest (test_nav_bubble
  * measures every screen's), which ends at x 268.  The supply chip makes the
@@ -311,8 +311,10 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
 #define CHIP_GAP   4
 /** @brief The strip beside a chip a tap still finds it in: 2px. */
 #define CHIP_HIT   (CHIP_GAP / 2)
-/** @brief A label's start from its chip's left edge: 22px. */
+/** @brief The label's start from the dot's pill's left edge: 22px. */
 #define CHIP_INSET 22
+/** @brief The left end of a dot's ring from there: 11px less its 7. */
+#define CHIP_RING_X 4
 /** @brief The "?" chip's width: 40px. */
 #define GUIDE_W    40
 /** @brief The "?" chip's distance to STOP: 8px. */
@@ -1313,7 +1315,18 @@ void ui_band_render(gfx_canvas_t *c, const char *title, bool show_home,
             power_chip(c, l.r[chip], label, fill, ink);
             continue;
         }
-        ui_pill_ink(c, l.r[chip], label, dot, fill, ink, CHIP_INSET,
-                    UI_FONT_BAND);
+        gfx_rect_t r = l.r[chip];
+        if (dot != UI_PILL_NO_DOT) {
+            /* The dot's ring and the word stand in the middle together: the
+             * face whole, then a pill in it, moved right by half the room
+             * over. */
+            ui_pill_ink(c, r, NULL, UI_PILL_NO_DOT, fill, ink, CHIP_INSET,
+                        UI_FONT_BAND);
+            const int in = (r.w - gfx_text_width(UI_FONT_BAND, label, 1)
+                            - CHIP_INSET - CHIP_RING_X) / 2;
+            r.x = (int16_t)(r.x + in);
+            r.w = (int16_t)(r.w - 2 * in);
+        }
+        ui_pill_ink(c, r, label, dot, fill, ink, CHIP_INSET, UI_FONT_BAND);
     }
 }

@@ -88,8 +88,8 @@ x 850 bis 1023 und y 0 bis 53. Sein Wort steht in der Schrift 16 x 28px, 2,9mm h
 Auf Seiten ohne Hilfe bleibt dieser Platz frei, damit die anderen Chips
 beim Seitenwechsel ihre Position behalten. Die Chips stehen links von
 "?" mit je 4px Abstand. Jeder Chip ist 44px hoch; seine Beschriftung steht
-in der Schrift 10 x 20px, 22px von seiner linken Kante entfernt. Die
-Berührungsfläche umfasst die Höhe des Bands und reicht an beiden Seiten
+in der Schrift 10 x 20px in der Mitte des Chips, der Punkt von VERBINDUNG
+und der Blitz dessen, was ein ist, mitgezählt. Die Berührungsfläche umfasst die Höhe des Bands und reicht an beiden Seiten
 2px über den Chip hinaus.
 
 Die breiteste Reihe zeigt eine Laufzeituhr von 10 Stunden, ARMED MOTOR,

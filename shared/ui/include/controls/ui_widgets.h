@@ -383,8 +383,8 @@ void ui_tile(gfx_canvas_t *c, gfx_rect_t r, const ui_tile_look_t *look,
 /** @brief Small status pill: a filled dot, then a label UI_PILL_INSET px from
  *  the pill's left edge, the dot centered half that from it. */
 #define UI_PILL_INSET 24
-/** @brief A pill's dot colour for none: the fill stands where it would be,
- *         and the label keeps its place. */
+/** @brief A pill's dot colour for none: the label stands in the pill's
+ *         middle, whatever its inset. */
 #define UI_PILL_NO_DOT ((gfx_color_t)0)
 /**
  * @brief A status pill in the label face, its label UI_PILL_INSET px in.

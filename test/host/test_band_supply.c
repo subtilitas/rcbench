@@ -13,6 +13,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdlib.h>
 #include <string.h>
 
 #include "bolt_look.h"
@@ -20,6 +21,7 @@
 
 #include "band_supply_src.h"
 #include "link_pages_rx.h"
+#include "link_pages_status.h"
 #include "link_pages_supply.h"
 #include "prog5v_box.h"
 #include "rx_pass_map.h"
@@ -948,6 +950,90 @@ TEST_CASE(the_box_has_one_line_an_output)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/* The columns of a chip that are not its face, at the height of its word. */
+static void chip_ink(const gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill,
+                     int *lo, int *hi)
+{
+    *lo = r.w;
+    *hi = -1;
+    /* 3px in: the outline of what is on is 2px. */
+    for (int x = 3; x < r.w - 3; ++x) {
+        for (int y = r.h / 2 - 9; y < r.h / 2 + 9; ++y) {
+            if (gfx_pixel_get(c, r.x + x, r.y + y) != fill) {
+                *lo = x < *lo ? x : *lo;
+                *hi = x;
+            }
+        }
+    }
+}
+
+/** @brief Point 17: every chip's word, with its dot or its bolt, stands in the
+ *         middle of its chip, in both languages and themes.  A letter's cell
+ *         has up to 2px beside its ink on either side, so the two gaps may
+ *         differ by 3px. */
+TEST_CASE(every_chips_word_stands_in_its_middle)
+{
+    static gfx_color_t px[1024 * UI_BAND_H];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, 1024, UI_BAND_H, 1024);
+    static ui_bench_status_t st[16];
+    memset(st, 0, sizeof(st));
+    for (size_t i = 0; i < sizeof(st) / sizeof(st[0]); ++i) {
+        st[i].link_up = i != 1u;
+        st[i].mode = i == 2u ? "SIM" : "BENCH";
+        st[i].run_seconds = i == 3u ? 36000u : 257u;
+        st[i].node = i < 6u ? (uint8_t)i : UI_NODE_NONE;
+    }
+    st[6].armed = true;
+    st[7].stop_latched = true;
+    st[8].faults = LINK_FAULT_STORE_OFF;
+    st[9].supply[0] = on_at(7400u, false);
+    st[10].supply[0].state = BAND_SUPPLY_UNKNOWN;
+    st[11].prog_port = 2u;
+    st[12].servo_id = "KST X10";
+    st[13].servo_id = "KST X10";
+    st[13].servo_run = true;
+    st[14].faults = LINK_FAULT_HEARTBEAT;
+    st[15].armed = true;        /* RX>PWM drives */
+    unsigned seen = 0u;
+    for (int look = 0; look < 4; ++look) {
+        ui_theme_set((look & 1) != 0 ? UI_THEME_LIGHT : UI_THEME_DARK);
+        ui_text_set_language((look & 2) != 0 ? UI_LANG_DE : UI_LANG_EN);
+        for (size_t i = 0; i < sizeof(st) / sizeof(st[0]); ++i) {
+            rx_chip(i == 15u);
+            settings_set(SET_HW_STOP, i == 14u ? 1.0f : 0.0f);
+            ui_band_render(&c, "X", true, &st[i], NULL, false,
+                           UI_BAND_GUIDE_NONE);
+            for (int k = UI_BAND_CHIP_NONE + 1; k < UI_BAND_CHIP_COUNT; ++k) {
+                gfx_rect_t r;
+                gfx_color_t fill;
+                if (!ui_band_chip_rect(&st[i], (ui_band_chip_t)k, &r)) {
+                    continue;
+                }
+                CHECK(ui_band_chip_colors(&st[i], (ui_band_chip_t)k, &fill,
+                                          NULL));
+                seen |= 1u << k;
+                int lo, hi;
+                chip_ink(&c, r, fill, &lo, &hi);
+                const int right = r.w - 1 - hi;
+                if (hi < 0 || abs(lo - right) > 3) {
+                    T_FAIL("status %d, look %d, chip %d: %dpx left, %dpx "
+                           "right", (int)i, look, k, lo, right);
+                }
+            }
+        }
+    }
+    ui_theme_set(UI_THEME_DARK);
+    ui_text_set_language(UI_LANG_EN);
+    rx_chip(false);
+    /* None was left out. */
+    for (int k = UI_BAND_CHIP_NONE + 1; k < UI_BAND_CHIP_COUNT; ++k) {
+        if ((seen & 1u << k) == 0u) {
+            T_FAIL("chip %d is not measured", k);
+        }
+    }
+}
+
 TEST_CASE(the_last_letter_stands_off_the_round_end)
 {
     ui_bench_status_t st;
@@ -989,6 +1075,7 @@ int main(void)
     RUN(the_box_of_a_nodes_port_names_a_rail_that_starts);
     RUN(the_box_names_the_button_that_works_now);
     RUN(the_box_has_one_line_an_output);
+    RUN(every_chips_word_stands_in_its_middle);
     RUN(the_last_letter_stands_off_the_round_end);
     return test_summary("band_supply");
 }

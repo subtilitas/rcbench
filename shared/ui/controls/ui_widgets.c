@@ -375,7 +375,10 @@ void ui_pill_ink(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                         gfx_lerp(dot, fill, 130));
     }
     if (label) {
-        gfx_text(c, r.x + inset, cy - gfx_text_height(f, 1) / 2, label, f,
+        /* Without a dot there is nothing to stand right of. */
+        const int x = dot != UI_PILL_NO_DOT
+                          ? inset : (r.w - gfx_text_width(f, label, 1)) / 2;
+        gfx_text(c, r.x + x, cy - gfx_text_height(f, 1) / 2, label, f,
                  ink, 1);
     }
 }

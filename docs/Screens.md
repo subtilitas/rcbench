@@ -77,8 +77,8 @@ y 0 to 53. Its word stands in the 16 x 28px face, 2.9mm tall. "?" is
 40 x 44px, 8px left of STOP, from x 802 to 842. Its space stays empty on
 screens without a guide, so the other chips keep their positions between
 screens. The chips extend left from "?", with 4px gaps. Each is 44px tall,
-with its label in the 10 x 20px font, 22px from the chip's left edge. The
-touch area spans the band's height and extends 2px beyond each side of the
+with its label in the 10 x 20px font in the chip's middle, the dot of LINK
+and the bolt of what is on counted with it. The touch area spans the band's height and extends 2px beyond each side of the
 chip. The widest row combines a 10-hour run clock, ARMED MOTOR, a FAULT
 code, BENCH and LINK in German. It is 528px wide and starts at x 270.
 
