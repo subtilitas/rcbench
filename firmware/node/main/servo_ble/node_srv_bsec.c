@@ -20,9 +20,9 @@
 #include "host/ble_sm.h"
 #include "host/ble_store.h"
 #include "nc_ble.h"
+#include "nc_nvs.h"
 #include "node.h"
 #include "node_srv_bond.h"
-#include "nvs.h"
 
 /** @brief NimBLE's NVS store (store/config); no header declares it. */
 void ble_store_config_init(void);
@@ -36,8 +36,7 @@ static uint32_t node_ms(void)
 /** @brief The log's tag. */
 static const char *TAG = "bond";
 /** @brief APP MODE's NVS namespace and key. */
-static const char *NVS_NS = "srvbond";
-static const char *NVS_APP = "app"; /**< APP MODE: 1 on, 0 off */
+static const ncore_rec_t k_rec_app = { "srvbond", "app", NCORE_REC_U8, 0u };
 
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards s_pair */
 static nbd_pair_t   s_pair;          /**< the window */
@@ -136,11 +135,9 @@ void node_srv_bsec_start(void)
     ble_hs_cfg.store_status_cb = store_full;
     set_level();
     ble_store_config_init();
-    nvs_handle_t h;
     uint8_t v = 1u;
-    if (nvs_open(NVS_NS, NVS_READONLY, &h) == ESP_OK) {
-        (void)nvs_get_u8(h, NVS_APP, &v);
-        nvs_close(h);
+    if (!ncore_load(&nc_nvs, &k_rec_app, &v, sizeof v)) {
+        v = 1u;                     /* none stored: ON */
     }
     atomic_store(&s_app, v != 0u);
     int n = 0;
@@ -356,11 +353,9 @@ void node_srv_bsec_app_toggle(void)
 {
     const bool on = !atomic_load(&s_app);
     atomic_store(&s_app, on);
-    nvs_handle_t h;
-    if (nvs_open(NVS_NS, NVS_READWRITE, &h) == ESP_OK) {
-        (void)nvs_set_u8(h, NVS_APP, on ? 1u : 0u);
-        (void)nvs_commit(h);
-        nvs_close(h);
+    const uint8_t v = on ? 1u : 0u;
+    if (!ncore_save(&nc_nvs, &k_rec_app, &v, sizeof v)) {
+        ESP_LOGW(TAG, "APP MODE not stored: a restart shows the old one");
     }
     ESP_LOGI(TAG, "APP MODE %s", on ? "ON" : "OFF");
 }
