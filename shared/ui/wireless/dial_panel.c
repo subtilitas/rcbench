@@ -64,11 +64,13 @@ bool dial_gestures(ui_screen_id_t route, const dial_input_t *in,
          * SAFE then. */
         return acted;
     }
+    if (motor && (in->presses != 0u || in->stops != 0u)) {
+        /* 0% is a stop: as a hold, it acts in any frame. */
+        return motor_screen_dial_press();
+    }
+    /* A stop is for MOTOR & ESC alone: no CENTER from it. */
     if (in->presses == 0u || !press_ok) {
         return false;
-    }
-    if (motor) {
-        return motor_screen_dial_press();
     }
     if (servo) {
         return servo_screen_dial_press();
@@ -112,7 +114,8 @@ dial_input_t dial_dim_filter(screen_dim_t *d, const dial_input_t *in,
     if (in == NULL) {
         return none;
     }
-    if (in->detents == 0 && in->presses == 0u && in->holds == 0u) {
+    if (in->detents == 0 && in->presses == 0u && in->stops == 0u
+        && in->holds == 0u) {
         return *in;
     }
     const bool was_dim = screen_dim_wake(d, now_ms);

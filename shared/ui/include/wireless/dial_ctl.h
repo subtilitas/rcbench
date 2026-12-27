@@ -128,6 +128,9 @@ typedef struct {
     int32_t  detents; /**< detents turned, clockwise positive */
     uint32_t presses; /**< PRESS gestures: the screen button released
                            before DK_HOLD_MS */
+    uint32_t stops;   /**< PRESS gestures of a touch-down, with
+                           DK_BTN_SCREEN: the 0% on MOTOR & ESC and nothing
+                           anywhere else */
     uint32_t holds;   /**< HOLD gestures: the screen button down for
                            DK_HOLD_MS, once a press */
 } dial_input_t;

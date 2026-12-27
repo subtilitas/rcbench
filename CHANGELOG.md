@@ -10,6 +10,13 @@ history is in git.
   and the source when they change from elsewhere. `PORT 1` could stand there while port 3 pulsed, until the list closed.
   A setting's value in an open list, the port in the PORT list and on KST's and HITEC's page, and the grey of the OPTIONS
   key on SUPPLY and ESC STICK follow too. 0.24.0 and 0.24.1-rc1 to rc7 have the fault.
+- M5Stack Dial and Guition JC3636K518C: on MOTOR & ESC while ARMED the screen button sets the throttle to 0% as it goes
+  down, and a finger that slides off the glass does not take it back. It acted at the release. The K518 vibrates at the
+  touch, in place of the lift. The panel takes this 0% with a help bubble open too. A 0% or HOLD that a full radio buffer
+  refuses goes with the next packet; it was lost.
+- M5Stack Dial and Guition JC3636K518C: without a panel for 120s the Dial switches itself off, and its face counts the last
+  10s. A turn wakes the K518, WAKE switches the M5Stack Dial on. A USB host keeps it on, a charger does not. The press
+  of WAKE that switches the M5Stack Dial on is no PRESS for the panel.
 - A first pairing of the servo node and the servo node(9x) works without the documents. The guide of the SERVO NODE entry
   on WIRELESS and the help line of `Pair node` name the steps in order: restart the node, tap `MENU` within the
   splash's 10s, tap `BOND >`, hold `PAIR`, then hold `Pair node` within the node's 30s window. The note `PAIRING

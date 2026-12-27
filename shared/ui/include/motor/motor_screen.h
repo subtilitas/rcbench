@@ -427,7 +427,7 @@ void motor_screen_knob_cancel(void);
  * @brief The Dial's button pressed and let go (dial_ctl.h): the throttle
  *        to 0% on LIVE of an ARMED bench, as the "-" key's command, a drag
  *        of the slider ended.  Nothing on a SAFE bench, off LIVE, under a
- *        pending command other than a throttle, or at 0% already.
+ *        pending ARM or DISARM, or at 0% already.
  * @return Whether a throttle of 0% was posted.
  */
 bool motor_screen_dial_press(void);
