@@ -110,7 +110,7 @@ static ble_addr_t s_panel; /**< the bound panel's address */
 /**
  * @brief Whether the Dial is in a state of its bond.
  * @param b the state
- * @return true when it is
+ * @return true when the Dial is in state @p b
  */
 static bool bond_is(dial_bond_t b)
 {

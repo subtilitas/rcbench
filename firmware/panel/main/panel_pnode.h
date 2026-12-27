@@ -159,7 +159,7 @@ bool panel_pnode_arm_refused(void);
 /**
  * @brief Whether the node sends no reading because it cannot read its shunt or
  *        its INA228's address setting: panel_pnode_arm_refused()'s reason.
- * @return true then.
+ * @return true when that is the reason
  */
 bool panel_pnode_unread(void);
 

@@ -325,7 +325,7 @@ void dial_ble_drop(void);
 bool dial_ble_bound(void);
 /** @brief Whether a panel may be bound and the store does not give it: the
  *         Dial advertises to nobody until dial_ble_forget().
- *  @return true then */
+ *  @return true while the store does not give it */
 bool dial_ble_bond_unread(void);
 /** @brief The connection count: it changes at every connect, so the face
  *         task resets its model. @return the count */
