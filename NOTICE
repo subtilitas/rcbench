@@ -240,8 +240,9 @@ Design and protocol references
 ------------------------------
 
 The third-party source code stored in this tree is qrcodegen
-(third_party/qrcodegen, above) and the two PIO programs of pico-examples in
-protocols/pdmini/rp2350/pd_uart.pio, whose licence stands in that file. The
+(third_party/qrcodegen, above) and three PIO programs of pico-examples: uart_tx
+and uart_rx in protocols/pdmini/rp2350/pd_uart.pio, and ws2812 as dshot_tx in
+protocols/dshot/rp2350/dshot.pio. Their licence stands in those files. The
 following informed the design and were read as documentation rather than
 copied:
 

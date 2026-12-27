@@ -303,6 +303,8 @@ COMPONENTS = [
     Component("uart_tx and uart_rx PIO programs of pico-examples "
               "(pd_uart.pio)", "pico-examples", "BSD-3-Clause", [RPI],
               "iomcu", ["pd-uart"]),
+    Component("ws2812 PIO program of pico-examples (dshot.pio)",
+              "pico-examples", "BSD-3-Clause", [RPI], "iomcu", ["pd-uart"]),
     Component("newlib (C library of the arm-none-eabi toolchain)", "4.4.0",
               "LicenseRef-newlib-COPYING",
               ["Copyright (c) 1994-2009 Red Hat, Inc.; the further holders "

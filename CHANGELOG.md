@@ -11,6 +11,8 @@ history is in git.
   splash's 10s, tap `BOND >`, hold `PAIR`, then hold `Pair node` within the node's 30s window. The note `PAIRING
   FAILED` names the 10s. The same steps stand in the wiki pages of both nodes, in WIRELESS' help and, as a problem
   with its cause and steps, in the list of problems.
+- Licences: the DShot output's PIO program is named as the pico-examples' ws2812 (BSD-3-Clause, Raspberry Pi), in SETUP >
+  ABOUT, NOTICE, [Licenses](docs/Licenses.md) and the file itself. It stood under the project's MIT line alone.
 - YGE ESCs: when the card saved the backup after its write was given up, by ABORT, a stop or the card's 10s, the note
   reads `Backup saved as YGE001-5712.` It said `Writing.` as well, with nothing written.
 - STOP on the IOMCU screen stops a capture under a finger that holds another control too. It was ignored until that
