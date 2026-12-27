@@ -11788,8 +11788,8 @@ UI_TEXT(HG_UPD_STEPS_NAME, 0,
     "STEPS",
     "SCHRITTE")
 UI_TEXT(HG_UPD_STEPS, 0,
-    "Six steps in order. NEXT is the step on the card, CURRENT is done, LATER follows it. A bound servo node or angle node adds a row: BY USB. Rows take no press.",
-    "Sechs Schritte der Reihe nach. ALS NÄCHSTES steht auf der Karte, AKTUELL ist erledigt, SPÄTER folgt. Ein gebundenes Servo Modul oder Winkelmodul fügt eine Zeile hinzu: PER USB. Zeilen nehmen kein Tippen an.")
+    "NEXT is the step on the card, CURRENT is done, LATER follows it. BY USB: a bound servo or angle node.",
+    "ALS NÄCHSTES steht auf der Karte, AKTUELL ist erledigt, SPÄTER folgt. PER USB: Servo Modul, Winkelmodul.")
 UI_TEXT(HG_UPD_ACT, 0,
     "A 2s hold starts the step's update. Grey while something blocks it; a press says why.",
     "2s Halten startet das Update. Grau, wenn gesperrt; Drücken nennt den Grund.")
