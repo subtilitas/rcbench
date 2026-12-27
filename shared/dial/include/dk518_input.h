@@ -75,8 +75,9 @@
  * them: dk518_glass_ms() gives that time to the step that lifts, and while
  * the second one is out it stands at the last step before the first.  So
  * one read that missed a finger neither ends its hold nor splits it into
- * two presses, and no hold, warning or forget comes of a finger that may
- * be gone: they come once a read finds it again.
+ * two presses, and no hold, warning or forget comes while an empty read is
+ * out: they come once a read finds the finger again.  Up to 4 failed reads
+ * leave the finger down, so a hold can come up to 80ms after its lift.
  *
  * The watch over the touch controller (dk518_watch_step()): the glass is
  * the K518's only button, so with a silent controller nothing on the knob
