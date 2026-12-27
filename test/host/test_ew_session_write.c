@@ -1,6 +1,7 @@
-/*
- * The session's writes (protocols/escwire/ew_session.c) against the simulated
- * ESC of ew_sim.h.
+/**
+ * @file
+ * @brief The session's writes (protocols/escwire/ew_session.c) against the
+ *         simulated ESC of ew_sim.h.
  *
  * Under test: a write of each firmware, its frames in order and every other
  * byte kept; a draft with no change; every refusal; a page that changed before

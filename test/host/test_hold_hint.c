@@ -1,5 +1,6 @@
-/*
- * The hint a 2s hold button gives when it lifts before 2s.
+/**
+ * @file
+ * @brief The hint a 2s hold button gives when it lifts before 2s.
  *
  * A release before UI_HOLD_S shows the button's hint on the alert band and
  * sends nothing.  A press that slid off the button, a touch that was lost, a

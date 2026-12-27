@@ -1,6 +1,7 @@
-/*
- * The pass-through's PIO (programmable input/output) programs, run on the
- * host (protocols/passthru/rp2350/pass.pio).
+/**
+ * @file
+ * @brief The pass-through's PIO (programmable input/output) programs, run on
+ *         the host (protocols/passthru/rp2350/pass.pio).
  *
  * The programs are assembled here from their source by a small assembler
  * for the instructions they use, and run by a cycle-counting model of two

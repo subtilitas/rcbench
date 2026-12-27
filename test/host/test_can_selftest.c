@@ -1,6 +1,7 @@
-/*
- * The CAN (Controller Area Network) echo self-test, run against a simulated
- * bus that can lose, delay, corrupt and reorder.
+/**
+ * @file
+ * @brief The CAN (Controller Area Network) echo self-test, run against a
+ *         simulated bus that can lose, delay, corrupt and reorder.
  *
  * Both ends are here, talking to each other through a bus this file controls,
  * so every fault a bring-up can meet is constructed rather than waited for.

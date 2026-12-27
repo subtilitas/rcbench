@@ -1,10 +1,14 @@
-/*
- * The rig of the Bluetooth IMU's suites: WitMotion frames built byte by byte
- * from the layout in witmotion.h, and the controller (imu_ctl.h) run 1ms at
- * a time against the scripted host stack and sensor of ble_sim.h.  A write
- * on 8841 the controller hands out is a sensor command: it is logged apart.
- * The sensor's frames come as notifications on 1E4D while the sim is
+/**
+ * @file
+ * @brief The rig of the Bluetooth IMU's suites: WitMotion frames built byte by
+ *         byte from the layout in witmotion.h, and the controller (imu_ctl.h)
+ *         run 1ms at a time against the scripted host stack and sensor of
+ *         ble_sim.h.
+ *
+ * A write on 8841 the controller hands out is a sensor command: it is logged
+ * apart. The sensor's frames come as notifications on 1E4D while the sim is
  * connected; before that they reach nothing, as on the air.
+ *
  *
  * Functions are `static`, under the sim's unused-function pragma.
  *

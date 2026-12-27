@@ -1,6 +1,7 @@
-/*
- * Random runs of the automatic servo test and of the stick programming
- * engine, with what a caller relies on checked at every step.
+/**
+ * @file
+ * @brief Random runs of the automatic servo test and of the stick programming
+ *         engine, with what a caller relies on checked at every step.
  *
  * The runs are drawn from a 32-bit xorshift generator.  Each case seeds it
  * from a fixed seed and its own number, so the suite is the same every time

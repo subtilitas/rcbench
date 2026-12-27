@@ -1,8 +1,11 @@
-/*
- * The IMU model fed three angles and a time (imu_feed_angles()), for a
- * sensor other than the WitMotion: the same low-pass, still time, rate
- * and age as a WitMotion angle frame through imu_feed().  Needs imu.h,
- * wit_frame.h and greatest.h only.
+/**
+ * @file
+ * @brief The IMU model fed three angles and a time (imu_feed_angles()), for a
+ *         sensor other than the WitMotion: the same low-pass, still time, rate
+ *         and age as a WitMotion angle frame through imu_feed().
+ *
+ * Needs imu.h, wit_frame.h and greatest.h only.
+ *
  *
  * The failures this is about: an angle that the path quantises or moves
  * by another share than 1/k; a still time that counts before the

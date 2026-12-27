@@ -1,4 +1,10 @@
-/* See nvs.h.  SPDX-License-Identifier: MIT */
+/**
+ * @file
+ * @brief See nvs.h.
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ */
 #pragma once
 #include "nvs.h"
 

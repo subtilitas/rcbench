@@ -1,10 +1,12 @@
-/*
- * One bench state across the local IOmcu and the servo node
- * (shared/safety/bench_pair.c): the ARM's order and its refusals, the
- * card's wait at its limits and across the clock's wrap, the additive ARM
- * in one direction only, every SAFE taking both, the node's reports as
- * errors once each, the run's power after the hold and its RUN deadline,
- * the channel stream's late gaps, the accept card, the band's chip.
+/**
+ * @file
+ * @brief One bench state across the local IOmcu and the servo node
+ *         (shared/safety/bench_pair.c): the ARM's order and its refusals, the
+ *         card's wait at its limits and across the clock's wrap, the additive
+ *         ARM in one direction only, every SAFE taking both, the node's reports
+ *         as errors once each, the run's power after the hold and its RUN
+ *         deadline, the channel stream's late gaps, the accept card, the band's
+ *         chip.
  *
  * SPDX-License-Identifier: MIT
  */

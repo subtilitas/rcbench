@@ -1,8 +1,12 @@
-/*
- * The output store's sequence as the IOmcu runs it (out_store_run.h): load,
- * save, the passes that write it, and the erase of a spare sector, on a
- * modelled flash of 8KiB.  The flash can program bits wrong, take no
- * program, erase nothing, refuse a window, or read back wrong once.
+/**
+ * @file
+ * @brief The output store's sequence as the IOmcu runs it (out_store_run.h):
+ *         load, save, the passes that write it, and the erase of a spare
+ *         sector, on a modelled flash of 8KiB.
+ *
+ * The flash can program bits wrong, take no program, erase nothing, refuse a
+ * window, or read back wrong once.
+ *
  *
  * Cases: a good save, one lost attempt, a failed save, the set-up in flash
  * in use again, a good record misread, a sector that does not erase in a

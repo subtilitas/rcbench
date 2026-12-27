@@ -1,23 +1,26 @@
-/*
- * The ESP-IDF calls firmware/panel/components/storage/storage.c makes,
- * for test_storage: a card supply on an on-chip LDO (low-dropout
- * regulator) that remembers it is on, a mount that finds a card or none,
- * and a log that records each line it would print with its level and tag.
+/**
+ * @file
+ * @brief The ESP-IDF calls firmware/panel/components/storage/storage.c makes,
+ *         for test_storage: a card supply on an on-chip LDO (low-dropout
+ *         regulator) that remembers it is on, a mount that finds a card or
+ *         none, and a log that records each line it would print with its level
+ *         and tag.
+ *
  * Each stands in as ESP-IDF v6.1 behaves where the suite looks:
- * esp_vfs_fat_sdmmc_mount() with no card logs "sdmmc_card_init failed
- * (0x107)" at E level under the tag "vfs_fat_sdmmc" and returns
- * ESP_ERR_TIMEOUT, and with a card FatFs does not mount logs "failed to
- * mount card (<FRESULT>)" at W level and answers ESP_FAIL.  A card whose
- * host carries no supply handle does not start.  The second look
- * storage.c takes at such a card -- the SDMMC host and slot set up, the
- * card started, FatFs's f_mount() on a drive of diskio_impl.h, the slot
- * let go -- answers as the card in the slot would.  A
- * mounted card taken out or swapped fails every read with FR_DISK_ERR and
- * an E line under "diskio_sdmmc" (diskio_sdmmc.c:58), and f_getfree() with
- * the disk status check on answers FR_NOT_READY after an E line "Check
- * status failed (0x107)" under the same tag (diskio_sdmmc.c:26).  The
- * FreeRTOS mutex of freertos/semphr.h is a flag the suite reads.
- * Every header of this directory includes this one.
+ * esp_vfs_fat_sdmmc_mount() with no card logs "sdmmc_card_init failed (0x107)"
+ * at E level under the tag "vfs_fat_sdmmc" and returns ESP_ERR_TIMEOUT, and
+ * with a card FatFs does not mount logs "failed to mount card (<FRESULT>)" at
+ * W level and answers ESP_FAIL.  A card whose host carries no supply handle
+ * does not start.  The second look storage.c takes at such a card -- the SDMMC
+ * host and slot set up, the card started, FatFs's f_mount() on a drive of
+ * diskio_impl.h, the slot let go -- answers as the card in the slot would.  A
+ * mounted card taken out or swapped fails every read with FR_DISK_ERR and an E
+ * line under "diskio_sdmmc" (diskio_sdmmc.c:58), and f_getfree() with the disk
+ * status check on answers FR_NOT_READY after an E line "Check status failed
+ * (0x107)" under the same tag (diskio_sdmmc.c:26).  The FreeRTOS mutex of
+ * freertos/semphr.h is a flag the suite reads. Every header of this directory
+ * includes this one.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

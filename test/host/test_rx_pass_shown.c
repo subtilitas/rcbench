@@ -1,10 +1,14 @@
-/*
- * The pulses RAW DATA lists for the outputs a receiver feeds (rxp_rows(),
- * shared/ui/receiver/rx_pass_map.c), against the IOmcu that drives them: one line of
- * bytes goes to the IOmcu's receiver page (rx_port.c), its pass-through
- * (rx_pass.c) and its output bank (outputs.c), and through the link's pages
- * to the panel's two modules (rx_link.c, rx_pass_link.c) and the list.  The
- * exchanges refuse a window past 32 registers, as link_host.c does.
+/**
+ * @file
+ * @brief The pulses RAW DATA lists for the outputs a receiver feeds
+ *         (rxp_rows(), shared/ui/receiver/rx_pass_map.c), against the IOmcu
+ *         that drives them: one line of bytes goes to the IOmcu's receiver page
+ *         (rx_port.c), its pass-through (rx_pass.c) and its output bank
+ *         (outputs.c), and through the link's pages to the panel's two modules
+ *         (rx_link.c, rx_pass_link.c) and the list.
+ *
+ * The exchanges refuse a window past 32 registers, as link_host.c does.
+ *
  *
  * Under test: the pulse in the list is the pulse of the bank for S.BUS in
  * each scale, SUMD, CRSF and PPM, reversed and not, for values inside and outside

@@ -1,8 +1,9 @@
-/*
- * Where the panel's control task finds an error, and what it does there
- * (shared/safety/error_sites.c), with the steps the control task takes
- * for each act as error_act_steps() lists them and
- * firmware/panel/main/panel_supply.c's error_act() takes them.
+/**
+ * @file
+ * @brief Where the panel's control task finds an error, and what it does there
+ *         (shared/safety/error_sites.c), with the steps the control task takes
+ *         for each act as error_act_steps() lists them and
+ *         firmware/panel/main/panel_supply.c's error_act() takes them.
  *
  * Under test, every site against every bench: error_sites_stop() for an
  * error found elsewhere and an ON across lost touch events, the counters'

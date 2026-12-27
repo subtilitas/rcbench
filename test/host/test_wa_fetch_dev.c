@@ -1,7 +1,8 @@
-/*
- * The panel fetching one device's image of its own release (DEVICE,
- * wa_run_device()): the C6 radio's, the M5Stack Dial's or a sensor node's
- * application, for an update that asked for it.
+/**
+ * @file
+ * @brief The panel fetching one device's image of its own release (DEVICE,
+ *         wa_run_device()): the C6 radio's, the M5Stack Dial's or a sensor
+ *         node's application, for an update that asked for it.
  *
  * The failures under test: a file that GitHub's SHA256SUMS does not vouch
  * for -- no SHA256SUMS, no line for the file, a hash that differs; a

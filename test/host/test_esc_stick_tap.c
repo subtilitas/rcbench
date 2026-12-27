@@ -1,12 +1,14 @@
-/*
- * Stick programming: where the beeps are counted from.  A run counting
- * from the phase tap, at the lengths the tap measured on a Flycolor
- * FlyDragon Lite 40A at 7.6V (short beeps 127.9ms, long beeps 383.7ms),
- * a run counting from an INA3221 channel's 50ms windows at the same
- * lengths, and the ends a source gives: a beep lost, a capture that
- * stops, a meter that stops.  Beeps handed to the run one by one: one that
- * alone shows a group's end, one of a group already ended, one before the
- * power-up.
+/**
+ * @file
+ * @brief Stick programming: where the beeps are counted from.
+ *
+ * A run counting from the phase tap, at the lengths the tap measured on a
+ * Flycolor FlyDragon Lite 40A at 7.6V (short beeps 127.9ms, long beeps
+ * 383.7ms), a run counting from an INA3221 channel's 50ms windows at the same
+ * lengths, and the ends a source gives: a beep lost, a capture that stops, a
+ * meter that stops.  Beeps handed to the run one by one: one that alone shows
+ * a group's end, one of a group already ended, one before the power-up.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

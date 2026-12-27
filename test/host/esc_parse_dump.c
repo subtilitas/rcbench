@@ -1,6 +1,7 @@
-/*
- * The card reader's side of fuzz_parity.py: parses each profile file named
- * on stdin with esc_profile_parse() and prints one line for it,
+/**
+ * @file
+ * @brief The card reader's side of fuzz_parity.py: parses each profile file
+ *         named on stdin with esc_profile_parse() and prints one line for it,
  *
  *     <path> TAB BAD TAB <the reason>, the parser's, or that the id is
  *                        not the file's name (esc_profile_file_is())

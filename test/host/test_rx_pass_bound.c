@@ -1,9 +1,12 @@
-/*
- * The bytes a pass takes from the line while the IOmcu decodes them,
- * RX_PORT_DECODE_MAX, on the line's own ring (rxu_ring.c, rxu_edge.c): the
- * test is the DMA that writes it.  The page, its decoder, the pass-through
- * and the bank run in the main loop's order, with passes of 0.1ms to 1.4ms and
- * stalls of up to 110ms.
+/**
+ * @file
+ * @brief The bytes a pass takes from the line while the IOmcu decodes them,
+ *         RX_PORT_DECODE_MAX, on the line's own ring (rxu_ring.c, rxu_edge.c):
+ *         the test is the DMA that writes it.
+ *
+ * The page, its decoder, the pass-through and the bank run in the main loop's
+ * order, with passes of 0.1ms to 1.4ms and stalls of up to 110ms.
+ *
  *
  * Under test: at a full line no frame, no record and no byte is lost; what a
  * stall left is read within a bounded time; the ring written right round is

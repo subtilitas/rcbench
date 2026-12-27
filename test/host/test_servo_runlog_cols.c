@@ -1,9 +1,12 @@
-/*
- * A SERVO run's own columns (log_writer_servo_row()): the commanded pulse
- * and the measured angle before `source`, each written only from a figure
- * whose source is the row's, and voltage and current from the INA3221's
- * window while an INA3221 channel is the servo rail's meter.  And what LOGS
- * plots first in such a file (log_fields_picks()).
+/**
+ * @file
+ * @brief A SERVO run's own columns (log_writer_servo_row()): the commanded
+ *         pulse and the measured angle before `source`, each written only from
+ *         a figure whose source is the row's, and voltage and current from the
+ *         INA3221's window while an INA3221 channel is the servo rail's meter.
+ *
+ * And what LOGS plots first in such a file (log_fields_picks()).
+ *
  *
  * SPDX-License-Identifier: MIT
  */

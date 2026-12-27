@@ -1,7 +1,9 @@
-/*
- * The ESC_WIRE page's reads and writes of an ESC, shared/outputs/esc_port.c: the
- * blocks of ESC_DATA, the read copy's name on a write, the key, the draft's CRC,
- * what a session refuses, the write hold on the supply, a restore, the text line.
+/**
+ * @file
+ * @brief The ESC_WIRE page's reads and writes of an ESC,
+ *         shared/outputs/esc_port.c: the blocks of ESC_DATA, the read copy's
+ *         name on a write, the key, the draft's CRC, what a session refuses,
+ *         the write hold on the supply, a restore, the text line.
  *
  * SPDX-License-Identifier: MIT
  */

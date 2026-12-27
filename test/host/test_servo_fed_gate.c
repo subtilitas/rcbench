@@ -1,9 +1,13 @@
-/*
- * An output the receiver pass-through feeds is no output SERVO arms: the
- * receiver is its only writer.  Every SERVO mode with an ARM or a start
- * goes through one gate (servo_arm_refusal(), read by post() of an ARM,
- * svs_arm_locked() and the READY cards), and an ARM held when the receiver
- * starts to feed ends with the bench disarmed.
+/**
+ * @file
+ * @brief An output the receiver pass-through feeds is no output SERVO arms: the
+ *         receiver is its only writer.
+ *
+ * Every SERVO mode with an ARM or a start goes through one gate
+ * (servo_arm_refusal(), read by post() of an ARM, svs_arm_locked() and the
+ * READY cards), and an ARM held when the receiver starts to feed ends with the
+ * bench disarmed.
+ *
  *
  * Cases:
  * - every_servo_mode_with_an_arm_is_listed_and_refused_with_a_fed_target

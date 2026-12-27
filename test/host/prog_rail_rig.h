@@ -1,10 +1,11 @@
-/*
- * The bench the prog_rail suites run on: the POWER page
- * (shared/outputs/power_page.c), the session's rail (prog_rail.c) and the
- * real SUPPLY page over a PD mini that reads back what it is asked in the
- * same pass, wired as firmware/iomcu/src/iomcu_rsn.c wires them: the
- * session's supply view and request go through prog_rail_view() and
- * prog_rail_set(), the panel's POWER writes through prog_rail_write().
+/**
+ * @file
+ * @brief The bench the prog_rail suites run on: the POWER page
+ *         (shared/outputs/power_page.c), the session's rail (prog_rail.c) and
+ *         the real SUPPLY page over a PD mini that reads back what it is asked
+ *         in the same pass, wired as firmware/iomcu/src/iomcu_rsn.c wires them:
+ *         the session's supply view and request go through prog_rail_view() and
+ *         prog_rail_set(), the panel's POWER writes through prog_rail_write().
  *
  * The throttle outputs power_throttle() names are g_throttle, whether an
  * ESC wire or YGE session holds its target g_esc_held, and that target as

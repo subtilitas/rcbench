@@ -1,10 +1,14 @@
-/*
- * A bench for the SERVO screen's runs (servo_rig.h): the servo model on the
- * output, SUPPLY's switch and set points as the panel carries them, the
- * INA3221's CH1 windows under the servo rail's meter, the output encoder,
- * and the files a run writes.  TEST's ARM + START, the meter and the
- * expected-picture buffer go with it.  Taken by the suites of
- * servo_screen_rig.h, test_servo_test_panel.c and test_servo_limit_panel.c.
+/**
+ * @file
+ * @brief A bench for the SERVO screen's runs (servo_rig.h): the servo model on
+ *         the output, SUPPLY's switch and set points as the panel carries them,
+ *         the INA3221's CH1 windows under the servo rail's meter, the output
+ *         encoder, and the files a run writes.
+ *
+ * TEST's ARM + START, the meter and the expected-picture buffer go with it.
+ * Taken by the suites of servo_screen_rig.h, test_servo_test_panel.c and
+ * test_servo_limit_panel.c.
+ *
  *
  * Only static inline helpers and the state they use.
  *

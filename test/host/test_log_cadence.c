@@ -1,6 +1,7 @@
-/*
- * The run log's cadence: one row per sample, stamped with the wall time
- * since the run's start.
+/**
+ * @file
+ * @brief The run log's cadence: one row per sample, stamped with the wall time
+ *         since the run's start.
  *
  * Two kinds of test.  The rules one call at a time, at each limit and one
  * step either side.  And a model of the panel's control loop -- passes on a

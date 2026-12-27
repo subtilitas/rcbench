@@ -1,6 +1,7 @@
-/*
- * The panel's M5Stack Dial controller (dial_ctl.h) against the scripted
- * host stack and Dial of dial_rig.h.
+/**
+ * @file
+ * @brief The panel's M5Stack Dial controller (dial_ctl.h) against the scripted
+ *         host stack and Dial of dial_rig.h.
  *
  * Under test: the link up with INFO read and the whole model streamed; a
  * loss while ARMED at 999ms (none) and at 1,000ms (an error), and at the

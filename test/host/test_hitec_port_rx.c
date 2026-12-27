@@ -1,9 +1,13 @@
-/*
- * The HITEC page's receive mode (shared/outputs/hitec_port.c, protocol
- * 4.24): write register 23, what an OPEN takes from it, the transactions a
- * PRECHARGE line refuses, and the supply going off under a PRECHARGE
- * receive, POWER's ramp included.  The driver is the rig's model (hitec_port_rig.h); the sampler
- * itself is test_hitec_pre.c's.
+/**
+ * @file
+ * @brief The HITEC page's receive mode (shared/outputs/hitec_port.c, protocol
+ *         4.24): write register 23, what an OPEN takes from it, the
+ *         transactions a PRECHARGE line refuses, and the supply going off under
+ *         a PRECHARGE receive, POWER's ramp included.
+ *
+ * The driver is the rig's model (hitec_port_rig.h); the sampler itself is
+ * test_hitec_pre.c's.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

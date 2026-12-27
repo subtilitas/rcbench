@@ -1,7 +1,9 @@
-/*
- * The panel's half of the SENSE_MAP page (sense_map_link.h), against a
- * model of the IOmcu's page as link_pages.h states it (protocol 4.25), and
- * SENSE's half with the INA3221 parts on the map (sense_link_set_map()).
+/**
+ * @file
+ * @brief The panel's half of the SENSE_MAP page (sense_map_link.h), against a
+ *         model of the IOmcu's page as link_pages.h states it (protocol 4.25),
+ *         and SENSE's half with the INA3221 parts on the map
+ *         (sense_link_set_map()).
  *
  * Under test: nothing sent to an IOmcu older than 4.25, whose fitted parts
  * but the mirror part say OLD; the page read whole before anything is

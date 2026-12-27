@@ -1,11 +1,13 @@
-/*
- * Programming for YGE ESCs on the panel's half of the pages,
- * shared/bench/yge_prog.c and yge_prog_file.c: CONNECT as OPEN, ENTER and
- * READ with every refusal that sends nothing; BY HAND; ARM refused while the
- * port is held, and the band's port; a stop latched lets only CLOSE, LEAVE
- * and ABORT through; the first write of a session saves the backup first,
- * without a card keeps it in RAM, and a card silent 10000ms sends nothing; a
- * draft the guard refuses sends nothing; a file loaded against the read copy.
+/**
+ * @file
+ * @brief Programming for YGE ESCs on the panel's half of the pages,
+ *         shared/bench/yge_prog.c and yge_prog_file.c: CONNECT as OPEN, ENTER
+ *         and READ with every refusal that sends nothing; BY HAND; ARM refused
+ *         while the port is held, and the band's port; a stop latched lets only
+ *         CLOSE, LEAVE and ABORT through; the first write of a session saves
+ *         the backup first, without a card keeps it in RAM, and a card silent
+ *         10000ms sends nothing; a draft the guard refuses sends nothing; a
+ *         file loaded against the read copy.
  *
  * SPDX-License-Identifier: MIT
  */

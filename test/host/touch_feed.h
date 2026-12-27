@@ -1,8 +1,12 @@
-/*
- * Touch input as the panel produces it: frames of contacts (id, x, y), one
- * frame per controller report, put through touch_tracker_update() and every
- * event it emits handed on in order.  The firmware's path is the same:
- * the GT911 driver's report, the tracker, then ui_router_event().
+/**
+ * @file
+ * @brief Touch input as the panel produces it: frames of contacts (id, x, y),
+ *         one frame per controller report, put through touch_tracker_update()
+ *         and every event it emits handed on in order.
+ *
+ * The firmware's path is the same: the GT911 driver's report, the tracker,
+ * then ui_router_event().
+ *
  *
  * No event is written by hand, so a sequence the tracker never emits cannot
  * be tested by accident: a contact that travels more than TOUCH_JUMP_PX

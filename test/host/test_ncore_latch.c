@@ -1,6 +1,7 @@
-/*
- * The power of a node board with a latch (shared/ncore/ncore_latch.c):
- * the Waveshare 1.85 in its power and its angle role.
+/**
+ * @file
+ * @brief The power of a node board with a latch (shared/ncore/ncore_latch.c):
+ *         the Waveshare 1.85 in its power and its angle role.
  *
  * The failures this is about: the key that switched the board on read as
  * a hold to switch it off, a board on its cell that never cuts off at

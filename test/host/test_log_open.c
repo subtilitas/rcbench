@@ -1,7 +1,8 @@
-/*
- * A log file is made, never emptied (log_open.h): a run's CSV and a test's
- * report are opened by it, and a file of that name that came to the card
- * since the number was taken keeps its contents.
+/**
+ * @file
+ * @brief A log file is made, never emptied (log_open.h): a run's CSV and a
+ *         test's report are opened by it, and a file of that name that came to
+ *         the card since the number was taken keeps its contents.
  *
  * SPDX-License-Identifier: MIT
  */

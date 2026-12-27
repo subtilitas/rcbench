@@ -1,5 +1,6 @@
-/*
- * A fake of the S.BUS pin driver, see out_sbus_fake.h.
+/**
+ * @file
+ * @brief A fake of the S.BUS pin driver, see out_sbus_fake.h.
  *
  * SPDX-License-Identifier: MIT
  */

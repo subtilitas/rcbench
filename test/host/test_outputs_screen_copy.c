@@ -1,8 +1,9 @@
-/*
- * COPY S.BUS on the grid view: the entry is in the protocol list beside an
- * S.BUS pin only, a tick opens the channel list, the cell names the channel
- * it copies, a channel or REMOVE is written once, and a press off the list
- * or the home tag closes it without a write.
+/**
+ * @file
+ * @brief COPY S.BUS on the grid view: the entry is in the protocol list beside
+ *         an S.BUS pin only, a tick opens the channel list, the cell names the
+ *         channel it copies, a channel or REMOVE is written once, and a press
+ *         off the list or the home tag closes it without a write.
  *
  * SPDX-License-Identifier: MIT
  */

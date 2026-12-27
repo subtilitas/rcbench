@@ -1,6 +1,7 @@
-/*
- * The extended identifier, spread across four registers with a three-bit gap
- * in the middle of the second.
+/**
+ * @file
+ * @brief The extended identifier, spread across four registers with a three-bit
+ *         gap in the middle of the second.
  *
  * A wrong layout fails silently: the frame goes out under a different
  * identifier, and on a bus that arbitrates by identifier the wrong frame

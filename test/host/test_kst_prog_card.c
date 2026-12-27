@@ -1,8 +1,9 @@
-/*
- * The servo programmer's card operations (shared/bench/kst_prog_card.c),
- * end to end over the rig of kst_prog_fix.h: the save, the list and the
- * load of servo files, and the save of the servo's file before the first
- * write, against the card model of kst_fake_card.h.
+/**
+ * @file
+ * @brief The servo programmer's card operations (shared/bench/kst_prog_card.c),
+ *         end to end over the rig of kst_prog_fix.h: the save, the list and the
+ *         load of servo files, and the save of the servo's file before the
+ *         first write, against the card model of kst_fake_card.h.
  *
  * SPDX-License-Identifier: MIT
  */

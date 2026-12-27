@@ -1,6 +1,7 @@
-/*
- * The panel's side of the PROG page: a port's PIN and FUNC written on the
- * operator's ask (shared/bench/prog_link.c, protocol 4.26).
+/**
+ * @file
+ * @brief The panel's side of the PROG page: a port's PIN and FUNC written on
+ *         the operator's ask (shared/bench/prog_link.c, protocol 4.26).
  *
  * Under test: an ask refused with no page, no such port, a FUNC an IOmcu
  * older than 4.26 does not have and a FUNC no write takes; the ask

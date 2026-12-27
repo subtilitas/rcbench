@@ -1,6 +1,7 @@
-/*
- * The TMP1075's codec and its two reads (shared/sense/tmp1075.c), against
- * a modelled part (fake_ina.h).
+/**
+ * @file
+ * @brief The TMP1075's codec and its two reads (shared/sense/tmp1075.c),
+ *         against a modelled part (fake_ina.h).
  *
  * The failures this is about: a sign lost below 0C, a step of 0.0625C read
  * as a whole degree, bits 3-0 taken for temperature, another part's DIEID

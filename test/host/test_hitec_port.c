@@ -1,10 +1,14 @@
-/*
- * The HITEC page on a programming port (shared/outputs/hitec_port.c): the
- * way in, every refusal of OPEN and of a transaction, each transaction kind,
- * the decoders on the page, the capture's 16 bytes and their times, the
- * write key, the staged CRC (cyclic redundancy check) and SEQ, ABORT, the
- * transaction count and the frame a SEND has on the wire.  The rig is
- * hitec_port_rig.h.
+/**
+ * @file
+ * @brief The HITEC page on a programming port (shared/outputs/hitec_port.c):
+ *         the way in, every refusal of OPEN and of a transaction, each
+ *         transaction kind, the decoders on the page, the capture's 16 bytes
+ *         and their times, the write key, the staged CRC (cyclic redundancy
+ *         check) and SEQ, ABORT, the transaction count and the frame a SEND has
+ *         on the wire.
+ *
+ * The rig is hitec_port_rig.h.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

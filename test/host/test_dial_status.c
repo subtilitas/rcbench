@@ -1,6 +1,8 @@
-/*
- * The Dial's STATUS value between its two tasks
- * (firmware/dial/main/dial_status.c), on the critical section of nc_stub/.
+/**
+ * @file
+ * @brief The Dial's STATUS value between its two tasks
+ *         (firmware/dial/main/dial_status.c), on the critical section of
+ *         nc_stub/.
  *
  * The failure this is about: a read by NimBLE's host task on one core while
  * the face task writes on the other gives the head of one STATUS with the

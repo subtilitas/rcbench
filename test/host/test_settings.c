@@ -1,5 +1,6 @@
-/*
- * The settings model: schema, clamping, stores, observers and the theme.
+/**
+ * @file
+ * @brief The settings model: schema, clamping, stores, observers and the theme.
  *
  * SPDX-License-Identifier: MIT
  */

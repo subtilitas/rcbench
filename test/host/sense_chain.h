@@ -1,8 +1,9 @@
-/*
- * The servo rail's meter from the part to the panel, for a host suite: the
- * modelled INA3221 of fake_ina.h, read by the IOmcu's 1ms schedule
- * (sense_svc), published into its pages (sense_page) every millisecond, and
- * read by the panel's sense_link over a link this header models.
+/**
+ * @file
+ * @brief The servo rail's meter from the part to the panel, for a host suite:
+ *         the modelled INA3221 of fake_ina.h, read by the IOmcu's 1ms schedule
+ *         (sense_svc), published into its pages (sense_page) every millisecond,
+ *         and read by the panel's sense_link over a link this header models.
  *
  * One clock runs both ends.  The IOmcu steps once per millisecond.
  * The panel's tick is the same clock plus an offset, so a suite puts the

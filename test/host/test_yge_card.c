@@ -1,8 +1,9 @@
-/*
- * The card's side of programming for YGE ESCs (yge_card.c): the backup saved
- * under the next number with the type code as its tag, a list in pages, a
- * load, what each says of a card that is not there, full or refusing, and how
- * a save's answer reaches the model.
+/**
+ * @file
+ * @brief The card's side of programming for YGE ESCs (yge_card.c): the backup
+ *         saved under the next number with the type code as its tag, a list in
+ *         pages, a load, what each says of a card that is not there, full or
+ *         refusing, and how a save's answer reaches the model.
  *
  * SPDX-License-Identifier: MIT
  */

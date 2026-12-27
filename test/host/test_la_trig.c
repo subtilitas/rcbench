@@ -1,6 +1,7 @@
-/*
- * The bench logic analyser's trigger over an edge stream and its UART
- * decoder (protocols/la/la_trig.c, la_uart.c).
+/**
+ * @file
+ * @brief The bench logic analyser's trigger over an edge stream and its UART
+ *         decoder (protocols/la/la_trig.c, la_uart.c).
  *
  * Under test: NONE, EDGE and LEVEL on the stream's first events, EDGE
  * blind to the span's unselected pins; 8N1 bytes at 19,200 and 115,200

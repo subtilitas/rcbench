@@ -1,7 +1,8 @@
-/*
- * The rsn9 carrier, board 4 (shared/outputs/out_board_rsn9.c,
- * rsn9_pins.h, board_fix.c): its entry, its catalogue, its roles, and the
- * arithmetic the IOmcu image runs on its pins.
+/**
+ * @file
+ * @brief The rsn9 carrier, board 4 (shared/outputs/out_board_rsn9.c,
+ *         rsn9_pins.h, board_fix.c): its entry, its catalogue, its roles, and
+ *         the arithmetic the IOmcu image runs on its pins.
  *
  * Under test: the board's entry and identity; the 20 catalogue entries,
  * each channel on its printed number, the outputs free and the inputs

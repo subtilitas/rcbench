@@ -1,6 +1,7 @@
-/*
- * The limit run on a Hitec servo (servo_limrun.h, "Servo families"),
- * against a modelled servo whose travel its end points set.
+/**
+ * @file
+ * @brief The limit run on a Hitec servo (servo_limrun.h, "Servo families"),
+ *         against a modelled servo whose travel its end points set.
  *
  * Under test: a D series run lowers LEFT END toward NEUTRAL in counts, a
  * classic run writes the cell of the bound side, by direction; the run's

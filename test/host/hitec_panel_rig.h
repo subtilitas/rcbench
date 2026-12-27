@@ -1,8 +1,9 @@
-/*
- * The bench the Hitec programmer's overlay suites run on: the overlay open
- * on SERVO's left card over the loopback of hitec_prog_rig.h, a canvas,
- * touches and holds fed to the overlay with the bench running, and the
- * readers of what it shows.
+/**
+ * @file
+ * @brief The bench the Hitec programmer's overlay suites run on: the overlay
+ *         open on SERVO's left card over the loopback of hitec_prog_rig.h, a
+ *         canvas, touches and holds fed to the overlay with the bench running,
+ *         and the readers of what it shows.
  *
  * For test_hitec_panel.c and test_hitec_panel_states.c.
  *

@@ -1,8 +1,9 @@
-/*
- * The settings file of programming for YGE ESCs: a table written as text
- * reads back as the same table; every refusal code of the parser comes from
- * the file that causes it; the size cap holds at its byte; a load never
- * gives a draft the guard refuses.
+/**
+ * @file
+ * @brief The settings file of programming for YGE ESCs: a table written as text
+ *         reads back as the same table; every refusal code of the parser comes
+ *         from the file that causes it; the size cap holds at its byte; a load
+ *         never gives a draft the guard refuses.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,8 +1,13 @@
-/*
- * The limit run through the SERVO screen and the overlay of the programmer
- * (shared/ui/prog_servo/kst_panel.c, shared/servo/servo_limrun.c): the LIMITS page, the
- * refusals before a drive, and the sessions, their 5.0V and the backups
- * around a run on the programming port.  The bench is kst_limrun_rig.h.
+/**
+ * @file
+ * @brief The limit run through the SERVO screen and the overlay of the
+ *         programmer (shared/ui/prog_servo/kst_panel.c,
+ *         shared/servo/servo_limrun.c): the LIMITS page, the refusals before a
+ *         drive, and the sessions, their 5.0V and the backups around a run on
+ *         the programming port.
+ *
+ * The bench is kst_limrun_rig.h.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

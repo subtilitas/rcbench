@@ -1,10 +1,14 @@
-/*
- * SUMD (Graupner HoTT), fed the byte streams a receiver and a noisy line
- * produce.  The frame layout, the status values, the channel-word mapping
- * and the CRC function are those of the published specification; the frames
- * below with literal bytes were computed apart from this module (a bitwise
- * CRC-16 with the polynomial 0x1021 in a script), so the decoder is not held
- * to its own encoder alone.
+/**
+ * @file
+ * @brief SUMD (Graupner HoTT), fed the byte streams a receiver and a noisy line
+ *         produce.
+ *
+ * The frame layout, the status values, the channel-word mapping and the CRC
+ * function are those of the published specification; the frames below with
+ * literal bytes were computed apart from this module (a bitwise CRC-16 with
+ * the polynomial 0x1021 in a script), so the decoder is not held to its own
+ * encoder alone.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

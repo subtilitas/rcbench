@@ -1,10 +1,14 @@
-/*
- * Stick programming: the item loop's marker (scheme.announce.loop_marker).
- * A Flycolor FlyDragon Lite 40A sounds its 12321 melody, one 808ms tone
- * to the tap, before every pass of its item loop; the value loops have
- * none.  The simulation sounds it as the tap heard it on 2026-11-11: 128ms
- * short and 384ms long beeps, 148ms between the beeps of a group, 3230ms
- * between groups and the 808ms marker.
+/**
+ * @file
+ * @brief Stick programming: the item loop's marker
+ *         (scheme.announce.loop_marker).
+ *
+ * A Flycolor FlyDragon Lite 40A sounds its 12321 melody, one 808ms tone to the
+ * tap, before every pass of its item loop; the value loops have none.  The
+ * simulation sounds it as the tap heard it on 2026-11-11: 128ms short and
+ * 384ms long beeps, 148ms between the beeps of a group, 3230ms between groups
+ * and the 808ms marker.
+ *
  *
  * Held here: a run whose rule does not know the marker never reaches
  * item 1; with it, items 1 and 2 are selected on the second pass, from the

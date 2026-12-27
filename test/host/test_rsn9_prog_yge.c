@@ -1,10 +1,14 @@
-/*
- * A YGE session on board 4's servo rail: the YGE_PROG page of
- * shared/outputs/yge_port.c on the simulated ESC of oy_sim.h, its supply
- * the rsn9 rail controller through the port's switch (rsn9_prog.h), as
- * firmware/iomcu/src/iomcu_yge.c hooks it there (rsn_prog_view(),
- * rsn_prog_set()).  The ESC has power while the session's view reads on,
- * and starts from cold when it gets it.
+/**
+ * @file
+ * @brief A YGE session on board 4's servo rail: the YGE_PROG page of
+ *         shared/outputs/yge_port.c on the simulated ESC of oy_sim.h, its
+ *         supply the rsn9 rail controller through the port's switch
+ *         (rsn9_prog.h), as firmware/iomcu/src/iomcu_yge.c hooks it there
+ *         (rsn_prog_view(), rsn_prog_set()).
+ *
+ * The ESC has power while the session's view reads on, and starts from cold
+ * when it gets it.
+ *
  *
  * Under test: ENTER from RAIL 0 starting the rail through every start-up
  * test (F8's heartbeat pause with the page stepped on the heartbeat as the

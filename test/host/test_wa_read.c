@@ -1,6 +1,7 @@
-/*
- * A body read held to its time limit on a connection that trickles
- * (wa_read.h).
+/**
+ * @file
+ * @brief A body read held to its time limit on a connection that trickles
+ *         (wa_read.h).
  *
  * The client here reads as esp_http_client_read() of ESP-IDF v6.1 does: it
  * goes on towards the bytes asked for as long as a piece arrives within its

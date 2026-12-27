@@ -1,10 +1,13 @@
-/*
- * The PROG 5V watch (prog5v_lost.h).  MISSING: no window of 4750mV or more
- * by 200ms after the ON, decided by the first new window read at or after
- * 200ms.  LOST: once the 5V came, two new windows in a row under 3000mV,
- * both read 500ms or more after the ON.  One trip an ON; while a
- * programming port holds the 5V a finding waits for a page read that still
- * reads the pin on.
+/**
+ * @file
+ * @brief The PROG 5V watch (prog5v_lost.h).
+ *
+ * MISSING: no window of 4750mV or more by 200ms after the ON, decided by the
+ * first new window read at or after 200ms.  LOST: once the 5V came, two new
+ * windows in a row under 3000mV, both read 500ms or more after the ON.  One
+ * trip an ON; while a programming port holds the 5V a finding waits for a page
+ * read that still reads the pin on.
+ *
  *
  * The edges: 4749mV and 4750mV for MISSING, 2999mV and 3000mV for LOST,
  * 4.5V under load after the 5V came, a window at 199ms and at 200ms,

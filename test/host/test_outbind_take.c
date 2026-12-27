@@ -1,6 +1,7 @@
-/*
- * Moving one pin from the protocol that holds it to another
- * (shared/outputs/out_bind_take.c).
+/**
+ * @file
+ * @brief Moving one pin from the protocol that holds it to another
+ *         (shared/outputs/out_bind_take.c).
  *
  * Under test: a move keeps every slot and every channel number and changes
  * the moved slot's driver, rate and role only; the last pin of a protocol

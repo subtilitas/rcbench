@@ -1,6 +1,7 @@
-/*
- * RAW DATA of the RECEIVER screen on the PPM bus (analyser_raw.c): the
- * widths of the newest frame in place of the bytes.
+/**
+ * @file
+ * @brief RAW DATA of the RECEIVER screen on the PPM bus (analyser_raw.c): the
+ *         widths of the newest frame in place of the bytes.
  *
  * Cases:
  * - only_ppm_has_a_raw_view_of_widths

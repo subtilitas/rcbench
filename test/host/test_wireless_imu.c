@@ -1,7 +1,8 @@
-/*
- * SETUP > WIRELESS > IMU (wireless_imu.c, imu_view.h): the scan and the
- * bind through SEARCH, the live rows, ZERO, CLEAR ZERO, CALIBRATE's 2s
- * hold, LAST ERROR, and the hub without an IMU tile.
+/**
+ * @file
+ * @brief SETUP > WIRELESS > IMU (wireless_imu.c, imu_view.h): the scan and the
+ *         bind through SEARCH, the live rows, ZERO, CLEAR ZERO, CALIBRATE's 2s
+ *         hold, LAST ERROR, and the hub without an IMU tile.
  *
  * The failures this is about: a scan that never reaches the controller, a
  * bind of another sensor than the one tapped, a calibration started by a

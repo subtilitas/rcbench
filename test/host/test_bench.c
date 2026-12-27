@@ -1,6 +1,7 @@
-/*
- * The bench model: the fixed-point wire form of bench_state, and a simulator
- * that declares its output as simulated.
+/**
+ * @file
+ * @brief The bench model: the fixed-point wire form of bench_state, and a
+ *         simulator that declares its output as simulated.
  *
  * SPDX-License-Identifier: MIT
  */

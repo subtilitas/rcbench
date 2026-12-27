@@ -1,5 +1,6 @@
-/*
- * Which requests the Wi-Fi page answers (wa_guard.h).
+/**
+ * @file
+ * @brief Which requests the Wi-Fi page answers (wa_guard.h).
  *
  * The failures under test: a rebound name served the card, a page of
  * another site posted a code or an image, an upload without the page's own

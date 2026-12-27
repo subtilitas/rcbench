@@ -1,11 +1,12 @@
-/*
- * The RX_PASS page's writes (shared/outputs/rx_pass.c): the windows that take
- * a write and the ones that do not, every refused value and that a refusal
- * changes nothing, ENABLE and MAP only while the bank is SAFE, ENABLE 0 at
- * any time and in the same pass, the line that has to be open on a bus the
- * IOmcu decodes, the channels that cannot be mapped (a throttle, a DShot, a
- * bidirectional DShot or a PPM output) and the ones that become such, and the
- * line stopping, which clears ENABLE.
+/**
+ * @file
+ * @brief The RX_PASS page's writes (shared/outputs/rx_pass.c): the windows that
+ *         take a write and the ones that do not, every refused value and that a
+ *         refusal changes nothing, ENABLE and MAP only while the bank is SAFE,
+ *         ENABLE 0 at any time and in the same pass, the line that has to be
+ *         open on a bus the IOmcu decodes, the channels that cannot be mapped
+ *         (a throttle, a DShot, a bidirectional DShot or a PPM output) and the
+ *         ones that become such, and the line stopping, which clears ENABLE.
  *
  * SPDX-License-Identifier: MIT
  */

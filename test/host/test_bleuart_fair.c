@@ -1,7 +1,8 @@
-/*
- * The queue of protocols/bleuart's hub (bleuart_hub.c): every connect that
- * waits for the host stack's one scan or connect gets the slot after at
- * most one attempt of each other client.
+/**
+ * @file
+ * @brief The queue of protocols/bleuart's hub (bleuart_hub.c): every connect
+ *         that waits for the host stack's one scan or connect gets the slot
+ *         after at most one attempt of each other client.
  *
  * Under test: an unhurried client beside two peers that never answer, on
  * 1,000ms retries 1ms behind their grid, connecting after their two

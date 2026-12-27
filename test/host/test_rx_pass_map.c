@@ -1,7 +1,8 @@
-/*
- * The pass-through on the screens (rx_pass_map.c): the map kept in the
- * settings and posted to the control task, the pin to bank channel lookup,
- * the report and what is drawn of it, and the reason lines.
+/**
+ * @file
+ * @brief The pass-through on the screens (rx_pass_map.c): the map kept in the
+ *         settings and posted to the control task, the pin to bank channel
+ *         lookup, the report and what is drawn of it, and the reason lines.
  *
  * SPDX-License-Identifier: MIT
  */

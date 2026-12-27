@@ -1,8 +1,10 @@
-/*
- * The KST and Chaservo programmer on a programming port other than the
- * first (protocol 4.26): the session runs on the port SERVO TESTER names,
- * the IOmcu hands it that port's pin, and SERVO > PROGRAM's row names the
- * port and its pin and goes PORT IN USE while the HITEC page holds it.
+/**
+ * @file
+ * @brief The KST and Chaservo programmer on a programming port other than the
+ *         first (protocol 4.26): the session runs on the port SERVO TESTER
+ *         names, the IOmcu hands it that port's pin, and SERVO > PROGRAM's row
+ *         names the port and its pin and goes PORT IN USE while the HITEC page
+ *         holds it.
  *
  * Under test: PORT 3 of a 4-port build entered, programmed on port 2 with
  * its GP14 and left; the same port without a pin refused; the row's

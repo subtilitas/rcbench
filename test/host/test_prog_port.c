@@ -1,5 +1,7 @@
-/*
- * The programming ports and the PROG link page (shared/outputs/prog_port.c).
+/**
+ * @file
+ * @brief The programming ports and the PROG link page
+ *         (shared/outputs/prog_port.c).
  *
  * Under test: a page that starts with no pin on any port; the build's port
  * count held to the model's four; the kept registers of a board that has

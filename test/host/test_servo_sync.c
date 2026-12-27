@@ -1,5 +1,6 @@
-/*
- * Synchronising two servos on one surface, run against a modelled pair.
+/**
+ * @file
+ * @brief Synchronising two servos on one surface, run against a modelled pair.
  *
  * Under test: the two installation errors (a center that is off and a throw
  * that is long) are told apart by measuring current at three positions, and

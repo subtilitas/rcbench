@@ -1,9 +1,13 @@
-/*
- * The ports' 5V of the rbmod carrier over the Hitec programmer's power
- * cycles, both series (prog5v_box.c, hitec_panel_touch.c, hitec_port.c):
- * SERVO left at any time of a CONNECT or a LEAVE ends with the 5V off once
- * the port is let go, and a 5V that is off at the leave does not come on
- * again.  The rig is hitec_limit_panel_rig.h; the page is read every 200ms.
+/**
+ * @file
+ * @brief The ports' 5V of the rbmod carrier over the Hitec programmer's power
+ *         cycles, both series (prog5v_box.c, hitec_panel_touch.c,
+ *         hitec_port.c): SERVO left at any time of a CONNECT or a LEAVE ends
+ *         with the 5V off once the port is let go, and a 5V that is off at the
+ *         leave does not come on again.
+ *
+ * The rig is hitec_limit_panel_rig.h; the page is read every 200ms.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

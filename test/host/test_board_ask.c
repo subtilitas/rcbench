@@ -1,5 +1,9 @@
-/*
- * The question IS THE MODULE ON THE RBMOD CARRIER? (board_ask.h).
+/**
+ * @file
+ * @brief The question IS THE MODULE ON THE RBMOD CARRIER?
+ *
+ * (board_ask.h).
+ *
  *
  * Under test: the first link to a board-1 IOmcu on its normal image opens
  * it on OVERVIEW after BOARD_ASK_SETTLE_MS, and each condition alone keeps

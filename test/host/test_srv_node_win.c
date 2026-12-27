@@ -1,8 +1,9 @@
-/*
- * The servo node's controller on the panel with the channel stream
- * (srv_node.h, srv_win.h): WINREP, the KEEPALIVE with the panel's clock,
- * the stream's loss while ARMED, and the channel writes of the SERVO NODE
- * screens, over the scripted node of srv_rig.h.
+/**
+ * @file
+ * @brief The servo node's controller on the panel with the channel stream
+ *         (srv_node.h, srv_win.h): WINREP, the KEEPALIVE with the panel's
+ *         clock, the stream's loss while ARMED, and the channel writes of the
+ *         SERVO NODE screens, over the scripted node of srv_rig.h.
  *
  * The failures this is about: a stall of the stream while ARMED not taken
  * as an error, or taken at every frame after it; the 10 packets a second

@@ -1,6 +1,8 @@
-/*
- * SETUP > WIRELESS > BALANCE NODE (wireless_bal.h): the entry's rows, its
- * settings, its state words, SCAN FOR NODE, BOUND NODE and NODE BATTERY.
+/**
+ * @file
+ * @brief SETUP > WIRELESS > BALANCE NODE (wireless_bal.h): the entry's rows,
+ *         its settings, its state words, SCAN FOR NODE, BOUND NODE and NODE
+ *         BATTERY.
  *
  * The failures this is about: a scan asked while ARMED (the scan window
  * would starve the link that carries the Dial), a refusal the operator

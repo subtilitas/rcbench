@@ -1,6 +1,8 @@
-/*
- * The angle node's controller on the panel (ang_node.h): the angle role's
- * handler on the rcnode central, over a scripted host stack and node.
+/**
+ * @file
+ * @brief The angle node's controller on the panel (ang_node.h): the angle
+ *         role's handler on the rcnode central, over a scripted host stack and
+ *         node.
  *
  * The failures this is about: a frame taken from a node of another role,
  * protocol or board (an accelerometer that is not the 1.85 board's would

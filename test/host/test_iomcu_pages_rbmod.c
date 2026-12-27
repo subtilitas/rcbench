@@ -1,7 +1,8 @@
-/*
- * The write guards of the IOmcu's output pages (firmware/iomcu/src/
- * iomcu_pages.c) on a board with soldered pins, the rbmod carrier, compiled
- * as they stand over fake pins (iomcu_rig.h).
+/**
+ * @file
+ * @brief The write guards of the IOmcu's output pages (firmware/iomcu/src/
+ *         iomcu_pages.c) on a board with soldered pins, the rbmod carrier,
+ *         compiled as they stand over fake pins (iomcu_rig.h).
  *
  * Under test: an output sits on a servo output and a programming port on its
  * own pin, whatever the bench does; an output that comes on beside an open

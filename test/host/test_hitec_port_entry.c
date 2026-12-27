@@ -1,9 +1,12 @@
-/*
- * The HITEC page's classic entry decoder (shared/outputs/hitec_port.c,
- * protocol 4.47, LINK_HITEC_DEC_ENTRY): a POWER whose LISTEN takes both
- * `+` of a classic servo, the first answered, decoded on the IOmcu.  The
- * driver and the servo are the rig's model (hitec_port_rig.h); the console's
- * `dec=e:` names the decoder.
+/**
+ * @file
+ * @brief The HITEC page's classic entry decoder (shared/outputs/hitec_port.c,
+ *         protocol 4.47, LINK_HITEC_DEC_ENTRY): a POWER whose LISTEN takes both
+ *         `+` of a classic servo, the first answered, decoded on the IOmcu.
+ *
+ * The driver and the servo are the rig's model (hitec_port_rig.h); the
+ * console's `dec=e:` names the decoder.
+ *
  *
  * Under test:
  *  - the decoder taken on a classic LISTEN and POWER only: refused with

@@ -1,8 +1,9 @@
-/*
- * An error while the KST page holds a port (protocol 4.31): the panel's OFF
- * of the supply, which the SUPPLY page holds back from the PD mini while
- * the port writes to the servo's memory (kst_port_writing(),
- * supply_page_port_writes()).
+/**
+ * @file
+ * @brief An error while the KST page holds a port (protocol 4.31): the panel's
+ *         OFF of the supply, which the SUPPLY page holds back from the PD mini
+ *         while the port writes to the servo's memory (kst_port_writing(),
+ *         supply_page_port_writes()).
  *
  * The port is shared/outputs/kst_port.c against the simulated servo of
  * kst_sim.h; the SUPPLY page is the real one (shared/outputs/supply_page.c)

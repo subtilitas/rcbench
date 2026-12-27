@@ -1,8 +1,12 @@
-/*
- * The PD mini over a session of programming for YGE ESCs:
- * yge_port.c (YGE_PROG), yge_link.c and yge_prog.c on the supply of
- * supply_cycle_rig.h.  CONNECT switches the output off and on again; the
- * session's end, whatever it is, switches it off.
+/**
+ * @file
+ * @brief The PD mini over a session of programming for YGE ESCs: yge_port.c
+ *         (YGE_PROG), yge_link.c and yge_prog.c on the supply of
+ *         supply_cycle_rig.h.
+ *
+ * CONNECT switches the output off and on again; the session's end, whatever it
+ * is, switches it off.
+ *
  *
  * Under test, with the panel's read of the SUPPLY page every 100ms and its
  * sample every 50ms at every phase against the cycle, the output off or ESC

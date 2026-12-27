@@ -1,2 +1,8 @@
-/* SPDX-License-Identifier: MIT */
+/**
+ * @file
+ * @brief Stands in for the pico-sdk header pico.h in the host build: it
+ *         includes fake_pico_rxu.h, the stand-in of the pico-sdk.
+ *
+ * SPDX-License-Identifier: MIT
+ */
 #include "fake_pico_rxu.h"

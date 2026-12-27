@@ -1,10 +1,14 @@
-/*
- * The loopback the panel's link half runs on (shared/bench/hitec_link.c):
- * the module, the IOmcu's link dispatch (shared/link/link_dev.c), the HITEC
- * page (shared/outputs/hitec_port.c) and the servo model of hitec_sim.h.
- * Every exchange goes through xchg(), which can lose a request or its
- * answer, refuse a frame, strip the key, slip in another writer's frame or
- * make the page read BUSY.
+/**
+ * @file
+ * @brief The loopback the panel's link half runs on
+ *         (shared/bench/hitec_link.c): the module, the IOmcu's link dispatch
+ *         (shared/link/link_dev.c), the HITEC page
+ *         (shared/outputs/hitec_port.c) and the servo model of hitec_sim.h.
+ *
+ * Every exchange goes through xchg(), which can lose a request or its answer,
+ * refuse a frame, strip the key, slip in another writer's frame or make the
+ * page read BUSY.
+ *
  *
  * The clock: 1ms is one pass of the IOmcu (hitec_sim.h); every
  * HITEC_LINK_POLL_MS (5ms) the panel makes one pass, hitec_link_service()

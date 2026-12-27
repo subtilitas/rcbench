@@ -1,11 +1,14 @@
-/*
- * The Hitec programmer's model (shared/bench/hitec_prog.c) on the whole
- * loopback: CONNECT, the entry and the read of the full set for a D series
- * and a classic servo, READ ALL, LEAVE; every refusal of CONNECT, each
- * with nothing sent; the programming voltage and current at their bounds;
- * a command the control task does not take in time; the ids after a model
- * that starts again; the clock across its wrap.  The rig is
- * hitec_prog_rig.h.
+/**
+ * @file
+ * @brief The Hitec programmer's model (shared/bench/hitec_prog.c) on the whole
+ *         loopback: CONNECT, the entry and the read of the full set for a D
+ *         series and a classic servo, READ ALL, LEAVE; every refusal of
+ *         CONNECT, each with nothing sent; the programming voltage and current
+ *         at their bounds; a command the control task does not take in time;
+ *         the ids after a model that starts again; the clock across its wrap.
+ *
+ * The rig is hitec_prog_rig.h.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

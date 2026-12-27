@@ -1,6 +1,7 @@
-/*
- * The statistics behind the panel's console lines: the frame window, the
- * table of lows and the line schedule (perf_watch.h).
+/**
+ * @file
+ * @brief The statistics behind the panel's console lines: the frame window, the
+ *         table of lows and the line schedule (perf_watch.h).
  *
  * At the limits: an empty window, one frame, a screen change in the middle,
  * a mean that rounds, sums past 2^32us; a name at the cut length and one

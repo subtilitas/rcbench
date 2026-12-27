@@ -1,13 +1,16 @@
-/*
- * The pico-sdk calls protocols/rxuart/rp2350/rxu_line.c makes, defined for the
- * host suites that run the driver: a pad with its PIO output-enable latch, the
- * claims of a state machine and two DMA channels, and the line's two rings as
- * the DMA writes them (rxu_fake_write()).  The pipeline of a character is
- * modelled in its steps: the state machine's receive FIFO, the word channel's
- * write into the words ring, the stamp channel's write after it, one step a
- * microsecond of busy_wait_us_32() (rxu_fake_char(), rxu_fake_step()).  It
- * says nothing about the chip.
+/**
+ * @file
+ * @brief The pico-sdk calls protocols/rxuart/rp2350/rxu_line.c makes, defined
+ *         for the host suites that run the driver: a pad with its PIO output-
+ *         enable latch, the claims of a state machine and two DMA channels, and
+ *         the line's two rings as the DMA writes them (rxu_fake_write()).
+ *
+ * The pipeline of a character is modelled in its steps: the state machine's
+ * receive FIFO, the word channel's write into the words ring, the stamp
+ * channel's write after it, one step a microsecond of busy_wait_us_32()
+ * (rxu_fake_char(), rxu_fake_step()).  It says nothing about the chip.
  * Included once by a test that links rxu_line.c.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

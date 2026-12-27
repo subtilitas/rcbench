@@ -1,11 +1,16 @@
-/*
- * FIND STOP on the Hitec programmer's overlay (shared/ui/prog_servo/hitec_panel_move.c):
- * the row in DIRECTION's place while MOVE SERVO's loop runs, its two keys
- * of 48px and more, a tap that starts the search on one side and a second
- * that ends it, the other side's key taking no tap meanwhile, the note
- * while it runs, the line of each way it ends in both languages, and a tab
- * change during the search.  The overlay's bench is hitec_panel_rig.h, its
- * servo follows the target and stops at d_block_lo.
+/**
+ * @file
+ * @brief FIND STOP on the Hitec programmer's overlay
+ *         (shared/ui/prog_servo/hitec_panel_move.c): the row in DIRECTION's
+ *         place while MOVE SERVO's loop runs, its two keys of 48px and more, a
+ *         tap that starts the search on one side and a second that ends it, the
+ *         other side's key taking no tap meanwhile, the note while it runs, the
+ *         line of each way it ends in both languages, and a tab change during
+ *         the search.
+ *
+ * The overlay's bench is hitec_panel_rig.h, its servo follows the target and
+ * stops at d_block_lo.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,11 +1,15 @@
-/*
- * The HITEC programmer on a servo node port (shared/ui/node_link/rio_prog.c) end to
- * end: the node half over the remote IOmcu context and its tunnel model
- * (rio_prog_rig.h), the node IOmcu's HITEC page
- * (shared/outputs/hitec_port.c) and the servo model of hitec_sim.h.  An
- * OPEN and a CLOSE through the tunnel, the tunnel held while the page
- * holds the node port, the gates of an OPEN, and how a stop, a tunnel
- * timeout and the link's loss end the session.
+/**
+ * @file
+ * @brief The HITEC programmer on a servo node port
+ *         (shared/ui/node_link/rio_prog.c) end to end: the node half over the
+ *         remote IOmcu context and its tunnel model (rio_prog_rig.h), the node
+ *         IOmcu's HITEC page (shared/outputs/hitec_port.c) and the servo model
+ *         of hitec_sim.h.
+ *
+ * An OPEN and a CLOSE through the tunnel, the tunnel held while the page holds
+ * the node port, the gates of an OPEN, and how a stop, a tunnel timeout and
+ * the link's loss end the session.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

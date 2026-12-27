@@ -1,7 +1,8 @@
-/*
- * Several bleuart machines on one host stack through the hub of
- * protocols/bleuart (bleuart_hub.c), each against its own scripted peer of
- * test/host/ble_sim.h.
+/**
+ * @file
+ * @brief Several bleuart machines on one host stack through the hub of
+ *         protocols/bleuart (bleuart_hub.c), each against its own scripted peer
+ *         of test/host/ble_sim.h.
  *
  * Under test: one client through the hub runs action for action as
  * without it; three clients come up, their connects serialised, the

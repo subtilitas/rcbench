@@ -1,8 +1,9 @@
-/*
- * SENSE on INA3221s another master sets up (shared/sense, sense_i3221_cfg_t
- * .ro; board 4's rail controller owns the three at 0x40 to 0x42): through
- * the service and the schedule over the fake bus of fake_ina.h, and the
- * bus's guard on its own.
+/**
+ * @file
+ * @brief SENSE on INA3221s another master sets up (shared/sense,
+ *         sense_i3221_cfg_t .ro; board 4's rail controller owns the three at
+ *         0x40 to 0x42): through the service and the schedule over the fake bus
+ *         of fake_ina.h, and the bus's guard on its own.
  *
  * Under test: a set-up with three read-only parts and the J826 module's
  * INA228, run for 3s with a part dropping off and coming back, a part

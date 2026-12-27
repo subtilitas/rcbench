@@ -1,6 +1,7 @@
-/*
- * When the panel may write its own flash, the board drawing's keep under
- * that rule, and when the IOmcu may not write its own.
+/**
+ * @file
+ * @brief When the panel may write its own flash, the board drawing's keep under
+ *         that rule, and when the IOmcu may not write its own.
  *
  * A flash operation on the panel stalls both cores, the control task's STOP,
  * OUTPUT OFF and the supply's trips with them, so a write starts only on a

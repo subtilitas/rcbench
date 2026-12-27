@@ -1,6 +1,7 @@
-/*
- * Both ends of the link, talking to each other over a simulated CAN
- * (Controller Area Network) bus.
+/**
+ * @file
+ * @brief Both ends of the link, talking to each other over a simulated CAN
+ *         (Controller Area Network) bus.
  *
  * The other link suites test one half each: the dispatcher's judgement, the
  * poller's matching, the identifier layout.  This one runs real requests

@@ -1,6 +1,7 @@
-/*
- * SERVO's target set and published as the render loop does it, for the suites
- * whose code judges an order (panel_control_settings.h).
+/**
+ * @file
+ * @brief SERVO's target set and published as the render loop does it, for the
+ *         suites whose code judges an order (panel_control_settings.h).
  *
  * SPDX-License-Identifier: MIT
  */

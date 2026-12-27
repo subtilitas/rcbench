@@ -1,9 +1,13 @@
-/*
- * PLANE and the card under it (plane_screen.h, plane_ctl.h): the list page by
- * page past empty folders, a list read anew under the finger, the card pulled
- * out while a plane is edited, a full card, a file changed by another hand, one
- * that does not read, answers that come late, and what a save leaves out.  The
- * card is plane_card_rig.h's; its requests run between frames.
+/**
+ * @file
+ * @brief PLANE and the card under it (plane_screen.h, plane_ctl.h): the list
+ *         page by page past empty folders, a list read anew under the finger,
+ *         the card pulled out while a plane is edited, a full card, a file
+ *         changed by another hand, one that does not read, answers that come
+ *         late, and what a save leaves out.
+ *
+ * The card is plane_card_rig.h's; its requests run between frames.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

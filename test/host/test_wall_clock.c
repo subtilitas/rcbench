@@ -1,10 +1,11 @@
-/*
- * The panel's wall clock (shared/clock): whether the clock holds a real
- * date, whether a file's FAT stamp says anything, the time zones SETUP
- * offers and their row in the settings model, the console line of an NTP
- * answer, the one request a join makes, the radio that request holds up
- * past a session that lingers (wa_session.h, wa_lingers()), and the slow
- * clock's line at start.
+/**
+ * @file
+ * @brief The panel's wall clock (shared/clock): whether the clock holds a real
+ *         date, whether a file's FAT stamp says anything, the time zones SETUP
+ *         offers and their row in the settings model, the console line of an
+ *         NTP answer, the one request a join makes, the radio that request
+ *         holds up past a session that lingers (wa_session.h, wa_lingers()),
+ *         and the slow clock's line at start.
  *
  * The panel's end -- esp_netif_sntp, setenv("TZ") and the Wi-Fi worker
  * (firmware/panel/components/wifi_access/wifi_ntp.c, main/panel_settings.c)

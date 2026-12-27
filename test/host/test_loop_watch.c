@@ -1,7 +1,8 @@
-/*
- * The IOmcu's watchdog on its own main loop (loop_watch.h): when the
- * firmware enables the RP2350's watchdog, where it feeds it, and what a
- * restart by it reports.
+/**
+ * @file
+ * @brief The IOmcu's watchdog on its own main loop (loop_watch.h): when the
+ *         firmware enables the RP2350's watchdog, where it feeds it, and what a
+ *         restart by it reports.
  *
  * The cases: the first pass enables and every later one feeds; an image on
  * trial leaves the watchdog to the boot ROM until its BUY; the bench

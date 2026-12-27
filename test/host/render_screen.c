@@ -1,5 +1,6 @@
-/*
- * Renders any screen to a PPM (portable pixmap) on the host.
+/**
+ * @file
+ * @brief Renders any screen to a PPM (portable pixmap) on the host.
  *
  * The UI (user interface) is pure C over a gfx canvas, so the pixels produced
  * here are the pixels the panel shows: the same rasteriser, fonts, layout

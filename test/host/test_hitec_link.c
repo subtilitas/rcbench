@@ -1,13 +1,17 @@
-/*
- * The panel's half of the HITEC page (shared/bench/hitec_link.c) against
- * the page itself (shared/outputs/hitec_port.c) in a loopback through the
- * link dispatch: the way in and out, every refusal the page gives, a
- * request the page ends without running it, the key and the check, a
- * command without an answer 1, 2 and 3 times, one taken with its answer
- * lost (its SEQ tells), STOPPED and CLEAR, ABORT at each stage of a
- * request, POWER with and without a PD mini, at most 4 exchanges a pass.
- * test_hitec_link_loss.c has the lost link, restarts, SEQ and the clock.
- * The rig is hitec_link_rig.h.
+/**
+ * @file
+ * @brief The panel's half of the HITEC page (shared/bench/hitec_link.c) against
+ *         the page itself (shared/outputs/hitec_port.c) in a loopback through
+ *         the link dispatch: the way in and out, every refusal the page gives,
+ *         a request the page ends without running it, the key and the check, a
+ *         command without an answer 1, 2 and 3 times, one taken with its answer
+ *         lost (its SEQ tells), STOPPED and CLEAR, ABORT at each stage of a
+ *         request, POWER with and without a PD mini, at most 4 exchanges a
+ *         pass.
+ *
+ * test_hitec_link_loss.c has the lost link, restarts, SEQ and the clock. The
+ * rig is hitec_link_rig.h.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

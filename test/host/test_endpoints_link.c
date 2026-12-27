@@ -1,6 +1,7 @@
-/*
- * The throttle's pulse endpoints on their way to the IOmcu, and the switch
- * to ARMED that waits for them.
+/**
+ * @file
+ * @brief The throttle's pulse endpoints on their way to the IOmcu, and the
+ *         switch to ARMED that waits for them.
  *
  * The frame that switches to ARMED carries no CHAN_CFG, so an Idle pulse or
  * Full pulse edit the IOmcu has not taken, or a pair it refused or stored

@@ -1,5 +1,6 @@
-/*
- * WitMotion serial protocol.
+/**
+ * @file
+ * @brief WitMotion serial protocol.
  *
  * The failures this is about: a frame with a wrong sum taken for a reading,
  * a byte lost on the wire that costs the next good frame as well, and a

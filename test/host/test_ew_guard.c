@@ -1,6 +1,7 @@
-/*
- * The guard (protocols/escwire/ew_guard.c): the specification's section 9, one
- * case per refusal, each at and one past its limit.
+/**
+ * @file
+ * @brief The guard (protocols/escwire/ew_guard.c): the specification's section
+ *         9, one case per refusal, each at and one past its limit.
  *
  * Under test: before a contact only the first contact goes; the command list;
  * a frame's length, fixed bytes and CRC; address rules; a read with no

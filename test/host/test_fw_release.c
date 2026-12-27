@@ -1,5 +1,6 @@
-/*
- * What GitHub says about the panel's releases, read strictly.
+/**
+ * @file
+ * @brief What GitHub says about the panel's releases, read strictly.
  *
  * The failure under test is an answer that is acted on and should not be:
  * a Location that names another place, a version text that is not one, a

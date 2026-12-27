@@ -1,6 +1,7 @@
-/*
- * What panel_kst.c, panel_hitec.c, panel_esc.c and panel_yge.c reach of the
- * panel, for test_panel_prog_order.c: the control task's objects.
+/**
+ * @file
+ * @brief What panel_kst.c, panel_hitec.c, panel_esc.c and panel_yge.c reach of
+ *         the panel, for test_panel_prog_order.c: the control task's objects.
  *
  * SPDX-License-Identifier: MIT
  */

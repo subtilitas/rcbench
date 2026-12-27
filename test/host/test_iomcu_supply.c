@@ -1,7 +1,9 @@
-/*
- * A write of the IOmcu's SUPPLY page (supply_take(), firmware/iomcu/src/
- * iomcu_sense.c), compiled as it stands over a fake flash store and a fake
- * UART (universal asynchronous receiver-transmitter) (iomcu_rig.h).
+/**
+ * @file
+ * @brief A write of the IOmcu's SUPPLY page (supply_take(), firmware/iomcu/src/
+ *         iomcu_sense.c), compiled as it stands over a fake flash store and a
+ *         fake UART (universal asynchronous receiver-transmitter)
+ *         (iomcu_rig.h).
  *
  * Under test: no ON of the PD mini while the flash does not hold its wiring,
  * since a restart then finds no module to switch off, neither after the new

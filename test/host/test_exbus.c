@@ -1,8 +1,11 @@
-/*
- * JETI EX Bus, fed the byte streams a receiver and a noisy line produce.
- * The packets with literal bytes are the ones the specification (version
- * 1.21) prints, CRC included, so the decoder is held to the document and not
- * to its own encoder.
+/**
+ * @file
+ * @brief JETI EX Bus, fed the byte streams a receiver and a noisy line produce.
+ *
+ * The packets with literal bytes are the ones the specification (version 1.21)
+ * prints, CRC included, so the decoder is held to the document and not to its
+ * own encoder.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

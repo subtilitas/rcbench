@@ -1,10 +1,12 @@
-/*
- * The ESC signal-wire session on the whole bench of esc_wire_rig.h: the connect page
- * with SUPPLY's values and the output it names, the 2s holds, the keypad on a number
- * and the list on a choice, a draft and its count, the warning that names each
- * second-look field, the backup before the first write and the question without a
- * card, the record, a file loaded, RESTORE on an erased AM32, read-only pages, LEAVE,
- * ABORT on the press, and how ESCape32's leave is said.
+/**
+ * @file
+ * @brief The ESC signal-wire session on the whole bench of esc_wire_rig.h: the
+ *         connect page with SUPPLY's values and the output it names, the 2s
+ *         holds, the keypad on a number and the list on a choice, a draft and
+ *         its count, the warning that names each second-look field, the backup
+ *         before the first write and the question without a card, the record, a
+ *         file loaded, RESTORE on an erased AM32, read-only pages, LEAVE, ABORT
+ *         on the press, and how ESCape32's leave is said.
  *
  * SPDX-License-Identifier: MIT
  */

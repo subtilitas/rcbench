@@ -1,6 +1,7 @@
-/*
- * A simulated ESC (electronic speed controller) on a simulated wire, for the
- * suites that test protocols/escwire.
+/**
+ * @file
+ * @brief A simulated ESC (electronic speed controller) on a simulated wire, for
+ *         the suites that test protocols/escwire.
  *
  * It answers protocol A byte for byte from its flash, as a behavioural
  * specification states an ESC does: an EFM8 part with an erase command and a

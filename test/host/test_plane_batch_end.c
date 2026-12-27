@@ -1,8 +1,12 @@
-/*
- * A batch of LIMIT RUN that finds an end near the center: the question at
- * the panel over the plane's drawing (shared/ui/servo_run/servo_end_ask.c), the 5V of
- * the ports while it stands, and the row of an end that was left as it is.
+/**
+ * @file
+ * @brief A batch of LIMIT RUN that finds an end near the center: the question
+ *         at the panel over the plane's drawing
+ *         (shared/ui/servo_run/servo_end_ask.c), the 5V of the ports while it
+ *         stands, and the row of an end that was left as it is.
+ *
  * The bench is plane_batch_run_rig.h.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

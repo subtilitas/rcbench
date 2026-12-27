@@ -1,12 +1,14 @@
-/*
- * The pass-through of a bus receiver to the PWM outputs
- * (shared/outputs/rx_pass.c): a receiver's pulse as the command at the limits
- * of its range, the endpoints, reverse and fan-out; the states WAIT, LIVE,
- * HOLD, FAILSAFE and SILENT and the way back from each, with the silence
- * timeout at its edges across the 32-bit clock's wrap; no pulse while a
- * channel waits, fails safe or is silent, and the pulse on the pass an ARM
- * ends; a channel the frame lacks; the bank's channels a receiver feeds and
- * the commands the CHANNELS page and the SERVO sweep cannot give them.
+/**
+ * @file
+ * @brief The pass-through of a bus receiver to the PWM outputs
+ *         (shared/outputs/rx_pass.c): a receiver's pulse as the command at the
+ *         limits of its range, the endpoints, reverse and fan-out; the states
+ *         WAIT, LIVE, HOLD, FAILSAFE and SILENT and the way back from each,
+ *         with the silence timeout at its edges across the 32-bit clock's wrap;
+ *         no pulse while a channel waits, fails safe or is silent, and the
+ *         pulse on the pass an ARM ends; a channel the frame lacks; the bank's
+ *         channels a receiver feeds and the commands the CHANNELS page and the
+ *         SERVO sweep cannot give them.
  *
  * The page's rules (ENABLE and MAP, SAFE and ARMED, refused values) are in
  * test_rx_pass_page.c, the line's stops in test_rx_pass_line.c.

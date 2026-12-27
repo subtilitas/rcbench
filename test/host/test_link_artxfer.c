@@ -1,5 +1,6 @@
-/*
- * Assembling a board drawing out of the blocks the link carries it in.
+/**
+ * @file
+ * @brief Assembling a board drawing out of the blocks the link carries it in.
  *
  * The failure under test is not a slow transfer, it is a quiet one: a block
  * lost and skipped, or a reply for a block other than the one asked for,

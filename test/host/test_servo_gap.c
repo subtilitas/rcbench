@@ -1,6 +1,7 @@
-/*
- * A measurement sensor's dropouts during a run (servo_gap.h), and the
- * automatic test riding through the output encoder's.
+/**
+ * @file
+ * @brief A measurement sensor's dropouts during a run (servo_gap.h), and the
+ *         automatic test riding through the output encoder's.
  *
  * Under test: a dropout of 300ms rides and one of 301ms ends the run, both
  * when the sensor answers again and against the clock; a second dropout

@@ -1,7 +1,8 @@
-/*
- * BIND and ANY of the HC-05 AT exchange state machine
- * (protocols/hc05/hc05.c) against the scripted module of
- * test/host/hc05_sim.h, firmware 2.0 and 3.0.
+/**
+ * @file
+ * @brief BIND and ANY of the HC-05 AT exchange state machine
+ *         (protocols/hc05/hc05.c) against the scripted module of
+ *         test/host/hc05_sim.h, firmware 2.0 and 3.0.
  *
  * Under test: the commands in order, the quoted PIN, a failed pairing, the
  * restart after AT+RESET with KEY low and the machine busy through it, an

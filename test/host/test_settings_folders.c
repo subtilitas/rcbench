@@ -1,8 +1,9 @@
-/*
- * SETUP > SD CARD's two log folders: a row each under the two switches, a
- * tap on it opens the keyboard in folder mode, OK sets the folder as an
- * edit, a refused OK and CANCEL keep the folder in force, SAVE keeps it,
- * and the warning on leaving names both strings.
+/**
+ * @file
+ * @brief SETUP > SD CARD's two log folders: a row each under the two switches,
+ *         a tap on it opens the keyboard in folder mode, OK sets the folder as
+ *         an edit, a refused OK and CANCEL keep the folder in force, SAVE keeps
+ *         it, and the warning on leaving names both strings.
  *
  * SPDX-License-Identifier: MIT
  */

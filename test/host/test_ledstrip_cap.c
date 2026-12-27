@@ -1,5 +1,6 @@
-/*
- * The LED strip's 0.80A current cap (shared/ledstrip/ledstrip_cap.c).
+/**
+ * @file
+ * @brief The LED strip's 0.80A current cap (shared/ledstrip/ledstrip_cap.c).
  *
  * Under test: the figures of the plan's table (full white, orange and
  * teal at brightness 255, teal at 15%, all off); every uniform colour, all

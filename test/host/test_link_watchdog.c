@@ -1,7 +1,10 @@
-/*
- * Both watchdogs, driven through their transitions against a mock clock.
- * The IOmcu fails safe at 200ms and the host escalates at 1000ms, so
- * the end holding the outputs is the more suspicious of the two.
+/**
+ * @file
+ * @brief Both watchdogs, driven through their transitions against a mock clock.
+ *
+ * The IOmcu fails safe at 200ms and the host escalates at 1000ms, so the end
+ * holding the outputs is the more suspicious of the two.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

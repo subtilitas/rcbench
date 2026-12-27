@@ -1,7 +1,8 @@
-/*
- * A model of the Hitec line's PIO (programmable input/output) state machine
- * and the helpers that drive it, for test_hitec_pio.c and
- * test_hitec_pio_answer.c.
+/**
+ * @file
+ * @brief A model of the Hitec line's PIO (programmable input/output) state
+ *         machine and the helpers that drive it, for test_hitec_pio.c and
+ *         test_hitec_pio_answer.c.
  *
  * assemble() reads protocols/hitec/rp2350/hitec_line.pio with an assembler
  * for the instructions it uses; run_model() steps the program one state

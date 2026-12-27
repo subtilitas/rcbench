@@ -1,7 +1,8 @@
-/*
- * The plane model (shared/plane/plane.c): every type with every combination
- * of counts, the positions' order, sides and partners, what a position keeps
- * through a change of counts, and every refusal.
+/**
+ * @file
+ * @brief The plane model (shared/plane/plane.c): every type with every
+ *         combination of counts, the positions' order, sides and partners, what
+ *         a position keeps through a change of counts, and every refusal.
  *
  * SPDX-License-Identifier: MIT
  */

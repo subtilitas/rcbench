@@ -1,6 +1,7 @@
-/*
- * The panel's half of the SBUS_CTL page (protocol 4.52, sbus_link.c) against
- * the IOmcu's page code (sbus_page.c) behind a modelled bus.
+/**
+ * @file
+ * @brief The panel's half of the SBUS_CTL page (protocol 4.52, sbus_link.c)
+ *         against the IOmcu's page code (sbus_page.c) behind a modelled bus.
  *
  * Under test: nothing sent to an IOmcu that reports no LINK_CAP_SBUS_OUT or
  * is older than 4.52, and the S.BUS entries offered only to one that does;

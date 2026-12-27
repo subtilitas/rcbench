@@ -1,5 +1,9 @@
-/* A stand-in for ESP-IDF, as far as test_nc_glue needs it.
- * SPDX-License-Identifier: MIT */
+/**
+ * @file
+ * @brief A stand-in for ESP-IDF, as far as test_nc_glue needs it.
+ *
+ * SPDX-License-Identifier: MIT
+ */
 #pragma once
 #include "esp_adc/adc_cali.h"
 typedef struct {

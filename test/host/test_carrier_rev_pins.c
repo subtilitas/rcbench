@@ -1,9 +1,12 @@
-/*
- * The rbmod carrier's version on the IOmcu's pins: iomcu_board.c, the PROG
- * page (shared/outputs/prog_port.c) and the output layer (outputs_hw.c,
- * out_render.c) as the firmware builds them, over pin drivers that keep
- * every pin's pulses apart.  prog_write() here makes the calls of
- * iomcu_pages.c's.
+/**
+ * @file
+ * @brief The rbmod carrier's version on the IOmcu's pins: iomcu_board.c, the
+ *         PROG page (shared/outputs/prog_port.c) and the output layer
+ *         (outputs_hw.c, out_render.c) as the firmware builds them, over pin
+ *         drivers that keep every pin's pulses apart.
+ *
+ * prog_write() here makes the calls of iomcu_pages.c's.
+ *
  *
  * Under test: with V1 set, PROG PORT 1 chosen on the panel puts a pulse on
  * GPIO 15 and on no other pin, and on V2 on GPIO 0; a KST and a HITEC session

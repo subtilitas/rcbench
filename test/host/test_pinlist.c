@@ -1,6 +1,7 @@
-/*
- * The pin name and the pin list formatter: how a pin is named, which pins
- * the list names, where it cuts and what the "+N" counts.
+/**
+ * @file
+ * @brief The pin name and the pin list formatter: how a pin is named, which
+ *         pins the list names, where it cuts and what the "+N" counts.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,7 +1,8 @@
-/*
- * The OpenYGE codec, fed the frames a real line produces: good ones, short
- * ones, bit-flipped ones, and good ones sitting behind noise that looks like
- * a sync byte.
+/**
+ * @file
+ * @brief The OpenYGE codec, fed the frames a real line produces: good ones,
+ *         short ones, bit-flipped ones, and good ones sitting behind noise that
+ *         looks like a sync byte.
  *
  * Frames are built here from raw bytes rather than with openyge_encode(), so
  * the decoder is held to the specification rather than to its own encoder;

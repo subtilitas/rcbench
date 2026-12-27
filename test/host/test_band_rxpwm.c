@@ -1,6 +1,7 @@
-/*
- * The RX>PWM chip of the band (ui_band.c): shown while the receiver's
- * channels drive PWM outputs, in LIVE and HOLD, with its help bubble.
+/**
+ * @file
+ * @brief The RX>PWM chip of the band (ui_band.c): shown while the receiver's
+ *         channels drive PWM outputs, in LIVE and HOLD, with its help bubble.
  *
  * SPDX-License-Identifier: MIT
  */

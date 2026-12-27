@@ -1,12 +1,16 @@
-/*
- * RUDDER AUTO's HOLD 2s: ARM + START on the SERVO screen and the
- * programmer (servo_rudder_auto_panel.c, servo_ready.c,
- * servo_start_seq.c): on the rbmod carrier one hold switches PORT PWM and
- * PROG 5V, reads them back, arms and starts; the read-back's 1000ms and
- * ARMED's 500ms on the screen, each failure with every output off and its
- * step named; the PD mini switched on where it feeds the servo; a tap
- * that stops the sequence; READY's rows where the rig's bench gives them
- * a value or a fix.  The rig is servo_rauto_kst_rig.h.
+/**
+ * @file
+ * @brief RUDDER AUTO's HOLD 2s: ARM + START on the SERVO screen and the
+ *         programmer (servo_rudder_auto_panel.c, servo_ready.c,
+ *         servo_start_seq.c): on the rbmod carrier one hold switches PORT PWM
+ *         and PROG 5V, reads them back, arms and starts; the read-back's 1000ms
+ *         and ARMED's 500ms on the screen, each failure with every output off
+ *         and its step named; the PD mini switched on where it feeds the servo;
+ *         a tap that stops the sequence; READY's rows where the rig's bench
+ *         gives them a value or a fix.
+ *
+ * The rig is servo_rauto_kst_rig.h.
+ *
  *
  * Cases:
  * - on_the_carrier_one_hold_switches_port_pwm_and_5v_arms_and_starts

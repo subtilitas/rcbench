@@ -1,5 +1,6 @@
-/*
- * The panel's CLEAR (start_clear.c), and what waits for it.
+/**
+ * @file
+ * @brief The panel's CLEAR (start_clear.c), and what waits for it.
  *
  * Under test: each condition a start step's CLEAR is held to, taken false
  * alone, before STATUS is read for it and after; the one write of the CLEAR,

@@ -1,11 +1,15 @@
-/*
- * The YGE_PROG page with the safety gate and PROG_SUPPLY beside it, as
- * firmware/iomcu/src calls them: an ARM asked during the hold is refused and
- * none arms the bank at the CLOSE; the link silent for 199ms leaves the
- * session and for 200ms cuts it, also in a write; the heartbeat lost cuts it;
- * an error switches PROG_SUPPLY off, whose ON the hold refuses.  The calls are
- * control_write(), yge_hw_give(), yge_hw_others_off(), ports_tell_supply(),
- * ports_hold_follow() and the main loop's port_safe.
+/**
+ * @file
+ * @brief The YGE_PROG page with the safety gate and PROG_SUPPLY beside it, as
+ *         firmware/iomcu/src calls them: an ARM asked during the hold is
+ *         refused and none arms the bank at the CLOSE; the link silent for
+ *         199ms leaves the session and for 200ms cuts it, also in a write; the
+ *         heartbeat lost cuts it; an error switches PROG_SUPPLY off, whose ON
+ *         the hold refuses.
+ *
+ * The calls are control_write(), yge_hw_give(), yge_hw_others_off(),
+ * ports_tell_supply(), ports_hold_follow() and the main loop's port_safe.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

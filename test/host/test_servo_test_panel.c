@@ -1,7 +1,8 @@
-/*
- * What the SERVO screen's automatic test decides: TEST's ARM + START
- * hold, the ways a run ends, its faces, and a run on the servo
- * rail's meter.
+/**
+ * @file
+ * @brief What the SERVO screen's automatic test decides: TEST's ARM + START
+ *         hold, the ways a run ends, its faces, and a run on the servo rail's
+ *         meter.
  *
  * The screen and its fixtures are servo_rig.h, the bench
  * servo_bench_rig.h.

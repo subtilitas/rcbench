@@ -1,9 +1,12 @@
-/*
- * The SERVO screen's commands onto an S.BUS slot (servo_link_sbus()): a
- * position goes to the channel of the servo ID the command names, a command
- * that names none to every surface, an ID past the run to none, and a
- * release settles the whole run.  Over a link_port_t against a modelled far
- * end that logs what it is sent.
+/**
+ * @file
+ * @brief The SERVO screen's commands onto an S.BUS slot (servo_link_sbus()): a
+ *         position goes to the channel of the servo ID the command names, a
+ *         command that names none to every surface, an ID past the run to none,
+ *         and a release settles the whole run.
+ *
+ * Over a link_port_t against a modelled far end that logs what it is sent.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

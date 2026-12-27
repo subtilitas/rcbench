@@ -1,8 +1,10 @@
-/*
- * RECEIVER's MAPPING tab (analyser_map.c): every servo PWM output of the binding
- * has a face on every board, whichever view OUTPUTS has; a tap opens the
- * receiver list, which maps the output; the list covers no OFF, closes with
- * the screen and with its output, and writes nothing on an ARMED bench.
+/**
+ * @file
+ * @brief RECEIVER's MAPPING tab (analyser_map.c): every servo PWM output of the
+ *         binding has a face on every board, whichever view OUTPUTS has; a tap
+ *         opens the receiver list, which maps the output; the list covers no
+ *         OFF, closes with the screen and with its output, and writes nothing
+ *         on an ARMED bench.
  *
  * SPDX-License-Identifier: MIT
  */

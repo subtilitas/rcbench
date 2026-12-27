@@ -1,6 +1,7 @@
-/*
- * The Hitec programmer's writes (shared/bench/hitec_prog_write.c) on the
- * whole loopback of hitec_prog_rig.h:
+/**
+ * @file
+ * @brief The Hitec programmer's writes (shared/bench/hitec_prog_write.c) on the
+ *         whole loopback of hitec_prog_rig.h:
  *
  *  - a D series write: the write, the save, the reboot and the read-back,
  *    the record on the card and cleared after;

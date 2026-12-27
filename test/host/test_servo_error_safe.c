@@ -1,5 +1,7 @@
-/*
- * The SERVO screen's automatic test ends on an error with the bench SAFE.
+/**
+ * @file
+ * @brief The SERVO screen's automatic test ends on an error with the bench
+ *         SAFE.
  *
  * Under test, through the screen and its bench rig: a run the supply's
  * loss, the INA3221's silence or a stalled servo ends posts one DISARM

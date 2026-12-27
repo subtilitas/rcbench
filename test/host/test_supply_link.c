@@ -1,5 +1,6 @@
-/*
- * The panel's half of the SUPPLY link page, against the IOmcu's half.
+/**
+ * @file
+ * @brief The panel's half of the SUPPLY link page, against the IOmcu's half.
  *
  * Under test: an OFF first, alone; the wiring only once a read shows the
  * page's output off and nothing on it that may be on; a refused wiring not

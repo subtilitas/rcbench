@@ -1,9 +1,10 @@
-/*
- * The touch nodes' bench-style screens in fixed states
- * (firmware/node/main/screen/node_bui*.c), reached through the taps a user gives
- * where a tap reaches them: the scenes render_bnode.c draws into
- * docs/img/rnode-*.png and ws169-*.png and test_node_bui checks on the
- * glass.
+/**
+ * @file
+ * @brief The touch nodes' bench-style screens in fixed states
+ *         (firmware/node/main/screen/node_bui*.c), reached through the taps a
+ *         user gives where a tap reaches them: the scenes render_bnode.c draws
+ *         into docs/img/rnode-*.png and ws169-*.png and test_node_bui checks on
+ *         the glass.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,11 +1,13 @@
-/*
- * The screens of programming for YGE ESCs (yge_panel*.c) on the whole bench of
- * yge_panel_rig.h: the CONNECT page with SUPPLY's values and the port it
- * names, its 2s hold released at 1999ms and held to 2000ms, BY HAND in the
- * strip, BOOT WAIT's keypad at its limits; the tabs and their rows, CHECK
- * rows in the warning colour, raw rows read-only; the list on a choice and
- * the keypad on a number refusing a value outside the writable set; the line
- * that names a CHECK field with its new value; and the row in the registry.
+/**
+ * @file
+ * @brief The screens of programming for YGE ESCs (yge_panel*.c) on the whole
+ *         bench of yge_panel_rig.h: the CONNECT page with SUPPLY's values and
+ *         the port it names, its 2s hold released at 1999ms and held to 2000ms,
+ *         BY HAND in the strip, BOOT WAIT's keypad at its limits; the tabs and
+ *         their rows, CHECK rows in the warning colour, raw rows read-only; the
+ *         list on a choice and the keypad on a number refusing a value outside
+ *         the writable set; the line that names a CHECK field with its new
+ *         value; and the row in the registry.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,10 +1,13 @@
-/*
- * The ports' 5V of the rbmod carrier over the servo programmer's power
- * cycles (prog5v_box.c, servo_screen.c, kst_port.c, prog_supply.c): the 5V
- * SERVO or a KST session switched on goes off when SERVO is left, after a
- * session and at each step of its cycle, and does not come on again; a STOP
- * in the cycle; two tools one after the other.  The rig is
- * prog5v_page_rig.h.
+/**
+ * @file
+ * @brief The ports' 5V of the rbmod carrier over the servo programmer's power
+ *         cycles (prog5v_box.c, servo_screen.c, kst_port.c, prog_supply.c): the
+ *         5V SERVO or a KST session switched on goes off when SERVO is left,
+ *         after a session and at each step of its cycle, and does not come on
+ *         again; a STOP in the cycle; two tools one after the other.
+ *
+ * The rig is prog5v_page_rig.h.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

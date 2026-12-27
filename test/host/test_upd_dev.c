@@ -1,21 +1,23 @@
-/*
- * SETUP > UPDATES > SINGLE UPDATES' wireless devices (upd_dev.c), SINGLE
- * UPDATES opened from OPTIONS first: the WIRELESS DEVICES entry opening
- * the page, BACK and the home tag closing it, the page covering SINGLE
- * UPDATES; on the page, for DIAL FIRMWARE, POWER NODE FIRMWARE
- * and BALANCE NODE FIRMWARE each: the hold at 1,999ms and at 2,000ms,
- * once, for an update and for a reinstall; a short press's hint on the
- * band; a tap on the grey hold naming why on the band, for every grey
- * state; a state change under the finger ending the hold unfired; one
- * press at a time across the rows, and on SINGLE UPDATES with BACK and
- * the C6 row; the label of every phase of a running update, the node rows
- * asking for the BOOT hold; the entry's summary and label; CANCEL UPDATE
- * as a plain tap in every phase before END, grey with its reason from END
- * on, absent with no update; the line and the labels inside their fields
- * in both languages; the power node's row and UPDATES' step naming
- * the display node while its image is the display node's, and a board no
- * image is for reading NO FIRMWARE with its reason; a node's rc in its
- * line, in the entry's count and beside the tag of UPDATES' step.
+/**
+ * @file
+ * @brief SETUP > UPDATES > SINGLE UPDATES' wireless devices (upd_dev.c), SINGLE
+ *         UPDATES opened from OPTIONS first: the WIRELESS DEVICES entry opening
+ *         the page, BACK and the home tag closing it, the page covering SINGLE
+ *         UPDATES; on the page, for DIAL FIRMWARE, POWER NODE FIRMWARE and
+ *         BALANCE NODE FIRMWARE each: the hold at 1,999ms and at 2,000ms, once,
+ *         for an update and for a reinstall; a short press's hint on the band;
+ *         a tap on the grey hold naming why on the band, for every grey state;
+ *         a state change under the finger ending the hold unfired; one press at
+ *         a time across the rows, and on SINGLE UPDATES with BACK and the C6
+ *         row; the label of every phase of a running update, the node rows
+ *         asking for the BOOT hold; the entry's summary and label; CANCEL
+ *         UPDATE as a plain tap in every phase before END, grey with its reason
+ *         from END on, absent with no update; the line and the labels inside
+ *         their fields in both languages; the power node's row and UPDATES'
+ *         step naming the display node while its image is the display node's,
+ *         and a board no image is for reading NO FIRMWARE with its reason; a
+ *         node's rc in its line, in the entry's count and beside the tag of
+ *         UPDATES' step.
  *
  * SPDX-License-Identifier: MIT
  */

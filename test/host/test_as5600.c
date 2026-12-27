@@ -1,8 +1,9 @@
-/*
- * The AS5600 magnetic angle sensor (as5600.h), the output encoder: its
- * codec and driver against a modelled part (fake_ina.h), its slot in the
- * sampling schedule (sense_sched.h) and its place in the sensor service's
- * snapshot (sense_svc.h).
+/**
+ * @file
+ * @brief The AS5600 magnetic angle sensor (as5600.h), the output encoder: its
+ *         codec and driver against a modelled part (fake_ina.h), its slot in
+ *         the sampling schedule (sense_sched.h) and its place in the sensor
+ *         service's snapshot (sense_svc.h).
  *
  * Under test: the 12-bit registers and the STATUS bits; angle differences on
  * the circle across the 4095 to 0 wrap; hundredths of a degree; a probe that

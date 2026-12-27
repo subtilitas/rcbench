@@ -1,7 +1,8 @@
-/*
- * The SERVO screen's commanded value against the bench's armed state: no
- * input changes it while the bench is disarmed, and at every arm it is the
- * rest the pins drive.
+/**
+ * @file
+ * @brief The SERVO screen's commanded value against the bench's armed state: no
+ *         input changes it while the bench is disarmed, and at every arm it is
+ *         the rest the pins drive.
  *
  * Touch is fed as the panel produces it: frames of contacts through the
  * tracker and the router (touch_feed.h).  The bench's answers -- armed,

@@ -1,9 +1,10 @@
-/*
- * SHA-256 (Secure Hash Algorithm) as the updates use it (base_sha256.h),
- * held to the test vectors of FIPS (Federal Information Processing
- * Standard) 180-2 appendix B and to the padding boundaries: 55 bytes is the
- * longest message whose length fits its last block, 56 the shortest that
- * needs another, 64 a block exactly.
+/**
+ * @file
+ * @brief SHA-256 (Secure Hash Algorithm) as the updates use it (base_sha256.h),
+ *         held to the test vectors of FIPS (Federal Information Processing
+ *         Standard) 180-2 appendix B and to the padding boundaries: 55 bytes is
+ *         the longest message whose length fits its last block, 56 the shortest
+ *         that needs another, 64 a block exactly.
  *
  * SPDX-License-Identifier: MIT
  */

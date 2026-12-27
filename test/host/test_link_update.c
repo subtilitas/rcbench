@@ -1,5 +1,6 @@
-/*
- * The IOmcu firmware update, both ends over the real link layer.
+/**
+ * @file
+ * @brief The IOmcu firmware update, both ends over the real link layer.
  *
  * The panel's engine (link_update_host) talks through a link_port_t to a
  * simulated IOmcu: the real link_dev dispatch and link_update_dev

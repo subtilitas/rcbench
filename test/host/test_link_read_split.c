@@ -1,9 +1,10 @@
-/*
- * A read over the link in parts the panel's receive FIFO holds
- * (link_read_split(), shared/link/link_port.c, and the device end in
- * shared/link/link_dev.c): no request asks for more than LINK_READ_REGS_MAX
- * registers, so no reply is more than 4 frames, and a wide read is one state
- * of the page however often the page changes.
+/**
+ * @file
+ * @brief A read over the link in parts the panel's receive FIFO holds
+ *         (link_read_split(), shared/link/link_port.c, and the device end in
+ *         shared/link/link_dev.c): no request asks for more than
+ *         LINK_READ_REGS_MAX registers, so no reply is more than 4 frames, and
+ *         a wide read is one state of the page however often the page changes.
  *
  * The far end is a link_dev with one 32-register page whose contents a case
  * can change after every exchange; requests and replies go over the CAN

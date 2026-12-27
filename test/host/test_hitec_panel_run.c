@@ -1,12 +1,13 @@
-/*
- * The Hitec programmer's run seam on the overlay (shared/ui/
- * hitec_panel_run.c) on the loopback of hitec_panel_rig.h: CONNECT, the
- * write and LEAVE polled in order for a D series servo (the save, 100ms,
- * the reboot, 1000ms, the read-back) and for a classic one (the cells and
- * the balance); a CONNECT that finds no servo; a CONNECT on an ARMED
- * bench; ready while the overlay holds the port; the backup file kept over
- * LEAVE; the operator's supply back at the run's end; a write the servo
- * does not take.
+/**
+ * @file
+ * @brief The Hitec programmer's run seam on the overlay (shared/ui/
+ *         hitec_panel_run.c) on the loopback of hitec_panel_rig.h: CONNECT, the
+ *         write and LEAVE polled in order for a D series servo (the save,
+ *         100ms, the reboot, 1000ms, the read-back) and for a classic one (the
+ *         cells and the balance); a CONNECT that finds no servo; a CONNECT on
+ *         an ARMED bench; ready while the overlay holds the port; the backup
+ *         file kept over LEAVE; the operator's supply back at the run's end; a
+ *         write the servo does not take.
  *
  * SPDX-License-Identifier: MIT
  */

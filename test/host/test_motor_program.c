@@ -1,9 +1,11 @@
-/*
- * MOTOR & ESC's PROGRAM: its list (the registry's MOTOR rows, no modelled
- * protocol among them), the STICK MENU row that opens ESC STICK full width,
- * the output strip in place of the tabs and the output card, its text per
- * state and its fit in both languages, the session's hold on every press,
- * the home tag's levels and the DISARM on leaving.
+/**
+ * @file
+ * @brief MOTOR & ESC's PROGRAM: its list (the registry's MOTOR rows, no
+ *         modelled protocol among them), the STICK MENU row that opens ESC
+ *         STICK full width, the output strip in place of the tabs and the
+ *         output card, its text per state and its fit in both languages, the
+ *         session's hold on every press, the home tag's levels and the DISARM
+ *         on leaving.
  *
  * Driven through the router, in panel coordinates, as the panel drives it.
  *

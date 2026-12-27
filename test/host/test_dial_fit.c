@@ -1,13 +1,16 @@
-/*
- * Every string of the Dial's faces fits where it is drawn (shared/dial):
- * its ink inside radius 100 of the round display, a reading's inside its
- * cell, no two strings on each other, in English and in German, for the
- * fixed models and for models at the ends of every field.  Each string's
- * ink lies inside the band a partial draw clears for it, and none lies in
- * a cell's clear rectangle but the cell's own; a value face shows no
- * number in part.  Every cell lies
- * inside radius 100, and no shape reaches the innermost ring: the annulus
- * from radius 101 to 102 stays the background on every face.
+/**
+ * @file
+ * @brief Every string of the Dial's faces fits where it is drawn (shared/dial):
+ *         its ink inside radius 100 of the round display, a reading's inside
+ *         its cell, no two strings on each other, in English and in German, for
+ *         the fixed models and for models at the ends of every field.
+ *
+ * Each string's ink lies inside the band a partial draw clears for it, and
+ * none lies in a cell's clear rectangle but the cell's own; a value face shows
+ * no number in part.  Every cell lies inside radius 100, and no shape reaches
+ * the innermost ring: the annulus from radius 101 to 102 stays the background
+ * on every face.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,9 +1,10 @@
-/*
- * The grouping of received bytes into records (protocols/rxuart/rxu_burst.c)
- * into the block queue (rxu_block.c): the gap that ends a burst at 1us under,
- * at and over, a burst of 56, 57, 112 and 113 bytes, the stamps across the
- * timer's wrap, the idle close, a loss, the flags of a byte, and a record the
- * queue refused.
+/**
+ * @file
+ * @brief The grouping of received bytes into records
+ *         (protocols/rxuart/rxu_burst.c) into the block queue (rxu_block.c):
+ *         the gap that ends a burst at 1us under, at and over, a burst of 56,
+ *         57, 112 and 113 bytes, the stamps across the timer's wrap, the idle
+ *         close, a loss, the flags of a byte, and a record the queue refused.
  *
  * SPDX-License-Identifier: MIT
  */

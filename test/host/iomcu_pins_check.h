@@ -1,9 +1,13 @@
-/*
- * The pin sets the IOmcu image reserves at boot, held against the board
- * catalogue (shared/outputs/out_bind.c) of the board the including suite
- * defines.  The suite defines the board's IOMCU_BOARD_* macro before it
- * includes this header, so iomcu_pins.h hands over that board's
- * IOMCU_RESERVED_PINS and IOMCU_BEAT_PIN as the firmware compiles them.
+/**
+ * @file
+ * @brief The pin sets the IOmcu image reserves at boot, held against the board
+ *         catalogue (shared/outputs/out_bind.c) of the board the including
+ *         suite defines.
+ *
+ * The suite defines the board's IOMCU_BOARD_* macro before it includes this
+ * header, so iomcu_pins.h hands over that board's IOMCU_RESERVED_PINS and
+ * IOMCU_BEAT_PIN as the firmware compiles them.
+ *
  *
  * main.c reserves outbind_reserved_mask() | IOMCU_RESERVED_PINS.  A pin the
  * catalogue lists as free and IOMCU_RESERVED_PINS holds is refused to every

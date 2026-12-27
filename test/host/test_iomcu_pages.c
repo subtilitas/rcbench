@@ -1,7 +1,8 @@
-/*
- * The write guards of the IOmcu's output pages (firmware/iomcu/src/
- * iomcu_pages.c, iomcu_bind.c) on the module wired by hand, compiled as they
- * stand over fake pins (iomcu_rig.h).
+/**
+ * @file
+ * @brief The write guards of the IOmcu's output pages (firmware/iomcu/src/
+ *         iomcu_pages.c, iomcu_bind.c) on the module wired by hand, compiled as
+ *         they stand over fake pins (iomcu_rig.h).
  *
  * Under test, with writes that reach the IOmcu in one pass of its main loop:
  * after an ARM no output, no role, no throttle channel, no prepared binding

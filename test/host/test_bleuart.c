@@ -1,7 +1,8 @@
-/*
- * The BLE central of protocols/bleuart (bleuart.c) against the scripted
- * peer of test/host/ble_sim.h: the connect sequence, the stream and every
- * timeout.
+/**
+ * @file
+ * @brief The BLE central of protocols/bleuart (bleuart.c) against the scripted
+ *         peer of test/host/ble_sim.h: the connect sequence, the stream and
+ *         every timeout.
  *
  * Under test: connect, the service, its characteristics, 1E4D's CCCD, the
  * MTU exchange, the subscribe and the 6DAA read in order and with their

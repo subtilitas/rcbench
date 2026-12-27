@@ -1,8 +1,12 @@
-/*
- * The calls the IOmcu makes over its programmer families
- * (firmware/iomcu/src/iomcu_ports.c), compiled here as they stand, on the
- * real ports and pages.  iomcu.h is left out for the state it declares and
- * the board's answers, which this file gives.
+/**
+ * @file
+ * @brief The calls the IOmcu makes over its programmer families
+ *         (firmware/iomcu/src/iomcu_ports.c), compiled here as they stand, on
+ *         the real ports and pages.
+ *
+ * iomcu.h is left out for the state it declares and the board's answers, which
+ * this file gives.
+ *
  *
  * Under test: ports_exclusive() hands every family and the receiver page
  * each of what the bench says (a receiver session, a firmware update, a PD

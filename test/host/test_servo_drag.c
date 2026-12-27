@@ -1,7 +1,8 @@
-/*
- * The SERVO screen's drag filter: the dial's target follows the finger
- * through a one-pole filter of SV_DRAG_TAU_MS (20ms), by the frame's own
- * length, and the horn and the posted pulse both follow the target.
+/**
+ * @file
+ * @brief The SERVO screen's drag filter: the dial's target follows the finger
+ *         through a one-pole filter of SV_DRAG_TAU_MS (20ms), by the frame's
+ *         own length, and the horn and the posted pulse both follow the target.
  *
  * The filter moves nothing while the value is not live, a DISARM, a STOP
  * or SAFE ends it at once, an ARM starts from the rest with nothing of a

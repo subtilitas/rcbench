@@ -1,6 +1,7 @@
-/*
- * The automatic servo test on the INA3221's CH1 windows: what a window
- * reads, by hand.
+/**
+ * @file
+ * @brief The automatic servo test on the INA3221's CH1 windows: what a window
+ *         reads, by hand.
  *
  * Windows and supply readings are given at the millisecond a case names
  * (servo_test_win_rig.h).

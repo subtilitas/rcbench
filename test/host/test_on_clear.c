@@ -1,10 +1,14 @@
-/*
- * FAILSAFE CLEAR ahead of a supply's own ON (on_clear.c), on the real SUPPLY
- * and RECEIVER screens under the router, for the four holds: SUPPLY's OUTPUT
- * ON and PROG 5V ON, RECEIVER's servo supply and PROG 5V ON.  The control
- * task and the IOmcu are a stand-in that writes a CLEAR where
+/**
+ * @file
+ * @brief FAILSAFE CLEAR ahead of a supply's own ON (on_clear.c), on the real
+ *         SUPPLY and RECEIVER screens under the router, for the four holds:
+ *         SUPPLY's OUTPUT ON and PROG 5V ON, RECEIVER's servo supply and PROG
+ *         5V ON.
+ *
+ * The control task and the IOmcu are a stand-in that writes a CLEAR where
  * start_clear_go() lets it, takes an ON where supply_link_refused_by() names
  * no failsafe, and reports STATUS a given number of frames later.
+ *
  *
  * Under test: the CLEAR is asked by the completed 2s hold only and once; the
  * ON follows it once FAULT 01 reads clear and never before; nothing is on

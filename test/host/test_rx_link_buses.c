@@ -1,10 +1,13 @@
-/*
- * The receiver buses other than S.BUS from the byte stream to the screen's
- * feed: each bus's frames become the characters of the IOmcu's line (events
- * with their 1us stamps at the bus's character time), go through rx_port.c,
- * a link exchange, rx_link.c and the bus's decoder, and come out as the feed
- * the RECEIVER screen draws.  The rig is rx_link_rig.h's.  Timeouts are in
- * ms at their limits.
+/**
+ * @file
+ * @brief The receiver buses other than S.BUS from the byte stream to the
+ *         screen's feed: each bus's frames become the characters of the IOmcu's
+ *         line (events with their 1us stamps at the bus's character time), go
+ *         through rx_port.c, a link exchange, rx_link.c and the bus's decoder,
+ *         and come out as the feed the RECEIVER screen draws.
+ *
+ * The rig is rx_link_rig.h's.  Timeouts are in ms at their limits.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

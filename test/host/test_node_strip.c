@@ -1,7 +1,8 @@
-/*
- * The display node's LED strip (firmware/node/main/board/node_strip.c) over a
- * recording fake of its hardware (fake_strip_hw.c): every frame that
- * would go out on IO44 is recorded with its current estimate.
+/**
+ * @file
+ * @brief The display node's LED strip (firmware/node/main/board/node_strip.c)
+ *         over a recording fake of its hardware (fake_strip_hw.c): every frame
+ *         that would go out on IO44 is recorded with its current estimate.
  *
  * The failures this is about: a frame on the wire above the 0.80A cap (a
  * crafted full-white frame, random frames, a frame longer than the strip,

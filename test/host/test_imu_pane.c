@@ -1,6 +1,7 @@
-/*
- * SETUP > WIRELESS > IMU (wireless_pane.h, sensors_rows.h): the entry's rows,
- * its state column, and what a RATE or an ALGORITHM change does.
+/**
+ * @file
+ * @brief SETUP > WIRELESS > IMU (wireless_pane.h, sensors_rows.h): the entry's
+ *         rows, its state column, and what a RATE or an ALGORITHM change does.
  *
  * The failures this is about: an IMU entry that shows its sensor's rows
  * while off or hides ANGLE SOURCE then,

@@ -1,8 +1,9 @@
-/*
- * MOTOR & ESC's TARGET with motors on the servo node (motor_workbench.c,
- * motor_screen.c): the node's throttle outputs named as `NODE S3`
- * (`MODUL S3`), several with `+N`, both boards in the warning colour, and
- * the bench's own names back once the node's outputs go.
+/**
+ * @file
+ * @brief MOTOR & ESC's TARGET with motors on the servo node (motor_workbench.c,
+ *         motor_screen.c): the node's throttle outputs named as `NODE S3`
+ *         (`MODUL S3`), several with `+N`, both boards in the warning colour,
+ *         and the bench's own names back once the node's outputs go.
  *
  * The failures this is about: a TARGET that says NO MOTOR PIN while the
  * node drives a motor (and ARM locked for it), or one that names the

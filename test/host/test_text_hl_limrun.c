@@ -1,6 +1,7 @@
-/*
- * The highlighter on the limit run's report and on the KST files the
- * programmer writes and a person edits.
+/**
+ * @file
+ * @brief The highlighter on the limit run's report and on the KST files the
+ *         programmer writes and a person edits.
  *
  * Under test: the limit run's report in English and German, passed and
  * aborted, line by line (text_hl_rig.h's checks); the text

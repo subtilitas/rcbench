@@ -1,8 +1,9 @@
-/*
- * A canvas inside a larger buffer, for a host suite that renders a screen:
- * GUARD_PX rows above and below the canvas and GUARD_PX columns between two
- * rows hold a sentinel, so a pixel written off the canvas is found by the
- * plain build and not only under AddressSanitizer.
+/**
+ * @file
+ * @brief A canvas inside a larger buffer, for a host suite that renders a
+ *         screen: GUARD_PX rows above and below the canvas and GUARD_PX columns
+ *         between two rows hold a sentinel, so a pixel written off the canvas
+ *         is found by the plain build and not only under AddressSanitizer.
  *
  * The sentinel is a colour like any other.  A pixel drawn off the canvas
  * in exactly that colour is not seen; no theme colour has that value.

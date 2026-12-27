@@ -1,7 +1,10 @@
-/*
- * The public header of protocols/i2c_txq, compiled as C++.  The build
- * fails when it is not valid C++, and the link fails when it loses its
- * extern "C" guard.
+/**
+ * @file
+ * @brief The public header of protocols/i2c_txq, compiled as C++.
+ *
+ * The build fails when it is not valid C++, and the link fails when it loses
+ * its extern "C" guard.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

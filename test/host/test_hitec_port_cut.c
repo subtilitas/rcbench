@@ -1,10 +1,11 @@
-/*
- * An error while the HITEC page holds a port (protocol 4.31): the panel's
- * OFF of the supply, which the SUPPLY page holds back from the PD mini
- * while the port writes to the servo's memory: while a SEND whose frame
- * writes runs and for HITEC_PORT_WRITE_TAIL_MS after it, or while the last
- * command taken started its step with LINK_HT_W_CMD_MORE
- * (hitec_port_writing(), supply_page_port_writes()).
+/**
+ * @file
+ * @brief An error while the HITEC page holds a port (protocol 4.31): the
+ *         panel's OFF of the supply, which the SUPPLY page holds back from the
+ *         PD mini while the port writes to the servo's memory: while a SEND
+ *         whose frame writes runs and for HITEC_PORT_WRITE_TAIL_MS after it, or
+ *         while the last command taken started its step with LINK_HT_W_CMD_MORE
+ *         (hitec_port_writing(), supply_page_port_writes()).
  *
  * The port is shared/outputs/hitec_port.c against the servo of
  * hitec_sim.h, whose memory takes a write only while the supply is on; the

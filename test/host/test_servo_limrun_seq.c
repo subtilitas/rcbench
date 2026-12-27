@@ -1,18 +1,21 @@
-/*
- * LIMIT RUN's HOLD 2s: ARM + START on the SERVO screen and the programmer
- * (servo_limit_panel.c, servo_limit_ready.c, servo_ready.c,
- * servo_start_seq.c): on the rbmod carrier one hold switches PORT PWM and
- * PROG 5V, reads them back, arms and starts the limit run; the read-back's
- * 1000ms and ARMED's 500ms, each failure with every output off and its
- * part named; the PD mini switched on where it feeds a dead rail, its
- * rail rising after the PD mini reads ON, a rail that stays dead; refused
- * where the rail is fed from elsewhere or its set point is past 6.0V; a
- * row turning red under the hold that drops it; a press on the hold that
- * stops the steps; a finger on the hold that opens
- * nothing; the settings the hold fired on; a failed run's end SAFE with
- * the ports' 5V and the PD mini off; the ARM row SAFE while a session
- * holds the bench SAFE; the steps' failure band gone with its screen.  The
- * rig is servo_rauto_kst_rig.h.
+/**
+ * @file
+ * @brief LIMIT RUN's HOLD 2s: ARM + START on the SERVO screen and the
+ *         programmer (servo_limit_panel.c, servo_limit_ready.c, servo_ready.c,
+ *         servo_start_seq.c): on the rbmod carrier one hold switches PORT PWM
+ *         and PROG 5V, reads them back, arms and starts the limit run; the
+ *         read-back's 1000ms and ARMED's 500ms, each failure with every output
+ *         off and its part named; the PD mini switched on where it feeds a dead
+ *         rail, its rail rising after the PD mini reads ON, a rail that stays
+ *         dead; refused where the rail is fed from elsewhere or its set point
+ *         is past 6.0V; a row turning red under the hold that drops it; a press
+ *         on the hold that stops the steps; a finger on the hold that opens
+ *         nothing; the settings the hold fired on; a failed run's end SAFE with
+ *         the ports' 5V and the PD mini off; the ARM row SAFE while a session
+ *         holds the bench SAFE; the steps' failure band gone with its screen.
+ *
+ * The rig is servo_rauto_kst_rig.h.
+ *
  *
  * Cases:
  * - on_the_carrier_one_hold_switches_port_pwm_and_5v_arms_and_starts

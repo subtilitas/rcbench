@@ -1,6 +1,7 @@
-/*
- * The balance node's own name on the panel (node_cfg_link.h through
- * bal_ctl.h) against the scripted host stack and node of bal_rig.h.
+/**
+ * @file
+ * @brief The balance node's own name on the panel (node_cfg_link.h through
+ *         bal_ctl.h) against the scripted host stack and node of bal_rig.h.
  *
  * The failures this is about: a CONFIG write that crowds the link the Dial
  * shares (closer than BAL_CTL_MS to another write), a node built before

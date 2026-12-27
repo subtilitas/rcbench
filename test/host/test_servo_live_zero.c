@@ -1,11 +1,15 @@
-/*
- * LIVE's ZERO row (servo_drive_ready.c): the zero MEASURED reads from,
- * taken by a tap with a reading on show.  With ANGLE SOURCE AS5600 the
- * tap stores the live count as ENC CENTER and asks a save; with ANGLE
- * SOURCE IMU it asks the IMU's own ZERO (imu_view_zero()).  No reading
- * from the current link, no magnet, or an IMU without a valid reading
- * take nothing.  The tap is taken ARMED as on RUDDER: the surface is at
- * neutral while the servo holds CENTER.  The rig is servo_rauto_kst_rig.h.
+/**
+ * @file
+ * @brief LIVE's ZERO row (servo_drive_ready.c): the zero MEASURED reads from,
+ *         taken by a tap with a reading on show.
+ *
+ * With ANGLE SOURCE AS5600 the tap stores the live count as ENC CENTER and
+ * asks a save; with ANGLE SOURCE IMU it asks the IMU's own ZERO
+ * (imu_view_zero()).  No reading from the current link, no magnet, or an IMU
+ * without a valid reading take nothing.  The tap is taken ARMED as on RUDDER:
+ * the surface is at neutral while the servo holds CENTER.  The rig is
+ * servo_rauto_kst_rig.h.
+ *
  *
  * Cases:
  * - live_shows_zero_between_port_and_supply

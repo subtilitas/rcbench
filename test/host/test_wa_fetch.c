@@ -1,5 +1,6 @@
-/*
- * The panel asking GitHub for its newest release, and fetching it.
+/**
+ * @file
+ * @brief The panel asking GitHub for its newest release, and fetching it.
  *
  * The failures under test: a job that holds the radio past its budget, one
  * that goes on after STOP, ARMED, the supply, a log run, WI-FI or

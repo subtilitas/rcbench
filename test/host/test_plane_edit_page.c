@@ -1,9 +1,13 @@
-/*
- * EDIT PLANE of a saved plane (plane_screen.h): RENAME by the keyboard and
- * DELETE by the card that asks, through the glass; the names refused, a bench
- * that is ARMED or has an output on, changes that are not on the card,
- * another card's plane of the same name, a card pulled out, and an answer
- * that comes late.  The card is plane_card_rig.h's.
+/**
+ * @file
+ * @brief EDIT PLANE of a saved plane (plane_screen.h): RENAME by the keyboard
+ *         and DELETE by the card that asks, through the glass; the names
+ *         refused, a bench that is ARMED or has an output on, changes that are
+ *         not on the card, another card's plane of the same name, a card pulled
+ *         out, and an answer that comes late.
+ *
+ * The card is plane_card_rig.h's.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

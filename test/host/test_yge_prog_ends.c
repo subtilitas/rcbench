@@ -1,11 +1,13 @@
-/*
- * How a session of programming for YGE ESCs ends, as the model
- * (shared/bench/yge_prog.c) says it: each way the link ends a request
- * (refused, NACK, no answer, restarted, dropped), each result of the page
- * (no line, a session error, BY HAND run out, the pin not back), a stop or an
- * ARM between two steps of CONNECT, a command that never reaches the link's
- * task, READ and CLOSE on their own and their refusals, the link's state in
- * place of a good word, and NULL taken everywhere.
+/**
+ * @file
+ * @brief How a session of programming for YGE ESCs ends, as the model
+ *         (shared/bench/yge_prog.c) says it: each way the link ends a request
+ *         (refused, NACK, no answer, restarted, dropped), each result of the
+ *         page (no line, a session error, BY HAND run out, the pin not back), a
+ *         stop or an ARM between two steps of CONNECT, a command that never
+ *         reaches the link's task, READ and CLOSE on their own and their
+ *         refusals, the link's state in place of a good word, and NULL taken
+ *         everywhere.
  *
  * SPDX-License-Identifier: MIT
  */

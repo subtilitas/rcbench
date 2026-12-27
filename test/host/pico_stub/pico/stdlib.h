@@ -1,8 +1,11 @@
-/*
- * The two pico-sdk clocks firmware/iomcu/src/outputs_hw.c reads, for a host
- * suite: a microsecond count since boot that the suite sets.  Nothing else
- * of the SDK (software development kit) is stood in for here; a file that
- * needs more does not build against this header.
+/**
+ * @file
+ * @brief The two pico-sdk clocks firmware/iomcu/src/outputs_hw.c reads, for a
+ *         host suite: a microsecond count since boot that the suite sets.
+ *
+ * Nothing else of the SDK (software development kit) is stood in for here; a
+ * file that needs more does not build against this header.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,6 +1,7 @@
-/*
- * The screens the panel opens by itself, and a contact on the glass
- * (ui_router_goto_self()).
+/**
+ * @file
+ * @brief The screens the panel opens by itself, and a contact on the glass
+ *         (ui_router_goto_self()).
  *
  * Under test, each through the driver that asks for the screen: the
  * IOmcu's offer, the release reminder and the update run open nothing while

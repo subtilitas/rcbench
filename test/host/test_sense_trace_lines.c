@@ -1,11 +1,13 @@
-/*
- * The trace of CH1's 1ms samples (sense_trace.h), its lines and its
- * counts, over sense_trace_rig.h: the pulse held to the frame; every line
- * at its longest inside SENSE_TRACE_LINE_MAX; a clipped sample; trigger
- * lines in the order of their times; a record that comes late, a core 1
- * that stays away and a trigger line that waits for core 1; records
- * dropped with none kept after them, counted in the end line; and the
- * shunt code back from every current ina3221_current_ua() gives.
+/**
+ * @file
+ * @brief The trace of CH1's 1ms samples (sense_trace.h), its lines and its
+ *         counts, over sense_trace_rig.h: the pulse held to the frame; every
+ *         line at its longest inside SENSE_TRACE_LINE_MAX; a clipped sample;
+ *         trigger lines in the order of their times; a record that comes late,
+ *         a core 1 that stays away and a trigger line that waits for core 1;
+ *         records dropped with none kept after them, counted in the end line;
+ *         and the shunt code back from every current ina3221_current_ua()
+ *         gives.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,8 +1,9 @@
-/*
- * The Hitec line's RP2350 driver (protocols/hitec/rp2350/hitec_line.c)
- * against a fake of the pico-sdk calls it makes (fake_pico_hitec/): the order
- * in which it stops a state machine, lets the receive channel take the FIFO,
- * reads the channel's count and restarts.
+/**
+ * @file
+ * @brief The Hitec line's RP2350 driver (protocols/hitec/rp2350/hitec_line.c)
+ *         against a fake of the pico-sdk calls it makes (fake_pico_hitec/): the
+ *         order in which it stops a state machine, lets the receive channel
+ *         take the FIFO, reads the channel's count and restarts.
  *
  * The fake machine pushes the words a case gives it, one at each SDK call
  * while it runs, as the chip's machine runs between any two calls.  The fake

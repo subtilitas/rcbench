@@ -1,8 +1,12 @@
-/*
- * The touch injector with several contacts at once: id= on tap, hold, swipe
- * and release, the contacts command, and the GT911 frames that carry up to
- * five contacts, each with its own track ID, per report period.  The
- * simulated panel reads every 10ms as the panel does (inj_rig.h).
+/**
+ * @file
+ * @brief The touch injector with several contacts at once: id= on tap, hold,
+ *         swipe and release, the contacts command, and the GT911 frames that
+ *         carry up to five contacts, each with its own track ID, per report
+ *         period.
+ *
+ * The simulated panel reads every 10ms as the panel does (inj_rig.h).
+ *
  *
  * The station's case: a drag under way on one contact while a second taps
  * DISARM or STOP; and a two-finger pinch for the LOGS plot's zoom.

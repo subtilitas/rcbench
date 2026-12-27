@@ -1,14 +1,18 @@
-/*
- * MOVE SERVO on the Hitec programmer's model (shared/bench/hitec_move.c):
- * the gate and each refusal with nothing sent, the passes toward the
- * followed position with the slew and the reach, the end with its reboot
- * and its compare, a bind by each judge with the move back, the current
- * at the stall level just under and over 400ms, the 32-bit ms wrap, and
- * every hard end: STOP, a switch to SAFE at the bench, the link lost, the
- * supply off, the AS5600 gone, a failed read, ABORT.  Every hard end but
- * ABORT counts one fault at the gate, the panel's error path that turns
- * every output off.  The rig is hitec_prog_rig.h, its servo follows the
- * target (hitec_sim.h, d_follow).
+/**
+ * @file
+ * @brief MOVE SERVO on the Hitec programmer's model
+ *         (shared/bench/hitec_move.c): the gate and each refusal with nothing
+ *         sent, the passes toward the followed position with the slew and the
+ *         reach, the end with its reboot and its compare, a bind by each judge
+ *         with the move back, the current at the stall level just under and
+ *         over 400ms, the 32-bit ms wrap, and every hard end: STOP, a switch to
+ *         SAFE at the bench, the link lost, the supply off, the AS5600 gone, a
+ *         failed read, ABORT.
+ *
+ * Every hard end but ABORT counts one fault at the gate, the panel's error
+ * path that turns every output off.  The rig is hitec_prog_rig.h, its servo
+ * follows the target (hitec_sim.h, d_follow).
+ *
  *
  * SPDX-License-Identifier: MIT
  */

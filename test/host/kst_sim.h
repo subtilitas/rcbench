@@ -1,6 +1,7 @@
-/*
- * A simulated KST servo on a simulated wire, for the suites that test
- * protocols/kst.
+/**
+ * @file
+ * @brief A simulated KST servo on a simulated wire, for the suites that test
+ *         protocols/kst.
  *
  * The servo side reads a master frame from its half-cell levels with its own
  * Manchester decoder, keeps 32 registers and answers as line captures: edge

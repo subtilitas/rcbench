@@ -1,6 +1,7 @@
-/*
- * The Bluetooth IMU's controller (imu_ctl.h) against the scripted host
- * stack and sensor of ble_sim.h, 1ms at a time (imu_rig.h).
+/**
+ * @file
+ * @brief The Bluetooth IMU's controller (imu_ctl.h) against the scripted host
+ *         stack and sensor of ble_sim.h, 1ms at a time (imu_rig.h).
  *
  * The failures this is about: a panel that scans or connects before
  * Bluetooth is synced; a scan that lists another device as the sensor or

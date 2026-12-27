@@ -1,6 +1,8 @@
-/*
- * The KST servo configuration file: the text of an image, reading it back,
- * reading a text a person wrote, and holding either against a servo.
+/**
+ * @file
+ * @brief The KST servo configuration file: the text of an image, reading it
+ *         back, reading a text a person wrote, and holding either against a
+ *         servo.
  *
  * Every text is parsed from a heap block of its exact length, so a read
  * past its end stops the sanitizer build.

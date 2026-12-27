@@ -1,7 +1,8 @@
-/*
- * The rsn9 servo rail state machine (shared/rsn9/rsn9_rail.c) against a
- * model of the board (rsn9_fake.h): the rules F1, F6 to F9, F11 and F13
- * of the rsn9 integration notes 10.1.
+/**
+ * @file
+ * @brief The rsn9 servo rail state machine (shared/rsn9/rsn9_rail.c) against a
+ *         model of the board (rsn9_fake.h): the rules F1, F6 to F9, F11 and F13
+ *         of the rsn9 integration notes 10.1.
  *
  * Each rule has a case that fails when the rule is taken out of the
  * machine: a start from a VIN under 8.0V, FPWM with a USB source, a

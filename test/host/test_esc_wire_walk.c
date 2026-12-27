@@ -1,8 +1,9 @@
-/*
- * The ESC signal-wire session on what the operator meets at the bench: what a stop
- * leaves on offer, the keypads against SUPPLY's limits, a link that falls with no
- * change of stage, how long a word stands, each hold's own hint, a page at rest that
- * moves no revision.
+/**
+ * @file
+ * @brief The ESC signal-wire session on what the operator meets at the bench:
+ *         what a stop leaves on offer, the keypads against SUPPLY's limits, a
+ *         link that falls with no change of stage, how long a word stands, each
+ *         hold's own hint, a page at rest that moves no revision.
  *
  * SPDX-License-Identifier: MIT
  */

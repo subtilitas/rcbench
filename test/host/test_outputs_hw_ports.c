@@ -1,8 +1,9 @@
-/*
- * The programming ports in the IOmcu's output layer
- * (firmware/iomcu/src/outputs_hw.c): a SERVO PWM port bound to the PWM
- * generator, a NONE port parked (protocol 4.26), a DSHOT port bound to a
- * DShot state machine (4.28).
+/**
+ * @file
+ * @brief The programming ports in the IOmcu's output layer
+ *         (firmware/iomcu/src/outputs_hw.c): a SERVO PWM port bound to the PWM
+ *         generator, a NONE port parked (protocol 4.26), a DSHOT port bound to
+ *         a DShot state machine (4.28).
  *
  * Under test: a parked port held with no generator binding and counted
  * as held; no pulse written on it, armed or not; a port moved between the

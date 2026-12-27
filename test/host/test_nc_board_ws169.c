@@ -1,7 +1,8 @@
-/*
- * The Waveshare ESP32-S3-Touch-LCD-1.69's pin table
- * (firmware/nodecore/include/nc_board_ws169.h), read through nc_board.h as
- * the node image reads it.
+/**
+ * @file
+ * @brief The Waveshare ESP32-S3-Touch-LCD-1.69's pin table
+ *         (firmware/nodecore/include/nc_board_ws169.h), read through nc_board.h
+ *         as the node image reads it.
  *
  * The failures this is about: a pin that is not the schematic's, SYS_EN
  * above all, which lets the board go dark when the key is let go; the pins

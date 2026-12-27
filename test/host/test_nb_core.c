@@ -1,8 +1,9 @@
-/*
- * The balance node's session (nb_core.h) built alone: this suite compiles
- * nb_core.c with no include path but protocols/rcnode, shared/vibe and
- * nb_core.h itself, and links no panel library, so a UI, settings or text
- * dependency in the file fails the build.
+/**
+ * @file
+ * @brief The balance node's session (nb_core.h) built alone: this suite
+ *         compiles nb_core.c with no include path but protocols/rcnode,
+ *         shared/vibe and nb_core.h itself, and links no panel library, so a
+ *         UI, settings or text dependency in the file fails the build.
  *
  * Under test: the stale rule at 999ms and 1000ms; both methods from
  * synthetic reports of known imbalances (the mass within 0.01g, the angle

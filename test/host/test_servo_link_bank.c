@@ -1,8 +1,9 @@
-/*
- * The receiver pass-through's ARM on the link (servo_link.c, servo_cmd_t.bank):
- * for the standard outputs whatever the SERVO target is, with the profile's
- * rate and endpoints in the order that never lets a fast rate carry wide
- * pulses.
+/**
+ * @file
+ * @brief The receiver pass-through's ARM on the link (servo_link.c,
+ *         servo_cmd_t.bank): for the standard outputs whatever the SERVO target
+ *         is, with the profile's rate and endpoints in the order that never
+ *         lets a fast rate carry wide pulses.
  *
  * Cases:
  * - a_bank_arm_configures_the_bank_and_not_the_programming_port_target

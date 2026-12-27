@@ -1,15 +1,16 @@
-/*
- * The trace of CH1's 1ms samples (sense_trace.h), core 1's side, over
- * sense_trace_rig.h: a ring that is a power of two; every CH1 sample and
- * every CH1 bus voltage taken once, with its time and value, across a
- * window's close, an emptied window, a set-up and a closed bus; no bus
- * transaction and no clock read added to the tick, at most 2 records a
- * call; a voltage kept only behind the sample of its tick; a ring full by
- * exactly 0, 1 and many records, the dropped ones counted, named where
- * they are missing and never waited for; a line for each gap in a trace;
- * a mark kind that is no trigger; a count of dropped records that
- * saturates; a schedule replaced at the tick count of the one before
- * starts afresh, and one whose tick count wraps runs on.
+/**
+ * @file
+ * @brief The trace of CH1's 1ms samples (sense_trace.h), core 1's side, over
+ *         sense_trace_rig.h: a ring that is a power of two; every CH1 sample
+ *         and every CH1 bus voltage taken once, with its time and value, across
+ *         a window's close, an emptied window, a set-up and a closed bus; no
+ *         bus transaction and no clock read added to the tick, at most 2
+ *         records a call; a voltage kept only behind the sample of its tick; a
+ *         ring full by exactly 0, 1 and many records, the dropped ones counted,
+ *         named where they are missing and never waited for; a line for each
+ *         gap in a trace; a mark kind that is no trigger; a count of dropped
+ *         records that saturates; a schedule replaced at the tick count of the
+ *         one before starts afresh, and one whose tick count wraps runs on.
  *
  * SPDX-License-Identifier: MIT
  */

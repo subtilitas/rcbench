@@ -1,6 +1,7 @@
-/*
- * The node SETUP's I2C SCAN (firmware/node/main/common/node_scan.c), over fake
- * parts.
+/**
+ * @file
+ * @brief The node SETUP's I2C SCAN (firmware/node/main/common/node_scan.c),
+ *         over fake parts.
  *
  * The failures this is about: an address of 0x08 to 0x77 skipped (the
  * edges, the display board's codec at 0x18 and touch at 0x38), a reserved

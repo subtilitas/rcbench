@@ -1,6 +1,7 @@
-/*
- * The automatic servo test on the INA3221's CH1 windows, through the
- * chain.
+/**
+ * @file
+ * @brief The automatic servo test on the INA3221's CH1 windows, through the
+ *         chain.
  *
  * The bench: the modelled INA3221 of fake_ina.h carries servo_sim's
  * current, the IOmcu's schedule and pages turn it into 50ms

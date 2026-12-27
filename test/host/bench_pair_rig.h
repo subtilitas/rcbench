@@ -1,9 +1,13 @@
-/*
- * A rig for the bench's one state across two IOmcus (bench_pair.h): the
- * pair, the local bench, the node as its frames show it and the actions of
- * the last call.  setup() gives a node up and SAFE, frame() a new frame of
- * the node and one pass, arm_node() ARM NODE through its card.
- * Header-only, for the tests of shared/safety/bench_pair.c.
+/**
+ * @file
+ * @brief A rig for the bench's one state across two IOmcus (bench_pair.h): the
+ *         pair, the local bench, the node as its frames show it and the actions
+ *         of the last call.
+ *
+ * setup() gives a node up and SAFE, frame() a new frame of the node and one
+ * pass, arm_node() ARM NODE through its card. Header-only, for the tests of
+ * shared/safety/bench_pair.c.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

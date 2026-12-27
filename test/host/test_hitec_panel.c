@@ -1,24 +1,28 @@
-/*
- * The Hitec programmer's overlay (shared/ui/prog_servo/hitec_panel*.c) on the whole
- * loopback of hitec_prog_rig.h: the SERIES row before CONNECT and kept in
- * the settings, a change of series dropping the other series' read; CONNECT, the rows a read fills; the PORT row naming the
- * port and its GPIO in every state; CLOSE while the port is held opening
- * LEAVE, and a hold of 2s leaving; a port another session holds offering
- * RELEASE PORT; a classic servo with no PD mini refused with its reason;
- * CONNECT a 2s hold with a PD mini and a tap without one, and taken back
- * by a touch loss found after its hold completed;
- * the supply's lock while a port is held; the restore question after a
- * LEAVE and after no other end of the hold; every control a tap target above
- * the alert band, every label and value inside its field and every note
- * above the band, in English and German, for both series.  On the rbmod
- * carrier at 4.48 the PORT row's label opens J1-1 to J1-4, the entry
- * taken is SERVO TESTER, and the list stays shut while the bench is ARMED.
- * The SERVO screen's guide names SERIES or FILES as the row shows it, a
- * CONNECT on its way included, and gives the port's button the text of
- * what it reads: CONNECT, ABORT, LEAVE, WAIT or RELEASE PORT, in English
- * and German.  The footer's WRITE n VALUES writes through its 2s hold; a
- * card pulled under WRITE's hold, on the footer or the tab, stops that
- * write and the next hold writes.
+/**
+ * @file
+ * @brief The Hitec programmer's overlay (shared/ui/prog_servo/hitec_panel*.c)
+ *         on the whole loopback of hitec_prog_rig.h: the SERIES row before
+ *         CONNECT and kept in the settings, a change of series dropping the
+ *         other series' read; CONNECT, the rows a read fills; the PORT row
+ *         naming the port and its GPIO in every state; CLOSE while the port is
+ *         held opening LEAVE, and a hold of 2s leaving; a port another session
+ *         holds offering RELEASE PORT; a classic servo with no PD mini refused
+ *         with its reason; CONNECT a 2s hold with a PD mini and a tap without
+ *         one, and taken back by a touch loss found after its hold completed;
+ *         the supply's lock while a port is held; the restore question after a
+ *         LEAVE and after no other end of the hold; every control a tap target
+ *         above the alert band, every label and value inside its field and
+ *         every note above the band, in English and German, for both series.
+ *
+ * On the rbmod carrier at 4.48 the PORT row's label opens J1-1 to J1-4, the
+ * entry taken is SERVO TESTER, and the list stays shut while the bench is
+ * ARMED. The SERVO screen's guide names SERIES or FILES as the row shows it, a
+ * CONNECT on its way included, and gives the port's button the text of what it
+ * reads: CONNECT, ABORT, LEAVE, WAIT or RELEASE PORT, in English and German.
+ * The footer's WRITE n VALUES writes through its 2s hold; a card pulled under
+ * WRITE's hold, on the footer or the tab, stops that write and the next hold
+ * writes.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,7 +1,8 @@
-/*
- * The settings the control task goes by (firmware/panel/main/
- * panel_control_settings.c, the panel's own code): published whole, taken
- * once a pass, SERVO's target never older than an order.
+/**
+ * @file
+ * @brief The settings the control task goes by (firmware/panel/main/
+ *         panel_control_settings.c, the panel's own code): published whole,
+ *         taken once a pass, SERVO's target never older than an order.
  *
  * Cases:
  * - every_setting_of_the_set_arrives

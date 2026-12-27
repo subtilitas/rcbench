@@ -1,7 +1,8 @@
-/*
- * The summary of a batch (plane_sum.h): pairs, figures, differences and what
- * keeps one back, the verdict of the tolerance, the counts and what comes
- * next, and a plane that changed since.
+/**
+ * @file
+ * @brief The summary of a batch (plane_sum.h): pairs, figures, differences and
+ *         what keeps one back, the verdict of the tolerance, the counts and
+ *         what comes next, and a plane that changed since.
  *
  * SPDX-License-Identifier: MIT
  */

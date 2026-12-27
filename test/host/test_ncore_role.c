@@ -1,7 +1,8 @@
-/*
- * The node core's role rules (shared/ncore/ncore_role.c), the node images'
- * table (firmware/node/main/common/node_roles.c) and rcnode's ROLE write and
- * CONFIG kind (protocols/rcnode).
+/**
+ * @file
+ * @brief The node core's role rules (shared/ncore/ncore_role.c), the node
+ *         images' table (firmware/node/main/common/node_roles.c) and rcnode's
+ *         ROLE write and CONFIG kind (protocols/rcnode).
  *
  * The failures this is about: a node that takes a new image and starts in
  * another role than it had, a stored role the image does not carry taken

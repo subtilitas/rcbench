@@ -1,7 +1,9 @@
-/*
- * The step model's test fixture (test_upd_wizard.c, test_upd_wizard_map.c):
- * the four views UPDATES hands the model, filled as every step current or
- * every step open, and the checks of a step's state, tag and reason.
+/**
+ * @file
+ * @brief The step model's test fixture (test_upd_wizard.c,
+ *         test_upd_wizard_map.c): the four views UPDATES hands the model,
+ *         filled as every step current or every step open, and the checks of a
+ *         step's state, tag and reason.
  *
  * SPDX-License-Identifier: MIT
  */

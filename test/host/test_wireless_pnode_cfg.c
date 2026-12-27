@@ -1,7 +1,8 @@
-/*
- * SETUP > WIRELESS > POWER NODE's NODE NAME and INA228 ADDRESS
- * (wireless_pnode.c), the node's own settings written over the link, and
- * BOUND NODE showing the node's name.
+/**
+ * @file
+ * @brief SETUP > WIRELESS > POWER NODE's NODE NAME and INA228 ADDRESS
+ *         (wireless_pnode.c), the node's own settings written over the link,
+ *         and BOUND NODE showing the node's name.
  *
  * The failures this is about: a change asked while ARMED or without the
  * node's settings, a refusal the operator does not see, a name typed that

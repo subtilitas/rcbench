@@ -1,9 +1,10 @@
-/*
- * The PIO (programmable input/output) program of the PPM (pulse-position
- * modulation) bus, run on the host (rxu_ppm in
- * protocols/rxuart/rp2350/rxu_line.pio), and the readers that turn the words
- * it pushes into slot widths: protocols/rxuart/rxu_edge.c and
- * protocols/ppmin.
+/**
+ * @file
+ * @brief The PIO (programmable input/output) program of the PPM (pulse-position
+ *         modulation) bus, run on the host (rxu_ppm in
+ *         protocols/rxuart/rp2350/rxu_line.pio), and the readers that turn the
+ *         words it pushes into slot widths: protocols/rxuart/rxu_edge.c and
+ *         protocols/ppmin.
  *
  * The program is assembled from its source by the small assembler of
  * rxu_pio_model.h and run by its model of the state machine at divider 1

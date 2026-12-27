@@ -1,7 +1,11 @@
-/*
- * Stick programming: the power-up.  The position the stick enters each
- * change from, the entry time a value waits, the stick moves after a
- * selection, and the supply read off before the stick moves.
+/**
+ * @file
+ * @brief Stick programming: the power-up.
+ *
+ * The position the stick enters each change from, the entry time a value
+ * waits, the stick moves after a selection, and the supply read off before the
+ * stick moves.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

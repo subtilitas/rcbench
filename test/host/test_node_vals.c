@@ -1,6 +1,8 @@
-/*
- * The values the nodes' screens show (firmware/node/main/screen/node_vals.c), on the
- * critical sections of nc_stub/, which this suite counts.
+/**
+ * @file
+ * @brief The values the nodes' screens show
+ *         (firmware/node/main/screen/node_vals.c), on the critical sections of
+ *         nc_stub/, which this suite counts.
  *
  * Under test: what `pwr` hands over reaches the frame, the graph's copy, the
  * totals and the LED strip; RESET starts the highest and lowest and the run

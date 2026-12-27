@@ -1,7 +1,8 @@
-/*
- * The panel's half of the SERVO screen on the link (shared/outputs/
- * servo_link.c), against a far end that answers each frame, refuses it or
- * stays silent, over a link_port_t.
+/**
+ * @file
+ * @brief The panel's half of the SERVO screen on the link (shared/outputs/
+ *         servo_link.c), against a far end that answers each frame, refuses it
+ *         or stays silent, over a link_port_t.
  *
  * The far end is a script, not an IOmcu: every frame is logged with its
  * page, offset and registers, and acknowledged unless a case says otherwise.

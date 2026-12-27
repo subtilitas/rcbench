@@ -1,6 +1,7 @@
-/*
- * The SETUP screen: keys, the SAVE and RESET buttons, save failures and
- * held values.
+/**
+ * @file
+ * @brief The SETUP screen: keys, the SAVE and RESET buttons, save failures and
+ *         held values.
  *
  * SPDX-License-Identifier: MIT
  */

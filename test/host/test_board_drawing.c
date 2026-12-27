@@ -1,6 +1,7 @@
-/*
- * The IOmcu's drawing of its board against the panel's catalogue, and
- * on a canvas.
+/**
+ * @file
+ * @brief The IOmcu's drawing of its board against the panel's catalogue, and on
+ *         a canvas.
  *
  * The drawing under test is the one the IOmcu image carries
  * (firmware/iomcu/src/board_drawing_rp2350_can.c, generated from the

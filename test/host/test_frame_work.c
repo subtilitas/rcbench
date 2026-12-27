@@ -1,5 +1,6 @@
-/*
- * What a frame costs to draw, ARMED against SAFE.
+/**
+ * @file
+ * @brief What a frame costs to draw, ARMED against SAFE.
  *
  * The screens are fed the way the panel's frame loop feeds them
  * (firmware/panel/main/panel_frame.c): every frame the bench's state, the

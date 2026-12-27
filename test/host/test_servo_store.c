@@ -1,9 +1,10 @@
-/*
- * Servo configuration files on the card for a programmer named by a stem
- * (shared/logfile/servo_store.c), with the Hitec programmer's stem HITEC
- * and, in one case, the KST programmer's stem KST:
- * names, the proposed name, saving without replacing, the sorted list and
- * loading, over a directory held in memory.
+/**
+ * @file
+ * @brief Servo configuration files on the card for a programmer named by a stem
+ *         (shared/logfile/servo_store.c), with the Hitec programmer's stem
+ *         HITEC and, in one case, the KST programmer's stem KST: names, the
+ *         proposed name, saving without replacing, the sorted list and loading,
+ *         over a directory held in memory.
  *
  * SPDX-License-Identifier: MIT
  */

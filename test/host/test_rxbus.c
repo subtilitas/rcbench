@@ -1,8 +1,9 @@
-/*
- * The receiver bus interface (rxbus.h) and the S.BUS decoder behind it
- * (rxbus_sbus.c): timeouts, character times and names per bus, the setting's
- * AUTO value, frames at the gap, the failsafe and frame-lost flags, the
- * newest frame's bytes, the counters and the resync.
+/**
+ * @file
+ * @brief The receiver bus interface (rxbus.h) and the S.BUS decoder behind it
+ *         (rxbus_sbus.c): timeouts, character times and names per bus, the
+ *         setting's AUTO value, frames at the gap, the failsafe and frame-lost
+ *         flags, the newest frame's bytes, the counters and the resync.
  *
  * SPDX-License-Identifier: MIT
  */

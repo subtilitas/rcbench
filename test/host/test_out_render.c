@@ -1,6 +1,8 @@
-/*
- * The output bank rendered onto pins (shared/outputs/out_render.c), over a
- * fake of the out_render_hw_*() calls that writes every call into one log.
+/**
+ * @file
+ * @brief The output bank rendered onto pins (shared/outputs/out_render.c), over
+ *         a fake of the out_render_hw_*() calls that writes every call into one
+ *         log.
  *
  * Under test: the slot whose readings are published is the lowest-numbered
  * bound bidirectional DShot slot, and a reply from another slot is not

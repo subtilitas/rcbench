@@ -1,6 +1,7 @@
-/*
- * The touch controller of the Guition JC3636K518C (CST816S): nc_touch_check.h
- * with the board's calls.
+/**
+ * @file
+ * @brief The touch controller of the Guition JC3636K518C (CST816S):
+ *         nc_touch_check.h with the board's calls.
  *
  * The failure this is about: a part that resets itself 5s or 10s into a
  * touch, so the switch-off's warning and the forget never come; and a part

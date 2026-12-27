@@ -1,5 +1,7 @@
-/*
- * Host unit tests for touch_loss: numbered touch streams and the arm watch.
+/**
+ * @file
+ * @brief Host unit tests for touch_loss: numbered touch streams and the arm
+ *         watch.
  *
  * The stream half is held against a model of the panel's queues: a bounded
  * FIFO with one producer that evicts the oldest entry when it is full, and a

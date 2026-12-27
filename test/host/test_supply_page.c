@@ -1,5 +1,6 @@
-/*
- * The SUPPLY link page at the IOmcu.
+/**
+ * @file
+ * @brief The SUPPLY link page at the IOmcu.
  *
  * Under test: wiring refused on pins the board or an output holds, on one
  * pin for both, and while the output is on; an ON only with the supply

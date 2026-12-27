@@ -1,7 +1,8 @@
-/*
- * The receiver line's RP2350 driver (protocols/rxuart/rp2350/rxu_line.c)
- * against a fake of the pico-sdk calls it makes (fake_pico_rxu/): what it
- * leaves on the pad.
+/**
+ * @file
+ * @brief The receiver line's RP2350 driver (protocols/rxuart/rp2350/rxu_line.c)
+ *         against a fake of the pico-sdk calls it makes (fake_pico_rxu/): what
+ *         it leaves on the pad.
  *
  * Under test: the pin is an input after the open even when an earlier use of
  * the same pin on the same PIO block (a PPM or DShot output) left the PIO's

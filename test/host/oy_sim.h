@@ -1,7 +1,8 @@
-/*
- * A simulated ESC (electronic speed controller) speaking OpenYGE, behind an
- * oy_driver_t, for the session suites: test_openyge_session.c and
- * test_openyge_session_write.c.
+/**
+ * @file
+ * @brief A simulated ESC (electronic speed controller) speaking OpenYGE, behind
+ *         an oy_driver_t, for the session suites: test_openyge_session.c and
+ *         test_openyge_session_write.c.
  *
  * The ESC: a table of up to 64 parameters, one (index, value) pair per frame
  * in rising order.  Before a master's first request it sends TELE_AUTO

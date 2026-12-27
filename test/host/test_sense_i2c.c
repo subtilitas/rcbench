@@ -1,10 +1,13 @@
-/*
- * The IOmcu's sensor bus wire (firmware/iomcu/src/sense_i2c.c): the glue
- * between core 1 and the I2C transaction queue, built from its firmware
- * source over this suite's own i2c_txq_block_*() -- the queue on the
- * modelled bus of i2c_txq_model.c -- and the timer of
- * sense_i2c_stub/pico/stdlib.h.  The model's clock follows the timer; the
- * pump's busy-wait moves it 1us.
+/**
+ * @file
+ * @brief The IOmcu's sensor bus wire (firmware/iomcu/src/sense_i2c.c): the glue
+ *         between core 1 and the I2C transaction queue, built from its firmware
+ *         source over this suite's own i2c_txq_block_*() -- the queue on the
+ *         modelled bus of i2c_txq_model.c -- and the timer of
+ *         sense_i2c_stub/pico/stdlib.h.
+ *
+ * The model's clock follows the timer; the pump's busy-wait moves it 1us.
+ *
  *
  * Under test: the pins (a pair, not a pair, past the chip, a block taken),
  * a closed bus sending nothing; a read and a write as the queue carries

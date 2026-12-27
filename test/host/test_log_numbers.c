@@ -1,7 +1,9 @@
-/*
- * Host unit tests for the number parsing of the log reader: splitting a value
- * from its unit, the evidence a value gives for the German or English decimal
- * convention, parsing under a known convention, units and time units.
+/**
+ * @file
+ * @brief Host unit tests for the number parsing of the log reader: splitting a
+ *         value from its unit, the evidence a value gives for the German or
+ *         English decimal convention, parsing under a known convention, units
+ *         and time units.
  *
  * The cases follow logwiju's test/verify-numbers.mjs.
  *

@@ -1,10 +1,13 @@
-/*
- * The panel takes a reply's frames in any order (link_host_accept()): a
- * 32-register DATA reply of 8 frames and the 8 ACK frames of a 32-register
- * write, encoded with link_can_encode() and decoded as received, in 1000
- * seeded random orders, in reverse, and with duplicates (the answer to the
- * 50ms repeat) mixed in.  The answer completes on the last new piece and
- * not before it.
+/**
+ * @file
+ * @brief The panel takes a reply's frames in any order (link_host_accept()): a
+ *         32-register DATA reply of 8 frames and the 8 ACK frames of a
+ *         32-register write, encoded with link_can_encode() and decoded as
+ *         received, in 1000 seeded random orders, in reverse, and with
+ *         duplicates (the answer to the 50ms repeat) mixed in.
+ *
+ * The answer completes on the last new piece and not before it.
+ *
  *
  * The IOmcu's transmit queue (can_txq.h) sends a reply in batches of three
  * frames, and the order inside a batch rests on the controller's priority

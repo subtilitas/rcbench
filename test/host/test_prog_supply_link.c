@@ -1,6 +1,7 @@
-/*
- * The panel's end of the PROG_SUPPLY page (shared/bench/prog_supply_link.c,
- * link 4.32).
+/**
+ * @file
+ * @brief The panel's end of the PROG_SUPPLY page
+ *         (shared/bench/prog_supply_link.c, link 4.32).
  *
  * Under test: nothing is written or read for an IOmcu without the page; an
  * error owes one OFF, OUTPUT 0, which a write the IOmcu answers ends, ACK

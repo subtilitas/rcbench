@@ -1,6 +1,7 @@
-/*
- * ESC (electronic speed controller) programming profiles: the generated
- * table, the parser for the card, and the registry that merges the two.
+/**
+ * @file
+ * @brief ESC (electronic speed controller) programming profiles: the generated
+ *         table, the parser for the card, and the registry that merges the two.
  *
  * The first case is the one that holds the design together: every profile
  * of record is parsed from its JSON and compared with the table the

@@ -1,13 +1,17 @@
-/*
- * The panel's half of the HITEC page (shared/bench/hitec_link.c) when the
- * link fails under it: the link lost at 5 points of a request, the port
- * held over a silence and released by CLOSE, a port another writer opened
- * or commanded, another writer's command at the SEQ a lost try left free
- * (a step, CLOSE and CLEAR), an IOmcu that starts again (idle, under a request, under
- * a request and a command at SEQ 0), a command at SEQ 0 refused with its
- * answers lost, SEQ across 65535, the 25,000ms limit and the
- * poll periods, both across the wrap of the millisecond clock.  The rig is
- * hitec_link_rig.h.
+/**
+ * @file
+ * @brief The panel's half of the HITEC page (shared/bench/hitec_link.c) when
+ *         the link fails under it: the link lost at 5 points of a request, the
+ *         port held over a silence and released by CLOSE, a port another writer
+ *         opened or commanded, another writer's command at the SEQ a lost try
+ *         left free (a step, CLOSE and CLEAR), an IOmcu that starts again
+ *         (idle, under a request, under a request and a command at SEQ 0), a
+ *         command at SEQ 0 refused with its answers lost, SEQ across 65535, the
+ *         25,000ms limit and the poll periods, both across the wrap of the
+ *         millisecond clock.
+ *
+ * The rig is hitec_link_rig.h.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

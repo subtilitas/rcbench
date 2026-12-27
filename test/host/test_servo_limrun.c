@@ -1,5 +1,7 @@
-/*
- * The limit run, against a modelled servo whose travel its registers set.
+/**
+ * @file
+ * @brief The limit run, against a modelled servo whose travel its registers
+ *         set.
  *
  * Under test: the read first and the search from NEUTRAL to the servo's own
  * pulse limits, never past them; the bench's range refused; SERVO PULSES

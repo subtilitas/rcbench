@@ -1,8 +1,9 @@
-/*
- * The node's own settings in the sensor nodes' protocol
- * (protocols/rcnode/rcnode_cfg.c, the CONFIG packet and the NAME, I228
- * and CONFIG writes in rcnode.c, the named scan response in
- * rcnode_adv.c).
+/**
+ * @file
+ * @brief The node's own settings in the sensor nodes' protocol
+ *         (protocols/rcnode/rcnode_cfg.c, the CONFIG packet and the NAME, I228
+ *         and CONFIG writes in rcnode.c, the named scan response in
+ *         rcnode_adv.c).
  *
  * The failures this is about: a name the panel cannot type or the node
  * cannot show taken on the air, a name byte after its end that is not

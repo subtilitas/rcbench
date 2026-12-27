@@ -1,5 +1,6 @@
-/*
- * FINE CENTER's states (servo_fine.h).
+/**
+ * @file
+ * @brief FINE CENTER's states (servo_fine.h).
  *
  * Under test: the new center against a servo that takes NEUTRAL as a pulse
  * and one that takes it as a place; the keys, their limit and the walk back;

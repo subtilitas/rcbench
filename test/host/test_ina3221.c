@@ -1,5 +1,6 @@
-/*
- * The INA3221's codec and driver, against a modelled part (fake_ina.h).
+/**
+ * @file
+ * @brief The INA3221's codec and driver, against a modelled part (fake_ina.h).
  *
  * Under test: the 13-bit registers and the datasheet's own example; the
  * Configuration fields, with CH1 in bit 14; the time a set-up takes; the

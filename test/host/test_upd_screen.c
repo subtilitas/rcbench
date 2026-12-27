@@ -1,9 +1,10 @@
-/*
- * SETUP > UPDATES, the start-up reminder and the download's progress: what
- * each button asks for and when it may, the hold, the reminder's answers
- * across a restart, when it opens and when it yields, the start-up check's
- * window across a millis wrap, every result's text, and every view inside
- * its canvas in both languages.
+/**
+ * @file
+ * @brief SETUP > UPDATES, the start-up reminder and the download's progress:
+ *         what each button asks for and when it may, the hold, the reminder's
+ *         answers across a restart, when it opens and when it yields, the
+ *         start-up check's window across a millis wrap, every result's text,
+ *         and every view inside its canvas in both languages.
  *
  * SPDX-License-Identifier: MIT
  */

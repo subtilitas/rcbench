@@ -1,6 +1,7 @@
-/*
- * SETUP under touch: scrolling, key repeat and the gestures the tracker
- * feeds the router.
+/**
+ * @file
+ * @brief SETUP under touch: scrolling, key repeat and the gestures the tracker
+ *         feeds the router.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,10 +1,14 @@
-/*
- * The scripted host stack and power node that test_pnode_ctl,
- * test_pnode_shunt and test_pnode_cfg drive pnode_ctl.h with: the node's
- * service and characteristics, its INFO, its own settings and CONFIG
- * (node_store.h's rules), its answers to CONTROL writes, and the STREAM
- * packets it sends.  By default the node takes CONFIG; old_node makes it
- * one built before CONFIG, NAME and I228.
+/**
+ * @file
+ * @brief The scripted host stack and power node that test_pnode_ctl,
+ *         test_pnode_shunt and test_pnode_cfg drive pnode_ctl.h with: the
+ *         node's service and characteristics, its INFO, its own settings and
+ *         CONFIG (node_store.h's rules), its answers to CONTROL writes, and the
+ *         STREAM packets it sends.
+ *
+ * By default the node takes CONFIG; old_node makes it one built before CONFIG,
+ * NAME and I228.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

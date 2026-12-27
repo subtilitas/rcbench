@@ -1,6 +1,7 @@
-/*
- * Host unit tests for gfx_subpixel.h: the disc, the capsule and the ring
- * placed in fractions of a pixel.
+/**
+ * @file
+ * @brief Host unit tests for gfx_subpixel.h: the disc, the capsule and the ring
+ *         placed in fractions of a pixel.
  *
  * Coverage is read back from the green channel of white drawn on black:
  * 0 to 63 in RGB565.

@@ -1,7 +1,9 @@
-/*
- * SETUP > WIRELESS > ANGLE NODE (wireless_ang.h): the entry's rows, its
- * settings, its state words, SCAN FOR NODE, BOUND NODE, the live angles
- * with their hinge quality, NODE BATTERY, CALIBRATION, ZERO and CLEAR ZERO.
+/**
+ * @file
+ * @brief SETUP > WIRELESS > ANGLE NODE (wireless_ang.h): the entry's rows, its
+ *         settings, its state words, SCAN FOR NODE, BOUND NODE, the live angles
+ *         with their hinge quality, NODE BATTERY, CALIBRATION, ZERO and CLEAR
+ *         ZERO.
  *
  * The failures this is about: a scan asked while ARMED, a stale angle shown
  * as a reading, an angle the node flags as too steep shown as a number, an

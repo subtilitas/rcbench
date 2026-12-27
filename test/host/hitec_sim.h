@@ -1,8 +1,9 @@
-/*
- * The servo model the HITEC page suites and the panel's link half run on: a
- * model of the wire driver with a servo on it, the port's hardware with a
- * simulated PD mini, the page itself (shared/outputs/hitec_port.c) and the
- * clock.
+/**
+ * @file
+ * @brief The servo model the HITEC page suites and the panel's link half run
+ *         on: a model of the wire driver with a servo on it, the port's
+ *         hardware with a simulated PD mini, the page itself
+ *         (shared/outputs/hitec_port.c) and the clock.
  *
  * The servo: a classic EEPROM of 256 cells answering 0x61 and 0x62, and,
  * with c_entry, the classic entry (the `+` after the power-up, the next

@@ -1,8 +1,12 @@
-/*
- * The page protocol carried on CAN (Controller Area Network) identifiers.
+/**
+ * @file
+ * @brief The page protocol carried on CAN (Controller Area Network)
+ *         identifiers.
+ *
  * Three properties: a read fits entirely in its identifier, frames describe
  * themselves so nothing is reassembled, and the arbitration order puts
  * stopping the bench ahead of reading it.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

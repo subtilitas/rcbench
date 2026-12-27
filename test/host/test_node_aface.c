@@ -1,8 +1,9 @@
-/*
- * The angle role's settings, travel and CALIBRATE's face names
- * (firmware/node/main/screen/node_aface.c), and the touch-face board's INA228
- * full scale and I2C SCAN line (node_rface.c): the rules the screens
- * (node_bui*.c) show and step through.
+/**
+ * @file
+ * @brief The angle role's settings, travel and CALIBRATE's face names
+ *         (firmware/node/main/screen/node_aface.c), and the touch-face board's
+ *         INA228 full scale and I2C SCAN line (node_rface.c): the rules the
+ *         screens (node_bui*.c) show and step through.
  *
  * The failures this is about: a travel off by a tenth of a mm; a stored
  * setting outside its choices that the screens show; a CALIBRATE step

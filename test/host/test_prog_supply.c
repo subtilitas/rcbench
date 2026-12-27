@@ -1,6 +1,8 @@
-/*
- * The PROG_SUPPLY page: the programming ports' own supply on a board that
- * switches one with a pin (shared/outputs/prog_supply.c, protocol 4.32).
+/**
+ * @file
+ * @brief The PROG_SUPPLY page: the programming ports' own supply on a board
+ *         that switches one with a pin (shared/outputs/prog_supply.c, protocol
+ *         4.32).
  *
  * Under test: the page at start reads off with its pin and voltage, and a
  * board without the switch reads nothing fitted and refuses ON; the
