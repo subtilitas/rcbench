@@ -32,7 +32,10 @@
 #include "link_pages_outputs.h"
 #include "outputs_screen_rig.h"
 
-#include "outputs_screen_int.h"
+/* outputs_screen_int.h's, whose layout macros the rig's mirror: whether UNBIND
+ * ALL PINS is offered, and its key. */
+bool       outputs_unbind_offered(void);
+gfx_rect_t outputs_unbind_rect(void);
 
 /* Whether @p s ends in @p tail: "GPIO 1" at the end, not inside "GPIO 17". */
 static bool ends_with(const char *s, const char *tail)
