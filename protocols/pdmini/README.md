@@ -173,3 +173,4 @@ The suites run on the host. They are in `test/host` of the repository.
 | Suite | Holds |
 |---|---|
 | `test_pdmini` | the codec and the driver against a modelled module |
+| `test_pdmini_jobs` | the order of the driver's jobs in its corners |

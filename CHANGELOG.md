@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- Developers: the PD mini driver's choice of the next request and its handling of a reply are split by job
+  (`protocols/pdmini`), with the order and the timing as they were. `test_pdmini_jobs` holds 13 corners of that order.
 - Dial and nodes: Bluetooth LE advertising that does not start is started again every 1000ms. The device stayed
   invisible until its next restart.
 - Developers: the counters of the byte decoders in `protocols/` have one name for one meaning. exbus's `packets` is

@@ -768,6 +768,7 @@ foreach(suite
     pass_ring
     pass_stats
     pdmini
+    pdmini_jobs
     perf_watch
     picker_cat
     picker_layout

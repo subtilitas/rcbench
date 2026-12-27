@@ -380,6 +380,202 @@ static void learn_on(pdmini_t *d)
 }
 
 /**
+ * @brief Who answered WHO_AM_I.
+ *
+ * @param d  Driver state; the reply is in @c d->rx.
+ * @return   true when it is the PD mini; nothing is known of its state yet.
+ */
+static bool take_who(pdmini_t *d)
+{
+    const uint8_t *r = d->rx;
+    /* Another device on the pins may frame a reply the same way and
+     * mean something else by OUTPUT_EN: only this module is written. */
+    if (!holds(&r[2], r[1], PDMINI_WHO)) {
+        return false;
+    }
+    d->answered    = true;
+    d->identified  = true;
+    d->st.online   = true;
+    d->input_known = false;    /* read again before a set point */
+    d->input_seen  = false;    /* perhaps other firmware: asked again */
+    d->st.vin_mv   = 0u;
+    d->state_known = false;
+    d->blind_due   = false;
+    d->sag_reads   = 0u;      /* perhaps another module, another input */
+    /* The argument learnt is kept: the same module back after a fault
+     * still has to be switched off, blind if it goes quiet again.  One
+     * swapped for another that reads it the other way round is caught
+     * by four writes that do not take. */
+    d->input_misses = 0u;
+    return true;
+}
+
+/**
+ * @brief The output and its mode as read, and what that settles: a trip, an ON
+ *        sent, the write being confirmed and the argument that means on.
+ *
+ * @param d    Driver state; the reply is in @c d->rx.
+ * @param now  Current time, in milliseconds.
+ */
+static void take_state(pdmini_t *d, uint32_t now)
+{
+    const uint8_t *r = d->rx;
+    const bool was_on = d->state_known && d->st.output;
+    d->st.output   = (r[1] & 1u) != 0u;
+    d->st.mode     = (uint8_t)((r[1] >> 1) & 3u);
+    if (was_on && !d->st.output && d->want_output && !d->en_pending
+        && d->en_for) {
+        /*
+         * On, and now off with ON still asked, the last write ours an
+         * ON and nothing on its way: the module switched it off -- its
+         * overcurrent protection, or its button.  Not switched on again: held off,
+         * and said, until an OFF is asked.
+         */
+        d->held_off    = true;
+        d->want_output = false;
+        d->en_tries    = 0u;
+        d->st.tripped  = true;
+    }
+    d->state_known = true;
+    d->state_fails = 0u;
+    d->off_owed    = false;
+    /* An ON sent is settled by a read that shows it on, or off with no
+     * ON on its way and the last write given its time. */
+    if (d->st.output
+        || (!(d->en_pending && d->en_for)
+            && (uint32_t)(now - d->en_at) >= PDMINI_CONFIRM_MS)) {
+        d->on_sent = false;
+    }
+    if (d->en_pending && d->en_for && !d->want_output) {
+        /*
+         * An OFF asked for while an ON, its argument not yet shown to
+         * mean on, waited to be confirmed: the output is watched for
+         * PDMINI_WATCH_MS.  On, and the argument is learnt and the OFF
+         * that follows switches it off; still off once the time is up,
+         * and the ON is taken never to have come -- one that does come
+         * later is an output on while OFF is asked, seen by the next
+         * state read.
+         */
+        if (d->st.output) {
+            learn_on(d);
+            d->en_pending = false;
+        } else if ((uint32_t)(now - d->en_at) >= PDMINI_WATCH_MS) {
+            d->en_pending = false;
+        }
+        return;
+    }
+    if (d->st.output == d->want_output) {
+        /* There, however it got there: nothing is stuck. */
+        d->en_tries = 0u;
+        d->st.stuck = false;
+        if (d->en_pending && d->en_for && d->want_output) {
+            /*
+             * And the argument just written means on.  Learnt only from
+             * an output that came on; one that went off may have been
+             * the module's own protection, whatever was written.
+             */
+            learn_on(d);
+        }
+    }
+    d->en_pending = false;
+}
+
+/**
+ * @brief The active slot.
+ *
+ * @param d    Driver state; the reply is in @c d->rx.
+ * @param now  Current time, in milliseconds.
+ * @return     false when the reply names no slot.
+ */
+static bool take_id(pdmini_t *d, uint32_t now)
+{
+    const uint8_t *r = d->rx;
+    if (r[1] > 4u) {
+        /* No slot: none is known, and nothing is switched on.  A try
+         * at the set points, so a module that keeps saying it pauses
+         * them rather than the readings. */
+        d->slot       = -1;
+        d->data_known = false;
+        ++d->data_tries;
+        d->data_at = now;
+        return false;
+    }
+    const int slot = (int)r[1];
+    if (d->on_step == 3u && slot == d->slot) {
+        d->on_step = 4u;   /* the slot the set points were just read from */
+        return true;
+    }
+    /* Read again every second: the module's own buttons can change the
+     * slot, or what is in it, so its data is read again with it. */
+    d->slot       = slot;
+    d->data_known = false;
+    return true;
+}
+
+/**
+ * @brief The set points the active slot holds.
+ *
+ * @param d    Driver state; the reply is in @c d->rx.
+ * @param now  Current time, in milliseconds.
+ * @return     false when they are another slot's.
+ */
+static bool take_data(pdmini_t *d, uint32_t now)
+{
+    const uint8_t *r = d->rx;
+    if ((int)r[1] != d->slot) {
+        /* Another slot's: which is active is read again, as a try at
+         * the set points. */
+        d->slot       = -1;
+        d->data_known = false;
+        ++d->data_tries;
+        d->data_at = now;
+        return false;
+    }
+    d->st.set_mv    = (uint16_t)(r[2] | (r[3] << 8));
+    d->st.set_ma    = (uint16_t)(r[4] | (r[5] << 8));
+    d->data_known   = true;
+    d->data_pending = false;
+    if (d->st.set_mv == pdmini_target_mv(d)
+        && d->st.set_ma == d->want_ma) {
+        d->data_tries   = 0u;
+        d->st.set_stuck = false;
+        if (d->on_step == 1u) {
+            d->on_step = 2u;
+        }
+    }
+    return true;
+}
+
+/**
+ * @brief The output's voltage and current as measured.
+ *
+ * @param d  Driver state; the reply is in @c d->rx.
+ */
+static void take_display(pdmini_t *d)
+{
+    const uint8_t *r = d->rx;
+    d->st.v_mv = (uint16_t)(r[1] | (r[2] << 8));
+    d->st.i_ma = (uint16_t)(r[3] | (r[4] << 8));
+    ++d->st.samples;
+}
+
+/**
+ * @brief The input's state and voltage, held against a live output.
+ *
+ * @param d  Driver state; the reply is in @c d->rx.
+ */
+static void take_input(pdmini_t *d)
+{
+    const uint8_t *r = d->rx;
+    d->st.in_state = r[1];
+    d->st.vin_mv   = (uint16_t)(r[2] | (r[3] << 8));
+    d->input_misses = 0u;
+    d->input_known = true;
+    d->input_seen  = true;
+    sag_check(d);
+}
+
+/**
  * @brief Act on a whole reply for the command under way.
  *
  * @param d    Driver state; the reply is in @c d->rx.
@@ -389,147 +585,21 @@ static void learn_on(pdmini_t *d)
  */
 static bool take_reply(pdmini_t *d, uint32_t now)
 {
-    const uint8_t *r = d->rx;
     switch (d->cmd) {
     case PDMINI_WHO_AM_I:
-        /* Another device on the pins may frame a reply the same way and
-         * mean something else by OUTPUT_EN: only this module is written. */
-        if (!holds(&r[2], r[1], PDMINI_WHO)) {
-            return false;
-        }
-        d->answered    = true;
-        d->identified  = true;
-        d->st.online   = true;
-        d->input_known = false;    /* read again before a set point */
-        d->input_seen  = false;    /* perhaps other firmware: asked again */
-        d->st.vin_mv   = 0u;
-        d->state_known = false;
-        d->blind_due   = false;
-        d->sag_reads   = 0u;      /* perhaps another module, another input */
-        /* The argument learnt is kept: the same module back after a fault
-         * still has to be switched off, blind if it goes quiet again.  One
-         * swapped for another that reads it the other way round is caught
-         * by four writes that do not take. */
-        d->input_misses = 0u;
+        return take_who(d);
+    case PDMINI_READ_STATE:
+        take_state(d, now);
         break;
-    case PDMINI_READ_STATE: {
-        const bool was_on = d->state_known && d->st.output;
-        d->st.output   = (r[1] & 1u) != 0u;
-        d->st.mode     = (uint8_t)((r[1] >> 1) & 3u);
-        if (was_on && !d->st.output && d->want_output && !d->en_pending
-            && d->en_for) {
-            /*
-             * On, and now off with ON still asked, the last write ours an
-             * ON and nothing on its way: the module switched it off -- its
-             * overcurrent protection, or its button.  Not switched on again: held off,
-             * and said, until an OFF is asked.
-             */
-            d->held_off    = true;
-            d->want_output = false;
-            d->en_tries    = 0u;
-            d->st.tripped  = true;
-        }
-        d->state_known = true;
-        d->state_fails = 0u;
-        d->off_owed    = false;
-        /* An ON sent is settled by a read that shows it on, or off with no
-         * ON on its way and the last write given its time. */
-        if (d->st.output
-            || (!(d->en_pending && d->en_for)
-                && (uint32_t)(now - d->en_at) >= PDMINI_CONFIRM_MS)) {
-            d->on_sent = false;
-        }
-        if (d->en_pending && d->en_for && !d->want_output) {
-            /*
-             * An OFF asked for while an ON, its argument not yet shown to
-             * mean on, waited to be confirmed: the output is watched for
-             * PDMINI_WATCH_MS.  On, and the argument is learnt and the OFF
-             * that follows switches it off; still off once the time is up,
-             * and the ON is taken never to have come -- one that does come
-             * later is an output on while OFF is asked, seen by the next
-             * state read.
-             */
-            if (d->st.output) {
-                learn_on(d);
-                d->en_pending = false;
-            } else if ((uint32_t)(now - d->en_at) >= PDMINI_WATCH_MS) {
-                d->en_pending = false;
-            }
-            break;
-        }
-        if (d->st.output == d->want_output) {
-            /* There, however it got there: nothing is stuck. */
-            d->en_tries = 0u;
-            d->st.stuck = false;
-            if (d->en_pending && d->en_for && d->want_output) {
-                /*
-                 * And the argument just written means on.  Learnt only from
-                 * an output that came on; one that went off may have been
-                 * the module's own protection, whatever was written.
-                 */
-                learn_on(d);
-            }
-        }
-        d->en_pending = false;
-        break;
-    }
-    case PDMINI_READ_ID: {
-        if (r[1] > 4u) {
-            /* No slot: none is known, and nothing is switched on.  A try
-             * at the set points, so a module that keeps saying it pauses
-             * them rather than the readings. */
-            d->slot       = -1;
-            d->data_known = false;
-            ++d->data_tries;
-            d->data_at = now;
-            return false;
-        }
-        const int slot = (int)r[1];
-        if (d->on_step == 3u && slot == d->slot) {
-            d->on_step = 4u;   /* the slot the set points were just read from */
-            break;
-        }
-        /* Read again every second: the module's own buttons can change the
-         * slot, or what is in it, so its data is read again with it. */
-        d->slot       = slot;
-        d->data_known = false;
-        break;
-    }
+    case PDMINI_READ_ID:
+        return take_id(d, now);
     case PDMINI_READ_DATA:
-        if ((int)r[1] != d->slot) {
-            /* Another slot's: which is active is read again, as a try at
-             * the set points. */
-            d->slot       = -1;
-            d->data_known = false;
-            ++d->data_tries;
-            d->data_at = now;
-            return false;
-        }
-        d->st.set_mv    = (uint16_t)(r[2] | (r[3] << 8));
-        d->st.set_ma    = (uint16_t)(r[4] | (r[5] << 8));
-        d->data_known   = true;
-        d->data_pending = false;
-        if (d->st.set_mv == pdmini_target_mv(d)
-            && d->st.set_ma == d->want_ma) {
-            d->data_tries   = 0u;
-            d->st.set_stuck = false;
-            if (d->on_step == 1u) {
-                d->on_step = 2u;
-            }
-        }
-        break;
+        return take_data(d, now);
     case PDMINI_READ_DISPLAY:
-        d->st.v_mv = (uint16_t)(r[1] | (r[2] << 8));
-        d->st.i_ma = (uint16_t)(r[3] | (r[4] << 8));
-        ++d->st.samples;
+        take_display(d);
         break;
     case PDMINI_READ_INPUT:
-        d->st.in_state = r[1];
-        d->st.vin_mv   = (uint16_t)(r[2] | (r[3] << 8));
-        d->input_misses = 0u;
-        d->input_known = true;
-        d->input_seen  = true;
-        sag_check(d);
+        take_input(d);
         break;
     default:
         break;
