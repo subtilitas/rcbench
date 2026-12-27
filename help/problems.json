@@ -3112,42 +3112,6 @@
    }
   },
   {
-   "id": "ws169-cell-hot",
-   "section": "nodes",
-   "where": [
-    "nodes"
-   ],
-   "texts": [],
-   "from": null,
-   "to": null,
-   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#a-small-cell-on-the-169-node-gets-hot-on-usb",
-   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#a-small-cell-on-the-1-69-node-gets-hot-on-usb",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#eine-kleine-zelle-am-169-modul-wird-an-usb-heiß",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#eine-kleine-zelle-am-1-69-modul-wird-an-usb-heiß",
-   "en": {
-    "title": "A small cell on the 1.69 node gets hot on USB",
-    "see": "the cell warms up or swells while USB-C is connected.",
-    "why": "the charger of the Waveshare ESP32-S3-Touch-LCD-1.69 may give more current than the cell takes. Three boards charge with an estimated 350mA at most, the schematic sets 2A. No firmware changes it.",
-    "steps": [
-     "Unplug USB-C, then take the cell off the board. Do not use the cell again.",
-     "Connect USB-C only without a cell, or with a cell of 2000mAh or more that is rated for 2A.",
-     "Charge a smaller cell on a separate charger, until the board's charge current is measured and the cell's maker allows it."
-    ],
-    "more": "[The 1.69 node's charger](https://github.com/subtilitas/rcbench/wiki/Nodes-ws169#the-charger)"
-   },
-   "de": {
-    "title": "Eine kleine Zelle am 1.69-Modul wird an USB heiß",
-    "see": "Die Zelle wird warm oder dick, während USB-C angeschlossen ist.",
-    "why": "Der Laderegler des Waveshare ESP32-S3-Touch-LCD-1.69 kann mehr Strom geben, als die Zelle verträgt. Drei Boards laden mit geschätzt höchstens 350mA, der Schaltplan stellt 2A ein. Keine Firmware ändert ihn.",
-    "steps": [
-     "Ziehe USB-C ab, dann nimm die Zelle vom Board. Benutze diese Zelle nie wieder.",
-     "Schließe USB-C nur ohne Zelle an, oder mit einer Zelle ab 2000mAh, die für 2A zugelassen ist.",
-     "Lade eine kleinere Zelle an einem eigenen Ladegerät, bis der Ladestrom des Boards gemessen ist und der Hersteller der Zelle ihn erlaubt."
-    ],
-    "more": "[Der Laderegler des 1.69-Moduls](https://github.com/subtilitas/rcbench/wiki/Nodes-ws169-de#der-laderegler)"
-   }
-  },
-  {
    "id": "ws169-dark",
    "section": "nodes",
    "where": [

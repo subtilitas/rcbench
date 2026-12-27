@@ -846,20 +846,6 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Mehr:** [Das eingestellte C6-1.47-Modul](https://github.com/subtilitas/rcbench/wiki/Nodes-de#das-eingestellte-c6-147-modul)
 
-### Eine kleine Zelle am 1.69-Modul wird an USB heiß
-
-**Was du siehst:** Die Zelle wird warm oder dick, während USB-C angeschlossen ist.
-
-**Warum:** Der Laderegler des Waveshare ESP32-S3-Touch-LCD-1.69 kann mehr Strom geben, als die Zelle verträgt. Drei Boards laden mit geschätzt höchstens 350mA, der Schaltplan stellt 2A ein. Keine Firmware ändert ihn.
-
-**Was du tust:**
-
-1. Ziehe USB-C ab, dann nimm die Zelle vom Board. Benutze diese Zelle nie wieder.
-2. Schließe USB-C nur ohne Zelle an, oder mit einer Zelle ab 2000mAh, die für 2A zugelassen ist.
-3. Lade eine kleinere Zelle an einem eigenen Ladegerät, bis der Ladestrom des Boards gemessen ist und der Hersteller der Zelle ihn erlaubt.
-
-**Mehr:** [Der Laderegler des 1.69-Moduls](https://github.com/subtilitas/rcbench/wiki/Nodes-ws169-de#der-laderegler)
-
 ### Das 1.69-Modul geht aus, sobald die Taste PWR losgelassen ist
 
 **Was du siehst:** An der Zelle leuchtet der Bildschirm, solange PWR gehalten ist, und wird beim Loslassen dunkel.

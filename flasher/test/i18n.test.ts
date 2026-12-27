@@ -63,9 +63,9 @@ test('Done names both roles of the 1.85 node and of the 1.69 node', () => {
   }
 });
 
-test('the 1.69 hint names the charger limit before BOOT: 2A, no cell under 2000mAh with USB', () => {
-  assert.match(strings('cn_node-ws169')[0], /No cell under 2000mAh.*USB.*2A.*BOOT \(IO0\)/s);
-  assert.match(strings('cn_node-ws169')[1], /Kein Akku unter 2000mAh.*USB.*2A.*BOOT \(IO0\)/s);
+test('the 1.69 hint keeps the cell on the board and names BOOT', () => {
+  assert.match(strings('cn_node-ws169')[0], /^The cell stays on the board\..*hold BOOT \(IO0\)/s);
+  assert.match(strings('cn_node-ws169')[1], /^Der Akku bleibt am Board\..*Halte BOOT \(IO0\)/s);
 });
 
 test('the discontinued C6-1.47 node has a name for the board check and no other text', () => {
