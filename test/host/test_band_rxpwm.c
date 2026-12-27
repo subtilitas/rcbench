@@ -4,6 +4,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdlib.h>
 #include <string.h>
 
 #include "greatest.h"
@@ -16,6 +17,7 @@
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "ui_widgets.h"
 
 static ui_bench_status_t status(void)
 {
@@ -206,6 +208,55 @@ TEST_CASE(off_and_disarm_act_on_the_press_with_the_chips_bubble_open)
     touch(arm.x + arm.w / 2, UI_BAND_H + arm.y + arm.h / 2, TOUCH_EVENT_UP, 2u);
 }
 
+/** @brief The pills' canvas, px. @{ */
+#define PILL_W 200
+#define PILL_H 200
+/** @} */
+
+/*
+ * A pill without a dot is its fill alone where the dot and its ring stand,
+ * and its label starts where it does on a pill with one.  On the amber and
+ * red fills of the band's chips a black dot reads as a state of its own.
+ */
+TEST_CASE(a_pill_without_a_dot_draws_none_and_keeps_its_labels_place)
+{
+    gfx_color_t *fb = calloc((size_t)PILL_W * PILL_H, sizeof(gfx_color_t));
+    REQUIRE_ALLOC(fb);
+    gfx_canvas_t cv;
+    gfx_canvas_init(&cv, fb, PILL_W, PILL_H, PILL_W);
+    ui_theme_set(UI_THEME_DARK);
+    const gfx_color_t fill = ui_theme_color(UI_C_WARN);
+    const gfx_color_t ink = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+    static const int k_h[2] = { 26, 44 };
+    for (int k = 0; k < 2; ++k) {
+        const int h = k_h[k];
+        const gfx_rect_t a = { 40, 40, 140, (int16_t)h };
+        const gfx_rect_t b = { 40, 140, 140, (int16_t)h };
+        memset(fb, 0, (size_t)PILL_W * PILL_H * sizeof(gfx_color_t));
+        ui_pill_ink(&cv, a, "SAFE", UI_PILL_NO_DOT, fill, ink, 24,
+                    UI_FONT_LABEL);
+        ui_pill_ink(&cv, b, "SAFE", ui_theme_color(UI_C_OK), fill, ink, 24,
+                    UI_FONT_LABEL);
+        /* The ring's radius is 7 at most, round x 12. */
+        const int cy = a.y + h / 2;
+        bool dot = false;
+        for (int y = cy - 7; y <= cy + 7; ++y) {
+            for (int x = a.x + 12 - 2; x < a.x + 24; ++x) {
+                CHECK_EQ(fb[(size_t)y * PILL_W + x], fill);
+                dot |= fb[(size_t)(y + 100) * PILL_W + x] != fill;
+            }
+        }
+        CHECK(dot);
+        for (int y = 0; y < h; ++y) {
+            for (int x = 24; x < 140; ++x) {
+                CHECK_EQ(fb[(size_t)(a.y + y) * PILL_W + a.x + x],
+                         fb[(size_t)(b.y + y) * PILL_W + b.x + x]);
+            }
+        }
+    }
+    free(fb);
+}
+
 int main(void)
 {
     RUN(the_chip_stands_in_live_and_hold_and_not_otherwise);
@@ -214,5 +265,6 @@ int main(void)
     RUN(the_chip_wears_the_accent_and_the_band_key_moves_with_it);
     RUN(the_widest_row_drops_the_chip_rather_than_cross_the_home_tag);
     RUN(off_and_disarm_act_on_the_press_with_the_chips_bubble_open);
+    RUN(a_pill_without_a_dot_draws_none_and_keeps_its_labels_place);
     return test_summary("band_rxpwm");
 }

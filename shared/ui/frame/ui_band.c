@@ -998,7 +998,7 @@ void ui_band_help_render(gfx_canvas_t *c, const ui_bench_status_t *st,
  *        its text.
  * @param st the bench's status
  * @param chip the chip
- * @param dot its dot's colour, 0 for none
+ * @param dot its dot's colour, UI_PILL_NO_DOT for none
  * @param fill its fill
  * @param ink its text colour: the theme's text, and on the bright fills of
  *        FAULT's warning, of HWSTOP and of the armed badge the dark text
@@ -1007,7 +1007,7 @@ void ui_band_help_render(gfx_canvas_t *c, const ui_bench_status_t *st,
 static void chip_look(const ui_bench_status_t *st, ui_band_chip_t chip,
                       gfx_color_t *dot, gfx_color_t *fill, gfx_color_t *ink)
 {
-    *dot  = 0;
+    *dot  = UI_PILL_NO_DOT;
     *fill = ui_theme_color(UI_C_PANEL_SUNK);
     *ink  = ui_theme_color(UI_C_TEXT);
     switch (chip) {

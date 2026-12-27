@@ -410,7 +410,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
 
         gfx_rect_t badge;
         if (mark_rect(i, &badge)) {
-            ui_pill_font(c, badge, TR(OV_MODELLED), 0,
+            ui_pill_font(c, badge, TR(OV_MODELLED), UI_PILL_NO_DOT,
                          ui_theme_color(UI_C_PANEL_SUNK), MARK_INSET,
                          &gfx_font_10x20);
         }

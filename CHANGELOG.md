@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- The chips of the status band without a state dot (SAFE, ARMED, BENCH, the run clock, FAULT) and the menu's SIMULATED
+  marks show no black dot. It read as a state of its own on the amber and red chips.
 - German texts: `MODUL VERLOREN` on the arm chip in place of `MODUL WEG`, and `NICHT AUSGELESEN` in place of `NICHT
   GELESEN` in the READY rows of SERVO, the words the other screens use.
 - The power node's temperature tiles show their digits whole. The digits stood on the last row of the tile and ran into
