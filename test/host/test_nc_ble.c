@@ -2,8 +2,9 @@
  * @file
  * @brief The node core's Bluetooth LE (Low Energy) peripheral
  *        (firmware/nodecore/ble/nc_ble.c) on a stand-in of NimBLE: when it
- *        advertises, and a start NimBLE refuses, made again every 1000ms until
- *        one succeeds, the device holds it off or a link stands.
+ *        advertises, a start NimBLE refuses, made again every 1000ms until one
+ *        succeeds, the device holds it off or a link stands; and whose events
+ *        reach the protocol: the link's, never a second central's.
  *
  * Cases:
  * - a_start_that_is_refused_is_made_again_every_second
@@ -11,6 +12,11 @@
  * - no_start_is_made_again_while_it_is_held_off_or_a_link_stands
  * - a_start_that_succeeds_leaves_nothing_to_run
  * - a_stack_that_did_not_start_has_no_timer_to_set
+ * - a_second_central_is_turned_away_until_it_is_gone
+ * - only_the_links_events_reach_the_protocol
+ * - a_link_that_is_named_is_the_one_notified_and_ended
+ * - the_advertising_is_the_one_the_protocol_fills
+ * - a_start_nimble_refuses_is_said
  *
  * SPDX-License-Identifier: MIT
  */
@@ -36,6 +42,18 @@ static struct {
     bool     active;     /* advertising runs                               */
     int      port_rc;    /* nimble_port_init()'s                           */
     unsigned starts;     /* starts asked                                   */
+    int      end_rc;     /* ble_gap_terminate()'s                          */
+    int      gatt_rc;    /* ble_gatts_count_cfg()'s                        */
+    int      addr_rc;    /* ble_hs_util_ensure_addr()'s                    */
+    int      wl_rc;      /* ble_gap_wl_set()'s                             */
+    uint16_t ended;      /* the connection asked to end last               */
+    uint8_t  reason;     /* and its reason                                 */
+    unsigned ends;       /* how often                                      */
+    uint16_t told;       /* the connection notified last                   */
+    struct os_mbuf om;
+    bool     no_mbuf;    /* no buffer left                                 */
+    struct ble_gap_adv_params p;  /* the last start's                      */
+    void   (*task)(void *arg);
     unsigned blind;      /* a callout reset before its init                */
     struct ble_npl_callout *c[2];
     unsigned c_n;
@@ -47,20 +65,27 @@ static bool g_held;
 int ble_gap_adv_active(void) { return g.active; }
 int ble_gap_adv_set_data(const uint8_t *b, int n) { (void)b; (void)n; return g.data_rc; }
 int ble_gap_adv_rsp_set_data(const uint8_t *b, int n) { (void)b; (void)n; return 0; }
-int ble_gap_wl_set(const ble_addr_t *a, uint8_t n) { (void)a; (void)n; return 0; }
+int ble_gap_wl_set(const ble_addr_t *a, uint8_t n) { (void)a; (void)n; return g.wl_rc; }
 int ble_gap_adv_start(uint8_t own, const ble_addr_t *direct, int32_t ms,
                       const struct ble_gap_adv_params *p,
                       int (*cb)(struct ble_gap_event *ev, void *arg), void *arg)
 {
-    (void)own; (void)direct; (void)ms; (void)p; (void)arg;
+    (void)own; (void)direct; (void)ms; (void)arg;
+    g.p = *p;
     ++g.starts;
     g.cb = cb;
     g.active = g.start_rc == 0;
     return g.start_rc;
 }
 int ble_gap_adv_stop(void) { g.active = false; return 0; }
-int ble_gap_terminate(uint16_t c, uint8_t r) { (void)c; (void)r; return 0; }
-int ble_gap_conn_find(uint16_t c, struct ble_gap_conn_desc *o) { (void)c; (void)o; return 1; }
+int ble_gap_terminate(uint16_t c, uint8_t r)
+{
+    ++g.ends;
+    g.ended = c;
+    g.reason = r;
+    return g.end_rc;
+}
+int ble_gap_conn_find(uint16_t c, struct ble_gap_conn_desc *o) { memset(o, 0, sizeof *o); return c != 1u; }
 int ble_gap_conn_rssi(uint16_t c, int8_t *o) { (void)c; *o = -50; return 0; }
 int ble_hs_id_infer_auto(int privacy, uint8_t *out) { (void)privacy; *out = 0; return 0; }
 int ble_hs_id_copy_addr(uint8_t t, uint8_t *out, int *nrpa)
@@ -69,10 +94,10 @@ int ble_hs_id_copy_addr(uint8_t t, uint8_t *out, int *nrpa)
     memset(out, 0x11, 6);
     return 0;
 }
-int ble_hs_util_ensure_addr(int prefer_random) { (void)prefer_random; return 0; }
-struct os_mbuf *ble_hs_mbuf_from_flat(const void *b, uint16_t n) { (void)b; (void)n; return NULL; }
-int ble_gatts_notify_custom(uint16_t c, uint16_t a, struct os_mbuf *om) { (void)c; (void)a; (void)om; return 0; }
-int ble_gatts_count_cfg(const struct ble_gatt_svc_def *s) { (void)s; return 0; }
+int ble_hs_util_ensure_addr(int prefer_random) { (void)prefer_random; return g.addr_rc; }
+struct os_mbuf *ble_hs_mbuf_from_flat(const void *b, uint16_t n) { (void)b; g.om.n = n; return g.no_mbuf ? NULL : &g.om; }
+int ble_gatts_notify_custom(uint16_t c, uint16_t a, struct os_mbuf *om) { (void)a; (void)om; g.told = c; return 0; }
+int ble_gatts_count_cfg(const struct ble_gatt_svc_def *s) { (void)s; return g.gatt_rc; }
 int ble_gatts_add_svcs(const struct ble_gatt_svc_def *s) { (void)s; return 0; }
 void ble_npl_callout_init(struct ble_npl_callout *c, struct ble_npl_eventq *q,
                           void (*fn)(struct ble_npl_event *ev), void *arg)
@@ -95,14 +120,25 @@ esp_err_t nimble_port_init(void) { return g.port_rc; }
 void nimble_port_run(void) { }
 struct ble_npl_eventq *nimble_port_get_dflt_eventq(void) { return NULL; }
 const char *esp_err_to_name(esp_err_t e) { (void)e; return ""; }
-void nimble_port_freertos_init(void (*fn)(void *arg)) { (void)fn; }
+void nimble_port_freertos_init(void (*fn)(void *arg)) { g.task = fn; }
 void nimble_port_freertos_deinit(void) { }
 void ble_svc_gap_init(void) { }
 void ble_svc_gatt_init(void) { }
 int ble_svc_gap_device_name_set(const char *name) { (void)name; return 0; }
+
+/** @brief What the protocol and the update were told. */
+static struct {
+    uint16_t conn;         /* connected() with                             */
+    unsigned conns;
+    int      why;          /* disconnected() with                          */
+    unsigned gone;         /* devota_disconnected()                        */
+    uint16_t sub, ota;     /* the attribute subscribed, by taker           */
+    unsigned sec;          /* security events                              */
+    unsigned syncs;
+} h;
 void devota_connected(uint16_t conn) { (void)conn; }
-void devota_disconnected(void) { }
-void devota_subscribe(uint16_t attr, bool notify) { (void)attr; (void)notify; }
+void devota_disconnected(void) { ++h.gone; }
+void devota_subscribe(uint16_t attr, bool notify) { (void)notify; h.ota = attr; }
 
 /** @brief The device's advertising. */
 static bool adv(nc_ble_adv_t *out)
@@ -112,6 +148,34 @@ static bool adv(nc_ble_adv_t *out)
 }
 
 static const nc_ble_proto_t k_proto = { .adv = adv };
+
+static void on_sync(void) { ++h.syncs; }
+static void on_conn(uint16_t conn) { h.conn = conn; ++h.conns; }
+static void on_gone(int reason) { h.why = reason; }
+/** @brief The protocol's characteristic is 7, any other the update's. */
+static bool on_sub(uint16_t conn, uint16_t attr, bool on)
+{
+    (void)conn; (void)on;
+    if (attr != 7u) {
+        return false;
+    }
+    h.sub = attr;
+    return true;
+}
+static int on_sec(struct ble_gap_event *ev) { (void)ev; ++h.sec; return 1; }
+
+/** @brief A protocol with every hook, which tells a second central. */
+static bool adv_full(nc_ble_adv_t *out)
+{
+    out->itvl_ms = 100u;
+    out->accept_only = true;
+    return true;
+}
+static const nc_ble_proto_t k_full = {
+    .sync = on_sync, .adv = adv_full, .connected = on_conn,
+    .disconnected = on_gone, .subscribe = on_sub, .security = on_sec,
+    .tell_second = true,
+};
 
 /** @brief @p ms pass, a millisecond at a time: a callout that is due runs. */
 static void pass(unsigned ms)
@@ -144,6 +208,32 @@ static void link(bool on)
     e.connect.conn_handle = 1u;
     e.disconnect.conn.conn_handle = 1u;
     g.active = false;
+    (void)g.cb(&e, NULL);
+}
+
+/** @brief The full protocol, its link on connection 1. */
+static void linked(void)
+{
+    struct ble_gap_event e;
+    memset(&g, 0, sizeof g);
+    memset(&h, 0, sizeof h);
+    CHECK(nc_ble_start(&k_full));
+    ble_hs_cfg.sync_cb();
+    memset(&e, 0, sizeof e);
+    e.type = BLE_GAP_EVENT_CONNECT;
+    e.connect.conn_handle = 1u;
+    g.active = false;
+    (void)g.cb(&e, NULL);
+}
+
+/** @brief Connection @p conn ends.  @param conn Its handle. */
+static void ends(uint16_t conn)
+{
+    struct ble_gap_event e;
+    memset(&e, 0, sizeof e);
+    e.type = BLE_GAP_EVENT_DISCONNECT;
+    e.disconnect.reason = 0x213;
+    e.disconnect.conn.conn_handle = conn;
     (void)g.cb(&e, NULL);
 }
 
@@ -228,6 +318,172 @@ TEST_CASE(a_stack_that_did_not_start_has_no_timer_to_set)
     CHECK_EQ(g.blind, 0u);
 }
 
+/* The controller may be busy: the end is asked again every 100ms until the
+ * connection is gone, and the link stands meanwhile. */
+TEST_CASE(a_second_central_is_turned_away_until_it_is_gone)
+{
+    struct ble_gap_event e;
+    linked();
+    CHECK_EQ(h.conn, 1u);
+    CHECK(g.active);                         /* so a second one finds it */
+    CHECK_EQ(g.p.itvl_min, NC_BLE_ADV_TAKEN_MS * 1000u / 625u);
+    memset(&e, 0, sizeof e);
+    e.type = BLE_GAP_EVENT_CONNECT;
+    e.connect.conn_handle = 2u;
+    g.active = false;
+    g.end_rc = BLE_HS_ENOMEM;
+    (void)g.cb(&e, NULL);
+    CHECK_EQ(g.ended, 2u);
+    CHECK_EQ(g.reason, NC_LINK_TAKEN);
+    CHECK_EQ(g.ends, 1u);
+    CHECK_EQ(h.conns, 1u);
+    g.end_rc = 0;
+    pass(NC_LINK_AGAIN_MS);
+    CHECK_EQ(g.ends, 2u);
+    ends(2u);
+    CHECK_EQ(nc_ble_conn(), 1u);
+    CHECK_EQ(h.gone, 0u);
+    CHECK(g.active);
+    pass(3u * NC_LINK_AGAIN_MS);
+    CHECK_EQ(g.ends, 2u);
+    /* Gone without an event: the stack no longer knows it. */
+    (void)g.cb(&e, NULL);
+    g.end_rc = BLE_HS_ENOTCONN;
+    pass(NC_LINK_AGAIN_MS);
+    CHECK_EQ(g.ends, 4u);
+    pass(3u * NC_LINK_AGAIN_MS);
+    CHECK_EQ(g.ends, 4u);
+    ends(1u);
+    CHECK_EQ(nc_ble_conn(), NC_BLE_CONN_NONE);
+    CHECK_EQ(h.why, 0x213);
+    CHECK_EQ(h.gone, 1u);
+}
+
+TEST_CASE(only_the_links_events_reach_the_protocol)
+{
+    struct ble_gap_event e;
+    linked();
+    memset(&e, 0, sizeof e);
+    e.type = BLE_GAP_EVENT_SUBSCRIBE;
+    e.subscribe.cur_notify = 1u;
+    e.subscribe.attr_handle = 7u;
+    e.subscribe.conn_handle = 2u;
+    (void)g.cb(&e, NULL);
+    CHECK_EQ(h.sub, 0u);
+    e.subscribe.conn_handle = 1u;
+    (void)g.cb(&e, NULL);
+    CHECK_EQ(h.sub, 7u);
+    CHECK_EQ(h.ota, 0u);
+    e.subscribe.attr_handle = 9u;            /* not the protocol's: the update's */
+    (void)g.cb(&e, NULL);
+    CHECK_EQ(h.ota, 9u);
+    static const uint8_t k_sec[3] = { BLE_GAP_EVENT_ENC_CHANGE,
+                                      BLE_GAP_EVENT_PASSKEY_ACTION,
+                                      BLE_GAP_EVENT_REPEAT_PAIRING };
+    for (unsigned i = 0u; i < 3u; ++i) {
+        memset(&e, 0, sizeof e);
+        e.type = k_sec[i];
+        e.enc_change.conn_handle = 2u;
+        e.passkey.conn_handle = 2u;
+        e.repeat_pairing.conn_handle = 2u;
+        CHECK_EQ(g.cb(&e, NULL), BLE_GAP_REPEAT_PAIRING_IGNORE);
+        CHECK_EQ(h.sec, i);
+        e.enc_change.conn_handle = 1u;
+        e.passkey.conn_handle = 1u;
+        e.repeat_pairing.conn_handle = 1u;
+        CHECK_EQ(g.cb(&e, NULL), 1);
+        CHECK_EQ(h.sec, i + 1u);
+    }
+    /* Named in the log alone, and one nobody asked for. */
+    static const uint8_t k_log[3] = { BLE_GAP_EVENT_CONN_UPDATE,
+                                      BLE_GAP_EVENT_MTU, 200u };
+    for (unsigned i = 0u; i < 3u; ++i) {
+        memset(&e, 0, sizeof e);
+        e.type = k_log[i];
+        e.conn_update.conn_handle = 1u;
+        CHECK_EQ(g.cb(&e, NULL), 0);
+    }
+    /* The advertising ended by itself: it runs again. */
+    memset(&e, 0, sizeof e);
+    e.type = BLE_GAP_EVENT_ADV_COMPLETE;
+    g.active = false;
+    (void)g.cb(&e, NULL);
+    CHECK(g.active);
+    ends(1u);
+    /* A connect that fails is no link. */
+    memset(&e, 0, sizeof e);
+    e.type = BLE_GAP_EVENT_CONNECT;
+    e.connect.status = 1;
+    e.connect.conn_handle = 3u;
+    g.active = false;
+    (void)g.cb(&e, NULL);
+    CHECK_EQ(nc_ble_conn(), NC_BLE_CONN_NONE);
+    CHECK(g.active);
+}
+
+TEST_CASE(a_link_that_is_named_is_the_one_notified_and_ended)
+{
+    const uint8_t b[2] = { 1u, 2u };
+    int8_t dbm = 0;
+    linked();
+    CHECK(nc_ble_notify(7u, b, sizeof b));
+    CHECK_EQ(g.told, 1u);
+    g.no_mbuf = true;
+    CHECK(!nc_ble_notify(7u, b, sizeof b));
+    CHECK(nc_ble_rssi(&dbm));
+    CHECK_EQ(dbm, -50);
+    nc_ble_terminate();
+    CHECK_EQ(g.ended, 1u);
+    CHECK_EQ(g.reason, BLE_ERR_REM_USER_CONN_TERM);
+    ends(1u);
+    /* No link: nothing to notify, to end or to measure. */
+    const unsigned n = g.ends;
+    g.no_mbuf = false;
+    CHECK(!nc_ble_notify(7u, b, sizeof b));
+    CHECK(!nc_ble_rssi(&dbm));
+    nc_ble_terminate();
+    CHECK_EQ(g.ends, n);
+}
+
+TEST_CASE(the_advertising_is_the_one_the_protocol_fills)
+{
+    linked();
+    CHECK_EQ(h.syncs, 1u);
+    CHECK_EQ(nc_ble_addr()[0], 0x11u);
+    CHECK_EQ(nc_ble_own_type(), 0u);
+    nc_ble_set_name("n");
+    ends(1u);
+    CHECK_EQ(g.p.filter_policy, BLE_HCI_ADV_FILT_CONN);
+    CHECK_EQ(g.p.itvl_min, 160u);            /* 100ms in steps of 0.625ms */
+    /* An accept list that is refused keeps the policy: nobody else connects. */
+    g.active = false;
+    g.wl_rc = 1;
+    nc_ble_advertise();
+    CHECK_EQ(g.p.filter_policy, BLE_HCI_ADV_FILT_CONN);
+    start(0);
+    CHECK_EQ(g.p.filter_policy, BLE_HCI_ADV_FILT_NONE);
+}
+
+TEST_CASE(a_start_nimble_refuses_is_said)
+{
+    memset(&g, 0, sizeof g);
+    g.gatt_rc = 1;
+    CHECK(!nc_ble_start(&k_proto));
+    memset(&g, 0, sizeof g);
+    CHECK(nc_ble_start(&k_proto));
+    nc_ble_run();
+    CHECK(g.task != NULL);
+    g.task(NULL);
+    /* No address: nothing is advertised; the next sync has one. */
+    g.addr_rc = 1;
+    ble_hs_cfg.sync_cb();
+    CHECK_EQ(g.starts, 0u);
+    ble_hs_cfg.reset_cb(3);
+    g.addr_rc = 0;
+    ble_hs_cfg.sync_cb();
+    CHECK_EQ(g.starts, 1u);
+}
+
 int main(void)
 {
     RUN(a_stack_that_did_not_start_has_no_timer_to_set);
@@ -235,5 +491,10 @@ int main(void)
     RUN(the_data_refused_counts_as_a_refused_start);
     RUN(no_start_is_made_again_while_it_is_held_off_or_a_link_stands);
     RUN(a_start_that_succeeds_leaves_nothing_to_run);
+    RUN(a_second_central_is_turned_away_until_it_is_gone);
+    RUN(only_the_links_events_reach_the_protocol);
+    RUN(a_link_that_is_named_is_the_one_notified_and_ended);
+    RUN(the_advertising_is_the_one_the_protocol_fills);
+    RUN(a_start_nimble_refuses_is_said);
     return test_summary("nc_ble");
 }
