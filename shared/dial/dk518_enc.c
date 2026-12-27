@@ -91,6 +91,12 @@ int dk518_enc_poll(dk518_enc_t *e, uint64_t us)
     return d;
 }
 
+uint8_t dk518_enc_wake(uint8_t pair)
+{
+    /* High is 1 in a pair, so the high lines are the pair. */
+    return pair & (uint8_t)((1u << DK518_LINES) - 1u);
+}
+
 uint8_t dk518_enc_pair(const dk518_enc_t *e)
 {
     return (uint8_t)((e->line[DK518_LINE_CW].raw ? 2u : 0u)

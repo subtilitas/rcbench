@@ -89,7 +89,7 @@ settings-sim                 3,374     422 KiB
 analyser-chrome             55,204    6900 KiB
 logs-chrome                 28,260    3532 KiB
 settings-chrome             35,958    4495 KiB
-settings-list-chrome        37,319    4665 KiB
+settings-list-chrome        38,519    4815 KiB
 balance-chrome              57,992    7249 KiB
 motor-stick-chrome          42,805    5351 KiB
 motor-wire-chrome           40,331    5041 KiB
@@ -548,7 +548,7 @@ oben ist deshalb eine Untergrenze:
   `CU_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  515
+  519
   solche Aufrufe sind von `main_task` aus erreichbar, die meisten in den
   Speicher- und Display-Treibern von ESP-IDF;
 - Sprünge über ein Register: eine Sprungtabelle, die in ihrer Funktion

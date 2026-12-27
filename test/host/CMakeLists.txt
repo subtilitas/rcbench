@@ -358,11 +358,14 @@ foreach(suite
     dial_ctl
     dial_face
     dial_fit
+    dial_idle
     dial_motor
     dial_nav
     dial_nav_hold
+    dial_runs
     dial_servo
     dial_stream
+    dial_touch
     dialknob
     dialknob_face
     dialknob_track

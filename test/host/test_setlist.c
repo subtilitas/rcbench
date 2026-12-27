@@ -22,6 +22,7 @@
  * - a_discard_brings_supplys_limits_back_from_any_list
  * - a_pulse_step_keeps_the_throttle_gap
  * - a_closed_list_asks_for_no_repaint
+ * - a_value_or_line_that_changes_asks_for_one_repaint
  * - a_row_that_comes_under_a_press_ends_it_unacted
  *
  * SPDX-License-Identifier: MIT
@@ -509,6 +510,69 @@ TEST_CASE(a_pulse_step_keeps_the_throttle_gap)
     ui_setlist_init(&sl, &s_host);
 }
 
+/** @brief The line under the strip's name, as a host's state has it. */
+static const char *s_line = "PORT 1";
+/** @brief And its colour. */
+static bool s_line_warn;
+
+/** @brief The host's name_line().  @param out takes it @param n its size
+ *  @param warn takes the colour  @return true */
+static bool host_line(char *out, size_t n, bool *warn)
+{
+    snprintf(out, n, "%s", s_line);
+    *warn = s_line_warn;
+    return true;
+}
+
+/** @brief A frame: the tick, and the draw when the host was asked for one.
+ *  @param c the canvas  @return whether it was */
+static bool frame_drew(gfx_canvas_t *c)
+{
+    const int before = s_invalidated;
+    ui_setlist_tick(&sl, 0.025f);
+    if (s_invalidated == before) {
+        return false;
+    }
+    ui_setlist_render(&sl, c);
+    return true;
+}
+
+/*
+ * The strip's line, its colour or a setting changed by another one than the
+ * list: the host is asked for one repaint, and for no more once it drew,
+ * under the open keypad too, which draws neither.
+ */
+TEST_CASE(a_value_or_line_that_changes_asks_for_one_repaint)
+{
+    static gfx_color_t px[UI_PANEL_W * UI_BODY_H];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, UI_PANEL_W, UI_BODY_H, UI_PANEL_W);
+    fresh(true);
+    s_host.name_line = host_line;
+    const setting_id_t id = s_host.row(1).id;
+    settings_set(id, settings_get(id) + settings_def(id)->step);
+    ui_setlist_render(&sl, &c);
+    CHECK(!frame_drew(&c));
+    s_line = "PORT 3 PWM";
+    CHECK(frame_drew(&c));
+    CHECK(!frame_drew(&c));
+    s_line_warn = true;
+    CHECK(frame_drew(&c));
+    CHECK(!frame_drew(&c));
+    settings_set(id, settings_get(id) + settings_def(id)->step);
+    CHECK(frame_drew(&c));
+    CHECK(!frame_drew(&c));
+    tap_part(1, UI_SL_PART_VALUE);
+    CHECK(sl.kp.open);
+    ui_setlist_render(&sl, &c);
+    s_line = "PORT 1";
+    CHECK(frame_drew(&c));
+    CHECK(!frame_drew(&c));
+    s_line_warn = false;
+    s_host.name_line = NULL;
+    ui_setlist_init(&sl, &s_host);
+}
+
 /*
  * A list closed with a change unsaved: a save asked for after the close,
  * and frames after it, ask the host for no repaint -- nothing of the list
@@ -610,6 +674,7 @@ int main(void)
     RUN(a_discard_brings_supplys_limits_back_from_any_list);
     RUN(a_pulse_step_keeps_the_throttle_gap);
     RUN(a_closed_list_asks_for_no_repaint);
+    RUN(a_value_or_line_that_changes_asks_for_one_repaint);
     RUN(a_row_that_comes_under_a_press_ends_it_unacted);
     return test_summary("setlist");
 }

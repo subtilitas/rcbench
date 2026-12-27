@@ -32,6 +32,10 @@
  * panel.  A tap on the glass is a touch of at most 500ms that moves at
  * most 24px; it is TAP at the point it started.
  *
+ * What goes at the touch-down is dial_touch.h's: the cue, and on MOTOR &
+ * ESC while ARMED the PRESS, which sets the throttle to 0%.  A gesture
+ * waits until an EVENT took it.
+ *
  * The Guition JC3636K518C (CONFIG_RCBENCH_DIAL_BOARD_K518) runs the same
  * task with its own sources (shared/dial/dk518_input.h, dk518_enc.h).  Its
  * encoder is two lines, GPIO8 low once a detent clockwise and GPIO7
@@ -42,8 +46,9 @@
  * edges in every build.  The CST816S is read every 20ms (dial_k518_io.c).
  * While it does not answer (dk518_watch_step()) the task resets it, counts
  * no detents and sends no EVENT.  The still touch as the screen button (dk518_still_step()), which sends
- * DK_BTN_TOUCH alone, never DK_BTN_SCREEN or DK_BTN_STAMP.  The cues
- * vibrate: PRESS, HOLD, the warning, the forget, and a still lift while
+ * DK_BTN_TOUCH, never DK_BTN_STAMP, and DK_BTN_SCREEN with a PRESS of the
+ * touch-down alone (dial_queue_buttons()).  The cues
+ * vibrate: the touch-down, HOLD, the warning, the forget, and a still lift while
  * an update waits for its accept.  It has no mark pin.
  *
  * A test build (RCBENCH_DIAL_HOOKS) takes input from the console as well:
@@ -59,6 +64,7 @@
 #include <string.h>
 
 #include "dial.h"
+#include "dial_touch.h"
 #include "dial_button.h"
 #include "devota.h"
 #if CONFIG_RCBENCH_DIAL_BOARD_K518
@@ -96,8 +102,6 @@
 #define INJ_STEP_MS 20u
 /** @brief The mark's length on GPIO1, us. */
 #define MARK_US 1000u
-/** @brief Gestures waiting for a packet. */
-#define GESTURE_QUEUE 4u
 /** @brief The input task's stack, bytes. */
 #define INPUT_STACK 4096u
 
@@ -111,13 +115,6 @@ typedef struct {
     bool     raw;      /**< the last level read, pressed */
     uint32_t raw_ms;   /**< when raw last changed */
 } button_t;
-
-/** @brief A gesture waiting for a packet. */
-typedef struct {
-    uint8_t gesture; /**< dk_gesture_t */
-    uint8_t x;       /**< TAP: column */
-    uint8_t y;       /**< TAP: row */
-} pending_t;
 
 /** @brief The input task's state. */
 typedef struct {
@@ -145,8 +142,11 @@ typedef struct {
     uint8_t   tx;                /**< the touch point */
     uint8_t   ty;                /**< the touch point */
     uint32_t  touch_poll_ms;     /**< the last touch read */
-    pending_t queue[GESTURE_QUEUE]; /**< gestures waiting */
-    unsigned  queued;            /**< how many */
+    dial_queue_t queue;          /**< gestures waiting for an EVENT */
+    dial_touch_t touch;          /**< what the touch under way did */
+    int16_t   touch_counter;     /**< the counter at the last touch_down() */
+    bool      wake;              /**< the press or the finger of the start is
+                                      not up yet: it is nobody's */
     uint8_t   seq;               /**< the next EVENT's seq */
     bool      sent_any;          /**< an EVENT went since start */
     int16_t   sent_counter;      /**< the last EVENT's counter */
@@ -200,6 +200,10 @@ static atomic_bool s_touch_silent;
 static atomic_bool s_link_any;
 static atomic_uint_least32_t s_link_ms; /**< the last panel packet, ms */
 /** @} */
+/** @brief Turns and touches since the start (dial_input_acts()). */
+static atomic_uint_least32_t s_acts;
+/** @brief When a PRESS goes, dial_view_t of the panel's model. */
+static atomic_uint_least8_t s_view;
 
 #if RCBENCH_DIAL_HOOKS
 /** @brief An injected input on its way to the task. */
@@ -233,13 +237,19 @@ bool dial_input_sound_on(void)
     return atomic_load(&s_sound);
 }
 
+uint32_t dial_input_acts(void)
+{
+    return (uint32_t)atomic_load(&s_acts);
+}
+
 bool dial_input_touch_silent(void)
 {
     return atomic_load(&s_touch_silent);
 }
 
-void dial_input_link(bool any, uint32_t last_ms)
+void dial_input_link(bool any, uint32_t last_ms, uint8_t view)
 {
+    atomic_store(&s_view, view);
     /* The time first: a reader that sees any sees the time with it. */
     atomic_store(&s_link_ms, last_ms);
     atomic_store(&s_link_any, any);
@@ -260,34 +270,16 @@ void dial_input_off(dial_face_view_t *v)
 }
 
 /**
- * @brief Queue a gesture for a packet; a full queue drops it.
- * @param g the gesture
- * @param x TAP: column
- * @param y TAP: row
+ * @brief Queue a gesture for a packet (dial_queue_add()).
+ * @param g    the gesture
+ * @param x    TAP: column
+ * @param y    TAP: row
+ * @param stop a PRESS at the touch-down or a HOLD
  */
-static void gesture_push(uint8_t g, uint8_t x, uint8_t y)
+static void gesture_push(uint8_t g, uint8_t x, uint8_t y, bool stop)
 {
-    if (s_in.queued < GESTURE_QUEUE) {
-        s_in.queue[s_in.queued].gesture = g;
-        s_in.queue[s_in.queued].x = x;
-        s_in.queue[s_in.queued].y = y;
-        ++s_in.queued;
-    }
-}
-
-/**
- * @brief Take the oldest waiting gesture.
- * @param out the gesture; DK_G_NONE when none waits
- */
-static void gesture_pop(pending_t *out)
-{
-    memset(out, 0, sizeof(*out));
-    if (s_in.queued > 0u) {
-        *out = s_in.queue[0];
-        memmove(&s_in.queue[0], &s_in.queue[1],
-                (s_in.queued - 1u) * sizeof(s_in.queue[0]));
-        --s_in.queued;
-    }
+    const dial_gest_t e = { g, x, y, stop, now_ms() };
+    dial_queue_add(&s_in.queue, &e);
 }
 
 /**
@@ -301,6 +293,7 @@ static void gesture_pop(pending_t *out)
  */
 static void turned(int32_t d, uint32_t now)
 {
+    atomic_fetch_add(&s_acts, 1u);
     if (atomic_load(&s_touch_silent)) {
         return;
     }
@@ -337,17 +330,57 @@ static bool button_poll(button_t *b, uint32_t now)
 }
 #endif
 
+/** @brief Whether EVENTs go: the link carries them, the panel's packets
+ *         come and the touch controller answers.  @return true while they do */
+static bool link_open(void)
+{
+    /* The face task stamps, perhaps on the other core: its stamp first, then
+     * the clock.  Against the pass's clock a stamp 1ms later would read as
+     * LINK LOST and hold back the gestures waiting here, the hold that
+     * disarms the bench among them. */
+    const bool any = atomic_load(&s_link_any);
+    const uint32_t heard_ms = (uint32_t)atomic_load(&s_link_ms);
+    const bool lost = dk_link_lost(any, heard_ms, now_ms());
+    return dial_ble_ready() && !lost && !atomic_load(&s_touch_silent);
+}
+
+/**
+ * @brief The touch-down's step after the button's: the cue and the stop
+ *        (dial_touch_step()).
+ * @param in    the step; its counts, panel and local as the button's rules
+ *              have them, its view set here
+ * @return DIAL_BTN_* bits for button_acts()
+ */
+static unsigned touch_down(dial_touch_in_t *in)
+{
+    if (atomic_load(&s_touch_silent)) {
+        in->counts = false;     /* the knob is off */
+        in->panel = false;
+        in->local = true;
+    }
+    in->view = (uint8_t)dial_view_now((dial_view_t)atomic_load(&s_view),
+                                      link_open());
+    in->turned = s_in.counter != s_in.touch_counter;
+    s_in.touch_counter = s_in.counter;
+    return dial_touch_step(&s_in.touch, in);
+}
+
 /** @brief The screen button's actions, and the switch-off's state for
  *         the face.  @param act DIAL_BTN_* bits  @param now the time, ms */
 static void button_acts(unsigned act, uint32_t now)
 {
     dial_face_view_t v;
-    if ((act & DIAL_BTN_PRESS) != 0u) {
-        gesture_push(DK_G_PRESS, 0, 0);
+    if ((act & DIAL_BTN_CUE) != 0u) {
         dial_buzz_cue(DIAL_CUE_PRESS);
     }
+    if ((act & DIAL_BTN_STOP) != 0u) {
+        gesture_push(DK_G_PRESS, 0, 0, true);
+    }
+    if ((act & DIAL_BTN_PRESS) != 0u) {
+        gesture_push(DK_G_PRESS, 0, 0, false);
+    }
     if ((act & DIAL_BTN_HOLD) != 0u) {
-        gesture_push(DK_G_HOLD, 0, 0);
+        gesture_push(DK_G_HOLD, 0, 0, true);
         dial_buzz_cue(DIAL_CUE_HOLD);
     }
     if ((act & DIAL_BTN_WARN) != 0u) {
@@ -409,9 +442,10 @@ static void screen_button(uint32_t now)
     uint32_t id = 0u;
     const bool open = devota_offer(&id);
     /* While an update runs, its key takes the touch: no press may answer
-     * a hidden choice. */
-    const bool yield = devota_active();
+     * a hidden choice.  The finger that lay there at the start is no input. */
+    const bool yield = devota_active() || s_in.wake;
     bool empty = false;
+    bool broken = false;
     if (now - s_in.touch_poll_ms >= TOUCH_MS) {
         s_in.touch_poll_ms = now;
         uint16_t nx = 0u;
@@ -421,9 +455,11 @@ static void screen_button(uint32_t now)
             ESP_LOGW(TAG, "touch: %u failed reads, the touch is cancelled",
                      (unsigned)DK518_READ_FAILS);
             dk518_still_lost(&s_in.still, now);
+            broken = true;
         }
         if (dk518_glass_again(&s_in.glass)) {
             dk518_still_again(&s_in.still, nx, ny, now);
+            broken = true;
         }
         /* Reads that worked and found no finger: a failed one says
          * nothing (dk518_glass_read()). */
@@ -454,9 +490,18 @@ static void screen_button(uint32_t now)
     atomic_store(&s_key, (dk518_key_down(&s_in.key, now) ? KEY_DOWN : 0u)
                              | (dk518_key_offer(&s_in.key) & KEY_OFFER));
     if (o.tap) {
-        gesture_push(DK_G_TAP, o.tap_x, o.tap_y);
+        gesture_push(DK_G_TAP, o.tap_x, o.tap_y, false);
     }
-    button_acts(act, now);
+    /* With an update on the display a touch counts when it can answer the
+     * question; the choice's own never goes to the panel. */
+    dial_touch_in_t in = {
+        .down = s_in.touch_down, .broken = broken, .empty = empty,
+        .counts = yield ? s_in.key.touch_ok : true,
+        .panel = !yield && (broken || !s_in.still.button.own),
+        .local = yield || dial_button_local(BUTTON), .act = act,
+    };
+    button_acts(touch_down(&in), now);
+    s_in.wake = s_in.wake && !empty;
 }
 #else
 /** @brief The screen button: PRESS and HOLD for the panel, the
@@ -466,16 +511,25 @@ static void screen_button(uint32_t now)
 {
     unsigned act = 0u;
     (void)button_poll(&s_in.screen, now);
-    if (devota_active()) {
+    const bool yield = devota_active() || s_in.wake;
+    if (yield) {
         /* The update's offer reads the screen button itself
-         * (dial_ble.c): its press must not answer a hidden choice. */
+         * (dial_ble.c): its press must not answer a hidden choice.  The
+         * press of WAKE that switched the Dial on is no input. */
         dial_button_yield(&s_in.button, s_in.screen.down, now);
     } else {
         act = dial_button_step(&s_in.button, s_in.screen.down,
                                s_in.local_turns, now);
     }
     s_in.local_turns = 0;
-    button_acts(act, now);
+    dial_touch_in_t in = {
+        .down = s_in.screen.down, .counts = !yield,
+        .panel = !yield && !s_in.button.own,
+        .local = yield || dial_button_local(BUTTON), .act = act,
+    };
+    button_acts(touch_down(&in), now);
+    s_in.wake = s_in.wake
+                && (s_in.screen.down || gpio_get_level(DIAL_PIN_BTN) == 0);
 }
 
 /** @brief Read the touch controller every TOUCH_MS; a short touch that
@@ -499,7 +553,7 @@ static void touch_poll(uint32_t now)
     } else if (!down && s_in.touch_down) {
         s_in.touch_down = false;
         if (!s_in.touch_moved && now - s_in.touch_ms <= TAP_MS) {
-            gesture_push(DK_G_TAP, s_in.tx0, s_in.ty0);
+            gesture_push(DK_G_TAP, s_in.tx0, s_in.ty0, false);
         }
     }
     if (down) {
@@ -554,13 +608,13 @@ static void inject_poll(uint32_t now)
             s_in.inj_next_ms = now;
             break;
         case DIAL_INJ_PRESS:
-            gesture_push(DK_G_PRESS, 0, 0);
+            gesture_push(DK_G_PRESS, 0, 0, false);
             break;
         case DIAL_INJ_HOLD:
-            gesture_push(DK_G_HOLD, 0, 0);
+            gesture_push(DK_G_HOLD, 0, 0, true);
             break;
         case DIAL_INJ_TAP:
-            gesture_push(DK_G_TAP, i.x, i.y);
+            gesture_push(DK_G_TAP, i.x, i.y, false);
             break;
         default:
             s_in.force = true;
@@ -582,9 +636,13 @@ static void inject_poll(uint32_t now)
 static void send_poll(uint32_t now)
 {
     dk_evt_t e;
-    pending_t g;
     uint8_t pkt[DK_LEN_EVENT];
     bool changed;
+    const bool open = link_open();
+    dial_queue_age(&s_in.queue, open, now);
+    dial_queue_view(&s_in.queue, (dial_view_t)atomic_load(&s_view));
+    /* A stop that waits for the link asks for no EVENT until it is back. */
+    const dial_gest_t *g = open ? dial_queue_front(&s_in.queue) : NULL;
     e.buttons = (uint8_t)((s_in.screen.down ? DK_BTN_SCREEN : 0u)
                           | (s_in.touch_down ? DK_BTN_TOUCH : 0u)
                           | (s_in.stamp.down ? DK_BTN_STAMP : 0u));
@@ -592,18 +650,18 @@ static void send_poll(uint32_t now)
     e.touch_y = s_in.touch_down ? s_in.ty : 0u;
     changed = !s_in.sent_any || s_in.counter != s_in.sent_counter
               || e.buttons != s_in.sent_buttons || e.touch_x != s_in.sent_x
-              || e.touch_y != s_in.sent_y || s_in.queued > 0u || s_in.force;
+              || e.touch_y != s_in.sent_y || g != NULL || s_in.force;
     if (!changed && now - s_in.sent_ms < DK_KEEPALIVE_MS) {
         return;
     }
-    gesture_pop(&g);
-    if (g.gesture == DK_G_TAP) {
-        e.touch_x = g.x;
-        e.touch_y = g.y;
+    if (g != NULL && g->gesture == DK_G_TAP) {
+        e.touch_x = g->x;
+        e.touch_y = g->y;
     }
+    e.buttons = dial_queue_buttons(e.buttons, g);
     e.seq = s_in.seq;
     e.counter = s_in.counter;
-    e.gesture = g.gesture;
+    e.gesture = g != NULL ? g->gesture : (uint8_t)DK_G_NONE;
     e.ms = (uint16_t)now;
     e.echo = dial_ble_echo();
     s_in.sent_any = true;
@@ -613,21 +671,16 @@ static void send_poll(uint32_t now)
     s_in.sent_y = e.touch_y;
     s_in.sent_ms = now;
     s_in.force = false;
-    /* The face task stamps, perhaps on the other core: its stamp first, then
-     * the clock.  Against the pass's clock a stamp 1ms later would read as
-     * LINK LOST and drop the gestures waiting here, the hold that disarms the
-     * bench among them. */
-    const bool any = atomic_load(&s_link_any);
-    const uint32_t heard_ms = (uint32_t)atomic_load(&s_link_ms);
-    const bool lost = dk_link_lost(any, heard_ms, now_ms());
-    if (!dial_ble_ready() || lost || atomic_load(&s_touch_silent)
-        || dk_evt_encode(&e, pkt) == 0u) {
-        /* No link, LINK LOST or a silent touch controller: no EVENT and no keepalive, so the panel's
-         * clock runs out as the Dial's did.  The gesture and the turn go
-         * stale; the panel takes the next EVENT, more than 300ms later, as
-         * a new reference (DK_STALE_MS). */
+    if (!open || dk_evt_encode(&e, pkt) == 0u) {
+        /* No link, LINK LOST or a silent touch controller: no EVENT and no
+         * keepalive, so the panel's clock runs out as the Dial's did.  The
+         * turn goes stale; the panel takes the next EVENT, more than 300ms
+         * later, as a new reference (DK_STALE_MS).  A stop waits
+         * (dial_queue_age()). */
         ++s_stats.unsent;
-        s_in.queued = 0u;
+        if (open) {
+            dial_queue_sent(&s_in.queue);   /* it has no packet */
+        }
 #if RCBENCH_DIAL_HOOKS
         s_in.inj_mark = false;
 #endif
@@ -636,13 +689,14 @@ static void send_poll(uint32_t now)
     ++s_in.seq;
     if (dial_ble_send_event(pkt, sizeof pkt)) {
         ++s_stats.sent;
+        dial_queue_sent(&s_in.queue);
 #if RCBENCH_DIAL_HOOKS
         if (s_in.inj_mark) {
             mark();
         }
 #endif
     } else {
-        ++s_stats.unsent;
+        ++s_stats.unsent;       /* its gesture goes with the next one */
     }
 #if RCBENCH_DIAL_HOOKS
     s_in.inj_mark = false;
@@ -855,6 +909,9 @@ static void input_task(void *arg)
         inject_poll(now);
 #endif
         screen_button(now);
+        if (s_in.screen.down || s_in.touch_down || s_in.stamp.down) {
+            atomic_fetch_add(&s_acts, 1u);
+        }
 #if !CONFIG_RCBENCH_DIAL_BOARD_K518
         (void)button_poll(&s_in.stamp, now);
         touch_poll(now);
@@ -892,6 +949,7 @@ static bool encoder_init(void)
 void dial_input_start(void)
 {
     memset(&s_in, 0, sizeof s_in);
+    s_in.wake = true;
     dk518_still_init(&s_in.still);
     dk518_key_init(&s_in.key);
     dk518_glass_init(&s_in.glass);
@@ -975,6 +1033,7 @@ void dial_input_start(void)
         .pull_up_en = GPIO_PULLUP_ENABLE,
     };
     memset(&s_in, 0, sizeof s_in);
+    s_in.wake = true;
     dial_button_init(&s_in.button);
     s_in.screen.pin = DIAL_PIN_BTN;
     s_in.stamp.pin = DIAL_PIN_STAMP_BTN;

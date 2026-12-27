@@ -334,6 +334,31 @@ TEST_CASE(held_buttons_hand_on_nothing_and_gestures_count_once)
     CHECK_EQ(in.presses, 0u);
 }
 
+/* A PRESS with the screen button's bit is a stop, one without it a PRESS:
+ * an older Dial's too, also with a finger on the M5's glass.  A stop goes
+ * through whatever the link, as a HOLD. */
+TEST_CASE(a_press_with_the_down_bit_is_a_stop_and_no_press)
+{
+    drig_t r;
+    drig_up(&r);
+    drig_event(&r, 0, DK_BTN_SCREEN, DK_G_PRESS);
+    dial_input_t in = drig_take(&r);
+    CHECK_EQ(in.stops, 1u);
+    CHECK_EQ(in.presses, 0u);
+    drig_event(&r, 0, 0u, DK_G_PRESS);
+    drig_event(&r, 0, DK_BTN_TOUCH, DK_G_PRESS);
+    in = drig_take(&r);
+    CHECK_EQ(in.stops, 0u);
+    CHECK_EQ(in.presses, 2u);
+    drig_event(&r, 0, DK_BTN_SCREEN, DK_G_PRESS);
+    drig_event(&r, 0, 0u, DK_G_PRESS);
+    drig_run(&r, 1500u);
+    CHECK_EQ(dial_ctl_link(&r.c), DIAL_LINK_LOST);
+    in = drig_take(&r);
+    CHECK_EQ(in.stops, 1u);
+    CHECK_EQ(in.presses, 0u);
+}
+
 /* A Dial whose INFO names another protocol moves nothing; nor does an
  * EVENT before INFO is read. */
 TEST_CASE(another_protocol_moves_nothing)
@@ -897,6 +922,7 @@ int main(void)
     RUN(the_scan_filter_is_the_protocols_own);
     RUN(a_reconnect_moves_nothing);
     RUN(held_buttons_hand_on_nothing_and_gestures_count_once);
+    RUN(a_press_with_the_down_bit_is_a_stop_and_no_press);
     RUN(another_protocol_moves_nothing);
     RUN(dial_off_ends_the_link_without_a_loss);
     RUN(a_c6_that_fails_while_armed_is_an_error);

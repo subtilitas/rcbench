@@ -167,6 +167,7 @@ typedef struct {
     int         rows_n;      /**< packets in rows, the newest last */
     int         log_k;       /**< the channel LOG's rows show */
     ui_cache_t  drawn;       /**< the picture */
+    unsigned    steps_drawn; /**< sn_test_steps_look() as last drawn */
 } srvn_t;
 
 /** @brief The screen's state (srvn_screen.c). */
@@ -365,6 +366,10 @@ bool sn_test_back(void);
 
 /** @brief TEST's list covers the body.  @return true while it is open. */
 bool sn_test_covered(void);
+
+/** @brief SERVO > TEST's steps the tab names, a bit each and one over them.
+ *  @return them; never 0 */
+unsigned sn_test_steps_look(void);
 
 /** @brief TEST.  @param c The canvas. */
 void sn_draw_test(gfx_canvas_t *c);

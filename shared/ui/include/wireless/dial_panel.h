@@ -64,8 +64,8 @@ bool dial_knob_take(int32_t knob_steps, const dial_input_t *in);
 
 /**
  * @brief A frame's gestures on @p route: each HOLD a DISARM, each PRESS a
- *        throttle 0% or a CENTER when @p press_ok.  A HOLD acts whatever
- *        the frame lost or the router did: a DISARM is never refused.
+ *        throttle 0%, or a CENTER when @p press_ok.  A HOLD and the 0% act
+ *        whatever the frame lost or the router did: a stop is never refused.
  * @param route    The screen on top.
  * @param in       The input; NULL does nothing.
  * @param press_ok The frame's turn would be taken: no touch lost, no

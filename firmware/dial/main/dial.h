@@ -95,7 +95,7 @@ void dial_buzz_tone(uint32_t hz, uint32_t ms);
 
 /** @brief What a cue confirms (dial_buzz_cue()). */
 typedef enum {
-    DIAL_CUE_PRESS,  /**< PRESS taken */
+    DIAL_CUE_PRESS,  /**< a touch that counts came down */
     DIAL_CUE_HOLD,   /**< HOLD taken */
     DIAL_CUE_WARN,   /**< the switch-off's warning at 5,000ms */
     DIAL_CUE_FORGET, /**< the bound panel forgotten at 10,000ms */
@@ -239,6 +239,11 @@ bool dial_input_offer_key(uint32_t *offer);
  */
 void dial_input_offer_shown(bool shown, uint32_t offer);
 
+/** @brief Turns and touches since the start, for the switch-off without a
+ *         panel (dial_idle.h).  @return the count; it moves on while a finger or
+ *         a button is down */
+uint32_t dial_input_acts(void);
+
 /** @brief Whether the Dial clicks per detent.  Default ON; the panel's
  *         SCREEN flag and the console's `sound` set it. @param on ON */
 void dial_input_sound(bool on);
@@ -249,8 +254,9 @@ bool dial_input_sound_on(void);
  *        dk_link_lost() of them holds, it sends no EVENT and no keepalive.
  * @param any     a panel packet came on this connection
  * @param last_ms the last one's arrival, ms
+ * @param view    when a PRESS goes, dial_view() of the model
  */
-void dial_input_link(bool any, uint32_t last_ms);
+void dial_input_link(bool any, uint32_t last_ms, uint8_t view);
 
 /**
  * @brief The switch-off's state for the face: fill the view's off,

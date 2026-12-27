@@ -668,6 +668,10 @@ void esc_stick_panel_tick(float dt_s)
         sp_set_close();          /* the bench armed under the list */
     }
     sp_set_tick(dt_s);
+    if (sp_settings_free() != t->free_drawn) {
+        t->free_drawn = sp_settings_free();
+        ++pg.rev;            /* OPTIONS goes grey, or comes back */
+    }
     if (pg.stage == STAGE_LIST && sp_list_key() != t->built_key) {
         sp_build_list(true);
         ++pg.rev;

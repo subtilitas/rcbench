@@ -118,6 +118,13 @@ bool devota_start(uint8_t kind, uint8_t confirm, devota_key_fn key);
 void devota_connected(uint16_t conn);
 
 /**
+ * @brief Whether the running image waits for its first connection after an
+ *        update: a start before that goes back to the image before it.
+ * @return true from devota_start() until devota_connected() marked it valid
+ */
+bool devota_trial(void);
+
+/**
  * @brief The central left: an open slot is dropped.  From the GAP
  *        disconnect event.
  */

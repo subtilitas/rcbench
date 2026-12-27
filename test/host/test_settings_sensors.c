@@ -763,6 +763,41 @@ TEST_CASE(a_trip_line_names_its_channel_reading_and_limit)
                                         true, 1, 1u), "INA3221");
 }
 
+/* A sensor switched OFF from elsewhere, not the one selected: its state in
+ * the left list is the frame drawn whole in both buffers. */
+TEST_CASE(a_sensor_off_from_elsewhere_shows_in_the_left_list)
+{
+    const size_t n = (size_t)UI_PANEL_W * UI_PANEL_H * sizeof(gfx_color_t);
+    gfx_color_t *px = calloc(3u, n);
+    REQUIRE_ALLOC(px);
+    gfx_color_t *b[3];
+    gfx_canvas_t c[3];
+    for (int i = 0; i < 3; ++i) {
+        b[i] = px + (size_t)i * UI_PANEL_W * UI_PANEL_H;
+        gfx_canvas_init(&c[i], b[i], UI_PANEL_W, UI_PANEL_H, UI_PANEL_W);
+    }
+    fresh_hub();
+    settings_set(SET_INA228_EN, 1.0f);
+    settings_set(SET_SBUS_CH17, 1.0f);          /* unsaved already */
+    const ui_screen_t *scr = settings_screen();
+    open_category(SET_CAT_SENSORS);
+    for (int i = 0; i < 4; ++i) {
+        scr->tick(0.02f);
+        scr->render(&c[i & 1], i & 1);
+    }
+    settings_set(SET_INA228_EN, 0.0f);
+    for (int i = 0; i < 2; ++i) {
+        scr->tick(0.02f);
+        scr->render(&c[i], i);
+    }
+    settings_screen_invalidate();
+    scr->render(&c[2], 2);
+    CHECK_EQ(memcmp(b[0], b[2], n), 0);
+    CHECK_EQ(memcmp(b[1], b[2], n), 0);
+    fresh_model();
+    free(px);
+}
+
 int main(void)
 {
     RUN(the_monitor_addresses_stop_at_their_ends);
@@ -785,5 +820,6 @@ int main(void)
     RUN(the_scroll_follows_a_list_that_shortens);
     RUN(an_over_alert_names_its_channel_target_and_limit);
     RUN(a_trip_line_names_its_channel_reading_and_limit);
+    RUN(a_sensor_off_from_elsewhere_shows_in_the_left_list);
     return test_summary("settings_sensors");
 }

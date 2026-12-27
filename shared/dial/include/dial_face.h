@@ -105,6 +105,11 @@ typedef struct {
     bool        off_focus; /**< DIAL_OFF_ASK: the focus is on OFF, not on
                                 KEEP ON */
     uint8_t     off_secs; /**< DIAL_OFF_ASK: seconds left until KEEP ON */
+    bool        trial; /**< a new image waits for its first connection: the
+                            waiting face says so */
+    uint8_t     idle_secs; /**< without a panel: seconds until the Dial
+                                switches itself off (dial_idle.h); 0 for
+                                none, the last 10s alone count */
     bool        batt_empty; /**< the cell is empty: BATTERY EMPTY until
                                  the Dial switches itself off */
     bool        touch_press; /**< the press is a still touch on the glass

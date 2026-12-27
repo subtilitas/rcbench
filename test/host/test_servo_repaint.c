@@ -6,7 +6,8 @@
  * it and as it is now, and the numerals that follow it, not the two cards.
  * Held against the same frames drawn whole, both buffers come out pixel
  * for pixel the same.  The horn is placed in fractions of a pixel: its tip
- * moves by what its angle moves it, not by whole pixels.
+ * moves by what its angle moves it, not by whole pixels.  And what changes
+ * without a press, the port among it, shows under every list.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -262,6 +263,100 @@ TEST_CASE(a_wide_angle_is_cleared_when_it_narrows)
     CHECK(both_whole());
 }
 
+/* ------------------------------------- what another one than a finger moves */
+
+/** @brief What changes under a screen without a press on it. */
+typedef enum {
+    MOVE_DRIVE,     /**< the IOmcu reports PORT 3 with its pulse on */
+    MOVE_NO_LINK,   /**< it reports no link */
+    MOVE_PINS,      /**< the binding of the servo outputs is read */
+    MOVE_TARGET,    /**< the port setting */
+    MOVE_ROWS,      /**< a setting of SWEEP's, HITEC's and TEST's list */
+    MOVE_STEPS,     /**< TEST's voltage steps and its brown-out */
+    MOVE_CAPS,      /**< what the supply can be set to arrives */
+    MOVES,
+} move_t;
+
+/** @brief Makes the change.  @param m which */
+static void move(move_t m)
+{
+    switch (m) {
+    case MOVE_DRIVE:
+        servo_screen_set_drive(3u, 14u, true);
+        break;
+    case MOVE_NO_LINK:
+        servo_screen_set_drive(SERVO_SCREEN_TARGET_NO_LINK, 0u, false);
+        break;
+    case MOVE_PINS:
+        servo_screen_set_drive(0u, 0u, false);
+        servo_screen_set_pins(0x30u, true);
+        break;
+    case MOVE_TARGET:
+        settings_set(SET_SERVO_TARGET, 3.0f);
+        break;
+    case MOVE_STEPS:
+        settings_set(SET_SERVO_STEP_48,
+                     settings_get_bool(SET_SERVO_STEP_48) ? 0.0f : 1.0f);
+        settings_set(SET_SERVO_BROWNOUT,
+                     settings_get_bool(SET_SERVO_BROWNOUT) ? 0.0f : 1.0f);
+        break;
+    case MOVE_CAPS: {
+        const supply_caps_t k = { 3.0f, 5.5f, 0.1f, 0.1f, 1.2f, 0.01f };
+        supply_screen_set_caps(&k);
+        break;
+    }
+    default:
+        settings_set(SET_SERVO_TEST_HZ, settings_get(SET_SERVO_TEST_HZ) + 1.0f);
+        settings_set(SET_HITEC_SERIES,
+                     settings_get(SET_HITEC_SERIES) > 0.0f ? 0.0f : 1.0f);
+        break;
+    }
+}
+
+/** @brief Whether both buffers' bodies are the body drawn whole now. */
+static bool bodies_whole(void)
+{
+    const size_t n = (size_t)W * UI_BODY_H * sizeof(gfx_color_t);
+    servo_invalidate();
+    scr->render(&cref, 0);
+    return memcmp(fb, ref, n) == 0 && memcmp(fb1, ref, n) == 0;
+}
+
+/* On each SERVO screen, bare, with the OPTIONS list open and with the PORT
+ * list open: a port, a pulse or a setting that changes from elsewhere shows
+ * in both buffers, as in a frame drawn whole.  PORT 1 with its pulse off
+ * must not stand while PORT 3 pulses. */
+TEST_CASE(what_changes_from_elsewhere_shows_under_every_list)
+{
+    for (int fn = 0; fn < (int)SERVO_FN_COUNT; ++fn) {
+        for (int open = 0; open < 3; ++open) {
+            for (int m = 0; m < (int)MOVES; ++m) {
+                fresh();
+                servo_screen_set_drive(1u, 0u, false);
+                /* A change not saved stands already, so SAVE moves with
+                 * none of these. */
+                settings_set(SET_SBUS_CH17, 1.0f);
+                go((servo_fn_t)fn);
+                if (open == 1) {
+                    tap_settings();
+                } else if (open == 2) {
+                    tap(SV_PORT_X, SV_PORT_Y);
+                }
+                frames(0.1f);
+                two_buffers();
+                move((move_t)m);
+                frames(0.1f);
+                scr->render(&cv, 0);
+                scr->render(&cv1, 1);
+                if (!bodies_whole()) {
+                    T_FAIL("function %d, list %d, change %d is stale", fn,
+                           open, m);
+                }
+            }
+        }
+    }
+}
+
 int main(int argc, char **argv)
 {
     (void)argc;
@@ -270,5 +365,6 @@ int main(int argc, char **argv)
     RUN(a_moving_horn_leaves_the_cards_alone);
     RUN(the_horn_moves_by_fractions_of_a_pixel);
     RUN(a_wide_angle_is_cleared_when_it_narrows);
+    RUN(what_changes_from_elsewhere_shows_under_every_list);
     return test_summary("servo_repaint");
 }

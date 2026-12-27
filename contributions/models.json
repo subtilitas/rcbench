@@ -20,8 +20,8 @@
         }
       },
       "summary": {
-        "en": "The case of the bench for a small stop button, a turned PD mini whose screw terminals can be used, and M3 screws that cut their own thread. Printed and in use by dschmibee.",
-        "de": "Das Gehäuse des Prüfstands für einen kleinen Not-Aus-Taster, einen gedrehten PD mini mit nutzbarer Schraubleiste und M3-Schrauben, die ihr Gewinde selbst schneiden. Von dschmibee gedruckt und in Gebrauch."
+        "en": "The case of the bench for a small stop button, a turned PD mini whose screw terminals can be used, and M3 threads cut into the plastic. Printed and in use by dschmibee.",
+        "de": "Das Gehäuse des Prüfstands für einen kleinen Not-Aus-Taster, einen gedrehten PD mini mit nutzbarer Schraubleiste und M3-Gewinde, die in den Kunststoff geschnitten sind. Von dschmibee gedruckt und in Gebrauch."
       },
       "files": [
         "hardware/mechanical/models/users/rcbench_case_dschmibee.step",
@@ -93,8 +93,8 @@
           "de": "Schalter der Displayplatine: Seine Aussparung in der rechten Wand reicht bis zur Vorderkante, 9,5mm breit und 1,0mm tief."
         },
         {
-          "en": "Screws: the 6 holes for the carrier and the 2 for the XT60 socket are 2.5mm instead of 4.0mm across. An M3 screw cuts its thread into them, so the case needs no threaded inserts.",
-          "de": "Schrauben: Die 6 Löcher für den Carrier und die 2 für die XT60-Buchse messen 2,5mm statt 4,0mm. Eine M3-Schraube schneidet ihr Gewinde hinein, das Gehäuse braucht also keine Gewindeeinsätze."
+          "en": "Screws: the 6 holes for the carrier and the 2 for the XT60 socket are 2.5mm instead of 4.0mm across. dschmibee cut the M3 threads with a tap, so the case needs no threaded inserts. Without a tap: grind 3 sharp-edged grooves along an M3 screw with a rotary tool and use it as one. In PLA (polylactic acid) cut very slowly, and cool with isopropanol or spirit if needed.",
+          "de": "Schrauben: Die 6 Löcher für den Carrier und die 2 für die XT60-Buchse messen 2,5mm statt 4,0mm. dschmibee hat die M3-Gewinde mit einem Gewindeschneider geschnitten, das Gehäuse braucht also keine Gewindeeinsätze. Ohne Gewindeschneider: Schleife mit einem Dremel 3 scharfkantige Nuten längs in eine M3-Schraube und nimm sie dafür. Schneide in PLA (Polylactid) sehr langsam und kühle bei Bedarf mit Isopropanol oder Spiritus."
         }
       ],
       "sections": [
@@ -106,8 +106,8 @@
               "de": "einen rastenden Not-Aus-Taster für ein Loch von 8mm; dschmibee nennt [diesen](https://www.amazon.de/dp/B0HHJCPNG9). Lies den nächsten Abschnitt, bevor du einen kaufst"
             },
             {
-              "en": "8 M3 screws that cut their thread; the holes are 5.0mm deep",
-              "de": "8 M3-Schrauben, die ihr Gewinde schneiden; die Löcher sind 5,0mm tief"
+              "en": "8 M3 screws and an M3 tap; the holes are 5.0mm deep",
+              "de": "8 M3-Schrauben und einen M3-Gewindeschneider; die Löcher sind 5,0mm tief"
             },
             {
               "en": "a right-angle USB-C plug",

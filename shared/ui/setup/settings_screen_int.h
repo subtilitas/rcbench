@@ -214,6 +214,7 @@ typedef struct {
     bool     chrome_valid[MAX_FBS];     /**< per frame buffer: whether its chrome is current */
     bool     drawn_list;                /**< whether the list showed at the last draw */
     setting_cat_t drawn_cat;            /**< category the last draw showed */
+    uint32_t drawn_entries;             /**< the left list's states as last drawn */
     bool     drawn_warn;                /**< whether the warning was drawn */
     /** @brief The rows the IOmcu does not hold, as the control task last
      *         said.  A reset of the screen keeps them: what the IOmcu holds
@@ -387,3 +388,10 @@ bool stg_help_page(int i, struct ui_help_page *out);
  * @param buffer_index The framebuffer, whose cached chrome it follows.
  */
 void stg_render(gfx_canvas_t *c, int buffer_index);
+
+/**
+ * @brief Whether an entry of the left list shown has another state than the
+ *        one drawn: a sensor switched OFF from elsewhere.
+ * @return true when the list wants a repaint.
+ */
+bool stg_entries_moved(void);
