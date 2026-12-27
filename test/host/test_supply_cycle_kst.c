@@ -14,6 +14,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "kst_panel_rig.h"
+#include "link_pages_kst.h"
+#include "link_pages_supply.h"
 #include "supply_cycle_rig.h"
 
 #define KST_MV 6000u

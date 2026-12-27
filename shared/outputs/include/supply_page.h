@@ -3,7 +3,7 @@
  * @brief The SUPPLY link page at the IOmcu: a PD mini on a PIO UART, its
  *        wiring, what it is to do and what it last said.
  *
- * The registers are in link_pages.h (LINK_SP_*).
+ * The registers are in link_pages_supply.h (LINK_SP_*).
  *
  * The wiring is refused while the output is on, and on pins an output or
  * the board already holds; the pins it takes are reserved from the outputs
@@ -34,7 +34,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_supply.h"
 #include "outputs.h"
 #include "pdmini.h"
 

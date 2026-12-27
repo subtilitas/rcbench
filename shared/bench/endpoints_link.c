@@ -11,7 +11,7 @@
 
 #include <stddef.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 
 endpoints_next_t endpoints_next(bool owed, bool far_disarmed,
                                 uint32_t edit_ms, uint32_t now_ms)

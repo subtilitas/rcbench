@@ -57,7 +57,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_rx.h"
 #include "rx_frame_link.h"
 #include "rxbus.h"
 

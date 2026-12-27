@@ -53,7 +53,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "prog_choice.h"
 #include "prog_registry.h"
 #include "sensors_rows.h"

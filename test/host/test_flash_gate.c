@@ -24,7 +24,7 @@
 #include "flash_gate.h"
 #include "heartbeat.h"
 #include "link_crc.h"
-#include "link_pages.h"
+#include "link_pages_artwork.h"
 
 #define SECTOR  4096u
 #define PART    (2u * ART_SLOT_BYTES)

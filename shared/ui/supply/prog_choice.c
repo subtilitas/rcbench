@@ -9,7 +9,7 @@
 #include <stdatomic.h>
 #include <stdio.h>
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "mstime.h"
 #include "out_bind.h"
 #include "out_pwm_map.h"

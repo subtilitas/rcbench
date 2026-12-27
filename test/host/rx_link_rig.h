@@ -25,6 +25,9 @@
 #include "safety_gate.h"
 #include "settings.h"
 #include "ui_text.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_version.h"
 
 #define PORTS 4u
 

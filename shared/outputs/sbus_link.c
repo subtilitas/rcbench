@@ -8,7 +8,10 @@
 #include "sbus_link.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
+#include "link_pages_sbus.h"
 #include "out_bind.h"
 
 void sbus_link_init(sbus_link_t *l)

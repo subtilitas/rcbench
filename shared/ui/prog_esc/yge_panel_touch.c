@@ -8,7 +8,7 @@
 #include <stdio.h>
 
 #include "esc_abort_int.h"
-#include "link_pages.h"
+#include "link_pages_yge.h"
 #include "yge_panel_int.h"
 #include "port_name.h"
 

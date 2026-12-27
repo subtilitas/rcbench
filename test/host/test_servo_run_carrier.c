@@ -13,6 +13,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "link_pages_kst.h"
 #include "servo_run_carrier_rig.h"
 
 /* STOP RUN on RUDDER AUTO's own screen and on LIMIT RUN's, and another

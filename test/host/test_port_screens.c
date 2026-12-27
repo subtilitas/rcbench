@@ -32,7 +32,8 @@
 #include "greatest.h"
 #include "guard_canvas.h"
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense_map.h"
 #include "outputs_screen.h"
 #include "outputs_screen_int.h"
 #include "outputs_spots.h"

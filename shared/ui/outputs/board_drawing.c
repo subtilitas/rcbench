@@ -12,6 +12,8 @@
 
 #include <stddef.h>
 
+#include "link_pages_artwork.h"
+
 /**
  * @brief Stores the reason a drawing is refused and says so.
  * @param why takes the reason; NULL when the caller asks for none

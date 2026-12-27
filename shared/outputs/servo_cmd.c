@@ -11,7 +11,7 @@
 
 #include <stddef.h>
 
-#include "link_pages.h"
+#include "link_pages_servo.h"
 
 servo_rate_state_t servo_rate_in_force(uint16_t minor)
 {

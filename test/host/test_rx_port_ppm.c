@@ -24,6 +24,7 @@
 
 #include "greatest.h"
 
+#include "link_pages_rx.h"
 #include "ppmin.h"
 #include "rx_port.h"
 #include "rxu_edge.h"

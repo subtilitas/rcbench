@@ -17,7 +17,9 @@
 #include <string.h>
 
 #include "greatest.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "rcnode.h"
 #include "srvn_bus.h"

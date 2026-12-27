@@ -15,9 +15,37 @@
 
 #include "link_bringup.h"
 #include "link_control.h"
+#include "link_crc.h"
 #include "link_dev.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_artwork.h"
+#include "link_pages_bench.h"
+#include "link_pages_bind.h"
+#include "link_pages_board.h"
 #include "link_pages_console.h"
+#include "link_pages_control.h"
+#include "link_pages_esc.h"
+#include "link_pages_hitec.h"
+#include "link_pages_identity.h"
+#include "link_pages_kst.h"
+#include "link_pages_la.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pass.h"
+#include "link_pages_pins.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
+#include "link_pages_rx.h"
+#include "link_pages_sbus.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_servo.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
+#include "link_pages_tone.h"
+#include "link_pages_update.h"
+#include "link_pages_yge.h"
+#include "link_version.h"
 #include "outputs.h"
 #include "outputs_pages.h"
 #include "rcbench_version.h"
@@ -1756,7 +1784,7 @@ TEST_CASE(the_status_page_counts_refused_frames_after_its_old_registers)
 }
 
 /*
- * Frozen across majors (link_pages.h): the identity registers a panel reads
+ * Frozen across majors (link_version.h): the identity registers a panel reads
  * before it compares majors, and the two update pages, keep their numbers
  * and their layout.  A change here is an IOmcu no later panel can move
  * to its own image over the link.

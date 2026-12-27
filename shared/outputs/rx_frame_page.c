@@ -9,6 +9,8 @@
 
 #include <string.h>
 
+#include "link_msg.h"
+
 _Static_assert(LINK_RF_COUNT <= LINK_MAX_REGS && LINK_RFW_COUNT <= LINK_MAX_REGS,
                "the pages");
 _Static_assert(LINK_RF_CHANNELS == RXBUS_CH_MAX, "a frame's channels");

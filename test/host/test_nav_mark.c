@@ -25,6 +25,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_identity.h"
 #include "nav_rig.h"
 
 #include "node_balance.h"

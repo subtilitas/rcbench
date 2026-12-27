@@ -17,7 +17,7 @@
 #include "esc_wire_panel.h"
 #include "hitec_panel.h"
 #include "kst_panel.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "port_name.h"
 #include "prog_hold.h"
 #include "prog_node.h"

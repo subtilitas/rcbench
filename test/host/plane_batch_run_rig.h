@@ -40,6 +40,7 @@ static inline float ra_video_amps(float a) { return a + bp_others_a; }
 #include "servo_run.h"
 
 #include "../../shared/ui/plane/plane_batch_int.h"
+#include "link_pages_kst.h"
 #include "plane_screen.h"
 #include "ui_focus.h"
 #include "ui_help.h"

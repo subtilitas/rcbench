@@ -10,7 +10,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
 
 void prog5v_lost_init(prog5v_lost_t *d)
 {

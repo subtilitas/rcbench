@@ -37,7 +37,7 @@
 #include <stdint.h>
 
 #include "ew_session.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
 #include "outputs.h"
 #include "supply_page.h"
 #include "wire_set.h"

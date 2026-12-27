@@ -1149,7 +1149,6 @@ C_COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 # and counts as unknown, so a fact that names it fails.
 DEFINE_DIRS = ("shared", "protocols", "firmware")
 
-LINK_PAGES_H = "shared/link/include/link_pages.h"
 CI_YML = REPO / ".github" / "workflows" / "ci.yml"
 
 

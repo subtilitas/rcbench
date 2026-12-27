@@ -20,7 +20,7 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_supply.h"
 #include "outputs.h"
 #include "pdmini.h"
 #include "supply_page.h"

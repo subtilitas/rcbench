@@ -8,6 +8,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_kst.h"
 #include "prog5v_page_rig.h"
 
 #include "../../shared/ui/servo_run/servo_run_int.h"

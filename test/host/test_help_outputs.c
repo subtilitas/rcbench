@@ -19,6 +19,8 @@
 #include "picker_screen_rig.h"
 
 #include "help_check.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "outputs_screen_int.h"
 #include "port_view.h"

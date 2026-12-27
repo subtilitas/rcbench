@@ -9,6 +9,9 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_port_rig.h"
+#include "link_msg.h"
+#include "link_pages_hitec.h"
+#include "link_pages_prog.h"
 
 /* ===================================================================== cases */
 

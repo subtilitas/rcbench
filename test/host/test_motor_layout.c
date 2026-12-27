@@ -17,7 +17,7 @@
 
 #include "motor_rig.h"
 
-#include "link_pages.h"
+#include "link_pages_bench.h"
 #include "ui_footer.h"
 #include "ui_workbench.h"
 

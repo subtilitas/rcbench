@@ -19,6 +19,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_prog.h"
 #include "servo_screen_rig.h"
 
 #include "prog_choice.h"

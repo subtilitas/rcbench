@@ -41,7 +41,7 @@
 #include "servo_screen.h"
 #include "servo_spots.h"
 #include "servo_test.h"
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "prog_choice.h"
 #include "settings.h"
 #include "ui_layout.h"

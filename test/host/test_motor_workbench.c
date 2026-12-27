@@ -22,7 +22,8 @@
 
 #include "gfx.h"
 #include "kst_panel.h"
-#include "link_pages.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
 #include "motor_screen.h"
 #include "node_motor.h"
 #include "port_view.h"

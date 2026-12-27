@@ -10,6 +10,8 @@
 #include <stddef.h>
 
 #include "esc_link_rig.h"
+#include "link_page_ids.h"
+#include "link_pages_esc.h"
 
 /* The AM32 sim's page. */
 static uint8_t g_page[ESC_LINK_PAGE_MAX];

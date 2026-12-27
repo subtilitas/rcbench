@@ -13,7 +13,7 @@
 #include <string.h>
 
 #include "greatest.h"
-#include "link_pages.h"
+#include "link_pages_pins.h"
 #include "out_bind.h"
 
 /** @brief What the registers behind a page hold before and after. */

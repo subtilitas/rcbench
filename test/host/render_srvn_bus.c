@@ -20,8 +20,11 @@
 
 #include "hitec_panel.h"
 #include "kst_panel.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
+#include "link_pages_kst.h"
+#include "link_pages_outputs.h"
 #include "link_pages_power.h"
+#include "link_pages_prog.h"
 #include "rio.h"
 #include "settings.h"
 #include "srvn_bus.h"

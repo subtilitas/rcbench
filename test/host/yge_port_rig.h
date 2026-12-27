@@ -19,6 +19,8 @@
 
 #include "greatest.h"
 #include "link_crc.h"
+#include "link_pages_control.h"
+#include "link_pages_yge.h"
 #include "oy_sim.h"
 #include "prog_supply.h"
 #include "safety_gate.h"

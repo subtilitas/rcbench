@@ -8,7 +8,7 @@
 
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_sense_map.h"
 
 void nstall_init(nstall_t *s)
 {

@@ -22,7 +22,7 @@
 #include "greatest.h"
 
 #include "fake_ina.h"
-#include "link_pages.h"
+#include "link_pages_sense.h"
 #include "sense_page.h"
 #include "sense_sched.h"
 #include "sense_svc.h"

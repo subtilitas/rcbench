@@ -21,6 +21,7 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
+#include "link_pages_rx.h"
 
 /** @brief The list's row pitch, px. */
 #define ROW_PITCH 24

@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "esc_wire_int.h"
+#include "link_pages_esc.h"
 
 #include "esc_wire_rig.h"
 

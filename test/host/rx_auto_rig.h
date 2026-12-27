@@ -15,6 +15,7 @@
 
 #include "crsf.h"
 #include "exbus.h"
+#include "link_pages_rx.h"
 #include "rx_auto.h"
 #include "rxu_cfg.h"
 #include "sbus.h"

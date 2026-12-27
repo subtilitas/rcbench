@@ -6,6 +6,7 @@
  */
 #include "node_srv_draw.h"
 
+#include "link_pages_control.h"
 #include "node_srv_bscr.h"
 #include "node_srv_menu.h"
 #include "node_srv_spl.h"

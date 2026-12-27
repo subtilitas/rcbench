@@ -15,7 +15,8 @@
 #include "kst_panel.h"
 
 #include "kst_port.h"
-#include "link_pages.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
 #include "prog5v_box.h"
 #include "prog_node.h"
 #include "supply_screen.h"

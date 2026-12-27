@@ -8,7 +8,7 @@
 
 #include <stddef.h>
 
-#include "link_pages.h"
+#include "link_pages_sense.h"
 
 /**
  * @brief The INA3221 signal: pins 16/17, address 0x40, online with the

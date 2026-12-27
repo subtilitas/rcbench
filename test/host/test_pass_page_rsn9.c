@@ -23,7 +23,7 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_pass.h"
 #include "out_bind.h"
 #include "pass_decode.h"
 #include "pass_page.h"

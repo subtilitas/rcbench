@@ -11,7 +11,7 @@
 
 #include <stddef.h>
 
-#include "link_pages.h"
+#include "link_pages_pins.h"
 
 /**
  * @brief The catalogue page's code for a held pin's kind of holder.  The

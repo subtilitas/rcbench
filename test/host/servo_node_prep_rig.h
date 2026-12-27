@@ -9,6 +9,8 @@
  */
 #pragma once
 
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "node_iomcu_rig.h"
 #include "servo_node_prep.h"
 

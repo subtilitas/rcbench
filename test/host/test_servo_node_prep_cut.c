@@ -11,6 +11,9 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_page_ids.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "servo_node_prep_rig.h"
 
 /** @brief A plan for S@p k on the snapshot as it stands. */

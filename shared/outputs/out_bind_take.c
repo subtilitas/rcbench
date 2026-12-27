@@ -12,7 +12,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 
 /**
  * @brief How many bits of @p v are set.

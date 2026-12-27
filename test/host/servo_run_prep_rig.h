@@ -10,6 +10,9 @@
  */
 #pragma once
 
+#include "link_pages_outputs.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
 #include "outputs_node.h"
 #include "servo_node_prep.h"
 #include "servo_run_node_rig.h"

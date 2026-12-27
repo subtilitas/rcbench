@@ -17,6 +17,7 @@
  */
 #include "outputs_screen_rig.h"
 
+#include "link_version.h"
 #include "nvs_flash.h"
 #include "prog_choice.h"
 #include "settings.h"

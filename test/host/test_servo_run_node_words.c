@@ -11,6 +11,9 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "servo_run_prep_rig.h"
 
 #include "../../shared/ui/servo_run/servo_run_int.h"

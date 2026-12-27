@@ -26,6 +26,9 @@
 #include "prog_page_rig.h"
 #include "ready_judge.h"
 #include "servo_screen.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
+#include "link_version.h"
 
 /** @brief The fill of CONNECT, 3px in at its left edge.  @return the pixel */
 static gfx_color_t connect_px(void)

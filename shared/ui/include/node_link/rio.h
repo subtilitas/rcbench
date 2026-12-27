@@ -47,7 +47,11 @@
 #include <stdint.h>
 
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 #include "link_port.h"
 #include "srv_tun.h"
 

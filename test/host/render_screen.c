@@ -17,7 +17,13 @@
 
 #include <stdio.h>
 
-#include "link_pages.h"
+#include "link_pages_bench.h"
+#include "link_pages_identity.h"
+#include "link_pages_kst.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
+#include "link_pages_rx.h"
+#include "link_version.h"
 #include "rcbench_version.h"
 #include <stdlib.h>
 #include <math.h>

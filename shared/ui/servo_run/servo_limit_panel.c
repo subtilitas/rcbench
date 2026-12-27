@@ -46,6 +46,8 @@
 #include "ui_theme.h"
 #include "ui_value_gate.h"
 #include "ui_widgets.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense_map.h"
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */

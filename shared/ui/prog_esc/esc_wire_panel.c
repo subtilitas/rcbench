@@ -15,7 +15,9 @@
 #include <string.h>
 
 #include "esc_wire_int.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "motor_screen.h"
 #include "outputs.h"
 #include "outputs_pages.h"

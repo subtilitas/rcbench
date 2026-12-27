@@ -25,6 +25,9 @@
 #include "servo_node_runs_rig.h"
 #include "node_ble_far.h"
 #include "node_iomcu_rig.h"
+#include "link_page_ids.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
 
 #include "card_state.h"
 #include "kst_port.h"

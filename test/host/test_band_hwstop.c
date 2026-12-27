@@ -34,6 +34,8 @@
 
 #include "heartbeat.h"
 #include "link_dev.h"
+#include "link_pages_control.h"
+#include "link_pages_status.h"
 #include "safety_gate.h"
 #include "status_poll.h"
 #include "stop_latch.h"

@@ -18,6 +18,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_prog.h"
 #include "outputs_screen_rig.h"
 
 /* A 4.28 IOmcu's ports, as test_outputs_screen_port.c poses them: port 1

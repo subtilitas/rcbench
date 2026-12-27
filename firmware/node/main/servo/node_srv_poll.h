@@ -59,6 +59,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "link_pages_status.h"
 #include "link_uart.h"
 #include "node_srv.h"
 

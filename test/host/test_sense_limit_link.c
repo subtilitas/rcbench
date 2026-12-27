@@ -19,6 +19,7 @@
 
 #include "link_window.h"
 #include "link_msg.h"
+#include "link_pages_sense_map.h"
 #include "sense_limit.h"
 #include "sense_limit_link.h"
 #include "sense_page.h"

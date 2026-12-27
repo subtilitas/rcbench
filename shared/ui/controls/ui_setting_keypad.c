@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 #include "outputs.h"
 #include "ui_screen.h"
 #include "ui_text.h"

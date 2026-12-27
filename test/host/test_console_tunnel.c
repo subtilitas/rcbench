@@ -16,7 +16,9 @@
 #include "link_can.h"
 #include "link_dev.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_console.h"
 
 static page_console_t g_console;
 static console_tunnel_t g_tunnel;

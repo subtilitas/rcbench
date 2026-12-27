@@ -1475,6 +1475,20 @@ that a page refuses is one NACK per refused value, written once
 until the value changes, and a pin a page refuses as held elsewhere is one
 per 5s offer.
 
+### The headers of the pages
+
+The registers of each page, or group of pages that belong together, stand in a
+header of their own, `shared/link/include/link_pages_*.h`, with the first minors
+of the page. `link_page_ids.h` holds the page numbers, `link_version.h` the
+protocol's version, and `link_msg.h` the reasons a NACK (negative acknowledge)
+carries. A C file includes the header of every page it names, itself or through
+its own header (`x.h` of `x.c`), and no other. So a new register rebuilds the
+users of its page, and the minor it raises rebuilds the files that compare
+versions. No header includes every page.
+`tools/check_link_pages.py --check` holds the includes and at most 200 code
+lines a header; `--write` corrects the include lines, those of a branch that
+includes `link_pages.h` as well.
+
 ### Page map
 
 | Page | Name | Access | Registers |
@@ -1870,7 +1884,7 @@ The longest payload is 5,328 bytes, 86 blocks. Every ring and shape
 must lie inside the outline, and the length must equal the combined size of
 the header, pads and shapes. Otherwise, the panel rejects the entire drawing
 and uses SHAPE (0x25) instead. The layout is `LINK_DRAW_*` in
-`shared/link/include/link_pages.h`; `link_drawing_parse()` in
+`shared/link/include/link_pages_artwork.h`; `link_drawing_parse()` in
 `shared/link/link_drawing.c` is the panel's check.
 
 The panel also refuses a drawing that disagrees with the board's other pages:

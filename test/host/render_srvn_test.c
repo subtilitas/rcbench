@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 #include "link_pages_power.h"
 #include "rio.h"
 #include "servo_node_drive.h"

@@ -12,6 +12,8 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "servo_node_runs_rig.h"
 
 #include "ready_judge.h"

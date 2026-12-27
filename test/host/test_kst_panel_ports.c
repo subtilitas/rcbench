@@ -22,6 +22,8 @@
 #include "prog_registry.h"
 #include "ui_board.h"
 #include "rbmod_told.h"
+#include "link_pages_identity.h"
+#include "link_pages_prog.h"
 
 static const char *status(int i)
 {

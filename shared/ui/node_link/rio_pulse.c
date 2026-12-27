@@ -10,7 +10,9 @@
 #include <string.h>
 
 #include "kst_link.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "port_ref.h"
 #include "rio_prog.h"
 

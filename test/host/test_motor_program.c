@@ -19,7 +19,8 @@
 
 #include "esc_stick_panel.h"
 #include "esc_wire_panel.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
+#include "link_pages_identity.h"
 #include "gfx.h"
 #include "motor_screen.h"
 #include "prog_registry.h"

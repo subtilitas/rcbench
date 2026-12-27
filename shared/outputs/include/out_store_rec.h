@@ -65,7 +65,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_supply.h"
+#include "link_pages_tone.h"
 
 #ifdef __cplusplus
 extern "C" {

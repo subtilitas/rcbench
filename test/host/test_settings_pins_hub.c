@@ -3,6 +3,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_sense.h"
 #include "settings_rig.h"
 
 /* ------------------------------------------------ the sensor bus's pins */

@@ -13,7 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "outputs_node.h"
 #include "pin_take.h"
 #include "rx_pass_map.h"

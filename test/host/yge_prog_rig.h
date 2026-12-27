@@ -9,6 +9,7 @@
  */
 #pragma once
 
+#include "link_pages_yge.h"
 #include "yge_link_rig.h"
 #include "yge_prog.h"
 

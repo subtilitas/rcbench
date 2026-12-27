@@ -12,6 +12,8 @@
 #include <string.h>
 
 #include "link_crc.h"
+#include "link_msg.h"
+#include "link_pages_prog.h"
 #include "openyge_guard.h"
 #include "openyge_map.h"
 

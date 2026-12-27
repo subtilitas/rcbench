@@ -26,6 +26,8 @@
 
 #include "picker_screen_rig.h"
 
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 #include "outputs_screen.h"
 #include "text_mask.h"
 #include "ui_pinlist.h"

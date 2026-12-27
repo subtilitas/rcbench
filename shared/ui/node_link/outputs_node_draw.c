@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_pages_outputs.h"
 #include "outputs_grid_layout.h"
 #include "settings.h"
 #include "srvn_model.h"

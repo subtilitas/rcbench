@@ -9,6 +9,8 @@
 
 #include <string.h>
 
+#include "link_page_ids.h"
+
 _Static_assert(sizeof(((rcnode_tun_frame_t *)0)->data)
                    == sizeof(((link_can_frame_t *)0)->data),
                "a tunnel frame carries a CAN frame's payload");

@@ -42,6 +42,7 @@
 #include <string.h>
 
 #include "greatest.h"
+#include "link_pages_status.h"
 
 #include "ui_text.h"
 

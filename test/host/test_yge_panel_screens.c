@@ -11,6 +11,8 @@
 #include "esc_wire_node.h"
 #include "yge_panel_rig.h"
 
+#include "link_pages_status.h"
+#include "link_pages_yge.h"
 #include "openyge_file.h"
 #include "openyge_session.h"
 #include "ui_theme.h"

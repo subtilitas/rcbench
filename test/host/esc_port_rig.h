@@ -15,6 +15,8 @@
 #include "ew_sim.h"
 #include "greatest.h"
 #include "link_crc.h"
+#include "link_pages_control.h"
+#include "link_pages_esc.h"
 #include "prog_supply.h"
 #include "safety_gate.h"
 

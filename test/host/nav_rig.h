@@ -31,7 +31,6 @@
 
 #include "gfx.h"
 #include "kst_panel.h"
-#include "link_pages.h"
 #include "motor_screen.h"
 #include "motor_spots.h"
 #include "out_bind.h"

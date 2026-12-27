@@ -25,6 +25,8 @@
 #include "ui_footer.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

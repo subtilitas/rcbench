@@ -20,7 +20,7 @@
 #include "greatest.h"
 #include "guard_canvas.h"
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 #include "outputs_spots.h"
 #include "outputs_pages.h"
 #include "outputs_screen.h"

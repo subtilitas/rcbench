@@ -64,7 +64,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "outputs.h"
 
 #ifdef __cplusplus

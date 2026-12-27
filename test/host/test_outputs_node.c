@@ -51,6 +51,10 @@
 #include "ui_cats.h"
 #include "srvn_screen.h"
 #include "wireless_srv.h"
+#include "link_pages_bind.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 
 #define NODE ((uint16_t)OUTBIND_BOARD_RSN9)
 

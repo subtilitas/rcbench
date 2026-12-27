@@ -20,6 +20,7 @@
 #include "greatest.h"
 
 #include "link_msg.h"
+#include "link_pages_sbus.h"
 #include "sbus.h"
 #include "sbus_page.h"
 

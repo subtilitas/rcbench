@@ -19,7 +19,8 @@
 
 #include "link_can.h"
 #include "link_crc.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
 #include "link_uart.h"
 
 /** @brief What a byte stream gave: the frames handed out and the counter. */

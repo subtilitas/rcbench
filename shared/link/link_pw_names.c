@@ -9,7 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_power.h"
 
 /** @brief REASON's names, by value. */
 static const char *const k_names[LINK_PW_REASON_COUNT] = {

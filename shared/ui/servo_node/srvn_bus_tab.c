@@ -31,6 +31,7 @@
 #include "hitec_reg.h"
 #include "kst_panel.h"
 #include "kst_reg.h"
+#include "link_pages_prog.h"
 #include "motor_screen.h"
 #include "out_bind.h"
 #include "port_ref.h"

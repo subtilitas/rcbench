@@ -20,7 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_board.h"
 #include "plane_card_rig.h"
 #include "plane_file.h"
 #include "plane_screen.h"

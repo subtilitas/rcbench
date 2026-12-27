@@ -59,6 +59,7 @@
 #include "node_srv_spl.h"
 #include "node_srv_touch.h"
 #include "node_srv_view.h"
+#include "link_pages_power.h"
 
 /** @brief The task's period, ms, and its stack and priority. @{ */
 #define SDISP_TICK_MS  20u   /**< the period */

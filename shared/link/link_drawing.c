@@ -9,6 +9,8 @@
 
 #include "link_drawing.h"
 #include "base_bytes.h"
+#include "link_pages_artwork.h"
+#include "link_pages_pins.h"
 
 #include <stddef.h>
 #include <string.h>

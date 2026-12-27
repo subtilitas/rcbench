@@ -128,7 +128,7 @@
 #include <stdint.h>
 
 #include "hitec_wire.h"
-#include "link_pages.h"
+#include "link_pages_hitec.h"
 #include "outputs.h"
 #include "supply_page.h"
 #include "wire_set.h"

@@ -26,7 +26,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_bench.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "node_srv_ask.h"
 #include "node_srv_policy.h"
 #include "rcnode.h"

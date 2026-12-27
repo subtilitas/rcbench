@@ -52,6 +52,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_bench.h"
 #include "motor_rig.h"
 #include "ui_widgets.h"
 

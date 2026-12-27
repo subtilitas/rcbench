@@ -13,6 +13,9 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_panel_rig.h"
+#include "link_pages_hitec.h"
+#include "link_pages_supply.h"
+#include "link_version.h"
 #include "supply_cycle_rig.h"
 
 /* The port's request on the page; an ON gives the servo its boot. */

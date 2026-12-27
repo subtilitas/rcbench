@@ -14,6 +14,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_prog_rig.h"
+#include "link_pages_hitec.h"
 
 /* A D485HW connected, and READ ALL @p regs registers in. */
 static void reading(unsigned regs)

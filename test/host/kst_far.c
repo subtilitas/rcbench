@@ -7,6 +7,8 @@
 #include "kst_far.h"
 
 #include "kst_rig.h"
+#include "link_pages_kst.h"
+#include "link_version.h"
 
 void kst_far_fresh(void)
 {

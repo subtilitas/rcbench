@@ -30,7 +30,10 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "outputs.h"
 #include "pass_page.h"

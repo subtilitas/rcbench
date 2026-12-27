@@ -25,6 +25,7 @@
 #include "servo_angle_pick.h"
 #include "ui_footer.h"
 #include "ui_setlist.h"
+#include "link_pages_identity.h"
 
 /** @brief Tile @p i's middle, in panel coordinates. */
 static void tap_tile(int i)

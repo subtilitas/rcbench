@@ -38,6 +38,7 @@
 
 #include "la_sr_cap.h"
 #include "la_xfer.h"
+#include "link_pages_la.h"
 
 #ifdef __cplusplus
 extern "C" {

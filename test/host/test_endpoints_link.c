@@ -21,7 +21,7 @@
 #include "arming.h"
 #include "endpoints_link.h"
 #include "heartbeat.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 #include "motor_screen.h"
 #include "ui_text.h"
 

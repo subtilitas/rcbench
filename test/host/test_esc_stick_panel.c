@@ -29,6 +29,7 @@
 #include "node_motor.h"
 #include "run_span.h"
 #include "ui_widgets.h"
+#include "link_pages_kst.h"
 
 /* The list puts what can run first; a row that cannot run says why and goes
  * no further. */

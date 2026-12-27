@@ -11,7 +11,10 @@
 
 #include "base_bytes.h"
 #include "link_crc.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
 #include "port_ref.h"

@@ -19,7 +19,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 #include "settings.h"
 #include "settings_screen.h"
 #include "ui_help.h"

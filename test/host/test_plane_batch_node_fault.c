@@ -11,6 +11,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "link_pages_outputs.h"
 #include "plane_batch_node_rig.h"
 
 /** @brief What goes wrong. */

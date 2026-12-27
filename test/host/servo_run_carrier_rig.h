@@ -9,6 +9,7 @@
  */
 #pragma once
 
+#include "link_pages_kst.h"
 #include "prog5v_page_rig.h"
 #include "servo_run_rig.h"
 

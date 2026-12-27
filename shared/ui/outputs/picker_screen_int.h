@@ -20,6 +20,8 @@
 
 #include "gfx.h"
 #include "link_drawing.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "out_bind_take.h"
 #include "outputs_screen.h"

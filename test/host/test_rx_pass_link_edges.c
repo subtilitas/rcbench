@@ -34,6 +34,10 @@
 
 #include "link_window.h"
 #include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_rx.h"
 #include "rx_pass_link.h"
 
 /** @brief The scripted page: what a read returns and what a write answers. */

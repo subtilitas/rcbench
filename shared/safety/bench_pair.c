@@ -10,7 +10,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_control.h"
 #include "link_pages_power.h"
 
 _Static_assert(PAIR_PW_STATE_RUN == LINK_PW_STATE_RUN,

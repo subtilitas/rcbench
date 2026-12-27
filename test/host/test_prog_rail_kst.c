@@ -39,6 +39,10 @@
 #include "kst_port.h"
 #include "kst_reg.h"
 #include "kst_sim.h"
+#include "link_crc.h"
+#include "link_pages_kst.h"
+#include "link_pages_power.h"
+#include "link_pages_supply.h"
 #include "prog_rail_rig.h"
 
 #define CH    0u        /* the programming port */

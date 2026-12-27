@@ -15,6 +15,8 @@
 #include "rx_link_rig.h"
 
 #include "crsf.h"
+#include "link_pages_identity.h"
+#include "link_version.h"
 #include "sumd.h"
 
 /* What the receiver sends. */

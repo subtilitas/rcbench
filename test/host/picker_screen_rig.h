@@ -21,7 +21,6 @@
 #include "guard_canvas.h"
 
 #include "drawing_fixture.h"
-#include "link_pages.h"
 #include "outputs_screen.h"
 #include "picker_screen.h"
 #include "settings.h"

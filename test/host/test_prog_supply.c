@@ -22,7 +22,7 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_supply.h"
 #include "prog_supply.h"
 
 #define PIN 21u

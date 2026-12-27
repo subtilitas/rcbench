@@ -57,6 +57,7 @@
 #include "hitec_rx_link.h"
 #include "kst_link.h"
 #include "kst_prog.h"
+#include "link_pages_prog.h"
 #include "rio.h"
 
 #ifdef __cplusplus

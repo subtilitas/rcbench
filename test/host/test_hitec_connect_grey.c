@@ -22,6 +22,9 @@
 #include "hitec_panel_rig.h"
 
 #include "band_rig.h"
+#include "link_pages_hitec.h"
+#include "link_pages_prog.h"
+#include "link_version.h"
 #include "prog_page_rig.h"
 #include "ready_judge.h"
 #include "servo_screen.h"

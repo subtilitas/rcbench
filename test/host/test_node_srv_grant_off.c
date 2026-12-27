@@ -9,6 +9,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_control.h"
 #include "node_srv_grant_rig.h"
 
 /** @brief The nsg_step() of @p t.  @return Whether S3's ON is refused. */

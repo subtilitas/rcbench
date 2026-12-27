@@ -12,6 +12,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_sense.h"
 #include "sense_link_fix.h"
 
 #include <stdio.h>

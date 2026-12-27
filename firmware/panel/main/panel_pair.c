@@ -21,7 +21,6 @@
 
 #include "arming.h"
 #include "bench_pair.h"
-#include "link_pages.h"
 #include "outputs.h"
 #include "panel.h"
 #include "panel_band.h"

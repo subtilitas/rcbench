@@ -16,6 +16,8 @@
  * waiting to be swapped.
  */
 #include "link_can.h"
+#include "link_page_ids.h"
+#include "link_pages_update.h"
 
 #include <string.h>
 

@@ -11,6 +11,8 @@
 #include "esc_link.h"
 #include "link_window.h"
 #include "esc_port_rig.h"
+#include "link_page_ids.h"
+#include "link_pages_esc.h"
 
 static esc_link_t g_l;
 static int g_drop;          /* exchanges not answered from now on */

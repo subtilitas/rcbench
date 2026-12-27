@@ -11,7 +11,6 @@
 
 #include "analyser_screen.h"
 
-#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -22,6 +21,7 @@
 #include "analyser_raw_int.h"
 #include "analyser_supply_int.h"
 #include "analyser_why_int.h"
+#include "link_pages_prog.h"
 #include "port_name.h"
 #include "port_view.h"
 #include "prog_choice.h"

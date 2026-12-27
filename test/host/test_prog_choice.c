@@ -36,6 +36,8 @@
 #include "prog_link.h"
 #include "ui_board.h"
 #include "rbmod_told.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense_map.h"
 
 #define RBMOD ((uint16_t)OUTBIND_BOARD_RBMOD)
 

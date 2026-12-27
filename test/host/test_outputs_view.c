@@ -39,6 +39,8 @@
 #include "ui_board.h"
 #include "ui_cats.h"
 #include "hold_flash.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 
 static int s_asks;
 static uint8_t s_ask_port;

@@ -35,6 +35,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_control.h"
 #include "snl_rig.h"
 
 TEST_CASE(a_node_run_asks_surface_roles_and_sends_no_cmd_before_armed)

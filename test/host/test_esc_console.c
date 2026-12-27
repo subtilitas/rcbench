@@ -10,6 +10,7 @@
 
 #include "esc_console.h"
 #include "esc_port_rig.h"
+#include "link_pages_esc.h"
 
 static char g_said[256];
 static uint8_t g_nack;

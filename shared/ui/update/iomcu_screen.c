@@ -25,7 +25,7 @@
 #include <string.h>
 
 #include "board_ask.h"
-#include "link_pages.h"
+#include "link_pages_la.h"
 #include "settings_screen.h"
 #include "touch_types.h"
 #include "ui_layout.h"

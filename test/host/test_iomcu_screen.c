@@ -12,7 +12,8 @@
 
 #include "board_ask.h"
 #include "iomcu_screen.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
+#include "link_pages_la.h"
 #include "settings_screen.h"
 #include "ui_band.h"
 #include "ui_text.h"

@@ -6,6 +6,8 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_supply.h"
+#include "link_pages_yge.h"
 #include "yge_port_rig.h"
 
 /* To each state of a session. */

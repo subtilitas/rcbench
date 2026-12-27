@@ -36,6 +36,7 @@
 #include "hal/usb_serial_jtag_ll.h"
 
 #include "console_relay.h"
+#include "link_pages_console.h"
 #include "panel_ble.h"
 #include "panel_la.h"
 #include "panel_link.h"

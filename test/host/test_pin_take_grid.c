@@ -24,6 +24,7 @@
 #include "outputs_screen_rig.h"
 
 #include "copy_pick.h"
+#include "link_pages_prog.h"
 #include "pin_take.h"
 #include "port_view.h"
 #include "ui_board.h"

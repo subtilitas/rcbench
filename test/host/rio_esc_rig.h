@@ -31,6 +31,11 @@
 
 #include "link_can.h"
 #include "link_dev.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_version.h"
 #include "out_bind.h"
 #include "port_ref.h"
 #include "rio.h"

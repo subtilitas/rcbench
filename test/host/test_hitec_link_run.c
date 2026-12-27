@@ -14,6 +14,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_link_rig.h"
+#include "link_pages_hitec.h"
+#include "link_pages_supply.h"
 
 /* What a case does when the session hands out its step number n. */
 typedef enum {

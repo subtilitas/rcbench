@@ -30,6 +30,8 @@
 #include "la_sr_rd.h"
 #include "la_xfer.h"
 #include "link_crc.h"
+#include "link_page_ids.h"
+#include "link_pages_la.h"
 
 /** @brief A fixed time for the files: 2026-12-08 00:00:00 UTC. */
 #define MTIME 1796688000

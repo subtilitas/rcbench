@@ -10,7 +10,9 @@
 #include <math.h>
 #include <stdio.h>
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
 #include "outputs_screen.h"
 #include "sense_limit_link.h"
 #include "settings_screen.h"

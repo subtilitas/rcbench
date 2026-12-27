@@ -7,7 +7,8 @@
  */
 #include "rsn9_power.h"
 
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_power.h"
 
 _Static_assert(RSN9_POWER_EXTRA == LINK_PW_COUNT_RSN9 - LINK_PW_RAIL_MV,
                "board 4's registers run from RAIL_MV to CHECK");

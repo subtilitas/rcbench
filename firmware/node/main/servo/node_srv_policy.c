@@ -9,7 +9,8 @@
 #include <string.h>
 
 #include "heartbeat.h"
-#include "link_pages.h"
+#include "link_pages_control.h"
+#include "link_pages_status.h"
 #include "mstime.h"
 
 /**

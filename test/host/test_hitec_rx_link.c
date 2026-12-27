@@ -9,7 +9,9 @@
 #include "greatest.h"
 
 #include "hitec_rx_link.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_hitec.h"
+#include "link_version.h"
 
 static hitec_rx_link_t L;
 

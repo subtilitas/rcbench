@@ -25,7 +25,7 @@
 #include "fw_carrier.h"
 #include "fw_install.h"
 #include "ina3221.h"
-#include "link_pages.h"
+#include "link_pages_sense.h"
 #include "link_update_host.h"
 #include "out_bind.h"
 #include "upd_single.h"

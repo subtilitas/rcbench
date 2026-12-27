@@ -11,7 +11,10 @@
 #include "greatest.h"
 
 #include "link_can.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_bench.h"
+#include "link_pages_status.h"
 
 static link_msg_t msg(uint8_t op, uint8_t page, uint8_t offset, uint8_t count)
 {

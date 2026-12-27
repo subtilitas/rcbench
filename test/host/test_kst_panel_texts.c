@@ -17,6 +17,8 @@
  */
 
 #include "kst_panel_screen_rig.h"
+#include "link_pages_kst.h"
+#include "link_pages_status.h"
 
 /* ---------------------------------------------------------------- the texts */
 

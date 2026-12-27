@@ -24,6 +24,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_sense.h"
 #include "log_csv.h"
 #include "servo_test_win_rig.h"
 

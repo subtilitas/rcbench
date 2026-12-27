@@ -11,6 +11,7 @@
 
 #include "greatest.h"
 
+#include "link_pages_sense_map.h"
 #include "log_cols.h"
 #include "log_csv.h"
 #include "log_fields.h"

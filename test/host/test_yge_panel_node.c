@@ -10,6 +10,7 @@
 #include "yge_panel_rig.h"
 
 #include "esc_wire_node.h"
+#include "link_pages_yge.h"
 #include "rio_esc.h"
 #include "supply_screen.h"
 #include "ui_board.h"

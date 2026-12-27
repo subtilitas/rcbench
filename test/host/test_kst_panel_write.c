@@ -37,6 +37,7 @@
 #include "kst_panel_screen_rig.h"
 #include "hold_flash.h"
 #include "splash_screen.h"
+#include "link_pages_kst.h"
 
 /* ------------------------------------------------------------ the write */
 

@@ -8,7 +8,7 @@
 
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_power.h"
 #include "mstime.h"
 
 void nsg_init(nsg_t *g)

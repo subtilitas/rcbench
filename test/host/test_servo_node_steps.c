@@ -36,7 +36,6 @@
 
 #include "greatest.h"
 
-#include "link_pages_power.h"
 #include "out_bind.h"
 #include "servo_node_run.h"
 #include "srvn_push.h"

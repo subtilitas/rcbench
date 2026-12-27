@@ -33,8 +33,8 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
-#include "link_pages_esc.h"
+#include "link_pages_pass.h"
+#include "link_pages_prog.h"
 #include "pass_decode.h"
 #include "pass_page.h"
 #include "prog_port.h"

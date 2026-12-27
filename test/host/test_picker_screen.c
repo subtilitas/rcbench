@@ -40,6 +40,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_artwork.h"
+#include "link_pages_pins.h"
 #include "picker_screen_rig.h"
 
 /* The button belonging to a pad is on the pad's own side, straight out from

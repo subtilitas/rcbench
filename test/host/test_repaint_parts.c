@@ -29,7 +29,7 @@
 #include "settings_screen.h"
 #include "touch_types.h"
 #include "wireless_pane.h"
-#include "link_pages.h"
+#include "link_pages_kst.h"
 #include "supply.h"
 #include "supply_screen.h"
 #include "ui_layout.h"

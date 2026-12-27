@@ -9,7 +9,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
 #include "node_srv_menu.h"
 
 /** @brief The screen's colours. @{ */

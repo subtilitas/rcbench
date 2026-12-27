@@ -27,7 +27,8 @@
 #include <string.h>
 
 #include "kst_panel.h"
-#include "link_pages.h"
+#include "link_pages_prog.h"
+#include "link_pages_status.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"
 #include "prog_registry.h"

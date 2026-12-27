@@ -14,6 +14,8 @@
 #include "yge_link.h"
 #include "link_window.h"
 #include "yge_port_rig.h"
+#include "link_page_ids.h"
+#include "link_pages_yge.h"
 
 static yge_link_t g_l;
 static int g_drop;          /* exchanges not answered from now on */

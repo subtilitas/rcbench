@@ -22,6 +22,8 @@
 #include "ui_board.h"
 #include "ui_screen.h"
 #include "ui_theme.h"
+#include "link_pages_rx.h"
+#include "link_pages_status.h"
 
 #include "rbmod_told.h"
 

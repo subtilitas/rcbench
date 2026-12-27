@@ -88,6 +88,8 @@
 #include "kst_link.h"
 #include "kst_plan.h"
 #include "kst_reg.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
 
 #ifdef __cplusplus
 extern "C" {

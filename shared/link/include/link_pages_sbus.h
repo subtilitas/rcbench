@@ -3,11 +3,10 @@
  * @brief The SBUS_CTL page (0x4A, since 4.52): the two digital channels of
  *        the S.BUS frame and the frame counts of the S.BUS output.
  *
- * Included by link_pages.h.  An OUTPUTS slot with LINK_DRIVER_SBUS binds the
- * output; this page holds what the frame carries besides the channels and
- * says how many frames went out.  An IOmcu that serves it reports
- * LINK_CAP_SBUS_OUT.  The rules in code are shared/outputs/sbus_page.h;
- * docs/Link.md describes the page.
+ * An OUTPUTS slot with LINK_DRIVER_SBUS binds the output; this page holds
+ * what the frame carries besides the channels and says how many frames went
+ * out.  An IOmcu that serves it reports LINK_CAP_SBUS_OUT.  The rules in code
+ * are shared/outputs/sbus_page.h; docs/Link.md describes the page.
  *
  * SBUS_CTL, read: FLAGS, FRAMES, NOT_SENT, SERVO.  FRAMES and NOT_SENT count
  * modulo 65536 from the bind of the S.BUS slot and read 0 while none is

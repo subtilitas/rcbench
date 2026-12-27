@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_pages_rx.h"
 #include "rx_pass_map.h"
 #include "ui_layout.h"
 #include "ui_text.h"

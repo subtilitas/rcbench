@@ -8,7 +8,8 @@
 
 #include <stddef.h>
 
-#include "link_pages.h"
+#include "link_pages_control.h"
+#include "link_pages_status.h"
 
 /* The sums the header's comment states, and the period at least twice the
  * longest time between two feeds. */

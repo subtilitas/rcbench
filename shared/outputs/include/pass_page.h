@@ -50,7 +50,7 @@
 #include "esc_port.h"
 #include "hitec_port.h"
 #include "kst_port.h"
-#include "link_pages.h"
+#include "link_pages_pass.h"
 #include "outputs.h"
 #include "prog_port.h"
 #include "pass_decode.h"

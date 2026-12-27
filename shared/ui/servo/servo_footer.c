@@ -28,7 +28,7 @@
 
 #include <stdio.h>
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
 #include "port_name.h"

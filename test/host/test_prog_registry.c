@@ -13,7 +13,7 @@
 #include "esc_stick_panel.h"
 #include "hitec_panel.h"
 #include "kst_panel.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "esc_wire_panel.h"
 #include "prog_registry.h"
 #include "settings.h"

@@ -30,6 +30,8 @@
 #include "kst_panel_rig.h"
 
 #include "kst_file.h"
+#include "link_pages_kst.h"
+#include "link_version.h"
 #include "servo_spots.h"
 #include "splash_screen.h"
 

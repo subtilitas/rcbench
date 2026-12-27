@@ -19,7 +19,6 @@
 #include <stdlib.h>
 
 #include "iomcu_pins.h"
-#include "link_pages.h"
 #include "out_bind.h"
 #include "outputs.h"
 #include "sense_link.h"

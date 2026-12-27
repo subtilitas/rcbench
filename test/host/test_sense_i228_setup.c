@@ -18,6 +18,8 @@
 #include <stdio.h>
 
 #include "ina228.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
 #include "sense_map.h"
 #include "sensors_rows.h"
 #include "settings.h"

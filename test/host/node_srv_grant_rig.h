@@ -11,7 +11,7 @@
 
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_control.h"
 #include "node_srv_ask.h"
 #include "node_srv_grant.h"
 #include "node_srv_policy.h"

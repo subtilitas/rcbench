@@ -16,7 +16,8 @@
 #include <string.h>
 
 #include "greatest.h"
-#include "link_pages.h"
+#include "link_pages_prog.h"
+#include "link_version.h"
 #include "outputs.h"
 #include "port_mail.h"
 #include "port_view.h"

@@ -10,6 +10,8 @@
  */
 #pragma once
 
+#include "link_pages_kst.h"
+#include "link_version.h"
 #include "plane_batch_run_rig.h"
 
 /* ------------------------------------------------------------- the faults */

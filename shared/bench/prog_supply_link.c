@@ -10,6 +10,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_pages_supply.h"
+
 void prog_supply_link_init(prog_supply_link_t *l, bool page)
 {
     if (l == NULL) {

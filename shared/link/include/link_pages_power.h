@@ -4,9 +4,9 @@
  *        switch and the 9 port switches of the servo node's IOmcu
  *        (board 3).
  *
- * Included by link_pages.h.  The rules in code are shared/outputs/
- * power_page.h; docs/Link.md describes the page.  Only board 3 serves it:
- * an IOmcu of board 1 or 2 refuses it with LINK_NACK_BAD_PAGE.
+ * The rules in code are shared/outputs/power_page.h; docs/Link.md describes
+ * the page.  Only board 3 serves it: an IOmcu of board 1 or 2 refuses it with
+ * LINK_NACK_BAD_PAGE.
  *
  *   RAIL       0 or 1: the master rail switch as asked.  Written by the
  *              panel.  1 wants a live heartbeat (LINK_NACK_NOT_ARMED), the
@@ -102,6 +102,8 @@
  */
 #ifndef LINK_PAGES_POWER_H
 #define LINK_PAGES_POWER_H
+
+#include <stdint.h>
 
 /** @brief Registers of the POWER page. */
 enum {

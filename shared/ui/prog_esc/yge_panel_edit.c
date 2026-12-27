@@ -14,7 +14,7 @@
 #include <string.h>
 
 #include "esc_wire_node.h"
-#include "link_pages.h"
+#include "link_pages_yge.h"
 #include "openyge_session.h"
 #include "port_name.h"
 #include "port_view.h"

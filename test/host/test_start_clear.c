@@ -14,6 +14,12 @@
  */
 #include "rx_link_rig.h"
 
+#include "link_page_ids.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
+#include "link_pages_status.h"
+#include "link_version.h"
 #include "outputs.h"
 #include "rx_pass.h"
 #include "rx_pass_link.h"

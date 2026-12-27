@@ -48,7 +48,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_sense_map.h"
 
 #ifdef __cplusplus
 extern "C" {

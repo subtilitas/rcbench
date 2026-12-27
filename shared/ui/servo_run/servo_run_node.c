@@ -11,7 +11,8 @@
 
 #include "ui_text.h"   /* before the theme, which has a UI_TEXT too */
 
-#include "link_pages.h"
+#include "link_pages_control.h"
+#include "link_pages_outputs.h"
 #include "outputs_node.h"
 #include "port_ref.h"
 #include "prog_node.h"

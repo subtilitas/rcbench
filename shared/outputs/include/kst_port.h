@@ -193,7 +193,7 @@
 #include <stdint.h>
 
 #include "kst_session.h"
-#include "link_pages.h"
+#include "link_pages_kst.h"
 #include "outputs.h"
 #include "supply_page.h"
 #include "wire_set.h"

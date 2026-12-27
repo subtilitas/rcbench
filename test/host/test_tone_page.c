@@ -23,7 +23,8 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_tone.h"
 #include "outputs.h"
 #include "tone_page.h"
 

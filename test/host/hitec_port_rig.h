@@ -11,6 +11,8 @@
 #pragma once
 
 #include "hitec_sim.h"
+#include "link_crc.h"
+#include "link_pages_hitec.h"
 
 /* --------------------------------------------------------------- the page */
 

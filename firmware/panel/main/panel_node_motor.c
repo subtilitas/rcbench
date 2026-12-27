@@ -20,7 +20,12 @@
 #include "arming.h"
 #include "bench_state.h"
 #include "esc_stick_panel.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_bench.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_status.h"
 #include "motor_screen.h"
 #include "node_motor.h"
 #include "outputs_node.h"
@@ -33,6 +38,7 @@
 #include "panel_rio.h"
 #include "settings.h"
 #include "ui_text.h"
+#include "link_msg.h"
 
 /** @brief The console lines' tag. */
 static const char *TAG = "nmot";

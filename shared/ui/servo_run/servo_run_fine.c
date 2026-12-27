@@ -14,6 +14,7 @@
 
 #include "kst_panel.h"
 #include "kst_prog.h"
+#include "link_pages_prog.h"
 #include "port_name.h"
 #include "port_ref.h"
 #include "prog_choice.h"

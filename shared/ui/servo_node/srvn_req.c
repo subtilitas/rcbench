@@ -9,6 +9,8 @@
 
 #include <stddef.h>
 
+#include "link_pages_control.h"
+
 bool srvn_req_is_off(const srvn_req_t *r)
 {
     if (r == NULL) {

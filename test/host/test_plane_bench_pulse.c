@@ -19,6 +19,8 @@
 #include "servo_node_target.h"
 #include "../../shared/ui/servo_run/servo_ready_int.h"
 #include "rbmod_told.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense_map.h"
 
 /** @brief J2-4, which shares PWM slice 0 with J1-1. */
 #define PWM04_PIN 1u

@@ -47,7 +47,7 @@
 
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_servo.h"
 #include "outputs.h"
 #include "servo_sweep.h"
 

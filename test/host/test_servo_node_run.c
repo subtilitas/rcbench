@@ -28,6 +28,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_control.h"
 #include "snl_rig.h"
 
 /** @brief The last SRV_ARM's value the node took; 0 none. */

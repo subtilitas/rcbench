@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_pages_prog.h"
 #include "prog_choice.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"

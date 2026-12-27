@@ -11,6 +11,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "link_version.h"
 #include "servo_run_bench_rig.h"
 
 /** @brief What goes wrong. */

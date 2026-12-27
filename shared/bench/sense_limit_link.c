@@ -9,6 +9,8 @@
 
 #include <string.h>
 
+#include "link_msg.h"
+
 void sense_limit_link_init(sense_limit_link_t *s)
 {
     if (s != NULL) {

@@ -6,6 +6,8 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_prog.h"
+#include "link_pages_yge.h"
 #include "yge_port_rig.h"
 
 TEST_CASE(init_needs_every_hook)

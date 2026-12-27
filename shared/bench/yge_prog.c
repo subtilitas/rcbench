@@ -8,6 +8,7 @@
 
 #include <string.h>
 
+#include "link_pages_yge.h"
 #include "openyge_guard.h"
 #include "openyge_session.h"
 #include "yge_prog_int.h"

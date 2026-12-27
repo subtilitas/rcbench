@@ -12,6 +12,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_power.h"
 #include "node.h"
 #include "node_srv.h"
 #include "node_srv_bind.h"

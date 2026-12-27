@@ -14,7 +14,8 @@
 #include "tick_wrap.h"
 
 #include "can_selftest.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
 #include "supply_page.h"
 
 /* A bus with faults in it.  Frames go in one end and come out the other,

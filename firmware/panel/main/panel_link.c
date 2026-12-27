@@ -24,7 +24,7 @@
 #include "far_stop.h"
 #include "link_bringup.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 #include "link_port.h"
 #include "log_event.h"
 #include "outputs.h"

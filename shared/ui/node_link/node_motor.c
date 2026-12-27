@@ -10,7 +10,11 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_bench.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "outputs.h"
 #include "port_ref.h"
 

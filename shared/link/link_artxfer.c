@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "link_crc.h"
+#include "link_pages_artwork.h"
 
 /**
  * @brief How many blocks a payload of this many bytes takes, rounded up.

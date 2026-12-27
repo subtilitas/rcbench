@@ -27,6 +27,8 @@
 #include "exbus.h"
 #include "sbus.h"
 #include "sumd.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
 
 #define BLOCKS_MAX 8u
 #define REC_MAX 56u

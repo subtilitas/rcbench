@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "link_pages_kst.h"
 #include "servo_run_node_rig.h"
 
 /* STOP RUN on a 100ms grid over the read session: 10s later the pin is

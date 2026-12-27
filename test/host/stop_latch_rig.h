@@ -16,7 +16,9 @@
 
 #include "arming.h"
 #include "heartbeat.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "stop_latch.h"
 
 /** @brief The settle the panel passes. */

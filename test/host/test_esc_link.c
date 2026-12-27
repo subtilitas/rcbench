@@ -13,6 +13,7 @@
 
 #include "esc_link_rig.h"
 #include "esc_prog.h"
+#include "link_pages_esc.h"
 
 TEST_CASE(an_older_iomcu_is_sent_nothing)
 {

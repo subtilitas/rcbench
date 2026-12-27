@@ -13,7 +13,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_supply.h"
 
 bool error_port_defers(bool supply_page, uint16_t far_minor)
 {

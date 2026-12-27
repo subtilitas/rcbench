@@ -18,6 +18,7 @@
 #include "greatest.h"
 
 #include "bench_state.h"
+#include "link_pages_sense.h"
 #include "log_cadence.h"
 
 /* ------------------------------------------------- one call at a time */

@@ -24,6 +24,11 @@
 #include "run_span.h"
 #include "srvn_bus.h"
 #include "wireless_srv.h"
+#include "link_pages_identity.h"
+#include "link_pages_kst.h"
+#include "link_pages_outputs.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
 
 /** @brief Board 4's GPIO of S1 to S9. */
 static const uint8_t k_gpio[RCNODE_SRV_CH] = { 20, 16, 18, 24, 22, 26, 28, 30, 32 };

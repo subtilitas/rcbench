@@ -59,7 +59,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_rx.h"
 #include "rxbus.h"
 #include "rxu_block.h"
 #include "rxu_burst.h"

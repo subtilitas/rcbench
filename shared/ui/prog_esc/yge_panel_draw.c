@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_yge.h"
 #include "prog_registry.h"
 #include "ui_theme.h"
 #include "yge_panel_int.h"

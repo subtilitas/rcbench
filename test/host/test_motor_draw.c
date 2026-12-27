@@ -26,6 +26,7 @@
  */
 
 #include "esc_wire_panel.h"
+#include "link_pages_bench.h"
 #include "motor_rig.h"
 
 TEST_CASE(the_tabs_switch_panes_and_both_render)

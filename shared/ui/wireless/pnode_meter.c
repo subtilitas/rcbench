@@ -9,6 +9,8 @@
 
 #include <string.h>
 
+#include "link_pages_bench.h"
+
 /** @brief The INA228's shunt full scales, nV (datasheet table 7-9). @{ */
 #define FS_NARROW_NV 40960000u   /**< ±40.96mV, ADCRANGE 1 */
 #define FS_WIDE_NV   163840000u  /**< ±163.84mV, ADCRANGE 0 */

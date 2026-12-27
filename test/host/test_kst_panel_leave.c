@@ -25,6 +25,7 @@
 #include "shot_facts_rig.h"
 #include "kst_panel_screen_rig.h"
 #include "band_rig.h"
+#include "link_pages_kst.h"
 
 TEST_CASE(the_current_limit_is_typed_inside_50_to_3000_ma)
 {

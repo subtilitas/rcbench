@@ -9,6 +9,7 @@
 #include "supply_screen.h"
 #include "plane_batch_node_rig.h"
 #include "servo_end_ask.h"
+#include "link_pages_control.h"
 
 /* CENTER ALL over S1 to S9 with one hold and one card, then each servo's own
  * GO, at 30 and at 140ms a way. */

@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "link_pages_kst.h"
 #include "off_press.h"
 #include "servo_run_node_rig.h"
 

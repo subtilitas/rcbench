@@ -14,6 +14,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "kst_prog_fix.h"
+#include "link_pages_kst.h"
 
 #include "kst_panel.h"
 

@@ -12,6 +12,7 @@
 #include "srv_rig.h"
 
 #include "bench_pair.h"
+#include "link_pages_control.h"
 #include "srv_pair.h"
 #include "srvn_req.h"
 

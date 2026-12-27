@@ -10,7 +10,7 @@
  */
 
 #include "board_drawing.h"
-#include "link_pages.h"
+#include "link_pages_pins.h"
 #include "outputs_node.h"
 #include "outputs_screen.h"
 #include "outputs_screen_int.h"

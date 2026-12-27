@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The IOmcu's half of the firmware update: the UPDATE_CTL and
- * UPDATE_DATA pages (link_pages.h) and what they write.
+ * UPDATE_DATA pages (link_pages_update.h) and what they write.
  *
  * Pure C.  The flash, the store's gate, the boot ROM's BUY and the restart
  * are the caller's, handed in as callbacks, and both slots are read through
@@ -18,7 +18,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_update.h"
 #include "base_sha256.h"
 #include "link_update_image.h"
 

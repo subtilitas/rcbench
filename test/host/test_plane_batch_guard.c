@@ -11,6 +11,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_version.h"
 #include "plane_batch_run_rig.h"
 
 /* servo_screen_int.h's, whose short names no rig may meet. */

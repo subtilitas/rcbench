@@ -9,7 +9,8 @@
 
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_control.h"
 #include "node_srv_bind.h"
 #include "node_srv_poll.h"
 

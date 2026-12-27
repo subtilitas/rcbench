@@ -14,6 +14,8 @@
 
 #include "board_fix.h"
 #include "link_msg.h"
+#include "link_pages_power.h"
+#include "link_pages_supply.h"
 
 /**
  * @brief The bit of a port, 0 for none.

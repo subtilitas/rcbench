@@ -26,6 +26,7 @@
 #include "ui_board.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "link_pages_sense_map.h"
 
 #include "servo_bench_rig.h"
 #include "servo_rig.h"

@@ -18,6 +18,7 @@
 
 #include "dial_panel.h"
 #include "dial_rig.h"
+#include "link_pages_bench.h"
 #include "settings.h"
 
 /** @brief One frame of the panel: the Dial's input as knob_apply() takes

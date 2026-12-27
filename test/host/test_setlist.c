@@ -32,7 +32,8 @@
 
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_status.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_keypad.h"

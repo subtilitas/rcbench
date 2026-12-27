@@ -22,7 +22,7 @@
 
 #include "esc_wire_panel.h"
 #include "help_check.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "prog_registry.h"
 #include "ui_help.h"
 

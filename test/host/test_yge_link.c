@@ -16,6 +16,7 @@
 #include <stddef.h>
 
 #include "error_sites.h"
+#include "link_pages_yge.h"
 #include "yge_link_rig.h"
 
 TEST_CASE(an_older_iomcu_is_sent_nothing)

@@ -11,6 +11,13 @@
 #include <string.h>
 
 #include "iomcu_rsn_pio.h"
+#include "link_page_ids.h"
+#include "link_pages_bind.h"
+#include "link_pages_control.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_servo.h"
+#include "link_pages_supply.h"
 #include "out_dshot.h"
 #include "out_ppm.h"
 #include "out_pwm.h"

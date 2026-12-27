@@ -9,7 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_power.h"
 
 _Static_assert(RSN9_KV_POWER_REGS == LINK_PW_COUNT_RSN9,
                "the line reads POWER registers 0 to 12");

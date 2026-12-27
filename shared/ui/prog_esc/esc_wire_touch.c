@@ -9,6 +9,7 @@
 
 #include "esc_abort_int.h"
 #include "esc_wire_int.h"
+#include "link_pages_esc.h"
 #include "port_name.h"
 
 /**

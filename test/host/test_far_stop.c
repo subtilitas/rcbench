@@ -29,7 +29,7 @@
 #include "greatest.h"
 
 #include "far_stop.h"
-#include "link_pages.h"
+#include "link_pages_status.h"
 #include "log_event.h"
 
 /** @brief The outputs-off steps every far-end stop takes, in the order the

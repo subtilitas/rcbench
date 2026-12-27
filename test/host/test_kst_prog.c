@@ -13,6 +13,10 @@
  * SPDX-License-Identifier: MIT
  */
 #include "kst_prog_fix.h"
+#include "link_crc.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
+#include "link_version.h"
 
 /** @brief A record that does not say whose port it is, in the messages'
  *         argument. */

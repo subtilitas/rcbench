@@ -8,7 +8,8 @@
 
 #include <stdio.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "node_srv_policy.h"
 #include "node_srv_poll.h"
 #include "rsn9_pins.h"

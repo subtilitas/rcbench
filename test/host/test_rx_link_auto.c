@@ -10,6 +10,9 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
+#include "link_version.h"
 #include "rx_auto_rig.h"
 
 TEST_CASE(each_bus_is_found_from_its_own_stream_and_none_before_it)

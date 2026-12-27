@@ -15,7 +15,8 @@
 #include "outputs_pages.h"
 #include "out_pwm_map.h"
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_control.h"
+#include "link_pages_outputs.h"
 
 static outputs_t o;
 

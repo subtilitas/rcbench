@@ -117,8 +117,10 @@
  * @brief The link between the panel and the IOmcu: the page map, framing on UART and CAN, the polling host and the answering device.
  *
  * A page is a window of up to `LINK_MAX_REGS` 16-bit registers with one
- * function. `link_pages.h` is the page map; `link_host.h` is the panel's
- * half and `link_dev.h` the IOmcu's. The module also holds the IOmcu's
+ * function. `link_page_ids.h` numbers the pages, `link_pages_*.h` hold their
+ * registers, a header per page or group of pages, and `link_version.h` the
+ * protocol's version; `link_host.h` is the panel's half and `link_dev.h` the
+ * IOmcu's. The module also holds the IOmcu's
  * update pages and the bring-up diagnosis.
  */
 

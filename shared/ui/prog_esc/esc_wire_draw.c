@@ -8,7 +8,7 @@
 #include <string.h>
 
 #include "esc_wire_int.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
 #include "prog_registry.h"
 #include "ui_theme.h"
 

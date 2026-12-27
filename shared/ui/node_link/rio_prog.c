@@ -8,6 +8,10 @@
 
 #include <string.h>
 
+#include "link_page_ids.h"
+#include "link_pages_hitec.h"
+#include "link_pages_identity.h"
+#include "link_pages_kst.h"
 #include "link_port.h"
 #include "out_bind.h"
 #include "port_ref.h"

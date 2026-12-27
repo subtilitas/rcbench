@@ -14,6 +14,8 @@
  */
 #include "node_run_rig.h"
 
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
 #include "servo_end_ask.h"
 #include "servo_rudder_auto.h"
 #include "ui_setlist.h"

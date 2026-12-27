@@ -21,6 +21,7 @@
  */
 
 #include "kst_panel_screen_rig.h"
+#include "link_pages_kst.h"
 
 /** @brief CONNECT and the read, the type left unset. */
 static void read_untyped(void)

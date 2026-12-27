@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "kst_limrun_rig.h"
+#include "link_pages_prog.h"
 #include "servo_limit_state.h"
 
 /* SEARCH+PROG with SERVO PULSES at 1000-2000, REVERSION off and on: PULSE

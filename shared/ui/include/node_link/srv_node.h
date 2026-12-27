@@ -146,7 +146,7 @@
 
 #include "bleuart.h"
 #include "imu_ble.h"
-#include "link_pages.h"
+#include "link_pages_control.h"
 #include "rcnode.h"
 #include "rnode_ctl.h"
 #include "srv_thr.h"

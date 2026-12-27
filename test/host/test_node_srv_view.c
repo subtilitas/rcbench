@@ -18,7 +18,17 @@
 #include "greatest.h"
 
 #include "gfx.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_bench.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "node_srv_bind.h"
 #include "node_srv_draw.h"
 #include "node_srv_poll.h"
@@ -290,8 +300,7 @@ TEST_CASE(a_throttle_shows_its_protocol_throttle_and_speed)
     static const struct { uint8_t drv; uint16_t rate; const char *want; } k_p[] = {
         { LINK_DRIVER_DSHOT, 150u, "D150" },   { LINK_DRIVER_DSHOT, 300u, "D300" },
         { LINK_DRIVER_DSHOT, 600u, "D600" },   { LINK_DRIVER_DSHOT, 1200u, "D1200" },
-        { LINK_DRIVER_DSHOT_BIDIR, 150u, "BD150" },
-        { LINK_DRIVER_DSHOT_BIDIR, 600u, "BD600" },
+        { LINK_DRIVER_DSHOT_BIDIR, 150u, "BD150" }, { LINK_DRIVER_DSHOT_BIDIR, 600u, "BD600" },
         { LINK_DRIVER_DSHOT_BIDIR, 1200u, "BD1200" },
         { LINK_DRIVER_DSHOT_BIDIR, 65535u, "BD65535" },
         { LINK_DRIVER_PPM, 50u, "PPM" },

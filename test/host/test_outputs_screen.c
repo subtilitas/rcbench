@@ -29,6 +29,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_outputs.h"
 #include "outputs_screen_rig.h"
 
 /* Whether @p s ends in @p tail: "GPIO 1" at the end, not inside "GPIO 17". */

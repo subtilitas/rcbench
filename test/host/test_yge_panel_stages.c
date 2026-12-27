@@ -10,6 +10,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "gfx.h"
+#include "link_pages_yge.h"
 #include "yge_panel_rig.h"
 
 /* The bench run until no flow is out. */

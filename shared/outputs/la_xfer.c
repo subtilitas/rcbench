@@ -14,6 +14,7 @@
 #include "base_crc32.h"
 #include "la_page.h"
 #include "link_crc.h"
+#include "link_page_ids.h"
 
 /** @brief The reason of a fetch that ran out of tries; la_fetch_resume()
  *         carries on after it. */

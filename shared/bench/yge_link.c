@@ -9,6 +9,9 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_crc.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
 #include "openyge_guard.h"
 
 /* The exchange in flight. */

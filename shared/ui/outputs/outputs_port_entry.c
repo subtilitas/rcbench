@@ -41,7 +41,7 @@
 #include "port_ref.h"
 #include "prog_registry.h"
 #include "hitec_panel.h"
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "port_view.h"
 #include "prog_choice.h"
 #include "servo_screen.h"

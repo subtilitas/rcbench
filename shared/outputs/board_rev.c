@@ -9,6 +9,9 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_msg.h"
+#include "link_pages_board.h"
+#include "link_pages_sense_map.h"
 #include "out_bind.h"
 #include "rbmod_order.h"
 

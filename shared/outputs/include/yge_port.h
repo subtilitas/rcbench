@@ -34,7 +34,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_yge.h"
 #include "openyge_session.h"
 #include "supply_page.h"
 #include "wire_set.h"

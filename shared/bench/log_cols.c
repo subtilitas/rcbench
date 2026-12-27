@@ -12,6 +12,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_pages_sense.h"
+
 /**
  * @brief What WATCH value @p w names, into @p out; false for none.
  *

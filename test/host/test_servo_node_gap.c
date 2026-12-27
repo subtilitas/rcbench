@@ -12,7 +12,10 @@
 #include "snl_rig.h"
 
 #include "heartbeat.h"
-#include "link_pages.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pass.h"
 #include "node_srv_bind.h"
 #include "node_srv_policy.h"
 #include "node_srv_poll.h"

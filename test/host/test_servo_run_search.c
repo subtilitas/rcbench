@@ -22,6 +22,8 @@
 #undef hl_tick
 
 #include "kst_far.h"
+#include "link_pages_hitec.h"
+#include "link_version.h"
 #include "outputs_screen.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"

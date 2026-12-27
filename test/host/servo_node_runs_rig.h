@@ -16,7 +16,9 @@
 #include "servo_screen_rig.h"
 #include "servo_spots.h"
 
-#include "link_pages.h"
+#include "link_pages_kst.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "kst_panel.h"
 #include "link_pages_power.h"
 #include "out_bind.h"

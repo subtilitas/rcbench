@@ -19,7 +19,7 @@
 #include "ui_band.h"
 #include "ui_hero.h"
 #include "ui_plot.h"
-#include "link_pages.h"
+#include "link_pages_bench.h"
 #include "settings.h"
 #include "ui_slider.h"
 #include "ui_tabs.h"

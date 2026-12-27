@@ -11,7 +11,7 @@
 #include <string.h>
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_status.h"
 #include "prog5v_box.h"
 #include "prog_registry.h"
 #include "servo_start_seq.h"

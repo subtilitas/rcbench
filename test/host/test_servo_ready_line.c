@@ -25,6 +25,7 @@
  */
 #include "servo_rauto_kst_rig.h"
 
+#include "link_pages_rx.h"
 #include "ready_sign_at.h"
 #include "rx_pass_map.h"
 #include "servo_run_int.h"

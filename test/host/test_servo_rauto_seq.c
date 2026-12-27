@@ -39,6 +39,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_prog.h"
 #include "servo_rauto_kst_rig.h"
 #include "ui_setlist.h"
 

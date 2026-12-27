@@ -9,6 +9,9 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
 #include "rx_frame_dev.h"
 
 #define FR(bus) ((uint16_t)((uint16_t)(bus) | LINK_RX_BUS_FRAMES))

@@ -18,6 +18,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "picker_screen_rig.h"
 
 /*

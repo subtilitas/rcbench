@@ -15,7 +15,8 @@
 
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_power.h"
 #include "rsn9_power.h"
 
 /** @brief Register @p reg of the page in the out array of rsn9_power_regs(). */

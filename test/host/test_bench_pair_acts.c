@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include "greatest.h"
+#include "link_pages_control.h"
 
 #include "bench_pair_rig.h"
 

@@ -26,7 +26,7 @@
 #include "busfault_screen.h"
 #include "coproc_update_screen.h"
 #include "iomcu_screen.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "shot_hold.h"
 #include "stop_hold.h"
 #include "ui_footer.h"

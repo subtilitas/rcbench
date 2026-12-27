@@ -13,6 +13,8 @@
 #include <string.h>
 
 #include "hitec_wire.h"
+#include "link_crc.h"
+#include "link_page_ids.h"
 
 #define TOKENS_MAX 40u /**< tokens in a command line, at most */
 

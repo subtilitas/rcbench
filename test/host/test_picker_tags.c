@@ -23,6 +23,8 @@
 
 #include <stdio.h>
 
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 #include "picker_screen_rig.h"
 #include "port_view.h"
 #include "text_mask.h"

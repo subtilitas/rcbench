@@ -24,6 +24,7 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "wireless_srv.h"
+#include "link_pages_control.h"
 
 /* The rig with the link up and a fresh frame, SAFE. */
 static void up(rig_t *g)

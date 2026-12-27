@@ -12,6 +12,7 @@
 #include "kst_prog.h"
 #include "kst_prog_int.h"
 #include "link_crc.h"
+#include "link_pages_prog.h"
 
 /** @brief The text written, and the version before it, which has no pin line. */
 static const char k_head[] = "RCBENCH KST 2\n";

@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_pages_prog.h"
 #include "outputs.h"
 #include "port_ref.h"
 #include "servo_active.h"

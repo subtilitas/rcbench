@@ -15,6 +15,10 @@
  */
 #include "greatest.h"
 
+#include "link_pages_identity.h"
+#include "link_pages_power.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "link_pw_names.h"
 #include "node_srv_frame.h"
 #include "node_srv_poll.h"

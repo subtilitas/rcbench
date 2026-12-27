@@ -16,7 +16,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
-#include "link_pages.h"
+#include "link_pages_power.h"
 
 static QueueHandle_t s_evq;        /**< srv_ev_t */
 static atomic_uint   s_stops;      /**< STOPs posted */

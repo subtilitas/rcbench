@@ -37,7 +37,7 @@
 #include "greatest.h"
 
 #include "gfx.h"
-#include "link_pages.h"
+#include "link_pages_status.h"
 #include "overview_screen.h"
 #include "screen_dim.h"
 #include "settings.h"

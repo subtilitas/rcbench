@@ -43,6 +43,9 @@
 #include "hitec_reg.h"
 #include "hitec_reg_fix.h"
 #include "hitec_rx_link.h"
+#include "link_pages_hitec.h"
+#include "link_pages_prog.h"
+#include "link_version.h"
 
 /* The control task's queue: HITEC_Q_LEN in main.c. */
 #define RIG_Q_LEN 4u

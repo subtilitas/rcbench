@@ -10,6 +10,8 @@
 
 #include <string.h>
 
+#include "link_page_ids.h"
+#include "link_pages_bench.h"
 #include "link_pages_sense.h"
 
 _Static_assert(SRV_THR_SLOT < RCNODE_SUB_SLOTS, "the slot is one of the node's");

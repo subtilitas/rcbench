@@ -21,7 +21,7 @@
 #include "hitec_session_rig.h"
 
 #include "hitec_pre.h"
-#include "link_pages.h"
+#include "link_pages_hitec.h"
 
 /* The step's decoder is the HITEC page's; the POWER LISTEN of a D series
  * entry fits a PRECHARGE line; the off times fit the page's. */

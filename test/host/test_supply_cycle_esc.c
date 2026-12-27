@@ -13,6 +13,8 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_esc.h"
+#include "link_pages_supply.h"
 #include "settings.h"
 #include "supply_cycle_rig.h"
 

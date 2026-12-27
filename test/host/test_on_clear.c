@@ -20,7 +20,8 @@
 
 #include "analyser_supply_int.h"
 #include "hitec_panel.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_status.h"
 #include "on_clear.h"
 #include "prog5v_box.h"
 #include "prog_registry.h"

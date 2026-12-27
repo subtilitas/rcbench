@@ -49,6 +49,9 @@
 #include "ui_band.h"
 #include "ui_screen.h"
 #include "ui_widgets.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 
 /** @brief A point off the card: the IN USE column. */
 #define USE_X_PROBE 900

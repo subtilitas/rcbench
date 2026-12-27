@@ -34,7 +34,8 @@
 
 #include "servo_screen_rig.h"
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "port_ref.h"
 #include "prog_choice.h"

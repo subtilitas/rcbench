@@ -13,6 +13,7 @@
 #include "greatest.h"
 
 #include "link_msg.h"
+#include "link_pages_rx.h"
 #include "outputs.h"
 #include "rx_pass.h"
 #include "rx_pass_tap.h"

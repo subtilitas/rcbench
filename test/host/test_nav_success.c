@@ -25,6 +25,7 @@
 
 #include <math.h>
 
+#include "link_pages_status.h"
 #include "nav_rig.h"
 
 /** @brief A tap on the alert band: 4px under its top edge. */

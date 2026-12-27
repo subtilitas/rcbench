@@ -9,7 +9,7 @@
 #include <math.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_supply.h"
 #include "rcnode.h"
 
 void band_supply_from_page(const supply_link_t *l, uint32_t offs,

@@ -11,6 +11,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_crc.h"
 #include "link_msg.h"
 
 _Static_assert(LINK_LC_W_COUNT == LINK_LC_W_STAGED0 + LINK_LC_W_STAGED,

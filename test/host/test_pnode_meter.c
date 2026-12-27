@@ -22,6 +22,8 @@
 #include <string.h>
 
 #include "greatest.h"
+#include "link_pages_bench.h"
+#include "link_pages_sense.h"
 
 #include "pnode_meter.h"
 

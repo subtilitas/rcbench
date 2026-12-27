@@ -1066,7 +1066,7 @@ bool servo_rauto_in_cap(uint16_t value0, float goal_deg, float first_deg,
  */
 bool servo_rauto_why_error(servo_rauto_why_t why, servo_test_abort_t test_why);
 /** @brief The lowest and the highest pulse a command may carry, us: the
- *         link's LINK_CC_FLOOR_US and LINK_CC_CEILING_US (link_pages.h). */
+ *         link's LINK_CC_FLOOR_US and LINK_CC_CEILING_US (link_pages_outputs.h). */
 #define SERVO_RAUTO_CMD_FLOOR_US    400u
 #define SERVO_RAUTO_CMD_CEILING_US 2500u   /**< see SERVO_RAUTO_CMD_FLOOR_US */
 

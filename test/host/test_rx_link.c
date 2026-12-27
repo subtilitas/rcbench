@@ -16,6 +16,8 @@
 #include "rx_link_rig.h"
 
 #include "instruments_spots.h"
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
 #include "rxbus_auto.h"
 
 #define fresh() rig_fresh(RXBUS_SBUS)

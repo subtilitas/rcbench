@@ -12,6 +12,10 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_bind.h"
+#include "link_pages_servo.h"
 #include "out_stage.h"
 #include "outputs_pages.h"
 

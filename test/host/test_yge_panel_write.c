@@ -9,6 +9,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_yge.h"
 #include "yge_panel_rig.h"
 
 /* The BEC row on MODE & BEC set to @p text. */

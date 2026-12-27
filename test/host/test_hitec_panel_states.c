@@ -16,6 +16,9 @@
  */
 #include "hitec_panel_rig.h"
 #include "band_rig.h"
+#include "link_pages_hitec.h"
+#include "link_pages_status.h"
+#include "link_version.h"
 
 #include "ui_board.h"
 #include "ui_keypad.h"

@@ -17,6 +17,7 @@
  */
 #include "nav_rig.h"
 
+#include "link_pages_power.h"
 #include "render_srvn.h"
 #include "srvn_screen.h"
 

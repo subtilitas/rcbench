@@ -69,7 +69,7 @@
 #include "kst_prog.h"
 #include "link_bringup.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_pages_artwork.h"
 #include "link_port.h"
 #include "link_update_host.h"
 #include "log_name.h"

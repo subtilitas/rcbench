@@ -5,6 +5,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_rx.h"
 #include "outputs_screen_rig.h"
 #include "rx_pass_map.h"
 #include "rx_pick.h"

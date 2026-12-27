@@ -18,6 +18,7 @@
 #include "out_bind.h"
 #include "pin_take.h"
 #include "rx_pick.h"
+#include "link_pages_prog.h"
 
 /* ------------------------------------------------------ the PROG PORT entry */
 

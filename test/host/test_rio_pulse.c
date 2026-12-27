@@ -8,6 +8,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_prog.h"
 #include "node_iomcu_rig.h"
 
 #include "rio_pulse.h"

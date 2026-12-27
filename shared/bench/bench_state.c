@@ -12,8 +12,10 @@
 #include <string.h>
 
 #include "dshot.h"
+#include "link_pages_control.h"
+#include "link_pages_sense.h"
 
-/* The scales of the BENCH page registers, matching link_pages.h.  A scale
+/* The scales of the BENCH page registers, matching link_pages_bench.h.  A scale
  * that disagrees with the wire produces a wrong reading, not a crash. */
 #define CV_PER_V   100.0f   /**< 10mV steps */
 #define CA_PER_A   100.0f   /**< 10mA steps */

@@ -26,7 +26,7 @@
 
 #include <stdio.h>
 
-#include "link_pages.h"
+#include "link_pages_bind.h"
 #include "ui_text.h"
 
 #include "outputs_screen_int.h"

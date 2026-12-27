@@ -32,7 +32,7 @@
 
 #include "as5600.h"
 #include "fake_ina.h"
-#include "link_pages.h"
+#include "link_pages_sense.h"
 #include "sense_sched.h"
 #include "servo_sim.h"
 

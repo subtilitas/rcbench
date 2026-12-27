@@ -47,7 +47,8 @@
 #include <stdint.h>
 
 #include "gfx.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
 #include "ui_screen.h"

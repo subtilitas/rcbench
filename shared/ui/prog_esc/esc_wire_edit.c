@@ -16,7 +16,7 @@
 
 #include "esc_wire_int.h"
 #include "esc_wire_node.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
 #include "port_name.h"
 #include "settings.h"
 #include "supply_screen.h"

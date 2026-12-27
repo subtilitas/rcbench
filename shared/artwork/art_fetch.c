@@ -12,7 +12,8 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_artwork.h"
 
 /**
  * @brief Mark a fetch failed, with the reason.

@@ -20,7 +20,7 @@
 
 #include "gfx.h"
 #include "keypad_rows_rig.h"
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 #include "motor_screen.h"
 #include "outputs_pages.h"
 #include "settings.h"

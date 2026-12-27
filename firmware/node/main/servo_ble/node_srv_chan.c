@@ -27,6 +27,9 @@
 #include "node_srv_subq.h"
 #include "node_srv_poll.h"
 #include "node_srv_win.h"
+#include "link_page_ids.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
 
 #include <stdatomic.h>
 #include <string.h>

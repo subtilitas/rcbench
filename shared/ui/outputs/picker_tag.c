@@ -16,6 +16,7 @@
 
 #include <stdio.h>
 
+#include "link_pages_prog.h"
 #include "outputs_screen.h"
 #include "picker_port.h"
 #include "port_view.h"

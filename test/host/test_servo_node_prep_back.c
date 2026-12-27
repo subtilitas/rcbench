@@ -10,6 +10,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_prog.h"
 #include "servo_node_prep_rig.h"
 
 /* The link gone at READY: the note stays, and goes back once the same node

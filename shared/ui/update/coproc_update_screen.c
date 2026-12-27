@@ -12,8 +12,9 @@
 
 #include "fw_version.h"
 #include "iomcu_screen.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "link_update_host.h"
+#include "link_version.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"

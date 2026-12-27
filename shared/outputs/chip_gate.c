@@ -9,7 +9,7 @@
 
 #include "chip_gate.h"
 
-#include "link_pages.h"
+#include "link_pages_status.h"
 
 bool chip_gate_ok(uint8_t chip_rev, uint8_t rom_ver)
 {

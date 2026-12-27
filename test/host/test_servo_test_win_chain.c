@@ -18,6 +18,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_sense.h"
 #include "servo_test_win_rig.h"
 
 /* ============================================================== the bench */

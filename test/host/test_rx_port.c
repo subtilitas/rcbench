@@ -17,6 +17,9 @@
 
 #include "greatest.h"
 
+#include "link_pages_control.h"
+#include "link_pages_prog.h"
+#include "link_pages_rx.h"
 #include "rx_port.h"
 #include "safety_gate.h"
 

@@ -25,7 +25,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
 #include "outputs.h"
 #include "panel.h"
 #include "panel_bench.h"

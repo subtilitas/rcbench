@@ -9,6 +9,7 @@
  */
 #pragma once
 
+#include "link_pages_outputs.h"
 #include "srvn_test_sim.h"
 
 /** @brief The view as the frame task hands it to SERVO NODE. */

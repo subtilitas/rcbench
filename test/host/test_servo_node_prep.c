@@ -11,6 +11,9 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "servo_node_prep_rig.h"
 
 /* Each way a port can stand before: set up, then as it was. */

@@ -33,6 +33,7 @@
 #include "supply_spots.h"
 #include "ui_setlist.h"
 #include "wifi_spots.h"
+#include "link_pages_identity.h"
 
 static void tap_tile(int index)
 {

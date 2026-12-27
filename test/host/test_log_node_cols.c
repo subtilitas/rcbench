@@ -17,6 +17,7 @@
 
 #include "greatest.h"
 
+#include "link_pages_bench.h"
 #include "log_csv.h"
 #include "log_node.h"
 #include "log_writer.h"

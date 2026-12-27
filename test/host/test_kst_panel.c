@@ -36,6 +36,9 @@
 #include "band_rig.h"
 #include "ui_board.h"
 #include "rbmod_told.h"
+#include "link_pages_kst.h"
+#include "link_pages_status.h"
+#include "link_version.h"
 
 /* ------------------------------------------------------------ port and tabs */
 

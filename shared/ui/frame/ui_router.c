@@ -15,7 +15,7 @@
 #include <string.h>
 
 #include "iomcu_screen.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "on_clear.h"
 #include "servo_screen.h"
 #include "settings.h"

@@ -34,7 +34,7 @@
 #include "fw_sig.h"
 #include "gfx.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "link_port.h"
 #include "link_update_host.h"
 #include "log_viewer_screen.h"

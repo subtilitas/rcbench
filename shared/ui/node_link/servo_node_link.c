@@ -9,7 +9,7 @@
 
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_control.h"
 #include "rcnode.h"
 #include "srv_win.h"
 #include "touch_loss.h"

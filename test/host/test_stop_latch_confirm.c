@@ -26,6 +26,8 @@
 
 #include "greatest.h"
 
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "ui_alert_slot.h"
 #include "ui_screen.h"
 #include "ui_text.h"

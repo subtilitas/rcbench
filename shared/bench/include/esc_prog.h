@@ -43,6 +43,7 @@
 #include "esc_link.h"
 #include "ew_file.h"
 #include "ew_map.h"
+#include "link_pages_esc.h"
 
 #ifdef __cplusplus
 extern "C" {

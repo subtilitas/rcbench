@@ -12,6 +12,7 @@
  */
 #include "srvn_test_sim.h"
 #include "servo_run_rig.h"
+#include "link_pages_outputs.h"
 
 #include "servo_screen.h"
 #include "wireless_srv.h"

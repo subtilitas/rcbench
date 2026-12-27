@@ -15,6 +15,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "link_pages_power.h"
 #include "plane_batch_core_rig.h"
 
 #include "../../shared/ui/servo_run/servo_run_int.h"

@@ -13,7 +13,7 @@
 #include "ew_file.h"
 #include "ew_id.h"
 #include "ew_session.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
 #include "esc_wire_node.h"
 #include "port_name.h"
 #include "supply_refusal.h"

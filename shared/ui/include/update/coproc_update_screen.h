@@ -53,7 +53,7 @@ typedef enum {
  * @brief Whether an IOmcu of this protocol serves IDENTITY register 9,
  *        the firmware's rc: protocol 4.50 or later of the panel's major.
  *
- * Another major answers registers 0 to 6 only (link_pages.h).
+ * Another major answers registers 0 to 6 only (link_version.h).
  *
  * @param proto_major IDENTITY register 0
  * @param proto_minor IDENTITY register 1

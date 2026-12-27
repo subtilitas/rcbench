@@ -7,6 +7,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "kst_prog_fix.h"
+#include "link_pages_kst.h"
+#include "link_version.h"
 
 /* A write the card kept from starting changed no field: the field it was
  * to change still tells another servo from the session's. */

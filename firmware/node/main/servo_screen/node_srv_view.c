@@ -10,7 +10,15 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_bench.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "node_srv_poll.h"
 #include "node_srv_rail.h"
 #include "rcnode.h"

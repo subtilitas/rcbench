@@ -14,7 +14,7 @@
 
 #include "link_artxfer.h"
 #include "link_crc.h"
-#include "link_pages.h"
+#include "link_pages_artwork.h"
 
 /* A payload small enough to hold here and big enough to need several
  * blocks: 240 bytes is three full blocks of 62 and a part one.  The

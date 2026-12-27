@@ -10,7 +10,12 @@
 #include <string.h>
 
 #include "link_can.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_control.h"
+#include "link_pages_esc.h"
+#include "link_pages_hitec.h"
+#include "link_pages_kst.h"
+#include "link_pages_yge.h"
 
 /** @brief One allowed range: registers first to last of a page. */
 typedef struct {

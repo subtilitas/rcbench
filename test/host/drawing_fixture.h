@@ -1,6 +1,6 @@
 /*
  * Board drawings (LINK_ART_DRAWING) for the tests, written byte by byte the
- * way link_pages.h lays them out, so a test can build a valid one and then
+ * way link_pages_artwork.h lays them out, so a test can build a valid one and then
  * spoil exactly one field of it.
  *
  * SPDX-License-Identifier: MIT
@@ -11,7 +11,8 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_artwork.h"
+#include "link_pages_pins.h"
 
 static inline void fx_put16(uint8_t *p, uint16_t v)
 {

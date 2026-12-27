@@ -15,7 +15,6 @@
 
 #include "greatest.h"
 
-#include "link_pages.h"
 #include "out_store_run.h"
 
 #define SECTOR OUT_STORE_RANGE_SECTOR

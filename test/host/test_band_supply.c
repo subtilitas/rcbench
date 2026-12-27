@@ -17,7 +17,8 @@
 #include "greatest.h"
 
 #include "band_supply_src.h"
-#include "link_pages.h"
+#include "link_pages_rx.h"
+#include "link_pages_supply.h"
 #include "prog5v_box.h"
 #include "rx_pass_map.h"
 #include "settings.h"

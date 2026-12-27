@@ -18,7 +18,7 @@
 #include <string.h>
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_power.h"
 #include "outputs.h"
 #include "power_page.h"
 #include "prog_rail.h"

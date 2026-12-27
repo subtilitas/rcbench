@@ -45,7 +45,7 @@
 #include <stdint.h>
 
 #include "dshot.h"
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "sbus.h"
 #include "outputs.h"
 

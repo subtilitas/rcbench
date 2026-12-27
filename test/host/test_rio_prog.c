@@ -27,6 +27,9 @@
 #include "fw_c6.h"
 #include "kst_prog.h"
 #include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
 
 #define MV 5000u
 #define MA 1000u
