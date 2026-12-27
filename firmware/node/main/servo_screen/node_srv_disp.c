@@ -167,7 +167,7 @@ static bool bond_act(nss_act_t a, uint32_t now)
         return true;
     case NSS_ACT_BOND_APP:
         ESP_LOGI(TAG, "hold: APP MODE");
-        node_srv_bsec_app_toggle();
+        node_srv_bsec_app_toggle(now);
         return true;
     case NSS_ACT_BOND_SAME:
         ESP_LOGI(TAG, "hold: SAME NUMBER");
@@ -327,7 +327,7 @@ static void sdisp_task(void *arg)
         const bool down = nc_touch_point(&x, &y) == TOUCH_RD_FINGER;
         const nss_ev_t ev = nss_touch_step(&s_touch, down, x, y, now);
         node_srv_link_view(&s_v);
-        node_srv_bsec_step(now);
+        node_srv_bsec_step(now, nss_restart_check(&s_v) == NSS_RS_OK);
         (void)nss_trace_take(&s_trace, &s_v);
         if (node_srv_link_take_peaks()) {
             ESP_LOGI(TAG, "central: every peak reset");

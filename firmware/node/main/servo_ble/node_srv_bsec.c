@@ -39,7 +39,7 @@ static const char *TAG = "bond";
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards s_pair */
 static nbd_pair_t   s_pair;          /**< the window */
 static atomic_bool  s_app;           /**< APP MODE */
-static atomic_uint_least8_t s_app_note; /**< nbd_app_note_t */
+static nbd_app_t    s_app_way;       /**< its way to NVS: read at the start, then the display task's */
 static atomic_uint_least16_t s_cmp_conn = BLE_HS_CONN_HANDLE_NONE; /**< the comparison's link */
 
 /**
@@ -134,11 +134,9 @@ void node_srv_bsec_start(void)
     ble_hs_cfg.store_status_cb = store_full;
     set_level();
     ble_store_config_init();
-    uint8_t note = NBD_APP_KEPT;
-    const bool on = nbd_app_load(&nc_nvs, &note);
+    const bool on = nbd_app_load(&nc_nvs, &s_app_way.note);
     atomic_store(&s_app, on);
-    atomic_store(&s_app_note, note);
-    if (note != NBD_APP_KEPT) {
+    if (s_app_way.note != NBD_APP_KEPT) {
         ESP_LOGW(TAG, "APP MODE cannot be read: OFF until it is switched");
     }
     int n = 0;
@@ -280,13 +278,17 @@ void node_srv_bsec_link_end(void)
     atomic_store(&s_cmp_conn, BLE_HS_CONN_HANDLE_NONE);
 }
 
-void node_srv_bsec_step(uint32_t now_ms)
+void node_srv_bsec_step(uint32_t now_ms, bool quiet)
 {
     taskENTER_CRITICAL(&s_mux);
     const nbd_ans_t a = nbd_step(&s_pair, now_ms);
     set_level();
     taskEXIT_CRITICAL(&s_mux);
     answer(a);
+    if (nbd_app_step(&s_app_way, &nc_nvs, atomic_load(&s_app), quiet,
+                     now_ms)) {
+        ESP_LOGI(TAG, "APP MODE stored");
+    }
 }
 
 void node_srv_bsec_view(node_bond_view_t *out, uint32_t now_ms)
@@ -305,7 +307,7 @@ void node_srv_bsec_view(node_bond_view_t *out, uint32_t now_ms)
                 : node_srv_bsec_bonded(conn) ? NODE_BOND_LINK_BONDED
                                              : NODE_BOND_LINK_OPEN;
     out->app_mode = atomic_load(&s_app);
-    out->app_note = (uint8_t)atomic_load(&s_app_note);
+    out->app_note = s_app_way.note;
 }
 
 void node_srv_bsec_flags(bool *bonded, bool *app_mode)
@@ -351,14 +353,13 @@ void node_srv_bsec_forget(void)
     }
 }
 
-void node_srv_bsec_app_toggle(void)
+void node_srv_bsec_app_toggle(uint32_t now_ms)
 {
     const bool on = !atomic_load(&s_app);
     atomic_store(&s_app, on);
-    const uint8_t note = nbd_app_save(&nc_nvs, on);
-    atomic_store(&s_app_note, note);
-    if (note != NBD_APP_KEPT) {
-        ESP_LOGW(TAG, "APP MODE not stored: a restart may switch it back");
+    if (!nbd_app_switch(&s_app_way, &nc_nvs, on, now_ms)) {
+        ESP_LOGW(TAG, "APP MODE not stored: written again in %us",
+                 (unsigned)(NBD_APP_AGAIN_MS / 1000u));
     }
     ESP_LOGI(TAG, "APP MODE %s", on ? "ON" : "OFF");
 }

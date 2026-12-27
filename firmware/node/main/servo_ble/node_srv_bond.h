@@ -134,9 +134,24 @@ typedef enum {
 typedef enum {
     NBD_APP_KEPT = 0, /**< as stored, or none stored */
     NBD_APP_UNREAD,   /**< the read failed at the start: OFF */
-    NBD_APP_UNSAVED,  /**< the last switch was not stored: a restart may bring
-                           the other mode */
+    NBD_APP_UNSAVED,  /**< the last switch is not stored yet: a restart may
+                           bring the other mode */
 } nbd_app_note_t;
+
+/** @brief The waits between the writes of an APP MODE the store did not take,
+ *         ms: the first, then twice the one before, up to the last.  The
+ *         longest gives 24 writes a day, 8,760 a year, of 126 entries a page:
+ *         70 page erases a year of the flash's 100,000. @{ */
+#define NBD_APP_AGAIN_MS     10000u    /**< after the switch */
+#define NBD_APP_AGAIN_MAX_MS 3600000u  /**< at most */
+/** @} */
+
+/** @brief An APP MODE on its way to the store. */
+typedef struct {
+    uint8_t  note;    /**< nbd_app_note_t */
+    uint32_t wait_ms; /**< UNSAVED: the wait under way */
+    uint32_t from_ms; /**< UNSAVED: since when */
+} nbd_app_t;
 
 /** @brief What the screen shows of the bond. */
 typedef struct {
@@ -200,12 +215,29 @@ bool nbd_allows(uint8_t op, uint8_t arg, bool bonded, bool app_mode);
 bool nbd_app_load(const ncore_store_t *s, uint8_t *note);
 
 /**
- * @brief Keep APP MODE.
- * @param s  The store.
- * @param on The mode switched to, in force already.
- * @return NBD_APP_KEPT, or NBD_APP_UNSAVED when the store did not take it.
+ * @brief APP MODE switched: written at once.
+ * @param a      The way to the store.
+ * @param s      The store.
+ * @param on     The mode switched to, in force already.
+ * @param now_ms The clock, ms.
+ * @return true when the store took it; else nbd_app_step() writes it again.
  */
-uint8_t nbd_app_save(const ncore_store_t *s, bool on);
+bool nbd_app_switch(nbd_app_t *a, const ncore_store_t *s, bool on,
+                    uint32_t now_ms);
+
+/**
+ * @brief The clock: a mode the store did not take is written again after each
+ *        wait.  The mode in force is written and never changed.
+ * @param a      The way to the store.
+ * @param s      The store.
+ * @param on     The mode in force.
+ * @param quiet  Nothing is on: a flash write stalls the node, so a wait that
+ *               ends while an output runs lasts until none does.
+ * @param now_ms The clock, ms.
+ * @return true at the write that the store took.
+ */
+bool nbd_app_step(nbd_app_t *a, const ncore_store_t *s, bool on, bool quiet,
+                  uint32_t now_ms);
 
 /**
  * @brief The window closed.

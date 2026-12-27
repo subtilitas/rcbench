@@ -66,11 +66,42 @@ bool nbd_app_load(const ncore_store_t *s, uint8_t *note)
     return got == NCORE_READ_NONE || (got == NCORE_READ_OK && v == 1u);
 }
 
-uint8_t nbd_app_save(const ncore_store_t *s, bool on)
+/**
+ * @brief Write APP MODE.
+ * @param a      The way to the store.
+ * @param s      The store.
+ * @param on     The mode.
+ * @param wait   The wait before the next write, should this one fail, ms.
+ * @param now_ms The clock, ms.
+ * @return true when the store took it.
+ */
+static bool app_write(nbd_app_t *a, const ncore_store_t *s, bool on,
+                      uint32_t wait, uint32_t now_ms)
 {
     const uint8_t v = on ? 1u : 0u;
-    return (uint8_t)(ncore_save(s, &k_rec_app, &v, sizeof v)
-                         ? NBD_APP_KEPT : NBD_APP_UNSAVED);
+    const bool ok = ncore_save(s, &k_rec_app, &v, sizeof v);
+    a->note = (uint8_t)(ok ? NBD_APP_KEPT : NBD_APP_UNSAVED);
+    a->wait_ms = wait;
+    a->from_ms = now_ms;
+    return ok;
+}
+
+bool nbd_app_switch(nbd_app_t *a, const ncore_store_t *s, bool on,
+                    uint32_t now_ms)
+{
+    return app_write(a, s, on, NBD_APP_AGAIN_MS, now_ms);
+}
+
+bool nbd_app_step(nbd_app_t *a, const ncore_store_t *s, bool on, bool quiet,
+                  uint32_t now_ms)
+{
+    if (a->note != NBD_APP_UNSAVED || !quiet
+        || now_ms - a->from_ms < a->wait_ms) {
+        return false;
+    }
+    const uint32_t next = a->wait_ms < NBD_APP_AGAIN_MAX_MS / 2u
+                              ? a->wait_ms * 2u : NBD_APP_AGAIN_MAX_MS;
+    return app_write(a, s, on, next, now_ms);
 }
 
 void nbd_init(nbd_pair_t *p)

@@ -16,7 +16,8 @@ history is in git.
 - KST and Hitec: the pin drivers clear the pin's direction in the PIO block when they close, as those of the ESC signal
   wire and OpenYGE do. The block's next user of the pin finds nothing driven.
 - Servo node: an APP MODE that cannot be read at the start is OFF; it was ON. The BOND screen names in red a mode that was
-  not read and one that was not saved ([The servo node](docs/Nodes-servo.md)).
+  not read and one that was not saved. The node writes a mode that was not saved again by itself, after 10s and then at
+  growing intervals of up to 1h, while its outputs are off ([The servo node](docs/Nodes-servo.md)).
 - Dial and nodes: a hold-off for SETUP, a new name or a forgotten panel that comes while the Bluetooth LE advertising
   starts is not missed: the advertising stops, or starts again with the new data.
 - Dial and nodes: Bluetooth LE advertising that does not start is started again every 1000ms. The device stayed

@@ -1736,9 +1736,13 @@ Die Zeile `APP MODE`
 des BOND-Bildschirms zeigt `EIN` in Grün oder `AUS` in Amber. Die Taste darunter,
 140px breit, nennt die Handlung: `APP MODE AUSSCHALTEN`, solange er ein ist,
 und `APP MODE EINSCHALTEN`, solange er aus ist. 2s Halten schaltet den Modus
-um; das Modul behält die Wahl. Konnte das Modul den Modus nicht speichern, steht
-er in Rot, mit `NICHT GESPEICHERT, GILT BIS NEUSTART: SCHALTE 2x UM` in der
-Mitte des Bildschirms, bis ein Umschalten gespeichert ist. Ein gespeicherter
+um; das Modul behält die Wahl. Konnte das Modul den Modus nicht speichern, gilt
+er und steht in Rot, mit `NOCH NICHT GESPEICHERT, WIRD WIEDERHOLT: LASS ES AN`
+in der Mitte des Bildschirms, bis er gespeichert ist; ein Neustart davor bringt
+womöglich den Modus davor. Das Modul schreibt ihn nach 10s noch einmal, dann
+jedes Mal nach der doppelten Zeit, höchstens nach 1h, und nur bei SAFE mit
+Schiene und Ports aus: Ein Schreiben in den Flash hält das Modul an. Es
+schreibt den geltenden Modus und schaltet ihn nie um. Ein gespeicherter
 Modus, der beim Start nicht lesbar ist, gibt `AUS` in Rot und
 `APP MODE NICHT LESBAR: AUS BIS ZUM EINSCHALTEN HIER`. Mit APP MODE aus liest ein
 ungebundenes Central nur und schaltet nur aus.

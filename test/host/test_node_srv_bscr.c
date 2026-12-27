@@ -283,7 +283,7 @@ TEST_CASE(the_screen_says_what_app_mode_lets_a_paired_panel_do)
 }
 
 /* The node runs in a mode it has not stored, or could not read: the row is red
- * in every state, and the line says what a restart does. */
+ * in every state, and the line says what to do. */
 TEST_CASE(an_app_mode_not_stored_or_not_read_is_on_the_screen)
 {
     const gfx_color_t red = GFX_RGB(255, 45, 85);

@@ -77,10 +77,12 @@ void node_srv_bsec_link_end(void);
 
 /**
  * @brief The clock, each frame of the screen: the window's ends, the
- *        comparison's timeout and the security level.
+ *        comparison's timeout, the security level, and the next write of an
+ *        APP MODE that NVS did not take (nbd_app_step()).
  * @param now_ms The clock, ms.
+ * @param quiet  The node is SAFE with its rail and ports off.
  */
-void node_srv_bsec_step(uint32_t now_ms);
+void node_srv_bsec_step(uint32_t now_ms, bool quiet);
 
 /**
  * @brief The bond for the screen.
@@ -109,8 +111,10 @@ void node_srv_bsec_forget(void);
  */
 void node_srv_bsec_flags(bool *bonded, bool *app_mode);
 
-/** @brief APP MODE's 2s hold: on becomes off and off on, kept. */
-void node_srv_bsec_app_toggle(void);
+/** @brief APP MODE's 2s hold: on becomes off and off on, kept; one that NVS
+ *         does not take is in force and written again.
+ *  @param now_ms The clock, ms. */
+void node_srv_bsec_app_toggle(uint32_t now_ms);
 
 #ifdef __cplusplus
 }
