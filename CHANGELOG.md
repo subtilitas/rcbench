@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- The 1.69 node charges its cell over USB-C: SETUP > BATTERY and the face at the cell's end read CHARGE OVER USB-C, and
+  the texts against a small cell on USB are gone. Three boards charge with an estimated 350mA at most
+  ([The charger](docs/Nodes-ws169.md#the-charger)).
 - Developers: the weekly mutation run fails on a survivor in `shared/safety` that `test/mutation_accepted.toml` does not
   list, and names the new ones in `shared/outputs`. It has 12 shards in place of 6, so every mutant of `shared/safety`
   runs each week: at the measured 84s a mutant 6 shards left 105 of them. The part of `shared/outputs` starts a tenth
