@@ -105,11 +105,11 @@ gfx_rect_t sn_test_rect(srvn_part_t p, int k)
         return gfx_rect_make(SN_T_TAG_X, SN_T_TAG_Y + (int)(p - SRVN_P_T_CHANS) * SN_T_TAG_P,
                              tag_w, 48);
     case SRVN_P_T_RUN:
-        return gfx_rect_make(SN_X0 + 8, SN_BTN_Y, 236, SN_BTN_H);
+        return gfx_rect_make(SN_X0 + 8, SN_BTN_Y, 252, SN_BTN_H);
     case SRVN_P_T_GRAPH:
-        return gfx_rect_make(SN_X0 + 252, SN_BTN_Y, 112, SN_BTN_H);
+        return gfx_rect_make(SN_X0 + 268, SN_BTN_Y, 104, SN_BTN_H);
     case SRVN_P_T_REPORT:
-        return gfx_rect_make(SN_X0 + 368, SN_BTN_Y, SN_T_W - 376, SN_BTN_H);
+        return gfx_rect_make(SN_X0 + 380, SN_BTN_Y, SN_T_W - 388, SN_BTN_H);
     case SRVN_P_T_ROW:
         return row_chan(sn_test_rows(), k) >= 0
             ? gfx_rect_make(SN_T_RX + 4, SN_T_ROW_Y + k * SN_T_ROW_P, SN_X1 - SN_T_RX - 8,

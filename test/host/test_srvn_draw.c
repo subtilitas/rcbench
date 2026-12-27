@@ -320,6 +320,32 @@ static int ink_of(gfx_rect_t r, gfx_color_t col)
     return n;
 }
 
+/* TEST's three keys: each word keeps 12px or more to both ends of its key,
+ * in both languages, and the keys stand 8px apart. */
+TEST_CASE(the_keys_of_test_keep_their_words_off_their_ends)
+{
+    static const struct {
+        srvn_part_t part;
+        int text;
+    } k[] = { { SRVN_P_T_RUN, TX_SNT_START }, { SRVN_P_T_GRAPH, TX_GK_KEY },
+              { SRVN_P_T_REPORT, TX_FM_KIND_REPORT } };
+    pose("snode-test");
+    for (int l = 0; l < 2; ++l) {
+        ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
+        for (size_t i = 0u; i < sizeof k / sizeof k[0]; ++i) {
+            const gfx_rect_t r = sn_card_key(k[i].part);
+            const char *s = ui_tr((ui_text_id_t)k[i].text);
+            const gfx_font_t *f = ui_key_text_face(s, r, UI_FONT_LABEL);
+            CHECK(gfx_text_width(f, s, 1) + 2 * 12 <= r.w);
+            if (i > 0u) {
+                const gfx_rect_t p = sn_card_key(k[i - 1u].part);
+                CHECK_EQ(r.x, p.x + p.w + 8);
+            }
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
 /* ARM NODE, RAIL ON, a port's ON and ARM + START as ARM on every screen:
  * green at rest, fading under the finger; HV SERVO, a choice, stays
  * neutral.  What is on is red: the OFF buttons and the words. */
@@ -494,6 +520,7 @@ int main(void)
     RUN(the_channel_view_draws_each_channel_and_state);
     RUN(the_source_list_draws_for_each_channel);
     RUN(a_running_hold_draws_its_progress);
+    RUN(the_keys_of_test_keep_their_words_off_their_ends);
     RUN(the_holds_that_switch_on_are_green_and_what_is_on_is_red);
     RUN(the_light_theme_draws_every_tab);
     RUN(test_draws_its_states_its_lists_and_its_refusals);
