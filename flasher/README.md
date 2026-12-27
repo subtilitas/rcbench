@@ -587,7 +587,7 @@ rbmod image: they offer the IOmcu image alone.
 | `e2e/installed.spec.ts` | The board check: matches, another device, cannot tell (no role record, blank, another project, a read that fails, the RP2350), in simple mode and in Advanced, WRITE enabled in each; a slow first check, CANCEL and a new connect with one set of reads on the new connection. |
 | `e2e/browser.spec.ts` | No Web Serial and no WebUSB, no WebUSB alone, the task list, the language, the footer links, the width of a phone. |
 | `e2e/fake-devices.js` | Fake Web Serial with an ESP32 boot ROM and flasher stub that erases the 4096-byte sectors it writes, an IOmcu port that leaves for BOOTSEL at 1200 baud, and a fake WebUSB RP2350 boot ROM; options for a write, an MD5 and a read back that fail, the flash contents before the connect (`esp.installed`), a flash read that fails, and for a browser without WebUSB. |
-| `tools/size.ts` | Size check of the build. |
+| `tools/size.ts` | Size check of the build: the budgets of this page; the check is `web/shared/size.ts`. |
 | `tools/licenses.ts` | Writes and checks `public/licenses.txt`. |
 
 ## Wizard model
@@ -643,7 +643,8 @@ the detected chip only.
 English and German; the start language follows the browser, the buttons EN
 and DE switch it. A switch during a write keeps the progress: the page
 renders the last step, percentage and bytes in the new language. The page keeps the language picked with the buttons in
-`localStorage` under `rcbench.flasher` (`{"v":1,"lang":"de"}`). A browser
+`localStorage` under `rcbench.lang` (`en` or `de`), the key the configurator, the log viewer and the inlay
+creator share ([`web/shared/README.md`](../web/shared/README.md)). A browser
 that blocks the store keeps the page at work. Light and dark theme follow
 the system setting.
 

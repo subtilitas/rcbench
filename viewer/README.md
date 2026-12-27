@@ -304,8 +304,12 @@ code (1.2kB) on its first press.
 ## Language
 
 English and German; the start language follows the browser, the buttons EN
-and DE switch it. Light and dark theme follow the system setting. The page
-stores nothing.
+and DE switch it. The page keeps the language picked with the buttons in
+`localStorage` under `rcbench.lang` (`en` or `de`), the key the configurator,
+the flasher and the inlay creator share
+([`web/shared/README.md`](../web/shared/README.md)); it stores nothing else.
+A browser that blocks the store keeps the page at work. Light and dark theme
+follow the system setting.
 
 ## Limits
 
