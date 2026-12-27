@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- Licences: the DShot output's PIO program is named as the pico-examples' ws2812 (BSD-3-Clause, Raspberry Pi), in SETUP >
+  ABOUT, NOTICE, [Licenses](docs/Licenses.md) and the file itself. It stood under the project's MIT line alone.
 - YGE ESCs: when the card saved the backup after its write was given up, by ABORT, a stop or the card's 10s, the note
   reads `Backup saved as YGE001-5712.` It said `Writing.` as well, with nothing written.
 - STOP on the IOMCU screen stops a capture under a finger that holds another control too. It was ignored until that

@@ -59,6 +59,7 @@ Package Data Exchange) trägt eine `LicenseRef-`-Kennung.
 | USB descriptors of pico_stdio_usb (from MicroPython) | Pico SDK 2.3.0 | `MIT` | Copyright (c) 2020 Raspberry Pi (Trading) Ltd.<br>Copyright (c) 2019 Damien P. George | IOmcu |
 | printf of pico_printf | Pico SDK 2.3.0 | `MIT` | (c) Marco Paland (info@paland.com) 2014-2019, PALANDesign Hannover, Germany | IOmcu |
 | uart_tx and uart_rx PIO programs of pico-examples (pd_uart.pio) | pico-examples | `BSD-3-Clause` | Copyright (c) 2020 Raspberry Pi (Trading) Ltd. | IOmcu |
+| ws2812 PIO program of pico-examples (dshot.pio) | pico-examples | `BSD-3-Clause` | Copyright (c) 2020 Raspberry Pi (Trading) Ltd. | IOmcu |
 | newlib (C library of the arm-none-eabi toolchain) | 4.4.0 | `LicenseRef-newlib-COPYING` | Copyright (c) 1994-2009 Red Hat, Inc.; the further holders its COPYING.NEWLIB names | IOmcu |
 | GCC runtime library (libgcc) | 14.2.1 | `GPL-3.0-or-later WITH GCC-exception-3.1` | Copyright (C) Free Software Foundation, Inc. | IOmcu |
 
@@ -92,11 +93,11 @@ diese Tabelle der Zahlen mit dem Rest, und sein `--check` hält sie:
 | Größe | Wert |
 | --- | --- |
 | Fremdkomponenten, Panel-Firmware | 18 |
-| Fremdkomponenten, IOmcu-Firmware | 7 |
+| Fremdkomponenten, IOmcu-Firmware | 8 |
 | Design- und Protokollreferenzen | 2 |
 | Lizenztexte: in `third_party/notices/` gespeichert oder an Ort und Stelle gelesen | 24 |
-| Zeilen, die ABOUT aus dieser Liste zeigt | 9.704 |
-| Davon Zeilen der Lizenztexte | 9.577 |
+| Zeilen, die ABOUT aus dieser Liste zeigt | 9.711 |
+| Davon Zeilen der Lizenztexte | 9.580 |
 | Zeichen einer Zeile, höchstens | 92 |
 <!-- gen_licenses: figures end -->
 
