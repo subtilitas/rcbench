@@ -72,7 +72,7 @@ kind 7 are reserved for the
 | touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c`, `touch_hold.c`, `touch_map.c` | `test_ft5x06`, `test_cst816`, `test_touch_hold`, `test_touch_merge`; `test_nc_touch_es3c28p`, `test_nc_touch_ws185` and `test_nc_touch_ws169` build `nc_touch.c` against stand-ins of ESP-IDF |
 | power | `power/nc_power.c` | `shared/ncore/ncore_policy.c`, `ncore_latch.c` | `test_ncore_policy`, `test_ncore_latch`, `test_node_policy` |
 | store and console | `store/nc_nvs.c`, `store/nc_console.c` | `shared/ncore/ncore_store.c` | `test_ncore_store`, `test_node_store` |
-| Bluetooth LE | `ble/nc_ble.c` | none | `test_rcnode_golden`, `test_dialknob_golden` hold the bytes it advertises |
+| Bluetooth LE | `ble/nc_ble.c` | none | `test_rcnode_golden`, `test_dialknob_golden` hold the bytes it advertises; `test_nc_ble` holds when it advertises |
 | role | none | `shared/ncore/ncore_role.c` | `test_ncore_role` |
 | status LED | none; the C6-Zero's WS2812 is driven by `firmware/node/main/board/node_led.c` | `shared/ncore/ncore_led.c` | `test_ncore_led` |
 
@@ -188,7 +188,8 @@ There is one central at a time. Pairing and bonding are the protocol's: the
 optional callback `security` takes the security manager's events, and
 without it there is neither. Advertising runs
 whenever no link stands and `adv()` gives data: after the host's sync, after
-a failed connect, after a disconnect and when it ends. The update's device
+a failed connect, after a disconnect and when it ends. A start that NimBLE
+refuses is made again every 1000ms. The update's device
 side (`firmware/devota`) hooks into the same GAP events. The rcnode GATT
 table, payloads and callbacks are `firmware/node/main/common/node_ble.c`; the Dial's
 are `firmware/dial/main/dial_ble.c`.

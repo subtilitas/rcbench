@@ -1500,6 +1500,15 @@ target_include_directories(test_nc_glue PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/power"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch")
+# The node core's Bluetooth LE peripheral on a stand-in of NimBLE: when it
+# advertises, and the start made again after NimBLE refused one.
+rcbench_suite(nc_ble)
+target_sources(test_nc_ble PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/ble/nc_ble.c")
+target_include_directories(test_nc_ble PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/ble"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/devota/include")
 # The Dial's STATUS value between its two tasks.
 rcbench_suite(dial_status)
 target_sources(test_dial_status PRIVATE

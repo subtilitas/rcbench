@@ -79,7 +79,7 @@ reserviert.
 | Touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c`, `touch_hold.c`, `touch_map.c` | `test_ft5x06`, `test_cst816`, `test_touch_hold`, `test_touch_merge`; `test_nc_touch_es3c28p`, `test_nc_touch_ws185` und `test_nc_touch_ws169` bauen `nc_touch.c` gegen Ersatz für ESP-IDF |
 | Strom | `power/nc_power.c` | `shared/ncore/ncore_policy.c`, `ncore_latch.c` | `test_ncore_policy`, `test_ncore_latch`, `test_node_policy` |
 | Speicher und Konsole | `store/nc_nvs.c`, `store/nc_console.c` | `shared/ncore/ncore_store.c` | `test_ncore_store`, `test_node_store` |
-| Bluetooth LE | `ble/nc_ble.c` | keine | `test_rcnode_golden`, `test_dialknob_golden` halten die Bytes fest, die er als Advertising sendet |
+| Bluetooth LE | `ble/nc_ble.c` | keine | `test_rcnode_golden`, `test_dialknob_golden` halten die Bytes fest, die er als Advertising sendet; `test_nc_ble` hält fest, wann er sendet |
 | Rolle | keine | `shared/ncore/ncore_role.c` | `test_ncore_role` |
 | Status-LED | keine; die WS2812 des C6-Zero steuert `firmware/node/main/board/node_led.c` | `shared/ncore/ncore_led.c` | `test_ncore_led` |
 
@@ -211,7 +211,8 @@ Protokolls: Der optionale Rückruf `security` nimmt die Ereignisse des Security
 Manager, ohne ihn gibt es beides nicht. Das
 Advertising läuft, solange keine Verbindung steht und `adv()` Daten gibt: nach
 dem Sync des Hosts, nach einem fehlgeschlagenen Verbinden, nach einem
-Trennen und wenn sie endet. Die Geräteseite des Updates (`firmware/devota`)
+Trennen und wenn es endet. Einen Start, den NimBLE ablehnt, wiederholt es alle
+1000ms. Die Geräteseite des Updates (`firmware/devota`)
 hängt sich an dieselben GAP-Ereignisse. GATT-Tabelle, Nutzdaten und Rückrufe
 von rcnode sind `firmware/node/main/common/node_ble.c`; die des Dial sind
 `firmware/dial/main/dial_ble.c`.

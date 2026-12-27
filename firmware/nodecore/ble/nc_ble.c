@@ -58,6 +58,43 @@ static void second_end(struct ble_npl_event *ev)
                                 ble_npl_time_ms_to_ticks32(NC_LINK_AGAIN_MS));
 }
 
+static struct ble_npl_callout s_adv_again; /**< the advertising once more */
+static atomic_bool s_callouts; /**< both callouts stand: nc_ble_start() */
+static atomic_int  s_adv_rc;   /**< the last start's result, logged once */
+
+/** @brief The advertising again after a start that failed: by the rules of any
+ *         other start, so not while it is held off or a link stands.
+ *         @param ev Unused. */
+static void adv_again(struct ble_npl_event *ev)
+{
+    (void)ev;
+    nc_ble_advertise();
+}
+
+/**
+ * @brief The result of an advertising start: a failure is tried again in
+ *        NC_BLE_ADV_AGAIN_MS, since no event follows it.
+ * @param rc NimBLE's result
+ */
+static void adv_result(int rc)
+{
+    const int was = atomic_exchange(&s_adv_rc, rc);
+    if (rc == 0 || rc == BLE_HS_EALREADY) {
+        if (was != 0 && was != BLE_HS_EALREADY) {
+            ESP_LOGI(TAG, "advertising started after rc %d", was);
+        }
+        return;
+    }
+    if (rc != was) {
+        ESP_LOGE(TAG, "advertising did not start, rc %d: again every %ums", rc,
+                 NC_BLE_ADV_AGAIN_MS);
+    }
+    if (atomic_load(&s_callouts)) {
+        (void)ble_npl_callout_reset(
+            &s_adv_again, ble_npl_time_ms_to_ticks32(NC_BLE_ADV_AGAIN_MS));
+    }
+}
+
 void nc_ble_advertise(void)
 {
     nc_ble_adv_t a;
@@ -94,9 +131,7 @@ void nc_ble_advertise(void)
         rc = ble_gap_adv_start(s_own_type, NULL, BLE_HS_FOREVER, &p,
                                gap_event, NULL);
     }
-    if (rc != 0 && rc != BLE_HS_EALREADY) {
-        ESP_LOGE(TAG, "advertising did not start, rc %d", rc);
-    }
+    adv_result(rc);
 }
 
 /** @brief A security event's connection.
@@ -251,6 +286,9 @@ bool nc_ble_start(const nc_ble_proto_t *p)
     }
     ble_npl_callout_init(&s_second_again, nimble_port_get_dflt_eventq(),
                          second_end, NULL);
+    ble_npl_callout_init(&s_adv_again, nimble_port_get_dflt_eventq(),
+                         adv_again, NULL);
+    atomic_store(&s_callouts, true);
     ble_hs_cfg.sync_cb = on_sync;
     ble_hs_cfg.reset_cb = on_reset;
     ble_svc_gap_init();

@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- Dial and nodes: Bluetooth LE advertising that does not start is started again every 1000ms. The device stayed
+  invisible until its next restart.
+- Developers: the counters of the byte decoders in `protocols/` have one name for one meaning. exbus's `packets` is
+  `frames`; openyge's `crc_errors` and `rejected` are `bad_crc` and `bad_form`; the `resyncs` of sbus and openyge, which
+  counted times and not bytes, are `drops`. The figures on RECEIVER and on the link pages are the same.
 - Developers: each folder of `protocols/` carries its LICENSE, and its README names the suites that hold the module and the
   CMake lines for another project. `check_protocols.py` checks the three.
 - Developers: `tools/check_same_text.py` holds the set-up text that the pin drivers of KST, Hitec, the ESC signal wire and
