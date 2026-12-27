@@ -317,6 +317,39 @@ TEST_CASE(a_stop_drops_a_request_that_has_not_gone)
     CHECK_EQ(reg(LINK_EW_SEQ), 0u);
 }
 
+/* A page that refuses STOP each time is asked PAGE_REQ_URGENT_TRIES times, with a
+ * read of the page between two, and no more. */
+TEST_CASE(a_stop_refused_each_time_is_given_up)
+{
+    page_req_xfer_t x;
+    uint16_t regs[32];
+    unsigned stops = 0u;
+    bool read_since = true;
+
+    up_am_rig();
+    link_up();
+    link_ready(2u);
+    page_req_stop(&g_l.req);
+    for (uint32_t i = 0u; i < 100u; ++i) {
+        if (!page_req_next(&g_l.req, esc.now / 1000u + i * 10u, &x)) {
+            continue;
+        }
+        if (x.write) {
+            CHECK_EQ(x.regs[0], LINK_ESC_OP_STOP);
+            CHECK(read_since);
+            ++stops;
+            read_since = false;
+            esc_link_done(&g_l, (int)LINK_NACK_BAD_VALUE, NULL);
+        } else {
+            const int r = link_xchg(NULL, &x, regs);
+
+            read_since = true;
+            esc_link_done(&g_l, r, regs);
+        }
+    }
+    CHECK_EQ(stops, PAGE_REQ_URGENT_TRIES);
+}
+
 TEST_CASE(a_stop_after_another_writers_seq_goes_again)
 {
     up_am_rig();
@@ -994,6 +1027,7 @@ int main(void)
     RUN(a_stop_is_the_stop_operation);
     RUN(an_error_drops_only_a_start_that_has_not_gone);
     RUN(a_stop_drops_a_request_that_has_not_gone);
+    RUN(a_stop_refused_each_time_is_given_up);
     RUN(a_stop_after_another_writers_seq_goes_again);
     RUN(an_answer_lost_is_a_command_taken_once);
     RUN(no_answer_at_all_is_said_as_that);

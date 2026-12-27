@@ -8,6 +8,7 @@
 #include "esc_wire_panel.h"
 #include "esc_link_rig.h"
 #include "esc_prog.h"
+#include "ew_session.h"
 #include "ew_file.h"
 #include "ew_id.h"
 #include "shot_gate.h"
@@ -823,8 +824,55 @@ TEST_CASE(an_abort_not_handed_out_yet_is_not_written_over)
     CHECK_EQ(c.h.kind, PROG_CMD_READ);
 }
 
+/* What an ABORT cut is the ABORT's: a stop's word, whatever number the page has
+ * for it, would name the wrong hand.  Another end keeps its own, and so does a
+ * stop with no ABORT before it. */
+TEST_CASE(what_an_abort_cut_is_the_aborts)
+{
+    static const struct {
+        uint8_t kind, result, ses;
+        bool abort;
+        prog_msg_t says;
+    } k_end[] = {
+        { PAGE_REQ_OUT_DONE, LINK_ESC_RESULT_CUT, 0u, true, PROG_MSG_ABORTED },
+        { PAGE_REQ_OUT_DROPPED, 0u, 0u, true, PROG_MSG_ABORTED },
+        { PAGE_REQ_OUT_DONE, LINK_ESC_RESULT_SESSION, EW_SES_ERR_ABORTED, true,
+          PROG_MSG_ABORTED },
+        { PAGE_REQ_OUT_DONE, LINK_ESC_RESULT_SESSION, EW_SES_ERR_STOPPED, true,
+          PROG_MSG_ABORTED },
+        { PAGE_REQ_OUT_DONE, LINK_ESC_RESULT_SUPPLY, 0u, true, PROG_MSG_SUPPLY },
+        { PAGE_REQ_OUT_DONE, LINK_ESC_RESULT_CUT, 0u, false, PROG_MSG_CUT },
+    };
+
+    up_am_rig();
+    model_up();
+    connected();
+    for (size_t i = 0u; i < sizeof(k_end) / sizeof(k_end[0]); ++i) {
+        esc_prog_cmd_t c;
+
+        CHECK_EQ(esc_prog_read(&g_m), PROG_MSG_NONE);
+        CHECK(esc_prog_next_cmd(&g_m, &c));
+        g_f.answer_id = c.h.id;
+        g_f.answer = (uint8_t)PAGE_REQ_START_OK;
+        esc_prog_feed(&g_m, &g_f);
+        if (k_end[i].abort) {
+            esc_prog_abort(&g_m);
+            CHECK(esc_prog_next_cmd(&g_m, &c));
+        }
+        ++g_f.outcomes;
+        g_f.outcome = (page_req_outcome_t){
+            .kind = (page_req_out_t)k_end[i].kind, .op = LINK_ESC_OP_READ,
+            .result = k_end[i].result, .ses = k_end[i].ses,
+        };
+        esc_prog_feed(&g_m, &g_f);
+        CHECK_EQ(prog_slot_message(&g_m.s, NULL), k_end[i].says);
+        CHECK(!prog_slot_busy(&g_m.s));
+    }
+}
+
 int main(void)
 {
+    RUN(what_an_abort_cut_is_the_aborts);
     RUN(an_off_after_the_first_read_is_not_the_connects);
     RUN(an_error_or_an_off_after_the_hold_switches_no_supply_on);
     RUN(connect_is_open_enter_read);
