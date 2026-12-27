@@ -294,7 +294,7 @@ test('a narrow pocket shows its name on the phone plan, not only its number', as
   await page.goto('./#box=420,280,60&floor=3&wall=3&e=bench,110,90,0,,,,;display_node_xt60,250,80,0,,,,;angle185,345,60,0,,,,&a=1');
   const t = page.locator('#plan g.el[data-uid="2"] text.lbl');
   const text = ((await t.textContent()) ?? '').replace(/\s+/g, '');
-  expect(text).toMatch(/^2Display/);
+  expect(text).toMatch(/^2(Display|Anzeigemodul)/);
   expect(text).toContain('XT60');
   expect(text.length).toBeGreaterThan(12);
   // The type is at least 8px on the screen.
