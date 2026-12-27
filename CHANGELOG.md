@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- Dial: a bound panel that cannot be read keeps the Dial closed. It does not advertise, its face reads `BOUND PANEL NOT
+  READABLE`, and the 10s hold that forgets the panel opens it to a new bind. It advertised to anyone, and the next bench in
+  range took it ([Dial, Bind](docs/Dial.md#bind)).
 - Developers: the PD mini driver's choice of the next request and its handling of a reply are split by job
   (`protocols/pdmini`), with the order and the timing as they were. `test_pdmini_jobs` holds 13 corners of that order.
 - KST and Hitec: the pin drivers clear the pin's direction in the PIO block when they close, as those of the ESC signal

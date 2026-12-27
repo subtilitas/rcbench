@@ -63,6 +63,7 @@ static void view_read(dial_face_view_t *v, char *addr, uint32_t now)
     dial_ble_addresses(addr, panel);
     v->ready = dial_ble_ready();
     v->bound = dial_ble_bound();
+    v->bond_unread = dial_ble_bond_unread();
     v->lost = dk_face_lost(&s_face, now);
     v->name = dial_ble_name();
     v->addr = addr;

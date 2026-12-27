@@ -1518,6 +1518,12 @@ target_sources(test_nc_nvs PRIVATE
 target_include_directories(test_nc_nvs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/store")
+# The Dial's bound panel from a store that may not answer.
+rcbench_suite(dial_bond)
+target_sources(test_dial_bond PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/dial/main/dial_bond.c")
+target_include_directories(test_dial_bond PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/dial/main")
 # The Dial's STATUS value between its two tasks.
 rcbench_suite(dial_status)
 target_sources(test_dial_status PRIVATE

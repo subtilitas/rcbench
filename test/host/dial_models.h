@@ -36,6 +36,7 @@ typedef enum {
     DM_OFF_ASK,
     DM_BATT_EMPTY,
     DM_TOUCH_SILENT,
+    DM_BOND_UNREAD,
     DM_COUNT
 } dial_model_id_t;
 
@@ -44,7 +45,7 @@ static const char *const k_dial_model_name[DM_COUNT] = {
     "navigation", "value-set", "servo-live", "motor-armed", "motor-safe",
     "link-lost", "link-ended", "waiting", "bind", "other", "update-ask",
     "update-send", "off-warn", "off-ask", "batt-empty",
-    "touch-silent",
+    "touch-silent", "bond-unread",
 };
 
 /** @brief A model and the view beside it. */
@@ -284,6 +285,12 @@ static inline void dial_model(dial_model_t *m, int id, uint8_t lang)
     case DM_TOUCH_SILENT:
         dm_state(m, 0);
         m->view.touch_silent = true;
+        break;
+    case DM_BOND_UNREAD:
+        m->view.ready = false;
+        m->view.bound = false;
+        m->view.bond_unread = true;
+        m->view.rssi = DK_RSSI_NONE;
         break;
     case DM_BIND:
         m->view.ready = false;
