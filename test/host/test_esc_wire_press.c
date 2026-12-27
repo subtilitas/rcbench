@@ -353,8 +353,49 @@ TEST_CASE(the_target_list_closes_as_a_ports_name_moves)
     ui_board_set(OUTBIND_BOARD_PICO_HEADER);
 }
 
+/* A finger holds CONNECT while another taps POWER: the second neither takes the
+ * press over nor ends it, and the hold goes through at 2s. */
+TEST_CASE(a_second_finger_does_not_take_over_a_press)
+{
+    static const esc_wire_target_t k_t[] = { { .target = 2u, .gpio = 5u } };
+    const touch_event_type_t k_tap[] = { TOUCH_EVENT_DOWN, TOUCH_EVENT_MOVE,
+                                         TOUCH_EVENT_UP };
+
+    session_up(up_am_rig);
+    esc_wire_panel_set_targets(k_t, 1u, true);
+    bench_run(10u);
+    const gfx_rect_t hold = esc_wire_panel_hold_rect();
+    const gfx_rect_t power = esc_wire_panel_value_rect(1);
+    const touch_event_t first = {
+        .type = TOUCH_EVENT_DOWN,
+        .point = { .id = 1, .x = (int16_t)(hold.x + 20), .y = (int16_t)(hold.y + 20),
+                   .strength = 40 },
+    };
+
+    esc_wire_pages.event(&first);
+    CHECK(ewp_s.t.hold_down);
+    bench_run(1000u);
+    for (size_t i = 0u; i < sizeof(k_tap) / sizeof(k_tap[0]); ++i) {
+        const touch_event_t second = {
+            .type = k_tap[i],
+            .point = { .id = 2, .x = (int16_t)(power.x + 20),
+                       .y = (int16_t)(power.y + 20), .strength = 40 },
+        };
+
+        esc_wire_pages.event(&second);
+        CHECK(esc_wire_pages.has_press(1u));
+        CHECK(ewp_s.t.hold_down);
+        CHECK_EQ(ewp_s.t.pressed, EF_P_HOLD);
+        CHECK_EQ(ewp_s.t.ch_what, EF_CH_NONE);
+    }
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
+    bench_run(1100u);
+    CHECK(esc_wire_panel_stage() != ESC_STAGE_CONNECT);
+}
+
 int main(void)
 {
+    RUN(a_second_finger_does_not_take_over_a_press);
     RUN(every_button_of_connect_and_a_session_shows_its_press);
     RUN(a_dimmed_button_takes_the_press_and_does_not_light);
     RUN(every_button_of_a_stage_shows_its_press);

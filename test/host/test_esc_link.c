@@ -10,6 +10,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include <stddef.h>
+#include <string.h>
 
 #include "esc_link_rig.h"
 #include "esc_prog.h"
@@ -1014,8 +1015,64 @@ TEST_CASE(the_read_copy_goes_with_its_session)
     CHECK_EQ(im->gen, 0u);
 }
 
+/* A request the page runs is left alone 1ms short of 150000ms after it was taken,
+ * and cut by one ABORT at 150000ms. */
+TEST_CASE(a_request_is_cut_at_the_run_limit_and_not_before)
+{
+    for (uint32_t late = 0u; late < 2u; ++late) {
+        uint16_t regs[32] = { 0 };
+        page_req_xfer_t x;
+
+        up_am_rig();
+        link_up();
+        link_ready(2u);
+        CHECK_EQ(page_req_plain(&g_l.req, LINK_ESC_OP_READ, 9u), PAGE_REQ_START_OK);
+        for (int i = 0; i < 10 && g_l.req.taken == 0u; ++i) {
+            link_run(5u);
+        }
+        CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_RUNNING);
+        memcpy(regs, g_l.req.status, sizeof(g_l.req.status));
+        const uint32_t at = g_l.req.taken_ms + 150000u - 1u + late;
+
+        unsigned aborts = 0u;
+
+        /* Every read then finds the page as last read, still running. */
+        while (aborts < 2u && page_req_next(&g_l.req, at, &x)) {
+            if (x.write) {
+                CHECK_EQ(x.regs[0], LINK_ESC_OP_ABORT);
+                ++aborts;
+            }
+            esc_link_done(&g_l, PAGE_REQ_ACK, x.write ? NULL : regs);
+        }
+        CHECK_EQ(aborts, late);
+    }
+}
+
+/* A STOP asked over an ABORT that has not gone leaves the ABORT: one command goes,
+ * the stronger one. */
+TEST_CASE(a_stop_does_not_replace_an_abort_owed)
+{
+    page_req_xfer_t x;
+    uint16_t regs[32];
+
+    up_am_rig();
+    link_up();
+    link_ready(2u);
+    page_req_abort(&g_l.req);
+    page_req_stop(&g_l.req);
+    /* A read of the page goes ahead of it. */
+    CHECK(page_req_next(&g_l.req, g_l.req.now_ms, &x));
+    CHECK(!x.write);
+    esc_link_done(&g_l, link_xchg(NULL, &x, regs), regs);
+    CHECK(page_req_next(&g_l.req, g_l.req.now_ms, &x));
+    CHECK(x.write);
+    CHECK_EQ(x.regs[0], LINK_ESC_OP_ABORT);
+}
+
 int main(void)
 {
+    RUN(a_request_is_cut_at_the_run_limit_and_not_before);
+    RUN(a_stop_does_not_replace_an_abort_owed);
     RUN(a_plain_request_refuses_an_operation_that_stages_registers);
     RUN(an_older_iomcu_is_sent_nothing);
     RUN(a_start_on_a_free_page_sends_no_command);

@@ -373,8 +373,46 @@ TEST_CASE(a_close_after_abort_in_the_same_frame_does_not_take_its_place)
     CHECK_EQ(went.h.kind, PROG_CMD_CLOSE);
 }
 
+/* A finger holds CONNECT while another taps POWER: the second neither takes the
+ * press over nor ends it, and the hold goes through at 2s. */
+TEST_CASE(a_second_finger_does_not_take_over_a_press)
+{
+    const touch_event_type_t k_tap[] = { TOUCH_EVENT_DOWN, TOUCH_EVENT_MOVE,
+                                         TOUCH_EVENT_UP };
+
+    session_up();
+    const gfx_rect_t hold = yge_panel_hold_rect();
+    const gfx_rect_t power = yge_panel_value_rect(1);
+    const touch_event_t first = {
+        .type = TOUCH_EVENT_DOWN,
+        .point = { .id = 1, .x = (int16_t)(hold.x + 20), .y = (int16_t)(hold.y + 20),
+                   .strength = 40 },
+    };
+
+    yge_pages.event(&first);
+    CHECK(ygp_s.t.hold_down);
+    bench_run(1000u);
+    for (size_t i = 0u; i < sizeof(k_tap) / sizeof(k_tap[0]); ++i) {
+        const touch_event_t second = {
+            .type = k_tap[i],
+            .point = { .id = 2, .x = (int16_t)(power.x + 20),
+                       .y = (int16_t)(power.y + 20), .strength = 40 },
+        };
+
+        yge_pages.event(&second);
+        CHECK(yge_pages.has_press(1u));
+        CHECK(ygp_s.t.hold_down);
+        CHECK_EQ(ygp_s.t.pressed, EF_P_HOLD);
+        CHECK_EQ(ygp_s.t.ch_what, EF_CH_NONE);
+    }
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_CONNECT);
+    bench_run(1100u);
+    CHECK(yge_panel_stage() != ESC_STAGE_CONNECT);
+}
+
 int main(void)
 {
+    RUN(a_second_finger_does_not_take_over_a_press);
     RUN(a_stop_parks_the_line_and_leaves_clear_and_pin_back);
     RUN(the_panels_stop_leaves_pin_back_only);
     RUN(abort_acts_on_the_press_with_another_finger_down);
