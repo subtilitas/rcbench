@@ -241,7 +241,12 @@ def rendered(page: str, tag: str, words: Words) -> str:
         The TypeScript source.
     """
     def table(name: str, at: int) -> list[str]:
-        out = [f"export const {name} = {{"]
+        language = ("English", "German")[at]
+        out = ["/**",
+               f" * The {language} words of the panel and its devices that "
+               "the page quotes, by the ID of the text table.",
+               " * Written by tools/gen_panel_words.py.", " */",
+               f"export const {name} = {{"]
         for key, pair in words.items():
             word = pair[at].replace("\\", "\\\\").replace("'", "\\'")
             name = key if key.isidentifier() else f"'{key}'"
