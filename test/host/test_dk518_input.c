@@ -1,7 +1,8 @@
 /*
  * The Guition JC3636K518C's input (shared/dial/dk518_input.c): the still
  * touch that is its screen button.  The encoder's decode is in
- * test_dk518_enc.c.
+ * test_dk518_enc.c, the watch over the touch controller in
+ * test_dk518_watch.c.
  *
  * The failures this is about: a swipe that sends PRESS; a touch short of 1,000ms that sends
  * HOLD; a hold that never reaches the switch-off or the forget; a TAP that
@@ -311,6 +312,9 @@ static void input_read_at(offer_t *o, dk518_read_t r, uint16_t x,
     const bool yield = o->d.st != BLEOTA_DEV_IDLE;
     if (dk518_glass_read(&o->g, r, x, y, o->t)) {
         dk518_still_lost(&o->s, o->t);
+    }
+    if (dk518_glass_again(&o->g)) {
+        dk518_still_again(&o->s, x, y, o->t);
     }
     /* the glass, read after the offer */
     const bool empty = r == DK518_READ_UP && dk518_glass_empty(&o->g);
@@ -776,8 +780,8 @@ TEST_CASE(a_failed_read_keeps_the_finger_and_five_cancel_it)
 
 /* The glass's own rule: a failure keeps the last state and its point,
  * a good read resets the count, the 5th failure in a row ends a finger
- * once and an empty glass never, and the lost finger read again starts
- * no touch before the glass reads empty. */
+ * once and an empty glass never.  A finger read after it is told as read
+ * again, once, and one read after an empty glass is a new touch. */
 TEST_CASE(the_glass_counts_failed_reads_in_a_row)
 {
     dk518_glass_t g;
@@ -799,19 +803,76 @@ TEST_CASE(the_glass_counts_failed_reads_in_a_row)
     CHECK(!dk518_glass_read(&g, DK518_READ_FAIL, 0, 0, 0u));
     CHECK(!g.down);
     CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 100, 200, 0u));
-    CHECK(!g.down);                       /* the lost touch, read again */
-    CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 0u));
+    CHECK(g.down);
+    CHECK(dk518_glass_again(&g));         /* the lost touch, read again */
     CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 100, 200, 0u));
-    CHECK(!g.down);                       /* one empty read is a miss */
+    CHECK(!dk518_glass_again(&g));
     CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 0u));
     CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 0u));
     CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 100, 200, 0u));
     CHECK(g.down);                        /* a new touch */
+    CHECK(!dk518_glass_again(&g));
     CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 0u));
     CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 0u));
     for (unsigned i = 0u; i < 2u * DK518_READ_FAILS; ++i) {
         CHECK(!dk518_glass_read(&g, DK518_READ_FAIL, 0, 0, 0u));
         CHECK(!g.down);
+    }
+    /* A finger may have come down since; one empty read is a miss. */
+    CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 0u));
+    CHECK(!dk518_glass_empty(&g));
+    CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 100, 200, 0u));
+    CHECK(dk518_glass_again(&g));
+}
+
+/* A finger that rests through 5 failed reads or more, or that came down
+ * in them, still switches the bench SAFE: HOLD 1,000ms after it is read
+ * again, and no PRESS, no answer and no forget.  The next touch is a new
+ * one. */
+TEST_CASE(a_finger_read_again_after_failed_reads_holds_and_does_nothing_else)
+{
+    for (int known = 0; known < 2; ++known) {
+        offer_t o;
+        offer_init(&o);
+        offer_run(&o, false, 0, 0, 60);
+        if (known != 0) {
+            offer_run(&o, true, 180, 180, 500);
+        }
+        offer_read(&o, DK518_READ_FAIL, 0, 0, 600);
+        offer_run(&o, true, 180, 180, DK_HOLD_MS);
+        CHECK_EQ(o.hold, 0);
+        offer_run(&o, true, 180, 180, STEP);
+        CHECK_EQ(o.hold, 1);
+        offer_run(&o, true, 180, 180, 12000);
+        CHECK_EQ(o.s.button.forgot, false);
+        CHECK(!dial_button_local(&o.s.button));
+        offer_run(&o, false, 0, 0, 100);
+        CHECK_EQ(o.hold, 1);
+        CHECK_EQ(o.press, 0);
+        /* Lifted before 1,000ms: nothing. */
+        offer_run(&o, true, 180, 180, 200);
+        offer_read(&o, DK518_READ_FAIL, 0, 0, 200);
+        offer_run(&o, true, 180, 180, 200);
+        offer_run(&o, false, 0, 0, 100);
+        CHECK_EQ(o.press, 0);
+        CHECK_EQ(o.hold, 1);
+        offer_run(&o, true, 180, 180, 200);
+        offer_run(&o, false, 0, 0, 100);
+        CHECK_EQ(o.press, 1);
+
+        /* Under an update's offer: neither the accept nor the refusal. */
+        offer_init(&o);
+        offer_open(&o);
+        offer_run(&o, false, 0, 0, 60);
+        if (known != 0) {
+            offer_run(&o, true, 180, 180, 200);
+        }
+        offer_read(&o, DK518_READ_FAIL, 0, 0, 600);
+        offer_run(&o, true, 180, 180, known != 0 ? 200 : 3000);
+        offer_run(&o, false, 0, 0, 200);
+        CHECK_EQ(o.d.st, BLEOTA_DEV_CONFIRM);
+        CHECK_EQ(o.cues, 0);
+        CHECK_EQ(o.hold, 0);
     }
 }
 
@@ -827,13 +888,13 @@ TEST_CASE(the_glass_lifts_at_the_first_of_two_empty_reads)
     CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 40u));
     CHECK(g.down);
     CHECK(!dk518_glass_empty(&g));
-    CHECK_EQ(dk518_glass_ms(&g, 45u), 40u);
+    CHECK_EQ(dk518_glass_ms(&g, 45u), 5u);   /* the last step before it */
     CHECK(!dk518_glass_read(&g, DK518_READ_DOWN, 100, 200, 60u));
-    CHECK_EQ(dk518_glass_ms(&g, 60u), 60u);
+    CHECK_EQ(dk518_glass_ms(&g, 65u), 65u);
     CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 80u));
     CHECK(!dk518_glass_read(&g, DK518_READ_FAIL, 0, 0, 100u));
     CHECK(g.down);
-    CHECK_EQ(dk518_glass_ms(&g, 105u), 80u);
+    CHECK_EQ(dk518_glass_ms(&g, 105u), 65u);
     CHECK(!dk518_glass_read(&g, DK518_READ_UP, 0, 0, 120u));
     CHECK(!g.down);
     CHECK(dk518_glass_empty(&g));
@@ -872,88 +933,35 @@ TEST_CASE(one_missed_read_neither_accepts_nor_splits_a_hold)
     CHECK_EQ(o.hold, 0);
 }
 
-/**
- * @brief Read every 20ms, as the input task does.
- * @param w      the watch
- * @param ok     every read works
- * @param ms     how long
- * @param resets added to: the resets it asked for
- */
-static void watch(dk518_watch_t *w, bool ok, uint32_t ms, int *resets)
+/* The first read without the finger comes exactly where the hold would:
+ * while the second is out no HOLD goes.  Lifted, it is a press, for the
+ * update an accept; found again, the hold comes with that read. */
+TEST_CASE(no_hold_goes_while_an_empty_read_is_out)
 {
-    for (uint32_t t = 0u; t < ms; t += 20u) {
-        *resets += dk518_watch_step(w, ok, s_now);
-        s_now += 20u;
-    }
-}
+    offer_t o;
+    offer_init(&o);
+    offer_run(&o, true, 180, 180, DK_HOLD_MS);
+    offer_run(&o, false, 0, 0, STEP);
+    CHECK_EQ(o.hold, 0);
+    offer_read(&o, DK518_READ_FAIL, 0, 0, 3u * STEP);
+    CHECK_EQ(o.hold, 0);
+    offer_run(&o, true, 180, 180, STEP);
+    CHECK_EQ(o.hold, 1);
+    CHECK_EQ(o.press, 0);
 
-/* The touch is the knob's only way to SAFE.  A controller that stops
- * answering is reset after 500ms, is silent 200ms later, is reset every
- * 1,000ms from there, and comes back by itself. */
-TEST_CASE(a_silent_controller_is_reset_and_switches_the_knob_off)
-{
-    dk518_watch_t w;
-    int resets = 0;
-    s_now = 0xFFFFFE00u;
-    dk518_watch_init(&w, s_now);
-    watch(&w, true, 2000u, &resets);
-    CHECK_EQ(resets, 0);
-    /* 480ms of failures alone are none. */
-    watch(&w, false, 480u, &resets);
-    watch(&w, true, 200u, &resets);
-    CHECK_EQ(resets, 0);
-    watch(&w, false, 500u, &resets);
-    CHECK_EQ(resets, 1);
-    CHECK(!w.silent);
-    /* The reset helped. */
-    watch(&w, true, 200u, &resets);
-    CHECK_EQ(resets, 1);
-    CHECK(!w.silent);
-    /* It does not. */
-    watch(&w, false, 500u + 180u, &resets);
-    CHECK_EQ(resets, 2);
-    CHECK(!w.silent);
-    watch(&w, false, 20u, &resets);
-    CHECK(w.silent);
-    watch(&w, false, 3000u, &resets);
-    CHECK_EQ(resets, 5);
-    CHECK(w.silent);
-    watch(&w, true, 80u, &resets);        /* 4 reads: not yet */
-    CHECK(w.silent);
-    watch(&w, true, 20u, &resets);
-    CHECK(!w.silent);
-    watch(&w, true, 1000u, &resets);
-    CHECK_EQ(resets, 5);
-}
+    offer_init(&o);
+    offer_run(&o, true, 180, 180, DK_HOLD_MS);
+    offer_run(&o, false, 0, 0, 100);
+    CHECK_EQ(o.hold, 0);
+    CHECK_EQ(o.press, 1);
 
-TEST_CASE(a_controller_silent_from_the_start_or_mostly_failing_is_silent)
-{
-    dk518_watch_t w;
-    int resets = 0;
-    s_now = 1000u;
-    dk518_watch_init(&w, s_now);
-    watch(&w, false, 720u, &resets);
-    CHECK_EQ(resets, 1);
-    CHECK(w.silent);
-    /* 4 failed reads and one that works: no hold gets through. */
-    s_now = 1000u;
-    resets = 0;
-    dk518_watch_init(&w, s_now);
-    for (int i = 0; i < 10; ++i) {
-        watch(&w, false, 80u, &resets);
-        watch(&w, true, 20u, &resets);
-    }
-    CHECK(w.silent);
-    /* One failure in ten keeps it. */
-    s_now = 1000u;
-    resets = 0;
-    dk518_watch_init(&w, s_now);
-    for (int i = 0; i < 20; ++i) {
-        watch(&w, false, 20u, &resets);
-        watch(&w, true, 180u, &resets);
-    }
-    CHECK_EQ(resets, 0);
-    CHECK(!w.silent);
+    offer_init(&o);
+    offer_open(&o);
+    offer_run(&o, false, 0, 0, 60);
+    offer_run(&o, true, 180, 180, DK_HOLD_MS);
+    offer_run(&o, false, 0, 0, 100);
+    CHECK_EQ(o.d.st, BLEOTA_DEV_OPEN);
+    CHECK_EQ(o.cues, 1);
 }
 
 /* EMPTY covers the update's question while the offer stands: the key
@@ -1016,8 +1024,8 @@ int main(void)
     RUN(a_failed_read_keeps_the_finger_and_five_cancel_it);
     RUN(the_glass_counts_failed_reads_in_a_row);
     RUN(the_glass_lifts_at_the_first_of_two_empty_reads);
-    RUN(a_silent_controller_is_reset_and_switches_the_knob_off);
-    RUN(a_controller_silent_from_the_start_or_mostly_failing_is_silent);
+    RUN(a_finger_read_again_after_failed_reads_holds_and_does_nothing_else);
+    RUN(no_hold_goes_while_an_empty_read_is_out);
     RUN(one_missed_read_neither_accepts_nor_splits_a_hold);
     return test_summary("dk518_input");
 }

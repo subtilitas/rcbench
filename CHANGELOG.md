@@ -44,11 +44,20 @@ history is in git.
   question shows answers it. It reads its cell once a second and reports LOW below 3.50V and EMPTY below 3.35V; an
   empty cell shows BATTERY EMPTY for 6s and switches the knob off. OFF in the switch-off's choice puts it into deep
   sleep, and a turn wakes it. The console has `enc`, the encoder's last 32 edges ([The Guition
+- The second Dial, the Guition JC3636K518C, takes input. A detent of its encoder counts once, when the line of its
+  direction was low for 300us; the next one counts once the line was high for 3ms, and a shorter spike counts nothing. A
+  finger held still on the glass is the screen button: PRESS before 1,000ms, HOLD at 1,000ms, also after a slide that
+  then rests for 1,000ms, the warning before the switch-off at 5s and the forget at 10s; a tap within 500ms is also a
+  TAP. Its motor ticks at each detent and confirms PRESS and HOLD. The update's question reads TAP TO ACCEPT, and only a
+  touch that starts while the question shows answers it. It reads its cell once a second and reports LOW below 3.50V and
+  EMPTY below 3.35V; an empty cell shows BATTERY EMPTY for 6s and switches the knob off. OFF in the switch-off's choice
+  puts it into deep sleep, and a turn wakes it. The console has `enc`, the encoder's last 32 edges ([The Guition
   K518](docs/Dial.md#the-guition-k518)).
 - A read of a Dial's STATUS never mixes the bytes of two of them.
-- The JC3636K518C whose touch controller does not answer resets it after 500ms. While it stays silent the knob counts no
-  detents and sends nothing, so the panel switches an ARMED bench SAFE: the glass is the knob's only way to do that. Its
-  face reads THE TOUCH DOES NOT ANSWER, and it comes back by itself.
+- The JC3636K518C whose touch controller does not answer resets it after 500ms. After 600ms, or when it fails 5 reads
+  in a row twice within 3,000ms, the knob counts no detents and sends nothing for 1,200ms at least, so the panel
+  switches an ARMED bench SAFE: the glass is the knob's only way to do that. Its face reads THE TOUCH DOES NOT ANSWER,
+  and it comes back by itself. A finger that rested through failed reads gives HOLD after 1,000ms.
 - SETUP > WIRELESS > DIAL shows the linked Dial's model and its cell, read every 5s, and every 2s once
   it is low. The Dial's row on UPDATES offers the
   image of its board, `rcbench-dial-k518-<version>.bin` for the JC3636K518C, whose accept reads TAP THE DIAL TO ACCEPT.

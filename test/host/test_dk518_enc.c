@@ -14,8 +14,8 @@
  *
  * The failures this is about: a detent that counts back as its line rises,
  * a detent that counts twice on bounce, one that is lost because its line
- * was low for a few ms only, one that is felt after its fall, and a line
- * that counts while it only stays low.
+ * was low for a few ms only, one that is felt long after its fall, a spike
+ * that counts, and a line that counts more while it only stays low.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -70,6 +70,15 @@ static int play(dk518_enc_t *e, const char *text)
     return d;
 }
 
+/** @brief play(), then the task's poll 1ms after the last edge, the line
+ *         still low.  @param e the decode @param text the console's lines
+ *  @return the detents they counted, clockwise positive */
+static int fall(dk518_enc_t *e, const char *text)
+{
+    const int d = play(e, text);
+    return d + dk518_enc_poll(e, s_us + 1000u);
+}
+
 /** @brief Start with a pair.  @param e the decode @param pair the levels */
 static void start(dk518_enc_t *e, uint8_t pair)
 {
@@ -89,7 +98,7 @@ TEST_CASE(thirteen_clicks_right_count_thirteen_up)
     dk518_enc_t e;
     start(&e, 3u);
     for (int i = 0; i < 13; ++i) {
-        CHECK_EQ(1, play(&e, k_fall[i])); /* before the line rises again */
+        CHECK_EQ(1, fall(&e, k_fall[i])); /* before the line rises again */
         CHECK_EQ(0, play(&e, "+32 01>11"));
     }
     CHECK_EQ(13u, e.line[DK518_LINE_CW].count);
@@ -103,7 +112,7 @@ TEST_CASE(thirteen_clicks_left_count_thirteen_down)
     start(&e, 3u);
     for (int i = 0; i < 13; ++i) {
         /* The recording's 9 edges in 6ms, and its 3 edges. */
-        CHECK_EQ(-1, play(&e, i == 2 ? "+960 11>10 +0.7 10>11 +0.7 11>10"
+        CHECK_EQ(-1, fall(&e, i == 2 ? "+960 11>10 +0.7 10>11 +0.7 11>10"
                                        " +0.8 10>11 +0.8 11>10 +0.7 10>11"
                                        " +0.8 11>10 +0.7 10>11 +0.8 11>10"
                               : i == 3 ? "+960 11>10 +0.2 10>11 +0.2 11>10"
@@ -114,22 +123,127 @@ TEST_CASE(thirteen_clicks_left_count_thirteen_down)
     CHECK_EQ(13u, e.line[DK518_LINE_CCW].count);
 }
 
-TEST_CASE(a_detent_counts_at_its_first_fall_after_3ms_high)
+TEST_CASE(a_detent_opens_at_a_fall_after_3ms_high_and_counts_after_300us_low)
 {
     dk518_enc_t e;
     dk518_enc_init(&e, 3u, 1000u);
-    CHECK_EQ(1, dk518_enc_edge(&e, 1u, 50000u)); /* with the fall itself */
-    CHECK_EQ(0, dk518_enc_edge(&e, 3u, 54000u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 1u, 50000u));
+    CHECK_EQ(0, dk518_enc_poll(&e, 49990u));  /* read before the edge */
+    CHECK_EQ(0, dk518_enc_poll(&e, 50000u + DK518_LOW_US - 1u));
+    CHECK_EQ(1, dk518_enc_poll(&e, 50000u + DK518_LOW_US));
+    CHECK_EQ(0, dk518_enc_poll(&e, 60000000u)); /* once */
+    CHECK_EQ(0, dk518_enc_edge(&e, 3u, 60000000u));
     /* High for 1us too little: still the same detent. */
-    CHECK_EQ(0, dk518_enc_edge(&e, 1u, 54000u + DK518_HIGH_US - 1u));
-    CHECK_EQ(0, dk518_enc_edge(&e, 3u, 60000u));
-    CHECK_EQ(1, dk518_enc_edge(&e, 1u, 60000u + DK518_HIGH_US));
+    CHECK_EQ(0, dk518_enc_edge(&e, 1u, 60000000u + DK518_HIGH_US - 1u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 3u, 60010000u));
     CHECK_EQ(1u, e.line[DK518_LINE_CW].bounce);
+    /* The low adds up over the bounce, the high in it does not count. */
+    CHECK_EQ(0, dk518_enc_edge(&e, 1u, 60010000u + DK518_HIGH_US));
+    CHECK_EQ(0, dk518_enc_edge(&e, 3u, 60013060u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 1u, 60013500u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 3u, 60013540u));
+    CHECK_EQ(0, dk518_enc_poll(&e, 60015000u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 1u, 60015100u));
+    CHECK_EQ(0, dk518_enc_poll(&e, 60015299u));
+    CHECK_EQ(1, dk518_enc_edge(&e, 3u, 60015300u));
     /* An edge that changed no level (the line was back before the
      * interrupt read it) is none. */
-    CHECK_EQ(0, dk518_enc_edge(&e, 1u, 70000u));
-    CHECK_EQ(0, dk518_enc_edge(&e, 3u, 80000u));
-    CHECK_EQ(-1, dk518_enc_edge(&e, 2u, 90000u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 3u, 60070000u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 2u, 60090000u));
+    CHECK_EQ(-1, dk518_enc_edge(&e, 3u, 60091000u));
+}
+
+/* Spikes of 10 to 150us on either line, 3ms and more apart, more of them
+ * than a detent's 300us together: each is dropped. */
+TEST_CASE(two_hundred_spikes_count_nothing)
+{
+    dk518_enc_t e;
+    start(&e, 3u);
+    int d = 0;
+    for (uint32_t i = 0u; i < 200u; ++i) {
+        const uint8_t low = i % 3u == 0u ? 2u : 1u;
+        s_us += DK518_HIGH_US + i % 7u * 1000u;
+        d += dk518_enc_edge(&e, low, s_us);
+        s_us += 10u + i * 37u % 141u;
+        d += dk518_enc_poll(&e, s_us);
+        d += dk518_enc_edge(&e, 3u, s_us);
+        d += dk518_enc_poll(&e, s_us + 900u);
+    }
+    CHECK_EQ(0, d);
+    CHECK_EQ(0u, e.line[DK518_LINE_CW].count);
+    CHECK_EQ(0u, e.line[DK518_LINE_CCW].count);
+    /* A detent straight after them counts. */
+    CHECK_EQ(1, fall(&e, "+3 11>01"));
+}
+
+/**
+ * @brief 200 detents with bounce, polled every 5ms as the task does.
+ * @param e      the decode
+ * @param low    the pair with the line low
+ * @param step   a level's time while it bounces, us; 0: from 100 to 300us,
+ *               another at each edge
+ * @param bounce how long it bounces after the fall, us
+ * @param width  how long the line is low, its bounce included, us
+ * @return the detents counted
+ */
+static int clicks(dk518_enc_t *e, uint8_t low, uint32_t step,
+                  uint32_t bounce, uint32_t width)
+{
+    int d = 0;
+    uint32_t k = 0u;
+    uint64_t poll = s_us + 5000u;
+    for (int i = 0; i < 200; ++i) {
+        s_us += 5000u;
+        const uint64_t from = s_us;
+        const uint64_t rise = from + width;
+        uint64_t at = from;
+        uint8_t to = low;
+        for (;;) {
+            for (; poll <= at; poll += 5000u) {
+                d += dk518_enc_poll(e, poll);
+            }
+            d += dk518_enc_edge(e, to, at);
+            if (at >= rise) {
+                break;
+            }
+            const uint64_t next = at + (step != 0u ? step
+                                                   : 100u + k++ * 70u % 201u);
+            const bool more = next < from + bounce && next < rise;
+            if (!more && to == low) {
+                at = rise;            /* settled: low until the rise */
+                to = 3u;
+            } else {
+                at = more ? next : next < rise ? next : rise;
+                to = at == rise || to == low ? 3u : low;
+            }
+        }
+        s_us = rise;
+    }
+    return d;
+}
+
+/* Short, bouncing throughout, with uneven steps, and slow: 200 of 200. */
+TEST_CASE(two_hundred_detents_count_two_hundred_at_every_width)
+{
+    static const struct {
+        uint32_t step;
+        uint32_t bounce;
+        uint32_t width;
+    } k_turn[] = {
+        { 0u, 0u, 500u },      { 200u, 2000u, 2000u },
+        { 0u, 2000u, 2000u },  { 0u, 4000u, 4000u },
+        { 0u, 2000u, 4000u },  { 750u, 6000u, 30000u },
+        { 0u, 6000u, 30000u },
+    };
+    for (size_t i = 0u; i < sizeof k_turn / sizeof k_turn[0]; ++i) {
+        dk518_enc_t e;
+        start(&e, 3u);
+        CHECK_EQ(200, clicks(&e, 1u, k_turn[i].step, k_turn[i].bounce,
+                             k_turn[i].width));
+        s_us += 10000u;
+        CHECK_EQ(-200, clicks(&e, 2u, k_turn[i].step, k_turn[i].bounce,
+                              k_turn[i].width));
+    }
 }
 
 TEST_CASE(bounce_at_the_rise_counts_nothing)
@@ -200,7 +314,8 @@ TEST_CASE(a_line_stuck_low_counts_one_and_no_more)
 {
     dk518_enc_t e;
     start(&e, 3u);
-    CHECK_EQ(-1, play(&e, "+90 11>10"));
+    CHECK_EQ(-1, fall(&e, "+90 11>10"));
+    CHECK_EQ(0, dk518_enc_poll(&e, s_us + 9000000u));
     /* The other line goes on, 10s later too. */
     CHECK_EQ(3, play(&e, "+10000 10>00 +30 00>10 +50 10>00 +30 00>10"
                          " +50 10>00 +30 00>10"));
@@ -234,22 +349,31 @@ TEST_CASE(lost_edges_keep_the_counts_and_start_the_levels_anew)
 {
     dk518_enc_t e;
     dk518_enc_init(&e, 3u, 0u);
-    CHECK_EQ(1, dk518_enc_edge(&e, 1u, 100000u));
-    CHECK_EQ(0, dk518_enc_edge(&e, 3u, 130000u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 1u, 100000u));
+    CHECK_EQ(1, dk518_enc_edge(&e, 3u, 130000u));
     /* How long the line was high before the loss is not known. */
     dk518_enc_resync(&e, 3u, 220000u);
     CHECK_EQ(0, dk518_enc_edge(&e, 1u, 222000u));
+    CHECK_EQ(0, dk518_enc_poll(&e, 230000u));
     CHECK_EQ(1u, e.line[DK518_LINE_CW].count);
     dk518_enc_resync(&e, 1u, 400000u);
     CHECK_EQ(0, dk518_enc_edge(&e, 3u, 430000u));
-    CHECK_EQ(1, dk518_enc_edge(&e, 1u, 433000u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 1u, 433000u));
+    /* An open detent is dropped with the edges that were lost. */
+    dk518_enc_resync(&e, 1u, 433100u);
+    CHECK_EQ(0, dk518_enc_poll(&e, 450000u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 3u, 460000u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 1u, 470000u));
+    CHECK_EQ(1, dk518_enc_edge(&e, 3u, 480000u));
 }
 
 int main(void)
 {
     RUN(thirteen_clicks_right_count_thirteen_up);
     RUN(thirteen_clicks_left_count_thirteen_down);
-    RUN(a_detent_counts_at_its_first_fall_after_3ms_high);
+    RUN(a_detent_opens_at_a_fall_after_3ms_high_and_counts_after_300us_low);
+    RUN(two_hundred_spikes_count_nothing);
+    RUN(two_hundred_detents_count_two_hundred_at_every_width);
     RUN(bounce_at_the_rise_counts_nothing);
     RUN(forty_detents_each_way_count_forty_whatever_the_bounce);
     RUN(a_line_stuck_low_counts_one_and_no_more);

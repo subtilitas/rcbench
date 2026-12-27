@@ -1645,7 +1645,8 @@ panel gesture and no turn while the warning or the choice is up
 (`test_dial_button`). Built and host-tested for the Guition JC3636K518C
 ([The Guition K518](docs/Dial.md#the-guition-k518)): the encoder's decode over
 the patterns measured on the device (`test_dk518_enc`), the still touch as the
-screen button and the update's answer (`test_dk518_input`), the cell with LOW
+screen button and the update's answer (`test_dk518_input`), the watch over the
+touch controller (`test_dk518_watch`), the cell with LOW
 and EMPTY (`test_dial_batt`), and the panel's choice of its image
 (`test_devimg_board`). Built, not run on the
 device: the M5Stack Dial's

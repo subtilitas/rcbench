@@ -90,7 +90,7 @@ des anderen.
 | Außerdem auf dem Board | ein ESP32-U4WDH mit seinem Audio-Image ab Werk, ein DAC (Digital-Analog-Wandler) an einer 3,5mm-Buchse, microSD, ein Mikrofon | von rcbench nicht benutzt |
 
 Die Pins stehen in `firmware/nodecore/include/nc_board_k518.h`. Das Image hat
-870.736 Bytes, 27,7% des Update-Slots von 3.145.728 Bytes.
+871.216 Bytes, 27,7% des Update-Slots von 3.145.728 Bytes.
 Die oberen 8MB des Flashs bleiben frei. Die Kapazität des Akkus, der
 Ladestrom des TP4055 und die Board-Revision (V1.0 oder V2.0) sind
 unbekannt.
@@ -164,12 +164,15 @@ der Sekunde ist die Leitung mehr als 30ms low und prellt beim Fallen, bis
 zu 9 Flanken in 6ms. Die Breiten bei schnellem Drehen sind nicht gemessen.
 Ein Interrupt auf jeder Flanke liest beide Pegel und die Zeit; der
 Input-Task dekodiert die Flanken alle 5ms (`shared/dial/dk518_enc.c`). Jede
-Leitung wird für sich dekodiert. Eine Rastung zählt beim ersten Fallen,
-nachdem die Leitung 3ms (`DK518_HIGH_US`) ohne Flanke high war; das Ticken
-kommt also höchstens 5ms nach dem Fallen. Jedes weitere Fallen zählt nichts,
-bis die Leitung wieder 3ms high war: Prellen zählt nichts, und eine Rastung
-von wenigen ms zählt auch. Eine Leitung, die low bleibt, hat ihre eine
-Rastung gezählt, und die andere zählt weiter. Beide Leitungen zugleich low
+Leitung wird für sich dekodiert. Das erste Fallen, nachdem die Leitung 3ms
+(`DK518_HIGH_US`) ohne Flanke high war, öffnet eine Rastung. Sie zählt,
+sobald die Leitung zusammen 300µs low war (`DK518_LOW_US`), das Prellen
+nicht mitgezählt; das Ticken kommt mit dem nächsten 5ms-Schritt. Sie
+verfällt, wenn die Leitung davor wieder 3ms high war: Eine Störspitze bis
+299µs zählt nichts. Nach dem Zählen zählt kein Fallen, bis die Leitung
+wieder 3ms high war: Prellen zählt nichts, und eine Rastung von 0,5ms zählt
+auch. Eine Leitung, die low bleibt, zählt ihre eine Rastung, und die andere
+zählt weiter. Beide Leitungen zugleich low
 zählen eine Rastung in jede Richtung, die sich aufheben. Eine Leitung, die
 beim Start low ist, zählt ab dem nächsten Fallen. `status` zeigt die
 Rastungen jeder Richtung, `enc` die letzten 32 rohen Flanken mit der Dauer
@@ -209,25 +212,32 @@ Update nimmt die Taste nur für die Frage, in der sie entstand. Solange
 Ein Finger ist abgehoben und das Glas leer nach 2 Lesungen in Folge ohne
 Finger (`DK518_UP_READS`, 40ms); das Abheben zählt ab der ersten. Eine
 Lesung, die den Finger verpasst, beendet kein Halten und macht keine zwei
-Druckvorgänge daraus.
+Druckvorgänge daraus. Kein HOLD geht hinaus, bis die nächste Lesung den
+Finger wiedergefunden oder abgehoben hat.
 
 Ein fehlgeschlagenes I2C-Lesen (Inter-Integrated Circuit) des Glases, oder
 eines mit einer Fingerzahl, die der Baustein nie sendet, behält den letzten
 Zustand: Es beendet keine Berührung und zählt nie als
 leeres Glas. Das 5. fehlgeschlagene Lesen in Folge (100ms) bricht die
-laufende Berührung ab, ohne PRESS, TAP oder Antwort auf die Frage; der
-Finger, wieder gelesen, startet nichts, bis das Glas leer gelesen wird.
+laufende Berührung ab, ohne PRESS, TAP oder Antwort auf die Frage. Ein
+Finger, der danach gelesen wird, bevor das Glas leer war, kann die ganze
+Zeit dort gelegen haben: 1.000ms ruhig ab da geben einmal HOLD, ein
+Abheben gibt nichts.
 
 Das Glas ist die einzige Taste des K518: Schweigt der Touch-Controller,
 schaltet nichts am Knopf einen Prüfstand auf ARMED auf SAFE. Also geht der
-Knopf mit ihm aus:
+Knopf mit ihm aus. Eine Lücke sind 5 fehlgeschlagene Lesungen in Folge, bis
+zur nächsten gelungenen:
 
 | Touch-Controller | Der K518 |
 | --- | --- |
-| 500ms lang keine 5 gelungenen Lesungen in Folge | setzt ihn zurück (GPIO10, 60ms) und schreibt seine Einstellungen neu |
-| auch 200ms nach diesem Reset keine, ebenso beim Start | zeigt `TOUCH ANTWORTET NICHT`, zählt keine Rastungen und sendet kein EVENT: Die Verlustregel des Panels schaltet einen Prüfstand auf ARMED 1.000ms nach dem letzten EVENT auf SAFE ([Sicherheit](#sicherheit)) |
-| weiter keine | setzt ihn alle 1.000ms zurück |
-| 5 gelungene Lesungen in Folge | der Knopf arbeitet wieder, ohne neue Verbindung |
+| eine Lücke von 500ms | setzt ihn zurück (GPIO10, 60ms) und schreibt seine Einstellungen neu, danach alle 1.000ms, solange die Lücke dauert |
+| eine Lücke von 600ms oder eine zweite Lücke innerhalb von 3.000ms, ebenso beim Start | zeigt `TOUCH ANTWORTET NICHT`, zählt keine Rastungen und sendet kein EVENT: Die Verlustregel des Panels schaltet einen Prüfstand auf ARMED 1.000ms nach dem letzten EVENT auf SAFE ([Sicherheit](#sicherheit)) |
+| 1.000ms ohne Lücke, frühestens 1.200ms nach dem Ausgehen des Knopfs | der Knopf arbeitet wieder, ohne neue Verbindung |
+
+Die 1.200ms sind länger als die 1.000ms des Panels, also schaltet jedes
+solche Schweigen den Prüfstand auf SAFE. Weniger als 5 fehlgeschlagene
+Lesungen in Folge lassen den Knopf an.
 
 ![der Touch-Controller antwortet nicht auf dem K518](img/de/dial-k518-touch-silent.png)
 

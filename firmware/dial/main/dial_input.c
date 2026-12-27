@@ -37,7 +37,8 @@
  * encoder is two lines, GPIO8 low once a detent clockwise and GPIO7
  * anticlockwise, with their pull-ups.  An interrupt on every edge reads
  * both levels and the time into a ring of ENC_RING edges; every 5ms the
- * task hands them to dk518_enc_edge().  `enc` prints the last ENC_HIST
+ * task hands them to dk518_enc_edge(), then the time to dk518_enc_poll().
+ * `enc` prints the last ENC_HIST
  * edges in every build.  The CST816S is read every 20ms (dial_k518_io.c).
  * While it does not answer (dk518_watch_step()) the task resets it, counts
  * no detents and sends no EVENT.  The still touch as the screen button (dk518_still_step()), which sends
@@ -381,7 +382,7 @@ static void touch_watch(bool ok, uint32_t now)
     if (dk518_watch_step(&s_in.watch, ok, now)) {
         if (!was) {
             ESP_LOGW(TAG, "touch: no answer for %ums, reset",
-                     (unsigned)DK518_WATCH_MS);
+                     (unsigned)DK518_WATCH_RESET_MS);
         }
         (void)dial_k518_touch_again();
     }
@@ -391,8 +392,7 @@ static void touch_watch(bool ok, uint32_t now)
             ESP_LOGI(TAG, "touch: it answers again, the knob works");
         } else {
             ESP_LOGE(TAG, "touch: silent, the knob is off and sends "
-                          "nothing; a reset every %ums",
-                     (unsigned)DK518_WATCH_RETRY_MS);
+                          "nothing");
         }
     }
 }
@@ -421,6 +421,9 @@ static void screen_button(uint32_t now)
             ESP_LOGW(TAG, "touch: %u failed reads, the touch is cancelled",
                      (unsigned)DK518_READ_FAILS);
             dk518_still_lost(&s_in.still, now);
+        }
+        if (dk518_glass_again(&s_in.glass)) {
+            dk518_still_again(&s_in.still, nx, ny, now);
         }
         /* Reads that worked and found no finger: a failed one says
          * nothing (dk518_glass_read()). */
@@ -738,11 +741,13 @@ static int enc_take(const enc_edge_t *g)
     return d;
 }
 
-/** @brief Hand the ring's edges to the decode, and turn by the detents
- *         they give.  A full ring takes both lines anew.
+/** @brief Hand the ring's edges to the decode, then the time for a line
+ *         that stays low, and turn by the detents they give.  A full ring takes both lines anew.
  *  @param now the time */
 static void encoder_poll(uint32_t now)
 {
+    /* Before the ring's head: every edge up to here is in it. */
+    const uint64_t us = (uint64_t)esp_timer_get_time();
     unsigned t = atomic_load_explicit(&s_ring_tail, memory_order_relaxed);
     const unsigned h = atomic_load_explicit(&s_ring_head,
                                             memory_order_acquire);
@@ -762,6 +767,9 @@ static void encoder_poll(uint32_t now)
                          (uint64_t)esp_timer_get_time());
         portEXIT_CRITICAL(&s_enc_lock);
     }
+    portENTER_CRITICAL(&s_enc_lock);
+    d += dk518_enc_poll(&s_in.enc, us);
+    portEXIT_CRITICAL(&s_enc_lock);
     if (d != 0) {
 #if RCBENCH_DIAL_HOOKS
         ESP_LOGI(TAG, "detents %+ld", (long)d);
@@ -883,7 +891,7 @@ void dial_input_start(void)
     dk518_still_init(&s_in.still);
     dk518_key_init(&s_in.key);
     dk518_glass_init(&s_in.glass);
-    dk518_watch_init(&s_in.watch, now_ms());
+    dk518_watch_init(&s_in.watch);
     if (!encoder_init()) {
         ESP_LOGE(TAG, "the encoder's interrupts did not start");
     }

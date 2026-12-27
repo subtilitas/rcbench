@@ -9,11 +9,13 @@
  * quadrature pair.  Measured at one detent a second: a line is low for more
  * than 30ms and bounces at its fall, up to 9 edges within 6ms.
  *
- * Each line is decoded alone.  One detent counts at the first fall after
- * the line was high for DK518_HIGH_US without an edge, so it is felt as it
- * happens; every later fall counts nothing until the line was high that
- * long again.  Bounce at the fall and at the rise is shorter than that,
- * and how long the line stays low does not matter.
+ * Each line is decoded alone.  The first fall after the line was high for
+ * DK518_HIGH_US without an edge opens a detent.  It counts, once, when the
+ * line was low for DK518_LOW_US in total since, its bounce left out, so it
+ * is felt as it happens; it is dropped when the line was high for
+ * DK518_HIGH_US again before that.  So a spike counts nothing, however
+ * many come.  After a count every fall counts nothing until the line was
+ * high that long again, and how long it stays low does not matter.
  *
  * - A line that stays low counted its one detent.  The other line goes on.
  * - Both lines low at once: each counts its own detent, so the two cancel.
@@ -21,7 +23,8 @@
  *   DK518_HIGH_US high.
  *
  * The firmware takes an interrupt on every edge, reads both levels and the
- * time, and hands them to dk518_enc_edge().  A pair is (GPIO8 << 1) |
+ * time, and hands them to dk518_enc_edge(); a line that stays low has no
+ * further edge, so dk518_enc_poll() counts it.  A pair is (GPIO8 << 1) |
  * GPIO7, 1 for a high line.
  *
  * SPDX-License-Identifier: MIT
@@ -36,9 +39,11 @@
 extern "C" {
 #endif
 
-/** @brief A line counts its next fall once it was high this long without
- *         an edge, us. */
+/** @brief A line's next fall opens a detent once it was high this long
+ *         without an edge, us. */
 #define DK518_HIGH_US 3000u
+/** @brief A detent counts once its line was low this long in total, us. */
+#define DK518_LOW_US 300u
 
 /** @brief The encoder's lines. */
 typedef enum {
@@ -51,8 +56,11 @@ typedef enum {
 typedef struct {
     bool     raw;    /**< the level after its last edge, true for high */
     uint64_t since;  /**< its last edge, us */
+    bool     open;   /**< a detent is open: not counted, not dropped */
+    uint32_t low;    /**< how long the line was low in it, up to its last
+                          rise, us */
     uint32_t count;  /**< its detents */
-    uint32_t bounce; /**< falls that counted nothing */
+    uint32_t bounce; /**< falls that opened none */
 } dk518_enc_line_t;
 
 /** @brief The decode. */
@@ -78,7 +86,16 @@ void dk518_enc_init(dk518_enc_t *e, uint8_t pair, uint64_t us);
 int dk518_enc_edge(dk518_enc_t *e, uint8_t pair, uint64_t us);
 
 /**
- * @brief Go on after lost edges: the levels start to last now.
+ * @brief Count the detents of lines that stay low, after the edges.
+ * @param e  the decode
+ * @param us the time, us: every edge before it was handed in
+ * @return the detents counted, clockwise positive: -1, 0 or 1
+ */
+int dk518_enc_poll(dk518_enc_t *e, uint64_t us);
+
+/**
+ * @brief Go on after lost edges: the levels start to last now, and an
+ *        open detent is dropped.
  * @param e    the decode
  * @param pair the levels now
  * @param us   the time, us

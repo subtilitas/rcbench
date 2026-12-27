@@ -87,7 +87,7 @@ INFO names hardware 2 (`DK_HW_K518`); its image names update kind 5
 | Also on the board | an ESP32-U4WDH with its factory audio image, a DAC (digital-to-analog converter) to a 3.5mm jack, microSD, a microphone | not used by rcbench |
 
 The pins are in `firmware/nodecore/include/nc_board_k518.h`. The image is
-870,736 bytes, 27.7% of the 3,145,728-byte update slot. The upper 8MB of the
+871,216 bytes, 27.7% of the 3,145,728-byte update slot. The upper 8MB of the
 flash stay free. The cell's capacity, the TP4055's charge current and the board revision (V1.0 or V2.0) are unknown.
 
 ### Power and the cable
@@ -157,11 +157,14 @@ detent a second the line is low for more than 30ms and bounces at its fall,
 up to 9 edges within 6ms. The widths of a fast turn are not measured. An
 interrupt on every edge reads both levels and the time; the input task
 decodes the edges every 5ms (`shared/dial/dk518_enc.c`). Each line is
-decoded alone. One detent counts at the first fall after the line was high
-for 3ms (`DK518_HIGH_US`) without an edge, so the tick comes at most 5ms
-after the fall. Every later fall counts nothing until the line was high for
-3ms again: bounce counts nothing, and a detent of a few ms counts too. A line
-that stays low counted its one detent, and the other line goes on. Both lines
+decoded alone. The first fall after the line was high for 3ms
+(`DK518_HIGH_US`) without an edge opens a detent. It counts once the line
+was low for 300µs in total (`DK518_LOW_US`), bounce left out, and the tick
+comes with the next 5ms step. It is dropped when the line was high for 3ms
+again before that, so a spike of up to 299µs counts nothing. After a count
+no fall counts until the line was high for 3ms again: bounce counts nothing,
+and a detent of 0.5ms counts too. A line
+that stays low counts its one detent, and the other line goes on. Both lines
 low at once count one detent each way, which cancel. A line that is low at
 the start counts from its next fall on. `status` shows the detents of each direction,
 and `enc` the last 32 raw edges with the time each level lasted
@@ -200,24 +203,29 @@ question, no touch answers it.
 A finger is lifted, and the glass empty, after 2 reads in a row without a
 finger (`DK518_UP_READS`, 40ms); the lift counts from the first of them. One
 read that misses the finger neither ends its hold nor makes two presses of
+it. No HOLD goes until the next read has found the finger again or lifted
 it.
 
 A failed I2C (inter-integrated circuit) read of the glass, or one with a
 finger count the part never sends, keeps the last
 state: it never ends a touch and never counts as an empty glass. The 5th
 failed read in a row (100ms) cancels the touch under way without PRESS,
-TAP or an answer to the question; the finger, read again, starts nothing
-until the glass reads empty.
+TAP or an answer to the question. A finger read after that, before the
+glass reads empty, may have rested there all along: 1,000ms still from there
+gives HOLD, once, and a lift gives nothing.
 
 The glass is the K518's only button: with a silent touch controller nothing
-on the knob switches an ARMED bench SAFE. So the knob goes off with it:
+on the knob switches an ARMED bench SAFE. So the knob goes off with it. A
+gap is 5 failed reads in a row, up to the next read that works:
 
 | Touch controller | The K518 |
 | --- | --- |
-| no 5 reads in a row that worked for 500ms | resets it (GPIO10, 60ms) and writes its settings again |
-| still none 200ms after that reset, also at the start | shows `THE TOUCH DOES NOT ANSWER`, counts no detents and sends no EVENT: the panel's loss rule switches an ARMED bench SAFE 1,000ms after the last EVENT ([Safety](#safety)) |
-| still none | resets it every 1,000ms |
-| 5 reads in a row that worked | the knob works again, without a new connection |
+| a gap of 500ms | resets it (GPIO10, 60ms) and writes its settings again, then every 1,000ms while the gap lasts |
+| a gap of 600ms, or a second gap within 3,000ms, also at the start | shows `THE TOUCH DOES NOT ANSWER`, counts no detents and sends no EVENT: the panel's loss rule switches an ARMED bench SAFE 1,000ms after the last EVENT ([Safety](#safety)) |
+| no gap for 1,000ms, 1,200ms after the knob went off at the earliest | the knob works again, without a new connection |
+
+The 1,200ms are longer than the panel's 1,000ms, so every such silence
+switches the bench SAFE. Fewer than 5 failed reads in a row leave the knob on.
 
 ![the touch controller does not answer on the K518](img/dial-k518-touch-silent.png)
 
