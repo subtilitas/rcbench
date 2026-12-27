@@ -78,7 +78,7 @@ bounding box, x by y by z.
 | `lcd169_clip_2_5.step`, `lcd169_clip_2_5.stl` | the same clip for control surfaces 2 to 5mm thick, "2-5" engraved; 5.0cm3; prints on its side | 47.1 x 25.6 x 16.5 |
 | `lcd169_plug.step`, `lcd169_plug.stl` | closes the lead's slot of that case in a node without a lead; prints on its flange | 2.8 x 5.2 x 3.9 |
 | `lcd185_cal_plate.step`, `lcd185_cal_plate.stl` | calibration plate of the angle node in the case `lcd185_case` with its clip: 6 recesses, one for each step of CALIBRATE, each engraved with its number and the step's name, floors parallel to the underside, a finger notch at the outer end of each recess and one finger channel between the 2 recesses of a row; 366cm3 as a solid; prints underside down in PETG, no support | 158.4 x 168.9 x 20.0 |
-| `lcd185_case.step`, `lcd185_case.stl` | case of the Waveshare ESP32-S3-Touch-LCD-1.85 with the cell 102540, one piece: glass seat flush with the rim, 3 columns for M2 screws into the board's inserts, cell rails and stops, wire channel, 3 flexures for PWR, BOOT and RST with the letters P, B, R, USB-C window 12.8 x 7.0, 2 bores for the LEDs' light pipes, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom; 11.2cm3; prints bottom down | 59.6 x 59.5 x 21.3 |
+| `lcd185_case.step`, `lcd185_case.stl` | case of the Waveshare ESP32-S3-Touch-LCD-1.85 with the cell 102642, one piece: glass seat flush with the rim, 3 columns for M2 screws into the board's inserts, cell rails and stops, wire channel, 3 flexures for PWR, BOOT and RST with the letters P, B, R, USB-C window 12.8 x 7.0, 2 bores for the LEDs' light pipes, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom; 11.2cm3; prints bottom down | 59.6 x 59.5 x 21.3 |
 | `lcd185_case_power.step`, `lcd185_case_power.stl` | the same case for the power node: at the I2C socket J7 an opening of 7.0 x 3.8 for its plug and its 4 leads, up to 1.5 across, under it a bracket 6 long with a tunnel for a cable tie of 2.5 as strain relief; 12.3cm3; not printed yet, the size of J7's plug is estimated from the socket; does not go into `lcd185_cal_plate`; prints bottom down, no support | 59.6 x 62.1 x 21.3 |
 | `lcd185_clip.step`, `lcd185_clip.stl` | clip for the case on control surfaces 5 to 9mm thick: flat jaw 48.1 x 24.0, 3.6mm thick, with 2 pyramids 4 x 4 x 1.6mm and a sunk seat for an M3 countersunk screw, loop 9.4mm inside, tongue with one round nose for a felt of 1.0mm and a lead-in with "5-9" engraved; 7.3cm3; prints on its side | 55.4 x 24.0 x 17.2 |
 | `lcd185_clip_2_5.step`, `lcd185_clip_2_5.stl` | the same clip for control surfaces 2 to 5mm thick, "2-5" engraved; 7.4cm3; prints on its side | 55.4 x 24.0 x 17.2 |
@@ -207,7 +207,7 @@ inlay creator does not list it. Its case is `lcd169_case_front` with
 `lcd169_case_back`, whose slot takes a sensor lead or `lcd169_plug`, or with
 `lcd169_case_back_closed`, which has no slot. The front and
 the back with the slot are printed and fit together, one node (Julian's
-statement). The closed back and the calibration plate are not printed. Nothing
+statement). The closed back is printed; the calibration plate is not. Nothing
 is measured. The rim is level with the glass and lies 0.10mm over its curved
 edge: press the case shut by hand before you drive the screws. If a gap stays
 at the split, the glass stands higher than drawn; do not pull it shut with the
