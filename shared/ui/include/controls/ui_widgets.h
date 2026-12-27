@@ -156,17 +156,22 @@ int ui_text_on(gfx_canvas_t *c, int x, int y, const char *text,
                const gfx_font_t *f);
 
 /**
- * @brief True when dark text has more contrast on @p c than white has.
- *
- * @param c the color
- * @return true when it needs dark text
+ * @brief ui_text_on() inside a box; without the bolt where both do not fit it.
+ * @param c     the canvas
+ * @param r     the box
+ * @param text  the word
+ * @param f     its face
+ * @param align where it stands in the box; centered in its height
  */
-bool ui_is_light(gfx_color_t c);
+void ui_text_on_in(gfx_canvas_t *c, gfx_rect_t r, const char *text,
+                   const gfx_font_t *f, gfx_align_t align);
 
 /**
  * @brief The ink on a fill: of UI_C_TEXT and UI_C_TEXT_ON_FILL the one that
- *        reads on it.  Dark on colour in the dark theme, white on colour in
- *        the light one, and dark on amber in both.
+ *        reads on it, with the room's light on the glass counted.  At full
+ *        BRIGHTNESS dark on colour in the dark theme, white on colour in the
+ *        light one, and dark on amber in both; a dimmed fill can take the
+ *        other one.
  *
  * @param fill the fill
  * @return the ink

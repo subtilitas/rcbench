@@ -97,3 +97,24 @@ def test_a_colour_written_in_a_screen_fails():
     assert "motor/motor_draw.c" in cp.check_literals(new)[0]
     gone = dict(list(pictures.items())[1:])
     assert "holds no colour" in cp.check_literals(gone)[0]
+
+
+def test_the_ink_of_a_fill_is_the_better_one_at_every_brightness():
+    """The tree's rule holds; one without the light on the glass does not."""
+    palettes = cp.read_palettes(cp.THEME.read_text(encoding="utf-8"))
+    source = (cp.UI / "controls" / "ui_widgets.c").read_text(encoding="utf-8")
+    lines = cp.check_inks(palettes)
+    assert len(lines) == 2 * len(cp.FILLS) * len(cp.DIMS)
+    assert not [line for line in lines if line.startswith("FAIL")]
+    no_glass = source.replace("10000u / 20u", "10000u / 99999u")
+    assert no_glass != source
+    bad = [line for line in cp.check_inks(palettes, no_glass)
+           if line.startswith("FAIL")]
+    assert any("UI_C_DANGER_FILL at 50%" in line for line in bad)
+
+
+def test_a_rule_that_is_not_found_fails():
+    """Tables under another name."""
+    assert cp.check_inks({}, "int x;") == [
+        "FAIL ui_widgets.c: no k_light5, k_light6 or GLASS_LIGHT"]
+    assert cp.read_rule("int x;") == ([], [], 0)

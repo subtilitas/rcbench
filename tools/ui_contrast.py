@@ -12,6 +12,10 @@ UI_C_TEXT_FAINT of the light theme, which is the theme for sunshine.  Free of
 them are the label of a key that takes no press (UI_C_TEXT_OFF), never a fact,
 and the pairs of ALLOWED, each with its reason.
 
+A dimmed panel holds no limit: at 20% BRIGHTNESS no pair does.  There the
+ink on a fill (STOP, an OFF, a warning, an ON) is the better of the theme's
+two, measured on DIM_VIEWS views a fill at 20 and 50%.
+
     tools/ui_contrast.py            every pair under its limit
     tools/ui_contrast.py --all      every pair
     tools/ui_contrast.py --check    exit 1 with a pair under its limit
@@ -45,6 +49,9 @@ SUN_ROLES = frozenset(cp.SUN_INKS)
 GROUNDS = frozenset(cp.GROUNDS)
 #: The role of a dead key's label.
 OFF_ROLE = "UI_C_TEXT_OFF"
+
+#: The views each fill's ink is measured on while dimmed.
+DIM_VIEWS = 12
 
 #: Pairs under their limit that stay: a view's name (a pattern), the text (a
 #: pattern) and why.
@@ -166,14 +173,62 @@ def judge(theme: str, drawn: dict[str, list[tuple[int, int, str]]],
     return lines
 
 
-def draw(exe: pathlib.Path, tmp: pathlib.Path,
-         theme: str) -> dict[str, list[tuple[int, int, str]]]:
+def fill_views(drawn: dict[str, list[tuple[int, int, str]]],
+               roles: dict[int, list[str]]) -> list[str]:
+    """Returns DIM_VIEWS views with a word on it for each fill."""
+    out: dict[str, None] = {}
+    for fill in cp.FILLS:
+        with_it = [view for view, strings in sorted(drawn.items())
+                   if any(fill in roles.get(bg, []) for _, bg, _ in strings)]
+        out.update(dict.fromkeys(with_it[:DIM_VIEWS]))
+    return list(out)
+
+
+def judge_dim(theme: str, percent: int,
+              drawn: dict[str, list[tuple[int, int, str]]],
+              palette: dict[str, tuple[int, int, int]]) -> list[str]:
+    """Judges the inks on the fills of a dimmed panel.
+
+    Args:
+        theme: "dark" or "light".
+        percent: The BRIGHTNESS.
+        drawn: Per view, read_pairs()'s strings at that BRIGHTNESS.
+        palette: The theme's colours at 100%.
+
+    Returns:
+        A "FAIL" line a word whose ink reads worse than the theme's other one.
+    """
+    def px(role: str) -> int:
+        r, g, b = cp.pixel(palette[role], percent)
+        return r << 11 | g << 5 | b
+
+    inks = {px(i) for i in ("UI_C_TEXT", "UI_C_TEXT_ON_FILL")}
+    fills = {px(f): f for f in cp.FILLS}
+    bad: dict[tuple[int, int], tuple[str, str]] = {}
+    for view, strings in drawn.items():
+        for fg, bg, text in strings:
+            if fg not in inks or bg not in fills:
+                continue
+            best = max(cp.contrast(unpack(i), unpack(bg)) for i in inks)
+            if cp.contrast(unpack(fg), unpack(bg)) < cp.INK_SLACK * best:
+                bad.setdefault((fg, bg), (view, text))
+    return [f"FAIL {theme:5} at {percent}%: "
+            f"{cp.contrast(unpack(fg), unpack(bg)):.2f} on {fills[bg]}, the "
+            f"other ink reads better: {view}: {text!r}"
+            for (fg, bg), (view, text) in sorted(bad.items())]
+
+
+def draw(exe: pathlib.Path, tmp: pathlib.Path, theme: str,
+         names: list[str] | None = None,
+         percent: int = 100) -> dict[str, list[tuple[int, int, str]]]:
     """Draws every view in a theme.
 
     Args:
         exe: The renderer, built with the trace.
         tmp: A directory for its files.
         theme: "dark" or "light".
+        names: The views; None draws every one.
+        percent: The BRIGHTNESS.
 
     Returns:
         Per view, read_pairs()'s strings.
@@ -183,14 +238,15 @@ def draw(exe: pathlib.Path, tmp: pathlib.Path,
     def one(name: str) -> tuple[str, list[tuple[int, int, str]]]:
         path = tmp / f"{name}-{theme}.trace"
         render_ui.render_one(exe, tmp, name, views[name][1], theme,
-                             trace=path)
+                             trace=path,
+                             env={"RENDER_BRIGHTNESS": str(percent)})
         found = read_pairs(path.read_text(encoding="utf-8"))
         path.unlink()
         (tmp / f"{name}-en.ppm").unlink()
         return name, found
 
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
-        return dict(pool.map(one, views))
+        return dict(pool.map(one, views if names is None else names))
 
 
 def main() -> int:
@@ -216,6 +272,13 @@ def main() -> int:
             for line in lines:
                 print(line)
             bad = sum(line.startswith("FAIL") for line in lines)
+            some = fill_views(drawn, roles_of(palette))
+            for percent in cp.DIMS[:-1]:
+                dim = judge_dim(theme, percent,
+                                draw(exe, tmp, theme, some, percent), palette)
+                for line in dim:
+                    print(line)
+                bad += len(dim)
             failed += bad
             print(f"{theme}: {len(drawn)} views, "
                   f"{sum(map(len, drawn.values()))} words, "

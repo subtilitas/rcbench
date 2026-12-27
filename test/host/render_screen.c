@@ -6637,6 +6637,11 @@ int main(int argc, char **argv)
     s_tone_fed = strcmp(view, "motor-stick-tone") == 0;
 
     ui_theme_set(light ? UI_THEME_LIGHT : UI_THEME_DARK);
+    /* tools/ui_contrast.py draws dimmed as well. */
+    const char *const dim = getenv("RENDER_BRIGHTNESS");
+    if (dim != NULL) {
+        ui_theme_set_brightness(atoi(dim));
+    }
     settings_set_store(&k_lang_store);
     settings_set_armed(router_armed);
     settings_init();

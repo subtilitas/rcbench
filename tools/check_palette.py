@@ -22,6 +22,9 @@ What the screens draw is measured by tools/ui_contrast.py.
     tools/check_palette.py            the least contrast and distances
     tools/check_palette.py --check    and exit 1 under a limit
 
+The ink ui_fill_ink() takes on a fill is checked at 20, 50 and 100%
+BRIGHTNESS: it reads as well as the better of the theme's two inks.
+
 The brightness and contrast settings scale the palette at run time; the
 figures are the base palette's.
 
@@ -69,6 +72,13 @@ PAIRS = (
 )
 #: The amber fill's ink: the page's in the light theme, whose amber is bright.
 AMBER_INK = {"dark": "UI_C_TEXT_ON_FILL", "light": "UI_C_TEXT"}
+
+#: The BRIGHTNESS steps the inks of a fill are checked at, percent.
+DIMS = (20, 50, 100)
+#: The fills that carry a word: STOP and every OFF, a warning, an ON, the act.
+FILLS = ("UI_C_DANGER_FILL", "UI_C_WARN_FILL", "UI_C_OK", "UI_C_ACCENT")
+#: How far under the better ink's contrast the ink of a fill may be.
+INK_SLACK = 0.98
 
 #: Linear-RGB matrices, severity 1.0 (Machado et al. 2009).
 VISIONS = {
@@ -178,6 +188,80 @@ def contrast(a: tuple[int, int, int], b: tuple[int, int, int]) -> float:
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
+def pixel(rgb: tuple[int, int, int], percent: int = 100,
+          ) -> tuple[int, int, int]:
+    """Returns a colour's 5-6-5 channels at a BRIGHTNESS."""
+    r, g, b = (v * percent // 100 for v in rgb)
+    return r >> 3, g >> 2, b >> 3
+
+
+def shown(rgb: tuple[int, int, int], percent: int) -> tuple[int, int, int]:
+    """Returns a colour as the panel shows it at a BRIGHTNESS, 8 bits."""
+    r, g, b = pixel(rgb, percent)
+    return r * 255 // 31, g * 255 // 63, b * 255 // 31
+
+
+def read_rule(text: str) -> tuple[list[int], list[int], int]:
+    """Reads what ui_fill_ink() of ui_widgets.c counts with.
+
+    Args:
+        text: The source of ui_widgets.c.
+
+    Returns:
+        The light of a 5-bit and of a 6-bit channel, and the glass's share:
+        one part in so many of full white's.
+    """
+    tables = [[int(v) for v in re.findall(r"\d+", body)]
+              for body in re.findall(r"k_light[56]\[\d+\] = \{(.*?)\};", text,
+                                     re.S)]
+    share = re.search(r"GLASS_LIGHT \(65535u \* 10000u / (\d+)u\)", text)
+    if len(tables) != 2 or share is None:
+        return [], [], 0
+    return tables[0], tables[1], int(share.group(1))
+
+
+def check_inks(palettes: dict[str, dict[str, tuple[int, int, int]]],
+               text: str | None = None) -> list[str]:
+    """Checks the ink ui_fill_ink() takes on each fill, dimmed as well.
+
+    Args:
+        palettes: read_palettes()'s.
+        text: The source of ui_widgets.c; None reads the tree's.
+
+    Returns:
+        A line a theme, fill and step of DIMS, "FAIL" first where the other
+        ink reads better.
+    """
+    if text is None:
+        text = (UI / "controls" / "ui_widgets.c").read_text(encoding="utf-8")
+    five, six, share = read_rule(text)
+    if (len(five), len(six)) != (32, 64) or not share:
+        return ["FAIL ui_widgets.c: no k_light5, k_light6 or GLASS_LIGHT"]
+    glass = 65535 * 10000 // share
+
+    def light(rgb: tuple[int, int, int], percent: int) -> int:
+        r, g, b = pixel(rgb, percent)
+        return 2126 * five[r] + 7152 * six[g] + 722 * five[b] + glass
+
+    lines = []
+    for theme, palette in sorted(palettes.items()):
+        inks = ("UI_C_TEXT", "UI_C_TEXT_ON_FILL")
+        if not {*inks, *FILLS} <= set(palette):
+            continue            # check_theme() names what is missing
+        for fill, percent in itertools.product(FILLS, DIMS):
+            t, o, f = (light(palette[c], percent) for c in (*inks, fill))
+            bright = f * f > t * o
+            ink = inks[1] if bright == (t > o) else inks[0]
+            ratio = {i: contrast(shown(palette[i], percent),
+                                 shown(palette[fill], percent)) for i in inks}
+            mark = ("FAIL" if ratio[ink] < INK_SLACK * max(ratio.values())
+                    else "ok  ")
+            lines.append(f"{mark} {theme:5} {ratio[ink]:5.2f} of "
+                         f"{max(ratio.values()):4.2f}  {ink} on {fill} at "
+                         f"{percent}%")
+    return lines
+
+
 def closest(palette: dict[str, tuple[int, int, int]], a: tuple[str, ...],
             b: tuple[str, ...], visions: tuple[str, ...] = tuple(VISIONS),
             ) -> tuple[float, str, str, str]:
@@ -277,7 +361,8 @@ def main() -> int:
     ap.add_argument("--check", action="store_true",
                     help="exit 1 under a limit")
     args = ap.parse_args()
-    lines = check() + check_literals()
+    lines = check() + check_inks(read_palettes(
+        THEME.read_text(encoding="utf-8"))) + check_literals()
     for line in lines:
         print(line)
     failed = any(line.startswith("FAIL") for line in lines)

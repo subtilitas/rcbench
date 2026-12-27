@@ -1280,8 +1280,7 @@ TEST_CASE(the_wordmark_text_reads_on_its_fill_in_both_themes)
         ui_theme_set(k_themes[t]);
         const gfx_color_t fill = UI_TEXT;
         ui_wordmark(&cv, "rcbench", fill);
-        const gfx_color_t label_ink = ui_is_light(fill) ? UI_TEXT_ON_FILL
-                                                  : UI_PANEL;
+        const gfx_color_t label_ink = ui_fill_ink(fill);
         unsigned inked = 0;
         for (int y = UI_TAG_Y; y < UI_TAG_Y + UI_TAG_H; ++y) {
             for (int x = UI_TAG_X; x < UI_TAG_X + 200; ++x) {

@@ -61,3 +61,35 @@ def test_every_allowed_pair_has_its_reason():
     """No entry without a word on why."""
     for view, text, why in uc.ALLOWED:
         assert view and text and len(why.split()) > 3
+
+
+def test_a_dimmed_fill_takes_the_better_ink():
+    """Dark words on the dark theme's red pass at 100% and fail at 50%."""
+    palette = uc.cp.read_palettes(
+        uc.cp.THEME.read_text(encoding="utf-8"))["dark"]
+
+    def view(ink: str, percent: int) -> dict:
+        def px(role: str) -> int:
+            r, g, b = uc.cp.pixel(palette[role], percent)
+            return r << 11 | g << 5 | b
+        return {"a-view": [(px(ink), px("UI_C_DANGER_FILL"), "STOP")]}
+
+    def bad(ink: str, percent: int) -> list[str]:
+        return uc.judge_dim("dark", percent, view(ink, percent), palette)
+
+    (line,) = bad("UI_C_TEXT_ON_FILL", 50)
+    assert line.startswith("FAIL dark  at 50%") and "'STOP'" in line
+    assert not bad("UI_C_TEXT", 50)
+    assert not bad("UI_C_TEXT_ON_FILL", 100)
+    assert not uc.judge_dim("dark", 50, {"v": [(1, 2, "X")]}, palette)
+
+
+def test_each_fill_is_measured_on_a_few_views():
+    """The first DIM_VIEWS views with a word on a fill, each view once."""
+    red = uc.pack((200, 0, 0))
+    roles = {red: ["UI_C_DANGER_FILL"], WHITE: ["UI_C_PANEL"]}
+    drawn = {f"v{i:02}": [(GREY, red, "STOP"), (GREY, red, "OFF")]
+             for i in range(uc.DIM_VIEWS + 3)}
+    drawn["a-plain"] = [(GREY, WHITE, "RAIL")]
+    assert uc.fill_views(drawn, roles) == [
+        f"v{i:02}" for i in range(uc.DIM_VIEWS)]

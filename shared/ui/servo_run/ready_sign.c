@@ -39,9 +39,9 @@ void ready_sign_draw(gfx_canvas_t *c, int cx, int cy, uint8_t st)
     case READY_SIGN_CROSS:
         gfx_fill_circle_aa(c, cx, cy, READY_SIGN_R, ink);
         gfx_capsule_aa(c, cx - 3, cy - 3, cx + 3, cy + 3, 2,
-                       ui_theme_color(UI_C_TEXT_ON_FILL));
+                       ui_fill_ink(ink));
         gfx_capsule_aa(c, cx - 3, cy + 3, cx + 3, cy - 3, 2,
-                       ui_theme_color(UI_C_TEXT_ON_FILL));
+                       ui_fill_ink(ink));
         break;
     case READY_SIGN_ARROW:
         /* 11 rows, 1px longer on each side of the middle one. */

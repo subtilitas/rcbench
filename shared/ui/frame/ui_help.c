@@ -828,7 +828,7 @@ uint32_t ui_help_marks_key(const ui_help_page_t *p)
 }
 
 /**
- * @brief A badge: a 28px disc in the dark text colour of the bright fills
+ * @brief A badge: a 28px disc in the accent's ink
  *        with a 24px accent disc inside and @p num in the dark text.  The
  *        dark ring parts it from an accent fill under it, such as a lit
  *        button, and the accent disc from a dark one.
@@ -840,10 +840,10 @@ static void badge(gfx_canvas_t *c, gfx_rect_t r, int num)
 {
     const char d[2] = { (char)('0' + num), '\0' };
     gfx_fill_circle(c, r.x + BADGE / 2, r.y + BADGE / 2, BADGE / 2,
-                    UI_TEXT_ON_FILL);
+                    ui_fill_ink(UI_ACCENT));
     gfx_fill_circle(c, r.x + BADGE / 2, r.y + BADGE / 2,
                     BADGE / 2 - BADGE_RING, UI_ACCENT);
-    gfx_text_in(c, r, d, UI_FONT_BAND, UI_TEXT_ON_FILL, 1,
+    gfx_text_in(c, r, d, UI_FONT_BAND, ui_fill_ink(UI_ACCENT), 1,
                 GFX_ALIGN_CENTER);
 }
 

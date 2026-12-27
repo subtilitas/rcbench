@@ -5,8 +5,8 @@
  *
  * One place for the chrome, so every screen draws the same button.  The one
  * piece of logic here is ui_fill_ink(): a button picks its label colour from
- * the luminance of its fill, so the text is legible on a dark panel and on a
- * bright accent alike.
+ * the luminance of its fill, so the text is legible on a dark panel, on a
+ * bright accent and at every BRIGHTNESS.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -54,32 +54,49 @@ void ui_panel(gfx_canvas_t *c, gfx_rect_t r, const char *title,
     ui_panel_header(c, r, title, accent);
 }
 
+/** @brief A 5-bit channel's light, sRGB, 0 to 65,535. */
+static const uint16_t k_light5[32] = {
+    0, 164, 352, 625, 992, 1461, 2040, 2734,
+    3550, 4492, 5565, 6775, 8127, 9623, 11269, 13069,
+    15026, 17143, 19426, 21877, 24499, 27295, 30270, 33426,
+    36766, 40292, 44009, 47918, 52022, 56325, 60828, 65535,
+};
+/** @brief A 6-bit channel's light, sRGB, 0 to 65,535. */
+static const uint16_t k_light6[64] = {
+    0, 81, 161, 244, 345, 466, 609, 776,
+    965, 1180, 1420, 1687, 1980, 2301, 2651, 3030,
+    3439, 3879, 4349, 4851, 5386, 5953, 6554, 7189,
+    7858, 8562, 9302, 10078, 10890, 11739, 12626, 13551,
+    14513, 15515, 16556, 17636, 18757, 19918, 21120, 22363,
+    23648, 24974, 26344, 27756, 29211, 30710, 32253, 33840,
+    35471, 37148, 38870, 40638, 42452, 44312, 46219, 48173,
+    50174, 52223, 54320, 56465, 58659, 60901, 63193, 65535,
+};
+
 /**
- * @brief Relative luminance of the 5-6-5 channels: sRGB, the eye's curve
- *        taken as a square.
+ * @brief Relative luminance of the 5-6-5 channels.
  * @param c the colour
- * @return 0 to 1,000 times 255 times 255
+ * @return 0 to 65,535 times 10,000
  */
 static uint32_t luminance(gfx_color_t c)
 {
-    const unsigned r = ((c >> 11) & 0x1Fu) * 255u / 31u;
-    const unsigned g = ((c >> 5) & 0x3Fu) * 255u / 63u;
-    const unsigned b = (c & 0x1Fu) * 255u / 31u;
-    return 213u * r * r + 715u * g * g + 72u * b * b;
+    return 2126u * k_light5[c >> 11] + 7152u * k_light6[(c >> 5) & 0x3Fu]
+           + 722u * k_light5[c & 0x1Fu];
 }
 
-/* 0.18 is where black and white text have the same contrast. */
-bool ui_is_light(gfx_color_t c) { return luminance(c) / 65025u >= 180u; }
+/** @brief The room's light the glass gives back over every pixel: a
+ *         twentieth of full white's. */
+#define GLASS_LIGHT (65535u * 10000u / 20u)
 
 gfx_color_t ui_fill_ink(gfx_color_t fill)
 {
     /* The page's own ink is the light one in the dark theme and the dark one
      * in the light theme; UI_TEXT_ON_FILL is the other.  The farther one in
-     * contrast, (a + k) / (b + k): the fill against the middle of both.  k
-     * is a twentieth of the brighter ink, so BRIGHTNESS, which scales all
-     * three, changes no answer. */
-    const uint64_t t = luminance(UI_TEXT), o = luminance(UI_TEXT_ON_FILL);
-    const uint64_t k = (t > o ? t : o) / 20u, f = luminance(fill) + k;
+     * contrast, (a + k) / (b + k): the fill against the middle of both.
+     * BRIGHTNESS scales a and b and not k, so on a dimmed fill the dark ink
+     * loses to the light one: on the dark theme's red below about 65%. */
+    const uint64_t k = GLASS_LIGHT, f = luminance(fill) + k;
+    const uint32_t t = luminance(UI_TEXT), o = luminance(UI_TEXT_ON_FILL);
     const bool bright = f * f > (t + k) * (o + k);
     return bright == (t > o) ? UI_TEXT_ON_FILL : UI_TEXT;
 }
@@ -102,6 +119,20 @@ int ui_text_on(gfx_canvas_t *c, int x, int y, const char *text,
 {
     ui_bolt(c, x + 5, y + f->height / 2, UI_DANGER);
     return UI_BOLT_W + gfx_text(c, x + UI_BOLT_W, y, text, f, UI_DANGER, 1);
+}
+
+void ui_text_on_in(gfx_canvas_t *c, gfx_rect_t r, const char *text,
+                   const gfx_font_t *f, gfx_align_t align)
+{
+    const int w = UI_BOLT_W + gfx_text_width(f, text, 1);
+    if (w > r.w) {
+        gfx_text_in(c, r, text, f, UI_DANGER, 1, align);
+        return;
+    }
+    const int x = align == GFX_ALIGN_LEFT ? r.x
+                  : align == GFX_ALIGN_RIGHT ? r.x + r.w - w
+                                             : r.x + (r.w - w) / 2;
+    (void)ui_text_on(c, x, r.y + (r.h - gfx_text_height(f, 1)) / 2, text, f);
 }
 
 gfx_color_t ui_press_fill(gfx_color_t fill)
