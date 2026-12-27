@@ -64,7 +64,7 @@ size_t   exbus_encode_channels(uint8_t head1, uint8_t id, const uint16_t *counts
 ```
 
 `exbus_decode_byte()` returns true when `out` holds a packet whose header,
-length, CRC and blocks are right. The decoder counts packets, bytes dropped
+length, CRC and blocks are right. The decoder counts packets (`frames`), bytes dropped
 looking for a packet (`resyncs`), packets with a wrong CRC (`bad_crc`) and
 packets with a right CRC whose blocks do not fill them (`bad_form`).
 

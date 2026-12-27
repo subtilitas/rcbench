@@ -101,8 +101,9 @@ bool     openyge_motor_rpm(const openyge_params_t *p, uint32_t erpm,
 ```
 
 `openyge_decode_byte()` returns true when `out` contains a frame with a
-valid CRC. The decoder counts frames, CRC errors, resynchronisations and
-frames rejected for invalid contents.
+valid CRC. The decoder counts frames (`frames`), CRC errors (`bad_crc`), the
+times it dropped bytes in front of a frame (`drops`) and frames with a right CRC
+and invalid contents (`bad_form`).
 
 `openyge_session.h`:
 

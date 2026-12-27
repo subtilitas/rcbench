@@ -127,7 +127,7 @@ bool exbus_decode_byte(exbus_decoder_t *d, uint8_t byte, exbus_packet_t *out)
             out->len = (uint8_t)total;
             memcpy(out->bytes, d->buf, total);
         }
-        ++d->packets;
+        ++d->frames;
         d->len = (uint8_t)(d->len - total);
         memmove(d->buf, d->buf + total, d->len);
         return true;

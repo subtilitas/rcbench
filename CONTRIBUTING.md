@@ -425,6 +425,18 @@ whose line is not in the tree: a change of that line takes the entry along.
   file has its SPDX line, and that the `README.md` has the line
   `add_subdirectory(protocols/<name>)` and a section "Tests" whose suites
   exist in `test/host` or `test/tools`.
+  A module that decodes a stream of bytes names its counters as the others do;
+  `S.BUS` has `bad_footer`, because its frame has no check value, and
+  `witmotion` has `bad_sum`, because its check value is a sum:
+
+  | Counter | Counts |
+  |---|---|
+  | `frames` | whole frames handed over |
+  | `resyncs` | bytes dropped in search of a frame, each one |
+  | `drops` | times bytes were dropped, however many went |
+  | `bad_crc` | whole frames with a wrong check value |
+  | `bad_form` | whole frames with a right check value and impossible contents |
+
 - Everything specific to this project stays outside `protocols/` and calls
   the module: link pages, the binding of an output to a pin, switching to ARMED, STOP,
   the stores and the screens.
