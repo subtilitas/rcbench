@@ -113,7 +113,7 @@ static bool gap_at(int x, int y)
     return ui_router_shot_gap(&gap) && gfx_rect_contains(gap, x, y)
            && ui_band_chip_at(ui_router_status(), x, y) == UI_BAND_CHIP_NONE
            && !ui_band_guide_at(x, y)
-           && !gfx_rect_contains(ui_band_stop_rect(), x, y);
+           && !gfx_rect_contains(ui_band_stop_area(), x, y);
 }
 
 bool shot_hold_glass_clear(void)

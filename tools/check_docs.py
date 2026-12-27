@@ -1341,6 +1341,13 @@ N = r"(\d[\d,.]*)"
 # A German number of four digits or more, 32.768: a dot between the groups
 # of three.
 N_DE = r"(\d{1,3}(?:\.\d{3})*)"
+# STOP as drawn, its left edge, and what takes its press (ui_band_stop_area()).
+STOP_BOX = ("STOP_W", "UI_BAND_H - 2 * STOP_M", "UI_PANEL_W - STOP_W - STOP_M",
+            "STOP_W + STOP_M", "UI_BAND_H - STOP_M",
+            "UI_PANEL_W - STOP_W - STOP_M", "UI_PANEL_W - 1",
+            "UI_BAND_H - STOP_M - 1")
+# The rows of SERVO NODE's tabs as srvn_part_rect() gives them.
+NODE_ROWS = ("SN_ROW_P", "SN_PROW_P", "SN_T_ROW_H", "SN_PROW_H")
 FACTS = [
     # The link protocol's version.
     ("docs/Link.md", rf"Protocol version {N}\.{N}\.",
@@ -1485,6 +1492,52 @@ FACTS = [
      rf"mit {N},",
      ("UI_REPEAT_DELAY_S", "UI_REPEAT_SLOW_HZ",
       "UI_REPEAT_DELAY_S + UI_REPEAT_FAST_S", "UI_REPEAT_FAST_HZ")),
+    # The status band, STOP in it and what takes a press on less than 48px.
+    ("docs/Screens.md", rf"status band occupies the top {N}px",
+     ("UI_BAND_H",)),
+    ("docs/Screens-de.md", rf"Statusband belegt die oberen {N}px",
+     ("UI_BAND_H",)),
+    ("docs/Screens.md",
+     rf"STOP is {N} x {N}px at the right end of the band, starting at x "
+     rf"{N}\. Its touch area runs on to the edges of the glass: {N} x {N}px, "
+     rf"x {N} to {N} and y 0 to {N}\.", STOP_BOX),
+    ("docs/Screens-de.md",
+     rf"STOP ist {N} x {N}px groß und beginnt am rechten Ende des Bands bei "
+     rf"x {N}\. Seine Berührungsfläche reicht bis an die Ränder des Glases: "
+     rf"{N} x {N}px, x {N} bis {N} und y 0 bis {N}\.", STOP_BOX),
+    ("docs/Screens.md",
+     rf"\| the band's \"\?\" \| {N}px wide \| it takes the band's whole {N}px",
+     ("GUIDE_W + 4", "UI_BAND_H")),
+    ("docs/Screens-de.md",
+     rf"\| \"\?\" im Band \| {N}px breit \| es nimmt die ganze Höhe des Bands "
+     rf"von {N}px", ("GUIDE_W + 4", "UI_BAND_H")),
+    ("docs/Screens.md", rf"the READY rows of SERVO \| {N}px \|",
+     ("READY_ROW_H",)),
+    ("docs/Screens-de.md", rf"die BEREIT-Zeilen von SERVO \| {N}px \|",
+     ("READY_ROW_H",)),
+    ("docs/Screens.md",
+     rf"CHANNELS, PASS, TEST and BUS \| {N}, {N}, {N} and {N}px \|",
+     NODE_ROWS),
+    ("docs/Screens-de.md",
+     rf"KANÄLE, PASS, TEST und BUS auf SERVO MODUL \| {N}, {N}, {N} und {N}px "
+     rf"\|", NODE_ROWS),
+    ("docs/Screens.md", rf"the chips of a graph \| {N}px \|", ("CHIP_H",)),
+    ("docs/Screens-de.md", rf"die Chips einer Grafik \| {N}px \|",
+     ("CHIP_H",)),
+    ("docs/Screens.md", rf"LIVE and PROGRAM on MOTOR & ESC \| {N}px \|",
+     ("MO_STRIP_H + 6",)),
+    ("docs/Screens-de.md",
+     rf"LIVE und PROGRAMMIEREN auf MOTOR & ESC \| {N}px \|",
+     ("MO_STRIP_H + 6",)),
+    ("docs/Screens.md", rf"RENAME LOG on MOTOR & ESC \| {N}px \|",
+     ("MO_STRIP_H",)),
+    ("docs/Screens-de.md", rf"LOG UMBENENNEN auf MOTOR & ESC \| {N}px \|",
+     ("MO_STRIP_H",)),
+    ("docs/Screens.md", rf"profile's line on SERVO's output card \| {N}px \|",
+     ("DRV_TAG_H",)),
+    ("docs/Screens-de.md",
+     rf"Zeile des Profils auf dem Ausgangsfeld von SERVO \| {N}px \|",
+     ("DRV_TAG_H",)),
     # Limits a check enforces.
     ("CONTRIBUTING.md",
      rf"coverage drops below {N}% overall, or any single file below {N}%",

@@ -66,14 +66,14 @@ void stop_hold_press(bool latched)
 
 void stop_hold_slide(int x, int y)
 {
-    if (!gfx_rect_contains(ui_band_stop_rect(), x, y)) {
+    if (!gfx_rect_contains(ui_band_stop_area(), x, y)) {
         (void)ui_hold_leave(&sh.hold);
     }
 }
 
 bool stop_hold_release(const touch_event_t *up)
 {
-    return ui_hold_end(&sh.hold, up, ui_band_stop_rect());
+    return ui_hold_end(&sh.hold, up, ui_band_stop_area());
 }
 
 void stop_hold_keep(void) { ui_hold_keep(&sh.hold); }

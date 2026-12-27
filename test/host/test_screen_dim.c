@@ -407,6 +407,12 @@ TEST_CASE(a_press_on_stop_wakes_it_and_stops_the_bench)
     CHECK_EQ(screen_dim_step(&d, t, 5, &f), SCREEN_FULL_PCT);
     CHECK(feed(&d, ev(TOUCH_EVENT_UP, 3u, sx(), sy()), t + 60u));
 
+    /* The corner of the glass, 6px outside the drawn button, is STOP's. */
+    dimmed(&d);
+    CHECK(feed(&d, ev(TOUCH_EVENT_DOWN, 3u, UI_PANEL_W - 1, 0), t));
+    CHECK(ui_router_take_stop());
+    CHECK(feed(&d, ev(TOUCH_EVENT_UP, 3u, UI_PANEL_W - 1, 0), t + 60u));
+
     /* Where no STOP is drawn, the same corner is a plain press: held. */
     dimmed(&d);
     CHECK(!screen_dim_touch(&d, &(touch_event_t){ .type = TOUCH_EVENT_DOWN,

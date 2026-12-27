@@ -17,6 +17,17 @@ history is in git.
   below current limit 2.00A`; it also lay above the INA3221's range of 1.638A on the 0.1Ω shunt. At 1.50A neither note
   shows at the shipped values. A Stall threshold a person has stored stays as stored. LIMIT RUN and RUDDER AUTO keep
   their own 1.0A.
+- MOTOR & ESC's guide after a run, in German: the badge of LOG UMBENENNEN stands left of its label. It covered the first
+  letter while GRAFIK stood beside the button.
+- The chips of the status band without a state dot (SAFE, ARMED, BENCH, the run clock, FAULT) and the menu's SIMULATED
+  marks show no black dot. It read as a state of its own on the amber and red chips.
+- German texts: `MODUL VERLOREN` on the arm chip in place of `MODUL WEG`, and `NICHT AUSGELESEN` in place of `NICHT
+  GELESEN` in the READY rows of SERVO, the words the other screens use.
+- The power node's temperature tiles show their digits whole. The digits stood on the last row of the tile and ran into
+  the dark ground under it; 2px of the tile's color stand under them now.
+- STOP takes a press at the edges of the glass. Its touch area runs from x 850 to the right edge and from the top edge
+  to y 53; it ended 6px before both edges, and a finger in the corner stopped nothing. The button looks as before
+  ([The status band](docs/Screens.md#the-status-band)).
 - A Bluetooth IMU stays bound when an IMU setting is changed at the moment of the bind. The setting came with the address
   from before the bind and could unbind the sensor.
 - The configurator, the web flasher, the log viewer and the inlay creator keep the chosen language in one key,

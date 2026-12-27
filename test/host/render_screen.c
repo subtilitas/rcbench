@@ -3834,6 +3834,23 @@ static void pose_motor_live(void)
 }
 
 /**
+ * @brief Refuse a MOTOR & ESC view whose footer reads DISARM while the band
+ *        reads SAFE.  The panel tells both from one snapshot in one frame
+ *        (panel_frame.c), so it never shows the pair.  Exits with 1.
+ * @param view The golden's name.
+ */
+static void check_motor_arm(const char *view)
+{
+    const ui_screen_t *scr = motor_screen();
+    if (!ui_router_status()->armed && scr->safe_at != NULL
+        && scr->safe_at(MO_ARM_X, MO_ARM_Y)) {
+        fprintf(stderr, "%s: DISARM on a SAFE bench: the pose arms the "
+                        "screen and not the band\n", view);
+        exit(1);
+    }
+}
+
+/**
  * @brief MOTOR's run and SUPPLY's offline views: the samples, the bindings and
  *        the PD mini.
  * @param id      The screen of the shot.
@@ -3929,10 +3946,19 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
          * views are of a SAFE bench after a run, but the one ARMED. */
         if (strcmp(view, "motor-held") == 0
             || strcmp(view, "motor-logname") == 0
+            || strcmp(view, "motor-graph") == 0
             || strcmp(view, "motor-balance-keypad") == 0
             || strcmp(view, "motor-balance-nonode") == 0
             || strncmp(view, "motor-settings", 14) == 0 || stopped) {
             motor_screen_set_armed(false);
+        }
+        /* GRAPH offers the log of a run that is over and closed: 6s after
+         * the disarm, the motor run down.  The plot holds the run's end. */
+        for (int i = 0; strcmp(view, "motor-graph") == 0 && i < 120; ++i) {
+            telemetry_sim_step(&tsim, 0.0f, 0.05f, &bench);
+            bench_totals_count(&totals, &bench, 0.05f, false);
+            bench_totals_show(&totals, &bench);
+            motor_screen_push(&bench);
         }
     }
 
@@ -6728,6 +6754,9 @@ int main(int argc, char **argv)
     /* Last: the guide opens over the screen as the poses left it. */
     if (render_help_view(shot_view)) {
         render_help_pose(shot_view);
+    }
+    if (id == SCREEN_MOTOR) {
+        check_motor_arm(view);
     }
     gfx_canvas_t c;
     gfx_canvas_init(&c, fb, W, H, W);

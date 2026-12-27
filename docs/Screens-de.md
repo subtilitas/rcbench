@@ -30,7 +30,7 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 | ARMED MOTOR + MODUL | die lokalen Ausgänge wie oben und die des Servo Moduls: sein Rahmen meldet ARMED oder den Wechsel dorthin |
 | ARMED MODUL | nur die Ausgänge des Servo Moduls: ARM MODUL, der lokale Prüfstand SAFE |
 | AM MODUL HALTEN (gelb) | noch keine: die Karte des Servo Moduls wartet auf ihr 2s Halten |
-| MODUL WEG | statt STOP, wenn der gesetzte STOP ein Fehler des Servo Moduls ist |
+| MODUL VERLOREN | statt STOP, wenn der gesetzte STOP ein Fehler des Servo Moduls ist |
 | MODUL SCHIENE EIN, MODUL PORT EIN (gelb) | der Prüfstand SAFE und Schiene oder nur ein Port des Servo Moduls eingeschaltet |
 
 STOP wirkt auf jeder Seite. Ein Druck schaltet den Prüfstand auf SAFE und
@@ -76,6 +76,8 @@ begonnen hat. Das Statusband belegt die oberen 60px des Panels.
   der auf dem Glas gebliebene Finger auf der geöffneten Seite nichts.
 
 STOP ist 168 x 48px groß und beginnt am rechten Ende des Bands bei x 850.
+Seine Berührungsfläche reicht bis an die Ränder des Glases: 174 x 54px,
+x 850 bis 1023 und y 0 bis 53.
 "?" ist 40 x 44px groß und liegt 8px links von STOP, von x 802 bis 842.
 Auf Seiten ohne Hilfe bleibt dieser Platz frei, damit die anderen Chips
 beim Seitenwechsel ihre Position behalten. Die Chips stehen links von
@@ -992,15 +994,16 @@ Jede andere Seite hat nur das Home-Tag, das eine Ebene höher führt.
 Ein Bedienelement nimmt seinen Druck auf mindestens 48px in jeder Richtung an
 (`UI_TAP_MIN`, 7.2mm). Reiter von 40px und weniger nehmen ihn auf 48px über
 dem freien Platz um sie an: die von SERVO MODUL, LOGS und FILES und GRAFIK und
-TABELLE auf SUPPLY. Diese sind niedriger:
+TABELLE auf SUPPLY. Diese haben weniger:
 
-| Bedienelement | Höhe | Grund |
+| Bedienelement | Kürzere Seite | Grund |
 | --- | --- | --- |
 | die BEREIT-Zeilen von SERVO | 30px | bis zu 10 Zeilen; daneben getippt öffnet sich die Liste der Nachbarzeile, nichts wird angesteuert |
-| die Zeilen von KANÄLE, PASS, TEST und BUS auf SERVO MODUL | 35, 29, 32 und 29px | 9 Kanäle zugleich; auf PASS öffnet eine Zeile die Quellenliste von ihrem linken Ende bis x 262, der linken Kante dieser Liste; ein zweites Tippen wählt darin also nichts. Auf KANÄLE öffnet sie die Quelle, der Rest der Zeile den Kanal |
+| die Zeilen von KANÄLE, PASS, TEST und BUS auf SERVO MODUL | 35, 29, 30 und 27px | 9 Kanäle zugleich; auf PASS öffnet eine Zeile die Quellenliste von ihrem linken Ende bis x 262, der linken Kante dieser Liste; ein zweites Tippen wählt darin also nichts. Auf KANÄLE öffnet sie die Quelle, der Rest der Zeile den Kanal |
 | GRAFIK und TABELLE eines Laufs mit 4 Chips, auf der Grafik und auf der Tabelle | 28px | der vierte Chip steht auf der Grafik darunter; mit weniger Chips nehmen sie 48px |
-| die Chips im Band und "?" | 44px | das Band ist 56px hoch |
-| die Zeilen von LOGS und FILES, die Chips einer Grafik | 44px | 5 Dateien und 4 Chips zugleich |
+| "?" im Band | 44px breit | es nimmt die ganze Höhe des Bands von 60px, zwischen STOP und der Laufzeituhr |
+| die Chips einer Grafik | 44px | 4 Chips über der Grafik |
+| LIVE und PROGRAMMIEREN auf MOTOR & ESC | 46px | die Zeile über den Feldern |
 | die Tempozeile von SERVO, GRAFIK, TABELLE und AUSWUCHTEN und LOG UMBENENNEN auf MOTOR & ESC | 40px | die Höhe des Felds |
 | die Zeile des Profils auf dem Ausgangsfeld von SERVO | 32px | eine Zeile des Felds |
 

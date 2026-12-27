@@ -219,10 +219,13 @@ void ui_pill_ink(gfx_canvas_t *c, gfx_rect_t r, const char *label,
 {
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, r.h / 2, fill);
     const int cy = r.y + r.h / 2;
-    /* A 4px dot in a 6px ring; 5 in 7 on a pill 40px tall or more. */
-    const int rd = (r.h >= 40) ? 5 : 4;
-    gfx_fill_circle(c, r.x + inset / 2, cy, rd, dot);
-    gfx_draw_circle(c, r.x + inset / 2, cy, rd + 2, gfx_lerp(dot, fill, 130));
+    if (dot != UI_PILL_NO_DOT) {
+        /* A 4px dot in a 6px ring; 5 in 7 on a pill 40px tall or more. */
+        const int rd = (r.h >= 40) ? 5 : 4;
+        gfx_fill_circle(c, r.x + inset / 2, cy, rd, dot);
+        gfx_draw_circle(c, r.x + inset / 2, cy, rd + 2,
+                        gfx_lerp(dot, fill, 130));
+    }
     if (label) {
         gfx_text(c, r.x + inset, cy - gfx_text_height(f, 1) / 2, label, f,
                  ink, 1);
