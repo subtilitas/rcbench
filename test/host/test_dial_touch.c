@@ -1,5 +1,5 @@
 /**
- * @file test_dial_touch.c
+ * @file
  * @brief What a Dial does at the touch-down (shared/dial/dial_touch.c), with
  *        the M5Stack Dial's button (dial_button.c) and the JC3636K518C's
  *        glass (dk518_input.c) in front of it, stepped every 5ms as the

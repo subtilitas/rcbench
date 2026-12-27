@@ -1,5 +1,5 @@
 /**
- * @file test_dial_idle.c
+ * @file
  * @brief The switch-off of a Dial without a panel (shared/dial/dial_idle.c),
  *        stepped every 50ms as the face task does, its clock near the wrap.
  *
