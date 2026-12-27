@@ -684,7 +684,12 @@ void dial_scene_build(dial_scene_t *s, const dk_face_t *f,
         }
         block(s, 0, dial_text(l, DIAL_WAITING), 106, DIAL_FONT_MID,
               UI_C_TEXT, 2, DIAL_B_TEXT);
-        if (v->lost) {
+        if (v->trial) {
+            /* A start before the panel connects brings the image before it
+             * back. */
+            block(s, 1, dial_text(l, DIAL_NEW_IMAGE), 154, DIAL_FONT_SMALL,
+                  UI_C_WARN, 2, DIAL_B_TEXT);
+        } else if (v->lost) {
             block(s, 1, dial_text(l, DIAL_MOVES_NOTHING), 154,
                   DIAL_FONT_SMALL, UI_C_TEXT_DIM, 2, DIAL_B_TEXT);
         }

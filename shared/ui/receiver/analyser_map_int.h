@@ -52,7 +52,8 @@ void analyser_map_cancel(void);
  * @brief Time passed: the list's guard, and the list closed once its output
  *        is no servo PWM any more.
  * @param dt_s The frame's time, s.
- * @return true when what the tab draws has changed.
+ * @return true when what the tab draws has changed, the port, the bus and the
+ *         scale in the settings among it.
  */
 bool analyser_map_tick(float dt_s);
 

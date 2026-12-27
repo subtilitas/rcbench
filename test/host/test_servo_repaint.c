@@ -272,6 +272,8 @@ typedef enum {
     MOVE_PINS,      /**< the binding of the servo outputs is read */
     MOVE_TARGET,    /**< the port setting */
     MOVE_ROWS,      /**< a setting of SWEEP's, HITEC's and TEST's list */
+    MOVE_STEPS,     /**< TEST's voltage steps and its brown-out */
+    MOVE_CAPS,      /**< what the supply can be set to arrives */
     MOVES,
 } move_t;
 
@@ -292,6 +294,17 @@ static void move(move_t m)
     case MOVE_TARGET:
         settings_set(SET_SERVO_TARGET, 3.0f);
         break;
+    case MOVE_STEPS:
+        settings_set(SET_SERVO_STEP_48,
+                     settings_get_bool(SET_SERVO_STEP_48) ? 0.0f : 1.0f);
+        settings_set(SET_SERVO_BROWNOUT,
+                     settings_get_bool(SET_SERVO_BROWNOUT) ? 0.0f : 1.0f);
+        break;
+    case MOVE_CAPS: {
+        const supply_caps_t k = { 3.0f, 5.5f, 0.1f, 0.1f, 1.2f, 0.01f };
+        supply_screen_set_caps(&k);
+        break;
+    }
     default:
         settings_set(SET_SERVO_TEST_HZ, settings_get(SET_SERVO_TEST_HZ) + 1.0f);
         settings_set(SET_HITEC_SERIES,

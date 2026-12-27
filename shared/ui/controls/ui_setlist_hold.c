@@ -155,6 +155,27 @@ uint32_t sl_layout_key(const ui_setlist_t *sl)
     return h;
 }
 
+/**
+ * @brief A heading's line and its colour into the look: what it says of the
+ *        bench changes without a press.
+ * @param h The number so far.
+ * @param e The heading's row.
+ * @return The number with it.
+ */
+static uint32_t heading_look(uint32_t h, const ui_setlist_row_t *e)
+{
+    if (e->custom == NULL || e->custom->value_text == NULL) {
+        return h;
+    }
+    char line[64] = "";
+    e->custom->value_text(line, sizeof(line));
+    for (const char *p = line; *p != '\0'; ++p) {
+        h = (h ^ (uint8_t)*p) * 16777619u;
+    }
+    const bool warn = e->custom->locked != NULL && e->custom->locked() != NULL;
+    return (h ^ (warn ? 1u : 0u)) * 16777619u;
+}
+
 uint32_t sl_look(const ui_setlist_t *sl)
 {
     const ui_setlist_host_t *host = sl->host;
@@ -176,6 +197,9 @@ uint32_t sl_look(const ui_setlist_t *sl)
     const int n = ui_setlist_count(sl);
     for (int i = 0; i < n; ++i) {
         const ui_setlist_row_t r = sl_row(sl, i);
+        if (r.kind == UI_SL_HEADING) {
+            h = heading_look(h, &r);
+        }
         if (r.kind != UI_SL_SETTING) {
             continue;
         }

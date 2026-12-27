@@ -852,9 +852,9 @@ TEST_CASE(the_footer_follows_an_output_asked_or_dropped_elsewhere)
     REQUIRE_ALLOC(whole);
     gfx_canvas_t cw;
     gfx_canvas_init(&cw, whole, W, H, W);
-    for (int k = 0; k < 15; ++k) {
-        const int open = k / 5;
-        const int m = k % 5;
+    for (int k = 0; k < 18; ++k) {
+        const int open = k / 6;
+        const int m = k % 6;
         fresh();
         settings_set(SET_SBUS_CH17, 1.0f);      /* unsaved already */
         supply_screen_set_pins(4, 5);
@@ -880,6 +880,9 @@ TEST_CASE(the_footer_follows_an_output_asked_or_dropped_elsewhere)
             supply_state_t st = reading(6.0f, 1.0f);
             st.online = false;
             supply_screen_push(&st);
+        } else if (m == 4) {
+            const supply_caps_t less = { 3.0f, 9.0f, 0.1f, 0.1f, 1.0f, 0.01f };
+            supply_screen_set_caps(&less);
         } else {
             settings_set(SET_SUPPLY_V_MAX, settings_get(SET_SUPPLY_V_MAX)
                                                - 1.0f);

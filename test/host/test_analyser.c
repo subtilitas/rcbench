@@ -1027,6 +1027,44 @@ TEST_CASE(a_pin_read_while_receiver_shows_is_in_the_port_face)
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
 }
 
+/* The port, the bus and the scale set from elsewhere show in both buffers,
+ * with one repaint each. */
+TEST_CASE(a_port_or_bus_set_from_elsewhere_shows)
+{
+    const size_t n = (size_t)UI_PANEL_W * UI_PANEL_H * sizeof(gfx_color_t);
+    gfx_color_t *px = calloc(3u, n);
+    REQUIRE_ALLOC(px);
+    gfx_color_t *b[3];
+    gfx_canvas_t c[3];
+    for (int i = 0; i < 3; ++i) {
+        b[i] = px + (size_t)i * UI_PANEL_W * UI_PANEL_H;
+        gfx_canvas_init(&c[i], b[i], UI_PANEL_W, UI_PANEL_H, UI_PANEL_W);
+    }
+    static const setting_id_t k_ids[] = { SET_RX_PORT, SET_RX_BUS,
+                                          SET_SBUS_IN_SCALE };
+    for (size_t k = 0; k < sizeof(k_ids) / sizeof(k_ids[0]); ++k) {
+        settings_init();
+        settings_set(SET_RX_BUS, 1.0f);
+        fresh();
+        for (int i = 0; i < 4; ++i) {
+            scr->tick(0.02f);
+            scr->render(&c[i & 1], i & 1);
+        }
+        settings_set(k_ids[k], settings_get(k_ids[k]) + 1.0f);
+        for (int i = 0; i < 2; ++i) {
+            scr->tick(0.02f);
+            scr->render(&c[i], i);
+        }
+        analyser_invalidate();
+        scr->render(&c[2], 0);
+        CHECK_EQ(memcmp(b[0], b[2], n), 0);
+        CHECK_EQ(memcmp(b[1], b[2], n), 0);
+    }
+    settings_init();
+    fresh();
+    free(px);
+}
+
 int main(void)
 {
     RUN(a_failsafe_frame_is_not_drawn_like_a_live_one);
@@ -1056,5 +1094,6 @@ int main(void)
     RUN(a_lane_shows_the_pulse_in_the_scale_and_the_count_under_it);
     RUN(the_bus_row_names_the_scale_for_sbus);
     RUN(a_pin_read_while_receiver_shows_is_in_the_port_face);
+    RUN(a_port_or_bus_set_from_elsewhere_shows);
     return test_summary("analyser");
 }
