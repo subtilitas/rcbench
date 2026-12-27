@@ -23,8 +23,11 @@ import { sceneOf } from './scene.ts';
 
 /** Colours of the export form. A wire takes its colour from the palette. */
 export const INK = '#15191f';
+/** The fill of a board in the export form. */
 export const BOARD = '#eef1f5';
+/** The color of the outline of a board in the export form. */
 export const EDGE_INK = '#5b6573';
+/** The fill of the page behind the export form. */
 export const PAPER = '#ffffff';
 /** Font size of every text in px. */
 export const FONT = 12;

@@ -8,6 +8,7 @@ import { swatch } from '../diagram/picture.ts';
 import { colourOf } from '../../drawings/wires.ts';
 import type { View } from './chooser.ts';
 
+/** The markup of the wire table of the setup. */
 export function wiresTable(view: View): string {
   const { lang, catalogue, setup, options } = view;
   const ctx: NameCtx = { lang, catalogue, options };

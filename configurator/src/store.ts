@@ -16,11 +16,14 @@ import type { Options } from '../contract.ts';
 import type { Store } from '../../web/shared/lang.ts';
 import { MAX_HASH, parseHash } from './hash.ts';
 
+/** The key the selection is stored under. */
 export const STORE_KEY = 'rcbench.configurator';
+/** The version of the stored value; another version is not read. */
 export const STORE_VERSION = 1;
 /** A longer stored value is not parsed. */
 export const MAX_STORED = 4096;
 
+/** What is stored: the selection as a hash text, or null. */
 export type Stored = {
   /** The selection the visitor made, as a hash without '#' and without the language key, or null. */
   setup: string | null;

@@ -26,6 +26,7 @@ import { BAND, THICK, THIN, columnsOf, emptySizes, offsets, onGrid, pitch, place
 import type { Box, Columns, Placement, Sizes } from './layout.ts';
 import type { Scene, ScenePin, SceneWire } from './scene.ts';
 
+/** A point of the picture in px: x and y. */
 export type Pt = [number, number];
 
 /** A wire number on the picture: its center. */
@@ -65,6 +66,10 @@ export type Routed = {
   text?: Record<Lang, string[]>;
 };
 
+/**
+ * The routed picture: its size in px, the boxes of the parts, the routed wires, the wires that
+ * could not be drawn, the columns, the center column and the pairs of wires that overlap.
+ */
 export type Diagram = {
   w: number;
   h: number;
@@ -484,6 +489,10 @@ function rebind(list: Plan[], p: Placement): void {
   for (const plan of list) for (const e of plan.ends) e.box = p.boxes[e.pin.part]!;
 }
 
+/**
+ * Places the parts of a scene in columns, routes its wires through the channels and returns the
+ * picture.
+ */
 export function diagramOf(scene: Scene): Diagram {
   const columns: Columns = columnsOf(scene);
   const sizes = emptySizes(columns);

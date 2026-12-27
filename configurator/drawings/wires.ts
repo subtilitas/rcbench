@@ -27,6 +27,7 @@ export const MIN_RATIO = 3;
  */
 export type Colour = { core: string; casing: string | null };
 
+/** The colors a wire may take, each with its core and, for black and white, a casing. */
 export const PALETTE: Readonly<Record<string, Colour>> = {
   red: { core: '#d6281e', casing: null },
   black: { core: '#15191f', casing: '#c9d1dc' },

@@ -1,3 +1,5 @@
+// The view of the setup: the build order, the cards of modelled parts and the parts that are loose.
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Lang, ResolvedPart, Selection } from '../contract.ts';

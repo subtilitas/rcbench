@@ -1,3 +1,5 @@
+// The checks of the part drawings: the generator's output passes, and each fault of the SVG, the anchors, the labels, the wires and the contrast is a finding.
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Catalogue } from '../../contract.ts';

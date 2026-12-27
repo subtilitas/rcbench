@@ -2,6 +2,10 @@
 // writer needs. It reads the tables head, hhea, hmtx, maxp, cmap, OS/2, post
 // and name. Glyph outlines stay in the file, which the PDF embeds whole.
 
+/**
+ * A TrueType font as the PDF writer needs it: the file bytes, the metrics, the code point to glyph
+ * map and the advance of each glyph.
+ */
 export type Font = {
   /** PostScript name, name record 6. */
   name: string;
@@ -21,8 +25,10 @@ export type Font = {
 /** A font with the glyphs a document uses, and the code point each stands for. */
 export type FontUse = { font: Font; used: Map<number, number> };
 
+/** The regular and the bold font of a document. */
 export type Fonts = { regular: FontUse; bold: FontUse };
 
+/** Thrown when a font file cannot be read or lacks a glyph. */
 export class FontError extends Error {}
 
 function tables(view: DataView): Map<string, number> {
@@ -150,6 +156,7 @@ function readFont(bytes: Uint8Array): Font {
   };
 }
 
+/** Starts the record of the glyphs a document uses of a font. */
 export const use = (font: Font): FontUse => ({ font, used: new Map() });
 
 /** Code points of a text. A line feed and a tab count as a space. */

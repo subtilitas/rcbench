@@ -5,6 +5,7 @@ import type {
 } from '../contract.ts';
 import { t, tx } from './i18n.ts';
 
+/** What a name needs: the language, the catalogue and the options. */
 export type NameCtx = { lang: Lang; catalogue: Catalogue; options: Options };
 
 const FALLBACK: Options = {
@@ -74,6 +75,7 @@ export function pinUnconfirmed(pin: Pin): boolean {
   return !pin.confirmed;
 }
 
+/** The name of a wire end in the language: the part and the pin, or the pad of the IOmcu board. */
 export function endName(ref: EndRef, ctx: NameCtx): string {
   const { lang, catalogue, options } = ctx;
   const [head, tail] = splitRef(ref);

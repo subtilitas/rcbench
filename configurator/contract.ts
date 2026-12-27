@@ -1,9 +1,15 @@
 // Contract between the core (data, resolver, checks) and the UI (page, drawing, workflow).
 // Types only. Changing this file is a change to the specification.
 
+/** A language of the page: English or German. */
 export type Lang = 'en' | 'de';
+/** A text in both languages. */
 export type Text = { en: string; de: string };
 
+/**
+ * Where a fact comes from: a line of the repository at a tag, a section of the build guide, a
+ * photo, a statement of the owner on a date, a document of a maker, or the page itself.
+ */
 export type Src =
   | { kind: 'repo'; path: string; line: number; tag: string }
   | { kind: 'guide'; section: string }
@@ -12,12 +18,20 @@ export type Src =
   | { kind: 'doc'; title: string; url: string; ref: string }
   | { kind: 'page' };
 
+/** How far a part or function has come: in a release, on main only, or planned. */
 export type Release = 'released' | 'main' | 'planned';
 
+/** The id of a part: lowercase letters and digits. */
 export type PartId = string;
+/** The id of a function the bench offers. */
 export type FunctionId = string;
+/** The id of a pin of a part: capital letters and digits. */
 export type PinId = string;
 
+/**
+ * The variants a setup chooses, one value each: connection, INA228 board, ESC power, servo power,
+ * beep source, servo port, INA source and the boards of the two nodes.
+ */
 export type Options = {
   connection: 'pads' | 'osoyoo';
   ina228Board: 'matek' | 'xt90';
@@ -46,8 +60,13 @@ export type Options = {
   /** The board of the angle node. Its values differ from those of `pnodeBoard`, as a drawing is picked by value. */
   anodeBoard: 'ws185a' | 'ws169a';
 };
+/** The name of a variant: a key of `Options`. */
 export type OptionKey = keyof Options;
 
+/**
+ * A pin of a part: its id, its label, whether the label and position are confirmed, the options it
+ * exists under, and its source.
+ */
 export type Pin = {
   id: PinId;
   label: Text;
@@ -141,6 +160,10 @@ export type Part = {
   src: Src;
 };
 
+/**
+ * A pad of the IOmcu board header: its number 1 to 40, its name, its GPIO (null when it is no
+ * GPIO), its label on the Osoyoo breakout board, the note when it is reserved, and its source.
+ */
 export type Pad = {
   n: number;
   name: string;
@@ -150,12 +173,17 @@ export type Pad = {
   src: Src;
 };
 
+/** The kind of signal a wire carries, which sets its line style and its color class. */
 export type SignalClass =
   | 'canh' | 'canl' | 'gnd' | 'hb' | 'out' | 'uart' | 'sda' | 'scl' | 'logic' | 'power' | 'phase' | 'nc';
 
 /** "panel.CANH", "pad.21", "can.H", "can.L" */
 export type EndRef = string;
 
+/**
+ * A condition on a setup: a part is in it, an option has a value, or a negation, a conjunction or a
+ * disjunction of conditions.
+ */
 export type Cond =
   | { has: PartId }
   | { opt: OptionKey; is: string }
@@ -163,14 +191,24 @@ export type Cond =
   | { all: Cond[] }
   | { any: Cond[] };
 
+/**
+ * How a wire runs in the picture: a lane on the left, right or outside, a crossing with a lane on
+ * each side and a channel, a zener, or a stub.
+ */
 export type Route =
   | { kind: 'L' | 'R' | 'O'; lane: number }
   | { kind: 'X'; left: number; right: number; channel: number }
   | { kind: 'Z' }
   | { kind: 'S' };
 
+/** How firm a default pin is: fixed by the firmware, a default, an example or a proposal. */
 export type PinChoice = 'fixed' | 'default' | 'example' | 'proposal';
 
+/**
+ * A wire of the wiring table: its number, its kind (wire, component or stub), both ends, its nets,
+ * its signal class and name, a note, the condition it exists under, its build stage, its route in
+ * the picture and its source.
+ */
 export type Wire = {
   n: number;
   kind: 'wire' | 'component' | 'stub';
@@ -208,8 +246,14 @@ export type Fn = {
   src: Src;
 };
 
+/** A rule that adds a part to a setup when its condition holds, with the reason it gives. */
 export type Rule = { id: string; when: Cond; adds: PartId; because: Text; src: Src };
+/**
+ * A check the builder makes on the bench: a measurement, an open question or a note, in both
+ * languages, with the condition it applies under.
+ */
 export type Check = { id: string; kind: 'measure' | 'unknown' | 'note'; text: Text; when: Cond | null; src: Src };
+/** A stage of the build, numbered 1 to 5, with its title. */
 export type Stage = { n: 1 | 2 | 3 | 4 | 5; title: Text; src: Src };
 
 /**
@@ -243,6 +287,10 @@ export type PowerSource = {
   src: Src;
 };
 
+/**
+ * The default GPIO of a signal of the IOmcu: the GPIO and pad, how firm the choice is, the role,
+ * the GPIOs the firmware allows and the source.
+ */
 export type PinDefault = {
   signal: 'heartbeat' | 'sda' | 'scl' | 'tap' | 'esc' | 'servo' | 'prog' | 'pd_tx' | 'pd_rx';
   gpio: number;
@@ -253,6 +301,10 @@ export type PinDefault = {
   src: Src;
 };
 
+/**
+ * The data of the bench: parts, pads, wires, functions, rules, checks, stages, safety notes, pin
+ * defaults and power sources, with the release and the hash version.
+ */
 export type Catalogue = {
   release: string;
   hashVersion: 1;
@@ -270,6 +322,7 @@ export type Catalogue = {
   powerSources: PowerSource[];
 };
 
+/** What the visitor chose: the functions, the parts they own and the values of the variants. */
 export type Selection = {
   functions: FunctionId[];
   owned: PartId[];
@@ -290,6 +343,10 @@ export type SimSettings = {
   wiring: 'delta' | 'star';
 };
 
+/**
+ * Why a part is in a setup: always, for a function, owned by the visitor, by a rule, or by an
+ * option.
+ */
 export type Reason =
   | { kind: 'always' }
   | { kind: 'function'; id: FunctionId }
@@ -297,13 +354,30 @@ export type Reason =
   | { kind: 'rule'; id: string; because: Text }
   | { kind: 'option'; key: OptionKey; value: string };
 
+/**
+ * A part of a setup: the part, the reasons it is in, whether it is derived and whether it has an
+ * owned tick.
+ */
 export type ResolvedPart = { part: Part; addedBy: Reason[]; derived: boolean; ownedTick: boolean };
+/**
+ * A function of a setup: whether the visitor chose it, whether the setup enables it and the parts
+ * it is missing.
+ */
 export type ResolvedFunction = { fn: Fn; chosen: boolean; enabled: boolean; missing: PartId[] };
+/**
+ * A variant of a setup: its value, whether the chooser shows it and the function that forces it, if
+ * any.
+ */
 export type ResolvedOption = { key: OptionKey; value: string; visible: boolean; forcedBy: FunctionId | null };
+/** An open question the setup carries: its id and text. */
 export type Unknown = { id: string; text: Text };
 /** A power source the setup offers. `used`: the wires of the setup use it. */
 export type ResolvedPower = { source: PowerSource; used: boolean };
 
+/**
+ * What a selection resolves to: the parts, functions, options, wires, checks, open questions, power
+ * sources and the ids that were ignored.
+ */
 export type Setup = {
   parts: ResolvedPart[];
   functions: ResolvedFunction[];

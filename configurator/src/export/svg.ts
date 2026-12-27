@@ -18,13 +18,17 @@ import { encode, width } from './font.ts';
 import type { Fonts } from './font.ts';
 import { num } from './pdf.ts';
 
+/** Thrown when an SVG holds what the PDF painter does not read. */
 export class SvgError extends Error {}
 
 type El = { tag: string; attrs: Record<string, string>; children: El[]; text: string };
 type Matrix = [number, number, number, number, number, number];
 
+/** A text of a painted SVG: the characters, the classes, the x range and y, and the size in pt. */
 export type PaintedText = { text: string; classes: string[]; x1: number; x2: number; y: number; size: number };
+/** A box of a painted SVG: its classes and its rectangle in pt. */
 export type PaintedBox = { classes: string[]; x: number; y: number; w: number; h: number };
+/** An SVG painted for the PDF: its size, the operators, the texts and the boxes. */
 export type Painted = { width: number; height: number; ops: string; texts: PaintedText[]; boxes: PaintedBox[] };
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
@@ -39,6 +43,7 @@ function unescape(text: string): string {
   });
 }
 
+/** Reads the SVG text into a tree of elements; throws `SvgError` on markup it does not read. */
 export function parseXml(source: string): El {
   const token = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/([\w:-]+)\s*>|<([\w:-]+)((?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/gy;
   const root: El = { tag: '#root', attrs: {}, children: [], text: '' };
@@ -218,6 +223,10 @@ function finish(shape: string, style: Decls): string {
   return `${out}${shape}${fill && stroked ? 'B' : fill ? 'f' : 'S'}\nQ\n`;
 }
 
+/**
+ * Paints an SVG for the PDF with the style rules and the fonts, and returns the operators with the
+ * texts and boxes it placed.
+ */
 export function paintSvg(source: string, css: Css, fonts: Fonts): Painted {
   const svg = parseXml(source);
   const view = (svg.attrs.viewBox ?? '').trim().split(/[\s,]+/).map(Number);

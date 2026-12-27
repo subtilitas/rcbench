@@ -8,11 +8,16 @@ import type { Anchor as DrawnAnchor, Side } from './lib.ts';
 import { INA3221_MAP, LIST } from './parts.ts';
 import type { Entry } from './parts.ts';
 
+/** The languages the drawings are written in. */
 export const LANGS: ReadonlyArray<Lang> = ['en', 'de'];
 
 /** One pin of a drawing: the wire point in px of the viewBox, the side a wire leaves on, the label text. */
 export type AnchorPin = { x: number; y: number; side: Side; labelId: string; label: Text };
 
+/**
+ * The record of one drawing: its part, variant, view box, where its pin names come from, its pins
+ * with their points and the map from the catalogue's pins to the drawing's.
+ */
 export type DrawingRecord = {
   /** Part id of the catalogue. null: the part is not in the catalogue and is not wired. */
   part: string | null;
@@ -25,12 +30,19 @@ export type DrawingRecord = {
   catalogueMap?: Record<string, string[] | null>;
 };
 
+/**
+ * The content of `anchors.json`: the release of the catalogue and the record of each drawing file.
+ */
 export type Anchors = {
   /** Release of the catalogue the table is built from. */
   release: string;
   files: Record<string, DrawingRecord>;
 };
 
+/**
+ * What the generator writes: the anchors and the text of each SVG by its path below the output
+ * folder.
+ */
 export type Output = {
   anchors: Anchors;
   /** Path below the output folder to file content: `<file>.svg` in English, `de/<file>.svg` in German. */

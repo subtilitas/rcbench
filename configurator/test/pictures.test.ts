@@ -1,3 +1,5 @@
+// The pictures of the part cards: the variant's pictures, the link to the full file, no caption, and the INA3221 data against its photos.
+
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { test } from 'node:test';

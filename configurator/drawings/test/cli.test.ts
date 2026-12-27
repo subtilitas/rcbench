@@ -1,3 +1,5 @@
+// The command line of the part drawings: the committed files equal the generator's output, the README figures, and the check mode.
+
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';

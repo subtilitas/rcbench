@@ -1,3 +1,5 @@
+// The panel drawing: panel.json equals the generator's output, and its outline, pads and rails are those of out_bind.c.
+
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
