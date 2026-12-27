@@ -8236,7 +8236,7 @@ every port ON ([The panel and the servo node](Nodes-servo.md#the-panel-and-the-s
 Every live row reads `--` without a frame in the last 500ms. The entry's
 word on the left list names what is live first: `ARMED` (or `ARM WAIT`,
 `ARM WRITE`) in red, then `CONFIRM ON THE SERVO NODE`, `RAIL STARTING` in amber,
-`RAIL ON` in red with a bolt, `PORTS ON` plain with the rail off, then the
+`RAIL ON` in red with a bolt, `PORTS ON` in amber with the rail off, then the
 node's view of the panel: `LINKED` in green, `STANDALONE`, `PANEL LOST`
 and `STOP` in amber. The node's own words stay English, as on its
 screen.

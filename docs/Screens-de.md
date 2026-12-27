@@ -8927,7 +8927,7 @@ Jede Live-Zeile liest `--` ohne Frame in den letzten 500ms. Das Wort des
 Eintrags in der linken Liste nennt zuerst, was ein ist: `ARMED` (oder
 `ARM WARTET`, `ARM GESENDET`) in Rot, dann `AM SERVO MODUL BESTÄTIGEN`,
 `SCHIENE STARTET` in Gelb, `SCHIENE EIN` in Rot mit einem Blitz und
-`PORTS EIN` ohne Farbe bei ausgeschalteter Schiene, dann die Sicht des Moduls auf das Panel: `VERBUNDEN` in Grün,
+`PORTS EIN` in Gelb bei ausgeschalteter Schiene, dann die Sicht des Moduls auf das Panel: `VERBUNDEN` in Grün,
 `STANDALONE`, `PANEL WEG` und `STOP` in Gelb. Die Wörter sind die
 des Moduls auf seinem eigenen Bildschirm.
 

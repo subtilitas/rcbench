@@ -178,8 +178,9 @@ TEST_CASE(the_word_names_what_is_live_first)
     v.f.port_on = 0x0002u;
     CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink),
                  TR(SNODE_ST_PORTS_ON));
-    /* A closed switch with no rail behind it: plain, no bolt. */
-    CHECK(ink == UI_TEXT);
+    /* A closed switch with no rail behind it: amber as in the band, no
+     * bolt. */
+    CHECK(ink == UI_WARN);
     CHECK(!wireless_srv_word_on(&v));
     /* The rail on its way is amber, by the flag and by the power state. */
     v.f.flags |= RCNODE_SF_RAIL_BUSY;
