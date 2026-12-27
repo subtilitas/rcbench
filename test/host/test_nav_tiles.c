@@ -86,7 +86,7 @@ TEST_CASE(the_setup_tiles_open_the_outputs_and_updates)
         tap_tile(k_tools[i].tile);
         CHECK_EQ(ui_router_current(), k_tools[i].id);
         CHECK_STR_EQ(ui_router_title(k_tools[i].id), k_tools[i].title);
-        CHECK(settings_screen_opens(k_tools[i].id));
+        CHECK_EQ(ui_router_parent(k_tools[i].id), SCREEN_SETUP);
         /* Its home tag leads back to the tiles, not to the menu. */
         tap_home();
         CHECK_EQ(ui_router_current(), SCREEN_SETUP);
@@ -121,10 +121,10 @@ TEST_CASE(the_setup_tiles_open_the_outputs_and_updates)
 
     /* The reminder's own screen is not a tile's: its tag leaves to the
      * menu, as every screen's that no tile opens. */
-    CHECK(!settings_screen_opens(SCREEN_UPD_REMIND));
-    CHECK(!settings_screen_opens(SCREEN_MOTOR));
-    CHECK(!settings_screen_opens(SCREEN_SETUP));
-    CHECK(!settings_screen_opens(SCREEN_LOGS));
+    CHECK_EQ(ui_router_parent(SCREEN_UPD_REMIND), SCREEN_OVERVIEW);
+    CHECK_EQ(ui_router_parent(SCREEN_MOTOR), SCREEN_OVERVIEW);
+    CHECK_EQ(ui_router_parent(SCREEN_SETUP), SCREEN_OVERVIEW);
+    CHECK_EQ(ui_router_parent(SCREEN_LOGS), SCREEN_OVERVIEW);
 }
 
 /* The band names each screen by its tile: SETUP, LOGS, WI-FI; RUDDER and
@@ -198,6 +198,18 @@ TEST_CASE(wifi_returns_to_setup_over_stop_and_link_loss)
     CHECK_EQ(ui_router_current(), SCREEN_SETUP);
 }
 
+/* Whether a tile of SETUP's hub opens screen @p id; LAYOUT's is there on a
+ * board with soldered pins. */
+static bool tile_opens(ui_screen_id_t id)
+{
+    for (int i = 0; i < settings_hub_tiles(); ++i) {
+        if (id != SCREEN_SETUP && settings_hub_tile_screen(i) == id) {
+            return true;
+        }
+    }
+    return id == SCREEN_LAYOUT;
+}
+
 /*
  * The home tag climbs one level from the first level of every screen that
  * has one: a screen a SETUP tile opens to SETUP, a SERVO function's to
@@ -212,7 +224,7 @@ TEST_CASE(the_home_tag_climbs_one_level_from_every_screen)
         }
         fresh();
         to_overview();
-        ui_router_goto(settings_screen_opens((ui_screen_id_t)id)
+        ui_router_goto(tile_opens((ui_screen_id_t)id)
                            ? SCREEN_SETUP : SCREEN_OVERVIEW);
         ui_router_goto((ui_screen_id_t)id);
         /* A SERVO function's screen, SERVO NODE and PLANE climb to the
@@ -222,8 +234,7 @@ TEST_CASE(the_home_tag_climbs_one_level_from_every_screen)
                         || id == SCREEN_SERVO_NODE || id == SCREEN_PLANE;
         const ui_screen_id_t want =
             fn ? SCREEN_SERVO
-            : settings_screen_opens((ui_screen_id_t)id) ? SCREEN_SETUP
-                                                        : SCREEN_OVERVIEW;
+            : tile_opens((ui_screen_id_t)id) ? SCREEN_SETUP : SCREEN_OVERVIEW;
         CHECK_EQ(ui_router_parent((ui_screen_id_t)id), want);
         tap_home();
         if (ui_router_current() != want) {
@@ -602,6 +613,21 @@ TEST_CASE(a_cancelled_tile_press_navigates_nowhere)
     CHECK_EQ(ui_router_current(), SCREEN_MOTOR);
 }
 
+/* A second finger on another tile neither takes the press nor ends it: the
+ * first one's release opens its own tile. */
+TEST_CASE(a_second_finger_leaves_the_pressed_tile_alone)
+{
+    to_overview();
+    const gfx_rect_t r = overview_screen_tile_rect(1);
+    const int x = r.x + r.w / 2, y = UI_BAND_H + r.y + r.h / 2;
+    touch(110, UI_BAND_H + 90, TOUCH_EVENT_DOWN, 3);
+    touch(x, y, TOUCH_EVENT_DOWN, 4);
+    touch(x, y, TOUCH_EVENT_UP, 4);
+    CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
+    touch(110, UI_BAND_H + 90, TOUCH_EVENT_UP, 3);
+    CHECK_EQ(ui_router_current(), overview_screen_tile(0));
+}
+
 /*
  * The loss is observed after the frame's events were dispatched, and one of
  * them can have navigated.  The screen that took the earlier events is then
@@ -973,6 +999,7 @@ int main(void)
     RUN(a_tile_navigates_and_a_slip_does_not);
     RUN(every_screen_renders_something_and_has_a_title);
     RUN(a_cancelled_tile_press_navigates_nowhere);
+    RUN(a_second_finger_leaves_the_pressed_tile_alone);
     RUN(a_cancel_reaches_a_screen_left_during_the_frame);
     return test_summary("nav_tiles");
 }

@@ -1092,6 +1092,30 @@ TEST_CASE(the_endpoints_write_and_a_binding_write_take_turns)
     CHECK(outputs_node_quiet_since(end + 1u));
 }
 
+/* One press at a time, on a cell and on the switch: a second finger takes
+ * neither over, and the first one's release acts on what it pressed. */
+TEST_CASE(a_second_finger_leaves_the_press_of_the_node_view_alone)
+{
+    on_node_pwm();
+    const gfx_rect_t c3 = outputs_node_cell_rect(3u);
+    const gfx_rect_t c4 = outputs_node_cell_rect(4u);
+    send_id(TOUCH_EVENT_DOWN, 1u, c3.x + 4, c3.y + 4);
+    send_id(TOUCH_EVENT_DOWN, 2u, c4.x + 4, c4.y + 4);
+    send_id(TOUCH_EVENT_UP, 2u, c4.x + 4, c4.y + 4);
+    CHECK_EQ(s_node_writes, 0);
+    send_id(TOUCH_EVENT_UP, 1u, c3.x + 4, c3.y + 4);
+    CHECK_EQ(s_node_writes, 1);
+    CHECK(holds(&s_job.bind, 3u) && !holds(&s_job.bind, 4u));
+
+    const gfx_rect_t s0 = seg(0), s1 = seg(1);
+    send_id(TOUCH_EVENT_DOWN, 1u, s0.x + 4, s0.y + 4);
+    send_id(TOUCH_EVENT_DOWN, 2u, s1.x + 4, s1.y + 4);
+    send_id(TOUCH_EVENT_UP, 2u, s1.x + 4, s1.y + 4);
+    CHECK(outputs_node_shown());
+    send_id(TOUCH_EVENT_UP, 1u, s0.x + 4, s0.y + 4);
+    CHECK(!outputs_node_shown());
+}
+
 int main(void)
 {
     RUN(the_endpoints_write_and_a_binding_write_take_turns);
@@ -1117,5 +1141,6 @@ int main(void)
     RUN(the_node_going_returns_to_the_bench);
     RUN(the_list_picks_a_protocol_and_home_closes_it);
     RUN(the_node_view_draws_and_repaints_on_a_change);
+    RUN(a_second_finger_leaves_the_press_of_the_node_view_alone);
     return test_summary("outputs_node");
 }

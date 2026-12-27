@@ -220,6 +220,7 @@ static const ui_screen_t k_hub = {
     .safe_at = svs_safe_at,
     .help_count = servo_help_count,
     .help_page  = servo_help_page,
+    .invalidate = servo_invalidate,
 };
 
 /** @brief LIVE's screen table. */
@@ -237,6 +238,8 @@ static const ui_screen_t k_live = {
     .safe_at = svs_safe_at,
     .help_count = servo_help_count,
     .help_page  = servo_help_page,
+    .invalidate = servo_invalidate,
+    .parent = SCREEN_SERVO,
 };
 
 /** @brief SWEEP's screen table. */
@@ -254,6 +257,8 @@ static const ui_screen_t k_sweep = {
     .safe_at = svs_safe_at,
     .help_count = servo_help_count,
     .help_page  = servo_help_page,
+    .invalidate = servo_invalidate,
+    .parent = SCREEN_SERVO,
 };
 
 /** @brief TEST's screen table. */
@@ -271,6 +276,8 @@ static const ui_screen_t k_test = {
     .safe_at = svs_safe_at,
     .help_count = servo_help_count,
     .help_page  = servo_help_page,
+    .invalidate = servo_invalidate,
+    .parent = SCREEN_SERVO,
 };
 
 /** @brief LIMIT RUN's screen table. */
@@ -288,6 +295,8 @@ static const ui_screen_t k_limrun = {
     .safe_at = svs_safe_at,
     .help_count = servo_help_count,
     .help_page  = servo_help_page,
+    .invalidate = servo_invalidate,
+    .parent = SCREEN_SERVO,
 };
 
 /**
@@ -320,6 +329,8 @@ static const ui_screen_t k_rudder = {
     .safe_at = svs_safe_at,
     .help_count = servo_help_count,
     .help_page  = servo_help_page,
+    .invalidate = servo_invalidate,
+    .parent = SCREEN_SERVO,
 };
 
 /** @brief RUDDER AUTO's screen table. */
@@ -338,6 +349,8 @@ static const ui_screen_t k_rauto = {
     .safe_at = svs_safe_at,
     .help_count = servo_help_count,
     .help_page  = servo_help_page,
+    .invalidate = servo_invalidate,
+    .parent = SCREEN_SERVO,
 };
 
 /** @brief KST's screen table. */
@@ -355,6 +368,8 @@ static const ui_screen_t k_kst = {
     .safe_at = svs_safe_at,
     .help_count = servo_help_count,
     .help_page  = servo_help_page,
+    .invalidate = servo_invalidate,
+    .parent = SCREEN_SERVO,
 };
 
 /** @brief HITEC's screen table. */
@@ -372,6 +387,8 @@ static const ui_screen_t k_hitec = {
     .safe_at = svs_safe_at,
     .help_count = servo_help_count,
     .help_page  = servo_help_page,
+    .invalidate = servo_invalidate,
+    .parent = SCREEN_SERVO,
 };
 
 const ui_screen_t *servo_screen(void) { return &k_hub; }

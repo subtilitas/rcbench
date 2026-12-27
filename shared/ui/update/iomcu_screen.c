@@ -26,11 +26,13 @@
 
 #include "board_ask.h"
 #include "link_pages_la.h"
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "touch_types.h"
+#include "ui_cache.h"
 #include "ui_layout.h"
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
 #include "ui_text.h"
+#include "ui_press.h"
 #include "ui_tabs.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -75,45 +77,20 @@ _Static_assert(IM_KEY_W >= UI_TAP_MIN, "a key is a tap target");
 /** @brief The screen's state. */
 typedef struct {
     iomcu_view_t view;        /**< what the panel handed over         */
-    int          hit;         /**< the part the press began on, or -1 */
-    uint8_t      press_id;    /**< the press's contact                */
-    bool         have_press;  /**< a press is on a part               */
+    ui_press_t   press;       /**< the press, on an iomcu_part_t      */
     bool         held;        /**< the contact of a done hold is down */
     uint8_t      held_id;     /**< its id                             */
     ui_hold_t    hold;        /**< the hold of the image switch       */
     ui_tabs_t    mode;        /**< MODE                               */
     uint8_t      pin;         /**< the GPIO PIN shows                 */
     iomcu_cmd_t  cmd;         /**< the command not taken yet          */
-    unsigned     drawn_mask;  /**< the buffers that hold the frame    */
+    ui_cache_t   drawn;       /**< the picture                        */
 } iomcu_screen_t;
 
 /** @brief The screen, the frame task's. */
 static iomcu_screen_t v;
 
-void iomcu_screen_invalidate(void) { v.drawn_mask = 0u; }
-
-bool iomcu_screen_shuts(ui_screen_id_t id)
-{
-    switch (id) {
-    case SCREEN_MOTOR:
-    case SCREEN_SERVO:
-    case SCREEN_ANALYSER:
-    case SCREEN_BALANCE:
-    case SCREEN_OUTPUTS:
-    case SCREEN_SUPPLY:
-    case SCREEN_SERVO_LIVE:
-    case SCREEN_SERVO_SWEEP:
-    case SCREEN_SERVO_TEST:
-    case SCREEN_SERVO_LIMRUN:
-    case SCREEN_SERVO_RUDDER:
-    case SCREEN_SERVO_RAUTO:
-    case SCREEN_SERVO_KST:
-    case SCREEN_SERVO_HITEC:
-        return true;
-    default:
-        return false;
-    }
-}
+void iomcu_screen_invalidate(void) { ui_cache_forget(&v.drawn); }
 
 gfx_rect_t iomcu_screen_part(iomcu_part_t part)
 {
@@ -288,13 +265,6 @@ bool iomcu_screen_take(iomcu_cmd_t *out)
     return true;
 }
 
-/** @brief The press is over. */
-static void drop_press(void)
-{
-    v.hit = -1;
-    v.have_press = false;
-}
-
 /**
  * @brief PIN goes to a neighbour in the view's list of pins; at either end it
  *        stays.
@@ -339,36 +309,31 @@ static void event(const touch_event_t *evt)
         return;
     }
     if (evt->type == TOUCH_EVENT_DOWN) {
-        if (v.have_press) {
-            return;
-        }
-        v.hit = hit_at(x, y);
-        if (v.hit < 0 || v.hit == (int)IOMCU_PART_EDGE
-            || v.hit == (int)IOMCU_PART_RAW) {
-            v.hit = -1;
-            return;
-        }
-        v.have_press = true;
-        v.press_id = evt->point.id;
-        if (v.hit == (int)IOMCU_PART_INSTALL) {
-            ui_hold_begin(&v.hold, TX_HOLD_HINT_LA_INSTALL);
-        } else if (v.hit == (int)IOMCU_PART_NORMAL) {
-            ui_hold_begin(&v.hold, TX_HOLD_HINT_LA_NORMAL);
-        } else if (v.hit == (int)IOMCU_PART_STOP) {
-            /* STOP acts on the touch. */
+        const int at = hit_at(x, y);
+        if (at == (int)IOMCU_PART_STOP) {
+            /* STOP acts on the touch, whatever other fingers hold. */
             ask(IOMCU_CMD_STOP);
+            iomcu_screen_invalidate();
+        }
+        if (at < 0 || at == (int)IOMCU_PART_EDGE || at == (int)IOMCU_PART_RAW
+            || !ui_press_down(&v.press, evt, at)) {
+            return;             /* MODE's tabs have their own press */
+        }
+        if (at == (int)IOMCU_PART_INSTALL) {
+            ui_hold_begin(&v.hold, TX_HOLD_HINT_LA_INSTALL);
+        } else if (at == (int)IOMCU_PART_NORMAL) {
+            ui_hold_begin(&v.hold, TX_HOLD_HINT_LA_NORMAL);
         }
         iomcu_screen_invalidate();
         return;
     }
-    if (!v.have_press || evt->point.id != v.press_id) {
+    if (!ui_press_mine(&v.press, evt)) {
         return;
     }
-    const gfx_rect_t r = iomcu_screen_part((iomcu_part_t)v.hit);
+    const gfx_rect_t r = iomcu_screen_part((iomcu_part_t)v.press.hit);
     if (evt->type == TOUCH_EVENT_MOVE) {
-        if (is_hold(v.hit) && !gfx_rect_contains(r, x, y)
-            && ui_hold_leave(&v.hold)) {
-            drop_press();
+        if (is_hold(v.press.hit)
+            && ui_press_slid(&v.press, &v.hold, evt, r)) {
             iomcu_screen_invalidate();
         }
         return;
@@ -376,8 +341,7 @@ static void event(const touch_event_t *evt)
     if (evt->type != TOUCH_EVENT_UP) {
         return;
     }
-    const int hit = v.hit;
-    drop_press();
+    const int hit = ui_press_up(&v.press);
     iomcu_screen_invalidate();
     if (is_hold(hit)) {
         (void)ui_hold_end(&v.hold, evt, r);
@@ -406,21 +370,21 @@ static void tick(float dt_s)
         iomcu_screen_invalidate();
     }
     ui_hold_flash_step(&v.hold, dt_s);
-    if (!is_hold(v.hit)) {
+    if (!is_hold(v.press.hit)) {
         return;
     }
-    if (!iomcu_screen_ready((iomcu_part_t)v.hit)) {
+    if (!iomcu_screen_ready((iomcu_part_t)v.press.hit)) {
         if (ui_hold_left(&v.hold)) {
-            drop_press();
+            ui_press_drop(&v.press);
         }
         return;
     }
     if (ui_hold_tick(&v.hold, dt_s)) {
-        ask(v.hit == (int)IOMCU_PART_INSTALL ? IOMCU_CMD_INSTALL
-                                             : IOMCU_CMD_NORMAL);
+        ask(v.press.hit == (int)IOMCU_PART_INSTALL ? IOMCU_CMD_INSTALL
+                                                   : IOMCU_CMD_NORMAL);
         /* The press itself goes as the switch greys the button. */
         v.held = true;
-        v.held_id = v.press_id;
+        v.held_id = v.press.id;
         ui_hold_reached(&v.hold);
         iomcu_screen_invalidate();
     }
@@ -429,11 +393,11 @@ static void tick(float dt_s)
 /** @brief Touch events were lost: the press goes. */
 static void cancel(void)
 {
-    if (is_hold(v.hit)) {
+    if (is_hold(v.press.hit)) {
         (void)ui_hold_left(&v.hold);
     }
     ui_tabs_cancel(&v.mode);
-    drop_press();
+    ui_press_drop(&v.press);
     v.held = false;
     iomcu_screen_invalidate();
 }
@@ -452,7 +416,7 @@ static void mode_init(void)
 static void reset(void)
 {
     memset(&v, 0, sizeof(v));
-    v.hit = -1;
+    ui_press_drop(&v.press);
     v.pin = 0xFFu;
     ui_hold_reset(&v.hold);
     mode_init();
@@ -461,7 +425,7 @@ static void reset(void)
 /** @brief Shown: nothing held. */
 static void enter(void)
 {
-    drop_press();
+    ui_press_drop(&v.press);
     ui_hold_reset(&v.hold);
     ui_tabs_cancel(&v.mode);
     iomcu_screen_invalidate();
@@ -470,7 +434,7 @@ static void enter(void)
 /** @brief Left: back on SETUP the hub shows as it was left. */
 static void leave(void)
 {
-    drop_press();
+    ui_press_drop(&v.press);
     v.held = false;
     ui_hold_reset(&v.hold);
     ui_tabs_cancel(&v.mode);
@@ -690,7 +654,7 @@ static void draw_install(gfx_canvas_t *c)
     const bool ready = iomcu_screen_ready(IOMCU_PART_INSTALL);
     ui_hold_button(c, iomcu_screen_part(IOMCU_PART_INSTALL),
                    TR(IOM_INSTALL), UI_PANEL_HI, UI_OK, &v.hold,
-                   v.have_press && v.hit == (int)IOMCU_PART_INSTALL, ready,
+                   ui_press_on(&v.press, (int)IOMCU_PART_INSTALL), ready,
                    UI_FONT_LABEL);
     if (!ready) {
         (void)ui_text_wrap(c, gfx_rect_make(IM_RX, IM_WHY_Y, IM_RW,
@@ -712,7 +676,7 @@ static void button(gfx_canvas_t *c, iomcu_part_t p, const char *label,
                    gfx_color_t fill)
 {
     ui_button_font(c, iomcu_screen_part(p), label, fill,
-                   v.have_press && v.hit == (int)p, iomcu_screen_ready(p),
+                   ui_press_on(&v.press, (int)p), iomcu_screen_ready(p),
                    UI_FONT_LABEL);
 }
 
@@ -768,7 +732,7 @@ static void draw_controls(gfx_canvas_t *c)
     button(c, IOMCU_PART_SAVE, TR(IOM_SAVE), UI_PANEL_HI);
     ui_hold_button(c, iomcu_screen_part(IOMCU_PART_NORMAL), TR(IOM_NORMAL),
                    UI_PANEL_HI, UI_OK, &v.hold,
-                   v.have_press && v.hit == (int)IOMCU_PART_NORMAL,
+                   ui_press_on(&v.press, (int)IOMCU_PART_NORMAL),
                    iomcu_screen_ready(IOMCU_PART_NORMAL), UI_FONT_LABEL);
 }
 
@@ -779,8 +743,7 @@ static void draw_controls(gfx_canvas_t *c)
  */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
-    const unsigned bit = 1u << (buffer_index & 1);
-    if ((v.drawn_mask & bit) != 0u) {
+    if (ui_cache_holds(&v.drawn, buffer_index)) {
         return;
     }
     gfx_clear(c, UI_BG);
@@ -792,11 +755,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
         draw_carrier(c);
     }
     ui_hold_ghost(c, &v.hold);
-    if (v.hold.flash_ms > 0 || v.hold.down) {
-        v.drawn_mask = 0u;
-    } else {
-        v.drawn_mask |= bit;
-    }
+    ui_cache_drew(&v.drawn, buffer_index, v.hold.flash_ms > 0 || v.hold.down);
 }
 
 /**
@@ -827,6 +786,9 @@ static const ui_screen_t k_screen = {
     .cancel  = cancel,
     .render  = render,
     .safe_at = safe_at,
+    .invalidate = iomcu_screen_invalidate,
+    .parent = SCREEN_SETUP,
+    .la_ok = true,
 };
 
 const ui_screen_t *iomcu_screen(void) { return &k_screen; }

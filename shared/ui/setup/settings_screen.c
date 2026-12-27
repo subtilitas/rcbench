@@ -189,16 +189,6 @@ int settings_hub_tiles(void)
 static const hub_tile_t k_layout_tile =
     HUB_SCREEN(SCREEN_LAYOUT, TX_SET_HUB_LAYOUT, ui_icon_board);
 
-bool settings_screen_opens(ui_screen_id_t id)
-{
-    for (int i = 0; i < TILE_COUNT; ++i) {
-        if (k_tiles[i].cat < 0 && k_tiles[i].screen == id) {
-            return true;
-        }
-    }
-    return id == k_layout_tile.screen;
-}
-
 int settings_screen_category(void)
 {
     return s.sl.open ? (int)s.cat : -1;
@@ -812,6 +802,8 @@ static const ui_screen_t s_screen = {
     .hold = hold,
     .help_count = stg_help_count,
     .help_page = stg_help_page,
+    .invalidate = settings_screen_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *settings_screen(void)

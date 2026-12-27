@@ -21,11 +21,13 @@
 #include "scanner_codes.h"
 #include "scanner_pane.h"
 #include "settings.h"
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "touch_types.h"
+#include "ui_cache.h"
 #include "ui_layout.h"
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
 #include "ui_text.h"
+#include "ui_press.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
 
@@ -61,18 +63,16 @@ _Static_assert(SC_HOLD_H >= UI_TAP_MIN && SC_BACK_H >= UI_TAP_MIN,
 
 /** @brief What a press landed on. */
 enum {
-    HIT_NONE = -1, /**< no control */
+    HIT_NONE = UI_PRESS_NONE, /**< no control */
     HIT_HOLD = 0,  /**< the 2s hold that resets the scanner */
     HIT_BACK       /**< BACK */
 };
 
 /** @brief The screen's state. */
 typedef struct {
-    int       hit;          /**< the control the press began on */
-    uint8_t   press_id;     /**< the press's contact */
-    bool      have_press;   /**< a press is on a control */
+    ui_press_t press;       /**< the press, on a HIT_* */
     ui_hold_t hold;         /**< HOLD 2s: FACTORY RESET */
-    unsigned  drawn_mask;   /**< the buffers that hold the current frame */
+    ui_cache_t drawn;       /**< the picture */
     uint32_t  drawn_view;   /**< the state and rate drawn */
     bool      drawn_ready;  /**< scanner_code_hold_ready() drawn */
 } scanner_code_t;
@@ -80,7 +80,7 @@ typedef struct {
 /** @brief The screen, the frame task's. */
 static scanner_code_t v;
 
-void scanner_code_invalidate(void) { v.drawn_mask = 0u; }
+void scanner_code_invalidate(void) { ui_cache_forget(&v.drawn); }
 
 gfx_rect_t scanner_code_part(scanner_part_t part)
 {
@@ -119,13 +119,6 @@ static int hit_at(int x, int y)
     return HIT_NONE;
 }
 
-/** @brief The press is over. */
-static void drop_press(void)
-{
-    v.hit = HIT_NONE;
-    v.have_press = false;
-}
-
 /**
  * @brief Takes a touch event.
  * @param evt the event, body pixels; NULL is ignored
@@ -137,28 +130,22 @@ static void event(const touch_event_t *evt)
     }
     const int x = evt->point.x, y = evt->point.y;
     if (evt->type == TOUCH_EVENT_DOWN) {
-        if (v.have_press) {
+        if (!ui_press_down(&v.press, evt, hit_at(x, y))) {
             return;
         }
-        v.hit = hit_at(x, y);
-        if (v.hit != HIT_NONE) {
-            v.have_press = true;
-            v.press_id = evt->point.id;
-            if (v.hit == HIT_HOLD) {
-                ui_hold_begin(&v.hold, TX_HOLD_HINT_SCN_RESET);
-            }
+        if (v.press.hit == HIT_HOLD) {
+            ui_hold_begin(&v.hold, TX_HOLD_HINT_SCN_RESET);
         }
         scanner_code_invalidate();
         return;
     }
-    if (!v.have_press || evt->point.id != v.press_id) {
+    if (!ui_press_mine(&v.press, evt)) {
         return;
     }
     const gfx_rect_t hold = scanner_code_part(SCANNER_PART_HOLD);
     if (evt->type == TOUCH_EVENT_MOVE) {
-        if (v.hit == HIT_HOLD && !gfx_rect_contains(hold, x, y)
-            && ui_hold_leave(&v.hold)) {
-            drop_press();
+        if (v.press.hit == HIT_HOLD
+            && ui_press_slid(&v.press, &v.hold, evt, hold)) {
             scanner_code_invalidate();
         }
         return;
@@ -166,8 +153,7 @@ static void event(const touch_event_t *evt)
     if (evt->type != TOUCH_EVENT_UP) {
         return;
     }
-    const int hit = v.hit;
-    drop_press();
+    const int hit = ui_press_up(&v.press);
     scanner_code_invalidate();
     if (hit == HIT_HOLD) {
         (void)ui_hold_end(&v.hold, evt, hold);
@@ -196,8 +182,8 @@ static void tick(float dt_s)
     }
     ui_hold_flash_step(&v.hold, dt_s);
     if (!ready) {
-        if (v.hit == HIT_HOLD && ui_hold_left(&v.hold)) {
-            drop_press();
+        if (v.press.hit == HIT_HOLD && ui_hold_left(&v.hold)) {
+            ui_press_drop(&v.press);
         }
         return;
     }
@@ -211,10 +197,7 @@ static void tick(float dt_s)
 /** @brief Touch events were lost: the press goes. */
 static void cancel(void)
 {
-    if (v.hit == HIT_HOLD) {
-        (void)ui_hold_left(&v.hold);
-    }
-    drop_press();
+    ui_press_lost(&v.press, &v.hold, HIT_HOLD);
     scanner_code_invalidate();
 }
 
@@ -222,14 +205,14 @@ static void cancel(void)
 static void reset(void)
 {
     memset(&v, 0, sizeof(v));
-    v.hit = HIT_NONE;
+    ui_press_drop(&v.press);
     ui_hold_reset(&v.hold);
 }
 
 /** @brief Shown: nothing held. */
 static void enter(void)
 {
-    drop_press();
+    ui_press_drop(&v.press);
     ui_hold_reset(&v.hold);
     scanner_code_invalidate();
 }
@@ -237,7 +220,7 @@ static void enter(void)
 /** @brief Left: back on SETUP the list of SCANNER shows as it was left. */
 static void leave(void)
 {
-    drop_press();
+    ui_press_drop(&v.press);
     ui_hold_reset(&v.hold);
     if (ui_router_leaving_to() == SCREEN_SETUP) {
         settings_screen_resume();
@@ -306,9 +289,9 @@ static void draw_side(gfx_canvas_t *c)
     line(c, SC_STATE_Y, buf, UI_FONT_BODY, ready ? UI_TEXT : UI_TEXT_DIM);
     ui_hold_button(c, scanner_code_part(SCANNER_PART_HOLD),
                    TR(SCN_RESET_HOLD), UI_PANEL_HI, UI_OK, &v.hold,
-                   v.have_press && v.hit == HIT_HOLD, ready, UI_FONT_LABEL);
+                   ui_press_on(&v.press, HIT_HOLD), ready, UI_FONT_LABEL);
     ui_button_font(c, scanner_code_part(SCANNER_PART_BACK), TR(SBK_BACK),
-                   UI_PANEL_HI, v.have_press && v.hit == HIT_BACK, true,
+                   UI_PANEL_HI, ui_press_on(&v.press, HIT_BACK), true,
                    UI_FONT_LABEL);
 }
 
@@ -319,18 +302,13 @@ static void draw_side(gfx_canvas_t *c)
  */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
-    const unsigned bit = 1u << (buffer_index & 1);
-    if ((v.drawn_mask & bit) != 0u) {
+    if (ui_cache_holds(&v.drawn, buffer_index)) {
         return;
     }
     gfx_clear(c, UI_BG);
     draw_code(c);
     draw_side(c);
-    if (v.hold.flash_ms > 0 || v.hold.down) {
-        v.drawn_mask = 0u;
-    } else {
-        v.drawn_mask |= bit;
-    }
+    ui_cache_drew(&v.drawn, buffer_index, v.hold.flash_ms > 0 || v.hold.down);
 }
 
 /** @brief Nothing covers the screen. @return always false. */
@@ -347,6 +325,8 @@ static const ui_screen_t k_screen = {
     .event   = event,
     .cancel  = cancel,
     .render  = render,
+    .invalidate = scanner_code_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *scanner_code_screen(void) { return &k_screen; }

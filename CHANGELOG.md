@@ -8,6 +8,10 @@ history is in git.
 
 - YGE ESCs: when the card saved the backup after its write was given up, by ABORT, a stop or the card's 10s, the note
   reads `Backup saved as YGE001-5712.` It said `Writing.` as well, with nothing written.
+- STOP on the IOMCU screen stops a capture under a finger that holds another control too. It was ignored until that
+  finger lifted.
+- A second finger on the menu or on OUTPUTS leaves the first one's press alone. On OUTPUTS it ended the hold of UNBIND ALL
+  PINS or bound the pin it lifted from; on the menu it opened its own tile.
 - A Bluetooth IMU stays bound when an IMU setting is changed at the moment of the bind. The setting came with the address
   from before the bind and could unbind the sensor.
 - The configurator, the web flasher, the log viewer and the inlay creator keep the chosen language in one key,

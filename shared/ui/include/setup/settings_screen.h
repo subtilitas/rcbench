@@ -16,6 +16,7 @@
 #include <stdint.h>
 
 #include "settings.h"
+#include "settings_nav.h"
 #include "ui_keypad.h"
 #include "ui_screen.h"
 #include "ui_focus.h"
@@ -269,33 +270,6 @@ ui_screen_id_t settings_hub_tile_screen(int i);
  *         tile.
  */
 int settings_hub_cat_tile(setting_cat_t cat);
-
-/**
- * @brief The list of @p cat, as a control on another screen opens it: called
- *        after the router's entry, which shows the tiles.  The home tag then
- *        leaves for the opener (ui_router_parent()) through the leave warning,
- *        with no tiles in between.
- * @param cat   The category.
- * @param entry SENSORS' left list's entry to show; ignored for any other
- *              category.
- */
-void settings_screen_open_on(setting_cat_t cat, int entry);
-
-/**
- * @brief SETUP's next entry keeps its list as it was left: the category,
- *        the entry and the scroll, with nothing over it.  SEARCH
- *        (wl_search.h) calls it on its way back to SETUP > WIRELESS.
- */
-void settings_screen_resume(void);
-
-/**
- * @brief Whether a tile of the hub opens screen @p id.  The home tag of such a
- * screen leads back to SETUP rather than to the menu.
- *
- * @param id the screen
- * @return true when a tile of the hub opens screen @p id
- */
-bool settings_screen_opens(ui_screen_id_t id);
 
 /**
  * @brief Whether the warning shows: the home tag left SETUP with settings unsaved

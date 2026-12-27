@@ -33,7 +33,7 @@
 #include "prog_registry.h"
 #include "sensors_pane.h"
 #include "settings.h"
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "settings_sensors.h"
 #include "supply_screen.h"
 #include "ui_target_row.h"

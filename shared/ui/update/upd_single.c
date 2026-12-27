@@ -15,6 +15,7 @@
 #include "ui_layout.h"
 #include "ui_screen.h"
 #include "ui_text.h"
+#include "ui_press.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
 #include "upd_c6.h"
@@ -36,7 +37,7 @@ _Static_assert(RY + RH + 12 <= UPD_C6_LINE_Y,
 
 /** @brief What a press on the page began on. */
 enum {
-    SP_NONE = 0,   /**< no control */
+    SP_NONE = UI_PRESS_NONE, /**< no control */
     SP_COPROC,     /**< HOLD 2s TO UPDATE THE IOMCU */
     SP_COPROC_WHY, /**< the grey IOmcu hold: why, on the band */
     SP_BACK,       /**< BACK */
@@ -49,9 +50,7 @@ typedef struct {
     bool          cu_req;     /**< the IOmcu hold completed, not yet taken */
     uint32_t      cu_req_gen; /**< the offer cu_req's press began on */
     uint32_t      cu_press_gen; /**< the offer the IOmcu hold's press began on */
-    int           hit;        /**< the control the press began on */
-    uint8_t       press_id;   /**< the press's contact */
-    bool          have_press; /**< a press is on the IOmcu hold or BACK */
+    ui_press_t    press;      /**< the press on the IOmcu hold or BACK */
     ui_hold_t     cu_hold;    /**< UPDATE IOMCU */
 } upd_single_t;
 
@@ -66,10 +65,8 @@ static bool coproc_allowed(void) { return sp.cu.sec == CU_SEC_READY; }
 /** @brief A press on the IOmcu hold the section took away under it ends. */
 static void drop_hold_if_gone(void)
 {
-    if (!coproc_allowed() && sp.have_press && sp.hit == SP_COPROC) {
-        (void)ui_hold_left(&sp.cu_hold);
-        sp.hit = SP_NONE;
-        sp.have_press = false;
+    if (!coproc_allowed() && ui_press_on(&sp.press, SP_COPROC)) {
+        ui_press_lost(&sp.press, &sp.cu_hold, SP_COPROC);
     }
 }
 
@@ -90,10 +87,8 @@ void upd_screen_set_coproc(const upd_cu_view_t *v)
 
 void upd_single_offer_changed(void)
 {
-    if (sp.have_press && sp.hit == SP_COPROC) {
-        (void)ui_hold_left(&sp.cu_hold);
-        sp.hit = SP_NONE;
-        sp.have_press = false;
+    if (ui_press_on(&sp.press, SP_COPROC)) {
+        ui_press_lost(&sp.press, &sp.cu_hold, SP_COPROC);
     }
     upd_wiz_drop_step(UPD_WIZ_IOMCU);
     sp.cu_req = false;
@@ -130,11 +125,7 @@ gfx_rect_t upd_single_back_rect(void)
 /** @brief Every press on the page ends unfired. */
 static void drop_presses(void)
 {
-    if (sp.have_press && sp.hit == SP_COPROC) {
-        (void)ui_hold_left(&sp.cu_hold);
-    }
-    sp.hit = SP_NONE;
-    sp.have_press = false;
+    ui_press_lost(&sp.press, &sp.cu_hold, SP_COPROC);
     upd_c6_drop();
     upd_dev_drop();
 }
@@ -162,6 +153,7 @@ void upd_single_reset(void)
 {
     upd_single_close();
     memset(&sp, 0, sizeof(sp));
+    ui_press_drop(&sp.press);
     ui_hold_reset(&sp.cu_hold);
 }
 
@@ -216,38 +208,32 @@ void upd_single_event(const touch_event_t *evt)
         (void)upd_dev_event(evt, false);   /* the devices' page, whole */
         return;
     }
-    if (upd_c6_event(evt, sp.have_press || upd_dev_pressed())) {
+    if (upd_c6_event(evt, sp.press.down || upd_dev_pressed())) {
         return;                    /* the C6 RADIO row's press */
     }
-    if (upd_dev_event(evt, sp.have_press || upd_c6_pressed())) {
+    if (upd_dev_event(evt, sp.press.down || upd_c6_pressed())) {
         return;                    /* the devices' entry */
     }
     const int x = evt->point.x, y = evt->point.y;
     if (evt->type == TOUCH_EVENT_DOWN) {
-        if (sp.have_press || upd_c6_pressed() || upd_dev_pressed()) {
+        if (upd_c6_pressed() || upd_dev_pressed()
+            || !ui_press_down(&sp.press, evt, hit_at(x, y))) {
             return;                /* one press at a time */
         }
-        sp.hit = hit_at(x, y);
-        if (sp.hit != SP_NONE) {
-            sp.have_press = true;
-            sp.press_id = evt->point.id;
-            if (sp.hit == SP_COPROC) {
-                sp.cu_press_gen = sp.cu.offer_gen;
-                ui_hold_begin(&sp.cu_hold, TX_HOLD_HINT_IOMCU_UPDATE);
-            }
+        if (sp.press.hit == SP_COPROC) {
+            sp.cu_press_gen = sp.cu.offer_gen;
+            ui_hold_begin(&sp.cu_hold, TX_HOLD_HINT_IOMCU_UPDATE);
         }
         upd_screen_invalidate();
         return;
     }
-    if (!sp.have_press || evt->point.id != sp.press_id) {
+    if (!ui_press_mine(&sp.press, evt)) {
         return;
     }
     if (evt->type == TOUCH_EVENT_MOVE) {
         /* Sliding off the hold abandons it, as on every held control. */
-        if (sp.hit == SP_COPROC && !gfx_rect_contains(CU_BTN, x, y)
-            && ui_hold_leave(&sp.cu_hold)) {
-            sp.hit = SP_NONE;
-            sp.have_press = false;
+        if (sp.press.hit == SP_COPROC
+            && ui_press_slid(&sp.press, &sp.cu_hold, evt, CU_BTN)) {
             upd_screen_invalidate();
         }
         return;
@@ -255,9 +241,7 @@ void upd_single_event(const touch_event_t *evt)
     if (evt->type != TOUCH_EVENT_UP) {
         return;
     }
-    const int hit = sp.hit;
-    sp.hit = SP_NONE;
-    sp.have_press = false;
+    const int hit = ui_press_up(&sp.press);
     upd_screen_invalidate();
     if (hit == SP_COPROC) {
         /* The hold acts when it completes; the release only ends it. */
@@ -365,6 +349,6 @@ bool upd_single_render(gfx_canvas_t *c)
     upd_dev_render(c);
     ui_footer_name(c, ui_footer_rect(UI_FOOTER_NAME), "UPDATES", NULL, false);
     upd_button(c, upd_single_back_rect(), TR(UPD_DEVS_BACK), UI_PANEL_HI,
-               sp.have_press && sp.hit == SP_BACK, true);
+               ui_press_on(&sp.press, SP_BACK), true);
     return sp.cu_hold.flash_ms > 0 || upd_c6_flashing() || upd_dev_flashing();
 }

@@ -175,16 +175,6 @@ bool iomcu_screen_raw(void);
 void iomcu_screen_invalidate(void);
 
 /**
- * @brief Whether the router keeps screen @p id shut while the IOmcu runs
- *        the LA image: the screens that read or drive the IOmcu's
- *        outputs, sensors or supply (MOTOR & ESC, SERVO and its function
- *        screens, ANALYSER, BATTERY, BALANCE, OUTPUTS, SUPPLY).
- * @param id The screen.
- * @return true for those screens.
- */
-bool iomcu_screen_shuts(ui_screen_id_t id);
-
-/**
  * @brief Whether the contact of a completed hold that switches the image is
  *        still down.
  * @return true from the hold's end to the release, the change of screen or

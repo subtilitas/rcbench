@@ -26,14 +26,13 @@
 #include "outputs_screen.h"
 #include "port_name.h"
 #include "ui_board.h"
+#include "ui_cache.h"
 #include "ui_layout.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 
 /** @brief The body's width, 1024px. */
 #define SCREEN_W UI_PANEL_W
-/** @brief The framebuffers the panel turns over. */
-#define MAX_FBS  3
 
 #define LY_FONT_NUM   (&gfx_font_20x36)  /**< a position's number: 20 x 36 */
 #define LY_FONT_ROLE  (&gfx_font_16x28)  /**< a role's name: 16 x 28 */
@@ -65,7 +64,7 @@ typedef struct {
 
 /** @brief The screen's state. */
 typedef struct {
-    bool          valid[MAX_FBS]; /**< each framebuffer holds the picture */
+    ui_cache_t    drawn;          /**< the picture                       */
     layout_seen_t seen;           /**< what it shows                     */
 } layout_state_t;
 
@@ -74,7 +73,7 @@ static layout_state_t s;
 
 void layout_screen_invalidate(void)
 {
-    memset(s.valid, 0, sizeof(s.valid));
+    ui_cache_forget(&s.drawn);
 }
 
 /**
@@ -292,7 +291,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
         s.seen = now;
         layout_screen_invalidate();
     }
-    if (buffer_index >= 0 && buffer_index < MAX_FBS && s.valid[buffer_index]) {
+    if (ui_cache_holds(&s.drawn, buffer_index)) {
         return;
     }
     gfx_fill_rect(c, 0, 0, c->width, c->height, UI_BG);
@@ -320,9 +319,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
             draw_other(c, r, &r->others[i], x, ROWS_Y + i * OTHER_P);
         }
     }
-    if (buffer_index >= 0 && buffer_index < MAX_FBS) {
-        s.valid[buffer_index] = true;
-    }
+    ui_cache_drew(&s.drawn, buffer_index, false);
 }
 
 /** @brief A visit opens on a fresh picture and no press. */
@@ -358,6 +355,9 @@ static const ui_screen_t k_screen = {
     .event  = event,
     .cancel = carrier_rev_cancel,
     .render = render,
+    .invalidate = layout_screen_invalidate,
+    .parent = SCREEN_SETUP,
+    .la_ok = true,
 };
 
 const ui_screen_t *layout_screen(void)

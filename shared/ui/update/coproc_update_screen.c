@@ -15,6 +15,7 @@
 #include "link_pages_identity.h"
 #include "link_update_host.h"
 #include "link_version.h"
+#include "ui_cache.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -66,10 +67,10 @@ static struct {
     uint16_t  blocks;  /**< the blocks the update has */
 
     bool      opened;        /**< an offer opened UPDATES in this start   */
-    unsigned  drawn_mask;    /**< the static half, per framebuffer         */
+    ui_cache_t drawn;        /**< the static half                          */
 } s;  /**< the progress's state */
 
-void coproc_update_screen_invalidate(void) { s.drawn_mask = 0; }
+void coproc_update_screen_invalidate(void) { ui_cache_forget(&s.drawn); }
 
 /**
  * @brief The order of an rc: rc 1 to 255 by number, the final release (0)
@@ -150,14 +151,14 @@ void coproc_update_screen_versions(cu_version_t running,
 {
     s.running = running;
     s.carried = carried;
-    s.drawn_mask = 0;
+    ui_cache_forget(&s.drawn);
 }
 
 void coproc_update_screen_progress(cu_step_t step, uint16_t block,
                                    uint16_t blocks)
 {
     if (step != s.step) {
-        s.drawn_mask = 0;
+        ui_cache_forget(&s.drawn);
     }
     s.step = step;
     s.block = (block > blocks) ? blocks : block;
@@ -169,7 +170,7 @@ bool coproc_update_opened(void) { return s.opened; }
 /** @brief Enters the screen. */
 static void enter(void)
 {
-    s.drawn_mask = 0;
+    ui_cache_forget(&s.drawn);
 }
 
 /* ---------------------------------------------------------------- drawing */
@@ -194,13 +195,13 @@ static const char *step_text(cu_step_t step)
 /**
  * @brief The progress on the whole panel: the bar, the step and the notes
  *        once per framebuffer, the bar and the block count every frame.
- * @param c   Canvas, the whole panel.
- * @param bit The framebuffer's bit in the drawn mask.
+ * @param c            Canvas, the whole panel.
+ * @param buffer_index The framebuffer drawn into.
  */
-static void render_progress(gfx_canvas_t *c, unsigned bit)
+static void render_progress(gfx_canvas_t *c, int buffer_index)
 {
     const int lh = gfx_text_height(CU_FONT_BODY, 1);
-    if ((s.drawn_mask & bit) == 0u) {
+    if (!ui_cache_holds(&s.drawn, buffer_index)) {
         gfx_clear(c, UI_BG);
         gfx_fill_rect(c, 0, 0, W, BAR_H, UI_ACCENT);
         const int hh = gfx_text_height(CU_FONT_HEAD, 1);
@@ -229,7 +230,7 @@ static void render_progress(gfx_canvas_t *c, unsigned bit)
                                   UI_TEXT_DIM);
         (void)ui_text_wrap(c, gfx_rect_make(COL_X, y, COL_W, lh), PITCH,
                            TR(CU_P_NOTE_PANEL), CU_FONT_BODY, UI_TEXT_DIM);
-        s.drawn_mask |= bit;
+        ui_cache_drew(&s.drawn, buffer_index, false);
     }
 
     /* The bar and its count every frame; the count is repainted on its
@@ -521,6 +522,8 @@ static const ui_screen_t k_screen = {
     .reset  = reset,
     .enter  = enter,
     .render = render,
+    .invalidate = coproc_update_screen_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *coproc_update_screen(void) { return &k_screen; }

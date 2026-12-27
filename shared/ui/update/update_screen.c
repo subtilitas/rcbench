@@ -11,7 +11,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui_cache.h"
 #include "ui_text.h"
+#include "ui_press.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
 
@@ -34,11 +36,8 @@ static struct {
     bool          close;          /**< CLOSE was tapped, not yet taken      */
     bool          cancel;         /**< CANCEL was tapped, not yet taken     */
     bool          go;             /**< INSTALL ANYWAY completed, not taken  */
-    bool          have_press;     /**< whether a contact holds the button   */
-    bool          pressed;        /**< whether the contact is on the button */
-    bool          on_hold;        /**< the contact is on INSTALL ANYWAY     */
-    uint8_t       press_id;       /**< touch id of that contact             */
-    unsigned      drawn_mask;     /**< frame buffers that drew the view     */
+    ui_press_t    press;          /**< the press, on a U_HIT_*              */
+    ui_cache_t    drawn;          /**< the picture                          */
     ui_hold_t     hold;           /**< INSTALL ANYWAY's 2s hold             */
 } u;
 
@@ -83,6 +82,7 @@ _Static_assert(24 + 240 + 24 <= UI_PANEL_W - 24 - 480,
 static void u_reset(void)
 {
     memset(&u, 0, sizeof(u));
+    ui_press_drop(&u.press);
     ui_hold_reset(&u.hold);
 }
 
@@ -92,11 +92,11 @@ void update_screen_set(const update_view_t *v)
     /* NOLINTNEXTLINE(bugprone-suspicious-memory-comparison) */
     if (v != NULL && memcmp(v, &u.v, sizeof(u.v)) != 0) {
         u.v = *v;
-        u.drawn_mask = 0u;
+        ui_cache_forget(&u.drawn);
     }
 }
 
-void update_screen_invalidate(void) { u.drawn_mask = 0u; }
+void update_screen_invalidate(void) { ui_cache_forget(&u.drawn); }
 
 bool update_screen_take_close(void)
 {
@@ -161,6 +161,12 @@ const char *update_fail_text(fw_err_t e)
     return ui_tr(i < (unsigned)FW_ERR_COUNT ? k_why[i] : TX_UP_WHY_OTHER);
 }
 
+/** @brief What a press began on. */
+enum {
+    U_HIT_BUTTON = 0, /**< the button at the bottom left */
+    U_HIT_HOLD,       /**< INSTALL ANYWAY                */
+};
+
 /**
  * @brief Whether the button at the bottom left is there: CLOSE after a
  *        failure, CANCEL while downloading and on an UNSIGNED image, which
@@ -182,13 +188,12 @@ static bool u_has_button(void)
 static void u_tick(float dt_s)
 {
     if (u.hold.down || u.hold.flash_ms > 0) {
-        u.drawn_mask = 0u;          /* the fill follows the hold */
+        ui_cache_forget(&u.drawn);          /* the fill follows the hold */
     }
     ui_hold_flash_step(&u.hold, dt_s);
     if (u.v.state != UPDATE_UNSIGNED) {
-        if (ui_hold_left(&u.hold) && u.on_hold) {
-            u.have_press = false;
-            u.on_hold = false;
+        if (ui_hold_left(&u.hold) && u.press.hit == U_HIT_HOLD) {
+            ui_press_drop(&u.press);
         }
         return;
     }
@@ -205,20 +210,16 @@ static void u_tick(float dt_s)
  */
 static void u_hold_event(const touch_event_t *evt)
 {
-    const bool on = in(U_HOLD, evt->point.x, evt->point.y);
     if (evt->type == TOUCH_EVENT_MOVE) {
-        if (!on && ui_hold_leave(&u.hold)) {
-            u.have_press = false;
-            u.on_hold = false;
-            u.drawn_mask = 0u;
+        if (ui_press_slid(&u.press, &u.hold, evt, U_HOLD)) {
+            ui_cache_forget(&u.drawn);
         }
         return;
     }
     if (evt->type == TOUCH_EVENT_UP) {
         (void)ui_hold_end(&u.hold, evt, U_HOLD);
-        u.have_press = false;
-        u.on_hold = false;
-        u.drawn_mask = 0u;
+        ui_press_drop(&u.press);
+        ui_cache_forget(&u.drawn);
     }
 }
 
@@ -236,31 +237,28 @@ static void u_event(const touch_event_t *evt)
     const bool on_hold = u.v.state == UPDATE_UNSIGNED
                          && in(U_HOLD, evt->point.x, evt->point.y);
     if (evt->type == TOUCH_EVENT_DOWN) {
-        if (!u.have_press && (on || on_hold)) {
-            u.have_press = true;
-            u.pressed = on;
-            u.on_hold = on_hold;
-            u.press_id = evt->point.id;
+        if ((on || on_hold)
+            && ui_press_down(&u.press, evt, on_hold ? U_HIT_HOLD
+                                                    : U_HIT_BUTTON)) {
             if (on_hold) {
                 ui_hold_begin(&u.hold, TX_HOLD_HINT_INSTALL);
             }
-            u.drawn_mask = 0u;
+            ui_cache_forget(&u.drawn);
         }
         return;
     }
-    if (!u.have_press || evt->point.id != u.press_id) {
+    if (!ui_press_mine(&u.press, evt)) {
         return;
     }
-    if (u.on_hold) {
+    if (u.press.hit == U_HIT_HOLD) {
         u_hold_event(evt);
         return;
     }
     if (evt->type != TOUCH_EVENT_UP) {
         return;
     }
-    u.have_press = false;
-    u.pressed = false;
-    u.drawn_mask = 0u;
+    ui_press_drop(&u.press);
+    ui_cache_forget(&u.drawn);
     if (touch_event_is_tap_up(evt) && on) {
         if (u.v.state == UPDATE_FETCHING) {
             u.cancel = true;
@@ -273,13 +271,8 @@ static void u_event(const touch_event_t *evt)
 /** @brief Drops the press when touch events were lost. */
 static void u_cancel(void)
 {
-    if (u.on_hold) {
-        (void)ui_hold_left(&u.hold);
-    }
-    u.on_hold = false;
-    u.have_press = false;
-    u.pressed = false;
-    u.drawn_mask = 0u;
+    ui_press_lost(&u.press, &u.hold, U_HIT_HOLD);
+    ui_cache_forget(&u.drawn);
 }
 
 /**
@@ -305,8 +298,7 @@ static void u_line(gfx_canvas_t *c, int y, const char *t, const gfx_font_t *f,
  */
 static void u_render(gfx_canvas_t *c, int buffer_index)
 {
-    const unsigned bit = 1u << (buffer_index & 1);
-    if ((u.drawn_mask & bit) != 0u) {
+    if (ui_cache_holds(&u.drawn, buffer_index)) {
         return;
     }
     /* The whole panel and no band: nothing on the bench runs while the
@@ -355,7 +347,8 @@ static void u_render(gfx_canvas_t *c, int buffer_index)
         u_line(c, y2 + U_PITCH, TR(UPS_NOTE_1), U_FONT_BODY, UI_TEXT);
         u_line(c, y2 + 2 * U_PITCH, TR(UPS_NOTE_2), U_FONT_BODY,
                UI_TEXT_DIM);
-        ui_button_font(c, U_CLOSE, TR(CANCEL), UI_PANEL_HI, u.pressed, true,
+        ui_button_font(c, U_CLOSE, TR(CANCEL), UI_PANEL_HI,
+                       ui_press_on(&u.press, U_HIT_BUTTON), true,
                        U_FONT_LABEL);
         ui_hold_button(c, U_HOLD, TR(UPS_HOLD), UI_PANEL_HI, UI_WARN,
                        &u.hold, false, true, U_FONT_LABEL);
@@ -366,7 +359,8 @@ static void u_render(gfx_canvas_t *c, int buffer_index)
                UI_TEXT);
         u_line(c, y2 + 3 * U_PITCH, TR(UPD_DL_NOTE_2), U_FONT_BODY,
                UI_TEXT_DIM);
-        ui_button_font(c, U_CLOSE, TR(CANCEL), UI_PANEL_HI, u.pressed, true,
+        ui_button_font(c, U_CLOSE, TR(CANCEL), UI_PANEL_HI,
+                       ui_press_on(&u.press, U_HIT_BUTTON), true,
                        U_FONT_LABEL);
     } else if (u.v.state == UPDATE_FETCH_FAILED) {
         u_line(c, y, TR(UPD_DL_FAILED), U_FONT_HEAD, UI_DANGER);
@@ -378,8 +372,8 @@ static void u_render(gfx_canvas_t *c, int buffer_index)
         }
         u_line(c, ly + U_PITCH + 12, TR(UP_FAILED_2), U_FONT_BODY,
                UI_TEXT_DIM);
-        ui_button_font(c, U_CLOSE, TR(UP_CLOSE), UI_PANEL_HI, u.pressed,
-                       true, U_FONT_LABEL);
+        ui_button_font(c, U_CLOSE, TR(UP_CLOSE), UI_PANEL_HI,
+                       ui_press_on(&u.press, U_HIT_BUTTON), true, U_FONT_LABEL);
     } else if (u.v.state == UPDATE_RESTARTING) {
         /* Nothing under it: a line longer than the 48 cells breaks onto
          * the next, 48px lower. */
@@ -395,8 +389,8 @@ static void u_render(gfx_canvas_t *c, int buffer_index)
             ly += U_PITCH + 12;
         }
         u_line(c, ly, TR(UP_FAILED_2), U_FONT_BODY, UI_TEXT_DIM);
-        ui_button_font(c, U_CLOSE, TR(UP_CLOSE), UI_PANEL_HI, u.pressed,
-                       true, U_FONT_LABEL);
+        ui_button_font(c, U_CLOSE, TR(UP_CLOSE), UI_PANEL_HI,
+                       ui_press_on(&u.press, U_HIT_BUTTON), true, U_FONT_LABEL);
     } else {
         u_line(c, y, TR(UP_NOTE_1), U_FONT_BODY, UI_TEXT);
         u_line(c, y + U_PITCH, TR(UP_NOTE_2), U_FONT_BODY, UI_TEXT_DIM);
@@ -407,7 +401,7 @@ static void u_render(gfx_canvas_t *c, int buffer_index)
         u_line(c, y + 3 * U_PITCH + 12, line, U_FONT_BODY,
                fw_sig_signed(u.v.sig) ? UI_OK : UI_WARN);
     }
-    u.drawn_mask |= bit;
+    ui_cache_drew(&u.drawn, buffer_index, false);
 }
 
 /** @brief The screen's hooks for the router. */
@@ -420,6 +414,8 @@ static const ui_screen_t k_update = {
     .event  = u_event,
     .cancel = u_cancel,
     .render = u_render,
+    .invalidate = update_screen_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *update_screen(void) { return &k_update; }

@@ -151,7 +151,7 @@ const char *log_viewer_message(void)
 
 void log_viewer_invalidate(void)
 {
-    memset(s.valid, 0, sizeof(s.valid));
+    ui_cache_forget(&s.drawn);
 }
 
 void log_viewer_set_io(const log_viewer_io_t *io)
@@ -931,6 +931,8 @@ static const ui_screen_t s_screen = {
     .back = back,
     .help_count = lv_help_count,
     .help_page = lv_help_page,
+    .invalidate = log_viewer_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *log_viewer_screen(void)

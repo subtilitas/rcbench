@@ -11,7 +11,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui_cache.h"
 #include "ui_text.h"
+#include "ui_press.h"
 #include "ui_textkey.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -105,7 +107,7 @@ typedef enum {
 
 /** @brief The control under a press. */
 enum {
-    HIT_NONE = 0,    /**< no control */
+    HIT_NONE = UI_PRESS_NONE,    /**< no control */
     HIT_AP,          /**< ACCESS POINT */
     HIT_JOIN,        /**< JOIN HOME NETWORK, the one kept */
     HIT_CHOOSE,      /**< CHOOSE HOME NETWORK: scans and opens the list */
@@ -138,19 +140,17 @@ static struct {
     char         save_kept[WIFI_PASS_MAX + 1]; /**< what wifi_screen_kept()
                                                     hands over             */
     wifi_kept_t  kept;          /**< the value SUB_KEPT is about          */
-    int          hit;           /**< the control under the press, HIT_*   */
-    uint8_t      press_id;      /**< its touch id                         */
-    bool         have_press;    /**< a press is held                      */
+    ui_press_t   press;         /**< the press, on a HIT_*                */
     ui_hold_t    hold;          /**< the 2s hold of hold_hit              */
     int          hold_hit;      /**< the held control: HIT_INSTALL or
                                      HIT_WRITES                          */
     bool         installing;    /**< INSTALL went: leaving keeps the image */
     bool         q_cancelled;   /**< the home tag answered the question */
-    unsigned     drawn_mask;    /**< the buffers drawn since a change   */
+    ui_cache_t   drawn;         /**< the picture                        */
 } s;  /**< the screen's state: the view, the keyboard, the press */
 
 /** @brief Marks the whole screen to be drawn again. */
-static void touched(void) { s.drawn_mask = 0u; }
+static void touched(void) { ui_cache_forget(&s.drawn); }
 
 gfx_rect_t wifi_screen_key_area(void)
 {
@@ -166,6 +166,8 @@ const ui_textkey_t *wifi_screen_textkey(void)
 static void reset(void)
 {
     memset(&s, 0, sizeof(s));
+    ui_press_drop(&s.press);
+    s.hold_hit = HIT_NONE;
     ui_hold_reset(&s.hold);
 }
 
@@ -233,9 +235,9 @@ static bool hold_allowed(void)
  */
 static void drop_hold_if_gone(void)
 {
-    if (!hold_allowed() && ui_hold_left(&s.hold) && s.hit == s.hold_hit) {
-        s.hit = HIT_NONE;
-        s.have_press = false;
+    if (!hold_allowed() && ui_hold_left(&s.hold)
+        && s.press.hit == s.hold_hit) {
+        ui_press_drop(&s.press);
     }
 }
 
@@ -628,6 +630,16 @@ static bool keys_up(void)
 }
 
 /**
+ * @brief Whether a control is one of the two holds, INSTALL and the writes'.
+ * @param hit The control, a HIT_*.
+ * @return true for HIT_INSTALL and HIT_WRITES.
+ */
+static bool is_hold(int hit)
+{
+    return hit == HIT_INSTALL || hit == HIT_WRITES;
+}
+
+/**
  * @brief One touch event: the keyboard while it shows, else the buttons of
  *        the view showing.
  * @param evt The event, in the body's coordinates.
@@ -647,32 +659,25 @@ static void event(const touch_event_t *evt)
     }
     const int x = evt->point.x, y = evt->point.y;
     if (evt->type == TOUCH_EVENT_DOWN) {
-        if (s.have_press) {
+        if (!ui_press_down(&s.press, evt, hit_at(x, y))) {
             return;                /* one press at a time */
         }
-        s.hit = hit_at(x, y);
-        if (s.hit != HIT_NONE) {
-            s.have_press = true;
-            s.press_id = evt->point.id;
-            if (s.hit == HIT_INSTALL || s.hit == HIT_WRITES) {
-                s.hold_hit = s.hit;
-                ui_hold_begin(&s.hold, (s.hit == HIT_INSTALL)
-                                           ? TX_HOLD_HINT_INSTALL
-                                           : TX_HOLD_HINT_WRITES);
-            }
+        if (is_hold(s.press.hit)) {
+            s.hold_hit = s.press.hit;
+            ui_hold_begin(&s.hold, (s.press.hit == HIT_INSTALL)
+                                       ? TX_HOLD_HINT_INSTALL
+                                       : TX_HOLD_HINT_WRITES);
         }
         touched();
         return;
     }
-    if (!s.have_press || evt->point.id != s.press_id) {
+    if (!ui_press_mine(&s.press, evt)) {
         return;
     }
     if (evt->type == TOUCH_EVENT_MOVE) {
         /* Sliding off the hold abandons it, as on every held control. */
-        if ((s.hit == HIT_INSTALL || s.hit == HIT_WRITES)
-            && !in(hit_rect(s.hit), x, y) && ui_hold_leave(&s.hold)) {
-            s.hit = HIT_NONE;
-            s.have_press = false;
+        if (is_hold(s.press.hit)
+            && ui_press_slid(&s.press, &s.hold, evt, hit_rect(s.press.hit))) {
             touched();
         }
         return;
@@ -680,11 +685,9 @@ static void event(const touch_event_t *evt)
     if (evt->type != TOUCH_EVENT_UP) {
         return;
     }
-    const int hit = s.hit;
-    s.hit = HIT_NONE;
-    s.have_press = false;
+    const int hit = ui_press_up(&s.press);
     touched();
-    if (hit == HIT_INSTALL || hit == HIT_WRITES) {
+    if (is_hold(hit)) {
         /* The hold acts when it completes; the release only ends it. */
         (void)ui_hold_end(&s.hold, evt, hit_rect(hit));
         return;
@@ -720,11 +723,10 @@ static void tick(float dt_s)
 /** @brief The touch stream lost an event: every press under way ends here. */
 static void cancel(void)
 {
-    if (s.hit == HIT_INSTALL || s.hit == HIT_WRITES) {
+    if (is_hold(s.press.hit)) {
         (void)ui_hold_left(&s.hold);
     }
-    s.hit = HIT_NONE;
-    s.have_press = false;
+    ui_press_drop(&s.press);
     ui_textkey_cancel_press(&s.tk);
     touched();
 }
@@ -787,8 +789,7 @@ static void leave(void)
     }
     ui_textkey_close(&s.tk);
     s.sub = SUB_MAIN;
-    s.hit = HIT_NONE;
-    s.have_press = false;
+    ui_press_drop(&s.press);
     s.hold_hit = HIT_NONE;
     ui_hold_reset(&s.hold);
 }
@@ -894,7 +895,7 @@ static const char *why_text(void)
 static void button(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                    gfx_color_t fill, int hit, bool enabled)
 {
-    ui_button_font(c, r, label, fill, s.have_press && s.hit == hit, enabled,
+    ui_button_font(c, r, label, fill, ui_press_on(&s.press, hit), enabled,
                    WF_FONT_LABEL);
 }
 
@@ -1160,7 +1161,7 @@ static void draw_scan(gfx_canvas_t *c)
         }
         for (int i = 0; i < s.v.scan_n && i < WIFI_SCAN_ROWS; ++i) {
             const gfx_rect_t r = row_rect(i);
-            const bool pressed = s.have_press && s.hit == HIT_ROW + i;
+            const bool pressed = ui_press_on(&s.press, HIT_ROW + i);
             ui_choice_row(c, r, "", false, pressed);
             /* A name of 32 bytes takes 384px in the body face, 12px in;
              * the signal 8 cells of the label face, 12px from the right. */
@@ -1271,10 +1272,9 @@ static void draw_kept(gfx_canvas_t *c)
  */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
-    const unsigned bit = 1u << (buffer_index & 1);
     const bool keys = keys_up() && !staged();
-    if ((s.drawn_mask & bit) != 0u) {
-        return;            /* every event and every change clears the mask */
+    if (ui_cache_holds(&s.drawn, buffer_index)) {
+        return;            /* every event and every change forgets it */
     }
     if (keys) {
         /* The keyboard fills its area: only the margin around it is
@@ -1297,11 +1297,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
         default:            draw_main(c);     break;
         }
     }
-    if (s.hold.flash_ms > 0) {
-        s.drawn_mask = 0u;
-    } else {
-        s.drawn_mask |= bit;
-    }
+    ui_cache_drew(&s.drawn, buffer_index, s.hold.flash_ms > 0);
 }
 
 /**
@@ -1367,6 +1363,9 @@ static const ui_screen_t k_screen = {
     .back   = back,
     .help_count = wifi_help_count,
     .help_page  = wifi_help_page,
+    .invalidate = wifi_screen_invalidate,
+    .parent = SCREEN_SETUP,
+    .la_ok = true,
 };
 
 const ui_screen_t *wifi_screen(void) { return &k_screen; }

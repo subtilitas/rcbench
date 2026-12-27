@@ -133,9 +133,9 @@ bool outputs_node_sw_event(const touch_event_t *evt, bool board)
         }
         for (int i = 0; i < 2; ++i) {
             if (inside(seg(board, i), x, y)) {
-                on_s.sw_hit = i + 1;
-                on_s.sw_id = evt->point.id;
-                ++on_s.sw_gen;
+                if (ui_press_down(&on_s.sw, evt, i)) {
+                    ++on_s.sw_gen;
+                }
                 return true;
             }
         }
@@ -143,12 +143,11 @@ bool outputs_node_sw_event(const touch_event_t *evt, bool board)
     }
     /* Only the contact that pressed the switch: another finger's moves and
      * releases are the view's. */
-    if (on_s.sw_hit == 0 || evt->point.id != on_s.sw_id) {
+    if (!ui_press_mine(&on_s.sw, evt)) {
         return false;
     }
     if (evt->type == TOUCH_EVENT_UP) {
-        const int i = on_s.sw_hit - 1;
-        on_s.sw_hit = 0;
+        const int i = ui_press_up(&on_s.sw);
         ++on_s.sw_gen;
         if (touch_event_is_tap_up(evt) && inside(seg(board, i), x, y)) {
             outputs_node_show(i == 1);
@@ -159,8 +158,8 @@ bool outputs_node_sw_event(const touch_event_t *evt, bool board)
 
 void outputs_node_sw_cancel(void)
 {
-    if (on_s.sw_hit != 0) {
-        on_s.sw_hit = 0;
+    if (on_s.sw.down) {
+        ui_press_drop(&on_s.sw);
         ++on_s.sw_gen;
     }
 }
@@ -174,7 +173,7 @@ void outputs_node_sw_draw(gfx_canvas_t *c, bool board)
     for (int i = 0; i < 2; ++i) {
         const gfx_rect_t r = seg(board, i);
         const bool on = (i == 1) == node;
-        const bool down = on_s.sw_hit == i + 1;
+        const bool down = ui_press_on(&on_s.sw, i);
         gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
                                  (down || on) ? UI_PANEL_HI : UI_PANEL);
         gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
@@ -211,38 +210,40 @@ static void event(const touch_event_t *evt)
     }
     const int x = evt->point.x, y = evt->point.y;
     if (evt->type == TOUCH_EVENT_DOWN) {
+        if (ui_press_taken(&on_s.press, evt)) {
+            return;             /* one press at a time */
+        }
         on_touched();
         if (on_s.open) {
             for (int i = 0; i < ON_LIST_ROWS; ++i) {
                 if (inside(outputs_node_row_rect(i), x, y)) {
-                    on_s.hit = ON_HIT_POP;
+                    (void)ui_press_down(&on_s.press, evt, ON_HIT_POP);
                     on_s.hit_index = i;
                     return;
                 }
             }
             /* A press anywhere else closes it without choosing. */
             on_s.open = false;
-            on_s.hit = ON_HIT_NONE;
+            ui_press_drop(&on_s.press);
             return;
         }
         if (inside(outputs_node_face_rect(), x, y)) {
-            on_s.hit = ON_HIT_DD;
+            (void)ui_press_down(&on_s.press, evt, ON_HIT_DD);
             return;
         }
         for (unsigned k = 1u; k <= OUTPUTS_NODE_CELLS; ++k) {
             if (on_cell_index(k) >= 0 && inside(outputs_node_cell_rect(k), x, y)) {
-                on_s.hit = ON_HIT_CELL;
+                (void)ui_press_down(&on_s.press, evt, ON_HIT_CELL);
                 on_s.hit_index = (int)k;
                 return;
             }
         }
         return;
     }
-    if (evt->type != TOUCH_EVENT_UP) {
+    if (evt->type != TOUCH_EVENT_UP || !ui_press_mine(&on_s.press, evt)) {
         return;
     }
-    const int kind = on_s.hit, index = on_s.hit_index;
-    on_s.hit = ON_HIT_NONE;
+    const int kind = ui_press_up(&on_s.press), index = on_s.hit_index;
     on_touched();
     if (!touch_event_is_tap_up(evt)) {
         return;
@@ -272,7 +273,7 @@ static void draw_left(gfx_canvas_t *c)
     ui_choice_face(c, outputs_node_face_rect(),
                    on_s.port_sel ? TR(OUT_PROG_PORT)
                                  : outputs_proto_name((uint8_t)(p - outbind_protos())),
-                   on_s.hit == ON_HIT_DD, on_s.open);
+                   ui_press_on(&on_s.press, ON_HIT_DD), on_s.open);
     char buf[96];
     if (on_s.port_sel) {
         snprintf(buf, sizeof(buf), TR(OUT_PINS_OF), on_ports_used(),
@@ -317,7 +318,8 @@ static void draw_cell(gfx_canvas_t *c, unsigned k)
     const outputs_cell_t st = outputs_node_cell(k, line, sizeof(line));
     const bool live = on_editable();
     const bool on = st == OUTPUTS_CELL_TICKED;
-    const bool down = on_s.hit == ON_HIT_CELL && on_s.hit_index == (int)k;
+    const bool down = ui_press_on(&on_s.press, ON_HIT_CELL)
+                      && on_s.hit_index == (int)k;
     const bool lit = live && on;
     gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
                              down ? UI_PANEL_HI : UI_PANEL);
@@ -374,7 +376,8 @@ static void draw_popup(gfx_canvas_t *c)
                       port ? TR(OUT_PROG_PORT) : outputs_proto_name((uint8_t)i),
                       port ? on_s.port_sel
                            : !on_s.port_sel && &outbind_protos()[i] == chosen(),
-                      on_s.hit == ON_HIT_POP && on_s.hit_index == i);
+                      ui_press_on(&on_s.press, ON_HIT_POP)
+                          && on_s.hit_index == i);
     }
 }
 
@@ -442,7 +445,7 @@ void outputs_node_invalidate(void)
 static void leave(void)
 {
     on_s.open = false;
-    on_s.hit = ON_HIT_NONE;
+    ui_press_drop(&on_s.press);
     outputs_node_sw_cancel();
     on_touched();
 }
@@ -450,7 +453,7 @@ static void leave(void)
 /** @brief Touch events went missing: the press under way is dropped. */
 static void cancel(void)
 {
-    on_s.hit = ON_HIT_NONE;
+    ui_press_drop(&on_s.press);
     outputs_node_sw_cancel();
     outputs_node_invalidate();
 }
@@ -465,7 +468,7 @@ static bool back(void)
         return false;
     }
     on_s.open = false;
-    on_s.hit = ON_HIT_NONE;
+    ui_press_drop(&on_s.press);
     on_touched();
     return true;
 }
@@ -483,6 +486,7 @@ static const ui_screen_t s_node_screen = {
     .cancel  = cancel,
     .render  = render,
     .back    = back,
+    .invalidate = outputs_node_invalidate,
 };
 
 const ui_screen_t *outputs_node_screen(void) { return &s_node_screen; }

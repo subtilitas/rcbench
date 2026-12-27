@@ -17,6 +17,7 @@
  * - test_nav_stop.c
  * - test_nav_bubble.c
  * - test_band_hwstop.c
+ * - test_screen_table.c
  *
  * SPDX-License-Identifier: MIT
  */

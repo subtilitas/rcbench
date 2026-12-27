@@ -69,7 +69,7 @@
 #include "sensors_pane.h"
 #include "sensors_rows.h"
 #include "settings.h"
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_widgets.h"

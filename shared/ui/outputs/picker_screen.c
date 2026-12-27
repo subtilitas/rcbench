@@ -46,7 +46,7 @@ void pk_touched(void) { picker_screen_invalidate(); }
 
 void picker_screen_invalidate(void)
 {
-    memset(s.chrome_valid, 0, sizeof(s.chrome_valid));
+    ui_cache_forget(&s.drawn);
 }
 
 const outbind_t *picker_screen_binding(void) { return &s.bind; }
@@ -97,8 +97,8 @@ void picker_screen_follow(uint8_t proto, bool editable)
         s.unread = unread;
         /* A press begun while the binding could be edited does not act on
          * its release. */
-        if (s.hit_kind == HIT_BUTTON) {
-            s.hit_kind = HIT_NONE;
+        if (s.press.hit == HIT_BUTTON) {
+            ui_press_drop(&s.press);
             s.hit = -1;
         }
         pk_touched();
@@ -554,7 +554,7 @@ static void event(const touch_event_t *evt)
          || copy_pick_open_in(COPY_PICK_BOARD))
         && s.port >= 0 && outputs_port_stop_press(evt)) {
         s.open = false;
-        s.hit_kind = HIT_NONE;
+        ui_press_drop(&s.press);
         s.hit = -1;
         pin_take_close();
         copy_pick_close();
@@ -604,12 +604,14 @@ static void event(const touch_event_t *evt)
     }
 
     if (evt->type == TOUCH_EVENT_DOWN) {
-        s.hit_kind = HIT_NONE;
+        if (ui_press_taken(&s.press, evt)) {
+            return;             /* one press at a time */
+        }
         s.hit = -1;
         if (s.open) {
             for (uint8_t i = 0; i < (uint8_t)pk_pop_rows(); ++i) {
                 if (gfx_rect_contains(picker_screen_list_row(i), x, y)) {
-                    s.hit_kind = HIT_ROW;
+                    (void)ui_press_down(&s.press, evt, HIT_ROW);
                     s.hit = (int)i;
                     pk_touched();
                     return;
@@ -625,7 +627,7 @@ static void event(const touch_event_t *evt)
             return;
         }
         if (gfx_rect_contains(picker_screen_list_face(), x, y)) {
-            s.hit_kind = HIT_FACE;
+            (void)ui_press_down(&s.press, evt, HIT_FACE);
             pk_touched();
             return;
         }
@@ -638,17 +640,16 @@ static void event(const touch_event_t *evt)
         if (b >= 0
             && (!off || picker_screen_pin((uint8_t)b, NULL, 0)
                             == PICKER_PIN_HELD)) {
-            s.hit_kind = HIT_BUTTON;
+            (void)ui_press_down(&s.press, evt, HIT_BUTTON);
             s.hit = b;
             pk_touched();
         }
         return;
     }
-    if (evt->type != TOUCH_EVENT_UP) {
+    if (evt->type != TOUCH_EVENT_UP || !ui_press_mine(&s.press, evt)) {
         return;
     }
-    const int kind = s.hit_kind, was = s.hit;
-    s.hit_kind = HIT_NONE;
+    const int kind = ui_press_up(&s.press), was = s.hit;
     s.hit = -1;
     if (kind == HIT_NONE) {
         return;
@@ -768,7 +769,7 @@ static void reset(void)
  */
 static void enter(void)
 {
-    s.hit_kind = HIT_NONE;
+    ui_press_drop(&s.press);
     s.hit = -1;
     s.refused = -1;
     s.open = false;
@@ -790,7 +791,7 @@ static void enter(void)
 /** @brief The screen is left: no press, the list closed. */
 static void leave(void)
 {
-    s.hit_kind = HIT_NONE;
+    ui_press_drop(&s.press);
     s.hit = -1;
     s.open = false;
     pin_take_close();
@@ -834,8 +835,8 @@ static void cancel(void)
 {
     pin_take_cancel();          /* a press on the card's buttons, too */
     copy_pick_cancel();
-    if (s.hit_kind != HIT_NONE) {
-        s.hit_kind = HIT_NONE;
+    if (s.press.down) {
+        ui_press_drop(&s.press);
         s.hit = -1;
         pk_touched();
     }
@@ -865,6 +866,7 @@ static const ui_screen_t s_screen = {
     .cancel = cancel,
     .render = pk_render,
     .back   = back,
+    .invalidate = picker_screen_invalidate,
 };
 
 /**

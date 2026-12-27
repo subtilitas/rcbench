@@ -111,7 +111,7 @@ static void draw_files(gfx_canvas_t *c)
                     && i < SBK_ROWS; ++i) {
         const gfx_rect_t r = sbk_screen_row(i);
         const bool chosen = i == sbk_v.chosen;
-        const bool down = sbk_v.have_press && sbk_v.hit == SBK_HIT_ROW0 + i;
+        const bool down = ui_press_on(&sbk_v.press, SBK_HIT_ROW0 + i);
         gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
                                  (chosen || down) ? UI_PANEL_HI : UI_PANEL);
         gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
@@ -255,19 +255,18 @@ static void draw_side(gfx_canvas_t *c)
     }
     ui_hold_button(c, sbk_screen_part(SBK_PART_HOLD), TR(SBK_HOLD),
                    UI_PANEL_HI, UI_OK, &sbk_v.hold,
-                   sbk_v.have_press && sbk_v.hit == SBK_HIT_HOLD,
+                   ui_press_on(&sbk_v.press, SBK_HIT_HOLD),
                    why == TX_COUNT, UI_FONT_LABEL);
     const bool skip = sbk_v.offer && sbk_load_state() == SBK_LOAD_IDLE;
     ui_button_font(c, sbk_screen_part(SBK_PART_BACK),
                    skip ? TR(SBK_SKIP) : TR(SBK_BACK), UI_PANEL_HI,
-                   sbk_v.have_press && sbk_v.hit == SBK_HIT_BACK, true,
+                   ui_press_on(&sbk_v.press, SBK_HIT_BACK), true,
                    UI_FONT_LABEL);
 }
 
 void sbk_render(gfx_canvas_t *c, int buffer_index)
 {
-    const unsigned bit = 1u << (buffer_index & 1);
-    if ((sbk_v.drawn_mask & bit) != 0u) {
+    if (ui_cache_holds(&sbk_v.drawn, buffer_index)) {
         return;
     }
     gfx_clear(c, UI_BG);
@@ -277,9 +276,5 @@ void sbk_render(gfx_canvas_t *c, int buffer_index)
         draw_answer(c);
     }
     draw_side(c);
-    if (sbk_v.hold.flash_ms > 0) {
-        sbk_v.drawn_mask = 0u;
-    } else {
-        sbk_v.drawn_mask |= bit;
-    }
+    ui_cache_drew(&sbk_v.drawn, buffer_index, sbk_v.hold.flash_ms > 0);
 }

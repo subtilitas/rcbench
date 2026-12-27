@@ -30,7 +30,7 @@
 #include "mbal_guide.h"
 #include "node_balance.h"
 #include "settings.h"
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
 #include "ui_text.h"

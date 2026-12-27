@@ -12,8 +12,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "ui_cache.h"
 #include "ui_help.h"
 #include "ui_layout.h"
+#include "ui_press.h"
 #include "ui_widgets.h"
 #include "wl_search.h"
 
@@ -89,7 +91,7 @@ _Static_assert(WLS_Q_BTN_Y + WLS_BTN_H <= WLS_BOX_Y + WLS_BOX_H
 
 /** @brief What a press landed on: a control, or WLS_HIT_DEV0 + a row. */
 enum {
-    WLS_HIT_NONE = -1,  /**< nothing that takes a press */
+    WLS_HIT_NONE = UI_PRESS_NONE,  /**< nothing that takes a press */
     WLS_HIT_AGAIN = 0,  /**< SCAN AGAIN */
     WLS_HIT_CANCEL,     /**< the question's CANCEL */
     WLS_HIT_BIND,       /**< the question's BIND */
@@ -103,15 +105,11 @@ typedef struct {
     bool       asking;           /**< the bind question is open */
     uint8_t    ask_i;            /**< the row its tap took */
     wls_dev_t  ask;              /**< the device as its tap took it */
-    bool       have_press;       /**< a contact pressed a control */
-    uint8_t    press_id;         /**< that contact */
-    int        hit;              /**< WLS_HIT_* */
+    ui_press_t press;            /**< the press, on a WLS_HIT_* */
     char       press_addr[WLS_ADDR_MAX]; /**< the address of the row the
                                               press took, for its UP */
-    unsigned   drawn_mask;       /**< framebuffers drawn since the last
-                                      event */
-    uint32_t   drawn_key[2];     /**< the view as each framebuffer last
-                                      drew it, as one number */
+    ui_cache_t drawn;            /**< the picture; its key is the view as
+                                      one number */
     ui_hold_t  unbind;           /**< UNBIND's hold */
 } wls_state_t;
 

@@ -377,6 +377,12 @@ jobs:
       - name: Every 2s hold flashes
         run: python3 tools/check_holds.py --check
 
+      # Every screen's table has .invalidate, no screen includes another
+      # screen's header past the list in the tool, and header names are
+      # unique under shared/.
+      - name: The screens keep to their own files
+        run: python3 tools/check_screens.py --check
+
       # The SERVO NODE screens, the YGE values and the round node's boot
       # face draw every word from the text table, so German is German.
       - name: No word is drawn past the text table

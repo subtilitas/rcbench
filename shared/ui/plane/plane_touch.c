@@ -12,7 +12,7 @@
 #include <string.h>
 
 #include "plane_batch_int.h"
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "wireless_pane.h"
 
 /** @brief Short name for the state in this file. */

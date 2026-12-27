@@ -857,8 +857,7 @@ static bool safe_at(int x, int y)
  */
 static void event(const touch_event_t *evt)
 {
-    const int x = evt->point.x;
-    const int y = evt->point.y;
+    const int x = evt->point.x, y = evt->point.y;
     const bool up = evt->type == TOUCH_EVENT_UP;
     const gfx_rect_t box = list_box();
 
@@ -1476,6 +1475,7 @@ static const ui_screen_t k_screen = {
     .render = render,
     .help_count = receiver_help_count,
     .help_page  = receiver_help_page,
+    .invalidate = analyser_invalidate,
 };
 
 /**

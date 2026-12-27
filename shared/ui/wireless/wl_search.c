@@ -13,14 +13,14 @@
 
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
 #include "ui_text.h"
-#include "settings_screen.h"
+#include "settings_nav.h"
 #include "ui_theme.h"
 #include "wl_search_int.h"
 
 wls_state_t wls;
 
 /** @brief Repaint on the next frame of each framebuffer. */
-static void touched(void) { wls.drawn_mask = 0u; }
+static void touched(void) { ui_cache_forget(&wls.drawn); }
 
 void wl_search_invalidate(void) { touched(); }
 
@@ -132,11 +132,7 @@ const char *wl_search_state_line(char *buf, size_t n)
 /** @brief The press dropped: nothing acts on its release. */
 static void drop_press(void)
 {
-    if (wls.hit == WLS_HIT_UNBIND) {
-        (void)ui_hold_left(&wls.unbind);
-    }
-    wls.have_press = false;
-    wls.hit = WLS_HIT_NONE;
+    ui_press_lost(&wls.press, &wls.unbind, WLS_HIT_UNBIND);
     wls.press_addr[0] = '\0';
     touched();
 }
@@ -289,33 +285,31 @@ static void event(const touch_event_t *evt)
     }
     const int x = evt->point.x, y = evt->point.y;
     if (evt->type == TOUCH_EVENT_DOWN) {
-        if (wls.have_press) {
+        if (!ui_press_down(&wls.press, evt, hit_at(x, y))) {
             return;                /* one press at a time */
         }
-        wls.hit = hit_at(x, y);
-        if (wls.hit != WLS_HIT_NONE) {
-            wls.have_press = true;
-            wls.press_id = evt->point.id;
+        const int at = wls.press.hit;
+        if (at != WLS_HIT_NONE) {
             wls.press_addr[0] = '\0';
-            if (wls.hit >= WLS_HIT_DEV0) {
-                /* The device the finger came down on: its UP opens the
-                 * question on this one only. */
-                wls_view_t v;
-                wl_search_view(&v);
-                memcpy(wls.press_addr, v.found[wls.hit - WLS_HIT_DEV0].addr,
-                       sizeof(wls.press_addr));
-            } else if (wls.hit == WLS_HIT_UNBIND && wl_search_unbind_ready()) {
-                ui_hold_begin(&wls.unbind, TX_HOLD_HINT_WLS_UNBIND);
-            }
+        }
+        if (at >= WLS_HIT_DEV0) {
+            /* The device the finger came down on: its UP opens the
+             * question on this one only. */
+            wls_view_t v;
+            wl_search_view(&v);
+            memcpy(wls.press_addr, v.found[at - WLS_HIT_DEV0].addr,
+                   sizeof(wls.press_addr));
+        } else if (at == WLS_HIT_UNBIND && wl_search_unbind_ready()) {
+            ui_hold_begin(&wls.unbind, TX_HOLD_HINT_WLS_UNBIND);
         }
         touched();
         return;
     }
-    if (!wls.have_press || evt->point.id != wls.press_id) {
+    if (!ui_press_mine(&wls.press, evt)) {
         return;
     }
     const gfx_rect_t un = wl_search_part(WLS_PART_UNBIND);
-    const bool held = wls.hit == WLS_HIT_UNBIND
+    const bool held = wls.press.hit == WLS_HIT_UNBIND
                       && (wls.unbind.down || wls.unbind.fired);
     if (evt->type == TOUCH_EVENT_MOVE) {
         /* Off UNBIND the hold is over; sliding back does not resume it. */
@@ -328,13 +322,13 @@ static void event(const touch_event_t *evt)
     if (evt->type != TOUCH_EVENT_UP) {
         return;
     }
-    const int hit = wls.hit;
+    const int hit = wls.press.hit;
     char addr[WLS_ADDR_MAX];
     memcpy(addr, wls.press_addr, sizeof(addr));
     if (held) {
         /* The hold's release: its hint when let go early, nothing else. */
         (void)ui_hold_end(&wls.unbind, evt, un);
-        wls.hit = WLS_HIT_NONE;
+        ui_press_drop(&wls.press);
     }
     drop_press();
     if (!held && touch_event_is_tap_up(evt) && hit_at(x, y) == hit) {
@@ -354,7 +348,7 @@ static void tick(float dt_s)
         touched();
     }
     ui_hold_flash_step(&wls.unbind, dt_s);
-    if (wls.hit != WLS_HIT_UNBIND || !wls.unbind.down) {
+    if (wls.press.hit != WLS_HIT_UNBIND || !wls.unbind.down) {
         return;
     }
     if (!wls.unbind.fired && !wl_search_unbind_ready()) {
@@ -375,7 +369,7 @@ static void tick(float dt_s)
 static void reset(void)
 {
     memset(&wls, 0, sizeof(wls));
-    wls.hit = WLS_HIT_NONE;
+    ui_press_drop(&wls.press);
     ui_hold_reset(&wls.unbind);
 }
 
@@ -432,6 +426,8 @@ static const ui_screen_t k_screen = {
     .back    = back,
     .help_count = wls_help_count,
     .help_page  = wls_help_page,
+    .invalidate = wl_search_invalidate,
+    .la_ok = true,
 };
 
 const ui_screen_t *wl_search_screen(void) { return &k_screen; }

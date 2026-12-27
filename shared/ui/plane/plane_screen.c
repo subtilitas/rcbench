@@ -587,6 +587,9 @@ static const ui_screen_t k_screen = {
     .safe_at   = pl_stops_at,
     .help_count = pl_help_count,
     .help_page  = pl_help_page,
+    .invalidate = plane_screen_invalidate,
+    .parent = SCREEN_SERVO,
+    .la_ok = true,
 };
 
 const ui_screen_t *plane_screen(void) { return &k_screen; }

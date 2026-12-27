@@ -11,6 +11,8 @@ set(SRCS
     supply/band_supply_src.c
     frame/cmd_say.c
     controls/ui_wrap.c
+    controls/ui_press.c
+    controls/ui_cache.c
     setup/scan_flow.c
     setup/scanner_pane.c
     setup/scanner_code.c
