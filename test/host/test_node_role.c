@@ -46,14 +46,14 @@ const node_role_t node_role_bal = {
 };
 
 /** @brief The stored role.  @return false without one. */
-static bool get(void *ctx, const ncore_rec_t *r, void *buf, size_t n)
+static ncore_read_t get(void *ctx, const ncore_rec_t *r, void *buf, size_t n)
 {
     (void)ctx;
     CHECK_STR_EQ(r->ns, "node");
     CHECK_STR_EQ(r->key, "role");
     CHECK_EQ(n, 1u);
     memcpy(buf, &g_stored, 1u);
-    return g_stored != 0u;
+    return g_stored != 0u ? NCORE_READ_OK : NCORE_READ_NONE;
 }
 
 /** @brief Keep the role.  @return g_takes. */

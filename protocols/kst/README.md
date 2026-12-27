@@ -551,9 +551,10 @@ notice is in the repository's
 ## Tests
 
 `test/host/test_kst_wire.c`, `test_kst_reg.c`, `test_kst_plan.c`,
-`test_kst_session.c`, `test_kst_pio.c` and `test_kst_file.c`, 274 cases. The table in
-`STATUS.md` has the line coverage per file. The pin driver's C file is not
-in the host build.
+`test_kst_session.c`, `test_kst_pio.c`, `test_kst_file.c` and
+`test_kst_line.c`, 279 cases. The table in
+`STATUS.md` has the line coverage per file. `test_kst_line.c` runs the pin
+driver's open and close on a model of the pad.
 
 ```sh
 cmake -S test/host -B test/host/build

@@ -72,7 +72,7 @@ kind 7 are reserved for the
 | touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c`, `touch_hold.c`, `touch_map.c` | `test_ft5x06`, `test_cst816`, `test_touch_hold`, `test_touch_merge`; `test_nc_touch_es3c28p`, `test_nc_touch_ws185` and `test_nc_touch_ws169` build `nc_touch.c` against stand-ins of ESP-IDF |
 | power | `power/nc_power.c` | `shared/ncore/ncore_policy.c`, `ncore_latch.c` | `test_ncore_policy`, `test_ncore_latch`, `test_node_policy` |
 | store and console | `store/nc_nvs.c`, `store/nc_console.c` | `shared/ncore/ncore_store.c` | `test_ncore_store`, `test_node_store` |
-| Bluetooth LE | `ble/nc_ble.c` | none | `test_rcnode_golden`, `test_dialknob_golden` hold the bytes it advertises |
+| Bluetooth LE | `ble/nc_ble.c` | none | `test_rcnode_golden`, `test_dialknob_golden` hold the bytes it advertises; `test_nc_ble` holds when it advertises |
 | role | none | `shared/ncore/ncore_role.c` | `test_ncore_role` |
 | status LED | none; the C6-Zero's WS2812 is driven by `firmware/node/main/board/node_led.c` | `shared/ncore/ncore_led.c` | `test_ncore_led` |
 
@@ -164,7 +164,9 @@ before the release. Its popups are [The round node's screens](Nodes-round.md#the
 A settings value is a record: an NVS (non-volatile storage) namespace, a
 key of 1 to 15 characters, a kind (one byte, two bytes, a text, a blob) and a
 size (`ncore_rec_t`). `ncore_load()` and `ncore_save()` refuse a buffer of the
-wrong size and a text without its NUL before the backend sees it. The
+wrong size and a text without its NUL before the backend sees it. `ncore_lookup()` tells a record never
+stored from one that cannot be read, for a setting whose default is not the safe
+value. The
 backend is `nc_nvs`, which commits every write. The records the core
 touches itself: namespace `node`, key `role` (one byte, the stored role), and
 namespace `dial`, key `panel` (7 bytes, the bound panel). The role's own
@@ -188,7 +190,9 @@ There is one central at a time. Pairing and bonding are the protocol's: the
 optional callback `security` takes the security manager's events, and
 without it there is neither. Advertising runs
 whenever no link stands and `adv()` gives data: after the host's sync, after
-a failed connect, after a disconnect and when it ends. The update's device
+a failed connect, after a disconnect and when it ends. A start that NimBLE
+refuses is made again every 1000ms. `adv()` is asked again once it runs, and an
+answer that changed meanwhile stops it. The update's device
 side (`firmware/devota`) hooks into the same GAP events. The rcnode GATT
 table, payloads and callbacks are `firmware/node/main/common/node_ble.c`; the Dial's
 are `firmware/dial/main/dial_ble.c`.

@@ -114,7 +114,9 @@ typedef struct {
 
     /* Diagnostics, for the analyser view. */
     uint32_t frames;        /**< frames decoded */
-    uint32_t resyncs;       /**< bytes thrown away looking for a boundary */
+    uint32_t drops;         /**< times bytes were dropped: 1 for a frame a gap
+                                 cut, whatever its length, and 1 for each
+                                 byte in front of a header */
     uint32_t bad_footer;    /**< right length, right header, wrong tail */
 } sbus_decoder_t;
 

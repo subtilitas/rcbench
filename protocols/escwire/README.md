@@ -497,6 +497,17 @@ following still require measurement:
   the signal pin, whether the startup music overlaps the entry, a parameter page
   of another revision.
 
+## Use in another project
+
+```cmake
+add_subdirectory(protocols/escwire)
+target_link_libraries(my_target PRIVATE rcbench_escwire rcbench_escwire_rp2350)
+```
+
+`rcbench_escwire` is the core. `rcbench_escwire_rp2350`, the pin driver, exists
+when the pico-sdk is initialised before the `add_subdirectory()`. A project on
+another chip links the core and supplies its own `ew_driver_t`.
+
 ## Trademarks
 
 BLHeli_S, Bluejay, AM32, ESCape32 and SimonK are names of firmwares; they are used here

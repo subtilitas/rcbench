@@ -520,7 +520,8 @@ CMD without WRITE; a characteristic found by its 16-bit, its vendor
 listing by address prefix, by service and neither; a long write on
 another client's handle answered lost; 6 clients in the hub with the
 sixth waiting its turn behind a scan; and a sixth connection the host
-refuses leaving 5 links up. The table in `STATUS.md` has the line coverage per file.
+refuses leaving 5 links up; `test_bleuart_backoff.c` the gaps between the
+connects of an absent peripheral and of a connect that fails. The table in `STATUS.md` has the line coverage per file.
 
 ```sh
 cmake -S test/host -B test/host/build

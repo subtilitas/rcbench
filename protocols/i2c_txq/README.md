@@ -347,3 +347,14 @@ target_link_libraries(my_target PRIVATE rcbench_i2c_txq rcbench_i2c_txq_rp2350)
 INTERFACE library: `i2c_txq_block.c` compiles in the target that links it.
 A host build links `rcbench_i2c_txq` alone; the folder `rp2350/` is added
 only in a pico-sdk build.
+
+## Tests
+
+The suites run on the host. They are in `test/host` of the repository.
+
+| Suite | Holds |
+|---|---|
+| `test_i2c_txq` | the queue's order and limits, on a modelled bus |
+| `test_i2c_txq_calls` | the calls into and out of the done callback, on the same bus |
+| `test_i2c_txq_wire` | the queue on a modelled bus, on a clock advanced 1us at a time |
+| `test_i2c_pair` | which pins make a pair, `i2c_txq_block_pair()` against the RP2350's function table |

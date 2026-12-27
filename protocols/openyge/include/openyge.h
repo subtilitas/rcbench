@@ -128,13 +128,13 @@ typedef struct {
     uint8_t  buf[OPENYGE_MAX_FRAME];   /**< bytes of the frame being collected */
     uint8_t  len;                      /**< bytes held in buf */
     /* Counters for the analyser screen: a quiet line, a noisy one and a
-     * wrong baud rate are distinguished here.  crc_errors and rejected count
+     * wrong baud rate are distinguished here.  bad_crc and bad_form count
      * a failing sync candidate once, when it reaches the front of the
-     * buffer; bytes dropped ahead of a candidate count under resyncs. */
+     * buffer; drops counts each time bytes went, however many. */
     uint32_t frames;        /**< frames decoded */
-    uint32_t crc_errors;    /**< candidates that failed the CRC */
-    uint32_t resyncs;       /**< bytes dropped ahead of a candidate */
-    uint32_t rejected;   /**< CRC held, contents impossible */
+    uint32_t bad_crc;       /**< candidates that failed the CRC */
+    uint32_t drops;         /**< times bytes were dropped ahead of a candidate */
+    uint32_t bad_form;      /**< CRC held, contents impossible */
 } openyge_decoder_t;
 
 /**

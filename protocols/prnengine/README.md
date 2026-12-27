@@ -133,6 +133,16 @@ two differ when step 3 has waited over 4s and the re-read then gets no
 answer. No scenario of `test_supvan_job` or `test_supvan_job_ends` reaches
 that case.
 
+## Use in another project
+
+```cmake
+add_subdirectory(protocols/prnengine)
+target_link_libraries(my_target PRIVATE rcbench_prnengine)
+```
+
+Under ESP-IDF the folder is a component: add it to `EXTRA_COMPONENT_DIRS` and
+`REQUIRES prnengine`.
+
 ## Tests
 
 | Suite | What it holds |

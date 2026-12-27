@@ -42,12 +42,19 @@ typedef struct {
     uint16_t          size;  /**< STR: the most characters; BLOB: the bytes; else unused */
 } ncore_rec_t;
 
+/** @brief What a read found. */
+typedef enum {
+    NCORE_READ_ERROR = 0,  /**< the read failed: a value may be stored */
+    NCORE_READ_OK,         /**< a value */
+    NCORE_READ_NONE,       /**< none is stored under this record */
+} ncore_read_t;
+
 /** @brief A backend: the store a record is read from and written to. */
 typedef struct {
     /** @brief Read a record.  @param ctx ctx.  @param r The record.
      *  @param buf Receives it.  @param n The buffer's size, checked.
-     *  @return false when none is stored or the read failed. */
-    bool (*get)(void *ctx, const ncore_rec_t *r, void *buf, size_t n);
+     *  @return NCORE_READ_*. */
+    ncore_read_t (*get)(void *ctx, const ncore_rec_t *r, void *buf, size_t n);
     /** @brief Write a record and commit it.  @param ctx ctx.  @param r The
      *  record.  @param buf The value.  @param n Its size, checked.
      *  @return false when the write failed. */
@@ -77,13 +84,28 @@ bool ncore_rec_ok(const ncore_rec_t *r);
 bool ncore_rec_fits(const ncore_rec_t *r, size_t n);
 
 /**
+ * @brief Read a record through a backend, and tell a record never stored from
+ *        one that cannot be read: for a setting whose value by default is not
+ *        the safe one.  A text that comes back without a NUL in the buffer is
+ *        an error and the buffer emptied.
+ * @param s   the backend
+ * @param r   the record
+ * @param buf receives the value with NCORE_READ_OK
+ * @param n   the buffer's size (ncore_rec_fits())
+ * @return NCORE_READ_*; NCORE_READ_ERROR as well for a wrong size or no backend
+ */
+ncore_read_t ncore_lookup(const ncore_store_t *s, const ncore_rec_t *r,
+                          void *buf, size_t n);
+
+/**
  * @brief Read a record through a backend.  A text that comes back without
  *        a NUL in the buffer is refused and the buffer emptied.
  * @param s   the backend
  * @param r   the record
  * @param buf receives the value
  * @param n   the buffer's size (ncore_rec_fits())
- * @return true when a value was read
+ * @return true when a value was read; false for none stored and for a failed
+ *         read alike (ncore_lookup() tells them apart)
  */
 bool ncore_load(const ncore_store_t *s, const ncore_rec_t *r, void *buf,
                 size_t n);

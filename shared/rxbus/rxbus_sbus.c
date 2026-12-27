@@ -100,7 +100,7 @@ static void sbus_stats(const rxbus_t *b, rxbus_stats_t *out)
     const rxbus_sbus_t *s = self_c(b);
 
     out->frames = s->dec.frames;
-    out->resyncs = s->dec.resyncs;
+    out->resyncs = s->dec.drops;
     out->bad_tail = s->dec.bad_footer;
     out->cut = 0u;
 }

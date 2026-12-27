@@ -55,20 +55,27 @@ bool ncore_rec_fits(const ncore_rec_t *r, size_t n)
     }
 }
 
-bool ncore_load(const ncore_store_t *s, const ncore_rec_t *r, void *buf,
-                size_t n)
+ncore_read_t ncore_lookup(const ncore_store_t *s, const ncore_rec_t *r,
+                          void *buf, size_t n)
 {
     if (s == NULL || s->get == NULL || buf == NULL || !ncore_rec_fits(r, n)) {
-        return false;
+        return NCORE_READ_ERROR;
     }
-    if (!s->get(s->ctx, r, buf, n)) {
-        return false;
+    const ncore_read_t got = s->get(s->ctx, r, buf, n);
+    if (got != NCORE_READ_OK) {
+        return got;
     }
     if (r->kind == NCORE_REC_STR && memchr(buf, '\0', n) == NULL) {
         ((char *)buf)[0] = '\0';
-        return false;
+        return NCORE_READ_ERROR;
     }
-    return true;
+    return NCORE_READ_OK;
+}
+
+bool ncore_load(const ncore_store_t *s, const ncore_rec_t *r, void *buf,
+                size_t n)
+{
+    return ncore_lookup(s, r, buf, n) == NCORE_READ_OK;
 }
 
 bool ncore_save(const ncore_store_t *s, const ncore_rec_t *r, const void *buf,

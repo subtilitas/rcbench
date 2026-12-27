@@ -62,7 +62,7 @@ typedef struct {
     uint8_t  buf[EXBUS_LEN_MAX]; /**< bytes of the packet being collected */
     uint8_t  len;                /**< bytes held in buf */
 
-    uint32_t packets;   /**< complete packets of any kind */
+    uint32_t frames;    /**< complete packets of any kind */
     uint32_t resyncs;   /**< bytes thrown away looking for a packet */
     uint32_t bad_crc;   /**< complete packets whose CRC was wrong */
     uint32_t bad_form;  /**< packets with a right CRC whose blocks do not fill them */

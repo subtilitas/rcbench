@@ -18,7 +18,8 @@
  * the next, the end of a receive at idle and at its count, the answer of a
  * 1-byte LISTEN let out whole, and every abort path: a receive, inside and
  * after the answer, nothing running, twice, a PRECHARGE request and the
- * PRECHARGE sampler.
+ * PRECHARGE sampler; the pin's direction in the PIO block after a close,
+ * from each state of the machine, and only once the pad is no longer its.
  *
  * Not tested here: the chip.  test_hitec_pio and test_hitec_pio_answer run
  * the program; the cycle counts of the chip's DMA and FIFO are not measured.
@@ -97,6 +98,7 @@ static struct {
     unsigned spins;
     unsigned ev[MAX_EV];
     unsigned n_ev;
+    bool dir_moved_on_pad;     /* the direction set while the pad is its */
     bool count_running;        /* the line machine ran at the last count */
     unsigned count_fifo;       /* and its FIFO held this many */
 } g;
@@ -307,6 +309,9 @@ void pio_sm_exec(PIO pio, uint sm, uint instr)
         s->pc = instr & 31u;
     } else if ((instr >> 13) == 7u && ((instr >> 5) & 7u) == (uint)pio_pindirs) {
         s->dir = (instr & 1u) != 0u;
+        if (fake_io_bank0.io[PIN].ctrl == FAKE_FUNC_PIO0 + block_of(pio)) {
+            g.dir_moved_on_pad = true;
+        }
         if (!s->dir) {
             log_ev(E_RELEASE, block_of(pio));
         }
@@ -986,8 +991,37 @@ TEST_CASE(an_abort_while_the_sampler_has_the_pad_gives_it_back)
     CHECK(!hitec_line_busy(&line));
 }
 
+/* A close inside a request finds the machine driving: the pad is taken from it
+ * first, then its direction is cleared, so the block's next user of the pin
+ * starts with nothing driven, and the family's pull holds the wire. */
+TEST_CASE(a_close_leaves_no_direction_in_the_block)
+{
+    static const uint8_t k_family[2] = { HITEC_CLASSIC, HITEC_D };
+
+    for (unsigned f = 0; f < 2u; ++f) {
+        for (unsigned driven = 0; driven < 2u; ++driven) {
+            fresh();
+            CHECK_EQ(hitec_line_open(&line, PIN, k_family[f],
+                                     HITEC_DRIVE_OPEN_DRAIN), HITEC_LINE_OK);
+            g.sm[LINE].dir = driven != 0u;
+            g.dir_moved_on_pad = false;
+            hitec_line_close(&line);
+            CHECK(!g.sm[LINE].dir);
+            CHECK(!g.dir_moved_on_pad);
+            CHECK(!g.sm[LINE].claimed);
+            CHECK_EQ(fake_io_bank0.io[PIN].ctrl, FAKE_FUNC_SIO);
+            CHECK_EQ(fake_pads_bank0.io[PIN] & (FAKE_PAD_PUE | FAKE_PAD_PDE),
+                     k_family[f] == HITEC_D ? FAKE_PAD_PUE : FAKE_PAD_PDE);
+            /* The next user takes the pad before it sets a direction. */
+            pio_gpio_init(&g.hw[LINE], PIN);
+            CHECK(!g.sm[LINE].dir);
+        }
+    }
+}
+
 int main(void)
 {
+    RUN(a_close_leaves_no_direction_in_the_block);
     RUN(a_restart_past_the_time_counts_the_byte_still_in_the_fifo);
     RUN(a_byte_pushed_as_the_time_runs_out_is_counted);
     RUN(the_restart_comes_at_its_time_and_not_one_us_before);
