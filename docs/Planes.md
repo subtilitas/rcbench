@@ -243,7 +243,7 @@ a plane's folder as well.
 
 ## Servos and ports
 
-An amber ring and an amber surface mark the position chosen.
+A cyan ring and a cyan surface mark the position chosen.
 
 | Dot | Meaning |
 | --- | --- |

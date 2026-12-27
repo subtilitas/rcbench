@@ -112,7 +112,7 @@ static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key, int x,
     const bool out = batch && pos->state == (uint8_t)PLANE_SKIPPED;
     const bool ready = servo && at != PLANE_PORT_NONE && !out;
     if (key == chosen) {
-        gfx_fill_circle_aa(c, x, y, radius + 5, UI_WARN);
+        gfx_fill_circle_aa(c, x, y, radius + 5, UI_ACCENT);
         gfx_fill_circle_aa(c, x, y, radius + 2, UI_PANEL_SUNK);
     }
     gfx_color_t fill = ready ? UI_ACCENT : UI_PANEL;
@@ -198,7 +198,7 @@ void pl_draw_art(gfx_canvas_t *c, plane_key_t chosen)
                                      PL_ART_Y + s.label.y, s.label.w,
                                      s.label.h),
                     pl_pos_label(p, keys[i], buf, sizeof(buf)), UI_FONT_BAND,
-                    (keys[i] == chosen) ? UI_WARN : UI_TEXT_DIM, 1,
+                    (keys[i] == chosen) ? UI_ACCENT : UI_TEXT_DIM, 1,
                     (gfx_align_t)s.align);
     }
     if (pl_v.page == (uint8_t)PLANE_PAGE_PLANE) {
@@ -286,7 +286,7 @@ static void draw_scan(gfx_canvas_t *c, int x, int w)
     line_at(c, x, PL_Y + 14, w, TR(PL_SCAN_NOW), UI_FONT_BAND, UI_TEXT);
     line_at(c, x, PL_Y + 42, w,
             pl_pos_name(plane_ctl_plane(), pl_v.chosen, name, sizeof(name)),
-            UI_FONT_BODY, UI_WARN);
+            UI_FONT_BODY, UI_TEXT);
     text_block(c, x, PL_Y + 84, w, 5, TR(PL_SCAN_HOW), UI_TEXT_DIM);
     if (pl_v.scan_have) {
         (void)snprintf(buf, sizeof(buf), TR(PL_SCAN_LAST), pl_v.scan_line);
@@ -320,7 +320,7 @@ static void draw_servo(gfx_canvas_t *c)
     char buf[96], name[48];
     line_at(c, x, PL_Y + 12, w, pl_pos_name(p, pl_v.chosen, name,
                                             sizeof(name)), UI_FONT_BODY,
-            UI_WARN);
+            UI_TEXT);
     const bool servo = pos->servo[0] != '\0';
     line_at(c, x, PL_Y + 58, w, servo ? pos->servo : TR(PL_NO_SERVO),
             UI_FONT_BODY, servo ? UI_TEXT : UI_TEXT_DIM);

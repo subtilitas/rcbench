@@ -253,7 +253,7 @@ Liste. Auch FILES benennt den Ordner eines Modells um und löscht ihn.
 
 ## Servos und Ports
 
-Ein gelber Ring und ein gelbes Ruder zeigen die gewählte Position.
+Ein Ring und ein Ruder in Cyan zeigen die gewählte Position.
 
 | Punkt | Bedeutung |
 | --- | --- |

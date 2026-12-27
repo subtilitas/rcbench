@@ -409,7 +409,7 @@ static void draw_angles(gfx_canvas_t *c)
         const bool mine = g[i] == plane_group(pl_v.chosen);
         text_at(c, PL_X + 6, y + 16, PL_GOAL_X - PL_X - 12,
                 pl_group_name(g[i], buf, sizeof(buf)), UI_FONT_BODY,
-                mine ? UI_WARN : UI_TEXT);
+                mine ? UI_ACCENT : UI_TEXT);
         for (int k = 0; k < (int)PLANE_CELLS; ++k) {
             const int arg = plane_goal_arg(g[i], (plane_cell_t)k);
             const bool on = k <= (int)PLANE_CELL_DOWN

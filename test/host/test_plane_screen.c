@@ -35,11 +35,11 @@ static unsigned ink_in(gfx_rect_t r, int dy, gfx_color_t ink)
     return n;
 }
 
-/* The amber ring beside a dot whose target is @r. */
+/* The cyan ring beside a dot whose target is @r. */
 static bool ring_at(gfx_rect_t r)
 {
     const int x = r.x + r.w / 2 + PLANE_ART_DOT + 3, y = r.y + r.h / 2;
-    return ink_in(gfx_rect_make(x, y, 1, 1), UI_BAND_H, UI_WARN) == 1u;
+    return ink_in(gfx_rect_make(x, y, 1, 1), UI_BAND_H, UI_ACCENT) == 1u;
 }
 
 /* The colour inside a dot's ring, left of its text. */
@@ -543,7 +543,7 @@ TEST_CASE(the_hub_shows_a_plane_that_is_not_saved)
     CHECK(ink_in(r, UI_BAND_H, UI_WARN) > 50);
 }
 
-/* The chosen dot has its amber ring, the others none; the hint that the plane
+/* The chosen dot has its cyan ring, the others none; the hint that the plane
  * lies on its side is a rudder's, on the servo's card. */
 TEST_CASE(the_chosen_dot_and_a_vertical_hinge_show)
 {

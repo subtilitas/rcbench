@@ -54,7 +54,7 @@ TEST_CASE(every_end_has_its_word_and_its_colour)
             CHECK_EQ(g_cv.pixels[y * g_cv.stride + x], fill);
             PG_LINE(TR(PB_FREE_WHY), UI_TEXT, k[i].end == PLANE_ENDED_FREE);
             PG_LINE(name_of(AIL), UI_TEXT, false);
-            CHECK(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_WARN));
+            CHECK(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_TEXT));
         }
     }
 }
@@ -389,7 +389,7 @@ TEST_CASE(center_says_what_it_moves)
                            (int)ui_wrap_len(w, 31), w);
             CHECK(pg_says(ui_footer_rect(UI_FOOTER_SETTINGS), row,
                           UI_FONT_BAND, UI_WARN));
-            CHECK_EQ(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_WARN),
+            CHECK_EQ(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_TEXT),
                      !all);
             CHECK_EQ(shows(PLANE_C_ONLY, 0), all);
             CHECK_EQ(shows(PLANE_C_SKIP, 0), !all);
@@ -417,7 +417,7 @@ TEST_CASE(center_of_one_servo_names_that_servo)
             pg_draw();
             PG_PARA(TR(PB_CENTER_ONE_FREE), 3, UI_TEXT);
             PG_LINE(TR(PB_BEFORE), UI_ACCENT, false);
-            CHECK(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_WARN));
+            CHECK(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_TEXT));
             CHECK_STR_EQ(pb_label(PLANE_C_HOLD, 0, buf, sizeof(buf)),
                          TR(PB_HOLD_ONE));
             /* Nothing to choose from, and no "each servo". */

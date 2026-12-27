@@ -337,7 +337,7 @@ void pb_draw_head(gfx_canvas_t *c, const char *what, gfx_color_t ink)
     pl_pos_name(plane_ctl_plane(), pb.b.key, name, sizeof(name));
     const gfx_font_t *f = ui_text_fits(UI_FONT_BODY, name, CW, 24, 0)
                               ? UI_FONT_BODY : UI_FONT_BAND;
-    pb_line(c, CX, PL_Y + 36, CW, name, f, UI_WARN);
+    pb_line(c, CX, PL_Y + 36, CW, name, f, UI_TEXT);
     pb_line(c, CX, PL_Y + 66, CW, what, UI_FONT_BAND, ink);
 }
 
