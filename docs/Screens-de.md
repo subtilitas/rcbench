@@ -30,7 +30,7 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 | ARMED MOTOR + MODUL | die lokalen Ausgänge wie oben und die des Servo Moduls: sein Rahmen meldet ARMED oder den Wechsel dorthin |
 | ARMED MODUL | nur die Ausgänge des Servo Moduls: ARM MODUL, der lokale Prüfstand SAFE |
 | AM MODUL HALTEN (gelb) | noch keine: die Karte des Servo Moduls wartet auf ihr 2s Halten |
-| MODUL WEG | statt STOP, wenn der gesetzte STOP ein Fehler des Servo Moduls ist |
+| MODUL VERLOREN | statt STOP, wenn der gesetzte STOP ein Fehler des Servo Moduls ist |
 | MODUL SCHIENE EIN, MODUL PORT EIN (gelb) | der Prüfstand SAFE und Schiene oder nur ein Port des Servo Moduls eingeschaltet |
 
 STOP wirkt auf jeder Seite. Ein Druck schaltet den Prüfstand auf SAFE und

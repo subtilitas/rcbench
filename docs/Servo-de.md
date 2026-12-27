@@ -3891,7 +3891,7 @@ Die READY-Zeilen eines Modulziels:
 
 | Zeile | Zeigt |
 | --- | --- |
-| PORT | `MODUL S3 1500us`: OUT, den Puls, den das Modul am Pin misst (Platine 4 vor Protokoll 4.46: den befohlenen Puls); `MODUL S3 --us` ohne einen; oder den Zustand der ersten fehlenden Prüfung (`KEIN KANALSTROM`, `NICHT GELESEN`, `KEIN SERVO PWM`, `PROG-PORT BELEGT IHN`, `GAS`, `TIPPEN: BENCH`) |
+| PORT | `MODUL S3 1500us`: OUT, den Puls, den das Modul am Pin misst (Platine 4 vor Protokoll 4.46: den befohlenen Puls); `MODUL S3 --us` ohne einen; oder den Zustand der ersten fehlenden Prüfung (`KEIN KANALSTROM`, `NICHT AUSGELESEN`, `KEIN SERVO PWM`, `PROG-PORT BELEGT IHN`, `GAS`, `TIPPEN: BENCH`) |
 | MODULSCH. | `EIN 6.02V`, `AUS`, `S3 AUS`, `--` ohne den Strom |
 | ARM | `2s HALTEN`, `AM MODUL HALTEN`, solange die Karte des Moduls wartet, `ARMED` |
 

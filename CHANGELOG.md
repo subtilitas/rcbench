@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- German texts: `MODUL VERLOREN` on the arm chip in place of `MODUL WEG`, and `NICHT AUSGELESEN` in place of `NICHT
+  GELESEN` in the READY rows of SERVO, the words the other screens use.
 - The power node's temperature tiles show their digits whole. The digits stood on the last row of the tile and ran into
   the dark ground under it; 2px of the tile's color stand under them now.
 - STOP takes a press at the edges of the glass. Its touch area runs from x 850 to the right edge and from the top edge
