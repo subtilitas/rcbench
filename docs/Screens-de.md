@@ -76,6 +76,8 @@ begonnen hat. Das Statusband belegt die oberen 60px des Panels.
   der auf dem Glas gebliebene Finger auf der geöffneten Seite nichts.
 
 STOP ist 168 x 48px groß und beginnt am rechten Ende des Bands bei x 850.
+Seine Berührungsfläche reicht bis an die Ränder des Glases: 174 x 54px,
+x 850 bis 1023 und y 0 bis 53.
 "?" ist 40 x 44px groß und liegt 8px links von STOP, von x 802 bis 842.
 Auf Seiten ohne Hilfe bleibt dieser Platz frei, damit die anderen Chips
 beim Seitenwechsel ihre Position behalten. Die Chips stehen links von

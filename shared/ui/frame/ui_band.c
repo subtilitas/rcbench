@@ -28,8 +28,8 @@
 
 /*
  * STOP is 168 x 48px (25.2 x 7.2mm) at the right edge of the band, from
- * x 850, sized for a thumb rather than for its label.  It is the only
- * control in the band, so no other control can be hit on the way to it.
+ * x 850, sized for a thumb rather than for its label.  Its press area runs
+ * to the edges of the glass above it and right of it (ui_band_stop_area()).
  */
 /** @brief STOP's width: 168px. */
 #define STOP_W 168
@@ -45,6 +45,12 @@ gfx_rect_t ui_band_stop_rect(void)
         (int16_t)(UI_BAND_H - 2 * STOP_M),
     };
     return r;
+}
+
+gfx_rect_t ui_band_stop_area(void)
+{
+    const gfx_rect_t r = ui_band_stop_rect();
+    return gfx_rect_make(r.x, 0, PANEL_W - r.x, r.y + r.h);
 }
 
 const char *ui_band_mode(bool link_up)

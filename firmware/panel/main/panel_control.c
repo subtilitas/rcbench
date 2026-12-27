@@ -311,7 +311,7 @@ void control_pump(void)
          */
         const bool in_stop =
             atomic_load(&s_stop_live)
-            && gfx_rect_contains(ui_band_stop_rect(), evt.point.x,
+            && gfx_rect_contains(ui_band_stop_area(), evt.point.x,
                                  evt.point.y);
         if (evt.type == TOUCH_EVENT_DOWN && in_stop) {
             /*

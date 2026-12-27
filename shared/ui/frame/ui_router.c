@@ -891,7 +891,7 @@ void ui_router_event(const touch_event_t *evt)
 
     guide_check();
     if (band) {
-        const gfx_rect_t stop = ui_band_stop_rect();
+        const gfx_rect_t stop = ui_band_stop_area();
         const gfx_rect_t home = ui_home_tag_rect(ui_router_title(s.current));
         const bool in_stop = gfx_rect_contains(stop, evt->point.x,
                                                evt->point.y);

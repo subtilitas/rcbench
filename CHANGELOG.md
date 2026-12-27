@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- STOP takes a press at the edges of the glass. Its touch area runs from x 850 to the right edge and from the top edge
+  to y 53; it ended 6px before both edges, and a finger in the corner stopped nothing. The button looks as before
+  ([The status band](docs/Screens.md#the-status-band)).
 - A Bluetooth IMU stays bound when an IMU setting is changed at the moment of the bind. The setting came with the address
   from before the bind and could unbind the sensor.
 - The configurator, the web flasher, the log viewer and the inlay creator keep the chosen language in one key,

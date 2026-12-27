@@ -67,7 +67,9 @@ The status band occupies the top 60px of the panel.
   while the first finger drags. After the home tag, the finger still on the
   glass moves nothing on the screen the tag leads to.
 
-STOP is 168 x 48px at the right end of the band, starting at x 850. "?" is
+STOP is 168 x 48px at the right end of the band, starting at x 850. Its
+touch area runs on to the edges of the glass: 174 x 54px, x 850 to 1023 and
+y 0 to 53. "?" is
 40 x 44px, 8px left of STOP, from x 802 to 842. Its space stays empty on
 screens without a guide, so the other chips keep their positions between
 screens. The chips extend left from "?", with 4px gaps. Each is 44px tall,
