@@ -35,10 +35,10 @@
  * @brief The clients, in the order they are started, polled, stepped and
  *        published: X(owner, name, slots...).
  *
- * The owner becomes PANEL_BLEC_<owner>, its number the line's place from 0,
+ * The owner becomes PANEL_BLEC_OWNER, its number the line's place from 0,
  * and is the owner of the client's machine (bleu_setup()); each client's file
- * asserts it.  The name is the client's file and prefix: panel_<name>_start()
- * and panel_<name>_blec_poll(), _event(), _step() and _publish() are called
+ * asserts it.  The name is the client's file and prefix: panel_NAME_start()
+ * and panel_NAME_blec_poll(), _event(), _step() and _publish() are called
  * for each, so a client without one of them does not link.  The slots name
  * what only some clients have (panel_blec_client_t).
  */
@@ -65,7 +65,7 @@
                      .ext = panel_srv_blec_ext)
 /// @endcond
 
-/** @brief The clients' owners, PANEL_BLEC_<owner>, and their count. */
+/** @brief The clients' owners, PANEL_BLEC_OWNER, and their count. */
 typedef enum {
 /// @cond X_MACRO
 #define PANEL_BLEC_OWNER(owner, name, ...) PANEL_BLEC_##owner,

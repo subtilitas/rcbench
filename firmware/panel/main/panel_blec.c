@@ -4,8 +4,8 @@
  *
  * The task owns the hub.  k_clients has a client's functions, made from the
  * one list, PANEL_BLEC_CLIENTS().  Each slot is called from one function of
- * its own, so the stack check follows every chain by name (tools/
- * stack_check.py, CLIENT_CALLS).
+ * its own, so the stack check follows every chain by name
+ * (tools/stack_check.py, CLIENT_CALLS).
  *
  * SPDX-License-Identifier: MIT
  */
