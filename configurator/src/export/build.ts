@@ -20,7 +20,7 @@ export type ExportInput = {
   url: string;
   /** Date of the export. The document shows its local calendar date. */
   now: Date;
-  /** Text of `src/style.css`. */
+  /** Text of `web/shared/tokens.css` and `src/style.css`, in that order. */
   css: string;
   fonts: { regular: Uint8Array; bold: Uint8Array };
   diagram?: Diagram;

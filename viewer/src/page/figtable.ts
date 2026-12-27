@@ -6,6 +6,7 @@
 // warning colour.
 
 import { FIG_TEXT } from '../gen/fig_words.ts';
+import { fill, pick } from '../../../web/shared/lang.ts';
 import { type Lang, t as tp } from '../i18n.ts';
 import { shown } from '../reader/bytes.ts';
 import type { Info, InfoKey } from '../reader/info.ts';
@@ -29,7 +30,7 @@ export const TABLE_KEYS = Object.keys(S) as Key[];
 export const tableStrings = (key: Key): readonly [string, string] => S[key];
 
 function t(lang: Lang, key: Key, vars: Record<string, string | number> = {}): string {
-  return S[key][lang === 'de' ? 1 : 0].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`));
+  return fill(pick(S[key], lang), vars);
 }
 
 const CONDS: readonly [InfoKey, Key][] = [

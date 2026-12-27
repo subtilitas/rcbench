@@ -7,7 +7,8 @@ import { find, isFree } from './catalogue.ts';
 import type { Issue } from './checks.ts';
 import { layoutIssues, placedElems, stepFile, stlFile } from './design.ts';
 import { type Box, type Poly, type Pt, bounds } from './geom.ts';
-import { type Key, type Lang, browserLang, t } from './i18n.ts';
+import { type Key, type Lang, t } from './i18n.ts';
+import { bindLang, browserStore, showLang, startLang, writeLang } from '../../web/shared/lang.ts';
 import { type Drag, type Scene, scene } from './scene.ts';
 import { FINGER } from './fingers.ts';
 import { planLabel } from './label.ts';
@@ -18,19 +19,10 @@ import {
 import { type Cam, camBox, clampedCam, fitCam, hit, panned, pinched, revealShift, TOUCH_REACH, zoomRange, zoomedAt } from './view.ts';
 
 const STORE = 'rcbench-inlay';
-const STORE_LANG = 'rcbench-inlay-lang';
 
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const fmt = (v: number, digits = 1): string => String(Math.round(v * 10 ** digits) / 10 ** digits);
-
-function storedLang(): Lang {
-  try {
-    const v = localStorage.getItem(STORE_LANG);
-    if (v === 'en' || v === 'de') return v;
-  } catch { /* storage may be off */ }
-  return browserLang(navigator.languages ?? [navigator.language]);
-}
 
 /** The kinds the start design or the last link dropped. The notice shows until the next save replaces the stored design. */
 let gone: string[] = [];
@@ -45,7 +37,8 @@ function startState(): State {
   return defaultState();
 }
 
-let lang: Lang = storedLang();
+const langStore = browserStore();
+let lang: Lang = startLang(langStore, undefined, 'inlay');
 let state: State = startState();
 let selected: number | null = null;
 /** The text of the last export that failed; the Checks panel shows it until the design changes. */
@@ -99,8 +92,7 @@ function save(): void {
 // --- texts ----------------------------------------------------------------
 
 function texts(): void {
-  document.documentElement.lang = lang;
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+  showLang(lang);
   document.title = t(lang, 'title');
   const set = (id: string, key: Key, vars: Record<string, string | number> = {}): void => { $(id).textContent = t(lang, key, vars); };
   set('title', 'title'); set('sub', 'sub'); set('h-box', 'boxHead'); set('l-w', 'width'); set('l-l', 'length'); set('l-h', 'height');
@@ -819,14 +811,12 @@ function wireSetup(): void {
   };
   $('export-step').addEventListener('click', () => exportFile('STEP'));
   $('export-stl').addEventListener('click', () => exportFile('STL'));
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.lang button')) {
-    b.addEventListener('click', () => {
-      lang = b.dataset.lang === 'de' ? 'de' : 'en';
-      try { localStorage.setItem(STORE_LANG, lang); } catch { /* storage may be off */ }
-      texts();
-      refresh();
-    });
-  }
+  bindLang((picked) => {
+    lang = picked;
+    writeLang(langStore, lang);
+    texts();
+    refresh();
+  });
   window.addEventListener('hashchange', () => {
     const next = decodeDesign(location.hash);
     if (next === null || (encode(next.state) === encode(state) && next.dropped.length === 0)) return;

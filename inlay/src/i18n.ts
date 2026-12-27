@@ -1,7 +1,9 @@
 // Strings of the page in English and German.  The start language follows the
 // browser; the buttons EN and DE switch it.
 
-export type Lang = 'en' | 'de';
+import { type Lang, fill, pick } from '../../web/shared/lang.ts';
+
+export { type Lang, browserLang } from '../../web/shared/lang.ts';
 
 const S = {
   title: ['rcbench inlay creator', 'rcbench-Inlay-Creator'],
@@ -129,9 +131,5 @@ export const strings = (key: Key): readonly [string, string] => S[key];
 
 /** A string with its {placeholders} filled. */
 export function t(lang: Lang, key: Key, vars: Record<string, string | number> = {}): string {
-  const s = S[key][lang === 'de' ? 1 : 0];
-  return s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`));
+  return fill(pick(S[key], lang), vars);
 }
-
-/** The page's start language: German for a German browser, else English. */
-export const browserLang = (langs: readonly string[]): Lang => (langs[0]?.toLowerCase().startsWith('de') ? 'de' : 'en');

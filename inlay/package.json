@@ -12,7 +12,7 @@
     "single": "vite build && node tools/single.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"test/**/*.test.ts\"",
+    "test": "node --test \"test/**/*.test.ts\" \"../web/shared/test/*.test.ts\"",
     "size": "node tools/size.ts",
     "e2e": "playwright test"
   },

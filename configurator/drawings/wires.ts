@@ -6,7 +6,7 @@ import type { Anchors, DrawingRecord } from './generate.ts';
 
 /**
  * Backgrounds a wire is seen on. The first 4 are the page tokens `--surface` and
- * `--bg` of `src/style.css` in the light and the dark theme. The fifth is the card
+ * `--bg` of `web/shared/tokens.css` in the light and the dark theme. The fifth is the card
  * of the part drawings.
  */
 export const BACKGROUNDS: Readonly<Record<string, string>> = {

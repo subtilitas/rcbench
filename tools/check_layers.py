@@ -54,7 +54,7 @@ END = "<!-- layers:end -->"
 #: The folders whose sources belong to a module of the list.
 ROOTS = ("shared/", "protocols/", "firmware/", "third_party/",
          "testbench/touch-injector/", "configurator/", "inlay/", "flasher/",
-         "viewer/")
+         "viewer/", "web/shared/")
 #: The name that stands for the tests in the list.
 TESTS = "tests"
 C_SOURCES = (".c", ".cc", ".cpp", ".S", ".h", ".hpp", ".def", ".inc", ".pio")

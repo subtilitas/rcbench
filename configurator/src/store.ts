@@ -1,16 +1,19 @@
-// The state the browser keeps between visits, in localStorage under one key.
-// Format: {"v":1,"lang":"de","setup":"v=1&f=<ids>&p=<ids>&o=<ids>"}
+// The selection the browser keeps between visits, in localStorage under one key.
+// Format: {"v":1,"setup":"v=1&f=<ids>&p=<ids>&o=<ids>"}
 //
 // `setup` is a selection in the format of the URL hash without the language
-// key, so it holds ids alone and the limits of a link apply to it. `lang` is
-// the language the visitor chose, or null. Either is null when it was never
-// stored or does not pass the check.
+// key, so it holds ids alone and the limits of a link apply to it. It is null
+// when it was never stored or does not pass the check. The language the
+// visitor chose is not kept here: all web apps keep it under one key
+// (web/shared/lang.ts), and that module reads this key's `lang` member of an
+// earlier version.
 //
 // Reading and writing never throw. A browser that blocks storage, a full
 // store, a value of another shape or of another version reads as the empty
 // state.
 
-import type { Lang, Options } from '../contract.ts';
+import type { Options } from '../contract.ts';
+import type { Store } from '../../web/shared/lang.ts';
 import { MAX_HASH, parseHash } from './hash.ts';
 
 export const STORE_KEY = 'rcbench.configurator';
@@ -19,25 +22,14 @@ export const STORE_VERSION = 1;
 export const MAX_STORED = 4096;
 
 export type Stored = {
-  /** The language the visitor chose, or null. */
-  lang: Lang | null;
   /** The selection the visitor made, as a hash without '#' and without the language key, or null. */
   setup: string | null;
 };
 
-/** The part of `Storage` the page uses. */
-export type Store = Pick<Storage, 'getItem' | 'setItem'>;
+export type { Store } from '../../web/shared/lang.ts';
+export { browserStore } from '../../web/shared/lang.ts';
 
-const empty = (): Stored => ({ lang: null, setup: null });
-
-/** The localStorage of the browser, or null where the browser has none or blocks it. */
-export function browserStore(): Store | null {
-  try {
-    return typeof localStorage === 'object' && localStorage !== null ? localStorage : null;
-  } catch {
-    return null;
-  }
-}
+const empty = (): Stored => ({ setup: null });
 
 /** The stored state. The fields that do not pass the check are null. */
 export function readStore(store: Store | null, defaults: Options): Stored {
@@ -51,9 +43,8 @@ export function readStore(store: Store | null, defaults: Options): Stored {
     return out;
   }
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return out;
-  const { v, lang, setup } = data as Record<string, unknown>;
+  const { v, setup } = data as Record<string, unknown>;
   if (v !== STORE_VERSION) return out;
-  if (lang === 'en' || lang === 'de') out.lang = lang;
   if (typeof setup === 'string' && setup !== '' && setup.length <= MAX_HASH && !parseHash(setup, defaults).badVersion) out.setup = setup;
   return out;
 }
@@ -62,7 +53,7 @@ export function readStore(store: Store | null, defaults: Options): Stored {
 export function writeStore(store: Store | null, stored: Stored): boolean {
   if (!store) return false;
   try {
-    store.setItem(STORE_KEY, JSON.stringify({ v: STORE_VERSION, lang: stored.lang, setup: stored.setup }));
+    store.setItem(STORE_KEY, JSON.stringify({ v: STORE_VERSION, setup: stored.setup }));
     return true;
   } catch {
     return false;
