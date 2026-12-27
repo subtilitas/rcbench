@@ -71,7 +71,8 @@ TEST_CASE(a_card_is_cut_at_two_corners)
 {
     fresh(UI_THEME_DARK);
     ui_card(&cv, R, UI_PANEL);
-    /* The triangle left of and over the cut: 10 + 9 + ... + 1 px. */
+    /* The triangle left of and over the cut: 10 pixels in its first row, 9 in
+     * the next, down to 1. */
     CHECK_EQ(bare(0), 55);
     CHECK_EQ(bare(1), 0);
     CHECK_EQ(bare(2), 55);

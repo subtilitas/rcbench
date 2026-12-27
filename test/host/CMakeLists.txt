@@ -1098,6 +1098,7 @@ foreach(suite
     settings_screen
     settings_sensors
     settings_stall
+    shapes
     shot
     shot_file
     shot_popup
@@ -1209,7 +1210,6 @@ foreach(suite
     wa_walk
     wa_zip
     wall_clock
-    shapes
     widgets
     wifi_kept
     wifi_layout
