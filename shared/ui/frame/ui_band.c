@@ -254,8 +254,8 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
  * meet without overlapping.  A label starts CHIP_INSET (22) px into its
  * chip, right of LINK's dot, and ends CHIP_PAD_R (4) px short of its right
  * edge, LINK's 16px and the supply's 8px.  The widest row, a clock of 10
- * hours or more, ARMED MOTOR, FEHLER 7F, BENCH and LINK in German, is 530px
- * and starts at x 272, right of MOTOR & ESC's home tag, the widest (test_nav_bubble
+ * hours or more, ARMED MOTOR, FEHLER 7F, BENCH and LINK in German, is 528px
+ * and starts at x 270, right of MOTOR & ESC's home tag, the widest (test_nav_bubble
  * measures every screen's), which ends at x 268.  The supply chip makes the
  * row longer than that; chips_layout() has what gives way to it.
  */

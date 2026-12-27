@@ -923,15 +923,16 @@ Every other screen has the home tag alone, which moves up one level.
 
 A control takes its press on 48px or more each way (`UI_TAP_MIN`, 7.2mm).
 Tabs of 40px and less take it on 48px over the free space round them:
-SERVO NODE's, LOGS' and FILES', and PLOT and TABLE on SUPPLY. These are lower:
+SERVO NODE's, LOGS' and FILES', and PLOT and TABLE on SUPPLY. These have less:
 
-| Control | Height | Why |
+| Control | Its smaller side | Why |
 | --- | --- | --- |
 | the READY rows of SERVO | 30px | up to 10 rows; a miss opens a neighbour's list and drives nothing |
-| the rows of SERVO NODE's CHANNELS, PASS, TEST and BUS | 35, 29, 32 and 29px | 9 channels at once; on PASS a row opens the source list from its left end to x 262, the left edge of that list, so a second tap picks nothing in it; on CHANNELS the source tag does and the rest of the row opens the channel |
+| the rows of SERVO NODE's CHANNELS, PASS, TEST and BUS | 35, 29, 30 and 27px | 9 channels at once; on PASS a row opens the source list from its left end to x 262, the left edge of that list, so a second tap picks nothing in it; on CHANNELS the source tag does and the rest of the row opens the channel |
 | GRAPH and TABLE of a run with 4 chips, on the graph and on the table | 28px | the fourth chip stands under them on the graph; with fewer chips they take 48px |
-| the band's chips and "?" | 44px | the band is 56px tall |
-| the rows of LOGS and FILES, the chips of a graph | 44px | 5 files and 4 chips at once |
+| the band's "?" | 44px wide | it takes the band's whole 60px of height, between STOP and the run clock |
+| the chips of a graph | 44px | 4 chips over the plot |
+| LIVE and PROGRAM on MOTOR & ESC | 46px | the row over the cards |
 | SERVO's speed row, PLOT, TABLE and BALANCE and RENAME LOG on MOTOR & ESC | 40px | the card's height |
 | the profile's line on SERVO's output card | 32px | one line of the card |
 
