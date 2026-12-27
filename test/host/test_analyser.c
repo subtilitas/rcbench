@@ -941,7 +941,7 @@ TEST_CASE(a_bus_with_no_scale_has_a_shorter_list)
  * the receiver's own. */
 TEST_CASE(a_lane_shows_the_pulse_in_the_scale_and_the_count_under_it)
 {
-    const gfx_color_t faint = ui_theme_color(UI_C_TEXT_FAINT);
+    const gfx_color_t dim = ui_theme_color(UI_C_TEXT_DIM);
     gfx_color_t *ref = malloc((size_t)W * H * sizeof(gfx_color_t));
 
     REQUIRE_ALLOC(ref);
@@ -950,8 +950,8 @@ TEST_CASE(a_lane_shows_the_pulse_in_the_scale_and_the_count_under_it)
     push_at(10, 205, -1, 0, false, false);
     scr->render(&cv, 0);
     memcpy(ref, fb, (size_t)W * H * sizeof(gfx_color_t));
-    /* The count in the 6 x 12 face under the pulse: faint ink there. */
-    CHECK(lane0_value_ink(faint, 93, 106) > 10);
+    /* The count in the 8 x 16 face under the pulse: dim ink there. */
+    CHECK(lane0_value_ink(dim, 92, 108) > 10);
     settings_set(SET_SBUS_IN_SCALE, 1.0f);
     push_at(30, 205, -1, 0, false, false);
     scr->render(&cv, 0);
