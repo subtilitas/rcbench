@@ -103,6 +103,13 @@ static srp_t feed_reads(bool *own)
     return rail_reads();
 }
 
+bool svs_run_powered(uint32_t end_ms)
+{
+    bool own;
+    return feed_reads(&own) == SRP_ON
+           && !(own && test_now() - end_ms < SRP_GOING_MS);
+}
+
 const char *svs_run_power(uint32_t end_ms, ui_color_id_t *col)
 {
     bool own;

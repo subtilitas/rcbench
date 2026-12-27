@@ -31,7 +31,7 @@ void shot_facts_read(const shot_bench_t *b, shot_facts_t *out)
     out->stop_served = !b->stop_request;
     out->supply_off = !b->supply_on && !b->supply_sample && !b->supply_coming;
     out->prog5v_off = !b->prog5v_on && !b->prog5v_coming;
-    out->node_off = b->node == UI_NODE_NONE && !b->node_busy;
+    out->node_off = !b->node_live && !b->node_busy;
     out->port_free = !b->hitec_holds && !supply_screen_port_held()
                      && prog_reg_ports_free();
     out->no_session = esc_stick_panel_stage() == 0 && prog_reg_idle();

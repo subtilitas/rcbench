@@ -105,6 +105,7 @@ TEST_CASE(each_reading_of_the_panel_reaches_its_fact)
         { offsetof(shot_bench_t, supply_coming), SHOT_WAIT_SUPPLY },
         { offsetof(shot_bench_t, prog5v_on), SHOT_WAIT_PROG5V },
         { offsetof(shot_bench_t, prog5v_coming), SHOT_WAIT_PROG5V },
+        { offsetof(shot_bench_t, node_live), SHOT_WAIT_NODE },
         { offsetof(shot_bench_t, node_busy), SHOT_WAIT_NODE },
         { offsetof(shot_bench_t, hitec_holds), SHOT_WAIT_PORT },
         { offsetof(shot_bench_t, card_job_out), SHOT_WAIT_PROGRAM_IO },
@@ -125,13 +126,9 @@ TEST_CASE(each_reading_of_the_panel_reaches_its_fact)
     CHECK_EQ(shot_gate(&f), SHOT_WAIT_FAULT);
     /* The servo node ARMED, asked, lost, its rail or a port on, with this
      * bench SAFE. */
-    for (uint8_t n = UI_NODE_CONFIRM; n <= UI_NODE_PORT; ++n) {
-        b = bench_with(sizeof(shot_bench_t));
-        b.node = n;
-        shot_facts_read(&b, &f);
-        CHECK_EQ(shot_gate(&f), SHOT_WAIT_NODE);
-        CHECK(!screen_dim_idle(&f));
-    }
+    b = bench_with(offsetof(shot_bench_t, node_live));
+    shot_facts_read(&b, &f);
+    CHECK(!screen_dim_idle(&f));
     /* No link, and the simulated bench that stands in for it. */
     b = bench_with(sizeof(shot_bench_t));
     b.link_up = false;

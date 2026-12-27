@@ -400,11 +400,7 @@ static const char *idle_why(void)
  */
 static int line_in(int i)
 {
-    ui_color_id_t id = UI_C_TEXT;
-    if (i == RA_LINE_POWER) {
-        (void)svs_run_power(s.ra.run.end_ms, &id);
-    }
-    return id == UI_C_DANGER ? UI_BOLT_W : 0;
+    return i == RA_LINE_POWER && svs_run_powered(s.ra.run.end_ms) ? UI_BOLT_W : 0;
 }
 
 const char *rauto_line(int i, char *buf, size_t n)

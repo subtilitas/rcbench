@@ -417,7 +417,9 @@ void bench_pair_step(bench_pair_t *p, const pair_local_t *local,
                      pair_act_t *act);
 
 /**
- * @brief What the band's arm chip adds, from the two reported states.
+ * @brief What the band's arm chip adds, from the two reported states.  A word
+ *        for the band alone: one word hides another, so a screen takes its
+ *        state from bench_pair_waits() or bench_pair_quiet().
  * @param p     The pair; NULL is PAIR_CHIP_NONE.
  * @param local The local bench.
  * @param node  The node.
@@ -425,6 +427,38 @@ void bench_pair_step(bench_pair_t *p, const pair_local_t *local,
  */
 pair_chip_t bench_pair_chip(const bench_pair_t *p, const pair_local_t *local,
                             const pair_node_t *node);
+
+/** @brief The node's card and its ARM, as a screen that waits on them reads
+ *         them. */
+typedef enum {
+    PAIR_WAITS_NONE = 0, /**< no card waits, the node does not drive */
+    PAIR_WAITS_CARD,     /**< a card of the node waits */
+    PAIR_WAITS_ARMED,    /**< the node drives */
+} pair_waits_t;
+
+/**
+ * @brief Whether a card of the node waits, or the node drives: the state
+ *        itself, whatever word the band shows (bench_pair_chip() names power
+ *        that is on before a card).
+ * @param p     The pair; NULL is PAIR_WAITS_NONE.
+ * @param local The local bench.
+ * @param node  The node.
+ * @return It; PAIR_WAITS_NONE under the STOP of a node's error.
+ */
+pair_waits_t bench_pair_waits(const bench_pair_t *p,
+                              const pair_local_t *local,
+                              const pair_node_t *node);
+
+/**
+ * @brief Whether nothing of the node is on, waits or failed: no output, no
+ *        rail, no port, no card and no STOP of its error.
+ * @param p     The pair; NULL is quiet.
+ * @param local The local bench.
+ * @param node  The node.
+ * @return true then.
+ */
+bool bench_pair_quiet(const bench_pair_t *p, const pair_local_t *local,
+                      const pair_node_t *node);
 
 /**
  * @brief Add the node's actions of @p next to @p into, for a caller that

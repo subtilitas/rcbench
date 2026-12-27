@@ -51,6 +51,8 @@ history is in git.
 - STOP is no longer called an emergency stop in the documents and the help: it is a key on the glass and needs the panel
   and its program. The page is titled [STOP: stop and reset](docs/Stop.md). The red button on the case works without them.
 - The keys of SERVO NODE > TEST keep their words 12px or more off their ends. The German word of the start filled its key.
+- ESC STICK on a servo node's port waits the 10s of the node's card with the node's rail on too. It ended after 3s with
+  the bench not armed, because it read the wait from the band's word, which says NODE RAIL ON then.
 - In the light theme every neutral key has a thin edge. Its fill is close to the card's.
 - `-` and `+` look the same everywhere: neutral keys.
 - A choice of a few is a trough with the chosen part raised and its word in cyan, as the tabs: methods and rotor on

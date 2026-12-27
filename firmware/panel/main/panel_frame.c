@@ -333,11 +333,11 @@ void panel_frame_loop(void)
             (armed_roles_now & OUT_ROLE_BIT(OUT_ROLE_SURFACE)) != 0u;
         /* The node's ARM card for a run on its outputs: ESC STICK waits
          * on the pair's own deadline while it waits. */
-        const uint8_t chip = panel_pair_chip();
-        esc_stick_panel_node_card(
-            chip == PAIR_CHIP_CONFIRM ? (uint8_t)ESC_STICK_NODE_CARD
-            : chip == PAIR_CHIP_NODE  ? (uint8_t)ESC_STICK_NODE_ARMED
-                                      : (uint8_t)ESC_STICK_NODE_NONE);
+        _Static_assert((int)PAIR_WAITS_NONE == (int)ESC_STICK_NODE_NONE
+                       && (int)PAIR_WAITS_CARD == (int)ESC_STICK_NODE_CARD
+                       && (int)PAIR_WAITS_ARMED == (int)ESC_STICK_NODE_ARMED,
+                       "the pair's waits are the stick run's");
+        esc_stick_panel_node_card(panel_pair_waits());
         esc_stick_panel_bench(now_ms(), motor_armed_now, stops_now,
                                 pressed_now, link_now);
         /* The phase tap's readout for the run's page, copied under the

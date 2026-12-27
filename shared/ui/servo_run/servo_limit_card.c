@@ -373,7 +373,7 @@ static void result_lines(lc_lines_t *L, bool chosen)
     if (v != SERVO_LIMRUN_FAIL && v != SERVO_LIMRUN_ABORTED) {
         ui_color_id_t col = UI_C_TEXT;
         const char *p = svs_run_power(r->end_ms, &col);
-        L->on = (col == UI_C_DANGER && L->n < LC_LINES) ? L->n : -1;
+        L->on = (svs_run_powered(r->end_ms) && L->n < LC_LINES) ? L->n : -1;
         add(L, col, p);
     }
     if (r->unread && r->why != SERVO_LIMRUN_WHY_NOT_SEEN) {

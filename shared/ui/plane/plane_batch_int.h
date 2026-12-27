@@ -74,6 +74,7 @@ typedef struct {
     bool        warn;      /**< to be looked at: amber                  */
     bool        live;      /**< its output is on: the value says so     */
     bool        waits;     /**< with bad: it ends by itself, named last */
+    bool        level;     /**< the surface is too steep: LAY LEVEL     */
     bool        keep;      /**< it stays when the card is short of room */
 } pb_check_t;
 
