@@ -13,9 +13,10 @@ and dark where the browser asks for a dark scheme.  This tool writes
 
 The Wi-Fi page of the panel holds its own copy of the colours
 (shared/webaccess/wa_page.c), which test_wa_hl compares with the table; this
-tool writes its icon.
+tool writes its icon and reads its colours.
 
-It checks what it writes: every pair of PAIRS has the contrast named there
+Every pair of PAIRS, and of PANEL_PAIRS on the Wi-Fi page, has the contrast
+named there
 (Web Content Accessibility Guidelines 2.x), measured as
 tools/check_palette.py measures the panel's.
 
@@ -71,6 +72,16 @@ PAIRS = (
     (("ink", "note"), ("note-bg",), 4.5, 4.5),
     (("ink", "warn"), ("warn-bg",), 4.5, 4.5),
     (("border", "accent"), ("bg", "surface"), 3.0, 3.0),
+)
+
+#: The same for the tokens ``--pg-`` of the Wi-Fi page.  A key that is held
+#: (app.css, .btn.hold) has its word in fg on key and in ink on hold.
+PANEL_PAIRS = (
+    (("fg", "dim"), ("bg", "key"), 7.0, 4.5),
+    (("faint",), ("bg",), 7.0, 4.5),
+    (("hi", "warn"), ("bg",), 4.5, 4.5),
+    (("on",), ("hi",), 4.5, 4.5),
+    (("ink",), ("hold",), 4.5, 4.5),
 )
 
 #: The marks round the block in a file that holds more than the tokens.
@@ -219,6 +230,28 @@ def outputs() -> dict[str, str]:
     return out
 
 
+def panel_colours(theme: str) -> dict[str, Rgb]:
+    """The tokens of the panel's Wi-Fi page as its source has them.
+
+    Args:
+        theme: ``light`` or ``dark``.
+
+    Returns:
+        Per token, without ``--pg-``, its red, green and blue.
+
+    Raises:
+        SystemExit: The page has not one block of tokens a theme.
+    """
+    text = (REPO / PANEL).read_text(encoding="utf-8")
+    blocks = re.findall(r":root\{([^}]*--pg-bg[^}]*)\}", text)
+    if len(blocks) != 2:
+        raise SystemExit(f"{PANEL}: {len(blocks)} blocks of tokens, "
+                         "2 expected")
+    return {n: tuple(bytes.fromhex(v)) for n, v in re.findall(
+        r"--pg-(\w+):#([0-9a-f]{6})(?![0-9a-f])",
+        blocks[("light", "dark").index(theme)])}
+
+
 def faults() -> list[str]:
     """The pairs under their contrast.
 
@@ -227,14 +260,15 @@ def faults() -> list[str]:
     """
     bad = []
     for theme, at in (("light", 2), ("dark", 3)):
-        c = colours(theme)
-        for pair in PAIRS:
-            for ink in pair[0]:
-                for ground in pair[1]:
-                    got = contrast(c[ink], c[ground])
-                    if got < pair[at]:
-                        bad.append(f"{theme}: --{ink} on --{ground} "
-                                   f"{got:.2f}, under {pair[at]}")
+        for c, pairs, pre in ((colours(theme), PAIRS, "--"),
+                              (panel_colours(theme), PANEL_PAIRS, "--pg-")):
+            for pair in pairs:
+                for ink in pair[0]:
+                    for ground in pair[1]:
+                        got = contrast(c[ink], c[ground])
+                        if got < pair[at]:
+                            bad.append(f"{theme}: {pre}{ink} on {pre}{ground} "
+                                       f"{got:.2f}, under {pair[at]}")
     return bad
 
 

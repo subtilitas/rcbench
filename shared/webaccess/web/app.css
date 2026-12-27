@@ -85,8 +85,14 @@ tab-size:8;overflow:auto;background:transparent;color:transparent;
 .fm .ed textarea::selection{background:var(--pg-sel)}
 .fm .viewer .box{z-index:4}
 .fm .vn.hint{display:block;margin:6px 0 0;min-height:1.5em}
+/* The fill of a hold grows from the left.  The word is two layers under it: in
+ * the page's text, and over that in the fill's ink, as wide as the fill. */
 .fm .btn.hold{touch-action:none;user-select:none;-webkit-user-select:none;
-background-image:linear-gradient(var(--pg-warn),var(--pg-warn));
-background-repeat:no-repeat;background-size:0 100%}
+background-image:linear-gradient(var(--pg-ink),var(--pg-ink)),
+linear-gradient(var(--pg-fg),var(--pg-fg)),
+linear-gradient(var(--pg-hold),var(--pg-hold));
+background-repeat:no-repeat;background-size:0 100%,100% 100%,0 100%;
+-webkit-background-clip:text,text,border-box;
+background-clip:text,text,border-box;-webkit-text-fill-color:transparent}
 .fm .btn.hold.holding{background-size:100% 100%;
 transition:background-size 2s linear}

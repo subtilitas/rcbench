@@ -84,20 +84,23 @@ static void head(wa_out_t *o, const wa_page_info_t *pi, bool app)
     /* The page's colour tokens, the panel's theme colours (ui_theme.c):
      * page PANEL, text TEXT, dim TEXT_DIM, faint TEXT_FAINT, line EDGE,
      * highlight and link ACCENT, a word on it TEXT_ON_FILL, a key
-     * PANEL_HI, warn WARN; the selection is ACCENT at 20% and the shade behind a box black at 53%.  The light theme's, and
-     * the dark theme's when the browser asks for a dark scheme.  Every
+     * PANEL_HI, warn WARN; the selection is ACCENT at 20% and the shade
+     * behind a box black at 53%; hold, the fill of a held key, WARN_FILL,
+     * and ink, the word on it, the darkest text of the theme: TEXT, in the
+     * dark one TEXT_ON_FILL.  The light theme's, and the dark theme's when the browser asks for a dark scheme.  Every
      * colour of the page is one of them (app.css); test_wa_hl holds them
-     * to ui_theme. */
+     * to ui_theme and tools/gen_web_tokens.py their contrast. */
     wa_out_str(o, "</title><style>"
                   ":root{color-scheme:light dark;--pg-bg:#ffffff;"
                   "--pg-fg:#081018;--pg-dim:#203444;--pg-faint:#31495f;"
                   "--pg-ln:#73879c;--pg-hi:#006984;--pg-on:#ffffff;"
-                  "--pg-key:#dee7f7;--pg-warn:#8c4d00;--pg-sel:#00698433;--pg-shade:#0008}"
+                  "--pg-key:#dee7f7;--pg-warn:#8c4d00;--pg-sel:#00698433;--pg-shade:#0008;"
+                  "--pg-hold:#ffa600;--pg-ink:#081018}"
                   "@media (prefers-color-scheme:dark){:root{"
                   "--pg-bg:#0e1621;--pg-fg:#e8f8ff;--pg-dim:#84acca;"
                   "--pg-faint:#7396b5;--pg-ln:#3a749c;--pg-hi:#00f0ff;"
                   "--pg-on:#04080e;--pg-key:#1a283a;--pg-warn:#ffa600;"
-                  "--pg-sel:#00f0ff33}}"
+                  "--pg-sel:#00f0ff33;--pg-hold:#ffa600;--pg-ink:#04080e}}"
                   "body{font-family:sans-serif;margin:16px;max-width:72em;"
                   "background:var(--pg-bg);color:var(--pg-fg)}"
                   "table{border-collapse:collapse;width:100%}"

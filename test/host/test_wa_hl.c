@@ -206,7 +206,7 @@ static const struct {
     { "dim", UI_C_TEXT_DIM },   { "faint", UI_C_TEXT_FAINT },
     { "ln", UI_C_EDGE },        { "hi", UI_C_ACCENT },
     { "on", UI_C_TEXT_ON_FILL }, { "key", UI_C_PANEL_HI },
-    { "warn", UI_C_WARN },
+    { "warn", UI_C_WARN },      { "hold", UI_C_WARN_FILL },
 };
 
 /* The block of the page's tokens that starts at @p from, up to its "}". */
@@ -235,6 +235,11 @@ static void check_tokens(const char *block, ui_theme_id_t theme)
             T_FAIL("theme %d: no \"%s\"", (int)theme, want);
         }
     }
+    snprintf(want, sizeof(want), "--pg-ink:#%06lx",
+             (unsigned long)ui_theme_rgb24(theme, theme == UI_THEME_DARK
+                                                      ? UI_C_TEXT_ON_FILL
+                                                      : UI_C_TEXT));
+    CHECK(strstr(block, want) != NULL);
     snprintf(want, sizeof(want), "--pg-sel:#%06lx33",
              (unsigned long)ui_theme_rgb24(theme, UI_C_ACCENT));
     CHECK(strstr(block, want) != NULL);

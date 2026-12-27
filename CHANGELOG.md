@@ -47,6 +47,8 @@ history is in git.
   is the green, amber or red of a state.
 - SAFE, BENCH, the clock and every other word of the band stand in the middle of their chips, LINK with its dot.
 - The Dials show ARMED on the red of the panel's band and SAFE in its dark well.
+- The word of OVERWRITE on the Wi-Fi page reads at every stage of its 2s hold: dark on the amber fill, the page's text
+  beside it.
 - The web pages have the panel's colors in both themes: the configurator, the web flasher, the log viewer, the inlay
   creator, the help, the models from users, the privacy page and the panel's Wi-Fi page. Their name stands on the cyan
   tag, and the browser tab shows the sign `rc`. A page sends what it sent before.

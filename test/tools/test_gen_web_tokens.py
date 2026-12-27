@@ -41,6 +41,16 @@ def test_a_pair_under_its_contrast_is_named(monkeypatch):
     assert any("--muted on --surface 1.00" in line for line in gen.faults())
 
 
+def test_a_held_keys_word_is_measured_on_its_fill(monkeypatch):
+    """The amber of the light theme's words as the fill of a hold."""
+    page = gen.panel_colours
+    monkeypatch.setattr(gen, "panel_colours", lambda theme: {
+        **page(theme), "hold": page("light")["warn"]})
+    found = "\n".join(gen.faults())
+    assert "light: --pg-ink on --pg-hold 2." in found
+    assert "dark: --pg-ink on --pg-hold" in found
+
+
 def test_the_icon_is_a_picture_inside_the_page():
     """The link holds the drawing and one pair of quotes an attribute."""
     link = gen.icon()

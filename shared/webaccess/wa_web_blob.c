@@ -12,7 +12,7 @@
 
 #include <stddef.h>
 
-/** @brief app.css, 4319 bytes. */
+/** @brief app.css, 4546 bytes. */
 const char *const wa_web_css[] = {
     "[hidden]{display:none!important}\n"
     ".fm button,.fm .btn{font:inherit;padding:8px 12px;min-height:40px;\n"
@@ -95,8 +95,12 @@ const char *const wa_web_css[] = {
     ".fm .viewer .box{z-index:4}\n"
     ".fm .vn.hint{display:block;margin:6px 0 0;min-height:1.5em}\n"
     ".fm .btn.hold{touch-action:none;user-select:none;-webkit-user-select:none;\n"
-    "background-image:linear-gradient(var(--pg-warn),var(--pg-warn));\n"
-    "background-repeat:no-repeat;background-size:0 100%}\n"
+    "background-image:linear-gradient(var(--pg-ink),var(--pg-ink)),\n"
+    "linear-gradient(var(--pg-fg),var(--pg-fg)),\n"
+    "linear-gradient(var(--pg-hold),var(--pg-hold));\n"
+    "background-repeat:no-repeat;background-size:0 100%,100% 100%,0 100%;\n"
+    "-webkit-background-clip:text,text,border-box;\n"
+    "background-clip:text,text,border-box;-webkit-text-fill-color:transparent}\n"
     ".fm .btn.hold.holding{background-size:100% 100%;\n"
     "transition:background-size 2s linear}\n",
     NULL,
