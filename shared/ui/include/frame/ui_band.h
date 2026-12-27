@@ -20,11 +20,21 @@ extern "C" {
 #endif
 
 /**
- * @brief Where STOP is, in panel coordinates.  The router hit-tests it.
+ * @brief Where STOP is drawn, in panel coordinates.  What takes its press
+ *        is ui_band_stop_area().
  *
  * @return the rectangle
  */
 gfx_rect_t ui_band_stop_rect(void);
+
+/**
+ * @brief What takes a press on STOP, in panel coordinates: the button and
+ *        the glass above it and right of it, x 850 to 1023 and y 0 to 53.
+ *        A finger on the edge of the glass there presses STOP.
+ *
+ * @return the rectangle
+ */
+gfx_rect_t ui_band_stop_area(void);
 
 /**
  * @brief What STOP looks like beyond the bench's status.

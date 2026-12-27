@@ -1,5 +1,5 @@
 /**
- * @file rpbb_mod.c
+ * @file
  * @brief Modulator of one rpbb converter: mode selection with hysteresis,
  *        duty mapping, bootstrap refresh and sigma-delta dither.
  *

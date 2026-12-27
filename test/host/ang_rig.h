@@ -1,9 +1,12 @@
-/*
- * A rig for the angle node's controller (ang_node.h) over a scripted host
- * stack and node: the link comes up with INFO of the angle role on the
- * 1.85 board, every CONTROL write is taken, and frames and STATUS packets
- * are fed as the node sends them.  Header-only, for the tests of ANGLE
- * SOURCE NODE.
+/**
+ * @file
+ * @brief A rig for the angle node's controller (ang_node.h) over a scripted
+ *         host stack and node: the link comes up with INFO of the angle role on
+ *         the 1.85 board, every CONTROL write is taken, and frames and STATUS
+ *         packets are fed as the node sends them.
+ *
+ * Header-only, for the tests of ANGLE SOURCE NODE.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

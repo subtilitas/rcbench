@@ -1,5 +1,5 @@
 /**
- * @file openyge_map.c
+ * @file
  * @brief The field table of docs/OpenYGE.md section 5.3: one entry per
  *        index, its access and its writable values; the ESC type names.
  *

@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_hitec.c
+ * @file
  * @brief A batch of LIMIT RUN, SEARCH+PROG, over a classic Hitec servo, on
  *        the Hitec bench (hitec_limit_panel_rig.h) by the PLANE screen's own
  *        controls.

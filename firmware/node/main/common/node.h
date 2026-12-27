@@ -1,5 +1,5 @@
 /**
- * @file node.h
+ * @file
  * @brief The node firmware's parts and how they meet: the role (power or
  *        balance, chosen at build time), Bluetooth LE (Low Energy), the
  *        battery, sleep and the console.
@@ -142,7 +142,7 @@ typedef struct {
      */
     void (*line)(char *buf, size_t n);
     /** @brief Whether something holds the node awake: a pack on the XT60.
-     *  @return true when it does. */
+     *  @return true when something holds the node awake. */
     bool (*busy)(void);
     /** @brief Put the sensor in its lowest-current state before sleep. */
     void (*sleep)(void);

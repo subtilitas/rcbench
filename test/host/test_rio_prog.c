@@ -1,11 +1,15 @@
-/*
- * The KST programmer on a servo node port (shared/ui/node_link/rio_prog.c) end to
- * end: the node half over the remote IOmcu context and its tunnel model
- * (rio_prog_rig.h), the node IOmcu's KST page (shared/outputs/kst_port.c)
- * and the simulated servo of kst_sim.h.  Which node programming port
- * serves S<k>, when a session starts, an ENTER, a READ ALL and a WRITE
- * through the tunnel, the tunnel held while a session holds the port, and
- * how a stop, a tunnel failure and the link's loss end it.
+/**
+ * @file
+ * @brief The KST programmer on a servo node port
+ *         (shared/ui/node_link/rio_prog.c) end to end: the node half over the
+ *         remote IOmcu context and its tunnel model (rio_prog_rig.h), the node
+ *         IOmcu's KST page (shared/outputs/kst_port.c) and the simulated servo
+ *         of kst_sim.h.
+ *
+ * Which node programming port serves S<k>, when a session starts, an ENTER, a
+ * READ ALL and a WRITE through the tunnel, the tunnel held while a session
+ * holds the port, and how a stop, a tunnel failure and the link's loss end it.
+ *
  *
  * A WRITE's link traffic is the panel's 6 staged windows, the command and
  * 2 VIEW writes, 4 registers a frame at most (kst_link.h); the servo's
@@ -27,6 +31,9 @@
 #include "fw_c6.h"
 #include "kst_prog.h"
 #include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
 
 #define MV 5000u
 #define MA 1000u

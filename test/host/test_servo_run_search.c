@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_search.c
+ * @file
  * @brief A run that reads the maker from the servo, KST first and HITEC D
  *        next, with the errors of the panel's control task: on a rail of its
  *        own, on a PD mini and on the rbmod carrier's PROG 5V
@@ -22,6 +22,8 @@
 #undef hl_tick
 
 #include "kst_far.h"
+#include "link_pages_hitec.h"
+#include "link_version.h"
 #include "outputs_screen.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"

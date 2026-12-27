@@ -1,6 +1,7 @@
-/*
- * The PROG 5V box (shared/ui/supply/prog5v_box.c): the programming ports' own 5V
- * on the rbmod carrier, GPIO 21.
+/**
+ * @file
+ * @brief The PROG 5V box (shared/ui/supply/prog5v_box.c): the programming
+ *         ports' own 5V on the rbmod carrier, GPIO 21.
  *
  * Under test: no box without the switch; PROG 5V ON asks ON after a hold of
  * 2,000ms and not after 1,999ms, once, and a release after it asks nothing

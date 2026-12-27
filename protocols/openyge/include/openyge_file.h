@@ -1,5 +1,5 @@
 /**
- * @file openyge_file.h
+ * @file
  * @brief The parameter table of an OpenYGE ESC (electronic speed controller)
  *        as a text file: write, read, and hold against the ESC on the wire.
  *

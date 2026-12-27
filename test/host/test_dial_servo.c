@@ -1,7 +1,8 @@
-/*
- * The M5Stack Dial on SERVO LIVE: its turn, its PRESS and its HOLD from the
- * Dial's EVENTs (dial_rig.h) through the controller (dial_ctl.h) and the
- * frame's paths (dial_panel.h) into the bench screen.
+/**
+ * @file
+ * @brief The M5Stack Dial on SERVO LIVE: its turn, its PRESS and its HOLD from
+ *         the Dial's EVENTs (dial_rig.h) through the controller (dial_ctl.h)
+ *         and the frame's paths (dial_panel.h) into the bench screen.
  *
  * Under test: the screen button held 10s, a HOLD among it, on a SAFE bench
  * posts no ARM; turns while SAFE move nothing and are not kept; 5 detents

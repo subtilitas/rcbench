@@ -1,5 +1,5 @@
 /**
- * @file ready_sign_at.h
+ * @file
  * @brief Whether a READY card shows a state's sign at a place: the sign of
  *        ready_sign.h drawn again on the ground found there, compared pixel
  *        by pixel.

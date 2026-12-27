@@ -1,5 +1,5 @@
 /**
- * @file selftest.c
+ * @file
  * @brief The CAN (Controller Area Network) bring-up self-test; selftest.h
  *        says what it answers.
  *

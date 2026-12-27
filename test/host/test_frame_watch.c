@@ -1,8 +1,9 @@
-/*
- * The render loop's watchdog (frame_watch.h): a counter the render loop
- * moves once a pass, read by the control task, which stops an ARMED bench
- * or a live supply output when the counter has stood still for
- * FRAME_WATCH_MS.
+/**
+ * @file
+ * @brief The render loop's watchdog (frame_watch.h): a counter the render loop
+ *         moves once a pass, read by the control task, which stops an ARMED
+ *         bench or a live supply output when the counter has stood still for
+ *         FRAME_WATCH_MS.
  *
  * The edges: 1ms short of the timeout and the timeout itself, the counter
  * and the millisecond clock wrapping, SAFE with the supply off, the supply

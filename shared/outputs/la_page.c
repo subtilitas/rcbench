@@ -11,6 +11,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_crc.h"
 #include "link_msg.h"
 
 _Static_assert(LINK_LC_W_COUNT == LINK_LC_W_STAGED0 + LINK_LC_W_STAGED,
@@ -51,7 +52,7 @@ static uint16_t hi16(uint32_t v)
  * @brief Two registers as a 32-bit value, the low word first.
  *
  * @param r  The low word's register.
- * @return   The value.
+ * @return   The 32 bits as one number.
  */
 static uint32_t join32(const uint16_t *r)
 {

@@ -1,12 +1,12 @@
 /**
- * @file link_pages_rx.h
+ * @file
  * @brief The RX_CTL and RX_DATA pages (0x48, 0x49, since 4.51): a receiver's
  *        signal wire on a programming port, received as bytes, and the bytes
  *        carried to the panel in blocks of 62 bytes.
  *
- * Included by link_pages.h.  docs/LinkRx.md holds the rules; the rules in
- * code are shared/outputs/rx_port.h and protocols/rxuart.  An IOmcu that
- * serves them reports LINK_CAP_RECEIVER.
+ * docs/LinkRx.md holds the rules; the rules in code are
+ * shared/outputs/rx_port.h and protocols/rxuart.  An IOmcu that serves them
+ * reports LINK_CAP_RECEIVER.
  *
  * RX_CTL, read: see the LINK_RC_* registers.  Registers 8 and 9 are one
  * 32-bit count, the low word first; the other counts stop at 65535.

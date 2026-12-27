@@ -1,7 +1,8 @@
-/*
- * Programming on the servo node's common rail
- * (shared/outputs/prog_rail.c over power_page.c and the SUPPLY page), with
- * the port switches (FITTED 0x1FF) and without them (FITTED 0).
+/**
+ * @file
+ * @brief Programming on the servo node's common rail
+ *         (shared/outputs/prog_rail.c over power_page.c and the SUPPLY page),
+ *         with the port switches (FITTED 0x1FF) and without them (FITTED 0).
  *
  * Under test: the session's view of its supply through port k's switch;
  * its OFF acting on RAIL without the switches and on PORT_WANT bit k only
@@ -29,6 +30,8 @@
 #include <string.h>
 
 #include "greatest.h"
+#include "link_pages_power.h"
+#include "link_pages_supply.h"
 
 #include "prog_rail_rig.h"
 

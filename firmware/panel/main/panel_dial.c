@@ -1,5 +1,5 @@
 /**
- * @file panel_dial.c
+ * @file
  * @brief The M5Stack Dial on the panel (panel_dial.h): the client of the
  *        `blec` task that runs dial_ctl.h over Bluetooth LE, and the frame
  *        and control tasks' glue.
@@ -128,7 +128,7 @@ static void post_cfg(void)
 /**
  * @brief One command of SETUP, with its console line.
  * @param cmd The command.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void run_command(const dial_cmd_t *cmd, uint32_t now)
 {
@@ -262,7 +262,7 @@ static uint32_t s_detents;
  *        skipped seq numbers, stale and glitch references, EVENTs refused
  *        and dropped before INFO, panel packets written, and the queue's
  *        drops.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void log_counters(uint32_t now)
 {

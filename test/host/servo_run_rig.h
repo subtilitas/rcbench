@@ -1,5 +1,5 @@
 /**
- * @file servo_run_rig.h
+ * @file
  * @brief A caller of servo_run.h without a SERVO screen, for its suites:
  *        a screen whose frame ticks its own hold and servo_run_tick() and
  *        that draws nothing and takes no touch.  A suite's rig ticks it as

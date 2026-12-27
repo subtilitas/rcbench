@@ -1,11 +1,11 @@
 /**
- * @file link_pages_yge.h
+ * @file
  * @brief The YGE_PROG and YGE_DATA pages (0x44, 0x45, since 4.42):
  *        programming for YGE ESCs (electronic speed controllers) over the
  *        ESC's telemetry wire on a programming port.
  *
- * Included by link_pages.h.  docs/LinkYge.md holds the rules; the rules in
- * code are shared/outputs/yge_port.h.
+ * docs/LinkYge.md holds the rules; the rules in code are
+ * shared/outputs/yge_port.h.
  *
  * SPDX-License-Identifier: MIT
  */

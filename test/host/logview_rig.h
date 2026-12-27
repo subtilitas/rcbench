@@ -1,5 +1,5 @@
 /**
- * @file logview_rig.h
+ * @file
  * @brief The log viewer screen as the logview suites drive it: a card in memory
  * behind the screen's I/O (input/output) vtable, the screen on one canvas,
  * touch helpers, the places of the controls, and the page, folder and

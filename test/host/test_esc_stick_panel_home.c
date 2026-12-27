@@ -1,5 +1,5 @@
 /**
- * @file test_esc_stick_panel_home.c
+ * @file
  * @brief ESC STICK's two-line strings and the home tag: it climbs a page at a
  * time, leaves the stick class one level at a time and ends a run.
  *

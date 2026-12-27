@@ -7,7 +7,7 @@
  */
 #include <stdio.h>
 
-#include "link_pages.h"
+#include "link_pages_yge.h"
 #include "yge_panel_int.h"
 #include "ui_theme.h"
 

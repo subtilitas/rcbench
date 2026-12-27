@@ -1,5 +1,5 @@
 /**
- * @file prog_registry.c
+ * @file
  * @brief The programmers' registry: the rows of SERVO's and MOTOR & ESC's
  *        PROGRAM lists, the list built from them and the view that draws
  *        it.
@@ -17,7 +17,7 @@
 #include "esc_wire_panel.h"
 #include "hitec_panel.h"
 #include "kst_panel.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "port_name.h"
 #include "prog_hold.h"
 #include "prog_node.h"

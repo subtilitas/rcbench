@@ -1,5 +1,5 @@
 /**
- * @file servo_run_supply.c
+ * @file
  * @brief The 5.0V every LIMIT RUN and RUDDER AUTO run programs at, and the
  *        current limit TEST, LIMIT RUN and RUDDER AUTO runs take.
  *

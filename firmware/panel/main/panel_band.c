@@ -1,5 +1,5 @@
 /**
- * @file panel_band.c
+ * @file
  * @brief The supply outputs the status band shows.
  *
  * SPDX-License-Identifier: MIT
@@ -24,7 +24,7 @@ static band_supply_track_t s_track[BAND_SUPPLY_COUNT];
  * @brief Step one output and store it for the frame task.
  * @param id  the output
  * @param in  its facts
- * @param now the clock
+ * @param now the clock, ms
  */
 static void step(band_supply_id_t id, const band_supply_in_t *in,
                  uint32_t now)

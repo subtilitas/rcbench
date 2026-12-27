@@ -1,5 +1,5 @@
 /**
- * @file test_srvn_model.c
+ * @file
  * @brief What SERVO NODE reads from the node's view (srvn_model.h): the
  *        freshness of the figures, the rail's state, the powered and live
  *        channels, the gates and their texts, the node's refusals in words

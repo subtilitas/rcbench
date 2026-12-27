@@ -1,7 +1,8 @@
-/*
- * The INA3221's CH1 windows from the part to the panel: the modelled part,
- * the IOmcu's schedule and pages, and the panel's sense_link, run by
- * sense_chain.h on one clock.
+/**
+ * @file
+ * @brief The INA3221's CH1 windows from the part to the panel: the modelled
+ *         part, the IOmcu's schedule and pages, and the panel's sense_link, run
+ *         by sense_chain.h on one clock.
  *
  * Under test: every window number handed over once and in order with polls
  * 20, 40, 47, 50, 53, 55, 100, 150, 199 and 200ms apart, none lost; with
@@ -26,6 +27,8 @@
 #include "greatest.h"
 
 #include "bench_state.h"
+#include "link_pages_sense.h"
+#include "link_version.h"
 #include "sense_chain.h"
 
 /* What was handed over since tally_clear(). */

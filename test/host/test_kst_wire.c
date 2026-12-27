@@ -1,6 +1,7 @@
-/*
- * KST frames and the reply decoder, fed the captures a servo and a bad line
- * produce.
+/**
+ * @file
+ * @brief KST frames and the reply decoder, fed the captures a servo and a bad
+ *         line produce.
  *
  * The protocol has no parity and no checksum.  What stands between a
  * disturbed reply and a wrong register value is the decoder's set of

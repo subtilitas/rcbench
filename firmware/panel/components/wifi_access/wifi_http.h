@@ -1,5 +1,5 @@
 /**
- * @file wifi_http.h
+ * @file
  * @brief The HTTPS (HTTP over TLS, transport layer security) client the
  *        fetch jobs of wa_fetch.c run against: esp_http_client, the
  *        server's chain checked against the certificate bundle, one request

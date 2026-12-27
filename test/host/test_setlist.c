@@ -1,5 +1,5 @@
 /**
- * @file test_setlist.c
+ * @file
  * @brief The settings list (ui_setlist.h) with a host of its own: SETUP's
  *        geometry without headings (64px rows at a 70px pitch, keys of
  *        56 x 48px), the 40px pitch of a heading, a key's step and its
@@ -32,7 +32,8 @@
 
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
+#include "link_pages_status.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_keypad.h"

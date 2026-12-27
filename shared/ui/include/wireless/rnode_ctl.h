@@ -91,7 +91,7 @@ typedef struct {
     /** @brief An INFO read and decoded; the core holds its protocol, role,
      *         board and address already.  @param r The core.
      *         @param i INFO.  @param match It names RCNODE_PROTO and the
-     *         role.  @param now_ms The clock.
+     *         role.  @param now_ms The clock, ms.
      *         @return Whether INFO is accepted (info_ok). */
     bool (*info)(struct rnode_ctl *r, const rcnode_info_t *i, bool match,
                  uint32_t now_ms);
@@ -219,7 +219,7 @@ bool rnode_on(const rnode_ctl_t *r);
  *        Bluetooth is synced.
  * @param r      The core; NULL does nothing.
  * @param t      The values; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void rnode_config(rnode_ctl_t *r, const rnode_cfg_t *t, uint32_t now_ms);
 
@@ -227,7 +227,7 @@ void rnode_config(rnode_ctl_t *r, const rnode_cfg_t *t, uint32_t now_ms);
  * @brief The panel's Bluetooth state.
  * @param r      The core; NULL does nothing.
  * @param radio  The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void rnode_radio(rnode_ctl_t *r, imu_radio_t radio, uint32_t now_ms);
 
@@ -236,7 +236,7 @@ void rnode_radio(rnode_ctl_t *r, imu_radio_t radio, uint32_t now_ms);
  *        SETUP's values kept; OFF gives it back.  A scan ends with it.
  * @param r      The core; NULL does nothing.
  * @param on     The hold; the hold it has does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void rnode_hold(rnode_ctl_t *r, bool on, uint32_t now_ms);
 
@@ -244,7 +244,7 @@ void rnode_hold(rnode_ctl_t *r, bool on, uint32_t now_ms);
  * @brief The link's own view after the central moved: an edge goes to the
  *        handler, INFO is taken once its read ended.
  * @param r      The core; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void rnode_follow(rnode_ctl_t *r, uint32_t now_ms);
 
@@ -252,7 +252,7 @@ void rnode_follow(rnode_ctl_t *r, uint32_t now_ms);
  * @brief SCAN FOR NODE: the list cleared and a scan of BLEU_SCAN_MS.
  * @param r      The core.
  * @param armed  The bench is ARMED, or a switch to ARMED waits.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return RNODE_SCAN_ARMED while @p armed, whatever else holds, counted in
  *         refused; RNODE_SCAN_NOT_READY counted in scan_unready, and for a
  *         NULL core.
@@ -266,7 +266,7 @@ rnode_scan_t rnode_scan(rnode_ctl_t *r, bool armed, uint32_t now_ms);
  * @param i      Its index; one past the list is refused.
  * @param addr   The role's address, RNODE_ADDR_MAX bytes.
  * @param name   The role's name, RNODE_NAME_MAX bytes.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return Whether it bound.  A refusal while a scan runs or past the list
  *         counts in bind_refused; a NULL argument refuses uncounted.
  */
@@ -279,7 +279,7 @@ bool rnode_bind(rnode_ctl_t *r, uint8_t i, char *addr, char *name,
  * @param r      The core.
  * @param addr   The role's address, RNODE_ADDR_MAX bytes.
  * @param name   The role's name, RNODE_NAME_MAX bytes.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false with nothing bound or an argument NULL: nothing changes.
  */
 bool rnode_unbind(rnode_ctl_t *r, char *addr, char *name, uint32_t now_ms);
@@ -298,7 +298,7 @@ bool rnode_asks_unbind(const uint8_t *data, size_t len);
  *        the central, a scan's end and the link followed.
  * @param r      The core.
  * @param e      The event.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true for a notification of STREAM while the core runs the link:
  *         the handler takes its bytes.  false for a NULL argument.
  */
@@ -308,7 +308,7 @@ bool rnode_event(rnode_ctl_t *r, const bleu_evt_t *e, uint32_t now_ms);
  * @brief The central's part of a step: a running scan stopped while
  *        @p armed, then the central's next action.
  * @param r      The core.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param armed  The bench is ARMED, or a switch to ARMED waits.
  * @param out    Receives the action.
  * @return true when @p out holds one; false lets the handler write.
@@ -320,7 +320,7 @@ bool rnode_step(rnode_ctl_t *r, uint32_t now_ms, bool armed,
  * @brief One CONTROL write handed to the central, when it can send.
  * @param r      The core.
  * @param w      The write.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when it went to the central.
  */
 bool rnode_send(rnode_ctl_t *r, const rcnode_ctl_t *w, uint32_t now_ms);
@@ -361,7 +361,7 @@ bool rnode_target(const rnode_ctl_t *r, const char *bound, bleu_addr_t *addr,
  * @param r      The core; NULL leaves @p out as it is.
  * @param addr   The role's bound address text.
  * @param name   The role's bound name text.
- * @param now_ms The clock, for the scan's time left.
+ * @param now_ms The clock, ms, for the scan's time left.
  * @param out    Receives the view; NULL does nothing.
  */
 void rnode_view(const rnode_ctl_t *r, const char *addr, const char *name,

@@ -27,6 +27,7 @@ export const GAP = 24;
 /** Width of a channel between 2 columns that no wire uses. */
 export const CHANNEL = 32;
 
+/** The parts of the picture by column, left to right, and the index of the column of the IOmcu. */
 export type Columns = { cols: ScenePart[][]; center: number };
 
 /**
@@ -47,6 +48,10 @@ export type Box = {
   ix: number; iy: number; iw: number; ih: number;
 };
 
+/**
+ * Where the pieces of the picture stand: its size in px, the box of each part, the columns with
+ * their gaps and the channels between them.
+ */
 export type Placement = {
   w: number; h: number;
   boxes: Record<string, Box>;

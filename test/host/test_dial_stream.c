@@ -1,5 +1,6 @@
-/*
- * The panel's stream to the M5Stack Dial (dial_stream.h).
+/**
+ * @file
+ * @brief The panel's stream to the M5Stack Dial (dial_stream.h).
  *
  * Under test: SCREEN first, then VALUE_META and VALUE, then LIVE at 20Hz,
  * then STATE; SCREEN again on a change and after 5,000ms, not 4,999ms;

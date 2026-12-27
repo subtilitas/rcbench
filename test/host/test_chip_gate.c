@@ -1,7 +1,8 @@
-/*
- * The servo node's chip check (shared/outputs/chip_gate.c) and the
- * writes a chip before the RP2350 A4 stepping refuses
- * (shared/link/link_gate.c, link_dev_refuse_drive()).
+/**
+ * @file
+ * @brief The servo node's chip check (shared/outputs/chip_gate.c) and the
+ *         writes a chip before the RP2350 A4 stepping refuses
+ *         (shared/link/link_gate.c, link_dev_refuse_drive()).
  *
  * Under test: revision 2 with ROM 2 (A2), revision 3 with ROM 3 (A3),
  * revision 2 with ROM 4 and revision 3 with ROM 3 refused with the fault
@@ -23,7 +24,15 @@
 #include "link_dev.h"
 #include "link_gate.h"
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 
 #define NA ((uint8_t)LINK_NACK_NOT_ARMED)
 

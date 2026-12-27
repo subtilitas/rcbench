@@ -1,7 +1,9 @@
-/*
- * The card's side of the servo programmer's files (shared/bench/kst_card.c)
- * over a directory in memory: every answer a save, a list and a load give,
- * with the text of kst_file.h and the names of servo_store.h under it.
+/**
+ * @file
+ * @brief The card's side of the servo programmer's files
+ *         (shared/bench/kst_card.c) over a directory in memory: every answer a
+ *         save, a list and a load give, with the text of kst_file.h and the
+ *         names of servo_store.h under it.
  *
  * SPDX-License-Identifier: MIT
  */

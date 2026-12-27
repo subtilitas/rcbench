@@ -1,5 +1,5 @@
 /**
- * @file rpbb_mod.h
+ * @file
  * @brief Modulator of one rpbb 4-switch buck-boost converter: mode
  *        selection, duty mapping, bootstrap refresh, sigma-delta dither.
  *

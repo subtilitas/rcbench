@@ -1,5 +1,5 @@
 /**
- * @file fw_sign.h
+ * @file
  * @brief Verify the release signature of an image against a public key.
  *
  * fw_sig.h says what the signature is and what the panel does with the

@@ -1,5 +1,5 @@
 /**
- * @file panel_log.h
+ * @file
  * @brief panel_log.c: the logger task, the run log, the fault log and a servo
  *        test's files.
  *

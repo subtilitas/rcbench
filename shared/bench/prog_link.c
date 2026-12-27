@@ -11,6 +11,10 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_pages_hitec.h"
+#include "link_pages_outputs.h"
+#include "link_pages_servo.h"
+
 void prog_link_init(prog_link_t *p)
 {
     if (p != NULL) {

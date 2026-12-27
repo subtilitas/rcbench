@@ -122,7 +122,8 @@ const ui_setlist_custom_t wireless_srv_bind_row = {
 
 /* -------------------------------------------------------------- the bond */
 
-/** @brief Whether the node's number shows: SRVB_COMPARE.  @return true. */
+/** @brief Whether the node's number shows: SRVB_COMPARE.
+ *  @return true when the node's number shows. */
 static bool comparing(void)
 {
     return s_srv.bond == SRVB_COMPARE;
@@ -170,7 +171,8 @@ static const char *pair_locked(void)
            : comparing() ? NULL : wireless_srv_bond_locked();
 }
 
-/** @brief PAIR NODE's name: SAME NUMBER in a comparison.  @return It. */
+/** @brief PAIR NODE's name: SAME NUMBER in a comparison.
+ *  @return The text's id. */
 static ui_text_id_t pair_label(void)
 {
     return comparing() ? TX_SNODE_ROW_SAME : TX_SNODE_ROW_PAIR;

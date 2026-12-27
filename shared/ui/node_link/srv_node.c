@@ -38,8 +38,8 @@ static srv_node_t *of(rnode_ctl_t *r)
  *        its last RCNODE_T_SRV_WIN younger than SRV_WIN_STALE_MS.  Asked
  *        when ARM is asked for and again when it would go.
  * @param c      The controller.
- * @param now_ms The clock.
- * @return true when it does.
+ * @param now_ms The clock, ms.
+ * @return true when the stream lets an ARM go.
  */
 static bool stream_lets_arm(const srv_node_t *c, uint32_t now_ms)
 {
@@ -150,7 +150,7 @@ static void link_reset(rnode_ctl_t *r, bool up)
  * @param r      The core.
  * @param i      INFO.
  * @param match  It names RCNODE_PROTO and RCNODE_ROLE_SERVO.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return Whether INFO is accepted.
  */
 static bool info(rnode_ctl_t *r, const rcnode_info_t *i, bool match,
@@ -356,7 +356,7 @@ static void trip(srv_node_t *c, const rcnode_srv_t *f)
  * @param len    Their count.
  * @param off    The slice's offset in its notification (the event's h2).
  * @param note   The notification's number (the event's h3).
- * @param now_ms The arrival.
+ * @param now_ms The arrival, ms.
  */
 static void take_stream(srv_node_t *c, const uint8_t *data, size_t len,
                         uint16_t off, uint16_t note, uint32_t now_ms)
@@ -464,7 +464,7 @@ void srv_node_event(srv_node_t *c, const bleu_evt_t *e, uint32_t now_ms)
  *        counts as sent once the node acknowledged it or refused it; one
  *        that timed out goes again.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void follow_write(srv_node_t *c, uint32_t now_ms)
 {
@@ -578,7 +578,7 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
  * @brief Hand one write to the central.
  * @param c      The controller.
  * @param w      The write.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when the central took it.
  */
 static bool send(srv_node_t *c, const rcnode_ctl_t *w, uint32_t now_ms)
@@ -603,7 +603,7 @@ static bool send(srv_node_t *c, const rcnode_ctl_t *w, uint32_t now_ms)
  *        clock, while the stream runs (the node takes it as SRV_KAT).
  * @param c      The controller.
  * @param w      The KEEPALIVE that would go.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when a SRV_TUN went to the central.
  */
 static bool tun_send(srv_node_t *c, const rcnode_ctl_t *w, uint32_t now_ms)
@@ -633,7 +633,7 @@ static void drop_bonded(srv_node_t *c);
 /**
  * @brief An OFF owed: the rail's, a port's, a SOURCE OFF; one a call.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when one went to the central.
  */
 static bool off_due(srv_node_t *c, uint32_t now_ms)
@@ -668,7 +668,7 @@ static bool off_due(srv_node_t *c, uint32_t now_ms)
 /**
  * @brief Whether a channel write other than an OFF is owed and may go now.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when one is.
  */
 static bool chan_ready(const srv_node_t *c, uint32_t now_ms)
@@ -692,7 +692,7 @@ static bool chan_ready(const srv_node_t *c, uint32_t now_ms)
  *        rail ON, port ON, SETMV, SOURCE, PEAKS, CMD.  A CMD older than
  *        RCNODE_CMD_STALE_MS is dropped instead.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when one went to the central.
  */
 static bool chan_due(srv_node_t *c, uint32_t now_ms)
@@ -804,7 +804,7 @@ static bool chan_due(srv_node_t *c, uint32_t now_ms)
  *        picks it.
  * @param c      The controller.
  * @param w      Room for the write.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when one went to the central.
  */
 static bool thr_send(srv_node_t *c, rcnode_ctl_t *w, uint32_t now_ms)
@@ -819,8 +819,8 @@ static bool thr_send(srv_node_t *c, rcnode_ctl_t *w, uint32_t now_ms)
 /**
  * @brief Whether a STOP or a SAFE that failed waits for its next try.
  * @param wait   Its flag, cleared once SRV_OFF_RETRY_MS are over.
- * @param at_ms  When it failed.
- * @param now_ms The clock.
+ * @param at_ms  When it failed, ms.
+ * @param now_ms The clock, ms.
  * @return true while it does.
  */
 static bool retry_waits(bool *wait, uint32_t at_ms, uint32_t now_ms)
@@ -836,7 +836,7 @@ static bool retry_waits(bool *wait, uint32_t at_ms, uint32_t now_ms)
  *        tunnel's write goes in its place.
  * @param c      The controller.
  * @param stop   With the STOP flag.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when one went to the central.
  */
 static bool ka_send(srv_node_t *c, bool stop, uint32_t now_ms)
@@ -870,7 +870,7 @@ static bool ka_send(srv_node_t *c, bool stop, uint32_t now_ms)
  *        without a bond every write that needs one is dropped first
  *        (drop_bonded()), so none is owed in front of the others.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when one went to the central.
  */
 static bool write_due(srv_node_t *c, uint32_t now_ms)
@@ -1137,7 +1137,7 @@ srv_arm_t srv_node_arm(srv_node_t *c, uint32_t now_ms)
 /**
  * @brief Whether an ARM or an ACCEPT may be owed now.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return SRV_ARM_OK, or why not, counted in arm_refused.
  */
 static srv_arm_t arm_check(srv_node_t *c, uint32_t now_ms)

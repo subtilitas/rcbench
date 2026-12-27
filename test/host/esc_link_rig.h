@@ -1,6 +1,8 @@
-/*
- * The panel's half of the ESC_WIRE pages (esc_link.c) against the IOmcu's
- * (esc_port.c) on the simulated ESC of ew_sim.h, the exchanges made directly.
+/**
+ * @file
+ * @brief The panel's half of the ESC_WIRE pages (esc_link.c) against the
+ *         IOmcu's (esc_port.c) on the simulated ESC of ew_sim.h, the exchanges
+ *         made directly.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -11,6 +13,8 @@
 #include "esc_link.h"
 #include "link_window.h"
 #include "esc_port_rig.h"
+#include "link_page_ids.h"
+#include "link_pages_esc.h"
 
 /* The module, and what a block placed behind it would land on. */
 static struct {

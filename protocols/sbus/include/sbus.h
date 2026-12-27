@@ -267,7 +267,7 @@ bool sbus_frame_words(const uint8_t *bytes, uint32_t *words);
 /**
  * @brief The frame period a rate on the OUTPUTS page stands for.
  *
- * @param rate_hz  The page's rate register.
+ * @param rate_hz  The page's rate register, Hz.
  * @return SBUS_PERIOD_US for SBUS_RATE_HZ, SBUS_PERIOD_FAST_US for
  *         SBUS_RATE_FAST_HZ, 0 for any other value.
  */

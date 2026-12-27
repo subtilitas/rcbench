@@ -1,7 +1,8 @@
-/*
- * The Hitec line's PIO (programmable input/output) program, run on the host
- * (protocols/hitec/rp2350/hitec_line.pio), with the arithmetic that feeds
- * it and reads it (protocols/hitec/hitec_pio.c).
+/**
+ * @file
+ * @brief The Hitec line's PIO (programmable input/output) program, run on the
+ *         host (protocols/hitec/rp2350/hitec_line.pio), with the arithmetic
+ *         that feeds it and reads it (protocols/hitec/hitec_pio.c).
  *
  * The program is assembled from its source by a small assembler for
  * the instructions it uses, and run by a model of the state machine that

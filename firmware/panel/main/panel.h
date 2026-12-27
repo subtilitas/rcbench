@@ -1,5 +1,5 @@
 /**
- * @file panel.h
+ * @file
  * @brief The parts nearly every file of firmware/panel/main uses: the clock
  *        and the snapshot with the band's alerts.
  *

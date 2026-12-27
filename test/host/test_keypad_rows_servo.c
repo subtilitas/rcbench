@@ -1,5 +1,5 @@
 /**
- * @file test_keypad_rows_servo.c
+ * @file
  * @brief SERVO's keypads held to keypad_rows_rig.h's four rules: the
  *        hub list's pulse widths, TRIM, TRAVEL and a CUSTOM frame rate,
  *        RUDDER's LENGTH and RUDDER AUTO's box.  The supply's set points

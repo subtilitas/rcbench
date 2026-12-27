@@ -1,7 +1,8 @@
-/*
- * The TCA9554 I/O expander's register codec (shared/sense/tca9554.c), as
- * the Waveshare ESP32-S3-Touch-LCD-1.85 uses it: P0 the touch reset, P1 the
- * display reset, P2 the microSD card's chip select.
+/**
+ * @file
+ * @brief The TCA9554 I/O expander's register codec (shared/sense/tca9554.c), as
+ *         the Waveshare ESP32-S3-Touch-LCD-1.85 uses it: P0 the touch reset, P1
+ *         the display reset, P2 the microSD card's chip select.
  *
  * The failures this is about: a reset pin made an output before its
  * Output Port bit is high, so the part pulses it low by accident; a level

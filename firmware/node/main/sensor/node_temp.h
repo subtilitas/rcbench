@@ -1,5 +1,5 @@
 /**
- * @file node_temp.h
+ * @file
  * @brief The display node's 8 TMP1075 temperature sensors (rpn): which
  *        address feeds which tile, one read at a time, and when a sensor
  *        counts as lost.  Pure C over shared/sense's bus and the TMP1075

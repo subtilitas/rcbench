@@ -1,6 +1,8 @@
-/*
- * A fake brand on the servo programmers' frame (sprog.h), for the frame's
- * suites: 2 tabs and 9 rows on SERVO's left card, 620x428 at x 8, y 68.
+/**
+ * @file
+ * @brief A fake brand on the servo programmers' frame (sprog.h), for the
+ *         frame's suites: 2 tabs and 9 rows on SERVO's left card, 620x428 at x
+ *         8, y 68.
  *
  *   SERVO (tab 0)                       TUNE (tab 1, shown with M_TUNE)
  *   0 HEAD, wide                        7 DEAD BAND, wide, a step

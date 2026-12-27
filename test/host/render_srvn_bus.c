@@ -1,5 +1,5 @@
 /**
- * @file render_srvn_bus.c
+ * @file
  * @brief SERVO NODE's BUS views for tools/render_ui.py (render_srvn.h).
  *
  * The node is a rsn9 on board 4, protocol 4.47, its rail on at 5.00V,
@@ -20,8 +20,11 @@
 
 #include "hitec_panel.h"
 #include "kst_panel.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
+#include "link_pages_kst.h"
+#include "link_pages_outputs.h"
 #include "link_pages_power.h"
+#include "link_pages_prog.h"
 #include "rio.h"
 #include "settings.h"
 #include "srvn_bus.h"

@@ -1,5 +1,6 @@
-/*
- * The panel's rule for an error: every output off and the bench SAFE.
+/**
+ * @file
+ * @brief The panel's rule for an error: every output off and the bench SAFE.
  *
  * Under test: error_stop() for each of the 16 states of its four inputs --
  * the disarm only for a bench ARMED or on its way; with an IOmcu of link
@@ -21,6 +22,9 @@
 #include "error_stop.h"
 #include "hitec_prog.h"
 #include "kst_link.h"
+#include "link_msg.h"
+#include "link_pages_kst.h"
+#include "link_pages_supply.h"
 #include "supply_link.h"
 
 TEST_CASE(every_state_of_the_rule)

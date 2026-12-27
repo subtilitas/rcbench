@@ -1,5 +1,5 @@
 /**
- * @file hitec_panel_page.c
+ * @file
  * @brief The hold pages of the Hitec programmer's overlay: LEAVE, RELEASE
  *        PORT, CHECK THIS CHANGE, REPAIR CHECKSUM and RESTORE, what each
  *        says before it acts, and what its hold does, also for the pages

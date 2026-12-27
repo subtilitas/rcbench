@@ -1,5 +1,5 @@
 /**
- * @file band_supply.h
+ * @file
  * @brief What the band's supply chip says of each supply output: off, on
  *        with its voltage, or not known.
  *

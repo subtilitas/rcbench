@@ -1,9 +1,11 @@
-/*
- * A programmer's request to the card (firmware/panel/main/panel_card_job.c,
- * the panel's own code): the hand-over between the two tasks, and the card
- * functions of its files, and the two ESC programmers' requests over them
- * (panel_esc_card.c).  The card is a folder of the test's own: the
- * linker's --wrap turns "/sdcard" into it.
+/**
+ * @file
+ * @brief A programmer's request to the card
+ *         (firmware/panel/main/panel_card_job.c, the panel's own code): the
+ *         hand-over between the two tasks, and the card functions of its
+ *         files, and the two ESC programmers' requests over them
+ *         (panel_esc_card.c).  The card is a folder of the test's own: the
+ *         linker's --wrap turns "/sdcard" into it.
  *
  * Cases:
  * - a_request_goes_out_once_and_its_answer_is_read_once

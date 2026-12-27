@@ -192,6 +192,9 @@ def png_size(path: pathlib.Path) -> tuple[int, int] | None:
     """Width and height from the IHDR chunk.
 
     None for a file that is not a PNG.
+
+    Returns:
+        The width and height in px; None when the file is no PNG.
     """
     with open(path, "rb") as f:
         head = f.read(24)
@@ -219,6 +222,10 @@ def underscore_emphasis(text: str) -> str | None:
     character other than a space stands before it and no letter or digit
     follows.  The text between may hold underscores of its own (_a_b_).  One
     pass over the text.
+
+    Returns:
+        The span with its markers; None when the text has no emphasis with
+        underscores.
     """
     opener = -1
     i, n = 0, len(text)
@@ -249,6 +256,9 @@ def slugify(text: str) -> str:
 
     Lower case, every run of characters other than letters and digits as one
     '-', none at either end.
+
+    Returns:
+        The anchor.
     """
     return re.sub(r"[\W_]+", "-", text.lower()).strip("-")
 
@@ -257,6 +267,9 @@ def text_of(rendered: str) -> str:
     """The visible text of rendered inline HTML.
 
     The tags dropped, the entities decoded.
+
+    Returns:
+        The text a reader sees.
     """
     return html.unescape(re.sub(r"<[^>]*>", "", rendered))
 
@@ -343,6 +356,9 @@ class Inline:
         """A link at text[i] == '['; returns the index after it.
 
         A '[' that does not open a link is the character itself.
+
+        Returns:
+            The index after the link; i + 1 when the bracket opens none.
         """
         if close < 0 or close + 1 >= len(text) \
                 or text[close + 1] not in "([":
@@ -386,6 +402,9 @@ class Inline:
 
         The target starts at text[k].  Parentheses inside nest to any depth; an
         escaped character is part of the target, not a delimiter.
+
+        Returns:
+            The index of the closing parenthesis; -1 when the text has none.
         """
         depth = 0
         while k < len(text):
@@ -426,6 +445,10 @@ class Inline:
         brackets in between are counted, so a link inside a label reaches
         the in_link check.  An escaped bracket, or one inside a code span,
         is no bracket.
+
+        Returns:
+            The index of the closing bracket for the index of each opening one
+            that has one.
         """
         match, stack, j = {}, [], 0
         while j < len(text):
@@ -477,6 +500,9 @@ def starts_block(line: str) -> str | None:
     """The kind of block a line opens, or None for a plain line.
 
     It covers lines that cannot sit inside another block.
+
+    Returns:
+        One of `heading`, `table`, `image` or `list`; None for a plain line.
     """
     s = line.lstrip()
     if s.startswith("#"):
@@ -495,6 +521,9 @@ def split_cells(row: str) -> list[str]:
 
     The row is split on every '|' not escaped with a backslash; an escaped one
     stays in its cell.
+
+    Returns:
+        The cells without the outer bars, each with its escaped bars.
     """
     inner = row[1:-1]
     cells, cur, i = [], [], 0
@@ -1076,6 +1105,9 @@ def render_page(page: Page, siblings: dict[str, Page],
 
     Without a counterpart in the other language (a preview of one file) the
     language switch goes to the other language's index.
+
+    Returns:
+        The HTML of the page, in the template.
     """
     lang = page.lang
     other = "de" if lang == "en" else "en"
@@ -1176,6 +1208,9 @@ def write(out: pathlib.Path, pages: dict[str, dict[str, Page]],
     Returns the number of files written.  @p out is refused when it holds the
     repository or a source folder of the help, or when it exists, is not empty
     and was not written by this tool (no SENTINEL file).
+
+    Returns:
+        The number of files written.
     """
     refuse_out(out)
     if out.exists():
@@ -1225,6 +1260,9 @@ def main(argv=None) -> int:
     """Build the help site, or check it with --check.
 
     Return the exit status.
+
+    Returns:
+        The exit status: 0, or 1 when --check finds a difference.
     """
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", type=pathlib.Path, default=DEFAULT_OUT,

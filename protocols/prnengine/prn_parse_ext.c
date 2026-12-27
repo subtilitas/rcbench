@@ -136,7 +136,7 @@ static bool offset(const char *t, size_t n, int8_t *v)
  * @param n   its length
  * @param ctx the template context
  * @param tok set to the token
- * @return 0 or a code
+ * @return PP_OK or a PP_E_* code
  */
 static uint8_t placeholder(const char *t, size_t n, unsigned ctx,
                            prn_tok_t *tok)
@@ -148,7 +148,7 @@ static uint8_t placeholder(const char *t, size_t n, unsigned ctx,
     for (size_t i = 0; i <= n; ++i) {
         if (i == n || t[i] == ':') {
             if (np == 4u) {
-                return 11u;
+                return PP_E_PLACE;
             }
             part[np] = t + from;
             plen[np] = i - from;
@@ -159,10 +159,10 @@ static uint8_t placeholder(const char *t, size_t n, unsigned ctx,
     static const char *const k_data[] = { "data", NULL };
     if (np == 1u && word_n(part[0], plen[0], k_data) == 0) {
         if (ctx != PP_C_CHUNK && ctx != PP_C_ROWS) {
-            return 22u;
+            return PP_E_DATA;
         }
         tok->type = PRN_T_DATA;
-        return 0u;
+        return PP_OK;
     }
     static const char *const k_lck[] = { "len", "ck", NULL };
     const int lk = word_n(part[0], plen[0], k_lck);
@@ -171,45 +171,45 @@ static uint8_t placeholder(const char *t, size_t n, unsigned ctx,
         && word_n(part[2], plen[2], k_encs) == PRN_E_LE16) {
         tok->type = PRN_T_CK;
         tok->x = PRN_CK_SVPAGE;
-        return 0u;
+        return PP_OK;
     }
     if (lk >= 0) {
         const int k = word_n(part[1], plen[1], (lk == 0) ? k_encs : k_cks);
         if (np != 4u || k < 0 || (lk == 1 && k == PRN_CK_SVPAGE)
             || !offset(part[2], plen[2], &tok->a)
             || !offset(part[3], plen[3], &tok->b)) {
-            return 11u;
+            return PP_E_PLACE;
         }
         tok->type = (lk == 0) ? PRN_T_LEN : PRN_T_CK;
         tok->x = (uint8_t)k;
-        return 0u;
+        return PP_OK;
     }
     if (np != 2u || ctx == PP_C_CHECK) {
-        return 11u;
+        return PP_E_PLACE;
     }
     const int enc = word_n(part[1], plen[1], k_encs);
     static const char *const k_args[] = { "a", "p0", "p1", "p2", NULL };
     const int arg = word_n(part[0], plen[0], k_args);
     if (enc < 0) {
-        return 11u;
+        return PP_E_PLACE;
     }
     if (arg >= 0) {
         if (ctx != PP_C_TMPL) {
-            return 11u;
+            return PP_E_PLACE;
         }
         tok->type = PRN_T_ARG;
         tok->x = (uint8_t)enc;
         tok->a = (int8_t)arg;
-        return 0u;
+        return PP_OK;
     }
     const int var = word_n(part[0], plen[0], pp_vars) + 1;
     if (!var_in(var, ctx)) {
-        return 11u;
+        return PP_E_PLACE;
     }
     tok->type = PRN_T_VAR;
     tok->x = (uint8_t)enc;
     tok->a = (int8_t)var;
-    return 0u;
+    return PP_OK;
 }
 
 uint8_t pp_tokens(pp_t *p, unsigned from, unsigned ctx, unsigned max,
@@ -218,10 +218,10 @@ uint8_t pp_tokens(pp_t *p, unsigned from, unsigned ctx, unsigned max,
     prn_spec_t *s = p->s;
     const unsigned count = p->nt - from;
     if (count > max) {
-        return (ctx == PP_C_CHECK) ? 7u : 10u;
+        return (ctx == PP_C_CHECK) ? PP_E_VALUE : PP_E_TMPL;
     }
     if (s->ntok + count > PRN_TOKENS) {
-        return 30u;
+        return PP_E_ROOM;
     }
     unsigned data = 0u;
     unsigned svpage = 0u;
@@ -235,29 +235,29 @@ uint8_t pp_tokens(pp_t *p, unsigned from, unsigned ctx, unsigned max,
             tok.x = b;
         } else if (n >= 2u && t[0] == '{' && t[n - 1u] == '}') {
             const uint8_t e = placeholder(t + 1, n - 2u, ctx, &tok);
-            if (e != 0u) {
+            if (e != PP_OK) {
                 return e;
             }
         } else {
-            return 11u;
+            return PP_E_PLACE;
         }
         data += (tok.type == PRN_T_DATA) ? 1u : 0u;
         svpage += (tok.type == PRN_T_CK && tok.x == PRN_CK_SVPAGE) ? 1u : 0u;
         if (ctx == PP_C_CHECK && tok.type != PRN_T_CK) {
-            return 11u;
+            return PP_E_PLACE;
         }
         s->tok[s->ntok + i] = tok;
     }
     if ((ctx == PP_C_CHUNK || ctx == PP_C_ROWS) && data != 1u) {
-        return 22u;
+        return PP_E_DATA;
     }
     if (svpage > 1u) {
-        return 11u;
+        return PP_E_PLACE;
     }
     seq->first = s->ntok;
     seq->n = (uint8_t)count;
     s->ntok = (uint16_t)(s->ntok + count);
-    return 0u;
+    return PP_OK;
 }
 
 size_t pp_fixed_len(const prn_spec_t *s, prn_tseq_t seq)
@@ -281,7 +281,8 @@ size_t pp_fixed_len(const prn_spec_t *s, prn_tseq_t seq)
  *        length fits @p enc.
  * @param t   the token
  * @param len the frame's length
- * @return true when it does
+ * @return true when a range lies inside a frame of @p len bytes and its length
+ *         fits @p enc
  */
 static bool range_in(const prn_tok_t *t, size_t len)
 {
@@ -381,16 +382,16 @@ static uint8_t name_tok(const pp_t *p, unsigned i, char *out)
 {
     const char *t = PP_T(p, i);
     if (p->len[i] == 0u || p->len[i] > PRN_TMPL_NAME) {
-        return 29u;
+        return PP_E_CHARS;
     }
     for (unsigned k = 0; k < p->len[i]; ++k) {
         const char c = t[k];
         if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')) {
-            return 29u;
+            return PP_E_CHARS;
         }
     }
     (void)tok_copy(p, i, out, PRN_TMPL_NAME + 1u);
-    return 0u;
+    return PP_OK;
 }
 
 /**
@@ -400,7 +401,7 @@ static uint8_t name_tok(const pp_t *p, unsigned i, char *out)
  * @param from the first token
  * @param to   past the last
  * @param snd  the send
- * @return 0 or a code
+ * @return PP_OK or a PP_E_* code
  */
 static uint8_t args(const pp_t *p, unsigned from, unsigned to,
                     prn_send_t *snd)
@@ -411,11 +412,11 @@ static uint8_t args(const pp_t *p, unsigned from, unsigned to,
         const char *t = PP_T(p, i);
         const size_t eq = pp_find(t, p->len[i], '=');
         if (eq == p->len[i]) {
-            return 7u;
+            return PP_E_VALUE;
         }
         const int a = word_n(t, eq, k_args);
         if (a < 0 || (given & (1u << a)) != 0u) {
-            return 7u;
+            return PP_E_VALUE;
         }
         given |= 1u << a;
         const char *val = t + eq + 1u;
@@ -425,11 +426,11 @@ static uint8_t args(const pp_t *p, unsigned from, unsigned to,
         }
         const int var = word_n(val, vn, pp_vars) + 1;
         if (!var_in(var, PP_C_CHECK + 1u)) {
-            return 14u;
+            return PP_E_NAME;
         }
         snd->var[a] = (uint8_t)var;
     }
-    return 0u;
+    return PP_OK;
 }
 
 /**
@@ -438,14 +439,14 @@ static uint8_t args(const pp_t *p, unsigned from, unsigned to,
  * @param from the token naming the template
  * @param to   past the last argument
  * @param snd  the send
- * @return 0 or a code
+ * @return PP_OK or a PP_E_* code
  */
 static uint8_t send_of(const pp_t *p, unsigned from, unsigned to,
                        prn_send_t *snd)
 {
     const int t = tmpl_find(p, from);
     if (t < 0) {
-        return 14u;
+        return PP_E_NAME;
     }
     snd->tmpl = (uint8_t)t;
     return args(p, from + 1u, to, snd);
@@ -464,10 +465,10 @@ static uint8_t step_field(const pp_t *p, unsigned i, uint8_t *f)
     const int name = word_n(PP_T(p, i), p->len[i], pp_fields);
     if (name < 0 || !st->has_expect
         || prn_field_find(p->s, st->expect, (uint8_t)name) < 0) {
-        return 14u;
+        return PP_E_NAME;
     }
     *f = (uint8_t)name;
-    return 0u;
+    return PP_OK;
 }
 
 /**
@@ -476,32 +477,32 @@ static uint8_t step_field(const pp_t *p, unsigned i, uint8_t *f)
  * @param from the first token
  * @param to   past the last
  * @param c    the condition
- * @return 0 or a code
+ * @return PP_OK or a PP_E_* code
  */
 static uint8_t cond(const pp_t *p, unsigned from, unsigned to, prn_cond_t *c)
 {
     const unsigned n = to - from;
     if (n != 2u && n != 3u) {
-        return 7u;
+        return PP_E_VALUE;
     }
     uint8_t e = step_field(p, from, &c->field);
-    if (e != 0u) {
+    if (e != PP_OK) {
         return e;
     }
     if (n == 2u) {
         if (!pp_is(p, from + 1u, "set") && !pp_is(p, from + 1u, "clear")) {
-            return 7u;
+            return PP_E_VALUE;
         }
         c->op = pp_is(p, from + 1u, "set") ? PRN_OP_SET : PRN_OP_CLEAR;
-        return 0u;
+        return PP_OK;
     }
     const bool eq = pp_is(p, from + 1u, "=");
     if (!eq && !pp_is(p, from + 1u, "!=")) {
-        return 7u;
+        return PP_E_VALUE;
     }
     if (pp_num(p, from + 2u, 0u, 0xFFFFFFFFu, &c->n) == 0u) {
         c->op = eq ? PRN_OP_EQ_N : PRN_OP_NE_N;
-        return 0u;
+        return PP_OK;
     }
     const char *t = PP_T(p, from + 2u);
     size_t len = p->len[from + 2u];
@@ -512,28 +513,28 @@ static uint8_t cond(const pp_t *p, unsigned from, unsigned to, prn_cond_t *c)
     }
     const int var = word_n(t, len, pp_vars) + 1;
     if (!var_in(var, PP_C_CHECK + 1u)) {
-        return 14u;
+        return PP_E_NAME;
     }
     if (minus1 && !eq) {
-        return 7u;
+        return PP_E_VALUE;
     }
     c->var = (uint8_t)var;
     c->op = minus1 ? PRN_OP_EQ_V1 : (eq ? PRN_OP_EQ_V : PRN_OP_NE_V);
-    return 0u;
+    return PP_OK;
 }
 
 /* A code a file may name (prn_parse_int.h). */
 uint8_t pp_code(const pp_t *p, unsigned i, bool sent, uint8_t *c)
 {
     if (i >= p->nt) {
-        return 7u;
+        return PP_E_VALUE;
     }
     const int k = word_n(PP_T(p, i), p->len[i], k_codes);
     if (k <= 0 || (k == (int)PRN_SENT && !sent)) {
-        return 7u;
+        return PP_E_VALUE;
     }
     *c = (uint8_t)k;
-    return 0u;
+    return PP_OK;
 }
 
 /**
@@ -557,10 +558,10 @@ static uint8_t code_tok(const pp_t *p, unsigned i, uint8_t *c)
 static uint8_t sub_once(pp_t *p, pp_sub_t sub)
 {
     if ((p->sub & (1u << sub)) != 0u) {
-        return 8u;
+        return PP_E_TWICE;
     }
     p->sub = (uint16_t)(p->sub | (1u << sub));
-    return 0u;
+    return PP_OK;
 }
 
 /**
@@ -569,15 +570,15 @@ static uint8_t sub_once(pp_t *p, pp_sub_t sub)
  * @param sub      the sub-key
  * @param nt       the count
  * @param at_least the count is a least count
- * @return 0, 8 (E08) or 7 (E07)
+ * @return PP_OK, PP_E_TWICE (E08) or PP_E_VALUE (E07)
  */
 static uint8_t sub_once_n(pp_t *p, pp_sub_t sub, unsigned nt, bool at_least)
 {
     const uint8_t e = sub_once(p, sub);
-    if (e != 0u) {
+    if (e != PP_OK) {
         return e;
     }
-    return ((at_least ? p->nt < nt : p->nt != nt)) ? 7u : 0u;
+    return ((at_least ? p->nt < nt : p->nt != nt)) ? PP_E_VALUE : PP_OK;
 }
 
 /**
@@ -587,14 +588,14 @@ static uint8_t sub_once_n(pp_t *p, pp_sub_t sub, unsigned nt, bool at_least)
  * @param lo  the least value
  * @param hi  the largest
  * @param v   the value
- * @return 0 or a code
+ * @return PP_OK or a PP_E_* code
  */
 static uint8_t sub_num(pp_t *p, pp_sub_t sub, uint32_t lo, uint32_t hi,
                        uint16_t *v)
 {
     uint32_t x = 0u;
     uint8_t e = sub_once_n(p, sub, 2u, false);
-    if (e != 0u) {
+    if (e != PP_OK) {
         return e;
     }
     e = pp_num(p, 1u, lo, hi, &x);
@@ -606,7 +607,7 @@ static uint8_t sub_num(pp_t *p, pp_sub_t sub, uint32_t lo, uint32_t hi,
  * @brief Whether a sub-key is on the step.
  * @param f   the step's sub-key bits
  * @param sub the sub-key
- * @return true when it is
+ * @return true when a sub-key is on the step
  */
 static bool has(uint16_t f, pp_sub_t sub)
 {
@@ -616,7 +617,7 @@ static bool has(uint16_t f, pp_sub_t sub)
 /**
  * @brief A line of the open step.
  * @param p the state
- * @return 0 or a code
+ * @return PP_OK or a PP_E_* code
  */
 static uint8_t step_line(pp_t *p)
 {
@@ -626,7 +627,7 @@ static uint8_t step_line(pp_t *p)
     uint16_t v = 0u;
     if (pp_is(p, 0u, "send")) {
         e = sub_once_n(p, S_SEND, 2u, true);
-        if (e != 0u) {
+        if (e != PP_OK) {
             return e;
         }
         st->kind = PRN_S_SEND;
@@ -638,23 +639,23 @@ static uint8_t step_line(pp_t *p)
         const pp_sub_t sub = flags ? S_FLAGS
                                    : (pp_is(p, 0u, "data") ? S_DATA : S_ROLL);
         e = sub_once_n(p, sub, flags ? 2u : 1u, false);
-        if (e != 0u) {
+        if (e != PP_OK) {
             return e;
         }
         if (sub == S_DATA) {
             st->kind = PRN_S_DATA;
         } else if (flags) {
             st->flags = true;
-            return pp_is(p, 1u, "on") ? 0u : 7u;
+            return pp_is(p, 1u, "on") ? PP_OK : PP_E_VALUE;
         } else {
             if (!st->has_expect
                 || prn_field_find(s, st->expect, PRN_F_ROLL_W) < 0
                 || prn_field_find(s, st->expect, PRN_F_ROLL_H) < 0) {
-                return 14u;
+                return PP_E_NAME;
             }
             st->roll = true;
         }
-        return 0u;
+        return PP_OK;
     }
     if (pp_is(p, 0u, "wait")) {
         st->kind = PRN_S_WAIT;
@@ -676,23 +677,23 @@ static uint8_t step_line(pp_t *p)
     }
     if (pp_is(p, 0u, "expect")) {
         e = sub_once_n(p, S_EXPECT, 2u, false);
-        if (e != 0u) {
+        if (e != PP_OK) {
             return e;
         }
         st->has_expect = true;
-        return (pp_hex(PP_T(p, 1), p->len[1], &st->expect, 1u) == 1u) ? 0u
-                                                                       : 7u;
+        return (pp_hex(PP_T(p, 1), p->len[1], &st->expect, 1u) == 1u)
+                   ? PP_OK : PP_E_VALUE;
     }
     if (pp_is(p, 0u, "else")) {
         e = sub_once_n(p, S_ELSE, 2u, false);
-        if (e != 0u) {
+        if (e != PP_OK) {
             return e;
         }
         return pp_code(p, 1u, true, &st->else_err);
     }
     if (pp_is(p, 0u, "until")) {
         e = sub_once_n(p, S_UNTIL, 3u, true);
-        if (e != 0u) {
+        if (e != PP_OK) {
             return e;
         }
         unsigned k = 2u;
@@ -700,62 +701,62 @@ static uint8_t step_line(pp_t *p)
             ++k;
         }
         e = cond(p, 1u, k, &st->until[0]);
-        if (e != 0u) {
+        if (e != PP_OK) {
             return e;
         }
         st->nuntil = 1u;
         if (k < p->nt) {
             e = cond(p, k + 1u, p->nt, &st->until[1]);
-            if (e != 0u) {
+            if (e != PP_OK) {
                 return e;
             }
             st->nuntil = 2u;
         }
-        return 0u;
+        return PP_OK;
     }
     if (pp_is(p, 0u, "save")) {
         if (st->nsave >= PRN_STEP_SAVES) {
-            return 30u;
+            return PP_E_ROOM;
         }
         if (p->nt != 3u) {
-            return 7u;
+            return PP_E_VALUE;
         }
         const int var = word_n(PP_T(p, 1), p->len[1], pp_vars) + 1;
         if (var < (int)PRN_V_SAVED) {
-            return 7u;
+            return PP_E_VALUE;
         }
         e = step_field(p, 2u, &st->save_field[st->nsave]);
-        if (e != 0u) {
+        if (e != PP_OK) {
             return e;
         }
         st->save_var[st->nsave++] = (uint8_t)var;
-        return 0u;
+        return PP_OK;
     }
     if (pp_is(p, 0u, "check")) {
         if (st->ncheck >= PRN_STEP_CHECKS) {
-            return 30u;
+            return PP_E_ROOM;
         }
         unsigned k = 1u;
         while (k < p->nt && !pp_is(p, k, "else")) {
             ++k;
         }
         if (k + 2u != p->nt) {
-            return 7u;
+            return PP_E_VALUE;
         }
         prn_cond_t *c = &st->check[st->ncheck];
         e = cond(p, 1u, k, c);
-        if (e == 0u) {
+        if (e == PP_OK) {
             e = code_tok(p, k + 1u, &c->err);
         }
-        if (e != 0u) {
+        if (e != PP_OK) {
             return e;
         }
         st->ncheck++;
-        return 0u;
+        return PP_OK;
     }
     if (pp_is(p, 0u, "relink")) {
         e = sub_once_n(p, S_RELINK, 2u, false);
-        if (e != 0u) {
+        if (e != PP_OK) {
             return e;
         }
         p->relink_line[s->nstep - 1u] = p->lineno;
@@ -764,7 +765,7 @@ static uint8_t step_line(pp_t *p)
         }
         return name_tok(p, 1u, st->relink_name);
     }
-    return 6u;
+    return PP_E_KEY;
 }
 
 uint8_t pp_close_step(pp_t *p)
@@ -791,60 +792,60 @@ uint8_t pp_close_step(pp_t *p)
     p->in_step = false;
     if (!ok) {
         p->lineno = p->step_line;
-        return 24u;
+        return PP_E_STEP;
     }
-    return 0u;
+    return PP_OK;
 }
 
 /**
  * @brief A job line.
  * @param p the state
- * @return 0 or a code
+ * @return PP_OK or a PP_E_* code
  */
 static uint8_t job(pp_t *p)
 {
     prn_spec_t *s = p->s;
     const bool print = pp_is(p, 1u, "print");
     if (!print && !pp_is(p, 1u, "query")) {
-        return 6u;
+        return PP_E_KEY;
     }
     const uint8_t e = pp_once(p, print ? K_PRINT : K_QUERY);
-    if (e != 0u) {
+    if (e != PP_OK) {
         return e;
     }
     const unsigned n = p->nt - 2u;
     uint8_t *list = print ? s->print : s->query;
     if (n == 0u || n > PRN_STEPS) {
-        return 15u;
+        return PP_E_JOB;
     }
     unsigned data = 0u;
     for (unsigned i = 0; i < n; ++i) {
         const int k = step_find(s, PP_T(p, 2u + i), p->len[2u + i]);
         if (k < 0) {
-            return 15u;
+            return PP_E_JOB;
         }
         for (unsigned j = 0; j < i; ++j) {
             if (list[j] == (uint8_t)k) {
-                return 15u;
+                return PP_E_JOB;
             }
         }
         list[i] = (uint8_t)k;
         /* `else SENT` ends a PRINT whose data went out: never a QUERY,
          * never before the data step */
         if (s->step[k].else_err == PRN_SENT && data == 0u) {
-            return 15u;
+            return PP_E_JOB;
         }
         data += (s->step[k].kind == PRN_S_DATA) ? 1u : 0u;
     }
     if (data != (print ? 1u : 0u)) {
-        return 15u;
+        return PP_E_JOB;
     }
     if (print) {
         s->nprint = (uint8_t)n;
     } else {
         s->nquery = (uint8_t)n;
     }
-    return 0u;
+    return PP_OK;
 }
 
 /**
@@ -867,13 +868,13 @@ static int print_pos(const pp_t *p, unsigned i)
 /**
  * @brief The abort line.
  * @param p the state
- * @return 0 or a code
+ * @return PP_OK or a PP_E_* code
  */
 static uint8_t abort_line(pp_t *p)
 {
     prn_spec_t *s = p->s;
     uint8_t e = pp_once_n(p, K_ABORT, 6u, true);
-    if (e != 0u) {
+    if (e != PP_OK) {
         return e;
     }
     unsigned k = 2u;
@@ -881,30 +882,30 @@ static uint8_t abort_line(pp_t *p)
         ++k;
     }
     if (k + 4u != p->nt || !pp_is(p, k + 2u, "to")) {
-        return 7u;
+        return PP_E_VALUE;
     }
     if (!pp_has(p, K_PRINT)) {
-        return 26u;
+        return PP_E_ABORT;
     }
     e = send_of(p, 1u, k, &s->abort);
-    if (e != 0u) {
+    if (e != PP_OK) {
         return e;
     }
     const int from = print_pos(p, k + 1u);
     const int to = print_pos(p, k + 3u);
     if (from < 0 || to < from) {
-        return 26u;
+        return PP_E_ABORT;
     }
     s->abort_from = (uint8_t)from;
     s->abort_to = (uint8_t)to;
     s->has_abort = true;
-    return 0u;
+    return PP_OK;
 }
 
 /**
  * @brief The verdict line.
  * @param p the state
- * @return 0 or a code
+ * @return PP_OK or a PP_E_* code
  */
 static uint8_t verdict(pp_t *p)
 {
@@ -912,25 +913,25 @@ static uint8_t verdict(pp_t *p)
                                            "none", NULL };
     prn_spec_t *s = p->s;
     uint8_t e = pp_once_n(p, K_VERDICT, 2u, true);
-    if (e != 0u) {
+    if (e != PP_OK) {
         return e;
     }
     const int kind = word_n(PP_T(p, 1), p->len[1], k_kinds);
     if (kind < 0) {
-        return 7u;
+        return PP_E_VALUE;
     }
     s->verdict = (uint8_t)kind;
     if (kind >= PRN_VD_DONE) {
-        return (p->nt == 2u) ? 0u : 7u;
+        return (p->nt == 2u) ? PP_OK : PP_E_VALUE;
     }
     if (p->nt < ((kind == PRN_VD_COUNTER) ? 6u : 4u)
         || (kind == PRN_VD_RESULT && p->nt > 3u + PRN_RESULTS)) {
-        return 7u;
+        return PP_E_VALUE;
     }
     const int name = word_n(PP_T(p, 2), p->len[2], pp_fields);
     const int f = (name < 0) ? -1 : field_any(s, name);
     if (f < 0) {
-        return 14u;
+        return PP_E_NAME;
     }
     s->vd_field = (uint8_t)name;
     s->vd_key = s->field[f].key;
@@ -938,15 +939,15 @@ static uint8_t verdict(pp_t *p)
     if (kind == PRN_VD_RESULT) {
         for (unsigned i = 3u; i < p->nt; ++i) {
             if (pp_num(p, i, 0u, 0xFFFFFFFFu, &s->result[i - 3u]) != 0u) {
-                return 7u;
+                return PP_E_VALUE;
             }
         }
         s->nresult = (uint8_t)(p->nt - 3u);
-        return 0u;
+        return PP_OK;
     }
     if (pp_num(p, 3u, 1u, 10u, &v[0]) != 0u
         || pp_num(p, 4u, 0u, 5000u, &v[1]) != 0u) {
-        return 7u;
+        return PP_E_VALUE;
     }
     s->vd_reads = (uint8_t)v[0];
     s->vd_gap_ms = (uint16_t)v[1];
@@ -956,41 +957,41 @@ static uint8_t verdict(pp_t *p)
 /**
  * @brief A tmpl line.
  * @param p the state
- * @return 0 or a code
+ * @return PP_OK or a PP_E_* code
  */
 static uint8_t tmpl_line(pp_t *p)
 {
     prn_spec_t *s = p->s;
     if (p->nt < 3u) {
-        return 7u;
+        return PP_E_VALUE;
     }
     if (s->ntmpl >= PRN_TMPLS) {
-        return 10u;
+        return PP_E_TMPL;
     }
     prn_tmpl_t *t = &s->tmpl[s->ntmpl];
     uint8_t e = name_tok(p, 1u, t->name);
-    if (e != 0u) {
+    if (e != PP_OK) {
         return e;
     }
     if (tmpl_find(p, 1u) >= 0) {
-        return 8u;
+        return PP_E_TWICE;
     }
     e = pp_tokens(p, 2u, PP_C_TMPL, PRN_TMPL_TOKENS, &t->seq);
-    if (e != 0u) {
+    if (e != PP_OK) {
         return e;
     }
     const size_t len = pp_fixed_len(s, t->seq);
     if (!pp_ranges_ok(s, t->seq, len, len)) {
-        return 12u;
+        return PP_E_RANGE;
     }
     s->ntmpl++;
-    return 0u;
+    return PP_OK;
 }
 
 /**
  * @brief An answer, field or error line.
  * @param p the state
- * @return 0 or a code
+ * @return PP_OK or a PP_E_* code
  */
 static uint8_t answer_line(pp_t *p)
 {
@@ -999,53 +1000,53 @@ static uint8_t answer_line(pp_t *p)
     uint8_t key;
     if (pp_is(p, 0u, "answer")) {
         if (p->nt != 3u) {
-            return 7u;
+            return PP_E_VALUE;
         }
         if (!pp_has(p, K_RXKEY)) {
-            return 9u;
+            return PP_E_NEEDS;
         }
         if (s->nanswer >= PRN_ANSWERS) {
-            return 28u;
+            return PP_E_COUNT;
         }
         if (pp_hex(PP_T(p, 1), p->len[1], &key, 1u) != 1u) {
-            return 7u;
+            return PP_E_VALUE;
         }
         for (unsigned i = 0; i < s->nanswer; ++i) {
             if (s->answer_key[i] == key) {
-                return 8u;
+                return PP_E_TWICE;
             }
         }
         if (pp_num(p, 2u, (uint32_t)s->key_off + 1u, s->rx_max, &v[0])
             != 0u) {
-            return 7u;
+            return PP_E_VALUE;
         }
         s->answer_key[s->nanswer] = key;
         s->answer_min[s->nanswer++] = (uint8_t)v[0];
-        return 0u;
+        return PP_OK;
     }
     if (pp_is(p, 0u, "field")) {
         if (p->nt != 5u && p->nt != 6u) {
-            return 7u;
+            return PP_E_VALUE;
         }
         if (s->nfield >= PRN_FIELDS) {
-            return 28u;
+            return PP_E_COUNT;
         }
         if (pp_hex(PP_T(p, 1), p->len[1], &key, 1u) != 1u) {
-            return 7u;
+            return PP_E_VALUE;
         }
         int a = -1;
         for (unsigned i = 0; i < s->nanswer; ++i) {
             a = (s->answer_key[i] == key) ? (int)i : a;
         }
         if (a < 0) {
-            return 14u;
+            return PP_E_NAME;
         }
         const int name = word_n(PP_T(p, 2), p->len[2], pp_fields);
         if (name < 0) {
-            return 7u;
+            return PP_E_VALUE;
         }
         if (prn_field_find(s, key, (uint8_t)name) >= 0) {
-            return 8u;
+            return PP_E_TWICE;
         }
         const int kind = word_n(PP_T(p, 4), p->len[4], k_fkinds);
         const bool has_n = kind == PRN_FK_BIT || kind == PRN_FK_BYTES;
@@ -1054,12 +1055,12 @@ static uint8_t answer_line(pp_t *p)
             || (has_n && pp_num(p, 5u, (kind == PRN_FK_BIT) ? 0u : 1u,
                                 (kind == PRN_FK_BIT) ? 7u : 8u, &v[1])
                              != 0u)) {
-            return 7u;
+            return PP_E_VALUE;
         }
         static const uint8_t k_w[] = { 1u, 1u, 2u, 2u, 4u, 4u, 0u };
         const uint32_t w = (kind == PRN_FK_BYTES) ? v[1] : k_w[kind];
         if (v[0] + w > s->answer_min[a]) {
-            return 13u;
+            return PP_E_FIELD;
         }
         prn_field_t *f = &s->field[s->nfield++];
         f->key = key;
@@ -1067,14 +1068,14 @@ static uint8_t answer_line(pp_t *p)
         f->off = (uint8_t)v[0];
         f->kind = (uint8_t)kind;
         f->n = has_n ? (uint8_t)v[1] : 0u;
-        return 0u;
+        return PP_OK;
     }
     /* error */
     if (p->nt != 3u) {
-        return 7u;
+        return PP_E_VALUE;
     }
     if (s->nerror >= PRN_ERRORS) {
-        return 28u;
+        return PP_E_COUNT;
     }
     const int name = word_n(PP_T(p, 1), p->len[1], pp_fields);
     bool bit = false;
@@ -1083,10 +1084,10 @@ static uint8_t answer_line(pp_t *p)
                       && s->field[i].kind == PRN_FK_BIT);
     }
     if (!bit) {
-        return 14u;
+        return PP_E_NAME;
     }
     const uint8_t e = code_tok(p, 2u, &s->error_code[s->nerror]);
-    if (e == 0u) {
+    if (e == PP_OK) {
         s->error_field[s->nerror++] = (uint8_t)name;
     }
     return e;
@@ -1115,22 +1116,22 @@ uint8_t pp_line_ext(pp_t *p)
         return verdict(p);
     }
     if (!pp_is(p, 0u, "step")) {
-        return 255u;
+        return PP_OTHER;
     }
     if (p->nt != 2u) {
-        return 7u;
+        return PP_E_VALUE;
     }
     if (s->nstep >= PRN_STEPS) {
-        return 28u;
+        return PP_E_COUNT;
     }
     prn_step_t *st = &s->step[s->nstep];
     const uint8_t e = name_tok(p, 1u, st->name);
-    if (e != 0u) {
+    if (e != PP_OK) {
         return e;
     }
     if (step_find(s, st->name, strlen(st->name)) >= 0) {
         memset(st->name, 0, sizeof st->name);
-        return 8u;
+        return PP_E_TWICE;
     }
     st->tries = 1u;
     st->else_err = PRN_SILENT;
@@ -1139,7 +1140,7 @@ uint8_t pp_line_ext(pp_t *p)
     p->in_step = true;
     p->step_line = p->lineno;
     p->sub = 0u;
-    return 0u;
+    return PP_OK;
 }
 
 uint8_t pp_finish_ext(pp_t *p, uint16_t *line)
@@ -1157,7 +1158,7 @@ uint8_t pp_finish_ext(pp_t *p, uint16_t *line)
         }
         if (!in) {
             *line = p->relink_line[i];
-            return 25u;
+            return PP_E_RELINK;
         }
         st->relink = (uint8_t)k;
     }
@@ -1165,7 +1166,7 @@ uint8_t pp_finish_ext(pp_t *p, uint16_t *line)
                         && field_any(s, PRN_F_ROLL_H) >= 0;
     if (s->roll_fixed ? (s->nroll == 0u) : !fields) {
         *line = p->rsource_line;
-        return 27u;
+        return PP_E_ROLL;
     }
-    return 0u;
+    return PP_OK;
 }

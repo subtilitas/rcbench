@@ -191,7 +191,7 @@ static servo_seq_part_t settle_part(const servo_seq_t *q)
  *        when or after every part read ON, or none needed.
  * @param q the sequence
  * @param in what the bench reads
- * @return true then
+ * @return true when READ-BACK has the reading it waits for
  */
 static bool settled(const servo_seq_t *q, const servo_seq_in_t *in)
 {
@@ -207,7 +207,7 @@ static bool settled(const servo_seq_t *q, const servo_seq_in_t *in)
  *        not trusted.  Either refuses every supply's ON and switches an
  *        output on off (safety_gate_supply_ok()).
  * @param in what the bench reads
- * @return true then
+ * @return true when the IOmcu reports its failsafe
  */
 static bool failsafe(const servo_seq_in_t *in)
 {
@@ -218,7 +218,7 @@ static bool failsafe(const servo_seq_in_t *in)
  * @brief Whether the run needs a supply the steps switch: PROG 5V or the
  *        PD mini's output.
  * @param n what the run needs
- * @return true then
+ * @return true when the run needs a supply the steps switch
  */
 static bool needs_supply(const servo_seq_need_t *n)
 {

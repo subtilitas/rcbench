@@ -1,5 +1,5 @@
 /**
- * @file test_picker_cat.c
+ * @file
  * @brief The cat on OUTPUTS' board view: it covers nothing the screen draws or takes a
  *        press on, in every state the screen shows; a tap on it does
  *        nothing; the pick is random among the poses that fit and made once
@@ -37,6 +37,8 @@
 #include "../../shared/ui/outputs/outputs_screen_int.h"
 #include "port_view.h"
 #include "ui_cats.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 
 /** @brief The index of the pose named @p name in ui_cat_poses[]. */
 static int pose_named(const char *name)

@@ -1,5 +1,5 @@
 /**
- * @file render_plane_file.c
+ * @file
  * @brief The plane of the file RCBENCH_PLANE_FILE names, for PLANE's views
  *        (render_plane_int.h, render_plane_batch.c).
  *

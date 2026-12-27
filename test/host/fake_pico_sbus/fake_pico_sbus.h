@@ -1,8 +1,11 @@
-/*
- * The part of the pico-sdk protocols/sbus/rp2350/out_sbus.c calls, for
- * test_sbus_line.c: types and declarations.  The test defines the functions
- * and keeps a pad with its PIO output latch, so it can see what the pad
- * does.  It says nothing about the chip.
+/**
+ * @file
+ * @brief The part of the pico-sdk protocols/sbus/rp2350/out_sbus.c calls, for
+ *         test_sbus_line.c: types and declarations.
+ *
+ * The test defines the functions and keeps a pad with its PIO output latch, so
+ * it can see what the pad does.  It says nothing about the chip.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

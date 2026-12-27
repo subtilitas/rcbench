@@ -1,5 +1,5 @@
 /**
- * @file rpbb_dis.c
+ * @file
  * @brief Output discharge: VLIM ramp and direct DISCHk (rpbb_dis.h).
  *
  * SPDX-License-Identifier: MIT

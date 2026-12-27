@@ -105,7 +105,7 @@ static void session_now(prog_session_t *out)
 }
 
 /** @brief Whether the PD mini's output is on, as OUTPUT OFF reads it.
- *  @return true then */
+ *  @return true when the PD mini's output is on, as OUTPUT OFF reads it */
 static bool pd_on(void)
 {
     return supply_screen_output_on();

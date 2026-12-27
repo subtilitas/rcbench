@@ -1,5 +1,5 @@
 /**
- * @file test_dk518_watch.c
+ * @file
  * @brief The watch over the Guition JC3636K518C's touch controller
  *        (dk518_watch_step() in dk518_input.h), alone and with the still
  *        touch behind it.

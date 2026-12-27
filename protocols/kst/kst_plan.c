@@ -43,7 +43,7 @@ enum {
  * @brief Whether bit @p i of the set is 1.
  * @param set  The bit set, 8 bits a byte, bit 0 first.
  * @param i    The bit.
- * @return true when it is
+ * @return true when bit @p i of the set is 1
  */
 static bool bit_of(const uint8_t *set, unsigned i)
 {

@@ -1,8 +1,12 @@
-/*
- * SEARCH (wl_search.h), the scan and bind screen of SETUP > WIRELESS, for
- * each of its three devices: the Dial, the power node and the balance
- * node.  Everything goes through the glass (ui_router_event()) and the
- * render (ui_router_render()).
+/**
+ * @file
+ * @brief SEARCH (wl_search.h), the scan and bind screen of SETUP > WIRELESS,
+ *         for each of its three devices: the Dial, the power node and the
+ *         balance node.
+ *
+ * Everything goes through the glass (ui_router_event()) and the render
+ * (ui_router_render()).
+ *
  *
  * The failure this is about: on the tester's panel SCAN FOR NODE read
  * `1 FOUND` and a tap on it, or on BOUND NODE, showed no list.  SETUP's

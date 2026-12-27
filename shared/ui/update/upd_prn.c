@@ -1,5 +1,5 @@
 /**
- * @file upd_prn.c
+ * @file
  * @brief The PRINTER FILES row of UPDATES' devices' page. See upd_prn.h.
  *
  * SPDX-License-Identifier: MIT

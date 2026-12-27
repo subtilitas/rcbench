@@ -193,7 +193,7 @@ static int port_of(srvn_part_t p, int k)
 
 /**
  * @brief What the node's log follows now.
- * @param v The view.  @return It.
+ * @param v The view.  @return The log's input for this pass.
  */
 static srv_log_in_t log_in(const srv_view_t *v)
 {
@@ -846,7 +846,7 @@ static void event(const touch_event_t *evt)
     }
 }
 
-/** @brief A frame: the hold, a key's repeats.  @param dt_s Its time. */
+/** @brief A frame: the hold, a key's repeats.  @param dt_s Its time, s. */
 static void tick(float dt_s)
 {
     if (sn.hold.down || sn.hold.flash_ms > 0) {
@@ -1016,7 +1016,7 @@ static void news(const srv_view_t *v)
  *        keys never show one value while another goes out.  Runs before
  *        news() takes the op count.
  * @param next   The view coming in.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void mv_settle(const srv_view_t *next, uint32_t now_ms)
 {

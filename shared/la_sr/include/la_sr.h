@@ -1,5 +1,5 @@
 /**
- * @file la_sr.h
+ * @file
  * @brief A logic analyser (LA) capture as a sigrok session file (`.sr`,
  *        srzip version 2), written front to back through a sink.
  *

@@ -1,5 +1,5 @@
 /**
- * @file devota.c
+ * @file
  * @brief A device's end of the firmware update over Bluetooth LE
  *        (devota.h).
  *

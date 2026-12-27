@@ -1,5 +1,5 @@
 /**
- * @file kst_far.h
+ * @file
  * @brief The KST programmer of a bench whose servo is no KST, for a suite
  *        that has the Hitec bench's rig (hitec_prog_rig.h) in its own
  *        translation unit: kst_rig.h's IOmcu port, link and control task

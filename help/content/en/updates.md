@@ -70,6 +70,14 @@ With no step left the card names the steps not connected, not updatable here and
 
 ![The last card with the Dial skipped](view:updates-done)
 
+## The servo node and the angle node
+
+UPDATES does not update the servo node or the angle node. Each node that is bound has a row under the six steps that says how it is updated: by USB (Universal Serial Bus), with the [web flasher](https://subtilitas.github.io/rcbench/flash/). The update of the servo node over Bluetooth LE is not offered. A node is bound once [Setup](setup.md) > WIRELESS keeps its address, with its switch ON or OFF; a node that is not bound has no row.
+
+The row shows the node's name, `SERVO NODE`, `SERVO NODE(9x)` once the node's INFO names that board, or `ANGLE NODE`, the version the node reported as `MAJOR.MINOR.PATCH` while it is linked and has sent its status, else `-`, the tag `BY USB` at the right and under the name the address `Web flasher: subtilitas.github.io/rcbench/flash/`. The row is information: it takes no press and has no control, and it is no step, so it never becomes current and blocks nothing. With one bound node the rows stand 50px apart, with two 44px; with none the six rows keep 56px.
+
+![UPDATES with a servo node(9x) and an angle node bound](view:updates-usb)
+
 ## Settings
 
 ![UPDATES' OPTIONS list](view:updates-settings)
@@ -285,7 +293,7 @@ The POWER NODE FIRMWARE and BALANCE NODE FIRMWARE rows show the node's version, 
 3. The node writes the image; the button reads `POWER NODE UPDATE 37%`.
 4. The node checks the image, installs it and restarts. The band reads, in green for 30s, `Power node updated to 0.24.1-rc7. It connects again by itself.` The node's link connects again from SETUP's values, and the row reads the new version from the node's first STATUS packet.
 
-The power node's row sends the image of the board the node names in its INFO: `rcbench-node-pwr-<version>.bin` to an ESP32-C6-Zero, `rcbench-node-display-<version>.bin` to the ES3C28P display node, `rcbench-node-ws185-<version>.bin` to the round node on the Waveshare ESP32-S3-Touch-LCD-1.85 and `rcbench-node-ws169-<version>.bin` to the 1.69 node on the Waveshare ESP32-S3-Touch-LCD-1.69. For the display node the row reads DISPLAY NODE FIRMWARE, the hold HOLD 2s TO UPDATE THE DISPLAY NODE, the step DISPLAY NODE; its BOOT key is IO0. An image that does not fit the node's board ends before the first byte with `Display node update stopped: image for another board. Previous firmware is running.` For the round node the row reads 1.85 NODE FIRMWARE, the step 1.85 NODE, for the 1.69 node 1.69 NODE FIRMWARE, the step 1.69 NODE. 1.69 node: no cell under 2000mAh on the board while USB is connected, until its charge current is measured: three boards charge with an estimated 350mA at most, the schematic sets 2A. A board the release has no image for, such as the discontinued C6-1.47 node, reads NO FIRMWARE.
+The power node's row sends the image of the board the node names in its INFO: `rcbench-node-pwr-<version>.bin` to an ESP32-C6-Zero, `rcbench-node-display-<version>.bin` to the ES3C28P display node, `rcbench-node-ws185-<version>.bin` to the round node on the Waveshare ESP32-S3-Touch-LCD-1.85 and `rcbench-node-ws169-<version>.bin` to the 1.69 node on the Waveshare ESP32-S3-Touch-LCD-1.69. For the display node the row reads DISPLAY NODE FIRMWARE, the hold HOLD 2s TO UPDATE THE DISPLAY NODE, the step DISPLAY NODE; its BOOT key is IO0. An image that does not fit the node's board ends before the first byte with `Display node update stopped: image for another board. Previous firmware is running.` For the round node the row reads 1.85 NODE FIRMWARE, the step 1.85 NODE, for the 1.69 node 1.69 NODE FIRMWARE, the step 1.69 NODE. 1.69 node: the cell of the printed case, type 702030 (380mAh), stays in the node and charges over the USB-C socket, with 350mA at most, estimated from three boards. A board the release has no image for, such as the discontinued C6-1.47 node, reads NO FIRMWARE.
 
 A power node's readings and a balance node's reports stop from the hold until the node is back. That gap is no loss: the band shows no `POWER NODE LOST: SWITCH IT ON, OR MOVE IT CLOSER`. Any other end reads `Balance node update stopped: <reason>. Previous firmware is running.` with the Dial's reasons, and the node keeps the firmware it ran. A node refuses the other role's image before writing anything. As under the Dial's update, the supply's OUTPUT ON, PROG 5V ON and a programmer's start are refused, for example with `Programmer not started: the node update is running. Wait for its end.`
 

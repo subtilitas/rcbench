@@ -39,7 +39,7 @@ extern "C" {
 
 /**
  * @brief Whether the target lists show NODE S1 to S9: SERVO NODE ON.
- * @return true then
+ * @return true when the target lists show NODE S1 to S9
  */
 bool servo_node_target_listed(void);
 

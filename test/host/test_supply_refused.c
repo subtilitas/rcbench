@@ -1,6 +1,8 @@
-/*
- * The way out a refused supply ON names (supply_link_refused_by()) against
- * the IOmcu that refused it and the panel's STOP (failsafe_rig.h).
+/**
+ * @file
+ * @brief The way out a refused supply ON names (supply_link_refused_by())
+ *         against the IOmcu that refused it and the panel's STOP
+ *         (failsafe_rig.h).
  *
  * Under test: wherever the refusal is named for the failsafe, a tap on STOP
  * and STOP held 2s let the next ON through, on the PD mini and on the
@@ -11,6 +13,9 @@
  * SPDX-License-Identifier: MIT
  */
 #include "failsafe_rig.h"
+#include "link_page_ids.h"
+#include "link_pages_control.h"
+#include "link_pages_status.h"
 #include "supply_link.h"
 #include "ui_text.h"
 

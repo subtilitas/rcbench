@@ -1,7 +1,8 @@
-/*
- * The digital accelerometer's path (shared/vibe/vibe_dig.c), end to end
- * on a synthetic ADXL345 (adxl_synth.h): the part's clock 5% fast and
- * slow, marks stamped late by up to 30µs, 16mg of noise, the LSB at 0.
+/**
+ * @file
+ * @brief The digital accelerometer's path (shared/vibe/vibe_dig.c), end to end
+ *         on a synthetic ADXL345 (adxl_synth.h): the part's clock 5% fast and
+ *         slow, marks stamped late by up to 30µs, 16mg of noise, the LSB at 0.
  *
  * Under test: the rate measured; the rpm and the 1x magnitude from 1,000
  * to 30,000rpm with no rpm from the panel; the panel's rpm 5% off the

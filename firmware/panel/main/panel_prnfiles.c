@@ -1,5 +1,5 @@
 /**
- * @file panel_prnfiles.c
+ * @file
  * @brief The label printer files on the panel (panel_prnfiles.h).
  *
  * The index is built by one task at a time (the main task at the start,

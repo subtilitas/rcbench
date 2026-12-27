@@ -1,5 +1,5 @@
 /**
- * @file log_select.h
+ * @file
  * @brief Which of a card's entries a bounded list keeps, and the order it
  *        draws them in.
  *

@@ -1,9 +1,11 @@
-/*
- * A model of the rsn9 board behind rsn9_hw_t, for test_rsn9_rail: the
- * hardware gate (RAIL_EN AND heartbeat monostable AND CRIT_N), the
- * TPS55285 converter (protocols/tps55285's target register model), the
- * rail with its discharge pulse, the HUSB238 and three INA3221s with
- * latched Critical alerts, and the display's heartbeat with the F8 pause.
+/**
+ * @file
+ * @brief A model of the rsn9 board behind rsn9_hw_t, for test_rsn9_rail: the
+ *         hardware gate (RAIL_EN AND heartbeat monostable AND CRIT_N), the
+ *         TPS55285 converter (protocols/tps55285's target register model), the
+ *         rail with its discharge pulse, the HUSB238 and three INA3221s with
+ *         latched Critical alerts, and the display's heartbeat with the F8
+ *         pause.
  *
  * Modelled, from the rsn9 integration notes 10.1, 12.4, 12.7 and study 02:
  * - the converter is enabled while the gate allows and VIN is 6.3V or

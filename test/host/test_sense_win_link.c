@@ -1,10 +1,11 @@
-/*
- * The panel's half of SENSE_WIN_A and SENSE_WIN_B (sense_win_link.h): the
- * pages read whole while a part they carry is enabled, every
- * SENSE_WIN_LINK_READ_MS and in turn; nothing sent to an IOmcu older than
- * 4.25 or after BAD_PAGE; a window's channels handed out only from a
- * page whose last read holds that window; and each channel's highest
- * window current kept until taken.
+/**
+ * @file
+ * @brief The panel's half of SENSE_WIN_A and SENSE_WIN_B (sense_win_link.h):
+ *         the pages read whole while a part they carry is enabled, every
+ *         SENSE_WIN_LINK_READ_MS and in turn; nothing sent to an IOmcu older
+ *         than 4.25 or after BAD_PAGE; a window's channels handed out only from
+ *         a page whose last read holds that window; and each channel's highest
+ *         window current kept until taken.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -13,6 +14,8 @@
 #include "greatest.h"
 
 #include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_sense_map.h"
 #include "sense_win_link.h"
 
 static sense_win_link_t s;

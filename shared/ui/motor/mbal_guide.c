@@ -1,5 +1,5 @@
 /**
- * @file mbal_guide.c
+ * @file
  * @brief MOTOR & ESC > BALANCE's step line.  See mbal_guide.h.
  *
  * SPDX-License-Identifier: MIT

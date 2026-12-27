@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_view.c
+ * @file
  * @brief OUTPUTS as one screen: which view a board gets, the entry a TARGET
  *        row opens on and the opener the home tag returns to, the PROG PORT
  *        rows in the board view's column, LAST WRITE, UNBIND ALL PINS and
@@ -40,6 +40,8 @@
 #include "ui_board.h"
 #include "ui_cats.h"
 #include "hold_flash.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 
 static int s_asks;
 static uint8_t s_ask_port;

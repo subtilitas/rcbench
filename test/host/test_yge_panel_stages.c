@@ -1,15 +1,17 @@
-/*
- * The stages of programming for YGE ESCs' screens (yge_panel*.c) on the bench
- * of yge_panel_rig.h: a stop parks the line and leaves CLEAR STOP and PIN
- * BACK; ABORT acts on the press with another finger down; a link that goes
- * closes the editors and the pages; another writer's pin is released through
- * a page held 2s; BY HAND waits for POWER IS ON; a frame at rest changes no
- * revision; and every text of the session fits its field in English and
- * German.
+/**
+ * @file
+ * @brief The stages of programming for YGE ESCs' screens (yge_panel*.c) on the
+ *         bench of yge_panel_rig.h: a stop parks the line and leaves CLEAR STOP
+ *         and PIN BACK; ABORT acts on the press with another finger down; a
+ *         link that goes closes the editors and the pages; another writer's pin
+ *         is released through a page held 2s; BY HAND waits for POWER IS ON; a
+ *         frame at rest changes no revision; and every text of the session fits
+ *         its field in English and German.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "gfx.h"
+#include "link_pages_yge.h"
 #include "yge_panel_rig.h"
 
 /* The bench run until no flow is out. */

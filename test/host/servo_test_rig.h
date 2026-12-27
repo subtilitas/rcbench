@@ -1,7 +1,8 @@
-/*
- * The rig of the automatic servo test's suites against the servo model and
- * the supply model: test_servo_test.c, test_servo_test_judge.c,
- * test_servo_test_replay.c and test_servo_test_enc.c.
+/**
+ * @file
+ * @brief The rig of the automatic servo test's suites against the servo model
+ *         and the supply model: test_servo_test.c, test_servo_test_judge.c,
+ *         test_servo_test_replay.c and test_servo_test_enc.c.
  *
  * The rig: servo_sim's servo, supply_sim's supply and the run stepped
  * together at the panel's 20ms frame; the supply's readings and rows; an

@@ -1,5 +1,5 @@
 /**
- * @file test_plane_sum_page.c
+ * @file
  * @brief What SUMMARY says (plane_sum_draw.c), read off the canvas: every
  *        word of a row, of the line under the rows and of a row's page, for
  *        batches made here and opened as LOGS opens them, off the card.

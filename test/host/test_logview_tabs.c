@@ -1,5 +1,5 @@
 /**
- * @file test_logview_tabs.c
+ * @file
  * @brief Host unit tests for the log viewer's folder tabs.
  *
  * Tested is which folder each tab lists, the tab of the file written last,

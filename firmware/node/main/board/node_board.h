@@ -1,5 +1,5 @@
 /**
- * @file node_board.h
+ * @file
  * @brief The board the node image is built for (main/Kconfig.projbuild,
  *        "Board"), in the names the node's files use: the facts and pins
  *        live in the node core's board header (firmware/nodecore,

@@ -42,7 +42,7 @@ static void finish(srv_tun_t *t, uint8_t status)
 /**
  * @brief A write waits for the next KEEPALIVE, from @p now_ms.
  * @param t      The tunnel, with a job.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void wait_due(srv_tun_t *t, uint32_t now_ms)
 {
@@ -161,7 +161,7 @@ void srv_tun_written(srv_tun_t *t, bool ok, uint16_t status,
  * @brief An answer of the write in hand.
  * @param t      The tunnel, waiting for it.
  * @param a      The answer.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void answered(srv_tun_t *t, const rcnode_tans_t *a, uint32_t now_ms)
 {

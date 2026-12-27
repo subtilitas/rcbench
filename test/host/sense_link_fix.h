@@ -1,9 +1,12 @@
-/*
- * What the sense_link suites share: the IOmcu's end of the link (the
- * real SENSE page code, or a 4.6 IOmcu that refuses the pages), the
- * panel's end under test, a clock, and the helpers that poll and set the
- * far end's registers.  Functions are static inline: a suite uses some of
- * them.
+/**
+ * @file
+ * @brief What the sense_link suites share: the IOmcu's end of the link (the
+ *         real SENSE page code, or a 4.6 IOmcu that refuses the pages), the
+ *         panel's end under test, a clock, and the helpers that poll and set
+ *         the far end's registers.
+ *
+ * Functions are static inline: a suite uses some of them.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -15,7 +18,10 @@
 #include "tick_wrap.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_sense.h"
+#include "link_version.h"
 #include "outputs.h"
 #include "sense_link.h"
 #include "sense_page.h"

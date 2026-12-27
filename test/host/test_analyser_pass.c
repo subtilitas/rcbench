@@ -1,7 +1,9 @@
-/*
- * The RECEIVER screen's pass-through part (analyser_pass.c): the switch in
- * the footer's middle slot, its refusals, OFF on the press, the state and
- * reason in the right slot, and the list of mapped outputs on RAW DATA.
+/**
+ * @file
+ * @brief The RECEIVER screen's pass-through part (analyser_pass.c): the switch
+ *         in the footer's middle slot, its refusals, OFF on the press, the
+ *         state and reason in the right slot, and the list of mapped outputs on
+ *         RAW DATA.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -25,6 +27,8 @@
 #include "ui_footer.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

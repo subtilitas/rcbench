@@ -1,6 +1,7 @@
-/*
- * The SENSE_MAP, SENSE_WIN_A and SENSE_WIN_B pages (sense_map.h, protocol
- * 4.25) beside the SENSE page they share their state with.
+/**
+ * @file
+ * @brief The SENSE_MAP, SENSE_WIN_A and SENSE_WIN_B pages (sense_map.h,
+ *         protocol 4.25) beside the SENSE page they share their state with.
  *
  * Under test: the layout and the minor; the map derived from SENSE until it
  * is written, and every register range of a write; each value at its
@@ -24,7 +25,11 @@
 
 #include "board_fix.h"
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
+#include "link_version.h"
 #include "out_bind.h"
 #include "out_store_rec.h"
 #include "outputs.h"

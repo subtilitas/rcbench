@@ -1,7 +1,8 @@
-/*
- * The Dial's battery (shared/dial/dial_batt.c): the share the faces draw,
- * and the Guition JC3636K518C's supply reading with its USB detection,
- * LOW and EMPTY.
+/**
+ * @file
+ * @brief The Dial's battery (shared/dial/dial_batt.c): the share the faces
+ *         draw, and the Guition JC3636K518C's supply reading with its USB
+ *         detection, LOW and EMPTY.
  *
  * The failures this is about: a USB rail shown as a full cell; a USB host
  * with no reading left as a cell; a cell's LOW or EMPTY set by one dip or

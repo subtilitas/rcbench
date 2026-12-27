@@ -1,6 +1,8 @@
-/*
- * SETUP > SENSORS > Range warnings (SET_SENSE_CLIP): the setting's default,
- * key and stored copy, and what it does to the link's range-limit events.
+/**
+ * @file
+ * @brief SETUP > SENSORS > Range warnings (SET_SENSE_CLIP): the setting's
+ *         default, key and stored copy, and what it does to the link's range-
+ *         limit events.
  *
  * Under test: ON by default, kept under the key sns_clip; ON, an INA3221
  * channel and the INA228 clipping are handed out as before; OFF, both raise
@@ -12,6 +14,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_sense.h"
 #include "sense_link_fix.h"
 
 #include <stdio.h>

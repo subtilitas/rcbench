@@ -1,5 +1,5 @@
 /**
- * @file panel_devimg.c
+ * @file
  * @brief The device images fetched on demand (panel_devimg.h): the
  *        download through wifi_access's DEVICE job, the SD card's read, the
  *        checks on the task `devimg`, and each image's place in PSRAM.
@@ -258,7 +258,7 @@ void panel_devimg_view(devimg_id_t id, upd_fetch_t *out)
  *        (devimg_card_sig()): `devimg`'s, with the card held.
  * @param j    the job, its file read
  * @param path the file's path on the card
- * @return the verdict
+ * @return an fw_sig_t: good, or what is wrong with it
  */
 static fw_sig_t card_sig(const job_t *j, const char *path)
 {

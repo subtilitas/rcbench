@@ -1,6 +1,7 @@
-/*
- * The POWER page of the servo node's IOmcu
- * (shared/outputs/power_page.c, protocol 4.41).
+/**
+ * @file
+ * @brief The POWER page of the servo node's IOmcu (shared/outputs/power_page.c,
+ *         protocol 4.41).
  *
  * Under test: the page at the start with and without the port switches;
  * RAIL 1 refused without a live heartbeat, on a chip before A4 and before
@@ -36,7 +37,11 @@
 
 #include "ina3221.h"
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
+#include "link_pages_status.h"
 #include "out_bind.h"
 #include "outputs.h"
 #include "pass_page.h"

@@ -1,12 +1,15 @@
-/*
- * The ESC_WIRE page when something ends a session, shared/outputs/esc_port.c: a
- * stop, an abort and a lost link in each state, a stop in a write, every session
- * error going to all outputs off (TORN and LOST included, which the session itself
- * leaves in its mode), a supply gone under the session, a restart.
+/**
+ * @file
+ * @brief The ESC_WIRE page when something ends a session,
+ *         shared/outputs/esc_port.c: a stop, an abort and a lost link in each
+ *         state, a stop in a write, every session error going to all outputs
+ *         off (TORN and LOST included, which the session itself leaves in its
+ *         mode), a supply gone under the session, a restart.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "esc_port_rig.h"
+#include "link_pages_esc.h"
 
 static uint8_t g_page[EW_PAGE_MAX];
 

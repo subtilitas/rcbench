@@ -194,7 +194,7 @@ void servo_screen_knob(float span_fraction);
  * @brief Whether the rotary knob and the Dial move the horn now: LIVE,
  *        SWEEP, RUDDER or RUDDER AUTO in sight, no panel over the dial, no
  *        sweep, test, limit run or AUTO run owning the horn.
- * @return true then.
+ * @return true when the rotary knob and the Dial move the horn now.
  */
 bool servo_screen_knob_shown(void);
 
@@ -1004,7 +1004,7 @@ bool servo_screen_target_locked(void);
 
 /**
  * @brief Whether an ARM was posted and not answered.
- * @return true then
+ * @return true when an ARM was posted and not answered
  */
 bool servo_screen_arm_asked(void);
 
@@ -1013,7 +1013,7 @@ bool servo_screen_arm_asked(void);
  *        2s hold has not fired yet, or the ARM + START sequence is under
  *        way: the output it will arm is the one shown when the hold began,
  *        so the PORT list takes no open and no pick meanwhile.
- * @return true then
+ * @return true when a finger holds ARM
  */
 bool servo_screen_arm_held(void);
 

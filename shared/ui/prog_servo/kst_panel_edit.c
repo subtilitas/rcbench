@@ -1,5 +1,5 @@
 /**
- * @file kst_panel_edit.c
+ * @file
  * @brief The editors of the programmer's overlay.
  *
  * The editors of the programmer's overlay for KST and Chaservo servos: what
@@ -18,7 +18,8 @@
 
 #include "kst_port.h"
 #include "kst_reg.h"
-#include "link_pages.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
 #include "port_name.h"
 #include "prog_choice.h"
 #include "link_pages_power.h"

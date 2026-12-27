@@ -42,7 +42,7 @@ typedef struct {
 /**
  * @brief The link that was up has gone: a new outage.  The writing task's.
  * @param o      the outage
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void link_outage_begin(link_outage_t *o, uint32_t now_ms);
 
@@ -56,7 +56,7 @@ void link_outage_end(link_outage_t *o);
  * @brief Count the outage under way from now: its time starts again, its
  *        number stays.  Nothing while the link is up.  The writing task's.
  * @param o      the outage
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void link_outage_restart(link_outage_t *o, uint32_t now_ms);
 
@@ -70,7 +70,7 @@ link_outage_view_t link_outage_read(const link_outage_t *o);
 /**
  * @brief How long the link has been down.
  * @param v      one read of the outage
- * @param now_ms the clock, read after @p v
+ * @param now_ms the clock, ms, read after @p v
  * @return the time, ms; 0 while the link is up
  */
 uint32_t link_outage_down_ms(const link_outage_view_t *v, uint32_t now_ms);
@@ -80,8 +80,8 @@ uint32_t link_outage_down_ms(const link_outage_view_t *v, uint32_t now_ms);
  * @param v        one read of the outage
  * @param shown    the number of the outage whose screen was shown last, 0 for
  *                 none; the caller keeps @p v's number once it shows it
- * @param now_ms   the clock, read after @p v
- * @param after_ms how long the link is down before the screen opens
+ * @param now_ms   the clock, ms, read after @p v
+ * @param after_ms how long the link is down before the screen opens, ms
  * @return true for an outage that has lasted @p after_ms and has had no
  *         screen
  */

@@ -135,7 +135,7 @@ gfx_rect_t sn_test_rect(srvn_part_t p, int k)
 
 /**
  * @brief MOVE's words.
- * @param m snt_move_t.  @return Them.
+ * @param m snt_move_t.  @return The words, static text.
  */
 static const char *move_text(uint8_t m)
 {

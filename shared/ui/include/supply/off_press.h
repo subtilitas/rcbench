@@ -1,5 +1,5 @@
 /**
- * @file off_press.h
+ * @file
  * @brief The OFFs a person pressed, counted: what ends a run that would
  *        switch the same output on again.
  *

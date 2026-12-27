@@ -1,3 +1,5 @@
+// The shared color tokens: both themes define the same set, the text colors read at 4.5:1, and no app defines a token again.
+
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

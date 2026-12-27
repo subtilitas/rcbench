@@ -115,7 +115,7 @@ bool srvn_win(const srv_view_t *v);
 /**
  * @brief Whether the pass counts are current.
  * @param v      The view; NULL is not.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true while srvn_win() and the last pass packet is younger than
  *         SRVN_PASS_STALE_MS.
  */
@@ -303,7 +303,8 @@ int32_t srvn_crit_ma(const srv_view_t *v, unsigned k);
 
 /**
  * @brief Whether every port's critical limit is the same, srvn_crit_ma().
- * @param v The view.  @return true when it is.
+ * @param v The view.
+ * @return true when every port's critical limit is the same, srvn_crit_ma().
  */
 bool srvn_crit_same(const srv_view_t *v);
 

@@ -1,5 +1,5 @@
 /**
- * @file test_esc_stick_panel_phases.c
+ * @file
  * @brief ESC STICK's SETTINGS list and the drawing of a run: every phase, every
  * end and every refusal, and what a stop or a lost touch takes away.
  *

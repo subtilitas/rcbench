@@ -197,7 +197,8 @@ bool scanner_pane_testing(uint32_t now_ms)
 
 /**
  * @brief Keep a line for Last scan.
- * @param line The line.  @param how How it was taken.  @param now The clock.
+ * @param line The line.  @param how How it was taken.  @param now The clock,
+ *                            ms.
  */
 static void keep(const char *line, scanner_taken_t how, uint32_t now)
 {
@@ -338,7 +339,8 @@ static void active_value(char *out, size_t n)
  */
 /** @brief The choices. @return 1. */
 static int active_choices(void) { return 1; }
-/** @brief Choice @p i's text. @param i The choice. @return It. */
+/** @brief Choice @p i's text. @param i The choice.
+ *  @return The choice's text. */
 static const char *active_choice(int i)
 {
     (void)i;

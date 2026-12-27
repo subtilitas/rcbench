@@ -1,5 +1,5 @@
 /**
- * @file log_graph_int.h
+ * @file
  * @brief LOGS' graph of a file the bench wrote: the state, and what
  *        log_graph.c (the load, the cursor and the touches), log_graph_xy.c
  *        (an XY file's scales and rows' places), log_graph_time.c (a time

@@ -1,6 +1,7 @@
-/*
- * The bidirectional DShot burst: the line code, the group code, the checksum
- * and the sampler that turns a capture into bits.
+/**
+ * @file
+ * @brief The bidirectional DShot burst: the line code, the group code, the
+ *         checksum and the sampler that turns a capture into bits.
  *
  * The failure this is really about is a plausible wrong number.  An eRPM
  * frame decoded one bit out of phase is still four quintets and still a

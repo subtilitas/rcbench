@@ -1,5 +1,5 @@
 /**
- * @file test_logview_pages.c
+ * @file
  * @brief Host unit tests for the pages of the log viewer's list and its scroll bar.
  *
  * Tested is that the pages cover a card once in rank order, what the page

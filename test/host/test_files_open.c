@@ -1,5 +1,5 @@
 /**
- * @file test_files_open.c
+ * @file
  * @brief OPEN on FILES' reports: every file the list labels a report, and
  *        every other text file, opens in the text viewer; a CSV file of
  *        LOGS' folders opens in LOGS on its folder's tab; LOGS' own list

@@ -1,12 +1,13 @@
-/*
- * The trace of CH1's 1ms samples (sense_trace.h), the set-up's records,
- * over sense_trace_rig.h: a set-up record with the time of the tick it was
- * seen in, and one that found no room; a stop on a full ring; a changed
- * set-up and a state change under a backlog, each in its place among the
- * samples; a command, a trigger and a slewed command's end after a changed
- * set-up, in the next trace; records and samples dropped before or while
- * a set-up record waits, counted after it; idle keeping no record from
- * before a set-up.
+/**
+ * @file
+ * @brief The trace of CH1's 1ms samples (sense_trace.h), the set-up's records,
+ *         over sense_trace_rig.h: a set-up record with the time of the tick it
+ *         was seen in, and one that found no room; a stop on a full ring; a
+ *         changed set-up and a state change under a backlog, each in its place
+ *         among the samples; a command, a trigger and a slewed command's end
+ *         after a changed set-up, in the next trace; records and samples
+ *         dropped before or while a set-up record waits, counted after it; idle
+ *         keeping no record from before a set-up.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,5 +1,5 @@
 /**
- * @file graph_key.h
+ * @file
  * @brief GRAPH on the result cards: the key that opens LOGS with the last
  *        run's CSV in the graph, shared by LIMIT RUN, RUDDER AUTO,
  *        AUTOMATIC TEST, MOTOR & ESC and SUPPLY.

@@ -1,5 +1,5 @@
 /**
- * @file files_text.c
+ * @file
  * @brief FILES as the text viewer's host: the file named, its read on the
  *        card's task, the answer handed to the viewer, and the viewer
  *        closed.  text_view.c is the viewer; files_screen.c the screen's

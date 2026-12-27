@@ -1,7 +1,8 @@
-/*
- * The servo node's packets (protocols/rcnode): RCNODE_T_SRV and
- * RCNODE_T_SRV_PW, the central's KEEPALIVE, STOP, ARM, SAFE, SRV_PWREP and
- * SRV_POWER writes, and which role takes them.
+/**
+ * @file
+ * @brief The servo node's packets (protocols/rcnode): RCNODE_T_SRV and
+ *         RCNODE_T_SRV_PW, the central's KEEPALIVE, STOP, ARM, SAFE, SRV_PWREP
+ *         and SRV_POWER writes, and which role takes them.
  *
  * The failures this is about: a field written at the wrong offset, a
  * panel or arm state past its last value taken, a KEEPALIVE with a flag

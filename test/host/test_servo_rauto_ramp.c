@@ -1,5 +1,6 @@
-/*
- * AUTO end points: its moves by the ramp (servo_ramp.h).
+/**
+ * @file
+ * @brief AUTO end points: its moves by the ramp (servo_ramp.h).
  *
  * Under test, on the rig of servo_rauto_rig.h: no pulse of a whole run lies
  * more than 10us from the one before at a step every 1ms; a STOP, a stall,

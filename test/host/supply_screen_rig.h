@@ -1,5 +1,5 @@
 /**
- * @file supply_screen_rig.h
+ * @file
  * @brief The supply screen's cases as test_supply_screen.c and
  * test_supply_screen_*.c share them.
  *

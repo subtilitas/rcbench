@@ -1,5 +1,5 @@
 /**
- * @file test_logview_row.c
+ * @file
  * @brief A row of the LOGS file list: the file's name, its date as FILES
  *        INFO writes it and its size.
  *

@@ -1,5 +1,5 @@
 /**
- * @file panel_poll.h
+ * @file
  * @brief panel_poll.c: the poll of the IOmcu, the snapshot's publication and
  *        the log's bench rows.
  *

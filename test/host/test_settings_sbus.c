@@ -1,7 +1,8 @@
-/*
- * The two S.BUS scales: sbus_in_scale (the RECEIVER screen's, in no category)
- * and sbus_out_scale (the SERVO list's S.BUS scale row), their keys, ranges
- * and order, which is protocols/sbus's sbus_scale_t.
+/**
+ * @file
+ * @brief The two S.BUS scales: sbus_in_scale (the RECEIVER screen's, in no
+ *         category) and sbus_out_scale (the SERVO list's S.BUS scale row),
+ *         their keys, ranges and order, which is protocols/sbus's sbus_scale_t.
  *
  * SPDX-License-Identifier: MIT
  */

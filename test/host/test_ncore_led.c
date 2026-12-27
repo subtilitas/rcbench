@@ -1,5 +1,6 @@
-/*
- * A node board's status LED (shared/ncore/ncore_led.c).
+/**
+ * @file
+ * @brief A node board's status LED (shared/ncore/ncore_led.c).
  *
  * The failures this is about: a node that advertises and shows nothing,
  * a blue that stays lit and drains the cell, a green that never ends or

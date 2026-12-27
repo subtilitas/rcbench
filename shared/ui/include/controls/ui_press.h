@@ -22,6 +22,10 @@
  * }
  * @endcode
  *
+ * The screen's leave() drops the press (tools/check_screens.py holds it): a
+ * finger held over a change of screen lifts on the next one, and the press
+ * would wait for it.
+ *
  * The first contact on a control has the press until it lifts: a second one
  * neither takes it over nor ends it.  A control that stops what the bench
  * drives is none of this press: the screen acts on its DOWN before it asks

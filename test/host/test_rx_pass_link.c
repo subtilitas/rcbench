@@ -1,8 +1,12 @@
-/*
- * The panel's end of RX_PASS (rx_pass_link.c) against the IOmcu's page
- * (rx_pass.c): the map, ENABLE, the status read, and every way the ask ends.
+/**
+ * @file
+ * @brief The panel's end of RX_PASS (rx_pass_link.c) against the IOmcu's page
+ *         (rx_pass.c): the map, ENABLE, the status read, and every way the ask
+ *         ends.
+ *
  * One pass of the IOmcu is 1ms; the panel's service runs every 5ms.  Time
  * limits are tested at the limit and one ms either side.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -10,6 +14,10 @@
 
 #include "greatest.h"
 
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_rx.h"
 #include "link_window.h"
 #include "rx_pass_link.h"
 #include "rx_pass_rig.h"

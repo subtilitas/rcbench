@@ -25,7 +25,8 @@
 #define ROWS_Y (PL_Y + 172)
 
 /** @brief Whether a key moves the pulse further.
- *  @param f What shows.  @param id `-` or `+`.  @return true then */
+ *  @param f What shows.  @param id `-` or `+`.
+ *  @return true when a key moves the pulse further */
 static bool moves(const plane_fine_view_t *f, plane_ctl_id_t id)
 {
     return id == PLANE_C_FINE_UP ? f->us < (int)f->most_us

@@ -1,5 +1,5 @@
 /**
- * @file panel_ble_sec.h
+ * @file
  * @brief The panel's security manager on NimBLE: the bond with the servo
  *        node.  LE Secure Connections only, bonding, MITM, IO capability
  *        DisplayYesNo (Numeric Comparison with the node), the keys in
@@ -75,14 +75,14 @@ void panel_ble_sec_hold(bool on);
  *        which can ARM the bench beside it (panel_pair.h), and no
  *        programmer session held or starting, whose supply the IOmcu
  *        switches on (s_prog_open).  Any task but the control task.
- * @return true then.
+ * @return true when the bench stands still for a write of the key store.
  */
 bool panel_ble_sec_quiet(void);
 
 /**
  * @brief Whether the key store is claimed or written now: no ARM and no
  *        supply's ON is taken.
- * @return true then.
+ * @return true when the key store is claimed or written now.
  */
 bool panel_ble_sec_writing(void);
 

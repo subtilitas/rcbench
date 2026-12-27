@@ -1,5 +1,5 @@
 /**
- * @file test_servo_rudder_panel.c
+ * @file
  * @brief SERVO's RUDDER task: the fifth tab, the readout in ° and mm,
  *        LENGTH, the buttons that drive 1000us, CENTER and 2000us only
  *        while ARMED, ZERO and RESET MAX, the angle source's state line,

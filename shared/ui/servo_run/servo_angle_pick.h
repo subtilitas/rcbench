@@ -116,7 +116,7 @@ void angle_node_add(void);
 /**
  * @brief Whether @p value is a node entry's.
  * @param value An entry's value.
- * @return true then.
+ * @return true when @p value is a node entry's.
  */
 bool angle_node_owns(int value);
 /**

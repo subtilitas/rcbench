@@ -363,7 +363,7 @@ kst_ses_t kst_session_restore(kst_session_t *s, bool confirm_unchecked);
  * planning stays 0.
  *
  * @param s  Session.
- * @return The result.
+ * @return KST_SES_BUSY once started, else why it did not start.
  */
 kst_ses_t kst_session_release_pairing(kst_session_t *s);
 

@@ -1,5 +1,5 @@
 /**
- * @file test_esc_stick_panel_hold.c
+ * @file
  * @brief ESC STICK's pre-power steps and the run page: the hold that needs every
  * step read, the steps after programming and the phase tap.
  *

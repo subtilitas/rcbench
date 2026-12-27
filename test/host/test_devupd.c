@@ -1,5 +1,5 @@
 /**
- * @file test_devupd.c
+ * @file
  * @brief The device update's engine (devupd_t) against a simulated device,
  *        the device side of protocols/bleota over a modelled flash: a
  *        whole image in order, a lossless link with 0ms, 20ms and 40ms of

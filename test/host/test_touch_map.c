@@ -1,5 +1,6 @@
-/*
- * Host unit tests for touch coordinate mapping and event tracking.
+/**
+ * @file
+ * @brief Host unit tests for touch coordinate mapping and event tracking.
  *
  * SPDX-License-Identifier: MIT
  */

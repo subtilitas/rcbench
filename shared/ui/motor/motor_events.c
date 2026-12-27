@@ -1,5 +1,5 @@
 /**
- * @file motor_events.c
+ * @file
  * @brief The MOTOR & ESC screen's events: a touch on the strip, the rail,
  *        LIVE's page and the pages of the other tasks, and the frame's tick.
  *        motor_screen.c holds the state, the commands and the screen's

@@ -1,5 +1,5 @@
 /**
- * @file nc_nvs.c
+ * @file
  * @brief The node core's NVS backend (nc_nvs.h): U8 and U16 records with
  *        nvs_get_u8/u16 and nvs_set_u8/u16, texts with nvs_get_str and
  *        nvs_set_str, blobs with nvs_get_blob (the stored size must be the

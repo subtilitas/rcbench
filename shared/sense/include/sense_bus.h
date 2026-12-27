@@ -317,21 +317,21 @@ void sense_part_lost(sense_part_t *p);
  * @brief Big-endian register contents, most significant byte first.
  *
  * @param b Two bytes, most significant first.
- * @return The value.
+ * @return 0 to 65535.
  */
 uint16_t sense_be16(const uint8_t *b);
 /**
  * @brief Read a big-endian 24-bit value.
  *
  * @param b Three bytes, most significant first.
- * @return The value.
+ * @return 0 to 0xFFFFFF.
  */
 uint32_t sense_be24(const uint8_t *b);
 /**
  * @brief Read a big-endian 40-bit value.
  *
  * @param b Five bytes, most significant first.
- * @return The value.
+ * @return 0 to 0xFFFFFFFFFF.
  */
 uint64_t sense_be40(const uint8_t *b);
 

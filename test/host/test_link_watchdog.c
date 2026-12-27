@@ -1,7 +1,10 @@
-/*
- * Both watchdogs, driven through their transitions against a mock clock.
- * The IOmcu fails safe at 200ms and the host escalates at 1000ms, so
- * the end holding the outputs is the more suspicious of the two.
+/**
+ * @file
+ * @brief Both watchdogs, driven through their transitions against a mock clock.
+ *
+ * The IOmcu fails safe at 200ms and the host escalates at 1000ms, so the end
+ * holding the outputs is the more suspicious of the two.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -11,7 +14,9 @@
 
 #include "link_dev.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_control.h"
 
 /* ------------------------------------------------------- a minimal device */
 

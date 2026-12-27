@@ -38,7 +38,7 @@ void imu_ctl_init(imu_ctl_t *c)
  * @brief Whether the sensor's stream flows: IMU ON, a sensor bound, the
  *        link subscribed.
  * @param c The controller.
- * @return Whether it does.
+ * @return True when the sensor's stream flows.
  */
 static bool stream_up(const imu_ctl_t *c)
 {

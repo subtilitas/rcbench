@@ -50,7 +50,7 @@ The parts of the node on the 1.85:
 | Part | Value |
 | --- | --- |
 | board | Waveshare ESP32-S3-Touch-LCD-1.85 with the QMI8658, glass 47.0mm across |
-| cell | one lithium polymer cell, type 102540 |
+| cell | one lithium polymer cell, type 102642 (1000mAh, 26.0 x 42.5 x 10.0mm) |
 | case | `lcd185_case`, 59.6 x 59.5 x 21.3mm: 3 columns for M2 screws into the board's inserts, a boss for an M3 insert, 3 flexures for PWR, BOOT and RST, a window for the USB-C socket ([STEP](../hardware/mechanical/models/casing/lcd185_case.step), [STL](../hardware/mechanical/models/casing/lcd185_case.stl)) |
 | clip, 5 to 9mm | `lcd185_clip`, 55.4 x 24.0 x 17.2mm, one M3 x 6 countersunk screw into the case: clamps on a surface 5 to 9mm thick, "5-9" engraved ([STEP](../hardware/mechanical/models/casing/lcd185_clip.step), [STL](../hardware/mechanical/models/casing/lcd185_clip.stl)) |
 | clip, 2 to 5mm | `lcd185_clip_2_5`, the same size and mount: clamps on a surface 2 to 5mm thick, "2-5" engraved ([STEP](../hardware/mechanical/models/casing/lcd185_clip_2_5.step), [STL](../hardware/mechanical/models/casing/lcd185_clip_2_5.stl)) |
@@ -71,16 +71,16 @@ The parts of the node on the 1.69:
 | Part | Value |
 | --- | --- |
 | board | Waveshare ESP32-S3-Touch-LCD-1.69 V2.x with the QMI8658 |
-| cell | one lithium polymer cell, type 702030 (380mAh). Not on the board while USB is connected, until its charge current is measured: three boards charge with an estimated 350mA at most, the schematic sets 2A ([The charger](Nodes-ws169.md#the-charger)) |
+| cell | one lithium polymer cell, type 702030 (380mAh). It stays in the node and charges over the USB-C socket, with 350mA at most, estimated from three boards ([The charger](Nodes-ws169.md#the-charger)) |
 | case | `lcd169_case_back` and `lcd169_case_front`, 47.1 x 39.1mm, 4 thread-forming screws 2.0 x 10 ([STEP, back](../hardware/mechanical/models/casing/lcd169_case_back.step), [STL, back](../hardware/mechanical/models/casing/lcd169_case_back.stl), [STEP, front](../hardware/mechanical/models/casing/lcd169_case_front.step), [STL, front](../hardware/mechanical/models/casing/lcd169_case_front.stl)). `lcd169_case_back_closed` is the back without the slot for a sensor lead: it needs no plug ([STEP](../hardware/mechanical/models/casing/lcd169_case_back_closed.step), [STL](../hardware/mechanical/models/casing/lcd169_case_back_closed.stl)) |
 | clip, 5 to 9mm | `lcd169_clip`, "5-9" engraved ([STEP](../hardware/mechanical/models/casing/lcd169_clip.step), [STL](../hardware/mechanical/models/casing/lcd169_clip.stl)) |
 | clip, 2 to 5mm | `lcd169_clip_2_5`, "2-5" engraved ([STEP](../hardware/mechanical/models/casing/lcd169_clip_2_5.step), [STL](../hardware/mechanical/models/casing/lcd169_clip_2_5.stl)) |
 | calibration plate | `lcd169_cal_plate` ([The calibration plate](#the-calibration-plate)) |
 | firmware | `rcbench-node-ws169-merged-<version>.bin` at 0x0 over USB ([Building and flashing](Nodes-ws169.md#building-and-flashing)); it starts in the ANGLE role |
 
-The front and the back with the slot of the 1.69 are printed and fit
-together. The back without the slot and the plate are not printed. Nothing is
-measured. Print the front with its flat rim on the bed: turn the file over in
+The front, the back with the slot and the back without the slot of the 1.69
+are printed. The front fits the back with the slot. The plate is not printed.
+Nothing is measured. Print the front with its flat rim on the bed: turn the file over in
 the slicer. Give it a brim of 5mm outside only, no support. Press the case
 shut by hand before you drive the screws: the rim lies 0.10mm over the
 glass's edge.

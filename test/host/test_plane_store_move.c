@@ -1,10 +1,14 @@
-/*
- * A plane renamed and deleted on the card (plane_store.h): what goes along
- * and what stays, the names refused, a full and a write-protected card, and
- * for each call on the card one that fails and one at which the card is
- * pulled out: the list then has the old plane or the new state, whole.  Then
- * a folder left under two names, and a save into the remains of a deleted
+/**
+ * @file
+ * @brief A plane renamed and deleted on the card (plane_store.h): what goes
+ *         along and what stays, the names refused, a full and a write-protected
+ *         card, and for each call on the card one that fails and one at which
+ *         the card is pulled out: the list then has the old plane or the new
+ *         state, whole.
+ *
+ * Then a folder left under two names, and a save into the remains of a deleted
  * plane.  The card is plane_card_rig.h's.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

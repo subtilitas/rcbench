@@ -1,6 +1,10 @@
-/* A stand-in for ESP-IDF, as far as the suites of the node core and of
- * node_vals.c need it: the suite defines the calls.
- * SPDX-License-Identifier: MIT */
+/**
+ * @file
+ * @brief A stand-in for ESP-IDF, as far as the suites of the node core and of
+ *         node_vals.c need it: the suite defines the calls.
+ *
+ * SPDX-License-Identifier: MIT
+ */
 #pragma once
 #include "freertos/FreeRTOS.h"
 void vTaskDelay(TickType_t ticks);

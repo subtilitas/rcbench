@@ -1,5 +1,5 @@
 /**
- * @file lzlit_dec.h
+ * @file
  * @brief A decoder of literal-only LZMA streams for the host suites: the
  *        range decoder of the LZMA format with properties lc 3, lp 0, pb 2,
  *        every symbol a literal.  It shares no code with lzlit.c, so a

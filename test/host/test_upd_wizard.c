@@ -1,14 +1,18 @@
-/*
- * SETUP > UPDATES' step model (upd_wizard.c), the order of the steps: the
- * current step as the lowest that blocks and a running update as current
- * whatever its number, PANEL's check under it included; a bound device OFF
- * on WIRELESS, or ON while Bluetooth LE cannot link it, never waiting; a failed install leaving PANEL FAILED; the
- * last card's three headings; a newer panel release making PANEL current again
- * from step 4 and reading LATER on the linked steps; PENDING blocking;
- * ABSENT waiting only in a run; SKIP passing a step until the mask
- * clears; a failed attempt keeping its step current with its result; the
- * warning for an older carried image; NULL and zeroed inputs.  Each view's
- * mapping to a step state is in test_upd_wizard_map.c.
+/**
+ * @file
+ * @brief SETUP > UPDATES' step model (upd_wizard.c), the order of the steps:
+ *         the current step as the lowest that blocks and a running update as
+ *         current whatever its number, PANEL's check under it included; a bound
+ *         device OFF on WIRELESS, or ON while Bluetooth LE cannot link it,
+ *         never waiting; a failed install leaving PANEL FAILED; the last card's
+ *         three headings; a newer panel release making PANEL current again from
+ *         step 4 and reading LATER on the linked steps; PENDING blocking;
+ *         ABSENT waiting only in a run; SKIP passing a step until the mask
+ *         clears; a failed attempt keeping its step current with its result;
+ *         the warning for an older carried image; NULL and zeroed inputs.
+ *
+ * Each view's mapping to a step state is in test_upd_wizard_map.c.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

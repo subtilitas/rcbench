@@ -1,9 +1,11 @@
-/*
- * SETUP > WIRELESS > BALANCE NODE from the glass to the link: SCAN FOR NODE
- * and BOUND NODE tapped through the setlist's touch path, SEARCH's found
- * list and its bind question (wl_search.h), the pane's queue, the panel's
- * frame and `blec` glue (a model of panel_bal.c's order), the controller
- * (bal_ctl.h) and a node that answers at once (wl_bind_rig.h).
+/**
+ * @file
+ * @brief SETUP > WIRELESS > BALANCE NODE from the glass to the link: SCAN FOR
+ *         NODE and BOUND NODE tapped through the setlist's touch path, SEARCH's
+ *         found list and its bind question (wl_search.h), the pane's queue, the
+ *         panel's frame and `blec` glue (a model of panel_bal.c's order), the
+ *         controller (bal_ctl.h) and a node that answers at once
+ *         (wl_bind_rig.h).
  *
  * The failures this is about: a bind the controller refuses without a word
  * on the band, a bind that a settings post read before the frame kept it

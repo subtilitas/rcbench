@@ -1,8 +1,9 @@
-/*
- * An error while the KST page holds a port (protocol 4.31): the panel's OFF
- * of the supply, which the SUPPLY page holds back from the PD mini while
- * the port writes to the servo's memory (kst_port_writing(),
- * supply_page_port_writes()).
+/**
+ * @file
+ * @brief An error while the KST page holds a port (protocol 4.31): the panel's
+ *         OFF of the supply, which the SUPPLY page holds back from the PD mini
+ *         while the port writes to the servo's memory (kst_port_writing(),
+ *         supply_page_port_writes()).
  *
  * The port is shared/outputs/kst_port.c against the simulated servo of
  * kst_sim.h; the SUPPLY page is the real one (shared/outputs/supply_page.c)
@@ -24,6 +25,9 @@
  * in PWM, after which an ENTER switches the supply on again; the heartbeat
  * lost during a held OFF switches it off at once, within the frame wait.
  *
+ * KST_PORT_WRITE_TAIL_MS is 150ms: an OFF reaches the PD mini 150ms after the
+ * last write frame and its read-backs.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include <stdio.h>
@@ -35,7 +39,10 @@
 #include "kst_port.h"
 #include "kst_reg.h"
 #include "kst_sim.h"
+#include "link_crc.h"
 #include "link_msg.h"
+#include "link_pages_kst.h"
+#include "link_pages_supply.h"
 #include "outputs.h"
 #include "pdmini.h"
 #include "supply_page.h"

@@ -1,5 +1,5 @@
 /**
- * @file node_srv_menu.h
+ * @file
  * @brief The servo node's MENU and its pages NODE INFO, LANGUAGE and
  *        BRIGHTNESS: their buttons, what a touch on each does, and their
  *        drawing under the band.  Pure C, under the host suite

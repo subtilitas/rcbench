@@ -1,14 +1,18 @@
-/*
- * The ANGLE SOURCE list (servo_angle_pick.c) on RUDDER and RUDDER AUTO, and
- * the ANGLE row of TEST's and LIMIT RUN's cards: the READY rows ANGLE and
- * the SETTINGS list's ANGLE SOURCE row open it on a
- * SAFE bench, with a reading and without; the AS5600 and the IMUs the last
- * scan found as its entries; what a pick sets; SEARCH FOR IMU switching
- * the IMU on and scanning once Bluetooth LE runs; NO IMU FOUND and NO
- * OTHER IMU FOUND; RUDDER AUTO's refusal of the IMU's yaw in 6-AXIS and
- * its IMU YAW list; and the list following the IMU's view while it is open.  The rig is
- * servo_rauto_kst_rig.h; the IMU's view is handed over as the panel hands
- * it over (imu_view_set()).
+/**
+ * @file
+ * @brief The ANGLE SOURCE list (servo_angle_pick.c) on RUDDER and RUDDER AUTO,
+ *         and the ANGLE row of TEST's and LIMIT RUN's cards: the READY rows
+ *         ANGLE and the SETTINGS list's ANGLE SOURCE row open it on a SAFE
+ *         bench, with a reading and without; the AS5600 and the IMUs the last
+ *         scan found as its entries; what a pick sets; SEARCH FOR IMU switching
+ *         the IMU on and scanning once Bluetooth LE runs; NO IMU FOUND and NO
+ *         OTHER IMU FOUND; RUDDER AUTO's refusal of the IMU's yaw in 6-AXIS and
+ *         its IMU YAW list; and the list following the IMU's view while it is
+ *         open.
+ *
+ * The rig is servo_rauto_kst_rig.h; the IMU's view is handed over as the panel
+ * hands it over (imu_view_set()).
+ *
  *
  * Cases:
  * - the_angle_row_opens_the_list_with_a_reading_and_without

@@ -1,6 +1,7 @@
-/*
- * A frame that the IOmcu carries in two records comes out whole, whatever
- * idle there is between its bytes.
+/**
+ * @file
+ * @brief A frame that the IOmcu carries in two records comes out whole,
+ *         whatever idle there is between its bytes.
  *
  * The IOmcu stamps each record with the arrival of its first byte; the panel
  * (rx_link.c) stamps the bytes of a record one character time apart.  A
@@ -27,6 +28,8 @@
 #include "exbus.h"
 #include "sbus.h"
 #include "sumd.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
 
 #define BLOCKS_MAX 8u
 #define REC_MAX 56u

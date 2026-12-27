@@ -1,5 +1,5 @@
 /**
- * @file picker_cat.c
+ * @file
  * @brief OUTPUTS' board view's cat: the two spots it offers, what keeps a spot
  *        clear, the pick on the first frame of a visit, and the drawing
  *        with the screen's static parts.

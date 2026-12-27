@@ -12,7 +12,12 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_outputs.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_supply.h"
+#include "link_pages_tone.h"
 #include "prog_port.h"
 
 int board_fix_out_index(const outbind_roles_t *r, unsigned gpio)

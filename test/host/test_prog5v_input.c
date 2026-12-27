@@ -1,7 +1,8 @@
-/*
- * The rbmod carrier's input supply as the PD mini reads it
- * (prog5v_box_input_low_mv()): M7 makes the programming ports' 5V from the
- * +15V net, and an input under 13.5V leaves it short of 5V.
+/**
+ * @file
+ * @brief The rbmod carrier's input supply as the PD mini reads it
+ *         (prog5v_box_input_low_mv()): M7 makes the programming ports' 5V from
+ *         the +15V net, and an input under 13.5V leaves it short of 5V.
  *
  * Under test: low at 5.1V and 13.499V, not at 13.5V, 15.0V or 20.0V; no
  * warning without a PD mini reading or on a board without the PROG 5V

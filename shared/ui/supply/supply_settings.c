@@ -1,5 +1,5 @@
 /**
- * @file supply_settings.c
+ * @file
  * @brief SUPPLY's SETTINGS list (ui_setlist.h), opened by the footer's
  *        SETTINGS: the output limits, the start values, the trips and the
  *        confirmations (SET_CAT_SUPPLY), then the PD mini's wiring under its

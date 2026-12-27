@@ -45,6 +45,41 @@ def test_a_table_without_invalidate_is_named(tmp_path):
     assert cs.check_tables(ui) == []
 
 
+PRESS = """static void event(void) { (void)ui_press_down(&s.press, e, 1); }
+static void letgo(void)
+{
+    if (s.on) {
+        ui_press_lost(&s.press, NULL, 0);
+    }
+}
+"""
+
+
+def test_a_press_no_leave_drops_is_named(tmp_path):
+    """`.leave` left out, NULL, or of a function that drops nothing."""
+    leave = "static void leave(void) { s.open = false; }\n"
+    for field in ("", ".leave = NULL,", ".leave = leave,"):
+        ui = two_screens(tmp_path, PRESS + leave + TABLE.format(field))
+        assert cs.check_presses(ui) == [
+            "one/a_screen.c: no .leave drops the press s.press "
+            "(ui_press_drop() or ui_press_lost())"], field
+    leave = "static void leave(void)\n{\n    letgo();\n}\n"
+    ui = two_screens(tmp_path,
+                     PRESS + leave + TABLE.format(".leave = leave,"))
+    assert cs.check_presses(ui) == []
+
+
+def test_a_press_of_a_part_is_dropped_by_the_screen_that_shows_it(tmp_path):
+    """In another file, by a call the table's leave() makes."""
+    part = PRESS + "void part_close(void) { letgo(); }\n"
+    leave = "static void leave(void) { part_close(); }\n"
+    ui = two_screens(tmp_path, leave + TABLE.format(".leave = leave,"))
+    tree(ui, {"one/part.c": part})
+    assert cs.check_presses(ui) == []
+    tree(ui, {"one/a_screen.c": TABLE.format("")})
+    assert len(cs.check_presses(ui)) == 1
+
+
 def test_a_screen_that_includes_another_is_named(tmp_path):
     """Of its own folder; the folder's other files may."""
     ui = two_screens(tmp_path, '#include "a_screen.h"\n'

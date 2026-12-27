@@ -1,5 +1,5 @@
 /**
- * @file test_supply_layout.c
+ * @file
  * @brief SUPPLY at the 1024 x 600 sizes: OUTPUT OFF is a finger tall, in
  *        the footer's middle slot, acts where it is drawn and lies above
  *        the alert band; every control a finger taps is UI_TAP_MIN tall

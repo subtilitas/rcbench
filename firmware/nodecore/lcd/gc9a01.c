@@ -1,5 +1,5 @@
 /**
- * @file gc9a01.c
+ * @file
  * @brief The M5Stack Dial's GC9A01 round display over SPI (serial
  *        peripheral interface) through Espressif's esp_lcd_gc9a01
  *        component (nc_lcd_drv.h).

@@ -1,3 +1,5 @@
+// The language of the web apps: the stored choice, the keys of earlier versions, a store that refuses, and the switch.
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {

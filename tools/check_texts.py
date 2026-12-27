@@ -212,6 +212,10 @@ def read_baseline(path: Path) -> Counter[tuple[str, str]]:
 
     Returns:
         The count of each (file, term).
+
+    Raises:
+        SystemExit: A line is not a file, a term and a count split by tabs, or
+            a line stands twice.
     """
     out: Counter[tuple[str, str]] = Counter()
     if not path.is_file():

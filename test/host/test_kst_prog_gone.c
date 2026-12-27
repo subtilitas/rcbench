@@ -1,6 +1,8 @@
-/*
- * The servo programmer's last message when the session goes, and what opens
- * CHECK THIS FILE: the soft limits' base, the servo as the session found it.
+/**
+ * @file
+ * @brief The servo programmer's last message when the session goes, and what
+ *         opens CHECK THIS FILE: the soft limits' base, the servo as the
+ *         session found it.
  *
  * Under test: a line about the servo or the draft leaves with the session
  * when the link goes or the IOmcu starts again, and comes back with no
@@ -14,6 +16,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "kst_prog_fix.h"
+#include "link_pages_kst.h"
 
 #include "kst_panel.h"
 

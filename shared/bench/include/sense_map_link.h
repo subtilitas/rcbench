@@ -4,7 +4,7 @@
  *        four INA3221 parts as SETUP > SENSORS has them, written to the IOmcu,
  *        and what each part is doing, for SENSORS and the alert band.
  *
- * The map is registers 0 to 25 of the page (link_pages.h): ENABLE, FAST,
+ * The map is registers 0 to 25 of the page (link_pages_sense_map.h): ENABLE, FAST,
  * twelve shunts and twelve WATCH values, all kept in the IOmcu's flash.
  * The page judges the whole map at every write, so the panel writes it
  * whole, in one frame of 26 registers:
@@ -52,7 +52,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_sense_map.h"
 #include "sense_link.h"
 
 #ifdef __cplusplus

@@ -1,13 +1,19 @@
-/*
- * What each screen says of itself in its table (ui_screen_t), read through
- * the router: its picture drawn anew when the router asks, where its home
- * tag leads, and whether it opens under the logic analyser image.
+/**
+ * @file
+ * @brief What each screen says of itself in its table (ui_screen_t), read
+ *         through the router: its picture drawn anew when the router asks,
+ *         where its home tag leads, whether it opens under the logic analyser
+ *         image, and that a press ends with the screen it began on.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "nav_rig.h"
 
-#include "link_pages.h"
+#include "board_ask.h"
+#include "fw_carrier.h"
+#include "iomcu_screen.h"
+#include "link_pages_identity.h"
+#include "wifi_screen.h"
 
 /** @brief A colour neither theme has. */
 #define SCRIBBLE GFX_RGB(255, 0, 255)
@@ -120,10 +126,198 @@ TEST_CASE(the_screens_of_setups_tiles_name_it_as_their_parent)
     }
 }
 
+/* ---------------------------------------- a press over a change of screen */
+
+/** @brief The contact that is held over the change. */
+#define HELD 3
+/** @brief The one that comes afterwards. */
+#define LATER 5
+/** @brief How many of a screen's controls the probe holds, at most. */
+#define PROBES 4
+
+/** @brief The screens with a press of ui_press.h. */
+static const ui_screen_id_t k_pressed[] = {
+    SCREEN_OVERVIEW, SCREEN_OUTPUTS, SCREEN_WIFI, SCREEN_UPDATE,
+    SCREEN_UPDATES, SCREEN_UPD_REMIND, SCREEN_WL_SEARCH, SCREEN_SET_LOAD,
+    SCREEN_SCAN_CODE, SCREEN_ABOUT, SCREEN_IOMCU, SCREEN_BOARD_ASK,
+};
+
+/* PANEL UPDATE asks whether an unsigned image is to be written: CANCEL, and
+ * INSTALL ANYWAY's hold. */
+static void unsigned_image(void)
+{
+    update_view_t v;
+    memset(&v, 0, sizeof(v));
+    v.state = UPDATE_UNSIGNED;
+    update_screen_set(&v);
+}
+
+/* The question about the carrier, from the menu: it opens on an idle bench
+ * whose link stands, and its buttons are open once its guard is over. */
+static void carrier_question(void)
+{
+    board_ask_feed_t f = {
+        .link_up = true, .board = FW_CARRIER_GENERIC_BOARD,
+        .check = CU_CHECK_SAME, .carried = true, .idle = true,
+    };
+    settings_set(SET_RBMOD_SAID, (float)BOARD_ASK_SAID_NONE);
+    board_ask_drive(&f);
+    f.now_ms = BOARD_ASK_SETTLE_MS;
+    board_ask_drive(&f);
+    ui_router_tick(0.016f);
+    ui_router_tick((float)UI_GUARD_MS / 1000.0f + 0.001f);
+    board_ask_drive(&f);
+}
+
+/* Screen @p id on top, from a start of the router, with controls on it: the
+ * logic analyser image runs for IOMCU's way back to the normal one. */
+static void opened(ui_screen_id_t id)
+{
+    fresh();
+    to_overview();
+    link(id == SCREEN_IOMCU);
+    unsigned_image();
+    if (id == SCREEN_BOARD_ASK) {
+        carrier_question();
+    }
+    if (id == SCREEN_IOMCU) {
+        const iomcu_view_t v = { .link_up = true, .la_image = true,
+                                 .normal_carried = true };
+        iomcu_screen_set_view(&v);
+    }
+    ui_router_goto(id);
+    CHECK_EQ(ui_router_current(), id);
+}
+
+/* The link goes: the application opens the bus fault's screen, whatever is
+ * on the glass.  The finger lifts there, and the way back is another. */
+static void away_and_back(ui_screen_id_t id, bool held, int x, int y)
+{
+    ui_router_goto(SCREEN_BUSFAULT);
+    ui_router_tick(0.016f);
+    if (held) {
+        touch(x, y, TOUCH_EVENT_UP, HELD);
+    }
+    ui_router_goto(id);
+    ui_router_tick(0.016f);
+}
+
+/* A picture of what is on top now, into buffer @p b. */
+static void picture(int b)
+{
+    ui_router_invalidate();
+    ui_router_render(&bufs[b], 0);
+}
+
+static bool same(void) { return memcmp(two[0], two[1], sizeof(two[0])) == 0; }
+
+/* Up to PROBES places of screen @p id where a finger draws something
+ * pressed: how many. */
+static int controls_of(ui_screen_id_t id, int xs[], int ys[])
+{
+    int n = 0;
+    opened(id);
+    picture(0);
+    for (int y = UI_BAND_H + 20; y < H && n < PROBES; y += 40) {
+        for (int x = 24; x < W && n < PROBES; x += 100) {
+            touch(x, y, TOUCH_EVENT_DOWN, HELD);
+            picture(1);
+            if (!same()) {
+                xs[n] = x;
+                ys[n++] = y;
+                opened(id);
+                y += 40;           /* the next one from another row */
+                x = 24;
+                if (y >= H) {
+                    break;
+                }
+            }
+            ui_router_cancel_gestures();
+        }
+    }
+    return n;
+}
+
+/* A finger holds a tile of the menu, the screen changes under it and the
+ * finger lifts there.  Back on the menu no tile is drawn pressed, and a
+ * finger the controller numbers otherwise opens the tile it taps. */
+TEST_CASE(the_menu_takes_a_tap_after_a_change_of_screen_under_a_finger)
+{
+    bufs_init();
+    int xs[PROBES] = { 0 }, ys[PROBES] = { 0 };
+    CHECK(controls_of(SCREEN_OVERVIEW, xs, ys) > 1);
+    opened(SCREEN_OVERVIEW);
+    picture(0);
+    touch(xs[0], ys[0], TOUCH_EVENT_DOWN, HELD);
+    away_and_back(SCREEN_OVERVIEW, true, xs[0], ys[0]);
+    picture(1);
+    CHECK(same());
+    touch(xs[1], ys[1], TOUCH_EVENT_DOWN, LATER);
+    touch(xs[1], ys[1], TOUCH_EVENT_UP, LATER);
+    CHECK(ui_router_current() != SCREEN_OVERVIEW);
+}
+
+/* The same over each screen with such a press: it comes back as it does with
+ * no finger on it, and the next finger is taken as there. */
+TEST_CASE(a_press_ends_with_the_screen_it_began_on)
+{
+    static gfx_color_t rest[W * H];
+    bufs_init();
+    for (size_t i = 0u; i < sizeof(k_pressed) / sizeof(k_pressed[0]); ++i) {
+        const ui_screen_id_t id = k_pressed[i];
+        int xs[PROBES] = { 0 }, ys[PROBES] = { 0 };
+        const int n = controls_of(id, xs, ys);
+        if (n == 0) {
+            T_FAIL("screen %d: no control to press", (int)id);
+        }
+        for (int k = 0; k < n; ++k) {
+            opened(id);
+            away_and_back(id, false, 0, 0);
+            picture(0);
+            memcpy(rest, two[0], sizeof(rest));
+            touch(xs[k], ys[k], TOUCH_EVENT_DOWN, LATER);
+            picture(0);
+            opened(id);
+            touch(xs[k], ys[k], TOUCH_EVENT_DOWN, HELD);
+            away_and_back(id, true, xs[k], ys[k]);
+            picture(1);
+            if (memcmp(rest, two[1], sizeof(rest)) != 0) {
+                T_FAIL("screen %d: %d, %d stays pressed", (int)id, xs[k],
+                       ys[k]);
+            }
+            touch(xs[k], ys[k], TOUCH_EVENT_DOWN, LATER);
+            picture(1);
+            if (!same()) {
+                T_FAIL("screen %d: %d, %d takes no other finger", (int)id,
+                       xs[k], ys[k]);
+            }
+        }
+    }
+}
+
+/* INSTALL ANYWAY is a 2s hold.  One that a change of screen interrupts does
+ * not run on when the screen comes back with no finger on the glass. */
+TEST_CASE(a_hold_on_an_unsigned_image_ends_with_the_screen)
+{
+    const int x = W - 24 - 240, y = H - 18 - 28;
+    opened(SCREEN_UPDATE);
+    touch(x, y, TOUCH_EVENT_DOWN, HELD);
+    for (int i = 0; i < 10; ++i) { ui_router_tick(0.1f); }
+    away_and_back(SCREEN_UPDATE, true, x, y);
+    for (int i = 0; i < 30; ++i) { ui_router_tick(0.1f); }
+    CHECK(!update_screen_take_go());
+    touch(x, y, TOUCH_EVENT_DOWN, LATER);
+    for (int i = 0; i < 21; ++i) { ui_router_tick(0.1f); }
+    CHECK(update_screen_take_go());
+}
+
 int main(void)
 {
     RUN(every_screen_draws_itself_whole_when_the_router_asks);
     RUN(the_la_image_shuts_the_screens_of_the_outputs);
     RUN(the_screens_of_setups_tiles_name_it_as_their_parent);
+    RUN(the_menu_takes_a_tap_after_a_change_of_screen_under_a_finger);
+    RUN(a_press_ends_with_the_screen_it_began_on);
+    RUN(a_hold_on_an_unsigned_image_ends_with_the_screen);
     return test_summary("screen_table");
 }

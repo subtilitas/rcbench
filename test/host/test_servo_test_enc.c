@@ -1,5 +1,6 @@
-/*
- * The automatic servo test with the output encoder.
+/**
+ * @file
+ * @brief The automatic servo test with the output encoder.
  *
  * Under test: angles from the center count across the wrap; a run with it
  * reporting each step's end angles, their error against the commanded

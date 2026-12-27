@@ -1,10 +1,14 @@
-/*
- * The read-back of the output store (out_store_verify.h), on a modelled
- * flash of 2 sectors with 8 slots that the store's own plan
- * (out_store_map.h) and record (out_store_rec.h) run on: a good write, a
- * record that reads back wrong, a sector that takes no program, one that
- * does not erase, and the live record and the next save after a failure.
+/**
+ * @file
+ * @brief The read-back of the output store (out_store_verify.h), on a modelled
+ *         flash of 2 sectors with 8 slots that the store's own plan
+ *         (out_store_map.h) and record (out_store_rec.h) run on: a good write,
+ *         a record that reads back wrong, a sector that takes no program, one
+ *         that does not erase, and the live record and the next save after a
+ *         failure.
+ *
  * The sequence around it is test_out_store_run's.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_node_stop.c
+ * @file
  * @brief The panel's STOP at any moment of a run of servo_run.h's on a
  *        servo node port (servo_run_node_rig.h).
  *
@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "link_pages_kst.h"
 #include "off_press.h"
 #include "servo_run_node_rig.h"
 

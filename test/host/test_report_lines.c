@@ -1,5 +1,6 @@
-/*
- * The lines of the IOmcu's 3s console report (report_lines.h).
+/**
+ * @file
+ * @brief The lines of the IOmcu's 3s console report (report_lines.h).
  *
  * The expected texts below are what iomcu_report.c printed through
  * IOMCU_SAY() before the report moved to shared/bench, for the same values:

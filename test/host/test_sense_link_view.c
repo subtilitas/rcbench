@@ -1,8 +1,11 @@
-/*
- * The panel's half of the SENSE, SERVO_SENSE and SERVO_WIN pages: what the
- * last reads hold and the accessors that hand it to the screens, the log
- * and the band (shared/bench/sense_link_view.c).  The write and event side
- * is test_sense_link.c.
+/**
+ * @file
+ * @brief The panel's half of the SENSE, SERVO_SENSE and SERVO_WIN pages: what
+ *         the last reads hold and the accessors that hand it to the screens,
+ *         the log and the band (shared/bench/sense_link_view.c).
+ *
+ * The write and event side is test_sense_link.c.
+ *
  *
  * Under test: each servo window reaching the log once; a row unheld from
  * its edit to the acknowledgement, across a lost link and a restart; the
@@ -17,6 +20,8 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_sense.h"
+#include "link_pages_status.h"
 #include "sense_link_fix.h"
 
 /* ------------------------------------------------------ the windows */

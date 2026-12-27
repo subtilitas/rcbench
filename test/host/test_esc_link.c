@@ -1,5 +1,7 @@
-/*
- * The panel's half of the ESC_WIRE pages: what it sends to whom, and when.
+/**
+ * @file
+ * @brief The panel's half of the ESC_WIRE pages: what it sends to whom, and
+ *         when.
  *
  * Under test: an IOmcu below 4.34 is sent nothing; a CLOSE after a panel restart
  * and only then, with its retries and with NOT_BACK; a link that came back closes
@@ -14,6 +16,7 @@
 
 #include "esc_link_rig.h"
 #include "esc_prog.h"
+#include "link_pages_esc.h"
 
 /* An operation that stages registers goes by its own call alone: the plain one
  * refuses it, in any state, and asks nothing of the page. */

@@ -44,7 +44,8 @@ void outputs_hw_init(void);
  * unbound, and outputs_hw_bound() says so.
  *
  * @param o  The output bank.
- * @param rate_hz  OUT_MAX_SLOTS entries, from outputs_slot_rates().
+ * @param rate_hz  OUT_MAX_SLOTS entries, Hz, or kbit/s for DShot, from
+ *                 outputs_slot_rates().
  */
 void outputs_hw_apply(const outputs_t *o, const uint16_t *rate_hz);
 
@@ -60,7 +61,8 @@ void outputs_hw_apply(const outputs_t *o, const uint16_t *rate_hz);
  * binds the ports again with outputs_hw_ports() after.
  *
  * @param o  The output bank.
- * @param rate_hz  OUT_MAX_SLOTS entries, from outputs_slot_rates().
+ * @param rate_hz  OUT_MAX_SLOTS entries, Hz, or kbit/s for DShot, from
+ *                 outputs_slot_rates().
  * @param may_bind  Bit mask of the slots that may be bound. The others are
  *                  released and left unbound.
  */
@@ -73,7 +75,8 @@ void outputs_hw_apply_only(const outputs_t *o, const uint16_t *rate_hz,
  *        and here the line that had the pin has just given back what it took.
  *
  * @param o        The bank.
- * @param rate_hz  OUT_MAX_SLOTS entries, from outputs_slot_rates().
+ * @param rate_hz  OUT_MAX_SLOTS entries, Hz, or kbit/s for DShot, from
+ *                 outputs_slot_rates().
  * @param slot     The slot.
  * @return True when it is bound; false for a bad argument or a bind that failed.
  */

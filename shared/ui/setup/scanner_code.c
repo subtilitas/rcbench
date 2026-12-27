@@ -311,7 +311,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
     ui_cache_drew(&v.drawn, buffer_index, v.hold.flash_ms > 0 || v.hold.down);
 }
 
-/** @brief Nothing covers the screen. @return false. */
+/** @brief Nothing covers the screen. @return always false. */
 static bool covered(void) { return false; }
 
 /** @brief The screen, for the router. */

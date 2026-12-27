@@ -1,8 +1,9 @@
-/*
- * The highlighter: each rule at its edges, the units against the report
- * formats of ui_text.def, the servo test's report in English and German
- * line by line (passed, failed and aborted runs), an ESC profile of
- * record as JSON, CSV, and the span room running out.
+/**
+ * @file
+ * @brief The highlighter: each rule at its edges, the units against the report
+ *         formats of ui_text.def, the servo test's report in English and German
+ *         line by line (passed, failed and aborted runs), an ESC profile of
+ *         record as JSON, CSV, and the span room running out.
  *
  * The limit run's report and the KST files are test_text_hl_limrun.c; the
  * words and the report checks are text_hl_rig.h.

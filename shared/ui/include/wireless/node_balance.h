@@ -97,7 +97,7 @@ void node_balance_context(const nb_context_t *c);
  * @param present Whether the node is on and bound: false shows the model.
  * @param r       The last report while the link is up, NULL otherwise: a
  *                dropped link shows "--" (NB_LIVE_STALE).
- * @param age_ms  Its age.
+ * @param age_ms  Its age, ms.
  */
 void node_balance_feed(bool present, const rcnode_bal_report_t *r,
                        uint32_t age_ms);

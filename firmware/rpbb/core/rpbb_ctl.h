@@ -1,5 +1,5 @@
 /**
- * @file rpbb_ctl.h
+ * @file
  * @brief The core 1 control tick of both rpbb converters: start and stop
  *        requests, the fault policy, the output disconnect sequence, each
  *        converter's control step and the discharge line.

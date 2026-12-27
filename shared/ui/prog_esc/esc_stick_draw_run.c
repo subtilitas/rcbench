@@ -1,5 +1,5 @@
 /**
- * @file esc_stick_draw_run.c
+ * @file
  * @brief A run of ESC STICK drawn.
  *
  * A run of ESC STICK drawn: the stack light, the beeps the detector hears,

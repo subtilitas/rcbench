@@ -13,7 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_sense_map.h"
 #include "prog5v_box.h"
 #include "servo_node_drive.h"
 #include "servo_node_target.h"

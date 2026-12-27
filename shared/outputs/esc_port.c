@@ -11,6 +11,10 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_crc.h"
+#include "link_msg.h"
+#include "link_pages_prog.h"
+
 _Static_assert(LINK_EW_W_TARGET + LINK_EW_W_STAGED == LINK_EW_W_BLOCK,
                "staged registers");
 _Static_assert(LINK_EW_COUNT <= LINK_MAX_REGS && LINK_EW_W_COUNT <= LINK_MAX_REGS,
@@ -901,7 +905,7 @@ static void step_power_off(esc_port_t *p)
  *        mini that stopped answering, or read off; the hold starts only once it
  *        read on.
  * @param p the port
- * @return true then
+ * @return true when the supply this session switched on is gone
  */
 static bool supply_gone(const esc_port_t *p)
 {

@@ -155,7 +155,7 @@ gfx_rect_t iomcu_screen_part(iomcu_part_t part);
 /**
  * @brief Whether a part takes a press now.
  * @param part The part.
- * @return true when it does.
+ * @return true when a part takes a press now.
  */
 bool iomcu_screen_ready(iomcu_part_t part);
 

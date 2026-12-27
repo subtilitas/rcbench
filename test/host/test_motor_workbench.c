@@ -1,10 +1,12 @@
-/*
- * MOTOR & ESC as a workbench: the strip LIVE | PROGRAM and what each task
- * keeps, the footer's SETTINGS and the list it opens (its rows, scroll,
- * keypad, SAVE, RESET, the leave warning and the home tag), the pulse rows'
- * lock and the SAFE rule of the list, the CONTROL card's TARGET row and its
- * lock, the way to OUTPUTS and back; the TARGET text with DShot programming
- * ports beside the slots and alone, in 18 and 26 cells.
+/**
+ * @file
+ * @brief MOTOR & ESC as a workbench: the strip LIVE | PROGRAM and what each
+ *         task keeps, the footer's SETTINGS and the list it opens (its rows,
+ *         scroll, keypad, SAVE, RESET, the leave warning and the home tag), the
+ *         pulse rows' lock and the SAFE rule of the list, the CONTROL card's
+ *         TARGET row and its lock, the way to OUTPUTS and back; the TARGET text
+ *         with DShot programming ports beside the slots and alone, in 18 and 26
+ *         cells.
  *
  * Driven through the router, in panel coordinates, as the panel drives it.
  *
@@ -22,7 +24,8 @@
 
 #include "gfx.h"
 #include "kst_panel.h"
-#include "link_pages.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
 #include "motor_screen.h"
 #include "node_motor.h"
 #include "port_view.h"

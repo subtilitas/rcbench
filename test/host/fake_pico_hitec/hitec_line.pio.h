@@ -1,7 +1,11 @@
-/*
- * What pioasm makes of protocols/hitec/rp2350/hitec_line.pio for
- * hitec_line.c, for test_hitec_line.c: the program and its default
- * configuration.  test_hitec_pio runs the program itself.
+/**
+ * @file
+ * @brief What pioasm makes of protocols/hitec/rp2350/hitec_line.pio for
+ *         hitec_line.c, for test_hitec_line.c: the program and its default
+ *         configuration.
+ *
+ * test_hitec_pio runs the program itself.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

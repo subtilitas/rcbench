@@ -1,18 +1,31 @@
-/*
- * The servo files and backups in the Hitec programmer's overlay
- * (shared/ui/prog_servo/hitec_panel_file.c): FILES in place of SERIES while the port
- * is held, its pages of 5 and their turn back to the first, the keyboard of
- * a new file's name with the next proposed name and the names the card
- * refuses, a load into the draft, CHECK THIS FILE for a soft rule and for
- * another model, RESTORE of the session's backup with the count of cells
- * of no setting it writes back, FACTORY DEFAULT from MORE, a backup file
- * that brings a cell of no setting back, the load page counting it and
- * WRITE's hold sending it, both refused with an edit standing, the backup
- * file's line on the SERVO tab, the notes of what the write of waiting
- * edits does,
- * the state line while the backup file is saved, a list the card does not
- * give in 5000ms, FILES without a card, and every new page and message in
- * both languages inside the card.  The rig is hitec_panel_rig.h.
+/**
+ * @file
+ * @brief The servo files and backups in the Hitec programmer's overlay
+ *         (shared/ui/prog_servo/hitec_panel_file.c): FILES in place of SERIES
+ *         while the port is held, its pages of 5 and their turn back to the
+ *         first, the keyboard of a new file's name with the next proposed name
+ *         and the names the card refuses, a load into the draft, CHECK THIS
+ *         FILE for a soft rule and for another model, RESTORE of the session's
+ *         backup with the count of cells of no setting it writes back, FACTORY
+ *         DEFAULT from MORE, a backup file that brings a cell of no setting
+ *         back, the load page counting it and WRITE's hold sending it, both
+ *         refused with an edit standing, the backup file's line on the SERVO
+ *         tab, the notes of what the write of waiting edits does, the state
+ *         line while the backup file is saved, a list the card does not give in
+ *         5000ms, FILES without a card, and every new page and message in both
+ *         languages inside the card.
+ *
+ * The rig is hitec_panel_rig.h.
+ *
+ *
+ * Runs the overlay's FILES row, its pages and their turn back to the first,
+ * the keyboard of a new name and the names the card refuses, a load, CHECK
+ * THIS FILE, a backup file's stored values on the load page, in its message
+ * and on LEAVE, the backup file's lines on the SERVO tab, the SERVO tab's
+ * no-card line and the notes of what the write does (D series, classic, stored
+ * values outside the settings) while edits wait, RESTORE and FACTORY DEFAULT
+ * from their rows, both refused with an edit standing, and every new page and
+ * message in both languages.
  *
  * SPDX-License-Identifier: MIT
  */

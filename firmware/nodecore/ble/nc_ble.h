@@ -1,5 +1,5 @@
 /**
- * @file nc_ble.h
+ * @file
  * @brief The node core's Bluetooth LE (Low Energy) peripheral on NimBLE:
  *        the host's start and task, the address, the GAP (generic access
  *        profile) name, the advertising, the GAP events and the firmware

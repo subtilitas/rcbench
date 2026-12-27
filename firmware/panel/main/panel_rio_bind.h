@@ -1,5 +1,5 @@
 /**
- * @file panel_rio_bind.h
+ * @file
  * @brief OUTPUTS' node view on the panel: its binding written to the servo
  *        node's IOmcu by a service on the `rio` task (rio_bind.h), and the
  *        node IOmcu's snapshot, the tunnel's session state and each

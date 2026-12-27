@@ -38,7 +38,7 @@ static bool far(uint16_t x0, uint16_t y0, uint16_t x, uint16_t y)
  * @param s   the state
  * @param x   the column
  * @param y   the row
- * @param now the time
+ * @param now the time, ms
  */
 static void hold_again(dk518_still_t *s, uint16_t x, uint16_t y, uint32_t now)
 {
@@ -53,7 +53,7 @@ static void hold_again(dk518_still_t *s, uint16_t x, uint16_t y, uint32_t now)
  * @param s   the state, its finger down
  * @param x   the column
  * @param y   the row
- * @param now the time
+ * @param now the time, ms
  * @return DIAL_BTN_HOLD once, else 0
  */
 static unsigned moved_hold(dk518_still_t *s, uint16_t x, uint16_t y,
@@ -209,7 +209,7 @@ void dk518_watch_init(dk518_watch_t *w)
 /**
  * @brief The controller is silent from now, unless it was already.
  * @param w   the watch
- * @param now the time
+ * @param now the time, ms
  */
 static void fall_silent(dk518_watch_t *w, uint32_t now)
 {
@@ -223,7 +223,7 @@ static void fall_silent(dk518_watch_t *w, uint32_t now)
  * @brief A read that worked: the gap ends, and the silence once it lasted
  *        and the last gap is long enough ago.
  * @param w   the watch
- * @param now the time
+ * @param now the time, ms
  */
 static void read_worked(dk518_watch_t *w, uint32_t now)
 {
@@ -301,7 +301,7 @@ void dk518_key_init(dk518_key_t *k)
  * @brief Whether a new window may open: none was opened in this offer,
  *        or the last one ended DK518_KEY_GAP_MS ago.
  * @param k   the key
- * @param now the time
+ * @param now the time, ms
  * @return true when it may
  */
 static bool key_free(const dk518_key_t *k, uint32_t now)

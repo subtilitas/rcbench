@@ -46,7 +46,7 @@
 #include <stdatomic.h>
 #include <stddef.h>
 
-#include "link_pages.h"
+#include "link_pages_sense_map.h"
 
 const outbind_pin_t outbind_rbmod_pins[OUTBIND_RBMOD_PIN_COUNT] = {
     {  0,  1, false, OUTBIND_HOLD_NONE, NULL },  /* PROGP01, V1 02 */

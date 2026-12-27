@@ -1,5 +1,5 @@
 /**
- * @file test_ready_sign.c
+ * @file
  * @brief The signs of a READY card's rows (ready_sign.c): the state each
  *        stands for, its colours, and its shape, which alone tells it from
  *        the others.

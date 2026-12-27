@@ -1,10 +1,13 @@
-/*
- * The rig the Hitec session suites run on (test_hitec_session.c and
- * test_hitec_session_write.c): a servo model that answers each step the
- * session hands out with a capture, decoded by the decoder the step names
- * as the HITEC link page decodes it, scripts of operations, forced
- * results and the helpers that step a session by hand.  Only static
- * inline helpers; every suite includes the header whole.
+/**
+ * @file
+ * @brief The rig the Hitec session suites run on (test_hitec_session.c and
+ *         test_hitec_session_write.c): a servo model that answers each step the
+ *         session hands out with a capture, decoded by the decoder the step
+ *         names as the HITEC link page decodes it, scripts of operations,
+ *         forced results and the helpers that step a session by hand.
+ *
+ * Only static inline helpers; every suite includes the header whole.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

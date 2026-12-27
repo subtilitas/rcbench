@@ -1,7 +1,9 @@
-/*
- * The bench the YGE_PROG suites run on: the page of shared/outputs/yge_port.c
- * on the simulated ESC of oy_sim.h, with the pin's, the line's and the
- * supply's hooks faked and a clock that steps 1ms a pass.
+/**
+ * @file
+ * @brief The bench the YGE_PROG suites run on: the page of
+ *         shared/outputs/yge_port.c on the simulated ESC of oy_sim.h, with the
+ *         pin's, the line's and the supply's hooks faked and a clock that steps
+ *         1ms a pass.
  *
  * The ESC has power while the PD mini reads on (SWITCHED) or while a test
  * says so (BY HAND, g.battery), and hears and answers only then and only
@@ -19,6 +21,8 @@
 
 #include "greatest.h"
 #include "link_crc.h"
+#include "link_pages_control.h"
+#include "link_pages_yge.h"
 #include "oy_sim.h"
 #include "prog_supply.h"
 #include "safety_gate.h"

@@ -910,6 +910,7 @@ foreach(suite
     safe_press
     safety_gate
     sbk_screen
+    sbk_states
     sbus
     sbus_copy
     sbus_line
@@ -1096,6 +1097,7 @@ foreach(suite
     settings_sbus
     settings_screen
     settings_sensors
+    settings_stall
     shot
     shot_file
     shot_popup
@@ -1169,6 +1171,7 @@ foreach(suite
     upd_screen
     upd_settings
     upd_single
+    upd_usb
     upd_wiz_view
     upd_wizard
     upd_wizard_map
@@ -1228,6 +1231,7 @@ foreach(suite
     yge_panel
     yge_panel_screens
     yge_panel_stages
+    yge_panel_walk
     yge_panel_write
     yge_port
     yge_port_gate
@@ -2095,8 +2099,8 @@ target_sources(test_plane_batch_end PRIVATE servo_limit_state.c)
 # rectangles through upd_wiz_view.h, the IOmcu's suites the steps and
 # SINGLE UPDATES' latch through it and upd_single.h; the wireless devices'
 # suite a step's name.
-foreach(suite upd_wiz_view upd_run upd_coproc coproc_update_screen upd_dev
-        cu_carrier)
+foreach(suite upd_wiz_view upd_usb upd_run upd_coproc coproc_update_screen
+        upd_dev cu_carrier)
     target_include_directories(test_${suite} PRIVATE
         ${RCBENCH_UI_PRIVATE})
 endforeach()
@@ -2157,7 +2161,7 @@ endforeach()
 # The screens' suites of programming for YGE ESCs read its state through its
 # private seam, yge_panel_int.h.
 foreach(suite yge_panel yge_panel_write yge_panel_stages yge_panel_screens
-        yge_panel_node)
+        yge_panel_node yge_panel_walk)
     target_include_directories(test_${suite} PRIVATE
                                ${RCBENCH_UI_PRIVATE})
 endforeach()
@@ -2275,9 +2279,9 @@ target_include_directories(test_fm_name PRIVATE
 # test_settings_pins_hub holds Sensor SDA's values to the page as the
 # firmware starts it.  settings_rig.h includes the header, so every
 # settings suite finds it.
-foreach(suite settings settings_sbus settings_screen settings_gesture settings_pins_hub settings_carrier sensors_carrier sensors_pane settings_keypad
+foreach(suite settings settings_sbus settings_stall settings_screen settings_gesture settings_pins_hub settings_carrier sensors_carrier sensors_pane settings_keypad
               keypad_rows_setup
-              settings_leave settings_folders settings_file settings_backup sbk_screen settings_sensors settings_rows settings_grid
+              settings_leave settings_folders settings_file settings_backup sbk_screen sbk_states settings_sensors settings_rows settings_grid
               wall_clock wireless_imu imu_pane wireless_pane wireless_pnode wireless_pnode_cfg wireless_bal dial_nav
               dial_bind pnode_bind bal_bind wl_search wireless_printer
               wireless_printer_drv wireless_ang wireless_srv wireless_role iomcu_pins_gen iomcu_pins_rbmod iomcu_pins_rsn iomcu_pins_rsn9)

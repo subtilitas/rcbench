@@ -1,5 +1,5 @@
 /**
- * @file mcp4728_i2c_rp2350.c
+ * @file
  * @brief PIO I2C controller for the MCP4728 (mcp4728_i2c_rp2350.h).
  *
  * SPDX-License-Identifier: MIT

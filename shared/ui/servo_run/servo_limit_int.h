@@ -80,10 +80,10 @@ const char *lim_meter_why(void);
 /**
  * @brief A PD mini feeds the servo a run reads: one answers, and the port
  *        is not the rbmod carrier's.
- * @return true when it does
+ * @return true when a PD mini feeds it
  */
 bool lim_pd_feeds(void);
-/** @brief Whether a PD mini answers.  @return true then */
+/** @brief Whether a PD mini answers.  @return true when a PD mini answers */
 bool lim_pd_answers(void);
 /**
  * @brief Ends a limit run now and does what that asks, the output off and the
@@ -96,7 +96,9 @@ void lim_end_now(servo_test_abort_t why);
 void lim_begin(void);
 /** @brief Whether the servo node waits for a 2s hold on its own screen before
  *         the run's pulse: its grant ends after 30000ms in SAFE, which the
- *         question on an end near the center can outlast.  @return true then */
+ *         question on an end near the center can outlast.
+ *  @return true when the servo node waits for a 2s hold on its own screen
+ *          before the run's pulse */
 bool lim_node_asks(void);
 /** @brief Runs the limit run for one frame.
  *  @param dt_s The time since the last one, s. */
@@ -127,7 +129,7 @@ uint32_t lim_signature(void);
 
 /** @brief The configuration in force (servo_run.h) is a center run: the limit
  *         run brings the servo to PULSE CENTER and reads nothing first; FINE
- *         CENTER is one too.  @return true then */
+ *         CENTER is one too.  @return true for a center run */
 bool lim_center_only(void);
 
 /* --- servo_limit_card.c: LIMIT RUN's left card and hold ------------------ */
@@ -298,7 +300,7 @@ void servo_orig_keep_landed(uint8_t fam);
 /** @brief The file that holds the originals: the one saved before this run's
  *         first write, or a failed run's before it.
  *  @param name the programmer's of this run; NULL or "" for none
- *  @return it */
+ *  @return the file's name */
 const char *servo_orig_keep_file(const char *name);
 /** @brief The record of the run's servo by its name: its file, or its values.
  *         The card, the report and a batch say this one.
@@ -388,7 +390,8 @@ typedef enum {
     NR_ROW_RAIL,     /**< the node's rail and the port's switch */
     NR_ROW_PROG,     /**< the programmer on the node port */
 } nr_row_t;
-/** @brief SERVO's target is a servo node port.  @return true then */
+/** @brief SERVO's target is a servo node port.
+ *  @return true when the target is a node port */
 bool nr_on(void);
 /** @brief The target's node reads SAFE in its own frame, and its pages were
  *         read after the run's pulse let the tunnel go: both take the link's
@@ -401,7 +404,7 @@ bool nr_safe(void);
  *  @return true when it is to be sent now */
 bool nr_connect(bool *due, bool asked, bool running);
 /** @brief No PD mini feeds the run: a node port, or the carrier's port.
- *  @return true then */
+ *  @return true when no PD mini feeds the run */
 bool lim_no_pd(void);
 /** @brief A run's OFF: on a node port SAFE, the port and the rail off; on
  *         the carrier's port its PROG 5V; else the PD mini's output. */
@@ -409,7 +412,7 @@ void svs_run_off(void);
 /**
  * @brief A run's bench switch time and meter silence on the target: a
  *        node port's SNR_BENCH_MS and SNR_STALE_MS, else 0 (the run's own).
- * @param bench_ms Receives the first.  @param stale_ms The second.
+ * @param bench_ms Receives the first, ms.  @param stale_ms The second, ms.
  */
 void nr_times(uint32_t *bench_ms, uint32_t *stale_ms);
 /** @brief A run started on a node port: its guard starts (the node's stall

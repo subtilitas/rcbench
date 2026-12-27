@@ -33,7 +33,12 @@ export const PANEL_RAILS: Readonly<Record<string, { kind: PanelPadKind; value: n
   VBUS: { kind: 'rail', value: 50 },
 };
 
+/** What a pad of the panel drawing carries: ground, a rail, another signal or a GPIO. */
 export type PanelPadKind = 'ground' | 'rail' | 'other' | 'gpio';
+/**
+ * A pad of the panel drawing: its number, kind and value, whether it is square, and its position in
+ * the panel's units.
+ */
 export type PanelPad = { pad: number; kind: PanelPadKind; value: number; square: boolean; x: number; y: number };
 /**
  * One flat shape. rect and rrect: a, b = top-left corner, c, d = width, height;
@@ -41,6 +46,10 @@ export type PanelPad = { pad: number; kind: PanelPadKind; value: number; square:
  * line: a, b to c, d, param = width.
  */
 export type PanelShape = { kind: 'rect' | 'rrect' | 'disc' | 'line'; param: number; colour: string; a: number; b: number; c: number; d: number };
+/**
+ * The drawing of the panel for the panel's own screen: the board number and name, its size, colors,
+ * corner and hole radii, its pads and its shapes.
+ */
 export type PanelDrawing = {
   board: number; name: string; width: number; height: number;
   colour: string; ring: string; corner: number; ringRadius: number; holeRadius: number;
@@ -65,6 +74,9 @@ const ALONG = PITCH / RP.pads.pitch;
 const round = (v: number): number => Math.round(v);
 /** Panel X of a local y and panel Y of a local x: centers between the same pads as in the SVG. */
 export const along = (y: number): number => LEAD + (y - RP.pads.y0) * ALONG;
+/**
+ * The panel Y of a local x, in the panel's units: the pad rows of the SVG and of the panel line up.
+ */
 export const across = (x: number): number => (H - INSET) - (x - RP.pads.left) * SCALE;
 
 /**

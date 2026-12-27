@@ -1,15 +1,17 @@
 /**
- * @file link_pages_esc.h
+ * @file
  * @brief The ESC_WIRE and ESC_DATA pages (0x3A, 0x3B, since 4.34): the settings
  *        of an ESC (electronic speed controller) over its signal wire.
  *
- * Included by link_pages.h.  docs/LinkEsc.md holds the rules; the rules in code
- * are shared/outputs/esc_port.h.
+ * docs/LinkEsc.md holds the rules; the rules in code are
+ * shared/outputs/esc_port.h.
  *
  * SPDX-License-Identifier: MIT
  */
 #ifndef LINK_PAGES_ESC_H
 #define LINK_PAGES_ESC_H
+
+#include "link_msg.h"
 
 /** @brief The first minor with ESC_WIRE and ESC_DATA.  An older IOmcu refuses
  *         both with LINK_NACK_BAD_PAGE and does not report LINK_CAP_PROGRAM. */

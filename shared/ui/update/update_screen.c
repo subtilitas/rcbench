@@ -1,5 +1,5 @@
 /**
- * @file update_screen.c
+ * @file
  * @brief PANEL UPDATE, the screen that writes an uploaded or downloaded image:
  *        wifi_screen.h says what it is for and declares its interface.
  *
@@ -22,7 +22,7 @@
  * @param r the box
  * @param x the column, in the box's coordinates
  * @param y the line, in the box's coordinates
- * @return true when it is
+ * @return true when the point is inside
  */
 static bool in(gfx_rect_t r, int x, int y) { return gfx_rect_contains(r, x, y); }
 
@@ -275,6 +275,14 @@ static void u_cancel(void)
     ui_cache_forget(&u.drawn);
 }
 
+/** @brief On the way out, a press ends without acting: INSTALL ANYWAY's hold
+ *         needs a finger that is on this screen. */
+static void u_leave(void)
+{
+    ui_press_drop(&u.press);
+    ui_hold_reset(&u.hold);
+}
+
 /**
  * @brief One line of @p t in @p f from (U_X, @p y), as wide as the column.
  * @param c   Canvas, the whole panel.
@@ -409,7 +417,7 @@ static const ui_screen_t k_update = {
     .title  = "PANEL UPDATE",
     .reset  = u_reset,
     .enter  = NULL,
-    .leave  = NULL,
+    .leave  = u_leave,
     .tick   = u_tick,
     .event  = u_event,
     .cancel = u_cancel,

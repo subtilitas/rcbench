@@ -1,5 +1,5 @@
 /**
- * @file test_textkey_cursor.c
+ * @file
  * @brief The cursor of the file-name keyboard: typing at it, DEL before
  *        it, "<-" and "->" one character at a time, the most a name takes,
  *        CLR and an empty name, a tap in the field, the window of a long

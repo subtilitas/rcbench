@@ -1,5 +1,5 @@
 /**
- * @file test_wireless_printer_drv.c
+ * @file
  * @brief SETUP > WIRELESS > PRINTER's printer files
  *        (wireless_printer_drv.c, wireless_printer.c, wl_search.c): the
  *        Driver row's value for a file in force on the card or built in,

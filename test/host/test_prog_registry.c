@@ -1,7 +1,8 @@
-/*
- * The registry of programmers (prog_registry.h): the table as it ships,
- * its checks, a row's state and reason, the list rules and the view, the
- * rules exercised on fake tables.
+/**
+ * @file
+ * @brief The registry of programmers (prog_registry.h): the table as it ships,
+ *         its checks, a row's state and reason, the list rules and the view,
+ *         the rules exercised on fake tables.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -13,7 +14,7 @@
 #include "esc_stick_panel.h"
 #include "hitec_panel.h"
 #include "kst_panel.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "esc_wire_panel.h"
 #include "prog_registry.h"
 #include "settings.h"

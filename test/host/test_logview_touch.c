@@ -1,5 +1,5 @@
 /**
- * @file test_logview_touch.c
+ * @file
  * @brief Host unit tests for the log viewer's touch rules and its text.
  *
  * Tested is that a button or a row acts on a tap and on nothing less, what a

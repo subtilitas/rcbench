@@ -1,9 +1,12 @@
-/*
- * A plane renamed and deleted on FatFs itself (plane_store.h), the power gone
- * after each sector write: plane_fat_rig.h.  FatFs takes an entry with a long
- * name out from its first sector to its last, which the card in memory of
- * test_plane_store_move.c does not show.  Folders before the plane move its
- * entries over the ends of the sectors.
+/**
+ * @file
+ * @brief A plane renamed and deleted on FatFs itself (plane_store.h), the power
+ *         gone after each sector write: plane_fat_rig.h.
+ *
+ * FatFs takes an entry with a long name out from its first sector to its last,
+ * which the card in memory of test_plane_store_move.c does not show.  Folders
+ * before the plane move its entries over the ends of the sectors.
+ *
  *
  * Built where IDF_PATH names an ESP-IDF with FatFs's source.
  *

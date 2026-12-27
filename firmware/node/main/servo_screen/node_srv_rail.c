@@ -1,5 +1,5 @@
 /**
- * @file node_srv_rail.c
+ * @file
  * @brief The servo rail as the node's screen shows it (node_srv_rail.h).
  *
  * SPDX-License-Identifier: MIT
@@ -9,7 +9,10 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_identity.h"
+#include "link_pages_power.h"
+#include "link_pages_supply.h"
 #include "link_pw_names.h"
 #include "rcnode.h"
 

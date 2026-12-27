@@ -1,8 +1,11 @@
-/*
- * The guard before the driver: every row of its table refuses on the path
- * of a draft (oy_guard_approve) and on the path of a frame
- * (oy_guard_frame), with the reason of that row.  A row taken out of the
- * guard fails a case here.
+/**
+ * @file
+ * @brief The guard before the driver: every row of its table refuses on the
+ *         path of a draft (oy_guard_approve) and on the path of a frame
+ *         (oy_guard_frame), with the reason of that row.
+ *
+ * A row taken out of the guard fails a case here.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

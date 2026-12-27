@@ -1,8 +1,9 @@
-/*
- * The panel's half of the KST page (shared/bench/kst_link.c) end to end:
- * panel module, link dispatch (shared/link/link_dev.c), the programming
- * port and its page (shared/outputs/kst_port.c), the session
- * (protocols/kst) and the simulated servo of kst_sim.h.
+/**
+ * @file
+ * @brief The panel's half of the KST page (shared/bench/kst_link.c) end to end:
+ *         panel module, link dispatch (shared/link/link_dev.c), the programming
+ *         port and its page (shared/outputs/kst_port.c), the session
+ *         (protocols/kst) and the simulated servo of kst_sim.h.
  *
  * The clock: 1ms is 10 passes of the port at 100us on the wire's clock
  * and one exchange on the link.
@@ -21,6 +22,10 @@
 #include "kst_sim.h"
 #include "link_dev.h"
 #include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
+#include "link_version.h"
 #include "tick_wrap.h"
 
 #define CH    0u     /* the programming port */

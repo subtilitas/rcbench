@@ -1,8 +1,12 @@
-/*
- * The bench console over the link: the IOmcu's page and console, the panel's
- * relay, and between them both ends of the link over a bus that can drop frames.
- * A line in, its output out, overflow, a lost frame, a restart inside a line, the
- * link down, an IOmcu with no page.
+/**
+ * @file
+ * @brief The bench console over the link: the IOmcu's page and console, the
+ *         panel's relay, and between them both ends of the link over a bus that
+ *         can drop frames.
+ *
+ * A line in, its output out, overflow, a lost frame, a restart inside a line,
+ * the link down, an IOmcu with no page.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,7 +20,9 @@
 #include "link_can.h"
 #include "link_dev.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_console.h"
 
 static page_console_t g_console;
 static console_tunnel_t g_tunnel;

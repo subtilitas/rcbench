@@ -1205,6 +1205,9 @@ SCREENS = {
     "updates-step-dial-card": ("updates-step-dial-card.png", "updates",
                                "dark"),
     "updates-done": ("updates-done.png", "updates", "dark"),
+    # The servo node and the angle node bound, each with its row: BY USB,
+    # the web flasher's address and the version it reported.
+    "updates-usb": ("updates-usb.png", "updates", "dark"),
     # SINGLE UPDATES' IOmcu section with an IOmcu on another build: the
     # hold that starts the IOmcu's update.
     "updates-coproc": ("updates-coproc.png", "updates", "dark"),
@@ -1340,6 +1343,10 @@ def build(tmp: pathlib.Path, trace: bool = False) -> pathlib.Path:
 
     With @p trace the renderer records the text it draws.  The sources are
     compiled side by side, one compiler a processor.
+
+    Returns:
+        The path of the renderer; it was built from the sources, one compiler a
+        processor.
     """
     exe = tmp / ("render_trace" if trace else "render_screen")
     objects = tmp / f"{exe.name}-objects"
@@ -1373,6 +1380,9 @@ def render_one(exe, tmp, name, screen, theme, lang="en", trace=None,
     """Render one view in @p lang and return it as an RGB image.
 
     With @p env the renderer runs with these variables added.
+
+    Returns:
+        The rendered view.
     """
     ppm = tmp / f"{name}-{lang}.ppm"
     # The view name as well as the screen: three log goldens are all the
@@ -1915,6 +1925,9 @@ FIT_ONLY = {
     "updates-c6-failed":   (None, "updates", "dark"),
     "updates-c6-noram":    (None, "updates", "dark"),
     "updates-c6-btoff":    (None, "updates", "dark"),
+    # The rows of the bound nodes with no version, and the angle node alone.
+    "updates-usb-silent":  (None, "updates", "dark"),
+    "updates-usb-angle":   (None, "updates", "dark"),
     # UPDATES' steps: every tag and every line of the card.
     "updates-wiz-node":       (None, "updates", "dark"),
     "updates-wiz-node-ask":   (None, "updates", "dark"),
@@ -2215,6 +2228,9 @@ def read_trace(path: pathlib.Path):
 
     Its strings and shapes in drawing order, and the table IDs looked up while
     the view was set up and drawn.
+
+    Returns:
+        The items and the set of the table IDs used.
     """
     items, used = [], set()
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -2239,6 +2255,10 @@ def ink(t, s):
 
     The box less the cells of its leading and trailing spaces, which a padded
     label carries.
+
+    Returns:
+        The box of the characters, as a Rect; None when the string is empty or
+        holds only spaces.
     """
     n = len(s)
     if n == 0 or not s.strip():
@@ -2255,6 +2275,10 @@ def painted_over(items, i, vis, s):
     """The first fill drawn after string i that covers part of its ink.
 
     None when the same string is drawn again in the same place after that fill.
+
+    Returns:
+        The box of the first fill that covers ink, as a Rect; None when no fill
+        does.
     """
     t = items[i][1]
     k = ink(t, s)
@@ -2283,6 +2307,10 @@ def guide_live(items):
     """The half of the body a guide's screen draws in, as a Rect.
 
     The half its dock's web line is not on.
+
+    Returns:
+        The rectangle of the live half; None when no string of the items starts
+        with `More: ` or `Mehr: `.
     """
     for it in items:
         if it[0] == "T" and it[4].startswith(("More: ", "Mehr: ")):
@@ -2296,6 +2324,10 @@ def guide_badges(items):
 
     A badge is a digit 1 to 5 centered in a 28 x 28px box, drawn after the
     dock's web line (the marks come last) and inside the live half.
+
+    Returns:
+        The indices of the badges in `items`, in drawing order; empty when the
+        screen has none.
     """
     live = guide_live(items)
     web = next((i for i, it in enumerate(items) if it[0] == "T"
@@ -2312,6 +2344,10 @@ def badge_problems(items):
 
     A string counts where its characters show (ink(), cut to its clip, less
     SLACK_Y at top and bottom) and no fill drawn after it hides them.
+
+    Returns:
+        One (string, problem) for each string a badge covers; empty when none
+        is.
     """
     problems = []
     for j in guide_badges(items):
@@ -2343,6 +2379,10 @@ def fit_problems(items, overlay=False, guide=False):
     overlay, a string a later fill covers is not a finding.  With @p guide, a
     string the screen draws inside the guide's live half is not measured: the
     view it opens over measures it.
+
+    Returns:
+        One (string, problem) for each string that overflows; empty when none
+        does.
     """
     problems = []
     drawn = []          # (index, visible rect, string)
@@ -2407,6 +2447,10 @@ def judge(findings, known, views):
     translation's.  Returns ([(tag, lang, view, string, why)], [stale])
     where tag is "FAIL" or "known" and stale is every entry of @p known for
     a view in @p views that English did not produce.
+
+    Returns:
+        The findings as (tag, lang, view, string, why), the tag `known` or
+        `FAIL`, and the sorted waivers that no English finding uses.
     """
     english = {(v, s, w) for lang, v, s, w in findings if lang == "en"}
     judged = [("known" if (view, s, why) in known else "FAIL",
@@ -2472,6 +2516,9 @@ def fit(views, langs) -> int:
     table string with no declared width has to be drawn by some view, or
     nothing measures it: one that no view looks up fails, and so does one
     that views look up and none draws (undrawn()).
+
+    Returns:
+        1 when a check fails, else 0.
     """
     failed = False
     with tempfile.TemporaryDirectory() as td:
@@ -2550,6 +2597,9 @@ def main() -> int:
     """Render the screens, or check them with --check or --fit.
 
     Return the exit status.
+
+    Returns:
+        The exit status: 1 when a check fails, else 0.
     """
     ap = argparse.ArgumentParser()
     ap.add_argument("screens", nargs="*",

@@ -1,5 +1,5 @@
 /**
- * @file render_sbk.h
+ * @file
  * @brief The settings backup's views for render_screen.c: SETUP > SD CARD
  *        at the end of its list, and BACKUP with the card's files, as the
  *        restore offer, and after a load that refused lines.

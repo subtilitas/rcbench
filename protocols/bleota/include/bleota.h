@@ -431,7 +431,7 @@ bool bleota_dev_init(bleota_dev_t *d, const bleota_dev_cfg_t *cfg,
  * @param d   the device
  * @param b   the bytes
  * @param n   their count
- * @param now the clock
+ * @param now the clock, ms
  */
 void bleota_dev_ctrl(bleota_dev_t *d, const uint8_t *b, size_t n,
                      uint32_t now);
@@ -444,7 +444,7 @@ void bleota_dev_ctrl(bleota_dev_t *d, const uint8_t *b, size_t n,
  * @param d   the device
  * @param b   the bytes
  * @param n   their count
- * @param now the clock
+ * @param now the clock, ms
  */
 void bleota_dev_data(bleota_dev_t *d, const uint8_t *b, size_t n,
                      uint32_t now);
@@ -453,7 +453,7 @@ void bleota_dev_data(bleota_dev_t *d, const uint8_t *b, size_t n,
  * @brief The confirming key's state, at least every 20ms.
  * @param d    the device
  * @param down the key is down
- * @param now  the clock
+ * @param now  the clock, ms
  */
 void bleota_dev_key(bleota_dev_t *d, bool down, uint32_t now);
 
@@ -464,7 +464,7 @@ void bleota_dev_key(bleota_dev_t *d, bool down, uint32_t now);
  * @param d     the device
  * @param down  the key is down
  * @param offer the confirmation it belongs to (bleota_dev_offer())
- * @param now   the clock
+ * @param now   the clock, ms
  */
 void bleota_dev_key_for(bleota_dev_t *d, bool down, uint32_t offer,
                         uint32_t now);
@@ -489,7 +489,7 @@ void bleota_dev_lost(bleota_dev_t *d);
 /**
  * @brief Times run out, and what the caller does next.
  * @param d   the device
- * @param now the clock
+ * @param now the clock, ms
  * @return the next step
  */
 bleota_do_t bleota_dev_poll(bleota_dev_t *d, uint32_t now);
@@ -501,7 +501,7 @@ bleota_do_t bleota_dev_poll(bleota_dev_t *d, uint32_t now);
  *        release follows either way.
  * @param d   the device
  * @param ok  it opened
- * @param now the clock
+ * @param now the clock, ms
  */
 void bleota_dev_opened(bleota_dev_t *d, bool ok, uint32_t now);
 
@@ -519,7 +519,7 @@ uint32_t bleota_dev_take(bleota_dev_t *d, uint8_t *out, uint32_t max);
  *        failed.
  * @param d   the device
  * @param ok  they are written
- * @param now the clock
+ * @param now the clock, ms
  */
 void bleota_dev_written(bleota_dev_t *d, bool ok, uint32_t now);
 
@@ -527,7 +527,7 @@ void bleota_dev_written(bleota_dev_t *d, bool ok, uint32_t now);
  * @brief Compare the SHA-256 of every byte written with BEGIN's.
  * @param d      the device
  * @param digest the SHA-256 of what was written
- * @param now    the clock
+ * @param now    the clock, ms
  * @return true when they are equal: the install is due
  */
 bool bleota_dev_verify(bleota_dev_t *d, const uint8_t digest[32],
@@ -538,7 +538,7 @@ bool bleota_dev_verify(bleota_dev_t *d, const uint8_t digest[32],
  * @param d    the device
  * @param ok   it is installed
  * @param code BLEOTA_E_IMAGE or BLEOTA_E_FLASH when not
- * @param now  the clock
+ * @param now  the clock, ms
  */
 void bleota_dev_installed(bleota_dev_t *d, bool ok, uint8_t code,
                           uint32_t now);
@@ -560,7 +560,7 @@ bool bleota_dev_status(bleota_dev_t *d, uint8_t *out);
 /**
  * @brief Seconds left in the confirmation window.
  * @param d   the device
- * @param now the clock
+ * @param now the clock, ms
  * @return 0 outside BLEOTA_DEV_CONFIRM
  */
 uint16_t bleota_dev_secs(const bleota_dev_t *d, uint32_t now);

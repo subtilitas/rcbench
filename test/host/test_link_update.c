@@ -1,5 +1,6 @@
-/*
- * The IOmcu firmware update, both ends over the real link layer.
+/**
+ * @file
+ * @brief The IOmcu firmware update, both ends over the real link layer.
  *
  * The panel's engine (link_update_host) talks through a link_port_t to a
  * simulated IOmcu: the real link_dev dispatch and link_update_dev
@@ -23,8 +24,13 @@
 #include "link_crc.h"
 #include "link_dev.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_update.h"
 #include "link_port.h"
+#include "link_version.h"
 #include "base_sha256.h"
 #include "link_update_dev.h"
 #include "link_update_host.h"

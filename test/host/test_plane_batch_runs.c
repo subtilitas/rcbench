@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_runs.c
+ * @file
  * @brief RUNS, the choice of a batch's run, in English and in German, and
  *        what a plane on a servo node adds to a batch's pages: the words,
  *        their colour, the buttons and what a tap on them does

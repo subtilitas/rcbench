@@ -93,7 +93,7 @@
 #include <stdint.h>
 
 #include "bench_state.h"
-#include "link_pages.h"
+#include "link_pages_sense.h"
 
 #ifdef __cplusplus
 extern "C" {

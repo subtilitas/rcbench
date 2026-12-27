@@ -1,5 +1,5 @@
 /**
- * @file node_bal.c
+ * @file
  * @brief The balance role: an ADXL335 or ADXL337 axis and the TCRT5000
  *        module's comparator output in one ADC (analogue-to-digital
  *        converter) stream, shared/vibe's demodulator on it, and an
@@ -385,7 +385,7 @@ static bool stream_restart(void)
  * @brief When the last vibration sample of the rows split so far was
  *        converted.
  *
- * @param done_us When the driver finished its newest frame.
+ * @param done_us When the driver finished its newest frame, us.
  * @param done_bytes The bytes it had finished then.
  * @param pos Bytes since the stream started to the end of the split.
  * @return µs.
@@ -733,7 +733,7 @@ static void bal_line(char *buf, size_t n)
 }
 
 /** @brief Nothing holds a balance node awake but the link and the console.
- *  @return false. */
+ *  @return always false. */
 static bool bal_busy(void)
 {
     return false;
@@ -761,7 +761,7 @@ static void bal_sleep(void)
  * @brief Not called: a balance node has no timer wake.
  *
  * @param vbus_uv Receives 0.
- * @return false.
+ * @return always false.
  */
 static bool bal_wake(int32_t *vbus_uv)
 {

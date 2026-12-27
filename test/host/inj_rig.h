@@ -1,5 +1,5 @@
 /**
- * @file inj_rig.h
+ * @file
  * @brief The touch injector's core driven as the RP2350 build drives it,
  * with a simulated panel that reads the emulator every 10ms exactly as
  * firmware/panel/components/gt911/gt911.c does: the status byte, the points

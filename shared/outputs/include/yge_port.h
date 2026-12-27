@@ -1,5 +1,5 @@
 /**
- * @file yge_port.h
+ * @file
  * @brief Programming for YGE ESCs (electronic speed controllers) on a
  *        programming port: takes the port's pin, switches the supply and runs
  *        one protocols/openyge session behind the YGE_PROG and YGE_DATA pages.
@@ -34,7 +34,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_yge.h"
 #include "openyge_session.h"
 #include "supply_page.h"
 #include "wire_set.h"
@@ -222,7 +222,7 @@ bool yge_port_supply_hold(const yge_port_t *p);
  * @brief Whether a write runs: from its first frame to the end of its read
  *        after.  CLOSE and LEAVE are refused then; STOP is not.
  * @param p the page, may be NULL
- * @return true then
+ * @return true when a write runs
  */
 bool yge_port_writing(const yge_port_t *p);
 

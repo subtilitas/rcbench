@@ -1,7 +1,8 @@
-/*
- * The age of an ESC's last reading, as the IOmcu's output layer
- * (firmware/iomcu/src/outputs_hw.c) reports it, across the wrap of the
- * 32-bit millisecond clock at 2^32ms (49.7 days).
+/**
+ * @file
+ * @brief The age of an ESC's last reading, as the IOmcu's output layer
+ *         (firmware/iomcu/src/outputs_hw.c) reports it, across the wrap of the
+ *         32-bit millisecond clock at 2^32ms (49.7 days).
  *
  * outputs_hw_erpm() and outputs_hw_edt() give the age as now - stamp in
  * uint32_t.  The bench's stale rules (bench_state_from_telem(): 200ms for
@@ -18,6 +19,11 @@
  * The pin drivers are fakes: a bind succeeds, a frame goes nowhere, and a
  * poll returns the one reply the case queued.  The clock is
  * pico_stub/pico/stdlib.h's.
+ *
+ * Builds the IOmcu's output layer, firmware/iomcu/src/outputs_hw.c with
+ * shared/outputs/out_render.c, over fake pin drivers and the two pico-sdk
+ * clocks in pico_stub/pico/stdlib.h, and holds the age of an ESC's last
+ * reading across the wrap of the 32-bit millisecond count.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,5 +1,5 @@
 /**
- * @file settings_panes.c
+ * @file
  * @brief SETUP's split panes: SENSORS' (sensors_pane.h) and WIRELESS'
  *        (wireless_pane.h) left lists behind one set of calls, so the
  *        screen, its drawing and its rows treat both alike

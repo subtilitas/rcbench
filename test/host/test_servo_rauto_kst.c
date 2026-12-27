@@ -1,10 +1,15 @@
-/*
- * AUTO on RUDDER through the SERVO screen and the programmer
- * (shared/ui/servo_run/servo_rudder_auto_panel.c, shared/servo/servo_rudder_auto.c):
- * a run on a KST servo on the programming port that programs both end
- * points to the target, the pulse write and the backup before the first
- * write, one session a write, a STOP ending it with every output off, and
- * the refusals before a drive.  The bench is kst_panel_rig.h.
+/**
+ * @file
+ * @brief AUTO on RUDDER through the SERVO screen and the programmer
+ *         (shared/ui/servo_run/servo_rudder_auto_panel.c,
+ *         shared/servo/servo_rudder_auto.c): a run on a KST servo on the
+ *         programming port that programs both end points to the target, the
+ *         pulse write and the backup before the first write, one session a
+ *         write, a STOP ending it with every output off, and the refusals
+ *         before a drive.
+ *
+ * The bench is kst_panel_rig.h.
+ *
  *
  * The servo is servo_sim's behind the KST horn model (kst_sim.h
  * sim_horn_us(): LEFT ANGLE and RIGHT ANGLE the travel at 4us a count),
@@ -44,6 +49,8 @@
 #include "ui_setlist.h"
 #include "servo_rudder_int.h"
 #include "ui_widgets.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense_map.h"
 
 /* The run to its end on the rig: the margin's pulse range, 950.4 to
  * 2049.6us at 10%, written in the read session, the backup saved once

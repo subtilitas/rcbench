@@ -1,3 +1,5 @@
+// The finder of a free place: the middle of the box, clear of the walls and of the other elements.
+
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { layoutIssues } from '../src/design.ts';

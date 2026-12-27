@@ -1,5 +1,6 @@
-/*
- * The sensor nodes' wire bytes, frozen (protocols/rcnode).
+/**
+ * @file
+ * @brief The sensor nodes' wire bytes, frozen (protocols/rcnode).
  *
  * The failure this is about: a move of node code into a shared core that
  * changes a byte a node in the field or a panel of an earlier release

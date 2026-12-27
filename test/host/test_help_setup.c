@@ -1,5 +1,5 @@
 /**
- * @file test_help_setup.c
+ * @file
  * @brief SETUP's screen guide: two pages on the tiles, on a list and on
  * SENSORS, none over the keypad; every page fits in both languages and
  * themes, SAFE and ARMED, and marks each tile once.

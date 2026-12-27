@@ -1,9 +1,13 @@
-/*
- * A Hitec session on the servo node's common rail: the HITEC page
- * of shared/outputs/hitec_port.c against the servo of hitec_sim.h, whose
- * supply is the PD mini through the session's port switch (prog_rail.h),
- * with the port switches (FITTED 0x1FF) and without them (FITTED 0).  The
- * servo is powered while the session's view reads on.
+/**
+ * @file
+ * @brief A Hitec session on the servo node's common rail: the HITEC page of
+ *         shared/outputs/hitec_port.c against the servo of hitec_sim.h, whose
+ *         supply is the PD mini through the session's port switch
+ *         (prog_rail.h), with the port switches (FITTED 0x1FF) and without them
+ *         (FITTED 0).
+ *
+ * The servo is powered while the session's view reads on.
+ *
  *
  * Wired as firmware/iomcu/src/iomcu_rsn.c, iomcu_hitec.c and main.c wire
  * it each pass and after each command: the port's step, the CONNECT rules
@@ -28,6 +32,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_port_rig.h"
+#include "link_pages_hitec.h"
+#include "link_pages_power.h"
 
 #include "prog_rail_rig.h"
 

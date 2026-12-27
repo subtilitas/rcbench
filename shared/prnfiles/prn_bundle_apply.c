@@ -1,5 +1,5 @@
 /**
- * @file prn_bundle_apply.c
+ * @file
  * @brief The card files a bundle writes, and the job after the download
  *        (prn_bundle.h).
  *

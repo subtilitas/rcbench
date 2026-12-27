@@ -1,5 +1,6 @@
-/*
- * Listing the card for the Wi-Fi page.
+/**
+ * @file
+ * @brief Listing the card for the Wi-Fi page.
  *
  * The failures under test: a file the page never lists because a fixed
  * table was full, a listing in another order on the second walk (the ZIP

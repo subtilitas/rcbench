@@ -99,7 +99,7 @@ ui_focus_item_t *ui_focus_add(ui_focus_list_t *out, gfx_rect_t rect,
     return it;
 }
 
-/** @brief The keypad SET runs on, or NULL.  @return it */
+/** @brief The keypad SET runs on, or NULL.  @return the keypad, or NULL */
 static ui_keypad_t *kp_open(void)
 {
     return (s_cur.keypad != NULL && s_cur.keypad->open) ? s_cur.keypad

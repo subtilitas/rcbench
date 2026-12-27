@@ -1,6 +1,7 @@
-/*
- * The servo tester's programming port after the IOmcu restarts
- * (shared/outputs/servo_link.c with shared/bench/prog_link.c).
+/**
+ * @file
+ * @brief The servo tester's programming port after the IOmcu restarts
+ *         (shared/outputs/servo_link.c with shared/bench/prog_link.c).
  *
  * PROG's TARGET and PWM are not kept: an IOmcu that starts again holds the
  * standard servo outputs as its target and no pulse bit.  The panel keeps
@@ -21,7 +22,11 @@
 #include "greatest.h"
 
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_servo.h"
 #include "link_port.h"
 #include "prog_link.h"
 #include "servo_link.h"

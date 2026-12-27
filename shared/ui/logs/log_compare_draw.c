@@ -1,5 +1,5 @@
 /**
- * @file log_compare_draw.c
+ * @file
  * @brief LOGS' comparison drawn: the files' chips, each file's line in its
  *        colour and pattern with its number at the line's right end, the
  *        cursor, the matched range, the quantity's scale and the x

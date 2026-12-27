@@ -1,11 +1,14 @@
-/*
- * The pins the IOmcu image for the rsn9 carrier (board 4) reserves at boot,
- * and the boot chain that depends on them: main.c reserves
- * outbind_reserved_mask() | IOMCU_RESERVED_PINS, restores the SENSE page's
- * frame and map from the stored set-up, and SENSE then reads the three
- * INA3221s.  SENSE's pins are checked against the reserved set, so a
- * reserved sensor bus (GPIO 4 SDA, GPIO 1 SCL) leaves SENSE off and the
- * SENSE_WIN pages empty.
+/**
+ * @file
+ * @brief The pins the IOmcu image for the servo node(9x) carrier (board 4) reserves at
+ *         boot, and the boot chain that depends on them: main.c reserves
+ *         outbind_reserved_mask() | IOMCU_RESERVED_PINS, restores the SENSE
+ *         page's frame and map from the stored set-up, and SENSE then reads the
+ *         three INA3221s.
+ *
+ * SENSE's pins are checked against the reserved set, so a reserved sensor bus
+ * (GPIO 4 SDA, GPIO 1 SCL) leaves SENSE off and the SENSE_WIN pages empty.
+ *
  *
  * Under test: RSN9_RESERVED_MASK is the catalogue's mask and the
  * firmware's; the map restore with that mask is taken (NACK 0, map in
@@ -23,7 +26,9 @@
 
 #include "board_fix.h"
 #include "fake_ina.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
 #include "out_store_rec.h"
 #include "outputs.h"
 #include "rsn9_pins.h"

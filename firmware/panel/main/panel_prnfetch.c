@@ -1,5 +1,5 @@
 /**
- * @file panel_prnfetch.c
+ * @file
  * @brief PRINTER FILES (panel_prnfetch.h): the bundle's download through
  *        wifi_access's DEVICE job, and its check and card write on the task
  *        `prnfetch`.

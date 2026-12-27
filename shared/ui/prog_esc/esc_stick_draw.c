@@ -1,5 +1,5 @@
 /**
- * @file esc_stick_draw.c
+ * @file
  * @brief ESC STICK's pages drawn.
  *
  * ESC STICK's pages drawn: the search field, the makers and the models of

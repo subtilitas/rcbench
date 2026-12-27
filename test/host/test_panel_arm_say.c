@@ -1,7 +1,8 @@
-/*
- * The control task's drain (firmware/panel/main/panel_arm.c, the panel's own
- * code) and the band's word for an ARM that something overtook, before the
- * drain of the touch queue or in it.
+/**
+ * @file
+ * @brief The control task's drain (firmware/panel/main/panel_arm.c, the panel's
+ *         own code) and the band's word for an ARM that something overtook,
+ *         before the drain of the touch queue or in it.
  *
  * SPDX-License-Identifier: MIT
  */

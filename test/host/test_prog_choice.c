@@ -1,5 +1,5 @@
 /**
- * @file test_prog_choice.c
+ * @file
  * @brief The programming port chosen on the rbmod carrier (prog_choice.h,
  *        protocol 4.48), and the OUTPUTS PROG PORT entry that offers it.
  *
@@ -36,6 +36,8 @@
 #include "prog_link.h"
 #include "ui_board.h"
 #include "rbmod_told.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense_map.h"
 
 #define RBMOD ((uint16_t)OUTBIND_BOARD_RBMOD)
 
@@ -468,8 +470,8 @@ TEST_CASE(progp01_beside_a_bound_pwm04_is_refused_by_name)
     /* J2-4 (GPIO 1) bound as a servo output: slice 0 is the binding's. */
     choose_named("SERVO PWM");
     const int pos = 3;                       /* J2-4 (J2-1 is 0) */
-    tap(GRID_X + (pos / GRID_ROWS) * (CELL_W + CELL_GAP) + CELL_W / 2,
-        GRID_Y + (pos % GRID_ROWS) * (CELL_H + ROW_GAP) + CELL_H / 2);
+    tap(OU_GRID_X + (pos / OU_GRID_ROWS) * (OU_CELL_W + OU_CELL_GAP) + OU_CELL_W / 2,
+        OU_GRID_Y + (pos % OU_GRID_ROWS) * (OU_CELL_H + OU_ROW_GAP) + OU_CELL_H / 2);
     CHECK_EQ(s_applied, 1);
     CHECK(prog_choice_refusal(1u, line, sizeof(line)));
     CHECK_STR_EQ(line, "J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)");
@@ -538,8 +540,8 @@ TEST_CASE(servos_port_button_offers_the_carriers_ports_and_their_refusals)
     carrier(LINK_MINOR_RBMOD_PORTS);
     choose_named("SERVO PWM");
     const int pos = 3;                       /* J2-4 (J2-1 is 0) */
-    tap(GRID_X + (pos / GRID_ROWS) * (CELL_W + CELL_GAP) + CELL_W / 2,
-        GRID_Y + (pos % GRID_ROWS) * (CELL_H + ROW_GAP) + CELL_H / 2);
+    tap(OU_GRID_X + (pos / OU_GRID_ROWS) * (OU_CELL_W + OU_CELL_GAP) + OU_CELL_W / 2,
+        OU_GRID_Y + (pos % OU_GRID_ROWS) * (OU_CELL_H + OU_ROW_GAP) + OU_CELL_H / 2);
     CHECK_EQ(s_applied, 1);
     const ui_screen_t *sv = servo_fn_screen(SERVO_FN_LIVE);
     sv->reset();
@@ -626,7 +628,7 @@ TEST_CASE(no_pulse_without_the_prog_5v)
      * PORT PWM ON is taken and saved, the line says the pulse waits for
      * the box on SERVO, and no pulse is asked until the box reads ON. */
     prog5v_box_publish(2u, 21u, PROG5V_HELD_NONE);
-    tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);
+    tap(OU_COL_X + OU_COL_W / 2, OU_DD_Y + OU_DD_H / 2);
     tap(OU_POP_X(1), OU_POP_ROW_Y(1));       /* PROG PORT 2 */
     CHECK_EQ(outputs_screen_port_shown(), 1);
     CHECK_STR_EQ(reason(), "");

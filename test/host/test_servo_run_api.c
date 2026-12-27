@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_api.c
+ * @file
  * @brief servo_run.h with RUDDER AUTO and LIMIT RUN on the bench's own
  *        port, called without a SERVO screen (servo_rauto_kst_rig.h,
  *        servo_run_rig.h).

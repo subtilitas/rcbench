@@ -1,5 +1,5 @@
 /**
- * @file plane_page_rig.h
+ * @file
  * @brief BATCH and RUNS posed state by state and read off the canvas: a text
  *        counts as shown where its own pixels stand in its own ink.
  *

@@ -165,6 +165,9 @@ def parse_shard(text: str) -> tuple[int, int]:
 
     Returns:
         I and N.
+
+    Raises:
+        argparse.ArgumentTypeError: The text is not I/N with 1 <= I <= N.
     """
     m = re.fullmatch(r"(\d+)/(\d+)", text)
     if not m or not 1 <= int(m[1]) <= int(m[2]):

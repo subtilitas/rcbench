@@ -1,7 +1,9 @@
-/*
- * The panel's half of the SENSE_MAP page (sense_map_link.h), against a
- * model of the IOmcu's page as link_pages.h states it (protocol 4.25), and
- * SENSE's half with the INA3221 parts on the map (sense_link_set_map()).
+/**
+ * @file
+ * @brief The panel's half of the SENSE_MAP page (sense_map_link.h), against a
+ *         model of the IOmcu's page as link_pages_sense_map.h states it
+ *         (protocol 4.25), and SENSE's half with the INA3221 parts on the map
+ *         (sense_link_set_map()).
  *
  * Under test: nothing sent to an IOmcu older than 4.25, whose fitted parts
  * but the mirror part say OLD; the page read whole before anything is
@@ -16,17 +18,20 @@
  */
 #include "sense_link_fix.h"
 
+#include "link_page_ids.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
 #include "link_window.h"
 #include "sense_map_link.h"
 
 static sense_map_link_t ml;
-/* The IOmcu's SENSE_MAP as link_pages.h states it. */
+/* The IOmcu's SENSE_MAP as link_pages_sense_map.h states it. */
 static uint16_t fm[LINK_SM_COUNT];
 static bool     fm_drives;          /* the bank drives: every change refused */
 static uint8_t  fm_i228;            /* the INA228's address while on, or 0 */
 static unsigned fm_writes, fm_reads;
 
-/* Whether the page takes map @p m: link_pages.h's rules. */
+/* Whether the page takes map @p m: link_pages_sense_map.h's rules. */
 static bool fm_takes(const uint16_t *m)
 {
     if (m[LINK_SM_ENABLE] > LINK_SM_FIT_ALL) {

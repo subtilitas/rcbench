@@ -1,5 +1,5 @@
 /**
- * @file log_viewer_int.h
+ * @file
  * @brief The log viewer's private seam between log_viewer_screen.c, the state,
  *        the card's listing and paging and the screen's interface,
  *        log_viewer_load.c, a file's analysis, data and plot traces,

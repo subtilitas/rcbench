@@ -16,6 +16,10 @@ import { brought, buyRows, rowToken } from '../core.ts';
 import { t, tx } from '../i18n.ts';
 import type { View } from './chooser.ts';
 
+/**
+ * A row of the parts list: the part, the token in the link, the quantity, the maker, the order
+ * name, the check, the maker's page and the web search.
+ */
 export type BuyLine = {
   part: Part;
   /** The token of the row in the link: `<part>` or `<part>.<row id>`. */
@@ -113,7 +117,7 @@ export function lineName(l: BuyLine): string {
   return l.maker === null ? l.order : `${l.maker} ${l.order}`;
 }
 
-/** "2 ×". */
+/** The quantity of a row as the list writes it, such as `2 ×`. */
 export const qtyText = (l: BuyLine): string => `${l.qty} ×`;
 
 /** The disclaimer above the list: the release of the catalogue, no warranty. */

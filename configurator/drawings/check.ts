@@ -9,10 +9,15 @@ import { FONT } from './lib.ts';
 import { BACKGROUNDS, MINUS_NETS, MIN_RATIO, PALETTE, PLUS_NETS, colourOf, endPoints, neighbours, wireRatio, withoutWirePoint } from './wires.ts';
 import type { Colour } from './wires.ts';
 
+/**
+ * The kind of a drawing check finding: SVG form, anchors, pins, labels, map, release, wire colors
+ * and ends, contrast, neighbours or drift.
+ */
 export type FindingId =
   | 'svg' | 'anchor' | 'pin-without-anchor' | 'anchor-without-pin' | 'label' | 'map' | 'no-drawing'
   | 'release' | 'wire-colour' | 'wire-end' | 'contrast' | 'neighbour' | 'drift';
 
+/** A finding of the drawing checks: its kind and its message. */
 export type Finding = { id: FindingId; msg: string };
 
 /** The committed files a check reads: the text of `anchors.json` and every SVG by its path. */

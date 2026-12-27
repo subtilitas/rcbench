@@ -1,6 +1,7 @@
-/*
- * The Hitec session's move (hitec_session_move()), on the rig of
- * hitec_session_rig.h.
+/**
+ * @file
+ * @brief The Hitec session's move (hitec_session_move()), on the rig of
+ *         hitec_session_rig.h.
  *
  * Under test:
  *  - D series: the write of 0x1E, the 20ms gap, the read of 0x0C, and a

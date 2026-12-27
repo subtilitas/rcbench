@@ -1,5 +1,5 @@
 /**
- * @file test_motor_balance.c
+ * @file
  * @brief MOTOR & ESC > BALANCE (motor_balance.h) and the BALANCE screen's
  *        node readings, drawn with model values.
  *

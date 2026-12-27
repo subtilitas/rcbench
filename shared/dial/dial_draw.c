@@ -132,7 +132,8 @@ static gfx_color_t mix(uint8_t id, unsigned k)
     return GFX_RGB(ch[0], ch[1], ch[2]);
 }
 
-/** @brief A palette colour. @param id ui_color_id_t @return it */
+/** @brief A palette colour. @param id ui_color_id_t
+ *  @return the colour, RGB565 */
 static gfx_color_t col(uint8_t id)
 {
     return mix(id, 255u);
@@ -164,7 +165,8 @@ static const uint8_t *glyph(const gfx_font_t *f, uint32_t cp)
 }
 
 /** @brief Whether a font holds every code point of a string.
- *  @param f the font @param s the text @return true when it does */
+ *  @param f the font @param s the text
+ *  @return true when a font holds every code point of a string */
 static bool holds(const gfx_font_t *f, const char *s)
 {
     const char *p = s;
@@ -223,7 +225,8 @@ bool dial_ink(const gfx_font_t *font, const char *s, int x, int y,
 
 /** @brief Whether a pixel's center lies within a radius of the display's
  *         center. @param x its column @param y its row @param r the radius
- *         @return true when it does */
+ *         @return true when a pixel's center lies within a radius of the
+ *                 display's center */
 static bool px_inside(int x, int y, int r)
 {
     const int dx = 2 * x + 1 - 2 * MID;

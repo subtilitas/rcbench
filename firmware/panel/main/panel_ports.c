@@ -8,7 +8,10 @@
  *
  * SPDX-License-Identifier: MIT
  */
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_board.h"
+#include "link_pages_prog.h"
 #include "panel_link.h"
 #include "panel_ports.h"
 #include "panel_services.h"

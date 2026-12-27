@@ -1,5 +1,5 @@
 /**
- * @file servo_screen_draw.c
+ * @file
  * @brief The SERVO screen's drawing.
  *
  * The SERVO screen's drawing: the servo on the dial, the left card, the
@@ -333,7 +333,7 @@ static void draw_readings(gfx_canvas_t *c);
 /**
  * @brief Whether the commanded horn is drawn behind the one shown: while
  *        the two are more than a degree apart.
- * @return true when it is
+ * @return true when the commanded horn is drawn behind the one shown
  */
 static bool ghost_shown(void)
 {

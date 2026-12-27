@@ -9,6 +9,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_crc.h"
+
 /* The exchange in flight. */
 enum {
     X_NONE = 0, /**< none */
@@ -33,7 +35,7 @@ _Static_assert(PAGE_REQ_BLOCK_REGS % FRAME_REGS == 0u, "a block is whole frames"
  * @brief Whether a state or an operation is in a set of page_req_kind_t.
  * @param set The set.
  * @param n   Its number.
- * @return true then.
+ * @return true when a state or an operation is in a set of page_req_kind_t.
  */
 static bool in_set(uint32_t set, unsigned n)
 {
@@ -59,7 +61,7 @@ static page_req_mark_t mark_of(const page_req_t *r, const uint16_t *regs)
  * @brief Whether two marks are of the same copy.
  * @param a One.
  * @param b The other.
- * @return true then.
+ * @return true when two marks are of the same copy.
  */
 static bool same_copy(page_req_mark_t a, page_req_mark_t b)
 {
@@ -501,7 +503,7 @@ void page_req_fetch_end(page_req_t *r, bool ok)
  * @brief A read of the page's registers.
  * @param r The module.
  * @param x Takes it.
- * @return true
+ * @return true: the read is on its way
  */
 static bool status_read(page_req_t *r, page_req_xfer_t *x)
 {

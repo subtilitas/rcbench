@@ -1,10 +1,11 @@
-/*
- * The addresses taken on the panel board's I2C (Inter-Integrated Circuit)
- * buses: the table's edges, the constant-expression form against the
- * function for every byte, the board's own addresses inside it, and the
- * addresses the I2C specification reserves (NXP UM10204, table 4), less
- * the Hs-mode master codes 0x04 to 0x07, which the MT6701 knob's 0x06 sits
- * in.
+/**
+ * @file
+ * @brief The addresses taken on the panel board's I2C (Inter-Integrated
+ *         Circuit) buses: the table's edges, the constant-expression form
+ *         against the function for every byte, the board's own addresses inside
+ *         it, and the addresses the I2C specification reserves (NXP UM10204,
+ *         table 4), less the Hs-mode master codes 0x04 to 0x07, which the
+ *         MT6701 knob's 0x06 sits in.
  *
  * board_pins.h includes ESP-IDF headers and is not built here, so its
  * addresses are restated below; the comments name the constants.

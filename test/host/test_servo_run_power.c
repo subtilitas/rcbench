@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_power.c
+ * @file
  * @brief The servo's power after LIMIT RUN (shared/ui/servo_run/servo_run_power.c): the
  *        OFF a run asks however it ends, what the page says of it by the
  *        readings, and the next start, whose own hold switches it on again.

@@ -1,5 +1,5 @@
 /**
- * @file wa_read.h
+ * @file
  * @brief One read of an HTTP (hypertext transfer protocol) body, held to a
  *        time limit however the bytes arrive.
  *

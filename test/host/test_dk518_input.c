@@ -1,8 +1,11 @@
-/*
- * The Guition JC3636K518C's input (shared/dial/dk518_input.c): the still
- * touch that is its screen button.  The encoder's decode is in
- * test_dk518_enc.c, the watch over the touch controller in
- * test_dk518_watch.c.
+/**
+ * @file
+ * @brief The Guition JC3636K518C's input (shared/dial/dk518_input.c): the still
+ *         touch that is its screen button.
+ *
+ * The encoder's decode is in test_dk518_enc.c, the watch over the touch
+ * controller in test_dk518_watch.c.
+ *
  *
  * The failures this is about: a swipe that sends PRESS; a touch short of 1,000ms that sends
  * HOLD; a hold that never reaches the switch-off or the forget; a TAP that

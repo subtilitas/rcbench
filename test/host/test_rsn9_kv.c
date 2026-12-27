@@ -16,7 +16,7 @@
 
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_power.h"
 #include "link_pw_names.h"
 #include "rsn9_kv.h"
 

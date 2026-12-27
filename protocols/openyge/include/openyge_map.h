@@ -1,5 +1,5 @@
 /**
- * @file openyge_map.h
+ * @file
  * @brief The parameter table of an OpenYGE ESC (electronic speed controller),
  *        one field per index: name, kind, display scale, access and the
  *        values a write may carry.

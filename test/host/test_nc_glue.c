@@ -1,7 +1,8 @@
-/*
- * The node core's calls of ESP-IDF for the cell and the touch controller
- * (firmware/nodecore, nc_power.c and nc_touch.c), on the calls of nc_stub/
- * and the 1.69's board header.
+/**
+ * @file
+ * @brief The node core's calls of ESP-IDF for the cell and the touch controller
+ *         (firmware/nodecore, nc_power.c and nc_touch.c), on the calls of
+ *         nc_stub/ and the 1.69's board header.
  *
  * The failures this is about: two tasks in the ADC at once, where the
  * second one's adc_oneshot_read() times out and STATUS carries no cell for

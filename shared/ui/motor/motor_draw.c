@@ -1,5 +1,5 @@
 /**
- * @file motor_draw.c
+ * @file
  * @brief The MOTOR & ESC screen's drawing: the strip row, the rail with the
  *        readouts and the CONTROL card, LIVE's plot or table and the throttle,
  *        and the page of the task shown.  motor_screen.c holds the state, the
@@ -19,7 +19,7 @@
 #include "ui_band.h"
 #include "ui_hero.h"
 #include "ui_plot.h"
-#include "link_pages.h"
+#include "link_pages_bench.h"
 #include "settings.h"
 #include "ui_slider.h"
 #include "ui_tabs.h"

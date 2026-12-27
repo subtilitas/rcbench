@@ -1,5 +1,5 @@
 /**
- * @file upd_settings.c
+ * @file
  * @brief UPDATES' OPTIONS list (ui_setlist.h), opened by the footer's
  *        OPTIONS: Reminder at start (SET_UPD_REMIND) and Releases
  *        (SET_UPD_CHANNEL), the two settings of SET_CAT_UPDATE, and Single

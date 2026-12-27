@@ -1,6 +1,7 @@
-/*
- * The automatic servo test on the INA3221's CH1 windows: the endings and
- * the files, by hand.
+/**
+ * @file
+ * @brief The automatic servo test on the INA3221's CH1 windows: the endings and
+ *         the files, by hand.
  *
  * Windows and supply readings are given at the millisecond a case names
  * (servo_test_win_rig.h).
@@ -24,6 +25,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_sense.h"
 #include "log_csv.h"
 #include "servo_test_win_rig.h"
 

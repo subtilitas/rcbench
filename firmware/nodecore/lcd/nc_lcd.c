@@ -1,5 +1,5 @@
 /**
- * @file nc_lcd.c
+ * @file
  * @brief The node core's display: the bounce buffer, the strip loop with
  *        its byte swap and its waits, and the backlight (nc_lcd.h).
  *

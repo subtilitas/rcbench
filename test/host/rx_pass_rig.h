@@ -1,8 +1,10 @@
-/*
- * The fixture of the pass-through suites (test_rx_pass.c and the test_rx_pass_*.c suites):
- * a bank with 4 PWM slots on the rbmod carrier's outputs, the pass-through
- * on it, the clock, and frames of S.BUS and SUMD fed to the listener byte by
- * byte at the character times of their lines.
+/**
+ * @file
+ * @brief The fixture of the pass-through suites (test_rx_pass.c and the
+ *         test_rx_pass_*.c suites): a bank with 4 PWM slots on the rbmod
+ *         carrier's outputs, the pass-through on it, the clock, and frames of
+ *         S.BUS and SUMD fed to the listener byte by byte at the character
+ *         times of their lines.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -13,6 +15,7 @@
 #include "greatest.h"
 
 #include "link_msg.h"
+#include "link_pages_rx.h"
 #include "outputs.h"
 #include "rx_pass.h"
 #include "rx_pass_tap.h"

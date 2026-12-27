@@ -1,5 +1,5 @@
 /**
- * @file panel_devupd.c
+ * @file
  * @brief The wireless devices' update on the panel (panel_devupd.h): the
  *        images of the release the panel runs, fetched by a row's hold
  *        (panel_devimg.h), the `blec` task's update client, and the
@@ -47,11 +47,15 @@
 #include "panel_print.h"
 #include "panel_snap.h"
 #include "panel_update.h"
+#include "settings.h"
+#include "srvn_screen.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "upd_dev.h"
 #include "upd_screen.h"
+#include "upd_usb.h"
 #include "upd_wizard.h"
+#include "wireless_ang.h"
 #include "wifi_access.h"
 
 /** @brief The console lines' tag. */
@@ -365,7 +369,7 @@ static const char *cur_word(void)
  * @param ok   installed
  * @param err  devupd_err_t otherwise
  * @param code the device's BLEOTA_E_*
- * @param now  the clock
+ * @param now  the clock, ms
  */
 static void finish(bool ok, uint8_t err, uint8_t code, uint32_t now)
 {
@@ -407,7 +411,7 @@ static void finish(bool ok, uint8_t err, uint8_t code, uint32_t now)
  *        version, its time ran out, or a new update is to start
  *        (devupd_settler_step()).
  * @param t         what each device's link says, by s_img's index
- * @param now       the clock
+ * @param now       the clock, ms
  * @param now_start a new update is to start
  */
 static void settle(const seen_t t[DEV_N], uint32_t now,
@@ -447,7 +451,7 @@ static void settle(const seen_t t[DEV_N], uint32_t now,
  *        touched or a byte is sent.
  * @param dev the device's row
  * @param t   what its link says
- * @param now the clock
+ * @param now the clock, ms
  */
 static void begin(unsigned dev, const seen_t *t, uint32_t now)
 {
@@ -717,8 +721,32 @@ static const char *fail_text(const end_t *p, char *buf, size_t n)
     }
 }
 
+/**
+ * @brief Hand UPDATES the rows of the servo node and the angle node: a node
+ *        is bound once SETUP > WIRELESS keeps its address, and reports a
+ *        version while it is linked.
+ */
+static void usb_rows(void)
+{
+    const srv_view_t *sv = srvn_screen_view();
+    const ang_view_t *av = wireless_ang_view();
+    const upd_usb_view_t s = {
+        .bound = settings_text(SET_TEXT_SNODE_ADDR)[0] != '\0',
+        .known = sv->fw_known, .board = sv->info_board,
+        .running = { sv->fw[0], sv->fw[1], sv->fw[2], 0u },
+    };
+    const upd_usb_view_t a = {
+        .bound = settings_text(SET_TEXT_ANODE_ADDR)[0] != '\0',
+        .known = av->bat_known,
+        .running = { av->fw[0], av->fw[1], av->fw[2], 0u },
+    };
+    upd_usb_set(UPD_USB_SERVO, &s);
+    upd_usb_set(UPD_USB_ANGLE, &a);
+}
+
 void devupd_service(bool armed)
 {
+    usb_rows();
     pub_t p;
     taskENTER_CRITICAL(&s_mux);
     p = s_pub;

@@ -28,7 +28,7 @@
 
 #include <stdio.h>
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
 #include "port_name.h"
@@ -181,7 +181,7 @@ void draw_footer(gfx_canvas_t *c)
 /**
  * @brief Whether OUTPUTS as the target has nowhere to go: off the carrier,
  *        the binding read and no output bound as SERVO PWM.
- * @return true then
+ * @return true when OUTPUTS as the target has nowhere to go
  */
 static bool outputs_no_pin(void)
 {

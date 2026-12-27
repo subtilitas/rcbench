@@ -1,5 +1,5 @@
 /**
- * @file snl_rig.h
+ * @file
  * @brief The scripted servo node (srv_rig.h) with one node session
  *        (servo_node_link.h) on it, for test_servo_node_link.c and
  *        test_servo_node_run.c: the session's clock, its commands and what

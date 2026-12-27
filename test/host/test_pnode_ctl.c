@@ -1,6 +1,7 @@
-/*
- * The panel's power node controller (pnode_ctl.h) against a scripted host
- * stack and power node.
+/**
+ * @file
+ * @brief The panel's power node controller (pnode_ctl.h) against a scripted
+ *         host stack and power node.
  *
  * Under test: the profile's UUIDs are rcnode's; the link up with INFO read
  * and checked, a node of another protocol, of another role or with a

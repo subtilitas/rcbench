@@ -1,10 +1,14 @@
-/*
- * A card for plane_store.h's plane_io_t on FatFs itself, the source ESP-IDF
- * builds the panel with, on a disk in memory: 1MiB, sectors and clusters of
- * 512 bytes.  A power loss is a number of sector writes after which none
- * reaches the disk.  fat_check() reads the disk without FatFs: whether a
- * folder has two names, and whether a name leads to a cluster that is free or
- * another file's.  The functions are panel_plane.c's on FatFs's own calls.
+/**
+ * @file
+ * @brief A card for plane_store.h's plane_io_t on FatFs itself, the source ESP-
+ *         IDF builds the panel with, on a disk in memory: 1MiB, sectors and
+ *         clusters of 512 bytes.
+ *
+ * A power loss is a number of sector writes after which none reaches the disk.
+ * fat_check() reads the disk without FatFs: whether a folder has two names,
+ * and whether a name leads to a cluster that is free or another file's.  The
+ * functions are panel_plane.c's on FatFs's own calls.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

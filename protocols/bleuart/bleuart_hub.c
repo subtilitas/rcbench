@@ -34,7 +34,7 @@ bool bleu_hub_add(bleu_hub_t *h, uint8_t owner)
  * @brief Whether @p owner is an added client.
  * @param h     The hub.
  * @param owner The owner.
- * @return true when it is.
+ * @return true when @p owner is an added client.
  */
 static bool client_ok(const bleu_hub_t *h, uint8_t owner)
 {
@@ -221,7 +221,7 @@ static void designate(bleu_hub_t *h)
  *        past its due time.
  * @param h      The hub.
  * @param owner  The client.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when it is gone.
  */
 static bool gone(const bleu_hub_t *h, uint8_t owner, uint32_t now_ms)
@@ -237,7 +237,7 @@ static bool gone(const bleu_hub_t *h, uint8_t owner, uint32_t now_ms)
  * @param gap    BLEU_HUB_GAP_SCAN or BLEU_HUB_GAP_CONNECT.
  * @param owner  The client.
  * @param a      Its action.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void take_gap(bleu_hub_t *h, uint8_t gap, uint8_t owner,
                      const bleu_act_t *a, uint32_t now_ms)
@@ -257,7 +257,7 @@ static void take_gap(bleu_hub_t *h, uint8_t gap, uint8_t owner,
 /**
  * @brief Free the slot; a SCAN that waited for it takes it and goes out.
  * @param h      The hub.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void free_gap(bleu_hub_t *h, uint32_t now_ms)
 {
@@ -296,7 +296,7 @@ static void link_conn(bleu_hub_t *h, uint8_t owner, uint16_t conn)
  *        cancelled as busy, and keep the handle of one that came up.
  * @param h      The hub.
  * @param e      The event.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void on_connect(bleu_hub_t *h, const bleu_evt_t *e, uint32_t now_ms)
 {
@@ -347,7 +347,7 @@ static void on_conn_event(bleu_hub_t *h, const bleu_evt_t *e)
  *        established) ends the slot.
  * @param h      The hub.
  * @param e      The event.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void on_disconnect(bleu_hub_t *h, const bleu_evt_t *e, uint32_t now_ms)
 {
@@ -454,7 +454,7 @@ static uint8_t answer_kind(uint8_t kind)
  * @param h      The hub.
  * @param owner  The client.
  * @param a      The action.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void act_scan(bleu_hub_t *h, uint8_t owner, const bleu_act_t *a,
                      uint32_t now_ms)
@@ -493,7 +493,7 @@ static void act_scan(bleu_hub_t *h, uint8_t owner, const bleu_act_t *a,
  * @param owner  The client.
  * @param a      The action.
  * @param mine   The client holds the slot.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void act_connect(bleu_hub_t *h, uint8_t owner, const bleu_act_t *a,
                         bool mine, uint32_t now_ms)

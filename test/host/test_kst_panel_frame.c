@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_frame.c
+ * @file
  * @brief KST's screen around its session (servo_prog_ready.c): the
  *        session has no CLOSE and the home tag is its way back; the READY
  *        card in the output card's place names PORT, the supply CONNECT
@@ -33,6 +33,7 @@
  */
 
 #include "kst_panel_screen_rig.h"
+#include "link_pages_kst.h"
 #include "servo_ready_int.h"
 #include "splash_screen.h"
 

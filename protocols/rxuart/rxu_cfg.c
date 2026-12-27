@@ -1,5 +1,5 @@
 /**
- * @file rxu_cfg.c
+ * @file
  * @brief The line formats and the divider of the receiver line; see
  *        rxu_cfg.h.
  *

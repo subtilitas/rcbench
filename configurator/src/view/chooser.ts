@@ -16,6 +16,10 @@ import type { Help } from './help.ts';
 /** The part whose removal waits for an answer, and the list that shows the question. */
 export type Pending = { part: PartId; at: 'result' | 'own' };
 
+/**
+ * What the page shows: the language, the catalogue, the setup, the options, the selection, the
+ * simulator values and the pending removal.
+ */
 export type View = {
   lang: Lang;
   catalogue: Catalogue;
@@ -36,6 +40,7 @@ export type View = {
 
 type Variant = { key: OptionKey; label: Key; values: ReadonlyArray<readonly [string, Key]> };
 
+/** The variants the chooser offers, each with its option key, its label and its values. */
 export const VARIANTS: readonly Variant[] = [
   { key: 'connection', label: 'vConn', values: [['pads', 'vPads'], ['osoyoo', 'vOso']] },
   { key: 'ina228Board', label: 'vIna', values: [['matek', 'vMatek'], ['xt90', 'vXt']] },
@@ -370,6 +375,9 @@ function ownedRows(view: View): string {
   return h;
 }
 
+/**
+ * The markup of the chooser: the functions by group, the variants and the parts the visitor owns.
+ */
 export function chooser(view: View, ownOpen: boolean): string {
   const { lang, catalogue, setup } = view;
   let h = `<h2 id="h-choose">${esc(t(lang, 'choose'))}</h2><p class="hint">${esc(t(lang, 'chooseHint'))}</p>`;

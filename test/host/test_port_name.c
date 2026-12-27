@@ -1,5 +1,5 @@
 /**
- * @file test_port_name.c
+ * @file
  * @brief The names of the bench's ports (port_name.h): connector and
  *        position on the rbmod carrier V1 and V2, the GPIO on a module, S1 to
  *        S9 on the servo node(9x)'s board, a port of J1 by its GPIO while
@@ -28,7 +28,6 @@
 
 #include "greatest.h"
 
-#include "link_pages.h"
 #include "out_bind.h"
 #include "port_name.h"
 #include "port_ref.h"

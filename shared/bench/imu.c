@@ -146,7 +146,7 @@ const char *imu_deg_text(char *buf, size_t n, float deg, bool plus)
  * @brief Close the rate window when it has run IMU_RATE_WIN_MS: the angle
  *        frames counted in it, as 0.1Hz over its length.
  * @param m      The model.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void rate_roll(imu_t *m, uint32_t now_ms)
 {
@@ -168,7 +168,7 @@ static void rate_roll(imu_t *m, uint32_t now_ms)
  * @brief Expire the reading once IMU_STALE_MS passed since its last angle
  *        frame: valid and the still time go.
  * @param m      The model.
- * @param now_ms The time now.
+ * @param now_ms The time now, ms.
  */
 static void expire(imu_t *m, uint32_t now_ms)
 {
@@ -206,7 +206,7 @@ static void filter_take(imu_t *m, const float v[3], float far[3])
  * @param v      The frame's angle of that axis, °.
  * @param far    That axis' filtered angle's distance from @p v, °.
  * @param live   The reading was valid before this frame.
- * @param now_ms When the frame came.
+ * @param now_ms When the frame came, ms.
  */
 static void still_take(imu_t *m, int i, float v, float far, bool live,
                        uint32_t now_ms)
@@ -238,7 +238,7 @@ static void still_take(imu_t *m, int i, float v, float far, bool live,
  *        rate counted.
  * @param m      The model.
  * @param v      The frame's roll, pitch and yaw, ° -180 to under 180.
- * @param now_ms When it came.
+ * @param now_ms When it came, ms.
  */
 static void take_angle(imu_t *m, const float v[3], uint32_t now_ms)
 {

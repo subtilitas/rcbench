@@ -8,6 +8,7 @@
 #include <stdio.h>
 
 #include "esc_wire_int.h"
+#include "link_pages_esc.h"
 
 /**
  * @brief Where a press shows.

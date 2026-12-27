@@ -1,8 +1,12 @@
-/*
- * The programmers' commands on the control task (the panel's own
- * panel_kst.c, panel_hitec.c, panel_esc.c and panel_yge.c) and the port a
- * CONNECT was pressed for.  The link modules' starts are counted, and the
- * node half (panel_rio_prog.c) is a count of what it was handed.
+/**
+ * @file
+ * @brief The programmers' commands on the control task (the panel's own
+ *         panel_kst.c, panel_hitec.c, panel_esc.c and panel_yge.c) and the port
+ *         a CONNECT was pressed for.
+ *
+ * The link modules' starts are counted, and the node half (panel_rio_prog.c)
+ * is a count of what it was handed.
+ *
  *
  * Cases:
  * - a_connect_with_the_target_unchanged_goes_out_in_the_same_pass
@@ -29,7 +33,8 @@
 #include "hitec_prog.h"
 #include "kst_link.h"
 #include "kst_prog.h"
-#include "link_pages.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
 #include "outputs.h"
 #include "panel.h"
 #include "panel_bench.h"

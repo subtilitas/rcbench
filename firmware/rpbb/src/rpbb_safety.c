@@ -1,5 +1,5 @@
 /**
- * @file rpbb_safety.c
+ * @file
  * @brief Heartbeat line and watchdog on core 0 (rpbb_safety.h).
  *
  * SPDX-License-Identifier: MIT

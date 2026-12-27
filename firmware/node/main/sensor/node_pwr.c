@@ -1,5 +1,5 @@
 /**
- * @file node_pwr.c
+ * @file
  * @brief The power role: an INA228 board on the node's I2C
  *        (Inter-Integrated Circuit) bus at any of 0x40 to 0x4F, the 20ms
  *        windows and the 500ms accumulators.
@@ -288,7 +288,7 @@ static bool read_raw40(uint8_t reg, uint64_t *raw)
 /**
  * @brief The 500ms reads and the two packets.
  *
- * @param t_us The node's clock.
+ * @param t_us The node's clock, us.
  */
 static void slow_step(uint64_t t_us)
 {

@@ -11,6 +11,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_pages_la.h"
+
 _Static_assert((int)LA_END_NONE == (int)LINK_LA_END_NONE
                && (int)LA_END_FULL == (int)LINK_LA_END_FULL
                && (int)LA_END_STOP == (int)LINK_LA_END_STOP

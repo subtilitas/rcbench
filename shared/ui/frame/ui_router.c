@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "on_clear.h"
 #include "settings.h"
 #include "ui_band.h"
@@ -676,7 +676,7 @@ bool ui_router_stop_live(void) { return has_band(s.current); }
 /**
  * @brief Whether @p evt lies in the alert band.
  * @param evt the event, panel pixels
- * @return true when it does
+ * @return true when @p evt lies in the alert band
  */
 static bool in_alert(const touch_event_t *evt)
 {
@@ -885,7 +885,7 @@ void ui_router_event(const touch_event_t *evt)
 
     guide_check();
     if (band) {
-        const gfx_rect_t stop = ui_band_stop_rect();
+        const gfx_rect_t stop = ui_band_stop_area();
         const gfx_rect_t home = ui_home_tag_rect(ui_router_title(s.current));
         const bool in_stop = gfx_rect_contains(stop, evt->point.x,
                                                evt->point.y);

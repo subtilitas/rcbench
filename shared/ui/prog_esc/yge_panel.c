@@ -15,7 +15,8 @@
 #include <string.h>
 
 #include "esc_wire_node.h"
-#include "link_pages.h"
+#include "link_pages_prog.h"
+#include "link_pages_yge.h"
 #include "openyge_session.h"
 #include "port_name.h"
 #include "port_view.h"
@@ -131,7 +132,7 @@ bool yge_panel_card_take(yge_card_req_t *out)
 /**
  * @brief Whether a list or a load has to stay out: a hold page or an editor
  *        is open, or the session is no longer on its rows.
- * @return true then.
+ * @return true when a list or a load has to stay out.
  */
 static bool under_page(void)
 {
@@ -213,7 +214,12 @@ void yge_panel_card_done(const yge_card_done_t *d)
         if (d->id == ygp_s.backup_id && d->result == (uint8_t)YGE_CARD_DONE_OK) {
             char line[EF_LINE];
 
-            snprintf(line, sizeof(line), TR(YG_BACKUP_SAVED), d->name);
+            /* Only a write that still waits goes on: an ABORT, a stop or the
+             * card's 10s may have ended it. */
+            snprintf(line, sizeof(line),
+                     yge_prog_card_waits(&ygp_s.prog) ? TR(YG_BACKUP_SAVED)
+                                                      : TR(EW_BACKUP_SAVED),
+                     d->name);
             ef_note(&ygp_s.t, line, false);
         }
         ygp_s.backup_id = 0u;
@@ -237,9 +243,8 @@ void ygp_files_open(void)
 void ygp_file_chosen(int value)
 {
     if (value == YGP_CHOICE_NEXT) {
-        const unsigned next = (unsigned)ygp_s.files_first + YGP_FILES_PAGE;
-
-        ygp_s.files_first = next < ygp_s.files_total ? (uint16_t)next : 0u;
+        /* listed() offers it only with files past this page. */
+        ygp_s.files_first = (uint16_t)(ygp_s.files_first + YGP_FILES_PAGE);
         ygp_files_open();
     } else if (value >= 0 && value < (int)ygp_s.files_count) {
         snprintf(ygp_s.card.name, sizeof(ygp_s.card.name), "%s",
@@ -524,7 +529,7 @@ static bool ygp_ps_is_open(void)
 
 /**
  * @brief Whether the session holds a pin.
- * @return true then.
+ * @return true when the session holds a pin.
  */
 static bool ygp_ps_holds(void)
 {
@@ -543,7 +548,7 @@ static void ygp_ps_armed(bool armed)
 /**
  * @brief Whether a press of this finger is the session's.
  * @param id The finger.
- * @return true then.
+ * @return true when a press of this finger is the session's.
  */
 static bool ygp_ps_has_press(uint8_t id)
 {

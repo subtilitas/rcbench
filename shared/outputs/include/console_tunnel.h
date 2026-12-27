@@ -1,5 +1,5 @@
 /**
- * @file console_tunnel.h
+ * @file
  * @brief The IOmcu's end of the CONSOLE page (link_pages_console.h): command
  *        lines off the link into the bench console, the console's output onto
  *        the link.
@@ -77,7 +77,7 @@ uint8_t console_tunnel_write(console_tunnel_t *t, uint8_t off, uint8_t n,
 /**
  * @brief Once a pass, outside the link's handlers: runs a line that is complete.
  * @param t      the tunnel
- * @param now_ms the time
+ * @param now_ms the time, ms
  */
 void console_tunnel_pass(console_tunnel_t *t, uint32_t now_ms);
 
@@ -85,7 +85,7 @@ void console_tunnel_pass(console_tunnel_t *t, uint32_t now_ms);
  * @brief Whether a panel reads the page now.  While it does, the output leaves at
  *        the window's pace, on USB as well.
  * @param t      the tunnel
- * @param now_ms the time
+ * @param now_ms the time, ms
  * @return true when a read came within CONSOLE_TUNNEL_IDLE_MS
  */
 bool console_tunnel_active(const console_tunnel_t *t, uint32_t now_ms);

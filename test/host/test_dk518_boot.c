@@ -1,6 +1,7 @@
-/*
- * The Guition JC3636K518C's boot face (shared/dial/dk518_boot.c), drawn at
- * 360 x 360.
+/**
+ * @file
+ * @brief The Guition JC3636K518C's boot face (shared/dial/dk518_boot.c), drawn
+ *         at 360 x 360.
  *
  * The failures this is about: a face drawn into a canvas of the M5Stack
  * Dial's 240 x 240, or past a canvas's edge; a line off the middle; a ring

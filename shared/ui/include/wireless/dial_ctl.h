@@ -244,7 +244,7 @@ void dial_ctl_init(dial_ctl_t *c);
  *        address and name stay, and the other values are taken.
  * @param c      The controller.
  * @param cfg    The values; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void dial_ctl_config(dial_ctl_t *c, const dial_cfg_t *cfg, uint32_t now_ms);
 
@@ -252,7 +252,7 @@ void dial_ctl_config(dial_ctl_t *c, const dial_cfg_t *cfg, uint32_t now_ms);
  * @brief The panel's Bluetooth state.
  * @param c      The controller; NULL does nothing.
  * @param radio  The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void dial_ctl_radio(dial_ctl_t *c, imu_radio_t radio, uint32_t now_ms);
 
@@ -260,7 +260,7 @@ void dial_ctl_radio(dial_ctl_t *c, imu_radio_t radio, uint32_t now_ms);
  * @brief SCAN FOR DIAL: the list cleared and a scan of BLEU_SCAN_MS.
  * @param c      The controller.
  * @param armed  The bench is ARMED, or a switch to ARMED waits.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return DIAL_SCAN_ARMED while @p armed, whatever else holds.
  */
 dial_scan_t dial_ctl_scan(dial_ctl_t *c, bool armed, uint32_t now_ms);
@@ -269,7 +269,7 @@ dial_scan_t dial_ctl_scan(dial_ctl_t *c, bool armed, uint32_t now_ms);
  * @brief Bind Dial @p i of the last scan, at once.
  * @param c      The controller.
  * @param i      Its index; one past the list is refused.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return Whether it bound; cfg.addr and cfg.name then hold it.  A
  *         refusal while a scan runs or past the list counts in
  *         bind_refused, which the view carries to the band.
@@ -285,7 +285,7 @@ bool dial_ctl_bind(dial_ctl_t *c, uint8_t i, uint32_t now_ms);
  *        and while the bench is ARMED the next dial_ctl_step() counts it
  *        in errors (SAFE, every output off).
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false with nothing bound or @p c NULL: nothing changes.
  */
 bool dial_ctl_unbind(dial_ctl_t *c, uint32_t now_ms);
@@ -295,7 +295,7 @@ bool dial_ctl_unbind(dial_ctl_t *c, uint32_t now_ms);
  *        EVENT decoded, tracked and counted; INFO's read taken.
  * @param c      The controller.
  * @param e      The event; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void dial_ctl_event(dial_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms);
 
@@ -311,7 +311,7 @@ void dial_ctl_model(dial_ctl_t *c, const dial_model_t *m);
  *        central's next action, else the stream's next packet as a write.
  *        Call until it returns false, at least every 10ms.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param armed  The bench is ARMED, or a switch to ARMED waits: a loss now
  *               counts in errors.
  * @param out    Receives the action.
@@ -339,7 +339,7 @@ dial_link_t dial_ctl_link(const dial_ctl_t *c);
 /**
  * @brief What SETUP shows, as of the last call.
  * @param c      The controller; NULL gives an OFF view.
- * @param now_ms The clock, for the running scan's time left.
+ * @param now_ms The clock, ms, for the running scan's time left.
  * @param out    Receives the view.
  */
 void dial_ctl_view(const dial_ctl_t *c, uint32_t now_ms, dial_view_t *out);

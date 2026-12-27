@@ -1,7 +1,8 @@
-/*
- * What the suites of protocols/hc05's machine share: the sensor's address,
- * the action log's lookups, a hand-driven step and feed, and the runs to a
- * scan's AT+INQ and to ANY's AT+RESET.
+/**
+ * @file
+ * @brief What the suites of protocols/hc05's machine share: the sensor's
+ *         address, the action log's lookups, a hand-driven step and feed, and
+ *         the runs to a scan's AT+INQ and to ANY's AT+RESET.
  *
  * SPDX-License-Identifier: MIT
  */

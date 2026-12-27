@@ -1,8 +1,12 @@
-/*
- * The rig of the AUTO suites: a receiver that sends frames of one bus every
- * 10ms (S.BUS 14ms) into the IOmcu's page of rx_link_rig.h, the control
- * task's pass over it every 5ms, and the oracle of the commands the page takes.
+/**
+ * @file
+ * @brief The rig of the AUTO suites: a receiver that sends frames of one bus
+ *         every 10ms (S.BUS 14ms) into the IOmcu's page of rx_link_rig.h, the
+ *         control task's pass over it every 5ms, and the oracle of the commands
+ *         the page takes.
+ *
  * Included by test_rx_link_auto.c and test_rx_auto_pass.c.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -15,6 +19,7 @@
 
 #include "crsf.h"
 #include "exbus.h"
+#include "link_pages_rx.h"
 #include "rx_auto.h"
 #include "rxu_cfg.h"
 #include "sbus.h"

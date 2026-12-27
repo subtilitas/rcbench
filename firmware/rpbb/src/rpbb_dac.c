@@ -1,5 +1,5 @@
 /**
- * @file rpbb_dac.c
+ * @file
  * @brief Limit DAC on the PIO I2C bus (rpbb_dac.h).
  *
  * SPDX-License-Identifier: MIT

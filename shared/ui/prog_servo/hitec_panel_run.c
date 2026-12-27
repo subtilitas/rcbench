@@ -1,5 +1,5 @@
 /**
- * @file hitec_panel_run.c
+ * @file
  * @brief A run's sessions on the programmer for servos by Hitec: the
  *        CONNECT, the writes and the LEAVE a run asks of the overlay's
  *        model, and the poll that reports each step's end.  See

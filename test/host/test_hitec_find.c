@@ -1,13 +1,17 @@
-/*
- * FIND STOP on the Hitec programmer's model (shared/bench/hitec_move.c):
- * the search on each side to a block, with the end point 75 counts inside
- * the stop taken into the draft and nothing written; the reach's edge with
- * no block; the 40s cap, the way to the neutral included; a stop too close
- * to the neutral; the operator's end, before and during the search; the
- * refusals; the positions taking no edit while it runs; a bind on the way
- * to the neutral; MOVE OFF, ABORT and STOP during the search.  The rig is
- * hitec_prog_rig.h, its servo follows the target (hitec_sim.h, d_follow)
- * and stops at d_block_lo and d_block_hi.
+/**
+ * @file
+ * @brief FIND STOP on the Hitec programmer's model (shared/bench/hitec_move.c):
+ *         the search on each side to a block, with the end point 75 counts
+ *         inside the stop taken into the draft and nothing written; the reach's
+ *         edge with no block; the 40s cap, the way to the neutral included; a
+ *         stop too close to the neutral; the operator's end, before and during
+ *         the search; the refusals; the positions taking no edit while it runs;
+ *         a bind on the way to the neutral; MOVE OFF, ABORT and STOP during the
+ *         search.
+ *
+ * The rig is hitec_prog_rig.h, its servo follows the target (hitec_sim.h,
+ * d_follow) and stops at d_block_lo and d_block_hi.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

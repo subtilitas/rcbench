@@ -1,7 +1,11 @@
-/*
- * The bench the HITEC page suites run on: the servo model, the port's
- * hardware and the clock of hitec_sim.h, the page's registers, the staged
- * block and its command.  The page is shared/outputs/hitec_port.c.
+/**
+ * @file
+ * @brief The bench the HITEC page suites run on: the servo model, the port's
+ *         hardware and the clock of hitec_sim.h, the page's registers, the
+ *         staged block and its command.
+ *
+ * The page is shared/outputs/hitec_port.c.
+ *
  *
  * For test_hitec_port.c, test_hitec_port_stop.c, test_hitec_port_rx.c and
  * test_hitec_port_hold.c.
@@ -11,6 +15,8 @@
 #pragma once
 
 #include "hitec_sim.h"
+#include "link_crc.h"
+#include "link_pages_hitec.h"
 
 /* --------------------------------------------------------------- the page */
 

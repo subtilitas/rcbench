@@ -1,5 +1,5 @@
 /**
- * @file rpbb_safe.h
+ * @file
  * @brief Safe start of the rpbb pins: the first code of the image after
  *        the boot ROM and the SDK's peripheral reset.
  *

@@ -1,15 +1,16 @@
-/*
- * The trace of CH1's 1ms samples (sense_trace.h), core 0's triggers and
- * the console, over sense_trace_rig.h: the newest SENSE_TRACE_PRE records
- * kept while idle; a trace from each trigger with its header, its records
- * from before the trigger and its length; a trigger during a trace adding
- * its line and moving the end, never back; the watch on a slot's pulse at
- * SENSE_TRACE_HOLD_MS and one step either side; a trace the console never
- * takes, dropped before its times wrap; a slewed command and the $D line
- * that ends it; traces across the wrap of the millisecond tick and of the
- * 0.1ms count; whole lines only, whatever room the console has; a console
- * with no room for seconds, inside a trace and across its end, and one not
- * connected.
+/**
+ * @file
+ * @brief The trace of CH1's 1ms samples (sense_trace.h), core 0's triggers and
+ *         the console, over sense_trace_rig.h: the newest SENSE_TRACE_PRE
+ *         records kept while idle; a trace from each trigger with its header,
+ *         its records from before the trigger and its length; a trigger during
+ *         a trace adding its line and moving the end, never back; the watch on
+ *         a slot's pulse at SENSE_TRACE_HOLD_MS and one step either side; a
+ *         trace the console never takes, dropped before its times wrap; a
+ *         slewed command and the $D line that ends it; traces across the wrap
+ *         of the millisecond tick and of the 0.1ms count; whole lines only,
+ *         whatever room the console has; a console with no room for seconds,
+ *         inside a trace and across its end, and one not connected.
  *
  * SPDX-License-Identifier: MIT
  */

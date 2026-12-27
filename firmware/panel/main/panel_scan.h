@@ -1,5 +1,5 @@
 /**
- * @file panel_scan.h
+ * @file
  * @brief The QR scanner on the panel: a GM861S module on UART1, TX IO4
  *        and RX IO5 of header P3 (board_pins.h), run by the task `scan`.
  *

@@ -1,5 +1,5 @@
 /**
- * @file render_help.c
+ * @file
  * @brief The screen guide's views for tools/render_ui.py (render_help.h).
  *
  * help-overview is the menu's guide at page 1, help-overview-2 to

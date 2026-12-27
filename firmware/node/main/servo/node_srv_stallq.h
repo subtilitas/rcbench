@@ -1,5 +1,5 @@
 /**
- * @file node_srv_stallq.h
+ * @file
  * @brief The stall stop's glue on the `srv` task (node_srv_stall.h): the
  *        GATT callback's mailbox, the rule set at the pump, each sense
  *        window judged at the pump, and the stop.  Internal to the servo

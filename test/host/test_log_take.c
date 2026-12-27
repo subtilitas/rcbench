@@ -1,8 +1,9 @@
-/*
- * The logger's numbering in a folder, log_take(), over a card held in
- * memory: the folders made one level at a time, one walk per folder until
- * a take fails, the 10 probes, the 3 refused creates, and the open marks of
- * one folder that do not hold back a file in another.
+/**
+ * @file
+ * @brief The logger's numbering in a folder, log_take(), over a card held in
+ *         memory: the folders made one level at a time, one walk per folder
+ *         until a take fails, the 10 probes, the 3 refused creates, and the
+ *         open marks of one folder that do not hold back a file in another.
  *
  * panel_log.c hands log_take() the card through 6 functions; the fake
  * below answers them as FatFs does: names compare without case, mkdir of a

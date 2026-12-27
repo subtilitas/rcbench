@@ -1,5 +1,6 @@
-/*
- * Host unit tests for the supply model and a supply run's CSV rows.
+/**
+ * @file
+ * @brief Host unit tests for the supply model and a supply run's CSV rows.
  *
  * SPDX-License-Identifier: MIT
  */

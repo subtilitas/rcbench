@@ -1,9 +1,13 @@
-/*
- * Making a folder of the card one level at a time, card_make_dirs(), over a
- * card held in memory: every level made in order, a level that is there
- * already, a file holding a level's name, a card that takes no folder, and
- * the paths of the bench's folders.  And the log folders a user can set,
- * card_folder_check(): every refusal at both edges of its limit.
+/**
+ * @file
+ * @brief Making a folder of the card one level at a time, card_make_dirs(),
+ *         over a card held in memory: every level made in order, a level that
+ *         is there already, a file holding a level's name, a card that takes no
+ *         folder, and the paths of the bench's folders.
+ *
+ * And the log folders a user can set, card_folder_check(): every refusal at
+ * both edges of its limit.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

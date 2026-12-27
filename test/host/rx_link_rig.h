@@ -1,9 +1,13 @@
-/*
- * The rig of the receiver bus tests: the IOmcu's page (rx_port.c) behind a
- * fake line, the panel's link module (rx_link.c), a pass of the page every
- * millisecond and a pass of the panel every g_panel_ms (5ms unless a case
- * sets it).  The page decodes frames too (rx_frame_page.c); the panel asks for
- * them only after rig_frames_cap().  Included by the test_rx_link*.c suites.
+/**
+ * @file
+ * @brief The rig of the receiver bus tests: the IOmcu's page (rx_port.c) behind
+ *         a fake line, the panel's link module (rx_link.c), a pass of the page
+ *         every millisecond and a pass of the panel every g_panel_ms (5ms
+ *         unless a case sets it).
+ *
+ * The page decodes frames too (rx_frame_page.c); the panel asks for them only
+ * after rig_frames_cap().  Included by the test_rx_link*.c suites.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -25,6 +29,9 @@
 #include "safety_gate.h"
 #include "settings.h"
 #include "ui_text.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_version.h"
 
 #define PORTS 4u
 

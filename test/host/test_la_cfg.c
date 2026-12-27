@@ -1,6 +1,7 @@
-/*
- * The bench logic analyser's configuration check and capture formats
- * (protocols/la/la_cfg.c, la_board.c, include/la_fmt.h).
+/**
+ * @file
+ * @brief The bench logic analyser's configuration check and capture formats
+ *         (protocols/la/la_cfg.c, la_board.c, include/la_fmt.h).
  *
  * Under test: every refusal and its line; a pin the bench holds is
  * watched, not refused; the span of 8 pins passes and 9 do not; a span

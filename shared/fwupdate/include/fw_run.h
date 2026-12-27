@@ -1,5 +1,5 @@
 /**
- * @file fw_run.h
+ * @file
  * @brief The run note: an update run that goes on after a restart.
  *
  * An update run has two restarts inside it: after the panel's install and

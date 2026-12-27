@@ -1,7 +1,8 @@
-/*
- * The MOTOR & ESC screen's throttle against the bench's armed state: no
- * control changes it while the bench is not armed, a disarm returns it to
- * 0%, and every arm starts from there.
+/**
+ * @file
+ * @brief The MOTOR & ESC screen's throttle against the bench's armed state: no
+ *         control changes it while the bench is not armed, a disarm returns it
+ *         to 0%, and every arm starts from there.
  *
  * Touch is fed as the panel produces it: frames of contacts through the
  * tracker and the router (touch_feed.h).  The bench's answers -- armed,
@@ -27,6 +28,7 @@
 #include "ui_theme.h"
 #include "ui_widgets.h"
 #include "motor_spots.h"
+#include "link_pages_kst.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

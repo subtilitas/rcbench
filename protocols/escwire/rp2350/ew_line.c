@@ -1,5 +1,5 @@
 /**
- * @file ew_line.c
+ * @file
  * @brief The signal wire on one RP2350 pin; see ew_line.h.
  *
  * SPDX-License-Identifier: MIT

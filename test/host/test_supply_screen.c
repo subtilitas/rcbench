@@ -1,5 +1,5 @@
 /**
- * @file test_supply_screen.c
+ * @file
  * @brief What the supply screen decides: the switch's hold and tap, the set points
  * and their snapping, and what a stop, a touch loss and a leave leave
  * behind.  The task strip, the settings, the home tag and the redraws are in

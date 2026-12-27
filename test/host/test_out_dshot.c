@@ -1,7 +1,8 @@
-/*
- * The DShot pin driver (protocols/dshot/rp2350/out_dshot.c) against a fake
- * of the pico-sdk calls it makes (fake_pico_dshot/): the level it leaves on
- * the pad at every step, in both modes.
+/**
+ * @file
+ * @brief The DShot pin driver (protocols/dshot/rp2350/out_dshot.c) against a
+ *         fake of the pico-sdk calls it makes (fake_pico_dshot/): the level it
+ *         leaves on the pad at every step, in both modes.
  *
  * Under test: a pin that sends no frames is driven low, from the bind and
  * after a stop, with no rise to high on the way, also over a latch another program

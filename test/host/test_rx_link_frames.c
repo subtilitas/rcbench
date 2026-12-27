@@ -1,16 +1,22 @@
-/*
- * The panel's end of the frames the IOmcu decodes (rx_link.c,
- * rx_frame_link.c) against the IOmcu's page (rx_port.c, rx_frames.c,
- * rx_frame_page.c): CRSF at 150Hz to 1000Hz and SUMD with 16 and 32 channels
- * run for 10s with the panel's pass at 18ms and at 25ms, every frame counted,
- * the newest one shown, no error counted, and the CAN frames under a share
- * of the bus.  Then the errors, a stop between the two reads, a lost
- * answer, a session the panel did not see start, and the older ends: an
- * IOmcu of link 4.58 and one of 4.59 without the capability take the raw
- * path.
+/**
+ * @file
+ * @brief The panel's end of the frames the IOmcu decodes (rx_link.c,
+ *         rx_frame_link.c) against the IOmcu's page (rx_port.c, rx_frames.c,
+ *         rx_frame_page.c): CRSF at 150Hz to 1000Hz and SUMD with 16 and 32
+ *         channels run for 10s with the panel's pass at 18ms and at 25ms, every
+ *         frame counted, the newest one shown, no error counted, and the CAN
+ *         frames under a share of the bus.
+ *
+ * Then the errors, a stop between the two reads, a lost answer, a session the
+ * panel did not see start, and the older ends: an IOmcu of link 4.58 and one
+ * of 4.59 without the capability take the raw path.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
 #include "rx_src.h"
 
 /* The feed shows the frame last sent. */

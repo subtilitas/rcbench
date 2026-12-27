@@ -1,5 +1,5 @@
 /**
- * @file node_bat.c
+ * @file
  * @brief The node's cell reading: the running role's own where it has one
  *        (the balance role reads the cell on its ADC stream), else the node
  *        core's (firmware/nodecore, nc_power.h) through the board's divider

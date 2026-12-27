@@ -1,9 +1,11 @@
-/*
- * The text buffer of the viewer and the editor: loading at the limits and
- * refusing past them, line ends of every kind, the BOM, tabs and wrapping,
- * UTF-8 units against gfx_utf8_next(), the cursor, typing through the gap
- * to the cap, the edits that join or split line ends, the index after
- * random edits against a fresh load, and serialising what was loaded.
+/**
+ * @file
+ * @brief The text buffer of the viewer and the editor: loading at the limits
+ *         and refusing past them, line ends of every kind, the BOM, tabs and
+ *         wrapping, UTF-8 units against gfx_utf8_next(), the cursor, typing
+ *         through the gap to the cap, the edits that join or split line ends,
+ *         the index after random edits against a fresh load, and serialising
+ *         what was loaded.
  *
  * Every buffer is on the heap at its exact size, so a write past its end
  * stops the sanitizer build.

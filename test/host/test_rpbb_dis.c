@@ -1,5 +1,5 @@
 /**
- * @file test_rpbb_dis.c
+ * @file
  * @brief Output discharge of one rpbb converter
  *        (firmware/rpbb/core/rpbb_dis.c), on a capacitor and clamp model.
  *

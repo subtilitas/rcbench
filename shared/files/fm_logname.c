@@ -1,5 +1,5 @@
 /**
- * @file fm_logname.c
+ * @file
  * @brief RENAME LOG's rename of the run log closed last (fm_logname.h).
  *
  * SPDX-License-Identifier: MIT

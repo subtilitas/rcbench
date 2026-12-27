@@ -1,5 +1,5 @@
 /**
- * @file node_srv_card_ev.c
+ * @file
  * @brief The panel's operations into the ARM card and the run's grant
  *        (node_srv_card_ev.h).
  *
@@ -9,7 +9,7 @@
 
 #include "esp_log.h"
 
-#include "link_pages.h"
+#include "link_pages_power.h"
 #include "node.h"
 #include "node_srv_frame.h"
 #include "node_srv_thr.h"

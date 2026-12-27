@@ -396,7 +396,7 @@ static bool rects_near(gfx_rect_t a, gfx_rect_t b, int gap)
  * @brief Whether @p b lies wholly in the live half of @p p's side.
  * @param p The page.
  * @param b The rect.
- * @return True when it does.
+ * @return True when @p b lies wholly in the live half of @p p's side.
  */
 static bool in_live(const ui_help_page_t *p, gfx_rect_t b)
 {
@@ -415,7 +415,8 @@ static bool in_live(const ui_help_page_t *p, gfx_rect_t b)
  * @param i      The item.
  * @param b      The place's rect.
  * @param chosen The badges of items 0 to @p i - 1.
- * @return True when it does.
+ * @return True when place @p k of item @p i's badge keeps the rules that need
+ *         no strings.
  */
 static bool spot_fits(const ui_help_page_t *p, int i, gfx_rect_t b,
                       const gfx_rect_t *chosen)

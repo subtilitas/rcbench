@@ -1,5 +1,5 @@
 /**
- * @file test_srvn_bus.c
+ * @file
  * @brief SERVO NODE > BUS's model (srvn_bus.c): the rows per binding, the
  *        skips of READ ALL 9 (a BEC, its state not known, a throttle, no
  *        switch, no programming port), and the sequence against a model of
@@ -17,7 +17,9 @@
 #include <string.h>
 
 #include "greatest.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "rcnode.h"
 #include "srvn_bus.h"

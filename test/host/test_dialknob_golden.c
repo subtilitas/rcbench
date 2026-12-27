@@ -1,5 +1,6 @@
-/*
- * The Dial's wire bytes, frozen (protocols/dialknob).
+/**
+ * @file
+ * @brief The Dial's wire bytes, frozen (protocols/dialknob).
  *
  * The failure this is about: a move of the Dial's code into the node core
  * shared with the sensor nodes that changes a byte the panel reads or

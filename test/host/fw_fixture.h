@@ -1,8 +1,10 @@
-/*
- * Panel application images made in memory, laid out as esptool writes them:
- * the 24-byte image header, segments each behind an 8-byte header with the
- * application descriptor as the first segment's first 256 bytes, the
- * checksum byte at the end of a 16-byte block, and the SHA-256 of all of it.
+/**
+ * @file
+ * @brief Panel application images made in memory, laid out as esptool writes
+ *         them: the 24-byte image header, segments each behind an 8-byte header
+ *         with the application descriptor as the first segment's first 256
+ *         bytes, the checksum byte at the end of a 16-byte block, and the
+ *         SHA-256 of all of it.
  *
  * Every field the checks read can be set wrong on its own.
  *

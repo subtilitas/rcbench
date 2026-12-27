@@ -1,5 +1,5 @@
 /**
- * @file devupd.c
+ * @file
  * @brief The wireless device update's transfer engine and its row
  *        (devupd.h).
  *
@@ -43,7 +43,7 @@ static void queue_op(devupd_t *e, uint8_t op)
  * @brief Enter a phase.
  * @param e     the transfer
  * @param phase devupd_phase_t
- * @param now   the clock
+ * @param now   the clock, ms
  */
 static void go(devupd_t *e, devupd_phase_t phase, uint32_t now)
 {
@@ -56,7 +56,7 @@ static void go(devupd_t *e, devupd_phase_t phase, uint32_t now)
  * @param e    the transfer
  * @param err  why
  * @param code DEVUPD_E_DEVICE: the device's BLEOTA_E_*
- * @param now  the clock
+ * @param now  the clock, ms
  */
 static void fail(devupd_t *e, devupd_err_t err, uint8_t code, uint32_t now)
 {
@@ -101,7 +101,7 @@ bool devupd_start(devupd_t *e, const devupd_image_t *im, uint32_t now)
  *        halves.
  * @param e   the transfer
  * @param mtu the agreed MTU
- * @param now the clock
+ * @param now the clock, ms
  */
 static void begin(devupd_t *e, uint16_t mtu, uint32_t now)
 {
@@ -170,7 +170,7 @@ void devupd_written(devupd_t *e, uint16_t status, uint32_t now)
  * same next and limit come twice: the device took nothing in between.
  * @param e   the transfer
  * @param s   the CREDIT
- * @param now the clock
+ * @param now the clock, ms
  */
 static void credit(devupd_t *e, const bleota_status_t *s, uint32_t now)
 {
@@ -239,7 +239,7 @@ void devupd_notify(devupd_t *e, const uint8_t *b, size_t n, uint32_t now)
 /**
  * @brief The phase's time ran out.
  * @param e   the transfer
- * @param now the clock
+ * @param now the clock, ms
  */
 static void times(devupd_t *e, uint32_t now)
 {

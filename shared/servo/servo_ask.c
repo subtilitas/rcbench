@@ -80,7 +80,7 @@ bool servo_ask_line(servo_ask_t *a, float deg)
 /**
  * @brief The maker an id's first word names.
  * @param id the id, upper case
- * @return it
+ * @return the maker_t of that word
  */
 static maker_t maker_of(const char *id)
 {
@@ -105,7 +105,7 @@ static maker_t maker_of(const char *id)
  * @brief Whether two texts are both told and differ.
  * @param a one
  * @param b the other
- * @return true then
+ * @return true when two texts are both told and differ
  */
 static bool differ(const char *a, const char *b)
 {

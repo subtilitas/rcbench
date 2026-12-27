@@ -1,6 +1,8 @@
-/*
- * The automatic servo test's brown-out walk under its two settings, LOWEST
- * VOLTAGE (the floor) and STEP, against the servo and supply models.
+/**
+ * @file
+ * @brief The automatic servo test's brown-out walk under its two settings,
+ *         LOWEST VOLTAGE (the floor) and STEP, against the servo and supply
+ *         models.
  *
  * Under test: the voltages the walk asks for at the settings' limits --
  * floor 2.0 and 4.8V, step 0.1 and 1.0V, the finest walk of 31 voltages --

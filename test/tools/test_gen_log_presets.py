@@ -106,6 +106,18 @@ def test_the_words_of_the_page_lose_their_indent(monkeypatch):
         g.word_file("X", "Words", (("a", "LOG_NO_SUCH"),))
 
 
+def test_a_format_becomes_a_field_of_the_page():
+    """A conversion takes the name the row gives it; one beyond is cut."""
+    text = g.word_file("W", "Words", (
+        ("n", "LOG_FIG_STEP_NO", ("n",)), ("bare", "LOG_FIG_STEP_NO", ()),
+        ("v", "LOG_FIG_STEP_TEST", ("v",))))
+    assert "n: ['STEP {n}', 'SCHRITT {n}']," in text
+    assert "bare: ['STEP', 'SCHRITT']," in text
+    assert "v: ['STEP TEST {v}V', 'STEP-TEST {v}V']," in text
+    with pytest.raises(g.TableError, match="2 name"):
+        g.word_file("W", "Words", (("a", "LOG_FIG_STEP_NO", ("a", "b")),))
+
+
 def test_check_fails_on_a_changed_word(tmp_path, monkeypatch, capsys):
     """Each file is compared, not the tables alone."""
     monkeypatch.setattr(g, "OUT", tmp_path / "tables.ts")

@@ -1,5 +1,5 @@
 /**
- * @file node_srv_win.c
+ * @file
  * @brief The servo node's channel stream and the central's channel
  *        operations (node_srv_win.h).
  *
@@ -12,6 +12,13 @@
 #include "node_srv_bind.h"
 #include "node_srv_poll.h"
 #include "link_can.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_status.h"
 #include "mstime.h"
 
 _Static_assert(RCNODE_SRV_CH == NSB_OUTS && RCNODE_SRV_CH == LINK_PA_CHANNELS,
@@ -186,7 +193,7 @@ bool nsw_pop(nsw_t *w, node_srv_pw_why_t gate, nsw_op_t *out)
 
 /**
  * @brief Whether the view's IOmcu counts: IDENTITY taken, not lost.
- * @param v The view.  @return true when it does.
+ * @param v The view.  @return true when the view's IOmcu counts.
  */
 static bool iomcu(const node_srv_view_t *v)
 {

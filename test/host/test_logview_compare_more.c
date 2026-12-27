@@ -1,5 +1,5 @@
 /**
- * @file test_logview_compare_more.c
+ * @file
  * @brief LOGS' comparison beside the bench's other views: set voltages
  *        compared in whole millivolts; a BENCH-named supply run listed;
  *        renamed run logs listed beside the originals; one cursor, the knob

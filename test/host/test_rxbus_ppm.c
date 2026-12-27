@@ -1,8 +1,9 @@
-/*
- * The PPM (pulse-position modulation) sum signal behind the receiver bus
- * interface (rxbus_ppm.c): the bus's table row, the pairing of the edge
- * bytes, the frame's channels, the raw view as widths, the counters, the
- * resync and the count of frames cut by it, and the reset.
+/**
+ * @file
+ * @brief The PPM (pulse-position modulation) sum signal behind the receiver bus
+ *         interface (rxbus_ppm.c): the bus's table row, the pairing of the edge
+ *         bytes, the frame's channels, the raw view as widths, the counters,
+ *         the resync and the count of frames cut by it, and the reset.
  *
  * The edges are built here from slot widths, a mark and a sync slot; the
  * decoder's own rules are protocols/ppmin's tests.

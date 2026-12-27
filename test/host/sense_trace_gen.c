@@ -1,9 +1,10 @@
-/*
- * The synthetic console log tools/sense_trace.py is tested on: the servo
- * model of servo_sim.h on the modelled INA3221 of fake_ina.h, read by the
- * IOmcu's sensor service and written out by sense_trace.c as the
- * SENSE_TRACE build writes it, one core 1 tick and one core 0 pass a
- * millisecond.
+/**
+ * @file
+ * @brief The synthetic console log tools/sense_trace.py is tested on: the servo
+ *         model of servo_sim.h on the modelled INA3221 of fake_ina.h, read by
+ *         the IOmcu's sensor service and written out by sense_trace.c as the
+ *         SENSE_TRACE build writes it, one core 1 tick and one core 0 pass a
+ *         millisecond.
  *
  * The session, in ms from its start, the clock at 20s:
  *

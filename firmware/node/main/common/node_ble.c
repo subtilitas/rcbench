@@ -1,5 +1,5 @@
 /**
- * @file node_ble.c
+ * @file
  * @brief The node's Bluetooth LE (Low Energy) peripheral on NimBLE: the
  *        node service of protocols/rcnode, the advertising, and the
  *        `ble_tx` task that notifies the STREAM packets the role queues.

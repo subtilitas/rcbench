@@ -1,5 +1,5 @@
 /**
- * @file node_gview.h
+ * @file
  * @brief The display node's graph screen (SETUP SCREEN GRAPH) without
  *        hardware: its layout, its texts and its drawing onto a gfx
  *        canvas.  Pure C, under the host suite (test_node_gview,

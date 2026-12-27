@@ -1,5 +1,5 @@
 /**
- * @file settings_sensors.h
+ * @file
  * @brief SETUP > SENSORS: up to four INA3221 parts on the sensor bus, at 0x40
  *        to 0x43, and per channel its shunt and what it watches.
  *
@@ -47,7 +47,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_sense_map.h"
 #include "settings.h"
 
 #ifdef __cplusplus

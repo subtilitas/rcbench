@@ -1,7 +1,8 @@
-/*
- * The console's boot line: the boot ROM's boot type, the partition booted,
- * the diagnostic source and the diagnostic word, from the boot word
- * 0xttppbbdd and boot_info_t.boot_diagnostic.
+/**
+ * @file
+ * @brief The console's boot line: the boot ROM's boot type, the partition
+ *         booted, the diagnostic source and the diagnostic word, from the boot
+ *         word 0xttppbbdd and boot_info_t.boot_diagnostic.
  *
  * SPDX-License-Identifier: MIT
  */

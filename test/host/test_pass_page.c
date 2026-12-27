@@ -1,6 +1,7 @@
-/*
- * The PASS and PASS_STAT pages of the servo node's IOmcu
- * (shared/outputs/pass_page.c, protocol 4.41).
+/**
+ * @file
+ * @brief The PASS and PASS_STAT pages of the servo node's IOmcu
+ *         (shared/outputs/pass_page.c, protocol 4.41).
  *
  * Under test: BENCH on every channel at the start, and FLAGS without the
  * capture; SOURCE taken while SAFE and a change refused while ARMED, the
@@ -33,8 +34,8 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
-#include "link_pages_esc.h"
+#include "link_pages_pass.h"
+#include "link_pages_prog.h"
 #include "pass_decode.h"
 #include "pass_page.h"
 #include "prog_port.h"

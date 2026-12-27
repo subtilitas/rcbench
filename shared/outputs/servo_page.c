@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "link_msg.h"
+#include "link_pages_outputs.h"
 #include "out_pwm_map.h"
 #include "outputs_pages.h"
 #include "prog_port.h"

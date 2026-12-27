@@ -1,6 +1,10 @@
-/* A stand-in for ESP-IDF's NVS, as far as settings_nvs.c needs it:
- * test_settings_nvs.c keeps the keys and cuts the power.
- * SPDX-License-Identifier: MIT */
+/**
+ * @file
+ * @brief A stand-in for ESP-IDF's NVS, as far as settings_nvs.c needs it:
+ *         test_settings_nvs.c keeps the keys and cuts the power.
+ *
+ * SPDX-License-Identifier: MIT
+ */
 #pragma once
 #include <stddef.h>
 #include <stdint.h>

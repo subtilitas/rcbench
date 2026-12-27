@@ -1,5 +1,5 @@
 /**
- * @file test_servo_curve.c
+ * @file
  * @brief What the servo screen draws from a sweep's acknowledgements: the origin of
  * a resume, a restart, a changed curve, hold and the far end's slew.
  *

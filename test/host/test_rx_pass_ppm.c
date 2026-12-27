@@ -1,8 +1,9 @@
-/*
- * RX_PASS on the PPM (pulse-position modulation) sum signal, bus 7, link
- * 4.58 (shared/outputs/rx_pass.c): the line's bytes are the pin's edges, 2
- * bytes each, decoded by protocols/ppmin on the IOmcu, and the slots command
- * the mapped PWM outputs.
+/**
+ * @file
+ * @brief RX_PASS on the PPM (pulse-position modulation) sum signal, bus 7, link
+ *         4.58 (shared/outputs/rx_pass.c): the line's bytes are the pin's
+ *         edges, 2 bytes each, decoded by protocols/ppmin on the IOmcu, and the
+ *         slots command the mapped PWM outputs.
  *
  * The frames come from a generator in this file, written from the signal's
  * shape (a mark and a space per slot, then a long sync space) and not from
@@ -26,6 +27,7 @@
 #include <string.h>
 
 #include "greatest.h"
+#include "link_pages_rx.h"
 
 #include "rx_pass_rig.h"
 

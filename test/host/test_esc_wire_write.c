@@ -1,12 +1,15 @@
-/*
- * The ESC signal-wire session's WRITE on the bench of esc_wire_rig.h: the hold writes
- * what the page lists and nothing else, from the hold to the write's outcome the
- * session takes ABORT and STOP only, a card answer finds nothing to act on once the
- * session moved on, the list's pages, and what a backup is taken from.
+/**
+ * @file
+ * @brief The ESC signal-wire session's WRITE on the bench of esc_wire_rig.h:
+ *         the hold writes what the page lists and nothing else, from the hold
+ *         to the write's outcome the session takes ABORT and STOP only, a card
+ *         answer finds nothing to act on once the session moved on, the list's
+ *         pages, and what a backup is taken from.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "esc_wire_int.h"
+#include "link_pages_esc.h"
 
 #include "esc_wire_rig.h"
 
@@ -446,6 +449,11 @@ TEST_CASE(music_with_a_byte_the_format_has_not_refuses_and_says_why)
     ewp_hold_apply();
     CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MUSIC_NO_BACKUP));
     CHECK_EQ(ewp_s.w_step, EWP_W_NONE);
+    /* And from SAVE on the list of files: nothing goes to the card. */
+    ewp_words_clear();
+    ewp_file_chosen(-1);
+    CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_MUSIC_NO_BACKUP));
+    CHECK(!ewp_card_busy());
     /* The identity tab shows what it can. */
     CHECK_STR_EQ(esc_wire_panel_music_line(), "MUSIC a??");
 }

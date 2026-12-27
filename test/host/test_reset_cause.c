@@ -1,9 +1,12 @@
-/*
- * Why the IOmcu last started: one case per pattern of POWMAN CHIP_RESET,
- * WATCHDOG REASON, the boot ROM's boot word and WATCHDOG SCRATCH2/3, and
- * the text the console prints.  A watchdog system reset leaves CHIP_RESET
- * as the last chip-level reset set it, so HAD_POR is still set after a
- * reboot() on a board that was powered up.
+/**
+ * @file
+ * @brief Why the IOmcu last started: one case per pattern of POWMAN CHIP_RESET,
+ *         WATCHDOG REASON, the boot ROM's boot word and WATCHDOG SCRATCH2/3,
+ *         and the text the console prints.
+ *
+ * A watchdog system reset leaves CHIP_RESET as the last chip-level reset set
+ * it, so HAD_POR is still set after a reboot() on a board that was powered up.
+ *
  *
  * The boot word is 0xttppbbdd: tt TBYB and update flags, pp the partition
  * booted, bb the boot type, dd the diagnostic partition.

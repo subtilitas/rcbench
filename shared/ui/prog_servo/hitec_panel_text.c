@@ -1,5 +1,5 @@
 /**
- * @file hitec_panel_text.c
+ * @file
  * @brief The texts of the Hitec programmer's overlay: the rows' labels, the
  *        values as read, the PORT row, the state line and the messages.
  *
@@ -16,7 +16,6 @@
 
 #include "hitec_move.h"
 #include "hitec_reg.h"
-#include "link_pages.h"
 #include "port_name.h"
 #include "prog_choice.h"
 #include "prog_node.h"

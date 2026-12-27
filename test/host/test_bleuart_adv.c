@@ -1,6 +1,7 @@
-/*
- * The data side of protocols/bleuart (bleuart_adv.c): the advertising data
- * parser, the scan list and the address text.
+/**
+ * @file
+ * @brief The data side of protocols/bleuart (bleuart_adv.c): the advertising
+ *         data parser, the scan list and the address text.
  *
  * Under test: the owner's report of the BWT901CL (0x18F0, HC-06); a 128-bit
  * UUID list; a length 0; a length past the end; 31 bytes exactly; a name of

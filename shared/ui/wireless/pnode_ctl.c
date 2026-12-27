@@ -72,7 +72,7 @@ static void edge(rnode_ctl_t *r, bool up)
  * @param r      The core.
  * @param i      INFO.
  * @param match  It names RCNODE_PROTO and RCNODE_ROLE_POWER.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return Whether INFO is accepted.
  */
 static bool info(rnode_ctl_t *r, const rcnode_info_t *i, bool match,
@@ -279,7 +279,7 @@ void pnode_ctl_event(pnode_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms)
 /**
  * @brief The RUN write owed, when the central can send: the run's tag.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when it was handed to the central.
  */
 static bool send_run(pnode_ctl_t *c, uint32_t now_ms)
@@ -302,7 +302,7 @@ static bool send_run(pnode_ctl_t *c, uint32_t now_ms)
  *        refused LANG (a node built before it) is not sent again before
  *        the next link or change.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when it was handed to the central.
  */
 static bool send_lang(pnode_ctl_t *c, uint32_t now_ms)
@@ -327,7 +327,7 @@ static bool send_lang(pnode_ctl_t *c, uint32_t now_ms)
  *        change, when INFO names another shunt.
  * @param c      The controller.
  * @param armed  The bench is ARMED, or a switch to ARMED waits.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when it was handed to the central.
  */
 static bool send_shunt(pnode_ctl_t *c, bool armed, uint32_t now_ms)

@@ -1,5 +1,5 @@
 /**
- * @file test_prn_parse.c
+ * @file
  * @brief The printer file reader: the T50M Pro file and the suites'
  *        fixtures read as written; each refusal E01 to E30 with its line,
  *        made by one change of the T50M Pro file; CRLF line ends; the

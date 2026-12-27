@@ -598,7 +598,7 @@ gfx_rect_t ui_setlist_choice_rect(const ui_setlist_t *sl, int k);
  * @brief Whether SAVE takes a press: a setting is changed and no save is
  *        asked for, or the IOmcu reports that its flash does not hold the
  *        set-up in use (STATUS fault bit 6, LINK_FAULT_STORE_OFF).
- * @return True when it does.
+ * @return True when SAVE takes a press.
  */
 bool ui_setlist_save_offered(void);
 

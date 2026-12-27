@@ -1,5 +1,5 @@
 /**
- * @file oy_line.c
+ * @file
  * @brief The telemetry wire of programming for YGE ESCs on one RP2350 pin; see
  *        oy_line.h.
  *

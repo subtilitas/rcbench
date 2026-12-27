@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_node_fine.c
+ * @file
  * @brief FINE CENTER of a plane's batch on a servo node, by holds and taps on
  *        the PLANE screen: the panel's own model, its `rio` task's half and
  *        its Bluetooth side against the node's own modules

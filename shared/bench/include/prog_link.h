@@ -1,5 +1,5 @@
 /**
- * @file prog_link.h
+ * @file
  * @brief The panel's side of the programming ports' page (0x33).
  *
  * The SERVO screen's tester drives one of two things: the standard servo
@@ -48,7 +48,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -227,7 +227,7 @@ void prog_link_rest_note(prog_link_t *p, prog_link_wait_t why);
  *        is the caller's to reach, a sweep's state not known included.
  *
  * @param p The link state.
- * @return true then.
+ * @return true when an ask waits and nothing here stops it being written.
  */
 bool prog_link_ask_open(const prog_link_t *p);
 /**

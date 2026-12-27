@@ -478,7 +478,8 @@ bool kst_prog_cmd_late(const kst_prog_cmd_t *c, uint32_t errors, uint32_t offs)
  *        what a start that failed is put down to.
  *
  * @param p The programmer state.
- * @return true then.
+ * @return true when a supply was asked off since the CONNECT, and no error
+ *         came.
  */
 static bool off_asked(const kst_prog_t *p)
 {

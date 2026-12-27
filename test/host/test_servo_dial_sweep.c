@@ -1,6 +1,6 @@
 /**
- * @file test_servo_dial_sweep.c
- * @brief What the servo screen shows and sends while the coprocessor sweeps: the
+ * @file
+ * @brief What the servo screen shows and sends while the IOmcu sweeps: the
  * horn, the knob, a changed setting, SPEED's limit, and what it draws and
  * replays across a pause: the acknowledged hold, feedback, the early
  * resume and the link going.

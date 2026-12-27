@@ -1,5 +1,5 @@
 /**
- * @file panel_i2c.c
+ * @file
  * @brief The table of I2C addresses taken on the panel board's buses
  *        (panel_i2c.h).
  *

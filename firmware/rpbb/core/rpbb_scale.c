@@ -1,5 +1,5 @@
 /**
- * @file rpbb_scale.c
+ * @file
  * @brief Measurement scaling of the rpbb board (rpbb_scale.h).
  *
  * SPDX-License-Identifier: MIT

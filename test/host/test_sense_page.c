@@ -1,5 +1,6 @@
-/*
- * The SENSE, SERVO_SENSE and SERVO_WIN link pages at the IOmcu.
+/**
+ * @file
+ * @brief The SENSE, SERVO_SENSE and SERVO_WIN link pages at the IOmcu.
  *
  * Under test: the set-up as a page starts; an INA228 shunt and maximum
  * taken exactly when the driver's ina228_calibrate() takes them, and the
@@ -30,7 +31,10 @@
 #include "ina228.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_bench.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_sense.h"
 #include "outputs.h"
 #include "sense_page.h"
 

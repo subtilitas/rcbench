@@ -1,5 +1,6 @@
-/*
- * The limit run's aborts and protections, against the modelled servo.
+/**
+ * @file
+ * @brief The limit run's aborts and protections, against the modelled servo.
  *
  * Under test: every abort source at every phase, the output asked off and
  * RESTORE named once anything was written; the run's own timeouts; the

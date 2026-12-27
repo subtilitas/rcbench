@@ -1,5 +1,5 @@
 /**
- * @file fw_trial.h
+ * @file
  * @brief When a new build's first start is kept: the steps the start
  *        waits for, and the bound on the wait.
  *

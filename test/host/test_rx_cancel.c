@@ -1,7 +1,8 @@
-/*
- * The RECEIVER screen's cancellation watermark (rx_cancel.h): it only grows,
- * it is raised to the newest stamp posted by every end, and an ARM at or
- * below it is cancelled wherever it waits.
+/**
+ * @file
+ * @brief The RECEIVER screen's cancellation watermark (rx_cancel.h): it only
+ *         grows, it is raised to the newest stamp posted by every end, and an
+ *         ARM at or below it is cancelled wherever it waits.
  *
  * Cases:
  * - the_watermark_starts_at_zero_and_cancels_nothing

@@ -1,5 +1,5 @@
 /**
- * @file test_logview_layout.c
+ * @file
  * @brief LOGS at the 1024 x 600 sizes: the file list shows seven rows on a
  *        48px pitch, each row a finger tall from its top pixel to its
  *        bottom one; the scroll bar reaches the last row of a card of 20

@@ -1,7 +1,8 @@
-/*
- * The card's side of the ESC programmer's files (esc_card.c): a save under the
- * proposed name, a list in pages, a load, and what each says of a card that is not
- * there or takes nothing.
+/**
+ * @file
+ * @brief The card's side of the ESC programmer's files (esc_card.c): a save
+ *         under the proposed name, a list in pages, a load, and what each says
+ *         of a card that is not there or takes nothing.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -18,6 +18,8 @@
 #include <string.h>
 
 #include "greatest.h"
+#include "link_page_ids.h"
+#include "link_pages_bench.h"
 
 #include "uart_link_rig.h"
 

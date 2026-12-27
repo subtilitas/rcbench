@@ -1,5 +1,5 @@
 /**
- * @file node_role.c
+ * @file
  * @brief The role the node runs, chosen at its start (node.h): the stored
  *        role (NVS namespace "node", key "role") when the image offers it,
  *        else the image's default (node_roles.c, the node core's

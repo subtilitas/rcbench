@@ -1,5 +1,5 @@
 /**
- * @file test_servo_ready_line.c
+ * @file
  * @brief The READY card's first line (servo_ready_line.c) on every SERVO
  *        function with a START: it says READY only where a press on START
  *        begins the hold, and else how many reasons there are and which
@@ -25,6 +25,7 @@
  */
 #include "servo_rauto_kst_rig.h"
 
+#include "link_pages_rx.h"
 #include "ready_sign_at.h"
 #include "rx_pass_map.h"
 #include "servo_run_int.h"

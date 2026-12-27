@@ -1,5 +1,5 @@
 /**
- * @file touch_hold.h
+ * @file
  * @brief One finger over failed reads of its touch controller: a read that
  *        failed is not a lifted finger.
  *

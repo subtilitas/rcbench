@@ -393,7 +393,7 @@ typedef struct {
  * @param kind   QUERY or PRINT
  * @param z      the stream for a PRINT, copied (its bytes are not); NULL
  *               for a QUERY
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  * @return false for a PRINT without a stream, with an empty one, one over
  *         SV_STREAM_MAX bytes or one of 0 buffers; the job is then not
  *         started
@@ -406,7 +406,7 @@ bool sv_job_start(sv_job_t *j, sv_job_kind_t kind, const sv_stream_t *z,
  * @param j      the job
  * @param data   the bytes, any piece of one or more answers
  * @param n      their count
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void sv_job_rx(sv_job_t *j, const uint8_t *data, size_t n, uint32_t now_ms);
 
@@ -417,7 +417,7 @@ void sv_job_rx(sv_job_t *j, const uint8_t *data, size_t n, uint32_t now_ms);
  * come before or after the printer's notification for the same write.
  * @param j      the job
  * @param ok     false: the link refused it
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void sv_job_written(sv_job_t *j, bool ok, uint32_t now_ms);
 
@@ -425,7 +425,7 @@ void sv_job_written(sv_job_t *j, bool ok, uint32_t now_ms);
  * @brief The link went down or came back.
  * @param j      the job
  * @param up     the link's state
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void sv_job_link(sv_job_t *j, bool up, uint32_t now_ms);
 
@@ -433,7 +433,7 @@ void sv_job_link(sv_job_t *j, bool up, uint32_t now_ms);
  * @brief Stop the job: SV_ERR_ABORTED, with STOP_PRINT once when START was
  *        sent and printing is not over.
  * @param j      the job
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void sv_job_abort(sv_job_t *j, uint32_t now_ms);
 
@@ -443,7 +443,7 @@ void sv_job_abort(sv_job_t *j, uint32_t now_ms);
  * Write it as a write request, then call sv_job_written().
  *
  * @param j      the job
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  * @param data   set to the bytes, valid until the next sv_job_* call
  * @param n      set to their count: 16 or 128
  * @return true when a write is handed out
@@ -454,7 +454,7 @@ bool sv_job_tx(sv_job_t *j, uint32_t now_ms, const uint8_t **data,
 /**
  * @brief Run the timeouts.  Call every poll.
  * @param j      the job
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void sv_job_tick(sv_job_t *j, uint32_t now_ms);
 

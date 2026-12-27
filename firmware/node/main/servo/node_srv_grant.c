@@ -1,5 +1,5 @@
 /**
- * @file node_srv_grant.c
+ * @file
  * @brief The servo node's run grant (node_srv_grant.h).
  *
  * SPDX-License-Identifier: MIT
@@ -8,7 +8,7 @@
 
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_power.h"
 #include "mstime.h"
 
 void nsg_init(nsg_t *g)
@@ -61,7 +61,7 @@ bool nsg_run_end(nsg_t *g, bool next, uint32_t now_ms)
 }
 
 /** @brief What belongs to one link, and the row between two grants.
- *  @param g The grant.  @param p The policy.  @param now_ms The clock. */
+ *  @param g The grant.  @param p The policy.  @param now_ms The clock, ms. */
 static void follow(nsg_t *g, const node_srv_pol_t *p, uint32_t now_ms)
 {
     /* A latch between two runs, a stall's or PANEL LOST: as nsg_stop(). */
@@ -76,7 +76,7 @@ static void follow(nsg_t *g, const node_srv_pol_t *p, uint32_t now_ms)
 }
 
 /** @brief The presses older than NSG_OFF_MS go.  @param g The grant.
- *  @param now_ms The clock. */
+ *  @param now_ms The clock, ms. */
 static void off_age(nsg_t *g, uint32_t now_ms)
 {
     for (unsigned i = 0u; g->off_new != 0u && i <= RCNODE_SRV_CH; ++i) {
@@ -262,7 +262,7 @@ nsg_acc_t nsg_accept_step(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
 }
 
 /** @brief Whether two GRANTs name the same.  @param a One.  @param b The
- *         other.  @return true then. */
+ *         other.  @return true when two GRANTs name the same. */
 static bool same_go(const nsg_go_t *a, const nsg_go_t *b)
 {
     return a->run == b->run && a->roles == b->roles && a->port == b->port

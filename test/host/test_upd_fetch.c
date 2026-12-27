@@ -1,5 +1,5 @@
 /**
- * @file test_upd_fetch.c
+ * @file
  * @brief UPDATES' words for an image fetched on demand (upd_fetch.c): the
  *        control's label in each state the panel reaches, the card's line
  *        for each place the image comes from, the failure lines with their

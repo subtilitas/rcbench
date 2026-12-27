@@ -85,7 +85,7 @@ static const char *kind_name(plane_kind_t k)
 }
 
 /** @brief Which of 2 on a side: +1 the outer, -1 the inner, 0 the only
- *         one.  @param name The position's name. @return It. */
+ *         one.  @param name The position's name. @return +1, -1 or 0. */
 static int outer_of(plane_name_t name)
 {
     switch (name) {

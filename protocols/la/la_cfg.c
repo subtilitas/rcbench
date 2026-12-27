@@ -175,7 +175,7 @@ static la_err_t check_span(const la_board_t *b, const la_req_t *r,
 /**
  * @brief The whole divider nearest to @p sys_hz / @p rate.
  *
- * @param sys_hz  The system clock.
+ * @param sys_hz  The system clock, Hz.
  * @param rate    The rate, above 0.
  * @return        The divider.
  */
@@ -223,7 +223,7 @@ static la_err_t check_rate(const la_board_t *b, const la_req_t *r,
  *
  * @param r     The request.
  * @param gpio  The pin.
- * @return      true when it is.
+ * @return      true when a pin is one of the selected ones.
  */
 static bool selected(const la_req_t *r, uint8_t gpio)
 {

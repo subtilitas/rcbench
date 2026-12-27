@@ -1,5 +1,5 @@
 /**
- * @file rpbb_fault.c
+ * @file
  * @brief Fault latch, braking OVP stop, STATUS bits and the core 1
  *        heartbeat monitor of the rpbb board.
  *

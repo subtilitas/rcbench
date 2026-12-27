@@ -12,6 +12,12 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_crc.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_prog.h"
+#include "link_pages_supply.h"
+
 /* The exchange in flight. */
 enum {
     X_NONE = 0, /**< none */
@@ -131,7 +137,7 @@ static uint16_t run_reg(const uint16_t *run, unsigned reg)
  *
  * @param run The registers read.
  * @param lo  The register of the low half, LINK_HT_I_*.
- * @return The value.
+ * @return The 32 bits as one number.
  */
 static uint32_t run32(const uint16_t *run, unsigned lo)
 {

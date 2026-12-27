@@ -1,7 +1,8 @@
-/*
- * The bench logic analyser's session and console words
- * (protocols/la/la_run.c, la_con.c) against a model of the pins, the bank
- * and the capture engine.
+/**
+ * @file
+ * @brief The bench logic analyser's session and console words
+ *         (protocols/la/la_run.c, la_con.c) against a model of the pins, the
+ *         bank and the capture engine.
  *
  * Under test: every refusal of `la arm` (the bank ARMED, an ARM request
  * waiting, an update; the pin classes; a pin whose input is off; a running

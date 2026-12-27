@@ -1,5 +1,5 @@
 /**
- * @file node_store.c
+ * @file
  * @brief The node's own settings and their store (node_store.h).
  *
  * SPDX-License-Identifier: MIT

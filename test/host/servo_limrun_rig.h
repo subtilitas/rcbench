@@ -1,6 +1,7 @@
-/*
- * The limit run's rig, for test_servo_limrun.c, test_servo_limrun_abort.c
- * and test_servo_limrun_report.c.
+/**
+ * @file
+ * @brief The limit run's rig, for test_servo_limrun.c,
+ *         test_servo_limrun_abort.c and test_servo_limrun_report.c.
  *
  * The rig: servo_sim's servo on a surface with two mechanical stops, the
  * horn where kst_sim.h's sim_horn_us() puts it for the pulse -- linear, or

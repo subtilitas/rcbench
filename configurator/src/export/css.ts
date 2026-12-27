@@ -5,6 +5,7 @@
 // descendant combinator. A rule with another selector form is skipped. Rules
 // inside an at-rule are skipped, except the `:root` tokens of `@media print`.
 
+/** The declarations of a rule: the property to its value. */
 export type Decls = Record<string, string>;
 type Compound = { tag: string | null; classes: string[] };
 type Rule = { chain: Compound[]; decls: Decls; weight: number };
@@ -58,6 +59,10 @@ function compound(text: string): Compound | null {
   return { tag: m[1] ?? null, classes: (m[2] ?? '').split('.').filter((c) => c !== '') };
 }
 
+/**
+ * Reads the style sheet text for the export: the color tokens, with those of `@media print` over
+ * them, and the rules whose selectors are a tag and classes.
+ */
 export function parseCss(source: string): Css {
   const text = source.replace(/\/\*[\s\S]*?\*\//g, '');
   const tokens: Record<string, string> = {};

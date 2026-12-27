@@ -1,5 +1,5 @@
 /**
- * @file node_srv_frame.h
+ * @file
  * @brief The servo node's side of protocols/rcnode: the panel's control
  *        writes into the `srv` task's posts, and the view into the
  *        RCNODE_T_SRV frame on STREAM.  Pure C, under the host suite

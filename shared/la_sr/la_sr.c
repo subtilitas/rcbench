@@ -1,5 +1,5 @@
 /**
- * @file la_sr.c
+ * @file
  * @brief A logic analyser capture as a sigrok `.sr` file. See la_sr.h.
  *
  * The metadata follows libsigrok's srzip output (src/output/srzip.c):
@@ -286,7 +286,7 @@ static la_sr_err_t fill(la_sr_t *w, uint8_t level, uint64_t n)
  *        escape), no leading or trailing space (GKeyFile trims them).
  *
  * @param name The name.
- * @return true when it is.
+ * @return true when @p name is a probe name the metadata can carry.
  */
 static bool name_ok(const char *name)
 {

@@ -1,5 +1,5 @@
 /**
- * @file esc_stick_panel_rig.h
+ * @file
  * @brief ESC STICK's cases as test_esc_stick_panel.c and test_esc_stick_panel_*.c
  * share them: the places of the list, the timing page and the hold, a press
  * and a hold, the maker and model openers and the modelled bench's steps,

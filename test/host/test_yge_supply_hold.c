@@ -1,11 +1,14 @@
-/*
- * A YGE write and the panel's SUPPLY OFF on boards 1 and 2 (MAIN BENCH):
- * the YGE_PROG page of shared/outputs/yge_port.c on the simulated ESC of
- * oy_sim.h, its supply the PD mini of the SUPPLY page
- * (shared/outputs/supply_page.c), as firmware/iomcu/src/iomcu_yge.c hooks
- * it there (supply_page_port_view(), supply_page_port_set()) and main.c
- * tells the page each pass (ports_tell_supply(), supply_pass()).  The ESC
- * has power while the page's port view reads on.
+/**
+ * @file
+ * @brief A YGE write and the panel's SUPPLY OFF on boards 1 and 2 (MAIN BENCH):
+ *         the YGE_PROG page of shared/outputs/yge_port.c on the simulated ESC
+ *         of oy_sim.h, its supply the PD mini of the SUPPLY page
+ *         (shared/outputs/supply_page.c), as firmware/iomcu/src/iomcu_yge.c
+ *         hooks it there (supply_page_port_view(), supply_page_port_set()) and
+ *         main.c tells the page each pass (ports_tell_supply(), supply_pass()).
+ *
+ * The ESC has power while the page's port view reads on.
+ *
  *
  * Under test: the panel's SUPPLY OFF while a YGE write runs reads OUTPUT 0
  * at once and keeps the PD mini on until the write ends, the write
@@ -19,6 +22,8 @@
  */
 #include "yge_port_rig.h"
 #include "prog_rail_rig.h"
+#include "link_pages_supply.h"
+#include "link_pages_yge.h"
 
 static void b1_supply(void *ctx, supply_port_view_t *out)
 {

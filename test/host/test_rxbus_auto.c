@@ -1,8 +1,9 @@
-/*
- * The bus search (rxbus_auto.h) on its own: the order, the dwell at its
- * limits, the frames that find a bus, the clock that runs only while the line
- * is open on the bus asked, the silence that starts the search again, and the
- * 32-bit clock's wrap.
+/**
+ * @file
+ * @brief The bus search (rxbus_auto.h) on its own: the order, the dwell at its
+ *         limits, the frames that find a bus, the clock that runs only while
+ *         the line is open on the bus asked, the silence that starts the search
+ *         again, and the 32-bit clock's wrap.
  *
  * SPDX-License-Identifier: MIT
  */

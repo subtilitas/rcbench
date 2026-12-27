@@ -1,5 +1,5 @@
 /**
- * @file rxu_line.c
+ * @file
  * @brief The receiver line on one RP2350 pin; see rxu_line.h.
  *
  * SPDX-License-Identifier: MIT

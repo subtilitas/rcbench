@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_ways.c
+ * @file
  * @brief The ways of a batch beside the straight one, on the simulated plane
  *        of plane_batch_run_rig.h: a servo that is not there, the wrong one
  *        and the wrong surface, a maker nobody knows, a servo left out, the

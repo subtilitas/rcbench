@@ -22,7 +22,7 @@ static void go(servo_fine_t *f, servo_fine_state_t s, uint32_t now_ms)
 }
 
 /** @brief The programmer has the port and the supply.
- *  @param f The run.  @return true then */
+ *  @param f The run.  @return true while it has both */
 static bool session(const servo_fine_t *f)
 {
     return f->state >= (uint8_t)SERVO_FINE_CONNECT

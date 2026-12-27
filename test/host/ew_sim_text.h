@@ -1,8 +1,13 @@
-/*
- * The text interface of the simulated ESC in ew_sim.h: 38400baud, no echo, a
- * line limit of 1023 characters, a framing error or an overlong line resetting
- * the ESC, `set` clipping into RAM and `save` copying RAM to flash.  Written
- * from the same specification as this module, so it shares its misreadings.
+/**
+ * @file
+ * @brief The text interface of the simulated ESC in ew_sim.h: 38400baud, no
+ *         echo, a line limit of 1023 characters, a framing error or an overlong
+ *         line resetting the ESC, `set` clipping into RAM and `save` copying
+ *         RAM to flash.
+ *
+ * Written from the same specification as this module, so it shares its
+ * misreadings.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

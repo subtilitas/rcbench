@@ -251,7 +251,7 @@ static cmdq_drives_t s_drives;
 /**
  * @brief A command as its offer and its loss look at it (cmd_queue.h).
  * @param pc The command.
- * @return It.
+ * @return The command's kind, port and stamps as a cmdq_cmd_t.
  */
 static cmdq_cmd_t cmd_facts_of(const panel_cmd_t *pc)
 {

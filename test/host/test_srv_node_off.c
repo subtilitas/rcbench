@@ -1,6 +1,7 @@
-/*
- * An OFF the servo node does not take (srv_node.h, SRV_OFF_LATE_MS), over
- * the scripted node of srv_rig.h.
+/**
+ * @file
+ * @brief An OFF the servo node does not take (srv_node.h, SRV_OFF_LATE_MS),
+ *         over the scripted node of srv_rig.h.
  *
  * The failures this is about: an OFF repeated without end while nothing
  * says that the node's output is still on; an error before its 1000ms, a
@@ -17,6 +18,7 @@
 #include "srv_rig.h"
 
 #include "bench_pair.h"
+#include "link_pages_control.h"
 #include "node_srv_policy.h"
 #include "srv_accept.h"
 #include "srv_pair.h"

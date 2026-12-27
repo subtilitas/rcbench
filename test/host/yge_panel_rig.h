@@ -1,8 +1,9 @@
-/*
- * The bench the suites of programming for YGE ESCs' screens run on: the
- * session's page set (yge_panel*.c), its model over the panel's half of the
- * pages and the IOmcu's on the simulated ESC (yge_link_rig.h), and a card in
- * memory behind yge_card_run().
+/**
+ * @file
+ * @brief The bench the suites of programming for YGE ESCs' screens run on: the
+ *         session's page set (yge_panel*.c), its model over the panel's half of
+ *         the pages and the IOmcu's on the simulated ESC (yge_link_rig.h), and
+ *         a card in memory behind yge_card_run().
  *
  * For test_yge_panel.c, test_yge_panel_write.c and test_yge_panel_stages.c.
  *

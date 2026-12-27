@@ -1,5 +1,9 @@
-/* A stand-in for ESP-IDF, as far as test_nc_glue needs it.
- * SPDX-License-Identifier: MIT */
+/**
+ * @file
+ * @brief A stand-in for ESP-IDF, as far as test_nc_glue needs it.
+ *
+ * SPDX-License-Identifier: MIT
+ */
 #pragma once
 #ifdef NC_STUB_LOG
 /** @brief The suite's own log (the define names it). */

@@ -1,11 +1,13 @@
-/*
- * The SERVO screen's limit run on a Hitec servo, for test_servo_limit_hitec.c:
- * the screen of servo_rig.h over the Hitec programmer's loopback of
- * hitec_prog_rig.h (the overlay's model, the HITEC page, the servo model of
- * hitec_sim.h on port CH at GP13), the horn behind servo_sim's current
- * model, the INA3221's CH1 windows from it every 50ms, and a bench that
- * goes SAFE and ARMED as the screen asks, an ARM refused while the
- * programmer holds the port, as panel_arm.c refuses it.
+/**
+ * @file
+ * @brief The SERVO screen's limit run on a Hitec servo, for
+ *         test_servo_limit_hitec.c: the screen of servo_rig.h over the Hitec
+ *         programmer's loopback of hitec_prog_rig.h (the overlay's model, the
+ *         HITEC page, the servo model of hitec_sim.h on port CH at GP13), the
+ *         horn behind servo_sim's current model, the INA3221's CH1 windows from
+ *         it every 50ms, and a bench that goes SAFE and ARMED as the screen
+ *         asks, an ARM refused while the programmer holds the port, as
+ *         panel_arm.c refuses it.
  *
  * The horn: a D series servo's target for the pulse, t = (us - 750) x 4,
  * through the registers NEUTRAL 0xC2 and the end points 0xB2 and 0xB0

@@ -1,5 +1,5 @@
 /**
- * @file nc_nvs.h
+ * @file
  * @brief The node core's NVS (non-volatile storage) backend for the
  *        settings records of shared/ncore (ncore_store.h).
  *

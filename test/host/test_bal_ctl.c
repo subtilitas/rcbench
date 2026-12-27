@@ -1,6 +1,7 @@
-/*
- * The panel's balance node controller (bal_ctl.h) against the scripted
- * host stack and node of bal_rig.h.
+/**
+ * @file
+ * @brief The panel's balance node controller (bal_ctl.h) against the scripted
+ *         host stack and node of bal_rig.h.
  *
  * Under test: the link up with INFO read and BLADES then RPM written; a
  * report UP for 999ms and QUIET at 1000ms; INFO of another role or

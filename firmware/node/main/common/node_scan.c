@@ -1,5 +1,5 @@
 /**
- * @file node_scan.c
+ * @file
  * @brief The node SETUP's I2C SCAN (node_scan.h).
  *
  * SPDX-License-Identifier: MIT

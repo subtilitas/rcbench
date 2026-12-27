@@ -1,5 +1,5 @@
 /**
- * @file test_servo_id.c
+ * @file
  * @brief A labelled servo's id (servo_id.h): the serial at the edges of each
  *        base-36 digit and at ZZZZZ, the next id, the prefix at 1, 17 and 18
  *        characters and at each of its rules, an id split at its last "-",

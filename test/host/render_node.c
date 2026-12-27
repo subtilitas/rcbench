@@ -44,6 +44,16 @@
 #include "node_srv_view.h"
 #include "node_store.h"
 #include "node_view.h"
+#include "link_pages_bench.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 
 /** @brief The frame. */
 static gfx_color_t s_fb[NV_W * NV_H];

@@ -1,5 +1,5 @@
 /**
- * @file servo_screen_touch.c
+ * @file
  * @brief The SERVO screen's presses, dial and knob.
  *
  * The SERVO screen's presses: the controls a DOWN that stops what the

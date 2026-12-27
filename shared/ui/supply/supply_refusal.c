@@ -10,7 +10,7 @@
 #include <stddef.h>
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_status.h"
 #include "prog_supply_link.h"
 #include "ui_screen.h"
 #include "ui_text.h"

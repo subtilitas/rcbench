@@ -109,7 +109,8 @@ static bool batch_piece(const char *name)
 /** @brief Whether a file of a deleted plane's folder is the panel's own:
  *         the note of a rename, batch_NNN.csv and .new, and what a cut
  *         removal left of one.
- *  @param name The file's name. @return true then. */
+ *  @param name The file's name.
+ *  @return true when a file of a deleted plane's folder is the panel's own. */
 static bool own_file(const char *name)
 {
     static const char k_head[] = "batch_";
@@ -281,7 +282,8 @@ static plane_st_t read_note(const plane_io_t *io, const char *name, fm_ren_note_
 }
 
 /** @brief Whether two notes are of one rename.
- *  @param a One, with a new name. @param b The other. @return true then. */
+ *  @param a One, with a new name. @param b The other.
+ *  @return true when two notes are of one rename. */
 static bool same_note(const fm_ren_note_t *a, const fm_ren_note_t *b)
 {
     return a->to[0] != '\0' && strcmp(a->from, b->from) == 0

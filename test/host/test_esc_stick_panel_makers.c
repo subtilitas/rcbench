@@ -1,5 +1,5 @@
 /**
- * @file test_esc_stick_panel_makers.c
+ * @file
  * @brief ESC STICK's maker and model lists: their order, the family a model
  * opens, the search on both levels and the entry a run waits for.
  *

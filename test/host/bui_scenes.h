@@ -1,9 +1,10 @@
-/*
- * The touch nodes' bench-style screens in fixed states
- * (firmware/node/main/screen/node_bui*.c), reached through the taps a user gives
- * where a tap reaches them: the scenes render_bnode.c draws into
- * docs/img/rnode-*.png and ws169-*.png and test_node_bui checks on the
- * glass.
+/**
+ * @file
+ * @brief The touch nodes' bench-style screens in fixed states
+ *         (firmware/node/main/screen/node_bui*.c), reached through the taps a
+ *         user gives where a tap reaches them: the scenes render_bnode.c draws
+ *         into docs/img/rnode-*.png and ws169-*.png and test_node_bui checks on
+ *         the glass.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -75,7 +76,6 @@ static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
     l->board = g_bs_geo == NUI_GEO_ROUND ? "WAVESHARE 1.85"
                                          : "WAVESHARE 1.69";
     l->cell_mv = 4087u;
-    l->usb_any_cell = g_bs_geo == NUI_GEO_ROUND;   /* NC_USB_ANY_CELL */
     b->now = 3000u;
 }
 

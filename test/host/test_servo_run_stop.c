@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_stop.c
+ * @file
  * @brief servo_run.h with RUDDER AUTO and LIMIT RUN on the bench's own
  *        port: the panel's STOP at any moment of a run that writes the
  *        servo (servo_run_bench_rig.h).

@@ -1,5 +1,5 @@
 /**
- * @file ew_a.h
+ * @file
  * @brief Protocol A: the binary bootloader protocol on the signal wire. Frame
  *        builders, the CRC (cyclic redundancy check), and the answers.
  *

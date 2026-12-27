@@ -1,5 +1,5 @@
 /**
- * @file test_rpbb_ads.c
+ * @file
  * @brief The ADS131M08 frame codec (firmware/rpbb/core/rpbb_ads.c).
  *
  * Under test: the CRC against the CCITT check value (29B1h for

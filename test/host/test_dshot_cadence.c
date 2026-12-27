@@ -1,6 +1,8 @@
-/*
- * The DShot frame schedule of shared/outputs/out_render.c, over a fake of
- * the out_render_hw_*() calls that stamps every frame with the clock.
+/**
+ * @file
+ * @brief The DShot frame schedule of shared/outputs/out_render.c, over a fake
+ *         of the out_render_hw_*() calls that stamps every frame with the
+ *         clock.
  *
  * Under test: the due times are a grid OUT_RENDER_DSHOT_PERIOD_US (1000us)
  * apart.  Passes that land on the due times send frames exactly 1000us
@@ -23,7 +25,6 @@
 #include "greatest.h"
 
 #include "dshot.h"
-#include "link_pages.h"
 #include "out_render.h"
 #include "outputs.h"
 

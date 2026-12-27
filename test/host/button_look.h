@@ -1,5 +1,5 @@
 /**
- * @file button_look.h
+ * @file
  * @brief A button on the glass held to its label and its colour together: the
  *        same button drawn apart with the ones a case names, pixel for pixel.
  *

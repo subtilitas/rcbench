@@ -1,5 +1,5 @@
 /**
- * @file test_servo_limrun_ask.c
+ * @file
  * @brief LIMIT RUN's asks (servo_ask.h) on the rig of servo_limrun_rig.h, as
  *        test_servo_rauto_ask.c has RUDDER AUTO's.
  *

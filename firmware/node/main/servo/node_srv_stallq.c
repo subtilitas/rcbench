@@ -1,5 +1,5 @@
 /**
- * @file node_srv_stallq.c
+ * @file
  * @brief The stall stop's glue on the `srv` task (node_srv_stallq.h).
  *
  * SPDX-License-Identifier: MIT

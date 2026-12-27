@@ -1,6 +1,7 @@
-/*
- * The SENSE_LIMIT page (sense_limit.h, protocol 4.27): a current limit per
- * channel and the windows that passed it.
+/**
+ * @file
+ * @brief The SENSE_LIMIT page (sense_limit.h, protocol 4.27): a current limit
+ *         per channel and the windows that passed it.
  *
  * Under test: the layout and the minor; every register range of a write
  * and a limit at 0, 32767 and 32768; a refused write storing nothing; a
@@ -22,7 +23,9 @@
 #include "greatest.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_sense_map.h"
+#include "link_version.h"
 #include "outputs.h"
 #include "sense_limit.h"
 #include "sense_map.h"

@@ -73,7 +73,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_rx.h"
 #include "outputs.h"
 #include "rx_frames.h"
 #include "rx_pass_cmd.h"

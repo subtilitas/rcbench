@@ -1,5 +1,5 @@
 /**
- * @file test_harness.c
+ * @file
  * @brief The asserts of greatest.h: CHECK_FEQ tells floats apart that differ
  *        by less than 1, CHECK_EQ compares integers and pointers.  That
  *        CHECK_EQ does not compile on a floating operand is the ctest

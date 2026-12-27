@@ -305,12 +305,15 @@ void ui_tile(gfx_canvas_t *c, gfx_rect_t r, const ui_tile_look_t *look,
 /** @brief Small status pill: a filled dot, then a label UI_PILL_INSET px from
  *  the pill's left edge, the dot centered half that from it. */
 #define UI_PILL_INSET 24
+/** @brief A pill's dot colour for none: the fill stands where it would be,
+ *         and the label keeps its place. */
+#define UI_PILL_NO_DOT ((gfx_color_t)0)
 /**
  * @brief A status pill in the label face, its label UI_PILL_INSET px in.
  * @param c     The canvas.
  * @param r     The pill.
  * @param label Its label; NULL draws the dot alone.
- * @param dot   The dot's colour.
+ * @param dot   The dot's colour, or UI_PILL_NO_DOT.
  * @param fill  The pill's fill.
  */
 void ui_pill(gfx_canvas_t *c, gfx_rect_t r, const char *label,
@@ -322,7 +325,7 @@ void ui_pill(gfx_canvas_t *c, gfx_rect_t r, const char *label,
  * @param c     Canvas.
  * @param r     The pill.
  * @param label Its label, or NULL for none.
- * @param dot   The dot's colour.
+ * @param dot   The dot's colour, or UI_PILL_NO_DOT.
  * @param fill  The pill's colour.
  * @param inset The label's start from the pill's left edge, in pixels; the
  *              dot is centered half that from it.
@@ -338,7 +341,7 @@ void ui_pill_font(gfx_canvas_t *c, gfx_rect_t r, const char *label,
  * @param c     Canvas.
  * @param r     The pill.
  * @param label Its label, or NULL for none.
- * @param dot   The dot's colour.
+ * @param dot   The dot's colour, or UI_PILL_NO_DOT.
  * @param fill  The pill's colour.
  * @param ink   The label's colour.
  * @param inset The label's start from the pill's left edge, in pixels.

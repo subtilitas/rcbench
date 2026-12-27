@@ -1,5 +1,5 @@
 /**
- * @file fw_c6.h
+ * @file
  * @brief The update of the board's ESP32-C6 radio from the image this panel
  *        carries: the image's check, SETUP > UPDATES' C6 RADIO row and its
  *        gate, and the steps of the update over SDIO (Secure Digital
@@ -420,7 +420,7 @@ void fw_c6_ota_init(fw_c6_ota_t *o);
  * @param o       the update
  * @param total   the image's bytes, 1 to FW_C6_SLOT_BYTES
  * @param carried its version
- * @param now_ms  now
+ * @param now_ms  now, ms
  * @return false, and nothing changes, while one runs or for @p total out
  *         of range
  */
@@ -431,7 +431,7 @@ bool fw_c6_ota_start(fw_c6_ota_t *o, uint32_t total, fw_version_t carried,
  * @brief The next step to run, once: the phase's step is marked out at
  *        @p now_ms and its limit runs from there.
  * @param o      the update
- * @param now_ms now
+ * @param now_ms now, ms
  * @param step   receives the step
  * @return true when a step is to be run now
  */
@@ -453,7 +453,7 @@ bool fw_c6_ota_answer(fw_c6_ota_t *o, uint32_t gen, int32_t err, bool known,
  * @brief Time passed: a step out for its phase's limit or longer ends the
  *        update FW_C6_RES_NO_ANSWER (CLOSE: the result it closes for).
  * @param o      the update
- * @param now_ms now
+ * @param now_ms now, ms
  */
 void fw_c6_ota_tick(fw_c6_ota_t *o, uint32_t now_ms);
 
@@ -578,7 +578,7 @@ typedef struct {
  * @brief A session's start is about to be judged: counts as a held port
  *        from here.
  * @param c      the claim
- * @param now_ms now
+ * @param now_ms now, ms
  */
 void fw_c6_prog_claim(fw_c6_prog_t *c, uint32_t now_ms);
 
@@ -598,7 +598,7 @@ void fw_c6_prog_release(fw_c6_prog_t *c);
  *
  * @param c      the claim
  * @param taken  the link's status says a programmer holds a port
- * @param now_ms now
+ * @param now_ms now, ms
  * @return true while a port is held or a start is claimed
  */
 bool fw_c6_prog_open(fw_c6_prog_t *c, bool taken, uint32_t now_ms);
@@ -637,7 +637,7 @@ typedef enum {
  * @brief An update ended UPDATED at @p now_ms: the note and the restart are
  *        owed from here.
  * @param r      the restart
- * @param now_ms now
+ * @param now_ms now, ms
  */
 void fw_c6_restart_due(fw_c6_restart_t *r, uint32_t now_ms);
 
@@ -661,7 +661,7 @@ bool fw_c6_restart_pending(const fw_c6_restart_t *r);
  * @param r      the restart
  * @param quiet  flash_gate_open() holds, no other flash writer runs and no
  *               programmer holds a port
- * @param now_ms now
+ * @param now_ms now, ms
  * @return what the caller does in this frame
  */
 fw_c6_rst_t fw_c6_restart_step(fw_c6_restart_t *r, bool quiet,

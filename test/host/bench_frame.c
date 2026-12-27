@@ -1,6 +1,7 @@
-/*
- * Renders real frames on the host so cachegrind can model the ESP32-S3's data
- * cache (64KiB, 8-way, 64-byte lines).
+/**
+ * @file
+ * @brief Renders real frames on the host so cachegrind can model the ESP32-S3's
+ *         data cache (64KiB, 8-way, 64-byte lines).
  *
  * On the board the framebuffer lives in PSRAM (pseudo-static random-access
  * memory) behind that cache, so every D1 (level-1 data cache) miss is a
@@ -98,7 +99,9 @@
 #include "wireless_pane.h"
 #include "esc_wire_panel.h"
 #include "ew_map.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
+#include "link_pages_identity.h"
+#include "link_pages_kst.h"
 #include "servo_screen.h"
 #include "servo_spots.h"
 #include "settings.h"

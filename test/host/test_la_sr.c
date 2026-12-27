@@ -1,5 +1,6 @@
-/*
- * A logic analyser capture as a sigrok `.sr` file (shared/la_sr).
+/**
+ * @file
+ * @brief A logic analyser capture as a sigrok `.sr` file (shared/la_sr).
  *
  * The failures under test: a sample that reads back different from the
  * one written, a chunk boundary that drops or doubles a sample, an edge

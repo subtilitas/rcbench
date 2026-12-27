@@ -1,5 +1,5 @@
 /**
- * @file node_srv_menu.c
+ * @file
  * @brief The servo node's MENU and its pages (node_srv_menu.h).
  *
  * SPDX-License-Identifier: MIT

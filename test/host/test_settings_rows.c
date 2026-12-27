@@ -1,5 +1,5 @@
 /**
- * @file test_settings_rows.c
+ * @file
  * @brief SETUP's layout at 1024 x 600: the rig's figures held to the
  *        screen's, every target at least UI_TAP_MIN, six whole rows in the
  *        pane, every row's name, help line and value inside its row in

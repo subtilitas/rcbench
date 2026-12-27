@@ -1,5 +1,6 @@
-/*
- * Sending one card file to the browser a piece at a time.
+/**
+ * @file
+ * @brief Sending one card file to the browser a piece at a time.
  *
  * The failures under test: a download that holds the whole file, one that
  * sends a different number of bytes than its Content-Length announced, and

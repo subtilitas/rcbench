@@ -1,8 +1,9 @@
-/*
- * The LA_CTL and LA_DATA pages (la_page.c) against a capture source
- * modelled in memory: the SAFE gate on ARM, the bank's ARM ending a capture
- * and keeping it, the command's SEQ and its repeat, the staged request and
- * its CRC, the 32-bit fields, and the blocks of LA_DATA.
+/**
+ * @file
+ * @brief The LA_CTL and LA_DATA pages (la_page.c) against a capture source
+ *         modelled in memory: the SAFE gate on ARM, the bank's ARM ending a
+ *         capture and keeping it, the command's SEQ and its repeat, the staged
+ *         request and its CRC, the 32-bit fields, and the blocks of LA_DATA.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -14,6 +15,9 @@
 #include "la_page.h"
 #include "link_crc.h"
 #include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_la.h"
+#include "link_version.h"
 
 /* ------------------------------------------------------------ the source */
 

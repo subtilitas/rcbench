@@ -436,7 +436,7 @@ static bool text_of(span_t s, char out[CELL_SIZE])
  * @brief Refuse the file at the line the reader is at.
  * @param r   The reader.
  * @param err Why.
- * @return false.
+ * @return always false, for the caller to return.
  */
 static bool refuse(reader_t *r, plane_file_err_t err)
 {
@@ -882,7 +882,7 @@ static bool cells_of(reader_t *r, span_t line, span_t *c, size_t want)
  * @brief Whether the plane has a group.
  * @param p     The plane.
  * @param group The group.
- * @return true when it does.
+ * @return true when the plane has a group.
  */
 static bool in_plane(const plane_t *p, plane_group_t group)
 {

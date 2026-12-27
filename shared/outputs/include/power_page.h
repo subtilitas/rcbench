@@ -65,7 +65,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_power.h"
 #include "out_bind.h"
 #include "outputs.h"
 #include "prog_port.h"

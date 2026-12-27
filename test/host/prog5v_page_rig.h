@@ -1,10 +1,15 @@
-/*
- * The ports' 5V of the rbmod carrier as three tasks have it, around
- * servo_rauto_kst_rig.h: the IOmcu's PROG_SUPPLY page (prog_supply.h) under
- * the KST port, the control task's end of it (prog_supply_link.h), a write
- * every 10ms and a read every PROG_SUPPLY_LINK_READ_MS, and the render
- * loop's frame every 20ms with the PROG 5V box's command and what the
- * control task published (prog5v_box.h).  The servo is powered by that 5V.
+/**
+ * @file
+ * @brief The ports' 5V of the rbmod carrier as three tasks have it, around
+ *         servo_rauto_kst_rig.h: the IOmcu's PROG_SUPPLY page (prog_supply.h)
+ *         under the KST port, the control task's end of it
+ *         (prog_supply_link.h), a write every 10ms and a read every
+ *         PROG_SUPPLY_LINK_READ_MS, and the render loop's frame every 20ms with
+ *         the PROG 5V box's command and what the control task published
+ *         (prog5v_box.h).
+ *
+ * The servo is powered by that 5V.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -13,6 +18,7 @@
 #include "servo_rauto_kst_rig.h"
 #include "overview_screen.h"
 #include "prog_supply_link.h"
+#include "link_pages_supply.h"
 
 static prog_supply_t      g_p5_page;    /* the IOmcu's page              */
 static prog_supply_link_t g_p5_link;    /* the control task's end        */

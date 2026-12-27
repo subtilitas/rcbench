@@ -1,5 +1,6 @@
-/*
- * The IMU's reading (imu.h).
+/**
+ * @file
+ * @brief The IMU's reading (imu.h).
  *
  * The failures this is about: an angle that stays valid after the sensor
  * went quiet and feeds a run a stale angle; a zero that wraps the wrong way

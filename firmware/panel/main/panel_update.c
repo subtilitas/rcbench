@@ -1,5 +1,5 @@
 /**
- * @file panel_update.c
+ * @file
  * @brief The updates: the IOmcu's over CAN (Controller Area Network) from
  * the image this panel carries, the panel's own from WI-FI or
  * from GitHub, and the IOmcu update's screen on the render side.
@@ -34,7 +34,7 @@
 #include "fw_sig.h"
 #include "gfx.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "link_port.h"
 #include "link_update_host.h"
 #include "log_viewer_screen.h"
@@ -470,7 +470,8 @@ static void cu_say(void *ctx, fw_cu_say_t what)
     }
 }
 
-/** @brief The sequence, its hands set once.  Control task.  @return It. */
+/** @brief The sequence, its hands set once.  Control task.
+ *  @return The one sequence, never NULL. */
 static fw_cu_t *cu_seq(void)
 {
     static const fw_cu_io_t k_io = {

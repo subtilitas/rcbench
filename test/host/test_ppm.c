@@ -1,5 +1,6 @@
-/*
- * PPM frame layout.
+/**
+ * @file
+ * @brief PPM frame layout.
  *
  * The failure this is about is a frame that is well formed and means
  * something other than what was asked.  PPM carries no channel count: a

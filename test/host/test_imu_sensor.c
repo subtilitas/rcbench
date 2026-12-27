@@ -1,7 +1,8 @@
-/*
- * The sensor side of the Bluetooth IMU (imu_sensor.h) without a radio: the
- * test stands in for the link, says whether the stream flows and takes the
- * commands when it asks for them.
+/**
+ * @file
+ * @brief The sensor side of the Bluetooth IMU (imu_sensor.h) without a radio:
+ *         the test stands in for the link, says whether the stream flows and
+ *         takes the commands when it asks for them.
  *
  * The failures this is about: two commands closer than 50ms; a calibration
  * that ends a ms early or late, or not at all across the 32-bit wrap; a

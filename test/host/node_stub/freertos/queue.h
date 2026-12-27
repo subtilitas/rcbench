@@ -1,5 +1,11 @@
-/* The FreeRTOS queue calls node_srv_evq.c makes; test_node_srv_pump.c
- * defines them.  SPDX-License-Identifier: MIT */
+/**
+ * @file
+ * @brief The FreeRTOS queue calls node_srv_evq.c makes; test_node_srv_pump.c
+ *         defines them.
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ */
 #pragma once
 #include "FreeRTOS.h"
 typedef struct node_stub_queue *QueueHandle_t;

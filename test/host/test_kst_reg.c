@@ -1,6 +1,7 @@
-/*
- * The KST register image: the field table, the conversions between a raw
- * value and the displayed one, the layout fingerprint and the limits.
+/**
+ * @file
+ * @brief The KST register image: the field table, the conversions between a raw
+ *         value and the displayed one, the layout fingerprint and the limits.
  *
  * Every limit is held at its value and one step beyond it.
  *

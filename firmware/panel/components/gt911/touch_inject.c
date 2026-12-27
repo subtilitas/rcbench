@@ -134,7 +134,7 @@ bool touch_inject_glass(touch_point_t *pts, int *count, bool fresh)
  * @brief A detached injector, asked once a second whether it answers as
  *        the injector again: its product ID, TOUCH_MERGE_INJECT_PRODUCT,
  *        read on the handle made at start.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void probe(uint32_t now_ms)
 {

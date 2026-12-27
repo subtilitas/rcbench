@@ -1,16 +1,23 @@
-/*
- * CONNECT of the KST programmer on a servo node port (kst_panel_edit.c,
- * kst_panel_warn.c): refused with the port's reason and nothing sent; the
- * ask page before a session at another voltage switches the node's other
- * ports off, whose hold connects and whose CANCEL sends nothing; and a
- * CONNECT with no other port on that goes at once.  The session's link is
- * kst_rig.h's: the overlay does not see which IOmcu answers.
+/**
+ * @file
+ * @brief CONNECT of the KST programmer on a servo node port (kst_panel_edit.c,
+ *         kst_panel_warn.c): refused with the port's reason and nothing sent;
+ *         the ask page before a session at another voltage switches the node's
+ *         other ports off, whose hold connects and whose CANCEL sends nothing;
+ *         and a CONNECT with no other port on that goes at once.
+ *
+ * The session's link is kst_rig.h's: the overlay does not see which IOmcu
+ * answers.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
 #include "button_look.h"
 #include "kst_panel_rig.h"
 
+#include "link_pages_board.h"
+#include "link_pages_kst.h"
+#include "link_pages_status.h"
 #include "port_ref.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"

@@ -1,8 +1,9 @@
-/*
- * The programming ports on the screens (protocol 4.26): the view the
- * control task hands them (shared/ui/outputs/port_view.c), the OUTPUTS PROG PORT
- * entry (outputs_port_entry.c) and the board view with a port picked
- * (picker_port.c).
+/**
+ * @file
+ * @brief The programming ports on the screens (protocol 4.26): the view the
+ *         control task hands them (shared/ui/outputs/port_view.c), the OUTPUTS
+ *         PROG PORT entry (outputs_port_entry.c) and the board view with a port
+ *         picked (picker_port.c).
  *
  * Under test: the view not known until the page is read, and an ask
  * refused then; an ask numbered 1 to 255 and never 0, a word on an older
@@ -32,7 +33,8 @@
 #include "greatest.h"
 #include "guard_canvas.h"
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense_map.h"
 #include "outputs_screen.h"
 #include "outputs_screen_int.h"
 #include "outputs_spots.h"

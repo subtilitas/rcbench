@@ -1,11 +1,15 @@
-/*
- * The bench reads the Hitec register model suites run on
- * (test_hitec_reg.c and test_hitec_reg_plan.c), and their helpers: the
- * D485HW's 128 registers through the IOmcu (2026-10-20), the HS-5645MG's
- * and HS-7955TG's cells 0x00 to 0x23 and factory blocks read by the HPP-21
- * Plus (2026-10-18), the HS-5955TG's cells through the IOmcu (2026-10-20),
- * and the name, date and serial cells of all three.  Only static inline
- * helpers; every suite includes the header whole.
+/**
+ * @file
+ * @brief The bench reads the Hitec register model suites run on
+ *         (test_hitec_reg.c and test_hitec_reg_plan.c), and their helpers: the
+ *         D485HW's 128 registers through the IOmcu (2026-10-20), the
+ *         HS-5645MG's and HS-7955TG's cells 0x00 to 0x23 and factory blocks
+ *         read by the HPP-21 Plus (2026-10-18), the HS-5955TG's cells through
+ *         the IOmcu (2026-10-20), and the name, date and serial cells of all
+ *         three.
+ *
+ * Only static inline helpers; every suite includes the header whole.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

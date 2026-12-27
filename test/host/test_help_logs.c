@@ -1,5 +1,5 @@
 /**
- * @file test_help_logs.c
+ * @file
  * @brief LOGS' screen guide: two pages on the file list, two on the import
  * view, one on the plot, none over the DELETE question; every page fits in
  * both languages and themes, SAFE and ARMED.

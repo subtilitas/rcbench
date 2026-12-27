@@ -32,7 +32,7 @@ typedef enum {
     EA_GO,        /**< HOLD 2s: GO ON                                     */
 } ea_part_t;
 
-/** @brief Whether the question waits.  @return true then */
+/** @brief Whether the question waits.  @return true when the question waits */
 bool ea_shown(void);
 
 /** @brief The supply while the question waits: off where the bench switched
@@ -64,5 +64,6 @@ void ea_tick(float dt_s);
  *         left. */
 void ea_cancel(void);
 
-/** @brief What the page shows, as one number.  @return it */
+/** @brief What the page shows, as one number.
+ *  @return the number; a new value means another picture */
 uint32_t ea_signature(void);

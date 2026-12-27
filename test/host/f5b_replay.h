@@ -1,5 +1,5 @@
 /**
- * @file f5b_replay.h
+ * @file
  * @brief An F5B motor run as 20ms windows of the power node, for the
  *        display node's graph suites and golden images.
  *

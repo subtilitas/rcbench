@@ -1,8 +1,9 @@
-/*
- * The reader of the receiver line's DMA (direct memory access) ring
- * (protocols/rxuart/rxu_ring.c), on rings the test fills the way the two
- * channels do: the word channel first, then the stamp channel, the stamp
- * channel's write position the head.
+/**
+ * @file
+ * @brief The reader of the receiver line's DMA (direct memory access) ring
+ *         (protocols/rxuart/rxu_ring.c), on rings the test fills the way the
+ *         two channels do: the word channel first, then the stamp channel, the
+ *         stamp channel's write position the head.
  *
  * Under test: the bits of a word for 8N1 and 8E2; the parity of every byte
  * value with the parity bit right and wrong; a low stop bit; the tail across

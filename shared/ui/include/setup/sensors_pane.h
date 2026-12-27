@@ -1,5 +1,5 @@
 /**
- * @file sensors_pane.h
+ * @file
  * @brief SETUP > SENSORS' split pane: the 8 entries of the left list (SENSOR
  *        BUS, INA228, INA3221 0x40 to 0x43, AS5600, PHASE TAP), the rows each
  *        one shows, its state word, and its reset.  SETUP's own list renderer

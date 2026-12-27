@@ -1,5 +1,5 @@
 /**
- * @file supply_screen.c
+ * @file
  * @brief The SUPPLY screen.  See supply_screen.h.  This file holds the
  *        state, the commands and the screen's interface; supply_events.c
  *        takes the touch events and frames, supply_draw.c draws, and

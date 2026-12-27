@@ -1,5 +1,5 @@
 /**
- * @file panel_card.h
+ * @file
  * @brief panel_card.c: the log viewer's way to the card, and the KST
  *        programmer's record and servo files.
  *

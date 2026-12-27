@@ -78,7 +78,7 @@ typedef struct {
  * @param base        The baseline run's 1x vector.
  * @param trial       The trial run's 1x vector.
  * @param trial_mass  The trial mass, > 0.
- * @param trial_deg   Where it sat.
+ * @param trial_deg   Where it sat, degrees.
  * @param out         The solution.
  * @return            out->status.
  */

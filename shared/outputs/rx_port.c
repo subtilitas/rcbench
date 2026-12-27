@@ -11,6 +11,9 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "link_msg.h"
+#include "link_pages_prog.h"
+
 _Static_assert(LINK_RD_BYTES == RXU_BLOCK_BYTES, "RX_DATA carries one block");
 _Static_assert(LINK_RD_COUNT == RXU_BLOCK_REGS, "RX_DATA's registers");
 _Static_assert(LINK_RC_COUNT <= LINK_MAX_REGS && LINK_RC_W_COUNT <= LINK_MAX_REGS

@@ -10,7 +10,7 @@
 
 #include "arming.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
 #include "log_event.h"
 #include "outputs.h"
 #include "panel.h"

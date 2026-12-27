@@ -1,5 +1,5 @@
 /**
- * @file board_pins.h
+ * @file
  * @brief Host stand-in for the panel's board_pins.h; see esp_fake.h.
  *
  * SPDX-License-Identifier: MIT

@@ -1,5 +1,5 @@
 /**
- * @file test_rpbb_setpoint.c
+ * @file
  * @brief The rpbb setpoint generator (firmware/rpbb/core/rpbb_setpoint.c).
  *
  * Under test: tick rounding of the OCP_DELAY and soft-start times; the

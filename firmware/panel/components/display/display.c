@@ -1,5 +1,5 @@
 /**
- * @file display.c
+ * @file
  * @brief The EK79007 panel on the ESP32-P4's DSI host, written from the
  *        EK79007 datasheet and ESP-IDF's esp_lcd headers.
  *

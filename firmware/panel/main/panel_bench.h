@@ -1,5 +1,5 @@
 /**
- * @file panel_bench.h
+ * @file
  * @brief main.c: the output bank, the arming policy, the throttle and which
  *        arm is in force.
  *

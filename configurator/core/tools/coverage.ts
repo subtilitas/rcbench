@@ -20,9 +20,12 @@ import { fileURLToPath } from 'node:url';
 /** The files whose line coverage the README states, relative to core/. */
 export const MEASURED: ReadonlyArray<string> = ['resolve.ts', 'cond.ts', 'groups.ts', 'sim.ts'];
 
+/** The line of the README that opens the coverage figures. */
 export const BEGIN = '<!-- coverage:begin -->';
+/** The line of the README that closes the coverage figures. */
 export const END = '<!-- coverage:end -->';
 
+/** The line coverage of one file: its lines found and its lines hit. */
 export type FileCoverage = { file: string; found: number; hit: number };
 
 /** Reads the `SF`, `LF` and `LH` records of an lcov report. Paths become relative to `root`. */

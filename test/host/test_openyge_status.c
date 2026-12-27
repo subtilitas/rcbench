@@ -1,6 +1,7 @@
-/*
- * The status byte, which carries two unrelated things in one octet and
- * overloads one of them.
+/**
+ * @file
+ * @brief The status byte, which carries two unrelated things in one octet and
+ *         overloads one of them.
  *
  * The two rules held: 0xC0 is setpoint noise rather than a BEC (battery
  * eliminator circuit) over-current that cannot happen, and a warning bit is a

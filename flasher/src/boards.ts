@@ -5,9 +5,15 @@ import { isUf2, parseUf2, RP2350_FAMILIES, familyName, startsWithUf2Magic } from
 import { FLASH_2MB, FLASH_4MB, IOMCU_SLOTS, RSN9_SLOTS } from './rp2350.ts';
 import type { EraseRange } from './rp2350.ts';
 
+/** A chip the page writes: ESP32-P4, ESP32-S3, ESP32-C6 or RP2350. */
 export type Chip = 'esp32p4' | 'esp32s3' | 'esp32c6' | 'rp2350';
+/** How the page talks to a chip: over Web Serial or over PICOBOOT. */
 export type Link = 'serial' | 'picoboot';
 
+/**
+ * A board the page can write: its id, chip, group, the release from which an image works, and for
+ * an RP2350 its flash size and image slots.
+ */
 export interface Board {
   id: string;
   chip: Chip;
@@ -44,10 +50,13 @@ export const BOARDS: readonly Board[] = [
   { id: 'c6', chip: 'esp32c6', group: 'wireless' },
 ];
 
+/** Every chip of `Chip`. */
 export const CHIPS: readonly Chip[] = ['esp32p4', 'esp32s3', 'esp32c6', 'rp2350'];
 
+/** The link of a chip: PICOBOOT for the RP2350, else Web Serial. */
 export const linkOf = (chip: Chip): Link => (chip === 'rp2350' ? 'picoboot' : 'serial');
 
+/** The board with the id, or undefined when none has it. */
 export const boardById = (id: string): Board | undefined => BOARDS.find((b) => b.id === id);
 
 /** The name esptool-js gives a chip (ROM.CHIP_NAME), for each chip of the page. */
@@ -63,6 +72,7 @@ export function chipFromEspName(name: string): Chip | null {
   return null;
 }
 
+/** The name of a chip as the page writes it. */
 export const chipLabel = (chip: Chip): string => (chip === 'rp2350' ? 'RP2350' : ESP_CHIP_NAMES[chip]);
 
 /** Chip ID of the ESP-IDF image header (byte 12, 16 bits) for each chip. */
@@ -81,6 +91,10 @@ export const BOOTLOADER_OFFSET: Readonly<Record<Exclude<Chip, 'rp2350'>, number>
 
 const APP_DESC_MAGIC = 0xabcd5432;
 
+/**
+ * What the header of an ESP image says: its chip, the chip id, whether it is a merged image or an
+ * application alone, and the offset of its header.
+ */
 export interface EspImageInfo {
   chip: Chip | null;
   chipId: number;
@@ -108,6 +122,9 @@ export function espImageInfo(bytes: Uint8Array): EspImageInfo | null {
   return null;
 }
 
+/**
+ * The result of the image check: the format when the image fits, else the reason and its detail.
+ */
 export type ImageVerdict =
   | { ok: true; format: 'bin' | 'uf2' }
   | { ok: false; reason: 'not-esp' | 'app-only' | 'chip' | 'offset' | 'not-rp2350' | 'family' | 'uf2' | 'uf2-as-bin' | 'ext'; detail: string };

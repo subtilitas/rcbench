@@ -7,7 +7,7 @@
  */
 #include <stdio.h>
 
-#include "link_pages.h"
+#include "link_pages_yge.h"
 #include "yge_panel_int.h"
 
 /** @brief The places of the footer. */
@@ -105,8 +105,8 @@ static void session_action(int i)
             ygp_s.files_first = 0u;
             ygp_files_open();
         }
-    } else if (i == 3) {
-        ygp_leave();
+    } else {
+        ygp_leave();            /* 3: action_shown() takes no other */
     }
 }
 

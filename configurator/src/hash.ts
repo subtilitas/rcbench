@@ -19,6 +19,7 @@
 import type { Catalogue, Lang, Options, Selection, SimSettings } from '../contract.ts';
 import { DEFAULT_SIM, SIM_CELLS, SIM_OHMS, SIM_WATTS, SIM_WIRINGS, alwaysOn, plainDrive, rowToken } from './core.ts';
 
+/** The version of the link format, 1. */
 export const HASH_VERSION = 1;
 /** A longer hash is treated as a link from another version. */
 export const MAX_HASH = 2000;
@@ -71,6 +72,10 @@ export const SIM_TOKENS: ReadonlyArray<readonly [string, keyof SimSettings, numb
   ...SIM_WIRINGS.map((x) => [x, 'wiring', x] as const),
 ];
 
+/**
+ * What a hash says: the selection, the simulator values, the language, whether it is of another
+ * version, the tokens that were rejected and the "have it" tokens.
+ */
 export type Parsed = {
   selection: Selection;
   /** The values of the motor simulator. A value the hash does not name, or names wrong, is the default. */
@@ -95,6 +100,10 @@ function list(value: string | null, unknown: string[], form: RegExp = ID): strin
   return out;
 }
 
+/**
+ * Reads a link hash into a selection with the simulator values and the language; a token it does
+ * not know goes into `unknown`.
+ */
 export function parseHash(hash: string, defaults: Options): Parsed {
   const base = (): Selection => ({ functions: [], owned: [], options: { ...defaults } });
   const out: Parsed = { selection: base(), sim: { ...DEFAULT_SIM }, lang: null, badVersion: false, unknown: [], have: [] };

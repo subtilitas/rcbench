@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_pages_yge.h"
 #include "openyge_guard.h"
 #include "openyge_map.h"
 #include "yge_prog.h"

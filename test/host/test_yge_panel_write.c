@@ -1,14 +1,17 @@
-/*
- * Writing with programming for YGE ESCs' screens (yge_panel*.c) on the bench
- * of yge_panel_rig.h: WRITE n VALUES greyed with no write possible and a
- * press on it doing nothing; its 2s hold released at 1999ms and held to
- * 2000ms; the first write saving the backup to BENCH/YGE/CONF before any
- * frame, the card missing keeping it in RAM; a read-only table with no WRITE;
- * READ AGAIN and LEAVE over edits not written, each a page held 2s; LEAVE
- * without edits a tap; and a file loaded into the draft.
+/**
+ * @file
+ * @brief Writing with programming for YGE ESCs' screens (yge_panel*.c) on the
+ *         bench of yge_panel_rig.h: WRITE n VALUES greyed with no write
+ *         possible and a press on it doing nothing; its 2s hold released at
+ *         1999ms and held to 2000ms; the first write saving the backup to
+ *         BENCH/YGE/CONF before any frame, the card missing keeping it in RAM;
+ *         a read-only table with no WRITE; READ AGAIN and LEAVE over edits not
+ *         written, each a page held 2s; LEAVE without edits a tap; and a file
+ *         loaded into the draft.
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_yge.h"
 #include "yge_panel_rig.h"
 
 /* The BEC row on MODE & BEC set to @p text. */

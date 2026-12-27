@@ -1,5 +1,5 @@
 /**
- * @file panel_imu.c
+ * @file
  * @brief The Bluetooth IMU on the panel (panel_imu.h): the client of the
  *        `blec` task (panel_blec.h) that runs imu_ctl.h over Bluetooth LE
  *        (panel_ble.h), and the frame task's glue.
@@ -150,7 +150,7 @@ static void log_command(const bleu_act_t *a)
  * @brief The console's reading line, once a second while connected: frames
  *        in the second, the rate, the angles, bad frames, the battery and
  *        the dropped events.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void log_reading(uint32_t now)
 {

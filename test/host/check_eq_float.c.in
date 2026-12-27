@@ -1,5 +1,5 @@
 /**
- * @file check_eq_float.c.in
+ * @file
  * @brief A CHECK_EQ on a float.  The ctest `harness_check_eq_refuses_float`
  *        compiles this file as C and passes when the compiler stops at the
  *        static assertion of greatest.h; no target builds it.

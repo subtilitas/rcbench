@@ -81,7 +81,7 @@ bool rnode_on(const rnode_ctl_t *r)
  * @brief Run the central while the core runs the link and the radio is
  *        synced.
  * @param r      The core.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void apply(rnode_ctl_t *r, uint32_t now_ms)
 {
@@ -93,7 +93,7 @@ static void apply(rnode_ctl_t *r, uint32_t now_ms)
  *        and address kept, the handler's judgement taken; one that will
  *        not read or decode ends the link.
  * @param r      The core.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false when the link was ended.
  */
 static bool take_info(rnode_ctl_t *r, uint32_t now_ms)
@@ -319,7 +319,7 @@ static void take_scan(rnode_ctl_t *r)
  *        bleu_addr_parse() does not take.
  * @param r      The core.
  * @param addr   The text.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void set_addr(rnode_ctl_t *r, const char *addr, uint32_t now_ms)
 {

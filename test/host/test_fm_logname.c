@@ -1,5 +1,5 @@
 /**
- * @file test_fm_logname.c
+ * @file
  * @brief RENAME LOG's rename of the MOTOR log closed last (fm_logname.h)
  *        over a card in memory (fm_fake.h): the label written and taken
  *        off again; a taken name; a log renamed elsewhere; the card pulled

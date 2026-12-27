@@ -1,5 +1,5 @@
 /**
- * @file rpbb_host.c
+ * @file
  * @brief The two TPS55285 targets on the host bus (rpbb_host.h).
  *
  * SPDX-License-Identifier: MIT

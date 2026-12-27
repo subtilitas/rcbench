@@ -1,10 +1,13 @@
-/*
- * LIMIT RUN's question on an end near the center, on the LIMIT RUN screen
- * (shared/ui/servo_run/servo_end_ask.c): its buttons and what each press does, the
- * supply while it stands, a PD mini's and the rbmod carrier's, and what the card
- * says after it.  The bench is kst_limrun_rig.h; a Hitec servo and a supply
- * from elsewhere are in test_servo_limit_hitec.c, the core's half in
- * test_servo_limrun_near.c.
+/**
+ * @file
+ * @brief LIMIT RUN's question on an end near the center, on the LIMIT RUN
+ *         screen (shared/ui/servo_run/servo_end_ask.c): its buttons and what
+ *         each press does, the supply while it stands, a PD mini's and the
+ *         rbmod carrier's, and what the card says after it.
+ *
+ * The bench is kst_limrun_rig.h; a Hitec servo and a supply from elsewhere are
+ * in test_servo_limit_hitec.c, the core's half in test_servo_limrun_near.c.
+ *
  *
  * The failures this is about: a supply that comes on, or a value written,
  * without a 2s hold; an answer from a finger that left its button, from a
@@ -15,6 +18,7 @@
  */
 #include "kst_limrun_rig.h"
 
+#include "link_pages_prog.h"
 #include "servo_active.h"
 #include "servo_end_ask.h"
 #include "servo_limit_state.h"

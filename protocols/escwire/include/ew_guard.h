@@ -1,5 +1,5 @@
 /**
- * @file ew_guard.h
+ * @file
  * @brief The one gate every outgoing frame and line passes. A settings-only
  *        host sends what this allows and nothing else.
  *

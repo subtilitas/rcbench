@@ -1,3 +1,5 @@
+// The stored selection: the empty state, the round trip, a value of another shape or version, and a store that throws.
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Lang } from '../contract.ts';

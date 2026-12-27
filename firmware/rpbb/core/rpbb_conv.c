@@ -1,5 +1,5 @@
 /**
- * @file rpbb_conv.c
+ * @file
  * @brief One converter's control step (rpbb_conv.h).
  *
  * SPDX-License-Identifier: MIT

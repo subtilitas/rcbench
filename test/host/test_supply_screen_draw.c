@@ -1,5 +1,5 @@
 /**
- * @file test_supply_screen_draw.c
+ * @file
  * @brief The supply screen's trace and redraws, a press that lost its release and
  * the header's pins: where a run's trace starts and stops, and that no
  * stale pixel stays in either buffer.

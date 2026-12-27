@@ -1,5 +1,6 @@
-/*
- * The limit run's report and words, against the modelled servo.
+/**
+ * @file
+ * @brief The limit run's report and words, against the modelled servo.
  *
  * Under test: the report, line by line; a start refused and the calls
  * that take NULL; the words of every reason and phase; the share, the

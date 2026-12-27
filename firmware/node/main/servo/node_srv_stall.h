@@ -1,5 +1,5 @@
 /**
- * @file node_srv_stall.h
+ * @file
  * @brief The servo node's stall stop (RCNODE_OP_SRV_STALL, rcnode_sub.h):
  *        a central names channels, a current threshold and a count of
  *        windows; the node judges each sense window as the poll reads it

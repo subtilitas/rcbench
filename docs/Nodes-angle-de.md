@@ -56,7 +56,7 @@ Die Teile des Moduls auf dem 1.85:
 | Teil | Wert |
 | --- | --- |
 | Platine | Waveshare ESP32-S3-Touch-LCD-1.85 mit dem QMI8658, Glas 47,0mm im Durchmesser |
-| Zelle | eine Lithium-Polymer-Zelle, Typ 102540 |
+| Zelle | eine Lithium-Polymer-Zelle, Typ 102642 (1000mAh, 26,0 x 42,5 x 10,0mm) |
 | Gehäuse | `lcd185_case`, 59,6 x 59,5 x 21,3mm: 3 Säulen für M2-Schrauben in die Einsätze der Platine, ein Dom für einen M3-Einsatz, 3 Biegetasten für PWR, BOOT und RST, ein Fenster für die USB-C-Buchse ([STEP](../hardware/mechanical/models/casing/lcd185_case.step), [STL](../hardware/mechanical/models/casing/lcd185_case.stl)) |
 | Klammer, 5 bis 9mm | `lcd185_clip`, 55,4 x 24,0 x 17,2mm, eine M3-x-6-Senkkopfschraube in das Gehäuse: klemmt auf ein Ruder von 5 bis 9mm Dicke, "5-9" eingraviert ([STEP](../hardware/mechanical/models/casing/lcd185_clip.step), [STL](../hardware/mechanical/models/casing/lcd185_clip.stl)) |
 | Klammer, 2 bis 5mm | `lcd185_clip_2_5`, gleiche Größe und gleiche Befestigung: klemmt auf ein Ruder von 2 bis 5mm Dicke, "2-5" eingraviert ([STEP](../hardware/mechanical/models/casing/lcd185_clip_2_5.step), [STL](../hardware/mechanical/models/casing/lcd185_clip_2_5.stl)) |
@@ -77,16 +77,16 @@ Die Teile des Moduls auf dem 1.69:
 | Teil | Wert |
 | --- | --- |
 | Platine | Waveshare ESP32-S3-Touch-LCD-1.69 V2.x mit dem QMI8658 |
-| Zelle | eine Lithium-Polymer-Zelle, Typ 702030 (380mAh). Nicht am Board, solange USB angeschlossen ist, bis der Ladestrom gemessen ist: Drei Boards laden mit geschätzt höchstens 350mA, der Schaltplan stellt 2A ein ([Der Laderegler](Nodes-ws169-de.md#der-laderegler)) |
+| Zelle | eine Lithium-Polymer-Zelle, Typ 702030 (380mAh). Sie bleibt im Modul und lädt über die USB-C-Buchse, mit höchstens 350mA, geschätzt an drei Boards ([Der Laderegler](Nodes-ws169-de.md#der-laderegler)) |
 | Gehäuse | `lcd169_case_back` und `lcd169_case_front`, 47,1 x 39,1mm, 4 gewindeformende Schrauben 2,0 x 10 ([STEP, hinten](../hardware/mechanical/models/casing/lcd169_case_back.step), [STL, hinten](../hardware/mechanical/models/casing/lcd169_case_back.stl), [STEP, vorn](../hardware/mechanical/models/casing/lcd169_case_front.step), [STL, vorn](../hardware/mechanical/models/casing/lcd169_case_front.stl)). `lcd169_case_back_closed` ist die Rückseite ohne den Schlitz für ein Sensorkabel: Sie braucht keinen Stopfen ([STEP](../hardware/mechanical/models/casing/lcd169_case_back_closed.step), [STL](../hardware/mechanical/models/casing/lcd169_case_back_closed.stl)) |
 | Klammer, 5 bis 9mm | `lcd169_clip`, "5-9" eingraviert ([STEP](../hardware/mechanical/models/casing/lcd169_clip.step), [STL](../hardware/mechanical/models/casing/lcd169_clip.stl)) |
 | Klammer, 2 bis 5mm | `lcd169_clip_2_5`, "2-5" eingraviert ([STEP](../hardware/mechanical/models/casing/lcd169_clip_2_5.step), [STL](../hardware/mechanical/models/casing/lcd169_clip_2_5.stl)) |
 | Kalibrierplatte | `lcd169_cal_plate` ([Die Kalibrierplatte](#die-kalibrierplatte)) |
 | Firmware | `rcbench-node-ws169-merged-<version>.bin` nach 0x0 über USB ([Bauen und Flashen](Nodes-ws169-de.md#bauen-und-flashen)); es startet in der Rolle ANGLE |
 
-Die Vorderseite und die Rückseite mit dem Schlitz des 1.69 sind gedruckt und
-passen zusammen. Die Rückseite ohne den Schlitz und die Platte sind nicht
-gedruckt. Gemessen ist nichts. Drucke die Vorderseite mit dem flachen Rand
+Die Vorderseite, die Rückseite mit dem Schlitz und die Rückseite ohne den
+Schlitz des 1.69 sind gedruckt. Die Vorderseite passt zur Rückseite mit dem
+Schlitz. Die Platte ist nicht gedruckt. Gemessen ist nichts. Drucke die Vorderseite mit dem flachen Rand
 auf dem Druckbett: Drehe die Datei im Slicer um. Gib ihr einen Brim von 5mm
 nur außen und keine Stützen. Drücke das Gehäuse von Hand zu, bevor du die
 Schrauben eindrehst: Der Rand liegt mit 0,10mm Abstand über der Glaskante.

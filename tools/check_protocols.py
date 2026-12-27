@@ -278,6 +278,9 @@ def number_re(separators: bool, delimited: bool = False) -> str:
     outside ASCII ends the number, as GCC lexes it: `1'.x'` is `1` and the
     character literal `'.x'`, and in C23 `1$'a'` is the number `1$'a`, then a
     `'` that opens a character literal.
+
+    Returns:
+        The pattern source, as a string for `re.compile`.
     """
     sep = "'?" if separators else ""
     return (r"(?<!" + ID_CHAR + r")\.?[0-9](?:[eEpP][+-]|" + sep
@@ -305,6 +308,9 @@ def source_token_re(raw: bool, separators: bool,
     The operand of an include directive, and string, character and raw string
     literals and numbers, are kept whole, so a `//` or `/*` inside them starts
     no comment and a digit separator opens no character literal.
+
+    Returns:
+        The compiled pattern; its named groups tell the kinds of token.
     """
     return re.compile(
         "(?P<directive>" + DIRECTIVE + WS + r'*(?:<[^>\n]*>|"[^"\n]*"))'
@@ -445,6 +451,11 @@ def join_lines(text: str) -> tuple[str, list[int], list[int], list[int]]:
 
     For each continuation removed, its index in @p text, its index in the
     joined text, and the number of characters removed up to and including it.
+
+    Returns:
+        The joined text, the index in @p text of each continuation removed, its
+        index in the joined text, and the characters removed up to and
+        including it.
     """
     starts, at, removed, total, out, last = [], [], [], 0, [], 0
     for m in CONTINUATION_RE.finditer(text):
@@ -471,6 +482,11 @@ def blank_source(text: str, token_re: re.Pattern) -> tuple[str, str]:
     string literal across a line break continues the line.  A raw string
     literal is matched on @p text as written, from its `"` on, because a
     line continuation inside it is not joined.
+
+    Returns:
+        The text with literals kept whole and comments blanked, and the text
+        with literals and include operands replaced by `""` and comments by
+        spaces.
     """
     joined, starts, at, removed = join_lines(text)
 
@@ -529,6 +545,10 @@ def pio_c_code(text: str) -> str:
     (PIO_BLOCK_RE): a `;` inside a `/* */` comment ends nothing, a `/*` in a
     `;` comment opens nothing, and a block of another language and a block
     before the first program are not written.
+
+    Returns:
+        The C code of the blocks, each ended by a newline; empty when the file
+        has none.
     """
     blocks, program, i, n = [], False, 0, len(text)
     while i < n:
@@ -602,6 +622,9 @@ def tested_as_macro(bare: str, start: int) -> bool:
     `#ifdef`, `#ifndef`, `#elifdef` or `#elifndef`, or of a `defined` term
     on an `#if` or `#elif` line that holds nothing but such terms, white
     space, `(`, `)`, `!`, `&` and `|`.
+
+    Returns:
+        True when the name is tested as a macro only.
     """
     line_start = bare.rfind("\n", 0, start) + 1
     if IFDEF_BEFORE_RE.match(bare[line_start:start]):
@@ -641,6 +664,9 @@ def includes(text: str, pio: bool = False) -> list[tuple[str, str]]:
     into the generated header (pio_c_code()).  CRLF and a lone CR end a
     line of C, after pio_c_code(), because pioasm keeps a CR as a
     character of the line.
+
+    Returns:
+        One (form, name) pair for each directive, in the order of the text.
     """
     found: list[tuple[str, str]] = []
     if "\0" in text:
@@ -664,6 +690,9 @@ def source_includes(path: pathlib.Path) -> list[tuple[str, str]]:
 
     Its bytes as UTF-8 with an optional byte order mark, a .pio file read as
     pioasm reads it.
+
+    Returns:
+        The pairs of includes() for the file.
     """
     return includes(path.read_bytes().decode("utf-8-sig"),
                     path.suffix == ".pio")
@@ -705,6 +734,9 @@ def public_headers(module: pathlib.Path) -> list[pathlib.Path]:
     """The headers another project includes.
 
     The core's under include/ and the driver's under rp2350/.
+
+    Returns:
+        The header paths, sorted.
     """
     return sorted([*(module / "include").glob("*.h"),
                    *(module / DRIVER).glob("*.h")])
@@ -793,6 +825,10 @@ def says_no_pio(module: pathlib.Path) -> bool:
 
     Fenced code blocks and HTML comments do not count.  A pin driver on a
     fixed-function block of the chip, such as an I2C block, has none.
+
+    Returns:
+        True when the README holds the statement; False when it does not or
+        there is no README.
     """
     path = module / "README.md"
     return path.is_file() and bool(
@@ -804,6 +840,9 @@ def layout_problems(module: pathlib.Path) -> list[str]:
 
     A driver folder without a .pio file passes when the README says "no PIO
     program".
+
+    Returns:
+        One message for each part that is missing; empty when none is.
     """
     name = module.relative_to(module.parent.parent).as_posix()
     problems = []
@@ -843,6 +882,9 @@ def prose(text: str) -> str:
     text up to the next `-->` or the end; a fence indented 4 or more spaces
     in a list item is not a fence here.  The first fails by demanding
     headings, the second counts a heading inside it.
+
+    Returns:
+        The text with the comments and the fenced blocks removed.
     """
     text = HTML_COMMENT_RE.sub(
         lambda m: re.sub(r"[^\n]", "", m.group(0)), text)
@@ -869,6 +911,9 @@ def readme_problems(module: pathlib.Path) -> list[str]:
 
     An Interface heading, a heading with "Trademark" where a brand is named,
     and for a module without a pin driver the statement that there is none.
+
+    Returns:
+        One message for each finding; empty when none is.
     """
     path = module / "README.md"
     if not path.is_file():
@@ -922,6 +967,9 @@ def header_problems(module: pathlib.Path, cc: str, cxx: str) -> list[str]:
 
     A header fails when it lacks `extern "C"` or does not compile by itself, as
     C and as C++.
+
+    Returns:
+        One message for each header that fails; empty when none does.
     """
     problems = []
     dirs = [d for d in (module / "include", module / DRIVER) if d.is_dir()]
@@ -960,6 +1008,10 @@ def core_problems(module: pathlib.Path, cc: str) -> list[str]:
     on; -std=c11 also hides the functions the C library adds to C11.  A
     declaration of the file's own brings such a function back, so the
     objects' undefined symbols are read as well (symbol_problems()).
+
+    Returns:
+        One message for each file and symbol that is not strict C11; empty when
+        none is.
     """
     files = core_files(module)
     command = [cc, "-std=c11", "-pedantic", *WARNINGS,
@@ -984,6 +1036,10 @@ def symbol_problems(module: pathlib.Path, files: list[pathlib.Path],
     """Every symbol the core's objects need from outside the module.
 
     One of C_FUNCTIONS and of the C library's own names behind them passes.
+
+    Returns:
+        One message for each symbol the objects need that is not allowed; empty
+        when none is.
     """
     needs, defined = [], set()
     for path, obj in zip(files, objects, strict=True):
@@ -1008,6 +1064,9 @@ def platform_problems(module: pathlib.Path) -> list[str]:
 
     A feature test macro, a pragma other than `#pragma once`, and a
     conditional on a macro that is not the module's own.
+
+    Returns:
+        One message for each finding; empty when none is.
     """
     texts = [(path, NEWLINE_RE.sub("\n",
                                    path.read_bytes().decode("utf-8-sig")))
@@ -1060,6 +1119,9 @@ def caller_files(repo: pathlib.Path) -> list[pathlib.Path]:
     """The C files and headers of the project outside protocols/.
 
     Build folders are left out.
+
+    Returns:
+        The paths of the files, sorted.
     """
     found = []
     for name in CALLER_DIRS:
@@ -1076,6 +1138,9 @@ def condition(body: str) -> str:
     """The condition of a static assertion's argument text.
 
     The message dropped, whitespace collapsed.
+
+    Returns:
+        The condition on one line.
     """
     return " ".join(MESSAGE_RE.sub("", body).split())
 
@@ -1087,6 +1152,10 @@ def assertion_problems(root: pathlib.Path,
 
     The assertions are on a module's constants; the result is per module, file
     and condition.
+
+    Returns:
+        One message for each module, file and condition that differs; empty
+        when none does.
     """
     repo = root.parent
     names = {m.name: public_names(m) for m in modules(root)}

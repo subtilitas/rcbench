@@ -179,7 +179,9 @@ typedef struct {
      */
     void (*reset)(void);
     void (*enter)(void);  /**< called when the screen comes on top */
-    void (*leave)(void); /**< a bench screen disarms here                  */
+    void (*leave)(void); /**< a bench screen disarms here, and a press in
+                              progress is dropped: its finger lifts on the
+                              next screen                                 */
     void (*tick)(float dt_s);  /**< called every frame while the screen is on top */
     /**
      * @brief A touch event of a contact the screen owns, its coordinates
@@ -485,7 +487,7 @@ void ui_router_invalidate(void);
 
 /**
  * @brief ui_screen_t's covered for a screen with no level over it.
- * @return false
+ * @return always false
  */
 bool ui_screen_not_covered(void);
 

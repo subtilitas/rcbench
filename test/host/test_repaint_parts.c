@@ -1,5 +1,6 @@
-/*
- * Screens that repaint a part of themselves for what changed on it.
+/**
+ * @file
+ * @brief Screens that repaint a part of themselves for what changed on it.
  *
  * SETUP > WIRELESS > IMU repaints the values of its live rows a new reading
  * changes, and the list whole for a change of the link; SUPPLY
@@ -29,7 +30,7 @@
 #include "settings_screen.h"
 #include "touch_types.h"
 #include "wireless_pane.h"
-#include "link_pages.h"
+#include "link_pages_kst.h"
 #include "supply.h"
 #include "supply_screen.h"
 #include "ui_layout.h"

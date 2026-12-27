@@ -1,7 +1,8 @@
-/*
- * The BLE central of protocols/bleuart (bleuart.c) against the scripted
- * peer of test/host/ble_sim.h: the connect sequence, the stream and every
- * timeout.
+/**
+ * @file
+ * @brief The BLE central of protocols/bleuart (bleuart.c) against the scripted
+ *         peer of test/host/ble_sim.h: the connect sequence, the stream and
+ *         every timeout.
  *
  * Under test: connect, the service, its characteristics, 1E4D's CCCD, the
  * MTU exchange, the subscribe and the 6DAA read in order and with their
@@ -12,6 +13,13 @@
  * 2,000ms at their limit and 1ms before it, at tick 0 and started 100ms
  * before the 32-bit ms wrap.  The write path, disconnects, scans during a
  * connect, OFF and late answers are in test_bleuart_link.c.
+ *
+ * The owner's capture (ble_capture.h) arrives as notifications of 20, 4 and 1
+ * bytes and decodes to roll -1.126°, pitch -4.081° and yaw -25.400°. The
+ * limits are held at the limit and 1ms before it, at tick 0 and started 100ms
+ * before the wrap: the scan's 10000ms, the connect's 5000ms, the retry gap's
+ * 1000ms, each GATT (generic attribute profile) step's 5000ms, the write's
+ * 1000ms and the settle's 2000ms.
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,5 +1,5 @@
 /**
- * @file picker_screen_int.h
+ * @file
  * @brief OUTPUTS' board view's private seam between picker_screen.c, the state, the
  *        touch handling and the screen's interface, picker_geometry.c, where
  *        the board, its pads, buttons and marks and the protocol list sit, and
@@ -20,6 +20,8 @@
 
 #include "gfx.h"
 #include "link_drawing.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "out_bind_take.h"
 #include "outputs_screen.h"

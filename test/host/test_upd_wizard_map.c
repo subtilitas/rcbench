@@ -1,10 +1,11 @@
-/*
- * SETUP > UPDATES' step model (upd_wizard.c), each view's mapping: every
- * IOmcu section state, every C6 row with every reason and every device
- * row with every link state mapped to one step state, tag and reason; the
- * device feed telling a device that is not bound from one that is bound
- * and not connected; a C6 that named no version; a held step naming its
- * reason on every step.
+/**
+ * @file
+ * @brief SETUP > UPDATES' step model (upd_wizard.c), each view's mapping: every
+ *         IOmcu section state, every C6 row with every reason and every device
+ *         row with every link state mapped to one step state, tag and reason;
+ *         the device feed telling a device that is not bound from one that is
+ *         bound and not connected; a C6 that named no version; a held step
+ *         naming its reason on every step.
  *
  * SPDX-License-Identifier: MIT
  */

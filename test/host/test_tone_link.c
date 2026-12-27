@@ -1,7 +1,8 @@
-/*
- * The panel's half of the TONE page (protocol 4.8) against a small model of
- * the IOmcu's half that follows link_pages.h, and against an
- * IOmcu that speaks protocol 4.7.
+/**
+ * @file
+ * @brief The panel's half of the TONE page (protocol 4.8) against a small
+ *         model of the IOmcu's half that follows link_pages_tone.h, and
+ *         against an IOmcu that speaks protocol 4.7.
  *
  * Under test: nothing sent to an IOmcu older than 4.8, and the
  * operator told when the tap is enabled for one; the page read before
@@ -25,7 +26,8 @@
 #include "tick_wrap.h"
 
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_tone.h"
 #include "tone_link.h"
 
 /* ----------------------------------------------------- the IOmcu */

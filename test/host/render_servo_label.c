@@ -1,5 +1,5 @@
 /**
- * @file render_servo_label.c
+ * @file
  * @brief The SERVO LABEL views (render_servo_label.h).
  *
  * The card holds 7 labelled servos, KST_X10-00007 the highest, so SERVO

@@ -1,8 +1,9 @@
-/*
- * The servo programmers' frame's page builder (sprog_page.c): the lines and
- * their room, the groups that fold into "and n more", the fit at the 28px
- * pitch and the parts of a page too long for one, on the fake brand of
- * sprog_rig.h.
+/**
+ * @file
+ * @brief The servo programmers' frame's page builder (sprog_page.c): the lines
+ *         and their room, the groups that fold into "and n more", the fit at
+ *         the 28px pitch and the parts of a page too long for one, on the fake
+ *         brand of sprog_rig.h.
  *
  * On SERVO's left card the lines start at y 132 and end 8px above the
  * buttons at y 432: 14 rows of 20px, or a line of one row and 8px each at

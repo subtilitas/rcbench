@@ -1,5 +1,6 @@
-/*
- * The run note: the fact that an update run goes on after a restart.
+/**
+ * @file
+ * @brief The run note: the fact that an update run goes on after a restart.
  *
  * The failures under test: a note that is not one (another layout, a
  * truncated or corrupt entry) read as a run; a run that outlives a

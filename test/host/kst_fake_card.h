@@ -1,6 +1,7 @@
-/*
- * A card for the servo programmer's tests: the directory in memory behind
- * the 5 functions of servo_store_io_t, and kst_card_run() on it.
+/**
+ * @file
+ * @brief A card for the servo programmer's tests: the directory in memory
+ *         behind the 5 functions of servo_store_io_t, and kst_card_run() on it.
  *
  * A file is kept as what a test states of it: an image, a kind and a type,
  * the type its text states: fake_card_put() gives it the type 20k_sel of

@@ -1,7 +1,8 @@
-/*
- * The write guards of the IOmcu's output pages (firmware/iomcu/src/
- * iomcu_pages.c, iomcu_bind.c) on the module wired by hand, compiled as they
- * stand over fake pins (iomcu_rig.h).
+/**
+ * @file
+ * @brief The write guards of the IOmcu's output pages (firmware/iomcu/src/
+ *         iomcu_pages.c, iomcu_bind.c) on the module wired by hand, compiled as
+ *         they stand over fake pins (iomcu_rig.h).
  *
  * Under test, with writes that reach the IOmcu in one pass of its main loop:
  * after an ARM no output, no role, no throttle channel, no prepared binding
@@ -15,6 +16,11 @@
  * a DISARM never.  THROTTLE reaches the motors alone, and a CHANNELS frame
  * the channels it names.
  *
+ * The suites test_iomcu_pages, test_iomcu_pages_rbmod and test_iomcu_supply
+ * build the page files as they stand: iomcu_pages.c, iomcu_bind.c,
+ * iomcu_ports.c, iomcu_sense.c and outputs_hw.c of firmware/iomcu/src, with
+ * iomcu.h, over the fake pins, flash store and UART of iomcu_rig.c.
+ *
  * SPDX-License-Identifier: MIT
  */
 #include "greatest.h"
@@ -22,6 +28,14 @@
 #include <string.h>
 
 #include "iomcu_rig.h"
+#include "link_page_ids.h"
+#include "link_pages_bind.h"
+#include "link_pages_control.h"
+#include "link_pages_esc.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_supply.h"
+#include "link_pages_tone.h"
 #include "out_stage.h"
 #include "outputs_pages.h"
 

@@ -1,6 +1,8 @@
-/*
- * The servo node's controller on the panel without and with a bonded link
- * (srv_node_bonded(), srv_node.c), over the scripted node of srv_rig.h.
+/**
+ * @file
+ * @brief The servo node's controller on the panel without and with a bonded
+ *         link (srv_node_bonded(), srv_node.c), over the scripted node of
+ *         srv_rig.h.
  *
  * The failures this is about: a servo command, a source, a set point, an
  * ON, an ACCEPT or an ARM written on a link without a bond; STOP, SAFE,

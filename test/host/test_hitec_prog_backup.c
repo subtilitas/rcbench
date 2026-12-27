@@ -1,6 +1,7 @@
-/*
- * The Hitec programmer's load of a backup file (shared/bench/
- * hitec_prog_file.c) on the whole loopback of hitec_prog_rig.h:
+/**
+ * @file
+ * @brief The Hitec programmer's load of a backup file (shared/bench/
+ *         hitec_prog_file.c) on the whole loopback of hitec_prog_rig.h:
  *
  *  - the station case of 2026-10-27: FACTORY DEFAULT of an HS-7955TG,
  *    LEAVE, CONNECT, and the backup file HITEC001 brings every cell back,

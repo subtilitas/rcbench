@@ -1,6 +1,7 @@
-/*
- * The touch controller of the LCDWIKI ES3C28P (FT6336G):
- * nc_touch_check.h with the board's calls and its glass.
+/**
+ * @file
+ * @brief The touch controller of the LCDWIKI ES3C28P (FT6336G):
+ *         nc_touch_check.h with the board's calls and its glass.
  *
  * SPDX-License-Identifier: MIT
  */

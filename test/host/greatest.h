@@ -1,6 +1,10 @@
-/*
- * A test harness of about 100 lines: asserts, named cases, a crash handler
- * and a summary.  No framework is vendored.
+/**
+ * @file
+ * @brief A test harness of about 100 lines: asserts, named cases, a crash
+ *         handler and a summary.
+ *
+ * No framework is vendored.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

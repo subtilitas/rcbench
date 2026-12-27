@@ -1,13 +1,17 @@
-/*
- * The servo node's controller as the bench's one state sees it
- * (shared/ui/node_link/srv_pair.c with srv_node.c on the scripted node of
- * srv_rig.h): an ARM asked of the controller by another caller is
- * dropped before it goes and handed to the pair, the pair's own ARM goes
- * once with its roles, SRV_ACCEPT goes once and is dropped by a stop or a
- * SAFE, the frame's events reach the pair once, and a local stop (the
- * link to the local IOmcu lost while ARMED) owes the node its SRV_STOP
- * first.  A stop row of a list (SAFE NODE) acts on the press of a second
- * and a third contact.
+/**
+ * @file
+ * @brief The servo node's controller as the bench's one state sees it
+ *         (shared/ui/node_link/srv_pair.c with srv_node.c on the scripted node
+ *         of srv_rig.h): an ARM asked of the controller by another caller is
+ *         dropped before it goes and handed to the pair, the pair's own ARM
+ *         goes once with its roles, SRV_ACCEPT goes once and is dropped by a
+ *         stop or a SAFE, the frame's events reach the pair once, and a local
+ *         stop (the link to the local IOmcu lost while ARMED) owes the node its
+ *         SRV_STOP first.
+ *
+ * A stop row of a list (SAFE NODE) acts on the press of a second and a third
+ * contact.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -24,6 +28,7 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "wireless_srv.h"
+#include "link_pages_control.h"
 
 /* The rig with the link up and a fresh frame, SAFE. */
 static void up(rig_t *g)

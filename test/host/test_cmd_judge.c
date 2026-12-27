@@ -1,6 +1,8 @@
-/*
- * Whether a screen's command that switches an output on or drives it is still
- * valid when the control task takes it (shared/safety/cmd_judge.c).
+/**
+ * @file
+ * @brief Whether a screen's command that switches an output on or drives it is
+ *         still valid when the control task takes it
+ *         (shared/safety/cmd_judge.c).
  *
  * The failures this is about: an ON or an ARM asked before a STOP, an OFF,
  * an error or a touch loss that switches an output on after it; and a

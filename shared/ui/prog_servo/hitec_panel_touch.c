@@ -1,5 +1,5 @@
 /**
- * @file hitec_panel_touch.c
+ * @file
  * @brief The presses on the Hitec programmer's overlay: the switch on what
  *        the servo frame returns for a touch and for a frame, the home
  *        tag, and the supply's lock while a port is held.
@@ -115,7 +115,7 @@ static void hold_due(const hpn_row_t *r)
 /**
  * @brief The keypad's value, x 10^decimals, back to its unit.
  * @param value the frame's value
- * @return the value
+ * @return @p value / 10^decimals
  */
 static float keypad_value(int32_t value)
 {

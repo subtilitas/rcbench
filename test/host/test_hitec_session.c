@@ -1,8 +1,12 @@
-/*
- * The Hitec session (protocols/hitec/hitec_session.c): the steps it hands
- * out and what it does with their results, on the rig of
- * hitec_session_rig.h.  The write plans, their read-back and leave are in
+/**
+ * @file
+ * @brief The Hitec session (protocols/hitec/hitec_session.c): the steps it
+ *         hands out and what it does with their results, on the rig of
+ *         hitec_session_rig.h.
+ *
+ * The write plans, their read-back and leave are in
  * test_hitec_session_write.c.
+ *
  *
  * Under test:
  *  - the classic entry: the servo's `+` at 0.23ms and at 1999ms, none in
@@ -21,7 +25,7 @@
 #include "hitec_session_rig.h"
 
 #include "hitec_pre.h"
-#include "link_pages.h"
+#include "link_pages_hitec.h"
 
 /* The step's decoder is the HITEC page's; the POWER LISTEN of a D series
  * entry fits a PRECHARGE line; the off times fit the page's. */

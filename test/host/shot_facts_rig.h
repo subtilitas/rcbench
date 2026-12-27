@@ -1,5 +1,5 @@
 /**
- * @file shot_facts_rig.h
+ * @file
  * @brief The screenshot gate's facts on a bench otherwise idle, for the suites
  *        that bring a screen into a state the gate reads.
  *

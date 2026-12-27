@@ -1,5 +1,5 @@
 /**
- * @file render_esc_wire.c
+ * @file
  * @brief The ESC signal-wire session's views for render_screen.c (render_esc_wire.h).
  *
  * The session is fed what the control task would publish, by hand: no bench and no
@@ -16,7 +16,7 @@
 #include "esc_wire_panel.h"
 #include "ew_id.h"
 #include "ew_map.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
 #include "motor_screen.h"
 #include "supply_screen.h"
 #include "ui_keypad.h"

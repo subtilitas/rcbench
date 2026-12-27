@@ -4,6 +4,10 @@
 import { type Box, type Poly, type Pt, bounds, place } from './geom.ts';
 import { type Elem, type State, inBox, outlineOf, placedHoles } from './state.ts';
 
+/**
+ * One element of the drawing: the element, its outline and reference point in plan coordinates,
+ * whether it is in the box, and its finger holes.
+ */
 export interface Item {
   elem: Elem;
   /** The outline in plan coordinates (y up, the box's lower-left inner corner at the origin). */
@@ -16,6 +20,7 @@ export interface Item {
   holes: Pt[];
 }
 
+/** What the drawing shows: every item, the area it needs and the tray's frame. */
 export interface Scene {
   items: Item[];
   /** The area the drawing needs, plan coordinates. */
@@ -24,7 +29,9 @@ export interface Scene {
   tray: Box | null;
 }
 
+/** The gap between the box and the tray, in mm of the plan. */
 export const TRAY_GAP = 15;
+/** The padding inside the tray's frame, in mm of the plan. */
 export const TRAY_PAD = 6;
 const MARGIN = 14;
 

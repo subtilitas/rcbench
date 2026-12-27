@@ -1,5 +1,5 @@
 /**
- * @file test_outputs_screen_port.c
+ * @file
  * @brief The outputs screen's PROG PORT entries: one per port reported, the pin a
  * port lights and the tester it sets.
  *
@@ -18,6 +18,7 @@
 #include "out_bind.h"
 #include "pin_take.h"
 #include "rx_pick.h"
+#include "link_pages_prog.h"
 
 /* ------------------------------------------------------ the PROG PORT entry */
 
@@ -52,7 +53,7 @@ static void ports(uint8_t count, uint8_t pin0)
 /* The list opened and PROG PORT entry @p n picked in its second column. */
 static void choose_port(int n)
 {
-    tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);
+    tap(OU_COL_X + OU_COL_W / 2, OU_DD_Y + OU_DD_H / 2);
     tap(OU_POP_X(1), OU_POP_ROW_Y(n));
 }
 
@@ -101,7 +102,7 @@ TEST_CASE(the_list_ends_in_one_prog_port_entry_per_port_reported)
         fresh_port();
         ports(k[i].count, 13u);
         CHECK_EQ(outputs_screen_port_entries(), k[i].entries);
-        CHECK(DD_Y + 8 + OU_POP_ROW * (int)OUTBIND_LIST_ROWS + 4 <= OU_FOOT);
+        CHECK(OU_DD_Y + 8 + OU_POP_ROW * (int)OUTBIND_LIST_ROWS + 4 <= OU_FOOT);
         for (int n = 0; n < (int)k[i].entries; ++n) {
             choose_port(n);
             CHECK_EQ(outputs_screen_port_shown(), n);
@@ -161,12 +162,12 @@ TEST_CASE(the_list_ends_in_one_prog_port_entry_per_port_reported)
  */
 TEST_CASE(a_prog_port_entry_lights_its_pin_and_takes_no_tick)
 {
-    static gfx_color_t px[GUARD_CANVAS_PIXELS(SCREEN_W, SCREEN_H)];
+    static gfx_color_t px[GUARD_CANVAS_PIXELS(RIG_W, RIG_H)];
     guard_canvas_t g;
     gfx_canvas_t c;
     int x, y;
     cell_center(13u, &x, &y);
-    const int top = y - CELL_H / 2;
+    const int top = y - OU_CELL_H / 2;
 
     fresh_port();
     choose_port(0);
@@ -179,7 +180,7 @@ TEST_CASE(a_prog_port_entry_lights_its_pin_and_takes_no_tick)
     CHECK_EQ(outputs_screen_cell(idx(13u), label, sizeof(label)),
              OUTPUTS_CELL_RESERVED);
     CHECK_STR_EQ(label, TR(OUT_PROG_PORT));
-    guard_canvas_init(&g, &c, px, SCREEN_W, SCREEN_H);
+    guard_canvas_init(&g, &c, px, RIG_W, RIG_H);
     scr()->render(&c, 0);
     CHECK_EQ(guard_canvas_touched(&g), 0u);
     CHECK_EQ(guard_canvas_unpainted(&g), 0u);
@@ -209,14 +210,14 @@ TEST_CASE(a_prog_port_entry_lights_its_pin_and_takes_no_tick)
         ports(4u, pin0 == 0u ? OUTPUTS_NO_PIN : 13u);
         for (int n = 0; n < 4; ++n) {
             choose_port(n);
-            guard_canvas_init(&g, &c, px, SCREEN_W, SCREEN_H);
+            guard_canvas_init(&g, &c, px, RIG_W, RIG_H);
             scr()->render(&c, 0);
             CHECK_EQ(guard_canvas_touched(&g), 0u);
             CHECK_EQ(guard_canvas_unpainted(&g), 0u);
-            tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);  /* the list over it */
+            tap(OU_COL_X + OU_COL_W / 2, OU_DD_Y + OU_DD_H / 2);  /* the list over it */
             scr()->render(&c, 1);
             CHECK_EQ(guard_canvas_touched(&g), 0u);
-            tap(DD_X + DD_W / 2, 420);               /* closes it */
+            tap(OU_COL_X + OU_COL_W / 2, 420);               /* closes it */
         }
     }
     ports_back();
@@ -284,7 +285,7 @@ TEST_CASE(the_next_entry_opens_on_the_entry_asked_for_once)
  */
 TEST_CASE(the_port_segments_set_the_tester_and_say_why_they_are_locked)
 {
-    static gfx_color_t px[GUARD_CANVAS_PIXELS(SCREEN_W, SCREEN_H)];
+    static gfx_color_t px[GUARD_CANVAS_PIXELS(RIG_W, RIG_H)];
     guard_canvas_t g;
     gfx_canvas_t c;
     char why[96];
@@ -351,7 +352,7 @@ TEST_CASE(the_port_segments_set_the_tester_and_say_why_they_are_locked)
     CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 1);
     CHECK(!settings_get_bool(SET_SERVO_PORT_PWM));
     /* Every lock draws inside the canvas. */
-    guard_canvas_init(&g, &c, px, SCREEN_W, SCREEN_H);
+    guard_canvas_init(&g, &c, px, RIG_W, RIG_H);
     scr()->render(&c, 0);
     CHECK_EQ(guard_canvas_touched(&g), 0u);
     CHECK_EQ(guard_canvas_unpainted(&g), 0u);
@@ -478,14 +479,14 @@ TEST_CASE(port_pwm_off_acts_under_every_modal)
     /* The receiver list. */
     settings_set(SET_SERVO_PORT_PWM, 1.0f);
     CHECK(rx_pick_open(0u, 0u, gfx_rect_make(0, 0, 40, 40),
-                       gfx_rect_make(0, 0, SCREEN_W, SCREEN_H)));
+                       gfx_rect_make(0, 0, RIG_W, RIG_H)));
     evi(SEG_X(1), SEG_PWM_Y, TOUCH_EVENT_DOWN, 1);
     CHECK(!settings_get_bool(SET_SERVO_PORT_PWM));
     CHECK(!rx_pick_is_open());
     evi(SEG_X(1), SEG_PWM_Y, TOUCH_EVENT_UP, 1);
     /* The protocol list. */
     settings_set(SET_SERVO_PORT_PWM, 1.0f);
-    tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);
+    tap(OU_COL_X + OU_COL_W / 2, OU_DD_Y + OU_DD_H / 2);
     evi(SEG_X(1), SEG_PWM_Y, TOUCH_EVENT_DOWN, 1);
     CHECK(!settings_get_bool(SET_SERVO_PORT_PWM));
     evi(SEG_X(1), SEG_PWM_Y, TOUCH_EVENT_UP, 1);
@@ -515,7 +516,7 @@ TEST_CASE(port_pwm_off_acts_under_every_modal)
     ctx.iface_count = OUTPUTS_IFACE_COUNT;
     settings_set(SET_SERVO_PORT_PWM, 1.0f);
     if (pin_take_tap(PIN_TAKE_GRID, &b, idx(6u), &ctx,
-                     gfx_rect_make(0, 0, SCREEN_W, SCREEN_H))) {
+                     gfx_rect_make(0, 0, RIG_W, RIG_H))) {
         CHECK(pin_take_open_in(PIN_TAKE_GRID));
         evi(SEG_X(1), SEG_PWM_Y, TOUCH_EVENT_DOWN, 1);
         CHECK(!settings_get_bool(SET_SERVO_PORT_PWM));

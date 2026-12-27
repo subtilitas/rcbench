@@ -1,5 +1,5 @@
 /**
- * @file ew_a.c
+ * @file
  * @brief Protocol A's frames and answers; see ew_a.h.
  *
  * SPDX-License-Identifier: MIT

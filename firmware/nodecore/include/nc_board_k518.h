@@ -1,5 +1,5 @@
 /**
- * @file nc_board_k518.h
+ * @file
  * @brief Guition JC3636K518C knob: an ESP32-S3R8 (8MB octal PSRAM in the
  *        package) with 16MB flash, an ST77916 round display of 360 x 360
  *        pixels over QSPI, a CST816S touch controller, a two-line encoder

@@ -1,5 +1,5 @@
 /**
- * @file test_wireless_printer.c
+ * @file
  * @brief SETUP > WIRELESS > PRINTER (wireless_printer.c): the entry and
  *        its rows with no printer, a bound one idle, a roll read, NO LABEL
  *        and a job in work; SEARCH fed by the controller's own scan lists

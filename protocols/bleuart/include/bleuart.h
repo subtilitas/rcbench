@@ -612,7 +612,7 @@ uint8_t bleu_token_owner(uint16_t token);
  *        disconnected; the bound address and the scan list stay.
  * @param b      The machine; NULL does nothing.
  * @param on     true to switch on.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void bleu_enable(bleu_t *b, bool on, uint32_t now_ms);
 
@@ -622,7 +622,7 @@ void bleu_enable(bleu_t *b, bool on, uint32_t now_ms);
  *        address while connecting or connected changes nothing.
  * @param b      The machine; NULL does nothing.
  * @param addr   The address, or NULL.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void bleu_bind(bleu_t *b, const bleu_addr_t *addr, uint32_t now_ms);
 
@@ -640,20 +640,20 @@ void bleu_hurry(bleu_t *b);
  * @brief Start a scan of BLEU_SCAN_MS.  The list is cleared.  A pending
  *        connect is cancelled and resumes after the scan; a link stays.
  * @param b      The machine.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false when NULL, OFF or a scan runs.
  */
 bool bleu_scan(bleu_t *b, uint32_t now_ms);
 
 /** @brief Stop a running scan; the list stays. @param b The machine; NULL
- *         does nothing. @param now_ms The clock. */
+ *         does nothing. @param now_ms The clock, ms. */
 void bleu_scan_stop(bleu_t *b, uint32_t now_ms);
 
 /**
  * @brief The time a running scan has left: BLEU_SCAN_MS from its start,
  *        the whole of it before the host stack is asked to start it.
  * @param b      The machine; NULL reads 0.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return The time left, ms: 0 with no scan running, at most BLEU_SCAN_MS.
  */
 uint32_t bleu_scan_left_ms(const bleu_t *b, uint32_t now_ms);
@@ -664,7 +664,7 @@ uint32_t bleu_scan_left_ms(const bleu_t *b, uint32_t now_ms);
  *        read for one.  Disconnect, and connect again after BLEU_RETRY_MS.
  * @param b      The machine; NULL, or no link under way, does nothing.
  * @param status The status kept in err_status.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void bleu_fail_link(bleu_t *b, uint16_t status, uint32_t now_ms);
 
@@ -675,7 +675,7 @@ void bleu_fail_link(bleu_t *b, uint16_t status, uint32_t now_ms);
  * @param b      The machine.
  * @param data   The bytes.
  * @param len    Their count, 1 to BLEU_WRITE_MAX.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false, and nothing changes, unless bleu_can_send() and the
  *         length fits.
  */
@@ -691,7 +691,7 @@ bool bleu_send(bleu_t *b, const uint8_t *data, size_t len, uint32_t now_ms);
  * @param b      The machine.
  * @param len    The bytes, 1 to BLEU_WRITE_EXT_MAX and at most the link's
  *               MTU less 3 (23 less 3 when the exchange failed).
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false, and nothing changes, unless bleu_can_send(), the CMD has
  *         WRITE and the length fits.
  */
@@ -709,7 +709,7 @@ bool bleu_send_ext(bleu_t *b, uint16_t len, uint32_t now_ms);
  * @param b      The machine.
  * @param len    The bytes, 1 to BLEU_WRITE_EXT_MAX and at most the link's
  *               MTU less 3 (23 less 3 when the exchange failed).
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false, and nothing changes, unless bleu_can_send(), the CMD has
  *         WRITE NO RESPONSE and the length fits.
  */
@@ -738,7 +738,7 @@ uint16_t bleu_uuid16_of(const uint8_t *u);
  * @brief Take one event from the host stack.
  * @param b      The machine.
  * @param e      The event.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when @p e is a notification of the STREAM (1E4D) on the
  *         link: its data[0..len-1] are the peer's stream bytes, for the
  *         caller's parser.  false for every other event and for NULL.
@@ -748,7 +748,7 @@ bool bleu_event(bleu_t *b, const bleu_evt_t *e, uint32_t now_ms);
 /**
  * @brief Advance to @p now_ms and take the next action.
  * @param b      The machine.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param out    Receives the action; kind NONE when there is none.
  * @return true when @p out holds an action other than NONE.
  */

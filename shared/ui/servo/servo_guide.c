@@ -86,7 +86,7 @@ typedef void (*guide_fn)(ui_help_page_t *out);
  * @brief The smallest rect that holds @p a and @p b.
  * @param a A rect.
  * @param b Another.
- * @return Both.
+ * @return The rectangle around @p a and @p b.
  */
 static gfx_rect_t both(gfx_rect_t a, gfx_rect_t b)
 {
@@ -345,7 +345,7 @@ static int prg_page(void)
 /**
  * @brief Whether the READY card's supply row reads ON: a tap on it
  *        switches a live output off (prog_ready_stops_at()).
- * @return True then.
+ * @return True when the READY card's supply row reads ON.
  */
 static bool prg_supply_live(void)
 {

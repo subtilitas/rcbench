@@ -1,8 +1,9 @@
-/*
- * The IOmcu's 3s console report, one line per pass (report_steps.h), over
- * a transport and a snapshot source this suite controls: a host that is
- * there or not, a room that is set per pass, and counts of every snapshot
- * and every line.
+/**
+ * @file
+ * @brief The IOmcu's 3s console report, one line per pass (report_steps.h),
+ *         over a transport and a snapshot source this suite controls: a host
+ *         that is there or not, a room that is set per pass, and counts of
+ *         every snapshot and every line.
  *
  * At the limits: the first pass, 2999ms and 3000ms after a start, across
  * the wrap of the 32-bit millisecond clock, a room of 255 and 256 bytes, a

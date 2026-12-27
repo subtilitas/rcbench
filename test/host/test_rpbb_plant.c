@@ -1,5 +1,5 @@
 /**
- * @file test_rpbb_plant.c
+ * @file
  * @brief The rpbb control core closed around the plant simulator
  *        (test/host/rpbb_plant.c): one converter with its output LC filter.
  *

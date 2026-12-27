@@ -43,7 +43,7 @@ static const char *mmss(uint32_t ms, char *buf, size_t n)
 
 /**
  * @brief The logger's word on the log is about the log shown.
- * @return true when it is.
+ * @return true when it is about the log shown.
  */
 static bool card_mine(void)
 {

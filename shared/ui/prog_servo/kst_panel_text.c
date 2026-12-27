@@ -1,5 +1,5 @@
 /**
- * @file kst_panel_text.c
+ * @file
  * @brief The texts of the programmer's overlay.
  *
  * The texts of the programmer's overlay for KST and Chaservo servos: the
@@ -15,7 +15,7 @@
 
 #include "kst_limits.h"
 #include "kst_port.h"
-#include "link_pages.h"
+#include "link_pages_kst.h"
 #include "port_name.h"
 #include "ui_card_text.h"
 #include "prog_choice.h"

@@ -1,8 +1,9 @@
-/*
- * The INA228's shunt and maximum from SETUP to the page: the rule the rows
- * name against the driver's for every shunt the page takes, a value edited
- * with the INA3221 parts on SENSE_MAP reaching the real page, and what the
- * operator reads when the page refuses it.
+/**
+ * @file
+ * @brief The INA228's shunt and maximum from SETUP to the page: the rule the
+ *         rows name against the driver's for every shunt the page takes, a
+ *         value edited with the INA3221 parts on SENSE_MAP reaching the real
+ *         page, and what the operator reads when the page refuses it.
  *
  * Under test: the highest maximum of a shunt and the largest shunt of a
  * maximum at the driver's own edge; 199uOhm, 201uOhm and 204.9A beside the
@@ -18,6 +19,8 @@
 #include <stdio.h>
 
 #include "ina228.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
 #include "sense_map.h"
 #include "sensors_rows.h"
 #include "settings.h"

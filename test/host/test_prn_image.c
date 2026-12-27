@@ -1,5 +1,5 @@
 /**
- * @file test_prn_image.c
+ * @file
  * @brief The engine's image stream with the T50M Pro file against the
  *        station's captures (test/host/fixtures/supvan, H0) and against
  *        protocols/supvan.

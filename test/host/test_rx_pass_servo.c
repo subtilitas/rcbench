@@ -1,10 +1,13 @@
-/*
- * A channel a receiver feeds takes its command from the receiver's frames
- * alone: the SERVO page's HOLD, its sweeps, the bench's own commands and the
- * role writer leave it as it is.  The last case drives random SERVO page
- * writes, bench commands, receiver frames and map changes and checks, after
- * every step, that no fed channel's command moved except by a frame or by
- * joining the map.
+/**
+ * @file
+ * @brief A channel a receiver feeds takes its command from the receiver's
+ *         frames alone: the SERVO page's HOLD, its sweeps, the bench's own
+ *         commands and the role writer leave it as it is.
+ *
+ * The last case drives random SERVO page writes, bench commands, receiver
+ * frames and map changes and checks, after every step, that no fed channel's
+ * command moved except by a frame or by joining the map.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -12,7 +15,8 @@
 
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_rx.h"
+#include "link_pages_servo.h"
 #include "rx_pass_rig.h"
 #include "servo_page.h"
 

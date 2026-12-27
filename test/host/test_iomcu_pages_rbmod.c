@@ -1,7 +1,8 @@
-/*
- * The write guards of the IOmcu's output pages (firmware/iomcu/src/
- * iomcu_pages.c) on a board with soldered pins, the rbmod carrier, compiled
- * as they stand over fake pins (iomcu_rig.h).
+/**
+ * @file
+ * @brief The write guards of the IOmcu's output pages (firmware/iomcu/src/
+ *         iomcu_pages.c) on a board with soldered pins, the rbmod carrier,
+ *         compiled as they stand over fake pins (iomcu_rig.h).
  *
  * Under test: an output sits on a servo output and a programming port on its
  * own pin, whatever the bench does; an output that comes on beside an open
@@ -13,6 +14,11 @@
  * SPDX-License-Identifier: MIT
  */
 #include "greatest.h"
+#include "link_page_ids.h"
+#include "link_pages_bind.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_servo.h"
 
 #include "iomcu_rig.h"
 

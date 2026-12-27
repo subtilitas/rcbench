@@ -5,11 +5,19 @@
 
 import { BARE_UNITS, LOG_DIGITS_MAX, LOG_UNIT_MAX, LOG_UNIT_SLOTS, TIME_UNITS } from '../gen/tables.ts';
 
+/** A number convention: German (comma decimal) or English (point decimal). */
 export type Conv = 'DE' | 'EN';
+/** How an ambiguous separator is read: as a thousands separator or as a decimal separator. */
 export type Ambig = 'THOUSANDS' | 'DECIMAL';
+/** What the votes of a column say: none, ambiguous, German or English. */
 export type Evidence = 'NONE' | 'AMBIGUOUS' | 'DE' | 'EN';
 
+/** A number as the reader parses it: its digits, unit, sign, exponent and whether it is a bound. */
 export interface Value { digits: string; unit: string; sign: number; exp: number; bound: boolean }
+/**
+ * The votes for a convention: the cells that read only German, only English or both, and the
+ * separator of the ambiguous ones.
+ */
 export interface Votes { de: number; en: number; ambiguous: number; ambiguousSep: string }
 
 const isDigit = (c: string | undefined): boolean => c !== undefined && c >= '0' && c <= '9';
@@ -17,12 +25,15 @@ const isDigit = (c: string | undefined): boolean => c !== undefined && c >= '0' 
 export const isSpace = (c: string | undefined): boolean =>
   c === ' ' || c === '\t' || c === '\n' || c === '\v' || c === '\f' || c === '\r';
 const lower = (c: string): string => (c >= 'A' && c <= 'Z' ? String.fromCharCode(c.charCodeAt(0) + 32) : c);
+/** Tells whether two strings are equal, ASCII letters in any case. */
 export const ieq = (a: string, b: string): boolean => {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) if (lower(a[i]!) !== lower(b[i]!)) return false;
   return true;
 };
+/** The string with its ASCII capitals in lower case. */
 export const lowerAscii = (s: string): string => [...s].map(lower).join('');
+/** Tells whether `hay` holds `needle`, ASCII letters in any case. */
 export const ciContains = (hay: string, needle: string): boolean => lowerAscii(hay).includes(lowerAscii(needle));
 
 /** Bytes of a grouping-only character at i: space, apostrophe, U+00A0, U+202F. */
@@ -191,6 +202,7 @@ export function evidenceOf(digits: string): Evidence {
   return 'AMBIGUOUS';
 }
 
+/** Votes with no vote yet. */
 export const newVotes = (): Votes => ({ de: 0, en: 0, ambiguous: 0, ambiguousSep: '' });
 
 /** log_votes_add(). */

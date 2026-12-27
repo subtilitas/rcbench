@@ -263,7 +263,8 @@ void hpf_read_done(hitec_prog_t *p, bool owed, bool changed);
  *
  * @param p   The programmer.
  * @param img An image of the servo's series.
- * @return true when it does.
+ * @return true when @p img differs from the servo read in an address a plan
+ *         writes (hitec_writable()), named by a parameter or not.
  */
 bool hpf_writable_differs(const hitec_prog_t *p, const hitec_image_t *img);
 
@@ -326,6 +327,6 @@ void hpm_gone(hitec_prog_t *p);
  *
  * @param p  The programmer.
  * @param id hitec_param_t.
- * @return true when it is.
+ * @return true when an edit of @p id is taken while the loop runs.
  */
 bool hpm_edit_ok(const hitec_prog_t *p, uint8_t id);

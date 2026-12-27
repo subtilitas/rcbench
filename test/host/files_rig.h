@@ -1,5 +1,5 @@
 /**
- * @file files_rig.h
+ * @file
  * @brief FILES as the files suites drive it: a card in memory behind the
  *        host card task (files_host_io.h), the screen on one canvas, touch
  *        helpers, and the card most cases start from.

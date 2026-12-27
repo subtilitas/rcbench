@@ -1,8 +1,9 @@
-/*
- * COPY S.BUS on the board view: the entry is in the protocol list beside an
- * S.BUS pin only, a tap on a pad opens the channel list, a row writes the
- * channel once, the key's tag says COPY, and the Dial's list is the list's
- * rows.
+/**
+ * @file
+ * @brief COPY S.BUS on the board view: the entry is in the protocol list beside
+ *         an S.BUS pin only, a tap on a pad opens the channel list, a row
+ *         writes the channel once, the key's tag says COPY, and the Dial's list
+ *         is the list's rows.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -11,6 +12,7 @@
 #include <stdio.h>
 
 #include "copy_pick.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "outputs_screen_int.h"
 #include "pin_take.h"

@@ -1,8 +1,10 @@
-/*
- * ARM and DISARM of the receiver pass-through on the RECEIVER screen
- * (analyser_pass.c): the right footer slot while the pass-through is
- * enabled, the 2s hold through the arming service (servo_screen_rx_post()),
- * DISARM on the press, the answer waited for, and what leaving does.
+/**
+ * @file
+ * @brief ARM and DISARM of the receiver pass-through on the RECEIVER screen
+ *         (analyser_pass.c): the right footer slot while the pass-through is
+ *         enabled, the 2s hold through the arming service
+ *         (servo_screen_rx_post()), DISARM on the press, the answer waited for,
+ *         and what leaving does.
  *
  * Cases:
  * - the_middle_slot_is_arm_only_while_the_pass_through_is_enabled
@@ -39,6 +41,7 @@
 
 #include "analyser_pass.h"
 #include "analyser_screen.h"
+#include "link_pages_rx.h"
 #include "rx_cancel.h"
 #include "rx_pass_map.h"
 #include "servo_screen.h"

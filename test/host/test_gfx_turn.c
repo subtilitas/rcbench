@@ -1,6 +1,7 @@
-/*
- * Screen rotation 180° in the flush (gfx_turn.h), with a fake copy engine
- * in place of the ESP32-P4's PPA (pixel-processing accelerator).
+/**
+ * @file
+ * @brief Screen rotation 180° in the flush (gfx_turn.h), with a fake copy
+ *         engine in place of the ESP32-P4's PPA (pixel-processing accelerator).
  *
  * Held here:
  * - a switch to 180° draws into the logical buffers from the next frame,
@@ -38,7 +39,7 @@
 
 #include "gfx.h"
 #include "gfx_turn.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "motor_screen.h"
 #include "servo_screen.h"
 #include "settings.h"

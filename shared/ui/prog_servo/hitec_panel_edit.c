@@ -1,5 +1,5 @@
 /**
- * @file hitec_panel_edit.c
+ * @file
  * @brief The actions and editors of the Hitec programmer's overlay: the
  *        SERVO tab's buttons, the lists (SERIES, MORE, RESTORE, a value's
  *        choices), the keypad of the supply and of a value, and the options
@@ -21,8 +21,9 @@
 #include "hitec_prog_run.h"
 #include "hitec_reg.h"
 #include "hitec_rx_link.h"
-#include "link_pages.h"
+#include "link_pages_hitec.h"
 #include "link_pages_power.h"
+#include "link_pages_prog.h"
 #include "pdmini.h"
 #include "port_name.h"
 #include "prog_choice.h"

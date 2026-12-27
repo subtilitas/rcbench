@@ -1,5 +1,5 @@
 /**
- * @file test_nav_alert.c
+ * @file
  * @brief The shell's alerts: the band's two rows, the 30s clear, slots taken
  *        back or replaced, the tap that clears one, and what the band shows.
  *

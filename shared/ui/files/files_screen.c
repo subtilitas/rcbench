@@ -1,5 +1,5 @@
 /**
- * @file files_screen.c
+ * @file
  * @brief FILES: the state, the requests to the card's task, the footer's
  *        operations and the screen's interface (files_screen.h).
  *        files_draw.c draws the screen, files_events.c takes its touch

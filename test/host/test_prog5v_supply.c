@@ -1,5 +1,5 @@
 /**
- * @file test_prog5v_supply.c
+ * @file
  * @brief The PROG 5V box on SUPPLY's LIVE task: drawn in the output card's
  *        head, its hold, its lock, a stop, a port taking the 5V and
  *        leaving the screen.

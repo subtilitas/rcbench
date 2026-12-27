@@ -20,7 +20,6 @@
 
 #include <stdbool.h>
 
-#include "link_pages.h"
 #include "outputs.h"
 #include "servo_page.h"
 

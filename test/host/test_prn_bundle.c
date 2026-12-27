@@ -1,5 +1,5 @@
 /**
- * @file test_prn_bundle.c
+ * @file
  * @brief The printer files' release bundle (shared/prnfiles): the strict
  *        read, every refusal with its code and line, the signature gate,
  *        the version rules of the card write, and `<id>.NEW` before the

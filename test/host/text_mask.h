@@ -1,10 +1,14 @@
-/*
- * Whether a frame shows a given string in a given face somewhere in an
- * area.  The area's most common colour is taken as its ground, and each
- * other colour of the area is tried as the ink, so a case need not know
- * which of a screen's inks a state draws in: the string drawn alone in
- * that ink on that ground must match the frame pixel for pixel at one
- * place, its antialiased edges included.
+/**
+ * @file
+ * @brief Whether a frame shows a given string in a given face somewhere in an
+ *         area.
+ *
+ * The area's most common colour is taken as its ground, and each other colour
+ * of the area is tried as the ink, so a case need not know which of a screen's
+ * inks a state draws in: the string drawn alone in that ink on that ground
+ * must match the frame pixel for pixel at one place, its antialiased edges
+ * included.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

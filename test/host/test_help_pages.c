@@ -1,5 +1,5 @@
 /**
- * @file test_help_pages.c
+ * @file
  * @brief The screen guide's pages and dock: every page of every screen
  * fits its dock and marks controls the dock leaves in view, in both
  * languages and themes, SAFE and ARMED; ARMED offers only the pages marked

@@ -1,5 +1,5 @@
 /**
- * @file rxu_block.c
+ * @file
  * @brief The block queue of the receiver line; see rxu_block.h.
  *
  * SPDX-License-Identifier: MIT

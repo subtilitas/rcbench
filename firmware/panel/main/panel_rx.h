@@ -1,5 +1,5 @@
 /**
- * @file panel_rx.h
+ * @file
  * @brief panel_rx.c: the receiver pages and the pass-through of a bus
  *        receiver.
  *
@@ -63,7 +63,8 @@ bool rx_pass_servo_block(void);
 /**
  * @brief Whether the pass-through's state is unconfirmed
  *        (rx_pass_link_unconfirmed()), for the reason an ARM is refused.
- * @return true when it is.
+ * @return true when the pass-through's state is unconfirmed
+ *         (rx_pass_link_unconfirmed()).
  */
 bool rx_pass_unconfirmed(void);
 

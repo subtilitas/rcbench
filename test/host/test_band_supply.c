@@ -1,7 +1,8 @@
-/*
- * The band's supply chip: what it knows of an output (band_supply.c), its
- * facts from the links (band_supply_src.c) and its place in the band
- * (ui_band.c).
+/**
+ * @file
+ * @brief The band's supply chip: what it knows of an output (band_supply.c),
+ *         its facts from the links (band_supply_src.c) and its place in the
+ *         band (ui_band.c).
  *
  * Under test: an output on, off and with its reads stopped; a stale read
  * never off; a programming port's power cycle without a gap, and a STOP, an
@@ -17,7 +18,8 @@
 #include "greatest.h"
 
 #include "band_supply_src.h"
-#include "link_pages.h"
+#include "link_pages_rx.h"
+#include "link_pages_supply.h"
 #include "prog5v_box.h"
 #include "rx_pass_map.h"
 #include "settings.h"

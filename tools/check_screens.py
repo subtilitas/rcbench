@@ -7,6 +7,9 @@ the sources and fails on
 
 - a table without `.invalidate`: the screen would keep its old colours after
   a change of theme or language;
+- a press (`ui_press_down()` of ui_press.h) that no table's `.leave` drops: a
+  finger held over a change of screen lifts on the next one, and the screen it
+  pressed would take no other contact from then on;
 - an include of a screen's header from another folder of `shared/ui`, or from
   the file of another screen's table, that OPEN below does not name with its
   reason.  The way into SETUP and back is settings_nav.h, no screen's header;
@@ -106,6 +109,12 @@ OPEN = {
 _COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 _GIVES = re.compile(r"^const ui_screen_t \*(\w+)\(", re.M)
 _TABLE = re.compile(r"\bconst ui_screen_t (\w+)\s*=\s*\{([^}]*)\}")
+_FUNCTION = re.compile(r"^(\w[\w *]*[ *])(\w+)\([^;{}]*\)\s*"
+                       r"\{([^\n]*\}$|.*?^\})", re.M | re.S)
+_CALL = re.compile(r"\b(\w+)\s*\(")
+_LEAVE = re.compile(r"\.leave\s*=\s*(?!NULL\b)(\w+)")
+_DOWN = re.compile(r"\bui_press_down\(\s*&([\w.>-]+)")
+_DROP = re.compile(r"\bui_press_(?:drop|lost)\(\s*&([\w.>-]+)")
 _INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 
 
@@ -137,6 +146,67 @@ def check_tables(ui: pathlib.Path) -> list[str]:
             for path in sorted(ui.rglob("*.c"))
             for name, body in _TABLE.findall(read(path))
             if not re.search(r"\.invalidate\s*=\s*(?!NULL\b)\w", body)]
+
+
+def functions(text: str) -> dict[str, tuple[bool, str]]:
+    """Returns the functions a C file defines: whether static, and the body."""
+    return {name: ("static" in head, body)
+            for head, name, body in _FUNCTION.findall(text)}
+
+
+def reached(ui_files: dict[str, dict[str, tuple[bool, str]]], file: str,
+            name: str) -> list[tuple[str, str]]:
+    """Follows the calls of a function through the sources.
+
+    Args:
+        ui_files: File to its functions, as functions() gives them.
+        file: The file of the first function.
+        name: Its name.
+
+    Returns:
+        File and body of every function reached, the first included.
+    """
+    shared = {fn: path for path, fns in ui_files.items()
+              for fn, (static, _) in fns.items() if not static}
+    seen, todo = {}, [(file, name)]
+    while todo:
+        path, fn = todo.pop()
+        path = path if fn in ui_files[path] else shared.get(fn, "")
+        if not path or (path, fn) in seen:
+            continue
+        seen[path, fn] = body = ui_files[path][fn][1]
+        todo += [(path, call) for call in _CALL.findall(body)]
+    return [(path, body) for (path, _), body in seen.items()]
+
+
+def check_presses(ui: pathlib.Path) -> list[str]:
+    """Returns one line per press that no table's `.leave` drops.
+
+    A press is named by its file and the expression ui_press_down() takes.
+    When its file holds a table, that table's own `.leave` must drop it.
+    """
+    texts = {str(path.relative_to(ui)): read(path)
+             for path in sorted(ui.rglob("*.c"))}
+    ui_files = {path: functions(text) for path, text in texts.items()}
+    drops = {}
+    for path, text in texts.items():
+        for _, body in _TABLE.findall(text):
+            leave = _LEAVE.search(body)
+            drops.setdefault(path, []).append(
+                {(at, press) for at, code in
+                 (reached(ui_files, path, leave[1]) if leave else [])
+                 for press in _DROP.findall(code)})
+    problems = []
+    for path, text in texts.items():
+        for press in sorted(set(_DOWN.findall(text))):
+            own = drops.get(path)
+            ok = (all((path, press) in one for one in own) if own else
+                  any((path, press) in one
+                      for many in drops.values() for one in many))
+            if not ok:
+                problems.append(f"{path}: no .leave drops the press {press} "
+                                "(ui_press_drop() or ui_press_lost())")
+    return problems
 
 
 def check_includes(ui: pathlib.Path,
@@ -201,7 +271,8 @@ def check(shared: pathlib.Path) -> list[str]:
         shared: The folder `shared`.
     """
     ui = shared / "ui"
-    return check_tables(ui) + check_includes(ui) + check_names(shared)
+    return (check_tables(ui) + check_presses(ui) + check_includes(ui)
+            + check_names(shared))
 
 
 def main() -> int:

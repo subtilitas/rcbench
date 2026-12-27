@@ -138,6 +138,9 @@ def table_at(root: Path, ref: str) -> tuple[textdb.Text, ...]:
     Returns:
         The entries of the text tables; before node_text.def, the pairs in
         the nodes' own sources as well.
+
+    Raises:
+        WordError: The commit has no text table.
     """
     src = output_or_none("show", f"{ref}:{textdb.TABLE_PATH}", root=root)
     if src is None:
@@ -176,6 +179,9 @@ def word_of(key: str, texts: tuple[textdb.Text, ...],
         The pair without the spaces that indent it; for an ID the release
         does not have, that of the release's node text with the ID's
         English, whose array names no ID.  None when there is none.
+
+    Raises:
+        WordError: The key has more than one text.
     """
     # A setting's label and its help line have one ID; a page quotes the
     # label.
@@ -241,7 +247,12 @@ def rendered(page: str, tag: str, words: Words) -> str:
         The TypeScript source.
     """
     def table(name: str, at: int) -> list[str]:
-        out = [f"export const {name} = {{"]
+        language = ("English", "German")[at]
+        out = ["/**",
+               f" * The {language} words of the panel and its devices that "
+               "the page quotes, by the ID of the text table.",
+               " * Written by tools/gen_panel_words.py.", " */",
+               f"export const {name} = {{"]
         for key, pair in words.items():
             word = pair[at].replace("\\", "\\\\").replace("'", "\\'")
             name = key if key.isidentifier() else f"'{key}'"
@@ -269,6 +280,9 @@ def tag_of(root: Path, page: str, newest: bool) -> str:
 
     Returns:
         The tag.
+
+    Raises:
+        WordError: The page names no release and the clone has no tag.
     """
     path, source = PAGES[page]
     if source is not None:
@@ -287,6 +301,9 @@ def literals(root: Path) -> list[tuple[str, str, str, str]]:
 
     Returns:
         (page or "*", word, ID or "", reason) per row.
+
+    Raises:
+        WordError: A row is not page, word, ID or -, reason.
     """
     out = []
     src = (root / LITERALS).read_text(encoding="utf-8")

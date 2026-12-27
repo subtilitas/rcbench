@@ -1,6 +1,7 @@
-/*
- * The panel's SHUNT write to the power node (pnode_ctl.h) against the
- * scripted host stack and node of pnode_rig.h.
+/**
+ * @file
+ * @brief The panel's SHUNT write to the power node (pnode_ctl.h) against the
+ *         scripted host stack and node of pnode_rig.h.
  *
  * The failures this is about: a SHUNT sent when INFO already names the
  * shunt, or while ARMED; the meter's full scale changed under a live run;

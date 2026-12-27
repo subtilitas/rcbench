@@ -1,5 +1,5 @@
 /**
- * @file upd_c6.c
+ * @file
  * @brief SETUP > UPDATES' C6 RADIO row. See upd_c6.h.
  *
  * SPDX-License-Identifier: MIT

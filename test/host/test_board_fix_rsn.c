@@ -1,6 +1,7 @@
-/*
- * The servo node, board 3 (shared/outputs/out_board_rsn.c,
- * rsn_pins.h, board_fix.c): its entry, its catalogue and its roles.
+/**
+ * @file
+ * @brief The servo node, board 3 (shared/outputs/out_board_rsn.c, rsn_pins.h,
+ *         board_fix.c): its entry, its catalogue and its roles.
  *
  * Under test: the board's entry and identity; the 27 catalogue entries
  * against the role table and the pin map, with each pad on its header
@@ -28,7 +29,15 @@
 #include "greatest.h"
 
 #include "board_fix.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_supply.h"
+#include "link_pages_tone.h"
 #include "out_bind.h"
 #include "out_pwm_map.h"
 #include "out_store_rec.h"

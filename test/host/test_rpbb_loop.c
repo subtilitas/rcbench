@@ -1,5 +1,5 @@
 /**
- * @file test_rpbb_loop.c
+ * @file
  * @brief The rpbb control loops (firmware/rpbb/core/rpbb_loop.c).
  *
  * Under test: the PI step's clamps and anti-windup (integrator inside the

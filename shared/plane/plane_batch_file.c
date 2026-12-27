@@ -868,7 +868,7 @@ static bool cells_of(span_t line, span_t c[CELLS], size_t want)
 }
 
 /** @brief The number of lines before the rows' head: 5, and `plane` since
- *         format 2.  @param r The reader.  @return It. */
+ *         format 2.  @param r The reader.  @return 5 or 6. */
 static unsigned items_of(const reader_t *r)
 {
     return r->format >= 2u ? 6u : 5u;

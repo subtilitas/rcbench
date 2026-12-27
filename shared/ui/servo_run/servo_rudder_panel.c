@@ -402,7 +402,7 @@ static void step_end(void)
 /**
  * @brief Whether @p k is -10us or +10us.
  * @param k the control
- * @return true when it is
+ * @return true when @p k is -10us or +10us
  */
 static bool is_step(rudder_ctl_t k)
 {

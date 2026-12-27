@@ -1,6 +1,7 @@
-/*
- * The connect backoff of protocols/bleuart: a bound peer that does not
- * answer, alone and beside a Dial on the same hub (hub_rig.h).
+/**
+ * @file
+ * @brief The connect backoff of protocols/bleuart: a bound peer that does not
+ *         answer, alone and beside a Dial on the same hub (hub_rig.h).
  *
  * Under test: an absent peer's connect gaps doubling from 1,000ms to
  * 30,000ms, 7 connects in 100s; a Dial dropped while the absent peer waits

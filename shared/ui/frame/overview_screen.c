@@ -13,7 +13,7 @@
 #include "ui_cache.h"
 #include "ui_help.h"
 #include "ui_icons.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
 #include "node_balance.h"
 #include "settings.h"
 #include "ui_text.h"
@@ -407,7 +407,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
 
         gfx_rect_t badge;
         if (mark_rect(i, &badge)) {
-            ui_pill_font(c, badge, TR(OV_MODELLED), 0,
+            ui_pill_font(c, badge, TR(OV_MODELLED), UI_PILL_NO_DOT,
                          ui_theme_color(UI_C_PANEL_SUNK), MARK_INSET,
                          &gfx_font_10x20);
         }
@@ -442,6 +442,10 @@ static void cancel(void)
      * stay pressed on the glass until something else redrew the screen. */
     overview_invalidate();
 }
+
+/** @brief On the way out, the tile under a finger is let go: the finger lifts
+ *         on the next screen, and this one never hears of it. */
+static void leave(void) { ui_press_drop(&s.press); }
 
 /* ---------------------------------------------------------- the guide */
 
@@ -554,7 +558,7 @@ static const ui_screen_t k_screen = {
     .covered = ui_screen_not_covered,
     .reset  = reset,
     .enter  = NULL,
-    .leave  = NULL,
+    .leave  = leave,
     .tick   = tick,
     .event  = event,
     .cancel = cancel,

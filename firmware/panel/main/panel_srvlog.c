@@ -1,5 +1,5 @@
 /**
- * @file panel_srvlog.c
+ * @file
  * @brief The servo node's log on the panel's card (panel_srvlog.h).
  *
  * SPDX-License-Identifier: MIT

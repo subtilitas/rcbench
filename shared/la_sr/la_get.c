@@ -1,5 +1,5 @@
 /**
- * @file la_get.c
+ * @file
  * @brief Fetching a logic analyser capture for the card. See la_get.h.
  *
  * SPDX-License-Identifier: MIT
@@ -48,7 +48,7 @@ bool la_get_begin(la_get_t *g, const la_ctl_t *ctl, uint8_t *buf,
  * @brief Begin a wait for the link.
  *
  * @param g The fetch.
- * @param now The clock.
+ * @param now The clock, ms.
  * @param resume The fetch ran out of tries and needs la_fetch_resume().
  * @return LA_GET_WAIT, or LA_GET_FAILED past LA_GET_RESUMES waits.
  */

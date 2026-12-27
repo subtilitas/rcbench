@@ -1,5 +1,5 @@
 /**
- * @file test_servo_center.c
+ * @file
  * @brief The center run (servo_limrun_cfg_t's center_only) on the rig of
  *        servo_limrun_rig.h: PULSE CENTER by the ramp, the pulse on until the
  *        servo rests, then every output off; and every end before it.

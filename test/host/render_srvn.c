@@ -1,5 +1,5 @@
 /**
- * @file render_srvn.c
+ * @file
  * @brief SERVO NODE's views for tools/render_ui.py (render_srvn.h).
  *
  * The node is a rsn9 on board 4, protocol 4.45, linked with an ARM held on

@@ -1,5 +1,5 @@
 /**
- * @file panel_plane.c
+ * @file
  * @brief The planes on the panel: PLANE's requests (plane_ctl.h) handed to
  *        the logger task, and the card functions it runs them with
  *        (plane_store.h).

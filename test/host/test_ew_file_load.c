@@ -1,8 +1,9 @@
-/*
- * A settings file against an ESC (protocols/escwire/ew_file.c): a load, each
- * refusal, and every byte but the editable ones staying the ESC's; a restore,
- * each refusal, and the whole way from file to page against the simulated ESC;
- * the names a file gets from the store.
+/**
+ * @file
+ * @brief A settings file against an ESC (protocols/escwire/ew_file.c): a load,
+ *         each refusal, and every byte but the editable ones staying the ESC's;
+ *         a restore, each refusal, and the whole way from file to page against
+ *         the simulated ESC; the names a file gets from the store.
  *
  * SPDX-License-Identifier: MIT
  */

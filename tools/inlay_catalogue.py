@@ -92,7 +92,7 @@ ELEMENTS = [
     {
         "id": "power_node",
         "en": "Power node, INA228 case",
-        "de": "Power-Node, INA228-Gehäuse",
+        "de": "Leistungsmodul, INA228-Gehäuse",
         "stl": ["casing/ina228_node_plate.stl", "casing/ina228_node_frame.stl",
                 "casing/ina228_node_bezel.stl"],
         "extra_height": ["pcb/ina228_node_layout.step"],
@@ -114,7 +114,7 @@ ELEMENTS = [
     {
         "id": "angle185",
         "en": "Angle node, 1.85in",
-        "de": "Angle-Node, 1,85in",
+        "de": "Winkelmodul, 1,85in",
         "stl": ["casing/lcd185_case.stl", "casing/lcd185_clip.stl"],
         "extra_height": ["pcb/esp32_s3_lcd_185.step"],
         "includes": ["case with its flexures",
@@ -126,14 +126,14 @@ ELEMENTS = [
     {
         "id": "display_node",
         "en": "Display node box",
-        "de": "Display-Node-Box",
+        "de": "Anzeigemodul, Box",
         "stl": ["casing/display_node_box.stl", "casing/display_node_lid.stl"],
         "includes": ["box and lid (the display board lies inside)"],
     },
     {
         "id": "display_node_xt60",
         "en": "Display node box with XT60 seat",
-        "de": "Display-Node-Box mit XT60-Sitz",
+        "de": "Anzeigemodul, Box mit XT60-Sitz",
         "stl": ["casing/display_node_xt60_box.stl",
                 "casing/display_node_xt60_lid.stl"],
         "includes": ["box with the XT60 seat and lid (the display board "
@@ -142,7 +142,7 @@ ELEMENTS = [
     {
         "id": "balance_node",
         "en": "Balance node box",
-        "de": "Balance-Node-Box",
+        "de": "Auswuchtmodul, Box",
         "stl": ["casing/balance_node_case.stl",
                 "casing/balance_node_lid.stl"],
         "includes": ["box and lid (board and cell lie inside)"],

@@ -1,26 +1,28 @@
-/*
- * SETUP > UPDATES' steps (upd_wiz_view.c, upd_wiz_card.c): in each current
- * step only its control, SKIP THIS STEP, CHECK and OPTIONS take a press, on
- * a 16px grid over the body; the rows take none; every step's 2s hold
- * fires its own latch at 2.00s and not at 1.99s, once; a grey hold says
- * why on the band and fires nothing; a hold slid off, or whose step
- * changes under it (link lost, ARMED, a newer release found), ends
- * unfired; SKIP passes the step and the next becomes current, SHOW
- * SKIPPED STEPS brings it back; SKIP on the IOmcu's step declines the
- * offer UPDATES shows; a newer release moves the current step back to
- * PANEL; CANCEL UPDATE stands only while a device's transfer runs and is
- * grey from END; a device's phases on the hold's face; a failed attempt's
- * reason on the card with the hold live; a check started beside a device's
- * transfer leaves the device's ask and CANCEL UPDATE on the card; a failed
- * install on the card with its retry and OPTIONS live; the last card names
- * the steps not connected, not updatable (a device OFF on WIRELESS among
- * them) and skipped under one of its three headings; the last card
- * carries no wait for an IOmcu update that has ended, and the restart owed
- * after a C6 reinstall keeps the C6's step current; the WI-FI button only while no
- * step blocks; OPTIONS grey while a check or an update runs; STOP and
- * ARMED during each step; a second finger starts nothing and STOP is not
- * shadowed; every state inside its canvas in both languages; the rows'
- * and controls' rectangles.
+/**
+ * @file
+ * @brief SETUP > UPDATES' steps (upd_wiz_view.c, upd_wiz_card.c): in each
+ *         current step only its control, SKIP THIS STEP, CHECK and OPTIONS take
+ *         a press, on a 16px grid over the body; the rows take none; every
+ *         step's 2s hold fires its own latch at 2.00s and not at 1.99s, once; a
+ *         grey hold says why on the band and fires nothing; a hold slid off, or
+ *         whose step changes under it (link lost, ARMED, a newer release
+ *         found), ends unfired; SKIP passes the step and the next becomes
+ *         current, SHOW SKIPPED STEPS brings it back; SKIP on the IOmcu's step
+ *         declines the offer UPDATES shows; a newer release moves the current
+ *         step back to PANEL; CANCEL UPDATE stands only while a device's
+ *         transfer runs and is grey from END; a device's phases on the hold's
+ *         face; a failed attempt's reason on the card with the hold live; a
+ *         check started beside a device's transfer leaves the device's ask and
+ *         CANCEL UPDATE on the card; a failed install on the card with its
+ *         retry and OPTIONS live; the last card names the steps not connected,
+ *         not updatable (a device OFF on WIRELESS among them) and skipped under
+ *         one of its three headings; the last card carries no wait for an IOmcu
+ *         update that has ended, and the restart owed after a C6 reinstall
+ *         keeps the C6's step current; the WI-FI button only while no step
+ *         blocks; OPTIONS grey while a check or an update runs; STOP and ARMED
+ *         during each step; a second finger starts nothing and STOP is not
+ *         shadowed; every state inside its canvas in both languages; the rows'
+ *         and controls' rectangles.
  *
  * SPDX-License-Identifier: MIT
  */

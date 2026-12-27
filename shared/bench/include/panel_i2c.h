@@ -1,5 +1,5 @@
 /**
- * @file panel_i2c.h
+ * @file
  * @brief The I2C (Inter-Integrated Circuit) addresses taken on the 7-inch
  *        ESP32-P4 display board's buses, which a device added there must
  *        stay clear of.

@@ -1,5 +1,5 @@
 /**
- * @file test_scan_port.c
+ * @file
  * @brief shared/scanner's port: lines to the queue, frames to the
  *        sequencer, the rate the UART is asked to open at, the queue of 4
  *        dropping its oldest, lost input (a flush or a UART error)

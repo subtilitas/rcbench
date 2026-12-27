@@ -1,5 +1,5 @@
 /**
- * @file panel_card_job.h
+ * @file
  * @brief panel_card_job.c: a programmer's request to the card, handed from the
  *        render loop to the logger task and back, and the card functions its
  *        files are reached through.

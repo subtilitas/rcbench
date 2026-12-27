@@ -16,6 +16,7 @@ export function sample(cls: SignalClass): string {
   return `<svg class="sample" width="38" height="12" viewBox="0 0 38 12" aria-hidden="true" focusable="false"><path class="w c-${cls}" d="M1 6 H37"/></svg>`;
 }
 
+/** The schematic as the markup of an SVG. */
 export function render(l: Layout): string {
   const out: string[] = [];
   for (const m of l.modules) {

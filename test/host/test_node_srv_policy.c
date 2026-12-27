@@ -15,7 +15,8 @@
 #include "greatest.h"
 
 #include "heartbeat.h"
-#include "link_pages.h"
+#include "link_pages_control.h"
+#include "link_pages_status.h"
 #include "node_srv_frame.h"
 #include "node_srv_policy.h"
 #include "out_bind.h"

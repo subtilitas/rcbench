@@ -1,6 +1,8 @@
-/*
- * The servo node's screen while a paired panel holds it: the RUN page, and
- * the panel's name in the band (firmware/node/main/servo_screen/node_srv_draw.c).
+/**
+ * @file
+ * @brief The servo node's screen while a paired panel holds it: the RUN page,
+ *         and the panel's name in the band
+ *         (firmware/node/main/servo_screen/node_srv_draw.c).
  *
  * The failures this is about: a port that runs from a panel without the
  * node's screen saying so; a page over the RUN page's STOP; a string past
@@ -12,7 +14,14 @@
 #include <string.h>
 #include "greatest.h"
 #include "gfx.h"
-#include "link_pages.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pass.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_supply.h"
+#include "link_version.h"
 #include "node_srv_bind.h"
 #include "node_srv_draw.h"
 #include "node_srv_poll.h"

@@ -1,3 +1,5 @@
+// The design state: the hash round trip, clamped values, element counts, pocket depth and outlines.
+
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { CATALOGUE } from '../src/catalogue.ts';
@@ -124,7 +126,7 @@ test('elements past the limit are not listed as dropped', () => {
 
 test('a dropped kind is named in both languages, an unknown one by its id', () => {
   assert.equal(droppedName('c6147', 'en'), 'C6-1.47 node');
-  assert.equal(droppedName('c6147', 'de'), 'C6-1.47-Node');
+  assert.equal(droppedName('c6147', 'de'), 'C6-1.47-Modul');
   assert.equal(droppedName('nothing', 'en'), 'nothing');
   assert.equal(droppedName('x'.repeat(100), 'de').length, 40);
 });

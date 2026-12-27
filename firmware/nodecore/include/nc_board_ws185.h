@@ -1,5 +1,5 @@
 /**
- * @file nc_board_ws185.h
+ * @file
  * @brief Waveshare ESP32-S3-Touch-LCD-1.85 Rev2.1: an ESP32-S3R8 (8MB
  *        octal PSRAM in the package) with 16MB QSPI flash, a round
  *        ST77916 display of 360 x 360 pixels over QSPI, a CST816 touch
@@ -66,8 +66,6 @@
                                the ES3C28P */
 /** @} */
 
-/** @brief BATTERY EMPTY asks to charge over the USB-C socket. */
-#define NC_USB_ANY_CELL 1
 /** @brief The cell through R5 200kΩ over R11 100kΩ: pin = cell / 3. */
 #define NC_BAT_DIVIDER 3
 

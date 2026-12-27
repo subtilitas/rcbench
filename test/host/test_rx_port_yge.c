@@ -1,13 +1,20 @@
-/*
- * The RX_CTL page beside the YGE_PROG page, each told what the other holds as
- * firmware/iomcu/src/iomcu.h's ports_exclusive() tells them: a held receiver
- * line refuses every port of YGE_PROG, a YGE_PROG session refuses every port
- * of RX_CTL, in each direction OPEN is refused with HELD and nothing is taken,
- * and after the CLOSE of the one the other opens.  Neither page holds ARM for
- * the other, and the receiver's port is not a quiet port.
+/**
+ * @file
+ * @brief The RX_CTL page beside the YGE_PROG page, each told what the other
+ *         holds as firmware/iomcu/src/iomcu.h's ports_exclusive() tells them: a
+ *         held receiver line refuses every port of YGE_PROG, a YGE_PROG session
+ *         refuses every port of RX_CTL, in each direction OPEN is refused with
+ *         HELD and nothing is taken, and after the CLOSE of the one the other
+ *         opens.
+ *
+ * Neither page holds ARM for the other, and the receiver's port is not a quiet
+ * port.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_pages_rx.h"
+#include "link_pages_yge.h"
 #include "yge_port_rig.h"
 
 #include "rx_port.h"

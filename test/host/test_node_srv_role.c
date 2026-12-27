@@ -1,9 +1,13 @@
-/*
- * The servo node's Bluetooth LE path as the image links it: node_ble.c's
- * GATT (generic attribute profile) callback on nc_stub/host/ble_hs.h, the
- * role node_role_start() picks, its hooks (node_srv_ble.c), the bond's rules
- * and the sink (node_srv.c, node_srv_frame.c).  The link's security, the
- * peripheral (nc_ble.h) and the posts to `srv` are this suite's.
+/**
+ * @file
+ * @brief The servo node's Bluetooth LE path as the image links it: node_ble.c's
+ *         GATT (generic attribute profile) callback on nc_stub/host/ble_hs.h,
+ *         the role node_role_start() picks, its hooks (node_srv_ble.c), the
+ *         bond's rules and the sink (node_srv.c, node_srv_frame.c).
+ *
+ * The link's security, the peripheral (nc_ble.h) and the posts to `srv` are
+ * this suite's.
+ *
  *
  * Under test: a STOP and an OFF written to CONTROL reach their posts; a
  * panel's write without a bond gets ATT error 0x80 and reaches nothing; each

@@ -1,5 +1,5 @@
 /**
- * @file test_fm_recheck.c
+ * @file
  * @brief What the file manager's jobs ask again once they run (fm_ops.h),
  *        over a card in memory (fm_fake.h): the fault log's copy when the
  *        IOmcu link drops before the open and between two chunks; a

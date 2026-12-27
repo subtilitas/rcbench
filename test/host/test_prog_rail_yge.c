@@ -1,11 +1,14 @@
-/*
- * A YGE session on board 3's common rail: the YGE_PROG page of
- * shared/outputs/yge_port.c on the simulated ESC of oy_sim.h, its supply
- * the PD mini through the port's switch (prog_rail.h), as
- * firmware/iomcu/src/iomcu_yge.c and iomcu_rsn.c hook it there
- * (rsn_prog_view(), rsn_prog_set(), rsn_prog_tell(), rsn_pass()).  The
- * ESC has power while the session's view reads on, and starts from cold
+/**
+ * @file
+ * @brief A YGE session on board 3's common rail: the YGE_PROG page of
+ *         shared/outputs/yge_port.c on the simulated ESC of oy_sim.h, its
+ *         supply the PD mini through the port's switch (prog_rail.h), as
+ *         firmware/iomcu/src/iomcu_yge.c and iomcu_rsn.c hook it there
+ *         (rsn_prog_view(), rsn_prog_set(), rsn_prog_tell(), rsn_pass()).
+ *
+ * The ESC has power while the session's view reads on, and starts from cold
  * when it gets it.
+ *
  *
  * Under test: the port's output a throttle (a DShot function or a
  * THROTTLE-role channel), and ENTER reaching READY with port k on at the
@@ -19,6 +22,8 @@
  */
 #include "yge_port_rig.h"
 #include "prog_rail_rig.h"
+#include "link_pages_power.h"
+#include "link_pages_yge.h"
 
 #define K     4          /* the port's output, S5 */
 #define K_BIT 0x0010u

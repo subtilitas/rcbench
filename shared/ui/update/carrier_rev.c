@@ -74,7 +74,7 @@ void carrier_rev_set_ask(bool (*ask)(uint8_t rev))
 /**
  * @brief Whether no version has been read from the IOmcu: the one shown is
  *        what the panel kept or, before link 4.61, V2.
- * @return true then
+ * @return true when no version has been read from the IOmcu
  */
 static bool unread(void)
 {

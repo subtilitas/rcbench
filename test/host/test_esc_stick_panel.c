@@ -1,5 +1,5 @@
 /**
- * @file test_esc_stick_panel.c
+ * @file
  * @brief ESC STICK, the session MOTOR & ESC > PROGRAM opens: that a run starts
  * only from the warning held for its two seconds, that it is refused
  * rather than adjusted when the supply cannot give what it needs, and that
@@ -29,6 +29,7 @@
 #include "node_motor.h"
 #include "run_span.h"
 #include "ui_widgets.h"
+#include "link_pages_kst.h"
 
 /* The list puts what can run first; a row that cannot run says why and goes
  * no further. */

@@ -1,7 +1,8 @@
-/*
- * The bench the ESC signal-wire session's suites run on: the session's page set,
- * its model over the panel's and the IOmcu's half on the simulated ESC, and a card
- * in memory behind esc_card_run().
+/**
+ * @file
+ * @brief The bench the ESC signal-wire session's suites run on: the session's
+ *         page set, its model over the panel's and the IOmcu's half on the
+ *         simulated ESC, and a card in memory behind esc_card_run().
  *
  * SPDX-License-Identifier: MIT
  */
@@ -11,6 +12,7 @@
 
 #include "esc_card.h"
 #include "esc_wire_panel.h"
+#include "link_pages_esc.h"
 #include "motor_screen.h"
 #include "settings.h"
 #include "supply_screen.h"

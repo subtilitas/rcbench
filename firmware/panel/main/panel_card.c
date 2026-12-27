@@ -1,5 +1,5 @@
 /**
- * @file panel_card.c
+ * @file
  * @brief The card's files outside the run log: the ESC profiles read at
  *        start-up, the log viewer's list, open and delete, and the servo
  *        programmer's record and file requests, which the logger task serves

@@ -1,6 +1,7 @@
-/*
- * Stick programming: the beep detector on its own (esc_det.c), fed supply
- * readings at a chosen rate, and the phase tap's measured beeps.
+/**
+ * @file
+ * @brief Stick programming: the beep detector on its own (esc_det.c), fed
+ *         supply readings at a chosen rate, and the phase tap's measured beeps.
  *
  * The cases that matter most are the ones where a count could go wrong: a
  * beep that never shows in the current must not become a selection of the

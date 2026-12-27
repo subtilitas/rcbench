@@ -1,6 +1,7 @@
-/*
- * The numeric keypad: what a key adds, what OK hands back and what it
- * refuses, and the press contract every button here keeps.
+/**
+ * @file
+ * @brief The numeric keypad: what a key adds, what OK hands back and what it
+ *         refuses, and the press contract every button here keeps.
  *
  * SPDX-License-Identifier: MIT
  */

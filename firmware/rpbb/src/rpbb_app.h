@@ -1,5 +1,5 @@
 /**
- * @file rpbb_app.h
+ * @file
  * @brief Core 0's side of the running rpbb firmware: the supervision of
  *        both converters (rpbb_sup.h) on the hardware.
  *

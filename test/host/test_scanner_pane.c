@@ -1,5 +1,5 @@
 /**
- * @file test_scanner_pane.c
+ * @file
  * @brief SETUP > SENSORS > SCANNER (scanner_pane.h) and SETUP CODE
  *        (scanner_code.h): the rows ON and OFF, TEST's 30s window, TEST
  *        during a run, Last scan and Taken as, ACTIVE SERVO's NONE inside
@@ -315,6 +315,29 @@ TEST_CASE(factory_reset_released_at_1_9s_does_nothing)
     CHECK_EQ(ui_router_current(), SCREEN_SETUP);
 }
 
+/* The reset's hold needs the finger on it: one that slid off after 1s asks
+ * for nothing in the 3s after, and the next finger is taken. */
+TEST_CASE(factory_reset_a_finger_slides_off_does_nothing)
+{
+    (void)start();
+    ui_router_goto(SCREEN_SETUP);
+    row(TX_SCN_ROW_RESET)->tap();
+    REQUIRE(ui_router_current() == SCREEN_SCAN_CODE);
+    const gfx_rect_t h = scanner_code_part(SCANNER_PART_HOLD);
+    const int x = h.x + h.w / 2, y = UI_BAND_H + h.y + h.h / 2;
+    touch(x, y, TOUCH_EVENT_DOWN, 1);
+    ui_router_tick(1.0f);
+    touch(x, y - h.h, TOUCH_EVENT_MOVE, 1);
+    for (int i = 0; i < 12; ++i) {
+        ui_router_tick(0.25f);
+    }
+    scanner_cmd_t c;
+    CHECK(!scanner_pane_take(&c));
+    touch(x, y - h.h, TOUCH_EVENT_UP, 1);
+    hold_reset(2.1f);
+    CHECK(scanner_pane_take(&c));
+}
+
 /* SHOW SETUP CODE draws the matrix at 12px a module, dark on white, with
  * 48px of white around it. */
 TEST_CASE(the_code_is_drawn_dark_on_white_at_12px_a_module)
@@ -393,6 +416,7 @@ int main(void)
     RUN(none_during_a_run_is_refused_and_clears_outside_one);
     RUN(check_again_asks_the_panel_and_off_locks_it);
     RUN(factory_reset_released_at_1_9s_does_nothing);
+    RUN(factory_reset_a_finger_slides_off_does_nothing);
     RUN(the_code_is_drawn_dark_on_white_at_12px_a_module);
     return test_summary("scanner_pane");
 }

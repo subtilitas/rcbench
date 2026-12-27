@@ -1,5 +1,5 @@
 /**
- * @file test_fw_sig.c
+ * @file
  * @brief The release signature's policy and its hex form on the Wi-Fi page.
  *
  * The failure under test is an image without a valid release signature that

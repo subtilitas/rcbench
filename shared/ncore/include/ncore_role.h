@@ -1,5 +1,5 @@
 /**
- * @file ncore_role.h
+ * @file
  * @brief The node core's role rules: which roles an image offers, the role
  *        a node starts in, and whether a change of role is taken.  Pure C,
  *        under the host suite (test_ncore_role).
@@ -54,7 +54,7 @@ typedef enum {
  * @brief Whether an image offers a role.
  * @param img  the image; NULL offers none
  * @param role the role
- * @return true when it does
+ * @return true when an image offers a role
  */
 bool ncore_role_offered(const ncore_role_image_t *img, uint8_t role);
 

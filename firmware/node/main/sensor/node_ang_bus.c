@@ -1,5 +1,5 @@
 /**
- * @file node_ang_bus.c
+ * @file
  * @brief The angle role's accelerometer on its I2C bus (node_ang_bus.h):
  *        the QMI8658's set-up, its registers, CTRL9 commands and FIFO
  *        reads.  Called from the `ang` task only.

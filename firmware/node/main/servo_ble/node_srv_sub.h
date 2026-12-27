@@ -1,5 +1,5 @@
 /**
- * @file node_srv_sub.h
+ * @file
  * @brief The servo node's page subscriptions (RCNODE_OP_SRV_SUB,
  *        rcnode_sub.h): up to 4 slots, each a page range of the IOmcu the
  *        node reads at its period and pushes as RCNODE_T_SRV_PAGE.  Pure

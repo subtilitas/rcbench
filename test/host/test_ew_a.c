@@ -1,6 +1,7 @@
-/*
- * The wire transaction and protocol A's frames (protocols/escwire/ew_wire.c,
- * ew_a.c).
+/**
+ * @file
+ * @brief The wire transaction and protocol A's frames
+ *         (protocols/escwire/ew_wire.c, ew_a.c).
  *
  * Under test: every CRC of the specification's vectors and the property that a
  * message with its own CRC sums to 0; exchanges 1 to 5 byte for byte; the

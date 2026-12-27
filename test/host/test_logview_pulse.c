@@ -1,5 +1,5 @@
 /**
- * @file test_logview_pulse.c
+ * @file
  * @brief A SERVO run in LOGS' graph against its pulse (log_graph_int.h,
  *        log_sweep.h): MORE's X AXIS rows on a SERVO run and not on a
  *        MOTOR run or a SERVO run past 2,048 rows; X AXIS: PULSE draws the

@@ -1,5 +1,5 @@
 /**
- * @file node_setup_view.c
+ * @file
  * @brief The boot splash's and SETUP's drawing (node_setup_view.h).
  *
  * SPDX-License-Identifier: MIT

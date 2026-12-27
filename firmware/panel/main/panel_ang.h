@@ -1,5 +1,5 @@
 /**
- * @file panel_ang.h
+ * @file
  * @brief The angle node on the panel: the client of the `blec` task that
  *        runs ang_node.h over Bluetooth LE, and the frame task's glue to
  *        SETUP > WIRELESS > ANGLE NODE.

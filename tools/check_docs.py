@@ -123,6 +123,10 @@ def linked_pages() -> list[pathlib.Path]:
 
     A root page that does not exist is reported by check_translations rather
     than crashing the link walk.
+
+    Returns:
+        The paths, sorted, of the pages, the root pages that exist and the
+        hardware pages.
     """
     return pages() + [p for p in ROOT_PAGES if p.exists()] + hardware_pages()
 
@@ -149,6 +153,9 @@ def anchors(text: str) -> set[str]:
     "Files & update" is "files--update".  Close enough to GitHub's rule for
     the links this project actually writes.  A line `<a id="name"></a>` is
     an anchor as well.
+
+    Returns:
+        The ids, one for each heading and each `<a id>` line.
     """
     out = set(ANCHOR_ID_RE.findall(text))
     for heading in HEADING_RE.findall(text):
@@ -192,6 +199,9 @@ def help_images() -> set[pathlib.Path]:
     The help's own parser decides what is an image, so view syntax in a code
     span or in prose counts for nothing; tools/help_site.py --check holds that
     each one exists.
+
+    Returns:
+        The paths of the screenshots, relative to the repository.
     """
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     try:
@@ -672,6 +682,10 @@ def format_pattern(fmt: str) -> re.Pattern[str] | None:
     """A format as a pattern a quote of its output matches.
 
     None for a literal or a format with too few words of its own.
+
+    Returns:
+        The compiled pattern; None for a literal or a format with too few words
+        of its own.
     """
     pieces = CONVERSION.split(fmt.replace("%%", "\0"))
     if len(pieces) == 1:
@@ -694,6 +708,10 @@ def quoted_spans(page: pathlib.Path):
     (line, quote) for every backtick quote outside a code block, a quote
     wrapped over two lines joined with one space, and whether it follows
     "Konsole: ".
+
+    Yields:
+        The line number of each quote, the quote with its line breaks
+        collapsed, and whether it follows "Konsole: ".
     """
     text = re.sub(r"```.*?```", lambda m: "\n" * m.group().count("\n"),
                   read(page), flags=re.S)
@@ -727,7 +745,9 @@ def check_quoted_labels(problems: list[str]) -> None:
 
     Covers the interface strings, the settings' labels, help, options and
     categories, and the servo test's words; a format matches any quote of
-    its output.  Only backtick quotes are held to it: prose also names
+    its output.  A quote that is a whole German text of the screen passes
+    even where it begins with the English name of a label.  Only backtick
+    quotes are held to it: prose also names
     protocol pages, supply commands and board markings that share a word
     with a label.  A quote right after "Konsole: " is the console's, which
     stays English.  The pages are german_pages(): docs/, README-de.md and
@@ -735,7 +755,9 @@ def check_quoted_labels(problems: list[str]) -> None:
     """
     literal: dict[str, str] = {}
     formats: list[tuple[re.Pattern[str], re.Pattern[str] | None, str]] = []
+    whole: set[str] = set()
     for english, german in string_pairs():
+        whole.add(german)
         pattern = format_pattern(english)
         if pattern is not None:
             formats.append((pattern, format_pattern(german), german))
@@ -743,7 +765,7 @@ def check_quoted_labels(problems: list[str]) -> None:
             literal.setdefault(english, german)
     for page, name in german_pages():
         for no, quote, console in quoted_spans(page):
-            if console or (name, quote) in ENGLISH_QUOTES:
+            if console or (name, quote) in ENGLISH_QUOTES or quote in whole:
                 continue
             shown = literal.get(quote)
             if shown is None:
@@ -772,6 +794,9 @@ def module_dirs() -> dict[str, pathlib.Path]:
 
     The three builds name a module by its last path element, so a name is in
     one root.  DATA_DIRS are no modules.
+
+    Returns:
+        The directory of each module, by its name.
     """
     found: dict[str, pathlib.Path] = {}
     for root in MODULE_ROOTS:
@@ -837,6 +862,9 @@ def panel_modules() -> set[str]:
     """The modules the panel compiles.
 
     main's REQUIRES, closed over each module's own REQUIRES.
+
+    Returns:
+        The names of the modules, REQUIRES followed to the end.
     """
     dirs = module_dirs()
     shared = set(dirs)
@@ -937,6 +965,9 @@ def render_ui_views() -> int:
     per cat pose with update().  The module is run to build them, so the
     count is the panel's: the views --fit takes from its two tables.
     Returns -1 when the module has no SCREENS table.
+
+    Returns:
+        The number of views; -1 when the tool has no SCREENS table.
     """
     import importlib.util
     tools = REPO / "tools"
@@ -1068,6 +1099,9 @@ def reason_faults() -> dict[str, bool]:
     """ESC_STICK_R_* suffix -> whether esc_stick_reason_is_fault() lights red.
 
     Read from the switch's case labels and their returns.
+
+    Returns:
+        Each suffix with True when the reason is a fault.
     """
     src = read(STICK_C)
     start = src.index("bool esc_stick_reason_is_fault(")
@@ -1149,7 +1183,6 @@ C_COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 # and counts as unknown, so a fact that names it fails.
 DEFINE_DIRS = ("shared", "protocols", "firmware")
 
-LINK_PAGES_H = "shared/link/include/link_pages.h"
 CI_YML = REPO / ".github" / "workflows" / "ci.yml"
 
 
@@ -1167,6 +1200,9 @@ def own_folders(folder: str, names: list[str]) -> list[str]:
     Args:
         folder: The folder the walk is in.
         names: The folders in it.
+
+    Returns:
+        The names kept, sorted.
     """
     copy = REPO / C6_COPY
     return sorted(name for name in names if not name.startswith("build")
@@ -1179,6 +1215,10 @@ def defines() -> dict[str, str | None]:
 
     The defines are those under shared/, protocols/ and firmware/; None where
     two definitions disagree.
+
+    Returns:
+        The value text of each name; None for a name two definitions disagree
+        on.
     """
     import os
     found: dict[str, str | None] = {}
@@ -1210,6 +1250,9 @@ def constant(name: str, table: dict[str, str | None],
 
     A number, another constant, or arithmetic over both.  None when it is not
     one, or not known.
+
+    Returns:
+        The value; None when the name is not defined or its text is no number.
     """
     import ast
     text = table.get(name)
@@ -1262,6 +1305,9 @@ def doc_number(text: str, german: bool) -> float | None:
     15,600 and 0.020 in English, 15.600 and 0,020 in German.  A German
     number of 1 to 3 digits, then groups of 3 after dots, is grouped
     thousands: 1.500 is 1500.
+
+    Returns:
+        The number; None when the text is no number.
     """
     text = re.sub(r"[\s  ]", "", text)
     if german and re.fullmatch(r"[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?", text):
@@ -1295,6 +1341,13 @@ N = r"(\d[\d,.]*)"
 # A German number of four digits or more, 32.768: a dot between the groups
 # of three.
 N_DE = r"(\d{1,3}(?:\.\d{3})*)"
+# STOP as drawn, its left edge, and what takes its press (ui_band_stop_area()).
+STOP_BOX = ("STOP_W", "UI_BAND_H - 2 * STOP_M", "UI_PANEL_W - STOP_W - STOP_M",
+            "STOP_W + STOP_M", "UI_BAND_H - STOP_M",
+            "UI_PANEL_W - STOP_W - STOP_M", "UI_PANEL_W - 1",
+            "UI_BAND_H - STOP_M - 1")
+# The rows of SERVO NODE's tabs as srvn_part_rect() gives them.
+NODE_ROWS = ("SN_ROW_P", "SN_PROW_P", "SN_T_ROW_H", "SN_PROW_H")
 FACTS = [
     # The link protocol's version.
     ("docs/Link.md", rf"Protocol version {N}\.{N}\.",
@@ -1439,6 +1492,52 @@ FACTS = [
      rf"mit {N},",
      ("UI_REPEAT_DELAY_S", "UI_REPEAT_SLOW_HZ",
       "UI_REPEAT_DELAY_S + UI_REPEAT_FAST_S", "UI_REPEAT_FAST_HZ")),
+    # The status band, STOP in it and what takes a press on less than 48px.
+    ("docs/Screens.md", rf"status band occupies the top {N}px",
+     ("UI_BAND_H",)),
+    ("docs/Screens-de.md", rf"Statusband belegt die oberen {N}px",
+     ("UI_BAND_H",)),
+    ("docs/Screens.md",
+     rf"STOP is {N} x {N}px at the right end of the band, starting at x "
+     rf"{N}\. Its touch area runs on to the edges of the glass: {N} x {N}px, "
+     rf"x {N} to {N} and y 0 to {N}\.", STOP_BOX),
+    ("docs/Screens-de.md",
+     rf"STOP ist {N} x {N}px groß und beginnt am rechten Ende des Bands bei "
+     rf"x {N}\. Seine Berührungsfläche reicht bis an die Ränder des Glases: "
+     rf"{N} x {N}px, x {N} bis {N} und y 0 bis {N}\.", STOP_BOX),
+    ("docs/Screens.md",
+     rf"\| the band's \"\?\" \| {N}px wide \| it takes the band's whole {N}px",
+     ("GUIDE_W + 4", "UI_BAND_H")),
+    ("docs/Screens-de.md",
+     rf"\| \"\?\" im Band \| {N}px breit \| es nimmt die ganze Höhe des Bands "
+     rf"von {N}px", ("GUIDE_W + 4", "UI_BAND_H")),
+    ("docs/Screens.md", rf"the READY rows of SERVO \| {N}px \|",
+     ("READY_ROW_H",)),
+    ("docs/Screens-de.md", rf"die BEREIT-Zeilen von SERVO \| {N}px \|",
+     ("READY_ROW_H",)),
+    ("docs/Screens.md",
+     rf"CHANNELS, PASS, TEST and BUS \| {N}, {N}, {N} and {N}px \|",
+     NODE_ROWS),
+    ("docs/Screens-de.md",
+     rf"KANÄLE, PASS, TEST und BUS auf SERVO MODUL \| {N}, {N}, {N} und {N}px "
+     rf"\|", NODE_ROWS),
+    ("docs/Screens.md", rf"the chips of a graph \| {N}px \|", ("CHIP_H",)),
+    ("docs/Screens-de.md", rf"die Chips einer Grafik \| {N}px \|",
+     ("CHIP_H",)),
+    ("docs/Screens.md", rf"LIVE and PROGRAM on MOTOR & ESC \| {N}px \|",
+     ("MO_STRIP_H + 6",)),
+    ("docs/Screens-de.md",
+     rf"LIVE und PROGRAMMIEREN auf MOTOR & ESC \| {N}px \|",
+     ("MO_STRIP_H + 6",)),
+    ("docs/Screens.md", rf"RENAME LOG on MOTOR & ESC \| {N}px \|",
+     ("MO_STRIP_H",)),
+    ("docs/Screens-de.md", rf"LOG UMBENENNEN auf MOTOR & ESC \| {N}px \|",
+     ("MO_STRIP_H",)),
+    ("docs/Screens.md", rf"profile's line on SERVO's output card \| {N}px \|",
+     ("DRV_TAG_H",)),
+    ("docs/Screens-de.md",
+     rf"Zeile des Profils auf dem Ausgangsfeld von SERVO \| {N}px \|",
+     ("DRV_TAG_H",)),
     # Limits a check enforces.
     ("CONTRIBUTING.md",
      rf"coverage drops below {N}% overall, or any single file below {N}%",
@@ -1563,6 +1662,10 @@ def doc_ceilings(text: str, header: str, german: bool):
 
     The modes a row names are in backticks; otherwise it says how many modes it
     speaks of and the suffix they share.
+
+    Returns:
+        One (modes named, count, suffix, ceiling, cell text) for each row; None
+        when the page has no table under `header`.
     """
     if header not in text:
         return None
@@ -1836,6 +1939,9 @@ def top_folders() -> list[str]:
 
     Folders whose name starts with a dot (.github) hold the repository's own
     settings and are left out.
+
+    Returns:
+        The folder names, sorted.
     """
     return sorted({p.split("/", 1)[0] for p in tracked(root=REPO) if "/" in p
                    and not p.startswith(".")})

@@ -1,5 +1,6 @@
-/*
- * The output intermediary: one set of rules for every output.
+/**
+ * @file
+ * @brief The output intermediary: one set of rules for every output.
  *
  * A role decides where rest is and which direction is safe; a driver table
  * refuses two drivers on one pin and two slots rendering one channel; arming,
@@ -15,7 +16,8 @@
 #include "outputs_pages.h"
 #include "out_pwm_map.h"
 #include "link_msg.h"
-#include "link_pages.h"
+#include "link_pages_control.h"
+#include "link_pages_outputs.h"
 
 static outputs_t o;
 

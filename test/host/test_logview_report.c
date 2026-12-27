@@ -1,5 +1,5 @@
 /**
- * @file test_logview_report.c
+ * @file
  * @brief Host tests for the reports on LOGS.
  *
  * A servo automatic test writes ATESTnnn.CSV (comma-separated values) and

@@ -1,5 +1,5 @@
 /**
- * @file print_ctl.c
+ * @file
  * @brief The label printer's controller (print_ctl.h), the `blec`
  *        task's.  The frame task's requests and view are print_req.c's.
  *
@@ -69,7 +69,7 @@ static bool in_work(uint8_t phase)
  *        bound again, which drops the gap and the backoff: the request's
  *        connect goes at once.  A connect under way is left to run.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void link_on(print_ctl_t *c, uint32_t now_ms)
 {
@@ -86,7 +86,7 @@ static void link_on(print_ctl_t *c, uint32_t now_ms)
 /**
  * @brief End the link and the connects.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void link_off(print_ctl_t *c, uint32_t now_ms)
 {
@@ -118,7 +118,7 @@ static void drop_block(print_ctl_t *c)
  * @brief End the request.
  * @param c      The controller.
  * @param err    print_err_t; PRINT_OK is DONE.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void finish(print_ctl_t *c, uint8_t err, uint32_t now_ms)
 {
@@ -382,7 +382,7 @@ void print_ctl_radio(print_ctl_t *c, imu_radio_t radio, uint32_t now_ms)
  *        switched on with no link up goes off.
  * @param c      The controller.
  * @param cut    The bench ARMED stopped it.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void scan_end(print_ctl_t *c, bool cut, uint32_t now_ms)
 {
@@ -406,7 +406,7 @@ static void scan_end(print_ctl_t *c, bool cut, uint32_t now_ms)
  *        one.  The central holds the scan until the disconnect settles
  *        (BLEU_SETTLE_MS at most); its BLEU_SCAN_MS run from then.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void scan_go(print_ctl_t *c, uint32_t now_ms)
 {
@@ -433,7 +433,7 @@ static void scan_go(print_ctl_t *c, uint32_t now_ms)
  * @brief A scan request: refused while a job or a scan runs, while ARMED
  *        and while an update runs; else it starts, or waits for Bluetooth.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false when refused.
  */
 static bool scan_ask(print_ctl_t *c, uint32_t now_ms)
@@ -459,7 +459,7 @@ static bool scan_ask(print_ctl_t *c, uint32_t now_ms)
  * @brief The scan's course each poll: its start once Bluetooth is ready,
  *        its give-up PRINT_FIND_MS after the ask, its end.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void scan_follow(print_ctl_t *c, uint32_t now_ms)
 {
@@ -496,7 +496,7 @@ void print_ctl_gate(print_ctl_t *c, bool armed, bool update,
 /**
  * @brief Start a QUERY job on the link that is up, after the MTU check.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void start_query(print_ctl_t *c, uint32_t now_ms)
 {
@@ -599,7 +599,7 @@ bool print_ctl_request(print_ctl_t *c, const print_req_t *r,
  *        a drop goes to the job before the write's end, so the job waits
  *        for the link instead of ending on a refused write.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void follow(print_ctl_t *c, uint32_t now_ms)
 {
@@ -650,7 +650,7 @@ void print_ctl_event(print_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms)
  * @param d      The bytes.
  * @param n      Their count.
  * @param kind   prn_write_t.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when the central took it.
  */
 static bool send(print_ctl_t *c, const uint8_t *d, uint16_t n,
@@ -736,7 +736,7 @@ static uint8_t roll_check(const prn_spec_t *s, const print_roll_t *r)
  *        head, the bitmap, one page when the file has pages and the stream
  *        is compressed, and the stream's room.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void begin_build(print_ctl_t *c, uint32_t now_ms)
 {
@@ -836,7 +836,7 @@ void *print_ctl_block_back(print_ctl_t *c)
  * @brief One step of the build: the layout, then one page filled and
  *        encoded (or filled into the stream), then the PRINT job.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void build_step(print_ctl_t *c, uint32_t now_ms)
 {
@@ -954,7 +954,7 @@ static void job_phase(print_ctl_t *c)
 /**
  * @brief A job that ended: the QUERY's roll, the PRINT's verdict.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void job_end(print_ctl_t *c, uint32_t now_ms)
 {

@@ -1,5 +1,5 @@
 /**
- * @file outputs_view.c
+ * @file
  * @brief The router's OUTPUTS: one screen with two views of one choice.
  *
  * With a servo node linked, the board switch (outputs_node.h) picks the
@@ -26,7 +26,7 @@
 
 #include <stdio.h>
 
-#include "link_pages.h"
+#include "link_pages_bind.h"
 #include "ui_text.h"
 
 #include "outputs_screen_int.h"

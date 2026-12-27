@@ -12,6 +12,8 @@
 #include <string.h>
 
 #include "link_crc.h"
+#include "link_msg.h"
+#include "link_pages_prog.h"
 #include "openyge_guard.h"
 #include "openyge_map.h"
 
@@ -249,7 +251,7 @@ static void start_session(yge_port_t *p)
  * @brief Whether the BY HAND wait has run out: more than YGE_PORT_HAND_MS
  *        since ENTER.
  * @param p the page
- * @return true then
+ * @return true when the BY HAND wait has run out
  */
 static bool hand_over(const yge_port_t *p)
 {
@@ -260,7 +262,7 @@ static bool hand_over(const yge_port_t *p)
  * @brief Whether the staged registers carry the frame's CRC.
  * @param p  the page
  * @param in the frame
- * @return true then
+ * @return true when the staged registers carry the frame's CRC
  */
 static bool staged_ok(const yge_port_t *p, const uint16_t *in)
 {
@@ -813,7 +815,7 @@ static void step_power_on(yge_port_t *p)
  * @brief Whether the supply this session switched on is gone: asked off, a PD
  *        mini that stopped answering, or read off.
  * @param p the page
- * @return true then
+ * @return true when the supply this session switched on is gone
  */
 static bool supply_gone(const yge_port_t *p)
 {

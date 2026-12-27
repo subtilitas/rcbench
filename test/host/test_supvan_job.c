@@ -1,5 +1,5 @@
 /**
- * @file test_supvan_job.c
+ * @file
  * @brief protocols/supvan's job against the simulated printer (sv_sim.h):
  *        the whole PRINT sequence in order with its parameters, the
  *        fragments' spacing and the pause; the stream the printer joins;

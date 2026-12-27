@@ -1,5 +1,5 @@
 /**
- * @file test_busfault_reconnect.c
+ * @file
  * @brief The bus-fault screen once the link answers again: RECONNECT after
  *        BUSFAULT_BACK_MS of answers, withdrawn by a drop, its hold and its
  *        hint, the counters that move, and a bench left as it was.

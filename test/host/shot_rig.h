@@ -1,5 +1,5 @@
 /**
- * @file shot_rig.h
+ * @file
  * @brief The screenshot's suites' rig: the application's side (ui_shot_io_t),
  *        a router on the menu, a hold in the gap and a tap on a popup's key.
  *

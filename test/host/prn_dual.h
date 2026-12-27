@@ -1,5 +1,5 @@
 /**
- * @file prn_dual.h
+ * @file
  * @brief One rig for two print jobs: protocols/supvan's sv_job and the
  *        engine's prn_job with the T50M Pro file, each against its own
  *        simulated printer (sv_sim.h), driven the same way.  Every write is

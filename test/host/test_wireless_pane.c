@@ -1,6 +1,7 @@
-/*
- * SETUP > WIRELESS > DIAL (wireless_pane.h): the entry's rows, its state
- * words, SCAN FOR DIAL and BOUND DIAL.
+/**
+ * @file
+ * @brief SETUP > WIRELESS > DIAL (wireless_pane.h): the entry's rows, its state
+ *         words, SCAN FOR DIAL and BOUND DIAL.
  *
  * The failures this is about: a scan asked while ARMED (the radio's scan
  * window would starve the link that carries the knob), a refusal the

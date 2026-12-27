@@ -399,7 +399,7 @@ wa_off_t wa_gate(bool armed, bool supply, bool run, bool update)
  * @brief Enter @p st at @p now_ms.
  * @param w      The session.
  * @param st     The state.
- * @param now_ms Now.
+ * @param now_ms Now, ms.
  */
 static void enter(wa_t *w, wa_state_t st, uint32_t now_ms)
 {

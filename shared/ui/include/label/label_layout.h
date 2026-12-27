@@ -1,5 +1,5 @@
 /**
- * @file label_layout.h
+ * @file
  * @brief The servo label: the QR (Quick Response) code of the servo id and,
  *        beside or under it, the id's prefix, its serial large and the DUT
  *        NAME, laid out for the loaded roll; DUT NAME alone where no

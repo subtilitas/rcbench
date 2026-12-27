@@ -1,5 +1,5 @@
 /**
- * @file test_imu_groups.c
+ * @file
  * @brief The Bluetooth IMU's command groups across link drops (imu_ctl.h on
  * imu_rig.h): a group is unlock, register writes and SAVE, and it reaches
  * the sensor whole on one connection or is sent again whole.

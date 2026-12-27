@@ -1,5 +1,5 @@
 /**
- * @file band_supply_src.h
+ * @file
  * @brief The facts of the band's supply chip (band_supply.h) from the
  *        panel's ends of the IOmcu's pages and from the servo node's frame.
  *

@@ -1,5 +1,5 @@
 /**
- * @file upd_remind.c
+ * @file
  * @brief The start-up reminder (SCREEN_UPD_REMIND) and its driver, with
  *        the start-up check's: upd_screen.h says what they are for.
  *

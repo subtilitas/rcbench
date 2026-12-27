@@ -1,5 +1,5 @@
 /**
- * @file nui_build.c
+ * @file
  * @brief Placing the bench's parts on a board's frame (nui.h): the band,
  *        the strip, a row of buttons, a list with its scroll bar, a row
  *        of keys, the state line; and the finger's gesture.

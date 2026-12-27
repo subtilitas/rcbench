@@ -1,5 +1,5 @@
 /**
- * @file can_selftest.c
+ * @file
  * @brief The CAN (Controller Area Network) echo self-test: probes, echoes,
  *        the verdict and the start-up wait; can_selftest.h says what it
  *        answers.

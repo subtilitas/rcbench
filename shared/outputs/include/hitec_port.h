@@ -1,5 +1,5 @@
 /**
- * @file hitec_port.h
+ * @file
  * @brief Raw transactions of the Hitec servo wire on a programming port, and
  *        their link page (0x34).
  *
@@ -128,7 +128,7 @@
 #include <stdint.h>
 
 #include "hitec_wire.h"
-#include "link_pages.h"
+#include "link_pages_hitec.h"
 #include "outputs.h"
 #include "supply_page.h"
 #include "wire_set.h"

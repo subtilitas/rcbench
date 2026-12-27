@@ -1,6 +1,7 @@
-/*
- * The balance node's ADC stream (shared/vibe/vibe_frame.c) and the index
- * with its polarity found (vibe_index_*, shared/vibe/vibe_edge.c).
+/**
+ * @file
+ * @brief The balance node's ADC stream (shared/vibe/vibe_frame.c) and the index
+ *         with its polarity found (vibe_index_*, shared/vibe/vibe_edge.c).
  *
  * The failures this is about: a channel taken for another, a round split
  * across two DMA frames lost or doubled, a lost conversion that shifts

@@ -1,13 +1,17 @@
-/*
- * The settings backup through the glass and the driver (sbk_ctl.h,
- * sbk_screen.h): SETUP > SD CARD's SAVE SETTINGS and LOAD SETTINGS, the
- * automatic copy at each save to the store, the alert of a copy that does
- * not reach the card, the restore offer and its conditions, the 2s hold at
- * 1999 and 2000ms, the lines a load refuses, a load refused while an ARM
- * is queued or waits, a file whose first lines lie past the 256B the list
- * takes them from, and an edit that keeps the size and first lines.  The
- * card is a folder in memory (sbk_card_rig.h); the panel's card task is
+/**
+ * @file
+ * @brief The settings backup through the glass and the driver (sbk_ctl.h,
+ *         sbk_screen.h): SETUP > SD CARD's SAVE SETTINGS and LOAD SETTINGS, the
+ *         automatic copy at each save to the store, the alert of a copy that
+ *         does not reach the card, the restore offer and its conditions, the 2s
+ *         hold at 1999 and 2000ms, the lines a load refuses, a load refused
+ *         while an ARM is queued or waits, a file whose first lines lie past
+ *         the 256B the list takes them from, and an edit that keeps the size
+ *         and first lines.
+ *
+ * The card is a folder in memory (sbk_card_rig.h); the panel's card task is
  * sb_run() on it, called between frames.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,5 +1,5 @@
 /**
- * @file render_srvn_test.c
+ * @file
  * @brief SERVO NODE's TEST views for tools/render_ui.py (render_srvn.h).
  *
  * The node is a rsn9 on board 4, protocol 4.47, S1 to S9 each with a
@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 #include "link_pages_power.h"
 #include "rio.h"
 #include "servo_node_drive.h"

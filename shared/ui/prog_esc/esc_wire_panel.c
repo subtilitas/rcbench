@@ -15,7 +15,9 @@
 #include <string.h>
 
 #include "esc_wire_int.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "motor_screen.h"
 #include "outputs.h"
 #include "outputs_pages.h"
@@ -297,7 +299,7 @@ static void recorded(const esc_card_done_t *d)
 /**
  * @brief Whether a list or a load has to stay out: a hold page or an editor is open,
  *        or the session is no longer on its rows.
- * @return true then.
+ * @return true when a list or a load has to stay out.
  */
 static bool under_page(void)
 {
@@ -483,10 +485,10 @@ static void delete_ask(void)
 void ewp_file_chosen(int value)
 {
     if (value == EWP_CHOICE_NEXT) {
-        const unsigned next = (unsigned)ewp_s.files_first + EWP_FILES_PAGE;
         const bool del = ewp_s.files_delete;
 
-        ewp_s.files_first = next < ewp_s.files_total ? (uint16_t)next : 0u;
+        /* ewp_files_show() offers it only with files past this page. */
+        ewp_s.files_first = (uint16_t)(ewp_s.files_first + EWP_FILES_PAGE);
         ewp_files_open(ewp_s.files_for_restore);
         ewp_s.files_delete = del;
     } else if (value == EWP_CHOICE_DELETE) {
@@ -861,7 +863,7 @@ static void esc_wire_ps_back(void)
 
 /**
  * @brief Whether the session holds a pin.
- * @return true then.
+ * @return true when the session holds a pin.
  */
 static bool esc_wire_ps_holds(void)
 {
@@ -889,7 +891,7 @@ static void esc_wire_ps_tick(float dt_s)
 /**
  * @brief Whether a press of this finger is the session's.
  * @param id The finger.
- * @return true then.
+ * @return true when a press of this finger is the session's.
  */
 static bool esc_wire_ps_has_press(uint8_t id)
 {

@@ -1,6 +1,7 @@
-/*
- * The rig of the settings suites: the memory stores, the observers, the
- * panel geometry of SETUP, the hub and gesture helpers.
+/**
+ * @file
+ * @brief The rig of the settings suites: the memory stores, the observers, the
+ *         panel geometry of SETUP, the hub and gesture helpers.
  *
  * Taps are in panel coordinates, because ui_router_event strips the band on
  * the way in; the geometry below adds UI_BAND_H to the screen's own rows.
@@ -19,7 +20,6 @@
 #include <stdlib.h>
 
 #include "iomcu_pins.h"
-#include "link_pages.h"
 #include "out_bind.h"
 #include "outputs.h"
 #include "sense_link.h"

@@ -3,28 +3,47 @@
 // writes it, `--check` fails when it differs from the C tables.
 // Strings are byte strings: one character a byte of the C literal.
 
+/** Most columns the reader keeps of a file. */
 export const LOG_MAX_COLUMNS = 64;
+/** Most series the reader builds of a file. */
 export const LOG_MAX_SERIES = 4;
+/** Room for a column name, in bytes with its terminator. */
 export const LOG_NAME_MAX = 28;
+/** Room for one sample cell, in bytes with its terminator. */
 export const LOG_SAMPLE_MAX = 16;
+/** Number of sample cells the reader keeps for each column. */
 export const LOG_SAMPLES = 3;
+/** Most bytes in one row. */
 export const LOG_ROW_MAX = 1024;
+/** The row cap of a read that names none, in rows. */
 export const LOG_DEFAULT_MAX_ROWS = 60000;
+/** Longest numeric body and unit suffix the parser reads in one cell. */
 export const LOG_DIGITS_MAX = 40;
+/** Longest unit suffix the parser reads in one cell, in characters. */
 export const LOG_UNIT_MAX = 12;
+/** Number of unit suffixes a column tallies, in first-seen order. */
 export const LOG_UNIT_SLOTS = 4;
+/** The first run number the panel writes. */
 export const LOG_RUN_FIRST = 1;
+/** The highest run number the panel writes. */
 export const LOG_RUN_LAST = 999;
+/** What stands between a run's number and its label: `MOTOR042_kv1200.CSV`. */
 export const LOG_LABEL_SEP = '_';
+/** The shortest step in time that is a gap, whatever the rate, in s. */
 export const LG_GAP_MIN_S = 0.5;
+/** A step in time is a gap past this many median row intervals. */
 export const LG_GAP_MEDIANS = 3.0;
 
+/** The delimiters the reader tries, in order. */
 export const DELIMITERS: readonly string[] = [';', ',', '\u0009', '|'];
 /** The run names' prefixes, in log_prefix_t order. */
 export const PREFIXES: readonly string[] = ['ATEST', 'LIMIT', 'SERVO', 'MOTOR', 'SUPPL', 'RUDDR', 'RSRV', 'NTEST', 'BENCH', 'ESC'];
 
+/** The id of a preset: the kind of a run file. */
 export type PresetId = 'NONE' | 'LIMIT' | 'RUDDR_SEARCH' | 'RUDDR_STEPS' | 'ATEST' | 'SERVO' | 'MOTOR' | 'SUPPL' | 'SERVO_PULSE' | 'RSRV';
+/** How a preset plots: against time or as an XY graph. */
 export type PlotKind = 'TIME' | 'XY';
+/** A preset: its id, plot kind, x column, series and the column that splits the series. */
 export interface Preset { readonly id: PresetId; readonly plot: PlotKind; readonly x: string; readonly series: readonly string[]; readonly split: string | null }
 /** The presets, in log_preset_id_t order. */
 export const PRESETS: readonly Preset[] = [
@@ -53,8 +72,11 @@ export const OLD_BENCH: readonly string[] = ['rpm', 'esc', 'motor', 'window'];
 /** The preset of a run name's prefix, in PREFIXES order. */
 export const BY_PREFIX: readonly PresetId[] = ['ATEST', 'LIMIT', 'SERVO', 'MOTOR', 'SUPPL', 'RUDDR_SEARCH', 'RSRV', 'NONE', 'SERVO', 'MOTOR'];
 
+/** The column names taken for a time column, in lower case. */
 export const TIME_NAMES: readonly string[] = ['time', 'timestamp', 'zeit', 'zeitstempel', 't', 'elapsed', 'clock', 'sekunden', 'seconds', 'millis', 'micros'];
+/** The column names of a counter, in lower case: a rising first column under one of them is no time axis. */
 export const COUNTER_NAMES: readonly string[] = ['step', 'steps', 'schritt', 'row', 'zeile', 'index', 'idx', 'n', 'nr', 'no', '#', 'sample', 'count'];
+/** The units accepted after a space in a column name, such as `altitude m`. */
 export const BARE_UNITS: readonly string[] = ['m', 'km', 'cm', 'mm', 's', 'ms', 'us', 'min', 'h', 'A', 'mA', 'V', 'mV', 'W', 'kW', 'Wh', 'mAh', 'Hz', 'kHz', 'rpm', 'g', 'kg', 'N', 'Pa', 'hPa', 'bar', '%', '\u00c2\u00b0C', '\u00c2\u00b0F', 'deg', 'rad', 'm/s', 'km/h', 'deg/s'];
 /** Seconds per time unit, in table order. */
 export const TIME_UNITS: readonly (readonly [string, number])[] = [
@@ -88,6 +110,7 @@ export const TIME_UNITS: readonly (readonly [string, number])[] = [
   ['stunden', 3600.0],
 ];
 
+/** How a field rule matches a column name: by prefix, exactly, by prefix in any case or against a list. */
 export type MatchKind = 'PREFIX' | 'EXACT' | 'PREFIX_CI' | 'ANY_OF';
 /** A column's group by its name; the first match wins. */
 export const FIELD_RULES: readonly (readonly [MatchKind, string, string, string])[] = [

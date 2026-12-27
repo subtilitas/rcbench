@@ -1,14 +1,21 @@
-/*
- * RX_FRAME and RX_FRAW (0x4E, 0x4F, link 4.59): the newest frame of a SUMD or
- * CRSF line decoded on the IOmcu.  Every read and write goes through
- * link_dev_dispatch() (rx_frame_dev.h).  Under test: every register for both
- * buses; one latch over the reads of both pages; the counters, their ends and
- * their reset; what OPEN, REFORMAT, STOP and CLOSE leave; LINK_RX_BUS_FRAMES
- * refused where it is not decoded; a line without the bit byte for byte as in
- * an image without the decoder; and RX_PASS beside the page.
+/**
+ * @file
+ * @brief RX_FRAME and RX_FRAW (0x4E, 0x4F, link 4.59): the newest frame of a
+ *         SUMD or CRSF line decoded on the IOmcu.
+ *
+ * Every read and write goes through link_dev_dispatch() (rx_frame_dev.h).
+ * Under test: every register for both buses; one latch over the reads of both
+ * pages; the counters, their ends and their reset; what OPEN, REFORMAT, STOP
+ * and CLOSE leave; LINK_RX_BUS_FRAMES refused where it is not decoded; a line
+ * without the bit byte for byte as in an image without the decoder; and
+ * RX_PASS beside the page.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_rx.h"
 #include "rx_frame_dev.h"
 
 #define FR(bus) ((uint16_t)((uint16_t)(bus) | LINK_RX_BUS_FRAMES))

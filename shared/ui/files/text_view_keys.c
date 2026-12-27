@@ -1,5 +1,5 @@
 /**
- * @file text_view_keys.c
+ * @file
  * @brief The text editor on the viewer: EDIT, the keyboard's keys into the
  *        text, the cursor, SAVE's preparation and answer, REVERT and the
  *        question over unsaved changes (text_view.h).  text_view.c holds
@@ -545,7 +545,7 @@ text_view_result_t tv_edit_button(int hit)
  * @param b    the line
  * @param len  its bytes
  * @param word the word, lower case
- * @return true then
+ * @return true when a line's first word, in any case, is @p word
  */
 static bool line_word_is(const char *b, size_t len, const char *word)
 {
@@ -568,7 +568,7 @@ static bool line_word_is(const char *b, size_t len, const char *word)
  * @brief Whether a line holds nothing but blanks.
  * @param b   the line
  * @param len its bytes
- * @return true then
+ * @return true when a line holds nothing but blanks
  */
 static bool line_blank(const char *b, size_t len)
 {

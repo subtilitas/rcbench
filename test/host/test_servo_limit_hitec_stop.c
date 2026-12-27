@@ -1,5 +1,5 @@
 /**
- * @file test_servo_limit_hitec_stop.c
+ * @file
  * @brief The panel's STOP at any moment of a limit run's sessions with a
  *        Hitec servo (hitec_limit_panel_rig.h).
  *

@@ -34,7 +34,7 @@
 #include <stdint.h>
 
 #include "la_cfg.h"
-#include "link_pages.h"
+#include "link_pages_la.h"
 
 #ifdef __cplusplus
 extern "C" {

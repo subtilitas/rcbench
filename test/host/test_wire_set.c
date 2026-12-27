@@ -1,7 +1,8 @@
-/*
- * The rules over the programmer families (shared/outputs/wire_set.c), on the
- * facts the real ports answer (<name>_port_facts() of kst_port.c,
- * hitec_port.c, esc_port.c and yge_port.c).
+/**
+ * @file
+ * @brief The rules over the programmer families (shared/outputs/wire_set.c), on
+ *         the facts the real ports answer (<name>_port_facts() of kst_port.c,
+ *         hitec_port.c, esc_port.c and yge_port.c).
  *
  * Under test: every rule against the expression that names each family by
  * hand, over every combination of the four ports' states, pins, writes and
@@ -26,6 +27,11 @@
 #include "esc_port.h"
 #include "hitec_port.h"
 #include "kst_port.h"
+#include "link_pages_esc.h"
+#include "link_pages_hitec.h"
+#include "link_pages_kst.h"
+#include "link_pages_prog.h"
+#include "link_pages_yge.h"
 #include "rx_port.h"
 #include "wire_set.h"
 #include "yge_port.h"

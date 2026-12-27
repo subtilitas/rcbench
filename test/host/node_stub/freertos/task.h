@@ -1,5 +1,10 @@
-/* The critical sections of freertos/task.h, and the calls of a file that makes
- * a task: its suite defines them.  SPDX-License-Identifier: MIT */
+/**
+ * @file
+ * @brief The critical sections of freertos/task.h, and the calls of a file that
+ *         makes a task: its suite defines them.
+ *
+ * SPDX-License-Identifier: MIT
+ */
 #pragma once
 #include "freertos/FreeRTOS.h"
 #define pdPASS 1

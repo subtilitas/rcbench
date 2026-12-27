@@ -1,5 +1,5 @@
 /**
- * @file test_picker_screen.c
+ * @file
  * @brief The pin picker: a board with a button on every pin an output may have.
  *
  * The screen owns no rules -- out_bind does -- so what is under test is the
@@ -40,6 +40,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "link_pages_artwork.h"
+#include "link_pages_pins.h"
 #include "picker_screen_rig.h"
 
 /* The button belonging to a pad is on the pad's own side, straight out from

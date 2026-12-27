@@ -1,5 +1,5 @@
 /**
- * @file panel_stop.h
+ * @file
  * @brief panel_stop.c: the reset of a latched STOP (stop_latch.h).
  *
  * SPDX-License-Identifier: MIT

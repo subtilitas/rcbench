@@ -1,5 +1,5 @@
 /**
- * @file test_esc_stick_panel_touch.c
+ * @file
  * @brief ESC STICK's touch rules: a control acts on a tap and on nothing less,
  * ABORT acts on the press, and a second finger presses nothing.
  *

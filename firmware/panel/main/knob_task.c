@@ -1,5 +1,5 @@
 /**
- * @file knob_task.c
+ * @file
  * @brief The knob's I2C bus, its sensor's registration and the task that
  *        polls it.
  *

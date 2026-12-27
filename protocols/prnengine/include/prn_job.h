@@ -268,7 +268,7 @@ typedef struct {
  * @param kind   QUERY or PRINT
  * @param z      the stream for a PRINT, copied (its bytes are not); NULL
  *               for a QUERY
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  * @return false for a spec that fails prn_spec_check(), a PRINT without a
  *         stream, an empty one, one of more frames than the file allows,
  *         or one without pages where the speed table needs them; the job
@@ -282,7 +282,7 @@ bool prn_job_start(prn_job_t *j, const prn_spec_t *s, prn_job_kind_t kind,
  * @param j      the job
  * @param data   the bytes of one notification
  * @param n      their count
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void prn_job_rx(prn_job_t *j, const uint8_t *data, size_t n,
                 uint32_t now_ms);
@@ -293,7 +293,7 @@ void prn_job_rx(prn_job_t *j, const uint8_t *data, size_t n,
  *        the host stack taking it.
  * @param j      the job
  * @param ok     false: refused
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void prn_job_written(prn_job_t *j, bool ok, uint32_t now_ms);
 
@@ -301,7 +301,7 @@ void prn_job_written(prn_job_t *j, bool ok, uint32_t now_ms);
  * @brief The link went down or came back.
  * @param j      the job
  * @param up     the link's state
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void prn_job_link(prn_job_t *j, bool up, uint32_t now_ms);
 
@@ -309,14 +309,14 @@ void prn_job_link(prn_job_t *j, bool up, uint32_t now_ms);
  * @brief Stop the job: PRN_ABORTED, with the abort template once when a
  *        write of the abort range went out and the job is inside it.
  * @param j      the job
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void prn_job_abort(prn_job_t *j, uint32_t now_ms);
 
 /**
  * @brief The next write, when one is due and none is out.
  * @param j      the job
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  * @param data   set to the bytes, valid until the next prn_job_* call
  * @param n      set to their count
  * @param kind   set to how it goes
@@ -328,7 +328,7 @@ bool prn_job_tx(prn_job_t *j, uint32_t now_ms, const uint8_t **data,
 /**
  * @brief Run the timeouts.  Call every poll.
  * @param j      the job
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  */
 void prn_job_tick(prn_job_t *j, uint32_t now_ms);
 

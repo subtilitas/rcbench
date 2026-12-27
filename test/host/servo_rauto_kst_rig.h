@@ -1,9 +1,10 @@
-/*
- * RUDDER AUTO through the SERVO screen on a KST servo (kst_panel_rig.h),
- * for test_servo_rauto_kst.c and test_servo_rauto_seq.c: the servo behind
- * the KST horn model, the AS5600 or the IMU on the surface, the INA3221's
- * windows, the bench's ARM and DISARM, the PD mini's ON and OFF, the
- * control task's PROG 5V, and the rbmod carrier's port.
+/**
+ * @file
+ * @brief RUDDER AUTO through the SERVO screen on a KST servo (kst_panel_rig.h),
+ *         for test_servo_rauto_kst.c and test_servo_rauto_seq.c: the servo
+ *         behind the KST horn model, the AS5600 or the IMU on the surface, the
+ *         INA3221's windows, the bench's ARM and DISARM, the PD mini's ON and
+ *         OFF, the control task's PROG 5V, and the rbmod carrier's port.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -29,6 +30,8 @@
 #include "settings_sensors.h"
 #include "ui_board.h"
 #include "wit_frame.h"
+#include "link_pages_prog.h"
+#include "link_pages_status.h"
 
 /** @brief The AS5600's center count. */
 #define CENTER_COUNT 2048

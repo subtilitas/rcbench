@@ -1,5 +1,5 @@
 /**
- * @file test_servo_log_figures.c
+ * @file
  * @brief What the SERVO screen hands a SERVO run's log for each row: the
  *        commanded pulse, as COMMANDED shows it, and the encoder's angle,
  *        as MEASURED shows it (servo_screen_log_pulse(),

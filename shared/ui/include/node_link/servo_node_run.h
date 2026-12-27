@@ -188,11 +188,11 @@ typedef struct {
 
 /**
  * @brief The 4d rule for one gap between two packets.
- * @param gap_ms        Arrival less the arrival before.
- * @param period_ms     The stream's period, 50 or 100.
+ * @param gap_ms        Arrival less the arrival before, ms.
+ * @param period_ms     The stream's period, ms, 50 or 100.
  * @param late_any      A late gap rode before.
- * @param since_late_ms This arrival less that late gap's.
- * @return The verdict.
+ * @param since_late_ms This arrival less that late gap's, ms.
+ * @return An snr_gap_t.
  */
 snr_gap_t snr_gap_judge(uint32_t gap_ms, uint32_t period_ms, bool late_any,
                         uint32_t since_late_ms);
@@ -213,7 +213,7 @@ uint8_t snr_stall_answer(const srv_view_t *v, uint8_t *rule, bool *seq_ok,
  * @brief The node's rule's windows for a stall time: @p ms in whole
  *        periods, rounded up, 1 to SNR_STALL_WINS_MAX.
  * @param ms        The time at the threshold that is a stall.
- * @param period_ms The stream's period; 0 reads as 50.
+ * @param period_ms The stream's period, ms; 0 reads as 50.
  * @return The windows.
  */
 uint8_t snr_stall_wins(uint32_t ms, uint32_t period_ms);
@@ -231,9 +231,9 @@ void snr_init(snr_t *r, const snr_io_t *io);
  * @param r        The run.
  * @param port     1 to 9.
  * @param stall_ma The stall threshold, mA: 1 to 32767.
- * @param stall_ms The time at it that is a stall.
+ * @param stall_ms The time at it that is a stall, ms.
  * @param in       The view and the sessions cut now.
- * @param now_ms   The clock.
+ * @param now_ms   The clock, ms.
  * @return false for a port or threshold out of range, a run under way,
  *         or no node with a current window: nothing asked.
  */
@@ -246,7 +246,7 @@ bool snr_start(snr_t *r, unsigned port, uint16_t stall_ma, uint32_t stall_ms,
  *        only while a run goes; the packets are passed by otherwise.
  * @param r      The run.
  * @param in     The view; NULL takes nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param out    Receives the windows, oldest first.
  * @param max    Its room; SRV_WIN_RING (8) takes every packet the view holds.
  * @return The windows written; 0 once an end came on the way.
@@ -259,7 +259,7 @@ size_t snr_windows(snr_t *r, const snr_in_t *in, uint32_t now_ms,
  *        the node's stall stop, a session cut, the node leaving ARMED.
  * @param r      The run.
  * @param in     What it watches; NULL reads as no node.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return The end it came to now; SNR_END_NONE while it goes on or none
  *         goes.
  */

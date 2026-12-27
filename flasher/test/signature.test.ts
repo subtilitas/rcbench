@@ -1,3 +1,5 @@
+// The signature of a release image: a valid one, a changed image, a changed signature and another image's signature.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';

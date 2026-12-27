@@ -1,10 +1,12 @@
-/*
- * The bench-style components of the touch nodes (shared/dial/nui*.c): the
- * frames' safe shapes, the smallest target against the panel's 7.2mm, the
- * list's whole rows and position bar, the strip's buttons with BACK first
- * at the bottom left, the display node's palette, and the finger's
- * gesture: a tap on the release on its target, no tap off it, a drag that
- * taps nothing and scrolls nothing, the hold-repeat of 500ms and 150ms.
+/**
+ * @file
+ * @brief The bench-style components of the touch nodes (shared/dial/nui*.c):
+ *         the frames' safe shapes, the smallest target against the panel's
+ *         7.2mm, the list's whole rows and position bar, the strip's buttons
+ *         with BACK first at the bottom left, the display node's palette, and
+ *         the finger's gesture: a tap on the release on its target, no tap off
+ *         it, a drag that taps nothing and scrolls nothing, the hold-repeat of
+ *         500ms and 150ms.
  *
  * The failures this is about: a target smaller on the glass than the
  * panel's; a row or a button whose corner lies outside the round glass; a

@@ -1,12 +1,16 @@
-/*
- * The ESC signal-wire session on what the operator meets at the bench: what a stop
- * leaves on offer, the keypads against SUPPLY's limits, a link that falls with no
- * change of stage, how long a word stands, each hold's own hint, a page at rest that
- * moves no revision.
+/**
+ * @file
+ * @brief The ESC signal-wire session on what the operator meets at the bench:
+ *         what a stop leaves on offer, the keypads against SUPPLY's limits, a
+ *         link that falls with no change of stage, how long a word stands,
+ *         each hold's own hint, a page at rest that moves no revision, a
+ *         button or a row that goes while a finger is on it, presses beside
+ *         what is offered, and what ends or does not end a hold.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "esc_wire_int.h"
+#include "link_pages_esc.h"
 
 #include "esc_wire_rig.h"
 
@@ -443,6 +447,287 @@ TEST_CASE(the_targets_padding_moves_no_revision)
     CHECK(esc_wire_pages.revision() != rev);
 }
 
+/** @brief A finger's event at the middle of @p r. */
+static void touch(touch_event_type_t type, gfx_rect_t r)
+{
+    const touch_event_t e = { .type = type,
+                              .point = { .id = 1, .x = (int16_t)(r.x + r.w / 2),
+                                         .y = (int16_t)(r.y + r.h / 2), .strength = 40 } };
+
+    esc_wire_pages.event(&e);
+}
+
+/** @brief The page's flags changed by the feed, no bench behind it from here on. */
+static void flags_become(uint16_t flags)
+{
+    g_hand = true;
+    g_f.rd.flags = flags;
+    esc_wire_panel_feed(&g_f);
+}
+
+TEST_CASE(write_with_nothing_changed_says_so)
+{
+    session_up(up_am_rig);
+    connected();
+    const int before = g_commands;
+
+    ew_tap(esc_wire_panel_action_rect(2));
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
+    CHECK_STR_EQ(esc_wire_panel_message(), "Nothing to write: change a value first.");
+    bench_run(500u);
+    CHECK_EQ(g_commands, before);
+    CHECK_EQ(g_card_requests, 0);
+}
+
+/* The console holds the pin: RELEASE's page, let go early, keeps it; held 2s it
+ * gives the pin back. */
+TEST_CASE(another_writers_pin_is_released_by_a_page_held_2s)
+{
+    session_up(up_am_rig);
+    open_target(2u);
+    bench_run(1200u);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_OTHER);
+    /* The other places of the row hold nothing. */
+    ew_tap(esc_wire_panel_action_rect(1));
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
+    ew_tap(esc_wire_panel_action_rect(0));
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_RELEASE);
+    ew_hold(1.0f);
+    CHECK_EQ(esc_port_state(&g_p), LINK_ESC_OPEN);
+    ew_hold(2.2f);
+    bench_run(1000u);
+    CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
+    CHECK(!esc_wire_panel_holds_port());
+}
+
+/* STOP pressed while a finger is on CLEAR STOP: its release clears nothing. */
+TEST_CASE(clear_stop_let_go_under_the_panels_stop_clears_nothing)
+{
+    session_up(up_am_rig);
+    connected();
+    page_req_stop(&g_l.req);
+    bench_run(200u);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_STOPPED);
+    const int before = g_commands;
+
+    touch(TOUCH_EVENT_DOWN, esc_wire_panel_action_rect(0));
+    CHECK(esc_wire_pages.has_press(1u));
+    CHECK(!esc_wire_pages.has_press(2u));
+    g_stopped = true;
+    bench_run(5u);
+    touch(TOUCH_EVENT_UP, esc_wire_panel_action_rect(0));
+    bench_run(500u);
+    CHECK_EQ(g_commands, before);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_STOPPED);
+}
+
+/* A button or a row the page takes back while a finger is on it does nothing on
+ * its release: no WRITE and no editor on a page turned read-only, no list of files
+ * on one turned erased. */
+TEST_CASE(what_goes_under_the_finger_does_nothing)
+{
+    for (int k = 0; k < 3; ++k) {
+        session_up(up_am_rig);
+        connected();
+        ew_tap(esc_wire_panel_tab_rect(1));
+        const gfx_rect_t r = k == 0 ? esc_wire_panel_action_rect(2)
+                             : k == 1 ? esc_wire_panel_value_rect(0)
+                                      : esc_wire_panel_action_rect(1);
+
+        ewp_s.draft[0x11] = 0u;
+        touch(TOUCH_EVENT_DOWN, r);
+        CHECK(esc_wire_pages.has_press(1u));
+        flags_become(k == 2 ? LINK_EW_F_HAVE_READ | LINK_EW_F_ERASED : LINK_EW_F_HAVE_READ);
+        CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_SESSION);
+        touch(TOUCH_EVENT_UP, r);
+        CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
+        CHECK(!esc_wire_panel_keypad()->open);
+        CHECK_EQ(ewp_s.t.ch_what, EF_CH_NONE);
+        CHECK(!ewp_card_busy());
+        /* A new press there finds nothing either. */
+        touch(TOUCH_EVENT_DOWN, r);
+        CHECK(!esc_wire_pages.has_press(1u));
+    }
+}
+
+/* A press beside what an open list or a hold page offers closes neither. */
+TEST_CASE(a_press_beside_a_list_or_a_page_changes_nothing)
+{
+    session_up(up_am_rig);
+    ew_tap(esc_wire_panel_value_rect(1));
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_POWER);
+    const gfx_rect_t last = esc_wire_panel_choice_rect(1);
+    const gfx_rect_t under = { last.x, (int16_t)(last.y + 2 * last.h), 20, 20 };
+
+    ew_tap(under);
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_POWER);
+    CHECK_EQ(ewp_s.t.power, (uint8_t)LINK_ESC_SWITCHED);
+    ew_tap(esc_wire_panel_cancel_rect());
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_NONE);
+    connected();
+    ew_tap(esc_wire_panel_back_rect());
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_LEAVE);
+    /* The lines of the page, over its buttons. */
+    const gfx_rect_t lines = { 200, (int16_t)(k_ew_area.y + 100), 20, 20 };
+
+    ew_tap(lines);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_LEAVE);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_SESSION);
+}
+
+TEST_CASE(back_on_connect_closes_and_a_closed_page_takes_no_press)
+{
+    session_up(up_am_rig);
+    ew_tap(esc_wire_panel_back_rect());
+    CHECK(!esc_wire_pages.is_open());
+    ew_hold(2.2f);
+    bench_run(500u);
+    CHECK_EQ(g_commands, 0);
+    CHECK(!esc_wire_panel_holds_port());
+}
+
+/* An erased AM32 on its own battery: LEAVE says to take that off, SWITCHED says
+ * what the bench does. */
+TEST_CASE(leave_on_an_erased_am32_by_hand_names_the_battery)
+{
+    session_up(up_am_rig);
+    connected();
+    flags_become(LINK_EW_F_HAVE_READ | LINK_EW_F_ERASED);
+    for (int hand = 0; hand < 2; ++hand) {
+        ewp_s.t.power = hand != 0 ? (uint8_t)LINK_ESC_BY_HAND : (uint8_t)LINK_ESC_SWITCHED;
+        ew_tap(esc_wire_panel_back_rect());
+        CHECK_EQ(esc_wire_panel_page(), EF_PAGE_LEAVE);
+        CHECK_STR_EQ(esc_wire_panel_page_line(1),
+                     hand != 0 ? TR(EW_LEAVE_ERASED_HAND) : TR(EW_LEAVE_ERASED_2));
+        ew_tap(esc_wire_panel_cancel_rect());
+    }
+}
+
+/* No record can be made: the read copy went under the hold.  Nothing is written,
+ * and the note says so. */
+TEST_CASE(a_write_without_its_record_is_not_sent)
+{
+    session_up(up_am_rig);
+    connected();
+    ewp_s.draft[0x11] = 0u;
+    ew_tap(esc_wire_panel_action_rect(2));
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_WRITE);
+    const int before = g_commands;
+
+    esc_prog_backup_settled(esc_wire_panel_model());
+    ewp_s.prog.f.image.gen = 0u;
+    ewp_hold_apply();
+    CHECK_STR_EQ(esc_wire_panel_message(), TR(EW_RECORD_FAILED));
+    CHECK_EQ(ewp_s.w_step, EWP_W_NONE);
+    bench_run(500u);
+    CHECK_EQ(g_commands, before);
+    CHECK_EQ(g_card_requests, 0);
+    CHECK_EQ(esc.am[0x11], 1u);
+}
+
+/* The bench is ARMED as CONNECT's hold ends, with no frame between: the reason
+ * stands there and no pin is asked for. */
+TEST_CASE(a_reason_at_the_end_of_connects_hold_sends_nothing)
+{
+    session_up(up_am_rig);
+    ewp_s.prog.f.armed = true;
+    ewp_hold_apply();
+    CHECK_STR_EQ(esc_wire_panel_message(), "The bench is ARMED: DISARM first.");
+    ewp_s.prog.f.armed = false;
+    bench_run(500u);
+    CHECK_EQ(g_commands, 0);
+    CHECK_EQ(g.ons, 0);
+}
+
+/* The only file of the second page deleted: the list goes on at the first. */
+TEST_CASE(the_last_file_of_a_page_deleted_shows_the_first_page)
+{
+    session_up(up_am_rig);
+    connected();
+    for (int i = 0; i < 12; ++i) {
+        snprintf(g_names[i], sizeof(g_names[i]), "ESCW%03d.TXT", i + 1);
+        snprintf(g_texts[i], sizeof(g_texts[i]), "x\n");
+    }
+    g_card_files = 12;
+    ew_tap(esc_wire_panel_action_rect(1));
+    ew_tap(esc_wire_panel_choice_rect(1));      /* DELETE A FILE */
+    CHECK_STR_EQ(esc_wire_panel_choice_label(11), TR(EW_FILES_NEXT));
+    ew_tap(esc_wire_panel_choice_rect(11));
+    CHECK(esc_wire_panel_choice_label(1) == NULL);
+    ew_tap(esc_wire_panel_choice_rect(0));
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_DELETE);
+    ew_hold(2.2f);
+    bench_run(20u);
+    CHECK_EQ(g_card_files, 11);
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_FILES);
+    CHECK_STR_EQ(esc_wire_panel_choice_label(0), TR(EW_FILE_SAVE));
+    CHECK(esc_wire_panel_choice_label(12) != NULL);
+    CHECK(esc_wire_panel_choice_label(13) == NULL);
+}
+
+/* SUPPLY moves under LEAVE's hold: its values are CONNECT's, and the hold goes
+ * through.  The finger sliding off after the 2s does nothing more. */
+TEST_CASE(a_supply_that_moves_under_leaves_hold_does_not_end_it)
+{
+    session_up(up_am_rig);
+    connected();
+    ew_tap(esc_wire_panel_back_rect());
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_LEAVE);
+    const gfx_rect_t hold = esc_wire_panel_hold_rect();
+    const gfx_rect_t beside = { hold.x, (int16_t)(hold.y - 80), 20, 20 };
+
+    touch(TOUCH_EVENT_DOWN, hold);
+    bench_run(1000u);
+    supply_screen_put(7.4f, 0.5f);
+    bench_run(990u);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_LEAVE);
+    CHECK(ewp_s.t.hold_down);
+    bench_run(20u);
+    CHECK_EQ(esc_wire_panel_page(), EF_PAGE_NONE);
+    touch(TOUCH_EVENT_MOVE, beside);
+    touch(TOUCH_EVENT_UP, beside);
+    bench_run(2000u);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
+    CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
+}
+
+/* The limit alone moves under CONNECT's hold: it ends as for the voltage. */
+TEST_CASE(a_limit_that_moves_under_connects_hold_ends_it)
+{
+    session_up(up_am_rig);
+    touch(TOUCH_EVENT_DOWN, esc_wire_panel_hold_rect());
+    bench_run(1000u);
+    supply_screen_put(7.4f, 0.5f);
+    bench_run(2000u);
+    touch(TOUCH_EVENT_UP, esc_wire_panel_hold_rect());
+    CHECK_EQ(g_commands, 0);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
+}
+
+/* A finger that moves on a key or a tab is still on it: one digit, one tab. */
+TEST_CASE(a_finger_that_moves_on_a_key_types_it_once)
+{
+    session_up(up_am_rig);
+    ew_tap(esc_wire_panel_value_rect(2));
+    const gfx_rect_t six = ui_keypad_key_rect(esc_wire_panel_keypad(), UI_KEY_6);
+
+    touch(TOUCH_EVENT_DOWN, six);
+    touch(TOUCH_EVENT_MOVE, six);
+    CHECK(esc_wire_pages.has_press(1u));
+    touch(TOUCH_EVENT_UP, six);
+    CHECK(!esc_wire_pages.has_press(1u));
+    ew_tap(ui_keypad_key_rect(esc_wire_panel_keypad(), UI_KEY_OK));
+    CHECK_EQ(ewp_s.t.mv, 6000u);
+    connected();
+    touch(TOUCH_EVENT_DOWN, esc_wire_panel_tab_rect(1));
+    touch(TOUCH_EVENT_MOVE, esc_wire_panel_tab_rect(1));
+    CHECK(esc_wire_pages.has_press(1u));
+    touch(TOUCH_EVENT_UP, esc_wire_panel_tab_rect(1));
+    CHECK_EQ(ewp_s.t.tabs.selected, 1);
+    CHECK_STR_EQ(esc_wire_panel_row_name(0), "POWER RAMP");
+}
+
 int main(void)
 {
     RUN(the_panels_stop_offers_pin_back_and_no_clear_stop);
@@ -467,5 +752,18 @@ int main(void)
     RUN(the_release_page_names_the_pin);
     RUN(stopped_has_a_german_title);
     RUN(the_targets_padding_moves_no_revision);
+    RUN(write_with_nothing_changed_says_so);
+    RUN(another_writers_pin_is_released_by_a_page_held_2s);
+    RUN(clear_stop_let_go_under_the_panels_stop_clears_nothing);
+    RUN(what_goes_under_the_finger_does_nothing);
+    RUN(a_press_beside_a_list_or_a_page_changes_nothing);
+    RUN(back_on_connect_closes_and_a_closed_page_takes_no_press);
+    RUN(leave_on_an_erased_am32_by_hand_names_the_battery);
+    RUN(a_write_without_its_record_is_not_sent);
+    RUN(a_reason_at_the_end_of_connects_hold_sends_nothing);
+    RUN(the_last_file_of_a_page_deleted_shows_the_first_page);
+    RUN(a_supply_that_moves_under_leaves_hold_does_not_end_it);
+    RUN(a_limit_that_moves_under_connects_hold_ends_it);
+    RUN(a_finger_that_moves_on_a_key_types_it_once);
     return test_summary("esc_wire_walk");
 }

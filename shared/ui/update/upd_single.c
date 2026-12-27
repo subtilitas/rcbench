@@ -1,5 +1,5 @@
 /**
- * @file upd_single.c
+ * @file
  * @brief SINGLE UPDATES. See upd_single.h.
  *
  * SPDX-License-Identifier: MIT

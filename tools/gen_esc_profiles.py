@@ -111,6 +111,12 @@ def no_twice(pairs: list[tuple[str, object]]) -> dict:
     json.loads() would keep the last and esc_profile_parse() refuses the file,
     so neither may pass it.  Nor one with more than MAX_MEMBERS, where the
     duplicate check would cost the panel time quadratic in the count.
+
+    Returns:
+        The object as a dict.
+
+    Raises:
+        Bad: The object has a key twice or more than MAX_MEMBERS members.
     """
     if len(pairs) > MAX_MEMBERS:
         raise Bad(f"an object with more than {MAX_MEMBERS} members")
@@ -142,6 +148,9 @@ def optional(d: dict, key: str, where: str, kind: type, default: object):
     """A field that may be absent or null, and is of @kind when present.
 
     `false` or `0` is not an empty value here, as it is not to the card reader.
+
+    Returns:
+        The value, or the default when the field is absent or null.
     """
     v = d.get(key)
     if v is None:
@@ -176,6 +185,9 @@ def after_select(v: dict, w: str, before: str) -> list[str]:
     Absent or null, none; else 1 to AFTER_MAX of min, mid, max, each a move:
     not where the stick already is -- @before, the store move or else the move
     that stores the value, for the first; the one before it for the rest.
+
+    Returns:
+        The moves, in order; empty when the field is absent or null.
     """
     a = v.get("after_select")
     if a is None:
@@ -199,6 +211,9 @@ def check_manual(d: dict, w: str, auto: str) -> list[dict]:
 
     Only an assisted profile has them, at most MANUAL_MAX, in the order a run
     meets them.
+
+    Returns:
+        The steps, in order; empty when the field is absent or null.
     """
     man = d.get("manual")
     if man is None:
@@ -584,6 +599,10 @@ def self_test() -> list[str]:
     generator: each mutation of a profile of record must be refused, and
     each control accepted.  Run by --check, so a rule dropped here fails CI
     as a rule dropped in C does.
+
+    Returns:
+        One message for each case the generator takes that it should refuse, or
+        refuses that it should take; empty when it holds.
     """
     base = (SRC / "align-rce-bl15x.json").read_text(encoding="utf-8")
 

@@ -1,7 +1,8 @@
-/*
- * The plane model (shared/plane/plane.c) and its runs: the results that end
- * with their goals, which way up is, the supply, length and name a run
- * takes, and the batch.
+/**
+ * @file
+ * @brief The plane model (shared/plane/plane.c) and its runs: the results that
+ *         end with their goals, which way up is, the supply, length and name a
+ *         run takes, and the batch.
  *
  * SPDX-License-Identifier: MIT
  */

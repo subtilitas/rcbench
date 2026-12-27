@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_expert.c
+ * @file
  * @brief KST EXPERT MODE: what the KST and Chaservo programmer hides with
  * the mode OFF, the SERVO > SETTINGS > DUT row that switches it, and the
  * pages that name a hidden value an unwritten edit or a restore changes.
@@ -30,6 +30,8 @@
 #include "kst_panel_rig.h"
 
 #include "kst_file.h"
+#include "link_pages_kst.h"
+#include "link_version.h"
 #include "servo_spots.h"
 #include "splash_screen.h"
 

@@ -1,5 +1,6 @@
-/*
- * The settle rule's window (servo_settle.h).
+/**
+ * @file
+ * @brief The settle rule's window (servo_settle.h).
  *
  * Under test: the span needs readings that reach back the whole window;
  * a creep that leaves the band keeps it open and one inside closes it;

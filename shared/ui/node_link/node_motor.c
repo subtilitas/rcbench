@@ -10,7 +10,11 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "link_pages.h"
+#include "link_pages_bench.h"
+#include "link_pages_control.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 #include "outputs.h"
 #include "port_ref.h"
 
@@ -48,7 +52,7 @@ static bool range_has_throttle(const uint16_t *cfg, uint16_t range)
  * @brief Whether the first slot on @p pin is a throttle.
  * @param sn  The snapshot.
  * @param pin The GPIO.
- * @return true when it is.
+ * @return true when the first slot on @p pin is a throttle.
  */
 static bool slot_throttle(const rio_snap_t *sn, uint8_t pin)
 {
@@ -510,7 +514,7 @@ void nmot_run_take(nmot_run_t *r, uint16_t mask, bool entry)
  *        that it follows.
  * @param r      The run.  @param in What the pass reads.
  * @param live   The node is ARMED.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when the run must end.
  */
 static bool away(nmot_run_t *r, const nmot_run_in_t *in, bool live,

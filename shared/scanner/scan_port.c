@@ -52,7 +52,7 @@ void scan_port_set_mode(scan_port_t *p, gm861_mode_t mode)
  * @param p    The port.
  * @param kind scan_ev_kind_t.
  * @param text The text, NUL ended, at most SCAN_LINE_MAX bytes.
- * @param now  The clock.
+ * @param now  The clock, ms.
  */
 static void push(scan_port_t *p, uint8_t kind, const char *text, uint32_t now)
 {
@@ -73,7 +73,7 @@ static void push(scan_port_t *p, uint8_t kind, const char *text, uint32_t now)
  * @brief One byte through the framer, and what ends with it on its way.
  * @param p   The port.
  * @param b   The byte.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void feed(scan_port_t *p, uint8_t b, uint32_t now)
 {
@@ -104,7 +104,7 @@ static void drop_open(scan_port_t *p)
  * @brief End the discard once SCAN_GAP_MS passed since the loss or the last
  *        byte dropped.
  * @param p   The port.
- * @param now The clock.
+ * @param now The clock, ms.
  */
 static void quiet_check(scan_port_t *p, uint32_t now)
 {

@@ -27,7 +27,8 @@
 #include <string.h>
 
 #include "kst_panel.h"
-#include "link_pages.h"
+#include "link_pages_prog.h"
+#include "link_pages_status.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"
 #include "prog_registry.h"
@@ -828,7 +829,7 @@ static const char *part_name(servo_seq_part_t p)
 /**
  * @brief Whether the IOmcu does not trust the heartbeat: its STATUS bit
  *        LINK_FAULT_HEARTBEAT, as the band's FAULT 10.  No CLEAR lifts it.
- * @return true then
+ * @return true when the IOmcu does not trust the heartbeat
  */
 static bool far_line_out(void)
 {
@@ -943,7 +944,7 @@ static void apply(const servo_seq_do_t *d, const char *refused)
 /**
  * @brief Whether the IOmcu reports its failsafe latched: its STATUS bit
  *        LINK_FAULT_LINK_SILENT, as the band's FAULT 01.
- * @return true then
+ * @return true when the IOmcu reports its failsafe latched
  */
 static bool far_latched(void)
 {
@@ -984,7 +985,7 @@ bool svs_seq_begin(void)
  *        3.0V (SV_LIM_RAIL_LOW), or under the 4.8V a session asks
  *        (SV_LIM_PROG_RAIL).
  * @param why a gate text, or NULL
- * @return true then
+ * @return true when @p why is a gate text of the servo rail read low
  */
 static bool rail_low_text(const char *why)
 {

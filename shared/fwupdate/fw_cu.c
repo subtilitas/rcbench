@@ -1,5 +1,5 @@
 /**
- * @file fw_cu.c
+ * @file
  * @brief The panel's update of its IOmcu, as a sequence.  See fw_cu.h.
  *
  * SPDX-License-Identifier: MIT
@@ -233,7 +233,7 @@ static void checked(fw_cu_t *c)
         break;
     case LINK_UPH_TRIAL:
         /* A new image runs on trial, and answered: that is the condition
-         * for keeping it (link_pages.h), whichever panel sent it. */
+         * for keeping it (link_pages_update.h), whichever panel sent it. */
         fwcu_say(c, FW_CU_SAY_TRIAL);
         link_uph_confirm(&c->uph, fwcu_now(c));
         enter(c, FW_CU_CONFIRMING);

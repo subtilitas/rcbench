@@ -1,8 +1,9 @@
-/*
- * The fault log under its 1MiB cap, fault_log_note(), over a card held in
- * memory: a line that ends the file at the cap exactly, one that would pass
- * it, RCBENCH.OLD replaced, the folder made, and every failure that writes
- * nothing past the cap.
+/**
+ * @file
+ * @brief The fault log under its 1MiB cap, fault_log_note(), over a card held
+ *         in memory: a line that ends the file at the cap exactly, one that
+ *         would pass it, RCBENCH.OLD replaced, the folder made, and every
+ *         failure that writes nothing past the cap.
  *
  * SPDX-License-Identifier: MIT
  */

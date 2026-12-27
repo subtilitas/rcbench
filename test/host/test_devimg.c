@@ -1,15 +1,17 @@
-/*
- * The device images the panel fetches when an update asks for one
- * (shared/devupd/devimg.c): the release's file names and the card's paths,
- * each image's slot as the size limit at one byte under, at and over it,
- * every check an image passes before a sender gets it (the SHA-256 of
- * SHA256SUMS, the application checks, a node role sent to the other node,
- * another version), where each hold takes its image from (GitHub, the card
- * after a failed download, GitHub again after a failed card read, the card
- * without a home network, memory once it arrived), the failure codes, and
- * the update owed to the hold: started once its gate opens, kept while the
- * radio goes off up to DEVIMG_OWED_MS and not a millisecond more, across
- * the 32-bit millisecond wrap, and dropped for any other gate.
+/**
+ * @file
+ * @brief The device images the panel fetches when an update asks for one
+ *         (shared/devupd/devimg.c): the release's file names and the card's
+ *         paths, each image's slot as the size limit at one byte under, at and
+ *         over it, every check an image passes before a sender gets it (the
+ *         SHA-256 of SHA256SUMS, the application checks, a node role sent to
+ *         the other node, another version), where each hold takes its image
+ *         from (GitHub, the card after a failed download, GitHub again after a
+ *         failed card read, the card without a home network, memory once it
+ *         arrived), the failure codes, and the update owed to the hold: started
+ *         once its gate opens, kept while the radio goes off up to
+ *         DEVIMG_OWED_MS and not a millisecond more, across the 32-bit
+ *         millisecond wrap, and dropped for any other gate.
  *
  * SPDX-License-Identifier: MIT
  */

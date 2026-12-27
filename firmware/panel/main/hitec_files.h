@@ -1,5 +1,5 @@
 /**
- * @file hitec_files.h
+ * @file
  * @brief hitec_files.c: the Hitec programmer's servo files.
  *
  * SPDX-License-Identifier: MIT

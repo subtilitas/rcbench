@@ -1,5 +1,5 @@
 /**
- * @file test_mcp4728.c
+ * @file
  * @brief The MCP4728 codec (protocols/mcp4728/mcp4728.c).
  *
  * Under test, against data sheet DS22187E: the Multi-Write bytes of

@@ -1,5 +1,6 @@
-/*
- * The limit search, run against a modelled servo on a modelled surface.
+/**
+ * @file
+ * @brief The limit search, run against a modelled servo on a modelled surface.
  *
  * Under test: the search finds an endpoint on the free side of the stop, it
  * says so rather than guessing when there is nothing to find, and each of the

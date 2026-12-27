@@ -1,14 +1,29 @@
-/*
- * The Hitec programmer's overlay writing (shared/ui/prog_servo/hitec_panel_edit.c,
- * hitec_panel_page.c): a value edited by its list and its keypad, marked
- * `*`; CHECK THIS CHANGE held and cancelled; WRITE n VALUES by its 2s
- * hold; REPAIR CHECKSUM from MORE; RESTORE's
- * list after an interrupted write; the keypad's refusal with its reason;
- * every new page's lines inside the page in both languages; with STOP
- * latched no line offers CLEAR; the card
- * half, the record notes, RESTORE's page, the refusals the pages say, the
- * keypads on a raw value, a pressed row, and every write message's lines.  The rig
- * is hitec_panel_rig.h.
+/**
+ * @file
+ * @brief The Hitec programmer's overlay writing
+ *         (shared/ui/prog_servo/hitec_panel_edit.c, hitec_panel_page.c): a
+ *         value edited by its list and its keypad, marked `*`; CHECK THIS
+ *         CHANGE held and cancelled; WRITE n VALUES by its 2s hold; REPAIR
+ *         CHECKSUM from MORE; RESTORE's list after an interrupted write; the
+ *         keypad's refusal with its reason; every new page's lines inside the
+ *         page in both languages; with STOP latched no line offers CLEAR; the
+ *         card half, the record notes, RESTORE's page, the refusals the pages
+ *         say, the keypads on a raw value, a pressed row, and every write
+ *         message's lines.
+ *
+ * The rig is hitec_panel_rig.h.
+ *
+ *
+ * Runs the overlay's lists, keypad refusals, the D series FAILSAFE list and
+ * its keypad, CHECK THIS CHANGE, the write's 2s hold (a tap, a release before
+ * 2s, a hold of 2s, a refusal at the press), LEAVE PROGRAMMING with unwritten
+ * edits and without, BACK that keeps the edits and the hold that drops them,
+ * in English and German, REPAIR CHECKSUM under MORE, RESTORE after an
+ * interrupted write, with STOP latched a foot line that offers no CLEAR, the
+ * card half and the state line of each phase, the record notes, RESTORE's
+ * page, the refusals the pages say, the keypads on a raw value, a pressed row,
+ * every write message's lines, and a message line a note already says shown
+ * once with the message's other lines kept.
  *
  * SPDX-License-Identifier: MIT
  */

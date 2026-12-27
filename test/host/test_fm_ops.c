@@ -1,5 +1,5 @@
 /**
- * @file test_fm_ops.c
+ * @file
  * @brief The file manager's jobs over a card in memory (fm_fake.h), and the
  *        rules they ask first (fm_rules.h): copies of 0B, 1B, 16,383B,
  *        16,384B, 16,385B and 1MiB; a copy stopped after each chunk, by

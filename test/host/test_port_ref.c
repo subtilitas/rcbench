@@ -1,5 +1,5 @@
 /**
- * @file test_port_ref.c
+ * @file
  * @brief Port references (port_ref.h): the node ports S1 to S9 at their
  *        limits, SET_SERVO_TARGET's values 0 to 13 both ways, each node
  *        port's GPIO on boards 3 and 4, the compact and full names in

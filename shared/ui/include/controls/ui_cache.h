@@ -66,7 +66,7 @@ bool ui_cache_key(ui_cache_t *k, uint32_t key);
  * @param k            The cache.
  * @param buffer_index The framebuffer.  One outside 0 to
  *                     UI_CACHE_BUFFERS - 1, a canvas of its own, holds none.
- * @return true when it does.
+ * @return true when @p buffer_index holds the picture.
  */
 bool ui_cache_holds(const ui_cache_t *k, int buffer_index);
 

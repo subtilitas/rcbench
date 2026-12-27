@@ -1,6 +1,8 @@
-/*
- * The BWT901CL's notifications on 1E4D as the owner's phone recorded them
- * (nRF Connect, 2026-11-05, sensor 00:0C:BF:08:19:29 advertising as HC-06).
+/**
+ * @file
+ * @brief The BWT901CL's notifications on 1E4D as the owner's phone recorded
+ *         them (nRF Connect, 2026-11-05, sensor 00:0C:BF:08:19:29 advertising
+ *         as HC-06).
  *
  * k_cap_20 is one 20-byte notification: the tail of a frame (02 47), a
  * whole 0x53 angle frame (55 53 33 FF 19 FD F0 ED 38 48 4D: roll -1.126°,

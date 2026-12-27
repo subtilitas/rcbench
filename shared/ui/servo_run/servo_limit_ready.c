@@ -96,7 +96,7 @@ _Static_assert(LK_COUNT < (int)SERVO_RUN_WHY_MAX,
 
 /**
  * @brief Whether the angle source gives the angle a run reads (lim_step()).
- * @return true then
+ * @return true when the angle source gives the angle a run reads (lim_step())
  */
 static bool lim_angle_read(void)
 {
@@ -370,7 +370,9 @@ static const ui_text_id_t k_label[LRR_COUNT] = {
 };
 
 /** @brief Whether the run under way or one started now reads the servo on
- *         a PROG PORT.  @return true then */
+ *         a PROG PORT.
+ *  @return true when the run under way or one started now reads the servo on a
+ *          PROG PORT */
 static bool reads_now(void)
 {
     return servo_limrun_running(&s.lim) ? s.lim.cfg.read : lim_reads();

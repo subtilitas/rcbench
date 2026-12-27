@@ -1,5 +1,6 @@
-/*
- * The capture's ring reader (protocols/passthru/pass_ring.c).
+/**
+ * @file
+ * @brief The capture's ring reader (protocols/passthru/pass_ring.c).
  *
  * The test writes the ring as the two DMA channels do, a state and then
  * its stamp at the head, and drains it as the main loop does.

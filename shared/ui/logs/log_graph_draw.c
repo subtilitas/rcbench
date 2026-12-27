@@ -1,5 +1,5 @@
 /**
- * @file log_graph_draw.c
+ * @file
  * @brief LOGS' graph drawn: the series' chips with the value at the
  *        cursor, the markers' legend, RUDDR's tabs, the plot with its
  *        levels, lines, traces and cursor, the focused series' scale and

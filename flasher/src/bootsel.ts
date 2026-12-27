@@ -10,6 +10,7 @@
 
 import { PICO_STDIO_PID, RP2350_BOOT_PID, RPI_VENDOR_ID } from './picoboot.ts';
 
+/** The baud rate of the touch that makes a pico-sdk USB serial port reboot into BOOTSEL: 1200. */
 export const MAGIC_BAUD = 1200;
 
 /** Filter for the serial port chooser: any Raspberry Pi USB ID. */

@@ -44,7 +44,7 @@ static void put32(uint8_t *p, uint32_t v)
 /**
  * @brief Read a 16-bit value, least significant byte first.
  * @param p where
- * @return the value
+ * @return 0 to 65535
  */
 static uint16_t get16(const uint8_t *p)
 {
@@ -54,7 +54,7 @@ static uint16_t get16(const uint8_t *p)
 /**
  * @brief Read a 32-bit value, least significant byte first.
  * @param p where
- * @return the value
+ * @return 0 to 4294967295
  */
 static uint32_t get32(const uint8_t *p)
 {

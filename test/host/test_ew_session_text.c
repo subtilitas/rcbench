@@ -1,7 +1,8 @@
-/*
- * The session's branch for the text interface
- * (protocols/escwire/ew_session_text.c), against the simulated ESC of
- * ew_sim_text.h.
+/**
+ * @file
+ * @brief The session's branch for the text interface
+ *         (protocols/escwire/ew_session_text.c), against the simulated ESC of
+ *         ew_sim_text.h.
  *
  * Under test: the entry through a silent first contact, its hold, a reply of
  * another firmware; revisions read-only; a read with faults on each try, a

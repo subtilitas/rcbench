@@ -1,5 +1,5 @@
 /**
- * @file test_nav_contact.c
+ * @file
  * @brief Who owns a contact: one owner from its DOWN to its UP, the screen or the
  * router.  A contact that comes down on the band, leaves by it, or outlives
  * a touch loss.

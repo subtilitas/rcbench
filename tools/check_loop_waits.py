@@ -418,6 +418,10 @@ class Source:
 
         The condition of a `do` loop is its tail's; a loop without braces
         has its single statement as its body.
+
+        Returns:
+            One (keyword index, condition text, body start, end) for each
+            loop, in the order of the text.
         """
         out = []
         code = self.code

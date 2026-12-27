@@ -164,7 +164,7 @@ bool pnode_meter_info(pnode_meter_t *m, const rcnode_info_t *i);
  * @param m      The meter.
  * @param b      Its bytes.
  * @param n      Their count.
- * @param now_ms Its arrival.
+ * @param now_ms Its arrival, ms.
  * @return The packet's type, 0 for one refused or without a calibration.
  */
 uint8_t pnode_meter_packet(pnode_meter_t *m, const uint8_t *b, size_t n,
@@ -175,7 +175,7 @@ uint8_t pnode_meter_packet(pnode_meter_t *m, const uint8_t *b, size_t n,
  *        totals, the dropout rule and the next RUN tag); while @p live,
  *        @p src_node and @p bench_run, the dropout rule.
  * @param m         The meter.
- * @param now_ms    The clock.
+ * @param now_ms    The clock, ms.
  * @param live      ARMED, or a switch to ARMED waits.
  * @param src_node  INA228 SOURCE is NODE.
  * @param bench_run The run reads BENCH's readings: MOTOR & ESC or ESC
@@ -194,7 +194,7 @@ bool pnode_meter_step(pnode_meter_t *m, uint32_t now_ms, bool live,
  * @param src_node INA228 SOURCE is NODE.
  * @param node_on  POWER NODE is ON.
  * @param r        The meter's copy; NULL has no reading.
- * @param now_ms   The clock.
+ * @param now_ms   The clock, ms.
  * @return true when the arm is refused.
  */
 bool pnode_arm_refused(bool src_node, bool node_on, const pnode_reading_t *r,
@@ -216,7 +216,7 @@ void pnode_meter_reading(const pnode_meter_t *m, pnode_reading_t *out);
  *        source, move to esc_voltage and esc_current first.
  * @param was    The copy of the last take; NULL is none.
  * @param now    The copy now.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param b      The state; NULL does nothing.
  * @return Whether a reading younger than PNODE_STALE_MS was there.
  */

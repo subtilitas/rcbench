@@ -14,6 +14,8 @@
 
 #include "board_fix.h"
 #include "link_msg.h"
+#include "link_pages_prog.h"
+#include "link_pages_status.h"
 #include "sense_sched.h"
 
 /** @brief The critical alert flags of a Mask/Enable value, CH1 first. */

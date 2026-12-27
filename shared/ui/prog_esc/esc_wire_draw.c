@@ -7,7 +7,7 @@
 #include <stdio.h>
 
 #include "esc_wire_int.h"
-#include "link_pages.h"
+#include "link_pages_esc.h"
 #include "ui_theme.h"
 
 /** @brief The WRITE list's NEXT and PREV. */

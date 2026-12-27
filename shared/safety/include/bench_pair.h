@@ -343,7 +343,7 @@ pair_why_t bench_pair_ready(const pair_need_t *need, const pair_local_t *local,
  * @param need   The run.
  * @param local  The local bench.
  * @param node   The node.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param act    Receives the actions; cleared first.
  * @return PAIR_OK when taken; PAIR_WAITING with nothing written while the
  *         card for it waits; else why not, counted in refusals.
@@ -358,7 +358,7 @@ pair_why_t bench_pair_arm(bench_pair_t *p, const pair_need_t *need,
  * @param p      The pair.
  * @param local  The local bench.
  * @param node   The node.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param act    Receives the actions; cleared first.
  * @return PAIR_OK when SRV_ACCEPT goes, or when the link stands accepted
  *         and unlatched (nothing written); PAIR_WAITING while its card
@@ -376,7 +376,7 @@ pair_why_t bench_pair_accept(bench_pair_t *p, const pair_local_t *local,
  * @param p      The pair.
  * @param local  The local bench.
  * @param node   The node.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param act    Receives the actions; cleared first.
  */
 void bench_pair_disarm(bench_pair_t *p, const pair_local_t *local,
@@ -400,7 +400,7 @@ bool bench_pair_local_safe(const bench_pair_t *p, const pair_local_t *local);
  *        lost with an output live, its stream stale while ARMED): IDLE,
  *        the band's NODE LOST until the stop is reset.
  * @param p      The pair; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void bench_pair_lost(bench_pair_t *p, uint32_t now_ms);
 
@@ -409,7 +409,7 @@ void bench_pair_lost(bench_pair_t *p, uint32_t now_ms);
  * @param p      The pair.
  * @param local  The local bench.
  * @param node   The node.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param act    Receives the actions; cleared first.
  */
 void bench_pair_step(bench_pair_t *p, const pair_local_t *local,
@@ -438,10 +438,12 @@ pair_chip_t bench_pair_chip(const bench_pair_t *p, const pair_local_t *local,
  */
 void bench_pair_merge(pair_act_t *into, const pair_act_t *next);
 
-/** @brief The state.  @param p The pair; NULL is IDLE.  @return It. */
+/** @brief The state.  @param p The pair; NULL is IDLE.
+ *  @return A pair_state_t, PAIR_IDLE for NULL. */
 pair_state_t bench_pair_state(const bench_pair_t *p);
 
-/** @brief Errors counted.  @param p The pair; NULL reads 0.  @return It. */
+/** @brief Errors counted.  @param p The pair; NULL reads 0.
+ *  @return The errors since the start, 0 for NULL. */
 uint32_t bench_pair_errors(const bench_pair_t *p);
 
 /**

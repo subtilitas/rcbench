@@ -1,9 +1,13 @@
-/*
- * Stick programming: the timing a profile's stated lengths give a run
- * (esc_stick_profile_timing()).  The values derived from the Flycolor
- * FlyDragon's measured beeps, 127.9ms short and 383.7ms long; a tap run on
- * them with the default settings; a profile that states nothing, which
- * keeps the settings; and a stated timing the run's rules refuse.
+/**
+ * @file
+ * @brief Stick programming: the timing a profile's stated lengths give a run
+ *         (esc_stick_profile_timing()).
+ *
+ * The values derived from the Flycolor FlyDragon's measured beeps, 127.9ms
+ * short and 383.7ms long; a tap run on them with the default settings; a
+ * profile that states nothing, which keeps the settings; and a stated timing
+ * the run's rules refuse.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

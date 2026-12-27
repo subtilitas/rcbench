@@ -1,5 +1,5 @@
 /**
- * @file picker_tag.c
+ * @file
  * @brief OUTPUTS' board view: the tag under a grey key's number that names
  *        what holds the pin.  See picker_screen_pin_tag() in picker_screen.h.
  *
@@ -16,6 +16,7 @@
 
 #include <stdio.h>
 
+#include "link_pages_prog.h"
 #include "outputs_screen.h"
 #include "picker_port.h"
 #include "port_view.h"

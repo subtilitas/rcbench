@@ -1,5 +1,5 @@
 /**
- * @file panel_servo_orig.c
+ * @file
  * @brief See panel_servo_orig.h.
  *
  * SPDX-License-Identifier: MIT

@@ -1,15 +1,20 @@
-/*
- * A session through the panel's half of the ESC_WIRE pages: entry, the read copy
- * as it arrives and is checked, a write of a draft with its blocks, its stale
- * case, RESTORE with the backup's identity, BY HAND.  The two bounds of the
- * fetch that hold without the restart in absorb(): the block count of the
- * fetch's own LEN, and no block past MUSIC into the module.
+/**
+ * @file
+ * @brief A session through the panel's half of the ESC_WIRE pages: entry, the
+ *         read copy as it arrives and is checked, a write of a draft with its
+ *         blocks, its stale case, RESTORE with the backup's identity, BY HAND.
+ *
+ * The two bounds of the fetch that hold without the restart in absorb(): the
+ * block count of the fetch's own LEN, and no block past MUSIC into the module.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
 #include <stddef.h>
 
 #include "esc_link_rig.h"
+#include "link_page_ids.h"
+#include "link_pages_esc.h"
 
 /* The AM32 sim's page. */
 static uint8_t g_page[ESC_LINK_PAGE_MAX];

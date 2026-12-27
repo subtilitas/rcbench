@@ -54,8 +54,8 @@ const plane_sum_t *ps_sum(void)
     return &ps.sum;
 }
 
-/** @brief Whether a row is a pair's.  @param w The row.  @return true
- *         then. */
+/** @brief Whether a row is a pair's.  @param w The row.
+ *  @return true when a row is a pair's. */
 static bool is_pair(const plane_sum_row_t *w)
 {
     return w->side[1].key != PLANE_K_NONE;

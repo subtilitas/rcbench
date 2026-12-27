@@ -1,5 +1,5 @@
 /**
- * @file test_print_ctl_scan.c
+ * @file
  * @brief The label printer's scan (print_ctl.h, PRINT_REQ_SCAN) on the
  *        scripted stack of print_rig.h: the list holds only public
  *        addresses A4:93:40:xx:xx:xx, with their names and RSSI, never a

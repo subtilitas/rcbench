@@ -1,5 +1,5 @@
 /**
- * @file motor_rig.h
+ * @file
  * @brief The bench screen's cases as test_motor.c and test_motor_*.c share them.
  *
  * Only static inline helpers and the buffers and counters they use.

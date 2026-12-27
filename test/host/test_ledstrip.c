@@ -1,6 +1,7 @@
-/*
- * The LED strip's colour ramp, brightness and modes
- * (shared/ledstrip/ledstrip.c, ledstrip_ramp.c).
+/**
+ * @file
+ * @brief The LED strip's colour ramp, brightness and modes
+ *         (shared/ledstrip/ledstrip.c, ledstrip_ramp.c).
  *
  * Under test: the ramp's ends exact and every entry against
  * teal + (orange - teal) x share^0.8 within 1 count; the brightness from

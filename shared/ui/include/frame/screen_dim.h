@@ -173,7 +173,7 @@ bool screen_dim_is_dim(const screen_dim_t *d);
  *        the backlight wakes and the minutes start again, as a touch does.
  *        Whether the input acts is the caller's (dial_dim_filter()).
  * @param d      the state
- * @param now_ms the clock
+ * @param now_ms the clock, ms
  * @return true when the backlight was dim
  */
 bool screen_dim_wake(screen_dim_t *d, uint32_t now_ms);

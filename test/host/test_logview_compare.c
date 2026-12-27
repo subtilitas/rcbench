@@ -1,5 +1,5 @@
 /**
- * @file test_logview_compare.c
+ * @file
  * @brief LOGS' comparison of up to 4 files (log_compare.h): MORE > COMPARE
  *        and its panel of 4 rows; 1, 2, 3 and 4 files; a file switched off
  *        and on by its chip; QUANTITY; one scale over every file; the

@@ -1,9 +1,13 @@
-/*
- * The settings as a text file (shared/settings/settings_file.c): every
- * setting and string out and back, the header and its versions, the lines
- * a load refuses with their codes and line numbers, and what a load puts in
- * force.  And the strings of the labelled servos: ID PREFIX and the label
- * printer's bind, with their keys, defaults and limits.
+/**
+ * @file
+ * @brief The settings as a text file (shared/settings/settings_file.c): every
+ *         setting and string out and back, the header and its versions, the
+ *         lines a load refuses with their codes and line numbers, and what a
+ *         load puts in force.
+ *
+ * And the strings of the labelled servos: ID PREFIX and the label printer's
+ * bind, with their keys, defaults and limits.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

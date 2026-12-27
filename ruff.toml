@@ -6,6 +6,8 @@ line-length = 79
 target-version = "py310"
 
 [lint]
+preview = true
+explicit-preview-rules = true
 # Rule sets that catch bugs, not style.  UP, SIM and RUF report formatting
 # preferences (% formatting against f-strings, concatenation against
 # unpacking) and are off.
@@ -16,6 +18,13 @@ select = [
     "B",    # bugbear: the shapes that are usually a bug
     "D",    # pydocstyle: a Google-style docstring on every module, public
             # function, class and method (CONTRIBUTING.md, "Comments")
+    # pydoclint: a docstring of more than one line has a Returns section
+    # for what the function returns, a Yields section for what it yields
+    # and a Raises section for what it raises.  The rules are preview
+    # rules of ruff 0.16.5; `explicit-preview-rules` turns on these
+    # three and nothing else of the preview.  DOC502 is off: a Raises
+    # section also names what a call raises, such as SystemExit from die().
+    "DOC201", "DOC402", "DOC501",
 ]
 ignore = [
     # sys.exit(message) is how these tools report a fatal condition.
@@ -25,11 +34,21 @@ ignore = [
     "S603", "S607",
 ]
 
+[lint.pydoclint]
+# A one-line docstring says what the name leaves open; a section would
+# repeat it.
+ignore-one-line-docstrings = true
+
 [lint.pydocstyle]
 # A summary line, a blank line, then Args, Returns and Raises sections.
 convention = "google"
 
 [lint.per-file-ignores]
+# The pydoclint rules cover tools/.  The helpers and cases of the test
+# folders and of the bench are not held to them.
+"test/**" = ["DOC201", "DOC402", "DOC501"]
+"testbench/**" = ["DOC201", "DOC402", "DOC501"]
+
 # gen_font.py carries the glyph tables it emits as long literal strings
 # (E501).
 "tools/gen_font.py" = ["E501"]

@@ -1,5 +1,5 @@
 /**
- * @file test_keypad_sign.c
+ * @file
  * @brief The numeric keypad's +/- key and a caller's refusal: a signed
  *        keypad's keys, -200 taken, -201 refused, -0 read as 0, the sign on
  *        an empty entry, and a value refused by the caller's own rule,

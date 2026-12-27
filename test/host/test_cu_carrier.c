@@ -1,6 +1,8 @@
-/*
- * The generic IOmcu image on the rbmod carrier (fw_carrier.h) and the offer
- * of the carrier's image on SETUP > UPDATES (coproc_update_screen.h).
+/**
+ * @file
+ * @brief The generic IOmcu image on the rbmod carrier (fw_carrier.h) and the
+ *         offer of the carrier's image on SETUP > UPDATES
+ *         (coproc_update_screen.h).
  *
  * Under test: the rule at each boundary -- no signal, the INA3221 alone,
  * the PD mini alone, both; each fact of a signal one step off (pins, the
@@ -25,7 +27,7 @@
 #include "fw_carrier.h"
 #include "fw_install.h"
 #include "ina3221.h"
-#include "link_pages.h"
+#include "link_pages_sense.h"
 #include "link_update_host.h"
 #include "out_bind.h"
 #include "upd_single.h"

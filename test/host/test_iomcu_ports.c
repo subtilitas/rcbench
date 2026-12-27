@@ -1,8 +1,12 @@
-/*
- * The calls the IOmcu makes over its programmer families
- * (firmware/iomcu/src/iomcu_ports.c), compiled here as they stand, on the
- * real ports and pages.  iomcu.h is left out for the state it declares and
- * the board's answers, which this file gives.
+/**
+ * @file
+ * @brief The calls the IOmcu makes over its programmer families
+ *         (firmware/iomcu/src/iomcu_ports.c), compiled here as they stand, on
+ *         the real ports and pages.
+ *
+ * iomcu.h is left out for the state it declares and the board's answers, which
+ * this file gives.
+ *
  *
  * Under test: ports_exclusive() hands every family and the receiver page
  * each of what the bench says (a receiver session, a firmware update, a PD
@@ -23,6 +27,12 @@
 #include "esc_port.h"
 #include "hitec_port.h"
 #include "kst_port.h"
+#include "link_pages_esc.h"
+#include "link_pages_hitec.h"
+#include "link_pages_kst.h"
+#include "link_pages_rx.h"
+#include "link_pages_supply.h"
+#include "link_pages_yge.h"
 #include "prog_port.h"
 #include "prog_supply.h"
 #include "rx_port.h"

@@ -1,5 +1,5 @@
 /**
- * @file panel_poll.c
+ * @file
  * @brief The poll of the far end, once a control pass: the bench page and the
  * services while the IOmcu answers, its identity while it does not,
  * the link-up and link-lost edges, the model and the log while nothing
@@ -25,8 +25,15 @@
 #include "hitec_rx_link.h"
 #include "link_bringup.h"
 #include "link_host.h"
-#include "link_pages.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_pins.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "link_update_host.h"
+#include "link_version.h"
 #include "log_cadence.h"
 #include "log_event.h"
 #include "log_writer.h"
@@ -293,7 +300,7 @@ static bool probe_identity(link_msg_t *reply)
                 control_alert(TR(ALERT_MISMATCH));
             }
             /* The identity registers and the update pages answer across
-             * majors (link_pages.h), so an IOmcu this panel cannot
+             * majors (link_version.h), so an IOmcu this panel cannot
              * drive can still be moved to the image it carries. */
             cu_link_up(reply);
         }

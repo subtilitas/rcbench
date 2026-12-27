@@ -1,7 +1,9 @@
-/*
- * The records of what servos held before a failed run (servo_orig.c), under
- * runs, RESTOREs, typed values, DISMISS and restarts drawn at random, beside
- * a model that knows which servo is which and what each one held.
+/**
+ * @file
+ * @brief The records of what servos held before a failed run (servo_orig.c),
+ *         under runs, RESTOREs, typed values, DISMISS and restarts drawn at
+ *         random, beside a model that knows which servo is which and what each
+ *         one held.
  *
  * The rules it holds, without an exception:
  *

@@ -1,8 +1,12 @@
-/*
- * The SERVO screen's commands for a servo node port through the panel's own
- * code (firmware/panel/main/panel_snode.c): routed by the frame task, taken
- * by the `blec` task's half, into a session on the scripted node.  The
- * target moves between the press and the taking, or does not.
+/**
+ * @file
+ * @brief The SERVO screen's commands for a servo node port through the panel's
+ *         own code (firmware/panel/main/panel_snode.c): routed by the frame
+ *         task, taken by the `blec` task's half, into a session on the scripted
+ *         node.
+ *
+ * The target moves between the press and the taking, or does not.
+ *
  *
  * Cases:
  * - an_arm_with_the_target_unchanged_asks_the_node_at_once

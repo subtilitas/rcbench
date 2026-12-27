@@ -1,7 +1,8 @@
-/*
- * OUTPUTS' list for a receiver output (rx_pick.c): its box, a press on a
- * channel, REVERSE and REMOVE, the SAFE-only rule, the guard after it closes,
- * and a finger that leaves a row.
+/**
+ * @file
+ * @brief OUTPUTS' list for a receiver output (rx_pick.c): its box, a press on a
+ *         channel, REVERSE and REMOVE, the SAFE-only rule, the guard after it
+ *         closes, and a finger that leaves a row.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -9,6 +10,7 @@
 
 #include "greatest.h"
 
+#include "link_pages_rx.h"
 #include "rx_pass_map.h"
 #include "rx_pick.h"
 #include "settings.h"

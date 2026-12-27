@@ -1,5 +1,5 @@
 /**
- * @file test_servo_node_steps.c
+ * @file
  * @brief A single-servo run of the SERVO screen on a servo node port
  *        (servo_node_run.h): the windows as the run's meter, the gap rule
  *        of decision 4d, the node's stall rule and the panel's own stall
@@ -36,7 +36,6 @@
 
 #include "greatest.h"
 
-#include "link_pages_power.h"
 #include "out_bind.h"
 #include "servo_node_run.h"
 #include "srvn_push.h"

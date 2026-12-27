@@ -1,5 +1,5 @@
 /**
- * @file devupd_client.h
+ * @file
  * @brief The panel's Bluetooth LE client of a device update: a bleuart
  *        machine bound to the device, with bleota's service as its profile,
  *        and the transfer engine (devupd.h) on it.
@@ -77,7 +77,7 @@ bool devupd_client_init(devupd_client_t *c, uint8_t owner);
  * @param c    the client
  * @param addr the device's address
  * @param im   the image
- * @param now  the clock
+ * @param now  the clock, ms
  * @return false while one runs, or for NULL
  */
 bool devupd_client_start(devupd_client_t *c, const bleu_addr_t *addr,
@@ -86,7 +86,7 @@ bool devupd_client_start(devupd_client_t *c, const bleu_addr_t *addr,
 /**
  * @brief End a running update; the link ends.
  * @param c   the client
- * @param now the clock
+ * @param now the clock, ms
  */
 void devupd_client_abort(devupd_client_t *c, uint32_t now);
 
@@ -94,7 +94,7 @@ void devupd_client_abort(devupd_client_t *c, uint32_t now);
  * @brief Take one event the hub routed to this client.
  * @param c   the client
  * @param e   the event
- * @param now the clock
+ * @param now the clock, ms
  */
 void devupd_client_event(devupd_client_t *c, const bleu_evt_t *e,
                          uint32_t now);
@@ -103,7 +103,7 @@ void devupd_client_event(devupd_client_t *c, const bleu_evt_t *e,
  * @brief Run the engine, send its control writes, and give the machine's
  *        next action for the hub.
  * @param c   the client
- * @param now the clock
+ * @param now the clock, ms
  * @param out the action
  * @return true when @p out holds one
  */
@@ -112,7 +112,7 @@ bool devupd_client_step(devupd_client_t *c, uint32_t now, bleu_act_t *out);
 /**
  * @brief The next chunk to write to DATA without response.
  * @param c      the client
- * @param now    the clock
+ * @param now    the clock, ms
  * @param out    the chunk: its offset and length in the image
  * @param conn   the connection
  * @param handle DATA's value handle

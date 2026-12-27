@@ -1,12 +1,15 @@
-/*
- * The round node's bench-style screens' navigation
- * (firmware/node/main/screen/node_bui*.c): every tap goes through a target the
- * page on screen shows.  The boot screen's SETUP, the only way into SETUP,
- * offered for the 10s whether a panel is linked or not; SETUP to every
- * tile, every row, its popup list, keypad or keyboard and back; SAVE and
- * the leave with UNSAVED CHANGES; the idle that ends SETUP and the link
- * that does not; CALIBRATE's steps; ZERO, always on the ANGLE home; MAX/MIN
- * and RESET; the pages of a long list.
+/**
+ * @file
+ * @brief The round node's bench-style screens' navigation
+ *         (firmware/node/main/screen/node_bui*.c): every tap goes through a
+ *         target the page on screen shows.
+ *
+ * The boot screen's SETUP, the only way into SETUP, offered for the 10s
+ * whether a panel is linked or not; SETUP to every tile, every row, its popup
+ * list, keypad or keyboard and back; SAVE and the leave with UNSAVED CHANGES;
+ * the idle that ends SETUP and the link that does not; CALIBRATE's steps;
+ * ZERO, always on the ANGLE home; MAX/MIN and RESET; the pages of a long list.
+ *
  *
  * The failures this is about: a screen without a way back; a value taken
  * on BACK; a SAVE that stores nothing or leaves the copy dirty; a leave
@@ -876,7 +879,7 @@ TEST_CASE(no_hidden_zone_no_hold_and_no_swipe)
 }
 
 /** @brief BATTERY, the 1.69's: a tile of either role; the cell in mV, "--"
- *  without a reading; the charger's limit in words; open for longer than
+ *  without a reading; the line "CHARGE OVER USB-C"; open for longer than
  *  SETUP's idle time; BACK to the hub.  The round glass has no tile, and
  *  its action opens nothing there. */
 TEST_CASE(battery_shows_the_cell_in_mv_on_the_169_alone)
@@ -896,13 +899,14 @@ TEST_CASE(battery_shows_the_cell_in_mv_on_the_169_alone)
         b.l.cell_mv = 3987u;
         bs_page(&b, &p);
         bool val = false;
-        bool limit = false;
+        bool usb = false;
         for (unsigned i = 0u; i < p.n; ++i) {
             val = val || (strcmp(p.it[i].val, "3987") == 0
                           && strcmp(p.it[i].unit, "mV") == 0);
-            limit = limit || strstr(p.it[i].text, "2000mAh") != NULL;
+            usb = usb || strcmp(p.it[i].text, "CHARGE OVER USB-C") == 0;
+            CHECK(strstr(p.it[i].text, "2000mAh") == NULL);
         }
-        CHECK(val && limit);
+        CHECK(val && usb);
         b.l.cell_mv = 0xFFFFu;   /* NCORE_BAT_ERR */
         bs_page(&b, &p);
         for (unsigned i = 0u; i < p.n; ++i) {

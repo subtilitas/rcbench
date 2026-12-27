@@ -1,6 +1,8 @@
-/*
- * The panel's SD card mount (firmware/panel/components/storage/storage.c)
- * over the ESP-IDF calls of storage_stub/esp_fake.h.
+/**
+ * @file
+ * @brief The panel's SD card mount
+ *         (firmware/panel/components/storage/storage.c) over the ESP-IDF calls
+ *         of storage_stub/esp_fake.h.
  *
  * Under test: a mount tried again with no card -- the splash, RESCAN, an
  * opening of LOGS -- switches the card's supply on once and logs the

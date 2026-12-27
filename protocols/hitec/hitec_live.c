@@ -60,7 +60,7 @@ static uint32_t div_round(uint32_t num, uint32_t den)
  * @param v   Value.
  * @param lo  Lowest.
  * @param hi  Highest.
- * @return The value.
+ * @return @p lo to @p hi.
  */
 static int32_t clamp(int32_t v, int32_t lo, int32_t hi)
 {

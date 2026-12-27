@@ -1,7 +1,8 @@
-/*
- * The signal wire's RP2350 driver (protocols/escwire/rp2350/ew_line.c) against
- * a fake of the pico-sdk calls it makes (fake_pico/): what it leaves on the pad
- * and at which moment, what it claims and gives back.
+/**
+ * @file
+ * @brief The signal wire's RP2350 driver (protocols/escwire/rp2350/ew_line.c)
+ *         against a fake of the pico-sdk calls it makes (fake_pico/): what it
+ *         leaves on the pad and at which moment, what it claims and gives back.
  *
  * Under test: the pad at the open, at every level, in order, so a pad going
  * driven never shows the old latch; the rest after a good transaction; the

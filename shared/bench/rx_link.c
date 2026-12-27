@@ -10,6 +10,9 @@
 #include <string.h>
 
 #include "base_bytes.h"
+#include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
 #include "link_pages_rx.h"
 
 _Static_assert(RX_LINK_CTL_MAX + 2u <= RX_LINK_PASS_MAX,

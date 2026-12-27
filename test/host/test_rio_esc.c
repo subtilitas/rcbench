@@ -1,12 +1,16 @@
-/*
- * ESC wire programming on a servo node port (shared/ui/node_link/rio_esc.c) end to
- * end: the node half over the remote IOmcu context and its tunnel model
- * (rio_esc_rig.h), the node IOmcu's ESC_WIRE and ESC_DATA pages
- * (shared/outputs/esc_port.c) and the simulated ESC of ew_sim.h.  Which
- * target serves S<k>, when an OPEN goes, a read and a write of the
- * settings' blocks through the tunnel, the tunnel held while a session
- * holds the pin, and how a tunnel failure, a stop and the link's loss end
- * it: an error, the page's STOP, the line parked and the supply off.
+/**
+ * @file
+ * @brief ESC wire programming on a servo node port
+ *         (shared/ui/node_link/rio_esc.c) end to end: the node half over the
+ *         remote IOmcu context and its tunnel model (rio_esc_rig.h), the node
+ *         IOmcu's ESC_WIRE and ESC_DATA pages (shared/outputs/esc_port.c) and
+ *         the simulated ESC of ew_sim.h.
+ *
+ * Which target serves S<k>, when an OPEN goes, a read and a write of the
+ * settings' blocks through the tunnel, the tunnel held while a session holds
+ * the pin, and how a tunnel failure, a stop and the link's loss end it: an
+ * error, the page's STOP, the line parked and the supply off.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -18,6 +22,11 @@
 #include "esc_port_rig.h"
 #include "link_dev.h"
 #include "link_msg.h"
+#include "link_page_ids.h"
+#include "link_pages_esc.h"
+#include "link_pages_identity.h"
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
 
 #include "rio_esc_rig.h"
 #include "rio_prog.h"

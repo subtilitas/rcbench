@@ -1,5 +1,5 @@
 /**
- * @file outputs_screen_int.h
+ * @file
  * @brief What the OUTPUTS screen (outputs_screen.c) and its PROG PORT entry
  *        (outputs_port_entry.c, outputs_port.c) share: the left column's
  *        layout, the faces they draw in and the entry's hooks.
@@ -373,7 +373,7 @@ void outputs_iface_read(uint64_t pins[OUTPUTS_IFACE_COUNT]);
  * @brief Whether a programming port the list shows holds GPIO @p gpio.
  *
  * @param gpio the GPIO
- * @return true when it does
+ * @return true when a programming port the list shows holds GPIO @p gpio
  */
 bool outputs_port_holds(uint8_t gpio);
 

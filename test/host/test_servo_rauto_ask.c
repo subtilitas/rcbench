@@ -1,5 +1,5 @@
 /**
- * @file test_servo_rauto_ask.c
+ * @file
  * @brief RUDDER AUTO's asks (servo_ask.h) on the rig of servo_rauto_rig.h.
  *
  * The failures this is about: a value written before the answer; a pause

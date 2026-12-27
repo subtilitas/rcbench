@@ -1,5 +1,5 @@
 /**
- * @file stop_latch_rig.h
+ * @file
  * @brief A rig for the reset of the panel's STOP: the policy (arming.h) and
  * the machine (stop_latch.h) together, with an IOmcu of registers behind the
  * machine's reads.  start() gives a fresh panel, pass() one pass of the
@@ -16,7 +16,9 @@
 
 #include "arming.h"
 #include "heartbeat.h"
-#include "link_pages.h"
+#include "link_page_ids.h"
+#include "link_pages_status.h"
+#include "link_pages_supply.h"
 #include "stop_latch.h"
 
 /** @brief The settle the panel passes. */

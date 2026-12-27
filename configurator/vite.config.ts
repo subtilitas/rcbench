@@ -1,9 +1,9 @@
-import { defineConfig } from 'vite';
-import { panelWords } from './tools/panel-words.ts';
-
 // The page is a GitHub Pages project site, served at /rcbench/. `vite preview`
 // serves the build under the same base, so the smoke test loads the paths the
 // deployed page loads.
+
+import { defineConfig } from 'vite';
+import { panelWords } from './tools/panel-words.ts';
 export default defineConfig({
   base: '/rcbench/',
   plugins: [panelWords],

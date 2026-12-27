@@ -1,5 +1,5 @@
 /**
- * @file test_prog5v_servo.c
+ * @file
  * @brief The ports' 5V on SERVO, which shows no PROG 5V box: KST's supply
  *        row switches it off or names the lock; the ON RUDDER AUTO's ARM +
  *        START asks (prog5v_box_ask_on()) is SERVO's until SERVO is left;

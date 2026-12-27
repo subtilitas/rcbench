@@ -1,5 +1,5 @@
 /**
- * @file node_srv_tunq.h
+ * @file
  * @brief The page tunnel's glue on the `srv` task (node_srv_tun.h): the
  *        GATT callback's mailbox of one batch, the drop at a STOP, the
  *        all-off writes or the link's end, one frame a turn, and the

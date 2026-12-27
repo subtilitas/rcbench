@@ -1,5 +1,5 @@
 /**
- * @file rpbb_core1.h
+ * @file
  * @brief Core 1 of the rpbb firmware: the control tick of both
  *        converters and the trip interrupt.
  *

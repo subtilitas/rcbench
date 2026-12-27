@@ -1,6 +1,7 @@
-/*
- * The phase tap's PIO (programmable input/output) program, run on the host
- * (protocols/phase_tap/rp2350/tone_cap.pio).
+/**
+ * @file
+ * @brief The phase tap's PIO (programmable input/output) program, run on the
+ *         host (protocols/phase_tap/rp2350/tone_cap.pio).
  *
  * The program is assembled here from its source by a small assembler for
  * the instructions it uses, and run by a cycle-counting model of the state

@@ -1,5 +1,5 @@
 /**
- * @file test_textkey_editor.c
+ * @file
  * @brief The text keyboard's editor mode: four rows of keys fill the area
  *        with no digit row, the bottom row is ENTER, SPACE, "<-", "->" and
  *        DONE, every key answers what it was, the four layers type every

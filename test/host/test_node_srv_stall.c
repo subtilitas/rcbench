@@ -1,7 +1,9 @@
-/*
- * The servo node's stall stop (firmware/node/main/servo/node_srv_stall.c), with
- * the policy's stop (node_srv_policy.c) and the dispatch and the frame's
- * event (node_srv_frame.c).
+/**
+ * @file
+ * @brief The servo node's stall stop
+ *         (firmware/node/main/servo/node_srv_stall.c), with the policy's stop
+ *         (node_srv_policy.c) and the dispatch and the frame's event
+ *         (node_srv_frame.c).
  *
  * The failures this is about: a stall taken 1mA under the threshold or one
  * window early; a stall missed at the threshold; a window without current
@@ -13,7 +15,8 @@
  */
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_control.h"
+#include "link_pages_sense_map.h"
 #include "node_srv_frame.h"
 #include "node_srv_policy.h"
 #include "node_srv_stall.h"

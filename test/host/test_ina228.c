@@ -1,6 +1,7 @@
-/*
- * The INA228's codec and driver, and the sensor bus under both drivers,
- * against a modelled part (fake_ina.h).
+/**
+ * @file
+ * @brief The INA228's codec and driver, and the sensor bus under both drivers,
+ *         against a modelled part (fake_ina.h).
  *
  * Under test: register decoding, most significant byte first, 20-bit and
  * 40-bit with their signs; SHUNT_CAL and ADCRANGE from the shunt and the

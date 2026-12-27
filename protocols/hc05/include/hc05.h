@@ -143,10 +143,10 @@ typedef struct {
 /** @brief Clear to idle. @param h The machine; NULL does nothing. */
 void hc05_init(hc05_t *h);
 
-/** @brief Start PROBE. @param h The machine. @param now_ms The clock.
+/** @brief Start PROBE. @param h The machine. @param now_ms The clock, ms.
  *  @return false when busy or NULL. */
 bool hc05_probe(hc05_t *h, uint32_t now_ms);
-/** @brief Start SCAN. @param h The machine. @param now_ms The clock.
+/** @brief Start SCAN. @param h The machine. @param now_ms The clock, ms.
  *  @return false when busy or NULL. */
 bool hc05_scan(hc05_t *h, uint32_t now_ms);
 /**
@@ -155,13 +155,13 @@ bool hc05_scan(hc05_t *h, uint32_t now_ms);
  * @param h      The machine.
  * @param addr   The sensor's address.
  * @param pin    Its PIN.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false when busy, NULL, or an address or pin the forms above do
  *         not take (hc05_t.err HC05_ERR_ARG).
  */
 bool hc05_bind(hc05_t *h, const char *addr, const char *pin, uint32_t now_ms);
 /** @brief Start ANY: connect to any slave with @p pin. @param h The
- *  machine. @param pin The PIN. @param now_ms The clock.
+ *  machine. @param pin The PIN. @param now_ms The clock, ms.
  *  @return as hc05_bind(). */
 bool hc05_any(hc05_t *h, const char *pin, uint32_t now_ms);
 /** @brief End the running operation as FAILED with HC05_ERR_NONE; KEY is
@@ -176,7 +176,7 @@ void hc05_feed(hc05_t *h, const uint8_t *b, size_t n);
 /**
  * @brief Advance to @p now_ms and take the next action.
  * @param h      The machine.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param out    Receives the action; kind NONE when there is none.
  * @return true when @p out holds an action other than NONE.
  */

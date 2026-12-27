@@ -1,5 +1,5 @@
 /**
- * @file board_ask.c
+ * @file
  * @brief The question IS THE MODULE ON THE RBMOD CARRIER? (board_ask.h).
  *
  * A box of 860 x 388px from body y 40: the question in the heading face, X

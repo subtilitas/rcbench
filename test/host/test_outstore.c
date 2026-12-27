@@ -1,5 +1,6 @@
-/*
- * Where a saved output binding goes in the IOmcu's flash.
+/**
+ * @file
+ * @brief Where a saved output binding goes in the IOmcu's flash.
  *
  * The rules under test decide two things the bench feels: how often a save
  * costs a sector erase, and what a power cut in the middle of one leaves
@@ -20,6 +21,12 @@
 
 #include "greatest.h"
 
+#include "link_pages_outputs.h"
+#include "link_pages_prog.h"
+#include "link_pages_sense.h"
+#include "link_pages_sense_map.h"
+#include "link_pages_supply.h"
+#include "link_pages_tone.h"
 #include "out_store_map.h"
 #include "out_store_rec.h"
 #include "outputs_pages.h"

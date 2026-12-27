@@ -1,5 +1,5 @@
 /**
- * @file test_nav_bubble.c
+ * @file
  * @brief The band's chips and their bubbles: what each opens, that none covers
  * STOP, and how each follows the bits it names.
  *

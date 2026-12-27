@@ -1,5 +1,5 @@
 /**
- * @file test_servo_run_carrier.c
+ * @file
  * @brief servo_run.h on the rbmod carrier's PROG PORT 1 from SAFE with
  *        PORT PWM and the ports' 5V off, called without a SERVO screen
  *        (servo_run_carrier_rig.h): a SERVO screen
@@ -13,6 +13,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "link_pages_kst.h"
 #include "servo_run_carrier_rig.h"
 
 /* STOP RUN on RUDDER AUTO's own screen and on LIMIT RUN's, and another

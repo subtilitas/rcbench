@@ -1,5 +1,5 @@
 /**
- * @file panel_esc.h
+ * @file
  * @brief panel_esc.c: the ESC wire programmer in the control task.
  *
  * SPDX-License-Identifier: MIT

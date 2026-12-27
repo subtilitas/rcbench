@@ -215,7 +215,7 @@ static int drv_choices(void)
     return (int)s_list.n;
 }
 
-/** @brief Row @p i's text. @param i The row. @return It. */
+/** @brief Row @p i's text. @param i The row. @return The row's text. */
 static const char *drv_choice(int i)
 {
     return (i >= 0 && i < (int)s_list.n) ? s_list.text[i] : "";
@@ -334,7 +334,7 @@ static int roll_choices(void)
     return (int)n;
 }
 
-/** @brief Roll @p i's text. @param i The row. @return It. */
+/** @brief Roll @p i's text. @param i The row. @return The roll's text. */
 static const char *roll_choice(int i)
 {
     return (i >= 0 && i < (int)PRN_ROLLS) ? s_rolls[i] : "";

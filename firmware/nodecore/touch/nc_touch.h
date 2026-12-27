@@ -1,5 +1,5 @@
 /**
- * @file nc_touch.h
+ * @file
  * @brief The node core's touch controller on an I2C bus the caller owns:
  *        the board's controller (NC_BOARD_TOUCH) added at its address,
  *        and one read of its first point through the pure decoders of

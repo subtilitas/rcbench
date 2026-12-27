@@ -1,3 +1,5 @@
+// The partition tables and the write plan: the table of each board, "Keep settings" and the refusals.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkImage } from '../src/boards.ts';

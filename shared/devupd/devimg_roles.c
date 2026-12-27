@@ -1,5 +1,5 @@
 /**
- * @file devimg_roles.c
+ * @file
  * @brief The roles a node image runs (devimg_node_roles() of devimg.h),
  *        apart from the image checks, so SETUP > WIRELESS' NODE ROLE links
  *        no image code.

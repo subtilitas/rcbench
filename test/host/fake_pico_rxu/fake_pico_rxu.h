@@ -1,8 +1,12 @@
-/*
- * The part of the pico-sdk protocols/rxuart/rp2350/rxu_line.c calls, for
- * test_rxu_line.c: types and declarations.  The test defines the functions and
- * keeps a pad with its PIO output-enable latch, so it can see whether the
- * receiver's pin is driven.  It says nothing about the chip.
+/**
+ * @file
+ * @brief The part of the pico-sdk protocols/rxuart/rp2350/rxu_line.c calls, for
+ *         test_rxu_line.c: types and declarations.
+ *
+ * The test defines the functions and keeps a pad with its PIO output-enable
+ * latch, so it can see whether the receiver's pin is driven.  It says nothing
+ * about the chip.
+ *
  *
  * SPDX-License-Identifier: MIT
  */

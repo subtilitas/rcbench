@@ -266,6 +266,10 @@ def read_line(line: str) -> tuple[str, tuple] | None:
 
     None for anything else: a line cut short or with more than its fields, or a
     number out of its range.
+
+    Returns:
+        The kind and the fields of the line; None when the line is cut short,
+        has more than its fields or holds a number out of its range.
     """
     for kind, regex, ranges in GRAMMAR:
         m = regex.fullmatch(line)
@@ -345,6 +349,10 @@ class Trace:
         -1 for one at or past the bottom, 0 for a value.  A clipped sample is
         the last value before that end.  Every level and the replay take a
         sample from here.
+
+        Returns:
+            The current in uA and the clip: 1 at or past the top of the range,
+            -1 at or past the bottom, 0 for a value.
         """
         code = self.code[k]
         clip = 1 if code >= CLIP_HI else -1 if code <= CLIP_LO else 0
@@ -361,6 +369,10 @@ def parse_log(text: str) -> tuple[list[Trace], int, list[tuple[int, str]]]:
     format, or one of the IOmcu's other console lines, or it is
     counted as damage in Trace.bad; nothing is taken off a line before it
     is read.
+
+    Returns:
+        The traces, the lines that belong to none, and the (line number, text)
+        of the lines of a trace that stand outside one.
     """
     traces: list[Trace] = []
     cur: Trace | None = None
@@ -673,6 +685,9 @@ def broken(first: int, last: int, marks: list[int]) -> bool:
     A line is kept as the number of samples before
     it.  At the ends counts: the records that are missing there can be the
     window's, and the rules count samples.
+
+    Returns:
+        True when a line stands among the samples or at an end.
     """
     return any(first <= at <= last for at in marks)
 
@@ -688,6 +703,10 @@ def pair_near(a: list[int], b: list[int], limit: int) -> dict[int, int]:
     cross can be uncrossed without a pair farther apart than the farther
     of the two and with no more distance in sum, so the pairs looked at
     keep that order.
+
+    Returns:
+        The pairs of an index of `a` and an index of `b`, as many as there can
+        be.
     """
     ia = sorted(range(len(a)), key=lambda k: (a[k], k))
     ib = sorted(range(len(b)), key=lambda k: (b[k], k))
@@ -730,6 +749,10 @@ def find_moves(tr: Trace, floor_a: float,
     None for a trace without a shunt or without commands.  With @p loaded, the
     moves of those channels alone; the edge lines left out with the other
     channels are counted in Trace.edges_out.
+
+    Returns:
+        The moves with their levels; None for a trace without a shunt or
+        without commands.
     """
     # A trace that does not match its end line has lines missing nobody
     # can place: the rules count samples, so nothing of it is replayed.
@@ -972,6 +995,10 @@ def read_travel(path: pathlib.Path) -> tuple[list[tuple[float, float]], bool]:
     (log_reader_row): text after the last line feed is a row cut off by a
     power loss or a full card.  Its fields can all be there and a number
     in them cut short, so it is no row.
+
+    Returns:
+        The (row time in s, travel time in ms) pairs, and True when the last
+        row was cut off and left out.
     """
     out = []
     t_col = a_col = None
@@ -1006,6 +1033,10 @@ def pair_rows(moves: list[Move], rows: list[tuple[float, float]],
     A row's command lies its travel time and the encoder's 100ms hold
     before the row.  Returns the rows paired and whether another offset
     pairs as many rows and not the same rows with the same moves.
+
+    Returns:
+        The number of rows paired and whether another offset pairs as many
+        rows.
     """
     if not moves or not rows:
         return 0, False
@@ -1291,6 +1322,9 @@ def report_loaded(traces: list[Trace], loaded: frozenset[int]) -> str:
 
     The channels, the lines of other channels that are left out, and the loaded
     channels with no command line.
+
+    Returns:
+        The line to print.
     """
     def named(channels: set[int] | frozenset[int]) -> str:
         return ", ".join(str(ch) for ch in sorted(channels))

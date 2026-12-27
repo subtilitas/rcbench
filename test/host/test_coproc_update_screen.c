@@ -1,12 +1,14 @@
-/*
- * The IOmcu update's screen and its driver: the progress, which takes no
- * touch and carries no band, inside its canvas at every step and count;
- * the version comparison behind the word "older"; the START UPDATES' hold
- * hands over and the way back to UPDATES; and the offer as the driver
- * serves it: screens the panel forces over UPDATES and STOP decline
- * nothing, the next link-up offers again, a decline counts for the offer
- * UPDATES showed only, and the band line names what the opening waits for
- * and stays silent while an update run waits to open UPDATES itself.
+/**
+ * @file
+ * @brief The IOmcu update's screen and its driver: the progress, which takes no
+ *         touch and carries no band, inside its canvas at every step and count;
+ *         the version comparison behind the word "older"; the START UPDATES'
+ *         hold hands over and the way back to UPDATES; and the offer as the
+ *         driver serves it: screens the panel forces over UPDATES and STOP
+ *         decline nothing, the next link-up offers again, a decline counts for
+ *         the offer UPDATES showed only, and the band line names what the
+ *         opening waits for and stays silent while an update run waits to open
+ *         UPDATES itself.
  *
  * SPDX-License-Identifier: MIT
  */

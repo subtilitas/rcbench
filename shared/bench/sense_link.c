@@ -8,6 +8,9 @@
  */
 
 #include "sense_link.h"
+#include "link_page_ids.h"
+#include "link_pages_identity.h"
+#include "link_pages_status.h"
 #include "sense_link_int.h"
 
 #include <stddef.h>

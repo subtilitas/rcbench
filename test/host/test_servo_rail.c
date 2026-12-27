@@ -1,5 +1,5 @@
 /**
- * @file test_servo_rail.c
+ * @file
  * @brief The servo screen's tag row, the READY card's rail line and LIVE's
  * current row under the supply and the INA3221 as the meter.
  *

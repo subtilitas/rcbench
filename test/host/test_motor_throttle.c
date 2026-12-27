@@ -1,5 +1,5 @@
 /**
- * @file test_motor_throttle.c
+ * @file
  * @brief The bench screen's throttle at an arm and its TARGET row: every arm starts
  * from zero, no command or drag outlives the disarm, and the row names the
  * protocol and the pins, counts them, takes its colour from its state and

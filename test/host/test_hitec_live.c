@@ -1,6 +1,7 @@
-/*
- * The live loop's core (protocols/hitec/hitec_live.c): the D series
- * target mapping, the pass's command, its judge and FIND STOP.
+/**
+ * @file
+ * @brief The live loop's core (protocols/hitec/hitec_live.c): the D series
+ *         target mapping, the pass's command, its judge and FIND STOP.
  *
  * Under test:
  *  - the mapping at targets 0, 400, 3000, 5600 and 6000 on the D485HW's

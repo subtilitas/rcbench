@@ -319,7 +319,7 @@ void pl_keys_open(plane_keys_t what)
 }
 
 /** @brief Whether an output is on or not known, or the bench ARMED.
- *  @return true then. */
+ *  @return true when an output is on or not known, or the bench ARMED. */
 static bool output_on(void)
 {
     const ui_bench_status_t *st = ui_router_status();

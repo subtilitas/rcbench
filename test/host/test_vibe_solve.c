@@ -1,6 +1,7 @@
-/*
- * The balance corrections (shared/vibe/vibe_solve.c), against known
- * imbalances and through the demodulator.
+/**
+ * @file
+ * @brief The balance corrections (shared/vibe/vibe_solve.c), against known
+ *         imbalances and through the demodulator.
  *
  * Under test: the two-run method on the screen's model values (0.42g,
  * 0.35g at 265deg) and over a grid of imbalances and trial positions;

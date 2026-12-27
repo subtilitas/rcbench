@@ -12,6 +12,9 @@
 #include <string.h>
 
 #include "hitec_pre.h"
+#include "link_crc.h"
+#include "link_msg.h"
+#include "link_pages_prog.h"
 
 _Static_assert(LINK_HT_W_LINE + LINK_HT_W_STAGED == LINK_HT_W_VIEW,
                "staged registers");

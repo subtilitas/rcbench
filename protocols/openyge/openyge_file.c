@@ -1,5 +1,5 @@
 /**
- * @file openyge_file.c
+ * @file
  * @brief The parameter table of an OpenYGE ESC as a text file: the checksum,
  *        the text written, the text read and the load against the table read
  *        last; see openyge_file.h.
@@ -249,7 +249,7 @@ static bool next_line(lines_t *it, line_t *l)
 /**
  * @brief Whether a line holds spaces and tabs only, or nothing.
  * @param l the line
- * @return true when it does
+ * @return true when a line holds spaces and tabs only, or nothing
  */
 static bool blank(const line_t *l)
 {
@@ -264,7 +264,7 @@ static bool blank(const line_t *l)
 /**
  * @brief Whether a line holds characters 0x20 to 0x7E only.
  * @param l the line
- * @return true when it does
+ * @return true when a line holds characters 0x20 to 0x7E only
  */
 static bool printable(const line_t *l)
 {
@@ -281,7 +281,7 @@ static bool printable(const line_t *l)
  * @param s   the line's characters
  * @param n   their count
  * @param lit the text
- * @return true when it is
+ * @return true when a line is exactly @p lit
  */
 static bool same(const char *s, size_t n, const char *lit)
 {
@@ -338,7 +338,7 @@ static bool number(const char *s, size_t n, uint32_t max, uint32_t *v)
 /**
  * @brief Whether a line's first word is `checksum`.
  * @param l the line
- * @return true when it is
+ * @return true when a line's first word is `checksum`
  */
 static bool checksum_line(const line_t *l)
 {
@@ -352,7 +352,7 @@ static bool checksum_line(const line_t *l)
  * @brief Whether a checksum line holds @p crc in 8 upper-case digits.
  * @param l   the line
  * @param crc the CRC-32 of the lines before it
- * @return true when it does
+ * @return true when a checksum line holds @p crc in 8 upper-case digits
  */
 static bool checksum_fits(const line_t *l, uint32_t crc)
 {

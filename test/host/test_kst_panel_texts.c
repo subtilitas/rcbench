@@ -1,5 +1,5 @@
 /**
- * @file test_kst_panel_texts.c
+ * @file
  * @brief The programmer overlay's texts: a line for every message in English and
  * German, every state drawn in both, and the rows a wrapped text takes.
  *
@@ -17,6 +17,8 @@
  */
 
 #include "kst_panel_screen_rig.h"
+#include "link_pages_kst.h"
+#include "link_pages_status.h"
 
 /* ---------------------------------------------------------------- the texts */
 

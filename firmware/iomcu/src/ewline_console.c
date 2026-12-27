@@ -333,7 +333,7 @@ static bool start_frame(const frame_t *f)
  *        10 bit times.
  * @param value    the byte
  * @param stop     the stop bit's level
- * @param bit_ns   the bit time
+ * @param bit_ns   the bit time, ns
  */
 static void feed_byte(uint8_t value, bool stop, uint32_t bit_ns)
 {
@@ -352,7 +352,7 @@ static void feed_byte(uint8_t value, bool stop, uint32_t bit_ns)
  * @brief The answer on the pad, while the receiver waits: the pad's output
  *        enable and level by override, the same pad the machine reads.
  * @param bad    1 + the byte with a low stop bit, 0 none
- * @param bit_ns the bit time
+ * @param bit_ns the bit time, ns
  */
 static void feed_answer(uint8_t bad, uint32_t bit_ns)
 {

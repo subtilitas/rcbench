@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_edges.c
+ * @file
  * @brief The steps of a batch and its file at their limits: a call in another
  *        step changes nothing, a port or a position there is not is refused,
  *        and a cell with one wrong value refuses the file at its line.

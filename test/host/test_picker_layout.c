@@ -1,5 +1,5 @@
 /**
- * @file test_picker_layout.c
+ * @file
  * @brief OUTPUTS' board view at the 1024 x 600 sizes: the keys are 50 x 56px and the
  *        board with both tiers of them ends above the alert band; the PINS
  *        table holds a protocol's 8 pins there; nothing is drawn under the
@@ -26,6 +26,8 @@
 
 #include "picker_screen_rig.h"
 
+#include "link_pages_pins.h"
+#include "link_pages_prog.h"
 #include "outputs_screen.h"
 #include "text_mask.h"
 #include "ui_pinlist.h"

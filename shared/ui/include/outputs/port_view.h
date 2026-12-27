@@ -26,7 +26,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "link_pages.h"
+#include "link_pages_prog.h"
 #include "prog_link.h"
 
 #ifdef __cplusplus
@@ -82,7 +82,7 @@ uint32_t port_view_revision(void);
  * @brief Whether port @p port is one the IOmcu has, as last read.
  *
  * @param port the port
- * @return true when it is
+ * @return true when port @p port is one the IOmcu has, as last read
  */
 bool port_view_has(uint8_t port);
 
@@ -99,7 +99,7 @@ uint8_t port_view_func(uint8_t port);
  *  SERVO PWM, or not known yet (the stricter rule).
  *
  * @param port the port
- * @return true when it is
+ * @return true when port @p port is under the SERVO PWM rules
  */
 bool port_view_pwm(uint8_t port);
 
@@ -107,7 +107,7 @@ bool port_view_pwm(uint8_t port);
  * @brief Whether port @p port's function is DSHOT150, DSHOT300 or DSHOT600.
  *
  * @param port the port
- * @return true when it is
+ * @return true when port @p port's function is DSHOT150, DSHOT300 or DSHOT600
  */
 bool port_view_dshot(uint8_t port);
 

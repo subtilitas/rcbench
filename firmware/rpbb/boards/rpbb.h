@@ -1,5 +1,5 @@
 /**
- * @file rpbb.h
+ * @file
  * @brief pico-sdk board header of the rpbb board.
  *
  * An RP2354B: the RP2350B die with a 2MB Winbond W25Q16JV flash stacked in

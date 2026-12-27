@@ -1,10 +1,12 @@
-/*
- * The page tunnel in the servo node controller's write scheduler
- * (srv_node.c with srv_tun.h), over the scripted node of srv_rig.h: a
- * SRV_TUN goes in a KEEPALIVE's place, stamped with its flags and clock at
- * the send, only while the panel passes and the stream runs; the
- * KEEPALIVE's cadence holds while batches run at a 60ms and a 100ms write
- * time; a STOP keeps a queued batch back; the link's end mid-batch.
+/**
+ * @file
+ * @brief The page tunnel in the servo node controller's write scheduler
+ *         (srv_node.c with srv_tun.h), over the scripted node of srv_rig.h: a
+ *         SRV_TUN goes in a KEEPALIVE's place, stamped with its flags and clock
+ *         at the send, only while the panel passes and the stream runs; the
+ *         KEEPALIVE's cadence holds while batches run at a 60ms and a 100ms
+ *         write time; a STOP keeps a queued batch back; the link's end mid-
+ *         batch.
  *
  * SPDX-License-Identifier: MIT
  */

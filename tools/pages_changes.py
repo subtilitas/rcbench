@@ -207,6 +207,9 @@ def changed_paths(since: str, merge_base: bool) -> list[str]:
 
     Returns:
         Both sides of every change; a rename is a deletion and an addition.
+
+    Raises:
+        RuntimeError: git fails.
     """
     spec = f"{since}...HEAD" if merge_base else f"{since}..HEAD"
     # -z: without it git quotes a name with a character outside ASCII, and

@@ -1,3 +1,5 @@
+// The strings of the page: both languages, the same placeholders, the writing rules and the start language.
+
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { ALL_KEYS, browserLang, strings, t } from '../src/i18n.ts';
@@ -29,7 +31,7 @@ test('the start language follows the browser', () => {
 
 test('the notice about elements that left the catalogue names their count and kinds', () => {
   assert.equal(t('en', 'goneOne', { names: 'C6-1.47 node' }), '1 element is no longer in the catalogue and was left out: C6-1.47 node');
-  assert.equal(t('de', 'goneOne', { names: 'C6-1.47-Node' }), '1 Element ist nicht mehr im Katalog und wurde weggelassen: C6-1.47-Node');
+  assert.equal(t('de', 'goneOne', { names: 'C6-1.47-Modul' }), '1 Element ist nicht mehr im Katalog und wurde weggelassen: C6-1.47-Modul');
   assert.equal(t('en', 'goneMany', { n: 3, names: 'a, b' }), '3 elements are no longer in the catalogue and were left out: a, b');
   assert.equal(t('de', 'goneMany', { n: 3, names: 'a, b' }), '3 Elemente sind nicht mehr im Katalog und wurden weggelassen: a, b');
 });

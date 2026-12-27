@@ -1,7 +1,11 @@
-/*
- * The records of what servos held before a failed run
- * (shared/servo/servo_orig.c).  The screens' side is test_kst_panel_orig.c,
- * runs drawn at random are test_servo_orig_rand.c.
+/**
+ * @file
+ * @brief The records of what servos held before a failed run
+ *         (shared/servo/servo_orig.c).
+ *
+ * The screens' side is test_kst_panel_orig.c, runs drawn at random are
+ * test_servo_orig_rand.c.
+ *
  *
  * The failures this is about: a servo known by its number or its label
  * loses the values from before the first failed run, or gets another

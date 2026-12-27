@@ -1,5 +1,5 @@
 /**
- * @file servo_run_prep_rig.h
+ * @file
  * @brief A servo node nobody has set up for a run: its rail, ports, sources
  *        and set point move only by the writes of the panel's own controller
  *        (node_ble_far.h), each answered np_lat() ms after it went, and its
@@ -10,6 +10,9 @@
  */
 #pragma once
 
+#include "link_pages_outputs.h"
+#include "link_pages_power.h"
+#include "link_pages_prog.h"
 #include "outputs_node.h"
 #include "servo_node_prep.h"
 #include "servo_run_node_rig.h"

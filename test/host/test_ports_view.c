@@ -1,5 +1,5 @@
 /**
- * @file test_ports_view.c
+ * @file
  * @brief The rbmod carrier's ports as the bench case shows them
  *        (ports_view.h): the positions in wall order, what is lit, and
  *        nothing off the carrier.

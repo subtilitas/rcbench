@@ -1,5 +1,5 @@
 /**
- * @file node_pwr_sens.h
+ * @file
  * @brief The power role's INA228 as the node finds and ranges it: the search
  *        of 0x40 to 0x4F, the shunt setting and its range.  Pure C over
  *        shared/sense's bus and driver, under the host suite

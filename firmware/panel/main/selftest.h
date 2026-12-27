@@ -1,5 +1,5 @@
 /**
- * @file selftest.h
+ * @file
  * @brief The CAN (Controller Area Network) bring-up self-test: the echo run,
  *        the comparison of both ends' counters and the error-counter
  *        reading.

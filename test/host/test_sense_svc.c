@@ -1,7 +1,8 @@
-/*
- * The IOmcu's sensor service (sense_svc.h): core 1's step, against
- * the modelled INA228 and INA3221 of fake_ina.h, a bus that opens and
- * closes on pins, and a clock the suite moves 1ms a step.
+/**
+ * @file
+ * @brief The IOmcu's sensor service (sense_svc.h): core 1's step, against the
+ *         modelled INA228 and INA3221 of fake_ina.h, a bus that opens and
+ *         closes on pins, and a clock the suite moves 1ms a step.
  *
  * Under test: a set-up opening the bus on its pins and reading both
  * parts, a new one closing it and opening it again, one with no part

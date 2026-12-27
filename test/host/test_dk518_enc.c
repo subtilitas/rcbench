@@ -1,5 +1,5 @@
 /**
- * @file test_dk518_enc.c
+ * @file
  * @brief The Guition JC3636K518C's encoder decode (dk518_enc.h) over edges
  *        in the text the console's `enc` prints.
  *
@@ -367,6 +367,23 @@ TEST_CASE(lost_edges_keep_the_counts_and_start_the_levels_anew)
     CHECK_EQ(1, dk518_enc_edge(&e, 3u, 480000u));
 }
 
+/* The interrupt goes on filling the ring while the task takes the levels
+ * anew: what it put there first is handed in after the resync. */
+TEST_CASE(an_edge_from_before_a_resync_counts_nothing)
+{
+    dk518_enc_t e;
+    dk518_enc_init(&e, 3u, 0u);
+    dk518_enc_resync(&e, 3u, 500000u);
+    CHECK_EQ(0, dk518_enc_edge(&e, 1u, 499000u));
+    CHECK(e.line[DK518_LINE_CW].raw);
+    CHECK_EQ(0, dk518_enc_poll(&e, 505000u));
+    CHECK_EQ(0, dk518_enc_edge(&e, 3u, 499900u));
+    CHECK_EQ(0u, e.line[DK518_LINE_CW].count);
+    /* The next detent is whole. */
+    CHECK_EQ(0, dk518_enc_edge(&e, 1u, 510000u));
+    CHECK_EQ(1, dk518_enc_poll(&e, 510300u));
+}
+
 int main(void)
 {
     RUN(thirteen_clicks_right_count_thirteen_up);
@@ -380,5 +397,6 @@ int main(void)
     RUN(both_lines_low_at_once_cancel);
     RUN(a_line_low_at_the_start_counts_nothing_until_it_falls);
     RUN(lost_edges_keep_the_counts_and_start_the_levels_anew);
+    RUN(an_edge_from_before_a_resync_counts_nothing);
     return test_summary("dk518_enc");
 }

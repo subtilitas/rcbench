@@ -1,7 +1,8 @@
-/*
- * The balance node's demodulator and index comparator
- * (shared/vibe/vibe_demod.c, vibe_edge.c), on synthetic signals
- * (vibe_synth.h).
+/**
+ * @file
+ * @brief The balance node's demodulator and index comparator
+ *         (shared/vibe/vibe_demod.c, vibe_edge.c), on synthetic signals
+ *         (vibe_synth.h).
  *
  * Under test: the 1x magnitude and phase of a 167Hz sine of 400mg at
  * 265deg through the index channel and the comparator; 300rpm, 3,000rpm

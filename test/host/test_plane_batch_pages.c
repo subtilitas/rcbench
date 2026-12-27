@@ -1,5 +1,5 @@
 /**
- * @file test_plane_batch_pages.c
+ * @file
  * @brief What stands on each page of a batch, in English and in German: the
  *        words, their colour, the buttons and what a tap on them does, on the
  *        bench and on a servo node (plane_page_rig.h).

@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_pages_outputs.h"
 #include "outputs_grid_layout.h"
 #include "settings.h"
 #include "srvn_model.h"
@@ -74,7 +75,8 @@ gfx_rect_t outputs_node_cell_rect(unsigned k)
 }
 
 /**
- * @brief Whether (@p x, @p y) lies in @p r.  @return true when it does
+ * @brief Whether (@p x, @p y) lies in @p r.
+ * @return true when (@p x, @p y) lies in @p r
  * @param r the rectangle; its right and bottom edges are outside
  * @param x the column
  * @param y the line

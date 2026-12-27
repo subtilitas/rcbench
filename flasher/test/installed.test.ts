@@ -1,3 +1,5 @@
+// The board check: CRC-32, the otadata entries and the active slot, the application head and the verdict for each board.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crc32 as zlibCrc32 } from 'node:zlib';

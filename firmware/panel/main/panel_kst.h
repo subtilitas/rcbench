@@ -1,5 +1,5 @@
 /**
- * @file panel_kst.h
+ * @file
  * @brief panel_kst.c: the KST programmer in the control task; with its queue
  *        of main.c.
  *

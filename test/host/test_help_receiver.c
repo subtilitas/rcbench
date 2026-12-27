@@ -1,5 +1,5 @@
 /**
- * @file test_help_receiver.c
+ * @file
  * @brief RECEIVER's screen guide (help_receiver.c): two pages on each pane;
  *        every page fits in both languages and themes, SAFE and ARMED, on
  *        the rbmod carrier and on a board without PROG 5V; no page whose

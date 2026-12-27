@@ -1,5 +1,5 @@
 /**
- * @file test_pin_take_grid.c
+ * @file
  * @brief OUTPUTS' grid view and the rbmod carrier: a tap on a cell another
  *        protocol holds asks on a card beside the cell, MOVE PIN writes
  *        once, and the carrier's slice rule refuses with its reason.
@@ -23,14 +23,12 @@
 
 #include "outputs_screen_rig.h"
 
+#include "../../shared/ui/outputs/outputs_screen_int.h"
 #include "copy_pick.h"
+#include "link_pages_prog.h"
 #include "pin_take.h"
 #include "port_view.h"
 #include "ui_board.h"
-
-/* outputs_screen_int.h's, whose layout macros the rig's mirror: which
- * view of OUTPUTS is drawn. */
-void outputs_screen_set_board_view(bool board);
 
 #define PICO  ((uint16_t)OUTBIND_BOARD_PICO_HEADER)
 #define RBMOD ((uint16_t)OUTBIND_BOARD_RBMOD)
@@ -38,7 +36,7 @@ void outputs_screen_set_board_view(bool board);
 /** @brief The grid cell of catalogue entry @p i on the Pico header. */
 static gfx_rect_t cell_of(uint8_t i)
 {
-    return gfx_rect_make(OU_CELL_X(i), OU_CELL_Y(i), CELL_W, CELL_H);
+    return gfx_rect_make(OU_CELL_X(i), OU_CELL_Y(i), OU_CELL_W, OU_CELL_H);
 }
 
 /** @brief A tap at the center of @p r. */
@@ -99,8 +97,8 @@ TEST_CASE(a_tap_on_a_held_cell_asks_beside_it)
     CHECK_STR_EQ(reason(), "");
     /* GP1's cell is in column 0: the card over columns 2 and 3. */
     const gfx_rect_t r = pin_take_rect();
-    CHECK_EQ(r.x, OU_GRID_X + 2 * (CELL_W + CELL_GAP));
-    CHECK_EQ(r.w, 2 * CELL_W + CELL_GAP);
+    CHECK_EQ(r.x, OU_GRID_X + 2 * (OU_CELL_W + OU_CELL_GAP));
+    CHECK_EQ(r.w, 2 * OU_CELL_W + OU_CELL_GAP);
     CHECK_EQ(r.y, OU_GRID_Y);
     CHECK(r.y + r.h + 4 <= OU_FOOT);
     CHECK_STR_EQ(line(PIN_TAKE_LINE_TITLE), "GPIO 1: MOTOR PWM");
@@ -224,7 +222,7 @@ TEST_CASE(the_carrier_moves_an_output_between_esc_and_servo)
     /* J2-3, the third cell: the card over columns 2 and 3. */
     tap(OU_CELL_X(2) + 60, OU_CELL_Y(2) + 30);
     CHECK(pin_take_open_in(PIN_TAKE_GRID));
-    CHECK(pin_take_rect().x > OU_CELL_X(0) + CELL_W);
+    CHECK(pin_take_rect().x > OU_CELL_X(0) + OU_CELL_W);
     CHECK_STR_EQ(line(PIN_TAKE_LINE_TITLE), "GPIO 2: SERVO PWM");
     CHECK_STR_EQ(line(PIN_TAKE_LINE_KEEPS), "SERVO PWM KEEPS 1 PIN.");
     CHECK_STR_EQ(line(PIN_TAKE_LINE_LEAD),
@@ -273,7 +271,7 @@ TEST_CASE(the_carrier_refuses_a_move_that_breaks_slice_2)
  */
 TEST_CASE(the_grid_card_fits_in_both_languages)
 {
-    static gfx_color_t px[GUARD_CANVAS_PIXELS(SCREEN_W, SCREEN_H)];
+    static gfx_color_t px[GUARD_CANVAS_PIXELS(RIG_W, RIG_H)];
     int asked = 0;
     for (uint8_t loser = 1; loser < OUTBIND_PROTO_COPY; ++loser) {
         for (uint8_t taker = 1; taker < OUTBIND_PROTO_COPY; ++taker) {
@@ -312,7 +310,7 @@ TEST_CASE(the_grid_card_fits_in_both_languages)
                     }
                     guard_canvas_t g;
                     gfx_canvas_t c;
-                    guard_canvas_init(&g, &c, px, SCREEN_W, SCREEN_H);
+                    guard_canvas_init(&g, &c, px, RIG_W, RIG_H);
                     outputs_screen_invalidate();
                     scr()->render(&c, 0);
                     CHECK_EQ(guard_canvas_touched(&g), 0u);
@@ -411,7 +409,7 @@ TEST_CASE(port_pwm_off_acts_inside_the_grid_cards_closed_box)
     settings_set(SET_SERVO_PORT_PWM, 1.0f);
 
     const outbind_take_ctx_t ctx = bare_ctx();
-    const gfx_rect_t box = gfx_rect_make(0, 0, SCREEN_W, OU_FOOT);
+    const gfx_rect_t box = gfx_rect_make(0, 0, RIG_W, OU_FOOT);
     CHECK(pin_take_tap(PIN_TAKE_GRID, &b, idx(1), &ctx, box));
     CHECK(pin_take_open_in(PIN_TAKE_GRID));
     tap_at(pin_take_button(PIN_TAKE_BTN_CANCEL));
@@ -469,7 +467,7 @@ TEST_CASE(port_pwm_off_acts_under_every_modal)
 {
     outbind_set_sbus(true);
     const outbind_take_ctx_t ctx = bare_ctx();
-    const gfx_rect_t box = gfx_rect_make(0, 0, SCREEN_W, OU_FOOT);
+    const gfx_rect_t box = gfx_rect_make(0, 0, RIG_W, OU_FOOT);
     for (int modal = 0; modal < 3; ++modal) {
         outbind_t b = three();
         if (modal == 1) {
@@ -489,7 +487,7 @@ TEST_CASE(port_pwm_off_acts_under_every_modal)
             CHECK(copy_pick_open(COPY_PICK_GRID, &b, idx(5), box, box));
             CHECK(copy_pick_open_in(COPY_PICK_GRID));
         } else {
-            tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);
+            tap(OU_COL_X + OU_COL_W / 2, OU_DD_Y + OU_DD_H / 2);
             CHECK(scr()->covered());
         }
         ev(TOUCH_EVENT_DOWN, OU_SEG_X(1), OU_PWM_Y);

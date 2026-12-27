@@ -1,5 +1,5 @@
 /**
- * @file node_srv_subq.h
+ * @file
  * @brief The glue of a central's THROTTLE (node_srv_thr.h) and page
  *        subscriptions (node_srv_sub.h) on the `srv` task: the GATT
  *        callback's mailboxes, the judgement at the pump, one read a turn

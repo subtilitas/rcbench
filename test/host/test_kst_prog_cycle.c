@@ -1,15 +1,19 @@
-/*
- * The servo programmer's supply cycles (shared/bench/kst_prog.c), end to
- * end on the rig of kst_prog_fix.h: CONNECT switches a PD mini's output
- * off and on before the sync, LEAVE after a write switches it off and on
- * before PWM, and without a PD mini neither is switched.  The servo is the
- * simulated one with needs_power_up: it enters programming mode only on
- * the first sync after a power-up and acts on a written register only
- * from the next power-up on, as the bench measured a Chaservo.
+/**
+ * @file
+ * @brief The servo programmer's supply cycles (shared/bench/kst_prog.c), end to
+ *         end on the rig of kst_prog_fix.h: CONNECT switches a PD mini's output
+ *         off and on before the sync, LEAVE after a write switches it off and
+ *         on before PWM, and without a PD mini neither is switched.
+ *
+ * The servo is the simulated one with needs_power_up: it enters programming
+ * mode only on the first sync after a power-up and acts on a written register
+ * only from the next power-up on, as the bench measured a Chaservo.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
 #include "kst_prog_fix.h"
+#include "link_pages_kst.h"
 
 /**
  * @brief The servo on the PD mini's output, on at @p mv and @p ma for a

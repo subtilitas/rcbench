@@ -1,5 +1,5 @@
 /**
- * @file test_esc_stick_panel_source.c
+ * @file
  * @brief ESC STICK's beep source: the phase tap while its capture runs, the
  * INA3221 channel in the ESC's supply line otherwise, RUN refused with
  * neither; the tap's beeps handed to the run from the readout, and the ends

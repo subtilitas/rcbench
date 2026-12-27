@@ -1,5 +1,5 @@
 /**
- * @file test_servo_knob.c
+ * @file
  * @brief What the servo screen does with the knob and with a drag that loses its
  * release: the knob's turn, its withdrawal, and the drive restored after an
  * arm or a stop.

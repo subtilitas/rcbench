@@ -1,5 +1,5 @@
 /**
- * @file test_log_event.c
+ * @file
  * @brief The `event` column of MOTOR, SERVO and SUPPL files (log_event.h):
  *        each word written and read back, the run's events as the control
  *        task keeps them, the writer's event cell and end row against the
@@ -25,6 +25,7 @@
 
 #include "greatest.h"
 
+#include "link_pages_bench.h"
 #include "log_cols.h"
 #include "log_csv.h"
 #include "log_event.h"

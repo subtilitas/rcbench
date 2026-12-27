@@ -179,6 +179,8 @@ typedef struct {
     bool     bat_known;   /**< a STATUS came on this link */
     uint16_t bat_mv;      /**< its cell, mV; 0 with RCNODE_ST_BAT_NONE */
     uint16_t bat_flags;   /**< its RCNODE_ST_* flags */
+    uint8_t  fw[3];       /**< its firmware, MAJOR, MINOR, PATCH, from the
+                               STATUS; zeros while bat_known is false */
     bool     fresh;       /**< a frame within ANG_STALE_MS: the angles
                                below are current */
     int16_t  ang_x;       /**< the angle about X from the panel's zero,
@@ -251,7 +253,7 @@ void ang_node_init(ang_node_t *c);
  *        link and forgets the zero; a new address binds it.
  * @param c      The controller.
  * @param cfg    The values; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void ang_node_config(ang_node_t *c, const ang_cfg_t *cfg, uint32_t now_ms);
 
@@ -259,7 +261,7 @@ void ang_node_config(ang_node_t *c, const ang_cfg_t *cfg, uint32_t now_ms);
  * @brief The panel's Bluetooth state.
  * @param c      The controller; NULL does nothing.
  * @param radio  The state.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void ang_node_radio(ang_node_t *c, imu_radio_t radio, uint32_t now_ms);
 
@@ -267,7 +269,7 @@ void ang_node_radio(ang_node_t *c, imu_radio_t radio, uint32_t now_ms);
  * @brief SCAN FOR NODE: the list cleared and a scan of BLEU_SCAN_MS.
  * @param c      The controller.
  * @param armed  The bench is ARMED, or a switch to ARMED waits.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return ANG_SCAN_ARMED while @p armed, counted in refused;
  *         ANG_SCAN_NOT_READY counted in scan_unready, and for NULL.
  */
@@ -277,7 +279,7 @@ ang_scan_t ang_node_scan(ang_node_t *c, bool armed, uint32_t now_ms);
  * @brief Bind node @p i of the last scan, at once; the zero goes.
  * @param c      The controller.
  * @param i      Its index; one past the list is refused.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return Whether it bound; cfg.addr and cfg.name then hold it.
  */
 bool ang_node_bind(ang_node_t *c, uint8_t i, uint32_t now_ms);
@@ -286,7 +288,7 @@ bool ang_node_bind(ang_node_t *c, uint8_t i, uint32_t now_ms);
  * @brief Forget the bound node, at once: the link ends, cfg.addr and
  *        cfg.name are cleared, the last frame and the zero go.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false with nothing bound or @p c NULL: nothing changes.
  */
 bool ang_node_unbind(ang_node_t *c, uint32_t now_ms);
@@ -297,7 +299,7 @@ bool ang_node_unbind(ang_node_t *c, uint32_t now_ms);
  *        battery taken; INFO's read taken.
  * @param c      The controller.
  * @param e      The event; NULL does nothing.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 void ang_node_event(ang_node_t *c, const bleu_evt_t *e, uint32_t now_ms);
 
@@ -306,7 +308,7 @@ void ang_node_event(ang_node_t *c, const bleu_evt_t *e, uint32_t now_ms);
  *        action, else a CONTROL write when one is due.  Call until it
  *        returns false, at least every 10ms.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param armed  The bench is ARMED, or a switch to ARMED waits.
  * @param out    Receives the action.
  * @return true when @p out holds one.
@@ -319,7 +321,7 @@ bool ang_node_step(ang_node_t *c, uint32_t now_ms, bool armed,
  *        RCNODE_OP_ZERO owed to the node; to a node that refused ZERO on
  *        this link nothing is owed, and zero_refused counts it.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return false, and nothing changes, without a frame within ANG_STALE_MS,
  *         while that frame carries RCNODE_ANF_WARMING, or for NULL.
  */
@@ -347,7 +349,7 @@ ncl_req_t ang_node_name(ang_node_t *c, const char *name, bool armed);
 /**
  * @brief Where the node stands at @p now_ms.
  * @param c      The controller; NULL is ANG_LINK_OFF.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return The state.
  */
 ang_link_t ang_node_link(const ang_node_t *c, uint32_t now_ms);
@@ -355,7 +357,7 @@ ang_link_t ang_node_link(const ang_node_t *c, uint32_t now_ms);
 /**
  * @brief What SETUP shows at @p now_ms.
  * @param c      The controller; NULL gives an OFF view.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param out    Receives the view; NULL does nothing.
  */
 void ang_node_view(const ang_node_t *c, uint32_t now_ms, ang_view_t *out);
@@ -364,7 +366,7 @@ void ang_node_view(const ang_node_t *c, uint32_t now_ms, ang_view_t *out);
  * @brief The last frame as the node sent it, without the panel's zero, and
  *        its age.
  * @param c      The controller.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @param out    Receives it.
  * @param age_ms Receives its age, ms.
  * @return false, and nothing written, without a frame of the bound node,

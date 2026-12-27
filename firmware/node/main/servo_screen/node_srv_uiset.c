@@ -1,5 +1,5 @@
 /**
- * @file node_srv_uiset.c
+ * @file
  * @brief The servo node's own screen settings (node_srv_uiset.h).
  *
  * SPDX-License-Identifier: MIT

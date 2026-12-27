@@ -1,5 +1,5 @@
 /**
- * @file nui_draw.c
+ * @file
  * @brief Drawing a page (nui.h) in the panel's look: the tag's chamfer and
  *        chevron, the buttons' rounded faces and hairline, the rows'
  *        chamfered faces with the value in the accent, the choice rows,
@@ -81,7 +81,8 @@ static void put(gfx_canvas_t *c, gfx_rect_t box, const char *s,
     gfx_text_in(c, box, s, font, fg, scale, align);
 }
 
-/** @brief A palette colour.  @param id ui_color_id_t @return it */
+/** @brief A palette colour.  @param id ui_color_id_t
+ *  @return the colour, RGB565 */
 static gfx_color_t col(uint8_t id)
 {
     return nui_color(id);

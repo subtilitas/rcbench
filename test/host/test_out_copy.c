@@ -1,9 +1,13 @@
-/*
- * COPY S.BUS in the binding: a PWM pin that carries one channel of the S.BUS
- * line.  The entry is offered beside an S.BUS pin only; each copy pin has a
- * channel 1 to 8 that no other copy has; the OUTPUTS page carries it as a
- * PWM slot of one channel inside the S.BUS slot's run, which the bank
- * accepts; the page reads back to the same binding; copies go with the line.
+/**
+ * @file
+ * @brief COPY S.BUS in the binding: a PWM pin that carries one channel of the
+ *         S.BUS line.
+ *
+ * The entry is offered beside an S.BUS pin only; each copy pin has a channel 1
+ * to 8 that no other copy has; the OUTPUTS page carries it as a PWM slot of
+ * one channel inside the S.BUS slot's run, which the bank accepts; the page
+ * reads back to the same binding; copies go with the line.
+ *
  *
  * SPDX-License-Identifier: MIT
  */
@@ -11,7 +15,7 @@
 
 #include "greatest.h"
 
-#include "link_pages.h"
+#include "link_pages_outputs.h"
 #include "out_bind.h"
 #include "out_bind_take.h"
 #include "outputs.h"

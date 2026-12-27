@@ -1,5 +1,5 @@
 /**
- * @file servo_screen_rig.h
+ * @file
  * @brief The SERVO screen's cases as test_servo.c and test_servo_*.c share them:
  * the helpers that drive a sweep, a pause and the pins of the target row,
  * on top of servo_rig.h and servo_bench_rig.h.

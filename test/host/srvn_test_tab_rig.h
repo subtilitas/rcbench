@@ -1,5 +1,5 @@
 /**
- * @file srvn_test_tab_rig.h
+ * @file
  * @brief SERVO NODE > TEST's tab through the router on srvn_test_sim.h's
  *        model of the node, for its suites (test_srvn_test_tab.c,
  *        test_srvn_test_words.c): the tab opened, taps and holds on its
@@ -9,6 +9,7 @@
  */
 #pragma once
 
+#include "link_pages_outputs.h"
 #include "srvn_test_sim.h"
 
 /** @brief The view as the frame task hands it to SERVO NODE. */

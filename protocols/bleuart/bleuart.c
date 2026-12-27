@@ -127,7 +127,7 @@ static bleu_act_t *push(bleu_t *b, uint8_t kind)
  * @param kind   The action.
  * @param h1     Its first handle.
  * @param h2     Its second handle.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return The queued action, or NULL when the queue is full.
  */
 static bleu_act_t *step_to(bleu_t *b, bleu_state_t st, uint8_t kind,
@@ -151,7 +151,7 @@ static bleu_act_t *step_to(bleu_t *b, bleu_state_t st, uint8_t kind,
  * @param b      The machine.
  * @param on     The central is on.
  * @param gap    The retry gap.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void unlinked(bleu_t *b, bool on, uint32_t gap, uint32_t now_ms)
 {
@@ -178,7 +178,7 @@ static void unlinked(bleu_t *b, bool on, uint32_t gap, uint32_t now_ms)
  *        away so holds the host stack's one connect less and less often.
  * @param b      The machine.
  * @param floor  The least gap: BLEU_RETRY_MS or BLEU_RETRY_CONNECT_MS.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void unanswered(bleu_t *b, uint32_t floor, uint32_t now_ms)
 {
@@ -204,7 +204,7 @@ static bool connected(bleu_state_t st)
  * @brief End the link as it stands: cancel a connect, disconnect a
  *        connection, and let either settle.
  * @param b      The machine.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void tear_down(bleu_t *b, uint32_t now_ms)
 {
@@ -227,7 +227,7 @@ static void tear_down(bleu_t *b, uint32_t now_ms)
  * @param b      The machine.
  * @param err    Why.
  * @param status The status that ended it, 0 for a timeout.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void fail(bleu_t *b, bleu_err_t err, uint16_t status, uint32_t now_ms)
 {
@@ -499,7 +499,7 @@ static bool push_ext(bleu_t *b, uint8_t kind, uint16_t len)
  * @param kind   BLEU_ACT_WRITE_EXT or BLEU_ACT_WRITE_NR_EXT.
  * @param prop   The CMD's property it needs.
  * @param len    Its length.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when it was queued.
  */
 static bool send_long(bleu_t *b, uint8_t kind, uint8_t prop, uint16_t len,
@@ -558,7 +558,7 @@ static bool uuid128_is(const bleu_evt_t *e, const uint8_t *u)
  *        UUID, or its 16-bit UUID in 16 bits or in the Bluetooth base's 128.
  * @param e The CHR event.
  * @param c The profile's entry.
- * @return true when it is.
+ * @return true when @p e's UUID is the characteristic @p c names.
  */
 static bool chr_is(const bleu_evt_t *e, const bleu_chr_spec_t *c)
 {
@@ -653,7 +653,7 @@ static bool chrs_ok(bleu_t *b)
  * @param b      The machine.
  * @param e      The DONE event.
  * @param ok     The step found what it needs.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  * @return true when the machine goes on.
  */
 static bool step_done(bleu_t *b, const bleu_evt_t *e, bool ok,
@@ -674,7 +674,7 @@ static bool step_done(bleu_t *b, const bleu_evt_t *e, bool ok,
  * @brief Take an event that answers the link step under way.
  * @param b      The machine.
  * @param e      The event, its token the link's.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void link_event(bleu_t *b, const bleu_evt_t *e, uint32_t now_ms)
 {
@@ -783,7 +783,7 @@ static void link_event(bleu_t *b, const bleu_evt_t *e, uint32_t now_ms)
  * @brief Take a CONNECT event.
  * @param b      The machine.
  * @param e      The event.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void on_connect(bleu_t *b, const bleu_evt_t *e, uint32_t now_ms)
 {
@@ -863,7 +863,7 @@ static void on_connect(bleu_t *b, const bleu_evt_t *e, uint32_t now_ms)
  *        backoff.
  * @param b      The machine.
  * @param e      The event.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void on_disconnect(bleu_t *b, const bleu_evt_t *e, uint32_t now_ms)
 {
@@ -975,8 +975,8 @@ bool bleu_event(bleu_t *b, const bleu_evt_t *e, uint32_t now_ms)
 
 /**
  * @brief Whether @p ms have passed since @p since.
- * @param now_ms The clock.
- * @param since  The start.
+ * @param now_ms The clock, ms.
+ * @param since  The start, ms.
  * @param ms     The wait.
  * @return true at and past the wait, across the clock's wrap.
  */
@@ -988,7 +988,7 @@ static bool elapsed(uint32_t now_ms, uint32_t since, uint32_t ms)
 /**
  * @brief Run the timers and start what is due.
  * @param b      The machine.
- * @param now_ms The clock.
+ * @param now_ms The clock, ms.
  */
 static void run_timers(bleu_t *b, uint32_t now_ms)
 {

@@ -452,7 +452,7 @@ bool hitec_prog_write_on(const hitec_prog_t *p)
  *        factory image differs from it in a cell a write sends.
  *
  * @param p The programmer.
- * @return true when it does.
+ * @return true when FACTORY DEFAULT changes the servo.
  */
 static bool factory_differs(const hitec_prog_t *p)
 {
@@ -945,7 +945,7 @@ hitec_prog_rec_t hitec_prog_record_verdict(const hitec_prog_t *p)
  *        which stays when the rbmod carrier's version renumbers the ports; by
  *        the number while either GPIO is not known.
  * @param p The programmer.
- * @return true when it is.
+ * @return true when the record is of the port the session is on.
  */
 static bool rec_here(const hitec_prog_t *p)
 {

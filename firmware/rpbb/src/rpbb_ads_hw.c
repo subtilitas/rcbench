@@ -1,5 +1,5 @@
 /**
- * @file rpbb_ads_hw.c
+ * @file
  * @brief ADS131M08 on SPI1: start sequence and DRDY-paced reads
  *        (rpbb_ads_hw.h).
  *

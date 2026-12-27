@@ -1,8 +1,9 @@
-/*
- * COPY S.BUS on the grid view: the entry is in the protocol list beside an
- * S.BUS pin only, a tick opens the channel list, the cell names the channel
- * it copies, a channel or REMOVE is written once, and a press off the list
- * or the home tag closes it without a write.
+/**
+ * @file
+ * @brief COPY S.BUS on the grid view: the entry is in the protocol list beside
+ *         an S.BUS pin only, a tick opens the channel list, the cell names the
+ *         channel it copies, a channel or REMOVE is written once, and a press
+ *         off the list or the home tag closes it without a write.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -12,6 +13,7 @@
 #include <string.h>
 
 #include "copy_pick.h"
+#include "link_pages_prog.h"
 #include "out_bind.h"
 #include "pin_take.h"
 
@@ -126,9 +128,9 @@ TEST_CASE(a_press_off_the_list_and_the_home_tag_close_it_without_a_write)
     tap_pin(5u);
     const gfx_rect_t box = copy_pick_rect();
     CHECK(box.w > 0 && box.h > 0);
-    CHECK(box.x >= 0 && box.x + box.w <= SCREEN_W);
-    CHECK(box.y >= 0 && box.y + box.h <= SCREEN_H);
-    tap(DD_X + 20, DD_Y + 20);                      /* the protocol face */
+    CHECK(box.x >= 0 && box.x + box.w <= RIG_W);
+    CHECK(box.y >= 0 && box.y + box.h <= RIG_H);
+    tap(OU_COL_X + 20, OU_DD_Y + 20);                      /* the protocol face */
     CHECK(!copy_pick_open_in(COPY_PICK_GRID));
     CHECK_EQ(s_applied, 1);
 
@@ -214,18 +216,18 @@ TEST_CASE(a_pin_asked_for_copy_s_bus_without_a_line_gets_the_reason)
 
 TEST_CASE(a_copy_is_drawn_and_the_picture_changes_with_the_list)
 {
-    static gfx_color_t px[GUARD_CANVAS_PIXELS(SCREEN_W, SCREEN_H)];
+    static gfx_color_t px[GUARD_CANVAS_PIXELS(RIG_W, RIG_H)];
     guard_canvas_t g;
     gfx_canvas_t c;
     with_line();
     tap_pin(5u);
     tap_row(2u);
-    guard_canvas_init(&g, &c, px, SCREEN_W, SCREEN_H);
+    guard_canvas_init(&g, &c, px, RIG_W, RIG_H);
     scr()->render(&c, 0);
     CHECK_EQ(guard_canvas_touched(&g), 0u);
     const uint32_t closed = guard_canvas_sum(&g);
     tap_pin(5u);
-    guard_canvas_init(&g, &c, px, SCREEN_W, SCREEN_H);
+    guard_canvas_init(&g, &c, px, RIG_W, RIG_H);
     scr()->render(&c, 0);
     CHECK_EQ(guard_canvas_touched(&g), 0u);
     CHECK_EQ(guard_canvas_unpainted(&g), 0u);
