@@ -336,6 +336,11 @@ TEST_CASE(the_footer_line_names_live_then_the_rail_then_none)
     char b[64];
     gfx_color_t ink = 0;
     CHECK_STR_EQ(srvn_live_text(&v, b, sizeof(b), &ink), "NODE: NO OUTPUT LIVE");
+    CHECK_EQ(ink, ui_theme_color(UI_C_TEXT_DIM));
+    /* A port switched on without the rail: the band's amber, in words. */
+    v.f.port_on = 0x0002u;
+    CHECK_STR_EQ(srvn_live_text(&v, b, sizeof(b), &ink), "Port switched on, rail off");
+    CHECK_EQ(ink, ui_theme_color(UI_C_WARN));
     v.pw.state = LINK_PW_STATE_RUN;
     v.f.rail_mv = 6020u;
     v.f.port_on = 0x0007u;
@@ -422,7 +427,7 @@ TEST_CASE(the_critical_limit_is_the_nodes_report_or_4000ma)
     v.lim.limit_ma[4] = 100u;
     CHECK_STR_EQ(srvn_port_tag(&v, 4u, &ink), "CRIT 0.1A");
     /* On with the rail on: the red of its OFF button.  Without the rail the
-     * switch reads ON in the plain colour. */
+     * switch reads ON in amber, as the band's NODE PORT ON. */
     v.f.tripped = 0u;
     v.f.fitted |= 0x0010u;
     v.f.port_on = 0x0010u;
@@ -436,7 +441,7 @@ TEST_CASE(the_critical_limit_is_the_nodes_report_or_4000ma)
     CHECK(!srvn_port_live(NULL, 4u));
     v.f.flags &= (uint16_t)~RCNODE_SF_RAIL;
     CHECK_STR_EQ(srvn_port_tag(&v, 4u, &ink), "ON");
-    CHECK_EQ(ink, UI_TEXT);
+    CHECK_EQ(ink, UI_WARN);
     CHECK(!srvn_port_live(&v, 4u));
     v.f.port_on = 0u;
     v.f.tripped = 0x0010u;

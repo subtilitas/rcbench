@@ -60,8 +60,9 @@ const char *srvn_port_tag(const srv_view_t *v, unsigned k, gfx_color_t *ink)
     }
     if ((v->f.port_on & bit) != 0u) {
         /* On with the rail on, it is red, as its OFF button; without the
-         * rail the switch is closed and nothing is on it. */
-        *ink = srvn_port_live(v, k) ? UI_DANGER : UI_TEXT;
+         * rail the switch is closed and nothing is on it: amber, as the
+         * band's NODE PORT ON. */
+        *ink = srvn_port_live(v, k) ? UI_DANGER : UI_WARN;
         return TR(SVN_PORT_ON);
     }
     if ((v->f.fitted & bit) == 0u) {
@@ -543,9 +544,10 @@ const char *srvn_live_text(const srv_view_t *v, char *buf, size_t n,
         }
         return buf;
     }
-    snprintf(buf, n, "%s", TR(SVN_LIVE_NONE));
+    const bool port = srvn_up(v) && (v->f.port_on & RCNODE_SPT_PORTS) != 0u;
+    snprintf(buf, n, "%s", port ? TR(SVN_LIVE_PORT) : TR(SVN_LIVE_NONE));
     if (ink != NULL) {
-        *ink = UI_TEXT_DIM;
+        *ink = port ? UI_WARN : UI_TEXT_DIM;
     }
     return buf;
 }

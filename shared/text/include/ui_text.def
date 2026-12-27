@@ -20033,6 +20033,9 @@ UI_TEXT(SVN_LIVE_RAIL, 39,
 UI_TEXT(SVN_LIVE_RAIL_NONE, 39,
     "RAIL ON %s, NO PORT ON",
     "SCHIENE EIN %s, KEIN PORT EIN")
+UI_TEXT(SVN_LIVE_PORT, 39,
+    "Port switched on, rail off",
+    "Port eingeschaltet, Schiene aus")
 UI_TEXT(SVN_LIVE_NONE, 39,
     "NODE: NO OUTPUT LIVE",
     "MODUL: KEIN AUSGANG AKTIV")

@@ -462,7 +462,9 @@ static void port_tile(gfx_canvas_t *c, unsigned k)
     const uint16_t bit = (uint16_t)(1u << k);
     const bool on = srvn_port_live(v, k);
     const bool bec = v->pw_fresh && (v->pw.bec & bit) != 0u;
-    ui_well_edge(c, r, UI_PANEL, on ? UI_DANGER : bec ? UI_WARN : UI_EDGE);
+    /* Switched on without the rail: amber, as the band's NODE PORT ON. */
+    const bool shut = !on && srvn_up(v) && (v->f.port_on & bit) != 0u;
+    ui_well_edge(c, r, UI_PANEL, on ? UI_DANGER : bec || shut ? UI_WARN : UI_EDGE);
     char t[24];
     snprintf(t, sizeof(t), "S%u", k + 1u);
     cell(c, r.x + 8, 40, r.y + 4, 26, t, &gfx_font_12x24, UI_TEXT, GFX_ALIGN_LEFT);

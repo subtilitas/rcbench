@@ -943,7 +943,7 @@ TEST_CASE(the_port_tags_follow_the_nodes_frame)
     push();
     CHECK_STR_EQ(outputs_node_port_tag(1u, &ink), "NO SWITCH");
     CHECK_STR_EQ(outputs_node_port_tag(2u, &ink), "ON");
-    CHECK_EQ(ink, UI_TEXT);              /* no rail behind it */
+    CHECK_EQ(ink, UI_WARN);              /* no rail behind it: amber */
     s_v.pw.state = LINK_PW_STATE_RUN;
     s_v.f.flags |= RCNODE_SF_RAIL;
     push();

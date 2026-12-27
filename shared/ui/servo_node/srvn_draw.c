@@ -161,7 +161,7 @@ static void draw_strip(gfx_canvas_t *c)
             on += (v->f.port_on >> k) & 1u;
         }
         snprintf(b, sizeof(b), TR(SVN_PORTS), on);
-        field(c, &x, b, UI_TEXT_DIM);
+        field(c, &x, b, r == SRVN_RAIL_OFF && on != 0u ? UI_WARN : UI_TEXT_DIM);
     }
     if (up) {
         char t[16];
