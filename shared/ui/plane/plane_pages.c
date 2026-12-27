@@ -87,12 +87,17 @@ void pl_footer_name(gfx_canvas_t *c)
     for (size_t i = 0u; i < n; ++i) {
         set += plane_pos(p, keys[i])->servo[0] != '\0' ? 1u : 0u;
     }
-    char name[FM_NAME_BUF], line[48];
-    ui_name_cut(plane_ctl_name(), NAME_CELLS, name, sizeof(name));
+    char name[FM_NAME_BUF + 2], line[48];
+    /* The star: the plane differs from its file. */
+    const size_t star = plane_ctl_dirty() && !plane_ctl_fresh()
+                            ? sizeof(UI_STAR) - 1u : 0u;
+    memcpy(name, UI_STAR, sizeof(UI_STAR));
+    ui_name_cut(plane_ctl_name(), NAME_CELLS - (int)star, name + star,
+                sizeof(name) - star);
     (void)snprintf(line, sizeof(line), TR(PL_SERVOS_SET), set, (unsigned)n);
     const bool card = plane_ctl_mounted();
     ui_footer_name(c, ui_footer_rect(UI_FOOTER_NAME),
-                   (name[0] != '\0') ? name : TR(PL_NEW),
+                   (plane_ctl_name()[0] != '\0') ? name : TR(PL_NEW),
                    card ? line : TR(PL_NO_CARD), !card);
 }
 

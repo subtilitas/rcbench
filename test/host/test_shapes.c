@@ -218,6 +218,76 @@ TEST_CASE(a_choice_of_a_few_raises_one_part_and_fills_none_with_cyan)
     }
 }
 
+TEST_CASE(a_flat_row_has_a_hairline_and_no_outline)
+{
+    fresh(UI_THEME_DARK);
+    ui_row_flat(&cv, R, UI_PANEL);
+    const gfx_color_t line = gfx_lerp(UI_PANEL, UI_EDGE, 130);
+    CHECK_EQ(count(R, UI_PANEL), R.w * (R.h - 1));
+    CHECK_EQ(count(gfx_rect_make(R.x, R.y + R.h - 1, R.w, 1), line), R.w);
+}
+
+/* Two parts of a choice meet in the middle of the gap: every column between
+ * them belongs to one of them, none to both. */
+TEST_CASE(the_parts_of_a_choice_leave_no_dead_strip)
+{
+    for (int gap = 4; gap <= 8; gap += 2) {
+        const gfx_rect_t a = ui_seg_hit(gfx_rect_make(20, 10, 50, 40), gap);
+        const gfx_rect_t b = ui_seg_hit(
+            gfx_rect_make(70 + gap, 10, 50, 40), gap);
+        for (int x = 20; x < 120 + gap; ++x) {
+            CHECK_EQ((int)gfx_rect_contains(a, x, 30)
+                     + (int)gfx_rect_contains(b, x, 30), 1);
+        }
+        CHECK(gfx_rect_contains(a, 69 + gap / 2, 30));
+        CHECK(gfx_rect_contains(b, 70 + gap / 2, 30));
+    }
+    CHECK_EQ(ui_seg_hit((gfx_rect_t){ 0, 0, 0, 0 }, 8).w, 0);
+}
+
+/* The star of a value that is not written is cyan, the value in its own ink;
+ * a text without one is drawn as gfx_text() draws it. */
+TEST_CASE(a_changed_value_has_a_cyan_star)
+{
+    const gfx_font_t *f = UI_FONT_LABEL;
+    fresh(UI_THEME_DARK);
+    CHECK_EQ(ui_text_star(&cv, 20, 10, UI_STAR "42", f, UI_TEXT),
+             gfx_text_width(f, UI_STAR "42", 1));
+    const int cell = gfx_text_width(f, "*", 1);
+    CHECK(count(gfx_rect_make(20, 10, cell, 16), UI_ACCENT) > 5);
+    CHECK_EQ(count(gfx_rect_make(20, 10, cell, 16), UI_TEXT), 0);
+    CHECK(count(R, UI_TEXT) > 10);
+    /* On a key: the star stays cyan. */
+    fresh(UI_THEME_DARK);
+    ui_button_font(&cv, R, UI_STAR "42", UI_PANEL_HI, false, true, f);
+    CHECK(count(R, UI_ACCENT) > 5);
+    static const gfx_align_t k[] = { GFX_ALIGN_LEFT, GFX_ALIGN_CENTER,
+                                     GFX_ALIGN_RIGHT };
+    static gfx_color_t was[W * H];
+    for (int i = 0; i < 3; ++i) {
+        fresh(UI_THEME_DARK);
+        gfx_text_in(&cv, R, "42", f, UI_TEXT, 1, k[i]);
+        memcpy(was, fb, sizeof(was));
+        fresh(UI_THEME_DARK);
+        ui_text_star_in(&cv, R, "42", f, UI_TEXT, k[i]);
+        CHECK(memcmp(was, fb, sizeof(was)) == 0);
+        fresh(UI_THEME_DARK);
+        ui_text_star_in(&cv, R, UI_STAR "42", f, UI_TEXT, k[i]);
+        CHECK(count(R, UI_ACCENT) > 5);
+    }
+}
+
+/* A key's word grows to 10 x 20 where it fits with 6px at either side. */
+TEST_CASE(a_keys_word_grows_where_it_fits)
+{
+    const gfx_rect_t k = { 0, 0, 92, 40 };
+    CHECK(ui_key_text_face("RAIL OFF", k, UI_FONT_LABEL) == &gfx_font_10x20);
+    CHECK(ui_key_text_face("RAIL OFF 9", k, UI_FONT_LABEL) == UI_FONT_LABEL);
+    CHECK(ui_key_text_face("A", (gfx_rect_t){ 0, 0, 92, 18 }, UI_FONT_LABEL)
+          == UI_FONT_LABEL);
+    CHECK(ui_key_text_face("RAIL OFF", k, UI_FONT_BODY) == UI_FONT_BODY);
+}
+
 TEST_CASE(a_tick_box_and_a_scroll_bar_draw_in_their_box)
 {
     const gfx_rect_t b = { 40, 20, 24, 24 };
@@ -273,6 +343,10 @@ int main(void)
     RUN(a_key_is_round_at_four_corners);
     RUN(a_neutral_key_has_an_edge_in_the_light_theme);
     RUN(a_choice_of_a_few_raises_one_part_and_fills_none_with_cyan);
+    RUN(a_flat_row_has_a_hairline_and_no_outline);
+    RUN(the_parts_of_a_choice_leave_no_dead_strip);
+    RUN(a_changed_value_has_a_cyan_star);
+    RUN(a_keys_word_grows_where_it_fits);
     RUN(a_tick_box_and_a_scroll_bar_draw_in_their_box);
     RUN(the_bolt_goes_with_its_word_and_the_word_stays_where_both_do_not_fit);
     return test_summary("shapes");

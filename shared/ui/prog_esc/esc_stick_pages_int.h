@@ -285,8 +285,8 @@ SP_SHARED void draw_crumb(gfx_canvas_t *c, const char *trail)
 SP_SHARED void widget_enum(gfx_canvas_t *c, int y, const char *text,
                         gfx_color_t ink)
 {
-    gfx_text_in(c, (gfx_rect_t){ CTRL_X, (int16_t)(y + ROW_TY), CTRL_W, 20 },
-                text, SP_FONT, ink, 1, GFX_ALIGN_RIGHT);
+    ui_text_star_in(c, (gfx_rect_t){ CTRL_X, (int16_t)(y + ROW_TY), CTRL_W, 20 },
+                    text, SP_FONT, ink, GFX_ALIGN_RIGHT);
 }
 
 /* --- text in cells ------------------------------------------------------- */

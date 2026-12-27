@@ -72,7 +72,8 @@ void ui_footer_name(gfx_canvas_t *c, gfx_rect_t r, const char *name,
     }
     const gfx_rect_t saved = gfx_clip_get(c);
     gfx_clip_intersect(c, r);
-    gfx_text(c, r.x + NAME_DX, r.y + NAME_DY, name, F_BODY, UI_TEXT, 1);
+    (void)ui_text_star(c, r.x + NAME_DX, r.y + NAME_DY, name, F_BODY,
+                       UI_TEXT);
     gfx_text(c, r.x + NAME_DX, r.y + LINE_DY, line, F_LABEL,
              warn ? UI_WARN : UI_TEXT_DIM, 1);
     c->clip = saved;

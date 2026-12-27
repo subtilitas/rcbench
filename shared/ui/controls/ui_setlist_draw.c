@@ -64,6 +64,19 @@ void ui_setlist_draw_save(ui_setlist_t *sl, gfx_canvas_t *c)
 }
 
 /**
+ * @brief The star of a value that is not saved, left of it.
+ * @param c the canvas
+ * @param x the value's left edge
+ * @param y its top
+ * @param f its face
+ */
+static void star(gfx_canvas_t *c, int x, int y, const gfx_font_t *f)
+{
+    gfx_text(c, x - gfx_text_width(f, UI_STAR, 1), y, UI_STAR, f, UI_ACCENT,
+             1);
+}
+
+/**
  * @brief A string's row: its name and help on the left, its text on the
  *        right in the value's colour, against the row's right edge where a
  *        setting's "+" is.  No keys: a tap opens the keyboard, and the row's
@@ -99,15 +112,21 @@ static void draw_text_row(const ui_setlist_t *sl, gfx_canvas_t *c, int index,
     const int vx = right - vw;
 
     gfx_rect_t saved = gfx_clip_get(c);
-    gfx_clip_intersect(c, gfx_rect_make(r.x, r.y, vx - 10 - r.x, r.h));
+    const int room = vx - 10 - r.x
+                     - (settings_text_unsaved(id) ? gfx_text_width(vf, UI_STAR, 1)
+                                                  : 0);
+    gfx_clip_intersect(c, gfx_rect_make(r.x, r.y, room, r.h));
     gfx_text(c, r.x + 16, r.y + ROW_NAME_DY, label, SL_F_HEAD, UI_TEXT, 1);
     if (help[0] != '\0') {
         gfx_text(c, r.x + 16, r.y + ROW_HELP_DY, help, SL_F_LABEL,
                  UI_TEXT_FAINT, 1);
     }
     c->clip = saved;
-    gfx_text(c, vx, r.y + (ROW_H - gfx_text_height(vf, 1)) / 2, value, vf,
-             UI_ACCENT, 1);
+    const int vy = r.y + (ROW_H - gfx_text_height(vf, 1)) / 2;
+    gfx_text(c, vx, vy, value, vf, UI_ACCENT, 1);
+    if (settings_text_unsaved(id)) {
+        star(c, vx, vy, vf);
+    }
 }
 
 /**
@@ -203,7 +222,9 @@ static void draw_setting_row(const ui_setlist_t *sl, gfx_canvas_t *c,
     }
     const gfx_font_t *vf = SL_F_BODY;
     int vw = gfx_text_width(vf, buf, 1);
-    const int avail = ux - (MINUS_X + BTN_W + 8) - (before ? uw + 6 : 0);
+    const int avail = ux - (MINUS_X + BTN_W + 8) - (before ? uw + 6 : 0)
+                      - (settings_unsaved(id) ? gfx_text_width(vf, UI_STAR, 1)
+                                              : 0);
     if (vw > avail) {
         vf = SL_F_LABEL;
         vw = gfx_text_width(vf, buf, 1);
@@ -216,6 +237,9 @@ static void draw_setting_row(const ui_setlist_t *sl, gfx_canvas_t *c,
     }
     const int vy = r.y + (ROW_H - gfx_text_height(vf, 1)) / 2;
     gfx_text(c, ux - vw, vy, buf, vf, unheld ? UI_WARN : UI_ACCENT, 1);
+    if (settings_unsaved(id)) {
+        star(c, ux - vw - (before ? uw + 6 : 0), vy, vf);
+    }
     if (sl->host->decor != NULL) {
         /* The gap between the name and the value, on the name's line. */
         const int left = r.x + 16 + 16

@@ -209,7 +209,7 @@ static void draw_face(gfx_canvas_t *c, int i, const tile_face_t *t)
     if (t->on) {
         ui_text_on_in(c, lr, t->line, lf, GFX_ALIGN_CENTER);
     } else {
-        gfx_text_in(c, lr, t->line, lf, t->line_ink, 1, GFX_ALIGN_CENTER);
+        ui_text_star_in(c, lr, t->line, lf, t->line_ink, GFX_ALIGN_CENTER);
     }
     c->clip = saved;
 }
@@ -240,11 +240,12 @@ static void draw_tile(gfx_canvas_t *c, int i)
 static void draw_plane_tile(gfx_canvas_t *c)
 {
     const bool open = plane_ctl_dirty();
+    char s_open[48];
+    (void)snprintf(s_open, sizeof(s_open), UI_STAR "%s", TR(SVH_PLANE_OPEN));
     const tile_face_t t = {
         .icon = ui_icon_plane, .name = plane_screen_name(),
-        .line = open ? TR(SVH_PLANE_OPEN) : TR(SVH_PLANE_LINE),
-        .line_ink = open ? ui_theme_color(UI_C_WARN)
-                         : ui_theme_color(UI_C_TEXT_DIM),
+        .line = open ? s_open : TR(SVH_PLANE_LINE),
+        .line_ink = ui_theme_color(open ? UI_C_TEXT : UI_C_TEXT_DIM),
         .grey = false,
     };
     draw_face(c, SERVO_HUB_PLANE_TILE, &t);

@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include <stdio.h>
+#include <string.h>
 
 #include "esc_wire_int.h"
 #include "link_pages_esc.h"
@@ -177,7 +178,7 @@ static void message_line(gfx_canvas_t *c)
  * @param name  Its name.
  * @param value Its value.
  * @param live  It takes a tap.
- * @param mark  It differs from the read copy, or is in the warning colour.
+ * @param mark  Its name in the warning colour.
  */
 static void row_draw(gfx_canvas_t *c, int i, const char *name, const char *value,
                      bool live, bool mark)
@@ -424,9 +425,10 @@ static void draw_session(gfx_canvas_t *c)
             ewp_row_t r;
 
             if (ewp_row(ewp_s.t.tabs.selected, i, &r)) {
-                ewp_row_text(&r, s_text, sizeof(s_text));
-                row_draw(c, i, ewp_row_name(&r), s_text, ewp_row_live(&r),
-                         ewp_row_changed(&r));
+                const size_t at = ewp_row_changed(&r) ? sizeof(UI_STAR) - 1u : 0u;
+                memcpy(s_text, UI_STAR, sizeof(UI_STAR));
+                ewp_row_text(&r, s_text + at, sizeof(s_text) - at);
+                row_draw(c, i, ewp_row_name(&r), s_text, ewp_row_live(&r), false);
             }
         }
     }

@@ -57,7 +57,7 @@ OWN: dict[str, tuple[int, str]] = {
     "outputs/ports_view.c": (
         24, "the picture of the carrier's connectors"),
     "prog_esc/esc_stick_draw.c": (
-        2, "the MANUAL tag and a change's mark"),
+        1, "the MANUAL tag"),
     "receiver/analyser_lanes.c": (
         4, "a channel's trace and its bar"),
     "servo/servo_screen_draw.c": (

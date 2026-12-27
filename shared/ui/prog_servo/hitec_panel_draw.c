@@ -460,10 +460,10 @@ static void fill_cell(int i)
         act_cell(r, cl);
         return;
     }
-    /* A value: flat, its label dim; the accent fill beside its `*` where
-     * the draft changes it, the position MOVE SERVO's horn follows with
+    /* A value: flat, its label dim, a star before it where the draft
+     * changes it (hpn_value_text()); the position MOVE SERVO's horn follows with
      * its label in the accent. */
-    cl->fill = hpn_row_edited(r) ? SPROG_F_ACCENT : SPROG_F_SUNK;
+    cl->fill = SPROG_F_SUNK;
     cl->look = SPROG_L_FLAT | SPROG_L_LABEL_DIM
                | (warn ? SPROG_L_INK_WARN : 0u)
                | (cl->kind == SPROG_K_STEP && hp.prog.mv.follow == r->what

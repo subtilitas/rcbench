@@ -598,13 +598,11 @@ static void fill_cell(int i, sprog_cell_t *cl)
 
         kpn_fmt_field(id, kst_field_get(kst_prog_draft(p), id), num,
                       sizeof(num));
-        /* A value that differs from the servo's: marked twice, by the fill
-         * and by the star.  One the loaded file has otherwise and that is
+        /* A value that differs from the servo's has the star.  One the loaded file has otherwise and that is
          * never written: by the fill and the mark of the note below. */
         snprintf(cl->value, sizeof(cl->value), "%s%s",
-                 diff ? "* " : skipped ? "! " : "", num);
-        cl->fill = diff ? SPROG_F_ACCENT : skipped ? SPROG_F_WARN
-                                                   : SPROG_F_SUNK;
+                 diff ? UI_STAR : skipped ? "! " : "", num);
+        cl->fill = skipped && !diff ? SPROG_F_WARN : SPROG_F_SUNK;
     }
 }
 

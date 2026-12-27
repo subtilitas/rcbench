@@ -249,13 +249,15 @@ TEST_CASE(an_erased_page_draws_restore_neutral_and_a_change_marks_its_row)
     fed(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u, LINK_ESC_READY);
     ew_tap(esc_wire_panel_tab_rect(1));
     draw();
-    CHECK(!has(ef_row_rect(&ewp_s.t, EWP_ROWS, 0), UI_C_WARN));
+    CHECK(!has(ef_value_rect(&ewp_s.t, EWP_ROWS, 0), UI_C_ACCENT));
     ewp_row_t r;
 
     CHECK(ewp_row(1, 0, &r));
     ewp_s.draft[r.f->off] = (uint8_t)(ewp_s.prog.f.image.page[r.f->off] + 1u);
     draw();
-    CHECK(has(ef_row_rect(&ewp_s.t, EWP_ROWS, 0), UI_C_WARN));
+    /* The star before the value; the row keeps its inks. */
+    CHECK(has(ef_value_rect(&ewp_s.t, EWP_ROWS, 0), UI_C_ACCENT));
+    CHECK(!has(ef_row_rect(&ewp_s.t, EWP_ROWS, 0), UI_C_WARN));
     CHECK(has(esc_wire_panel_action_rect(2), UI_C_PANEL_HI));
     CHECK(!has(esc_wire_panel_action_rect(2), UI_C_DANGER_FILL));
 }

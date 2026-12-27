@@ -943,6 +943,17 @@ const char *settings_value_text_of(setting_id_t id, float v, char *buf,
     return buf;
 }
 
+bool settings_unsaved(setting_id_t id)
+{
+    return (unsigned)id < SETTING_COUNT && value_differs((int)id);
+}
+
+bool settings_text_unsaved(setting_text_id_t id)
+{
+    return (unsigned)id < SETTING_TEXT_COUNT
+           && strcmp(s.texts[id], s.stored_texts[id]) != 0;
+}
+
 bool settings_dirty(void)
 {
     return s.dirty;

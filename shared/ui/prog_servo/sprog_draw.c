@@ -721,10 +721,9 @@ static void control(gfx_canvas_t *c, gfx_rect_t r, const char *label,
         } else {
             ui_well(c, r, body);
         }
-        gfx_text_in(c, r, label, FONT,
-                    (look & SPROG_L_INK_WARN) != 0u
-                        ? warn : ui_fill_ink(body),
-                    1, GFX_ALIGN_CENTER);
+        ui_text_star_in(c, r, label, FONT,
+                        (look & SPROG_L_INK_WARN) != 0u
+                            ? warn : ui_fill_ink(body), GFX_ALIGN_CENTER);
     } else if ((look & SPROG_L_INK_WARN) != 0u) {
         ui_button_ink(c, r, label, fill_color(fill), warn, pressed, enabled,
                       FONT);

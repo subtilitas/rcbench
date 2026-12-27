@@ -568,7 +568,7 @@ TEST_CASE(the_hub_shows_a_plane_that_is_not_saved)
     frames(2);
     draw();
     const gfx_rect_t r = servo_hub_tile_rect(SERVO_HUB_PLANE_TILE);
-    CHECK_EQ(ink_in(r, UI_BAND_H, UI_WARN), 0);
+    const unsigned cyan = (unsigned)ink_in(r, UI_BAND_H, UI_ACCENT);
     ui_router_goto(SCREEN_PLANE);
     frames(3);
     tap(PLANE_C_ROW, 0);
@@ -576,7 +576,9 @@ TEST_CASE(the_hub_shows_a_plane_that_is_not_saved)
     ui_router_goto(SCREEN_SERVO);
     frames(2);
     draw();
-    CHECK(ink_in(r, UI_BAND_H, UI_WARN) > 50);
+    /* A star in cyan, the word in the text's ink. */
+    CHECK((unsigned)ink_in(r, UI_BAND_H, UI_ACCENT) > cyan);
+    CHECK_EQ(ink_in(r, UI_BAND_H, UI_WARN), 0);
 }
 
 /* The chosen dot has its cyan ring, the others none; the hint that the plane

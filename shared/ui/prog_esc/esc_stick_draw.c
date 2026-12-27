@@ -655,10 +655,6 @@ static DRAWER void sp_draw_items(gfx_canvas_t *c)
         snprintf(num, sizeof(num), "%u", (unsigned)it->number);
         gfx_text(c, PAD + 12, y + ROW_TY, num, SP_FONT,
                  ui_theme_color(UI_C_TEXT_FAINT), 1);
-        if (pick >= 0) {
-            gfx_fill_round_rect(c, NAME_X - 9, y + ROW_TY + 2, 3, 16, 1,
-                                ui_theme_color(UI_C_WARN));
-        }
         sp_text(c, NAME_X, y + ROW_TY, it->name,
                 (CTRL_X - 8 - NAME_X) / SP_CELL, ui_theme_color(UI_C_TEXT));
         const bool action = esc_stick_not_offered(it)
@@ -671,12 +667,12 @@ static DRAWER void sp_draw_items(gfx_canvas_t *c)
         } else if (pick < 0) {
             snprintf(v, sizeof(v), "%s", TR(SP_KEEP));
         } else {
-            snprintf(v, sizeof(v), "%u %s",
+            snprintf(v, sizeof(v), UI_STAR "%u %s",
                      (unsigned)it->values[pick].number,
                      it->values[pick].name);
         }
         sp_cut(v, sizeof(v), CTRL_W / SP_CELL);
-        widget_enum(c, y, v, (pick >= 0) ? ui_theme_color(UI_C_WARN)
+        widget_enum(c, y, v, (pick >= 0) ? ui_theme_color(UI_C_TEXT)
                                          : ui_theme_color(UI_C_TEXT_FAINT));
         ui_button_font(c, pg.down[i], "-", ui_theme_color(UI_C_PANEL_HI),
                        false, !action && pick > -1, SP_FONT);
