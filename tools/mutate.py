@@ -42,8 +42,8 @@ that ends early has run those files first.
 
 The working tree is never written.  The tool copies shared/, protocols/,
 test/host, firmware/iomcu, firmware/panel/main, the parts of
-firmware/panel/components the host suite reads, firmware/node/main,
-firmware/nodecore, testbench/touch-injector/core and
+firmware/panel/components the host suite reads, firmware/dial/main,
+firmware/node/main, firmware/nodecore, testbench/touch-injector/core and
 tools/gen_esc_profiles.py into a temporary directory, builds there,
 and removes the directory on every way out: the end of the run, an
 error, Ctrl-C and SIGTERM.
@@ -102,7 +102,8 @@ COPIED = ("shared", "protocols", "test/host", "firmware/iomcu",
           "firmware/panel/components/fw_ota/include",
           "firmware/panel/components/wifi_access/include",
           "firmware/panel/main",
-          "firmware/node/main", "firmware/nodecore", "firmware/devota",
+          "firmware/dial/main", "firmware/node/main", "firmware/nodecore",
+          "firmware/devota",
           "firmware/rpbb/core", "firmware/rpbb/include",
           "testbench/touch-injector/core", "tools/gen_esc_profiles.py",
           "tools/printer_files.py", "tools/printer_spec.py",
