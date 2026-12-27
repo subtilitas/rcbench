@@ -157,7 +157,7 @@ TEST_CASE(the_screen_opens_on_the_overview)
  * on any of them writes. */
 TEST_CASE(the_overview_with_nothing_bound_writes_nothing)
 {
-    static gfx_color_t px[GUARD_CANVAS_PIXELS(SCREEN_W, SCREEN_H)];
+    static gfx_color_t px[GUARD_CANVAS_PIXELS(RIG_W, RIG_H)];
     guard_canvas_t g;
     gfx_canvas_t c;
 
@@ -178,7 +178,7 @@ TEST_CASE(the_overview_with_nothing_bound_writes_nothing)
     }
     CHECK_EQ(s_applied, 0);
     CHECK_EQ((int)outbind_chosen_total(outputs_screen_binding()), 0);
-    guard_canvas_init(&g, &c, px, SCREEN_W, SCREEN_H);
+    guard_canvas_init(&g, &c, px, RIG_W, RIG_H);
     scr()->render(&c, 0);
     CHECK_EQ(guard_canvas_touched(&g), 0u);
     CHECK_EQ(guard_canvas_unpainted(&g), 0u);
@@ -209,7 +209,7 @@ static void every_slot_bound(outbind_t *b)
  */
 TEST_CASE(the_overview_with_every_slot_bound_names_every_pin)
 {
-    static gfx_color_t px[GUARD_CANVAS_PIXELS(SCREEN_W, SCREEN_H)];
+    static gfx_color_t px[GUARD_CANVAS_PIXELS(RIG_W, RIG_H)];
     guard_canvas_t g;
     gfx_canvas_t c;
 
@@ -246,7 +246,7 @@ TEST_CASE(the_overview_with_every_slot_bound_names_every_pin)
     }
     CHECK_EQ(s_applied, 0);
     CHECK(memcmp(&before, outputs_screen_binding(), sizeof(before)) == 0);
-    guard_canvas_init(&g, &c, px, SCREEN_W, SCREEN_H);
+    guard_canvas_init(&g, &c, px, RIG_W, RIG_H);
     scr()->render(&c, 0);
     CHECK_EQ(guard_canvas_touched(&g), 0u);
     CHECK_EQ(guard_canvas_unpainted(&g), 0u);
@@ -262,8 +262,8 @@ static bool label_inked(const gfx_canvas_t *c, uint8_t gpio, gfx_color_t ink)
 {
     int x, y;
     cell_center(gpio, &x, &y);
-    const int x0 = x - CELL_W / 2 + OU_CELL_PAD;
-    const int y0 = y - CELL_H / 2 + OU_CELL_LABEL_Y;
+    const int x0 = x - OU_CELL_W / 2 + OU_CELL_PAD;
+    const int y0 = y - OU_CELL_H / 2 + OU_CELL_LABEL_Y;
     for (int yy = y0; yy < y0 + 16; ++yy) {
         for (int xx = x0; xx < x0 + 144; ++xx) {
             if (c->pixels[yy * c->stride + xx] == ink) {
@@ -277,9 +277,9 @@ static bool label_inked(const gfx_canvas_t *c, uint8_t gpio, gfx_color_t ink)
 /* Whether any pixel of @p ink lies in the row the pin count is drawn on. */
 static bool count_row_inked(const gfx_canvas_t *c, gfx_color_t ink)
 {
-    const int y0 = DD_Y + DD_H + 8;
+    const int y0 = OU_DD_Y + OU_DD_H + 8;
     for (int yy = y0; yy < y0 + 20; ++yy) {
-        for (int xx = DD_X; xx < DD_X + DD_W; ++xx) {
+        for (int xx = OU_COL_X; xx < OU_COL_X + OU_COL_W; ++xx) {
             if (c->pixels[yy * c->stride + xx] == ink) {
                 return true;
             }
@@ -295,8 +295,8 @@ static bool count_row_inked(const gfx_canvas_t *c, gfx_color_t ink)
  */
 TEST_CASE(the_overview_shows_no_count_and_no_pressed_face)
 {
-    static gfx_color_t px[SCREEN_W * SCREEN_H], was[SCREEN_W * SCREEN_H];
-    gfx_canvas_t c = { px, SCREEN_W, SCREEN_H, SCREEN_W, { 0, 0, SCREEN_W, SCREEN_H } };
+    static gfx_color_t px[RIG_W * RIG_H], was[RIG_W * RIG_H];
+    gfx_canvas_t c = { px, RIG_W, RIG_H, RIG_W, { 0, 0, RIG_W, RIG_H } };
 
     pose_three_protocols();
     scr()->enter();
@@ -335,8 +335,8 @@ TEST_CASE(the_overview_shows_no_count_and_no_pressed_face)
  */
 TEST_CASE(the_overview_draws_each_bound_pins_protocol_in_full_ink)
 {
-    static gfx_color_t px[SCREEN_W * SCREEN_H];
-    gfx_canvas_t c = { px, SCREEN_W, SCREEN_H, SCREEN_W, { 0, 0, SCREEN_W, SCREEN_H } };
+    static gfx_color_t px[RIG_W * RIG_H];
+    gfx_canvas_t c = { px, RIG_W, RIG_H, RIG_W, { 0, 0, RIG_W, RIG_H } };
 
     pose_three_protocols();
     scr()->enter();
@@ -464,8 +464,8 @@ TEST_CASE(a_tap_on_a_pin_does_nothing_while_off_is_selected)
  */
 TEST_CASE(off_stays_until_another_entry_is_picked)
 {
-    static gfx_color_t px[SCREEN_W * SCREEN_H];
-    gfx_canvas_t c = { px, SCREEN_W, SCREEN_H, SCREEN_W, { 0, 0, SCREEN_W, SCREEN_H } };
+    static gfx_color_t px[RIG_W * RIG_H];
+    gfx_canvas_t c = { px, RIG_W, RIG_H, RIG_W, { 0, 0, RIG_W, RIG_H } };
 
     pose_three_protocols();
     scr()->enter();
@@ -665,8 +665,8 @@ TEST_CASE(off_with_nothing_bound_is_left_by_a_pick)
  */
 TEST_CASE(a_binding_that_did_not_read_is_kept_marked_and_not_edited)
 {
-    static gfx_color_t px[SCREEN_W * SCREEN_H];
-    gfx_canvas_t c = { px, SCREEN_W, SCREEN_H, SCREEN_W, { 0, 0, SCREEN_W, SCREEN_H } };
+    static gfx_color_t px[RIG_W * RIG_H];
+    gfx_canvas_t c = { px, RIG_W, RIG_H, RIG_W, { 0, 0, RIG_W, RIG_H } };
 
     pose_three_protocols();
     CHECK(outputs_screen_editable());

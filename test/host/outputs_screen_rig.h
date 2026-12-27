@@ -36,26 +36,12 @@
 #include "ui_theme.h"
 #include "touch_feed.h"
 
-/* The screen's body, as the router hands it over. */
-#define SCREEN_W UI_PANEL_W
-#define SCREEN_H UI_BODY_H
-
-/* Geometry the screen draws to (outputs_spots.h); a test that hard-codes
- * it is a test that notices when the layout moves under the hit testing. */
-#define COL_X  OU_COL_X
-#define DD_X   OU_COL_X
-#define DD_Y   OU_DD_Y
-#define DD_W   OU_COL_W
-#define DD_H   OU_DD_H
-/* The protocols' column of the open list. */
-#define POP_ROW OU_POP_ROW
-#define GRID_X OU_GRID_X
-#define GRID_Y OU_GRID_Y
-#define CELL_GAP OU_CELL_GAP
-#define ROW_GAP OU_ROW_GAP
-#define CELL_W OU_CELL_W
-#define CELL_H OU_CELL_H
-#define GRID_ROWS OU_GRID_ROWS
+/* The screen's body, as the router hands it over.  The spots of its controls
+ * are outputs_spots.h's OU_*: the names of the screen's own headers
+ * (outputs_screen_int.h, outputs_grid_layout.h) stay free for a suite that
+ * includes them. */
+#define RIG_W UI_PANEL_W
+#define RIG_H UI_BODY_H
 
 static int s_applied __attribute__((unused));
 static outbind_t s_last __attribute__((unused));
@@ -113,20 +99,20 @@ static inline void release_at(int x, int y)
 static inline void cell_center(uint8_t gpio, int *x, int *y)
 {
     const uint8_t i = outbind_index_of(OUTBIND_BOARD_PICO_HEADER, gpio);
-    const int col = i / GRID_ROWS, row = i % GRID_ROWS;
-    *x = GRID_X + col * (CELL_W + CELL_GAP) + CELL_W / 2;
-    *y = GRID_Y + row * (CELL_H + ROW_GAP) + CELL_H / 2;
+    const int col = i / OU_GRID_ROWS, row = i % OU_GRID_ROWS;
+    *x = OU_GRID_X + col * (OU_CELL_W + OU_CELL_GAP) + OU_CELL_W / 2;
+    *y = OU_GRID_Y + row * (OU_CELL_H + OU_ROW_GAP) + OU_CELL_H / 2;
 }
 
 /** @brief Opens the protocol list and taps entry @p index. */
 static inline void choose_proto(int index)
 {
-    tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);              /* open  */
+    tap(OU_COL_X + OU_COL_W / 2, OU_DD_Y + OU_DD_H / 2);              /* open  */
     /* The protocols run down a column of OUTBIND_LIST_ROWS rows, the S.BUS
      * entries in the next. */
     const int rows = (int)OUTBIND_LIST_ROWS;
-    tap(DD_X + 40 + (index / rows) * OU_POP_COL_W,
-        DD_Y + 4 + (index % rows) * POP_ROW + POP_ROW / 2);
+    tap(OU_COL_X + 40 + (index / rows) * OU_POP_COL_W,
+        OU_DD_Y + 4 + (index % rows) * OU_POP_ROW + OU_POP_ROW / 2);
 }
 
 /** @brief By name, because the row a protocol sits on is the catalogue's business:
@@ -199,8 +185,8 @@ static inline const char *reason(void)
 static inline unsigned reason_ink(gfx_canvas_t *c)
 {
     unsigned long sum = 0;
-    for (int y = DD_Y + DD_H + 56; y < DD_Y + DD_H + 76; ++y) {
-        for (int x = COL_X; x < COL_X + 210; ++x) {
+    for (int y = OU_DD_Y + OU_DD_H + 56; y < OU_DD_Y + OU_DD_H + 76; ++y) {
+        for (int x = OU_COL_X; x < OU_COL_X + 210; ++x) {
             sum += (unsigned long)c->pixels[y * c->stride + x];
         }
     }

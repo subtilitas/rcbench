@@ -154,7 +154,7 @@ static uint32_t ink(const gfx_canvas_t *c)
 
 TEST_CASE(the_back_key_closes_the_receiver_list_and_the_cell_tag_says_reverse)
 {
-    static gfx_color_t px[GUARD_CANVAS_PIXELS(SCREEN_W, SCREEN_H)];
+    static gfx_color_t px[GUARD_CANVAS_PIXELS(RIG_W, RIG_H)];
     guard_canvas_t g;
     gfx_canvas_t c;
     uint32_t plain = 0u, reversed = 0u;
@@ -168,12 +168,12 @@ TEST_CASE(the_back_key_closes_the_receiver_list_and_the_cell_tag_says_reverse)
     /* The cell of a mapped servo output carries its channel, and a reversed
      * one says so: the two cells differ. */
     CHECK(rxp_map_set(0u, 3u));
-    guard_canvas_init(&g, &c, px, SCREEN_W, SCREEN_H);
+    guard_canvas_init(&g, &c, px, RIG_W, RIG_H);
     scr()->render(&c, 0);
     CHECK_EQ(guard_canvas_touched(&g), 0u);
     plain = ink(&c);
     CHECK(rxp_map_set(0u, (uint16_t)(3u | LINK_RP_MAP_REVERSE)));
-    guard_canvas_init(&g, &c, px, SCREEN_W, SCREEN_H);
+    guard_canvas_init(&g, &c, px, RIG_W, RIG_H);
     scr()->render(&c, 0);
     CHECK_EQ(guard_canvas_touched(&g), 0u);
     reversed = ink(&c);

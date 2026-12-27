@@ -60,15 +60,15 @@ static bool hold_port(setting_id_t id)
  * an alert would cover.  The canvas is the screen's body. */
 static unsigned drawn_under_the_band(void)
 {
-    static gfx_color_t px[GUARD_CANVAS_PIXELS(SCREEN_W, SCREEN_H)];
+    static gfx_color_t px[GUARD_CANVAS_PIXELS(RIG_W, RIG_H)];
     guard_canvas_t g;
     gfx_canvas_t c;
-    guard_canvas_init(&g, &c, px, SCREEN_W, SCREEN_H);
+    guard_canvas_init(&g, &c, px, RIG_W, RIG_H);
     scr()->render(&c, 0);
     CHECK_EQ(guard_canvas_touched(&g), 0u);
     unsigned n = 0;
-    for (int y = OU_FOOT; y < SCREEN_H; ++y) {
-        for (int x = 0; x < SCREEN_W; ++x) {
+    for (int y = OU_FOOT; y < RIG_H; ++y) {
+        for (int x = 0; x < RIG_W; ++x) {
             n += (c.pixels[(size_t)y * c.stride + (size_t)x] != UI_BG) ? 1u
                                                                        : 0u;
         }
@@ -86,7 +86,7 @@ TEST_CASE(a_cell_takes_a_press_to_its_edges_and_none_between)
     CHECK(OU_CELL_W >= UI_TAP_MIN);
     CHECK(OU_CELL_H >= UI_TAP_MIN);
     CHECK_EQ(OU_CELL_Y(OU_GRID_ROWS - 1) + OU_CELL_H, OU_FOOT);
-    CHECK_EQ(OU_CELL_X(21) + OU_CELL_W, SCREEN_W - 8);
+    CHECK_EQ(OU_CELL_X(21) + OU_CELL_W, RIG_W - 8);
     CHECK(scr()->safe_at == NULL);
 
     fresh();
@@ -134,14 +134,14 @@ TEST_CASE(the_protocol_list_rows_are_a_finger_tall_and_end_above_the_band)
             for (int edge = 0; edge < 2; ++edge) {
                 choose_named("SERVO PWM");
                 CHECK_EQ(outputs_screen_port_shown(), -1);
-                tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);
+                tap(OU_COL_X + OU_COL_W / 2, OU_DD_Y + OU_DD_H / 2);
                 CHECK_EQ(drawn_under_the_band(), 0u);
                 tap(OU_POP_X(1), top + edge * (OU_POP_ROW - 1));
                 CHECK_EQ(outputs_screen_port_shown(), n);
             }
         }
         /* The protocols' last row, DSHOT600 BIDIR, on its bottom row. */
-        tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);
+        tap(OU_COL_X + OU_COL_W / 2, OU_DD_Y + OU_DD_H / 2);
         tap(OU_POP_X(0),
             OU_POP_ROW_Y((int)OUTBIND_LIST_ROWS - 1) + OU_POP_ROW / 2 - 1);
         CHECK_EQ(outputs_screen_port_shown(), -1);
@@ -230,9 +230,9 @@ TEST_CASE(nothing_is_drawn_under_the_alert_band)
         for (uint8_t count = 0u; count <= 4u; ++count) {
             fresh();
             ports(count, 13u);
-            tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);       /* the list */
+            tap(OU_COL_X + OU_COL_W / 2, OU_DD_Y + OU_DD_H / 2);       /* the list */
             CHECK_EQ(drawn_under_the_band(), 0u);
-            tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);       /* shut */
+            tap(OU_COL_X + OU_COL_W / 2, OU_DD_Y + OU_DD_H / 2);       /* shut */
         }
 
         fresh();

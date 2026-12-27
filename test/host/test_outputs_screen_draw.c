@@ -43,7 +43,7 @@ static const uint8_t k_gp13[1] = { 13u };
  * protocol's grid is a picture of its own. */
 TEST_CASE(every_state_renders_without_reading_off_the_canvas)
 {
-    static gfx_color_t px[GUARD_CANVAS_PIXELS(SCREEN_W, SCREEN_H)];
+    static gfx_color_t px[GUARD_CANVAS_PIXELS(RIG_W, RIG_H)];
     guard_canvas_t g;
     gfx_canvas_t c;
     uint32_t sum[OUTBIND_PROTOS];
@@ -51,7 +51,7 @@ TEST_CASE(every_state_renders_without_reading_off_the_canvas)
     fresh();
     /* COPY S.BUS is offered beside an S.BUS pin only: test_out_copy. */
     for (int p = 0; p < (int)OUTBIND_PROTO_COPY; ++p) {
-        guard_canvas_init(&g, &c, px, SCREEN_W, SCREEN_H);
+        guard_canvas_init(&g, &c, px, RIG_W, RIG_H);
         choose_proto(p);
         for (uint8_t pin = 0; pin < 29u; ++pin) {
             if (outbind_index_of(OUTBIND_BOARD_PICO_HEADER, pin) < outbind_pin_count(OUTBIND_BOARD_PICO_HEADER)) {
@@ -66,7 +66,7 @@ TEST_CASE(every_state_renders_without_reading_off_the_canvas)
             CHECK(sum[p] != sum[q]);
         }
         /* And with the list open over the top of whatever was chosen. */
-        tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);
+        tap(OU_COL_X + OU_COL_W / 2, OU_DD_Y + OU_DD_H / 2);
         scr()->render(&c, 1);
         CHECK_EQ(guard_canvas_touched(&g), 0u);
         CHECK_EQ(guard_canvas_unpainted(&g), 0u);
@@ -89,8 +89,8 @@ TEST_CASE(a_board_that_can_take_nothing_says_why)
      * in grey with nothing beside it reads as a fault, and an operator
      * reported it as one.
      */
-    static gfx_color_t px[SCREEN_W * SCREEN_H];
-    gfx_canvas_t c = { px, SCREEN_W, SCREEN_H, SCREEN_W, { 0, 0, SCREEN_W, SCREEN_H } };
+    static gfx_color_t px[RIG_W * RIG_H];
+    gfx_canvas_t c = { px, RIG_W, RIG_H, RIG_W, { 0, 0, RIG_W, RIG_H } };
 
     fresh();
     choose_named("SERVO PWM");
@@ -118,8 +118,8 @@ TEST_CASE(a_board_that_can_take_nothing_says_why)
 
 TEST_CASE(a_protocol_that_has_all_its_pins_says_so)
 {
-    static gfx_color_t px[SCREEN_W * SCREEN_H];
-    gfx_canvas_t c = { px, SCREEN_W, SCREEN_H, SCREEN_W, { 0, 0, SCREEN_W, SCREEN_H } };
+    static gfx_color_t px[RIG_W * RIG_H];
+    gfx_canvas_t c = { px, RIG_W, RIG_H, RIG_W, { 0, 0, RIG_W, RIG_H } };
 
     fresh();
     choose_named("SERVO PWM");                    /* eight pins */
@@ -168,8 +168,8 @@ TEST_CASE(a_protocol_index_from_outside_cannot_run_off_the_table)
     /* The binding arrives from the wire and from flash, so the index is not
      * this screen's to trust.  Reading past the protocol table would render
      * a name from whatever followed it. */
-    static gfx_color_t px[SCREEN_W * SCREEN_H];
-    gfx_canvas_t c = { px, SCREEN_W, SCREEN_H, SCREEN_W, { 0, 0, SCREEN_W, SCREEN_H } };
+    static gfx_color_t px[RIG_W * RIG_H];
+    gfx_canvas_t c = { px, RIG_W, RIG_H, RIG_W, { 0, 0, RIG_W, RIG_H } };
 
     fresh();
     outbind_t b;
@@ -450,24 +450,24 @@ TEST_CASE(the_longest_protocol_name_fits_the_list_and_a_cell)
     CHECK_EQ(head, 224);
     CHECK_EQ(fine, 112);
     /* The face: text from x + 12, 4px clear of the chevron's column. */
-    const int room = DD_W - 12 - 28 - 11 - 4;
+    const int room = OU_COL_W - 12 - 28 - 11 - 4;
     CHECK(head <= room);
     /* "MOTOR PWM" and "PROG PORT 4" in the 20 x 36 face. */
-    CHECK(ui_choice_text_font(DD_H, room, "PROG PORT 4") == UI_FONT_TAG);
-    CHECK(ui_choice_text_font(DD_H, room, "DSHOT600 BIDIR") == UI_FONT_HEAD);
+    CHECK(ui_choice_text_font(OU_DD_H, room, "PROG PORT 4") == UI_FONT_TAG);
+    CHECK(ui_choice_text_font(OU_DD_H, room, "DSHOT600 BIDIR") == UI_FONT_HEAD);
     /* A port of the carrier whose version is not read. */
-    CHECK(ui_choice_text_font(DD_H, room, "GPIO 15 PROG-PORT 4")
+    CHECK(ui_choice_text_font(OU_DD_H, room, "GPIO 15 PROG-PORT 4")
           == UI_FONT_BODY);
     CHECK(gfx_text_width(UI_FONT_BODY, "GPIO 15 PROG-PORT 4", 1) <= room);
     /* A cell: 18 cells of 8 x 16 from x + 8, left of the chamfer at
      * x + w - 8. */
-    CHECK(OU_CELL_PAD + 18 * 8 <= CELL_W - 8);
-    CHECK(OU_CELL_PAD + fine <= CELL_W - 8);
+    CHECK(OU_CELL_PAD + 18 * 8 <= OU_CELL_W - 8);
+    CHECK(OU_CELL_PAD + fine <= OU_CELL_W - 8);
     /* And the grid ends inside the screen with its 8px margin, 8px right
      * of the column, and above the alert band. */
-    CHECK_EQ(GRID_X + 4 * CELL_W + 3 * CELL_GAP, SCREEN_W - 8);
-    CHECK_EQ(DD_X + DD_W + 8, GRID_X);
-    CHECK_EQ(GRID_Y + 7 * CELL_H + 6 * ROW_GAP, OU_FOOT);
+    CHECK_EQ(OU_GRID_X + 4 * OU_CELL_W + 3 * OU_CELL_GAP, RIG_W - 8);
+    CHECK_EQ(OU_COL_X + OU_COL_W + 8, OU_GRID_X);
+    CHECK_EQ(OU_GRID_Y + 7 * OU_CELL_H + 6 * OU_ROW_GAP, OU_FOOT);
 }
 
 /* The two entry points the pin picker uses: a selection from outside goes
@@ -663,9 +663,9 @@ TEST_CASE(a_number_goes_down_with_the_word_before_it)
  * in neither face. */
 TEST_CASE(a_cell_names_its_pin_gpio_and_its_number)
 {
-    static gfx_color_t px[SCREEN_W * SCREEN_H];
+    static gfx_color_t px[RIG_W * RIG_H];
     gfx_canvas_t c;
-    gfx_canvas_init(&c, px, SCREEN_W, SCREEN_H, SCREEN_W);
+    gfx_canvas_init(&c, px, RIG_W, RIG_H, RIG_W);
     static const uint8_t k_pins[] = { 0u, 8u, 13u, 28u };
     for (int l = 0; l < 2; ++l) {
         ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
@@ -675,20 +675,20 @@ TEST_CASE(a_cell_names_its_pin_gpio_and_its_number)
         for (size_t k = 0; k < sizeof(k_pins); ++k) {
             int cx, cy;
             cell_center(k_pins[k], &cx, &cy);
-            const gfx_rect_t top = { (int16_t)(cx - CELL_W / 2),
-                                     (int16_t)(cy - CELL_H / 2),
-                                     (int16_t)CELL_W, 40 };
+            const gfx_rect_t top = { (int16_t)(cx - OU_CELL_W / 2),
+                                     (int16_t)(cy - OU_CELL_H / 2),
+                                     (int16_t)OU_CELL_W, 40 };
             char want[UI_PIN_NAME_SIZE];
             CHECK(ui_pin_name(want, sizeof(want), k_pins[k]) > 0u);
-            if (!text_mask_found(px, SCREEN_W, SCREEN_H, top,
+            if (!text_mask_found(px, RIG_W, RIG_H, top,
                                  &gfx_font_16x28, want)) {
                 T_FAIL("language %d: no \"%s\" in its cell", l, want);
             }
             char old[8];
             snprintf(old, sizeof(old), "GP%u", (unsigned)k_pins[k]);
-            CHECK(!text_mask_found(px, SCREEN_W, SCREEN_H, top,
+            CHECK(!text_mask_found(px, RIG_W, RIG_H, top,
                                    &gfx_font_16x28, old));
-            CHECK(!text_mask_found(px, SCREEN_W, SCREEN_H, top,
+            CHECK(!text_mask_found(px, RIG_W, RIG_H, top,
                                    &gfx_font_20x36, old));
         }
     }
@@ -701,8 +701,8 @@ static bool holder_inked(const gfx_canvas_t *c, uint8_t gpio, gfx_color_t ink)
 {
     int x, y;
     cell_center(gpio, &x, &y);
-    const int x0 = x - CELL_W / 2 + OU_CELL_PAD;
-    const int y0 = y - CELL_H / 2 + OU_CELL_LABEL_Y;
+    const int x0 = x - OU_CELL_W / 2 + OU_CELL_PAD;
+    const int y0 = y - OU_CELL_H / 2 + OU_CELL_LABEL_Y;
     for (int yy = y0; yy < y0 + 16; ++yy) {
         for (int xx = x0; xx < x0 + 144; ++xx) {
             if (c->pixels[yy * c->stride + xx] == ink) {
@@ -722,9 +722,9 @@ static bool holder_inked(const gfx_canvas_t *c, uint8_t gpio, gfx_color_t ink)
  */
 TEST_CASE(a_held_cells_holder_line_is_full_ink_in_every_protocol_view)
 {
-    static gfx_color_t px[SCREEN_W * SCREEN_H];
-    gfx_canvas_t c = { px, SCREEN_W, SCREEN_H, SCREEN_W,
-                       { 0, 0, SCREEN_W, SCREEN_H } };
+    static gfx_color_t px[RIG_W * RIG_H];
+    gfx_canvas_t c = { px, RIG_W, RIG_H, RIG_W,
+                       { 0, 0, RIG_W, RIG_H } };
     const uint8_t d600 = (uint8_t)proto_row("DSHOT600");
     const uint8_t servo = (uint8_t)proto_row("SERVO PWM");
     for (int l = 0; l < 2; ++l) {

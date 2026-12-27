@@ -38,9 +38,9 @@ static void fresh_carrier(void)
 /* Center of the grid cell at position @p pos (J2-1 is 0). */
 static void cell_at_pos(int pos, int *x, int *y)
 {
-    const int col = pos / GRID_ROWS, row = pos % GRID_ROWS;
-    *x = GRID_X + col * (CELL_W + CELL_GAP) + CELL_W / 2;
-    *y = GRID_Y + row * (CELL_H + ROW_GAP) + CELL_H / 2;
+    const int col = pos / OU_GRID_ROWS, row = pos % OU_GRID_ROWS;
+    *x = OU_GRID_X + col * (OU_CELL_W + OU_CELL_GAP) + OU_CELL_W / 2;
+    *y = OU_GRID_Y + row * (OU_CELL_H + OU_ROW_GAP) + OU_CELL_H / 2;
 }
 
 static void tap_pos(int pos)
@@ -56,10 +56,10 @@ static uint8_t at(uint8_t gpio) { return outbind_index_of(RBMOD, gpio); }
  * outside it. */
 static void draw_guarded(void)
 {
-    static gfx_color_t px[GUARD_CANVAS_PIXELS(SCREEN_W, SCREEN_H)];
+    static gfx_color_t px[GUARD_CANVAS_PIXELS(RIG_W, RIG_H)];
     guard_canvas_t g;
     gfx_canvas_t c;
-    guard_canvas_init(&g, &c, px, SCREEN_W, SCREEN_H);
+    guard_canvas_init(&g, &c, px, RIG_W, RIG_H);
     outputs_screen_invalidate();
     scr()->render(&c, 0);
     CHECK_EQ(guard_canvas_touched(&g), 0u);
@@ -158,14 +158,14 @@ TEST_CASE(a_prog_port_entry_names_its_pin_and_offers_nothing)
         v.func[n] = (uint8_t)LINK_PG_FN_NONE;
     }
     port_view_set(&v);
-    tap(DD_X + DD_W / 2, DD_Y + DD_H / 2);
+    tap(OU_COL_X + OU_COL_W / 2, OU_DD_Y + OU_DD_H / 2);
     tap(OU_POP_X(1), OU_POP_ROW_Y(2));       /* PROG PORT 3 */
     CHECK_EQ(outputs_screen_port_shown(), 2);
     /* An IOmcu older than 4.48 numbers its ports otherwise or holds FUNC
      * at NONE: no tester rows. */
     CHECK_STR_EQ(reason(), "PIN FIXED. UPDATE THE IOMCU (4.48) TO USE THE TESTER");
     /* PIN takes no tap: the screen stays. */
-    tap(COL_X + 40, OU_PIN_Y);
+    tap(OU_COL_X + 40, OU_PIN_Y);
     CHECK_EQ(outputs_screen_port_shown(), 2);
     draw_guarded();
 
