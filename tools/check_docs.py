@@ -745,7 +745,9 @@ def check_quoted_labels(problems: list[str]) -> None:
 
     Covers the interface strings, the settings' labels, help, options and
     categories, and the servo test's words; a format matches any quote of
-    its output.  Only backtick quotes are held to it: prose also names
+    its output.  A quote that is a whole German text of the screen passes
+    even where it begins with the English name of a label.  Only backtick
+    quotes are held to it: prose also names
     protocol pages, supply commands and board markings that share a word
     with a label.  A quote right after "Konsole: " is the console's, which
     stays English.  The pages are german_pages(): docs/, README-de.md and
@@ -753,7 +755,9 @@ def check_quoted_labels(problems: list[str]) -> None:
     """
     literal: dict[str, str] = {}
     formats: list[tuple[re.Pattern[str], re.Pattern[str] | None, str]] = []
+    whole: set[str] = set()
     for english, german in string_pairs():
+        whole.add(german)
         pattern = format_pattern(english)
         if pattern is not None:
             formats.append((pattern, format_pattern(german), german))
@@ -761,7 +765,7 @@ def check_quoted_labels(problems: list[str]) -> None:
             literal.setdefault(english, german)
     for page, name in german_pages():
         for no, quote, console in quoted_spans(page):
-            if console or (name, quote) in ENGLISH_QUOTES:
+            if console or (name, quote) in ENGLISH_QUOTES or quote in whole:
                 continue
             shown = literal.get(quote)
             if shown is None:

@@ -60,6 +60,15 @@ history is in git.
   its three states of a lost link, the firmware that does not fit, the restart of the IOmcu by its watchdog, a latched
   STOP and a reset that fails, a stalled screen, a touchscreen that does not answer, the restart of the panel, an update
   that blocks ARM, a programmer that holds a port, the card's messages in a run, and the AS5600's four lines.
+- Problems and solutions: 35 more problems, 103 in all, in three new sections. "Servo programmers" holds the KST and
+  Chaservo programmer, the Hitec programmer and the batch of a plane: refusals of CONNECT, failed and interrupted writes,
+  the card, files, hard limits, LEAVE and the IOmcu's answers. "ESC programming" holds the ESC signal wire, the YGE
+  page and ESC STICK programming. "Supply and current sensors" holds the PD mini's alerts, an ON that does not take,
+  PROG 5V missing or lost, the refused set-up of the current sensors, a sensor that does not answer, and an IOmcu that is
+  too old for a device. Texts of the panel named by a problem: alerts 44 to 94 of 177, refusals 5 to 233 of 709.
+- Developers: `tools/check_docs.py` does not report a German quote that is a whole text of the screen and begins with
+  the English name of a label, such as `PULSE LOWER liegt zu tief.` The Problems pages are generated and are not
+  counted by `tools/check_sizes.py`.
 - The second Dial, the Guition JC3636K518C, takes input. A detent of its encoder counts once, as the line of its
   direction goes low; the next one counts once the line was high for 3ms. A finger held still on the glass is the
   screen button: PRESS before 1,000ms, HOLD at 1,000ms, also after a slide that then rests for 1,000ms, the warning
