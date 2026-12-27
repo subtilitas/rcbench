@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- Guition JC3636K518C: a ring that rests halfway between two detents, or a stuck encoder contact, no longer wakes the knob
+  from its deep sleep at once, again and again. A turn the other way wakes it, and with both lines low the slide switch.
 - Values set from elsewhere, by a receiver, the browser or the supply's own answer, show at once on the open screen: TEST's
   steps and CAPS, the limits in SUPPLY's OPTIONS, RECEIVER's bus and port, the state of each sensor in SETUP, the steps
   on SERVO NODE's TEST and the rated kV on MOTOR & ESC. They stood as drawn until the next change on the screen.

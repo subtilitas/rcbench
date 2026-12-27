@@ -274,10 +274,14 @@ im Schlaf (DISPOFF, dann SLPIN und 120ms, gesendet, sobald das Bild des
 Face-Tasks auf der Leitung zu Ende ist, bis zu 2000ms, und danach kein
 Bild mehr), der Pin des Hintergrundlichts auf low gehalten,
 Touch-Controller und DRV2605 in ihrem eigenen Schlaf. Ein Dreh am Knopf
-(eine Encoder-Leitung low) weckt ihn zu einem neuen Start, ebenso der
+(eine Encoder-Leitung geht auf low) weckt ihn zu einem neuen Start, ebenso der
 Schiebeschalter. Mit Schalter EIN speist der Akku den Deep Sleep weiter:
 Der Teiler allein zieht etwa 190µA aus einem Akku mit 3,8V, der Strom des
-ganzen Boards im Deep Sleep ist nicht gemessen. Zum Lagern den Schalter
+ganzen Boards im Deep Sleep ist nicht gemessen. Eine Encoder-Leitung, die
+beim Einschlafen low ist, weil der Ring halb zwischen zwei Rastungen steht oder
+ein Kontakt klemmt, weckt den K518 nicht: Ein Dreh in die andere Richtung weckt
+ihn. Sind beide Leitungen low, weckt ihn nur der Schiebeschalter, AUS und
+wieder EIN. Zum Lagern den Schalter
 auf AUS schieben.
 
 ![die Warnung vor dem Ausschalten auf dem K518](img/de/dial-k518-off-warn.png)

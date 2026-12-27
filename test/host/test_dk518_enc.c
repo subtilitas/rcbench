@@ -384,6 +384,22 @@ TEST_CASE(an_edge_from_before_a_resync_counts_nothing)
     CHECK_EQ(1, dk518_enc_poll(&e, 510300u));
 }
 
+/* The K518 goes to sleep with a line low: that line would wake it at once,
+ * and the next 120s would end the same way.  The other one still wakes. */
+TEST_CASE(a_line_that_is_low_does_not_wake_the_sleep)
+{
+    const uint8_t cw = 1u << DK518_LINE_CW;
+    const uint8_t ccw = 1u << DK518_LINE_CCW;
+    CHECK_EQ(cw | ccw, dk518_enc_wake(3u));
+    CHECK_EQ(ccw, dk518_enc_wake(ccw));     /* clockwise rests halfway */
+    CHECK_EQ(cw, dk518_enc_wake(cw));
+    CHECK_EQ(0, dk518_enc_wake(0u));        /* the slide switch alone */
+    for (unsigned p = 0u; p < 256u; ++p) {
+        CHECK_EQ(0u, dk518_enc_wake((uint8_t)p) & ~p & 3u);
+        CHECK(dk518_enc_wake((uint8_t)p) < 4u);
+    }
+}
+
 int main(void)
 {
     RUN(thirteen_clicks_right_count_thirteen_up);
@@ -398,5 +414,6 @@ int main(void)
     RUN(a_line_low_at_the_start_counts_nothing_until_it_falls);
     RUN(lost_edges_keep_the_counts_and_start_the_levels_anew);
     RUN(an_edge_from_before_a_resync_counts_nothing);
+    RUN(a_line_that_is_low_does_not_wake_the_sleep);
     return test_summary("dk518_enc");
 }
