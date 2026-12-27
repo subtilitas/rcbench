@@ -1143,8 +1143,12 @@ static void draw_state(gfx_canvas_t *c)
     }
 
     /* The word is a sign, and a key only while a tap asks the line again. */
-    (state_retry() ? ui_key_face : ui_well_edge)(
-        c, state_box(), gfx_lerp(ui_theme_color(UI_C_PANEL), tone, 40), tone);
+    const gfx_color_t tint = gfx_lerp(ui_theme_color(UI_C_PANEL), tone, 40);
+    if (state_retry()) {
+        ui_key_face(c, state_box(), tint, tone);
+    } else {
+        ui_well_edge(c, state_box(), tint, tone);
+    }
     gfx_text_in(c, (gfx_rect_t){ RCARD_X + 12, BADGE_Y + 14, RCARD_W - 24, 36 },
                 word, AN_FONT_HEAD, tone, 1, GFX_ALIGN_CENTER);
 

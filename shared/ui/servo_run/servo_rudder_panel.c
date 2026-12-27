@@ -330,7 +330,7 @@ gfx_rect_t rudder_flap_rect(void)
 {
     return (gfx_rect_t){ RUD_FLAP_AX, RUD_FLAP_AY,
                          (int16_t)(PAD + LCARD_W - 10 - RUD_FLAP_AX),
-                         (int16_t)(CARD_FLOOR - 1 - RUD_FLAP_AY) };
+                         (int16_t)(CARD_FLOOR - 2 - RUD_FLAP_AY) };
 }
 
 gfx_rect_t rudder_len_value_rect(void)
