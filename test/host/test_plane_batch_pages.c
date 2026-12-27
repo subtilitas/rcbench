@@ -507,9 +507,9 @@ TEST_CASE(the_last_open_servo_is_not_named_as_the_next)
         (void)snprintf(pg_what, sizeof(pg_what), "set-up, lang %d", lang);
         pl_v.chosen = AIL;
         pg_draw();
-        CHECK(pg_says(PG_CARD, TR(PL_ONLY_THIS), UI_FONT_BODY, UI_TEXT_FAINT)
+        CHECK(pg_says(PG_CARD, TR(PL_ONLY_THIS), UI_FONT_BODY, UI_TEXT_OFF)
               || pg_says(PG_CARD, TR(PL_ONLY_THIS), UI_FONT_BAND,
-                         UI_TEXT_FAINT));
+                         UI_TEXT_OFF));
         pl_v.chosen = keys[0] == AIL ? keys[1] : keys[0];
         pg_draw();
         (void)snprintf(want, sizeof(want), TR(PL_NEXT_OPEN), name_of(AIL));

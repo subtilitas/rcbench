@@ -137,7 +137,7 @@ static void draw_pop_row(gfx_canvas_t *c, int i)
     const char *t = pl_row_text(at, buf, sizeof(buf), &chosen, &taken);
     const gfx_rect_t r = pl_rect(PLANE_C_POP_ROW, i);
     const gfx_color_t ink = chosen  ? ui_fill_ink(UI_ACCENT)
-                            : taken ? UI_TEXT_OFF : UI_TEXT;
+                            : taken ? UI_TEXT_FAINT : UI_TEXT;
     ui_choice_row(c, r, "", chosen, pl_pressed(PLANE_C_POP_ROW, i));
     /* A port that gives no pulse now, under whose it is: the plane is
      * stored for a bench that does, so the row takes a tap. */

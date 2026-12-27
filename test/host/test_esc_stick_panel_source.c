@@ -307,15 +307,16 @@ TEST_CASE(the_side_column_states_a_profiles_beep_lengths)
     draws();
     /* Three lines of how the menu works, two of the supply and entry. */
     const int y0 = DEV_TOP + 5 * LINE_P;
-    CHECK(side_faint(y0) > 0);
-    CHECK(side_faint(y0 + LINE_P) > 0);
+    CHECK(side_faint(y0) > 200);
+    CHECK(side_faint(y0 + LINE_P) > 100);
 
     fresh();
     descend_to_hobbywing();
     p = esc_stick_panel_page();
     CHECK(p != NULL && p->manual_count == 0u && p->beep_ms == 0u);
     draws();
-    CHECK_EQ(side_faint(y0), 0);
+    /* A pixel of a picture can have the colour; a line has hundreds. */
+    CHECK(side_faint(y0) < 20);
 }
 
 int main(void)

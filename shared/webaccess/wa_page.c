@@ -86,7 +86,7 @@ static void head(wa_out_t *o, const wa_page_info_t *pi, bool app)
                   "--pg-warn:#8c4d00;--pg-sel:#00698433;--pg-shade:#0008}"
                   "@media (prefers-color-scheme:dark){:root{"
                   "--pg-bg:#0e1621;--pg-fg:#e8f8ff;--pg-dim:#84acca;"
-                  "--pg-faint:#486a86;--pg-ln:#3a749c;--pg-hi:#00f0ff;"
+                  "--pg-faint:#7396b5;--pg-ln:#3a749c;--pg-hi:#00f0ff;"
                   "--pg-ac:#6b92ff;--pg-warn:#ffa600;--pg-sel:#00f0ff33}}"
                   "body{font-family:sans-serif;margin:16px;max-width:72em;"
                   "background:var(--pg-bg);color:var(--pg-fg)}"

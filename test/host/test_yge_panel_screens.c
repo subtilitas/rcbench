@@ -95,7 +95,7 @@ TEST_CASE(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not)
     CHECK(has(yge_panel_choice_rect(0), UI_C_TEXT));
     choose("BY HAND");
     draw();
-    CHECK(has(yge_panel_value_rect(YGP_C_VOLT), UI_C_TEXT_FAINT));
+    CHECK(has(yge_panel_value_rect(YGP_C_VOLT), UI_C_TEXT_OFF));
     yg_tap(yge_panel_value_rect(YGP_C_BOOT));
     draw();
     CHECK(yge_panel_keypad()->open);
