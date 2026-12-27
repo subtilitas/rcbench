@@ -368,8 +368,8 @@ das Panel wendet sie an ([Das Panel](#das-panel)):
   es. Auf eine verlorene Verbindung wartet es bis zu 1.000ms. Wartende 0%
   verfallen, sobald das Dial einen anderen Bildschirm liest. Das Panel nimmt
   dieses PRESS nur als die 0%, nie als CENTER, SELECT oder Antwort, auch wenn
-  es den Bildschirm gewechselt und das Dial das noch nicht gelesen hat. Ein
-  Panel mit 0.24.1-rc7 oder älter nimmt es als PRESS auf seinem neuen
+  es den Bildschirm gewechselt und das neue SCREEN noch auf dem Weg zum Dial ist. Ein
+  Panel vor 0.24.1-rc8 nimmt es als PRESS auf seinem neuen
   Bildschirm. Nach 1.000ms
   ohne EVENT hat das Panel einen Prüfstand auf ARMED auf SAFE geschaltet.
 - Ein Halten der Bildschirmtaste von 1s beendet einen Servotest, einen
