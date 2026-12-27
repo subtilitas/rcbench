@@ -17,7 +17,7 @@ do_table = [
   ["`This output has no pin: give it one on OUTPUTS.`", "The output has no pin. Give it one on OUTPUTS."],
   ["`A value is out of range, or VOLTAGE is too close to the input's: lower VOLTAGE.`", "A value is out of range, or VOLTAGE is too close to the input voltage. Lower VOLTAGE."],
   ["`The IOmcu gets no heartbeat: check the stop button and the heartbeat wire, then try again.`", "The IOmcu does not trust its heartbeat. Check the stop button and the heartbeat wire, then try again."],
-  ["`The node's IOmcu is still stopped: tap BACK or PIN BACK, hold ARM on LIVE, then tap DISARM.`", "The IOmcu of a servo node is still stopped. The node writes CLEAR with an ARM alone."],
+  ["`The node's IOmcu is still stopped: tap BACK or PIN BACK, hold ARM on LIVE, then tap DISARM.`", "The IOmcu of a servo node is still stopped. An ARM alone clears it on the node."],
   ["`The IOmcu refused the request: tap PIN BACK, then CONNECT.`", "The IOmcu refused the request."],
   ["`The IOmcu does not answer: check its power and the CAN cable.`", "The IOmcu does not answer."],
   ["`This IOmcu cannot program an ESC yet: update it.`", "The IOmcu has no page for ESC programming."],
@@ -37,7 +37,7 @@ do_table = [
   ["`Dieser Ausgang hat keinen Pin: Gib ihm einen auf OUTPUTS.`", "Der Ausgang hat keinen Pin. Gib ihm einen auf OUTPUTS."],
   ["`Ein Wert passt nicht, oder SPANNUNG liegt zu nah am Eingang: Senke SPANNUNG.`", "Ein Wert passt nicht, oder SPANNUNG liegt zu nah an der Eingangsspannung. Senke SPANNUNG."],
   ["`Der IOmcu bekommt keinen Heartbeat: Prüfe STOP-Taster und Heartbeat-Leitung.`", "Der IOmcu traut seinem Heartbeat nicht. Prüfe den STOP-Taster und die Heartbeat-Leitung, dann versuche es erneut."],
-  ["`Der IOmcu des Moduls ist gestoppt: Tippe ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.`", "Der IOmcu eines Servo Moduls ist noch gestoppt. Das Modul schreibt CLEAR mit einem ARM allein."],
+  ["`Der IOmcu des Moduls ist gestoppt: Tippe ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.`", "Der IOmcu eines Servo Moduls ist noch gestoppt. Ein ARM allein löst es am Modul."],
   ["`Der IOmcu lehnte die Anfrage ab: Tippe auf PIN ZURÜCK, dann VERBINDEN.`", "Der IOmcu lehnte die Anfrage ab."],
   ["`Der IOmcu antwortet nicht: Prüfe seine Versorgung und das CAN-Kabel.`", "Der IOmcu antwortet nicht."],
   ["`Dieser IOmcu kann noch keinen ESC programmieren: Aktualisiere ihn.`", "Der IOmcu hat keine Seite für die ESC-Programmierung."],
@@ -146,7 +146,7 @@ do_table = [
   ["`ABORT ended the operation: the pin remains held.`", "ABORT ended the operation. ABORT acts on the press. The pin stays held."],
   ["`The IOmcu did not take the command: tap PIN BACK, then CONNECT.`", "The IOmcu did not take the command."],
   ["`The IOmcu did not answer: check the CAN cable, then try again.`", "The IOmcu did not answer."],
-  ["`The output did not take the pin back, so ARM stays refused: tap TRY PIN AGAIN.`", "The output did not take the pin back. ARM stays refused until it does. TRY PIN AGAIN sends the CLOSE again."],
+  ["`The output did not take the pin back, so ARM stays refused: tap TRY PIN AGAIN.`", "The output did not take the pin back. ARM stays refused until it does. TRY PIN AGAIN asks the output again to take the pin back."],
   ["`The session holds the pin. First: tap PIN BACK.`", "A second step needs the pin back first."],
   ["`No ARM: the ESC programmer holds a pin. Open PROGRAM, leave the ESC there (BACK, PIN BACK).`", "ARM is refused while the ESC programmer holds a pin. Open PROGRAM and leave the ESC there with BACK or PIN BACK."],
   ["`ESC wire: GPIO 0 did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.`", "A throttle slot or a port did not take its pin back after the ESC session. ARM stays refused until it does. Tap TRY PIN AGAIN on PROGRAM."],
@@ -169,7 +169,7 @@ do_table = [
   ["`ABBRECHEN hat den Vorgang beendet: Der Pin bleibt belegt.`", "ABBRECHEN beendete den Vorgang. ABBRECHEN wirkt beim Drücken. Der Pin bleibt belegt."],
   ["`Der IOmcu nahm den Befehl nicht an: Tippe auf PIN ZURÜCK, dann VERBINDEN.`", "Der IOmcu nahm den Befehl nicht an."],
   ["`Der IOmcu antwortete nicht: Prüfe das CAN-Kabel, dann versuche es erneut.`", "Der IOmcu antwortete nicht."],
-  ["`Der Ausgang nahm den Pin nicht zurück, ARM bleibt gesperrt: Tippe auf PIN NOCHMALS.`", "Der Ausgang nahm den Pin nicht zurück. ARM bleibt abgelehnt, bis er es tut. PIN NOCHMALS sendet das CLOSE erneut."],
+  ["`Der Ausgang nahm den Pin nicht zurück, ARM bleibt gesperrt: Tippe auf PIN NOCHMALS.`", "Der Ausgang nahm den Pin nicht zurück. ARM bleibt abgelehnt, bis er es tut. PIN NOCHMALS fordert den Ausgang erneut auf, den Pin zurückzunehmen."],
   ["`Die Sitzung hält den Pin. Zuerst: tap PIN BACK.`", "Ein zweiter Schritt braucht zuerst den Pin zurück."],
   ["`Kein ARM: ESC-Programmierung belegt einen Pin. Öffne sie, tippe auf ZURÜCK oder PIN ZURÜCK.`", "ARM wird abgelehnt, solange die ESC-Programmierung einen Pin belegt. Öffne PROGRAMMIEREN und verlasse den ESC dort mit ZURÜCK oder PIN ZURÜCK."],
   ["`ESC-Leitung: GPIO 0 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.`", "Ein Gas-Slot oder ein Port nahm seinen Pin nach der ESC-Sitzung nicht zurück. ARM bleibt abgelehnt, bis er es tut. Öffne PROGRAMMIEREN und tippe dort auf PIN NOCHMALS."],
@@ -384,7 +384,7 @@ texts = ["YG_SES_SILENT", "YG_SES_NO_TABLE", "YG_SES_OTHER", "YG_SES_GUARD", "YG
 [problem.en]
 title = "The YGE ESC page ends the session with all outputs off"
 see = "a line on the YGE ESCs page says that the ESC did not answer, did not send its table, or that the connection ended. Every output is off."
-why = "a stop, an error, a heartbeat that is lost or a link that is silent for 200ms parks the line and switches the PD mini and PROG_SUPPLY off at once, also during a write. The page then offers PIN BACK. The IOmcu reads the table again before a write and refuses it when it differs from the read the draft was made from."
+why = "a stop, an error, a heartbeat that is lost or a link that is silent for 200ms parks the line and switches the PD mini and the 5V of the programming ports off at once, also during a write. The page then offers PIN BACK. The IOmcu reads the table again before a write and refuses it when it differs from the read the draft was made from."
 do = "find the line in the table and do what it says."
 do_table = [
   ["Panel text", "Meaning and what to do"],
@@ -400,7 +400,7 @@ more = "[YGE ESC programming: Stops and other writers](YgeProgramming.md#stops-a
 [problem.de]
 title = "Die YGE-Seite beendet die Sitzung mit allen Ausgängen aus"
 see = "eine Zeile auf der Seite YGE-ESCs sagt, dass der ESC nicht antwortete, seine Tabelle nicht sandte oder dass die Verbindung endete. Alle Ausgänge sind aus."
-why = "ein Stopp, ein Fehler, ein verlorener Heartbeat oder eine Verbindung, die 200ms schweigt, parkt die Leitung und schaltet den PD mini und PROG_SUPPLY sofort aus, auch während eines Schreibens. Die Seite bietet dann PIN ZURÜCK an. Der IOmcu liest die Tabelle vor einem Schreiben erneut und lehnt es ab, wenn sie von dem Auslesen abweicht, aus dem der Entwurf entstand."
+why = "ein Stopp, ein Fehler, ein verlorener Heartbeat oder eine Verbindung, die 200ms schweigt, parkt die Leitung und schaltet den PD mini und die 5V der Programmierports sofort aus, auch während eines Schreibens. Die Seite bietet dann PIN ZURÜCK an. Der IOmcu liest die Tabelle vor einem Schreiben erneut und lehnt es ab, wenn sie von dem Auslesen abweicht, aus dem der Entwurf entstand."
 do = "suche die Zeile in der Tabelle und tu, was sie sagt."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],

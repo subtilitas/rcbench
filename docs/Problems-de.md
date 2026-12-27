@@ -830,8 +830,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du siehst:** eine Zeile auf der Seite HITEC nennt den IOmcu, den Port,
   STOP oder ein Protokoll, oder sagt, dass das Servo nicht antwortete, dass
   eine Antwort beschädigt war oder dass ein Schritt endete.
-- **Warum:** der IOmcu läuft mit Protokoll 4.23 oder neuer, der Port nennt
-  einen Pin, und der Prüfstand ist SAFE ohne gesetzten STOP. Der IOmcu lehnt
+- **Warum:** die Firmware des IOmcu ist 0.21.1 oder neuer, der Port nennt einen
+  Pin, und der Prüfstand ist SAFE ohne gesetzten STOP. Der IOmcu lehnt
   VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich
   aus beenden. Der Programmierer liest das Servo Register für Register: Ein
   Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP
@@ -841,17 +841,17 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 | Text im Panel | Bedeutung und was du tust |
 | --- | --- |
-| `Dieser IOmcu kann noch kein Hitec-Servo programmieren: Aktualisiere ihn.` | Der IOmcu läuft mit einem Protokoll älter als 4.23. Die zweite Zeile lautet `Aktualisiere den IOmcu auf Version 0.21.1 oder neuer.` |
+| `Dieser IOmcu kann noch kein Hitec-Servo programmieren: Aktualisiere ihn.` | Die Firmware des IOmcu ist älter als 0.21.1. Die zweite Zeile lautet `Aktualisiere den IOmcu auf Version 0.21.1 oder neuer.` |
 | `Der Port ist belegt: Beende KST, ESC, Empfänger, Ausgang oder Update, oder trenne einen BEC.` | Ein anderer Ausgang, eine Programmierung, der Empfänger oder ein Update belegt den Port, oder die Plusader eines BEC ist angeschlossen. |
 | `Gestoppt: Drücke STOP, dann halte ihn 2s.` | Ein STOP ist gesetzt. Löse ihn, dann tippe auf VERBINDEN. |
-| `Der IOmcu ist noch von vorhin gestoppt und lehnte ab.` | OPEN oder CLEAR wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE. |
+| `Der IOmcu ist noch von vorhin gestoppt und lehnte ab.` | Der Schritt wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE. |
 | `Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Tippe auf VERBINDEN.` | Der Port ging ohne Befehl dieses Panels zurück auf PWM. |
 | `Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.` | Ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis. |
-| `Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.` | OPEN fand keine freie Leitung. |
+| `Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.` | Für den Port wurde keine freie Leitung gefunden. |
 | `Das Netzteil hat den POWER-Befehl nicht ausgeführt. Prüfe den PD mini.` | POWER endete mit SUPPLY, und der PD mini tat nicht, was verlangt war. |
 | `Der IOmcu kann diesen Schritt gerade nicht: Tippe auf VERLASSEN, dann VERBINDEN (Code 7).` | Eine Ablehnung ohne eigene Meldung. Die Zahl ist der Code des IOmcu. |
 | `Das Servo antwortete bei 0x32 nicht: Prüfe den Stecker, dann ALLES AUSLESEN.` | Jeder Versuch bei einer Adresse scheiterte. Prüfe den Stecker, dann tippe auf ALLES AUSLESEN. |
-| `Die Antwort des Servos war beschädigt: Der Prüfstand liest erneut (Code 14).` | Ein Versuch scheiterte. Der Prüfstand liest erneut. Die Zahl ist der Code des Decoders. |
+| `Die Antwort des Servos war beschädigt: Der Prüfstand liest erneut (Code 14).` | Ein Versuch scheiterte. Der Prüfstand liest erneut. Die Zahl ist ein Code des Fehlers. |
 | `Noch nicht ausgelesen. Tippe auf VERBINDEN, das liest alle Werte aus.` | Das Servo wurde noch nicht ausgelesen. VERBINDEN liest alle Werte. |
 | `ABBRECHEN beendete diesen Schritt: Tippe zum Fortsetzen auf ALLES AUSLESEN.` | ABBRECHEN beendete den Schritt. |
 | `Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.` | Der Prüfstand wurde auf SAFE geschaltet. Der Pin ist frei. LÖSEN setzt fort. |
@@ -880,7 +880,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `Die Reihenfolge stimmt nicht: Setze ENDE LINKS unter NEUTRAL unter ENDE RECHTS.` | Bei einem Servo der D-Serie müssen die drei Positionen in der Reihenfolge ENDE LINKS, NEUTRAL, ENDE RECHTS stehen. |
 | `DREHRICHTUNG spiegelt die Positionen. Eine läge außerhalb von 1 bis 16383.` | DREHRICHTUNG spiegelt NEUTRAL und beide Enden. Eines davon läge außerhalb von 1 bis 16383. |
 | `Geänderte Werte sind noch nicht geschrieben. Schreibe sie zuerst oder verwirf sie unter WEITERES.` | Änderungen stehen im Entwurf. Schreibe sie oder verwirf sie unter WEITERES. |
-| `Prüfsumme von 0x00-0x1C falsch: Servo ignoriert evtl. PWM oder zieht viel Strom. Nutze PRÜFSUMME REPARIEREN.` | Die Zellen 0x00 bis 0x1C eines klassischen Servos summieren sich nicht zu 0 modulo 256. PRÜFSUMME zeigt `FALSCH`. WEITERES > PRÜFSUMME REPARIEREN schreibt den Ausgleich in 0x1C. |
+| `Prüfsumme von 0x00-0x1C falsch: Servo ignoriert evtl. PWM oder zieht viel Strom. Nutze PRÜFSUMME REPARIEREN.` | Die gespeicherten Werte eines klassischen Servos summieren sich nicht zu 0 modulo 256. PRÜFSUMME zeigt `FALSCH`. WEITERES > PRÜFSUMME REPARIEREN schreibt den Ausgleichswert. |
 
 - **Mehr:** [Hitec-Programmer: Ändern](HitecProgrammer-de.md#ändern)
 
@@ -1005,7 +1005,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | Text im Panel | Bedeutung und was du tust |
 | --- | --- |
 | `Der IOmcu ist noch von vorhin gestoppt: Drücke STOP, dann halte ihn 2s.` | Die Verbindung schwieg 200ms und der Failsafe verriegelte (FEHLER 01), oder der IOmcu startete mit verriegeltem FEHLER 01 neu. Der Reset von STOP löst ihn. |
-| `Der IOmcu des Servo Moduls ist noch gestoppt: Halte ARM auf LIVE, dann tippe auf DISARM.` | Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Das Modul schreibt CLEAR mit einem ARM allein. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls. |
+| `Der IOmcu des Servo Moduls ist noch gestoppt: Halte ARM auf LIVE, dann tippe auf DISARM.` | Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Ein ARM allein löst es am Modul. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls. |
 | `Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte ARM auf LIVE, dann DISARM.` | Dasselbe an einem Port des Moduls, solange die Sitzung den Port hält: Das Panel lehnt ARM ab. Tippe zuerst auf VERLASSEN. |
 | `Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.` | Der IOmcu traut dem Heartbeat nicht (FEHLER 10 im Band). Er löst sich, wenn die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP. |
 | `Gestoppt: Drücke STOP, dann halte ihn 2s. Dann VERBINDEN, bei belegtem Port ALLES AUSLESEN.` | Ein STOP oder ein gesetzter STOP beendete den Vorgang. Der Port verlangt ALLES AUSLESEN vor allem anderen. Die steuerbare Servoversorgung ist ausgeschaltet. |
@@ -1061,7 +1061,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `Das Servo enthält nicht die geschriebenen Werte: Lies es erneut aus, dann schreibe neu.` | Das Servo ist im Zweifel. Lies es erneut aus, dann schreibe erneut. |
 | `Was nach dem Schreiben im Servo steht, ist unklar, SCHREIBEN ist gesperrt.` | SCHREIBEN bleibt gesperrt. Die zweite Zeile lautet `Nutze ZURÜCKSPIELEN: Es nimmt das Backup dieser Sitzung.` Mit dem Zurückspielen kehren die Werte des ersten Auslesens der Sitzung zurück. |
 | `Für diese Werte gibt es keine sichere Reihenfolge: Schreibe weniger auf einmal.` | Für diese Werte gibt es keine sichere Reihenfolge. Schreibe weniger auf einmal. |
-| `Zu viele Änderungen auf einmal, nichts geschrieben: Ändere weniger, dann schreibe neu.` | Der Planer bricht nach 216.000 Arbeitseinheiten ohne Ergebnis ab. Die Sitzung läuft weiter und die offenen Werte bleiben. Die zweite Zeile lautet `Teile die Änderungen auf. Schreibe weniger Werte auf einmal.` |
+| `Zu viele Änderungen auf einmal, nichts geschrieben: Ändere weniger, dann schreibe neu.` | Der IOmcu gibt die Planung der Reihenfolge ohne Ergebnis auf. Die Sitzung läuft weiter und die offenen Werte bleiben. Die zweite Zeile lautet `Teile die Änderungen auf. Schreibe weniger Werte auf einmal.` |
 | `Der IOmcu nahm die Reihenfolge nicht an, nichts geschrieben: Tippe auf ALLES AUSLESEN.` | Der IOmcu nahm die Reihenfolge nicht an. Tippe auf ALLES AUSLESEN. |
 | `Die Werte kamen beschädigt an, nichts geschrieben: Schreibe sie erneut.` | Die Werte kamen beschädigt an. Schreibe sie erneut. |
 | `Der IOmcu lässt diese Werte nicht zu: Tippe auf ALLES AUSLESEN, dann ändere weniger davon.` | Der IOmcu lässt diese Werte nicht zu. Tippe auf ALLES AUSLESEN, dann ändere weniger davon. |
@@ -1173,7 +1173,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `Nicht geladen, Zeile 9: Ein Wert liegt außerhalb. Korrigiere ihn oder wähle eine andere Datei.` | Dasselbe, ohne Namen für den Wert. |
 | `Nicht geladen. Korrigiere diesen Wert in der Datei oder wähle eine andere:` | Werte der Datei verletzen zusammen ein hartes Limit. Die Zeile des Limits folgt. Korrigiere den Wert in der Datei oder wähle eine andere Datei. |
 | `KST.TXT auf der Karte ist nicht lesbar, das Panel übergeht sie. Lösche sie am Computer.` | Die Prüfung des Vermerks `KST.TXT` schlägt fehl, und das Panel benutzt ihn nicht. Lösche die Datei am Computer. |
-| `Typ nicht gewählt. 20k_sel deutet auf V6 hin. Prüfe das Etikett und stelle TYP ein.` | Es ist kein Servotyp gewählt. Kein Register hält die Serie: Der Vorschlag stammt aus 20k_sel (Register 04, Bit 6), das der Hersteller ab Werk bei V6 setzt und bei V8 löscht, und er ist eine Vermutung. TYP zeigt `V6?` oder `V8?`. Prüfe das Etikett und wähle TYP. |
+| `Typ nicht gewählt. 20k_sel deutet auf V6 hin. Prüfe das Etikett und stelle TYP ein.` | Es ist kein Servotyp gewählt. Das Servo speichert seinen Typ nicht. Der Vorschlag stammt aus einer Antriebseinstellung des Servos und ist eine Vermutung. TYP zeigt `V6?` oder `V8?`. Prüfe das Etikett und wähle TYP. |
 | `2 gesperrte Werte weichen ab. Sie werden nicht geschrieben.` | Gesperrte Werte der Datei weichen vom Servo ab. Sie werden nie geschrieben. Die Zeile für einen Wert lautet `1 gesperrter Wert weicht ab. Er wird nicht geschrieben.` |
 
 - **Mehr:** [Servoprogrammierer: Laden](ServoProgrammer-de.md#laden)
@@ -1202,7 +1202,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `Backup nicht geschrieben. Ändere zuerst diesen Wert mit WERTE SCHREIBEN:` | Das Zurückspielen würde ein Limit verletzen. Die Zeile des Limits folgt. Ändere diesen Wert zuerst mit n WERTE SCHREIBEN. |
 | `MAX. DUTY liegt über dem höchsten Wert: Senke ihn.` | Feld MAX. DUTY. |
 | `MAX. DUTY liegt unter dem niedrigsten Wert: Erhöhe ihn.` | Feld MAX. DUTY. |
-| `Im Servo stehen zwei verschiedene Werte für MAX. DUTY: Stelle MAX. DUTY neu ein.` | Feld MAX. DUTY, das in den Registern 01 und 02 liegt. |
+| `Im Servo stehen zwei verschiedene Werte für MAX. DUTY: Stelle MAX. DUTY neu ein.` | Feld MAX. DUTY, von dem das Servo zwei Kopien hält. |
 | `BOOST liegt über dem höchsten Wert: Senke ihn.` | Feld BOOST. |
 | `Der Prüfstand kennt diesen STRETCH-Wert nicht: Wähle einen anderen.` | Feld STRETCH. |
 | `TEMPO liegt über dem höchsten Wert: Senke es.` | Feld TEMPO. |
@@ -1251,8 +1251,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.` | Der Ausgang der Versorgung ging während des Zyklus aus, und der Port ist sofort in PWM. Schalte den PD mini auf SUPPLY wieder ein. |
 | `Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Tippe auf VERBINDEN, das schaltet ein.` | Dasselbe an einem Port, der aus PROG 5V läuft. Tippe auf VERBINDEN, um es wieder einzuschalten. |
 | `Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Tippe auf VERBINDEN.` | Dasselbe an einem Port des Servo Moduls. Tippe erneut auf VERBINDEN. |
-| `WARTEN VOR PWM wirkte nicht: Aktualisiere den IOmcu, um es zu nutzen.` | Der IOmcu hat Link-Version 4.15 bis 4.29 und kennt kein Warten nach dem Zyklus: Der Port ist 1000ms nach dem Einschalten der Versorgung in PWM, was auch WARTEN VOR PWM hält. Aktualisiere den IOmcu, um das Warten zu nutzen. |
-| `Verlassen mit PD mini erfordert IOmcu-Firmware ab 0.17.0.` | Der IOmcu hat Link-Version 4.13 oder 4.14 und ein PD mini antwortet: Das Panel sendet kein VERLASSEN. Die Sitzung bleibt. Die zweite Zeile lautet `STOP beendet die Sitzung und schaltet die Versorgung aus.` |
+| `WARTEN VOR PWM wirkte nicht: Aktualisiere den IOmcu, um es zu nutzen.` | Die Firmware des IOmcu ist älter und kennt kein Warten nach dem Zyklus: Der Port ist 1000ms nach dem Einschalten der Versorgung in PWM, was auch WARTEN VOR PWM hält. Aktualisiere den IOmcu, um das Warten zu nutzen. |
+| `Verlassen mit PD mini erfordert IOmcu-Firmware ab 0.17.0.` | Die Firmware des IOmcu ist älter als 0.17.0 und ein PD mini antwortet: Das Panel sendet kein VERLASSEN. Die Sitzung bleibt. Die zweite Zeile lautet `STOP beendet die Sitzung und schaltet die Versorgung aus.` |
 
 - **Mehr:** [Servoprogrammierer: Verlassen](ServoProgrammer-de.md#verlassen)
 
@@ -1299,7 +1299,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `KEIN SERVO DIESES MODELLS MACHT MIT: GIB IHM EINES` | NEUE SERIE STARTEN findet kein Servo des Modells, das mitmacht. |
 | `DER PRÜFSTAND IST BESCHÄFTIGT: WARTE ODER SCHALTE AUF SAFE` | Die Werte des Laufs wurden abgelehnt, weil der Prüfstand ARMED oder beschäftigt ist. |
 | `SERVO MODUL DES MODELLS AUS ODER NICHT GEBUNDEN: SIEH AUF WIRELESS NACH` | Das Modell steht auf einem Servo Modul, und es ist keines gebunden, oder es ist aus. |
-| `DIE FIRMWARE DES SERVO MODULS IST ZU ALT: AKTUALISIERE SIE` | Das Modul antwortet und meldet keinen Fensterzustand, den seine ältere Firmware nicht kennt. |
+| `DIE FIRMWARE DES SERVO MODULS IST ZU ALT: AKTUALISIERE SIE` | Die Firmware des Moduls ist älter, als die Serie braucht. |
 | `SERVO MODUL NICHT VERBUNDEN: SCHALTE ES EIN` | Die Verbindung des Moduls ist nicht frisch. |
 | `EIN ANDERES PANEL ODER TELEFON HAT DAS SERVO MODUL: ERST DORT TRENNEN` | Die Verbindung des Moduls hält ein anderes Panel oder ein Telefon. |
 | `SERVO MODUL NICHT GEKOPPELT. STARTE ES NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln` | Das Modul ist verbunden und nicht gekoppelt. |
@@ -1391,7 +1391,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `Dieser Ausgang hat keinen Pin: Gib ihm einen auf OUTPUTS.` | Der Ausgang hat keinen Pin. Gib ihm einen auf OUTPUTS. |
 | `Ein Wert passt nicht, oder SPANNUNG liegt zu nah am Eingang: Senke SPANNUNG.` | Ein Wert passt nicht, oder SPANNUNG liegt zu nah an der Eingangsspannung. Senke SPANNUNG. |
 | `Der IOmcu bekommt keinen Heartbeat: Prüfe STOP-Taster und Heartbeat-Leitung.` | Der IOmcu traut seinem Heartbeat nicht. Prüfe den STOP-Taster und die Heartbeat-Leitung, dann versuche es erneut. |
-| `Der IOmcu des Moduls ist gestoppt: Tippe ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.` | Der IOmcu eines Servo Moduls ist noch gestoppt. Das Modul schreibt CLEAR mit einem ARM allein. |
+| `Der IOmcu des Moduls ist gestoppt: Tippe ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.` | Der IOmcu eines Servo Moduls ist noch gestoppt. Ein ARM allein löst es am Modul. |
 | `Der IOmcu lehnte die Anfrage ab: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Der IOmcu lehnte die Anfrage ab. |
 | `Der IOmcu antwortet nicht: Prüfe seine Versorgung und das CAN-Kabel.` | Der IOmcu antwortet nicht. |
 | `Dieser IOmcu kann noch keinen ESC programmieren: Aktualisiere ihn.` | Der IOmcu hat keine Seite für die ESC-Programmierung. |
@@ -1473,7 +1473,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `ABBRECHEN hat den Vorgang beendet: Der Pin bleibt belegt.` | ABBRECHEN beendete den Vorgang. ABBRECHEN wirkt beim Drücken. Der Pin bleibt belegt. |
 | `Der IOmcu nahm den Befehl nicht an: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Der IOmcu nahm den Befehl nicht an. |
 | `Der IOmcu antwortete nicht: Prüfe das CAN-Kabel, dann versuche es erneut.` | Der IOmcu antwortete nicht. |
-| `Der Ausgang nahm den Pin nicht zurück, ARM bleibt gesperrt: Tippe auf PIN NOCHMALS.` | Der Ausgang nahm den Pin nicht zurück. ARM bleibt abgelehnt, bis er es tut. PIN NOCHMALS sendet das CLOSE erneut. |
+| `Der Ausgang nahm den Pin nicht zurück, ARM bleibt gesperrt: Tippe auf PIN NOCHMALS.` | Der Ausgang nahm den Pin nicht zurück. ARM bleibt abgelehnt, bis er es tut. PIN NOCHMALS fordert den Ausgang erneut auf, den Pin zurückzunehmen. |
 | `Die Sitzung hält den Pin. Zuerst: tap PIN BACK.` | Ein zweiter Schritt braucht zuerst den Pin zurück. |
 | `Kein ARM: ESC-Programmierung belegt einen Pin. Öffne sie, tippe auf ZURÜCK oder PIN ZURÜCK.` | ARM wird abgelehnt, solange die ESC-Programmierung einen Pin belegt. Öffne PROGRAMMIEREN und verlasse den ESC dort mit ZURÜCK oder PIN ZURÜCK. |
 | `ESC-Leitung: GPIO 0 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.` | Ein Gas-Slot oder ein Port nahm seinen Pin nach der ESC-Sitzung nicht zurück. ARM bleibt abgelehnt, bis er es tut. Öffne PROGRAMMIEREN und tippe dort auf PIN NOCHMALS. |
@@ -1614,10 +1614,10 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   Ausgänge sind aus.
 - **Warum:** ein Stopp, ein Fehler, ein verlorener Heartbeat oder eine
   Verbindung, die 200ms schweigt, parkt die Leitung und schaltet den PD mini
-  und PROG_SUPPLY sofort aus, auch während eines Schreibens. Die Seite bietet
-  dann PIN ZURÜCK an. Der IOmcu liest die Tabelle vor einem Schreiben erneut
-  und lehnt es ab, wenn sie von dem Auslesen abweicht, aus dem der Entwurf
-  entstand.
+  und die 5V der Programmierports sofort aus, auch während eines Schreibens.
+  Die Seite bietet dann PIN ZURÜCK an. Der IOmcu liest die Tabelle vor einem
+  Schreiben erneut und lehnt es ab, wenn sie von dem Auslesen abweicht, aus dem
+  der Entwurf entstand.
 - **Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
 
 | Text im Panel | Bedeutung und was du tust |
@@ -1672,7 +1672,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `Das Netzteil überschritt die Grenze 1.50A, es ist aus. Prüfe die Last.` | Das Netzteil überschritt die Abschaltgrenze, die du gesetzt hast. Die Einheit ist A bei einer Stromgrenze und V bei einer Spannungsgrenze. Prüfe die Last. |
 | `Der IOmcu schaltete das Netzteil aus. Sieh ins Statusband, dann schalte es wieder ein.` | Der IOmcu schaltete den Ausgang aus. Das Band nennt den Grund. |
 | `Das Netzteil antwortet nicht, es ist aus. Prüfe seine Kabel, dann schalte es ein.` | Das Netzteil hat aufgehört zu antworten. Das Panel schaltet den Ausgang aus, damit er nicht von selbst zurückkommt, wenn das Netzteil wieder antwortet. |
-| `Keine Werte vom Netzteil, es ist aus. Prüfe seine Kabel, dann schalte es ein.` | Von einem PD mini, der antwortet, kam 3000ms lang kein Messwert (SUPPLY_LINK_BLIND_MS). Prüfe seine Kabel. |
+| `Keine Werte vom Netzteil, es ist aus. Prüfe seine Kabel, dann schalte es ein.` | Von einem PD mini, der antwortet, kam 3000ms lang kein Messwert. Prüfe seine Kabel. |
 
 - **Mehr:** [Screens: Netzteil](Screens-de.md#netzteil)
 
@@ -1696,7 +1696,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `Das Netzteil ging nicht an. Prüfe Eingang und Kabel des PD mini, dann versuche es neu.` | Das Netzteil ging nicht an. Prüfe Eingang und Kabel des PD mini, dann versuche es neu. |
 | `Der PD mini schaltete nicht. Bleibt er an, trenne seinen Eingang. Prüfe die Kabel.` | Der PD mini schaltete nicht. Bleibt er an, trenne seinen Eingang, dann prüfe die Kabel. |
 | `Der PD mini nahm Spannung oder Strom nicht an. Prüfe seine Kabel, dann stelle neu ein.` | Der PD mini nahm Spannung oder Strom nicht an. Prüfe seine Kabel, dann stelle neu ein. |
-| `Dieser IOmcu kann den PD mini nicht zurücksetzen. Aktualisiere ihn oder trenne den PD mini.` | Ein Zurücksetzen des PD mini ist ein Register der Link-Version 4.4 und neuer. Der IOmcu ist älter. Aktualisiere ihn oder trenne den PD mini. |
+| `Dieser IOmcu kann den PD mini nicht zurücksetzen. Aktualisiere ihn oder trenne den PD mini.` | Die Firmware des IOmcu ist zu alt, um den PD mini zurückzusetzen. Aktualisiere ihn oder trenne den PD mini. |
 | `Dieser IOmcu kann den PD mini noch nicht steuern. Aktualisiere ihn über UPDATES.` | Der IOmcu hat keine Seite für den PD mini. |
 | `PD-mini-Pins abgelehnt. Prüfe sie in den OPTIONEN von SUPPLY.` | Der IOmcu lehnte die Pins ab. Zum Beispiel wird RX auf GPIO 17 abgelehnt, wenn Sensor SDA GPIO 16 ist, weil SCL dann GPIO 17 ist. Wähle andere Pins. |
 | `Der IOmcu nahm die neuen Pins nicht an, der PD mini ist evtl. noch an. Trenne ihn.` | Der Zustand des Moduls war EIN oder das Lesen scheiterte, daher nahm der IOmcu die Pins nicht an. Das Modul kann sich zwischen Lesungen über seine Taste oder AUTO OUT selbst einschalten. Trenne seinen Eingang. |
@@ -1737,19 +1737,16 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 - **Was du siehst:** das Alarmband nennt PROG 5V mit einer Spannung des
   INA3221-Kanals. Alle Ausgänge sind aus und der Prüfstand ist SAFE.
-- **Warum:** INA3221 0x40 CH3 misst den Ausgang des 5V-Wandlers M7 des
-  Carriers. Nach jedem EIN beurteilt das Panel Fenster von 50ms nach ihrer
-  mittleren Spannung. Ein Befund ist ein Fehler des Prüfstands. Das nächste
-  PROG 5V EIN schaltet EN um und löst die Sperre von M7. M7 sperrt seinen
-  Ausgang über etwa 6,0V für 20µs und unter 3,25V für 200µs. Der Regler des
-  Wandlers ist sehr wahrscheinlich ein JoulWatt JW5068A (am Modul nicht
-  bestätigt).
+- **Warum:** INA3221 0x40 CH3 misst die 5V der Programmierports auf dem
+  Carrier. Nach jedem EIN liest das Panel 50ms-Mittelwerte dieser Spannung. Ein
+  Befund ist ein Fehler des Prüfstands. Das nächste PROG 5V EIN startet den
+  5V-Wandler neu.
 - **Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
 
 | Text im Panel | Bedeutung und was du tust |
 | --- | --- |
-| `PROG 5V FEHLT: 3.1V NACH 200ms. PRÜFE DIE VERSORGUNGSSPANNUNG` | Bis 200ms nach dem EIN kein Fenster mit 4750mV oder mehr. Bei einem Eingang von 5V kann der Wandler keine 5V erzeugen. Was er dort erzeugt, ist nicht gemessen. |
-| `PROG 5V brach ein (INA3221 0x40 CH3: 0.12V), alles aus. Prüfe Servo und Kabel.` | Nachdem ein Fenster 4750mV oder mehr las, lesen zwei aufeinanderfolgende neue Fenster unter 3000mV, beide mindestens 500ms nach dem EIN. Ein bremsendes Servo speist Energie in die 5V zurück, und eine Zenerdiode an der Schiene nimmt sie auf. Prüfe das Servo und die Verkabelung. |
+| `PROG 5V FEHLT: 3.1V NACH 200ms. PRÜFE DIE VERSORGUNGSSPANNUNG` | Bis 200ms nach dem EIN kein Messwert von 4750mV oder mehr. Bei einem Eingang von 5V kann der Wandler keine 5V erzeugen. Was er dort erzeugt, ist nicht gemessen. |
+| `PROG 5V brach ein (INA3221 0x40 CH3: 0.12V), alles aus. Prüfe Servo und Kabel.` | Nachdem die 5V einmal 4750mV oder mehr erreichten, fielen zwei aufeinanderfolgende Messwerte unter 3000mV, beide mindestens 500ms nach dem EIN. Ein bremsendes Servo speist Energie in die 5V zurück, und eine Zenerdiode an der Schiene nimmt sie auf. Prüfe das Servo und die Verkabelung. |
 | `PROG 5V EIN wurde nicht bestätigt. Prüfe das CAN-Kabel, dann versuche es neu.` | Der IOmcu antwortete nicht auf das EIN. Das AUS folgt. Prüfe das CAN-Kabel. |
 
 - **Mehr:** [Carrier: PROG 5V fehlt oder
@@ -1774,7 +1771,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `Sensor-Pins GPIO 16/GPIO 17 abgelehnt. Prüfe SENSORS.` | Der IOmcu lehnte die Pins ab: Sie sind an einen Ausgang gebunden, vom PD mini oder vom Phasenabgriff belegt oder reserviert. Beide Monitore bleiben aus. Die Zeile steht 30s oder bis zum Tippen, einmal je Änderung. |
 | `INA228-Shunt oder Höchststrom abgelehnt. Prüfe SENSORS.` | Die Spannung des Shunts beim Höchststrom überschreitet 163,84mV, oder der Bereich, den er ergibt, überschreitet 2000A. Der INA228 bleibt aus. |
 | `INA228 Shunt x Höchststrom über 163.84mV: an 1000uΩ bis 163.8A. Prüfe SENSORS.` | Dasselbe, mit dem höchsten Strom, den der Shunt zulässt. |
-| `INA3221-Einstellungen abgelehnt. Prüfe SENSORS.` | Der IOmcu lehnte die INA3221-Einstellung ab: die Zuordnung oder, bei einem IOmcu älter als 4.25, den einteiligen Frame. Der IOmcu behält, was er hielt. |
+| `INA3221-Einstellungen abgelehnt. Prüfe SENSORS.` | Der IOmcu lehnte die INA3221-Einstellung ab. Er behält, was er hielt. |
 | `INA3221 0x41 hat alle Kanäle aus. Prüfe SENSORS.` | Ein bestückter Baustein hat alle drei Shunts auf AUS. Es wird keine Zuordnung geschrieben, bis einer wieder an ist. |
 | `INA3221-Grenzen abgelehnt. Prüfe SENSORS.` | Der IOmcu lehnte das Schreiben der Grenzen ab. Er behält die Grenzen, die er hielt, und das Panel schreibt erst wieder, wenn sich eine Grenze ändert. |
 | `IOmcu ist ARMED. Sensorwerte bleiben. Schalte auf SAFE, dann ändere SENSORS erneut.` | Der IOmcu ist ARMED und behält die Einstellung, die er hält. |
@@ -1818,7 +1815,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | --- | --- |
 | `Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.` | Der INA228 las das Ende seines Bereichs im letzten Fenster von 50ms oder seit dem Wechsel auf ARMED. Erhöhe INA228 max current auf SENSORS. |
 | `INA3221 0x41 CH2 (PORT 1) ging über seine Grenze von 0.80A. Prüfe die Last.` | Ein Fenster des Kanals überschritt seine Grenze seit dem letzten Lesen. Das Ziel in Klammern ist, was der Kanal beobachtet. Prüfe die Last. |
-| `Ein INA3221-Kanal ging über seine Grenze, welcher ist unbekannt. Prüfe die Lasten.` | Der Zähler der Überschreitungen stieg ohne gesetztes Bit: Die Antwort mit den Bits kam nicht an. Die Zeile erscheint nach dem Lesen beim nächsten Verbindungsaufbau. |
+| `Ein INA3221-Kanal ging über seine Grenze, welcher ist unbekannt. Prüfe die Lasten.` | Der Zähler der Überschreitungen stieg, und die Antwort, die den Kanal nennt, kam nicht an. Die Zeile erscheint nach dem Lesen beim nächsten Verbindungsaufbau. |
 
 - **Mehr:** [Screens: SENSORS: die
   Strommonitore](Screens-de.md#sensors-die-strommonitore)
@@ -1834,8 +1831,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 | Text im Panel | Bedeutung und was du tust |
 | --- | --- |
-| `Dieser IOmcu kann die Stromsensoren noch nicht lesen. Aktualisiere ihn über UPDATES.` | Ein Strommonitor ist eingeschaltet und der IOmcu spricht ein Protokoll älter als 4.7. Die Zeile erscheint beim Verbindungsaufbau und wenn ein Monitor bei antwortendem IOmcu eingeschaltet wird. |
-| `Der Servostrom kommt vom PD mini. Aktualisiere den IOmcu auf 0.16.0 für den INA3221.` | Der INA3221 ist mit CH1 an und der IOmcu spricht Protokoll 4.7 bis 4.10. Er hat keinen Fensterring, und der PD mini misst die Servoschiene. |
+| `Dieser IOmcu kann die Stromsensoren noch nicht lesen. Aktualisiere ihn über UPDATES.` | Ein Strommonitor ist eingeschaltet und die Firmware des IOmcu ist dafür zu alt. Die Zeile erscheint beim Verbindungsaufbau und wenn ein Monitor bei antwortendem IOmcu eingeschaltet wird. |
+| `Der Servostrom kommt vom PD mini. Aktualisiere den IOmcu auf 0.16.0 für den INA3221.` | Der INA3221 ist mit CH1 an und die Firmware des IOmcu ist älter als 0.16.0. Dann misst der PD mini die Servoschiene. |
 | `Dieser IOmcu kann den AS5600 noch nicht lesen. Aktualisiere ihn über UPDATES (ab 0.15.0).` | Der AS5600 ist eingeschaltet, und der IOmcu ist älter als 0.15.0. |
 | `Dieser IOmcu kann den Phasenabgriff noch nicht lesen. Aktualisiere ihn über UPDATES.` | Der Phasenabgriff ist eingeschaltet, und der IOmcu hat keine Seite dafür. |
 

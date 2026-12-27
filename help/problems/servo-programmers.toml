@@ -9,21 +9,21 @@ texts = ["HP_NO_PAGE", "HP_HELD_KST", "HP_STOP_LATCHED", "HP_UNSAFE", "HP_SESSIO
 [problem.en]
 title = "CONNECT on the Hitec programmer ends with a line, or a read ends"
 see = "a line on the HITEC page names the IOmcu, the port, STOP or a protocol, or says that the servo did not answer, that an answer was damaged or that a step ended."
-why = "the IOmcu runs protocol 4.23 or later, the port names a pin, and the bench is SAFE with no stop latched. The IOmcu refuses CONNECT when one of these does not hold, and it can end a session by itself. The programmer reads the servo register by register: a read that fails on every try, an ABORT or a STOP ends the step, and the values on the panel stay what they were before."
+why = "the IOmcu firmware is 0.21.1 or later, the port names a pin, and the bench is SAFE with no stop latched. The IOmcu refuses CONNECT when one of these does not hold, and it can end a session by itself. The programmer reads the servo register by register: a read that fails on every try, an ABORT or a STOP ends the step, and the values on the panel stay what they were before."
 do = "find the line in the table and do what it says. Then tap CONNECT or READ ALL again."
 do_table = [
   ["Panel text", "Meaning and what to do"],
-  ["`This IOmcu cannot program a Hitec servo yet: update it.`", "The IOmcu runs a protocol older than 4.23. The second line reads `Update the IOmcu to version 0.21.1 or later.`"],
+  ["`This IOmcu cannot program a Hitec servo yet: update it.`", "The IOmcu firmware is older than 0.21.1. The second line reads `Update the IOmcu to version 0.21.1 or later.`"],
   ["`The port is in use: end KST, ESC, receiver, output or update, or unplug a BEC's plus wire.`", "Another output, a programmer, the receiver or an update holds the port, or a BEC's plus wire is connected."],
   ["`Stopped: press STOP, then hold it 2s.`", "A STOP is latched. Reset it, then tap CONNECT."],
-  ["`The IOmcu is still stopped from before and refused.`", "OPEN or CLEAR was refused because the IOmcu is still stopped from before. With FAULT 10 in the band the line names the stop button and the heartbeat wire. On a servo node's port the second line names ARM on LIVE."],
+  ["`The IOmcu is still stopped from before and refused.`", "The step was refused because the IOmcu is still stopped from before. With FAULT 10 in the band the line names the stop button and the heartbeat wire. On a servo node's port the second line names ARM on LIVE."],
   ["`The IOmcu ended the programming, the port is back in tester mode: tap CONNECT.`", "The port went back to PWM with no command of this panel."],
   ["`The IOmcu did not answer in time: check the CAN cable, then tap READ ALL.`", "A command was not taken within 2000ms, or a request had no outcome within 30,000ms."],
-  ["`The IOmcu has no room for this port's line: switch a protocol off on OUTPUTS.`", "OPEN found no free line."],
+  ["`The IOmcu has no room for this port's line: switch a protocol off on OUTPUTS.`", "No free line was found for the port."],
   ["`The supply did not execute the POWER request. Check the PD mini.`", "POWER ended with SUPPLY, and the PD mini did not do what was asked."],
   ["`The IOmcu cannot do this step now: LEAVE and CONNECT again (code 7).`", "A refusal with no message of its own. The number is the IOmcu's code."],
   ["`The servo did not answer at 0x32: check the plug, then tap READ ALL.`", "Every try of one address failed. Check the plug, then tap READ ALL."],
-  ["`The servo's answer was damaged: the bench reads it again (code 14).`", "A try failed. The bench reads again. The number is the decoder's code."],
+  ["`The servo's answer was damaged: the bench reads it again (code 14).`", "A try failed. The bench reads again. The number is a code of the failure."],
   ["`Not read yet. Tap CONNECT, it reads every value.`", "The servo was not read yet. CONNECT reads every value."],
   ["`ABORT ended this step: tap READ ALL to go on.`", "ABORT ended the step."],
   ["`Stopped. The pin is released. Tap CLEAR to go on, or LEAVE.`", "The bench was switched to SAFE. The pin is released. CLEAR continues."],
@@ -34,21 +34,21 @@ more = "[Hitec programmer: Messages](HitecProgrammer.md#messages); [Hitec progra
 [problem.de]
 title = "VERBINDEN im Hitec-Programmierer endet mit einer Zeile, oder ein Auslesen endet"
 see = "eine Zeile auf der Seite HITEC nennt den IOmcu, den Port, STOP oder ein Protokoll, oder sagt, dass das Servo nicht antwortete, dass eine Antwort beschädigt war oder dass ein Schritt endete."
-why = "der IOmcu läuft mit Protokoll 4.23 oder neuer, der Port nennt einen Pin, und der Prüfstand ist SAFE ohne gesetzten STOP. Der IOmcu lehnt VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich aus beenden. Der Programmierer liest das Servo Register für Register: Ein Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP beendet den Schritt, und die Werte im Panel bleiben, wie sie vorher waren."
+why = "die Firmware des IOmcu ist 0.21.1 oder neuer, der Port nennt einen Pin, und der Prüfstand ist SAFE ohne gesetzten STOP. Der IOmcu lehnt VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich aus beenden. Der Programmierer liest das Servo Register für Register: Ein Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP beendet den Schritt, und die Werte im Panel bleiben, wie sie vorher waren."
 do = "suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN oder ALLES AUSLESEN."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
-  ["`Dieser IOmcu kann noch kein Hitec-Servo programmieren: Aktualisiere ihn.`", "Der IOmcu läuft mit einem Protokoll älter als 4.23. Die zweite Zeile lautet `Aktualisiere den IOmcu auf Version 0.21.1 oder neuer.`"],
+  ["`Dieser IOmcu kann noch kein Hitec-Servo programmieren: Aktualisiere ihn.`", "Die Firmware des IOmcu ist älter als 0.21.1. Die zweite Zeile lautet `Aktualisiere den IOmcu auf Version 0.21.1 oder neuer.`"],
   ["`Der Port ist belegt: Beende KST, ESC, Empfänger, Ausgang oder Update, oder trenne einen BEC.`", "Ein anderer Ausgang, eine Programmierung, der Empfänger oder ein Update belegt den Port, oder die Plusader eines BEC ist angeschlossen."],
   ["`Gestoppt: Drücke STOP, dann halte ihn 2s.`", "Ein STOP ist gesetzt. Löse ihn, dann tippe auf VERBINDEN."],
-  ["`Der IOmcu ist noch von vorhin gestoppt und lehnte ab.`", "OPEN oder CLEAR wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE."],
+  ["`Der IOmcu ist noch von vorhin gestoppt und lehnte ab.`", "Der Schritt wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE."],
   ["`Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Tippe auf VERBINDEN.`", "Der Port ging ohne Befehl dieses Panels zurück auf PWM."],
   ["`Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.`", "Ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis."],
-  ["`Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.`", "OPEN fand keine freie Leitung."],
+  ["`Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.`", "Für den Port wurde keine freie Leitung gefunden."],
   ["`Das Netzteil hat den POWER-Befehl nicht ausgeführt. Prüfe den PD mini.`", "POWER endete mit SUPPLY, und der PD mini tat nicht, was verlangt war."],
   ["`Der IOmcu kann diesen Schritt gerade nicht: Tippe auf VERLASSEN, dann VERBINDEN (Code 7).`", "Eine Ablehnung ohne eigene Meldung. Die Zahl ist der Code des IOmcu."],
   ["`Das Servo antwortete bei 0x32 nicht: Prüfe den Stecker, dann ALLES AUSLESEN.`", "Jeder Versuch bei einer Adresse scheiterte. Prüfe den Stecker, dann tippe auf ALLES AUSLESEN."],
-  ["`Die Antwort des Servos war beschädigt: Der Prüfstand liest erneut (Code 14).`", "Ein Versuch scheiterte. Der Prüfstand liest erneut. Die Zahl ist der Code des Decoders."],
+  ["`Die Antwort des Servos war beschädigt: Der Prüfstand liest erneut (Code 14).`", "Ein Versuch scheiterte. Der Prüfstand liest erneut. Die Zahl ist ein Code des Fehlers."],
   ["`Noch nicht ausgelesen. Tippe auf VERBINDEN, das liest alle Werte aus.`", "Das Servo wurde noch nicht ausgelesen. VERBINDEN liest alle Werte."],
   ["`ABBRECHEN beendete diesen Schritt: Tippe zum Fortsetzen auf ALLES AUSLESEN.`", "ABBRECHEN beendete den Schritt."],
   ["`Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.`", "Der Prüfstand wurde auf SAFE geschaltet. Der Pin ist frei. LÖSEN setzt fort."],
@@ -75,7 +75,7 @@ do_table = [
   ["`The three positions are out of order: set LEFT END below NEUTRAL below RIGHT END.`", "On a D series servo the three positions must stand in the order LEFT END, NEUTRAL, RIGHT END."],
   ["`DIRECTION mirrors the positions. One would fall outside 1 to 16383.`", "DIRECTION mirrors NEUTRAL and both ends. One of them would fall outside 1 to 16383."],
   ["`Edited values are not written. Write them, or discard them under MORE, first.`", "Edits are in the draft. Write them, or discard them under MORE."],
-  ["`The checksum of 0x00-0x1C is wrong: the servo may ignore PWM or draw much current. Use REPAIR CHECKSUM.`", "The cells 0x00 to 0x1C of a classic servo do not sum to 0 modulo 256. CHECKSUM reads `WRONG`. MORE > REPAIR CHECKSUM writes the balance in 0x1C."],
+  ["`The checksum of 0x00-0x1C is wrong: the servo may ignore PWM or draw much current. Use REPAIR CHECKSUM.`", "The stored values of a classic servo do not sum to 0 modulo 256. CHECKSUM reads `WRONG`. MORE > REPAIR CHECKSUM writes the balancing value."],
 ]
 more = "[Hitec programmer: Editing](HitecProgrammer.md#editing)"
 
@@ -93,7 +93,7 @@ do_table = [
   ["`Die Reihenfolge stimmt nicht: Setze ENDE LINKS unter NEUTRAL unter ENDE RECHTS.`", "Bei einem Servo der D-Serie müssen die drei Positionen in der Reihenfolge ENDE LINKS, NEUTRAL, ENDE RECHTS stehen."],
   ["`DREHRICHTUNG spiegelt die Positionen. Eine läge außerhalb von 1 bis 16383.`", "DREHRICHTUNG spiegelt NEUTRAL und beide Enden. Eines davon läge außerhalb von 1 bis 16383."],
   ["`Geänderte Werte sind noch nicht geschrieben. Schreibe sie zuerst oder verwirf sie unter WEITERES.`", "Änderungen stehen im Entwurf. Schreibe sie oder verwirf sie unter WEITERES."],
-  ["`Prüfsumme von 0x00-0x1C falsch: Servo ignoriert evtl. PWM oder zieht viel Strom. Nutze PRÜFSUMME REPARIEREN.`", "Die Zellen 0x00 bis 0x1C eines klassischen Servos summieren sich nicht zu 0 modulo 256. PRÜFSUMME zeigt `FALSCH`. WEITERES > PRÜFSUMME REPARIEREN schreibt den Ausgleich in 0x1C."],
+  ["`Prüfsumme von 0x00-0x1C falsch: Servo ignoriert evtl. PWM oder zieht viel Strom. Nutze PRÜFSUMME REPARIEREN.`", "Die gespeicherten Werte eines klassischen Servos summieren sich nicht zu 0 modulo 256. PRÜFSUMME zeigt `FALSCH`. WEITERES > PRÜFSUMME REPARIEREN schreibt den Ausgleichswert."],
 ]
 more = "[Hitec-Programmer: Ändern](HitecProgrammer-de.md#ändern)"
 
@@ -282,7 +282,7 @@ do = "find the line in the table, reset the stop as it says and tap CONNECT agai
 do_table = [
   ["Panel text", "Meaning and what to do"],
   ["`The IOmcu is still stopped from before: press STOP, then hold it 2s.`", "The link was silent for 200ms and the failsafe latched (FAULT 01), or the IOmcu restarted with FAULT 01 latched. The reset of STOP clears it."],
-  ["`The servo node's IOmcu is still stopped from before: hold ARM on LIVE, then tap DISARM.`", "The port is one of the servo node's, and its IOmcu has the failsafe latched or does not trust its heartbeat. The node writes CLEAR with an ARM alone. The FAULT chip of the band shows the bench's IOmcu, not the node's."],
+  ["`The servo node's IOmcu is still stopped from before: hold ARM on LIVE, then tap DISARM.`", "The port is one of the servo node's, and its IOmcu has the failsafe latched or does not trust its heartbeat. An ARM alone clears it on the node. The FAULT chip of the band shows the bench's IOmcu, not the node's."],
   ["`The servo node's IOmcu is still stopped: tap LEAVE first, then hold ARM on LIVE, then tap DISARM.`", "The same on a node port while the session holds the port: the panel refuses ARM. Tap LEAVE first."],
   ["`The IOmcu gets no heartbeat (FAULT 10): check the stop button and the heartbeat wire.`", "The IOmcu does not trust the heartbeat (FAULT 10 in the band). It clears when the heartbeat line edges again, not by STOP."],
   ["`Stopped: press STOP, then hold it 2s. Then CONNECT, or READ ALL if the port is still held.`", "A STOP or a latched stop ended the operation. The port asks for READ ALL before anything else. The controllable servo supply is switched off."],
@@ -298,7 +298,7 @@ do = "suche die Zeile in der Tabelle, löse den Stopp wie beschrieben und tippe 
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
   ["`Der IOmcu ist noch von vorhin gestoppt: Drücke STOP, dann halte ihn 2s.`", "Die Verbindung schwieg 200ms und der Failsafe verriegelte (FEHLER 01), oder der IOmcu startete mit verriegeltem FEHLER 01 neu. Der Reset von STOP löst ihn."],
-  ["`Der IOmcu des Servo Moduls ist noch gestoppt: Halte ARM auf LIVE, dann tippe auf DISARM.`", "Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Das Modul schreibt CLEAR mit einem ARM allein. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls."],
+  ["`Der IOmcu des Servo Moduls ist noch gestoppt: Halte ARM auf LIVE, dann tippe auf DISARM.`", "Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Ein ARM allein löst es am Modul. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls."],
   ["`Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte ARM auf LIVE, dann DISARM.`", "Dasselbe an einem Port des Moduls, solange die Sitzung den Port hält: Das Panel lehnt ARM ab. Tippe zuerst auf VERLASSEN."],
   ["`Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.`", "Der IOmcu traut dem Heartbeat nicht (FEHLER 10 im Band). Er löst sich, wenn die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP."],
   ["`Gestoppt: Drücke STOP, dann halte ihn 2s. Dann VERBINDEN, bei belegtem Port ALLES AUSLESEN.`", "Ein STOP oder ein gesetzter STOP beendete den Vorgang. Der Port verlangt ALLES AUSLESEN vor allem anderen. Die steuerbare Servoversorgung ist ausgeschaltet."],
@@ -358,7 +358,7 @@ do_table = [
   ["`The servo does not hold the values written: read it again, then write again.`", "The servo is in doubt. Read it again, then write again."],
   ["`What the servo holds is not certain after a write, so WRITE is locked.`", "WRITE stays locked. The second line reads `Use RESTORE: it takes this session's backup.` With a restore the values return to those of the session's first read."],
   ["`There is no safe order to write these values: write fewer at a time.`", "There is no safe order for these values. Write fewer at a time."],
-  ["`Too many changes at once, nothing written: change fewer values, then write again.`", "The planner stops after 216,000 units of work without a result. The session goes on and the pending values stay. The second line reads `Split the changes. Write fewer values at a time.`"],
+  ["`Too many changes at once, nothing written: change fewer values, then write again.`", "The IOmcu gives up planning the order without a result. The session goes on and the pending values stay. The second line reads `Split the changes. Write fewer values at a time.`"],
   ["`The IOmcu did not accept the order of the writes, nothing written: tap READ ALL.`", "The IOmcu did not accept the order of the writes. Tap READ ALL."],
   ["`The values arrived damaged, nothing was written: write them again.`", "The values arrived damaged. Write them again."],
   ["`The IOmcu does not allow these values: tap READ ALL, then change fewer of them.`", "The IOmcu does not allow these values. Tap READ ALL, then change fewer of them."],
@@ -381,7 +381,7 @@ do_table = [
   ["`Das Servo enthält nicht die geschriebenen Werte: Lies es erneut aus, dann schreibe neu.`", "Das Servo ist im Zweifel. Lies es erneut aus, dann schreibe erneut."],
   ["`Was nach dem Schreiben im Servo steht, ist unklar, SCHREIBEN ist gesperrt.`", "SCHREIBEN bleibt gesperrt. Die zweite Zeile lautet `Nutze ZURÜCKSPIELEN: Es nimmt das Backup dieser Sitzung.` Mit dem Zurückspielen kehren die Werte des ersten Auslesens der Sitzung zurück."],
   ["`Für diese Werte gibt es keine sichere Reihenfolge: Schreibe weniger auf einmal.`", "Für diese Werte gibt es keine sichere Reihenfolge. Schreibe weniger auf einmal."],
-  ["`Zu viele Änderungen auf einmal, nichts geschrieben: Ändere weniger, dann schreibe neu.`", "Der Planer bricht nach 216.000 Arbeitseinheiten ohne Ergebnis ab. Die Sitzung läuft weiter und die offenen Werte bleiben. Die zweite Zeile lautet `Teile die Änderungen auf. Schreibe weniger Werte auf einmal.`"],
+  ["`Zu viele Änderungen auf einmal, nichts geschrieben: Ändere weniger, dann schreibe neu.`", "Der IOmcu gibt die Planung der Reihenfolge ohne Ergebnis auf. Die Sitzung läuft weiter und die offenen Werte bleiben. Die zweite Zeile lautet `Teile die Änderungen auf. Schreibe weniger Werte auf einmal.`"],
   ["`Der IOmcu nahm die Reihenfolge nicht an, nichts geschrieben: Tippe auf ALLES AUSLESEN.`", "Der IOmcu nahm die Reihenfolge nicht an. Tippe auf ALLES AUSLESEN."],
   ["`Die Werte kamen beschädigt an, nichts geschrieben: Schreibe sie erneut.`", "Die Werte kamen beschädigt an. Schreibe sie erneut."],
   ["`Der IOmcu lässt diese Werte nicht zu: Tippe auf ALLES AUSLESEN, dann ändere weniger davon.`", "Der IOmcu lässt diese Werte nicht zu. Tippe auf ALLES AUSLESEN, dann ändere weniger davon."],
@@ -506,7 +506,7 @@ do_table = [
   ["`Not loaded, line 9: a value is out of its range. Correct it, or choose another file.`", "The same, with no name for the value."],
   ["`Not loaded. Correct this value in the file, or choose another file:`", "Values of the file break a hard limit together. The line of the limit follows. Correct the value in the file, or choose another file."],
   ["`KST.TXT on the card does not read, so the panel leaves it aside. Delete it on a computer.`", "The check of the record `KST.TXT` fails, and the panel does not use it. Delete the file on a computer."],
-  ["`Type not set. 20k_sel suggests V6. Check the servo's label and set TYPE.`", "No servo type is set. No register holds the series: the suggestion comes from 20k_sel (register 04, bit 6), which the maker sets for V6 and clears for V8 at the factory, and it is a guess. TYPE shows `V6?` or `V8?`. Check the servo's label and set TYPE."],
+  ["`Type not set. 20k_sel suggests V6. Check the servo's label and set TYPE.`", "No servo type is set. The servo does not store its type. The suggestion comes from a drive setting of the servo and is a guess. TYPE shows `V6?` or `V8?`. Check the servo's label and set TYPE."],
   ["`2 locked values differ. They will not be written.`", "Locked values of the file differ from the servo. They are never written. The line for one value reads `1 locked value differs. It will not be written.`"],
 ]
 more = "[Servo programmer: Loading](ServoProgrammer.md#loading)"
@@ -530,7 +530,7 @@ do_table = [
   ["`Nicht geladen, Zeile 9: Ein Wert liegt außerhalb. Korrigiere ihn oder wähle eine andere Datei.`", "Dasselbe, ohne Namen für den Wert."],
   ["`Nicht geladen. Korrigiere diesen Wert in der Datei oder wähle eine andere:`", "Werte der Datei verletzen zusammen ein hartes Limit. Die Zeile des Limits folgt. Korrigiere den Wert in der Datei oder wähle eine andere Datei."],
   ["`KST.TXT auf der Karte ist nicht lesbar, das Panel übergeht sie. Lösche sie am Computer.`", "Die Prüfung des Vermerks `KST.TXT` schlägt fehl, und das Panel benutzt ihn nicht. Lösche die Datei am Computer."],
-  ["`Typ nicht gewählt. 20k_sel deutet auf V6 hin. Prüfe das Etikett und stelle TYP ein.`", "Es ist kein Servotyp gewählt. Kein Register hält die Serie: Der Vorschlag stammt aus 20k_sel (Register 04, Bit 6), das der Hersteller ab Werk bei V6 setzt und bei V8 löscht, und er ist eine Vermutung. TYP zeigt `V6?` oder `V8?`. Prüfe das Etikett und wähle TYP."],
+  ["`Typ nicht gewählt. 20k_sel deutet auf V6 hin. Prüfe das Etikett und stelle TYP ein.`", "Es ist kein Servotyp gewählt. Das Servo speichert seinen Typ nicht. Der Vorschlag stammt aus einer Antriebseinstellung des Servos und ist eine Vermutung. TYP zeigt `V6?` oder `V8?`. Prüfe das Etikett und wähle TYP."],
   ["`2 gesperrte Werte weichen ab. Sie werden nicht geschrieben.`", "Gesperrte Werte der Datei weichen vom Servo ab. Sie werden nie geschrieben. Die Zeile für einen Wert lautet `1 gesperrter Wert weicht ab. Er wird nicht geschrieben.`"],
 ]
 more = "[Servoprogrammierer: Laden](ServoProgrammer-de.md#laden)"
@@ -550,7 +550,7 @@ do_table = [
   ["`Backup not written. Change this value with WRITE VALUES first:`", "The restore would break a limit. The line of the limit follows. Change that value with WRITE n VALUES first."],
   ["`MAX. DUTY is above its highest value: lower it.`", "Field MAX. DUTY."],
   ["`MAX. DUTY is below its lowest value: raise it.`", "Field MAX. DUTY."],
-  ["`The servo holds two different MAX. DUTY values: set MAX. DUTY again.`", "Field MAX. DUTY, which lies in registers 01 and 02."],
+  ["`The servo holds two different MAX. DUTY values: set MAX. DUTY again.`", "Field MAX. DUTY, of which the servo holds two copies."],
   ["`BOOST is above its highest value: lower it.`", "Field BOOST."],
   ["`The bench does not know this STRETCH value: choose another one.`", "Field STRETCH."],
   ["`SPEED is above its highest value: lower it.`", "Field SPEED."],
@@ -587,7 +587,7 @@ do_table = [
   ["`Backup nicht geschrieben. Ändere zuerst diesen Wert mit WERTE SCHREIBEN:`", "Das Zurückspielen würde ein Limit verletzen. Die Zeile des Limits folgt. Ändere diesen Wert zuerst mit n WERTE SCHREIBEN."],
   ["`MAX. DUTY liegt über dem höchsten Wert: Senke ihn.`", "Feld MAX. DUTY."],
   ["`MAX. DUTY liegt unter dem niedrigsten Wert: Erhöhe ihn.`", "Feld MAX. DUTY."],
-  ["`Im Servo stehen zwei verschiedene Werte für MAX. DUTY: Stelle MAX. DUTY neu ein.`", "Feld MAX. DUTY, das in den Registern 01 und 02 liegt."],
+  ["`Im Servo stehen zwei verschiedene Werte für MAX. DUTY: Stelle MAX. DUTY neu ein.`", "Feld MAX. DUTY, von dem das Servo zwei Kopien hält."],
   ["`BOOST liegt über dem höchsten Wert: Senke ihn.`", "Feld BOOST."],
   ["`Der Prüfstand kennt diesen STRETCH-Wert nicht: Wähle einen anderen.`", "Feld STRETCH."],
   ["`TEMPO liegt über dem höchsten Wert: Senke es.`", "Feld TEMPO."],
@@ -630,8 +630,8 @@ do_table = [
   ["`The supply cycle was stopped and the PD mini is off: switch it on on SUPPLY.`", "The supply's output went off during the cycle, and the port is in PWM at once. Switch the PD mini on again on SUPPLY."],
   ["`The supply cycle was stopped and PROG 5V is off: tap CONNECT to switch it on again.`", "The same on a port that runs from PROG 5V. Tap CONNECT to switch it on again."],
   ["`The supply cycle was stopped and the servo node's rail is off: tap CONNECT again.`", "The same on a servo node's port. Tap CONNECT again."],
-  ["`WAIT BEFORE PWM did not act: update the IOmcu to use it.`", "The IOmcu has link version 4.15 to 4.29 and has no wait after the cycle: the port is in PWM 1000ms after the supply reads on, whatever WAIT BEFORE PWM holds. Update the IOmcu to use the wait."],
-  ["`Leaving with a PD mini requires IOmcu firmware 0.17.0 or later.`", "The IOmcu has link version 4.13 or 4.14 and a PD mini answers: the panel sends no LEAVE. The session stays. The second line reads `STOP ends the session and switches the supply off.`"],
+  ["`WAIT BEFORE PWM did not act: update the IOmcu to use it.`", "The IOmcu firmware is older and has no wait after the cycle: the port is in PWM 1000ms after the supply reads on, whatever WAIT BEFORE PWM holds. Update the IOmcu to use the wait."],
+  ["`Leaving with a PD mini requires IOmcu firmware 0.17.0 or later.`", "The IOmcu firmware is older than 0.17.0 and a PD mini answers: the panel sends no LEAVE. The session stays. The second line reads `STOP ends the session and switches the supply off.`"],
 ]
 more = "[Servo programmer: Leaving](ServoProgrammer.md#leaving)"
 
@@ -646,8 +646,8 @@ do_table = [
   ["`Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.`", "Der Ausgang der Versorgung ging während des Zyklus aus, und der Port ist sofort in PWM. Schalte den PD mini auf SUPPLY wieder ein."],
   ["`Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Tippe auf VERBINDEN, das schaltet ein.`", "Dasselbe an einem Port, der aus PROG 5V läuft. Tippe auf VERBINDEN, um es wieder einzuschalten."],
   ["`Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Tippe auf VERBINDEN.`", "Dasselbe an einem Port des Servo Moduls. Tippe erneut auf VERBINDEN."],
-  ["`WARTEN VOR PWM wirkte nicht: Aktualisiere den IOmcu, um es zu nutzen.`", "Der IOmcu hat Link-Version 4.15 bis 4.29 und kennt kein Warten nach dem Zyklus: Der Port ist 1000ms nach dem Einschalten der Versorgung in PWM, was auch WARTEN VOR PWM hält. Aktualisiere den IOmcu, um das Warten zu nutzen."],
-  ["`Verlassen mit PD mini erfordert IOmcu-Firmware ab 0.17.0.`", "Der IOmcu hat Link-Version 4.13 oder 4.14 und ein PD mini antwortet: Das Panel sendet kein VERLASSEN. Die Sitzung bleibt. Die zweite Zeile lautet `STOP beendet die Sitzung und schaltet die Versorgung aus.`"],
+  ["`WARTEN VOR PWM wirkte nicht: Aktualisiere den IOmcu, um es zu nutzen.`", "Die Firmware des IOmcu ist älter und kennt kein Warten nach dem Zyklus: Der Port ist 1000ms nach dem Einschalten der Versorgung in PWM, was auch WARTEN VOR PWM hält. Aktualisiere den IOmcu, um das Warten zu nutzen."],
+  ["`Verlassen mit PD mini erfordert IOmcu-Firmware ab 0.17.0.`", "Die Firmware des IOmcu ist älter als 0.17.0 und ein PD mini antwortet: Das Panel sendet kein VERLASSEN. Die Sitzung bleibt. Die zweite Zeile lautet `STOP beendet die Sitzung und schaltet die Versorgung aus.`"],
 ]
 more = "[Servoprogrammierer: Verlassen](ServoProgrammer-de.md#verlassen)"
 
@@ -713,7 +713,7 @@ do_table = [
   ["`NO SERVO OF THIS PLANE TAKES PART: GIVE IT ONE`", "START A NEW BATCH finds no servo of the plane that takes part."],
   ["`THE BENCH IS BUSY: WAIT, OR SWITCH IT TO SAFE`", "The run's settings were refused because the bench is ARMED or busy."],
   ["`THE PLANE'S SERVO NODE IS OFF OR NOT BOUND: LOOK AT WIRELESS`", "The plane stands on a servo node, and no node is bound, or it is off."],
-  ["`THE SERVO NODE'S FIRMWARE IS TOO OLD: UPDATE IT`", "The node answers and reports no window state, which its older firmware does not have."],
+  ["`THE SERVO NODE'S FIRMWARE IS TOO OLD: UPDATE IT`", "The node's firmware is older than the batch needs."],
   ["`THE SERVO NODE IS NOT LINKED: SWITCH IT ON`", "The node's link is not fresh."],
   ["`ANOTHER PANEL OR PHONE HAS THE SERVO NODE: END ITS LINK FIRST`", "The node's link is held by another panel or a phone."],
   ["`SERVO NODE NOT PAIRED. ON IT: RESTART, MENU, BOND, HOLD PAIR. HERE: HOLD Pair node ON WIRELESS`", "The node is linked and not paired."],
@@ -734,7 +734,7 @@ do_table = [
   ["`KEIN SERVO DIESES MODELLS MACHT MIT: GIB IHM EINES`", "NEUE SERIE STARTEN findet kein Servo des Modells, das mitmacht."],
   ["`DER PRÜFSTAND IST BESCHÄFTIGT: WARTE ODER SCHALTE AUF SAFE`", "Die Werte des Laufs wurden abgelehnt, weil der Prüfstand ARMED oder beschäftigt ist."],
   ["`SERVO MODUL DES MODELLS AUS ODER NICHT GEBUNDEN: SIEH AUF WIRELESS NACH`", "Das Modell steht auf einem Servo Modul, und es ist keines gebunden, oder es ist aus."],
-  ["`DIE FIRMWARE DES SERVO MODULS IST ZU ALT: AKTUALISIERE SIE`", "Das Modul antwortet und meldet keinen Fensterzustand, den seine ältere Firmware nicht kennt."],
+  ["`DIE FIRMWARE DES SERVO MODULS IST ZU ALT: AKTUALISIERE SIE`", "Die Firmware des Moduls ist älter, als die Serie braucht."],
   ["`SERVO MODUL NICHT VERBUNDEN: SCHALTE ES EIN`", "Die Verbindung des Moduls ist nicht frisch."],
   ["`EIN ANDERES PANEL ODER TELEFON HAT DAS SERVO MODUL: ERST DORT TRENNEN`", "Die Verbindung des Moduls hält ein anderes Panel oder ein Telefon."],
   ["`SERVO MODUL NICHT GEKOPPELT. STARTE ES NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln`", "Das Modul ist verbunden und nicht gekoppelt."],

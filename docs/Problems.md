@@ -771,7 +771,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 - **What you see:** a line on the HITEC page names the IOmcu, the port, STOP or
   a protocol, or says that the servo did not answer, that an answer was damaged
   or that a step ended.
-- **Why:** the IOmcu runs protocol 4.23 or later, the port names a pin, and the
+- **Why:** the IOmcu firmware is 0.21.1 or later, the port names a pin, and the
   bench is SAFE with no stop latched. The IOmcu refuses CONNECT when one of
   these does not hold, and it can end a session by itself. The programmer reads
   the servo register by register: a read that fails on every try, an ABORT or a
@@ -781,17 +781,17 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 | Panel text | Meaning and what to do |
 | --- | --- |
-| `This IOmcu cannot program a Hitec servo yet: update it.` | The IOmcu runs a protocol older than 4.23. The second line reads `Update the IOmcu to version 0.21.1 or later.` |
+| `This IOmcu cannot program a Hitec servo yet: update it.` | The IOmcu firmware is older than 0.21.1. The second line reads `Update the IOmcu to version 0.21.1 or later.` |
 | `The port is in use: end KST, ESC, receiver, output or update, or unplug a BEC's plus wire.` | Another output, a programmer, the receiver or an update holds the port, or a BEC's plus wire is connected. |
 | `Stopped: press STOP, then hold it 2s.` | A STOP is latched. Reset it, then tap CONNECT. |
-| `The IOmcu is still stopped from before and refused.` | OPEN or CLEAR was refused because the IOmcu is still stopped from before. With FAULT 10 in the band the line names the stop button and the heartbeat wire. On a servo node's port the second line names ARM on LIVE. |
+| `The IOmcu is still stopped from before and refused.` | The step was refused because the IOmcu is still stopped from before. With FAULT 10 in the band the line names the stop button and the heartbeat wire. On a servo node's port the second line names ARM on LIVE. |
 | `The IOmcu ended the programming, the port is back in tester mode: tap CONNECT.` | The port went back to PWM with no command of this panel. |
 | `The IOmcu did not answer in time: check the CAN cable, then tap READ ALL.` | A command was not taken within 2000ms, or a request had no outcome within 30,000ms. |
-| `The IOmcu has no room for this port's line: switch a protocol off on OUTPUTS.` | OPEN found no free line. |
+| `The IOmcu has no room for this port's line: switch a protocol off on OUTPUTS.` | No free line was found for the port. |
 | `The supply did not execute the POWER request. Check the PD mini.` | POWER ended with SUPPLY, and the PD mini did not do what was asked. |
 | `The IOmcu cannot do this step now: LEAVE and CONNECT again (code 7).` | A refusal with no message of its own. The number is the IOmcu's code. |
 | `The servo did not answer at 0x32: check the plug, then tap READ ALL.` | Every try of one address failed. Check the plug, then tap READ ALL. |
-| `The servo's answer was damaged: the bench reads it again (code 14).` | A try failed. The bench reads again. The number is the decoder's code. |
+| `The servo's answer was damaged: the bench reads it again (code 14).` | A try failed. The bench reads again. The number is a code of the failure. |
 | `Not read yet. Tap CONNECT, it reads every value.` | The servo was not read yet. CONNECT reads every value. |
 | `ABORT ended this step: tap READ ALL to go on.` | ABORT ended the step. |
 | `Stopped. The pin is released. Tap CLEAR to go on, or LEAVE.` | The bench was switched to SAFE. The pin is released. CLEAR continues. |
@@ -819,7 +819,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `The three positions are out of order: set LEFT END below NEUTRAL below RIGHT END.` | On a D series servo the three positions must stand in the order LEFT END, NEUTRAL, RIGHT END. |
 | `DIRECTION mirrors the positions. One would fall outside 1 to 16383.` | DIRECTION mirrors NEUTRAL and both ends. One of them would fall outside 1 to 16383. |
 | `Edited values are not written. Write them, or discard them under MORE, first.` | Edits are in the draft. Write them, or discard them under MORE. |
-| `The checksum of 0x00-0x1C is wrong: the servo may ignore PWM or draw much current. Use REPAIR CHECKSUM.` | The cells 0x00 to 0x1C of a classic servo do not sum to 0 modulo 256. CHECKSUM reads `WRONG`. MORE > REPAIR CHECKSUM writes the balance in 0x1C. |
+| `The checksum of 0x00-0x1C is wrong: the servo may ignore PWM or draw much current. Use REPAIR CHECKSUM.` | The stored values of a classic servo do not sum to 0 modulo 256. CHECKSUM reads `WRONG`. MORE > REPAIR CHECKSUM writes the balancing value. |
 
 - **More:** [Hitec programmer: Editing](HitecProgrammer.md#editing)
 
@@ -936,7 +936,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | Panel text | Meaning and what to do |
 | --- | --- |
 | `The IOmcu is still stopped from before: press STOP, then hold it 2s.` | The link was silent for 200ms and the failsafe latched (FAULT 01), or the IOmcu restarted with FAULT 01 latched. The reset of STOP clears it. |
-| `The servo node's IOmcu is still stopped from before: hold ARM on LIVE, then tap DISARM.` | The port is one of the servo node's, and its IOmcu has the failsafe latched or does not trust its heartbeat. The node writes CLEAR with an ARM alone. The FAULT chip of the band shows the bench's IOmcu, not the node's. |
+| `The servo node's IOmcu is still stopped from before: hold ARM on LIVE, then tap DISARM.` | The port is one of the servo node's, and its IOmcu has the failsafe latched or does not trust its heartbeat. An ARM alone clears it on the node. The FAULT chip of the band shows the bench's IOmcu, not the node's. |
 | `The servo node's IOmcu is still stopped: tap LEAVE first, then hold ARM on LIVE, then tap DISARM.` | The same on a node port while the session holds the port: the panel refuses ARM. Tap LEAVE first. |
 | `The IOmcu gets no heartbeat (FAULT 10): check the stop button and the heartbeat wire.` | The IOmcu does not trust the heartbeat (FAULT 10 in the band). It clears when the heartbeat line edges again, not by STOP. |
 | `Stopped: press STOP, then hold it 2s. Then CONNECT, or READ ALL if the port is still held.` | A STOP or a latched stop ended the operation. The port asks for READ ALL before anything else. The controllable servo supply is switched off. |
@@ -988,7 +988,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `The servo does not hold the values written: read it again, then write again.` | The servo is in doubt. Read it again, then write again. |
 | `What the servo holds is not certain after a write, so WRITE is locked.` | WRITE stays locked. The second line reads `Use RESTORE: it takes this session's backup.` With a restore the values return to those of the session's first read. |
 | `There is no safe order to write these values: write fewer at a time.` | There is no safe order for these values. Write fewer at a time. |
-| `Too many changes at once, nothing written: change fewer values, then write again.` | The planner stops after 216,000 units of work without a result. The session goes on and the pending values stay. The second line reads `Split the changes. Write fewer values at a time.` |
+| `Too many changes at once, nothing written: change fewer values, then write again.` | The IOmcu gives up planning the order without a result. The session goes on and the pending values stay. The second line reads `Split the changes. Write fewer values at a time.` |
 | `The IOmcu did not accept the order of the writes, nothing written: tap READ ALL.` | The IOmcu did not accept the order of the writes. Tap READ ALL. |
 | `The values arrived damaged, nothing was written: write them again.` | The values arrived damaged. Write them again. |
 | `The IOmcu does not allow these values: tap READ ALL, then change fewer of them.` | The IOmcu does not allow these values. Tap READ ALL, then change fewer of them. |
@@ -1093,7 +1093,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `Not loaded, line 9: a value is out of its range. Correct it, or choose another file.` | The same, with no name for the value. |
 | `Not loaded. Correct this value in the file, or choose another file:` | Values of the file break a hard limit together. The line of the limit follows. Correct the value in the file, or choose another file. |
 | `KST.TXT on the card does not read, so the panel leaves it aside. Delete it on a computer.` | The check of the record `KST.TXT` fails, and the panel does not use it. Delete the file on a computer. |
-| `Type not set. 20k_sel suggests V6. Check the servo's label and set TYPE.` | No servo type is set. No register holds the series: the suggestion comes from 20k_sel (register 04, bit 6), which the maker sets for V6 and clears for V8 at the factory, and it is a guess. TYPE shows `V6?` or `V8?`. Check the servo's label and set TYPE. |
+| `Type not set. 20k_sel suggests V6. Check the servo's label and set TYPE.` | No servo type is set. The servo does not store its type. The suggestion comes from a drive setting of the servo and is a guess. TYPE shows `V6?` or `V8?`. Check the servo's label and set TYPE. |
 | `2 locked values differ. They will not be written.` | Locked values of the file differ from the servo. They are never written. The line for one value reads `1 locked value differs. It will not be written.` |
 
 - **More:** [Servo programmer: Loading](ServoProgrammer.md#loading)
@@ -1119,7 +1119,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `Backup not written. Change this value with WRITE VALUES first:` | The restore would break a limit. The line of the limit follows. Change that value with WRITE n VALUES first. |
 | `MAX. DUTY is above its highest value: lower it.` | Field MAX. DUTY. |
 | `MAX. DUTY is below its lowest value: raise it.` | Field MAX. DUTY. |
-| `The servo holds two different MAX. DUTY values: set MAX. DUTY again.` | Field MAX. DUTY, which lies in registers 01 and 02. |
+| `The servo holds two different MAX. DUTY values: set MAX. DUTY again.` | Field MAX. DUTY, of which the servo holds two copies. |
 | `BOOST is above its highest value: lower it.` | Field BOOST. |
 | `The bench does not know this STRETCH value: choose another one.` | Field STRETCH. |
 | `SPEED is above its highest value: lower it.` | Field SPEED. |
@@ -1165,8 +1165,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `The supply cycle was stopped and the PD mini is off: switch it on on SUPPLY.` | The supply's output went off during the cycle, and the port is in PWM at once. Switch the PD mini on again on SUPPLY. |
 | `The supply cycle was stopped and PROG 5V is off: tap CONNECT to switch it on again.` | The same on a port that runs from PROG 5V. Tap CONNECT to switch it on again. |
 | `The supply cycle was stopped and the servo node's rail is off: tap CONNECT again.` | The same on a servo node's port. Tap CONNECT again. |
-| `WAIT BEFORE PWM did not act: update the IOmcu to use it.` | The IOmcu has link version 4.15 to 4.29 and has no wait after the cycle: the port is in PWM 1000ms after the supply reads on, whatever WAIT BEFORE PWM holds. Update the IOmcu to use the wait. |
-| `Leaving with a PD mini requires IOmcu firmware 0.17.0 or later.` | The IOmcu has link version 4.13 or 4.14 and a PD mini answers: the panel sends no LEAVE. The session stays. The second line reads `STOP ends the session and switches the supply off.` |
+| `WAIT BEFORE PWM did not act: update the IOmcu to use it.` | The IOmcu firmware is older and has no wait after the cycle: the port is in PWM 1000ms after the supply reads on, whatever WAIT BEFORE PWM holds. Update the IOmcu to use the wait. |
+| `Leaving with a PD mini requires IOmcu firmware 0.17.0 or later.` | The IOmcu firmware is older than 0.17.0 and a PD mini answers: the panel sends no LEAVE. The session stays. The second line reads `STOP ends the session and switches the supply off.` |
 
 - **More:** [Servo programmer: Leaving](ServoProgrammer.md#leaving)
 
@@ -1212,7 +1212,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `NO SERVO OF THIS PLANE TAKES PART: GIVE IT ONE` | START A NEW BATCH finds no servo of the plane that takes part. |
 | `THE BENCH IS BUSY: WAIT, OR SWITCH IT TO SAFE` | The run's settings were refused because the bench is ARMED or busy. |
 | `THE PLANE'S SERVO NODE IS OFF OR NOT BOUND: LOOK AT WIRELESS` | The plane stands on a servo node, and no node is bound, or it is off. |
-| `THE SERVO NODE'S FIRMWARE IS TOO OLD: UPDATE IT` | The node answers and reports no window state, which its older firmware does not have. |
+| `THE SERVO NODE'S FIRMWARE IS TOO OLD: UPDATE IT` | The node's firmware is older than the batch needs. |
 | `THE SERVO NODE IS NOT LINKED: SWITCH IT ON` | The node's link is not fresh. |
 | `ANOTHER PANEL OR PHONE HAS THE SERVO NODE: END ITS LINK FIRST` | The node's link is held by another panel or a phone. |
 | `SERVO NODE NOT PAIRED. ON IT: RESTART, MENU, BOND, HOLD PAIR. HERE: HOLD Pair node ON WIRELESS` | The node is linked and not paired. |
@@ -1301,7 +1301,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `This output has no pin: give it one on OUTPUTS.` | The output has no pin. Give it one on OUTPUTS. |
 | `A value is out of range, or VOLTAGE is too close to the input's: lower VOLTAGE.` | A value is out of range, or VOLTAGE is too close to the input voltage. Lower VOLTAGE. |
 | `The IOmcu gets no heartbeat: check the stop button and the heartbeat wire, then try again.` | The IOmcu does not trust its heartbeat. Check the stop button and the heartbeat wire, then try again. |
-| `The node's IOmcu is still stopped: tap BACK or PIN BACK, hold ARM on LIVE, then tap DISARM.` | The IOmcu of a servo node is still stopped. The node writes CLEAR with an ARM alone. |
+| `The node's IOmcu is still stopped: tap BACK or PIN BACK, hold ARM on LIVE, then tap DISARM.` | The IOmcu of a servo node is still stopped. An ARM alone clears it on the node. |
 | `The IOmcu refused the request: tap PIN BACK, then CONNECT.` | The IOmcu refused the request. |
 | `The IOmcu does not answer: check its power and the CAN cable.` | The IOmcu does not answer. |
 | `This IOmcu cannot program an ESC yet: update it.` | The IOmcu has no page for ESC programming. |
@@ -1379,7 +1379,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `ABORT ended the operation: the pin remains held.` | ABORT ended the operation. ABORT acts on the press. The pin stays held. |
 | `The IOmcu did not take the command: tap PIN BACK, then CONNECT.` | The IOmcu did not take the command. |
 | `The IOmcu did not answer: check the CAN cable, then try again.` | The IOmcu did not answer. |
-| `The output did not take the pin back, so ARM stays refused: tap TRY PIN AGAIN.` | The output did not take the pin back. ARM stays refused until it does. TRY PIN AGAIN sends the CLOSE again. |
+| `The output did not take the pin back, so ARM stays refused: tap TRY PIN AGAIN.` | The output did not take the pin back. ARM stays refused until it does. TRY PIN AGAIN asks the output again to take the pin back. |
 | `The session holds the pin. First: tap PIN BACK.` | A second step needs the pin back first. |
 | `No ARM: the ESC programmer holds a pin. Open PROGRAM, leave the ESC there (BACK, PIN BACK).` | ARM is refused while the ESC programmer holds a pin. Open PROGRAM and leave the ESC there with BACK or PIN BACK. |
 | `ESC wire: GPIO 0 did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.` | A throttle slot or a port did not take its pin back after the ESC session. ARM stays refused until it does. Tap TRY PIN AGAIN on PROGRAM. |
@@ -1514,10 +1514,10 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   answer, did not send its table, or that the connection ended. Every output is
   off.
 - **Why:** a stop, an error, a heartbeat that is lost or a link that is silent
-  for 200ms parks the line and switches the PD mini and PROG_SUPPLY off at
-  once, also during a write. The page then offers PIN BACK. The IOmcu reads the
-  table again before a write and refuses it when it differs from the read the
-  draft was made from.
+  for 200ms parks the line and switches the PD mini and the 5V of the
+  programming ports off at once, also during a write. The page then offers PIN
+  BACK. The IOmcu reads the table again before a write and refuses it when it
+  differs from the read the draft was made from.
 - **What to do:** find the line in the table and do what it says.
 
 | Panel text | Meaning and what to do |
@@ -1571,7 +1571,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `The supply passed your limit of 1.50A, it is off. Check the load.` | The supply passed the trip limit that you set. The unit is A for a current limit and V for a voltage limit. Check the load. |
 | `The IOmcu switched the supply off. Look at the band, then switch it on again.` | The IOmcu switched the output off. The band holds the reason. |
 | `The supply does not answer, its output is off. Check its wires, then switch it on.` | The supply stopped answering. The panel switches the output off, so that it does not come back by itself when the supply answers again. |
-| `No values from the supply, its output is off. Check its wires, then switch it on.` | No reading came for 3000ms (SUPPLY_LINK_BLIND_MS) from a PD mini that answers. Check its wires. |
+| `No values from the supply, its output is off. Check its wires, then switch it on.` | No reading came for 3000ms from a PD mini that answers. Check its wires. |
 
 - **More:** [Screens: Supply](Screens.md#supply)
 
@@ -1594,7 +1594,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `The supply did not switch on. Check the PD mini's input and wires, then try again.` | The supply did not switch on. Check the input and the wires of the PD mini, then try again. |
 | `The PD mini did not switch. Pull its input if it stays on, then check its wires.` | The PD mini did not switch. If it stays on, pull its input, then check its wires. |
 | `The PD mini did not take the voltage or current. Check its wires, then set it again.` | The PD mini did not take the voltage or the current. Check its wires, then set it again. |
-| `This IOmcu cannot reset the PD mini. Update it, or unplug the PD mini shortly.` | A reset of the PD mini is a register of link version 4.4 and later. The IOmcu is older. Update it, or unplug the PD mini. |
+| `This IOmcu cannot reset the PD mini. Update it, or unplug the PD mini shortly.` | The IOmcu firmware is too old to reset the PD mini. Update it, or unplug the PD mini. |
 | `This IOmcu cannot drive the PD mini yet. Update it on UPDATES.` | The IOmcu has no page for the PD mini. |
 | `PD mini pins rejected. Check them in SUPPLY's OPTIONS.` | The IOmcu refused the pins. For example, RX on GPIO 17 is refused when Sensor SDA is GPIO 16, because SCL is then GPIO 17. Choose other pins. |
 | `The IOmcu did not take the PD mini's new pins, it may still be on. Pull its input.` | The module's state was ON or the read failed, so the IOmcu did not take the pins. The module can switch itself on between reads through its button or AUTO OUT. Pull its input. |
@@ -1634,18 +1634,15 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 - **What you see:** the alert band names PROG 5V with a voltage of the INA3221
   channel. All outputs are off and the bench is SAFE.
-- **Why:** INA3221 0x40 CH3 measures the output of the 5V converter M7 of the
-  carrier. After every ON the panel judges 50ms windows by their mean voltage.
-  A finding is a bench error. The next PROG 5V ON toggles EN and clears the
-  latch of M7. M7 latches its output off above about 6.0V for 20µs and below
-  3.25V for 200µs. The converter's controller is most likely a JoulWatt JW5068A
-  (not confirmed on the module).
+- **Why:** INA3221 0x40 CH3 measures the 5V of the programming ports on the
+  carrier. After every ON the panel reads 50ms averages of that voltage. A
+  finding is a bench error. The next PROG 5V ON restarts the 5V converter.
 - **What to do:** find the line in the table and do what it says.
 
 | Panel text | Meaning and what to do |
 | --- | --- |
-| `PROG 5V MISSING: 3.1V AFTER 200ms. CHECK THE SUPPLY VOLTAGE` | No window of 4750mV or more by 200ms after the ON. On an input of 5V the converter cannot make 5V. What it makes there is not measured. |
-| `PROG 5V dropped (INA3221 0x40 CH3: 0.12V), all off. Check servo and wiring.` | Once a window read 4750mV or more, two consecutive new windows read under 3000mV, both at least 500ms after the ON. A servo that brakes feeds energy back into the 5V, and a zener on the rail absorbs it. Check the servo and the wiring. |
+| `PROG 5V MISSING: 3.1V AFTER 200ms. CHECK THE SUPPLY VOLTAGE` | No reading of 4750mV or more by 200ms after the ON. On an input of 5V the converter cannot make 5V. What it makes there is not measured. |
+| `PROG 5V dropped (INA3221 0x40 CH3: 0.12V), all off. Check servo and wiring.` | After the 5V read 4750mV or more once, two consecutive readings fell under 3000mV, both at least 500ms after the ON. A servo that brakes feeds energy back into the 5V, and a zener on the rail absorbs it. Check the servo and the wiring. |
 | `PROG 5V ON was not confirmed. Check the CAN cable, then try again.` | The IOmcu did not answer the ON. The OFF follows. Check the CAN cable. |
 
 - **More:** [Carrier: PROG 5V missing or
@@ -1669,7 +1666,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `Sensor pins GPIO 16/GPIO 17 rejected. Check SENSORS.` | The IOmcu refused the pins: they are bound to an output, held by the PD mini or the phase tap, or reserved. Both monitors stay off. The line shows for 30s or until tapped, once per edit. |
 | `INA228 shunt or maximum current rejected. Check SENSORS.` | The voltage of the shunt at the maximum current passes 163.84mV, or the range it gives passes 2000A. The INA228 stays off. |
 | `INA228 shunt x maximum is over 163.84mV: on 1000uΩ up to 163.8A. Check SENSORS.` | The same, with the highest current that the shunt allows. |
-| `INA3221 settings rejected. Check SENSORS.` | The IOmcu refused the INA3221 set-up: the map, or on an IOmcu older than 4.25 the one-part frame. The IOmcu keeps what it held. |
+| `INA3221 settings rejected. Check SENSORS.` | The IOmcu refused the INA3221 set-up. It keeps what it held. |
 | `INA3221 0x41 has every channel off. Check SENSORS.` | A fitted part has all three shunts at OFF. No map is written until one is on again. |
 | `INA3221 limits rejected. Check SENSORS.` | The IOmcu refused the write of the limits. It keeps the limits it held, and the panel does not write again until a limit changes. |
 | `IOmcu is ARMED and keeps the sensor set-up. Switch to SAFE, then edit SENSORS again.` | The IOmcu is ARMED and keeps the set-up it holds. |
@@ -1712,7 +1709,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | --- | --- |
 | `More current than the INA228 can show. Raise INA228 max current on SENSORS.` | The INA228 read the end of its range in the last 50ms window or since the switch to ARMED. Raise INA228 max current on SENSORS. |
 | `INA3221 0x41 CH2 (PORT 1) went over its limit of 0.80A. Check the load.` | A window of the channel passed its limit since the last read. The target in brackets is what the channel watches. Check the load. |
-| `An INA3221 channel went over its limit, which one is not known. Check the loads.` | The count of the overs moved with no bit set: the reply that carried the bits did not arrive. The line is said after the read at the next link-up. |
+| `An INA3221 channel went over its limit, which one is not known. Check the loads.` | The count of overs moved, and the reply that says which channel did not arrive. The line is said after the read at the next link-up. |
 
 - **More:** [Screens: SENSORS: the current
   monitors](Screens.md#sensors-the-current-monitors)
@@ -1728,8 +1725,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 | Panel text | Meaning and what to do |
 | --- | --- |
-| `This IOmcu cannot read the current sensors yet. Update it on UPDATES.` | A current monitor is enabled and the IOmcu speaks a protocol older than 4.7. The line is said at the link-up, and when a monitor is enabled while the IOmcu answers. |
-| `The servo current comes from the PD mini. Update the IOmcu to 0.16.0 for the INA3221.` | The INA3221 is on with CH1 and the IOmcu speaks protocol 4.7 to 4.10. It has no window ring, and the PD mini is the servo rail's meter. |
+| `This IOmcu cannot read the current sensors yet. Update it on UPDATES.` | A current monitor is enabled and the IOmcu firmware is too old for it. The line is said at the link-up, and when a monitor is enabled while the IOmcu answers. |
+| `The servo current comes from the PD mini. Update the IOmcu to 0.16.0 for the INA3221.` | The INA3221 is on with CH1 and the IOmcu firmware is older than 0.16.0. The PD mini is the servo rail's meter then. |
 | `This IOmcu cannot read the AS5600 yet. Update it on UPDATES (0.15.0 or later).` | The AS5600 is enabled, and the IOmcu is older than 0.15.0. |
 | `This IOmcu cannot read the phase tap yet. Update it on UPDATES.` | The phase tap is enabled, and the IOmcu has no page for it. |
 

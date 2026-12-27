@@ -2831,7 +2831,7 @@
    "en": {
     "title": "CONNECT on the Hitec programmer ends with a line, or a read ends",
     "see": "a line on the HITEC page names the IOmcu, the port, STOP or a protocol, or says that the servo did not answer, that an answer was damaged or that a step ended.",
-    "why": "the IOmcu runs protocol 4.23 or later, the port names a pin, and the bench is SAFE with no stop latched. The IOmcu refuses CONNECT when one of these does not hold, and it can end a session by itself. The programmer reads the servo register by register: a read that fails on every try, an ABORT or a STOP ends the step, and the values on the panel stay what they were before.",
+    "why": "the IOmcu firmware is 0.21.1 or later, the port names a pin, and the bench is SAFE with no stop latched. The IOmcu refuses CONNECT when one of these does not hold, and it can end a session by itself. The programmer reads the servo register by register: a read that fails on every try, an ABORT or a STOP ends the step, and the values on the panel stay what they were before.",
     "do": "find the line in the table and do what it says. Then tap CONNECT or READ ALL again.",
     "do_table": [
      [
@@ -2840,7 +2840,7 @@
      ],
      [
       "`This IOmcu cannot program a Hitec servo yet: update it.`",
-      "The IOmcu runs a protocol older than 4.23. The second line reads `Update the IOmcu to version 0.21.1 or later.`"
+      "The IOmcu firmware is older than 0.21.1. The second line reads `Update the IOmcu to version 0.21.1 or later.`"
      ],
      [
       "`The port is in use: end KST, ESC, receiver, output or update, or unplug a BEC's plus wire.`",
@@ -2852,7 +2852,7 @@
      ],
      [
       "`The IOmcu is still stopped from before and refused.`",
-      "OPEN or CLEAR was refused because the IOmcu is still stopped from before. With FAULT 10 in the band the line names the stop button and the heartbeat wire. On a servo node's port the second line names ARM on LIVE."
+      "The step was refused because the IOmcu is still stopped from before. With FAULT 10 in the band the line names the stop button and the heartbeat wire. On a servo node's port the second line names ARM on LIVE."
      ],
      [
       "`The IOmcu ended the programming, the port is back in tester mode: tap CONNECT.`",
@@ -2864,7 +2864,7 @@
      ],
      [
       "`The IOmcu has no room for this port's line: switch a protocol off on OUTPUTS.`",
-      "OPEN found no free line."
+      "No free line was found for the port."
      ],
      [
       "`The supply did not execute the POWER request. Check the PD mini.`",
@@ -2880,7 +2880,7 @@
      ],
      [
       "`The servo's answer was damaged: the bench reads it again (code 14).`",
-      "A try failed. The bench reads again. The number is the decoder's code."
+      "A try failed. The bench reads again. The number is a code of the failure."
      ],
      [
       "`Not read yet. Tap CONNECT, it reads every value.`",
@@ -2904,7 +2904,7 @@
    "de": {
     "title": "VERBINDEN im Hitec-Programmierer endet mit einer Zeile, oder ein Auslesen endet",
     "see": "eine Zeile auf der Seite HITEC nennt den IOmcu, den Port, STOP oder ein Protokoll, oder sagt, dass das Servo nicht antwortete, dass eine Antwort beschädigt war oder dass ein Schritt endete.",
-    "why": "der IOmcu läuft mit Protokoll 4.23 oder neuer, der Port nennt einen Pin, und der Prüfstand ist SAFE ohne gesetzten STOP. Der IOmcu lehnt VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich aus beenden. Der Programmierer liest das Servo Register für Register: Ein Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP beendet den Schritt, und die Werte im Panel bleiben, wie sie vorher waren.",
+    "why": "die Firmware des IOmcu ist 0.21.1 oder neuer, der Port nennt einen Pin, und der Prüfstand ist SAFE ohne gesetzten STOP. Der IOmcu lehnt VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich aus beenden. Der Programmierer liest das Servo Register für Register: Ein Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP beendet den Schritt, und die Werte im Panel bleiben, wie sie vorher waren.",
     "do": "suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN oder ALLES AUSLESEN.",
     "do_table": [
      [
@@ -2913,7 +2913,7 @@
      ],
      [
       "`Dieser IOmcu kann noch kein Hitec-Servo programmieren: Aktualisiere ihn.`",
-      "Der IOmcu läuft mit einem Protokoll älter als 4.23. Die zweite Zeile lautet `Aktualisiere den IOmcu auf Version 0.21.1 oder neuer.`"
+      "Die Firmware des IOmcu ist älter als 0.21.1. Die zweite Zeile lautet `Aktualisiere den IOmcu auf Version 0.21.1 oder neuer.`"
      ],
      [
       "`Der Port ist belegt: Beende KST, ESC, Empfänger, Ausgang oder Update, oder trenne einen BEC.`",
@@ -2925,7 +2925,7 @@
      ],
      [
       "`Der IOmcu ist noch von vorhin gestoppt und lehnte ab.`",
-      "OPEN oder CLEAR wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE."
+      "Der Schritt wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE."
      ],
      [
       "`Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Tippe auf VERBINDEN.`",
@@ -2937,7 +2937,7 @@
      ],
      [
       "`Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.`",
-      "OPEN fand keine freie Leitung."
+      "Für den Port wurde keine freie Leitung gefunden."
      ],
      [
       "`Das Netzteil hat den POWER-Befehl nicht ausgeführt. Prüfe den PD mini.`",
@@ -2953,7 +2953,7 @@
      ],
      [
       "`Die Antwort des Servos war beschädigt: Der Prüfstand liest erneut (Code 14).`",
-      "Ein Versuch scheiterte. Der Prüfstand liest erneut. Die Zahl ist der Code des Decoders."
+      "Ein Versuch scheiterte. Der Prüfstand liest erneut. Die Zahl ist ein Code des Fehlers."
      ],
      [
       "`Noch nicht ausgelesen. Tippe auf VERBINDEN, das liest alle Werte aus.`",
@@ -3074,7 +3074,7 @@
      ],
      [
       "`The checksum of 0x00-0x1C is wrong: the servo may ignore PWM or draw much current. Use REPAIR CHECKSUM.`",
-      "The cells 0x00 to 0x1C of a classic servo do not sum to 0 modulo 256. CHECKSUM reads `WRONG`. MORE > REPAIR CHECKSUM writes the balance in 0x1C."
+      "The stored values of a classic servo do not sum to 0 modulo 256. CHECKSUM reads `WRONG`. MORE > REPAIR CHECKSUM writes the balancing value."
      ]
     ],
     "more": "[Hitec programmer: Editing](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer#editing)"
@@ -3119,7 +3119,7 @@
      ],
      [
       "`Prüfsumme von 0x00-0x1C falsch: Servo ignoriert evtl. PWM oder zieht viel Strom. Nutze PRÜFSUMME REPARIEREN.`",
-      "Die Zellen 0x00 bis 0x1C eines klassischen Servos summieren sich nicht zu 0 modulo 256. PRÜFSUMME zeigt `FALSCH`. WEITERES > PRÜFSUMME REPARIEREN schreibt den Ausgleich in 0x1C."
+      "Die gespeicherten Werte eines klassischen Servos summieren sich nicht zu 0 modulo 256. PRÜFSUMME zeigt `FALSCH`. WEITERES > PRÜFSUMME REPARIEREN schreibt den Ausgleichswert."
      ]
     ],
     "more": "[Hitec-Programmer: Ändern](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#ändern)"
@@ -3824,7 +3824,7 @@
      ],
      [
       "`The servo node's IOmcu is still stopped from before: hold ARM on LIVE, then tap DISARM.`",
-      "The port is one of the servo node's, and its IOmcu has the failsafe latched or does not trust its heartbeat. The node writes CLEAR with an ARM alone. The FAULT chip of the band shows the bench's IOmcu, not the node's."
+      "The port is one of the servo node's, and its IOmcu has the failsafe latched or does not trust its heartbeat. An ARM alone clears it on the node. The FAULT chip of the band shows the bench's IOmcu, not the node's."
      ],
      [
       "`The servo node's IOmcu is still stopped: tap LEAVE first, then hold ARM on LIVE, then tap DISARM.`",
@@ -3861,7 +3861,7 @@
      ],
      [
       "`Der IOmcu des Servo Moduls ist noch gestoppt: Halte ARM auf LIVE, dann tippe auf DISARM.`",
-      "Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Das Modul schreibt CLEAR mit einem ARM allein. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls."
+      "Der Port gehört zum Servo Modul, und dessen IOmcu hat den Failsafe verriegelt oder traut seinem Heartbeat nicht. Ein ARM allein löst es am Modul. Der FEHLER-Chip des Bands zeigt den IOmcu des Prüfstands, nicht den des Moduls."
      ],
      [
       "`Der IOmcu des Servo Moduls ist noch gestoppt: Tippe erst auf VERLASSEN, halte ARM auf LIVE, dann DISARM.`",
@@ -4095,7 +4095,7 @@
      ],
      [
       "`Too many changes at once, nothing written: change fewer values, then write again.`",
-      "The planner stops after 216,000 units of work without a result. The session goes on and the pending values stay. The second line reads `Split the changes. Write fewer values at a time.`"
+      "The IOmcu gives up planning the order without a result. The session goes on and the pending values stay. The second line reads `Split the changes. Write fewer values at a time.`"
      ],
      [
       "`The IOmcu did not accept the order of the writes, nothing written: tap READ ALL.`",
@@ -4160,7 +4160,7 @@
      ],
      [
       "`Zu viele Änderungen auf einmal, nichts geschrieben: Ändere weniger, dann schreibe neu.`",
-      "Der Planer bricht nach 216.000 Arbeitseinheiten ohne Ergebnis ab. Die Sitzung läuft weiter und die offenen Werte bleiben. Die zweite Zeile lautet `Teile die Änderungen auf. Schreibe weniger Werte auf einmal.`"
+      "Der IOmcu gibt die Planung der Reihenfolge ohne Ergebnis auf. Die Sitzung läuft weiter und die offenen Werte bleiben. Die zweite Zeile lautet `Teile die Änderungen auf. Schreibe weniger Werte auf einmal.`"
      ],
      [
       "`Der IOmcu nahm die Reihenfolge nicht an, nichts geschrieben: Tippe auf ALLES AUSLESEN.`",
@@ -4752,7 +4752,7 @@
      ],
      [
       "`Type not set. 20k_sel suggests V6. Check the servo's label and set TYPE.`",
-      "No servo type is set. No register holds the series: the suggestion comes from 20k_sel (register 04, bit 6), which the maker sets for V6 and clears for V8 at the factory, and it is a guess. TYPE shows `V6?` or `V8?`. Check the servo's label and set TYPE."
+      "No servo type is set. The servo does not store its type. The suggestion comes from a drive setting of the servo and is a guess. TYPE shows `V6?` or `V8?`. Check the servo's label and set TYPE."
      ],
      [
       "`2 locked values differ. They will not be written.`",
@@ -4821,7 +4821,7 @@
      ],
      [
       "`Typ nicht gewählt. 20k_sel deutet auf V6 hin. Prüfe das Etikett und stelle TYP ein.`",
-      "Es ist kein Servotyp gewählt. Kein Register hält die Serie: Der Vorschlag stammt aus 20k_sel (Register 04, Bit 6), das der Hersteller ab Werk bei V6 setzt und bei V8 löscht, und er ist eine Vermutung. TYP zeigt `V6?` oder `V8?`. Prüfe das Etikett und wähle TYP."
+      "Es ist kein Servotyp gewählt. Das Servo speichert seinen Typ nicht. Der Vorschlag stammt aus einer Antriebseinstellung des Servos und ist eine Vermutung. TYP zeigt `V6?` oder `V8?`. Prüfe das Etikett und wähle TYP."
      ],
      [
       "`2 gesperrte Werte weichen ab. Sie werden nicht geschrieben.`",
@@ -5004,7 +5004,7 @@
      ],
      [
       "`The servo holds two different MAX. DUTY values: set MAX. DUTY again.`",
-      "Field MAX. DUTY, which lies in registers 01 and 02."
+      "Field MAX. DUTY, of which the servo holds two copies."
      ],
      [
       "`BOOST is above its highest value: lower it.`",
@@ -5122,7 +5122,7 @@
      ],
      [
       "`Im Servo stehen zwei verschiedene Werte für MAX. DUTY: Stelle MAX. DUTY neu ein.`",
-      "Feld MAX. DUTY, das in den Registern 01 und 02 liegt."
+      "Feld MAX. DUTY, von dem das Servo zwei Kopien hält."
      ],
      [
       "`BOOST liegt über dem höchsten Wert: Senke ihn.`",
@@ -5289,11 +5289,11 @@
      ],
      [
       "`WAIT BEFORE PWM did not act: update the IOmcu to use it.`",
-      "The IOmcu has link version 4.15 to 4.29 and has no wait after the cycle: the port is in PWM 1000ms after the supply reads on, whatever WAIT BEFORE PWM holds. Update the IOmcu to use the wait."
+      "The IOmcu firmware is older and has no wait after the cycle: the port is in PWM 1000ms after the supply reads on, whatever WAIT BEFORE PWM holds. Update the IOmcu to use the wait."
      ],
      [
       "`Leaving with a PD mini requires IOmcu firmware 0.17.0 or later.`",
-      "The IOmcu has link version 4.13 or 4.14 and a PD mini answers: the panel sends no LEAVE. The session stays. The second line reads `STOP ends the session and switches the supply off.`"
+      "The IOmcu firmware is older than 0.17.0 and a PD mini answers: the panel sends no LEAVE. The session stays. The second line reads `STOP ends the session and switches the supply off.`"
      ]
     ],
     "more": "[Servo programmer: Leaving](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer#leaving)"
@@ -5326,11 +5326,11 @@
      ],
      [
       "`WARTEN VOR PWM wirkte nicht: Aktualisiere den IOmcu, um es zu nutzen.`",
-      "Der IOmcu hat Link-Version 4.15 bis 4.29 und kennt kein Warten nach dem Zyklus: Der Port ist 1000ms nach dem Einschalten der Versorgung in PWM, was auch WARTEN VOR PWM hält. Aktualisiere den IOmcu, um das Warten zu nutzen."
+      "Die Firmware des IOmcu ist älter und kennt kein Warten nach dem Zyklus: Der Port ist 1000ms nach dem Einschalten der Versorgung in PWM, was auch WARTEN VOR PWM hält. Aktualisiere den IOmcu, um das Warten zu nutzen."
      ],
      [
       "`Verlassen mit PD mini erfordert IOmcu-Firmware ab 0.17.0.`",
-      "Der IOmcu hat Link-Version 4.13 oder 4.14 und ein PD mini antwortet: Das Panel sendet kein VERLASSEN. Die Sitzung bleibt. Die zweite Zeile lautet `STOP beendet die Sitzung und schaltet die Versorgung aus.`"
+      "Die Firmware des IOmcu ist älter als 0.17.0 und ein PD mini antwortet: Das Panel sendet kein VERLASSEN. Die Sitzung bleibt. Die zweite Zeile lautet `STOP beendet die Sitzung und schaltet die Versorgung aus.`"
      ]
     ],
     "more": "[Servoprogrammierer: Verlassen](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#verlassen)"
@@ -5613,7 +5613,7 @@
      ],
      [
       "`THE SERVO NODE'S FIRMWARE IS TOO OLD: UPDATE IT`",
-      "The node answers and reports no window state, which its older firmware does not have."
+      "The node's firmware is older than the batch needs."
      ],
      [
       "`THE SERVO NODE IS NOT LINKED: SWITCH IT ON`",
@@ -5670,7 +5670,7 @@
      ],
      [
       "`DIE FIRMWARE DES SERVO MODULS IST ZU ALT: AKTUALISIERE SIE`",
-      "Das Modul antwortet und meldet keinen Fensterzustand, den seine ältere Firmware nicht kennt."
+      "Die Firmware des Moduls ist älter, als die Serie braucht."
      ],
      [
       "`SERVO MODUL NICHT VERBUNDEN: SCHALTE ES EIN`",
@@ -5960,7 +5960,7 @@
      ],
      [
       "`The node's IOmcu is still stopped: tap BACK or PIN BACK, hold ARM on LIVE, then tap DISARM.`",
-      "The IOmcu of a servo node is still stopped. The node writes CLEAR with an ARM alone."
+      "The IOmcu of a servo node is still stopped. An ARM alone clears it on the node."
      ],
      [
       "`The IOmcu refused the request: tap PIN BACK, then CONNECT.`",
@@ -6013,7 +6013,7 @@
      ],
      [
       "`Der IOmcu des Moduls ist gestoppt: Tippe ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.`",
-      "Der IOmcu eines Servo Moduls ist noch gestoppt. Das Modul schreibt CLEAR mit einem ARM allein."
+      "Der IOmcu eines Servo Moduls ist noch gestoppt. Ein ARM allein löst es am Modul."
      ],
      [
       "`Der IOmcu lehnte die Anfrage ab: Tippe auf PIN ZURÜCK, dann VERBINDEN.`",
@@ -6454,7 +6454,7 @@
      ],
      [
       "`The output did not take the pin back, so ARM stays refused: tap TRY PIN AGAIN.`",
-      "The output did not take the pin back. ARM stays refused until it does. TRY PIN AGAIN sends the CLOSE again."
+      "The output did not take the pin back. ARM stays refused until it does. TRY PIN AGAIN asks the output again to take the pin back."
      ],
      [
       "`The session holds the pin. First: tap PIN BACK.`",
@@ -6519,7 +6519,7 @@
      ],
      [
       "`Der Ausgang nahm den Pin nicht zurück, ARM bleibt gesperrt: Tippe auf PIN NOCHMALS.`",
-      "Der Ausgang nahm den Pin nicht zurück. ARM bleibt abgelehnt, bis er es tut. PIN NOCHMALS sendet das CLOSE erneut."
+      "Der Ausgang nahm den Pin nicht zurück. ARM bleibt abgelehnt, bis er es tut. PIN NOCHMALS fordert den Ausgang erneut auf, den Pin zurückzunehmen."
      ],
      [
       "`Die Sitzung hält den Pin. Zuerst: tap PIN BACK.`",
@@ -7291,7 +7291,7 @@
    "en": {
     "title": "The YGE ESC page ends the session with all outputs off",
     "see": "a line on the YGE ESCs page says that the ESC did not answer, did not send its table, or that the connection ended. Every output is off.",
-    "why": "a stop, an error, a heartbeat that is lost or a link that is silent for 200ms parks the line and switches the PD mini and PROG_SUPPLY off at once, also during a write. The page then offers PIN BACK. The IOmcu reads the table again before a write and refuses it when it differs from the read the draft was made from.",
+    "why": "a stop, an error, a heartbeat that is lost or a link that is silent for 200ms parks the line and switches the PD mini and the 5V of the programming ports off at once, also during a write. The page then offers PIN BACK. The IOmcu reads the table again before a write and refuses it when it differs from the read the draft was made from.",
     "do": "find the line in the table and do what it says.",
     "do_table": [
      [
@@ -7328,7 +7328,7 @@
    "de": {
     "title": "Die YGE-Seite beendet die Sitzung mit allen Ausgängen aus",
     "see": "eine Zeile auf der Seite YGE-ESCs sagt, dass der ESC nicht antwortete, seine Tabelle nicht sandte oder dass die Verbindung endete. Alle Ausgänge sind aus.",
-    "why": "ein Stopp, ein Fehler, ein verlorener Heartbeat oder eine Verbindung, die 200ms schweigt, parkt die Leitung und schaltet den PD mini und PROG_SUPPLY sofort aus, auch während eines Schreibens. Die Seite bietet dann PIN ZURÜCK an. Der IOmcu liest die Tabelle vor einem Schreiben erneut und lehnt es ab, wenn sie von dem Auslesen abweicht, aus dem der Entwurf entstand.",
+    "why": "ein Stopp, ein Fehler, ein verlorener Heartbeat oder eine Verbindung, die 200ms schweigt, parkt die Leitung und schaltet den PD mini und die 5V der Programmierports sofort aus, auch während eines Schreibens. Die Seite bietet dann PIN ZURÜCK an. Der IOmcu liest die Tabelle vor einem Schreiben erneut und lehnt es ab, wenn sie von dem Auslesen abweicht, aus dem der Entwurf entstand.",
     "do": "suche die Zeile in der Tabelle und tu, was sie sagt.",
     "do_table": [
      [
@@ -7547,7 +7547,7 @@
      ],
      [
       "`No values from the supply, its output is off. Check its wires, then switch it on.`",
-      "No reading came for 3000ms (SUPPLY_LINK_BLIND_MS) from a PD mini that answers. Check its wires."
+      "No reading came for 3000ms from a PD mini that answers. Check its wires."
      ]
     ],
     "more": "[Screens: Supply](https://github.com/subtilitas/rcbench/wiki/Screens#supply)"
@@ -7584,7 +7584,7 @@
      ],
      [
       "`Keine Werte vom Netzteil, es ist aus. Prüfe seine Kabel, dann schalte es ein.`",
-      "Von einem PD mini, der antwortet, kam 3000ms lang kein Messwert (SUPPLY_LINK_BLIND_MS). Prüfe seine Kabel."
+      "Von einem PD mini, der antwortet, kam 3000ms lang kein Messwert. Prüfe seine Kabel."
      ]
     ],
     "more": "[Screens: Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-de#netzteil)"
@@ -7683,7 +7683,7 @@
      ],
      [
       "`This IOmcu cannot reset the PD mini. Update it, or unplug the PD mini shortly.`",
-      "A reset of the PD mini is a register of link version 4.4 and later. The IOmcu is older. Update it, or unplug the PD mini."
+      "The IOmcu firmware is too old to reset the PD mini. Update it, or unplug the PD mini."
      ],
      [
       "`This IOmcu cannot drive the PD mini yet. Update it on UPDATES.`",
@@ -7736,7 +7736,7 @@
      ],
      [
       "`Dieser IOmcu kann den PD mini nicht zurücksetzen. Aktualisiere ihn oder trenne den PD mini.`",
-      "Ein Zurücksetzen des PD mini ist ein Register der Link-Version 4.4 und neuer. Der IOmcu ist älter. Aktualisiere ihn oder trenne den PD mini."
+      "Die Firmware des IOmcu ist zu alt, um den PD mini zurückzusetzen. Aktualisiere ihn oder trenne den PD mini."
      ],
      [
       "`Dieser IOmcu kann den PD mini noch nicht steuern. Aktualisiere ihn über UPDATES.`",
@@ -7954,7 +7954,7 @@
    "en": {
     "title": "The alert band says that PROG 5V is missing, lost or not confirmed",
     "see": "the alert band names PROG 5V with a voltage of the INA3221 channel. All outputs are off and the bench is SAFE.",
-    "why": "INA3221 0x40 CH3 measures the output of the 5V converter M7 of the carrier. After every ON the panel judges 50ms windows by their mean voltage. A finding is a bench error. The next PROG 5V ON toggles EN and clears the latch of M7. M7 latches its output off above about 6.0V for 20µs and below 3.25V for 200µs. The converter's controller is most likely a JoulWatt JW5068A (not confirmed on the module).",
+    "why": "INA3221 0x40 CH3 measures the 5V of the programming ports on the carrier. After every ON the panel reads 50ms averages of that voltage. A finding is a bench error. The next PROG 5V ON restarts the 5V converter.",
     "do": "find the line in the table and do what it says.",
     "do_table": [
      [
@@ -7963,11 +7963,11 @@
      ],
      [
       "`PROG 5V MISSING: 3.1V AFTER 200ms. CHECK THE SUPPLY VOLTAGE`",
-      "No window of 4750mV or more by 200ms after the ON. On an input of 5V the converter cannot make 5V. What it makes there is not measured."
+      "No reading of 4750mV or more by 200ms after the ON. On an input of 5V the converter cannot make 5V. What it makes there is not measured."
      ],
      [
       "`PROG 5V dropped (INA3221 0x40 CH3: 0.12V), all off. Check servo and wiring.`",
-      "Once a window read 4750mV or more, two consecutive new windows read under 3000mV, both at least 500ms after the ON. A servo that brakes feeds energy back into the 5V, and a zener on the rail absorbs it. Check the servo and the wiring."
+      "After the 5V read 4750mV or more once, two consecutive readings fell under 3000mV, both at least 500ms after the ON. A servo that brakes feeds energy back into the 5V, and a zener on the rail absorbs it. Check the servo and the wiring."
      ],
      [
       "`PROG 5V ON was not confirmed. Check the CAN cable, then try again.`",
@@ -7979,7 +7979,7 @@
    "de": {
     "title": "Das Alarmband meldet, dass PROG 5V fehlt, ausgefallen ist oder nicht bestätigt wurde",
     "see": "das Alarmband nennt PROG 5V mit einer Spannung des INA3221-Kanals. Alle Ausgänge sind aus und der Prüfstand ist SAFE.",
-    "why": "INA3221 0x40 CH3 misst den Ausgang des 5V-Wandlers M7 des Carriers. Nach jedem EIN beurteilt das Panel Fenster von 50ms nach ihrer mittleren Spannung. Ein Befund ist ein Fehler des Prüfstands. Das nächste PROG 5V EIN schaltet EN um und löst die Sperre von M7. M7 sperrt seinen Ausgang über etwa 6,0V für 20µs und unter 3,25V für 200µs. Der Regler des Wandlers ist sehr wahrscheinlich ein JoulWatt JW5068A (am Modul nicht bestätigt).",
+    "why": "INA3221 0x40 CH3 misst die 5V der Programmierports auf dem Carrier. Nach jedem EIN liest das Panel 50ms-Mittelwerte dieser Spannung. Ein Befund ist ein Fehler des Prüfstands. Das nächste PROG 5V EIN startet den 5V-Wandler neu.",
     "do": "suche die Zeile in der Tabelle und tu, was sie sagt.",
     "do_table": [
      [
@@ -7988,11 +7988,11 @@
      ],
      [
       "`PROG 5V FEHLT: 3.1V NACH 200ms. PRÜFE DIE VERSORGUNGSSPANNUNG`",
-      "Bis 200ms nach dem EIN kein Fenster mit 4750mV oder mehr. Bei einem Eingang von 5V kann der Wandler keine 5V erzeugen. Was er dort erzeugt, ist nicht gemessen."
+      "Bis 200ms nach dem EIN kein Messwert von 4750mV oder mehr. Bei einem Eingang von 5V kann der Wandler keine 5V erzeugen. Was er dort erzeugt, ist nicht gemessen."
      ],
      [
       "`PROG 5V brach ein (INA3221 0x40 CH3: 0.12V), alles aus. Prüfe Servo und Kabel.`",
-      "Nachdem ein Fenster 4750mV oder mehr las, lesen zwei aufeinanderfolgende neue Fenster unter 3000mV, beide mindestens 500ms nach dem EIN. Ein bremsendes Servo speist Energie in die 5V zurück, und eine Zenerdiode an der Schiene nimmt sie auf. Prüfe das Servo und die Verkabelung."
+      "Nachdem die 5V einmal 4750mV oder mehr erreichten, fielen zwei aufeinanderfolgende Messwerte unter 3000mV, beide mindestens 500ms nach dem EIN. Ein bremsendes Servo speist Energie in die 5V zurück, und eine Zenerdiode an der Schiene nimmt sie auf. Prüfe das Servo und die Verkabelung."
      ],
      [
       "`PROG 5V EIN wurde nicht bestätigt. Prüfe das CAN-Kabel, dann versuche es neu.`",
@@ -8094,7 +8094,7 @@
      ],
      [
       "`INA3221 settings rejected. Check SENSORS.`",
-      "The IOmcu refused the INA3221 set-up: the map, or on an IOmcu older than 4.25 the one-part frame. The IOmcu keeps what it held."
+      "The IOmcu refused the INA3221 set-up. It keeps what it held."
      ],
      [
       "`INA3221 0x41 has every channel off. Check SENSORS.`",
@@ -8143,7 +8143,7 @@
      ],
      [
       "`INA3221-Einstellungen abgelehnt. Prüfe SENSORS.`",
-      "Der IOmcu lehnte die INA3221-Einstellung ab: die Zuordnung oder, bei einem IOmcu älter als 4.25, den einteiligen Frame. Der IOmcu behält, was er hielt."
+      "Der IOmcu lehnte die INA3221-Einstellung ab. Er behält, was er hielt."
      ],
      [
       "`INA3221 0x41 hat alle Kanäle aus. Prüfe SENSORS.`",
@@ -8318,7 +8318,7 @@
      ],
      [
       "`An INA3221 channel went over its limit, which one is not known. Check the loads.`",
-      "The count of the overs moved with no bit set: the reply that carried the bits did not arrive. The line is said after the read at the next link-up."
+      "The count of overs moved, and the reply that says which channel did not arrive. The line is said after the read at the next link-up."
      ]
     ],
     "more": "[Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens#sensors-the-current-monitors)"
@@ -8343,7 +8343,7 @@
      ],
      [
       "`Ein INA3221-Kanal ging über seine Grenze, welcher ist unbekannt. Prüfe die Lasten.`",
-      "Der Zähler der Überschreitungen stieg ohne gesetztes Bit: Die Antwort mit den Bits kam nicht an. Die Zeile erscheint nach dem Lesen beim nächsten Verbindungsaufbau."
+      "Der Zähler der Überschreitungen stieg, und die Antwort, die den Kanal nennt, kam nicht an. Die Zeile erscheint nach dem Lesen beim nächsten Verbindungsaufbau."
      ]
     ],
     "more": "[Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-de#sensors-die-strommonitore)"
@@ -8396,11 +8396,11 @@
      ],
      [
       "`This IOmcu cannot read the current sensors yet. Update it on UPDATES.`",
-      "A current monitor is enabled and the IOmcu speaks a protocol older than 4.7. The line is said at the link-up, and when a monitor is enabled while the IOmcu answers."
+      "A current monitor is enabled and the IOmcu firmware is too old for it. The line is said at the link-up, and when a monitor is enabled while the IOmcu answers."
      ],
      [
       "`The servo current comes from the PD mini. Update the IOmcu to 0.16.0 for the INA3221.`",
-      "The INA3221 is on with CH1 and the IOmcu speaks protocol 4.7 to 4.10. It has no window ring, and the PD mini is the servo rail's meter."
+      "The INA3221 is on with CH1 and the IOmcu firmware is older than 0.16.0. The PD mini is the servo rail's meter then."
      ],
      [
       "`This IOmcu cannot read the AS5600 yet. Update it on UPDATES (0.15.0 or later).`",
@@ -8425,11 +8425,11 @@
      ],
      [
       "`Dieser IOmcu kann die Stromsensoren noch nicht lesen. Aktualisiere ihn über UPDATES.`",
-      "Ein Strommonitor ist eingeschaltet und der IOmcu spricht ein Protokoll älter als 4.7. Die Zeile erscheint beim Verbindungsaufbau und wenn ein Monitor bei antwortendem IOmcu eingeschaltet wird."
+      "Ein Strommonitor ist eingeschaltet und die Firmware des IOmcu ist dafür zu alt. Die Zeile erscheint beim Verbindungsaufbau und wenn ein Monitor bei antwortendem IOmcu eingeschaltet wird."
      ],
      [
       "`Der Servostrom kommt vom PD mini. Aktualisiere den IOmcu auf 0.16.0 für den INA3221.`",
-      "Der INA3221 ist mit CH1 an und der IOmcu spricht Protokoll 4.7 bis 4.10. Er hat keinen Fensterring, und der PD mini misst die Servoschiene."
+      "Der INA3221 ist mit CH1 an und die Firmware des IOmcu ist älter als 0.16.0. Dann misst der PD mini die Servoschiene."
      ],
      [
       "`Dieser IOmcu kann den AS5600 noch nicht lesen. Aktualisiere ihn über UPDATES (ab 0.15.0).`",

@@ -18,7 +18,7 @@ do_table = [
   ["`The supply passed your limit of 1.50A, it is off. Check the load.`", "The supply passed the trip limit that you set. The unit is A for a current limit and V for a voltage limit. Check the load."],
   ["`The IOmcu switched the supply off. Look at the band, then switch it on again.`", "The IOmcu switched the output off. The band holds the reason."],
   ["`The supply does not answer, its output is off. Check its wires, then switch it on.`", "The supply stopped answering. The panel switches the output off, so that it does not come back by itself when the supply answers again."],
-  ["`No values from the supply, its output is off. Check its wires, then switch it on.`", "No reading came for 3000ms (SUPPLY_LINK_BLIND_MS) from a PD mini that answers. Check its wires."],
+  ["`No values from the supply, its output is off. Check its wires, then switch it on.`", "No reading came for 3000ms from a PD mini that answers. Check its wires."],
 ]
 more = "[Screens: Supply](Screens.md#supply)"
 
@@ -34,7 +34,7 @@ do_table = [
   ["`Das Netzteil überschritt die Grenze 1.50A, es ist aus. Prüfe die Last.`", "Das Netzteil überschritt die Abschaltgrenze, die du gesetzt hast. Die Einheit ist A bei einer Stromgrenze und V bei einer Spannungsgrenze. Prüfe die Last."],
   ["`Der IOmcu schaltete das Netzteil aus. Sieh ins Statusband, dann schalte es wieder ein.`", "Der IOmcu schaltete den Ausgang aus. Das Band nennt den Grund."],
   ["`Das Netzteil antwortet nicht, es ist aus. Prüfe seine Kabel, dann schalte es ein.`", "Das Netzteil hat aufgehört zu antworten. Das Panel schaltet den Ausgang aus, damit er nicht von selbst zurückkommt, wenn das Netzteil wieder antwortet."],
-  ["`Keine Werte vom Netzteil, es ist aus. Prüfe seine Kabel, dann schalte es ein.`", "Von einem PD mini, der antwortet, kam 3000ms lang kein Messwert (SUPPLY_LINK_BLIND_MS). Prüfe seine Kabel."],
+  ["`Keine Werte vom Netzteil, es ist aus. Prüfe seine Kabel, dann schalte es ein.`", "Von einem PD mini, der antwortet, kam 3000ms lang kein Messwert. Prüfe seine Kabel."],
 ]
 more = "[Screens: Netzteil](Screens-de.md#netzteil)"
 
@@ -54,7 +54,7 @@ do_table = [
   ["`The supply did not switch on. Check the PD mini's input and wires, then try again.`", "The supply did not switch on. Check the input and the wires of the PD mini, then try again."],
   ["`The PD mini did not switch. Pull its input if it stays on, then check its wires.`", "The PD mini did not switch. If it stays on, pull its input, then check its wires."],
   ["`The PD mini did not take the voltage or current. Check its wires, then set it again.`", "The PD mini did not take the voltage or the current. Check its wires, then set it again."],
-  ["`This IOmcu cannot reset the PD mini. Update it, or unplug the PD mini shortly.`", "A reset of the PD mini is a register of link version 4.4 and later. The IOmcu is older. Update it, or unplug the PD mini."],
+  ["`This IOmcu cannot reset the PD mini. Update it, or unplug the PD mini shortly.`", "The IOmcu firmware is too old to reset the PD mini. Update it, or unplug the PD mini."],
   ["`This IOmcu cannot drive the PD mini yet. Update it on UPDATES.`", "The IOmcu has no page for the PD mini."],
   ["`PD mini pins rejected. Check them in SUPPLY's OPTIONS.`", "The IOmcu refused the pins. For example, RX on GPIO 17 is refused when Sensor SDA is GPIO 16, because SCL is then GPIO 17. Choose other pins."],
   ["`The IOmcu did not take the PD mini's new pins, it may still be on. Pull its input.`", "The module's state was ON or the read failed, so the IOmcu did not take the pins. The module can switch itself on between reads through its button or AUTO OUT. Pull its input."],
@@ -74,7 +74,7 @@ do_table = [
   ["`Das Netzteil ging nicht an. Prüfe Eingang und Kabel des PD mini, dann versuche es neu.`", "Das Netzteil ging nicht an. Prüfe Eingang und Kabel des PD mini, dann versuche es neu."],
   ["`Der PD mini schaltete nicht. Bleibt er an, trenne seinen Eingang. Prüfe die Kabel.`", "Der PD mini schaltete nicht. Bleibt er an, trenne seinen Eingang, dann prüfe die Kabel."],
   ["`Der PD mini nahm Spannung oder Strom nicht an. Prüfe seine Kabel, dann stelle neu ein.`", "Der PD mini nahm Spannung oder Strom nicht an. Prüfe seine Kabel, dann stelle neu ein."],
-  ["`Dieser IOmcu kann den PD mini nicht zurücksetzen. Aktualisiere ihn oder trenne den PD mini.`", "Ein Zurücksetzen des PD mini ist ein Register der Link-Version 4.4 und neuer. Der IOmcu ist älter. Aktualisiere ihn oder trenne den PD mini."],
+  ["`Dieser IOmcu kann den PD mini nicht zurücksetzen. Aktualisiere ihn oder trenne den PD mini.`", "Die Firmware des IOmcu ist zu alt, um den PD mini zurückzusetzen. Aktualisiere ihn oder trenne den PD mini."],
   ["`Dieser IOmcu kann den PD mini noch nicht steuern. Aktualisiere ihn über UPDATES.`", "Der IOmcu hat keine Seite für den PD mini."],
   ["`PD-mini-Pins abgelehnt. Prüfe sie in den OPTIONEN von SUPPLY.`", "Der IOmcu lehnte die Pins ab. Zum Beispiel wird RX auf GPIO 17 abgelehnt, wenn Sensor SDA GPIO 16 ist, weil SCL dann GPIO 17 ist. Wähle andere Pins."],
   ["`Der IOmcu nahm die neuen Pins nicht an, der PD mini ist evtl. noch an. Trenne ihn.`", "Der Zustand des Moduls war EIN oder das Lesen scheiterte, daher nahm der IOmcu die Pins nicht an. Das Modul kann sich zwischen Lesungen über seine Taste oder AUTO OUT selbst einschalten. Trenne seinen Eingang."],
@@ -134,12 +134,12 @@ texts = ["ALERT_P5_MISSING", "ALERT_P5_LOST", "ALERT_P5_NO_ANSWER"]
 [problem.en]
 title = "The alert band says that PROG 5V is missing, lost or not confirmed"
 see = "the alert band names PROG 5V with a voltage of the INA3221 channel. All outputs are off and the bench is SAFE."
-why = "INA3221 0x40 CH3 measures the output of the 5V converter M7 of the carrier. After every ON the panel judges 50ms windows by their mean voltage. A finding is a bench error. The next PROG 5V ON toggles EN and clears the latch of M7. M7 latches its output off above about 6.0V for 20µs and below 3.25V for 200µs. The converter's controller is most likely a JoulWatt JW5068A (not confirmed on the module)."
+why = "INA3221 0x40 CH3 measures the 5V of the programming ports on the carrier. After every ON the panel reads 50ms averages of that voltage. A finding is a bench error. The next PROG 5V ON restarts the 5V converter."
 do = "find the line in the table and do what it says."
 do_table = [
   ["Panel text", "Meaning and what to do"],
-  ["`PROG 5V MISSING: 3.1V AFTER 200ms. CHECK THE SUPPLY VOLTAGE`", "No window of 4750mV or more by 200ms after the ON. On an input of 5V the converter cannot make 5V. What it makes there is not measured."],
-  ["`PROG 5V dropped (INA3221 0x40 CH3: 0.12V), all off. Check servo and wiring.`", "Once a window read 4750mV or more, two consecutive new windows read under 3000mV, both at least 500ms after the ON. A servo that brakes feeds energy back into the 5V, and a zener on the rail absorbs it. Check the servo and the wiring."],
+  ["`PROG 5V MISSING: 3.1V AFTER 200ms. CHECK THE SUPPLY VOLTAGE`", "No reading of 4750mV or more by 200ms after the ON. On an input of 5V the converter cannot make 5V. What it makes there is not measured."],
+  ["`PROG 5V dropped (INA3221 0x40 CH3: 0.12V), all off. Check servo and wiring.`", "After the 5V read 4750mV or more once, two consecutive readings fell under 3000mV, both at least 500ms after the ON. A servo that brakes feeds energy back into the 5V, and a zener on the rail absorbs it. Check the servo and the wiring."],
   ["`PROG 5V ON was not confirmed. Check the CAN cable, then try again.`", "The IOmcu did not answer the ON. The OFF follows. Check the CAN cable."],
 ]
 more = "[Carrier: PROG 5V missing or lost](Carrier.md#prog-5v-missing-or-lost)"
@@ -147,12 +147,12 @@ more = "[Carrier: PROG 5V missing or lost](Carrier.md#prog-5v-missing-or-lost)"
 [problem.de]
 title = "Das Alarmband meldet, dass PROG 5V fehlt, ausgefallen ist oder nicht bestätigt wurde"
 see = "das Alarmband nennt PROG 5V mit einer Spannung des INA3221-Kanals. Alle Ausgänge sind aus und der Prüfstand ist SAFE."
-why = "INA3221 0x40 CH3 misst den Ausgang des 5V-Wandlers M7 des Carriers. Nach jedem EIN beurteilt das Panel Fenster von 50ms nach ihrer mittleren Spannung. Ein Befund ist ein Fehler des Prüfstands. Das nächste PROG 5V EIN schaltet EN um und löst die Sperre von M7. M7 sperrt seinen Ausgang über etwa 6,0V für 20µs und unter 3,25V für 200µs. Der Regler des Wandlers ist sehr wahrscheinlich ein JoulWatt JW5068A (am Modul nicht bestätigt)."
+why = "INA3221 0x40 CH3 misst die 5V der Programmierports auf dem Carrier. Nach jedem EIN liest das Panel 50ms-Mittelwerte dieser Spannung. Ein Befund ist ein Fehler des Prüfstands. Das nächste PROG 5V EIN startet den 5V-Wandler neu."
 do = "suche die Zeile in der Tabelle und tu, was sie sagt."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
-  ["`PROG 5V FEHLT: 3.1V NACH 200ms. PRÜFE DIE VERSORGUNGSSPANNUNG`", "Bis 200ms nach dem EIN kein Fenster mit 4750mV oder mehr. Bei einem Eingang von 5V kann der Wandler keine 5V erzeugen. Was er dort erzeugt, ist nicht gemessen."],
-  ["`PROG 5V brach ein (INA3221 0x40 CH3: 0.12V), alles aus. Prüfe Servo und Kabel.`", "Nachdem ein Fenster 4750mV oder mehr las, lesen zwei aufeinanderfolgende neue Fenster unter 3000mV, beide mindestens 500ms nach dem EIN. Ein bremsendes Servo speist Energie in die 5V zurück, und eine Zenerdiode an der Schiene nimmt sie auf. Prüfe das Servo und die Verkabelung."],
+  ["`PROG 5V FEHLT: 3.1V NACH 200ms. PRÜFE DIE VERSORGUNGSSPANNUNG`", "Bis 200ms nach dem EIN kein Messwert von 4750mV oder mehr. Bei einem Eingang von 5V kann der Wandler keine 5V erzeugen. Was er dort erzeugt, ist nicht gemessen."],
+  ["`PROG 5V brach ein (INA3221 0x40 CH3: 0.12V), alles aus. Prüfe Servo und Kabel.`", "Nachdem die 5V einmal 4750mV oder mehr erreichten, fielen zwei aufeinanderfolgende Messwerte unter 3000mV, beide mindestens 500ms nach dem EIN. Ein bremsendes Servo speist Energie in die 5V zurück, und eine Zenerdiode an der Schiene nimmt sie auf. Prüfe das Servo und die Verkabelung."],
   ["`PROG 5V EIN wurde nicht bestätigt. Prüfe das CAN-Kabel, dann versuche es neu.`", "Der IOmcu antwortete nicht auf das EIN. Das AUS folgt. Prüfe das CAN-Kabel."],
 ]
 more = "[Carrier: PROG 5V fehlt oder ausgefallen](Carrier-de.md#prog-5v-fehlt-oder-ausgefallen)"
@@ -174,7 +174,7 @@ do_table = [
   ["`Sensor pins GPIO 16/GPIO 17 rejected. Check SENSORS.`", "The IOmcu refused the pins: they are bound to an output, held by the PD mini or the phase tap, or reserved. Both monitors stay off. The line shows for 30s or until tapped, once per edit."],
   ["`INA228 shunt or maximum current rejected. Check SENSORS.`", "The voltage of the shunt at the maximum current passes 163.84mV, or the range it gives passes 2000A. The INA228 stays off."],
   ["`INA228 shunt x maximum is over 163.84mV: on 1000uΩ up to 163.8A. Check SENSORS.`", "The same, with the highest current that the shunt allows."],
-  ["`INA3221 settings rejected. Check SENSORS.`", "The IOmcu refused the INA3221 set-up: the map, or on an IOmcu older than 4.25 the one-part frame. The IOmcu keeps what it held."],
+  ["`INA3221 settings rejected. Check SENSORS.`", "The IOmcu refused the INA3221 set-up. It keeps what it held."],
   ["`INA3221 0x41 has every channel off. Check SENSORS.`", "A fitted part has all three shunts at OFF. No map is written until one is on again."],
   ["`INA3221 limits rejected. Check SENSORS.`", "The IOmcu refused the write of the limits. It keeps the limits it held, and the panel does not write again until a limit changes."],
   ["`IOmcu is ARMED and keeps the sensor set-up. Switch to SAFE, then edit SENSORS again.`", "The IOmcu is ARMED and keeps the set-up it holds."],
@@ -193,7 +193,7 @@ do_table = [
   ["`Sensor-Pins GPIO 16/GPIO 17 abgelehnt. Prüfe SENSORS.`", "Der IOmcu lehnte die Pins ab: Sie sind an einen Ausgang gebunden, vom PD mini oder vom Phasenabgriff belegt oder reserviert. Beide Monitore bleiben aus. Die Zeile steht 30s oder bis zum Tippen, einmal je Änderung."],
   ["`INA228-Shunt oder Höchststrom abgelehnt. Prüfe SENSORS.`", "Die Spannung des Shunts beim Höchststrom überschreitet 163,84mV, oder der Bereich, den er ergibt, überschreitet 2000A. Der INA228 bleibt aus."],
   ["`INA228 Shunt x Höchststrom über 163.84mV: an 1000uΩ bis 163.8A. Prüfe SENSORS.`", "Dasselbe, mit dem höchsten Strom, den der Shunt zulässt."],
-  ["`INA3221-Einstellungen abgelehnt. Prüfe SENSORS.`", "Der IOmcu lehnte die INA3221-Einstellung ab: die Zuordnung oder, bei einem IOmcu älter als 4.25, den einteiligen Frame. Der IOmcu behält, was er hielt."],
+  ["`INA3221-Einstellungen abgelehnt. Prüfe SENSORS.`", "Der IOmcu lehnte die INA3221-Einstellung ab. Er behält, was er hielt."],
   ["`INA3221 0x41 hat alle Kanäle aus. Prüfe SENSORS.`", "Ein bestückter Baustein hat alle drei Shunts auf AUS. Es wird keine Zuordnung geschrieben, bis einer wieder an ist."],
   ["`INA3221-Grenzen abgelehnt. Prüfe SENSORS.`", "Der IOmcu lehnte das Schreiben der Grenzen ab. Er behält die Grenzen, die er hielt, und das Panel schreibt erst wieder, wenn sich eine Grenze ändert."],
   ["`IOmcu ist ARMED. Sensorwerte bleiben. Schalte auf SAFE, dann ändere SENSORS erneut.`", "Der IOmcu ist ARMED und behält die Einstellung, die er hält."],
@@ -249,7 +249,7 @@ do_table = [
   ["Panel text", "Meaning and what to do"],
   ["`More current than the INA228 can show. Raise INA228 max current on SENSORS.`", "The INA228 read the end of its range in the last 50ms window or since the switch to ARMED. Raise INA228 max current on SENSORS."],
   ["`INA3221 0x41 CH2 (PORT 1) went over its limit of 0.80A. Check the load.`", "A window of the channel passed its limit since the last read. The target in brackets is what the channel watches. Check the load."],
-  ["`An INA3221 channel went over its limit, which one is not known. Check the loads.`", "The count of the overs moved with no bit set: the reply that carried the bits did not arrive. The line is said after the read at the next link-up."],
+  ["`An INA3221 channel went over its limit, which one is not known. Check the loads.`", "The count of overs moved, and the reply that says which channel did not arrive. The line is said after the read at the next link-up."],
 ]
 more = "[Screens: SENSORS: the current monitors](Screens.md#sensors-the-current-monitors)"
 
@@ -262,7 +262,7 @@ do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
   ["`Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.`", "Der INA228 las das Ende seines Bereichs im letzten Fenster von 50ms oder seit dem Wechsel auf ARMED. Erhöhe INA228 max current auf SENSORS."],
   ["`INA3221 0x41 CH2 (PORT 1) ging über seine Grenze von 0.80A. Prüfe die Last.`", "Ein Fenster des Kanals überschritt seine Grenze seit dem letzten Lesen. Das Ziel in Klammern ist, was der Kanal beobachtet. Prüfe die Last."],
-  ["`Ein INA3221-Kanal ging über seine Grenze, welcher ist unbekannt. Prüfe die Lasten.`", "Der Zähler der Überschreitungen stieg ohne gesetztes Bit: Die Antwort mit den Bits kam nicht an. Die Zeile erscheint nach dem Lesen beim nächsten Verbindungsaufbau."],
+  ["`Ein INA3221-Kanal ging über seine Grenze, welcher ist unbekannt. Prüfe die Lasten.`", "Der Zähler der Überschreitungen stieg, und die Antwort, die den Kanal nennt, kam nicht an. Die Zeile erscheint nach dem Lesen beim nächsten Verbindungsaufbau."],
 ]
 more = "[Screens: SENSORS: die Strommonitore](Screens-de.md#sensors-die-strommonitore)"
 
@@ -278,8 +278,8 @@ why = "the panel and the IOmcu have different firmware versions, and the panel e
 do = "update the IOmcu on UPDATES. Where the line names a version, install that version or a newer one."
 do_table = [
   ["Panel text", "Meaning and what to do"],
-  ["`This IOmcu cannot read the current sensors yet. Update it on UPDATES.`", "A current monitor is enabled and the IOmcu speaks a protocol older than 4.7. The line is said at the link-up, and when a monitor is enabled while the IOmcu answers."],
-  ["`The servo current comes from the PD mini. Update the IOmcu to 0.16.0 for the INA3221.`", "The INA3221 is on with CH1 and the IOmcu speaks protocol 4.7 to 4.10. It has no window ring, and the PD mini is the servo rail's meter."],
+  ["`This IOmcu cannot read the current sensors yet. Update it on UPDATES.`", "A current monitor is enabled and the IOmcu firmware is too old for it. The line is said at the link-up, and when a monitor is enabled while the IOmcu answers."],
+  ["`The servo current comes from the PD mini. Update the IOmcu to 0.16.0 for the INA3221.`", "The INA3221 is on with CH1 and the IOmcu firmware is older than 0.16.0. The PD mini is the servo rail's meter then."],
   ["`This IOmcu cannot read the AS5600 yet. Update it on UPDATES (0.15.0 or later).`", "The AS5600 is enabled, and the IOmcu is older than 0.15.0."],
   ["`This IOmcu cannot read the phase tap yet. Update it on UPDATES.`", "The phase tap is enabled, and the IOmcu has no page for it."],
 ]
@@ -292,8 +292,8 @@ why = "Panel und IOmcu haben verschiedene Firmware-Versionen, und das Panel scha
 do = "aktualisiere den IOmcu auf UPDATES. Nennt die Zeile eine Version, installiere diese oder eine neuere."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
-  ["`Dieser IOmcu kann die Stromsensoren noch nicht lesen. Aktualisiere ihn über UPDATES.`", "Ein Strommonitor ist eingeschaltet und der IOmcu spricht ein Protokoll älter als 4.7. Die Zeile erscheint beim Verbindungsaufbau und wenn ein Monitor bei antwortendem IOmcu eingeschaltet wird."],
-  ["`Der Servostrom kommt vom PD mini. Aktualisiere den IOmcu auf 0.16.0 für den INA3221.`", "Der INA3221 ist mit CH1 an und der IOmcu spricht Protokoll 4.7 bis 4.10. Er hat keinen Fensterring, und der PD mini misst die Servoschiene."],
+  ["`Dieser IOmcu kann die Stromsensoren noch nicht lesen. Aktualisiere ihn über UPDATES.`", "Ein Strommonitor ist eingeschaltet und die Firmware des IOmcu ist dafür zu alt. Die Zeile erscheint beim Verbindungsaufbau und wenn ein Monitor bei antwortendem IOmcu eingeschaltet wird."],
+  ["`Der Servostrom kommt vom PD mini. Aktualisiere den IOmcu auf 0.16.0 für den INA3221.`", "Der INA3221 ist mit CH1 an und die Firmware des IOmcu ist älter als 0.16.0. Dann misst der PD mini die Servoschiene."],
   ["`Dieser IOmcu kann den AS5600 noch nicht lesen. Aktualisiere ihn über UPDATES (ab 0.15.0).`", "Der AS5600 ist eingeschaltet, und der IOmcu ist älter als 0.15.0."],
   ["`Dieser IOmcu kann den Phasenabgriff noch nicht lesen. Aktualisiere ihn über UPDATES.`", "Der Phasenabgriff ist eingeschaltet, und der IOmcu hat keine Seite dafür."],
 ]
