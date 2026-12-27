@@ -28,6 +28,17 @@ bool srvn_stopped_there(const srv_view_t *v)
            && (v->f.flags & RCNODE_SF_KA_STOP) == 0u;
 }
 
+bool srvn_port_live(const srv_view_t *v, unsigned k)
+{
+    if (!srvn_up(v) || k >= 16u) {
+        return false;
+    }
+    const uint16_t bit = (uint16_t)(1u << k);
+    return (v->f.port_on & bit) != 0u && (v->f.tripped & bit) == 0u
+           && (srvn_rail(v) == SRVN_RAIL_ON
+               || (v->f.flags & RCNODE_SF_RAIL) != 0u);
+}
+
 const char *srvn_port_tag(const srv_view_t *v, unsigned k, gfx_color_t *ink)
 {
     gfx_color_t unused;
@@ -48,8 +59,9 @@ const char *srvn_port_tag(const srv_view_t *v, unsigned k, gfx_color_t *ink)
         return crit;
     }
     if ((v->f.port_on & bit) != 0u) {
-        /* An output that is on is red, as its OFF button. */
-        *ink = UI_DANGER;
+        /* On with the rail on, it is red, as its OFF button; without the
+         * rail the switch is closed and nothing is on it. */
+        *ink = srvn_port_live(v, k) ? UI_DANGER : UI_TEXT;
         return TR(SVN_PORT_ON);
     }
     if ((v->f.fitted & bit) == 0u) {

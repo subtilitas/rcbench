@@ -8,14 +8,19 @@ history is in git.
 
 - The light theme reads in sunshine: its own dark cyan, green, amber and red for words, signs and lines, white ink on
   coloured buttons, 7:1 for text, labels and notes. Cyan words on white had 2:1.
-- Words on red are dark in the dark theme (5.4:1 in place of 3.5:1) and white in the light one.
+- Words on red are dark in the dark theme (5.4:1 in place of 3.5:1) and white in the light one. Under 65% BRIGHTNESS the
+  dark theme's are white again, which read better there: 2.52:1 in place of 1.93:1 at 50%.
 - A reading has one color on the panel, the dials and the nodes: volts yellow, amperes pink, watts blue, rpm leaf green,
   temperatures copper, angle, pulse and throttle cyan. LOGS colors a line by its quantity and not by its place, dashes a
   command among readings, draws a measured position solid in white (near-black in the light theme) over its command, and
   gives the files of a comparison four colors of their own.
 - Everything that is on is red with a bolt: the band's supply chip and NODE RAIL ON as a red outline, the READY card's
-  sign and its word, PROG 5V on SERVO's hub, the servo node's rail and ports. A port that a programmer holds without
-  voltage has the amber triangle in the READY card, not the bolt.
+  sign and its word, PROG 5V on SERVO's hub and in its box, RECEIVER's supply line, the voltage on SUPPLY, the servo
+  node's rail and ports and its line in SETUP, the power line after a servo run, RX>PWM while the receiver's pulses go
+  out, and MOVE SERVO, in the band as SAFE MOVE and in the PORT row. A port that a programmer holds without voltage has
+  the amber triangle in the READY card, not the bolt. A servo node's rail is amber while it starts, and the ON of a port
+  is plain while the rail is off.
+- The band's supply chip keeps its red bolt when another output does not answer; that one adds an amber `?`.
 - The name of a programming port is plain text. Amber stays for a port whose pulse is off.
 - SAVE, CREATE, CONTINUE and BIND are cyan: they switch nothing on. Green belongs to outputs.
 - Peaks and notes are brighter (at least 4.5:1); the old grey-blue stays for keys that take no press.

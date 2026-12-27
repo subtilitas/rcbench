@@ -268,7 +268,12 @@ static void draw_row(gfx_canvas_t *c, const snb_in_t *in, unsigned i)
     cell(c, B_SES_X, B_SES_W, y, t, UI_FONT_LABEL, sink, GFX_ALIGN_LEFT);
     gfx_color_t pink = UI_TEXT_DIM;
     const char *pw = srvn_port_tag(&sn.view, i, &pink);
-    cell(c, B_PORT_X, B_PORT_W, y, pw, UI_FONT_LABEL, pink, GFX_ALIGN_RIGHT);
+    if (srvn_port_live(&sn.view, i)) {
+        ui_text_on_in(c, gfx_rect_make(B_PORT_X, y, B_PORT_W, SN_PROW_H), pw, UI_FONT_LABEL,
+                      GFX_ALIGN_RIGHT);
+    } else {
+        cell(c, B_PORT_X, B_PORT_W, y, pw, UI_FONT_LABEL, pink, GFX_ALIGN_RIGHT);
+    }
 }
 
 /** @brief The foot row.  @param c The canvas. */

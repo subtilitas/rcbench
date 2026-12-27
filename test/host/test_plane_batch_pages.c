@@ -480,7 +480,9 @@ TEST_CASE(a_run_that_is_over_says_how_far_the_outputs_are)
                 pb.fine.power = (uint8_t)k[i].power;
                 pg_draw();
                 PG_LINE(ui_tr(k[i].head),
-                        k[i].power == SERVO_RUN_PW_OFF ? UI_OK : UI_WARN,
+                        k[i].power == SERVO_RUN_PW_OFF  ? UI_OK
+                        : k[i].power == SERVO_RUN_PW_ON ? UI_DANGER
+                                                        : UI_WARN,
                         true);
                 PG_LINE(TR(PB_RUNS), UI_DANGER, false);
                 CHECK_EQ(pg_para(TR(PB_FULL_SPEED), 3, UI_DANGER), row == 2);

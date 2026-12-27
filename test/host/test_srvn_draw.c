@@ -12,6 +12,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "bolt_look.h"
 #include "nav_rig.h"
 
 #include "link_pages_power.h"
@@ -282,6 +283,11 @@ static gfx_color_t fill_of(srvn_part_t p, int k)
     return fb[(size_t)(UI_BAND_H + r.y + r.h / 2) * W + (size_t)(r.x + 6)];
 }
 
+/** @brief CHANNELS' first row and its rows' pitch, px (srvn_int.h). @{ */
+#define FIRST_ROW_Y 120
+#define ROW_PITCH   35
+/** @} */
+
 /** @brief The pixels of @p col in the body box @p r. */
 static int ink_of(gfx_rect_t r, gfx_color_t col)
 {
@@ -333,6 +339,31 @@ TEST_CASE(the_holds_that_switch_on_are_green_and_what_is_on_is_red)
                                           rail.h - 16);
     CHECK(ink_of(word, UI_DANGER) > 100);
     CHECK_EQ(ink_of(word, UI_OK), 0);
+
+    /* CHANNELS: a port's ON takes the bolt with the rail on, and none with
+     * the rail off and the switch still closed. */
+    pose("snode");
+    tap_part(SRVN_P_TAB, (int)SRVN_TAB_CHANNELS);
+    (void)draw();
+    const gfx_rect_t rows = gfx_rect_make(0, UI_BAND_H + FIRST_ROW_Y, W,
+                                          (int)RCNODE_SRV_CH * ROW_PITCH);
+    CHECK(bolts_in(&cv, rows) > 0);
+    srv_view_t v = posed();
+    v.f.flags &= (uint16_t)~(RCNODE_SF_RAIL | RCNODE_SF_RAIL_BUSY);
+    v.pw.state = LINK_PW_STATE_OFF;
+    CHECK(v.f.port_on != 0u);
+    srvn_screen_set_view(&v, NOW);
+    (void)draw();
+    CHECK_EQ(bolts_in(&cv, rows), 0);
+    /* BUS & PROG's rows end in the same tag. */
+    tap_part(SRVN_P_TAB, (int)SRVN_TAB_BUS);
+    (void)draw();
+    CHECK_EQ(bolts_in(&cv, rows), 0);
+    v.f.flags |= RCNODE_SF_RAIL;
+    v.pw.state = LINK_PW_STATE_RUN;
+    srvn_screen_set_view(&v, NOW);
+    (void)draw();
+    CHECK(bolts_in(&cv, rows) > 0);
 }
 
 TEST_CASE(the_light_theme_draws_every_tab)

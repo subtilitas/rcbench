@@ -173,6 +173,8 @@ typedef struct {
     ui_color_id_t col[LC_LINES]; /**< their colours               */
     int         n;              /**< how many                    */
     int         file;           /**< the report's line, -1 none  */
+    int         on;             /**< the line that says the output is on: the
+                                     bolt before it; -1 none      */
 } lc_lines_t;
 
 /** @brief The lines last built, 8 of 96 bytes, off the screen task's stack.
@@ -371,6 +373,7 @@ static void result_lines(lc_lines_t *L, bool chosen)
     if (v != SERVO_LIMRUN_FAIL && v != SERVO_LIMRUN_ABORTED) {
         ui_color_id_t col = UI_C_TEXT;
         const char *p = svs_run_power(r->end_ms, &col);
+        L->on = (col == UI_C_DANGER && L->n < LC_LINES) ? L->n : -1;
         add(L, col, p);
     }
     if (r->unread && r->why != SERVO_LIMRUN_WHY_NOT_SEEN) {
@@ -443,6 +446,7 @@ static void lines_now(lc_lines_t *L)
 {
     memset(L, 0, sizeof(*L));
     L->file = -1;
+    L->on = -1;
     const bool running = servo_limrun_running(&s.lim);
     char b[96];
     if (running) {
@@ -548,7 +552,7 @@ static void draw_end(gfx_canvas_t *c, int k)
 
 /**
  * @brief The width line @p i wraps in: the column, less GRAPH and 10px
- *        beside the report's line.
+ *        beside the report's line, less the bolt before the output's.
  * @param L   the lines
  * @param i   the line
  * @param key GRAPH's place, empty for none
@@ -556,7 +560,8 @@ static void draw_end(gfx_canvas_t *c, int k)
  */
 static int line_w(const lc_lines_t *L, int i, gfx_rect_t key)
 {
-    return (i == L->file && key.w > 0) ? LC_W - GRAPH_KEY_W - 10 : LC_W;
+    return (i == L->file && key.w > 0) ? LC_W - GRAPH_KEY_W - 10
+           : i == L->on                ? LC_W - UI_BOLT_W : LC_W;
 }
 
 /**
@@ -590,7 +595,8 @@ static int lines_place(const lc_lines_t *L, int y_of[LC_LINES],
             continue;
         }
         y_of[i] = y;
-        y += LC_LINE_P * ui_text_wrap(NULL, gfx_rect_make(0, 0, LC_W,
+        y += LC_LINE_P * ui_text_wrap(NULL, gfx_rect_make(0, 0,
+                                                          line_w(L, i, *key),
                                                           LC_LINE_P),
                                       LC_LINE_P, L->t[i], SV_FONT_LABEL, 0);
     }
@@ -627,7 +633,12 @@ void lim_render(gfx_canvas_t *c)
     const gfx_rect_t old = c->clip;
     if (gfx_clip_intersect(c, lim_lines_rect())) {
         for (int i = 0; i < L->n; ++i) {
-            (void)ui_text_wrap(c, gfx_rect_make(LC_X, y_of[i],
+            const int in = (i == L->on) ? UI_BOLT_W : 0;
+            if (in != 0) {
+                ui_bolt(c, LC_X + 5, y_of[i] + LC_LINE_P / 2,
+                        ui_theme_color(UI_C_DANGER));
+            }
+            (void)ui_text_wrap(c, gfx_rect_make(LC_X + in, y_of[i],
                                                 line_w(L, i, key),
                                                 LC_LINE_P),
                                LC_LINE_P, L->t[i], SV_FONT_LABEL,

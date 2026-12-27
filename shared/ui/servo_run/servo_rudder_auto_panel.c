@@ -392,6 +392,21 @@ static const char *idle_why(void)
     return (s.ra.note != NULL) ? s.ra.note : rauto_hold_blocked(NULL);
 }
 
+/**
+ * @brief How far line @p i starts in: the bolt stands before the power line
+ *        while the output is still on.
+ * @param i the line, from 0
+ * @return UI_BOLT_W for it, else 0, px
+ */
+static int line_in(int i)
+{
+    ui_color_id_t id = UI_C_TEXT;
+    if (i == RA_LINE_POWER) {
+        (void)svs_run_power(s.ra.run.end_ms, &id);
+    }
+    return id == UI_C_DANGER ? UI_BOLT_W : 0;
+}
+
 const char *rauto_line(int i, char *buf, size_t n)
 {
     if (buf == NULL || n == 0u) {
@@ -596,7 +611,7 @@ void rauto_render(gfx_canvas_t *c)
                       : r->vn == SERVO_RAUTO_VERIFY_N ? ui_theme_color(UI_C_OK)
                                                       : col;
             }
-            if (i == 5) {
+            if (i == RA_LINE_POWER) {
                 ui_color_id_t id = UI_C_TEXT;
                 (void)svs_run_power(r->end_ms, &id);
                 col = ui_theme_color(id);
@@ -607,8 +622,13 @@ void rauto_render(gfx_canvas_t *c)
                           ? ui_theme_color(UI_C_DANGER)
                           : ui_theme_color(UI_C_WARN);
             }
-            y += pitch * ui_text_wrap(c, gfx_rect_make(RA_X, y, RUD_SIDE_W,
-                                                       pitch),
+            const int in = line_in(i);
+            if (in != 0) {
+                ui_bolt(c, RA_X + 5, y + pitch / 2,
+                        ui_theme_color(UI_C_DANGER));
+            }
+            y += pitch * ui_text_wrap(c, gfx_rect_make(RA_X + in, y,
+                                                       RUD_SIDE_W - in, pitch),
                                       pitch, t[i], face, col)
                  + RA_LINE_GAP;
         }
@@ -660,7 +680,9 @@ const gfx_font_t *rauto_lines_face(const char *const t[RA_LINES], int *pitch)
                 continue;
             }
             h += (n++ > 0 ? RA_LINE_GAP : 0)
-                 + p * ui_text_wrap(NULL, gfx_rect_make(0, 0, RUD_SIDE_W, p),
+                 + p * ui_text_wrap(NULL, gfx_rect_make(0, 0,
+                                                        RUD_SIDE_W - line_in(i),
+                                                        p),
                                     p, t[i], k_face[k].f, 0);
         }
         if (h <= RA_LINES_H) {

@@ -421,12 +421,23 @@ TEST_CASE(the_critical_limit_is_the_nodes_report_or_4000ma)
     CHECK_EQ(ink, UI_DANGER);
     v.lim.limit_ma[4] = 100u;
     CHECK_STR_EQ(srvn_port_tag(&v, 4u, &ink), "CRIT 0.1A");
-    /* On: the red of its OFF button. */
+    /* On with the rail on: the red of its OFF button.  Without the rail the
+     * switch reads ON in the plain colour. */
     v.f.tripped = 0u;
     v.f.fitted |= 0x0010u;
     v.f.port_on = 0x0010u;
+    v.pw_fresh = false;
+    v.f.flags |= RCNODE_SF_RAIL;
     CHECK_STR_EQ(srvn_port_tag(&v, 4u, &ink), "ON");
     CHECK_EQ(ink, UI_DANGER);
+    CHECK(srvn_port_live(&v, 4u));
+    CHECK(!srvn_port_live(&v, 3u));
+    CHECK(!srvn_port_live(&v, 16u));
+    CHECK(!srvn_port_live(NULL, 4u));
+    v.f.flags &= (uint16_t)~RCNODE_SF_RAIL;
+    CHECK_STR_EQ(srvn_port_tag(&v, 4u, &ink), "ON");
+    CHECK_EQ(ink, UI_TEXT);
+    CHECK(!srvn_port_live(&v, 4u));
     v.f.port_on = 0u;
     v.f.tripped = 0x0010u;
     /* Without the flag, stale, past port 8, or 0 (not read): 4000mA. */

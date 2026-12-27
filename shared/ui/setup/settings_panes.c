@@ -66,6 +66,11 @@ const char *stg_pane_name(int pane, int entry, char *buf, size_t n)
     return buf != NULL ? buf : "";
 }
 
+bool stg_pane_on(int pane, int entry)
+{
+    return pane == STG_PANE_WIRELESS && wireless_pane_on(entry);
+}
+
 const char *stg_pane_state(int pane, int entry, char *buf, size_t n,
                            gfx_color_t *ink)
 {

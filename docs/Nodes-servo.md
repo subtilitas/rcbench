@@ -127,7 +127,7 @@ A tap on a tile opens the channel view of that output: its name and GPIO
 (`S2 GP18`), its source (`PASS-THROUGH` in cyan, `BENCH`,
 `PROGRAMMING PORT` or the throttle's protocol in amber), and in two columns pulse in and pulse out, the input's
 frame rate and the frames missed since PASS_STAT's last reset, current
-and peak, voltage and port power (`ON` in red with a bolt, `OFF` in amber). A throttle shows THROTTLE in place of
+and peak, voltage and port power (`ON` in red with a bolt while the rail is on and plain without it, `OFF` in amber). A throttle shows THROTTLE in place of
 pulse out and SPEED in place of current. Board 3, and board 4 from
 protocol 4.46, measure both pulses; board 4 before 4.46 shows the pulse
 its PWM slot is commanded to while ARMED (CHAN_CFG's MIN_US plus the

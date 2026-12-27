@@ -76,8 +76,19 @@ typedef enum {
 } srvn_why_t;
 
 /**
+ * @brief Whether port @p k has voltage on it: its switch on, not tripped, and
+ *        the rail on.  Its word is red and takes a bolt.
+ * @param v The view; NULL reads as none.
+ * @param k The port, 0 for S1.
+ * @return true while it has.
+ */
+bool srvn_port_live(const srv_view_t *v, unsigned k);
+
+/**
  * @brief Port @p k's power tag, as CHANNELS and OUTPUTS' node grid show
- *        it: CRIT and the port's critical limit, CRIT 4.0A by default (UI_DANGER), after a trip, ON (UI_OK), NO SWITCH
+ *        it: CRIT and the port's critical limit, CRIT 4.0A by default
+ *        (UI_DANGER), after a trip, ON (UI_DANGER with the rail on, else
+ *        UI_TEXT: srvn_port_live()), NO SWITCH
  *        (dim) without a switch fitted, BEC (UI_WARN) where the port check
  *        found one, else PWR OFF (UI_WARN); `--` (dim) without a current
  *        frame.

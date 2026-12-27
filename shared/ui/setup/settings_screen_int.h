@@ -277,6 +277,12 @@ const char *stg_pane_name(int pane, int entry, char *buf, size_t n);
 const char *stg_pane_state(int pane, int entry, char *buf, size_t n,
                            gfx_color_t *ink);
 /**
+ * @brief Whether an entry's state line says that an output is on.
+ * @param pane The pane.  @param entry The entry.
+ * @return true for one that takes the bolt
+ */
+bool stg_pane_on(int pane, int entry);
+/**
  * @brief RESET of an entry: its rows back to their defaults.
  * @param pane The pane.  @param entry The entry.
  */

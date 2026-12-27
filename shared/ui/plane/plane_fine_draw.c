@@ -217,7 +217,9 @@ static void draw_power(gfx_canvas_t *c, const plane_fine_view_t *f)
         pb_draw_head(c, TR(PF_GOES_OFF), UI_WARN);
         break;
     case SERVO_RUN_PW_ON:
-        pb_draw_head(c, TR(PF_IS_ON), UI_WARN);
+        pb_draw_head(c, "", UI_DANGER);
+        ui_text_on_in(c, gfx_rect_make(CX, PL_Y + 66, CW, UI_FONT_BAND->height),
+                      TR(PF_IS_ON), UI_FONT_BAND, GFX_ALIGN_LEFT);
         break;
     case SERVO_RUN_PW_UNREAD:
         pb_draw_head(c, TR(PF_NOT_READ), UI_WARN);

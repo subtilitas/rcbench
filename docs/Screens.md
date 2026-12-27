@@ -21,7 +21,7 @@ The arm chip identifies the outputs enabled by switching to ARMED:
 | --- | --- |
 | SAFE | none |
 | SAFE PROG 2 (amber) | the programming port a KST, HITEC, YGE or ESC wire session holds, PROG PORT 1 to 4; `SAFE PROG` while a session holds an output's pin, a port of the servo node or a port whose number is not known. The pin stays held after the session's screen is left, and ARM is refused until LEAVE or PIN BACK on the session's page; a pin another writer holds has RELEASE PORT or RELEASE PIN there |
-| SAFE MOVE (amber) | the servo MOVE SERVO on the HITEC page moves on the held port, while the bench is SAFE ([MOVE SERVO](HitecMove.md)) |
+| SAFE MOVE (red outline, bolt) | the servo MOVE SERVO on the HITEC page moves on the held port, while the bench is SAFE ([MOVE SERVO](HitecMove.md)) |
 | ARMED MOTOR | the throttle outputs, from MOTOR & ESC's ARM or a stick run on its PROGRAM; no surface and no programming port |
 | ARMED SERVO | the surfaces and a pulsing PROG PORT, from SERVO; no throttle output |
 | ARMED | every bound output, on an IOmcu older than protocol 4.18 |
@@ -29,7 +29,8 @@ The arm chip identifies the outputs enabled by switching to ARMED:
 | ARMED NODE | the servo node's outputs alone: ARM NODE, the local bench SAFE |
 | CONFIRM ON NODE (amber) | none yet: the servo node's card waits for its 2s hold |
 | NODE LOST | in place of STOP, when the latched STOP is an error of the servo node |
-| NODE RAIL ON, NODE PORT ON (red outline, bolt) | the bench SAFE and the servo node's rail, or a port of it alone, on |
+| NODE RAIL ON (red outline, bolt) | the bench SAFE and the servo node's rail on |
+| NODE PORT ON (amber) | the bench SAFE, a port of the servo node switched on and its rail off: no voltage is on the port until the rail comes |
 
 STOP works on every screen. It switches to SAFE and latches, as an emergency
 stop button does: STOP then reads `STOPPED` over `HOLD 2s TO RESET` in a
@@ -184,8 +185,9 @@ default, and OFF the band shows FAULT 10.
 ![The RX>PWM box](img/band-rxpwm.png)
 
 While the IOmcu drives PWM outputs from the receiver and the state is LIVE
-or HOLD, the band shows RX>PWM in the accent colour, between the servo chip
-and LINK. Its box says that the receiver's channels set the mapped outputs and
+or HOLD, the band shows RX>PWM between the servo chip
+and LINK: plain while the bench is SAFE, in red with a bolt inside a red outline once
+the servo role is ARMED and the pulses go out. Its box says that the receiver's channels set the mapped outputs and
 that RECEIVER, STOP, a lost link and a receiver line that stops switch the
 pass-through off. The chip is dropped where it would not fit right of x 272.
 WAIT, FAILSAFE, SILENT and OFF show no chip.
@@ -197,7 +199,8 @@ WAIT, FAILSAFE, SILENT and OFF show no chip.
 While a supply output is on, every screen's band shows it left of the arm
 chip: a bolt and `7.4V ON` in red inside a red outline. The full red fills
 belong to ARMED and STOP. An output that does not answer reads `--V ?` on an
-amber fill. It follows what the IOmcu reports, not what the
+amber fill; beside another output that is on the chip stays red with its bolt and
+ends in an amber `?`. It follows what the IOmcu reports, not what the
 panel asked.
 
 | Chip | Meaning |
@@ -900,7 +903,8 @@ reason that comes under the finger ends the hold.
 
 A word that says an output is on has the same red as its OFF button: `RAIL ON
 6.02V` and a port's `ON` on SERVO NODE, `PROG 5V ON 5.02V 0.120A` on SERVO's
-hub, `ON` in the PROG 5V box and the band's supply chip. The bolt stands
+hub, `ON` in the PROG 5V box, on RECEIVER's supply line, the band's supply and RX>PWM
+chips, SUPPLY's voltage, SETUP's servo node line and the power line after a servo run. The bolt stands
 before it where the line has room; the word says it everywhere. Amber means
 look here, never on: a port that a programmer holds with no voltage on it
 is amber.
@@ -8195,8 +8199,8 @@ every port ON ([The panel and the servo node](Nodes-servo.md#the-panel-and-the-s
 
 Every live row reads `--` without a frame in the last 500ms. The entry's
 word on the left list names what is live first: `ARMED` (or `ARM WAIT`,
-`ARM WRITE`) in red, then `CONFIRM ON THE SERVO NODE`, `RAIL ON` and
-`PORTS ON` in amber, then the
+`ARM WRITE`) in red, then `CONFIRM ON THE SERVO NODE`, `RAIL STARTING` in amber,
+`RAIL ON` in red with a bolt, `PORTS ON` plain with the rail off, then the
 node's view of the panel: `LINKED` in green, `STANDALONE`, `PANEL LOST`
 and `STOP` in amber. The node's own words stay English, as on its
 screen.

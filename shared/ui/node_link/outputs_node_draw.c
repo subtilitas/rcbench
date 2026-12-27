@@ -359,7 +359,11 @@ static void draw_cell(gfx_canvas_t *c, unsigned k)
              UI_TEXT_FAINT, 1);
     gfx_color_t ink;
     const char *tag = outputs_node_port_tag(k, &ink);
-    gfx_text(c, r.x + N_PAD, r.y + N_TAG_Y, tag, OU_FONT_LABEL, ink, 1);
+    if (srvn_port_live(wireless_srv_view(), k - 1u)) {
+        (void)ui_text_on(c, r.x + N_PAD, r.y + N_TAG_Y, tag, OU_FONT_LABEL);
+    } else {
+        gfx_text(c, r.x + N_PAD, r.y + N_TAG_Y, tag, OU_FONT_LABEL, ink, 1);
+    }
     if (st == OUTPUTS_CELL_HELD || reserved || (on && on_s.port_sel)) {
         gfx_text(c, r.x + N_PAD, r.y + N_HOLD_Y, line, OU_FONT_LABEL,
                  reserved ? UI_DANGER : UI_TEXT, 1);

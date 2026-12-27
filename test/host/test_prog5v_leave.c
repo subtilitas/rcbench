@@ -11,6 +11,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "bolt_look.h"
 #include "link_pages_kst.h"
 #include "prog5v_page_rig.h"
 
@@ -92,6 +93,15 @@ TEST_CASE(a_live_rail_behind_a_5v_that_is_off_has_power)
     CHECK_EQ(power_lines, 1u);
     (void)svs_run_power(g_rig.ms - 3000u, &col);
     CHECK_EQ(col, UI_C_DANGER);
+    /* The line on the glass: the bolt before it. */
+    gfx_color_t *px = calloc((size_t)UI_PANEL_W * UI_PANEL_H, sizeof(*px));
+    REQUIRE_ALLOC(px);
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, UI_PANEL_W, UI_PANEL_H, UI_PANEL_W);
+    ui_router_invalidate();
+    ui_router_render(&c, 0);
+    CHECK_EQ(bolts_in(&c, gfx_rect_make(0, UI_BAND_H, 620, UI_PANEL_H - UI_BAND_H)), 1);
+    free(px);
     p5_done();
 }
 

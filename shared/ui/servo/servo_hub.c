@@ -169,6 +169,7 @@ typedef struct {
     const char *line;     /**< the line under it                        */
     gfx_color_t line_ink; /**< the line's colour                        */
     bool        grey;     /**< it opens nothing now                     */
+    bool        on;       /**< the line says an output is on: the bolt  */
 } tile_face_t;
 
 /**
@@ -202,12 +203,16 @@ static void draw_face(gfx_canvas_t *c, int i, const tile_face_t *t)
                 t->name, &gfx_font_12x24,
                 t->grey ? ui_theme_color(UI_C_TEXT_OFF)
                         : ui_theme_color(UI_C_TEXT), 1, GFX_ALIGN_LEFT);
-    gfx_text_in(c, (gfx_rect_t){ inner.x, (int16_t)(r.y + HUB_LINE_DY),
-                                 inner.w, 20 },
-                t->line,
-                gfx_text_width(SV_FONT_LABEL, t->line, 1) <= inner.w
-                    ? SV_FONT_LABEL : &gfx_font_8x16,
-                t->line_ink, 1, GFX_ALIGN_CENTER);
+    const gfx_rect_t lr = { inner.x, (int16_t)(r.y + HUB_LINE_DY), inner.w,
+                            20 };
+    const int room = inner.w - (t->on ? UI_BOLT_W : 0);
+    const gfx_font_t *lf = gfx_text_width(SV_FONT_LABEL, t->line, 1) <= room
+                               ? SV_FONT_LABEL : &gfx_font_8x16;
+    if (t->on) {
+        ui_text_on_in(c, lr, t->line, lf, GFX_ALIGN_CENTER);
+    } else {
+        gfx_text_in(c, lr, t->line, lf, t->line_ink, 1, GFX_ALIGN_CENTER);
+    }
     c->clip = saved;
 }
 
@@ -291,6 +296,7 @@ static void draw_node_tile(gfx_canvas_t *c)
     tile_face_t t = { .icon = ui_icon_chart, .name = srvn_screen_name(),
                       .grey = true };
     t.line = servo_hub_node_line(line, sizeof(line), &t.grey, &t.line_ink);
+    t.on = !t.grey && wireless_srv_word_on(srvn_screen_view());
     draw_face(c, SERVO_HUB_NODE_TILE, &t);
 }
 

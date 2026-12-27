@@ -134,7 +134,7 @@ GPIO (`S2 GP18`), seine Quelle (`PASS-THROUGH` in Cyan, `BENCH`,
 `PROGRAMMIERPORT` oder das Protokoll des Gases in Bernstein) und in zwei Spalten Puls ein und Puls
 aus, die Pulsrate des Eingangs und die seit dem letzten Rücksetzen von
 PASS_STAT verpassten Frames, Strom und Spitze, Spannung und
-Port-Versorgung (`EIN` rot mit einem Blitz, `AUS` in Bernstein). Ein Gas zeigt GAS statt Puls aus und DREHZAHL statt
+Port-Versorgung (`EIN` rot mit einem Blitz bei eingeschalteter Schiene und ohne Farbe ohne sie, `AUS` in Bernstein). Ein Gas zeigt GAS statt Puls aus und DREHZAHL statt
 Strom. Board 3, und Board 4 ab Protokoll 4.46, messen beide Pulse; Board
 4 vor 4.46 zeigt im Zustand ARMED den Puls, auf den sein PWM-Slot gesetzt
 ist (MIN_US von CHAN_CFG plus der Anteil des

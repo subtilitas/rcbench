@@ -9,6 +9,7 @@
 #include "link_pages_control.h"
 #include "node_srv_bscr.h"
 #include "node_srv_menu.h"
+#include "node_srv_rail.h"
 #include "node_srv_spl.h"
 #include "nui.h"
 #include "ui_theme.h"
@@ -418,7 +419,7 @@ static void draw_graph(gfx_canvas_t *c, const nss_model_t *m, const nss_trace_t 
     draw_button(c, nss_rail_rect(false), bt, look, button_pm(m, NSS_HOLD_RAIL));
     static const gfx_color_t k_col[] = { C_DIM, C_AMBER, C_RED, C_RED };
     const int ax = text_r(c, g.x + g.w - 4, g.y + 3, st.amps, &gfx_font_6x12, C_TEXT);
-    const int in = m->rail == 2u ? BOLT_W : 0;
+    const int in = m->rail == (uint8_t)NSR_ON ? BOLT_W : 0;
     if (in != 0) {
         bolt(c, NSS_STRIP_X + 3, g.y + 8);
     }
@@ -700,8 +701,9 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
     y += NSS_CV_PITCH;
     cell(c, x0, y, nss_text(NSS_T_VOLTAGE, L), volt, C_TEXT);
     cell(c, x1, y, nss_text(NSS_T_PORT, L),
-         nss_text(ch->pwr_off ? NSS_T_OFF : NSS_T_ON, L), ch->pwr_off ? C_AMBER : C_RED);
-    if (!ch->pwr_off) {
+         nss_text(ch->pwr_off ? NSS_T_OFF : NSS_T_ON, L),
+         ch->pwr_off ? C_AMBER : m->rail == (uint8_t)NSR_ON ? C_RED : C_TEXT);
+    if (!ch->pwr_off && m->rail == (uint8_t)NSR_ON) {
         bolt(c, x1 + gfx_text_width(&gfx_font_10x20, nss_text(NSS_T_ON, L), 1) + BOLT_W,
              y + 23);
     }
@@ -943,6 +945,7 @@ int nss_render(nss_view_t *v, gfx_canvas_t *c, const nss_model_t *m,
     } else if (ch != NULL) {
         int look;
         uint32_t s = fnv_s(tiles_sum(m) ^ (uint32_t)view, rail_button(m, &look));
+        s = fnv(s, &m->rail, sizeof m->rail);   /* a port's ON is red with it */
         s = fnv(s, &look, sizeof look);
         s = fnv(s, &m->on_ok, sizeof m->on_ok);
         const uint16_t pm[2] = { button_pm(m, NSS_HOLD_RAIL), button_pm(m, NSS_HOLD_PORT) };

@@ -188,9 +188,10 @@ static void draw_header(gfx_canvas_t *c)
  * @param w the width they may take, px
  * @param t the numerals
  * @param col their colour
+ * @return their left edge, px
  */
-static void num_text(gfx_canvas_t *c, int right, int y, int w, const char *t,
-                     gfx_color_t col)
+static int num_text(gfx_canvas_t *c, int right, int y, int w, const char *t,
+                    gfx_color_t col)
 {
     const gfx_font_t *f = SU_FONT_NUM;
     int tw = gfx_text_width(f, t, 1);
@@ -201,6 +202,7 @@ static void num_text(gfx_canvas_t *c, int right, int y, int w, const char *t,
         dy = 4;
     }
     gfx_text(c, right - tw, y + dy, t, f, col, 1);
+    return right - tw;
 }
 
 /** @brief A reading card's left part: its name and the set point in
@@ -223,11 +225,12 @@ static void num_text(gfx_canvas_t *c, int right, int y, int w, const char *t,
  * @param extreme the extreme's name, or NULL for none
  * @param peak the extreme, NAN for none
  * @param pressed whether a press holds the card
+ * @param on whether it is the voltage of an output that is on
  */
 static void draw_card(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                       const char *set, const char *unit, gfx_color_t color,
                       int decimals, float value, const char *extreme,
-                      float peak, bool pressed)
+                      float peak, bool pressed, bool on)
 {
     gfx_fill_rect(c, r.x, r.y, r.w, r.h, ui_theme_color(UI_C_BG));
     ui_card(c, r, pressed ? ui_theme_color(UI_C_PANEL_HI)
@@ -257,8 +260,12 @@ static void draw_card(gfx_canvas_t *c, gfx_rect_t r, const char *label,
     const int ux = r.x + r.w - 10 - uw;
     gfx_text(c, ux, r.y + 34, unit, SU_FONT_LABEL,
              ui_theme_color(UI_C_TEXT_DIM), 1);
-    num_text(c, ux - 6, r.y + 10, ux - 6 - (r.x + CARD_NUM_DX), number,
-             color);
+    const int nx = num_text(c, ux - 6, r.y + 10,
+                            ux - 6 - (r.x + CARD_NUM_DX), number, color);
+    if (on) {
+        /* The output is on: the bolt left of its voltage. */
+        ui_bolt(c, nx - 11, r.y + 32, ui_theme_color(UI_C_DANGER));
+    }
 }
 
 /**
@@ -297,15 +304,15 @@ static void draw_cards(gfx_canvas_t *c)
     draw_card(c, sup_card_rect(0), TR(MO_VOLT), vset, "V",
               ui_theme_color(UI_C_VOLT), 2, v_ok ? s.sup.v : NAN, TR(HERO_MIN),
               (v_ok && run && s.sup.sag_seeded) ? s.sup.v_min : NAN,
-              s.pressed == P_CARD_V);
+              s.pressed == P_CARD_V, s.sup.online && s.sup.output);
     draw_card(c, sup_card_rect(1), TR(MO_CURR), iset, "A",
               ui_theme_color(UI_C_CURR), 2, i_ok ? s.sup.i : NAN,
               TR(HERO_PEAK), (i_ok && run) ? s.sup.i_max : NAN,
-              s.pressed == P_CARD_I);
+              s.pressed == P_CARD_I, false);
     draw_card(c, sup_card_rect(2), TR(MO_PWR), NULL, "W",
               ui_theme_color(UI_C_POWER), 1, (v_ok && i_ok) ? s.sup.p : NAN,
               TR(HERO_PEAK),
-              (v_ok && i_ok && run) ? s.sup.p_max : NAN, false);
+              (v_ok && i_ok && run) ? s.sup.p_max : NAN, false, false);
 
     /* The mode, in letters: which of the two set points the supply is
      * holding.  CC in the warning colour, because a supply at its limit is

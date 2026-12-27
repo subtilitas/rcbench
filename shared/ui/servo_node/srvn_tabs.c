@@ -122,13 +122,11 @@ static const char *port_word(unsigned k, gfx_color_t *ink)
 /**
  * @brief Whether port @p k is on: its word takes a bolt.
  * @param k The port.
- * @return true while it is on and has not tripped
+ * @return true while it is on with the rail on, and has not tripped
  */
 static bool port_on(unsigned k)
 {
-    const uint16_t bit = (uint16_t)(1u << k);
-    return srvn_up(&sn.view) && (sn.view.f.port_on & bit) != 0u
-           && (sn.view.f.tripped & bit) == 0u;
+    return srvn_port_live(&sn.view, k);
 }
 
 /**
@@ -465,7 +463,7 @@ static void port_tile(gfx_canvas_t *c, unsigned k)
     const gfx_rect_t b = srvn_part_rect(SRVN_P_PORT, (int)k);
     const gfx_rect_t r = gfx_rect_make(b.x - 92, b.y - 34, SN_TILE_W, SN_TILE_H);
     const uint16_t bit = (uint16_t)(1u << k);
-    const bool on = (v->f.port_on & bit) != 0u && srvn_up(v);
+    const bool on = srvn_port_live(v, k);
     const bool bec = v->pw_fresh && (v->pw.bec & bit) != 0u;
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CHIP, UI_PANEL);
     gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CHIP,

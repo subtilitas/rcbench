@@ -79,8 +79,14 @@ static void draw_entries(gfx_canvas_t *c, int pane)
         (void)stg_pane_state(pane, e, state, sizeof(state), &ink);
         gfx_text(c, r.x + 12, r.y + ENTRY_NAME_DY, name, STG_F_BODY,
                  sel ? UI_ACCENT : UI_TEXT, 1);
-        gfx_text(c, r.x + 12, r.y + ENTRY_STATE_DY, state, &gfx_font_8x16, ink,
-                 1);
+        if (stg_pane_on(pane, e)) {
+            ui_text_on_in(c, gfx_rect_make(r.x + 12, r.y + ENTRY_STATE_DY,
+                                           r.w - 24, gfx_font_8x16.height),
+                          state, &gfx_font_8x16, GFX_ALIGN_LEFT);
+        } else {
+            gfx_text(c, r.x + 12, r.y + ENTRY_STATE_DY, state, &gfx_font_8x16,
+                     ink, 1);
+        }
     }
 }
 

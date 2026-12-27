@@ -23,7 +23,7 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 | --- | --- |
 | SAFE | keine |
 | SAFE PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Leitungssitzung belegt, PROG-PORT 1 bis 4; `SAFE PROG`, solange eine Sitzung den Pin eines Ausgangs, einen Port des Servo Moduls oder einen Port ohne bekannte Nummer belegt. Der Pin bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und ARM ist bis VERLASSEN oder PIN ZURÜCK auf der Seite der Sitzung gesperrt; ein von einem anderen Schreiber belegter Pin hat dort PORT FREIGEBEN oder PIN FREIGEBEN |
-| SAFE MOVE (bernsteinfarben) | das Servo, das SERVO BEWEGEN auf der HITEC-Seite am belegten Port bewegt, während der Prüfstand SAFE ist ([SERVO BEWEGEN](HitecMove-de.md)) |
+| SAFE MOVE (roter Rand, Blitz) | das Servo, das SERVO BEWEGEN auf der HITEC-Seite am belegten Port bewegt, während der Prüfstand SAFE ist ([SERVO BEWEGEN](HitecMove-de.md)) |
 | ARMED MOTOR | die Gas-Ausgänge, durch ARM auf MOTOR & ESC oder einen Stick-Lauf unter PROGRAMMIEREN; kein Ruder und kein Programmierport |
 | ARMED SERVO | die Ruder und ein pulsender PROG-PORT, aktiviert auf SERVO; kein Gas-Ausgang |
 | ARMED | alle zugeordneten Ausgänge, bei einem IOmcu älter als Protokoll 4.18 |
@@ -31,7 +31,8 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 | ARMED MODUL | nur die Ausgänge des Servo Moduls: ARM MODUL, der lokale Prüfstand SAFE |
 | AM MODUL HALTEN (gelb) | noch keine: die Karte des Servo Moduls wartet auf ihr 2s Halten |
 | MODUL VERLOREN | statt STOP, wenn der gesetzte STOP ein Fehler des Servo Moduls ist |
-| MODUL SCHIENE EIN, MODUL PORT EIN (roter Rand, Blitz) | der Prüfstand SAFE und Schiene oder nur ein Port des Servo Moduls eingeschaltet |
+| MODUL SCHIENE EIN (roter Rand, Blitz) | der Prüfstand SAFE und die Schiene des Servo Moduls eingeschaltet |
+| MODUL PORT EIN (gelb) | der Prüfstand SAFE, ein Port des Servo Moduls eingeschaltet und seine Schiene aus: am Port liegt keine Spannung an, bis die Schiene kommt |
 
 STOP wirkt auf jeder Seite. Ein Druck schaltet den Prüfstand auf SAFE und
 bleibt gesetzt wie ein Not-Aus-Taster. STOP zeigt dann `GESTOPPT` über
@@ -203,8 +204,9 @@ standardmäßig AUS, und mit AUS zeigt das Band FEHLER 10.
 ![Der Kasten RX>PWM](img/de/band-rxpwm.png)
 
 Steuert der IOmcu PWM-Ausgänge aus dem Empfänger und ist der Zustand LIVE
-oder HALTEN, zeigt das Band RX>PWM in der Akzentfarbe, zwischen dem
-Servo-Chip und LINK. Sein Kasten sagt, dass die Kanäle des Empfängers die
+oder HALTEN, zeigt das Band RX>PWM zwischen dem
+Servo-Chip und LINK: schlicht, solange der Prüfstand SAFE ist, in Rot mit einem Blitz
+in einem roten Rand, sobald die Servo-Rolle ARMED ist und die Pulse ausgehen. Sein Kasten sagt, dass die Kanäle des Empfängers die
 zugeordneten Ausgänge setzen und dass RECEIVER, STOP, ein verlorener Link und
 eine ausfallende Empfängerleitung die Durchleitung ausschalten. Der Chip
 entfällt, wo er rechts von x 272 nicht passt. WARTEN, FAILSAFE, SILENT und AUS
@@ -217,7 +219,8 @@ zeigen keinen Chip.
 Solange ein Versorgungsausgang eingeschaltet ist, zeigt ihn die Leiste auf
 jedem Bildschirm links vom Arm-Chip: ein Blitz und `7.4V EIN` in Rot in
 einem roten Rand. Die vollen roten Flächen gehören ARMED und STOP. Ein
-Ausgang, der nicht antwortet, liest `--V ?` auf gelber Fläche. Er folgt dem, was
+Ausgang, der nicht antwortet, liest `--V ?` auf gelber Fläche; neben einem anderen, der ein ist,
+bleibt der Chip rot mit seinem Blitz und endet mit einem gelben `?`. Er folgt dem, was
 der IOmcu meldet, nicht dem, was das Panel verlangt hat.
 
 | Chip | Bedeutung |
@@ -971,8 +974,9 @@ Grund, der unter dem Finger auftritt, beendet das Halten.
 
 Ein Wort, das einen eingeschalteten Ausgang nennt, hat dasselbe Rot wie seine
 AUS-Taste: `SCHIENE EIN 6.02V` und das `EIN` eines Ports auf SERVO MODUL,
-`PROG 5V EIN 5.02V 0.120A` auf dem Hub von SERVO, `EIN` im Feld PROG 5V und
-der Versorgungs-Chip im Band. Der Blitz steht davor, wo die Zeile Platz hat;
+`PROG 5V EIN 5.02V 0.120A` auf dem Hub von SERVO, `EIN` im Feld PROG 5V, in
+der Versorgungszeile von EMPFÄNGER, die Chips der Versorgung und RX>PWM im Band, die
+Spannung auf SUPPLY, die Zeile des Servo Moduls in SETUP und die Stromzeile nach einem Servolauf. Der Blitz steht davor, wo die Zeile Platz hat;
 das Wort sagt es überall. Bernstein heißt sieh nach, nie ein: Ein Port, den
 ein Programmierer ohne Spannung hält, ist bernsteinfarben.
 
@@ -8883,7 +8887,8 @@ Port-EIN ab
 Jede Live-Zeile liest `--` ohne Frame in den letzten 500ms. Das Wort des
 Eintrags in der linken Liste nennt zuerst, was ein ist: `ARMED` (oder
 `ARM WARTET`, `ARM GESENDET`) in Rot, dann `AM SERVO MODUL BESTÄTIGEN`,
-`SCHIENE EIN` und `PORTS EIN` in Gelb, dann die Sicht des Moduls auf das Panel: `VERBUNDEN` in Grün,
+`SCHIENE STARTET` in Gelb, `SCHIENE EIN` in Rot mit einem Blitz und
+`PORTS EIN` ohne Farbe bei ausgeschalteter Schiene, dann die Sicht des Moduls auf das Panel: `VERBUNDEN` in Grün,
 `STANDALONE`, `PANEL WEG` und `STOP` in Gelb. Die Wörter sind die
 des Moduls auf seinem eigenen Bildschirm.
 

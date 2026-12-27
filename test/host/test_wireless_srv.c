@@ -15,6 +15,7 @@
  */
 #include "settings_rig.h"
 
+#include "link_pages_power.h"
 #include "wl_search.h"
 
 #include "wireless_srv.h"
@@ -177,11 +178,34 @@ TEST_CASE(the_word_names_what_is_live_first)
     v.f.port_on = 0x0002u;
     CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink),
                  TR(SNODE_ST_PORTS_ON));
-    CHECK(ink == UI_DANGER);
+    /* A closed switch with no rail behind it: plain, no bolt. */
+    CHECK(ink == UI_TEXT);
+    CHECK(!wireless_srv_word_on(&v));
+    /* The rail on its way is amber, by the flag and by the power state. */
+    v.f.flags |= RCNODE_SF_RAIL_BUSY;
+    CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink),
+                 TR(SNODE_RAIL_STARTING));
+    CHECK(ink == UI_WARN);
+    CHECK(!wireless_srv_word_on(&v));
     v.f.flags |= RCNODE_SF_RAIL;
+    v.pw_fresh = true;
+    v.pw.state = 3u;
+    CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink),
+                 TR(SNODE_RAIL_STARTING));
+    CHECK(ink == UI_WARN);
+    v.pw.state = LINK_PW_STATE_RUN;
     CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink),
                  TR(SNODE_ST_RAIL_ON));
+    CHECK(ink == UI_DANGER);
+    CHECK(wireless_srv_word_on(&v));
+    wireless_pane_set_srv(&v);
+    CHECK(wireless_pane_on(WL_ENTRY_SRV));
+    CHECK(!wireless_pane_on(WL_ENTRY_DIAL));
+    v.f.arm = RCNODE_SRV_ARM_ASK;
+    CHECK(!wireless_srv_word_on(&v));
     v.f.arm = RCNODE_SRV_ARMED;
+    CHECK(wireless_srv_word_on(&v));
+    CHECK(!wireless_srv_word_on(NULL));
     CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink), "ARMED");
     CHECK(ink == UI_DANGER);
     v = linked();
@@ -197,6 +221,7 @@ TEST_CASE(the_word_names_what_is_live_first)
                  "PANEL LOST");
     settings_set(SET_SNODE_EN, 0.0f);
     CHECK_STR_EQ(wireless_srv_state(buf, sizeof buf, &ink), TR(OFF));
+    CHECK(!wireless_pane_on(WL_ENTRY_SRV));
 }
 
 TEST_CASE(every_state_word_fits_25_cells)
