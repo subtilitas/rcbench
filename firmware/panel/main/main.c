@@ -66,7 +66,6 @@
 #include "hitec_panel.h"
 #include "kst_panel.h"
 #include "kst_card.h"
-#include "kst_files.h"
 #include "kst_prog.h"
 #include "link_bringup.h"
 #include "link_host.h"

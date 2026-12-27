@@ -424,24 +424,16 @@ FAULT_CALLS = {
     "fault_level": ("panel_card_make_dir",),
 }
 
-# servo_store_io_t (servo_store.c), the servo files of kst_files.c and of
-# hitec_files.c.  A callback written `file:name` is the static function of
-# that name in that source file: panel_files.c has an io_mounted, an io_walk
-# and an io_read of its own, and so have both servo file sources.
+# servo_store_io_t (servo_store.c): the servo files of the KST and the Hitec
+# programmer go through the card functions of panel_card_job.c
+# (CARD_JOB_IO()).
 SERVO_STORE_CALLS = {
-    "servo_store_preset": ("kst_files.c:io_mounted", "kst_files.c:io_walk",
-                           "hitec_files.c:io_mounted",
-                           "hitec_files.c:io_walk"),
-    "servo_store_save": ("kst_files.c:io_mounted", "kst_files.c:io_walk",
-                         "kst_files.c:io_create", "hitec_files.c:io_mounted",
-                         "hitec_files.c:io_walk", "hitec_files.c:io_create"),
-    "servo_store_list_after": ("kst_files.c:io_mounted",
-                               "kst_files.c:io_walk",
-                               "hitec_files.c:io_mounted",
-                               "hitec_files.c:io_walk"),
-    "servo_store_load": ("kst_files.c:io_mounted", "kst_files.c:io_size",
-                         "kst_files.c:io_read", "hitec_files.c:io_mounted",
-                         "hitec_files.c:io_size", "hitec_files.c:io_read"),
+    "servo_store_preset": ("card_job_mounted", "card_job_walk"),
+    "servo_store_save": ("card_job_mounted", "card_job_walk",
+                         "card_job_create"),
+    "servo_store_list_after": ("card_job_mounted", "card_job_walk"),
+    "servo_store_load": ("card_job_mounted", "card_job_size",
+                         "card_job_read"),
 }
 
 # prnb_io_t (shared/prnfiles/prn_bundle_apply.c), the card of the printer

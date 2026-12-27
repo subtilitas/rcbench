@@ -6,58 +6,44 @@
  */
 #pragma once
 
-#include <stdatomic.h>
+#include <stdbool.h>
 #include <stddef.h>
 
 #include "hitec_card.h"
+#include "panel_card_job.h"
+
+/**
+ * @brief The hand-over of the record: the text, its length and whether the
+ *        card took it.
+ *
+ * Written by the render loop and the logger task, read by both; its counts
+ * are atomics, the rest handed over by them (panel_card_job.h).
+ */
+extern card_job_t s_hitec_record;
 
 /**
  * @brief The record's text, as hitec_card_text() writes it.
  *
  * Written by the render loop, read by the logger task; handed over by
- * s_hitec_file_sent and s_hitec_file_done.
+ * s_hitec_record.
  */
 extern char s_hitec_file[HITEC_CARD_TEXT_MAX];
 
 /**
- * @brief The bytes of s_hitec_file to write; 0 removes the record.
+ * @brief The bytes of s_hitec_file to write.
  *
  * Written by the render loop, read by the logger task; handed over by
- * s_hitec_file_sent and s_hitec_file_done.
+ * s_hitec_record.
  */
 extern size_t s_hitec_file_len;
 
 /**
- * @brief The mount the text is written to (storage_mount_count()).
- *
- * Written by the render loop, read by the logger task; handed over by
- * s_hitec_file_sent and s_hitec_file_done.
- */
-extern unsigned s_hitec_file_mount;
-
-/**
- * @brief Texts the render loop handed over; one ahead of s_hitec_file_done
- *        while one waits.
- *
- * Written by the render loop, read by the logger task and the render loop;
- * atomic.
- */
-extern atomic_uint s_hitec_file_sent;
-
-/**
- * @brief Texts the logger has written or given up on.
- *
- * Written by the logger task, read by the render loop and the logger task;
- * atomic.
- */
-extern atomic_uint s_hitec_file_done;
-
-/**
  * @brief Whether the card took the last text whole.
  *
- * Written by the logger task, read by the render loop; atomic.
+ * Written by the logger task, read by the render loop; handed over by
+ * s_hitec_record.
  */
-extern atomic_bool s_hitec_file_ok;
+extern bool s_hitec_file_ok;
 
 /**
  * @brief Write the text the render loop handed over, on the logger task:

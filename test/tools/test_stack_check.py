@@ -529,7 +529,11 @@ def io_given(path, struct):
     text = path.read_text(encoding="utf-8")
     inits = re.findall(struct + r" \w+ = \{(.*?)\};", text, re.S)
     assert len(inits) == 1, (path, struct)
-    return dict(re.findall(r"\.(\w+)\s*=\s*(\w+)", inits[0]))
+    if "CARD_JOB_IO(" in inits[0]:
+        job = (PANEL_MAIN / "panel_card_job.h").read_text(encoding="utf-8")
+        inits[0] += re.search(r"#define CARD_JOB_IO\(job\)((?:.*\\\n)*.*)",
+                              job)[1]
+    return dict(re.findall(r"\.(\w+)\s*=\s*&?\(?(\w+)", inits[0]))
 
 
 def io_table_holds(table, header, struct, source, panel, home=None):
@@ -629,42 +633,12 @@ def test_fault_calls_name_every_card_function_of_the_fault_log():
     assert rest == set()
 
 
-def servo_store_calls_of(panel):
-    """SERVO_STORE_CALLS cut to the callbacks of one panel source."""
-    cut = {caller: tuple(c for c in callbacks if c.startswith(panel + ":"))
-           for caller, callbacks in sc.SERVO_STORE_CALLS.items()}
-    assert all(cut.values())
-    return cut
-
-
-def test_servo_store_calls_name_every_card_function_of_the_kst_files():
-    """Servo store calls name every card function of the kst files."""
-    rest = io_table_holds(servo_store_calls_of("kst_files.c"),
-                          "servo_store.h", "servo_store_io_t",
-                          "servo_store.c", "kst_files.c")
+@pytest.mark.parametrize("panel", ["panel_card.c", "hitec_files.c"])
+def test_servo_store_calls_name_every_card_function(panel):
+    """The KST and the Hitec programmer's files, through panel_card_job.c."""
+    rest = io_table_holds(sc.SERVO_STORE_CALLS, "servo_store.h",
+                          "servo_store_io_t", "servo_store.c", panel)
     assert rest == set()
-
-
-def test_servo_store_calls_name_every_card_function_of_the_hitec_files():
-    """Servo store calls name every card function of the hitec files."""
-    rest = io_table_holds(servo_store_calls_of("hitec_files.c"),
-                          "servo_store.h", "servo_store_io_t",
-                          "servo_store.c", "hitec_files.c")
-    assert rest == set()
-
-
-def test_servo_store_calls_are_qualified_where_another_file_has_the_name():
-    """panel_files.c defines static io_mounted, io_walk and io_read of its own.
-
-    A bare name would be two functions in the ELF and fail the run.
-    """
-    for caller, callbacks in sc.SERVO_STORE_CALLS.items():
-        for cb in callbacks:
-            assert cb.startswith(("kst_files.c:", "hitec_files.c:")), (
-                caller, cb)
-    other = (PANEL_MAIN / "panel_files.c").read_text(encoding="utf-8")
-    for name in ("io_mounted", "io_walk", "io_read"):
-        assert re.search(r"\bstatic\b[^;{]*\b" + name + r"\(", other), name
 
 
 def test_card_calls_name_every_folder_maker_handed_to_card_make_dirs():

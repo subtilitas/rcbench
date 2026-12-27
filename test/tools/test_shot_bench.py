@@ -43,16 +43,15 @@ def test_a_screenshot_waits_for_every_programmers_file():
     assert "return PROG_FAMILIES(PROG_CARD_OUT) false;" in shot
     text = "".join((main / name).read_text(encoding="utf-8") for name in (
         "panel_card.c", "hitec_files.c", "panel_esc_card.c"))
-    for name, pairs in (
-            ("kst", (("file_sent", "file_done"),
-                     ("card_sent", "card_answered"))),
-            ("hitec", (("file_sent", "file_done"),
-                       ("card_sent", "card_answered"))),
-            ("esc", (("card_sent", "card_answered"),)),
-            ("yge", (("card_sent", "card_answered"),))):
+    for name, asks in (
+            ("kst", ("card_job_busy(&s_kst_record)",
+                     "card_job_busy(&s_kst_card)")),
+            ("hitec", ("card_job_busy(&s_hitec_record)",
+                       "card_job_busy(&s_hitec_card)")),
+            ("esc", ("atomic_load(&s_esc_card_sent) "
+                     "!= atomic_load(&s_esc_card_answered)",)),
+            ("yge", ("atomic_load(&s_yge_card_sent) "
+                     "!= atomic_load(&s_yge_card_answered)",))):
         body = re.search(rf"^bool {name}_card_busy\(void\)\n{{\n(.*?)^}}",
                          text, re.M | re.S)[1]
-        asked = re.findall(
-            rf"atomic_load\(&s_{name}_(\w+)\)\s*!= "
-            rf"atomic_load\(&s_{name}_(\w+)\)", body)
-        assert tuple(asked) == pairs, name
+        assert " ".join(body.split()) == f"return {' || '.join(asks)};", name
