@@ -18,6 +18,7 @@
 #include "f5b_replay.h"
 #include "gfx_damage.h"
 #include "node_gview.h"
+#include "node_store.h"
 
 /** @brief The frame the render cases draw into. */
 static gfx_color_t s_fb[320 * 240];
@@ -256,6 +257,19 @@ TEST_CASE(no_values_show_dashes_and_no_run_shows_zero_totals)
     ngv_view_init(&v);
     CHECK(ngv_render(&v, &c, &m) > 0);
     CHECK_STR_EQ(v.card[NV_Q_V], "--");
+    CHECK_STR_EQ(v.name, "RPN");
+    m.unread = NST_CH_I228;
+    for (uint8_t l = 0u; l < 2u; ++l) {
+        m.lang = l;
+        CHECK(ngv_render(&v, &c, &m) > 0);
+        CHECK_STR_EQ(v.name, l == RCNODE_LANG_DE ? "ADRESSE UNLESBAR"
+                                                 : "ADDRESS UNREADABLE");
+        CHECK(gfx_text_width(&gfx_font_6x12, v.name, 1) <= NGV_NAME_W);
+    }
+    m.lang = RCNODE_LANG_EN;
+    m.unread = 0u;
+    CHECK(ngv_render(&v, &c, &m) > 0);
+    CHECK_STR_EQ(v.name, "RPN");
     CHECK_STR_EQ(v.tot[0], "0.00Wh");
     CHECK_STR_EQ(v.tot[1], "0.000Ah");
     CHECK_STR_EQ(v.clock, "00:00.0");

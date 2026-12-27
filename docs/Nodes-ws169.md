@@ -200,6 +200,8 @@ SETUP opens from the boot screen's button only, for 10s after the start
 | ![BATTERY LOW](img/ws169-battery-low.png) | the cell at 3.48V |
 | ![The POWER home](img/ws169-meter.png) | the POWER role's cards, linked |
 | ![No sensor](img/ws169-no-sensor.png) | no window from the INA228: dashes, `NO SENSOR` |
+| ![Not readable](img/ws169-not-readable.png) | the stored shunt cannot be read: dashes |
+| ![Not readable, SETUP](img/ws169-setup-not-readable.png) | SENSOR while the stored address and shunt cannot be read |
 | ![MAX/MIN](img/ws169-extremes.png) | the highest and lowest; BACK and RESET |
 | ![The ANGLE hub](img/ws169-setup-angle-hub.png) | the ANGLE role's hub |
 | ![The hub](img/ws169-setup-hub.png) | the POWER role's hub |

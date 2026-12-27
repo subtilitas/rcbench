@@ -67,6 +67,8 @@ typedef struct {
     bool        old_node; /**< built before CONFIG: refuses it with 0x13
                                and NAME by its length */
     bool        cfg_silent; /**< takes CONFIG and sends none */
+    bool        shunt_unread; /**< its stored shunt cannot be read: CONFIG
+                                   names none until a SHUNT comes */
     unsigned    cfg_mute; /**< CONFIG asks taken and left unanswered first */
     bool        cfg_on;   /**< CONFIG was asked on this link */
     rcnode_config_t cfg;  /**< the node's own settings */
@@ -89,7 +91,10 @@ static inline void push_cfg(rig_t *r)
     if (!r->cfg_on || r->cfg_silent) {
         return;
     }
-    r->cfg.shunt_uohm = r->info.shunt_uohm;
+    r->cfg.shunt_uohm = r->shunt_unread ? 0u : r->info.shunt_uohm;
+    if (r->shunt_unread) {
+        r->cfg.shunt_agreed = 0u;
+    }
     uint8_t b[RCNODE_PKT_MAX];
     const size_t n = rcnode_enc_config(&r->cfg, b, sizeof b);
     ++r->cfg_sent;
@@ -206,6 +211,7 @@ static inline void act(rig_t *r, const bleu_act_t *a)
             const uint16_t v = (uint16_t)(a->data[1] | (a->data[2] << 8));
             if (r->shunt_status == 0u && !r->shunt_ignore) {
                 r->info.shunt_uohm = v;
+                r->shunt_unread = false;
                 if (r->range_rule) {
                     r->info.adcrange = rcnode_adcrange(v);
                 }

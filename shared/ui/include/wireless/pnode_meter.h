@@ -86,6 +86,9 @@ typedef struct {
     uint32_t i_n;       /**< ...with a current, clipped ends included */
     int64_t  i_sum;     /**< their currents summed, µA */
     uint32_t clip_n;    /**< ...with a clipped sample */
+    bool     unread;    /**< the node's last STATUS: its shunt or its INA228's
+                             address setting cannot be read, so it sends no
+                             reading */
     bool     have_win;  /**< a reading window came */
     uint32_t win_ms;    /**< the last one's arrival */
     bool     last_v;    /**< it carries a voltage */

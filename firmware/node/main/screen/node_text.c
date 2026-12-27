@@ -9,6 +9,7 @@
 
 #include <stddef.h>
 
+#include "node_store.h"
 #include "rcnode.h"
 
 /** @brief The texts, English then German; a German NULL shows the English. */
@@ -26,4 +27,11 @@ const char *ns_text(uint8_t lang, int t)
     }
     const char *de = lang == RCNODE_LANG_DE ? k_text[t][1] : NULL;
     return de != NULL ? de : k_text[t][0];
+}
+
+const char *ns_text_unread(uint8_t lang, unsigned unread)
+{
+    return (unread & NST_CH_SHUNT) != 0u  ? ns_text(lang, NS_TX_NO_SHUNT)
+           : (unread & NST_CH_I228) != 0u ? ns_text(lang, NS_TX_NO_ADDR)
+                                          : NULL;
 }

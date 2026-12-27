@@ -23,19 +23,23 @@ typedef struct {
     uint8_t  val[NST_K_COUNT][RCNODE_UNAME_MAX + 1u];
     size_t   len[NST_K_COUNT];
     bool     have[NST_K_COUNT];
+    bool     broken[NST_K_COUNT]; /**< its read fails */
     unsigned writes;
     bool     fail;
 } fake_t;
 
 /** @brief nst_io_t's load over the fake. */
-static bool f_load(void *ctx, nst_key_t k, void *buf, size_t n)
+static ncore_read_t f_load(void *ctx, nst_key_t k, void *buf, size_t n)
 {
     const fake_t *f = ctx;
-    if (!f->have[k] || f->len[k] > n) {
-        return false;
+    if (!f->have[k] && !f->broken[k]) {
+        return NCORE_READ_NONE;
     }
-    memcpy(buf, f->val[k], f->len[k]);
-    return true;
+    if (f->len[k] > n) {
+        return NCORE_READ_ERROR;
+    }
+    memcpy(buf, f->val[k], f->len[k]);   /* with an error too: not to be used */
+    return f->broken[k] ? NCORE_READ_ERROR : NCORE_READ_OK;
 }
 
 /** @brief nst_io_t's save over the fake. */
@@ -76,7 +80,7 @@ TEST_CASE(an_empty_store_reads_as_every_default)
     CHECK_EQ(s.v.shunt, RCNODE_SHUNT_DEF_UOHM);
 }
 
-TEST_CASE(a_bad_stored_name_or_address_reads_as_the_default)
+TEST_CASE(a_bad_stored_name_reads_as_the_default_a_bad_address_or_shunt_as_none)
 {
     fake_t f;
     memset(&f, 0, sizeof f);
@@ -91,8 +95,9 @@ TEST_CASE(a_bad_stored_name_or_address_reads_as_the_default)
     nst_t s;
     nst_load(&s, &io, true);
     CHECK_STR_EQ(s.v.name, "");
-    CHECK_EQ(s.v.i228, RCNODE_I228_AUTO);
-    CHECK_EQ(s.v.shunt, RCNODE_SHUNT_DEF_UOHM);
+    CHECK_EQ(s.v.i228, NST_I228_UNREAD);
+    CHECK_EQ(s.v.shunt, NST_SHUNT_UNREAD);
+    CHECK_EQ(nst_unread(&s.v), NST_CH_SHUNT | NST_CH_I228);
     CHECK_EQ(s.lang, RCNODE_LANG_EN);
     /* A name of 17 bytes without its NUL is cut and refused as too long
      * only when it breaks the rule; 16 good characters stand. */
@@ -478,10 +483,76 @@ TEST_CASE(screen_and_light_default_store_and_read_out_of_range_as_default)
     CHECK_EQ(s.v.light, NST_LIGHT_OFF);
 }
 
+/* The default shunt under a node with another one shows every current wrong
+ * by their ratio, and AUTO may find another part: neither is taken for a value
+ * that cannot be read, and each stays unread until it is written. */
+TEST_CASE(a_shunt_or_address_that_cannot_be_read_stays_unread_until_written)
+{
+    fake_t f;
+    memset(&f, 0, sizeof f);
+    const nst_io_t io = { f_load, f_save, &f };
+    const uint16_t sh = 500u;
+    const uint8_t a = 0x45u;
+    put(&f, NST_K_SHUNT, &sh, 2);
+    put(&f, NST_K_AGREED, &sh, 2);
+    put(&f, NST_K_I228, &a, 1);
+    f.broken[NST_K_SHUNT] = true;
+    f.broken[NST_K_I228] = true;
+    nst_t s;
+    nst_load(&s, &io, true);
+    CHECK_EQ(nst_unread(&s.v), NST_CH_SHUNT | NST_CH_I228);
+    /* CONFIG names no shunt: a panel writes its own, also when that is the
+     * default, and never takes one from the node. */
+    rcnode_config_t c;
+    nst_config(&s, 1000u, &c);
+    CHECK_EQ(c.shunt_uohm, 0u);
+    CHECK_EQ(c.shunt_agreed, 0u);
+    CHECK_EQ(c.i228_set, RCNODE_I228_AUTO);
+    uint8_t b[RCNODE_PKT_MAX];
+    CHECK_EQ(rcnode_enc_config(&c, b, sizeof b), RCNODE_CONFIG_LEN);
+    static const uint16_t k_panel[] = { 50u, 200u, 500u, 10000u };
+    for (size_t i = 0u; i < sizeof k_panel / sizeof k_panel[0]; ++i) {
+        CHECK_EQ(rcnode_shunt_sync(k_panel[i], c.shunt_uohm, c.shunt_agreed,
+                                   c.shunt_age_s, UINT32_MAX),
+                 RCNODE_SYNC_WRITE);
+    }
+    /* The node's SETUP saved for another setting writes neither. */
+    nst_vals_t v = s.v;
+    strcpy(v.name, "PACK");
+    f.writes = 0u;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 1000u), NST_CH_NAME);
+    CHECK_EQ(f.writes, 1u);
+    CHECK_EQ(nst_unread(&s.v), NST_CH_SHUNT | NST_CH_I228);
+    /* The panel's SHUNT, the default itself: stored, and known. */
+    f.broken[NST_K_SHUNT] = false;
+    const rcnode_ctl_t w = { .op = RCNODE_OP_SHUNT,
+                             .shunt_uohm = RCNODE_SHUNT_DEF_UOHM };
+    CHECK_EQ(nst_panel_op(&s, &io, &w), NST_CH_SHUNT | NST_CH_AGREE);
+    CHECK_EQ(nst_unread(&s.v), NST_CH_I228);
+    /* AUTO on the node's SETUP: a choice like any other. */
+    f.broken[NST_K_I228] = false;
+    v = s.v;
+    v.i228 = RCNODE_I228_AUTO;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 2000u), NST_CH_I228);
+    CHECK_EQ(nst_unread(&s.v), 0u);
+    nst_load(&s, &io, true);
+    CHECK_EQ(nst_unread(&s.v), 0u);
+    CHECK_EQ(s.v.shunt, RCNODE_SHUNT_DEF_UOHM);
+    /* An open SETUP that still holds "not readable" leaves the panel's write
+     * alone; a role without a shunt has nothing to read. */
+    v.shunt = NST_SHUNT_UNREAD;
+    v.i228 = NST_I228_UNREAD;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 3000u), 0u);
+    CHECK_EQ(s.v.shunt, RCNODE_SHUNT_DEF_UOHM);
+    f.broken[NST_K_SHUNT] = true;
+    nst_load(&s, &io, false);
+    CHECK_EQ(nst_unread(&s.v), 0u);
+}
+
 int main(void)
 {
     RUN(an_empty_store_reads_as_every_default);
-    RUN(a_bad_stored_name_or_address_reads_as_the_default);
+    RUN(a_bad_stored_name_reads_as_the_default_a_bad_address_or_shunt_as_none);
     RUN(a_stored_shunt_from_before_agreed_counts_as_agreed);
     RUN(setup_save_stores_what_changed_and_starts_the_shunt_clock);
     RUN(setup_save_refuses_a_value_out_of_range);
@@ -495,5 +566,6 @@ int main(void)
     RUN(the_range_choice_is_stored_kept_over_a_restart_and_unknown_is_auto);
     RUN(screen_and_light_default_store_and_read_out_of_range_as_default);
     RUN(setup_save_stores_the_range_choice_under_the_panels_key);
+    RUN(a_shunt_or_address_that_cannot_be_read_stays_unread_until_written);
     return test_summary("node_store");
 }

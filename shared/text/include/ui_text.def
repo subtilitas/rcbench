@@ -10685,6 +10685,9 @@ UI_TEXT(ALERT_ON_PAIRING, 94,
 UI_TEXT(ALERT_ARM_PNODE, 94,
     "No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.",
     "Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.")
+UI_TEXT(ALERT_ARM_PNODE_UNREAD, 94,
+    "No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.",
+    "Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu.")
 UI_TEXT(ALERT_ARM_NO_PIN, 94,
     "Cannot switch to ARMED: no motor pin. Tap TARGET to choose one.",
     "ARMED gesperrt: kein Motor-Pin. Tippe auf ZIEL und wähle einen.")
@@ -19025,6 +19028,9 @@ UI_TEXT(PNODE_ST_SETUP, 25,
 UI_TEXT(PNODE_ST_NO_SENSOR, 25,
     "NO INA228 ON THE NODE",
     "KEIN INA228 AM MODUL")
+UI_TEXT(PNODE_ST_UNREAD, 25,
+    "NODE SETTING UNREADABLE",
+    "MODULWERT NICHT LESBAR")
 UI_TEXT(PNODE_ST_STALE, 25,
     "NO READING FOR 300ms",
     "300ms KEIN MESSWERT")
@@ -19076,6 +19082,9 @@ UI_TEXT(PNODE_ROW_I228_HELP, 43,
 UI_TEXT(PNODE_I228_AT, 18,
     "0x%02X, %uuΩ %uA",
     "0x%02X, %uuΩ %uA")
+UI_TEXT(PNODE_I228_UNREAD, 18,
+    "NOT READABLE",
+    "NICHT LESBAR")
 UI_TEXT(PNODE_I228_NONE, 18,
     "NOT FOUND",
     "NICHT GEFUNDEN")

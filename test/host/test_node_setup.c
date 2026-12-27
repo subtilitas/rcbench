@@ -1022,6 +1022,35 @@ TEST_CASE(the_splash_button_is_node_ui_s_the_servo_node_shares)
     CHECK_EQ(nui_splash_bar_w(NUI_SPLASH_MS + 1u), 320);
 }
 
+/* SETUP shows no value it does not have: the rows say so, the choice offers
+ * the parts found and nothing as in force, the keypad starts empty. */
+TEST_CASE(a_shunt_or_address_that_cannot_be_read_waits_for_a_value)
+{
+    ns_t s;
+    open_setup(&s, RCNODE_LANG_EN);
+    s.edit.shunt = NST_SHUNT_UNREAD;
+    s.edit.i228 = NST_I228_UNREAD;
+    char v[32];
+    ns_row_value(&s, 2, v, sizeof v);
+    CHECK_STR_EQ(v, "NOT READABLE");
+    ns_row_value(&s, 3, v, sizeof v);
+    CHECK_STR_EQ(v, "NOT READABLE");
+    (void)open_row(&s, 2);
+    const nscan_t r = scan_result();
+    ns_scan_done(&s, &r);
+    CHECK_EQ(ns_chips(&s), 2);           /* the two found, no chip 0xFF */
+    (void)tap(&s, NS_T_AUTO, 3000u);
+    CHECK_EQ(s.edit.i228, RCNODE_I228_AUTO);
+    (void)open_row(&s, 3);
+    CHECK_STR_EQ(s.num, "");
+    (void)tap(&s, NS_T_KEY0 + NS_KP_OK, 3000u);
+    CHECK(s.refused);
+    CHECK_EQ(s.edit.shunt, NST_SHUNT_UNREAD);
+    digits(&s, "500", 3000u);
+    (void)tap(&s, NS_T_KEY0 + NS_KP_OK, 3000u);
+    CHECK_EQ(s.edit.shunt, 500u);
+}
+
 int main(void)
 {
     RUN(the_splash_ends_at_10s_and_not_before);
@@ -1045,5 +1074,6 @@ int main(void)
     RUN(the_foot_row_is_node_ui_s_for_every_screen);
     RUN(a_screen_draws_whole_once_then_only_the_splash_bar);
     RUN(the_splash_button_is_node_ui_s_the_servo_node_shares);
+    RUN(a_shunt_or_address_that_cannot_be_read_waits_for_a_value);
     return test_summary("node_setup");
 }

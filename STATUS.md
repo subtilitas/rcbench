@@ -3248,6 +3248,7 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_ncore_role`](test/host/test_ncore_role.c): The node core's role rules (`shared/ncore/ncore_role.c`), the node images' table (`firmware/node/main/common/node_roles.c`) and rcnode's ROLE write and CONFIG kind (`protocols/rcnode`).
 - [`test_ncore_store`](test/host/test_ncore_store.c): The node core's settings records (`shared/ncore/ncore_store.c`).
 - [`test_node_aface`](test/host/test_node_aface.c): The angle role's settings, travel and CALIBRATE's face names (`firmware/node/main/screen/node_aface.c`), and the touch-face board's INA228 full scale and I2C SCAN line (`node_rface.c`): the rules the screens (`node_bui*.c`) show and step through.
+- [`test_node_ang_axis`](test/host/test_node_ang_axis.c): The angle node's NODE AXIS from the store (`firmware/node/main/sensor/node_ang_policy.c`).
 - [`test_node_ang_policy`](test/host/test_node_ang_policy.c): The angle role's pure decisions (`firmware/node/main/sensor/node_ang_policy.c`).
 - [`test_node_ang_rcal`](test/host/test_node_ang_rcal.c): The angle node's remote CALIBRATE (`firmware/node/main/sensor/node_ang_rcal.c`).
 - [`test_node_balance`](test/host/test_node_balance.c): The balance node's readings, captures and solution on the panel (`node_balance.h`), and both methods end to end: a rotor model's 1x vectors encoded as reports, carried by `bal_rig.h`'s node through the controller's decode, captured and solved.

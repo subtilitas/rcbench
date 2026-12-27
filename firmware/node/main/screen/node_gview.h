@@ -117,6 +117,7 @@ typedef struct {
     uint8_t    lang;                          /**< RCNODE_LANG_* */
     bool       linked;                        /**< a panel is linked */
     char       name[RCNODE_UNAME_MAX + 1u];   /**< the node's NAME, "" for none */
+    uint8_t    unread;                        /**< nst_unread(): stands in the name's place */
     nv_frame_t f;                             /**< the cards' values, the last frame's means */
     uint32_t   clock_ds;                      /**< the run clock, 0.1s */
     int        cells;                         /**< the pack's cells, 0 before the first run */
@@ -135,7 +136,7 @@ typedef struct {
 /** @brief The drawing's memory: what each part shows now. */
 typedef struct {
     bool        drawn;             /**< the frame holds a full draw */
-    char        name[RCNODE_UNAME_MAX + 1u]; /**< the name drawn */
+    char        name[24];          /**< the name drawn, or what cannot be read */
     ngv_chip_t  chip;              /**< the chip drawn */
     char        clock[12];         /**< the clock drawn */
     int8_t      link;              /**< the link mark drawn, -1 none */

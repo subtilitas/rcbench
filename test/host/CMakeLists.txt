@@ -1471,6 +1471,11 @@ target_sources(test_node_ang_policy PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/sensor/node_ang_policy.c")
 target_include_directories(test_node_ang_policy PRIVATE
     ${RCBENCH_NODE_MAIN})
+rcbench_suite(node_ang_axis)
+target_sources(test_node_ang_axis PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/sensor/node_ang_policy.c")
+target_include_directories(test_node_ang_axis PRIVATE
+    ${RCBENCH_NODE_MAIN})
 # The angle node's remote CALIBRATE (RCNODE_OP_CAL, RCNODE_T_ANG_SET).
 rcbench_suite(node_ang_rcal)
 target_sources(test_node_ang_rcal PRIVATE
@@ -1590,6 +1595,7 @@ set(NODE_BUI_SRCS
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_setup.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_scan.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_store.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_vmodel.c")
 rcbench_suite(node_bui)
 target_sources(test_node_bui PRIVATE ${NODE_BUI_SRCS})

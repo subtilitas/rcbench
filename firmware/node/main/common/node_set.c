@@ -51,12 +51,13 @@ static const ncore_rec_t k_rec[NST_K_COUNT] = {
  * @brief nst_io_t's read: the key's record from NVS (nc_nvs).
  * @param ctx Unused.  @param k The key.  @param buf Receives the value.
  * @param n Its size.
- * @return false when none is stored or NVS failed.
+ * @return NCORE_READ_*.
  */
-static bool nvs_load(void *ctx, nst_key_t k, void *buf, size_t n)
+static ncore_read_t nvs_load(void *ctx, nst_key_t k, void *buf, size_t n)
 {
     (void)ctx;
-    return (unsigned)k < NST_K_COUNT && ncore_load(&nc_nvs, &k_rec[k], buf, n);
+    return (unsigned)k < NST_K_COUNT
+               ? ncore_lookup(&nc_nvs, &k_rec[k], buf, n) : NCORE_READ_ERROR;
 }
 
 /**
@@ -89,6 +90,13 @@ void node_set_start(bool power)
              s_st.v.i228 == RCNODE_I228_AUTO ? "AUTO" : "at",
              (unsigned)s_st.v.i228, (unsigned)s_st.v.shunt,
              (unsigned)s_st.agreed, (unsigned)s_st.v.range);
+    const unsigned no = nst_unread(&s_st.v);
+    if (no != 0u) {
+        ESP_LOGE(NODE_TAG, "set:%s%s cannot be read: no value goes out until "
+                 "it is written",
+                 (no & NST_CH_SHUNT) != 0u ? " SHUNT" : "",
+                 (no & NST_CH_I228) != 0u ? " INA228 ADDRESS" : "");
+    }
 }
 
 /** @brief Take the mutex; before node_set_start() there is none. */
@@ -170,6 +178,9 @@ static void apply(unsigned ch)
     }
     if (node_role->role == RCNODE_ROLE_POWER && (ch & NST_CH_I228) != 0u) {
         node_pwr_set_addr(v.i228);
+    }
+    if (node_role->role == RCNODE_ROLE_POWER) {
+        node_pwr_set_known(nst_unread(&v) == 0u);   /* after the two above */
     }
     if (node_role->role == RCNODE_ROLE_POWER && (ch & NST_CH_RANGE) != 0u) {
         node_pwr_set_range(node_set_range());

@@ -208,6 +208,8 @@ Startbildschirms, 10s lang nach dem Start
 | ![AKKU SCHWACH](img/de/ws169-battery-low.png) | die Zelle bei 3,48V |
 | ![Die POWER-Startseite](img/de/ws169-meter.png) | die Karten der Rolle POWER, verbunden |
 | ![Kein Sensor](img/de/ws169-no-sensor.png) | kein Fenster vom INA228: Striche, `KEIN SENSOR` |
+| ![Nicht lesbar](img/de/ws169-not-readable.png) | der gespeicherte Shunt ist nicht lesbar: Striche |
+| ![Nicht lesbar, SETUP](img/de/ws169-setup-not-readable.png) | SENSOR, solange die gespeicherte Adresse und der Shunt nicht lesbar sind |
 | ![MAX/MIN](img/de/ws169-extremes.png) | die höchsten und niedrigsten Werte; ZURÜCK und LÖSCHEN |
 | ![Der ANGLE-Hub](img/de/ws169-setup-angle-hub.png) | der Hub der Rolle ANGLE |
 | ![Der Hub](img/de/ws169-setup-hub.png) | der Hub der Rolle POWER |

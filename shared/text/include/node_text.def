@@ -186,6 +186,14 @@ UI_NODE_TEXT(NS_TX_RUN_RESET,
 UI_NODE_TEXT(NS_TX_NO_SENSOR,
     "NO SENSOR",
     "KEIN SENSOR")
+/* The same place, 18 characters: the shunt or the INA228's address setting
+ * cannot be read, no value shows until it is set in SETUP */
+UI_NODE_TEXT(NS_TX_NO_SHUNT,
+    "SHUNT NOT READABLE",
+    "SHUNT NICHT LESBAR")
+UI_NODE_TEXT(NS_TX_NO_ADDR,
+    "ADDRESS UNREADABLE",
+    "ADRESSE UNLESBAR")
 /* The graph screen's LIGHT chip, 3 modes */
 UI_NODE_TEXT(NS_TX_CHIP_POWER,
     "LIGHT:PWR",

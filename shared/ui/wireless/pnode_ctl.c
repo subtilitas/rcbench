@@ -496,7 +496,8 @@ pnode_link_t pnode_ctl_link(const pnode_ctl_t *c, uint32_t now_ms)
         return PNODE_LINK_UP;
     }
     if (c->m.have_any && now_ms - c->m.any_ms <= PNODE_STALE_MS) {
-        return PNODE_LINK_NO_SENSOR;    /* windows without a reading */
+        /* Windows without a reading. */
+        return r->unread ? PNODE_LINK_UNREAD : PNODE_LINK_NO_SENSOR;
     }
     return c->was_up ? PNODE_LINK_STALE : PNODE_LINK_WAITING;
 }

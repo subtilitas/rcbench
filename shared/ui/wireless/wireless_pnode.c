@@ -234,6 +234,9 @@ static void i228_value(char *out, size_t n)
 {
     if (!s_node.have_info) {
         snprintf(out, n, "%s", TR(PNODE_BAT_UNKNOWN));
+    } else if (s_node.link == (uint8_t)PNODE_LINK_UNREAD) {
+        /* INFO names the default the node measures with, no setting. */
+        snprintf(out, n, "%s", TR(PNODE_I228_UNREAD));
     } else if (s_node.i228_addr == 0u) {
         snprintf(out, n, "%s", TR(PNODE_I228_NONE));
     } else {
@@ -311,6 +314,8 @@ static void addr_value(char *out, size_t n)
 {
     if (!s_node.have_cfg) {
         cfg_unknown(out, n);
+    } else if (s_node.link == (uint8_t)PNODE_LINK_UNREAD) {
+        snprintf(out, n, "%s", TR(PNODE_I228_UNREAD));
     } else if (s_node.i228_set == RCNODE_I228_AUTO) {
         snprintf(out, n, "%s", TR(PNODE_ADDR_AUTO));
     } else {
@@ -338,7 +343,11 @@ static void addr_step(int dir)
         /* From the value last asked for until the node's CONFIG echoes
          * it, so two quick steps go two addresses on. */
         const uint8_t from = s_addr_ask ? s_addr_asked : s_node.i228_set;
-        s_addr_asked = wireless_pane_pnode_addr_next(from, dir);
+        /* A setting that cannot be read has no next one: AUTO first. */
+        const bool none = !s_addr_ask
+                          && s_node.link == (uint8_t)PNODE_LINK_UNREAD;
+        s_addr_asked = none ? (uint8_t)RCNODE_I228_AUTO
+                            : wireless_pane_pnode_addr_next(from, dir);
         s_addr_ask = true;
         (void)wln_push(&s_f, PNODE_CMD_I228, s_addr_asked);
     }
@@ -432,6 +441,7 @@ static const char *word_of(uint8_t link, gfx_color_t *ink)
     case PNODE_LINK_PROTO:      *ink = UI_WARN; return NULL;
     case PNODE_LINK_SETUP:      *ink = UI_WARN; return TR(PNODE_ST_SETUP);
     case PNODE_LINK_NO_SENSOR:  *ink = UI_WARN; return TR(PNODE_ST_NO_SENSOR);
+    case PNODE_LINK_UNREAD:     *ink = UI_WARN; return TR(PNODE_ST_UNREAD);
     case PNODE_LINK_UP:         *ink = UI_OK;   return TR(DIAL_ST_UP);
     case PNODE_LINK_STALE:      *ink = UI_WARN; return TR(PNODE_ST_STALE);
     case PNODE_LINK_LOST:       *ink = UI_WARN; return TR(PNODE_ST_LOST);

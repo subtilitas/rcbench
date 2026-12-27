@@ -727,6 +727,43 @@ TEST_CASE(the_nodes_unbind_flag_forgets_the_node)
     CHECK_EQ(r.c.node_unbinds, 1u);
 }
 
+/* The node's windows as psens_gate_win() leaves them.  A panel built before
+ * PNODE_LINK_UNREAD sees NO SENSOR and refuses the same: nothing here depends
+ * on the STATUS but the word. */
+TEST_CASE(a_node_that_cannot_read_a_setting_is_named_and_refuses_the_arm)
+{
+    rig_t r;
+    init(&r, false);
+    run(&r, 50u);
+    window(&r, RCNODE_WF_ONLINE);
+    CHECK_EQ(pnode_ctl_link(&r.c, r.now), PNODE_LINK_UP);
+    run(&r, PNODE_STALE_MS + 1u);
+    rcnode_status_t s;
+    memset(&s, 0, sizeof s);
+    s.vbat = 3920u;
+    s.sensor = RCNODE_SENSOR_UNPROBED;
+    uint8_t b[RCNODE_PKT_MAX];
+    notify(&r, b, rcnode_enc_status(&s, b, sizeof b));
+    window(&r, 0u);
+    CHECK_EQ(pnode_ctl_link(&r.c, r.now), PNODE_LINK_UNREAD);
+    pnode_reading_t rd;
+    pnode_meter_reading(&r.c.m, &rd);
+    CHECK(rd.unread);
+    CHECK(pnode_arm_refused(true, true, &rd, r.now));
+    /* The part absent is another reason. */
+    s.sensor = RCNODE_SENSOR_ABSENT;
+    notify(&r, b, rcnode_enc_status(&s, b, sizeof b));
+    CHECK_EQ(pnode_ctl_link(&r.c, r.now), PNODE_LINK_NO_SENSOR);
+    /* Written: the values come. */
+    s.sensor = RCNODE_SENSOR_ONLINE;
+    notify(&r, b, rcnode_enc_status(&s, b, sizeof b));
+    window(&r, RCNODE_WF_ONLINE);
+    CHECK_EQ(pnode_ctl_link(&r.c, r.now), PNODE_LINK_UP);
+    pnode_meter_reading(&r.c.m, &rd);
+    CHECK(!rd.unread);
+    CHECK(!pnode_arm_refused(true, true, &rd, r.now));
+}
+
 int main(void)
 {
     RUN(the_profile_names_rcnodes_uuids);
@@ -747,5 +784,6 @@ int main(void)
     RUN(an_address_change_clears_the_board_and_drops_the_owed_update);
     RUN(the_update_hold_hands_the_link_over_and_takes_it_back);
     RUN(the_nodes_unbind_flag_forgets_the_node);
+    RUN(a_node_that_cannot_read_a_setting_is_named_and_refuses_the_arm);
     return test_summary("pnode_ctl");
 }

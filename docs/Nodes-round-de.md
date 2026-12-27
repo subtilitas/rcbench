@@ -172,6 +172,7 @@ auf der Startseite.
 | --- | --- |
 | ![Die POWER-Startseite](img/de/rnode-meter.png) | ein Lauf an einem 6S-Pack, verbunden |
 | ![Kein Sensor](img/de/rnode-no-sensor.png) | kein Fenster vom INA228 in den letzten 200ms: Striche und `KEIN SENSOR` in Bernstein, an USB |
+| ![Nicht lesbar](img/de/rnode-not-readable.png) | der gespeicherte Shunt ist nicht lesbar: Striche ([Ein Shunt oder eine Adresse, die nicht lesbar sind](Nodes-setup-de.md#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)) |
 | ![MAX/MIN](img/de/rnode-extremes.png) | höchste (MAX) und tiefste (MIN) Spannung, Strom und Leistung; ZURÜCK geht zur Startseite; LÖSCHEN setzt die sechs und mAh und Wh des Laufs zurück |
 
 ## Die ANGLE-Startseite
@@ -312,6 +313,7 @@ DIMMEN NACH in "latch" ("autooff", "dim").
 | ![Der ANGLE-Hub](img/de/rnode-setup-angle-hub.png) | der Hub der Rolle ANGLE |
 | ![MODUL](img/de/rnode-setup-node.png) | ROLLE und NAME |
 | ![SENSOR](img/de/rnode-setup-sensor.png) | INA228-ADRESSE, SHUNT, INA228-MESSBEREICH |
+| ![Nicht lesbar](img/de/rnode-setup-not-readable.png) | die gespeicherte Adresse und der Shunt sind nicht lesbar |
 | ![LICHT](img/de/rnode-setup-light.png) | LICHT |
 | ![MONTAGE](img/de/rnode-setup-mount.png) | MODULACHSE, LÄNGE, BOGENSKALA |
 | ![ANZEIGE](img/de/rnode-setup-screen.png) | DIMMEN NACH, AUTO-AUS |

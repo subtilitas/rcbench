@@ -34,6 +34,7 @@ void pnode_meter_link(pnode_meter_t *m)
     if (m != NULL) {
         m->have_seq = false;
         m->cal_ok = false;
+        m->r.unread = false;
         /* Within a run the node may have started again since the RUN
          * write: its next RUN packet says. */
         m->tag_check = m->live && m->r.run && m->tag != 0u;
@@ -249,6 +250,9 @@ uint8_t pnode_meter_packet(pnode_meter_t *m, const uint8_t *b, size_t n,
     case RCNODE_T_STATUS:
         m->status = p.u.status;
         m->have_status = true;
+        /* "Set up, not probed" past the node's first 20ms: it does not know
+         * which part, or which shunt (psens_status()). */
+        m->r.unread = p.u.status.sensor == (uint8_t)RCNODE_SENSOR_UNPROBED;
         break;
     default:
         break;

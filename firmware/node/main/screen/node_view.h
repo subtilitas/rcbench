@@ -57,6 +57,8 @@ extern "C" {
 typedef struct {
     uint8_t    lang;     /**< RCNODE_LANG_*; English unless linked */
     bool       linked;   /**< a central is connected and subscribed */
+    uint8_t    unread;   /**< nst_unread(): the settings without which no value
+                              shows */
     nv_frame_t f;        /**< the values */
 } nv_model_t;
 
@@ -133,7 +135,8 @@ const char *nv_text_reset(uint8_t lang, bool linked);
 /**
  * @brief The band's right text.
  * @param m The model.
- * @return Without values "NO SENSOR" or "KEIN SENSOR"; else "".
+ * @return With a setting not readable ns_text_unread(); without values
+ *         "NO SENSOR" or "KEIN SENSOR"; else "".
  */
 const char *nv_text_right(const nv_model_t *m);
 

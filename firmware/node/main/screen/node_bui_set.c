@@ -226,8 +226,9 @@ static unsigned opt_of(const nb_t *s, uint8_t row, uint8_t role,
         }
         return 0u;
     case NRF_ROW_ADDR:
-        return v->i228 == RCNODE_I228_AUTO
-                   ? 0u : (unsigned)(v->i228 - RCNODE_I228_MIN + 1u);
+        return v->i228 == NST_I228_UNREAD    ? ADDR_OPTS   /* none of them */
+               : v->i228 == RCNODE_I228_AUTO ? 0u
+               : (unsigned)(v->i228 - RCNODE_I228_MIN + 1u);
     case NRF_ROW_RANGE:    return v->range;
     case NRF_ROW_LIGHT:    return v->light;
     case NRF_ROW_AXIS:     return a->axis;   /* UNREAD: no choice of the two */
@@ -261,6 +262,9 @@ const char *nb_opt_label(const nb_t *s, uint8_t lang, uint8_t row,
     case NRF_ROW_ADDR:
         if (i == 0u) {
             return ns_text(lang, NS_TX_AUTO);
+        }
+        if (i >= ADDR_OPTS) {
+            return ns_text(lang, NS_TX_NOT_READ);
         }
         snprintf(buf, n, "0x%02X", (unsigned)(RCNODE_I228_MIN + i - 1u));
         return buf;
@@ -344,7 +348,11 @@ static void value_of(const nb_t *s, uint8_t lang, uint8_t row, uint8_t role,
                                                   : ns_text(lang, NS_TX_NONE));
         return;
     case NRF_ROW_SHUNT:
-        snprintf(buf, n, "%uu\xCE\xA9", (unsigned)v->shunt);
+        if (v->shunt == NST_SHUNT_UNREAD) {
+            snprintf(buf, n, "%s", ns_text(lang, NS_TX_NOT_READ));
+        } else {
+            snprintf(buf, n, "%uu\xCE\xA9", (unsigned)v->shunt);
+        }
         return;
     case NRF_ROW_LEN:
         naf_value(lang, 'l', a->len_mm, buf, n);

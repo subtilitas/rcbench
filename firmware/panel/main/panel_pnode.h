@@ -157,6 +157,13 @@ void panel_pnode_set_live(bool live, bool bench_run);
 bool panel_pnode_arm_refused(void);
 
 /**
+ * @brief Whether the node sends no reading because it cannot read its shunt or
+ *        its INA228's address setting: panel_pnode_arm_refused()'s reason.
+ * @return true then.
+ */
+bool panel_pnode_unread(void);
+
+/**
  * @brief Dropouts that ended a run since start-up, each an error the
  *        control task takes once (pnode_faults_follow()).
  * @return The count.

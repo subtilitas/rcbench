@@ -324,7 +324,7 @@ typedef struct {
 /** @brief The sensor's state in RCNODE_T_STATUS. */
 typedef enum {
     RCNODE_SENSOR_NONE = 0,   /**< no sensor in this role yet */
-    RCNODE_SENSOR_UNPROBED,   /**< set up, not probed yet */
+    RCNODE_SENSOR_UNPROBED,   /**< set up, not probed yet; from a power node past its first 20ms: its shunt or its address setting cannot be read, no value is sent */
     RCNODE_SENSOR_ABSENT,     /**< nothing answers */
     RCNODE_SENSOR_WRONG_ID,   /**< another part answers */
     RCNODE_SENSOR_REFUSED,    /**< the set-up did not read back */
@@ -694,7 +694,7 @@ typedef struct {
     rcnode_hdr_t hdr;            /**< seq: the STREAM's */
     uint8_t      flags;          /**< RCNODE_CF_* */
     uint8_t      i228_set;       /**< RCNODE_I228_AUTO or a fixed address */
-    uint16_t     shunt_uohm;     /**< the shunt in force, µΩ */
+    uint16_t     shunt_uohm;     /**< the shunt in force, µΩ; 0, as shunt_agreed, when the node cannot read it */
     uint16_t     shunt_agreed;   /**< the shunt both ends last agreed on, µΩ */
     uint16_t     shunt_age_s;    /**< s since the node's own change, RCNODE_AGE_NONE none */
     char         name[RCNODE_UNAME_MAX + 1u]; /**< NUL-terminated, "" none */

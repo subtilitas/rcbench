@@ -160,6 +160,7 @@ MAX/MIN, a button of 162px. SETUP is not on the home.
 | --- | --- |
 | ![The POWER home](img/rnode-meter.png) | a run on a 6S pack, linked |
 | ![No sensor](img/rnode-no-sensor.png) | no window from the INA228 in the last 200ms: dashes and `NO SENSOR` in amber, on USB |
+| ![Not readable](img/rnode-not-readable.png) | the stored shunt cannot be read: dashes ([A shunt or address that cannot be read](Nodes-setup.md#a-shunt-or-address-that-cannot-be-read)) |
 | ![MAX/MIN](img/rnode-extremes.png) | the highest (MAX) and lowest (MIN) voltage, current and power; BACK goes home; RESET resets the six and the run's mAh and Wh |
 
 ## The ANGLE home
@@ -288,6 +289,7 @@ OFF and DIM AFTER in "latch" ("autooff", "dim").
 | ![The ANGLE hub](img/rnode-setup-angle-hub.png) | the ANGLE role's hub |
 | ![NODE](img/rnode-setup-node.png) | ROLE and NAME |
 | ![SENSOR](img/rnode-setup-sensor.png) | INA228 ADDRESS, SHUNT, INA228 RANGE |
+| ![Not readable](img/rnode-setup-not-readable.png) | the stored address and shunt cannot be read |
 | ![LIGHT](img/rnode-setup-light.png) | LIGHT |
 | ![MOUNT](img/rnode-setup-mount.png) | NODE AXIS, LENGTH, ARC SCALE |
 | ![SCREEN](img/rnode-setup-screen.png) | DIM AFTER, AUTO OFF |

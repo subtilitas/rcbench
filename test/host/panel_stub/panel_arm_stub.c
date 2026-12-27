@@ -70,6 +70,7 @@ void panel_node_motor_service(void) { }
 void panel_pair_local_disarm(void) { }
 void panel_pair_service(void) { }
 bool panel_pnode_arm_refused(void) { return false; }
+bool panel_pnode_unread(void) { return false; }
 bool panel_rio_prog_held(void) { return false; }
 bool panel_srv_off_late(void) { return false; }
 bool panel_upd_refusal(fw_c6_ask_t ask, char *line) { (void)ask; (void)line; return false; }

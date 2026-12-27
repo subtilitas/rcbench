@@ -61,6 +61,8 @@ typedef enum {
     PNODE_LINK_SETUP,      /**< INFO's INA228 set-up is not one
                                 ina228_calibrate() gives */
     PNODE_LINK_NO_SENSOR,  /**< windows come; the INA228 is not online */
+    PNODE_LINK_UNREAD,     /**< windows come without a reading: the node cannot
+                                read its shunt or its INA228's address */
     PNODE_LINK_UP,         /**< a reading within PNODE_STALE_MS */
     PNODE_LINK_STALE,      /**< linked; no reading for PNODE_STALE_MS */
     PNODE_LINK_LOST,       /**< the link dropped after a reading */

@@ -1858,6 +1858,24 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 - **Mehr:** [Die Sensormodule](Nodes-de.md)
 
+### `Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu.`
+
+- **Was du siehst:** Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder
+  ESC STICK hältst, und `MODULWERT NICHT LESBAR` auf SETUP > WIRELESS.
+- **Warum:** Der Speicher des Moduls gab seinen Shunt oder die Adresse seines
+  INA228 nicht zurück. Das Modul sendet keinen Messwert, weil ein Strom mit
+  falschem Shunt falsch ist. Den Shunt sendet das Panel von selbst, die Adresse
+  braucht eine Wahl.
+- **Was du tust:**
+  1. Öffne SETUP > WIRELESS > LEISTUNGSMODUL und tippe bei INA228-Adresse auf
+     `>`: Sie zeigt `AUTO`, das passt für ein Modul mit einem INA228. Bei
+     mehreren schalte weiter bis zur richtigen Adresse.
+  2. Kommt die Zeile beim nächsten Start des Moduls wieder, ist sein Speicher
+     beschädigt: Tausche die Platine des Moduls.
+  3. Um ohne das Modul zu arbeiten, stelle INA228-Quelle auf WIRED.
+- **Mehr:** [Ein Shunt oder eine Adresse, die nicht lesbar
+  sind](Nodes-setup-de.md#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)
+
 ### `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.`
 
 - **Was du siehst:** Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder

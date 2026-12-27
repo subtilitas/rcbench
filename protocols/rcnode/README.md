@@ -489,8 +489,11 @@ node built before SHUNT refuses it with ATT error 0x13.
 
 A node keeps NAME and I228 through restarts. A node built before them
 refuses CONFIG and I228 by their operation (ATT error 0x13) and NAME by
-its length (ATT error 0x0D). A stored name or address out of range reads
-as its default.
+its length (ATT error 0x0D). A stored name out of range reads as none. A power
+node whose stored shunt or address cannot be read sends no value until it is
+written: windows with n 0 and without `RCNODE_WF_ONLINE`, the sensor state
+`RCNODE_SENSOR_UNPROBED`, and CONFIG with 0 for the shunt and the agreed
+shunt, which `rcnode_shunt_sync()` answers with WRITE.
 
 A power node keeps RANGE through restarts; a stored value past 2 reads
 as AUTO. `rcnode_adcrange_for()` turns the choice and the shunt into the
