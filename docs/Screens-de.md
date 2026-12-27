@@ -29,10 +29,14 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 | ARMED | alle zugeordneten Ausgänge, bei einem IOmcu älter als Protokoll 4.18 |
 | ARMED MOTOR + MODUL | die lokalen Ausgänge wie oben und die des Servo Moduls: sein Rahmen meldet ARMED oder den Wechsel dorthin |
 | ARMED MODUL | nur die Ausgänge des Servo Moduls: ARM MODUL, der lokale Prüfstand SAFE |
-| AM MODUL HALTEN (gelb) | noch keine: die Karte des Servo Moduls wartet auf ihr 2s Halten |
+| AM MODUL HALTEN (gelb) | noch keine: die Karte des Servo Moduls wartet auf ihr 2s Halten, und weder seine Schiene noch eine Bewegung ist an |
 | MODUL VERLOREN | statt STOP, wenn der gesetzte STOP ein Fehler des Servo Moduls ist |
 | MODUL SCHIENE EIN (roter Rand, Blitz) | der Prüfstand SAFE und die Schiene des Servo Moduls eingeschaltet |
 | MODUL PORT EIN (gelb) | der Prüfstand SAFE, ein Port des Servo Moduls eingeschaltet und seine Schiene aus: am Port liegt keine Spannung an, bis die Schiene kommt |
+
+Auf dem Chip steht ein Wort. Bei SAFE steht vorn, was an ist, in dieser
+Reihenfolge: ARMED MODUL, MODUL SCHIENE EIN, SAFE MOVE, AM MODUL HALTEN,
+MODUL PORT EIN, SAFE PROG, SAFE.
 
 STOP wirkt auf jeder Seite. Ein Druck schaltet den Prüfstand auf SAFE und
 bleibt gesetzt wie ein Not-Aus-Taster. STOP zeigt dann `GESTOPPT` über
@@ -920,21 +924,31 @@ Eine geschnittene Ecke sagt etwas; eine runde Ecke nimmt einen Finger.
 
 | Form | Was sie hat |
 | --- | --- |
+| Titel-Tag, 20px hoch, cyan, oben links an einer Karte, die letzte Ecke geschnitten | der Name der Karte: BEREIT, ROTOR, AUTOMATIKTEST. In einer Karte steht kein Titel in Cyan |
 | Karte, die Ecke oben links und die unten rechts um 10px geschnitten | Messwerte, eine Grafik, eine Liste von Angaben, ein Bild, ein Tastenfeld, eine Seite, die fragt |
 | Kasten in einer Karte, beide Ecken um 5px geschnitten | eine Zahl, eine Zeile, die keinen Druck nimmt |
 | Taste, alle Ecken mit 8px gerundet, eine feine Kante | eine Schaltfläche, eine Kachel, ein Wertefeld, ein Feld mit Liste, eine Zeile, die öffnet oder verstellt |
+| flache Zeile, eine feine Linie darunter | eine Zeile, die keinen Druck nimmt: die einer Tabelle, eine abgeleitete oder gehaltene Einstellung |
 | Wanne mit erhabenen Teilen | eine Wahl aus wenigen: die Reiter, 2 LÄUFE bis 4 LÄUFE, PROPELLER und EDF, die Anzahlen, Läufe, Ports und Pulse auf PLANE, der Prüfstand oder das Servo Modul auf OUTPUTS |
 
 - STOP ist rund. Das Home-Feld ist geschnitten und nimmt einen Druck: Es ist die eine Ausnahme.
 - Im hellen Thema hat jede neutrale Taste die feine Kante; ihre Füllung liegt nahe an der der Karte.
 - Der gewählte Teil einer Wanne hat sein Wort in Cyan. In einer Liste ist die gewählte Zeile cyan. Eine Taste, die auf ihrer ganzen
   Fläche cyan ist, ist die Hauptaktion der Seite.
+- Die Teile einer Wanne nehmen einen Druck bis zur Mitte des Spalts zwischen ihnen.
 - `-` und `+` sind auf jedem Bildschirm neutrale Tasten.
+- Vor einem Wert, der geändert und noch nicht geschrieben oder gespeichert ist, steht ein `*` in Cyan: auf KST, HITEC,
+  YGE, ESC-Leitung und ESC STICK, in einer Einstellungsliste, im Editor vor dem Namen der Datei und vor dem eines
+  Modells. Der Wert behält seine Farbe.
+- Eine Zeile, deren Wert ein Servo zerstören kann, hat den roten Rand und das Warnzeichen wie das Tag dieses Werts.
+- Das Wort einer Taste steht in 10 x 20, wo es mit 6px auf jeder Seite passt, sonst in 8 x 16.
+- Die Linie einer Grafik ist 2px breit, die steigende eines SERVO-Laufs über seinem Puls 3px. VERGLEICH und RECEIVER zeichnen 1px.
 - Der Balken, der eine gewählte Zeile markiert, steht in der Zeile, 3px von ihrem Rand und 4px breit.
 
 `shared/ui/controls/ui_shapes.c` zeichnet diese Teile. `tools/check_shapes.py --check`
 schlägt bei einem Bildschirm fehl, der eine Ecke selbst zeichnet und nicht in der
-Liste der Bilder des Tools steht: Symbole, Platinen, Stecker, ein Servo.
+Liste der Bilder des Tools steht: Symbole, Platinen, Stecker, ein Servo. Es
+schlägt auch beim Rand einer Taste fehl, deren Druck kein Eintrag nennt.
 
 ### Tastenfarben
 
@@ -952,7 +966,7 @@ löscht, verlässt oder bestätigt.
 | Nächster Schritt: schaltet nichts ein | ANLEGEN, SPEICHERN, WEITER und FERTIG auf PLANE, BINDEN auf WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grau |
 | Navigation | Kacheln, Reiter, ÖFFNEN, GRAFIK, SCHLIESSEN, Öffner | neutral; das Wort eines gewählten Reiters cyan (`UI_C_ACCENT`) | - | - | grau |
 | Löschen | LÖSCHEN auf FILES, LOGS und bei der Datei eines Flugzeugs | neutral, die Beschriftung rot | - | - | grau |
-| Rückfrage | das Halten einer Seite, die fragt: ÜBERNEHMEN, SCHREIBEN, AUSLESEN, ZURÜCKSPIELEN, VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN; 2s HALTEN ZUM BESTÄTIGEN und 2s HALTEN ZUM NEUVERBINDEN auf der Busfehler-Seite | neutral oder versenkt; beim Halten blendet sie zu Cyan, zu Rot, wo das Halten etwas ausschaltet oder Daten löscht (VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN, LÖSEN, ein Auslesen oder Verlassen, das Änderungen verwirft), BESTÄTIGEN und NEUVERBINDEN zu Grün | - | - | grau |
+| Rückfrage | das Halten einer Seite, die fragt: ÜBERNEHMEN, SCHREIBEN, AUSLESEN, ZURÜCKSPIELEN, VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN; 2s HALTEN ZUM BESTÄTIGEN und 2s HALTEN ZUM NEUVERBINDEN auf der Busfehler-Seite | neutral oder versenkt; beim Halten blendet sie zu Cyan, zu Rot, wo das Halten etwas ausschaltet, Daten löscht oder eine anliegende Spannung erhöht (ÜBERNEHMEN von NUR HV-SERVOS bei eingeschaltetem Ausgang, mit dem Blitz vor seinem Wort; VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN, LÖSEN, ein Auslesen oder Verlassen, das Änderungen verwirft), BESTÄTIGEN und NEUVERBINDEN zu Grün | - | - | grau |
 | Öffnet eine Rückfrage | START n auf ESC STICK | cyan (`UI_C_ACCENT`): es folgt eine Seite mit eigenem 2s Halten | ABBRECHEN, rot | - | neutral |
 | Öffnet eine Rückfrage | n WERTE SCHREIBEN und BACKUP ZURÜCKSPIELEN der ESC-Leitung | neutral (`UI_C_PANEL_HI`) | - | - | grau |
 | Handgriff | MANUELLER EINGRIFF NÖTIG und das Schild MANUELL auf ESC STICK, ALLE HANDGRIFFE vor einem Lauf, bis sie gelesen sind | bernstein (`UI_C_WARN_FILL`): am ESC ist Handarbeit nötig | - | - | - |
@@ -1460,7 +1474,8 @@ das Panel nennt, sind die, die das Modul nimmt.
 
 ARM schaltet zuerst das Modul auf ARMED, dann den IOmcu des Prüfstands, wie
 jeder Lauf mit dem Modul ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servo-modul)):
-das Band zeigt `AM MODUL HALTEN`, bis die Karte des Moduls 2s auf seinem
+das Band zeigt `AM MODUL HALTEN`, bei eingeschalteter Schiene des Moduls
+`MODUL SCHIENE EIN`, bis die Karte des Moduls 2s auf seinem
 Bildschirm gehalten wurde, binnen 10s, dann `ARMED MOTOR + MODUL`. Das
 Modul ist nur für die Gasrolle ARMED, der IOmcu des Prüfstands für seine
 Gasrolle wie in jedem Lauf von MOTOR & ESC. Schiene und Ports des Moduls
@@ -3749,7 +3764,7 @@ Schritten, solange SERVO BEWEGEN läuft:
 
 | Art | Bedienelement | Druck |
 | --- | --- | --- |
-| Wert | der Wert, 150px, 260px in einer breiten Zeile; `* ` und die Akzentfüllung, wenn er vom Servo abweicht | ein Tipp öffnet den Editor der Marke |
+| Wert | der Wert, 150px, 260px in einer breiten Zeile; ein `*` in Cyan davor, wenn er vom Servo abweicht | ein Tipp öffnet den Editor der Marke |
 | Schritt | `-`, der Wert, `+` | `-` und `+` wirken beim Drücken und wiederholen nach 0.45s mit 8Hz, ab 2.25s mit 30Hz; der Wert öffnet den Editor |
 | Paar | zwei Tasten an der Stelle des Werts: ENDE LINKS und ENDE RECHTS von ANSCHLAG SUCHEN bei Hitec | je Taste: Tipp oder Stopp |
 | Taste | die Beschriftung der Marke | Tipp, 2s Halten, Stopp beim Drücken oder aus |
@@ -4787,7 +4802,7 @@ und wenn ihr Ausgang anders belegt wird.
 
 RECEIVER zeigt sechzehn Kanäle in zwei Spalten mit je acht 38px hohen
 Spuren. Jede enthält Kanalname in 10 x 20, Verlauf, einen 56px breiten
-Balken für den aktuellen Wert und Mikrosekunden in 8 x 16; bei S.BUS steht der Rohwert des Empfängers in 6 x 12 unter den Mikrosekunden ([Skala](Receivers-de.md#skala)). Der Verlauf
+Balken für den aktuellen Wert und Mikrosekunden in 8 x 16; bei S.BUS steht der Rohwert des Empfängers gedimmt in 8 x 16 unter den Mikrosekunden ([Skala](Receivers-de.md#skala)). Der Verlauf
 fasst 200 Werte, einen pro Pixel: etwa 2,8s bei 71 Frames pro Sekunde,
 also einem S.BUS-Frame alle 14ms. CH17 und CH18 sind die digitalen Kanäle von S.BUS. Ein Bus mit weniger als 16 Kanälen im Frame lässt die Spuren dahinter leer (`---`, keine Spur, kein Balken).
 Ein Glitch erscheint als Spitze einer Spur. Ein Signalausfall setzt einen
@@ -4915,7 +4930,7 @@ Importansicht:
 ![Ein MOTOR-Lauf, wie er öffnet: throttle, rpm, current und voltage](img/de/logs-plot.png)
 ![Ein SERVO-Lauf, wie er öffnet: pulse, angle, current und voltage](img/de/logs-servo-plot.png)
 ![MEHR auf einem SERVO-Lauf: X-ACHSE: ZEIT, X-ACHSE: PULS und SPALTEN](img/de/logs-servo-more.png)
-![Ein SERVO-Lauf über seinem Puls: steigend 2px, fallend 1px und gedämpft](img/de/logs-servo-pulse.png)
+![Ein SERVO-Lauf über seinem Puls: steigend 3px, fallend 2px und gedämpft](img/de/logs-servo-pulse.png)
 ![Ein LIMIT RUN in der Grafik: current und angle über dem Puls](img/de/logs-limit-graph.png)
 ![Die Suche eines RUDER AUTO in der Grafik](img/de/logs-ruddr-search.png)
 ![Die Schritte eines RUDER AUTO in der Grafik](img/de/logs-ruddr-steps.png)
@@ -6279,7 +6294,7 @@ ihn um ein Zeichen; CR LF zählt als ein Zeilenende. Nach jeder Taste
 scrollt der Text nur so weit, dass die Cursorzeile sichtbar bleibt.
 
 Die Kopfzeile zeigt BEARBEITUNG, wenn der Text der Datei auf der Karte
-entspricht, GEÄNDERT in Warnfarbe bei Abweichungen und `ZEILE 3 VON 59`
+entspricht, GEÄNDERT und ein `*` in Cyan vor dem Namen bei Abweichungen, und `ZEILE 3 VON 59`
 für die Cursorzeile.
 
 ENTER fügt CR LF ein, wenn die erste Dateizeile mit CR LF endet, sonst

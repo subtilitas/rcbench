@@ -102,6 +102,7 @@ wifi-idle                        0       0 KiB
 imu                              3       0 KiB
 imu-hold                       183      23 KiB
 balance-node                   683      85 KiB
+node-graph                  42,751    5344 KiB
 clear                       19,207    2401 KiB
 vlines                      10,201    1275 KiB
 hlines                         180      22 KiB
@@ -137,6 +138,7 @@ est. ms and est. fps: not measured
 | `imu` | SETUP > WIRELESS > IMU mit einem Winkelframe in jedem Frame, X 0.1° vom vorigen entfernt: die Wertfelder von Winkel X und Frames neu gezeichnet, jedes auf sich selbst beschnitten |
 | `imu-hold` | SETUP > WIRELESS > IMU bis KALIBRIEREN gescrollt, ein Finger auf dessen 2s HALTEN: KALIBRIEREN: der Knopf neu gezeichnet, auf sich selbst beschnitten |
 | `balance-node` | BALANCE mit verbundenem Auswuchtmodul und einem Bericht in jedem Frame, dessen Betrag, Winkel, Drehzahl und Qualität vom vorigen abweichen: die vier Werte VIBRATION, WINKEL, DREHZAHL und SIGNAL in ihren Boxen neu gezeichnet |
+| `node-graph` | GRAFIK auf SERVO MODUL mit einem Fenster des Moduls in jedem Frame: neun Grafiken neu gezeichnet. Das Modul sendet 10 oder 20 Fenster pro Sekunde |
 | `<screen>-sim` | derselbe Bildschirm mit dem SIMULATION-Watermark |
 | `<screen>-chrome` | derselbe Bildschirm, auf jedem Frame invalidiert |
 | `clear` | ein Löschen des ganzen Bildschirms |
@@ -276,6 +278,7 @@ im Modell. Sie erkennt nicht, ob ein Frame den nächsten Anzeigezeitpunkt verpas
 | `motor-stick` | 2.000 | ein Wachsen des ruhigen Frames von ESC STICK, 1.713 Fills in der Tabelle oben |
 | die zwei `-sim`-Modi | 3.600 | ein Watermark, das über die volle Canvas hinauswächst |
 | die zehn `-chrome`-Modi | 72.000 | ein wachsendes vollständiges Neuzeichnen |
+| `node-graph` | 52.000 | neun Grafiken der GRAFIK des Servo Moduls, die in einem Fenster mehr zeichnen |
 | `wifi-keys` | 42.000 | eine Taste der WLAN-Tastatur, die mehr als den Bildschirm neu zeichnet |
 
 `tools/check_docs.py` hält diese Tabelle an `CEILINGS` in

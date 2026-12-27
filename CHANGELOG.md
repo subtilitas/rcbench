@@ -47,6 +47,20 @@ history is in git.
 - A choice of a few is a trough with the chosen part raised and its word in cyan, as the tabs: methods and rotor on
   BALANCE, counts, runs, ports, pulses and the two views of SUMMARY on PLANE, the bench or the servo node on OUTPUTS. A key that is
   cyan over its whole face is the page's main act.
+- A row that takes no press is flat with a hairline below: the table of SERVO NODE's TEST before a run, a derived or held
+  setting. It had a key's outline.
+- A card's title is the small cyan tag at its top left on every screen: READY and AUTOMATIC TEST on SERVO, ROTOR on
+  BALANCE, the cards of PLANE, SERVO NODE and ESC STICK. Cyan title words in a card are gone.
+- A value changed and not yet written has one sign, a cyan `*` before it: on KST, HITEC, YGE, ESC wire and ESC STICK, in
+  the settings lists, in FILES' editor and on PLANE. A cyan or amber fill, an amber bar and amber words are gone.
+- Words on small keys are 10 x 20px where they fit, 1.8mm in place of 1.4mm.
+- Lines in plots are 2px wide, a SERVO run's rising line over its pulse 3px. COMPARE and RECEIVER keep 1px.
+- RECEIVER's raw counts are in 8 x 16px in place of 6 x 12px.
+- The band names what is on before what is not: NODE PORT ON and CONFIRM ON NODE hid SAFE MOVE, and CONFIRM ON NODE hid
+  NODE RAIL ON.
+- NODE PORT ON's help says `port switched on, rail off`, and SERVO NODE shows that state in the band's amber.
+- HV SERVOS ONLY: APPLY's hold fades to red and has the bolt while the output is on; it raises the voltage at once.
+- Between two parts of a choice or two tabs no strip ignores a press. 4 to 8px did.
 - STOP's letters are 16 x 28px, 2.9mm tall in place of 1.8mm.
 - After a STOP the key stands in a light frame (dark in the light theme) in place of the yellow one: red on yellow marks a
   hardware emergency stop.

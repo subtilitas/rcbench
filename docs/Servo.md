@@ -3042,12 +3042,14 @@ hardware.
 | Part | Content |
 | --- | --- |
 | tabs | CHANNELS, PASS, POWER, GRAPH, LOG, TEST, BUS, 140px each |
-| rail strip | the RAIL button; the rail's state, red while it is on; SET, the set point; TOTAL, the channels' window means added; PORTS n/9; VIN; the stream's rate and gaps; at the right end, while a log runs, its name and time (`RSRV007 00:42`) |
+| rail strip | the RAIL button; the rail's state, red while it is on; SET, the set point; TOTAL, the channels' window means added; PORTS n/9, amber while a port is on without the rail; VIN; the stream's rate and gaps; at the right end, while a log runs, its name and time (`RSRV007 00:42`) |
 | footer | the tab's name; the node's live outputs; ARM or DISARM |
 
 The footer's line names what the node drives: `S1-S6 LIVE: 5 PASS, 1
 BENCH` in red while the node is ARMED, `RAIL ON 6.02V, PORTS S1-S6` in red
-while it is SAFE with the rail on, `NODE: NO OUTPUT LIVE` otherwise. A
+while it is SAFE with the rail on, `Port switched on, rail off` in amber while
+a port is on without the rail, as the band's NODE PORT ON, and `NODE: NO
+OUTPUT LIVE` otherwise. The port's `ON` and its tile's edge are amber then. A
 channel is live when the node is ARMED, its source is not OFF, and its port
 has power (a port without a switch follows the rail) or its own supply (a
 BEC). The IOmcu drives the pulse by source and ARM alone, so without a

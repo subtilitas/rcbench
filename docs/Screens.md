@@ -27,10 +27,14 @@ The arm chip identifies the outputs enabled by switching to ARMED:
 | ARMED | every bound output, on an IOmcu older than protocol 4.18 |
 | ARMED MOTOR + NODE | the local outputs as above, and the servo node's: its frame reads ARMED or a switch to it |
 | ARMED NODE | the servo node's outputs alone: ARM NODE, the local bench SAFE |
-| CONFIRM ON NODE (amber) | none yet: the servo node's card waits for its 2s hold |
+| CONFIRM ON NODE (amber) | none yet: the servo node's card waits for its 2s hold, and neither its rail nor a move is on |
 | NODE LOST | in place of STOP, when the latched STOP is an error of the servo node |
 | NODE RAIL ON (red outline, bolt) | the bench SAFE and the servo node's rail on |
 | NODE PORT ON (amber) | the bench SAFE, a port of the servo node switched on and its rail off: no voltage is on the port until the rail comes |
+
+One word stands on the chip. On a SAFE bench what is on comes first, in this
+order: ARMED NODE, NODE RAIL ON, SAFE MOVE, CONFIRM ON NODE, NODE PORT ON,
+SAFE PROG, SAFE.
 
 STOP works on every screen. It switches to SAFE and latches, as an emergency
 stop button does: STOP then reads `STOPPED` over `HOLD 2s TO RESET` in a
@@ -851,21 +855,30 @@ A cut corner says something; a round corner takes a finger.
 
 | Shape | What has it |
 | --- | --- |
+| title tag, 20px, cyan, at a card's top left, its last corner cut | the card's name: READY, ROTOR, AUTOMATIC TEST. No cyan title stands in a card |
 | card, its top left and bottom right corner cut 10px | readings, a plot, a list of facts, a picture, a keypad, a page that asks |
 | box in a card, both corners cut 5px | one figure, a line that takes no press |
 | key, all corners round 8px, a hairline edge | a button, a tile, a value box, a field with a list, a row that opens or steps |
+| flat row, a hairline below | a row that takes no press: a table's, a setting that is derived or held |
 | trough with raised parts | a choice of a few: the tabs, 2 RUNS to 4 RUNS, PROPELLER and EDF, the counts, runs, ports and pulses of PLANE, the bench or the servo node on OUTPUTS |
 
 - STOP is round. The home tag is cut and takes a press: it is the one exception.
 - In the light theme every neutral key has the hairline; its fill is close to the card's.
 - The chosen part of a trough has its word in cyan. In a list the chosen row is cyan. A key that is cyan over its whole
   face is the page's main act.
+- The parts of a trough take a press up to the middle of the gap between them.
 - `-` and `+` are neutral keys on every screen.
+- A value changed and not yet written or saved has a cyan `*` before it: on KST, HITEC, YGE, ESC wire and ESC STICK, in
+  a settings list, before a file's name in the editor and before a plane's. The value keeps its own colour.
+- A row whose value can destroy a servo has the red outline and the warning sign, as the tag of that value.
+- A key's word is in 10 x 20 where it fits with 6px at either side, else in 8 x 16.
+- A plot's line is 2px wide, the rising line of a SERVO run over its pulse 3px. COMPARE and RECEIVER draw 1px.
 - The bar that marks a chosen row stands inside the row, 3px from its edge and 4px wide.
 
 `shared/ui/controls/ui_shapes.c` draws these parts. `tools/check_shapes.py --check`
 fails on a screen that draws a corner itself and is not on the tool's list of
-pictures: icons, boards, connectors, a servo.
+pictures: icons, boards, connectors, a servo. It fails too on a key's outline
+without an entry that names its press.
 
 ### Button colours
 
@@ -882,7 +895,7 @@ aborts. No full red button starts, saves, deletes, leaves or acknowledges.
 | Next step: switches nothing on | CREATE, SAVE, CONTINUE and DONE on PLANE, BIND on WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grey |
 | Navigation | tiles, tabs, OPEN, PLOT, CLOSE, openers | neutral; the word of a selected tab cyan (`UI_C_ACCENT`) | - | - | grey |
 | Delete | DELETE on FILES, LOGS and a plane's file | neutral, the label in red | - | - | grey |
-| Question | the hold of a page that asks: APPLY, WRITE, READ, RESTORE, LEAVE, RELEASE, OVERWRITE, DELETE; HOLD 2s TO ACKNOWLEDGE and HOLD 2s TO RECONNECT on the bus-fault screen | neutral or sunk; under the hold it fades to cyan, to red where the hold switches something off or destroys data (LEAVE, RELEASE, OVERWRITE, DELETE, UNBIND, a read or a leave that drops edits), ACKNOWLEDGE and RECONNECT to green | - | - | grey |
+| Question | the hold of a page that asks: APPLY, WRITE, READ, RESTORE, LEAVE, RELEASE, OVERWRITE, DELETE; HOLD 2s TO ACKNOWLEDGE and HOLD 2s TO RECONNECT on the bus-fault screen | neutral or sunk; under the hold it fades to cyan, to red where the hold switches something off, destroys data or raises a live voltage (APPLY of HV SERVOS ONLY while the output is on, with the bolt before its word; LEAVE, RELEASE, OVERWRITE, DELETE, UNBIND, a read or a leave that drops edits), ACKNOWLEDGE and RECONNECT to green | - | - | grey |
 | Opens a question | RUN n on ESC STICK | cyan (`UI_C_ACCENT`): a page with its own 2s hold follows | ABORT, red | - | neutral |
 | Opens a question | WRITE n VALUES and RESTORE FROM BACKUP of the ESC signal wire session | neutral (`UI_C_PANEL_HI`) | - | - | grey |
 | Manual step | MANUAL INTERVENTION REQUIRED and the MANUAL tag on ESC STICK, ALL STEPS before a run until the steps are read | amber (`UI_C_WARN_FILL`): hands are needed at the ESC | - | - | - |
@@ -1357,8 +1370,8 @@ applies, so the outputs the panel names are the ones the node takes.
 
 ARM arms the node first, then the bench's IOmcu, as every run that uses
 the node ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)):
-the band reads `CONFIRM ON NODE` until the node's card is held 2s on its
-screen, within 10s, then `ARMED MOTOR + NODE`. The node is armed for the
+the band reads `CONFIRM ON NODE`, or `NODE RAIL ON` while the node's rail is
+on, until the node's card is held 2s on its screen, within 10s, then `ARMED MOTOR + NODE`. The node is armed for the
 throttle role alone; the bench's IOmcu for its throttle role as in every
 MOTOR & ESC run. The rail and the node's ports are not switched. The
 node's IOmcu derives the speed from bidirectional DShot with the motor's
@@ -3466,7 +3479,7 @@ Hitec's NEUTRAL and ends turn into steps while MOVE SERVO runs:
 
 | Kind | Control | Press |
 | --- | --- | --- |
-| value | the value, 150px, 260px in a wide row; `* ` and the accent fill when it differs from the servo | a tap opens the brand's editor |
+| value | the value, 150px, 260px in a wide row; a cyan `*` before it when it differs from the servo | a tap opens the brand's editor |
 | step | `-`, the value, `+` | `-` and `+` act on the press and repeat after 0.45s at 8Hz, at 30Hz from 2.25s; the value opens the editor |
 | pair | two keys in the value's place: Hitec FIND STOP's LEFT END and RIGHT END | per key: tap or stop |
 | button | the brand's label | tap, 2s hold, stop on the press, or off |
@@ -4436,7 +4449,7 @@ left and when its output is bound as something else.
 
 RECEIVER has sixteen channels in two columns of eight 38px lanes. Each
 lane shows its channel name in 10 x 20, history, a 56px bar for the current
-value and microseconds in 8 x 16; on S.BUS the receiver's raw count stands under the microseconds in 6 x 12 ([Scale](Receivers.md#scale)). History contains 200 samples, one pixel
+value and microseconds in 8 x 16; on S.BUS the receiver's raw count stands under the microseconds in 8 x 16, dimmed ([Scale](Receivers.md#scale)). History contains 200 samples, one pixel
 each: about 2.8s at 71 frames per second (one S.BUS frame every 14ms).
 CH17 and CH18 are the digital channels of S.BUS. A bus whose frames hold fewer than 16 channels leaves the lanes past them empty (`---`, no trace, no bar). A glitch appears as a spike in one
 lane. A dropout puts one gap sample into every lane: a 1px line over the
@@ -4552,7 +4565,7 @@ first:
 ![A MOTOR run as it opens: throttle, rpm, current and voltage](img/logs-plot.png)
 ![A SERVO run as it opens: pulse, angle, current and voltage](img/logs-servo-plot.png)
 ![MORE on a SERVO run: X AXIS: TIME, X AXIS: PULSE and COLUMNS](img/logs-servo-more.png)
-![A SERVO run over its pulse: rising 2px, falling 1px and dim](img/logs-servo-pulse.png)
+![A SERVO run over its pulse: rising 3px, falling 2px and dim](img/logs-servo-pulse.png)
 ![A LIMIT RUN in the graph: current and angle over the pulse](img/logs-limit-graph.png)
 ![A RUDDER AUTO's search in the graph](img/logs-ruddr-search.png)
 ![A RUDDER AUTO's steps in the graph](img/logs-ruddr-steps.png)
@@ -5790,7 +5803,7 @@ as one line ending. After each key, the text scrolls only as far as needed
 to keep the cursor's row visible.
 
 The header shows EDITING when the text matches the file on the card,
-MODIFIED in the warning colour when it differs, and `LINE 3 OF 59` for
+MODIFIED and a cyan `*` before the name when it differs, and `LINE 3 OF 59` for
 the cursor's line.
 
 ENTER uses CR LF if the file's first line ends with CR LF; otherwise it

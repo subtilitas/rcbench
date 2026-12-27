@@ -99,6 +99,7 @@ wifi-idle                        0       0 KiB
 imu                              3       0 KiB
 imu-hold                       183      23 KiB
 balance-node                   683      85 KiB
+node-graph                  42,751    5344 KiB
 clear                       19,207    2401 KiB
 vlines                      10,201    1275 KiB
 hlines                         180      22 KiB
@@ -134,6 +135,7 @@ est. ms and est. fps: not measured
 | `imu` | SETUP > WIRELESS > IMU with an angle frame in every frame, X 0.1° from the one before: the value boxes of Angle X and Frames repainted, each clipped to itself |
 | `imu-hold` | SETUP > WIRELESS > IMU scrolled to CALIBRATE, a finger on its HOLD 2s: CALIBRATE: the button repainted, clipped to itself |
 | `balance-node` | BALANCE with a balance node linked and a report in every frame whose magnitude, angle, rpm and quality differ from the one before: the four values VIBRATION, ANGLE, SPEED and SIGNAL repainted in their boxes |
+| `node-graph` | SERVO NODE's GRAPH with a window of the node in every frame: nine plots drawn new. The node sends 10 or 20 windows a second |
 | `<screen>-sim` | the same screen with the SIMULATION watermark |
 | `<screen>-chrome` | the same screen invalidated on every frame |
 | `clear` | a full-screen clear |
@@ -259,6 +261,7 @@ increased drawing work in the model; it does not detect a missed display deadlin
 | `motor-stick` | 2,000 | a growing steady frame of ESC STICK, 1,713 fills in the table above |
 | the two `-sim` modes | 3,600 | a watermark that has grown past the full canvas |
 | the ten `-chrome` modes | 72,000 | a growing full repaint |
+| `node-graph` | 52,000 | nine plots of SERVO NODE's GRAPH that draw more in a window |
 | `wifi-keys` | 42,000 | a key of the Wi-Fi keyboard that repaints more than the screen |
 
 `tools/check_docs.py` holds this table to `CEILINGS` in

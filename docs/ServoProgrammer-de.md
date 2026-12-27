@@ -606,9 +606,8 @@ nehmen keinen Tipp an, der Reiter behält `Nur Lesen: Der Prüfstand kennt diese
 ## Ändern
 
 Ein Wert wird in einem Entwurf auf dem Panel geändert. Vor
-[**n WERTE SCHREIBEN**](#schreiben) erreicht nichts das Servo. Ein Wert,
-der von dem des Servos abweicht, ist doppelt markiert: durch `*` davor und
-durch die Akzentfüllung. Unter den Zeilen von ABSTIMMEN, PULS und
+[**n WERTE SCHREIBEN**](#schreiben) erreicht nichts das Servo. Vor einem
+Wert, der von dem des Servos abweicht, steht ein `*` in Cyan. Unter den Zeilen von ABSTIMMEN, PULS und
 FAILSAFE steht nach dem eigenen Hinweis des Reiters der Hinweis, den die
 Hitec-Programmierung teilt: `Tippe zum Ändern auf einen Wert. * markiert
 Änderungen. n WERTE SCHREIBEN schreibt sie.` n WERTE SCHREIBEN steht in

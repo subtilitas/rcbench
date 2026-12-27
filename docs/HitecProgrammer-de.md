@@ -235,9 +235,8 @@ REPARIEREN schreibt den Ausgleich in 0x1C.
 ## Ändern
 
 Ein Wert wird im Entwurf auf dem Panel geändert. Vor
-[n WERTE SCHREIBEN](#schreiben) erreicht nichts das Servo. Ein Wert, der
-vom Servo abweicht, ist doppelt markiert: mit `*` davor und mit der
-Akzentfüllung.
+[n WERTE SCHREIBEN](#schreiben) erreicht nichts das Servo. Vor einem Wert,
+der vom Servo abweicht, steht ein `*` in Cyan.
 
 | Parameter | Eingabe | Werte |
 | --- | --- | --- |

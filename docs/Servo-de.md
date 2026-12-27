@@ -3240,13 +3240,15 @@ gemessen.
 | Teil | Inhalt |
 | --- | --- |
 | Tabs | KANÄLE, PASS, VERSORGUNG, GRAFIK, LOG, TEST, BUS, je 140px |
-| Schienenstreifen | der Knopf der Schiene; der Zustand der Schiene, rot, solange sie ein ist; SOLL, der Sollwert; GESAMT, die Fenstermittel der Kanäle zusammen; PORTS n/9; VIN; Takt und Lücken des Stroms; rechts, solange ein Log läuft, sein Name und seine Zeit (`RSRV007 00:42`) |
+| Schienenstreifen | der Knopf der Schiene; der Zustand der Schiene, rot, solange sie ein ist; SOLL, der Sollwert; GESAMT, die Fenstermittel der Kanäle zusammen; PORTS n/9, gelb, solange ein Port ohne die Schiene ein ist; VIN; Takt und Lücken des Stroms; rechts, solange ein Log läuft, sein Name und seine Zeit (`RSRV007 00:42`) |
 | Fußzeile | der Name des Tabs; die aktiven Ausgänge des Moduls; ARM oder DISARM |
 
 Die Zeile der Fußzeile nennt, was das Modul gerade treibt:
 `S1-S6 AKTIV: 5 PASS, 1 BENCH` in Rot, solange das Modul ARMED ist,
-`SCHIENE EIN 6.02V, PORTS S1-S6` in Rot bei SAFE mit Schiene ein, sonst
-`MODUL: KEIN AUSGANG AKTIV`. Ein Kanal ist aktiv, wenn das Modul ARMED
+`SCHIENE EIN 6.02V, PORTS S1-S6` in Rot bei SAFE mit Schiene ein,
+`Port eingeschaltet, Schiene aus` in Gelb, solange ein Port ohne die Schiene
+ein ist, wie das MODUL PORT EIN des Bands, sonst `MODUL: KEIN AUSGANG AKTIV`.
+Das `EIN` des Ports und der Rand seiner Kachel sind dann gelb. Ein Kanal ist aktiv, wenn das Modul ARMED
 ist, seine Quelle nicht OFF ist und sein Port Strom hat (ein Port ohne
 Schalter folgt der Schiene) oder eine eigene Versorgung (BEC). Der IOmcu
 treibt den Puls nur nach Quelle und ARM; ohne aktuelles Schienenpaket, in

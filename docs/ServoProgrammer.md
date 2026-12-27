@@ -545,8 +545,8 @@ and **WRITE n VALUES** are off and take no tap, the tab keeps `Read only: the be
 ## Editing
 
 A value is edited in a draft on the panel. Nothing reaches the servo before
-[**WRITE n VALUES**](#writing). A value that differs from the servo's is
-marked twice: by `*` before it and by the accent fill. Under the rows of
+[**WRITE n VALUES**](#writing). A value that differs from the servo's has
+a cyan `*` before it. Under the rows of
 TUNE, PULSE and FAILSAFE, after the tab's own note, stands the hint the
 Hitec programmer shares: `Tap a value to edit it. * marks a change. WRITE
 n VALUES writes the changes.` WRITE n VALUES stands in the footer under
