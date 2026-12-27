@@ -28,7 +28,7 @@ static char g_text[EW_FILE_MAX];
 
 static void carry_out(const esc_prog_cmd_t *c)
 {
-    page_req_start_t a = PAGE_REQ_START_ARG;
+    page_req_start_t a;
 
     if (!prog_gate_claim(&g_gate, c->h.id)) {
         return;
@@ -38,38 +38,9 @@ static void carry_out(const esc_prog_cmd_t *c)
         g_answer_id = c->h.id;
         return;
     }
-    switch (c->h.kind) {
-    case PROG_CMD_OPEN:
-        a = g_moved ? PAGE_REQ_START_MOVED
-                    : esc_link_open(&g_l, c->target, c->h.id);
-        break;
-    case PROG_CMD_ENTER:
-        a = esc_link_enter(&g_l, &c->power, c->h.id);
-        break;
-    case PROG_CMD_HAND_DONE:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_DONE, c->h.id);
-        break;
-    case PROG_CMD_READ:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_READ, c->h.id);
-        break;
-    case PROG_CMD_WRITE:
-        a = esc_link_write(&g_l, c->draft, c->len, c->reads, c->read_crc, c->h.id);
-        break;
-    case PROG_CMD_RESTORE:
-        a = esc_link_restore(&g_l, c->draft, c->len, c->identity, c->reads,
-                             c->read_crc, c->h.id);
-        break;
-    case PROG_CMD_LEAVE:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_LEAVE, c->h.id);
-        break;
-    case PROG_CMD_CLEAR:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLEAR, c->h.id);
-        break;
-    case PROG_CMD_CLOSE:
-        a = page_req_plain(&g_l.req, LINK_ESC_OP_CLOSE, c->h.id);
-        break;
-    default:
-        page_req_abort(&g_l.req);
+    a = g_moved && c->h.kind == (uint8_t)PROG_CMD_OPEN ? PAGE_REQ_START_MOVED
+                                                       : esc_prog_cmd_send(c, &g_l);
+    if (c->h.kind == (uint8_t)PROG_CMD_ABORT) {
         return;
     }
     g_answer = (uint8_t)a;

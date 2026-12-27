@@ -31,9 +31,9 @@ TEST_CASE(the_port_row_lists_node_ports_after_the_local_ports)
     session_up();
     judge(RIO_ESC_OK, (uint16_t)(1u << 4));
     ygp_connect_row(YGP_C_PORT);
-    CHECK_EQ(ygp_s.ch_what, YGP_CH_PORT);
-    CHECK_EQ(ygp_s.ch_count, 5);
-    CHECK_STR_EQ(ygp_s.ch_labels[4], "NODE S5");
+    CHECK_EQ(ygp_s.t.ch_what, EF_CH_TARGET);
+    CHECK_EQ(ygp_s.t.ch_count, 5);
+    CHECK_STR_EQ(ygp_s.t.ch_labels[4], "NODE S5");
     ygp_choice_done(4);
     CHECK_EQ(esc_wire_node_k(true), 5u);
     CHECK(!yge_panel_target_text(text, sizeof(text)));
@@ -83,12 +83,12 @@ TEST_CASE(the_port_list_closes_when_a_name_moves)
     ui_board_set((uint16_t)OUTBIND_BOARD_RBMOD);
     rbmod_told();
     ygp_connect_row(YGP_C_PORT);
-    CHECK_STR_EQ(ygp_s.ch_labels[0], "J1-1 PROG PORT");
+    CHECK_STR_EQ(ygp_s.t.ch_labels[0], "J1-1 PROG PORT");
     ygp_tick(0.025f);
-    CHECK_EQ(ygp_s.ch_what, YGP_CH_PORT);
+    CHECK_EQ(ygp_s.t.ch_what, EF_CH_TARGET);
     rbmod_untold(BOARD_REV_NONE);
     ygp_tick(0.025f);
-    CHECK_EQ(ygp_s.ch_what, YGP_CH_NONE);
+    CHECK_EQ(ygp_s.t.ch_what, EF_CH_NONE);
     ui_board_set((uint16_t)OUTBIND_BOARD_UNKNOWN);
 }
 
@@ -118,19 +118,19 @@ TEST_CASE(connect_on_a_refused_node_port_sends_nothing)
 TEST_CASE(a_node_port_session_does_not_follow_supply)
 {
     session_up();
-    ygp_s.supply_typed = false;
+    ygp_s.t.supply_typed = false;
     supply_screen_adopt(6.0f, 1.0f);
     yge_panel_feed(&g_f);
-    CHECK_EQ(ygp_s.mv, 6000u);
+    CHECK_EQ(ygp_s.t.mv, 6000u);
     esc_wire_node_pick(true, 5u);
     supply_screen_adopt(7.0f, 1.5f);
     yge_panel_feed(&g_f);
-    CHECK_EQ(ygp_s.mv, 6000u);
-    CHECK_EQ(ygp_s.ma, 1000u);
+    CHECK_EQ(ygp_s.t.mv, 6000u);
+    CHECK_EQ(ygp_s.t.ma, 1000u);
     esc_wire_node_pick(true, 0u);
     yge_panel_feed(&g_f);
-    CHECK_EQ(ygp_s.mv, 7000u);
-    CHECK_EQ(ygp_s.ma, 1500u);
+    CHECK_EQ(ygp_s.t.mv, 7000u);
+    CHECK_EQ(ygp_s.t.ma, 1500u);
 }
 
 int main(void)

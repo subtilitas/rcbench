@@ -97,9 +97,9 @@ OWN_FILL = {
     ("busfault_screen.c", "render", "hold"): Own(
         "acknowledges a bus fault or goes back to the live bench, SAFE; "
         "from the danger's red to green"),
-    ("esc_wire_draw.c", "hold_btn", "hold"): Own(
-        "a question's page: write, read, leave, release, delete, "
-        "restore",
+    ("esc_frame_draw.c", "ef_question_hold", "hold"): Own(
+        "a question's page of the two ESC sessions: write, read, leave, "
+        "release, delete, restore",
         callers=("draw_page",)),
     ("iomcu_screen.c", "draw_install", "hold"): Own(
         "installs an image"),
@@ -151,9 +151,6 @@ OWN_FILL = {
         "installs an upload or allows browser writes"),
     ("wl_search_draw.c", "draw_card", "unbind"): Own(
         "forgets a device"),
-    ("yge_panel_draw.c", "hold_btn", "hold"): Own(
-        "a question's page: read, leave, release",
-        callers=("draw_page",)),
 }
 
 #: Flashes drawn over a button that has gone as its hold fired, by (file,
@@ -163,7 +160,7 @@ GHOSTS = {
         "RUN, as the warning goes",
     ("esc_stick_draw.c", "esc_stick_panel_render", "st.done"):
         "DONE, as its prompt goes",
-    ("esc_wire_draw.c", "ewp_render", "hold"):
+    ("esc_frame_draw.c", "ef_draw_end", "hold"):
         "CONNECT or a question's hold, as its page goes",
     ("iomcu_screen.c", "render", "hold"):
         "an install, as its page goes",
@@ -181,8 +178,6 @@ GHOSTS = {
         "OVERWRITE, as the question goes",
     ("upd_wiz_view.c", "controls_render", "hold"):
         "an install, as its step goes",
-    ("yge_panel_draw.c", "ygp_render", "hold"):
-        "CONNECT or a question's hold, as its page goes",
 }
 
 #: What a hold is made of, in ui_widgets.c alone.
@@ -461,7 +456,10 @@ def tally(ui: pathlib.Path, names: dict[str, int]) -> dict[tuple, list]:
 
 
 def callers_of(ui: pathlib.Path, file: str, name: str) -> tuple[str, ...]:
-    """Returns the functions of @p file's module that call @p name.
+    """Returns the functions that call @p name.
+
+    A static function is looked for in its file's module, any other in every
+    file.
 
     Args:
         ui: The directory of the screens' sources.
@@ -472,8 +470,10 @@ def callers_of(ui: pathlib.Path, file: str, name: str) -> tuple[str, ...]:
         Their names, sorted, each once.
     """
     found = set()
+    own = strip_comments(next(ui.rglob(file)).read_text(encoding="utf-8"))
+    static = re.search(rf"\bstatic\b[^;{{}}]*\b{name}\s*\(", own) is not None
     for p in ui.rglob("*.c"):
-        if module(p.name) == module(file):
+        if not static or module(p.name) == module(file):
             text = strip_comments(p.read_text(encoding="utf-8"))
             found |= {fn for fn, _, body in functions(text)
                       if calls(body, name)}

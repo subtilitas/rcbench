@@ -18,7 +18,7 @@
 #include "yge_panel_int.h"
 
 /** @brief A message with a number or a reason in it, formatted. */
-static char s_msg[YGP_LINE];
+static char s_msg[EF_LINE];
 
 /**
  * @brief What the page refused.

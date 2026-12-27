@@ -141,7 +141,7 @@ static void card_serve(void)
 /* What the control task does with a command (firmware/panel/main/panel_yge.c). */
 static void carry_out(const yge_prog_cmd_t *c)
 {
-    page_req_start_t a = PAGE_REQ_START_ARG;
+    page_req_start_t a;
 
     if (c->h.kind != PROG_CMD_ABORT && !prog_gate_claim(&g_gate, c->h.id)) {
         return;
@@ -151,33 +151,8 @@ static void carry_out(const yge_prog_cmd_t *c)
         g_answer_id = c->h.id;
         return;
     }
-    switch (c->h.kind) {
-    case PROG_CMD_OPEN:
-        a = yge_link_open(&g_l, c->port, c->h.id);
-        break;
-    case PROG_CMD_ENTER:
-        a = yge_link_enter(&g_l, &c->power, c->h.id);
-        break;
-    case PROG_CMD_HAND_DONE:
-        a = page_req_plain(&g_l.req, LINK_YGE_OP_HAND_DONE, c->h.id);
-        break;
-    case PROG_CMD_READ:
-        a = page_req_plain(&g_l.req, LINK_YGE_OP_READ, c->h.id);
-        break;
-    case PROG_CMD_WRITE:
-        a = yge_link_write(&g_l, c->draft, c->n, c->reads, c->read_crc, c->h.id);
-        break;
-    case PROG_CMD_LEAVE:
-        a = page_req_plain(&g_l.req, LINK_YGE_OP_LEAVE, c->h.id);
-        break;
-    case PROG_CMD_CLEAR:
-        a = page_req_plain(&g_l.req, LINK_YGE_OP_CLEAR, c->h.id);
-        break;
-    case PROG_CMD_CLOSE:
-        a = page_req_plain(&g_l.req, LINK_YGE_OP_CLOSE, c->h.id);
-        break;
-    default:
-        page_req_abort(&g_l.req);
+    a = yge_prog_cmd_send(c, &g_l);
+    if (c->h.kind == (uint8_t)PROG_CMD_ABORT) {
         return;
     }
     g_answer = (uint8_t)a;
@@ -316,17 +291,17 @@ static RIG_MAY_GO_UNUSED void session_up(void)
 static RIG_MAY_GO_UNUSED void connected(void)
 {
     yg_hold_ms(2100u);
-    for (int i = 0; i < 6000 && yge_panel_stage() != YGE_PANEL_SESSION; ++i) {
+    for (int i = 0; i < 6000 && yge_panel_stage() != ESC_STAGE_SESSION; ++i) {
         bench_run(5u);
     }
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_SESSION);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_SESSION);
 }
 
 /* The tab @p t shown. */
 static RIG_MAY_GO_UNUSED void tab(int t)
 {
     yg_tap(yge_panel_tab_rect(t));
-    CHECK_EQ(ygp_s.tabs.selected, t);
+    CHECK_EQ(ygp_s.t.tabs.selected, t);
 }
 
 /* The row of tab @p t named @p name: its place. */

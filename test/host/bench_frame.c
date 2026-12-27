@@ -237,7 +237,7 @@ static void wire_open(void)
     s_wire.image.page[1] = 3u;
     wire_frame(1);
     wire_frame(2);
-    if (esc_wire_panel_stage() != ESC_WIRE_SESSION) {
+    if (esc_wire_panel_stage() != ESC_STAGE_SESSION) {
         fprintf(stderr, "bench_frame: the session is on stage %d\n",
                 (int)esc_wire_panel_stage());
         exit(1);

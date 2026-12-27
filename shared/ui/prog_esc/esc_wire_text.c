@@ -19,7 +19,7 @@
 #include "supply_refusal.h"
 
 /** @brief A message with a number in it, formatted. */
-static char s_msg[EWP_LINE];
+static char s_msg[EF_LINE];
 
 /**
  * @brief What the page refused.

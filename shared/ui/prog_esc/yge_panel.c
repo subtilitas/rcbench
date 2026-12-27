@@ -30,72 +30,37 @@ ygp_state_t ygp_s;
  * @brief Where the page and the model are.
  * @return The stage.
  */
-static yge_panel_stage_t page_stage(void)
+static esc_stage_t page_stage(void)
 {
     const yge_prog_t *m = &ygp_s.prog;
     const yge_link_readout_t *rd = &m->f.rd;
-    const bool busy = prog_slot_busy(&m->s);
-    const bool stood = (rd->flags & (LINK_YP_F_STOPPED | LINK_YP_F_FAULT)) != 0u;
-    const bool have = (rd->flags & LINK_YP_F_HAVE_READ) != 0u;
+    const yge_link_image_t *im = &m->f.image;
 
-    if (!rd->known || rd->state == (uint8_t)LINK_YGE_FREE) {
-        return busy ? YGE_PANEL_ENTERING : YGE_PANEL_CONNECT;
-    }
-    if (!rd->ours && !busy) {
-        return rd->state == (uint8_t)LINK_YGE_NOT_BACK ? YGE_PANEL_NOT_BACK
-                                                       : YGE_PANEL_OTHER;
-    }
-    switch (rd->state) {
-    case LINK_YGE_NOT_BACK:
-        return YGE_PANEL_NOT_BACK;
-    case LINK_YGE_HAND_WAIT:
-        return YGE_PANEL_HAND;
-    case LINK_YGE_READY:
-        if (busy) {
-            return have ? YGE_PANEL_RUNNING : YGE_PANEL_ENTERING;
-        }
-        /* Not before the copy of this read is here: an edit would be lost to
-         * it. */
-        if (have && (m->f.image.gen == 0u || m->f.image.reads != rd->reads
-                     || m->f.image.read_crc != rd->read_crc)) {
-            return YGE_PANEL_RUNNING;
-        }
-        return YGE_PANEL_SESSION;
-    case LINK_YGE_RUN:
-        return have ? YGE_PANEL_RUNNING : YGE_PANEL_ENTERING;
-    case LINK_YGE_OPEN:
-        if (busy) {
-            return YGE_PANEL_ENTERING;
-        }
-        return stood ? YGE_PANEL_STOPPED : YGE_PANEL_PIN_HELD;
-    default:
-        return YGE_PANEL_ENTERING;
-    }
+    return ef_stage_of(&(ef_page_t){
+        .known = rd->known, .ours = rd->ours, .busy = prog_slot_busy(&m->s),
+        .have = (rd->flags & LINK_YP_F_HAVE_READ) != 0u,
+        .here = im->gen != 0u && im->reads == rd->reads
+                && im->read_crc == rd->read_crc,
+        .state = rd->state, .not_back = (uint8_t)LINK_YGE_NOT_BACK, .flags = rd->flags,
+    });
 }
 
-yge_panel_stage_t ygp_stage(void)
+esc_stage_t ygp_stage(void)
 {
     return page_stage();
 }
 
-yge_panel_stage_t yge_panel_stage(void)
+esc_stage_t yge_panel_stage(void)
 {
     return page_stage();
-}
-
-void ygp_note(const char *s, bool warn)
-{
-    snprintf(ygp_s.note, sizeof(ygp_s.note), "%s", s);
-    ygp_s.note_warn = warn;
-    ++ygp_s.rev;
 }
 
 void ygp_words_clear(void)
 {
-    if (ygp_s.note[0] != '\0' || ygp_s.says_hidden != ygp_s.prog.s.says) {
-        ++ygp_s.rev;
+    if (ygp_s.t.note[0] != '\0' || ygp_s.says_hidden != ygp_s.prog.s.says) {
+        ++ygp_s.t.rev;
     }
-    ygp_s.note[0] = '\0';
+    ygp_s.t.note[0] = '\0';
     ygp_s.says_hidden = ygp_s.prog.s.says;
 }
 
@@ -170,8 +135,7 @@ bool yge_panel_card_take(yge_card_req_t *out)
  */
 static bool under_page(void)
 {
-    return ygp_s.page != YGP_PAGE_NONE || ygp_s.kp.open
-           || ygp_s.ch_what != YGP_CH_NONE || ygp_stage() != YGE_PANEL_SESSION;
+    return ef_covered(&ygp_s.t) || ygp_stage() != ESC_STAGE_SESSION;
 }
 
 /**
@@ -181,28 +145,28 @@ static bool under_page(void)
 static void listed(const yge_card_done_t *d)
 {
     if (d->result != (uint8_t)YGE_CARD_DONE_OK) {
-        ygp_note(ygp_card_text(d->result), true);
+        ef_note(&ygp_s.t, ygp_card_text(d->result), true);
         return;
     }
     if (under_page()) {
-        ygp_note(TR(YG_CARD_LATE), true);
+        ef_note(&ygp_s.t, TR(YG_CARD_LATE), true);
         return;
     }
     if (d->count == 0u) {
-        ygp_note(TR(YG_FILES_NONE), false);
+        ef_note(&ygp_s.t, TR(YG_FILES_NONE), false);
         return;
     }
     ygp_s.files_total = d->total;
     ygp_s.files_count = (uint8_t)(d->count < YGP_FILES_PAGE ? d->count
                                                             : YGP_FILES_PAGE);
-    ygp_editors_close();
-    ygp_s.ch_what = YGP_CH_FILES;
+    ef_editors_close(&ygp_s.t);
+    ygp_s.t.ch_what = EF_CH_FILES;
     for (unsigned i = 0u; i < ygp_s.files_count; ++i) {
         memcpy(ygp_s.names[i], d->names[i], sizeof(ygp_s.names[i]));
-        ygp_choice_add(ygp_s.names[i], (int)i);
+        ef_choice_add(&ygp_s.t, ygp_s.names[i], (int)i);
     }
     if ((unsigned)ygp_s.files_first + ygp_s.files_count < ygp_s.files_total) {
-        ygp_choice_add(TR(EW_FILES_NEXT), YGP_CHOICE_NEXT);
+        ef_choice_add(&ygp_s.t, TR(EW_FILES_NEXT), YGP_CHOICE_NEXT);
     }
 }
 
@@ -216,11 +180,11 @@ static void loaded(const yge_card_done_t *d)
     yge_prog_t *m = &ygp_s.prog;
 
     if (d->result != (uint8_t)YGE_CARD_DONE_OK) {
-        ygp_note(ygp_card_text(d->result), true);
+        ef_note(&ygp_s.t, ygp_card_text(d->result), true);
         return;
     }
     if (under_page()) {
-        ygp_note(TR(YG_CARD_LATE), true);
+        ef_note(&ygp_s.t, TR(YG_CARD_LATE), true);
         return;
     }
     unsigned line = 0u;
@@ -247,10 +211,10 @@ void yge_panel_card_done(const yge_card_done_t *d)
     ygp_s.card_out = false;
     if (d->op == (uint8_t)YGE_CARD_SAVE) {
         if (d->id == ygp_s.backup_id && d->result == (uint8_t)YGE_CARD_DONE_OK) {
-            char line[YGP_LINE];
+            char line[EF_LINE];
 
             snprintf(line, sizeof(line), TR(YG_BACKUP_SAVED), d->name);
-            ygp_note(line, false);
+            ef_note(&ygp_s.t, line, false);
         }
         ygp_s.backup_id = 0u;
         yge_prog_card_done(&ygp_s.prog, d->id, yge_card_prog_result(d->result));
@@ -261,7 +225,7 @@ void yge_panel_card_done(const yge_card_done_t *d)
             loaded(d);
         }
     }
-    ++ygp_s.rev;
+    ++ygp_s.t.rev;
 }
 
 void ygp_files_open(void)
@@ -288,15 +252,15 @@ void ygp_file_chosen(int value)
 
 void ygp_connect_values(yge_prog_connect_t *c)
 {
-    const bool hand = ygp_s.power == (uint8_t)LINK_YGE_BY_HAND;
+    const bool hand = ygp_s.t.power == (uint8_t)LINK_YGE_BY_HAND;
 
     memset(c, 0, sizeof(*c));
     c->port = esc_wire_node_k(true) != 0u
                   ? (uint8_t)(YGE_PROG_PORT_NODE + esc_wire_node_k(true))
                   : ygp_s.port;
-    c->power.power = ygp_s.power;
-    c->power.mv = hand ? 0u : ygp_s.mv;
-    c->power.ma = hand ? 0u : ygp_s.ma;
+    c->power.power = ygp_s.t.power;
+    c->power.mv = hand ? 0u : ygp_s.t.mv;
+    c->power.ma = hand ? 0u : ygp_s.t.ma;
     c->power.boot_ms = ygp_s.boot_ms;
 }
 
@@ -313,15 +277,15 @@ static void write_now(void)
 
 const char *ygp_hold_why(void)
 {
-    const yge_panel_stage_t st = ygp_stage();
+    const esc_stage_t st = ygp_stage();
     yge_prog_connect_t c;
 
-    if (ygp_s.page != YGP_PAGE_NONE
-        || (st != YGE_PANEL_CONNECT && st != YGE_PANEL_PIN_HELD)) {
+    if (ygp_s.t.page != EF_PAGE_NONE
+        || (st != ESC_STAGE_CONNECT && st != ESC_STAGE_PIN_HELD)) {
         return NULL;
     }
     ygp_connect_values(&c);
-    if (st == YGE_PANEL_CONNECT) {
+    if (st == ESC_STAGE_CONNECT) {
         /* A servo node port: nothing is sent while a reason holds. */
         const char *why = esc_wire_node_refusal(
             true, c.power.power != (uint8_t)LINK_YGE_BY_HAND, c.power.mv);
@@ -329,7 +293,7 @@ const char *ygp_hold_why(void)
             return why;
         }
     }
-    const prog_msg_t m = st == YGE_PANEL_CONNECT
+    const prog_msg_t m = st == ESC_STAGE_CONNECT
                                  ? yge_prog_connect_why(&ygp_s.prog, &c)
                                  : yge_prog_again_why(&ygp_s.prog, &c);
 
@@ -347,7 +311,7 @@ static void ygp_connect_node(yge_prog_t *m, const yge_prog_connect_t *c)
     const char *why = ygp_hold_why();
 
     if (why != NULL) {
-        ygp_note(why, true);
+        ef_note(&ygp_s.t, why, true);
         return;
     }
     (void)yge_prog_connect(m, c);
@@ -356,34 +320,34 @@ static void ygp_connect_node(yge_prog_t *m, const yge_prog_connect_t *c)
 void ygp_hold_apply(void)
 {
     yge_prog_t *m = &ygp_s.prog;
-    const int page = ygp_s.page;
+    const int page = ygp_s.t.page;
     yge_prog_connect_t c;
 
-    ygp_s.page = YGP_PAGE_NONE;
-    ygp_s.note[0] = '\0';
+    ygp_s.t.page = EF_PAGE_NONE;
+    ygp_s.t.note[0] = '\0';
     switch (page) {
-    case YGP_PAGE_LEAVE:
+    case EF_PAGE_LEAVE:
         (void)yge_prog_leave(m);
         break;
-    case YGP_PAGE_READ:
+    case EF_PAGE_READ:
         (void)yge_prog_read(m);
         break;
-    case YGP_PAGE_RELEASE:
+    case EF_PAGE_RELEASE:
         (void)yge_prog_close(m);
         break;
     default:
         switch (ygp_stage()) {
-        case YGE_PANEL_CONNECT:
+        case ESC_STAGE_CONNECT:
             ygp_connect_values(&c);
             ygp_connect_node(m, &c);
             break;
-        case YGE_PANEL_PIN_HELD:
-            if (!ygp_s.no_again) {
+        case ESC_STAGE_PIN_HELD:
+            if (!ygp_s.t.no_again) {
                 ygp_connect_values(&c);
                 (void)yge_prog_enter_again(m, &c);
             }
             break;
-        case YGE_PANEL_SESSION:
+        case ESC_STAGE_SESSION:
             if (yge_panel_hold_live()) {
                 write_now();
             }
@@ -393,41 +357,33 @@ void ygp_hold_apply(void)
         }
         break;
     }
-    ++ygp_s.rev;
+    ++ygp_s.t.rev;
 }
 
 /* ---------------------------------------------------------------- the feed */
 
 /**
- * @brief What a render shows of the page, as one number: a count in a stage
- *        that shows one moves it 10 times a second, and nothing moves it at
- *        rest.
- * @return The hash.
+ * @brief A render is due when what the page shows changed: a count in a stage
+ *        that shows one does so 10 times a second, and nothing at rest.
  */
-static uint32_t signature(void)
+static void show_changes(void)
 {
     const yge_prog_t *m = &ygp_s.prog;
     const yge_link_readout_t *rd = &m->f.rd;
-    const yge_panel_stage_t st = ygp_stage();
-    const uint32_t ticks = (st == YGE_PANEL_ENTERING || st == YGE_PANEL_HAND
-                            || st == YGE_PANEL_RUNNING)
-                               ? rd->t_ms / 100u : 0u;
+    const esc_stage_t st = ygp_stage();
+    const uint32_t ticks = ef_stage_aborts(st) ? rd->t_ms / 100u : 0u;
     const port_view_t *pv = port_view_get();
     const uint32_t v[] = {
         (uint32_t)st, rd->known, rd->state, rd->flags, rd->line, rd->gpio,
         rd->port, rd->result, rd->ses, rd->ses_state, rd->seen, rd->writing,
         rd->ro_why, m->f.image.gen, m->s.says, m->backup_state, ticks,
-        m->f.stopped, m->f.armed, ygp_s.mv, ygp_s.ma, ygp_s.no_again,
-        ygp_s.held_stop, pv->count, ygp_s.port < LINK_PG_PORTS_MAX
+        m->f.stopped, m->f.armed, ygp_s.t.mv, ygp_s.t.ma, ygp_s.t.no_again,
+        ygp_s.t.held_stop, pv->count, ygp_s.port < LINK_PG_PORTS_MAX
                                         ? pv->pin[ygp_s.port] : 0u,
         supply_refusal_no_beat(), ygp_hold_why() != NULL,
     };
-    uint32_t h = 2166136261u;
 
-    for (size_t i = 0u; i < sizeof(v) / sizeof(v[0]); ++i) {
-        h = (h ^ v[i]) * 16777619u;
-    }
-    return h;
+    ef_shows(&ygp_s.t, v, sizeof(v) / sizeof(v[0]));
 }
 
 void yge_panel_gate(yge_prog_gate_t *g)
@@ -437,62 +393,19 @@ void yge_panel_gate(yge_prog_gate_t *g)
     yge_prog_gate_set(&ygp_s.prog, g);
 }
 
-/**
- * @brief SUPPLY's values, never a default of this session's, until the
- *        operator types others; on a node port the node rail's range,
- *        which SUPPLY does not move (esc_wire_node_untyped()).
- */
-static void supply_follow(void)
-{
-    if (ygp_s.supply_typed) {
-        return;
-    }
-    uint16_t mv = ygp_s.mv;
-    uint16_t ma = ygp_s.ma;
-    esc_wire_node_untyped(true, &mv, &ma);
-
-    /* A hold confirms what the page shows: a value that moves under it ends
-     * it. */
-    if ((mv != ygp_s.mv || ma != ygp_s.ma) && ygp_s.hold_down
-        && ygp_s.page == YGP_PAGE_NONE) {
-        ygp_cancel();
-    }
-    ygp_s.mv = mv;
-    ygp_s.ma = ma;
-}
-
-/**
- * @brief A stage arrived at, or the link gone: what was open answers to a
- *        stage that is over.
- */
+/** @brief The frame follows the page's stage, the link and the hold. */
 static void stage_follow(void)
 {
     yge_prog_t *m = &ygp_s.prog;
-    const yge_panel_stage_t now = page_stage();
     const bool link_up = m->f.rd.phase != PAGE_REQ_DOWN
                          && m->f.rd.phase != PAGE_REQ_NO_PAGE;
 
-    if (now != ygp_s.stage_seen || (ygp_s.link_seen && !link_up)) {
-        ygp_s.stage_seen = now;
-        ygp_cancel();
-        ygp_editors_close();
-        ygp_s.page = YGP_PAGE_NONE;
-    }
-    ygp_s.link_seen = link_up;
-    /* ENTER AGAIN stays for what leaves the supply free to come on.  A stop
-     * or a fault has the panel's OFF latched on the SUPPLY page until the
-     * hold ends. */
-    if (m->f.rd.known && !m->f.rd.held) {
-        ygp_s.no_again = false;
-        ygp_s.held_stop = false;
-    } else if ((m->f.rd.flags & (LINK_YP_F_STOPPED | LINK_YP_F_FAULT)) != 0u
-               || m->f.stopped) {
-        ygp_s.no_again = true;
-        ygp_s.held_stop = true;
-    } else if (m->s.msg == PROG_MSG_REFUSED
-               && m->s.detail == (uint16_t)LINK_YGE_REF_SUPPLY_OFF) {
-        ygp_s.no_again = true;
-    }
+    (void)ef_stage_follow(&ygp_s.t, page_stage(), link_up);
+    ef_held_follow(&ygp_s.t, m->f.rd.known && !m->f.rd.held,
+                   m->f.stopped
+                       || (m->f.rd.flags & (LINK_YP_F_STOPPED | LINK_YP_F_FAULT)) != 0u,
+                   m->s.msg == PROG_MSG_REFUSED
+                       && m->s.detail == (uint16_t)LINK_YGE_REF_SUPPLY_OFF);
 }
 
 void yge_panel_feed(const yge_prog_feed_t *f)
@@ -506,19 +419,14 @@ void yge_panel_feed(const yge_prog_feed_t *f)
     /* What the model says newer than the note is what shows. */
     if (m->s.says != ygp_s.says_seen) {
         ygp_s.says_seen = m->s.says;
-        ygp_s.note[0] = '\0';
+        ygp_s.t.note[0] = '\0';
     }
     ygp_draft_follow();
-    supply_follow();
+    ef_supply_follow(&ygp_s.t);
     ygp_tabs_follow();
     stage_follow();
     backup_follow();
-    const uint32_t sig = signature();
-
-    if (sig != ygp_s.sig) {
-        ygp_s.sig = sig;
-        ++ygp_s.rev;
-    }
+    show_changes();
 }
 
 bool yge_panel_next_cmd(yge_prog_cmd_t *out)
@@ -543,9 +451,9 @@ bool yge_panel_by_hand(void)
     if (rd->known && rd->held && rd->ours) {
         return (rd->flags & LINK_YP_F_BY_HAND) != 0u
                || (rd->state == (uint8_t)LINK_YGE_OPEN
-                   && ygp_s.power == (uint8_t)LINK_YGE_BY_HAND);
+                   && ygp_s.t.power == (uint8_t)LINK_YGE_BY_HAND);
     }
-    return ygp_s.power == (uint8_t)LINK_YGE_BY_HAND;
+    return ygp_s.t.power == (uint8_t)LINK_YGE_BY_HAND;
 }
 
 bool yge_panel_target_text(char *out, size_t size)
@@ -586,10 +494,9 @@ static void ygp_ps_init(gfx_rect_t area)
 
     memset(&ygp_s, 0, sizeof(ygp_s));
     ygp_s.gate = gate;
-    ygp_s.area = area;
-    ygp_s.power = (uint8_t)LINK_YGE_SWITCHED;
+    ef_init(&ygp_s.t, area, true);
+    ygp_s.t.power = (uint8_t)LINK_YGE_SWITCHED;
     ygp_s.boot_ms = (uint16_t)OY_BOOT_MS;
-    ygp_s.page = YGP_PAGE_NONE;
     yge_prog_init(&ygp_s.prog);
     yge_prog_gate_set(&ygp_s.prog, ygp_s.gate);
 }
@@ -597,15 +504,13 @@ static void ygp_ps_init(gfx_rect_t area)
 /** @brief The host screen was entered. */
 static void ygp_ps_entry(void)
 {
-    ++ygp_s.rev;
+    ++ygp_s.t.rev;
 }
 
 /** @brief The row was tapped. */
 static void ygp_ps_open(void)
 {
-    ygp_s.open = true;
-    ygp_s.note[0] = '\0';
-    ++ygp_s.rev;
+    ef_open(&ygp_s.t);
 }
 
 /**
@@ -614,7 +519,7 @@ static void ygp_ps_open(void)
  */
 static bool ygp_ps_is_open(void)
 {
-    return ygp_s.open;
+    return ygp_s.t.open;
 }
 
 /**
@@ -642,12 +547,12 @@ static void ygp_ps_armed(bool armed)
  */
 static bool ygp_ps_has_press(uint8_t id)
 {
-    return ygp_s.have && ygp_s.id == id;
+    return ygp_s.t.have && ygp_s.t.id == id;
 }
 
 uint32_t yge_panel_revision(void)
 {
-    return ygp_s.rev + ygp_s.kp.revision;
+    return ygp_s.t.rev + ygp_s.t.kp.revision;
 }
 
 /**
@@ -656,7 +561,7 @@ uint32_t yge_panel_revision(void)
  */
 static uint32_t ygp_ps_hold_revision(void)
 {
-    return ygp_s.hold_rev;
+    return ygp_s.t.hold_rev;
 }
 
 /**
@@ -665,17 +570,19 @@ static uint32_t ygp_ps_hold_revision(void)
  */
 static gfx_rect_t ygp_ps_hold_rect(void)
 {
-    return ygp_s.touched;
+    return ygp_s.t.touched;
+}
+
+/** @brief Touch events were lost: the press goes. */
+static void ygp_ps_cancel(void)
+{
+    ef_cancel(&ygp_s.t);
 }
 
 /** @brief The host is left: presses and editors go, a held pin stays. */
 static void ygp_ps_leave(void)
 {
-    ygp_cancel();
-    ygp_editors_close();
-    ygp_s.page = YGP_PAGE_NONE;
-    ygp_s.open = yge_panel_holds_port();
-    ++ygp_s.rev;
+    ef_leave(&ygp_s.t, yge_panel_holds_port());
 }
 
 /**
@@ -708,7 +615,7 @@ const prog_page_set_t yge_pages = {
     .hold_revision = ygp_ps_hold_revision,
     .hold_rect     = ygp_ps_hold_rect,
     .leave         = ygp_ps_leave,
-    .cancel        = ygp_cancel,
+    .cancel        = ygp_ps_cancel,
     .pin           = ygp_ps_pin,
     .safe_at       = ygp_safe_at,
 };
@@ -722,8 +629,8 @@ yge_prog_t *yge_panel_model(void)
 
 const char *yge_panel_message(void)
 {
-    if (ygp_s.note[0] != '\0') {
-        return ygp_s.note;
+    if (ygp_s.t.note[0] != '\0') {
+        return ygp_s.t.note;
     }
     return ygp_s.says_hidden != ygp_s.prog.s.says ? ygp_message_text() : "";
 }
@@ -735,27 +642,27 @@ int yge_panel_changed(void)
 
 int yge_panel_page(void)
 {
-    return ygp_s.page;
+    return ygp_s.t.page;
 }
 
 const char *yge_panel_page_line(int i)
 {
-    return i >= 0 && i < ygp_s.page_lines ? ygp_s.lines[i] : NULL;
+    return i >= 0 && i < ygp_s.t.page_lines ? ygp_s.t.lines[i] : NULL;
 }
 
 ui_keypad_t *yge_panel_keypad(void)
 {
-    return &ygp_s.kp;
+    return &ygp_s.t.kp;
 }
 
 const char *yge_panel_choice_label(int i)
 {
-    return i >= 0 && i < ygp_s.ch_count ? ygp_s.ch_labels[i] : NULL;
+    return i >= 0 && i < ygp_s.t.ch_count ? ygp_s.t.ch_labels[i] : NULL;
 }
 
 const char *yge_panel_check_line(void)
 {
-    static char s_text[YGP_LINE];
+    static char s_text[EF_LINE];
 
     ygp_check_line(s_text, sizeof(s_text));
     return s_text;

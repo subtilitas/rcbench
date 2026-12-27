@@ -27,7 +27,7 @@ TEST_CASE(a_stop_parks_the_line_and_leaves_clear_and_pin_back)
     connected();
     page_req_stop(&g_l.req);
     settle();
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_STOPPED);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_STOPPED);
     CHECK_ALL_OFF();
     CHECK(yge_panel_holds_port());
     /* No WRITE and no hold under a stop. */
@@ -36,11 +36,11 @@ TEST_CASE(a_stop_parks_the_line_and_leaves_clear_and_pin_back)
      * switch the supply on, and after a stop only PIN BACK is offered. */
     yg_tap(yge_panel_action_rect(0));
     settle();
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_PIN_HELD);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_PIN_HELD);
     CHECK_EQ(yge_panel_hold_rect().w, 0);
     yg_tap(yge_panel_action_rect(2));
     settle();
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_CONNECT);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_CONNECT);
     CHECK(!yge_panel_holds_port());
 }
 
@@ -51,7 +51,7 @@ TEST_CASE(the_panels_stop_leaves_pin_back_only)
     g_stopped = true;
     page_req_stop(&g_l.req);
     settle();
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_STOPPED);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_STOPPED);
     /* CLEAR STOP is the page's: under the panel's stop it is not offered. */
     const int before = g_commands;
 
@@ -61,7 +61,7 @@ TEST_CASE(the_panels_stop_leaves_pin_back_only)
     yg_tap(yge_panel_action_rect(1));
     settle();
     CHECK_EQ(g_cmd_op[before], LINK_YGE_OP_CLOSE);
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_CONNECT);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_CONNECT);
     g_stopped = false;
 }
 
@@ -71,7 +71,7 @@ TEST_CASE(abort_acts_on_the_press_with_another_finger_down)
     ygp_s.boot_ms = 20000u;
     yg_hold_ms(2100u);
     bench_run(500u);
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_ENTERING);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_ENTERING);
     /* A finger elsewhere, then ABORT pressed: the cut needs no release. */
     touch_event_t other = { .type = TOUCH_EVENT_DOWN,
                             .point = { .id = 2, .x = 600, .y = 200,
@@ -86,7 +86,7 @@ TEST_CASE(abort_acts_on_the_press_with_another_finger_down)
     yge_pages.event(&e);
     settle();
     CHECK_ALL_OFF();
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_PIN_HELD);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_PIN_HELD);
     CHECK_STR_EQ(yge_panel_message(),
                  "ABORT ended the operation: the pin remains held.");
     /* No ABORT where none shows. */
@@ -110,19 +110,19 @@ TEST_CASE(link_loss_closes_the_editors_and_the_pages)
     const int d = row_named(1, "DIRECTION");
 
     yg_tap(yge_panel_value_rect(d));
-    CHECK_EQ(ygp_s.ch_what, YGP_CH_FIELD);
+    CHECK_EQ(ygp_s.t.ch_what, EF_CH_FIELD);
     g_link_down = true;
     bench_run(10u);
-    CHECK_EQ(ygp_s.ch_what, YGP_CH_NONE);
+    CHECK_EQ(ygp_s.t.ch_what, EF_CH_NONE);
     g_link_down = false;
     bench_run(10u);
     yg_tap(yge_panel_value_rect(d));
     choose("REVERSED");
     yg_tap(yge_panel_action_rect(3));
-    CHECK_EQ(yge_panel_page(), YGP_PAGE_LEAVE);
+    CHECK_EQ(yge_panel_page(), EF_PAGE_LEAVE);
     g_link_down = true;
     bench_run(10u);
-    CHECK_EQ(yge_panel_page(), YGP_PAGE_NONE);
+    CHECK_EQ(yge_panel_page(), EF_PAGE_NONE);
     CHECK_STR_EQ(yge_panel_message(), "The IOmcu does not answer: check its power and the CAN cable.");
     g_link_down = false;
 }
@@ -134,14 +134,14 @@ TEST_CASE(another_writers_pin_is_released_by_a_page_held_2s)
      * 500ms while this panel holds none. */
     open_port(0u);
     bench_run(600u);
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_OTHER);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_OTHER);
     CHECK(yge_panel_holds_port());
     yg_tap(yge_panel_action_rect(0));
-    CHECK_EQ(yge_panel_page(), YGP_PAGE_RELEASE);
+    CHECK_EQ(yge_panel_page(), EF_PAGE_RELEASE);
     CHECK_STR_EQ(yge_panel_page_line(1), "This pin: GPIO 13 PROG PORT 1.");
     yg_hold_ms(2100u);
     settle();
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_CONNECT);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_CONNECT);
     CHECK(!yge_panel_holds_port());
 }
 
@@ -151,18 +151,18 @@ TEST_CASE(by_hand_waits_for_power_is_on)
     yg_tap(yge_panel_value_rect(YGP_C_POWER));
     choose("BY HAND");
     yg_hold_ms(2100u);
-    for (int i = 0; i < 400 && yge_panel_stage() != YGE_PANEL_HAND; ++i) {
+    for (int i = 0; i < 400 && yge_panel_stage() != ESC_STAGE_HAND; ++i) {
         bench_run(5u);
     }
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_HAND);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_HAND);
     CHECK(yge_panel_by_hand());
     CHECK_EQ(g.ons, 0);
     g.battery = true;
     yg_tap(yge_panel_action_rect(1));
-    for (int i = 0; i < 6000 && yge_panel_stage() != YGE_PANEL_SESSION; ++i) {
+    for (int i = 0; i < 6000 && yge_panel_stage() != ESC_STAGE_SESSION; ++i) {
         bench_run(5u);
     }
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_SESSION);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_SESSION);
     CHECK_EQ(g.ons, 0);
     CHECK(yge_panel_by_hand());
 }
@@ -226,9 +226,9 @@ TEST_CASE(the_texts_fit_their_fields_in_english_and_german)
             tab(t);
             for (int i = 0; yge_panel_row_name(i) != NULL; ++i) {
                 CHECK(gfx_text_cells(yge_panel_row_name(i)) * 10
-                      <= 497 - YGP_VAL_W - 8);
+                      <= 497 - EF_VAL_W - 8);
                 CHECK(gfx_text_cells(yge_panel_row_value(i)) * 10
-                      <= YGP_VAL_W - 8);
+                      <= EF_VAL_W - 8);
             }
         }
     }
@@ -253,10 +253,10 @@ TEST_CASE(abort_ends_the_press_another_finger_holds)
     yg_tap(yge_panel_value_rect(YGP_C_POWER));
     choose("BY HAND");
     yg_hold_ms(2100u);
-    for (int i = 0; i < 400 && yge_panel_stage() != YGE_PANEL_HAND; ++i) {
+    for (int i = 0; i < 400 && yge_panel_stage() != ESC_STAGE_HAND; ++i) {
         bench_run(5u);
     }
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_HAND);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_HAND);
     finger(yge_panel_action_rect(1), 2u, TOUCH_EVENT_DOWN);
     CHECK(yge_pages.has_press(2u));
     finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
@@ -282,12 +282,12 @@ TEST_CASE(abort_shows_and_acts_over_a_keypad_a_list_and_a_question)
     ygp_s.boot_ms = 20000u;
         yg_hold_ms(2100u);
         bench_run(10u);
-        CHECK_EQ(yge_panel_stage(), YGE_PANEL_ENTERING);
+        CHECK_EQ(yge_panel_stage(), ESC_STAGE_ENTERING);
         gfx_canvas_init(&c, bare, 1024, 600, 1024);
         yge_pages.render(&c);
-        ygp_s.kp.open = open == 1;
-        ygp_s.ch_what = open == 2 ? YGP_CH_FIELD : YGP_CH_NONE;
-        ygp_s.page = open == 3 ? YGP_PAGE_LEAVE : YGP_PAGE_NONE;
+        ygp_s.t.kp.open = open == 1;
+        ygp_s.t.ch_what = open == 2 ? EF_CH_FIELD : EF_CH_NONE;
+        ygp_s.t.page = open == 3 ? EF_PAGE_LEAVE : EF_PAGE_NONE;
         gfx_canvas_init(&c, px, 1024, 600, 1024);
         yge_pages.render(&c);
         CHECK(memcmp(px, bare, sizeof(px)) == 0);
@@ -298,9 +298,9 @@ TEST_CASE(abort_shows_and_acts_over_a_keypad_a_list_and_a_question)
         CHECK(!yge_pages.has_press(2u));
         CHECK(yge_pages.safe_at(a.x + 4, a.y + 4));
         finger(a, 3u, TOUCH_EVENT_DOWN);
-        CHECK(!ygp_s.kp.open);
-        CHECK_EQ(ygp_s.ch_what, YGP_CH_NONE);
-        CHECK_EQ(ygp_s.page, YGP_PAGE_NONE);
+        CHECK(!ygp_s.t.kp.open);
+        CHECK_EQ(ygp_s.t.ch_what, EF_CH_NONE);
+        CHECK_EQ(ygp_s.t.page, EF_PAGE_NONE);
         yge_prog_cmd_t went;
         CHECK(yge_panel_next_cmd(&went));
         CHECK_EQ(went.h.kind, PROG_CMD_ABORT);
@@ -318,10 +318,10 @@ TEST_CASE(a_tap_after_abort_in_the_same_frame_does_not_take_its_place)
     yg_tap(yge_panel_value_rect(YGP_C_POWER));
     choose("BY HAND");
     yg_hold_ms(2100u);
-    for (int i = 0; i < 400 && yge_panel_stage() != YGE_PANEL_HAND; ++i) {
+    for (int i = 0; i < 400 && yge_panel_stage() != ESC_STAGE_HAND; ++i) {
         bench_run(5u);
     }
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_HAND);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_HAND);
     for (int twice = 0; twice < 2; ++twice) {
         finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
         finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_UP);
@@ -350,18 +350,18 @@ TEST_CASE(a_close_after_abort_in_the_same_frame_does_not_take_its_place)
     ygp_s.boot_ms = 20000u;
     yg_hold_ms(2100u);
     bench_run(10u);
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_ENTERING);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_ENTERING);
     finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
     finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_UP);
     settle();
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_PIN_HELD);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_PIN_HELD);
     ygp_connect_values(&again);
     CHECK_EQ(yge_prog_enter_again(yge_panel_model(), &again), PROG_MSG_NONE);
     CHECK(yge_panel_next_cmd(&went));
     CHECK_EQ(went.h.kind, PROG_CMD_ENTER);
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_ENTERING);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_ENTERING);
     finger(yge_panel_action_rect(0), 3u, TOUCH_EVENT_DOWN);
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_PIN_HELD);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_PIN_HELD);
     finger(yge_panel_action_rect(2), 2u, TOUCH_EVENT_DOWN);
     finger(yge_panel_action_rect(2), 2u, TOUCH_EVENT_UP);
     CHECK(yge_panel_next_cmd(&went));

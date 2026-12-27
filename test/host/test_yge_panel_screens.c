@@ -79,7 +79,7 @@ static void poke(uint8_t state, uint16_t flags, bool ours)
     rd->ours = ours;
     rd->port = 0u;
     rd->gpio = 13u;
-    ++ygp_s.rev;
+    ++ygp_s.t.rev;
 }
 
 TEST_CASE(the_connect_page_draws_its_green_hold_and_dims_what_by_hand_has_not)
@@ -134,7 +134,7 @@ TEST_CASE(connect_and_enter_again_are_grey_with_the_reason_on_the_press)
     for (int k = 0; k < 2; ++k) {
         if (k == 1) {
             poke(LINK_YGE_OPEN, 0u, true);
-            CHECK_EQ(yge_panel_stage(), YGE_PANEL_PIN_HELD);
+            CHECK_EQ(yge_panel_stage(), ESC_STAGE_PIN_HELD);
         }
         draw();
         CHECK(has(yge_panel_hold_rect(), UI_C_OK));
@@ -173,7 +173,7 @@ TEST_CASE(the_leave_pages_no_is_stay)
 {
     session_up();
     for (int k = 0; k < 2; ++k) {
-        ygp_page_open(k == 0 ? YGP_PAGE_LEAVE : YGP_PAGE_READ);
+        ef_page_open(&ygp_s.t, k == 0 ? EF_PAGE_LEAVE : EF_PAGE_READ);
         draw();
         const gfx_rect_t r = yge_panel_cancel_rect();
         gfx_color_t *was = malloc((size_t)W * H * sizeof(*was));
@@ -185,7 +185,7 @@ TEST_CASE(the_leave_pages_no_is_stay)
         CHECK_EQ(memcmp(was, g_fb, (size_t)W * H * sizeof(*was)), 0);
         free(was);
     }
-    ygp_s.page = YGP_PAGE_NONE;
+    ygp_s.t.page = EF_PAGE_NONE;
 }
 
 TEST_CASE(a_stage_under_way_draws_abort_in_red_and_its_words)
@@ -193,13 +193,13 @@ TEST_CASE(a_stage_under_way_draws_abort_in_red_and_its_words)
     static const uint8_t k_ses[] = { OY_ST_WAIT, OY_ST_LISTEN, OY_ST_TAKE,
                                      OY_ST_READ, OY_ST_RECHECK, OY_ST_WRITE,
                                      OY_ST_VERIFY, OY_ST_READY };
-    char s[YGP_LINE];
+    char s[EF_LINE];
 
     session_up();
     ygp_s.boot_ms = 20000u;
     yg_hold_ms(2100u);
     bench_run(300u);
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_ENTERING);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_ENTERING);
     for (int l = 0; l < 2; ++l) {
         ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
         for (size_t i = 0u; i < sizeof(k_ses); ++i) {
@@ -252,7 +252,7 @@ TEST_CASE(every_tab_editor_and_page_of_a_session_is_drawn)
     /* A CHECK row's name in the warning colour. */
     tab(1);
     draw();
-    CHECK(has(ygp_row_rect(0), UI_C_WARN));
+    CHECK(has(ef_row_rect(&ygp_s.t, YGP_ROWS, 0), UI_C_WARN));
     /* WRITE greyed, then live in green. */
     CHECK(!has(yge_panel_hold_rect(), UI_C_OK));
     yg_tap(yge_panel_value_rect(1));
@@ -263,7 +263,7 @@ TEST_CASE(every_tab_editor_and_page_of_a_session_is_drawn)
     CHECK(has(yge_panel_hold_rect(), UI_C_OK));
     yg_tap(yge_panel_value_rect(0));
     draw();
-    CHECK_EQ(ygp_s.ch_what, YGP_CH_FIELD);
+    CHECK_EQ(ygp_s.t.ch_what, EF_CH_FIELD);
     yg_tap(yge_panel_cancel_rect());
     /* The LEAVE and READ pages. */
     yg_tap(yge_panel_action_rect(3));
@@ -272,7 +272,7 @@ TEST_CASE(every_tab_editor_and_page_of_a_session_is_drawn)
     yg_tap(yge_panel_cancel_rect());
     yg_tap(yge_panel_action_rect(0));
     draw();
-    CHECK_EQ(yge_panel_page(), YGP_PAGE_READ);
+    CHECK_EQ(yge_panel_page(), EF_PAGE_READ);
     yg_tap(yge_panel_cancel_rect());
     /* The notes of GOVERNOR & RPM and RAW. */
     tab(4);
@@ -313,7 +313,7 @@ TEST_CASE(the_pages_of_a_held_pin_draw_their_ways_out)
     connected();
     /* The page's stop: CLEAR STOP and PIN BACK. */
     poke(LINK_YGE_OPEN, LINK_YP_F_STOPPED, true);
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_STOPPED);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_STOPPED);
     draw();
     CHECK(has(yge_panel_action_rect(1), UI_C_TEXT));
     /* The panel's own stop: PIN BACK only, and the note. */
@@ -322,28 +322,28 @@ TEST_CASE(the_pages_of_a_held_pin_draw_their_ways_out)
     ygp_s.prog.f.stopped = false;
     /* The pin held after the stop, and with nothing stopped. */
     poke(LINK_YGE_OPEN, 0u, true);
-    ygp_s.held_stop = true;
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_PIN_HELD);
+    ygp_s.t.held_stop = true;
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_PIN_HELD);
     draw();
-    ygp_s.held_stop = false;
+    ygp_s.t.held_stop = false;
     draw();
     CHECK(has(yge_panel_hold_rect(), UI_C_OK));
     /* Another writer's pin, and its page. */
     poke(LINK_YGE_OPEN, 0u, false);
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_OTHER);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_OTHER);
     draw();
     yg_tap(yge_panel_action_rect(0));
     poke(LINK_YGE_OPEN, 0u, false);
     draw();
-    CHECK_EQ(yge_panel_page(), YGP_PAGE_RELEASE);
+    CHECK_EQ(yge_panel_page(), EF_PAGE_RELEASE);
     yg_tap(yge_panel_cancel_rect());
     /* A pin not back. */
     poke(LINK_YGE_NOT_BACK, LINK_YP_F_FAULT, true);
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_NOT_BACK);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_NOT_BACK);
     draw();
     /* Waiting for power. */
     poke(LINK_YGE_HAND_WAIT, LINK_YP_F_BY_HAND, true);
-    CHECK_EQ(yge_panel_stage(), YGE_PANEL_HAND);
+    CHECK_EQ(yge_panel_stage(), ESC_STAGE_HAND);
     draw();
     CHECK(has(yge_panel_action_rect(0), UI_C_DANGER));
 }
@@ -400,7 +400,7 @@ TEST_CASE(every_message_refusal_and_result_has_its_words_in_both_languages)
     connected();
     (void)prog_slot_say(&p->s, PROG_MSG_REFUSED, LINK_YGE_REF_ARMED);
     ygp_s.says_hidden = false;
-    ++ygp_s.rev;
+    ++ygp_s.t.rev;
     draw();
     CHECK(has(all(), UI_C_WARN));
 }
@@ -425,13 +425,13 @@ TEST_CASE(unsafe_names_the_way_out_of_its_cause)
     /* The page draws again when the fault comes or goes, and only then. */
     yge_panel_feed(&g_f);
     yge_panel_feed(&g_f);
-    const uint32_t rev = ygp_s.rev;
+    const uint32_t rev = ygp_s.t.rev;
     yge_panel_feed(&g_f);
-    CHECK_EQ(ygp_s.rev, rev);
+    CHECK_EQ(ygp_s.t.rev, rev);
     b.faults = (uint16_t)LINK_FAULT_HEARTBEAT;
     ui_router_set_status(&b);
     yge_panel_feed(&g_f);
-    CHECK(ygp_s.rev != rev);
+    CHECK(ygp_s.t.rev != rev);
     b.faults = 0u;
     ui_router_set_status(&b);
 }
@@ -479,14 +479,14 @@ TEST_CASE(the_cards_answers_have_their_words)
         g_done.result = k_r[i];
         yge_panel_card_done(&g_done);
         CHECK_STR_EQ(yge_panel_message(), ygp_card_text(k_r[i]));
-        CHECK_EQ(ygp_s.ch_what, YGP_CH_NONE);
+        CHECK_EQ(ygp_s.t.ch_what, EF_CH_NONE);
     }
     /* An answer to no request moves nothing. */
     memset(&g_done, 0, sizeof(g_done));
     g_done.op = 200u;
     yge_panel_card_done(&g_done);
     yge_panel_card_done(NULL);
-    CHECK_EQ(yge_panel_page(), YGP_PAGE_NONE);
+    CHECK_EQ(yge_panel_page(), EF_PAGE_NONE);
     CHECK(!yge_panel_card_take(NULL));
 }
 

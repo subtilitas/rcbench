@@ -3,6 +3,8 @@
 SPDX-License-Identifier: MIT
 """
 
+import re
+
 import check_holds as ch
 
 
@@ -242,19 +244,24 @@ def test_a_hold_handed_to_a_listed_draw_fails(tmp_path):
 
 
 def test_connect_of_the_esc_pages_back_on_the_question_draw_fails(tmp_path):
-    """The two pages as they are, their CONNECT on hold_btn()."""
-    for name in ("esc_wire_draw.c", "yge_panel_draw.c"):
-        src = next(ch.UI.rglob(name)).read_text(encoding="utf-8")
-        hit = "action_hold_btn(c, TR(EW_HOLD_CONNECT_BTN), UI_ACTION_ACTIVE)"
-        assert src.count(hit) == 1
-        own = {k: v for k, v in ch.OWN_FILL.items() if k[0] == name}
-        ghosts = {k: v for k, v in ch.GHOSTS.items() if k[0] == name}
-        where = tmp_path / name
+    """The two pages as they are, their CONNECT on ef_question_hold()."""
+    pieces = "esc_frame_draw.c"
+    names = ("esc_wire_draw.c", "yge_panel_draw.c")
+    src = {n: next(ch.UI.rglob(n)).read_text(encoding="utf-8")
+           for n in (pieces, *names)}
+    own = {k: v for k, v in ch.OWN_FILL.items() if k[0] == pieces}
+    ghosts = {k: v for k, v in ch.GHOSTS.items() if k[0] == pieces}
+    assert own and ghosts
+    assert fills(tree(tmp_path, src), own, ghosts) == []
+    hit = re.compile(r"ef_action_hold\(c, (&\w+\.t), \w+\(\), "
+                     r"TR\(EW_HOLD_CONNECT_BTN\),[^;]*;")
+    for name in names:
+        back, n = hit.subn(r"ef_question_hold(c, \1, "
+                           r"TR(EW_HOLD_CONNECT_BTN));", src[name])
+        assert n == 1
+        where = tmp_path / name.removesuffix(".c")
         where.mkdir()
-        ui = tree(where, {name: src})
-        assert fills(ui, own, ghosts) == []
-        back = src.replace(hit, "hold_btn(c, TR(EW_HOLD_CONNECT_BTN))")
-        ui = tree(where, {name: back})
+        ui = tree(where, {**src, name: back})
         assert "draw_connect" in fills(ui, own, ghosts)[0]
 
 

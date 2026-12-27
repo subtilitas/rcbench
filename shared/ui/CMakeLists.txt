@@ -140,6 +140,8 @@ set(SRCS
     prog_servo/kst_panel_touch.c
     prog_servo/kst_panel_run.c
     prog_servo/kst_panel_draw.c
+    prog_esc/esc_frame.c
+    prog_esc/esc_frame_draw.c
     prog_esc/esc_wire_panel.c
     prog_esc/esc_wire_edit.c
     prog_esc/esc_wire_touch.c

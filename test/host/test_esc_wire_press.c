@@ -153,8 +153,8 @@ static void hold_fills(void)
     touch(TOUCH_EVENT_UP, r, TOUCH_FLAG_NO_TAP);
     draw();
     CHECK_EQ(changed(r, true), 0);
-    ewp_s.page = EWP_PAGE_NONE;
-    ++ewp_s.rev;
+    ewp_s.t.page = EF_PAGE_NONE;
+    ++ewp_s.t.rev;
 }
 
 TEST_CASE(every_button_of_connect_and_a_session_shows_its_press)
@@ -188,7 +188,7 @@ TEST_CASE(every_button_of_a_stage_shows_its_press)
     connected();
     page_req_stop(&g_l.req);
     bench_run(200u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_STOPPED);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_STOPPED);
     button_shows_its_press(esc_wire_panel_action_rect(0));
     button_shows_its_press(esc_wire_panel_action_rect(1));
     button_shows_its_press(esc_wire_panel_back_rect());
@@ -198,20 +198,20 @@ TEST_CASE(every_button_of_a_stage_shows_its_press)
     g_f.rd.ours = true;
     g_hand = true;
     bench_run(20u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_PIN_HELD);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_PIN_HELD);
     button_shows_its_press(esc_wire_panel_action_rect(2));
     g_f.rd.state = LINK_ESC_HAND_WAIT;
     bench_run(20u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_HAND);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_HAND);
     button_shows_its_press(esc_wire_panel_action_rect(1));
     g_f.rd.state = LINK_ESC_NOT_BACK;
     bench_run(20u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_NOT_BACK);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_NOT_BACK);
     button_shows_its_press(esc_wire_panel_action_rect(0));
     g_f.rd.state = LINK_ESC_OPEN;
     g_f.rd.ours = false;
     bench_run(20u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_OTHER);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_OTHER);
     button_shows_its_press(esc_wire_panel_action_rect(0));
 }
 
@@ -221,37 +221,37 @@ TEST_CASE(every_button_of_a_page_and_a_list_shows_its_press)
     connected();
     /* A long WRITE list: NEXT, and on its next page PREV. */
     memset(ewp_s.draft, 0x01, sizeof(ewp_s.draft));
-    ewp_s.page = EWP_PAGE_WRITE;
+    ewp_s.t.page = EF_PAGE_WRITE;
     ewp_s.w_page = 0;
-    ++ewp_s.rev;
+    ++ewp_s.t.rev;
     CHECK(ewp_write_pages() > 1);
     button_shows_its_press(esc_wire_panel_next_rect());
     button_shows_its_press(esc_wire_panel_cancel_rect());
     ewp_s.w_page = 1;
-    ++ewp_s.rev;
+    ++ewp_s.t.rev;
     button_shows_its_press(esc_wire_panel_prev_rect());
-    ewp_s.page = EWP_PAGE_NONE;
+    ewp_s.t.page = EF_PAGE_NONE;
     /* A list. */
     session_up(up_am_rig);
     ew_tap(esc_wire_panel_value_rect(1));
-    CHECK(ewp_s.ch_what != EWP_CH_NONE);
+    CHECK(ewp_s.t.ch_what != EF_CH_NONE);
     button_shows_its_press(esc_wire_panel_choice_rect(0));
     button_shows_its_press(esc_wire_panel_cancel_rect());
 }
 
 TEST_CASE(every_hold_fills_its_button_and_nothing_else)
 {
-    static const int k_pages[] = { EWP_PAGE_LEAVE, EWP_PAGE_RELEASE, EWP_PAGE_RESTORE,
-                                   EWP_PAGE_NO_BACKUP, EWP_PAGE_WRITE };
+    static const int k_pages[] = { EF_PAGE_LEAVE, EF_PAGE_RELEASE, EF_PAGE_RESTORE,
+                                   EF_PAGE_NO_BACKUP, EF_PAGE_WRITE };
 
     session_up(up_am_rig);
     hold_fills();
     connected();
     for (size_t i = 0u; i < sizeof(k_pages) / sizeof(k_pages[0]); ++i) {
-        ewp_s.page = k_pages[i];
-        ewp_s.page_lines = 0;
+        ewp_s.t.page = k_pages[i];
+        ewp_s.t.page_lines = 0;
         ewp_s.w_seen_last = true;
-        ++ewp_s.rev;
+        ++ewp_s.t.rev;
         hold_fills();
     }
     /* ENTER AGAIN. */
@@ -261,7 +261,7 @@ TEST_CASE(every_hold_fills_its_button_and_nothing_else)
     g_f.rd.ours = true;
     g_hand = true;
     bench_run(20u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_PIN_HELD);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_PIN_HELD);
     hold_fills();
 }
 
@@ -298,30 +298,31 @@ TEST_CASE(the_target_row_with_no_target_takes_no_tap)
     session_up(up_am_rig);
     esc_wire_panel_set_targets(NULL, 0u, true);
     bench_run(10u);
-    CHECK_EQ(esc_wire_panel_stage(), ESC_WIRE_CONNECT);
+    CHECK_EQ(esc_wire_panel_stage(), ESC_STAGE_CONNECT);
     keep();
+    const gfx_rect_t r = ef_value_rect(&ewp_s.t, EWP_ROWS, 0);
     const touch_event_t e = { .type = TOUCH_EVENT_DOWN,
                               .point = { .id = 1,
-                                         .x = (int16_t)(ewp_value_rect(0).x + 20),
-                                         .y = (int16_t)(ewp_value_rect(0).y + 20),
+                                         .x = (int16_t)(r.x + 20),
+                                         .y = (int16_t)(r.y + 20),
                                          .strength = 40 } };
 
     esc_wire_pages.event(&e);
-    CHECK(!ewp_s.have);
+    CHECK(!ewp_s.t.have);
     draw();
-    CHECK_EQ(changed(ewp_value_rect(0), true), 0);
-    ew_tap(ewp_value_rect(0));
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_NONE);
+    CHECK_EQ(changed(ef_value_rect(&ewp_s.t, EWP_ROWS, 0), true), 0);
+    ew_tap(ef_value_rect(&ewp_s.t, EWP_ROWS, 0));
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_NONE);
     /* POWER below it still opens its list. */
-    ew_tap(ewp_value_rect(1));
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_POWER);
+    ew_tap(ef_value_rect(&ewp_s.t, EWP_ROWS, 1));
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_POWER);
     esc_wire_pages.back();
     /* With a target the row opens the list of them. */
     esc_wire_panel_set_targets(k_t, 1u, true);
     bench_run(10u);
-    ew_tap(ewp_value_rect(0));
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_TARGET);
-    CHECK_EQ(ewp_s.ch_count, 1);
+    ew_tap(ef_value_rect(&ewp_s.t, EWP_ROWS, 0));
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_TARGET);
+    CHECK_EQ(ewp_s.t.ch_count, 1);
 }
 
 /* TARGET's list names the ports of the board; a name that moves under it, as
@@ -335,20 +336,20 @@ TEST_CASE(the_target_list_closes_as_a_ports_name_moves)
     session_up(up_am_rig);
     esc_wire_panel_set_targets(k_t, 1u, true);
     bench_run(10u);
-    ew_tap(ewp_value_rect(0));
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_TARGET);
+    ew_tap(ef_value_rect(&ewp_s.t, EWP_ROWS, 0));
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_TARGET);
     bench_run(100u);
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_TARGET);     /* it stays while none does */
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_TARGET);     /* it stays while none does */
     outbind_rbmod_rev_set(OUTBIND_RBMOD_V1);
     rbmod_told();
     bench_run(20u);
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_NONE);
-    ew_tap(ewp_value_rect(1));
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_POWER);
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_NONE);
+    ew_tap(ef_value_rect(&ewp_s.t, EWP_ROWS, 1));
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_POWER);
     outbind_rbmod_rev_set(OUTBIND_RBMOD_V2);
     rbmod_told();
     bench_run(20u);
-    CHECK_EQ(ewp_s.ch_what, EWP_CH_POWER);
+    CHECK_EQ(ewp_s.t.ch_what, EF_CH_POWER);
     ui_board_set(OUTBIND_BOARD_PICO_HEADER);
 }
 

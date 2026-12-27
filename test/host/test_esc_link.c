@@ -14,6 +14,24 @@
 #include "esc_link_rig.h"
 #include "esc_prog.h"
 
+/* An operation that stages registers goes by its own call alone: the plain one
+ * refuses it, in any state, and asks nothing of the page. */
+TEST_CASE(a_plain_request_refuses_an_operation_that_stages_registers)
+{
+    static const uint8_t k_staged[] = { LINK_ESC_OP_OPEN, LINK_ESC_OP_ENTER,
+                                        LINK_ESC_OP_WRITE, LINK_ESC_OP_RESTORE };
+
+    rig_up();
+    link_up();
+    for (size_t i = 0u; i < sizeof(k_staged); ++i) {
+        CHECK_EQ(page_req_plain(&g_l.req, k_staged[i], 1u), PAGE_REQ_START_ARG);
+        CHECK_EQ(page_req_phase(&g_l.req), PAGE_REQ_READY);
+    }
+    const prog_cmd_t open = { .kind = (uint8_t)PROG_CMD_OPEN, .id = 1u };
+
+    CHECK_EQ(prog_cmd_send(&open, &g_l.req, LINK_ESC_OP_LEAVE), PAGE_REQ_START_ARG);
+}
+
 TEST_CASE(an_older_iomcu_is_sent_nothing)
 {
     page_req_xfer_t x;
@@ -965,6 +983,7 @@ TEST_CASE(the_read_copy_goes_with_its_session)
 
 int main(void)
 {
+    RUN(a_plain_request_refuses_an_operation_that_stages_registers);
     RUN(an_older_iomcu_is_sent_nothing);
     RUN(a_start_on_a_free_page_sends_no_command);
     RUN(a_hold_ends_with_the_link_and_a_free_page_read_is_no_hold);
