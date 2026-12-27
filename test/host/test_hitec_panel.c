@@ -167,6 +167,15 @@ static void port_item_is(const ui_screen_t *sv, const char *label,
     }
 }
 
+/** @brief The fill of the port's button as drawn, left of its word. */
+static gfx_color_t port_fill_now(void)
+{
+    const gfx_rect_t b = val(HITEC_PANEL_SERVO, 0, 0);
+
+    show();
+    return fb[(size_t)cy(b) * UI_PANEL_W + (size_t)b.x + 6u];
+}
+
 /* ABORT while the read runs, WAIT while the port leaves, RELEASE PORT
  * while another session holds the port: each with its own text, in both
  * languages. */
@@ -187,9 +196,13 @@ TEST_CASE(the_guide_names_abort_wait_and_release_as_the_button_reads)
         }
         CHECK_EQ(pstate(), HITEC_PROG_READING);
         port_item_is(sv, TR(KP_ABORT), TX_HG_HT_ABORT);
+        CHECK_EQ(port_fill_now(), ui_theme_color(UI_C_DANGER_FILL));
 
         settled();
         CHECK_EQ(pstate(), HITEC_PROG_HELD);
+        /* LEAVE gives the port back and is neutral; ABORT is red. */
+        port_item_is(sv, TR(KP_LEAVE), TX_HG_HT_LEAVE);
+        CHECK_EQ(port_fill_now(), ui_theme_color(UI_C_PANEL_HI));
         tap(val(HITEC_PANEL_SERVO, 0, 0));          /* LEAVE's page */
         const gfx_rect_t r = hitec_panel_apply_rect();
         ev(cx(r), cy(r), TOUCH_EVENT_DOWN);

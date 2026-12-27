@@ -848,9 +848,9 @@ aborts. No full red button starts, saves, deletes, leaves or acknowledges.
 
 | Class | Buttons | Available | Active | Waiting | Refused |
 | --- | --- | --- | --- | --- | --- |
-| Output action: switches an output on, arms, starts a run, writes a servo | ARM, OUTPUT ON, PROG 5V ON, HOLD 2s: ARM + START on TEST, RUDDER AUTO and LIMIT RUN, CENTER on LIVE, SWEEP on SWEEP, 1000us, CENTER, 2000us, -10us, +10us and ZERO on RUDDER, the servo and ESC programmers' CONNECT, WRITE n VALUES and MOVE SERVO, HOLD 2s: RUN of a stick run, PASS-THROUGH ON on RECEIVER; on SERVO NODE ARM NODE, RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of the set point while the rail is on, READ ALL 9 and ARM + START | green (`UI_C_OK`) | red (`UI_C_DANGER`): an output is on, ARMED, a write runs, the servo is driven; the label says what a press stops (DISARM, OUTPUT OFF, PASS-THROUGH OFF, RAIL OFF, STOP RUN, PAUSE, LEAVE, ABORT; MOVE SERVO alone reads ON) | amber (`UI_C_WARN`): PAUSED, WAIT, the step of ARM + START and of ARM on LIVE, SWEEP and RUDDER, and of the programmers' WRITE n VALUES; ARM NODE until the node's own hold | grey (`ui_button_off_fill()`), faint label |
+| Output action: switches an output on, arms, starts a run, writes a servo | ARM, OUTPUT ON, PROG 5V ON, HOLD 2s: ARM + START on TEST, RUDDER AUTO and LIMIT RUN, CENTER on LIVE, SWEEP on SWEEP, 1000us, CENTER, 2000us, -10us and +10us on RUDDER, the servo and ESC programmers' CONNECT, WRITE n VALUES and MOVE SERVO, HOLD 2s: RUN of a stick run, PASS-THROUGH ON on RECEIVER; on SERVO NODE ARM NODE, RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of the set point while the rail is on, READ ALL 9 and ARM + START | green (`UI_C_OK`) | red (`UI_C_DANGER`): an output is on, ARMED, a write runs, the servo is driven; the label says what a press stops (DISARM, OUTPUT OFF, PASS-THROUGH OFF, RAIL OFF, STOP RUN, PAUSE, ABORT; MOVE SERVO alone reads ON) | amber (`UI_C_WARN`): PAUSED, WAIT, the step of ARM + START and of ARM on LIVE, SWEEP and RUDDER, and of the programmers' WRITE n VALUES; ARM NODE until the node's own hold | grey (`ui_button_off_fill()`), faint label |
 | Emergency | STOP | red | red, flashes on the press | - | never |
-| Edit | `-` `+`, value boxes, RESET MAX, RESET CATEGORY on SETUP, DISCARD, READ AGAIN | neutral (`UI_C_PANEL_HI`) | - | - | grey |
+| Edit | `-` `+`, value boxes, RESET MAX and ZERO on RUDDER, RESET CATEGORY on SETUP, DISCARD, READ AGAIN | neutral (`UI_C_PANEL_HI`) | - | - | grey |
 | SAVE on SETUP | SAVE, SAVED, WHEN IDLE, NOT SAVED | cyan (`UI_C_ACCENT`) while something is unsaved or FAULT 40 shows (SAVE) | - | amber (WHEN IDLE) | neutral with the label in red (NOT SAVED); SAVED is neutral |
 | Next step: switches nothing on | CREATE, SAVE, CONTINUE and DONE on PLANE, BIND on WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grey |
 | Navigation | tiles, tabs, OPEN, PLOT, CLOSE, openers | neutral; a selected tab cyan (`UI_C_ACCENT`) | - | - | grey |
@@ -859,6 +859,7 @@ aborts. No full red button starts, saves, deletes, leaves or acknowledges.
 | Opens a question | RUN n on ESC STICK | cyan (`UI_C_ACCENT`): a page with its own 2s hold follows | ABORT, red | - | neutral |
 | Opens a question | WRITE n VALUES and RESTORE FROM BACKUP of the ESC signal wire session | neutral (`UI_C_PANEL_HI`) | - | - | grey |
 | Manual step | MANUAL INTERVENTION REQUIRED and the MANUAL tag on ESC STICK, ALL STEPS before a run until the steps are read | amber (`UI_C_WARN_FILL`): hands are needed at the ESC | - | - | - |
+| Give back | LEAVE of a servo or ESC programmer, of a session on SERVO NODE's BUS and of READ ALL 9 | neutral: it gives the port back and pulses return, it is no way to safety; STOP and ABORT are | - | - | grey |
 | Log | START LOG and STOP LOG on SERVO NODE | neutral: a log drives no output | - | - | grey |
 | Choice | HV SERVO's hold on SERVO NODE's TEST, KST EXPERT MODE | neutral; no output follows it before a START | - | - | grey |
 

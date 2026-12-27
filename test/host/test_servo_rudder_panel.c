@@ -953,6 +953,11 @@ TEST_CASE(the_max_lines_the_state_colours_and_a_press_are_drawn)
              ui_theme_color(UI_C_TEXT), 1);
     CHECK(box_same(SV_RUD_MM_X, max_y, 240, 20));
 
+    /* ZERO takes the angle as zero and drives nothing: neutral. */
+    const gfx_rect_t z = rudder_rect(RUD_C_ZERO);
+    CHECK_EQ(fb[(size_t)(z.y + z.h / 2) * W + (size_t)z.x + 6u],
+             ui_theme_color(UI_C_PANEL_HI));
+
     /* SAFE, zeroed, live: ANGLE and PULSE dim, ARM FIRST in the warning
      * colour on the third line. */
     const gfx_color_t warn = ui_theme_color(UI_C_WARN);

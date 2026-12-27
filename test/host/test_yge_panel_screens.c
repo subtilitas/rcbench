@@ -268,7 +268,8 @@ TEST_CASE(every_tab_editor_and_page_of_a_session_is_drawn)
     /* The LEAVE and READ pages. */
     yg_tap(yge_panel_action_rect(3));
     draw();
-    CHECK(has(yge_panel_hold_rect(), UI_C_DANGER));
+    CHECK(has(yge_panel_hold_rect(), UI_C_EDGE_HI));
+    CHECK(!has(yge_panel_hold_rect(), UI_C_DANGER));
     yg_tap(yge_panel_cancel_rect());
     yg_tap(yge_panel_action_rect(0));
     draw();

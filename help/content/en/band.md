@@ -194,11 +194,11 @@ The fill of a button says what a press does to an output.
 
 | Fill | Means | Buttons |
 |---|---|---|
-| green | a press switches an output on, arms, starts a run or writes a servo | ARM, OUTPUT ON, PROG 5V ON, `HOLD 2s: ARM + START` on TEST, RUDDER AUTO and LIMIT RUN, CENTER and SWEEP, the rudder's 1000us, CENTER, 2000us and ZERO, CONNECT, WRITE n VALUES, PASS-THROUGH ON; on SERVO NODE RAIL ON, ARM NODE and a port's ON |
-| red | an output is on, the bench is ARMED or a write runs; a press stops it | DISARM, OUTPUT OFF, PASS-THROUGH OFF, RAIL OFF, STOP RUN, PAUSE while a sweep runs, LEAVE, ABORT; STOP always |
+| green | a press switches an output on, arms, starts a run or writes a servo | ARM, OUTPUT ON, PROG 5V ON, `HOLD 2s: ARM + START` on TEST, RUDDER AUTO and LIMIT RUN, CENTER and SWEEP, the rudder's 1000us, CENTER and 2000us, CONNECT, WRITE n VALUES, PASS-THROUGH ON; on SERVO NODE RAIL ON, ARM NODE and a port's ON |
+| red | an output is on, the bench is ARMED or a write runs; a press stops it. No full red button starts, saves, deletes or leaves | DISARM, OUTPUT OFF, PASS-THROUGH OFF, RAIL OFF, STOP RUN, PAUSE while a sweep runs, ABORT; STOP always |
 | amber | under way or waiting, nothing live yet | PAUSED, WAIT, `WHEN IDLE`; WRITE n VALUES fades from green to amber over its 2s hold |
 | grey, faint label | takes no press in this state | a tap on a grey `HOLD 2s: ARM + START` puts the reason in the alert band for 4s |
-| neutral | edits a value or opens a screen | `-` `+`, value boxes, RESET CATEGORY, DISCARD, RESET MAX, tiles, OPEN, CLOSE; a selected tab is cyan |
+| neutral | edits a value, opens a screen or gives a port back | `-` `+`, value boxes, RESET CATEGORY, DISCARD, RESET MAX, the rudder's ZERO, LEAVE, tiles, OPEN, CLOSE; a selected tab is cyan |
 
 DELETE on FILES and LOGS and `NOT SAVED` on SETUP are neutral with the label in red.
 

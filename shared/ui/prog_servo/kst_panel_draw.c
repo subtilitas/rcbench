@@ -532,9 +532,12 @@ static void act_press(const row_t *r, sprog_cell_t *cl)
                           || st == KST_PROG_PROGRAMMING
                           || st == KST_PROG_LEAVING || kpn_leave_waits(p);
 
-        /* Green while a press starts it, red while the port is the
-         * programmer's (ABORT, LEAVE); CONNECT fades to that red. */
-        cl->fill = held ? SPROG_F_ACTIVE : SPROG_F_GO;
+        /* Green while a press starts it, red while it reads ABORT, neutral
+         * while it reads LEAVE, which gives the port back and is no way to
+         * safety; CONNECT fades to ABORT's red. */
+        cl->fill = !held ? SPROG_F_GO
+                   : kst_panel_port_text() == TX_KP_LEAVE ? SPROG_F_HI
+                                                          : SPROG_F_ACTIVE;
         cl->fill_to = SPROG_F_ACTIVE;
         /* Grey, and the reason on the press, while CONNECT is refused. */
         cl->why = kpn_connect_why();

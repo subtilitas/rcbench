@@ -297,7 +297,7 @@ static void draw_foot(gfx_canvas_t *c)
     }
     if (going) {
         ui_button_font(c, sn_bus_rect(SRVN_P_B_READ, 0), TR(SNB_LEAVE),
-                       ui_action_fill(UI_ACTION_ACTIVE), false, true, UI_FONT_LABEL);
+                       UI_PANEL_HI, false, true, UI_FONT_LABEL);
     } else if (sn_is_hold(SRVN_P_B_READ, 0)) {
         sn_draw_hold(c, SRVN_P_B_READ, 0, TR(SNB_HOLD_READ), UI_ACTION_ACTIVE);
     } else {

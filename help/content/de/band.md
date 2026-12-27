@@ -195,11 +195,11 @@ Die Füllung einer Taste sagt, was ein Druck mit einem Ausgang macht.
 
 | Füllung | Bedeutet | Tasten |
 |---|---|---|
-| grün | ein Druck schaltet einen Ausgang ein, schaltet auf ARMED, startet einen Lauf oder schreibt ein Servo | ARM, AUSGANG EIN, PROG 5V EIN, `2s HALTEN: ARM + START` auf TEST, RUDER AUTO und LIMIT RUN, ZENTRIEREN und SWEEP, 1000us, ZENTRIEREN, 2000us und NULLPUNKT des Ruders, VERBINDEN, n WERTE SCHREIBEN, DURCHLEITUNG EIN; auf SERVO MODUL SCHIENE EIN, ARM MODUL und das EIN eines Ports |
-| rot | ein Ausgang ist ein, der Prüfstand ist ARMED oder ein Schreiben läuft; ein Druck hält es an | DISARM, AUSGANG AUS, DURCHLEITUNG AUS, SCHIENE AUS, LAUF BEENDEN, PAUSE während eines Sweeps, VERLASSEN, ABBRECHEN; STOP immer |
+| grün | ein Druck schaltet einen Ausgang ein, schaltet auf ARMED, startet einen Lauf oder schreibt ein Servo | ARM, AUSGANG EIN, PROG 5V EIN, `2s HALTEN: ARM + START` auf TEST, RUDER AUTO und LIMIT RUN, ZENTRIEREN und SWEEP, 1000us, ZENTRIEREN und 2000us des Ruders, VERBINDEN, n WERTE SCHREIBEN, DURCHLEITUNG EIN; auf SERVO MODUL SCHIENE EIN, ARM MODUL und das EIN eines Ports |
+| rot | ein Ausgang ist ein, der Prüfstand ist ARMED oder ein Schreiben läuft; ein Druck hält es an. Keine voll rote Taste startet, speichert, löscht oder verlässt | DISARM, AUSGANG AUS, DURCHLEITUNG AUS, SCHIENE AUS, LAUF BEENDEN, PAUSE während eines Sweeps, ABBRECHEN; STOP immer |
 | bernstein | läuft oder wartet, noch nichts aktiv | PAUSIERT, WARTEN, `BEI STILLSTAND`; n WERTE SCHREIBEN geht über sein 2s-Halten von Grün nach Bernstein über |
 | grau, blasse Beschriftung | nimmt gerade keinen Druck an | ein Tipp auf ein graues `2s HALTEN: ARM + START` zeigt den Grund 4s im Alarmband |
-| neutral | ändert einen Wert oder öffnet eine Seite | `-` `+`, Wertfelder, KATEGORIE ZURÜCKSETZEN, VERWERFEN, MAX LÖSCHEN, Kacheln, ÖFFNEN, SCHLIESSEN; ein gewählter Reiter ist cyan |
+| neutral | ändert einen Wert, öffnet eine Seite oder gibt einen Port zurück | `-` `+`, Wertfelder, KATEGORIE ZURÜCKSETZEN, VERWERFEN, MAX LÖSCHEN, NULLPUNKT des Ruders, VERLASSEN, Kacheln, ÖFFNEN, SCHLIESSEN; ein gewählter Reiter ist cyan |
 
 LÖSCHEN auf FILES und LOGS und `NICHT GESPEICHERT` auf SETUP sind neutral mit roter Beschriftung.
 

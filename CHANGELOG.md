@@ -26,6 +26,8 @@ history is in git.
 - A full red key always makes something safe. ACKNOWLEDGE of a bus fault, the delete of a plane, STOP LOG, and WRITE and
   RESTORE of the ESC signal wire session are neutral, MANUAL INTERVENTION REQUIRED is amber, RUN n of ESC STICK cyan.
   Each hold is as long as before.
+- LEAVE is neutral, not red: it gives a port back and makes nothing safe. ZERO on RUDDER is neutral, not green: it takes
+  the present angle as zero and moves nothing.
 - The chosen part of a plane is cyan, not amber.
 - After a STOP the key stands in a light frame (dark in the light theme) in place of the yellow one: red on yellow marks a
   hardware emergency stop.

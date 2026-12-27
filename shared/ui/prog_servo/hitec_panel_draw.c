@@ -298,8 +298,8 @@ static void bottom_line(void)
 
 /**
  * @brief The PORT button's fill by the programmer's state: CONNECT green,
- *        ABORT and LEAVE red while the port is the programmer's, WAIT
- *        amber while it is let go, RELEASE neutral.
+ *        ABORT red while it reads or writes, LEAVE neutral, WAIT amber
+ *        while the port is let go, RELEASE neutral.
  * @return the sprog_fill_t
  */
 static uint8_t port_fill(void)
@@ -308,6 +308,7 @@ static uint8_t port_fill(void)
     case HITEC_PROG_PWM:
         return SPROG_F_GO;
     case HITEC_PROG_HELD:
+        return SPROG_F_HI;              /* LEAVE gives the port back */
     case HITEC_PROG_OPENING:
     case HITEC_PROG_ENTERING:
     case HITEC_PROG_READING:

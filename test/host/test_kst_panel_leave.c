@@ -157,6 +157,10 @@ TEST_CASE(a_leave_gives_the_port_back_and_switches_no_supply)
         connected();
         base = g_rig.starts;
         CHECK_STR_EQ(kst_panel_button(PG_SERVO, 0, 0), TR(KP_LEAVE));
+        /* Neutral: it gives the port back, it is no way to safety. */
+        const gfx_rect_t port = val(PG_SERVO, 0, 0);
+        CHECK_EQ(fb[(size_t)cy(port) * W + (size_t)port.x + 6u],
+                 ui_theme_color(UI_C_PANEL_HI));
         press_port();
         CHECK_EQ(kst_panel_editor(), 3);
         /* The page says where the port goes and that the servo may move. */

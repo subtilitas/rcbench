@@ -788,8 +788,8 @@ static void draw_buttons(gfx_canvas_t *c)
 {
     static const char *const k_us[2] = { "1000us", "2000us" };
     const gfx_color_t fill = ui_theme_color(UI_C_PANEL_HI);
-    /* The three that drive the servo, and ZERO, green while they take a
-     * press; RESET MAX and AUTO neutral. */
+    /* What drives the servo is green while it takes a press; ZERO, which
+     * takes the present angle as zero, RESET MAX and AUTO neutral. */
     const gfx_color_t go = ui_action_fill(UI_ACTION_AVAILABLE);
     const bool live = value_live();
     if (!s.ra.view) {
@@ -807,7 +807,7 @@ static void draw_buttons(gfx_canvas_t *c)
                        s.rud.pressed == RUD_C_PLUS, live, SV_FONT_LABEL);
     }
     const bool idle = !servo_rauto_running(&s.ra.run);
-    ui_button_font(c, rudder_rect(RUD_C_ZERO), TR(RUD_ZERO), go,
+    ui_button_font(c, rudder_rect(RUD_C_ZERO), TR(RUD_ZERO), fill,
                    s.rud.pressed == RUD_C_ZERO, enc_shown() && idle,
                    SV_FONT_LABEL);
     ui_button_font(c, rudder_rect(RUD_C_RESET), TR(RUD_RESET_MAX), fill,
