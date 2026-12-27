@@ -587,8 +587,9 @@ static int ink_under_the_alert_band(void)
     scr->render(&cv, 0);
     const gfx_color_t fill = ui_theme_color(UI_C_PANEL);
     int n = 0;
+    /* Left of the card's cut corner. */
     for (int y = TEXT_FLOOR; y < 436 - 1; ++y) {
-        for (int x = UI_MARGIN + 1; x < UI_MARGIN + 620 - 1; ++x) {
+        for (int x = UI_MARGIN + 1; x < UI_MARGIN + 620 - UI_CHAMFER; ++x) {
             n += fb[(size_t)y * W + x] != fill;
         }
     }

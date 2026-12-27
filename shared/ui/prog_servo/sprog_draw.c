@@ -963,9 +963,7 @@ static void draw_page(sprog_t *f, gfx_canvas_t *c)
     int pitch = LINE_H;
     int y = a.y + PAGE_TOP;
 
-    for (int i = 0; i < 3; ++i) {
-        gfx_draw_rect(c, a.x + i, a.y + i, a.w - 2 * i, a.h - 2 * i, edge);
-    }
+    ui_page(c, a, edge, 3);
     gfx_text(c, a.x + 12, a.y + 16, f->page.title, TITLE_FONT, edge, 1);
     for (unsigned i = 0; i < sizeof(k_pitch); ++i) {
         if ((f->page.count - 1) * k_pitch[i] <= room) {
@@ -1006,12 +1004,11 @@ void sprog_render(sprog_t *f, gfx_canvas_t *c)
         ui_textkey_render(&f->tk, c);
         return;
     }
-    gfx_fill_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_PANEL));
     if (f->page.open) {
         draw_page(f, c);
         return;
     }
-    gfx_draw_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_ACCENT));
+    ui_page(c, a, ui_theme_color(UI_C_ACCENT), 1);
     if (f->list.open) {
         draw_list(f, c);
     } else {

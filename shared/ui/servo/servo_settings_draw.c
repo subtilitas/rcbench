@@ -261,9 +261,7 @@ servo_note_t svs_rate_note(char *l1, char *l2, size_t n)
 void draw_rows_page(gfx_canvas_t *c)
 {
     const int page = rows_page();
-    const gfx_rect_t a = page_area();
-    gfx_fill_rect(c, a.x + 1, a.y + 1, a.w - 2, a.h - 2,
-                  ui_theme_color(UI_C_PANEL));
+    ui_card_clear(c, page_area(), ui_theme_color(UI_C_PANEL));
     gfx_text(c, OV_X + 10, CARD_Y + RUN_PAGE_NAME_DY, "KST", SV_FONT_LABEL,
              ui_theme_color(UI_C_ACCENT), 1);
     ui_button_font(c, run_close_rect(), TR(SUP_CLOSE),
@@ -404,9 +402,7 @@ void draw_warn_apply(gfx_canvas_t *c)
  */
 static void warn_frame(gfx_canvas_t *c, gfx_rect_t a, gfx_color_t red)
 {
-    for (int k = 0; k < 3; ++k) {
-        gfx_draw_rect(c, a.x + k, a.y + k, a.w - 2 * k, a.h - 2 * k, red);
-    }
+    ui_page(c, a, red, 3);
 }
 
 /**
@@ -565,7 +561,7 @@ static int draw_changes(gfx_canvas_t *c, int x, int y)
 static void draw_restore(gfx_canvas_t *c)
 {
     const gfx_rect_t a = overlay_area();
-    gfx_draw_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_WARN));
+    ui_page(c, a, ui_theme_color(UI_C_WARN), 1);
     gfx_text(c, a.x + 20, a.y + WARN_TITLE_DY, TR(SUP_OUTPUT_IS_ON),
              SV_FONT_HEAD, ui_theme_color(UI_C_WARN), 1);
     char what[112];
@@ -610,7 +606,7 @@ static void draw_ask(gfx_canvas_t *c)
         return;
     }
     const gfx_rect_t a = overlay_area();
-    gfx_draw_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_WARN));
+    ui_page(c, a, ui_theme_color(UI_C_WARN), 1);
     gfx_text(c, a.x + 20, a.y + WARN_TITLE_DY, TR(SUP_OUTPUT_IS_ON),
              SV_FONT_HEAD, ui_theme_color(UI_C_WARN), 1);
     gfx_text(c, a.x + 20, a.y + WARN_WHAT_DY, TR(SUP_ASK_WHY),
@@ -643,7 +639,6 @@ void draw_overlay(gfx_canvas_t *c)
         ui_textkey_render(&s.tk, c);
         return;
     }
-    gfx_fill_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_PANEL));
     if (s.ask.open) {
         draw_ask(c);
         return;
@@ -652,7 +647,7 @@ void draw_overlay(gfx_canvas_t *c)
         draw_warning(c);
         return;
     }
-    gfx_draw_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_ACCENT));
+    ui_page(c, a, ui_theme_color(UI_C_ACCENT), 1);
     if (s.ch.open) {
         draw_choice(c);
     }

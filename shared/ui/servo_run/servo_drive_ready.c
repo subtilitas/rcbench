@@ -940,7 +940,7 @@ void drive_draw_arm(gfx_canvas_t *c)
 
 void drive_render_card(gfx_canvas_t *c)
 {
-    gfx_fill_rect(c, RCARD_X + 1, RCARD_Y + 1, RCARD_W - 2, RCARD_H - 2,
+    ui_card_clear(c, (gfx_rect_t){ RCARD_X, RCARD_Y, RCARD_W, RCARD_H },
                   ui_theme_color(UI_C_PANEL));
     ready_render(c);
     if (s.fn == SERVO_FN_LIVE) {
@@ -1119,9 +1119,9 @@ void drive_draw_set(gfx_canvas_t *c)
     for (int i = 0; i < 2; ++i) {
         const gfx_rect_t b = drive_set_rect(i);
         const bool down = s.ov_have && s.ov_pressed == k[i].op;
-        gfx_fill_round_rect(c, b.x, b.y, b.w, b.h, UI_R_CTL,
-                            down ? ui_theme_color(UI_C_PANEL_HI)
-                                 : ui_theme_color(UI_C_PANEL_SUNK));
+        ui_key_face(c, b, down ? ui_theme_color(UI_C_PANEL_HI)
+                               : ui_theme_color(UI_C_PANEL_SUNK),
+                    ui_theme_color(UI_C_EDGE));
         gfx_text_in(c, (gfx_rect_t){ b.x, (int16_t)(b.y + 4), b.w, 16 },
                     k[i].label, UI_FONT_FINE,
                     ui_theme_color(UI_C_TEXT_DIM), 1, GFX_ALIGN_CENTER);

@@ -513,9 +513,8 @@ static void draw_end(gfx_canvas_t *c, int k)
     const gfx_rect_t a = end_rect(k);
     const servo_limrun_t *r = &s.lim;
     const bool running = servo_limrun_running(r);
-    gfx_fill_round_rect(c, a.x, a.y, a.w, a.h, 6,
-                        ui_theme_color(UI_C_PANEL_SUNK));
-    gfx_draw_round_rect(c, a.x, a.y, a.w, a.h, 6, ui_theme_color(UI_C_EDGE));
+    ui_well_edge(c, a, ui_theme_color(UI_C_PANEL_SUNK),
+                 ui_theme_color(UI_C_EDGE));
     gfx_text(c, a.x + 12, a.y + 10,
              (k == SERVO_LIMRUN_LO) ? TR(LR_LOW_END) : TR(LR_HIGH_END),
              SV_FONT_LABEL, ui_theme_color(UI_C_TEXT_DIM), 1);
@@ -610,8 +609,7 @@ void lim_render(gfx_canvas_t *c)
         ea_render(c, a);
         return;
     }
-    gfx_fill_rect(c, a.x + 1, a.y + 1, a.w - 2, a.h - 2,
-                  ui_theme_color(UI_C_PANEL));
+    ui_card_clear(c, a, ui_theme_color(UI_C_PANEL));
     char line[96];
     mode_line(line, sizeof(line));
     gfx_text(c, LC_X, LC_MODE_Y, line, SV_FONT_LABEL,

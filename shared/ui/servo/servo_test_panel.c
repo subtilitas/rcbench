@@ -629,9 +629,8 @@ void draw_test_box(gfx_canvas_t *c)
     const gfx_rect_t b = test_box_rect();
     const servo_test_t *t = &s.test;
     const bool running = servo_test_running(t);
-    gfx_fill_round_rect(c, b.x, b.y, b.w, b.h, 6,
-                        ui_theme_color(UI_C_PANEL_SUNK));
-    gfx_draw_round_rect(c, b.x, b.y, b.w, b.h, 6, ui_theme_color(UI_C_EDGE));
+    ui_well_edge(c, b, ui_theme_color(UI_C_PANEL_SUNK),
+                 ui_theme_color(UI_C_EDGE));
     char l1[64], l2[64], l3[64];
     gfx_color_t head = ui_theme_color(UI_C_ACCENT);
     if (running) {

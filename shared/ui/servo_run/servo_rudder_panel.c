@@ -330,7 +330,7 @@ gfx_rect_t rudder_flap_rect(void)
 {
     return (gfx_rect_t){ RUD_FLAP_AX, RUD_FLAP_AY,
                          (int16_t)(PAD + LCARD_W - 10 - RUD_FLAP_AX),
-                         (int16_t)(CARD_FLOOR - RUD_FLAP_AY) };
+                         (int16_t)(CARD_FLOOR - 1 - RUD_FLAP_AY) };
 }
 
 gfx_rect_t rudder_len_value_rect(void)
@@ -987,9 +987,7 @@ static void flap_part(gfx_canvas_t *c, int b)
 void rudder_render(gfx_canvas_t *c, int buf)
 {
     geo_follow_source();
-    const gfx_rect_t a = page_area();
-    gfx_fill_rect(c, a.x + 1, a.y + 1, a.w - 2, a.h - 2,
-                  ui_theme_color(UI_C_PANEL));
+    ui_card_clear(c, page_area(), ui_theme_color(UI_C_PANEL));
     draw_readout(c);
     draw_buttons(c);
     if (s.ra.view) {

@@ -348,7 +348,7 @@ TEST_CASE(a_step_past_6v_from_safe_starts_through_the_hv_warning)
     tap(START_X, START_Y);
     CHECK(!svs_seq_busy());
     scr->render(&cv, 0);
-    CHECK_EQ(fb[UI_MARGIN * W + UI_MARGIN], ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(fb[UI_MARGIN * W + UI_MARGIN + 20], ui_theme_color(UI_C_DANGER));
     /* Its hold is ARM + START, drawn as that button, no OUTPUT ON. */
     CHECK(button_looks(fb, (gfx_rect_t){ WARN_APPLY_X - 120, WARN_Y - 28, 240,
                                          56 },

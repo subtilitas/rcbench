@@ -536,9 +536,15 @@ void ready_render_rail(gfx_canvas_t *c)
 
 void ready_render(gfx_canvas_t *c)
 {
+    /* Its part of the output card, the card's cut corners left alone. */
     const gfx_rect_t a = ready_card_rect();
-    gfx_fill_rect(c, a.x + 1, a.y + 1, a.w - 2, a.h - 2,
+    const gfx_rect_t old = gfx_clip_get(c);
+    gfx_clip_intersect(c, (gfx_rect_t){ (int16_t)(a.x + 1), (int16_t)(a.y + 1),
+                                        (int16_t)(a.w - 2),
+                                        (int16_t)(a.h - 2) });
+    ui_card_clear(c, (gfx_rect_t){ RCARD_X, RCARD_Y, RCARD_W, RCARD_H },
                   ui_theme_color(UI_C_PANEL));
+    gfx_clip_set(c, old);
     rdy_row_t row[READY_ROWS_MAX];
     const int n = ready_rows(row);
     draw_head(c, row, n);

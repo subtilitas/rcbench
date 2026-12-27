@@ -349,8 +349,7 @@ static void draw_left(gfx_canvas_t *c)
 {
     /* Everything that moves lives in this rectangle, so this is what gets
      * cleared -- the case and the dial below it are chrome. */
-    gfx_fill_rect(c, PAD + 1, CARD_Y + 1, LCARD_W - 2, CARD_H - 2,
-                  ui_theme_color(UI_C_PANEL));
+    ui_card_clear(c, page_area(), ui_theme_color(UI_C_PANEL));
     draw_dial(c);
     /* The case first: the horn bolts to the top of it and must be drawn over
      * it, not under. */
@@ -569,7 +568,7 @@ void svs_draw_tag(gfx_canvas_t *c, gfx_rect_t r)
     if (down) {
         fill = ui_press_fill(fill);     /* a finger on it */
     }
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL, fill);
+    ui_key_face(c, r, fill, ui_theme_color(UI_C_EDGE));
     gfx_text_in(c, r, line, SV_FONT_LABEL, ui_fill_ink(fill), 1,
                 GFX_ALIGN_CENTER);
 }
@@ -735,8 +734,8 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
 
     if ((s.drawn_mask & bit) == 0) {
         gfx_clear(c, ui_theme_color(UI_C_BG));
-        ui_card_parts(c, page_area(), ui_theme_color(UI_C_PANEL));
-        ui_card_parts(c, (gfx_rect_t){ RCARD_X, RCARD_Y, RCARD_W, RCARD_H },
+        ui_card(c, page_area(), ui_theme_color(UI_C_PANEL));
+        ui_card(c, (gfx_rect_t){ RCARD_X, RCARD_Y, RCARD_W, RCARD_H },
                 ui_theme_color(UI_C_PANEL));
         s.drawn_mask = (s.drawn_mask | bit) & ~(4u << buf);
         s.drawn_cover[buf] = cover;
@@ -775,9 +774,7 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
         } else if (wb_task() == UI_WB_PROGRAM) {
             /* KST or HITEC whose session closed: the screen goes back to
              * the hub on the next frame (svs_session_gone()). */
-            const gfx_rect_t a = page_area();
-            gfx_fill_rect(c, a.x + 1, a.y + 1, a.w - 2, a.h - 2,
-                          ui_theme_color(UI_C_PANEL));
+            ui_card_clear(c, page_area(), ui_theme_color(UI_C_PANEL));
         } else if (wb_task() == UI_WB_RUDDER) {
             rudder_render(c, buf);
         } else if (s.fn == SERVO_FN_LIMRUN) {

@@ -182,12 +182,10 @@ static void draw_face(gfx_canvas_t *c, int i, const tile_face_t *t)
 {
     const gfx_rect_t r = servo_hub_tile_rect(i);
     const bool down = s.fp_pressed == FP_TILE && s.fp_tile == i;
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD,
-                        t->grey ? ui_button_off_fill()
-                        : down  ? ui_theme_color(UI_C_PANEL_HI)
-                                : ui_theme_color(UI_C_PANEL));
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD,
-                        ui_theme_color(UI_C_EDGE));
+    ui_key_face(c, r, t->grey ? ui_button_off_fill()
+                      : down  ? ui_theme_color(UI_C_PANEL_HI)
+                              : ui_theme_color(UI_C_PANEL),
+                ui_theme_color(UI_C_EDGE));
     const int nw = gfx_text_width(&gfx_font_12x24, t->name, 1);
     const int x = r.x + (r.w - nw - HUB_ICON - HUB_M) / 2;
     t->icon(c, x + HUB_ICON / 2, r.y + HUB_NAME_DY + 12, HUB_ICON,

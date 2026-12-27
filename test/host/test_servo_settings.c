@@ -567,7 +567,8 @@ TEST_CASE(each_face_of_the_overlay_draws_as_a_full_redraw_would)
     sl_tap(HL_TYPE);
     tap(CH_X(3), CH_Y(3));                     /* HELI CYCLIC: the warning */
     CHECK(both_whole());
-    CHECK_EQ(fb[UI_MARGIN * W + UI_MARGIN], ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(fb[UI_MARGIN * W + UI_MARGIN + 20],
+             ui_theme_color(UI_C_DANGER));
     ev(WARN_APPLY_X, WARN_Y, TOUCH_EVENT_DOWN, 1);
     for (int i = 0; i < 39; ++i) {             /* a second of the two */
         scr->tick(1.0f / 39.0f);

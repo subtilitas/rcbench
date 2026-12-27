@@ -349,15 +349,11 @@ void draw_caps_button(gfx_canvas_t *c)
  */
 void draw_test_page(gfx_canvas_t *c)
 {
-    const gfx_rect_t a = page_area();
-    gfx_fill_rect(c, a.x + 1, a.y + 1, a.w - 2, a.h - 2,
-                  ui_theme_color(UI_C_PANEL));
+    ui_card_clear(c, page_area(), ui_theme_color(UI_C_PANEL));
     {
         const gfx_rect_t r = test_card_rect();
-        gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 6,
-                            ui_theme_color(UI_C_PANEL_SUNK));
-        gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 6,
-                            ui_theme_color(UI_C_EDGE));
+        ui_well_edge(c, r, ui_theme_color(UI_C_PANEL_SUNK),
+                     ui_theme_color(UI_C_EDGE));
         gfx_text(c, r.x + 10, r.y + RUN_NAME_DY, TR(SV_AUTO_TEST),
                  SV_FONT_LABEL, ui_theme_color(UI_C_ACCENT), 1);
     }
