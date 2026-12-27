@@ -47,7 +47,7 @@ void pk_touched(void) { picker_screen_invalidate(); }
 
 void picker_screen_invalidate(void)
 {
-    memset(s.chrome_valid, 0, sizeof(s.chrome_valid));
+    ui_cache_forget(&s.drawn);
 }
 
 const outbind_t *picker_screen_binding(void) { return &s.bind; }

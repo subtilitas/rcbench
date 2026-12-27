@@ -25,6 +25,7 @@
 #include "outputs_screen.h"
 #include "outputs_screen_int.h"
 #include "picker_screen.h"
+#include "ui_cache.h"
 #include "ui_cats.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
@@ -32,7 +33,6 @@
 
 #define SCREEN_W UI_PANEL_W   /**< The panel's width, px. */
 #define SCREEN_H UI_BODY_H    /**< The body under the band, px. */
-#define MAX_FBS  3     /**< Framebuffers the chrome is cached for. */
 
 /**
  * @brief The lowest row the screen draws or takes a press on, in the
@@ -294,7 +294,7 @@ typedef struct {
     int      port;                      /**< PROG PORT picked, -1 for a protocol */
     uint32_t view_rev;                  /**< revision of the ports' view as drawn */
     uint32_t out_rev;                   /**< outputs_screen_revision() as drawn */
-    bool     chrome_valid[MAX_FBS];     /**< per frame buffer: whether its chrome is current */
+    ui_cache_t drawn;                   /**< the picture */
     /* The cat (picker_cat.c): picked on the first frame of a visit from
      * the roll entering took, and drawn while its box stays clear. */
     bool          cat_pending; /**< the pick is still to make           */

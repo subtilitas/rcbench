@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui_cache.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -152,12 +153,16 @@ static struct {
     float    hint_s;      /**< s of the hint still to show, 0 for none   */
     int      hint_id;     /**< ui_text_id_t of the hint showing          */
 
-    unsigned  drawn_mask; /**< the static half, per framebuffer          */
-    unsigned  col_mask;   /**< the link column, per framebuffer          */
+    ui_cache_t drawn;     /**< the static half                           */
+    ui_cache_t col_drawn; /**< the link column                           */
     col_key_t col[2];     /**< what the link column shows, per buffer    */
 } s;  /**< the report, the hold, the link and the hint */
 
-void busfault_screen_invalidate(void) { s.drawn_mask = 0; s.col_mask = 0; }
+void busfault_screen_invalidate(void)
+{
+    ui_cache_forget(&s.drawn);
+    ui_cache_forget(&s.col_drawn);
+}
 
 /** @brief The screen as at power-on: no report, no hold, no link. */
 static void reset(void)
@@ -202,7 +207,7 @@ void busfault_screen_refresh(const busfault_report_t *r)
      * state: a new state paints the whole screen, new numbers the
      * column. */
     if (r->bus != s.r.bus) {
-        s.drawn_mask = 0;
+        ui_cache_forget(&s.drawn);
     }
     s.r = *r;
 }
@@ -478,7 +483,7 @@ static void hint_on_release(const touch_event_t *up)
         && in_ack(up->point.x, up->point.y)) {
         s.hint_id = s.hold.hint;
         s.hint_s  = HINT_S;
-        s.drawn_mask = 0;
+        ui_cache_forget(&s.drawn);
     }
 }
 
@@ -512,7 +517,7 @@ static void event(const touch_event_t *evt)
         if (s.hint_s > 0.0f && evt->point.y < BAR_H) {
             /* A tap on the hint closes it, as on the band. */
             s.hint_s = 0.0f;
-            s.drawn_mask = 0;
+            ui_cache_forget(&s.drawn);
         }
         if (!s.have_press && in_ack(evt->point.x, evt->point.y)) {
             s.have_press = true;
@@ -563,7 +568,7 @@ static void tick(float dt_s)
     if (s.hint_s > 0.0f) {
         s.hint_s -= dt_s;
         if (s.hint_s <= 0.0f) {
-            s.drawn_mask = 0;   /* the bar comes back */
+            ui_cache_forget(&s.drawn);  /* the bar comes back */
         }
     }
     if (ui_hold_tick(&s.hold, dt_s)) {
@@ -852,9 +857,9 @@ static int back_checks(const char *out[LIST_MAX])
  */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
-    const unsigned bit = 1u << (buffer_index & 1);
+    const bool whole = !ui_cache_holds(&s.drawn, buffer_index);
 
-    if ((s.drawn_mask & bit) == 0) {
+    if (whole) {
         gfx_clear(c, ui_theme_color(UI_C_BG));
 
         const bool lost = (s.r.kind == BUSFAULT_LINK_LOST);
@@ -927,8 +932,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
         if (!lost) {
             draw_numbers(c);
         }
-        s.drawn_mask |= bit;
-        s.col_mask &= ~bit;
+        ui_cache_drew(&s.drawn, buffer_index, false);
     }
 
     /* The link's column moves with its counters, and only it is painted
@@ -936,11 +940,11 @@ static void render(gfx_canvas_t *c, int buffer_index)
     if (s.r.kind == BUSFAULT_LINK_LOST) {
         const unsigned b = (unsigned)buffer_index & 1u;
         const col_key_t k = col_key();
-        if ((s.col_mask & bit) == 0
+        if (whole || !ui_cache_holds(&s.col_drawn, buffer_index)
             || memcmp(&k, &s.col[b], sizeof(k)) != 0) {
             draw_link_numbers(c);
             s.col[b] = k;
-            s.col_mask |= bit;
+            ui_cache_drew(&s.col_drawn, buffer_index, false);
         }
     }
 

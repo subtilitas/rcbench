@@ -13,7 +13,9 @@
 
 #include "gfx.h"
 #include "sbk_screen.h"
+#include "ui_cache.h"
 #include "ui_layout.h"
+#include "ui_press.h"
 #include "ui_widgets.h"
 
 /*
@@ -80,12 +82,9 @@ enum {
 typedef struct {
     bool      offer;        /**< the restore offer shows                */
     int       chosen;       /**< the file chosen, -1 none               */
-    int       hit;          /**< the control the press began on         */
-    uint8_t   press_id;     /**< the press's contact                    */
-    bool      have_press;   /**< a press is on a control                */
+    ui_press_t press;       /**< the press, on an SBK_HIT_*             */
     ui_hold_t hold;         /**< HOLD 2s TO LOAD                        */
-    unsigned  drawn_mask;   /**< the buffers that hold the current frame */
-    int       drawn_why;    /**< sbk_hold_why() as the last tick saw it */
+    ui_cache_t drawn;       /**< the picture; its key is sbk_hold_why() */
 } sbk_view_t;
 
 /** @brief The screen's one instance, in sbk_screen.c. */

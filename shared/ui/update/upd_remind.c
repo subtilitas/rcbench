@@ -10,7 +10,9 @@
 #include <string.h>
 
 #include "settings.h"
+#include "ui_cache.h"
 #include "ui_text.h"
+#include "ui_press.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
 #include "upd_screen.h"
@@ -39,7 +41,7 @@ _Static_assert(400 + 64 + 24 <= 8 + 480, "the hold ends inside the box");
 
 /** @brief What a press on the reminder began on. */
 enum {
-    HIT_NONE = 0, /**< no control */
+    HIT_NONE = UI_PRESS_NONE, /**< no control */
     HIT_DOWNLOAD, /**< HOLD 2s TO DOWNLOAD & INSTALL */
     HIT_IGNORE,   /**< NOT NOW */
     HIT_NEVER,    /**< NEVER REMIND ME */
@@ -47,29 +49,25 @@ enum {
 
 /** @brief The reminder's press, hold and answer. */
 typedef struct {
-    int       hit;           /**< the control the press began on */
-    uint8_t   press_id;      /**< the press's contact */
-    bool      have_press;    /**< a press is on a control */
+    ui_press_t press;        /**< the press, on a HIT_* */
     ui_hold_t hold;          /**< the reminder's DOWNLOAD & INSTALL */
     bool      answered;      /**< NOT NOW, NEVER REMIND ME or the hold */
     bool      yield;         /**< the driver takes it down: not an answer */
-    unsigned  drawn_mask;    /**< the buffers that hold the current frame */
+    ui_cache_t drawn;        /**< the picture */
 } upd_rem_t;
 
 /** @brief The reminder's one instance. */
 static upd_rem_t rem;
 
-void upd_remind_touched(void) { rem.drawn_mask = 0u; }
+void upd_remind_touched(void) { ui_cache_forget(&rem.drawn); }
 
 /** @brief Marks every update screen to be drawn again. */
 static void touched(void) { upd_screen_invalidate(); }
 
 void upd_remind_drop_if_gone(void)
 {
-    if (!upd_download_allowed() && rem.have_press && rem.hit == HIT_DOWNLOAD) {
-        (void)ui_hold_left(&rem.hold);
-        rem.hit = HIT_NONE;
-        rem.have_press = false;
+    if (!upd_download_allowed() && ui_press_on(&rem.press, HIT_DOWNLOAD)) {
+        ui_press_lost(&rem.press, &rem.hold, HIT_DOWNLOAD);
     }
 }
 
@@ -97,6 +95,7 @@ static int r_hit_at(int x, int y)
 static void r_reset(void)
 {
     memset(&rem, 0, sizeof(rem));
+    ui_press_drop(&rem.press);
     ui_hold_reset(&rem.hold);
 }
 
@@ -111,28 +110,21 @@ static void r_event(const touch_event_t *evt)
     }
     const int x = evt->point.x, y = evt->point.y;
     if (evt->type == TOUCH_EVENT_DOWN) {
-        if (rem.have_press) {
+        if (!ui_press_down(&rem.press, evt, r_hit_at(x, y))) {
             return;
         }
-        rem.hit = r_hit_at(x, y);
-        if (rem.hit != HIT_NONE) {
-            rem.have_press = true;
-            rem.press_id = evt->point.id;
-            if (rem.hit == HIT_DOWNLOAD) {
-                ui_hold_begin(&rem.hold, TX_HOLD_HINT_DOWNLOAD);
-            }
+        if (rem.press.hit == HIT_DOWNLOAD) {
+            ui_hold_begin(&rem.hold, TX_HOLD_HINT_DOWNLOAD);
         }
         touched();
         return;
     }
-    if (!rem.have_press || evt->point.id != rem.press_id) {
+    if (!ui_press_mine(&rem.press, evt)) {
         return;
     }
     if (evt->type == TOUCH_EVENT_MOVE) {
-        if (rem.hit == HIT_DOWNLOAD && !gfx_rect_contains(R_HOLD, x, y)
-            && ui_hold_leave(&rem.hold)) {
-            rem.hit = HIT_NONE;
-            rem.have_press = false;
+        if (rem.press.hit == HIT_DOWNLOAD
+            && ui_press_slid(&rem.press, &rem.hold, evt, R_HOLD)) {
             touched();
         }
         return;
@@ -140,9 +132,7 @@ static void r_event(const touch_event_t *evt)
     if (evt->type != TOUCH_EVENT_UP) {
         return;
     }
-    const int hit = rem.hit;
-    rem.hit = HIT_NONE;
-    rem.have_press = false;
+    const int hit = ui_press_up(&rem.press);
     touched();
     if (hit == HIT_DOWNLOAD) {
         (void)ui_hold_end(&rem.hold, evt, R_HOLD);
@@ -181,11 +171,7 @@ static void r_tick(float dt_s)
 /** @brief Drops the presses under way, as touch events were lost. */
 static void r_cancel(void)
 {
-    if (rem.hit == HIT_DOWNLOAD) {
-        (void)ui_hold_left(&rem.hold);
-    }
-    rem.hit = HIT_NONE;
-    rem.have_press = false;
+    ui_press_lost(&rem.press, &rem.hold, HIT_DOWNLOAD);
     touched();
 }
 
@@ -194,8 +180,7 @@ static void r_enter(void)
 {
     rem.answered = false;
     rem.yield = false;
-    rem.hit = HIT_NONE;
-    rem.have_press = false;
+    ui_press_drop(&rem.press);
     ui_hold_reset(&rem.hold);
     touched();
 }
@@ -208,8 +193,7 @@ static void r_leave(void)
     if (!rem.yield) {
         rem.answered = true;
     }
-    rem.hit = HIT_NONE;
-    rem.have_press = false;
+    ui_press_drop(&rem.press);
     ui_hold_reset(&rem.hold);
 }
 
@@ -221,8 +205,7 @@ static void r_leave(void)
  */
 static void r_render(gfx_canvas_t *c, int buffer_index)
 {
-    const unsigned bit = 1u << (buffer_index & 1);
-    if ((rem.drawn_mask & bit) != 0u) {
+    if (ui_cache_holds(&rem.drawn, buffer_index)) {
         return;
     }
     gfx_clear(c, UI_BG);
@@ -254,16 +237,12 @@ static void r_render(gfx_canvas_t *c, int buffer_index)
         }
     }
     upd_button(c, R_IGNORE, TR(UPD_IGNORE), UI_PANEL_HI,
-           rem.have_press && rem.hit == HIT_IGNORE, true);
+           ui_press_on(&rem.press, HIT_IGNORE), true);
     upd_button(c, R_NEVER, TR(UPD_NEVER), UI_PANEL_HI,
-           rem.have_press && rem.hit == HIT_NEVER, true);
+           ui_press_on(&rem.press, HIT_NEVER), true);
     upd_button(c, R_HOLD, TR(UPD_HOLD_DL), upd_hold_fill(&rem.hold), false,
            upd_download_allowed());
-    if (rem.hold.flash_ms > 0) {
-        rem.drawn_mask = 0u;
-    } else {
-        rem.drawn_mask |= bit;
-    }
+    ui_cache_drew(&rem.drawn, buffer_index, rem.hold.flash_ms > 0);
 }
 
 /** @brief The reminder's table. */

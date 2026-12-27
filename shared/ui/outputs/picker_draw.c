@@ -647,8 +647,7 @@ void pk_render(gfx_canvas_t *c, int buffer_index)
         s.out_rev = outputs_screen_revision();
         pk_touched();
     }
-    if (buffer_index >= 0 && buffer_index < MAX_FBS
-        && s.chrome_valid[buffer_index]) {
+    if (ui_cache_holds(&s.drawn, buffer_index)) {
         return;
     }
 
@@ -700,7 +699,5 @@ void pk_render(gfx_canvas_t *c, int buffer_index)
     /* Last, so the fit check sees a string under it as painted over. */
     pk_cat_render(c);
 
-    if (buffer_index >= 0 && buffer_index < MAX_FBS) {
-        s.chrome_valid[buffer_index] = true;
-    }
+    ui_cache_drew(&s.drawn, buffer_index, false);
 }

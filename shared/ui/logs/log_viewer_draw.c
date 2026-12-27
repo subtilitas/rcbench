@@ -883,11 +883,7 @@ static void render_plot(gfx_canvas_t *c)
 
 void lv_render(gfx_canvas_t *c, int buffer_index)
 {
-    bool stale = true;
-    if (buffer_index >= 0 && buffer_index < MAX_FBS) {
-        stale = !s.valid[buffer_index];
-    }
-    if (!stale) {
+    if (ui_cache_holds(&s.drawn, buffer_index)) {
         return;
     }
 
@@ -906,7 +902,5 @@ void lv_render(gfx_canvas_t *c, int buffer_index)
         break;
     }
 
-    if (buffer_index >= 0 && buffer_index < MAX_FBS) {
-        s.valid[buffer_index] = true;
-    }
+    ui_cache_drew(&s.drawn, buffer_index, false);
 }

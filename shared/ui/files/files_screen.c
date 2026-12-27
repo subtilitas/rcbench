@@ -1064,9 +1064,7 @@ bool files_screen_busy(void)
 
 void files_screen_invalidate(void)
 {
-    for (int i = 0; i < MAX_FBS; ++i) {
-        s.valid[i] = false;
-    }
+    ui_cache_forget(&s.drawn);
 }
 
 /**

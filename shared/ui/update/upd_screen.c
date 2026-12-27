@@ -8,6 +8,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "ui_cache.h"
 #include "upd_screen.h"
 
 #include <stdio.h>
@@ -15,6 +16,7 @@
 
 #include "ui_footer.h"
 #include "ui_text.h"
+#include "ui_press.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
 #include "upd_c6.h"
@@ -30,7 +32,7 @@ _Static_assert(RX + RW <= UI_PANEL_W - UI_MARGIN, "the card keeps the margin");
 
 /** @brief What a press on UPDATES' own controls began on. */
 enum {
-    HIT_NONE = 0, /**< no control */
+    HIT_NONE = UI_PRESS_NONE, /**< no control */
     HIT_CHECK,    /**< CHECK FOR UPDATES, or CANCEL while one runs */
     HIT_SETTINGS, /**< the footer's OPTIONS */
 };
@@ -38,11 +40,9 @@ enum {
 /** @brief UPDATES' press on CHECK or OPTIONS, and its drawn buffers.  The
  *         steps' presses are upd_wiz_view.c's. */
 typedef struct {
-    int       hit;           /**< the control the press began on */
-    uint8_t   press_id;      /**< the press's contact */
-    bool      have_press;    /**< a press is on a control */
-    unsigned  drawn_mask;    /**< the buffers that hold the current frame */
-    uint32_t  drawn_list[2]; /**< the list's revision as each buffer drew it */
+    ui_press_t press;        /**< the press, on a HIT_* */
+    ui_cache_t drawn;        /**< the picture; its key is the list's
+                                  revision while OPTIONS' list shows */
 } upd_main_t;
 
 /** @brief The update screens' state, one instance per image. */
@@ -60,7 +60,7 @@ static upd_state_t u;
 /** @brief Marks both screens to be drawn again. */
 static void touched(void)
 {
-    u.s.drawn_mask = 0u;
+    ui_cache_forget(&u.s.drawn);
     upd_remind_touched();
 }
 
@@ -492,6 +492,7 @@ static void act(int hit)
 static void reset(void)
 {
     memset(&u.s, 0, sizeof(u.s));
+    ui_press_drop(&u.s.press);
     u.left = false;
     u.left_cu = false;
     upd_wiz_reset();
@@ -519,31 +520,23 @@ static void event(const touch_event_t *evt)
         upd_single_event(evt);     /* SINGLE UPDATES, whole */
         return;
     }
-    if (upd_wiz_event(evt, u.s.have_press)) {
+    if (upd_wiz_event(evt, u.s.press.down)) {
         return;                    /* the steps' controls */
     }
     const int x = evt->point.x, y = evt->point.y;
     if (evt->type == TOUCH_EVENT_DOWN) {
-        if (u.s.have_press) {
-            return;                /* one press at a time */
+        if (ui_press_down(&u.s.press, evt, hit_at(x, y))) {
+            touched();
         }
-        u.s.hit = hit_at(x, y);
-        if (u.s.hit != HIT_NONE) {
-            u.s.have_press = true;
-            u.s.press_id = evt->point.id;
-        }
-        touched();
         return;
     }
-    if (!u.s.have_press || evt->point.id != u.s.press_id) {
+    if (!ui_press_mine(&u.s.press, evt)) {
         return;
     }
     if (evt->type != TOUCH_EVENT_UP) {
         return;
     }
-    const int hit = u.s.hit;
-    u.s.hit = HIT_NONE;
-    u.s.have_press = false;
+    const int hit = ui_press_up(&u.s.press);
     touched();
     if (touch_event_is_tap_up(evt) && hit_at(x, y) == hit) {
         act(hit);
@@ -576,8 +569,7 @@ static void cancel(void)
     upd_list_cancel();
     upd_single_cancel();
     upd_wiz_drop();
-    u.s.hit = HIT_NONE;
-    u.s.have_press = false;
+    ui_press_drop(&u.s.press);
     touched();
 }
 
@@ -597,8 +589,7 @@ static void leave(void)
     upd_list_close();
     upd_single_close();
     upd_wiz_drop();
-    u.s.hit = HIT_NONE;
-    u.s.have_press = false;
+    ui_press_drop(&u.s.press);
 }
 
 /**
@@ -609,27 +600,21 @@ static void leave(void)
  */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
-    const unsigned bit = 1u << (buffer_index & 1);
-    const int b = buffer_index & 1;
     if (upd_list_shown()) {
         /* The list draws itself whole when its look changed. */
-        if ((u.s.drawn_mask & bit) == 0u || u.s.drawn_list[b] != upd_list_revision()) {
-            u.s.drawn_list[b] = upd_list_revision();
+        (void)ui_cache_key(&u.s.drawn, upd_list_revision());
+        if (!ui_cache_holds(&u.s.drawn, buffer_index)) {
             upd_list_render(c);
-            u.s.drawn_mask |= bit;
+            ui_cache_drew(&u.s.drawn, buffer_index, false);
         }
         return;
     }
-    if ((u.s.drawn_mask & bit) != 0u) {
-        return;            /* every event and every change clears the mask */
+    if (ui_cache_holds(&u.s.drawn, buffer_index)) {
+        return;            /* every event and every change forgets it */
     }
     if (upd_single_shown()) {
         /* SINGLE UPDATES, or the devices' page over it. */
-        if (upd_single_render(c)) {
-            u.s.drawn_mask = 0u;
-        } else {
-            u.s.drawn_mask |= bit;
-        }
+        ui_cache_drew(&u.s.drawn, buffer_index, upd_single_render(c));
         return;
     }
     gfx_clear(c, UI_BG);
@@ -641,17 +626,13 @@ static void render(gfx_canvas_t *c, int buffer_index)
     const bool busy = cancel_allowed();
     upd_button(c, check_rect(), busy ? TR(CANCEL) : TR(UPD_CHECK),
                (busy || w.current < UPD_WIZ_STEPS) ? UI_PANEL_HI : UI_ACCENT,
-               u.s.have_press && u.s.hit == HIT_CHECK, busy || check_allowed());
+               ui_press_on(&u.s.press, HIT_CHECK), busy || check_allowed());
     ui_footer_name(c, ui_footer_rect(UI_FOOTER_NAME), "UPDATES", NULL, false);
-    ui_footer_settings(c, u.s.have_press && u.s.hit == HIT_SETTINGS,
+    ui_footer_settings(c, ui_press_on(&u.s.press, HIT_SETTINGS),
                        upd_settings_free());
 
     /* The steps, the card, its controls and CANCEL UPDATE. */
-    if (upd_wiz_render(c)) {
-        u.s.drawn_mask = 0u;
-    } else {
-        u.s.drawn_mask |= bit;
-    }
+    ui_cache_drew(&u.s.drawn, buffer_index, upd_wiz_render(c));
 }
 
 /** @brief The home tag closes the devices' page, SINGLE UPDATES, or the

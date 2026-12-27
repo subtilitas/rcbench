@@ -16,6 +16,7 @@
 #include <stdint.h>
 
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
+#include "ui_cache.h"
 #include "ui_text.h"
 #include "srvn_bus.h"
 #include "srvn_model.h"
@@ -165,7 +166,7 @@ typedef struct {
     srv_win_rec_t rows[SN_LOG_ROWS]; /**< the last packets, for LOG */
     int         rows_n;      /**< packets in rows, the newest last */
     int         log_k;       /**< the channel LOG's rows show */
-    unsigned    drawn_mask;  /**< the buffers that hold the frame */
+    ui_cache_t  drawn;       /**< the picture */
 } srvn_t;
 
 /** @brief The screen's state (srvn_screen.c). */

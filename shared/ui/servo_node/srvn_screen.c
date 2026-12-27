@@ -51,7 +51,7 @@ _Static_assert(SN_TAB_X + SRVN_TABS * SN_TAB_W + (SRVN_TABS - 1) * SN_TAB_GAP <=
 
 srvn_t sn;
 
-void srvn_screen_invalidate(void) { sn.drawn_mask = 0u; }
+void srvn_screen_invalidate(void) { ui_cache_forget(&sn.drawn); }
 
 const srv_view_t *srvn_screen_view(void) { return &sn.view; }
 
@@ -1194,8 +1194,7 @@ static bool safe_at(int x, int y)
  *  @param c The canvas.  @param buffer_index The buffer. */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
-    const unsigned bit = 1u << (buffer_index & 1);
-    if ((sn.drawn_mask & bit) != 0u) {
+    if (ui_cache_holds(&sn.drawn, buffer_index)) {
         return;
     }
     gfx_clear(c, UI_BG);
@@ -1221,11 +1220,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
         sn_draw_list(c);
     }
     ui_hold_ghost(c, &sn.hold);
-    if (sn.hold.flash_ms > 0 || sn.hold.down) {
-        sn.drawn_mask = 0u;
-    } else {
-        sn.drawn_mask |= bit;
-    }
+    ui_cache_drew(&sn.drawn, buffer_index, sn.hold.flash_ms > 0 || sn.hold.down);
 }
 
 const char *srvn_screen_name(void) { return TR(SVN_TITLE); }

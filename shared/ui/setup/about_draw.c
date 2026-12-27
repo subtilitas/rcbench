@@ -241,7 +241,7 @@ static void draw_bar(gfx_canvas_t *c)
     gfx_fill_round_rect(c, AB_BAR_X, AB_TOP, AB_BAR_W, AB_H, 8,
                         UI_PANEL_SUNK);
     gfx_fill_round_rect(c, AB_BAR_X, ty, AB_BAR_W, th, 8,
-                        (ab_s.have_press && ab_s.hit == AB_HIT_BAR)
+                        ui_press_on(&ab_s.press, AB_HIT_BAR)
                             ? UI_TEXT : UI_ACCENT);
 }
 
@@ -267,20 +267,19 @@ static void draw_footer(gfx_canvas_t *c)
                                  : true;
         ui_button_font(c, about_screen_part(k[i].part), ui_tr(k[i].label),
                        UI_PANEL_HI,
-                       ab_s.have_press && ab_s.hit == k[i].hit, enabled,
+                       ui_press_on(&ab_s.press, k[i].hit), enabled,
                        UI_FONT_LABEL);
     }
 }
 
 void ab_render(gfx_canvas_t *c, int buffer_index)
 {
-    const unsigned bit = 1u << (buffer_index & 1);
-    if ((ab_s.drawn_mask & bit) != 0u) {
+    if (ui_cache_holds(&ab_s.drawn, buffer_index)) {
         return;
     }
     gfx_clear(c, UI_BG);
     draw_rows(c);
     draw_bar(c);
     draw_footer(c);
-    ab_s.drawn_mask |= bit;
+    ui_cache_drew(&ab_s.drawn, buffer_index, false);
 }

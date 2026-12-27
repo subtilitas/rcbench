@@ -151,7 +151,7 @@ const char *log_viewer_message(void)
 
 void log_viewer_invalidate(void)
 {
-    memset(s.valid, 0, sizeof(s.valid));
+    ui_cache_forget(&s.drawn);
 }
 
 void log_viewer_set_io(const log_viewer_io_t *io)

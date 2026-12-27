@@ -17,10 +17,12 @@
 #include "mstime.h"
 #include "settings.h"
 #include "shot_hold.h"
+#include "ui_cache.h"
 #include "ui_layout.h"
 #include "ui_shot.h"
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
 #include "ui_text.h"
+#include "ui_press.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
 
@@ -45,8 +47,7 @@ _Static_assert(BA_X_SIDE >= UI_TAP_MIN, "X is a tap target");
 
 /** @brief The question's state, from one start of the panel to the next. */
 typedef struct {
-    int             hit;        /**< the control pressed, or -1             */
-    uint8_t         press_id;   /**< the press's contact                    */
+    ui_press_t      press;      /**< the press, on a board_ask_part_t       */
     bool            routed;     /**< left by the driver or an answer: not
                                      a close                                */
     bool            again;      /**< it stands for ASK AGAIN                */
@@ -63,13 +64,13 @@ typedef struct {
     board_ask_row_t row;        /**< SETUP > IOMCU's row                    */
     bool            ready;      /**< ASK AGAIN takes a press                */
     bool            holds;      /**< the IOmcu's offer waits                */
-    unsigned        drawn_mask; /**< the buffers that hold the frame        */
+    ui_cache_t      drawn;      /**< the picture                            */
 } board_ask_t;
 
 /** @brief The question's one instance. */
 static board_ask_t a;
 
-void board_ask_invalidate(void) { a.drawn_mask = 0u; }
+void board_ask_invalidate(void) { ui_cache_forget(&a.drawn); }
 
 gfx_rect_t board_ask_part(board_ask_part_t part)
 {
@@ -194,7 +195,7 @@ static void drive_open(void)
 {
     if (a.stands != a.live) {
         a.live = a.stands;
-        a.hit = -1;
+        ui_press_drop(&a.press);
         board_ask_invalidate();
     }
     if (!a.stands) {
@@ -322,7 +323,7 @@ static void answer(board_ask_part_t part)
 /** @brief Drops the press under way. */
 static void cancel(void)
 {
-    a.hit = -1;
+    ui_press_drop(&a.press);
     board_ask_invalidate();
 }
 
@@ -338,18 +339,15 @@ static void event(const touch_event_t *evt)
     }
     const int at = hit_at(evt->point.x, evt->point.y);
     if (evt->type == TOUCH_EVENT_DOWN) {
-        if (a.live && a.hit < 0 && at >= 0) {
-            a.hit = at;
-            a.press_id = evt->point.id;
+        if (a.live && at >= 0 && ui_press_down(&a.press, evt, at)) {
             board_ask_invalidate();
         }
         return;
     }
-    if (evt->type != TOUCH_EVENT_UP || a.hit < 0
-        || evt->point.id != a.press_id) {
+    if (evt->type != TOUCH_EVENT_UP || !ui_press_mine(&a.press, evt)) {
         return;
     }
-    const int hit = a.hit;
+    const int hit = a.press.hit;
     cancel();
     if (touch_event_is_tap_up(evt) && at == hit && shot_hold_glass_free()) {
         answer((board_ask_part_t)hit);
@@ -360,7 +358,7 @@ static void event(const touch_event_t *evt)
 static void reset(void)
 {
     memset(&a, 0, sizeof(a));
-    a.hit = -1;
+    ui_press_drop(&a.press);
     a.from = SCREEN_OVERVIEW;
 }
 
@@ -391,8 +389,7 @@ static void leave(void)
  */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
-    const unsigned bit = 1u << (buffer_index & 1);
-    if ((a.drawn_mask & bit) != 0u) {
+    if (ui_cache_holds(&a.drawn, buffer_index)) {
         return;
     }
     gfx_clear(c, UI_BG);
@@ -415,9 +412,9 @@ static void render(gfx_canvas_t *c, int buffer_index)
                                                   "X" };
     for (int p = 0; p < (int)BOARD_ASK_PARTS; ++p) {
         ui_button_font(c, board_ask_part((board_ask_part_t)p), labels[p],
-                       UI_PANEL_HI, a.hit == p, a.live, UI_FONT_BODY);
+                       UI_PANEL_HI, ui_press_on(&a.press, p), a.live, UI_FONT_BODY);
     }
-    a.drawn_mask |= bit;
+    ui_cache_drew(&a.drawn, buffer_index, false);
 }
 
 /** @brief The question, for the router. */
