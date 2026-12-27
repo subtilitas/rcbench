@@ -5560,7 +5560,7 @@
     {
      "id": "PB_NODE_BOND",
      "en": "SERVO NODE NOT PAIRED. ON IT: RESTART, MENU, BOND, HOLD PAIR. HERE: HOLD Pair node ON WIRELESS",
-     "de": "SERVO MODUL NICHT GEKOPPELT. MODUL NEU STARTEN, MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln"
+     "de": "SERVO MODUL NICHT GEKOPPELT. STARTE MODUL NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln"
     },
     {
      "id": "PB_LOST",
@@ -5681,7 +5681,7 @@
       "Die Verbindung des Moduls hält ein anderes Panel oder ein Telefon."
      ],
      [
-      "`SERVO MODUL NICHT GEKOPPELT. MODUL NEU STARTEN, MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln`",
+      "`SERVO MODUL NICHT GEKOPPELT. STARTE MODUL NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln`",
       "Das Modul ist verbunden und nicht gekoppelt."
      ],
      [
@@ -8637,7 +8637,7 @@
     {
      "id": "SNODE_BOND_ALERT_FAIL",
      "en": "PAIRING FAILED. ON THE NODE: RESTART, MENU IN 10s, BOND, HOLD PAIR. THEN HOLD Pair node AGAIN",
-     "de": "KOPPELN GESCHEITERT. MODUL NEU STARTEN, MENÜ IN 10s, BOND, KOPPELN HALTEN. DANN Modul koppeln"
+     "de": "KOPPELN GESCHEITERT. STARTE MODUL NEU: MENÜ IN 10s, BOND, KOPPELN HALTEN. DANN Modul koppeln"
     },
     {
      "id": "SNODE_BOND_FAILED",
@@ -8649,8 +8649,8 @@
    "to": null,
    "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#pairing-failed-on-the-node-restart-menu-in-10s-bond-hold-pair-then-hold-pair-node-again",
    "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#pairing-failed-on-the-node-restart-menu-in-10s-bond-hold-pair-then-hold-pair-node-again",
-   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#koppeln-gescheitert-modul-neu-starten-menü-in-10s-bond-koppeln-halten-dann-modul-koppeln",
-   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#koppeln-gescheitert-modul-neu-starten-menü-in-10s-bond-koppeln-halten-dann-modul-koppeln",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#koppeln-gescheitert-starte-modul-neu-menü-in-10s-bond-koppeln-halten-dann-modul-koppeln",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#koppeln-gescheitert-starte-modul-neu-menü-in-10s-bond-koppeln-halten-dann-modul-koppeln",
    "en": {
     "title": "`PAIRING FAILED. ON THE NODE: RESTART, MENU IN 10s, BOND, HOLD PAIR. THEN HOLD Pair node AGAIN`",
     "see": "this line in the band, and `PAIRING FAILED` in the row Bond on SETUP > WIRELESS > SERVO NODE for 3s.",
@@ -8664,7 +8664,7 @@
     "more": "[Bonding](https://github.com/subtilitas/rcbench/wiki/Nodes-servo#bonding)"
    },
    "de": {
-    "title": "`KOPPELN GESCHEITERT. MODUL NEU STARTEN, MENÜ IN 10s, BOND, KOPPELN HALTEN. DANN Modul koppeln`",
+    "title": "`KOPPELN GESCHEITERT. STARTE MODUL NEU: MENÜ IN 10s, BOND, KOPPELN HALTEN. DANN Modul koppeln`",
     "see": "Diese Zeile im Band, und `FEHLGESCHLAGEN` 3s lang in der Zeile Bond auf SETUP > WIRELESS > SERVO MODUL.",
     "why": "Das Koppeln endete nicht innerhalb von 30s mit einer bestätigten Zahl. Meist ist das Koppelfenster des Moduls zu. Es öffnet 30s lang nach 2s Halten von `KOPPELN`, und `KOPPELN` erreicht man nur über `MENÜ`, das nach dem Einschalten oder einem Neustart 10s lang erscheint. Weitere Ursachen: Die Zahl wurde nicht innerhalb von 30s auf beiden Bildschirmen bestätigt, `NEIN` oder `Nicht die gleiche Zahl` wurde gedrückt, oder die Verbindung endete.",
     "steps": [
