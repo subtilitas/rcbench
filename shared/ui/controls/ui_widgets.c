@@ -224,6 +224,26 @@ void ui_button_outline(gfx_canvas_t *c, gfx_rect_t r, const char *label,
     }
 }
 
+void ui_warn_sign(gfx_canvas_t *c, int cx, int cy, gfx_color_t ink,
+                  gfx_color_t mark)
+{
+    gfx_fill_trapezoid(c, cy - 7, 14, cx - 1, cx + 1, cx - 8, cx + 8, ink);
+    gfx_fill_rect(c, cx - 1, cy - 3, 2, 5, mark);
+    gfx_fill_rect(c, cx - 1, cy + 4, 2, 2, mark);
+}
+
+void ui_button_danger(gfx_canvas_t *c, gfx_rect_t r, const char *label,
+                      bool pressed, bool enabled, const gfx_font_t *f)
+{
+    const gfx_color_t ink = (enabled && !s_rest) ? UI_DANGER : UI_TEXT_OFF;
+    ui_button_outline(c, r, NULL, UI_DANGER, pressed, enabled, f);
+    const int w = UI_WARN_SIGN_W + gfx_text_width(f, label, 1);
+    const int x = r.x + (r.w - w) / 2;
+    ui_warn_sign(c, x + 8, r.y + r.h / 2, ink, UI_PANEL_SUNK);
+    gfx_text(c, x + UI_WARN_SIGN_W, r.y + (r.h - gfx_text_height(f, 1)) / 2,
+             label, f, ink, 1);
+}
+
 gfx_color_t ui_button_off_fill(void)
 {
     return UI_BG;

@@ -401,16 +401,28 @@ TEST_CASE(the_overlay_leaves_the_right_card_working)
     CHECK(!scr->covered());
 }
 
-TEST_CASE(the_tag_is_red_while_a_dangerous_profile_is_in_force)
+/** @brief The pixels of @p col in the type tag. */
+static int in_tag(gfx_color_t col)
+{
+    int n = 0;
+    for (int y = SV_TAG_Y; y < SV_TAG_Y + 32; ++y) {
+        for (int x = 654; x < 1004; ++x) {
+            n += fb[y * W + x] == col;
+        }
+    }
+    return n;
+}
+
+TEST_CASE(the_tag_is_an_outline_and_a_sign_while_a_dangerous_profile_is_in_force)
 {
     fresh();
     scr->render(&cv, 0);
-    /* The tag, inside its pill and left of its text. */
-    const gfx_color_t calm = fb[(SV_TAG_Y + 20) * W + 660];
-    CHECK(calm != ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(in_tag(ui_theme_color(UI_C_DANGER)), 0);
     choose_type(3);
     scr->render(&cv, 0);
-    CHECK_EQ(fb[(SV_TAG_Y + 20) * W + 660], ui_theme_color(UI_C_DANGER_FILL));
+    /* Never a full red: that is a key that makes something safe. */
+    CHECK(in_tag(ui_theme_color(UI_C_DANGER)) > 1000);
+    CHECK(in_tag(ui_theme_color(UI_C_PANEL_SUNK)) > 5000);
 }
 
 TEST_CASE(drags_and_samples_leave_both_buffers_as_a_full_redraw_would)
@@ -1195,7 +1207,7 @@ int main(void)
     RUN(reverse_and_the_pulse_widths_reshape_the_command);
     RUN(the_sweep_and_run_settings_are_kept);
     RUN(the_overlay_leaves_the_right_card_working);
-    RUN(the_tag_is_red_while_a_dangerous_profile_is_in_force);
+    RUN(the_tag_is_an_outline_and_a_sign_while_a_dangerous_profile_is_in_force);
     RUN(a_supply_sample_repaints_only_the_power_plot_and_the_current_row);
     RUN(each_face_of_the_overlay_draws_as_a_full_redraw_would);
     RUN(a_refused_save_repaints_only_the_save_button);

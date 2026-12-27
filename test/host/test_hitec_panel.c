@@ -616,6 +616,22 @@ TEST_CASE(a_held_ports_reading_moves_the_page_as_its_state_line_shows_it)
     g_hw.v.set_mv = mv;
 }
 
+/** @brief Whether the open page's hold fades to red: its fill after 1.9s.
+ *  @return true for red, false for cyan */
+static bool fades_to_red(void)
+{
+    const gfx_rect_t r = hitec_panel_apply_rect();
+    ev(cx(r), cy(r), TOUCH_EVENT_DOWN);
+    for (int i = 0; i < 95; ++i) {
+        hitec_panel_tick(0.02f);
+    }
+    show();
+    const gfx_color_t px = fb[(size_t)cy(r) * UI_PANEL_W + (size_t)r.x + 6u];
+    ev(cx(r), cy(r), TOUCH_EVENT_UP);
+    show();
+    return (px >> 11) > (px & 0x1Fu);
+}
+
 TEST_CASE(close_while_held_opens_leave_and_a_2s_hold_leaves)
 {
     open_en();
@@ -628,6 +644,8 @@ TEST_CASE(close_while_held_opens_leave_and_a_2s_hold_leaves)
     CHECK_EQ(hitec_panel_editor(), 3);
     CHECK_EQ(strcmp(hitec_panel_page_line(0), TR(KP_LEAVE_TITLE)), 0);
     CHECK_EQ(strcmp(hitec_panel_page_line(2), TR(HP_LEAVE_D)), 0);
+    /* It switches nothing off: cyan. */
+    CHECK(!fades_to_red());
     /* 1.5s is not enough. */
     hold(1.5f);
     CHECK_EQ(pstate(), HITEC_PROG_HELD);
@@ -654,6 +672,7 @@ TEST_CASE(a_classic_leave_page_says_the_supply_cycles)
     press_port();
     CHECK_EQ(hitec_panel_editor(), 3);
     CHECK_EQ(strcmp(hitec_panel_page_line(1), TR(HP_LEAVE_C)), 0);
+    CHECK(fades_to_red());
     tap(hitec_panel_cancel_rect());
     CHECK_EQ(hitec_panel_editor(), 0);
     CHECK_EQ(pstate(), HITEC_PROG_HELD);
@@ -677,6 +696,7 @@ TEST_CASE(a_port_another_session_holds_offers_release_port)
     CHECK_EQ(strcmp(hitec_panel_page_line(0), TR(HP_RELEASE)), 0);
     snprintf(want, sizeof(want), TR(HP_RELEASE_1), "PORT 1");
     CHECK_EQ(strcmp(hitec_panel_page_line(1), want), 0);
+    CHECK(fades_to_red());
     hold(2.1f);
     until(HITEC_PROG_PWM);
     show();

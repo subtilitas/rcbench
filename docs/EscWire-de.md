@@ -26,7 +26,7 @@ Eine Seite ohne Feldnamen zeigt ihre Bytes, 16 je Zeile. Bei einer Firmware oder
 
 ## Drücken und Halten
 
-Eine Taste bleibt vom Drücken bis zum Loslassen in der gedrückten Farbe. Dabei wird nur diese Taste neu gezeichnet. Beim Halten füllt sie sich innerhalb von 2s zu Rot, in beiden Framebuffern: VERBINDEN und NEUSTART von Grün, das Halten einer Frage von seiner dunklen Farbe. VERBINDEN und NEUSTART sind grau, solange sie abgelehnt würden, und ein Druck nennt den Grund. ABBRECHEN wirkt sofort beim Drücken.
+Eine Taste bleibt vom Drücken bis zum Loslassen in der gedrückten Farbe. Dabei wird nur diese Taste neu gezeichnet. Beim Halten füllt sie sich innerhalb von 2s zu Rot, in beiden Framebuffern: VERBINDEN und NEUSTART von Grün, das Halten einer Frage von seiner dunklen Farbe, beim Schreiben und Zurückspielen zu Cyan. VERBINDEN und NEUSTART sind grau, solange sie abgelehnt würden, und ein Druck nennt den Grund. ABBRECHEN wirkt sofort beim Drücken.
 
 ![Hold auf VERBINDEN bei 1s von 2s](img/de/motor-wire-fill-connect.png)
 
@@ -147,7 +147,7 @@ NEU AUSLESEN liest die Einstellungen aus dem ESC und ersetzt den Entwurf damit. 
 
 ## Schreiben
 
-n WERTE SCHREIBEN öffnet eine Liste der Änderungen. Sicherheitskritische Felder bleiben editierbar. Sie stehen zuerst, mit `PRÜFE` in der Warnfarbe und ihrem neuen Wert. Jede Seite listet 12 Änderungen. Mit ZURÜCK und WEITER blätterst du durch die Liste. Die Taste zum Bestätigen durch 2s Halten, die dabei zu Rot blendet, erscheint, nachdem du die letzte Seite gesehen hast. ESCape32 erlaubt bis zu 46 Änderungen auf 4 Seiten.
+n WERTE SCHREIBEN öffnet eine Liste der Änderungen. Sicherheitskritische Felder bleiben editierbar. Sie stehen zuerst, mit `PRÜFE` in der Warnfarbe und ihrem neuen Wert. Jede Seite listet 12 Änderungen. Mit ZURÜCK und WEITER blätterst du durch die Liste. Die Taste zum Bestätigen durch 2s Halten, die dabei zu Cyan blendet, erscheint, nachdem du die letzte Seite gesehen hast. ESCape32 erlaubt bis zu 46 Änderungen auf 4 Seiten.
 
 Die Bestätigungsseite hält eine eigene Kopie des Entwurfs. Durch Halten bestätigst du daher genau die aufgelisteten Änderungen. Bis zum Ergebnis des Schreibens nimmt die Sitzung dann nur ABBRECHEN und STOP an. ABBRECHEN während eines Kartenzugriffs bricht den Schreibvorgang ab; der ESC bleibt unverändert. SCHREIBEN wartet, solange eine Datei von der Karte gelesen wird. Trifft die Datei bei offener Bestätigungsseite ein, wird sie nicht geladen. Die Seite meldet dies.
 
@@ -235,7 +235,7 @@ Eine Datei einer anderen Firmware oder eines anderen Layouts und ein Wert, den s
 
 ## Gelöschter AM32
 
-Liefert ein AM32 beim Auslesen seiner Einstellungen 0xFF, bietet er nur BACKUP ZURÜCKSPIELEN an und speichert kein Backup. Eine Datei wird nur angenommen, wenn ihre CRC-32-Prüfsumme gültig ist und Pin-Code, Flash-Code, Bootloader-Protokoll und Name mit denen des ESC übereinstimmen. Halte die Taste 2s, um das Backup zurückzuspielen; sie blendet dabei zu Rot. Eine abgelehnte Datei nennt ihren Grund und ihren Code ([Ablehnungscodes](#ablehnungscodes)).
+Liefert ein AM32 beim Auslesen seiner Einstellungen 0xFF, bietet er nur BACKUP ZURÜCKSPIELEN an und speichert kein Backup. Eine Datei wird nur angenommen, wenn ihre CRC-32-Prüfsumme gültig ist und Pin-Code, Flash-Code, Bootloader-Protokoll und Name mit denen des ESC übereinstimmen. Halte die Taste 2s, um das Backup zurückzuspielen; sie blendet dabei zu Cyan. Eine abgelehnte Datei nennt ihren Grund und ihren Code ([Ablehnungscodes](#ablehnungscodes)).
 
 ![Gelöschter AM32](img/de/motor-wire-erased.png)
 

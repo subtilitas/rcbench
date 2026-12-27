@@ -125,8 +125,8 @@ OWN_FILL = {
         "acknowledges a bus fault or goes back to the live bench, SAFE; "
         "from the danger's red to green"),
     ("esc_frame_draw.c", "ef_question_hold", "hold"): Own(
-        "a question's page of the two ESC sessions: write, read, leave, "
-        "release, delete, restore",
+        "a question's page of the two ESC sessions: cyan for write and "
+        "restore, red for read, leave, release, delete",
         callers=("esc_wire_draw.c:draw_page",
                  "yge_panel_draw.c:draw_page")),
     ("iomcu_screen.c", "draw_install", "hold"): Own(
@@ -155,7 +155,8 @@ OWN_FILL = {
     ("sprog_draw.c", "draw_entry_two", "list.hold"): Own(
         "takes a record off a list"),
     ("sprog_draw.c", "draw_page", "page.hold"): Own(
-        "a question's page that neither connects nor moves the servo"),
+        "a question's page that neither connects nor moves the servo: red "
+        "with sprog_page_cuts(), else cyan"),
     ("srvn_test_draw.c", "hv_hold", "idle"): Own(
         "HV SERVO, a choice of the run"),
     ("text_view_draw.c", "draw_question", "over"): Own(

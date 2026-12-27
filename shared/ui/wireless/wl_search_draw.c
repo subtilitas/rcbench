@@ -148,7 +148,7 @@ static void draw_card(gfx_canvas_t *c, const wls_view_t *v)
                    !wls.asking && ui_press_on(&wls.press, WLS_HIT_AGAIN),
                    !v->scanning, WLS_F_LABEL);
     ui_hold_button(c, wl_search_part(WLS_PART_UNBIND), TR(WLS_UNBIND),
-                   UI_PANEL_HI, UI_WARN_FILL, &wls.unbind,
+                   UI_PANEL_HI, UI_DANGER_FILL, &wls.unbind,
                    !wls.asking && ui_press_on(&wls.press, WLS_HIT_UNBIND),
                    v->bound_addr[0] != '\0', WLS_F_LABEL);
     if (v->hidden > 0u) {

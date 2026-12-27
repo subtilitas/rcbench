@@ -358,7 +358,7 @@ static void u_render(gfx_canvas_t *c, int buffer_index)
         ui_button_font(c, U_CLOSE, TR(CANCEL), UI_PANEL_HI,
                        ui_press_on(&u.press, U_HIT_BUTTON), true,
                        U_FONT_LABEL);
-        ui_hold_button(c, U_HOLD, TR(UPS_HOLD), UI_PANEL_HI, UI_WARN_FILL,
+        ui_hold_button(c, U_HOLD, TR(UPS_HOLD), UI_PANEL_HI, UI_ACCENT,
                        &u.hold, false, true, U_FONT_LABEL);
     } else if (u.v.state == UPDATE_FETCHING) {
         u_line(c, y, u.v.what, U_FONT_HEAD, UI_TEXT);

@@ -126,7 +126,7 @@ static void hold_button(gfx_canvas_t *c, ui_hold_t *h, plane_ctl_id_t id,
                                          UI_FONT_BAND);
     if (back) {
         /* The way back stays neutral beside the action. */
-        ui_hold_button(c, r, t, UI_PANEL_HI, UI_DANGER_FILL, h, h->down, on, f);
+        ui_hold_button(c, r, t, UI_PANEL_HI, UI_ACCENT, h, h->down, on, f);
     } else {
         ui_action_hold(c, r, t, UI_ACTION_AVAILABLE, UI_ACTION_ACTIVE, h,
                        h->down, on, f);

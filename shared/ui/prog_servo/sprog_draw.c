@@ -885,8 +885,9 @@ static void draw_entry_two(sprog_t *f, gfx_canvas_t *c, int i)
     gfx_text(c, r.x + 10, r.y + 25, f->list.sub[i], FONT,
              ui_theme_color(UI_C_TEXT_DIM), 1);
     if (held) {
-        ui_hold_button(c, d, f->list.drop, sunk, fill_color(SPROG_F_WARN),
-                       &f->list.hold, true, true, FONT);
+        ui_hold_button(c, d, f->list.drop, sunk,
+                       ui_theme_color(UI_C_DANGER_FILL), &f->list.hold, true,
+                       true, FONT);
     } else {
         ui_button_font(c, d, f->list.drop, sunk, false, true, FONT);
     }
@@ -980,8 +981,8 @@ static void draw_page(sprog_t *f, gfx_canvas_t *c)
     } else {
         ui_hold_button(c, sprog_apply_rect(f), f->page.apply,
                        fill_color(SPROG_F_SUNK),
-                       ui_theme_color(f->page.danger ? UI_C_DANGER_FILL
-                                                     : UI_C_WARN_FILL),
+                       ui_theme_color(f->page.cuts ? UI_C_DANGER_FILL
+                                                   : UI_C_ACCENT),
                        &f->page.hold, f->page.down, true, FONT);
     }
     ui_button_font(c, sprog_page_cancel_rect(f), f->page.cancel,

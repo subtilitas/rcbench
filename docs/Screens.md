@@ -860,7 +860,7 @@ aborts. No full red button starts, saves, deletes, leaves or acknowledges.
 | Next step: switches nothing on | CREATE, SAVE, CONTINUE and DONE on PLANE, BIND on WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grey |
 | Navigation | tiles, tabs, OPEN, PLOT, CLOSE, openers | neutral; a selected tab cyan (`UI_C_ACCENT`) | - | - | grey |
 | Delete | DELETE on FILES, LOGS and a plane's file | neutral, the label in red | - | - | grey |
-| Question | the hold of a page that asks: APPLY, WRITE, READ, RESTORE, LEAVE, RELEASE, OVERWRITE, DELETE; HOLD 2s TO ACKNOWLEDGE and HOLD 2s TO RECONNECT on the bus-fault screen | neutral or sunk; under the hold it fades to the red or amber of its page, ACKNOWLEDGE and RECONNECT to green | - | - | grey |
+| Question | the hold of a page that asks: APPLY, WRITE, READ, RESTORE, LEAVE, RELEASE, OVERWRITE, DELETE; HOLD 2s TO ACKNOWLEDGE and HOLD 2s TO RECONNECT on the bus-fault screen | neutral or sunk; under the hold it fades to cyan, to red where the hold switches something off or destroys data (LEAVE, RELEASE, OVERWRITE, DELETE, UNBIND, a read or a leave that drops edits), ACKNOWLEDGE and RECONNECT to green | - | - | grey |
 | Opens a question | RUN n on ESC STICK | cyan (`UI_C_ACCENT`): a page with its own 2s hold follows | ABORT, red | - | neutral |
 | Opens a question | WRITE n VALUES and RESTORE FROM BACKUP of the ESC signal wire session | neutral (`UI_C_PANEL_HI`) | - | - | grey |
 | Manual step | MANUAL INTERVENTION REQUIRED and the MANUAL tag on ESC STICK, ALL STEPS before a run until the steps are read | amber (`UI_C_WARN_FILL`): hands are needed at the ESC | - | - | - |
@@ -2755,7 +2755,7 @@ frame, the later command is sent and shown. A knob turn is discarded in
 a frame with RELEASE pending.
 
 The type pill on LIVE, SWEEP and RUDDER shows the type, frame rate and
-pulse range in force, in the danger colour while they are ones that can
+pulse range in force, as a red outline with the warning sign while they are ones that can
 destroy a servo not made for them. The pill, 32px tall, reads
 `STANDARD PWM  50Hz  1000-2000`: the type, the frame rate and PULSE MIN to
 PULSE MAX in microseconds, two spaces apart. The longest, a 13-character

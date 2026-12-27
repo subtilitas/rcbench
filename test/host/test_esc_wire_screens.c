@@ -283,6 +283,10 @@ TEST_CASE(every_hold_page_draws_its_title_its_lines_and_a_neutral_hold)
         CHECK(!has(esc_wire_panel_hold_rect(), UI_C_DANGER));
         CHECK(has(lines_band(), UI_C_TEXT));
         CHECK(!has(lines_band(), UI_C_WARN));
+        /* The hold fades to cyan where it puts values in, else to red. */
+        CHECK_EQ(ewp_s.t.hold.drawn_target,
+                 ui_theme_color(k_page[i] == EF_PAGE_RESTORE
+                                    ? UI_C_ACCENT : UI_C_DANGER_FILL));
     }
     /* A note goes under a page's lines, in its colour. */
     ef_note(&ewp_s.t, "a note", true);

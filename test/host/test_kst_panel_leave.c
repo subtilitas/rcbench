@@ -148,6 +148,20 @@ TEST_CASE(a_supply_that_does_not_switch_on_ends_the_connect_with_its_line)
     }
 }
 
+/** @brief Whether the open page's hold fades to red: its fill after 1.9s.
+ *  @return true for red, false for cyan */
+static bool fades_to_red(void)
+{
+    const gfx_rect_t r = kst_panel_apply_rect();
+    ev(cx(r), cy(r), TOUCH_EVENT_DOWN, 1);
+    ticks(1.9f);
+    show();
+    const gfx_color_t px = fb[(size_t)cy(r) * W + (size_t)r.x + 6u];
+    ev(cx(r), cy(r), TOUCH_EVENT_UP, 1);
+    show();
+    return (px >> 11) > (px & 0x1Fu);
+}
+
 TEST_CASE(a_leave_gives_the_port_back_and_switches_no_supply)
 {
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
@@ -167,6 +181,7 @@ TEST_CASE(a_leave_gives_the_port_back_and_switches_no_supply)
         /* The page says where the port goes and that the servo may move. */
         CHECK(warns(TR(KP_LEAVE_1)));
         CHECK(warns(TR(KP_LEAVE_2)));
+        CHECK(!fades_to_red());
         /* CANCEL and a short hold leave nothing. */
         hold(1.9f);
         if (kst_panel_editor() == 3) {

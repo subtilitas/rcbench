@@ -558,17 +558,19 @@ void svs_tag_text(char *out, size_t n)
  * 32 of its 35 cells. */
 void svs_draw_tag(gfx_canvas_t *c, gfx_rect_t r)
 {
-    const bool danger = in_force_dangerous();
-    gfx_color_t fill = danger ? ui_theme_color(UI_C_DANGER_FILL)
-                              : ui_theme_color(UI_C_PANEL_SUNK);
-    if (s.rdy.pressed == READY_PRESS_TAG) {
+    const bool down = s.rdy.pressed == READY_PRESS_TAG;
+    char line[40];
+    svs_tag_text(line, sizeof(line));
+    if (in_force_dangerous()) {
+        ui_button_danger(c, r, line, down, true, SV_FONT_LABEL);
+        return;
+    }
+    gfx_color_t fill = ui_theme_color(UI_C_PANEL_SUNK);
+    if (down) {
         fill = ui_press_fill(fill);     /* a finger on it */
     }
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL, fill);
-    char line[40];
-    svs_tag_text(line, sizeof(line));
-    gfx_text_in(c, r, line, SV_FONT_LABEL,
-                ui_fill_ink(fill), 1,
+    gfx_text_in(c, r, line, SV_FONT_LABEL, ui_fill_ink(fill), 1,
                 GFX_ALIGN_CENTER);
 }
 

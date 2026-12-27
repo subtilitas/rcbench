@@ -56,13 +56,17 @@ void draw_save_line(gfx_canvas_t *c)
 void draw_kx_value(gfx_canvas_t *c)
 {
     const bool on = settings_get_bool(SET_KST_EXPERT);
-    const gfx_color_t sunk = ui_theme_color(UI_C_PANEL_SUNK);
-    const gfx_color_t danger = ui_theme_color(UI_C_DANGER);
     const bool pressed = s.ov_have && s.ov_pressed == OP_KST_EXPERT;
 
-    ui_hold_button(c, kx_value_rect(), ui_on_off(on), on ? danger : sunk,
-                   danger, &s.kx_hold, pressed && !s.kx_down, true,
-                   SV_FONT_LABEL);
+    if (on && !s.kx_down && !ui_hold_flashing(&s.kx_hold)) {
+        ui_button_danger(c, kx_value_rect(), ui_on_off(on), pressed, true,
+                         SV_FONT_LABEL);
+        return;
+    }
+    ui_hold_button(c, kx_value_rect(), ui_on_off(on),
+                   ui_theme_color(UI_C_PANEL_SUNK),
+                   ui_theme_color(UI_C_ACCENT), &s.kx_hold,
+                   pressed && !s.kx_down, true, SV_FONT_LABEL);
 }
 
 /**
@@ -286,15 +290,18 @@ void draw_rows_page(gfx_canvas_t *c)
             draw_kx_value(c);
             continue;
         }
-        /* The type and the rate in force in the danger colour when they
-         * are ones that can destroy a servo not made for them. */
+        /* The type and the rate in force as an outline with the warning
+         * sign when they are ones that can destroy a servo not made for
+         * them. */
         const bool danger = ((r->kind == R_TYPE || r->kind == R_RATE)
                              && in_force_dangerous())
                             || (r->kind == R_HV && s.test_hv);
-        ui_button_font(c, vr, v,
-                       danger ? ui_theme_color(UI_C_DANGER_FILL)
-                              : ui_theme_color(UI_C_PANEL_SUNK),
-                       pressed, !faint, SV_FONT_LABEL);
+        if (danger) {
+            ui_button_danger(c, vr, v, pressed, !faint, SV_FONT_LABEL);
+        } else {
+            ui_button_font(c, vr, v, ui_theme_color(UI_C_PANEL_SUNK), pressed,
+                           !faint, SV_FONT_LABEL);
+        }
     }
 
     const int nx = OV_X + 10;
@@ -376,7 +383,7 @@ void draw_warn_apply(gfx_canvas_t *c)
 {
     ui_hold_button(c, warn_apply_rect(), TR(SV_HOLD_TO_APPLY),
                    ui_theme_color(UI_C_PANEL_SUNK),
-                   ui_theme_color(UI_C_DANGER_FILL), &s.warn.hold, s.warn.down,
+                   ui_theme_color(UI_C_ACCENT), &s.warn.hold, s.warn.down,
                    true, SV_FONT_LABEL);
 }
 
@@ -463,7 +470,7 @@ void draw_ask_apply(gfx_canvas_t *c)
     }
     ui_hold_button(c, warn_apply_rect(), TR(SV_HOLD_TO_APPLY),
                    ui_theme_color(UI_C_PANEL_SUNK),
-                   ui_theme_color(UI_C_DANGER_FILL), &s.ask.hold, s.ask.down,
+                   ui_theme_color(UI_C_ACCENT), &s.ask.hold, s.ask.down,
                    true, SV_FONT_LABEL);
 }
 

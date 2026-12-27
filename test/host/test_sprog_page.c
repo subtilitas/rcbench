@@ -244,6 +244,22 @@ TEST_CASE(the_notes_take_every_row_of_their_room)
     }
 }
 
+/* A page's hold fades to cyan, to red with sprog_page_cuts(): it switches off
+ * or drops something.  A new page starts without. */
+TEST_CASE(a_pages_hold_is_red_only_where_it_cuts)
+{
+    rig_start();
+    page();
+    rig_render();
+    CHECK_EQ(rig.f.page.hold.drawn_target, ui_theme_color(UI_C_ACCENT));
+    sprog_page_cuts(&rig.f);
+    rig_render();
+    CHECK_EQ(rig.f.page.hold.drawn_target, ui_theme_color(UI_C_DANGER_FILL));
+    page();
+    rig_render();
+    CHECK_EQ(rig.f.page.hold.drawn_target, ui_theme_color(UI_C_ACCENT));
+}
+
 int main(void)
 {
     RUN(a_text_wraps_at_the_areas_cells);
@@ -253,5 +269,6 @@ int main(void)
     RUN(the_fit_folds_the_last_group_until_the_page_fits);
     RUN(a_long_page_takes_parts);
     RUN(the_notes_take_every_row_of_their_room);
+    RUN(a_pages_hold_is_red_only_where_it_cuts);
     return test_summary("sprog_page");
 }

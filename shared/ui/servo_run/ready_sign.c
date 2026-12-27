@@ -54,10 +54,7 @@ void ready_sign_draw(gfx_canvas_t *c, int cx, int cy, uint8_t st)
         ui_bolt(c, cx, cy, ink);
         break;
     case READY_SIGN_LOOK:
-        gfx_fill_trapezoid(c, cy - 7, 14, cx - 1, cx + 1, cx - 8, cx + 8,
-                           ink);
-        gfx_fill_rect(c, cx - 1, cy - 3, 2, 5, ui_theme_color(UI_C_BG));
-        gfx_fill_rect(c, cx - 1, cy + 4, 2, 2, ui_theme_color(UI_C_BG));
+        ui_warn_sign(c, cx, cy, ink, ui_theme_color(UI_C_BG));
         break;
     default:
         gfx_fill_rect(c, cx - 5, cy - 1, 10, 2, ink);

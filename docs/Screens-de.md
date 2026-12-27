@@ -930,7 +930,7 @@ löscht, verlässt oder bestätigt.
 | Nächster Schritt: schaltet nichts ein | ANLEGEN, SPEICHERN, WEITER und FERTIG auf PLANE, BINDEN auf WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grau |
 | Navigation | Kacheln, Reiter, ÖFFNEN, GRAFIK, SCHLIESSEN, Öffner | neutral; ein gewählter Reiter cyan (`UI_C_ACCENT`) | - | - | grau |
 | Löschen | LÖSCHEN auf FILES, LOGS und bei der Datei eines Flugzeugs | neutral, die Beschriftung rot | - | - | grau |
-| Rückfrage | das Halten einer Seite, die fragt: ÜBERNEHMEN, SCHREIBEN, AUSLESEN, ZURÜCKSPIELEN, VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN; 2s HALTEN ZUM BESTÄTIGEN und 2s HALTEN ZUM NEUVERBINDEN auf der Busfehler-Seite | neutral oder versenkt; beim Halten blendet sie zum Rot oder Bernstein der Seite, BESTÄTIGEN und NEUVERBINDEN zum Grün | - | - | grau |
+| Rückfrage | das Halten einer Seite, die fragt: ÜBERNEHMEN, SCHREIBEN, AUSLESEN, ZURÜCKSPIELEN, VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN; 2s HALTEN ZUM BESTÄTIGEN und 2s HALTEN ZUM NEUVERBINDEN auf der Busfehler-Seite | neutral oder versenkt; beim Halten blendet sie zu Cyan, zu Rot, wo das Halten etwas ausschaltet oder Daten löscht (VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN, LÖSEN, ein Auslesen oder Verlassen, das Änderungen verwirft), BESTÄTIGEN und NEUVERBINDEN zu Grün | - | - | grau |
 | Öffnet eine Rückfrage | START n auf ESC STICK | cyan (`UI_C_ACCENT`): es folgt eine Seite mit eigenem 2s Halten | ABBRECHEN, rot | - | neutral |
 | Öffnet eine Rückfrage | n WERTE SCHREIBEN und BACKUP ZURÜCKSPIELEN der ESC-Leitung | neutral (`UI_C_PANEL_HI`) | - | - | grau |
 | Handgriff | MANUELLER EINGRIFF NÖTIG und das Schild MANUELL auf ESC STICK, ALLE HANDGRIFFE vor einem Lauf, bis sie gelesen sind | bernstein (`UI_C_WARN_FILL`): am ESC ist Handarbeit nötig | - | - | - |
@@ -2978,7 +2978,7 @@ wird verworfen, wenn in diesem Frame FREIGEBEN wartet.
 
 Die Typzeile auf LIVE, SWEEP und RUDER zeigt den aktiven Typ, die
 Pulsrate und den Pulsbereich. Einstellungen, die ein ungeeignetes Servo
-zerstören können, erscheinen in der Gefahrenfarbe. Die 32px hohe Typzeile
+zerstören können, haben einen roten Rand und das Warnzeichen. Die 32px hohe Typzeile
 zeigt `STANDARD PWM  50Hz  1000-2000`: Typ, Pulsrate und PULS MIN bis
 PULS MAX in Mikrosekunden, mit je zwei Leerzeichen. Die längste Zeile, ein
 Typ mit 13 Zeichen bei 560Hz und zwei vierstelligen Endwerten, braucht 32

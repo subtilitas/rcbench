@@ -26,7 +26,7 @@ A page with no field names shows its bytes, 16 to a line. A firmware or layout t
 
 ## Press and hold
 
-A button shows the pressed colour from press to release. A press on a button repaints that button only. A hold fills to red in 2s, in both framebuffers: CONNECT and ENTER AGAIN from green, the hold of a question from its dark colour. CONNECT and ENTER AGAIN are grey while they would be refused, and a press names the reason; ABORT acts on the press.
+A button shows the pressed colour from press to release. A press on a button repaints that button only. A hold fills to red in 2s, in both framebuffers: CONNECT and ENTER AGAIN from green, the hold of a question from its dark colour, WRITE's and RESTORE's to cyan. CONNECT and ENTER AGAIN are grey while they would be refused, and a press names the reason; ABORT acts on the press.
 
 ![Hold on CONNECT at 1s of 2s](img/motor-wire-fill-connect.png)
 
@@ -147,7 +147,7 @@ READ AGAIN reads the settings from the ESC and replaces the draft with them. Wit
 
 ## Write
 
-WRITE n VALUES opens a list of changes. Hazardous fields remain editable and appear first, marked `CHECK` in the warning colour, with their new values. Each page lists 12 changes. PREV and NEXT turn the pages. The 2s hold, fading to red, becomes available after you have seen the last page. ESCape32 allows up to 46 changes across 4 pages.
+WRITE n VALUES opens a list of changes. Hazardous fields remain editable and appear first, marked `CHECK` in the warning colour, with their new values. Each page lists 12 changes. PREV and NEXT turn the pages. The 2s hold, fading to cyan, becomes available after you have seen the last page. ESCape32 allows up to 46 changes across 4 pages.
 
 The confirmation page keeps its own copy of the draft, so the hold writes exactly the changes listed. From the hold until the write's outcome, the session accepts only ABORT and STOP. ABORT during card activity abandons the write and leaves the ESC unchanged. WRITE waits while a file is being read from the card. If that file arrives while a confirmation page is open, it is not loaded; the page reports this.
 
@@ -235,7 +235,7 @@ A file of another firmware or layout, and a value its field does not take, are r
 
 ## Erased AM32
 
-An AM32 whose settings read 0xFF offers only RESTORE FROM BACKUP and saves no backup. A file is accepted only if its CRC-32 checksum is valid and its pin code, flash code, bootloader protocol and name match the ESC's. Restoring requires a 2s hold that fades to red. A file that is refused names its reason and its code ([Refusal codes](#refusal-codes)).
+An AM32 whose settings read 0xFF offers only RESTORE FROM BACKUP and saves no backup. A file is accepted only if its CRC-32 checksum is valid and its pin code, flash code, bootloader protocol and name match the ESC's. Restoring requires a 2s hold that fades to cyan. A file that is refused names its reason and its code ([Refusal codes](#refusal-codes)).
 
 ![Erased AM32](img/motor-wire-erased.png)
 

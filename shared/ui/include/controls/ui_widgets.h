@@ -130,6 +130,34 @@ void ui_button_font(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                     gfx_color_t fill, bool pressed, bool enabled,
                     const gfx_font_t *f);
 
+/** @brief The warning sign before a word, 16px, and the 6px after it. */
+#define UI_WARN_SIGN_W 22
+
+/**
+ * @brief The warning sign: a triangle, 16 x 14px, with its "!".
+ * @param c    the canvas
+ * @param cx   its center, px
+ * @param cy   its center, px
+ * @param ink  the triangle's colour
+ * @param mark the "!"'s colour: the ground's
+ */
+void ui_warn_sign(gfx_canvas_t *c, int cx, int cy, gfx_color_t ink,
+                  gfx_color_t mark);
+
+/**
+ * @brief A value in force that can destroy what is connected, on a button
+ *        that takes a press: a red outline, the warning sign and the value in
+ *        red.  Full red stays for what makes something safe.
+ * @param c       the canvas
+ * @param r       the button
+ * @param label   the value
+ * @param pressed lightens the ground
+ * @param enabled false dims it
+ * @param f       the value's face
+ */
+void ui_button_danger(gfx_canvas_t *c, gfx_rect_t r, const char *label,
+                      bool pressed, bool enabled, const gfx_font_t *f);
+
 /** @brief The bolt before a word, 10px, and the 6px after it. */
 #define UI_BOLT_W 16
 

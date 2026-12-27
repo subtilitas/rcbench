@@ -195,10 +195,14 @@ void ef_question_hold(gfx_canvas_t *c, esc_frame_t *t, const char *label)
 {
     const gfx_rect_t r = ef_hold_rect(t);
     const gfx_color_t edge = ui_theme_color(UI_C_EDGE_HI);
+    /* WRITE and RESTORE put values in, with a backup on the card.  The other
+     * pages switch the supply off, end a session, or drop edits or a file. */
+    const bool puts = t->page == EF_PAGE_WRITE || t->page == EF_PAGE_RESTORE;
 
     s_hold_drawn = true;
     ui_hold_button(c, r, label, ui_theme_color(UI_C_PANEL_SUNK),
-                   ui_theme_color(UI_C_DANGER_FILL), &t->hold, false, true, EF_FONT);
+                   ui_theme_color(puts ? UI_C_ACCENT : UI_C_DANGER_FILL), &t->hold,
+                   false, true, EF_FONT);
     /* Neutral before the hold fills it: a red key makes something safe. */
     gfx_draw_rect(c, r.x, r.y, r.w, r.h, edge);
     gfx_draw_rect(c, r.x + 1, r.y + 1, r.w - 2, r.h - 2, edge);

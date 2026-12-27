@@ -36,6 +36,10 @@ history is in git.
 - A result of a plane has a sign beside its color, on the drawing, in the END's list and in SUMMARY: a check for passed, a
   triangle for binds or open, a cross for failed, a dash for skipped.
 - The chosen part of a plane is cyan, not amber.
+- A servo type, a rate or KST EXPERT MODE that can destroy a servo is a red outline with the warning sign, on SERVO's list
+  and in its type line. Full red stays for what makes something safe.
+- The hold of a question fades to red only where it switches something off or destroys data, and to cyan elsewhere: APPLY
+  of a type or a set point, WRITE and RESTORE of an ESC, HV SERVO, an unsigned image, CENTER's BACK on PLANE.
 - After a STOP the key stands in a light frame (dark in the light theme) in place of the yellow one: red on yellow marks a
   hardware emergency stop.
 - YGE ESCs: when the card saved the backup after its write was given up, by ABORT, a stop or the card's 10s, the note

@@ -757,7 +757,7 @@ Programmierer zeigt. Er ist die Zeile, die OPTIONEN auf der Seite KST öffnet, g
 standardmäßig AUS, und das Panel behält ihn über einen Neustart. Von AUS
 auf EIN schaltest du mit 2s Halten der Zeile; ein kürzerer Druck zeigt
 `Halte 2s, um KST EXPERT MODE einzuschalten.` auf dem Alarmband und ändert
-nichts. Ein Tipp schaltet ihn AUS. EIN steht in der Gefahrenfarbe.
+nichts. Ein Tipp schaltet ihn AUS. EIN hat einen roten Rand und das Warnzeichen.
 
 ![KST EXPERT MODE EIN, auf der Optionsseite von KST](img/de/servo-dut-expert.png)
 
