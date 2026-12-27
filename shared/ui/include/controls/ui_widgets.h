@@ -116,7 +116,7 @@ void ui_button_font(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                     const gfx_font_t *f);
 
 /**
- * @brief True when @p c is bright enough to need dark text on it.
+ * @brief True when dark text has more contrast on @p c than white has.
  *
  * @param c the color
  * @return true when it needs dark text

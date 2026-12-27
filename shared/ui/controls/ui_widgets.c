@@ -4,8 +4,8 @@
  * pills.
  *
  * One place for the chrome, so every screen draws the same button.  The one
- * piece of logic here is ui_is_light(): a button picks its label colour from
- * the luma of its fill, so the text is legible on a dark panel and on a
+ * piece of logic here is ui_fill_ink(): a button picks its label colour from
+ * the luminance of its fill, so the text is legible on a dark panel and on a
  * bright accent alike.
  *
  * SPDX-License-Identifier: MIT
@@ -55,20 +55,16 @@ void ui_panel(gfx_canvas_t *c, gfx_rect_t r, const char *title,
 }
 
 /*
- * Rec. 601 luma on the 5-6-5 channels, against the middle of the range.  The
- * weights matter: pure green at full scale is bright and pure blue at full
- * scale is not, and averaging the three calls both of them the same.
+ * Relative luminance of the 5-6-5 channels (sRGB, the eye's curve taken as a
+ * square), against 0.18, where black and white text have the same contrast.
  */
 bool ui_is_light(gfx_color_t c)
 {
-    const unsigned r = (c >> 11) & 0x1Fu;
-    const unsigned g = (c >> 5)  & 0x3Fu;
-    const unsigned b = c         & 0x1Fu;
-    /* Each channel scaled to 0-255 before weighting. */
-    const unsigned luma = (299u * (r * 255u / 31u)
-                         + 587u * (g * 255u / 63u)
-                         + 114u * (b * 255u / 31u)) / 1000u;
-    return luma >= 140u;
+    const unsigned r = ((c >> 11) & 0x1Fu) * 255u / 31u;
+    const unsigned g = ((c >> 5) & 0x3Fu) * 255u / 63u;
+    const unsigned b = (c & 0x1Fu) * 255u / 31u;
+    const unsigned lum = (213u * r * r + 715u * g * g + 72u * b * b) / 65025u;
+    return lum >= 180u;
 }
 
 gfx_color_t ui_fill_ink(gfx_color_t fill)
