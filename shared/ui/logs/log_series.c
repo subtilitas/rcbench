@@ -197,7 +197,11 @@ static void trace_column(gfx_canvas_t *band, int k, int x, const trace_t *t)
     const int rows = t->rows;
     const int on = t->on;
     const int y0 = lv_plot.span[k][x][0];
-    const int y1 = lv_plot.span[k][x][1];
+    const int end = lv_plot.span[k][x][1];
+    /* A flat column is the line's width tall, a steep one as wide. */
+    const bool steep = end - y0 >= t->wide;
+    const int y1 = steep ? end : end + t->wide - 1;
+    const int wide = steep ? t->wide : 1;
     if (y0 == PV_EMPTY || y1 < band_y0 || y0 >= band_y0 + rows) {
         return;
     }
@@ -206,7 +210,7 @@ static void trace_column(gfx_canvas_t *band, int k, int x, const trace_t *t)
     /* The dash runs along x, and down a steep column along y. */
     if (on == 0 || y1 - y0 < LV_DASH_P) {
         if (on == 0 || x % LV_DASH_P < on) {
-            stroke(band, x, a - band_y0, b - a + 1, t->wide, t->col);
+            stroke(band, x, a - band_y0, b - a + 1, wide, t->col);
         }
         return;
     }
@@ -214,7 +218,7 @@ static void trace_column(gfx_canvas_t *band, int k, int x, const trace_t *t)
         const int from = (y < a) ? a : y;
         const int to = (y + on - 1 > b) ? b : y + on - 1;
         if (to >= from) {
-            stroke(band, x, from - band_y0, to - from + 1, t->wide, t->col);
+            stroke(band, x, from - band_y0, to - from + 1, wide, t->col);
         }
     }
 }

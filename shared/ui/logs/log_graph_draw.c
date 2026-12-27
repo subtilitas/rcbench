@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "log_preset.h"
+#include "ui_plot.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
 
@@ -236,7 +237,7 @@ static gfx_color_t fall_col(gfx_color_t col)
 }
 
 /**
- * @brief A legend mark: the rising direction's line, 2px.
+ * @brief A legend mark: the rising direction's line, 3px.
  * @param c the canvas
  * @param x the mark's left edge
  * @param y the mark's top
@@ -245,11 +246,11 @@ static gfx_color_t fall_col(gfx_color_t col)
 static void mark_rise(gfx_canvas_t *c, int x, int y, int kind)
 {
     (void)kind;
-    gfx_fill_rect(c, x, y + LG_TAG_H / 2 - 1, LG_TAG_W, 2, UI_TEXT);
+    gfx_fill_rect(c, x, y + LG_TAG_H / 2 - 1, LG_TAG_W, 3, UI_TEXT);
 }
 
 /**
- * @brief A legend mark: the falling direction's line, 1px and dim.
+ * @brief A legend mark: the falling direction's line, 2px and dim.
  * @param c the canvas
  * @param x the mark's left edge
  * @param y the mark's top
@@ -258,7 +259,7 @@ static void mark_rise(gfx_canvas_t *c, int x, int y, int kind)
 static void mark_fall(gfx_canvas_t *c, int x, int y, int kind)
 {
     (void)kind;
-    gfx_fill_rect(c, x, y + LG_TAG_H / 2, LG_TAG_W, 1, fall_col(UI_TEXT));
+    gfx_fill_rect(c, x, y + LG_TAG_H / 2, LG_TAG_W, 2, fall_col(UI_TEXT));
 }
 
 /**
@@ -399,6 +400,16 @@ static void draw_marks(gfx_canvas_t *c, bool tags)
     }
 }
 
+/**
+ * @brief Series @p k's line width.
+ * @param k the series
+ * @return UI_PLOT_FOCUS_W for the focused one, else UI_PLOT_LINE_W, px
+ */
+static int line_w(int k)
+{
+    return (lg.focus == k) ? UI_PLOT_FOCUS_W : UI_PLOT_LINE_W;
+}
+
 /** @brief A trace's dash and how far it has run. */
 typedef struct {
     int at;      /**< pixels drawn so far */
@@ -425,9 +436,7 @@ static void join(gfx_canvas_t *c, int k, int a, int b, gfx_color_t col,
     const int x1 = lg.px[b];
     const int y1 = lg.py[k][b];
     if (dash == NULL) {
-        for (int t = 0; t < thick; ++t) {
-            gfx_line(c, x0, y0 + t, x1, y1 + t, col);
-        }
+        ui_plot_line(c, x0, y0, x1, y1, thick, col);
         return;
     }
     const int dx = (x1 > x0) ? x1 - x0 : x0 - x1;
@@ -437,7 +446,8 @@ static void join(gfx_canvas_t *c, int k, int a, int b, gfx_color_t col,
     int err = dx + dy;
     for (;;) {
         if (dash->at % dash->period < dash->on) {
-            gfx_fill_rect(c, x0, y0, 1, thick, col);
+            gfx_fill_rect(c, x0, y0, (dx < -dy) ? thick : 1,
+                          (dx < -dy) ? 1 : thick, col);
         }
         ++dash->at;
         if (x0 == x1 && y0 == y1) {
@@ -461,8 +471,8 @@ static void join(gfx_canvas_t *c, int k, int a, int b, gfx_color_t col,
  *        in the warning colour where it is outside the tolerance.  A row
  *        that turns (LOG_ROW_TURN) is joined from the row before it in the
  *        file.  A command among readings is dashed (lv_series_dash()).
- *        Over a SERVO run's pulse the rising trace is 2px, 3px
- *        focused, and the falling one 1px in the dim shade.
+ *        Over a SERVO run's pulse the rising trace is 3px, 4px
+ *        focused, and the falling one 2px in the dim shade.
  * @param c  The canvas.
  * @param k  The series.
  */
@@ -477,7 +487,7 @@ static void draw_series(gfx_canvas_t *c, int k)
                             : (dash_t){ 0, LG_DASH, LG_DASH + LG_GAP };
     }
     const bool dirs = s.preset == LOG_PRESET_SERVO_PULSE;
-    const int thick = ((lg.focus == k) ? 2 : 1) + (dirs ? 1 : 0);
+    const int thick = line_w(k) + (dirs ? 1 : 0);
     log_link_t lk;
     log_link_start(&lk);
     for (int i = 0; i < lg.mk.rows; ++i) {
@@ -491,7 +501,7 @@ static void draw_series(gfx_canvas_t *c, int k)
         if (!tr->points) {
             join(c, k, from, i, tr->falling ? fall_col(col) : col,
                  (tr->dashed || on != 0) ? &dash[t] : NULL,
-                 tr->falling ? 1 : thick);
+                 tr->falling ? UI_PLOT_LINE_W : thick);
         }
     }
     /* The points over the lines; the measure outside the tolerance in the
@@ -648,8 +658,7 @@ static void hatch_band(gfx_canvas_t *band, int band_y0, int rows)
 static void spans_band(gfx_canvas_t *band, int k, int band_y0, int rows)
 {
     const gfx_color_t col = series_col(k);
-    const int thick = (lg.focus == k) ? 2 : 1;
-    lv_trace_band(band, k, band_y0, rows, thick, col);
+    lv_trace_band(band, k, band_y0, rows, line_w(k), col);
 }
 
 /**

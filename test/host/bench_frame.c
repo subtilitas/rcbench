@@ -61,6 +61,8 @@
  *   balance-node  BALANCE with a balance node linked and a report in every
  *             frame whose magnitude, angle and rpm differ from the one
  *             before
+ *   node-graph  SERVO NODE's GRAPH with a window in every frame, 20 of which
+ *             close a second: nine plots of 10s, a mean current each
  *   wifi-idle WI-FI with the access point up, the idle time 1s shorter in
  *             every frame: the page shows it in minutes
  *   <screen>-chrome  the same, repainted in full every frame
@@ -104,6 +106,8 @@
 #include "link_pages_kst.h"
 #include "servo_screen.h"
 #include "servo_spots.h"
+#include "srvn_screen.h"
+#include "srvn_push.h"
 #include "settings.h"
 #include "splash_screen.h"
 #include "supply.h"
@@ -407,6 +411,58 @@ static void node_frame(int i)
     node_balance_feed(true, &r, 10u);
 }
 
+/** @brief The windows GRAPH's 10s hold. */
+#define NODE_WINS 200
+
+/**
+ * @brief A window of the servo node with nine mean currents, each a wave of
+ *        its own.
+ * @param i the window
+ */
+static void node_window(int i)
+{
+    static srv_view_t v;
+    rcnode_srv_win_t x;
+
+    memset(&x, 0, sizeof(x));
+    v.link = (uint8_t)SRV_LINK_UP;
+    v.fresh = v.alive = v.win_fresh = true;
+    v.win_st = (uint8_t)SRV_WINS_ON;
+    v.f.panel = RCNODE_SRV_LINKED;
+    v.f.arm = RCNODE_SRV_ARMED;
+    v.f.flags = RCNODE_SF_BEAT | RCNODE_SF_IOMCU | RCNODE_SF_ACCEPTED
+                | RCNODE_SF_RAIL;
+    v.f.fitted = v.f.port_on = 0x01FFu;
+    v.f.rail_mv = 6020u;
+    x.num = (uint16_t)(4000 + i);
+    x.state = v.f.arm;
+    x.flags = RCNODE_SWF_SENSE | RCNODE_SWF_IOMCU;
+    x.active = x.have_i = x.have_v = 0x01FFu;
+    for (int k = 0; k < (int)RCNODE_SRV_CH; ++k) {
+        const int at = (i * (k + 3)) % 80;
+        x.ch[k].mean_ma = (int16_t)(100 + 20 * (at < 40 ? at : 80 - at));
+        x.ch[k].max_ma = (int16_t)(x.ch[k].mean_ma + 60);
+        x.ch[k].mean_mv = 6000u;
+    }
+    srvn_push(&v, &x, 1000u + 50u * (uint32_t)i);
+    srvn_screen_set_view(&v, 1000u + 50u * (uint32_t)i);
+}
+
+/** @brief SERVO NODE's GRAPH opened, its 10s full. */
+static void node_graph_open(void)
+{
+    for (int i = 0; i < NODE_WINS; ++i) {
+        node_window(i);
+    }
+    const gfx_rect_t r = srvn_part_rect(SRVN_P_TAB, SRVN_TAB_GRAPH);
+    touch_event_t e = { .type = TOUCH_EVENT_DOWN,
+                        .point = { .id = 1, .x = (int16_t)(r.x + r.w / 2),
+                                   .y = (int16_t)(UI_BAND_H + r.y + r.h / 2) } };
+    ui_router_event(&e);
+    e.type = TOUCH_EVENT_UP;
+    ui_router_event(&e);
+}
+
 /**
  * @brief SETUP's list dragged until CALIBRATE's row shows whole, then a
  *        finger down on its 2s hold.
@@ -543,6 +599,7 @@ static __attribute__((noinline)) int bench(int frames, const char *mode)
         { "settings-list", SCREEN_SETUP },
         { "balance-node", SCREEN_BALANCE },
         { "balance",    SCREEN_BALANCE },
+        { "node-graph", SCREEN_SERVO_NODE },
         { "motor-stick", SCREEN_MOTOR },
         { "motor-wire-hold", SCREEN_MOTOR },
         { "motor-wire", SCREEN_MOTOR },
@@ -606,6 +663,10 @@ static __attribute__((noinline)) int bench(int frames, const char *mode)
     ui_router_goto(start);
     if (focus) {
         ui_focus_set_link(true, false);
+    }
+    const bool ngraph = strncmp(mode, "node-graph", 10) == 0;
+    if (ngraph) {
+        node_graph_open();
     }
 
     if (guide) {
@@ -802,6 +863,9 @@ static __attribute__((noinline)) int bench(int frames, const char *mode)
             }
             if (bnode) {
                 node_frame(i + 1);
+            }
+            if (ngraph) {
+                node_window(NODE_WINS + i);
             }
             ui_router_tick(0.026f);
             ui_router_render(&c, i & 1);

@@ -24,6 +24,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui_plot.h"
 #include "ui_tabs.h"
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
 #include "ui_text.h"
@@ -110,9 +111,10 @@ void sn_draw_trace(gfx_canvas_t *c, gfx_rect_t r, srvn_span_t s, unsigned k,
         }
         const int val = v < lo ? lo : v > hi ? hi : v;
         const int x = r.x + i * (r.w - 1) / (SRVN_GRAPH_N - 1);
-        const int y = r.y + r.h - 1 - (val - lo) * (r.h - 1) / (hi - lo);
+        const int y = r.y + r.h - UI_PLOT_LINE_W
+                      - (val - lo) * (r.h - UI_PLOT_LINE_W) / (hi - lo);
         if (px >= 0 && join) {
-            gfx_line(c, px, py, x, y, ink);
+            ui_plot_line(c, px, py, x, y, UI_PLOT_LINE_W, ink);
         } else {
             gfx_fill_rect(c, x, y, 2, 2, ink);   /* a point after a break */
         }

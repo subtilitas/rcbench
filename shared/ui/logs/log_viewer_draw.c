@@ -20,6 +20,7 @@
 #include "ui_screen.h"
 #include "ui_card_text.h"
 #include "ui_tabs.h"
+#include "ui_plot.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
 #include "ui_wrap.h"
@@ -592,7 +593,7 @@ void lv_grid_band(gfx_canvas_t *band, int band_y0, int rows)
 static void draw_trace_band(gfx_canvas_t *band, int k, int band_y0, int rows)
 {
     gfx_color_t col = lv_series_col(k);
-    lv_trace_band(band, k, band_y0, rows, 1, col);
+    lv_trace_band(band, k, band_y0, rows, UI_PLOT_LINE_W, col);
 }
 
 /**

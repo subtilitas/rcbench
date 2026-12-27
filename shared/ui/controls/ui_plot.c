@@ -9,6 +9,7 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "ui_text.h"
@@ -301,6 +302,36 @@ static void axis_label(gfx_canvas_t *c, int x, int y, const char *s)
     gfx_text(c, x, y, s, &gfx_font_8x16, ui_theme_color(UI_C_TEXT_FAINT), 1);
 }
 
+/**
+ * @brief A trace's column from @p lo to @p hi, @p thick px tall at least and,
+ *        where it is steep, @p thick px wide, inside the plot.
+ * @param c     The canvas.
+ * @param r     The plot.
+ * @param x     The column.
+ * @param lo    Its first row.
+ * @param hi    Its last row.
+ * @param thick The line's width, px.
+ * @param col   Its colour.
+ */
+static void trace(gfx_canvas_t *c, gfx_rect_t r, int x, int lo, int hi,
+                  int thick, gfx_color_t col)
+{
+    const int w = (hi - lo < thick) ? 1 : thick;
+    const int h = hi - lo + ((w == 1) ? thick : 1);
+    const int y = (lo + h > r.y + r.h) ? r.y + r.h - h : lo;
+    gfx_fill_rect(c, x, y, (x + w > r.x + r.w) ? r.x + r.w - x : w, h, col);
+}
+
+void ui_plot_line(gfx_canvas_t *c, int x0, int y0, int x1, int y1, int thick,
+                  gfx_color_t col)
+{
+    const bool steep = abs(y1 - y0) > abs(x1 - x0);
+    for (int t = 0; t < thick; ++t) {
+        gfx_line(c, x0 + (steep ? t : 0), y0 + (steep ? 0 : t),
+                 x1 + (steep ? t : 0), y1 + (steep ? 0 : t), col);
+    }
+}
+
 void ui_plot_render(const ui_plot_t *p, gfx_canvas_t *c, gfx_rect_t r)
 {
     if (p == NULL || c == NULL || r.w <= 2 || r.h <= 2) {
@@ -338,7 +369,7 @@ void ui_plot_render(const ui_plot_t *p, gfx_canvas_t *c, gfx_rect_t r)
             continue;
         }
         const bool follower = (lead != k);
-        const bool focused = (p->focus == k);
+        const int thick = (p->focus == k) ? UI_PLOT_FOCUS_W : UI_PLOT_LINE_W;
         const gfx_color_t col = p->series[k].color;
 
         int prev_y = -1;
@@ -363,12 +394,9 @@ void ui_plot_render(const ui_plot_t *p, gfx_canvas_t *c, gfx_rect_t r)
                  * rather than two unrelated dots. */
                 const int lo = (prev_y < y) ? prev_y : y;
                 const int hi = (prev_y < y) ? y : prev_y;
-                gfx_fill_rect(c, x, lo, 1, hi - lo + 1, col);
+                trace(c, r, x, lo, hi, thick, col);
             } else {
-                gfx_fill_rect(c, x, y, 1, 1, col);
-            }
-            if (focused) {
-                gfx_fill_rect(c, x, y + 1, 1, 1, col);   /* drawn thicker */
+                trace(c, r, x, y, y, thick, col);
             }
             prev_y = y;
         }
