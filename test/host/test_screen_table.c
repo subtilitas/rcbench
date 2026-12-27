@@ -3,7 +3,8 @@
  * @brief What each screen says of itself in its table (ui_screen_t), read
  *         through the router: its picture drawn anew when the router asks,
  *         where its home tag leads, whether it opens under the logic analyser
- *         image, and that a press ends with the screen it began on.
+ *         image, that every screen but the menu has a table of its own, and
+ *         that a press ends with the screen it began on.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -232,6 +233,30 @@ TEST_CASE(the_la_image_shuts_the_screens_of_the_outputs)
     }
 }
 
+/** @brief ui_router_int.h's: the table a screen id gives. */
+const ui_screen_t *ui_router_screen(ui_screen_id_t id);
+
+/* The router's switch answers the menu's table for an id it has no case for:
+ * a screen left out shows the menu, and nothing else fails. Every id but the
+ * menu's own gives a table of its own; the table of an id shared on purpose
+ * would be named here, and none is. */
+TEST_CASE(every_screen_but_the_menu_has_a_table_of_its_own)
+{
+    const ui_screen_t *menu = ui_router_screen(SCREEN_OVERVIEW);
+    for (int id = 0; id < SCREEN_COUNT; ++id) {
+        const ui_screen_t *t = ui_router_screen((ui_screen_id_t)id);
+        CHECK(t != NULL);
+        if (id != SCREEN_OVERVIEW && t == menu) {
+            T_FAIL("screen %d has no case in ui_router_screen()", id);
+        }
+        for (int other = 0; other < id; ++other) {
+            if (ui_router_screen((ui_screen_id_t)other) == t) {
+                T_FAIL("screens %d and %d share one table", other, id);
+            }
+        }
+    }
+}
+
 /* A screen a tile of SETUP opens names SETUP as its parent, and no other
  * does but LAYOUT, whose tile a board with soldered pins adds. */
 TEST_CASE(the_screens_of_setups_tiles_name_it_as_their_parent)
@@ -441,6 +466,7 @@ int main(void)
     RUN(parts_drawn_under_two_fingers_end_as_the_whole_screen);
     RUN(the_cards_that_draw_in_parts_keep_their_cut_corners);
     RUN(the_la_image_shuts_the_screens_of_the_outputs);
+    RUN(every_screen_but_the_menu_has_a_table_of_its_own);
     RUN(the_screens_of_setups_tiles_name_it_as_their_parent);
     RUN(the_menu_takes_a_tap_after_a_change_of_screen_under_a_finger);
     RUN(a_press_ends_with_the_screen_it_began_on);

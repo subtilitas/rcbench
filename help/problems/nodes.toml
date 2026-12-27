@@ -139,6 +139,62 @@ more = """\
   annimmt](Nodes-servo-de.md#ein-aus-das-das-modul-nicht-annimmt)"""
 
 [[problem]]
+id = "servo-node-pairing-failed"
+where = ["band", "nodes"]
+texts = ["SNODE_BOND_ALERT_FAIL", "SNODE_BOND_FAILED"]
+
+[problem.en]
+title = """\
+  `PAIRING FAILED. ON THE NODE: RESTART, MENU IN 10s, BOND, HOLD PAIR. THEN \
+  HOLD Pair node AGAIN`"""
+see = """\
+  this line in the band, and `PAIRING FAILED` in the row Bond on SETUP > \
+  WIRELESS > SERVO NODE for 3s."""
+why = """\
+  The pairing did not end with a confirmed number within 30s. The usual \
+  cause is a closed pairing window on the node. The window opens for 30s \
+  after a 2s hold on `PAIR`, and `PAIR` is reached only through `MENU`, \
+  which shows for 10s after a power-on or a restart. Other causes: the \
+  number was not confirmed on both screens within 30s, `NO` or `Not the \
+  same number` was pressed, or the link ended."""
+steps = [
+  "Restart the node: switch its supply off and on.",
+  "Within 10s tap `MENU` on its splash, then `BOND >`.",
+  "Hold `PAIR` for 2s. The window is open for 30s.",
+  """\
+    Within the 30s, hold `Pair node` for 2s on SETUP > WIRELESS > SERVO \
+    NODE. Compare the number on both screens and hold `SAME NUMBER` on the \
+    node and `Same number` on the panel for 2s.""",
+]
+more = "[Bonding](Nodes-servo.md#bonding)"
+
+[problem.de]
+title = """\
+  `KOPPELN GESCHEITERT. STARTE MODUL NEU: MENÜ IN 10s, BOND, KOPPELN HALTEN. \
+  DANN Modul koppeln`"""
+see = """\
+  Diese Zeile im Band, und `FEHLGESCHLAGEN` 3s lang in der Zeile Bond auf \
+  SETUP > WIRELESS > SERVO MODUL."""
+why = """\
+  Das Koppeln endete nicht innerhalb von 30s mit einer bestätigten Zahl. \
+  Meist ist das Koppelfenster des Moduls zu. Es öffnet 30s lang nach 2s \
+  Halten von `KOPPELN`, und `KOPPELN` erreicht man nur über `MENÜ`, das \
+  nach dem Einschalten oder einem Neustart 10s lang erscheint. Weitere \
+  Ursachen: Die Zahl wurde nicht innerhalb von 30s auf beiden Bildschirmen \
+  bestätigt, `NEIN` oder `Nicht die gleiche Zahl` wurde gedrückt, oder die \
+  Verbindung endete."""
+steps = [
+  "Starte das Modul neu: Schalte seine Versorgung aus und ein.",
+  "Tippe innerhalb von 10s auf `MENÜ` im Startbildschirm, dann auf `BOND >`.",
+  "Halte `KOPPELN` 2s lang. Das Fenster ist 30s offen.",
+  """\
+    Halte innerhalb der 30s `Modul koppeln` 2s lang auf SETUP > WIRELESS > \
+    SERVO MODUL. Vergleiche die Zahl auf beiden Bildschirmen und halte \
+    `GLEICHE ZAHL` am Modul und `Gleiche Zahl` am Panel 2s lang.""",
+]
+more = "[Bonding](Nodes-servo-de.md#bonding)"
+
+[[problem]]
 id = "no-firmware-node"
 where = ["updates", "nodes"]
 texts = ["DEV_WHY_NO_IMAGE", "UPD_WIZ_T_NO_IMAGE"]

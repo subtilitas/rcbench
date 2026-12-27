@@ -267,6 +267,9 @@ Das Servo Modul ist eine Anzeigeplatine, ein ES3C28P, neben ihrem eigenen IOmcu 
 | Servo Modul | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Modul; AUS beendet sie, und das Modul hält PANEL WEG |
 | Modul suchen | `SUCHEN` | | Tippen öffnet [Search](#search) und sucht 10s nach Servo Modulen in Reichweite, `rcbench-srv-XXXX`; abgelehnt bei ARMED oder solange das Modul einen Ausgang ein hat |
 | Gebundenes Modul | `KEINS` oder der Name des Moduls | `KEINS` | Tippen öffnet [Search](#search) mit der Liste der letzten Suche. RESET behält das gebundene Modul |
+| Bond | `KEIN BOND`, `PRÜFT`, `BONDED`, `WEG: NEU KOPPELN`, `KOPPELT`, die Zahl und die Restsekunden, `WARTET AUF MODUL`, `FEHLGESCHLAGEN` | | ob die Verbindung mit dem Schlüssel verschlüsselt ist, den beide Seiten halten |
+| Modul koppeln | | | 2s halten; solange die Zahl steht, heißt die Zeile `Gleiche Zahl`. Erstes Koppeln, am Modul: neu starten, `MENÜ` in 10s tippen, `BOND >` tippen, `KOPPELN` 2s halten. Dann `Modul koppeln` im 30s-Fenster des Moduls halten und die Zahl auf beiden Bildschirmen vergleichen. Grau ohne Verbindung (`KEIN LINK ZUM MODUL`) |
+| Bond löschen | | | 2s halten: löscht den Schlüssel des Panels |
 | Modulverbindung | `VERBUNDEN, HB EIN`, `VERBUNDEN OHNE ARM`, `PANEL WEG, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Moduls auf das Panel und ob seine Heartbeat-Leitung läuft; `VERBUNDEN OHNE ARM`: das Modul nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
 | IOmcu-Board | `4 SERVO MODUL(9x) 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | das Board hinter dem Modul und sein Link-Protokoll |
 | Modulzustand | `SAFE`, `AM MODUL HALTEN`, `ARM WARTET`, `ARM GESENDET`, `ARMED` | | das Schalten des Moduls auf ARMED; `AM MODUL HALTEN`, solange die ARM-Karte des Moduls wartet |

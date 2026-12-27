@@ -267,6 +267,9 @@ The servo node is a display board, an ES3C28P, beside its own IOmcu (board 3, th
 | Servo node | ON, OFF | OFF | Bluetooth LE and the link to the bound node; OFF ends the link, and the node latches PANEL LOST |
 | Scan for node | `SCAN` | | a tap opens [Search](#search) and scans 10s for the servo nodes in range, `rcbench-srv-XXXX`; refused while ARMED or while the node has an output on |
 | Bound node | `NONE` or the node's name | `NONE` | a tap opens [Search](#search) on the last scan's list. RESET keeps the bound node |
+| Bond | `NOT BONDED`, `CHECKING`, `BONDED`, `LOST: PAIR AGAIN`, `PAIRING`, the number and the seconds left, `WAITING FOR NODE`, `PAIRING FAILED` | | whether the link is encrypted with the key both ends hold |
+| Pair node | | | hold 2s; while the number shows it reads `Same number`. First pairing, on the node: restart it, tap `MENU` within 10s, tap `BOND >`, hold `PAIR` for 2s. Then hold `Pair node` within the node's 30s window and compare the number on both screens. Grey without a link (`NO LINK TO THE NODE`) |
+| Forget bond | | | hold 2s: deletes the panel's key |
 | Node link | `LINKED, HB ON`, `LINKED, ARM FIRST`, `PANEL LOST, HB OFF`, `STOP, HB OFF`, `--` | | the node's view of the panel and whether its heartbeat wire edges; `LINKED, ARM FIRST`: the node takes the link only with an ARM held on its screen |
 | IOmcu board | `4 SERVO NODE(9x) 4.47`, `3 CORE2350B 4.45`, `NONE`, `IOMCU LOST`, `--` | | the board behind the node and its link protocol |
 | Node state | `SAFE`, `CONFIRM ON NODE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | the node's switch to ARMED; `CONFIRM ON NODE` while the node's ARM card waits |

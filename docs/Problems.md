@@ -1780,6 +1780,25 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 - **More:** [An OFF the node does not
   take](Nodes-servo.md#an-off-the-node-does-not-take)
 
+### `PAIRING FAILED. ON THE NODE: RESTART, MENU IN 10s, BOND, HOLD PAIR. THEN HOLD Pair node AGAIN`
+
+- **What you see:** this line in the band, and `PAIRING FAILED` in the row Bond
+  on SETUP > WIRELESS > SERVO NODE for 3s.
+- **Why:** The pairing did not end with a confirmed number within 30s. The
+  usual cause is a closed pairing window on the node. The window opens for 30s
+  after a 2s hold on `PAIR`, and `PAIR` is reached only through `MENU`, which
+  shows for 10s after a power-on or a restart. Other causes: the number was not
+  confirmed on both screens within 30s, `NO` or `Not the same number` was
+  pressed, or the link ended.
+- **What to do:**
+  1. Restart the node: switch its supply off and on.
+  2. Within 10s tap `MENU` on its splash, then `BOND >`.
+  3. Hold `PAIR` for 2s. The window is open for 30s.
+  4. Within the 30s, hold `Pair node` for 2s on SETUP > WIRELESS > SERVO NODE.
+     Compare the number on both screens and hold `SAME NUMBER` on the node and
+     `Same number` on the panel for 2s.
+- **More:** [Bonding](Nodes-servo.md#bonding)
+
 ### `NO FIRMWARE` for the power node on UPDATES
 
 - **What you see:** a tap reads `This release has no firmware for this device:
