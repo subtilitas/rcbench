@@ -743,7 +743,8 @@ TEST_CASE(a_node_that_cannot_read_a_setting_is_named_and_refuses_the_arm)
     s.vbat = 3920u;
     s.sensor = RCNODE_SENSOR_UNPROBED;
     uint8_t b[RCNODE_PKT_MAX];
-    notify(&r, b, rcnode_enc_status(&s, b, sizeof b));
+    size_t n = rcnode_enc_status(&s, b, sizeof b);
+    notify(&r, b, n);
     window(&r, 0u);
     CHECK_EQ(pnode_ctl_link(&r.c, r.now), PNODE_LINK_UNREAD);
     pnode_reading_t rd;
@@ -752,11 +753,13 @@ TEST_CASE(a_node_that_cannot_read_a_setting_is_named_and_refuses_the_arm)
     CHECK(pnode_arm_refused(true, true, &rd, r.now));
     /* The part absent is another reason. */
     s.sensor = RCNODE_SENSOR_ABSENT;
-    notify(&r, b, rcnode_enc_status(&s, b, sizeof b));
+    n = rcnode_enc_status(&s, b, sizeof b);
+    notify(&r, b, n);
     CHECK_EQ(pnode_ctl_link(&r.c, r.now), PNODE_LINK_NO_SENSOR);
     /* Written: the values come. */
     s.sensor = RCNODE_SENSOR_ONLINE;
-    notify(&r, b, rcnode_enc_status(&s, b, sizeof b));
+    n = rcnode_enc_status(&s, b, sizeof b);
+    notify(&r, b, n);
     window(&r, RCNODE_WF_ONLINE);
     CHECK_EQ(pnode_ctl_link(&r.c, r.now), PNODE_LINK_UP);
     pnode_meter_reading(&r.c.m, &rd);
