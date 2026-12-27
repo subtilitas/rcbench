@@ -268,6 +268,46 @@ const gfx_font_t *ui_button_face(const char *label, int w, int h, int pad,
                                  const gfx_font_t *big,
                                  const gfx_font_t *small);
 
+/** @brief What a text begins with while its value is changed and not yet
+ *         written: ui_text_star() and the keys draw it in cyan. */
+#define UI_STAR "* "
+
+/**
+ * @brief A text, a UI_STAR before it in the accent.
+ * @param c    the canvas
+ * @param x    its left edge, px
+ * @param y    its top, px
+ * @param text the text
+ * @param f    its face
+ * @param ink  its colour; the star has its own
+ * @return the width drawn, px
+ */
+int ui_text_star(gfx_canvas_t *c, int x, int y, const char *text,
+                 const gfx_font_t *f, gfx_color_t ink);
+
+/**
+ * @brief ui_text_star() inside @p r, centered in its height.
+ * @param c     the canvas
+ * @param r     the box
+ * @param text  the text
+ * @param f     its face
+ * @param ink   its colour; the star has its own
+ * @param align where it stands across the box
+ */
+void ui_text_star_in(gfx_canvas_t *c, gfx_rect_t r, const char *text,
+                     const gfx_font_t *f, gfx_color_t ink, gfx_align_t align);
+
+/**
+ * @brief The face a key writes its word in: the 8 x 16 face grows to 10 x 20
+ *        where the word keeps 6px at each side.
+ * @param label The word; NULL is the empty text.
+ * @param r     The key.
+ * @param f     The face asked for.
+ * @return @p f, or the 10 x 20 face in place of the 8 x 16
+ */
+const gfx_font_t *ui_key_text_face(const char *label, gfx_rect_t r,
+                                   const gfx_font_t *f);
+
 /**
  * @brief Where the key grid of the keypad and of the keyboard ends at the
  *        latest, in body coordinates: 4px above the alert band, y 492.

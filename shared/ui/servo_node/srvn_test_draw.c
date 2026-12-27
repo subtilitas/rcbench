@@ -252,7 +252,8 @@ static void tag(gfx_canvas_t *c, srvn_part_t p, const char *label, const char *v
     } else {
         ui_well_edge(c, r, UI_PANEL, UI_EDGE);
     }
-    sn_text(c, gfx_rect_make(r.x + 10, r.y, r.w - 16, r.h), val, UI_FONT_LABEL,
+    sn_text(c, gfx_rect_make(r.x + 10, r.y, r.w - 16, r.h), val,
+            ui_key_text_face(val, gfx_rect_make(r.x, r.y, r.w - 4, r.h), UI_FONT_LABEL),
             ok ? ink : UI_TEXT_DIM, GFX_ALIGN_LEFT);
 }
 

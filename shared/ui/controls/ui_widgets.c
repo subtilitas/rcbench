@@ -143,6 +143,33 @@ gfx_color_t ui_press_fill(gfx_color_t fill)
                : gfx_lerp(fill, GFX_BLACK, 60);
 }
 
+int ui_text_star(gfx_canvas_t *c, int x, int y, const char *text,
+                 const gfx_font_t *f, gfx_color_t ink)
+{
+    if (strncmp(text, UI_STAR, sizeof(UI_STAR) - 1u) != 0) {
+        return gfx_text(c, x, y, text, f, ink, 1);
+    }
+    const int w = gfx_text(c, x, y, UI_STAR, f, UI_ACCENT, 1);
+    return w + gfx_text(c, x + w, y, text + sizeof(UI_STAR) - 1u, f, ink, 1);
+}
+
+void ui_text_star_in(gfx_canvas_t *c, gfx_rect_t r, const char *text,
+                     const gfx_font_t *f, gfx_color_t ink, gfx_align_t align)
+{
+    const int free = r.w - gfx_text_width(f, text, 1);
+    if (strncmp(text, UI_STAR, sizeof(UI_STAR) - 1u) != 0 || free < 0) {
+        gfx_text_in(c, r, text, f, ink, 1, align);
+        return;
+    }
+    const int x = align == GFX_ALIGN_LEFT ? 0
+                  : align == GFX_ALIGN_RIGHT ? free : free / 2;
+    (void)ui_text_star(c, r.x + x, r.y + (r.h - gfx_text_height(f, 1)) / 2,
+                       text, f, ink);
+}
+
+/** @brief The room a key keeps at each side of a word that grows, px. */
+#define KEY_TEXT_PAD 6
+
 bool ui_text_fits(const gfx_font_t *f, const char *s, int w, int h, int pad)
 {
     if (f == NULL || gfx_text_height(f, 1) > h) {
@@ -196,6 +223,14 @@ void ui_key_rim(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill,
               gfx_lerp(body, GFX_WHITE, 38));
 }
 
+const gfx_font_t *ui_key_text_face(const char *label, gfx_rect_t r,
+                                   const gfx_font_t *f)
+{
+    return (f == UI_FONT_FINE)
+               ? ui_button_face(label, r.w, r.h, KEY_TEXT_PAD, UI_FONT_BAND, f)
+               : f;
+}
+
 void ui_button_font(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                     gfx_color_t fill, bool pressed, bool enabled,
                     const gfx_font_t *f)
@@ -216,7 +251,8 @@ void ui_button_font(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                             gfx_lerp(body, UI_EDGE, 160));
     }
     if (label) {
-        gfx_text_in(c, r, label, f, text, 1, GFX_ALIGN_CENTER);
+        ui_text_star_in(c, r, label, ui_key_text_face(label, r, f), text,
+                        GFX_ALIGN_CENTER);
     }
 }
 
@@ -226,7 +262,7 @@ void ui_button_ink(gfx_canvas_t *c, gfx_rect_t r, const char *label,
 {
     ui_button_font(c, r, NULL, fill, pressed, enabled, f);
     if (label) {
-        gfx_text_in(c, r, label, f,
+        gfx_text_in(c, r, label, ui_key_text_face(label, r, f),
                     (enabled && !s_rest) ? ink : UI_TEXT_OFF, 1,
                     GFX_ALIGN_CENTER);
     }
