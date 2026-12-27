@@ -99,7 +99,7 @@ A `NODE S<k>` entry runs the session on the servo node's IOmcu through the page 
 
 IDENTITY names the firmware, the version, the layout or revision, the signature or name, and `WRITABLE` or `READ ONLY` with the reason. The other tabs hold the fields. A tap on a number opens the keypad, a tap on a choice opens its list, and each editor shows the field's help line. An edit changes a draft on the panel and marks the field's name; nothing goes to the ESC until WRITE.
 
-READ AGAIN reads the settings from the ESC and replaces the draft with them. With no edit in the draft a tap reads. With 1 or more edits not written, the tap opens a page that says `Edits not written are lost.`; a red 2s hold reads, CANCEL keeps the draft.
+READ AGAIN reads the settings from the ESC and replaces the draft with them. With no edit in the draft a tap reads. With 1 or more edits not written, the tap opens a page that says `Edits not written are lost.`; a 2s hold that fades to red reads, CANCEL keeps the draft.
 
 ![AM32 identity](img/motor-wire-am.png)
 
@@ -147,7 +147,7 @@ READ AGAIN reads the settings from the ESC and replaces the draft with them. Wit
 
 ## Write
 
-WRITE n VALUES opens a list of changes. Hazardous fields remain editable and appear first, marked `CHECK` in the warning colour, with their new values. Each page lists 12 changes. PREV and NEXT turn the pages. The red 2s hold becomes available after you have seen the last page. ESCape32 allows up to 46 changes across 4 pages.
+WRITE n VALUES opens a list of changes. Hazardous fields remain editable and appear first, marked `CHECK` in the warning colour, with their new values. Each page lists 12 changes. PREV and NEXT turn the pages. The 2s hold, fading to red, becomes available after you have seen the last page. ESCape32 allows up to 46 changes across 4 pages.
 
 The confirmation page keeps its own copy of the draft, so the hold writes exactly the changes listed. From the hold until the write's outcome, the session accepts only ABORT and STOP. ABORT during card activity abandons the write and leaves the ESC unchanged. WRITE waits while a file is being read from the card. If that file arrives while a confirmation page is open, it is not loaded; the page reports this.
 
@@ -179,7 +179,7 @@ A backup's name is `ESCW`, a number from 001 to 999 and the firmware: `ESCW001-A
 
 ### Deleting a file
 
-DELETE A FILE switches the list to deletion mode. Tapping a file opens a confirmation that names the file and requires a red 2s hold. After deletion, the list is read from the card again. Backups saved in this session since CONNECT cannot be deleted here; the page explains this. Use LOGS > FILES to delete them. If deletion fails, the file remains unchanged and the page reports the failure. Deletion applies only to the card from which the list was read. If you have since changed the card, nothing is deleted and the page explains why.
+DELETE A FILE switches the list to deletion mode. Tapping a file opens a confirmation that names the file and requires a 2s hold that fades to red. After deletion, the list is read from the card again. Backups saved in this session since CONNECT cannot be deleted here; the page explains this. Use LOGS > FILES to delete them. If deletion fails, the file remains unchanged and the page reports the failure. Deletion applies only to the card from which the list was read. If you have since changed the card, nothing is deleted and the page explains why.
 
 ### Refusal codes
 
@@ -235,7 +235,7 @@ A file of another firmware or layout, and a value its field does not take, are r
 
 ## Erased AM32
 
-An AM32 whose settings read 0xFF offers only RESTORE FROM BACKUP and saves no backup. A file is accepted only if its CRC-32 checksum is valid and its pin code, flash code, bootloader protocol and name match the ESC's. Restoring requires a red 2s hold. A file that is refused names its reason and its code ([Refusal codes](#refusal-codes)).
+An AM32 whose settings read 0xFF offers only RESTORE FROM BACKUP and saves no backup. A file is accepted only if its CRC-32 checksum is valid and its pin code, flash code, bootloader protocol and name match the ESC's. Restoring requires a 2s hold that fades to red. A file that is refused names its reason and its code ([Refusal codes](#refusal-codes)).
 
 ![Erased AM32](img/motor-wire-erased.png)
 
@@ -263,7 +263,7 @@ After a stop or a fault the page offers CLEAR STOP and PIN BACK. CLEAR STOP ends
 
 After a stop or a fault, the panel keeps SUPPLY OFF latched on the SUPPLY page until the pin is released. The supply therefore cannot come on again while the session holds the pin. The PIN HELD page then offers only PIN BACK, with `A stop or a fault ended this session: PIN BACK, then CONNECT.` ENTER in this state is refused with `SUPPLY_OFF` before anything moves. A SUPPLY OFF refusal under PIN HELD with no stop or fault shows only the refusal message.
 
-A pin held in `OPEN` with no stop and nothing running has a page of its own: after ABORT, after CLEAR STOP, and after a refused ENTER, whose reason shows on it, such as no PD mini or a voltage too close to the source. It shows POWER, VOLTAGE, CURRENT LIMIT, ENTRY HOLD and OFF TIME, read-only, and offers ENTER AGAIN, a red 2s hold, and PIN BACK; after a stop or a fault, CLEAR STOP included, it offers PIN BACK only. ENTER AGAIN sends those values: the session's current ones, which follow SUPPLY until typed, not those of the last CONNECT. BY HAND shows no voltage and no limit. If a value changes during the hold, the hold is cancelled. After ABORT the line says ABORT ended it. BACK names the button that ends the stage.
+A pin held in `OPEN` with no stop and nothing running has a page of its own: after ABORT, after CLEAR STOP, and after a refused ENTER, whose reason shows on it, such as no PD mini or a voltage too close to the source. It shows POWER, VOLTAGE, CURRENT LIMIT, ENTRY HOLD and OFF TIME, read-only, and offers ENTER AGAIN, a 2s hold from green to red, and PIN BACK; after a stop or a fault, CLEAR STOP included, it offers PIN BACK only. ENTER AGAIN sends those values: the session's current ones, which follow SUPPLY until typed, not those of the last CONNECT. BY HAND shows no voltage and no limit. If a value changes during the hold, the hold is cancelled. After ABORT the line says ABORT ended it. BACK names the button that ends the stage.
 
 A message remains visible during the stage in which it occurred and on the page that follows that stage. Pressing a visible button clears it; pressing an empty area does not. On arrival at CONNECT with the pin free and no active flow, all messages are cleared except `LEFT`, the link state and the error that ended the flow. That error clears on the next button press. Link loss closes any keypad, choice list or hold page at any stage, and its message replaces `ABORT ended it`.
 

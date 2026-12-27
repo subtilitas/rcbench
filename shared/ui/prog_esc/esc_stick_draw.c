@@ -56,11 +56,11 @@ static DRAWER void sp_draw_find(gfx_canvas_t *c)
     }
 }
 
-/** @brief The red MANUAL tag's height, px: drawn, not tapped. */
+/** @brief The amber MANUAL tag's height, px: drawn, not tapped. */
 #define SP_TAG_H 28
 
 /**
- * @brief The red MANUAL tag's width, px: its word and 5px each side.
+ * @brief The amber MANUAL tag's width, px: its word and 5px each side.
  * @return the width, px, in the language showing
  */
 static int sp_tag_w(void)
@@ -69,7 +69,7 @@ static int sp_tag_w(void)
 }
 
 /**
- * @brief The red MANUAL tag, its right edge at @p right, in the middle of the
+ * @brief The amber MANUAL tag, its right edge at @p right, in the middle of the
  *        row from @p y.
  * @param c the canvas
  * @param right the tag's right edge
@@ -80,13 +80,13 @@ static int sp_draw_tag(gfx_canvas_t *c, int right, int y)
 {
     const char *tag = TR(SP_HAND_TAG);
     const int w = sp_tag_w();
-    const gfx_color_t red = ui_theme_color(UI_C_DANGER_FILL);
+    const gfx_color_t fill = ui_theme_color(UI_C_WARN_FILL);
     y += (SP_ROW_H - SP_TAG_H) / 2;
-    gfx_fill_round_rect(c, right - w, y, w, SP_TAG_H, 4, red);
+    gfx_fill_round_rect(c, right - w, y, w, SP_TAG_H, 4, fill);
     gfx_text_in(c, (gfx_rect_t){ (int16_t)(right - w), (int16_t)y,
                                  (int16_t)w, SP_TAG_H },
                 tag, SP_FONT,
-                ui_fill_ink(red), 1,
+                ui_fill_ink(fill), 1,
                 GFX_ALIGN_CENTER);
     return w;
 }
@@ -635,7 +635,7 @@ static DRAWER void sp_draw_items(gfx_canvas_t *c)
     int sy = HAND_Y + 2;
     if (p->manual_count > 0u) {
         ui_button_font(c, t->hand_btn, TR(SP_HAND_BTN),
-                       ui_theme_color(UI_C_DANGER_FILL), false, true, SP_FONT);
+                       ui_theme_color(UI_C_WARN_FILL), false, true, SP_FONT);
         sy = HAND_Y + UI_TAP_MIN + 10;
     }
     sy = sp_device_lines(c, SIDE_IN, sy, SIDE_CELLS, true) + 10;
@@ -731,7 +731,7 @@ static DRAWER void sp_draw_items(gfx_canvas_t *c)
         snprintf(run, sizeof(run), "%s", TR(SP_RUN_BTN));
     }
     ui_button_font(c, pg.write_btn, run,
-                   can ? ui_theme_color(UI_C_DANGER_FILL)
+                   can ? ui_theme_color(UI_C_ACCENT)
                        : ui_theme_color(UI_C_PANEL_HI), false, can, SP_FONT);
 }
 

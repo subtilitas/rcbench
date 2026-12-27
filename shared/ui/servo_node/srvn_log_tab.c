@@ -163,7 +163,7 @@ static void file_card(gfx_canvas_t *c)
          m->on ? UI_TEXT : ink);
     if (m->on) {
         ui_button_font(c, srvn_part_rect(SRVN_P_LOG_RUN, 0), TR(SVN_LOG_STOP),
-                       ui_action_fill(UI_ACTION_ACTIVE), false, true, UI_FONT_LABEL);
+                       UI_PANEL_HI, false, true, UI_FONT_LABEL);
     } else {
         ui_button_font(c, srvn_part_rect(SRVN_P_LOG_RUN, 0), TR(SVN_LOG_START),
                        UI_PANEL_HI, sn_pressed(SRVN_P_LOG_RUN, 0),

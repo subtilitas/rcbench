@@ -234,11 +234,12 @@ TEST_CASE(the_identity_tab_says_writable_or_read_only_for_every_firmware)
     }
 }
 
-TEST_CASE(an_erased_page_draws_restore_in_red_and_a_change_marks_its_row)
+TEST_CASE(an_erased_page_draws_restore_neutral_and_a_change_marks_its_row)
 {
     fed(EW_FW_AM, 4u, LINK_EW_F_ERASED, EW_WHY_ERASED, LINK_ESC_READY);
     draw();
-    CHECK(has(esc_wire_panel_action_rect(0), UI_C_DANGER_FILL));
+    CHECK(has(esc_wire_panel_action_rect(0), UI_C_PANEL_HI));
+    CHECK(!has(esc_wire_panel_action_rect(0), UI_C_DANGER_FILL));
     fed(EW_FW_AM, 4u, LINK_EW_F_WRITABLE, 0u, LINK_ESC_READY);
     ew_tap(esc_wire_panel_tab_rect(1));
     draw();
@@ -249,7 +250,8 @@ TEST_CASE(an_erased_page_draws_restore_in_red_and_a_change_marks_its_row)
     ewp_s.draft[r.f->off] = (uint8_t)(ewp_s.prog.f.image.page[r.f->off] + 1u);
     draw();
     CHECK(has(ef_row_rect(&ewp_s.t, EWP_ROWS, 0), UI_C_WARN));
-    CHECK(has(esc_wire_panel_action_rect(2), UI_C_DANGER_FILL));
+    CHECK(has(esc_wire_panel_action_rect(2), UI_C_PANEL_HI));
+    CHECK(!has(esc_wire_panel_action_rect(2), UI_C_DANGER_FILL));
 }
 
 TEST_CASE(a_layout_with_no_names_draws_its_bytes)
@@ -261,7 +263,7 @@ TEST_CASE(a_layout_with_no_names_draws_its_bytes)
     CHECK(esc_wire_panel_value_rect(0).w == 0);
 }
 
-TEST_CASE(every_hold_page_draws_its_title_its_lines_and_a_red_hold)
+TEST_CASE(every_hold_page_draws_its_title_its_lines_and_a_neutral_hold)
 {
     static const int k_page[] = { EF_PAGE_NO_BACKUP, EF_PAGE_LEAVE, EF_PAGE_RELEASE,
                                   EF_PAGE_RESTORE };
@@ -271,7 +273,8 @@ TEST_CASE(every_hold_page_draws_its_title_its_lines_and_a_red_hold)
         ef_page_open(&ewp_s.t, k_page[i]);
         ef_page_add(&ewp_s.t, "a line");
         draw();
-        CHECK(has(esc_wire_panel_hold_rect(), UI_C_DANGER));
+        CHECK(has(esc_wire_panel_hold_rect(), UI_C_EDGE_HI));
+        CHECK(!has(esc_wire_panel_hold_rect(), UI_C_DANGER));
         CHECK(has(lines_band(), UI_C_TEXT));
         CHECK(!has(lines_band(), UI_C_WARN));
     }
@@ -289,7 +292,7 @@ TEST_CASE(the_write_page_draws_check_in_the_warning_colour_and_its_turn_buttons)
     ew_tap(esc_wire_panel_action_rect(2));
     draw();
     CHECK(has(lines_band(), UI_C_WARN));
-    CHECK(has(esc_wire_panel_hold_rect(), UI_C_DANGER));
+    CHECK(!has(esc_wire_panel_hold_rect(), UI_C_DANGER));
     ew_tap(esc_wire_panel_cancel_rect());
     const ew_field_t *f;
 
@@ -784,9 +787,9 @@ int main(void)
     RUN(the_leave_pages_no_is_stay);
     RUN(a_stage_under_way_draws_abort_in_red);
     RUN(the_identity_tab_says_writable_or_read_only_for_every_firmware);
-    RUN(an_erased_page_draws_restore_in_red_and_a_change_marks_its_row);
+    RUN(an_erased_page_draws_restore_neutral_and_a_change_marks_its_row);
     RUN(a_layout_with_no_names_draws_its_bytes);
-    RUN(every_hold_page_draws_its_title_its_lines_and_a_red_hold);
+    RUN(every_hold_page_draws_its_title_its_lines_and_a_neutral_hold);
     RUN(the_write_page_draws_check_in_the_warning_colour_and_its_turn_buttons);
     RUN(the_choice_list_and_the_keypad_draw_a_rows_help_line);
     RUN(the_pages_of_a_held_pin_draw_their_ways_out);

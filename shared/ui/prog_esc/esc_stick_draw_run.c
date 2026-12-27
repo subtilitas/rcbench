@@ -647,7 +647,7 @@ DRAWER void sp_draw_result(gfx_canvas_t *c)
                                               : SP_LINE_CELLS;
     if (p->manual_count > 0u) {
         ui_button_font(c, s.st.hand_res, TR(SP_HAND_BTN),
-                       ui_theme_color(UI_C_DANGER_FILL), false, true, SP_FONT);
+                       ui_theme_color(UI_C_WARN_FILL), false, true, SP_FONT);
     }
     /* Five lines fit; past five, the fifth says how many more. */
     const unsigned shown = (e->n > 5u) ? 4u : e->n;
@@ -833,7 +833,6 @@ static DRAWER void sp_draw_warning_hand(gfx_canvas_t *c,
 DRAWER void sp_draw_warning(gfx_canvas_t *c)
 {
     const stick_t *t = &s.st;
-    const gfx_color_t red = ui_theme_color(UI_C_DANGER);
     const gfx_rect_t a = sp_panel(c, TR(SP_WARN_TITLE));
     static const ui_text_id_t k_lines[] = {
         TX_SP_WARN_1, TX_SP_WARN_2, TX_SP_WARN_3, TX_SP_WARN_4,
@@ -891,7 +890,8 @@ DRAWER void sp_draw_warning(gfx_canvas_t *c)
                    !sp_hold_blocked(), SP_FONT);
     if (!sp_warn_steps_fit(t->p)) {
         ui_button_font(c, t->steps_btn, TR(SP_STEPS_BTN),
-                       t->warn_read ? ui_theme_color(UI_C_PANEL_HI) : red,
+                       t->warn_read ? ui_theme_color(UI_C_PANEL_HI)
+                                     : ui_theme_color(UI_C_WARN_FILL),
                        false, true, SP_FONT);
     }
     ui_button_font(c, t->cancel_btn, TR(CANCEL),

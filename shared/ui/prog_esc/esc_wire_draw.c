@@ -432,7 +432,7 @@ static void draw_session(gfx_canvas_t *c)
     }
     message_line(c);
     if (erased) {
-        ef_action_btn(c, &ewp_s.t, 0, TR(EW_RESTORE_BTN), true, true);
+        ef_action_btn(c, &ewp_s.t, 0, TR(EW_RESTORE_BTN), false, true);
         return;
     }
     ef_action_btn(c, &ewp_s.t, 0, TR(EW_READ), false, true);
@@ -442,7 +442,7 @@ static void draw_session(gfx_canvas_t *c)
 
         snprintf(s_write, sizeof(s_write), TR(EW_WRITE_N),
                  (unsigned)ewp_changed_count());
-        ef_action_btn(c, &ewp_s.t, 2, s_write, true, ewp_changed_count() > 0);
+        ef_action_btn(c, &ewp_s.t, 2, s_write, false, ewp_changed_count() > 0);
     }
 }
 

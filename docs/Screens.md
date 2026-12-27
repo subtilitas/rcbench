@@ -842,7 +842,9 @@ waits for the hold on the node.
 
 ### Button colours
 
-The fill of a button says what a press does to an output.
+The fill of a button says what a press does to an output. A full red
+button makes something safe on the press: it stops, disarms, switches off or
+aborts. No full red button starts, saves, deletes, leaves or acknowledges.
 
 | Class | Buttons | Available | Active | Waiting | Refused |
 | --- | --- | --- | --- | --- | --- |
@@ -852,8 +854,12 @@ The fill of a button says what a press does to an output.
 | SAVE on SETUP | SAVE, SAVED, WHEN IDLE, NOT SAVED | cyan (`UI_C_ACCENT`) while something is unsaved or FAULT 40 shows (SAVE) | - | amber (WHEN IDLE) | neutral with the label in red (NOT SAVED); SAVED is neutral |
 | Next step: switches nothing on | CREATE, SAVE, CONTINUE and DONE on PLANE, BIND on WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grey |
 | Navigation | tiles, tabs, OPEN, PLOT, CLOSE, openers | neutral; a selected tab cyan (`UI_C_ACCENT`) | - | - | grey |
-| Delete | DELETE on FILES and LOGS | neutral, the label in red | - | - | grey |
-| Question | the hold of a page that asks: APPLY, WRITE, READ, RESTORE, LEAVE, RELEASE, OVERWRITE | neutral or sunk, fading to the red or amber of its page; the hold that deletes a plane is red | - | - | grey |
+| Delete | DELETE on FILES, LOGS and a plane's file | neutral, the label in red | - | - | grey |
+| Question | the hold of a page that asks: APPLY, WRITE, READ, RESTORE, LEAVE, RELEASE, OVERWRITE, DELETE; HOLD 2s TO ACKNOWLEDGE and HOLD 2s TO RECONNECT on the bus-fault screen | neutral or sunk; under the hold it fades to the red or amber of its page, ACKNOWLEDGE and RECONNECT to green | - | - | grey |
+| Opens a question | RUN n on ESC STICK | cyan (`UI_C_ACCENT`): a page with its own 2s hold follows | ABORT, red | - | neutral |
+| Opens a question | WRITE n VALUES and RESTORE FROM BACKUP of the ESC signal wire session | neutral (`UI_C_PANEL_HI`) | - | - | grey |
+| Manual step | MANUAL INTERVENTION REQUIRED and the MANUAL tag on ESC STICK, ALL STEPS before a run until the steps are read | amber (`UI_C_WARN_FILL`): hands are needed at the ESC | - | - | - |
+| Log | START LOG and STOP LOG on SERVO NODE | neutral: a log drives no output | - | - | grey |
 | Choice | HV SERVO's hold on SERVO NODE's TEST, KST EXPERT MODE | neutral; no output follows it before a START | - | - | grey |
 
 Both themes use the same roles; the light theme, the one for sunshine, has
@@ -2255,7 +2261,7 @@ Any of these conditions also closes an open warning
 ([Before a run](StickProgramming.md#before-a-run)).
 
 Profiles requiring a physical action at the ESC, such as fitting or removing
-a jumper or pressing a button, show a red MANUAL tag in the list and a red
+a jumper or pressing a button, show an amber MANUAL tag in the list and an amber
 MANUAL INTERVENTION REQUIRED button on the profile page. The button lists
 the steps and their timing; this list also appears when the profile first
 opens. The warning lists steps required before power-up. During the run,

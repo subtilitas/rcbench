@@ -99,7 +99,7 @@ Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servo Moduls durch den 
 
 IDENTITÄT zeigt Firmware, Version, Layout oder Revision, Signatur oder Name sowie `SCHREIBBAR` oder `NUR LESEN` mit Begründung. Die anderen Reiter enthalten die Einstellungsfelder. Tippe auf eine Zahl, um das Tastenfeld zu öffnen, oder auf eine Auswahl, um ihre Liste zu öffnen. Jeder Editor zeigt die Hilfezeile des Felds. Änderungen betreffen zunächst nur den Entwurf auf dem Panel; geänderte Felder sind am Namen markiert. Erst SCHREIBEN überträgt sie zum ESC.
 
-NEU AUSLESEN liest die Einstellungen aus dem ESC und ersetzt den Entwurf damit. Ohne Änderung im Entwurf liest ein Tippen sofort. Mit 1 oder mehr nicht geschriebenen Änderungen öffnet das Tippen eine Seite mit `Nicht geschriebene Änderungen gehen verloren.`; rotes Halten für 2s liest aus, ABBRECHEN behält den Entwurf.
+NEU AUSLESEN liest die Einstellungen aus dem ESC und ersetzt den Entwurf damit. Ohne Änderung im Entwurf liest ein Tippen sofort. Mit 1 oder mehr nicht geschriebenen Änderungen öffnet das Tippen eine Seite mit `Nicht geschriebene Änderungen gehen verloren.`; ein 2s Halten, das zu Rot blendet, liest aus, ABBRECHEN behält den Entwurf.
 
 ![AM32 Identität](img/de/motor-wire-am.png)
 
@@ -147,7 +147,7 @@ NEU AUSLESEN liest die Einstellungen aus dem ESC und ersetzt den Entwurf damit. 
 
 ## Schreiben
 
-n WERTE SCHREIBEN öffnet eine Liste der Änderungen. Sicherheitskritische Felder bleiben editierbar. Sie stehen zuerst, mit `PRÜFE` in der Warnfarbe und ihrem neuen Wert. Jede Seite listet 12 Änderungen. Mit ZURÜCK und WEITER blätterst du durch die Liste. Die rote Taste zum Bestätigen durch 2s Halten erscheint, nachdem du die letzte Seite gesehen hast. ESCape32 erlaubt bis zu 46 Änderungen auf 4 Seiten.
+n WERTE SCHREIBEN öffnet eine Liste der Änderungen. Sicherheitskritische Felder bleiben editierbar. Sie stehen zuerst, mit `PRÜFE` in der Warnfarbe und ihrem neuen Wert. Jede Seite listet 12 Änderungen. Mit ZURÜCK und WEITER blätterst du durch die Liste. Die Taste zum Bestätigen durch 2s Halten, die dabei zu Rot blendet, erscheint, nachdem du die letzte Seite gesehen hast. ESCape32 erlaubt bis zu 46 Änderungen auf 4 Seiten.
 
 Die Bestätigungsseite hält eine eigene Kopie des Entwurfs. Durch Halten bestätigst du daher genau die aufgelisteten Änderungen. Bis zum Ergebnis des Schreibens nimmt die Sitzung dann nur ABBRECHEN und STOP an. ABBRECHEN während eines Kartenzugriffs bricht den Schreibvorgang ab; der ESC bleibt unverändert. SCHREIBEN wartet, solange eine Datei von der Karte gelesen wird. Trifft die Datei bei offener Bestätigungsseite ein, wird sie nicht geladen. Die Seite meldet dies.
 
@@ -179,7 +179,7 @@ Der Name eines Backups ist `ESCW`, eine Nummer von 001 bis 999 und die Firmware:
 
 ### Eine Datei löschen
 
-DATEI LÖSCHEN schaltet die Liste in den Löschmodus. Ein Tipp auf eine Datei öffnet die Bestätigung mit ihrem Namen. Halte die rote Taste 2s, um sie zu löschen. Anschließend wird die Liste erneut von der Karte gelesen. Backups, die diese Sitzung seit VERBINDEN gespeichert hat, lassen sich hier nicht löschen; die Seite erklärt dies. Verwende dafür LOGS > FILES. Schlägt das Löschen fehl, bleibt die Datei unverändert, und die Seite meldet den Fehler. Gelöscht wird nur auf der Karte, von der die Liste stammt. Hast du sie inzwischen gewechselt, wird nichts gelöscht, und die Seite nennt den Grund.
+DATEI LÖSCHEN schaltet die Liste in den Löschmodus. Ein Tipp auf eine Datei öffnet die Bestätigung mit ihrem Namen. Halte die Taste 2s, um sie zu löschen; sie blendet dabei zu Rot. Anschließend wird die Liste erneut von der Karte gelesen. Backups, die diese Sitzung seit VERBINDEN gespeichert hat, lassen sich hier nicht löschen; die Seite erklärt dies. Verwende dafür LOGS > FILES. Schlägt das Löschen fehl, bleibt die Datei unverändert, und die Seite meldet den Fehler. Gelöscht wird nur auf der Karte, von der die Liste stammt. Hast du sie inzwischen gewechselt, wird nichts gelöscht, und die Seite nennt den Grund.
 
 ### Ablehnungscodes
 
@@ -235,7 +235,7 @@ Eine Datei einer anderen Firmware oder eines anderen Layouts und ein Wert, den s
 
 ## Gelöschter AM32
 
-Liefert ein AM32 beim Auslesen seiner Einstellungen 0xFF, bietet er nur BACKUP ZURÜCKSPIELEN an und speichert kein Backup. Eine Datei wird nur angenommen, wenn ihre CRC-32-Prüfsumme gültig ist und Pin-Code, Flash-Code, Bootloader-Protokoll und Name mit denen des ESC übereinstimmen. Halte die rote Taste 2s, um das Backup zurückzuspielen. Eine abgelehnte Datei nennt ihren Grund und ihren Code ([Ablehnungscodes](#ablehnungscodes)).
+Liefert ein AM32 beim Auslesen seiner Einstellungen 0xFF, bietet er nur BACKUP ZURÜCKSPIELEN an und speichert kein Backup. Eine Datei wird nur angenommen, wenn ihre CRC-32-Prüfsumme gültig ist und Pin-Code, Flash-Code, Bootloader-Protokoll und Name mit denen des ESC übereinstimmen. Halte die Taste 2s, um das Backup zurückzuspielen; sie blendet dabei zu Rot. Eine abgelehnte Datei nennt ihren Grund und ihren Code ([Ablehnungscodes](#ablehnungscodes)).
 
 ![Gelöschter AM32](img/de/motor-wire-erased.png)
 
@@ -263,7 +263,7 @@ Nach einem Stopp oder Fehler bietet die Seite STOP LÖSEN und PIN ZURÜCK an. ST
 
 Nach einem Stopp oder Fehler bleibt SUPPLY OFF auf der Seite SUPPLY eingerastet, bis der Pin freigegeben ist. Solange die Sitzung den Pin hält, kann das Netzteil daher nicht wieder einschalten. Die Seite PIN GEHALTEN bietet dann nur PIN ZURÜCK an, mit `Ein Stopp oder Fehler beendete die Sitzung: PIN ZURÜCK, dann VERBINDEN.` ENTER wird in diesem Zustand mit `SUPPLY_OFF` abgelehnt, bevor sich etwas bewegt. Eine Ablehnung mit SUPPLY OFF unter PIN GEHALTEN ohne Stopp oder Fehler zeigt nur die Ablehnungsmeldung.
 
-Ein gehaltener Pin im Zustand `OPEN`, ohne Stopp und ohne laufenden Vorgang, hat eine eigene Seite. Sie erscheint nach ABBRECHEN, nach STOP LÖSEN oder nach einem abgelehnten ENTER. Der Ablehnungsgrund steht dort, etwa ein fehlender PD mini oder eine Spannung zu nah an der Quellspannung. VERSORGUNG, SPANNUNG, STROMBEGRENZUNG, EINSTIEGSZEIT und AUS-ZEIT sind nur lesbar. Die Seite bietet NEUSTART mit rotem 2s-Halten und PIN ZURÜCK an. Nach einem Stopp oder Fehler, auch nach STOP LÖSEN, steht jedoch nur PIN ZURÜCK zur Verfügung.
+Ein gehaltener Pin im Zustand `OPEN`, ohne Stopp und ohne laufenden Vorgang, hat eine eigene Seite. Sie erscheint nach ABBRECHEN, nach STOP LÖSEN oder nach einem abgelehnten ENTER. Der Ablehnungsgrund steht dort, etwa ein fehlender PD mini oder eine Spannung zu nah an der Quellspannung. VERSORGUNG, SPANNUNG, STROMBEGRENZUNG, EINSTIEGSZEIT und AUS-ZEIT sind nur lesbar. Die Seite bietet NEUSTART mit einem 2s-Halten von Grün zu Rot und PIN ZURÜCK an. Nach einem Stopp oder Fehler, auch nach STOP LÖSEN, steht jedoch nur PIN ZURÜCK zur Verfügung.
 
 NEUSTART sendet die aktuellen Werte der Sitzung. Diese folgen SUPPLY bis zu einer eigenen Eingabe; es sind nicht die Werte des letzten VERBINDEN. BY HAND zeigt weder Spannung noch Strombegrenzung. Ändert sich ein Wert während des Haltens, wird das Halten abgebrochen. Nach ABBRECHEN nennt die Meldung dies als Ursache. ZURÜCK nennt die Taste, die den jeweiligen Schritt beendet.
 

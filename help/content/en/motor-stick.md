@@ -109,7 +109,7 @@ The red stack light indicates an unexpected end to the run, including a stop rai
 ![A profile with manual steps](view:motor-stick-hand)
 ![Its manual steps](view:motor-stick-hand-info)
 
-Some ESCs require a jumper or a button press on the ESC to enter programming mode. This applies to every Kontronik ESC in the set. Such profiles show MANUAL INTERVENTION REQUIRED in red. Tap it to see the steps and their timing. They also open automatically the first time you open the profile after a restart.
+Some ESCs require a jumper or a button press on the ESC to enter programming mode. This applies to every Kontronik ESC in the set. Such profiles show MANUAL INTERVENTION REQUIRED in amber. Tap it to see the steps and their timing. They also open automatically the first time you open the profile after a restart.
 
 ![The warning with a step before power-up](view:motor-stick-hand-warning)
 ![Four steps before power-up, read under ALL STEPS](view:motor-stick-hand-steps)

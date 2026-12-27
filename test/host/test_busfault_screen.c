@@ -436,7 +436,7 @@ TEST_CASE(the_button_fills_towards_the_colour_it_settles_on)
      * The fade is the feedback: without it a two-second hold is a button
      * that does nothing for two seconds. Held longer, it is further along.
      */
-    const gfx_color_t base   = ui_theme_color(UI_C_DANGER_FILL);
+    const gfx_color_t base   = ui_theme_color(UI_C_PANEL_HI);
     const gfx_color_t target = ui_theme_color(UI_C_OK);
 
     CHECK_EQ(ui_hold_fill(base, target, 0.0f), base);
@@ -654,7 +654,7 @@ TEST_CASE(an_off_on_the_servo_node_ends_this_hold_as_every_other)
     ui_hold_node_off();
     hold(2 * HOLD_TICKS);
     CHECK_EQ(busfault_screen_take_exit(), BUSFAULT_EXIT_NONE);
-    CHECK_EQ(ack_face(), ui_theme_color(UI_C_DANGER_FILL));
+    CHECK_EQ(ack_face(), ui_theme_color(UI_C_PANEL_HI));
     up(ack_cx(), ack_cy());
     down(ack_cx(), ack_cy());
     hold(HOLD_TICKS);

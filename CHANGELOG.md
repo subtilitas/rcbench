@@ -23,6 +23,9 @@ history is in git.
   switch something on in green. They were green and amber.
 - PORT OFF of one port is a red outline on SERVO NODE and on the node's own screen. ALL PORTS OFF and RAIL OFF stay full
   red, so STOP stands out among them.
+- A full red key always makes something safe. ACKNOWLEDGE of a bus fault, the delete of a plane, STOP LOG, and WRITE and
+  RESTORE of the ESC signal wire session are neutral, MANUAL INTERVENTION REQUIRED is amber, RUN n of ESC STICK cyan.
+  Each hold is as long as before.
 - The chosen part of a plane is cyan, not amber.
 - After a STOP the key stands in a light frame (dark in the light theme) in place of the yellow one: red on yellow marks a
   hardware emergency stop.

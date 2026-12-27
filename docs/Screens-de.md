@@ -911,7 +911,10 @@ wartet, und bei 2s HALTEN: ARM MODUL, das auf das Halten am Modul wartet.
 
 ### Tastenfarben
 
-Die Füllung einer Taste sagt, was ein Druck mit einem Ausgang macht.
+Die Füllung einer Taste sagt, was ein Druck mit einem Ausgang macht. Eine
+voll rote Taste macht beim Druck etwas sicher: sie stoppt, entschärft,
+schaltet aus oder bricht ab. Keine voll rote Taste startet, speichert,
+löscht, verlässt oder bestätigt.
 
 | Klasse | Tasten | Verfügbar | Aktiv | Wartend | Abgelehnt |
 | --- | --- | --- | --- | --- | --- |
@@ -921,8 +924,12 @@ Die Füllung einer Taste sagt, was ein Druck mit einem Ausgang macht.
 | SPEICHERN auf SETUP | SPEICHERN, GESPEICHERT, BEI STILLSTAND, NICHT GESPEICHERT | cyan (`UI_C_ACCENT`), solange etwas ungespeichert ist oder FEHLER 40 ansteht (SPEICHERN) | - | bernstein (BEI STILLSTAND) | neutral mit roter Beschriftung (NICHT GESPEICHERT); GESPEICHERT ist neutral |
 | Nächster Schritt: schaltet nichts ein | ANLEGEN, SPEICHERN, WEITER und FERTIG auf PLANE, BINDEN auf WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grau |
 | Navigation | Kacheln, Reiter, ÖFFNEN, GRAFIK, SCHLIESSEN, Öffner | neutral; ein gewählter Reiter cyan (`UI_C_ACCENT`) | - | - | grau |
-| Löschen | LÖSCHEN auf FILES und LOGS | neutral, die Beschriftung rot | - | - | grau |
-| Rückfrage | das Halten einer Seite, die fragt: ÜBERNEHMEN, SCHREIBEN, AUSLESEN, ZURÜCKSPIELEN, VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN | neutral oder versenkt, blendet zum Rot oder Bernstein der Seite; das Halten, das ein Flugzeug löscht, ist rot | - | - | grau |
+| Löschen | LÖSCHEN auf FILES, LOGS und bei der Datei eines Flugzeugs | neutral, die Beschriftung rot | - | - | grau |
+| Rückfrage | das Halten einer Seite, die fragt: ÜBERNEHMEN, SCHREIBEN, AUSLESEN, ZURÜCKSPIELEN, VERLASSEN, FREIGEBEN, ÜBERSCHREIBEN, LÖSCHEN; 2s HALTEN ZUM BESTÄTIGEN und 2s HALTEN ZUM NEUVERBINDEN auf der Busfehler-Seite | neutral oder versenkt; beim Halten blendet sie zum Rot oder Bernstein der Seite, BESTÄTIGEN und NEUVERBINDEN zum Grün | - | - | grau |
+| Öffnet eine Rückfrage | START n auf ESC STICK | cyan (`UI_C_ACCENT`): es folgt eine Seite mit eigenem 2s Halten | ABBRECHEN, rot | - | neutral |
+| Öffnet eine Rückfrage | n WERTE SCHREIBEN und BACKUP ZURÜCKSPIELEN der ESC-Leitung | neutral (`UI_C_PANEL_HI`) | - | - | grau |
+| Handgriff | MANUELLER EINGRIFF NÖTIG und das Schild MANUELL auf ESC STICK, ALLE HANDGRIFFE vor einem Lauf, bis sie gelesen sind | bernstein (`UI_C_WARN_FILL`): am ESC ist Handarbeit nötig | - | - | - |
+| Log | LOG STARTEN und LOG STOPPEN auf SERVO MODUL | neutral: ein Log steuert keinen Ausgang an | - | - | grau |
 | Auswahl | das Halten von HV-SERVO im TEST von SERVO MODUL, KST EXPERT MODE | neutral; vor einem START folgt kein Ausgang | - | - | grau |
 
 Beide Themen nutzen dieselben Rollen; das helle Thema, das für Sonnenlicht,
@@ -2430,8 +2437,8 @@ Bedingungen schließt auch eine offene Warnung
 ([Vor einem Lauf](StickProgramming-de.md#vor-einem-lauf)).
 
 Ein Profil mit nötigen Handgriffen am ESC, etwa Jumper stecken oder ziehen
-oder einen Taster drücken, zeigt ein rotes MANUELL in der Liste und die
-rote Taste MANUELLER EINGRIFF NÖTIG auf seiner Seite. Diese öffnet die
+oder einen Taster drücken, zeigt ein bernsteinfarbenes MANUELL in der Liste und die
+bernsteinfarbene Taste MANUELLER EINGRIFF NÖTIG auf seiner Seite. Diese öffnet die
 Schritte samt Zeitpunkt; dieselbe Liste erscheint beim ersten Öffnen des
 Profils. Die Warnung nennt die Schritte vor dem Einschalten. Für spätere
 Schritte pausiert der Lauf mit ERLEDIGT und ABBRECHEN und wartet höchstens

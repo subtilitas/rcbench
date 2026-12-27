@@ -157,7 +157,7 @@ TEST_CASE(the_next_step_is_cyan)
 
 /* No filled red button on EDIT PLANE, where BATCH has STOP RUN; the hold on
  * the card is the red one, and it changes while it is held. */
-TEST_CASE(only_the_hold_that_deletes_is_red)
+TEST_CASE(delete_is_neutral_until_its_hold_runs)
 {
     on_edit();
     draw();
@@ -171,13 +171,14 @@ TEST_CASE(only_the_hold_that_deletes_is_red)
     CHECK(ink > 100u);
     tap(PLANE_C_DELETE, 0);
     draw();
-    CHECK_EQ(fill_of(PLANE_C_KEEP), UI_DANGER_FILL);
+    CHECK_EQ(fill_of(PLANE_C_KEEP), UI_PANEL_HI);
     CHECK_EQ(fill_of(PLANE_C_STAY), UI_PANEL_HI);
     const gfx_rect_t k = plane_screen_part(PLANE_C_KEEP, 0);
     touch_at(k.x + 40, k.y + 9, TOUCH_EVENT_DOWN);
     ui_router_tick(1.0f);
     draw();
-    CHECK(fill_of(PLANE_C_KEEP) != UI_DANGER_FILL);
+    CHECK_EQ(fill_of(PLANE_C_KEEP),
+             ui_hold_fill(UI_PANEL_HI, UI_DANGER_FILL, 1.0f));
     touch_at(k.x + 40, k.y + 9, TOUCH_EVENT_UP);
 }
 
@@ -522,7 +523,7 @@ int main(void)
     RUN(rename_takes_the_plane_and_its_batch_along);
     RUN(rename_refuses_a_name_in_use_and_none_at_all);
     RUN(the_next_step_is_cyan);
-    RUN(only_the_hold_that_deletes_is_red);
+    RUN(delete_is_neutral_until_its_hold_runs);
     RUN(delete_asks_once_and_wants_the_hold);
     RUN(a_long_deletion_goes_on_behind_the_list);
     RUN(neither_goes_with_an_output_on_or_a_change_unsaved);

@@ -951,17 +951,15 @@ static void render(gfx_canvas_t *c, int buffer_index)
     /*
      * The button is the only thing that moves, and it is repainted every
      * frame: the hold fades across two seconds, so a frame that skipped it
-     * would be a step in the fade.  Danger red while it waits to be held,
-     * fading to the OK green it settles on: the other way round from ARM,
-     * because it leaves a fault behind.  A tap has no fill to fade.
+     * would be a step in the fade.  Neutral while it waits to be held: it
+     * switches nothing off; fading to the OK green it settles on.  A tap has no fill to fade.
      */
     ui_hold_button(c, gfx_rect_make(ACK_X, ACK_Y, ACK_W, ACK_H),
                    s.left        ? TR(BF_ACKNOWLEDGED)
                    : s.back      ? TR(BF_HOLD_RECONNECT)
                    : tap_leaves() ? TR(BF_TAP_CONTINUE)
                                   : TR(BF_HOLD),
-                   ui_theme_color(tap_leaves() ? UI_C_PANEL_HI
-                                               : UI_C_DANGER_FILL),
+                   ui_theme_color(UI_C_PANEL_HI),
                    ui_theme_color(UI_C_OK), &s.hold,
                    tap_leaves() && s.pressed, true, BF_FONT_LABEL);
 }
