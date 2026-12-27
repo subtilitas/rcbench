@@ -3542,8 +3542,8 @@ UI_TEXT(HG_ES_COUNT, 0,
     "The rows shown, of how many, and how many of all can run.",
     "Gezeigte Zeilen, von wie vielen, und wie viele davon laufen.")
 UI_TEXT(HG_ES_ITEM, 0,
-    "An item of the ESC's menu. KEEP leaves it, a change shows amber. A tap shows its values.",
-    "Ein Punkt im Menü des ESC. BEHALTEN lässt ihn, eine Änderung ist gelb. Tippen zeigt seine Werte.")
+    "An item of the ESC's menu. KEEP leaves it, a change has a cyan *. A tap shows its values.",
+    "Ein Punkt im Menü des ESC. BEHALTEN lässt ihn, eine Änderung hat ein * in Cyan. Tippen zeigt seine Werte.")
 UI_TEXT(HG_ES_NOTE_NAME, 0,
     "NOTE",
     "HINWEIS")
