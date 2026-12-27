@@ -1721,7 +1721,7 @@ des BOND-Bildschirms zeigt `EIN` in Grün oder `AUS` in Amber. Die Taste darunte
 140px breit, nennt die Handlung: `APP MODE AUSSCHALTEN`, solange er ein ist,
 und `APP MODE EINSCHALTEN`, solange er aus ist. 2s Halten schaltet den Modus
 um; das Modul behält die Wahl. Konnte das Modul den Modus nicht speichern, steht
-er in Rot, mit `NICHT GESPEICHERT, GILT BIS NEUSTART: 2x UMSCHALTEN` in der
+er in Rot, mit `NICHT GESPEICHERT, GILT BIS NEUSTART: SCHALTE 2x UM` in der
 Mitte des Bildschirms, bis ein Umschalten gespeichert ist. Ein gespeicherter
 Modus, der beim Start nicht lesbar ist, gibt `AUS` in Rot und
 `APP MODE NICHT LESBAR: AUS BIS ZUM EINSCHALTEN HIER`. Mit APP MODE aus liest ein

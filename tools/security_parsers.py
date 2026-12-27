@@ -50,8 +50,8 @@ NAME = re.compile(
 # or frame, each with the reason.  Empty: every candidate module has a row
 # in the SECURITY.md table.
 NOT_UNTRUSTED: dict[str, str] = {
-    "shared/ncore": "ncore_read() copies a setting the device itself stored in "
-                    "its own flash; it takes nothing from a link or a card",
+    "shared/ncore": "ncore_read() copies a setting the device stored in its "
+                    "own flash; it takes nothing from a link or a card",
 }
 
 # Modules with outside input whose public functions the name rule does not
