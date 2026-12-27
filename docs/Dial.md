@@ -350,7 +350,7 @@ panel applies them ([The panel](#the-panel)):
   1,000ms for a lost link. A waiting 0% is dropped once the Dial reads another
   screen. The panel takes this PRESS as the 0% alone, never as CENTER, SELECT
   or an answer, also when it has changed its screen and the Dial has not
-  read it yet. A panel before 0.24.1-rc8 takes it as a PRESS on its new
+  read it yet. A panel up to v0.24.1-rc7 takes it as a PRESS on its new
   screen. After 1,000ms without an EVENT the panel has
   switched an ARMED bench SAFE.
 - A 1s hold of the screen button ends a servo test, a LIMIT RUN and a

@@ -95,8 +95,8 @@ Bit0 tells the two kinds of PRESS apart:
 | with bit0 | as the button or the finger goes down, on MOTOR & ESC or while the Dial does not know the screen; the K518 sets bit0 here alone | the throttle's 0% on MOTOR & ESC while ARMED; nothing on any other screen: no SELECT, no CENTER, no answer |
 | without bit0 | at the release before 1,000ms | the 0% on MOTOR & ESC, CENTER on SERVO, SELECT where the Dial navigates |
 
-A Dial before firmware 0.24.1-rc8 sends every PRESS at the release, so
-without bit0. A panel before 0.24.1-rc8 takes both alike.
+A Dial with firmware up to v0.24.1-rc7 sends every PRESS at the release, so
+without bit0. A panel up to v0.24.1-rc7 takes both alike.
 
 STATUS, kind 0x02, 12 bytes (`DK_LEN_STATUS`), every 1,000ms
 (`DK_STATUS_MS`) and on a change. The panel reads it after INFO and every
