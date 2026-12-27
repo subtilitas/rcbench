@@ -455,7 +455,7 @@ pair_waits_t bench_pair_waits(const bench_pair_t *p,
  * @param p     The pair; NULL is quiet.
  * @param local The local bench.
  * @param node  The node.
- * @return true then.
+ * @return true while nothing of it is.
  */
 bool bench_pair_quiet(const bench_pair_t *p, const pair_local_t *local,
                       const pair_node_t *node);
