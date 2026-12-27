@@ -1538,17 +1538,31 @@ Secure Connections with Numeric Comparison: both ends show the same
 6-digit number and the operator confirms it on both. The key has 16 bytes; both ends keep it in
 NVS (non-volatile storage) across restarts. The node keeps 3 bonds at most.
 
-Pairing, once per panel and node:
+Pairing, once per panel and node. The steps are the same on the servo node
+and the servo node(9x); the band's name, `SERVO NODE(9x)`, is the only
+difference. The node bound and linked comes first: SETUP > WIRELESS > SERVO
+NODE, Servo node ON, the node chosen under `Scan for node`. Without a link
+`Pair node` is grey and reads `NO LINK TO THE NODE`.
 
-1. On the node: restart it, tap `MENU` on the splash within 10s, then `BOND >`. The BOND
-   screen opens.
-   Hold `PAIR` for 2s: the pairing window opens for 30s.
-2. On the panel: SETUP > WIRELESS > SERVO NODE, hold `Pair node` for 2s.
-3. Both screens show the number, for 30s at most. Compare them. On the
+1. On the node: restart it. Switch its supply off and on, as the splash
+   shows only after a power-on or a restart.
+2. Within the splash's 10s, tap `MENU`. After the 10s the overview has no
+   `MENU`: restart the node again.
+3. Tap `BOND >`. The BOND screen opens.
+4. Hold `PAIR` for 2s: the pairing window opens for 30s.
+5. On the panel, within the 30s: SETUP > WIRELESS > SERVO NODE, hold `Pair node`
+   for 2s.
+6. Both screens show the number, for 30s at most. Compare them. On the
    node hold `SAME NUMBER` for 2s, on the panel hold `Same number` for 2s.
    `NO` on the node and `Not the same number` on the panel refuse on the
    press.
-4. The node shows `PAIRED`, the panel `BONDED`.
+7. The node shows `PAIRED`, the panel `BONDED`.
+
+The node shows `MENÜ`, `BOND >` and `KOPPELN` when its LANGUAGE choice or the
+linked panel's language is German. When no number comes within the 30s the
+panel shows `PAIRING FAILED` for 3s and the band reads `PAIRING FAILED. ON THE
+NODE: RESTART, MENU IN 10s, BOND, HOLD PAIR. THEN HOLD Pair node AGAIN`: start
+again at step 1.
 
 The panel pairs, forgets the bond and unbinds only on a SAFE bench with every
 supply off, and takes no ARM and no ON while a pairing runs

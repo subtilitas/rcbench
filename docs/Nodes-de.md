@@ -651,6 +651,15 @@ zeigt die Ausgänge des IOmcu und schaltet die Schiene und die Ports über
 POWER: ein EIN nach 2s Halten unter den Bedingungen, die ein ARM braucht,
 ein AUS beim Druck.
 
+### Erstes Koppeln
+
+Panel und Modul koppeln einmal. Die Schritte sind am Servo Modul(9x)
+dieselben. Am Modul: neu starten, innerhalb der 10s des Startbildschirms
+`MENÜ` tippen, `BOND >` tippen, `KOPPELN` 2s halten. Am Panel innerhalb der
+30s des Fensters: SETUP > WIRELESS > SERVO MODUL, `Modul koppeln` 2s halten,
+dann die Zahl auf beiden Bildschirmen vergleichen
+([Bonding](Nodes-servo-de.md#bonding)).
+
 ### Sicherheit am Servo Modul
 
 Die Aus-Schreibvorgänge sind ARM 0 und THROTTLE 0 auf CONTROL, RAIL 0 und

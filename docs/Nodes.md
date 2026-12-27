@@ -624,6 +624,14 @@ The ES3C28P's screen ([The servo node's screen](Nodes-servo.md)) shows
 the IOmcu's outputs and switches the rail and the ports through POWER: an
 ON after a 2s hold under the conditions an ARM needs, an OFF on the press.
 
+### First pairing
+
+The panel and the node bond once. The steps are the same on the servo
+node(9x). On the node: restart it, tap `MENU` within the splash's 10s, tap
+`BOND >`, hold `PAIR` for 2s. On the panel within the 30s of the window: hold
+`Pair node` for 2s on SETUP > WIRELESS > SERVO NODE, then compare the number
+on both screens ([Bonding](Nodes-servo.md#bonding)).
+
 ### Safety on the servo node
 
 The all-off writes are ARM 0 and THROTTLE 0 on CONTROL, RAIL 0 and

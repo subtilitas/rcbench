@@ -518,6 +518,86 @@ python3 tools/move_files.py moves.tsv --left     # what is by hand
 - An open branch merges the move. A file it adds in the old folder is no
   conflict; `tools/module_sources.py --check` names it.
 
+## A new screen
+
+A screen is a `ui_screen_t` table behind a function that a header in
+`shared/ui/include/<folder>` declares. Each place below is one that a build
+or a check asks for, in the order the work meets them.
+`shared/ui/setup/about_screen.c` is a short model, opened by one row of
+SETUP > PANEL.
+
+1. **The files.** `shared/ui/<folder>/<name>_screen.c` and
+   `shared/ui/include/<folder>/<name>_screen.h`, in a folder of
+   [The folders of shared/ui](#the-folders-of-sharedui). A new folder needs a
+   row in that table, an `@dir` block in `tools/doxygen/modules_shared.dox`
+   and an entry in `ROOTS` of `tools/ci_shards.py`. Both files open with a
+   `@file` block with a `@brief` ([Comments](#comments)). A static variable
+   takes a comment of its own, also when its type is a `struct` with one.
+2. **The table.** `.title`, `.reset`, `.enter`, `.leave`, `.event`, `.cancel`,
+   `.render` and `.invalidate`. A screen is drawn once and kept: whatever
+   changes what it shows calls `ui_cache_forget()`, and `.invalidate` does the
+   same for a change of theme or language. `tools/check_screens.py` fails on a
+   table without `.invalidate` and on a `ui_press_down()` that no `.leave`
+   drops. `.la_ok` stays false unless the screen drives and reads nothing.
+   `.parent` is where the home tag leads when no opener names the screen.
+   `.help_count` and `.help_page` give the guide; left NULL, the band shows
+   no "?".
+3. **The id.** `SCREEN_<NAME>` in `ui_screen_id_t` of
+   `shared/ui/include/frame/ui_screen.h`, before `SCREEN_COUNT`, with a
+   comment: `tools/doc_check.py` fails on an enumerator without one.
+4. **CMake.** The C file in `shared/ui/CMakeLists.txt`
+   (`tools/module_sources.py --check`). The header folder is read from the
+   tree.
+5. **The router.** `shared/ui/frame/ui_router_screens.c` takes the include,
+   a `case` in `ui_router_screen()` and a row of `k_openers` for each screen
+   that opens it, so that the home tag returns there. A `case` that is missing
+   compiles and answers the overview's table; `test_screen_table` fails on it
+   with the id's number.
+6. **The way in.** A tile, row or button of an existing screen calls the
+   screen's open function. The include of the header from another folder
+   of `shared/ui` needs an `OPEN` entry with its reason in
+   `tools/check_screens.py`; the router and the Dial's table are exempt. A
+   row at the end of a settings list moves that list's pictures and any
+   test that taps the list's last row (`test_settings_rows.c`,
+   `test_about_screen.c` for PANEL).
+7. **The texts.** One `UI_TEXT(ID, cells, English, German)` in
+   `shared/text/include/ui_text.def` for each row label, help line, body line
+   and button. `cells` 0 is measured by `python3 tools/render_ui.py --fit`
+   once a view draws the text. The words follow the glossary
+   ([Language](docs/Language.md)); `tools/check_texts.py` holds them.
+8. **The test.** `test/host/test_<name>_screen.c` with a `@file` block and a
+   `Cases:` list, its name in the sorted list of suites in
+   `test/host/CMakeLists.txt`, one name a line. `python3
+   tools/gen_status_suites.py --write` rewrites the suite list in `STATUS.md`.
+   Every C file of `shared/` stays at 85% of its lines or above, so the test
+   opens the screen, taps BACK and a point beside it, loses a touch event and
+   draws the screen in both languages with `ui_router_render()`:
+   `ui_router_tick()` draws nothing.
+9. **The pictures.** An entry for the name in the table of
+   `test/host/render_screen.c`, and a row for each view in `VIEWS` of
+   `tools/render_ui.py`: view name, file, screen name, theme. `./rc render
+   <view>` writes `docs/img/<file>`, `./rc render --de <view>` writes
+   `docs/img/de/<file>`. A view of another screen that shows a changed list
+   differs too; `python3 tools/render_ui.py` writes every picture again, and
+   each new one is reviewed before the commit.
+10. **The web help.** A page `help/content/en/<id>.md` and
+    `help/content/de/<id>.md` with the header `screen: <NAME>`, `title` and
+    `order`, and each picture as an image whose address is `view:<view>`. A
+    line in `COVERED_BY` of `tools/help_site.py` names the page of another screen
+    that describes it instead. `tools/help_site.py` has 1,000 code lines, the
+    limit of `tools/check_sizes.py`: a page of its own avoids the line.
+11. **The wiki.** A section in `docs/Screens.md` and in `docs/Screens-de.md`
+    with the pictures of step 9. `tools/check_docs.py` holds each number and
+    image link of the text to the tree, and the two languages to one structure.
+12. **The change log.** One entry under Unreleased in `CHANGELOG.md`.
+
+The Dial's focus table (`shared/ui/frame/ui_focus_screens.c`) lists the
+screens whose items the knob walks. A screen left out of it offers none, and
+no check asks for an entry.
+
+`./rc check --changed` runs every check named above. The pull request says
+which pictures changed and why.
+
 ## The active output
 
 A screen, tab, overlay, prompt or automatic run that drives an output names
