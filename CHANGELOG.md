@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- SERVO, MOTOR & ESC and SUPPLY: with the OPTIONS list open, the line under the screen's name follows the port, the pulse
+  and the source when they change from elsewhere. `PORT 1` could stand there while port 3 pulsed, until the list closed.
+  A setting's value in an open list, the port in the PORT list and on KST's and HITEC's page, and the grey of the OPTIONS
+  key on SUPPLY and ESC STICK follow too. 0.24.0 and 0.24.1-rc1 to rc7 have the fault.
 - A first pairing of the servo node and the servo node(9x) works without the documents. The guide of the SERVO NODE entry
   on WIRELESS and the help line of `Pair node` name the steps in order: restart the node, tap `MENU` within the
   splash's 10s, tap `BOND >`, hold `PAIR`, then hold `Pair node` within the node's 30s window. The note `PAIRING

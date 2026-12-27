@@ -699,13 +699,16 @@ void sup_render(gfx_canvas_t *c, int buffer_index)
     const bool data_moved = (s.drawn_push[buf] != s.plot.pushes);
     const bool ctrl_moved = (s.drawn_ctrl[buf] != s.ctrl_rev);
     const bool set_moved  = (s.drawn_set[buf] != s.set_rev);
-    const bool out_moved  = (s.drawn_out[buf] != s.out_rev);
 
     /* PLOT | TABLE, the heading's row and the footer's source line show no
      * reading: of a sample only whether the supply answers, so a sample
-     * repaints them only when that changes. */
-    const uint8_t online = s.sup.online ? 1u : 0u;
+     * repaints them only when that changes.  OPTIONS is grey with the
+     * output on or asked on. */
+    const uint8_t online = (uint8_t)((s.sup.online ? 1u : 0u)
+                                     | (supply_screen_output_live() ? 2u : 0u));
     const bool head_moved = ctrl_moved || s.drawn_online[buf] != online;
+    /* OUTPUT reads OFF from an ON's asking, whoever asked it. */
+    const bool live_moved = ((s.drawn_online[buf] ^ online) & 2u) != 0u;
     if (head_moved) {
         s.drawn_online[buf] = online;
         if (!covered) {
@@ -715,6 +718,7 @@ void sup_render(gfx_canvas_t *c, int buffer_index)
         /* The footer's source line names ONLINE's warning too. */
         draw_footer(c);
     }
+    const bool out_moved = (s.drawn_out[buf] != s.out_rev) || live_moved;
     /* The PROG 5V box in the output card's head, on its own revision. */
     if (sup_p5_shown() && (s.drawn_p5[buf] != s.p5.rev || head_moved)) {
         s.drawn_p5[buf] = s.p5.rev;

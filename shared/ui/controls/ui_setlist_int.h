@@ -110,6 +110,16 @@ _Static_assert(WARN_NOTE_Y + 2 * WARN_NOTE_PITCH <= WARN_H - 4,
  *         the pane's 428. */
 #define CHOICE_H_TIGHT 52
 
+/**
+ * @brief What the list draws that changes without a press on it, as one
+ *        number: the strip's name with its line and the line's colour, the
+ *        rows there are, and each setting's value and whether it takes one.
+ *        A custom row's value is its host's to follow.
+ * @param sl The list.
+ * @return The number; sl->drawn_look is its value as last drawn.
+ */
+uint32_t sl_look(const ui_setlist_t *sl);
+
 /* --- ui_setlist.c: what the drawing reads ------------------------------- */
 
 /**
