@@ -141,7 +141,7 @@ SCREENS = {
     # SAFE while a programmer holds PROG PORT 2: the amber chip and its box.
     "band-safe-prog": ("band-safe-prog.png", "overview", "dark"),
     "band-armed": ("band-armed.png", "overview", "dark"),
-    # A latched STOP: the button red in its yellow frame, the chip STOP,
+    # A latched STOP: the button red in its frame, the chip STOP,
     # and the chip's box.
     "band-stop":  ("band-stop.png",  "overview", "dark"),
     # SETUP > PANEL > Hardware stop ON and the heartbeat bit: the red

@@ -1106,7 +1106,7 @@ bool ui_band_chip_colors(const ui_bench_status_t *st, ui_band_chip_t chip,
 
 /**
  * @brief STOP's fill: red, lighter while pressed unlatched; latched, red
- *        fading to the frame's yellow across the reset's hold.  The hold's
+ *        fading to the frame's colour across the reset's hold.  The hold's
  *        flash over either.
  * @param latched a stop is latched
  * @param stop    the press and the hold, or NULL
@@ -1121,14 +1121,14 @@ static gfx_color_t stop_body(bool latched, const ui_band_stop_t *stop)
         return ui_hold_flash(pressed ? ui_press_fill(red) : red,
                              flash);
     }
-    return ui_hold_flash(ui_hold_fill(red, ui_theme_color(UI_C_WARN_FILL),
+    return ui_hold_flash(ui_hold_fill(red, ui_theme_color(UI_C_TEXT),
                                       (stop != NULL) ? stop->held_s : 0.0f),
                          flash);
 }
 
 /**
- * @brief Draw STOP: the red button, or latched the red button in its yellow
- *        frame with STOPPED over HOLD 2s TO RESET.
+ * @brief Draw STOP: the red button, or latched the red button in a frame of
+ *        the text's colour with STOPPED over HOLD 2s TO RESET.
  * @param c       the canvas
  * @param latched a stop is latched
  * @param stop    the press and the hold, or NULL
@@ -1148,8 +1148,9 @@ static void stop_render(gfx_canvas_t *c, bool latched,
                        UI_FONT_BAND);
         return;
     }
+    /* Not yellow: red on yellow marks a hardware emergency stop. */
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL,
-                        ui_theme_color(UI_C_WARN_FILL));
+                        ui_theme_color(UI_C_TEXT));
     gfx_fill_round_rect(c, r.x + STOP_RING, r.y + STOP_RING,
                         r.w - 2 * STOP_RING, r.h - 2 * STOP_RING,
                         UI_R_CTL - STOP_RING, body);

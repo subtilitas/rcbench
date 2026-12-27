@@ -33,7 +33,7 @@ The arm chip identifies the outputs enabled by switching to ARMED:
 
 STOP works on every screen. It switches to SAFE and latches, as an emergency
 stop button does: STOP then reads `STOPPED` over `HOLD 2s TO RESET` in a
-yellow frame, the arm chip reads STOP, and ARM and every ON are refused.
+light frame (dark in the light theme), the arm chip reads STOP, and ARM and every ON are refused.
 Navigating away, an alert expiring, the link recovering or ARM does not
 clear it. A hold of STOP for 2s resets it once the IOmcu reports everything
 off ([STOP as an emergency stop](Stop.md)).
@@ -837,7 +837,7 @@ waits for the hold on the node.
   screen beneath is drawn again when the flash ends.
 - A state that arrives with no press, such as ARMED from another screen,
   flashes the button once.
-- STOP's reset hold flashes in the same way, inside STOP's yellow frame.
+- STOP's reset hold flashes in the same way, inside STOP's frame.
 - The flash rate on the panel is not measured.
 
 ### Button colours

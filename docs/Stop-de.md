@@ -16,7 +16,8 @@ und `shared/ui/frame/stop_hold.c`, auf dem Host getestet in `test_stop_latch`,
   [Sicherheit](Safety-de.md#stoppmechanismen) beschrieben. STOP bleibt
   gesetzt, wenn der Finger abhebt, die Seite wechselt oder die
   Verbindung wiederhergestellt wird.
-- **Gesetzt.** STOP bleibt rot in einem gelben Rahmen von 3px und zeigt
+- **Gesetzt.** STOP bleibt rot in einem hellen Rahmen von 3px (dunkel im
+  hellen Thema) und zeigt
   `GESTOPPT` über `2s HALTEN ZUM LÖSEN`. Das Feld für den ARM-Zustand im Band zeigt STOP
   statt SAFE oder ARMED. ARM, AUSGANG EIN, PROG 5V EIN, der Start eines Tests oder Endlagenlaufs werden
   mit der Meldung `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.` abgelehnt. Die
@@ -25,7 +26,7 @@ und `shared/ui/frame/stop_hold.c`, auf dem Host getestet in `test_stop_latch`,
   ihrer Stopp-Zeile ab. Ein ARM löst diesen Stopp nicht.
 - **Halten zum Lösen.** Ein Druck auf ein gesetztes STOP ist ebenfalls
   ein STOP und beginnt das Halten zum Lösen: die Füllung geht in 2s von Rot
-  zum Gelb des Rahmens über. Die 2s zählen ab dem zweiten Frame nach dem
+  zur Farbe des Rahmens über. Die 2s zählen ab dem zweiten Frame nach dem
   Druck: der Frame, der den Druck verteilt, und der Frame danach zählen
   nichts, sodass ein langer Frame beim Druck das Halten nicht vor 2s beendet.
   Das Halten zählt nur bei einer ununterbrochenen

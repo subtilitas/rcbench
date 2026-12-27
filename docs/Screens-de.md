@@ -35,7 +35,8 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 
 STOP wirkt auf jeder Seite. Ein Druck schaltet den Prüfstand auf SAFE und
 bleibt gesetzt wie ein Not-Aus-Taster. STOP zeigt dann `GESTOPPT` über
-`2s HALTEN ZUM LÖSEN` in einem gelben Rahmen, der Arm-Chip zeigt STOP.
+`2s HALTEN ZUM LÖSEN` in einem hellen Rahmen (dunkel im
+hellen Thema), der Arm-Chip zeigt STOP.
 ARM und jedes Einschalten werden abgelehnt.
 
 Ein Seitenwechsel, das Ende eines Hinweises, die Rückkehr der Verbindung
@@ -904,7 +905,7 @@ wartet, und bei 2s HALTEN: ARM MODUL, das auf das Halten am Modul wartet.
   Danach wird die Seite darunter neu gezeichnet.
 - Ein Zustand, der ohne Druck eintrifft, etwa ARMED von einer anderen
   Seite, lässt die Taste einmal aufblitzen.
-- Das Halten zum Lösen von STOP blitzt ebenso, im gelben Rahmen von
+- Das Halten zum Lösen von STOP blitzt ebenso, im Rahmen von
   STOP.
 - Die Bildrate auf dem Panel während des Aufblitzens ist nicht gemessen.
 

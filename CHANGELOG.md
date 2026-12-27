@@ -20,6 +20,8 @@ history is in git.
 - SAVE, CREATE, CONTINUE and BIND are cyan: they switch nothing on. Green belongs to outputs.
 - Peaks and notes are brighter (at least 4.5:1); the old grey-blue stays for keys that take no press.
 - The chosen part of a plane is cyan, not amber.
+- After a STOP the key stands in a light frame (dark in the light theme) in place of the yellow one: red on yellow marks a
+  hardware emergency stop.
 - STOP on the IOMCU screen stops a capture under a finger that holds another control too. It was ignored until that
   finger lifted.
 - A second finger on the menu or on OUTPUTS leaves the first one's press alone. On OUTPUTS it ended the hold of UNBIND ALL

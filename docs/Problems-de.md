@@ -533,14 +533,14 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 ### `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`
 
 - **Was du siehst:** ARM, OUTPUT ON, PROG 5V ON oder der Start eines Tests wird
-  mit dieser Zeile abgelehnt. STOP bleibt rot in einem gelben Rahmen, und der
+  mit dieser Zeile abgelehnt. STOP bleibt rot in einem hellen Rahmen, und der
   Chip für den Zustand lautet STOP statt SAFE oder ARMED.
 - **Warum:** ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der
   Bildschirm wechselt und wenn die Verbindung zurückkommt. Ein ARM löst ihn
   nicht.
 - **Was du tust:** Löse den STOP.
   1. Halte STOP 2s in einer ununterbrochenen Berührung. Die Füllung geht von
-     Rot nach Gelb.
+     Rot zur Farbe des Rahmens.
   2. Halte ARM, OUTPUT ON oder PROG 5V ON erneut 2s. Der Prüfstand bleibt nach
      dem Lösen SAFE.
 - **Grenze:** der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine

@@ -15,7 +15,8 @@ host-tested in `test_stop_latch`, `test_stop_latch_confirm` and
   withholds the heartbeat, as [Safety](Safety.md#stop-mechanisms)
   describes. The stop latches: it stays when the finger lifts, when the
   screen changes and when the link comes back.
-- **Latched.** STOP stays red inside a 3px yellow frame and reads
+- **Latched.** STOP stays red inside a 3px light frame, dark in the light
+  theme, and reads
   `STOPPED` over `HOLD 2s TO RESET` (DE `GESTOPPT`, `2s HALTEN ZUM
   LÖSEN`). The band's arm chip reads STOP in place of SAFE or ARMED. ARM,
   OUTPUT ON, PROG 5V ON, a test or a limit run start are refused with the
@@ -25,7 +26,7 @@ host-tested in `test_stop_latch`, `test_stop_latch_confirm` and
   clear this stop.
 - **Reset hold.** A press that lands on a latched STOP is a STOP as well,
   and starts the reset's hold: the fill fades from red to the frame's
-  yellow across 2s. The 2s count from the second frame after the press:
+  colour across 2s. The 2s count from the second frame after the press:
   the frame that dispatches the press and the one after it add nothing, so
   a frame that runs long at the press does not end the hold before 2s.
   The hold completes only on one unbroken contact on

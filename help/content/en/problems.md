@@ -463,13 +463,13 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `STOP is latched: hold STOP 2s to reset it.`
 
-**What you see:** ARM, OUTPUT ON, PROG 5V ON or the start of a test is refused with this line. STOP stays red in a yellow frame and the arm chip reads STOP in place of SAFE or ARMED.
+**What you see:** ARM, OUTPUT ON, PROG 5V ON or the start of a test is refused with this line. STOP stays red in a light frame and the arm chip reads STOP in place of SAFE or ARMED.
 
 **Why:** a STOP latches: it stays when the finger lifts, when the screen changes and when the link comes back. An ARM does not clear it.
 
 **What to do:** reset the STOP.
 
-1. Hold STOP for 2s on one unbroken contact. The fill fades from red to yellow.
+1. Hold STOP for 2s on one unbroken contact. The fill fades from red to the colour of the frame.
 2. Hold ARM, OUTPUT ON or PROG 5V ON for 2s again. The bench stays SAFE after the reset.
 
 **Limit:** the IOmcu must report all outputs off within 2s, and no second touch may break the hold ([STOP not reset](#stop-not-reset-after-the-hold)).

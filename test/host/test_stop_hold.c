@@ -4,7 +4,7 @@
  * an unlatched STOP is a stop and nothing more, a hold of 2s on a latched
  * one asks for the reset once, an early release shows the hint and asks
  * nothing, and the latched button reads STOPPED - HOLD 2s TO RESET, red in
- * a yellow frame, with the armed chip reading STOP.  Through the router,
+ * a light frame, with the armed chip reading STOP.  Through the router,
  * as the panel feeds it.
  *
  * Cases:
@@ -21,7 +21,7 @@
  * - a_change_to_a_screen_without_the_band_asks_nothing
  * - a_touch_controller_failure_during_the_hold_asks_nothing
  * - a_reset_done_under_the_finger_flashes_it
- * - the_latched_stop_is_red_in_a_yellow_frame
+ * - the_latched_stop_is_red_in_a_light_frame
  * - the_hold_fades_the_fill_to_the_frame
  * - the_armed_chip_reads_stop_while_latched
  * - the_latched_labels_fit_the_button
@@ -417,21 +417,27 @@ TEST_CASE(a_reset_done_under_the_finger_flashes_it)
     CHECK(ui_router_alert() == NULL);
 }
 
-TEST_CASE(the_latched_stop_is_red_in_a_yellow_frame)
+TEST_CASE(the_latched_stop_is_red_in_a_light_frame)
 {
     const gfx_rect_t r = ui_band_stop_rect();
     router_on(false);
     draw();
-    CHECK(px(r.x + r.w / 2, r.y + 1) != ui_theme_color(UI_C_WARN));
+    CHECK(px(r.x + r.w / 2, r.y + 1) != ui_theme_color(UI_C_TEXT));
     CHECK_EQ(px(r.x + 6, r.y + r.h / 2), ui_theme_color(UI_C_DANGER_FILL));
     latch(true);
     draw();
     /* The 3px frame on every side, the red inside it. */
-    CHECK_EQ(px(r.x + r.w / 2, r.y + 1), ui_theme_color(UI_C_WARN));
-    CHECK_EQ(px(r.x + r.w / 2, r.y + r.h - 2), ui_theme_color(UI_C_WARN));
-    CHECK_EQ(px(r.x + 1, r.y + r.h / 2), ui_theme_color(UI_C_WARN));
-    CHECK_EQ(px(r.x + r.w - 2, r.y + r.h / 2), ui_theme_color(UI_C_WARN));
+    CHECK_EQ(px(r.x + r.w / 2, r.y + 1), ui_theme_color(UI_C_TEXT));
+    CHECK_EQ(px(r.x + r.w / 2, r.y + r.h - 2), ui_theme_color(UI_C_TEXT));
+    CHECK_EQ(px(r.x + 1, r.y + r.h / 2), ui_theme_color(UI_C_TEXT));
+    CHECK_EQ(px(r.x + r.w - 2, r.y + r.h / 2), ui_theme_color(UI_C_TEXT));
     CHECK_EQ(px(r.x + 5, r.y + r.h / 2), ui_theme_color(UI_C_DANGER_FILL));
+    /* Dark in the light theme, where a light frame is lost on the band. */
+    ui_theme_set(UI_THEME_LIGHT);
+    draw();
+    CHECK_EQ(px(r.x + r.w / 2, r.y + 1), ui_theme_color(UI_C_TEXT));
+    CHECK(px(r.x + r.w / 2, r.y + 1) != px(r.x + r.w / 2, r.y - 1));
+    ui_theme_set(UI_THEME_DARK);
 }
 
 TEST_CASE(the_hold_fades_the_fill_to_the_frame)
@@ -446,7 +452,7 @@ TEST_CASE(the_hold_fades_the_fill_to_the_frame)
     draw();
     CHECK_EQ(px(r.x + 5, r.y + r.h / 2),
              ui_hold_fill(ui_theme_color(UI_C_DANGER_FILL),
-                          ui_theme_color(UI_C_WARN), 1.0f));
+                          ui_theme_color(UI_C_TEXT), 1.0f));
 }
 
 TEST_CASE(the_armed_chip_reads_stop_while_latched)
@@ -504,7 +510,7 @@ int main(void)
     RUN(a_change_to_a_screen_without_the_band_asks_nothing);
     RUN(a_touch_controller_failure_during_the_hold_asks_nothing);
     RUN(a_reset_done_under_the_finger_flashes_it);
-    RUN(the_latched_stop_is_red_in_a_yellow_frame);
+    RUN(the_latched_stop_is_red_in_a_light_frame);
     RUN(the_hold_fades_the_fill_to_the_frame);
     RUN(the_armed_chip_reads_stop_while_latched);
     RUN(the_latched_labels_fit_the_button);
