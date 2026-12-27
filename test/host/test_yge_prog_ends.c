@@ -383,8 +383,33 @@ TEST_CASE(an_abort_not_handed_out_yet_is_not_written_over)
     CHECK_EQ(c.h.kind, PROG_CMD_READ);
 }
 
+/* A request with no answer PAGE_REQ_RETRIES times asks no STOP and leaves the pin
+ * held.  A supply that fails later is not that error's own: the word is the
+ * supply's. */
+TEST_CASE(a_supply_that_fails_after_no_answer_has_its_own_word)
+{
+    rig_up();
+    model_up();
+    connected();
+    const uint32_t faults = page_req_faults(&g_l.req);
+
+    CHECK_EQ(yge_prog_read(&g_m), PROG_MSG_NONE);
+    g_drop = (int)PAGE_REQ_RETRIES;
+    model_run(200u);
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_NO_ANSWER);
+    CHECK_EQ(page_req_faults(&g_l.req), faults);
+    CHECK(!flag(LINK_YP_F_STOPPED));
+    g.dropped = true;
+    g.v.on = false;
+    g.v.off = true;
+    model_run(300u);
+    CHECK(flag(LINK_YP_F_FAULT));
+    CHECK_EQ(prog_slot_message(&g_m.s, NULL), PROG_MSG_SUPPLY);
+}
+
 int main(void)
 {
+    RUN(a_supply_that_fails_after_no_answer_has_its_own_word);
     RUN(an_error_or_an_off_after_the_hold_switches_no_supply_on);
     RUN(each_way_a_request_ends_has_its_word);
     RUN(each_result_of_the_page_has_its_word);

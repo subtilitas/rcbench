@@ -408,9 +408,12 @@ static void watch_flags(prog_slot_t *s, const prog_seen_t *now)
 
     s->flags_seen = up;
     /* The STOP the link sends after a page that stopped answering is that
-     * error's own: its word stays. */
+     * error's own: its word stays over the CUT.  Any other result, a supply
+     * that failed or a pin that did not come back, speaks for itself. */
+    const bool own_stop = s->msg == PROG_MSG_NO_ANSWER && now->result == (uint8_t)RES_CUT;
+
     if (rose && s->flow == PROG_FLOW_NONE && s->wait_id == 0u
-        && now->phase == PAGE_REQ_READY && s->msg != PROG_MSG_NO_ANSWER) {
+        && now->phase == PAGE_REQ_READY && !own_stop) {
         (void)say_result(s, now, now->result, now->ses);
     }
 }
