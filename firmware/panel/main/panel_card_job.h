@@ -180,8 +180,18 @@ int32_t card_job_read(void *ctx, const char *name, char *buf, size_t cap);
 servo_store_io_result_t card_job_create(void *ctx, const char *name,
                                         const char *data, size_t len);
 
+/**
+ * @brief servo_store_io_t.remove, for a programmer that removes files.
+ * @param ctx  The job.
+ * @param name The file.
+ * @return SERVO_STORE_IO_OK, SERVO_STORE_IO_DENIED for a card that takes no
+ *         change, else SERVO_STORE_IO_ERROR.
+ */
+servo_store_io_result_t card_job_remove(void *ctx, const char *name);
+
 /** @brief The card functions of a servo_store_io_t whose files go through
- *         the job @p job, a card_job_t; its stem stands beside them. */
+ *         the job @p job, a card_job_t; its stem stands beside them, and
+ *         card_job_remove() where the programmer removes files. */
 #define CARD_JOB_IO(job)                                                    \
     .ctx = &(job), .mounted = card_job_mounted, .walk = card_job_walk,      \
     .size = card_job_size, .read = card_job_read, .create = card_job_create

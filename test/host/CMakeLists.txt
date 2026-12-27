@@ -2918,7 +2918,8 @@ target_link_options(test_panel_prog_order PRIVATE
     -Wl,--wrap=hitec_link_abort,--wrap=hitec_link_readout
     -Wl,--wrap=esc_link_open,--wrap=yge_link_open)
 target_sources(test_panel_blec PRIVATE "${PANEL_MAIN}/panel_blec.c")
-target_sources(test_panel_card_job PRIVATE "${PANEL_MAIN}/panel_card_job.c")
+target_sources(test_panel_card_job PRIVATE "${PANEL_MAIN}/panel_card_job.c"
+    "${PANEL_MAIN}/panel_esc_card.c")
 target_link_options(test_panel_card_job PRIVATE
     -Wl,--wrap=stat,--wrap=open,--wrap=write,--wrap=fopen
     -Wl,--wrap=remove,--wrap=unlink,--wrap=rename)

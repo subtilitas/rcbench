@@ -48,10 +48,8 @@ def test_a_screenshot_waits_for_every_programmers_file():
                      "card_job_busy(&s_kst_card)")),
             ("hitec", ("card_job_busy(&s_hitec_record)",
                        "card_job_busy(&s_hitec_card)")),
-            ("esc", ("atomic_load(&s_esc_card_sent) "
-                     "!= atomic_load(&s_esc_card_answered)",)),
-            ("yge", ("atomic_load(&s_yge_card_sent) "
-                     "!= atomic_load(&s_yge_card_answered)",))):
+            ("esc", ("card_job_busy(&s_esc_card)",)),
+            ("yge", ("card_job_busy(&s_yge_card)",))):
         body = re.search(rf"^bool {name}_card_busy\(void\)\n{{\n(.*?)^}}",
                          text, re.M | re.S)[1]
         assert " ".join(body.split()) == f"return {' || '.join(asks)};", name

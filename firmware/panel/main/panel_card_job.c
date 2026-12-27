@@ -20,8 +20,10 @@
 #define PATH_MAX_LEN (sizeof(STORAGE_MOUNT_POINT) + CARD_JOB_DIR_MAX \
                       + STORAGE_NAME_MAX + 2u)
 
-_Static_assert(sizeof(CARD_KST_CONF) <= CARD_JOB_DIR_MAX,
-               "PATH_MAX_LEN holds a path of either folder");
+_Static_assert(sizeof(CARD_KST_CONF) <= CARD_JOB_DIR_MAX
+                   && sizeof(CARD_ESCW_CONF) <= CARD_JOB_DIR_MAX
+                   && sizeof(CARD_YGE_CONF) <= CARD_JOB_DIR_MAX,
+               "PATH_MAX_LEN holds a path of each folder");
 
 /* ------------------------------------------------------- the hand-over */
 
@@ -287,4 +289,16 @@ servo_store_io_result_t card_job_create(void *ctx, const char *name,
         (void)remove(path);
     }
     return r;
+}
+
+servo_store_io_result_t card_job_remove(void *ctx, const char *name)
+{
+    const card_job_t *job = ctx;
+    char path[PATH_MAX_LEN];
+
+    card_job_path(job, name, path, sizeof(path));
+    if (unlink(path) == 0) {
+        return SERVO_STORE_IO_OK;
+    }
+    return denied(errno) ? SERVO_STORE_IO_DENIED : SERVO_STORE_IO_ERROR;
 }

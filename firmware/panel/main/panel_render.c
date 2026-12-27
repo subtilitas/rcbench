@@ -1078,18 +1078,11 @@ void esc_ui_service(void)
         (void)storage_check();
     }
     /* The files: the log task has the card.  No card call is made here. */
-    static bool card_out;
-
-    if (card_out
-        && atomic_load(&s_esc_card_answered) == atomic_load(&s_esc_card_sent)) {
-        card_out = false;
+    if (card_job_answered(&s_esc_card)) {
         esc_wire_panel_card_done(&s_esc_card_done);
     }
-    if (!card_out && esc_wire_panel_card_take(&s_esc_card_req)) {
-        /* Before the count, which hands the request over. */
-        s_esc_card_mount = storage_mount_count();
-        atomic_fetch_add(&s_esc_card_sent, 1u);
-        card_out = true;
+    if (card_job_idle(&s_esc_card) && esc_wire_panel_card_take(&s_esc_card_req)) {
+        card_job_send(&s_esc_card, storage_mount_count());
     }
 }
 
@@ -1113,17 +1106,10 @@ void yge_ui_service(void)
         (void)storage_check();
     }
     /* The files: the log task has the card.  No card call is made here. */
-    static bool card_out;
-
-    if (card_out
-        && atomic_load(&s_yge_card_answered) == atomic_load(&s_yge_card_sent)) {
-        card_out = false;
+    if (card_job_answered(&s_yge_card)) {
         yge_panel_card_done(&s_yge_card_done);
     }
-    if (!card_out && yge_panel_card_take(&s_yge_card_req)) {
-        /* Before the count, which hands the request over. */
-        s_yge_card_mount = storage_mount_count();
-        atomic_fetch_add(&s_yge_card_sent, 1u);
-        card_out = true;
+    if (card_job_idle(&s_yge_card) && yge_panel_card_take(&s_yge_card_req)) {
+        card_job_send(&s_yge_card, storage_mount_count());
     }
 }
