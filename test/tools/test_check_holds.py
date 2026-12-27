@@ -256,3 +256,32 @@ def test_connect_of_the_esc_pages_back_on_the_question_draw_fails(tmp_path):
         back = src.replace(hit, "hold_btn(c, TR(EW_HOLD_CONNECT_BTN))")
         ui = tree(where, {name: back})
         assert "draw_connect" in fills(ui, own, ghosts)[0]
+
+
+def test_no_screen_of_the_tree_makes_a_hold_by_hand():
+    """The parts of a hold are ui_widgets.c's, the rest is listed."""
+    assert ch.check_hand_made() == []
+
+
+def test_a_hand_made_hold_fails(tmp_path):
+    """A timer of its own: by the credit, by the time, by the flash."""
+    ui = tree(tmp_path, {
+        "ui_widgets.c": "float ui_hold_credit(float dt) { return dt; }\n",
+        "bus_a.c": "void t(float dt) { s.held += ui_hold_credit(dt); }\n",
+        "bus_b.c": "bool f(void) { return s.held >= UI_HOLD_S; }\n",
+        "bus_c.c": "void d(void) { s.f = ui_hold_flash_left(s.f, 1.0f); }\n",
+        "bus_d.c": "/* UI_HOLD_S */ void n(void) { }\n"})
+    found = ch.check_hand_made(ui, {})
+    assert [f.split(":")[0] for f in found] == ["bus_a.c", "bus_b.c",
+                                                "bus_c.c"]
+    assert ch.check_hand_made(ui, {("bus_a.c", "ui_hold_credit"): "why",
+                                   ("bus_b.c", "UI_HOLD_S"): "why",
+                                   ("bus_c.c", "ui_hold_flash_left"): "why"}
+                              ) == []
+
+
+def test_a_listed_use_that_went_fails(tmp_path):
+    """HAND_MADE keeps no entry the source does not have."""
+    ui = tree(tmp_path, {"bus_a.c": "\n"})
+    assert ch.check_hand_made(ui, {("bus_a.c", "UI_HOLD_S"): "why"}) == [
+        "HAND_MADE: bus_a.c takes no UI_HOLD_S"]

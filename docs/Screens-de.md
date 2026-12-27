@@ -343,7 +343,7 @@ anderen Bits so, wie das Band sie zeigt.
 "?" im Statusband öffnet die Hilfe zur aktuellen Seite. Nummerierte Marken
 kennzeichnen die Bedienelemente; ein Hilfefeld erklärt ihre Funktion.
 Das Menü, MOTOR & ESC mit ESC STICK, SUPPLY, SERVO mit KST und HITEC,
-OUTPUTS, SETUP, LOGS, FILES, IMU, WI-FI und UPDATES haben eine Hilfe, die anderen Seiten haben kein "?". Auch Tastenfelder, Tastaturen, offene
+RECEIVER, SERVO MODUL, OUTPUTS, SETUP, LOGS, FILES, IMU, WI-FI und UPDATES haben eine Hilfe, die anderen Seiten haben kein "?". Auch Tastenfelder, Tastaturen, offene
 Listen, Boxen, Warnungen und Bestätigungsdialoge zeigen kein "?".
 
 ![Die Hilfe des Menüs auf Seite 1](img/de/help-overview.png)
@@ -474,6 +474,25 @@ OUTPUTS offen ist, zeigt die Hilfe keine Seite, wie bei einer offenen Liste.
 
 Die Netzliste von WI-FI, eine Tastatur, die Ansicht eines festen Werts
 und die Rückfrage zu einem hochgeladenen Image zeigen keine Hilfeseite.
+
+### Die Hilfe von RECEIVER und SERVO MODUL
+
+![Die Hilfe von RECEIVER auf Seite 1](img/de/help-receiver.png)
+
+![Die Hilfe von SERVO MODUL auf Seite 1](img/de/help-servo-node.png)
+
+| Bildschirm, Zustand | Seiten | Markiert |
+| --- | --- | --- |
+| RECEIVER | 2 | ZUORDNEN, solange ein anderer Reiter offen ist, der Bus, der Inhalt des Reiters, PROG 5V auf einer Platine, die es schaltet; der Port oder ARM, der Zustand, die Zähler, SERVOVERSORGUNG, DURCHLEITUNG |
+| SERVO MODUL, jeder Reiter | 2 | die Bedienelemente der linken Hälfte, dann die der rechten mit ARM MODUL |
+| SERVO MODUL, TEST nach einem Lauf | 3 | dazu SCHIENE EIN, GRAFIK und BERICHT |
+| SERVO MODUL, ein Kanal | 2 | die Quelle, die Messwerte, die Tasten zu den Kanälen daneben, SPITZEN NULLEN; die letzten 10s, ZURÜCK ZU KANÄLEN, der Schalter des Ports, ARM MODUL |
+
+Eine Seite fehlt, solange ihr Hilfefeld ein Bedienelement verdeckt, das
+stoppt: DISARM, DURCHLEITUNG AUS, SCHIENE AUS oder das AUS eines Ports oder
+einer Versorgung. ALLE PORTS AUS auf VERSORGUNG von SERVO MODUL liegt unter
+dem Hilfefeld beider Seiten. VERSORGUNG hat daher nur dann eine Hilfe, wenn
+die Schiene, jeder Port und jede Anforderung zum Einschalten aus sind.
 
 ### Die Hilfe von SERVO und SUPPLY
 
@@ -910,7 +929,8 @@ Eine Funktion zeichnet jedes Halten der Klasse Ausgangsaktion,
 `ui_action_hold()` (`shared/ui/controls/ui_widgets.c`). `tools/check_holds.py --check`
 schlägt fehl bei einem Halten mit eigener Füllung, das seine Liste nicht nach
 Datei, Funktion und Zahl der Zeichenaufrufe mit dem nennt, was das Halten
-stattdessen tut.
+stattdessen tut. Es schlägt auch fehl bei einem Bildschirm, der ein Halten
+selbst zählt, überblendet oder blitzen lässt, statt `ui_hold_t` zu nutzen.
 
 Ein Halten, das nichts täte, ist grau: Eine Funktion je Taste gibt den Grund
 an die Zeichnung und an den Druck, der ihn zeigt und kein Halten beginnt. Ein
@@ -1077,8 +1097,8 @@ Zeile zu; das gemeinsame Bedienelement bestimmt Schrift und innere Abstände.
   Panel öffnet. DEL, CLR, ABBRECHEN, OK und `+/-` teilen eine Schrift: die
   größte dieser Schriften, höchstens so groß wie die Ziffernschrift, in der alle
   mit 6px Rand je Seite auf ihre Taste passen. Das englische Wort für
-  ABBRECHEN braucht für 20 x 36 eine Taste von 132px. `ABBRECHEN` braucht für 20 x 36 192px,
-  für 16 x 28 156px, für 12 x 24 120px und für 10 x 20 102px; die
+  ABBRECHEN braucht für 20 x 36 eine Taste von 132px. `ABBRECHEN` braucht bei 20 x 36 eine Taste von 192px,
+  bei 16 x 28 eine von 156px, bei 12 x 24 eine von 120px und bei 10 x 20 eine von 102px; die
   deutschen Tastenfelder von SERVO, SUPPLY und den OPTIONEN von
   MOTOR & ESC zeigen ihre Wörter darum in 12 x 24.
 - **Tastatur.** Eine Titelzeile von 32px, das Textfeld von 52px, dann 5
@@ -4345,7 +4365,7 @@ erscheint.
 Ein einzelner niedriger Messwert schaltet nicht ab. Eine fehlgeschlagene
 Abfrage erhöht oder löscht den Zähler nicht. Bei eingeschaltetem Ausgang
 wird der Sollwert nicht an fallende Eingangsspannung angepasst. Diese
-Regel ist nicht am Prüfstand verifiziert: Ob das aktive Modul bei einem
+Regel hat keine Messung am Prüfstand: Ob das aktive Modul bei einem
 Einbruch in ERR geht, ist nicht gemessen. Sie kann daher einen Lauf
 beenden, der sonst weiterlaufen würde.
 
@@ -5721,6 +5741,8 @@ Die Karte hat eine eigene Schreib-Task. Eine SD-Karte (Secure Digital)
 darf 250ms für einen Schreibvorgang benötigen, länger als die
 150ms-Grenze der Sicherheits-Heartbeat-Task.
 
+<a id="die-meldungen-der-karte-in-einem-lauf"></a>
+
 Neun Meldungen im Alarmband beschreiben Fehler bei der Aufzeichnung:
 
 | Meldung | Was passiert ist |
@@ -5892,7 +5914,7 @@ Die Größenangaben auf dem Panel und auf der WLAN-Seite verwenden binäre
 Einheiten: 1kB sind 1024 Bytes, 1MB sind 1024kB und 1GB sind 1024MB. Das
 gilt für die Größen in den Listen und für die Grenzen in den Meldungen:
 `1MB` dort ist 1MiB (1.048.576 Bytes), `2GB` sind 2GiB und `4kB` sind 4KiB
-(4 096 Bytes). [WLAN](#wlan) listet Dateien jeder
+(4.096 Bytes). [WLAN](#wlan) listet Dateien jeder
 Größe, die die Karte unterstützt, und lädt sie herunter.
 
 ### Log-Viewer im Browser
@@ -6994,7 +7016,7 @@ Spalten neu eingelesen.
 
 | Taste | Was sie tut |
 |---|---|
-| HOCHLADEN | sendet eine Datei bis 1.048.576 Bytes in den Ordner der aktiven Spalte, mit Fortschrittsbalken; eine größere wird abgelehnt, bevor ein Byte gesendet ist. Ein vergebener Name fragt `UP.TXT gibt es in diesem Ordner schon. Ersetzen?` mit ERSETZEN und ABBRECHEN. Vor der Frage fragt die Seite `/api/info` nach dem ETag der Datei dort, und ERSETZEN sendet `If-Match` mit ihm: Eine Änderung am Panel oder aus einem anderen Browser, während die Frage offen ist, wird mit `Die Daten auf der Karte haben sich seit dem Lesen geändert. Lies sie erneut ein.` abgelehnt. Eine Datei dort über 1.048.576 Bytes hat kein ETag und wird ohne den Vergleich ersetzt. Die Datei muss Text sein, wie der Betrachter ihn nimmt: kein NUL-Byte in den ersten 4 096 Bytes und höchstens 65.536 Zeilenenden |
+| HOCHLADEN | sendet eine Datei bis 1.048.576 Bytes in den Ordner der aktiven Spalte, mit Fortschrittsbalken; eine größere wird abgelehnt, bevor ein Byte gesendet ist. Ein vergebener Name fragt `UP.TXT gibt es in diesem Ordner schon. Ersetzen?` mit ERSETZEN und ABBRECHEN. Vor der Frage fragt die Seite `/api/info` nach dem ETag der Datei dort, und ERSETZEN sendet `If-Match` mit ihm: Eine Änderung am Panel oder aus einem anderen Browser, während die Frage offen ist, wird mit `Die Daten auf der Karte haben sich seit dem Lesen geändert. Lies sie erneut ein.` abgelehnt. Eine Datei dort über 1.048.576 Bytes hat kein ETag und wird ohne den Vergleich ersetzt. Die Datei muss Text sein, wie der Betrachter ihn nimmt: kein NUL-Byte in den ersten 4.096 Bytes und höchstens 65.536 Zeilenenden |
 | NEUER ORDNER | ein Ordner mit dem getippten Namen im Ordner der aktiven Spalte |
 | NEUE TEXTDATEI | eine leere Datei mit dem getippten Namen dort; ein vergebener Name wird abgelehnt |
 | UMBENENNEN | der gewählte Eintrag unter dem getippten Namen in seinem Ordner; nur eine andere Groß- und Kleinschreibung ist auch ein Umbenennen |
@@ -7251,7 +7273,7 @@ Der Text folgt der Sprache des Panels:
 | `TOO_BIG` | 413 | eine Datei über 1.048.576 Bytes, abgelehnt, bevor ein Byte gelesen ist |
 | `TOO_LARGE` | 413 | der Body eines PUT über 1.048.576 Bytes (die Prüfung oben) |
 | `FORM_TOO_LARGE` | 413 | das Formular eines POST über 1.024 Bytes (die Prüfung oben) |
-| `NOT_TEXT` | 415 | ein NUL-Byte in den ersten 4 096 Bytes |
+| `NOT_TEXT` | 415 | ein NUL-Byte in den ersten 4.096 Bytes |
 | `HOST` | 421 | ein `Host`, der nicht das Panel ist (die Prüfung oben) |
 | `TOO_MANY_LINES` | 422 | mehr als 65.536 Zeilenenden |
 | `BUSY` | 423 | eine Datei, die der Logger schreibt, oder ein Aufruf in `BENCH/PRINTER/CONF`, während ein Laden der Druckerdateien darin arbeitet |
@@ -7533,11 +7555,11 @@ standardmäßig AUS, zeigt den Heartbeat-Fehler als HWSTOP statt FEHLER 10
 
 ![PANEL bis zum Ende gescrollt: Hardware-STOP gespeichert EIN, Über rcbench](img/de/setup-hw-stop.png)
 
-Sieben Einstellungen werden gespeichert, ohne den Firmwarebetrieb zu
+Sechs Einstellungen werden gespeichert, ohne den Firmwarebetrieb zu
 beeinflussen. Zellen, Kapazität und Innenwiderstand erscheinen unter
-MOTOR & ESC. Einheiten hat einen gespeicherten Schlüssel, aber keine Zeile
-unter PANEL; ein früher gespeicherter Wert wird geladen und unverändert
-wieder gespeichert. Vibration, Optischer Tacho und Tacho-Pin haben
+MOTOR & ESC. Ein Schlüssel `units` im Speicher des Panels wird beim
+nächsten Start gelöscht; eine Einstellungsdatei, die ihn enthält, lädt, und
+die Zeile wird übersprungen. Vibration, Optischer Tacho und Tacho-Pin haben
 gespeicherte Schlüssel, aber keinen Eintrag unter SENSORS. Rampengrenze
 beeinflusst nur die Änderungsrate des simulierten Prüfstands.
 
@@ -8611,7 +8633,7 @@ Servo Modul EIN startet Bluetooth LE bis zum Neustart des Panels.
 | Eintrag | Zustand im Betrieb | Zeilen |
 | --- | --- | --- |
 | IMU | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN SENSOR GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN`, `VERBUNDEN 50Hz`, `KEINE FRAMES` ([Die Bluetooth-IMU](#die-bluetooth-imu)) | 2 bei AUS: IMU und WINKELQUELLE; 20 bei EIN, 21 mit LETZTER FEHLER |
-| DIAL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN DIAL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN DIAL`, `VERBUNDEN, KEIN EREIGNIS`, `ANDERES PROTOKOLL n`, `VERBUNDEN`, `GESTÖRT`, `DIAL VERLOREN` | 1 bei AUS; 5 bei EIN |
+| DIAL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN DIAL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN DIAL`, `VERBUNDEN, KEIN EREIGNIS`, `ANDERES PROTOKOLL n`, `VERBUNDEN`, `GESTÖRT`, `DIAL VERLOREN` | 1 bei AUS; 7 bei EIN |
 | AUSWUCHTMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `VERBUNDEN, KEIN BERICHT`, `BERICHTET` | 1 bei AUS; 5 bei EIN |
 | DRUCKER | `NICHT GEBUNDEN`, im Leerlauf der Name des gebundenen Druckers, `SUCHE LÄUFT`, `VERBUNDEN`, die Phase einer Anfrage oder ihr Ergebnis ([WIRELESS: der Etikettendrucker](#wireless-der-etikettendrucker)) | 8 |
 | WINKELMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `WIRD VERBUNDEN`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN WINKEL`, `VERBUNDEN, KEIN WINKEL`, `SENDET WINKEL` ([WIRELESS: das Winkelmodul](#wireless-das-winkelmodul)) | 1 bei AUS; 17 bei EIN |
@@ -8620,6 +8642,8 @@ Servo Modul EIN startet Bluetooth LE bis zum Neustart des Panels.
 
 ![WIRELESS auf dem DIAL-Eintrag](img/de/setup-wireless-dial.png)
 
+![WIRELESS auf dem DIAL-Eintrag mit einem Guition K518 bei schwachem Akku](img/de/setup-wireless-dial-k518.png)
+
 Die Zeilen des DIAL-Eintrags ([Das M5Stack Dial](Dial-de.md#das-panel)):
 
 | Zeile | Werte | Vorgabe | Wirkung |
@@ -8627,6 +8651,8 @@ Die Zeilen des DIAL-Eintrags ([Das M5Stack Dial](Dial-de.md#das-panel)):
 | Dial | EIN, AUS | AUS | die Verbindung zum gebundenen Dial; AUS beendet sie ohne Fehler |
 | Dial suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s lang; das Schalten auf ARMED beendet die Suche; bei ARMED sucht es nicht, und das Band zeigt `KEINE DIAL-SUCHE BEI ARMED: SCHALTE ERST AUF SAFE`; während eine Suche läuft, startet Tippen keine, und das Band zeigt `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`; bevor Bluetooth LE läuft, `KEINE DIAL-SUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`. SEARCH öffnet in jedem Fall |
 | Gebundenes Dial | der Name des gebundenen Dials, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
+| Dial-Modell | `M5STACK DIAL`, `GUITION K518`, `NICHT VERBUNDEN` | | das Board, das das INFO des verbundenen Dials nennt; nur lesbar |
+| Dial-Akku | `3.92V`, `SCHWACH 3.45V` (STATUS Bit4), `LEER 3.33V` (Bit5), `USB`, `NICHT GEMESSEN`, `NICHT VERBUNDEN` | | die Zelle aus dem STATUS des Dials, gelesen nach INFO und alle 5s, solange es verbunden ist, alle 2s bei einem schwachen Akku; `USB`, solange USB es versorgt, `NICHT GEMESSEN` bei einem Dial ohne Messung (dem M5Stack Dial); nur lesbar |
 | Dial-Schritt, Gas | 0.5%, 1%, 2%, 5% | 1% | das Gas, das eine Raste auf MOTOR & ESC verstellt |
 | Dial-Schritt, Servo | 0.5°, 1°, 2°, 5° | 1° | der Hornwinkel, den eine Raste auf SERVO verstellt |
 
@@ -8940,7 +8966,7 @@ Anfrage, die mit einem Fehler endet, zeigt seinen Text im Band:
 | `VERBINDUNG VERLOREN: DRUCKE NEU` | die Verbindung riss ab, kam wieder, und der Zähler blieb |
 | `NICHT GEDRUCKT: VERSUCHE ES NEU` | der Etikettenzähler blieb bei 3 Lesungen gleich |
 | `ROLLE GEWECHSELT` | die Rolle wechselte im Auftrag |
-| `ZU KLEIN: NIMM EIN GRÖSSERES ETIKETT`, `ZU GROSS: NIMM KLEINERES ETIKETT` | die Rolle liegt außerhalb der Grenzen der Druckerdatei (15 x 20mm bis 48 x 100mm beim T50M Pro) oder unter den 75 Punkten mal 20mm des Layouts; zu groß auch für ein Etikett, dessen Block 131 072B überschreiten würde |
+| `ZU KLEIN: NIMM EIN GRÖSSERES ETIKETT`, `ZU GROSS: NIMM KLEINERES ETIKETT` | die Rolle liegt außerhalb der Grenzen der Druckerdatei (15 x 20mm bis 48 x 100mm beim T50M Pro) oder unter den 75 Punkten mal 20mm des Layouts; zu groß auch für ein Etikett, dessen Block 131.072B überschreiten würde |
 | `DRUCK GESTOPPT` | `print stop` auf der Konsole |
 | `UPDATE LÄUFT` | ein Geräte-Update läuft |
 | `KEIN SPEICHER: STARTE PANEL NEU` | der Block von 100kB für das Etikett wurde verweigert |
@@ -9226,7 +9252,7 @@ dieser Karte gewählt zurück.
 
 **Was die Datei enthält.** Jede Einstellung des Schemas (die Listen von
 SETUP, MOTOR & ESC > SETTINGS, SUPPLY, SERVO, die vier INA3221-Schlüssel
-von 0.21, die keine Liste zeigt, und die Einheiten) und jeden Text: den
+von 0.21, die keine Liste zeigt) und jeden Text: den
 DUT-Namen, die beiden Aufzeichnungsordner und die Bindungen von IMU, Dial,
 Leistungsmodul und Balanciermodul, je eine Adresse und ein Name. Sensor
 SCL wird nicht geschrieben: Er folgt Sensor SDA.
@@ -10424,6 +10450,7 @@ anbieten:
 | --- | --- | ---: |
 | C6-FUNK | `rcbench-c6-<esp_hosted-Version>.bin`, `rcbench-c6-2.13.0.bin` | 1.966.080 |
 | DIAL | `rcbench-dial-<Version>.bin` | 3.145.728 |
+| DIAL, solange das INFO des verbundenen Dials den Guition K518 nennt | `rcbench-dial-k518-<Version>.bin` | 3.145.728 |
 | LEISTUNGSMODUL | `rcbench-node-pwr-<Version>.bin` | 1.572.864 |
 | AUSWUCHTMODUL | `rcbench-node-bal-<Version>.bin` | 1.572.864 |
 | ANZEIGEMODUL, der Schritt LEISTUNGSMODUL, solange das gebundene Leistungsmodul das Anzeigemodul ES3C28P ist | `rcbench-node-display-<Version>.bin` | 1.572.864 |
@@ -10556,7 +10583,7 @@ es grau, und ein Tippen darauf zeigt den ersten Grund im Alarmband:
 | --- | --- |
 | `Das C6-Funk-Update läuft.` | Ein Update läuft, oder sein Image ist unterwegs. |
 | `Der C6-Funk hat nicht geantwortet. Starte das Panel neu.` | Die Verbindung zum C6 ist seit dem Panel-Start ausgefallen; der C6 wird im Reset gehalten. |
-| `ZU WENIG INTERNER RAM für die Verbindung zum C6-Funk. Starte das Panel neu.` | Der Start der Verbindung scheiterte mit weniger als 4 096 Bytes DMA-fähigem internem RAM in einem Block; die Zeile zeigt `C6-Funk: ZU WENIG INTERNER RAM.` und Schritt 3 von UPDATES `ZU WENIG RAM`. |
+| `ZU WENIG INTERNER RAM für die Verbindung zum C6-Funk. Starte das Panel neu.` | Der Start der Verbindung scheiterte mit weniger als 4.096 Bytes DMA-fähigem internem RAM in einem Block; die Zeile zeigt `C6-Funk: ZU WENIG INTERNER RAM.` und Schritt 3 von UPDATES `ZU WENIG RAM`. |
 | `Das C6-Update erfordert SAFE.` | ARMED, oder ein ARM wartet. |
 | `Das C6-Update erfordert einen ausgeschalteten Netzteilausgang.` | Der Netzteilausgang ist an oder schaltet ein. |
 | `Das C6-Update wartet: Ein Lauf wird aufgezeichnet. Beende ihn zuerst.` | Ein Log-Lauf ist offen. |
@@ -10660,6 +10687,7 @@ den ersten Grund im Alarmband:
 | `Das Geräte-Update erfordert SAFE.` | ARMED, oder ein ARM wartet. |
 | `Das Geräte-Update wartet auf das Ende des anderen Updates.` | Das Update des C6 oder des IOmcu, oder Download oder Installation des Panels laufen. |
 | `Verbinde das Gerät zuerst auf WIRELESS.` | Kein Dial ist verbunden, oder seine INFO ist noch nicht gekommen. |
+| `Die Firmware dieses K518 liest kein Tippen: Flashe es einmal über USB.` | Das verbundene Dial ist ein Guition K518 mit einer Version unter 0.24.1; seine Zeile zeigt `K518: 0.24.0. Einmal über USB flashen.`, sein Schritt `NUR USB` ([Das Update des K518](Dial-de.md#das-update-des-k518)). |
 
 Das Alarmband sagt, wie ein Update endete:
 

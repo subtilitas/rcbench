@@ -1,0 +1,100 @@
+# The problems of the section "updates" (see index.toml). tools/problems.py
+# writes the pages from them; the schema is in index.toml.
+
+[[problem]]
+id = "iomcu-no-can-update"
+where = ["band", "updates"]
+texts = ["ALERT_CU_USB"]
+to = "0.18.0"
+
+[problem.en]
+title = "`IOmcu cannot update over CAN. Install firmware once via USB.`"
+see = "this line in the alert band after a start."
+why = """\
+  the IOmcu's flash has no partition table. This is the case with 0.18.0 \
+  and older, and with an image loaded without its install file."""
+steps = [
+  """\
+    Load the install file for your board once over USB ([Which file \
+    belongs to my board](#which-file-belongs-to-my-board)).""",
+  "Later updates come from the panel over CAN, on UPDATES.",
+]
+more = "[The IOmcu over CAN](FirstRun.md#the-iomcu-over-can)"
+
+[problem.de]
+title = """\
+  `IOmcu kann nicht über CAN aktualisiert werden. Installiere die Firmware \
+  einmal über USB.`"""
+see = "diese Zeile im Alarmband nach einem Start."
+why = """\
+  Der Flash des IOmcu hat keine Partitionstabelle. Das ist bei 0.18.0 und \
+  älter so, und bei einem Image, das ohne seine Installationsdatei geladen \
+  wurde."""
+steps = [
+  """\
+    Lade die Installationsdatei für deine Platine einmal über USB ([Welche \
+    Datei zu meiner Platine \
+    gehört](#welche-datei-zu-meiner-platine-gehört)).""",
+  "Spätere Updates kommen vom Panel über CAN, auf UPDATES.",
+]
+more = "[Der IOmcu über CAN](FirstRun-de.md#der-iomcu-über-can)"
+
+[[problem]]
+id = "github-answer-unusable"
+where = ["updates"]
+texts = ["UPD_FAIL_UNEXPECTED", "UPD_REL_VERSION", "UPD_REL_TOO_BIG"]
+to = "0.23.18"
+
+[problem.en]
+title = """\
+  `GitHub sent an answer the panel cannot use: try again later.` on a \
+  panel of 0.23.18 or older"""
+see = """\
+  the check for updates ends with this line and one of the lines in the \
+  table. The panel is set to TESTING."""
+why = "these panels cannot read the list of releases:"
+why_table = [
+  ["Second line", "Cause"],
+  ["`The version text has an invalid format.`", "a release candidate such as `v0.24.0-rc1` is among the 5 newest releases"],
+  ["`The download is too large for the panel.`", "panels of 0.21.0 to 0.23.18: the list is over 262,144 bytes"],
+]
+do = "install one newer release by hand:"
+steps = [
+  """\
+    Download `rcbench-panel-p4-vX.Y.Z.bin` and \
+    `rcbench-panel-p4-vX.Y.Z.bin.sig` from the release.""",
+  """\
+    Upload both on the panel's Wi-Fi page. Or flash the panel with the \
+    [web flasher](https://subtilitas.github.io/rcbench/flash/).""",
+  """\
+    From then on the panel finds releases by itself. The setting STABLE is \
+    not affected.""",
+]
+more = "[Updates](Screens.md#updates)"
+
+[problem.de]
+title = """\
+  `GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche \
+  es später.` auf einem Panel mit 0.23.18 oder älter"""
+see = """\
+  Die Suche nach Updates endet mit dieser Zeile und einer der Zeilen in \
+  der Tabelle. Das Panel steht auf TESTING."""
+why = "Diese Panels können die Liste der Releases nicht lesen:"
+why_table = [
+  ["Zweite Zeile", "Ursache"],
+  ["`Der Versionstext hat ein ungültiges Format.`", "ein Release Candidate wie `v0.24.0-rc1` ist unter den 5 neuesten Releases"],
+  ["`Der Download ist zu groß für das Panel.`", "Panels mit 0.21.0 bis 0.23.18: die Liste ist größer als 262.144 Bytes"],
+]
+do = "Installiere ein neueres Release von Hand:"
+steps = [
+  """\
+    Lade `rcbench-panel-p4-vX.Y.Z.bin` und \
+    `rcbench-panel-p4-vX.Y.Z.bin.sig` aus dem Release herunter.""",
+  """\
+    Lade beide auf der WLAN-Seite des Panels hoch. Oder flashe das Panel \
+    mit dem [Web-Flasher](https://subtilitas.github.io/rcbench/flash/).""",
+  """\
+    Danach findet das Panel neue Releases selbst. Die Einstellung STABLE \
+    ist nicht betroffen.""",
+]
+more = "[Updates](Screens-de.md#updates)"

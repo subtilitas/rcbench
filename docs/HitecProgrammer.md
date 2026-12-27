@@ -1093,7 +1093,7 @@ CW and CCW are DIRECTION as read: D series register 0x5E, classic cell
 - Classic writes through the IOmcu are run on one servo, an HS-7955TG
   (station, 2026-10-25): cell 0x02 and the balance 0x1C, kept over a power
   cycle. Every other cell, the cells 0x1D to 0x23, which a write sends
-  without a balance, and the data memory command 0x64 are not tested;
+  without a balance, and the data memory command 0x64 are not measured;
   the programmer sends no 0x64.
 - D series write behaviour is measured on 1 D485HW through captured
   HFP-30 writes. The IOmcu has also written and read back the ID register

@@ -1,0 +1,199 @@
+# The problems of the section "nodes" (see index.toml). tools/problems.py
+# writes the pages from them; the schema is in index.toml.
+
+[[problem]]
+id = "which-node"
+where = ["nodes"]
+
+[problem.en]
+title = "Which node do I need"
+see = "the documentation names several wireless boards."
+why = "each node has one role. The bench runs without any of them."
+do = """\
+  choose by the task. The table with the boards is in the \
+  [README](../README.md#nodes)."""
+do_table = [
+  ["Task", "Node"],
+  ["measure the current of an ESC without wires to the bench", "power node, display node, round node or 1.69 node"],
+  ["balance a propeller or a fan", "balance node"],
+  ["measure the angle of a control surface", "1.69 node or round node in the angle role"],
+  ["test up to 9 servos away from the bench", "servo node"],
+  ["turn values with a wireless knob", "M5Stack Dial"],
+]
+more = "[The sensor nodes](Nodes.md)"
+
+[problem.de]
+title = "Welches Modul ich brauche"
+see = "Die Dokumentation nennt mehrere Funkplatinen."
+why = "Jedes Modul hat eine Aufgabe. Der Prüfstand läuft ohne jedes davon."
+do = """\
+  Wähle nach der Aufgabe. Die Tabelle mit den Platinen steht in der \
+  [README](../README-de.md#module)."""
+do_table = [
+  ["Aufgabe", "Modul"],
+  ["den Strom eines ESC ohne Leitungen zum Prüfstand messen", "Leistungsmodul, Anzeigemodul, rundes Modul oder 1.69-Modul"],
+  ["einen Propeller oder Impeller auswuchten", "Auswuchtmodul"],
+  ["den Winkel eines Ruders messen", "1.69-Modul oder rundes Modul in der Rolle ANGLE"],
+  ["bis zu 9 Servos entfernt vom Prüfstand testen", "Servo Modul"],
+  ["Werte mit einem kabellosen Drehknopf verstellen", "M5Stack Dial"],
+]
+more = "[Die Sensormodule](Nodes-de.md)"
+
+[[problem]]
+id = "arm-no-power-node"
+where = ["band", "nodes"]
+texts = ["ALERT_ARM_PNODE"]
+
+[problem.en]
+title = """\
+  `No ARM: no power node readings. Connect the node, or set INA228 source \
+  to WIRED.`"""
+see = """\
+  this line in the alert band when ARM is held on MOTOR & ESC or ESC \
+  STICK."""
+why = """\
+  INA228 source is NODE, and no reading of the power node came in the last \
+  100ms."""
+steps = [
+  "Switch the node on and wait until SETUP > WIRELESS shows its link.",
+  "If no node is bound, tap Scan for node, then the node, then BIND.",
+  "To run without the node, set INA228 source to WIRED.",
+]
+more = "[The power node on WIRELESS](Screens.md#wireless-the-power-node)"
+
+[problem.de]
+title = """\
+  `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle \
+  INA228-Quelle auf WIRED.`"""
+see = """\
+  Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder ESC STICK \
+  hältst."""
+why = """\
+  INA228-Quelle steht auf NODE, und in den letzten 100ms kam kein Messwert \
+  des Leistungsmoduls."""
+steps = [
+  """\
+    Schalte das Modul ein und warte, bis SETUP > WIRELESS seine Verbindung \
+    zeigt.""",
+  """\
+    Ist kein Modul gebunden, tippe auf Modul suchen, dann auf das Modul, \
+    dann auf BINDEN.""",
+  "Um ohne das Modul zu arbeiten, stelle INA228-Quelle auf WIRED.",
+]
+more = """\
+  [Das Leistungsmodul auf \
+  WIRELESS](Screens-de.md#wireless-das-leistungsmodul)"""
+
+[[problem]]
+id = "servo-node-rail-on"
+where = ["band", "nodes"]
+texts = ["ALERT_SRV_OFF_LATE_RAIL", "ALERT_SRV_OFF_LATE", "SNODE_ARM_OFF_LATE", "ALERT_SRV_LOST"]
+
+[problem.en]
+title = "`SERVO NODE: ITS RAIL MAY STILL BE ON. PULL THE NODE'S SUPPLY.`"
+see = """\
+  the line ends with `BENCH OUTPUTS OFF`. It can name ports in place of \
+  the rail, for example `S3` or `S1-S3`. Every ARM is refused with `NO \
+  ARM: THE SERVO NODE HAS NOT TAKEN AN OFF.`"""
+why = """\
+  the panel sent an OFF, and the servo node did not take it within 1000ms. \
+  The panel switched every output of the bench off and repeats the OFF."""
+steps = [
+  "Keep away from the servos at the node. Pull the node's supply.",
+  """\
+    The band can then read `SERVO NODE LOST, OUTPUT ON: ALL OFF. MOVE IT \
+    CLOSER. PRESS STOP, THEN HOLD IT 2s, THEN ARM`. This is the lost link.""",
+  "Reset the STOP: hold it for 2s.",
+  """\
+    Connect the node's supply again and wait until SETUP > WIRELESS shows \
+    its link.""",
+]
+more = """\
+  [An OFF the node does not \
+  take](Nodes-servo.md#an-off-the-node-does-not-take)"""
+
+[problem.de]
+title = "`SERVO MODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN.`"
+see = """\
+  Die Zeile endet mit `PRÜFSTAND-AUSGÄNGE AUS`. Statt der Schiene kann sie \
+  Ports nennen, zum Beispiel `S3` oder `S1-S3`. Jedes ARM wird abgelehnt \
+  mit `KEIN ARM: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN.`"""
+why = """\
+  Das Panel hat ein AUS gesendet, und das Servo Modul hat es 1000ms lang \
+  nicht angenommen. Das Panel hat alle Ausgänge des Prüfstands \
+  ausgeschaltet und wiederholt das AUS."""
+steps = [
+  """\
+    Bleib von den Servos am Modul weg. Trenne die Versorgung des Moduls.""",
+  """\
+    Danach kann das Band `SERVO MODUL BEI AUSGANG EIN VERLOREN: HOLE ES \
+    NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN ARM` zeigen. Das ist die \
+    verlorene Verbindung.""",
+  "Löse den STOP: Halte ihn 2s.",
+  """\
+    Schließe die Versorgung des Moduls wieder an und warte, bis SETUP > \
+    WIRELESS seine Verbindung zeigt.""",
+]
+more = """\
+  [Ein AUS, das das Modul nicht \
+  annimmt](Nodes-servo-de.md#ein-aus-das-das-modul-nicht-annimmt)"""
+
+[[problem]]
+id = "no-firmware-node"
+where = ["updates", "nodes"]
+texts = ["DEV_WHY_NO_IMAGE", "UPD_WIZ_T_NO_IMAGE"]
+
+[problem.en]
+title = "`NO FIRMWARE` for the power node on UPDATES"
+see = """\
+  a tap reads `This release has no firmware for this device: check for a \
+  newer one.`"""
+why = """\
+  the node is a Waveshare ESP32-C6-Touch-LCD-1.47. This board is \
+  discontinued, and releases carry no image for it."""
+do = """\
+  keep the node with the firmware it has. For a new node use the round \
+  node."""
+more = """\
+  [The discontinued C6-1.47 node](Nodes.md#the-discontinued-c6-147-node)"""
+
+[problem.de]
+title = "`KEINE FIRMWARE` beim Leistungsmodul auf UPDATES"
+see = """\
+  Ein Tippen zeigt `Dieses Release hat keine Firmware für dieses Gerät: \
+  Suche nach einem neueren.`"""
+why = """\
+  Das Modul ist ein Waveshare ESP32-C6-Touch-LCD-1.47. Dieses Board ist \
+  eingestellt, und die Releases enthalten kein Image dafür."""
+do = """\
+  Benutze das Modul mit der Firmware weiter, die es hat. Nimm für ein \
+  neues Modul das runde Modul."""
+more = """\
+  [Das eingestellte \
+  C6-1.47-Modul](Nodes-de.md#das-eingestellte-c6-147-modul)"""
+
+[[problem]]
+id = "ws169-dark"
+where = ["nodes"]
+
+[problem.en]
+title = "The 1.69 node goes dark when the PWR key is let go"
+see = """\
+  on its cell the screen lights while PWR is held and goes dark on \
+  release."""
+why = """\
+  boards before V2 wire the power hold to another pin (IO35, not IO41). \
+  The image does not hold the power there."""
+do = "read the version printed on the board. Use a board V2.0 or newer."
+more = "[The 1.69 node](Nodes-ws169.md#pins)"
+
+[problem.de]
+title = "Das 1.69-Modul geht aus, sobald die Taste PWR losgelassen ist"
+see = """\
+  An der Zelle leuchtet der Bildschirm, solange PWR gehalten ist, und wird \
+  beim Loslassen dunkel."""
+why = """\
+  Boards vor V2 führen die Selbsthaltung an einen anderen Pin (IO35 statt \
+  IO41). Das Image hält dort die Versorgung nicht."""
+do = "Lies die Version auf dem Board ab. Nimm ein Board ab V2.0."
+more = "[Das 1.69-Modul](Nodes-ws169-de.md#pins)"

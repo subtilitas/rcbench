@@ -4,11 +4,13 @@
  * servo_workbench.c, its task strip, TEST page and TARGET row
  * (servo_workbench_int.h), servo_settings_panel.c, its settings pages and
  * the panels they open, servo_test_panel.c, its automatic test, and
- * servo_limit_panel.c, its limit run: the layout they draw on, the
- * profiles, the pages' rows and presses, the state they read and write,
- * the functions each calls of the others, and the small helpers they
- * inline.  Nothing outside shared/ui includes this header; the screen's
- * interface is servo_screen.h.
+ * servo_limit_panel.c, its limit run: the profiles, the pages' rows, the
+ * state they read and write, the functions each calls of the others, and
+ * the small helpers they inline.  Three headers it includes need no state
+ * and stand alone: servo_screen_layout_int.h, the layout;
+ * servo_screen_enums_int.h, the enumerations; servo_limit_int.h, LIMIT
+ * RUN's functions.  Nothing outside shared/ui includes this header; the
+ * screen's interface is servo_screen.h.
  *
  * The state is one object, `s`, defined in servo_screen.c, so its .bss
  * stays where psram_bss.lf puts servo_screen's.  The helpers below are
@@ -31,12 +33,15 @@
 #include "kst_panel.h"
 #include "prog5v_box.h"
 #include "servo_angle.h"
+#include "servo_limit_int.h"
 #include "servo_limrun.h"
 #include "servo_node_line.h"
 #include "servo_orig.h"
 #include "servo_rudder_int.h"
 #include "servo_run.h"
 #include "servo_screen.h"
+#include "servo_screen_enums_int.h"
+#include "servo_screen_layout_int.h"
 #include "servo_rudder_auto_panel_int.h"
 #include "servo_ready_int.h"
 #include "servo_sweep.h"
@@ -54,178 +59,11 @@
 #include "ui_widgets.h"
 #include "ui_workbench.h"
 
-#define W UI_PANEL_W /**< The panel's width, px: the screen's own. */
-#define H UI_BODY_H  /**< The body's height under the band, px. */
-
-#define PAD    UI_MARGIN /**< The screen's outer margin, px. */
-/**
- * @brief The left card's width, px: the page area where the dial, TEST's
- *        and LIMIT RUN's run card, RUDDER's readout and a run's settings
- *        are, and the panels and the programmers' sessions over them.
- */
-#define LCARD_W 620
-#define RCARD_X (PAD + LCARD_W + 8) /**< The output card's left edge, px. */
-#define RCARD_W (W - RCARD_X - PAD) /**< The output card's width: 380px. */
-/**
- * @brief The lowest row a control that stops what the bench drives may
- *        reach, in the screen's coordinates: 4px above the alert band.
- */
-#define STOP_FLOOR (UI_ALERT_Y - UI_BAND_H - 4)
-/**
- * @brief The lowest row the cards reach: 8px over the footer
- *        (ui_footer.h), body y 436.  The footer holds the function's name
- *        and port line, ARM / DISARM and SETTINGS at body y 444 to 492.
- */
-#define CARD_FLOOR UI_FOOTER_FLOOR
-/** @brief The left card's top, px: the body's margin, level with the
- *         PORT button. */
-#define SV_PAGE_Y  PAD
-#define CARD_Y  SV_PAGE_Y  /**< The left card's top, px: SV_PAGE_Y. */
-#define CARD_H  (CARD_FLOOR - CARD_Y) /**< The left card's height: 428px. */
-/**
- * @brief The PORT button over the output card (screen 636, 68, 380, 48):
- *        PORT and the target the tester drives; a tap opens the choice of
- *        OUTPUTS and the programming ports.
- */
-#define PORT_X  636
-#define PORT_Y  CARD_Y              /**< Its top, px: body 8. */
-#define PORT_W  380                 /**< Its width, px. */
-#define PORT_H  UI_TAP_MIN          /**< Its height, px: 48. */
-/** @brief The output card's top: 6px under the PORT button. */
-#define RCARD_Y (PORT_Y + PORT_H + 6)
-#define RCARD_H (CARD_FLOOR - RCARD_Y) /**< The output card's height, px. */
-_Static_assert(PORT_X == RCARD_X && PORT_W == RCARD_W,
-               "the PORT button spans the output card");
-
-/**
- * @brief The faces of the 1024 x 600 type scale this screen draws in.
- *
- * SV_FONT_LABEL (10 x 20) for every label, button, row and value;
- * SV_FONT_BODY (12 x 24) for prose read at a distance: the warnings and
- * their lines; SV_FONT_HEAD (20 x 36) for a warning's title and the
- * question's values; SV_FONT_NUM (32 x 44, digits, sign, point and space
- * only) for LIVE's three readings.
- */
-#define SV_FONT_LABEL (&gfx_font_10x20)
-#define SV_FONT_BODY  UI_FONT_BODY  /**< 12 x 24: warnings, run results. */
-#define SV_FONT_HEAD  (&gfx_font_20x36) /**< 20 x 36: a warning's title. */
-#define SV_FONT_NUM   (&gfx_font_num_32x44) /**< 32 x 44: LIVE's readings. */
-#define SV_CELL       10 /**< SV_FONT_LABEL's cell width, px. */
-
-/*
- * The output card, top to bottom: the servo rail's live power and its
- * plot, SPEED, the type and frame rate in force, and CENTER / SWEEP /
- * RELEASE.  Every row tapped is
- * UI_TAP_MIN or taller.  No function screen draws it: LIVE, SWEEP and
- * RUDDER show READY rows in its place with a SET row, its plot, SPEED,
- * the type pill and their buttons under them (servo_drive_ready.c), RUDDER
- * AUTO, TEST, LIMIT RUN, KST and HITEC their READY card (servo_ready.c,
- * servo_prog_ready.c).  TEST draws the plot on its left card.  The macros
- * below keep the widths and the heights the cards still share.
- */
-#define RC_X      (RCARD_X + 12) /**< The output card's inner column, px. */
-#define RC_W      (RCARD_W - 24) /**< Its width: 356px. */
-/** @brief The line over the plot: the meter's name and three readings. */
-#define PWR_TXT_Y (RCARD_Y + 10)
-/**
- * @brief The meter's name before the readings (k_line_w): 90px for PD
- *        MINI, 134px for "INA 0x41 CH2", 12 cells of 10px and a gap.
- */
-#define PWR_LAB_W     90
-#define PWR_LAB_W_INA 134 /**< The same beside an INA3221 channel's name. */
-#define PWR_Y     (PWR_TXT_Y + 24) /**< The power plot's top, px. */
-#define PWR_H     70               /**< The power plot's height, px. */
-/** @brief The PROG 5V box in the plot's place on a board that switches
- *         the ports' 5V (prog5v_box.h); the 20px under it hold the
- *         MODELLED pill when the panel's model stands in for the PD mini. */
-#define P5_Y      (PWR_Y + 2)
-_Static_assert(P5_Y + PROG5V_BOX_H + 20 <= PWR_Y + PWR_H,
-               "the PROG 5V box and the pill fit the plot's place");
-_Static_assert(RC_W >= PROG5V_BOX_MIN_W, "the PROG 5V box fits the card");
-/** @brief SPEED's label row, px: UI_TAP_MIN + 18px under the plot. */
-#define SPEED_Y   (PWR_Y + PWR_H + UI_TAP_MIN + 18)
-#define SLIDER_Y  (SPEED_Y + 24)       /**< SPEED's track, px. */
-#define SLIDER_H  40                   /**< SPEED's track's height, px. */
-/**
- * @brief The type pill, the profile in force, clear of SPEED's thumb and
- *        its shadow, which paint UI_SLIDER_OVERHANG + 2px below the track.
- */
-#define TAG_Y     (SLIDER_Y + SLIDER_H + UI_SLIDER_OVERHANG + 9)
-#define TAG_H     44             /**< The type pill's height, px. */
-#define BTN_Y     (TAG_Y + TAG_H + 12) /**< CENTER, SWEEP, RELEASE. */
-#define BTN_H     UI_TAP_MIN           /**< Their height, px. */
-#define BTN_GAP   8                    /**< Between two of them, px. */
-/** @brief ARM and DISARM: the footer's middle slot, 328 x 48px. */
-#define ARM_Y     UI_FOOTER_Y
-#define ARM_H     UI_FOOTER_H          /**< ARM's height, px: 7.2mm. */
-_Static_assert(ARM_Y + ARM_H <= STOP_FLOOR,
-               "DISARM ends above the alert band");
-_Static_assert(BTN_Y + BTN_H + 8 <= CARD_FLOOR,
-               "CENTER, SWEEP and RELEASE end inside the output card");
-
-/*
- * LIVE's card: the horn's angle in the bench's numerals top left, ARM
- * FIRST under it, the dial in the middle and, along the bottom, the three
- * readings in SV_FONT_NUM, each in a column of its own across the card's
- * 596px.  MEASURED's is the widest: -180.0 is 6 cells of 32px, 192px, and
- * 24px stay clear before CURRENT's numerals.
- */
-#define READ_W0    192 /**< COMMANDED's column, px: SOLL-PULSBREITE and us. */
-#define READ_W1    216 /**< MEASURED's column, px. */
-/** @brief CURRENT's column, px: the rest of the card, 188px. */
-#define READ_W2    (LCARD_W - 24 - READ_W0 - READ_W1)
-/** @brief Reading @p k's column width, px (0 COMMANDED, 1 MEASURED,
- *         2 CURRENT). */
-#define READ_W(k)  ((k) == 0 ? READ_W0 : (k) == 1 ? READ_W1 : READ_W2)
-/** @brief Reading @p k's column (0 COMMANDED, 1 MEASURED, 2 CURRENT). */
-#define READ_X(k)  (PAD + 12 + ((k) > 0 ? READ_W0 : 0) \
-                    + ((k) > 1 ? READ_W1 : 0))
-_Static_assert(6 * 32 + 24 <= READ_W1,
-               "-180.0 in SV_FONT_NUM ends 24px before CURRENT");
-#define READ_NUM_H 44                    /**< A reading's numerals, px. */
-/** @brief Their top, px: they end 8px over the card's floor, 16px over
- *         the footer. */
-#define READ_NUM_Y (CARD_FLOOR - 8 - READ_NUM_H)
-#define READ_LBL_Y (READ_NUM_Y - 26)     /**< The label and unit row. */
-#define SEG_X      (PAD + 16)            /**< The horn's angle, top left. */
-#define SEG_Y      (CARD_Y + 14)         /**< Its top, px. */
-#define ARM_NOTE_Y (CARD_Y + 58)         /**< ARM FIRST under it, px. */
-
 /** @brief The top of a standard servo's rating.  A set point raised past
  *         it is applied only after the HV warning is held for two seconds. */
 #define STD_SERVO_V_MAX 6.0f
 _Static_assert(KST_PANEL_STD_MV == 6000,
                "the programmer's standard-servo ceiling is STD_SERVO_V_MAX");
-
-/*
- * The panels: the keypad, keyboard, list, warnings, question and the servo
- * programmer cover the whole left column down to the card's floor.  The
- * output card -- CENTER, RELEASE and the readings -- and the footer's ARM
- * stay where they are and work.
- */
-#define OV_X      PAD             /**< The left column's panels, px. */
-#define OV_Y      PAD             /**< Their top, px. */
-#define OV_W      LCARD_W         /**< Their width, px. */
-#define OV_H      (CARD_FLOOR - OV_Y) /**< Their height, px: to the floor. */
-/*
- * The pages of rows, in the page area: a run's settings, one level down
- * from its card on TEST or LIMIT RUN, and KST's EXPERT MODE, under the
- * page's name: three columns, each row its label over its value, so the
- * automatic test's 15 rows fit in 5 rows of UI_TAP_MIN.
- */
-#define OV_ROW_H  UI_TAP_MIN      /**< A row's value's height, px. */
-#define OV_COL_W  ((OV_W - 30) / 2) /**< A column of the choice list: 295px. */
-#define NOTE_PITCH 21             /**< A note's line pitch, px. */
-#define RL_ROW0   (CARD_Y + 56)   /**< A run's first row, px. */
-#define RL_PITCH  70              /**< From row to row: label and value. */
-#define RL_LBL_H  21              /**< A run's row's label over its value. */
-#define RL_COL_W  ((OV_W - 40) / 3) /**< A column of a run's: 193px. */
-#define RL_ROWS   5               /**< The rows a column holds. */
-/** @brief A run's note under its rows: the automatic test's stall note,
- *         4px under the last value. */
-#define RL_NOTE_Y (RL_ROW0 + RL_ROWS * RL_PITCH + 2)
-_Static_assert(RL_NOTE_Y + 20 <= CARD_FLOOR,
-               "a run's note ends above the footer");
 
 /*
  * A pulse needs a pause before the next frame.  STANDARD PWM, WIDE and
@@ -257,20 +95,6 @@ typedef struct {
 #define TYPE_COUNT 5  /**< how many profiles k_types holds */
 extern const servo_type_t k_types[TYPE_COUNT];  /**< the profiles, in tab order */
 
-/* The rows of the servo profile, which the hub's SETTINGS list edits
- * (PG_OUTPUT, no page of its own) and KST's EXPERT MODE, from the
- * footer's SETTINGS on KST.  TEST's and LIMIT RUN's settings are lists
- * (servo_test_list.c, servo_lists.c). */
-enum { PG_OUTPUT = 0, /**< the servo profile's rows, which the hub's SETTINGS edits */ PG_COUNT, PG_KST = PG_COUNT /**< KST EXPERT MODE's page, from the footer's SETTINGS on KST */ };
-
-/* Which page of rows shows, one level down from its screen: KST's EXPERT
- * MODE.  The numbers are the ones servo_screen_run_settings() hands out. */
-enum { RL_NONE = 0, /**< no page of rows over the screen */ RL_KST = 1 /**< KST EXPERT MODE's page */ };
-
-/* What a settings row edits. */
-enum { R_TYPE = 0, /**< the servo type */ R_RATE, /**< the PWM rate, Hz */ R_MIN, /**< the lowest pulse, us */ R_CENTER, /**< the center pulse, us */ R_MAX, /**< the highest pulse, us */ R_TRIM, /**< the trim, us */ R_TRAVEL, /**< the travel, degrees */
-       R_REVERSE, /**< the direction */ R_SETTING, /**< a setting of the settings table, by its id */ R_TEXT, /**< the DUT name, a text setting */ R_HV, /**< HV SERVO: the TEST steps of 7.4V and 8.4V */ R_KST_EXPERT /**< KST EXPERT MODE, ON with a 2s hold */ };
-
 /** @brief One row of the servo profile's pages. */
 typedef struct {
     uint8_t      page;  /**< the page the row is on, PG_* */
@@ -281,28 +105,6 @@ typedef struct {
                  row;            /**< the row, from the top */
     bool         wide;        /**< the value takes both columns' width    */
 } ov_row_t;
-
-/* What a press is on, in the pages and the panels they open. */
-enum { OP_NONE = 0, /**< no press taken */ OP_ROW, /**< a row of a page */ OP_KEYPAD, /**< the keypad */
-       OP_TEXT, /**< the text keyboard */ OP_CHOICE, /**< an entry of the list, by its index */ OP_CHOICE_CANCEL, /**< the list's CANCEL */ OP_WARN_APPLY, /**< the warning's APPLY, a 2s hold */ OP_WARN_CANCEL, /**< the warning's CANCEL */
-       OP_SUP_V, /**< the voltage set point of the READY card's supply */ OP_SUP_I, /**< the current set point of the READY card's supply */ OP_ASK_APPLY, /**< the question's APPLY */ OP_ASK_CANCEL, /**< the question's CANCEL */ OP_TEST_START, /**< TEST's ARM + START */
-       OP_LIM_START, /**< LIMIT RUN's start */ OP_RUN_CLOSE, /**< CLOSE of a page of rows, back to its screen */ OP_OPEN_CAPS, /**< the supply's limits on TEST's page */
-       OP_KST_EXPERT, /**< the KST EXPERT MODE row */ OP_GRAPH /**< the graph's key */ };
-
-/* What the list chooses -- the PORT button's port, the programmer family
- * (servo_pick.c) and the angle source (servo_angle_pick.c) among them --
- * and what the keypad types. */
-enum { CH_NONE = 0, /**< no target; never compared */ CH_TYPE, /**< the servo type */ CH_RATE, /**< the PWM rate */ CH_ENUM, /**< the value of an enumerated setting */ CH_PORT, /**< the PORT button's port */ CH_FAMILY, /**< the programmer family */
-       CH_SERIES, /**< the programmer's series */ CH_ANGLE, /**< the angle source */ CH_ANGLE_FIX /**< the fixed yaw axis, X or Y */ };
-enum { KT_NONE = 0, /**< no keypad open */ KT_MIN, /**< the lowest pulse, us */ KT_CENTER, /**< the center pulse, us */ KT_MAX, /**< the highest pulse, us */ KT_TRAVEL, /**< the travel, degrees */ KT_RATE, /**< a PWM rate typed, Hz */
-       KT_SETTING, /**< a setting's value */ KT_SUP_V, /**< the supply's voltage set point */ KT_SUP_I, /**< the supply's current set point */ KT_TRIM /**< the trim, us */ };
-
-/* What the question or the HV warning applies: a set point typed on the
- * SET row of LIVE, SWEEP or RUDDER, the supply's output switched on, the
- * automatic test started with steps above 6.0V, or the operator's set
- * points back onto the live output a programming port left on (both set
- * points). */
-enum { ASK_SET = 0, /**< a set point typed on the SET row of LIVE, SWEEP or RUDDER */ ASK_ON, /**< the supply's output switched on */ ASK_TEST, /**< the automatic test started with steps above 6.0V */ ASK_RESTORE /**< the operator's set points put back onto the live output */ };
 
 #define CHOICE_MAX 10  /**< how many choices a list holds at most */
 /** @brief The PORT list's most: OUTPUTS, PROG PORT 1 to 4 and the servo
@@ -375,9 +177,6 @@ typedef struct {
 } svs_drag_filter_t;
 
 /* The screen's state, the pages' with it. */
-/** @brief The outboxes servo_screen_test_peek() hands out, in its order. */
-enum { PEEK_TEST = 0, /**< TEST's outbox */ PEEK_LIM, /**< LIMIT RUN's outbox */ PEEK_RAUTO /**< RUDDER AUTO's outbox */ };
-
 /** @brief The state of the SERVO screen and of the pages and panels on it. */
 typedef struct {
     /* The profile in force, for this session only: STANDARD PWM at 50Hz
@@ -1189,13 +988,7 @@ gfx_rect_t kx_value_rect(void);
  */
 void draw_kx_value(gfx_canvas_t *c);
 
-
 /* --- servo_test_panel.c's side, which the other files call -------------- */
-
-/* The restore's stages: the OFF the run's end posted not yet taken; taken,
- * waiting for the next frame; waiting for a sample taken since; a sample
- * showed the output off. */
-enum { RS_OFF_POSTED = 0, /**< the run's OFF is posted and not yet taken */ RS_OFF_SENT, /**< taken, waiting for the next frame */ RS_SAMPLE, /**< waiting for a sample taken since */ RS_OFF_SEEN /**< a sample showed the output off */ };
 
 /* The automatic test. */
 /** @brief Why a run cannot start now, the first check of TEST's gate
@@ -1311,221 +1104,6 @@ static inline void test_ended(void)
     ++s.ctrl_rev;
 }
 
-/* --- servo_limit_panel.c's side, which the other three files call -------- */
-
-/* Why the programming is not offered, why a run cannot start now, or
- * NULL; the run ended now. */
-/**
- * @brief Why the programming is not offered, or NULL.
- *
- * @return the line; NULL when it is offered
- */
-const char *lim_prog_why(void);
-/**
- * @brief Why a run on the programming port writes nothing to the servo,
- *        neither SEARCH+PROG nor SERVO PULSES: without a PD mini the run
- *        cannot switch the servo off and on, and a written value acts only
- *        after that.
- * @return the line that says so, or NULL where the run may write
- */
-const char *lim_write_why(void);
-/**
- * @brief Why the target's pulse is off: a programmer session holding the
- *        port, PORT PWM off, or PORT PWM on and the pulse waiting.  A pulse
- *        comes on only on a bench at rest (servo_link_prog_service()); the
- *        carrier's panel asks for it only with the PROG 5V on, so a PROG
- *        5V switched on while ARMED leaves it off until a DISARM.
- * @return OUT_PORT_HELD's line while a programmer holds the port;
- *         with PORT PWM on, SERVO_STR_START_PROG_5V's while the carrier's
- *         PROG 5V box is off, else SV_LIM_PWM_SAFE's; with PORT PWM off,
- *         SV_LIM_PWM_OFF_ARMED's while ARMED (TARGET is locked), else
- *         SV_LIM_PWM_OFF's: TARGET opens the OUTPUTS entry that switches it
- */
-const char *lim_pwm_why(void);
-/**
- * @brief The run drives the rbmod carrier's programming port, fed from the
- *        PROG 5V box: a PD mini on the servo rails is not its supply, and
- *        the run neither asks nor watches it.
- * @return true on the carrier with a port as the drive's target
- */
-bool lim_fixed_supply(void);
-/**
- * @brief Why a limit run cannot start now, before any hold: the first of
- *        the gate's checks that is not met (servo_limit_ready.c).
- * @return the text; NULL when every check is met
- */
-const char *lim_blocked(void);
-/**
- * @brief Why the INA3221 is not the meter a run may start on.
- * @return the line, or NULL
- */
-const char *lim_meter_why(void);
-/**
- * @brief A PD mini feeds the servo a run reads: one answers, and the port
- *        is not the rbmod carrier's.
- * @return true when it does
- */
-bool lim_pd_feeds(void);
-/** @brief Whether a PD mini answers.  @return true then */
-bool lim_pd_answers(void);
-/**
- * @brief Ends a limit run now and does what that asks, the output off and the
- *         servo let go, before whatever ended it acts.
- *
- * @param why why the run ends
- */
-void lim_end_now(servo_test_abort_t why);
-/* ARM + START's hold completed; the run every frame; the ended run's
- * LEAVE, whichever screen is up; the meter changed under the run. */
-/** @brief Begins a limit run once ARM + START's hold completed. */
-void lim_begin(void);
-/** @brief Whether the servo node waits for a 2s hold on its own screen before
- *         the run's pulse: its grant ends after 30000ms in SAFE, which the
- *         question on an end near the center can outlast.  @return true then */
-bool lim_node_asks(void);
-/** @brief Runs the limit run for one frame.
- *  @param dt_s The time since the last one, s. */
-void lim_tick(float dt_s);
-/** @brief Follows the LEAVE of an ended run, whichever screen is up. */
-void lim_leave_follow(void);
-
-/* --- LIMIT RUN and RUDDER AUTO on a servo node port (servo_node_runs.c) */
-
-/** @brief The rows a node port's gate texts belong to. */
-typedef enum {
-    NR_ROW_NONE = 0, /**< not a node text */
-    NR_ROW_PORT,     /**< the port's programming port, source, the reading */
-    NR_ROW_METER,    /**< the node's channel stream */
-    NR_ROW_RAIL,     /**< the node's rail and the port's switch */
-    NR_ROW_PROG,     /**< the programmer on the node port */
-} nr_row_t;
-/** @brief SERVO's target is a servo node port.  @return true then */
-bool nr_on(void);
-/** @brief The target's node reads SAFE in its own frame, and its pages were
- *         read after the run's pulse let the tunnel go: both take the link's
- *         time, and the node's programming port starts no session before.
- *  @return true too for a local target */
-bool nr_safe(void);
-/** @brief A run's CONNECT, held back until nr_safe(): each frame after the
- *         run's step.  @param due the run's own memory of one held back
- *  @param asked the step asks for it now  @param running the run goes on
- *  @return true when it is to be sent now */
-bool nr_connect(bool *due, bool asked, bool running);
-/** @brief No PD mini feeds the run: a node port, or the carrier's port.
- *  @return true then */
-bool lim_no_pd(void);
-/** @brief A run's OFF: on a node port SAFE, the port and the rail off; on
- *         the carrier's port its PROG 5V; else the PD mini's output. */
-void svs_run_off(void);
-/**
- * @brief A run's bench switch time and meter silence on the target: a
- *        node port's SNR_BENCH_MS and SNR_STALE_MS, else 0 (the run's own).
- * @param bench_ms Receives the first.  @param stale_ms The second.
- */
-void nr_times(uint32_t *bench_ms, uint32_t *stale_ms);
-/** @brief A run started on a node port: its guard starts (the node's stall
- *         rule asked).  @return false when it refused: the run ends */
-bool nr_begin(void);
-/** @brief Every frame: the node's windows to the run, the guard's watch,
- *         and the run ended on the guard's end. */
-void nr_frame(void);
-/** @brief The run ended: the guard ends with it.
- *  @param all_off It ended on an error or a FAIL: every output off.
- *  @param error It ended on an error of the bench (the engine's
- *         servo_limrun_why_error() or servo_rauto_why_error()): counted
- *         as a run error, the panel latches STOP.
- *  @param why The engine's reason, for the alert. */
-void nr_done(bool all_off, bool error, servo_str_t why);
-/** @brief A node port's programming port, source or reading not ready.
- *  @return the line; NULL when ready, or on a local target */
-const char *nr_port_why(void);
-
-/**
- * @brief Why TEST takes no node channel that slews: the node's IOmcu
- *        applies CHAN_CFG SLEW itself, so TEST needs SLEW 0 on the
- *        target's node channel.  LIMIT RUN and RUDDER AUTO set their
- *        programming port's to 0.
- * @return the refusal in nr's buffer, NODE S3: CHANNEL SLEW 0.1%/s, THE
- *         RUN NEEDS 0: SET CHAN_CFG ON OUTPUTS; NULL for SLEW 0, a local
- *         target or a channel not read
- */
-const char *nr_slew_why(void);
-/** @brief A run's command on a node port within its port's range; past
- *         it the run ends (SERVO_TEST_AB_SNODE_RANGE).
- *  @param us the pulse, us  @return true when it goes */
-bool nr_cmd_ok(uint16_t us);
-/** @brief The node's channel stream not running.  @return the line, NULL */
-const char *nr_meter_why(void);
-/** @brief The node's rail off, the port off, or the rail not at 5.00V.
- *  @return the line, NULL */
-const char *nr_rail_why(void);
-
-/**
- * @brief The node rail's 5.00V alone (SNR_RAIL_MV within SNR_RAIL_TOL_MV),
- *        the check a node run's programmer CONNECT makes in place of the
- *        local PROG 5V input's (lim_seam_connect()).
- * @return The rail's line, or NULL while it reads 4.90 to 5.10V.
- */
-const char *nr_rail_5v_why(void);
-/** @brief The row a gate text belongs to.  @param why the text
- *  @return its row; NR_ROW_NONE for any other text */
-nr_row_t nr_row(const char *why);
-/** @brief Why the programmer takes no session on the node port.
- *  @return the line, NULL */
-const char *nr_prog_why(void);
-/**
- * @brief Node port S@p k as a run names it: `NODE S3 GPIO 18`, `MODUL S3
- *        GPIO 18`.
- * @param k The port, 1 to 9.  @param out The line.  @param on Its size.
- */
-void nr_port_line(unsigned k, char *out, size_t on);
-/**
- * @brief The run's OUTPUT and meter lines and its shunt: the local ones
- *        (servo_target_line(), sensors_rows_meter()), or on a node port
- *        `NODE S3 GPIO 18`, `NODE S3 0x40 CH3` and the port's 20mOhm.
- * @param out The output line.  @param on Its size.
- * @param meter The meter's name, or NULL.  @param mn Its size.
- * @param shunt The shunt, 0.1mOhm, or NULL.
- */
-void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
-                  uint16_t *shunt);
-/**
- * @brief The pulse rate a run records: on a node port the programming
- *        port's 50Hz, which the node runs whatever the local profile's
- *        rate; else @p local_hz.
- * @param local_hz The local profile's rate, Hz.
- * @return The rate, Hz.
- */
-uint16_t nr_rate_hz(uint16_t local_hz);
-
-/**
- * @brief A met row's value on a node port: METER the port's name, RAIL
- *        the rail's reading.
- * @param row The row.  @param b Receives it.  @param n Its size.
- * @return false on a local target.
- */
-bool nr_value(nr_row_t row, char *b, size_t n);
-/**
- * @brief Ends the run when the meter it reads changed under it.
- *
- * @param id the meter in force
- * @param changes the change count it was decided at
- */
-void lim_meter_follow(servo_source_id_t id, uint32_t changes);
-/**
- * @brief A DOWN on LIMIT RUN's ARM + START: STOP RUN and a sequence under
- *        way stop on it, else the hold begins where no row refuses it.
- * @param evt the DOWN
- * @return whether it landed on the hold
- */
-bool lim_hold_down(const touch_event_t *evt);
-/**
- * @brief What the left card shows of the run, as one number.
- *
- * @return the number
- */
-uint32_t lim_signature(void);
-
 /* --- servo_graph_key.c: GRAPH on LIMIT RUN, RUDDER AUTO and TEST -------- */
 
 /** @brief The three runs' files handed to graph_key.h as they stand now. */
@@ -1614,251 +1192,6 @@ bool svs_gk_rauto_down(const touch_event_t *evt);
  * @return whether it was the key's
  */
 bool svs_gk_rauto_rest(const touch_event_t *evt);
-
-/* --- servo_limit_card.c: LIMIT RUN's left card and hold ------------------ */
-
-/** @brief LIMIT RUN's left card whole.  @param c the canvas */
-void lim_render(gfx_canvas_t *c);
-/** @brief ARM + START, the step under way, or STOP RUN in the footer.
- *  @param c the canvas */
-void lim_draw_hold(gfx_canvas_t *c);
-/** @brief LOW END and HIGH END together.  @return their rectangle */
-gfx_rect_t lim_ends_rect(void);
-/** @brief The state lines' place: eight rows of 24px.
- *  @return its rectangle */
-gfx_rect_t lim_lines_rect(void);
-
-/* --- servo_limit_seam.c: the programmer a run's sessions go to ----------- */
-
-/**
- * @brief The family a run started now takes on the screen in front: RUDDER
- *        AUTO's own SERVO (SET_RAUTO_FAMILY) on RUDDER AUTO, LIMIT RUN's
- *        (SET_LIMIT_FAMILY) elsewhere.  servo_pick.c.
- * @return servo_limrun_family_t
- */
-uint8_t lim_family(void);
-/** @brief The family of the run under way or last run, else lim_family().
- *  @return servo_limrun_family_t */
-uint8_t lim_family_now(void);
-/* Each lim_seam_*() call names the family of the run it serves
- * (servo_limrun_family_t): KST/CHASERVO goes to kst_panel.h's run seam,
- * either Hitec one to hitec_panel_run.h's. */
-/** @brief The programmer can take a run's CONNECT.
- *  @param fam the family
- *  @return true when its port is in PWM with nothing under way */
-bool lim_seam_ready(uint8_t fam);
-/** @brief A run with a read begins on its family's programmer.
- *  @param fam the family */
-void lim_seam_begin(uint8_t fam);
-/** @brief CONNECT on the run's programmer, its session's supply @p mv and
- *         @p ma whether or not a PD mini feeds the servo.
- *  @param fam the family
- *  @param mv the programming voltage, mV: SERVO_LIMRUN_SUPPLY_MV
- *  @param ma the current limit, mA
- *  @param probe another family is tried when no servo answers this one
- *         (servo_limrun_probes(), servo_rauto_probes())
- *  @return true when it started */
-bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma, bool probe);
-/** @brief Why a programmer CONNECT of a run gets no supply: the rbmod
- *         carrier's input under 13.5V, or on a node port the node's rail
- *         outside 4.90 to 5.10V (nr_rail_5v_why()) and never the local
- *         input.  @return the line, NULL */
-const char *lim_seam_supply_why(void);
-
-/* --- servo_run_supply.c: the runs' 5.0V ---------------------------------- */
-
-/** @brief Whether a PD mini feeds the servo for the run: one answers, on
- *         or off on a rail that reads under 3.0V (svs_seq_need()).
- *  @return true then; false on the carrier's PROG 5V or another feed */
-bool rsup_pd_used(void);
-/** @brief Why the PD mini feeding the servo cannot take the run's 5.0V:
- *         SUPPLY's caps leave it out.  @return the reason, NULL with no
- *         PD mini or one that takes it */
-const char *rsup_why(void);
-/** @brief START: the PD mini feeding the servo to 5.0V, its current limit
- *         kept; it stays there after the run.  @return false when SUPPLY
- *         did not take 5.0V; true with no PD mini */
-bool rsup_begin(void);
-/** @brief The start sequence's read-back of the PD mini: on LIMIT RUN and
- *         RUDDER AUTO its reading must hold the run's 5.0V as well as the
- *         output on.
- *  @param set_v the set point the PD mini's reading holds, V
- *  @return true where it does, and on every other SERVO function */
-bool rsup_read_back(float set_v);
-/** @brief A run session's current limit: the PD mini's set point where it
- *         feeds the servo, else SET_SERVO_PROG_I.  @return mA */
-uint16_t rsup_ma(void);
-/** @brief The run's supply as the READY cards show it, `5.0V`.
- *  @param b where it goes @param n its size */
-void rsup_text(char *b, size_t n);
-
-/** @brief Whether a run of the function shown runs at SUPPLY's SET A: on
- *         TEST always, on LIMIT RUN and RUDDER AUTO where a PD mini feeds
- *         the servo (rsup_pd_used()).  Without one a session's limit is
- *         stored and not applied, and the servo's own supply limits it.
- *  @return true then; false on every other function */
-bool rcur_set_a(void);
-/** @brief A current limit as a row shows it: `2.00A`, `0.125A` where
- *         the mA need three digits.
- *  @param b where it goes @param n its size @param a the limit, A */
-void rcur_amps(char *b, size_t n, float a);
-/** @brief A row's value with SET A after it, `5.0V 2.00A`; @p head alone
- *         without @p set_a.
- *  @param b where it goes @param n its size
- *  @param head what the row shows before it, "" for none
- *  @param set_a whether the run takes SET A (rcur_set_a()) */
-void rcur_join(char *b, size_t n, const char *head, bool set_a);
-/** @brief An amber supply row's value with SET A: `ON AT START 2.00A`;
- *         RDY_SEQ_ON's text without @p set_a.
- *  @param b where it goes @param n its size
- *  @param set_a whether the run takes SET A (rcur_set_a()) */
-void rcur_seq(char *b, size_t n, bool set_a);
-/** @brief Why SET A takes no edit from the function shown now: a run or
- *         its start steps under way, no PD mini feeding the servo, or a
- *         programming port holding the supply.
- *  @return the reason, NULL while it takes one */
-const char *rcur_why(void);
-/** @brief SET A edited from a READY card or a list: the SET row's keypad
- *         (svs_set_point_open(KT_SUP_I)); rcur_why() in the alert band
- *         instead while it refuses. */
-void rcur_edit(void);
-/** @brief The CURRENT row of LIMIT RUN's and RUDDER AUTO's lists: SET A
- *         where a PD mini feeds the servo, a tap its keypad; `--`, locked
- *         with the reason, where none does. */
-extern const ui_setlist_custom_t rcur_row;
-/** @brief The two travel values, in the family's units.
- *  @param fam the family
- *  @param v LEFT and RIGHT
- *  @return true when the write started */
-bool lim_seam_write(uint8_t fam, const uint16_t v[2]);
-/** @brief KST's PULSE LOWER and PULSE UPPER, 0.1us.
- *  @param fam the family
- *  @param p the two pulses
- *  @return true when the write started; false for a Hitec family */
-bool lim_seam_pulses(uint8_t fam, const uint16_t p[2]);
-/** @brief FINE CENTER's write: KST's NEUTRAL, its record first.
- *  @param dus NEUTRAL, 0.1us
- *  @return true when the write started */
-bool lim_seam_center(uint16_t dus);
-/** @brief The three pulses the KST servo holds, by a read that stands.
- *  @param dus receives NEUTRAL, PULSE LOWER and PULSE UPPER, 0.1us
- *  @return false where they are not known, after a cut write too */
-bool lim_seam_center_now(uint16_t dus[3]);
-/** @brief LEAVE on the run's programmer.
- *  @param fam the family
- *  @return true when it started */
-bool lim_seam_leave(uint8_t fam);
-/** @brief The run's programmer is still leaving.
- *  @param fam the family
- *  @return true while its LEAVE runs */
-bool lim_seam_leaving(uint8_t fam);
-/** @brief The step under way, polled.
- *  @param fam the family
- *  @param ok receives whether it ended well
- *  @return true once it has ended, false while none runs or it runs */
-bool lim_seam_poll(uint8_t fam, bool *ok);
-/** @brief The CONNECT found no servo answering.
- *  @param fam the family
- *  @return true for none */
-bool lim_seam_no_servo(uint8_t fam);
-/** @brief The servo the programmer holds, as the limit run takes it:
- *         travel values, the hard rules' range, and the pulses (a Hitec
- *         servo the family's model, its DIRECTION CCW as REVERSION).
- *  @param fam the family
- *  @param sv receives it
- *  @return sv->ok: for a Hitec family, a servo of its series */
-bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv);
-/** @brief A run is over: the record of the values before it stays or closes
- *         (servo_orig_end()).
- *  @param passed it passed
- *  @param open its RESTORE is offered
- *  @param side the side each end register limits, -1 not known
- *  @param left what they hold now */
-void lim_seam_result(bool passed, bool open, const int8_t side[2],
-                     const uint16_t left[2]);
-/** @brief The model and the serial number the Hitec servo read tells: the
- *         model's name, a D series one not known by name its number; the serial
- *         number of a classic one.
- *  @param id receives both; as it was without a servo */
-void lim_seam_hitec_ident(servo_ident_t *id);
-
-/* servo_orig_keep.c, for the runs. */
-/** @brief A run begins: what it reads first is a servo not read before. */
-void servo_orig_keep_begin(void);
-/** @brief The run's first read of its servo: sv->base, base_side and record
- *         from the servo's own record, wide from those it fits.
- *  @param fam the run's family
- *  @param sv receives them
- *  @return false where the programmer holds no servo */
-bool servo_orig_keep_first(uint8_t fam, servo_limrun_servo_t *sv);
-/** @brief The run is about to write: the servo's record in the memory that a
- *         restart leaves, then the write.
- *  @param fam the run's family
- *  @param v the two values: the ends, or PULSE LOWER and UPPER in 0.1us
- *  @param pulses which of the two
- *  @return false: nothing is to be written */
-bool servo_orig_keep_write(uint8_t fam, const uint16_t v[2], bool pulses);
-/** @brief The same for FINE CENTER's write of a KST servo's NEUTRAL.
- *  @param dus NEUTRAL, 0.1us
- *  @return false without a servo read; the write is refused then */
-bool servo_orig_keep_center(uint16_t dus);
-/** @brief FINE CENTER is over; see servo_orig_end_center().
- *  @param accepted the surface stands straight
- *  @param open a write of it may be in the servo */
-void servo_orig_keep_end_center(bool accepted, bool open);
-/** @brief The write ended: what the servo holds now, where it was read.
- *  @param fam the run's family */
-void servo_orig_keep_landed(uint8_t fam);
-/** @brief The file that holds the originals: the one saved before this run's
- *         first write, or a failed run's before it.
- *  @param name the programmer's of this run; NULL or "" for none
- *  @return it */
-const char *servo_orig_keep_file(const char *name);
-/** @brief The record of the run's servo by its name: its file, or its values.
- *         The card, the report and a batch say this one.
- *  @param buf receives it, "" for none  @param n its size */
-void servo_orig_keep_name(char *buf, size_t n);
-/** @brief The record of the run's servo: the run's, or the servo's own.
- *  @param out receives it  @return false for none */
-bool servo_orig_keep_held(servo_orig_t *out);
-/** @brief The run is over: servo_orig_end().
- *  @param passed it passed
- *  @param open its RESTORE is offered
- *  @param side the side each end register limits, -1 not known */
-void servo_orig_keep_end(bool passed, bool open, const int8_t side[2]);
-/** @brief Every frame: a person's session on the KST or the HITEC page tells
- *         its servo's record. */
-void servo_orig_keep_follow(void);
-/** @brief The two values the last run found in the servo, before its first
- *         write.  @param value receives them  @return false for a run that
- *         read none */
-bool lim_seam_found(uint16_t value[2]);
-/** @brief The values the last run that read a servo left in it, without its
- *         pulses.  @param out receives them, on false for none */
-void lim_seam_held(servo_run_held_t *out);
-/** @brief A KST servo's end pulses before and now into @p h.
- *  @param h       receives them
- *  @param changed the run changed them
- *  @param was     NEUTRAL, PULSE LOWER, PULSE UPPER before, 0.1us
- *  @param now     and now */
-void svs_held_pulses(servo_run_held_t *h, bool changed, const uint16_t was[3],
-                     const uint16_t now[3]);
-/** @brief The run's backup file.
- *  @param fam the family
- *  @return its name, "" for none */
-const char *lim_seam_backup(uint8_t fam);
-/** @brief The file that holds the servo as a run found it, for a run that
- *         ended with a write on its way: the run's backup, or with none
- *         handed over yet the session's own file saved before that write.
- *  @param fam the family
- *  @return its name, "" or NULL for none */
-const char *lim_seam_backup_kept(uint8_t fam);
-/** @brief The run is over on its programmer.
- *  @param fam the family */
-void lim_seam_end(uint8_t fam);
-/** @brief A programmer page open and not holding its port closes as a run
- *         starts. */
-void lim_seam_close_pages(void);
 
 /* --- helpers the four files inline --------------------------------------- */
 
@@ -2057,32 +1390,9 @@ static inline const char *enc_name(char *buf, size_t n)
                             node ? s.nod_neg : s.imu_neg, buf, n);
 }
 
-/**
- * @brief The panel's rectangle over the left column.
- *
- * @return the rectangle
- */
-static inline gfx_rect_t overlay_area(void)
-{
-    return (gfx_rect_t){ OV_X, OV_Y, OV_W, OV_H };
-}
-
-/** @brief The bottom row of a warning or the question: its buttons' top,
- *         so they end 8px inside the left column, over the footer. */
-#define WARN_BTN_Y (CARD_FLOOR - 8 - 56)
-
-/**
- * @brief HOLD TO APPLY, or APPLY, bottom left of a warning or the question.
- * @return the button, 240 x 56px
- */
-static inline gfx_rect_t warn_apply_rect(void)
-{
-    return (gfx_rect_t){ (int16_t)(OV_X + 20), WARN_BTN_Y, 240, 56 };
-}
-
 /* The automatic test's and the limit run's: the clock they and the
- * supply's readings share, the abort for what took the INA3221 off the
- * rail, and the box on the left card both draw in. */
+ * supply's readings share, and the abort for what took the INA3221 off the
+ * rail. */
 
 /**
  * @brief The clock the run and the supply's readings share.
@@ -2115,40 +1425,6 @@ static inline servo_test_abort_t test_abort_of(servo_source_why_t why)
 }
 
 /**
- * @brief The run's box on LIVE's card, left, under the horn's angle and
- *        ARM FIRST: four lines of BOX_CELLS cells of SV_FONT_LABEL,
- *        BOX_PITCH px apart, over its one button, STOP TEST while it runs,
- *        CLOSE after.  Its right edge stays 36px left of the shaft, so the
- *        horn, its boss and its rings show at every angle while the box is
- *        up; it covers the case's left half.
- */
-#define BOX_W     346
-#define BOX_CELLS ((BOX_W - 20) / SV_CELL) /**< A line of the box: 32. */
-#define BOX_PITCH 24                       /**< Its line pitch, px. */
-#define BOX_BTN_DY 112                     /**< Its button's top, in it. */
-
-/** @brief The run's box on TEST, under the caps button, in the screen's
- *         coordinates. */
-#define BOX_Y_TEST (CARD_Y + 196)
-#define BOX_H      (BOX_BTN_DY + UI_TAP_MIN + 10) /**< Its height: 170px. */
-_Static_assert(BOX_Y_TEST + BOX_H <= CARD_FLOOR,
-               "the run's box ends above the footer");
-
-/** @brief The run's box. @return the box, in the screen's coordinates */
-static inline gfx_rect_t test_box_rect(void)
-{
-    return (gfx_rect_t){ PAD + 10, (int16_t)BOX_Y_TEST, BOX_W, BOX_H };
-}
-
-/** @brief The box's button. @return STOP TEST or CLOSE, 150 x 48px */
-static inline gfx_rect_t test_btn_rect(void)
-{
-    const gfx_rect_t b = test_box_rect();
-    return (gfx_rect_t){ (int16_t)(b.x + 10), (int16_t)(b.y + BOX_BTN_DY),
-                         150, UI_TAP_MIN };
-}
-
-/**
  * @brief A run with a step past a standard servo's rating starts only through the
  * HV warning.
  *
@@ -2158,11 +1434,6 @@ static inline bool test_needs_hv(void)
 {
     return test_top_v() > STD_SERVO_V_MAX + 0.001f;
 }
-
-/** @brief The configuration in force (servo_run.h) is a center run: the limit
- *         run brings the servo to PULSE CENTER and reads nothing first; FINE
- *         CENTER is one too.  @return true then */
-bool lim_center_only(void);
 
 /**
  * @brief The run drives the programming port: a KST or Chaservo servo is read
@@ -2377,9 +1648,6 @@ void svs_event(const touch_event_t *evt);
  *  @return true when it does (servo_fn.c) */
 bool svs_session_gone(void);
 
-/** @brief The footer's and the PORT button's presses (FP_*). */
-enum { FP_NONE = 0, /**< no footer press */ FP_PORT, /**< the PORT button */ FP_SETTINGS, /**< the footer's SETTINGS */ FP_TILE /**< a tile of the hub */ };
-
 /* --- servo_test_list.c: TEST's SETTINGS list ------------------------------ */
 
 /** @brief TEST's list rows: six headings and 22 rows, then the SERVO
@@ -2432,17 +1700,6 @@ bool svs_list_back(void);
 /** @brief A frame of the list, @p dt_s seconds. @param dt_s the frame */
 void svs_list_tick(float dt_s);
 
-/** @brief The profile's rows in the hub's list: OUTPUT, TYPE, FRAME RATE,
- *         PULSE MIN, CENTER and MAX, TRIM, TRAVEL, REVERSE, HV SERVO, then
- *         DUT, its NAME, RUN NOTE and REPORT. */
-enum {
-    SVS_PROF_OUTPUT = 0, /**< the OUTPUT heading             */
-    SVS_PROF_TYPE,       /**< TYPE                           */
-    SVS_PROF_RATE,       /**< FRAME RATE                     */
-    SVS_PROF_MIN,        /**< PULSE MIN                      */
-    SVS_PROF_ROWS = 19   /**< the hub list's rows, the SERVO LABEL
-                              block's 5 last                  */
-};
 /** @brief The profile, the hub's list, opened in the list's place on the
  *         screen shown and scrolled to @p row, or the refusal of
  *         svs_list_refused() in the alert band.  On a function screen it
@@ -2500,11 +1757,6 @@ void svs_series_pick(int value);
 const char *svs_fn_name(servo_fn_t fn);
 /* ARM or DISARM in the footer's middle slot (servo_screen_draw.c). */
 void draw_arm(gfx_canvas_t *c);
-/** @brief The PORT button. @return its rectangle, in the body */
-static inline gfx_rect_t port_rect(void)
-{
-    return (gfx_rect_t){ PORT_X, PORT_Y, PORT_W, PORT_H };
-}
 /**
  * @brief What the footer and the PORT button show, as one number: a change
  *        of it repaints them.

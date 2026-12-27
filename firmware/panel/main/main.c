@@ -112,34 +112,6 @@
 #include "outputs.h"
 #include "outputs_pages.h"
 
-/*
- * The ramp comes from the `Ramp limit` setting, 5 to 300%/s.  It governs
- * this bank, which is the modelled bench: the value it slews to is read by
- * telemetry_sim_step() and by nothing else, and only while the link is down.
- *
- * An IOmcu that is answering renders the raw command instead.  The
- * CONTROL page carries what the slider asked for, and outbind_to_chan_cfg()
- * writes no LINK_CC_SLEW for any channel, so a pin bound as a throttle steps
- * to it.  That is by decision, recorded in STATUS.md under Not planned: the
- * bank ramps a throttle upward only, so a ramp on the wire would slow the
- * rise and nothing else.  docs/Safety.md states both.
- */
-atomic_uint s_throttle_ramp;
-
-/*
- * Published by app_main, which owns the settings model, and read by the
- * control task on the other core.  The values themselves are plain floats
- * written by the settings screen, so the control task must not read them: an
- * atomic carries the converted number across instead, and gives the two
- * cores the ordering a bare float does not.
- */
-void publish_throttle_ramp(void)
-{
-    const int pct = settings_get_int(SET_OUT_RAMP);
-    const uint32_t per_s = ((uint32_t)OUT_SPAN * (uint32_t)pct) / 100u;
-    atomic_store(&s_throttle_ramp, (unsigned)per_s);
-}
-
 #include "touch.h"
 #include "touch_map.h"
 #include "fw_install.h"
@@ -148,6 +120,7 @@ void publish_throttle_ramp(void)
 #include "fw_trial.h"
 #include "panel_blec.h"
 #include "panel_ang.h"
+#include "panel_control_settings.h"
 #include "panel_rio.h"
 #include "panel_node_note.h"
 #include "panel_servo_orig.h"
@@ -171,11 +144,42 @@ void publish_throttle_ramp(void)
 #include "ui_text.h"
 #include "ui_theme.h"
 
-#include "panel_console.h"
+#include "bench_state.h"
+#include "hitec_record.h"
+#include "log_event.h"
 #include "panel.h"
-#include "panel_main.h"
+#include "panel_arm.h"
+#include "panel_art.h"
+#include "panel_bench.h"
+#include "panel_boot.h"
+#include "panel_card.h"
+#include "panel_cmd.h"
+#include "panel_console.h"
+#include "panel_control.h"
+#include "panel_esc.h"
+#include "panel_frame.h"
+#include "panel_hitec.h"
+#include "panel_kst.h"
+#include "panel_link.h"
+#include "panel_log.h"
+#include "panel_log_run.h"
+#include "panel_outputs.h"
+#include "panel_poll.h"
+#include "panel_ports.h"
+#include "panel_render.h"
+#include "panel_samples.h"
+#include "panel_services.h"
+#include "panel_settings.h"
 #include "panel_start.h"
+#include "panel_supply.h"
+#include "panel_supply_ask.h"
+#include "panel_touch.h"
 #include "panel_trial.h"
+#include "panel_yge.h"
+#include "prog_hold.h"
+#include "servo_test_io.h"
+#include "supply.h"
+#include "ui_alert_slot.h"
 
 static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */
 
@@ -199,20 +203,14 @@ atomic_uint    s_capabilities;
 link_bringup_t s_bring;
 
 /*
- * When the link went, 0 while it is up.
+ * The outage of the link, numbered (link_outage.h).
  *
- * Atomic because the two ends are different tasks: the control task stamps
- * and clears it, and the render task reads it to decide whether to open the
- * diagnosis screen and to say how long the link has been down.  A plain
- * uint32_t read across those is a data race whatever the silicon does with an
- * aligned word, and copying it to a local does not make the load itself
- * defined.
- *
- * Relaxed ordering is enough.  Nothing is published through this timestamp:
- * it orders no other write, and every reader wants the value alone.
+ * Atomic because the two ends are different tasks: the control task begins
+ * and ends it, and the render task reads it to decide whether to open the
+ * diagnosis screen and to say how long the link has been down.  Which outage
+ * has had its screen is the render loop's own (panel_frame.c).
  */
-atomic_uint s_link_lost_ms;   /* when it went, 0 while it is up   */
-bool     s_link_lost_shown;   /* the screen has had its turn      */
+link_outage_t s_link_outage;
 /*
  * Two counts, because they answer two questions.  The per-outage one sits on
  * the screen beside "down N s" and says whether the recovery is working now;
@@ -253,7 +251,7 @@ uint32_t s_recoveries_total;  /* since boot                       */
  * panel_update.c. */
 /* s_wifi_ok and s_update_back: panel_update.c. */
 
-/* A screen's command (panel_cmd_t): panel.h. */
+/* A screen's command (panel_cmd_t): panel_cmd.h. */
 
 /*
  * What became of the last output-page write.
@@ -317,7 +315,7 @@ QueueHandle_t     s_kst_q;     /**< app_main -> control task */
 QueueHandle_t     s_sample_q;  /**< control task -> app_main */
 /* The supply's samples, one entry each, for the same reason; each with the
  * servo rail's meter and its change count as last decided when the sample
- * was queued (servo_screen_supply_at()): supply_item_t, panel.h. */
+ * was queued (servo_screen_supply_at()): supply_item_t, panel_samples.h. */
 QueueHandle_t     s_supply_q;  /**< control task -> app_main */
 /* The output encoder's readings (servo_test_enc_t), each once. */
 QueueHandle_t     s_enc_q;     /**< control task -> app_main */
@@ -325,7 +323,7 @@ QueueHandle_t     s_win_q;     /**< control task -> app_main */
 QueueHandle_t     s_meter_q;   /**< control task -> app_main */
 SemaphoreHandle_t s_snap_lock;
 
-/* What the screen reads (panel_snap_t, panel.h). */
+/* What the screen reads (panel_snap_t, panel_snap.h). */
 panel_snap_t s_snap;
 
 
@@ -427,34 +425,36 @@ atomic_uint s_supply_trip_ms;
  */
 atomic_uint s_supply_ack;
 /** @brief The PROG 5V box's OFFs, counted as s_supply_offs counts the
- *         supply's (panel.h). */
+ *         supply's (panel_supply_ask.h). */
 atomic_uint s_prog5v_offs;
-/** @brief A PROG 5V OFF asked, as s_supply_off_request is (panel.h). */
+/** @brief A PROG 5V OFF asked, as s_supply_off_request is
+ *         (panel_supply_ask.h). */
 atomic_bool s_prog5v_off_request;
-/** @brief The PROG 5V ONs queued (panel.h). */
+/** @brief The PROG 5V ONs queued (panel_supply_ask.h). */
 atomic_uint s_psup_ons_sent;
-/** @brief The PROG 5V ONs the control task is done with (panel.h). */
+/** @brief The PROG 5V ONs the control task is done with
+ *         (panel_supply_ask.h). */
 atomic_uint s_psup_ons_taken;
-/** @brief The PROG 5V ONs applied, numbered (panel.h). */
+/** @brief The PROG 5V ONs applied, numbered (panel_supply_ask.h). */
 atomic_uint s_psup_gen;
-/** @brief The newest PROG 5V ON a whole frame has seen on (panel.h). */
+/** @brief The newest PROG 5V ON a whole frame has seen on
+ *         (panel_supply_ask.h). */
 atomic_uint s_psup_ack;
 /*
  * Whether the output is on, stored by the control task the moment it
- * switches, and the ONs the render side has queued against the ones the
- * control task has taken (applied or dropped).  Together they say, at any
+ * switches, and the ONs the control task has taken (applied or dropped)
+ * against the ones the render side has queued (s_supply_ons_sent,
+ * panel_render.c).  Together they say, at any
  * moment of a frame, whether the output is live or about to be: the
  * snapshot is a frame old, and an ON queued in this frame is in neither.
  * See supply_live_or_coming().
  */
-/** @brief The ARMs queued (panel.h). */
-atomic_uint s_arms_sent;
-/** @brief The ARMs the control task is done with (panel.h). */
+/** @brief The ARMs the control task is done with (panel_cmd.h). */
 atomic_uint s_arms_taken;
-/** @brief A programmer holds a port, for the render side (panel.h). */
+/** @brief A programmer holds a port, for the render side
+ *         (panel_services.h). */
 atomic_bool s_prog_open;
 atomic_bool s_supply_live;
-atomic_uint s_supply_ons_sent;
 atomic_uint s_supply_ons_taken;
 atomic_uint s_supply_ons_refused;
 /*
@@ -501,14 +501,14 @@ atomic_uint           s_drv_gaps;
  * of the events that followed the gap; s_tq_tx.lost_notice is the number of
  * the latest such item, for the check on an arm (touch_loss.h,
  * arm_watch_take_ok()).  s_tq_tx is the control task's alone.  The item is
- * touch_item_t, in panel.h.
+ * touch_item_t, in panel_touch.h.
  */
 atomic_uint        s_tq_published;
 /** @brief s_touch_q's producer: the numbers offered and the last loss
  *         notice's (touch_loss.h); the control task's alone. */
 touch_seq_tx_t     s_tq_tx;
 /** @brief control_pump()'s drains ended, and the last loss notice's number
- *         then (panel.h). */
+ *         then (panel_touch.h). */
 atomic_uint        s_pumps;
 atomic_uint        s_pump_notice;
 
@@ -529,15 +529,7 @@ atomic_uint s_arm_ack;
  */
 atomic_uint s_render_progress;
 
-/*
- * The arm in flight, control task only.  An arm's two stamps are kept from
- * the moment it is taken, because the exchanges that apply it can take two
- * seconds, and the watch starts once it is applied.
- */
-uint32_t           s_arm_take_gen;
-uint32_t           s_arm_take_drv;
-uint32_t           s_arm_gen;
-arm_watch_t        s_arm_watch;
+uint32_t           s_arm_gen;   /* control task only */
 
 /*
  * The pole count the IOmcu holds, and whether it is current.
@@ -575,7 +567,7 @@ bool s_pump_live;
 
 /* The control task's side of the run log.  The logger task, which makes
  * every card call, is panel_log.c; the run's kinds, its row and the queue
- * sizes are in panel.h. */
+ * sizes are in panel_log.h. */
 
 /*
  * The run's rows, counted by the task that posts them.
@@ -1123,9 +1115,10 @@ void app_main(void)
     panel_start_report();
     /* The settings are loaded now: the supply screen takes its limits and
      * starts its set points from them, and both reach the control task's
-     * levels before that task exists. */
+     * levels before that task exists, as the settings it goes by do. */
     supply_screen_settings_loaded();
     publish_supply_levels();
+    control_settings_publish();
     /* The servo programmer's record of a write that a restart cut
      * short. */
     kst_record_load(false);
@@ -1177,7 +1170,9 @@ void app_main(void)
                      && s_log_q != NULL && s_test_q != NULL
                      && s_note_q != NULL && s_note_mx != NULL
                      && s_console_q != NULL
-                     && s_snap_lock != NULL)
+                     && s_snap_lock != NULL
+                     && s_draw_lock != NULL && s_drawpub != NULL
+                     && s_drawshow != NULL)
                     ? ESP_OK : ESP_ERR_NO_MEM);
 
     if (!healthy) {

@@ -30,7 +30,9 @@
 
 #include "card_tree.h"
 #include "hitec_card_run.h"
-#include "panel.h"
+#include "hitec_files.h"
+#include "hitec_record.h"
+#include "panel_log.h"
 #include "servo_store.h"
 #include "storage.h"
 
@@ -39,15 +41,15 @@
 #define PATH_MAX_LEN (sizeof(STORAGE_MOUNT_POINT) + sizeof(CARD_HITEC_CONF) \
                       + STORAGE_NAME_MAX + 2u)
 
-/** @brief The request (panel.h). */
+/** @brief The request (hitec_files.h). */
 hitec_card_req_t  s_hitec_card_req;
-/** @brief The mount it was taken under (panel.h). */
+/** @brief The mount it was taken under (hitec_files.h). */
 unsigned          s_hitec_card_mount;
-/** @brief The answer (panel.h). */
+/** @brief The answer (hitec_files.h). */
 hitec_card_done_t s_hitec_card_done;
-/** @brief Requests handed over (panel.h). */
+/** @brief Requests handed over (hitec_files.h). */
 atomic_uint       s_hitec_card_sent;
-/** @brief Requests answered (panel.h). */
+/** @brief Requests answered (hitec_files.h). */
 atomic_uint       s_hitec_card_answered;
 
 /**
@@ -275,7 +277,7 @@ static const servo_store_io_t k_io = {
 };
 
 /**
- * @brief Run the request the render loop handed over (panel.h).
+ * @brief Run the request the render loop handed over (hitec_files.h).
  */
 void hitec_card_serve(void)
 {

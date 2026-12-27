@@ -19,8 +19,13 @@
 #include "panel_devimg.h"
 #include "panel_devupd.h"
 #include "panel_la.h"
+#include "panel_link.h"
+#include "panel_render.h"
+#include "panel_services.h"
+#include "panel_supply.h"
 #include "rcbench_version.h"
 #include "sense_link.h"
+#include "supply.h"
 #include "supply_link.h"
 #include "ui_board.h"
 

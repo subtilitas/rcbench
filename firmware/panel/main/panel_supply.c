@@ -16,6 +16,7 @@
 
 #include "arming.h"
 #include "band_supply_src.h"
+#include "bench_state.h"
 #include "cmd_judge.h"
 #include "cmd_say.h"
 #include "error_sites.h"
@@ -24,20 +25,42 @@
 #include "fw_c6.h"
 #include "link_host.h"
 #include "link_pages.h"
+#include "log_cadence.h"
+#include "log_event.h"
+#include "out_bind.h"
 #include "outputs.h"
+#include "panel.h"
 #include "panel_ang.h"
+#include "panel_arm.h"
 #include "panel_band.h"
+#include "panel_bench.h"
 #include "panel_ble_sec.h"
+#include "panel_cmd.h"
+#include "panel_control.h"
+#include "panel_link.h"
+#include "panel_log.h"
+#include "panel_log_run.h"
 #include "panel_pair.h"
+#include "panel_poll.h"
+#include "panel_samples.h"
+#include "panel_services.h"
 #include "panel_srv.h"
 #include "panel_bal.h"
 #include "panel_imu.h"
 #include "panel_dial.h"
 #include "panel_pnode.h"
 #include "panel_snode.h"
-#include "panel.h"
+#include "panel_stop.h"
+#include "panel_supply.h"
+#include "panel_supply_ask.h"
+#include "panel_touch.h"
+#include "prog5v_box.h"
+#include "prog5v_lost.h"
+#include "prog_hold.h"
+#include "prog_supply_link.h"
 #include "servo_node_link.h"
 #include "servo_source.h"
+#include "stop_latch.h"
 #include "supply.h"
 #include "supply_link.h"
 #include "supply_refusal.h"
@@ -637,7 +660,7 @@ static __attribute__((noinline)) bool on_counts(const panel_cmd_t *pc)
     switch (v) {
     case CMD_ON_HELD:
         /* Its reset releases a pressed STOP, and takes the alert back. */
-        s_stop_alert = control_alert_kept(TR(ALERT_STOP_HELD));
+        control_alert_keep(&s_stop_alert, TR(ALERT_STOP_HELD));
         break;
     case CMD_ON_UPDATE:
         /* The C6 radio's update ends in a restart of the panel, which
@@ -1129,12 +1152,11 @@ static void supply_link_alerts(void)
         control_alert(line);
     }
     if ((ev & SUPPLY_LINK_EV_WIRING_REFUSED) != 0u) {
-        s_wire_alert_gen = control_alert_numbered(TR(ALERT_PDMINI_PINS));
+        control_alert_keep(&s_wire_alert_gen, TR(ALERT_PDMINI_PINS));
         s_wire_alert_ev  = SUPPLY_LINK_EV_WIRING_REFUSED;
     }
     if ((ev & SUPPLY_LINK_EV_WIRING_LIVE) != 0u) {
-        s_wire_alert_gen = control_alert_numbered(
-            TR(ALERT_PDMINI_WIRING_LIVE));
+        control_alert_keep(&s_wire_alert_gen, TR(ALERT_PDMINI_WIRING_LIVE));
         s_wire_alert_ev  = SUPPLY_LINK_EV_WIRING_LIVE;
     }
     if ((ev & SUPPLY_LINK_EV_STUCK) != 0u) {
@@ -1168,7 +1190,7 @@ static void input_publish(void)
         char line[ALERT_MAX];
         snprintf(line, sizeof(line), TR(P5_IN_WHY), low / 1000u,
                  (low % 1000u) / 100u);
-        posted = control_alert_kept(line);
+        control_alert_keep(&posted, line);
     } else if (low == 0u && posted != 0u) {
         control_alert_withdraw(posted);
         posted = 0u;

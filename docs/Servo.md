@@ -1857,7 +1857,7 @@ Late: moves with detected movement that did not arrive within 3300ms.
 Unseen: moves with no movement seen; not timed, not counted late.
 
 BROWN-OUT
-Movement seen at every step down to 3.00V; lower not tested.
+Movement seen at every step down to 3.00V; lower not measured.
 Movement seen: a current reading differs from the pre-move level by more than Thresh (0.023A at 3.00V).
 
 AGAINST THE PASS/FAIL LIMITS
@@ -3266,7 +3266,8 @@ Holding current max and Stall threshold. The tab adds 4 choices:
 
 The choices hold until a restart. They change while no run goes; a tap
 during a run says `THE TEST RUNS: STOP TEST FIRST`. The 7.40V and 8.40V
-steps run with HV SERVO ON only.
+steps run with HV SERVO ON only. HV SERVO goes OFF on the press, also beside
+an open list; under the list's box a press is the list's.
 
 ![TEST, the CHANNELS list](img/snode-test-list.png)
 

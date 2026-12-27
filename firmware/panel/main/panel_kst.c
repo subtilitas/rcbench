@@ -21,8 +21,14 @@
 #include "link_host.h"
 #include "link_pages.h"
 #include "outputs.h"
-#include "panel.h"
+#include "panel_bench.h"
+#include "panel_control_settings.h"
+#include "panel_kst.h"
+#include "panel_link.h"
 #include "panel_rio_prog.h"
+#include "panel_services.h"
+#include "panel_supply.h"
+#include "panel_time.h"
 #include "prog_link.h"
 #include "prog_supply_link.h"
 #include "servo_node_target.h"
@@ -105,9 +111,10 @@ static void kst_cuts_follow(void)
 
 bool prog_order_moved(const order_target_t *asked)
 {
-    /* The setting itself, not a level a frame old: a CONNECT after a quick
-     * pick is not refused. */
-    const order_target_t now = servo_order_bench(&s_prog_link);
+    /* The target last published, not the one of this pass: a CONNECT after a
+     * quick pick is not refused. */
+    const order_target_t now =
+        servo_order_bench(control_servo_target(), &s_prog_link);
     return order_target_moved(asked, &now);
 }
 

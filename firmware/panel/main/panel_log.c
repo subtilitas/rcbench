@@ -26,24 +26,43 @@
 
 #include "card_tree.h"
 #include "error_sites.h"
+#include "esp_timer.h"
 #include "fault_log.h"
+#include "fm_logname.h"
+#include "freertos/semphr.h"
+#include "hitec_files.h"
+#include "hitec_record.h"
+#include "link_bringup.h"
+#include "log_cadence.h"
+#include "log_cols.h"
+#include "log_event.h"
 #include "log_name.h"
 #include "log_take.h"
 #include "log_info.h"
 #include "log_viewer_screen.h"
 #include "log_writer.h"
 #include "panel.h"
+#include "panel_card.h"
+#include "panel_esc_card.h"
+#include "panel_link.h"
+#include "panel_log.h"
+#include "panel_log_rename.h"
+#include "panel_log_run.h"
 #include "panel_plane.h"
 #include "panel_sbk.h"
+#include "panel_sense.h"
 #include "panel_servo.h"
 #include "panel_srvlog.h"
 #include "panel_start.h"
 #include "panel_bal.h"
 #include "panel_trial.h"
 #include "panel_prnfiles.h"
+#include "prog_hold.h"
 #include "run_info.h"
 #include "servo_name.h"
 #include "servo_take.h"
+#include "servo_test_io.h"
+#include "settings.h"
 #include "storage.h"
 #include "ui_card_text.h"
 #include "ui_text.h"
@@ -105,6 +124,46 @@ SemaphoreHandle_t s_note_mx;
  * preemption that matters is the control task taking the core back.
  */
 atomic_uint s_log_run_now;
+
+/**
+ * @brief The run the logger has open, as a run number, or 0 for none.
+ *
+ * Written by the runlog task and read by the task that renders, by the file
+ * manager's job and by the page server's task (log_open_marks()).  A run whose
+ * file is still open is not a run this viewer can read: FAT keeps a file's
+ * length in its directory entry and f_close is what writes it, so the size
+ * the walk sees is the size at the last commit and the rows since then are
+ * not in it.  The viewer would show a run that is still growing as a
+ * finished one, and the operator has no way to tell the two apart.
+ *
+ * So it is left out of the list until the logger closes it, which is one
+ * pass of the logger after the queue drains.  A stalled card makes that
+ * window long, which is exactly when the difference matters.
+ */
+static atomic_uint s_log_open_run;
+
+/**
+ * @brief The servo test's CSV while the logger writes it, as a run number,
+ *        or 0: held back from the viewer for the reason s_log_open_run is.
+ *        A bench run and a test run are open at once, so it is a second
+ *        marker.
+ */
+static atomic_uint s_test_open_run;
+
+/**
+ * @brief The servo node's RSRVnnn.CSV while the logger writes it, as a run
+ *        number, or 0 (panel_srvlog.c): held back from the viewer for the
+ *        reason s_log_open_run is, in the folder log_open_marks() names.
+ */
+static atomic_uint s_srv_open_run;
+
+/**
+ * @brief A test's report, ATESTnnn.TXT or LIMITnnn.TXT, from its open to its
+ *        close, as a run number, or 0: the automatic test's after its CSV,
+ *        and the limit run's, which has no CSV.  An open report is an open
+ *        run (panel_run_open()).
+ */
+static atomic_uint s_test_open_txt;
 
 /* The logger task's own, from here down: nothing else reads or writes them. */
 /** @brief The open log file; NULL when no run is open or its open failed. */
@@ -973,9 +1032,9 @@ QueueHandle_t s_test_q;           /**< render loop -> logger */
  * s_test_files (log_test_files()). */
 atomic_uint s_test_opens_sent;
 atomic_uint s_test_opens_done;
-/* ENDs the render loop queued, and those this task has taken: a run's
- * file is closed and s_test_report set for it once they match. */
-unsigned    s_test_ends_sent;
+/* ENDs this task has taken: a run's file is closed and s_test_report set for
+ * it once they match the ENDs the render loop queued (s_test_ends_sent,
+ * panel_render.c). */
 atomic_uint s_test_ends_done;
 /* Whether the last run's report reached the card whole; set at its END. */
 atomic_bool s_test_report;

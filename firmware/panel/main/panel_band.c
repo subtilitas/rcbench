@@ -9,8 +9,10 @@
 #include <stdatomic.h>
 
 #include "band_supply_src.h"
-#include "panel.h"
+#include "panel_link.h"
 #include "panel_rio_prog.h"
+#include "panel_supply.h"
+#include "panel_time.h"
 
 /** @brief The outputs as last stepped, band_supply_pack()'s words. */
 static atomic_uint s_band_supply[BAND_SUPPLY_COUNT];

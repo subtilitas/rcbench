@@ -21,8 +21,8 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 
-#include "panel.h"
 #include "panel_srv.h"
+#include "panel_time.h"
 
 /** @brief The console lines' tag. */
 static const char *TAG = "rio";

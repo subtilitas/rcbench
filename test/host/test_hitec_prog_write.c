@@ -853,7 +853,7 @@ static size_t card_take(hitec_card_record_t *r)
     return len;
 }
 
-/* Review round 1 on #613: the answer to the record of an aborted write
+/* The answer to the record of an aborted write
  * released the next write before the card held that write's record. */
 TEST_CASE(the_answer_to_an_aborted_writes_record_releases_no_later_write)
 {
@@ -984,7 +984,7 @@ TEST_CASE(an_older_text_never_answered_ends_the_write_at_3000ms)
     CHECK_EQ(g_drv.d_writes, 0u);
 }
 
-/* Review round 2 on #613: the card's answer started the write with the
+/* The card's answer started the write with the
  * switch off.  The gate is taken again when the card has the record. */
 
 /* A D485HW read with the switch on and a card that answers by hand; a

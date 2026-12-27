@@ -77,8 +77,8 @@ const S = {
     'Trenne zuerst den Akku vom XT60-Stecker. Ein Board ohne rcbench-Firmware: Halte BOOT (IO0), während du das Kabel einsteckst.',
   ],
   'cn_dial-k518': [
-    'A K518 without rcbench firmware: hold BOOT (GPIO0, behind the pinhole beside the USB-C socket) while you plug in the cable. Use a USB-A to USB-C cable. One plug orientation reaches the ESP32-S3; when the browser lists no port of it, turn the plug over.',
-    'Ein K518 ohne rcbench-Firmware: Halte BOOT (GPIO0, hinter dem Loch neben der USB-C-Buchse), während du das Kabel einsteckst. Verwende ein USB-A-auf-USB-C-Kabel. Eine Steckrichtung erreicht den ESP32-S3; zeigt der Browser keinen Port von ihm, drehe den Stecker um.',
+    'A K518 without rcbench firmware: hold BOOT (GPIO0, behind the pinhole beside the USB-C socket) while you plug in the cable. Any USB-C cable works, USB-C to USB-C too. One plug orientation reaches the ESP32-S3; when the browser lists no port of it, turn the plug over.',
+    'Ein K518 ohne rcbench-Firmware: Halte BOOT (GPIO0, hinter dem Loch neben der USB-C-Buchse), während du das Kabel einsteckst. Jedes USB-C-Kabel geht, auch USB-C auf USB-C. Eine Steckrichtung erreicht den ESP32-S3; zeigt der Browser keinen Port von ihm, drehe den Stecker um.',
   ],
   'cn_node-srv': [
     'Disconnect the battery from the XT60 connector first. A board without rcbench firmware: hold BOOT (IO0) while you plug in the cable.',
@@ -366,8 +366,8 @@ const S = {
     'Diese Seite sendet keine Daten und lädt nichts von anderen Servern. Die Firmware-Images sind Kopien der Release-Assets auf dieser Seite.',
   ],
   footDev: [
-    'rcbench is under development, and its functions are not verified on hardware.',
-    'rcbench ist in Entwicklung, und seine Funktionen sind nicht auf Hardware verifiziert.',
+    'rcbench is under development. Functions change between releases.',
+    'rcbench ist in Entwicklung. Funktionen ändern sich zwischen Releases.',
   ],
   footConfigurator: ['Configurator', 'Konfigurator'],
   footLicences: ['Licences of the bundled libraries', 'Lizenzen der eingebundenen Bibliotheken'],

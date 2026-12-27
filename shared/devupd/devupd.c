@@ -379,6 +379,9 @@ devupd_row_t devupd_row(const devupd_row_in_t *in)
     if (in->busy) {
         return DEVUPD_ROW_UPDATING;
     }
+    if (in->usb_first && in->linked && in->known) {
+        return DEVUPD_ROW_USB;
+    }
     if (!in->have_image) {
         return DEVUPD_ROW_NO_IMAGE;
     }

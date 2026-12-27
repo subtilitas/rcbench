@@ -50,8 +50,8 @@ test('every ESP32 board has its name in the installed-firmware texts, and a conn
 });
 
 test('the K518 hint names its BOOT key, the cable and the plug orientation; the 1.85 hint its socket', () => {
-  assert.match(strings('cn_dial-k518')[0], /BOOT \(GPIO0.*pinhole.*USB-A to USB-C.*turn the plug over/s);
-  assert.match(strings('cn_dial-k518')[1], /BOOT \(GPIO0.*USB-A-auf-USB-C.*Stecker um/s);
+  assert.match(strings('cn_dial-k518')[0], /BOOT \(GPIO0.*pinhole.*USB-C to USB-C too.*turn the plug over/s);
+  assert.match(strings('cn_dial-k518')[1], /BOOT \(GPIO0.*auch USB-C auf USB-C.*Stecker um/s);
   assert.match(strings('cn_node-ws185')[0], /J3.*BOOT \(IO0\)/s);
   assert.match(strings('cn_node-srv')[0], /XT60.*BOOT \(IO0\)/s);
 });

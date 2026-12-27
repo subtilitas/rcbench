@@ -21,6 +21,7 @@
 #include "freertos/task.h"
 
 #include "arming.h"
+#include "bench_state.h"
 #include "can_twai.h"
 #include "coproc_update_screen.h"
 #include "display.h"
@@ -36,12 +37,23 @@
 #include "link_pages.h"
 #include "link_port.h"
 #include "link_update_host.h"
+#include "log_viewer_screen.h"
 #include "out_bind.h"
 #include "outputs.h"
 #include "panel.h"
+#include "panel_art.h"
+#include "panel_bench.h"
+#include "panel_c6.h"
+#include "panel_control.h"
 #include "panel_cu_images.h"
 #include "panel_devimg.h"
 #include "panel_devupd.h"
+#include "panel_frame.h"
+#include "panel_link.h"
+#include "panel_log.h"
+#include "panel_poll.h"
+#include "panel_render.h"
+#include "panel_update.h"
 #include "rcbench_version.h"
 #include "settings.h"
 #include "upd_screen.h"
@@ -279,9 +291,7 @@ static void cu_give_back(void *ctx)
     s_cu_missed = false;
     /* The link-lost screen counts from here, not from the update's start:
      * the poll finds the IOmcu inside its LINK_LOST_SCREEN_MS. */
-    if (atomic_load(&s_link_lost_ms) != 0u) {
-        atomic_store(&s_link_lost_ms, now_ms());
-    }
+    link_outage_restart(&s_link_outage, now_ms());
 }
 
 /** @brief fw_cu_io_t.publish: into the snapshot, in one lock.
@@ -1076,7 +1086,7 @@ static void upd_ver_text(fw_version_t v, char *out, size_t n)
  * @brief Once a frame, after wifi_service(): the start-up check, what
  *        UPDATES and the reminder ask for, the job's aborts, the
  *        download's screen, and what UPDATES shows.  @p armed includes an
- *        arm waiting; panel.h names each parameter.
+ *        arm waiting; panel_update.h names each parameter.
  */
 void upd_service(bool armed, bool unsafe, uint32_t stops_now,
                  const cu_snap_t *cs)

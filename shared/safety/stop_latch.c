@@ -176,7 +176,6 @@ static bool read_all_off(stop_latch_t *l, stop_latch_in_t *in,
  */
 static void ask(stop_latch_t *l, stop_latch_in_t *in, const stop_latch_io_t *io)
 {
-    l->read_any = true;
     l->read_ms  = in->now_ms;
     l->read_off = read_all_off(l, in, io);
 }
@@ -213,7 +212,6 @@ static bool take_hold(stop_latch_t *l, const stop_latch_in_t *in)
     }
     l->state    = STOP_LATCH_HOLD_DONE;
     l->hold_ms  = in->hold_ms;
-    l->read_any = false;
     l->read_off = false;
     return true;
 }

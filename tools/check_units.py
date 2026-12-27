@@ -59,11 +59,11 @@ from __future__ import annotations
 import ast
 import io
 import re
-import subprocess
 import sys
 import tokenize
 from pathlib import Path
 
+from lib.git import tracked
 import textdb
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -434,13 +434,6 @@ def covered(path: str, text: str, groups: list | None = None) -> str | None:
     return None
 
 
-def tracked() -> list:
-    """Returns the paths git tracks, relative to the tree's root."""
-    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True,
-                         capture_output=True).stdout.decode()
-    return [p for p in out.split("\0") if p]
-
-
 def parse_allow(text: str) -> list:
     """Reads the allowlist: [path, text, reason, line number] per entry."""
     entries, reason = [], ""
@@ -564,7 +557,7 @@ def main(argv: list) -> int:
     used = set()
     found = 0
     capped = 0
-    for path in tracked():
+    for path in tracked(root=ROOT):
         full = ROOT / path
         if not full.is_file():
             continue

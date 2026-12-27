@@ -26,6 +26,9 @@
  * - servo-hub-node: the SERVO hub with the node bound and linked;
  *   -connecting and -taken: with the longest name beside CONNECTING, and
  *   the state too long to stand beside it.
+ * - snode-off, snode-pass-off, snode-power-off, snode-graph-off,
+ *   snode-channel-off: those tabs and S2's channel view, SAFE with the rail
+ *   and every port off, under the guide's pages (render_help.c).
  * - snode-test*: TEST, posed by render_srvn_test.c.
  * - snode-bus*: BUS, posed by render_srvn_bus.c.
  *
@@ -202,10 +205,18 @@ static void node(srv_view_t *v, unsigned i, bool armed, bool rail)
     w->pst.in[6].frames = 9331u;
 }
 
-void render_srvn_pose(const char *view)
+void render_srvn_pose(const char *full)
 {
-    if (!render_srvn_view(view)) {
+    if (!render_srvn_view(full)) {
         return;
+    }
+    /* `-off`: the view SAFE, its rail and every port off. */
+    char view[40];
+    (void)snprintf(view, sizeof(view), "%s", full);
+    const size_t len = strlen(view);
+    const bool all_off = len > 4u && strcmp(view + len - 4u, "-off") == 0;
+    if (all_off) {
+        view[len - 4u] = '\0';
     }
     settings_set(SET_SNODE_EN, 1.0f);
     settings_set_text(SET_TEXT_SNODE_ADDR, "D4:F9:8D:12:5B:20 P");
@@ -215,17 +226,18 @@ void render_srvn_pose(const char *view)
         return;
     }
     if (strncmp(view, "snode-bus", 9) == 0) {
-        render_srvn_bus_pose(view);
+        render_srvn_bus_pose(full);
         return;
     }
     const bool graph = strncmp(view, "snode-graph", 11) == 0;
-    const bool armed = strcmp(view, "snode") == 0 || strcmp(view, "snode-pass") == 0
-                       || strcmp(view, "snode-channel") == 0 || graph
-                       || strcmp(view, "snode-log") == 0;
+    const bool armed = !all_off
+                       && (strcmp(view, "snode") == 0 || strcmp(view, "snode-pass") == 0
+                           || strcmp(view, "snode-channel") == 0 || graph
+                           || strcmp(view, "snode-log") == 0);
     static const srv_log_io_t k_io = { post, NULL, NULL };
     memset(&s_word, 0, sizeof(s_word));
     srvn_screen_set_log_io(&k_io, word, NULL);
-    const bool rail = strcmp(view, "snode-source") != 0
+    const bool rail = !all_off && strcmp(view, "snode-source") != 0
                       && strcmp(view, "snode-fault") != 0;
     const bool ended = strcmp(view, "snode-log-ended") == 0;
     const unsigned views = graph ? 1200u : ended ? 300u : 200u;

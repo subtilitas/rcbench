@@ -195,8 +195,8 @@ UI_TEXT(BH_LINK_UP, 0,
     "The IOmcu is responding on the CAN bus. The screens control its outputs and show its readings. The panel requests data every 50ms. If the IOmcu stops responding while ARMED, the bench switches to SAFE.",
     "Der IOmcu antwortet am CAN-Bus. Die Seiten steuern seine Ausgänge und zeigen seine Messwerte. Das Panel fragt alle 50ms Daten ab. Antwortet der IOmcu bei ARMED nicht mehr, schaltet der Prüfstand auf SAFE.")
 UI_TEXT(BH_NO_LINK, 0,
-    "No IOmcu is responding. The panel tries once a second. The screens show simulated data, and the IOmcu outputs stay off. Check the IOmcu's power supply and CAN cable. A different major protocol version also causes NO LINK. Install firmware from the same release on both boards.",
-    "Kein IOmcu antwortet. Das Panel versucht es einmal pro Sekunde. Die Seiten zeigen simulierte Daten. Die Ausgänge des IOmcu bleiben aus. Prüfe seine Versorgung und das CAN-Kabel. Eine andere Hauptversion des Protokolls führt ebenfalls zu KEINE VERBINDUNG. Installiere auf beiden Platinen Firmware aus demselben Release.")
+    "Check the IOmcu's power supply and the CAN cable. Install firmware from one release on both boards: another major protocol version gives NO LINK too. The screens show simulated data, and the IOmcu outputs stay off.",
+    "Prüfe die Versorgung des IOmcu und das CAN-Kabel. Installiere auf beiden Platinen Firmware aus einem Release: Eine andere Hauptversion des Protokolls führt ebenfalls zu KEINE VERBINDUNG. Die Seiten zeigen simulierte Daten, und die Ausgänge des IOmcu bleiben aus.")
 UI_TEXT(BH_MODE_BENCH, 0,
     "The IOmcu is responding. The screens control its outputs and show its data. If it stops responding, the mode changes to SIM.",
     "Der IOmcu antwortet. Die Seiten steuern seine Ausgänge und zeigen seine Daten. Antwortet er nicht mehr, wechselt der Modus zu SIM.")
@@ -847,8 +847,8 @@ UI_TEXT(BF_DROPPED_MEANS, 0,
     "Frames arrived intact, then were discarded unread. Not a wiring fault.",
     "Frames kamen korrekt an, wurden aber ungelesen verworfen. Kein Verkabelungsfehler.")
 UI_TEXT(BF_SILENT_1, 0,
-    "Check the IOmcu's power LED, not the panel's.",
-    "Prüfe die Versorgungs-LED am IOmcu, nicht die am Panel.")
+    "Read the IOmcu's USB console: it prints CAN up.",
+    "Lies die USB-Konsole des IOmcu: Sie meldet CAN up.")
 UI_TEXT(BF_SILENT_2, 0,
     "Connect CANH to CANH and CANL to CANL. Do not cross them.",
     "Verbinde CANH mit CANH und CANL mit CANL. Vertausche sie nicht.")
@@ -1242,9 +1242,6 @@ UI_TEXT(OUT_PORT_PWM, 0,
 UI_TEXT(PC_TITLE, 44,
     "PROGRAMMING PORT",
     "PROGRAMMIERPORT")
-UI_TEXT(PC_ROW, 30,
-    "%s GPIO %u  5V FIXED",
-    "%s GPIO %u  5V FEST")
 UI_TEXT(PC_NO_PIN, 60,
     "PROG PORT %u HAS NO PIN: SET ONE ON OUTPUTS",
     "PROG-PORT %u HAT KEINEN PIN: SETZE EINEN AUF OUTPUTS")
@@ -4267,6 +4264,256 @@ UI_TEXT(LOG_LEG_FALLING, 0,
     "FALLING",
     "FALLEND")
 
+/* RECEIVER's screen guide (help_receiver.c), as LOGS'. */
+UI_TEXT(HG_RX_TITLE_LINE, 0,
+    "RECEIVER: LINE AND CHANNELS",
+    "RECEIVER: LEITUNG UND KANÄLE")
+UI_TEXT(HG_RX_TITLE_SIGNAL, 0,
+    "RECEIVER: SIGNAL AND OUTPUTS",
+    "RECEIVER: SIGNAL UND AUSGÄNGE")
+UI_TEXT(HG_RX_OUTPUT_NAME, 0,
+    "OUTPUT",
+    "AUSGANG")
+UI_TEXT(HG_RX_PORT_NAME, 0,
+    "PORT",
+    "PORT")
+UI_TEXT(HG_RX_P5_NAME, 0,
+    "PROG 5V",
+    "PROG 5V")
+UI_TEXT(HG_RX_SUPPLY_NAME, 0,
+    "SERVO SUPPLY",
+    "SERVOVERSORGUNG")
+UI_TEXT(HG_RX_TABS, 0,
+    "Puts channels on the servo outputs. RAW DATA shows the last frame, CHANNELS all 16 channels.",
+    "Legt Kanäle auf die Servoausgänge. ROHDATEN zeigt den letzten Frame, KANÄLE alle 16 Kanäle.")
+UI_TEXT(HG_RX_BUS, 0,
+    "The receiver's bus. AUTO tries each for 600ms and keeps the one that sends. S.BUS has its scale here.",
+    "Der Bus des Empfängers. AUTO testet jeden 600ms und bleibt beim sendenden. Bei S.BUS mit Skala.")
+UI_TEXT(HG_RX_LANE, 0,
+    "The last 200 values, a bar from the center and the pulse in us. A line across all lanes is a dropout.",
+    "Die letzten 200 Werte, ein Balken ab der Mitte, der Puls in us. Ein Strich in allen Spuren ist ein Aussetzer.")
+UI_TEXT(HG_RX_FRAME, 0,
+    "The newest frame as hexadecimal bytes, 8 a row. On PPM it lists the widths of the slots in us.",
+    "Der neueste Frame als hexadezimale Bytes, 8 je Zeile. Bei PPM die Breiten der Slots in us.")
+UI_TEXT(HG_RX_COUNTS, 0,
+    "Wrong parity bits. FRAMING, LOST and DROPPED count the other line faults; together they are LINE ERR.",
+    "Falsche Paritätsbits. FRAMING, LOST, DROPPED zählen die übrigen Fehler; zusammen sind sie LEITUNG.")
+UI_TEXT(HG_RX_OUTPUT, 0,
+    "A servo PWM output and the channel it follows. Tap it while SAFE for CH 1 to 16, REVERSE, REMOVE.",
+    "Ein Servo-PWM-Ausgang und sein Kanal. Tippe bei SAFE darauf: K 1 bis 16, UMKEHREN, ENTFERNEN.")
+UI_TEXT(HG_RX_OPEN, 0,
+    "No output is a servo PWM yet. Set the servo's pin to SERVO PWM there, then map it here.",
+    "Noch kein Ausgang ist Servo-PWM. Stelle den Pin dort auf SERVO PWM, dann ordne ihn hier zu.")
+UI_TEXT(HG_RX_P5, 0,
+    "Feeds the receiver on the programming port. ON is a 2s hold, OFF acts on the press.",
+    "Versorgt den Empfänger am Programmierport. EIN: 2s halten, AUS wirkt beim Drücken.")
+UI_TEXT(HG_RX_PORT, 0,
+    "The programming port the receiver's signal wire is on.",
+    "Der Programmierport mit der Signalleitung des Empfängers.")
+UI_TEXT(HG_RX_STATE, 0,
+    "NO SIGNAL, FRAME LOST, FAILSAFE or LIVE, the reason under it. After a stop a tap opens the line again.",
+    "KEIN SIGNAL, FRAME LOST, FAILSAFE oder LIVE, darunter der Grund. Nach einem Stopp öffnet Tippen neu.")
+UI_TEXT(HG_RX_RATE, 0,
+    "Frames a second. The rows under it count the frames, the damaged ones and the faults on the line.",
+    "Frames pro Sekunde. Die Zeilen darunter zählen Frames, beschädigte Frames und Fehler der Leitung.")
+UI_TEXT(HG_RX_SUPPLY, 0,
+    "The PD mini at SUPPLY's set points, for the servos. ON is a 2s hold, OFF acts on the press.",
+    "Das PD mini mit den Sollwerten von SUPPLY für die Servos. EIN: 2s halten, AUS wirkt beim Drücken.")
+UI_TEXT(HG_RX_ARM, 0,
+    "A 2s hold: the mapped outputs follow the receiver. DISARM or leaving RECEIVER ends it.",
+    "2s halten: Die zugeordneten Ausgänge folgen dem Empfänger. DISARM oder Verlassen beendet es.")
+UI_TEXT(HG_RX_PASS, 0,
+    "Puts the mapped channels on the servo outputs. ON is a tap while SAFE; ARM then shows beside it.",
+    "Legt die zugeordneten Kanäle auf die Servoausgänge. EIN bei SAFE antippen, ARM erscheint daneben.")
+
+/* SERVO NODE's screen guide (help_srvn.c), as LOGS'. */
+UI_TEXT(HG_SN_TITLE_CHANNELS, 0,
+    "SERVO NODE: CHANNELS",
+    "SERVO MODUL: KANÄLE")
+UI_TEXT(HG_SN_TITLE_PASS, 0,
+    "SERVO NODE: PASS",
+    "SERVO MODUL: PASS")
+UI_TEXT(HG_SN_TITLE_POWER, 0,
+    "SERVO NODE: POWER",
+    "SERVO MODUL: VERSORGUNG")
+UI_TEXT(HG_SN_TITLE_GRAPH, 0,
+    "SERVO NODE: GRAPH",
+    "SERVO MODUL: GRAFIK")
+UI_TEXT(HG_SN_TITLE_LOG, 0,
+    "SERVO NODE: LOG",
+    "SERVO MODUL: LOG")
+UI_TEXT(HG_SN_TITLE_TEST, 0,
+    "SERVO NODE: TEST",
+    "SERVO MODUL: TEST")
+UI_TEXT(HG_SN_TITLE_BUS, 0,
+    "SERVO NODE: BUS",
+    "SERVO MODUL: BUS")
+UI_TEXT(HG_SN_TITLE_CHANNEL, 0,
+    "SERVO NODE: ONE CHANNEL",
+    "SERVO MODUL: EIN KANAL")
+UI_TEXT(HG_SN_PORTS_NAME, 0,
+    "PORTS",
+    "PORTS")
+UI_TEXT(HG_SN_TABS, 0,
+    "Compares receiver and servo. POWER has the rail and the ports, CHANNELS S1 to S9 as they are now.",
+    "Vergleicht Empfänger und Servo. VERSORGUNG hat Schiene und Ports, KANÄLE zeigt S1 bis S9 jetzt.")
+UI_TEXT(HG_SN_RAIL, 0,
+    "The servo voltage of all ports. ON needs an ARM NODE on this link; OFF acts on the press.",
+    "Die Servospannung aller Ports. EIN braucht vorher ARM MODUL; AUS wirkt beim Drücken.")
+UI_TEXT(HG_SN_SOURCE, 0,
+    "What drives the channel: PASS-THROUGH the receiver, BENCH the panel. Tap to change it while SAFE.",
+    "Was den Kanal steuert: PASS-THROUGH der Empfänger, BENCH das Panel. Bei SAFE antippen zum Ändern.")
+UI_TEXT(HG_SN_IN, 0,
+    "The pulse from the receiver, beside it the pulse to the servo. RX LOST: no pulse comes in.",
+    "Der Puls vom Empfänger, daneben der Puls zum Servo. KEIN RX: Es kommt kein Puls an.")
+UI_TEXT(HG_SN_STRIP, 0,
+    "The ports switched on, VIN, which feeds the node, and the packets a second with the GAPS lost.",
+    "Die eingeschalteten Ports, VIN, die Einspeisung, und die Pakete pro Sekunde mit den LÜCKEN.")
+UI_TEXT(HG_SN_CURRENT, 0,
+    "The mean of the last window. The bar ends at the port's critical limit, 4.00A by default.",
+    "Der Mittelwert des letzten Fensters. Der Balken endet an der kritischen Grenze, ab Werk 4.00A.")
+UI_TEXT(HG_SN_PEAK, 0,
+    "The highest current since RESET PEAKS, a button on GRAPH and in a channel's view.",
+    "Der höchste Strom seit SPITZEN NULLEN, einer Taste unter GRAFIK und in der Kanalansicht.")
+UI_TEXT(HG_SN_VOLT, 0,
+    "The voltage at the port. A tap on a row opens the channel with its last 10s.",
+    "Die Spannung am Port. Tippen auf eine Zeile öffnet den Kanal mit seinen letzten 10s.")
+UI_TEXT(HG_SN_ARM, 0,
+    "The node then asks for 2s on its own screen, but not with its APP MODE on. ARMED moves servos.",
+    "Das Modul fragt danach 2s auf seinem Bildschirm ab, bei APP MODE nicht. ARMED bewegt Servos.")
+UI_TEXT(HG_SN_DIFF, 0,
+    "Servo pulse less receiver pulse in us, amber when it is not 0.",
+    "Servopuls minus Empfängerpuls in us, gelb, wenn er nicht 0 ist.")
+UI_TEXT(HG_SN_ALL_PASS, 0,
+    "Gives all 9 channels to the receiver. A tap while SAFE.",
+    "Gibt alle 9 Kanäle dem Empfänger. Tippen bei SAFE.")
+UI_TEXT(HG_SN_ALL_BENCH, 0,
+    "Gives all 9 channels to the panel. A tap while SAFE.",
+    "Gibt alle 9 Kanäle dem Panel. Tippen bei SAFE.")
+UI_TEXT(HG_SN_RATE, 0,
+    "The receiver's pulses a second on this input.",
+    "Die Pulse pro Sekunde vom Empfänger an diesem Eingang.")
+UI_TEXT(HG_SN_MISSED, 0,
+    "Pulses that did not come in time, and FRAMES, the pulses that came.",
+    "Pulse, die nicht rechtzeitig kamen, und FRAMES, die angekommenen Pulse.")
+UI_TEXT(HG_SN_COUNTS, 0,
+    "Sets MISSED, FRAMES and GLITCHES to 0.",
+    "Setzt VERPASST, FRAMES und GLITCHES auf 0.")
+UI_TEXT(HG_SN_KEYS, 0,
+    "The rail's set point 0.10V lower, +0.1 higher. It feeds every port: 0.80V to 8.40V.",
+    "Sollwert der Schiene 0.10V tiefer, +0.1 höher. Er gilt für alle Ports: 0.80V bis 8.40V.")
+UI_TEXT(HG_SN_SET, 0,
+    "The voltage the rail switches on with. While the rail is on, a raise waits here for a 2s hold.",
+    "Die Spannung beim Einschalten. Ist die Schiene ein, wartet ein höherer Wert hier auf 2s Halten.")
+UI_TEXT(HG_SN_CRIT, 0,
+    "A port that reaches it stops the rail. BEC FOUND names ports fed from elsewhere.",
+    "Ein Port, der sie erreicht, stoppt die Schiene. BEC GEFUNDEN nennt Ports mit anderer Quelle.")
+UI_TEXT(HG_SN_PORT, 0,
+    "This port's switch. NO SWITCH follows the rail, BEC has a supply of its own.",
+    "Der Schalter dieses Ports. KEIN SCHALT folgt der Schiene, BEC hat eine eigene Versorgung.")
+UI_TEXT(HG_SN_ALL_OFF, 0,
+    "All 9 ports off on the press. The rail stays as it is.",
+    "Alle 9 Ports aus beim Drücken. Die Schiene bleibt, wie sie ist.")
+UI_TEXT(HG_SN_ACTIVE, 0,
+    "Every port in use that has a switch and no BEC.",
+    "Jeder genutzte Port mit Schalter und ohne BEC.")
+UI_TEXT(HG_SN_TILE, 0,
+    "One channel's trace, its value and its peak. A break in it is lost packets. A tap opens the channel.",
+    "Die Kurve eines Kanals mit Wert und Spitze. Eine Lücke sind verlorene Pakete. Tippen öffnet den Kanal.")
+UI_TEXT(HG_SN_SPAN, 0,
+    "The time across a tile, 10s or 60s.",
+    "Die Zeit über eine Kachel, 10s oder 60s.")
+UI_TEXT(HG_SN_QTY, 0,
+    "What the tiles draw: current, PULSE with in white and out cyan, or the port's VOLTAGE.",
+    "Was die Kacheln zeigen: Strom, PULS mit EIN weiß und AUS cyan, oder die SPANNUNG am Port.")
+UI_TEXT(HG_SN_SCALE, 0,
+    "OWN gives each tile its own range, SHARED one range for all 9, to compare them.",
+    "EIGENE gibt jeder Kachel ihren Bereich, GEMEINSAM allen 9 denselben zum Vergleichen.")
+UI_TEXT(HG_SN_PEAKS, 0,
+    "Starts the peak of every channel again.",
+    "Beginnt die Spitze jedes Kanals neu.")
+UI_TEXT(HG_SN_ROWS, 0,
+    "Rows written, one a packet, and GAPS, the packets that did not arrive.",
+    "Geschriebene Zeilen, eine je Paket, und LÜCKEN, die nicht angekommenen Pakete.")
+UI_TEXT(HG_SN_AUTO, 0,
+    "ON writes a log of each ARMED time. USER LOGS allows START LOG. Both are set under SD CARD.",
+    "EIN schreibt jede ARMED-Zeit mit. TESTAUFZ. erlaubt LOG STARTEN. Beide stehen unter SD CARD.")
+UI_TEXT(HG_SN_LOG_RUN, 0,
+    "Writes RSRVnnn.CSV, SAFE or ARMED. STOP LOG acts on the press.",
+    "Schreibt RSRVnnn.CSV, bei SAFE oder ARMED. LOG STOPPEN wirkt beim Drücken.")
+UI_TEXT(HG_SN_LOG_GRAPH, 0,
+    "Opens the last log on LOGS.",
+    "Öffnet die letzte Aufzeichnung auf LOGS.")
+UI_TEXT(HG_SN_LAST, 0,
+    "The last 8 packets of one channel: pulses, mean and highest current, port voltage.",
+    "Die letzten 8 Pakete eines Kanals: Pulse, mittlerer und höchster Strom, Portspannung.")
+UI_TEXT(HG_SN_STEP, 0,
+    "The two buttons go to the channel before and after.",
+    "Die zwei Tasten gehen zum Kanal davor und danach.")
+UI_TEXT(HG_SN_HV_NAME, 0,
+    "HV SERVO",
+    "HV-SERVO")
+UI_TEXT(HG_SN_REPORT_NAME, 0,
+    "REPORT",
+    "BERICHT")
+UI_TEXT(HG_SN_T_CHANS, 0,
+    "The servos of the run. DEFAULT takes each port with a switch, a SERVO PWM slot and no BEC.",
+    "Die Servos des Laufs. STANDARD nimmt jeden Port mit Schalter, SERVO-PWM-Slot und ohne BEC.")
+UI_TEXT(HG_SN_T_MOVE, 0,
+    "One servo after the other, all at once, or both. All at once loads the rail the most.",
+    "Ein Servo nach dem anderen, alle zugleich oder beides. Alle zugleich belasten die Schiene am meisten.")
+UI_TEXT(HG_SN_T_SAG, 0,
+    "The run fails when a port's voltage drops by this much under the step. OFF does not judge it.",
+    "Der Lauf fällt durch, wenn ein Port so weit unter die Stufe einbricht. AUS bewertet es nicht.")
+UI_TEXT(HG_SN_T_HV, 0,
+    "Hold 2s to run the 7.40V and 8.40V steps. Only for servos rated for them.",
+    "2s halten für die Stufen 7.40V und 8.40V. Nur für Servos, die dafür ausgelegt sind.")
+UI_TEXT(HG_SN_T_START, 0,
+    "Arms the node, switches the rail and the ports on and runs SERVO TEST's steps. The servos move.",
+    "Schaltet auf ARMED, Schiene und Ports ein und fährt die Stufen. Die Servos bewegen sich.")
+UI_TEXT(HG_SN_T_VERDICT, 0,
+    "PASS, FAIL or NOT MEASURABLE for each servo. A tap on a row lists its steps.",
+    "BESTANDEN, NICHT BESTANDEN oder NICHT MESSBAR je Servo. Tippen auf eine Zeile zeigt ihre Stufen.")
+UI_TEXT(HG_SN_T_FIGURES, 0,
+    "Idle, holding and highest current, the lowest port voltage, and the moves seen of those made.",
+    "Ruhe-, Halte- und höchster Strom, die tiefste Portspannung und die erkannten Bewegungen.")
+UI_TEXT(HG_SN_T_GRAPH, 0,
+    "Opens the run's NTESTnnn.CSV on LOGS.",
+    "Öffnet NTESTnnn.CSV des Laufs auf LOGS.")
+UI_TEXT(HG_SN_T_REPORT, 0,
+    "Opens NTESTnnn.TXT: the limits, each step and the verdicts.",
+    "Öffnet NTESTnnn.TXT: die Grenzen, jede Stufe und die Urteile.")
+UI_TEXT(HG_SN_B_ROW, 0,
+    "A tap picks the port the buttons under the rows act on.",
+    "Tippen wählt den Port für die Tasten unter den Zeilen.")
+UI_TEXT(HG_SN_B_WIRE, 0,
+    "What OUTPUTS put on the port: SERVO PWM, a throttle, PROG PORT or NONE.",
+    "Was OUTPUTS auf den Port gelegt hat: SERVO PWM, Gas, PROG-PORT oder KEINE.")
+UI_TEXT(HG_SN_B_SERVO, 0,
+    "KST and HITEC open the servo programmer on the port picked. It needs a PROG PORT.",
+    "KST und HITEC öffnen die Servoprogrammierung am gewählten Port. Er braucht PROG-PORT.")
+UI_TEXT(HG_SN_B_ESC, 0,
+    "ESC WIRE and YGE open that page of PROGRAM on the port picked.",
+    "ESC WIRE und YGE öffnen diese Seite unter PROGRAMMIEREN am gewählten Port.")
+UI_TEXT(HG_SN_B_SESSION, 0,
+    "The open programmer, or what READ ALL 9 found or why it skipped the port.",
+    "Die offene Programmierung, oder was ALLE 9 LESEN fand oder warum es den Port übersprang.")
+UI_TEXT(HG_SN_B_PORT, 0,
+    "The port's power: ON, PWR OFF, BEC or NO SWITCH.",
+    "Der Strom am Port: EIN, PORT AUS, BEC oder KEIN SCHALT.")
+UI_TEXT(HG_SN_B_READ, 0,
+    "Reads the KST or Hitec D servo on each port in turn, one port on at a time. It writes nothing.",
+    "Liest das KST- oder Hitec-D-Servo an jedem Port, immer nur ein Port ein. Es schreibt nichts.")
+UI_TEXT(HG_SN_CV, 0,
+    "The channel's pulses, current, peak, voltage and critical limit; under them its input's counts.",
+    "Pulse, Strom, Spitze, Spannung und kritische Grenze des Kanals; darunter die Zähler des Eingangs.")
+UI_TEXT(HG_SN_CV_LAST, 0,
+    "Current above, the pulse in and out below. A break is lost packets.",
+    "Oben der Strom, unten der Puls ein und aus. Eine Lücke sind verlorene Pakete.")
+UI_TEXT(HG_SN_CV_BACK, 0,
+    "Closes the view, as the home tag does.",
+    "Schließt die Ansicht, wie das Feld oben links.")
+
 /* The screen guide's pages of LOGS (help_logs.c): the titles, the names of
  * marks the screen draws no label for, and what each mark does. */
 UI_TEXT(HG_LOG_TITLE_LIST, 0,
@@ -5781,8 +6028,8 @@ UI_TEXT(PB_NODE_TAKEN, 94,
     "ANOTHER PANEL OR PHONE HAS THE SERVO NODE: END ITS LINK FIRST",
     "EIN ANDERES PANEL ODER TELEFON HAT DAS SERVO MODUL: ERST DORT TRENNEN")
 UI_TEXT(PB_NODE_BOND, 94,
-    "THE SERVO NODE IS NOT PAIRED: HOLD Pair node ON WIRELESS",
-    "SERVO MODUL NICHT GEKOPPELT: HALTE Modul koppeln AUF WIRELESS")
+    "SERVO NODE NOT PAIRED. ON IT: RESTART, MENU, BOND, HOLD PAIR. HERE: HOLD Pair node ON WIRELESS",
+    "SERVO MODUL NICHT GEKOPPELT. STARTE ES NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln")
 UI_TEXT(PB_NODE_CARD, 0,
     "HOLD ON THE NODE TOO: first here, then 2s there.",
     "AUCH AM MODUL HALTEN: erst hier, dann dort 2s.")
@@ -8397,9 +8644,9 @@ UI_TEXT(SP_TWO_STAGE, 0,
 UI_TEXT(SP_ONE_STAGE, 10,
     "ONE-STAGE",
     "EINSTUFIG")
-UI_TEXT(SP_UNVERIFIED_ALL, 0,
-    "No profiles are verified. No stick run has been recorded.",
-    "Kein Profil ist geprüft. Kein Stick-Lauf ist aufgezeichnet.")
+UI_TEXT(SP_FROM_MANUAL_ALL, 0,
+    "The profiles follow the manuals. Beep times are defaults.",
+    "Die Profile folgen den Handbüchern. Pieptonzeiten: Vorgaben.")
 UI_TEXT(SP_WHY_STOP, 96,
     "STOP was pressed.",
     "STOP wurde gedrückt.")
@@ -8749,9 +8996,9 @@ UI_TEXT(SP_DEFAULT_MARK, 0,
 UI_TEXT(SP_PICK_VALUE, 146,
     "Choose a value to change. KEEP leaves it unchanged.",
     "Wähle einen Wert zum Ändern. BEHALTEN lässt ihn unverändert.")
-UI_TEXT(SP_UNVERIFIED, 0,
-    "This profile has not been verified.",
-    "Dieses Profil ist noch nicht geprüft.")
+UI_TEXT(SP_FROM_MANUAL, 0,
+    "This profile follows the manual.",
+    "Dieses Profil folgt dem Handbuch.")
 UI_TEXT(SP_RUN_N, 0,
     "RUN %u",
     "START %u")
@@ -8818,9 +9065,9 @@ UI_TEXT(SP_WARN_SUPPLY, 96,
 UI_TEXT(SP_WARN_SUPPLY_N, 0,
     "SUPPLY %u.%02uV  %u.%02uA   %u CHANGES",
     "NETZTEIL %u.%02uV  %u.%02uA   %u ÄNDERUNGEN")
-UI_TEXT(SP_WARN_UNVERIFIED, 0,
-    "This profile is unverified. All beep times are defaults.",
-    "Dieses Profil ist ungeprüft. Alle Pieptonzeiten sind Vorgaben.")
+UI_TEXT(SP_WARN_FROM_MANUAL, 0,
+    "This profile follows the manual. All beep times are defaults.",
+    "Profil nach Handbuch. Alle Pieptonzeiten sind Vorgaben.")
 UI_TEXT(SP_HOLD_TO_RUN, 0,
     "HOLD 2s: RUN",
     "2s HALTEN: STARTEN")
@@ -10704,6 +10951,9 @@ UI_TEXT(ALERT_DEV_UNKNOWN, 94,
 UI_TEXT(ALERT_DIAL_ASK, 94,
     "Press the Dial's screen button within 30s to accept the update.",
     "Drücke innerhalb von 30s die Taste am Dial, um das Update anzunehmen.")
+UI_TEXT(ALERT_DIAL_K518_ASK, 94,
+    "Tap the Dial's glass and lift within 30s to accept the update.",
+    "Tippe innerhalb von 30s auf das Glas des Dials, um das Update anzunehmen.")
 UI_TEXT(ALERT_NODE_ASK, 94,
     "Hold the node's BOOT key 1s within 30s to accept the update.",
     "Halte innerhalb von 30s die BOOT-Taste am Modul 1s, um das Update anzunehmen.")
@@ -11197,18 +11447,12 @@ UI_TEXT(KP_HIDDEN_UNKNOWN, 116,
 UI_TEXT(KP_WRITING, 116,
     "Writing. Do not disconnect.",
     "Schreibvorgang läuft. Trenne die Verbindung nicht.")
-UI_TEXT(KP_PORT_5V_FIXED, 30,
-    "PORT  5V FIXED",
-    "PORT  5V FEST")
 UI_TEXT(KP_STATE_PWM_5V, 116,
     "Tester is using %s. CONNECT switches the ports' 5V on, GPIO %u.",
     "Tester nutzt %s. VERBINDEN schaltet die 5V der Ports ein, GPIO %u.")
 UI_TEXT(KP_SUPPLY_5V_FIXED, 58,
     "PROGRAMMING VOLTAGE: 5V FIXED, GPIO %u",
     "PROGRAMMIERSPANNUNG: 5V FEST, GPIO %u")
-UI_TEXT(KP_PORT_SUPPLY, 30,
-    "PORT  %u.%uV  %umA",
-    "PORT  %u.%uV  %umA")
 UI_TEXT(KP_ANGLE_NOTE, 116,
     "LEFT ANGLE, RIGHT ANGLE: raw servo values. The unit is unknown.",
     "LEFT ANGLE, RIGHT ANGLE: Rohwerte des Servos. Die Einheit ist unbekannt.")
@@ -13525,6 +13769,15 @@ UI_TEXT(UPD_DIAL_CONNECTING, 0,
 UI_TEXT(UPD_DIAL_PRESS, 0,
     "PRESS THE DIAL TO ACCEPT: %us",
     "AM DIAL DRÜCKEN ZUM ANNEHMEN: %us")
+UI_TEXT(UPD_K518_PRESS, 0,
+    "TAP THE DIAL TO ACCEPT: %us",
+    "AM DIAL TIPPEN ZUM ANNEHMEN: %us")
+UI_TEXT(UPD_K518_LINE, 0,
+    "K518: %s. Release: %s.",
+    "K518: %s. Release: %s.")
+UI_TEXT(UPD_K518_USB, 0,
+    "K518: %s. Flash it over USB once.",
+    "K518: %s. Einmal über USB flashen.")
 UI_TEXT(UPD_DIAL_PROGRESS, 0,
     "DIAL UPDATE %u%%",
     "DIAL-UPDATE %u%%")
@@ -13704,6 +13957,9 @@ UI_TEXT(DEV_WHY_NOT_LINKED, 94,
 UI_TEXT(DEV_WHY_ARMED, 94,
     "The device update requires SAFE.",
     "Das Geräte-Update erfordert SAFE.")
+UI_TEXT(DEV_WHY_USB, 94,
+    "This K518's firmware reads no tap to accept: flash it over USB once.",
+    "Die Firmware dieses K518 liest kein Tippen: Flashe es einmal über USB.")
 UI_TEXT(DEV_WHY_BUSY, 94,
     "The device update waits for the other update to finish.",
     "Das Geräte-Update wartet auf das Ende des anderen Updates.")
@@ -14240,12 +14496,6 @@ UI_SETTING_LABEL(SET_LANGUAGE,
     "Language",
     "Sprache")
 UI_SETTING_HELP(SET_LANGUAGE,
-    "",
-    "")
-UI_SETTING_LABEL(SET_UNITS,
-    "Units",
-    "Einheiten")
-UI_SETTING_HELP(SET_UNITS,
     "",
     "")
 UI_SETTING_LABEL(SET_TIME_ZONE,
@@ -15144,11 +15394,6 @@ UI_OPTIONS(language)
 UI_OPTION("ENGLISH", NULL)
 UI_OPTION("DEUTSCH", NULL)
 UI_OPTIONS_END(language)
-
-UI_OPTIONS(units)
-UI_OPTION("METRIC", "METRISCH")
-UI_OPTION("IMPERIAL", "IMPERIAL")
-UI_OPTIONS_END(units)
 
 /* The time zones, in wall_clock.c's order of POSIX TZ strings
  * (wall_zone_posix()); Berlin is the default. */
@@ -16234,9 +16479,9 @@ UI_SERVO_TEXT(SERVO_STR_R_BO_STOPPED,
     "Bewegung erkannt bei %.2fV.")
 UI_SERVO_TEXT(SERVO_STR_R_BO_ALL,
     "Movement seen at every step down to "
-    "%.2fV; lower not tested.",
+    "%.2fV; lower not measured.",
     "Bewegung erkannt bei jeder Stufe bis "
-    "%.2fV; tiefer nicht getestet.")
+    "%.2fV; tiefer nicht gemessen.")
 UI_SERVO_TEXT(SERVO_STR_R_BO_NONE,
     "No movement seen at %.2fV, the first "
     "step: not measurable.",
@@ -18519,8 +18764,8 @@ UI_SETTING_LABEL(SET_DIAL_EN,
     "Dial",
     "Dial")
 UI_SETTING_HELP(SET_DIAL_EN,
-    "M5Stack Dial as a knob over Bluetooth LE",
-    "M5Stack Dial: Drehknopf über Bluetooth LE")
+    "Wireless knob over Bluetooth LE",
+    "Drahtloser Drehknopf über Bluetooth LE")
 UI_SETTING_LABEL(SET_DIAL_THR,
     "Dial step, throttle",
     "Dial-Schritt, Gas")
@@ -18599,6 +18844,42 @@ UI_TEXT(DIAL_SCAN_CUT, 18,
 UI_TEXT(DIAL_BIND_NONE, 18,
     "NONE",
     "KEINS")
+UI_TEXT(DIAL_ROW_MODEL, 43,
+    "Dial model",
+    "Dial-Modell")
+UI_TEXT(DIAL_ROW_MODEL_HELP, 43,
+    "The board the linked Dial names",
+    "Das Board, das das verbundene Dial nennt")
+UI_TEXT(DIAL_MODEL_M5, 18,
+    "M5STACK DIAL",
+    "M5STACK DIAL")
+UI_TEXT(DIAL_MODEL_K518, 18,
+    "GUITION K518",
+    "GUITION K518")
+UI_TEXT(DIAL_ROW_BATT, 43,
+    "Dial battery",
+    "Dial-Akku")
+UI_TEXT(DIAL_ROW_BATT_HELP, 43,
+    "The cell the Dial reports",
+    "Die Zelle, die das Dial meldet")
+UI_TEXT(DIAL_BAT_V, 18,
+    "%u.%02uV",
+    "%u.%02uV")
+UI_TEXT(DIAL_BAT_LOW, 18,
+    "LOW %u.%02uV",
+    "SCHWACH %u.%02uV")
+UI_TEXT(DIAL_BAT_EMPTY, 18,
+    "EMPTY %u.%02uV",
+    "LEER %u.%02uV")
+UI_TEXT(DIAL_BAT_USB, 18,
+    "USB",
+    "USB")
+UI_TEXT(DIAL_BAT_UNKNOWN, 18,
+    "NOT MEASURED",
+    "NICHT GEMESSEN")
+UI_TEXT(DIAL_NOT_LINKED, 18,
+    "NOT LINKED",
+    "NICHT VERBUNDEN")
 UI_TEXT(DIAL_FOUND_ROW, 40,
     "%s  %ddBm",
     "%s  %ddBm")
@@ -19614,8 +19895,8 @@ UI_TEXT(SNODE_ROW_SAME, 31,
     "Same number",
     "Gleiche Zahl")
 UI_TEXT(SNODE_ROW_PAIR_HELP, 43,
-    "Hold 2s; open PAIR on the node first",
-    "2s halten; vorher KOPPELN am Modul öffnen")
+    "On node: restart, MENU, BOND, hold PAIR",
+    "Modul: Neustart, MENÜ, BOND, KOPPELN halten")
 UI_TEXT(SNODE_PAIR_HOLD, 18,
     "HOLD 2s: PAIR",
     "2s HALTEN: KOPPELN")
@@ -19659,8 +19940,8 @@ UI_TEXT(SNODE_BOND_ALERT_OK, 94,
     "SERVO NODE BONDED",
     "SERVO MODUL BONDED")
 UI_TEXT(SNODE_BOND_ALERT_FAIL, 94,
-    "PAIRING WITH THE SERVO NODE FAILED: OPEN PAIR ON THE NODE, HOLD PAIR NODE AGAIN",
-    "KOPPELN MIT DEM SERVO MODUL GESCHEITERT: ÖFFNE KOPPELN AM MODUL, HALTE MODUL KOPPELN")
+    "PAIRING FAILED. ON THE NODE: RESTART, MENU, BOND, HOLD PAIR. THEN HOLD Pair node AGAIN",
+    "KOPPELN GESCHEITERT. STARTE DAS MODUL NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln")
 UI_TEXT(SNODE_BOND_ALERT_LOST, 94,
     "THE SERVO NODE REFUSED THE PANEL'S KEY: PAIR AGAIN",
     "SERVO MODUL LEHNT DEN SCHLÜSSEL DES PANELS AB: KOPPLE ES NEU")
@@ -21191,6 +21472,9 @@ UI_DIAL_TEXT(DIAL_UPD_FROM_TO,
 UI_DIAL_TEXT(DIAL_UPD_PRESS,
     "PRESS TO ACCEPT",
     "DRÜCKEN: ANNEHMEN")
+UI_DIAL_TEXT(DIAL_UPD_TAP,
+    "TAP TO ACCEPT",
+    "TIPPEN: ANNEHMEN")
 UI_DIAL_TEXT(DIAL_UPD_SECS,
     "%us LEFT",
     "NOCH %us")
@@ -21203,6 +21487,18 @@ UI_DIAL_TEXT(DIAL_UPD_KEEP_ON,
 UI_DIAL_TEXT(DIAL_UPD_RESTART,
     "RESTARTING",
     "STARTET NEU")
+UI_DIAL_TEXT(DIAL_BATT_EMPTY,
+    "BATTERY EMPTY",
+    "AKKU LEER")
+UI_DIAL_TEXT(DIAL_TOUCH_SILENT,
+    "THE TOUCH DOES NOT ANSWER",
+    "TOUCH ANTWORTET NICHT")
+UI_DIAL_TEXT(DIAL_TOUCH_RETRY,
+    "RETRY EVERY 1s",
+    "VERSUCH JE 1s")
+UI_DIAL_TEXT(DIAL_SWITCHING_OFF,
+    "SWITCHING OFF",
+    "SCHALTET AUS")
 UI_DIAL_TEXT(DIAL_SWOFF_RELEASE,
     "RELEASE NOW TO SWITCH OFF",
     "JETZT LOSLASSEN: AUSSCHALTEN")
@@ -21221,6 +21517,9 @@ UI_DIAL_TEXT(DIAL_SWOFF_KEEP_ON,
 UI_DIAL_TEXT(DIAL_SWOFF_SELECT,
     "PRESS: SELECT",
     "DRÜCKEN: WÄHLEN")
+UI_DIAL_TEXT(DIAL_SWOFF_TAP,
+    "TAP: SELECT",
+    "TIPPEN: WÄHLEN")
 UI_DIAL_TEXT(DIAL_WAITING,
     "WAITING FOR THE PANEL",
     "WARTE AUF DAS PANEL")
@@ -21347,21 +21646,6 @@ UI_DIAL_TEXT(DIAL_N_NO_SENSOR,
 UI_DIAL_TEXT(DIAL_N_LENGTH_MM,
     "LENGTH %umm",
     "LÄNGE %umm")
-UI_DIAL_TEXT(DIAL_N_HOLD_ZERO,
-    "HOLD: ZERO",
-    "HALTEN: NULLPUNKT")
-UI_DIAL_TEXT(DIAL_N_SETUP_LENGTH,
-    "SETUP > LENGTH",
-    "SETUP > LÄNGE")
-UI_DIAL_TEXT(DIAL_N_HOLD_TO_ZERO,
-    "HOLD TO ZERO",
-    "ZUM NULLEN HALTEN")
-UI_DIAL_TEXT(DIAL_N_HOLD_SECS,
-    "%u.%us / 1.0s",
-    "%u.%us / 1.0s")
-UI_DIAL_TEXT(DIAL_N_RELEASE_CANCEL,
-    "RELEASE: CANCEL",
-    "LOSLASSEN: ABBRUCH")
 UI_DIAL_TEXT(DIAL_N_ZERO_SET,
     "ZERO SET",
     "NULLPUNKT GESETZT")
@@ -21425,9 +21709,6 @@ UI_DIAL_TEXT(DIAL_N_MOVED,
 UI_DIAL_TEXT(DIAL_N_NO_SAMPLES,
     "NO SAMPLES",
     "KEINE MESSWERTE")
-UI_DIAL_TEXT(DIAL_N_NEXT_AFTER,
-    "NEXT AFTER 2s STILL",
-    "WEITER NACH 2s STILL")
 UI_DIAL_TEXT(DIAL_N_TAKEN,
     "TAKEN %u.%03ug",
     "ERFASST %u.%03ug")
@@ -21437,12 +21718,6 @@ UI_DIAL_TEXT(DIAL_N_NEXT_FACE,
 UI_DIAL_TEXT(DIAL_N_RESULT,
     "RESULT",
     "ERGEBNIS")
-UI_DIAL_TEXT(DIAL_N_PRESS_NEXT,
-    "PRESS: NEXT",
-    "DRÜCKEN: WEITER")
-UI_DIAL_TEXT(DIAL_N_PRESS_DONE,
-    "PRESS: DONE",
-    "DRÜCKEN: FERTIG")
 UI_DIAL_TEXT(DIAL_N_G_PER_FACE,
     "|g| PER FACE",
     "|g| JE SEITE")

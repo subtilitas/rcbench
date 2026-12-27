@@ -710,7 +710,7 @@ TEST_CASE(the_channel_writes_are_the_servo_roles_alone)
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, RCNODE_OP_SRV_RUN));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_POWER, RCNODE_OP_SRV_TUN));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, RCNODE_OP_SRV_ACCEPT));
-    /* After #1152's two: 0x17 and 0x18 stay its own. */
+    /* The window report and the command keep their codes: 0x17 and 0x18 stay its own. */
     CHECK_EQ(RCNODE_OP_SRV_WINREP, 0x19u);
     CHECK_EQ(RCNODE_OP_SRV_CMD, 0x1Eu);
     CHECK_EQ(RCNODE_T_SRV_WIN, 0x52u);

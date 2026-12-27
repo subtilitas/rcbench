@@ -25,9 +25,10 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 
-#include "panel.h"
+#include "dial_ctl.h"
 #include "panel_ble.h"
 #include "panel_blec.h"
+#include "settings.h"
 #include "ui_focus.h"
 #include "ui_screen.h"
 #include "ui_text.h"
@@ -234,6 +235,11 @@ bool panel_dial_blec_target(bleu_addr_t *addr, bool *linked,
 bool panel_dial_blec_off(void)
 {
     return !s_cfg_in.en;
+}
+
+uint8_t panel_dial_blec_board(void)
+{
+    return s_q != NULL ? dial_ctl_board(&s_ctl) : 0u;
 }
 
 void panel_dial_blec_event(const bleu_evt_t *e, uint32_t now)

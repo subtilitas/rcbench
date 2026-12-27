@@ -17,7 +17,6 @@
 #include "freertos/task.h"
 
 #include "bleuart_hub.h"
-#include "panel.h"
 #include "panel_ang.h"
 #include "panel_ble.h"
 #include "panel_bal.h"
@@ -27,6 +26,7 @@
 #include "panel_pnode.h"
 #include "panel_print.h"
 #include "panel_srv.h"
+#include "panel_time.h"
 
 /** @brief The console lines' tag. */
 static const char *TAG = "blec";

@@ -71,6 +71,18 @@ static bool strip_done(esp_lcd_panel_io_handle_t io,
     xSemaphoreGiveFromISR(s_done, &woke);
     return woke == pdTRUE;
 }
+
+/** @brief Wait for a strip left from the flush before, at most
+ *         NC_LCD_LATE_MS.  @return true when none is on the wire */
+static bool late_strip(void)
+{
+    if (s_busy
+        && xSemaphoreTake(s_done, pdMS_TO_TICKS(NC_LCD_LATE_MS)) != pdTRUE) {
+        return false;
+    }
+    s_busy = false;
+    return true;
+}
 #endif
 
 /** @brief The backlight's PWM at 5kHz, 10 bits, off.  On the ES3C28P the
@@ -154,12 +166,9 @@ bool nc_lcd_flush_rect(const uint16_t *fb, int x, int y, int w, int h)
     /* A strip of the flush before that timed out may still be on the
      * wire: s_strip is not written before its end is taken.  A late end
      * taken here cannot then count as the end of a strip of this flush. */
-    if (s_busy) {
-        if (xSemaphoreTake(s_done, pdMS_TO_TICKS(NC_LCD_LATE_MS)) != pdTRUE) {
-            ESP_LOGW(TAG, "the strip before has not gone: frame skipped");
-            return false;
-        }
-        s_busy = false;
+    if (!late_strip()) {
+        ESP_LOGW(TAG, "the strip before has not gone: frame skipped");
+        return false;
     }
 #endif
     /* As many of the rectangle's rows as the bounce buffer holds. */
@@ -196,5 +205,15 @@ bool nc_lcd_flush_rect(const uint16_t *fb, int x, int y, int w, int h)
     }
     return true;
 }
+
+#if NC_BOARD_LCD == NC_LCD_ST77916
+bool nc_lcd_sleep(void)
+{
+    const bool slept = s_ready && late_strip() && nc_lcd_drv_sleep();
+    s_ready = false;
+    ledc_stop(LEDC_LOW_SPEED_MODE, BL_CHANNEL, 0);
+    return slept;
+}
+#endif
 
 #endif /* NC_BOARD_LCD != NC_LCD_NONE */

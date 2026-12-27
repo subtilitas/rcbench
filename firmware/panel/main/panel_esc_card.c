@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The ESC programmers' files on the card: the log task runs what the
- *        render loop handed over (esc_card.h, yge_card.h, panel.h), and
+ *        render loop handed over (esc_card.h, yge_card.h, panel_esc_card.h), and
  *        replaces the record of a write of the signal wire.  One store reaches
  *        a folder: CARD_ESCW_CONF for the signal wire, CARD_YGE_CONF for
  *        programming for YGE ESCs.
@@ -19,7 +19,8 @@
 #include "card_tree.h"
 #include "esc_card.h"
 #include "openyge_file.h"
-#include "panel.h"
+#include "panel_esc_card.h"
+#include "panel_log.h"
 #include "servo_store.h"
 #include "storage.h"
 #include "yge_card.h"
@@ -37,15 +38,15 @@ static char s_escw_dir[] = CARD_ESCW_CONF;
 /** @brief The folder of programming for YGE ESCs, a store's context. */
 static char s_yge_dir[] = CARD_YGE_CONF;
 
-/** @brief The request (panel.h). */
+/** @brief The request (panel_esc_card.h). */
 esc_card_req_t  s_esc_card_req;
-/** @brief The mount it was taken under (panel.h). */
+/** @brief The mount it was taken under (panel_esc_card.h). */
 unsigned          s_esc_card_mount;
-/** @brief The answer (panel.h). */
+/** @brief The answer (panel_esc_card.h). */
 esc_card_done_t s_esc_card_done;
-/** @brief Requests handed over (panel.h). */
+/** @brief Requests handed over (panel_esc_card.h). */
 atomic_uint       s_esc_card_sent;
-/** @brief Requests answered (panel.h). */
+/** @brief Requests answered (panel_esc_card.h). */
 atomic_uint       s_esc_card_answered;
 
 /**
@@ -330,7 +331,7 @@ static void record_write(void)
 }
 
 /**
- * @brief Run the request the render loop handed over (panel.h).
+ * @brief Run the request the render loop handed over (panel_esc_card.h).
  */
 void esc_card_serve(void)
 {
@@ -364,15 +365,15 @@ bool esc_card_busy(void)
 
 /* ---------------------------------------------- programming for YGE ESCs */
 
-/** @brief The request (panel.h). */
+/** @brief The request (panel_esc_card.h). */
 yge_card_req_t  s_yge_card_req;
-/** @brief The mount it was taken under (panel.h). */
+/** @brief The mount it was taken under (panel_esc_card.h). */
 unsigned        s_yge_card_mount;
-/** @brief The answer (panel.h). */
+/** @brief The answer (panel_esc_card.h). */
 yge_card_done_t s_yge_card_done;
-/** @brief Requests handed over (panel.h). */
+/** @brief Requests handed over (panel_esc_card.h). */
 atomic_uint     s_yge_card_sent;
-/** @brief Requests answered (panel.h). */
+/** @brief Requests answered (panel_esc_card.h). */
 atomic_uint     s_yge_card_answered;
 
 /** @brief The card for yge_card_run(): BENCH/YGE/CONF, YGE001 to YGE999. */
@@ -390,7 +391,7 @@ static const servo_store_io_t k_yge_io = {
 
 /**
  * @brief Run the request of programming for YGE ESCs the render loop handed
- *        over (panel.h).
+ *        over (panel_esc_card.h).
  */
 void yge_card_serve(void)
 {

@@ -305,7 +305,7 @@ def doc_rows(text: str, header: str) -> dict | None:
 
     {first cell's quoted name: [the numbers of the cells after the
     second]} for the table under @p header; None without the table.  A
-    number is written 8,192 in English and 8 192 in German.
+    number is written 8,192 in English and 8.192 in German.
     """
     if header not in text:
         return None
@@ -315,7 +315,7 @@ def doc_rows(text: str, header: str) -> dict | None:
         name = re.search(r"`([^`]+)`", cells[0])
         numbers = []
         for cell in cells[2:]:
-            digits = re.sub(r"[,\s\u00a0\u202f]", "", cell)
+            digits = re.sub(r"[,.\s\u00a0\u202f]", "", cell)
             numbers.append(int(digits) if digits.isdigit() else None)
         rows[name.group(1) if name else cells[0]] = numbers
     return rows

@@ -26,13 +26,14 @@
 #include "card_tree.h"
 #include "log_info.h"
 #include "log_take.h"
-#include "panel.h"
+#include "panel_log.h"
 #include "scan_flow.h"
 #include "servo_active.h"
 #include "servo_look.h"
 #include "servo_name.h"
 #include "servo_screen.h"
 #include "servo_trend.h"
+#include "settings.h"
 #include "storage.h"
 
 static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */

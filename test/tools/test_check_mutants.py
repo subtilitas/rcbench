@@ -14,6 +14,7 @@ WORKFLOW = """\
           find shared/safety shared/outputs -name '*.c' -o -name '*.h' \\
             | sort > "$RUNNER_TEMP/files"
           xargs -a "$RUNNER_TEMP/files" python3 tools/mutate.py \\
+            --turn "$((GITHUB_RUN_NUMBER % 3))/3" \\
             --shard "$SHARD/6" --max-mutants 0 --budget 18000 --files
 """
 
@@ -66,11 +67,21 @@ def tree(tmp_path, monkeypatch):
 
 
 def test_the_figures_follow_from_the_counts():
-    """The run's reach: 18000s at 42s a mutant, 6 shards."""
-    got = cm.figures(85, 699, 6044, 6, 18000)
+    """The run's reach: 18000s at 84s a mutant, 12 shards."""
+    got = cm.figures(85, 699, 6044, 12, 18000, 10)
     assert got == {"files": 85, "mutants": 6743, "safety": 699,
-                   "outputs": 6044, "shards": 6, "budget": 18000,
-                   "per_shard": 428, "run": 2568}
+                   "outputs": 6044, "shards": 12, "budget": 18000,
+                   "turns": 10, "per_shard": 214, "run": 2568}
+    assert cm.reach(got) == []
+
+
+def test_turns_that_leave_a_part_are_named():
+    """699 of a run's 2,568 are shared/safety's: 1,869 a turn."""
+    four = cm.figures(85, 699, 6044, 12, 18000, 4)
+    assert cm.reach(four) == []
+    three = cm.figures(85, 699, 6044, 12, 18000, 3)
+    assert cm.reach(three) == [
+        "3 runs of 1869 mutants of shared/outputs do not reach its 6044"]
 
 
 def test_a_figure_keeps_its_separator():
@@ -141,7 +152,7 @@ def test_the_reach_the_pages_name_is_the_runs(tree, monkeypatch, capsys, run,
 def test_without_an_option_the_counts_are_printed(tree, capsys):
     """And no page is read."""
     root, want = tree
-    (root / "STATUS.md").unlink()
+    (root / "docs/Building.md").unlink()
     assert cm.main([], root) == 0
     assert f"{want['mutants']} mutants in 3 files" in capsys.readouterr().out
 
@@ -174,17 +185,18 @@ def test_a_phrase_that_is_gone_fails_both_modes(tree, capsys):
 def test_a_phrase_twice_is_refused(tree, capsys):
     """Two places for one phrase: the check cannot tell which it holds."""
     root, want = tree
-    path = root / "STATUS.md"
+    path = root / "docs/Building.md"
     path.write_text(path.read_text() * 2)
     assert cm.main(["--check"], root) == 1
-    assert "STATUS.md: 2 matches of" in capsys.readouterr().err
+    assert "docs/Building.md: 2 matches of" in capsys.readouterr().err
 
 
 def test_the_workflow_must_name_the_folders_and_the_call():
     """No find of the two folders, no shards or no budget: an error."""
     good = WORKFLOW.format(comment="")
-    assert cm.weekly_call(good) == (6, 18000)
+    assert cm.weekly_call(good) == (6, 18000, 3)
     for bad in (good.replace("shared/outputs ", ""),
+                good.replace("% 3))/3", "% 3))/4"),
                 good.replace('--shard "$SHARD/6" ', ""),
                 good.replace("--budget 18000 ", "")):
         with pytest.raises(ValueError):

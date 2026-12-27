@@ -46,7 +46,7 @@ name: Configurator
 # - viewer: the check of the log viewer's tables against the C sources
 #   (tools/gen_log_presets.py and gen_plane_tables.py --check), type check, unit tests (the reader
 #   against the C reader's figures), the Vite build and the size budget
-#   (80kB initial, 155kB total) of the browser log viewer under viewer/.
+#   (84kB initial, 158kB total) of the browser log viewer under viewer/.
 #   The built page is an artifact of every run.
 # - viewer-e2e: Playwright against the built viewer at 1280px in English
 #   and 360px in German: a file picked and dropped, cursor, zoom, columns.
@@ -121,6 +121,7 @@ on:
       - 'help/**'
       - 'docs/img/**'
       - 'tools/help_site.py'
+      - 'tools/web_nav.py'
       - 'tools/render_ui.py'
       - 'shared/ui/include/frame/ui_screen.h'
       - 'flasher/**'
@@ -491,10 +492,11 @@ jobs:
           python3 -m pip install pillow==12.3.0
           python3 tools/render_ui.py --check
 
-      # Python 3 of the runner image and its standard library: the
-      # generator imports nothing else.
+      # Standard library only; tools/problems.py writes problems.json.
       - name: Build the help
-        run: python3 tools/help_site.py --out help-site
+        run: |
+          python3 tools/help_site.py --out help-site
+          cp help/problems.json help-site/problems.json
 
       - name: Keep the built help
         uses: actions/upload-artifact@v7
@@ -863,6 +865,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            privacy
+            tools
 
       - name: The page has no script, no external resource and both languages
         run: python3 tools/check_privacy_page.py

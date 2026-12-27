@@ -4,8 +4,26 @@
  *
  * SPDX-License-Identifier: MIT
  */
-#include "panel.h"
+#include "arming.h"
+#include "bind_link.h"
+#include "freertos/queue.h"
+#include "freertos/semphr.h"
+#include "hitec_rx_link.h"
+#include "link_host.h"
+#include "link_port.h"
+#include "outputs.h"
+#include "panel_bench.h"
+#include "panel_kst.h"
+#include "panel_link.h"
+#include "panel_outputs.h"
+#include "panel_services.h"
+#include "panel_snap.h"
+#include "panel_supply.h"
+#include "prog_link.h"
+#include "prog_supply_link.h"
 #include "storage.h"
+#include "supply.h"
+#include "supply_link.h"
 
 arming_t s_arm;
 atomic_uint s_errors_found;

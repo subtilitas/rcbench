@@ -5,7 +5,8 @@
  * help-overview is the menu's guide at page 1, help-overview-2 to
  * help-overview-4 its other pages, each opened and turned by taps through
  * the router as a person does.  help-setup, help-outputs, help-logs,
- * help-files, help-servo, help-supply, help-motor, help-wifi,
+ * help-files, help-servo, help-supply, help-receiver, help-servo-node,
+ * help-motor, help-wifi,
  * help-updates and their states' views open the guide over the view
  * render_help_base() names, posed as that view is: SERVO's on a task or
  * SETTINGS' page, SUPPLY's with the output off and MOTOR & ESC's SAFE, as
@@ -126,6 +127,22 @@ static const struct {
     { "help-supply-graph", "supply-graph" },
     { "help-supply-settings", "supply-settings-off" },
     { "help-supply-pdmini", "supply-pdmini" },
+    { "help-receiver", "analyser-rbmod" },
+    { "help-receiver-module", "analyser" },
+    { "help-receiver-raw", "analyser-raw-lineerr" },
+    { "help-receiver-ppm", "analyser-raw-ppm16" },
+    { "help-receiver-map", "analyser-map" },
+    { "help-receiver-none", "analyser-map-none" },
+    { "help-receiver-pass", "analyser-pass-rbmod" },
+    { "help-servo-node", "snode-off" },
+    { "help-servo-node-pass", "snode-pass-off" },
+    { "help-servo-node-power", "snode-power-off" },
+    { "help-servo-node-graph", "snode-graph-off" },
+    { "help-servo-node-log", "snode-log-ended-off" },
+    { "help-servo-node-test", "snode-test-done" },
+    { "help-servo-node-bus", "snode-bus-off" },
+    { "help-servo-node-rail", "snode-bus" },
+    { "help-servo-node-channel", "snode-channel-off" },
     { "help-wifi", "wifi" },
     { "help-wifi-ap", "wifi-ap" },
     { "help-wifi-joined", "wifi-joined" },

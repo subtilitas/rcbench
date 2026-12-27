@@ -20,14 +20,28 @@
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_st77916.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 /** @brief The QSPI clock, Hz. */
 #define LCD_PCLK_HZ (40u * 1000u * 1000u)
+
+/** @brief A command on QSPI: write opcode 0x02 in bits 24 to 31, the
+ *         command in bits 8 to 15, as the component codes its own. */
+#define QSPI_CMD(c) ((int)((0x02u << 24) | ((unsigned)(c) << 8)))
+/** @brief ST77916 commands the component has no call for. @{ */
+#define ST_DISPOFF 0x28u /**< display off */
+#define ST_SLPIN   0x10u /**< sleep in */
+/** @} */
+/** @brief The controller's sleep-in time, ms. */
+#define ST_SLPIN_MS 120u
 
 /** @brief The log's tag. */
 static const char *TAG = "lcd";
 /** @brief The panel; NULL until it took its set-up. */
 static esp_lcd_panel_handle_t s_panel;
+/** @brief The panel's IO, with s_panel. */
+static esp_lcd_panel_io_handle_t s_io;
 
 bool nc_lcd_drv_init(const nc_lcd_cfg_t *cfg, size_t strip_bytes,
                      esp_lcd_panel_io_color_trans_done_cb_t done)
@@ -68,6 +82,7 @@ bool nc_lcd_drv_init(const nc_lcd_cfg_t *cfg, size_t strip_bytes,
         ESP_LOGE(TAG, "the ST77916 did not take its set-up");
         return false;
     }
+    s_io = io_h;
     s_panel = panel;
     return true;
 }
@@ -87,6 +102,19 @@ bool nc_lcd_drv_send(int x0, int y0, int x1, int y1, const uint16_t *px)
     return s_panel != NULL
            && esp_lcd_panel_draw_bitmap(s_panel, x0, y0, x1, y1, px)
                   == ESP_OK;
+}
+
+bool nc_lcd_drv_sleep(void)
+{
+    if (s_panel == NULL
+        || esp_lcd_panel_io_tx_param(s_io, QSPI_CMD(ST_DISPOFF), NULL, 0)
+               != ESP_OK
+        || esp_lcd_panel_io_tx_param(s_io, QSPI_CMD(ST_SLPIN), NULL, 0)
+               != ESP_OK) {
+        return false;
+    }
+    vTaskDelay(pdMS_TO_TICKS(ST_SLPIN_MS));
+    return true;
 }
 
 #endif /* NC_BOARD_LCD == NC_LCD_ST77916 */

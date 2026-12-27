@@ -117,6 +117,26 @@ def test_nicht_mehr_als_and_a_label_in_capitals_are_no_history():
                  "docs/A-de.md") == []
 
 
+@pytest.mark.parametrize("text", [
+    "10 000ms\n", "1 228 800 Bytes\n", "10\u00a0000ms\n", "10\u202f000ms\n",
+    "2,084,864 Bytes\n", "bis 4 096 Bytes\n",
+])
+def test_a_german_thousand_grouped_by_space_or_comma_is_found(text):
+    """Only the dot groups the thousands of a German page."""
+    assert rules(text, "docs/A-de.md") == ["thousands-de"]
+    assert rules(text) == []
+
+
+@pytest.mark.parametrize("text", [
+    "10.000ms\n", "1.228.800 Bytes\n", "1500us\n", "1,638A\n", "0,155ms\n",
+    "Version 4.61\n", "0x1F 200\n", "`10 000ms` und `2,084,864`\n",
+    "```\n10 000\n```\n", "Pin 3 und 4096\n", "800 x 480px\n",
+])
+def test_dots_decimal_commas_code_and_other_numbers_are_no_thousands(text):
+    """A dot, a decimal comma, code and two numbers side by side pass."""
+    assert rules(text, "docs/A-de.md") == []
+
+
 @pytest.mark.parametrize("text", ["Done!\n", "Stop! Then wait\n"])
 def test_an_exclamation_mark_in_prose_is_found(text):
     """A "!" in a sentence is a hit."""
@@ -294,7 +314,7 @@ def test_every_page_in_scope_is_held_to_its_units_by_check_units():
 def test_the_allowlist_file_parses_and_matches_something():
     """Every entry of the committed allowlist is used on the tree."""
     allow = cp.parse_allow(cp.ALLOW.read_text(encoding="utf-8"))
-    pages = [p for p in cp.tracked() if cp.in_scope(p)]
+    pages = [p for p in cp.tracked(root=cp.ROOT) if cp.in_scope(p)]
     _, _, used = cp.scan(pages, allow)
     assert {e[4] for e in allow} == used
 
@@ -340,7 +360,7 @@ def test_check_fails_on_a_hit_and_on_a_stale_entry(tmp_path, monkeypatch,
     allow = tmp_path / "allow.txt"
     monkeypatch.setattr(cp, "ROOT", tmp_path)
     monkeypatch.setattr(cp, "ALLOW", allow)
-    monkeypatch.setattr(cp, "tracked", lambda: ["docs/A.md"])
+    monkeypatch.setattr(cp, "tracked", lambda root: ["docs/A.md"])
     assert cp.main(["--check"]) == 1
     assert cp.main([]) == 0
     out = capsys.readouterr()
@@ -364,7 +384,7 @@ def test_long_sentences_are_listed_only_with_long(tmp_path, monkeypatch,
         "A " + "word " * 45 + "end.\n")
     monkeypatch.setattr(cp, "ROOT", tmp_path)
     monkeypatch.setattr(cp, "ALLOW", tmp_path / "allow.txt")
-    monkeypatch.setattr(cp, "tracked", lambda: ["docs/A.md"])
+    monkeypatch.setattr(cp, "tracked", lambda root: ["docs/A.md"])
     assert cp.main(["--check"]) == 0
     assert "[long]" not in capsys.readouterr().out
     assert cp.main(["--check", "--long"]) == 0
@@ -452,7 +472,7 @@ def test_the_report_flag_writes_the_file(tmp_path, monkeypatch):
     (tmp_path / "docs" / "A.md").write_text("A -- b\n")
     monkeypatch.setattr(cp, "ROOT", tmp_path)
     monkeypatch.setattr(cp, "ALLOW", tmp_path / "allow.txt")
-    monkeypatch.setattr(cp, "tracked", lambda: ["docs/A.md"])
+    monkeypatch.setattr(cp, "tracked", lambda root: ["docs/A.md"])
     out = tmp_path / "out.md"
     assert cp.main(["--report", str(out)]) == 0
     assert "1 hits in 1 of 1 files." in out.read_text()

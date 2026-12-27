@@ -636,9 +636,10 @@ bool ui_hold_end(ui_hold_t *h, const touch_event_t *up, gfx_rect_t rect);
 
 /**
  * @brief What one frame is worth to a hold: @p dt_s, capped at
- * UI_HOLD_MAX_CREDIT_S and floored at zero. Used by ui_hold_tick() and by
- * any screen that keeps its own hold timer, so a late frame cannot complete
- * a gesture that began inside it.
+ * UI_HOLD_MAX_CREDIT_S and floored at zero, so a late frame cannot complete
+ * a gesture that began inside it. Used by ui_hold_tick(). A 2s hold is a
+ * ui_hold_t; tools/check_holds.py names the timers that are none: the
+ * repeats of a held key and the screenshot's 1s press.
  *
  * @param dt_s the frame's duration, s
  * @return the time, s

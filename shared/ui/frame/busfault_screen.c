@@ -137,9 +137,8 @@ static struct {
     busfault_report_t r;    /**< the report showing           */
     bool              have; /**< a report was handed in       */
 
-    float    held_s;      /**< how long the hold has been held            */
-    bool     fired;       /**< the hold completed; do not repeat it       */
-    int      flash_ms;    /**< ms of the flash still to run               */
+    ui_hold_t hold;       /**< the button's 2s hold and its flash         */
+    bool     left;        /**< an exit was given: the button says so      */
     busfault_exit_t exit; /**< latched for the application                */
     bool     pressed;     /**< the contact is on the button            */
     uint8_t  press_id;    /**< the contact that owns the press         */
@@ -171,7 +170,7 @@ static void reset(void)
 static void drop_hold(void)
 {
     s.pressed = false;
-    s.held_s  = 0.0f;
+    (void)ui_hold_left(&s.hold);
 }
 
 void busfault_screen_set(const busfault_report_t *r)
@@ -183,9 +182,10 @@ void busfault_screen_set(const busfault_report_t *r)
         s.r = *r;
         s.have = true;
     }
-    s.held_s = 0.0f;
-    s.fired = false;
-    s.flash_ms = 0;
+    /* A press made on the report before asks nothing of this one. */
+    s.pressed = false;
+    ui_hold_reset(&s.hold);
+    s.left = false;
     s.up_known = false;
     s.back = false;
     s.hint_s = 0.0f;
@@ -468,16 +468,15 @@ static bool in_ack(int16_t x, int16_t y)
 /**
  * @brief The hint a release before UI_HOLD_S shows: what the hold does.
  *
- * The band's hint (ui_hold_end()), drawn by this screen in the bar's place
- * because the screen has no band: amber with dark text, for HINT_S.
+ * ui_hold_end() shows it in the band.  This screen has none and draws it in
+ * the bar's place: amber with dark text, for HINT_S.
  * @param up The release.
  */
 static void hint_on_release(const touch_event_t *up)
 {
-    if (s.pressed && !s.fired && !tap_leaves() && touch_event_is_tap_up(up)
+    if (s.pressed && !s.left && !tap_leaves() && touch_event_is_tap_up(up)
         && in_ack(up->point.x, up->point.y)) {
-        s.hint_id = s.back ? (int)TX_HOLD_HINT_RECONNECT
-                           : (int)TX_HOLD_HINT_ACKNOWLEDGE;
+        s.hint_id = s.hold.hint;
         s.hint_s  = HINT_S;
         s.drawn_mask = 0;
     }
@@ -490,11 +489,11 @@ static void hint_on_release(const touch_event_t *up)
  */
 static void tap_on_release(const touch_event_t *up)
 {
-    if (s.pressed && !s.fired && tap_leaves() && touch_event_is_tap_up(up)
+    if (s.pressed && !s.left && tap_leaves() && touch_event_is_tap_up(up)
         && in_ack(up->point.x, up->point.y)) {
-        s.fired    = true;
-        s.exit     = BUSFAULT_EXIT_SIMULATION;
-        s.flash_ms = UI_HOLD_FLASH_MS;
+        s.left = true;
+        s.exit = BUSFAULT_EXIT_SIMULATION;
+        ui_hold_reached(&s.hold);
     }
 }
 
@@ -519,21 +518,24 @@ static void event(const touch_event_t *evt)
             s.have_press = true;
             s.press_id   = evt->point.id;
             s.pressed    = true;
-            s.held_s     = 0.0f;
-            s.fired      = false;
+            s.left       = false;
+            ui_hold_reset(&s.hold);
+            if (!tap_leaves()) {
+                ui_hold_begin(&s.hold, s.back
+                                           ? (int)TX_HOLD_HINT_RECONNECT
+                                           : (int)TX_HOLD_HINT_ACKNOWLEDGE);
+            }
         }
         break;
     case TOUCH_EVENT_MOVE:
         /*
          * A finger that slides off the button abandons the hold: the gesture
-         * is contact with the control, not with the panel.  ARM and the servo
-         * screen's hold do the same through ui_hold_leave(), so the three
-         * cannot come to behave differently.
+         * is contact with the control, not with the panel.
          */
         if (s.have_press && evt->point.id == s.press_id
             && !in_ack(evt->point.x, evt->point.y)) {
             s.pressed = false;
-            s.held_s  = 0.0f;
+            (void)ui_hold_leave(&s.hold);
         }
         break;
     case TOUCH_EVENT_UP:
@@ -541,41 +543,34 @@ static void event(const touch_event_t *evt)
         if (s.have_press && evt->point.id == s.press_id) {
             hint_on_release(evt);
             tap_on_release(evt);
+            (void)ui_hold_end(&s.hold, evt,
+                              gfx_rect_make(ACK_X, ACK_Y, ACK_W, ACK_H));
             s.have_press = false;
             s.pressed    = false;
-            s.held_s     = 0.0f;
         }
         break;
     }
 }
 
 /**
- * @brief Time passed: the acknowledge flash runs on by @p dt_s.
+ * @brief Time passed: the hold and its flash run on by @p dt_s.  The hold is
+ *        the acknowledgement: it completes here and not on the release, so
+ *        letting go early acknowledges nothing.
  * @param dt_s The time since the last tick, in seconds.
  */
 static void tick(float dt_s)
 {
-    s.flash_ms = ui_hold_flash_left(s.flash_ms, dt_s);
     if (s.hint_s > 0.0f) {
         s.hint_s -= dt_s;
         if (s.hint_s <= 0.0f) {
             s.drawn_mask = 0;   /* the bar comes back */
         }
     }
-    if (s.pressed && !s.fired && !tap_leaves()) {
-        s.held_s += ui_hold_credit(dt_s);
-        if (s.held_s >= UI_HOLD_S) {
-            /*
-             * The hold is the acknowledgement: it completes here rather than
-             * on the release, so letting go early acknowledges nothing.
-             */
-            s.held_s     = UI_HOLD_S;
-            s.fired      = true;
-            s.exit       = s.back ? BUSFAULT_EXIT_RECONNECT
-                                  : BUSFAULT_EXIT_SIMULATION;
-            s.flash_ms   = UI_HOLD_FLASH_MS;
-        }
+    if (ui_hold_tick(&s.hold, dt_s)) {
+        s.left = true;
+        s.exit = s.back ? BUSFAULT_EXIT_RECONNECT : BUSFAULT_EXIT_SIMULATION;
     }
+    ui_hold_flash_step(&s.hold, dt_s);
 }
 
 /* ---------------------------------------------------------------- drawing */
@@ -630,27 +625,6 @@ static int wrap_text(gfx_canvas_t *c, int x, int y, const char *text,
         }
     }
     return lines;
-}
-
-/**
- * @brief The acknowledge button's fill.
- *
- * Danger red while it is waiting to be held, fading to the OK green it
- * settles on, and the same 300ms flash ARM gives as the command goes.
- * The direction is the other way round from ARM because what it does is the
- * other way round: this one leaves a fault behind rather than entering one.
- * @return The fill for this frame.
- */
-static gfx_color_t ack_fill(void)
-{
-    if (s.flash_ms > 0) {
-        return ui_hold_flash(ui_theme_color(UI_C_OK), s.flash_ms);
-    }
-    if (tap_leaves()) {
-        return ui_theme_color(UI_C_PANEL_HI);  /* a tap has no fill to fade */
-    }
-    return ui_hold_fill(ui_theme_color(UI_C_DANGER),
-                        ui_theme_color(UI_C_OK), s.held_s);
 }
 
 /** @brief The seconds the link has answered, 0 while it does not.
@@ -973,14 +947,17 @@ static void render(gfx_canvas_t *c, int buffer_index)
     /*
      * The button is the only thing that moves, and it is repainted every
      * frame: the hold fades across two seconds, so a frame that skipped it
-     * would be a step in the fade.
+     * would be a step in the fade.  Danger red while it waits to be held,
+     * fading to the OK green it settles on: the other way round from ARM,
+     * because it leaves a fault behind.  A tap has no fill to fade.
      */
-    ui_button_font(c, gfx_rect_make(ACK_X, ACK_Y, ACK_W, ACK_H),
-                   s.fired       ? TR(BF_ACKNOWLEDGED)
+    ui_hold_button(c, gfx_rect_make(ACK_X, ACK_Y, ACK_W, ACK_H),
+                   s.left        ? TR(BF_ACKNOWLEDGED)
                    : s.back      ? TR(BF_HOLD_RECONNECT)
                    : tap_leaves() ? TR(BF_TAP_CONTINUE)
                                   : TR(BF_HOLD),
-                   ack_fill(),
+                   ui_theme_color(tap_leaves() ? UI_C_PANEL_HI : UI_C_DANGER),
+                   ui_theme_color(UI_C_OK), &s.hold,
                    tap_leaves() && s.pressed, true, BF_FONT_LABEL);
 }
 
@@ -996,8 +973,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
  */
 static void cancel(void)
 {
-    s.pressed = false;
-    s.held_s  = 0.0f;
+    drop_hold();
     /* And the id it owned: without this every later press is refused until
      * one arrives carrying the id whose release went missing, and the
      * operator cannot acknowledge the fault or leave the screen. */

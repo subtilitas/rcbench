@@ -361,8 +361,8 @@ async function runOf(files: readonly Picked[], r: Row): Promise<Picked | null> {
   return null;
 }
 
-/** Reads the plane and the batch chosen, no other file. */
-async function choose(plane: number, batch: number): Promise<void> {
+/** Reads the plane and the batch chosen, no other file.  `current` says whether the load that asked is still the newest. */
+async function choose(plane: number, batch: number, current: () => boolean = () => true): Promise<void> {
   if (view === null) return;
   const mine = ++turn;
   const v = view;
@@ -377,14 +377,18 @@ async function choose(plane: number, batch: number): Promise<void> {
       if (run !== null) runs.set(k, run);
     }
   }
-  if (mine !== turn) return;
+  if (mine !== turn || !current()) return;
   view = { ...v, plane, batch, now, read, runs };
   $('plane').dispatchEvent(new Event('chosen'));
 }
 
-/** Shows the planes of the files; `folder` for a folder's. */
-export async function openPlanes(files: Picked[], folder: boolean): Promise<void> {
+/**
+ * Shows the planes of the files; `folder` for a folder's.  `current` says whether this load is still the newest: one that is
+ * not changes nothing, whatever it has read by then.
+ */
+export async function openPlanes(files: Picked[], folder: boolean, current: () => boolean = () => true): Promise<void> {
   const planes = planesIn(await standing(files));
+  if (!current()) return;
   view = { files, folder, planes, plane: 0, batch: 0, now: null, read: null, runs: new Map() };
-  await choose(0, 0);
+  await choose(0, 0, current);
 }

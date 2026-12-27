@@ -245,7 +245,7 @@ Der Eintrag FUNKGERÄTE auf EINZELNE UPDATES zählt die Geräte, die eine Versio
 
 | Bedienelement | Wirkung |
 |---|---|
-| 2s HALTEN ZUM DIAL-UPDATE | Holt das Image des M5Stack Dial aus dem Release und sendet es über Bluetooth LE an das verbundene Dial, siehe [Das Dial](#das-dial). |
+| 2s HALTEN ZUM DIAL-UPDATE | Holt das Image für das Board des verbundenen Dial aus dem Release, das des M5Stack Dial oder des Guition K518, und sendet es über Bluetooth LE an das Dial, siehe [Das Dial](#das-dial). |
 | 2s HALTEN: DIAL-FIRMWARE NEU INSTALLIEREN | Dasselbe, solange das Dial die Version des Release meldet. |
 | 2s HALTEN ZUM LEISTUNGSMODUL-UPDATE | Sendet das Image des Leistungsmoduls an das gebundene Leistungsmodul, siehe [Die Sensormodule](#die-sensormodule). |
 | 2s HALTEN: LEISTUNGSMODUL NEU INSTALLIEREN | Dasselbe, solange das Modul die Version des Release meldet. |
@@ -262,13 +262,17 @@ Es läuft ein Update zur Zeit; solange eines läuft, ist das Halten der anderen 
 Die Zeile DIAL-FIRMWARE zeigt die Version des verbundenen Dial und die Version des Release, das das Panel ausführt: `Dial: 0.21.0. Release: 0.22.0.` Das Halten braucht den Prüfstand in SAFE, ein verbundenes Dial und kein anderes laufendes Update. Ein Tippen auf das graue Halten zeigt den Grund im Alarmband, zum Beispiel `Verbinde das Gerät zuerst auf WIRELESS.`
 
 1. Das Halten beendet den Knopf-Link des Dial; die Taste zeigt `DIAL-UPDATE: VERBINDET`.
-2. Das Dial zeigt die Versionen des Updates und fragt 30s lang nach einem Druck seiner Bildschirmtaste; die Taste zeigt `AM DIAL DRÜCKEN ZUM ANNEHMEN: 27s`. Ein Druck nimmt an, ein Halten von 1s am Dial lehnt ab, kein Druck lehnt ab. Vor der Antwort wird nichts gelöscht.
+2. Das Dial zeigt die Versionen des Updates und fragt 30s lang nach einem Druck seiner Bildschirmtaste; die Taste zeigt `AM DIAL DRÜCKEN ZUM ANNEHMEN: 27s`. Der Guition K518 hat keine Taste: Ein Tippen auf sein Glas nimmt an, und die Taste zeigt `AM DIAL TIPPEN ZUM ANNEHMEN: 27s`. Ein Druck nimmt an, ein Halten von 1s am Dial lehnt ab, kein Druck lehnt ab. Vor der Antwort wird nichts gelöscht.
 3. Das Dial schreibt das Image; die Taste zeigt `DIAL-UPDATE 37%`.
 4. Das Dial prüft den SHA-256 (Secure Hash Algorithm, 256 Bit) des Images, installiert es und startet neu. Das Band meldet 30s lang in Grün `Dial auf 0.22.0 aktualisiert. Verbindet sich von selbst neu.`
 
-Jedes andere Ende lautet `Dial-Update abgebrochen: <Grund>. Vorherige Firmware läuft.`, zum Beispiel `nicht in 30s angenommen, nochmal` oder `beschädigt angekommen, nochmal`; das Dial behält die Firmware, mit der es lief. Bricht der Link nach dem letzten Byte ab, kann das Dial gerade installieren: Das Panel wartet bis zu 60s auf seine Version und meldet, was es findet, oder `Dial hat sich nach dem Update nicht gemeldet. Prüfe seine Version auf UPDATES.` Während das Update läuft, wird ARM mit `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` abgelehnt, und das Update des C6-Funks wartet. AUSGANG EIN des Netzteils, PROG 5V EIN und der Start einer Programmierung werden mit einem Alarm abgelehnt, der das Update nennt, zum Beispiel `Netzteil bleibt aus: Das Dial-Update läuft. Warte, bis es fertig ist.` Der Knopf steuert das Panel nicht, bis sich sein Link wieder verbindet; diese Lücke ist kein Verlustfehler.
+Jedes andere Ende lautet `Dial-Update abgebrochen: <Grund>. Vorherige Firmware läuft.`, zum Beispiel `nicht in 30s angenommen, nochmal` oder `beschädigt angekommen, nochmal`; das Dial behält die Firmware, mit der es lief.
 
-Das Image trägt keine Signatur: Das Dial nimmt jedes Dial-Image an, das ein Gerät in der Nähe sendet, sobald seine Bildschirmtaste gedrückt wird. Das Image eines anderen Geräts lehnt es ab, bevor es etwas schreibt. Ein neues Image, das vor seiner ersten Verbindung neu startet, geht zum Image davor zurück; ein Dial, das zuletzt vor dieser Firmware über USB geflasht wurde, hat diesen Rollback erst nach einem USB-Flash.
+Ein Guition K518 mit einem Release vor 0.24.1-rc8 liest kein Tippen und nimmt also kein Update an: Flashe es einmal über USB. Unter 0.24.1 sagt es seine Zeile, `K518: 0.24.0. Einmal über USB flashen.`, und nimmt kein Halten. Der K518 meldet 0.24.1-rc3 bis 0.24.1-rc7 als 0.24.1 wie einen späteren rc: Das Panel bietet das Update an, und nach 30s endet es mit `nicht in 30s angenommen, nochmal`.
+
+Bricht der Link nach dem letzten Byte ab, kann das Dial gerade installieren: Das Panel wartet bis zu 60s auf seine Version und meldet, was es findet, oder `Dial hat sich nach dem Update nicht gemeldet. Prüfe seine Version auf UPDATES.` Während das Update läuft, wird ARM mit `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` abgelehnt, und das Update des C6-Funks wartet. AUSGANG EIN des Netzteils, PROG 5V EIN und der Start einer Programmierung werden mit einem Alarm abgelehnt, der das Update nennt, zum Beispiel `Netzteil bleibt aus: Das Dial-Update läuft. Warte, bis es fertig ist.` Der Knopf steuert das Panel nicht, bis sich sein Link wieder verbindet; diese Lücke ist kein Verlustfehler.
+
+Das Image trägt keine Signatur: Das Dial nimmt jedes Dial-Image an, das ein Gerät in der Nähe sendet, sobald seine Bildschirmtaste gedrückt oder auf sein Glas getippt wird. Das Image eines anderen Geräts lehnt es ab, bevor es etwas schreibt. Ein neues Image, das vor seiner ersten Verbindung neu startet, geht zum Image davor zurück; ein Dial, das zuletzt vor dieser Firmware über USB geflasht wurde, hat diesen Rollback erst nach einem USB-Flash.
 
 ## Die Sensormodule
 
@@ -287,7 +291,7 @@ Die Messwerte eines Leistungsmoduls und die Messungen eines Auswuchtmoduls ruhen
 
 ## Geräte-Images
 
-Das Panel-Image bringt nur die IOmcu-Images mit. Die Images des C6-Funks, des Dial und der Module sind Dateien des Release, das das Panel ausführt: `rcbench-c6-2.13.0.bin` (die esp_hosted-Version des C6), `rcbench-dial-<Version>.bin`, `rcbench-node-pwr-<Version>.bin`, `rcbench-node-bal-<Version>.bin`, `rcbench-node-display-<Version>.bin`, `rcbench-node-ws185-<Version>.bin` und `rcbench-node-ws169-<Version>.bin`. Das Halten eines Schritts nimmt sein Image von einer von drei Stellen, und die Karte nennt die Datei:
+Das Panel-Image bringt nur die IOmcu-Images mit. Die Images des C6-Funks, des Dial und der Module sind Dateien des Release, das das Panel ausführt: `rcbench-c6-2.13.0.bin` (die esp_hosted-Version des C6), `rcbench-dial-<Version>.bin`, `rcbench-dial-k518-<Version>.bin`, `rcbench-node-pwr-<Version>.bin`, `rcbench-node-bal-<Version>.bin`, `rcbench-node-display-<Version>.bin`, `rcbench-node-ws185-<Version>.bin` und `rcbench-node-ws169-<Version>.bin`. Das Halten eines Schritts nimmt sein Image von einer von drei Stellen, und die Karte nennt die Datei:
 
 | Zeile der Karte | Woher das Halten es nimmt |
 |---|---|

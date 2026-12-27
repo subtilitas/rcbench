@@ -130,7 +130,7 @@ deviation is 0.0ns because the generator and sample clock share the same
 FPGA oscillator. Each period spans an exact number of samples: 1kHz spans
 200,000 samples at 200MHz. The check validates the capture path, timing
 calculations and duty-cycle resolution. It cannot detect an inaccurate
-oscillator. Absolute timing accuracy remains untested because no external
+oscillator. Absolute timing accuracy is not measured because no external
 reference has been applied.
 
 Duty-cycle measurements at 100kHz test the high-time ratio independently
@@ -209,7 +209,7 @@ Building it:
 The sequence takes about 82 seconds on the bench host: 10s for the packages,
 72s cumulative through libsigrok, 82s through sigrok-cli.
 
-**The package list is not tested on a host that has never had sigrok on it.**
+**The package list has not run on a host that has never had sigrok on it.**
 The sequence above has been walked on the bench host, which already carried
 the runtime libraries and both udev rules, so what it proves is the compile,
 the configure flags, the driver being built in and the runpath: the
@@ -443,7 +443,7 @@ The RP2350's BOOTSEL button is not available to an agent, so the board is
 flashed over SWD (serial wire debug) rather than by unplugging it, driven from
 the Pi's own pins through OpenOCD's `linuxgpiod` interface.
 
-**Untested end to end.** No RP2350 has been on these pins. The commands below
+**Not run end to end.** No RP2350 has been on these pins. The commands below
 run and are checked against the software installed on the bench host; what
 none of them has done is find a target.
 

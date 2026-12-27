@@ -232,7 +232,7 @@ Die Frage öffnet von selbst im Menü bei der ersten Verbindung mit einem solche
 
 - **`-` und `+`** gehen die freien Pins des Boards in GPIO-Reihenfolge durch.
 - **EDGE** oder **RAW 1MHz**: der Modus des Captures.
-- **ARM** (Tippen) startet einen Capture auf dem Pin: Trigger auf der ersten Flanke, 10% davor behalten, kein Pull, 10 000ms Timeout. Ein laufender Abruf endet zuerst. Weitere Einstellungen: `la arm` auf der Konsole.
+- **ARM** (Tippen) startet einen Capture auf dem Pin: Trigger auf der ersten Flanke, 10% davor behalten, kein Pull, 10.000ms Timeout. Ein laufender Abruf endet zuerst. Weitere Einstellungen: `la arm` auf der Konsole.
 - **STOP** wirkt beim Drücken und beendet den Capture; seine Daten bleiben.
 - **AUF KARTE SPEICHERN** holt den gehaltenen Capture ins Panel und schreibt `BENCH/LA/LAnnn.SR`, eine sigrok-Session-Datei, und `LAnnn.TXT`, die Begleitdatei. Die Zeile unter den Zählern folgt dem Abruf: `HOLE BLOCK k VON n`, `IOMCU VERLOREN: DER ABRUF GEHT WEITER, SOBALD ER DA IST`, `SCHREIBE AUF DIE KARTE`, dann `GESPEICHERT` oder `NICHT GESPEICHERT` mit dem Grund. Nach einer verlorenen Verbindung setzt der Abruf dort fort, wo er stand; ein Abruf, der über 15s wartet oder die Verbindung ein 9. Mal verliert, endet.
 - **2s HALTEN: ZURÜCK ZUM NORMALEN IMAGE** bringt das normale Image zurück. Der Hinweis `IOmcu läuft wieder mit dem normalen Image.` folgt.

@@ -131,6 +131,10 @@ needed failed, was cancelled or was skipped.
 A change fails if:
 
 - coverage drops below 94% overall, or any single file below 85%;
+- the branches taken in `shared/safety`, in `shared/outputs` or in the files that
+  read input from outside drop below the group's floor, or those of one file
+  below the floor of a file (`BRANCH_FLOORS` and `BRANCH_LOW` in
+  `tools/coverage.py`). The message names the file and its value;
 - a C file under `shared/`, or under `protocols/` outside a module's
   `rp2350/` folder, is in no `CMakeLists.txt` of its module
   (`tools/module_sources.py --check`), lies in a folder whose files lie in
@@ -246,19 +250,47 @@ pull request why the two lines behave the same.
 
 `mutation.yml` runs the mutants of every line of `shared/safety` and
 `shared/outputs` (more than 10,000 mutants) each Sunday at 03:17 UTC and on
-demand. It has no mutant limit and runs in 6 shards. `shared/safety` leads the
-list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and
-`prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i
-(`--first`, `--shard i/6`). A shard starts no mutant after 18000s, stops one
-build or suite run after 600s and ends within 21000s. At 42s a mutant on a
-hosted runner a shard runs about 428 mutants: every mutant of
+demand. It has no mutant limit and runs in 12 shards. 6 of them run at a time.
+`shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`,
+`touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 12th
+mutant from place i (`--first`, `--shard i/12`). A shard starts no mutant after
+18000s, stops one build or suite run after 600s and ends within 21000s. At 84s a
+mutant on a hosted runner a shard runs about 214 mutants: every mutant of
 `shared/safety` runs every week, and a part of those of
-`shared/outputs`. A shard that leaves mutants unrun says so in a warning
-annotation and in its summary, with the count for each file. Neither a
-survivor nor a mutant left fails the job. The result is the job summaries and
-the artifacts `mutation-full-0` to `mutation-full-5`. `tools/check_mutants.py`
-prints the counts; `--check` holds these sentences to them in CI, and `--update`
-writes the shards, the budget and the mutants of a shard.
+`shared/outputs`. That part starts a tenth of its list further with each run
+(`--turn`), so 10 runs in a row reach every file. A shard that leaves mutants
+unrun says so in a warning annotation and in its summary, with the count for each
+file. The result is the job summaries and the artifacts `mutation-full-0` to
+`mutation-full-11`. `tools/check_mutants.py` prints the counts; `--check` holds
+these sentences to them in CI, and `--update` writes the shards, the budget and
+the mutants of a shard.
+
+### Accepted survivors
+
+`test/mutation_accepted.toml` lists the survivors that are known, each line of
+code with the reason. The last job of `mutation.yml` compares the run with it:
+
+- a survivor in `shared/safety` that is not in the list fails the run;
+- a survivor in `shared/outputs` that is not in the list is named in the
+  summary;
+- an entry whose mutants the suite kills is named in the summary: take it out;
+- a shard without a result fails the run.
+
+Answer a new survivor with a test that fails on the changed line. Where the two
+lines do the same, or the difference is wanted, add an entry:
+
+```sh
+gh run download RUN_ID -D results            # the artifacts of the run
+git checkout COMMIT                          # the commit it ran on
+python3 tools/mutation_accepted.py --entries results
+```
+
+It prints each new survivor as an entry with an empty `reason`. Copy the entry
+to its place in the list, sorted by path, function and line, and write the
+reason: why the change makes no difference, or which case is missing. An entry
+names the line by its function and its code, not by its number.
+`python3 tools/mutation_accepted.py --check` runs in CI and fails on an entry
+whose line is not in the tree: a change of that line takes the entry along.
 
 ## Where code goes
 

@@ -37,6 +37,9 @@ this tool.
 - Files whose names start with `_` are excluded from the build and
   checks. `_example.md` demonstrates the format.
 - Every page needs an English and a German version.
+- `problems.md` in both languages is written by `tools/problems.py` from
+  `help/problems/`. Edit the source, not the page; `tools/problems.py
+  --check` fails on a page that differs.
 
 ## Header
 
@@ -149,6 +152,7 @@ HTML in the text is escaped: `<b>` shows as the characters `<b>`.
 | `index.html`, `<id>.html` | English |
 | `de/index.html`, `de/<id>.html` | German |
 | `style.css` | the one stylesheet, from `help/site/help.css` |
+| `problems.json` | the list of the problems for a program, copied from `help/problems.json` by the build step of `pages.yml`, not by `help_site.py` |
 | `img/<view>.png`, `img/de/<view>.png` | the referenced screenshots |
 
 Every page links to its counterpart in the other language. The pages carry

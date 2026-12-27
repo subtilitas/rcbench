@@ -28,7 +28,7 @@
 #include "fw_ota.h"
 #include "fw_trial.h"
 #include "panel.h"
-#include "panel_main.h"
+#include "panel_boot.h"
 #include "rcbench_version.h"
 #include "ui_screen.h"
 #include "ui_text.h"

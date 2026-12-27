@@ -156,6 +156,9 @@ def test_the_check_proves_a_move(tree, capsys):
     ("shared/ui/logs/log_a.c", "comment */ a", "comment */ b",
      ["is not what the table makes of shared/ui/log_a.c",
       "a code token changed"]),
+    ("shared/ui/logs/log_a.c", "no comment */ a", "no comment */  a",
+     ["is not what the table makes of shared/ui/log_a.c",
+      "a code token changed"]),
     ("shared/ui/logs/log_a.c", "The log", "A log",
      ["is not what the table makes of shared/ui/log_a.c"]),
     ("web/a.ts", "const", "let", ["is not what the table makes of web/a.ts"]),
@@ -174,6 +177,45 @@ def test_the_check_names_a_change(tree, capsys, name, old, new, said):
     out = capsys.readouterr().out.splitlines()
     assert len(out) == len(said)
     assert all(s in line for s, line in zip(said, out, strict=True))
+
+
+@pytest.mark.parametrize("a, b, same", [
+    ('s = "A  B";', 's = "A B";', False),
+    ("c = ' ';", "c = '  ';", False),
+    ('s  =  "A B"; /* x */ t;', 's = "A B";\n// y\nt;', True),
+    ('s = "a /* b */ c";', 's = "a /* b */  c";', False),
+    ('#include "a/h.h"\n', '#include "b/h.h"\n', True),
+    ('#include "a/h.h"\n', '#include "a/g.h"\n', False),
+])
+def test_code_holds_the_literals_word_for_word(a, b, same):
+    """Hold literals word for word, and compare an include by base name."""
+    assert (mf.code(a) == mf.code(b)) is same
+
+
+def test_a_literal_with_two_blanks_is_held_by_the_check(tree, capsys):
+    """A changed "A  B" fails with and without the list by hand."""
+    run("--apply")
+    hand = tree.parent / "hand"
+    hand.write_text("shared/ui/logs/log_a.c | its string\n")
+    log = tree / "shared/ui/logs/log_a.c"
+    log.write_text(log.read_text().replace("comment */ a", "comment */  a"))
+    capsys.readouterr()
+    assert run("--check", "HEAD", "--hand", str(hand)) == 1
+    assert "log_a.c: a code token changed" in capsys.readouterr().out
+
+
+def test_a_path_over_two_lines_becomes_one(tree, capsys):
+    """The count of changed lines does not need equal lengths."""
+    two = tree / "tools/two.py"
+    two.write_text('p = (ROOT / "shared" / "ui"\n     / "log_a.c")\nx = 1\n')
+    git("add", ".")
+    git("commit", "-qm", "two")
+    assert run() == 0
+    assert "    2  tools/two.py" in capsys.readouterr().out
+    assert run("--apply") == 0
+    assert two.read_text() == \
+        'p = (ROOT / "shared" / "ui" / "logs" / "log_a.c")\nx = 1\n'
+    assert run("--check", "HEAD") == 0
 
 
 def test_a_file_nobody_named_is_found(tree, capsys):

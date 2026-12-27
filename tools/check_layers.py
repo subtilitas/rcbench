@@ -41,8 +41,9 @@ import dataclasses
 import pathlib
 import posixpath
 import re
-import subprocess
 import sys
+
+from lib.git import tracked
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 LIST = "tools/layers.txt"
@@ -237,7 +238,7 @@ def below(layers: Layers, lower: str, upper: str) -> bool:
     return a[0] == b[0] and a[1] < b[1]
 
 
-def tracked(root: pathlib.Path) -> list[str]:
+def tree_files(root: pathlib.Path) -> list[str]:
     """List the files of the tree, new ones included.
 
     Args:
@@ -246,11 +247,7 @@ def tracked(root: pathlib.Path) -> list[str]:
     Returns:
         Paths relative to it, with /, less those deleted on disk.
     """
-    out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others",
-                          "--exclude-standard"], cwd=root, check=True,
-                         capture_output=True).stdout.decode("utf-8")
-    return sorted({p for p in out.split("\0")
-                   if p and (root / p).is_file()})
+    return [p for p in tracked(root=root, new=True) if (root / p).is_file()]
 
 
 def is_test(path: str) -> bool:
@@ -538,7 +535,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     layers, problems = read_list((REPO / LIST).read_text(encoding="utf-8"))
     if not problems:
-        problems = check(REPO, layers, tracked(REPO))
+        problems = check(REPO, layers, tree_files(REPO))
         problems += pages(REPO, layers, args.update)
     for line in problems:
         print(line)

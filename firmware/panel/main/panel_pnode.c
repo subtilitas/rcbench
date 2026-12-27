@@ -31,10 +31,12 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 
-#include "panel.h"
+#include "bench_state.h"
 #include "panel_ble.h"
 #include "panel_blec.h"
 #include "panel_rnode.h"
+#include "panel_time.h"
+#include "settings.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "wireless_node.h"

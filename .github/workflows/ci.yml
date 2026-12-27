@@ -145,7 +145,8 @@ jobs:
       - uses: ./.github/actions/host-deps
 
       # Fails on every event below the floors (94% in total, 85% in any
-      # file), when a source under shared/, a core file under protocols/ or
+      # file; the branches of shared/safety, shared/outputs and the files
+      # that read outside input), when a source under shared/, a core file under protocols/ or
       # a node firmware file is neither in the measurement nor in the
       # script's lists, and when the whole percent in README.md or
       # README-de.md is more than 1 percentage point from it.  The table per
@@ -214,7 +215,7 @@ jobs:
       # Codecov maps the report's paths onto the commit's files.
       - uses: actions/checkout@v6
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: coverage-cobertura
 
@@ -344,6 +345,12 @@ jobs:
       - name: The mutation run's figures match the tree
         run: python3 tools/check_mutants.py --check
 
+      # Each accepted survivor of that run gives a reason and names a line of
+      # the tree (test/mutation_accepted.toml), so a change of the line takes
+      # its entry along.
+      - name: The accepted survivors are mutants of the tree
+        run: python3 tools/mutation_accepted.py --check
+
       # HOTSPOT PASSWORD and ACCESS CODE are named only in the sources the tool
       # lists, and no log or console call names one.
       - name: A kept Wi-Fi value stays out of logs and other sources
@@ -419,6 +426,17 @@ jobs:
       - name: The web help covers every screen
         run: python3 tools/help_site.py --check
 
+      # help/problems/ holds every problem once, in English and German.
+      # docs/Problems*.md, the help's page and help/problems.json are
+      # written from it; a text ID is in the text tables and quoted word for
+      # word, English and German have one shape, every link lands.
+      - name: The problems pages agree with their source
+        run: python3 tools/problems.py --check
+
+      # The pages of the site link to each other from one list.
+      - name: The links between the web pages match the list
+        run: python3 tools/web_nav.py --check
+
       # A module under protocols/ is built in other pico-sdk projects, C
       # and C++, without the rest of this tree: no include leaves the
       # module, every public header compiles alone as C11 and as C++17, and
@@ -462,7 +480,7 @@ jobs:
         run: |
           python3 -m pip install --quiet markdown-it-py==3.0.0
           cp -a docs /tmp/wikicheck
-          python3 tools/wiki_links.py /tmp/wikicheck
+          python3 tools/wiki_links.py --stamp /tmp/wikicheck
           python3 tools/wiki_links.py --verify /tmp/wikicheck
 
       # The screens are rendered by the code the panel runs, so a golden image
@@ -829,7 +847,7 @@ jobs:
           sha256: ${{ env.CPPCHECK_SHA256 }}
 
       - name: Put the records of the shards together
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: cppcheck-records-*
           merge-multiple: true

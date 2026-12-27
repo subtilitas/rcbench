@@ -33,7 +33,8 @@
 #include "card_tree.h"
 #include "hitec_card.h"
 #include "hitec_panel.h"
-#include "panel.h"
+#include "hitec_record.h"
+#include "panel_log.h"
 #include "storage.h"
 
 /** @brief The log tag. */
@@ -44,17 +45,17 @@ static const char *TAG = "hitec";
 /** @brief The record's name while it is written, HITEC.NEW. */
 #define HITEC_FILE_NEW  HITEC_CARD_RECORD ".NEW"
 
-/** @brief The record's text (panel.h). */
+/** @brief The record's text (hitec_record.h). */
 char        s_hitec_file[HITEC_CARD_TEXT_MAX];
-/** @brief The bytes of s_hitec_file to write (panel.h). */
+/** @brief The bytes of s_hitec_file to write (hitec_record.h). */
 size_t      s_hitec_file_len;
-/** @brief The mount the text is written to (panel.h). */
+/** @brief The mount the text is written to (hitec_record.h). */
 unsigned    s_hitec_file_mount;
-/** @brief Texts handed over (panel.h). */
+/** @brief Texts handed over (hitec_record.h). */
 atomic_uint s_hitec_file_sent;
-/** @brief Texts written or given up on (panel.h). */
+/** @brief Texts written or given up on (hitec_record.h). */
 atomic_uint s_hitec_file_done;
-/** @brief Whether the card took the last text whole (panel.h). */
+/** @brief Whether the card took the last text whole (hitec_record.h). */
 atomic_bool s_hitec_file_ok;
 
 /** @brief The record's path, the logger's and the start's. */
@@ -74,7 +75,7 @@ static void paths(void)
 }
 
 /**
- * @brief Write the text the render loop handed over (panel.h).
+ * @brief Write the text the render loop handed over (hitec_record.h).
  */
 void hitec_record_write(void)
 {
@@ -135,7 +136,7 @@ static bool record_read(const char *path, size_t *len)
 }
 
 /**
- * @brief Read the record from the card at the start (panel.h).
+ * @brief Read the record from the card at the start (hitec_record.h).
  */
 void hitec_record_load(void)
 {

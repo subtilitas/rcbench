@@ -10,15 +10,29 @@
 
 #include "greatest.h"
 
+#include "arming.h"
+#include "esp_timer.h"
+#include "freertos/queue.h"
+#include "link_port.h"
 #include "panel.h"
+#include "panel_bench.h"
+#include "panel_cmd.h"
+#include "panel_control.h"
+#include "panel_link.h"
+#include "panel_services.h"
+#include "panel_stop.h"
+#include "panel_supply.h"
+#include "panel_supply_ask.h"
+#include "panel_touch.h"
 #include "settings.h"
+#include "ui_alert_slot.h"
 #include "ui_text.h"
 
 const link_port_t k_port = { 0 };
 
 /** @brief What the drain of the touch queue finds. */
 typedef enum {
-    HIT_NOTHING, HIT_PRESS_RESET, HIT_BENCH, HIT_ERROR, HIT_OFF, HIT_EDIT,
+    HIT_NOTHING, HIT_PRESS, HIT_PRESS_RESET, HIT_BENCH, HIT_ERROR, HIT_OFF, HIT_EDIT,
     HIT_PORT, HIT_PORT_ERROR,
 } hit_t;
 
@@ -45,12 +59,28 @@ BaseType_t xQueueSend(QueueHandle_t q, const void *item, TickType_t wait)
 
 uint32_t control_alert_numbered(const char *text)
 {
-    return control_alert_kept(text);
+    snap_lock();
+    const uint32_t n = ui_alert_slot_post(&s_snap.alert, text);
+    snap_unlock();
+    return n;
+}
+
+/** @brief Another task's alert, posted as the lock is given back. */
+static bool g_other;
+void panel_stub_given(void)
+{
+    if (g_other) {
+        g_other = false;
+        (void)ui_alert_slot_post(&s_snap.alert, "C6 LINK");
+    }
 }
 
 void control_pump(void)
 {
     switch (g_hit) {
+    case HIT_PRESS:
+        arming_stop_pressed(&s_arm);
+        break;
     case HIT_PRESS_RESET:
         arming_stop_pressed(&s_arm);
         arming_stop_release(&s_arm);
@@ -128,8 +158,26 @@ TEST_CASE(what_overtook_an_on_has_its_word_or_leaves_the_alert)
     CHECK_STR_EQ(on(true, HIT_NOTHING), "");
 }
 
+/* An ON of either supply that a STOP overtook: the number kept is the
+ * STOP's own, though another task posts right behind it. */
+TEST_CASE(a_stops_alert_is_kept_by_its_own_number)
+{
+    settings_init();
+    for (int p5 = 0; p5 < 2; ++p5) {
+        arming_init(&s_arm, 0u, 0u);
+        const uint32_t was = s_snap.alert.posted;
+        g_other = true;
+        CHECK_STR_EQ(on(p5 != 0, HIT_PRESS), "C6 LINK");
+        CHECK_EQ(s_stop_alert, was + 1u);
+        CHECK(ui_alert_slot_withdraw_over(&s_snap.alert, &s_stop_alert,
+                                          false));
+        CHECK(s_snap.alert.pending);
+    }
+}
+
 int main(void)
 {
+    RUN(a_stops_alert_is_kept_by_its_own_number);
     RUN(what_overtook_an_on_has_its_word_or_leaves_the_alert);
     return test_summary("panel_supply_say");
 }

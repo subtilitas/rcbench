@@ -9,8 +9,8 @@
  * ESCW001-AM32, ESCW002-BLHELI_S, ESCW003-BLUEJAY, ESCW004-ESCAPE32.  One number
  * runs through the folder, tagged or not, so a number is never taken twice and
  * the newest file lists first.  The record of a write is ESCW.TXT in the same folder, and
- * the task that has the card replaces it whole (panel.h): esc_card_run() does not
- * touch it.
+ * the task that has the card replaces it whole (panel_esc_card.h):
+ * esc_card_run() does not touch it.
  *
  * esc_card_run() blocks as long as the card does and works in static buffers:
  * one caller at a time, on a task that may wait for the card, never in a draw.

@@ -12,7 +12,7 @@ visitor connects and tests. They are not hardware of the bench. The page lists
 them under "Devices to connect and test", never as a part the bench needs.
 
 The page states once, in its footer, that rcbench is under development and
-that its functions are not verified on hardware. No function, part or power
+that functions change between releases. No function, part or power
 source repeats that. "Not in a release" on a part is a different fact and
 stays on the part.
 
@@ -781,7 +781,7 @@ file names no stage, so the checks follow the stages as one list.
   nets share a line or a pill covers a wire of another pin. A lane changed in
   the data file for one of these wires has no effect on the drawing.
 - The page does not show the pin defaults of the data file (`pinDefaults`).
-- Tested in headless Chromium only. Firefox and Safari: not tested.
+- Run in headless Chromium only. Firefox and Safari: not run.
 - Print output: not checked on paper.
 - PDF export: the first use needs the network for the export chunk of 113.98kB. Later uses work offline
   until the page reloads.
@@ -802,6 +802,6 @@ file names no stage, so the checks follow the stages as one list.
 - PDF export: the drawing is scaled by 0.526 to the text width. Its text is 5.8 pt to 6.8 pt. The wire table
   after it repeats every wire at 8 pt.
 - PDF export: the page before a drawing that needs a full page ends where the drawing does not fit.
-- PDF export: download tested in headless Chromium only. Safari on iOS and Chrome on Android: not tested.
+- PDF export: download run in headless Chromium only. Safari on iOS and Chrome on Android: not run.
   The status line keeps a link to the file for a browser that blocks the automatic download.
 - PDF export: a character outside the 282 of the font files stops the export with the error message.

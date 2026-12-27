@@ -1,0 +1,3535 @@
+{
+ "schema": 1,
+ "source": "help/problems",
+ "page": {
+  "en": "https://github.com/subtilitas/rcbench/wiki/Problems",
+  "de": "https://github.com/subtilitas/rcbench/wiki/Problems-de"
+ },
+ "where": {
+  "build": {
+   "en": "building the hardware",
+   "de": "Aufbau der Hardware"
+  },
+  "flash": {
+   "en": "loading firmware",
+   "de": "Firmware laden"
+  },
+  "boot": {
+   "en": "start-up, before the menu",
+   "de": "Start, vor dem Menü"
+  },
+  "menu": {
+   "en": "the menu",
+   "de": "das Menü"
+  },
+  "band": {
+   "en": "alert band",
+   "de": "Alarmband"
+  },
+  "supply": {
+   "en": "SUPPLY",
+   "de": "SUPPLY"
+  },
+  "receiver": {
+   "en": "RECEIVER",
+   "de": "RECEIVER"
+  },
+  "servo": {
+   "en": "SERVO",
+   "de": "SERVO"
+  },
+  "motor": {
+   "en": "MOTOR & ESC",
+   "de": "MOTOR & ESC"
+  },
+  "setup": {
+   "en": "SETUP",
+   "de": "SETUP"
+  },
+  "updates": {
+   "en": "UPDATES",
+   "de": "UPDATES"
+  },
+  "nodes": {
+   "en": "nodes",
+   "de": "Module"
+  },
+  "sdcard": {
+   "en": "SD card, LOGS, FILES",
+   "de": "SD-Karte, LOGS, FILES"
+  },
+  "wifi": {
+   "en": "WI-FI",
+   "de": "WI-FI"
+  },
+  "busfault": {
+   "en": "bus-fault screen",
+   "de": "Bus-Fehler-Bildschirm"
+  },
+  "stop": {
+   "en": "STOP",
+   "de": "STOP"
+  }
+ },
+ "sections": [
+  {
+   "id": "building",
+   "en": "Building and power",
+   "de": "Aufbau und Versorgung"
+  },
+  {
+   "id": "first-start",
+   "en": "First start",
+   "de": "Erster Start"
+  },
+  {
+   "id": "link",
+   "en": "Link to the IOmcu",
+   "de": "Verbindung zum IOmcu"
+  },
+  {
+   "id": "safety",
+   "en": "STOP and safety stops",
+   "de": "STOP und Sicherheitsstopps"
+  },
+  {
+   "id": "updates",
+   "en": "Updates",
+   "de": "Updates"
+  },
+  {
+   "id": "servo",
+   "en": "Servo and receiver",
+   "de": "Servo und Empfänger"
+  },
+  {
+   "id": "motor",
+   "en": "Motor and ESC",
+   "de": "Motor und ESC"
+  },
+  {
+   "id": "nodes",
+   "en": "Nodes and Bluetooth",
+   "de": "Module und Bluetooth"
+  },
+  {
+   "id": "sdcard",
+   "en": "SD card, files and Wi-Fi",
+   "de": "SD-Karte, Dateien und WLAN"
+  }
+ ],
+ "problems": [
+  {
+   "id": "display-fit",
+   "section": "building",
+   "where": [
+    "build"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-display-does-not-fit-into-the-bench-case",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-display-does-not-fit-into-the-bench-case",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#das-display-passt-nicht-in-das-gehäuse",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#das-display-passt-nicht-in-das-gehäuse",
+   "en": {
+    "title": "The display does not fit into the bench case",
+    "see": "the glass meets the edge of the case window before the board sits flat.",
+    "why": "the case is drawn without play. The glass sits about 0.5mm off center to the board's screw holes.",
+    "do": "do not press on a corner of the glass.",
+    "steps": [
+     "Cut off the switch on the display board with a side cutter.",
+     "Put the side with the ribbon cables into the recess in the rim.",
+     "Press the display in past the switch's place, then press in the rest."
+    ],
+    "more": "[The bench enclosure's display](https://github.com/subtilitas/rcbench/blob/main/hardware/mechanical/README.md#the-bench-enclosures-display)"
+   },
+   "de": {
+    "title": "Das Display passt nicht in das Gehäuse",
+    "see": "Das Glas stößt an den Rand des Fensters, bevor die Platine plan aufliegt.",
+    "why": "Das Gehäuse ist ohne Spiel gezeichnet. Das Glas sitzt etwa 0,5mm außermittig zu den Schraublöchern der Platine.",
+    "do": "Drücke nicht auf eine Ecke des Glases.",
+    "steps": [
+     "Schneide den Schalter an der Displayplatine mit einem Seitenschneider ab.",
+     "Lege die Seite mit den Flachbandkabeln in die Vertiefung im Rand.",
+     "Drücke das Display an der Stelle des Schalters vorbei hinein, dann den Rest."
+    ],
+    "more": "[Das Display im Gehäuse (englisch)](https://github.com/subtilitas/rcbench/blob/main/hardware/mechanical/README.md#the-bench-enclosures-display)"
+   }
+  },
+  {
+   "id": "solder-order",
+   "section": "building",
+   "where": [
+    "build"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-soldering-iron-does-not-reach-the-pins-of-the-module-on-the-carrier",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-soldering-iron-does-not-reach-the-pins-of-the-module-on-the-carrier",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-lötkolben-erreicht-die-pins-des-moduls-auf-dem-carrier-nicht",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-lötkolben-erreicht-die-pins-des-moduls-auf-dem-carrier-nicht",
+   "en": {
+    "title": "The soldering iron does not reach the pins of the module on the carrier",
+    "see": "the JST PH connectors stand beside a pin row of the RP2350-CAN module and are in the way of the iron.",
+    "why": "the connectors were soldered before the module.",
+    "steps": [
+     "Solder the RP2350-CAN module first.",
+     "Solder the JST PH connectors after it."
+    ]
+   },
+   "de": {
+    "title": "Der Lötkolben erreicht die Pins des Moduls auf dem Carrier nicht",
+    "see": "Die JST-PH-Stecker stehen neben einer Pinreihe des Moduls RP2350-CAN und sind dem Lötkolben im Weg.",
+    "why": "Die Stecker wurden vor dem Modul gelötet.",
+    "steps": [
+     "Löte zuerst das Modul RP2350-CAN.",
+     "Löte danach die JST-PH-Stecker."
+    ]
+   }
+  },
+  {
+   "id": "capacitor-1500uf",
+   "section": "building",
+   "where": [
+    "build"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#a-parts-list-names-a-capacitor-of-25v-1500µf-and-the-carrier-has-no-place-for-it",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#a-parts-list-names-a-capacitor-of-25v-1500µf-and-the-carrier-has-no-place-for-it",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#eine-teileliste-nennt-einen-elko-mit-25v-1500µf-und-der-carrier-hat-keinen-platz-dafür",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#eine-teileliste-nennt-einen-elko-mit-25v-1500µf-und-der-carrier-hat-keinen-platz-dafür",
+   "en": {
+    "title": "A parts list names a capacitor of 25V 1500µF, and the carrier has no place for it",
+    "see": "a filter capacitor is left over after the build.",
+    "why": "some older parts lists name it. The rbmod carrier does not use it. A capacitor of this size on the supply input stops USB-C PD (Power Delivery) from agreeing on 15V.",
+    "do": "leave it out. Remove it if it is fitted on the input."
+   },
+   "de": {
+    "title": "Eine Teileliste nennt einen Elko mit 25V 1500µF, und der Carrier hat keinen Platz dafür",
+    "see": "Nach dem Aufbau bleibt ein Filterkondensator übrig.",
+    "why": "Einige ältere Teilelisten nennen ihn. Der rbmod-Carrier verwendet ihn nicht. Ein Kondensator dieser Größe am Versorgungseingang verhindert, dass USB-C PD (Power Delivery) 15V aushandelt.",
+    "do": "Lass ihn weg. Entferne ihn, falls er am Eingang sitzt."
+   }
+  },
+  {
+   "id": "large-holes-wire",
+   "section": "building",
+   "where": [
+    "build"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-large-holes-of-the-ina3221-board-and-of-the-usb-c-trigger-need-a-wire",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-large-holes-of-the-ina3221-board-and-of-the-usb-c-trigger-need-a-wire",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#die-großen-löcher-der-ina3221-platine-und-des-usb-c-triggers-brauchen-einen-draht",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#die-großen-löcher-der-ina3221-platine-und-des-usb-c-triggers-brauchen-einen-draht",
+   "en": {
+    "title": "The large holes of the INA3221 board and of the USB-C trigger need a wire",
+    "see": "two groups of holes on the rbmod carrier are too large for a pin header.",
+    "why": "the bench's supply current and the current of the servos flow through them.",
+    "do": "use stranded wire of 1mm² to 1.5mm²."
+   },
+   "de": {
+    "title": "Die großen Löcher der INA3221-Platine und des USB-C-Triggers brauchen einen Draht",
+    "see": "Zwei Gruppen von Löchern auf dem rbmod-Carrier sind zu groß für eine Stiftleiste.",
+    "why": "Durch sie fließen der Versorgungsstrom des Prüfstands und der Strom der Servos.",
+    "do": "Nimm Litze mit 1mm² bis 1,5mm²."
+   }
+  },
+  {
+   "id": "xt60-socket",
+   "section": "building",
+   "where": [
+    "build"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-bench-case-has-an-xt60-socket-beside-the-usb-c-input",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-bench-case-has-an-xt60-socket-beside-the-usb-c-input",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#das-gehäuse-hat-neben-dem-usb-c-eingang-eine-xt60-buchse",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#das-gehäuse-hat-neben-dem-usb-c-eingang-eine-xt60-buchse",
+   "en": {
+    "title": "The bench case has an XT60 socket beside the USB-C input",
+    "see": "two power connectors on the bottom wall of the case.",
+    "why": "only USB-C is an input. The XT60 socket carries the output of the PD mini, the bench's programmable supply.",
+    "steps": [
+     "Supply the bench through USB-C.",
+     "Use the XT60 socket to power an ESC (electronic speed controller) while its settings are programmed, or as a small bench supply.",
+     "Do not connect a battery or a supply to the XT60 socket."
+    ]
+   },
+   "de": {
+    "title": "Das Gehäuse hat neben dem USB-C-Eingang eine XT60-Buchse",
+    "see": "zwei Stecker für Strom an der unteren Wand des Gehäuses.",
+    "why": "Nur USB-C ist ein Eingang. Die XT60-Buchse führt den Ausgang des PD mini, des einstellbaren Netzteils des Prüfstands.",
+    "steps": [
+     "Versorge den Prüfstand über USB-C.",
+     "Versorge über die XT60-Buchse einen ESC (Electronic Speed Controller, Motorregler), während du seine Einstellungen programmierst, oder benutze sie als kleines Labornetzteil.",
+     "Schließe an die XT60-Buchse keinen Akku und kein Netzteil an."
+    ]
+   }
+  },
+  {
+   "id": "two-gnd-wires",
+   "section": "building",
+   "where": [
+    "build"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#two-gnd-wires-lead-from-the-panel-to-the-iomcu",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#two-gnd-wires-lead-from-the-panel-to-the-iomcu",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#zwei-gnd-leitungen-führen-vom-panel-zum-iomcu",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#zwei-gnd-leitungen-führen-vom-panel-zum-iomcu",
+   "en": {
+    "title": "Two GND wires lead from the panel to the IOmcu",
+    "see": "the CAN cable and the heartbeat cable each hold a GND wire.",
+    "why": "each cable carries its own return beside its signals. Both wires are the same net.",
+    "do": "fit both. One of them is enough for the function."
+   },
+   "de": {
+    "title": "Zwei GND-Leitungen führen vom Panel zum IOmcu",
+    "see": "Das CAN-Kabel und das Heartbeat-Kabel enthalten je eine GND-Leitung.",
+    "why": "Jedes Kabel führt seine eigene Rückleitung neben den Signalen. Beide Leitungen sind dasselbe Netz.",
+    "do": "Schließe beide an. Für die Funktion genügt eine."
+   }
+  },
+  {
+   "id": "meter-carrier",
+   "section": "building",
+   "where": [
+    "build"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#a-meter-shows-a-connection-between-pins-of-the-carrier",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#a-meter-shows-a-connection-between-pins-of-the-carrier",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#ein-messgerät-zeigt-eine-verbindung-zwischen-pins-des-carriers",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#ein-messgerät-zeigt-eine-verbindung-zwischen-pins-des-carriers",
+   "en": {
+    "title": "A meter shows a connection between pins of the carrier",
+    "see": "the meter beeps or reads a low resistance on a carrier without power.",
+    "why": "these readings are normal on the rbmod carrier:",
+    "why_table": [
+     [
+      "Between",
+      "Reading"
+     ],
+     [
+      "J7 pin 1 and pin 2",
+      "connected: both +5V"
+     ],
+     [
+      "J7 pin 3 and pin 4",
+      "connected: both GND"
+     ],
+     [
+      "J9 pin 1 and pin 2",
+      "connected: both the input of the phase tap"
+     ],
+     [
+      "J4 pin 1 (+3.3V) and pin 4 (GND)",
+      "about 1.9kΩ, about 500Ω with the leads reversed"
+     ]
+    ],
+    "do": "compare your reading with the table. A direct connection between J4 pin 1 and pin 4, or between J7 pin 1 and pin 3, is a short: look for a solder bridge before you connect power."
+   },
+   "de": {
+    "title": "Ein Messgerät zeigt eine Verbindung zwischen Pins des Carriers",
+    "see": "Das Messgerät piept oder zeigt am Carrier ohne Versorgung einen kleinen Widerstand.",
+    "why": "Diese Werte sind am rbmod-Carrier normal:",
+    "why_table": [
+     [
+      "Zwischen",
+      "Messwert"
+     ],
+     [
+      "J7 Pin 1 und Pin 2",
+      "verbunden: beide +5V"
+     ],
+     [
+      "J7 Pin 3 und Pin 4",
+      "verbunden: beide GND"
+     ],
+     [
+      "J9 Pin 1 und Pin 2",
+      "verbunden: beide der Eingang des Phasenabgriffs"
+     ],
+     [
+      "J4 Pin 1 (+3,3V) und Pin 4 (GND)",
+      "etwa 1,9kΩ, mit vertauschten Messleitungen etwa 500Ω"
+     ]
+    ],
+    "do": "Vergleiche deinen Wert mit der Tabelle. Eine direkte Verbindung zwischen J4 Pin 1 und Pin 4 oder zwischen J7 Pin 1 und Pin 3 ist ein Kurzschluss: Suche eine Lötbrücke, bevor du die Versorgung anschließt."
+   }
+  },
+  {
+   "id": "meter-ina3221-225k",
+   "section": "building",
+   "where": [
+    "build"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#a-meter-shows-about-225kω-between-vcc_pdmini-and-vin3-of-the-ina3221",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#a-meter-shows-about-225kω-between-vcc-pdmini-and-vin3-of-the-ina3221",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#ein-messgerät-zeigt-etwa-225kω-zwischen-vcc_pdmini-und-vin3-des-ina3221",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#ein-messgerät-zeigt-etwa-225kω-zwischen-vcc-pdmini-und-vin3-des-ina3221",
+   "en": {
+    "title": "A meter shows about 225kΩ between VCC_PDMINI and VIN3+ of the INA3221",
+    "see": "channels 1 and 2 read a direct connection, channel 3 does not.",
+    "why": "this is as designed. Channels 1 and 2 measure the servo rails, which the PD mini feeds. Channel 3 measures the 5V of the programming ports, which has its own converter, M7.",
+    "do": "measure VIN3+ against the output of M7. This is a direct connection. The leads of a meter read 0.1Ω to 0.2Ω by themselves.",
+    "more": "[The current monitor](https://github.com/subtilitas/rcbench/wiki/Carrier#the-current-monitor)"
+   },
+   "de": {
+    "title": "Ein Messgerät zeigt etwa 225kΩ zwischen VCC_PDMINI und VIN3+ des INA3221",
+    "see": "Kanal 1 und 2 zeigen eine direkte Verbindung, Kanal 3 nicht.",
+    "why": "Das ist so vorgesehen. Kanal 1 und 2 messen die Servoschienen, die der PD mini speist. Kanal 3 misst die 5V der Programmierports, die ein eigener Wandler liefert, M7.",
+    "do": "Miss VIN3+ gegen den Ausgang von M7. Das ist eine direkte Verbindung. Die Messleitungen selbst haben 0,1Ω bis 0,2Ω.",
+    "more": "[Der Strommonitor](https://github.com/subtilitas/rcbench/wiki/Carrier-de#der-strommonitor)"
+   }
+  },
+  {
+   "id": "input-needs-15v",
+   "section": "building",
+   "where": [
+    "band",
+    "supply"
+   ],
+   "texts": [
+    {
+     "id": "P5_IN_WHY",
+     "en": "INPUT %u.%uV: NEEDS 15V. CHECK THE SUPPLY VOLTAGE",
+     "de": "EINGANG %u.%uV: BENÖTIGT 15V. VERSORGUNGSSPANNUNG PRÜFEN"
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#input-51v-needs-15v-check-the-supply-voltage",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#input-5-1v-needs-15v-check-the-supply-voltage",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#eingang-51v-benötigt-15v-versorgungsspannung-prüfen",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#eingang-5-1v-benötigt-15v-versorgungsspannung-prüfen",
+   "en": {
+    "title": "`INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`",
+    "see": "this line in the alert band, or a servo on J1 that does not answer CONNECT.",
+    "why": "the rbmod carrier gets 5V in place of 15V. The converter of the programming ports then has too little input for its 5V.",
+    "steps": [
+     "Disconnect the bench from its supply.",
+     "Set the DIP switch of the USB-C trigger to 15V.",
+     "Use a USB-C PD charger of at least 45W that offers 15V at 3A."
+    ],
+    "limit": "the line needs a PD mini that is switched on in the settings and answers. Without one there is no warning from the input.",
+    "more": "[The input supply](https://github.com/subtilitas/rcbench/wiki/Carrier#the-input-supply)"
+   },
+   "de": {
+    "title": "`EINGANG 5.1V: BENÖTIGT 15V. VERSORGUNGSSPANNUNG PRÜFEN`",
+    "see": "diese Zeile im Alarmband, oder ein Servo an J1, das nicht auf VERBINDEN antwortet.",
+    "why": "Der rbmod-Carrier bekommt 5V statt 15V. Der Wandler der Programmierports hat dann zu wenig Eingangsspannung für seine 5V.",
+    "steps": [
+     "Trenne den Prüfstand von der Versorgung.",
+     "Stelle den DIP-Schalter des USB-C-Triggers auf 15V.",
+     "Nimm ein USB-C-PD-Ladegerät mit mindestens 45W, das 15V bei 3A anbietet."
+    ],
+    "limit": "Die Zeile braucht einen PD mini, der in den Einstellungen eingeschaltet ist und antwortet. Ohne ihn warnt am Eingang nichts.",
+    "more": "[Die Eingangsversorgung](https://github.com/subtilitas/rcbench/wiki/Carrier-de#die-eingangsversorgung)"
+   }
+  },
+  {
+   "id": "pd-mini-not-answering",
+   "section": "building",
+   "where": [
+    "supply",
+    "receiver"
+   ],
+   "texts": [
+    {
+     "id": "SUP_NOT_ANSWERING",
+     "en": "NOT ANSWERING",
+     "de": "ANTWORTET NICHT"
+    },
+    {
+     "id": "SUP_MODEL",
+     "en": "SIMULATED: SWITCH ON IN PD MINI",
+     "de": "SIMULIERT: SCHALTE IN PD MINI EIN"
+    },
+    {
+     "id": "SUP_PD_NO_PINS",
+     "en": "PD MINI NO PINS",
+     "de": "PD MINI OHNE PINS"
+    },
+    {
+     "id": "RXS_NO_ANSWER",
+     "en": "PD MINI NOT ANSWERING",
+     "de": "PD MINI ANTWORTET NICHT"
+    },
+    {
+     "id": "RXS_NO_PDMINI",
+     "en": "NO PD MINI SET UP",
+     "de": "KEIN PD MINI EINGERICHTET"
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#not-answering-or-simulated-switch-on-in-pd-mini-on-supply",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#not-answering-or-simulated-switch-on-in-pd-mini-on-supply",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#antwortet-nicht-oder-simuliert-schalte-in-pd-mini-ein-auf-supply",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#antwortet-nicht-oder-simuliert-schalte-in-pd-mini-ein-auf-supply",
+   "en": {
+    "title": "`NOT ANSWERING` or `SIMULATED: SWITCH ON IN PD MINI` on SUPPLY",
+    "see": "SUPPLY's header shows one of these texts, or `PD MINI NO PINS`. RECEIVER shows `PD MINI NOT ANSWERING` or `NO PD MINI SET UP`.",
+    "why": "the PD mini is OFF in the settings (the default), its pins are not set, its two signal wires are swapped, or the baud rates differ.",
+    "steps": [
+     "Open SUPPLY > OPTIONS and scroll to PD MINI.",
+     "Set PD mini to ON.",
+     "Set PD mini TX to the IOmcu pin that is wired to the module's DM, and PD mini RX to the pin at its DP. On the rbmod carrier both are fixed: TX GPIO 7, RX GPIO 6.",
+     "Set PD mini baud to AUTO.",
+     "Tap SAVE."
+    ],
+    "check": "SUPPLY's header reads `ONLINE` and the baud rate. The output is OFF after every start; this is the normal state.",
+    "more": "[The PD mini's rows](https://github.com/subtilitas/rcbench/wiki/Screens#the-pd-minis-rows)"
+   },
+   "de": {
+    "title": "`ANTWORTET NICHT` oder `SIMULIERT: SCHALTE IN PD MINI EIN` auf SUPPLY",
+    "see": "Die Kopfzeile von SUPPLY zeigt einen dieser Texte oder `PD MINI OHNE PINS`. RECEIVER zeigt `PD MINI ANTWORTET NICHT` oder `KEIN PD MINI EINGERICHTET`.",
+    "why": "Der PD mini steht in den Einstellungen auf AUS (die Vorgabe), seine Pins sind nicht gesetzt, seine beiden Signalleitungen sind vertauscht, oder die Baudraten sind verschieden.",
+    "steps": [
+     "Öffne SUPPLY > OPTIONEN und scrolle zu PD MINI.",
+     "Stelle PD mini auf EIN.",
+     "Stelle PD mini TX auf den IOmcu-Pin, der mit DM des Moduls verbunden ist, und PD mini RX auf den Pin an DP. Auf dem rbmod-Carrier sind beide fest: TX GPIO 7, RX GPIO 6.",
+     "Stelle PD mini Baud auf AUTO.",
+     "Tippe auf SPEICHERN."
+    ],
+    "check": "Die Kopfzeile von SUPPLY zeigt `ONLINE` und die Baudrate. Der Ausgang ist nach jedem Start AUS; das ist der Normalzustand.",
+    "more": "[Die Zeilen des PD mini](https://github.com/subtilitas/rcbench/wiki/Screens-de#die-zeilen-des-pd-mini)"
+   }
+  },
+  {
+   "id": "pd-mini-voltage-limit",
+   "section": "building",
+   "where": [
+    "supply"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-output-voltage-of-the-pd-mini-does-not-go-higher",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-output-voltage-of-the-pd-mini-does-not-go-higher",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#die-ausgangsspannung-des-pd-mini-lässt-sich-nicht-höher-stellen",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#die-ausgangsspannung-des-pd-mini-lässt-sich-nicht-höher-stellen",
+   "en": {
+    "title": "The output voltage of the PD mini does not go higher",
+    "see": "with a 5V input the set point ends at 4.3V.",
+    "why": "the PD mini only steps the voltage down. Its output stays at least 0.7V under its input.",
+    "do": "feed the PD mini from a USB-C PD source with a higher voltage.",
+    "more": "[Supply](https://github.com/subtilitas/rcbench/wiki/Screens#supply)"
+   },
+   "de": {
+    "title": "Die Ausgangsspannung des PD mini lässt sich nicht höher stellen",
+    "see": "An einem Eingang mit 5V endet der Sollwert bei 4,3V.",
+    "why": "Der PD mini setzt die Spannung nur herab. Sein Ausgang bleibt mindestens 0,7V unter dem Eingang.",
+    "do": "Speise den PD mini aus einer USB-C-PD-Quelle mit höherer Spannung.",
+    "more": "[Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-de#netzteil)"
+   }
+  },
+  {
+   "id": "which-file",
+   "section": "first-start",
+   "where": [
+    "flash"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#which-file-belongs-to-my-board",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#which-file-belongs-to-my-board",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#welche-datei-zu-meiner-platine-gehört",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#welche-datei-zu-meiner-platine-gehört",
+   "en": {
+    "title": "Which file belongs to my board",
+    "see": "a release holds several files for the IOmcu.",
+    "why": "the pins of the boards differ, so each board has its own image.",
+    "do": "take the file for your board. It is for the first load over USB.",
+    "do_table": [
+     [
+      "Board",
+      "File",
+      "In the archive"
+     ],
+     [
+      "RP2350-CAN module wired by hand",
+      "`rcbench-iomcu-install.uf2`",
+      "`rcbench-iomcu-vX.Y.Z.zip`"
+     ],
+     [
+      "the same module on the rbmod carrier",
+      "`rcbench-iomcu-rbmod-install.uf2`",
+      "`rcbench-iomcu-rbmod-vX.Y.Z.zip`"
+     ],
+     [
+      "Servo node(9x)",
+      "`rcbench-iomcu-rsn9-install.uf2`",
+      "`rcbench-iomcu-rsn9-vX.Y.Z.zip`"
+     ],
+     [
+      "panel",
+      "`rcbench-panel-merged.bin`",
+      "`rcbench-panel-p4-vX.Y.Z.zip`"
+     ]
+    ],
+    "more": "[First run: From the release assets](https://github.com/subtilitas/rcbench/wiki/FirstRun#from-the-release-assets)"
+   },
+   "de": {
+    "title": "Welche Datei zu meiner Platine gehört",
+    "see": "Ein Release enthält mehrere Dateien für den IOmcu.",
+    "why": "Die Pins der Platinen sind verschieden belegt. Jede Platine hat deshalb ihr eigenes Image.",
+    "do": "Nimm die Datei für deine Platine. Sie ist für das erste Laden über USB.",
+    "do_table": [
+     [
+      "Platine",
+      "Datei",
+      "Im Archiv"
+     ],
+     [
+      "Modul RP2350-CAN, von Hand verdrahtet",
+      "`rcbench-iomcu-install.uf2`",
+      "`rcbench-iomcu-vX.Y.Z.zip`"
+     ],
+     [
+      "dasselbe Modul auf dem rbmod-Carrier",
+      "`rcbench-iomcu-rbmod-install.uf2`",
+      "`rcbench-iomcu-rbmod-vX.Y.Z.zip`"
+     ],
+     [
+      "Servo Modul(9x)",
+      "`rcbench-iomcu-rsn9-install.uf2`",
+      "`rcbench-iomcu-rsn9-vX.Y.Z.zip`"
+     ],
+     [
+      "Panel",
+      "`rcbench-panel-merged.bin`",
+      "`rcbench-panel-p4-vX.Y.Z.zip`"
+     ]
+    ],
+    "more": "[Erster Lauf: Aus den Release-Assets](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#aus-den-release-assets)"
+   }
+  },
+  {
+   "id": "flasher-browser",
+   "section": "first-start",
+   "where": [
+    "flash"
+   ],
+   "texts": [
+    {
+     "id": "flasher/src/i18n.ts:noBrowser",
+     "en": "This browser has neither Web Serial nor WebUSB. The page writes firmware only in Chrome or Edge on a desktop computer (Windows, macOS, Linux, ChromeOS). Firefox and Safari offer neither interface.",
+     "de": "Dieser Browser hat weder Web Serial noch WebUSB. Die Seite schreibt Firmware nur in Chrome oder Edge auf einem Desktop-Computer (Windows, macOS, Linux, ChromeOS). Firefox und Safari bieten keine der beiden Schnittstellen."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-web-flasher-says-that-the-browser-has-no-web-serial-or-no-webusb",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-web-flasher-says-that-the-browser-has-no-web-serial-or-no-webusb",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-web-flasher-meldet-dass-der-browser-kein-web-serial-oder-kein-webusb-hat",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-web-flasher-meldet-dass-der-browser-kein-web-serial-oder-kein-webusb-hat",
+   "en": {
+    "title": "The web flasher says that the browser has no Web Serial or no WebUSB",
+    "see": "`This browser has neither Web Serial nor WebUSB.` or one of the two lines that name only one of them.",
+    "why": "the web flasher writes through these two interfaces. It works in Chrome or Edge on a desktop computer.",
+    "do": "open the page in Chrome or Edge, or flash without a browser:",
+    "steps": [
+     "IOmcu: hold BOOTSEL while you connect its USB socket. The module shows the drive `RP2350`.",
+     "Copy the install file for your board onto the drive.",
+     "Panel: write `rcbench-panel-merged.bin` with `esptool.py`. The command is in [First run](https://github.com/subtilitas/rcbench/wiki/FirstRun#from-the-release-assets)."
+    ]
+   },
+   "de": {
+    "title": "Der Web-Flasher meldet, dass der Browser kein Web Serial oder kein WebUSB hat",
+    "see": "`Dieser Browser hat weder Web Serial noch WebUSB.` oder eine der beiden Zeilen, die nur eines davon nennen.",
+    "why": "Der Web-Flasher schreibt über diese beiden Schnittstellen. Er läuft in Chrome oder Edge auf einem Desktop-Computer.",
+    "do": "Öffne die Seite in Chrome oder Edge, oder flashe ohne Browser:",
+    "steps": [
+     "IOmcu: Halte BOOTSEL, während du seine USB-Buchse verbindest. Das Modul zeigt das Laufwerk `RP2350`.",
+     "Kopiere die Installationsdatei für deine Platine auf das Laufwerk.",
+     "Panel: Schreibe `rcbench-panel-merged.bin` mit `esptool.py`. Der Befehl steht in [Erster Lauf](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#aus-den-release-assets)."
+    ]
+   }
+  },
+  {
+   "id": "drive-disappears",
+   "section": "first-start",
+   "where": [
+    "flash"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-drive-rp2350-disappears-after-the-copy",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-drive-rp2350-disappears-after-the-copy",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#das-laufwerk-rp2350-verschwindet-nach-dem-kopieren",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#das-laufwerk-rp2350-verschwindet-nach-dem-kopieren",
+   "en": {
+    "title": "The drive `RP2350` disappears after the copy",
+    "see": "the drive closes as soon as the file is copied. Some computers report a removed drive.",
+    "why": "this is the normal end of the load. The module restarts into its new image.",
+    "do": "nothing more. To check, open the IOmcu's USB port in a serial terminal: it prints `rcbench-iomcu: running from slot A` every 3s.",
+    "more": "[The IOmcu's partition table](https://github.com/subtilitas/rcbench/wiki/FirstRun#the-iomcus-partition-table)"
+   },
+   "de": {
+    "title": "Das Laufwerk `RP2350` verschwindet nach dem Kopieren",
+    "see": "Das Laufwerk schließt sich, sobald die Datei kopiert ist. Manche Computer melden ein entferntes Laufwerk.",
+    "why": "Das ist das normale Ende des Ladens. Das Modul startet in sein neues Image.",
+    "do": "Nichts weiter. Zur Prüfung öffne den USB-Port des IOmcu in einem seriellen Terminal: Er schreibt alle 3s `rcbench-iomcu: running from slot A`.",
+    "more": "[Die Partitionstabelle des IOmcu](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#die-partitionstabelle-des-iomcu)"
+   }
+  },
+  {
+   "id": "generic-image-on-carrier",
+   "section": "first-start",
+   "where": [
+    "setup",
+    "updates"
+   ],
+   "texts": [
+    {
+     "id": "BA_QUESTION",
+     "en": "IS THE MODULE ON THE RBMOD CARRIER?",
+     "de": "SITZT DAS MODUL AUF DEM RBMOD-CARRIER?"
+    },
+    {
+     "id": "ALERT_CU_RBMOD",
+     "en": "IOmcu has the generic image on the rbmod carrier. Install rcbench-iomcu-rbmod on UPDATES.",
+     "de": "Generisches IOmcu-Image auf dem rbmod-Carrier. Installiere rcbench-iomcu-rbmod auf UPDATES."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#on-the-rbmod-carrier-the-pins-can-be-edited-or-pd-mini-tx-and-rx-read--1",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#on-the-rbmod-carrier-the-pins-can-be-edited-or-pd-mini-tx-and-rx-read-1",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#auf-dem-rbmod-carrier-lassen-sich-pins-ändern-oder-pd-mini-tx-und-rx-zeigen--1",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#auf-dem-rbmod-carrier-lassen-sich-pins-ändern-oder-pd-mini-tx-und-rx-zeigen-1",
+   "en": {
+    "title": "On the rbmod carrier the pins can be edited, or PD mini TX and RX read -1",
+    "see": "SETUP has no tile LAYOUT, and OUTPUTS shows a board in place of the cells J2-1 to J2-4. The panel asks `IS THE MODULE ON THE RBMOD CARRIER?`. It can also show `IOmcu has the generic image on the rbmod carrier. Install rcbench-iomcu-rbmod on UPDATES.`",
+    "why": "the IOmcu runs `rcbench-iomcu`, the image for a module wired by hand. With the carrier's image the pins are fixed.",
+    "do": "answer YES, without opening the case:",
+    "steps": [
+     "If the question is not on the screen, open SETUP > IOMCU and tap ASK AGAIN under RBMOD CARRIER. It takes a tap while the bench is SAFE and idle.",
+     "YES opens UPDATES. Hold the control of step 2 IOMCU for 2s. If step 1 PANEL is open, SKIP THIS STEP leads to step 2.",
+     "After the restart SETUP has the tile LAYOUT."
+    ],
+    "limit": "without RBMOD CARRIER on SETUP > IOMCU the panel cannot ask: no IOmcu answers, or it takes no update over CAN. Load `rcbench-iomcu-rbmod-install.uf2` over USB.",
+    "more": "[The generic image on the carrier](https://github.com/subtilitas/rcbench/wiki/Carrier#the-generic-image-on-the-carrier)"
+   },
+   "de": {
+    "title": "Auf dem rbmod-Carrier lassen sich Pins ändern, oder PD mini TX und RX zeigen -1",
+    "see": "SETUP hat keine Kachel LAYOUT, und OUTPUTS zeigt eine Platine statt der Felder J2-1 bis J2-4. Das Panel fragt `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?`. Es kann auch `Generisches IOmcu-Image auf dem rbmod-Carrier. Installiere rcbench-iomcu-rbmod auf UPDATES.` zeigen.",
+    "why": "Auf dem IOmcu läuft `rcbench-iomcu`, das Image für ein von Hand verdrahtetes Modul. Mit dem Image des Carriers sind die Pins fest.",
+    "do": "Antworte mit JA, ohne das Gehäuse zu öffnen:",
+    "steps": [
+     "Steht die Frage nicht auf dem Bildschirm, öffne SETUP > IOMCU und tippe unter RBMOD-CARRIER auf ERNEUT FRAGEN. Das geht, solange der Prüfstand SAFE ist und nichts läuft.",
+     "JA öffnet UPDATES. Halte die Taste von Schritt 2 IOMCU 2s. Ist Schritt 1 PANEL offen, führt SCHRITT ÜBERSPRINGEN zu Schritt 2.",
+     "Nach dem Neustart hat SETUP die Kachel LAYOUT."
+    ],
+    "limit": "Ohne RBMOD-CARRIER auf SETUP > IOMCU kann das Panel nicht fragen: Es antwortet kein IOmcu, oder er nimmt kein Update über CAN an. Lade `rcbench-iomcu-rbmod-install.uf2` über USB.",
+    "more": "[Das generische Image auf dem Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de#das-generische-image-auf-dem-carrier)"
+   }
+  },
+  {
+   "id": "settings-gone-after-usb",
+   "section": "first-start",
+   "where": [
+    "flash"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-panels-settings-are-gone-after-flashing-over-usb",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-panel-s-settings-are-gone-after-flashing-over-usb",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#nach-dem-flashen-über-usb-fehlen-die-einstellungen-des-panels",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#nach-dem-flashen-über-usb-fehlen-die-einstellungen-des-panels",
+   "en": {
+    "title": "The panel's settings are gone after flashing over USB",
+    "see": "the panel starts with its default settings, and the nodes are not bound.",
+    "why": "`rcbench-panel-merged.bin` written at 0x0 also covers the part of the flash that holds the settings.",
+    "steps": [
+     "If the card holds a backup, open SETUP > SD CARD > Load settings.",
+     "Next time use the web flasher. It keeps the settings unless \"Keep settings\" is cleared under Advanced. With `esptool.py` use `@flash_args`.",
+     "Before you flash, tap SETUP > SD CARD > Save settings. An update over Wi-Fi keeps the settings."
+    ],
+    "more": "[The settings backup](https://github.com/subtilitas/rcbench/wiki/Screens#sd-card-the-settings-backup)"
+   },
+   "de": {
+    "title": "Nach dem Flashen über USB fehlen die Einstellungen des Panels",
+    "see": "Das Panel startet mit seinen Vorgaben, und die Module sind nicht gebunden.",
+    "why": "`rcbench-panel-merged.bin` an 0x0 überschreibt auch den Teil des Flash, in dem die Einstellungen liegen.",
+    "steps": [
+     "Liegt eine Sicherung auf der Karte, öffne SETUP > SD CARD > Einstellungen laden.",
+     "Nimm beim nächsten Mal den Web-Flasher. Er behält die Einstellungen, solange „Einstellungen behalten“ unter Erweitert nicht abgewählt ist. Mit `esptool.py` nimm `@flash_args`.",
+     "Tippe vor dem Flashen auf SETUP > SD CARD > Einstellungen sichern. Ein Update über WLAN behält die Einstellungen."
+    ],
+    "more": "[Die Sicherung der Einstellungen](https://github.com/subtilitas/rcbench/wiki/Screens-de#sd-card-die-sicherung-der-einstellungen)"
+   }
+  },
+  {
+   "id": "iomcu-found-sometimes",
+   "section": "first-start",
+   "where": [
+    "boot"
+   ],
+   "texts": [
+    {
+     "id": "BF_NOIO_TITLE",
+     "en": "NO IOMCU",
+     "de": "KEIN IOMCU"
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-iomcu-is-found-at-one-start-and-not-at-the-next",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-iomcu-is-found-at-one-start-and-not-at-the-next",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-iomcu-wird-bei-einem-start-gefunden-und-beim-nächsten-nicht",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-iomcu-wird-bei-einem-start-gefunden-und-beim-nächsten-nicht",
+   "en": {
+    "title": "The IOmcu is found at one start and not at the next",
+    "see": "`NO IOMCU` at some starts, with the same wiring.",
+    "why": "the supply can be too weak. On a computer's USB port or a thin cable the voltage drops while the panel starts.",
+    "steps": [
+     "On a bench wired by hand, use a charger of at least 3A at 5V and a short cable for the panel.",
+     "On the rbmod carrier, set the USB-C trigger to 15V and use a USB-C PD charger of at least 45W that offers 15V at 3A.",
+     "If the start still differs, follow [`NO IOMCU` before the menu](https://github.com/subtilitas/rcbench/wiki/Problems#no-iomcu-before-the-menu)."
+    ]
+   },
+   "de": {
+    "title": "Der IOmcu wird bei einem Start gefunden und beim nächsten nicht",
+    "see": "`KEIN IOMCU` bei manchen Starts, mit derselben Verdrahtung.",
+    "why": "Die Versorgung kann zu schwach sein. Am USB-Port eines Computers oder an einem dünnen Kabel bricht die Spannung ein, während das Panel startet.",
+    "steps": [
+     "Nimm bei einem von Hand verdrahteten Prüfstand für das Panel ein Ladegerät mit mindestens 3A bei 5V und ein kurzes Kabel.",
+     "Stelle beim rbmod-Carrier den USB-C-Trigger auf 15V und nimm ein USB-C-PD-Ladegerät mit mindestens 45W, das 15V bei 3A anbietet.",
+     "Startet der Prüfstand weiter unterschiedlich, gehe nach [`KEIN IOMCU` vor dem Menü](https://github.com/subtilitas/rcbench/wiki/Problems-de#kein-iomcu-vor-dem-menü) vor."
+    ]
+   }
+  },
+  {
+   "id": "ina3221-address",
+   "section": "first-start",
+   "where": [
+    "band",
+    "setup"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_SENSE_SILENT_FOUND",
+     "en": "%s does not answer at 0x%02X, but one does at 0x%02X. Set that address on SENSORS.",
+     "de": "%s antwortet nicht unter 0x%02X, eines unter 0x%02X. Stelle diese Adresse auf SENSORS ein."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#ina3221-does-not-answer-at-0x40-but-one-does-at-0x41-set-that-address-on-sensors",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#ina3221-does-not-answer-at-0x40-but-one-does-at-0x41-set-that-address-on-sensors",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#ina3221-antwortet-nicht-unter-0x40-eines-unter-0x41-stelle-diese-adresse-auf-sensors-ein",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#ina3221-antwortet-nicht-unter-0x40-eines-unter-0x41-stelle-diese-adresse-auf-sensors-ein",
+   "en": {
+    "title": "`INA3221 does not answer at 0x40, but one does at 0x41. Set that address on SENSORS.`",
+    "see": "this line in the alert band, sometimes only at some starts.",
+    "why": "the four A0 solder bridges of the DAOKAI module are open as shipped. Its address then changes between 0x40 and 0x41.",
+    "do": "close the A0 bridge to GND on the module. The address is then 0x40.",
+    "more": "[Current monitors](https://github.com/subtilitas/rcbench/wiki/FirstRun#8-current-monitors-ina228-ina3221)"
+   },
+   "de": {
+    "title": "`INA3221 antwortet nicht unter 0x40, eines unter 0x41. Stelle diese Adresse auf SENSORS ein.`",
+    "see": "diese Zeile im Alarmband, manchmal nur bei einzelnen Starts.",
+    "why": "Die vier Lötbrücken A0 des Moduls von DAOKAI sind im Lieferzustand offen. Seine Adresse wechselt dann zwischen 0x40 und 0x41.",
+    "do": "Schließe auf dem Modul die Brücke A0 nach GND. Die Adresse ist dann 0x40.",
+    "more": "[Strommonitore](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#8-strommonitore-ina228-ina3221)"
+   }
+  },
+  {
+   "id": "simulated-tile",
+   "section": "first-start",
+   "where": [
+    "menu"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#a-tile-of-the-menu-reads-simulated",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#a-tile-of-the-menu-reads-simulated",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#eine-kachel-im-menü-zeigt-simuliert",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#eine-kachel-im-menü-zeigt-simuliert",
+   "en": {
+    "title": "A tile of the menu reads `SIMULATED`",
+    "see": "the mark stands on the tile although parts are connected.",
+    "why": "the source of that screen's values is not set up. For MOTOR & ESC this is the current sensor, not the ESC. With no IOmcu on the link, MOTOR & ESC, SERVO and RECEIVER are marked too.",
+    "do": "set up the source:",
+    "do_table": [
+     [
+      "Tile",
+      "Source"
+     ],
+     [
+      "MOTOR & ESC",
+      "INA228 ON under SETUP > SENSORS, or under SETUP > WIRELESS a bound power node with Power node ON and INA228 source NODE"
+     ],
+     [
+      "SUPPLY",
+      "PD mini ON on SUPPLY > OPTIONS, under PD MINI"
+     ],
+     [
+      "BALANCE",
+      "Balance node ON and a node bound under SETUP > WIRELESS"
+     ],
+     [
+      "RECEIVER",
+      "a release newer than `v0.24.1-rc6` on panel and IOmcu, with the RP2350-CAN module"
+     ]
+    ],
+    "more": "[The SIMULATED mark](https://subtilitas.github.io/rcbench/help/overview.html)"
+   },
+   "de": {
+    "title": "Eine Kachel im Menü zeigt `SIMULIERT`",
+    "see": "Die Marke steht auf der Kachel, obwohl Teile angeschlossen sind.",
+    "why": "Die Quelle für die Werte dieser Seite ist nicht eingerichtet. Bei MOTOR & ESC ist das der Stromsensor, nicht der ESC. Ohne IOmcu an der Verbindung tragen auch MOTOR & ESC, SERVO und RECEIVER die Marke.",
+    "do": "Richte die Quelle ein:",
+    "do_table": [
+     [
+      "Kachel",
+      "Quelle"
+     ],
+     [
+      "MOTOR & ESC",
+      "INA228 EIN unter SETUP > SENSORS, oder unter SETUP > WIRELESS ein gebundenes Leistungsmodul mit Leistungsmodul EIN und INA228-Quelle NODE"
+     ],
+     [
+      "SUPPLY",
+      "PD mini EIN auf SUPPLY > OPTIONEN unter PD MINI"
+     ],
+     [
+      "BALANCE",
+      "Auswuchtmodul EIN und ein Modul gebunden unter SETUP > WIRELESS"
+     ],
+     [
+      "RECEIVER",
+      "ein Release neuer als `v0.24.1-rc6` auf Panel und IOmcu, mit dem Modul RP2350-CAN"
+     ]
+    ],
+    "more": "[Die Marke SIMULIERT](https://subtilitas.github.io/rcbench/help/de/overview.html)"
+   }
+  },
+  {
+   "id": "no-iomcu",
+   "section": "link",
+   "where": [
+    "boot"
+   ],
+   "texts": [
+    {
+     "id": "BF_NOIO_TITLE",
+     "en": "NO IOMCU",
+     "de": "KEIN IOMCU"
+    },
+    {
+     "id": "BF_NOIO_TEXT",
+     "en": "No IOmcu answered.",
+     "de": "Kein IOmcu hat geantwortet."
+    },
+    {
+     "id": "BF_TAP_CONTINUE",
+     "en": "TAP TO CONTINUE",
+     "de": "TIPPEN ZUM FORTFAHREN"
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#no-iomcu-before-the-menu",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#no-iomcu-before-the-menu",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#kein-iomcu-vor-dem-menü",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#kein-iomcu-vor-dem-menü",
+   "en": {
+    "title": "`NO IOMCU` before the menu",
+    "see": "an amber bar with `NO IOMCU` and `No IOmcu answered.` TAP TO CONTINUE leads to the menu in simulation.",
+    "why": "no IOmcu answers on the CAN (Controller Area Network) bus. It has no power, holds no rcbench image, or the wires do not reach it.",
+    "steps": [
+     "With both boards off, measure between CAN H and CAN L. About 60Ω is right. 120Ω means that one termination is missing.",
+     "Check CAN H to CAN H, CAN L to CAN L and GND to GND. Pin 1 of the panel's header H11 is 5V, not a signal.",
+     "Open the IOmcu's USB port in a serial terminal. It prints a report every 3s. On the rbmod carrier the module's USB socket and the carrier's +5V are one net: disconnect the carrier's own supply first.",
+     "Read the report:"
+    ],
+    "do_table": [
+     [
+      "The IOmcu's console",
+      "Meaning"
+     ],
+     [
+      "no lines, or no serial port",
+      "no image runs: load the install file again ([Which file belongs to my board](https://github.com/subtilitas/rcbench/wiki/Problems#which-file-belongs-to-my-board))"
+     ],
+     [
+      "`CAN did not answer on SPI`",
+      "the CAN controller on the module does not answer: not a fault of the bus wires"
+     ],
+     [
+      "`rcbench-iomcu: CAN up`, `requests served` stands at 0",
+      "nothing arrives: check the three wires"
+     ],
+     [
+      "`rcbench-iomcu: CAN up`, `requests served` climbs",
+      "requests arrive and the answers do not get back"
+     ]
+    ],
+    "more": "[Bringing up the link](https://github.com/subtilitas/rcbench/wiki/Bringup#iomcu)"
+   },
+   "de": {
+    "title": "`KEIN IOMCU` vor dem Menü",
+    "see": "einen bernsteinfarbenen Balken mit `KEIN IOMCU` und `Kein IOmcu hat geantwortet.` Die Taste TIPPEN ZUM FORTFAHREN führt in das Menü in Simulation.",
+    "why": "Am CAN-Bus (Controller Area Network) antwortet kein IOmcu. Er hat keine Versorgung, trägt kein rcbench-Image, oder die Leitungen erreichen ihn nicht.",
+    "steps": [
+     "Schalte beide Platinen aus und miss zwischen CAN H und CAN L. Etwa 60Ω sind richtig. Bei 120Ω fehlt ein Abschluss.",
+     "Prüfe CAN H an CAN H, CAN L an CAN L und GND an GND. Pin 1 des Steckers H11 am Panel führt 5V, kein Signal.",
+     "Öffne den USB-Port des IOmcu in einem seriellen Terminal. Er schreibt alle 3s einen Bericht. Auf dem rbmod-Carrier sind die USB-Buchse des Moduls und die +5V des Carriers ein Netz: Trenne vorher die eigene Versorgung des Carriers.",
+     "Lies den Bericht:"
+    ],
+    "do_table": [
+     [
+      "Die Konsole des IOmcu",
+      "Bedeutung"
+     ],
+     [
+      "keine Zeilen oder kein serieller Port",
+      "es läuft kein Image: Lade die Installationsdatei erneut ([Welche Datei zu meiner Platine gehört](https://github.com/subtilitas/rcbench/wiki/Problems-de#welche-datei-zu-meiner-platine-gehört))"
+     ],
+     [
+      "`CAN did not answer on SPI`",
+      "der CAN-Controller auf dem Modul antwortet nicht: kein Fehler der Busleitungen"
+     ],
+     [
+      "`rcbench-iomcu: CAN up`, `requests served` bleibt bei 0",
+      "es kommt nichts an: Prüfe die drei Leitungen"
+     ],
+     [
+      "`rcbench-iomcu: CAN up`, `requests served` steigt",
+      "die Anfragen kommen an, die Antworten kommen nicht zurück"
+     ]
+    ],
+    "more": "[Die Verbindung in Betrieb nehmen](https://github.com/subtilitas/rcbench/wiki/Bringup-de#iomcu)"
+   }
+  },
+  {
+   "id": "bus-fault",
+   "section": "link",
+   "where": [
+    "boot"
+   ],
+   "texts": [
+    {
+     "id": "CAN_SILENT",
+     "en": "No test frames returned.",
+     "de": "Kein Testframe kam zurück."
+    },
+    {
+     "id": "CAN_CORRUPT",
+     "en": "Test frames returned with changed data.",
+     "de": "Testframes kamen mit veränderten Daten zurück."
+    },
+    {
+     "id": "CAN_LOSSY",
+     "en": "Some test frames were lost.",
+     "de": "Einige Testframes gingen verloren."
+    },
+    {
+     "id": "CAN_DROPPED",
+     "en": "Test frames lost without a bus error. Test again.",
+     "de": "Testframes gingen verloren: Teste noch einmal."
+    },
+    {
+     "id": "BF_HOLD",
+     "en": "HOLD 2s TO ACKNOWLEDGE",
+     "de": "2s HALTEN ZUM BESTÄTIGEN"
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#a-red-screen-with-test-frames-before-the-menu",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#a-red-screen-with-test-frames-before-the-menu",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#ein-roter-bildschirm-mit-testframes-vor-dem-menü",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#ein-roter-bildschirm-mit-testframes-vor-dem-menü",
+   "en": {
+    "title": "A red screen with test frames before the menu",
+    "see": "`No test frames returned.`, `Test frames returned with changed data.`, `Some test frames were lost.` or `Test frames lost without a bus error. Test again.`",
+    "why": "at every start the panel sends test frames over the CAN bus. They did not come back, or came back changed.",
+    "steps": [
+     "Follow the list on the screen from the top.",
+     "Restart the panel. The test runs again.",
+     "To look at the menu meanwhile, hold HOLD 2s TO ACKNOWLEDGE. The bench runs in simulation and drives no output."
+    ],
+    "more": "[The bus-fault screen](https://github.com/subtilitas/rcbench/wiki/Bringup#the-bus-fault-screen)"
+   },
+   "de": {
+    "title": "Ein roter Bildschirm mit Testframes vor dem Menü",
+    "see": "`Kein Testframe kam zurück.`, `Testframes kamen mit veränderten Daten zurück.`, `Einige Testframes gingen verloren.` oder `Testframes gingen verloren: Teste noch einmal.`",
+    "why": "Das Panel sendet bei jedem Start Testframes über den CAN-Bus. Sie kamen nicht oder verändert zurück.",
+    "steps": [
+     "Arbeite die Liste auf dem Bildschirm von oben ab.",
+     "Starte das Panel neu. Der Test läuft erneut.",
+     "Willst du inzwischen das Menü sehen, halte 2s HALTEN ZUM BESTÄTIGEN. Der Prüfstand läuft in Simulation und steuert keinen Ausgang an."
+    ],
+    "more": "[Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)"
+   }
+  },
+  {
+   "id": "bus-fault-silent",
+   "section": "link",
+   "where": [
+    "busfault"
+   ],
+   "texts": [
+    {
+     "id": "BF_TITLE_FAULT",
+     "en": "CAN BUS FAULT",
+     "de": "CAN-BUS-FEHLER"
+    },
+    {
+     "id": "CAN_SILENT",
+     "en": "No test frames returned.",
+     "de": "Kein Testframe kam zurück."
+    },
+    {
+     "id": "BF_SILENT_MEANS",
+     "en": "No response on the bus. The two boards cannot communicate.",
+     "de": "Keine Antwort am Bus. Die beiden Platinen können keine Daten austauschen."
+    },
+    {
+     "id": "BF_SILENT_1",
+     "en": "Read the IOmcu's USB console: it prints CAN up.",
+     "de": "Lies die USB-Konsole des IOmcu: Sie meldet CAN up."
+    },
+    {
+     "id": "BF_SILENT_2",
+     "en": "Connect CANH to CANH and CANL to CANL. Do not cross them.",
+     "de": "Verbinde CANH mit CANH und CANL mit CANL. Vertausche sie nicht."
+    },
+    {
+     "id": "BF_SILENT_3",
+     "en": "Both boards must use firmware from the same release.",
+     "de": "Beide Platinen müssen Firmware aus demselben Release nutzen."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#no-test-frames-returned",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#no-test-frames-returned",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#kein-testframe-kam-zurück",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#kein-testframe-kam-zurück",
+   "en": {
+    "title": "`No test frames returned.`",
+    "see": "the red bar `CAN BUS FAULT` before the menu. The heading is `No test frames returned.` WHAT THIS MEANS reads `No response on the bus. The two boards cannot communicate.`",
+    "why": "no frame of the start-up test crossed the bus. The IOmcu has no power or runs another release, CANH and CANL are crossed, or a terminator is missing.",
+    "do": "check in the order of the list on the screen.",
+    "steps": [
+     "Read the IOmcu's USB console: it prints CAN up.",
+     "Connect CANH to CANH and CANL to CANL. Do not cross them.",
+     "Both boards must use firmware from the same release.",
+     "With the bench off, measure about 60Ω between CANH and CANL. A reading of 120Ω means one terminator is missing.",
+     "Restart the panel. The test runs again at every start-up."
+    ],
+    "more": "[The bus-fault screen](https://github.com/subtilitas/rcbench/wiki/Bringup#the-bus-fault-screen)"
+   },
+   "de": {
+    "title": "`Kein Testframe kam zurück.`",
+    "see": "der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist `Kein Testframe kam zurück.` WAS DAS BEDEUTET lautet `Keine Antwort am Bus. Die beiden Platinen können keine Daten austauschen.`",
+    "why": "kein Frame des Starttests ist über den Bus gekommen. Der IOmcu hat keinen Strom oder läuft mit einem anderen Release, CANH und CANL sind vertauscht, oder ein Abschlusswiderstand fehlt.",
+    "do": "Prüfe in der Reihenfolge der Liste auf dem Bildschirm.",
+    "steps": [
+     "Lies die USB-Konsole des IOmcu: Sie meldet CAN up.",
+     "Verbinde CANH mit CANH und CANL mit CANL. Vertausche sie nicht.",
+     "Beide Platinen müssen Firmware aus demselben Release nutzen.",
+     "Miss bei ausgeschaltetem Prüfstand den Widerstand zwischen CANH und CANL. Etwa 60Ω sind richtig. Bei 120Ω fehlt einer der beiden Abschlusswiderstände.",
+     "Starte das Panel neu. Der Test läuft bei jedem Start erneut."
+    ],
+    "more": "[Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)"
+   }
+  },
+  {
+   "id": "bus-fault-altered",
+   "section": "link",
+   "where": [
+    "busfault"
+   ],
+   "texts": [
+    {
+     "id": "CAN_CORRUPT",
+     "en": "Test frames returned with changed data.",
+     "de": "Testframes kamen mit veränderten Daten zurück."
+    },
+    {
+     "id": "BF_CORRUPT_MEANS",
+     "en": "Frames arrive with changed data. Check the wiring and bit timing.",
+     "de": "Frames kommen mit veränderten Daten an. Prüfe Verkabelung und Bit-Timing."
+    },
+    {
+     "id": "BF_CORRUPT_1",
+     "en": "With the bench off, expect about 60Ω between CANH and CANL.",
+     "de": "Schalte den Prüfstand aus. Prüfe auf etwa 60Ω zwischen CANH und CANL."
+    },
+    {
+     "id": "BF_CORRUPT_2",
+     "en": "  A reading of 120Ω means one terminator is missing.",
+     "de": "  Bei 120Ω fehlt einer der beiden Abschlusswiderstände."
+    },
+    {
+     "id": "BF_CORRUPT_3",
+     "en": "Keep the branch to each board under 30cm.",
+     "de": "Halte die Stichleitung zu jeder Platine unter 30cm."
+    },
+    {
+     "id": "BF_TWISTED",
+     "en": "Twist CANH and CANL together. Keep them away from motor wires.",
+     "de": "Verdrille CANH und CANL. Halte Abstand zu Motorleitungen."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#test-frames-returned-with-changed-data",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#test-frames-returned-with-changed-data",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#testframes-kamen-mit-veränderten-daten-zurück",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#testframes-kamen-mit-veränderten-daten-zurück",
+   "en": {
+    "title": "`Test frames returned with changed data.`",
+    "see": "the red bar `CAN BUS FAULT` before the menu. The heading is `Test frames returned with changed data.` WHAT THIS MEANS reads `Frames arrive with changed data. Check the wiring and bit timing.`",
+    "why": "frames cross the bus and arrive wrong. A missing terminator reflects them, and the sample point or the bit timing of the two ends can differ.",
+    "do": "check in the order of the list on the screen.",
+    "steps": [
+     "With the bench off, expect about 60Ω between CANH and CANL.",
+     "A reading of 120Ω means one terminator is missing.",
+     "Keep the branch to each board under 30cm.",
+     "Twist CANH and CANL together. Keep them away from motor wires."
+    ],
+    "more": "[The bus-fault screen](https://github.com/subtilitas/rcbench/wiki/Bringup#the-bus-fault-screen)"
+   },
+   "de": {
+    "title": "`Testframes kamen mit veränderten Daten zurück.`",
+    "see": "der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist `Testframes kamen mit veränderten Daten zurück.` WAS DAS BEDEUTET lautet `Frames kommen mit veränderten Daten an. Prüfe Verkabelung und Bit-Timing.`",
+    "why": "Frames kommen über den Bus und kommen falsch an. Ein fehlender Abschlusswiderstand spiegelt sie, und der Abtastzeitpunkt oder das Bit-Timing der beiden Enden kann abweichen.",
+    "do": "Prüfe in der Reihenfolge der Liste auf dem Bildschirm.",
+    "steps": [
+     "Schalte den Prüfstand aus. Prüfe auf etwa 60Ω zwischen CANH und CANL.",
+     "Bei 120Ω fehlt einer der beiden Abschlusswiderstände.",
+     "Halte die Stichleitung zu jeder Platine unter 30cm.",
+     "Verdrille CANH und CANL. Halte Abstand zu Motorleitungen."
+    ],
+    "more": "[Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)"
+   }
+  },
+  {
+   "id": "bus-fault-lossy",
+   "section": "link",
+   "where": [
+    "busfault"
+   ],
+   "texts": [
+    {
+     "id": "CAN_LOSSY",
+     "en": "Some test frames were lost.",
+     "de": "Einige Testframes gingen verloren."
+    },
+    {
+     "id": "BF_LOSSY_MEANS",
+     "en": "Some frames are lost, and the bus reports errors.",
+     "de": "Einige Frames gehen verloren. Der Bus meldet Fehler."
+    },
+    {
+     "id": "BF_LOSSY_1",
+     "en": "With the bench off, check for about 60Ω between CANH and CANL.",
+     "de": "Schalte den Prüfstand aus. Prüfe auf etwa 60Ω zwischen CANH und CANL."
+    },
+    {
+     "id": "BF_LOSSY_2",
+     "en": "Keep the total bus below 5m and each branch below 30cm.",
+     "de": "Halte den gesamten Bus unter 5m und jede Stichleitung unter 30cm."
+    },
+    {
+     "id": "BF_TWISTED",
+     "en": "Twist CANH and CANL together. Keep them away from motor wires.",
+     "de": "Verdrille CANH und CANL. Halte Abstand zu Motorleitungen."
+    },
+    {
+     "id": "BF_LOSSY_4",
+     "en": "Check that every connector is fully seated.",
+     "de": "Prüfe, ob alle Stecker richtig sitzen."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#some-test-frames-were-lost",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#some-test-frames-were-lost",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#einige-testframes-gingen-verloren",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#einige-testframes-gingen-verloren",
+   "en": {
+    "title": "`Some test frames were lost.`",
+    "see": "the red bar `CAN BUS FAULT` before the menu. The heading is `Some test frames were lost.` WHAT THIS MEANS reads `Some frames are lost, and the bus reports errors.`",
+    "why": "the bus is marginal. Frames lost with bus errors were corrupted on the wire: by the termination, the timing or the length.",
+    "do": "check in the order of the list on the screen.",
+    "steps": [
+     "With the bench off, check for about 60Ω between CANH and CANL.",
+     "Keep the total bus below 5m and each branch below 30cm.",
+     "Twist CANH and CANL together. Keep them away from motor wires.",
+     "Check that every connector is fully seated."
+    ],
+    "more": "[The bus-fault screen](https://github.com/subtilitas/rcbench/wiki/Bringup#the-bus-fault-screen)"
+   },
+   "de": {
+    "title": "`Einige Testframes gingen verloren.`",
+    "see": "der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist `Einige Testframes gingen verloren.` WAS DAS BEDEUTET lautet `Einige Frames gehen verloren. Der Bus meldet Fehler.`",
+    "why": "der Bus ist grenzwertig. Frames, die mit Busfehlern verloren gehen, wurden auf der Leitung verfälscht: durch den Abschluss, das Timing oder die Länge.",
+    "do": "Prüfe in der Reihenfolge der Liste auf dem Bildschirm.",
+    "steps": [
+     "Schalte den Prüfstand aus. Prüfe auf etwa 60Ω zwischen CANH und CANL.",
+     "Halte den gesamten Bus unter 5m und jede Stichleitung unter 30cm.",
+     "Verdrille CANH und CANL. Halte Abstand zu Motorleitungen.",
+     "Prüfe, ob alle Stecker richtig sitzen."
+    ],
+    "more": "[Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)"
+   }
+  },
+  {
+   "id": "bus-fault-dropped",
+   "section": "link",
+   "where": [
+    "busfault"
+   ],
+   "texts": [
+    {
+     "id": "CAN_DROPPED",
+     "en": "Test frames lost without a bus error. Test again.",
+     "de": "Testframes gingen verloren: Teste noch einmal."
+    },
+    {
+     "id": "BF_DROPPED_MEANS",
+     "en": "Frames arrived intact, then were discarded unread. Not a wiring fault.",
+     "de": "Frames kamen korrekt an, wurden aber ungelesen verworfen. Kein Verkabelungsfehler."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#test-frames-lost-without-a-bus-error-test-again",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#test-frames-lost-without-a-bus-error-test-again",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#testframes-gingen-verloren-teste-noch-einmal",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#testframes-gingen-verloren-teste-noch-einmal",
+   "en": {
+    "title": "`Test frames lost without a bus error. Test again.`",
+    "see": "the red bar `CAN BUS FAULT` before the menu. The heading is `Test frames lost without a bus error. Test again.` WHAT THIS MEANS reads `Frames arrived intact, then were discarded unread. Not a wiring fault.`",
+    "why": "the frames arrived intact on the wire, and the panel did not read them in time: a receive buffer overran. The wiring is not the cause.",
+    "do": "report it with the numbers.",
+    "steps": [
+     "Restart the panel. The test runs again at every start-up.",
+     "If it returns, take a photo of the numbers on the right of the screen and report the fault."
+    ],
+    "more": "[The bus-fault screen](https://github.com/subtilitas/rcbench/wiki/Bringup#the-bus-fault-screen)"
+   },
+   "de": {
+    "title": "`Testframes gingen verloren: Teste noch einmal.`",
+    "see": "der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist `Testframes gingen verloren: Teste noch einmal.` WAS DAS BEDEUTET lautet `Frames kamen korrekt an, wurden aber ungelesen verworfen. Kein Verkabelungsfehler.`",
+    "why": "die Frames kamen auf der Leitung korrekt an, und das Panel hat sie nicht rechtzeitig gelesen: Ein Empfangspuffer ist übergelaufen. Die Verkabelung ist nicht die Ursache.",
+    "do": "Melde es mit den Zahlen.",
+    "steps": [
+     "Starte das Panel neu. Der Test läuft bei jedem Start erneut.",
+     "Kommt es wieder, fotografiere die Zahlen rechts auf dem Bildschirm und melde den Fehler."
+    ],
+    "more": "[Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)"
+   }
+  },
+  {
+   "id": "link-lost-bus-off",
+   "section": "link",
+   "where": [
+    "busfault"
+   ],
+   "texts": [
+    {
+     "id": "BF_TITLE_LOST",
+     "en": "LINK LOST",
+     "de": "VERBINDUNG VERLOREN"
+    },
+    {
+     "id": "BF_BUS_OFF_TEXT",
+     "en": "Panel disconnected from the bus.",
+     "de": "Panel vom Bus getrennt."
+    },
+    {
+     "id": "BF_BUS_REJOIN_TEXT",
+     "en": "Panel is reconnecting.",
+     "de": "Panel verbindet sich neu."
+    },
+    {
+     "id": "BF_BUS_OFF_MEANS",
+     "en": "Too many frames were not confirmed. The controller stopped sending.",
+     "de": "Zu viele Frames blieben unbestätigt. Der Controller sendet nicht mehr."
+    },
+    {
+     "id": "BF_BUS_REJOIN_MEANS",
+     "en": "The controller is waiting for the bus to be quiet before reconnecting. Wait 3s.",
+     "de": "Der Controller wartet vor dem Neuverbinden auf Busruhe. Warte 3s."
+    },
+    {
+     "id": "BF_REJOIN_1",
+     "en": "The panel tries to reconnect once a second.",
+     "de": "Das Panel versucht jede Sekunde, sich neu zu verbinden."
+    },
+    {
+     "id": "BF_REJOIN_2",
+     "en": "If the connection returns on its own, this is not a defect.",
+     "de": "Kommt die Verbindung von selbst zurück, liegt kein Defekt vor."
+    },
+    {
+     "id": "BF_REJOIN_3",
+     "en": "If the problem remains, take a photo of this screen and report it.",
+     "de": "Bleibt das Problem, fotografiere diese Seite und melde den Fehler."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#panel-disconnected-from-the-bus-or-panel-is-reconnecting",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#panel-disconnected-from-the-bus-or-panel-is-reconnecting",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#panel-vom-bus-getrennt-oder-panel-verbindet-sich-neu",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#panel-vom-bus-getrennt-oder-panel-verbindet-sich-neu",
+   "en": {
+    "title": "`Panel disconnected from the bus.` or `Panel is reconnecting.`",
+    "see": "the bus-fault screen opens when a link that worked has been lost for 4s. The bar reads `LINK LOST`, the heading `Panel disconnected from the bus.` or `Panel is reconnecting.` WHAT THIS MEANS reads `Too many frames were not confirmed. The controller stopped sending.` or `The controller is waiting for the bus to be quiet before reconnecting. Wait 3s.` The screen stays closed while the bench is ARMED; the alert band reports the lost link then.",
+    "why": "too many frames were not confirmed, so the panel's CAN controller stopped sending. It waits for the bus to be quiet before it reconnects. A missing confirmation has several causes, among them an IOmcu that lost its power and a cable that came off.",
+    "do": "wait. The panel reconnects by itself.",
+    "steps": [
+     "Wait 3s. The panel tries to reconnect once a second.",
+     "If the connection returns on its own, this is not a defect.",
+     "If the problem remains, take a photo of this screen and report it. Check the IOmcu's power and the CAN wires as under [`NO IOMCU` before the menu](https://github.com/subtilitas/rcbench/wiki/Problems#no-iomcu-before-the-menu)."
+    ],
+    "more": "[Bus off](https://github.com/subtilitas/rcbench/wiki/Link#bus-off)"
+   },
+   "de": {
+    "title": "`Panel vom Bus getrennt.` oder `Panel verbindet sich neu.`",
+    "see": "der Bus-Fehler-Bildschirm öffnet sich, wenn eine Verbindung, die lief, 4s lang verloren war. Der Balken lautet `VERBINDUNG VERLOREN`, die Überschrift `Panel vom Bus getrennt.` oder `Panel verbindet sich neu.` WAS DAS BEDEUTET lautet `Zu viele Frames blieben unbestätigt. Der Controller sendet nicht mehr.` oder `Der Controller wartet vor dem Neuverbinden auf Busruhe. Warte 3s.` Bei ARMED bleibt der Bildschirm geschlossen; das Alarmband meldet dann die verlorene Verbindung.",
+    "why": "zu viele Frames blieben unbestätigt, darum hat der CAN-Controller des Panels das Senden eingestellt. Er wartet vor dem Neuverbinden auf Busruhe. Eine fehlende Bestätigung hat mehrere Ursachen, darunter ein IOmcu ohne Strom und ein abgezogenes Kabel.",
+    "do": "Warte. Das Panel verbindet sich von selbst neu.",
+    "steps": [
+     "Warte 3s. Das Panel versucht jede Sekunde, sich neu zu verbinden.",
+     "Kommt die Verbindung von selbst zurück, liegt kein Defekt vor.",
+     "Bleibt das Problem, fotografiere diese Seite und melde den Fehler. Prüfe den Strom des IOmcu und die CAN-Leitungen wie unter [`KEIN IOMCU` vor dem Menü](https://github.com/subtilitas/rcbench/wiki/Problems-de#kein-iomcu-vor-dem-menü)."
+    ],
+    "more": "[Bus off](https://github.com/subtilitas/rcbench/wiki/Link-de#bus-off)"
+   }
+  },
+  {
+   "id": "link-lost-no-answer",
+   "section": "link",
+   "where": [
+    "busfault"
+   ],
+   "texts": [
+    {
+     "id": "BF_BUS_RUNNING_TEXT",
+     "en": "The link stopped responding.",
+     "de": "Verbindung antwortet nicht mehr."
+    },
+    {
+     "id": "BF_BUS_RUNNING_MEANS",
+     "en": "The controller is connected to the bus, but no device confirms its frames.",
+     "de": "Der Controller ist am Bus, aber kein Gerät bestätigt seine Frames."
+    },
+    {
+     "id": "BF_RUNNING_1",
+     "en": "Check the IOmcu's power LED. Is it still powered?",
+     "de": "Prüfe die LED am IOmcu. Hat er noch Strom?"
+    },
+    {
+     "id": "BF_RUNNING_2",
+     "en": "Check that every connector is fully seated.",
+     "de": "Prüfe, ob alle Stecker richtig sitzen."
+    },
+    {
+     "id": "BF_RUNNING_3",
+     "en": "If both are OK, take a photo of this screen.",
+     "de": "Ist beides in Ordnung, fotografiere diese Seite."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-link-stopped-responding",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-link-stopped-responding",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#verbindung-antwortet-nicht-mehr",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#verbindung-antwortet-nicht-mehr",
+   "en": {
+    "title": "`The link stopped responding.`",
+    "see": "the bus-fault screen with the bar `LINK LOST` and the heading `The link stopped responding.` WHAT THIS MEANS reads `The controller is connected to the bus, but no device confirms its frames.` The right column reads `running`.",
+    "why": "the panel's CAN controller is on the bus, and no device confirms its frames. The IOmcu is off or the wires do not reach it.",
+    "do": "check in the order of the list on the screen.",
+    "steps": [
+     "Check the IOmcu's power LED. Is it still powered?",
+     "Check that every connector is fully seated.",
+     "If both are OK, take a photo of this screen."
+    ],
+    "more": "[The bus-fault screen](https://github.com/subtilitas/rcbench/wiki/Bringup#the-bus-fault-screen)"
+   },
+   "de": {
+    "title": "`Verbindung antwortet nicht mehr.`",
+    "see": "der Bus-Fehler-Bildschirm mit dem Balken `VERBINDUNG VERLOREN` und der Überschrift `Verbindung antwortet nicht mehr.` WAS DAS BEDEUTET lautet `Der Controller ist am Bus, aber kein Gerät bestätigt seine Frames.` Die rechte Spalte lautet `läuft`.",
+    "why": "der CAN-Controller des Panels ist am Bus, und kein Gerät bestätigt seine Frames. Der IOmcu ist aus, oder die Leitungen erreichen ihn nicht.",
+    "do": "Prüfe in der Reihenfolge der Liste auf dem Bildschirm.",
+    "steps": [
+     "Prüfe die LED am IOmcu. Hat er noch Strom?",
+     "Prüfe, ob alle Stecker richtig sitzen.",
+     "Ist beides in Ordnung, fotografiere diese Seite."
+    ],
+    "more": "[Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)"
+   }
+  },
+  {
+   "id": "can-controller-stopped",
+   "section": "link",
+   "where": [
+    "busfault"
+   ],
+   "texts": [
+    {
+     "id": "BF_BUS_STOPPED_TEXT",
+     "en": "The panel's CAN controller has stopped.",
+     "de": "CAN-Controller des Panels ist gestoppt."
+    },
+    {
+     "id": "BF_BUS_STOPPED_MEANS",
+     "en": "The controller stopped and was not restarted. This is a fault in the panel.",
+     "de": "Der Controller wurde nach dem Stopp nicht neu gestartet. Das ist ein Fehler im Panel."
+    },
+    {
+     "id": "BF_BUS_UNKNOWN_TEXT",
+     "en": "Cannot read the controller's state.",
+     "de": "Controller-Zustand nicht auslesbar."
+    },
+    {
+     "id": "BF_BUS_UNKNOWN_MEANS",
+     "en": "The driver is not running. No data can be sent.",
+     "de": "Der Treiber läuft nicht. Es können keine Daten gesendet werden."
+    },
+    {
+     "id": "BF_STOPPED_3",
+     "en": "Take a photo of this screen and report the fault.",
+     "de": "Fotografiere diese Seite und melde den Fehler."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-panels-can-controller-has-stopped-or-cannot-read-the-controllers-state",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-panel-s-can-controller-has-stopped-or-cannot-read-the-controller-s-state",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#can-controller-des-panels-ist-gestoppt-oder-controller-zustand-nicht-auslesbar",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#can-controller-des-panels-ist-gestoppt-oder-controller-zustand-nicht-auslesbar",
+   "en": {
+    "title": "`The panel's CAN controller has stopped.` or `Cannot read the controller's state.`",
+    "see": "the bus-fault screen with the bar `LINK LOST` and one of these headings. WHAT THIS MEANS reads `The controller stopped and was not restarted. This is a fault in the panel.` or `The driver is not running. No data can be sent.`",
+    "why": "the controller stopped and was not restarted, or its driver is not running, so no data can be sent. This is a fault in the panel's firmware, not in the connected bench hardware.",
+    "do": "report it.",
+    "steps": [
+     "Take a photo of this screen and report the fault."
+    ],
+    "more": "[The bus-fault screen](https://github.com/subtilitas/rcbench/wiki/Bringup#the-bus-fault-screen)"
+   },
+   "de": {
+    "title": "`CAN-Controller des Panels ist gestoppt.` oder `Controller-Zustand nicht auslesbar.`",
+    "see": "der Bus-Fehler-Bildschirm mit dem Balken `VERBINDUNG VERLOREN` und einer dieser Überschriften. WAS DAS BEDEUTET lautet `Der Controller wurde nach dem Stopp nicht neu gestartet. Das ist ein Fehler im Panel.` oder `Der Treiber läuft nicht. Es können keine Daten gesendet werden.`",
+    "why": "der Controller wurde nach dem Stopp nicht neu gestartet, oder sein Treiber läuft nicht, darum können keine Daten gesendet werden. Der Fehler liegt in der Firmware des Panels, nicht an der angeschlossenen Prüfstand-Hardware.",
+    "do": "Melde es.",
+    "steps": [
+     "Fotografiere diese Seite und melde den Fehler."
+    ],
+    "more": "[Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)"
+   }
+  },
+  {
+   "id": "arm-no-heartbeat",
+   "section": "link",
+   "where": [
+    "band"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_ARM_HEARTBEAT",
+     "en": "ARM refused: IOmcu gets no heartbeat. Check wire IO28 to GPIO 3 or stop button (FAULT 10).",
+     "de": "ARM abgelehnt: IOmcu ohne Heartbeat. Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10)."
+    },
+    {
+     "id": "ALERT_ARM_HWSTOP",
+     "en": "ARM refused: HWSTOP. Release the stop button or check its wire, IO28 to GPIO 3.",
+     "de": "ARM abgelehnt: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#arm-refused-iomcu-gets-no-heartbeat",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#arm-refused-iomcu-gets-no-heartbeat",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#arm-abgelehnt-iomcu-ohne-heartbeat",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#arm-abgelehnt-iomcu-ohne-heartbeat",
+   "en": {
+    "title": "`ARM refused: IOmcu gets no heartbeat.`",
+    "see": "the line ends with `Check wire IO28 to GPIO 3 or stop button (FAULT 10).` With the setting for a stop button it reads `ARM refused: HWSTOP. Release the stop button or check its wire, IO28 to GPIO 3.`",
+    "why": "the IOmcu sees no edges on the heartbeat wire. The wire is open, or a stop button in it is pressed.",
+    "steps": [
+     "Release the stop button.",
+     "Check the wire from IO28 on the panel's header P3 to GPIO 3 of the IOmcu. On the rbmod carrier GPIO 3 is on J3.",
+     "Hold ARM again."
+    ],
+    "more": "[The heartbeat wire](https://github.com/subtilitas/rcbench/wiki/FirstRun#3-the-heartbeat-wire)"
+   },
+   "de": {
+    "title": "`ARM abgelehnt: IOmcu ohne Heartbeat.`",
+    "see": "Die Zeile endet mit `Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10).` Mit der Einstellung für einen STOP-Taster lautet sie `ARM abgelehnt: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3.`",
+    "why": "Der IOmcu sieht keine Flanken auf der Heartbeat-Leitung. Die Leitung ist offen, oder ein STOP-Taster darin ist gedrückt.",
+    "steps": [
+     "Löse den STOP-Taster.",
+     "Prüfe die Leitung von IO28 am Stecker P3 des Panels zu GPIO 3 des IOmcu. Auf dem rbmod-Carrier liegt GPIO 3 an J3.",
+     "Halte ARM erneut."
+    ],
+    "more": "[Der Heartbeat-Draht](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#3-der-heartbeat-draht)"
+   }
+  },
+  {
+   "id": "supply-off-stopped",
+   "section": "link",
+   "where": [
+    "band",
+    "supply"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_SUPPLY_REFUSED_FAILSAFE",
+     "en": "The supply stays off: the IOmcu is still stopped from before. Press STOP, then hold it 2s.",
+     "de": "Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s."
+    },
+    {
+     "id": "ALERT_P5_FAILSAFE",
+     "en": "PROG 5V stays off: the IOmcu is still stopped from before. Press STOP, then hold it 2s.",
+     "de": "PROG 5V bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-supply-stays-off-the-iomcu-is-still-stopped-from-before-press-stop-then-hold-it-2s",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-supply-stays-off-the-iomcu-is-still-stopped-from-before-press-stop-then-hold-it-2s",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#das-netzteil-bleibt-aus-der-iomcu-ist-noch-gestoppt-drücke-stop-dann-halte-ihn-2s",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#das-netzteil-bleibt-aus-der-iomcu-ist-noch-gestoppt-drücke-stop-dann-halte-ihn-2s",
+   "en": {
+    "title": "`The supply stays off: the IOmcu is still stopped from before. Press STOP, then hold it 2s.`",
+    "see": "the band shows `FAULT 01`, and the supply does not switch on. For the 5V of the programming ports the line begins `PROG 5V stays off: the IOmcu is still stopped from before.`",
+    "why": "the link was silent for 200ms, for example while the panel restarted. The IOmcu holds its failsafe until it is cleared. The 2s hold of the ON clears it, but only with the bench SAFE, FAULT 01 as the only fault and no programming port held.",
+    "steps": [
+     "Press STOP. The bench stays SAFE, and no output switches on.",
+     "Hold STOP for 2s. The reset clears the failsafe.",
+     "Hold the ON again for 2s. A restart is not needed."
+    ],
+    "more": "[Failure behaviour](https://github.com/subtilitas/rcbench/wiki/Link#failure-behaviour)"
+   },
+   "de": {
+    "title": "`Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.`",
+    "see": "Das Band zeigt `FEHLER 01`, und das Netzteil schaltet nicht ein. Bei den 5V der Programmierports beginnt die Zeile mit `PROG 5V bleibt aus: Der IOmcu ist noch gestoppt.`",
+    "why": "Die Verbindung war 200ms still, zum Beispiel bei einem Neustart des Panels. Der IOmcu hält seinen Failsafe, bis er gelöscht wird. Das 2s-Halten von EIN löscht ihn, aber nur bei SAFE, mit FEHLER 01 als einzigem Fehler und ohne gehaltenen Programmierport.",
+    "steps": [
+     "Drücke STOP. Der Prüfstand bleibt SAFE, und kein Ausgang schaltet ein.",
+     "Halte STOP 2s. Das Lösen löscht den Failsafe.",
+     "Halte EIN erneut 2s. Ein Neustart ist nicht nötig."
+    ],
+    "more": "[Verhalten bei Linkausfall](https://github.com/subtilitas/rcbench/wiki/Link-de#verhalten-bei-linkausfall)"
+   }
+  },
+  {
+   "id": "supply-off-no-heartbeat",
+   "section": "link",
+   "where": [
+    "band",
+    "supply"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_SUPPLY_REFUSED_BEAT",
+     "en": "The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.",
+     "de": "Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung."
+    },
+    {
+     "id": "ALERT_P5_NO_BEAT",
+     "en": "PROG 5V stays off: the IOmcu gets no heartbeat. Check stop button and heartbeat wire.",
+     "de": "PROG 5V bleibt aus: kein Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-supply-stays-off-no-heartbeat-fault-10-check-stop-button-and-heartbeat-wire",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-supply-stays-off-no-heartbeat-fault-10-check-stop-button-and-heartbeat-wire",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#das-netzteil-bleibt-aus-kein-heartbeat-fehler-10-prüfe-stop-taster-und-heartbeat-leitung",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#das-netzteil-bleibt-aus-kein-heartbeat-fehler-10-prüfe-stop-taster-und-heartbeat-leitung",
+   "en": {
+    "title": "`The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.`",
+    "see": "the band shows `FAULT 10`, and the supply does not switch on. For the 5V of the programming ports the line reads `PROG 5V stays off: the IOmcu gets no heartbeat. Check stop button and heartbeat wire.`",
+    "why": "the IOmcu sees no edges on the heartbeat wire. The wire is open, or a stop button in it is pressed. STOP on the panel does not clear this.",
+    "steps": [
+     "Release the stop button.",
+     "Check the wire from IO28 on the panel's header P3 to GPIO 3 of the IOmcu.",
+     "Hold the ON again for 2s."
+    ],
+    "more": "[The heartbeat wire](https://github.com/subtilitas/rcbench/wiki/FirstRun#3-the-heartbeat-wire)"
+   },
+   "de": {
+    "title": "`Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`",
+    "see": "Das Band zeigt `FEHLER 10`, und das Netzteil schaltet nicht ein. Bei den 5V der Programmierports lautet die Zeile `PROG 5V bleibt aus: kein Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung.`",
+    "why": "Der IOmcu sieht keine Flanken auf der Heartbeat-Leitung. Die Leitung ist offen, oder ein STOP-Taster darin ist gedrückt. STOP am Panel hebt das nicht auf.",
+    "steps": [
+     "Löse den STOP-Taster.",
+     "Prüfe die Leitung von IO28 am Stecker P3 des Panels zu GPIO 3 des IOmcu.",
+     "Halte EIN erneut 2s."
+    ],
+    "more": "[Der Heartbeat-Draht](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#3-der-heartbeat-draht)"
+   }
+  },
+  {
+   "id": "firmware-mismatch",
+   "section": "link",
+   "where": [
+    "band"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_MISMATCH",
+     "en": "Panel and IOmcu have firmware that does not fit, ARMED is blocked. Update on UPDATES.",
+     "de": "Firmware von Panel und IOmcu passt nicht zusammen, ARMED gesperrt. Aktualisiere über UPDATES."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#panel-and-iomcu-have-firmware-that-does-not-fit-armed-is-blocked-update-on-updates",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#panel-and-iomcu-have-firmware-that-does-not-fit-armed-is-blocked-update-on-updates",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#firmware-von-panel-und-iomcu-passt-nicht-zusammen-armed-gesperrt-aktualisiere-über-updates",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#firmware-von-panel-und-iomcu-passt-nicht-zusammen-armed-gesperrt-aktualisiere-über-updates",
+   "en": {
+    "title": "`Panel and IOmcu have firmware that does not fit, ARMED is blocked. Update on UPDATES.`",
+    "see": "this line in the alert band. The splash marks the IOmcu step failed beside the version the IOmcu reported.",
+    "why": "the IOmcu reports another major version of the link protocol than the panel. The panel treats it as absent: the link stays down, no write reaches the IOmcu and its outputs stay off.",
+    "do": "bring both boards to one release.",
+    "steps": [
+     "Open UPDATES.",
+     "Update the IOmcu or the panel, so that both run firmware of one release. If no update starts over CAN, load the install file over USB ([Which file belongs to my board](https://github.com/subtilitas/rcbench/wiki/Problems#which-file-belongs-to-my-board))."
+    ],
+    "more": "[Protocol](https://github.com/subtilitas/rcbench/wiki/Link#protocol)"
+   },
+   "de": {
+    "title": "`Firmware von Panel und IOmcu passt nicht zusammen, ARMED gesperrt. Aktualisiere über UPDATES.`",
+    "see": "diese Zeile im Alarmband. Der Splash markiert den Schritt IOmcu als fehlgeschlagen, neben der Version, die der IOmcu gemeldet hat.",
+    "why": "der IOmcu meldet eine andere Hauptversion des Verbindungsprotokolls als das Panel. Das Panel behandelt ihn als abwesend: Die Verbindung bleibt unten, kein Schreibzugriff erreicht den IOmcu, und seine Ausgänge bleiben aus.",
+    "do": "Bringe beide Platinen auf ein Release.",
+    "steps": [
+     "Öffne UPDATES.",
+     "Aktualisiere den IOmcu oder das Panel, so dass beide Firmware eines Releases nutzen. Startet kein Update über CAN, lade die Installationsdatei über USB ([Welche Datei zu meiner Platine gehört](https://github.com/subtilitas/rcbench/wiki/Problems-de#welche-datei-zu-meiner-platine-gehört))."
+    ],
+    "more": "[Protokoll](https://github.com/subtilitas/rcbench/wiki/Link-de#protokoll)"
+   }
+  },
+  {
+   "id": "iomcu-watchdog",
+   "section": "link",
+   "where": [
+    "band"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_IOMCU_WATCHDOG",
+     "en": "THE IOMCU HUNG AND RESTARTED ITSELF. HOLD ARM TO GO ON; REPORT IT IF IT RETURNS",
+     "de": "DER IOMCU HING UND STARTETE NEU. HALTE ARM ZUM WEITERMACHEN; KOMMT ES WIEDER, MELDE ES"
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-iomcu-hung-and-restarted-itself-hold-arm-to-go-on-report-it-if-it-returns",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-iomcu-hung-and-restarted-itself-hold-arm-to-go-on-report-it-if-it-returns",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-iomcu-hing-und-startete-neu-halte-arm-zum-weitermachen-kommt-es-wieder-melde-es",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-iomcu-hing-und-startete-neu-halte-arm-zum-weitermachen-kommt-es-wieder-melde-es",
+   "en": {
+    "title": "`THE IOMCU HUNG AND RESTARTED ITSELF. HOLD ARM TO GO ON; REPORT IT IF IT RETURNS`",
+    "see": "this line in the alert band, with `FAULT 80` in the band.",
+    "why": "the IOmcu's watchdog restarted it after its main loop stood still for 500ms. Its outputs are off. The bench is SAFE and the supply's output is off. The IOmcu's console prints `reset LOOP_WATCHDOG`.",
+    "do": "hold ARM to go on.",
+    "steps": [
+     "Hold ARM for 2s. The fault goes with the next ARM, with ARM + START's FAILSAFE CLEAR or with STOP's reset.",
+     "If it returns, report it with the version of the IOmcu."
+    ],
+    "more": "[IOmcu loop watchdog](https://github.com/subtilitas/rcbench/wiki/Safety#iomcu-loop-watchdog)"
+   },
+   "de": {
+    "title": "`DER IOMCU HING UND STARTETE NEU. HALTE ARM ZUM WEITERMACHEN; KOMMT ES WIEDER, MELDE ES`",
+    "see": "diese Zeile im Alarmband, mit `FEHLER 80` im Band.",
+    "why": "der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stillstand. Seine Ausgänge sind aus. Der Prüfstand ist SAFE, und der Ausgang des Netzteils ist aus. Die Konsole des IOmcu schreibt `reset LOOP_WATCHDOG`.",
+    "do": "Halte ARM, um weiterzumachen.",
+    "steps": [
+     "Halte ARM 2s. Der Fehler geht mit dem nächsten ARM, mit dem FAILSAFE CLEAR von ARM + START oder mit dem Lösen von STOP.",
+     "Kommt es wieder, melde es mit der Version des IOmcu."
+    ],
+    "more": "[Schleifen-Watchdog des IOmcu](https://github.com/subtilitas/rcbench/wiki/Safety-de#schleifen-watchdog-des-iomcu)"
+   }
+  },
+  {
+   "id": "stop-latched",
+   "section": "safety",
+   "where": [
+    "band",
+    "stop"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_STOP_HELD",
+     "en": "STOP is latched: hold STOP 2s to reset it.",
+     "de": "STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#stop-is-latched-hold-stop-2s-to-reset-it",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#stop-is-latched-hold-stop-2s-to-reset-it",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#stop-ist-gesetzt-halte-stop-2s-um-ihn-zu-lösen",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#stop-ist-gesetzt-halte-stop-2s-um-ihn-zu-lösen",
+   "en": {
+    "title": "`STOP is latched: hold STOP 2s to reset it.`",
+    "see": "ARM, OUTPUT ON, PROG 5V ON or the start of a test is refused with this line. STOP stays red in a yellow frame and the arm chip reads STOP in place of SAFE or ARMED.",
+    "why": "a STOP latches: it stays when the finger lifts, when the screen changes and when the link comes back. An ARM does not clear it.",
+    "do": "reset the STOP.",
+    "steps": [
+     "Hold STOP for 2s on one unbroken contact. The fill fades from red to yellow.",
+     "Hold ARM, OUTPUT ON or PROG 5V ON for 2s again. The bench stays SAFE after the reset."
+    ],
+    "limit": "the IOmcu must report all outputs off within 2s, and no second touch may break the hold ([STOP not reset](https://github.com/subtilitas/rcbench/wiki/Problems#stop-not-reset-after-the-hold)).",
+    "more": "[STOP as an emergency stop](https://github.com/subtilitas/rcbench/wiki/Stop)"
+   },
+   "de": {
+    "title": "`STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`",
+    "see": "ARM, OUTPUT ON, PROG 5V ON oder der Start eines Tests wird mit dieser Zeile abgelehnt. STOP bleibt rot in einem gelben Rahmen, und der Chip für den Zustand lautet STOP statt SAFE oder ARMED.",
+    "why": "ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der Bildschirm wechselt und wenn die Verbindung zurückkommt. Ein ARM löst ihn nicht.",
+    "do": "Löse den STOP.",
+    "steps": [
+     "Halte STOP 2s in einer ununterbrochenen Berührung. Die Füllung geht von Rot nach Gelb.",
+     "Halte ARM, OUTPUT ON oder PROG 5V ON erneut 2s. Der Prüfstand bleibt nach dem Lösen SAFE."
+    ],
+    "limit": "der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine zweite Berührung darf das Halten stören ([STOP nicht gelöst](https://github.com/subtilitas/rcbench/wiki/Problems-de#stop-nicht-gelöst-nach-dem-halten)).",
+    "more": "[STOP als Not-Aus](https://github.com/subtilitas/rcbench/wiki/Stop-de)"
+   }
+  },
+  {
+   "id": "stop-not-reset",
+   "section": "safety",
+   "where": [
+    "band",
+    "stop"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_STOP_NO_CONFIRM",
+     "en": "STOP not reset: the IOmcu did not report all outputs off in 2s. Hold STOP 2s again.",
+     "de": "STOP nicht gelöst: IOmcu meldete nicht binnen 2s alles aus. Halte STOP noch einmal 2s."
+    },
+    {
+     "id": "ALERT_STOP_HOLD_BROKEN",
+     "en": "STOP not reset: a second touch or a touch dropout broke the hold. Hold STOP 2s again.",
+     "de": "STOP nicht gelöst: Zweite Berührung oder Touch-Aussetzer im Halten. Halte STOP 2s erneut."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#stop-not-reset-after-the-hold",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#stop-not-reset-after-the-hold",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#stop-nicht-gelöst-nach-dem-halten",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#stop-nicht-gelöst-nach-dem-halten",
+   "en": {
+    "title": "STOP not reset after the hold",
+    "see": "the band reads `STOP not reset: the IOmcu did not report all outputs off in 2s. Hold STOP 2s again.` or `STOP not reset: a second touch or a touch dropout broke the hold. Hold STOP 2s again.`",
+    "why": "the first line: the IOmcu did not read all outputs off within 2000ms, so the latch stands and the heartbeat stays withheld. The second line: a second contact, a lost touch or a touch controller that did not answer for 100ms broke the hold.",
+    "do": "hold STOP again.",
+    "steps": [
+     "Hold STOP for 2s on one contact. Keep every other finger off the screen.",
+     "If the first line returns, check that the supply output and the PROG 5V are off and the link is up."
+    ],
+    "more": "[STOP as an emergency stop](https://github.com/subtilitas/rcbench/wiki/Stop)"
+   },
+   "de": {
+    "title": "STOP nicht gelöst nach dem Halten",
+    "see": "das Band zeigt `STOP nicht gelöst: IOmcu meldete nicht binnen 2s alles aus. Halte STOP noch einmal 2s.` oder `STOP nicht gelöst: Zweite Berührung oder Touch-Aussetzer im Halten. Halte STOP 2s erneut.`",
+    "why": "erste Zeile: Der IOmcu hat nicht binnen 2000ms alle Ausgänge als aus gelesen, darum bleibt die Sperre, und der Heartbeat bleibt zurückgehalten. Zweite Zeile: Eine zweite Berührung, ein verlorenes Touch-Ereignis oder ein Touch-Controller, der 100ms nicht antwortete, hat das Halten gestört.",
+    "do": "Halte STOP noch einmal.",
+    "steps": [
+     "Halte STOP 2s in einer Berührung. Halte jeden anderen Finger vom Bildschirm fern.",
+     "Kommt die erste Zeile wieder, prüfe, ob der Ausgang des Netzteils und PROG 5V aus sind und die Verbindung steht."
+    ],
+    "more": "[STOP als Not-Aus](https://github.com/subtilitas/rcbench/wiki/Stop-de)"
+   }
+  },
+  {
+   "id": "screen-stalled",
+   "section": "safety",
+   "where": [
+    "band",
+    "stop"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_SCREEN_STALLED",
+     "en": "The screen stood still for 1s, so all is off. Hold ARM to go on; report it if it returns.",
+     "de": "Das Bild stand 1s still, alles ist aus. Halte ARM zum Weitermachen; kommt es wieder, melde es."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-screen-stood-still-for-1s-so-all-is-off-hold-arm-to-go-on-report-it-if-it-returns",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-screen-stood-still-for-1s-so-all-is-off-hold-arm-to-go-on-report-it-if-it-returns",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#das-bild-stand-1s-still-alles-ist-aus-halte-arm-zum-weitermachen-kommt-es-wieder-melde-es",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#das-bild-stand-1s-still-alles-ist-aus-halte-arm-zum-weitermachen-kommt-es-wieder-melde-es",
+   "en": {
+    "title": "`The screen stood still for 1s, so all is off. Hold ARM to go on; report it if it returns.`",
+    "see": "this line in the alert band after the screen drew again.",
+    "why": "the render loop did not move for 1000ms while the bench was ARMED, while the supply output was on, or while a run on a servo node was under way. The bench stopped itself as STOP does: the heartbeat dropped and the outputs switched off.",
+    "do": "hold ARM to go on.",
+    "steps": [
+     "Hold ARM for 2s. A loop that recovers arms nothing and switches nothing on.",
+     "If it returns, report it."
+    ],
+    "more": "[Render-loop watchdog](https://github.com/subtilitas/rcbench/wiki/Safety#render-loop-watchdog)"
+   },
+   "de": {
+    "title": "`Das Bild stand 1s still, alles ist aus. Halte ARM zum Weitermachen; kommt es wieder, melde es.`",
+    "see": "diese Zeile im Alarmband, nachdem der Bildschirm wieder zeichnet.",
+    "why": "die Render-Schleife bewegte sich 1000ms nicht, während der Prüfstand ARMED war, der Ausgang des Netzteils an war oder ein Lauf an einem Servo Modul lief. Der Prüfstand hat sich selbst gestoppt wie bei STOP: Der Heartbeat fiel, und die Ausgänge schalteten ab.",
+    "do": "Halte ARM, um weiterzumachen.",
+    "steps": [
+     "Halte ARM 2s. Eine Schleife, die sich erholt, schaltet nichts ein.",
+     "Kommt es wieder, melde es."
+    ],
+    "more": "[Watchdog der Render-Schleife](https://github.com/subtilitas/rcbench/wiki/Safety-de#watchdog-der-render-schleife)"
+   }
+  },
+  {
+   "id": "touch-no-answer",
+   "section": "safety",
+   "where": [
+    "band"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_TOUCH_NO_ANSWER",
+     "en": "The touchscreen does not answer, ARMED is blocked. Switch the panel off and on.",
+     "de": "Der Touchscreen antwortet nicht, ARMED ist gesperrt. Schalte das Panel aus und ein."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-touchscreen-does-not-answer-armed-is-blocked-switch-the-panel-off-and-on",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-touchscreen-does-not-answer-armed-is-blocked-switch-the-panel-off-and-on",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-touchscreen-antwortet-nicht-armed-ist-gesperrt-schalte-das-panel-aus-und-ein",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-touchscreen-antwortet-nicht-armed-ist-gesperrt-schalte-das-panel-aus-und-ein",
+   "en": {
+    "title": "`The touchscreen does not answer, ARMED is blocked. Switch the panel off and on.`",
+    "see": "this line in the alert band after the start screen. It has no x.",
+    "why": "the touch controller did not answer at the start. The alert stays until a restart because no touch is there to tap with. The bench starts SAFE and cannot switch to ARMED.",
+    "do": "restart the panel.",
+    "steps": [
+     "Switch the panel off and on."
+    ],
+    "more": "[The alert band](https://github.com/subtilitas/rcbench/wiki/Screens#the-alert-band)"
+   },
+   "de": {
+    "title": "`Der Touchscreen antwortet nicht, ARMED ist gesperrt. Schalte das Panel aus und ein.`",
+    "see": "diese Zeile im Alarmband nach dem Startbildschirm. Sie hat kein x.",
+    "why": "der Touch-Controller hat beim Start nicht geantwortet. Der Alarm bleibt bis zum Neustart, weil keine Berührung zum Antippen da ist. Der Prüfstand startet SAFE und kann nicht auf ARMED schalten.",
+    "do": "Starte das Panel neu.",
+    "steps": [
+     "Schalte das Panel aus und ein."
+    ],
+    "more": "[Das Alarmband](https://github.com/subtilitas/rcbench/wiki/Screens-de#das-alarmband)"
+   }
+  },
+  {
+   "id": "panel-restarted",
+   "section": "safety",
+   "where": [
+    "band"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_START_FAULT",
+     "en": "The panel restarted after a fault of its firmware. Report it (%s).",
+     "de": "Das Panel startete nach einem Fehler seiner Firmware neu. Melde ihn (%s)."
+    },
+    {
+     "id": "ALERT_START_SUPPLY",
+     "en": "The panel restarted: its supply voltage dropped (%s). Check cable and supply.",
+     "de": "Panel neu gestartet: Versorgungsspannung eingebrochen (%s). Prüfe Kabel und Netzteil."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-panel-restarted-after-a-fault-or-after-its-supply-voltage-dropped",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-panel-restarted-after-a-fault-or-after-its-supply-voltage-dropped",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#das-panel-ist-nach-einem-fehler-oder-nach-einem-einbruch-der-versorgungsspannung-neu-gestartet",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#das-panel-ist-nach-einem-fehler-oder-nach-einem-einbruch-der-versorgungsspannung-neu-gestartet",
+   "en": {
+    "title": "The panel restarted after a fault, or after its supply voltage dropped",
+    "see": "after the start screen the alert band reads `The panel restarted after a fault of its firmware. Report it (PANIC).` or `The panel restarted: its supply voltage dropped (BROWNOUT). Check cable and supply.`",
+    "why": "the panel's last reset was a fault of its firmware (PANIC, INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG or CPU_LOCKUP) or a drop of its supply voltage (BROWNOUT or POWER_GLITCH). The bench starts SAFE as at every start.",
+    "do": "act by the word in the brackets.",
+    "steps": [
+     "After a fault of the firmware: report it with the word in the brackets.",
+     "After a drop of the supply voltage: check the cable and the supply. Use a short cable and a charger as under [The IOmcu is found at one start and not at the next](https://github.com/subtilitas/rcbench/wiki/Problems#the-iomcu-is-found-at-one-start-and-not-at-the-next)."
+    ],
+    "more": "[A start in the fault log](https://github.com/subtilitas/rcbench/wiki/Screens#a-start-in-the-fault-log)"
+   },
+   "de": {
+    "title": "Das Panel ist nach einem Fehler oder nach einem Einbruch der Versorgungsspannung neu gestartet",
+    "see": "nach dem Startbildschirm zeigt das Alarmband `Das Panel startete nach einem Fehler seiner Firmware neu. Melde ihn (PANIC).` oder `Panel neu gestartet: Versorgungsspannung eingebrochen (BROWNOUT). Prüfe Kabel und Netzteil.`",
+    "why": "der letzte Reset des Panels war ein Fehler seiner Firmware (PANIC, INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG oder CPU_LOCKUP) oder ein Einbruch der Versorgungsspannung (BROWNOUT oder POWER_GLITCH). Der Prüfstand startet SAFE wie bei jedem Start.",
+    "do": "Richte dich nach dem Wort in der Klammer.",
+    "steps": [
+     "Nach einem Fehler der Firmware: Melde ihn mit dem Wort in der Klammer.",
+     "Nach einem Einbruch der Versorgungsspannung: Prüfe Kabel und Netzteil. Nimm ein kurzes Kabel und ein Ladegerät wie unter [Der IOmcu wird bei einem Start gefunden und beim nächsten nicht](https://github.com/subtilitas/rcbench/wiki/Problems-de#der-iomcu-wird-bei-einem-start-gefunden-und-beim-nächsten-nicht)."
+    ],
+    "more": "[Ein Start im Fehlerprotokoll](https://github.com/subtilitas/rcbench/wiki/Screens-de#ein-start-im-fehlerprotokoll)"
+   }
+  },
+  {
+   "id": "arm-update-running",
+   "section": "safety",
+   "where": [
+    "band",
+    "updates"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_ARM_C6",
+     "en": "Cannot switch to ARMED: the C6 radio update is running. Wait for its end.",
+     "de": "ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist."
+    },
+    {
+     "id": "ALERT_ARM_CU",
+     "en": "Cannot switch to ARMED: the IOmcu update is running. Wait for its end.",
+     "de": "ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist."
+    },
+    {
+     "id": "ALERT_ARM_DEVUPD",
+     "en": "Cannot switch to ARMED: a wireless device is being updated. Wait for its end.",
+     "de": "ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist."
+    },
+    {
+     "id": "ALERT_SUPPLY_UPD",
+     "en": "Supply stays off: %s is running. Wait for its end.",
+     "de": "Netzteil bleibt aus: %s läuft. Warte, bis es fertig ist."
+    },
+    {
+     "id": "ALERT_P5_UPD",
+     "en": "PROG 5V stays off: %s is running. Wait for its end.",
+     "de": "PROG 5V bleibt aus: %s läuft. Warte, bis es fertig ist."
+    },
+    {
+     "id": "ALERT_PROG_UPD",
+     "en": "Programmer not started: %s is running. Wait for its end.",
+     "de": "Programmierung nicht gestartet: %s läuft. Warte, bis es fertig ist."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#cannot-switch-to-armed-the-iomcu-update-is-running-wait-for-its-end",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#cannot-switch-to-armed-the-iomcu-update-is-running-wait-for-its-end",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#armed-gesperrt-das-iomcu-update-läuft-warte-bis-es-fertig-ist",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#armed-gesperrt-das-iomcu-update-läuft-warte-bis-es-fertig-ist",
+   "en": {
+    "title": "`Cannot switch to ARMED: the IOmcu update is running. Wait for its end.`",
+    "see": "ARM, the supply's OUTPUT ON, PROG 5V ON or the start of a programmer is refused with a line of this kind. The IOmcu's update reads `Cannot switch to ARMED: the IOmcu update is running. Wait for its end.`, the C6 radio's `Cannot switch to ARMED: the C6 radio update is running. Wait for its end.`, and a wireless device's `Cannot switch to ARMED: a wireless device is being updated. Wait for its end.` The other three read `Supply stays off: the Dial update is running. Wait for its end.`, `PROG 5V stays off: the IOmcu update is running. Wait for its end.` and `Programmer not started: the node update is running. Wait for its end.`",
+    "why": "an update runs: the one of the IOmcu, of the C6 radio, or of the Dial, the power node or the balance node. Wi-Fi does not start meanwhile. OFF, DISARM, STOP and a programmer's LEAVE are never refused.",
+    "do": "wait for the end of the update.",
+    "steps": [
+     "Wait until the update ends. The panel shows its progress on UPDATES.",
+     "Hold ARM, the ON or the programmer's start again."
+    ],
+    "limit": "how long an update takes is not measured.",
+    "more": "[The update over SDIO](https://github.com/subtilitas/rcbench/wiki/C6#the-update-over-sdio)"
+   },
+   "de": {
+    "title": "`ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`",
+    "see": "ARM, ON des Netzteils, PROG 5V ON oder der Start einer Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und das eines Funkgeräts `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig ist.`",
+    "why": "ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des Leistungsmoduls oder des Wuchtmoduls. Das WLAN startet währenddessen nicht. OFF, DISARM, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.",
+    "do": "Warte das Ende des Updates ab.",
+    "steps": [
+     "Warte, bis das Update endet. Das Panel zeigt seinen Fortschritt auf UPDATES.",
+     "Halte ARM, das ON oder den Start der Programmierung erneut."
+    ],
+    "limit": "wie lange ein Update dauert, ist nicht gemessen.",
+    "more": "[Das Update über SDIO](https://github.com/subtilitas/rcbench/wiki/C6-de#das-update-über-sdio)"
+   }
+  },
+  {
+   "id": "programmer-holds-port",
+   "section": "safety",
+   "where": [
+    "band",
+    "servo"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_ARM_PROG",
+     "en": "Cannot switch to ARMED: the servo programmer holds a port. Open it on SERVO, tap LEAVE.",
+     "de": "ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN."
+    },
+    {
+     "id": "ALERT_P5_HELD",
+     "en": "PROG 5V stays off: a programmer holds a port. Tap LEAVE there first.",
+     "de": "PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#cannot-switch-to-armed-the-servo-programmer-holds-a-port-open-it-on-servo-tap-leave",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#cannot-switch-to-armed-the-servo-programmer-holds-a-port-open-it-on-servo-tap-leave",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#armed-gesperrt-die-servoprogrammierung-belegt-einen-port-öffne-sie-tippe-auf-verlassen",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#armed-gesperrt-die-servoprogrammierung-belegt-einen-port-öffne-sie-tippe-auf-verlassen",
+   "en": {
+    "title": "`Cannot switch to ARMED: the servo programmer holds a port. Open it on SERVO, tap LEAVE.`",
+    "see": "this line when ARM is held, or `PROG 5V stays off: a programmer holds a port. Tap LEAVE there first.` when PROG 5V ON is held. The arm chip reads `SAFE PROG 2` in amber, with the number of the port.",
+    "why": "a servo programmer session holds a programming port and its 5V. ARM is off on the other SERVO screens and on MOTOR & ESC while it does. Leaving SERVO keeps the held port.",
+    "do": "leave the programmer.",
+    "steps": [
+     "Open the programmer on SERVO.",
+     "Tap LEAVE.",
+     "Hold ARM or PROG 5V ON again."
+    ],
+    "more": "[The programming port](https://github.com/subtilitas/rcbench/wiki/Carrier#the-programming-port)"
+   },
+   "de": {
+    "title": "`ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`",
+    "see": "diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG 5V ON gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE PROG 2`, mit der Nummer des Ports.",
+    "why": "eine Sitzung der Servoprogrammierung belegt einen Programmierport und seine 5V. ARM ist auf den anderen SERVO-Seiten und auf MOTOR & ESC aus, solange das gilt. Das Verlassen von SERVO behält den belegten Port.",
+    "do": "Verlasse die Programmierung.",
+    "steps": [
+     "Öffne die Programmierung auf SERVO.",
+     "Tippe auf VERLASSEN.",
+     "Halte ARM oder PROG 5V ON erneut."
+    ],
+    "more": "[Der Programmierport](https://github.com/subtilitas/rcbench/wiki/Carrier-de#der-programmierport)"
+   }
+  },
+  {
+   "id": "iomcu-no-can-update",
+   "section": "updates",
+   "where": [
+    "band",
+    "updates"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_CU_USB",
+     "en": "IOmcu cannot update over CAN. Install firmware once via USB.",
+     "de": "IOmcu kann nicht über CAN aktualisiert werden. Installiere die Firmware einmal über USB."
+    }
+   ],
+   "from": null,
+   "to": "0.18.0",
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#iomcu-cannot-update-over-can-install-firmware-once-via-usb",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#iomcu-cannot-update-over-can-install-firmware-once-via-usb",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#iomcu-kann-nicht-über-can-aktualisiert-werden-installiere-die-firmware-einmal-über-usb",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#iomcu-kann-nicht-über-can-aktualisiert-werden-installiere-die-firmware-einmal-über-usb",
+   "en": {
+    "title": "`IOmcu cannot update over CAN. Install firmware once via USB.`",
+    "see": "this line in the alert band after a start.",
+    "why": "the IOmcu's flash has no partition table. This is the case with 0.18.0 and older, and with an image loaded without its install file.",
+    "steps": [
+     "Load the install file for your board once over USB ([Which file belongs to my board](https://github.com/subtilitas/rcbench/wiki/Problems#which-file-belongs-to-my-board)).",
+     "Later updates come from the panel over CAN, on UPDATES."
+    ],
+    "more": "[The IOmcu over CAN](https://github.com/subtilitas/rcbench/wiki/FirstRun#the-iomcu-over-can)"
+   },
+   "de": {
+    "title": "`IOmcu kann nicht über CAN aktualisiert werden. Installiere die Firmware einmal über USB.`",
+    "see": "diese Zeile im Alarmband nach einem Start.",
+    "why": "Der Flash des IOmcu hat keine Partitionstabelle. Das ist bei 0.18.0 und älter so, und bei einem Image, das ohne seine Installationsdatei geladen wurde.",
+    "steps": [
+     "Lade die Installationsdatei für deine Platine einmal über USB ([Welche Datei zu meiner Platine gehört](https://github.com/subtilitas/rcbench/wiki/Problems-de#welche-datei-zu-meiner-platine-gehört)).",
+     "Spätere Updates kommen vom Panel über CAN, auf UPDATES."
+    ],
+    "more": "[Der IOmcu über CAN](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#der-iomcu-über-can)"
+   }
+  },
+  {
+   "id": "github-answer-unusable",
+   "section": "updates",
+   "where": [
+    "updates"
+   ],
+   "texts": [
+    {
+     "id": "UPD_FAIL_UNEXPECTED",
+     "en": "GitHub sent an answer the panel cannot use: try again later.",
+     "de": "GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später."
+    },
+    {
+     "id": "UPD_REL_VERSION",
+     "en": "The version text has an invalid format.",
+     "de": "Der Versionstext hat ein ungültiges Format."
+    },
+    {
+     "id": "UPD_REL_TOO_BIG",
+     "en": "The download is too large for the panel.",
+     "de": "Der Download ist zu groß für das Panel."
+    }
+   ],
+   "from": null,
+   "to": "0.23.18",
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#github-sent-an-answer-the-panel-cannot-use-try-again-later-on-a-panel-of-02318-or-older",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#github-sent-an-answer-the-panel-cannot-use-try-again-later-on-a-panel-of-0-23-18-or-older",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#github-sandte-eine-antwort-die-das-panel-nicht-nutzen-kann-versuche-es-später-auf-einem-panel-mit-02318-oder-älter",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#github-sandte-eine-antwort-die-das-panel-nicht-nutzen-kann-versuche-es-später-auf-einem-panel-mit-0-23-18-oder-älter",
+   "en": {
+    "title": "`GitHub sent an answer the panel cannot use: try again later.` on a panel of 0.23.18 or older",
+    "see": "the check for updates ends with this line and one of the lines in the table. The panel is set to TESTING.",
+    "why": "these panels cannot read the list of releases:",
+    "why_table": [
+     [
+      "Second line",
+      "Cause"
+     ],
+     [
+      "`The version text has an invalid format.`",
+      "a release candidate such as `v0.24.0-rc1` is among the 5 newest releases"
+     ],
+     [
+      "`The download is too large for the panel.`",
+      "panels of 0.21.0 to 0.23.18: the list is over 262,144 bytes"
+     ]
+    ],
+    "do": "install one newer release by hand:",
+    "steps": [
+     "Download `rcbench-panel-p4-vX.Y.Z.bin` and `rcbench-panel-p4-vX.Y.Z.bin.sig` from the release.",
+     "Upload both on the panel's Wi-Fi page. Or flash the panel with the [web flasher](https://subtilitas.github.io/rcbench/flash/).",
+     "From then on the panel finds releases by itself. The setting STABLE is not affected."
+    ],
+    "more": "[Updates](https://github.com/subtilitas/rcbench/wiki/Screens#updates)"
+   },
+   "de": {
+    "title": "`GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.` auf einem Panel mit 0.23.18 oder älter",
+    "see": "Die Suche nach Updates endet mit dieser Zeile und einer der Zeilen in der Tabelle. Das Panel steht auf TESTING.",
+    "why": "Diese Panels können die Liste der Releases nicht lesen:",
+    "why_table": [
+     [
+      "Zweite Zeile",
+      "Ursache"
+     ],
+     [
+      "`Der Versionstext hat ein ungültiges Format.`",
+      "ein Release Candidate wie `v0.24.0-rc1` ist unter den 5 neuesten Releases"
+     ],
+     [
+      "`Der Download ist zu groß für das Panel.`",
+      "Panels mit 0.21.0 bis 0.23.18: die Liste ist größer als 262.144 Bytes"
+     ]
+    ],
+    "do": "Installiere ein neueres Release von Hand:",
+    "steps": [
+     "Lade `rcbench-panel-p4-vX.Y.Z.bin` und `rcbench-panel-p4-vX.Y.Z.bin.sig` aus dem Release herunter.",
+     "Lade beide auf der WLAN-Seite des Panels hoch. Oder flashe das Panel mit dem [Web-Flasher](https://subtilitas.github.io/rcbench/flash/).",
+     "Danach findet das Panel neue Releases selbst. Die Einstellung STABLE ist nicht betroffen."
+    ],
+    "more": "[Updates](https://github.com/subtilitas/rcbench/wiki/Screens-de#updates)"
+   }
+  },
+  {
+   "id": "j2-servo-no-move",
+   "section": "servo",
+   "where": [
+    "servo"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#a-servo-on-j2-of-the-rbmod-carrier-does-not-move",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#a-servo-on-j2-of-the-rbmod-carrier-does-not-move",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#ein-servo-an-j2-des-rbmod-carriers-bewegt-sich-nicht",
+   "en": {
+    "title": "A servo on J2 of the rbmod carrier does not move",
+    "see": "the servo on J2 stands still while SERVO is ARMED.",
+    "why": "PORT is on a programming port of J1, the position on J2 is not bound as SERVO PWM, or J2 has no supply. An image of 0.24.0 or older calls J2 `OUTPUTS` in the list PORT.",
+    "steps": [
+     "Open SETUP > OUTPUTS, choose SERVO PWM and tap the cell of the position, J2-1 to J2-4.",
+     "Open SERVO, tap PORT and choose `J2 SERVO OUTPUTS`.",
+     "J2 gets its power from the PD mini. Set it up ([`NOT ANSWERING`](https://github.com/subtilitas/rcbench/wiki/Problems#not-answering-or-simulated-switch-on-in-pd-mini-on-supply)).",
+     "Hold ARM for 2s."
+    ],
+    "more": "[Carrier: On the panel](https://github.com/subtilitas/rcbench/wiki/Carrier#on-the-panel)"
+   },
+   "de": {
+    "title": "Ein Servo an J2 des rbmod-Carriers bewegt sich nicht",
+    "see": "Das Servo an J2 steht still, obwohl SERVO auf ARMED ist.",
+    "why": "PORT steht auf einem Programmierport von J1, die Position an J2 ist nicht als SERVO PWM zugeordnet, oder J2 hat keine Versorgung. Ein Image 0.24.0 oder älter nennt J2 in der Liste PORT `OUTPUTS`.",
+    "steps": [
+     "Öffne SETUP > OUTPUTS, wähle SERVO PWM und tippe auf das Feld der Position, J2-1 bis J2-4.",
+     "Öffne SERVO, tippe auf PORT und wähle `J2 SERVOAUSGÄNGE`.",
+     "J2 bekommt seinen Strom vom PD mini. Richte ihn ein ([`ANTWORTET NICHT`](https://github.com/subtilitas/rcbench/wiki/Problems-de#antwortet-nicht-oder-simuliert-schalte-in-pd-mini-ein-auf-supply)).",
+     "Halte ARM 2s."
+    ],
+    "more": "[Carrier: Am Panel](https://github.com/subtilitas/rcbench/wiki/Carrier-de#am-panel)"
+   }
+  },
+  {
+   "id": "servo-test-wrong-connector",
+   "section": "servo",
+   "where": [
+    "servo"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-servo-test-drives-the-wrong-connector",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-servo-test-drives-the-wrong-connector",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-servotest-steuert-den-falschen-anschluss-an",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-servotest-steuert-den-falschen-anschluss-an",
+   "en": {
+    "title": "The servo test drives the wrong connector",
+    "see": "the servo stands still, and another one moves.",
+    "why": "the servo tester drives either the servo outputs or one programming port, never both. It keeps the choice over a restart.",
+    "steps": [
+     "Read the PORT button on SERVO. It names what is driven, for example `J2-1,2 SERVO PWM` on the rbmod carrier or `GPIO 2 SERVO PWM` on a module.",
+     "Move the servo's plug to that connector, or tap PORT and choose the right one."
+    ],
+    "more": "[The programming port](https://github.com/subtilitas/rcbench/wiki/Carrier#the-programming-port)"
+   },
+   "de": {
+    "title": "Der Servotest steuert den falschen Anschluss an",
+    "see": "Das Servo steht still, und ein anderes bewegt sich.",
+    "why": "Der Servotester steuert entweder die Servoausgänge oder einen Programmierport an, nie beides. Er behält die Wahl über einen Neustart.",
+    "steps": [
+     "Lies die Taste PORT auf SERVO. Sie nennt, was angesteuert wird, zum Beispiel `J2-1,2 SERVO PWM` am rbmod-Carrier oder `GPIO 2 SERVO PWM` an einem Modul.",
+     "Stecke das Servo an diesen Anschluss, oder tippe auf PORT und wähle den richtigen."
+    ],
+    "more": "[Der Programmierport](https://github.com/subtilitas/rcbench/wiki/Carrier-de#der-programmierport)"
+   }
+  },
+  {
+   "id": "j1-numbering",
+   "section": "servo",
+   "where": [
+    "servo",
+    "setup"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#j1-1-is-not-at-the-first-position-of-j1",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#j1-1-is-not-at-the-first-position-of-j1",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#j1-1-liegt-nicht-an-der-ersten-position-von-j1",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#j1-1-liegt-nicht-an-der-ersten-position-von-j1",
+   "en": {
+    "title": "J1-1 is not at the first position of J1",
+    "see": "the servo is on position 1 of J1, PORT reads `J1-1 PROG PORT`, and another position moves.",
+    "why": "the carrier is a V1 and the panel counts it as a V2 ([V1 or V2](https://github.com/subtilitas/rcbench/wiki/Carrier#v1-or-v2)), or the numbers are those of an older release. They changed with `v0.24.1-rc1`; on a V2:",
+    "why_table": [
+     [
+      "J1 position",
+      "GPIO",
+      "From `v0.24.1-rc1`",
+      "0.24.0 and older"
+     ],
+     [
+      "1",
+      "0",
+      "J1-1",
+      "PROG PORT 4"
+     ],
+     [
+      "2",
+      "13",
+      "J1-2",
+      "PROG PORT 1"
+     ],
+     [
+      "3",
+      "14",
+      "J1-3",
+      "PROG PORT 2"
+     ],
+     [
+      "4",
+      "15",
+      "J1-4",
+      "PROG PORT 3"
+     ]
+    ],
+    "do": "open SETUP > LAYOUT. It draws J1 and J2 with the names of the running firmware. Seen from the front, position 1 is on the right.",
+    "more": "[Connectors J1 and J2](https://github.com/subtilitas/rcbench/wiki/Carrier#connectors-j1-and-j2)"
+   },
+   "de": {
+    "title": "J1-1 liegt nicht an der ersten Position von J1",
+    "see": "Das Servo steckt an Position 1 von J1, PORT zeigt `J1-1 PROG-PORT`, und eine andere Position bewegt sich.",
+    "why": "Der Carrier ist ein V1, und das Panel führt ihn als V2 ([V1 oder V2](https://github.com/subtilitas/rcbench/wiki/Carrier-de#v1-oder-v2)), oder die Nummern sind die eines älteren Release. Sie haben sich mit `v0.24.1-rc1` geändert; bei einem V2:",
+    "why_table": [
+     [
+      "Position an J1",
+      "GPIO",
+      "Ab `v0.24.1-rc1`",
+      "0.24.0 und älter"
+     ],
+     [
+      "1",
+      "0",
+      "J1-1",
+      "PROG-PORT 4"
+     ],
+     [
+      "2",
+      "13",
+      "J1-2",
+      "PROG-PORT 1"
+     ],
+     [
+      "3",
+      "14",
+      "J1-3",
+      "PROG-PORT 2"
+     ],
+     [
+      "4",
+      "15",
+      "J1-4",
+      "PROG-PORT 3"
+     ]
+    ],
+    "do": "Öffne SETUP > LAYOUT. Die Seite zeichnet J1 und J2 mit den Namen der laufenden Firmware. Von vorne gesehen liegt Position 1 rechts.",
+    "more": "[Die Stecker J1 und J2](https://github.com/subtilitas/rcbench/wiki/Carrier-de#die-stecker-j1-und-j2)"
+   }
+  },
+  {
+   "id": "plug-orientation",
+   "section": "servo",
+   "where": [
+    "build"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#which-way-round-a-servo-plug-goes-on-j1-and-j2",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#which-way-round-a-servo-plug-goes-on-j1-and-j2",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#wie-herum-ein-servostecker-an-j1-und-j2-gehört",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#wie-herum-ein-servostecker-an-j1-und-j2-gehört",
+   "en": {
+    "title": "Which way round a servo plug goes on J1 and J2",
+    "see": "three pins one above the other, without a guide for the plug.",
+    "why": "the connectors are plain pin headers.",
+    "do": "on the rbmod V2 plug the servo with its signal wire up. Signal is on top, + in the middle, GND at the bottom. On the V1 plug it with its signal wire down: GND is on top, signal at the bottom.",
+    "more": "[Connectors J1 and J2](https://github.com/subtilitas/rcbench/wiki/Carrier#connectors-j1-and-j2)"
+   },
+   "de": {
+    "title": "Wie herum ein Servostecker an J1 und J2 gehört",
+    "see": "drei Pins übereinander, ohne Führung für den Stecker.",
+    "why": "Die Anschlüsse sind offene Stiftleisten.",
+    "do": "Stecke das Servo beim rbmod V2 mit der Signalleitung nach oben. Signal liegt oben, + in der Mitte, GND unten. Beim V1 steckst du es mit der Signalleitung nach unten: GND liegt oben, Signal unten.",
+    "more": "[Die Stecker J1 und J2](https://github.com/subtilitas/rcbench/wiki/Carrier-de#die-stecker-j1-und-j2)"
+   }
+  },
+  {
+   "id": "j1-power-no-move",
+   "section": "servo",
+   "where": [
+    "servo"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#a-servo-on-j1-has-power-and-does-not-move",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#a-servo-on-j1-has-power-and-does-not-move",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#ein-servo-an-j1-hat-spannung-und-bewegt-sich-nicht",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#ein-servo-an-j1-hat-spannung-und-bewegt-sich-nicht",
+   "en": {
+    "title": "A servo on J1 has power and does not move",
+    "see": "PROG 5V reads ON, the chosen PROG PORT is the servo's position, and the servo gets no pulse.",
+    "why": "the carrier is a V1 and the panel counts it as a V2. The two wire J1's positions to the GPIOs in another order.",
+    "do": "at SAFE with every supply off, open SETUP > LAYOUT and tap V1 at CARRIER. Then choose the PROG PORT of the servo's position again.",
+    "more": "[V1 or V2](https://github.com/subtilitas/rcbench/wiki/Carrier#v1-or-v2)"
+   },
+   "de": {
+    "title": "Ein Servo an J1 hat Spannung und bewegt sich nicht",
+    "see": "PROG 5V zeigt EIN, der gewählte PROG-PORT ist die Position des Servos, und das Servo bekommt keinen Puls.",
+    "why": "Der Carrier ist ein V1, und das Panel führt ihn als V2. Die zwei verbinden die Positionen von J1 in anderer Reihenfolge mit den GPIOs.",
+    "do": "Öffne bei SAFE und mit allen Versorgungen aus SETUP > LAYOUT und tippe bei CARRIER auf V1. Wähle danach den PROG-PORT der Position des Servos erneut.",
+    "more": "[V1 oder V2](https://github.com/subtilitas/rcbench/wiki/Carrier-de#v1-oder-v2)"
+   }
+  },
+  {
+   "id": "j1-no-power",
+   "section": "servo",
+   "where": [
+    "servo"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#a-servo-on-j1-has-no-power",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#a-servo-on-j1-has-no-power",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#ein-servo-an-j1-hat-keine-spannung",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#ein-servo-an-j1-hat-keine-spannung",
+   "en": {
+    "title": "A servo on J1 has no power",
+    "see": "0V between + and GND of J1.",
+    "why": "the 5V of the programming ports is off until a screen switches it on. Leaving that screen switches it off again.",
+    "do": "hold the control for 2s that belongs to your task:",
+    "do_table": [
+     [
+      "Task",
+      "Control"
+     ],
+     [
+      "move the servo on LIVE, SWEEP or RUDDER",
+      "ARM"
+     ],
+     [
+      "read or program a servo on KST or HITEC",
+      "CONNECT, with the bench SAFE"
+     ],
+     [
+      "any other use",
+      "PROG 5V ON on SUPPLY"
+     ]
+    ],
+    "more": "[The programming port](https://github.com/subtilitas/rcbench/wiki/Carrier#the-programming-port)"
+   },
+   "de": {
+    "title": "Ein Servo an J1 hat keine Spannung",
+    "see": "0V zwischen + und GND an J1.",
+    "why": "Die 5V der Programmierports sind aus, bis eine Seite sie einschaltet. Beim Verlassen dieser Seite gehen sie wieder aus.",
+    "do": "Halte die Taste 2s, die zu deiner Aufgabe gehört:",
+    "do_table": [
+     [
+      "Aufgabe",
+      "Taste"
+     ],
+     [
+      "das Servo auf LIVE, SWEEP oder RUDER bewegen",
+      "ARM"
+     ],
+     [
+      "ein Servo auf KST oder HITEC auslesen oder programmieren",
+      "VERBINDEN, bei SAFE"
+     ],
+     [
+      "jeder andere Zweck",
+      "PROG 5V EIN auf SUPPLY"
+     ]
+    ],
+    "more": "[Der Programmierport](https://github.com/subtilitas/rcbench/wiki/Carrier-de#der-programmierport)"
+   }
+  },
+  {
+   "id": "ina3221-range",
+   "section": "servo",
+   "where": [
+    "band",
+    "servo"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_SENSE_I3221_CLIPPED",
+     "en": "INA3221 0x%02X CH%u shows %u.%02uA at most, the current is higher. Fit a smaller shunt.",
+     "de": "INA3221 0x%02X CH%u zeigt höchstens %u.%02uA, der Strom ist höher. Nimm kleineren Shunt."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#ina3221-0x40-ch2-shows-164a-at-most-the-current-is-higher-fit-a-smaller-shunt",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#ina3221-0x40-ch2-shows-1-64a-at-most-the-current-is-higher-fit-a-smaller-shunt",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#ina3221-0x40-ch2-zeigt-höchstens-164a-der-strom-ist-höher-nimm-kleineren-shunt",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#ina3221-0x40-ch2-zeigt-höchstens-1-64a-der-strom-ist-höher-nimm-kleineren-shunt",
+   "en": {
+    "title": "`INA3221 0x40 CH2 shows 1.64A at most, the current is higher. Fit a smaller shunt.`",
+    "see": "this line while a servo moves. The number after CH is the channel.",
+    "why": "the module's 0.1Ω shunt reads up to 1.638A. A larger servo draws more for a few ms at the start of a move. The reading is a lower bound. The bench stays on.",
+    "do": "to read higher currents on the servo rails:",
+    "steps": [
+     "Switch off the supply and solder a second 0.1Ω shunt on top of the one of CH1 and of CH2.",
+     "On SETUP > SENSORS set 0x40 CH1 shunt and 0x40 CH2 shunt to 50.0mΩ. The range is then 3.28A.",
+     "To hide the line only, set Range warnings to OFF on SETUP > SENSORS > SENSOR BUS."
+    ],
+    "more": "[Full scale of the rail channels](https://github.com/subtilitas/rcbench/wiki/Carrier#full-scale-of-the-rail-channels)"
+   },
+   "de": {
+    "title": "`INA3221 0x40 CH2 zeigt höchstens 1.64A, der Strom ist höher. Nimm kleineren Shunt.`",
+    "see": "diese Zeile, während sich ein Servo bewegt. Die Zahl nach CH ist der Kanal.",
+    "why": "Der Shunt des Moduls mit 0,1Ω misst bis 1,638A. Ein größeres Servo zieht zu Beginn einer Bewegung für einige ms mehr. Der Wert ist eine Untergrenze. Der Prüfstand bleibt eingeschaltet.",
+    "do": "Um höhere Ströme der Servoschienen zu messen:",
+    "steps": [
+     "Schalte die Versorgung aus und löte je einen zweiten Shunt mit 0,1Ω auf den von CH1 und den von CH2.",
+     "Stelle auf SETUP > SENSORS 0x40 CH1 Shunt und 0x40 CH2 Shunt auf 50.0mΩ. Der Messbereich reicht dann bis 3,28A.",
+     "Um nur die Zeile auszublenden, stelle Messbereichswarnung auf SETUP > SENSORS > SENSORBUS auf AUS."
+    ],
+    "more": "[Vollausschlag der Schienenkanäle](https://github.com/subtilitas/rcbench/wiki/Carrier-de#vollausschlag-der-schienenkanäle)"
+   }
+  },
+  {
+   "id": "receiver-no-signal",
+   "section": "servo",
+   "where": [
+    "receiver"
+   ],
+   "texts": [
+    {
+     "id": "AN_SILENT",
+     "en": "NO SIGNAL",
+     "de": "KEIN SIGNAL"
+    }
+   ],
+   "from": null,
+   "to": "0.24.1-rc6",
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#receiver-shows-no-signal",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#receiver-shows-no-signal",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#receiver-zeigt-kein-signal",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#receiver-zeigt-kein-signal",
+   "en": {
+    "title": "RECEIVER shows `NO SIGNAL`",
+    "see": "the lanes stay empty with a receiver connected.",
+    "why": "no frames arrive. The receiver has no power, sits on another port, or sends a bus the screen does not listen to. Releases up to `v0.24.1-rc6` have no receiver input: they show `NO SIGNAL` with every receiver.",
+    "steps": [
+     "Connect the receiver to one position of J1.",
+     "On RECEIVER choose that port and the bus `AUTO`.",
+     "Hold PROG 5V ON for 2s.",
+     "Switch the transmitter on. Some receivers send nothing without it.",
+     "Read the line under `NO SIGNAL`. It names the reason."
+    ],
+    "more": "[Connect a receiver](https://github.com/subtilitas/rcbench/wiki/Receivers#connect-a-receiver)"
+   },
+   "de": {
+    "title": "RECEIVER zeigt `KEIN SIGNAL`",
+    "see": "Die Spuren bleiben mit angeschlossenem Empfänger leer.",
+    "why": "Es kommen keine Frames an. Der Empfänger hat keinen Strom, steckt an einem anderen Port oder sendet einen Bus, auf den die Seite nicht hört. Releases bis `v0.24.1-rc6` haben keinen Empfängereingang: Sie zeigen bei jedem Empfänger `KEIN SIGNAL`.",
+    "steps": [
+     "Schließe den Empfänger an eine Position von J1 an.",
+     "Wähle auf RECEIVER diesen Port und den Bus `AUTO`.",
+     "Halte PROG 5V EIN 2s.",
+     "Schalte den Sender ein. Manche Empfänger senden ohne ihn nichts.",
+     "Lies die Zeile unter `KEIN SIGNAL`. Sie nennt den Grund."
+    ],
+    "more": "[Einen Empfänger anschließen](https://github.com/subtilitas/rcbench/wiki/Receivers-de#einen-empfänger-anschließen)"
+   }
+  },
+  {
+   "id": "as5600-messages",
+   "section": "servo",
+   "where": [
+    "band",
+    "setup"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_ENC_SILENT",
+     "en": "The AS5600 does not answer at 0x36. Check its wires, or switch it off on SENSORS.",
+     "de": "Der AS5600 antwortet nicht unter 0x36. Prüfe die Kabel oder schalte ihn auf SENSORS aus."
+    },
+    {
+     "id": "ALERT_ENC_NO_MAGNET",
+     "en": "AS5600 detects no magnet. Check the magnet on the servo horn shaft.",
+     "de": "AS5600 erkennt keinen Magneten. Prüfe den Magneten an der Servoabtriebswelle."
+    },
+    {
+     "id": "ALERT_ENC_WEAK",
+     "en": "AS5600: magnetic field too weak. Move the magnet closer.",
+     "de": "AS5600: Magnetfeld zu schwach. Bringe den Magneten näher heran."
+    },
+    {
+     "id": "ALERT_ENC_STRONG",
+     "en": "AS5600: magnetic field too strong. Move the magnet farther away.",
+     "de": "AS5600: Magnetfeld zu stark. Vergrößere den Abstand zum Magneten."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-band-names-the-as5600",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-band-names-the-as5600",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#das-band-nennt-den-as5600",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#das-band-nennt-den-as5600",
+   "en": {
+    "title": "The band names the AS5600",
+    "see": "the band reads one of the four lines in the table, one at a time.",
+    "why": "the output encoder AS5600 is enabled on SENSORS. The band names the state of its wires and of its magnet.",
+    "why_table": [
+     [
+      "Message",
+      "Cause"
+     ],
+     [
+      "`The AS5600 does not answer at 0x36. Check its wires, or switch it off on SENSORS.`",
+      "enabled, and not answering 2.5s after its set-up was taken, or it stopped answering"
+     ],
+     [
+      "`AS5600 detects no magnet. Check the magnet on the servo horn shaft.`",
+      "it answers, an angle has been read, and the magnet-detected bit is clear. MEASURED shows `---` and a run logs and judges no angle"
+     ],
+     [
+      "`AS5600: magnetic field too weak. Move the magnet closer.`",
+      "the magnet-detected bit and the too-weak bit are set. The angle is used"
+     ],
+     [
+      "`AS5600: magnetic field too strong. Move the magnet farther away.`",
+      "the magnet-detected bit and the too-strong bit are set. The angle is used"
+     ]
+    ],
+    "do": "do what the line says.",
+    "steps": [
+     "For the first line: check the wires of the AS5600, or switch it off on SENSORS.",
+     "For the other lines: move the magnet on the servo horn shaft closer or farther away until the line goes."
+    ],
+    "more": "[SENSORS: the output encoder](https://github.com/subtilitas/rcbench/wiki/Screens#sensors-the-output-encoder)"
+   },
+   "de": {
+    "title": "Das Band nennt den AS5600",
+    "see": "das Band zeigt eine der vier Zeilen der Tabelle, jeweils eine.",
+    "why": "der Ausgangsencoder AS5600 ist auf SENSORS freigegeben. Das Band nennt den Zustand seiner Kabel und seines Magneten.",
+    "why_table": [
+     [
+      "Meldung",
+      "Ursache"
+     ],
+     [
+      "`Der AS5600 antwortet nicht unter 0x36. Prüfe die Kabel oder schalte ihn auf SENSORS aus.`",
+      "freigegeben und 2,5s nach der Übernahme seiner Einstellung ohne Antwort, oder er hat geantwortet und schweigt seitdem"
+     ],
+     [
+      "`AS5600 erkennt keinen Magneten. Prüfe den Magneten an der Servoabtriebswelle.`",
+      "er antwortet, ein Winkel wurde gelesen, und das Bit für den erkannten Magneten ist gelöscht. GEMESSEN zeigt `---`, und ein Lauf protokolliert und bewertet keinen Winkel"
+     ],
+     [
+      "`AS5600: Magnetfeld zu schwach. Bringe den Magneten näher heran.`",
+      "das Bit für den erkannten Magneten und das Bit für zu schwach sind gesetzt. Der Winkel wird benutzt"
+     ],
+     [
+      "`AS5600: Magnetfeld zu stark. Vergrößere den Abstand zum Magneten.`",
+      "das Bit für den erkannten Magneten und das Bit für zu stark sind gesetzt. Der Winkel wird benutzt"
+     ]
+    ],
+    "do": "Tue, was die Zeile sagt.",
+    "steps": [
+     "Bei der ersten Zeile: Prüfe die Kabel des AS5600, oder schalte ihn auf SENSORS aus.",
+     "Bei den anderen Zeilen: Rücke den Magneten an der Servoabtriebswelle näher heran oder weiter weg, bis die Zeile verschwindet."
+    ],
+    "more": "[SENSORS: der Ausgangsencoder](https://github.com/subtilitas/rcbench/wiki/Screens-de#sensors-der-ausgangsencoder)"
+   }
+  },
+  {
+   "id": "esc-beeps-safe",
+   "section": "motor",
+   "where": [
+    "motor"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-esc-beeps-while-the-bench-is-safe",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-esc-beeps-while-the-bench-is-safe",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-esc-piept-während-der-prüfstand-auf-safe-steht",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-esc-piept-während-der-prüfstand-auf-safe-steht",
+   "en": {
+    "title": "The ESC beeps while the bench is SAFE",
+    "see": "the ESC repeats its tones until ARM.",
+    "why": "the bench sends no signal before ARM, and the ESC reports a missing signal. This is not a fault.",
+    "steps": [
+     "Hold ARM for 2s. The bench then sends the signal.",
+     "To make the ESC quieter, change the beep volume of AM32, or the beep and beacon strength of BLHeli_S and Bluejay, on MOTOR & ESC > PROGRAM."
+    ],
+    "more": "[A stopped pin is driven low](https://github.com/subtilitas/rcbench/wiki/DShot#a-stopped-pin-is-driven-low)"
+   },
+   "de": {
+    "title": "Der ESC piept, während der Prüfstand auf SAFE steht",
+    "see": "Der ESC wiederholt seine Töne bis ARM.",
+    "why": "Der Prüfstand sendet vor ARM kein Signal, und der ESC meldet das fehlende Signal. Das ist kein Fehler.",
+    "steps": [
+     "Halte ARM 2s. Der Prüfstand sendet dann das Signal.",
+     "Soll der ESC leiser werden, ändere auf MOTOR & ESC > PROGRAMMIEREN bei AM32 die Pieptonlautstärke, bei BLHeli_S und Bluejay die Pieptonstärke und die Beacon-Stärke."
+    ],
+    "more": "[Ein gestoppter Pin wird low getrieben](https://github.com/subtilitas/rcbench/wiki/DShot-de#ein-gestoppter-pin-wird-low-getrieben)"
+   }
+  },
+  {
+   "id": "esc-beeps-armed",
+   "section": "motor",
+   "where": [
+    "motor"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-esc-beeps-after-arm-and-the-motor-does-not-start",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-esc-beeps-after-arm-and-the-motor-does-not-start",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-esc-piept-nach-arm-und-der-motor-läuft-nicht-an",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-esc-piept-nach-arm-und-der-motor-läuft-nicht-an",
+   "en": {
+    "title": "The ESC beeps after ARM and the motor does not start",
+    "see": "the bench is ARMED with MOTOR PWM, and the ESC does not accept zero throttle.",
+    "why": "the ESC is calibrated to a transmitter whose shortest pulse is under the bench's 1000us.",
+    "steps": [
+     "Open MOTOR & ESC > OPTIONS.",
+     "Set Idle pulse to the transmitter's shortest pulse or lower.",
+     "Set Full pulse to its longest pulse or higher. Example: a transmitter with 985us to 2012us needs 980us and 2020us.",
+     "Tap SAVE, then hold ARM again."
+    ],
+    "more": "[Help: Motor settings](https://subtilitas.github.io/rcbench/help/motor-settings.html)"
+   },
+   "de": {
+    "title": "Der ESC piept nach ARM, und der Motor läuft nicht an",
+    "see": "Der Prüfstand steht mit MOTOR PWM auf ARMED, und der ESC nimmt das Gas 0 nicht an.",
+    "why": "Der ESC ist auf einen Sender kalibriert, dessen kürzester Puls unter den 1000us des Prüfstands liegt.",
+    "steps": [
+     "Öffne MOTOR & ESC > OPTIONEN.",
+     "Stelle Leerlaufpuls auf den kürzesten Puls des Senders oder darunter.",
+     "Stelle Vollgaspuls auf den längsten Puls oder darüber. Beispiel: Ein Sender mit 985us bis 2012us braucht 980us und 2020us.",
+     "Tippe auf SPEICHERN und halte ARM erneut."
+    ],
+    "more": "[Hilfe: Motoreinstellungen](https://subtilitas.github.io/rcbench/help/de/motor-settings.html)"
+   }
+  },
+  {
+   "id": "esc-no-telemetry",
+   "section": "motor",
+   "where": [
+    "motor"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-esc-runs-and-shows-no-telemetry",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-esc-runs-and-shows-no-telemetry",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#der-esc-läuft-und-zeigt-keine-telemetrie",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#der-esc-läuft-und-zeigt-keine-telemetrie",
+   "en": {
+    "title": "The ESC runs and shows no telemetry",
+    "see": "no RPM (revolutions per minute) on MOTOR & ESC while the motor turns.",
+    "why": "the pin is bound to DSHOT300 or DSHOT600. These protocols have no way back.",
+    "steps": [
+     "Switch the bench to SAFE and open SETUP > OUTPUTS.",
+     "Bind the pin to DSHOT300 BIDIR or DSHOT600 BIDIR.",
+     "RPM comes from every ESC that answers. Voltage, current and temperature come only from firmware with extended telemetry."
+    ],
+    "more": "[Bidirectional DShot](https://github.com/subtilitas/rcbench/wiki/DShot#bidirectional-dshot)"
+   },
+   "de": {
+    "title": "Der ESC läuft und zeigt keine Telemetrie",
+    "see": "keine Drehzahl auf MOTOR & ESC, während der Motor dreht.",
+    "why": "Der Pin ist DSHOT300 oder DSHOT600 zugeordnet. Diese Protokolle haben keinen Rückweg.",
+    "steps": [
+     "Schalte den Prüfstand auf SAFE und öffne SETUP > OUTPUTS.",
+     "Ordne den Pin DSHOT300 BIDIR oder DSHOT600 BIDIR zu.",
+     "Die Drehzahl kommt von jedem ESC, der antwortet. Spannung, Strom und Temperatur kommen nur von Firmware mit Extended Telemetry."
+    ],
+    "more": "[Bidirektionales DShot](https://github.com/subtilitas/rcbench/wiki/DShot-de#bidirektionales-dshot)"
+   }
+  },
+  {
+   "id": "rpm-factor",
+   "section": "motor",
+   "where": [
+    "motor"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-rpm-is-wrong-by-a-fixed-factor",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-rpm-is-wrong-by-a-fixed-factor",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#die-drehzahl-ist-um-einen-festen-faktor-falsch",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#die-drehzahl-ist-um-einen-festen-faktor-falsch",
+   "en": {
+    "title": "The RPM is wrong by a fixed factor",
+    "see": "the RPM differs from a tachometer by the same factor at every speed.",
+    "why": "Motor poles does not match the motor. The default is 14.",
+    "do": "count the magnets of the bell and set Motor poles on MOTOR & ESC > OPTIONS.",
+    "more": "[Pole count](https://github.com/subtilitas/rcbench/wiki/DShot#pole-count)"
+   },
+   "de": {
+    "title": "Die Drehzahl ist um einen festen Faktor falsch",
+    "see": "Die Drehzahl weicht bei jeder Geschwindigkeit um denselben Faktor von einem Drehzahlmesser ab.",
+    "why": "Motorpole passt nicht zum Motor. Die Vorgabe ist 14.",
+    "do": "Zähle die Magnete der Glocke und stelle Motorpole auf MOTOR & ESC > OPTIONEN ein.",
+    "more": "[Polzahl](https://github.com/subtilitas/rcbench/wiki/DShot-de#polzahl)"
+   }
+  },
+  {
+   "id": "blheli32",
+   "section": "motor",
+   "where": [
+    "motor"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#an-esc-with-blheli_32-cannot-be-programmed",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#an-esc-with-blheli-32-cannot-be-programmed",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#ein-esc-mit-blheli_32-lässt-sich-nicht-programmieren",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#ein-esc-mit-blheli-32-lässt-sich-nicht-programmieren",
+   "en": {
+    "title": "An ESC with BLHeli_32 cannot be programmed",
+    "see": "PROGRAM has no entry for BLHeli_32.",
+    "why": "the information needed to read its settings is not published.",
+    "do": "use the maker's tool for the settings. Identification, DShot commands and telemetry work on the bench.",
+    "more": "[ESCs with BLHeli_32 firmware](https://github.com/subtilitas/rcbench/wiki/BLHeli32)"
+   },
+   "de": {
+    "title": "Ein ESC mit BLHeli_32 lässt sich nicht programmieren",
+    "see": "PROGRAMMIEREN hat keinen Eintrag für BLHeli_32.",
+    "why": "Was zum Lesen seiner Einstellungen nötig ist, ist nicht veröffentlicht.",
+    "do": "Nimm für die Einstellungen das Werkzeug des Herstellers. Erkennung, DShot-Kommandos und Telemetrie laufen am Prüfstand.",
+    "more": "[ESCs mit BLHeli_32-Firmware](https://github.com/subtilitas/rcbench/wiki/BLHeli32-de)"
+   }
+  },
+  {
+   "id": "which-node",
+   "section": "nodes",
+   "where": [
+    "nodes"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#which-node-do-i-need",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#which-node-do-i-need",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#welches-modul-ich-brauche",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#welches-modul-ich-brauche",
+   "en": {
+    "title": "Which node do I need",
+    "see": "the documentation names several wireless boards.",
+    "why": "each node has one role. The bench runs without any of them.",
+    "do": "choose by the task. The table with the boards is in the [README](https://github.com/subtilitas/rcbench/blob/main/README.md#nodes).",
+    "do_table": [
+     [
+      "Task",
+      "Node"
+     ],
+     [
+      "measure the current of an ESC without wires to the bench",
+      "power node, display node, round node or 1.69 node"
+     ],
+     [
+      "balance a propeller or a fan",
+      "balance node"
+     ],
+     [
+      "measure the angle of a control surface",
+      "1.69 node or round node in the angle role"
+     ],
+     [
+      "test up to 9 servos away from the bench",
+      "servo node"
+     ],
+     [
+      "turn values with a wireless knob",
+      "M5Stack Dial"
+     ]
+    ],
+    "more": "[The sensor nodes](https://github.com/subtilitas/rcbench/wiki/Nodes)"
+   },
+   "de": {
+    "title": "Welches Modul ich brauche",
+    "see": "Die Dokumentation nennt mehrere Funkplatinen.",
+    "why": "Jedes Modul hat eine Aufgabe. Der Prüfstand läuft ohne jedes davon.",
+    "do": "Wähle nach der Aufgabe. Die Tabelle mit den Platinen steht in der [README](https://github.com/subtilitas/rcbench/blob/main/README-de.md#module).",
+    "do_table": [
+     [
+      "Aufgabe",
+      "Modul"
+     ],
+     [
+      "den Strom eines ESC ohne Leitungen zum Prüfstand messen",
+      "Leistungsmodul, Anzeigemodul, rundes Modul oder 1.69-Modul"
+     ],
+     [
+      "einen Propeller oder Impeller auswuchten",
+      "Auswuchtmodul"
+     ],
+     [
+      "den Winkel eines Ruders messen",
+      "1.69-Modul oder rundes Modul in der Rolle ANGLE"
+     ],
+     [
+      "bis zu 9 Servos entfernt vom Prüfstand testen",
+      "Servo Modul"
+     ],
+     [
+      "Werte mit einem kabellosen Drehknopf verstellen",
+      "M5Stack Dial"
+     ]
+    ],
+    "more": "[Die Sensormodule](https://github.com/subtilitas/rcbench/wiki/Nodes-de)"
+   }
+  },
+  {
+   "id": "arm-no-power-node",
+   "section": "nodes",
+   "where": [
+    "band",
+    "nodes"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_ARM_PNODE",
+     "en": "No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.",
+     "de": "Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#no-arm-no-power-node-readings-connect-the-node-or-set-ina228-source-to-wired",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#no-arm-no-power-node-readings-connect-the-node-or-set-ina228-source-to-wired",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#kein-arm-leistungsmodul-sendet-nicht-verbinde-es-oder-stelle-ina228-quelle-auf-wired",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#kein-arm-leistungsmodul-sendet-nicht-verbinde-es-oder-stelle-ina228-quelle-auf-wired",
+   "en": {
+    "title": "`No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.`",
+    "see": "this line in the alert band when ARM is held on MOTOR & ESC or ESC STICK.",
+    "why": "INA228 source is NODE, and no reading of the power node came in the last 100ms.",
+    "steps": [
+     "Switch the node on and wait until SETUP > WIRELESS shows its link.",
+     "If no node is bound, tap Scan for node, then the node, then BIND.",
+     "To run without the node, set INA228 source to WIRED."
+    ],
+    "more": "[The power node on WIRELESS](https://github.com/subtilitas/rcbench/wiki/Screens#wireless-the-power-node)"
+   },
+   "de": {
+    "title": "`Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.`",
+    "see": "Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder ESC STICK hältst.",
+    "why": "INA228-Quelle steht auf NODE, und in den letzten 100ms kam kein Messwert des Leistungsmoduls.",
+    "steps": [
+     "Schalte das Modul ein und warte, bis SETUP > WIRELESS seine Verbindung zeigt.",
+     "Ist kein Modul gebunden, tippe auf Modul suchen, dann auf das Modul, dann auf BINDEN.",
+     "Um ohne das Modul zu arbeiten, stelle INA228-Quelle auf WIRED."
+    ],
+    "more": "[Das Leistungsmodul auf WIRELESS](https://github.com/subtilitas/rcbench/wiki/Screens-de#wireless-das-leistungsmodul)"
+   }
+  },
+  {
+   "id": "servo-node-rail-on",
+   "section": "nodes",
+   "where": [
+    "band",
+    "nodes"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_SRV_OFF_LATE_RAIL",
+     "en": "SERVO NODE: ITS RAIL MAY STILL BE ON. PULL THE NODE'S SUPPLY. BENCH OUTPUTS OFF",
+     "de": "SERVO MODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN. PRÜFSTAND-AUSGÄNGE AUS"
+    },
+    {
+     "id": "ALERT_SRV_OFF_LATE",
+     "en": "SERVO NODE: %s MAY STILL BE ON. PULL THE NODE'S SUPPLY. BENCH OUTPUTS OFF",
+     "de": "SERVO MODUL: %s EVTL. NOCH EIN. MODUL STROMLOS MACHEN. PRÜFSTAND-AUSGÄNGE AUS"
+    },
+    {
+     "id": "SNODE_ARM_OFF_LATE",
+     "en": "NO ARM: THE SERVO NODE HAS NOT TAKEN AN OFF. PULL THE NODE'S SUPPLY",
+     "de": "KEIN ARM: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN. TRENNE DIE VERSORGUNG DES MODULS"
+    },
+    {
+     "id": "ALERT_SRV_LOST",
+     "en": "SERVO NODE LOST, OUTPUT ON: ALL OFF. MOVE IT CLOSER. PRESS STOP, THEN HOLD IT 2s, THEN ARM",
+     "de": "SERVO MODUL BEI AUSGANG EIN VERLOREN: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN ARM"
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#servo-node-its-rail-may-still-be-on-pull-the-nodes-supply",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#servo-node-its-rail-may-still-be-on-pull-the-node-s-supply",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#servo-modul-schiene-evtl-noch-ein-modul-stromlos-machen",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#servo-modul-schiene-evtl-noch-ein-modul-stromlos-machen",
+   "en": {
+    "title": "`SERVO NODE: ITS RAIL MAY STILL BE ON. PULL THE NODE'S SUPPLY.`",
+    "see": "the line ends with `BENCH OUTPUTS OFF`. It can name ports in place of the rail, for example `S3` or `S1-S3`. Every ARM is refused with `NO ARM: THE SERVO NODE HAS NOT TAKEN AN OFF.`",
+    "why": "the panel sent an OFF, and the servo node did not take it within 1000ms. The panel switched every output of the bench off and repeats the OFF.",
+    "steps": [
+     "Keep away from the servos at the node. Pull the node's supply.",
+     "The band can then read `SERVO NODE LOST, OUTPUT ON: ALL OFF. MOVE IT CLOSER. PRESS STOP, THEN HOLD IT 2s, THEN ARM`. This is the lost link.",
+     "Reset the STOP: hold it for 2s.",
+     "Connect the node's supply again and wait until SETUP > WIRELESS shows its link."
+    ],
+    "more": "[An OFF the node does not take](https://github.com/subtilitas/rcbench/wiki/Nodes-servo#an-off-the-node-does-not-take)"
+   },
+   "de": {
+    "title": "`SERVO MODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN.`",
+    "see": "Die Zeile endet mit `PRÜFSTAND-AUSGÄNGE AUS`. Statt der Schiene kann sie Ports nennen, zum Beispiel `S3` oder `S1-S3`. Jedes ARM wird abgelehnt mit `KEIN ARM: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN.`",
+    "why": "Das Panel hat ein AUS gesendet, und das Servo Modul hat es 1000ms lang nicht angenommen. Das Panel hat alle Ausgänge des Prüfstands ausgeschaltet und wiederholt das AUS.",
+    "steps": [
+     "Bleib von den Servos am Modul weg. Trenne die Versorgung des Moduls.",
+     "Danach kann das Band `SERVO MODUL BEI AUSGANG EIN VERLOREN: HOLE ES NÄHER. DRÜCKE STOP, HALTE IHN 2s, DANN ARM` zeigen. Das ist die verlorene Verbindung.",
+     "Löse den STOP: Halte ihn 2s.",
+     "Schließe die Versorgung des Moduls wieder an und warte, bis SETUP > WIRELESS seine Verbindung zeigt."
+    ],
+    "more": "[Ein AUS, das das Modul nicht annimmt](https://github.com/subtilitas/rcbench/wiki/Nodes-servo-de#ein-aus-das-das-modul-nicht-annimmt)"
+   }
+  },
+  {
+   "id": "no-firmware-node",
+   "section": "nodes",
+   "where": [
+    "updates",
+    "nodes"
+   ],
+   "texts": [
+    {
+     "id": "DEV_WHY_NO_IMAGE",
+     "en": "This release has no firmware for this device: check for a newer one.",
+     "de": "Dieses Release hat keine Firmware für dieses Gerät: Suche nach einem neueren."
+    },
+    {
+     "id": "UPD_WIZ_T_NO_IMAGE",
+     "en": "NO FIRMWARE",
+     "de": "KEINE FIRMWARE"
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#no-firmware-for-the-power-node-on-updates",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#no-firmware-for-the-power-node-on-updates",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#keine-firmware-beim-leistungsmodul-auf-updates",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#keine-firmware-beim-leistungsmodul-auf-updates",
+   "en": {
+    "title": "`NO FIRMWARE` for the power node on UPDATES",
+    "see": "a tap reads `This release has no firmware for this device: check for a newer one.`",
+    "why": "the node is a Waveshare ESP32-C6-Touch-LCD-1.47. This board is discontinued, and releases carry no image for it.",
+    "do": "keep the node with the firmware it has. For a new node use the round node.",
+    "more": "[The discontinued C6-1.47 node](https://github.com/subtilitas/rcbench/wiki/Nodes#the-discontinued-c6-147-node)"
+   },
+   "de": {
+    "title": "`KEINE FIRMWARE` beim Leistungsmodul auf UPDATES",
+    "see": "Ein Tippen zeigt `Dieses Release hat keine Firmware für dieses Gerät: Suche nach einem neueren.`",
+    "why": "Das Modul ist ein Waveshare ESP32-C6-Touch-LCD-1.47. Dieses Board ist eingestellt, und die Releases enthalten kein Image dafür.",
+    "do": "Benutze das Modul mit der Firmware weiter, die es hat. Nimm für ein neues Modul das runde Modul.",
+    "more": "[Das eingestellte C6-1.47-Modul](https://github.com/subtilitas/rcbench/wiki/Nodes-de#das-eingestellte-c6-147-modul)"
+   }
+  },
+  {
+   "id": "ws169-dark",
+   "section": "nodes",
+   "where": [
+    "nodes"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-169-node-goes-dark-when-the-pwr-key-is-let-go",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-1-69-node-goes-dark-when-the-pwr-key-is-let-go",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#das-169-modul-geht-aus-sobald-die-taste-pwr-losgelassen-ist",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#das-1-69-modul-geht-aus-sobald-die-taste-pwr-losgelassen-ist",
+   "en": {
+    "title": "The 1.69 node goes dark when the PWR key is let go",
+    "see": "on its cell the screen lights while PWR is held and goes dark on release.",
+    "why": "boards before V2 wire the power hold to another pin (IO35, not IO41). The image does not hold the power there.",
+    "do": "read the version printed on the board. Use a board V2.0 or newer.",
+    "more": "[The 1.69 node](https://github.com/subtilitas/rcbench/wiki/Nodes-ws169#pins)"
+   },
+   "de": {
+    "title": "Das 1.69-Modul geht aus, sobald die Taste PWR losgelassen ist",
+    "see": "An der Zelle leuchtet der Bildschirm, solange PWR gehalten ist, und wird beim Loslassen dunkel.",
+    "why": "Boards vor V2 führen die Selbsthaltung an einen anderen Pin (IO35 statt IO41). Das Image hält dort die Versorgung nicht.",
+    "do": "Lies die Version auf dem Board ab. Nimm ein Board ab V2.0.",
+    "more": "[Das 1.69-Modul](https://github.com/subtilitas/rcbench/wiki/Nodes-ws169-de#pins)"
+   }
+  },
+  {
+   "id": "card-not-fat",
+   "section": "sdcard",
+   "where": [
+    "sdcard"
+   ],
+   "texts": [
+    {
+     "id": "LOG_CARD_NO_FAT",
+     "en": "Card is not FAT32 or exFAT. Format it on a computer.",
+     "de": "Karte ohne FAT32 oder exFAT. Formatiere sie am Computer."
+    },
+    {
+     "id": "SPLASH_CARD_NO_FAT",
+     "en": "not FAT32/exFAT",
+     "de": "nicht FAT32/exFAT"
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#card-is-not-fat32-or-exfat-format-it-on-a-computer",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#card-is-not-fat32-or-exfat-format-it-on-a-computer",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#karte-ohne-fat32-oder-exfat-formatiere-sie-am-computer",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#karte-ohne-fat32-oder-exfat-formatiere-sie-am-computer",
+   "en": {
+    "title": "`Card is not FAT32 or exFAT. Format it on a computer.`",
+    "see": "this line on LOGS, or `not FAT32/exFAT` at the start.",
+    "why": "the card is formatted with NTFS or another file system, or it has a GPT partition table.",
+    "steps": [
+     "Copy the files you need from the card. Formatting erases it.",
+     "Format the card on a computer with FAT32 or exFAT and an MBR partition table. The panel formats no card.",
+     "Put the card in and tap RESCAN."
+    ],
+    "more": "[The SD card's format](https://github.com/subtilitas/rcbench/wiki/Screens#the-sd-cards-format)"
+   },
+   "de": {
+    "title": "`Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.`",
+    "see": "diese Zeile auf LOGS, oder `nicht FAT32/exFAT` beim Start.",
+    "why": "Die Karte ist mit NTFS oder einem anderen Dateisystem formatiert, oder sie hat eine GPT-Partitionstabelle.",
+    "steps": [
+     "Kopiere die Dateien, die du brauchst, von der Karte. Das Formatieren löscht sie.",
+     "Formatiere die Karte am Computer mit FAT32 oder exFAT und einer MBR-Partitionstabelle. Das Panel formatiert keine Karte.",
+     "Stecke die Karte ein und tippe auf AKTUALISIEREN."
+    ],
+    "more": "[Das Format der SD-Karte](https://github.com/subtilitas/rcbench/wiki/Screens-de#das-format-der-sd-karte)"
+   }
+  },
+  {
+   "id": "run-not-recorded",
+   "section": "sdcard",
+   "where": [
+    "band",
+    "sdcard"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_NO_CARD_RUN",
+     "en": "No card: this run is not recorded. Insert one, then arm again.",
+     "de": "Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann halte ARM neu."
+    },
+    {
+     "id": "ALERT_CARD_NO_FAT_RUN",
+     "en": "The card is not FAT32 or exFAT: run not recorded. Format it on a computer.",
+     "de": "Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer."
+    },
+    {
+     "id": "ALERT_CARD_UNREADABLE",
+     "en": "The card does not read: this run is not recorded. Insert it again.",
+     "de": "Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein."
+    },
+    {
+     "id": "ALERT_CARD_FULL",
+     "en": "The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.",
+     "de": "Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES."
+    },
+    {
+     "id": "ALERT_CARD_SLOW",
+     "en": "The card is too slow: run not recorded. Use another card.",
+     "de": "Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#a-run-is-not-recorded",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#a-run-is-not-recorded",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#ein-lauf-wird-nicht-aufgezeichnet",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#ein-lauf-wird-nicht-aufgezeichnet",
+   "en": {
+    "title": "A run is not recorded",
+    "see": "the band names the card when a run starts, with one of the five messages in the table.",
+    "why": "no run file was created. The run itself goes on.",
+    "do": "find the message in the table and do what its last column says.",
+    "do_table": [
+     [
+      "Message",
+      "What happened",
+      "What to do"
+     ],
+     [
+      "`No card: this run is not recorded. Insert one, then arm again.`",
+      "nothing is mounted, so the run was never opened",
+      "Insert a card, then hold ARM again."
+     ],
+     [
+      "`The card is not FAT32 or exFAT: run not recorded. Format it on a computer.`",
+      "the card holds no FAT volume, so nothing is mounted",
+      "Format the card on a computer."
+     ],
+     [
+      "`The card does not read: this run is not recorded. Insert it again.`",
+      "the card would not list or look up a name, or it does not mount",
+      "Insert the card again."
+     ],
+     [
+      "`The card takes no file: run not recorded. Check its lock slider, or delete files in FILES.`",
+      "no run number could be created",
+      "Check the lock slider, or delete files in FILES."
+     ],
+     [
+      "`The card is too slow: run not recorded. Use another card.`",
+      "every row was dropped, so there is no file for this run",
+      "Use another card."
+     ]
+    ],
+    "more": "[The card's messages in a run](https://github.com/subtilitas/rcbench/wiki/Screens#the-cards-messages-in-a-run)"
+   },
+   "de": {
+    "title": "Ein Lauf wird nicht aufgezeichnet",
+    "see": "das Band nennt die Karte, wenn ein Lauf startet, mit einer der fünf Meldungen der Tabelle.",
+    "why": "es wurde keine Laufdatei angelegt. Der Lauf selbst geht weiter.",
+    "do": "Suche die Meldung in der Tabelle und tue, was die letzte Spalte sagt.",
+    "do_table": [
+     [
+      "Meldung",
+      "Was geschah",
+      "Was du tust"
+     ],
+     [
+      "`Keine Karte: Der Lauf wird nicht aufgezeichnet. Lege eine ein, dann halte ARM neu.`",
+      "keine Karte ist eingebunden, der Lauf wurde nie geöffnet",
+      "Lege eine Karte ein, dann halte ARM erneut."
+     ],
+     [
+      "`Karte ohne FAT32 oder exFAT: Lauf nicht aufgezeichnet. Formatiere sie am Computer.`",
+      "die Karte trägt kein FAT-Volume, darum ist nichts eingebunden",
+      "Formatiere die Karte am Computer."
+     ],
+     [
+      "`Karte nicht lesbar: Der Lauf wird nicht aufgezeichnet. Lege sie neu ein.`",
+      "die Karte ließ sich nicht auflisten oder ein Name nicht suchen, oder sie wird nicht eingebunden",
+      "Lege die Karte neu ein."
+     ],
+     [
+      "`Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.`",
+      "es ließ sich keine Laufnummer anlegen",
+      "Prüfe den Riegel, oder lösche Dateien in FILES."
+     ],
+     [
+      "`Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte.`",
+      "jede Zeile wurde verworfen, darum gibt es keine Datei für diesen Lauf",
+      "Nimm eine andere Karte."
+     ]
+    ],
+    "more": "[Die Meldungen der Karte in einem Lauf](https://github.com/subtilitas/rcbench/wiki/Screens-de#die-meldungen-der-karte-in-einem-lauf)"
+   }
+  },
+  {
+   "id": "recording-incomplete",
+   "section": "sdcard",
+   "where": [
+    "band",
+    "sdcard"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_CARD_GAPS",
+     "en": "The card was too slow: the recording has gaps. Use another card.",
+     "de": "Die Karte war zu langsam: Die Aufzeichnung hat Lücken. Nimm eine andere Karte."
+    },
+    {
+     "id": "ALERT_CARD_ROWS_PAST",
+     "en": "The card takes no more data: the recording stopped here. Check the card.",
+     "de": "Die Karte nimmt keine Daten mehr an: Die Aufzeichnung endet hier. Prüfe die Karte."
+    },
+    {
+     "id": "ALERT_CARD_ROWS_SHORT",
+     "en": "The card stopped taking data: the end of this run is missing. Check the card.",
+     "de": "Die Karte nahm keine Daten mehr an: Das Ende des Laufs fehlt. Prüfe die Karte."
+    },
+    {
+     "id": "ALERT_CARD_LAST_WRITE",
+     "en": "The card failed at the last write: the end of the log is missing. Check the card.",
+     "de": "Kartenfehler beim letzten Schreiben: Das Ende der Aufzeichnung fehlt. Prüfe die Karte."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#a-recording-has-gaps-or-ends-early",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#a-recording-has-gaps-or-ends-early",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#eine-aufzeichnung-hat-lücken-oder-endet-früh",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#eine-aufzeichnung-hat-lücken-oder-endet-früh",
+   "en": {
+    "title": "A recording has gaps or ends early",
+    "see": "the band reads one of the four messages in the table while a run is recorded or when it ends.",
+    "why": "a run file exists, and rows are missing or the end is missing. A failed write or close is an error: the bench switches to SAFE and the supply off.",
+    "why_table": [
+     [
+      "Message",
+      "What happened"
+     ],
+     [
+      "`The card was too slow: the recording has gaps. Use another card.`",
+      "some rows were dropped; the file's time column shows where"
+     ],
+     [
+      "`The card takes no more data: the recording stopped here. Check the card.`",
+      "a write failed in the run; every later row is rejected. A card taken out during the run is found at this failure"
+     ],
+     [
+      "`The card stopped taking data: the end of this run is missing. Check the card.`",
+      "the same failure, said again when the run closes"
+     ],
+     [
+      "`The card failed at the last write: the end of the log is missing. Check the card.`",
+      "the close failed, so the rows since the last commit are not in the file"
+     ]
+    ],
+    "do": "check the card, then repeat the run.",
+    "steps": [
+     "Check that the card sits fully in its slot and that its lock slider is open.",
+     "Use another card if the same message returns.",
+     "Repeat the run."
+    ],
+    "more": "[The card's messages in a run](https://github.com/subtilitas/rcbench/wiki/Screens#the-cards-messages-in-a-run)"
+   },
+   "de": {
+    "title": "Eine Aufzeichnung hat Lücken oder endet früh",
+    "see": "das Band zeigt eine der vier Meldungen der Tabelle, während ein Lauf aufgezeichnet wird oder wenn er endet.",
+    "why": "es gibt eine Laufdatei, und Zeilen fehlen oder das Ende fehlt. Ein fehlgeschlagenes Schreiben oder Schließen ist ein Fehler: Der Prüfstand schaltet auf SAFE und das Netzteil aus.",
+    "why_table": [
+     [
+      "Meldung",
+      "Was geschah"
+     ],
+     [
+      "`Die Karte war zu langsam: Die Aufzeichnung hat Lücken. Nimm eine andere Karte.`",
+      "einige Zeilen wurden verworfen; die Zeitspalte der Datei zeigt, wo"
+     ],
+     [
+      "`Die Karte nimmt keine Daten mehr an: Die Aufzeichnung endet hier. Prüfe die Karte.`",
+      "ein Schreibzugriff im Lauf ist fehlgeschlagen; jede spätere Zeile wird abgewiesen. Eine Karte, die im Lauf gezogen wird, fällt an diesem Fehler auf"
+     ],
+     [
+      "`Die Karte nahm keine Daten mehr an: Das Ende des Laufs fehlt. Prüfe die Karte.`",
+      "derselbe Fehler, beim Schließen des Laufs noch einmal gemeldet"
+     ],
+     [
+      "`Kartenfehler beim letzten Schreiben: Das Ende der Aufzeichnung fehlt. Prüfe die Karte.`",
+      "das Schließen ist fehlgeschlagen, darum fehlen die Zeilen seit dem letzten Übertragen in der Datei"
+     ]
+    ],
+    "do": "Prüfe die Karte, dann wiederhole den Lauf.",
+    "steps": [
+     "Prüfe, ob die Karte ganz im Steckplatz sitzt und ihr Riegel offen ist.",
+     "Nimm eine andere Karte, wenn dieselbe Meldung wiederkommt.",
+     "Wiederhole den Lauf."
+    ],
+    "more": "[Die Meldungen der Karte in einem Lauf](https://github.com/subtilitas/rcbench/wiki/Screens-de#die-meldungen-der-karte-in-einem-lauf)"
+   }
+  },
+  {
+   "id": "logs-folder",
+   "section": "sdcard",
+   "where": [
+    "sdcard"
+   ],
+   "texts": [],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-browser-page-does-not-show-the-latest-logs",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-browser-page-does-not-show-the-latest-logs",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#die-browserseite-zeigt-die-neuesten-aufzeichnungen-nicht",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#die-browserseite-zeigt-die-neuesten-aufzeichnungen-nicht",
+   "en": {
+    "title": "The browser page does not show the latest logs",
+    "see": "the right pane shows `USER/LOGS`, without the run you look for.",
+    "why": "`USER/LOGS` holds the reports of the automatic test, LIMIT RUN and RUDDER AUTO. The logs of ARMED and supply runs are in `BENCH/LOGS`.",
+    "steps": [
+     "In the left pane open `BENCH`, then `LOGS`. The first tap selects a folder, the second opens it.",
+     "To keep all logs in one folder, set Auto log folder on SETUP > SD CARD to `USER/LOGS`."
+    ],
+    "more": "[Which logs are written, and where](https://github.com/subtilitas/rcbench/wiki/Screens#sd-card-which-logs-are-written-and-where)"
+   },
+   "de": {
+    "title": "Die Browserseite zeigt die neuesten Aufzeichnungen nicht",
+    "see": "Die rechte Spalte zeigt `USER/LOGS` ohne den Lauf, den du suchst.",
+    "why": "`USER/LOGS` enthält die Berichte des automatischen Tests, von LIMIT RUN und von RUDER AUTO. Die Aufzeichnungen der Läufe in ARMED und des Netzteils liegen in `BENCH/LOGS`.",
+    "steps": [
+     "Öffne in der linken Spalte `BENCH`, dann `LOGS`. Das erste Tippen wählt einen Ordner, das zweite öffnet ihn.",
+     "Sollen alle Aufzeichnungen in einem Ordner liegen, stelle Ordner Auto-Aufzeichnungen auf SETUP > SD CARD auf `USER/LOGS`."
+    ],
+    "more": "[Welche Logs geschrieben werden, und wohin](https://github.com/subtilitas/rcbench/wiki/Screens-de#sd-card-welche-logs-geschrieben-werden-und-wohin)"
+   }
+  },
+  {
+   "id": "date-1980",
+   "section": "sdcard",
+   "where": [
+    "sdcard"
+   ],
+   "texts": [
+    {
+     "id": "FM_INFO_NO_TIME",
+     "en": "not known",
+     "de": "nicht bekannt"
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#files-carry-a-date-of-1980",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#files-carry-a-date-of-1980",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#dateien-tragen-das-jahr-1980",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#dateien-tragen-das-jahr-1980",
+   "en": {
+    "title": "Files carry a date of 1980",
+    "see": "a computer shows 1980 for files the bench wrote. INFO on FILES reads `not known`.",
+    "why": "the panel has no clock that runs without power. The time is unset after each power-on.",
+    "do": "open WI-FI and join your home network. The panel then takes the time from the internet. Files written before that keep their date.",
+    "more": "[Time zone and the clock](https://github.com/subtilitas/rcbench/wiki/Screens#panel-time-zone-and-the-clock)"
+   },
+   "de": {
+    "title": "Dateien tragen das Jahr 1980",
+    "see": "Ein Computer zeigt 1980 bei Dateien, die der Prüfstand geschrieben hat. INFO auf DATEIEN zeigt `nicht bekannt`.",
+    "why": "Das Panel hat keine Uhr, die ohne Strom läuft. Nach jedem Einschalten ist die Zeit nicht gestellt.",
+    "do": "Öffne WI-FI und verbinde das Panel mit deinem Heimnetz. Es holt sich dann die Zeit aus dem Internet. Dateien, die vorher geschrieben wurden, behalten ihr Datum.",
+    "more": "[Zeitzone und Uhr](https://github.com/subtilitas/rcbench/wiki/Screens-de#panel-zeitzone-und-uhr)"
+   }
+  },
+  {
+   "id": "wifi-buttons-grey",
+   "section": "sdcard",
+   "where": [
+    "wifi"
+   ],
+   "texts": [
+    {
+     "id": "WF_NEEDS_1",
+     "en": "Wi-Fi requires SAFE, the supply output off,",
+     "de": "WLAN benötigt SAFE und einen ausgeschalteten Netzteilausgang."
+    },
+    {
+     "id": "WF_NEEDS_2",
+     "en": "and no open recording session.",
+     "de": "Es darf kein Aufzeichnungslauf offen sein."
+    },
+    {
+     "id": "WF_NEEDS_UPDATE",
+     "en": "Wi-Fi stays off, the IOmcu or C6 radio update is running: wait for its end.",
+     "de": "WLAN bleibt aus, das Update von IOmcu oder C6-Funk läuft: Warte auf sein Ende."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#the-buttons-on-wi-fi-are-grey",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#the-buttons-on-wi-fi-are-grey",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#die-tasten-auf-wi-fi-sind-grau",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#die-tasten-auf-wi-fi-sind-grau",
+   "en": {
+    "title": "The buttons on WI-FI are grey",
+    "see": "the card on the right reads `Wi-Fi requires SAFE, the supply output off,` and `and no open recording session.`",
+    "why": "the radio starts only in this state.",
+    "steps": [
+     "Tap DISARM.",
+     "Switch the supply's output off.",
+     "If the card reads `Wi-Fi stays off, the IOmcu or C6 radio update is running: wait for its end.`, wait for the end of the update.",
+     "Start Wi-Fi again."
+    ],
+    "more": "[Wi-Fi](https://github.com/subtilitas/rcbench/wiki/Screens#wi-fi)"
+   },
+   "de": {
+    "title": "Die Tasten auf WI-FI sind grau",
+    "see": "Die Karte rechts zeigt `WLAN benötigt SAFE und einen ausgeschalteten Netzteilausgang.` und `Es darf kein Aufzeichnungslauf offen sein.`",
+    "why": "Das WLAN startet nur in diesem Zustand.",
+    "steps": [
+     "Tippe auf DISARM.",
+     "Schalte den Ausgang des Netzteils aus.",
+     "Zeigt die Karte `WLAN bleibt aus, das Update von IOmcu oder C6-Funk läuft: Warte auf sein Ende.`, warte das Ende des Updates ab.",
+     "Starte das WLAN erneut."
+    ],
+    "more": "[WLAN](https://github.com/subtilitas/rcbench/wiki/Screens-de#wlan)"
+   }
+  }
+ ]
+}

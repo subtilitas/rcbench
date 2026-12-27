@@ -47,7 +47,7 @@ static bool read16(const nscan_io_t *io, uint8_t a, uint8_t reg, uint16_t *v)
 }
 
 /**
- * @brief The INA228 check of #985: MANUFACTURER_ID, then DEVICE_ID from a
+ * @brief The INA228 check: MANUFACTURER_ID, then DEVICE_ID from a
  *        part that answers TI's 5449h.
  * @param io The bus.  @param a The address.
  * @return true for an INA228.

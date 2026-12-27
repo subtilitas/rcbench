@@ -15,7 +15,7 @@
 
 #include "card_tree.h"
 #include "kst_card.h"
-#include "panel.h"
+#include "panel_log.h"
 #include "storage.h"
 
 /** @brief The mount point, the directory, a name of the store and its

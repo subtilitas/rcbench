@@ -68,11 +68,6 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
     [SET_LANGUAGE] = {
         "language", "",
         SET_CAT_APP, SET_TYPE_ENUM, 0, 0, 1, 0, ENUM_OPTS(language) },
-    /* No screen reads it: in no category (SET_CAT_COUNT), so on no
-     * screen and in no reset, loaded and saved as stored. */
-    [SET_UNITS] = {
-        "units", "",
-        SET_CAT_COUNT, SET_TYPE_ENUM, 0, 0, 1, 0, ENUM_OPTS(units) },
     /* The zone file dates are written in: an index into wall_clock.c's
      * POSIX TZ strings, 2 Berlin (wall_zone_posix()). */
     [SET_TIME_ZONE] = {

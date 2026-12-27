@@ -28,7 +28,8 @@
 
 #include "display.h"
 #include "gfx.h"
-#include "panel.h"
+#include "panel_render.h"
+#include "panel_touch.h"
 #include "perf_watch.h"
 #include "ui_screen.h"
 

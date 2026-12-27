@@ -24,7 +24,7 @@
 /* What the panel passes: four good intervals, plus one. */
 #define SETTLE_MS (HEARTBEAT_GOOD_RUN * HEARTBEAT_PERIOD_MS + HEARTBEAT_PERIOD_MS)
 /* The control task's period, CONTROL_PERIOD_MS in
- * firmware/panel/main/panel.h. */
+ * firmware/panel/main/panel_control.h. */
 #define PASS_MS 5u
 /* A frame at the P4 panel's 60.38Hz, rounded. */
 #define FRAME_MS 17u

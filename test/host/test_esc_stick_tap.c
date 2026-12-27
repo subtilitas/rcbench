@@ -272,7 +272,7 @@ TEST_CASE(beeps_held_back_past_a_groups_end_store_nothing_wrong)
 }
 
 /*
- * Codex's case on #800: default timing, 250ms short beeps with 500ms
+ * Default timing, 250ms short beeps with 500ms
  * between the beeps of a group, the tap's beeps handed over 60ms after
  * they end.  The gap plus the next beep, 750ms, is longer than GROUP GAP
  * (700ms): a group may end only on the capture's word that nothing sounds,

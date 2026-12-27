@@ -38,12 +38,14 @@ list, shard I takes the mutants at the places I, I + N, I + 2N and so on,
 so the N shards hold every mutant once and each holds its share of every
 file.  --first PREFIX puts the mutants of the paths that start with PREFIX
 at the head of the list, several prefixes in the order given, so a budget
-that ends early has run those files first.
+that ends early has run those files first.  --turn T/N starts the mutants
+behind them at T/N of their list and goes round, so N runs that each reach an
+N-th of them reach all.
 
 The working tree is never written.  The tool copies shared/, protocols/,
 test/host, firmware/iomcu, firmware/panel/main, the parts of
-firmware/panel/components the host suite reads, firmware/node/main,
-firmware/nodecore, testbench/touch-injector/core and
+firmware/panel/components the host suite reads, firmware/dial/main,
+firmware/node/main, firmware/nodecore, testbench/touch-injector/core and
 tools/gen_esc_profiles.py into a temporary directory, builds there,
 and removes the directory on every way out: the end of the run, an
 error, Ctrl-C and SIGTERM.
@@ -102,7 +104,8 @@ COPIED = ("shared", "protocols", "test/host", "firmware/iomcu",
           "firmware/panel/components/fw_ota/include",
           "firmware/panel/components/wifi_access/include",
           "firmware/panel/main",
-          "firmware/node/main", "firmware/nodecore", "firmware/devota",
+          "firmware/dial/main", "firmware/node/main", "firmware/nodecore",
+          "firmware/devota",
           "firmware/rpbb/core", "firmware/rpbb/include",
           "testbench/touch-injector/core", "tools/gen_esc_profiles.py",
           "tools/printer_files.py", "tools/printer_spec.py",
@@ -347,11 +350,37 @@ def put_first(mutants: list[Mutant], prefixes: list[str]) -> list[Mutant]:
     return sorted(mutants, key=rank)
 
 
-def parse_shard(text: str) -> tuple[int, int]:
-    """Read a shard argument.
+def turned(mutants: list[Mutant], prefixes: list[str], index: int,
+           count: int) -> list[Mutant]:
+    """Start the part behind the first group at the place of a turn.
+
+    A run that ends with its budget reaches the head of its list.  Over
+    `count` runs, one a turn, the head moves over the whole list as long as
+    one run reaches a `count`-th of it.  A list that grows or shrinks between
+    two runs moves each place by its share of the change.
+
+    Args:
+        mutants: The mutants as put_first() orders them.
+        prefixes: Its prefixes; the mutants under them keep their place.
+        index: The turn, from 0.
+        count: The number of turns.
+
+    Returns:
+        The mutants of the prefixes, then the rest from place
+        index / count on, then what lies before that place.
+    """
+    lead = len([m for m in mutants if m.path.startswith(tuple(prefixes))])
+    head, rest = mutants[:lead], mutants[lead:]
+    start = len(rest) * index // count
+    return head + rest[start:] + rest[:start]
+
+
+def parse_part(text: str, option: str = "--shard") -> tuple[int, int]:
+    """Read the argument of --shard or --turn.
 
     Args:
         text: `I/N` with 0 <= I < N.
+        option: The option's name, for the message.
 
     Returns:
         (I, N).
@@ -361,7 +390,7 @@ def parse_shard(text: str) -> tuple[int, int]:
     """
     m = re.fullmatch(r"(\d+)/(\d+)", text)
     if not m or not int(m.group(1)) < int(m.group(2)):
-        raise Stop(f"--shard {text}: want I/N with 0 <= I < N")
+        raise Stop(f"{option} {text}: want I/N with 0 <= I < N")
     return int(m.group(1)), int(m.group(2))
 
 
@@ -620,6 +649,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--first", nargs="+", default=[], metavar="PREFIX",
                     help="run the mutants of the paths that start with "
                          "these prefixes before the others, in this order")
+    ap.add_argument("--turn", metavar="T/N",
+                    help="start the mutants behind those of --first at T/N "
+                         "of their list and go round")
     ap.add_argument("--shard", metavar="I/N",
                     help="of the ordered list, take the mutants at the "
                          "places I, I + N, I + 2N and so on")
@@ -646,14 +678,19 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         every = put_first(candidates(args.base, args.files), args.first)
+        if args.turn:
+            every = turned(every, args.first,
+                           *parse_part(args.turn, "--turn"))
         if args.shard:
-            every = take_shard(every, *parse_shard(args.shard))
+            every = take_shard(every, *parse_part(args.shard))
     except Stop as stop:
         print(f"mutate: {stop}", file=sys.stderr)
         return 2
     chosen = pick(every, args.max_mutants)
     what = (f"{len(args.files)} file(s)" if args.files
             else f"the lines changed since {args.base}")
+    if args.turn:
+        what += f", turn {args.turn}"
     if args.shard:
         what += f", shard {args.shard}"
     print(f"mutate: {len(every)} mutants in {what}"
@@ -719,7 +756,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         args.json.write_text(json.dumps(
             {"base": args.base, "files": args.files, "first": args.first,
-             "shard": args.shard, "seconds": round(seconds, 1),
+             "shard": args.shard, "turn": args.turn,
+             "seconds": round(seconds, 1),
              "not_run": not_run, "not_run_files": left,
              "results": results},
             indent=2) + "\n")

@@ -74,6 +74,16 @@ esc_prog_cmd_t *esc_prog_issue(esc_prog_t *p, esc_prog_cmd_kind_t kind)
     return c;
 }
 
+esc_prog_msg_t esc_prog_free_why(const esc_prog_t *p)
+{
+    if (p->out_new != 0u && p->out.kind == (uint8_t)ESC_PROG_CMD_ABORT) {
+        return ESC_PROG_MSG_ABORTED;
+    }
+    return p->f.rd.phase == ESC_LINK_READY && p->wait_id == 0u
+                   && p->flow == ESC_PROG_FLOW_NONE
+               ? ESC_PROG_MSG_NONE : ESC_PROG_MSG_BUSY;
+}
+
 /**
  * @brief The gate of everything that goes to the wire.
  * @param p the model
@@ -95,10 +105,7 @@ static esc_prog_msg_t common_gate(const esc_prog_t *p)
     if (ph == ESC_LINK_NO_PAGE) {
         return ESC_PROG_MSG_NO_PAGE;
     }
-    if (ph != ESC_LINK_READY || p->wait_id != 0u || p->flow != ESC_PROG_FLOW_NONE) {
-        return ESC_PROG_MSG_BUSY;
-    }
-    return ESC_PROG_MSG_NONE;
+    return esc_prog_free_why(p);
 }
 
 /**
@@ -574,9 +581,10 @@ esc_prog_msg_t esc_prog_leave(esc_prog_t *p)
     }
     /* STOP latched does not hold back a CLOSE; an ARM cannot stand under a
      * hold. */
-    if (p->f.rd.phase != ESC_LINK_READY || p->wait_id != 0u
-        || p->flow != ESC_PROG_FLOW_NONE) {
-        return esc_prog_say(p, ESC_PROG_MSG_BUSY, 0u);
+    const esc_prog_msg_t m = esc_prog_free_why(p);
+
+    if (m != ESC_PROG_MSG_NONE) {
+        return esc_prog_say(p, m, 0u);
     }
     p->flow = ESC_PROG_FLOW_LEAVE;
     p->backup_state = (uint8_t)ESC_PROG_BACKUP_NONE;
@@ -607,9 +615,10 @@ esc_prog_msg_t esc_prog_close(esc_prog_t *p)
     if (p == NULL) {
         return ESC_PROG_MSG_BUSY;
     }
-    if (p->f.rd.phase != ESC_LINK_READY || p->wait_id != 0u
-        || p->flow != ESC_PROG_FLOW_NONE) {
-        return esc_prog_say(p, ESC_PROG_MSG_BUSY, 0u);
+    const esc_prog_msg_t m = esc_prog_free_why(p);
+
+    if (m != ESC_PROG_MSG_NONE) {
+        return esc_prog_say(p, m, 0u);
     }
     p->flow = ESC_PROG_FLOW_ONE;
     p->backup_state = (uint8_t)ESC_PROG_BACKUP_NONE;

@@ -6,6 +6,89 @@ history is in git.
 
 ## Unreleased
 
+- Developers: the weekly mutation run fails on a survivor in `shared/safety` that `test/mutation_accepted.toml` does not
+  list, and names the new ones in `shared/outputs`. It has 12 shards in place of 6, so every mutant of `shared/safety`
+  runs each week: at the measured 84s a mutant 6 shards left 105 of them. The part of `shared/outputs` starts a tenth
+  further with each run ([Accepted survivors](CONTRIBUTING.md#accepted-survivors)). New host cases kill 41 survivors of
+  `shared/safety`.
+- Developers: CI holds a floor of the branches in `shared/safety`, `shared/outputs` and the files that read input from
+  outside, for each group and each file (`BRANCH_FLOORS` in `tools/coverage.py`).
+- Developers: the tools list the files of the tree through `tools/lib/git.py`. `gen_sign_vectors.py` and `jlc_stock.py`
+  have tests.
+- Developers: every workflow downloads artifacts with `actions/download-artifact@v8`. The first job of a release, the
+  wiki publish and the privacy page check out the files they read and not the whole tree.
+- Developers: a release starts at once when a CI run of its commit passed, and fails within 1min when each one failed or
+  none exists. It waited 10min for another run to appear. It still waits, at most 90min, for a run under way.
+- Settings loaded together, from a settings backup, with a reset or with DISCARD, reach the outputs together. The S.BUS
+  scales, the servo ID, the servo target, the hardware stop, the range warnings and the ramp arrived one by one, and the
+  panel could go by a mix of old and new ones in between.
+- `STOP is latched` goes from the band with the reset of the STOP, and no other alert goes in its place. An alert of the card
+  or of the C6 that came at the same moment was taken back instead, and one of two refusals close together stayed.
+- The link-lost screen opens for every new outage. When the IOmcu answered at the moment the screen opened and the link
+  went again within 50ms, the new outage opened none.
+- The pages [Problems and solutions](docs/Problems.md) and [Probleme und Lösungen](docs/Problems-de.md) are written
+  from the files of `help/problems/`, which hold each problem in English and German with the ID of the
+  panel's text it shows. The web help has them as a page, "Problems and solutions", and `help/problems.json` lists them
+  for a program; the help site publishes it as `help/problems.json` beside its pages. `tools/problems.py --check` fails when a quoted text is not the panel's word for word. Two quotes had
+  changed on the panel and are corrected: the line for a missing power node reading (ARM on MOTOR & ESC or ESC STICK)
+  and the line of a lost servo node. The German page had two more.
+- Problems and solutions: 19 more problems with cause and steps. The bus-fault screen's four start-up verdicts and
+  its three states of a lost link, the firmware that does not fit, the restart of the IOmcu by its watchdog, a latched
+  STOP and a reset that fails, a stalled screen, a touchscreen that does not answer, the restart of the panel, an update
+  that blocks ARM, a programmer that holds a port, the card's messages in a run, and the AS5600's four lines.
+- The second Dial, the Guition JC3636K518C, takes input. A detent of its encoder counts once, when the line of its
+  direction was low for 300us; the next one counts once the line was high for 3ms, and a shorter spike counts nothing. A
+  finger held still on the glass is the screen button: PRESS before 1,000ms, HOLD at 1,000ms, also after a slide that
+  then rests for 1,000ms, the warning before the switch-off at 5s and the forget at 10s; a tap within 500ms is also a
+  TAP. Its motor ticks at each detent and confirms PRESS and HOLD. The update's question reads TAP TO ACCEPT, and only a
+  touch that starts while the question shows answers it. It reads its cell once a second and reports LOW below 3.50V and
+  EMPTY below 3.35V; an empty cell shows BATTERY EMPTY for 6s and switches the knob off. OFF in the switch-off's choice
+  puts it into deep sleep, and a turn wakes it. The console has `enc`, the encoder's last 32 edges ([The Guition
+  K518](docs/Dial.md#the-guition-k518)).
+- A read of a Dial's STATUS never mixes the bytes of two of them.
+- The JC3636K518C whose touch controller does not answer resets it after 500ms. After 600ms, or when it fails 5 reads
+  in a row twice within 3,000ms, the knob counts no detents and sends nothing for 1,200ms at least, so the panel
+  switches an ARMED bench SAFE: the glass is the knob's only way to do that. Its face reads THE TOUCH DOES NOT ANSWER,
+  and it comes back by itself. A finger that rested through failed reads gives HOLD after 1,000ms.
+- SETUP > WIRELESS > DIAL shows the linked Dial's model and its cell, read every 5s, and every 2s once
+  it is low. The Dial's row on UPDATES offers the
+  image of its board, `rcbench-dial-k518-<version>.bin` for the JC3636K518C, whose accept reads TAP THE DIAL TO ACCEPT.
+  A JC3636K518C on a release before 0.24.1-rc8 needs one flash over USB: its firmware reads no tap to accept. Below
+  0.24.1 its row says so; 0.24.1-rc3 to rc7 read as 0.24.1, and their update ends as `not accepted in 30s, try again`
+  ([The panel](docs/Dial.md#the-panel)).
+- The web flasher's hint for the JC3636K518C names any USB-C cable, USB-C to USB-C too; it asked for USB-A to USB-C.
+  It offers no release before 0.24.1-rc8 for this board, whose image reads no turn.
+- ESC wire and YGE: ABORT ends every other press with it. With `BY HAND`, a finger held on `POWER IS ON` while another
+  pressed ABORT sent `POWER IS ON` as it lifted, in the ABORT's place when both came in one frame. A new tap
+  in the ABORT's own frame does not take its place either. The page with ABORT covers whatever the session has open
+  ([Safety](docs/Safety.md)).
+- KST: ABORT during a CONNECT ends its READ too. When the ENTER ended before the ABORT was sent, the READ went out all
+  the same. ABORT also cancels a LEAVE the IOmcu refuses or does not know. LEAVE went on in another form after it.
+- The bus-fault screen's hold is the one of every other screen: an OFF pressed on the servo node ends it, and a report
+  that arrives under the finger asks for a new press. The finger that held on for 2s acknowledged the new report too.
+- SERVO NODE > TEST: HV SERVO goes OFF on the press beside an open list as well. The press closed the list and left
+  HV SERVO ON.
+- The panel restarts with an error when the memory for a board's drawing is missing at the start, as for every other
+  buffer. The drawing stayed away without a word.
+- The configurator, the web flasher, the log viewer, the inlay creator, the panel help and the models from users link to
+  each other under their headers. A new page, [What belongs to the
+  bench](https://subtilitas.github.io/rcbench/help/parts.html), lists the parts, the nodes and the web pages.
+- RECEIVER and SERVO NODE have a screen guide: "?" in the band marks their controls and says what each does. A page is
+  left out while it would cover a control that stops ([The screen guide](docs/Screens.md#the-screen-guide)).
+- The web help has a page for SERVO NODE, with its 7 tabs, the way through them and its messages. The page for RECEIVER
+  has the way from the wire to servos that follow the receiver, and what each message asks for.
+- Every wiki page names the version it describes under its title and links to the pages of other versions.
+- The quick start flashes the panel and the IOmcu in the browser, with the [web
+  flasher](https://subtilitas.github.io/rcbench/flash/), and has a table of which image goes on which board. The release
+  files with `sha256sum` are the way for a computer without Chrome or Edge ([Quick start](docs/FirstRun.md#quick-start)).
+- Texts: the footers of the configurator and the flasher say that rcbench is under development and that functions
+  change between releases. The first check of the bus-fault list for a silent IOmcu is its USB console. The pairing
+  texts of the servo node name the steps in the order of the node's screens: restart, MENU, BOND, hold PAIR. The help
+  of the NO LINK chip starts with the checks. The servo test's brown-out line reads "lower not measured".
+- The Units setting is gone from the settings; it had no row and no effect. A key stored earlier is erased at the next
+  start, and a settings file that holds it loads.
+- The German pages group thousands with a dot (10.000ms), and `tools/check_prose.py` holds them to it. Both READMEs
+  have a table of the top-level folders.
 - Developers: the files of `shared/ui` lie in 19 folders, one for each screen or part, and its public headers in the
   folders of the same names below `shared/ui/include`; the files of `firmware/node/main` lie in 7 folders. An `#include`
   stays as it is. [A branch from before the folders](CONTRIBUTING.md#a-branch-from-before-the-folders) says what such a
@@ -351,6 +434,7 @@ history is in git.
   that ([The charger](docs/Nodes-ws169.md#the-charger)).
 - Angle node, German: the hinge hint reads `SCHARNIER WAAGERECHT LEGEN`, an instruction as in English; the old text
   read as a statement.
+- Log viewer: a folder opened after another one stays on the page when the older one's `plane.ren` is read late.
 
 ## 0.24.1-rc7 - 2026-12-25
 

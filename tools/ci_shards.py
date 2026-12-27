@@ -48,8 +48,9 @@ import argparse
 import pathlib
 import re
 import shutil
-import subprocess
 import sys
+
+from lib.git import tracked
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 CI_YML = REPO / ".github" / "workflows" / "ci.yml"
@@ -95,17 +96,6 @@ CPPCHECK_LAST = (
     "-Ifirmware/rpbb/core",
     "-Ifirmware/rpbb/include",
 )
-
-
-def tracked() -> list[str]:
-    """List the files git tracks.
-
-    Returns:
-        The paths relative to the repository root, sorted.
-    """
-    out = subprocess.run(["git", "ls-files", "-z"], cwd=REPO, check=True,
-                         capture_output=True, text=True).stdout
-    return sorted(path for path in out.split("\0") if path)
 
 
 def is_read(path: str, analyser: str) -> bool:
@@ -162,7 +152,7 @@ def files(analyser: str, index: int = 1, count: int = 1) -> list[str]:
     Returns:
         The files, sorted.
     """
-    sizes = {path: (REPO / path).stat().st_size for path in tracked()
+    sizes = {path: (REPO / path).stat().st_size for path in tracked(root=REPO)
              if is_read(path, analyser)}
     return split(sizes, count, OVERHEAD[analyser])[index - 1]
 
@@ -192,7 +182,7 @@ def cppcheck_options() -> list[str]:
         in subfolders.  A flat module needs none: its files lie beside
         them, and two modules can have a private header of one name.
     """
-    paths = tracked()
+    paths = tracked(root=REPO)
     out = list(CPPCHECK_OPTIONS)
     for root in ("shared/", "protocols/"):
         out += sorted({"-I" + path.rsplit("/", 1)[0] for path in paths
@@ -313,7 +303,8 @@ def main(argv: list[str] | None = None) -> int:
     packer.add_argument("out", type=pathlib.Path)
     args = ap.parse_args(argv)
     if args.check:
-        found = problems(CI_YML.read_text(encoding="utf-8"), tracked())
+        found = problems(CI_YML.read_text(encoding="utf-8"),
+                         tracked(root=REPO))
         for line in found:
             print(line)
         if not found:

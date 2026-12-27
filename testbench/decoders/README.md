@@ -3,7 +3,7 @@
 sigrok decodes what it has a decoder for. It has one for UART (universal
 asynchronous receiver-transmitter), which covers SBUS, OpenYGE and the
 programmer's serial protocols once the framing is known. It has none for
-DShot, and DShot is where most of this project's unverified numbers are.
+DShot, and DShot is where most of this project's unmeasured numbers are.
 
 A DShot decoder belongs in this folder. Validate it with independent
 evidence as well as the firmware's frame builder: two implementations

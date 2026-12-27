@@ -296,12 +296,44 @@ TEST_CASE(no_stop_is_lost_with_the_queue_entry)
     }
 }
 
+/** @brief Whether each of @p n values is one bit and no two share one. */
+static bool apart(const uint32_t *bits, unsigned n)
+{
+    uint32_t seen = 0u;
+    for (unsigned i = 0u; i < n; ++i) {
+        if (bits[i] == 0u || (bits[i] & (bits[i] - 1u)) != 0u
+            || (seen & bits[i]) != 0u) {
+            return false;
+        }
+        seen |= bits[i];
+    }
+    return true;
+}
+
+/* Two acts on one bit would raise the servo's HOLD with a DISARM, or refuse
+ * the PD mini's ON for a dropped ARM. */
+TEST_CASE(every_act_of_an_offer_and_of_a_drop_has_a_bit_of_its_own)
+{
+    static const uint32_t offers[] = {
+        CMDQ_OFFER_LETS_GO, CMDQ_OFFER_DISARM, CMDQ_OFFER_RELEASE,
+        CMDQ_OFFER_HOLD, CMDQ_OFFER_SUPPLY_OFF, CMDQ_OFFER_PROG_OFF,
+        CMDQ_OFFER_ARM,
+    };
+    static const uint32_t drops[] = {
+        CMDQ_DROP_ARM, CMDQ_DROP_SUPPLY, CMDQ_DROP_PROG, CMDQ_DROP_BINDING,
+        CMDQ_DROP_DISARM,
+    };
+    CHECK(apart(offers, sizeof(offers) / sizeof(offers[0])));
+    CHECK(apart(drops, sizeof(drops) / sizeof(drops[0])));
+}
+
 int main(void)
 {
     RUN(every_command_brings_its_flags_and_its_answer);
     RUN(no_stop_is_lost_with_the_queue_entry);
     RUN(a_full_queue_tells_the_sender_of_the_oldest);
     RUN(every_command_is_taken_or_told_and_never_both);
+    RUN(every_act_of_an_offer_and_of_a_drop_has_a_bit_of_its_own);
     RUN(the_steps_of_an_offer);
     RUN(a_dropped_write_is_answered_once_unless_a_newer_one_was_taken);
     RUN(a_dropped_stop_disarms_unless_a_newer_drive_was_offered);

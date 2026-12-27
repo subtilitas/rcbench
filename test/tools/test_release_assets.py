@@ -95,6 +95,16 @@ def test_dial_glob_takes_no_other_board():
         "artifacts/dial/rcbench-dial-k518-0.24.0-rc2.bin", s) for s in dial)
 
 
+@pytest.mark.parametrize("artifact, image", [
+    ("dial", "rcbench-dial"), ("dial-k518", "rcbench-dial-k518")])
+def test_release_ships_no_hooks_build(artifact, image):
+    """The merged image is published, the build with the hooks is not."""
+    sources = package_sources(RELEASE.read_text())
+    for tail in (f"{VERSION}.bin", f"{VERSION}.bin.sig"):
+        assert shipped(sources, artifact, f"{image}-merged-{tail}")
+        assert not shipped(sources, artifact, f"{image}-hooks-merged-{tail}")
+
+
 def test_a_missing_image_fails():
     """A Package step without the 1.85 node's image is caught."""
     text = ("      - name: Package\n        run: |\n"

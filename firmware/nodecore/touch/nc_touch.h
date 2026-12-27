@@ -10,17 +10,20 @@
  * nc_touch_point() then reads in the frame's pixels.  What differs between
  * the boards stands in nc_board_*.h:
  *
- * | | ES3C28P | Waveshare 1.85 | Waveshare 1.69 |
- * | --- | --- | --- | --- |
- * | NC_TP_RST_LOW_MS, _WAIT_MS | 10ms, 300ms | none: the reset is on the I/O expander | 10ms, 50ms |
- * | NC_TP_PULLUP, for nc_touch_bus() | 0 | 1 | none: node_ws169.c opens the shared bus |
- * | NC_TP_NO_SLEEP | none: no such register | 1 | 1 |
- * | NC_TP_W, NC_TP_H | 240, 320 | 360, 360 | 240, 280 |
- * | NC_TP_ROTATION | 270 degrees, 90 with NC_LCD_TURN | 0 | 270 degrees |
+ * | | ES3C28P | Waveshare 1.85 | Waveshare 1.69 | K518 |
+ * | --- | --- | --- | --- | --- |
+ * | NC_TP_RST_LOW_MS, _WAIT_MS | 10ms, 300ms | none: the reset is on the I/O expander | 10ms, 50ms | 10ms, 50ms |
+ * | NC_TP_PULLUP, for nc_touch_bus() | 0 | 1 | none: node_ws169.c opens the shared bus | none: dial_k518_io.c opens it |
+ * | NC_TP_NO_SLEEP | none: no such register | 1 | 1 | 1 |
+ * | NC_TP_LONG_TOUCH | none | none | none | 1 |
+ * | NC_TP_W, NC_TP_H | 240, 320 | 360, 360 | 240, 280 | none: 360 x 360, as the frame |
+ * | NC_TP_ROTATION | 270 degrees, 90 with NC_LCD_TURN | 0 | 270 degrees | none |
  *
- * The Dials use nc_touch_add() and nc_touch_read(): their controller's
- * reset is the display's, a controller that does not answer is no touch
- * there, and one read may take 10ms.
+ * The M5Stack Dial uses nc_touch_add() and nc_touch_read(): its
+ * controller's reset is the display's, a controller that does not answer
+ * is no touch there, and one read may take 10ms.  The K518 uses
+ * nc_touch_reset(), nc_touch_start(), nc_touch_poll(), nc_touch_again() and
+ * nc_touch_sleep().
  *
  * SPDX-License-Identifier: MIT
  */
@@ -88,7 +91,8 @@ bool nc_touch_start(i2c_master_bus_handle_t bus, const char *tag);
  * @param x receives the controller's x with TOUCH_RD_FINGER
  * @param y receives the controller's y with TOUCH_RD_FINGER
  * @return TOUCH_RD_FINGER, TOUCH_RD_NONE, or TOUCH_RD_FAILED without the
- *         controller or when the read failed
+ *         controller, when the read failed, or when a CST816 names a finger
+ *         count it never sends
  */
 touch_rd_t nc_touch_poll(uint16_t *x, uint16_t *y);
 
@@ -111,6 +115,26 @@ bool nc_touch_read(uint16_t *x, uint16_t *y);
  * @return as nc_touch_poll()
  */
 touch_rd_t nc_touch_point(int *x, int *y);
+#endif
+
+#if defined(NC_TP_RST_LOW_MS) && defined(NC_TP_NO_SLEEP)
+/**
+ * @brief A CST816 that stopped answering: its reset pulse and wait, which
+ *        take NC_TP_RST_LOW_MS and NC_TP_RST_WAIT_MS, then its settings.
+ *        A controller not added yet is started.
+ * @param bus the bus, for that start
+ * @param tag the caller's log tag
+ * @return true when it took its settings, or was added
+ */
+bool nc_touch_again(i2c_master_bus_handle_t bus, const char *tag);
+#endif
+
+#ifdef NC_TP_NO_SLEEP
+/**
+ * @brief The CST816 into its deep sleep, until its next reset.
+ * @return true when it took the write
+ */
+bool nc_touch_sleep(void);
 #endif
 
 /**

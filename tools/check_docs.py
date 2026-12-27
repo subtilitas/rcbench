@@ -48,6 +48,7 @@ import re
 import sys
 
 import frame_cost
+from lib.git import tracked
 import textdb
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -1258,9 +1259,13 @@ def constant(name: str, table: dict[str, str | None],
 def doc_number(text: str, german: bool) -> float | None:
     """A number as a page writes it.
 
-    15,600 and 0.020 in English, 15 600 and 0,020 in German.
+    15,600 and 0.020 in English, 15.600 and 0,020 in German.  A German
+    number of 1 to 3 digits, then groups of 3 after dots, is grouped
+    thousands: 1.500 is 1500.
     """
     text = re.sub(r"[\s  ]", "", text)
+    if german and re.fullmatch(r"[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?", text):
+        text = text.replace(".", "")
     text = text.replace(",", ".") if german else text.replace(",", "")
     try:
         return float(text)
@@ -1287,9 +1292,9 @@ def python_constant(tool: str, name: str) -> float | None:
 # for a constant in another unit.  A pattern that matches nowhere fails: a
 # reworded sentence takes its check along.
 N = r"(\d[\d,.]*)"
-# A German number of five digits or more, 32 768: a space between the
-# groups of three.
-N_DE = r"(\d{1,3}(?: \d{3})*)"
+# A German number of four digits or more, 32.768: a dot between the groups
+# of three.
+N_DE = r"(\d{1,3}(?:\.\d{3})*)"
 FACTS = [
     # The link protocol's version.
     ("docs/Link.md", rf"Protocol version {N}\.{N}\.",
@@ -1821,6 +1826,42 @@ def check_spdx(problems: list[str]) -> None:
                     problems.append(f"{rel} has no SPDX-License-Identifier")
 
 
+# --- the folder table of the READMEs -----------------------------------------
+
+README_FOLDER_PAGES = ("README.md", "README-de.md")
+
+
+def top_folders() -> list[str]:
+    """The folders at the top of the tree that git tracks, sorted.
+
+    Folders whose name starts with a dot (.github) hold the repository's own
+    settings and are left out.
+    """
+    return sorted({p.split("/", 1)[0] for p in tracked(root=REPO) if "/" in p
+                   and not p.startswith(".")})
+
+
+def check_readme_folders(problems: list[str]) -> None:
+    """Each README has a table row for every top-level folder, and no other.
+
+    A row is a table line that starts with the folder's name in backticks
+    and a slash: | `tools/` | ... |.
+
+    Args:
+        problems: Receives one line per folder a README omits or invents.
+    """
+    folders = top_folders()
+    for name in README_FOLDER_PAGES:
+        text = read(REPO / name)
+        rows = set(re.findall(r"^\| `([\w.-]+)/` \|", text, re.M))
+        for folder in folders:
+            if folder not in rows:
+                problems.append(f"{name}: the folder table omits {folder}/")
+        for row in sorted(rows - set(folders)):
+            problems.append(f"{name}: the folder table has {row}/, which "
+                            "git does not track")
+
+
 def print_figures() -> None:
     """Print the counts the pages give as a floor."""
     entries, options, empty = text_counts()
@@ -1863,6 +1904,7 @@ def main(argv: list[str] | None = None) -> int:
     check_pin_counts(problems)
     check_spdx(problems)
     check_sdk_tags(problems)
+    check_readme_folders(problems)
 
     for problem in problems:
         print(problem, file=sys.stderr)

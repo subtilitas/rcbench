@@ -14,6 +14,10 @@ The rules, each a name in the output and in tools/check_prose_allow.txt:
 - history-de      bisher, jetzt, nicht mehr in a German page.  "nicht mehr
                   als" (no more than) is left out.  A word in capitals is a
                   label of the panel and is left out of both.
+- thousands-de    a number of 4 or more digits grouped by spaces or by
+                  commas in a German page.  The one form is the dot:
+                  10.000ms.  A single comma and three digits is a decimal
+                  comma (1,638A) and passes.
 - exclamation     "!" in prose.
 - emoji           an emoji, a pictograph or a check mark symbol in prose.
 - stale-esp32s3   ESP32-S3: the panel is an ESP32-P4.  The M5Stack Dial's
@@ -66,10 +70,11 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import re
-import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
+
+from lib.git import tracked
 
 ROOT = Path(__file__).resolve().parent.parent
 ALLOW = ROOT / "tools" / "check_prose_allow.txt"
@@ -294,6 +299,13 @@ def skip_exclamation(view: str, m: re.Match) -> bool:
     return before in ("<", "[") or after in ("[", "=")
 
 
+# Digits of 1 to 3 and groups of 3 after a space, a no-break space or a
+# narrow no-break space; or two or more groups of 3 after a comma.
+THOUSANDS_DE = re.compile(
+    r"(?<![\w.,/:+\u2212-])\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)"
+    r"|(?<![\w.,/:+\u2212-])\d{1,3}(?:,\d{3}){2,}(?![\d,])")
+
+
 # (name, language or None for both, pattern, skip function or None).
 RULES = (
     ("dash", None, re.compile(r"(?<=[ \t])--(?=[ \t])"), None),
@@ -310,6 +322,7 @@ RULES = (
     ("history-de", "de",
      re.compile(word("bisher", "jetzt", r"nicht\s+mehr"), re.I),
      skip_history_de),
+    ("thousands-de", "de", THOUSANDS_DE, None),
     ("exclamation", None, re.compile("!"), skip_exclamation),
     ("emoji", None, EMOJI, None),
     ("stale-esp32s3", None, re.compile(r"ESP32-?S3"), skip_esp32s3_dial),
@@ -431,13 +444,6 @@ def allows(part: str, line: str) -> bool:
     if part.startswith("re:"):
         return re.search(part[3:], line) is not None
     return part in line
-
-
-def tracked() -> list:
-    """Returns the paths git tracks, relative to the tree's root."""
-    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True,
-                         capture_output=True).stdout.decode()
-    return [p for p in out.split("\0") if p]
 
 
 def scan(paths: list, allow: list, root: Path | None = None,
@@ -592,7 +598,7 @@ def main(argv: list) -> int:
     given = [a for a in args if not a.startswith("--")]
     allow = parse_allow(ALLOW.read_text(encoding="utf-8")) \
         if ALLOW.exists() else []
-    paths = given or [p for p in tracked() if in_scope(p)]
+    paths = given or [p for p in tracked(root=ROOT) if in_scope(p)]
     hits, longs, used = scan(paths, allow, long=long)
     for path, row, rule, _, line in hits:
         print(f"{path}:{row}: [{rule}] {line.strip()[:160]}")

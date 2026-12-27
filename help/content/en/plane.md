@@ -18,7 +18,7 @@ NEW PLANE asks what it is, then for its name and its surfaces. For servos on the
 
 ![The questions of a new plane](view:plane-new)
 
-SERVOS PLUG INTO is the bench or a [servo node](servo.md#servo-node). CREATE writes the plane to the card.
+SERVOS PLUG INTO is the bench or a [servo node](servo_node.md). CREATE writes the plane to the card.
 
 EDIT PLANE on the drawing opens these questions again. RENAME there gives the plane another name; its batches stay with it. DELETE PLANE takes the plane and its batches off the card after a 2s hold; the servos' runs stay. Neither works while an output is on. When the panel says that two folders share the plane's files, a power loss cut a RENAME: copy the folder to a computer before you accept a repair of the card, then delete both names on the card. If the second one does not go, have the card checked first, then delete it. Copy the folder back under one name, `plane.csv` first.
 

@@ -7,6 +7,7 @@
  */
 #include <stdio.h>
 
+#include "esc_abort_int.h"
 #include "link_pages.h"
 #include "yge_panel_int.h"
 #include "port_name.h"
@@ -82,9 +83,7 @@ bool ygp_abort_shows(void)
 
 bool ygp_safe_at(int x, int y)
 {
-    return ygp_s.open && !ygp_s.kp.open && ygp_s.ch_what == YGP_CH_NONE
-           && ygp_s.page == YGP_PAGE_NONE && ygp_abort_shows()
-           && gfx_rect_contains(ygp_action_rect(0), x, y);
+    return esc_abort_at(ygp_s.open, ygp_abort_shows(), ygp_action_rect(0), x, y);
 }
 
 void ygp_leave(void)
@@ -314,6 +313,29 @@ static bool down_editor(const touch_event_t *evt)
 }
 
 /**
+ * @brief A press on BACK or the footer.
+ * @param evt The event.
+ * @return true when one took it.
+ */
+static bool down_buttons(const touch_event_t *evt)
+{
+    const int x = evt->point.x;
+    const int y = evt->point.y;
+
+    if (gfx_rect_contains(yge_panel_back_rect(), x, y)) {
+        take(evt, YGP_P_BACK, -1);
+        return true;
+    }
+    for (int i = 0; i < YGP_ACTIONS; ++i) {
+        if (action_shown(i) && gfx_rect_contains(ygp_action_rect(i), x, y)) {
+            take(evt, YGP_P_ACT, i);
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
  * @brief A DOWN: what is under it takes the press.
  * @param evt The event.
  */
@@ -322,6 +344,10 @@ static void down(const touch_event_t *evt)
     const int x = evt->point.x;
     const int y = evt->point.y;
 
+    if (ygp_abort_shows()) {
+        (void)down_buttons(evt);    /* its page covers every other */
+        return;
+    }
     if (down_editor(evt)) {
         return;
     }
@@ -345,17 +371,9 @@ static void down(const touch_event_t *evt)
         }
         return;
     }
-    if (gfx_rect_contains(yge_panel_back_rect(), x, y)) {
-        take(evt, YGP_P_BACK, -1);
-        return;
+    if (!down_buttons(evt)) {
+        down_rows(evt);
     }
-    for (int i = 0; i < YGP_ACTIONS; ++i) {
-        if (action_shown(i) && gfx_rect_contains(ygp_action_rect(i), x, y)) {
-            take(evt, YGP_P_ACT, i);
-            return;
-        }
-    }
-    down_rows(evt);
 }
 
 /**
@@ -470,6 +488,20 @@ static void rest(const touch_event_t *evt)
     }
 }
 
+/**
+ * @brief ABORT pressed.  Every other press ends with it: POWER IS ON under
+ *        another finger would go out on its release, after the ABORT or in
+ *        its place.  So does what is open.
+ */
+static void abort_pressed(void)
+{
+    ygp_cancel();
+    ygp_editors_close();
+    ygp_s.page = YGP_PAGE_NONE;
+    yge_prog_abort(&ygp_s.prog);
+    ++ygp_s.rev;
+}
+
 void ygp_event(const touch_event_t *evt)
 {
     if (evt == NULL || !ygp_s.open) {
@@ -479,8 +511,7 @@ void ygp_event(const touch_event_t *evt)
      * one. */
     if (evt->type == TOUCH_EVENT_DOWN
         && ygp_safe_at(evt->point.x, evt->point.y)) {
-        yge_prog_abort(&ygp_s.prog);
-        ++ygp_s.rev;
+        abort_pressed();
     } else if (ygp_s.have && evt->point.id == ygp_s.id
                && evt->type != TOUCH_EVENT_DOWN) {
         rest(evt);

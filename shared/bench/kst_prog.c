@@ -1019,6 +1019,9 @@ static void done_ok(kst_prog_t *p, unsigned op)
             p->chain_read = false;
             kst_prog_send(p, &r);
             p->connect_read = true;
+        } else if (!p->letting_go) {
+            /* ABORT came, and the ENTER ended before it was handed out. */
+            (void)kst_prog_say(p, KST_PROG_MSG_SES + KST_SES_ERR_ABORTED, 0);
         }
         break;
     case LINK_KST_OP_READ_ALL:
@@ -1249,12 +1252,24 @@ static void cycle_enter(kst_prog_t *p, bool off)
 }
 
 /**
+ * @brief What a LEAVE the operator's ABORT cancelled is put down to.
+ *
+ * @param p The programmer state.
+ * @return KST_PROG_MSG_STOPPED under a STOP, else KST_PROG_MSG_LEAVE_CUT.
+ */
+static kst_prog_msg_id_t leave_cut_msg(const kst_prog_t *p)
+{
+    return p->f.stopped ? KST_PROG_MSG_STOPPED : KST_PROG_MSG_LEAVE_CUT;
+}
+
+/**
  * @brief The end of a supply cycle the model asked of the port: a REBOOT.
  *
  * A CONNECT's cycle that ended with the output off, or that the port
  * refused because the output was off already, goes on with the ENTER.  A
  * LEAVE's cycle ends the session; one the port refused because the output
- * was off goes on as LEAVE.  An ABORT in the wait after a LEAVE's cycle
+ * was off goes on as LEAVE, unless the operator's ABORT came: that cancels
+ * the LEAVE and the session stays.  An ABORT in the wait after a LEAVE's cycle
  * (link 4.30) leaves the port in PROGRAMMING, and the model forgets the
  * servo the cycle took out of programming mode.  Every other end is the
  * operation's own.
@@ -1288,6 +1303,12 @@ static bool cycle_end(kst_prog_t *p, const kst_link_outcome_t *o)
         }
         return true;
     }
+    if (no_supply && p->cycle_cut) {
+        /* ABORT cancels the LEAVE.  The refused REBOOT did not start: an
+         * ABORT not handed out yet has nothing to end and is dropped. */
+        (void)kst_prog_say(p, leave_cut_msg(p), 0);
+        return true;
+    }
     if (no_supply) {
         const kst_link_request_t r = request(p, LINK_KST_OP_LEAVE);
 
@@ -1302,8 +1323,7 @@ static bool cycle_end(kst_prog_t *p, const kst_link_outcome_t *o)
         /* The cycle ran and the values act: the next LEAVE has no cycle
          * owed. */
         p->wrote_known = true;
-        (void)kst_prog_say(p, p->f.stopped ? KST_PROG_MSG_STOPPED
-                                           : KST_PROG_MSG_LEAVE_CUT, 0);
+        (void)kst_prog_say(p, leave_cut_msg(p), 0);
         return true;
     }
     if (!cut) {
@@ -1672,6 +1692,13 @@ void kst_prog_feed(kst_prog_t *p, const kst_prog_feed_t *f)
             p->written = p->written || is_write(p->op);
             /* And one that started with no card has no file. */
             p->no_file = p->no_file || (is_write(p->op) && p->held_no_file);
+        } else if (f->answer == KST_LINK_START_NO_OP && p->cycle_cut
+                   && (p->op == LINK_KST_OP_LEAVE
+                       || p->cycle == CYCLE_LEAVE)) {
+            /* ABORT cancels the LEAVE: no older form of it is sent.  The
+             * command did not start, so an ABORT not handed out yet has
+             * nothing to end and is dropped. */
+            kst_prog_not_started(p, leave_cut_msg(p), 0);
         } else if (f->answer == KST_LINK_START_NO_OP
                    && p->op == LINK_KST_OP_LEAVE) {
             leave_old(p);
@@ -3101,7 +3128,9 @@ void kst_prog_take_up(kst_prog_t *p)
 
 void kst_prog_abort(kst_prog_t *p)
 {
-    if (p->cycle != CYCLE_NONE) {
+    p->chain_read = false;              /* no READ after a CONNECT's ENTER */
+    if (p->cycle != CYCLE_NONE
+        || (p->wait != W_NONE && p->op == LINK_KST_OP_LEAVE)) {
         p->cycle_cut = true;
     }
     if (waits_unsent(p) || (p->wait == W_ANSWER && taken_back(p))) {

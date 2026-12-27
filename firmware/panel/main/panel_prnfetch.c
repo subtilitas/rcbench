@@ -27,10 +27,12 @@
 #include "freertos/task.h"
 
 #include "card_tree.h"
-#include "panel.h"
+#include "panel_c6.h"
 #include "panel_devimg.h"
 #include "panel_devupd.h"
+#include "panel_log.h"
 #include "panel_prnfiles.h"
+#include "panel_update.h"
 #include "prn_bundle.h"
 #include "rcbench_version.h"
 #include "storage.h"

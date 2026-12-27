@@ -35,6 +35,7 @@
 #include <string.h>
 
 #include "dial.h"
+#include "dial_status.h"
 
 #include "devota.h"
 #include "esp_app_desc.h"
@@ -97,6 +98,10 @@ static atomic_uint_least32_t s_links; /**< connections since start */
 static atomic_uint_least16_t s_echo; /**< the last STATE's panel ms */
 static atomic_bool s_idle; /**< the link runs at DK_LATENCY_IDLE */
 static atomic_uint_least32_t s_last_turn; /**< the last turn, ms */
+static atomic_uint_least16_t s_last_reason; /**< the last disconnect's
+                                                 reason, 0 before one */
+static atomic_uint_least32_t s_param_fails; /**< parameter requests the
+                                                 host refused */
 /** @} */
 /** @brief The bound panel. @{ */
 static atomic_bool s_bound;
@@ -104,10 +109,6 @@ static ble_addr_t s_panel; /**< the bound panel's address */
 /** @} */
 /** @brief The advertised name. */
 static char s_name[DK_NAME_MAX + 1u] = "DIAL";
-/** @brief The STATUS value a read returns. @{ */
-static uint8_t s_status[DK_LEN_STATUS];
-static size_t s_status_len; /**< the value's length */
-/** @} */
 /** @brief The panel's packets for the face task. */
 static QueueHandle_t s_rx;
 
@@ -164,8 +165,7 @@ static int chr_access(uint16_t conn, uint16_t attr,
         if (attr == s_h_info) {
             n = info_value(v);
         } else if (attr == s_h_status) {
-            n = s_status_len;
-            memcpy(v, s_status, n);
+            n = dial_status_get(v);
         } else {
             return BLE_ATT_ERR_READ_NOT_PERMITTED;
         }
@@ -259,8 +259,14 @@ static void ask_params(uint16_t latency)
         .supervision_timeout = DK_SUPERVISION,
     };
     const uint16_t conn = nc_ble_conn();
-    if (conn != NC_BLE_CONN_NONE && ble_gap_update_params(conn, &p) != 0) {
-        ESP_LOGW(TAG, "the parameter request did not go");
+    if (conn == NC_BLE_CONN_NONE) {
+        return;
+    }
+    const int rc = ble_gap_update_params(conn, &p);
+    if (rc != 0) {
+        atomic_fetch_add(&s_param_fails, 1u);
+        ESP_LOGW(TAG, "the parameter request (latency %u) did not go: %d",
+                 (unsigned)latency, rc);
     }
 }
 
@@ -297,12 +303,12 @@ static void on_connect(uint16_t conn)
 
 /**
  * @brief The link ended (nc_ble_proto_t's disconnected): both
- *        subscriptions off.
- * @param reason unused
+ *        subscriptions off, the reason kept for the console's `status`.
+ * @param reason NimBLE's reason
  */
 static void on_disconnect(int reason)
 {
-    (void)reason;
+    atomic_store(&s_last_reason, (uint16_t)reason);
     atomic_store(&s_sub_event, false);
     atomic_store(&s_sub_status, false);
 }
@@ -361,6 +367,10 @@ void dial_ble_start(void)
     }
     (void)devota_start(DIAL_BOARD_KIND, BLEOTA_CONFIRM_PRESS,
                        dial_input_update_key);
+#if CONFIG_RCBENCH_DIAL_BOARD_K518
+    /* The K518's key names the offer it was made for. */
+    devota_offer_key(dial_input_offer_key);
+#endif
     nc_ble_run();
 }
 
@@ -379,11 +389,9 @@ bool dial_ble_send_event(const uint8_t *pkt, size_t len)
 
 void dial_ble_send_status(const uint8_t *pkt, size_t len)
 {
-    if (len > sizeof s_status) {
+    if (!dial_status_put(pkt, len)) {
         return;
     }
-    memcpy(s_status, pkt, len);
-    s_status_len = len;
     if (atomic_load(&s_sub_status)) {
         (void)nc_ble_notify(s_h_status, pkt, len);
     }
@@ -445,6 +453,16 @@ void dial_ble_drop(void)
 bool dial_ble_bound(void)
 {
     return atomic_load(&s_bound);
+}
+
+uint16_t dial_ble_last_reason(void)
+{
+    return (uint16_t)atomic_load(&s_last_reason);
+}
+
+uint32_t dial_ble_param_fails(void)
+{
+    return (uint32_t)atomic_load(&s_param_fails);
 }
 
 uint32_t dial_ble_link_count(void)

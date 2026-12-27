@@ -6,6 +6,8 @@ its commit.
 SPDX-License-Identifier: MIT
 """
 
+import itertools
+
 import pytest
 
 import ci_gate as gate
@@ -33,8 +35,9 @@ def test_a_pass_counts_beside_a_failed_or_a_running_run():
     assert state([RUNNING, PASSED]) == "pass"
 
 
-def test_a_failed_run_stops_the_workflow_after_the_grace_period():
-    """A failed run stops the workflow after the grace period."""
+def test_a_failed_run_stops_the_workflow_at_the_second_look():
+    """A red commit holds a runner for one poll, not for minutes."""
+    assert gate.APPEAR_S == gate.POLL_S == 30
     assert gate.verdict([FAILED], gate.APPEAR_S) == (
         "fail", "CI ended on this commit without a pass: failure")
 
@@ -71,7 +74,64 @@ def test_a_commit_without_a_run_is_waited_for_and_then_refused():
     assert state([]) == "wait"
     assert state([], gate.APPEAR_S - 1) == "wait"
     assert gate.verdict([], gate.APPEAR_S) == (
-        "fail", "no CI run exists for this commit after 600 s")
+        "fail", "no CI run exists for this commit after 30 s")
+
+
+def test_nothing_but_a_passed_run_publishes():
+    """No mix of runs, no wait and no conclusion turns into a pass.
+
+    Every set of up to three runs, at every limit of the clock: the verdict
+    is "pass" when one of them passed and never otherwise.
+    """
+    ends = [{"status": "completed", "conclusion": c} for c in
+            ("success", "failure", "cancelled", "skipped", "neutral",
+             "timed_out", "action_required", "stale", None)]
+    open_ = [{"status": s, "conclusion": None} for s in
+             ("queued", "in_progress", "waiting", "requested", "pending")]
+    clock = [0, gate.APPEAR_S - 1, gate.APPEAR_S, 600, gate.TIMEOUT_S - 1,
+             gate.TIMEOUT_S, 10 * gate.TIMEOUT_S]
+    seen = 0
+    for n in range(4):
+        for runs in itertools.combinations_with_replacement(ends + open_, n):
+            for waited in clock:
+                want = PASSED in runs
+                assert (state(list(runs), waited) == "pass") == want
+                seen += 1
+    assert seen == 680 * len(clock)
+
+
+def looks(monkeypatch, answers):
+    """Run the gate on a clock of its own.
+
+    Args:
+        monkeypatch: pytest's fixture.
+        answers: What GitHub lists at each look; the last one stays.
+
+    Returns:
+        (exit status, seconds it held the runner).
+    """
+    now = [0.0]
+    count = itertools.count()
+    monkeypatch.setattr(gate, "ci_runs", lambda *a: answers[
+        min(next(count), len(answers) - 1)])
+    monkeypatch.setattr(gate.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(gate.time, "sleep",
+                        lambda s: now.__setitem__(0, now[0] + s))
+    return gate.main(["--repo", "o/r", "--sha", "a" * 40]), now[0]
+
+
+def test_what_a_release_waits_for(monkeypatch):
+    """Green at once, red and missing after 30s, a run under way to its end."""
+    assert looks(monkeypatch, [[PASSED]]) == (0, 0)
+    assert looks(monkeypatch, [[FAILED]]) == (1, 30)
+    assert looks(monkeypatch, [[]]) == (1, 30)
+    # The CI run of the same tag push, listed late.
+    assert looks(monkeypatch, [[], [QUEUED], [PASSED]]) == (0, 60)
+    assert looks(monkeypatch, [[FAILED], [FAILED, RUNNING], [PASSED]]) == (
+        0, 60)
+    # A run that fails while the gate waits ends the wait with it.
+    assert looks(monkeypatch, [[RUNNING]] * 10 + [[FAILED]]) == (1, 300)
+    assert looks(monkeypatch, [[RUNNING]]) == (1, gate.TIMEOUT_S)
 
 
 def test_a_pull_request_run_does_not_count():
@@ -114,7 +174,6 @@ def test_the_gate_polls_until_ci_ends(monkeypatch):
 def test_the_gate_fails_when_ci_fails(monkeypatch, capsys):
     """The gate fails when CI fails."""
     monkeypatch.setattr(gate, "ci_runs", lambda *a: [FAILED])
-    monkeypatch.setattr(gate, "APPEAR_S", 0)
     monkeypatch.setattr(gate.verdict, "__defaults__", (0, gate.TIMEOUT_S))
     assert gate.main(["--repo", "o/r", "--sha", "b" * 40]) == 1
     assert "::error::CI ended on this commit without a pass" in (

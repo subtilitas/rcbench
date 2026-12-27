@@ -5,8 +5,8 @@
 Diese Seite beschreibt, wie der Prüfstand anhält, welche externe Schaltung
 der Entwurf voraussetzt und welche Verhaltensweisen beabsichtigt sind.
 
-Das Projekt ist in Entwicklung, und seine Funktionen sind nicht auf Hardware
-verifiziert.
+Das Projekt ist in Entwicklung. Die Spalte Stand unten nennt, was gebaut
+ist.
 
 ## Stoppmechanismen
 
@@ -152,7 +152,7 @@ Render-Schleife auf einer Seite, die einen Ausgang steuert:
 
 | Aufruf im Durchlauf | Höchstens |
 | --- | --- |
-| Kopie der PPA (Pixel-Processing Accelerator) für `Bilddrehung` 180° | 50ms Budget (`GFX_TURN_BUDGET_US`), nach einer Zeitüberschreitung dann eine Kopie des Bildes mit 1 228 800 Bytes, nicht gemessen |
+| Kopie der PPA (Pixel-Processing Accelerator) für `Bilddrehung` 180° | 50ms Budget (`GFX_TURN_BUDGET_US`), nach einer Zeitüberschreitung dann eine Kopie des Bildes mit 1.228.800 Bytes, nicht gemessen |
 | Flip: das Warten auf das Frame-done-Ereignis | 200ms (`FLIP_WAIT_MS`) |
 | Zeichnen, ein ganzes Neuzeichnen eingeschlossen (ein Tastenfeld öffnet, ein Bildschirmwechsel) | auf dem ESP32-P4 nicht gemessen |
 | Ein Kommando an die Control-Task in eine volle Queue | 5ms pro Kommando |
@@ -1333,7 +1333,7 @@ Aktuelle Einschränkungen:
   `Nicht die gleiche Zahl` beendet das Koppeln beim Drücken. Der Host erreicht
   den Speicher nur durch dieses Tor (`flash_gate_keys()`,
   `srvb_holds_keys()`, unter `test_flash_gate` und `test_srv_bond`). Das Ablegen (2 Löschvorgänge zu 4kB
-  und 2 Schreibvorgänge für die 1 560 Bytes große Zeichnung des RP2350-CAN)
+  und 2 Schreibvorgänge für die 1.560 Bytes große Zeichnung des RP2350-CAN)
   läuft einen Sektor pro 5-ms-Durchlauf der Control-Task und hält zwischen
   zwei Sektoren an, wenn der Prüfstand ARMED ist oder das Netzteil
   einschaltet. Es macht beim ersten sicheren Durchlauf mit demselben Sektor
@@ -1364,7 +1364,10 @@ Aktuelle Einschränkungen:
   die Obergrenze schreibt ein einzelner verspäteter Frame einem Halten Zeit
   gut, das entstand, während derselbe Frame seine Touch-Events zustellte. Das
   Halten zum Schalten auf ARMED und die Quittierung des Bus-Fault nehmen beide
-  diese Obergrenze.
+  diese Obergrenze. Beide sind das eine Halten aller Bildschirme
+  (`ui_hold_t`): Ein Wechsel des Bildschirms und ein AUS am Servo Modul
+  beenden es, und eine neue Meldung auf dem Bus-Fault-Bildschirm verlangt
+  einen neuen Druck.
 - Ein Frame, der Touch-Events verloren hat, bricht die laufende Geste ab.
   Eine volle Touch-Queue verwirft ihren ältesten Eintrag, um den neuesten
   aufzunehmen. Keine Auswahl des zu verwerfenden Ereignisses ist für sich
@@ -1502,6 +1505,14 @@ Aktuelle Einschränkungen:
   ausgeschaltet hat: Ein Finger auf dieser Hitec-Zeile verliert sein
   Tippen, und ein Halten auf AUSGANG EIN oder PROG 5V EIN endet, sobald das
   AUS zurückgemeldet ist.
+- ABBRECHEN der Sitzungen von ESC-Signalleitung und YGE beendet jeden
+  anderen Druck mit: Ein Finger auf VERSORGUNG EIN sendet beim Abheben
+  nichts. Bis ABBRECHEN an die Control-Task gegangen ist, wird kein anderer
+  Befehl angenommen. Die Seite mit ABBRECHEN deckt ein offenes Tastenfeld, eine Liste
+  oder eine Rückfrage ab, und ABBRECHEN schließt sie. Eine Bedingung sagt für
+  beide Sitzungen, wo ein Druck ABBRECHEN ist (`esc_abort_at()`). Auf HITEC deckt das Tastenfeld einer Position
+  SERVO BEWEGEN und ANSCHLAG SUCHEN ab, während das Horn folgt: Dort wirkt
+  STOP im Band, oder die Zeile, sobald das Tastenfeld zu ist.
 - Die Control-Task prüft das Rechteck von STOP bei jedem Aufsetzen selbst,
   unabhängig von den Seiten und vom Frame, und stoppt den Prüfstand beim
   Aufsetzen: Der Heartbeat fällt im selben Durchlauf weg, und der IOmcu

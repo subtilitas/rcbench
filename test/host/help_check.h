@@ -15,6 +15,8 @@
  * - test_help_logs.c
  * - test_help_files.c
  * - test_help_guides.c
+ * - test_help_receiver.c
+ * - test_help_srvn.c
  * - test_help_net.c
  * - test_plane_screen.c
  *
@@ -135,6 +137,7 @@ static const small_item_t __attribute__((unused)) k_small_items[] = {
     { TX_HG_LOG_CMP_CHIP, 44, "a file's chip" },
     { TX_HG_SV_SPEED, 40, "the speed's row" },
     { TX_HG_SV_TYPE, 32, "the profile's line on the output card" },
+    { TX_HG_SN_B_ROW, 27, "one of 9 rows that fill the table" },
     /* Readings: no press. */
     { TX_HG_OV_MARK, 32, "a mark on a tile" },
     { TX_HG_SU_RANGE, 40, "a reading" },

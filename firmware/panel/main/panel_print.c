@@ -24,7 +24,6 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 
-#include "panel.h"
 #include "panel_ble.h"
 #include "panel_blec.h"
 #include "panel_devupd.h"
@@ -32,6 +31,7 @@
 #include "panel_prnfiles.h"
 #include "print_ctl.h"
 #include "rcbench_version.h"
+#include "settings.h"
 #include "wireless_printer.h"
 
 /** @brief The console lines' tag. */

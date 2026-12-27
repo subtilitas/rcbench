@@ -12,9 +12,12 @@
  *
  * SPDX-License-Identifier: MIT
  */
-#include "panel.h"
+#include "esc_prog.h"
+#include "hitec_prog.h"
+#include "kst_prog.h"
 #include "panel_rio_prog.h"
 #include "panel_srv.h"
+#include "panel_supply.h"
 
 #include <stdatomic.h>
 #include <string.h>

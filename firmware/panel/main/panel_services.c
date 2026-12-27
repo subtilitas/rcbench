@@ -16,25 +16,41 @@
 #include "freertos/queue.h"
 
 #include "arming.h"
+#include "bench_state.h"
 #include "fw_c6.h"
+#include "hitec_rx_link.h"
 #include "link_host.h"
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel.h"
 #include "panel_ble_sec.h"
+#include "panel_c6.h"
+#include "panel_control_settings.h"
 #include "panel_devupd.h"
+#include "panel_esc.h"
+#include "panel_hitec.h"
+#include "panel_kst.h"
+#include "panel_link.h"
+#include "panel_outputs.h"
+#include "panel_ports.h"
 #include "panel_rio_prog.h"
+#include "panel_samples.h"
+#include "panel_sense.h"
+#include "panel_services.h"
+#include "panel_settings.h"
+#include "panel_update.h"
+#include "panel_yge.h"
 #include "prog5v_box.h"
 #include "prog_hold.h"
 #include "prog_link.h"
 #include "sense_link.h"
+#include "sense_map_link.h"
 #include "sense_page.h"
 #include "sensors_rows.h"
 #include "servo_link.h"
 #include "servo_screen.h"
 #include "servo_source.h"
 #include "servo_test_io.h"
-#include "settings.h"
 #include "storage.h"
 #include "tone_link.h"
 #include "ui_text.h"
@@ -244,7 +260,7 @@ void sense_link_alerts(void)
     /* SETUP > SENSORS > Range warnings: OFF has the link raise no
      * range-limit event and drop the queued ones, so none is said later. */
     sense_link_set_clip_alerts(&s_sense_link,
-                               settings_get_bool(SET_SENSE_CLIP));
+                               control_settings()->sense_clip);
     if (s_sense_setup_gen != 0u
         && !sense_link_event_stands(&s_sense_link, s_sense_setup_ev)) {
         alert_drop(&s_sense_setup_gen, &s_sense_alert_gen);
@@ -374,6 +390,8 @@ void sense_link_alerts(void)
                                            : TR(ALERT_ENC_STRONG));
     }
     if ((ev & SENSE_LINK_EV_ENDS) != 0u) {
+        /* An earlier one the band may still show goes with this one. */
+        control_alert_withdraw(s_sense_setup_gen);
         s_sense_setup_gen = s_sense_alert_gen;
         s_sense_setup_ev  = ev;
     }
@@ -661,6 +679,8 @@ void tone_link_alerts(void)
         s_tone_alert_gen = control_alert_numbered(TR(ALERT_TONE_OVERRUN));
     }
     if ((ev & TONE_LINK_EV_SETUP) != 0u) {
+        /* An earlier one the band may still show goes with this one. */
+        control_alert_withdraw(s_tone_setup_gen);
         s_tone_setup_gen = s_tone_alert_gen;
         s_tone_setup_ev  = ev;
     }

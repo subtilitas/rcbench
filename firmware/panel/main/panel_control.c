@@ -22,22 +22,48 @@
 #include "freertos/task.h"
 
 #include "arming.h"
+#include "bench_state.h"
 #include "board_pins.h"
 #include "frame_watch.h"
+#include "link_host.h"
+#include "log_cadence.h"
+#include "log_event.h"
+#include "panel.h"
+#include "panel_arm.h"
+#include "panel_art.h"
+#include "panel_bench.h"
+#include "panel_cmd.h"
+#include "panel_control.h"
+#include "panel_control_settings.h"
+#include "panel_esc.h"
+#include "panel_hitec.h"
+#include "panel_kst.h"
+#include "panel_link.h"
+#include "panel_log_run.h"
 #include "panel_pair.h"
+#include "panel_poll.h"
+#include "panel_rx.h"
+#include "panel_sbus.h"
+#include "panel_services.h"
 #include "panel_snode.h"
 #include "gfx.h"
 #include "heartbeat.h"
 #include "outputs.h"
 #include "panel_console.h"
-#include "panel.h"
 #include "panel_la.h"
-#include "panel_main.h"
+#include "panel_stop.h"
+#include "panel_supply.h"
+#include "panel_supply_ask.h"
+#include "panel_touch.h"
 #include "panel_trial.h"
+#include "panel_update.h"
+#include "panel_yge.h"
+#include "prog_hold.h"
 #include "servo_link.h"
 #include "telemetry_sim.h"
 #include "touch.h"
 #include "touch_loss.h"
+#include "touch_types.h"
 #include "ui_band.h"
 #include "ui_text.h"
 
@@ -392,9 +418,9 @@ void control_pump(void)
     supply_pump();
 
     /* The setting can change under this loop, and a ramp read once at
-     * start-up would be the one the panel booted with.  The value read here
-     * is the one app_main last published, not the settings model itself. */
-    (void)outputs_set_slew(&s_out, PANEL_CH_THROTTLE, panel_throttle_ramp());
+     * start-up would be the one the panel booted with. */
+    (void)outputs_set_slew(&s_out, PANEL_CH_THROTTLE,
+                           control_settings()->ramp);
     outputs_step(&s_out, now_ms());
     /*
      * Not gated on the link.  The heartbeat asserts that the processor owning
@@ -439,6 +465,8 @@ void control_task(void *arg)
     bench_state_t   bench;
     /* Before anything that can start a run: a run's start sets its clock. */
     log_cadence_init(&s_log_cad, now_ms());
+    /* As app_main published them before this task was made. */
+    control_settings_take();
     control_setup(&sim, &bench);
     /* From here: the bench starts SAFE with the supply off, so the start-up
      * passes before the first frame stop nothing. */
@@ -467,6 +495,8 @@ void control_task(void *arg)
         }
         atomic_store(&s_fw_quiet_ack, false);
 
+        /* The settings of this pass, whole. */
+        control_settings_take();
         control_pump();
 
         /*

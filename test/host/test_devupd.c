@@ -662,6 +662,19 @@ TEST_CASE(the_row_offers_the_hold_only_when_nothing_stands_in_the_way)
     in.no_rc = false;
     in.carried = (fw_version_t){ 0u, 25u, 0u, 0u };
     in.running = (fw_version_t){ 1u, 0u, 0u, 0u };
+    /* A connected device that cannot accept: no hold, no download, whatever
+     * else holds the row; one not connected reads as any other. */
+    in.usb_first = true;
+    CHECK_EQ(devupd_row(&in), DEVUPD_ROW_USB);
+    in.armed = true;
+    in.have_image = false;
+    CHECK_EQ(devupd_row(&in), DEVUPD_ROW_USB);
+    in.armed = false;
+    in.have_image = true;
+    in.linked = false;
+    CHECK_EQ(devupd_row(&in), DEVUPD_ROW_NOT_LINKED);
+    in.linked = true;
+    in.usb_first = false;
     in.known = false;
     CHECK_EQ(devupd_row(&in), DEVUPD_ROW_NOT_LINKED);
     in.known = true;
