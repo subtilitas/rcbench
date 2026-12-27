@@ -170,7 +170,7 @@ more = "[Bonding](Nodes-servo.md#bonding)"
 
 [problem.de]
 title = """\
-  `KOPPELN GESCHEITERT. STARTE ES NEU: MENÜ IN 10s, BOND, KOPPELN HALTEN. \
+  `KOPPELN GESCHEITERT. MODUL NEU STARTEN, MENÜ IN 10s, BOND, KOPPELN HALTEN. \
   DANN Modul koppeln`"""
 see = """\
   Diese Zeile im Band, und `FEHLGESCHLAGEN` 3s lang in der Zeile Bond auf \

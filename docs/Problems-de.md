@@ -1302,7 +1302,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `DIE FIRMWARE DES SERVO MODULS IST ZU ALT: AKTUALISIERE SIE` | Die Firmware des Moduls ist älter, als die Serie braucht. |
 | `SERVO MODUL NICHT VERBUNDEN: SCHALTE ES EIN` | Die Verbindung des Moduls ist nicht frisch. |
 | `EIN ANDERES PANEL ODER TELEFON HAT DAS SERVO MODUL: ERST DORT TRENNEN` | Die Verbindung des Moduls hält ein anderes Panel oder ein Telefon. |
-| `SERVO MODUL NICHT GEKOPPELT. STARTE ES NEU: MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln` | Das Modul ist verbunden und nicht gekoppelt. |
+| `SERVO MODUL NICHT GEKOPPELT. MODUL NEU STARTEN, MENÜ, BOND, KOPPELN HALTEN. DANN Modul koppeln` | Das Modul ist verbunden und nicht gekoppelt. |
 | `KEINE SD-KARTE: DAS LETZTE ERGEBNIS IST NICHT GESPEICHERT. LEGE EINE EIN` | Es steckt keine Karte, während das letzte Ergebnis ansteht. |
 | `DAS LETZTE ERGEBNIS IST NICHT GESPEICHERT: SPEICHERE ES UNTEN` | Das Speichern des letzten Ergebnisses scheiterte. |
 | `DAS LETZTE ERGEBNIS IST NICHT AUF DER KARTE` | Der Titel der Frage, wenn du das Modell mit einem Ergebnis verlässt, das nicht auf der Karte ist. Darunter steht: `Es bleibt mit dem Modell im Panel, bis du das Modell speicherst oder die Änderungen verwirfst. Ein Neustart verliert es.` |
@@ -1892,7 +1892,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Mehr:** [Ein AUS, das das Modul nicht
   annimmt](Nodes-servo-de.md#ein-aus-das-das-modul-nicht-annimmt)
 
-### `KOPPELN GESCHEITERT. STARTE ES NEU: MENÜ IN 10s, BOND, KOPPELN HALTEN. DANN Modul koppeln`
+### `KOPPELN GESCHEITERT. MODUL NEU STARTEN, MENÜ IN 10s, BOND, KOPPELN HALTEN. DANN Modul koppeln`
 
 - **Was du siehst:** Diese Zeile im Band, und `FEHLGESCHLAGEN` 3s lang in der
   Zeile Bond auf SETUP > WIRELESS > SERVO MODUL.

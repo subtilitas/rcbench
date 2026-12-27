@@ -1669,8 +1669,8 @@ MODUL`.
 Das Modul zeigt `MENU`, `BOND >` und `PAIR`, wenn seine SPRACHE-Wahl oder die
 Sprache des verbundenen Panels Englisch ist. Kommt innerhalb der 30s keine
 Zahl, zeigt das Panel 3s lang `FEHLGESCHLAGEN`, und das Band liest `KOPPELN
-GESCHEITERT. STARTE ES NEU: MENÜ IN 10s, BOND, KOPPELN HALTEN. DANN Modul
-koppeln`: beginne wieder bei Schritt 1.
+GESCHEITERT. MODUL NEU STARTEN, MENÜ IN 10s, BOND, KOPPELN HALTEN. DANN
+Modul koppeln`: beginne wieder bei Schritt 1.
 
 Das Panel koppelt, löscht den Bond und löst die Bindung nur auf einem
 Prüfstand in SAFE mit ausgeschalteten Netzteilen und nimmt kein ARM und kein
