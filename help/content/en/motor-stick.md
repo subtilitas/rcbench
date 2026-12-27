@@ -34,7 +34,7 @@ The list has two levels.
 
 ![Kontronik's models, tagged MANUAL](view:motor-stick-hand-list)
 
-A red MANUAL tag marks a model whose ESC needs a person at it during the run.
+An amber MANUAL tag marks a model whose ESC needs a person at it during the run.
 
 ## Search
 

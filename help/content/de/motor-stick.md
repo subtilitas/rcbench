@@ -34,7 +34,7 @@ Die Liste hat zwei Ebenen.
 
 ![Die Modelle von Kontronik, markiert mit MANUELL](view:motor-stick-hand-list)
 
-Die rote Markierung MANUELL kennzeichnet ESCs, die während des Laufs einen Handgriff benötigen.
+Die bernsteinfarbene Markierung MANUELL kennzeichnet ESCs, die während des Laufs einen Handgriff benötigen.
 
 ## Suche
 
