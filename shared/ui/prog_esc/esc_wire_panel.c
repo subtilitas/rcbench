@@ -483,10 +483,10 @@ static void delete_ask(void)
 void ewp_file_chosen(int value)
 {
     if (value == EWP_CHOICE_NEXT) {
-        const unsigned next = (unsigned)ewp_s.files_first + EWP_FILES_PAGE;
         const bool del = ewp_s.files_delete;
 
-        ewp_s.files_first = next < ewp_s.files_total ? (uint16_t)next : 0u;
+        /* ewp_files_show() offers it only with files past this page. */
+        ewp_s.files_first = (uint16_t)(ewp_s.files_first + EWP_FILES_PAGE);
         ewp_files_open(ewp_s.files_for_restore);
         ewp_s.files_delete = del;
     } else if (value == EWP_CHOICE_DELETE) {

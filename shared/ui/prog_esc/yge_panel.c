@@ -242,9 +242,8 @@ void ygp_files_open(void)
 void ygp_file_chosen(int value)
 {
     if (value == YGP_CHOICE_NEXT) {
-        const unsigned next = (unsigned)ygp_s.files_first + YGP_FILES_PAGE;
-
-        ygp_s.files_first = next < ygp_s.files_total ? (uint16_t)next : 0u;
+        /* listed() offers it only with files past this page. */
+        ygp_s.files_first = (uint16_t)(ygp_s.files_first + YGP_FILES_PAGE);
         ygp_files_open();
     } else if (value >= 0 && value < (int)ygp_s.files_count) {
         snprintf(ygp_s.card.name, sizeof(ygp_s.card.name), "%s",

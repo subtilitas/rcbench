@@ -105,8 +105,8 @@ static void session_action(int i)
             ygp_s.files_first = 0u;
             ygp_files_open();
         }
-    } else if (i == 3) {
-        ygp_leave();
+    } else {
+        ygp_leave();            /* 3: action_shown() takes no other */
     }
 }
 
