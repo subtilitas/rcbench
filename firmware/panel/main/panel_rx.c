@@ -33,6 +33,7 @@
 #include "panel.h"
 #include "panel_arm.h"
 #include "panel_bench.h"
+#include "panel_control_settings.h"
 #include "panel_link.h"
 #include "panel_rx.h"
 #include "panel_supply.h"
@@ -42,7 +43,6 @@
 #include "rx_pass_link.h"
 #include "rx_pass_map.h"
 #include "rxbus_set.h"
-#include "settings.h"
 #include "start_clear.h"
 
 /** @brief The receiver pages' module (4.51).  Control task only. */
@@ -199,7 +199,7 @@ __attribute__((noinline)) void rx_urgent(bool link_up)
         /* Before the ask, so an ON takes the scale shown now, and a change
          * since the ON ends it before anything else of the pass. */
         rx_pass_link_set_scale(&s_rxp_link,
-                               (unsigned)settings_get_int(SET_SBUS_IN_SCALE));
+                               control_settings()->sbus_in);
         rx_pass_link_ask(&s_rxp_link, cmd, cport, cbus, map,
                          rx_pass_ends_poll(), now_ms());
         if (cmd == 1u && rx_pass_link_wants_line(&s_rxp_link)) {
@@ -261,7 +261,7 @@ __attribute__((noinline)) void rx_pass(bool link_up)
     }
     /* The S.BUS scale is a setting of the RECEIVER screen; it applies from
      * the next frame. */
-    rxbus_set_sbus_scale(&s_rx_set, (unsigned)settings_get_int(SET_SBUS_IN_SCALE));
+    rxbus_set_sbus_scale(&s_rx_set, control_settings()->sbus_in);
     /* A chosen bus is opened as it is, and one the panel has no decoder for
      * opens S.BUS; AUTO runs the search over the link module. */
     if (rx_pass_link_wants_line(&s_rxp_link)) {

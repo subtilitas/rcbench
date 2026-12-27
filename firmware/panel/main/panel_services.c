@@ -25,6 +25,7 @@
 #include "panel.h"
 #include "panel_ble_sec.h"
 #include "panel_c6.h"
+#include "panel_control_settings.h"
 #include "panel_devupd.h"
 #include "panel_esc.h"
 #include "panel_hitec.h"
@@ -50,7 +51,6 @@
 #include "servo_screen.h"
 #include "servo_source.h"
 #include "servo_test_io.h"
-#include "settings.h"
 #include "storage.h"
 #include "tone_link.h"
 #include "ui_text.h"
@@ -260,7 +260,7 @@ void sense_link_alerts(void)
     /* SETUP > SENSORS > Range warnings: OFF has the link raise no
      * range-limit event and drop the queued ones, so none is said later. */
     sense_link_set_clip_alerts(&s_sense_link,
-                               settings_get_bool(SET_SENSE_CLIP));
+                               control_settings()->sense_clip);
     if (s_sense_setup_gen != 0u
         && !sense_link_event_stands(&s_sense_link, s_sense_setup_ev)) {
         alert_drop(&s_sense_setup_gen, &s_sense_alert_gen);

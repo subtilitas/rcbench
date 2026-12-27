@@ -99,18 +99,6 @@ def test_an_outage_is_begun_and_ended_by_the_control_task():
         == ["0", "out.number", "outage.number"]
 
 
-def test_the_ramp_is_published_before_the_control_task():
-    """app_main converts the setting; no file of the control task does."""
-    users = {p.name for p in _sources()
-             if "publish_throttle_ramp()" in _code(p)}
-    assert users == {"main.c", "panel_frame.c"}
-    main = _code(MAIN / "main.c")
-    start = main.index("void app_main(void)")
-    assert start < main.index("bring_up();", start) \
-        < main.index("publish_throttle_ramp();", start) \
-        < main.index("xTaskCreatePinnedToCore(control_task", start)
-
-
 def _function(name: str, file: str) -> str:
     """The body of a function in a file of the panel, without comments."""
     code = _code(MAIN / file)

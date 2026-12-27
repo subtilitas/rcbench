@@ -27,6 +27,7 @@
 #include "panel_arm.h"
 #include "panel_card.h"
 #include "panel_cmd.h"
+#include "panel_control_settings.h"
 #include "panel_esc.h"
 #include "panel_esc_card.h"
 #include "panel_hitec.h"
@@ -733,6 +734,9 @@ typedef struct {
 void flush_screen_commands(uint32_t stops_now)
 {
     static on_counts_t before;   /* app_main only */
+    /* The settings before every command: the control task judges one by the
+     * target its screen showed, or a newer one. */
+    control_settings_publish();
     const uint32_t loss_gen = atomic_load(&s_loss_gen);
     const uint32_t consumed = s_tq_rx.next - 1u;
     /* TEST's START, for its ARM. */

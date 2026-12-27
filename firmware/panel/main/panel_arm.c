@@ -22,6 +22,7 @@
 #include "panel_bench.h"
 #include "panel_cmd.h"
 #include "panel_control.h"
+#include "panel_control_settings.h"
 #include "panel_esc.h"
 #include "panel_hitec.h"
 #include "panel_kst.h"
@@ -67,7 +68,6 @@
 #include "servo_link.h"
 #include "servo_node_target.h"
 #include "servo_source.h"
-#include "settings.h"
 #include "start_clear.h"
 #include "supply.h"
 #include "supply_link.h"
@@ -165,8 +165,8 @@ void control_setup(telemetry_sim_t *sim, bench_state_t *bench)
      */
     outputs_init(&s_out, now_ms());
     (void)outputs_set_role(&s_out, PANEL_CH_THROTTLE, OUT_ROLE_THROTTLE);
-    /* As app_main published it before this task was made. */
-    (void)outputs_set_slew(&s_out, PANEL_CH_THROTTLE, panel_throttle_ramp());
+    (void)outputs_set_slew(&s_out, PANEL_CH_THROTTLE,
+                           control_settings()->ramp);
     arming_init(&s_arm, now_ms(), HEARTBEAT_SETTLE_MS);
     /* And past the settle an arm waits for the far end's own word on the
      * line; see far_line_trusted(). */
@@ -353,7 +353,7 @@ static const char *arm_refused_alert(void)
                             | (s_line_faults
                                & (uint16_t)LINK_FAULT_HEARTBEAT));
     }
-    return ui_tr(ui_band_arm_refused(faults, settings_get_bool(SET_HW_STOP)));
+    return ui_tr(ui_band_arm_refused(faults, control_settings()->hw_stop));
 }
 
 /**
@@ -935,7 +935,8 @@ bool drive_moved_take(void)
 
 /**
  * @brief Whether SERVO's target is another one than the command was pressed
- *        for (servo_cmd_targets()), read now.
+ *        for (servo_cmd_targets()), by the target last published: never one
+ *        older than the command (control_servo_target()).
  * @param pc The command.
  * @return true then; false for every command that names no target.
  */
@@ -944,7 +945,8 @@ static bool servo_order_moved(const panel_cmd_t *pc)
     if (pc->kind != PANEL_CMD_SERVO || !servo_cmd_targets(&pc->servo)) {
         return false;
     }
-    const order_target_t now = servo_order_bench(&s_prog_link);
+    const order_target_t now =
+        servo_order_bench(control_servo_target(), &s_prog_link);
     return order_target_moved(&pc->servo.at, &now);
 }
 

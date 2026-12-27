@@ -49,6 +49,7 @@
 #include "panel_c6.h"
 #include "panel_cmd.h"
 #include "panel_control.h"
+#include "panel_control_settings.h"
 #include "panel_cu_images.h"
 #include "panel_frame.h"
 #include "panel_la.h"
@@ -344,7 +345,9 @@ void panel_frame_loop(void)
         snap_lock();
         esc_stick_panel_tone(&s_snap.tone);
         snap_unlock();
-        /* And the servo programmer on SERVO. */
+        /* And the servo programmer on SERVO.  The settings first: a command
+         * is judged by the target its page showed, or a newer one. */
+        control_settings_publish();
         prog_asked_frame();
 /// @cond X_MACRO
 #define PROG_UI(name, NAME, panel, kind, wait) name##_ui_service();
@@ -1146,9 +1149,9 @@ void panel_frame_loop(void)
         if (ui_setlist_take_store_again() || committed) {
             atomic_fetch_add(&s_store_again, 1u);
         }
-        /* And the ramp, from the task that owns the values, for the control
-         * task to read on its next pump. */
-        publish_throttle_ramp();
+        /* And the settings the control task goes by, for an edit after this
+         * frame's commands were queued. */
+        control_settings_publish();
 
         gfx_canvas_t *c = panel_canvas();
         const ui_screen_id_t shown = ui_router_current();

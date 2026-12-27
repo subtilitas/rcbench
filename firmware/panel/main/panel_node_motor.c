@@ -8,6 +8,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "panel_control_settings.h"
 #include "panel_node_motor.h"
 
 #include <stdatomic.h>
@@ -35,9 +36,6 @@
 
 /** @brief The console lines' tag. */
 static const char *TAG = "nmot";
-
-/** @brief INA228 SOURCE's option SERVO NODE, the third of `i228_src`. */
-#define I228_SRC_SERVO_NODE 2
 
 /* Frame task to the others. */
 static atomic_uint s_nm_live;     /**< where the motors read now: nmot_target_t
@@ -482,7 +480,7 @@ bool panel_node_motor_arm(const motor_cmd_t *mc)
         .mask = mask,
         .pw_fresh = atomic_load(&s_nm_pw_fresh),
         .bec = (uint16_t)atomic_load(&s_nm_bec),
-        .src_node = settings_get_int(SET_I228_SRC) == I228_SRC_SERVO_NODE,
+        .src_node = control_settings()->i228_node,
     };
     uint16_t regs[LINK_BN_COUNT];
     in.have_page = page_now(NULL, regs, &in.page_age_ms, NULL);
@@ -552,7 +550,7 @@ void panel_node_motor_bench(bench_state_t *b)
     uint16_t regs[LINK_BN_COUNT];
     uint32_t age = 0u;
     const bool have = page_now(NULL, regs, &age, NULL);
-    const bool src = settings_get_int(SET_I228_SRC) == I228_SRC_SERVO_NODE;
+    const bool src = control_settings()->i228_node;
     nmot_bench(b, have ? regs : NULL, age, src);
     bool clipped = false;
     uint32_t clip_age = 0u;

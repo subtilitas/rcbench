@@ -112,34 +112,6 @@
 #include "outputs.h"
 #include "outputs_pages.h"
 
-/*
- * The ramp comes from the `Ramp limit` setting, 5 to 300%/s.  It governs
- * this bank, which is the modelled bench: the value it slews to is read by
- * telemetry_sim_step() and by nothing else, and only while the link is down.
- *
- * An IOmcu that is answering renders the raw command instead.  The
- * CONTROL page carries what the slider asked for, and outbind_to_chan_cfg()
- * writes no LINK_CC_SLEW for any channel, so a pin bound as a throttle steps
- * to it.  That is by decision, recorded in STATUS.md under Not planned: the
- * bank ramps a throttle upward only, so a ramp on the wire would slow the
- * rise and nothing else.  docs/Safety.md states both.
- */
-atomic_uint s_throttle_ramp;
-
-/*
- * Published by app_main, which owns the settings model, and read by the
- * control task on the other core.  The values themselves are plain floats
- * written by the settings screen, so the control task must not read them: an
- * atomic carries the converted number across instead, and gives the two
- * cores the ordering a bare float does not.
- */
-void publish_throttle_ramp(void)
-{
-    const int pct = settings_get_int(SET_OUT_RAMP);
-    const uint32_t per_s = ((uint32_t)OUT_SPAN * (uint32_t)pct) / 100u;
-    atomic_store(&s_throttle_ramp, (unsigned)per_s);
-}
-
 #include "touch.h"
 #include "touch_map.h"
 #include "fw_install.h"
@@ -148,6 +120,7 @@ void publish_throttle_ramp(void)
 #include "fw_trial.h"
 #include "panel_blec.h"
 #include "panel_ang.h"
+#include "panel_control_settings.h"
 #include "panel_rio.h"
 #include "panel_node_note.h"
 #include "panel_servo_orig.h"
@@ -1142,10 +1115,10 @@ void app_main(void)
     panel_start_report();
     /* The settings are loaded now: the supply screen takes its limits and
      * starts its set points from them, and both reach the control task's
-     * levels before that task exists, as the throttle's ramp does. */
+     * levels before that task exists, as the settings it goes by do. */
     supply_screen_settings_loaded();
     publish_supply_levels();
-    publish_throttle_ramp();
+    control_settings_publish();
     /* The servo programmer's record of a write that a restart cut
      * short. */
     kst_record_load(false);

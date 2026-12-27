@@ -34,6 +34,7 @@
 #include "panel_bench.h"
 #include "panel_cmd.h"
 #include "panel_control.h"
+#include "panel_control_settings.h"
 #include "panel_esc.h"
 #include "panel_hitec.h"
 #include "panel_kst.h"
@@ -417,9 +418,9 @@ void control_pump(void)
     supply_pump();
 
     /* The setting can change under this loop, and a ramp read once at
-     * start-up would be the one the panel booted with.  The value read here
-     * is the one app_main last published, not the settings model itself. */
-    (void)outputs_set_slew(&s_out, PANEL_CH_THROTTLE, panel_throttle_ramp());
+     * start-up would be the one the panel booted with. */
+    (void)outputs_set_slew(&s_out, PANEL_CH_THROTTLE,
+                           control_settings()->ramp);
     outputs_step(&s_out, now_ms());
     /*
      * Not gated on the link.  The heartbeat asserts that the processor owning
@@ -464,6 +465,8 @@ void control_task(void *arg)
     bench_state_t   bench;
     /* Before anything that can start a run: a run's start sets its clock. */
     log_cadence_init(&s_log_cad, now_ms());
+    /* As app_main published them before this task was made. */
+    control_settings_take();
     control_setup(&sim, &bench);
     /* From here: the bench starts SAFE with the supply off, so the start-up
      * passes before the first frame stop nothing. */
@@ -492,6 +495,8 @@ void control_task(void *arg)
         }
         atomic_store(&s_fw_quiet_ack, false);
 
+        /* The settings of this pass, whole. */
+        control_settings_take();
         control_pump();
 
         /*
