@@ -3306,7 +3306,7 @@ Pulsrate des Eingangs, fehlende Frames und Frames; rechts die letzten 10s
 von Strom und Puls, gezeichnet wie auf GRAFIK. `< S1` und `S3 >`
 wechseln zum Nachbarkanal, SPITZEN NULLEN setzt die Spitzen aller Kanäle
 zurück (SRV_PEAKS 0x01), ZURÜCK ZU KANÄLEN und das Home-Tag führen zurück.
-Der Knopf des Ports ist PORT AUS beim Drücken, solange der Port ein ist,
+Der Knopf des Ports ist PORT AUS beim Drücken, rot umrandet, solange der Port ein ist,
 sonst 2s HALTEN: PORT EIN.
 
 ### PASS
@@ -3341,8 +3341,8 @@ je Port Quelle, Strom, Spannung und seinen Knopf.
 | +0.1 | Tippen, wiederholt beim Halten | Schiene aus: sofort geschrieben; Schiene ein: das Feld wird `2s HALTEN: 5.30V` |
 | `2s HALTEN: 5.30V` | 2s Halten | SRV_SETMV mit dem Halte-Flag |
 | `2s HALT: EIN` auf einer Kachel | 2s Halten | dieser Port ein |
-| `PORT AUS` auf einer Kachel | Drücken | dieser Port aus |
-| ALLE PORTS AUS | Drücken | alle 9 Ports aus, jedes wartende oder offene Port-EIN verworfen; die Schiene bleibt |
+| `PORT AUS` auf einer Kachel, rot umrandet | Drücken | dieser Port aus |
+| ALLE PORTS AUS, voll rot | Drücken | alle 9 Ports aus, jedes wartende oder offene Port-EIN verworfen; die Schiene bleibt |
 | `2s HALTEN: AKTIVE PORTS EIN` | 2s Halten | jeder aktive Port mit Schalter, ohne BEC, der aus ist |
 
 Ein geschriebener Sollwert bleibt auf den Tasten, bis das Modul ihn

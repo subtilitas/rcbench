@@ -240,6 +240,7 @@ typedef enum {
     BTN_ON = 0,  /**< an ON: a 2s hold, green */
     BTN_ON_DIM,  /**< an ON the node will refuse: grey */
     BTN_OFF,     /**< an OFF on the press: red */
+    BTN_PORT_OFF, /**< one port's OFF on the press: a red outline */
     BTN_NONE,    /**< no action: grey on the card */
 } btn_t;
 
@@ -252,8 +253,8 @@ static void draw_button(gfx_canvas_t *c, gfx_rect_t r, const char *t, int look,
                         uint16_t pm)
 {
     const gfx_color_t face = look == BTN_OFF ? C_RED : C_CARD;
-    const gfx_color_t edge = look == BTN_OFF ? C_RED : look == BTN_ON ? C_GREEN : C_EDGE;
-    const gfx_color_t ink = look == BTN_OFF ? C_INK : look == BTN_ON ? C_GREEN : C_DIM;
+    const gfx_color_t edge = look == BTN_OFF || look == BTN_PORT_OFF ? C_RED : look == BTN_ON ? C_GREEN : C_EDGE;
+    const gfx_color_t ink = look == BTN_OFF ? C_INK : look == BTN_PORT_OFF ? C_RED : look == BTN_ON ? C_GREEN : C_DIM;
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 4, face);
     gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 4, edge);
     const int room = r.w - 6;
@@ -710,7 +711,7 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
     }
     draw_button(c, nss_rail_rect(true), bt, look, button_pm(m, NSS_HOLD_RAIL));
     const int port = !ch->sw ? NSS_T_NO_SWITCH : ch->want ? NSS_T_PORT_OFF : NSS_T_PORT_ON;
-    look = !ch->sw ? BTN_NONE : ch->want ? BTN_OFF : m->on_ok ? BTN_ON : BTN_ON_DIM;
+    look = !ch->sw ? BTN_NONE : ch->want ? BTN_PORT_OFF : m->on_ok ? BTN_ON : BTN_ON_DIM;
     draw_button(c, nss_port_rect(), nss_text(port, L), look, button_pm(m, NSS_HOLD_PORT));
     nsm_draw_back(c, m);
 }

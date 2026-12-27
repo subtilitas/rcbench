@@ -21,6 +21,8 @@ history is in git.
 - Peaks and notes are brighter (at least 4.5:1); the old grey-blue stays for keys that take no press.
 - The servo node's screen shows the rail and a port that are on in red with a bolt, as the panel does, and its keys that
   switch something on in green. They were green and amber.
+- PORT OFF of one port is a red outline on SERVO NODE and on the node's own screen. ALL PORTS OFF and RAIL OFF stay full
+  red, so STOP stands out among them.
 - The chosen part of a plane is cyan, not amber.
 - After a STOP the key stands in a light frame (dark in the light theme) in place of the yellow one: red on yellow marks a
   hardware emergency stop.

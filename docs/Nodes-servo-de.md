@@ -297,7 +297,7 @@ nichts tut. Die Kanalansicht wiederholt die Taste
 SCHIENE bei x 6, y 204, 150x32, ihr EIN als `2s HALTEN: SCHIENE EIN`, und daneben bei x 164 die Taste des Ports:
 `2s HALTEN: PORT EIN`, `PORT AUS` oder `KEIN PORTSCHALTER` (kein FITTED-Bit,
 Board 3 oder ein Board 4 ohne den Schalter), die nichts tut. Ein EIN wirkt
-nach vollständigem 2s-Halten, nie beim Druck, seine Taste ist grün umrandet; ein AUS wirkt beim Druck und ist voll rot.
+nach vollständigem 2s-Halten, nie beim Druck, seine Taste ist grün umrandet; ein AUS wirkt beim Druck: `SCHIENE AUS` ist voll rot, `PORT AUS`, ein Port der Schiene, rot umrandet.
 Ein Halten tut, wofür sein Druck begann: ein Druck auf `SCHIENE AUS` oder
 `PORT AUS` wird kein EIN, wenn die Taste unter dem Finger wechselt, und
 ein Druck auf den Graphen bleibt ein Rücksetzen der Spitzen. Eine Änderung

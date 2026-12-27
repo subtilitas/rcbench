@@ -230,7 +230,9 @@ static void draw_footer(gfx_canvas_t *c)
         return;
     }
     if (sn_is_off(SRVN_P_CH_PORT, 0)) {
-        draw_off(c, SRVN_P_CH_PORT, 0, TR(SVN_PORT_OFF_BTN));
+        /* One port of the group: an outline, as on the PORTS tab. */
+        ui_button_outline(c, srvn_part_rect(SRVN_P_CH_PORT, 0), TR(SVN_PORT_OFF_BTN),
+                          UI_DANGER, false, true, UI_FONT_LABEL);
     } else {
         sn_draw_hold(c, SRVN_P_CH_PORT, 0, TR(SVN_CV_PORT_ON), UI_ACTION_ACTIVE);
     }

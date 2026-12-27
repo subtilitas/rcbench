@@ -277,7 +277,7 @@ not yet read, and otherwise `RAIL`, which does nothing. The channel view repeats
 150x32, and beside it at x 164 the port's button: `HOLD 2s: PORT ON`,
 `PORT OFF`, or `NO PORT SWITCH` (no FITTED bit, board 3 or a board 4
 without the switch), which does nothing. An ON acts after a completed 2s
-hold, never on the press, and its button is an outline in green; an OFF acts on the press and is full red. A hold does what its
+hold, never on the press, and its button is an outline in green; an OFF acts on the press: `RAIL OFF` is full red, `PORT OFF`, one port of the rail, an outline in red. A hold does what its
 press started on: a press on `RAIL OFF` or `PORT OFF` is no ON when the
 button changes under the finger, and a press on the graph stays a peaks
 reset. A change of the link (STANDALONE, PANEL LOST, STOP, the IOmcu lost

@@ -202,10 +202,12 @@ TEST_CASE(the_channel_view_draws_each_channel_and_state)
     tap_part(SRVN_P_TAB, SRVN_TAB_CHANNELS);
     tap_part(SRVN_P_ROW, 1);
     const uint64_t base = draw();
-    /* PORT OFF in the footer: red, over what the footer clears. */
+    /* PORT OFF in the footer: a red outline, over what the footer clears. */
     const gfx_rect_t off = srvn_part_rect(SRVN_P_CH_PORT, 0);
     CHECK_EQ(fb[(size_t)(UI_BAND_H + off.y + off.h / 2) * W + (size_t)off.x + 6u],
-             ui_action_fill(UI_ACTION_ACTIVE));
+             UI_PANEL_SUNK);
+    CHECK_EQ(fb[(size_t)(UI_BAND_H + off.y + off.h / 2) * W + (size_t)off.x + 1u],
+             UI_DANGER);
     srv_view_t v = posed();
     v.f.arm = RCNODE_SRV_SAFE;
     v.w.win.state = RCNODE_SRV_SAFE;
@@ -316,7 +318,13 @@ TEST_CASE(the_holds_that_switch_on_are_green_and_what_is_on_is_red)
     pose("snode-power");
     (void)draw();
     CHECK_EQ(fill_of(SRVN_P_RAIL, 0), UI_DANGER_FILL);
-    CHECK_EQ(fill_of(SRVN_P_PORT, 0), UI_DANGER_FILL);
+    /* One port's OFF is an outline with red words; ALL PORTS OFF is full. */
+    const gfx_rect_t off = srvn_part_rect(SRVN_P_PORT, 0);
+    CHECK_EQ(fill_of(SRVN_P_PORT, 0), UI_PANEL_SUNK);
+    CHECK_EQ(fb[(size_t)(UI_BAND_H + off.y + off.h / 2) * W + (size_t)off.x], UI_DANGER);
+    CHECK_EQ(fb[(size_t)(UI_BAND_H + off.y + off.h / 2) * W + (size_t)off.x + 1u], UI_DANGER);
+    CHECK(ink_of(gfx_rect_make(off.x + 8, off.y + 8, off.w - 16, off.h - 16), UI_DANGER) > 40);
+    CHECK_EQ(fill_of(SRVN_P_ALL_OFF, 0), UI_DANGER_FILL);
     CHECK_EQ(fill_of(SRVN_P_PORT, 6), UI_OK);
     CHECK_EQ(fill_of(SRVN_P_ACTIVE_ON, 0), UI_OK);
     /* The strip's RAIL ON 6.02V: red, no green word. */

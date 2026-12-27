@@ -179,6 +179,20 @@ void ui_button_ink(gfx_canvas_t *c, gfx_rect_t r, const char *label,
     }
 }
 
+void ui_button_outline(gfx_canvas_t *c, gfx_rect_t r, const char *label,
+                       gfx_color_t ink, bool pressed, bool enabled,
+                       const gfx_font_t *f)
+{
+    const bool on = enabled && !s_rest;
+    ui_button_ink(c, r, label, UI_PANEL_SUNK, ink, pressed, enabled, f);
+    if (on) {
+        /* 2px, so it is seen at arm's length. */
+        gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL, ink);
+        gfx_draw_round_rect(c, r.x + 1, r.y + 1, r.w - 2, r.h - 2,
+                            UI_R_CTL - 1, ink);
+    }
+}
+
 gfx_color_t ui_button_off_fill(void)
 {
     return UI_BG;

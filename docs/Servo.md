@@ -3106,7 +3106,7 @@ rate, missed frames and frames; on the right the last 10s of current and of
 pulse in and out, drawn as GRAPH draws them. `< S1` and `S3 >` go
 to the neighbour channel, RESET PEAKS resets every channel's peak (SRV_PEAKS
 0x01), BACK TO CHANNELS and the home tag return. The port's button is
-PORT OFF on the press while the port is on, HOLD 2s: PORT ON else.
+PORT OFF on the press while the port is on, a red outline, HOLD 2s: PORT ON else.
 
 ### PASS
 
@@ -3141,8 +3141,8 @@ hold each port's source, current, voltage and its button.
 | +0.1 | tap, repeats while held | with the rail off: written at once; with the rail on: the tag turns into `HOLD 2s: SET 5.30V` |
 | `HOLD 2s: SET 5.30V` | 2s hold | SRV_SETMV with the hold flag |
 | `HOLD 2s: ON` on a tile | 2s hold | that port on |
-| `PORT OFF` on a tile | press | that port off |
-| ALL PORTS OFF | press | all 9 ports off, every port ON queued or owed dropped; the rail stays |
+| `PORT OFF` on a tile, a red outline | press | that port off |
+| ALL PORTS OFF, full red | press | all 9 ports off, every port ON queued or owed dropped; the rail stays |
 | `HOLD 2s: ACTIVE PORTS ON` | 2s hold | every active port with a switch, without a BEC, that is off |
 
 A written set point stays on the keys until the node reads it back, so

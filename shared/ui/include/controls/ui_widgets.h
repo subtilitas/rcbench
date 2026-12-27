@@ -60,6 +60,21 @@ void ui_button(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                gfx_color_t fill, bool pressed, bool enabled);
 
 /**
+ * @brief A button drawn as an outline with its word: the OFF of one part of a
+ *        group whose key for all of it is the full red one.
+ * @param c       Canvas.
+ * @param r       The button.
+ * @param label   Its label, centered.
+ * @param ink     The outline's and the label's colour while enabled.
+ * @param pressed Lightens the ground.
+ * @param enabled False dims it.
+ * @param f       The label's face.
+ */
+void ui_button_outline(gfx_canvas_t *c, gfx_rect_t r, const char *label,
+                       gfx_color_t ink, bool pressed, bool enabled,
+                       const gfx_font_t *f);
+
+/**
  * @brief ui_button_font() with its label in @p ink: a neutral button whose
  *        label says what the press does, as NOT SAVED and DELETE in the
  *        danger colour.

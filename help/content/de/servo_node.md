@@ -86,7 +86,7 @@ Die Karte der Schiene steht neben je einer Kachel pro Port.
 
 - `-0.1` und `+0.1` stellen den Sollwert zwischen 0.80V und 8.40V und laufen weiter, solange du sie hältst. Ist die Schiene ein, wartet eine höhere Spannung: Das Feld zeigt `2s HALTEN: 6.30V` und will 2s gehalten werden. Eine niedrigere gilt sofort.
 - PORTPRÜFUNG nennt die gefundenen Ports, KRIT. GRENZE den Strom, bei dem ein Port die Schiene stoppt (ab Werk 4.00A), BEC GEFUNDEN die Ports mit anderer Quelle.
-- `2s HALT: EIN` auf einer Kachel schaltet diesen Port ein, `PORT AUS` beim Drücken aus.
+- `2s HALT: EIN` auf einer Kachel schaltet diesen Port ein, `PORT AUS`, rot umrandet, beim Drücken aus.
 - ALLE PORTS AUS wirkt beim Drücken und lässt die Schiene, wie sie ist. AKTIVE PORTS EIN schaltet jeden genutzten Port ein, der einen Schalter und keinen BEC hat.
 
 ![Eine höhere Spannung wartet auf ihr Halten](view:snode-raise)

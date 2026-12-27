@@ -494,8 +494,9 @@ static void port_tile(gfx_canvas_t *c, unsigned k)
          UI_FONT_LABEL, hv ? UI_VOLT : UI_TEXT_DIM, GFX_ALIGN_LEFT);
     const srvn_why_t why = sn_why(SRVN_P_PORT, (int)k);
     if (sn_is_off(SRVN_P_PORT, (int)k)) {
-        ui_button_font(c, b, TR(SVN_PORT_OFF_BTN), ui_action_fill(UI_ACTION_ACTIVE),
-                       false, true, UI_FONT_LABEL);
+        /* An outline: ALL PORTS OFF and RAIL OFF are the full reds. */
+        ui_button_outline(c, b, TR(SVN_PORT_OFF_BTN), UI_DANGER, false, true,
+                          UI_FONT_LABEL);
     } else if (why == SRVN_WHY_NO_SWITCH || why == SRVN_WHY_BEC) {
         cell(c, b.x, b.w, b.y, b.h, why == SRVN_WHY_BEC ? "BEC" : TR(SVN_PORT_NOSW),
              UI_FONT_LABEL, why == SRVN_WHY_BEC ? UI_WARN : UI_TEXT_DIM,
