@@ -154,8 +154,23 @@ TEST_CASE(another_key_forgets_the_picture)
     CHECK(ui_cache_holds(&k, 0));
 }
 
+TEST_CASE(a_down_of_the_contact_that_has_it_frees_the_press)
+{
+    ui_press_t p;
+    ui_press_drop(&p);
+    const touch_event_t one = { TOUCH_EVENT_DOWN, { 1, 5, 5, 40 }, 0u };
+    const touch_event_t two = { TOUCH_EVENT_DOWN, { 2, 5, 5, 40 }, 0u };
+    CHECK(!ui_press_taken(&p, &one));
+    CHECK(ui_press_down(&p, &one, 3));
+    CHECK(ui_press_taken(&p, &two));
+    CHECK(ui_press_on(&p, 3));
+    CHECK(!ui_press_taken(&p, &one));
+    CHECK(!p.down);
+}
+
 int main(void)
 {
+    RUN(a_down_of_the_contact_that_has_it_frees_the_press);
     RUN(a_second_finger_neither_takes_a_press_nor_ends_it);
     RUN(a_contact_beside_every_control_leaves_the_press_free);
     RUN(sliding_off_a_hold_drops_the_press_until_it_has_fired);

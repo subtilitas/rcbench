@@ -27,6 +27,14 @@ bool ui_press_down(ui_press_t *p, const touch_event_t *evt, int hit)
     return true;
 }
 
+bool ui_press_taken(ui_press_t *p, const touch_event_t *evt)
+{
+    if (ui_press_mine(p, evt)) {
+        ui_press_drop(p);
+    }
+    return p->down;
+}
+
 bool ui_press_mine(const ui_press_t *p, const touch_event_t *evt)
 {
     return p->down && evt->point.id == p->id;

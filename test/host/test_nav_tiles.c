@@ -612,6 +612,21 @@ TEST_CASE(a_cancelled_tile_press_navigates_nowhere)
     CHECK_EQ(ui_router_current(), SCREEN_MOTOR);
 }
 
+/* A second finger on another tile neither takes the press nor ends it: the
+ * first one's release opens its own tile. */
+TEST_CASE(a_second_finger_leaves_the_pressed_tile_alone)
+{
+    to_overview();
+    const gfx_rect_t r = overview_screen_tile_rect(1);
+    const int x = r.x + r.w / 2, y = UI_BAND_H + r.y + r.h / 2;
+    touch(110, UI_BAND_H + 90, TOUCH_EVENT_DOWN, 3);
+    touch(x, y, TOUCH_EVENT_DOWN, 4);
+    touch(x, y, TOUCH_EVENT_UP, 4);
+    CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
+    touch(110, UI_BAND_H + 90, TOUCH_EVENT_UP, 3);
+    CHECK_EQ(ui_router_current(), overview_screen_tile(0));
+}
+
 /*
  * The loss is observed after the frame's events were dispatched, and one of
  * them can have navigated.  The screen that took the earlier events is then
@@ -983,6 +998,7 @@ int main(void)
     RUN(a_tile_navigates_and_a_slip_does_not);
     RUN(every_screen_renders_something_and_has_a_title);
     RUN(a_cancelled_tile_press_navigates_nowhere);
+    RUN(a_second_finger_leaves_the_pressed_tile_alone);
     RUN(a_cancel_reaches_a_screen_left_during_the_frame);
     return test_summary("nav_tiles");
 }

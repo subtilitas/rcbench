@@ -37,6 +37,7 @@
 
 #include "gfx.h"
 #include "touch_types.h"
+#include "ui_text.h"      /* before ui_theme.h: both name UI_TEXT */
 #include "ui_widgets.h"
 
 #ifdef __cplusplus
@@ -70,6 +71,16 @@ void ui_press_drop(ui_press_t *p);
  * @return false while another contact has the press: nothing changed.
  */
 bool ui_press_down(ui_press_t *p, const touch_event_t *evt, int hit);
+
+/**
+ * @brief Whether another contact has the press, asked at a DOWN of a screen
+ *        without a hold on it.  A DOWN of the contact that has it says that
+ *        its release was lost: the press is dropped and free.
+ * @param p The press.
+ * @param evt The DOWN.
+ * @return true while another contact has it.
+ */
+bool ui_press_taken(ui_press_t *p, const touch_event_t *evt);
 
 /**
  * @brief Whether an event is of the contact that has the press.
