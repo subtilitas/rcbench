@@ -251,7 +251,7 @@ TEST_CASE(connect_on_a_refused_node_port_sends_nothing)
  * columns, every one reachable, none over another or the CANCEL. */
 TEST_CASE(the_port_row_keeps_every_node_port_reachable)
 {
-    esc_wire_target_t t[ESC_WIRE_TARGETS];
+    esc_wire_target_t t[ESC_WIRE_TARGETS] = { 0 };
 
     session_up(up_am_rig);
     node_clear();

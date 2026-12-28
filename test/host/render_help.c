@@ -142,6 +142,7 @@ static const struct {
     { "help-servo-node-graph", "snode-graph-off" },
     { "help-servo-node-log", "snode-log-ended-off" },
     { "help-servo-node-test", "snode-test-done" },
+    { "help-servo-node-test-run", "snode-test-prep" },
     { "help-servo-node-bus", "snode-bus-off" },
     { "help-servo-node-rail", "snode-bus" },
     { "help-servo-node-channel", "snode-channel-off" },
