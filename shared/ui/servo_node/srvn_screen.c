@@ -246,6 +246,13 @@ static void open_last(void)
     log_viewer_back_leaves();
 }
 
+bool sn_ports_idle(void)
+{
+    return !rail_up() && (sn.view.f.port_on & RCNODE_SPT_PORTS) == 0u
+           && !sn.view.on_open && sn.qn == 0 && !sn.have_press
+           && !srvn_screen_test_busy() && !srvn_screen_read_all_on();
+}
+
 bool sn_is_off(srvn_part_t p, int k)
 {
     if (p >= SRVN_P_T_FIRST) {
@@ -1183,15 +1190,16 @@ static bool back(void)
 static bool covered(void) { return sn.list >= 0 || sn_ext_covered(); }
 
 /**
- * @brief An OFF's press under the alert band or the guide's bubble.
+ * @brief An OFF's press under the alert band or the guide.
  * @param x The press.  @param y The press.
- * @return true on an OFF in its OFF state.
+ * @return true on an OFF in its OFF state; false on ALL PORTS OFF while it
+ *         stops nothing (sn_ports_idle()).
  */
 static bool safe_at(int x, int y)
 {
     int k = 0;
     const srvn_part_t p = part_at(x, y, &k);
-    return sn_is_off(p, k);
+    return sn_is_off(p, k) && !(p == SRVN_P_ALL_OFF && sn_ports_idle());
 }
 
 /** @brief Drawn whole once per framebuffer and through a hold.

@@ -342,6 +342,8 @@ typedef struct {
     uint16_t off_late;     /**< srv_node_off_late(), 0 none */
     bool     off_open;     /**< an OFF, a STOP or a SAFE asked is not taken
                                 by the node yet */
+    bool     on_open;      /**< an ON asked of the rail or a port is not
+                                taken by the node yet */
     uint16_t src_late;     /**< of them, the channels whose SOURCE OFF is late:
                                 they take no other source */
     uint8_t  bond;         /**< srvb_st_t of the panel's bond */

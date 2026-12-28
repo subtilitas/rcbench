@@ -338,6 +338,49 @@ TEST_CASE(the_tab_hands_the_watchdog_a_run_past_prep)
     CHECK(!srvn_screen_test_watched());
 }
 
+/* The item of TEST's guide on the run's key, NULL for none. */
+static const ui_help_item_t *guide_of_run(ui_help_page_t *p)
+{
+    const gfx_rect_t r = srvn_part_rect(SRVN_P_T_RUN, 0);
+    if (!srvn_screen()->help_page(0, p)) {
+        return NULL;
+    }
+    for (int i = 0; i < p->count; ++i) {
+        if (memcmp(&p->item[i].rect, &r, sizeof(r)) == 0) {
+            return &p->item[i];
+        }
+    }
+    return NULL;
+}
+
+/* The guide names the run's key as it reads: ARM + START, and STOP TEST from
+ * the hold on, before the node is asked to arm. */
+TEST_CASE(the_guide_names_the_key_of_the_run_as_it_reads)
+{
+    ui_help_page_t p;
+    open_tab();
+    settings_set(SET_LOG_USER, 0.0f);
+    const ui_help_item_t *it = guide_of_run(&p);
+    CHECK(it != NULL);
+    if (it == NULL) {
+        return;
+    }
+    CHECK_STR_EQ(it->label, TR(SNT_START));
+    CHECK_EQ(it->text, TX_HG_SN_T_START);
+    hold_part(SRVN_P_T_RUN, 0, 0u);
+    CHECK(srvn_screen_test_busy());
+    it = guide_of_run(&p);
+    CHECK(it != NULL);
+    if (it == NULL) {
+        return;
+    }
+    CHECK_STR_EQ(it->label, TR(SV_STOP_TEST));
+    CHECK_EQ(it->text, TX_HG_SN_T_STOP);
+    tap_part(SRVN_P_T_RUN, 0);
+    ui_router_goto(SCREEN_OVERVIEW);
+    ui_router_tick(DT);
+}
+
 /* @p touch: for a touch lost since START, else not taken. */
 static void refused_at_arm(bool touch)
 {
@@ -733,6 +776,7 @@ TEST_CASE(the_steps_line_follows_the_settings)
 
 int main(void)
 {
+    RUN(the_guide_names_the_key_of_the_run_as_it_reads);
     RUN(an_off_pressed_on_the_node_ends_the_tabs_run);
     RUN(the_set_points_named_are_the_ones_the_run_sets);
     RUN(the_tab_starts_after_its_hold_and_stop_test_acts_on_the_press);

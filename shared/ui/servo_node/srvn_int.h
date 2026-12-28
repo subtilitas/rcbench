@@ -459,6 +459,15 @@ void sn_draw_bus(gfx_canvas_t *c);
  *  @return true when a part is on the glass now. */
 bool sn_ext_shown(srvn_part_t p);
 
+/**
+ * @brief Whether ALL PORTS OFF stops nothing: the rail and every port read
+ *        off, no request waits here or in the controller, no part is
+ *        pressed, and neither TEST nor READ ALL 9 runs.  Its press is then
+ *        no stop: the guide or the alert that covers it keeps it.
+ * @return true when it stops nothing.
+ */
+bool sn_ports_idle(void);
+
 /** @brief How many of a part there are.  @param p The part.  @return Its count. */
 int sn_ext_count(srvn_part_t p);
 

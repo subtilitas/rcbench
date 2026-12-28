@@ -206,7 +206,10 @@ static void test_l(ui_help_page_t *p)
         (void)ui_help_add_at(p, name[i], k_text[i], srvn_part_rect(k_part[i], 0),
                              UI_HELP_AT_RIGHT);
     }
-    (void)ui_help_add(p, TR(SNT_START), TX_HG_SN_T_START,
+    /* As srvn_test_draw.c draws the key: STOP TEST while a run goes. */
+    const bool runs = sn_is_off(SRVN_P_T_RUN, 0);
+    (void)ui_help_add(p, runs ? TR(SV_STOP_TEST) : TR(SNT_START),
+                      runs ? TX_HG_SN_T_STOP : TX_HG_SN_T_START,
                       srvn_part_rect(SRVN_P_T_RUN, 0));
 }
 
@@ -284,16 +287,13 @@ static void channel_r(ui_help_page_t *p)
 
 /**
  * @brief Whether every part that stops something now lies whole in @p live.
- *        ALL PORTS OFF counts while the rail, a port, a request or a hold is
- *        on its way or on: with none of them it stops nothing.
+ *        ALL PORTS OFF counts while it stops something (sn_ports_idle()).
  * @param live A half of the body, in body coordinates.
  * @return True when every part that stops something now lies whole in @p live.
  */
 static bool stops_in(gfx_rect_t live)
 {
-    const bool idle = !sn_is_off(SRVN_P_RAIL, 0)
-                      && (sn.view.f.port_on & RCNODE_SPT_PORTS) == 0u
-                      && sn.qn == 0 && !sn.have_press;
+    const bool idle = sn_ports_idle();
     for (int p = SRVN_P_NONE + 1; p < (int)SRVN_P_COUNT; ++p) {
         const srvn_part_t part = (srvn_part_t)p;
         if (!sn_shown(part) || (part == SRVN_P_ALL_OFF && idle)) {

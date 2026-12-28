@@ -153,6 +153,9 @@ history is in git.
   node says that the node reports every 1s.
 - In German, the two notes on the throttle pulses say Vollgaspuls, as the setting does, and LIMIT RUN on PLANE offers
   SUCHEN+PROG.
+- SERVO NODE > POWER, guide open: a tap over ALL PORTS OFF while every output is off is the guide's alone. It closed the
+  guide and sent an OFF. With an output on, or an ON on its way, the press switches off as before.
+- SERVO NODE > TEST's guide names the key as it reads: STOP TEST while a run goes, not HOLD 2s: ARM + START.
 
 ## 0.24.1-rc8 - 2026-12-28
 

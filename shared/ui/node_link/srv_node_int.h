@@ -35,7 +35,7 @@ static inline bool srv_node_fresh(const srv_node_t *c, uint32_t now_ms)
 }
 
 /**
- * @brief The view's OFFs: one not taken yet, and one taken late.
+ * @brief The view's OFFs and ONs: one not taken yet, and an OFF taken late.
  * @param c   The controller.  @param out Receives them.
  */
 static inline void srv_node_view_off(const srv_node_t *c, srv_view_t *out)
@@ -43,6 +43,8 @@ static inline void srv_node_view_off(const srv_node_t *c, srv_view_t *out)
     out->off_open = c->off_seen != 0u || c->stop_due || c->safe_due
                     || c->wr_op == RCNODE_OP_SRV_STOP
                     || c->wr_op == RCNODE_OP_SRV_SAFE;
+    out->on_open = c->rail_on_due || c->port_on_due != 0u
+                   || (c->wr_op == RCNODE_OP_SRV_POWER && c->wr_src == 1u);
     out->off_late = srv_node_off_late(c);
 }
 

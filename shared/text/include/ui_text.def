@@ -4487,6 +4487,9 @@ UI_TEXT(HG_SN_T_HV, 0,
 UI_TEXT(HG_SN_T_START, 0,
     "Arms the node, switches the rail and the ports on and runs SERVO TEST's steps. The servos move.",
     "Schaltet auf ARMED, Schiene und Ports ein und fährt die Stufen. Die Servos bewegen sich.")
+UI_TEXT(HG_SN_T_STOP, 0,
+    "Acts on the press: ends the run, switches the ports and the rail off and the node to SAFE.",
+    "Wirkt beim Drücken: beendet den Lauf, schaltet Ports und Schiene aus und das Modul auf SAFE.")
 UI_TEXT(HG_SN_T_VERDICT, 0,
     "PASS, FAIL or NOT MEASURABLE for each servo. A tap on a row lists its steps.",
     "BESTANDEN, NICHT BESTANDEN oder NICHT MESSBAR je Servo. Tippen auf eine Zeile zeigt ihre Stufen.")

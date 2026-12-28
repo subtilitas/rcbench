@@ -12,6 +12,8 @@
  * - an_open_list_and_the_question_leave_no_page
  * - power_has_pages_only_with_every_port_off
  * - test_marks_its_files_after_a_run
+ * - a_tap_that_closes_the_guide_sends_no_off
+ * - an_off_of_a_live_output_still_acts_on_the_press
  *
  * SPDX-License-Identifier: MIT
  */
@@ -30,20 +32,6 @@
 /** @brief The view pose() puts up. */
 static const char *s_view;
 
-/**
- * @brief SERVO NODE's safe_at, but for ALL PORTS OFF.  The poses that use it
- *        have the rail and every port off, so it stops nothing: the one
- *        control a dock may cover (stops_in() in help_srvn.c).
- * @param x The press, px.  @param y The press, px.
- * @return True on another control that stops.
- */
-static bool safe_but_all_off(int x, int y)
-{
-    return !(srvn_screen_tab() == SRVN_TAB_POWER
-             && gfx_rect_contains(srvn_part_rect(SRVN_P_ALL_OFF, 0), x, y))
-           && srvn_screen()->safe_at(x, y);
-}
-
 /** @brief SERVO NODE on top with render_srvn.c's view s_view. */
 static void pose(void)
 {
@@ -59,13 +47,9 @@ static void pose(void)
  *  @param name The view.  @return Their count. */
 static int pages_of(const char *name)
 {
-    ui_screen_t sc = *srvn_screen();
     s_view = name;
     pose();
-    if (srvn_screen_view()->f.port_on == 0u) {
-        sc.safe_at = safe_but_all_off;
-    }
-    return check_every_state(&sc, pose, name);
+    return check_every_state(srvn_screen(), pose, name);
 }
 
 /** @brief Whether page @p n marks an item with @p text.
@@ -165,6 +149,89 @@ TEST_CASE(test_marks_its_files_after_a_run)
     CHECK(page_marks(1, TX_HG_SN_T_VERDICT));
 }
 
+/** @brief Opens the guide by a tap on "?". */
+static void open_guide(void)
+{
+    const gfx_rect_t q = ui_band_guide_rect();
+    tap(q.x + q.w / 2, q.y + q.h / 2);
+    CHECK(ui_router_guide_open());
+}
+
+/** @brief Whether SERVO NODE hands out a request; takes them all.
+ *  @return True when there was one. */
+static bool asked(void)
+{
+    srvn_req_t r;
+    bool any = false;
+    while (srvn_screen_take(&r)) {
+        any = true;
+    }
+    return any;
+}
+
+/* POWER with every output off: ALL PORTS OFF lies half under the dock.  A
+ * tap on the dock's text over it is the dock's; one on the half in view
+ * closes the guide.  Neither sends an OFF; the next tap there does. */
+TEST_CASE(a_tap_that_closes_the_guide_sends_no_off)
+{
+    s_view = "snode-power-off";
+    pose();
+    (void)asked();
+    const gfx_rect_t r = srvn_part_rect(SRVN_P_ALL_OFF, 0);
+    const gfx_rect_t live = ui_help_live_rect(UI_HELP_DOCK_RIGHT);
+    const int y = UI_BAND_H + r.y + r.h / 2;
+    const int shown = r.x + 6;
+    const int under = r.x + r.w - 6;
+    CHECK(shown < live.x + live.w && under > live.x + live.w + 8);
+    open_guide();
+    tap(under, y);
+    CHECK(ui_router_guide_open());
+    CHECK(!asked());
+    tap(shown, y);
+    CHECK(!ui_router_guide_open());
+    CHECK(!asked());
+    tap(shown, y);
+    CHECK(asked());
+}
+
+/* With an output on, or an ON on its way, the press is the screen's under
+ * the alert band as before, and so are RAIL OFF's and STOP LOG's. */
+TEST_CASE(an_off_of_a_live_output_still_acts_on_the_press)
+{
+    s_view = "snode-power-off";
+    const gfx_rect_t all = srvn_part_rect(SRVN_P_ALL_OFF, 0);
+    pose();
+    CHECK(!srvn_screen()->safe_at(all.x + 6, all.y + 6));
+    srv_view_t v = posed();
+    v.f.port_on = 0x0100u;
+    srvn_screen_set_view(&v, NOW);
+    CHECK(srvn_screen()->safe_at(all.x + 6, all.y + 6));
+    pose();
+    v = posed();
+    v.on_open = true;
+    srvn_screen_set_view(&v, NOW);
+    CHECK(srvn_screen()->safe_at(all.x + 6, all.y + 6));
+    CHECK_EQ(srvn_screen()->help_count(), 0);
+    pose();
+    v = posed();
+    v.f.flags |= RCNODE_SF_RAIL;
+    v.pw.state = LINK_PW_STATE_RUN;
+    srvn_screen_set_view(&v, NOW);
+    CHECK(srvn_screen()->safe_at(all.x + 6, all.y + 6));
+    /* RAIL OFF through the guide of another tab: one press does both. */
+    s_view = "snode-bus";
+    pose();
+    (void)asked();
+    const gfx_rect_t rail = srvn_part_rect(SRVN_P_RAIL, 0);
+    open_guide();
+    touch(rail.x + rail.w / 2, UI_BAND_H + rail.y + rail.h / 2,
+          TOUCH_EVENT_DOWN, 1);
+    CHECK(!ui_router_guide_open());
+    CHECK(asked());
+    touch(rail.x + rail.w / 2, UI_BAND_H + rail.y + rail.h / 2,
+          TOUCH_EVENT_UP, 1);
+}
+
 int main(void)
 {
     RUN(every_page_of_servo_node_fits);
@@ -173,5 +240,7 @@ int main(void)
     RUN(an_open_list_and_the_question_leave_no_page);
     RUN(power_has_pages_only_with_every_port_off);
     RUN(test_marks_its_files_after_a_run);
+    RUN(a_tap_that_closes_the_guide_sends_no_off);
+    RUN(an_off_of_a_live_output_still_acts_on_the_press);
     return test_summary("help_srvn");
 }
