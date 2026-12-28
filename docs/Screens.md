@@ -11,7 +11,7 @@ Every screen shares the top status band. From right to left it shows STOP,
 or after a run), the arm chip, any reported FAULT code or
 [HWSTOP](#hwstop), the mode, and LINK or NO LINK. BENCH means the link is up and the panel controls the IOmcu's
 outputs. SIM means no IOmcu answers and the panel uses its own models.
-INJECT replaces either mode while a touch injector answers at I2C
+LA means the IOmcu runs the [logic analyser](LogicAnalyser.md) image. INJECT replaces the mode while a touch injector answers at I2C
 (Inter-Integrated Circuit) address 0x14. The panel checks for an injector
 once, at startup.
 
@@ -428,7 +428,7 @@ ARMED.
 | FILES, panes | 3 | LOGS, the left pane's folder, a row and scroll bar; RESCAN, COPY, MOVE, RENAME; the right pane, DELETE, NEW, INFO, OPEN |
 | WI-FI, radio off | 3 | ACCESS POINT, JOIN HOME NETWORK, CHOOSE HOME NETWORK, FORGET HOME NETWORK, ACCESS CODE ON or OFF; HOTSPOT PASSWORD and ACCESS CODE, RANDOM or KEPT; the card |
 | WI-FI, radio on | 1, 2 with the writes' button | the rows while the page is served, the lines under them, WI-FI OFF; the browser writes' button |
-| UPDATES | 2 | CHECK FOR UPDATES or CANCEL; the card, the download's hold once a check found a newer release, OPTIONS |
+| UPDATES | 2 | CHECK FOR UPDATES or CANCEL, the steps; the card, the current step's hold or OPEN WI-FI, SKIP THIS STEP or SHOW SKIPPED STEPS, CANCEL UPDATE while an update that can be cancelled runs, OPTIONS |
 | UPDATES, OPTIONS | 2 | as a settings list |
 | UPDATES, SINGLE UPDATES | 2 | the IOmcu section, its hold, the WIRELESS DEVICES entry; the heading, the C6 radio's hold, BACK |
 | UPDATES, the wireless devices' page | 1 | the three device rows, CANCEL UPDATE while an update runs, BACK |
@@ -1131,8 +1131,8 @@ shared control determines the fonts and internal spacing.
   fields less than 56px tall.
 - **Tabs.** A row of tabs 32px tall or taller draws its labels in the
   10 x 20 face when every label fits its tab with 6px each side in the
-  language shown; another row draws them in 8 x 16. LOGS' ROOT, USER and
-  BENCH and the PROG PORT entry's segments on OUTPUTS are in 10 x 20. The
+  language shown; another row draws them in 8 x 16. LOGS' ROOT, USER,
+  BENCH and PLANES and the PROG PORT entry's segments on OUTPUTS are in 10 x 20. The
   strips of SERVO and MOTOR & ESC are 40px tall and draw in 10 x 20;
   SUPPLY's is 24px tall and keeps 8 x 16. RECEIVER's and BALANCE's tabs
   are 150 x 48px and draw in 10 x 20.
@@ -1165,10 +1165,12 @@ y 436.
 | SUPPLY | OUTPUT ON / OFF | the list of the supply's limits and the PD mini's wiring |
 | ESC STICK, on a profile's page, its run and its result | RUN n / ABORT / OK | the list of the supply and the 12 timing settings |
 | IMU | HOLD 2s: CALIBRATE | SETUP's WIRELESS list at the IMU entry |
-| UPDATES | HOLD 2s TO DOWNLOAD & INSTALL, with a newer release found | the list of the reminder, the releases and Single updates |
+| SERVO, a function screen | ARM / DISARM, HOLD 2s: ARM + START / the run's stop, or WRITE n VALUES | the list of the function; empty on a screen without one ([Settings](#settings)) |
+| UPDATES | empty; CANCEL UPDATE while an update that can be cancelled runs | the list of the reminder, the releases and Single updates |
 | LOGS, on the file list | empty | SETUP's SD CARD list |
 | FILES, on the panes | empty | SETUP's SD CARD list |
-| RECEIVER, BALANCE | empty | nothing: the slot is empty |
+| RECEIVER | the state of the pass-through; ARM / DISARM while it is on | nothing: the slot holds PASS-THROUGH ON / OFF |
+| BALANCE | empty | nothing: the slot is empty |
 
 A list opened from SETUP's SENSORS or SD CARD is SETUP's own; its home
 tag returns to the screen that opened it. WI-FI and OUTPUTS have no
@@ -1344,8 +1346,7 @@ none is known. Leaving MOTOR & ESC switches the bench to SAFE.
 
 The home tag on OUTPUTS returns to the task where TARGET was tapped. If
 another screen is opened in between, the next entry to MOTOR & ESC starts
-on LIVE, as from the menu tile. TARGET is locked and shows a locked edge
-under any of these conditions:
+on LIVE, as from the menu tile. TARGET is grey and takes no press under any of these conditions:
 
 | Condition | Why |
 | --- | --- |
@@ -4427,7 +4428,7 @@ tap; the map is edited on the tab MAPPING.
 
 MAPPING shows each servo PWM output of the first 8 bank channels as a face of
 348 x 48px, 2 to a row and in the order of the bank channels, on every board:
-`GPIO 0 <- CH1`, with `REV` behind it for a reversed one, `GPIO 13 <- NONE`
+`GPIO 0 <- CH1`, on the rbmod carrier `J2-1 <- CH1` ([Port names](#port-names)), with `REV` behind it for a reversed one, `GPIO 13 <- NONE`
 for an output the bench drives. The faces come from the binding the panel read
 from the IOmcu, whichever view OUTPUTS has. A tap on a face opens the list
 `GPIO 1 FROM THE RECEIVER`, the one the [OUTPUTS](#outputs) grid opens on a
@@ -4470,7 +4471,7 @@ BAD TAIL (BAD CRC on a bus whose frames end in a CRC, BAD SLOT on PPM) and LINE 
 side that light when the channel is set; they are not interactive and are drawn for S.BUS only. CHANNELS, RAW DATA and MAPPING are
 98 x 48px tabs, 4px apart. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes (on PPM the sync slot, the mark with its polarity and one entry `CHnn 1500us` a slot, 8 to a column, 4 to 16 channels),
 the decoder counts and the line counts (PARITY, FRAMING, LOST, DROPPED, BYTES, BURSTS; [RAW DATA](Receivers.md#raw-data)) in 8 x 16, and the list of the outputs the receiver drives
-(below). The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
+(below). The cards end at body y 436 on the footer, which names the screen and holds the pass-through's state or ARM / DISARM and the PASS-THROUGH switch, and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
 
 Right of the tabs are two choice faces, 48px tall: the bus (a list of AUTO, S.BUS, SUMD, CRSF, EX125, EX250 and PPM) and the programming port, named as the SERVO
 page names it, `J1-2 PROG PORT` (`GPIO 14 PROG PORT 2` on a module, `PROG PORT 2` while its pin is not
@@ -5152,7 +5153,7 @@ state it started with. Both are ON by default. The fault log,
 Changing a folder under [Setup](#setup) > SD CARD affects the next file.
 An open run or test finishes in its original folder; the next uses numbers
 from the new folder. Both log types may share one folder and one number
-sequence across all six names.
+sequence across all eight names.
 
 USER and BENCH list the configured folders. Files in other
 folders stay on the card but are not listed there. Selecting that folder
@@ -5168,8 +5169,8 @@ run takes the highest existing number plus one, so `SUPPL041.CSV` and
 `SERVO042.CSV` in `BENCH/LOGS` are followed by `MOTOR043.CSV` or
 `SUPPL043.CSV`. A number used by a CSV, TXT or folder name is occupied.
 The panel scans the folder on its first write after startup, then caches
-the next number. Before using it, it checks all 12 possible names
-(6 prefixes with CSV and TXT), skipping files created in the meantime.
+the next number. Before using it, it checks all 16 possible names
+(8 prefixes with CSV and TXT), skipping files created in the meantime.
 It never overwrites one or fills a lower gap left by deletion. A number
 with a name the card does not look up, asked twice 100ms apart, is stepped
 over; the third such number ends the attempt with `The card does not read: this run is not recorded. Insert it again.`
@@ -5617,7 +5618,7 @@ Below the name are the entry's kind and state:
 
 | State | Meaning |
 |---|---|
-| FIXED | a folder used by the bench: the two log folders, `BENCH/ESC/CONF`, `BENCH/KST/CONF`, `BENCH/HITEC/CONF`, `BENCH/ESCW/CONF`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` and their parent folders, including `BENCH` and `USER`. RENAME and MOVE are unavailable because they would move its contents away from the expected path. NEW can create these folders; DELETE can remove an empty one. Each writer recreates its folder before writing, and readers treat a missing folder as they would on a new card |
+| FIXED | a folder used by the bench: the two log folders, `BENCH/ESC/CONF`, `BENCH/KST/CONF`, `BENCH/HITEC/CONF`, `BENCH/ESCW/CONF`, `BENCH/YGE/CONF`, `BENCH/PRINTER/CONF`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` and their parent folders, including `BENCH` and `USER`. RENAME and MOVE are unavailable because they would move its contents away from the expected path. NEW can create these folders; DELETE can remove an empty one. Each writer recreates its folder before writing, and readers treat a missing folder as they would on a new card |
 | FIXED | `Servos` and each servo's folder in it, named by the servo's id (`Servos/KST_X10-0000A`, any case). RENAME, MOVE and DELETE are unavailable, DELETE also on an empty folder: the folder's name is the id on the servo's label, and the highest id folder is the count of ids handed out. A folder in `Servos` that is no id (`Servos/notes`) and every file in a servo's folder are not FIXED |
 | LOCKED | the programmers' records, `BENCH/KST/CONF/KST.TXT`, `BENCH/HITEC/CONF/HITEC.TXT` and `BENCH/ESCW/CONF/ESCW.TXT`, plus their `KST.NEW`, `HITEC.NEW` and `ESCW.NEW` files while being written. Only INFO is available |
 | WRITING | a file open in the logger. Only INFO is available |
@@ -5916,7 +5917,8 @@ The note says
 The programmer then reads the file's value lines as a manual edit,
 without checking a checksum ([Programmer](#programmer)). Saving an
 unchanged KST file preserves its checksum. Files in `BENCH/ESC/CONF`
-ending in `.json` are read at panel startup; saving one shows
+ending in `.json` and files in `BENCH/PRINTER/CONF` ending in `.prn` are read
+at panel startup; saving one shows
 `Saved. The panel reads it at its next start.`
 
 ![The question over unsaved changes](img/files-edit-unsaved.png)

@@ -13,7 +13,8 @@ oder [HWSTOP](#hwstop), den Modus und VERBINDUNG oder KEINE VERBINDUNG.
 
 BENCH bedeutet: Die Verbindung steht und das Panel steuert die Ausgänge
 des IOmcu. In SIM antwortet kein IOmcu; das Panel berechnet eigene Modelle.
-INJECT ersetzt beide Modi, solange ein Touch-Injector an der I2C-Adresse
+In LA läuft auf dem IOmcu das Image des [Logikanalysators](LogicAnalyser-de.md).
+INJECT ersetzt den Modus, solange ein Touch-Injector an der I2C-Adresse
 0x14 (Inter-Integrated Circuit) antwortet. Das Panel sucht einmal beim
 Start nach einem Injector.
 
@@ -463,7 +464,7 @@ alle ihre Hilfeseiten auch in ARMED sichtbar.
 | FILES, Spalten | 3 | LOGS, Ordner, Zeile und Scrollleiste der linken Spalte; AKTUALISIEREN, KOPIEREN, VERSCHIEBEN, UMBENENNEN; die rechte Spalte, LÖSCHEN, NEU, INFO, ÖFFNEN |
 | WI-FI, WLAN aus | 3 | WLAN-HOTSPOT, MIT HEIMNETZ VERBINDEN, HEIMNETZ WÄHLEN, HEIMNETZ LÖSCHEN, ZUGANGSCODE EIN oder AUS; HOTSPOT-PASSWORT und ZUGANGSCODE, ZUFALL oder FEST; die Karte |
 | WI-FI, WLAN an | 1, 2 mit der Taste für Browser-Schreibzugriffe | die Zeilen, solange die Seite erreichbar ist, die Zeilen darunter, WLAN AUS; die Taste für Browser-Schreibzugriffe |
-| UPDATES | 2 | NACH UPDATES SUCHEN oder ABBRECHEN; die Karte, die Haltetaste zum Laden, sobald eine Suche ein neueres Release fand, OPTIONEN |
+| UPDATES | 2 | NACH UPDATES SUCHEN oder ABBRECHEN, die Schritte; die Karte, die Haltetaste des aktuellen Schritts oder WI-FI ÖFFNEN, SCHRITT ÜBERSPRINGEN oder ÜBERSPRUNGENE SCHRITTE ZEIGEN, UPDATE ABBRECHEN, solange ein abbrechbares Update läuft, OPTIONEN |
 | UPDATES, OPTIONEN | 2 | wie eine Optionsliste |
 | UPDATES, EINZELNE UPDATES | 2 | der Abschnitt IOMCU, seine Haltetaste, der Eintrag FUNKGERÄTE; die Überschrift, die Haltetaste des C6-Funks, ZURÜCK |
 | UPDATES, die Seite der Funkgeräte | 1 | die drei Gerätezeilen, UPDATE ABBRECHEN während eines Updates, ZURÜCK |
@@ -1216,8 +1217,8 @@ Zeile zu; das gemeinsame Bedienelement bestimmt Schrift und innere Abstände.
   Die Felder auf OUTPUTS sind niedriger als 56px.
 - **Registerkarten.** Eine Registerkartenleiste ab 32px Höhe zeigt ihre Beschriftungen in der
   Schrift 10 x 20, wenn jede in der gezeigten Sprache mit 6px Rand je Seite
-  auf ihre Registerkarte passt; sonst in 8 x 16. ROOT, USER und BENCH auf LOGS und
-  die Segmente des PROG-PORT-Eintrags auf OUTPUTS stehen in 10 x 20. Die
+  auf ihre Registerkarte passt; sonst in 8 x 16. STAMM, USER, BENCH und
+  MODELLE auf LOGS und die Segmente des PROG-PORT-Eintrags auf OUTPUTS stehen in 10 x 20. Die
   Streifen von SERVO und MOTOR & ESC sind 40px hoch und zeigen 10 x 20;
   der von SUPPLY ist 24px hoch und bleibt bei 8 x 16. Die Registerkarten von
   RECEIVER und BALANCE sind 150 x 48px groß und zeigen 10 x 20.
@@ -1254,10 +1255,12 @@ Bedienelemente über y 436 des Inhalts.
 | SUPPLY | AUSGANG EIN / AUS | die Liste der Grenzen des Netzteils und der Anschlüsse des PD mini |
 | ESC STICK, auf der Seite eines Profils, seinem Lauf und seinem Ergebnis | START n / ABBRECHEN / OK | die Liste des Netzteils und der 12 Timing-Einstellungen |
 | IMU | 2s HALTEN: KALIBRIEREN | die Liste WIRELESS von SETUP beim Eintrag IMU |
-| UPDATES | 2s HALTEN: LADEN & INSTALLIEREN, wenn eine neuere Version gefunden ist | die Liste mit Erinnerung, Versionen und Einzelne Updates |
+| SERVO, ein Funktionsbildschirm | ARM / DISARM, 2s HALTEN: ARM + START / das Beenden des Laufs, oder n WERTE SCHREIBEN | die Liste der Funktion; leer auf einem Bildschirm ohne eine ([Einstellungen](#einstellungen)) |
+| UPDATES | leer; UPDATE ABBRECHEN, solange ein abbrechbares Update läuft | die Liste mit Erinnerung, Versionen und Einzelne Updates |
 | LOGS, auf der Dateiliste | leer | die Liste SD CARD von SETUP |
 | FILES, auf den Bereichen | leer | die Liste SD CARD von SETUP |
-| RECEIVER, BALANCE | leer | nichts: das Feld bleibt leer |
+| RECEIVER | der Zustand der Durchleitung; ARM / DISARM, solange sie ein ist | nichts: im Feld steht DURCHLEITUNG EIN / AUS |
+| BALANCE | leer | nichts: das Feld bleibt leer |
 
 Eine Liste aus SENSORS oder SD CARD von SETUP ist die von SETUP; ihr
 Home-Feld führt zur Seite zurück, die sie geöffnet hat. WI-FI und
@@ -1449,7 +1452,7 @@ schaltet den Prüfstand auf SAFE.
 Das Home-Feld auf OUTPUTS führt zur Aufgabe zurück, auf der du ZIEL
 angetippt hast. Öffnest du zwischendurch eine andere Seite, beginnt der
 nächste Aufruf von MOTOR & ESC wie über die Menükachel auf LIVE. ZIEL ist
-in folgenden Fällen gesperrt und zeigt den gesperrten Rand:
+in folgenden Fällen grau und nimmt keinen Druck an:
 
 | Bedingung | Grund |
 | --- | --- |
@@ -1513,7 +1516,7 @@ abgelehnt, in dieser Reihenfolge:
 | `NOCH KEIN ARM: SERVO MODUL FEHLEN LEERLAUF- UND VOLLGASPULS. WARTE, DANN HALTE ARM` | der Snapshot zeigt einen Kanal mit Gasrolle im CHAN_CFG des Moduls (und CHAN_CFG_HI ab Protokoll 4.41), dessen Bereich nicht Leerlaufpuls bis Vollpuls ist |
 | `NOCH KEIN ARM: SCHIENE DES SERVO MODULS NICHT AUSGELESEN. WARTE, DANN HALTE ARM` | kein Schienenpaket vom Modul binnen 500ms |
 | `KEIN ARM: EIN BEC SPEIST EINEN MOTORAUSGANG DES SERVO MODULS. TRENNE DIE PLUSADER DES BEC` | das Schienenpaket meldet ein BEC an einem Ausgang des Laufs |
-| `KEIN ARM: KEINE INA228-MESSWERTE VOM SERVO MODUL. PRÜFE DIE KABEL DES INA228 AM MODUL` | INA228-QUELLE ist SERVO MODUL, und die BENCH-Page des Moduls hat keine Spannungs- und Strommessung seines INA228 (`SENSED` gesetzt), die 99ms alt oder jünger ist; die Telemetrie des ESC zählt nicht |
+| `KEIN ARM: KEINE INA228-MESSWERTE VOM SERVO MODUL. PRÜFE DIE KABEL DES INA228 AM MODUL` | INA228-QUELLE ist SERVO MODUL, und die BENCH-Page des Moduls hat keine Spannungs- und Strommessung seines INA228 (`SENSED` gesetzt), die 99ms alt oder jünger ist, oder kein Übersteuerungsbit seines INA228 (SENSE-FLAGS), das 99ms alt oder jünger ist; die Telemetrie des ESC zählt nicht |
 
 Vom angenommenen ARM bis zu seinem Ende behält der Lauf die Ausgänge, für
 die es angenommen wurde: ZIEL zeigt sie, und ein veralteter Snapshot des
@@ -4780,7 +4783,7 @@ Liste nimmt keinen Tipp; die Zuordnung wird auf dem Reiter ZUORDNEN bearbeitet.
 
 ZUORDNEN zeigt jeden Servo-PWM-Ausgang der ersten 8 Bankkanäle als Feld von
 348 x 48px, 2 je Zeile und in der Reihenfolge der Bankkanäle, auf jedem Board:
-`GPIO 0 <- CH1`, bei einem umgekehrten mit `REV` dahinter, `GPIO 13 <- KEINER`
+`GPIO 0 <- CH1`, auf dem rbmod-Carrier `J2-1 <- CH1` ([Portnamen](#portnamen)), bei einem umgekehrten mit `REV` dahinter, `GPIO 13 <- KEINER`
 bei einem Ausgang, den der Prüfstand treibt. Die Felder kommen aus der Belegung,
 die das Panel vom IOmcu gelesen hat, gleich welche Ansicht OUTPUTS hat. Ein Tipp
 auf ein Feld öffnet die Liste `GPIO 1 VOM EMPFÄNGER`, dieselbe, die das Raster
@@ -4827,8 +4830,7 @@ BAD TAIL (BAD CRC bei einem Bus, dessen Frames mit einem CRC enden, BAD SLOT bei
 CH17 und CH18 stehen nebeneinander, zeigen gesetzte Digitalkanäle, sind
 nicht antippbar und erscheinen nur bei S.BUS. KANÄLE,
 ROHDATEN und ZUORDNEN sind 98 x 48px große Registerkarten im Abstand von 4px. ROHDATEN zeigt die
-Bytes des letzten Frames, acht pro Zeile, bis zu 72 Bytes (bei PPM den Sync-Slot, die Mark mit ihrer Polarität und einen Eintrag `CHnn 1500us` je Slot, 8 je Spalte, 4 bis 16 Kanäle), sowie die Decoderzähler und die Leitungszähler (PARITY, FRAMING, LOST, DROPPED, BYTES, BURSTS; [ROHDATEN](Receivers-de.md#rohdaten)) in 8 x 16 und die Liste der Ausgänge, die der Empfänger steuert (unten).
-Die Felder enden bei Körper-y 436 auf der Fußleiste; sie nennt den Bildschirm und hat weder Halte-Taste noch OPTIONEN ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
+Bytes des letzten Frames, acht pro Zeile, bis zu 72 Bytes (bei PPM den Sync-Slot, die Mark mit ihrer Polarität und einen Eintrag `CHnn 1500us` je Slot, 8 je Spalte, 4 bis 16 Kanäle), sowie die Decoderzähler und die Leitungszähler (PARITY, FRAMING, LOST, DROPPED, BYTES, BURSTS; [ROHDATEN](Receivers-de.md#rohdaten)) in 8 x 16 und die Liste der Ausgänge, die der Empfänger steuert (unten). Die Felder enden bei Körper-y 436 auf der Fußleiste; sie nennt den Bildschirm und enthält den Zustand der Durchleitung oder ARM / DISARM und den Schalter DURCHLEITUNG, kein OPTIONEN ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
 
 Rechts der Reiter stehen zwei Auswahlfelder, 48px hoch: der Bus (eine Liste mit AUTO, S.BUS, SUMD, CRSF, EX125, EX250 und PPM) und der Programmierport,
 benannt wie auf der Seite SERVO, `J1-2 PROG-PORT` (`GPIO 14 PROG-PORT 2` auf einem
@@ -5581,7 +5583,7 @@ unabhängig davon geschrieben.
 Ein geänderter Ordner unter [Setup](#setup) > SD CARD gilt für die nächste
 Datei. Offene Läufe und Tests bleiben in ihrem ursprünglichen Ordner;
 der nächste verwendet die Nummern des neuen Ordners. Beide Aufzeichnungsarten
-dürfen einen Ordner und eine Nummernfolge über alle sechs Präfixe teilen.
+dürfen einen Ordner und eine Nummernfolge über alle acht Präfixe teilen.
 
 USER und BENCH listen die eingestellten Ordner. Dateien in zuvor
 verwendeten Ordnern bleiben auf der Karte, erscheinen dort aber nicht.
@@ -5599,7 +5601,7 @@ Lauf verwendet die höchste Nummer plus eins. Auf `SUPPL041.CSV` und
 `SUPPL043.CSV`. Nummern in CSV-, TXT- oder Ordnernamen sind belegt.
 Das Panel durchsucht den Ordner beim ersten Schreiben nach dem Start und
 merkt sich dann die nächste Nummer. Vor deren Nutzung prüft es alle
-12 möglichen Namen (6 Präfixe mit CSV und TXT) und überspringt inzwischen
+16 möglichen Namen (8 Präfixe mit CSV und TXT) und überspringt inzwischen
 angelegte Dateien. Es überschreibt keine und füllt keine niedrigeren
 Lücken nach Löschungen. Eine Nummer mit einem Namen, den die Karte
 auch 100ms später nicht nachschlägt, wird übersprungen. Die dritte solche Nummer beendet den Versuch
@@ -6095,7 +6097,7 @@ Jede Zeile zeigt ein Symbol, den Namen und rechtsbündig die Größe
 
 | Zustand | Bedeutung |
 |---|---|
-| FEST | ein vom Prüfstand verwendeter Ordner: die beiden Aufzeichnungsordner, `BENCH/ESC/CONF`, `BENCH/KST/CONF`, `BENCH/HITEC/CONF`, `BENCH/ESCW/CONF`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` und ihre übergeordneten Ordner, darunter `BENCH` und `USER`. UMBENENNEN und VERSCHIEBEN sind gesperrt, weil der Inhalt dadurch vom erwarteten Pfad verschoben würde. NEU kann diese Ordner anlegen; LÖSCHEN kann einen leeren entfernen. Jeder Schreiber legt seinen Ordner vor dem Schreiben erneut an. Leser behandeln einen fehlenden Ordner wie auf einer neuen Karte |
+| FEST | ein vom Prüfstand verwendeter Ordner: die beiden Aufzeichnungsordner, `BENCH/ESC/CONF`, `BENCH/KST/CONF`, `BENCH/HITEC/CONF`, `BENCH/ESCW/CONF`, `BENCH/YGE/CONF`, `BENCH/PRINTER/CONF`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` und ihre übergeordneten Ordner, darunter `BENCH` und `USER`. UMBENENNEN und VERSCHIEBEN sind gesperrt, weil der Inhalt dadurch vom erwarteten Pfad verschoben würde. NEU kann diese Ordner anlegen; LÖSCHEN kann einen leeren entfernen. Jeder Schreiber legt seinen Ordner vor dem Schreiben erneut an. Leser behandeln einen fehlenden Ordner wie auf einer neuen Karte |
 | FEST | `Servos` und jeder Servo-Ordner darin, benannt nach der ID des Servos (`Servos/KST_X10-0000A`, in jeder Schreibung). UMBENENNEN, VERSCHIEBEN und LÖSCHEN sind gesperrt, LÖSCHEN auch bei einem leeren Ordner: Der Ordnername ist die ID auf dem Etikett des Servos, und der höchste ID-Ordner ist der Zähler der vergebenen IDs. Ein Ordner in `Servos`, der keine ID ist (`Servos/notes`), und jede Datei in einem Servo-Ordner sind nicht FEST |
 | GESPERRT | die Vermerke der Programmierungen, `BENCH/KST/CONF/KST.TXT`, `BENCH/HITEC/CONF/HITEC.TXT` und `BENCH/ESCW/CONF/ESCW.TXT`, sowie ihre Dateien `KST.NEW`, `HITEC.NEW` und `ESCW.NEW` während des Schreibens. Nur INFO ist verfügbar |
 | WIRD GESCHRIEBEN | eine im Logger offene Datei. Nur INFO ist verfügbar |
@@ -6423,7 +6425,8 @@ Die Meldung lautet
 Die Servoprogrammierung liest danach die Wertzeilen als manuelle
 Bearbeitung, ohne Prüfsummenvergleich ([Programmierer](#programmierer)).
 Beim unveränderten Speichern bleibt die Prüfsumme erhalten. Dateien in
-`BENCH/ESC/CONF` mit der Endung `.json` liest das Panel beim Start.
+`BENCH/ESC/CONF` mit der Endung `.json` und Dateien in `BENCH/PRINTER/CONF`
+mit der Endung `.prn` liest das Panel beim Start.
 Nach ihrem Speichern erscheint
 `Gespeichert. Das Panel liest die Datei beim nächsten Start.`
 
