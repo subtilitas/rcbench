@@ -6,7 +6,6 @@ repository's own table.
 SPDX-License-Identifier: MIT
 """
 
-import pathlib
 import re
 import subprocess
 
