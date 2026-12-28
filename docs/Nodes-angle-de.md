@@ -47,7 +47,7 @@ Ein Lauf, der das Modul liest, endet nach 300ms ohne Frame mit
 `NODE antwortet nicht` und bei einer zweiten Lücke innerhalb von 10s mit
 `NODE 2x in 10s ausgefallen`; beides sind Fehler, die jeden Ausgang
 abschalten. Die Verbindung des Moduls ist nicht authentifiziert
-(`SECURITY.md`).
+([Signaturen der Releases](ReleaseSignatures-de.md)).
 
 ## Teile und Montage
 

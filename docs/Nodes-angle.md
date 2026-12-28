@@ -41,7 +41,7 @@ fusion filter, so NODE SETTLING TIME defaults to 0.5s against the IMU's
 3.0s. A run that reads the node ends with `NODE not answering` after
 300ms without a frame and with `NODE dropped out twice in 10s` on a second
 gap within 10s; both are errors that switch every output off. The node's
-link is not authenticated (`SECURITY.md`).
+link is not authenticated ([Release signatures](ReleaseSignatures.md)).
 
 ## Parts and mounting
 

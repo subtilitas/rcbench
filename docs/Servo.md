@@ -1629,7 +1629,7 @@ While the node flags the hinge of NODE AXIS too steep (gravity under
 0.50g on that axis) the runs read no angle from it, as SETUP's ANGLE NODE
 shows none. The first frame with the axis level again seeds NODE FILTER,
 so no angle of the steep stretch reaches a run. The node's link is not
-authenticated, as the IMU's (`SECURITY.md`).
+authenticated, as the IMU's ([Release signatures](ReleaseSignatures.md)).
 
 The READY rows ANGLE show the node's state with ANGLE SOURCE NODE, the
 first that applies (`shared/ui/servo_run/servo_angle_node.c`). Red refuses ARM +
@@ -2092,7 +2092,7 @@ the screen is `shared/ui/servo_run/servo_rudder_panel.c`.
 - A zero on the IMU or on the angle node lasts until the restart and is
   never saved. The IMU's
   BLE (Bluetooth Low Energy) link is not authenticated
-  ([IMU](IMU.md#the-link), `SECURITY.md`): a device in the sensor's place
+  ([IMU](IMU.md#the-link), [Release signatures](ReleaseSignatures.md)): a device in the sensor's place
   at ZERO must not leave a zero that outlives the session.
 - A zero and MAX taken with the angle node are gone after a RUDDER AUTO run of a
   plane's batch: take ZERO again.
@@ -2169,7 +2169,7 @@ its step on the bench `shared/ui/servo_run/servo_rudder_auto_run.c`; the screen 
 `shared/ui/servo_run/servo_rudder_auto_panel.c`, its READY card
 `shared/ui/servo_run/servo_rudder_auto_ready.c` and `shared/ui/servo_run/servo_ready.c`. AUTO trusts the angle source: with
 ANGLE SOURCE IMU or NODE it takes the angles the Bluetooth link delivers,
-and that link is not authenticated (`SECURITY.md`, the Bluetooth IMU and
+and that link is not authenticated ([Release signatures](ReleaseSignatures.md), the Bluetooth IMU and
 the angle node).
 
 ### Running it

@@ -169,7 +169,7 @@ SD-Karte.
 
 Nur ein Paket, dessen Signatur unter dem rcbench-Release-Schlüssel
 gültig ist, wird gelesen, was auch immer `RCBENCH_SIGN_ENFORCE` sagt
-([SECURITY.md](../SECURITY.md)). Jede Datei darin besteht den Leser der
+([Signaturen der Releases](ReleaseSignatures-de.md)). Jede Datei darin besteht den Leser der
 Druckerdateien, bevor die erste geschrieben wird. Eine Datei kommt über
 `<id>.NEW` nach `BENCH/PRINTER/CONF/<id>.prn`; eine Kartendatei dieser id
 heißt `<id>.OLD`, bis die neue ihren Namen hat, und bekommt ihn zurück,

@@ -168,7 +168,7 @@ The injector runs up to 5 contacts at once (`test_inj_multi`); when the glass an
 injector together have more than 5, an injected contact is cut until the injector lifts it,
 and its UP carries `TOUCH_FLAG_NO_TAP`. The injector's I2C driver half, `touch_inject.c`,
 runs on the panel only and has no host test. A device answering at 0x14 on the touch bus
-with the product ID `9INJ` is accepted as touch input (SECURITY.md).
+with the product ID `9INJ` is accepted as touch input ([Release signatures](../docs/ReleaseSignatures.md)).
 
 **Next step:** a panel with an injector attached, and one without.
 
@@ -421,8 +421,8 @@ ESC's supply line.
 | Update over Bluetooth LE | the rate and a rollback |
 | [Phase tap](../protocols/phase_tap/README.md) | the PIO program's timing against the system timer, the 2-cycle input delay the model assumes, the DMA ring at 96,000 edges/s, the load on core 1 |
 | [Pass-through](../protocols/passthru/README.md) | the delay from input to output on the Core2350B, the 2-cycle input delay the model assumes, the stamp's lag behind the push, the load of the decode on core 0 |
-| Rail of the servo node(9x) | the list in [shared/rsn9/README.md](../shared/rsn9/README.md) |
-| rpbb converter | the list in [firmware/rpbb/README.md](../firmware/rpbb/README.md#current-limitations) |
+| Rail of the servo node(9x) | the list in [its README](../shared/rsn9/README.md) |
+| rpbb converter | the list in [its README](../firmware/rpbb/README.md#current-limitations) |
 | LIMIT RUN | which register limits which pulse side on a real servo, and whether its travel is linear in the pulse |
 | [MOVE SERVO](../docs/HitecMove.md) | the thresholds of its judges |
 | [Servo label](../docs/Printers.md) | the print quality and the scan of a printed label; a print from the screen (step H3b); a label on the ORGSTA S001 and the reading of its codes at 3 dots a module; the fetch of the printer files (step H-P3) |

@@ -95,6 +95,7 @@ Drei Wege führen weiter: [Aufbauen](#aufbauen), [Benutzen](#benutzen) und
 | Die Map der INA3221-Strommonitore und ihre Abtastfenster | [Die INA3221-Map und ihre Fenster](LinkSensors-de.md) |
 | Die Befehlskonsole des IOmcu an seinem seriellen USB-Anschluss (Universal Serial Bus), ein Werkzeug für den Prüfstand | [Die Prüfstandskonsole](BenchConsole-de.md) |
 | Das Logic-Analyser-Image des IOmcu und seine Aufzeichnungen | [Der Logic Analyser des Prüfstands](LogicAnalyser-de.md) |
+| Was ein Release signiert, was das Panel verifiziert, und die aktuellen Einschränkungen seiner Verbindungen | [Signaturen der Releases](ReleaseSignatures-de.md) |
 | Die Lizenzen des Projekts und der Teile, die es verwendet | [Lizenzen](Licenses-de.md) |
 
 Was funktioniert, was begrenzt ist und was offen ist, steht in

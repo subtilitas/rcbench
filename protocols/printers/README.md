@@ -219,7 +219,7 @@ DUT NAME or the id; it needs about 20mm of length.
 
 Each release carries every file here in one text asset,
 `rcbench-printers-vX.Y.Z.txt`, signed with the release key as the
-firmware images are (`tools/sign_images.sh`, [SECURITY.md](../../SECURITY.md)).
+firmware images are (`tools/sign_images.sh`, [Release signatures](../../docs/ReleaseSignatures.md)).
 `tools/printer_files.py --bundle OUT --version vX.Y.Z FILE...` writes it;
 `--check-bundle --version vX.Y.Z BUNDLE` reads it by the panel's rules
 (`prnb_read()` in [shared/prnfiles](../../shared/prnfiles/include/prn_bundle.h)).

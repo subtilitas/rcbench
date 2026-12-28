@@ -603,7 +603,7 @@ packet waits.
 
 Security: no pairing, no encryption and no signature. Integrity rests on
 the SHA-256 in BEGIN. Any central in range can send BEGIN; the press on the
-Dial is what accepts it ([SECURITY.md](../SECURITY.md)).
+Dial is what accepts it ([Release signatures](ReleaseSignatures.md)).
 
 The device side runs on the task `ota`, priority 3, every 10ms, with a
 stack of 8,192 bytes from the heap at start, the size of ESP-IDF's OTA

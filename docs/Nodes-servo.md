@@ -1016,7 +1016,7 @@ A link is accepted once an ARM or an ACCEPT held on the card is taken on
 it, an ARM or an ACCEPT from a bonded central in APP MODE, or while the console's
 `srv ka on` stands. Until then its KEEPALIVEs make the
 node LINKED, but the heartbeat stays low and the screen refuses every ON.
-A disconnect ends the acceptance. [SECURITY.md](../SECURITY.md) states what
+A disconnect ends the acceptance. [Release signatures](ReleaseSignatures.md) states what
 an unknown central in range can and cannot do.
 
 ### The run grant

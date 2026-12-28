@@ -1076,7 +1076,7 @@ Update trägt.
 Sicherheit: kein Pairing, keine Verschlüsselung und keine Signatur. Die
 Unversehrtheit stützt sich auf den SHA-256 in BEGIN. Jedes Central in
 Reichweite kann BEGIN senden; die gehaltene BOOT-Taste nimmt es an
-([SECURITY.md](../SECURITY.md)).
+([Signaturen der Releases](ReleaseSignatures-de.md)).
 
 Die Geräteseite läuft im Task `ota`, Priorität 3, alle 10ms, mit einem
 Stack von 8.192 Bytes aus dem Heap beim Start, der Größe der OTA-Beispiele

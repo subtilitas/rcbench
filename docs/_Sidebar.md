@@ -70,6 +70,7 @@ Develop
 - [The INA3221 map and windows](LinkSensors.md)
 - [The bench console](BenchConsole.md)
 - [The bench logic analyser](LogicAnalyser.md)
+- [Release signatures](ReleaseSignatures.md)
 - [Licences](Licenses.md)
 - [C API reference](https://subtilitas.github.io/rcbench/api/)
 
@@ -143,5 +144,6 @@ Entwickeln
 - [Die INA3221-Map und ihre Fenster](LinkSensors-de.md)
 - [Die Prüfstandskonsole](BenchConsole-de.md)
 - [Der Logic Analyser des Prüfstands](LogicAnalyser-de.md)
+- [Signaturen der Releases](ReleaseSignatures-de.md)
 - [Lizenzen](Licenses-de.md)
 - [C-API-Referenz](https://subtilitas.github.io/rcbench/api/)

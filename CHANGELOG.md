@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: [Release signatures](docs/ReleaseSignatures.md) is a page of its own, in English and German, with the
+  current limitations of the network and the Bluetooth links; SECURITY.md links it.
 - Documentation: STATUS.md says in under 4,000 words what works, what is limited and under which condition. What has to
   be measured on hardware, with the next step for each, is in [testbench/OPEN.md](testbench/OPEN.md), how the host suite
   is built in [test/host](test/host/README.md); `tools/gen_status_suites.py` prints what each suite holds.

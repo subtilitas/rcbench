@@ -1083,7 +1083,7 @@ gehaltenes ARM oder ACCEPT angenommen ist, ein ARM oder ACCEPT eines
 gebundenen Centrals bei APP MODE ein, oder solange `srv ka on` an der Konsole
 steht. Bis dahin machen ihre KEEPALIVEs das Modul LINKED, aber der
 Heartbeat bleibt aus und der Bildschirm lehnt jedes EIN ab. Eine Trennung
-beendet das Annehmen. [SECURITY.md](../SECURITY.md) nennt, was ein
+beendet das Annehmen. [Signaturen der Releases](ReleaseSignatures-de.md) nennt, was ein
 unbekanntes Central in Reichweite kann und was nicht.
 
 ### Die Laufreigabe

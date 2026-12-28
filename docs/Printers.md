@@ -159,7 +159,7 @@ network, the bench SAFE, no log run, no other update. A fetch also needs
 the SD card.
 
 Only a bundle whose signature verifies under the rcbench release key is
-read, whatever `RCBENCH_SIGN_ENFORCE` says ([SECURITY.md](../SECURITY.md)).
+read, whatever `RCBENCH_SIGN_ENFORCE` says ([Release signatures](ReleaseSignatures.md)).
 Every file in it passes the printer file reader before the first one is
 written. A file goes to `BENCH/PRINTER/CONF/<id>.prn` through `<id>.NEW`;
 a card file of the id is renamed to `<id>.OLD` until the new file has

@@ -137,7 +137,7 @@ board's pins alone. An unknown board offers no pin.
 | Dim after | host suite | the light at 20% duty is not measured |
 | [Clock](docs/Screens-setup.md#panel-time-zone-and-the-clock) | works; hardware: at most about 30ppm drift on the crystal | unset at each power-on until the home network answers; a cell in BAT1 keeps no time |
 | Rotary knob MT6701 | host suite | off by default; the turn direction is the datasheet's |
-| Touch injector | in every panel build; hardware: 6 checks of 6 | a device at 0x14 with the product ID `9INJ` is accepted as touch input ([SECURITY.md](SECURITY.md)) |
+| Touch injector | in every panel build; hardware: 6 checks of 6 | a device at 0x14 with the product ID `9INJ` is accepted as touch input ([touch input](docs/ReleaseSignatures.md)) |
 
 ### Network and updates
 
@@ -209,7 +209,7 @@ Each links to its evidence and its next step.
 - Every stop latches; nothing switches back to ARMED on its own. On the IOmcu
   a start, 200ms of link silence, a distrusted heartbeat and a refused ARM set
   a latch that only a CLEAR releases. On the panel a STOP, a refused ARM while
-  ARMED and a link lost while ARMED latch a stop until STOP is held 2s. 500ms
+  ARMED and a link lost while ARMED latch a stop until a 2s hold on STOP. 500ms
   without a touch reading, and an ARM the IOmcu refuses at the hold, switch to
   SAFE without that latch.
 

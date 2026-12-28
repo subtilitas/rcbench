@@ -94,6 +94,7 @@ something does not work: [Problems and solutions](Problems.md).
 | The INA3221 current monitors' map and sample windows | [The INA3221 map and windows](LinkSensors.md) |
 | The IOmcu's command console on its USB serial port, a bench tool | [The bench console](BenchConsole.md) |
 | The IOmcu's logic analyser image and its captures | [The bench logic analyser](LogicAnalyser.md) |
+| What a release signs, what the panel verifies, and the current limitations of its links | [Release signatures](ReleaseSignatures.md) |
 | The licences of the project and of the parts it uses | [Licences](Licenses.md) |
 
 What works, what is limited and what is open is in

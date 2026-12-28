@@ -2610,7 +2610,7 @@ another key. PANEL UPDATE repeats the line while it writes:
 
 The panel verifies an ECDSA (elliptic curve digital signature algorithm)
 P-256 signature over the whole image against the release public key
-compiled into its firmware ([Security policy](../SECURITY.md#release-signatures)).
+compiled into its firmware ([Security policy](ReleaseSignatures.md)).
 Until the stable release that enforces the signature, an image without a
 valid one installs with the single 2s hold and this warning. A build with
 `RCBENCH_SIGN_ENFORCE=1` stops after the hold instead: PANEL UPDATE shows
@@ -3548,7 +3548,7 @@ nodes the role in its head, and the release's version. The checks and the
 card read run on the task `devimg` ([Performance: Stacks](Performance.md#stacks)).
 
 The image's release signature is checked as the panel image's
-([SECURITY.md](../SECURITY.md)): the download fetches `<file>.sig` beside
+([Release signatures](ReleaseSignatures.md)): the download fetches `<file>.sig` beside
 the file, and a card read takes `<file>.sig` beside the file in
 `BENCH/UPDATES`. A missing `.sig` is no signature; one outside 8 to 72
 bytes, or one that does not verify under the release key, does not match.
@@ -3609,7 +3609,7 @@ Current limitations:
 - While `RCBENCH_SIGN_ENFORCE` is 0 an image without a valid release
   signature is sent after the warning: an SD-card image is then held to
   its size, its chip, project, role and version, its own appended SHA-256
-  and a card `SHA256SUMS` that names it only ([SECURITY.md](../SECURITY.md)).
+  and a card `SHA256SUMS` that names it only ([Release signatures](ReleaseSignatures.md)).
 
 ### The C6 radio
 

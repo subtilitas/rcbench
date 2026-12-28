@@ -2817,7 +2817,7 @@ Schreiben:
 
 Das Panel prüft eine ECDSA-Signatur (Elliptic Curve Digital Signature
 Algorithm) P-256 über das ganze Image gegen den öffentlichen Release-Schlüssel,
-der in seiner Firmware steht ([Sicherheitsrichtlinie](../SECURITY.md#release-signatures)).
+der in seiner Firmware steht ([Sicherheitsrichtlinie](ReleaseSignatures-de.md)).
 Bis zum stabilen Release, das die Signatur erzwingt, wird ein Image ohne
 gültige Signatur mit dem einen Halten von 2s und dieser Warnung installiert.
 Ein Build mit `RCBENCH_SIGN_ENFORCE=1` hält stattdessen nach dem Halten an:
@@ -3813,7 +3813,7 @@ Version des Release. Die Prüfungen und das Lesen der Karte laufen auf der
 Task `devimg` ([Performance: Stacks](Performance-de.md#stacks)).
 
 Die Release-Signatur des Images wird wie die des Panel-Images geprüft
-([SECURITY.md](../SECURITY.md)): Der Download holt `<Datei>.sig` neben der
+([Signaturen der Releases](ReleaseSignatures-de.md)): Der Download holt `<Datei>.sig` neben der
 Datei, und das Lesen der Karte nimmt `<Datei>.sig` neben der Datei in
 `BENCH/UPDATES`. Eine fehlende `.sig` ist keine Signatur; eine außerhalb
 von 8 bis 72 Bytes, oder eine, die sich mit dem Release-Schlüssel nicht
@@ -3881,7 +3881,7 @@ Aktuelle Einschränkungen:
   Release-Signatur nach der Warnung gesendet: Ein Image von der SD-Karte
   ist dann nur an seine Größe, Chip, Projekt, Rolle und Version, seinen
   eigenen angehängten SHA-256 und eine `SHA256SUMS` der Karte gebunden,
-  die es nennt ([SECURITY.md](../SECURITY.md)).
+  die es nennt ([Signaturen der Releases](ReleaseSignatures-de.md)).
 
 ### Der C6-Funk
 

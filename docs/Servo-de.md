@@ -1774,7 +1774,7 @@ das Scharnier der Modul-Achse als zu steil meldet (Schwerkraft unter
 WINKELMODUL in SETUP keinen zeigt. Der erste Frame mit wieder flacher
 Achse setzt den Modul-Filter neu, sodass kein Winkel der steilen Strecke
 einen Lauf erreicht. Die Verbindung des
-Moduls ist nicht authentifiziert, wie die der IMU (`SECURITY.md`).
+Moduls ist nicht authentifiziert, wie die der IMU ([Signaturen der Releases](ReleaseSignatures-de.md)).
 
 Die BEREIT-Zeilen WINKEL zeigen bei WINKELQUELLE NODE den Zustand des
 Moduls, den ersten, der zutrifft (`shared/ui/servo_run/servo_angle_node.c`). Rot
@@ -2251,7 +2251,7 @@ aus“ ohne Lineal am Modell. Die Geometrie steht in
   Nullpunkt; ein Wechsel zurück braucht einen neuen NULLPUNKT.
 - Ein Nullpunkt an der IMU oder am Winkelmodul gilt bis zum Neustart und
   wird nie gespeichert. Die BLE-Verbindung (Bluetooth Low Energy) der IMU ist nicht
-  authentifiziert ([IMU](IMU-de.md#die-verbindung), `SECURITY.md`): Ein
+  authentifiziert ([IMU](IMU-de.md#die-verbindung), [Signaturen der Releases](ReleaseSignatures-de.md)): Ein
   Gerät an der Stelle des Sensors darf beim NULLPUNKT keinen Nullpunkt
   hinterlassen, der die Sitzung überdauert.
 - Ein Nullpunkt und ein MAX mit dem Winkelmodul sind nach einem Lauf RUDER AUTO in
@@ -2339,7 +2339,7 @@ Trimmung, über 2000us, die Fläche noch bewegt. Der Lauf steht in
 `shared/ui/servo_run/servo_rudder_auto_ready.c` und `shared/ui/servo_run/servo_ready.c`. AUTO vertraut der Winkelquelle: Mit
 WINKELQUELLE IMU oder NODE nimmt es die Winkel, die die
 Bluetooth-Verbindung liefert, und diese Verbindung ist nicht
-authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
+authentifiziert ([Signaturen der Releases](ReleaseSignatures-de.md), die Bluetooth-IMU und das Winkelmodul).
 
 ### Ablauf
 
