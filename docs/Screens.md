@@ -4147,8 +4147,8 @@ Boards without the switch show neither control.
 The PD mini on the carrier runs from the same input as M7. While it reads
 that input under 13.5V, the head line names it in red after the PD mini's
 pins, `INPUT 5.1V < 15V` in place of `ONLINE`, the box's second line reads
-`INPUT 5.1V: NEEDS 15V` in red, and PROG 5V ON takes no hold: the alert
-band reads `INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`. The band
+`INPUT 5.1V: NEEDS 15V` in red, and PROG 5V ON is grey and takes no
+hold: the alert band reads `INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`. The band
 shows that text once as the reading goes low and takes it back once it is
 13.5V or more ([Carrier, The input supply](Carrier.md#the-input-supply)).
 
