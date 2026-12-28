@@ -13236,7 +13236,7 @@ UI_TEXT(WF_HOME_NONE, 0,
 UI_TEXT(GATE_OUTPUT, 0,
     "the supply output",
     "Netzteilausgang")
-UI_TEXT(GATE_BOTH, 0,
+UI_TEXT(GATE_BOTH, 30,
     "the supply output and PROG 5V",
     "Netzteilausgang und PROG 5V")
 UI_TEXT(WF_NEEDS_1, 74,
