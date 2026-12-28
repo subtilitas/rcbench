@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- Developers: a CI job that reads no STEP model of `hardware/` checks out the tree without the 129 `*.step` files
+  (577MB): `ci.yml`, `pages.yml`, `mutation.yml` and the image workflows take `sparse-checkout` with `/*` and
+  `!/hardware/**/*.step`. The median checkout of 59 jobs took 49s with the models in the tree and 23s before them. The jobs
+  that read them keep the whole tree, each with its reason in `test/tools/test_ci_checkout.py`.
 - Developers: `tools/check_protocols.py` holds the byte decoders of `protocols/` to one form: `<p>_decoder_t`,
   `<p>_decoder_reset()`, `<p>_decode_byte()` and one set of counter names. witmotion's `wit_parser_t`, `wit_parser_init()`
   and `wit_parser_feed()` are `wit_decoder_t`, `wit_decoder_reset()` and `wit_decode_byte()`; ppmin's counters `glitch`,

@@ -947,6 +947,17 @@ solange nicht alle erfolgreich sind; es ist der Name, den das Branch-Ruleset
 verlangt. Die Compiler dieses Images
 sind gcc 15.2 für den Host-Build und arm-none-eabi-gcc 14.2.1 für die IOmcu.
 
+Ein Checkout lässt die STEP-Modelle in `hardware/` (mehr als 100 Dateien, mehr
+als 500MB) weg, wenn der Job sie nicht liest. Er nimmt die Muster `/*` und
+`!/hardware/**/*.step` mit `sparse-checkout-cone-mode: false`, und
+`actions/checkout` holt dann die Dateiinhalte nicht, die es nicht auscheckt.
+Die Jobs mit dem ganzen Baum führen `tools/inlay_catalogue.py`,
+`tools/inlay_assembly_stl.py`, `tools/check_docs.py`, `tools/check_sizes.py`,
+`tools/contributions_site.py` oder `pytest test/tools` aus oder lesen Dateien
+von Release-Tags mit `git show`. `test/tools/test_ci_checkout.py` listet sie
+mit dem Grund auf und schlägt fehl, wenn ein Job eines dieser Werkzeuge mit
+den Sparse-Mustern ausführt.
+
 Die Image-Jobs laufen, wenn eine Änderung sie erreichen kann. Bei einem Pull
 Request führt der Job `Which images the change reaches` `tools/ci_changes.py`
 aus: Es liest aus den CMake-Dateien jedes Firmware-Projekts, aus welchen

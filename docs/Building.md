@@ -915,6 +915,17 @@ it is the name the branch ruleset requires.
 The compilers of that image are gcc 15.2 for the host build and
 arm-none-eabi-gcc 14.2.1 for the IOmcu.
 
+A checkout leaves out the STEP models of `hardware/` (more than 100 files,
+more than 500MB) unless the job reads them. It takes the patterns `/*` and
+`!/hardware/**/*.step` with `sparse-checkout-cone-mode: false`, and
+`actions/checkout` then fetches without file contents it does not check out.
+The jobs with the whole tree run `tools/inlay_catalogue.py`,
+`tools/inlay_assembly_stl.py`, `tools/check_docs.py`, `tools/check_sizes.py`,
+`tools/contributions_site.py` or `pytest test/tools`, or read files of release
+tags with `git show`. `test/tools/test_ci_checkout.py` lists them with the
+reason and fails for a job that runs one of those tools with the sparse
+patterns.
+
 The image jobs run when a change can reach them. On a pull request the job
 `Which images the change reaches` runs `tools/ci_changes.py`: it reads from the
 CMake files of each firmware project which folders the project is built from,

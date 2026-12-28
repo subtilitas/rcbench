@@ -82,6 +82,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/host-deps
 
@@ -110,6 +116,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/host-deps
 
@@ -144,6 +156,12 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/host-deps
 
@@ -570,6 +588,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/host-deps
         with:
@@ -621,6 +645,12 @@ jobs:
       CLANG_TIDY_SHA256: 1a3de07ba82d4403d8b692ae63a5520d4db5c606014c92c24bbcef9259057bf1
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/apt-prepare
 
@@ -664,6 +694,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/apt-prepare
 
@@ -761,6 +797,12 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/cppcheck
         with:
@@ -816,6 +858,12 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/cppcheck
         with:
@@ -888,6 +936,12 @@ jobs:
           done
 
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/cppcheck
         with:
@@ -1040,6 +1094,11 @@ jobs:
         with:
           # The base branch has to be here to diff against.
           fetch-depth: 0
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       # The archive is 115MB; the cache holds it, and the script checks
       # its SHA-256 on a hit as on a download.
@@ -1107,6 +1166,11 @@ jobs:
         with:
           # The base branch has to be here to diff against.
           fetch-depth: 0
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       - name: Mutate the changed lines of shared/ and protocols/
         env:
@@ -1267,6 +1331,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       # The .deb files are cached because the Azure mirror serves at about
       # 50kB/s at times: gcc-arm-none-eabi (57.5MB) took 19min on one run.
@@ -1335,6 +1405,12 @@ jobs:
         working-directory: test/web
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/host-deps
 

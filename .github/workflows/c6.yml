@@ -39,6 +39,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.ref || github.sha }}
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       # The panel's managed components, esp_hosted among them, as the panel
       # job restores them; fetched by a configure of the panel otherwise.

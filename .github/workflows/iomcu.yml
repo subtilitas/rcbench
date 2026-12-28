@@ -51,6 +51,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.ref || github.sha }}
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       # The .deb files are cached because the Azure mirror serves at about
       # 50kB/s at times: gcc-arm-none-eabi (57.5MB) took 19min on one run.

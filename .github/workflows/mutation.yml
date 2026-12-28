@@ -44,6 +44,12 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       # The turn is the run's number and not the week: every shard has the
       # same one, also one that is run again days later.
@@ -79,6 +85,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: |
+            /*
+            !/hardware/**/*.step
+          sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@v8
         with:
