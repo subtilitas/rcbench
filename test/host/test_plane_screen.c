@@ -322,6 +322,34 @@ TEST_CASE(a_port_stands_at_one_position)
     port_view_set(&v);
 }
 
+/* A node's 9 ports in two columns.  In English AILERON RIGHT fits the line
+ * under S2 and nothing stands beside the port; QUERRUDER RECHTS does not, and
+ * its first word stands there. */
+TEST_CASE(a_name_too_long_for_its_column_starts_beside_the_port)
+{
+    with_glider();
+    tap(PLANE_C_ROW, 0);
+    plane_t *p = plane_ctl_edit();
+    p->target = (uint8_t)PLANE_ON_NODE;
+    CHECK_EQ(plane_set_port(p, PLANE_K_AILERON_R1, 2u, NULL), PLANE_OK);
+    plane_ctl_edited();
+    tap(PLANE_C_DOT, PLANE_K_AILERON_L1);
+    tap(PLANE_C_PORT, 0);
+    CHECK_EQ(pl_pop_cols(), 2);
+    const gfx_rect_t r = plane_screen_part(PLANE_C_POP_ROW, 2);
+    const gfx_rect_t beside = gfx_rect_make(r.x + 12 + PL_POP_NAME_DX, r.y,
+                                            8 * PL_POP_BESIDE, r.h / 2);
+    draw();
+    CHECK_EQ(ink_in(beside, UI_BAND_H, UI_TEXT_FAINT), 0u);
+    ui_text_set_language(UI_LANG_DE);
+    ui_router_invalidate();
+    draw();
+    CHECK(ink_in(beside, UI_BAND_H, UI_TEXT_FAINT) > 40u);
+    ui_text_set_language(UI_LANG_EN);
+    ui_router_invalidate();
+    draw();
+}
+
 TEST_CASE(a_target_is_the_bench_the_bound_node_or_the_planes_own)
 {
     with_glider();
@@ -1038,6 +1066,7 @@ int main(void)
     RUN(a_new_plane_is_named_counted_and_saved_by_create);
     RUN(a_servo_is_typed_selected_and_taken_off);
     RUN(a_port_stands_at_one_position);
+    RUN(a_name_too_long_for_its_column_starts_beside_the_port);
     RUN(a_target_is_the_bench_the_bound_node_or_the_planes_own);
     RUN(the_angles_are_one_set_a_group);
     RUN(a_refused_angle_names_the_range_in_force);
