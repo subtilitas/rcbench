@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- SERVO NODE: the sign of a running log, the red dot with the file's name and time, shows in German too while the rail is
+  on. The strip's longer German words pushed it out; now the rate and gaps, VIN and PORTS give way to it, in this order.
 - Dial and nodes: a damaged record of the bound panel, of APP MODE, of NODE AXIS or of INA228 ADDRESS is told from one never
   stored. ESP-IDF's NVS drops such a record and answers that there is none; a second record now marks that a value was
   stored. Settings stored by an earlier version stay valid and get their mark at the first start.

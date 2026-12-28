@@ -3036,7 +3036,7 @@ hardware.
 | Part | Content |
 | --- | --- |
 | tabs | CHANNELS, PASS, POWER, GRAPH, LOG, TEST, BUS, 140px each |
-| rail strip | the RAIL button; the rail's state, red while it is on; SET, the set point; TOTAL, the channels' window means added; PORTS n/9, amber while a port is on without the rail; VIN; the stream's rate and gaps; at the right end, while a log runs, its name and time (`RSRV007 00:42`) |
+| rail strip | the RAIL button; the rail's state, red while it is on; SET, the set point; TOTAL, the channels' window means added; PORTS n/9, amber while a port is on without the rail; VIN; the stream's rate and gaps; at the right end, while a log runs, a red dot with its name and time (`RSRV007 00:42`). Where the fields do not all fit, the rate and gaps go first, then VIN, then PORTS; the rail's state, a fault and an amber field stay |
 | footer | the tab's name; the node's live outputs; ARM or DISARM |
 
 The footer's line names what the node drives: `S1-S6 LIVE: 5 PASS, 1

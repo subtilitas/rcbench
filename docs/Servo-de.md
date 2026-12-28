@@ -3289,7 +3289,7 @@ gemessen.
 | Teil | Inhalt |
 | --- | --- |
 | Tabs | KANÄLE, PASS, VERSORGUNG, GRAFIK, LOG, TEST, BUS, je 140px |
-| Schienenstreifen | der Knopf der Schiene; der Zustand der Schiene, rot, solange sie ein ist; SOLL, der Sollwert; GESAMT, die Fenstermittel der Kanäle zusammen; PORTS n/9, gelb, solange ein Port ohne die Schiene ein ist; VIN; Takt und Lücken des Stroms; rechts, solange ein Log läuft, sein Name und seine Zeit (`RSRV007 00:42`) |
+| Schienenstreifen | der Knopf der Schiene; der Zustand der Schiene, rot, solange sie ein ist; SOLL, der Sollwert; GESAMT, die Fenstermittel der Kanäle zusammen; PORTS n/9, gelb, solange ein Port ohne die Schiene ein ist; VIN; Takt und Lücken des Stroms; rechts, solange ein Log läuft, ein roter Punkt mit seinem Namen und seiner Zeit (`RSRV007 00:42`). Passen nicht alle Felder, entfallen zuerst Takt und Lücken, dann VIN, dann PORTS; der Zustand der Schiene, ein Fehler und ein gelbes Feld bleiben |
 | Fußzeile | der Name des Tabs; die aktiven Ausgänge des Moduls; ARM oder DISARM |
 
 Die Zeile der Fußzeile nennt, was das Modul gerade treibt:

@@ -89,20 +89,142 @@ static void draw_tabs(gfx_canvas_t *c)
     ui_tabs_render(&t, c);
 }
 
+/** @brief The gap after a field of the strip, px. */
+#define FIELD_GAP 14
+/** @brief The log's sign: its dot's radius and its room left of the text,
+ *         px. @{ */
+#define LOG_DOT_R  6
+#define LOG_DOT_W 18 /**< the dot, and what stays free beside it */
+/** @} */
+
+/** @brief The fields behind the rail's word, left to right. */
+typedef enum {
+    F_FAULT = 0, /**< a tripped rail's reason, in place of the next three */
+    F_SET,       /**< the set point */
+    F_TOTAL,     /**< the channels' currents added */
+    F_PORTS,     /**< the ports that are on */
+    F_VIN,       /**< the supply */
+    F_RATE,      /**< the stream's rate and gaps, or that there is none */
+    F_COUNT      /**< the number of fields */
+} strip_field_t;
+
+/** @brief One field of the strip. */
+typedef struct {
+    char        text[40]; /**< the text; "" for none */
+    gfx_color_t ink;      /**< its colour */
+    bool        keep;     /**< a fault or a warning: never left out */
+} field_t;
+
 /**
- * @brief One field of the strip, from @p x.
- * @param c The canvas.  @param x Its left edge; moved past it.
- * @param t The text.  @param ink Its colour.
+ * @brief The strip's fields as the node reports them.
+ * @param v The view, its state known.  @param r The rail's state.
+ * @param f Receives F_COUNT fields.
  */
-static void field(gfx_canvas_t *c, int *x, const char *t, gfx_color_t ink)
+static void strip_fields(const srv_view_t *v, srvn_rail_t r, field_t *f)
 {
-    const int w = gfx_text_width(UI_FONT_LABEL, t, 1);
-    sn_text(c, gfx_rect_make(*x, SN_STRIP_Y, w + 2, SN_STRIP_H), t, UI_FONT_LABEL,
-            ink, GFX_ALIGN_LEFT);
-    *x += w + 14;
+    char t[16];
+    memset(f, 0, F_COUNT * sizeof(*f));
+    for (unsigned i = 0; i < F_COUNT; ++i) {
+        f[i].ink = UI_TEXT_DIM;
+    }
+    if (r == SRVN_RAIL_FAULT) {
+        (void)srvn_fault_text(v, f[F_FAULT].text, sizeof(f[F_FAULT].text));
+        f[F_FAULT].ink = UI_DANGER;
+        f[F_FAULT].keep = true;
+    } else {
+        const uint16_t set = srvn_set_mv(v);
+        snprintf(f[F_SET].text, sizeof(f[F_SET].text), TR(SVN_SET),
+                 set != 0u ? srvn_fmt_v(set, t, sizeof(t)) : "--");
+        int32_t total = 0;
+        for (unsigned k = 0; k < RCNODE_SRV_CH && srvn_win(v); ++k) {
+            total += v->w.win.ch[k].mean_ma;
+        }
+        snprintf(f[F_TOTAL].text, sizeof(f[F_TOTAL].text), TR(SVN_TOTAL),
+                 srvn_win(v) ? srvn_fmt_a(total, t, sizeof(t)) : "--");
+        f[F_TOTAL].ink = UI_CURR;
+        unsigned on = 0u;
+        for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+            on += (v->f.port_on >> k) & 1u;
+        }
+        snprintf(f[F_PORTS].text, sizeof(f[F_PORTS].text), TR(SVN_PORTS), on);
+        f[F_PORTS].keep = r == SRVN_RAIL_OFF && on != 0u;
+    }
+    snprintf(f[F_VIN].text, sizeof(f[F_VIN].text), "VIN %s",
+             srvn_fmt_v(v->f.vin_mv, t, sizeof(t)));
+    if (v->win_st == (uint8_t)SRV_WINS_ON) {
+        snprintf(f[F_RATE].text, sizeof(f[F_RATE].text), TR(SVN_RATE),
+                 (unsigned)v->w.per_s, (unsigned long)v->w.gaps);
+        f[F_RATE].keep = !v->win_fresh;
+    } else if (v->win_st == (uint8_t)SRV_WINS_NONE) {
+        snprintf(f[F_RATE].text, sizeof(f[F_RATE].text), "%s",
+                 TR(SVN_NO_STREAM_SHORT));
+        f[F_RATE].keep = true;
+    }
+    f[F_PORTS].ink = f[F_PORTS].keep ? UI_WARN : UI_TEXT_DIM;
+    f[F_RATE].ink = f[F_RATE].keep ? UI_WARN : UI_TEXT_DIM;
 }
 
-/** @brief The rail strip.  @param c The canvas. */
+/** @brief A field's room, its gap included.  @param f The field.
+ *  @return px; 0 for an empty one. */
+static int field_w(const field_t *f)
+{
+    return f->text[0] != '\0'
+               ? gfx_text_width(UI_FONT_LABEL, f->text, 1) + FIELD_GAP : 0;
+}
+
+/**
+ * @brief Draw the fields from @p x: while they are wider than @p room, the
+ *        last one that is no fault and no warning is left out.
+ * @param c The canvas.  @param x The first one's left edge.
+ * @param room The room, px.  @param f F_COUNT fields.
+ */
+static void draw_fields(gfx_canvas_t *c, int x, int room, field_t *f)
+{
+    int w = 0;
+    for (unsigned i = 0; i < F_COUNT; ++i) {
+        w += field_w(&f[i]);
+    }
+    for (unsigned i = F_COUNT; i-- > 0u && w > room;) {
+        if (!f[i].keep) {
+            w -= field_w(&f[i]);
+            f[i].text[0] = '\0';
+        }
+    }
+    for (unsigned i = 0; i < F_COUNT; ++i) {
+        const int fw = field_w(&f[i]);
+        if (fw != 0) {
+            sn_text(c, gfx_rect_make(x, SN_STRIP_Y, fw - FIELD_GAP + 2, SN_STRIP_H),
+                    f[i].text, UI_FONT_LABEL, f[i].ink, GFX_ALIGN_LEFT);
+            x += fw;
+        }
+    }
+}
+
+/**
+ * @brief The running log's sign at the strip's right end, on every tab: the
+ *        red dot, the file's name and its time.
+ * @param c The canvas.
+ * @return The left edge of its room; the strip's right end without a log.
+ */
+static int draw_log_sign(gfx_canvas_t *c)
+{
+    if (!sn.log.on) {
+        return SN_X1;
+    }
+    char t[40];
+    gfx_color_t ink;
+    (void)sn_log_state(t, sizeof(t), &ink);
+    const int w = gfx_text_width(UI_FONT_LABEL, t, 1);
+    const int x = SN_X1 - 12 - w;
+    gfx_fill_circle(c, x - 10, SN_STRIP_Y + SN_STRIP_H / 2, LOG_DOT_R, UI_DANGER);
+    sn_text(c, gfx_rect_make(x, SN_STRIP_Y, w + 2, SN_STRIP_H), t, UI_FONT_LABEL,
+            UI_TEXT, GFX_ALIGN_LEFT);
+    return x - LOG_DOT_W;
+}
+
+/** @brief The rail strip: the rail's word and voltage, the fields, and the
+ *         running log's sign, whose room comes before the fields'.
+ *  @param c The canvas. */
 static void draw_strip(gfx_canvas_t *c)
 {
     const srv_view_t *v = &sn.view;
@@ -116,7 +238,7 @@ static void draw_strip(gfx_canvas_t *c)
     }
     const bool up = srvn_up(v);
     const srvn_rail_t r = srvn_rail(v);
-    char a[48], b[48];
+    char a[48];
     const gfx_color_t ink = !up ? UI_TEXT_DIM
                             : r == SRVN_RAIL_ON       ? UI_DANGER
                             : r == SRVN_RAIL_STARTING ? UI_WARN
@@ -124,6 +246,7 @@ static void draw_strip(gfx_canvas_t *c)
     if (!up) {
         snprintf(a, sizeof(a), "%s", TR(SVN_ST_NONE));
     } else if (r == SRVN_RAIL_ON) {
+        char b[16];
         snprintf(a, sizeof(a), TR(SVN_ST_ON), srvn_fmt_v(v->f.rail_mv, b, sizeof(b)));
     } else {
         snprintf(a, sizeof(a), "%s",
@@ -139,54 +262,11 @@ static void draw_strip(gfx_canvas_t *c)
     sn_text(c, gfx_rect_make(x, SN_STRIP_Y, wa + 2, SN_STRIP_H), a,
             &gfx_font_10x20, ink, GFX_ALIGN_LEFT);
     x += wa + 16;
-    if (up && r == SRVN_RAIL_FAULT) {
-        if (srvn_fault_text(v, b, sizeof(b)) > 0u) {
-            field(c, &x, b, UI_DANGER);
-        }
-    } else if (up) {
-        const uint16_t set = srvn_set_mv(v);
-        char t[16];
-        snprintf(b, sizeof(b), TR(SVN_SET), set != 0u ? srvn_fmt_v(set, t, sizeof(t))
-                                                      : "--");
-        field(c, &x, b, UI_TEXT_DIM);
-        int32_t total = 0;
-        for (unsigned k = 0; k < RCNODE_SRV_CH && srvn_win(v); ++k) {
-            total += v->w.win.ch[k].mean_ma;
-        }
-        snprintf(b, sizeof(b), TR(SVN_TOTAL),
-                 srvn_win(v) ? srvn_fmt_a(total, t, sizeof(t)) : "--");
-        field(c, &x, b, UI_CURR);
-        unsigned on = 0u;
-        for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-            on += (v->f.port_on >> k) & 1u;
-        }
-        snprintf(b, sizeof(b), TR(SVN_PORTS), on);
-        field(c, &x, b, r == SRVN_RAIL_OFF && on != 0u ? UI_WARN : UI_TEXT_DIM);
-    }
+    const int end = draw_log_sign(c);
     if (up) {
-        char t[16];
-        snprintf(b, sizeof(b), "VIN %s", srvn_fmt_v(v->f.vin_mv, t, sizeof(t)));
-        field(c, &x, b, UI_TEXT_DIM);
-        if (v->win_st == (uint8_t)SRV_WINS_ON) {
-            snprintf(b, sizeof(b), TR(SVN_RATE), (unsigned)v->w.per_s,
-                     (unsigned long)v->w.gaps);
-            field(c, &x, b, v->win_fresh ? UI_TEXT_DIM : UI_WARN);
-        } else if (v->win_st == (uint8_t)SRV_WINS_NONE) {
-            field(c, &x, TR(SVN_NO_STREAM_SHORT), UI_WARN);
-        }
-    }
-    /* The running log, right: on every tab, as a run's file is. */
-    if (sn.log.on) {
-        char t[40];
-        gfx_color_t lk;
-        (void)sn_log_state(t, sizeof(t), &lk);
-        const int w = gfx_text_width(UI_FONT_LABEL, t, 1);
-        const int lx = SN_X1 - 12 - w;
-        if (lx - 18 > x) {
-            gfx_fill_circle(c, lx - 10, SN_STRIP_Y + SN_STRIP_H / 2, 6, UI_DANGER);
-            sn_text(c, gfx_rect_make(lx, SN_STRIP_Y, w + 2, SN_STRIP_H), t,
-                    UI_FONT_LABEL, UI_TEXT, GFX_ALIGN_LEFT);
-        }
+        field_t f[F_COUNT];
+        strip_fields(v, r, f);
+        draw_fields(c, x, end - x, f);
     }
 }
 
