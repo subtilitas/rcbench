@@ -31,6 +31,7 @@
  * - a_touch_lost_on_arm_of_an_armed_bench_asks_safe
  * - a_bench_disarmed_under_the_finger_ends_arms_hold
  * - a_hold_of_arm_ends_as_a_run_takes_the_bench
+ * - each_reason_against_the_ina3221_has_its_text
  * - a_tap_on_rudder_autos_grey_hold_says_why
  * - a_meter_that_dropped_out_ends_a_run_with_its_reason
  *
@@ -527,6 +528,11 @@ TEST_CASE(a_hold_of_arm_ends_as_a_run_takes_the_bench)
     arm_held();
     servo_state_lim()->state = SERVO_LIMRUN_RUNNING;
     CHECK(svs_arm_locked());
+    /* RUDDER AUTO's run locks ARM as LIMIT RUN's does. */
+    servo_state_lim()->state = SERVO_LIMRUN_IDLE;
+    CHECK(!svs_arm_locked());
+    servo_state_rauto()->state = SERVO_RAUTO_RUNNING;
+    CHECK(svs_arm_locked());
     svs_arm_frame(0.02f);
     none_held();
     for (int i = 0; i < 150; ++i) {
@@ -536,6 +542,37 @@ TEST_CASE(a_hold_of_arm_ends_as_a_run_takes_the_bench)
     while (servo_screen_take(&c)) {
         CHECK(c.kind != SERVO_CMD_ARM);
     }
+}
+
+TEST_CASE(each_reason_against_the_ina3221_has_its_text)
+{
+    static const struct {
+        servo_source_why_t why;     /**< what the panel told   */
+        bool setup;                 /**< SETUP's text, not OFFLINE's */
+    } k[] = {
+        { SERVO_SOURCE_WHY_OFF, true },
+        { SERVO_SOURCE_WHY_OLD, true },
+        { SERVO_SOURCE_WHY_NOT_HELD, true },
+        { SERVO_SOURCE_WHY_NO_LINK, false },
+        { SERVO_SOURCE_WHY_SILENT, false },
+        { SERVO_SOURCE_WHY_RESET, false },
+    };
+    start(SERVO_FN_LIMRUN);
+    outputs_bound();
+    ina_meters();
+    /* Past the time a part just set up has to answer. */
+    (void)lim_meter_why();
+    servo_screen_clock(5000u + 60000u);
+    CHECK(lim_meter_why() == NULL);
+    for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        servo_screen_source_why(k[i].why);
+        CHECK_STR_EQ(lim_meter_why(), k[i].setup ? TR(SV_LIM_INA_SETUP)
+                                                 : TR(SV_LIM_INA_OFFLINE));
+    }
+    servo_screen_source_why(SERVO_SOURCE_WHY_NONE);
+    CHECK(lim_meter_why() == NULL);
+    servo_screen_set_link(false);
+    CHECK_STR_EQ(lim_meter_why(), TR(SV_LIM_INA_OFFLINE));
 }
 
 TEST_CASE(a_tap_on_rudder_autos_grey_hold_says_why)
@@ -611,6 +648,7 @@ int main(void)
     RUN(a_touch_lost_on_arm_of_an_armed_bench_asks_safe);
     RUN(a_bench_disarmed_under_the_finger_ends_arms_hold);
     RUN(a_hold_of_arm_ends_as_a_run_takes_the_bench);
+    RUN(each_reason_against_the_ina3221_has_its_text);
     RUN(a_tap_on_rudder_autos_grey_hold_says_why);
     RUN(a_meter_that_dropped_out_ends_a_run_with_its_reason);
     return test_summary("servo_state_reset");
