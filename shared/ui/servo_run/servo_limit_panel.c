@@ -805,7 +805,7 @@ uint32_t lim_signature(void)
         (uint32_t)(uintptr_t)lim_write_note(),
         (uint32_t)(uintptr_t)s.lim_note,
         (uint32_t)(uintptr_t)svs_seq_failure(),
-        (uint32_t)servo_seq_step_now(&s.rdy.seq),
+        (uint32_t)servo_seq_step_now(svs_seq()),
         (s.lim_prog ? 1u : 0u) | (s.lim_pulses ? 2u : 0u)
             | ((uint32_t)lim_family() << 2),
         svs_gk_sig(GRAPH_KEY_LIMIT), ea_signature(),

@@ -537,6 +537,8 @@ void svs_reset(void)
     }
     memset(&s, 0, sizeof(s));
     svs_arm_reset();
+    ready_reset();
+    rudder_init();
     s.drive_pin   = SERVO_SCREEN_NO_PIN;
     servo_test_init(&s.test);
     test_tell();                /* a run the reset took with it is over */

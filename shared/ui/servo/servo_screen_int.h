@@ -214,10 +214,6 @@ typedef struct {
     int      drawn_pulse[2];  /**< what each buffer drew as the grip's pulse */
 
     servo_cmd_t pending;  /**< the command waiting to be posted */
-    /** @brief The target a start hold, its steps or a run began on: what
-     *         their ARMs and drives are for (svs_order_at()). */
-    order_target_t order_at;
-    bool     order_on;    /**< order_at is one under way */
     /* The knob's position command waiting in `pending`: valid while
      * post_count is still knob_post, with what to put back if it is
      * withdrawn -- the commanded angle before the knob, and whether a
@@ -693,9 +689,7 @@ typedef struct {
     float    drawn_cmd[2];   /**< the commanded one behind it            */
     bool     drawn_ghost[2]; /**< and whether that one was drawn         */
     svs_drag_filter_t df;    /**< the drag's filtered target, svs_drag_tick() */
-    rudder_t rud;            /**< RUDDER's task (servo_rudder_int.h)     */
     rauto_ui_t ra;           /**< RUDDER AUTO (servo_rudder_auto_panel_int.h) */
-    svs_ready_t rdy;         /**< READY and ARM + START (servo_ready_int.h) */
 } servo_screen_state_t;
 
 /** @brief The state, in servo_screen.c. */

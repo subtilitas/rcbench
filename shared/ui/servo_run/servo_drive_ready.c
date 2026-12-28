@@ -658,7 +658,7 @@ static void zero_row(rdy_row_t *r)
         r->why = r->fix ? NULL : TR(RA_NO_ANGLE);
         return;
     }
-    if (s.rud.geo.zeroed) {
+    if (rudder_zeroed()) {
         r->st = (uint8_t)RDY_OK;
         snprintf(r->value, sizeof(r->value), "%s", TR(RDY_SET));
         return;
@@ -748,8 +748,8 @@ servo_seq_part_t drive_part_of(const char *why)
     /* A refusal is a red row's text: the supply's or ARM's. */
     switch (drive_row_of(why)) {
     case DRR_SUPPLY:
-        return s.rdy.need.prog_5v   ? SERVO_SEQ_PART_PROG_5V
-               : s.rdy.need.pd_mini ? SERVO_SEQ_PART_PD_MINI
+        return svs_seq_needs()->prog_5v   ? SERVO_SEQ_PART_PROG_5V
+               : svs_seq_needs()->pd_mini ? SERVO_SEQ_PART_PD_MINI
                                     : SERVO_SEQ_PART_NONE;
     case DRR_ARM:
         return SERVO_SEQ_PART_ARM;
@@ -929,7 +929,7 @@ void drive_frame(float dt_s)
     }
     const uint32_t sig = (drive_hold_blocked(NULL) != NULL ? 1u : 0u)
                          | (drive_switches() ? 2u : 0u)
-                         | ((uint32_t)servo_seq_step_now(&s.rdy.seq) << 2);
+                         | ((uint32_t)servo_seq_step_now(svs_seq()) << 2);
     if (sig != s_arm_sig) {
         s_arm_sig = sig;
         ++s.arm_rev;
@@ -1173,11 +1173,7 @@ bool drive_tag_down(const touch_event_t *evt)
     }
     /* The profile opens over the screen: not under a press held anywhere,
      * whose release the list would take. */
-    if (s.rdy.pressed < 0 && !svs_press_held()) {
-        s.rdy.pressed  = READY_PRESS_TAG;
-        s.rdy.press_id = evt->point.id;
-        ++s.ctrl_rev;
-    }
+    ready_press_tag(evt);
     return true;
 }
 

@@ -98,12 +98,90 @@ const char *ready_port_line(char *b, size_t n)
 
 /* ------------------------------------------------------------ the card */
 
-void ready_init(void)
+/** @brief The card's and the sequence's state. */
+typedef struct {
+    servo_seq_t seq;        /**< ARM + START's steps                     */
+    uint8_t stop_why;       /**< servo_test_abort_t that stopped them    */
+    bool    stop_site;      /**< the failure's line names an error's site */
+    servo_seq_need_t need;  /**< what the sequence under way needs        */
+    int         pressed;    /**< the row a tap is on, -1 for none        */
+    uint8_t     press_id;   /**< that contact's track id                 */
+    uint32_t    drawn[2];   /**< ready_sig() as each buffer drew it      */
+    const char *fail;       /**< the last failure's line, or NULL        */
+    char        fail_buf[96]; /**< its text                              */
+    uint32_t    fail_alert; /**< its band's number (ui_router_alert_number()),
+                                 0 for none: a leave takes it back        */
+    bool        clear_owed; /**< FAILSAFE CLEAR asked and not yet taken
+                                 (servo_screen_take_clear())              */
+} svs_ready_t;
+
+/** @brief The one instance. */
+static svs_ready_t s_rdy;
+
+/** @brief The target a start hold, its steps or a run began on: what their
+ *         ARMs and drives are for (svs_order_at()). */
+typedef struct {
+    order_target_t at; /**< the target                 */
+    bool           on; /**< it is one under way        */
+} order_state_t;
+
+/** @brief The one instance. */
+static order_state_t s_order;
+
+void ready_reset(void)
 {
-    memset(&s.rdy, 0, sizeof(s.rdy));
-    servo_seq_init(&s.rdy.seq);
-    s.rdy.pressed = -1;
-    prog_ready_reset();
+    memset(&s_order, 0, sizeof(s_order));
+    memset(&s_rdy, 0, sizeof(s_rdy));
+    servo_seq_init(&s_rdy.seq);
+    s_rdy.pressed = -1;
+}
+
+const servo_seq_t *svs_seq(void)
+{
+    return &s_rdy.seq;
+}
+
+const servo_seq_need_t *svs_seq_needs(void)
+{
+    return &s_rdy.need;
+}
+
+bool ready_pressed(void)
+{
+    return s_rdy.pressed >= 0;
+}
+
+bool ready_tag_pressed(void)
+{
+    return s_rdy.pressed == READY_PRESS_TAG;
+}
+
+void ready_press_tag(const touch_event_t *evt)
+{
+    if (s_rdy.pressed < 0 && !svs_press_held()) {
+        s_rdy.pressed  = READY_PRESS_TAG;
+        s_rdy.press_id = evt->point.id;
+        ++s.ctrl_rev;
+    }
+}
+
+bool ready_drawn(int buf, uint32_t sig)
+{
+    if (s_rdy.drawn[buf] == sig) {
+        return false;
+    }
+    s_rdy.drawn[buf] = sig;
+    return true;
+}
+
+void svs_seq_stop_at_site(bool site)
+{
+    s_rdy.stop_site = site;
+}
+
+bool svs_seq_stopped_at_site(void)
+{
+    return s_rdy.stop_site;
 }
 
 /** @brief What the card asks of a function: its rows, its first refusal
@@ -468,14 +546,14 @@ static void draw_row(gfx_canvas_t *c, int i, const rdy_row_t *r, int left)
 {
     const gfx_rect_t a = ready_row_rect(i);
     gfx_fill_rect(c, a.x, a.y, a.w, a.h,
-                  ui_theme_color(s.rdy.pressed == i ? UI_C_PANEL_HI
+                  ui_theme_color(s_rdy.pressed == i ? UI_C_PANEL_HI
                                                     : UI_C_PANEL));
     const int ty = a.y + (READY_ROW_H - 20) / 2;
     ready_sign_draw(c, RDY_X + DOT_DX, a.y + READY_ROW_H / 2, r->st);
     gfx_text(c, RDY_X + 18, ty, r->label, SV_FONT_LABEL,
              ui_theme_color(UI_C_TEXT_DIM), 1);
     ready_draw_tag(c, left, RDY_X + RDY_W,
-                   a.y + (READY_ROW_H - READY_TAG_H) / 2, s.rdy.pressed == i);
+                   a.y + (READY_ROW_H - READY_TAG_H) / 2, s_rdy.pressed == i);
     char v[64];
     cut_value(r->value, READY_VALUE_CELLS, v, sizeof(v));
     gfx_text(c, left + READY_TAG_PAD, ty, v, SV_FONT_LABEL,
@@ -591,7 +669,7 @@ uint32_t ready_sig(void)
     h = gfx_key_word(h, head.say);
     h = gfx_key_word(h, head.missing ^ (head.tap ? 0x100u : 0u));
     h = gfx_key_text(h, head.name);
-    h = gfx_key_word(h, (uint32_t)(s.rdy.pressed + 1));
+    h = gfx_key_word(h, (uint32_t)(s_rdy.pressed + 1));
     return h;
 }
 
@@ -613,14 +691,14 @@ bool ready_down(const touch_event_t *evt)
     }
     /* A row's fix opens a list, a warning or another screen: none under
      * a press held anywhere, whose release it would take. */
-    if (s.rdy.pressed >= 0 || svs_press_held()) {
+    if (s_rdy.pressed >= 0 || svs_press_held()) {
         return true;
     }
     for (int i = 0; i < ready_count(); ++i) {
         if (gfx_rect_contains(ready_row_rect(i), evt->point.x,
                               evt->point.y)) {
-            s.rdy.pressed  = i;
-            s.rdy.press_id = evt->point.id;
+            s_rdy.pressed  = i;
+            s_rdy.press_id = evt->point.id;
             ++s.ctrl_rev;
             break;
         }
@@ -633,15 +711,15 @@ bool ready_rest(const touch_event_t *evt)
     if (prog_write_rest(evt)) {
         return true;            /* KST's and HITEC's WRITE */
     }
-    if (evt == NULL || s.rdy.pressed < 0
-        || evt->point.id != s.rdy.press_id) {
+    if (evt == NULL || s_rdy.pressed < 0
+        || evt->point.id != s_rdy.press_id) {
         return false;
     }
     if (evt->type != TOUCH_EVENT_UP) {
         return true;
     }
-    const int i = s.rdy.pressed;
-    s.rdy.pressed = -1;
+    const int i = s_rdy.pressed;
+    s_rdy.pressed = -1;
     ++s.ctrl_rev;
     const gfx_rect_t at = (i == READY_PRESS_TAG) ? drive_tag_rect()
                                                  : ready_row_rect(i);
@@ -668,8 +746,8 @@ bool ready_rest(const touch_event_t *evt)
 void ready_cancel(void)
 {
     prog_ready_reset();
-    if (s.rdy.pressed >= 0) {
-        s.rdy.pressed = -1;
+    if (s_rdy.pressed >= 0) {
+        s_rdy.pressed = -1;
         ++s.ctrl_rev;
     }
 }
@@ -730,8 +808,8 @@ static servo_seq_part_t part_of(const char *why)
     }
     switch (fn_now()->kind(why)) {
     case RDY_K_SUPPLY:
-        return s.rdy.need.prog_5v   ? SERVO_SEQ_PART_PROG_5V
-               : s.rdy.need.pd_mini ? SERVO_SEQ_PART_PD_MINI
+        return s_rdy.need.prog_5v   ? SERVO_SEQ_PART_PROG_5V
+               : s_rdy.need.pd_mini ? SERVO_SEQ_PART_PD_MINI
                                     : SERVO_SEQ_PART_NONE;
     case RDY_K_PD_MINI:
         return SERVO_SEQ_PART_PD_MINI;
@@ -778,15 +856,15 @@ void svs_order_follow(void)
                       || servo_test_running(&s.test)
                       || servo_limrun_running(&s.lim)
                       || servo_rauto_running(&s.ra.run);
-    if (busy && !s.order_on) {
-        s.order_at = shown_now();
+    if (busy && !s_order.on) {
+        s_order.at = shown_now();
     }
-    s.order_on = busy;
+    s_order.on = busy;
 }
 
 order_target_t svs_order_at(void)
 {
-    return s.order_on ? s.order_at : shown_now();
+    return s_order.on ? s_order.at : shown_now();
 }
 
 /* Every output the sequence may have switched, off; the bench to SAFE.
@@ -812,10 +890,10 @@ void svs_supplies_off(void)
         return;
     }
     if (prog5v_box_shown()
-        && (prog5v_box_on() || s.rdy.need.prog_5v)) {
+        && (prog5v_box_on() || s_rdy.need.prog_5v)) {
         prog5v_box_ask_off(PROG5V_BY_SERVO);
     }
-    if (s.rdy.need.pd_mini || supply_screen_output_live()) {
+    if (s_rdy.need.pd_mini || supply_screen_output_live()) {
         supply_screen_ask_off();
     }
 }
@@ -857,22 +935,22 @@ static bool far_line_out(void)
  */
 static void name_failure(const char *refused)
 {
-    const servo_seq_part_t p = servo_seq_part(&s.rdy.seq);
+    const servo_seq_part_t p = servo_seq_part(&s_rdy.seq);
     char cause[72];
-    if (servo_seq_why(&s.rdy.seq) == SERVO_SEQ_WHY_FAILSAFE
+    if (servo_seq_why(&s_rdy.seq) == SERVO_SEQ_WHY_FAILSAFE
         && p != SERVO_SEQ_PART_CLEAR) {
         /* The words the control task gives the IOmcu's refusal of the
          * supply's ON (supply_link_on_ended()). */
-        snprintf(s.rdy.fail_buf, sizeof(s.rdy.fail_buf), "%s",
+        snprintf(s_rdy.fail_buf, sizeof(s_rdy.fail_buf), "%s",
                  supply_refusal_pd(far_line_out()
                                        ? SUPPLY_LINK_SAY_HEARTBEAT
                                        : SUPPLY_LINK_SAY_FAILSAFE));
-        s.rdy.fail = s.rdy.fail_buf;
-        ui_router_set_alert(s.rdy.fail);
-        s.rdy.fail_alert = ui_router_alert_number();
+        s_rdy.fail = s_rdy.fail_buf;
+        ui_router_set_alert(s_rdy.fail);
+        s_rdy.fail_alert = ui_router_alert_number();
         return;
     }
-    switch (servo_seq_why(&s.rdy.seq)) {
+    switch (servo_seq_why(&s_rdy.seq)) {
     case SERVO_SEQ_WHY_FAILSAFE:
         snprintf(cause, sizeof(cause), TR(SQ_STILL_LATCHED),
                  (unsigned)SERVO_SEQ_CLEAR_MS);
@@ -880,7 +958,7 @@ static void name_failure(const char *refused)
     case SERVO_SEQ_WHY_TIMEOUT:
         if (p == SERVO_SEQ_PART_ARM) {
             snprintf(cause, sizeof(cause), TR(SQ_NOT_ARMED),
-                     (unsigned)(s.rdy.need.arm_ms != 0u ? s.rdy.need.arm_ms
+                     (unsigned)(s_rdy.need.arm_ms != 0u ? s_rdy.need.arm_ms
                                                         : SERVO_SEQ_ARMED_MS));
         } else {
             snprintf(cause, sizeof(cause), TR(SQ_NO_READBACK),
@@ -895,11 +973,11 @@ static void name_failure(const char *refused)
         snprintf(cause, sizeof(cause), "%s", svs_error_cause());
         break;
     }
-    snprintf(s.rdy.fail_buf, sizeof(s.rdy.fail_buf), TR(SQ_FAILED),
+    snprintf(s_rdy.fail_buf, sizeof(s_rdy.fail_buf), TR(SQ_FAILED),
              part_name(p), cause);
-    s.rdy.fail = s.rdy.fail_buf;
-    ui_router_set_alert(s.rdy.fail);
-    s.rdy.fail_alert = ui_router_alert_number();
+    s_rdy.fail = s_rdy.fail_buf;
+    ui_router_set_alert(s_rdy.fail);
+    s_rdy.fail_alert = ui_router_alert_number();
 }
 
 /** @brief The failure's line and its band go: a screen left takes its
@@ -907,9 +985,9 @@ static void name_failure(const char *refused)
  *         another alert replaced stays (ui_router_withdraw_alert()). */
 static void drop_failure(void)
 {
-    s.rdy.fail = NULL;
-    (void)ui_router_withdraw_alert(s.rdy.fail_alert);
-    s.rdy.fail_alert = 0u;
+    s_rdy.fail = NULL;
+    (void)ui_router_withdraw_alert(s_rdy.fail_alert);
+    s_rdy.fail_alert = 0u;
 }
 
 /**
@@ -920,7 +998,7 @@ static void drop_failure(void)
 static void apply(const servo_seq_do_t *d, const char *refused)
 {
     if (d->clear) {
-        s.rdy.clear_owed = true;
+        s_rdy.clear_owed = true;
     }
     if (d->set_pwm && !target_locked_by_bench(SET_SERVO_PORT_PWM)) {
         svs_run_port_pwm();
@@ -942,7 +1020,7 @@ static void apply(const servo_seq_do_t *d, const char *refused)
         ++s.arm_rev;
     }
     if (d->all_off) {
-        s.rdy.clear_owed = false;
+        s_rdy.clear_owed = false;
         start_clear_withdraw();     /* one still queued is not written */
         svs_all_off();
         name_failure(refused);
@@ -965,8 +1043,8 @@ static bool far_latched(void)
 
 bool servo_screen_take_clear(void)
 {
-    const bool owed = s.rdy.clear_owed;
-    s.rdy.clear_owed = false;
+    const bool owed = s_rdy.clear_owed;
+    s_rdy.clear_owed = false;
     return owed;
 }
 
@@ -975,15 +1053,15 @@ bool svs_seq_begin(void)
     if (svs_seq_busy()) {
         return false;
     }
-    s.rdy.need = drive_shown() ? drive_seq_need() : svs_seq_need();
+    s_rdy.need = drive_shown() ? drive_seq_need() : svs_seq_need();
     /* The failsafe latched at the hold: the steps write CLEAR first, as
      * ARM does.  Not while the heartbeat is distrusted: ARM writes its
      * CLEAR only once the IOmcu trusts the line, and no CLEAR lifts that
      * fault. */
-    s.rdy.need.clear = !nr_on() && far_latched() && !far_line_out();
-    s.rdy.fail = NULL;
-    s.rdy.clear_owed = false;
-    if (!servo_seq_begin(&s.rdy.seq, &s.rdy.need, seq_now())) {
+    s_rdy.need.clear = !nr_on() && far_latched() && !far_line_out();
+    s_rdy.fail = NULL;
+    s_rdy.clear_owed = false;
+    if (!servo_seq_begin(&s_rdy.seq, &s_rdy.need, seq_now())) {
         return false;
     }
     ++s.ctrl_rev;
@@ -1006,8 +1084,8 @@ static bool rail_low_text(const char *why)
 
 bool svs_seq_rail_waits(const char *why)
 {
-    return rail_low_text(why) && svs_seq_busy() && s.rdy.need.settle
-           && servo_seq_step_now(&s.rdy.seq) == SERVO_SEQ_READBACK;
+    return rail_low_text(why) && svs_seq_busy() && s_rdy.need.settle
+           && servo_seq_step_now(&s_rdy.seq) == SERVO_SEQ_READBACK;
 }
 
 bool svs_seq_frame(const char *refused)
@@ -1019,8 +1097,8 @@ bool svs_seq_frame(const char *refused)
     /* The PD mini was judged at the hold.  Until the steps ask its ON, a
      * rail fed from elsewhere since then refuses them, so the PD mini is
      * never switched on beside another supply. */
-    if (refused == NULL && s.rdy.need.pd_mini
-        && servo_seq_step_now(&s.rdy.seq) < SERVO_SEQ_READBACK
+    if (refused == NULL && s_rdy.need.pd_mini
+        && servo_seq_step_now(&s_rdy.seq) < SERVO_SEQ_READBACK
         && !(drive_shown() ? drive_seq_need() : svs_seq_need()).pd_mini) {
         refused = TR(RDY_FED_WHY);
     }
@@ -1029,10 +1107,10 @@ bool svs_seq_frame(const char *refused)
      * judge a refusal only on its reading.  An ON asked goes off with the
      * rest. */
     const char *low = prog5v_box_input_why();
-    if (low != NULL && s.rdy.need.prog_5v
-        && servo_seq_step_now(&s.rdy.seq) <= SERVO_SEQ_READBACK) {
+    if (low != NULL && s_rdy.need.prog_5v
+        && servo_seq_step_now(&s_rdy.seq) <= SERVO_SEQ_READBACK) {
         servo_seq_do_t d;
-        servo_seq_abort(&s.rdy.seq, SERVO_SEQ_WHY_REFUSED, &d);
+        servo_seq_abort(&s_rdy.seq, SERVO_SEQ_WHY_REFUSED, &d);
         apply(&d, low);
         ++s.arm_rev;
         return false;
@@ -1056,11 +1134,11 @@ bool svs_seq_frame(const char *refused)
         .latched = far_latched(),
         .line_out = far_line_out(),
     };
-    const servo_seq_step_t was = servo_seq_step_now(&s.rdy.seq);
+    const servo_seq_step_t was = servo_seq_step_now(&s_rdy.seq);
     servo_seq_do_t d;
-    servo_seq_step(&s.rdy.seq, seq_now(), &in, &d);
+    servo_seq_step(&s_rdy.seq, seq_now(), &in, &d);
     apply(&d, refused);
-    if (servo_seq_step_now(&s.rdy.seq) != was) {
+    if (servo_seq_step_now(&s_rdy.seq) != was) {
         ++s.arm_rev;
     }
     return d.start;
@@ -1069,7 +1147,7 @@ bool svs_seq_frame(const char *refused)
 void svs_seq_started(bool ok, const char *why)
 {
     servo_seq_do_t d;
-    servo_seq_started(&s.rdy.seq, ok, &d);
+    servo_seq_started(&s_rdy.seq, ok, &d);
     apply(&d, why);
     ++s.arm_rev;
 }
@@ -1083,9 +1161,9 @@ void svs_seq_end(servo_test_abort_t why)
         return;
     }
     servo_seq_do_t d;
-    s.rdy.stop_why = (uint8_t)why;
-    servo_seq_abort(&s.rdy.seq, SERVO_SEQ_WHY_STOP, &d);
-    s.rdy.clear_owed = false;
+    s_rdy.stop_why = (uint8_t)why;
+    servo_seq_abort(&s_rdy.seq, SERVO_SEQ_WHY_STOP, &d);
+    s_rdy.clear_owed = false;
     start_clear_withdraw();
     if (why == SERVO_TEST_AB_LEFT) {
         /* The leave switches the outputs itself: SAFE, and the ports' 5V
@@ -1101,7 +1179,7 @@ void svs_seq_end(servo_test_abort_t why)
 
 bool svs_seq_busy(void)
 {
-    return servo_seq_busy(&s.rdy.seq);
+    return servo_seq_busy(&s_rdy.seq);
 }
 
 /**
@@ -1117,7 +1195,7 @@ static const char *step_name(servo_seq_step_t st)
     case SERVO_SEQ_PWM:
         return TR(RDY_PWM);
     case SERVO_SEQ_SUPPLY:
-        return s.rdy.need.prog_5v ? "PROG 5V" : "PD MINI";
+        return s_rdy.need.prog_5v ? "PROG 5V" : "PD MINI";
     case SERVO_SEQ_READBACK:
         return TR(SQ_READBACK);
     case SERVO_SEQ_ARM:
@@ -1133,12 +1211,12 @@ const char *svs_seq_line(char *buf, size_t n)
         return "";
     }
     buf[0] = '\0';
-    const servo_seq_step_t st = servo_seq_step_now(&s.rdy.seq);
+    const servo_seq_step_t st = servo_seq_step_now(&s_rdy.seq);
     if (st == SERVO_SEQ_IDLE) {
         return buf;
     }
     int count = 0;
-    const int at = servo_seq_number(&s.rdy.need, st, &count);
+    const int at = servo_seq_number(&s_rdy.need, st, &count);
     snprintf(buf, n, TR(SQ_LINE), (unsigned)at, (unsigned)count,
              step_name(st));
     return buf;
@@ -1150,7 +1228,7 @@ const char *svs_seq_label(char *buf, size_t n)
         return "";
     }
     buf[0] = '\0';
-    const servo_seq_step_t st = servo_seq_step_now(&s.rdy.seq);
+    const servo_seq_step_t st = servo_seq_step_now(&s_rdy.seq);
     if (st != SERVO_SEQ_IDLE) {
         snprintf(buf, n, "%s ...", step_name(st));
     }
@@ -1159,10 +1237,10 @@ const char *svs_seq_label(char *buf, size_t n)
 
 const char *svs_seq_failure(void)
 {
-    return s.rdy.fail;
+    return s_rdy.fail;
 }
 
 servo_test_abort_t svs_seq_stop_why(void)
 {
-    return (servo_test_abort_t)s.rdy.stop_why;
+    return (servo_test_abort_t)s_rdy.stop_why;
 }

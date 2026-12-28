@@ -56,7 +56,7 @@ _Static_assert(RA_PLOT_Y + UI_TAP_MIN <= RA_LINE_Y - 4,
 void rauto_init(void)
 {
     servo_rauto_init(&s.ra.run);
-    ready_init();
+    prog_ready_reset();
 }
 
 bool rauto_shown(void)
@@ -723,7 +723,7 @@ uint32_t rauto_sig(void)
         (uint32_t)(uintptr_t)rauto_hold_blocked(NULL),
         (uint32_t)(uintptr_t)s.ra.note,
         (uint32_t)(uintptr_t)svs_seq_failure(),
-        (uint32_t)servo_seq_step_now(&s.rdy.seq),
+        (uint32_t)servo_seq_step_now(svs_seq()),
         (uint32_t)lroundf(settings_get(SET_RUDDER_DEFL_LO) * 10.0f),
         (uint32_t)lroundf(settings_get(SET_RUDDER_DEFL_HI) * 10.0f),
         (uint32_t)rauto_margin_now(),

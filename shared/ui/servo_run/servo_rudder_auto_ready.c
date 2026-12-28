@@ -233,7 +233,7 @@ const char *rauto_check(int k)
         return !rudder_defl(&d) ? TR(RA_NO_ANGLE) : NULL;
     }
     case CK_ZERO:
-        return !s.rud.geo.zeroed ? TR(RA_NO_ZERO) : NULL;
+        return !rudder_zeroed() ? TR(RA_NO_ZERO) : NULL;
     default:
         return NULL;
     }

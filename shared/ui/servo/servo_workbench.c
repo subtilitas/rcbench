@@ -205,7 +205,6 @@ void wb_init(void)
 {
     ui_wb_strip_init(&s.wb, SERVO_TASKS, UI_WB_STRIP_X, UI_WB_STRIP_Y);
     s.run_list = RL_NONE;
-    rudder_init();
 }
 
 void wb_enter(void)

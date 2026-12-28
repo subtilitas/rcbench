@@ -558,7 +558,7 @@ void svs_tag_text(char *out, size_t n)
  * 32 of its 35 cells. */
 void svs_draw_tag(gfx_canvas_t *c, gfx_rect_t r)
 {
-    const bool down = s.rdy.pressed == READY_PRESS_TAG;
+    const bool down = ready_tag_pressed();
     char line[40];
     svs_tag_text(line, sizeof(line));
     if (in_force_dangerous()) {
@@ -774,11 +774,11 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
             /* RUDDER AUTO, TEST, LIMIT RUN, KST and HITEC: the READY card
              * in the output card's place. */
             ready_render(c);
-            s.rdy.drawn[buf] = ready_sig();
+            (void)ready_drawn(buf, ready_sig());
         } else if (drive_shown()) {
             /* LIVE, SWEEP and RUDDER: the READY rows over their controls. */
             drive_render_card(c);
-            s.rdy.drawn[buf] = ready_sig();
+            (void)ready_drawn(buf, ready_sig());
         }
         s.drawn_fp[buf] = foot_sig();
         draw_footer(c);
@@ -816,11 +816,10 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
          * HITEC's card draws it with its rows. */
         const uint32_t rsig = ready_sig();
         const bool power = s.drawn_power[buf] != s.power_rev;
-        const bool rows = s.rdy.drawn[buf] != rsig;
+        const bool rows = ready_drawn(buf, rsig);
         const bool sup = s.drawn_sup[buf] != s.sup_rev;
         s.drawn_power[buf] = s.power_rev;
         if (rows) {
-            s.rdy.drawn[buf] = rsig;
             clipped(c, ready_card_rect(), ready_render);
         }
         if (power && (!rows || drive_shown())) {

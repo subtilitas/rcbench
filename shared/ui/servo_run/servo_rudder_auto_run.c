@@ -60,7 +60,7 @@ uint8_t rauto_margin_now(void)
 static bool defl_now(float *deg)
 {
     /* rudder_defl() first: it drops a zero taken from another source. */
-    return rudder_defl(deg) && s.rud.geo.zeroed;
+    return rudder_defl(deg) && rudder_zeroed();
 }
 
 /**
@@ -191,7 +191,7 @@ static void ra_step(void)
     for (int k = 0; k < 2; ++k) {
         float deg = 0.0f;
         const bool have = defl_now(&deg);
-        if (servo_rauto_running(&s.ra.run) && !s.rud.geo.zeroed) {
+        if (servo_rauto_running(&s.ra.run) && !rudder_zeroed()) {
             /* Another ANGLE SOURCE, or the IMU's other AXIS or SIGN,
              * dropped the zero the run measures from. */
             servo_rauto_abort(&s.ra.run, SERVO_TEST_AB_SETTINGS, test_now());

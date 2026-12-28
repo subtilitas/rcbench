@@ -13,6 +13,7 @@
 
 #include "servo_screen_core_int.h"
 #include "servo_run_int.h"
+#include "servo_state_test.h"
 
 void run_probe(run_probe_t *o)
 {
@@ -30,8 +31,8 @@ void run_probe(run_probe_t *o)
                | (s.lim_prog ? 4 : 0) | (s.lim_pulses ? 8 : 0)
                | (s.imu_neg ? 16 : 0) | (s.nod_neg ? 32 : 0)
                | (s.imu_axis << 8) | (s.nod_axis << 12);
-    o->zero   = s.rud.geo.zero_deg;
-    o->zeroed = s.rud.geo.zeroed ? 1 : 0;
+    o->zero   = servo_state_rudder()->zero_deg;
+    o->zeroed = servo_state_rudder()->zeroed ? 1 : 0;
     o->fn     = s.fn;
     const char *id = servo_active_id();
     snprintf(o->id, sizeof(o->id), "%s", id != NULL ? id : "");
@@ -120,7 +121,7 @@ const char *run_probe_info(void)
 
 bool run_probe_zeroed(void)
 {
-    return s.rud.geo.zeroed;
+    return rudder_zeroed();
 }
 
 uint16_t run_probe_still(void)
