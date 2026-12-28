@@ -17,7 +17,7 @@
 #include "outputs.h"
 #include "servo_node_link.h"
 #include "srv_pair.h"
-#include "../../shared/ui/node_link/servo_node_link_test.h"
+#include "../../shared/node_link/servo_node_link_test.h"
 
 /** @brief The rig, the session and the arm state the node's frames show. */
 static rig_t   g;

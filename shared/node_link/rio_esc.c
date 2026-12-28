@@ -15,7 +15,7 @@
 #include "link_pages_outputs.h"
 #include "link_pages_prog.h"
 #include "out_bind.h"
-#include "port_ref.h"
+#include "port_ref_node.h"
 #include "rio_prog.h"
 
 _Static_assert(PAGE_REQ_ACK == KST_LINK_ACK

@@ -139,8 +139,8 @@ A change fails if:
   `rp2350/` folder, is in no `CMakeLists.txt` of its module
   (`tools/module_sources.py --check`), lies in a folder whose files lie in
   subfolders ([A file in a subfolder](docs/Building.md#a-file-in-a-subfolder)),
-  is not compiled into the host suite, or
-  is linked by no test, or the coverage figure in `README.md` or `README-de.md` is more
+  is not compiled into the host suite, is linked by no test or, under `shared/`,
+  is reached by no source under `firmware/`, or the coverage figure in `README.md` or `README-de.md` is more
   than 1 percentage point from the measurement;
 - a C file under `firmware/node/main`, `firmware/nodecore`, `firmware/devota` or
   `firmware/rpbb/core` is neither compiled into the host suite nor named in
@@ -155,6 +155,9 @@ A change fails if:
   `tools/layers.txt` does not name: `tools/check_layers.py --check` names the
   file, the line and what to do
   ([Layers](docs/Building.md#layers));
+- a file begins with a word its folder's line in `tools/prefixes.txt` does not
+  name, or a header declares a function with a short form (`nsp_`) that stands
+  there for another header, or not at all: `tools/check_prefixes.py --check`;
 - a module's CMake file does not name a module it includes, or names one it
   includes nothing of: `tools/check_cmake_edges.py --check`;
 - a C file names a register, a flag or a minor of the link and does not include
@@ -464,11 +467,11 @@ A C file and its private header lie in `shared/ui/<folder>`, a public header in
 | --- | --- |
 | `frame` | router, status band, alerts, STOP, guide, focus, screenshot, splash, home |
 | `controls` | buttons, icons, settings lists, tabs, sliders, keypad, keyboard, plot, footer |
-| `servo` | SERVO: hub, LIVE, SWEEP, TEST, settings lists |
+| `servo` | SERVO: hub, LIVE, SWEEP, TEST, settings lists, servo label |
 | `servo_run` | LIMIT RUN, RUDDER, RUDDER AUTO, the READY card, start and end of a run |
 | `prog_servo` | programming of KST and HITEC servos |
 | `prog_esc` | programming of an ESC (electronic speed controller): signal wire, throttle stick, YGE |
-| `motor` | MOTOR & ESC, BALANCE |
+| `motor` | MOTOR & ESC, BALANCE, the servo node's throttle outputs |
 | `supply` | SUPPLY, the supply chip, who holds a supply or a programming port |
 | `receiver` | RECEIVER |
 | `outputs` | OUTPUTS, LAYOUT, PICK A PIN, board drawing, names of pins and ports |
@@ -476,11 +479,14 @@ A C file and its private header lie in `shared/ui/<folder>`, a public header in
 | `files` | FILES, text viewer and editor |
 | `setup` | SETUP, settings backup, SENSORS, QR scanner, WI-FI, ABOUT |
 | `update` | UPDATES, PANEL UPDATE, IOMCU |
-| `wireless` | WIRELESS, SEARCH; IMU, Dial, power, balance and angle node |
-| `node_link` | the servo node's connection, its ports as targets, runs and programmers on them |
-| `servo_node` | the SERVO NODE screen |
-| `label` | label printer, servo label |
+| `wireless` | WIRELESS, SEARCH; IMU, Dial, power, balance and angle node; label printer |
+| `servo_node` | the SERVO NODE screen; the servo node's ports as targets, runs and programmers on them |
 | `plane` | PLANE |
+
+What draws nothing and words nothing lies below the screens in a module of its own:
+the connection to the nodes in `shared/node_link`, the label printer's client and
+layout in `shared/label`. `tools/check_layers.py` fails on an include of `shared/ui`
+from there.
 
 ### The folders of firmware/node/main
 
@@ -579,9 +585,8 @@ SETUP > PANEL.
    tree.
 5. **The router.** `shared/ui/frame/ui_router_screens.c` takes the include,
    a `case` in `ui_router_screen()` and a row of `k_openers` for each screen
-   that opens it, so that the home tag returns there. A `case` that is missing
-   compiles and answers the overview's table; `test_screen_table` fails on it
-   with the id's number.
+   that opens it, so that the home tag returns there. The compiler names an id
+   without a `case` (`-Wswitch`), and `-Werror` ends the host build on it.
 6. **The way in.** A tile, row or button of an existing screen calls the
    screen's open function. The include of the header from another folder
    of `shared/ui` needs an `OPEN` entry with its reason in

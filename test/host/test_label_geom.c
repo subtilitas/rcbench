@@ -17,7 +17,7 @@
 #include "label_bitmap.h"
 #include "print_spec.h"
 #include "prn_job.h"
-#include "../../shared/ui/label/label_bitmap_test.h"
+#include "../../shared/label/label_bitmap_test.h"
 
 /** @brief Bitmaps of the cases. @{ */
 static uint8_t s_a[LABEL_BMP_MAX];

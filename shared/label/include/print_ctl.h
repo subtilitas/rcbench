@@ -80,7 +80,7 @@
 #include <stdint.h>
 
 #include "bleuart.h"
-#include "imu_ble.h"
+#include "imu_radio.h"
 #include "label_layout.h"
 #include "lzlit.h"
 #include "print_spec.h"
@@ -88,7 +88,6 @@
 #include "prn_index.h"
 #include "prn_job.h"
 #include "servo_id.h"
-#include "ui_text.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -510,13 +509,6 @@ bool print_ctl_busy(const print_ctl_t *c);
  * @param out Receives it.
  */
 void print_ctl_view_of(const print_ctl_t *c, print_view_t *out);
-
-/**
- * @brief The text of an error, TX_PRINT_ERR_*.
- * @param err print_err_t.
- * @return The text's id; TX_PRINT_ERR_SILENT for a value out of range.
- */
-ui_text_id_t print_err_text(uint8_t err);
 
 /**
  * @brief Whether a view shows a request in work.

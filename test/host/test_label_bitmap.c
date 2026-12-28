@@ -13,7 +13,7 @@
 #include "greatest.h"
 
 #include "label_bitmap.h"
-#include "../../shared/ui/label/label_bitmap_test.h"
+#include "../../shared/label/label_bitmap_test.h"
 
 /** @brief A bitmap of the longest label. */
 static uint8_t s_bits[LABEL_BMP_MAX];

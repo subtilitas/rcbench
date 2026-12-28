@@ -31,6 +31,17 @@ typedef enum {
     BIND_REFUSED,       /**< the far end answered and would not have it    */
 } bind_write_t;
 
+/**
+ * @brief What became of the last write of the binding: the text under LAST
+ *        WRITE in both views of OUTPUTS.
+ */
+typedef enum {
+    OUTPUTS_IDLE = 0,   /**< nothing written yet, or a write not sent     */
+    OUTPUTS_OK,         /**< the IOmcu took it                      */
+    OUTPUTS_NO_LINK,    /**< nothing answered                             */
+    OUTPUTS_REFUSED,    /**< it answered and would not have it            */
+} outputs_result_t;
+
 /** @brief The first minor that serves SERVO's frame rate. */
 #define LINK_MINOR_SERVO_RATE 1u
 

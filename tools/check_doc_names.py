@@ -58,7 +58,7 @@ ALLOW = ROOT / "tools" / "check_doc_names_allow.txt"
 REPORT_ONLY: tuple[str, ...] = ()
 
 # Pages that state what was: released versions and the research's records.
-SKIPPED = ("CHANGELOG*.md", "hardware/research/*", "third_party/*")
+SKIPPED = ("CHANGELOG*.md", "hardware/research/*")
 
 # The German web help: its pages name no code, so a single English word of
 # the interface is a hit there too.

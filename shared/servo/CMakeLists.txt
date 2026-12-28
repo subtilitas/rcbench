@@ -8,7 +8,7 @@
 # against the INA3221's windows, then the servo's own LEFT and RIGHT ANGLE
 # through the programmer.  The words of the test and its report are
 # ui_text.def's (servo_str.c).
-set(SRCS servo_limit.c servo_sync.c servo_sim.c servo_sweep.c servo_move.c
+set(SRCS servo_limit.c servo_sweep.c servo_move.c
          servo_test.c servo_brownout.c servo_rudder.c servo_str.c servo_report.c servo_limrun.c servo_limrun_prog.c servo_limrun_report.c
          servo_gap.c servo_angle.c servo_rudder_auto.c servo_rudder_auto_prog.c servo_rudder_auto_report.c
          servo_rudder_auto_verify.c servo_rudder_auto_search.c servo_rudder_auto_range.c

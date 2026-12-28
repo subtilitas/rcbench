@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The servo node's channel stream on the panel
- *         (shared/ui/node_link/srv_win.c): the slices of a long notification
+ *         (shared/node_link/srv_win.c): the slices of a long notification
  *         joined, and the model the SERVO NODE screens read.
  *
  * The failures this is about: two packets joined into one when slices are
@@ -16,7 +16,7 @@
 #include "greatest.h"
 
 #include "srv_win.h"
-#include "../../shared/ui/node_link/srv_win_test.h"
+#include "../../shared/node_link/srv_win_test.h"
 
 #include <stdint.h>
 #include <string.h>

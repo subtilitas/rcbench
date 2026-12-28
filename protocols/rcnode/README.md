@@ -47,7 +47,7 @@ server on its own Bluetooth stack. The caller moves the bytes.
   into events of 40 bytes, each with its offset and the notification's
   number; every packet of `RCNODE_PKT_MAX` or less is one event, a longer
   one is joined again from one notification's events
-  (`shared/ui/include/node_link/srv_win.h`). The joiner takes
+  (`shared/node_link/include/srv_win.h`). The joiner takes
   `RCNODE_T_SRV_PAGE` as well, up to 78 bytes.
 - The service and characteristic UUIDs (universally unique identifiers)
   share the base `72636265-6E63-6800-XXXX-000000000000`. The first 7 bytes

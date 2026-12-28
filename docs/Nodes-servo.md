@@ -1169,7 +1169,7 @@ and the node takes SRV_GRANT.
 
 ## The panel and the servo node
 
-The panel's client (`shared/ui/node_link/srv_node.c`, `firmware/panel/main/panel_srv.c`)
+The panel's client (`shared/node_link/srv_node.c`, `firmware/panel/main/panel_srv.c`)
 runs in the `blec` task as owner 7 of the Bluetooth LE hub, every 5ms. SETUP
 > WIRELESS > SERVO NODE binds and shows the node
 ([WIRELESS: the servo node](Screens-setup.md#wireless-the-servo-node)). INFO has
@@ -1220,7 +1220,7 @@ A node built before the stream refuses SRV_WINREP by its op (ATT error
 took it streams from the write; the panel joins each `RCNODE_T_SRV_WIN`
 from the 40-byte events its host cuts a notification into (40, 40, 40 and
 4 bytes) and keeps the model the SERVO NODE screens read
-(`shared/ui/node_link/srv_win.c`):
+(`shared/node_link/srv_win.c`):
 
 | Value | Rule |
 | --- | --- |
@@ -1319,10 +1319,10 @@ answers it with a passing status: a full buffer (status 6) or ATT error
 
 The panel reads and writes the node IOmcu's pages through
 [the page tunnel](#the-page-tunnel) with the link code it uses for its own
-IOmcu, on a task of its own, `rio` (`shared/ui/node_link/rio.c`,
+IOmcu, on a task of its own, `rio` (`shared/node_link/rio.c`,
 `firmware/panel/main/panel_rio.c`). The control task and its 5ms pass do
 not take part: a radio exchange takes 30 to 100ms. The `blec` task sends
-the writes (`shared/ui/node_link/srv_tun.c`):
+the writes (`shared/node_link/srv_tun.c`):
 
 | Rule | Value |
 | --- | --- |
@@ -1396,14 +1396,14 @@ reads it. The panel never writes a PIN for a session: a PIN is kept in
 the IOmcu's flash, and it is set on the node's OUTPUTS, entry `PROG PORT`
 ([Screens](Screens-setup.md#two-boards-the-servo-node)). SERVO's LIMIT RUN and
 RUDDER AUTO take their pulses from the same port
-(`shared/ui/node_link/rio_pulse.c`): PROG's range, CMD and PWM bit, written through the
+(`shared/node_link/rio_pulse.c`): PROG's range, CMD and PWM bit, written through the
 tunnel, the port's PWM bit on from the set-up before the ARM to the run's
 end. While the pulse is driven no programmer exchange and no snapshot pass
 runs. A PWM bit the snapshot shows with the node SAFE and no run is
 switched off. No SRV_CMD goes for such a run, and neither the node nor its
 IOmcu needs a page or a protocol version for it past PROG itself. A second KST
 link module and a second HITEC link module run on `rio`
-(`shared/ui/node_link/rio_prog.c`, `firmware/panel/main/panel_rio_prog.c`); the
+(`shared/node_link/rio_prog.c`, `firmware/panel/main/panel_rio_prog.c`); the
 local programmers on the control task are not touched. The screens' own
 models hand their commands to the control task, which hands
 them on to `rio` while the target is a node port or a session holds one.
@@ -1438,7 +1438,7 @@ MOTOR & ESC > PROGRAM's ESC wire and YGE pages program an ESC
 (electronic speed controller) on `NODE S1` to `NODE S9`. Their PORT row
 lists the local targets first, then each node port the node has a target
 on. A second ESC wire link module and a second YGE link module run on
-`rio` (`shared/ui/node_link/rio_esc.c`, in the same service as the KST and HITEC
+`rio` (`shared/node_link/rio_esc.c`, in the same service as the KST and HITEC
 ones). The node's IOmcu runs the session as the local one does
 ([LinkEsc](LinkEsc.md), [LinkYge](LinkYge.md)).
 

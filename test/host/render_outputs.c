@@ -52,7 +52,7 @@
 #include "ui_layout.h"
 #include "ui_screen.h"
 #include "wireless_srv.h"
-#include "../../shared/ui/node_link/outputs_node_test.h"
+#include "../../shared/ui/outputs/outputs_node_test.h"
 #include "../../shared/ui/outputs/outputs_screen_test.h"
 #include "../../shared/ui/outputs/picker_screen_test.h"
 

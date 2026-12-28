@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The panel's bond with the servo node (shared/ui/node_link/srv_bond.c).
+ * @brief The panel's bond with the servo node (shared/node_link/srv_bond.c).
  *
  * The failures this is about: a link counted as bonded without an
  * authenticated 16-byte key; a stored key never used; a key the node
@@ -15,7 +15,7 @@
 
 #include "srv_bond.h"
 #include "srv_node.h"
-#include "../../shared/ui/node_link/srv_bond_test.h"
+#include "../../shared/node_link/srv_bond_test.h"
 
 /** @brief Every action owed, in srvb_take()'s order, as a bit set. */
 static unsigned drain(srvb_t *b)

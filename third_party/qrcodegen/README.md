@@ -1,7 +1,7 @@
 # qrcodegen
 
 The QR (Quick Response) code encoder of the servo label
-(`shared/ui/label/label_layout.c`): text in, a matrix of modules out. No heap; the
+(`shared/label/label_layout.c`): text in, a matrix of modules out. No heap; the
 caller gives two buffers of `qrcodegen_BUFFER_LEN_FOR_VERSION(v)` bytes.
 
 | Item | Value |

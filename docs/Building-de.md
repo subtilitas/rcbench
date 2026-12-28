@@ -17,7 +17,9 @@ rcbench/
     gfx/                  Rasterizer, acht Fonts und kantengeglättete Ring-Tabellen
     touch/                Koordinaten- und Event-Mapping; die Register-Decoder der Touch-Controller der Module (FT5x06, CST816)
     theme/                das Aussehen, das alle Anzeigen teilen: dunkle und helle Palette, Helligkeit und Kontrast · Geometrie und gemeinsame Maße des Panels
-    ui/                   die Bildschirme und Bedienelemente des Panels, je ein Ordner: frame · controls · servo · servo_run · prog_servo · prog_esc · motor · supply · receiver · outputs · logs · files · setup · update · wireless · node_link · servo_node · label · plane
+    ui/                   die Bildschirme und Bedienelemente des Panels, je ein Ordner: frame · controls · servo · servo_run · prog_servo · prog_esc · motor · supply · receiver · outputs · logs · files · setup · update · wireless · servo_node · plane
+    label/                der Etikettendrucker ohne seine Bildschirme: Bitmap, Layout mit QR-Code, Index der Druckerdateien, der Bluetooth-LE-Client und sein Auftrag
+    node_link/            die Verbindung des Panels zu den Funkmodulen: der gemeinsame Client, der Controller des Servo Moduls, sein Seitentunnel und der IOmcu dahinter
     settings/             typisiertes Schema und Werte
     logfile/              Zahlen- und CSV-Parsing
     files/                Kern von Dateimanager und Editor: Textpuffer · Hervorhebung · Namen und Pfade · Kartentabelle · Fenster · Regeln · Aufträge
@@ -28,7 +30,7 @@ rcbench/
     outputs/              Kanäle · Treibertabelle · Arming, Slew und Staleness
     rsn9/                 die Servoschiene des Servo Modul(9x): die Schnittstelle des Boards (rsn9_rail.h), Treiber für TPS55285, HUSB238 und INA3221 und die Zustandsmaschine für Start, Test und Stopp
     safety/               Heartbeat-Generator (Panel) und -Monitor (IOmcu) · Reset-Ursache des IOmcu · Schleifen-Watchdog des IOmcu
-    servo/                Endlagen- und Abgleichsuche · Servomodell
+    servo/                Endlagensuche · Sweep · automatischer Test · RUDDER AUTO
     can/                  Bit Timing für beide Controller · MCP2515-Register · Echo-Selbsttest · Sendewarteschlange
     esc/                  ESC-Programmierprofile, ihr JSON-Leser und die Registry
     sense/                Sensoren am I2C-Bus und ihr Zeitplan: Strommonitore INA228 und INA3221 · Winkel AS5600 · Beschleunigung QMI8658 und ADXL345 · Temperatur TMP1075 · Port-Expander TCA9554
@@ -134,11 +136,12 @@ Diese Tabelle schreibt `tools/check_layers.py --update` aus der Liste:
 <!-- layers:start -->
 | Ebene | Inhalt | Module |
 | --- | --- | --- |
-| code 10 | Die Images: je eine Firmware | `firmware/panel` · `firmware/iomcu` · `firmware/node` · `firmware/dial` · `firmware/rpbb` · `testbench/touch-injector/rp2350` |
-| code 9 | Teile der Firmware, die auf anderen Teilen aufbauen | `firmware/nodecore` · `firmware/panel/components/wifi_access` |
-| code 8 | Treiber und Verbindungscode auf einem SDK (Software Development Kit) | `firmware/devota` · `firmware/panel/components/art_flash` · `firmware/panel/components/c6_link` · `firmware/panel/components/can_twai` · `firmware/panel/components/display` · `firmware/panel/components/fw_ota` · `firmware/panel/components/gt911` · `firmware/panel/components/settings_nvs` · `firmware/panel/components/storage` · `firmware/rpbb/core` |
-| code 7 | Pins des Panel-Boards; die Regeln des Touch-Injectors | `firmware/panel/components/board` · `testbench/touch-injector/core` |
-| code 6 | Die Bildschirme des Panels; die Dateien des LA | `shared/ui` · `shared/la_sr` |
+| code 11 | Die Images: je eine Firmware | `firmware/panel` · `firmware/iomcu` · `firmware/node` · `firmware/dial` · `firmware/rpbb` · `testbench/touch-injector/rp2350` |
+| code 10 | Teile der Firmware, die auf anderen Teilen aufbauen | `firmware/nodecore` · `firmware/panel/components/wifi_access` |
+| code 9 | Treiber und Verbindungscode auf einem SDK (Software Development Kit) | `firmware/devota` · `firmware/panel/components/art_flash` · `firmware/panel/components/c6_link` · `firmware/panel/components/can_twai` · `firmware/panel/components/display` · `firmware/panel/components/fw_ota` · `firmware/panel/components/gt911` · `firmware/panel/components/settings_nvs` · `firmware/panel/components/storage` · `firmware/rpbb/core` |
+| code 8 | Pins des Panel-Boards; die Regeln des Touch-Injectors | `firmware/panel/components/board` · `testbench/touch-injector/core` |
+| code 7 | Die Bildschirme des Panels; die Dateien des LA | `shared/ui` · `shared/la_sr` |
+| code 6 | Die Funkverbindungen des Panels: die Funkmodule, der Etikettendrucker | `shared/label` · `shared/node_link` |
 | code 5 | Dienste auf dem Modell des Prüfstands | `shared/devupd` · `shared/prnfiles` · `shared/rsn9` · `shared/settings` · `shared/webaccess` |
 | code 4 | Ausgänge, Updates, die Einrichtung eines Flugzeugs; die Regeln, die alle Funkmodule teilen | `shared/fwupdate` · `shared/ncore` · `shared/outputs` · `shared/plane` |
 | code 3 | Das Modell des Prüfstands, Sensoren, Sicherheit und Kartendateien; die kleinen Bildschirme | `shared/artwork` · `shared/bench` · `shared/can` · `shared/dial` · `shared/files` · `shared/safety` · `shared/sense` |
@@ -159,7 +162,9 @@ in einem Unterordner mit dessen Namen (`plane/plane_art.c`). Panel, IOmcu, Funkm
 und Host-Suite bauen aus dieser Liste. `tools/module_sources.py` liest sie für die
 Coverage, die Renderer und die Quellprüfungen.
 `tools/module_sources.py --check` schlägt fehl bei einer C-Datei, die keine Liste
-nennt, und bei einem Namen ohne Datei. Eine Datei, die die Renderer nicht
+nennt, bei einem Namen ohne Datei und bei einer C-Datei von `shared/`, die keine
+Quelle unter `firmware/` erreicht: Was nur die Tests linken, ein Modell oder ein
+Simulator, liegt in `test/host`. Eine Datei, die die Renderer nicht
 übersetzen sollen, ist ein Eintrag mit Grund in `EXCLUDED` von
 `tools/ui_sources.py`; eine Tabelle ohne Funktion ist einer in `DATA_ONLY` von
 `tools/coverage.py`. Ein Test ist ein eigener Eintrag in `test/host/CMakeLists.txt`.
@@ -234,7 +239,7 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 | `hc05` · `dial` · `ledstrip` · `mcp4728` | | | ja |
 | `tps55285` · `rsn9` | | ja | ja |
 | `ncore` | | | ja |
-| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` · `plane` | ja | | ja |
+| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` · `plane` · `label` · `node_link` | ja | | ja |
 
 ## Toolchains
 
@@ -805,9 +810,10 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/check_comment_only.py` | belegt, dass eine Änderung zwischen zwei Commits nur Kommentare und Docstrings berührt, indem es die C-Tokenströme und die Python-Syntaxbäume vergleicht: `tools/check_comment_only.py BASE [HEAD]` |
 | `tools/ui_sources.py` | die C-Quellen, die `render_ui.py` und `frame_cost.py` übersetzen: `shared/ui` und die Module, die die Bildschirme ganz benutzen, aus deren `CMakeLists.txt`, ohne `EXCLUDED`, und einzelne Dateien der übrigen Module; nur Daten |
 | `tools/lib/` | was mehrere Tools teilen, kein Befehl: `git.py` ruft git auf, gibt dessen Ausgabe zurück und listet die versionierten Dateien (`tracked()`) für jede Prüfung, die den Baum liest; `test_lib_git.py` schlägt bei einem Tool fehl, das sie mit einem eigenen Aufruf listet |
-| `tools/module_sources.py` | liest die C-Dateien jedes Moduls unter `shared/` und `protocols/` aus dessen CMake-Dateien, für `coverage.py`, `ui_sources.py`, `check_holds.py` und `stack_check.py`; `--check` schlägt fehl bei einer C-Datei in beliebiger Tiefe, die keine CMake-Datei ihres Moduls nennt, bei einem Namen ohne Datei, bei einer Datei, die in einer Liste zweimal steht, und bei zwei C-Dateien mit einem Namen ([Eine neue C-Datei](#eine-neue-c-datei)) |
+| `tools/module_sources.py` | liest die C-Dateien jedes Moduls unter `shared/` und `protocols/` aus dessen CMake-Dateien, für `coverage.py`, `ui_sources.py`, `check_holds.py` und `stack_check.py`; `--check` schlägt fehl bei einer C-Datei in beliebiger Tiefe, die keine CMake-Datei ihres Moduls nennt, bei einem Namen ohne Datei, bei einer Datei, die in einer Liste zweimal steht, bei zwei C-Dateien mit einem Namen und bei einer C-Datei von `shared/`, die keine Firmware erreicht ([Eine neue C-Datei](#eine-neue-c-datei)) |
 | `tools/move_files.py` | verschiebt Dateien nach einer Tabelle (alter Pfad, TAB, neuer Pfad) in andere Ordner und schreibt jede Stelle um, die sie nennt ([Moving files](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#moving-files)); `--check BASE` beweist, dass der Arbeitsbaum das verschobene `BASE` ist und kein Code-Token sich geändert hat, `--left` nennt, was von Hand bleibt, `--objects` vergleicht die Objektdateien zweier Builds |
 | `tools/check_layers.py`, `tools/layers.txt` | hält die Includes zwischen den Modulen von `shared/`, `protocols/`, `firmware/`, dem Touch-Injector und den Web-Seiten an der Liste der Ebenen in `layers.txt`; `--check` schlägt fehl bei einem Include nach oben oder zur Seite, bei einem Zyklus, bei einer Benutzung, die die Liste nicht nennt oder die kein Include braucht, bei einem privaten Header außerhalb seines Moduls und bei einer veralteten Tabelle; `--update` schreibt die Tabellen von `docs/Building*.md` ([Ebenen](#ebenen)) |
+| `tools/check_prefixes.py`, `tools/prefixes.txt` | hält das erste Wort der Datei- und Funktionsnamen an einer Tabelle: je Ordner von `shared/`, `protocols/` und `firmware/` die Wörter, mit denen seine C-Dateien und Header beginnen, und je Kürzel mit höchstens 5 Zeichen, das eine Funktion beginnt und kein Wort eines Dateinamens ist (`nsp_`), den Header, der sie deklariert; `--check` schlägt fehl bei einem Namen, der in der Tabelle fehlt, und bei einem Eintrag, den kein Name benutzt. Eine Funktion, deren erstes Wort ein Wort eines Dateinamens ist, wird nicht an dieser Datei gehalten |
 | `tools/check_link_pages.py` | hält die Header der Pages getrennt: `--check` schlägt fehl bei einer C-Datei, die einen Namen aus `link_pages_*.h`, `link_page_ids.h` oder `link_version.h` benutzt, ohne diesen Header einzubinden, bei einem solchen Include ohne Benutzung, bei `link_pages.h`, bei einem Namen, den zwei von ihnen definieren, und bei einem Header über 200 Codezeilen; `--write` korrigiert die Include-Zeilen ([Die Header der Pages](Link-de.md#die-header-der-pages)) |
 | `tools/check_screens.py` | hält die Bildschirme von `shared/ui` an ihren eigenen Dateien; `--check` schlägt fehl bei der Tabelle eines Bildschirms (`ui_screen_t`) ohne `.invalidate`, bei einem Druck aus `ui_press.h`, den kein `.leave` fallen lässt, bei einem Include eines Bildschirm-Headers aus einem anderen Ordner oder aus der Datei eines anderen Bildschirms, den die Liste im Werkzeug nicht mit Grund nennt, bei einem Eintrag dieser Liste, den kein Include braucht, und bei zwei Headern gleichen Namens unter `shared/` |
 | `tools/install_arm_toolchain.sh` | installiert die Ubuntu-Pakete des IOmcu-Builds und legt die `.deb`-Dateien in einem Verzeichnis ab, das ein CI-Cache sichert: `cache-keys` oder `install ARCHIVE_DIR` |

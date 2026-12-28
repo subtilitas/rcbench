@@ -104,6 +104,14 @@
  */
 
 /**
+ * @dir shared/label
+ * @brief The label printer without its screens: its connection, the printer files, and the layout of a servo label.
+ *
+ * `print_ctl.h` is the controller, `label_layout.h` places the QR code and the text,
+ * `prn_index.h` lists the printer files. The rows are in `shared/ui`.
+ */
+
+/**
  * @dir shared/la_sr
  * @brief A logic analyser (LA) capture fetched over the link and written as a sigrok session file on the card.
  */
@@ -146,6 +154,15 @@
  *
  * The sensor nodes and the Dial run these rules; `firmware/nodecore` wires
  * them to the hardware.
+ */
+
+/**
+ * @dir shared/node_link
+ * @brief The panel's connection to the nodes: the Bluetooth LE client every node kind shares, the servo node's controller, and the node's IOmcu behind its page tunnel.
+ *
+ * `rnode_ctl.h` is the shared client, `srv_node.h` the servo node's controller,
+ * `srv_tun.h` the tunnel for the link pages, `rio.h` the node's IOmcu as the panel
+ * reads and writes it.
  */
 
 /**
@@ -277,13 +294,6 @@
  */
 
 /**
- * @dir shared/ui/label
- * @brief The label printer: its connection, the printer files, the layout of a servo label, and the rows of SERVO LABEL.
- *
- * `print_ctl.h` is the controller, `label_layout.h` places the QR code and the text.
- */
-
-/**
  * @dir shared/ui/logs
  * @brief The LOGS screen: the list of runs, the graph, the table and the comparison of runs.
  *
@@ -296,15 +306,6 @@
  * @brief The MOTOR & ESC screen: the throttle, the telemetry, the settings, the list of programmers, and the balancing runs.
  *
  * `motor_screen.c` holds the state; `motor_balance.c` is the pane BALANCE.
- */
-
-/**
- * @dir shared/ui/node_link
- * @brief The servo node as a part of the bench: its connection, its ports as targets, and runs and programmers on them.
- *
- * `srv_node.h` is the controller, `srv_tun.h` the tunnel for the link pages,
- * `rio.h` the node's IOmcu as the panel reads and writes it. The screen SERVO NODE
- * is in `shared/ui/servo_node`.
  */
 
 /**
@@ -361,7 +362,8 @@
  * @brief The SERVO NODE screen: the channels, PASS, POWER, BUS, the graph, the log and the test of the servo node.
  *
  * `srvn_screen.c` holds the state, `srvn_gate.c` what is an OFF, a hold or refused,
- * `srvn_model.h` what the screen reads from the node. The connection to the node is in `shared/ui/node_link`.
+ * `srvn_model.h` what the screen reads from the node. `servo_node_target.h` is a port of the node as the target of
+ * SERVO, `servo_node_run.h` a run on it. The connection to the node is in `shared/node_link`.
  */
 
 /**
@@ -400,8 +402,9 @@
  * @dir shared/ui/wireless
  * @brief The WIRELESS screen, its SEARCH, and the devices it binds: IMU, Dial, power node, balance node and angle node.
  *
- * `wireless_pane.h` is the screen, `rnode_ctl.h` the Bluetooth LE side of every
- * node. The servo node is in `shared/ui/node_link` and `shared/ui/servo_node`.
+ * `wireless_pane.h` is the screen, `wireless_printer.h` the rows of
+ * the label printer. The Bluetooth LE side of every node is in `shared/node_link`,
+ * the printer's in `shared/label`.
  */
 
 /**

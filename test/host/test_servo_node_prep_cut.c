@@ -15,7 +15,7 @@
 #include "link_pages_outputs.h"
 #include "link_pages_prog.h"
 #include "servo_node_prep_rig.h"
-#include "../../shared/ui/node_link/servo_node_prep_test.h"
+#include "../../shared/ui/servo_node/servo_node_prep_test.h"
 
 /** @brief A plan for S@p k on the snapshot as it stands. */
 static snp_why_t plan(unsigned k, snp_for_t what, snp_note_t *o)

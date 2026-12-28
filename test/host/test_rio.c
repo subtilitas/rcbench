@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The remote IOmcu context (shared/ui/node_link/rio.c): the snapshot of
+ * @brief The remote IOmcu context (shared/node_link/rio.c): the snapshot of
  *         the servo node's IOmcu through the page tunnel, requests in session
  *         and snapshot mode, which ends count as errors, and the link's end.
  *
@@ -20,7 +20,7 @@
 #include "link_pages_pins.h"
 #include "link_pages_prog.h"
 #include "rio.h"
-#include "../../shared/ui/node_link/rio_test.h"
+#include "../../shared/node_link/rio_test.h"
 
 #include <stdint.h>
 #include <string.h>

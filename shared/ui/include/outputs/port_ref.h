@@ -38,20 +38,18 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "port_ref_node.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/** @brief The node's servo outputs: S1 to S9. */
-#define PORT_REF_NODE_PORTS 9u
 /** @brief SET_SERVO_TARGET of NODE S1; NODE Sk is this + k - 1. */
 #define PORT_REF_TARGET_NODE_FIRST 5
 /** @brief SET_SERVO_TARGET of NODE S9. */
 #define PORT_REF_TARGET_NODE_LAST 13
 /** @brief The most local programming ports a target names. */
 #define PORT_REF_PROG_PORTS 4u
-/** @brief No GPIO: a board or a port the catalogue does not name. */
-#define PORT_REF_NO_GPIO 0xFFu
 
 /** @brief Which IOmcu a port is on. */
 typedef enum {
@@ -105,15 +103,6 @@ int port_ref_to_target(const port_ref_t *r);
  * @return 1 to 9; 0 for a local target or a value out of range.
  */
 unsigned port_ref_target_node(int target);
-
-/**
- * @brief The GPIO of node port S @p k on node board @p board, from the
- *        board's catalogue.
- * @param board The node IOmcu's board: 3 or 4 (outbind_board_id_t).
- * @param k     1 to 9.
- * @return The GPIO; PORT_REF_NO_GPIO for another board or @p k.
- */
-uint8_t port_ref_node_gpio(uint8_t board, unsigned k);
 
 /**
  * @brief The compact name of @p r in the language in force: `NODE S3`

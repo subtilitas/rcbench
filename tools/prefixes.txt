@@ -1,0 +1,262 @@
+# The first words of file and function names, held by
+# tools/check_prefixes.py --check, which says what each part holds.
+#
+# SPDX-License-Identifier: MIT
+
+# The folder of the C files and headers: the words their names begin with.
+[files]
+firmware/devota: devota
+firmware/dial/main: dial
+firmware/iomcu: iomcu
+firmware/iomcu/boards: rcbench
+firmware/iomcu/src: board console ewline iomcu la main out outputs oyline port rsn9 sense tone update xl2515
+firmware/node/main/board: node
+firmware/node/main/common: node
+firmware/node/main/screen: node
+firmware/node/main/sensor: node
+firmware/node/main/servo: node
+firmware/node/main/servo_ble: node
+firmware/node/main/servo_screen: node
+firmware/nodecore: nc
+firmware/nodecore/ble: nc
+firmware/nodecore/lcd: gc9a01 ili9341 nc st7789 st77916
+firmware/nodecore/power: nc
+firmware/nodecore/store: nc
+firmware/nodecore/touch: nc
+firmware/panel/components/art_flash: art
+firmware/panel/components/board: board
+firmware/panel/components/c6_link: c6
+firmware/panel/components/can_twai: can
+firmware/panel/components/display: display
+firmware/panel/components/fw_ota: fw
+firmware/panel/components/gt911: gt911 touch
+firmware/panel/components/settings_nvs: settings
+firmware/panel/components/storage: storage
+firmware/panel/components/wifi_access: wifi
+firmware/panel/main: hitec knob main panel selftest
+firmware/rpbb: rpbb
+firmware/rpbb/boards: rpbb
+firmware/rpbb/core: rpbb
+firmware/rpbb/src: main rpbb
+protocols/bleota: bleota
+protocols/bleuart: bleuart
+protocols/crsf: crsf
+protocols/dialknob: dialknob dk
+protocols/dshot: dshot
+protocols/dshot/rp2350: out
+protocols/escwire: ew
+protocols/escwire/rp2350: ew
+protocols/exbus: exbus
+protocols/hc05: hc05
+protocols/hitec: hitec
+protocols/hitec/rp2350: hitec
+protocols/i2c_txq: i2c
+protocols/i2c_txq/rp2350: i2c
+protocols/kst: kst
+protocols/kst/rp2350: kst
+protocols/la: la
+protocols/la/rp2350: la
+protocols/mcp4728: mcp4728
+protocols/mcp4728/rp2350: mcp4728
+protocols/openyge: openyge
+protocols/openyge/rp2350: oy
+protocols/passthru: pass
+protocols/passthru/rp2350: pass
+protocols/pdmini: pdmini
+protocols/pdmini/rp2350: pd
+protocols/phase_tap: edge tone
+protocols/phase_tap/rp2350: tone
+protocols/ppm: ppm
+protocols/ppm/rp2350: out
+protocols/ppmin: ppmin
+protocols/prnengine: prn
+protocols/rcnode: rcnode
+protocols/rxuart: rxu
+protocols/rxuart/rp2350: rxu
+protocols/sbus: sbus
+protocols/sbus/rp2350: out
+protocols/sumd: sumd
+protocols/supvan: lzlit supvan
+protocols/tps55285: tps55285
+protocols/tps55285/rp2350: tps55285
+protocols/witmotion: witmotion
+shared/artwork: art
+shared/base: base order
+shared/bench: acc bench endpoints esc far hinge hitec imu knob kst log page panel pass perf prog report rx rxbus sense servo start status supply telemetry tone yge
+shared/can: can mcp2515
+shared/clock: wall
+shared/devupd: devimg devupd
+shared/dial: dial dk518 nui
+shared/esc: esc
+shared/files: fm png shot text
+shared/fwupdate: fw
+shared/gfx: gfx
+shared/la_sr: la
+shared/label: label print prn
+shared/ledstrip: ledstrip
+shared/link: console link rcbench
+shared/logfile: card fault log servo
+shared/mstime: mstime
+shared/ncore: ncore
+shared/node_link: node port rio rnode servo srv
+shared/outputs: bind board chip console esc hitec kst la out outputs page pass power prog rail rbmod rsn rsn9 rx sbus sense servo supply tone wire yge
+shared/plane: plane
+shared/prnfiles: prn
+shared/rsn9: rsn9
+shared/rxbus: rxbus
+shared/safety: arming bench boot cmd error flash frame heartbeat loop prog5v reset rx safety stop touch
+shared/scanner: gm861 scan scanner
+shared/sense: adxl345 as5600 ina228 ina3221 qmi8658 sense tca9554 tmp1075
+shared/servo: servo
+shared/settings: settings
+shared/theme: ui
+shared/touch: cst816 ft5x06 touch
+shared/ui/controls: ui
+shared/ui/files: files help text
+shared/ui/frame: busfault cmd overview screen shot splash start stop ui
+shared/ui/logs: graph help log logs run
+shared/ui/motor: mbal motor node
+shared/ui/outputs: board copy help layout outputs picker pin port ports ui
+shared/ui/plane: plane
+shared/ui/prog_esc: esc yge
+shared/ui/prog_servo: hitec kst sprog
+shared/ui/receiver: analyser help rx
+shared/ui/servo: servo
+shared/ui/servo_node: help prog servo srv srvn
+shared/ui/servo_run: ready servo
+shared/ui/setup: about help sbk scan scanner sensors settings wifi
+shared/ui/supply: band nobodys off on prog prog5v supply
+shared/ui/update: board carrier coproc help iomcu upd update
+shared/ui/wireless: ang bal balance dial imu nb node pnode wireless wl
+shared/vibe: vibe
+shared/webaccess: wa
+
+# The short form that begins functions: the header that declares them,
+# without .h, _int and _test.
+[functions]
+ab: about
+arms: panel_arm
+bank: iomcu
+bleu: bleuart bleuart_hub
+bound: iomcu
+bring: panel_boot
+caps: servo_workbench
+clamp: servo_screen
+close: servo_screen
+cmdq: cmd_queue
+div: sense_page
+drain: panel_arm panel_render
+ea: servo_end_ask
+ef: esc_frame
+ewp: esc_wire
+flush: panel_render
+foot: servo_screen
+fs: files
+hpe: hitec_prog
+hpf: hitec_prog
+hpg: hitec_prog
+hpm: hitec_prog
+hpn: hitec_panel
+hpw: hitec_prog
+hv: servo_screen
+in: servo_screen
+is: log_csv
+kpn: kst_panel
+kx: servo_screen
+lap: iomcu_la
+lc: log_compare
+lg: log_graph
+lim: servo_limit servo_ready servo_run servo_screen
+ls: ledstrip
+lt: log_table
+lv: log_graph log_viewer
+max: servo_screen
+mbg: mbal_guide
+mln: motor_screen
+mo: motor_live motor_screen
+modal: servo_workbench
+mpp: motor_screen
+msp: motor_screen
+mwb: motor_screen
+nab: node_ang_bus
+naf: node_aface
+nang: node_ang_policy
+nbd: node_srv_bond
+nbs: node_srv_bscr
+nce: node_srv_card_ev
+ncl: node_cfg_link
+ng: node_graph
+ngv: node_gview
+nl: node_light
+nmot: node_motor
+now: panel_time
+nr: servo_limit
+nrc: node_ang_rcal
+nrec: node_recs
+nrf: node_rface
+ns: node_setup node_text
+nsa: node_srv_ask
+nsb: node_srv_bind
+nscan: node_scan
+nsg: node_srv_grant
+nsm: node_srv_menu
+nsp: node_srv_pw
+nspl: node_srv_spl
+nspm: node_srv_pump
+nsr: node_srv_rail
+nss: node_srv_draw node_srv_touch node_srv_view
+nst: node_store
+nsu: node_srv_uiset
+nsub: node_srv_sub
+nsv: node_setup_view
+nsw: node_srv_win
+nsx: node_srv_rst
+nt: node_temp
+nthr: node_srv_thr
+ntun: node_srv_tun
+nv: node_view node_vmodel
+ou: outputs_grid
+ov: servo_screen
+pads: iomcu
+pb: plane_batch
+pf: plane_fine
+pk: picker_screen
+pl: plane plane_batch
+place: iomcu_rsn_pio
+poles: panel_link
+post: panel_poll
+pp: prn_parse
+prnb: prn_bundle
+ps: plane_sum
+psens: node_pwr_sens
+pst: plane_store
+rauto: servo_ready servo_rudder_auto servo_rudder_auto_panel servo_run
+rcur: servo_limit
+rsup: servo_limit
+rxf: iomcu
+rxp: iomcu rx_pass_map
+sb: settings_backup
+sf: settings_file
+shape: iomcu
+sl: ui_setlist
+sn: srvn
+snb: srvn_bus
+snl: servo_node_link
+snp: servo_node_prep
+snr: servo_node_run
+snt: srvn_test_run
+sp: esc_stick_pages esc_stick_panel
+srn: servo_run
+srvb: srv_bond
+stg: settings_screen
+sv: supvan
+svs: servo_limit servo_ready servo_rudder_auto_panel servo_run servo_run_files servo_screen servo_screen_arm servo_screen_core servo_workbench
+thru: iomcu
+tsens: panel_control
+tv: text_view
+us: servo_screen
+wb: servo_workbench
+wit: witmotion
+wln: wireless_node
+wls: wl_search
+ygp: yge_panel

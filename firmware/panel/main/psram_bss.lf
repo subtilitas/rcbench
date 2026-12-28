@@ -123,7 +123,6 @@ entries:
     ui_focus (rcbench_extram_bss)
     srvn_screen (rcbench_extram_bss)
     esc_wire_panel (rcbench_extram_bss)
-    prn_index (rcbench_extram_bss)
     yge_panel (rcbench_extram_bss)
     wireless_srv (rcbench_extram_bss)
     log_graph_draw (rcbench_extram_bss)
@@ -139,6 +138,11 @@ entries:
     graph_key (rcbench_extram_bss)
     settings_screen (rcbench_extram_bss)
     supply_refusal (rcbench_extram_bss)
+
+[mapping:rcbench_label_psram]
+archive: liblabel.a
+entries:
+    prn_index (rcbench_extram_bss)
 
 [mapping:rcbench_bench_psram]
 archive: libbench.a

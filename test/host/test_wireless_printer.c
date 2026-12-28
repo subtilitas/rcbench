@@ -23,8 +23,8 @@
 #include "print_ctl.h"
 #include "print_rig.h"
 #include "wireless_printer.h"
-#include "../../shared/ui/label/print_ctl_test.h"
-#include "../../shared/ui/label/wireless_printer_test.h"
+#include "../../shared/label/print_ctl_test.h"
+#include "../../shared/ui/wireless/wireless_printer_test.h"
 
 /** @brief The controller's rig, too big for a stack frame. */
 static pr_rig_t s_r;

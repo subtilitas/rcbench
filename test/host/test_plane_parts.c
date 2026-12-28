@@ -15,7 +15,7 @@
 #include "servo_run.h"
 #include "srv_bond.h"
 #include "srvn_screen.h"
-#include "../../shared/ui/node_link/servo_node_prep_test.h"
+#include "../../shared/ui/servo_node/servo_node_prep_test.h"
 
 /** @brief Where the plane is, and how its node stands. */
 typedef enum {

@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The panel's THROTTLE and BENCH subscription to the servo node
- *         (shared/ui/node_link/srv_thr.c) through its controller (srv_node.c)
+ *         (shared/node_link/srv_thr.c) through its controller (srv_node.c)
  *         on the scripted node of srv_rig.h, and the panel's writes judged by
  *         the node's own throttle rules
  *         (firmware/node/main/servo_ble/node_srv_thr.c, node_srv_policy.c).

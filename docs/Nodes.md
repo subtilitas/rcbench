@@ -48,7 +48,7 @@ the project's notice.
 | the display node's splash and SETUP, the I2C SCAN, under the host suite | `firmware/node/main/screen/node_setup.c`, `firmware/node/main/screen/node_setup_view.c`, `firmware/node/main/common/node_scan.c` |
 | the words on the nodes' own screens, under the host suite | `shared/text/include/node_text.def`, `firmware/node/main/screen/node_text.c` |
 | the node's own settings (NAME, INA228 ADDRESS, SHUNT) and RCNODE_T_CONFIG, the rules under the host suite | `firmware/node/main/common/node_store.c`, `firmware/node/main/common/node_set.c` |
-| the panel's side of the node's own settings, under the host suite | `shared/ui/wireless/node_cfg_link.c` |
+| the panel's side of the node's own settings, under the host suite | `shared/node_link/node_cfg_link.c` |
 | the display node's display and touch | `firmware/nodecore/lcd/nc_lcd.c` and `ili9341.c` (through `firmware/node/main/board/node_lcd.c`), `firmware/nodecore/touch/nc_touch.c`, `firmware/node/main/screen/node_disp.c` |
 | the values its screens show | `firmware/node/main/screen/node_vals.c` |
 | the code the nodes and the Dial share: boards, display, touch, cell and latch, store, BLE base, role rules | [The node core](Nodes-core.md): `firmware/nodecore`, `shared/ncore` |
