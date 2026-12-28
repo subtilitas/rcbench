@@ -23,7 +23,7 @@
     "quantity": "output stage",
     "value": "the gated buffer of pull request #167: a buffer or level translator between the RP2354B's output pins and the connector, its enable driven from the enable node, high impedance when disabled",
     "marking": "sourced",
-    "source": "pull request #167 at 23c82ca6ca976d956098cfafd25dbefa11584f5d, hardware/docs/Monostable.md:361-367 (read from /home/claude/rcbench-research/round1/monostable-23c82ca)",
+    "source": "pull request #167 at 23c82ca6ca976d956098cfafd25dbefa11584f5d, hardware/docs/Monostable.md:361-367 (read from round1/monostable-23c82ca)",
     "refutation_tried": "Monostable.md:361-367 says the same: a buffer or level translator with an enable pin, outputs following the RP2350 pins while enabled and at high impedance while disabled, enable taken from the enable node. The page at 23c82ca gates GP0 to GP2 only (Monostable.md:384). F13 widens that to the 20 ports and the UART socket. Holds.",
     "question": -1
    },

@@ -47,3 +47,5 @@ configurator	IMU	-	abbreviation: inertial measurement unit
 configurator	INA228	-	a chip
 configurator	INA3221	-	a chip
 configurator	AS5600	-	a chip
+flasher	SERVO NODE	+SNODE_ENTRY	the entry of the next release's WIRELESS
+flasher	SERVO MODUL	+SNODE_ENTRY	the entry of the next release's WIRELESS

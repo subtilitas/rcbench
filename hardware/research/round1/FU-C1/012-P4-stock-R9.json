@@ -19,7 +19,7 @@
       "figure": "stock",
       "stated": "JLCPCB stockCount 12500, read 2026-09-29T02:41:09Z (re-read 03:06:12Z)",
       "read": "JLCPCB exact match C5372802: stockCount 12500; gate 5 boards x 1 = 5, S4 5 x 5 = 25, never under 50, so 50; 12500 >= 50",
-      "source": "python3 /home/claude/rcbench-research/round1/tools/b5225222477b945a/vendors.py jlcpcb C5372802, https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList, HTTP 200, exact_match, other_results 0",
+      "source": "python3 round1/tools/b5225222477b945a/vendors.py jlcpcb C5372802, https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList, HTTP 200, exact_match, other_results 0",
       "agrees": true,
       "passes": true,
       "read_at": "2026-09-29T03:15:44Z"

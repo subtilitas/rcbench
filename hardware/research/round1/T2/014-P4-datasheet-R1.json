@@ -265,7 +265,7 @@
     "figure": "found V1",
     "verdict": "confirmed",
     "evidence": "Each cited line reads as stated. link_dev.h:26-31 gives LINK_DEV_SILENCE_MS 200u, with the comment 'the processor holding the outputs is the more suspicious of the two'. Safety.md:48-54 is the table row 'The panel is healthy and the coprocessor misbehaves', with the text 'no hardware in this design covers it'. IOBoard.md:186 gives the deadline as 200 ms, 'no slower than the coprocessor's 200 ms link failsafe'. At 23c82ca, Monostable.md:28 gives the deadline as 200 ms, and :115 reads 'Deadline: drive removed, switches open | 200 ms | the coprocessor's link failsafe; the backstop is not slower than the link'. The value is a deadline read from the tree and applied to this case, and it says so. No source in the tree names a different deadline for the frozen-coprocessor case. IOBoard.md states it as not stated.",
-    "source": "shared/link/include/link_dev.h:26-31, docs/Safety.md:48-54, hardware/docs/IOBoard.md:186 at c25aa86; hardware/docs/Monostable.md:28, :113-116 in /home/claude/rcbench-research/round1/monostable-23c82ca",
+    "source": "shared/link/include/link_dev.h:26-31, docs/Safety.md:48-54, hardware/docs/IOBoard.md:186 at c25aa86; hardware/docs/Monostable.md:28, :113-116 in round1/monostable-23c82ca",
     "read_at": "2026-09-28T13:47:30Z"
    },
    {

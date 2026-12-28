@@ -9,7 +9,7 @@
    {
     "question_id": "V1",
     "value": "200 ms. The tree names no deadline for a frozen coprocessor beside a beating panel: docs/Safety.md:51-54 lists 'The panel is healthy and the coprocessor misbehaves' as covered by no hardware. Every other stop path is bounded by the coprocessor's 200 ms link failsafe (LINK_DEV_SILENCE_MS 200u, 'the processor holding the outputs is the more suspicious of the two', shared/link/include/link_dev.h:25-31). The specification and the monostable page set the drive-removed deadline at 200 ms, 'no slower than the coprocessor's 200 ms link failsafe' (IOBoard.md:186; Monostable.md:28, :115-116). The watchdog is the only stop path for this case, so the same 200 ms applies. A deadline read from the tree, not an owner figure",
-    "source": "shared/link/include/link_dev.h:25-31, docs/Safety.md:45-56, hardware/docs/IOBoard.md:186 and :221 in checkout e13f5f60d2e5; hardware/docs/Monostable.md:9, :28, :115-116 in /home/claude/rcbench-research/round1/monostable-23c82ca",
+    "source": "shared/link/include/link_dev.h:25-31, docs/Safety.md:45-56, hardware/docs/IOBoard.md:186 and :221 in checkout e13f5f60d2e5; hardware/docs/Monostable.md:9, :28, :115-116 in round1/monostable-23c82ca",
     "read_at": "2026-09-29T00:15:30Z"
    },
    {

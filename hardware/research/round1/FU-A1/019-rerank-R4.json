@@ -2506,7 +2506,7 @@
    {
     "figure": "rerank: P3 finds qualified",
     "value": "Qualified with full records: 74LVC2244APW,118 and its alternate SN74LVC2244APWR, 74LVC125APW,118 and its alternate 74LCX125MTC, 74LVC125AD,118 and 74LVC125AS14-13 (gated output buffer); SN74LVC1G14DBVR and its alternate 74LVC1G14GV,125 (enable inverter); SN74CBTLV1G125DCKR, SN74CBTLV3245APWR and its alternate 74CBTLV3245PGG8 (multiprotocol port path, UART socket path and both reply-path functions); SN74AVC1T45DBVR (receiver inputs). Dropped: SN74LV4T125PWR, SN74LVC16T245DGGR, SN74LVT125PWR, PI3B3126LEX, SN74CB3T3245PWR, SN74CB3T1G125DBVR; P3's overturned P2 exclusions LSF0108PWR and TMUX1574PWR stay dropped on other grounds. No first-ranked part changes",
-    "source": "datasheets and vendor readings in this return, read 2026-09-28T18:07:36Z to 18:14:14Z; copies under /home/claude/rcbench-research/round1/scratch/FU-A1/rerank-R4/"
+    "source": "datasheets and vendor readings in this return, read 2026-09-28T18:07:36Z to 18:14:14Z; copies under round1/scratch/FU-A1/rerank-R4/"
    },
    {
     "figure": "rerank: functions with no part",

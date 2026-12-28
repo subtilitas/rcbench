@@ -624,7 +624,7 @@
     "figure": "P2 report: V26 against the FU-A1 value",
     "verdict": "confirmed",
     "evidence": "FU-A1/004-P2-R2.json line 71: '+/-8,500 ppm (+/-0.85 %) ... half the 1.7 % node-to-node oscillator variation the MCP2515 datasheet allows (section 5.6)'. The present value (+/-5,000 ppm) and the ISO bound (+/-9,804 ppm) are re-derived under found V26.",
-    "source": "/home/claude/rcbench-research/round1/results/hardware/research/round1/FU-A1/004-P2-R2.json; DS20001801K section 5.6",
+    "source": "round1/results/hardware/research/round1/FU-A1/004-P2-R2.json; DS20001801K section 5.6",
     "read_at": "2026-09-29T01:15Z"
    },
    {

@@ -589,7 +589,7 @@
     "figure": "found V1",
     "verdict": "confirmed",
     "evidence": "Sources read as quoted. link_dev.h:25-31: 'the coprocessor gives up after 200 ms and the host escalates after 1 s, so the processor holding the outputs is the more suspicious of the two'; LINK_DEV_SILENCE_MS 200u. Safety.md:51: 'The panel is healthy and the coprocessor misbehaves ... no help: the panel is still beating'; 'no hardware in this design covers it'. IOBoard.md:186 and Monostable.md:28, :115 give 200 ms, 'the backstop is not slower than the link'. The panel stops the heartbeat only on STOP or an unserved disarm request (arming.c:192-197, panel main.c:716-717), an operator action, so with no action the watchdog is the only automatic stop path. The value is derived and marked as such ('A deadline read from the tree, not an owner figure')",
-    "source": "shared/link/include/link_dev.h:25-31, docs/Safety.md:45-56, hardware/docs/IOBoard.md:186 and :221, shared/safety/arming.c:192-197, firmware/panel/main/main.c:705-717 at commit 10b0bade34de; hardware/docs/Monostable.md:28 and :115-116 at 23c82ca (/home/claude/rcbench-research/round1/monostable-23c82ca)",
+    "source": "shared/link/include/link_dev.h:25-31, docs/Safety.md:45-56, hardware/docs/IOBoard.md:186 and :221, shared/safety/arming.c:192-197, firmware/panel/main/main.c:705-717 at commit 10b0bade34de; hardware/docs/Monostable.md:28 and :115-116 at 23c82ca (round1/monostable-23c82ca)",
     "read_at": "2026-09-28T18:14:33Z"
    },
    {
@@ -687,7 +687,7 @@
     "figure": "P2 report: XAL5030-332MEC second source",
     "verdict": "confirmed",
     "evidence": "jlcparts copy (read-only) rows by mfr: C2927046 XAL5030-332MEB, C3911724 XGL5030-332MEC, C5342047 XAL5030-332MEC. JLCPCB exact matches: C5342047 stockCount 117, canPresaleNumber 103 (18:13:25Z); C2927046 0 and 0 (18:13:27Z); C3911724 0 and 0 (18:13:28Z), all maker Coilcraft. Digi-Key productdetails HTTP 404 for XAL5030-332MEC, XAL5030-332MEB, XGL5030-332MEC (18:13:42Z to 18:13:45Z). XAL50xx Document 908-1 revised 02/26/26: 'XAL5030-332ME_ 3.3 21.20 23.30 ... 8.7'",
-    "source": "sqlite file:/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3?mode=ro jlc_components; vendors.py jlcpcb C5342047, C2927046, C3911724; vendors.py digikey (https://api.digikey.com/products/v4/search/{MPN}/productdetails); https://www.coilcraft.com/getmedia/49bc46c8-4b2c-45b9-9b6c-2eaa235ea698/xal50xx.pdf (read 18:13:51Z)",
+    "source": "sqlite file:jlcparts-2026-09-14/cache.sqlite3?mode=ro jlc_components; vendors.py jlcpcb C5342047, C2927046, C3911724; vendors.py digikey (https://api.digikey.com/products/v4/search/{MPN}/productdetails); https://www.coilcraft.com/getmedia/49bc46c8-4b2c-45b9-9b6c-2eaa235ea698/xal50xx.pdf (read 18:13:51Z)",
     "read_at": "2026-09-28T18:13:51Z"
    },
    {

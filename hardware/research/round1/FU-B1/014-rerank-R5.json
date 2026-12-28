@@ -526,7 +526,7 @@
    },
    {
     "figure": "datasheets and pages read",
-    "value": "[LM5175 SNVSA37A] https://www.ti.com/lit/ds/symlink/lm5175.pdf; [LM5176 SNVSAI1D] https://www.ti.com/lit/ds/symlink/lm5176.pdf; [L6981 DS13554 Rev 3] https://www.st.com/resource/en/datasheet/l6981.pdf (12:59:27Z); MAX17504 19-6844 Rev 3 (12:59:28Z); LTC4364-1/-2 Rev. B and LTC4368 Rev. C (12:59:29Z); LTC4359 Rev. F (12:59:30Z), all from www.analog.com with --client safari; https://www.ti.com/product/LM5175 (12:59:30Z); https://www.st.com/en/power-management/l6981.html (12:59:31Z); AP63200/1/3/5 DS41326 Rev. 3 (13:01:16Z); TPS2663x SLVSE94G (13:01:20Z); LM749x0-Q1 SNOSDE6C (13:01:44Z). Copies are in /home/claude/rcbench-research/round1/scratch/FU-B1/rerank-R5/ds/",
+    "value": "[LM5175 SNVSA37A] https://www.ti.com/lit/ds/symlink/lm5175.pdf; [LM5176 SNVSAI1D] https://www.ti.com/lit/ds/symlink/lm5176.pdf; [L6981 DS13554 Rev 3] https://www.st.com/resource/en/datasheet/l6981.pdf (12:59:27Z); MAX17504 19-6844 Rev 3 (12:59:28Z); LTC4364-1/-2 Rev. B and LTC4368 Rev. C (12:59:29Z); LTC4359 Rev. F (12:59:30Z), all from www.analog.com with --client safari; https://www.ti.com/product/LM5175 (12:59:30Z); https://www.st.com/en/power-management/l6981.html (12:59:31Z); AP63200/1/3/5 DS41326 Rev. 3 (13:01:16Z); TPS2663x SLVSE94G (13:01:20Z); LM749x0-Q1 SNOSDE6C (13:01:44Z). Copies are in round1/scratch/FU-B1/rerank-R5/ds/",
     "source": "vendors.py fetch, 2026-09-29, times as named"
    }
   ]

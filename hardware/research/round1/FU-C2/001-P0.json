@@ -8,7 +8,7 @@
   "hosts": [
    {
     "host": "jlcpcb.com",
-    "url": "python3 /home/claude/rcbench-research/round1/tools/70d308f7e0f87fae/vendors.py jlcpcb C39843328",
+    "url": "python3 round1/tools/70d308f7e0f87fae/vendors.py jlcpcb C39843328",
     "client": "jlcpcb-api",
     "http_status": 200,
     "bytes": 0,
@@ -18,7 +18,7 @@
    },
    {
     "host": "api.digikey.com",
-    "url": "python3 /home/claude/rcbench-research/round1/tools/70d308f7e0f87fae/vendors.py digikey INA238AIDGSR",
+    "url": "python3 round1/tools/70d308f7e0f87fae/vendors.py digikey INA238AIDGSR",
     "client": "digikey-api",
     "http_status": 200,
     "bytes": 0,
@@ -54,7 +54,7 @@
     "bytes": 2715812,
     "status_marker": "none",
     "reachable": true,
-    "note": "git fetch --depth 1 https://github.com/raspberrypi/pico-sdk HEAD into a bare repository in /home/claude/rcbench-research/round1/scratch/FU-C2/P0/picosdk.git at 2026-09-29T06:27:36Z; exit 0, FETCH_HEAD 079c6f39023649b154152db30f1d781e884879bc, pack 2.59 MiB (bytes is that pack size, rounded). git reports no HTTP status. Commit 23c82ca is checked locally (see monostable)."
+    "note": "git fetch --depth 1 https://github.com/raspberrypi/pico-sdk HEAD into a bare repository in round1/scratch/FU-C2/P0/picosdk.git at 2026-09-29T06:27:36Z; exit 0, FETCH_HEAD 079c6f39023649b154152db30f1d781e884879bc, pack 2.59 MiB (bytes is that pack size, rounded). git reports no HTTP status. Commit 23c82ca is checked locally (see monostable)."
    },
    {
     "host": "raw.githubusercontent.com",
@@ -448,7 +448,7 @@
    }
   ],
   "jlcparts": {
-   "path": "/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3",
+   "path": "jlcparts-2026-09-14/cache.sqlite3",
    "sha256": "48b41b803d7b6bbe0fa7e25b5db430a8421f8175ad559e2c4b4bfc3a73d28c26",
    "sha256_ok": true,
    "rows": 7161863,
@@ -457,7 +457,7 @@
   "snapshot": "2026-09-14T09:56:01Z",
   "monostable": {
    "commit": "23c82ca6ca976d956098cfafd25dbefa11584f5d",
-   "path": "/home/claude/rcbench-research/round1/monostable-23c82ca",
+   "path": "round1/monostable-23c82ca",
    "fetched": true
   },
   "checkout_head": "e13f5f60d2e553032b27a14f31ed4a93ef4fe828",

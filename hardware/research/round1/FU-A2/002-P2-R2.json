@@ -1567,7 +1567,7 @@
    {
     "figure": "Digi-Key readings",
     "value": "Nine productdetails calls, 2026-09-29T00:19:57Z to 00:20:11Z, x-ratelimit-remaining 939 falling to 931. The checkout's vendors.py at e13f5f60 has no Digi-Key cache, so no answer came back marked cached and DIGIKEY_CACHE_DIR was not used. Digi-Key was read only for parts that pass every requirement value.",
-    "source": "python3 /home/claude/rcbench-research/round1/checkout-e13f5f60d2e5/tools/research/vendors.py digikey <MPN> (https://api.digikey.com/products/v4/search/<MPN>/productdetails)"
+    "source": "python3 round1/checkout-e13f5f60d2e5/tools/research/vendors.py digikey <MPN> (https://api.digikey.com/products/v4/search/<MPN>/productdetails)"
    }
   ]
  }

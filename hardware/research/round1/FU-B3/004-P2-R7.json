@@ -21,19 +21,19 @@
    {
     "question_id": "V139",
     "value": "About 94 % from 5 V into the pack: 94.4 % at 2 A charge into 7.4 V, 94.6 % at 1 A and 92.0 % near 3.8 A, read from the BQ25713's Figure 8-4 (System Efficiency, VIN 5 V, VOUT 7.4 V). A graph reading; the data sheet has no curve at 6.0 V or 8.4 V. R7 takes 94 %. Not re-read in this task",
-    "source": "https://www.ti.com/lit/ds/symlink/bq25713.pdf SLUSD83C 8.7 Figure 8-4, read at 400 dpi by the T3 P4 datasheet verifier (T3/021-P4-datasheet-R7.json), carried in FU-B1 P2 (/home/claude/rcbench-research/round1/results/hardware/research/round1/FU-B1/003-P2-R7.json) and confirmed by FU-B1 P4",
+    "source": "https://www.ti.com/lit/ds/symlink/bq25713.pdf SLUSD83C 8.7 Figure 8-4, read at 400 dpi by the T3 P4 datasheet verifier (T3/021-P4-datasheet-R7.json), carried in FU-B1 P2 (round1/results/hardware/research/round1/FU-B1/003-P2-R7.json) and confirmed by FU-B1 P4",
     "read_at": "2026-09-29T10:40:09Z"
    },
    {
     "question_id": "V140",
     "value": "88.7 %. The TPS55285 data sheet has no curve at 6.0 V in and 8.4 V, 6.35 A out. The nearest is Figure 5-3 (VOUT 9 V, FPWM, typical, 25 degC), curve VIN 5 V: 88.7 % at 3.8 A, its last point (digitized at 500 dpi). 53.34 W / 0.887 / 6.0 V = 10.02 A from the pack. ILIM_AVG is 7 A minimum, 8 A typical, no maximum, specified at VIN 8 V and VOUT 15 V only. Not re-read in this task",
-    "source": "https://www.ti.com/lit/ds/symlink/tps55285.pdf SLVSI72A Figure 5-3 and 5.5, read by FU-B1 P2 (/home/claude/rcbench-research/round1/results/hardware/research/round1/FU-B1/003-P2-R7.json), confirmed by FU-B1 P4",
+    "source": "https://www.ti.com/lit/ds/symlink/tps55285.pdf SLVSI72A Figure 5-3 and 5.5, read by FU-B1 P2 (round1/results/hardware/research/round1/FU-B1/003-P2-R7.json), confirmed by FU-B1 P4",
     "read_at": "2026-09-29T11:56:20Z"
    },
    {
     "question_id": "V141",
     "value": "96.0 %. The 5 V rail is R5's TPS62933; Figure 8-22 (TPS62933F, VOUT 5 V, 500 kHz, 6.8 uH), curve VIN 6 V: 96.1 % at 1.5 A (digitized at 500 dpi). 7.5 W / 0.960 / 6.0 V = 1.30 A from the pack. The display supply switch and the cable are not counted. Not re-read in this task",
-    "source": "https://www.ti.com/lit/ds/symlink/tps62933.pdf SLUSEA4D Figure 8-22, read by FU-B1 P2 (/home/claude/rcbench-research/round1/results/hardware/research/round1/FU-B1/003-P2-R7.json), confirmed by FU-B1 P4",
+    "source": "https://www.ti.com/lit/ds/symlink/tps62933.pdf SLUSEA4D Figure 8-22, read by FU-B1 P2 (round1/results/hardware/research/round1/FU-B1/003-P2-R7.json), confirmed by FU-B1 P4",
     "read_at": "2026-09-29T11:56:21Z"
    },
    {
@@ -45,7 +45,7 @@
    {
     "question_id": "V143",
     "value": "0.91 A at 6.0 V: the 3.3 V rail 0.63 A (1090 mA summed by R5, 3.60 W, through the TPS62933 at 95.6 %, Figure 8-18) + the encoder's 12 V supply 0.23 A (100 mA at 12 V, 1.2 W, through the TPS55288 at about 88 %, Figure 6-5) + the load-cell excitation regulator 0.051 A (R13's BD450M2FP3-CE2, linear, 51.0 mA; its ground current not stated). Loads of the parts R6, R7 and R8 select, about 11 mA at 3.3 V, are not added. Not re-read in this task",
-    "source": "https://www.ti.com/lit/ds/symlink/tps62933.pdf Figure 8-18; https://www.ti.com/lit/ds/symlink/tps55288.pdf Figure 6-5; T3/006-P2-R5.json V99, V102; FU-C1/013-rerank-R13.json; as read by FU-B1 P2 (/home/claude/rcbench-research/round1/results/hardware/research/round1/FU-B1/003-P2-R7.json), confirmed by FU-B1 P4",
+    "source": "https://www.ti.com/lit/ds/symlink/tps62933.pdf Figure 8-18; https://www.ti.com/lit/ds/symlink/tps55288.pdf Figure 6-5; T3/006-P2-R5.json V99, V102; FU-C1/013-rerank-R13.json; as read by FU-B1 P2 (round1/results/hardware/research/round1/FU-B1/003-P2-R7.json), confirmed by FU-B1 P4",
     "read_at": "2026-09-29T11:56:21Z"
    },
    {

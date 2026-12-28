@@ -1010,7 +1010,7 @@
    {
     "figure": "P3 finds qualified",
     "value": "All 7 parts P3 proposed qualify: magnetic pickup TMAG5115A1CQDBZR, TLE4946-2K, TMAG5213ADQLPG and TMAG5213AGQDBZR (ranks 4 to 7); phase-wire clip MAX999EUK+T (rank 4); encoder input THVD1452DR and THVD1450DR (ranks 4 and 5). None displaces a first-ranked part. No function's first-ranked part or rule-5 alternate changes from selection.json: DRV5015A1QDBZR, TLV3201AIDBVR with TLV3601DBVR, AM26LV32EIDR, RP2354B. Accelerometer and optical index: P3 found no new candidate; the accelerometer keeps ADXL316WBCSZ first and the optical index keeps no survivor",
-    "source": "this return's rankings; /home/claude/rcbench-research/round1/results/hardware/research/round1/selection.json (read 2026-09-29T07:27Z)"
+    "source": "this return's rankings; round1/results/hardware/research/round1/selection.json (read 2026-09-29T07:27Z)"
    },
    {
     "figure": "separate receivers and the decoder",
@@ -1020,7 +1020,7 @@
    {
     "figure": "comparator input bias",
     "value": "Input bias current, maximum over temperature: TLV3201 5 nA (SBOS561C); TLV3501 10 pA (SBOS321E); TLV3601 5 uA (SNOSDB1E); MAX999EUK+T 30 uA (SOT23), with 8 kOhm differential and 130 kOhm common-mode input impedance and a 2.1 V differential input clamp. The round-2 divider from the 100 V clip input carries that current. MAX999EUK+T therefore does not work with the surrounding parts of TLV3201AIDBVR, though it has the same pin order, and is not taken as rank 1's alternate",
-    "source": "MAX961-MAX999 datasheet 19-1129 Rev 8, https://www.analog.com/media/en/technical-documentation/data-sheets/MAX961-MAX999.pdf, read 2026-09-29T07:29:50Z (vendors.py fetch, safari), Electrical Characteristics; TLV3201 SBOS561C, TLV3501 SBOS321E, TLV3601 SNOSDB1E (P2 copies in /home/claude/rcbench-research/round1/scratch/FU-C2/P2-R11/, read by P2 2026-09-29T06:44:35Z to 06:44:36Z)"
+    "source": "MAX961-MAX999 datasheet 19-1129 Rev 8, https://www.analog.com/media/en/technical-documentation/data-sheets/MAX961-MAX999.pdf, read 2026-09-29T07:29:50Z (vendors.py fetch, safari), Electrical Characteristics; TLV3201 SBOS561C, TLV3501 SBOS321E, TLV3601 SNOSDB1E (P2 copies in round1/scratch/FU-C2/P2-R11/, read by P2 2026-09-29T06:44:35Z to 06:44:36Z)"
    },
    {
     "figure": "magnetic pickup operate points",
@@ -1045,12 +1045,12 @@
    {
     "figure": "Digi-Key calls",
     "value": "8 Digi-Key readings (TMAG5115A1CQDBZR, TLE49462KHTSA1, TMAG5213AGQDBZR, TMAG5213ADQLPG, MAX999EUK+T, THVD1452DR, THVD1450DR, THVD1451DR). All came back cached from P3's readings of this UTC day (07:18:12Z to 07:23:45Z), so this task used no new call",
-    "source": "vendors.py digikey, run 2026-09-29T07:29Z with DIGIKEY_CACHE_DIR=/home/claude/rcbench-research/round1/cache/digikey; saved in /home/claude/rcbench-research/round1/scratch/FU-C2/rerank-R11/dk_*.json"
+    "source": "vendors.py digikey, run 2026-09-29T07:29Z with DIGIKEY_CACHE_DIR=round1/cache/digikey; saved in round1/scratch/FU-C2/rerank-R11/dk_*.json"
    },
    {
     "figure": "functions served by the RP2354B",
     "value": "encoder decode, rotation from ESC, rotation inputs, BENCH rpm source and servo measured position each rank the RP2354B first. The FU-C1 re-rank ranked no part for the last four. The RP2354B is R1's fixed input and is held at 20 (inventory 2026-09-25), which covers 5 boards by rule 6. None of the five adds a part or a placement",
-    "source": "P2's return; /home/claude/rcbench-research/round1/followup-C2.json (items 'the re-rank ranked no part'); checkout e13f5f60d2e5: hardware/docs/Research.md, Held parts"
+    "source": "P2's return; round1/followup-C2.json (items 'the re-rank ranked no part'); checkout e13f5f60d2e5: hardware/docs/Research.md, Held parts"
    }
   ]
  }

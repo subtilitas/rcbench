@@ -346,12 +346,12 @@
    {
     "figure": "Re-rank JLCPCB readings",
     "value": "13 exact-match calls, 2026-09-29T00:56:16Z to 00:56:20Z, columns stockCount / canPresaleNumber / USD at 10. C43116843 TCAN1472VDRQ1 250 / 250 / 1.6175. C48736736 TCAN1472VDRBRQ1 3,006 / 2,958 / 2.2963. C5215833 TCAN1462VDRBRQ1 1,900 / 1,493 / 3.5061. C7399456 TCAN1462VDRQ1 0 / -1 / 0.9436. C5127614 ATA6563-GAQW1 1,905 / 1,886 / 0.7081. C3234998 TCAN1044AEVDRQ1 131 / 130 / 1.2537. C111810 SN65HVD235DR 19,881 / 19,876 / 1.2472. C99818 SN65HVD234DR 28,642 / 28,515 / 1.1368. C2878225 ISO1044BDR 15,103 / 14,987 / 1.6061. C658096 ADM3050EBRIZ 200 / 181 / 7.3613. C2671440 SN65HVDA540QDR 3,384 / 3,354 / 1.6873. C3234095 TJA1462AT/0Z 12,072 / 12,044 / 0.825. C3233821 TJA1463AT/0Z 6,554 / 6,552 / 0.9825. Every row is expand.",
-    "source": "python3 /home/claude/rcbench-research/round1/checkout-e13f5f60d2e5/tools/research/vendors.py jlcpcb C<digits> (https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList, exact LCSC match)"
+    "source": "python3 round1/checkout-e13f5f60d2e5/tools/research/vendors.py jlcpcb C<digits> (https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList, exact LCSC match)"
    },
    {
     "figure": "Re-rank Digi-Key readings",
     "value": "Nine productdetails calls, 2026-09-29T00:56:44Z to 00:58:19Z, x-ratelimit-remaining 880 falling to 865. TCAN1472VDRQ1 2,124, Active, lead 16 weeks. TCAN1472VDRBRQ1 0, Active, 16. TCAN1462VDRBRQ1 0, Active, 16. ATA6563-GAQW1 2,918, Active, 7. TCAN1044AEVDRQ1 2,414, Active, 16. SN65HVD234DR 13,406, Active, 16. SN65HVD235DR 339, Active, 9. ISO1044BDR 4,644, Active, 16. SN65HVDA540QDR 1,930, Active, 16. This checkout's vendors.py has no Digi-Key cache, so DIGIKEY_CACHE_DIR was set but not used, and no answer came back marked cached.",
-    "source": "python3 /home/claude/rcbench-research/round1/checkout-e13f5f60d2e5/tools/research/vendors.py digikey <MPN> (https://api.digikey.com/products/v4/search/<MPN>/productdetails)"
+    "source": "python3 round1/checkout-e13f5f60d2e5/tools/research/vendors.py digikey <MPN> (https://api.digikey.com/products/v4/search/<MPN>/productdetails)"
    }
   ]
  }

@@ -39,7 +39,7 @@
    {
     "question_id": "V214",
     "value": "100 V at the clip's input (the divider and clamp, round 2). The phase node swings between the IO board ground and the pack node, which R3's clamp keeps under the INA238's 85 V absolute maximum (R3's found value V34: at least 17.8 V above 67.2 V, met by a 100 V rating). The switching overshoot of a motor phase above the pack node is not found at a primary source; 100 V, the rating R3 found for parts on the same pack node, is applied and gives 15 V above the 85 V clamp ceiling.",
-    "source": "/home/claude/rcbench-research/round1/results/hardware/research/round1/T2/007-P2-R3.json, found value V34 (INA238 datasheet SLYS025B section 5.1, 85 V absolute maximum, https://www.ti.com/lit/ds/symlink/ina238.pdf, read by R3 2026-09-28T13:17:45Z); hardware/docs/Research.md:543 (F15, 67.2 V)",
+    "source": "round1/results/hardware/research/round1/T2/007-P2-R3.json, found value V34 (INA238 datasheet SLYS025B section 5.1, 85 V absolute maximum, https://www.ti.com/lit/ds/symlink/ina238.pdf, read by R3 2026-09-28T13:17:45Z); hardware/docs/Research.md:543 (F15, 67.2 V)",
     "read_at": "2026-09-28T15:03:03Z"
    },
    {

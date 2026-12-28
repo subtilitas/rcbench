@@ -1435,7 +1435,7 @@
     "figure": "re-rank report: rerank: enable node load with a single-gate buffer",
     "verdict": "confirmed",
     "evidence": "16 × 3.399 V / 10 kΩ = 5.44 mA; 8 × 0.34 mA = 2.72 mA; sum 8.16 mA. selection.json R3 'OR gate' part null (run FU-A1). Monostable.md:369-376: a 10 kΩ pull-down at each active-high enable pin",
-    "source": "/home/claude/rcbench-research/round1/results/hardware/research/round1/selection.json; Monostable.md at 23c82ca; SCES224S, SCES205N",
+    "source": "round1/results/hardware/research/round1/selection.json; Monostable.md at 23c82ca; SCES224S, SCES205N",
     "read_at": "2026-09-29T01:40Z"
    },
    {

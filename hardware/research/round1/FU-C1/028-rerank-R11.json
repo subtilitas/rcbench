@@ -816,14 +816,14 @@
         "required": "20 Mcounts/s (5 MHz on each of A and B, RS-422) and 4 Mcounts/s (1 MHz, single-ended)",
         "datasheet": "not a datasheet figure; derived from datasheet timing. Each PIO instruction takes one clk_sys cycle unless it stalls (11.2.2); clk_sys nominal 150 MHz (clock table, section 8.1). The program quad_edge.pio (19 words, assembled by pioasm 2.3.0 built from the local pico-sdk) runs on one state machine per channel: WAIT for this channel's edge, JMP PIN on the other channel, JMP X-- or JMP Y--, MOV ISR and MOV RXFIFO[i], at most 6 cycles (40 ns) an edge. At 5 MHz a channel an edge comes every 100 ns (15 cycles), 80 ns (12 cycles) at 40/60 duty; 2 state machines give 20 Mcounts/s. A cycle model with the 2-flipflop input synchroniser (11.5.6.3) decoded 40,000 counts at 5 MHz without error for A-to-B edge spacing 30 to 70 ns, duty 40 to 60 %, ±3 ns jitter and 200 reversals, and failed at 13 ns spacing (2 cycles)",
         "pass": true,
-        "source": "RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T03:45:39Z, sections 11.2.2, 11.4.8, 11.5.6.3 and the clk_sys row of the clock table; /home/claude/rcbench-research/round1/scratch/FU-C1/rerank-R11/quad_edge.pio; /home/claude/rcbench-research/round1/scratch/FU-C1/rerank-R11/quad_sim.py (run 2026-09-29T03:47Z)"
+        "source": "RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T03:45:39Z, sections 11.2.2, 11.4.8, 11.5.6.3 and the clk_sys row of the clock table; round1/scratch/FU-C1/rerank-R11/quad_edge.pio; round1/scratch/FU-C1/rerank-R11/quad_sim.py (run 2026-09-29T03:47Z)"
        },
        {
         "name": "direction",
         "required": "quadrature decoding with direction from A and B",
         "datasheet": "on each rising edge of its channel the state machine samples the other channel with JMP PIN (EXECCTRL_JMP_PIN, 11.4.2): low counts in X, high in Y, and on each falling edge the reverse. Net count = Y(A) - X(A) + X(B) - Y(B), modulo 2^32; the model's net matched the true count through reversals at 5 MHz and 1 MHz",
         "pass": true,
-        "source": "RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T03:45:39Z, section 11.4.2; /home/claude/rcbench-research/round1/scratch/FU-C1/rerank-R11/quad_edge.pio"
+        "source": "RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T03:45:39Z, section 11.4.2; round1/scratch/FU-C1/rerank-R11/quad_edge.pio"
        },
        {
         "name": "index",
@@ -837,7 +837,7 @@
         "required": "PIO state machines, instruction words, DMA channels, PWM slices and GPIO reported for P5",
         "datasheet": "2 state machines in one PIO block running one copy of the 19-word program (13 of the block's 32 words left, fewer than the 16 a bidirectional DShot port takes); RX FIFO in put mode (SHIFTCTRL_FJOIN_RX_PUT, pioasm '.fifo txput'), the counts read at any time through RXFn_PUTGET0 and RXFn_PUTGET1 (11.4.8.2); 0 DMA channels; A and B on any 2 GPIO inside the block's 32-GPIO window (GPIOBASE), I on 1 more GPIO; 0 PWM slices, or 1 if the index is counted",
         "pass": true,
-        "source": "RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T03:45:39Z, sections 11.1.1 (GPIOBASE) and 11.4.8; /home/claude/rcbench-research/round1/scratch/FU-C1/rerank-R11/quad_edge.pio"
+        "source": "RP2350 datasheet build-date 2025-07-29, https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf (served from pip-assets.raspberrypi.com), read 2026-09-29T03:45:39Z, sections 11.1.1 (GPIOBASE) and 11.4.8; round1/scratch/FU-C1/rerank-R11/quad_edge.pio"
        },
        {
         "name": "external decoder maker",
@@ -914,12 +914,12 @@
    {
     "figure": "encoder decode program",
     "value": "quad_edge.pio, 19 instruction words, one copy loaded once and run by 2 state machines of one PIO block. Each state machine takes one channel on IN_BASE and the other on EXECCTRL_JMP_PIN. On every edge of its channel it counts in X or Y by the other channel's level and writes the changed register to RX FIFO entry 0 or 1 in put mode, which the system reads at any time through RXFn_PUTGET0 and RXFn_PUTGET1. Worst path 6 cycles an edge (40 ns at 150 MHz); an edge comes every 100 ns at 5 MHz a channel and 50 % duty, 80 ns at 40/60 duty. Net count = Y(A) - X(A) + X(B) - Y(B) modulo 2^32. Reading four registers is not atomic, so a read taken while the shaft turns mixes counts a few edges apart; the error does not accumulate. Not written into the tree",
-    "source": "/home/claude/rcbench-research/round1/scratch/FU-C1/rerank-R11/quad_edge.pio and quad_edge.pio.h (pioasm 2.3.0 built from /home/claude/toolchains/pico-sdk/tools/pioasm, pico-sdk commit 98a542c1, 2026-09-29T03:46Z); RP2350 datasheet build-date 2025-07-29, sections 11.2.2, 11.4.2, 11.4.8 (read 2026-09-29T03:45:39Z)"
+    "source": "round1/scratch/FU-C1/rerank-R11/quad_edge.pio and quad_edge.pio.h (pioasm 2.3.0 built from toolchains/pico-sdk/tools/pioasm, pico-sdk commit 98a542c1, 2026-09-29T03:46Z); RP2350 datasheet build-date 2025-07-29, sections 11.2.2, 11.4.2, 11.4.8 (read 2026-09-29T03:45:39Z)"
    },
    {
     "figure": "encoder decode cycle model",
     "value": "A cycle model of the 19 assembled words on two state machines at 150 MHz, one instruction a cycle and 2 cycles of synchroniser latency: 40,000 counts decoded without error at 5 MHz for A-to-B edge spacing 30, 50 and 70 ns, duty 40 %, 50 % and 60 %, ±3 ns jitter, and 200 direction reversals; 1 MHz with 50 reversals also exact. The decode holds at 14 ns of A-to-B spacing and fails at 13 ns and below (2 cycles). A-to-B spacing is 50 ns at 5 MHz in quadrature; AM26LV32E adds 9 ns maximum part-to-part skew. The per-edge budget needs clk_sys of at least 60 MHz at 5 MHz a channel (6 cycles x 10 M edges/s); the firmware keeps the pico-sdk default of 150 MHz",
-    "source": "/home/claude/rcbench-research/round1/scratch/FU-C1/rerank-R11/quad_sim.py (run 2026-09-29T03:47Z); /home/claude/toolchains/pico-sdk/src/rp2350/hardware_regs/include/hardware/platform_defs.h:123 (SYS_CLK_HZ 150000000); checkout e13f5f60d2e5 firmware/iomcu (no set_sys_clock call; out_pwm.c:132 reads clock_get_hz(clk_sys))"
+    "source": "round1/scratch/FU-C1/rerank-R11/quad_sim.py (run 2026-09-29T03:47Z); toolchains/pico-sdk/src/rp2350/hardware_regs/include/hardware/platform_defs.h:123 (SYS_CLK_HZ 150000000); checkout e13f5f60d2e5 firmware/iomcu (no set_sys_clock call; out_pwm.c:132 reads clock_get_hz(clk_sys))"
    },
    {
     "figure": "encoder decode resources for P5",
