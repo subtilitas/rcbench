@@ -6,6 +6,7 @@
  */
 #include "node_srv_draw.h"
 
+#include "gfx_key.h"
 #include "link_pages_control.h"
 #include "node_srv_bscr.h"
 #include "node_srv_menu.h"
@@ -54,22 +55,11 @@ void nss_view_init(nss_view_t *v)
 
 /* ---------------------------------------------------------------- helpers */
 
-/** @brief FNV-1a over bytes.  @param h The hash so far.  @param p The bytes.
- *  @param n Their count.  @return The hash. */
-static uint32_t fnv(uint32_t h, const void *p, size_t n)
-{
-    const uint8_t *b = (const uint8_t *)p;
-    for (size_t i = 0; i < n; ++i) {
-        h = (h ^ b[i]) * 16777619u;
-    }
-    return h;
-}
-
 /** @brief FNV-1a over a string and its end.  @param h The hash so far.
  *  @param s The string.  @return The hash. */
 static uint32_t fnv_s(uint32_t h, const char *s)
 {
-    return fnv(h, s, strlen(s) + 1u);
+    return gfx_key_bytes(h, s, strlen(s) + 1u);
 }
 
 /**
@@ -111,15 +101,15 @@ static const gfx_font_t *fit(const char *s, int w, const gfx_font_t *a,
  */
 static uint32_t band_sum(const nss_model_t *m)
 {
-    uint32_t h = 2166136261u;
-    h = fnv(h, &m->lang, 1u);
-    h = fnv(h, &m->link, 1u);
-    h = fnv(h, &m->bond.link, 1u);
-    h = fnv(h, &m->pill, 1u);
-    h = fnv(h, &m->ask, sizeof m->ask);
-    h = fnv(h, &m->ui.page, 1u);
+    uint32_t h = GFX_KEY_SEED;
+    h = gfx_key_bytes(h, &m->lang, 1u);
+    h = gfx_key_bytes(h, &m->link, 1u);
+    h = gfx_key_bytes(h, &m->bond.link, 1u);
+    h = gfx_key_bytes(h, &m->pill, 1u);
+    h = gfx_key_bytes(h, &m->ask, sizeof m->ask);
+    h = gfx_key_bytes(h, &m->ui.page, 1u);
     const bool chan = m->view >= 0;
-    h = fnv(h, &chan, sizeof chan);
+    h = gfx_key_bytes(h, &chan, sizeof chan);
     h = fnv_s(h, m->who);
     return fnv_s(h, m->note);
 }
@@ -344,18 +334,18 @@ static uint32_t graph_sum(const nss_model_t *m, const nss_trace_t *t)
     strip_t st;
     strip_texts(m, &st);
     int look;
-    uint32_t h = fnv(2166136261u, &st, sizeof st);
+    uint32_t h = gfx_key_bytes(GFX_KEY_SEED, &st, sizeof st);
     h = fnv_s(h, rail_button(m, &look));
-    h = fnv(h, &look, sizeof look);
+    h = gfx_key_bytes(h, &look, sizeof look);
     const uint16_t pm = button_pm(m, NSS_HOLD_RAIL);
-    h = fnv(h, &pm, sizeof pm);
-    h = fnv(h, &m->n, 1u);
+    h = gfx_key_bytes(h, &pm, sizeof pm);
+    h = gfx_key_bytes(h, &m->n, 1u);
     for (unsigned i = 0; i < m->n; ++i) {
-        h = fnv(h, &m->ch[i].k, 1u);
-        h = fnv(h, &m->ch[i].src, 1u);
+        h = gfx_key_bytes(h, &m->ch[i].k, 1u);
+        h = gfx_key_bytes(h, &m->ch[i].src, 1u);
     }
-    h = fnv(h, &t->count, sizeof t->count);
-    return fnv(h, &t->head, sizeof t->head);
+    h = gfx_key_bytes(h, &t->count, sizeof t->count);
+    return gfx_key_bytes(h, &t->head, sizeof t->head);
 }
 
 /**
@@ -558,15 +548,15 @@ static void draw_tile(gfx_canvas_t *c, gfx_rect_t r, const nss_chan_t *ch,
  */
 static uint32_t tiles_sum(const nss_model_t *m)
 {
-    uint32_t h = fnv(2166136261u, &m->data, 1u);
-    h = fnv(h, &m->lang, 1u);
-    h = fnv(h, &m->n, 1u);
-    h = fnv(h, &m->skipped, sizeof m->skipped);
+    uint32_t h = gfx_key_bytes(GFX_KEY_SEED, &m->data, 1u);
+    h = gfx_key_bytes(h, &m->lang, 1u);
+    h = gfx_key_bytes(h, &m->n, 1u);
+    h = gfx_key_bytes(h, &m->skipped, sizeof m->skipped);
     for (unsigned i = 0; i < m->n; ++i) {
         tile_t t;
         tile_texts(&m->ch[i], m->lang, &t);
-        h = fnv(h, &t, sizeof t);
-        h = fnv(h, &m->ch[i], sizeof m->ch[i]);
+        h = gfx_key_bytes(h, &t, sizeof t);
+        h = gfx_key_bytes(h, &m->ch[i], sizeof m->ch[i]);
     }
     return h;
 }
@@ -735,17 +725,17 @@ static int ask_what(uint16_t roles)
 static uint32_t ask_sum(const nss_model_t *m)
 {
     const uint16_t pm = m->hold_on == NSS_HOLD_ASK ? m->hold_pm : 0u;
-    uint32_t h = 2166136261u;
-    h = fnv(h, &m->lang, 1u);
-    h = fnv(h, &m->ask_seq, 1u);
-    h = fnv(h, &m->ask_roles, sizeof m->ask_roles);
-    h = fnv(h, &m->ask_accept, sizeof m->ask_accept);
-    h = fnv(h, &m->ask_run, sizeof m->ask_run);
-    h = fnv(h, m->ask_addr, sizeof m->ask_addr);
-    h = fnv(h, &m->ask_bonded, sizeof m->ask_bonded);
-    h = fnv(h, &m->ask_left_s, 1u);
-    h = fnv(h, &m->rail_asked, sizeof m->rail_asked);
-    return fnv(h, &pm, sizeof pm);
+    uint32_t h = GFX_KEY_SEED;
+    h = gfx_key_bytes(h, &m->lang, 1u);
+    h = gfx_key_bytes(h, &m->ask_seq, 1u);
+    h = gfx_key_bytes(h, &m->ask_roles, sizeof m->ask_roles);
+    h = gfx_key_bytes(h, &m->ask_accept, sizeof m->ask_accept);
+    h = gfx_key_bytes(h, &m->ask_run, sizeof m->ask_run);
+    h = gfx_key_bytes(h, m->ask_addr, sizeof m->ask_addr);
+    h = gfx_key_bytes(h, &m->ask_bonded, sizeof m->ask_bonded);
+    h = gfx_key_bytes(h, &m->ask_left_s, 1u);
+    h = gfx_key_bytes(h, &m->rail_asked, sizeof m->rail_asked);
+    return gfx_key_bytes(h, &pm, sizeof pm);
 }
 
 /**
@@ -806,14 +796,14 @@ static void draw_ask(gfx_canvas_t *c, const nss_model_t *m)
  */
 static uint32_t run_sum(const nss_model_t *m)
 {
-    uint32_t h = 2166136261u;
-    h = fnv(h, &m->lang, 1u);
-    h = fnv(h, &m->run_port, 1u);
-    h = fnv(h, &m->run_next, sizeof m->run_next);
-    h = fnv(h, m->run_addr, sizeof m->run_addr);
-    h = fnv(h, &m->run_out, 1u);
-    h = fnv(h, &m->rail_mv_ok, sizeof m->rail_mv_ok);
-    h = fnv(h, &m->rail_mv, sizeof m->rail_mv);
+    uint32_t h = GFX_KEY_SEED;
+    h = gfx_key_bytes(h, &m->lang, 1u);
+    h = gfx_key_bytes(h, &m->run_port, 1u);
+    h = gfx_key_bytes(h, &m->run_next, sizeof m->run_next);
+    h = gfx_key_bytes(h, m->run_addr, sizeof m->run_addr);
+    h = gfx_key_bytes(h, &m->run_out, 1u);
+    h = gfx_key_bytes(h, &m->rail_mv_ok, sizeof m->rail_mv_ok);
+    h = gfx_key_bytes(h, &m->rail_mv, sizeof m->rail_mv);
     return fnv_s(h, m->who);
 }
 
@@ -932,12 +922,12 @@ int nss_render(nss_view_t *v, gfx_canvas_t *c, const nss_model_t *m,
     } else if (ch != NULL) {
         int look;
         uint32_t s = fnv_s(tiles_sum(m) ^ (uint32_t)view, rail_button(m, &look));
-        s = fnv(s, &m->rail, sizeof m->rail);   /* a port's ON is red with it */
-        s = fnv(s, &look, sizeof look);
-        s = fnv(s, &m->on_ok, sizeof m->on_ok);
+        s = gfx_key_bytes(s, &m->rail, sizeof m->rail);   /* a port's ON is red with it */
+        s = gfx_key_bytes(s, &look, sizeof look);
+        s = gfx_key_bytes(s, &m->on_ok, sizeof m->on_ok);
         const uint16_t pm[2] = { button_pm(m, NSS_HOLD_RAIL), button_pm(m, NSS_HOLD_PORT) };
-        s = fnv(s, pm, sizeof pm);
-        s = fnv(s, &m->ui.back_down, sizeof m->ui.back_down);
+        s = gfx_key_bytes(s, pm, sizeof pm);
+        s = gfx_key_bytes(s, &m->ui.back_down, sizeof m->ui.back_down);
         if (whole || s != v->tiles) {
             draw_chan(c, m, ch);
             v->tiles = s;
