@@ -768,8 +768,8 @@ file names no stage, so the checks follow the stages as one list.
 - What powers an ESC during programming other than ESC STICK is not stated.
 - The rbmod carrier is not in the data: the page plans the RP2350-CAN wired by hand or on the Osoyoo breakout
   board. On the carrier the tap pin is GPIO 22 on connector J9.
-- 8 of 22 parts have a picture. MATEK board, servo, ESC, PD charger, microSD card, motor simulator, phase tap,
-  DC supply of the Osoyoo breakout board, cables, power node and angle node: no picture.
+- 7 of 22 parts have a picture: the IOmcu, the PD mini, the INA3221, the AS5600, the INA228 module with XT90
+  plugs, the emergency stop button and the T-plug. The other 15 and the MATEK board have none.
 - Photo `02-pd-mini`: the left third is out of focus.
 - The schematic has no zoom control. Below 1024px width it scrolls sideways in its box.
 - Wiring picture: wire 31 ends on no wire point and is not drawn; the table lists it.
@@ -778,8 +778,8 @@ file names no stage, so the checks follow the stages as one list.
 - Wiring picture: the colours are not checked against a colour-vision simulation. Width, wire number
   and table carry the same facts.
 - Wiring picture in the PDF export: not shown. See "Wiring picture".
-- 16 wires use a lane that differs from the `route` in the data file: wires 10,
-  14, 21, 22, 28, 29, 30, 45, 46, 47, 51, 56, 57, 58, 59 and 60. The table is `GEO.laneFix` in
+- 28 wires use a lane that differs from the `route` in the data file: wires 10,
+  14, 21, 22, 28, 29, 30, 45, 46, 47, 51, 56 to 60, 69, 70, 71, 74 to 78, 81, 82, 85 and 86. The table is `GEO.laneFix` in
   `src/draw/layout.ts`. With the lanes of the data file, wires of different
   nets share a line or a pill covers a wire of another pin. A lane changed in
   the data file for one of these wires has no effect on the drawing.
@@ -795,8 +795,7 @@ file names no stage, so the checks follow the stages as one list.
 - Parts to buy: a "have it" tick that leaves the hash because its row stopped being a row to buy does not
   come back when the row returns. Example: `h=ina228.matek`, then the variant XT90 module, then the variant
   Matek board again: the Matek row stands among the rows to buy without a tick.
-- Parts to buy: the maker pages answered with HTTP 200 on 2026-10-13; the page does not check them at run
-  time. The PD mini page is the maker's GitHub repository. The DAOKAI INA3221 board and the XT90 INA228
+- Parts to buy: the page does not check at run time that a maker page answers. The PD mini page is the maker's GitHub repository. The DAOKAI INA3221 board and the XT90 INA228
   module have no maker page. The maker of the XT90 module is not known.
 - Parts to buy: the Matek page names the I2C-INA-BM with an INA228 or an INA238; the bench refuses the
   INA238. The check line names the chip to look for.
