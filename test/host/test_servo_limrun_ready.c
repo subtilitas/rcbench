@@ -524,13 +524,12 @@ TEST_CASE(arm_waits_behind_a_dash_while_another_row_refuses)
     to_ready(false);
     rdy_row_t r;
     settings_set(SET_INA_FIT(0), 0.0f);
-    int at = -1;
-    const char *why = lim_hold_blocked(&at);
+    limrun_row_t at = LRR_COUNT;
+    CHECK(lim_hold_blocked(&at) != NULL);
     CHECK_EQ(at, LRR_METER);
     CHECK(lim_ready_row(LRR_ARM, &r));
     CHECK_EQ(r.st, (uint8_t)RDY_IDLE);
     CHECK_STR_EQ(r.value, "--");
-    CHECK(r.why != NULL && r.why == why);
     settings_set(SET_INA_FIT(0), 1.0f);
     CHECK(lim_hold_blocked(NULL) == NULL);
     CHECK(lim_ready_row(LRR_ARM, &r));

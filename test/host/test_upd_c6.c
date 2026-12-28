@@ -12,6 +12,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "greatest.h"
@@ -587,6 +588,47 @@ TEST_CASE(the_rect_is_a_finger_tall_and_under_the_card)
     CHECK(!gfx_rect_contains(r, UP_BTN_X, UP_CU_Y));
 }
 
+/** @brief Whether the next frame draws the body: a corner pixel painted over
+ *         after the last one is drawn again.
+ *  @param px the canvas's pixels  @param c the canvas  @return true then */
+static bool draws_again(gfx_color_t *px, gfx_canvas_t *c)
+{
+    const gfx_color_t mark = (gfx_color_t)~ui_theme_color(UI_C_BG);
+
+    px[0] = mark;
+    upd()->tick(0.02f);
+    upd()->render(c, 0);
+    return px[0] != mark;
+}
+
+/* The gate's line names what is on.  Both supplies on, the output goes off:
+ * no view changes, and the line is drawn again all the same; a frame
+ * without a change draws nothing. */
+TEST_CASE(the_gate_line_follows_a_supply_that_changes)
+{
+    enum { P5_OFF_ = 2, P5_ON_ = 3 };
+    gfx_color_t *px = calloc((size_t)UI_PANEL_W * UI_PANEL_H, sizeof(*px));
+    gfx_canvas_t c;
+
+    REQUIRE_ALLOC(px);
+    gfx_canvas_init(&c, px, UI_PANEL_W, UI_PANEL_H, UI_PANEL_W);
+    on_updates();
+    prog5v_box_reset();
+    prog5v_box_publish(P5_ON_, 21u, (uint8_t)PROG5V_HELD_NONE);
+    supply_screen_set_output(true);
+    const upd_c6_view_t v = view_of(FW_C6_ROW_BLOCKED, FW_C6_WHY_SUPPLY);
+    upd_c6_set(&v);
+    (void)draws_again(px, &c);
+    CHECK(!draws_again(px, &c));
+    supply_screen_set_output(false);
+    CHECK(draws_again(px, &c));
+    CHECK(!draws_again(px, &c));
+    prog5v_box_publish(P5_OFF_, 21u, (uint8_t)PROG5V_HELD_NONE);
+    CHECK(draws_again(px, &c));
+    prog5v_box_reset();
+    free(px);
+}
+
 int main(void)
 {
     RUN(the_hold_fires_at_2s_and_not_at_1999ms);
@@ -606,5 +648,6 @@ int main(void)
     RUN(bluetooth_off_reads_under_the_versions_and_fits);
     RUN(not_enough_internal_ram_reads_on_the_row_and_fits);
     RUN(the_rect_is_a_finger_tall_and_under_the_card);
+    RUN(the_gate_line_follows_a_supply_that_changes);
     return test_summary("upd_c6");
 }

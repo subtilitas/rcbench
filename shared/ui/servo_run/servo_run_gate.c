@@ -259,14 +259,9 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out)
     if (!svs_run_going(kind)) {
         out->why   = (bad != NULL) ? bad : seq;
         out->amber = bad == NULL && seq != NULL;
-        const char *held = NULL;
         if (out->amber && row == arm_row_of(kind) && !s.gate.arm_asked
-            && !svs_seq_busy()) {
-            held = svs_gate_hold(kind, NULL);
-        }
-        if (held != NULL) {
+            && !svs_seq_busy() && svs_gate_hold(kind, NULL) != NULL) {
             /* START arms nothing while another reason refuses it. */
-            out->why   = held;
             out->amber = false;
             out->waits = true;
         }

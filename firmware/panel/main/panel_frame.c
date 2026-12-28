@@ -923,7 +923,7 @@ void panel_frame_loop(void)
         if (start_alert_due(s_boot_alert[0] != '\0',
                             ui_router_current() == SCREEN_SPLASH,
                             ui_router_alert_number())) {
-            ui_router_set_alert(s_boot_alert);
+            start_note_show(s_boot_alert, s_boot_good);
             s_boot_alert[0] = '\0';
         }
 

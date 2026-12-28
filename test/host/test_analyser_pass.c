@@ -12,6 +12,7 @@
 
 #include "button_look.h"
 #include "greatest.h"
+#include "rx_bound.h"
 
 #include "analyser_pass.h"
 #include "analyser_screen.h"
@@ -68,6 +69,7 @@ static void fresh(void)
     for (unsigned k = 0u; k < 16u; ++k) {
         settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
     }
+    rx_bound_mapped();
     rxp_ui_feed(&f);
     clear_cmd();
     analyser_pass_cancel();
@@ -952,6 +954,48 @@ TEST_CASE(the_first_tick_after_the_entry_asks_for_no_repaint_and_a_change_does)
     CHECK(!analyser_pass_changed());
 }
 
+/* No output mapped, or the outputs not read: an ON would open the line and
+ * drive nothing.  It is grey, the footer names why, a tap says it and posts
+ * nothing; an output mapped offers it again, and OFF is never refused. */
+TEST_CASE(an_on_without_an_output_to_drive_is_grey_and_posts_nothing)
+{
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    const gfx_rect_t st = ui_footer_rect(UI_FOOTER_HOLD);
+    long said[2];
+
+    for (int k = 0; k < 2; ++k) {
+        rx_pass_feed_t f = base();
+
+        fresh();
+        if (k == 0) {
+            settings_set(SET_RXP_MAP0, 0.0f);
+        } else {
+            rx_bound_read(BIND_READ_NONE);
+        }
+        analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
+        CHECK(button_looks(fb, r, TR(RXP_SWITCH_ON), UI_ACTION_REFUSED,
+                           UI_FONT_BODY));
+        ui_router_set_alert(NULL);
+        CHECK(tap_switch(0u, (uint8_t)RXBUS_SBUS));
+        CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 0u);
+        said[k] = ink(st);
+        f.want_on = true;
+        rxp_ui_feed(&f);
+        (void)tap_switch(0u, (uint8_t)RXBUS_SBUS);
+        CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 2u);      /* OFF */
+        f.want_on = false;
+        rxp_ui_feed(&f);
+        rx_bound_mapped();
+        analyser_pass_draw_footer(&cv, (uint8_t)RXBUS_SBUS);
+        CHECK(button_looks(fb, r, TR(RXP_SWITCH_ON), UI_ACTION_AVAILABLE,
+                           UI_FONT_BODY));
+        CHECK(ink(st) != said[k]);
+        CHECK(tap_switch(0u, (uint8_t)RXBUS_SBUS));
+        CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
+    }
+    CHECK(said[0] != said[1]);
+}
+
 int main(void)
 {
     RUN(the_switch_is_the_footers_right_slot);
@@ -961,6 +1005,7 @@ int main(void)
     RUN(a_press_outside_the_switch_is_not_its_event);
     RUN(off_acts_on_the_press_and_is_never_refused);
     RUN(an_on_that_cannot_work_is_refused_and_says_why);
+    RUN(an_on_without_an_output_to_drive_is_grey_and_posts_nothing);
     RUN(ppm_is_offered_to_an_iomcu_of_4_58_and_refused_before_it);
     RUN(crsf_is_offered_to_an_iomcu_of_4_60_and_refused_before_it);
     RUN(with_auto_an_on_asks_for_the_bus_found_and_is_refused_before);

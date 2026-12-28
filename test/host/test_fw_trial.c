@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief When a new build's first start is kept (shared/fwupdate/fw_trial.h).
+ * @brief When a new build's first start is kept (shared/fwupdate/include/fw_trial.h).
  *
  * The failures under test: a build kept before the start has run as a
  * whole, so that a fault after the keep restarts for ever under a kept

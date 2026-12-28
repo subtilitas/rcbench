@@ -608,7 +608,6 @@ TEST_CASE(a_tap_on_a_red_steps_row_opens_the_list_unless_it_is_refused)
     CHECK(test_ready_row(TRR_ARM, &arm));
     CHECK_EQ(arm.st, (uint8_t)RDY_IDLE);
     CHECK_STR_EQ(arm.value, "--");
-    CHECK(arm.why == test_hold_blocked(NULL));
 
     /* A finger on the hold: nothing opens. */
     ev(START_X, START_Y, TOUCH_EVENT_DOWN, 1);
@@ -676,7 +675,7 @@ TEST_CASE(a_tap_on_a_red_row_names_it_and_on_an_amber_row_names_nothing)
 
     ui_router_set_alert(NULL);
     CHECK(test_ready_row(TRR_ARM, &r));
-    CHECK_EQ(r.st, (uint8_t)RDY_SEQ);
+    CHECK_EQ(r.st, (uint8_t)RDY_IDLE);     /* waits on the red row */
     tap_row(TRR_ARM);
     CHECK_STR_EQ(alert(), "");
     tap_row(TRR_METER);                          /* met: nothing to name */

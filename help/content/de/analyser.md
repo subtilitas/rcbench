@@ -142,6 +142,8 @@ Die Zeile in der Fußzeile nennt den Grund, warum die DURCHLEITUNG aus ist oder 
 | `PRÜFSTAND ARMED: ERST SAFE` | drücke DISARM auf der Seite, die auf ARMED geschaltet hat, dann tippe wieder auf EIN |
 | `AUTO FAND NICHTS: WÄHLE BUS` | schalte den Empfänger ein oder wähle seinen Bus |
 | `AB 4.55: AKTUALISIERE DEN IOMCU`, `PPM AB 4.58: AKTUALISIERE IOMCU`, `CRSF AB 4.60: AKTUALISIERE IHN`, `NUR FUTABA: AKTUALISIERE IOMCU` | bringe den IOmcu auf das genannte Linkprotokoll oder ein späteres |
+| `ERST UNTER ZUORDNEN WÄHLEN` | gib einem Ausgang unter ZUORDNEN einen Kanal |
+| `AUSGÄNGE UNGELESEN: PRÜFE CAN` | prüfe das CAN-Kabel und die Versorgung des IOmcu |
 | `LEITUNG NICHT OFFEN: NEU TIPPEN`, `BUS NICHT ANGENOMMEN: TIPPE NEU`, `NICHT ÜBERNOMMEN: NEU TIPPEN` | tippe noch einmal auf DURCHLEITUNG EIN |
 | `GESTOPPT: TIPPE FÜR NEUSTART`, `DURCH STOPP AUS: TIPPE NEU` | löse STOP, wenn er gesetzt ist, dann tippe auf EIN |
 | `IOMCU VERLOREN: PRÜFE DAS CAN`, `KEIN IOMCU: PRÜFE DAS CAN-KABEL` | prüfe die CAN-Leitungen und die Versorgung des IOmcu |

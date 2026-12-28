@@ -422,7 +422,8 @@ the map and the switch; the pulse does not pass through the panel.
    screen shows the grid, a tap on the output in the overview (protocol OFF)
    opens the same list. The map is kept in the panel's
    settings and stays after a restart.
-3. On RECEIVER, tap PASS-THROUGH ON. It turns to PASS-THROUGH OFF in red;
+3. On RECEIVER, tap PASS-THROUGH ON. It is grey while no output is mapped or
+   the outputs are not read, and the footer says so. It turns to PASS-THROUGH OFF in red;
    the footer shows the state and, where there is one, why it is not
    running. While the bench is ARMED the map and the switch take no change:
    switch to SAFE first.
@@ -479,7 +480,7 @@ outputs run from the PD mini, switched in the servo supply box under the lanes, 
 The band shows the chip RX>PWM while the state is LIVE or HOLD, on every
 screen. A tap on the chip opens its box.
 
-RAW DATA lists each mapped output as `J2-2 <- CH1 1,512us`, with REV for a
+RAW DATA lists each mapped output as `J2-2 <- CH1 1512us`, with REV for a
 reversed one. The width is the pulse the IOmcu drives on the output: the
 receiver's value clamped to 1000us to 2000us, reversed where the entry says so
 and scaled over the output's pulse endpoints. An output with a SPEED limit

@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "analyser_pass.h"
+#include "analyser_map_int.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -208,7 +209,8 @@ gfx_rect_t analyser_pass_switch_rect(void)
  * @param bus The bus chosen, or found by AUTO; RXBUS_AUTO_ASK for none found.
  * @return 0 for none, 1 no IOmcu, 2 armed, 3 a bus the IOmcu does not decode,
  *         4 PPM with an IOmcu before 4.58, 5 CRSF with one before 4.60,
- *         6 AUTO chosen and no bus found, 7 an IOmcu without the page.
+ *         6 AUTO chosen and no bus found, 7 an IOmcu without the page,
+ *         8 no output mapped, 9 the outputs not read (analyser_map_gap()).
  */
 static int refusal(uint8_t bus)
 {
@@ -222,6 +224,11 @@ static int refusal(uint8_t bus)
     }
     if (!rxp_ui_editable()) {
         return 2;
+    }
+    const anm_gap_t gap = analyser_map_gap();
+    if (gap != ANM_GAP_NONE) {
+        /* An ON would open the line and drive nothing. */
+        return gap == ANM_GAP_UNREAD ? 9 : 8;
     }
     if (bus == RXBUS_AUTO_ASK) {
         return 6;
@@ -369,8 +376,9 @@ bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus)
             /* A refusal is also posted as an ON: the link module ends the
              * ask at once with the reason (RXP_R_ARMED, RXP_R_REFUSED,
              * RXP_R_PPM_OLD, RXP_R_CRSF_OLD, RXP_R_NO_BUS) and writes nothing to the
-             * IOmcu, and the footer names it.  With no link or no page the
-             * footer names that itself. */
+             * IOmcu, and the footer names it.  With no link, no page or no
+             * output to drive the footer names that itself, and nothing is
+             * posted. */
             switch (refusal(bus)) {
             case 0:
                 rx_pass_cmd_on(port, bus);
@@ -380,6 +388,12 @@ bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus)
                 break;
             case 7:
                 ui_action_refused(TR(RXP_REFUSE_OLD));
+                break;
+            case 8:
+                ui_action_refused(TR(RXP_LIST_NONE));
+                break;
+            case 9:
+                ui_action_refused(TR(RXP_MAP_UNREAD));
                 break;
             case 2:
                 ui_action_refused(TR(RXP_REFUSE_ARMED));
@@ -582,7 +596,14 @@ void analyser_pass_draw_footer(gfx_canvas_t *c, uint8_t bus)
     const gfx_rect_t r = analyser_pass_switch_rect();
     const gfx_rect_t st = arm_rect();
     char why[48];
-    const bool has_why = rxp_reason_text(f, why, sizeof(why));
+    bool has_why = rxp_reason_text(f, why, sizeof(why));
+    const int no = on ? 0 : refusal(bus);
+    const bool no_map = no == 8 || no == 9;
+    if (no_map) {
+        (void)snprintf(why, sizeof(why), "%s",
+                       no == 8 ? TR(RXP_WHY_NO_MAP) : TR(RXP_WHY_UNREAD));
+        has_why = true;
+    }
     const bool warn = f->enabled
                       && f->state != (uint8_t)LINK_RXP_LIVE
                       && f->state != (uint8_t)LINK_RXP_HOLD;
@@ -593,7 +614,7 @@ void analyser_pass_draw_footer(gfx_canvas_t *c, uint8_t bus)
      * red OFF.  Grey while no press switches it on. */
     ui_button_font(c, r, ui_tr(on ? TX_RXP_SWITCH_OFF : TX_RXP_SWITCH_ON),
                    ui_action_fill(on ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE),
-                   s_press >= 0, on || refusal(bus) == 0, UI_FONT_BODY);
+                   s_press >= 0, no == 0, UI_FONT_BODY);
     const gfx_rect_t nm = ui_footer_rect(UI_FOOTER_NAME);
 
     gfx_fill_rect(c, nm.x, nm.y, nm.w, nm.h, ui_theme_color(UI_C_BG));
@@ -601,7 +622,8 @@ void analyser_pass_draw_footer(gfx_canvas_t *c, uint8_t bus)
         ui_footer_name(c, nm, "RECEIVER", NULL, false);
         ui_footer_name(c, st, rxp_state_text(f->enabled ? f->state : 0u),
                        has_why ? why : NULL,
-                       warn || (!f->enabled && has_why && f->reason != 0u));
+                       warn || no_map
+                           || (!f->enabled && has_why && f->reason != 0u));
         return;
     }
     /* Enabled: ARM or DISARM in the middle slot, and the state with its
@@ -629,7 +651,7 @@ void analyser_pass_draw_footer(gfx_canvas_t *c, uint8_t bus)
 }
 
 /**
- * @brief A row's value: the pulse as `1,512us`, or the row's word.
+ * @brief A row's value: the pulse as `1512us`, or the row's word.
  * @param r   The row.
  * @param buf Takes it.
  * @param cap Its size.
@@ -640,8 +662,6 @@ static void us_text(const rxp_row_t *r, char *buf, size_t cap)
 
     if (us == 0u) {
         (void)snprintf(buf, cap, "%s", r->word);
-    } else if (us >= 1000u) {
-        (void)snprintf(buf, cap, "%u,%03uus", us / 1000u, us % 1000u);
     } else {
         (void)snprintf(buf, cap, "%uus", us);
     }

@@ -69,7 +69,7 @@ die untere Seite, dann die obere. Wo, hängt vom Ziel ab:
 | --- | --- | --- |
 | ein SERVO-PWM-Pin auf OUTPUTS | nichts | PULS MITTE bis PULS MIN und PULS MAX |
 | PROG-PORT, KST/CHASERVO | eine Lesesitzung der [Servoprogrammierung](ServoProgrammer-de.md) | NEUTRAL des Servos bis zu seinem eigenen PULSE LOWER und PULSE UPPER, nie darüber hinaus |
-| PROG-PORT, NUR SUCHE, ein Servo, das nicht antwortet | dieselbe Sitzung, vergeblich | PULS MITTE bis PULS MIN und PULS MAX |
+| PROG-PORT, NUR SUCHEN, ein Servo, das nicht antwortet | dieselbe Sitzung, vergeblich | PULS MITTE bis PULS MIN und PULS MAX |
 
 Speist die [Durchleitung des Empfängers](Receivers-de.md#empfänger-auf-pwm-ausgängen)
 einen Ausgang, lehnt jede SERVO-Funktion ARM für jedes Ziel ab mit
@@ -152,7 +152,7 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
 
 - Die linke Karte hält die Moduszeile, die Ausgangszeile, UNTERES ENDE
   und OBERES ENDE und die Zustandszeilen. Die Moduszeile lautet `SUCHEN +
-  PROGRAMMIEREN, SERVOPULSE 1000-2000` oder `NUR SUCHE`. Die Ausgangszeile
+  PROGRAMMIEREN, SERVOPULSE 1000-2000` oder `NUR SUCHEN`. Die Ausgangszeile
   nennt, was der Lauf treibt und liest: `AUSGANG GPIO 13 PROG-PORT 1,
   STROM INA3221 0x41 CH2`, oder an den Ausgängen des Prüfstands `AUSGANG
   GPIO 2 SERVO PWM, STROM INA3221 0x40 CH1`. Der Kanal ist der, der in
@@ -167,7 +167,7 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
   Fehler der letzten Startfolge, oder warum das Halten gesperrt ist; warum
   der gewählte Modus nicht angeboten wird; das letzte Ergebnis; der
   Hinweis des Modus.
-- OPTIONEN öffnet die Liste des Laufs: MODUS (NUR SUCHE oder SUCHEN +
+- OPTIONEN öffnet die Liste des Laufs: MODUS (NUR SUCHEN oder SUCHEN +
   PROGRAMMIEREN), SERVO (KST/CHASERVO, HITEC D-SERIE oder HITEC
   KLASSISCH, der Programmierer, an den die Sitzungen des Laufs gehen,
   [Hitec-Servos](#hitec-servos)), SERVOPULSE (BEHALTEN oder 1000-2000),
@@ -184,7 +184,7 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
   Einstellung wie auf der [HITEC-Seite](HitecProgrammer-de.md). An den
   Ausgängen des Prüfstands sind MODUS, SERVO und SERVOPULSE gesperrt mit
   `Nur an einem PROG-PORT: wähle einen mit PORT`. SERVOPULSE ist
-  gesperrt, solange SERVO auf HITEC steht. MODUS beginnt bei NUR SUCHE,
+  gesperrt, solange SERVO auf HITEC steht. MODUS beginnt bei NUR SUCHEN,
   SERVOPULSE bei BEHALTEN. Die Liste schließt, wenn der Prüfstand SAFE
   verlässt oder die Startschritte beginnen.
 - SERVO ist die eigene gespeicherte Einstellung des Endlagenlaufs
@@ -211,7 +211,7 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
   steht diese da, `EIN 7.4V 2.00A`, und das Halten stellt 5.0V ein. VERSORGUNG zeigt die mittlere Spannung der Schiene.
   SCHIENE und VERSORGUNG zeigen `KEIN MESSWERT` hinter einem Dreieck,
   solange der INA3221 schweigt: was die Schiene speist, kann an sein. An den Ausgängen des Prüfstands zeigt
-  SERVO `NUR SUCHE` in Grau, PROGRAMMER und PORT-PWM `--`.
+  SERVO `NUR SUCHEN` in Grau, PROGRAMMER und PORT-PWM `--`.
 - Ein Tippen auf PORT öffnet die PORT-Auswahl; auf WINKEL die
   [Liste WINKELQUELLE](#winkelquelle); auf BEREICH das Servoprofil, die
   Liste des Hubs, mit PULS MIN im Blick, nur bei SAFE; auf SERVO die Auswahl
@@ -291,9 +291,9 @@ letzten INA3221-Fenster 4,8V oder mehr betragen. Auf dem rbmod-Carrier muss
 zusätzlich PROG 5V eingeschaltet sein. Ein PD mini an den anderen
 Servoausgängen versorgt den Programmierport nicht. An den Ausgängen des
 Prüfstands sucht der Lauf nur: MODUS ist in der Liste des Laufs gesperrt,
-und die Zeile SERVO der Karte BEREIT zeigt NUR SUCHE. Am PROG-PORT beginnt
+und die Zeile SERVO der Karte BEREIT zeigt NUR SUCHEN. Am PROG-PORT beginnt
 jeder Lauf mit einer Lesesitzung, deshalb halten die übrigen Bedingungen
-auch NUR SUCHE an: das Halten bleibt grau, die Zeile der Bedingung ist rot,
+auch NUR SUCHEN an: das Halten bleibt grau, die Zeile der Bedingung ist rot,
 und die erste Zustandszeile nennt sie.
 
 | Zeile | Text | Kurzform | Bedingung |
@@ -408,12 +408,12 @@ den Programmierstrom für ihre eigenen Sitzungen.
 
 #### Zuerst lesen
 
-Jeder Lauf auf PROG-PORT, auch NUR SUCHE, beginnt mit einer Lesesitzung.
+Jeder Lauf auf PROG-PORT, auch NUR SUCHEN, beginnt mit einer Lesesitzung.
 Das Servo steht auf PULS MITTE, der Lauf schaltet den Prüfstand auf SAFE,
 VERBINDEN liest alle Register, VERLASSEN gibt den Port zurück, und der Lauf
 schaltet den Prüfstand auf ARMED. Vorher wird nichts angesteuert.
 
-- NUR SUCHE mit SERVOPULSE auf BEHALTEN braucht keine Antwort. Antwortet beim
+- NUR SUCHEN mit SERVOPULSE auf BEHALTEN braucht keine Antwort. Antwortet beim
   ersten VERBINDEN kein Servo, zum Beispiel ein analoges, gibt VERLASSEN den
   Port zurück, der Prüfstand ist wieder ARMED, und die Suche geht von PULS
   MITTE bis PULS MIN und PULS MAX, wie an einem SERVO-PWM-Pin. Die Karte sagt
@@ -465,9 +465,9 @@ und PULSE UPPER 2000,0µs, bevor etwas angesteuert wird, und liest sie
 zurück. NEUTRAL wird nicht geschrieben. Ein Servo, das diese Werte schon
 hält, bekommt kein Schreiben. NEUTRAL außerhalb des neuen Bereichs beendet
 den Lauf als NICHT BESTANDEN, bevor etwas angesteuert wird, mit
-ZURÜCKSPIELEN im Angebot. Die Einstellung wirkt mit NUR SUCHE und mit
-SUCHEN + PROGRAMMIEREN; mit NUR SUCHE sind die Pulse das einzige Schreiben, und der
-Hinweis in den Einstellungen des Laufs sagt `NUR SUCHE: SETZT NUR PULSE LOWER/UPPER`.
+ZURÜCKSPIELEN im Angebot. Die Einstellung wirkt mit NUR SUCHEN und mit
+SUCHEN + PROGRAMMIEREN; mit NUR SUCHEN sind die Pulse das einzige Schreiben, und der
+Hinweis in den Einstellungen des Laufs sagt `NUR SUCHEN: SETZT NUR PULSE LOWER/UPPER`.
 
 #### Die Register und das Modell
 
@@ -4085,7 +4085,7 @@ einen Lauf einrichten:
 
 Der Port bleibt eingerichtet: er steht im Flash des IOmcu. LIVE, SWEEP,
 RUDER und TEST brauchen stattdessen SERVO PWM auf dem Pin. Ein Servo, das
-kein Programmierer liest, läuft im LIMIT RUN mit NUR SUCHE und SERVOPULSE
+kein Programmierer liest, läuft im LIMIT RUN mit NUR SUCHEN und SERVOPULSE
 auf BEHALTEN: die Suche geht dann von PULS MITTE bis PULS MIN und PULS MAX,
 wie an einem lokalen Port. SUCHEN + PROGRAMMIEREN und RUDER AUTO enden nach
 dem ersten VERBINDEN, ohne ein Ende zu suchen.

@@ -813,7 +813,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Der Prüfstand kann nicht prüfen, ob dies das Servo ist, von dem das Backup stammt. Halte nur, wenn es das ist.` | ZURÜCKSPIELEN: Ein Servo der D-Serie hat kein Seriennummernregister, das der Prüfstand kennt, und ein klassisches Servo hat vielleicht keine Seriennummer. Das 2s-Halten bestätigt das Gerät. Halte nur, wenn es das Servo des Backups ist. |
 | `Nicht gestartet, evtl. ist es nicht das Servo des Backups: Verbinde dieses, lies es aus.` | ZURÜCKSPIELEN startete nicht, weil dies nicht sicher das Servo des Backups ist. Verbinde das Servo des Backups und lies es aus. Die zweite Zeile lautet `Bestätige es mit 2s Halten auf der Seite ZURÜCKSPIELEN.` |
 | `2 gespeicherte Werte außerhalb der Einstellungen weichen ab. Sie werden nicht geladen.` | Werte außerhalb der Einstellungen weichen zwischen Datei und Servo ab. Sie werden nicht geladen. Die Zeile für einen Wert lautet `1 gespeicherter Wert außerhalb der Einstellungen weicht ab. Er wird nicht geladen.` |
-| `Nicht geschrieben: 1 Werte außerhalb der Einstellungen.` | Auf der Seite von VERLASSEN: Geladene Zellen, die zu keiner Einstellung gehören, werden gezählt und nicht geschrieben. |
+| `Werte außerhalb der Einstellungen, nicht geschrieben: 1.` | Auf der Seite von VERLASSEN: Geladene Zellen, die zu keiner Einstellung gehören, werden gezählt und nicht geschrieben. |
 
 **Mehr:** [Hitec-Programmer: Servodateien](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#servodateien)
 

@@ -1725,9 +1725,8 @@ Gründen nicht. Deshalb heißt sie WIRK. und nicht Wirkungsgrad:
   Prozentwert, und ein Wert über 100% bedeutet, dass die Nennangabe falsch
   ist; die Anzeige zeigt das, statt es zu verbergen, begrenzt auf 199%.
 
-Meldet der angeschlossene ESC Nenn-kV, verwendet das Panel diesen Wert.
-Kein unterstützter ESC meldet ihn; deshalb gilt die Einstellung `Nenn-kV`
-mit dem Standardwert null. Eine geschätzte kV kann einen plausiblen, aber
+Es gilt die Einstellung `Nenn-kV` mit dem Standardwert null: kein ESC meldet
+dem Prüfstand seine. Eine geschätzte kV kann einen plausiblen, aber
 falschen Prozentwert ergeben. Ohne eingetragene kV bleibt das Feld leer
 und zeigt keinen Prozentwert. Gemessene rpm/V erscheinen unabhängig davon,
 weil sie nicht von der Nenn-kV abhängen.
@@ -3439,7 +3438,7 @@ RIGHT END bei Hitec.
 An einem SERVO-PWM-Pin läuft die Suche von PULS MITTE bis PULS MIN und
 MAX. An einem Programmierport beginnt sie mit einer Lesesitzung. Bei KST
 und Chaservo verwendet sie NEUTRAL, PULSE LOWER und PULSE UPPER des Servos;
-bei Hitec gilt das Pulsmodell der Familie. NUR SUCHE mit SERVOPULSE BEHALTEN
+bei Hitec gilt das Pulsmodell der Familie. NUR SUCHEN mit SERVOPULSE BEHALTEN
 braucht keine Antwort: Ohne sie geht die Suche von PULS MITTE bis PULS MIN
 und MAX.
 [Servoverfahren](Servo-de.md#eingebaute-mechanische-endlage) beschreibt
@@ -3449,7 +3448,7 @@ Die linke Karte, x 18 bis 618 des Inhalts:
 
 | Teil | Ort | Zeigt |
 | --- | --- | --- |
-| Moduszeile | y 16, 10 x 20 | `NUR SUCHE` oder `SUCHEN + PROGRAMMIEREN`, und SERVOPULSE, während der Lauf den Port ausliest |
+| Moduszeile | y 16, 10 x 20 | `NUR SUCHEN` oder `SUCHEN + PROGRAMMIEREN`, und SERVOPULSE, während der Lauf den Port ausliest |
 | Ausgangszeile | y 40, 10 x 20 | Ausgang und Messgerät, etwa `AUSGANG GPIO 13 PROG-PORT 1, STROM INA3221 0x41 CH2` oder `AUSGANG GPIO 2 SERVO PWM, STROM INA3221 0x40 CH1`; `STROM INA3221` ohne überwachenden Kanal |
 | UNTERES ENDE, OBERES ENDE | zwei Felder von 295 x 96px ab y 70, 10px Abstand | das Ende, das der letzte Lauf zuerst fand, in Ziffern von 32 x 44 mit `us`; `FREI` in Grün; `-` vor einem Lauf |
 | Zustandszeilen | ab y 178, 24px Abstand, 10 x 20 | Titel und Schritt des Laufs; sonst die Startschritte, ein Fehler oder warum das Halten gesperrt ist; warum der Modus nicht angeboten wird; Urteil, Werte oder Grund, ZURÜCKSPIELEN, die Bereiche oder der Ausgang, die Datei des Berichts; der Hinweis des Modus |
@@ -3946,7 +3945,7 @@ Die 56px hohen Tasten 2s HALTEN ZUM ÜBERNEHMEN und ABBRECHEN enden 8px
 | Liste von TEST, GRENZWERTE | Ruhestrom max, Haltestrom max, Stellzeit max | Grenzen für bestanden/nicht bestanden; 0 wird nicht geprüft |
 | Liste von TEST, DAUER UND ZEITEN | Länge nach, Testzeit, Bewegungen | wie lange jede Spannungsstufe läuft: eine Zeit oder eine Zahl von Bewegungen; Testzeit nimmt nur bei ZEIT einen Druck an, Bewegungen nur bei BEWEGUNGEN |
 | Liste von TEST, DAUER UND ZEITEN | Haltezeit, Einschwingzeit | Haltezeit an jedem Ende, im Test und bei SWEEP; Wartezeit nach einer Spannungsstufe vor dem Messen |
-| LIMIT RUN > OPTIONEN | MODUS | NUR SUCHE oder SUCHEN + PROGRAMMIEREN; an den Ausgängen des Prüfstands gesperrt mit `Nur an einem PROG-PORT: wähle einen mit PORT`. Für die Sitzung |
+| LIMIT RUN > OPTIONEN | MODUS | NUR SUCHEN oder SUCHEN + PROGRAMMIEREN; an den Ausgängen des Prüfstands gesperrt mit `Nur an einem PROG-PORT: wähle einen mit PORT`. Für die Sitzung |
 | LIMIT RUN > OPTIONEN | SERVO | KST/CHASERVO, HITEC D-SERIE oder HITEC KLASSISCH; der Programmierer, an den die Sitzungen des Laufs gehen. Die eigene gespeicherte Einstellung des Endlagenlaufs, dieselbe wie die Zeile SERVO der Karte BEREIT |
 | LIMIT RUN > OPTIONEN | SERVOPULSE | BEHALTEN oder 1000-2000; gesperrt, solange PORT nicht auf PROG-PORT oder SERVO auf HITEC steht. 1000-2000 schreibt PULSE LOWER und PULSE UPPER des Servos in der Lesesitzung des Laufs, vor der Suche, auf 1000,0 und 2000,0us. Vorgabe BEHALTEN; für die Sitzung |
 | Liste des Hubs | NAME | der Prüfling, bis 23 Zeichen, für den Bericht |
@@ -4740,7 +4739,7 @@ pulst erst nach dem ARM der Oberflächen-Rolle, das dieser Bildschirm trägt
 (unten). EIN wirkt beim Loslassen auf dem
 Schalter, bei SAFE, mit einem IOmcu ab Link 4.55 und dem Bus S.BUS, SUMD, CRSF oder
 PPM (PPM mit einem IOmcu ab Link 4.58, CRSF mit einem ab 4.60; bei AUTO der gefundene Bus); sonst nennt die Zeile unter dem Zustand
-den Grund (`PRÜFSTAND ARMED: ERST SAFE`, `AB 4.55: AKTUALISIERE DEN IOMCU`, `PPM AB 4.58: AKTUALISIERE IOMCU`, `CRSF AB 4.60: AKTUALISIERE IHN`, `AUTO FAND NICHTS: WÄHLE BUS`, `KEIN IOMCU: PRÜFE DAS CAN-KABEL`; `NICHT ÜBERNOMMEN: NEU TIPPEN` nach einem EIN, das beim Lösen des Failsafe noch wartete), und der Tipp antwortet mit
+den Grund (`PRÜFSTAND ARMED: ERST SAFE`, `ERST UNTER ZUORDNEN WÄHLEN`, `AUSGÄNGE UNGELESEN: PRÜFE CAN`, `AB 4.55: AKTUALISIERE DEN IOMCU`, `PPM AB 4.58: AKTUALISIERE IOMCU`, `CRSF AB 4.60: AKTUALISIERE IHN`, `AUTO FAND NICHTS: WÄHLE BUS`, `KEIN IOMCU: PRÜFE DAS CAN-KABEL`; `NICHT ÜBERNOMMEN: NEU TIPPEN` nach einem EIN, das beim Lösen des Failsafe noch wartete), und der Tipp antwortet mit
 `Durchleitung nur mit S.BUS, SUMD, CRSF, PPM: Wähle eines.`,
 `Dieser IOmcu leitet PPM nicht: Aktualisiere ihn (4.58).`,
 `Dieser IOmcu leitet CRSF nicht: Aktualisiere ihn (4.60).` oder
@@ -4796,7 +4795,7 @@ Zuordnung gesperrt, nach dem eigenen Arming-Zustand des Panels (ein bei ARMED ve
 den Prüfstand zurück.
 
 ROHDATEN listet jeden zugeordneten Ausgang rechts der Rohbytes, 8 Zeilen je
-Spalte im Abstand von 24px: `J2-2 <- CH1 1,512us`, bei einem umgekehrten mit
+Spalte im Abstand von 24px: `J2-2 <- CH1 1512us`, bei einem umgekehrten mit
 `REV` dahinter. Die Breite ist der Puls, den der IOmcu am Ausgang treibt. Eine
 Zeile ohne Puls steht in der blassen Farbe und zeigt den Zustand (`AUS`,
 `WARTEN`, `HALTEN`, `FAILSAFE`, `SILENT`), `SAFE` bei LIVE mit dem Prüfstand auf
@@ -7491,7 +7490,7 @@ startet neu.
 
 ![Geschrieben und geprüft](img/de/panel-update-done.png)
 
-Der Splash zeigt die neue Version, und das Band sagt
+Der Splash zeigt die neue Version, und das Band sagt in Grün
 `Panel-Firmware 0.24.2 installiert.`. Schlägt das Schreiben fehl, bleibt der bisherige Build als Startbuild
 ausgewählt. Die Zeile unter `Schreiben fehlgeschlagen.` nennt in der Warnfarbe
 den Grund, den die Konsolenzeile nennt: zum Beispiel `WLAN ging nicht in 20s aus: Starte das Panel neu.`, `Die Steuerung des Panels hielt nicht in 1500ms an: Versuche es neu.` oder `Der Flash des Panels nahm die Firmware nicht an: Versuche es neu.`. SCHLIESSEN führt zu dem
@@ -8096,7 +8095,7 @@ und einen 56px breiten Scrollbalken bei x 960. Von oben:
 
 | Teil | Zeilen |
 | --- | --- |
-| rcbench | die Version der Panel-Firmware, wie UPDATES sie zeigt; die der IOmcu-Firmware, sobald das IOmcu sie genannt hat, sonst `unbekannt: kein IOmcu hat geantwortet` |
+| rcbench | die Version der Panel-Firmware, wie UPDATES sie zeigt; die der IOmcu-Firmware mit ihrem `-rcN`, sobald der IOmcu sie genannt hat, sonst `unbekannt: kein IOmcu hat geantwortet` |
 | Der Designer | `Design: Julian Wingert`, `Implemented by Claude and Julian`, `Copyright 2026 Julian Wingert`, `RCBench@doesnt.fly` |
 | LIZENZEN | Firmware und Software unter der MIT License, die Hardware-Entwürfe in `hardware/` unter CC BY-NC-SA 4.0 (`hardware/LICENSE`), das Repository `github.com/subtilitas/rcbench` |
 | MARKEN | der Hinweis zur beschreibenden Nennung aus `NOTICE`: KST, CHASERVO, Hitec und jeder andere Name gehören ihren Inhabern und beschreiben nur die Kompatibilität |
@@ -10494,7 +10493,7 @@ Die Linie des ESP32-P4-Panels enthält jedes Release: Eine Suche bietet
 jedes Release an, das neuer als der laufende Build ist, mit `STABLE` und mit
 `TESTING` gleich (`FW_REL_LINE_CAPPED` 0 in
 `shared/fwupdate/include/fw_release.h`). Am Fuß der Karte stehen drei Zeilen zur Erinnerung und zu RELEASES.
-Die letzte lautet `TESTING bietet auch Testversionen: ungerade Minor-Nummern.`.
+Die letzte lautet `TESTING bietet auch Release Candidates und ungerade Minor-Nummern.`.
 
 | GitHub nennt | ESP32-P4-Panel mit 0.23.0 |
 | --- | --- |

@@ -50,18 +50,18 @@ Gaskabel ändert, ob der ESC antwortet, ist nicht bekannt (OpenYGE-de.md U9).
 
 ## Eintritt
 
-`ENTER` bereitet die Versorgungsart (`SWITCHED` oder `BY HAND`), die Spannung,
+`ENTER` bereitet die Versorgungsart (`GESCHALTET` oder `VON HAND`), die Spannung,
 die Strombegrenzung und die Boot-Wartezeit vor. Es braucht den Schlüssel
 `LINK_YGE_KEY` (0x59C7), den ein Panel am Ende des 2-s-Halts des Bedieners
 sendet, und mit keinem anderen Kommando als WRITE.
 
-| `SWITCHED`, am PD mini (der Standard) | Leitung | Versorgung |
+| `GESCHALTET`, am PD mini (der Standard) | Leitung | Versorgung |
 |---|---|---|
 | `POWER_OFF`: mindestens 250ms, innerhalb von 3000ms als aus gelesen | geparkt | aus |
 | `POWER_ON`: bis der PD mini als ein liest, höchstens 3000ms | geparkt | ein angefragt, mit 3000 bis 20000mV (8400mV auf Board 3) und 50 bis 3000mA, mindestens 700mV unter dem Eingang |
 | `RUN`: die Boot-Wartezeit (1000 bis 20000ms, Standard 5000ms), gezählt ab dem Lesen als ein, Zuhören bis zu 3000ms, dann Anfragen, bis eine beantwortet ist | hört zu | ein |
 
-| `BY HAND`, am eigenen Akku des ESC | Leitung | Versorgung |
+| `VON HAND`, am eigenen Akku des ESC | Leitung | Versorgung |
 |---|---|---|
 | `HAND_WAIT`, HAND_DONE bis 60000ms nach ENTER angenommen; bei 60001ms ein Fehler | geparkt: nichts speist einen ESC ohne Versorgung | nicht angefasst |
 | HAND_DONE, dann `RUN` wie oben | hört zu | nicht angefasst |
@@ -105,7 +105,7 @@ bis das Schreiben endet, höchstens 10000ms nach dem OFF
 und das OFF ist danach für die Session ein Fehler. Ein Schreiben, das nach seinem ersten Frame abgeschnitten wird,
 lässt die Tabelle des ESC unbekannt: `LINK_YP_F_CUT_WRITE`. Ob das Schreiben
 eines Parameters ganz gespeichert wird, wenn darin die Versorgung geht, ist
-nicht bekannt (OpenYGE-de.md U5). Bei `BY HAND` kann der Prüfstand die eigene
+nicht bekannt (OpenYGE-de.md U5). Bei `VON HAND` kann der Prüfstand die eigene
 Versorgung des ESC nicht abschalten: er parkt die Leitung, und der Bediener
 muss den Akku trennen.
 
@@ -116,7 +116,7 @@ ein Frame hinausgeht.
 **Was als Fehler zählt.** Jede Operation der Session, die anders als `OY_OK`
 endet: `SILENT`, `NO_TABLE`, `CHANGED`, `NOT_TAKEN`, `PARTIAL`; eine Ablehnung
 eines Entwurfs durch den Guard (`GUARD`); eine Versorgung, die versagt; ein
-Warten bei `BY HAND`, das abläuft. Ein Kommando, das die Session vor jedem
+Warten bei `VON HAND`, das abläuft. Ein Kommando, das die Session vor jedem
 Frame ablehnt (`NO_TABLE` für ein Schreiben vor einem Lesen, `NOT_KNOWN` für
 eine nur lesbare Tabelle, ein Zustand), ist eine Ablehnung dieses Kommandos
 und ändert nichts.
@@ -154,7 +154,7 @@ Was eine Sitzung anfragt, in dieser Reihenfolge:
 
 | Anfrage | Was geht |
 |---|---|
-| CONNECT, am Ende des 2s-Halts des Bedieners | OPEN, ENTER mit dem Schlüssel, READ, jedes nachdem das vorige mit `LINK_YGE_RESULT_DONE` endete; `BY HAND` hält bei `HAND_WAIT` bis HAND_DONE. Abgelehnt, ohne dass etwas gesendet wird: ARMED, ein Stopp gesetzt, keine Page, ein Pin gehalten, ein Port über 3, eine Boot-Wartezeit außerhalb 1000 bis 20000ms; bei `SWITCHED` eine Spannung außerhalb 3000 bis 20000mV oder ein Limit außerhalb 50 bis 3000mA, oder über dem von SUPPLY für das Board. |
+| CONNECT, am Ende des 2s-Halts des Bedieners | OPEN, ENTER mit dem Schlüssel, READ, jedes nachdem das vorige mit `LINK_YGE_RESULT_DONE` endete; `VON HAND` hält bei `HAND_WAIT` bis HAND_DONE. Abgelehnt, ohne dass etwas gesendet wird: ARMED, ein Stopp gesetzt, keine Page, ein Pin gehalten, ein Port über 3, eine Boot-Wartezeit außerhalb 1000 bis 20000ms; bei `GESCHALTET` eine Spannung außerhalb 3000 bis 20000mV oder ein Limit außerhalb 50 bis 3000mA, oder über dem von SUPPLY für das Board. |
 | WRITE, am Ende des 2s-Halts des Bedieners | abgelehnt, ohne dass etwas gesendet wird, bei einer Tabelle ohne `LINK_YP_F_WRITABLE`, einem Entwurf einer anderen Lesekopie, einem Entwurf gleich der Kopie, oder einem Entwurf, den der Guard von `protocols/openyge` ablehnt (mit dem Index, den er nennt). Ein Entwurf trägt `READS` und `READ_CRC` der Lesekopie, aus der er entstand, und das WRITE sendet genau diese: ein Entwurf eines früheren Lesens wird hier als veraltet abgelehnt, und die Page lehnt ihn mit `STALE` ab, wenn das Panel das neuere Lesen noch nicht gesehen hat. Der Entwurf einer Datei entsteht gegen die beim Laden gehaltene Lesekopie, und die nächste Lesekopie beendet ihn. Das erste Schreiben einer Sitzung sichert zuerst, siehe unten. |
 | LEAVE | LEAVE, wenn der ESC antwortet, dann CLOSE; sonst CLOSE allein. Geht auch mit gesetztem Stopp. |
 
@@ -198,7 +198,7 @@ verworfen und gezählt.
 | 1 | `SEQ` | die zuletzt genommene SEQ |
 | 2 | `OP` | die letzte Operation |
 | 3 | `RESULT` | Low-Byte das Ergebnis, High-Byte die Ablehnung des letzten Kommandos |
-| 4 | `FLAGS` | Bit 0 `STOPPED`, 1 `FAULT`, 2 diese Session hat die Versorgung eingeschaltet, 3 ein PD mini antwortet, 4 beschreibbar, 5 Legacy-Header, 6 übernommen, 7 schreibt, 8 eine ganze Tabelle gelesen, 9 ein Schreiben nach seinem ersten Frame abgeschnitten, 10 `BY HAND` |
+| 4 | `FLAGS` | Bit 0 `STOPPED`, 1 `FAULT`, 2 diese Session hat die Versorgung eingeschaltet, 3 ein PD mini antwortet, 4 beschreibbar, 5 Legacy-Header, 6 übernommen, 7 schreibt, 8 eine ganze Tabelle gelesen, 9 ein Schreiben nach seinem ersten Frame abgeschnitten, 10 `VON HAND` |
 | 5 | `LINE` | Low-Byte 0 geparkt, 1 hört zu; High-Byte der GPIO, 0xFF für keinen. Ein Bildschirm zeigt den aktiven Ausgang aus diesem Register. |
 | 6 | `PORT` | der gehaltene Port, 0xFF wenn frei |
 | 7 | `SES` | Low-Byte das letzte Ergebnis der Session (`OY_OK` 0, `BUSY` 1, `SILENT` 2, `NO_TABLE` 3, `NOT_KNOWN` 4, `CHANGED` 5, `NOT_TAKEN` 6, `PARTIAL` 7, `GUARD` 8, `ABORTED` 9), High-Byte die letzte Ablehnung des Guards |
@@ -223,7 +223,7 @@ verworfen und gezählt.
 | 2 | `KEY` | 0x59C7 für ENTER und WRITE, sonst 0 |
 | 3 | `CRC` | `link_regs_crc()` der Register 4 bis 11, für OPEN, ENTER und WRITE |
 | 4 | `PORT` | der Programmierport, 0 bis 3 |
-| 5 | `POWER` | 0 `SWITCHED`, 1 `BY HAND` |
+| 5 | `POWER` | 0 `GESCHALTET`, 1 `VON HAND` |
 | 6, 7 | `MV`, `MA` | die Sollwerte der Versorgung |
 | 8 | `BOOT_MS` | die Boot-Wartezeit, 1000 bis 20000ms |
 | 9, 10 | `READS`, `READ_CRC` | die gelesene Kopie, aus der der Entwurf stammt |
@@ -272,7 +272,7 @@ Die Bench-Konsole gibt mit `yge` Zugriff
 ([Die Bench-Konsole](BenchConsole-de.md#die-yge-page)). Die Zeiten stammen aus
 [OpenYGE Abschnitt 10](OpenYGE-de.md#10-session-timing) oder sind
 Entscheidungen der Implementierung: 50ms in `STOPPING`, 250ms aus vor dem
-Ein, 3000ms zum Lesen als aus und als ein und 60000ms für `BY HAND`. Die
+Ein, 3000ms zum Lesen als aus und als ein und 60000ms für `VON HAND`. Die
 Stationsschritte H1 und H2 ([OpenYGE Abschnitt
 8](OpenYGE-de.md#8-offene-messungen)) prüfen die Zustände der Leitung und eine
 ganze Session gegen den simulierten ESC des Pi; H3 bis H5 brauchen einen

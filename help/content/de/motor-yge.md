@@ -17,7 +17,7 @@ Führe vor der ersten Sitzung die Mode-Einstellung aus (`ESCs per Gasknüppel`):
 3. Prüfe `PORT`, `VERSORGUNG`, `SPANNUNG`, `STROMBEGRENZUNG` und `BOOT-WARTEZEIT` (1.0s bis 20.0s, Vorgabe 5.0s). `SPANNUNG` und `STROMBEGRENZUNG` folgen SUPPLY, bis du andere Werte eingibst.
 4. Halte `2s HALTEN: VERBINDEN` 2s lang.
 
-YGE erlaubt nur Akkus als Versorgung des ESC. Mit `BY HAND` schließt du den Akku des ESC an, wenn danach gefragt wird, und tippst innerhalb von 60s `VERSORGUNG EIN`.
+YGE erlaubt nur Akkus als Versorgung des ESC. Mit `VON HAND` schließt du den Akku des ESC an, wenn danach gefragt wird, und tippst innerhalb von 60s `VERSORGUNG EIN`.
 
 ## Einstellungen
 
@@ -35,4 +35,4 @@ Die Tabs sind IDENTITÄT, MODE & BEC, SCHUTZ, START, GOVERNOR & RPM, STICK und R
 
 ## Verlassen
 
-`VERLASSEN` ohne Änderungen beendet die Sitzung sofort. Mit ungeschriebenen Änderungen listet eine Seite sie auf: 2s halten verlässt ohne Schreiben, `BLEIBEN` bleibt. Nach einem Stopp werden nur `PIN ZURÜCK` und, beim eigenen Stopp der Seite, `STOP LÖSEN` angeboten. Mit `BY HAND` trennst du den Akku des ESC selbst.
+`VERLASSEN` ohne Änderungen beendet die Sitzung sofort. Mit ungeschriebenen Änderungen listet eine Seite sie auf: 2s halten verlässt ohne Schreiben, `BLEIBEN` bleibt. Nach einem Stopp werden nur `PIN ZURÜCK` und, beim eigenen Stopp der Seite, `STOP LÖSEN` angeboten. Mit `VON HAND` trennst du den Akku des ESC selbst.

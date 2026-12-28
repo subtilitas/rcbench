@@ -198,6 +198,20 @@ static uint32_t settings_look(void)
            ^ (uint32_t)settings_get_int(SET_SBUS_IN_SCALE);
 }
 
+anm_gap_t analyser_map_gap(void)
+{
+    if (!binding_read()) {
+        return ANM_GAP_UNREAD;
+    }
+    const outs_t o = outs();
+    for (unsigned i = 0u; i < o.n; ++i) {
+        if ((rxp_map_get(o.ch[i]) & LINK_RP_MAP_CH) != 0u) {
+            return ANM_GAP_NONE;
+        }
+    }
+    return ANM_GAP_EMPTY;
+}
+
 bool analyser_map_tick(float dt_s)
 {
     rx_pick_tick(dt_s);

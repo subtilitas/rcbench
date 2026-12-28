@@ -454,8 +454,9 @@ hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
    das Raster zeigt, öffnet ein Tipp auf den Ausgang in der Übersicht (Protokoll
    OFF) dieselbe Liste. Die Zuordnung steht in den Einstellungen des Panels und
    bleibt nach einem Neustart.
-3. Auf RECEIVER DURCHLEITUNG EIN antippen. Die Taste wird zu DURCHLEITUNG AUS in
-   Rot; die Fußleiste zeigt den Zustand und, wenn es einen gibt,
+3. Auf RECEIVER DURCHLEITUNG EIN antippen. Die Taste ist grau, solange kein Ausgang
+   zugeordnet ist oder die Ausgänge nicht ausgelesen sind; die Fußzeile sagt es.
+   Sie wird zu DURCHLEITUNG AUS in Rot; die Fußleiste zeigt den Zustand und, wenn es einen gibt,
    warum sie nicht läuft. Bei ARMED nehmen Zuordnung und Schalter keine
    Änderung an: erst auf SAFE schalten.
 4. Solange die Durchleitung freigegeben ist und der Prüfstand SAFE ist, trägt
@@ -513,7 +514,7 @@ Servoversorgung unter den Spuren, oder an einem eigenen BEC (battery eliminator 
 Das Band zeigt auf jedem Bildschirm den Chip RX>PWM, solange der Zustand LIVE
 oder HOLD ist. Ein Tipp auf den Chip öffnet seinen Kasten.
 
-ROHDATEN listet jeden zugeordneten Ausgang als `J2-2 <- CH1 1,512us`, einen
+ROHDATEN listet jeden zugeordneten Ausgang als `J2-2 <- CH1 1512us`, einen
 umgekehrten mit REV. Die Breite ist der Puls, den der IOmcu am Ausgang treibt:
 der Wert des Empfängers, begrenzt auf 1000us bis 2000us, umgekehrt, wo der
 Eintrag es sagt, und über die Pulsgrenzen des Ausgangs skaliert. Ein Ausgang mit

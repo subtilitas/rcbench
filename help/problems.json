@@ -3342,7 +3342,7 @@
     {
      "id": "HP_LEAVE_RAW",
      "en": "Stored values outside the settings not written: %u.",
-     "de": "Nicht geschrieben: %u Werte außerhalb der Einstellungen."
+     "de": "Werte außerhalb der Einstellungen, nicht geschrieben: %u."
     }
    ],
    "from": null,
@@ -3427,7 +3427,7 @@
       "Werte außerhalb der Einstellungen weichen zwischen Datei und Servo ab. Sie werden nicht geladen. Die Zeile für einen Wert lautet `1 gespeicherter Wert außerhalb der Einstellungen weicht ab. Er wird nicht geladen.`"
      ],
      [
-      "`Nicht geschrieben: 1 Werte außerhalb der Einstellungen.`",
+      "`Werte außerhalb der Einstellungen, nicht geschrieben: 1.`",
       "Auf der Seite von VERLASSEN: Geladene Zellen, die zu keiner Einstellung gehören, werden gezählt und nicht geschrieben."
      ]
     ],

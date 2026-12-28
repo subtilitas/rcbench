@@ -18,7 +18,7 @@ SimonK wird nicht unterstützt.
 4. Prüfe `ZIEL`, `VERSORGUNG`, `SPANNUNG` und `STROMBEGRENZUNG`. `SPANNUNG` und `STROMBEGRENZUNG` folgen SUPPLY, bis du andere Werte eingibst.
 5. Halte `2s HALTEN: VERBINDEN` für 2s.
 
-Schließe bei `BY HAND` die ESC-Versorgung an, sobald du dazu aufgefordert wirst. Tippe innerhalb von 60s auf `VERSORGUNG EIN`.
+Schließe bei `VON HAND` die ESC-Versorgung an, sobald du dazu aufgefordert wirst. Tippe innerhalb von 60s auf `VERSORGUNG EIN`.
 
 ## Einstellungen
 
@@ -40,4 +40,4 @@ Ein Schreibvorgang auf BLHeli_S oder Bluejay dauert etwa 3848ms. Lass die Versor
 
 ## Verlassen
 
-Nach einem Stopp oder Fehler bietet die gehaltene Sitzung nur `PIN ZURÜCK` an. Erst danach ist `VERBINDEN` verfügbar. `ZURÜCK` öffnet die Seite zum Verlassen; halte dort 2s. Ein gelöschter AM32 bleibt bis zu `BACKUP ZURÜCKSPIELEN` gelöscht. Beim Verlassen wird der Pin freigegeben und das Netzteil ausgeschaltet. ESCape32 hat keinen LEAVE-Befehl: Aus- und Einschalten beendet die Sitzung. Trenne bei `BY HAND` die ESC-Versorgung selbst.
+Nach einem Stopp oder Fehler bietet die gehaltene Sitzung nur `PIN ZURÜCK` an. Erst danach ist `VERBINDEN` verfügbar. `ZURÜCK` öffnet die Seite zum Verlassen; halte dort 2s. Ein gelöschter AM32 bleibt bis zu `BACKUP ZURÜCKSPIELEN` gelöscht. Beim Verlassen wird der Pin freigegeben und das Netzteil ausgeschaltet. ESCape32 hat keinen LEAVE-Befehl: Aus- und Einschalten beendet die Sitzung. Trenne bei `VON HAND` die ESC-Versorgung selbst.

@@ -2977,8 +2977,8 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_fw_run`](test/host/test_fw_run.c): The run note: the fact that an update run goes on after a restart.
 - [`test_fw_sig`](test/host/test_fw_sig.c): The release signature's policy and its hex form on the Wi-Fi page.
 - [`test_fw_sign`](test/host/test_fw_sign.c): The release signature of an image, verified with Mbed TLS.
-- [`test_fw_slots`](test/host/test_fw_slots.c): The IOmcu's two update slots on the RP2350 boot ROM (`shared/fwupdate/fw_slots.h`).
-- [`test_fw_trial`](test/host/test_fw_trial.c): When a new build's first start is kept (`shared/fwupdate/fw_trial.h`).
+- [`test_fw_slots`](test/host/test_fw_slots.c): The IOmcu's two update slots on the RP2350 boot ROM (`shared/fwupdate/include/fw_slots.h`).
+- [`test_fw_trial`](test/host/test_fw_trial.c): When a new build's first start is kept (`shared/fwupdate/include/fw_trial.h`).
 - [`test_fw_upload`](test/host/test_fw_upload.c): Receiving a panel image over the Wi-Fi page into memory.
 - [`test_fw_version_rc`](test/host/test_fw_version_rc.c): Release-candidate versions: MAJOR.MINOR.PATCH-rcN, N 1 to 255.
 - [`test_gfx`](test/host/test_gfx.c): Host unit tests for the gfx rasteriser.
@@ -3112,7 +3112,7 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_kst_panel_layout`](test/host/test_kst_panel_layout.c): The KST and Chaservo programmer's layout on SERVO's left card: tap targets, the alert band and the fullest list and page.
 - [`test_kst_panel_leave`](test/host/test_kst_panel_leave.c): The programmer overlay's current limit, the supply it asks for, and the port it gives back: connect, the wait before PWM and what a leave, a STOP and a lost link leave behind.
 - [`test_kst_panel_limrun`](test/host/test_kst_panel_limrun.c): The limit run through the SERVO screen and the overlay of the programmer (`shared/ui/prog_servo/kst_panel.c`, `shared/servo/servo_limrun.c`): the LIMITS page, the refusals before a drive, and the sessions, their 5.0V and the backups around a run on the programming port.
-- [`test_kst_panel_limrun_again`](test/host/test_kst_panel_limrun_again.c): LIMIT RUN started again after a run that failed with values written (`shared/servo/servo_orig.h`): the card and the report of the failed one, and the 40% of the new one on the values before it.
+- [`test_kst_panel_limrun_again`](test/host/test_kst_panel_limrun_again.c): LIMIT RUN started again after a run that failed with values written (`shared/servo/include/servo_orig.h`): the card and the report of the failed one, and the 40% of the new one on the values before it.
 - [`test_kst_panel_nocard`](test/host/test_kst_panel_nocard.c): The overlay of the programmer with no card (`shared/ui/prog_servo/kst_panel.c`): a write, a restore and a release whose card is missing, put in late or pulled, and the record of an interrupted write read from the card.
 - [`test_kst_panel_node`](test/host/test_kst_panel_node.c): CONNECT of the KST programmer on a servo node port (`kst_panel_edit.c`, `kst_panel_warn.c`): refused with the port's reason and nothing sent; the ask page before a session at another voltage switches the node's other ports off, whose hold connects and whose CANCEL sends nothing; and a CONNECT with no other port on that goes at once.
 - [`test_kst_panel_notes`](test/host/test_kst_panel_notes.c): The programmer overlay's notes: their flow under the rows, the value tabs' hint, pages, the standing lines and the message.
@@ -4260,9 +4260,7 @@ and before any code, a written answer to how a remote session proves it is still
 
 The ESC screen shows the rated kV, what the motor turns per volt, and the ratio of the two
 as EFF, an estimate documented as such in [Screens](docs/Screens.md). The rated value is
-read from the connected ESC when it reports one and from `SET_MOTOR_KV` when it does not;
-nothing calls `motor_screen_set_esc_kv()` yet, so it is whatever the operator entered, and
-zero draws the field empty.
+`SET_MOTOR_KV`, whatever the operator entered, and zero draws the field empty.
 
 **Next evidence or work:** an ESC that reports its kV. No setting the bench reads over the link
 carries one; BLHeli_32's parameters are not published.

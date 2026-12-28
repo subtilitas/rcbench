@@ -110,6 +110,15 @@ history is in git.
   It showed the PD mini's, which does not feed that port.
 - The ARM row of LIVE, SWEEP and RUDDER has a dash while another row is red: it said `HOLD 2s` beside a grey ARM, such as
   past 6.0V. On TEST, LIMIT RUN and RUDDER AUTO it has the dash while anything refuses the hold; it said `START ARMS`.
+- Wi-Fi and UPDATES write their waiting line anew when a supply goes on or off: with both on, it named both after one
+  went off.
+- PASS-THROUGH ON is grey with its reason while no output is mapped or the outputs are not read. It was green, opened
+  the receiver's line and drove nothing.
+- RAW DATA shows a pulse as `1512us`, not `1,512us`.
+- ABOUT shows the IOmcu's release candidate, such as 0.24.1-rc8. After an update the panel says so in the green band, not
+  the red one. UPDATES says that TESTING includes release candidates.
+- In German the ESC pages say GESCHALTET and VON HAND, LIMIT RUN says NUR SUCHEN, and the Hitec lines on stored values
+  outside the settings read for one value too.
 - PROG 5V ON is grey while the input is too low for it. It was green and took no hold.
 - A press on the PROG 5V box of SUPPLY while its state is not read says so. It named a programmer that holds the port.
 - SAVE is amber while it waits for a SAFE bench (`WHEN IDLE`); it was grey.

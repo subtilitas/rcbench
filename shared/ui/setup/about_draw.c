@@ -106,10 +106,7 @@ static void format_lines(void)
     const upd_cu_view_t *cu = upd_screen_coproc();
     char ver[48];
     if (cu != NULL && cu->known) {
-        (void)snprintf(ver, sizeof(ver), "%u.%u.%u",
-                       (unsigned)cu->running.major,
-                       (unsigned)cu->running.minor,
-                       (unsigned)cu->running.patch);
+        coproc_update_version_text(ver, sizeof(ver), cu->running);
     } else {
         (void)snprintf(ver, sizeof(ver), "%s", TR(ABOUT_NOT_KNOWN));
     }

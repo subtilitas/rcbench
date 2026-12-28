@@ -349,7 +349,7 @@ Die 5V der Programmierports auf dem Carrier haben keine solche Ausnahme. Ihre Pa
 (`LINK_PS_PORT`) geht nicht in die Regel ein. Auf dem Carrier lässt eine KST- oder Hitec-Sitzung das Bit der
 Page SUPPLY gelöscht, weil die Ports an den 5V hängen und nicht am PD mini (`ports_tell_supply()`). Während einer
 solchen Sitzung kannst du den PD mini weiter bedienen: SUPPLY nimmt
-AUSGANG EIN und Sollwerte an (`supply_link_session_blocks()`), ebenso der IOmcu. Eine ESC-Sitzung setzt das Bit auf jeder Platine, auch auf dem Carrier, weil SWITCHED den ESC
+AUSGANG EIN und Sollwerte an (`supply_link_session_blocks()`), ebenso der IOmcu. Eine ESC-Sitzung setzt das Bit auf jeder Platine, auch auf dem Carrier, weil GESCHALTET den ESC
 aus dem PD mini versorgt. SUPPLY lehnt dann Sollwerte und EIN ab und sagt, dass die ESC-Programmierung sie
 hält (`SUP_HELD_REFUSED_ESC`). Auf jeder anderen Platine sperrt eine Sitzung mit einem Port sowohl EIN als auch Sollwertänderungen
 am PD mini. Nur AUSGANG AUS funktioniert.

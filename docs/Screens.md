@@ -1601,9 +1601,8 @@ EFF rather than efficiency because of them:
   percentage, and a figure above 100% means the rated value is wrong; the
   screen shows that rather than hiding it, capped at 199%.
 
-Rated kV comes from the connected ESC if it reports a value. No supported
-ESC reports it, so the panel uses `Rated kV`, which defaults to zero. A
-guessed kV can produce a plausible but incorrect percentage. With no kV
+Rated kV is the setting `Rated kV`, which defaults to zero: no ESC reports
+one to the bench. A guessed kV can produce a plausible but incorrect percentage. With no kV
 entered, the field stays empty and no percentage appears. Measured rpm/V
 appears regardless because it does not depend on rated kV.
 
@@ -4385,9 +4384,9 @@ while an ON would be refused, and `PASS-THROUGH OFF` in red while the
 pass-through is on. It is a tap, not a
 hold: it switches no voltage and no supply (the servo supply box does), and an output pulses only after
 the ARM of the surface role, which this screen carries (below). ON acts when the finger lifts on the switch, with
-the bench in SAFE, an IOmcu of link 4.55 or later and the bus S.BUS, SUMD, CRSF or
+the bench in SAFE, an IOmcu of link 4.55 or later, an output mapped on MAPPING and the bus S.BUS, SUMD, CRSF or
 PPM (PPM with an IOmcu of link 4.58 or later, CRSF with one of 4.60 or later; with AUTO the bus it has found); else the line under the state
-says why (`BENCH ARMED: SAFE FIRST`, `IOMCU TOO OLD: UPDATE IT (4.55)`, `NO PPM YET: UPDATE IOMCU (4.58)`, `NO CRSF YET: UPDATE IOMCU(4.60)`, `AUTO FOUND NO BUS: PICK ONE`, `NO IOMCU: CHECK THE CAN CABLE`; `NOT TAKEN: TAP AGAIN` after an ON that still waited as the IOmcu's failsafe was cleared) and the tap answers with
+says why (`BENCH ARMED: SAFE FIRST`, `MAP AN OUTPUT ON MAPPING FIRST`, `OUTPUTS NOT READ: CHECK THE CAN`, `IOMCU TOO OLD: UPDATE IT (4.55)`, `NO PPM YET: UPDATE IOMCU (4.58)`, `NO CRSF YET: UPDATE IOMCU(4.60)`, `AUTO FOUND NO BUS: PICK ONE`, `NO IOMCU: CHECK THE CAN CABLE`; `NOT TAKEN: TAP AGAIN` after an ON that still waited as the IOmcu's failsafe was cleared) and the tap answers with
 `Pass-through takes S.BUS, SUMD, CRSF or PPM: pick one.`,
 `This IOmcu cannot pass PPM on: update it (4.58).`,
 `This IOmcu cannot pass CRSF on: update it (4.60).` or
@@ -4438,7 +4437,7 @@ left. While ARMED, ENABLE and the map are locked, by the panel's own arming stat
 mapped outputs back to the bench at rest.
 
 RAW DATA lists each mapped output right of the raw bytes, 8 rows to a column
-and 24px apart: `J2-2 <- CH1 1,512us`, followed by `REV` for a reversed
+and 24px apart: `J2-2 <- CH1 1512us`, followed by `REV` for a reversed
 one. The width is the pulse the IOmcu drives on the output. A row without one
 stands in the faint colour and shows the state (`OFF`, `WAIT`, `HOLD`,
 `FAILSAFE`, `SILENT`), `SAFE` in LIVE with the bench SAFE, or `--`
@@ -6892,7 +6891,7 @@ the panel restarts.
 
 ![Written and checked](img/panel-update-done.png)
 
-The splash shows the new version, and the band says
+The splash shows the new version, and the band says in green
 `Panel firmware 0.24.2 installed.`. If writing fails, the installed build remains the startup build. The
 line under `Writing failed.` names the reason the console line names, in the
 warning colour: for example `Wi-Fi did not switch off within 20s: restart the panel.`, `The panel's control did not stop within 1500ms: try again.` or `The panel's flash did not take the firmware: try again.`. CLOSE
@@ -7449,7 +7448,7 @@ x 960. From the top:
 
 | Part | Rows |
 | --- | --- |
-| rcbench | the panel firmware's version, as UPDATES shows it; the IOmcu firmware's, once the IOmcu has named it, else `not known: no IOmcu has answered` |
+| rcbench | the panel firmware's version, as UPDATES shows it; the IOmcu firmware's with its `-rcN`, once the IOmcu has named it, else `not known: no IOmcu has answered` |
 | The designer | `Design: Julian Wingert`, `Implemented by Claude and Julian`, `Copyright 2026 Julian Wingert`, `RCBench@doesnt.fly` |
 | LICENCES | firmware and software under the MIT License, the hardware designs in `hardware/` under CC BY-NC-SA 4.0 (`hardware/LICENSE`), the repository `github.com/subtilitas/rcbench` |
 | TRADEMARKS | the referential-use notice of `NOTICE`: KST, CHASERVO and Hitec and every other name are their owners' and describe compatibility only |
@@ -9690,7 +9689,7 @@ The ESP32-P4 panel's line holds every release: a check offers any release
 newer than the running build, on `STABLE` and on `TESTING` alike
 (`FW_REL_LINE_CAPPED` 0 in `shared/fwupdate/include/fw_release.h`). The
 card's foot is the reminder's and RELEASES' three lines, the last
-`TESTING also offers test releases: odd minor numbers.`.
+`TESTING adds release candidates and odd minor numbers.`.
 
 | GitHub names | ESP32-P4 panel on 0.23.0 |
 | --- | --- |

@@ -41,17 +41,17 @@ Zuordnung und bleiben im Leerlauf.
 
 ## Eintritt
 
-`ENTER` bereitet die Versorgungsart (`SWITCHED` oder `BY HAND`), die
+`ENTER` bereitet die Versorgungsart (`GESCHALTET` oder `VON HAND`), die
 Spannung, die Strombegrenzung, die Haltezeit und die Auszeit vor.
 
-| `SWITCHED`, am PD mini | Leitung | Versorgung |
+| `GESCHALTET`, am PD mini | Leitung | Versorgung |
 |---|---|---|
 | `POWER_OFF`: mindestens 250ms, innerhalb von 3000ms als aus gelesen, dann die Auszeit (0 bis 10000ms) | geparkt | aus |
 | `LEAD`, 50ms | high getrieben | aus |
 | `POWER_ON`: bis der PD mini als ein liest, höchstens 3000ms | high getrieben | ein angefragt, mit 3000 bis 20000mV (8400mV auf Board 3) und 50 bis 3000mA, mindestens 700mV unter dem Eingang |
 | `RUN`: der Hold (500 bis 120000ms), gezählt ab dem Lesen als ein, dann First Contact oder `info` | high getrieben, dann der Draht | ein |
 
-| `BY HAND`, an der eigenen Versorgung des ESC | Leitung | Versorgung |
+| `VON HAND`, an der eigenen Versorgung des ESC | Leitung | Versorgung |
 |---|---|---|
 | `HAND_WAIT`, bis zu 60000ms | high getrieben, in einen ESC ohne Versorgung, falls verbunden; der Strom ist nicht gemessen | nicht angefasst |
 | DONE, dann `RUN` wie oben | | nicht angefasst |
@@ -99,7 +99,7 @@ STOP. Eine Failsafe-Flanke löst unabhängig davon einen Stopp aus.
 **Was als Fehler zählt.** Jede Operation der Session, die anders als `EW_SES_OK`
 endet, darunter `EW_SES_ERR_SILENT`, `NOT_KNOWN`, `READ`, `CHANGED`, `CLIPPED`, `TORN`
 und `LOST`; eine Ablehnung eines Entwurfs durch den Guard; eine Versorgung, die
-ausfällt; ein abgelaufenes Warten bei `BY HAND`. Ein Befehl, den die Session vor jedem
+ausfällt; ein abgelaufenes Warten bei `VON HAND`. Ein Befehl, den die Session vor jedem
 Frame ablehnt (`EW_SES_ERR_NO_READ`, `MUST_READ`, `DIRTY`, `ERASED`, `BACKUP`,
 `NOT_WRITABLE`, `STATE`), ist eine Ablehnung dieses Befehls und ändert nichts.
 
@@ -114,7 +114,7 @@ einem Aus- und Einschalten mit halb geschriebener Speicherseite die
 Vorgaben wieder her. Seine 48 Tag-Bytes lesen danach 0xFF, sodass er
 hier nur lesbar ist. Ein AM32 mit gelöschten Einstellungen bleibt im
 Bootloader; nur RESTORE kann ihn beschreiben. Das ist nicht an einem
-ESC gemessen. Bei `BY HAND` kann der Prüfstand die eigene Versorgung
+ESC gemessen. Bei `VON HAND` kann der Prüfstand die eigene Versorgung
 des ESC nicht trennen. Er parkt die Leitung; die Versorgung musst
 du von Hand trennen.
 
@@ -171,7 +171,7 @@ sich während einer Reservierung so:
   Defaults neu und verliert seine 48 Tag-Bytes (0x40 bis 0x6F lesen 0xFF), und die Page
   ist hier von da an nur lesbar; die Tags kommen über diese Page nicht zurück. Ein AM32
   bleibt gelöscht (Byte 0 liest 0xFF) in seinem Bootloader, bis RESTORE ein Backup
-  schreibt. Bei `BY HAND` behält der ESC seine eigene Versorgung, bis ein Mensch ihn
+  schreibt. Bei `VON HAND` behält der ESC seine eigene Versorgung, bis ein Mensch ihn
   trennt.
 - **Eine Leitung mit Last.** Der Pull-up ist der des Pads, 50 bis 80kOhm. Eine Leitung,
   die eine Last unten hält, etwa der Signaldraht eines Servos, bleibt darauf low, und
@@ -213,7 +213,7 @@ sich während einer Reservierung so:
 | 2 | `KEY` | 0x45C3 für WRITE und RESTORE, sonst 0 |
 | 3 | `CRC` | `link_regs_crc()` der Register 4 bis 13, für OPEN, ENTER, WRITE und RESTORE |
 | 4 | `TARGET` | ein Slot, oder 0x0100 und ein Port |
-| 5 | `POWER` | 0 `SWITCHED`, 1 `BY HAND` |
+| 5 | `POWER` | 0 `GESCHALTET`, 1 `VON HAND` |
 | 6, 7 | `MV`, `MA` | die Sollwerte der Versorgung |
 | 8, 9 | `HOLD_LO`, `HOLD_HI` | der Hold, ms |
 | 10 | `OFF_MS` | die Auszeit, ms |
@@ -268,7 +268,7 @@ Die Prüfstandskonsole greift mit `esc` auf die Pages zu
 Die Zeiten stammen aus der Spezifikation oder sind Festlegungen
 des Moduls ([`protocols/escwire`](../protocols/escwire/README.md)).
 Haltezeit beim Einstieg, Auszeit, 50ms vor dem Einschalten und
-60000ms bei `BY HAND` sind gewählte Werte. Der Strom, den eine auf
+60000ms bei `VON HAND` sind gewählte Werte. Der Strom, den eine auf
 High getriebene Leitung in einen unversorgten ESC speist, ist nicht
 gemessen. Auch der Zustand der Endstufe im Bootloader ist nicht
 gemessen.

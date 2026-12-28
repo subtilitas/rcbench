@@ -1661,6 +1661,12 @@ UI_TEXT(RXP_WHY_DOWN, 31,
 UI_TEXT(RXP_WHY_NO_PAGE, 31,
     "IOMCU TOO OLD: UPDATE IT (4.55)",
     "AB 4.55: AKTUALISIERE DEN IOMCU")
+UI_TEXT(RXP_WHY_NO_MAP, 31,
+    "MAP AN OUTPUT ON MAPPING FIRST",
+    "ERST UNTER ZUORDNEN WÄHLEN")
+UI_TEXT(RXP_WHY_UNREAD, 31,
+    "OUTPUTS NOT READ: CHECK THE CAN",
+    "AUSGÄNGE UNGELESEN: PRÜFE CAN")
 UI_TEXT(RXP_WHY_LINE, 31,
     "LINE NOT OPEN IN 3s: TAP AGAIN",
     "LEITUNG NICHT OFFEN: NEU TIPPEN")
@@ -7227,10 +7233,10 @@ UI_TEXT(EW_ROW_OFF, 0,
     "AUS-ZEIT")
 UI_TEXT(EW_POWER_SWITCHED, 0,
     "SWITCHED",
-    "SWITCHED")
+    "GESCHALTET")
 UI_TEXT(EW_POWER_HAND, 0,
     "BY HAND",
-    "BY HAND")
+    "VON HAND")
 UI_TEXT(EW_POWER_NONE, 0,
     "NOT SWITCHED",
     "NICHT GESCHALTET")
@@ -7860,7 +7866,7 @@ UI_TEXT(EW_REF_SUPPLY_OFF, 100,
     "Das Netzteil wurde bei belegtem Pin ausgeschaltet: PIN ZURÜCK, dann VERBINDEN.")
 UI_TEXT(EW_REF_NO_SUPPLY, 100,
     "SWITCHED needs a PD mini, and none answers: check its wires, or set POWER to BY HAND.",
-    "SWITCHED braucht einen PD mini, keiner antwortet: Prüfe seine Kabel oder nimm BY HAND.")
+    "GESCHALTET braucht einen PD mini, keiner antwortet: Prüfe seine Kabel oder nimm VON HAND.")
 UI_TEXT(EW_REF_WRITING, 100,
     "Writing is in progress. Wait for it to finish.",
     "Schreiben läuft. Warte, bis es abgeschlossen ist.")
@@ -8292,7 +8298,7 @@ UI_TEXT(YG_WARN_STICK, 98,
     "Führe vorher die Mode-Einstellung aus (ESC STICK): Sie setzt alle Werte.")
 UI_TEXT(YG_WARN_BATTERY, 98,
     "YGE allows batteries only as the ESC's power. BY HAND uses the ESC's own battery.",
-    "YGE erlaubt nur Akkus als Versorgung des ESC. BY HAND nutzt den eigenen Akku des ESC.")
+    "YGE erlaubt nur Akkus als Versorgung des ESC. VON HAND nutzt den eigenen Akku des ESC.")
 UI_TEXT(YG_LEAVE, 24,
     "LEAVE",
     "VERLASSEN")
@@ -8367,7 +8373,7 @@ UI_TEXT(YG_CARD_SILENT, 100,
     "Die Karte antwortete 10s nicht, nichts geschrieben: Lege sie neu ein.")
 UI_TEXT(YG_STRIP_HAND, 30,
     "BY HAND",
-    "BY HAND")
+    "VON HAND")
 UI_TEXT(YG_ST_FREE, 56,
     "FREE",
     "FREI")
@@ -9572,7 +9578,7 @@ UI_TEXT(SV_HOLD_START, 29,
  * holds 58 cells, STOP RUN 15. */
 UI_TEXT(SV_LIM_SEARCH, 28,
     "SEARCH ONLY",
-    "NUR SUCHE")
+    "NUR SUCHEN")
 UI_TEXT(SV_LIM_PROGRAM, 28,
     "SEARCH + PROGRAM",
     "SUCHEN + PROGRAMMIEREN")
@@ -9623,14 +9629,14 @@ UI_TEXT(SV_LIM_REFUSED, 58,
     "STELLE PULS MITTE ZWISCHEN PULS MIN UND PULS MAX")
 UI_TEXT(SV_LIM_SEARCH_NOTE, 58,
     "SEARCH ONLY: NO VALUES ARE WRITTEN TO THE SERVO",
-    "NUR SUCHE: KEINE WERTE WERDEN INS SERVO GESCHRIEBEN")
+    "NUR SUCHEN: KEINE WERTE WERDEN INS SERVO GESCHRIEBEN")
 /* The result of a search on a PROG PORT where no servo answered. */
 UI_TEXT(SV_LIM_UNREAD, 58,
     "SERVO VALUES NOT READ: SEARCHED %u TO %uus",
     "SERVOWERTE NICHT AUSGELESEN: GESUCHT VON %u BIS %uus")
 UI_TEXT(SV_LIM_PULSES_NOTE, 58,
     "SEARCH ONLY: SETS PULSE LOWER/UPPER ONLY",
-    "NUR SUCHE: SETZT NUR PULSE LOWER/UPPER")
+    "NUR SUCHEN: SETZT NUR PULSE LOWER/UPPER")
 UI_TEXT(SV_LIM_PROG_NOTE, 0,
     "REDUCES LEFT/RIGHT ANGLE ON A KST OR CHASERVO SERVO",
     "VERRINGERT LEFT/RIGHT ANGLE BEI KST- ODER CHASERVO-SERVOS")
@@ -13045,13 +13051,13 @@ UI_TEXT(HP_LOAD_MODEL_2, 116,
     "Werte eines anderen Modells eignen sich möglicherweise nicht für dieses Servo.")
 UI_TEXT(HP_RESTORE_RAW, 116,
     "Stored values outside the settings restored too: %u.",
-    "Auch zurückgespielt: %u Werte außerhalb der Einstellungen.")
+    "Werte außerhalb der Einstellungen, auch zurückgespielt: %u.")
 UI_TEXT(HP_LOAD_RAW, 116,
     "Stored values outside the settings loaded too: %u.",
-    "Auch geladen: %u Werte außerhalb der Einstellungen.")
+    "Werte außerhalb der Einstellungen, auch geladen: %u.")
 UI_TEXT(HP_LEAVE_RAW, 116,
     "Stored values outside the settings not written: %u.",
-    "Nicht geschrieben: %u Werte außerhalb der Einstellungen.")
+    "Werte außerhalb der Einstellungen, nicht geschrieben: %u.")
 UI_TEXT(HP_FACTORY, 27,
     "FACTORY DEFAULT",
     "WERKSEINSTELLUNG")
@@ -13066,7 +13072,7 @@ UI_TEXT(HP_FACTORY_2, 116,
     "Quelle sind die im Servo gespeicherten Werkswerte 0x30-0x53.")
 UI_TEXT(HP_FACTORY_RAW, 116,
     "Stored values outside the settings written too: %u.",
-    "Auch geschrieben: %u Werte außerhalb der Einstellungen.")
+    "Werte außerhalb der Einstellungen, auch geschrieben: %u.")
 UI_TEXT(HP_FACTORY_DONE, 116,
     "Factory values written and verified.",
     "Werkswerte geschrieben und geprüft.")
@@ -14238,8 +14244,8 @@ UI_TEXT(UPD_ABOUT_2, 0,
     "Wi-Fi stays on for no more than 30s.",
     "WLAN bleibt dabei höchstens 30s eingeschaltet.")
 UI_TEXT(UPD_ABOUT_3, 0,
-    "TESTING also offers test releases: odd minor numbers.",
-    "TESTING bietet auch Testversionen: ungerade Minor-Nummern.")
+    "TESTING adds release candidates and odd minor numbers.",
+    "TESTING bietet auch Release Candidates und ungerade Minor-Nummern.")
 /* UPDATES' card with the panel's release line capped at 0.22
  * (fw_release.h FW_REL_LINE_*, fw_release_line_capped()): the last line in
  * place of UPD_ABOUT_3, and the line's end above the card's foot. */
@@ -15251,7 +15257,7 @@ UI_SETTING_LABEL(SET_ESCW_BY_HAND,
     "ESC-Signalleitung: Strom von Hand")
 UI_SETTING_HELP(SET_ESCW_BY_HAND,
     "POWER for the ESC signal wire: SWITCHED or BY HAND",
-    "VERSORGUNG der ESC-Signalleitung: SWITCHED oder BY HAND")
+    "VERSORGUNG der ESC-Signalleitung: GESCHALTET oder VON HAND")
 /* --- stick programming ---------------------------------------------- */
 UI_SETTING_LABEL(SET_STICK_V,
     "Voltage",
@@ -15918,7 +15924,7 @@ UI_TEXT(EWN_WHY_OTHER, 94,
     "%s: ANDERE PROGRAMMIERUNG BELEGT EINEN MODULPORT. VERLASSE SIE, ESC WIRE MIT PIN ZURÜCK")
 UI_TEXT(EWN_ASK_REFUSED, 94,
     "%s. SWITCH THEM OFF FIRST, OR USE BY HAND",
-    "%s. SCHALTE SIE ERST AUS, ODER NIMM BY HAND")
+    "%s. SCHALTE SIE ERST AUS, ODER NIMM VON HAND")
 UI_TEXT(ALERT_ESC_NOT_BACK_NODE, 94,
     "ESC wire: NODE S%u did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.",
     "ESC-Leitung: MODUL S%u nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.")

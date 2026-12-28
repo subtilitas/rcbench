@@ -75,11 +75,8 @@ docs/Link*.md: path: link_pages.h
 # tools/check_comment_refs.py finds.
 CONTRIBUTING.md: path: shared/outputs/prog_port.h
 
-# The @brief of a suite, which tools/gen_status_suites.py copies: three leave
-# out the folder include/, one names the output of check_eq_float.c.in.
-STATUS.md: path: shared/fwupdate/fw_slots.h
-STATUS.md: path: shared/fwupdate/fw_trial.h
-STATUS.md: path: shared/servo/servo_orig.h
+# The @brief of a suite, which tools/gen_status_suites.py copies: the output
+# of check_eq_float.c.in.
 STATUS.md: path: check_eq_float.c
 
 # The table leaves out the folder of the brand's page below include/.

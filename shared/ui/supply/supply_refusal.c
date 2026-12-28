@@ -90,7 +90,8 @@ static uint8_t gate_names(void)
 bool supply_refusal_gate_moved(uint8_t *seen)
 {
     const uint8_t now = gate_names();
-    const bool moved = *seen != now;
+    /* 0: nothing seen yet, the picture drawn is the first. */
+    const bool moved = *seen != 0u && *seen != now;
     *seen = now;
     return moved;
 }

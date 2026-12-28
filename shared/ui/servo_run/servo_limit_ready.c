@@ -579,7 +579,9 @@ void lim_ready_tap(int i)
     default:
         break;
     }
-    if (r.why != NULL) {
+    /* ARM behind its dash waits on another row, which names the reason. */
+    if (r.why != NULL
+        && !(i == (int)LRR_ARM && r.st == (uint8_t)RDY_IDLE)) {
         char line[128];
         snprintf(line, sizeof(line), TR(RDY_BAND), r.label, r.why);
         ui_router_set_alert(line);

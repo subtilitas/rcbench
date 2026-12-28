@@ -8,7 +8,7 @@ YGE ist ein Name oder eine Marke seines Inhabers. Er steht hier nur, um zu sagen
 
 ## Aktuelle Einschränkungen
 
-- VERSORGUNG wird nur im RAM gehalten. Nach einem Neustart des Panels steht sie auf SWITCHED.
+- VERSORGUNG wird nur im RAM gehalten. Nach einem Neustart des Panels steht sie auf GESCHALTET.
 - Ein Stopp, ein Fehler oder ein Linkverlust zwischen dem ersten Frame eines Schreibvorgangs und dem Ende seines Nachlesens lässt die Tabelle des ESC bis zum nächsten Lesen unbekannt.
 - Die Bedeutung der Indizes 16, 19 und 28 bis 31 ist nicht bekannt. RAW zeigt sie als Zahlen; sie werden nie geschrieben.
 - POLE PAIRS (Index 20) ist nur lesbar: Ob der ESC Paare oder Pole zählt, ist nicht bekannt.
@@ -20,34 +20,34 @@ YGE ist ein Name oder eine Marke seines Inhabers. Er steht hier nur, um zu sagen
 | Leitung | Telemetriesignal und Masse des ESC am Pin eines Programmier-Ports; das Gaskabel abgezogen |
 | Firmware schreibbar | ab V1.03547, eine Tabelle mit 32 Parametern, Protokoll-Header ab Version 3 |
 | Firmware lesbar | jede, die antwortet; eine nicht schreibbare Tabelle zeigt `NUR LESEN` mit dem Grund |
-| Versorgung | SWITCHED: der PD mini mit SPANNUNG und STROMBEGRENZUNG. BY HAND: der eigene Akku des ESC |
+| Versorgung | GESCHALTET: der PD mini mit SPANNUNG und STROMBEGRENZUNG. VON HAND: der eigene Akku des ESC |
 | Karte | FAT32 oder exFAT für das Backup und DATEIEN; ein Schreiben ohne Karte hält die alten Werte nur im RAM |
 
 Führe vor der ersten Sitzung die Mode-Einstellung aus (MOTOR & ESC > PROGRAMMIEREN > `ESCs per Gasknüppel`). Sie setzt alle Werte; diese Sitzung ändert danach einzelne Werte.
 
 ## Verbinden
 
-Der Streifen auf jeder Seite nennt das Ziel, zum Beispiel `ZIEL GPIO 13 PROG-PORT 1`, am rbmod-Carrier `ZIEL J1-1 PROG-PORT`, danach das Netzteil und SAFE oder ARMED. Mit `BY HAND` zeigt das Netzteil `BY HAND`. Ein Port mit unbekanntem Pin zeigt `PROG-PORT 1` in der Warnfarbe.
+Der Streifen auf jeder Seite nennt das Ziel, zum Beispiel `ZIEL GPIO 13 PROG-PORT 1`, am rbmod-Carrier `ZIEL J1-1 PROG-PORT`, danach das Netzteil und SAFE oder ARMED. Mit `VON HAND` zeigt das Netzteil `VON HAND`. Ein Port mit unbekanntem Pin zeigt `PROG-PORT 1` in der Warnfarbe.
 
 | Zeile | Bereich | Vorgabe |
 |---|---|---|
 | PORT | Programmier-Ports 1 bis 4, dann die Ports des Servo Moduls mit einem Programmierport (`MODUL S1` bis `MODUL S9`) | der erste |
-| VERSORGUNG | SWITCHED, BY HAND | SWITCHED |
+| VERSORGUNG | GESCHALTET, VON HAND | GESCHALTET |
 | SPANNUNG | 3.00V, oder die untere Grenze von SUPPLY, wenn höher, bis zur oberen Grenze von SUPPLY für dieses Board, höchstens 20.00V | Sollwert von SUPPLY |
 | STROMBEGRENZUNG | 0.05A, oder die untere Grenze von SUPPLY, wenn höher, bis zur oberen Grenze von SUPPLY, höchstens 3.00A | Sollwert von SUPPLY |
 | BOOT-WARTEZEIT | 1.0s bis 20.0s | 5.0s |
 
-SPANNUNG und STROMBEGRENZUNG folgen SUPPLY, bis ein Wert eingetippt wird. Mit `BY HAND` gilt keiner von beiden; beide sind gedimmt. Ändert sich ein Wert, während VERBINDEN gehalten wird, endet das Halten.
+SPANNUNG und STROMBEGRENZUNG folgen SUPPLY, bis ein Wert eingetippt wird. Mit `VON HAND` gilt keiner von beiden; beide sind gedimmt. Ändert sich ein Wert, während VERBINDEN gehalten wird, endet das Halten.
 
-Nimm den Propeller ab. Schließe nur Telemetriesignal und Masse an. Die mittlere Ader des Gaskabels (BEC, Battery Eliminator Circuit) bleibt vom Prüfstand getrennt. YGE erlaubt nur Akkus als Versorgung des ESC; `BY HAND` nutzt den eigenen Akku des ESC.
+Nimm den Propeller ab. Schließe nur Telemetriesignal und Masse an. Die mittlere Ader des Gaskabels (BEC, Battery Eliminator Circuit) bleibt vom Prüfstand getrennt. YGE erlaubt nur Akkus als Versorgung des ESC; `VON HAND` nutzt den eigenen Akku des ESC.
 
-`2s HALTEN: VERBINDEN` ist ein 2s-Halten, grün mit Übergang zu Rot. Loslassen bei 1999ms sendet nichts. Bei 2000ms sendet das Panel OPEN, dann ENTER mit dem Schlüssel, dann READ. `BY HAND` hält bei `WARTE AUF VERSORGUNG`: Schließe den Akku an und tippe innerhalb von 60s `VERSORGUNG EIN`.
+`2s HALTEN: VERBINDEN` ist ein 2s-Halten, grün mit Übergang zu Rot. Loslassen bei 1999ms sendet nichts. Bei 2000ms sendet das Panel OPEN, dann ENTER mit dem Schlüssel, dann READ. `VON HAND` hält bei `WARTE AUF VERSORGUNG`: Schließe den Akku an und tippe innerhalb von 60s `VERSORGUNG EIN`.
 
 ![Verbindungsseite](img/de/motor-yge-connect.png)
 
 ![Port-Liste](img/de/motor-yge-port.png)
 
-![Verbindungsseite, BY HAND](img/de/motor-yge-hand.png)
+![Verbindungsseite, VON HAND](img/de/motor-yge-hand.png)
 
 ![Tastenfeld der Boot-Wartezeit](img/de/motor-yge-boot.png)
 
@@ -59,7 +59,7 @@ Nimm den Propeller ab. Schließe nur Telemetriesignal und Masse an. Die mittlere
 
 ### An einem Port des Servo Moduls
 
-Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servo Moduls durch den Seitentunnel ([Servo Modul](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls)). Die Zeile zeigt `MODUL S3`, in der Warnfarbe, solange CONNECT dort abgewiesen wird. CONNECT ist dann grau, und ein Druck nennt den Grund, zum Beispiel `MODUL S3: DAS SERVO MODUL IST ARMED. TIPPE ERST AUF DISARM`. Gründe: kein Tunnel zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als 4, kein Programmierport auf dem Pin, ein BEC am Port, der STOP, die Bank ARMED, das Modul nicht SAFE, ein anderer Programmierer an einem Modulport. An einem Modulport nimmt SPANNUNG 0.80V bis 8.40V, den Bereich des Sollwerts der Schiene, und STROMBEGRENZUNG 0.05A bis 3.00A ohne Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für die eigenen Ports des Panels. Nicht eingegebene Werte für VOLTAGE und CURRENT LIMIT folgen auf einem Modul-Port nicht dem Sollwert des Bildschirms SUPPLY: sie behalten ihre Werte, gehalten in diesen Bereichen. SWITCHED nimmt die Versorgung aus der Schiene des Moduls: eine andere Spannung als der Sollwert der Schiene wird abgewiesen, solange ein anderer Modulport an ist (`YGE MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM BY HAND`). Ein Tunnelfehler in einer Sitzung ist ein Fehler: jeder Ausgang geht an beiden IOmcus aus.
+Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servo Moduls durch den Seitentunnel ([Servo Modul](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls)). Die Zeile zeigt `MODUL S3`, in der Warnfarbe, solange CONNECT dort abgewiesen wird. CONNECT ist dann grau, und ein Druck nennt den Grund, zum Beispiel `MODUL S3: DAS SERVO MODUL IST ARMED. TIPPE ERST AUF DISARM`. Gründe: kein Tunnel zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als 4, kein Programmierport auf dem Pin, ein BEC am Port, der STOP, die Bank ARMED, das Modul nicht SAFE, ein anderer Programmierer an einem Modulport. An einem Modulport nimmt SPANNUNG 0.80V bis 8.40V, den Bereich des Sollwerts der Schiene, und STROMBEGRENZUNG 0.05A bis 3.00A ohne Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für die eigenen Ports des Panels. Nicht eingegebene Werte für VOLTAGE und CURRENT LIMIT folgen auf einem Modul-Port nicht dem Sollwert des Bildschirms SUPPLY: sie behalten ihre Werte, gehalten in diesen Bereichen. GESCHALTET nimmt die Versorgung aus der Schiene des Moduls: eine andere Spannung als der Sollwert der Schiene wird abgewiesen, solange ein anderer Modulport an ist (`YGE MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM VON HAND`). Ein Tunnelfehler in einer Sitzung ist ein Fehler: jeder Ausgang geht an beiden IOmcus aus.
 
 ## Die Tabs
 
@@ -127,7 +127,7 @@ Der IOmcu liest die Tabelle vor dem Schreiben erneut und lehnt es ohne gesendete
 
 ## Verlassen
 
-`VERLASSEN` ohne Änderungen ist ein Tipp: LEAVE, wenn der ESC antwortet, dann CLOSE. Der Pin geht an seinen Port zurück, und der PD mini geht aus. Mit ungeschriebenen Änderungen öffnen `VERLASSEN` und `ZURÜCK` eine Seite, die jede Änderung als `BEC VOLTAGE: 7.4V -> 8.0V` auflistet. `2s HALTEN: OHNE SCHREIBEN VERLASSEN` verlässt, `BLEIBEN` behält den Entwurf. Mit `BY HAND` trennst du den Akku des ESC selbst.
+`VERLASSEN` ohne Änderungen ist ein Tipp: LEAVE, wenn der ESC antwortet, dann CLOSE. Der Pin geht an seinen Port zurück, und der PD mini geht aus. Mit ungeschriebenen Änderungen öffnen `VERLASSEN` und `ZURÜCK` eine Seite, die jede Änderung als `BEC VOLTAGE: 7.4V -> 8.0V` auflistet. `2s HALTEN: OHNE SCHREIBEN VERLASSEN` verlässt, `BLEIBEN` behält den Entwurf. Mit `VON HAND` trennst du den Akku des ESC selbst.
 
 ![Seite Verlassen](img/de/motor-yge-leave.png)
 
