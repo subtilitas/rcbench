@@ -87,7 +87,6 @@ static const servo_store_io_t k_yge_io = {
     .stem = OY_FILE_STEM,
     .tagged = true,
     CARD_JOB_IO(s_yge_card),
-    .remove = card_job_remove,
 };
 
 /**
