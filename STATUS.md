@@ -1568,7 +1568,7 @@ that sends the factory reset. `tools/gen_scanner_codes.py` holds the stored 21 x
 finder and timing patterns, format bits and Reed-Solomon check (`test_scanner_codes` checks the C
 table). No state of the scanner raises an alert.
 
-SETUP > PANEL's last row, About rcbench (`about_screen.c`, `about_draw.c`, `test_about_screen`),
+SETUP > PANEL's row About rcbench (`about_screen.c`, `about_draw.c`, `test_about_screen`),
 opens ABOUT: the panel firmware's version and the IOmcu's once named, `Design: Julian Wingert`,
 `Implemented by Claude and Julian`, `Copyright 2026 Julian Wingert`, `RCBench@doesnt.fly`, the MIT
 and CC BY-NC-SA 4.0 licence lines, the repository, the trademark notice, the 25 third-party
@@ -2782,7 +2782,7 @@ One line a suite, in the order of `test/host/CMakeLists.txt`: its `@brief`. The 
 not this list. When git reports a conflict between the marks, run `--write` and take its result.
 
 <!-- suites -->
-- [`test_about_screen`](test/host/test_about_screen.c): ABOUT (`about_screen.h`): SETUP > PANEL's last row opens it, BACK and the home tag return to PANEL's list as it was left, the bar and a drag scroll the column to its last row, PAGE UP and PAGE DOWN move a screen, and the column follows the language.
+- [`test_about_screen`](test/host/test_about_screen.c): ABOUT (`about_screen.h`): SETUP > PANEL's About rcbench opens it, BACK and the home tag return to PANEL's list as it was left, the bar and a drag scroll the column to its last row, PAGE UP and PAGE DOWN move a screen, and the column follows the language.
 - [`test_acc_cal`](test/host/test_acc_cal.c): The accelerometer's 6-position calibration (`shared/bench/acc_cal.c`).
 - [`test_action_fill`](test/host/test_action_fill.c): The colours of an output-action button by state, in both themes (`ui_action_fill()`), and the reason a tap on a refused one puts in the alert band (`ui_action_refused()`).
 - [`test_adxl345`](test/host/test_adxl345.c): The ADXL345's codec (`shared/sense/adxl345.c`): the set-up's writes, the SPI command byte, an axis from its bytes, `FIFO_STATUS`'s entries and the self-test's limits, against the data sheet, Rev.
@@ -3395,6 +3395,7 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_plane_edit_page`](test/host/test_plane_edit_page.c): EDIT PLANE of a saved plane (`plane_screen.h`): RENAME by the keyboard and DELETE by the card that asks, through the glass; the names refused, a bench that is ARMED or has an output on, changes that are not on the card, another card's plane of the same name, a card pulled out, and an answer that comes late.
 - [`test_plane_file`](test/host/test_plane_file.c): The plane's file (`shared/plane/plane_file.c`): the paths, the text, the round trip over random planes, every refusal with its line, and changed files: every byte, every cut and random edits.
 - [`test_plane_parts`](test/host/test_plane_parts.c): No two live controls of the batch's pages meet, in any state and in English and German: RUNS, every step of BATCH, and what covers them.
+- [`test_plane_ports`](test/host/test_plane_ports.c): PLANE's list of ports (`plane_pop.c`): every name of a position whole in a node's two columns and in the bench's one, and the reason a port gives no pulse under the name.
 - [`test_plane_run`](test/host/test_plane_run.c): The plane model (`shared/plane/plane.c`) and its runs: the results that end with their goals, which way up is, the supply, length and name a run takes, and the batch.
 - [`test_plane_screen`](test/host/test_plane_screen.c): PLANE through the glass (`plane_screen.h`): from the hub's tile to a plane saved, its servos by scan, list and keyboard, the ports of the bench and of a node, the angles per group, the refusals of an id, a port and a value, a gesture lost, and the repeat of a label over the wrap of the millisecond clock.
 - [`test_plane_stop_fingers`](test/host/test_plane_stop_fingers.c): PLANE's STOP RUN acts on the press, whatever other fingers hold: through the router, on the simulated plane (`plane_batch_run_rig.h`).
@@ -3793,7 +3794,7 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_settings_nvs`](test/host/test_settings_nvs.c): The panel's settings in NVS (`settings_nvs.c`) with the power cut after every write of a save that moves the port numbers.
 - [`test_settings_panes`](test/host/test_settings_panes.c): SETUP's split panes (`settings_panes.c`): SENSORS and WIRELESS, each call handed to its own pane, a category without one and a pane out of range answered with nothing; a power node view that changes repaints SETUP, the same view does not.
 - [`test_settings_pins_hub`](test/host/test_settings_pins_hub.c): The sensor bus pins, the PD mini's pins and the hub of tiles.
-- [`test_settings_rows`](test/host/test_settings_rows.c): SETUP's layout at 1024 x 600: the rig's figures held to the screen's, every target at least `UI_TAP_MIN`, six whole rows in the pane, every row's name, help line and value inside its row in both languages, the shortest list with no scroll and no bar, the longest scrolled to its last row, and the warning's answers clear of the alert band.
+- [`test_settings_rows`](test/host/test_settings_rows.c): SETUP's layout at 1024 x 600: the rig's figures held to the screen's, every target at least `UI_TAP_MIN`, six whole rows in the pane, every row's name, help line and value inside its row in both languages, every row reached by a scroll, a list of more than two panes ended by a heading and its rare rows, the shortest list with no scroll and no bar, the longest scrolled to its last row, and the warning's answers clear of the alert band.
 - [`test_settings_sbus`](test/host/test_settings_sbus.c): The two S.BUS scales: `sbus_in_scale` (the RECEIVER screen's, in no category) and `sbus_out_scale` (the SERVO list's S.BUS scale row), their keys, ranges and order, which is `protocols/sbus`'s `sbus_scale_t`.
 - [`test_settings_screen`](test/host/test_settings_screen.c): The SETUP screen: keys, the SAVE and RESET buttons, save failures and held values.
 - [`test_settings_sensors`](test/host/test_settings_sensors.c): SETUP > SENSORS' settings: the INA3221 parts' rows of the schema, a shunt's 0 below 5.0mOhm, the seeds from the one INA3221 of 0.21, the map the rows make (`settings_sensors.h`), and which rows SETUP lists (`sensors_rows.h`).

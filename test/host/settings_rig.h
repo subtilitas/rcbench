@@ -254,7 +254,7 @@ static inline void fresh_hub(void)
 }
 
 /*
- * The list the screen tests open: PANEL, full width, 13 rows that scroll.
+ * The list the screen tests open: PANEL, full width, 13 settings that scroll.
  * ESC / BENCH's rows are MOTOR & ESC > SETTINGS'
  * (test_motor_workbench), and the sensors' are SENSORS' (open_sensor()).
  */
@@ -314,14 +314,19 @@ static inline void open_wireless(setting_id_t id)
     tap(entry_x(e), entry_y(e));
 }
 
-/* The middle of the row of the @p index-th setting of the open list, which
- * is its row. */
+/* The middle of the row of the @p index-th setting of the open list, with the
+ * list at its top. */
 static inline int row_y(int index)
 {
     const int cat = settings_screen_category();
     const int row = settings_screen_row_of(cat >= 0 ? (setting_cat_t)cat
                                                     : LIST_CAT, index);
-    return LIST_Y + (row >= 0 ? row : index) * ROW_PITCH + ROW_H / 2;
+    if (row < 0) {
+        return LIST_Y + index * ROW_PITCH + ROW_H / 2;
+    }
+    /* From the screen: a heading over the row is less tall than a row. */
+    return UI_BAND_H + settings_screen_row_rect(row).y
+           + settings_screen_scroll(NULL) + ROW_H / 2;
 }
 
 /* The mean of the SAVE button's face, as the panel would show it. */

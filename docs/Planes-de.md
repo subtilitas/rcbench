@@ -296,6 +296,10 @@ Die Karte rechts gehört zur gewählten Position:
 
 ![Die Ports des Servo Moduls](img/de/plane-edit-port.png)
 
+Die Liste des Prüfstands schreibt einen Namen bis 20 Zellen in 10 x 20. Steht ein längerer
+in der Liste, `QUERRUDER RECHTS AUSSEN` hat 23, stehen alle ihre Namen in 8 x 16 neben
+ihren Ports.
+
 Eine Zeile unter dem Ziel nennt, was fehlt: ein Servo Modul, das nicht das
 gebundene ist, oder ein Port, den der Prüfstand nicht hat.
 

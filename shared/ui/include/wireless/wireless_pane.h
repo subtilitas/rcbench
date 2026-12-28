@@ -10,10 +10,10 @@
  * IMU's refusals: IMU_SCAN_ARMED, NODE_SCAN_RUNNING, IMU_SCAN_OFF; a bind
  * with IMU_BIND_SCANNING, IMU_BIND_GONE, IMU_BIND_BUSY), LAST ERROR while
  * the last scan, connect or write failed, the live ANGLE X, ANGLE Y and
- * ANGLE Z (the axis IMU AXIS names marked as the runs'), FRAMES, SENSOR
- * BATTERY and C6 VERSION, ZERO and CLEAR ZERO (taps), CALIBRATE (a
- * 2s hold, ui_setlist.h), then AXIS, SIGN, RATE, ALGORITHM, FILTER,
- * SETTLING TIME and PRECISION (wireless_imu.c).  Its state is the panel's
+ * ANGLE Z (the axis IMU AXIS names marked as the runs'), SENSOR BATTERY,
+ * ZERO and CLEAR ZERO (taps), CALIBRATE (a 2s hold, ui_setlist.h), AXIS and
+ * SIGN, then under the heading ADVANCED FRAMES, C6 VERSION, RATE, ALGORITHM,
+ * FILTER, SETTLING TIME and PRECISION (wireless_imu.c).  Its state is the panel's
  * (sensors_rows_set_imu()), its view and commands imu_view.h's.  DIAL: Dial alone while it
  * is off; on, SCAN FOR DIAL, BOUND DIAL and the two steps.  A tap on SCAN
  * FOR DIAL opens SEARCH (wl_search.h) and asks for a scan of 10s, refused
@@ -51,20 +51,23 @@ extern "C" {
 /** @brief The left list's entries, top to bottom. */
 enum {
     WL_ENTRY_IMU = 0, /**< enable, angle source, scan, bind, last error,
-                           angles X, Y, Z, frames, battery, C6 version, zero,
-                           clear zero, calibrate, axis, sign, rate,
-                           algorithm, filter, settling time, precision */
+                           angles X, Y, Z, battery, zero, clear zero,
+                           calibrate, axis, sign; ADVANCED: frames, C6
+                           version, rate, algorithm, filter, settling time,
+                           precision */
     WL_ENTRY_DIAL,    /**< enable, scan, bind, two steps */
     WL_ENTRY_BAL,     /**< enable, scan, bind, name, battery, trial mass
                            (wireless_bal.h) */
     WL_ENTRY_PRINTER, /**< scan, bind, address, state, roll, labels
                            left, read, test label (wireless_printer.h) */
     WL_ENTRY_ANG,     /**< enable, scan, bind, name, angles X and Y,
-                           battery, calibration, zero, clear zero
-                           (wireless_ang.h) */
+                           battery, calibration, warm-up, zero, clear zero,
+                           axis, sign; ADVANCED: filter, settling time,
+                           precision (wireless_ang.h) */
     WL_ENTRY_SRV,     /**< enable, scan, bind, the node's link, IOmcu,
                            state, rail, input, ports, faults, ARM, SAFE
-                           (wireless_srv.h) */
+                           (wireless_srv.h); SAFE acts on the DOWN and is
+                           last, so no drag to a row under it begins on it */
     WL_ENTRY_PNODE,   /**< enable, INA228 source, scan, bind, name,
                            battery, INA228, address, shunt: last,
                            where its guide badge finds room under the long
@@ -72,8 +75,8 @@ enum {
     WL_ENTRY_COUNT
 };
 
-/** @brief The most rows an entry has: the IMU's 21. */
-#define WL_ENTRY_ROWS_MAX 21
+/** @brief The most rows an entry has: the IMU's 22, its heading included. */
+#define WL_ENTRY_ROWS_MAX 22
 
 /** @brief One row of an entry: a setting, or a custom row (custom set). */
 typedef struct {

@@ -143,6 +143,10 @@ typedef struct ui_setlist_custom {
      *         on the row, whatever other press is held, and never on the
      *         release. */
     bool stop;
+    /** @brief The row is a heading with label as its name: a host whose
+     *         rows are custom rows lists it among them and hands it on as
+     *         UI_SL_ROW_HEADING. */
+    bool heading;
 } ui_setlist_custom_t;
 
 /**

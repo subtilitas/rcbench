@@ -3,16 +3,19 @@
  * @brief SETUP's layout at 1024 x 600: the rig's figures held to the
  *        screen's, every target at least UI_TAP_MIN, six whole rows in the
  *        pane, every row's name, help line and value inside its row in
- *        both languages, the shortest list with no scroll and no bar, the
- *        longest scrolled to its last row, and the warning's answers clear
+ *        both languages, every row reached by a scroll, a list of more
+ *        than two panes ended by a heading and its rare rows, the shortest
+ *        list with no scroll and no bar, the longest scrolled to its last row, and the warning's answers clear
  *        of the alert band.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "settings_rig.h"
 
+#include "about_screen.h"
 #include "overview_screen.h"
 #include "settings_sensors.h"
+#include "../../shared/ui/setup/settings_rows_int.h"
 
 /** @brief The faces SETUP draws a row in (settings_screen_int.h). */
 #define F_NAME  (&gfx_font_20x36)
@@ -178,6 +181,205 @@ TEST_CASE(every_row_fits_between_its_edge_and_its_keys_in_both_languages)
     CHECK_EQ(label, 0);
 }
 
+/** @brief A list of SETUP: a category, and a split pane's entry. */
+typedef struct {
+    setting_cat_t cat;     /**< the category              */
+    int           entry;   /**< the entry, 0 without pane */
+} list_t;
+
+/** @brief Every list of SETUP, one a category or an entry of its pane.
+ *  @param out Takes them, room for 24.  @return their number */
+static int every_list(list_t *out)
+{
+    int n = 0;
+    out[n++] = (list_t){ SET_CAT_APP, 0 };
+    out[n++] = (list_t){ SET_CAT_CARD, 0 };
+    for (int e = 0; e < SENS_ENTRY_COUNT; ++e) {
+        out[n++] = (list_t){ SET_CAT_SENSORS, e };
+    }
+    for (int e = 0; e < WL_ENTRY_COUNT; ++e) {
+        out[n++] = (list_t){ SET_CAT_WIRELESS, e };
+    }
+    return n;
+}
+
+/** @brief Every device of SENSORS and WIRELESS on, so each entry lists all
+ *         its rows. */
+static void everything_on(void)
+{
+    static const setting_id_t k_on[] = {
+        SET_INA228_EN, SET_ENC_EN, SET_TONE_EN, SET_SCANNER_ENABLE,
+        SET_INA_FIT_0, SET_INA_FIT_1, SET_INA_FIT_2, SET_INA_FIT_3,
+        SET_IMU_EN, SET_DIAL_EN, SET_PNODE_EN, SET_BNODE_EN, SET_ANODE_EN,
+        SET_SNODE_EN,
+    };
+    for (size_t i = 0u; i < sizeof(k_on) / sizeof(k_on[0]); ++i) {
+        settings_set(k_on[i], 1.0f);
+    }
+}
+
+/** @brief Drags the open list up until row @p row shows whole.
+ *  @return true when it does */
+static bool scrolled_to(int row)
+{
+    const gfx_rect_t pane = settings_screen_list_rect();
+    for (int k = 0; k < 60; ++k) {
+        const gfx_rect_t r = settings_screen_row_rect(row);
+        if (r.y >= pane.y && r.y + r.h <= pane.y + pane.h) {
+            return true;
+        }
+        swipe(XL, LIST_Y + 200, XL, LIST_Y + 120, 9);
+    }
+    return false;
+}
+
+/*
+ * Every row of every list comes whole into the pane by a drag, and every
+ * setting of SETUP's categories stands on one list and once: all but the
+ * three of the vibration sensor and the optical tacho, which are kept
+ * without a row.
+ */
+TEST_CASE(every_row_and_every_setting_of_setup_is_reached)
+{
+    static int seen[SETTING_COUNT];
+    memset(seen, 0, sizeof(seen));
+    fresh_hub();
+    everything_on();
+    list_t lists[24];
+    const int n = every_list(lists);
+    for (int k = 0; k < n; ++k) {
+        settings_screen_open_on(lists[k].cat, lists[k].entry);
+        const int rows = settings_screen_rows(lists[k].cat);
+        CHECK(rows > 0);
+        for (int r = 0; r < rows; ++r) {
+            if (!scrolled_to(r)) {
+                T_FAIL("category %d entry %d: row %d not reached",
+                       (int)lists[k].cat, lists[k].entry, r);
+            }
+        }
+        setting_id_t ids[96];
+        const int m = settings_in_category(lists[k].cat, ids, 96);
+        for (int i = 0; i < m; ++i) {
+            seen[ids[i]] += settings_screen_row_of(lists[k].cat, i) >= 0;
+        }
+    }
+    for (int i = 0; i < SETTING_COUNT; ++i) {
+        const setting_def_t *d = settings_def((setting_id_t)i);
+        const bool kept = i == SET_VIBE_EN || i == SET_OPTICAL_EN
+                          || i == SET_OPTICAL_PIN;
+        const int want = ((int)d->cat < SET_CAT_SETUP_COUNT && !kept) ? 1 : 0;
+        if (seen[i] != want) {
+            T_FAIL("%s stands on %d lists", d->key, seen[i]);
+        }
+    }
+}
+
+/** @brief The heading of @p cat's list: its row, -1 for none; fails on a
+ *         second one.  @param name Takes its text. */
+static int heading_of(setting_cat_t cat, ui_text_id_t *name)
+{
+    int at = -1;
+    for (int r = 0; r < settings_screen_rows(cat); ++r) {
+        const settings_row_t e = settings_rows_entry(cat, r);
+        if (e.custom != NULL && e.custom->heading) {
+            CHECK_EQ(at, -1);
+            at = r;
+            *name = e.custom->label;
+        }
+    }
+    return at;
+}
+
+/*
+ * A list of more than two panes, 12 rows, ends on its rare rows under a
+ * heading, but the servo node's, and no other list has one.  The heading's name fits the pane in
+ * both languages.
+ */
+TEST_CASE(a_list_of_more_than_two_panes_ends_on_its_rare_rows)
+{
+    static const struct {
+        setting_cat_t cat;
+        int           entry, at, under;
+        ui_text_id_t  name;
+    } k_want[] = {
+        { SET_CAT_APP, 0, 10, 4, TX_SET_HD_ADVANCED },
+        { SET_CAT_WIRELESS, WL_ENTRY_IMU, 13, 7, TX_SET_HD_ADVANCED },
+        { SET_CAT_WIRELESS, WL_ENTRY_ANG, 14, 3, TX_SET_HD_ADVANCED },
+    };
+    fresh_hub();
+    everything_on();
+    list_t lists[24];
+    const int n = every_list(lists);
+    size_t found = 0u;
+    for (int k = 0; k < n; ++k) {
+        settings_screen_open_on(lists[k].cat, lists[k].entry);
+        const int rows = settings_screen_rows(lists[k].cat);
+        ui_text_id_t name = TX_COUNT;
+        const int at = heading_of(lists[k].cat, &name);
+        /* The servo node's 15 end on SAFE NODE, which acts on the DOWN: a
+         * drag to a row under it would begin on it. */
+        const bool srv = lists[k].cat == SET_CAT_WIRELESS
+                         && lists[k].entry == WL_ENTRY_SRV;
+        CHECK_EQ(at >= 0, rows > 12 && !srv);
+        for (int r = 0; r + 1 < rows; ++r) {
+            const settings_row_t e = settings_rows_entry(lists[k].cat, r);
+            CHECK(e.custom == NULL || !e.custom->stop);
+        }
+        for (size_t w = 0u; w < sizeof(k_want) / sizeof(k_want[0]); ++w) {
+            if (k_want[w].cat == lists[k].cat
+                && k_want[w].entry == lists[k].entry) {
+                ++found;
+                CHECK_EQ(at, k_want[w].at);
+                CHECK_EQ(rows - at - 1, k_want[w].under);
+                CHECK_EQ(name, k_want[w].name);
+            }
+        }
+        for (int lang = 0; at >= 0 && lang < UI_LANG_COUNT; ++lang) {
+            ui_text_set_language((ui_lang_t)lang);
+            CHECK(gfx_text_width(F_VALUE, ui_tr(name), 1)
+                  <= settings_screen_list_rect().w - 32);
+        }
+        ui_text_set_language(UI_LANG_EN);
+        if (at >= 0) {
+            /* 34px tall, 40px to the next row; a tap on it does nothing. */
+            const gfx_rect_t h = settings_screen_row_rect(at);
+            CHECK_EQ(h.h, 34);
+            CHECK_EQ(settings_screen_row_rect(at + 1).y - h.y, 40);
+            CHECK(scrolled_to(at));
+            snap();
+            const gfx_rect_t r = settings_screen_row_rect(at);
+            tap(PLUS_X + 20, UI_BAND_H + r.y + r.h / 2);
+            CHECK_EQ(changed(), 0);
+            CHECK_EQ(settings_screen_category(), (int)lists[k].cat);
+        }
+    }
+    CHECK_EQ(found, sizeof(k_want) / sizeof(k_want[0]));
+}
+
+/* PANEL's rows under ADVANCED, by name: a film or a page that names one finds
+ * it under the same name. */
+TEST_CASE(panel_keeps_its_rare_rows_under_advanced)
+{
+    static const setting_id_t k_rare[] = { SET_CONTRAST, SET_PLOT_PAN,
+                                           SET_KB_SEE, SET_DEMO_MODE };
+    fresh_screen();
+    CHECK_EQ(settings_screen_rows(SET_CAT_APP), 15);
+    CHECK_EQ(settings_rows_entry(SET_CAT_APP, 0).id, SET_THEME);
+    CHECK_EQ(settings_rows_entry(SET_CAT_APP, 8).id, SET_HW_STOP);
+    CHECK(settings_rows_entry(SET_CAT_APP, 9).custom == about_setup_row());
+    for (int i = 0; i < 4; ++i) {
+        CHECK(settings_rows_entry(SET_CAT_APP, 11 + i).custom == NULL);
+        CHECK_EQ(settings_rows_entry(SET_CAT_APP, 11 + i).id, k_rare[i]);
+    }
+    /* Demo mode, the last row, takes a press where it is drawn. */
+    CHECK(scrolled_to(14));
+    snap();
+    const gfx_rect_t pl = settings_screen_row_part(14, SETTINGS_ROW_PLUS);
+    tap(pl.x + pl.w / 2, UI_BAND_H + pl.y + pl.h / 2);
+    CHECK_EQ(changed(), 1);
+    CHECK(settings_get_bool(SET_DEMO_MODE));
+}
+
 /* Whether any pixel of the scroll bar's column, 1002 to 1013px, over the
  * pane, is the accent: the bar's knob. */
 static bool bar_drawn(void)
@@ -218,14 +420,14 @@ TEST_CASE(the_shortest_list_fits_and_draws_no_scroll_bar)
 /*
  * The longest list, an INA3221 part's pane or PANEL's, scrolls to its last
  * row: that row ends at the pane's foot and takes a tap: its "+" key steps
- * the row's setting, PANEL's About rcbench opens ABOUT.  The bar is drawn.
+ * the row's setting.  The bar is drawn.
  */
 TEST_CASE(the_longest_list_scrolls_to_its_last_row)
 {
     fresh_hub();
     settings_set(SET_INA_FIT(0), 1.0f);
     sensors_pane_select(SENS_ENTRY_INA3221_0);
-    int longest = 0, cat_longest = 0;
+    int longest = 0, cat_longest = 0, tall = 0;
     for (int cat = 0; cat < SET_CAT_SETUP_COUNT; ++cat) {
         const int n = settings_screen_rows((setting_cat_t)cat);
         if (n > longest) {
@@ -236,7 +438,10 @@ TEST_CASE(the_longest_list_scrolls_to_its_last_row)
     open_category((setting_cat_t)cat_longest);
     int max = 0;
     (void)settings_screen_scroll(&max);
-    CHECK_EQ(max, longest * ROW_PITCH - (ROW_PITCH - ROW_H) - LIST_H);
+    for (int r = 0; r < longest; ++r) {
+        tall += settings_screen_row_rect(r).h + ROW_PITCH - ROW_H;
+    }
+    CHECK_EQ(max, tall - (ROW_PITCH - ROW_H) - LIST_H);
     for (int k = 0; k < 40 && settings_screen_scroll(NULL) < max; ++k) {
         swipe(XL, LIST_Y + LIST_H - 8, XL, LIST_Y + 8, 9);
     }
@@ -245,12 +450,6 @@ TEST_CASE(the_longest_list_scrolls_to_its_last_row)
     const gfx_rect_t last = settings_screen_row_rect(longest - 1);
     CHECK_EQ(UI_BAND_H + last.y + last.h, LIST_Y + LIST_H);
     snap();
-    if (cat_longest == SET_CAT_APP) {
-        /* PANEL ends on About rcbench: the last row takes its tap. */
-        tap(last.x + 40, UI_BAND_H + last.y + last.h / 2);
-        CHECK_EQ(ui_router_current(), SCREEN_ABOUT);
-        return;
-    }
     const gfx_rect_t pl = settings_screen_row_part(longest - 1,
                                                    SETTINGS_ROW_PLUS);
     tap(pl.x + pl.w / 2, UI_BAND_H + pl.y + pl.h / 2);
@@ -291,6 +490,9 @@ int main(void)
     RUN(every_target_of_setup_and_the_menu_is_a_full_tap);
     RUN(six_rows_show_whole_in_the_pane);
     RUN(every_row_fits_between_its_edge_and_its_keys_in_both_languages);
+    RUN(every_row_and_every_setting_of_setup_is_reached);
+    RUN(a_list_of_more_than_two_panes_ends_on_its_rare_rows);
+    RUN(panel_keeps_its_rare_rows_under_advanced);
     RUN(the_shortest_list_fits_and_draws_no_scroll_bar);
     RUN(the_longest_list_scrolls_to_its_last_row);
     RUN(nothing_of_the_warning_is_under_the_alert_band);

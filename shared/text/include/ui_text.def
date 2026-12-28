@@ -2772,6 +2772,11 @@ UI_TEXT(SET_HUB_SENSORS, 0,
 UI_TEXT(SENS_BUS, 16,
     "SENSOR BUS",
     "SENSORBUS")
+/* The heading over a list's rows that few benches change; 40 cells of the
+ * body face. */
+UI_TEXT(SET_HD_ADVANCED, 40,
+    "ADVANCED",
+    "ERWEITERT")
 UI_TEXT(SET_HD_TAP, 16,
     "PHASE TAP",
     "PHASENABGRIFF")

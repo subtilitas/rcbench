@@ -16,12 +16,13 @@ Die linke, 220px breite Liste hat 7 Einträge: IMU, DIAL, AUSWUCHTMODUL, DRUCKER
 
 ![WIRELESS auf dem IMU-Eintrag, verbunden](view:setup-wireless-imu)
 ![Dasselbe bei Nullpunkt, Nullpunkt löschen und Kalibrieren](view:setup-wireless-imu-cal)
+![Die Zeilen unter ERWEITERT](view:setup-wireless-imu-adv)
 
 ![Die IMU aus: IMU und Winkelquelle](view:setup-wireless-imu-off)
 
 Der WitMotion BWT901CL ist ein Winkelsensor für ein Ruder. Er wird über Bluetooth LE durch den ESP32-C6 des Boards verbunden: ohne Kabel, ohne Pairing, ohne PIN. Dieser Eintrag sucht und bindet ihn, zeigt seine aktuellen Winkel, setzt seinen Nullpunkt, kalibriert ihn und enthält seine Einstellungen. Nichts hier steuert einen Ausgang an. Die Wiki-Seite [Die Bluetooth-IMU](https://github.com/subtilitas/rcbench/wiki/IMU-de) beschreibt die Verbindung und die Befehle des Sensors.
 
-Bei ausgeschalteter IMU zeigt der Eintrag nur IMU und Winkelquelle. Eingeschaltet stehen diese Zeilen zwischen Winkelquelle und IMU-Achse:
+Bei ausgeschalteter IMU zeigt der Eintrag nur IMU und Winkelquelle. Eingeschaltet folgen diese Zeilen auf Winkelquelle. Frames und C6-Version stehen nach IMU-Vorzeichen unter der Überschrift ERWEITERT, mit den Einstellungen ab IMU-Rate:
 
 | Zeile | Wert | Was sie tut |
 |---|---|---|
@@ -29,12 +30,12 @@ Bei ausgeschalteter IMU zeigt der Eintrag nur IMU und Winkelquelle. Eingeschalte
 | Gebundener Sensor | der Name des Sensors, sonst seine Adresse, sonst `KEINS` | Tippen öffnet [Search](#search) mit der Liste der letzten Suche |
 | Letzter Fehler | | nur sichtbar, solange die letzte Suche, Verbindung oder ein Schreibzugriff fehlschlug; die Hilfezeile nennt den Fehler (Tabelle unten) |
 | Winkel X, Winkel Y, Winkel Z | `+12.30°` | die Winkel ab dem Nullpunkt durch den IMU-Filter, 0,01°, ohne Messwert `---`. Die Achse, die IMU-Achse nennt, heißt `Winkel X: für Läufe` |
-| Frames | `RATE 50.0Hz  ALTER 20ms` | die Winkel-Frames der letzten Sekunde und die Zeit seit dem jüngsten auf dem Panel; ohne Messwert `RATE 0.0Hz  KEIN WINKEL` |
 | Sensorakku | `3.95V` | der Akku des Sensors aus Frame 0x52, `---` ohne Wert oder über 6,0V |
-| C6-Version | `2.13.0` | die Firmware des ESP32-C6, `---`, wenn der C6 keine meldet |
 | Nullpunkt | | Tippen übernimmt die aktuellen Winkel als 0°. Mit Winkelquelle IMU löscht es den Nullpunkt und MAX von RUDER. Ohne Messwert gesperrt, `NOCH KEIN WINKEL: WARTE ODER SCHALTE EIN` |
 | Nullpunkt löschen | | Tippen zeigt die Winkel wieder ab dem 0° des Sensors; es löscht ebenfalls den Nullpunkt und MAX von RUDER auf der IMU. Gesperrt, solange kein Nullpunkt gesetzt ist, `KEIN NULLPUNKT GESETZT: NICHTS ZU LÖSCHEN` |
 | Kalibrieren | `2s HALTEN: KALIBRIEREN` | 2s Halten auf dem Knopf startet die Kalibrierung des Beschleunigungssensors; halte den Sensor während der 3s still und waagerecht. Vor 2s losgelassen, startet nichts, und das Band zeigt `Halte 2s, um den Beschleunigungssensor zu kalibrieren.`. Gesperrt, solange der Sensor keine Frames sendet, `SENSOR SCHWEIGT: SCHALTE IHN AUS UND EIN`, und während sie läuft, `HALTE DEN SENSOR 3s STILL UND WAAGERECHT` mit dem Countdown. Ihr Ende zeigt das Band: `BESCHLEUNIGUNGSSENSOR KALIBRIERT UND GESPEICHERT`, `KALIBRIERUNG OHNE FRAMES BEENDET. VERSUCHE ES ERNEUT` oder, wenn die Verbindung verloren ging oder ein Schreiben scheiterte, bevor der Sensor gespeichert hatte, `KALIBRIERUNG NICHT IM SENSOR GESPEICHERT: KALIBRIERE ERNEUT` |
+| Frames | `RATE 50.0Hz  ALTER 20ms` | die Winkel-Frames der letzten Sekunde und die Zeit seit dem jüngsten auf dem Panel; ohne Messwert `RATE 0.0Hz  KEIN WINKEL` |
+| C6-Version | `2.13.0` | die Firmware des ESP32-C6, `---`, wenn der C6 keine meldet |
 
 Ein Messwert gilt 300ms nach dem letzten Winkel-Frame als veraltet. Mit Winkelquelle IMU toleriert ein Servolauf eine Lücke von bis zu 300ms je 10s, wie beim AS5600 ([Servo-Optionen](servo-settings.md)). Eine längere Lücke beendet den Lauf mit `IMU antwortet nicht`, eine zweite innerhalb von 10s mit `IMU 2x in 10s ausgefallen`.
 
@@ -234,6 +235,8 @@ Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ESP32-S3-Touch-LC
 | Modul-Filter | 1 bis 50 | 1 | der Tiefpass des Panels auf den Winkeln des Moduls, Frames bis 63% eines Sprungs; 1 ist aus |
 | Modul-Einschwingzeit | 0,5 bis 10,0s | 0,5s | RUDER AUTO misst, sobald der Winkel so lange innerhalb der Modul-Genauigkeit lag |
 | Modul-Genauigkeit | 0,05 bis 1,00° | 0,10° | die größte Spanne des Winkels über die Modul-Einschwingzeit |
+
+Modul-Filter, Modul-Einschwingzeit und Modul-Genauigkeit stehen unter der Überschrift ERWEITERT.
 
 | Zustand | Wann |
 |---|---|

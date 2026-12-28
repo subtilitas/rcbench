@@ -283,6 +283,9 @@ The card on the right belongs to the chosen position:
 
 ![The ports of the servo node](img/plane-edit-port.png)
 
+The bench's list writes a name of up to 20 cells in 10 x 20. With a longer one in the
+list, `QUERRUDER RECHTS AUSSEN` has 23, all its names are in 8 x 16 beside their ports.
+
 A line under the target names what is not there: a servo node that is not the
 bound one, or a port the bench does not have.
 

@@ -50,6 +50,13 @@ const ui_screen_t *settings_screen(void);
 /** @brief Marks the whole screen to be drawn again. */
 void settings_screen_invalidate(void);
 
+struct ui_setlist_custom;
+
+/** @brief The heading ADVANCED (ui_setlist.h): the rows few benches change
+ *         stand under it at the end of PANEL's, the IMU's and the angle
+ *         node's list. */
+extern const struct ui_setlist_custom settings_head_advanced;
+
 /**
  * @brief A live row's value may read differently (ui_setlist_custom_t's
  *        live): on the next frame of each framebuffer SETUP repaints the

@@ -72,7 +72,7 @@ TEST_CASE(the_entry_shows_its_rows_under_on)
     CHECK(rows[0].custom == NULL);
     CHECK(!settings_get_bool(SET_ANODE_EN));
     settings_set(SET_ANODE_EN, 1.0f);
-    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, WL_ENTRY_ROWS_MAX), 17);
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, WL_ENTRY_ROWS_MAX), 18);
     CHECK(rows[1].custom == &wireless_ang_scan_row);
     CHECK(rows[2].custom == &wireless_ang_bind_row);
     CHECK(rows[3].custom == &wireless_ang_name_row);
@@ -87,13 +87,14 @@ TEST_CASE(the_entry_shows_its_rows_under_on)
     /* ANGLE SOURCE NODE's settings under the live rows. */
     CHECK(rows[12].custom == NULL && rows[12].id == SET_NOD_AXIS);
     CHECK(rows[13].custom == NULL && rows[13].id == SET_NOD_SIGN);
-    CHECK(rows[14].custom == NULL && rows[14].id == SET_NOD_FILTER);
-    CHECK(rows[15].custom == NULL && rows[15].id == SET_NOD_SETTLE);
-    CHECK(rows[16].custom == NULL && rows[16].id == SET_NOD_PREC);
+    CHECK(rows[14].custom == &settings_head_advanced);
+    CHECK(rows[15].custom == NULL && rows[15].id == SET_NOD_FILTER);
+    CHECK(rows[16].custom == NULL && rows[16].id == SET_NOD_SETTLE);
+    CHECK(rows[17].custom == NULL && rows[17].id == SET_NOD_PREC);
     CHECK(wireless_ang_x_row.live && wireless_ang_y_row.live);
     CHECK(wireless_ang_warm_row.live);
-    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, NULL, 0), 17);
-    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, 2), 17);
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, NULL, 0), 18);
+    CHECK_EQ(wireless_pane_rows(WL_ENTRY_ANG, rows, 2), 18);
     CHECK_EQ(wireless_pane_entry_of(SET_ANODE_EN), WL_ENTRY_ANG);
     char name[32];
     CHECK_STR_EQ(wireless_pane_name(WL_ENTRY_ANG, name, sizeof name),
@@ -109,7 +110,7 @@ TEST_CASE(the_entry_shows_its_rows_under_on)
     open_wireless(SET_ANODE_EN);
     CHECK_EQ(settings_screen_category(), SET_CAT_WIRELESS);
     CHECK_EQ(wireless_pane_selected(), WL_ENTRY_ANG);
-    CHECK_EQ(settings_screen_rows(SET_CAT_WIRELESS), 17);
+    CHECK_EQ(settings_screen_rows(SET_CAT_WIRELESS), 18);
 }
 
 TEST_CASE(a_scan_while_armed_is_refused_with_a_band_text)
