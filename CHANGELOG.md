@@ -29,6 +29,18 @@ history is in git.
 - PLANE's list of the bench's ports writes every servo's name whole: `QUERRUDER RECHTS AUSSEN` was cut at 20 cells. With
   a name over 20 cells in the list every name is written in 8 x 16 beside its port, and the reason a port gives no pulse
   keeps the line under it.
+- Developers: every workflow with a checkout sets `GIT_HTTP_LOW_SPEED_LIMIT` to 1000 and `GIT_HTTP_LOW_SPEED_TIME` to 60:
+  a fetch that receives under 1000 bytes/s for 60s fails and `actions/checkout` runs it again, up to 3 attempts. A fetch
+  that stood without data held a job to its 10min limit twice.
+- Developers: `tools/rc_ci.py` decodes the escapes of a double-quoted scalar (`\n`, `\t`, `\"`, `\\`, `\/`, `\xNN`,
+  `\uNNNN`) and fails with the line on an unknown one.
+- Developers: `docs.yml` orders the commit it publishes against the one the wiki holds from the commit history of `main`
+  (`tools/wiki_order.py`, in a clone without trees). The call to GitHub's compare API ended in HTTP 422 once the models
+  made the diff too large, and the wiki was not published. A commit missing from the history stops the step with its name.
+- Developers: a CI job that reads no STEP model of `hardware/` checks out the tree without the 129 `*.step` files
+  (577MB): `ci.yml`, `pages.yml`, `mutation.yml` and the image workflows take `sparse-checkout` with `/*` and
+  `!/hardware/**/*.step`. The median checkout of 59 jobs took 49s with the models in the tree and 23s before them. The jobs
+  that read them keep the whole tree, each with its reason in `test/tools/test_ci_checkout.py`.
 - Developers: `tools/check_protocols.py` holds the byte decoders of `protocols/` to one form: `<p>_decoder_t`,
   `<p>_decoder_reset()`, `<p>_decode_byte()` and one set of counter names. witmotion's `wit_parser_t`, `wit_parser_init()`
   and `wit_parser_feed()` are `wit_decoder_t`, `wit_decoder_reset()` and `wit_decode_byte()`; ppmin's counters `glitch`,

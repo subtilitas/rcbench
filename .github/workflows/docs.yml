@@ -32,6 +32,13 @@ permissions:
   # To read the CI run of the commit being published.
   actions: read
 
+env:
+  # A git request that receives under 1000 bytes/s for 60s fails; the
+  # fetch of actions/checkout then runs again, 3 attempts
+  # (test/tools/test_ci_checkout.py).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   publish:
     name: Publish docs to the wiki
@@ -101,22 +108,29 @@ jobs:
 
       # The wiki holds a commit of main, and this run's is ahead of it, or a
       # later run has published already.  A wiki without such a commit takes
-      # this one.
+      # this one.  The order comes from the history of main alone, in a clone
+      # of its commits without trees: GitHub's compare call builds a diff of
+      # the two commits and answers HTTP 422 when that takes too long.
+      # wiki_order.py fails when a commit is not in that history.
       - name: This commit is newer than the published one
         id: newer
         if: github.event_name == 'workflow_run'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
           last=$(git -C wiki log -1 --format=%s \
                    --grep='^docs: sync from [0-9a-f]\{40\}$' | sed 's/.* //')
-          state=ahead
+          history="$RUNNER_TEMP/history.git"
           if [ -n "$last" ]; then
-            state=$(gh api "repos/$REPO/compare/$last...$SHA" --jq .status)
+            git clone --quiet --bare --filter=tree:0 --single-branch \
+              --branch main \
+              "https://x-access-token:$TOKEN@github.com/$REPO.git" "$history"
           fi
-          echo "published: ${last:-nothing}; this commit is $state"
-          echo "state=$state" >> "$GITHUB_OUTPUT"
+          state=$(python3 source/tools/wiki_order.py --git-dir "$history" \
+                    --this "$SHA" ${last:+--published "$last"})
+          echo "published: ${last:-nothing}; this commit is ${state#state=}"
+          echo "$state" >> "$GITHUB_OUTPUT"
 
       - name: Mirror docs/ into the wiki
         if: steps.newer.outputs.state != 'behind'

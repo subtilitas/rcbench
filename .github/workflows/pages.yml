@@ -183,6 +183,11 @@ permissions:
   contents: read
 
 env:
+  # A git request that receives under 1000 bytes/s for 60s fails; the
+  # fetch of actions/checkout then runs again, 3 attempts
+  # (test/tools/test_ci_checkout.py).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
   # The release ci.yml checks the comments with; the same pin.
   DOXYGEN_VERSION: 1.18.0
   DOXYGEN_SHA256: >-
@@ -206,6 +211,9 @@ jobs:
         with:
           # The commit changes are counted from has to be here.
           fetch-depth: 0
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
 
       # tools/pages_changes.py holds FULL_PATHS and the rule.  A push counts
       # its changes from the head commit of the newest successful push run
@@ -308,6 +316,10 @@ jobs:
         working-directory: configurator
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
         with:
@@ -381,6 +393,10 @@ jobs:
         working-directory: configurator
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
         with:
@@ -441,6 +457,10 @@ jobs:
         working-directory: configurator
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
         with:
@@ -483,6 +503,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
 
       # The help publishes docs/img; a screenshot that is not the panel's
       # render fails here as it fails in ci.yml, so Pages never carries one.
@@ -514,6 +538,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
 
       # The archive is 115MB; the cache holds it, and the script checks
       # its SHA-256 on a hit as on a download.
@@ -555,6 +583,10 @@ jobs:
         working-directory: flasher
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
         with:
@@ -596,6 +628,10 @@ jobs:
         working-directory: flasher
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
         with:
@@ -639,6 +675,10 @@ jobs:
         working-directory: viewer
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
         with:
@@ -687,6 +727,10 @@ jobs:
         working-directory: viewer
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
         with:
@@ -786,6 +830,10 @@ jobs:
         working-directory: inlay
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v7
         with:

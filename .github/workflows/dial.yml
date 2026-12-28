@@ -30,6 +30,13 @@ on:
 permissions:
   contents: read
 
+env:
+  # A git request that receives under 1000 bytes/s for 60s fails; the
+  # fetch of actions/checkout then runs again, 3 attempts
+  # (test/tools/test_ci_checkout.py).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   dial:
     name: Dial image (ESP-IDF v6.1, ESP32-S3)
@@ -39,6 +46,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.ref || github.sha }}
+          # Without the STEP models (test/tools/test_ci_checkout.py)
+          sparse-checkout: "/*\n!/hardware/**/*.step"
+          sparse-checkout-cone-mode: false
 
       # The one managed component, the GC9A01 driver, pinned by
       # firmware/dial/dependencies.lock; fetched by the build otherwise.

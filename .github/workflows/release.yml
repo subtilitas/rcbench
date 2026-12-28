@@ -58,6 +58,13 @@ permissions:
   # To read the CI run of the tagged commit.
   actions: read
 
+env:
+  # A git request that receives under 1000 bytes/s for 60s fails; the
+  # fetch of actions/checkout then runs again, 3 attempts
+  # (test/tools/test_ci_checkout.py).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   # The tag is the only thing that says which version this is, and the images
   # carry their own.  A tag pushed without moving rcbench_version.h would
