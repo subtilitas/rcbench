@@ -558,6 +558,9 @@ static void pose_step(const char *what)
                   0u);
         plane_row_t *r = &plane_ctl_batch()->row[b->key];
         r->throws = false;
+        /* A KST servo whose values were read; -free has one that did not
+         * answer. */
+        r->ident = (servo_ident_t){ .known = binds || end, .family = 0u };
         if (binds || end) {
             r->bound = 4u;
             r->bind_us[0] = 1120u;

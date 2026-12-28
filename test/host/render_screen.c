@@ -3727,6 +3727,73 @@ static void stop_video_view(const char *view, ui_bench_status_t *st)
     }
 }
 
+/**
+ * @brief MOTOR & ESC under the band, a DSHOT300 output on GPIO 0.
+ * @param armed The screen ARMED, else SAFE.
+ */
+static void band_on_motor(bool armed)
+{
+    motor_screen_set_throttle_pins(1u, true);
+    motor_screen_set_throttle_protocol(proto_named("DSHOT300"));
+    ui_router_goto(SCREEN_MOTOR);
+    motor_screen_set_armed(armed);
+    for (int i = 0; i < 25; ++i) {
+        ui_router_tick(0.02f);      /* the arm's flash runs out */
+    }
+}
+
+/**
+ * @brief SUPPLY under the band, its PD mini on at 7.40V: leaving the screen
+ *        would switch it off.
+ * @param carrier On the rbmod carrier, the programming ports' 5V beside it.
+ */
+static void band_on_supply(bool carrier)
+{
+    supply_state_t st;
+
+    if (carrier) {
+        ui_board_set(OUTBIND_BOARD_RBMOD);
+    }
+    settings_set(SET_SUPPLY_V_MAX, 8.4f);
+    supply_screen_settings_loaded();
+    supply_screen_set_model(false);
+    supply_screen_set_pins(carrier ? 7 : 19, carrier ? 6 : 18);
+    supply_screen_set_baud(19200u);
+    supply_screen_put(7.4f, 2.0f);
+    memset(&st, 0, sizeof(st));
+    st.online = true;
+    st.ok = (uint8_t)(SUPPLY_OK_VOLTAGE | SUPPLY_OK_CURRENT);
+    st.output = true;
+    st.mode = SUPPLY_MODE_CV;
+    st.set_v = st.v = 7.4f;
+    st.set_i = 2.0f;
+    st.i = 0.35f;
+    st.p = st.v * st.i;
+    supply_reset_peaks(&st);
+    supply_reset_totals(&st);
+    supply_screen_set_output(true);
+    for (int i = 0; i < 200; ++i) {
+        supply_track_peaks(&st);
+        supply_count_totals(&st, 0.05f);
+        supply_screen_push(&st);
+    }
+    ui_router_goto(SCREEN_SUPPLY);
+    for (int i = 0; i < 25; ++i) {
+        ui_router_tick(0.02f);      /* the button's flash runs out */
+    }
+}
+
+/** @brief SERVO's LIVE under the band, ARMED, a SERVO PWM output on GPIO 2. */
+static void band_on_servo(void)
+{
+    ui_router_goto(SCREEN_SERVO_LIVE);
+    servo_screen_set_pins((uint64_t)1u << 2, true);
+    servo_screen_set_armed(true);
+    for (int i = 0; i < 25; ++i) {
+        ui_router_tick(0.02f);      /* the arm's flash runs out */
+    }
+}
+
 /*
  * A help bubble of the band, opened by a tap on its chip over the menu.
  * The status is the view's: band-fault has the three bits this release
@@ -3786,10 +3853,16 @@ static void band_view(const char *view, ui_bench_status_t *st)
         st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){
             .state = (uint8_t)BAND_SUPPLY_ON, .mv = 7400u, .has_mv = true };
         const bool held = strcmp(view, "band-supply-held") == 0;
+        if (strcmp(view, "band-supply") == 0
+            || strcmp(view, "band-supply-two") == 0) {
+            band_on_supply(strcmp(view, "band-supply-two") == 0);
+        }
         supply_screen_set_output(!held
                                  && strcmp(view, "band-supply-lost") != 0);
-        prog5v_box_publish((uint8_t)PROG_SUPPLY_ON, 21u,
-                           held ? 1u : (uint8_t)PROG5V_HELD_NONE);
+        if (held || strcmp(view, "band-supply-two") == 0) {
+            prog5v_box_publish((uint8_t)PROG_SUPPLY_ON, 21u,
+                               held ? 1u : (uint8_t)PROG5V_HELD_NONE);
+        }
         if (strcmp(view, "band-supply-lost") == 0) {
             st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){
                 .state = (uint8_t)BAND_SUPPLY_UNKNOWN };
@@ -3821,13 +3894,7 @@ static void band_view(const char *view, ui_bench_status_t *st)
             (void)scan_flow_line("KST_X10-0000A", false, 1000u);
         }
         if (strcmp(view, "band-servo-run") == 0) {
-            /* On SERVO, which leaving would disarm. */
-            ui_router_goto(SCREEN_SERVO_LIVE);
-            servo_screen_set_pins((uint64_t)1u << 2, true);
-            servo_screen_set_armed(true);
-            for (int i = 0; i < 25; ++i) {
-                ui_router_tick(0.02f);  /* the arm's flash runs out */
-            }
+            band_on_servo();
             st->armed = true;
             st->armed_roles = UI_ARMED_SERVO;
             st->run_seconds = 754u;
@@ -3849,6 +3916,10 @@ static void band_view(const char *view, ui_bench_status_t *st)
                    : strcmp(view, "band-node-port") == 0  ? UI_NODE_PORT
                                                           : UI_NODE_ARMED;
         st->stop_latched = st->node == UI_NODE_LOST;
+        if (st->armed || st->node == UI_NODE_CONFIRM) {
+            /* On MOTOR & ESC, which leaving would disarm. */
+            band_on_motor(st->armed);
+        }
     } else if (strcmp(view, "band-stop") == 0) {
         /* A latched STOP: STOPPED - HOLD 2s TO RESET in its frame, the
          * chip reading STOP, and its box. */
@@ -3869,15 +3940,11 @@ static void band_view(const char *view, ui_bench_status_t *st)
             (strcmp(view, "band-armed") == 0) ? UI_ARMED_MOTOR
             : (strcmp(view, "band-armed-servo") == 0) ? UI_ARMED_SERVO
             : (uint8_t)0u;
+        /* On the screen that armed, which leaving would disarm. */
         if (strcmp(view, "band-armed") == 0) {
-            /* On MOTOR & ESC, which leaving would disarm. */
-            motor_screen_set_throttle_pins(1u, true);
-            motor_screen_set_throttle_protocol(proto_named("DSHOT300"));
-            ui_router_goto(SCREEN_MOTOR);
-            motor_screen_set_armed(true);
-            for (int i = 0; i < 25; ++i) {
-                ui_router_tick(0.02f);  /* the arm's flash runs out */
-            }
+            band_on_motor(true);
+        } else if (strcmp(view, "band-armed-servo") == 0) {
+            band_on_servo();
         }
     }
     ui_router_set_status(st);
@@ -3974,10 +4041,26 @@ static void check_motor_arm(const char *view)
  */
 static bool balance_still(const char *view)
 {
-    return strcmp(view, "motor-balance-step1") == 0
+    return strcmp(view, "motor-balance-nonode") == 0
+           || strcmp(view, "motor-balance-keypad") == 0
+           || strcmp(view, "motor-balance-step1") == 0
            || strcmp(view, "motor-balance-ref") == 0
            || strcmp(view, "motor-balance-edf") == 0;
 }
+
+/**
+ * @brief Whether a view of MOTOR & ESC has an IOmcu answering: every one but
+ *        motor, which shows the panel's model.
+ * @param view The golden's name.
+ * @return true for one.
+ */
+static bool motor_linked(const char *view)
+{
+    return strcmp(view, "motor") != 0;
+}
+
+/** @brief The rpm of the last sample a view of MOTOR & ESC was fed ARMED. */
+static float s_motor_rpm;
 
 /**
  * @brief MOTOR's run and SUPPLY's offline views: the samples, the bindings and
@@ -4045,11 +4128,9 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
             else if (t < 30.0f)          { th = 30.0f; }
             else                         { th = 64.0f; }
             telemetry_sim_step(&tsim, th, 0.05f, &bench);
-            /* motor-plot is motor-table before the tap on TABLE: the
-             * plot of a run with an IOmcu answering, for the videos. */
-            if (strcmp(view, "motor-table") == 0
-                || strcmp(view, "motor-plot") == 0 || stopped
-                || strcmp(view, "motor-refused") == 0) {
+            /* Every view but motor has an IOmcu answering; motor-plot is
+             * motor's plot with one. */
+            if (motor_linked(view)) {
                 /* An IOmcu reading an INA228: BENCH's numbers are the
                  * INA228's, and the ESC's own telemetry reads 0.18V and
                  * 12% of the current high beside them. */
@@ -4063,6 +4144,7 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
             bench_totals_show(&totals, &bench);
             motor_screen_push(&bench);
         }
+        s_motor_rpm = bench.rpm;
         motor_screen_set_throttle(stopped ? 0.0f : 64.0f);
         /* Two pins bound as motors, as the panel reads them from the
          * binding. */
@@ -4076,8 +4158,6 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
         if (strcmp(view, "motor-held") == 0
             || strcmp(view, "motor-logname") == 0
             || strcmp(view, "motor-graph") == 0
-            || strcmp(view, "motor-balance-keypad") == 0
-            || strcmp(view, "motor-balance-nonode") == 0
             || balance_still(view)
             || strncmp(view, "motor-settings", 14) == 0 || stopped) {
             motor_screen_set_armed(false);
@@ -4191,7 +4271,10 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
          * extremes and totals counted from the switch-on. */
         supply_sim_t m;
         supply_sim_init(&m);
-        supply_sim_set(&m, 6.0f, 2.0f);
+        /* A current trip fires under CURRENT LIMIT alone: 3A for its
+         * view, over the 2.5A of the trip. */
+        const float amps = strcmp(view, "supply-trip-i") == 0 ? 3.0f : 2.0f;
+        supply_sim_set(&m, 6.0f, amps);
         supply_state_t st;
         memset(&st, 0, sizeof(st));
         /* Limits an operator testing a standard servo would set: an HV
@@ -4199,20 +4282,28 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
         settings_set(SET_SUPPLY_V_MAX, 8.4f);
         settings_set(SET_SUPPLY_TRIP_I, 2.5f);
         settings_set(SET_SUPPLY_TRIP_MS, 200.0f);
+        if (strcmp(view, "supply-trip-v") == 0) {
+            settings_set(SET_SUPPLY_TRIP_V, 6.5f);
+        }
         /* As the overlay does when one is changed there: a save asked for,
          * which the harness has no flash to take. */
         settings_request_save();
         supply_screen_settings_loaded();
         supply_screen_set_model(true);
+        if (amps > 2.0f) {
+            supply_screen_put(6.0f, amps);
+        }
         supply_sim_output(&m, true);
         supply_sim_step(&m, 0.0f, &st);
         supply_reset_peaks(&st);
         supply_reset_totals(&st);
-        /* The carrier has its PD mini soldered: the same run as readings. */
-        const bool fitted = strcmp(view, "supply-rbmod") == 0;
+        /* A PD mini's readings, but for supply-model, the panel's model
+         * with the PD mini disabled. */
+        const bool fitted = strcmp(view, "supply-model") != 0;
+        const bool carrier = strstr(view, "-rbmod") != NULL;
         if (fitted) {
             supply_screen_set_model(false);
-            supply_screen_set_pins(7, 6);
+            supply_screen_set_pins(carrier ? 7 : 19, carrier ? 6 : 18);
             supply_screen_set_baud(19200u);
         }
         supply_screen_set_output(true);
@@ -4261,7 +4352,16 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
                 tap(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2);
             }
         } else if (strncmp(view, "supply-trip-", 12) == 0) {
-            /* The fit check's: the output switched off by either trip. */
+            /* The output switched off by either trip: the last reading ON is
+             * over 2.5A or 6.5V. */
+            if (view[12] == 'i') {
+                st.i = 2.62f;
+            } else {
+                st.v = 6.72f;
+            }
+            st.p = st.v * st.i;
+            supply_track_peaks(&st);
+            supply_screen_push(&st);
             st.output = false;
             st.trip = (view[12] == 'i') ? SUPPLY_TRIP_CURRENT
                                         : SUPPLY_TRIP_VOLTAGE;
@@ -4400,6 +4500,7 @@ static void pose_motor_tools(ui_screen_id_t id, const char *view)
             ex.id = "example-steps";
             ex.brand = "Example";
             ex.family = "ESC, not a real product";
+            ex.family_de = "ESC, kein echtes Produkt";
             ex.automatable = ESC_AUTO_ASSISTED;
             ex.automatable_note = "An example.";
             ex.manual = k_before;
@@ -4453,6 +4554,7 @@ static void pose_motor_tools(ui_screen_id_t id, const char *view)
             card.id = "example-after";
             card.brand = "Example";
             card.family = "ESC, not a real product";
+            card.family_de = "ESC, kein echtes Produkt";
             card.automatable = ESC_AUTO_ASSISTED;
             card.automatable_note = "Steps after programming.";
             card.manual = k_after;
@@ -4807,17 +4909,20 @@ static void pose_bench_views(ui_screen_id_t id, const char *view)
             r.corrupt = 0;
             r.remote_overflows = dropped ? 16u : 0u;
         } else if (strncmp(view, "busfault-lost-", 14) == 0) {
-            /* The fit check's: every other state of a dropped link. */
+            /* Every other state of a dropped link.  A controller that
+             * runs has not left the bus: no rejoins, and frames nobody
+             * acknowledges hold its transmit count at 128. */
             const char *st = view + 14;
+            const bool runs = strcmp(st, "running") == 0;
             const busfault_report_t q = {
                 .kind = BUSFAULT_LINK_LOST,
                 .bus = strcmp(st, "rejoin") == 0 ? BUSFAULT_BUS_RECOVERING
                      : strcmp(st, "stopped") == 0 ? BUSFAULT_BUS_STOPPED
-                     : strcmp(st, "running") == 0 ? BUSFAULT_BUS_RUNNING
+                     : runs ? BUSFAULT_BUS_RUNNING
                                                   : BUSFAULT_BUS_UNKNOWN,
-                .down_s = 47, .recoveries = 44,
+                .down_s = 47, .recoveries = runs ? 0u : 44u,
                 .polls = 5323, .timeouts = 44,
-                .tx_errors = 248, .rx_errors = 0, .bus_errors = 1976,
+                .tx_errors = runs ? 128u : 248u, .rx_errors = 0, .bus_errors = 1976,
             };
             r = q;
         } else if (strncmp(view, "busfault-back", 13) == 0) {
@@ -4933,7 +5038,7 @@ static void pose_motor_balance(const char *view)
               | RCNODE_BF_DC_OK | RCNODE_BF_BLADE_OK | RCNODE_BF_QUALITY;
     r.quality = 94u;
     r.revs = 33u;
-    r.rpm = 8000u;
+    r.rpm = (uint16_t)(s_motor_rpm / 1.075f);
     r.mag_1x = 420u;
     r.phase_1x = 2650u;
     const int runs = edf ? 2 : 1;
@@ -4945,8 +5050,8 @@ static void pose_motor_balance(const char *view)
         r.phase_1x = 1960u;
     }
     if (strcmp(view, "motor-balance-abort") == 0) {
-        /* The trial at 8600rpm, 7.5% over the baseline's. */
-        r.rpm = 8600u;
+        /* The trial at the rpm the ESC reports, 7.5% over the baseline's. */
+        r.rpm = (uint16_t)s_motor_rpm;
         bal_feed(&r, 1u);
         (void)nb_take(node_balance_session(), 1u, true);
         bal_feed(&r, NB_CAP_REPORTS);
@@ -5007,7 +5112,7 @@ static size_t render_sbus_wire(const rxbus_frame_t *fr,
 /**
  * @brief RECEIVER's MAPPING tab on the RP2350-CAN board: four servo PWM outputs,
  *        three of them mapped; -list one output's list open; -full 8 outputs
- *        with the widest names and channels on an ARMED bench; -none no
+ *        on an ARMED bench, -full-wide with the widest channels; -none no
  *        servo PWM output; -unread no binding from the IOmcu;
  *        -odd pages that describe none; -arming ARM held for 1s.
  * @param view The golden's name.
@@ -5015,7 +5120,8 @@ static size_t render_sbus_wire(const rxbus_frame_t *fr,
 static void pose_analyser_map(const char *view)
 {
     const uint16_t brd = OUTBIND_BOARD_PICO_HEADER;
-    const bool full = strcmp(view, "analyser-map-full") == 0;
+    const bool full = strncmp(view, "analyser-map-full", 17) == 0;
+    const bool wide = strcmp(view, "analyser-map-full-wide") == 0;
     static const uint8_t few[] = { 0u, 1u, 2u, 13u };
     rx_pass_feed_t p;
     outbind_t b;
@@ -5057,7 +5163,8 @@ static void pose_analyser_map(const char *view)
     for (unsigned k = 0u; k < 16u; ++k) {
         settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
         if (full && k < 8u) {
-            (void)rxp_map_set(k, (uint16_t)(16u | LINK_RP_MAP_REVERSE));
+            (void)rxp_map_set(k, wide ? (uint16_t)(16u | LINK_RP_MAP_REVERSE)
+                                      : (uint16_t)(k + 1u));
         }
     }
     if (!full) {
@@ -6869,7 +6976,11 @@ int main(int argc, char **argv)
          * and, with the INA228 enabled on SETUP, the pack's volts and amps:
          * MOTOR & ESC and SERVO without the mark, the rest with it. */
         s_caps = (uint16_t)(LINK_CAP_SERVO_PWM | LINK_CAP_ESC_DRIVE
-                            | LINK_CAP_ESC_TELEM | LINK_CAP_PACK_SENSE);
+                            | LINK_CAP_ESC_TELEM | LINK_CAP_PROGRAM
+                            | LINK_CAP_YGE | LINK_CAP_RECEIVER
+                            | LINK_CAP_RX_FRAMES | LINK_CAP_SBUS_OUT
+                            | LINK_CAP_PACK_SENSE);
+        overview_screen_set_supply_real(strncmp(view, "band-supply", 11) == 0);
     }
     if (strcmp(view, "overview-pnode") == 0) {
         /* The INA228 OFF on SETUP > SENSORS, so no pack sensing from the
@@ -6881,16 +6992,7 @@ int main(int argc, char **argv)
         settings_set_text(SET_TEXT_PNODE_ADDR, "7C:DF:A1:12:34:56 P");
     }
     st.capabilities = s_caps;
-    st.simulated = sim || (id == SCREEN_MOTOR
-                           && strcmp(view, "motor-live") != 0
-                           && strcmp(view, "motor-table") != 0
-                           && strcmp(view, "motor-plot") != 0
-                           && strncmp(view, "stop-", 5) != 0
-                           && strcmp(view, "motor-refused") != 0
-                           && strcmp(view, "motor-idle") != 0
-                           && strcmp(view, "motor-port") != 0
-                           && strncmp(view, "motor-settings", 14) != 0
-                           && !mo_prog);
+    st.simulated = sim || (id == SCREEN_MOTOR && !motor_linked(view));
     /* An IOmcu that has refused 37 frames: the count in the header
      * strip after the error count. */
     if (strcmp(view, "motor-refused") == 0) {
@@ -6904,8 +7006,6 @@ int main(int argc, char **argv)
                     && (strcmp(view, "motor-live") != 0 || s_live_armed)
                     && strcmp(view, "motor-held") != 0
                     && strcmp(view, "motor-logname") != 0
-                    && strcmp(view, "motor-balance-keypad") != 0
-                    && strcmp(view, "motor-balance-nonode") != 0
                     && !balance_still(view)
                     && strcmp(view, "motor-graph") != 0
                     && strcmp(view, "motor-idle") != 0
@@ -6913,6 +7013,7 @@ int main(int argc, char **argv)
                     && !mo_prog
                     && strncmp(view, "motor-settings", 14) != 0)
                    || strcmp(view, "servo-armed") == 0
+                   || strncmp(view, "analyser-map-full", 17) == 0
                    || strncmp(view, "analyser-pass-disarm", 20) == 0
                    || strncmp(view, "analyser-pass-armed", 19) == 0
                    || (render_rxsup_view(view)
