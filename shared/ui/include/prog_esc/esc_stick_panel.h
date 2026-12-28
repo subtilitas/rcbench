@@ -277,4 +277,3 @@ const char *esc_stick_panel_family_text(const esc_profile_t *p);
  */
 void esc_stick_panel_crumb(const esc_profile_t *p, int model, int cells,
                            char *out, size_t n);
-

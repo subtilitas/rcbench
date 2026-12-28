@@ -73,4 +73,3 @@ bool balance_screen_set_blades(int blades);
  * @return true when the rotor changed.
  */
 bool balance_screen_set_rotor(int rotor);
-

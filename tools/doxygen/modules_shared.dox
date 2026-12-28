@@ -360,8 +360,8 @@
  * @dir shared/ui/servo_node
  * @brief The SERVO NODE screen: the channels, PASS, POWER, BUS, the graph, the log and the test of the servo node.
  *
- * `srvn_screen.c` holds the state, `srvn_model.h` what the screen reads from the
- * node. The connection to the node is in `shared/ui/node_link`.
+ * `srvn_screen.c` holds the state, `srvn_gate.c` what is an OFF, a hold or refused,
+ * `srvn_model.h` what the screen reads from the node. The connection to the node is in `shared/ui/node_link`.
  */
 
 /**
