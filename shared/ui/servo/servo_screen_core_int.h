@@ -249,6 +249,17 @@ int32_t svs_fixed_of(float x, float per);
  * @return the meter's reading
  */
 rail_t svs_rail_now(void);
+/** @brief The reading of what feeds the servo: the PROG 5V's channel on the
+ *         rbmod carrier's programming port (lim_fixed_supply()), no volts
+ *         and no amps without its window; the rail's meter elsewhere.  What
+ *         a screen shows as the servo's current is this one, not
+ *         svs_rail_now().
+ * @return the reading */
+rail_t svs_feed_rail(void);
+/** @brief The CURRENT row after the feed's meter or its reading changed:
+ *         redrawn only when what it shows did, hundredths of an amp and the
+ *         colour. */
+void svs_cur_follow(void);
 
 /* servo_power_view.c: what feeds the servo, drawn */
 

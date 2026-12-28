@@ -92,9 +92,9 @@ OPTIONS in TEST's footer, or a tap on RANGE on TEST's READY card, opens the auto
 | DUT | Run note | up to 23 characters | empty | the run's condition, `greased` or `200g on the horn`, in the `info` column of every run's file until changed ([Logs](logs.md#what-a-run-writes)) |
 | DUT | Report | ON, OFF | ON | a text report beside each test's log |
 
-![HV SERVO on](view:servo-hv)
+![HV SERVOS ONLY](view:servo-hv)
 
-With HV SERVO on and a step above 6.0V chosen, HOLD 2s: ARM + START is a tap that opens HV SERVOS ONLY first, naming the highest step; its HOLD 2s TO APPLY arms and starts.
+With HV SERVO on and a step above 6.0V chosen, HOLD 2s: ARM + START is a tap that opens HV SERVOS ONLY first, naming the highest step; its HOLD 2s: ARM + START arms and starts.
 
 ## The brown-out walk
 
@@ -190,8 +190,8 @@ The button is grey and locked while ARMED or ARM is asked, during a sweep, autom
 | `GPIO 4 SERVO PWM`, `GPIO 2 GPIO 4 SERVO PWM` | the GPIOs (general-purpose inputs/outputs) bound as SERVO PWM; more than fit read `+2` |
 | `J2-1,2,4 SERVO PWM` | the same on the rbmod carrier: J2 positions 1, 2 and 4 |
 | `J1-1 PROG PORT`, `J1-1 PROG PORT PWM OFF` | J1 position 1 of the rbmod carrier, with its pulse and without it |
-| `GPIO 13 PROG PORT 1` | programming port 1 and its pin, in the warning colour |
-| `GPIO 13 PORT 1 PWM OFF` | the port is the target and renders no pulse |
+| `GPIO 13 PROG PORT 1` | programming port 1 and its pin |
+| `GPIO 13 PORT 1 PWM OFF` | the port is the target and renders no pulse, in the warning colour |
 | `NO SERVO PWM PIN` | no pin is bound as SERVO PWM |
 | `PINS NOT READ` | no binding has been read |
 | `UNKNOWN` | the IOmcu's programming-port page is not read |

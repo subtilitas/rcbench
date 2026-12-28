@@ -173,6 +173,10 @@ static unsigned state_lines(const nb_t *s, const nb_live_t *l,
             inks[n++] = h == HINGE_STEEP ? UI_C_WARN : UI_C_DANGER;
         }
     }
+    if (a->axis_unread && n < 3u) {
+        nui_copy(lines[n], NUI_TXT, nb_tx(lang, DIAL_N_AXIS_NOT_READ));
+        inks[n++] = UI_C_WARN;
+    }
     if (!a->cal && n < 3u) {
         nui_copy(lines[n], NUI_TXT, nb_tx(lang, DIAL_N_UNCAL));
         inks[n++] = UI_C_WARN;
@@ -230,7 +234,7 @@ void nb_page_angle(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     char title[NUI_TXT + 4];
     nb_title(s, l, t, sizeof t);
     snprintf(title, sizeof title, "%s %c", t,
-             s->aset.axis == NAF_AXIS_Y ? 'Y' : 'X');
+             a->axis_unread ? '?' : s->aset.axis == NAF_AXIS_Y ? 'Y' : 'X');
     const char *word;
     nui_state_t st;
     nb_state_of(l, &word, &st);

@@ -2,7 +2,7 @@
 # the role this image is built for, and the board's display when it has one
 # (node_board.h).
 set(SRCS common/node_main.c common/node_ble.c common/node_console.c common/node_policy.c
-         common/node_set.c common/node_store.c common/node_scan.c common/node_bat.c
+         common/node_set.c common/node_store.c common/node_recs.c common/node_scan.c common/node_bat.c
          common/node_role.c common/node_roles.c)
 # The requirements are the same for every role and board: ESP-IDF expands
 # them before it reads the sdkconfig, so a CONFIG_ test cannot choose them.

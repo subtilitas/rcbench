@@ -304,8 +304,8 @@ What each board keeps, from the tables of the v0.23.15 images:
 | Board | Table at | Kept | Holds | Written ranges |
 | --- | --- | --- | --- | --- |
 | Panel | 0xC000 | nvs 0xD000, 24,576 bytes | panel settings, Wi-Fi settings, the bound devices | 0x0 to 0xD000, 0x13000 to the end |
-| M5Stack Dial | 0x8000 | nvs 0x9000, 24,576 bytes | the bound panel (namespace `dial`, key `panel`) | 0x0 to 0x9000, 0xF000 to the end |
-| Display node, power node, balance node | 0x8000 | nvs 0x9000, 24,576 bytes | ESP-IDF's PHY calibration; the node firmware stores no setting of its own (`firmware/node`) | 0x0 to 0x9000, 0xF000 to the end |
+| M5Stack Dial, Dial on the K518 | 0x8000 | nvs 0x9000, 24,576 bytes | the bound panel (namespace `dial`, key `panel`) | 0x0 to 0x9000, 0xF000 to the end |
+| Display node, servo node, 1.85 round node, 1.69 node, power node, balance node | 0x8000 | nvs 0x9000, 24,576 bytes | the node's own settings (role, name, shunt, screen; namespace `node`), the servo node's bonds, ESP-IDF's PHY calibration | 0x0 to 0x9000, 0xF000 to the end |
 | C6 radio | 0x8000 | nvs 0x9000, 16,384 bytes | the entries of ESP-IDF's Wi-Fi driver and PHY calibration | 0x0 to 0x9000, 0xD000 to the end |
 
 The panel's `boardart` partition (0x7E0000, subtype 0x40) lies past the
@@ -597,8 +597,7 @@ a wizard: no browser code, unit tests in `test/tasks.test.ts`,
 `test/release.test.ts` and `test/wizard.test.ts`.
 
 - First screen: 4 tasks, panel, IOmcu, wireless device, and the C6 radio
-  repair last. The Advanced switch adds "Write a file of my own" with all 9
-  boards.
+  repair last. The Advanced switch adds "Write a file of my own" with all 14 boards.
 - Steps: Task, Board (tasks of several boards) or Prepare (C6 repair),
   Connect, Check, Write, Done.
 - Release: one release per visit, the default release of the panel image

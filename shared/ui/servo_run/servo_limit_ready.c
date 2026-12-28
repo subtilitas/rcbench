@@ -11,7 +11,7 @@
  * is on exactly one row, and a row turns green once its part is met.
  *
  * A text the ARM + START hold fixes itself reads `START SWITCHES IT ON` or
- * `START ARMS` in amber on a SAFE bench (lim_seq_fixes()): RUDDER AUTO's
+ * `START ARMS` behind the arrow on a SAFE bench (lim_seq_fixes()): RUDDER AUTO's
  * parts (rauto_seq_fixes()), and a servo rail under 3.0V that the supply
  * the hold switches on feeds -- the carrier's PROG 5V on its port, the PD
  * mini's output elsewhere.  Every other text is red and refuses the hold
@@ -485,9 +485,10 @@ bool lim_ready_row(int i, rdy_row_t *r)
     svs_gate_row_t g;
     svs_gate_row(SERVO_RUN_LIMIT, i, &g);
     const char *mine = g.why;
-    if (g.port_bad && i != LRR_PORT && i != LRR_ARM) {
-        /* Without an output to drive the row means nothing yet; its text
-         * stays for a tap. */
+    if (g.waits || (g.port_bad && i != LRR_PORT && i != LRR_ARM)) {
+        /* Without an output to drive the row means nothing yet, and ARM
+         * waits on any reason that refuses the hold; the text stays for a
+         * tap. */
         r->st  = (uint8_t)RDY_IDLE;
         r->why = mine;
         snprintf(r->value, sizeof(r->value), "--");
@@ -578,7 +579,9 @@ void lim_ready_tap(int i)
     default:
         break;
     }
-    if (r.why != NULL) {
+    /* ARM behind its dash waits on another row, which names the reason. */
+    if (r.why != NULL
+        && !(i == (int)LRR_ARM && r.st == (uint8_t)RDY_IDLE)) {
         char line[128];
         snprintf(line, sizeof(line), TR(RDY_BAND), r.label, r.why);
         ui_router_set_alert(line);

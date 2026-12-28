@@ -316,7 +316,7 @@ static void servo(dial_scene_t *s, const dk_face_t *f)
     cell(s, 1, dial_text(l, DIAL_L_MEASURED), meas, t, "\xC2\xB0",
          UI_C_MEASURED, end_of(v->meas_cdeg + 10 * tr, 20 * tr));
     snprintf(t, sizeof t, "%u", (unsigned)v->cmd_us);
-    cell(s, 2, dial_text(l, DIAL_L_PULSE), cmd, t, "us", UI_C_LILAC,
+    cell(s, 2, dial_text(l, DIAL_L_PULSE), cmd, t, "us", UI_C_ACCENT,
          fs ? end_of((int64_t)v->cmd_us - sc->us_min,
                      (int64_t)sc->us_max - sc->us_min) : 0u);
     fixed(t, sizeof t, v->rail_mv, 3u, v->rail_mv < 10000u ? 2u : 1u, false);
@@ -639,6 +639,23 @@ void dial_scene_build(dial_scene_t *s, const dk_face_t *f,
         return;
     }
 
+    if (v->bond_unread) {
+        s->face = DIAL_FACE_BOND_UNREAD;
+        s->deco = DIAL_DECO_DASHED;
+        s->has_title = name[0] != '\0';
+        dk_text_copy(s->title, sizeof s->title, name);
+        furniture(s, f, v, true);
+        block(s, 0, dial_text(l, DIAL_BOND_NOT_READ), 104, DIAL_FONT_MID,
+              UI_C_DANGER, 2, DIAL_B_TEXT);
+        block(s, 1, dial_text(l, v->touch_press ? DIAL_BOND_HOLD_GLASS
+                                                : DIAL_BOND_HOLD_BUTTON),
+              142, DIAL_FONT_SMALL, UI_C_TEXT, 1, DIAL_B_TEXT);
+        block(s, 2, dial_text(l, DIAL_BOND_FORGETS), 160, DIAL_FONT_SMALL,
+              UI_C_TEXT, 1, DIAL_B_TEXT);
+        hints(s, dial_text(l, DIAL_BOND_AGAIN), NULL, UI_C_WARN);
+        idle_hint(s, l, v);
+        return;
+    }
     if (!v->bound && !v->ready) {
         s->face = DIAL_FACE_BIND;
         s->deco = DIAL_DECO_BIND;

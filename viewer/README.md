@@ -214,7 +214,7 @@ the files to pick. Of a folder only the names are taken; the page reads
   cut short leaves: the new name alone shows, as on the panel.
 - **Size.** `plane.csv` over 4,096 bytes and `batch_NNN.csv` over 6,144 bytes are
   refused by their size, before they are read.
-- **Formats.** `plane.csv` format 1, `batch_NNN.csv` formats 1 and 2. A
+- **Formats.** `plane.csv` format 1, `batch_NNN.csv` formats 1 to 3. A
   newer one is named with its number and not shown. A batch of format 1
   does not say what the plane was: it needs `plane.csv` beside it.
 - **Not checked.** The node's address, the supply and the learned axis in

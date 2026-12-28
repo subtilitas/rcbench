@@ -251,7 +251,8 @@ The decoders' result codes are `hitec_rx_t`: 0 OK, 1 ARG, 2 ABORTED,
 
 ## POWER
 
-POWER needs a PD mini that answers ([SUPPLY](Link.md)). It:
+POWER needs a PD mini that answers ([SUPPLY](Link.md)), or on the rbmod
+carrier the ports' fixed 5V (PROG_SUPPLY, 0x39). It:
 
 1. asks the supply off;
 2. waits until it reads off, 3000ms at most, else result 3 (`SUPPLY`);

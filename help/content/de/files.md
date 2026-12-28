@@ -6,7 +6,7 @@ order: 53
 
 # Files
 
-FILES verwaltet die SD-Karte (Secure Digital) in zwei Spalten. Du kannst Dateien kopieren, verschieben, umbenennen und löschen, Ordner und leere Textdateien anlegen sowie Texte anzeigen und bearbeiten. Öffne die Seite über die Leiste der Kachel [LOGS](logs.md). Das Home-Feld schließt zuerst ein offenes Dialogfeld oder die Tastatur und führt dann zur aufrufenden Seite zurück. FILES steuert keinen Ausgang.
+FILES verwaltet die SD-Karte (Secure Digital) in zwei Spalten. Du kannst Dateien kopieren, verschieben, umbenennen und löschen, Ordner und leere Textdateien anlegen sowie Texte anzeigen und bearbeiten. Öffne die Seite über die Leiste der Kachel [LOGS](logs.md). Das Home-Feld schließt zuerst ein offenes Dialogfeld oder die Tastatur und führt dann zum Menü zurück. FILES steuert keinen Ausgang.
 
 ## Die zwei Spalten
 

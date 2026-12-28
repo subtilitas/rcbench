@@ -205,6 +205,12 @@ says so, and a card put in is read at once.
 | HELICOPTER | swash plate servos 3 or 4, other servos 0 to 4; the tail rotor has one servo |
 | SERVOS, NO PLANE | how many, 1 to 4 |
 
+![A motor plane with every surface asked for](img/plane-motor.png)
+![An aerobatic plane](img/plane-aero.png)
+![A delta](img/plane-delta.png)
+![A helicopter](img/plane-heli.png)
+![Servos on the table](img/plane-table.png)
+
 - **The name** is the plane's folder on the card: at most 23 characters, without
   those a card's file name refuses. Ä, Ö, Ü and ß count 2. CREATE is grey until
   the plane has one. A name that is on the card already is refused, in any case of
@@ -323,6 +329,8 @@ One kind of run is chosen for the whole batch:
 | RUDDER AUTO | sets the end points so that each surface reaches its angles ([AUTO end points](Servo.md#auto-end-points)); measures with the [angle node](Nodes-angle.md) | the surfaces; a servo without one is skipped by name |
 | LIMIT RUN | finds where each servo binds ([LIMIT RUN](Servo.md#installed-mechanical-limit)); SEARCH ONLY writes nothing, SEARCH+PROG writes the end points | SEARCH ONLY: every servo; one that answers no programmer is searched from PULSE MIN to PULSE MAX. SEARCH+PROG: KST, Chaservo and Hitec |
 | AUTOMATIC TEST | speed, current and voltage steps | every servo; not on a carrier whose ports have 5V fixed; on a servo node with STANDARD pulses |
+
+![LIMIT RUN chosen, with SEARCH ONLY](img/plane-batch-runs-limit.png)
 
 One choice of pulses holds for every servo of the batch, whatever SERVO is set
 to:
@@ -508,6 +516,10 @@ passes afterwards ends that.
 | ENDED BY AN ERROR, red | the bench ended the run; the position comes again at the end |
 | STOPPED, NOTHING WRITTEN, amber | no result; the position comes again at the end |
 
+![LIMIT RUN before GO](img/plane-batch-limit-ready.png)
+![The search under way](img/plane-batch-limit-running.png)
+![SEARCH ONLY: both ends of this servo bind](img/plane-batch-search-binds.png)
+
 After SEARCH ONLY the card says `The servo's values were not read: check its wire and power.`
 for a servo without programming, and SUMMARY has the line SERVO VALUES with `NOT READ`.
 In `batch_NNN.csv` its cells `family` and `model` are empty. The ends found hold all the
@@ -649,6 +661,8 @@ one.
 | RUDDER AUTO | the throws up and down, rudder left and right, in ° | of the throws |
 | LIMIT RUN | the ends, UP first; `1084-1937us` where the direction is not known | of the distances of the ends from the PULSE CENTER, up with up |
 | AUTOMATIC TEST | travel time, holding current and highest current | of each of the three |
+
+![A LIMIT RUN batch: one end binds](img/plane-sum-limit-binds.png)
 
 One figure has a verdict: a throw is red when it is more than the TOLERANCE of its
 [group](#angles-per-group) off the angle asked. The tolerance is the one the run was

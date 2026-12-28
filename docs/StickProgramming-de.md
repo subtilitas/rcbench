@@ -10,7 +10,7 @@ Stellungen, die das [ESC-Profil](EscProfiles-de.md) nennt, und zählt die
 Pieptöne des Menüs am Phasenabgriff oder an einem INA3221-Kanal in der
 Versorgungsleitung des ESC
 ([Woher die Pieptöne kommen](#woher-die-pieptöne-kommen)). Auf dem
-Bildschirm ist es ESC STICK, die Zeile STICK-MENÜ von MOTOR & ESC >
+Bildschirm ist es ESC STICK, die Zeile `ESCs per Gasknüppel` von MOTOR & ESC >
 PROGRAMMIEREN ([Programmieren](Screens-de.md#programmieren)).
 
 Was nicht bekannt ist:
@@ -52,7 +52,7 @@ Was nicht bekannt ist:
    als Gasausgang zugeordnet ist (`Kein Gas-Pin zugeordnet. Ordne einen auf der Seite OUTPUTS zu.`) und solange das Panel
    die Zuordnung noch nicht vom IOmcu ausgelesen hat (`Der Gas-Pin ist noch nicht ausgelesen. Prüfe die Verbindung zum IOmcu.`).
 5. Schließe die Versorgungsleitungen des ESC an den Netzteil-Ausgang an.
-   Als Netzteil dient der PD mini. Ist er auf SETUP abgeschaltet, verwendet
+   Als Netzteil dient der PD mini. Ist er in den OPTIONEN von SUPPLY abgeschaltet, verwendet
    das Panel seine Netzteilsimulation, die keine Hardware schaltet,
    und START wird abgelehnt mit `Netzteil ist simuliert. START benötigt einen PD mini.`. Ein Grund, der entsteht, während die Warnung PROPELLER AB? MOTOR GESICHERT? offen ist, schließt sie, und die Zeile neben START
    nennt den Grund.
@@ -83,7 +83,7 @@ Die Liste hat zwei Ebenen.
 
 - **Hersteller.** Eine Zeile je Hersteller, alphabetisch ohne Rücksicht
   auf Groß- und Kleinschreibung: sein Name, wie viele seiner aufgeführten Modelle
-  ausführbar sind (`10 VON 82 AUSFÜHRBAR`), und das rote Schild
+  ausführbar sind (`40 VON 82 AUSFÜHRBAR`), und das gelbe Schild
   MANUELL, wo ein Modell [Handgriffe](#handgriffe) hat. Ein Hersteller, von
   dem kein Modell läuft, ist dunkel gezeichnet. Ein Tippen öffnet seine
   Modelle.
@@ -589,7 +589,7 @@ Ende. Er wechselt die Quelle nicht, während er läuft.
 | keine | keins von beiden | START wird abgelehnt |
 
 Der Strom des PD mini selbst ist keine Quelle. Er misst alle 100 bis 152ms
-(MESSWERTE ALLE der Seite SUPPLY, 152ms auf dem Prüfstand, der es gemessen
+(152ms auf dem Prüfstand, der es gemessen
 hat), und ein kurzer Piepton des Flycolor FlyDragon Lite 40A dauert
 127,9ms: ein Piepton kann zwischen zwei Messwerte fallen. Der PD mini
 versorgt den ESC weiterhin, und seine Messwerte entscheiden weiterhin jede
@@ -967,7 +967,7 @@ Wie oft das Panel auf dem Prüfstand ein Fenster verpasst, ist nicht gemessen.
 
 ## Simulation
 
-Ist der PD mini im Reiter PD MINI auf SUPPLY ausgeschaltet, verwendet
+Ist der PD mini in den OPTIONEN von SUPPLY ausgeschaltet, verwendet
 SUPPLY die Netzteilsimulation des Panels. START wird in diesem Zustand wie
 oben beschrieben abgelehnt. Der Modellcode enthält außerdem die folgende
 ESC-Simulation. Während eines Stick-Laufs ist der Strom

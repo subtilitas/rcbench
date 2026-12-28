@@ -95,7 +95,7 @@ const ui_keypad_t *balance_screen_keypad(void);
 gfx_rect_t balance_screen_blades_rect(void);
 
 /**
- * @brief The MODELLED mark the BALANCE pane shows beside its readings, or NULL on
+ * @brief The SIMULATED mark the BALANCE pane shows beside its readings, or NULL on
  *  the other panes: the angle and both masses are fixed values.
  *
  * @return the mark; NULL on the other panes

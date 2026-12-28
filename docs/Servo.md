@@ -237,7 +237,7 @@ cells; the alert band and a tap on the row name the whole line
 | Row | Line | Tag | Condition |
 | --- | --- | --- | --- |
 | PROG 5V | `PROG 5V OFF: START SWITCHES IT ON` | `PROG 5V OFF` | SAFE on the rbmod carrier with PORT on a programming port and PROG 5V off. Named before `ARM FIRST`: the port's pulse needs the PROG 5V and comes on only while SAFE ([Carrier](Carrier.md#the-programming-port)). An arrow: the hold switches it on |
-| ARM | `ARM FIRST` | the line | the bench is SAFE. An arrow: `START ARMS` |
+| ARM | `ARM FIRST` | the line | the bench is SAFE. An arrow: `START ARMS`; a dash and `--` while another reason refuses the hold |
 | ARM | `REPORT STILL BEING WRITTEN` | `WRITING REPORT` | an automatic test or a limit run is under way, or its report is still going to the card |
 | PORT | `NO SERVO PWM PIN`, `PINS NOT READ` | the line | PORT on the bench's outputs with no output bound as SERVO PWM, or the binding not read yet: the PORT button's own words. Named before the meter: on the rbmod carrier a channel watches a rail, and the outputs are on a rail only once one is bound ([Carrier: The current monitor](Carrier.md#the-current-monitor)) |
 | PORT | `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)` | `PWM SLICE IN USE` | PORT on J1-1 of the rbmod carrier while J2-4 carries a PWM output: the IOmcu takes no SERVO PWM on that port. ARM on LIVE is refused with the same line |
@@ -249,8 +249,8 @@ cells; the alert band and a tap on the row name the whole line
 | RAIL | `SERVO SUPPLY BELOW 3.0V OR NOT READ: SWITCH IT ON` | `BELOW 3.0V` | the last INA3221 window holds no rail voltage, or its mean is under 3.0V (`SERVO_LIMRUN_RAIL_MIN_MV`). An output that is off reads 0V, and a search there would find two free ends on a servo that never moved. 3.0V lies under the 4.8V servos are commonly specified from, so a single lithium cell's rail still starts; the voltage a given servo stops moving at is not measured. An arrow while SAFE where the hold's supply feeds the rail: the PROG 5V on the carrier's port, a PD mini whose output is off. An arrow in READ-BACK too, while the supply the steps switched on raises the rail |
 | PROGRAMMER | `SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST` | `SERVO PROGRAMMING` | PORT on PROG PORT and a programmer session holds the port. Named before PORT PWM: the session is why no pulse runs, whatever PORT PWM says |
 | PORT PWM | `PORT PWM OFF: DISARM, SWITCH IT ON IN OUTPUTS` | `PORT PWM OFF: DISARM` | PORT on PROG PORT with PORT PWM off, the bench ARMED |
-| PORT PWM | `PORT PWM OFF: SWITCH IT ON IN OUTPUTS` | `PORT PWM OFF` | the same while SAFE. Amber: the hold switches it on and saves it |
-| PORT PWM | `PORT PWM ON, WAITING FOR SAFE: DISARM, THEN ARM` | `WAITING FOR SAFE` | PORT on PROG PORT with PORT PWM on, no programmer holding the port, and its pulse still off. A pulse comes on only while SAFE, and the rbmod carrier's panel asks for it only with the PROG 5V on. Amber while SAFE: the read-back waits for it |
+| PORT PWM | `PORT PWM OFF: SWITCH IT ON IN OUTPUTS` | `PORT PWM OFF` | the same while SAFE. An arrow: the hold switches it on and saves it |
+| PORT PWM | `PORT PWM ON, WAITING FOR SAFE: DISARM, THEN ARM` | `WAITING FOR SAFE` | PORT on PROG PORT with PORT PWM on, no programmer holding the port, and its pulse still off. A pulse comes on only while SAFE, and the rbmod carrier's panel asks for it only with the PROG 5V on. An arrow while SAFE: the read-back waits for it |
 | RANGE | `SET PULSE CENTER BETWEEN PULSE MIN AND PULSE MAX` | `CENTER OUT OF RANGE` | PULSE CENTER is not between PULSE MIN and PULSE MAX |
 | PD MINI | `PD MINI: 5.0V OUTSIDE ITS LIMITS` | `5.0V OUTSIDE LIMITS` | a PD mini feeds the servo and SUPPLY's permitted set-point range, narrowed by its OUTPUT LIMITS, leaves out 5.0V. A tap on the row opens SUPPLY's settings at OUTPUT LIMITS |
 
@@ -272,7 +272,7 @@ and the first state line names it.
 | Row | Line | Tag | Condition |
 | --- | --- | --- | --- |
 | PROGRAMMER | `A PROGRAMMER HOLDS THE PORT: TAP LEAVE THERE FIRST` | `NOT IN PWM MODE` | the programmer holds the port, or the port is not ready for a run |
-| PD MINI | `PROGRAMMING: PD MINI OUTPUT OFF` | `PD MINI OUTPUT OFF` | a PD mini answers with its output off on a rail fed from elsewhere: the read session would switch it on beside the supply that feeds the rail. On a rail under 3.0V it reads amber while SAFE, and the hold switches the PD mini on |
+| PD MINI | `PROGRAMMING: PD MINI OUTPUT OFF` | `PD MINI OUTPUT OFF` | a PD mini answers with its output off on a rail fed from elsewhere: the read session would switch it on beside the supply that feeds the rail. On a rail under 3.0V it shows an arrow while SAFE, and the hold switches the PD mini on |
 | RAIL | `TOO LITTLE TO PROGRAM: SET THE SERVO SUPPLY TO 4.8V+` | `BELOW 4.8V` | no PD mini answers, and the servo rail in the INA3221's last window is under 4.8V or not read |
 
 A KST or Chaservo servo applies written values after a power cycle
@@ -737,7 +737,7 @@ servo has power, from the readings (`shared/ui/servo_run/servo_run_power.c`):
 | --- | --- |
 | `SERVO POWER IS OFF` | what feeds the servo reads off |
 | `SWITCHING SERVO POWER OFF` | a supply the bench switches still reads on, in the first 2000ms after the end |
-| `SERVO HAS POWER: SWITCH ITS SUPPLY OFF`, in the warning colour | it reads on after that, or at once where the bench does not switch it: a supply from elsewhere, or an output switched on again |
+| `SERVO HAS POWER: SWITCH ITS SUPPLY OFF`, in red behind a bolt | it reads on after that, or at once where the bench does not switch it: a supply from elsewhere, or an output switched on again |
 | `SERVO POWER NOT READ, IT MAY BE ON: CHECK SENSORS`, in the warning colour | a reading is missing: no INA3221 window of the servo rail in the last 1000ms, a PROG 5V not read, or a node that sends no frame |
 
 A PD mini and the PROG 5V are off where their output reads off and the
@@ -1055,22 +1055,20 @@ Each step runs these phases:
 | Phase | The servo | Ends |
 | --- | --- | --- |
 | SET | at PULSE CENTER; the voltage asked; the first step switches the output on | the supply reads the set point back within 0.05V, at most 3000ms |
-| SETTLE | at PULSE CENTER | after the run's SETTLING TIME |
+| SETTLE | at PULSE CENTER | after the run's Settling time |
 | IDLE | at PULSE CENTER: the idle current is the mean of the readings, the idle noise their standard deviation | after 1000ms |
 | MOVE | a step command to one end, with no slew: SPEED does not apply | at the arrival, or after 3000ms plus the meter's lag (3300ms on the PD mini): late with movement seen, unseen without |
-| HOLD | at that end: the holding current is the mean of the readings | after DWELL TIME, at least 600ms |
+| HOLD | at that end: the holding current is the mean of the readings | after Dwell time, at least 600ms |
 
 The two ends are SWEEP's: RANGE of the travel either side of PULSE CENTER,
 trim not applied. With the defaults (RANGE 80%, TRAVEL +/-90deg, PULSE MIN
 1000us, MAX 2000us) they are 1100 and 1900us. CURVE and SPEED shape SWEEP
 only.
 
-A run that completes also switches the output off and releases the servo to
-its center. On a bench it leaves in ARMED, the commanded value shown is then
-the rest, as after RELEASE: 1500us for STANDARD PWM whatever the trim, and
-the next drag or knob turn starts from it. A step's first two moves, center to the low end and on to the
+A run that completes also switches the output off and the bench to SAFE. The
+drawn horn and COMMANDED keep the position the run commanded last. A step's first two moves, center to the low end and on to the
 high end, are not counted: they measure each end's holding level. The counted moves then go
-end to end, MOVEMENTS of them or for TEST TIME, as TEST LENGTH BY says, at most
+end to end, Movements of them or for Test time, as Length by says, at most
 1000 a step.
 
 - **Threshold:** per step, the larger of 0.020A (`SERVO_TEST_MOVE_MIN_A`)
@@ -1122,29 +1120,29 @@ scales. A fixed movement threshold of 0.10A, the figure of firmware 0.13.0,
 misses the MG90S, which moves at 0.04 to 0.077A over a 0.001A hold: no move
 is seen, each runs out at 3000ms and counts late, and the run reads FAIL.
 
-**Limitation: the move to the center can reach IDLE.** With SETTLING TIME at
+**Limitation: the move to the center can reach IDLE.** With Settling time at
 500ms the IDLE readings can still carry the end of the step's move to the
 center: 0.025A falling to 0.003A on the 1102HB at 5.00V, from the PD
 mini's 0.3s lag and the move itself. That raises the idle mean and the
 noise, and the threshold with it: 0.026A there instead of 0.020A. A
-longer SETTLING TIME avoids it.
+longer Settling time avoids it.
 
 **Brown-out.** After the steps, with BROWN-OUT on: from 5.00V
 (`SERVO_TEST_BROWNOUT_START_V`), or the voltage cap in force if lower, down
-in steps of STEP to LOWEST VOLTAGE, the floor, or the supply's lowest set
-point if that is higher. STEP is 0.1 to 1.0V, 0.20V by default
-(`SERVO_TEST_BROWNOUT_STEP_V`); LOWEST VOLTAGE is 2.0 to 4.8V, 3.00V by
+in steps of Brown-out step to Brown-out minimum voltage, the floor, or the supply's lowest set
+point if that is higher. Brown-out step is 0.1 to 1.0V, 0.20V by default
+(`SERVO_TEST_BROWNOUT_STEP_V`); Brown-out minimum voltage is 2.0 to 4.8V, 3.00V by
 default (`SERVO_TEST_BROWNOUT_FLOOR_V`). Both are set under BROWN-OUT on
 TEST's OPTIONS list, whose heading line names the walk on the supply in
 force, and kept in NVS (non-volatile storage). The k-th voltage is the start
 less k steps, to 0.01V. The cap in force is the lowest of VOLTAGE MAX, the
 supply's own maximum, and for the PD mini its input voltage less 0.7V. A
-floor off the step's grid is the last step, shorter than STEP: LOWEST
-VOLTAGE 3.1V in 0.20V steps goes 5.0, 4.8 ... 3.2, 3.1V, and 4.8V in 1.0V
+floor off the step's grid is the last step, shorter than Brown-out step:
+Brown-out minimum voltage 3.1V in 0.20V steps goes 5.0, 4.8 ... 3.2, 3.1V, and 4.8V in 1.0V
 steps goes 5.0, 4.8V. On the model, whose lowest set point is 3.3V, the
-default walk goes 5.0, 4.8 ... 3.4, 3.3V, and a LOWEST VOLTAGE under 3.3V
-ends there too. A LOWEST VOLTAGE at or above the start leaves one voltage,
-the start: under a cap of 4.5V, LOWEST VOLTAGE 4.8V walks 4.5V alone. The
+default walk goes 5.0, 4.8 ... 3.4, 3.3V, and a Brown-out minimum voltage under 3.3V
+ends there too. A Brown-out minimum voltage at or above the start leaves one voltage,
+the start: under a cap of 4.5V, Brown-out minimum voltage 4.8V walks 4.5V alone. The
 finest setting, 2.0V in 0.1V steps, asks for 31 voltages
 (`SERVO_TEST_BROWNOUT_MAX`). Each voltage runs
 SET, SETTLE and IDLE, then two moves (`SERVO_TEST_BROWNOUT_MOVES`), center to
@@ -1175,10 +1173,10 @@ threshold.
 | `SERVO_TEST_WIN_MS` | 50ms | one window of the INA3221 |
 | `SERVO_TEST_NEG_IDLE_A` | 0.020A | an idle current below minus this is reported as the shunt's direction |
 | `SERVO_TEST_BROWNOUT_START_V` | 5.00V | where the brown-out walk starts |
-| `SERVO_TEST_BROWNOUT_STEP_V` | 0.20V | STEP's default: each step down |
-| `SERVO_TEST_BROWNOUT_STEP_MIN_V`, `_MAX_V` | 0.10V, 1.00V | STEP's range |
-| `SERVO_TEST_BROWNOUT_FLOOR_V` | 3.00V | LOWEST VOLTAGE's default: the lowest voltage asked |
-| `SERVO_TEST_BROWNOUT_FLOOR_MIN_V`, `_MAX_V` | 2.00V, 4.80V | LOWEST VOLTAGE's range |
+| `SERVO_TEST_BROWNOUT_STEP_V` | 0.20V | Brown-out step's default: each step down |
+| `SERVO_TEST_BROWNOUT_STEP_MIN_V`, `_MAX_V` | 0.10V, 1.00V | Brown-out step's range |
+| `SERVO_TEST_BROWNOUT_FLOOR_V` | 3.00V | Brown-out minimum voltage's default: the lowest voltage asked |
+| `SERVO_TEST_BROWNOUT_FLOOR_MIN_V`, `_MAX_V` | 2.00V, 4.80V | Brown-out minimum voltage's range |
 | `SERVO_TEST_BROWNOUT_MAX` | 31 | the most voltages a walk holds: (5.0 - 2.0) / 0.1 + 1 |
 | `SERVO_TEST_BROWNOUT_MOVES` | 2 | moves at each brown-out voltage |
 
@@ -1212,13 +1210,13 @@ median time from a command to the first reading 0.02A above the level
 before it is 0.31s, and a current often repeats over several readings.
 Every travel time read off the PD mini is therefore an upper bound: on the
 MG90S 771 to 989ms for a servo rated about 0.1s per 60deg. The report
-says so on its `Lag`, `Repeats` and `Travel times` lines, and TRAVEL TIME
+says so on its `Lag`, `Repeats` and `Travel times` lines, and Travel time max
 cannot fail a run on the PD mini: its line gives the longest travel time and
 reads `upper bound, not checked against the limit`. What reads the current
 is described to the run (`servo_test_meter_t`: a name, the lag, whether
 readings repeat, whether travel times are an upper bound), so a faster
-current sensor sets its own and has TRAVEL TIME checked. A run on the
-panel's model states no lag of its own and checks TRAVEL TIME as the PD mini
+current sensor sets its own and has Travel time max checked. A run on the
+panel's model states no lag of its own and checks Travel time max as the PD mini
 would: not at all.
 
 On the INA3221 a reading is a window, counted by the window's number: a
@@ -1246,7 +1244,7 @@ the panel names it when the run starts
 | IDLE and HOLD | the readings taken in the phase | the windows that lie wholly in the phase; one that began before it is in neither. On the host suite's modelled bench IDLE's 1000ms hold 19 to 20 windows and a hold of 600ms 11 to 12 |
 | MOVE | the readings from the command on | the windows from the one open at the command on |
 | Travel time | to the reading that shows the arrival: late by up to one reading and about 300ms of lag | to the window that shows the arrival: late by up to two windows and the poll that reads them, 145ms |
-| TRAVEL TIME | reported, not checked | reported, not checked |
+| Travel time max | reported, not checked | reported, not checked |
 | A move is late after | 3300ms | 3050ms |
 | The supply's voltage and current | every figure and every row | not used and not logged |
 | The supply's state: answering, output, trip, set point read back, mode | read | read |
@@ -1268,8 +1266,8 @@ the run.
   set-up`, `it does not answer`, `no window with current in the last 200
   ms`, `it reset itself`, `it has worked for less than 1s`, or `the supply
   is the panel's model`.
-- **Signed current.** A negative current is a reading. IDLE CURRENT, HOLD
-  CURRENT, Stall threshold and the peak take its magnitude, and the CSV and the
+- **Signed current.** A negative current is a reading. Idle current max,
+  Holding current max, Stall threshold and the peak take its magnitude, and the CSV and the
   report keep the sign. A run whose idle current at any step is below
   -0.020A (`SERVO_TEST_NEG_IDLE_A`) has the report line `Current reads
   negative at rest: shunt direction`.
@@ -1291,14 +1289,14 @@ the run.
 
 | Rule | Condition | Effect |
 | --- | --- | --- |
-| Stall threshold | a reading after SETTLING TIME on a voltage step whose magnitude is above Stall threshold | FAIL |
+| Stall threshold | a reading after Settling time on a voltage step whose magnitude is above Stall threshold | FAIL |
 | Stall threshold for 1s | readings above Stall threshold for 1000ms (`SERVO_TEST_STALL_ABORT_MS`) without one at or under it, in any phase and in the brown-out walk | the run ends, `above Stall threshold for 1s` |
 | Constant current for 1s | the supply reports constant current (CC) in every reading for 1000ms (`SERVO_TEST_CC_ABORT_MS`) from the first | the run ends, `constant current for 1s`, whatever Stall threshold is |
 | Constant current for less than 1s | | nothing ends and nothing fails; the report's `Const. current` line gives the number of such readings and the longest stretch from a first to a last |
 | Stall threshold at or above the current limit | at the run's start | the run starts. The AUTOMATIC TEST card and the report say `Stall threshold 3.00A must be below current limit 2.00A` |
 | Stall threshold at or above the INA3221's range | at the run's start with the INA3221 as the meter | the run starts. The AUTOMATIC TEST card and the report say `Stall threshold 2.00A must be below INA3221 range 1.638A` |
 
-- Every comparison of a current with IDLE CURRENT, HOLDING CURRENT and Stall threshold
+- Every comparison of a current with Idle current max, Holding current max and Stall threshold
   is made in whole mA, in the verdict and in the report alike: a reading of
   0.050A against a limit of 0.05A passes, and 0.051A fails.
 - On the PD mini the 1000ms count from the first reading above Stall threshold:
@@ -1597,8 +1595,8 @@ They are the last rows of SETUP > WIRELESS > ANGLE NODE. Node axis is the
 panel's alone: the node's own screen follows the NODE AXIS set on the node
 ([The two axis settings](Nodes-angle.md#the-two-axis-settings)). NODE FILTER is the
 low-pass of the IMU filter on the node's angles; RUDDER AUTO adds its
-longest settle to a measure's wait as it does the IMU filter's. NODE
-SETTLING TIME and NODE PRECISION are RUDDER AUTO's settle rule on the node
+longest settle to a measure's wait as it does the IMU filter's. Node
+settling time and Node precision are RUDDER AUTO's settle rule on the node
 (below): 0.5s by default, against the IMU's 3.0s, because the node's
 accelerometer shows no creep of a fusion filter ([Nodes](Nodes-angle.md)).
 
@@ -1625,10 +1623,11 @@ without an angle, so its row is amber at most, a triangle.
 | `NODE NOT LINKED`: ANGLE NODE OFF, no node bound, or its link not up | red | amber | amber |
 | `HINGE TOO STEEP`: the node's flag for NODE AXIS, gravity under 0.50g on that axis | red | red | amber |
 | `NODE NOT CALIBRATED`: the node's flag, an offset of up to 100mg | red | amber | amber |
+| `NODE WARMING UP`: the node's flag, its angle still drifts; the ZERO of LIVE and of SETUP is refused with the same words | amber | amber | amber |
 | `NODE BATTERY LOW`: the node's cell low | amber | amber | amber |
 
 The steep flag of the other axis does not count. RUDDER AUTO on the SERVO screen
-reads the axis that NODE AXIS names; only a batch of a plane reads the angle
+reads the axis that Node axis names; only a batch of a plane reads the angle
 about the hinge line ([Planes](Planes.md#where-the-node-sits)). A run under way keeps
 its row as it started; its gaps and dropouts end it as the abort table
 names.
@@ -1636,8 +1635,7 @@ names.
 ### What ends a run
 
 Every abort switches the output off and still writes a report marked
-ABORTED with the reason. If the bench remains ARMED, control of the servo
-is released and its commanded position returns to rest. The reason is also
+ABORTED with the reason. Every end switches the bench to SAFE. The reason is also
 the second line of the result box on LIVE and the last line of the AUTOMATIC
 TEST card (`LAST: ABORTED - STOP`), which then names the reason in place of
 the files.
@@ -1653,21 +1651,17 @@ tripped supply or a silent meter, keeps its own words. The number of the
 reason ([Reason codes](#reason-codes)) stays that of what the run saw, 102
 for a lost link. Firmware 0.24.0 and older name no site.
 
-An error switches the
-bench to SAFE in place of the release: the supply not answering or tripped,
+These ends are
+errors: the supply not answering or tripped,
 no new reading, an output that did not come on, a set point not read back, a
 step above the cap, Stall threshold, constant current, every INA3221 reason and
 both reasons of each angle source, the AS5600's, the IMU's and the node's
-([Safety, Errors](Safety.md#errors)). The bench also switches to SAFE for a
-switch to SAFE, STOP or leaving the screen. It stays ARMED, the servo at the
-rest, for the operator's endings: a finger on the controls, a settings
-change, OUTPUT OFF and lost touch events.
+([Safety, Errors](Safety.md#errors)). STOP, leaving the screen, a finger on
+the controls, a settings change, OUTPUT OFF and lost touch events switch the
+bench to SAFE as well.
 A step the run has posted and the panel has not sent when the bench switches to SAFE
-or stops is not sent. After a run ended by a switch to SAFE, STOP or leaving the
-screen, the drawn horn and COMMANDED retain the last position commanded by the run;
-after an ending that leaves the bench ARMED they show the rest the release
-puts the pins at, 1500us for STANDARD PWM whatever the trim, and the next
-drag or knob turn starts from it.
+or stops is not sent. After the run the
+drawn horn and COMMANDED keep the last position the run commanded.
 Once a run is over, whichever screen is up, SUPPLY's set points go back to
 what they were before it. That waits until the run's OFF has been sent, a
 reading taken after that in which the supply itself reports the output off, no ON is on its way and
@@ -1722,11 +1716,11 @@ ends it before the step above it.
 Over the voltage steps (the brown-out walk is reported, not judged), FAIL
 when one of these holds:
 
-- the highest idle current is above IDLE CURRENT;
-- the highest holding current is above HOLDING CURRENT;
-- the longest travel time is above TRAVEL TIME, where the current's meter
+- the highest idle current is above Idle current max;
+- the highest holding current is above Holding current max;
+- the longest travel time is above Travel time max, where the current's meter
   times travel (not the PD mini, and not the INA3221's windows);
-- a reading after SETTLING TIME is above Stall threshold;
+- a reading after Settling time is above Stall threshold;
 - a counted move was late: movement seen, no arrival within the window,
   3000ms plus the meter's lag.
 
@@ -1817,7 +1811,7 @@ identifies columns from their header names.
 
 The report from the host suite's replay of an MG90S micro servo's run on
 the bench with the PD mini (`test/host/fixtures/servo-mg90s.csv`), with
-TRAVEL TIME set to 800ms:
+Travel time max set to 800ms:
 
 ```
 RCBENCH SERVO TEST REPORT
@@ -2038,7 +2032,7 @@ mini's set points and the supply's plot
 
 | Part | Does | Limits |
 | --- | --- | --- |
-| SET V, SET A | a tap opens SUPPLY's VOLTAGE or CURRENT LIMIT keypad; OK puts the value on SUPPLY | SUPPLY's caps narrowed by its OUTPUT LIMITS. With the output live and OPTIONS, CONFIRM WHILE ON, KEYPAD on, SUPPLY's question first, ARMED or SAFE. A voltage raised past 6.0V: the HV warning's 2s hold first. Refused, the reason in the alert band, while a programming port holds the PD mini |
+| SET V, SET A | a tap opens SUPPLY's VOLTAGE or CURRENT LIMIT keypad; OK puts the value on SUPPLY | SUPPLY's caps narrowed by its OUTPUT LIMITS. With the output live and OPTIONS, CONFIRM WHILE ON, Confirm keypad ON, SUPPLY's question first, ARMED or SAFE. A voltage raised past 6.0V: the HV warning's 2s hold first. Refused, the reason in the alert band, while a programming port holds the PD mini |
 | plot | voltage, current and power of what feeds the servo, the last 9.0s, 180 x 48px, under a legend `5.02V  0.120A  0.60W` | the plot every function screen shows ([Screens](Screens.md#servo)): KST and HITEC under their READY rows, TEST under SUPPLY's caps, LIMIT RUN under its state lines, RUDDER AUTO right of ZERO and RESET MAX |
 
 On the rbmod carrier's programming port the servo runs from the fixed
@@ -2162,7 +2156,7 @@ the angle node).
 
 ### Running it
 
-![RUDDER AUTO on the rbmod carrier, SAFE: PROG 5V, PORT PWM and ARM amber, the hold offered](img/servo-rudder-auto-rbmod.png)
+![RUDDER AUTO on the rbmod carrier, SAFE: PROG 5V, PORT PWM and ARM with an arrow, the hold offered](img/servo-rudder-auto-rbmod.png)
 
 - The left card holds the readout, TARGET 1000us and TARGET 2000us,
   MARGIN and TOLERANCE, ZERO and RESET MAX, the side view and five state
@@ -2384,7 +2378,7 @@ A row with a text that refuses reads red even when another of its texts
 is one the hold does: a report still being written shows on ARM in red,
 not `START ARMS`.
 
-Amber on a SAFE bench, done by the hold: `PROG 5V OFF: START SWITCHES IT
+An arrow on a SAFE bench, done by the hold: `PROG 5V OFF: START SWITCHES IT
 ON` (PROG 5V), `PROGRAMMING: PD MINI OUTPUT OFF` (PD MINI, only
 while the INA3221 reads the rail under 3.0V: a rail that reads more with
 the output off is fed from elsewhere, and the row is red),
@@ -2498,7 +2492,7 @@ ARMED is asked).
   time of the IMU axis setting alone, and the angle must also have held
   within IMU precision over the last IMU settling time, counted from the
   command (the settle rule below). With the angle node it is NODE AXIS'
-  still time, NODE PRECISION and NODE SETTLING TIME. No angle by the measure's wait ends the
+  still time, Node precision and Node settling time. No angle by the measure's wait ends the
   run as `surface not settled in time`. The wait is 3,000ms after the
   command; with the IMU, plus 10,000ms for the sensor's creep, plus IMU
   settling time, plus the IMU filter's longest settle: 16,000ms with the
@@ -2509,7 +2503,7 @@ ARMED is asked).
   highest angle. A measure takes the angle once the buckets that reach
   back IMU settling time from the newest reading span IMU precision or
   less. Both are settings of SETUP > WIRELESS > IMU, and for the angle
-  node NODE SETTLING TIME and NODE PRECISION of SETUP > WIRELESS > ANGLE
+  node Node settling time and Node precision of SETUP > WIRELESS > ANGLE
   NODE:
 
   | Setting | Key | Range | Step | Default |
@@ -2962,14 +2956,14 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
   folder. The `info` cell carries the key `id`, and each report has the
   line `Servo id:` under the device.
 - A kind that holds 999 takes no further run: the run goes on unrecorded
-  and the band says `This servo has 999 files, LIMIT RUN 999 is the last: run not recorded. Delete some in FILES.` The other 3 kinds of that servo keep counting.
-- USER LOGS and AUTO LOGS still decide whether a test or a SERVO run
+  and the band says `Number 999 is taken for LIMIT RUN: run not recorded. Move or delete that file in FILES.` The other 3 kinds of that servo keep counting.
+- User logs and Auto logs still decide whether a test or a SERVO run
   writes a file.
 - LIMIT RUN, RUDDER AUTO, the AUTOMATIC TEST and a plane's CENTER switch to
   ARMED and the supply on by themselves, and start no automatic log:
   no `servo run_NNN.csv`, `SERVOnnn.CSV` or `SUPPLnnn.CSV` from the first step
   of the hold to SAFE and the supply off after the end, 2000ms at most for the
-  supply. One that is open ends there. With USER LOGS OFF these runs
+  supply. One that is open ends there. With User logs OFF these runs
   leave no file; CENTER never writes one. The same holds for
   a run that PLANE starts. On a servo node's port the
   bench is not the run's: its automatic logs, `SUPPLnnn.CSV` for one, go on.
@@ -3260,7 +3254,7 @@ TEST is the automatic test of up to 9 servos in one run. The node's rail
 is the supply, and each port's INA3221 channel is that servo's meter. The
 run's steps, times and limits are SERVO > TEST's settings, read at START:
 the steps 4.80V, 6.00V, 7.40V and 8.40V that are ON, SETTLE, DWELL, TEST
-RANGE, BROWN-OUT with its LOWEST VOLTAGE and STEP, Idle current max,
+RANGE, BROWN-OUT with Brown-out minimum voltage and Brown-out step, Idle current max,
 Holding current max and Stall threshold. The tab adds 4 choices:
 
 | Choice | Values | Default |
@@ -3296,7 +3290,7 @@ A run, in its order:
 | IDLE | at the center: the idle current and its noise per channel | 1000ms |
 | MOVE ONE BY ONE | each channel in turn to the high end, held, back to the center; the others hold the center | each move's arrival, or 3000ms plus 150ms; the hold the longer of DWELL and 600ms |
 | MOVE ALL TOGETHER | every channel to the high end at once, held, back | as ONE BY ONE |
-| BROWN-OUT | from 5.00V down by STEP to LOWEST VOLTAGE: SET, SETTLE, IDLE, all to the high end and back; BACK is judged from OUT's last window at that voltage | every channel's movement gone, or the lowest voltage |
+| BROWN-OUT | from 5.00V down by Brown-out step to Brown-out minimum voltage: SET, SETTLE, IDLE, all to the high end and back; BACK is judged from OUT's last window at that voltage | every channel's movement gone, or the lowest voltage |
 
 The run's ARM passes the check a local ARM passes: a touch event lost
 since the START hold refuses it, no card opens, and the run ends with
@@ -3576,9 +3570,7 @@ target stays the node port, never the local outputs. LIVE, SWEEP,
 RUDDER, LIMIT RUN and RUDDER AUTO drive a node port; TEST's hold starts
 SERVO NODE > TEST on that port
 ([TEST, LIMIT RUN and RUDDER AUTO on a node port](#test-limit-run-and-rudder-auto-on-a-node-port)).
-The other function screens drive local ports only and refuse ARM on a
-node target with
-`NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`.
+KST and HITEC run their sessions on the node port and have no ARM.
 [Screens](Screens.md#servo) has the list, the refusals and the port
 names.
 
@@ -3774,10 +3766,11 @@ does for a local servo. To set S3 up for a run:
    NODE`, then the RUN card's 2s hold on the node.
 
 The port stays set up: it is kept in the IOmcu's flash. LIVE, SWEEP, RUDDER
-and TEST need SERVO PWM on the pin instead. A servo without a KST or Hitec D
-programmer runs neither LIMIT RUN nor RUDDER AUTO on a node port, as RUDDER
-AUTO on a local one: the run ends after its first CONNECT, with no end
-searched.
+and TEST need SERVO PWM on the pin instead. A servo that no
+programmer reads runs LIMIT RUN with SEARCH ONLY and SERVO PULSES at KEEP:
+the search then goes from PULSE CENTER to PULSE MIN and PULSE MAX, as on a
+local port. SEARCH + PROGRAM and RUDDER AUTO end after the first CONNECT,
+with no end searched.
 
 START needs, after the channel stream and the node's pages as for LIVE:
 
@@ -3833,7 +3826,7 @@ S3`, or `NO CHANNEL STREAM`); RAIL (LIMIT RUN) and SUPPLY (`NODE RAIL`) the
 rail and the port's switch; PWM reads `--`.
 
 What ends a run on a node port, each with SAFE, the port OFF and the rail
-OFF asked at once (the owner rule: an error switches every output off),
+OFF asked at once (an error switches every output off),
 and the report's `ABORTED` line naming the reason:
 
 | End | Report reason | Error |
@@ -3876,8 +3869,8 @@ Limits on a node port:
 CENTER for another screen of the panel: a configuration, a list of what keeps
 the start back, a 2s hold, the state, STOP and a result. The runs, their
 guards and their files are the ones of the SERVO screens; the settings of the
-SERVO screens stand unchanged after a run. No screen of the panel uses it
-yet.
+SERVO screens stand unchanged after a run. The batches of
+[PLANE](Planes.md) run on it.
 
 - CENTER brings the servo of one port to PULSE CENTER and holds it there until the
   current stays within 100mA for 500ms, 1000ms after the last pulse of the move at the
@@ -4012,7 +4005,7 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 321 | `SERVO_RUN_C_AT_CENTER` | an end within 30us of the center: the current rises beside it |
 | 322 | `SERVO_RUN_C_END_NEAR` | an end under 40% of its side's travel, left as it was by the person |
 | 323 | `SERVO_RUN_C_ROOM` | RUDDER AUTO in a plane's batch: the servo as read turns the surface too near upright for the angle node; nothing written |
-| 325 | `SERVO_RUN_C_NEW_CENTER` | FINE CENTER: the new NEUTRAL is outside 1360 to 1640us; nothing written |
+| 325 | `SERVO_RUN_C_NEW_CENTER` | FINE CENTER: the new NEUTRAL is outside 1360 to 1640us; nothing written. FINE CENTER is closed in every image (`SERVO_FINE_KST_SIGN`, [Planes](Planes.md)), so no run ends with it |
 | 400 | `SERVO_RUN_C_REFUSED` | the start refused: servo_run_blocked() lists why |
 | 401 | `SERVO_RUN_C_START_PWM` | the start: no pulse on the port |
 | 402 | `SERVO_RUN_C_START_5V` | the start: PROG 5V did not come on |

@@ -18,7 +18,7 @@ The IOmcu knows the line (baud, 8N1 or 8E2, an inverted input, an idle pull) and
 nothing of the frames on it, except where it decodes them itself
 ([RX_PASS](#bus-receiver-on-the-pwm-outputs-rx_pass) and
 [decoded frames](#decoded-frames-rx_frame-and-rx_fraw-from-459)). It sends bytes with the time each arrived. The
-panel finds the frames: S.BUS with `protocols/sbus`. One bus is not a UART:
+panel finds the frames: S.BUS, SUMD, CRSF, EX Bus and PPM, each with its decoder under `protocols/` (`shared/rxbus/`). One bus is not a UART:
 bus 7, from 4.57, is the PPM (pulse-position modulation) sum signal, which the
 line carries as the edges of the pin ([The PPM bus](#the-ppm-bus-bus-7-from-457)).
 
@@ -69,7 +69,7 @@ The panel sends bus 7 only to an IOmcu from 4.57 on (`rx_link_has_ppm()`: the re
 | EX Bus, 250000 (6) | 250000 | 8 bits, no parity, 1 stop bit | | pull-up |
 | PPM (7, from 4.57) | none | the pin's edges, 2 bytes each | | pull-up |
 
-The panel decodes S.BUS only. SRXL2 is received without its handshake, so a
+The panel decodes S.BUS, SUMD, CRSF, EX Bus at both rates and PPM. Of iBUS and SRXL2 it shows the bytes only. SRXL2 is received without its handshake, so a
 receiver that waits for the handshake sends nothing. The pull-up on a
 non-inverted line into an unpowered receiver leaks a current that is not
 measured.

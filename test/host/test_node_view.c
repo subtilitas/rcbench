@@ -17,6 +17,7 @@
 #include "greatest.h"
 
 #include "gfx_damage.h"
+#include "node_store.h"
 #include "nui.h"
 #include "node_view.h"
 #include "rcnode.h"
@@ -126,8 +127,11 @@ TEST_CASE(the_widest_texts_fit_their_fields)
             memset(&m, 0, sizeof m);
             m.lang = lang;
             m.linked = linked != 0;
-            CHECK(gfx_text_width(&gfx_font_10x20, nv_text_right(&m), 1)
-                  <= NV_W - NV_BAND_SPLIT - NV_BAND_PAD);
+            for (unsigned no = 0u; no <= NST_CH_SHUNT; no += NST_CH_I228) {
+                m.unread = (uint8_t)no;
+                CHECK(gfx_text_width(&gfx_font_10x20, nv_text_right(&m), 1)
+                      <= NV_W - NV_BAND_SPLIT - NV_BAND_PAD);
+            }
             CHECK(gfx_text_width(&gfx_font_10x20, nv_text_reset(lang, linked != 0), 1)
                   <= nv_reset_rect().w - 4);
         }
@@ -304,6 +308,14 @@ TEST_CASE(texts_are_english_without_a_link_and_german_only_with_one)
     CHECK_STR_EQ(nv_text_right(&m), "NO SENSOR");
     m.linked = true;
     CHECK_STR_EQ(nv_text_right(&m), "KEIN SENSOR");
+    m.unread = NST_CH_I228;
+    CHECK_STR_EQ(nv_text_right(&m), "ADRESSE UNLESBAR");
+    m.unread = NST_CH_SHUNT | NST_CH_I228;
+    CHECK_STR_EQ(nv_text_right(&m), "SHUNT NICHT LESBAR");
+    m.linked = false;
+    CHECK_STR_EQ(nv_text_right(&m), "SHUNT NOT READABLE");
+    m.linked = true;
+    m.unread = 0u;
     m.f.ok = true;
     CHECK_STR_EQ(nv_text_right(&m), "");
     CHECK_STR_EQ(nv_text_right(NULL), "");

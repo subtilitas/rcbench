@@ -330,6 +330,16 @@ bool prog5v_box_live(void);
 const char *prog5v_box_locked_why(void);
 
 /**
+ * @brief Why the button does nothing now: its one reason, which the draw
+ *        greys it by and the press names.  The lock
+ *        (prog5v_box_locked_why()), and for PROG 5V ON alone an input under
+ *        the 15V M7 needs (prog5v_box_input_why()); PROG 5V OFF is a stop
+ *        and an input refuses it never.
+ * @return the text; NULL while the button acts
+ */
+const char *prog5v_box_on_why(void);
+
+/**
  * @brief A contact came down on the button (the screen routed it here):
  *        while the supply reads ON the press asks OFF at once, while it
  *        reads OFF the hold begins.

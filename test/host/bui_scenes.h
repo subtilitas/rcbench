@@ -16,6 +16,7 @@
 #include "ncore_role.h"
 #include "node_bui.h"
 #include "node_rface.h"
+#include "render_versions.h"
 
 /** @brief What a scene shows: a screen, a power popup or the update. */
 typedef enum {
@@ -72,7 +73,9 @@ static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
     l->batt_mv = 3950u;
     l->ble_name = role == RCNODE_ROLE_ANGLE ? "rcbench-ang-3A10"
                                             : "rcbench-pwr-3A10";
-    l->version = "0.24.0";
+    static ex_version_t ver;
+    ver = ex_version(EX_VER_RUNNING);
+    l->version = ver.text;
     l->board = g_bs_geo == NUI_GEO_ROUND ? "WAVESHARE 1.85"
                                          : "WAVESHARE 1.69";
     l->cell_mv = 4087u;
@@ -220,11 +223,12 @@ static void bs_mark(nscan_t *r, uint8_t a, bool ina, bool tmp)
 
 /** @brief The scenes, in the order the images are written. */
 static const char *const k_bs_names[] = {
-    "boot", "boot-linked", "meter", "no-sensor", "extremes", "angle",
+    "boot", "boot-linked", "meter", "no-sensor", "not-readable", "extremes", "angle",
     "angle-local", "angle-steep", "angle-too-steep", "angle-no-length",
-    "angle-warming", "angle-remote",
+    "angle-axis", "angle-warming", "angle-remote",
     "zero-set", "zero-panel", "zero-warming", "battery-low", "setup-hub", "setup-hub-dirty",
-    "setup-angle-hub", "setup-node", "setup-sensor", "setup-light",
+    "setup-angle-hub", "setup-node", "setup-sensor", "setup-not-readable",
+    "setup-light",
     "setup-mount", "setup-screen", "setup-role", "setup-addr",
     "setup-range", "setup-light-pick", "setup-axis", "setup-arc",
     "setup-dim", "setup-shunt", "setup-shunt-refused", "setup-length",
@@ -327,9 +331,10 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
                                                    : DIAL_UPD_SEND;
         b->v.upd_secs = 24u;
         b->v.upd_pct = 42u;
-        b->v.upd_from[1] = 23u;
-        b->v.upd_from[2] = 18u;
-        b->v.upd_to[1] = 24u;
+        for (int k = 0; k < 3; ++k) {
+            b->v.upd_from[k] = (uint16_t)ex_version(EX_VER_OLDER).n[k];
+            b->v.upd_to[k] = (uint16_t)ex_version(EX_VER_RUNNING).n[k];
+        }
         return 0;
     }
     if (strcmp(name, "meter") == 0 || strcmp(name, "angle") == 0) {
@@ -343,6 +348,22 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
         b->l.temp_ok = false;
         b->l.linked = false;
         b->l.batt_mv = 0u;
+        return 0;
+    }
+    if (strcmp(name, "not-readable") == 0
+        || strcmp(name, "setup-not-readable") == 0) {
+        nst_vals_t v = b->s.vals;
+        v.shunt = NST_SHUNT_UNREAD;
+        v.i228 = NST_I228_UNREAD;
+        nb_vals(&b->s, &v);
+        memset(&b->l.f, 0, sizeof b->l.f);
+        b->l.acc = false;
+        if (name[0] == 's') {
+            bs_setup(b);
+            (void)bs_tap(b, NB_A_TILE + NB_T_SENSOR);
+        } else {
+            bs_home(b);
+        }
         return 0;
     }
     if (strcmp(name, "extremes") == 0) {
@@ -368,6 +389,9 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
         } else if (strcmp(name, "angle-no-length") == 0) {
             l->linked = false;
             l->ang.len_mm = 0u;
+        } else if (strcmp(name, "angle-axis") == 0) {
+            b->s.aset.axis = NAF_AXIS_UNREAD;
+            l->ang.axis_unread = true;
         } else if (strcmp(name, "zero-set") == 0) {
             l->linked = false;
             l->ang.deg = 0.0f;

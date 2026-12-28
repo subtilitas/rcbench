@@ -31,6 +31,8 @@ Pads are less than 40px across, smaller than a fingertip. Each therefore has a 5
 | `ESC` | MOTOR PWM, DSHOT300, DSHOT600, DSHOT300 BIDIR or DSHOT600 BIDIR |
 | `SERVO` | SERVO PWM |
 | `PPM` | PPM |
+| `S.BUS` | S.BUS or S.BUS FAST |
+| `COPY` | COPY S.BUS |
 | `PORT` | the programming port, on a bench with 1 port |
 | `PORT1` to `PORT4` | that programming port, on a bench with 2 to 4 ports |
 | `BUS` | SENSOR BUS |
@@ -76,6 +78,10 @@ Each bound pin is one slot of the IOmcu's OUTPUTS page, in pin order across ever
 | PPM | PPM (pulse-position modulation): 8 channels on one pin at 40Hz | 1 |
 | DSHOT300, DSHOT600 | DShot digital throttle at 300 or 600kbit/s | up to 8 |
 | DSHOT300 BIDIR, DSHOT600 BIDIR | DShot with rpm telemetry from the ESC on the same wire | up to 8 |
+| S.BUS, S.BUS FAST | 8 channels in one S.BUS frame, every 14ms or every 7ms, for servos | 1 |
+| COPY S.BUS | PWM at 50Hz that copies one channel of the S.BUS pin; listed while a pin is bound as S.BUS or S.BUS FAST | up to 7 |
+
+S.BUS, S.BUS FAST and COPY S.BUS stand in a second column of the list while the IOmcu's firmware can send S.BUS (link protocol 4.52 or later). An S.BUS pin takes all 8 channels: only COPY S.BUS pins can be bound beside it. A tap on a pin with COPY S.BUS selected opens a list of CH 1 to CH 8 and REMOVE.
 
 Without a command, a servo channel centers and a motor channel stops. The selected protocol determines this behavior because the pulse alone cannot identify the connected device. MOTOR & ESC drives every MOTOR PWM and DShot throttle channel while leaving servo channels unchanged. PPM requires all 8 channels, leaving no room for other protocols.
 
@@ -165,7 +171,7 @@ The [grid view](#the-grid-view) and the [rbmod carrier](#on-the-rbmod-carrier) a
 
 ![The PROG PORT entry](view:outputs-port)
 
-The open protocol list has a second column with one PROG PORT entry for each reported programming port: 4 from IOmcu 0.22.0, 1 on older builds, or a provisional port 1 entry while the count is unknown. Before IOmcu 0.17.0 there is no programming port or entry. A programming port is a separate output type; it consumes neither a protocol entry nor a slot. Each entry shows the following rows to the left of the board:
+The open protocol list has a further column, its last, with one PROG PORT entry for each reported programming port: 4 from IOmcu 0.22.0, 1 on older builds, or a provisional port 1 entry while the count is unknown. Before IOmcu 0.17.0 there is no programming port or entry. A programming port is a separate output type; it consumes neither a protocol entry nor a slot. Each entry shows the following rows to the left of the board:
 
 | Row | Shows and does |
 |---|---|
@@ -244,7 +250,7 @@ With IOmcu protocol 4.48 or later, SERVO TESTER and PORT PWM are available. Sele
 
 ![OFF shows the protocol of every bound pin](view:outputs-off)
 
-From SETUP, OUTPUTS always opens with OFF selected. OFF changes no assignment. IN USE groups all assigned pins by protocol and the hint reads `CHOOSE A PROTOCOL, THEN TAP PINS`. A tap on a free pin does nothing; a tap on a bound pin moves nothing and names its protocol, `GPIO 7: DSHOT600. PICK A PROTOCOL FIRST`. Opening the screen writes nothing to the IOmcu.
+From SETUP, OUTPUTS always opens with OFF selected. OFF changes no assignment. IN USE groups all assigned pins by protocol and the hint reads `CHOOSE A PROTOCOL, THEN TAP PINS`. A tap on a free pin does nothing; a tap on a bound pin moves nothing and names its protocol, `GPIO 7: DSHOT600. PICK A PROTOCOL FIRST`. In the grid view a tap on a SERVO PWM pin opens the list that gives it a receiver channel instead ([Receiver](analyser.md)). Opening the screen writes nothing to the IOmcu.
 
 OFF remains selected until you choose a protocol, including after leaving the screen. A board change also selects OFF, whether an IOmcu first answers during the visit or is replaced by another. This prevents a previous protocol selection from carrying over to a different board. Select a protocol to edit its pins, then OFF to return to the overview.
 

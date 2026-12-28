@@ -2,12 +2,13 @@
 
 <sub>**English** · [Deutsch](DShot-de.md)</sub>
 
-The IOmcu has four output drivers: servo PWM (pulse-width modulation),
-PPM (pulse-position modulation), DShot and bidirectional DShot. This page
-describes their output signals and the replies they receive.
+The IOmcu has five output drivers: servo PWM (pulse-width modulation),
+PPM (pulse-position modulation), DShot, bidirectional DShot and S.BUS. This page
+describes the output signals of the first four and the replies they receive; the
+fifth is in [S.BUS output](Link.md#sbus-output).
 
 The rules every output obeys — travel, role, rest, slew, clamping, the ARMED state and
-the silence timeout — are in `shared/outputs/` and are the same for all four.
+the silence timeout — are in `shared/outputs/` and are the same for all five.
 This page is about the wire.
 
 ## Which board
@@ -61,10 +62,10 @@ GPIO 24 (VBUS sense), GPIO 25 (LED1) and GPIO 29 (VSYS sense) — and any number
 the last GPIO (general-purpose input/output) the module has: GPIO 30 and up, 29
 being the top of the RP2350A. The set is the module's own and does not follow
 the SDK board file the image is built for. The PD mini's pins on the SUPPLY
-page are held to the same set. A refused slot remains unbound. The page still returns the requested
-values, and none of its registers reports whether binding succeeded.
-An unbound slot therefore reads back like a driving one, although its
-lead produces no output.
+page are held to the same set. A write with a slot the IOmcu cannot bind is refused with BAD_VALUE and the
+slots in force stay. From protocol 4.38 register `WHY` of the BIND page names
+the cause ([page map](Link.md#page-map)), and OUTPUTS shows it on its reason
+line.
 
 A PIO (programmable input/output) block addresses 32 pins from a base
 of 0 or 16. The base is fixed while the block holds a program. The
@@ -453,9 +454,10 @@ the mantissa's top bit is clear and the type nibble is not zero, which an ESC
 that normalises its exponent never sends. An ESC that does not normalise is
 the case this cannot survive, and no such ESC has been tried.
 
-These telemetry frames are the IOmcu's only source of temperature,
-voltage and current for the bench display; it has no measurement front
-end. Each value has a staleness window of 2000ms, compared with 200ms
+These telemetry frames are the bench display's source of the ESC's
+temperature. They give its voltage and current as well while no INA228 is
+enabled on the SENSE page; with one, voltage, current and power are the
+INA228's. Each telemetry value has a staleness window of 2000ms, compared with 200ms
 for speed. Extended frames arrive a few times per second, while every
 frame returns a period. Power is calculated from voltage and current
 and remains empty until both have arrived.

@@ -120,7 +120,7 @@ Leitung neu.
 
 RECEIVER zeigt bis zu sechzehn Kanäle mit Verlauf, die zwei Digitalkanäle von
 S.BUS, die Anzahl der Frames pro Sekunde und die Zähler für Frames, Resyncs,
-fehlerhafte Endbytes (BAD TAIL) oder fehlerhafte CRCs (BAD CRC) und LINE ERR.
+fehlerhafte Endbytes (BAD TAIL) oder fehlerhafte CRCs (BAD CRC) und LEITUNG.
 Bei CRSF steht der Linkbericht des Empfängers an der Stelle der
 Digitalkanäle. Bei PPM steht dort der Zähler FRAMES VERLOREN, und der Zähler
 für fehlerhafte Frames heißt BAD SLOT.
@@ -134,7 +134,7 @@ Zustandsfeld zeigt einen der folgenden Zustände:
 | FAILSAFE | der Empfänger hat den Sender verloren und sendet seine Failsafe-Werte | als Stopp behandeln; die Werte sind formal gültig, aber keine gültigen Stellvorgaben des Senders |
 | KEIN SIGNAL | kein Frame innerhalb der Stillezeit des Busses (100ms bei S.BUS, SUMD und PPM, 250ms bei CRSF, 200ms bei EX Bus), oder die Leitung hört nicht; die Zeile unter dem Wort nennt den Grund | Empfängerversorgung, Verdrahtung, Port; ein Tipp auf das Wort nach einem Stopp oder einer Ablehnung |
 
-LEITUNG (LINE ERR im Englischen) summiert seit dem Öffnen der Leitung die Bytes mit Paritäts- oder
+LEITUNG summiert seit dem Öffnen der Leitung die Bytes mit Paritäts- oder
 Framing-Fehler, die auf der Leitung verlorenen Bytes und die Records, die der IOmcu
 nicht halten konnte. Keiner davon schaltet einen Ausgang ab. Die
 Stillezeiten betragen 100ms bei S.BUS, iBUS, SUMD, SRXL2 und PPM, 250ms bei CRSF und
@@ -181,7 +181,7 @@ dekodiert, wechseln die Bytes höchstens alle 100ms.
   einen Frame durch Länge und CRC (Cyclic Redundancy Check) beendet, zeigt keine Lücke.
 - RESYNC und BAD TAIL (BAD CRC, wo die Frames mit einer CRC enden): die Zähler
   des Decoders.
-- PARITY, FRAMING, LOST und DROPPED: die Teile von LEITUNG (LINE ERR).
+- PARITY, FRAMING, LOST und DROPPED: die Teile von LEITUNG.
 - BYTES und BURSTS: was die Leitung empfangen hat.
 
 Alle Zähler zählen ab dem Öffnen der Leitung. Der IOmcu führt sie; jeder hält
@@ -256,7 +256,7 @@ Bytezahl und des Decoders entfallen.
 
 ![ROHDATEN mit einem 72-Byte-Frame und dem Feld PROG 5V](img/de/analyser-raw-long-rbmod.png)
 
-![ROHDATEN ohne Frame, mit 16 zugeordneten Ausgängen und dem Feld PROG 5V](img/de/analyser-raw-nodata-rbmod.png)
+![ROHDATEN ohne Frame, mit 4 zugeordneten Ausgängen und dem Feld PROG 5V](img/de/analyser-raw-nodata-rbmod.png)
 
 ## S.BUS
 
@@ -299,7 +299,7 @@ Skala und schließt die Liste. Die Zeile BUS der Zustandskarte nennt die Skala
 hinter dem Bus (`S.BUS FUTABA`). Die Einstellung heißt `sbus_in_scale` (0
 FUTABA, 1 FRSKY, 2 RADIOLINK) und bleibt nach einem Neustart. Jede Spur von
 KANÄLE zeigt den Zählwert, den der Empfänger gesendet hat, in der Schrift
-6 x 12 unter ihrem Puls, damit sich die eingestellte Skala am Empfänger
+8 x 16 unter ihrem Puls, damit sich die eingestellte Skala am Empfänger
 prüfen lässt.
 
 Eine Änderung der Skala gilt ab dem nächsten Frame. Ab Link 4.56 erreicht die
@@ -454,8 +454,9 @@ hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
    das Raster zeigt, öffnet ein Tipp auf den Ausgang in der Übersicht (Protokoll
    OFF) dieselbe Liste. Die Zuordnung steht in den Einstellungen des Panels und
    bleibt nach einem Neustart.
-3. Auf RECEIVER DURCHLEITUNG EIN antippen. Die Taste wird zu DURCHLEITUNG AUS in
-   Rot; die Fußleiste zeigt den Zustand und, wenn es einen gibt,
+3. Auf RECEIVER DURCHLEITUNG EIN antippen. Die Taste ist grau, solange kein Ausgang
+   zugeordnet ist oder die Ausgänge nicht ausgelesen sind; die Fußzeile sagt es.
+   Sie wird zu DURCHLEITUNG AUS in Rot; die Fußleiste zeigt den Zustand und, wenn es einen gibt,
    warum sie nicht läuft. Bei ARMED nehmen Zuordnung und Schalter keine
    Änderung an: erst auf SAFE schalten.
 4. Solange die Durchleitung freigegeben ist und der Prüfstand SAFE ist, trägt
@@ -513,7 +514,7 @@ Servoversorgung unter den Spuren, oder an einem eigenen BEC (battery eliminator 
 Das Band zeigt auf jedem Bildschirm den Chip RX>PWM, solange der Zustand LIVE
 oder HOLD ist. Ein Tipp auf den Chip öffnet seinen Kasten.
 
-ROHDATEN listet jeden zugeordneten Ausgang als `J2-2 <- CH1 1,512us`, einen
+ROHDATEN listet jeden zugeordneten Ausgang als `J2-2 <- CH1 1512us`, einen
 umgekehrten mit REV. Die Breite ist der Puls, den der IOmcu am Ausgang treibt:
 der Wert des Empfängers, begrenzt auf 1000us bis 2000us, umgekehrt, wo der
 Eintrag es sagt, und über die Pulsgrenzen des Ausgangs skaliert. Ein Ausgang mit

@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "supply_refusal.h"
 #include "ui_cache.h"
 #include "ui_text.h"
 #include "ui_press.h"
@@ -147,6 +148,8 @@ static struct {
     bool         installing;    /**< INSTALL went: leaving keeps the image */
     bool         q_cancelled;   /**< the home tag answered the question */
     ui_cache_t   drawn;         /**< the picture                        */
+    uint8_t      gate_seen;     /**< the supplies the gate's line names
+                                     (supply_refusal_gate_moved())      */
 } s;  /**< the screen's state: the view, the keyboard, the press */
 
 /** @brief Marks the whole screen to be drawn again. */
@@ -705,6 +708,9 @@ static void event(const touch_event_t *evt)
 static void tick(float dt_s)
 {
     drop_hold_if_gone();
+    if (supply_refusal_gate_moved(&s.gate_seen)) {
+        touched();             /* the gate's line names another supply */
+    }
     if (s.hold.down || s.hold.flash_ms > 0) {
         touched();             /* the fill follows the hold */
     }
@@ -948,7 +954,7 @@ static void draw_main(gfx_canvas_t *c)
     } else if (s.v.block == WIFI_WHY_UPDATE) {
         y = para(c, y, TR(WF_NEEDS_UPDATE), UI_WARN) + 12;
     } else if (!free_) {
-        y = para(c, y, TR(WF_NEEDS_1), UI_WARN);
+        y = para(c, y, supply_refusal_gate(SUPPLY_GATE_WIFI), UI_WARN);
         y = para(c, y, TR(WF_NEEDS_2), UI_WARN) + 12;
     }
     if (s.v.save_failed) {
@@ -1240,7 +1246,7 @@ static void draw_question(gfx_canvas_t *c)
         } else if (s.v.gate == WIFI_GATE_COPROC) {
             (void)q_para(c, y, TR(WF_Q_COPROC), UI_WARN);
         } else {
-            y = q_para(c, y, TR(WF_NEEDS_1), UI_WARN);
+            y = q_para(c, y, supply_refusal_gate(SUPPLY_GATE_WIFI), UI_WARN);
             (void)q_para(c, y, TR(WF_NEEDS_2), UI_WARN);
         }
     }

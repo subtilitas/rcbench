@@ -5,9 +5,8 @@
  *        value, the range choice, the last panel's language; the writes from the panel and
  *        from the display node's SETUP; RCNODE_T_CONFIG on STREAM.
  *
- * NVS (non-volatile storage): namespace "pwr", key "shunt_uohm", the
- * shunt, where the release before kept it; namespace "node", keys "name",
- * "i228", "shunt_agr", "range", "lang", "screen" and "light".  A mutex guards the settings: the `node`
+ * Where each one lives in NVS (non-volatile storage) is node_recs.h's.  A
+ * mutex guards the settings: the `node`
  * task takes the panel's writes, `disp` the display node's SETUP, NimBLE's
  * host task reads the name for the advertising and the shunt for INFO.
  *
@@ -28,35 +27,23 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "nc_nvs.h"
+#include "node_recs.h"
 
 /** @brief The mutex over s_st. */
 static SemaphoreHandle_t s_mx;
 /** @brief The settings. */
 static nst_t s_st;
 
-/** @brief Each key's record: namespace, key, kind (node core,
- *         ncore_store.h), in nst_key_t's order. */
-static const ncore_rec_t k_rec[NST_K_COUNT] = {
-    [NST_K_NAME]   = { "node", "name", NCORE_REC_STR, RCNODE_UNAME_MAX },
-    [NST_K_I228]   = { "node", "i228", NCORE_REC_U8, 0u },
-    [NST_K_SHUNT]  = { "pwr", "shunt_uohm", NCORE_REC_U16, 0u },
-    [NST_K_AGREED] = { "node", "shunt_agr", NCORE_REC_U16, 0u },
-    [NST_K_LANG]   = { "node", "lang", NCORE_REC_U8, 0u },
-    [NST_K_RANGE]  = { "node", "range", NCORE_REC_U8, 0u },
-    [NST_K_SCREEN] = { "node", "screen", NCORE_REC_U8, 0u },
-    [NST_K_LIGHT]  = { "node", "light", NCORE_REC_U8, 0u },
-};
-
 /**
  * @brief nst_io_t's read: the key's record from NVS (nc_nvs).
  * @param ctx Unused.  @param k The key.  @param buf Receives the value.
  * @param n Its size.
- * @return false when none is stored or NVS failed.
+ * @return NCORE_READ_*.
  */
-static bool nvs_load(void *ctx, nst_key_t k, void *buf, size_t n)
+static ncore_read_t nvs_load(void *ctx, nst_key_t k, void *buf, size_t n)
 {
     (void)ctx;
-    return (unsigned)k < NST_K_COUNT && ncore_load(&nc_nvs, &k_rec[k], buf, n);
+    return nrec_load(&nc_nvs, k, buf, n);
 }
 
 /**
@@ -68,7 +55,7 @@ static bool nvs_load(void *ctx, nst_key_t k, void *buf, size_t n)
 static bool nvs_save(void *ctx, nst_key_t k, const void *buf, size_t n)
 {
     (void)ctx;
-    return (unsigned)k < NST_K_COUNT && ncore_save(&nc_nvs, &k_rec[k], buf, n);
+    return nrec_save(&nc_nvs, k, buf, n);
 }
 
 /** @brief The settings' store: the records in NVS. */
@@ -89,6 +76,13 @@ void node_set_start(bool power)
              s_st.v.i228 == RCNODE_I228_AUTO ? "AUTO" : "at",
              (unsigned)s_st.v.i228, (unsigned)s_st.v.shunt,
              (unsigned)s_st.agreed, (unsigned)s_st.v.range);
+    const unsigned no = nst_unread(&s_st.v);
+    if (no != 0u) {
+        ESP_LOGE(NODE_TAG, "set:%s%s cannot be read: no value goes out until "
+                 "it is written",
+                 (no & NST_CH_SHUNT) != 0u ? " SHUNT" : "",
+                 (no & NST_CH_I228) != 0u ? " INA228 ADDRESS" : "");
+    }
 }
 
 /** @brief Take the mutex; before node_set_start() there is none. */
@@ -170,6 +164,9 @@ static void apply(unsigned ch)
     }
     if (node_role->role == RCNODE_ROLE_POWER && (ch & NST_CH_I228) != 0u) {
         node_pwr_set_addr(v.i228);
+    }
+    if (node_role->role == RCNODE_ROLE_POWER) {
+        node_pwr_set_unread(nst_unread(&v));   /* after the two above */
     }
     if (node_role->role == RCNODE_ROLE_POWER && (ch & NST_CH_RANGE) != 0u) {
         node_pwr_set_range(node_set_range());

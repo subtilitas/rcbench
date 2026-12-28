@@ -541,6 +541,32 @@ TEST_CASE(the_kind_config_names_stays_over_the_hold_and_goes_with_the_node)
     CHECK_EQ(pnode_ctl_kind(NULL), 0u);
 }
 
+/* The node's shunt cannot be read: the panel's own goes out by itself, also
+ * when it is the default INFO names, and the default is never taken into NODE
+ * SHUNT.  While ARMED it waits. */
+TEST_CASE(sync_a_node_that_cannot_read_its_shunt_gets_the_panels)
+{
+    static const uint16_t k_panel[] = { 200u, 500u };
+    for (size_t i = 0u; i < sizeof k_panel / sizeof k_panel[0]; ++i) {
+        rig_t r;
+        init(&r, true);
+        boot_shunt(&r, k_panel[i]);
+        r.shunt_unread = true;
+        r.armed = true;
+        run(&r, 50u);
+        CHECK_EQ(r.shunts, 0u);
+        r.armed = false;
+        run(&r, 50u);
+        CHECK_EQ(r.shunts, 1u);
+        CHECK(!r.shunt_unread);
+        CHECK_EQ(r.info.shunt_uohm, k_panel[i]);
+        CHECK_EQ(view(&r).adopt_seq, 0u);
+        run(&r, 500u);
+        CHECK_EQ(r.shunts, 1u);
+        CHECK_EQ(r.c.info_shunt, k_panel[i]);
+    }
+}
+
 int main(void)
 {
     RUN(config_is_asked_once_a_link_and_names_the_node);
@@ -562,5 +588,6 @@ int main(void)
     RUN(range_is_not_sent_to_a_node_built_before_it);
     RUN(a_lost_config_echo_after_range_still_recalibrates_the_meter);
     RUN(the_kind_config_names_stays_over_the_hold_and_goes_with_the_node);
+    RUN(sync_a_node_that_cannot_read_its_shunt_gets_the_panels);
     return test_summary("pnode_cfg");
 }

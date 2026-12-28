@@ -148,7 +148,7 @@ Passt die Registerbelegung nicht zum bekannten Layout, bleibt das Servo schreibg
 
 ![Geänderte Werte auf ABSTIMMEN](view:servo-kst-tune)
 
-Änderungen bleiben bis zum Schreiben im Entwurf auf dem Panel. Ein `*` und die Akzentfarbe markieren geänderte Werte. Tippe auf eine Zahl für das Tastenfeld innerhalb der harten Grenzen, auf STRETCH für die Auswahlliste oder auf einen Schalter zum Umschalten. ABSTIMMEN, PULS und FAILSAFE enden mit dem Hinweis, den die HITEC-Programmierung teilt: `Tippe zum Ändern auf einen Wert. * markiert Änderungen. n WERTE SCHREIBEN schreibt sie.`
+Änderungen bleiben bis zum Schreiben im Entwurf auf dem Panel. Ein `*` in Cyan markiert geänderte Werte. Tippe auf eine Zahl für das Tastenfeld innerhalb der harten Grenzen, auf STRETCH für die Auswahlliste oder auf einen Schalter zum Umschalten. ABSTIMMEN, PULS und FAILSAFE enden mit dem Hinweis, den die HITEC-Programmierung teilt: `Tippe zum Ändern auf einen Wert. * markiert Änderungen. n WERTE SCHREIBEN schreibt sie.`
 
 ![Das Tastenfeld mit dem Bereich, den die Grenzen annehmen](view:servo-kst-keypad)
 ![Die Liste von STRETCH](view:servo-kst-stretch)
@@ -193,7 +193,7 @@ Das Laden einer Datei und ZURÜCKSPIELEN schreiben weiter das ganze Abbild. DIES
 ![Drei geänderte Werte](view:servo-kst-changes)
 ![Das Halten zum Schreiben nach 1s](view:servo-kst-write)
 
-n WERTE SCHREIBEN, auf dem Reiter SERVO und in der Fußzeile, schreibt die Änderungen nach 2s Halten. Die Taste geht beim Halten von Grün nach Bernstein über. Ein Tipp oder ein Loslassen vor 2s sendet nichts; ein Tipp zeigt `Halte 2s, um zu schreiben.` Ein Druck, den die Sitzung ablehnt, startet kein Halten und nennt den Grund. Keine Seite listet die Werte vorher: jeder geänderte Wert ist auf seinem Reiter markiert. Ohne Karte sagt der Reiter SERVO `Keine Karte, also keine Backup-Datei. Lege für ein Backup eine Karte ein.`, solange Änderungen warten. Eine während des Haltens entnommene Karte hält das Schreiben auf: nichts wird gesendet, und das Alarmband sagt `Karte entnommen. Halte erneut, um ohne Backup zu schreiben.` Das nächste Halten schreibt ohne Backup-Datei. Auf HITEC sagt der Reiter SERVO außerdem, solange Änderungen warten, was das Schreiben außer den Werten tut: `Das Servo speichert und startet neu. Es ignoriert Signale 1s lang.` für ein Servo der D-Serie, `Nach jedem gespeicherten Wert wird die Prüfsumme in 0x1C geschrieben.` für ein klassisches und `Auch geschrieben: n Werte außerhalb der Einstellungen.`, wo eine geladene Datei solche Werte bringt.
+n WERTE SCHREIBEN, auf dem Reiter SERVO und in der Fußzeile, schreibt die Änderungen nach 2s Halten. Die Taste geht beim Halten von Grün nach Bernstein über. Ein Tipp oder ein Loslassen vor 2s sendet nichts; ein Tipp zeigt `Halte 2s, um zu schreiben.` Ein Druck, den die Sitzung ablehnt, startet kein Halten und nennt den Grund. Keine Seite listet die Werte vorher: jeder geänderte Wert ist auf seinem Reiter markiert. Ohne Karte sagt der Reiter SERVO `Keine Karte, also keine Backup-Datei. Lege für ein Backup eine Karte ein.`, solange Änderungen warten. Eine während des Haltens entnommene Karte hält das Schreiben auf: nichts wird gesendet, und das Alarmband sagt `Karte entnommen. Halte erneut, um ohne Backup zu schreiben.` Das nächste Halten schreibt ohne Backup-Datei. Auf HITEC sagt der Reiter SERVO außerdem, solange Änderungen warten, was das Schreiben außer den Werten tut: `Das Servo speichert und startet neu. Es ignoriert Signale 1s lang.` für ein Servo der D-Serie, `Nach jedem gespeicherten Wert wird die Prüfsumme in 0x1C geschrieben.` für ein klassisches und `Werte außerhalb der Einstellungen, auch geschrieben: n.`, wo eine geladene Datei solche Werte bringt.
 
 1. Das erste Schreiben einer Sitzung speichert die Werte des Servos in eine neue Datei auf der SD-Karte (Secure Digital).
 2. Das Panel vermerkt das Schreiben in `BENCH/KST/CONF/KST.TXT`, oder ohne Karte im Speicher.
@@ -258,7 +258,7 @@ Mit ungeschriebenen Änderungen listet die Seite sie, `BOOST: 300.0 -> 262.5us`,
 
 WEITERES bietet Hitec-D-Empfang an, solange der Tester den Port verwendet. PULL-UP als Vorgabe benötigt einen Widerstand von 2,2kΩ zwischen Signalleitung und Servoversorgung. PRECHARGE kommt ohne ihn aus: Der IOmcu legt das Pad alle 1,09us für 100ns auf High und tastet 113ns später ab.
 
-Die Einstellung gilt ab dem nächsten OPEN einer D-Serie-Leitung und lässt sich während einer Sitzung nicht ändern. Wähle VERLASSEN, ändere die Einstellung und wähle danach VERBINDEN. Classic-Servos der Serien HS-5xxx und HS-7xxx benötigen keines der Verfahren und ignorieren die Einstellung.
+Die Einstellung gilt ab dem nächsten Öffnen einer D-Serie-Leitung und lässt sich während einer Sitzung nicht ändern. Wähle VERLASSEN, ändere die Einstellung und wähle danach VERBINDEN. Classic-Servos der Serien HS-5xxx und HS-7xxx benötigen keines der Verfahren und ignorieren die Einstellung.
 
 IOmcu 0.21.1 und 0.21.2 (Protokoll 4.23) empfangen immer mit PULL-UP. Bei gewähltem PRECHARGE steht `Nur PULL-UP: Aktualisiere den IOmcu (0.22.0).` in der Liste. Vor Version 0.21.1 fehlt die Hitec-Leitung; dann erscheint bei PRECHARGE `IOmcu zu alt für Hitec: Aktualisiere ihn (0.21.1).`
 
@@ -276,7 +276,7 @@ SERVO BEWEGEN auf dem Reiter WEG der Hitec-Programmierung fährt das Ruderhorn e
 - DREHRICHTUNG ist im Servo und im Entwurf CW; die Abbildung bei CCW ist nicht gemessen.
 - NEUTRAL, ENDE LINKS und ENDE RECHTS bekommen Tasten `-` und `+` mit 8 Zählwerten, 0.11°, die beim Halten wiederholen. Das Ruderhorn folgt der zuletzt geänderten Zeile, ihr Name steht in der Akzentfarbe; es beginnt mit NEUTRAL. Ein Tippen auf den Wert öffnet das Tastenfeld.
 - Das Ruderhorn fährt höchstens 2.0° je Durchlauf und bleibt in der Reichweite der gespeicherten Endlagen, 2606 bis 13743 bei einem D485HW im Werkszustand.
-- Ein Ruderhorn, das 2 Durchläufe lang mehr als 2.0° nachhängt, ein Strom von 80% der Stromgrenze für 0.4s oder ein AS5600-Winkel, der nicht folgt, fährt das Ruderhorn 1.0° zurück und beendet die Schleife: `Servo bei 6000 blockiert, zurück auf 6167: Mache das Horn frei.`
+- Ein Ruderhorn, das 2 Durchläufe lang mehr als 2.0° nachhängt, ein Strom von 80% der Stromgrenze für 0.4s oder ein AS5600-Winkel, der nicht folgt, fährt das Ruderhorn 1.0° zurück und beendet die Schleife: `Servo bei 6000 blockiert, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.`
 - Solange es läuft, zeigt der Arm-Chip des Bands `SAFE MOVE` in Rot mit einem Blitz.
 - Ein Druck auf EIN, ein Reiterwechsel oder das Home-Feld beenden es: Ziel 3000, ein Neustart des Servos und ein Lesen, das mit dem Start verglichen wird, etwa 2.6s im Host-Modell. `SERVO BEWEGEN steht auf AUS. Die gespeicherten Werte sind unverändert zurückgelesen.`
 - STOP, ein Schalten auf SAFE am Prüfstand, eine verlorene Verbindung, eine ausgefallene Versorgung und ein gescheitertes Lesen beenden es sofort, mit allen Ausgängen aus.

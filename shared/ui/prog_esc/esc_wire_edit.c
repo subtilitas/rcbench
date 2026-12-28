@@ -230,7 +230,7 @@ bool ewp_row(int tab, int i, ewp_row_t *out)
 
 const char *ewp_row_name(const ewp_row_t *r)
 {
-    return r->f != NULL ? r->f->name : r->k->key;
+    return r->f != NULL ? ew_field_shown(r->f) : r->k->key;
 }
 
 const char *ewp_unit_shown(const char *unit)
@@ -355,7 +355,7 @@ static void keypad_for_row(void)
         const int dec = f->dec < 3u ? (int)f->dec : 3;
 
         snprintf(s_unit, sizeof(s_unit), "%s", ewp_unit_shown(f->unit));
-        ui_keypad_open(&ewp_s.t.kp, area, f->name, s_unit,
+        ui_keypad_open(&ewp_s.t.kp, area, ew_field_shown(f), s_unit,
                        field_value(f, ewp_s.draft[f->off]), field_value(f, f->lo),
                        field_value(f, f->hi), f->div != 0u ? 1 : dec);
         return;
@@ -699,7 +699,7 @@ static void write_walk(write_walk_t *w)
                     (void)ew_field_text(f, b, to, sizeof(to));
                     ewp_units_shown(from, sizeof(from));
                     ewp_units_shown(to, sizeof(to));
-                    write_line(w, f->name, from, to, want);
+                    write_line(w, ew_field_shown(f), from, to, want);
                 }
             }
         }

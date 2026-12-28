@@ -130,8 +130,8 @@ Ein neu gebundener Sensor ersetzt den vorigen.
 Eine Suche bei verbundenem Sensor behält die Verbindung; eine Suche während
 eines laufenden Verbindungsaufbaus bricht diesen ab, und die Versuche gehen
 nach der Suche weiter. Ein verbundener Sensor sendet keine Advertisements,
-also listet keine Suche den gebundenen, solange er verbunden ist (BOUND,
-CONNECTED oder NO FRAMES). Eine Suche ohne Fund zeigt dann `KEIN ANDERER SENSOR: SCHALTE DEN ANDEREN EIN` in der Zeile LETZTER FEHLER des IMU-Eintrags und `KEINE ANDERE IMU
+also listet keine Suche den gebundenen, solange er verbunden ist (GEBUNDEN,
+VERBUNDEN oder KEINE FRAMES). Eine Suche ohne Fund zeigt dann `KEIN ANDERER SENSOR: SCHALTE DEN ANDEREN EIN` in der Zeile Letzter Fehler des IMU-Eintrags und `KEINE ANDERE IMU
 GEFUNDEN` in der Liste WINKELQUELLE von SERVO, die Zeile des gebundenen
 Sensors darüber.
 
@@ -165,7 +165,8 @@ verlangt, wird angenommen und protokolliert. Die Characteristics ACA3 und
 Die Verbindung der IMU ist eine von bis zu 8 am BLE-Host des Panels: Host
 und C6-Image halten je 8 Verbindungen (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS`,
 `CONFIG_BT_LE_MAX_CONNECTIONS`), für die IMU, den Dial, 4 Sensormodule,
-den Etikettendrucker und ein Geräte-Update. Die IMU ist der einzige Client dieses Releases. Ihre Tokens
+den Etikettendrucker und ein Geräte-Update. Das sind die 8 Clients des Hubs, aufgezählt in
+`PANEL_BLEC_CLIENTS` (`firmware/panel/main/panel_blec.h`). Die Tokens der IMU
 tragen Owner 0. Der Hub lässt über alle Clients einen Scan oder einen
 Verbindungsaufbau zur Zeit laufen:
 
@@ -175,8 +176,8 @@ Verbindungsaufbau zur Zeit laufen:
 | einen Scan | sucht | beendet den Scan der IMU sofort mit Status 0xFFFD (belegt): `DIE SUCHE STARTETE NICHT: NOCH EINMAL (CODE 65533)` |
 | eine Verbindung | sucht oder sich verbindet | reiht die IMU in die Warteschlange des Hubs ein, wer zuerst kommt, zuerst, und antwortet belegt, oder mit ihrem Zug (0xFFFC), sobald der nächste Zug der IMU gehört; die IMU versucht es nach 1.000ms erneut, mit ihrem Zug nach 20ms, ihr Fehler bleibt, und verbindet sich nach höchstens einem Versuch jedes anderen Clients |
 
-Mit der IMU allein läuft jede Aktion und jedes Event wie mit einer
-Verbindung. Ein C6-Image mit 3 Verbindungen lehnt eine vierte ab; die
+Ist kein anderer Client aktiv, läuft jede Aktion und jedes Event der IMU
+sofort durch. Ein C6-Image mit 3 Verbindungen lehnt eine vierte ab; die
 Konsolenzeile nennt das (unten). Ein solches Image meldet esp_hosted 2.13.0
 wie das Image des Release mit 5 Verbindungen, deshalb bietet die Zeile C6
 RADIO auf SETUP > UPDATES > EINZELNE UPDATES dafür
@@ -441,9 +442,9 @@ behalten ihre Float-Auflösung, nicht die Stufe des WitMotion von
 auf -180 bis 180° gefaltet. Ein Frame mit einem nicht endlichen Winkel
 wird ganz verworfen; der Messwert veraltet 300ms nach dem letzten
 endlichen Frame. Ein so übergebener Frame zählt in der Rate und lässt
-Frame-Zahl, Version, Akku und Temperatur unverändert. Keine Firmware dieses
-Repositorys ruft `imu_feed_angles()` auf; die IMU des Panels ist der
-BWT901CL.
+Frame-Zahl, Version, Akku und Temperatur unverändert. Das Panel
+gibt Roll und Pitch des Winkelmoduls so weiter
+(`shared/ui/wireless/ang_node.c`); die Frames des BWT901CL gehen durch `imu_feed()`.
 
 ## Konsolenzeilen
 

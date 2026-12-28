@@ -28,7 +28,7 @@ The hub holds ten tiles, PLANE across the top and nine under it. Each opens a sc
 
 KST and HITEC are grey while the IOmcu lacks their capability or another session holds the port; a tap names the reason. The hub's footer shows SERVO with the port line and OPTIONS, which opens the servo profile every function uses ([Servo settings](servo-settings.md)). The hub drives nothing: the bench is SAFE there.
 
-The home tag goes from a function screen to the hub, and from the hub to the menu. Leaving a function screen switches the bench to SAFE. The PROG 5V on the carrier stays on from one SERVO screen to another and goes off when SERVO is left; on the hub the footer reads `PROG 5V ON 5.02V 0.120A` in the warning colour while it is on, `--V --A` without a reading.
+The home tag goes from a function screen to the hub, and from the hub to the menu. Leaving a function screen switches the bench to SAFE. The PROG 5V on the carrier stays on from one SERVO screen to another and goes off when SERVO is left; on the hub the footer reads `PROG 5V ON 5.02V 0.120A` in red with a bolt while it is on, `--V --A` without a reading.
 
 LIVE, SWEEP and RUDDER show the PORT button and READY's rows on the right, with the controls under them. TEST, LIMIT RUN, RUDDER AUTO, KST and HITEC show the PORT button and the READY card. The footer holds the function's name with the port line, ARM (HOLD 2s: ARM + START on TEST, LIMIT RUN and RUDDER AUTO, the session's WRITE n VALUES on KST and HITEC), and OPTIONS for the screen's list; LIVE's is the servo profile. Every control is 48px (7.2mm) tall or taller. The rotary knob moves the horn on LIVE, SWEEP, RUDDER and RUDDER AUTO only.
 
@@ -63,7 +63,7 @@ The sign on a READY row is its state ([The READY signs](#the-ready-signs)). A ta
 
 | Row | Reads |
 |---|---|
-| PORT | the port line. On a programming port with PORT PWM off, amber: ARM switches PORT PWM on |
+| PORT | the port line. On a programming port with PORT PWM off, a green arrow: ARM switches PORT PWM on |
 | SUPPLY | what feeds the servo: PROG 5V on the carrier's programming port, PD MINI where a PD mini answers, SUPPLY where none does. `ARM SWITCHES IT ON` while SAFE and off; `ON` or `ON 6.00V` in red while it feeds the servo; `FED FROM ELSEWHERE` when the rail reads 3.0V or more with the PD mini off; `EXTERNAL` when no PD mini answers; `TAP: HV WARNING` past 6.0V |
 | ANGLE, RUDDER | the angle source; `NO ANGLE: CHECK THE SOURCE'S WIRES OR LINK` opens its settings on a tap |
 | ZERO, RUDDER | `SET`; `SET ZERO WITH THE SURFACE AT NEUTRAL` takes the zero on a tap |
@@ -78,7 +78,7 @@ The sign on a READY row is its state ([The READY signs](#the-ready-signs)). A ta
 3. Lifting the finger does not let go: the screen repeats the last position, so the servo stays where it was put.
 4. Tap DISARM, press STOP or leave the screen to switch to SAFE. On LIVE, SWEEP and RUDDER, DISARM and STOP also switch PROG 5V and the PD mini's output off. A leave switches the PD mini off; PROG 5V stays on between SERVO screens.
 
-While ARM's steps run the button reads the step in amber, for example `START, STEP 3 OF 5: READ-BACK`. A press on it stops them with every output off. A step that fails switches every output off and names itself in the band, for example `PROG 5V FAILED: NO ANSWER IN 1000ms. CHECK THE CAN CABLE, HOLD AGAIN`.
+While ARM's steps run the button reads the step in amber, for example `READ-BACK ...`. A press on it stops them with every output off. A step that fails switches every output off and names itself in the band, for example `PROG 5V FAILED: NO ANSWER IN 1000ms. CHECK THE CAN CABLE, HOLD AGAIN`.
 
 ARM never switches the PD mini on past 6.0V: the SUPPLY row then reads `TAP: HV WARNING` in red, and a tap opens HV SERVOS ONLY. ARM also leaves the PD mini off when an INA3221 reads the rail at 3.0V or more with the PD mini off. Without an INA3221 window on the rail nothing reads it, and ARM switches the PD mini on.
 
@@ -219,24 +219,24 @@ The left card shows the mode, then the output and the meter: `OUTPUT GPIO 13 PRO
 
 The READY card on the right lists what the start needs, one row each: PORT, SERVO, METER, ANGLE, RAIL, RANGE, PROGRAMMER, the supply (PROG 5V on the [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier), PD MINI where the PD mini feeds the servo), PORT PWM and ARM. PROG 5V reads `ON 5.0V` and PD MINI, with SUPPLY's SET A, `ON 5.0V 2.00A`; a tap on a PD MINI that is not red opens SET A's keypad ([The current limit](#the-current-limit)). [The READY signs](#the-ready-signs) show each row's state. A tap on PORT opens the port choice, on SERVO the three programmers over the left column, on RANGE the [servo profile](servo-settings.md) on PULSE MIN, on ANGLE the [ANGLE SOURCE list](servo-rudder.md#the-angle-source), which refuses nothing, on a red METER [Sensors](setup-sensors.md) on the INA3221 that watches the target, on a red PD MINI with `PD MINI: 5.0V OUTSIDE ITS LIMITS` [SUPPLY](supply.md) > OPTIONS > LIMITS. A tap on another red row, or on the grey hold, names it in the alert band.
 
-The run reads only the INA3221 channel that watches the tester's target. While one of these holds, its row is red, the hold is grey and the first state line says why:
+The run reads only the INA3221 channel that watches the tester's target. While one of these holds, its row is red, the hold is grey and the first state line says why. A row with an arrow keeps the hold:
 
 | Row | Line | Condition |
 |---|---|---|
 | PROG 5V | `PROG 5V OFF: START SWITCHES IT ON` | SAFE on the rbmod carrier with PORT on a programming port and PROG 5V off. An arrow: the hold switches it on |
-| ARM | `ARM FIRST` | the bench is SAFE. An arrow: the hold arms |
+| ARM | `ARM FIRST` | the bench is SAFE. An arrow: the hold arms; a dash while another reason refuses the hold |
 | PORT | `NO SERVO PWM PIN`, `PINS NOT READ` | PORT is the bench's outputs, and no output is bound as SERVO PWM, or the binding is not read yet |
 | PORT | `J1-1 SHARES PWM SLICE 0 WITH J2-4 (GPIO 1)` | PORT is J1-1 of the rbmod carrier, and J2-4 carries a PWM output. Choose another port, or unbind J2-4 on OUTPUTS |
 | PORT | `PROG PORT 1 HAS NO PIN: SET ONE ON OUTPUTS`, `PROG PORT 1 IS NOT SET TO SERVO PWM: SEE OUTPUTS` | a board wired by hand: the port has no pin, or another function. Set it on OUTPUTS |
 | METER | `NO SERVO CURRENT METER: SET UP THE INA3221 ON SENSORS` | no channel of a fitted INA3221 watches the tester's target in SETUP > SENSORS |
 | METER | `INA3221 OFFLINE` | no link, or the INA3221 does not answer |
 | METER | `NO READING FROM THE INA3221 YET: WAIT A MOMENT` | the INA3221 is not the meter yet |
-| METER | `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST` | PORT changed to another channel of the INA3221. Amber, the hold stays grey until it is over |
-| RAIL | `SERVO SUPPLY BELOW 3.0V OR NOT READ: SWITCH IT ON` | the last INA3221 window has no rail voltage, or less than 3.0V: an output that is off reads 0V. Amber while SAFE where the hold's supply feeds the rail |
+| METER | `THE INA3221 IS BEING SET FOR THIS PORT, 3s AT MOST` | PORT changed to another channel of the INA3221. Red, and the hold stays grey, until it is over |
+| RAIL | `SERVO SUPPLY BELOW 3.0V OR NOT READ: SWITCH IT ON` | the last INA3221 window has no rail voltage, or less than 3.0V: an output that is off reads 0V. An arrow while SAFE where the hold's supply feeds the rail |
 | PROGRAMMER | `SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST` | PORT is PROG PORT and a programmer session holds the port; named before PORT PWM |
 | PORT PWM | `PORT PWM OFF: DISARM, SWITCH IT ON IN OUTPUTS` | PORT is PROG PORT with PORT PWM off, the bench ARMED |
-| PORT PWM | `PORT PWM OFF: SWITCH IT ON IN OUTPUTS` | the same while SAFE. Amber: the hold switches it on |
-| PORT PWM | `PORT PWM ON, WAITING FOR SAFE: DISARM, THEN ARM` | PORT is PROG PORT with PORT PWM on and its pulse still off. Amber while SAFE: the read-back waits for it |
+| PORT PWM | `PORT PWM OFF: SWITCH IT ON IN OUTPUTS` | the same while SAFE. An arrow: the hold switches it on |
+| PORT PWM | `PORT PWM ON, WAITING FOR SAFE: DISARM, THEN ARM` | PORT is PROG PORT with PORT PWM on and its pulse still off. An arrow while SAFE: the read-back waits for it |
 | RANGE | `SET PULSE CENTER BETWEEN PULSE MIN AND PULSE MAX` | the pulse range does not hold PULSE CENTER |
 | ARM | `REPORT STILL BEING WRITTEN` | a test or a run is under way, or its report is still going to the card |
 | PD MINI | `PD MINI: 5.0V OUTSIDE ITS LIMITS` | a PD mini feeds the servo and SUPPLY's limits leave out 5.0V; a tap opens SUPPLY > OPTIONS > LIMITS |
@@ -271,9 +271,9 @@ SERVO PULSES at 1000-2000 writes PULSE LOWER 1000.0us and PULSE UPPER 2000.0us i
 
 ### Programming LEFT ANGLE and RIGHT ANGLE
 
-For KST/Chaservo, SEARCH + PROGRAM requires PORT on PROG PORT with PWM active and a way to power-cycle the servo. On a manually wired bench, this means a PD mini with output on; the hold sets it to 5.0V. Written settings take effect only after power cycling.
+For KST/Chaservo, SEARCH + PROGRAM requires PORT on PROG PORT with PWM active and a way to power-cycle the servo. On a manually wired bench, this means a PD mini; the hold sets it to 5.0V and switches its output on. Written settings take effect only after power cycling.
 
-Without a PD mini, SEARCH + PROGRAM and SERVO PULSES 1000-2000 are unavailable. The left card shows `ONLY THE SEARCH RUNS: PROGRAMMING NEEDS A PD MINI`. SEARCH ONLY can run if the INA3221's latest rail voltage is at least 4.8V. With a PD mini present, its output must be on; a non-PWM port, or a rail below 4.8V without a PD mini, also blocks SEARCH ONLY.
+Without a PD mini, SEARCH + PROGRAM and SERVO PULSES 1000-2000 are unavailable. The left card shows `ONLY THE SEARCH RUNS: PROGRAMMING NEEDS A PD MINI`. SEARCH ONLY can run if the INA3221's latest rail voltage is at least 4.8V. A PD mini whose output is off while something else feeds the rail with 3.0V or more, a non-PWM port, or a rail below 4.8V without a PD mini also blocks SEARCH ONLY.
 
 On the rbmod carrier, PROG 5V supplies the programming port and replaces the PD mini for these power cycles. With it on, SEARCH + PROGRAM and SERVO PULSES are available. With it off, the PROG 5V row reads `START SWITCHES IT ON` while SAFE: the hold switches it on. The PD mini on the servo rails is not used or monitored by this port run.
 
@@ -319,7 +319,7 @@ Hitec has no pulse registers, so SERVO PULSES is locked. The run uses an unmeasu
 - A classic servo needs a PD mini, or PROG 5V on the rbmod carrier, for every session, the read included: `Classic servos need a PD mini, as the bench must switch their supply: set one up on SUPPLY.`
 - The 2s ARM + START hold is the consent CHECK THIS CHANGE asks for; each write opens the write gate for itself and shuts it at its end.
 - No servo answering the first CONNECT ends SEARCH + PROGRAM with `no Hitec servo read`. SEARCH ONLY goes on from PULSE MIN to PULSE MAX.
-- The backup file HITEC001 to HITEC999 is saved before the first write. To restore, load it on FILES of the Hitec programmer and write it: the left card says `LOAD HITEC001 IN FILES`.
+- The backup file HITEC001 to HITEC999 is saved before the first write. To restore, use RESTORE on the HITEC page, or load the file on FILES there and write it: the left card says `BEFORE: HITEC001` and `RESTORE IN HITEC`.
 
 ### What ends a limit run
 
@@ -338,7 +338,7 @@ A FAIL ends the pulse the same way. After FOUND, FREE and PASS the servo first r
 
 ![A run stopped after a write](view:servo-limrun-stopped)
 
-Written settings remain in the servo after the run. The left card shows `RESTORE IN KST`. For KST/Chaservo, use CONNECT and READ ALL in the programmer, then choose `Settings before the limit run.` under RESTORE. A later session creates its own backup on its first write.
+Written settings remain in the servo after the run. The left card shows `RESTORE IN KST`. For KST/Chaservo, use CONNECT and READ ALL in the programmer, then choose under RESTORE `Settings before the limit run.` for a servo with a label, or the run in `Values before a failed run (1).` for one without. A later session creates its own backup on its first write.
 
 ![RESTORE after a limit run](view:servo-limrun-restore)
 

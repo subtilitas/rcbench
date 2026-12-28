@@ -114,6 +114,17 @@ entries:
     wireless_srv (rcbench_extram_bss)
     log_graph_draw (rcbench_extram_bss)
     upd_wiz_card (rcbench_extram_bss)
+    # The render loop alone reads and writes the six below: the panel's
+    # services that call into them (upd_service(), c6_service(),
+    # devupd_service(), motor_log_ui_service()) run in it.  The control
+    # task calls supply_refusal_pd_now() and supply_refusal_p5_now(), which
+    # have no state; the one static there is supply_refusal_gate()'s line.
+    esc_wire_draw (rcbench_extram_bss)
+    yge_panel_draw (rcbench_extram_bss)
+    upd_wiz_view (rcbench_extram_bss)
+    graph_key (rcbench_extram_bss)
+    settings_screen (rcbench_extram_bss)
+    supply_refusal (rcbench_extram_bss)
 
 [mapping:rcbench_bench_psram]
 archive: libbench.a

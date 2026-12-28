@@ -60,6 +60,7 @@ PASS-THROUGH sends receiver channels to the servo PWM outputs you choose on the 
 2. Tap CH 1 to CH 16 in its list. REVERSE turns the direction round, REMOVE takes the channel away.
 
 ![The list of an output](view:analyser-map-list)
+![No output on SERVO PWM](view:analyser-map-none)
 
 The choice is kept after a restart. On an ARMED bench it cannot be changed: switch to SAFE first. If the tab says `No output is set to SERVO PWM: tap OPEN OUTPUTS.`, tap OPEN OUTPUTS and bind the servo's output there first.
 
@@ -112,7 +113,7 @@ After WAIT, FAILSAFE or SILENT the servos move again after 3 good frames, with n
 
 ![The receiver screen with nothing on the wire](view:analyser-silent)
 
-The state block reads NO SIGNAL while no frame has arrived for 100ms, and while the line is not listening. The line under the word says which: the IOmcu does not answer, it has no receiver page, another page holds the ports, the heartbeat is missing, the port has no pin, or the line is parked after a stop. A tap on the state block asks the line again after a stop or a refusal.
+The state block reads NO SIGNAL while no frame has arrived for 100ms (CRSF 250ms, EX Bus 200ms), and while the line is not listening. The line under the word says which: the IOmcu does not answer, it has no receiver page, another page holds the ports, the heartbeat is missing, the port has no pin, or the line is parked after a stop. A tap on the state block asks the line again after a stop or a refusal.
 
 ![The line parked after a stop](view:analyser-rbmod-stopped)
 
@@ -141,6 +142,9 @@ The line in the footer says why PASS-THROUGH is off or lacks an output:
 | `BENCH ARMED: SAFE FIRST` | press DISARM on the screen that armed, then tap ON again |
 | `AUTO FOUND NO BUS: PICK ONE` | switch the receiver on, or choose its bus |
 | `IOMCU TOO OLD: UPDATE IT (4.55)`, `NO PPM YET: UPDATE IOMCU (4.58)`, `NO CRSF YET: UPDATE IOMCU(4.60)`, `FUTABA ONLY: UPDATE THE IOMCU` | update the IOmcu to the link protocol named or a later one |
+| `MAP AN OUTPUT ON MAPPING FIRST` | give an output a channel on MAPPING |
+| `OUTPUTS NOT READ: CHECK THE CAN` | check the CAN cable and the IOmcu's power |
+| `PINS DAMAGED: SEE OUTPUTS` | CLEAR ALL on OUTPUTS, then set the pins again |
 | `LINE NOT OPEN IN 3s: TAP AGAIN`, `IOMCU TOOK NO BUS: TAP AGAIN`, `NOT TAKEN: TAP AGAIN` | tap PASS-THROUGH ON again |
 | `STOPPED: TAP TO START AGAIN`, `CUT BY A STOP: TAP AGAIN` | reset STOP when it is latched, then tap ON |
 | `IOMCU LOST: CHECK CAN, TAP`, `NO IOMCU: CHECK THE CAN CABLE` | check the CAN wires and the IOmcu's power |

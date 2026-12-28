@@ -391,7 +391,7 @@ The 20 wires 67 to 86 carry the node end as `a` and the INA228 pin as `b`. The w
 of each end. Pins of the I2C socket of the display node are marked as unconfirmed: the docs take their order
 from the schematic's text. The INA228 board is the choice of the variant "INA228 board": the MATEK board
 (200µΩ, address 0x45) or the module with XT90 plugs. For the module the address is the one of the MATEK
-board (owner statement), the shunt value is not stated, and the check entry names NODE SHUNT (50 to
+board (project statement), the shunt value is not stated, and the check entry names NODE SHUNT (50 to
 10,000µΩ) and INA228 ADDRESS (AUTO finds 0x40 to 0x4F). A check entry per board gives the file names of
 its image for USB and for the update over Bluetooth LE.
 
@@ -641,15 +641,14 @@ page gives at most 2.6 pt for the widest picture. The swap is 1 line in
 ## Workflow
 
 `.github/workflows/pages.yml` runs when the label `ci` is added to a pull
-request and on a push to `main`, each when it touches `configurator/`, the
-workflow file, or the panel's web help (`help/`, `docs/img/`,
-`tools/help_site.py`). A push to a pull request starts no run.
+request and on a push to `main` that touches a web part, a file the web parts
+read, or a source of the API reference. `tools/pages_changes.py` picks the jobs. A push to a pull request starts no run.
 
 | Job | Does |
 |---|---|
 | `core` | Type check, tests, data check and coverage figure of `core/`. |
 | `build` | Fails when `src/stub` exists or `src/core.ts` does not import `../core/index.ts`. Type check, unit tests, drawings check, build, size check. Keeps `dist/` as artifact `configurator-dist` and 2 files of the PDF export as artifact `configurator-pdf-samples`, each for 14 days. |
-| `smoke` | Playwright against the artifact of `build`: `e2e/smoke.spec.ts`, `e2e/select.spec.ts`, `e2e/export.spec.ts`, `e2e/diagram.spec.ts`. Keeps the screenshots of the wiring picture as artifact `configurator-diagram-shots` for 14 days. A failed test leaves its trace and screenshot as an artifact for 14 days. |
+| `smoke` | Playwright against the artifact of `build`: every file `e2e/*.spec.ts`. Keeps the screenshots of the wiring picture as artifact `configurator-diagram-shots` for 14 days. A failed test leaves its trace and screenshot as an artifact for 14 days. |
 | `matrix` | Playwright against the artifact of `build` in 8 cells and on the hash corpus, in 4 shards. No retry. A failed test leaves its trace and screenshot as an artifact for 14 days. |
 | `help` | Builds the panel's web help with `tools/help_site.py`, which runs every check of the help first. Keeps it as artifact `help-site` for 14 days. |
 | `deploy` | Publishes the artifact to GitHub Pages, with `help-site` in its `help/` folder. Runs on a push to `main` only, after the other jobs pass. The size budget covers the configurator's files only. |
@@ -769,8 +768,8 @@ file names no stage, so the checks follow the stages as one list.
 - What powers an ESC during programming other than ESC STICK is not stated.
 - The rbmod carrier is not in the data: the page plans the RP2350-CAN wired by hand or on the Osoyoo breakout
   board. On the carrier the tap pin is GPIO 22 on connector J9.
-- 8 of 22 parts have a picture. MATEK board, servo, ESC, PD charger, microSD card, motor simulator, phase tap,
-  DC supply of the Osoyoo breakout board, cables, power node and angle node: no picture.
+- 7 of 22 parts have a picture: the IOmcu, the PD mini, the INA3221, the AS5600, the INA228 module with XT90
+  plugs, the emergency stop button and the T-plug. The other 15 and the MATEK board have none.
 - Photo `02-pd-mini`: the left third is out of focus.
 - The schematic has no zoom control. Below 1024px width it scrolls sideways in its box.
 - Wiring picture: wire 31 ends on no wire point and is not drawn; the table lists it.
@@ -779,8 +778,8 @@ file names no stage, so the checks follow the stages as one list.
 - Wiring picture: the colours are not checked against a colour-vision simulation. Width, wire number
   and table carry the same facts.
 - Wiring picture in the PDF export: not shown. See "Wiring picture".
-- 16 wires use a lane that differs from the `route` in the data file: wires 10,
-  14, 21, 22, 28, 29, 30, 45, 46, 47, 51, 56, 57, 58, 59 and 60. The table is `GEO.laneFix` in
+- 28 wires use a lane that differs from the `route` in the data file: wires 10,
+  14, 21, 22, 28, 29, 30, 45, 46, 47, 51, 56 to 60, 69, 70, 71, 74 to 78, 81, 82, 85 and 86. The table is `GEO.laneFix` in
   `src/draw/layout.ts`. With the lanes of the data file, wires of different
   nets share a line or a pill covers a wire of another pin. A lane changed in
   the data file for one of these wires has no effect on the drawing.
@@ -796,8 +795,7 @@ file names no stage, so the checks follow the stages as one list.
 - Parts to buy: a "have it" tick that leaves the hash because its row stopped being a row to buy does not
   come back when the row returns. Example: `h=ina228.matek`, then the variant XT90 module, then the variant
   Matek board again: the Matek row stands among the rows to buy without a tick.
-- Parts to buy: the maker pages answered with HTTP 200 on 2026-10-13; the page does not check them at run
-  time. The PD mini page is the maker's GitHub repository. The DAOKAI INA3221 board and the XT90 INA228
+- Parts to buy: the page does not check at run time that a maker page answers. The PD mini page is the maker's GitHub repository. The DAOKAI INA3221 board and the XT90 INA228
   module have no maker page. The maker of the XT90 module is not known.
 - Parts to buy: the Matek page names the I2C-INA-BM with an INA228 or an INA238; the bench refuses the
   INA238. The check line names the chip to look for.

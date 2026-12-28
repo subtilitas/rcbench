@@ -73,6 +73,21 @@ bool analyser_map_list_event(const touch_event_t *evt);
  */
 bool analyser_map_press(int x, int y);
 
+/** @brief Why PASS-THROUGH ON would drive no output. */
+typedef enum {
+    ANM_GAP_NONE = 0, /**< an output is mapped                           */
+    ANM_GAP_EMPTY,    /**< the outputs are read, and none has a channel  */
+    ANM_GAP_UNREAD,   /**< the outputs are not read from the IOmcu       */
+    ANM_GAP_ODD       /**< the IOmcu answers with pages that describe no
+                           binding: the pins are to be set anew          */
+} anm_gap_t;
+
+/**
+ * @brief Whether an output of the binding read has a receiver channel.
+ * @return ANM_GAP_NONE when one has, else what is missing
+ */
+anm_gap_t analyser_map_gap(void);
+
 /**
  * @brief The lift of the contact analyser_map_press() took: a tap on the face
  *        it began on opens the list, a tap on OPEN OUTPUTS the OUTPUTS

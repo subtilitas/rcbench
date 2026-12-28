@@ -8,7 +8,7 @@ ESP32-C6-Zero zeigen die Verbindung an der RGB-LED WS2812 des Boards
 unterscheiden: Das Panel hält die Bindung, und das Modul sendet
 Advertising, bis sich ein Central verbindet. Die LED zeigt also die
 Verbindung, nicht die Bindung. Ein gebundenes Modul, dessen Panel aus
-ist, blinkt blau wie ein neuer.
+ist, blinkt blau wie ein neues.
 
 | Vorrang | Bedingung | LED |
 | --- | --- | --- |

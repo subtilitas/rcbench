@@ -28,7 +28,7 @@
 #define P5_BTN_X (618 - PROG5V_BOX_BTN_W / 2)
 #define P5_BTN_Y (126 - PROG5V_BOX_H / 2)
 
-enum { ST_OFF = 2, ST_ON = 3 };
+enum { ST_UNKNOWN = 1, ST_OFF = 2, ST_ON = 3 };
 
 /* SUPPLY fresh on a board that switches the ports' 5V, which reads
  * @p state with no port holding it. */
@@ -100,6 +100,16 @@ TEST_CASE(a_press_while_a_port_holds_the_5v_says_why)
     ev(p5x(), p5y(), TOUCH_EVENT_DOWN, 1);
     CHECK(ui_router_alert() != NULL);
     CHECK_STR_EQ(ui_router_alert(), ui_tr(TX_P5_LOCKED));
+    ev(p5x(), p5y(), TOUCH_EVENT_UP, 1);
+    ticks(10, 0.25f);
+    CHECK(!prog5v_box_poll_cmd(NULL));
+    /* Not read, with no port on it: that reason, not a programmer's. */
+    ui_router_set_alert(NULL);
+    prog5v_box_publish(ST_UNKNOWN, 21u, (uint8_t)PROG5V_HELD_NONE);
+    scr->tick(0.02f);
+    ev(p5x(), p5y(), TOUCH_EVENT_DOWN, 1);
+    CHECK(ui_router_alert() != NULL);
+    CHECK_STR_EQ(ui_router_alert(), ui_tr(TX_P5_NOT_READ));
     ev(p5x(), p5y(), TOUCH_EVENT_UP, 1);
     ticks(10, 0.25f);
     CHECK(!prog5v_box_poll_cmd(NULL));

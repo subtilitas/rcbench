@@ -1039,8 +1039,9 @@ static void arm_refused_say(cmd_verdict_t v, const char *line)
         break;
     case CMD_NO_METER:
         /* MOTOR & ESC's and ESC STICK's runs read BENCH: with INA228 SOURCE
-         * NODE they need the node streaming. */
-        control_alert(TR(ALERT_ARM_PNODE));
+         * NODE they need the node streaming, and streaming a reading. */
+        control_alert(panel_pnode_unread() ? TR(ALERT_ARM_PNODE_UNREAD)
+                                           : TR(ALERT_ARM_PNODE));
         break;
     case CMD_GO:
     case CMD_PUMP:

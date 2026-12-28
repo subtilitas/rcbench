@@ -26,24 +26,37 @@
  * included after it may meet. */
 #include "servo_screen_core_int.h"
 
+rail_t svs_feed_rail(void)
+{
+    if (!lim_fixed_supply()) {
+        return svs_rail_now();
+    }
+    /* The rbmod carrier's programming port: the servo runs from the PROG
+     * 5V, whatever meter the rail has.  Its channel's reading, or none:
+     * never the PD mini's. */
+    rail_t r;
+    uint16_t mv = 0u;
+    int16_t ma = 0;
+    memset(&r, 0, sizeof(r));
+    const bool ok = prog5v_box_last(&mv, &ma, NULL);
+    r.v_ok = ok;
+    r.i_ok = ok;
+    r.v = (float)mv / 1000.0f;
+    r.i = (float)ma / 1000.0f;
+    r.p = r.v * r.i;
+    r.q_a = svs_fixed_of(r.i, 100.0f);
+    return r;
+}
+
 void svs_feed_now(svs_feed_t *f)
 {
     if (f == NULL) {
         return;
     }
     memset(f, 0, sizeof(*f));
+    f->r = svs_feed_rail();
     if (lim_fixed_supply()) {
-        /* The rbmod carrier's programming port: the servo runs from the
-         * PROG 5V, whatever meter the rail has.  Its channel's reading, or
-         * the word that there is none: never the PD mini's. */
-        uint16_t mv = 0u;
-        int16_t ma = 0;
-        const bool ok = prog5v_box_last(&mv, &ma, NULL);
-        f->r.v_ok = ok;
-        f->r.i_ok = ok;
-        f->r.v = (float)mv / 1000.0f;
-        f->r.i = (float)ma / 1000.0f;
-        f->r.p = f->r.v * f->r.i;
+        const bool ok = f->r.v_ok;
         /* Its meter: `INA PROG 5V` for the carrier's channel named by its
          * rail, `PROG 5V 0x40 CH3` for one named by its address; `PROG 5V`
          * and the word alone without a reading, which the line's width
@@ -62,7 +75,6 @@ void svs_feed_now(svs_feed_t *f)
         f->plot = &s.p5_power;
         return;
     }
-    f->r = svs_rail_now();
     f->plot = &s.power;
     /* A node target: the node's port is the meter, a measurement. */
     if (servo_node_drive_feed_name(f->name, sizeof(f->name))) {

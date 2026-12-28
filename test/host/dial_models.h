@@ -17,6 +17,7 @@
 
 #include "dial_face.h"
 #include "dialknob.h"
+#include "render_versions.h"
 
 /** @brief The faces with a fixed model, in the committed images' order. */
 typedef enum {
@@ -36,6 +37,7 @@ typedef enum {
     DM_OFF_ASK,
     DM_BATT_EMPTY,
     DM_TOUCH_SILENT,
+    DM_BOND_UNREAD,
     DM_COUNT
 } dial_model_id_t;
 
@@ -44,7 +46,7 @@ static const char *const k_dial_model_name[DM_COUNT] = {
     "navigation", "value-set", "servo-live", "motor-armed", "motor-safe",
     "link-lost", "link-ended", "waiting", "bind", "other", "update-ask",
     "update-send", "off-warn", "off-ask", "batt-empty",
-    "touch-silent",
+    "touch-silent", "bond-unread",
 };
 
 /** @brief A model and the view beside it. */
@@ -262,8 +264,10 @@ static inline void dial_model(dial_model_t *m, int id, uint8_t lang)
         m->view.upd = id == DM_UPDATE_ASK ? DIAL_UPD_ASK : DIAL_UPD_SEND;
         m->view.upd_secs = 27u;
         m->view.upd_pct = 42u;
-        m->view.upd_from[1] = 24u;
-        m->view.upd_to[1] = 25u;
+        for (int k = 0; k < 3; ++k) {
+            m->view.upd_from[k] = (uint16_t)ex_version(EX_VER_OLDER).n[k];
+            m->view.upd_to[k] = (uint16_t)ex_version(EX_VER_RUNNING).n[k];
+        }
         break;
     case DM_OFF_WARN:
     case DM_OFF_ASK:
@@ -284,6 +288,12 @@ static inline void dial_model(dial_model_t *m, int id, uint8_t lang)
     case DM_TOUCH_SILENT:
         dm_state(m, 0);
         m->view.touch_silent = true;
+        break;
+    case DM_BOND_UNREAD:
+        m->view.ready = false;
+        m->view.bound = false;
+        m->view.bond_unread = true;
+        m->view.rssi = DK_RSSI_NONE;
         break;
     case DM_BIND:
         m->view.ready = false;

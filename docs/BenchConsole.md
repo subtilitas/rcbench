@@ -85,13 +85,13 @@ are dropped, followed by `err output full, N bytes dropped`.
 
 ```text
 > r 0x00 0 2
-data page=0x00 off=0 n=2: 0x0004 0x002B
+data page=0x00 off=0 n=2: 0x0004 0x003D
 > w 0x2A 4 1 5000 1000
 nack page=0x2A off=4: NOT_ARMED (5)
 ```
 
 Lines typed are shown here after `> `; the console prints no prompt. The
-first line reads the protocol version, 4.44. The second is SUPPLY's ON at
+first line reads the protocol version, 4.61. The second is SUPPLY's ON at
 5000mV and 1000mA, refused because no panel sends a heartbeat. With a
 panel running, the same line is taken:
 
@@ -689,7 +689,7 @@ The commands reach the pages through `link_dev_apply()`. A request from the cons
 
 At IOmcu start-up, output waits in the 2,048-byte buffer for a USB host or
 a panel, up to the buffer's capacity. The first line,
-`rcbench-iomcu: firmware 0.24.1-rc8, protocol 4.50`, names the build and is
+`rcbench-iomcu: firmware 0.24.1-rc8, protocol 4.61`, names the build and is
 said once; the line after it, `rcbench-iomcu: reset ...`, gives the cause of
 the start and repeats every 3s; the line after that, `rcbench-iomcu: boot ...`, gives the boot ROM's
 record of that boot ([Bringup](Bringup.md#why-the-iomcu-last-started)). A line from the panel is processed as a whole without changing a

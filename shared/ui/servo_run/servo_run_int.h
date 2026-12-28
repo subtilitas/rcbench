@@ -91,6 +91,9 @@ typedef struct {
                            wait on it mean nothing yet               */
     bool no_node;     /**< and it is that the node is not there: the
                            meter, the node's own, waits on it too    */
+    bool waits;       /**< the ARM row, SAFE, while another reason
+                           refuses the hold: the row shows a dash,
+                           not START ARMS                            */
 } svs_gate_row_t;
 /** @brief Why the target's programming port gives no servo pulse:
  *         servo_run_port_refusal() of the port the tester drives.  The age of

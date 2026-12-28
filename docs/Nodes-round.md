@@ -159,6 +159,7 @@ MAX/MIN, a button of 162px. SETUP is not on the home.
 | --- | --- |
 | ![The POWER home](img/rnode-meter.png) | a run on a 6S pack, linked |
 | ![No sensor](img/rnode-no-sensor.png) | no window from the INA228 in the last 200ms: dashes and `NO SENSOR` in amber, on USB |
+| ![Not readable](img/rnode-not-readable.png) | the stored shunt cannot be read: dashes ([A shunt or address that cannot be read](Nodes-setup.md#a-shunt-or-address-that-cannot-be-read)) |
 | ![MAX/MIN](img/rnode-extremes.png) | the highest (MAX) and lowest (MIN) voltage, current and power; BACK goes home; RESET resets the six and the run's mAh and Wh |
 
 ## The ANGLE home
@@ -193,6 +194,16 @@ that wanders across 0.87g or 0.50g keeps the band on show.
 `NOT CALIBRATED` stands in amber while no calibration is applied,
 `BATTERY LOW 3.48V` in amber with the cell under 3.50V.
 
+`SET THE AXIS IN SETUP` stands in amber while NVS does not give the stored
+NODE AXIS back. The node turns about X then, the band's title ends
+in `?`, NODE AXIS in MOUNT reads `NOT READABLE`, and the frames carry
+`RCNODE_ANF_UNCAL` as they do without a calibration: a panel shows
+`NOT CALIBRATED`, and RUDDER AUTO does not start. A calibration does not end it;
+X or Y chosen in MOUNT and saved, or NODE AXIS set over the link, does. SAVE
+without a choice leaves the axis as it is. A second record marks that an axis was
+stored, so a damaged one, which NVS drops, is found; with all of NVS erased, or
+the flash page of both lost, the axis is X as on a new node.
+
 `REMOTE CALIBRATION` stands first, in the accent colour, while a central
 runs CALIBRATE over the link
 ([Settings and CALIBRATE from a central](Nodes-angle.md#settings-and-calibrate-from-a-central)).
@@ -220,6 +231,7 @@ The console's `ang zero` and `ang cal` remain.
 | ![A steep hinge](img/rnode-angle-steep.png) | about Y, q 0.62g, not calibrated |
 | ![A hinge too steep](img/rnode-angle-too-steep.png) | q 0.31g: the cards dimmed |
 | ![No LENGTH](img/rnode-angle-no-length.png) | no LENGTH on either end |
+| ![The axis cannot be read](img/rnode-angle-axis.png) | the stored NODE AXIS cannot be read: the title ends in `?` |
 | ![ZERO SET](img/rnode-zero-set.png) | the 2s after a ZERO |
 | ![ZERO refused](img/rnode-zero-panel.png) | ZERO tapped while linked |
 | ![REMOTE CALIBRATION](img/rnode-angle-remote.png) | a central runs CALIBRATE |
@@ -276,11 +288,12 @@ OFF and DIM AFTER in "latch" ("autooff", "dim").
 | ![The ANGLE hub](img/rnode-setup-angle-hub.png) | the ANGLE role's hub |
 | ![NODE](img/rnode-setup-node.png) | ROLE and NAME |
 | ![SENSOR](img/rnode-setup-sensor.png) | INA228 ADDRESS, SHUNT, INA228 RANGE |
+| ![Not readable](img/rnode-setup-not-readable.png) | the stored address and shunt cannot be read |
 | ![LIGHT](img/rnode-setup-light.png) | LIGHT |
 | ![MOUNT](img/rnode-setup-mount.png) | NODE AXIS, LENGTH, ARC SCALE |
 | ![SCREEN](img/rnode-setup-screen.png) | DIM AFTER, AUTO OFF |
 | ![ROLE](img/rnode-setup-role.png) | ROLE's popup list |
-| ![INA228 ADDRESS](img/rnode-setup-addr.png) | INA228 ADDRESS's popup list on 0x45, its page 2 |
+| ![INA228 ADDRESS](img/rnode-setup-addr.png) | INA228 ADDRESS's popup list on 0x45, its page 3 |
 | ![INA228 RANGE](img/rnode-setup-range.png) | INA228 RANGE's popup list |
 | ![LIGHT's values](img/rnode-setup-light-pick.png) | LIGHT's popup list |
 | ![NODE AXIS](img/rnode-setup-axis.png) | NODE AXIS's popup list |

@@ -35,3 +35,9 @@ extern bool s_touch_ok;
  * Render loop only.
  */
 extern char s_boot_alert[ALERT_MAX];
+/**
+ * @brief s_boot_alert reports a success: the green band (start_note_show()).
+ *
+ * Render loop only.
+ */
+extern bool s_boot_good;

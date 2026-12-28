@@ -11,7 +11,7 @@ Every screen shares the top status band. From right to left it shows STOP,
 or after a run), the arm chip, any reported FAULT code or
 [HWSTOP](#hwstop), the mode, and LINK or NO LINK. BENCH means the link is up and the panel controls the IOmcu's
 outputs. SIM means no IOmcu answers and the panel uses its own models.
-INJECT replaces either mode while a touch injector answers at I2C
+LA means the IOmcu runs the [logic analyser](LogicAnalyser.md) image. INJECT replaces the mode while a touch injector answers at I2C
 (Inter-Integrated Circuit) address 0x14. The panel checks for an injector
 once, at startup.
 
@@ -162,6 +162,14 @@ says to flash both boards from one release.
 
 ![The ARMED MOTOR box](img/band-armed.png)
 
+![The ARMED SERVO box](img/band-armed-servo.png)
+
+![ARMED MOTOR + NODE: the bench and the servo node are ARMED](img/band-node.png)
+
+![CONFIRM ON NODE: the node's card waits for its hold](img/band-node-confirm.png)
+
+![NODE LOST: a STOP latched by the servo node's error](img/band-node-lost.png)
+
 ### HWSTOP
 
 ![HWSTOP in FAULT's place, and its box](img/band-hwstop.png)
@@ -198,6 +206,10 @@ WAIT, FAILSAFE, SILENT and OFF show no chip.
 ### Supply chip
 
 ![The supply chip and its box](img/band-supply.png)
+
+![Two outputs on: SUPPLY's and the programming ports' 5V](img/band-supply-two.png)
+
+![An output that does not answer](img/band-supply-lost.png)
 
 While a supply output is on, every screen's band shows it left of the arm
 chip: a bolt and `7.4V ON` in red inside a red outline. The full red fills
@@ -428,7 +440,7 @@ ARMED.
 | FILES, panes | 3 | LOGS, the left pane's folder, a row and scroll bar; RESCAN, COPY, MOVE, RENAME; the right pane, DELETE, NEW, INFO, OPEN |
 | WI-FI, radio off | 3 | ACCESS POINT, JOIN HOME NETWORK, CHOOSE HOME NETWORK, FORGET HOME NETWORK, ACCESS CODE ON or OFF; HOTSPOT PASSWORD and ACCESS CODE, RANDOM or KEPT; the card |
 | WI-FI, radio on | 1, 2 with the writes' button | the rows while the page is served, the lines under them, WI-FI OFF; the browser writes' button |
-| UPDATES | 2 | CHECK FOR UPDATES or CANCEL; the card, the download's hold once a check found a newer release, OPTIONS |
+| UPDATES | 2 | CHECK FOR UPDATES or CANCEL, the steps; the card, the current step's hold or OPEN WI-FI, SKIP THIS STEP or SHOW SKIPPED STEPS, CANCEL UPDATE while an update that can be cancelled runs, OPTIONS |
 | UPDATES, OPTIONS | 2 | as a settings list |
 | UPDATES, SINGLE UPDATES | 2 | the IOmcu section, its hold, the WIRELESS DEVICES entry; the heading, the C6 radio's hold, BACK |
 | UPDATES, the wireless devices' page | 1 | the three device rows, CANCEL UPDATE while an update runs, BACK |
@@ -538,7 +550,7 @@ show while ARMED.
 | ESC STICK, makers or models | BACK and the first row (2); SEARCH, `^` and `v`, and the count under the rows (3) |
 | ESC STICK, a profile | BACK, the first item and the note under the card (3); the first item's `-` and `+`, the side column's `^` and `v`, MANUAL INTERVENTION REQUIRED where the profile has manual steps, RUN and OPTIONS (4 or 5) |
 | ESC STICK's OPTIONS | as a settings list |
-| IMU | SCAN FOR SENSORS, ZERO and CLEAR ZERO (3); the sensor's lines, X Y Z, the RATE line, HOLD 2s: CALIBRATE and OPTIONS (5) |
+| IMU | Scan for sensor, Zero and Clear zero (3); the sensor's lines, X Y Z, the RATE line, HOLD 2s: CALIBRATE and OPTIONS (5) |
 
 ![ESC STICK's guide at page 1 on a profile](img/help-motor-stick.png)
 
@@ -791,10 +803,10 @@ DISARM, OUTPUT OFF or a CONNECT that switches no supply, never carries it.
 | --- | --- |
 | ARM on MOTOR & ESC and SERVO | `Hold 2s to switch to ARMED.` |
 | ARM on LIVE, SWEEP and RUDDER while it switches PORT PWM or the supply on | `Hold 2s: the port and its supply go on, then ARM.` |
-| OUTPUT ON on SUPPLY and in SERVO's supply box, `6.00V ON` in RECEIVER's servo supply box | `Hold 2s to switch the output on.` |
+| OUTPUT ON on SUPPLY, `6.00V ON` in RECEIVER's servo supply box | `Hold 2s to switch the output on.` |
 | PROG 5V ON in the PROG 5V box on SUPPLY and RECEIVER, rbmod carrier | `Hold 2s to switch the programming ports' 5V on.` |
 | CONNECT on the KST and HITEC programmers, where the session switches the servo's supply | `Hold 2s to connect and switch the port's supply on.` |
-| APPLY on the HV, frame rate and soft limit warnings of SERVO, KST and Chaservo, and on Hitec pages | `Hold 2s to apply.` |
+| The hold on the HV, frame rate and soft limit warnings of SERVO, KST and Chaservo, and on Hitec pages | `Hold 2s to apply.` |
 | HOLD 2s: ARM + START on TEST | `Hold 2s to arm and start the test.` |
 | HOLD 2s: ARM + START on LIMIT RUN | `Hold 2s to switch the port and its supply on, ARM and start the limit run.` |
 | HOLD 2s TO WRITE, and WRITE n VALUES on the KST and HITEC programmers | `Hold 2s to write.` |
@@ -1131,8 +1143,8 @@ shared control determines the fonts and internal spacing.
   fields less than 56px tall.
 - **Tabs.** A row of tabs 32px tall or taller draws its labels in the
   10 x 20 face when every label fits its tab with 6px each side in the
-  language shown; another row draws them in 8 x 16. LOGS' ROOT, USER and
-  BENCH and the PROG PORT entry's segments on OUTPUTS are in 10 x 20. The
+  language shown; another row draws them in 8 x 16. LOGS' ROOT, USER,
+  BENCH and PLANES and the PROG PORT entry's segments on OUTPUTS are in 10 x 20. The
   strips of SERVO and MOTOR & ESC are 40px tall and draw in 10 x 20;
   SUPPLY's is 24px tall and keeps 8 x 16. RECEIVER's and BALANCE's tabs
   are 150 x 48px and draw in 10 x 20.
@@ -1165,10 +1177,12 @@ y 436.
 | SUPPLY | OUTPUT ON / OFF | the list of the supply's limits and the PD mini's wiring |
 | ESC STICK, on a profile's page, its run and its result | RUN n / ABORT / OK | the list of the supply and the 12 timing settings |
 | IMU | HOLD 2s: CALIBRATE | SETUP's WIRELESS list at the IMU entry |
-| UPDATES | HOLD 2s TO DOWNLOAD & INSTALL, with a newer release found | the list of the reminder, the releases and Single updates |
+| SERVO, a function screen | ARM / DISARM, HOLD 2s: ARM + START / the run's stop, or WRITE n VALUES | the list of the function; empty on a screen without one ([Settings](#settings)) |
+| UPDATES | empty; CANCEL UPDATE while an update that can be cancelled runs | the list of the reminder, the releases and Single updates |
 | LOGS, on the file list | empty | SETUP's SD CARD list |
 | FILES, on the panes | empty | SETUP's SD CARD list |
-| RECEIVER, BALANCE | empty | nothing: the slot is empty |
+| RECEIVER | the state of the pass-through; ARM / DISARM while it is on | nothing: the slot holds PASS-THROUGH ON / OFF |
+| BALANCE | empty | nothing: the slot is empty |
 
 A list opened from SETUP's SENSORS or SD CARD is SETUP's own; its home
 tag returns to the screen that opened it. WI-FI and OUTPUTS have no
@@ -1176,7 +1190,7 @@ footer.
 
 | Slot | What it holds |
 | --- | --- |
-| left | the screen's name in 12 x 24 and, under it in 10 x 20, what it drives: `GPIO 0 DSHOT300`, `PD MINI TX GPIO 12 RX GPIO 13`, `SIMULATED`; in the warning colour while it drives nothing, `NO MOTOR PIN` |
+| left | the screen's name in 12 x 24 and, under it in 10 x 20, what it drives: `GPIO 0 DSHOT300`, `PD MINI TX GPIO 19 RX GPIO 18`, `SIMULATED`; in the warning colour while it drives nothing, `NO MOTOR PIN` |
 | middle | the screen's one 2s hold, on every screen: ARM / DISARM, OUTPUT ON / OFF ([Hold buttons](#hold-buttons)) |
 | right | OPTIONS (German `OPTIONEN`), a neutral button with SETUP's sliders icon |
 
@@ -1253,7 +1267,7 @@ before opening the menu. Tap to skip the wait.
 
 ## Motor & ESC
 
-![Motor and ESC](img/motor.png)
+![Motor and ESC](img/motor-plot.png)
 
 MOTOR & ESC has two tasks along the top: LIVE and PROGRAM (German `LIVE`,
 `PROGRAMMIEREN`). Each tab is 150 x 40px, starting at body y 8; the page
@@ -1344,8 +1358,7 @@ none is known. Leaving MOTOR & ESC switches the bench to SAFE.
 
 The home tag on OUTPUTS returns to the task where TARGET was tapped. If
 another screen is opened in between, the next entry to MOTOR & ESC starts
-on LIVE, as from the menu tile. TARGET is locked and shows a locked edge
-under any of these conditions:
+on LIVE, as from the menu tile. TARGET is grey and takes no press under any of these conditions:
 
 | Condition | Why |
 | --- | --- |
@@ -1588,9 +1601,8 @@ EFF rather than efficiency because of them:
   percentage, and a figure above 100% means the rated value is wrong; the
   screen shows that rather than hiding it, capped at 199%.
 
-Rated kV comes from the connected ESC if it reports a value. No supported
-ESC reports it, so the panel uses `Rated kV`, which defaults to zero. A
-guessed kV can produce a plausible but incorrect percentage. With no kV
+Rated kV is the setting `Rated kV`, which defaults to zero: no ESC reports
+one to the bench. A guessed kV can produce a plausible but incorrect percentage. With no kV
 entered, the field stays empty and no percentage appears. Measured rpm/V
 appears regardless because it does not depend on rated kV.
 
@@ -1735,7 +1747,7 @@ the switch arms no motor. It has two more columns before `source`:
     switch to ARMED, to 1mAh and 0.01Wh.
 - `pulse` is the pulse COMMANDED shows, in whole us. It is empty while a
   programming session holds the port.
-- `angle` is the angle from the selected source, AS5600 or IMU, shown by
+- `angle` is the angle from the selected source, AS5600, IMU or the angle node, shown by
   MEASURED, to 0.1°. It is empty when the source is disabled, has no valid
   reading or the link is down.
 - A cell is empty while its meter has not delivered that reading.
@@ -1842,7 +1854,7 @@ The sites:
 | `READING` | the supply silent, or answering without a reading |
 | `CARD` | a write to the card failed |
 | `PROG` | a programmer's session fault |
-| `DIAL` | the M5Stack Dial lost while ARMED |
+| `DIAL` | the Dial lost while ARMED |
 | `NODE` | the power node's readings lost |
 | `LINK` | the IOmcu refused the switch to ARMED or the ARM of an armed bench, went quiet, or appeared under an armed bench; with SETUP > PANEL > Hardware stop OFF this includes the bench's stop button |
 | `RENDER` | the panel's render loop stood still for 1000ms while an output was on |
@@ -2167,11 +2179,10 @@ written with it. A refused write leaves all changes unsaved and SAVE reads
 
 PROGRAM shows three ESC-programming rows in the task area, using the same
 registry as SERVO (`shared/ui/supply/prog_registry.c`,
-[Programmer](#programmer)). `ESCs via throttle stick` (German
-`ESCs per Gasknüppel`) belongs to STICK MENU (`STICK-MENÜ`). Its right side
-reads `THROTTLE OUTPUT >`: it drives the throttle pins, uses no programming
+[Programmer](#programmer)). The right side of
+`ESCs via throttle stick` (German `ESCs per Gasknüppel`) reads `THROTTLE OUTPUT >`: it drives the throttle pins, uses no programming
 port and requires no IOmcu capability. The second row opens the signal-wire
-session described below. The third, `YGE ESCs` in TELEMETRY WIRE, opens
+session described below. The third, `YGE ESCs`, opens
 [YGE ESC programming](YgeProgramming.md); it stays dimmed until the IOmcu
 reports `LINK_CAP_YGE`.
 
@@ -2509,34 +2520,37 @@ its address does. Without a window of that channel the rail line reads
 `PROG 5V NO READING` and `--V  --A`, the legend `--V  --A  --W`; the PD
 mini's values never stand in for the PROG 5V.
 
-| Row | Green | Amber | Red |
-| --- | --- | --- | --- |
-| PORT | the port line; on a programming port PORT PWM reads on | on a programming port while SAFE with PORT PWM off: ARM switches it on. Without a target the port line in the warning colour | none |
-| ANGLE, RUDDER | the angle source's name | `NO ANGLE: CHECK THE SOURCE'S WIRES OR LINK`; a tap opens the source's settings | none |
-| ZERO, LIVE | `SET` | `SET ZERO WITH THE SURFACE AT NEUTRAL`, tag `ZERO NOT SET`; a tap sets the zero MEASURED reads from | none |
-| ZERO, RUDDER | `SET` | `SET ZERO WITH THE SURFACE AT NEUTRAL`; a tap sets the zero | none |
-| SUPPLY | the rail reads 3.0V or more without a PD mini: `FED FROM ELSEWHERE` | while SAFE and off: `ARM SWITCHES IT ON`. A rail at 3.0V or more with the PD mini off: `FED FROM ELSEWHERE`, and ARM leaves the PD mini off. No PD mini answers: `EXTERNAL`. A programming port holds the PD mini | `ON` for PROG 5V, `ON 6.00V` for the PD mini, while it feeds the servo. A set point past 6.0V: `TAP: HV WARNING`; a tap opens OUTPUT ON's HV warning. PROG 5V not read or held by a programming port |
-| ARM | none | `HOLD 2s`; `ARM ASKED` while the hold's steps run | `ARMED`. A programmer, a limit run or an automatic test that keeps ARM from the bench, named |
+| Row | Check, or bolt while on | Arrow: ARM does it | Triangle or dash: ARM is not refused | Cross: ARM is refused |
+| --- | --- | --- | --- | --- |
+| PORT | the port line; on a programming port PORT PWM reads on | on a programming port while SAFE with PORT PWM off, `J1-1 PWM OFF` | PORT PWM off and ARM does not switch it, for one while a programmer holds the port; no target, or its pins not read | a port that gives no pulse, with its reason |
+| ANGLE, RUDDER | the angle source's name | - | triangle, `NO ANGLE: CHECK THE SOURCE'S WIRES OR LINK` | - |
+| ZERO, LIVE | `SET` | - | dash, `ZERO NOT SET`: LIVE drives without it; a tap sets the zero MEASURED reads from | - |
+| ZERO, RUDDER | `SET` | - | triangle, `ZERO NOT SET`; a tap sets the zero | - |
+| SUPPLY | bolt: `ON` for PROG 5V, `ON 6.00V` for the PD mini. Check: the rail reads 3.0V or more without a PD mini, `FED FROM ELSEWHERE` | while SAFE and off, `ARM SWITCHES IT ON` | triangle: a rail at 3.0V or more with the PD mini off, `FED FROM ELSEWHERE`, and ARM leaves the PD mini off; no PD mini answers, `EXTERNAL`; a programming port holds the PD mini. Dash: PROG 5V waits on a port with a cross | a set point past 6.0V, `TAP: HV WARNING`; PROG 5V not read or held by a programming port |
+| ARM | bolt, `ARMED` | `HOLD 2s`; `ARM ASKED` while the hold's steps run, `CONFIRM ON NODE` on a node port | dash: another row names the reason ARM is refused | a programmer, a limit run or an automatic test that keeps ARM from the bench, named |
 
 The SUPPLY row's label names the feed: PROG 5V on the rbmod carrier's
 programming port, PD MINI where a PD mini answers, SUPPLY where none does.
 A tap on a row names its state in the alert band, for example
-`SUPPLY: No PD mini answers, so you switch the servo's supply yourself. Or set one up on SUPPLY.`, unless the tap fixes it. PORT opens the port list. No row takes a
+`SUPPLY: No PD mini answers, so you switch the servo's supply yourself. Or set one up on SUPPLY.`, unless the tap fixes it. PORT opens the port list, ANGLE
+the ANGLE SOURCE list ([Servo](Servo.md#angle-source)), and the red SUPPLY row
+past 6.0V the HV warning. No row takes a
 press while another press is held or while ARM's steps run. ZERO takes
 its tap ARMED and SAFE: a zero drives nothing, and the surface sits at
 neutral while the servo holds CENTER.
 
 LIVE's ZERO is the zero MEASURED reads from; after the tap MEASURED reads
-+0.0° at that position. It works for both angle sources:
++0.0° at that position. It works for every angle source:
 
 | ANGLE SOURCE | A tap with a reading on show | Reads SET |
 | --- | --- | --- |
 | AS5600 | takes the live count, 0 to 4095, as ENC CENTER and asks a save: the setting of ENC CENTER on LIVE's and RUDDER's lists and of SETUP > SENSORS > AS5600 center | ENC CENTER is not 0, its default, or a count was taken since the panel started; a center kept from before a restart reads SET |
 | IMU | asks the IMU's own ZERO, the one of SETUP > WIRELESS > IMU: every IMU angle, roll, pitch and yaw, from the current position. It drops RUDDER's zero and MAX taken on the IMU, as that ZERO does | the IMU reports its zero taken; the IMU's zero lasts until the restart |
+| NODE | asks the angle node's own ZERO; refused with its reason in the alert band while the node warms up | the node's zero is taken |
 
 Without a reading from the current link, after a link loss until a new
 reading arrives, while the AS5600 reports no magnet, or without a valid
-IMU reading, a tap takes nothing and names the row's state in the alert
+reading of the IMU or the angle node, a tap takes nothing and names the row's state in the alert
 band: `SET ZERO WITH THE SURFACE AT NEUTRAL`, or `NO ANGLE: CHECK THE SOURCE'S WIRES OR LINK` on a row that reads SET. RUDDER's ZERO is RUDDER's own
 deflection zero ([Rudder deflection](Servo.md#rudder-deflection)) and
 changes no ENC CENTER. Current limitation: a count of 0 taken as ENC
@@ -2549,7 +2563,7 @@ to 1000ms, the INA3221 cannot tell a supply connected to the rail from the
 PD mini's own output. A supply connected in that time feeds the rail beside
 the PD mini, and the steps arm.
 
-![LIVE on the rbmod carrier: PORT PWM and PROG 5V amber, ARM switches them on](img/servo-rbmod.png)
+![LIVE on the rbmod carrier: PORT PWM and PROG 5V behind arrows, ARM switches them on](img/servo-rbmod.png)
 
 RUDDER AUTO and LIMIT RUN keep the PORT button and show a READY card in
 the output card's place: rows of 30px from y 96, ten on each, the most
@@ -2563,7 +2577,7 @@ read-back, arms and starts the run in one hold
 ([Servo: AUTO end points](Servo.md#auto-end-points),
 [Servo: Running it](Servo.md#running-it)). Nothing of the output card
 takes a press on either screen. A tap on RANGE, PULSE MIN to PULSE MAX,
-opens the servo profile with PULSE MIN in view. USER LOGS has no row on
+opens the servo profile with PULSE MIN in view. User logs has no row on
 either card, which is full: their OPTIONS lists hold it, beside DUT
 NAME.
 
@@ -2571,7 +2585,7 @@ TEST shows a READY card in the same place: eight rows from y 96, PORT,
 METER, ANGLE, PD MINI, STEPS, RANGE, ARM and LOG, and the rail line at y
 404. ANGLE names the angle source, refuses nothing, and a tap on it opens
 the ANGLE SOURCE list ([Servo](Servo.md#angle-source)). A tap on RANGE
-opens TEST's OPTIONS list on its RANGE row. LOG reads USER LOGS: `ON`,
+opens TEST's OPTIONS list on its RANGE row. LOG reads User logs: `ON`,
 or `OFF` behind a dash, where a run writes no file. A tap switches it and saves
 it; under a run or its start steps the tap is refused with `LOG: The run
 keeps its setting. Switch it after the run.`, and the row reads the state
@@ -2693,8 +2707,7 @@ or the PD mini's output. The hold's hint reads `Hold 2s: the port and its
 supply go on, then ARM.` and the button flashes 300ms when the hold
 fires. The hold then runs the shared steps of RUDDER AUTO's start: PORT
 PWM, the supply, their read-back within 1000ms, ARM, ARMED within 500ms.
-The button reads each step in amber, `START, STEP 3 OF 5: READ-BACK`; a
-tap on it ends them all off. A step that
+The button names each step in amber, `READ-BACK ...`; a tap on it ends them all off. A step that
 fails switches every output off and names itself in the alert band, for
 example `PROG 5V FAILED: NO ANSWER IN 1000ms. CHECK THE CAN CABLE, HOLD AGAIN`; the band goes when the
 screen is left. Where nothing reads off, the hold arms at once.
@@ -2750,7 +2763,7 @@ What each control does while the bench is SAFE:
 | SPEED | set; sends nothing | set; a held position is sent again at the new rate |
 | The hub's list: TYPE, FRAME RATE, PULSE MIN, CENTER and MAX, TRIM, TRAVEL, REVERSE | set on the hub, where the bench is SAFE; the next ARM rests under them | not reachable: the hub's leave of a function screen switches to SAFE |
 | PORT | a tap opens the list of OUTPUTS and the 4 programming ports | locked; names the lock in the alert band |
-| SET, OUTPUT ON, OUTPUT OFF on KST and HITEC | as on SUPPLY | as on SUPPLY |
+| SET V, SET A on LIVE, SWEEP and RUDDER | a tap opens the keypad | a tap opens the keypad |
 | READY's rows on LIVE, SWEEP and RUDDER | a tap fixes the row or names its state | no press |
 | HOLD 2s: ARM + START on TEST | arms the bench and starts the run after its hold | starts the run after its hold |
 
@@ -2890,24 +2903,26 @@ the run starts: the INA3221 channel while the INA3221 is that meter and the
 supply is the PD mini, the PD mini's readings otherwise, and the model's
 with the supply modelled ([The meter](Servo.md#the-meter)).
 
-MEASURED shows the horn angle from the selected source, AS5600 or IMU,
-in tenths of a degree from -180.0° to +179.9°. The AS5600 angle is measured
+MEASURED shows the horn angle from the selected source, AS5600, IMU or the
+angle node, in tenths of a degree from -180.0° to +179.9°. The AS5600 angle is measured
 from its center count, ENC CENTER, and read 20 times per second. LIVE's
 ZERO row sets that center from the live count, the IMU's zero with ANGLE
-SOURCE IMU. It requires AS5600
-enabled under SETUP > SENSORS, a responding sensor and a detected magnet.
+SOURCE IMU, the node's with NODE. The AS5600 angle requires AS5600 enabled under SETUP > SENSORS, a responding sensor and a detected magnet.
 No response or no magnet (STATUS MD clear) gives `---`; the count is then
 not a valid angle. A weak or strong magnet warning leaves the angle visible
 and identifies the condition in the alert band.
 
-With IMU selected, MEASURED uses its configured axis and sign. Without a
+With IMU or NODE selected, MEASURED uses the configured axis and sign. Without a
 valid selected-source reading it shows `---`. If AS5600 is selected but
 disabled, available servo feedback supplies the angle instead. COMMANDED
 beside it shows pulse width in microseconds.
 
-**The supply can also be set and switched here.** Below the plot, SET shows
-SUPPLY's voltage and current-limit set points and output switch. Both
-screens use the same values; changing either screen updates the other.
+**The supply can also be set here.** Under the READY rows of LIVE, SWEEP and
+RUDDER, SET V and SET A show SUPPLY's voltage and current-limit set points.
+Both screens use the same values; changing either screen updates the other.
+There is no output switch: ARM switches the supply on, DISARM and STOP switch
+it off. On the rbmod carrier's programming port the row reads PROG 5V, whose
+5V is fixed, and takes no press.
 
 - A tap on a set point opens the keypad over the left card. A value outside
   the caps is brought inside them, as on SUPPLY.
@@ -2935,15 +2950,12 @@ screens use the same values; changing either screen updates the other.
   OFF ([Servo programmer, The supply](ServoProgrammer.md#the-supply)).
   No other end of a port's hold asks.
 
-- OUTPUT ON requires a 2s hold; OUTPUT OFF acts on the press, as on SUPPLY.
-  STOP cancels a hold. Above a 6.0V set point, wherever it was entered,
-  OUTPUT ON opens HV SERVOS ONLY with the voltage. Only a completed HOLD
-  2s TO APPLY switches on; the switch's original hold or a tap on APPLY
-  cannot. If the set point rises above 6.0V during an ordinary hold, through
-  SUPPLY or restoration after a run, the completed hold opens the warning
-  and leaves the output off.
-- Leaving SERVO turns off an output it switched on, whether through OUTPUT
-  ON, a test or the programmer's CONNECT. If a programmer holds the port,
+- ARM does not switch the PD mini on above a 6.0V set point, wherever it was
+  entered. The SUPPLY row then has a cross and reads `TAP: HV WARNING`; a tap
+  opens HV SERVOS ONLY with the voltage. Only its completed HOLD 2s: OUTPUT ON
+  switches on; STOP cancels the hold.
+- Leaving SERVO turns off an output it switched on, whether through ARM,
+  the HV warning, a test or the programmer's CONNECT. If a programmer holds the port,
   the output stays on to avoid interrupting the session or a write. It
   turns off when the port is released, unless SERVO has been reopened.
   Left in the off time of the session's power cycle, the output does not
@@ -2952,8 +2964,7 @@ screens use the same values; changing either screen updates the other.
   also counts as switched on by SERVO. An output another screen
   switched on is left unchanged; one no screen switched on goes off
   (see SUPPLY). The programmer, keypads and dialogs belong to SERVO;
-  opening them is not leaving it. An OUTPUT OFF press made while leaving
-  is still sent.
+  opening them is not leaving it.
 
 **SWEEP runs a curve on the IOmcu**, keeping its timing independent of the
 link. SWEEP's list sets CURVE (square, sine or triangle) and SPEED
@@ -3081,7 +3092,7 @@ The READY card names what the hold needs, one row each:
 | PD MINI | the output and SUPPLY's SET A, the run's current limit: `ON 2.00A` | `ON AT START 2.00A`: the PD mini off, the run's steps switch it on | no supply answering; the PD mini off with the INA3221 reading 3.0V or more on the rail: `RAIL LIVE WITH THE PD MINI OFF: FED FROM ELSEWHERE` |
 | STEPS | the steps, `4.8-6.0V, BROWN-OUT` | a step above 6.0V, behind a triangle: a tap opens HV SERVOS ONLY | no step chosen; a step outside SUPPLY's voltage caps |
 | RANGE | the two ends in us | - | RANGE and TRAVEL place both ends at PULSE CENTER |
-| ARM | ARMED | SAFE: the hold arms | a limit run or RUDDER AUTO runs; a report still being written |
+| ARM | ARMED | SAFE: the hold arms; `--` behind a dash while another reason refuses the hold | a limit run or RUDDER AUTO runs; a report still being written |
 
 A row has a cross whenever one of its texts refuses the hold, and the hold is
 then grey. A tap on PORT opens the port list; a tap on STEPS opens the
@@ -3112,7 +3123,7 @@ moves the servo. The settings are read when the hold fires; a change after
 that reaches the next run. The bench has 500ms to report ARMED; past that
 the sequence fails as `ARM: ...`, every output off and the bench SAFE.
 With HV SERVO on and a step above 6.0V chosen, a tap opens HV SERVOS ONLY
-with the highest step instead, and its HOLD 2s TO APPLY arms and starts.
+with the highest step instead, and its HOLD 2s: ARM + START arms and starts.
 HV SERVO is reset to off on every restart.
 
 TEST remains visible at startup, with the current step on its state line.
@@ -3136,7 +3147,7 @@ visible screen. Restoration waits until the run's OFF has been sent and
 a later sample confirms that the supply itself is off. A panel request
 alone is insufficient: the PD mini follows one link exchange and one
 module transaction later. No ON may be pending, and OUTPUT ON must not
-be held on SERVO or SUPPLY. Set points edited after the run ends are
+be held on SUPPLY or on SERVO's HV warning. Set points edited after the run ends are
 left unchanged.
 
 ![A run](img/servo-run.png)
@@ -3166,7 +3177,8 @@ LEFT END and RIGHT END for Hitec.
 On a SERVO PWM pin, the search runs from PULSE CENTER to PULSE MIN and MAX.
 On a programming port, a read session comes first. For KST and Chaservo,
 the search uses the servo's NEUTRAL, PULSE LOWER and PULSE UPPER; Hitec uses
-its family's pulse model.
+its family's pulse model. SEARCH ONLY with SERVO PULSES at KEEP needs no
+answer: without one it searches from PULSE CENTER to PULSE MIN and MAX.
 [Servo procedures](Servo.md#installed-mechanical-limit) describes the
 method, protections and report.
 
@@ -3189,7 +3201,8 @@ PD mini to 5.0V, switches PORT PWM and the supply on, reads them back,
 arms and starts the run ([Servo: The run's 5.0V](Servo.md#the-runs-50v)). While the run runs the hold reads STOP RUN, and
 OPTIONS is grey. Each write switches the bench to SAFE and back to
 ARMED; the ARM row reads SAFE while a session holds the bench SAFE.
-After the run's last command the bench switches to SAFE. STOP,
+After the run's last command the bench switches to SAFE and the
+servo's supply off. STOP,
 SAFE, link loss, leaving the screen, an automatic-test abort condition or
 a FAIL ends the run with every output off; after a FAIL in a session the
 supply goes off once the LEAVE gave the port back. The run writes
@@ -3286,7 +3299,7 @@ KST's and HITEC's frame around the session:
 | footer, right | OPTIONS: KST's KST EXPERT MODE page, HITEC's Hitec series and Hitec D receive; grey while the session holds the port |
 
 A tap on a READY row that is not met names it in the alert band, for
-example `SUPPLY: Switch the servo supply off and on, then tap CONNECT 1s later.` A finger on a READY row or on WRITE keeps OPTIONS and the PORT
+example `SUPPLY: Switch the servo supply off and on, then use CONNECT 1s later.` A finger on a READY row or on WRITE keeps OPTIONS and the PORT
 list shut, as every held press does.
 
 ![KST before CONNECT](img/servo-kst.png)
@@ -3297,8 +3310,8 @@ IOmcu transport have no tile ([PROGRAM](#program) on MOTOR & ESC).
 The KST and Chaservo programmer takes the tester's programming port out
 of PWM (pulse-width modulation) and reads or writes settings over the
 servo's signal wire. PROG PORT 1 defaults to GPIO 13, pad 17. Connecting
-requires the PORT button over the output card to name PROG PORT 1, PROG PORT 2, PROG PORT 3 and
-PROG PORT 4. With OUTPUTS picked, CONNECT is locked and the page says
+requires the PORT button over the output card to name PROG PORT 1, PROG PORT 2, PROG PORT 3
+or PROG PORT 4. With OUTPUTS picked, CONNECT is locked and the page says
 `Use the programming port to program a servo.` and
 `Tap PORT and pick a PROG PORT.`
 
@@ -3346,7 +3359,7 @@ tall or more and ending 8px above the card floor:
 | SERVO tab's head | line 0: two lines of the 10 x 20 face at the left, the port and the supply; CONNECT, ABORT or LEAVE 260 x 48px at the right |
 | notes and messages | from 8px under the last row down, 10 x 20 face, 60 cells a row, 20px a row; the last message on the bottom line, its last row 8px above the card floor: 6 rows under the SERVO tab |
 | lists (FILES, RESTORE, MORE, a factor) | a title, then up to 7 entries 48px tall at a 56px pitch, CANCEL 150 x 48px at the foot |
-| warning pages | the title in the 20 x 36 face, up to 16 rows of lines in the 10 x 20 face (fewer in a shorter area: the rows that fit 8px above the buttons), the hold button 300 x 56px, 380 x 56px on LEAVE PROGRAMMING with unwritten edits, and CANCEL or BACK 180 x 56px at the foot |
+| warning pages | the title in the 20 x 36 face, up to 16 rows of lines in the 10 x 20 face (fewer in a shorter area: the rows that fit 8px above the buttons), the hold button 300 x 56px, 380 x 56px on LEAVE PROGRAMMING with unwritten edits, and CANCEL, there STAY, 180 x 56px at the foot |
 
 The tabs' labels are in the 10 x 20 face when every label fits its 95px
 tab, as in English, and in the 8 x 16 face when one does not, as German
@@ -3377,7 +3390,7 @@ the same frame: five tabs (SERVO, MOTION, TRAVEL, PROTECT, INFO) of
 56px pitch; 150px values and 260px wide values; notes in 10 x 20 ending
 4px above the alert band; and hold pages with a 300 x 56px hold button
 and 180 x 56px CANCEL, on LEAVE PROGRAMMING with unwritten edits a
-380 x 56px hold button and CANCEL.
+380 x 56px hold button and STAY.
 
 It draws through the servo programmer frame with KST's SERVO tab order:
 the head, which shows the port, GPIO, series, receive mode and the supply
@@ -3408,12 +3421,12 @@ MOVE SERVO, the fifth row of a D series TRAVEL tab, moves the horn to the
 position being edited while the bench stays SAFE
 ([MOVE SERVO on the Hitec programmer](HitecMove.md)). A tap on OFF opens its
 page; HOLD 2s: MOVE switches it on. While it is on, NEUTRAL, LEFT END and
-RIGHT END show 56 x 48px `-` and `+` keys around a 148px value; a key steps
+RIGHT END show 56 x 48px `-` and `+` keys around a 140px value; a key steps
 8 counts on the press and repeats after 0.45s at 8Hz, at 30Hz from 2.25s.
 The label of the followed row is in the accent colour. The notes show the
 port and its GPIO, `POSITION 3344 (-65.1°)` with the AS5600 angle and the
 supply current, the reach and the end point's note. A press on ON, a tab
-change, CLOSE and the home tag switch it off; the button reads WAIT until
+change and the home tag switch it off; the button reads WAIT until
 the servo has restarted.
 
 While the loop runs, FIND STOP takes DIRECTION's row: two keys of
@@ -3518,17 +3531,17 @@ of few rows; KST's measured figures are code lines counted by
 | Part | Where | Estimate, lines | KST, lines |
 | --- | --- | ---: | ---: |
 | the protocol and the session model: connect, read, edit with limits, write with verify, backup, files | `protocols/<brand>/`, `shared/bench/` | outside `shared/ui` | outside `shared/ui` |
-| the tab and row tables, the 18 page-set hooks, the state, the session for the footer and the READY card, a row in the registry | `<brand>_panel.c`, `<brand>_panel_int.h`, `include/<brand>_panel.h`, `shared/ui/supply/prog_registry.c` | 140 to 180 | 901 |
-| the view fill: values, fills, presses, refusals, head, notes, bottom line | `<brand>_panel_draw.c` | 150 to 250 | 506 |
-| the result switch | `<brand>_panel_touch.c` | 150 to 200 | 183 |
-| the editors' values into the draft, files and backup glue | `<brand>_panel_edit.c` | 150 to 250 | 554 |
-| texts: rows, messages, page lines | `<brand>_panel_text.c`; the strings in `shared/text/include/ui_text.def` | 300 to 500 | 483 |
-| soft limits and their page lines | `<brand>_panel_warn.c` | 150 to 250 | 382 |
-| LIMIT RUN and RUDDER AUTO seams, where wanted | `<brand>_panel_run.c` | about 200 | 219 |
+| the tab and row tables, the 18 page-set hooks, the state, the session for the footer and the READY card, a row in the registry | `<brand>_panel.c`, `<brand>_panel_int.h`, `include/<brand>_panel.h`, `shared/ui/supply/prog_registry.c` | 140 to 180 | 1,004 |
+| the view fill: values, fills, presses, refusals, head, notes, bottom line | `<brand>_panel_draw.c` | 150 to 250 | 528 |
+| the result switch | `<brand>_panel_touch.c` | 150 to 200 | 214 |
+| the editors' values into the draft, files and backup glue | `<brand>_panel_edit.c` | 150 to 250 | 643 |
+| texts: rows, messages, page lines | `<brand>_panel_text.c`; the strings in `shared/text/include/ui_text.def` | 300 to 500 | 552 |
+| soft limits and their page lines | `<brand>_panel_warn.c` | 150 to 250 | 435 |
+| LIMIT RUN and RUDDER AUTO seams, where wanted | `<brand>_panel_run.c` | about 200 | 259 |
 | goldens EN and DE, a docs page, a help page, the hub tile | `tools/render_ui.py`, `docs/`, `help/` | | |
 
-In sum 1,300 to 1,600 lines for a brand of few rows; KST takes 3,228 lines
-on the frame and Hitec 3,706, with MOVE SERVO and FIND STOP.
+In sum 1,300 to 1,600 lines for a brand of few rows; KST takes 3,635 lines
+on the frame and Hitec 4,123, with MOVE SERVO and FIND STOP.
 `tools/stack_check.py` needs the brand's function in each of the 18 entries
 of `PROG_CALLS`.
 
@@ -3542,15 +3555,18 @@ until SAVE.
 
 | Screen | OPTIONS opens |
 | --- | --- |
-| the hub | the servo profile: OUTPUT with TYPE, FRAME RATE, PULSE MIN, PULSE CENTER, PULSE MAX, TRIM, TRAVEL, REVERSE and HV SERVO; DUT with NAME, Run note and REPORT |
+| the hub | the servo profile: OUTPUT with TYPE, FRAME RATE, PULSE MIN, PULSE CENTER, PULSE MAX, TRIM, TRAVEL, REVERSE and HV SERVO; DUT with NAME, Run note and REPORT; SERVO LABEL with ID PREFIX, SERVO ID, NEW ID and PRINT ([Servo](Servo.md#servo-label-rows)) |
 | LIVE | the servo profile, the hub's list; ANGLE with ENC CENTER under it |
 | SWEEP | CURVE, SPEED, Range and Dwell time |
-| TEST | VOLTAGE STEPS: Step 4.8V, Step 6.0V, HV SERVO, Step 7.4V, Step 8.4V; BROWN-OUT: Brown-out, Brown-out minimum voltage, Brown-out step; PASS/FAIL LIMITS: Stall threshold, Idle current max, Holding current max, Travel time max; LENGTH AND TIMING: Length by, Test time, Movements, Dwell time, Settling time; RANGE: Range, OUTPUT; DUT: DUT name, Run note, Report |
-| LIMIT RUN | MODE, SERVO, Hitec D receive (with SERVO at HITEC D SERIES), SERVO PULSES, CURRENT, Wait before PWM, DUT name, Run note and User logs; a run programs at 5.0V ([Servo](Servo.md#the-runs-50v)). CURRENT is SUPPLY's SET A, `SET A 2.00A`, a tap its keypad; `--` and locked without a PD mini ([Servo](Servo.md#the-runs-current-limit)) |
+| TEST | VOLTAGE STEPS: Step 4.8V, Step 6.0V, HV SERVO, Step 7.4V, Step 8.4V; BROWN-OUT: Brown-out, Brown-out minimum voltage, Brown-out step; PASS/FAIL LIMITS: Stall threshold, Idle current max, Holding current max, Travel time max; LENGTH AND TIMING: Length by, Test time, Movements, Dwell time, Settling time; RANGE: Range, OUTPUT; DUT: DUT name, Run note, Report; SERVO LABEL as the hub's |
+| LIMIT RUN | MODE, SERVO, Hitec D receive (with SERVO at HITEC D SERIES), SERVO PULSES, CURRENT, Wait before PWM, DUT name, Run note, User logs and SERVO LABEL; a run programs at 5.0V ([Servo](Servo.md#the-runs-50v)). CURRENT is SUPPLY's SET A, `SET A 2.00A`, a tap its keypad; `--` and locked without a PD mini ([Servo](Servo.md#the-runs-current-limit)) |
 | RUDDER | LENGTH, ENC CENTER and ANGLE SOURCE |
-| RUDDER AUTO | the targets, MARGIN, TOLERANCE, SERVO, Hitec D receive (with SERVO at HITEC D SERIES), SERVO PULSES, ANGLE SOURCE, CURRENT, Wait before PWM, DUT name, Run note and User logs; CURRENT as LIMIT RUN's |
+| RUDDER AUTO | the targets, MARGIN, TOLERANCE, SERVO, Hitec D receive (with SERVO at HITEC D SERIES), SERVO PULSES, ANGLE SOURCE, CURRENT, Wait before PWM, DUT name, Run note, User logs and SERVO LABEL; CURRENT as LIMIT RUN's |
 | KST | KST EXPERT MODE, one level down |
 | HITEC | SERIES and RECEIVE |
+
+With PORT at OUTPUTS and an S.BUS output bound, LIVE's and SWEEP's lists end
+with S.BUS servo, S.BUS scale, S.BUS CH17 and S.BUS CH18.
 
 Range and Dwell time are one setting each on SWEEP and TEST, DUT name, Run
 note and Report the hub's, User logs SETUP > SD CARD's: a change on one list is
@@ -3568,8 +3584,7 @@ refused with `OPTIONS open on a SAFE bench only. Switch to SAFE first.`
 The home tag closes it and the function screen shows again.
 
 A function's list opens on a SAFE bench only, with no sweep and no run;
-a bench that goes live under it closes it, and so does a run's or KST's
-page of rows. The run card's own OPTIONS follows the same rule and is
+a bench that goes live under it closes it, and KST's page of rows too. The run card's own OPTIONS follows the same rule and is
 grey while it refuses. The hub's list opens at any time: the hub drives
 nothing. No list opens while a programmer session holds its port
 (`SERVO PROGRAMMING HOLDS THE PORT: LEAVE IT FIRST`), or while a finger is still
@@ -3584,16 +3599,15 @@ for 2s. A tap on a pulse, TRIM or TRAVEL opens the keypad there.
 
 OUTPUT's heading line says whether the frame rate reached the pins, in
 the warning colour when it did not (below).
-ANGLE SOURCE is read-only; a tap opens SETUP > SENSORS on it, and its
-home tag returns to RUDDER's list.
+A tap on ANGLE SOURCE closes the list and opens the ANGLE SOURCE list
+([Servo](Servo.md#angle-source)).
 
-LIMIT RUN's page of rows and KST's EXPERT MODE page keep their layout:
-three 193px columns, each row its label over a 48px value at a 70px pitch
-from y 64. Notes and save status end 2px above the card floor. CLOSE at
-the upper right, beside the run's name, or the home tag returns to the
-card.
+KST's EXPERT MODE page has a layout of its own: its label over a
+48px value at y 64, 193px wide, a note under it, and the save status under the
+page's name. CLOSE at the upper right or the home tag returns
+to the card.
 
-The automatic test's list has 21 rows under six headings. Each heading's
+The automatic test's list has 26 rows under seven headings. Each heading's
 line names what its rows give: VOLTAGE STEPS the steps a run takes, or
 `NO STEP CHOSEN` in the warning colour; BROWN-OUT the walk on the supply
 in force, `From 5.00V down in 0.20V steps to 3.30V, 10 voltages`;
@@ -3726,8 +3740,7 @@ port once it takes commands
 ([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)), and so do
 LIMIT RUN and RUDDER AUTO; TEST's hold starts SERVO NODE > TEST on the
 port ([Servo](Servo.md#test-limit-run-and-rudder-auto-on-a-node-port)).
-The other function screens refuse with
-`NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`. A node
+KST and HITEC run their sessions on the node port and have no ARM. A node
 target never falls back to the local outputs. A panel without node ports reads a
 stored NODE S1 to NODE S9 as OUTPUTS.
 
@@ -3770,7 +3783,7 @@ name `GPIO 13`; a KST record without its node line does the same. On the carrier
 GPIO other than 0, 13, 14 and 15 is no programming port of the bench: the line
 reads `GPIO 18 of the servo node`.
 
-PORT n of SENSORS WATCHES is J1-n on the carrier; OUT n there and on MAPPING is
+PORT n in a "watches" row of SENSORS is J1-n on the carrier; OUT n there and on MAPPING is
 the n-th bound output, not J2-n.
 
 A node port
@@ -3846,7 +3859,7 @@ made for it.** Choosing one opens a warning in the danger colour that names
 what is chosen and what it does to a servo not made for it; it is applied only
 after HOLD 2s TO APPLY has been held. CANCEL, a finger that slides off,
 a touch loss and leaving the screen apply nothing. The type and frame rate in
-force stay red on the right card, and every restart goes back to STANDARD PWM
+force keep a red outline and the warning sign on the right card, and every restart goes back to STANDARD PWM
 at 50Hz: a servo plugged in after a restart never meets a rate meant for
 another one.
 
@@ -3890,11 +3903,11 @@ link was down reaches the IOmcu only after the reset succeeds.
 OUTPUT settings, HV SERVO, and LIMIT RUN's MODE and SERVO PULSES last for
 the session.
 SWEEP, automatic-test and DUT settings, plus TARGET, are saved in NVS. A
-change on a OPTIONS list is marked unsaved until the strip's SAVE. A
-change on LIMIT RUN's page and a PORT pick request a write at once; it runs
+change on an OPTIONS list is marked unsaved until the strip's SAVE. A PORT
+pick requests a write at once; it runs
 on the first idle frame ([Keeping the values](#keeping-the-values)).
-LIMIT RUN's page shows `SAVED`, `SAVE PENDING`, `NOT SAVED` or
-`SETUP CHANGES NOT SAVED` below the run's name.
+KST's EXPERT MODE page shows `SAVED`, `SAVE PENDING`, `NOT SAVED` or
+`SETUP CHANGES NOT SAVED` under its name.
 
 ![TEST's card](img/servo-test.png)
 ![The automatic test's list](img/servo-test-settings.png)
@@ -3922,15 +3935,17 @@ input/output) UART on two pins, controlled through the SUPPLY link page
 (protocol 4.3). The panel writes the page and reads it every 100ms.
 
 When the PD mini is enabled in the settings list, the header names the module
-and its IOmcu UART pins, for example `PD MINI TX GPIO 12 RX GPIO 13`, from
+and its IOmcu UART pins, for example `PD MINI TX GPIO 19 RX GPIO 18`, from
 the PD mini TX and PD mini RX settings. An unset pin or both signals on
 one GPIO gives `PD MINI NO PINS`. With the module disabled, the panel uses
 its supply model. The header reads `SIMULATED: SWITCH ON IN PD MINI` and
 the menu tile is marked SIMULATED.
 
+![SUPPLY with the PD mini disabled: the panel's model](img/supply-model.png)
+
 The footer reads `[SUPPLY] [OUTPUT ON / OFF] [OPTIONS]`
 ([The footer and the settings list](#the-footer-and-the-settings-list)).
-The line under SUPPLY names the source: `PD MINI TX GPIO 12 RX GPIO 13`,
+The line under SUPPLY names the source: `PD MINI TX GPIO 19 RX GPIO 18`,
 `PD MINI NO PINS` or `SIMULATED`, in the warning colour with no pins or
 while the PD mini does not answer. OPTIONS opens the 9 supply settings and
 the PD mini's wiring as one list ([Supply settings](#supply-settings)).
@@ -4063,7 +4078,7 @@ and power show dashes; trips, peaks and totals use no reading. After
 `No values from the supply, its output is off. Check its wires, then switch it on.`
 
 The driver prioritises overdue readings during frequent set-point changes,
-for example a slider drag with SLIDER AND STEPS off producing a value
+for example a slider drag with Confirm slider OFF producing a value
 about every 50ms. A reading 400ms overdue (`PDMINI_POLL_LATE_MS`) precedes
 the next set-point write. Such reads are scheduled one at a time with
 another transaction between them. State reads and input-voltage reads
@@ -4145,8 +4160,8 @@ Boards without the switch show neither control.
 The PD mini on the carrier runs from the same input as M7. While it reads
 that input under 13.5V, the head line names it in red after the PD mini's
 pins, `INPUT 5.1V < 15V` in place of `ONLINE`, the box's second line reads
-`INPUT 5.1V: NEEDS 15V` in red, and PROG 5V ON takes no hold: the alert
-band reads `INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`. The band
+`INPUT 5.1V: NEEDS 15V` in red, and PROG 5V ON is grey and takes no
+hold: the alert band reads `INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`. The band
 shows that text once as the reading goes low and takes it back once it is
 13.5V or more ([Carrier, The input supply](Carrier.md#the-input-supply)).
 
@@ -4191,8 +4206,8 @@ settings, and the PD mini's 4 while their rows take a press.
 | CURRENT TRIP | 0 to 5A | OFF | output off once the current has been over it for TRIP TIME |
 | VOLTAGE TRIP | 0 to 21V | OFF | output off once the voltage has been over it for TRIP TIME |
 | TRIP TIME | 0 to 5000ms | 100ms | how long a reading is over a trip before it fires |
-| SLIDER AND STEPS | ON, OFF | ON | ask before the slider changes a live output |
-| KEYPAD | ON, OFF | ON | ask before the keypad changes a live output |
+| Confirm slider | ON, OFF | ON | ask before the slider changes a live output |
+| Confirm keypad | ON, OFF | ON | ask before the keypad changes a live output |
 
 Lowering a cap below a set point immediately lowers that set point and
 its startup value. Entered values are rounded in the safer direction:
@@ -4220,14 +4235,20 @@ and names the trip in the alert band. In CC, the supply holds its current
 limit, so a current trip at or above CURRENT LIMIT cannot fire. Set it
 below the limit to switch off a load that draws too much for too long.
 
+![A current trip: 2.62A over a trip of 2.50A](img/supply-trip-i.png)
+
+![A voltage trip: 6.72V over a trip of 6.50V](img/supply-trip-v.png)
+
 The output stays off at a restart, whatever the start values.
 
-With the PD mini active, OPTIONS offers RESET PD MINI. It switches the
-output off and sends SYSTEM_RESET, allowing a module showing ERR after
-an excessive set point to restart without unplugging it. About 1s later,
+With the PD mini active, OPTIONS offers RESET PD MINI. It sends
+SYSTEM_RESET, allowing a module showing ERR after an excessive set point
+to restart without unplugging it. It takes no press while the output is on,
+a programming port holds the supply or the bench is ARMED
+([The PD mini's rows](#the-pd-minis-rows)). About 1s later,
 the driver requests the module's identity again. Whether reset clears
 every ERR has not been measured. Before IOmcu protocol 4.4, reset is
-unavailable; the output switches off and the band reports this.
+unavailable and the band reports this.
 
 ### The log
 
@@ -4296,7 +4317,7 @@ AUTO is the default and tries all 7 rates, one per second. The SUPPLY
 header shows the active rate after ONLINE, such as `ONLINE 38400`, for
 both AUTO and fixed-rate selection.
 
-![RX's GPIO 9 refused for PD mini TX](img/supply-pdmini-why.png)
+![RX's GPIO 18 refused for PD mini TX](img/supply-pdmini-why.png)
 
 #### The PD mini's rows
 
@@ -4363,16 +4384,16 @@ while an ON would be refused, and `PASS-THROUGH OFF` in red while the
 pass-through is on. It is a tap, not a
 hold: it switches no voltage and no supply (the servo supply box does), and an output pulses only after
 the ARM of the surface role, which this screen carries (below). ON acts when the finger lifts on the switch, with
-the bench in SAFE, an IOmcu of link 4.55 or later and the bus S.BUS, SUMD, CRSF or
+the bench in SAFE, an IOmcu of link 4.55 or later, an output mapped on MAPPING and the bus S.BUS, SUMD, CRSF or
 PPM (PPM with an IOmcu of link 4.58 or later, CRSF with one of 4.60 or later; with AUTO the bus it has found); else the line under the state
-says why (`BENCH ARMED: SAFE FIRST`, `IOMCU TOO OLD: UPDATE IT (4.55)`, `NO PPM YET: UPDATE IOMCU (4.58)`, `NO CRSF YET: UPDATE IOMCU(4.60)`, `AUTO FOUND NO BUS: PICK ONE`, `NO IOMCU: CHECK THE CAN CABLE`; `NOT TAKEN: TAP AGAIN` after an ON that still waited as the IOmcu's failsafe was cleared) and the tap answers with
+says why (`BENCH ARMED: SAFE FIRST`, `MAP AN OUTPUT ON MAPPING FIRST`, `OUTPUTS NOT READ: CHECK THE CAN`, `PINS DAMAGED: SEE OUTPUTS`, `IOMCU TOO OLD: UPDATE IT (4.55)`, `NO PPM YET: UPDATE IOMCU (4.58)`, `NO CRSF YET: UPDATE IOMCU(4.60)`, `AUTO FOUND NO BUS: PICK ONE`, `NO IOMCU: CHECK THE CAN CABLE`; `NOT TAKEN: TAP AGAIN` after an ON that still waited as the IOmcu's failsafe was cleared) and the tap answers with
 `Pass-through takes S.BUS, SUMD, CRSF or PPM: pick one.`,
 `This IOmcu cannot pass PPM on: update it (4.58).`,
 `This IOmcu cannot pass CRSF on: update it (4.60).` or
 `AUTO found no bus: switch the receiver on, or pick the bus.`
 OFF acts on the press and is never refused. While the pass-through is off
-the middle slot names the state (OFF, WAIT, LIVE, HOLD, FAILSAFE, SILENT) with
-the reason in 12 x 24 under it.
+the middle slot names the state (OFF, WAIT, LIVE, HOLD, FAILSAFE, SILENT) in
+12 x 24 with the reason in 10 x 20 under it.
 
 ![RAW DATA with the bench ARMED from RECEIVER](img/analyser-pass-disarm-rbmod.png)
 
@@ -4416,7 +4437,7 @@ left. While ARMED, ENABLE and the map are locked, by the panel's own arming stat
 mapped outputs back to the bench at rest.
 
 RAW DATA lists each mapped output right of the raw bytes, 8 rows to a column
-and 24px apart: `J2-2 <- CH1 1,512us`, followed by `REV` for a reversed
+and 24px apart: `J2-2 <- CH1 1512us`, followed by `REV` for a reversed
 one. The width is the pulse the IOmcu drives on the output. A row without one
 stands in the faint colour and shows the state (`OFF`, `WAIT`, `HOLD`,
 `FAILSAFE`, `SILENT`), `SAFE` in LIVE with the bench SAFE, or `--`
@@ -4427,7 +4448,7 @@ tap; the map is edited on the tab MAPPING.
 
 MAPPING shows each servo PWM output of the first 8 bank channels as a face of
 348 x 48px, 2 to a row and in the order of the bank channels, on every board:
-`GPIO 0 <- CH1`, with `REV` behind it for a reversed one, `GPIO 13 <- NONE`
+`GPIO 0 <- CH1`, on the rbmod carrier `J2-1 <- CH1` ([Port names](#port-names)), with `REV` behind it for a reversed one, `GPIO 13 <- NONE`
 for an output the bench drives. The faces come from the binding the panel read
 from the IOmcu, whichever view OUTPUTS has. A tap on a face opens the list
 `GPIO 1 FROM THE RECEIVER`, the one the [OUTPUTS](#outputs) grid opens on a
@@ -4445,6 +4466,12 @@ left and when its output is bound as something else.
 | no output bound as SERVO PWM | `No output is set to SERVO PWM: tap OPEN OUTPUTS.` and the button `OPEN OUTPUTS`, 240 x 48px: a tap opens OUTPUTS on SERVO PWM, and the home tag there returns to RECEIVER |
 | pages read that describe no binding | `PINS DAMAGED: CLEAR ALL ON OUTPUTS, THEN SET THEM` and `OPEN OUTPUTS` |
 | no binding read | `The outputs are not read yet: check the link to the IOmcu.` |
+
+![Eight outputs mapped, the bench ARMED](img/analyser-map-full.png)
+
+![No output on SERVO PWM](img/analyser-map-none.png)
+
+![No binding read from the IOmcu](img/analyser-map-unread.png)
 
 ![The list of GPIO 1 open](img/analyser-map-list.png)
 
@@ -4470,7 +4497,7 @@ BAD TAIL (BAD CRC on a bus whose frames end in a CRC, BAD SLOT on PPM) and LINE 
 side that light when the channel is set; they are not interactive and are drawn for S.BUS only. CHANNELS, RAW DATA and MAPPING are
 98 x 48px tabs, 4px apart. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes (on PPM the sync slot, the mark with its polarity and one entry `CHnn 1500us` a slot, 8 to a column, 4 to 16 channels),
 the decoder counts and the line counts (PARITY, FRAMING, LOST, DROPPED, BYTES, BURSTS; [RAW DATA](Receivers.md#raw-data)) in 8 x 16, and the list of the outputs the receiver drives
-(below). The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
+(below). The cards end at body y 436 on the footer, which names the screen and holds the pass-through's state or ARM / DISARM and the PASS-THROUGH switch, and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
 
 Right of the tabs are two choice faces, 48px tall: the bus (a list of AUTO, S.BUS, SUMD, CRSF, EX125, EX250 and PPM) and the programming port, named as the SERVO
 page names it, `J1-2 PROG PORT` (`GPIO 14 PROG PORT 2` on a module, `PROG PORT 2` while its pin is not
@@ -4616,7 +4643,7 @@ FILES, the comparison's chips, its panel and lists, TABLE's head row and the
 KST programmer's lines shorten a file's name the same way:
 `limit run_000.csv` in 12 characters is `lim..000.csv`.
 The 160px date column uses the card's modification time, as INFO in
-[Files](#files) does, in SETUP > PANEL's Time zone: `2026-10-26 09:41`.
+[Files](#files) does, in SETUP > PANEL's Time zone: `2026-12-21 09:41`.
 Missing timestamps and dates in 1980, from an unset clock, leave it empty
 ([PANEL: Time zone and the clock](#panel-time-zone-and-the-clock)). Size
 uses 100px at the row's end; file type and run duration are not listed.
@@ -4708,7 +4735,7 @@ it; the cursors' line right-aligned beside them
   top; the chips the series leave hold the legend of the letters (German:
   M, A, E, L, F, S). RUDDER AUTO shows SEARCH and STEPS as two tabs of
   115 x 38px in the fourth chip's place; a tab loads its picture's columns.
-- A tap on a chip focuses its series: drawn 2px thick, its scale's top and
+- A tap on a chip focuses its series: drawn 3px thick, its scale's top and
   foot at the plot's left edge in its colour. A second tap hides it, a
   third brings it back focused.
 - One finger on the plot puts the cursor on the nearest row drawn: nearest
@@ -4786,7 +4813,7 @@ always opens a run over its time. Over its pulse it is an XY graph of
 - A row's direction is the sign of the step in `pulse` from the row
   before it. A step of 0 keeps the direction, so a dwell, a pause and a
   square's flat stay with the move that led to them. The rows rising are
-  drawn 2px (3px focused) in the series' colour, the rows falling 1px in
+  drawn 3px (4px focused) in the series' colour, the rows falling 2px in
   its dim shade, halfway to the plot's background. The legend in the
   free chip slot names RISING and FALLING.
 - A reversal starts a new line of its direction, joined from the row
@@ -4841,8 +4868,8 @@ plot: a run over its time, a file plotted by row number and an XY graph.
   distance, B less A: `A 15.950s  |  B 14.450s  |  B-A -1.500s` on a run with
   a time column, `A 1040us  |  B 1280us  |  B-A 240us` on an XY graph,
   `A row 100  |  B row 98  |  B-A -2 rows` on a file without one. The x
-  labels that would touch the line are left out. Cursor B is a dashed
-  line. Both cursors' lines take the text colour, which no event line
+  labels that would touch the line are left out. The cursor at
+  rest is a dashed line, the cursor moved a solid one. Both cursors' lines take the text colour, which no event line
   takes, and lie over the event lines: a cursor on an `END` row stays
   seen; a tag A and a tag B stand at the traces' foot, the cursor moved
   in the accent colour, and a 3px bar under A or B on the A|B key repeats
@@ -5152,7 +5179,7 @@ state it started with. Both are ON by default. The fault log,
 Changing a folder under [Setup](#setup) > SD CARD affects the next file.
 An open run or test finishes in its original folder; the next uses numbers
 from the new folder. Both log types may share one folder and one number
-sequence across all six names.
+sequence across all eight names.
 
 USER and BENCH list the configured folders. Files in other
 folders stay on the card but are not listed there. Selecting that folder
@@ -5168,8 +5195,8 @@ run takes the highest existing number plus one, so `SUPPL041.CSV` and
 `SERVO042.CSV` in `BENCH/LOGS` are followed by `MOTOR043.CSV` or
 `SUPPL043.CSV`. A number used by a CSV, TXT or folder name is occupied.
 The panel scans the folder on its first write after startup, then caches
-the next number. Before using it, it checks all 12 possible names
-(6 prefixes with CSV and TXT), skipping files created in the meantime.
+the next number. Before using it, it checks all 16 possible names
+(8 prefixes with CSV and TXT), skipping files created in the meantime.
 It never overwrites one or fills a lower gap left by deletion. A number
 with a name the card does not look up, asked twice 100ms apart, is stepped
 over; the third such number ends the attempt with `The card does not read: this run is not recorded. Insert it again.`
@@ -5617,7 +5644,7 @@ Below the name are the entry's kind and state:
 
 | State | Meaning |
 |---|---|
-| FIXED | a folder used by the bench: the two log folders, `BENCH/ESC/CONF`, `BENCH/KST/CONF`, `BENCH/HITEC/CONF`, `BENCH/ESCW/CONF`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` and their parent folders, including `BENCH` and `USER`. RENAME and MOVE are unavailable because they would move its contents away from the expected path. NEW can create these folders; DELETE can remove an empty one. Each writer recreates its folder before writing, and readers treat a missing folder as they would on a new card |
+| FIXED | a folder used by the bench: the two log folders, `BENCH/ESC/CONF`, `BENCH/KST/CONF`, `BENCH/HITEC/CONF`, `BENCH/ESCW/CONF`, `BENCH/YGE/CONF`, `BENCH/PRINTER/CONF`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` and their parent folders, including `BENCH` and `USER`. RENAME and MOVE are unavailable because they would move its contents away from the expected path. NEW can create these folders; DELETE can remove an empty one. Each writer recreates its folder before writing, and readers treat a missing folder as they would on a new card |
 | FIXED | `Servos` and each servo's folder in it, named by the servo's id (`Servos/KST_X10-0000A`, any case). RENAME, MOVE and DELETE are unavailable, DELETE also on an empty folder: the folder's name is the id on the servo's label, and the highest id folder is the count of ids handed out. A folder in `Servos` that is no id (`Servos/notes`) and every file in a servo's folder are not FIXED |
 | LOCKED | the programmers' records, `BENCH/KST/CONF/KST.TXT`, `BENCH/HITEC/CONF/HITEC.TXT` and `BENCH/ESCW/CONF/ESCW.TXT`, plus their `KST.NEW`, `HITEC.NEW` and `ESCW.NEW` files while being written. Only INFO is available |
 | WRITING | a file open in the logger. Only INFO is available |
@@ -5916,7 +5943,8 @@ The note says
 The programmer then reads the file's value lines as a manual edit,
 without checking a checksum ([Programmer](#programmer)). Saving an
 unchanged KST file preserves its checksum. Files in `BENCH/ESC/CONF`
-ending in `.json` are read at panel startup; saving one shows
+ending in `.json` and files in `BENCH/PRINTER/CONF` ending in `.prn` are read
+at panel startup; saving one shows
 `Saved. The panel reads it at its next start.`
 
 ![The question over unsaved changes](img/files-edit-unsaved.png)
@@ -6045,7 +6073,7 @@ it shows its entries, the total bytes of files directly inside it,
 excluded entries, modification time and rule.
 
 The time comes from the card, displayed in SETUP > PANEL's Time zone,
-such as `2024-05-17 12:34`. A timestamp in 1980 appears as `not known`:
+such as `2026-12-17 20:03`. A timestamp in 1980 appears as `not known`:
 FAT (File Allocation Table) uses that year when the clock was not set,
 and the panel does not present it as a known date
 ([PANEL: Time zone and the clock](#panel-time-zone-and-the-clock)).
@@ -6140,19 +6168,24 @@ alert covers no control. Rows, buttons and keys are 48px or taller.
 | Question about an image | a card of 1008 x 484px: the title and the versions in 20 x 36, the sentences in 12 x 24, wrapped at 80 characters; CANCEL and HOLD 2s TO INSTALL 460 x 72px |
 | Keyboard | 1008 x 484px, keys of 93 x 71px ([Keyboard](#keypad-keyboard-and-the-shared-controls)) |
 
-The radio starts only with the bench SAFE, the supply output off and no log
-run open. Otherwise its start buttons are grey, and the card names the unmet
+The radio starts only with the bench SAFE, the supply output and PROG 5V off,
+no log run open and no update of the IOmcu or the C6 radio under way.
+Otherwise its start buttons are grey, and the card names the unmet
 condition:
 
 ![The radio may not start](img/wifi-blocked.png)
 
-It goes off by itself on a switch to ARMED, on STOP, on the supply output
-coming on, on a log run opening, after 10min without a request and after 16
+It goes off by itself on a switch to ARMED, on STOP, on the supply output or
+PROG 5V coming on, on a log run opening, at the start of an update of the
+IOmcu or the C6 radio, after 10min without a request and after 16
 wrong access codes. The card then gives the reason in one line:
 `Wi-Fi switched off: bench ARMED.`, `Wi-Fi switched off: STOP.`,
-`Wi-Fi switched off: supply output on.`, `Wi-Fi switched off: a recording session started.`,
+`Wi-Fi switched off: a supply came on.`, `Wi-Fi switched off: a recording session started.`,
 `Wi-Fi switched off after 10min without a request.`,
-`Wi-Fi is off after 16 wrong access codes. Switch it on again.`, or `Wi-Fi could not start. Try again, or restart the panel.` A STOP
+`Wi-Fi is off after 16 wrong access codes. Switch it on again.`,
+`Wi-Fi switched off: the IOmcu or C6 radio update.`,
+`Wi-Fi could not start. Try again, or restart the panel.` or
+`Wi-Fi could not start, too little memory is free. Restart the panel.` A STOP
 or a switch to ARMED also drops an uploaded image that waits on the panel.
 While the radio is up, the link to the IOmcu and the heartbeat run as
 on every other screen.
@@ -6217,7 +6250,7 @@ entry with the new code alone.
 A saved value is never written to a log, the console or a file, or returned
 in a response from the page or file API. `tools/check_wifi_secrets.py` fails
 the CI run on a log call that names one and on a use outside the sources that
-hold one. The panel has no export or backup of NVS. The screenshot refusal above
+hold one. The settings backup leaves these values out ([The settings backup](#sd-card-the-settings-backup)). The screenshot refusal above
 covers the one way a picture of a value could reach the card.
 
 ### Home network
@@ -6321,10 +6354,12 @@ Current limitations:
 - The page is plain HTTP (hypertext transfer protocol). On a home network
   the access code and every file cross the network unencrypted. The screen
   says so while joined.
-- An uploaded image is checked against its own SHA-256, not against a
-  signature. Any image built as `rcbench-panel` for the ESP32-P4 installs
-  after the 2s hold, and on a home network a device between the browser
-  and the panel can replace the image on its way. The IOmcu image a
+- An uploaded image without a valid release signature installs too. The
+  question names the missing or wrong signature
+  ([The release signature](#the-release-signature)); any image built as
+  `rcbench-panel` for the ESP32-P4 installs after the 2s hold, and on a
+  home network a device between the browser and the panel can replace the
+  image on its way. The IOmcu image a
   panel image carries comes with it and is offered to the IOmcu at the
   next link-up.
 - A device that reads the traffic on a home network can send a write of
@@ -6337,7 +6372,7 @@ Current limitations:
 - The page is slow to arrive. On a home network the page, 18.9kB with its
   card listing, took 4.54s, about 4.2kB/s, against a download's
   688-757kB/s. The cause is not measured. The page with the file manager
-  is 64,045 bytes in English on an empty card and has no card listing;
+  is 67,601 bytes in English on an empty card and has no card listing;
   its time is not measured.
 
 ### The access code
@@ -6566,7 +6601,7 @@ a file with more than one kind, and CLOSE (or Escape). Its lines are
 coloured as the panel's [text viewer](#the-text-viewer) colours them, with
 the same rules, the same verdict words in English and German, and the
 panel's palettes: the light one, or the dark one when the browser asks for
-a dark scheme. A label (`Result:`, `name =`) is TEXT_DIM: #46586c in the
+a dark scheme. A label (`Result:`, `name =`) is TEXT_DIM: #203444 in the
 light palette, #84acca in the dark one, as the panel draws it in each
 theme. The whole page follows the same scheme: its background, text,
 lines, panes, boxes and the viewer's header take the panel's theme
@@ -6836,7 +6871,7 @@ screen drop the image.
 ![A build that enforces the signature: the second hold](img/panel-update-anyway.png)
 
 INSTALL is a 2s hold (`HOLD 2s TO INSTALL`). The browser cannot start it.
-It needs the bench SAFE, the supply output off, no log run open, no board
+It needs the bench SAFE, the supply output and PROG 5V off, no log run open, no board
 drawing being fetched or kept and no update of the IOmcu running
 (`Installation is waiting for the IOmcu update to finish.`). CANCEL drops the image.
 
@@ -6856,12 +6891,12 @@ the panel restarts.
 
 ![Written and checked](img/panel-update-done.png)
 
-The splash shows the new version, and the band says
-`Panel firmware 0.22.1 installed.`. If writing fails, the installed build remains the startup build. The
+The splash shows the new version, and the band says in green
+`Panel firmware 0.24.2 installed.`. If writing fails, the installed build remains the startup build. The
 line under `Writing failed.` names the reason the console line names, in the
 warning colour: for example `Wi-Fi did not switch off within 20s: restart the panel.`, `The panel's control did not stop within 1500ms: try again.` or `The panel's flash did not take the firmware: try again.`. CLOSE
-returns to the menu or, after a GitHub download, to the screen that started
-the download.
+returns to the screen that opened WI-FI or, after a GitHub download, to the
+screen that started the download.
 
 ![The write failed](img/panel-update-failed.png)
 
@@ -6882,21 +6917,21 @@ same process.
 30s after the start the build is kept once the screen loop ticks, whatever
 else is missing. Confirmation writes otadata, so it waits until a flash write is permitted
 under the same rules as saving settings: not while the
-bench is ARMED or an arm waits, not while the supply output is on, and not
+bench is ARMED or an arm waits, not while the supply output or PROG 5V is on, and not
 while a board drawing is fetched or kept. The console says which way it
 went:
 
-    I (…) rcbench: 0.22.1 on trial: kept once every task runs and a frame is on the display, or at 30s after the start with the screen loop running
-    I (…) rcbench: 0.22.1 kept: every task runs and a frame is on the display, 4210ms after the start
-    W (…) rcbench: 0.22.1 kept at the 30s bound with the screen loop running; not seen: logger task
+    I (…) rcbench: 0.24.2 on trial: kept once every task runs and a frame is on the display, or at 30s after the start with the screen loop running
+    I (…) rcbench: 0.24.2 kept: every task runs and a frame is on the display, 4210ms after the start
+    W (…) rcbench: 0.24.2 kept at the 30s bound with the screen loop running; not seen: logger task
 
 The figure 4210ms is an example; the time is not measured. If a panic, watchdog reset, restart or power cut interrupts startup before
 confirmation, the panel returns to the previous build, which says
-`Panel firmware 0.22.1 did not start, 0.22.0 runs again. Try the update again.` on the band.
+`Panel firmware 0.24.2 did not start, 0.24.1 runs again. Try the update again.` on the band.
 A failed start is never kept: when marking it invalid fails, the panel
 restarts with the trial unconfirmed, and the bootloader goes back all the
 same. When keeping a good start fails (otadata not written), the band says
-`Panel firmware 0.22.1 was not kept: the next restart brings back the version before. Install it again on UPDATES.`; the build
+`Panel firmware 0.24.2 was not kept: the next restart brings back the version before. Install it again on UPDATES.`; the build
 runs until then.
 
 Before the restart, the install keeps the version it wrote in NVS
@@ -6904,7 +6939,7 @@ Before the restart, the install keeps the version it wrote in NVS
 `restart_note`, with a magic word and an FNV-1a (Fowler-Noll-Vo) hash. A
 restart, a panic and a power cut keep it. The next start reads it; with the
 written slot marked invalid by the bootloader, that start is the build
-before, and the band says the `failed to start` line. The entry is erased after every
+before, and the band says the `did not start` line. The entry is erased after every
 start but a trial that goes back, so the line shows once. An entry of
 another size, magic or hash reads as no note. The first start after an
 install from 0.23.2 or older finds no entry, as a panel that never
@@ -6972,8 +7007,9 @@ over its name in the 12 x 24px face, and a line in the 10 x 20px face.
 ![Setup](img/setup.png)
 
 - Four categories: PANEL, SENSORS, WIRELESS and SD CARD, the bench-wide
-  settings. A tile names the number of settings its list shows; SENSORS'
-  says what it holds, `CURRENT, ANGLE, PHASE TAP`, and WIRELESS' `IMU, DIAL, NODES, PRINTER`.
+  settings. A tile's line says what is behind it: `THEME, LANGUAGE, KNOB` on
+  PANEL, `CURRENT, ANGLE, PHASE TAP` on SENSORS, `IMU, DIAL, NODES, PRINTER` on
+  WIRELESS and `LOGS, BROWSER WRITES, BACKUP` on SD CARD.
   A tap opens the category's list.
   The pack, motor and throttle-output settings are on
   MOTOR & ESC > OPTIONS
@@ -7019,7 +7055,7 @@ The home tag climbs one level at a time:
 | --- | --- |
 | a category's list | the tiles; the list keeps its position |
 | the tiles | the menu; with a value unsaved, the warning first ([Leaving with values unsaved](#leaving-with-values-unsaved)) |
-| OUTPUTS, WI-FI, UPDATES, IOMCU, IMU | the tiles; OUTPUTS opened from TARGET on MOTOR & ESC or SERVO goes back there, WI-FI opened from the button of LOGS or UPDATES likewise. A list or a keyboard open on one of them closes first ([Outputs](#outputs), [Wi-Fi](#wi-fi)) |
+| OUTPUTS, WI-FI, UPDATES, IOMCU | the tiles; OUTPUTS opened from MOTOR & ESC, SERVO or RECEIVER goes back there, WI-FI opened from the button of LOGS or UPDATES likewise. A list or a keyboard open on one of them closes first ([Outputs](#outputs), [Wi-Fi](#wi-fi)) |
 
 The menu's SETUP tile always opens the tile page. Leaving SETUP from either
 the tiles or a list does not save changes.
@@ -7393,8 +7429,8 @@ across a third of its travel from -travel to +travel.
 ### PANEL: the M5Stack Dial's focus
 
 A linked M5Stack Dial navigates the menu, SETUP, SERVO's tiles and its
-SETTINGS list, OUTPUTS' board view, the choice lists and the leave warning
-while the bench is SAFE ([Navigation and SET](Dial.md#navigation-and-set)).
+OPTIONS list, OUTPUTS' board view, PLANE, WIRELESS' SEARCH, the choice
+lists and the leave warning while the bench is SAFE ([Navigation and SET](Dial.md#navigation-and-set)).
 A 2px ring in the accent colour marks the focused item; a detent moves it
 one item and wraps at either end. PRESS taps the item, HOLD does what the
 home tag does. A number the keypad takes is set by turning on its keypad:
@@ -7412,12 +7448,12 @@ x 960. From the top:
 
 | Part | Rows |
 | --- | --- |
-| rcbench | the panel firmware's version, as UPDATES shows it; the IOmcu firmware's, once the IOmcu has named it, else `not known: no IOmcu has answered` |
+| rcbench | the panel firmware's version, as UPDATES shows it; the IOmcu firmware's with its `-rcN`, once the IOmcu has named it, else `not known: no IOmcu has answered` |
 | The designer | `Design: Julian Wingert`, `Implemented by Claude and Julian`, `Copyright 2026 Julian Wingert`, `RCBench@doesnt.fly` |
 | LICENCES | firmware and software under the MIT License, the hardware designs in `hardware/` under CC BY-NC-SA 4.0 (`hardware/LICENSE`), the repository `github.com/subtilitas/rcbench` |
 | TRADEMARKS | the referential-use notice of `NOTICE`: KST, CHASERVO and Hitec and every other name are their owners' and describe compatibility only |
 | THIRD-PARTY COMPONENTS: PANEL FIRMWARE | 18 components: name and version, SPDX identifier, copyright lines |
-| THIRD-PARTY COMPONENTS: IOMCU FIRMWARE | 7 components; the panel image carries the IOmcu image |
+| THIRD-PARTY COMPONENTS: IOMCU FIRMWARE | 8 components; the panel image carries the IOmcu image |
 | DESIGN AND PROTOCOL REFERENCES | the LZMA specification and heeen/supvan-cups; neither firmware holds code of theirs |
 | LICENCE TEXTS AND NOTICES | each component's copyright lines and licence text, the Apache License 2.0 once at the end |
 
@@ -7515,7 +7551,7 @@ frame, refused pins or an IOmcu without the SENSE page, and `NO BUS PINS`.
 | INA228 max current | 1.0 to 300.0A, 0.1A steps | 204.8 | the current the range is set for: it chooses the ADC (analog-to-digital converter) range and nothing else. Up to 40.96mV across the shunt it takes ±40.96mV, 78.125nV a step; up to 163.84mV ±163.84mV, 312.5nV a step; past that the IOmcu refuses the pair. 300A is the bench's design maximum; the IOmcu refuses more. Its refusal of a range past 2000A full scale stays, and 300A on the smallest shunt, 50µΩ, does not reach it |
 | Sensor SDA | −1, 0, 4, 6, 14, 16, 18, 20, 26 | 16 | IOmcu GPIO (general-purpose input/output). `-` and `+` step from one of these values to the next and stop at −1 and at 26. −1: the pins are not set, and no part is enabled on the page |
 | Sensor SCL | SDA + 1, or −1 | 17 | the GPIO after Sensor SDA, and −1 with it. The row shows the value and has no keys |
-| Range warnings | ON, OFF | ON | the band alerts `INA228 current at its range limit.` and `INA3221 0x40 CH1 clipped at 1.64A.` ([the messages](#sensors-the-ina3221-parts)). OFF drops these two alerts and nothing else: the readings, the CLIPPED marks in plots and run logs and the clipped counts stay as they are. It keeps the key `sns_clip` and takes effect at once; a range limit that is hit while it is OFF is not said when it is switched ON again |
+| Range warnings | ON, OFF | ON | the band alerts `More current than the INA228 can show. Raise INA228 max current on SENSORS.` and `INA3221 0x40 CH1 shows 1.64A at most, the current is higher. Fit a smaller shunt.` ([the messages](#sensors-the-ina3221-parts)). OFF drops these two alerts and nothing else: the readings, the CLIPPED marks in plots and run logs and the clipped counts stay as they are. It keeps the key `sns_clip` and takes effect at once; a range limit that is hit while it is OFF is not said when it is switched ON again |
 
 Each row's help gives the range compatible with the other row's value:
 `Up to 300.0A on 200uΩ (163.84mV)` on INA228 max current, `Up to 800uΩ at 204.8A
@@ -7738,7 +7774,7 @@ limit that is not OFF, with `No limit checked: update the IOmcu (0.22.0)`:
 
 The panel writes the limits to the IOmcu's SENSE_LIMIT page (protocol
 4.27) in one write of 12 registers, LIMIT_MA in mA, 500ms after the last
-edit, in any bank state, and only where the page holds something else. It
+edit, in any bench state, and only where the page holds something else. It
 reads the page whole at every link-up. While the page holds a limit that
 is not OFF, it reads OVER and OVER_COUNT every 200ms, armed or not; that
 read clears OVER on the IOmcu. The IOmcu judges each channel's 50ms
@@ -7986,8 +8022,8 @@ BACK returns to SENSORS on SCANNER.
 
 ![SETUP CODE](img/setup-scanner-setup-code.png)
 
-The SERVO ID row's TYPE ID, which types an id without a scanner, comes
-with the SERVO LABEL rows; Active servo's list offers NONE until then.
+An id is typed without a scanner with TYPE ID in the SERVO ID row on SERVO;
+Active servo's list offers NONE alone.
 
 ### The Bluetooth IMU
 
@@ -7998,7 +8034,7 @@ LE through the board's ESP32-C6 ([The Bluetooth IMU](IMU.md)); the first
 IMU ON starts Bluetooth LE. SETUP > WIRELESS' IMU entry holds all of it:
 the scan and the bind, the live values, ZERO, CLEAR ZERO, the
 calibration's 2s hold and the settings. With the IMU off the entry shows
-IMU and ANGLE SOURCE; on, 18 rows more, 19 while LAST ERROR shows:
+IMU and ANGLE SOURCE; on, 18 rows more, 19 while Last error shows:
 
 | Row | Value | What it does |
 | --- | --- | --- |
@@ -8026,7 +8062,7 @@ age on Frames counts on 10 times a second between readings. A change of
 the link, the scan, the bind or the calibration repaints the list, and
 so does a reading that comes or goes and a zero taken or cleared, which
 lock or free ZERO and CLEAR ZERO. The fill of CALIBRATE's hold repaints
-its button alone. LAST ERROR moves the rows under it: a press held on
+its button alone. Last error moves the rows under it: a press held on
 any row of the list when it comes or goes ends without acting, and an
 open choice list closes.
 
@@ -8037,8 +8073,8 @@ open choice list closes.
 ### WIRELESS: the IMU and the Dial
 
 WIRELESS holds the panel's Bluetooth LE devices in a split view of
-SENSORS' kind: 6 entries on the left, IMU, DIAL, BALANCE NODE, PRINTER,
-ANGLE NODE and POWER NODE, each with its name and its state, and the
+SENSORS' kind: 7 entries on the left, IMU, DIAL, BALANCE NODE, PRINTER,
+ANGLE NODE, SERVO NODE and POWER NODE, each with its name and its state, and the
 selected entry's rows on the right. The first IMU ON, Dial ON, Power node
 ON, Balance node ON, Angle node ON or Servo node ON starts Bluetooth LE
 until the panel restarts.
@@ -8047,11 +8083,11 @@ until the panel restarts.
 | --- | --- | --- |
 | IMU | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO SENSOR BOUND`, `SCANNING`, `CONNECTING`, `BOUND`, `CONNECTED 50Hz`, `NO FRAMES` ([The Bluetooth IMU](#the-bluetooth-imu)) | 2 while off: IMU and ANGLE SOURCE; 20 while on, 21 with LAST ERROR |
 | DIAL | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO DIAL BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A DIAL`, `CONNECTED, NO EVENT`, `OTHER PROTOCOL n`, `CONNECTED`, `DEGRADED`, `DIAL LOST` | 1 while off; 7 while on |
-| BALANCE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `CONNECTED, NO REPORT`, `REPORTING` | 1 while off; 5 while on |
+| BALANCE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `CONNECTED, NO REPORT`, `REPORTING` | 1 while off; 7 while on |
 | PRINTER | `NOT BOUND`, the bound printer's name while idle, `SCANNING`, `LINK UP`, a request's phase or its result ([WIRELESS: the label printer](#wireless-the-label-printer)) | 8 |
 | ANGLE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO ANGLE NODE`, `CONNECTED, NO ANGLE`, `SENDING ANGLES` ([WIRELESS: the angle node](#wireless-the-angle-node)) | 1 while off; 17 while on |
-| SERVO NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `TAKEN BY ANOTHER DEVICE`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO SERVO NODE`, `CONNECTED, NO STATE`, `ARMED`, `RAIL ON`, `PORTS ON`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: the servo node](#wireless-the-servo-node)) | 1 while off; 12 while on |
-| POWER NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `NOT A POWER NODE`, `CONNECTED, NO READING`, `OTHER PROTOCOL n`, `INA228 SET-UP REFUSED`, `NO INA228 ON THE NODE`, `CONNECTED`, `NO READING FOR 300ms`, `NODE LOST` ([WIRELESS: the power node](#wireless-the-power-node)) | 2 while off: Power node and INA228 SOURCE; 5 while on |
+| SERVO NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `TAKEN BY ANOTHER DEVICE`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO SERVO NODE`, `CONNECTED, NO STATE`, `ARMED`, `RAIL ON`, `PORTS ON`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: the servo node](#wireless-the-servo-node)) | 1 while off; 15 while on, 16 while a pairing shows its number |
+| POWER NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `NOT A POWER NODE`, `CONNECTED, NO READING`, `OTHER PROTOCOL n`, `INA228 SET-UP REFUSED`, `NO INA228 ON THE NODE`, `NODE SETTING UNREADABLE`, `CONNECTED`, `NO READING FOR 300ms`, `NODE LOST` ([WIRELESS: the power node](#wireless-the-power-node)) | 2 while off: Power node and INA228 SOURCE; 11 while on |
 
 ![WIRELESS on the DIAL entry](img/setup-wireless-dial.png)
 
@@ -8092,10 +8128,13 @@ ESC's voltage, current, power and totals.
 | Node name | the node's name, `OLD FIRMWARE`, `NOT LINKED` | | a tap opens the name keyboard; OK writes NAME to the node while SAFE ([The nodes' own settings](Nodes-setup.md#the-settings-over-the-link)) |
 | Node role | `POWER NODE`, `BALANCE NODE`, `ANGLE NODE`, `OLD FIRMWARE`, `NOT LINKED` | | the role the node runs; a tap lists the roles its image runs while SAFE, a pick writes ROLE and the node restarts in it and moves to that role's entry ([The role](Nodes-setup.md#the-role)) |
 | Node battery | `3.92V`, `LOW 3.41V`, `NO CELL`, `READ FAILED`, `NOT LINKED` | | the cell voltage of the node's last STATUS, sent every 1000ms; `LOW` under 3.5V, `NO CELL` on USB alone |
-| INA228 address | `AUTO`, `0x40` to `0x4F`, `OLD FIRMWARE`, `NOT LINKED` | `AUTO` | `<` and `>` step it; each step writes I228 to the node while SAFE |
+| Node INA228 | `0x45, 200uΩ 204A`, `NOT FOUND`, `SHUNT NOT READABLE`, `ADDRESS UNREADABLE`, `NOT READABLE` | | the address, the shunt and the full scale of the part the node reads |
+| INA228 address | `AUTO`, `0x40` to `0x4F`, `NOT READABLE`, `OLD FIRMWARE`, `NOT LINKED` | `AUTO` | `<` and `>` step it; each step writes I228 to the node while SAFE |
+| Node shunt | 50 to 10000uΩ | 200uΩ | the shunt of the node's INA228, kept in step with the node's own value ([The nodes' own settings](Nodes-setup.md#the-settings-over-the-link)) |
+| Node range | `AUTO`, `FINE`, `COARSE`, `OLD FIRMWARE`, `NOT LINKED` | `AUTO` | the INA228's range, FINE 40.96mV or COARSE 163.84mV; `<` and `>` step it while SAFE ([The INA228 range](Nodes-setup.md#the-ina228-range)) |
 
-RESET POWER NODE sets Power node back to OFF and INA228 source to WIRED;
-the bound node stays. The signal strength of a linked node is not shown:
+RESET POWER NODE sets Power node back to OFF, INA228 source to WIRED and
+Node shunt to 200uΩ; the bound node stays. The signal strength of a linked node is not shown:
 its STATUS carries none, and the found list's dBm are the scan's.
 
 With INA228 source on NODE:
@@ -8106,7 +8145,10 @@ With INA228 source on NODE:
 - A reading older than 300ms is none: voltage, current and power show as
   not measured.
 - An ARM of MOTOR & ESC or ESC STICK is refused while Power node is OFF
-  or no reading came in the last 100ms; the band reads `No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.` SERVO's and OUTPUTS' arms read no INA228 and are not refused.
+  or no reading came in the last 100ms; the band reads `No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.`
+  When the node cannot read its shunt or its INA228's address, it reads `No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.`
+  and the entry `NODE SETTING UNREADABLE` ([A shunt or address that cannot be
+  read](Nodes-setup.md#a-shunt-or-address-that-cannot-be-read)). SERVO's and OUTPUTS' arms read no INA228 and are not refused.
 - A MOTOR & ESC or ESC STICK run counts on the node. A gap without a
   reading of up to 300ms rides, once in 10s. A longer gap, or a second one
   within 10s of the first's start, is an error: SAFE, every output off, and
@@ -8223,6 +8265,10 @@ every port ON ([The panel and the servo node](Nodes-servo.md#the-panel-and-the-s
 | Servo node | ON, OFF | OFF | the link to the bound node; OFF ends it, and the node latches PANEL LOST 300ms after the last KEEPALIVE |
 | Scan for node | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | | a tap opens SEARCH ([WIRELESS: SEARCH](#wireless-search)) and scans 10s for nodes that advertise the servo role (role 3); refused while the bench is ARMED or the node shows an output live |
 | Bound node | the bound node's name, else its address, else `NONE` | `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
+| Bond | `NOT BONDED`, `CHECKING`, `BONDED`, `LOST: PAIR AGAIN`; during a pairing `PAIRING`, the number to compare and its seconds, `WAITING FOR NODE`, `PAIRING FAILED` | | the encrypted, authenticated link to the node; read only |
+| Pair node | `HOLD 2s: PAIR`; `Same number` with `HOLD 2s: SAME` while the number shows | | a 2s hold pairs within the 30s window the node's PAIR opens ([Bonding](Nodes-servo.md#bonding)). Locked with the reason in the help line without a link, while a pairing runs and while the node is ARMED or has its rail or a port on. While the bench is ARMED, a supply is on or a programmer runs, the hold does nothing and the band reads `NO PAIR, FORGET OR UNBIND NOW: DISARM, SWITCH SUPPLIES OFF, LEAVE PROGRAMMERS` |
+| Not the same number | | | only while the number shows: a tap refuses the pairing |
+| Forget bond | `HOLD 2s: FORGET` | | a 2s hold deletes the panel's key; locked and refused as Pair node, but not locked without a link |
 | Node link | `LINKED, HB ON`, `LINKED, ARM FIRST`, `STANDALONE, HB OFF`, `PANEL LOST, HB OFF`, `STOP, HB OFF`, `--` | | the node's view of the panel and whether its heartbeat wire edges; `LINKED, ARM FIRST`: the node takes the link only with an ARM held on its screen |
 | IOmcu board | `4 SERVO NODE(9x) 4.47`, `3 CORE2350B 4.45`, `NONE`, `IOMCU LOST`, `--` | | the IOmcu behind the node: board 4 (the servo node(9x)) or 3 (the Core2350B), and its link protocol; `NONE` before its IDENTITY, `IOMCU LOST` after 1000ms without an answer |
 | Node state | `SAFE`, `CONFIRM ON NODE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | the switch to ARMED as the node runs it; `CONFIRM ON NODE` while the node's ARM card waits for its 2s hold |
@@ -8230,7 +8276,7 @@ every port ON ([The panel and the servo node](Nodes-servo.md#the-panel-and-the-s
 | Input | `14.95V`, `--` | | the voltage that feeds the rail: board 4 VIN, board 3 the PD mini's input |
 | Ports on | `S1 S3`, `NONE` | | the ports POWER reads on, S1 to S9 |
 | Faults | `NONE`, `0x0004` | | the IOmcu's STATUS FAULTS |
-| Arm node | `HOLD 2s: ARM`, `CONFIRM ON NODE` | | a 2s hold writes ARM to the node, which opens its ARM card ([The ARM card](Nodes-servo.md#the-arm-card)); a 2s hold on the node's screen within 10s arms its IOmcu under the node's rules and ends a STOP or PANEL LOST latch with it. The band reads `CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s`, and `ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE. HOLD ARM, THEN 2s ON THE NODE` when the card closes without its hold; locked with `NOTHING FROM THE NODE YET: SWITCH IT ON` without a frame in the last 500ms and with `STOPPED: PRESS STOP, THEN HOLD IT 2s` while the panel's STOP stands |
+| Arm node | `HOLD 2s: ARM`, `CONFIRM ON NODE` | | a 2s hold writes ARM to the node, which opens its ARM card ([The ARM card](Nodes-servo.md#the-arm-card)); a 2s hold on the node's screen within 10s arms its IOmcu under the node's rules and ends a STOP or PANEL LOST latch with it. On a bonded link with the node's APP MODE on the node arms at once, without its card. The band reads `CONFIRM ON THE SERVO NODE: HOLD 2s ON ITS SCREEN WITHIN 10s`, and `ARM NOT CONFIRMED ON THE SERVO NODE: IT STAYS SAFE. HOLD ARM, THEN 2s ON THE NODE` when the card closes without its hold; locked with `NOTHING FROM THE NODE YET: SWITCH IT ON` without a frame in the last 500ms and with `STOPPED: PRESS STOP, THEN HOLD IT 2s` while the panel's STOP stands |
 | Safe node | | | a tap writes SAFE: ARM 0 at once, no latch |
 
 Every live row reads `--` without a frame in the last 500ms. The entry's
@@ -8243,8 +8289,8 @@ screen.
 
 ![The same node SAFE, dragged to ARM NODE and SAFE NODE](img/setup-wireless-srv-arm.png)
 
-An ARM refused on the panel says why on the band: `NO SERVO NODE ARM, STOPPED: PRESS STOP, THEN HOLD IT 2s, THEN ARM`, or `NO SERVO NODE ARM: NO
-CURRENT STATE FROM THE NODE`. A node lost while it showed an output live
+An ARM refused on the panel says why on the band: `NO SERVO NODE ARM, STOPPED: PRESS STOP, THEN HOLD IT 2s, THEN ARM`, `NO SERVO NODE ARM: NOTHING RECEIVED FROM IT. SWITCH IT ON AND WAIT FOR ITS LINK` or
+`NO SERVO NODE ARM WITHOUT A BOND: PAIR THE SERVO NODE FIRST`. A node lost while it showed an output live
 (ARMED or a switch to it, the rail on or starting, a port on) is an error
 of the panel: SAFE, every output off, and the band reads `SERVO NODE LOST, OUTPUT ON: ALL OFF. MOVE IT CLOSER. PRESS STOP, THEN HOLD IT 2s, THEN ARM`; a node
 ARMED under a run that takes no commands for 450ms, or whose bond is lost,
@@ -8370,10 +8416,10 @@ puts its text on the band:
 
 ![SEARCH on the power node, two nodes found](img/setup-wireless-search.png)
 
-SEARCH finds and binds the IMU, the Dial, the power node, the balance
-node or the label printer. Scan for sensor, SCAN FOR DIAL, SCAN FOR NODE
+SEARCH finds and binds the IMU, the Dial, the power, balance, angle and
+servo nodes and the label printer. Scan for sensor, Scan for Dial, Scan for node
 and Scan for printer open it and ask for a scan of 10s; Bound sensor,
-BOUND DIAL, BOUND NODE and Bound printer open it on the last scan's list
+Bound Dial, Bound node and Bound printer open it on the last scan's list
 without one. A
 scan the row refuses (ARMED, a scan running, Bluetooth not ready) says
 why on the band, and SEARCH opens on the last list. The home
@@ -8384,7 +8430,7 @@ tag returns to SETUP > WIRELESS on the device's entry.
 | State line | x 16, y 12 | `SCANNING: 7s LEFT` while a scan runs, counted down from 10s; `FOUND n: TAP ONE TO BIND IT`; `NONE FOUND`; `STOPPED BY ARM`; `NO SCAN YET: TAP SCAN AGAIN` |
 | Found list | rows of 640 x 48px at a 52px pitch from x 16, y 44 | the devices the last scan found, strongest first, up to 8: the name, else the address, and the RSSI, `rcbench-pwr-3456  -58dBm`; the bound one lit in the accent colour. The controller empties the list when a scan starts and fills it when the scan ends |
 | Card | x 680, 328px wide, y 12 to 154 | the device's kind, its link state as on the left list, `BOUND` and the bound device's name, else its address, else `NONE`; under a name its address with its type in the 8 x 16px face at y 138 |
-| SCAN AGAIN | 328 x 56px at x 680, y 156 | a new scan of 10s with the rules of SCAN FOR DIAL and SCAN FOR NODE; grey while a scan runs, where a tap reads `A SCAN IS RUNNING: IT ENDS WITHIN 10s` |
+| SCAN AGAIN | 328 x 56px at x 680, y 156 | a new scan of 10s with the rules of Scan for Dial and Scan for node; grey while a scan runs, where a tap reads `A SCAN IS RUNNING: IT ENDS WITHIN 10s` |
 | UNBIND | 328 x 56px at x 680, y 228 | `HOLD 2s: UNBIND`, a 2s hold that forgets the bound device (below); released before 2000ms the band reads `Hold 2s to unbind the device.`; grey while nothing is bound, where a tap reads `NOTHING IS BOUND: NOTHING TO UNBIND` |
 | Hidden count | x 680, y 300, the 10 x 20px face | the IMU's only: the devices the last scan heard and did not list, `4 OTHER DEVICES HIDDEN`; none while a scan runs or with none |
 
@@ -8444,14 +8490,19 @@ without an unbind. The bind question covers UNBIND while it is open.
 UNBIND is not among the Dial's focus items: nothing the Dial sends
 completes a hold.
 
-ARMED does not refuse UNBIND. What uses the device meets the unbind as
-it meets a lost link:
+ARMED refuses UNBIND of the servo node alone, as does a supply that is on, a
+programmer that holds a port, or the node ARMED or with its rail or a port on:
+the bench has to stand still while the node's key goes. On the bench's side
+the band reads
+`NO PAIR, FORGET OR UNBIND NOW: DISARM, SWITCH SUPPLIES OFF, LEAVE PROGRAMMERS`.
+For the others, what uses the device meets the unbind as it meets a lost link:
 
 | Device | While a run uses it |
 | --- | --- |
 | Dial | a Dial UP or DEGRADED is lost at once; while ARMED that is an error: SAFE, every output off |
 | Power node | the readings stop; a run that counts on the node (INA228 SOURCE NODE, a run that reads BENCH) rides the dropout up to 300ms, then ends as an error, every output off; an arm on NODE is refused while no reading comes |
 | Balance node | the readings go stale; the node drives no output, so nothing else happens |
+| Angle node | a run that reads its angle rides the dropout up to 300ms, then ends |
 | Printer | refused while a request runs; the printer drives no output |
 
 ![SEARCH during a scan for the Dial](img/setup-wireless-search-scan.png)
@@ -8498,7 +8549,7 @@ in force unchanged, and the line right of the title says why:
 | more than 2 folders | `A/B/C` (`A/B` is taken) | `At most 2 folder levels` |
 | a character other than A-Z, 0-9, `_` and `-` | `MY LOGS` | `A-Z, 0-9, _ and - only` |
 | a device name of Windows: CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9 | `AUX/LOGS` | `Reserved name` |
-| a folder of the bench's own files: `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` | `BENCH/KST` (`BENCH/KSTX` is taken) | `Reserved for the bench's files` |
+| a folder of the bench's own files: `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/YGE`, `BENCH/PRINTER`, `BENCH/BALANCE`, `BENCH/SETUP`, `BENCH/LA` | `BENCH/KST` (`BENCH/KSTX` is taken) | `Reserved for the bench's files` |
 
 Every folder name accepted by the panel is a FAT (File Allocation Table)
 8.3 short name, identical on every computer. The longest folder is 17 characters,
@@ -8512,11 +8563,11 @@ The panel keeps its settings in NVS (non-volatile storage) on its own flash.
 A full flash of the panel erases NVS, and the bindings of the Dial, the
 nodes and the IMU with it. The settings backup keeps a copy on the card.
 
-![SD CARD at the end of its list: SAVE SETTINGS written](img/setup-card-backup.png)
+![SD CARD at the end of its list: Save settings written](img/setup-card-backup.png)
 
 | Row | Tap | Value | Takes no tap |
 | --- | --- | --- | --- |
-| Save settings | writes the stored settings as `BENCH/SETUP/SETTINGS.TXT`; each tap replaces it | `WRITING`, `WRITTEN`, `CARD FULL` or `FAILED, CODE n` (the codes below) | `No card`; `Changes not saved: tap SAVE first` while SAVE is offered: the file holds what the store holds, not an edit |
+| Save settings | writes the stored settings as `BENCH/SETUP/SETTINGS.TXT`; each tap replaces it | `WRITING`, `WRITTEN`, `CARD FULL` or `FAILED, CODE n` (the codes below) | `No card: insert one`; `Changes not saved: tap SAVE first` while SAVE is offered: the file holds what the store holds, not an edit |
 | Load settings | opens BACKUP | none | `Not while ARMED: DISARM first` |
 
 **The files.** All of them are in `BENCH/SETUP`, a FIXED folder of
@@ -8571,7 +8622,7 @@ settings themselves are in NVS.
   which.
 - BACK, or the home tag, returns to SD CARD.
 - A card pulled or swapped while BACKUP shows clears the list, the choice
-  and a hold under way; the list shows `No card.`, and the next card is
+  and a hold under way; the list shows `No card: insert one, then come back here.`, and the next card is
   listed anew.
 - The list reads each file whole, up to 32,768B, the largest file a load
   takes; a read stops at 32,769B, so a list reads 131,076B at most for the
@@ -8599,7 +8650,7 @@ line under them counts the rest. A file that is refused whole loads
 nothing and reads `<file> is damaged: load another (n/m).` A file whose read ends
 in a frame that sees the bench ARMED, or an ARM that waits or is queued,
 is not loaded either, whatever the bench was at the hold:
-`<file> not loaded: ARMED, tap DISARM first.`
+`<file> not loaded: ARMED. Tap DISARM first.`
 
 **The restore offer.** A panel that starts with the defaults only (NVS held
 no settings, or the defaults after an erase) reads the card's newest file at
@@ -8620,10 +8671,11 @@ listed and its newest file read again; an offer on the screen shows `No
 card.` until then, and comes back with that card's newest file chosen.
 
 **What the file holds.** Every setting of the schema (the lists of SETUP,
-MOTOR & ESC > SETTINGS, SUPPLY, SERVO, the four INA3221 keys of 0.21 that
-no list shows) and every string: the DUT name, the two log
-folders, and the bindings of the IMU, the Dial, the power node and the
-balance node, each an address and a name. Sensor SCL is not written: it
+MOTOR & ESC > OPTIONS, SUPPLY, SERVO, the four INA3221 keys of 0.21 that
+no list shows) and every string: the DUT name, the run note, the servo id
+prefix, the two log folders, the printer's driver and roll, and the bindings
+of the IMU, the Dial, the power, balance, angle and servo nodes and the
+printer, each an address and a name. Sensor SCL is not written: it
 follows Sensor SDA.
 
 **What it does not hold.** The Wi-Fi home network and its password,
@@ -8639,8 +8691,8 @@ setting:
 
 ```
 rcbench settings, format 1
-Panel: 0.23.15
-Written: 2026-11-21 14:05:33 UTC
+Panel: 0.24.1
+Written: 2026-12-28 14:05:33 UTC
 # Not in this file: the Wi-Fi home network and its password,
 # HOTSPOT PASSWORD and ACCESS CODE.
 # One line a setting: <key> = <value>.  A setting without a line loads
@@ -8664,7 +8716,7 @@ end
   and a UTF-8 byte order mark are taken.
 - The last line that is not blank and not a comment is `end`. A file cut
   short has none and is refused whole.
-- A file is 32,768 bytes at most; one the panel writes is about 12,400.
+- A file is 32,768 bytes at most; one the panel writes is about 15,000.
 
 | File code | Refused whole |
 | --- | --- |
@@ -8716,7 +8768,7 @@ Pressing SAVE queues a request; it does not write immediately. Writing settings 
 (non-volatile storage), and a flash operation on the ESP32-P4 disables the
 cache, so neither core runs code from flash for its duration. The write is taken
 on the first frame at which the bench is SAFE with no switch to ARMED waiting, the
-supply's output is off with no ON queued, and no board drawing is being
+supply's output and PROG 5V are off with no ON queued, and no board drawing is being
 fetched or kept. On the settings screen that is the next frame, and
 the label goes to `SAVED` in that frame. While ARMED, the
 request stands as `WHEN IDLE` until the bench is SAFE.
@@ -8858,7 +8910,7 @@ a check wraps onto. The three notes follow from y 432. The right column,
 `HOLD 2s TO ACKNOWLEDGE` runs 976 x 56px across the foot, 16px above the
 panel's edge.
 
-Leaving it takes a two-second hold, the ARM gesture and the same fade.
+Leaving it takes a two-second hold. The button fades to green while it is held.
 Acknowledging repairs nothing: the bench runs in simulation, nothing drives an
 output, and the test runs again at the next start-up. There is no band and no
 STOP, because the bench cannot switch to ARMED behind it. Once the link
@@ -8897,6 +8949,7 @@ working connection. The heading is what this panel's own CAN controller is doing
 the wire carried frames a moment ago.
 
 ![The panel is off the bus](img/busfault-lost.png)
+![The controller is on the bus and nothing answers](img/busfault-lost-running.png)
 
 | Heading | Meaning |
 | --- | --- |
@@ -9040,7 +9093,7 @@ side, SAVE TO CARD, and `HOLD 2s: BACK TO NORMAL IMAGE` at the bottom.
 - ARM is a tap. STOP acts on the press, as every stop does.
 - SAVE TO CARD is refused while a save runs.
 - While the logic analyser image answers, MOTOR & ESC, SERVO and its
-  function screens, OUTPUTS, SUPPLY, ANALYSER and BALANCE stay
+    function screens, OUTPUTS, SUPPLY, RECEIVER and BALANCE stay
   shut: a tap on their tile shows
   `IOmcu runs the logic analyser image. IOMCU on SETUP switches it back.`
   in the alert band. One of them that is open when the image comes up goes to
@@ -9054,7 +9107,7 @@ IOmcu runs another build. The check runs at every link-up and compares
 SHA-256 (Secure Hash Algorithm) digests, not version numbers. A different
 build is an offer: it opens [Updates](#updates) with step 2 (IOMCU)
 current, once per offer, on the menu, while the bench is SAFE, the
-supply's output is off, the panel's Wi-Fi radio is wholly off and no
+supply's output and PROG 5V are off, the panel's Wi-Fi radio is wholly off and no
 install of a panel image is under way. The band says
 `IOmcu runs a different build. Update it on UPDATES.` in the same frame.
 
@@ -9066,7 +9119,7 @@ panel carries ([The steps](#the-steps)), release candidate included:
 reports its rc in IDENTITY register 9 from protocol 4.50. An IOmcu before
 4.50 reports no rc and reads `0.24.1-rc?`; it is offered the panel's image.
 `HOLD 2s TO UPDATE THE IOMCU`
-starts the update: the 2s hold, the ARM gesture and the same fade. An
+starts the update: a 2s hold, the button fading to green. An
 older image is offered too: the card then says
 `The firmware on this panel is older.` in the warning colour, and the hold
 is the same. The word `older` follows the order rc1 < rc2 < the final
@@ -9078,7 +9131,7 @@ a band, and again when the opening waits for something else:
 
 | The opening waits for | Alert |
 | --- | --- |
-| SAFE and the supply output off | `IOmcu runs a different build. UPDATES opens once SAFE with the supply off.` |
+| SAFE, the supply output and PROG 5V off | `IOmcu runs a different build. UPDATES opens once SAFE with every supply off.` |
 | the panel's Wi-Fi off | `IOmcu runs a different build. UPDATES opens once the panel's Wi-Fi is off.` |
 | the panel's install to end | `IOmcu runs a different build. UPDATES opens after the panel firmware install.` |
 
@@ -9152,7 +9205,7 @@ count, and three notes in the 12 x 24px face, 28px apart.
 | Step | Shown while |
 | --- | --- |
 | `Preparing firmware.` | the panel hashes the image, 8KiB a step |
-| `Sending firmware.` | the blocks go out, 64 bytes each; the bar and `Block 1497 of 2994, 50%` count them |
+| `Sending firmware.` | the blocks go out, 64 bytes each; the bar and `Block 2709 of 5418, 50%` count them |
 | `IOmcu is checking the firmware.` | the IOmcu hashes the slot it wrote |
 | `IOmcu is starting the new firmware.` | it restarts into the new slot, on trial |
 | `Keeping the new firmware.` | the panel reads the new image's identity and writes BUY |
@@ -9163,7 +9216,7 @@ next attempt or the next start:
 
 | Alert | Meaning |
 | --- | --- |
-| `IOmcu updated to 0.22.0.` | green: the new image runs and is kept |
+| `IOmcu updated to 0.24.1.` | green: the new image runs and is kept |
 | `IOmcu update stopped: no response. Previous firmware is running.` | nothing answered for 4s |
 | `IOmcu update stopped: refused, error 6. Previous firmware is running.` | the IOmcu refused a step; the error numbers are in [Link](Link.md#the-pages) |
 | `IOmcu update stopped: arrived damaged, try again. Previous firmware is running.` | the SHA-256 of the slot is not the image's |
@@ -9252,7 +9305,7 @@ home network. Both the check and the download need:
   opens WI-FI, whose home tag comes back here; the radio goes off on the way,
   as by any way off WI-FI. A check that ended for want of a network says
   `Save a network on WI-FI.` on PANEL UPDATE;
-- the bench SAFE, the supply output off and no log run open. Otherwise the
+- the bench SAFE, the supply output and PROG 5V off and no log run open. Otherwise the
   key is grey and the card says `Wi-Fi requires SAFE, the supply output off,` and
   `and no open recording session.`;
 - no update of the IOmcu, the C6 radio or a wireless device running and
@@ -9290,7 +9343,7 @@ send.
 | --- | --- | --- |
 | 1 PANEL | a check found a newer release | `HOLD 2s TO DOWNLOAD & INSTALL` ([The download](#the-download)); the card names the release and says that the panel restarts into it |
 | 2 IOMCU | the IOmcu runs another build than the carried one | `HOLD 2s TO UPDATE THE IOMCU` ([The IOmcu](#the-iomcu)); `The firmware on this panel is older.` in the warning colour for an older image |
-| 3 C6 RADIO | the C6 reports another version than the release's C6 image | `HOLD 2s TO UPDATE THE C6 RADIO` ([The C6 radio](#the-c6-radio)); the card says `The panel restarts after this step.` |
+| 3 C6 RADIO | the C6 reports another version than the release's C6 image, or the same one without the release's rcbench build | `HOLD 2s TO UPDATE THE C6 RADIO` ([The C6 radio](#the-c6-radio)); the card says `The panel restarts after this step.` |
 | 4 DIAL | the connected Dial runs another version | `HOLD 2s TO UPDATE THE DIAL` ([The Dial](#the-dial)) |
 | 5 POWER NODE | the connected power node runs another version | `HOLD 2s TO UPDATE THE POWER NODE` ([The sensor nodes](#the-sensor-nodes)) |
 | 6 BALANCE NODE | the connected balance node runs another version | `HOLD 2s TO UPDATE THE BALANCE NODE` |
@@ -9323,7 +9376,7 @@ room left of its tag is drawn in the 8 x 16 or the 6 x 12 face.
 | `NOT BOUND` | no device of the kind is bound on WIRELESS |
 | `OFF` | a device is bound and its switch on WIRELESS is OFF: the panel runs no link to it |
 | `NO BLUETOOTH` | a device is bound and ON, and Bluetooth LE cannot link it: the C6's link failed, or the host has no sync with the C6 |
-| `NO FIRMWARE`, `BAD FIRMWARE`, `CHECK FAILED`, `USB ONLY`, `NO ANSWER`, `NOT REPORTED` | nothing to act on: the panel carries no IOmcu image, the carried IOmcu image fails its check, the IOmcu's build check gave no answer, the IOmcu takes no update over CAN, the C6 failed its link, the C6 named no version |
+| `NO FIRMWARE`, `BAD FIRMWARE`, `CHECK FAILED`, `USB ONLY`, `NO ANSWER`, `NO INTERNAL RAM`, `NOT REPORTED` | nothing to act on: the panel carries no IOmcu image, the carried IOmcu image fails its check, the IOmcu's build check gave no answer, the IOmcu takes no update over CAN, the C6 failed its link, the C6's link found too little internal RAM, the C6 named no version |
 
 A step with nothing to act on is passed. While an update run stands after
 a restart, the IOmcu without a link and a bound device that is not
@@ -9340,8 +9393,8 @@ run.
 ![A step held while ARMED](img/updates-held.png)
 
 A step whose gate the operator can clear is held: ARMED, an arm waiting,
-the supply output on, an open log run, Wi-Fi on, a board drawing being
-fetched, a panel install. The control is grey, the card names the
+the supply output or PROG 5V on, an open log run, Wi-Fi on, a board drawing being
+fetched, a programmer that holds a port, a panel install. The control is grey, the card names the
 reason, and a press on the control names it in the alert band. A hold
 under way ends without firing when its step changes under the finger:
 the gate closes, the link drops, a newer release comes in. It does not
@@ -9349,6 +9402,7 @@ come back with the state.
 
 ![The C6 radio's step](img/updates-step-c6.png)
 ![The Dial's step](img/updates-step-dial.png)
+![The power node's step](img/updates-wiz-node.png)
 
 While a device's transfer runs, the control shows its phase as SINGLE
 UPDATES' row does: `DIAL UPDATE: CONNECTING`,
@@ -9358,6 +9412,8 @@ or `Hold the node's BOOT key 1s to accept.` CANCEL UPDATE stands in the
 footer.
 
 ![The Dial asks for its press](img/updates-step-dial-ask.png)
+![The power node asks for its BOOT key](img/updates-wiz-node-ask.png)
+![The Dial takes the image: 42%](img/updates-wiz-dev-send.png)
 ![The Dial's step waiting in a run after a restart](img/updates-step-waiting.png)
 
 SKIP THIS STEP sets the step's bit in a mask in RAM (random-access
@@ -9419,7 +9475,7 @@ the steps are decided again from what the panel knows after the restart.
 While a run stands and a step is left, UPDATES opens by itself once per
 start, on the menu,
 past the splash, with the bench SAFE, no arm waiting, the supply output
-off, the panel's radio wholly off and no panel install under way: the
+and PROG 5V off, the panel's radio wholly off and no panel install under way: the
 conditions under which an IOmcu offer opens it. UPDATES opens once when
 both are due: the run's opening comes first in the frame, the offer counts
 as shown there, and UPDATES already shown in this start, by hand or for an
@@ -9434,7 +9490,7 @@ and again when the reason changes:
 
 | Band | Condition |
 | --- | --- |
-| `Update run: UPDATES opens once SAFE with the supply off.` | ARMED, an arm waiting, or the supply output on or switching on |
+| `Update run: UPDATES opens once SAFE with every supply off.` | ARMED, an arm waiting, or the supply output or PROG 5V on or switching on |
 | `Update run: UPDATES opens once the panel's Wi-Fi is off.` | a check, a download or the WI-FI screen has the radio on |
 | `Update run: UPDATES opens after the panel firmware install.` | a panel download or install runs |
 
@@ -9466,7 +9522,7 @@ note that update wrote for the start after it stands. A screen the panel
 opens over UPDATES ends nothing: PANEL UPDATE, the IOmcu's progress, the
 bus-fault screen. A build that went back finds the note naming another
 version and erases it; its start opens nothing, and the band keeps the
-`failed to start` line. The console says each opening and each end:
+`did not start` line. The console says each opening and each end:
 
     I (…) rcbench: update run: UPDATES opened
     I (…) rcbench: update run: ends, UPDATES left by the home tag
@@ -9554,17 +9610,17 @@ the radio is off:
 
 | Card | Meaning |
 | --- | --- |
-| `Version 0.22.1 is available.` | The newest release is newer than the running build. PANEL's step becomes current with the download's hold. |
-| `Up to date. Panel version: 0.22.0.` and `Latest release on GitHub: 0.22.0.` | The newest release is the running version or older. |
+| `Version 0.24.2 is available.` | The newest release is newer than the running build. PANEL's step becomes current with the download's hold. |
+| `Up to date. Panel version: 0.24.1.` and `Latest release on GitHub: 0.24.1.` | The newest release is the running version or older. |
 | `No newer release for the ESP32-S3 panel. Panel version: 0.22.0.` and `Latest release on GitHub: 0.23.0.` | A panel held to the 0.22 line only: the newest release is newer than the running build and past the release line. It is not offered, and the reminder at start does not open for it. |
 | `Not connected: the password is wrong. Type it again.`, `Not connected: the network was not found. Move closer to the router.`, `Not connected: the router gave no address in 15s. Restart the router.`, `The home network was lost. Move closer to the router, connect again.` | The join failed, as on WI-FI. |
 | `No answer within 30s. Check the internet connection, try again.` | The 30s ran out. |
 | `No connection to GitHub. Check the internet connection, try again.` | The name lookup, the connection or the certificate check failed. |
 | `GitHub refused the request (HTTP 404): try again later.` | An answer other than a redirect (`STABLE`) or other than 200 (`TESTING`). |
 | `GitHub's request limit is reached: HTTP 403.` and `GitHub allows 60 API requests an hour per address.` | `TESTING`: GitHub answered 403 or 429, its limit for requests without an account. |
-| `This firmware is no release, so no update is offered: load a release by hand.` and `Latest release on GitHub: 0.22.1.` | The running build's version does not parse. No release is offered. |
+| `This firmware is no release, so no update is offered: load a release by hand.` and `Latest release on GitHub: 0.24.1.` | The running build's version does not parse. No release is offered. |
 | `GitHub sent an answer the panel cannot use: try again later.` | The `Location` (`STABLE`) or the API's answer (`TESTING`) is missing or out of form; a second line says which (tables below). |
-| `Wi-Fi switched off: bench ARMED.`, `...: supply output on.`, `...: a recording session started.`, `...: STOP.` | The check ended for that. |
+| `Wi-Fi switched off: bench ARMED.`, `...: a supply came on.`, `...: a recording session started.`, `...: STOP.` | The check ended for that. |
 | `Stopped, the WI-FI screen uses Wi-Fi: tap WI-FI OFF there.` | WI-FI opened. The line clears once WI-FI's session has ended and the radio is off. |
 | `Stopped, the IOmcu update has started: wait for its end, then try again.` | The IOmcu's update began. |
 | `Cancelled.` | CANCEL. |
@@ -9636,7 +9692,7 @@ The ESP32-P4 panel's line holds every release: a check offers any release
 newer than the running build, on `STABLE` and on `TESTING` alike
 (`FW_REL_LINE_CAPPED` 0 in `shared/fwupdate/include/fw_release.h`). The
 card's foot is the reminder's and RELEASES' three lines, the last
-`TESTING also offers test releases: odd minor numbers.`.
+`TESTING adds release candidates and odd minor numbers.`.
 
 | GitHub names | ESP32-P4 panel on 0.23.0 |
 | --- | --- |
@@ -9717,8 +9773,8 @@ the download's hold are not on the page.
 ### The IOmcu
 
 On SINGLE UPDATES, the left column shows the IOmcu's update: the version
-the IOmcu runs (`Running: 0.21.2`), the version of the image this panel
-carries (`Included: 0.22.0`), one line of state, and
+the IOmcu runs (`Running: 0.24.0`), the version of the image this panel
+carries (`Included: 0.24.1`), one line of state, and
 `HOLD 2s TO UPDATE THE IOMCU`. The hold starts the update that UPDATES'
 step 2 starts, with the same progress screen
 ([IOmcu update](#iomcu-update)). It also starts it after the offer was
@@ -9743,13 +9799,13 @@ alert band, as the C6 radio's and the devices' grey holds do:
 | `No update over CAN. Install firmware once via USB.` | The IOmcu has no update pages or no partition table. |
 | `This panel has no IOmcu firmware for this board: install a panel release.` | The IOmcu reports a board (IDENTITY register 5) this panel build carries no image for. No update is offered: another board's image would put its pin map on this one. |
 | `IOmcu runs the build included on this panel.` | The digests are equal: there is nothing to send. |
-| `The update requires SAFE and the supply output off.` | ARMED, an arm waiting, or the supply output on or switching on. |
+| `The update requires SAFE and the supply output off.` | ARMED, an arm waiting, or the supply output or PROG 5V on or switching on. The line names what is on: `the supply output`, `PROG 5V` or `the supply output and PROG 5V`. |
 | `Waiting for the panel's Wi-Fi to switch off.` | A check, a download or the WI-FI screen has the radio on, or it is still switching off. |
 | `Waiting: panel firmware installation is running.` | A panel install is under way. |
 | `Outputs stay off. ARMED is blocked until the update ends.` | The hold starts the update. For an older image the line reads `The firmware on this panel is older.` in the warning colour; for the same version number `Same version number, but a different build.` |
 
 The conditions are those of step 2 and of an offer's opening: another
-build, the bench SAFE, the supply output off, the radio wholly off and no
+build, the bench SAFE, the supply output and PROG 5V off, the radio wholly off and no
 panel install. An IOmcu that runs the carried build gets no hold, and no
 offer opens UPDATES for it. An IOmcu of another protocol major shows NO
 LINK in the band and still takes the update; its offer opens UPDATES as
@@ -9822,7 +9878,7 @@ and the step show the update as under way: no SKIP THIS STEP and no
 other hold; on a wireless device's step CANCEL UPDATE drops the start.
 
 A download needs what a check needs: a home network, the bench SAFE with
-no arm waiting, the supply output off, no log run, no other update and no
+no arm waiting, the supply output and PROG 5V off, no log run, no other update and no
 panel install. While ARMED no download starts: the step's hold is grey,
 and a press names the reason in the band. ARMED, the supply, a log run,
 STOP or WI-FI opening end a download under way. No output changes state
@@ -9894,7 +9950,7 @@ grey, and a tap on it shows the first reason on the alert band:
 | `The C6 radio did not answer. Restart the panel.` | The link to the C6 failed since the panel started; the C6 is held in reset. |
 | `NOT ENOUGH INTERNAL RAM for the C6 radio's link. Restart the panel.` | The link's start failed with under 4,096 bytes of DMA-capable internal RAM in one block; the row reads `C6 radio: NOT ENOUGH INTERNAL RAM.` and UPDATES' step 3 `NO INTERNAL RAM`. |
 | `The C6 update requires SAFE.` | ARMED, or an arm waiting. |
-| `The C6 update requires the supply output off.` | The supply output is on or switching on. |
+| `The C6 update requires the supply output off.` | The supply output or PROG 5V is on or switching on; the line names which. |
 | `The C6 update waits: a run is being recorded. End it first.` | A log run is open. |
 | `The C6 update waits: a board drawing is being downloaded or saved.` | A board drawing is being fetched or kept. |
 | `The C6 update waits for the IOmcu update to finish.` | The IOmcu's update runs. |
@@ -9963,7 +10019,7 @@ runs, the other rows' holds are grey.
 ### The Dial
 
 The DIAL FIRMWARE row shows the M5Stack Dial's firmware:
-`Dial: 0.21.0. Release: 0.22.0.`, the version the linked Dial's INFO
+`Dial: 0.24.0. Release: 0.24.1.`, the version the linked Dial's INFO
 named, or `not connected`, and the version of the release the panel
 runs. Beside it `HOLD 2s TO UPDATE THE DIAL`, or `HOLD 2s TO
 REINSTALL THE DIAL FIRMWARE` while the Dial reports that version. The
@@ -9979,7 +10035,7 @@ While the update runs the button reads, one after the other:
 | --- | --- |
 | `DOWNLOADING 43%`, `CHECKING THE FILE`, `READING THE SD CARD` | the Dial's image is on its way ([Device images](#device-images)) |
 | `DIAL UPDATE: CONNECTING` | the Dial's knob link ends, and the update connects to the bound Dial |
-| `PRESS THE DIAL TO ACCEPT: 27s` | the Dial took BEGIN and asks for a press of its screen button; the seconds are the Dial's |
+| `PRESS THE DIAL TO ACCEPT: 27s`, on a Guition K518 `TAP THE DIAL TO ACCEPT: 27s` | the Dial took BEGIN and asks for a press of its screen button, the K518 for a tap on its glass; the seconds are the Dial's |
 | `DIAL UPDATE 37%` | the share of the image the Dial took |
 
 The band says `Press the Dial's screen button within 30s to accept the
@@ -9999,7 +10055,7 @@ The alert band says how an update ended:
 
 | Alert | Meaning |
 | --- | --- |
-| `Dial updated to 0.22.0. It connects again by itself.` | Green. The Dial took, checked and installed the image and restarts; its knob link connects again from SETUP's values. |
+| `Dial updated to 0.24.1. It connects again by itself.` | Green. The Dial took, checked and installed the image and restarts; its knob link connects again from SETUP's values. |
 | `Dial update stopped: <reason>. Previous firmware is running.` | The update ended without an install. |
 | `Dial did not report after its update. Check its version on UPDATES.` | The link dropped after END, or DONE did not come in 15s, and no Dial reported its version within 60s. |
 
@@ -10007,7 +10063,7 @@ When the link drops after END, the Dial may be installing: the panel waits
 up to 60s for the Dial's version, read from the Dial alone. A start of
 another device's update within those 60s reports the wait first: the
 Dial's version if it reported, else `Dial did not report after its
-update.` The image's version is reported as done;
+update. Check its version on UPDATES.` The image's version is reported as done;
 another version as stopped, `connection lost: move it closer`.
 
 | Reason | Cause |
@@ -10144,13 +10200,13 @@ face. NOT NOW and NEVER REMIND ME are 398 x 56px side by side; the hold is
 
 With Reminder at start on and a home network kept, the panel runs the check
 once after each start. It waits for a moment the bench allows: the splash
-gone, the bench SAFE, the supply output off, no log run open, WI-FI closed
+gone, the bench SAFE, the supply output and PROG 5V off, no log run open, WI-FI closed
 and no IOmcu update offered or running. If these conditions are not met within 10min, the check is skipped for
 that startup.
 
 When the check finds a newer release, the reminder opens on the menu
 (OVERVIEW). It does not open while the bench is ARMED or an arm waits,
-while the supply output is on, or while the IOmcu's update is offered or
+while the supply output or PROG 5V is on, or while the IOmcu's update is offered or
 runs: those come first, and the reminder opens once they have gone and the
 menu shows.
 
@@ -10205,7 +10261,7 @@ nothing touches the flash.
 | `Checking the SHA-256 checksum and firmware.` | the checks |
 
 CANCEL ends the download. The download also ends on STOP, on ARMED, on the
-supply output coming on, on a log run opening, on a board drawing being
+supply output or PROG 5V coming on, on a log run opening, on a board drawing being
 fetched, and after 180s from the hold. The running build stays, and CLOSE
 goes back to UPDATES, or to the menu when the hold was the reminder's.
 
@@ -10232,7 +10288,9 @@ Current limitations:
 
 ## Outputs
 
-Open OUTPUTS from its SETUP tile or the TARGET row on MOTOR & ESC. Its
+Open OUTPUTS from its SETUP tile, the TARGET row on MOTOR & ESC, the first
+entry of SERVO's PORT list while no pin is bound as SERVO PWM, or `OPEN OUTPUTS`
+on RECEIVER's tab MAPPING. Its
 home tag returns to the screen that opened it. Over the
 open protocol list the home tag closes the list, choosing nothing, and the
 screen stays. The screen shows the protocols assigned to IOmcu pins, the pins each
@@ -10245,6 +10303,7 @@ it opens on what that workbench drives:
 | --- | --- |
 | SETUP's OUTPUTS tile | the overview, OFF |
 | MOTOR & ESC's TARGET row | the protocol the throttle's pins are bound as; the PROG PORT entry of a DShot port with no pin beside it; the overview while they are bound as several (`MIXED`), two ports drive the throttle, or none is known |
+| SERVO's PORT list, RECEIVER's MAPPING | SERVO PWM |
 
 ![Outputs](img/outputs.png)
 
@@ -10342,13 +10401,15 @@ The protocol list gives direct access to all eight choices:
 ![The protocol list](img/outputs-protocol.png)
 
 Reserved pins are shown and cannot be ticked. GPIO 3 carries the safety heartbeat
-and GPIO 8 to GPIO 12 are the CAN (Controller Area Network) controller, and each
-says so under its name. Hiding them would leave an operator hunting for GPIO 10
+and GPIO 8 to GPIO 12 are the CAN (Controller Area Network) controller. In the
+[grid view](#the-grid-view) each says so under its name; in the
+[board view](#the-board-view) its pad carries a red cross and has no key. Hiding them would leave an operator hunting for GPIO 10
 and finding a gap. [DShot and the output drivers](DShot.md#which-pin) has the
 whole map.
 
-The pin of the IOmcu's programming port, GPIO 13 by default, is shown as
-`PROG PORT` and cannot be ticked either:
+The pin of the IOmcu's programming port, GPIO 13 by default, cannot be
+ticked either. The grid names it `PROG PORT`; the board's key is grey with
+the tag `PORT`, and `PROG PORT` stands in the list IN USE:
 
 ![GPIO 13 held by the programming port](img/outputs-prog.png)
 
@@ -10356,10 +10417,11 @@ A stored binding that holds that pin keeps it: the port then has no pin, and
 the programmer's CONNECT ends with the line for a port without a pin
 ([the port](ServoProgrammer.md#the-port)).
 
-A pin SETUP > SENSORS or SUPPLY's PD mini settings holds is shown the same way, red and struck
-through, with what holds it under its name, and cannot be ticked:
+A pin SETUP > SENSORS or SUPPLY's PD mini settings holds is shown the same way and cannot be ticked:
+the grid's cell is red and struck through with the holder under its name, and
+the board's key is grey with the holder's [tag](#the-board-view), its name in IN USE:
 
-| Under the name | Pins | While |
+| Holder | Pins | While |
 |---|---|---|
 | `SENSOR BUS` | Sensor SDA and the Sensor SCL after it, GPIO 16 and GPIO 17 by default | INA228 or AS5600 is ON, or an INA3221 is fitted on SENSORS |
 | `PD MINI` | PD mini TX and PD mini RX | PD mini is ON with both pins set, on two pins |
@@ -10526,7 +10588,8 @@ pin name in 16 x 28 (`GPIO 28`, 112px) and, under them, what holds the pin or it
 8 x 16, 18 characters at most. The grid's last row ends at body y 492,
 4px above the alert band. The open protocol list holds the 8 protocols in
 a column of 48px rows (7.2mm) from the face's top and the PROG PORT
-entries in a second column of the same rows beside it; with 4 entries the
+entries in the last column of the same rows beside it, after the S.BUS column
+where the IOmcu has one; with 4 entries and no S.BUS column the
 list is 600 x 392px and ends at body y 436. No cat is drawn on it.
 
 A pin another protocol holds is drawn with its tick box filled grey and that
@@ -10832,7 +10895,8 @@ the PINS table is under them, 171px wide, rows of 36px with the pin name
 in 16 x 28; IN USE is on the right, 168px wide. Both tables stand 8px
 clear of the outermost key a 600px board can have, a pad on its very edge
 included. The protocol list opens over the board: the protocols in a column
-of 48px rows, the PROG PORT entries in a second column beside it.
+of 48px rows, S.BUS, S.BUS FAST and COPY S.BUS in a second one while the IOmcu
+reports them, and the PROG PORT entries in the last column.
 
 LAST WRITE stands right of the list's face, 140 x 56px from x 296: the label in
 8 x 16, the result in the largest of 12 x 24, 10 x 20 and 8 x 16 that holds it.
@@ -11275,8 +11339,8 @@ repaint the screen. On a board whose pins are chosen it reads
 Described on its own page: [Balancing](Balance.md).
 
 The BALANCE pane shows a fixed angle (265°) and two fixed readings (0.42g
-vibration, 0.35g mass to add) until a sensor is fitted. The SIMULATED pill and
-the words "Not measured." stand under the readings, 20px high and 88px wide.
+vibration, 0.35g mass to add) while no balance node is bound and ON; with one
+it shows the node's six readings. Without a node, the SIMULATED pill and the words "Not measured." stand under the four readings, 20px high and 88px wide.
 The TEST RIG and AIRCRAFT panes show placement guides and carry no mark.
 
 BALANCE, TEST RIG and AIRCRAFT are tabs of 150 x 48px. The rotor's card is

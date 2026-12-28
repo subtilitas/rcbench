@@ -33,7 +33,7 @@ Bei einem Impeller ist die Korrektur ein Winkel auf der Nabe, `Nabe, 265°`, wei
 
 Das Tastenfeld bedeckt beide Karten. OK übernimmt eine Blattzahl von 2 bis 12. Bei anderen Werten bleibt das Tastenfeld offen und zeigt den erlaubten Bereich in der Warnfarbe. ABBRECHEN, das Home-Feld oder ein Reiter schließt es, ohne die Blattzahl zu ändern.
 
-Ohne Indexpuls benötigt das Wuchten vier Läufe: eine Referenzmessung und je einen Lauf mit einer Testmasse bei 0, 120 und 240°. Ein Indexpuls reduziert die Zahl der Läufe auf zwei.
+Ohne Indexpuls benötigt das Wuchten vier Läufe: eine Referenzmessung und je einen Lauf mit einer Testmasse bei 0, 120 und 240°. Ein Zweiblattpropeller lässt sich ohne Index auch in drei Läufen auswuchten: ohne Streifen, dann mit einem Streifen auf jedem Blatt ([MOTOR & ESC](motor.md#wuchten)). Ein Indexpuls reduziert die Zahl der Läufe auf zwei.
 
 ## Das Auswuchtmodul
 

@@ -22,6 +22,7 @@
 #define C_CARD  NUI_C_CARD             /**< cards, graph, empty tiles */
 #define C_EDGE  NUI_C_EDGE             /**< their edges */
 #define C_TEXT  NUI_C_TEXT             /**< text */
+#define C_WARN  NUI_C_WARN             /**< what cannot be read */
 #define C_DIM   NUI_C_DIM              /**< second texts */
 #define C_GRID  NUI_C_LINE             /**< gridlines */
 #define C_VOLT  nui_color(UI_C_VOLT)   /**< volts */
@@ -219,12 +220,13 @@ void ngv_view_init(ngv_view_t *v)
  */
 static void draw_name(gfx_canvas_t *c, const ngv_model_t *m)
 {
-    const char *t = ngv_title(m);
+    const char *no = ns_text_unread(m->lang, m->unread);
+    const char *t = no != NULL ? no : ngv_title(m);
     gfx_fill_rect(c, 0, 0, NGV_CHIP_X - 2, NGV_BAR_H, C_BAND);
     const gfx_font_t *f = gfx_text_width(&gfx_font_8x16, t, 1) <= NGV_NAME_W
                           ? &gfx_font_8x16 : &gfx_font_6x12;
-    gfx_text_in(c, gfx_rect_make(NGV_NAME_X, 2, NGV_NAME_W, 16), t, f, C_TEXT,
-                1, GFX_ALIGN_LEFT);
+    gfx_text_in(c, gfx_rect_make(NGV_NAME_X, 2, NGV_NAME_W, 16), t, f,
+                no != NULL ? C_WARN : C_TEXT, 1, GFX_ALIGN_LEFT);
 }
 
 /**
@@ -526,7 +528,8 @@ int ngv_render(ngv_view_t *v, gfx_canvas_t *c, const ngv_model_t *m)
         gfx_fill_rect(c, 0, 0, 320, NGV_BAR_H, C_BAND);
         v->drawn = true;
     }
-    if (changed(v->name, sizeof v->name, ngv_title(m)) || all) {
+    const char *no = ns_text_unread(m->lang, m->unread);
+    if (changed(v->name, sizeof v->name, no != NULL ? no : ngv_title(m)) || all) {
         draw_name(c, m);
         ++parts;
     }

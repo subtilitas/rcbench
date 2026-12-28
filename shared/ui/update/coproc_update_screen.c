@@ -15,6 +15,7 @@
 #include "link_pages_identity.h"
 #include "link_update_host.h"
 #include "link_version.h"
+#include "supply_refusal.h"
 #include "ui_cache.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -545,7 +546,8 @@ void upd_cu_text(const upd_cu_view_t *v, const char **line,
     case CU_SEC_NO_BOARD: *line = TR(UPD_CU_NO_BOARD); *col = UI_TEXT_DIM;
                           break;
     case CU_SEC_SAME:     *line = TR(UPD_CU_SAME); *col = UI_TEXT_DIM; break;
-    case CU_SEC_UNSAFE:   *line = TR(UPD_CU_UNSAFE);    break;
+    case CU_SEC_UNSAFE:   *line = supply_refusal_gate(SUPPLY_GATE_IOMCU);
+                          break;
     case CU_SEC_RADIO:    *line = TR(UPD_CU_RADIO);     break;
     case CU_SEC_INSTALL:  *line = TR(UPD_CU_INSTALL);   break;
     case CU_SEC_READY:

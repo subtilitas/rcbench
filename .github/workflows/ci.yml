@@ -341,6 +341,12 @@ jobs:
       - name: The docs agree with the tree
         run: python3 tools/check_docs.py
 
+      # Quoted paths, the names "in" a quoted file, and on German pages the
+      # words of the interface; tools/check_doc_names_allow.txt holds the
+      # exceptions with their reasons.
+      - name: The names the pages quote are in the tree
+        run: python3 tools/check_doc_names.py --check
+
       # The list of the host suites in STATUS.md is the @brief of each file
       # of test/host, written by the tool.
       - name: The list of host suites in STATUS.md matches the test files

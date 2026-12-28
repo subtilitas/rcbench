@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "dial_text.h"
+#include "node_text.h"
 #include "rcnode.h"
 #include "ui_theme.h"
 
@@ -83,7 +84,7 @@ bool naf_set_mend(naf_set_t *s)
     naf_set_t d;
     naf_set_default(&d);
     bool ok = true;
-    if (s->axis != NAF_AXIS_X && s->axis != NAF_AXIS_Y) {
+    if (s->axis > NAF_AXIS_UNREAD) {
         s->axis = d.axis;
         ok = false;
     }
@@ -188,7 +189,11 @@ void naf_value(uint8_t lang, char kind, unsigned v, char *buf, size_t n)
     const char *off = dial_text(dk(lang), DIAL_SWOFF_OFF);
     switch (kind) {
     case 'a':
-        snprintf(buf, n, "%c", v == NAF_AXIS_Y ? 'Y' : 'X');
+        if (v == NAF_AXIS_UNREAD) {
+            snprintf(buf, n, "%s", ns_text(lang, NS_TX_NOT_READ));
+        } else {
+            snprintf(buf, n, "%c", v == NAF_AXIS_Y ? 'Y' : 'X');
+        }
         break;
     case 'l':
         if (v == 0u) {

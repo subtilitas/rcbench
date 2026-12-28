@@ -163,7 +163,7 @@ void nrc_report(const nrc_t *r, const nang_cal_t *k, const nrc_node_t *n,
 {
     memset(out, 0, sizeof *out);
     out->hdr.type = RCNODE_T_ANG_SET;
-    out->axis = n->axis;
+    out->axis = (uint8_t)nang_axis_used(n->axis);
     out->arc_deg = n->arc_deg;
     out->len_mm = n->len_mm;
     out->state = r->state;
@@ -174,7 +174,7 @@ void nrc_report(const nrc_t *r, const nang_cal_t *k, const nrc_node_t *n,
     out->result = r->result;
     out->bad = r->bad;
     out->flags = (uint8_t)((r->saved ? RCNODE_ASF_SAVED : 0u)
-                           | (n->cal ? RCNODE_ASF_CAL : 0u)
+                           | (nang_cal_holds(n->cal, n->axis) ? RCNODE_ASF_CAL : 0u)
                            | (r->active ? RCNODE_ASF_SESSION : 0u)
                            | (n->warming ? RCNODE_ASF_WARMING : 0u));
     memcpy(out->dg, r->dg, sizeof out->dg);

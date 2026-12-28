@@ -63,7 +63,7 @@ enum {
  * fitted.
  *
  * Absent is not forbidden.  A screen whose capability is missing opens and
- * runs from the model, marked MODELLED.
+ * runs from the model, marked SIMULATED.
  */
 typedef enum {
     LINK_CAP_ESC_DRIVE   = 1u << 0, /**< a signal line out to an ESC       */

@@ -16,7 +16,11 @@
  * panel's RANGE write and the node's own SETUP change it.  LANG: English.
  * SCREEN: NST_SCREEN_VALUES.  LIGHT: NST_LIGHT_OFF.
  * A stored value that is out of range, or a name the rule refuses, reads as
- * its default; a read that fails reads as nothing stored.
+ * its default; a read that fails reads as nothing stored.  The shunt and the
+ * address are the exception, because every current is a wrong one under a
+ * wrong shunt and another part's under a wrong address: one that cannot be
+ * read, or is out of range, is NST_SHUNT_UNREAD or NST_I228_UNREAD until
+ * somebody writes it, and the node sends no value meanwhile (nst_unread()).
  *
  * Two writers.  The node's own SETUP (nst_setup_save()) changes the name,
  * the address, the shunt and the range choice; a changed shunt keeps AGREED and starts the
@@ -41,6 +45,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "ncore_store.h"
 #include "rcnode.h"
 
 #ifdef __cplusplus
@@ -79,8 +84,9 @@ typedef enum {
 typedef struct {
     /** @brief Read a value.  @param ctx ctx.  @param k The key.  @param buf
      *  Receives it.  @param n Its size; a name's buffer holds 17 bytes.
-     *  @return false when none is stored or the read failed. */
-    bool (*load)(void *ctx, nst_key_t k, void *buf, size_t n);
+     *  @return NCORE_READ_NONE when none is stored, NCORE_READ_ERROR when the
+     *  read failed. */
+    ncore_read_t (*load)(void *ctx, nst_key_t k, void *buf, size_t n);
     /** @brief Store a value.  @param ctx ctx.  @param k The key.  @param buf
      *  The value.  @param n Its size; a name is its characters and a NUL.
      *  @return false when the write failed. */
@@ -98,11 +104,17 @@ typedef struct {
 #define NST_CH_LIGHT 0x40u  /**< LIGHT */
 /** @} */
 
+/** @brief nst_vals_t's shunt and i228 whose stored value cannot be read.
+ *  @{ */
+#define NST_SHUNT_UNREAD 0u     /**< no shunt has 0uOhm */
+#define NST_I228_UNREAD  0xFFu  /**< neither AUTO nor an address */
+/** @} */
+
 /** @brief The values the node's SETUP edits. */
 typedef struct {
     char     name[RCNODE_UNAME_MAX + 1u];  /**< the name, "" none */
-    uint8_t  i228;                         /**< RCNODE_I228_AUTO or fixed */
-    uint16_t shunt;                        /**< µΩ */
+    uint8_t  i228;                         /**< RCNODE_I228_AUTO, fixed or NST_I228_UNREAD */
+    uint16_t shunt;                        /**< µΩ, or NST_SHUNT_UNREAD */
     uint8_t  screen;                       /**< NST_SCREEN_* */
     uint8_t  light;                        /**< NST_LIGHT_* */
     uint8_t  range;                        /**< RCNODE_RANGE_*, AUTO without a shunt */
@@ -133,9 +145,17 @@ typedef struct {
 void nst_load(nst_t *s, const nst_io_t *io, bool power);
 
 /**
+ * @brief The settings a current needs that the store did not give.
+ * @param v The values.
+ * @return NST_CH_SHUNT and NST_CH_I228 as they apply; 0 when a current holds.
+ */
+unsigned nst_unread(const nst_vals_t *v);
+
+/**
  * @brief The node's own SETUP saved: each value that differs is stored.
  *        A changed shunt starts the change's clock and keeps the agreed
- *        shunt.  Values out of range change nothing.
+ *        shunt.  Values out of range change nothing.  NST_SHUNT_UNREAD and
+ *        NST_I228_UNREAD are no choice: that value stays as it is.
  * @param s      The settings.
  * @param io     The store.
  * @param v      The values.
@@ -186,7 +206,9 @@ bool nst_sends_config(const nst_t *s);
 /**
  * @brief The settings as RCNODE_T_CONFIG carries them: the header's seq is
  *        CONFIG's own count, apart from STREAM's (the next one taken), and
- *        t_node is left 0.
+ *        t_node is left 0.  A shunt that cannot be read goes out as 0, the
+ *        agreed one as well, so a panel writes its own (rcnode_shunt_sync());
+ *        an address that cannot be read goes out as AUTO.
  * @param s      The settings.
  * @param now_ms The node's ms clock.
  * @param out    Receives them.  shunt_age_s is the time since the node's

@@ -280,3 +280,50 @@ sense_state_t psens_state(const psens_t *s)
 {
     return s->bound ? ina228_state(&s->ina) : s->state;
 }
+
+void psens_gate_win(psens_gate_t *g, bool shunt, bool addr,
+                    rcnode_pwr_win_t *w)
+{
+    if (w != NULL) {
+        if (g->doubt) {
+            w->flags = (uint8_t)((w->flags & RCNODE_WF_RUN)
+                                 | (g->no_addr ? RCNODE_WF_NO_ADDR : 0u));
+            w->n = 0u;
+            w->i_mean = 0;
+            w->i_max = RCNODE_I_NONE;
+            w->v_mean = 0u;
+            w->v_min = RCNODE_V_NONE;
+        }
+        g->doubt = false;
+        g->no_addr = false;
+    }
+    /* The sample that closed a window is the next one's first. */
+    g->held = !shunt || !addr;
+    g->doubt = g->doubt || g->held;
+    g->no_addr = g->no_addr || !addr;
+}
+
+void psens_gate_acc(const psens_gate_t *g, rcnode_pwr_acc_t *a)
+{
+    if (g->held) {
+        a->flags = 0u;
+        a->charge = 0u;
+        a->energy = 0u;
+    }
+}
+
+uint8_t psens_status(bool known, sense_state_t st)
+{
+    if (!known) {
+        return RCNODE_SENSOR_UNPROBED;
+    }
+    switch (st) {
+    case SENSE_PART_UNPROBED: return RCNODE_SENSOR_UNPROBED;
+    case SENSE_PART_ABSENT:   return RCNODE_SENSOR_ABSENT;
+    case SENSE_PART_WRONG_ID: return RCNODE_SENSOR_WRONG_ID;
+    case SENSE_PART_REFUSED:  return RCNODE_SENSOR_REFUSED;
+    case SENSE_PART_ONLINE:   return RCNODE_SENSOR_ONLINE;
+    case SENSE_PART_OFFLINE:  return RCNODE_SENSOR_OFFLINE;
+    default:                  return RCNODE_SENSOR_NONE;
+    }
+}

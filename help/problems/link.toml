@@ -652,7 +652,7 @@ do = "Halte ARM, um weiterzumachen."
 steps = [
   """\
     Halte ARM 2s. Der Fehler geht mit dem nächsten ARM, mit dem FAILSAFE \
-    CLEAR von ARM + START oder mit dem Lösen von STOP.""",
+    LÖSEN von ARM + START oder mit dem Lösen von STOP.""",
   "Kommt es wieder, melde es mit der Version des IOmcu.",
 ]
 more = """\

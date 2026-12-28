@@ -11,6 +11,7 @@
 
 #include "about_gen.h"
 #include "about_screen.h"
+#include "upd_screen.h"
 
 /** @brief A condition the rest of the case stands on: fail and return. */
 #define REQUIRE(c)                                                            \
@@ -224,6 +225,37 @@ TEST_CASE(the_generated_rows_fit_and_carry_a_style)
                   "Raspberry Pi Pico SDK", 21) == 0);
 }
 
+/* The IOmcu's line has the release candidate, as the panel's: another rc of
+ * the same number is another line. */
+TEST_CASE(the_iomcus_line_names_its_release_candidate)
+{
+    static uint32_t h[3];
+    static const uint16_t rc[3] = { 0u, 8u, 9u };
+    for (int k = 0; k < 3; ++k) {
+        upd_cu_view_t cu;
+        memset(&cu, 0, sizeof(cu));
+        cu.known = true;
+        cu.running = (cu_version_t){ 0u, 24u, 1u, rc[k] };
+        on_panel_end();
+        upd_screen_set_coproc(&cu);
+        about_setup_row()->tap();
+        frame();
+        REQUIRE(ui_router_current() == SCREEN_ABOUT);
+        about_screen_scroll(-100);
+        ui_router_render(&cv, 0);
+        const gfx_rect_t t = about_screen_part(ABOUT_PART_TEXT);
+        h[k] = 2166136261u;
+        for (int y = t.y; y < t.y + 4 * 24; ++y) {
+            for (int x = t.x; x < t.x + t.w; ++x) {
+                h[k] = (h[k] ^ fb[(size_t)(UI_BAND_H + y) * W + (size_t)x])
+                       * 16777619u;
+            }
+        }
+    }
+    CHECK(h[0] != h[1]);
+    CHECK(h[1] != h[2]);
+}
+
 int main(void)
 {
     RUN(panels_last_row_opens_about);
@@ -232,5 +264,6 @@ int main(void)
     RUN(a_drag_and_the_page_keys_scroll);
     RUN(the_column_follows_the_language);
     RUN(the_generated_rows_fit_and_carry_a_style);
+    RUN(the_iomcus_line_names_its_release_candidate);
     return test_summary("about_screen");
 }

@@ -54,6 +54,9 @@
 #include "link_pages_sense_map.h"
 #include "link_pages_status.h"
 #include "link_pages_supply.h"
+#include "link_version.h"
+#include "rcbench_version.h"
+#include "render_versions.h"
 
 /** @brief The frame. */
 static gfx_color_t s_fb[NV_W * NV_H];
@@ -142,7 +145,12 @@ static int setup_scene(const char *scene, uint8_t lang)
     strcpy(v.name, "XT90 MAIN");
     v.i228 = 0x45u;
     v.shunt = 500u;
-    const uint8_t fw[4] = { 0u, 23u, 17u, 0u };
+    if (strcmp(scene, "setup-not-readable") == 0) {
+        v.i228 = NST_I228_UNREAD;
+        v.shunt = NST_SHUNT_UNREAD;
+    }
+    const uint8_t fw[4] = { RCBENCH_VERSION_MAJOR, RCBENCH_VERSION_MINOR,
+                            RCBENCH_VERSION_PATCH, 0u };
     ns_t s;
     ns_init(&s, &v, lang, fw, 0u);
     uint32_t now = 3500u;
@@ -161,7 +169,8 @@ static int setup_scene(const char *scene, uint8_t lang)
         tap(&s, NS_T_KEY0 + NS_KB_PAGE, now);
         tap(&s, NS_T_KEY0 + NS_KB_SPACE, now);
         tap(&s, NS_T_KEY0 + 27, now);          /* "2" */
-    } else if (strcmp(scene, "setup-page2") == 0) {
+    } else if (strcmp(scene, "setup-page2") == 0
+               || strcmp(scene, "setup-not-readable") == 0) {
         tap(&s, NS_T_PAGE, now);
     } else if (strcmp(scene, "setup-page3") == 0) {
         tap(&s, NS_T_PAGE, now);
@@ -228,6 +237,8 @@ static int graph_scene(const char *scene, uint8_t lang, bool linked)
         end_ms = 1500;
         light = strcmp(scene, "graph-light-temp") == 0 ? NST_LIGHT_TEMP
                                                        : NST_LIGHT_OFF;
+    } else if (strcmp(scene, "graph-not-readable") == 0) {
+        end_ms = -5000;     /* no window */
     } else if (strcmp(scene, "graph-idle") != 0) {
         return 1;
     }
@@ -262,6 +273,7 @@ static int graph_scene(const char *scene, uint8_t lang, bool linked)
     s_gm.lang = lang;
     s_gm.linked = linked;
     nv_stats_frame(&st, &s_gm.f);
+    s_gm.unread = strcmp(scene, "graph-not-readable") == 0 ? NST_CH_I228 : 0u;
     ngv_fill(&s_gm, &s_graph);
     if (temps) {
         /* Readings across the tiles' colour stops, one sensor lost. */
@@ -366,6 +378,9 @@ static void srv_traces(nss_trace_t *t, const node_srv_view_t *v)
         const uint16_t *page = k < 6u ? v->win_a : v->win_b;
         const double base = (double)page[LINK_SX_E(k % 6u, LINK_SX_E_MEAN_MA)];
         const double ph = 1.7 * (double)k;
+        if (base <= 0.0) {
+            continue;               /* no power: a line on 0A */
+        }
         for (unsigned i = 0; i < NSS_TRACE_N; ++i) {
             const double s = 10.0 * (double)i / (double)NSS_TRACE_N;
             double y = base + 0.18 * base * sin(s * 2.1 + ph) + 60.0 * sin(s * 7.3 + ph * 2.0);
@@ -406,6 +421,37 @@ static void srv_board4(node_srv_view_t *v)
         v->chan_cfg[k * LINK_CC_STRIDE + LINK_CC_MIN_US] = 1000u;
         v->chan_cfg[k * LINK_CC_STRIDE + LINK_CC_MAX_US] = 2000u;
         v->channels[k] = (uint16_t)(300u + 100u * k);
+    }
+}
+
+/**
+ * @brief Make the readings those of the view's power and state: an output
+ *        whose port has no power draws nothing and reads 0V, and a node that
+ *        is not ARMED sends no pulse.
+ * @param v The view, its rail, ports and state set.
+ */
+static void srv_settle(node_srv_view_t *v)
+{
+    const bool rail = v->power[LINK_PW_RAIL] != 0u
+                      && v->power[LINK_PW_STATE] != LINK_PW_STATE_FAULT;
+    const uint16_t on = rail ? (uint16_t)(v->power[LINK_PW_PORT_ON]
+                                          | (v->board == 4u
+                                             && v->power[LINK_PW_FITTED] == 0u
+                                                 ? LINK_PW_PORT_ALL : 0u))
+                             : 0u;
+    for (unsigned k = 0; k < NSB_OUTS; ++k) {
+        uint16_t *page = k < 6u ? v->win_a : v->win_b;
+        if ((on & (1u << k)) == 0u) {
+            page[LINK_SX_E(k % 6u, LINK_SX_E_MEAN_MA)] = 0u;
+            page[LINK_SX_E(k % 6u, LINK_SX_E_MEAN_MV)] = 0u;
+        } else if (v->board == 4u) {
+            /* The controller's rail, 10mV less from port to port. */
+            page[LINK_SX_E(k % 6u, LINK_SX_E_MEAN_MV)] =
+                (uint16_t)(v->power[LINK_PW_RAIL_V_MV] - 10u * k);
+        }
+        if (v->pol.arm != NODE_SRV_ARMED) {
+            v->pass[LINK_PA_OUT_US(k)] = 0u;
+        }
     }
 }
 
@@ -455,6 +501,11 @@ static int srv_scene(const char *scene, uint8_t lang)
         || strcmp(scene, "srv-free") == 0
         || strcmp(scene, "srv-menu-busy") == 0 || strcmp(scene, "srv-bond") == 0) {
         srv_board4(&v);
+    }
+    if (strcmp(scene, "srv-1") == 0 || strcmp(scene, "srv-3") == 0
+        || strcmp(scene, "srv-chan") == 0) {
+        v.pol.arm = NODE_SRV_ARMED;         /* the outputs send */
+        v.status[LINK_ST_STATE] = LINK_STATE_ARMED;
     }
     if (strcmp(scene, "srv-6") == 0) {
         /* ARMED; S6's port switched off. */
@@ -633,13 +684,15 @@ static int srv_scene(const char *scene, uint8_t lang)
     static const uint8_t k_addr[6] = { 0x20, 0x5B, 0x4F, 0x3B, 0x01, 0x5C };
     memcpy(m.ui.addr, k_addr, sizeof k_addr);
     m.ui.addr_ok = true;
-    (void)snprintf(m.ui.fw, sizeof m.ui.fw, "%s", "0.24.1");
-    /* IDENTITY: protocol 4.50, firmware 0.24.1. */
-    v.identity[LINK_ID_PROTOCOL_MAJOR] = 4u;
-    v.identity[LINK_ID_PROTOCOL_MINOR] = 50u;
-    v.identity[LINK_ID_FIRMWARE_MAJOR] = 0u;
-    v.identity[LINK_ID_FIRMWARE_MINOR] = 24u;
-    v.identity[LINK_ID_FIRMWARE_PATCH] = 1u;
+    (void)snprintf(m.ui.fw, sizeof m.ui.fw, "%s",
+                   ex_version(EX_VER_RUNNING).text);
+    /* IDENTITY: this link protocol and this firmware. */
+    v.identity[LINK_ID_PROTOCOL_MAJOR] = LINK_PROTOCOL_MAJOR;
+    v.identity[LINK_ID_PROTOCOL_MINOR] = LINK_PROTOCOL_MINOR;
+    v.identity[LINK_ID_FIRMWARE_MAJOR] = RCBENCH_VERSION_MAJOR;
+    v.identity[LINK_ID_FIRMWARE_MINOR] = RCBENCH_VERSION_MINOR;
+    v.identity[LINK_ID_FIRMWARE_PATCH] = RCBENCH_VERSION_PATCH;
+    srv_settle(&v);
     srv_traces(&t, &v);
     nss_build(&m, &v, &t, lang);
     gfx_canvas_t c;
@@ -696,6 +749,8 @@ int main(int argc, char **argv)
     }
     if (strcmp(argv[2], "values") == 0) {
         run_values(&m);
+    } else if (strcmp(argv[2], "not-readable") == 0) {
+        m.unread = NST_CH_SHUNT;
     } else if (strcmp(argv[2], "no-sensor") != 0) {
         fprintf(stderr, "unknown scene %s\n", argv[2]);
         return 1;

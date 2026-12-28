@@ -13,6 +13,9 @@
 #include "plane_batch_run_rig.h"
 #include "servo_run_probe.h"
 
+#define SHARES 4u
+#include "suite_share.h"
+
 static plane_t g_p;
 
 /* A new RUDDER AUTO batch up to the first READY, the first aileron's node as
@@ -482,11 +485,15 @@ TEST_CASE(a_node_off_the_line_reads_the_true_throw)
 {
     static const float k_up[] = { 0.0f, 30.0f, 45.0f, 55.0f };
     static const float k_off[] = { 3.0f, 5.0f, 10.0f, 15.0f, 25.0f, 26.0f };
-    unsigned passed = 0u;
-    hinge_noise_seed(5u);
+    unsigned passed = 0u, runs = 0u, n_pos = 0u;
     for (size_t u = 0u; u < sizeof(k_up) / sizeof(k_up[0]); ++u) {
         for (size_t o = 0u; o < sizeof(k_off) / sizeof(k_off[0]); ++o) {
             const float off = o % 2u == 0u ? k_off[o] : -k_off[o];
+            if (!share_mine(n_pos++)) {
+                continue;
+            }
+            hinge_noise_seed(5u + n_pos);   /* the same in any share */
+            runs += 2u;
             (void)to_ready((uint8_t)(o / 3u), k_up[u], 5.0f, off);
             bp.noise_g = HINGE_NOISE_G;
             for (int n = 0; n < 2; ++n) {
@@ -522,8 +529,9 @@ TEST_CASE(a_node_off_the_line_reads_the_true_throw)
             bp_down();
         }
     }
-    printf("throws: %u of 48 runs passed\n", passed);
-    CHECK(passed >= 44u);
+    printf("throws: %u of %u runs passed\n", passed, runs);
+    CHECK_EQ(runs, 48u / SHARES);
+    CHECK(passed >= 44u / SHARES);
 }
 
 /* A hinge near 60° with the node off it: the search swings one axis of the node
@@ -987,29 +995,30 @@ TEST_CASE(a_silent_node_is_not_a_steep_hinge)
     bp_down();
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
-    RUN(the_first_run_finds_the_axis);
-    RUN(the_zero_of_ready_is_none_of_the_source_before);
-    RUN(the_angle_of_ready_says_what_it_counts_from);
-    RUN(the_zero_waits_for_the_axis_that_moves);
-    RUN(the_line_is_taken_once_a_run);
-    RUN(the_first_move_has_the_sign_of_the_angle);
-    RUN(a_new_pulse_range_is_held_against_upright_before_a_write);
-    RUN(each_side_is_held_against_upright_on_its_own);
-    RUN(a_line_refused_ends_before_a_write);
-    RUN(a_node_clipped_on_anew_is_found_anew);
-    RUN(a_node_askew_ends_before_a_write);
-    RUN(a_hinge_too_steep_keeps_the_hold_back);
-    RUN(a_hinge_that_turns_too_steep_is_named);
-    RUN(a_failed_run_names_the_values_it_left);
-    RUN(more_travel_than_before_is_no_restore);
-    RUN(a_row_learns_of_a_restore_after_a_restart);
-    RUN(another_servos_pass_leaves_the_restore_owed);
-    RUN(the_values_to_restore_go_with_the_servo);
-    RUN(a_surface_near_upright_ends_before_a_write);
-    RUN(a_node_off_the_line_reads_the_true_throw);
-    RUN(no_steep_end_after_a_write);
-    RUN(a_silent_node_is_not_a_steep_hinge);
+    share_init(argc, argv);
+    RUN_IN(2u, the_first_run_finds_the_axis);
+    RUN_IN(0u, the_zero_of_ready_is_none_of_the_source_before);
+    RUN_IN(3u, the_angle_of_ready_says_what_it_counts_from);
+    RUN_IN(3u, the_zero_waits_for_the_axis_that_moves);
+    RUN_IN(0u, the_line_is_taken_once_a_run);
+    RUN_IN(0u, the_first_move_has_the_sign_of_the_angle);
+    RUN_IN(1u, a_new_pulse_range_is_held_against_upright_before_a_write);
+    RUN_IN(1u, each_side_is_held_against_upright_on_its_own);
+    RUN_IN(0u, a_line_refused_ends_before_a_write);
+    RUN_IN(2u, a_node_clipped_on_anew_is_found_anew);
+    RUN_IN(3u, a_node_askew_ends_before_a_write);
+    RUN_IN(2u, a_hinge_too_steep_keeps_the_hold_back);
+    RUN_IN(1u, a_hinge_that_turns_too_steep_is_named);
+    RUN_IN(3u, a_failed_run_names_the_values_it_left);
+    RUN_IN(3u, more_travel_than_before_is_no_restore);
+    RUN_IN(3u, a_row_learns_of_a_restore_after_a_restart);
+    RUN_IN(3u, another_servos_pass_leaves_the_restore_owed);
+    RUN_IN(2u, the_values_to_restore_go_with_the_servo);
+    RUN_IN(3u, a_surface_near_upright_ends_before_a_write);
+    RUN(a_node_off_the_line_reads_the_true_throw);  /* its positions dealt out */
+    RUN_IN(0u, no_steep_end_after_a_write);
+    RUN_IN(0u, a_silent_node_is_not_a_steep_hinge);
     return test_summary("plane_batch_axis");
 }

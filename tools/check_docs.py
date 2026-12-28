@@ -810,16 +810,16 @@ def module_dirs() -> dict[str, pathlib.Path]:
 
 
 def check_shared_modules(problems: list[str]) -> None:
-    """Building.md's tree lists every module once.
+    """The tree of Building.md and of Building-de.md lists every module once.
 
-    Building.md's tree lists every module under shared/ and protocols/,
-    and no module name is in both.
+    Each lists every module under shared/ and protocols/, and no module name
+    is in both.
 
     They are the directories three build systems read, so an undocumented
     module is one a build can miss.
     """
-    doc = DOCS / "Building.md"
-    text = read(doc)
+    trees = {name: read(DOCS / name)
+             for name in ("Building.md", "Building-de.md")}
     seen: dict[str, str] = {}
     for root in MODULE_ROOTS:
         base = REPO / root
@@ -831,9 +831,10 @@ def check_shared_modules(problems: list[str]) -> None:
                                 f"{module}/ share a name; the builds name a "
                                 "module by its folder")
             seen.setdefault(module, root)
-            if not re.search(rf"^\s+{re.escape(module)}/", text, re.M):
-                problems.append(f"{doc.name}: the tree omits "
-                                f"{root}/{module}/")
+            problems += [f"{name}: the tree omits {root}/{module}/"
+                         for name, text in trees.items()
+                         if not re.search(rf"^\s+{re.escape(module)}/", text,
+                                          re.M)]
 
 
 # --- the compile table -------------------------------------------------------
@@ -1338,6 +1339,11 @@ def python_constant(tool: str, name: str) -> float | None:
 # for a constant in another unit.  A pattern that matches nowhere fails: a
 # reworded sentence takes its check along.
 N = r"(\d[\d,.]*)"
+# A register as a console line prints it.
+HEX = r"(0x[0-9A-F]{4})"
+# How many drivers the enum of outputs.h names, OUT_DRIVER_NONE left out.
+DRIVERS = (r"count shared/outputs/include/outputs.h "
+           r"^\s*OUT_DRIVER_(?!NONE)\w+(?: = \d+)?,")
 # A German number of four digits or more, 32.768: a dot between the groups
 # of three.
 N_DE = r"(\d{1,3}(?:\.\d{3})*)"
@@ -1360,6 +1366,40 @@ FACTS = [
      ("LINK_PROTOCOL_MAJOR", "LINK_PROTOCOL_MINOR")),
     ("docs/FirstRun-de.md", rf"Link-Protokoll des Panels ist {N}\.{N},",
      ("LINK_PROTOCOL_MAJOR", "LINK_PROTOCOL_MINOR")),
+    ("docs/BenchConsole.md", rf"reads the protocol version, {N}\.{N}\.",
+     ("LINK_PROTOCOL_MAJOR", "LINK_PROTOCOL_MINOR")),
+    ("docs/BenchConsole.md", rf"firmware \S+, protocol {N}\.{N}`",
+     ("LINK_PROTOCOL_MAJOR", "LINK_PROTOCOL_MINOR")),
+    ("docs/BenchConsole.md", rf"page=0x00 off=0 n=2: {HEX} {HEX}",
+     ("LINK_PROTOCOL_MAJOR", "LINK_PROTOCOL_MINOR")),
+    ("docs/BenchConsole-de.md", rf"liest die Protokollversion, {N}\.{N}\.",
+     ("LINK_PROTOCOL_MAJOR", "LINK_PROTOCOL_MINOR")),
+    ("docs/BenchConsole-de.md", rf"firmware \S+, protocol {N}\.{N}`",
+     ("LINK_PROTOCOL_MAJOR", "LINK_PROTOCOL_MINOR")),
+    ("docs/BenchConsole-de.md", rf"page=0x00 off=0 n=2: {HEX} {HEX}",
+     ("LINK_PROTOCOL_MAJOR", "LINK_PROTOCOL_MINOR")),
+    # The output bank: drivers, DShot's pins and the ports' channels.
+    ("docs/DShot.md", r"The IOmcu has (\w+) output drivers:", (DRIVERS,)),
+    ("docs/DShot-de.md", r"Der IOmcu hat (\w+) Ausgangstreiber:", (DRIVERS,)),
+    ("docs/Link.md", rf"{N} pins, the {N} slots and the {N} ports\.",
+     ("OUT_MAX_SLOTS + LINK_PG_PORTS_MAX", "OUT_MAX_SLOTS",
+      "LINK_PG_PORTS_MAX")),
+    ("docs/Link-de.md", rf"{N} Pins, die {N} Slots und die {N} Ports",
+     ("OUT_MAX_SLOTS + LINK_PG_PORTS_MAX", "OUT_MAX_SLOTS",
+      "LINK_PG_PORTS_MAX")),
+    ("docs/Link.md", rf"the ports' bank channels {N} to {N}:",
+     ("PROG_PORT_CHANNEL0", "PROG_PORT_CHANNEL0 + LINK_PG_PORTS_MAX - 1")),
+    ("docs/Link-de.md", rf"in die Bank-Kanäle {N} bis {N} der Ports:",
+     ("PROG_PORT_CHANNEL0", "PROG_PORT_CHANNEL0 + LINK_PG_PORTS_MAX - 1")),
+    # The version of the output store's record.
+    ("docs/Link.md", rf"both halves in record version {N},",
+     ("OUT_STORE_VERSION",)),
+    ("docs/Link-de.md", rf"beide Hälften in Speichersatz-Version {N},",
+     ("OUT_STORE_VERSION",)),
+    ("docs/Link.md", rf"\(store record version {N},", ("OUT_STORE_VERSION",)),
+    ("docs/Link-de.md", rf"\(Speicher-Record Version {N},",
+     ("OUT_STORE_VERSION",)),
+    ("STATUS.md", rf"The record is version {N},", ("OUT_STORE_VERSION",)),
     # The heartbeat.
     ("docs/Safety.md", rf"\| Panel edge interval \| {N}ms \|",
      ("HEARTBEAT_PERIOD_MS",)),
@@ -1556,12 +1596,21 @@ FACTS = [
 
 
 def fact_value(want, table: dict[str, str | None]) -> float | None:
-    """The value of a fact's right side, scaled by its factor, or None."""
+    """The value of a fact's right side, scaled by its factor, or None.
+
+    "count FILE PATTERN" is the number of matches of a pattern in a file.
+
+    Returns:
+        The value; None when a name in it is no constant.
+    """
     factor = 1.0
     if isinstance(want, tuple):
         want, factor = want
     if isinstance(want, (int, float)):
         return float(want) * factor
+    if want.startswith("count "):
+        _, path, pattern = want.split(" ", 2)
+        return float(len(re.findall(pattern, read(REPO / path), re.M)))
     if ":" in want:
         tool, name = want.split(":")
         value = python_constant(tool, name)
@@ -1598,11 +1647,43 @@ def check_facts(problems: list[str], facts=None,
                     problems.append(f"{name}: {label} is not a constant "
                                     "with one value in the tree")
                     continue
-                said = doc_number(group, german)
+                said = (float(int(group, 16)) if group.startswith("0x")
+                        else doc_number(group, german))
                 if said is None or not same(said, value):
                     problems.append(
                         f"{name}: says {group} in '{m.group(0)}'; "
                         f"{label} makes it {value:g}")
+
+
+# The lists of receiver buses the pages give: the page, whether the list holds
+# the buses with a decoder, and the pattern.
+BUS_LISTS = [
+    ("docs/Receivers.md", True, r"The bus face lists AUTO, (.+?), and a tap"),
+    ("docs/Receivers-de.md", True, r"Das Bus-Feld listet AUTO, (.+?), ein"),
+    ("docs/LinkRx.md", False, r"Of (\S+ and \S+) it shows the bytes only"),
+    ("docs/LinkRx-de.md", False,
+     r"Von (\S+ und \S+) zeigt es nur die Bytes"),
+]
+
+
+def check_bus_lists(problems: list[str], lists=None) -> None:
+    """Each list of BUS_LISTS names the buses of rxbus.c's table k_rows."""
+    rows = re.findall(r'\{ "([^"]+)",(?:[^,}]+,){5}\s*(true|false)',
+                      read(REPO / "shared" / "rxbus" / "rxbus.c"))
+    if not rows:
+        problems.append("rxbus.c: no row of k_rows reads as name and decoded")
+    for page, decoded, pattern in BUS_LISTS if lists is None else lists:
+        name = page.rsplit("/", 1)[-1]
+        wants = {bus for bus, has in rows if (has == "true") is decoded}
+        m = re.search(pattern, " ".join(read(REPO / page).split()))
+        if m is None:
+            problems.append(f"{name}: no statement matches /{pattern}/, "
+                            "which held the receiver buses")
+            continue
+        said = {bus.upper() for bus in re.split(r", | and | und ", m.group(1))}
+        if said != wants:
+            problems.append(f"{name}: '{m.group(0)}' names other buses than "
+                            f"rxbus.c: {', '.join(sorted(wants))}")
 
 
 CONSTANT_ROW = re.compile(
@@ -2005,6 +2086,7 @@ def main(argv: list[str] | None = None) -> int:
     check_red_light_tables(problems)
     table = defines()
     check_facts(problems, table=table)
+    check_bus_lists(problems)
     check_constant_tables(problems, table=table)
     check_ceilings(problems)
     check_pin_counts(problems)

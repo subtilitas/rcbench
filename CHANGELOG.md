@@ -6,6 +6,20 @@ history is in git.
 
 ## Unreleased
 
+- Dial and nodes: a damaged record of the bound panel, of APP MODE, of NODE AXIS or of INA228 ADDRESS is told from one never
+  stored. ESP-IDF's NVS drops such a record and answers that there is none; a second record now marks that a value was
+  stored. Settings stored by an earlier version stay valid and get their mark at the first start.
+- Power node: a shunt or an INA228 address that cannot be read stops the values. The node measured with 200µΩ and AUTO
+  then, so a node with a 500µΩ shunt showed 2.5 times the current. The node and the panel name the setting, a run on the
+  node's readings does not start, and the panel sends its shunt by itself. A damaged shunt, which ESP-IDF's NVS reports as
+  never stored, counts too: the panel took the 200µΩ into its NODE SHUNT ([A shunt or address that cannot be
+  read](docs/Nodes-setup.md#a-shunt-or-address-that-cannot-be-read)).
+- Angle node: a NODE AXIS that cannot be read is marked. The frames carry the flag of a missing calibration and the node's
+  screen asks for the axis; the node turned about X as if that were the choice ([The touch nodes](docs/Nodes-round.md)).
+- Dial: a bound panel that cannot be read keeps the Dial closed. It does not advertise, its face reads `BOUND PANEL NOT
+  READABLE`, and the 10s hold that forgets the panel opens it to a new bind. It advertised to anyone, and the next bench in
+  range took it. A bind or a forget that the Dial's memory did not take is tried again after 10s, then at growing
+  intervals of up to 1h ([Dial, Bind](docs/Dial.md#bind)).
 - The light theme reads in sunshine: its own dark cyan, green, amber and red for words, signs and lines, white ink on
   coloured buttons, 7:1 for text, labels and notes. Cyan words on white had 2:1.
 - Words on red are dark in the dark theme (5.4:1 in place of 3.5:1) and white in the light one. Under 65% BRIGHTNESS the
@@ -94,7 +108,8 @@ history is in git.
 - KST and Hitec: the pin drivers clear the pin's direction in the PIO block when they close, as those of the ESC signal
   wire and OpenYGE do. The block's next user of the pin finds nothing driven.
 - Servo node: an APP MODE that cannot be read at the start is OFF; it was ON. The BOND screen names in red a mode that was
-  not read and one that was not saved ([The servo node](docs/Nodes-servo.md)).
+  not read and one that was not saved. The node writes a mode that was not saved again by itself, after 10s and then at
+  growing intervals of up to 1h, while its outputs are off ([The servo node](docs/Nodes-servo.md)).
 - Dial and nodes: a hold-off for SETUP, a new name or a forgotten panel that comes while the Bluetooth LE advertising
   starts is not missed: the advertising stops, or starts again with the new data.
 - Dial and nodes: Bluetooth LE advertising that does not start is started again every 1000ms. The device stayed
@@ -113,6 +128,38 @@ history is in git.
   notches of 0.6mm radius at both short edges. The footprints are unchanged.
 - The case pictures show the screws, the threaded inserts and the XT60E-F sockets; those of the power node's case show its
   cables with their lugs.
+- LIVE's CURRENT on a programming port of the rbmod carrier shows the PROG 5V's current, as the line under the card does.
+  It showed the PD mini's, which does not feed that port.
+- The ARM row of LIVE, SWEEP and RUDDER has a dash while another row is red: it said `HOLD 2s` beside a grey ARM, such as
+  past 6.0V. On TEST, LIMIT RUN and RUDDER AUTO it has the dash while anything refuses the hold; it said `START ARMS`.
+- Wi-Fi, UPDATES and the start-up reminder write their waiting line anew when a supply goes on or off: with both on, it
+  named both after one went off.
+- PASS-THROUGH ON is grey with its reason while no output is mapped or the outputs are not read. It was green, opened
+  the receiver's line and drove nothing.
+- RAW DATA shows a pulse as `1512us`, not `1,512us`.
+- ABOUT shows the IOmcu's release candidate, such as 0.24.1-rc8. After an update the panel says so in the green band, not
+  the red one. UPDATES says that TESTING includes release candidates.
+- In German the ESC pages say GESCHALTET and VON HAND, LIMIT RUN says NUR SUCHEN, and the Hitec lines on stored values
+  outside the settings read for one value too.
+- PROG 5V ON is grey while the input is too low for it. It was green and took no hold.
+- A press on the PROG 5V box of SUPPLY while its state is not read says so. It named a programmer that holds the port.
+- SAVE is amber while it waits for a SAFE bench (`WHEN IDLE`); it was grey.
+- APPLY and YES of the question OUTPUT IS ON are neutral, as the keys of other questions; they were amber.
+- A slider's fill ends at its thumb. Under about 10% it ran past the thumb and looked like a higher value.
+- The keypad of the blade count on MOTOR & ESC has no `?`: the guide explained keys that the keypad covers.
+- PORT on SERVO's hub, TEST, KST and HITEC is amber with a servo node's port only when the port cannot be driven.
+- The menu's guide names all five receiver protocols, and the help of RESET PD MINI says that the output has to be off.
+- ESC wire: the BLHeli_S row reads CENTER THROTTLE. Backup files keep `CENTRE THROTTLE`, so saved files load.
+- Pair node and Forget bond in SETUP > WIRELESS > SERVO NODE say what their hold does. A press let go early named ARM's:
+  `Hold 2s to switch to ARMED.`
+- Wi-Fi, the IOmcu's and the C6's update name the supply that is on, PROG 5V or the supply output. With PROG 5V on alone
+  they asked for the output off.
+- KST and HITEC: the texts that lead back to CONNECT no longer say to tap it where the key takes a 2s hold.
+- The Dials' PULSE is cyan, as a pulse is on the panel; it was lilac.
+- The menu's guide lists IOMCU under SETUP and no longer IMU, which is an entry of WIRELESS. The battery line of a balance
+  node says that the node reports every 1s.
+- In German, the two notes on the throttle pulses say Vollgaspuls, as the setting does, and LIMIT RUN on PLANE offers
+  SUCHEN+PROG.
 
 ## 0.24.1-rc8 - 2026-12-28
 

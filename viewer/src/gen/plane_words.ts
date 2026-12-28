@@ -68,7 +68,7 @@ export const WORDS = {
   rudder_auto: ['RUDDER AUTO', 'RUDER AUTO'],
   test: ['AUTOMATIC TEST', 'AUTOMATISCHER TEST'],
   search: ['SEARCH ONLY', 'NUR SUCHEN'],
-  searchProg: ['SEARCH+PROG', 'SEARCH+PROG'],
+  searchProg: ['SEARCH+PROG', 'SUCHEN+PROG'],
   standard: ['STANDARD', 'STANDARD'],
   narrow_760: ['NARROW 760', 'NARROW 760'],
   wide: ['WIDE', 'WIDE'],

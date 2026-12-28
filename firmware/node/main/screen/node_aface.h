@@ -48,6 +48,8 @@ extern "C" {
  *         values). @{ */
 #define NAF_AXIS_X 0u /**< along X, the USB-C socket to the opposite rim */
 #define NAF_AXIS_Y 1u /**< along Y, across it */
+#define NAF_AXIS_UNREAD 2u /**< the stored choice cannot be read: X serves,
+                                frames carry RCNODE_ANF_UNCAL */
 /** @} */
 
 /** @brief ARC SCALE's choices, °, and the default. @{ */
@@ -64,7 +66,7 @@ extern "C" {
 /** @brief The ANGLE role's own settings, kept in NVS (node_ang.c,
  *         node_ws185_pwr.c). */
 typedef struct {
-    uint8_t  axis;     /**< NAF_AXIS_X or NAF_AXIS_Y */
+    uint8_t  axis;     /**< NAF_AXIS_* */
     uint16_t len_mm;   /**< LENGTH, mm: 0 none, else 10 to 500 */
     uint8_t  arc_deg;  /**< ARC SCALE, one of naf_arc_deg() */
     uint8_t  auto_off; /**< AUTO OFF, min: 0 (OFF), 5, 10, 30 */
@@ -94,6 +96,7 @@ typedef struct {
     float    deg;           /**< the angle the screen shows, ° */
     float    q;             /**< the node axis's quality, g */
     bool     cal;           /**< a calibration is applied */
+    bool     axis_unread;   /**< NODE AXIS cannot be read: X serves */
     bool     zeroed;        /**< the screen zero is set */
     bool     warming;       /**< the warm-up refuses ZERO: WARMING UP */
     bool     remote_cal;    /**< a central runs CALIBRATE

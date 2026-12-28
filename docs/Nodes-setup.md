@@ -172,7 +172,7 @@ tap picks; AGAIN (bottom right) scans again; BACK keeps the setting.
 
 The keypad types up to 5 digits. OK takes 50 to 10,000µΩ, the range of
 NODE SHUNT on the panel; another value is refused, and `50-10000uΩ` turns
-orange. The keys are 76 × 48px in 4 columns and 3 rows; BACK keeps the
+amber. The keys are 76 × 48px in 4 columns and 3 rows; BACK keeps the
 shunt before.
 
 ### SCREEN, LIGHT and INA228 RANGE
@@ -185,7 +185,9 @@ settings (decisions D7, D14): no panel reads or writes them, and they are
 stored in NVS under `screen` and `light` in namespace `node`. INA228 RANGE
 is the panel's NODE RANGE ([The INA228 range](#the-ina228-range)): the
 same value under the key `range`, which a panel's RANGE write changes too.
-A stored value out of range reads as the default.
+A stored value out of range reads as the default, but for SHUNT and INA228
+ADDRESS ([A shunt or address that cannot be
+read](#a-shunt-or-address-that-cannot-be-read)).
 
 | Row | Values | Default |
 | --- | --- | --- |
@@ -233,6 +235,8 @@ since the last frame the values read `--` and the band reads `NO SENSOR`.
 
 ![No window from the INA228](img/node-no-sensor.png)
 
+![The stored shunt cannot be read](img/node-not-readable.png)
+
 Only what changed is drawn and sent to the display: a frame with one new
 value sends that value's part of its row, not the frame of 153,600 bytes.
 
@@ -260,7 +264,7 @@ The meter's texts are English. While a panel is linked, they follow the
 panel's language: the panel writes LANG to CONTROL after INFO on each link
 and at each change of its language
 ([protocols/rcnode](../protocols/rcnode/README.md)). German shows
-`VERBUNDEN`, `KEIN SENSOR` and `ALLE ZURÜCKSETZEN`. Without a link the
+`VERBUNDEN`, `KEIN SENSOR` and `LÖSCHEN`. Without a link the
 meter's texts are English again. The node keeps the last LANG for the
 splash and SETUP.
 
@@ -356,6 +360,8 @@ values screen every 200ms. Each frame draws the graph box; the cards, the
 clock and the totals only when their text changes.
 
 ![The graph screen at rest](img/node-graph-idle.png)
+
+![The graph screen, the stored address cannot be read](img/node-graph-not-readable.png)
 
 ![The graph screen 0.6s into an F5B run](img/node-graph-run.png)
 
@@ -528,7 +534,7 @@ link having dropped in between, say. A write the node refuses reads `THE NODE DI
 flight, when the link drops is not sent again on the next link: the band
 reads `LINK LOST, THE NODE SETTING WAS NOT WRITTEN: SET IT AGAIN`.
 
-BOUND NODE shows the node's name. The panel keeps it in SETUP
+Bound node shows the node's name. The panel keeps it in SETUP
 (`SET_TEXT_PNODE_NAME`, `SET_TEXT_BNODE_NAME`) while SAFE, so it shows
 while the node is away. A node with a name advertises it as its complete
 name, so WIRELESS SEARCH lists it by its name (`XT90 MAIN`), also on a
@@ -568,8 +574,9 @@ to the same roles for every board an image is built for):
   firmware update runs. It says so on its console only: the panel's
   entries stay as they are, and the band shows no refusal.
 - The update image follows the image kind, not the role
-  ([Building and flashing](Nodes.md#building-and-flashing)). UPDATES has
-  no row for a node in the ANGLE role: switched to POWER, the 1.85
+  ([Building and flashing](Nodes.md#building-and-flashing)). UPDATES
+  sends no image to a node in the ANGLE role; its row there names the version
+  and `BY USB`. Switched to POWER, the 1.85
   and the 1.69 take their image on POWER NODE's row, which reads 1.85 NODE
   FIRMWARE and 1.69 NODE FIRMWARE for them.
 
@@ -586,7 +593,45 @@ to the same roles for every board an image is built for):
 | RCNODE_T_CONFIG (0x32) | 30 | flags (bit 1: the node keeps NODE RANGE, bits 2-3 its choice), address setting, shunt, agreed shunt, the age of the node's own change in s, the name |
 
 The layouts are in [protocols/rcnode](../protocols/rcnode/README.md). A
-stored name or address out of range reads as its default: no name, AUTO.
+stored name out of range reads as no name.
+
+## A shunt or address that cannot be read
+
+Under a wrong shunt every current is wrong by the shunts' ratio, and AUTO in
+place of a fixed address can find another part. A stored SHUNT or INA228
+ADDRESS that NVS does not give back, or that is out of range, has no default
+for that reason; the default stands only where none was ever stored. NVS drops a
+damaged record and answers that there is none: a missing shunt beside a stored
+agreed shunt counts as not readable. For INA228
+ADDRESS a second record marks that one was stored. An erase of all of NVS, or the
+loss of the flash page that holds the records, reads as never stored: 200µΩ and
+AUTO, as on a new node. Until a value that is not readable is written again, the
+power node sends none:
+
+- the windows carry no sample, no current and no voltage, and no
+  `RCNODE_WF_ONLINE`, and `RCNODE_WF_NO_ADDR` while the address is the one not
+  read; the accumulators' packet carries no flag;
+- STATUS carries the sensor state `RCNODE_SENSOR_UNPROBED` (1) without
+  `RCNODE_ST_SENSOR`; a pack at 5V or more still sets `RCNODE_ST_PACK` and
+  holds the node awake and in its role;
+- CONFIG carries 0 for the shunt and the agreed shunt, and AUTO for the
+  address. INFO names the 200µΩ the node measures with.
+
+The node's screen shows dashes with `SHUNT NOT READABLE` or
+`ADDRESS UNREADABLE`, and the row in SETUP reads `NOT READABLE`. A SAVE without
+a new value for the row leaves it as it is.
+
+![Address and shunt cannot be read](img/node-setup-not-readable.png)
+
+A panel writes its own NODE SHUNT to the node by itself once the bench is
+SAFE, as for every shunt that differs. The address waits for a hand: INA228
+address of the node on the panel, where the first step gives `AUTO`, or the
+node's SETUP. The panel reads `NODE SETTING UNREADABLE` meanwhile and refuses
+an ARM that reads BENCH; Node INA228 names which of the two is lost, and with
+the shunt alone the address shows and steps as before ([The switch to ARMED](Nodes.md#the-panel)). A panel
+built before that text reads `NO INA228 ON THE NODE`, shows no value and
+refuses the ARM as well. A node that starts again in a run without such a
+setting ends the run as a dropout longer than 300ms does.
 
 ## The shunt in step
 
@@ -695,12 +740,13 @@ NODE INA228 shows the full scale in force: `0x40, 125uΩ 1310A`.
 - The panel writes no node setting while ARMED, and takes none.
 - The I2C SCAN writes no register: its only data bytes are the 1-byte
   register pointers 3Eh and 3Fh at answering addresses of 0x40 to 0x4F.
-- A stored name or address out of range reads as its default.
+- A stored name out of range reads as none; a shunt or an address that cannot
+  be read stops the values.
 
 ## Current limitations
 
 - The strip's draw is not measured (board check B1): the cap's 20mA a
-  channel is the owner's figure; WS2812B datasheets give 12mA to 20mA.
+  channel is the figure it is set to; WS2812B datasheets give 12mA to 20mA.
 - IO44's level from power-on to the first all-off frame is not measured.
 - A panic, a watchdog reset or a brownout leaves the strip lit with its
   last frame, at most 0.80A, until the next start's all-off frame: those

@@ -22,6 +22,7 @@
 #include "esc_stick_panel.h"
 #include "esc_wire_panel.h"
 #include "gfx.h"
+#include "motor_balance.h"
 #include "ui_footer.h"
 #include "ui_help.h"
 #include "ui_setlist.h"
@@ -160,11 +161,12 @@ static void page_control(ui_help_page_t *p)
  * @brief The pages LIVE and PROGRAM's list offer as they are now, in
  *        order.
  * @param out The builders, GUIDE_MAX at most.
- * @return Their count, 0 under RENAME LOG's keyboard or off SAFE.
+ * @return Their count, 0 under RENAME LOG's keyboard, under the blade
+ *         count's keypad or off SAFE.
  */
 static int pages_now(guide_fn out[GUIDE_MAX])
 {
-    if (mln_shown() || !mo_bench_safe()) {
+    if (mln_shown() || mbal_kp_shown() || !mo_bench_safe()) {
         return 0;
     }
     out[0] = (mwb_task() == UI_WB_PROGRAM) ? page_program : page_live;

@@ -316,7 +316,8 @@ int pk_pop_rows(void)
     return (int)OUTBIND_PROTOS + (int)outputs_screen_port_entries();
 }
 
-/* The list: one column of POP_W, two with PROG PORT entries. */
+/* The list: outbind_list_cols() columns of POP_W, one more with PROG PORT
+ * entries. */
 gfx_rect_t pk_pop_rect(void)
 {
     const int cols = (int)outbind_list_cols()

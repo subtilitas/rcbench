@@ -47,8 +47,8 @@ server on its own Bluetooth stack. The caller moves the bytes.
   into events of 40 bytes, each with its offset and the notification's
   number; every packet of `RCNODE_PKT_MAX` or less is one event, a longer
   one is joined again from one notification's events
-  (`shared/ui/include/node_link/srv_win.h`). The panel's joiner does not know
-  `RCNODE_T_SRV_PAGE` yet: the panel sends no SRV_SUB.
+  (`shared/ui/include/node_link/srv_win.h`). The joiner takes
+  `RCNODE_T_SRV_PAGE` as well, up to 78 bytes.
 - The service and characteristic UUIDs (universally unique identifiers)
   share the base `72636265-6E63-6800-XXXX-000000000000`. The first 7 bytes
   spell "rcbench" in ASCII.
@@ -73,6 +73,7 @@ server on its own Bluetooth stack. The caller moves the bytes.
 | 0x31 | `RCNODE_T_INFO` | INFO | 20 bytes | on a read |
 | 0x32 | `RCNODE_T_CONFIG` | STREAM | 30 bytes; 32 bytes with LENGTH | after CONFIG on the link, at once and after each change |
 | 0x40 | `RCNODE_T_ANG` | STREAM | 20 bytes | every 20ms |
+| 0x41 | `RCNODE_T_ANG_SET` | STREAM | 32 bytes | after AXIS, ARC, OWNLEN or CAL on the link, at once, after each change and every 200ms while a face is gathered |
 | 0x50 | `RCNODE_T_SRV` | STREAM | 26 bytes | every 100ms |
 | 0x51 | `RCNODE_T_SRV_PW` | STREAM | 24 bytes | every 100ms after SRV_PWREP on the link |
 | 0x52 | `RCNODE_T_SRV_WIN` | STREAM | 124 bytes | every 50ms or 100ms after SRV_WINREP on the link |
@@ -99,6 +100,9 @@ types only.
   carries the highest current `RCNODE_I_NONE` (INT32_MIN). A window without a
   sample carries the lowest voltage `RCNODE_V_NONE` (65535). The flag
   `RCNODE_WF_PACK` is set when the mean voltage is 5.0V or more.
+  `RCNODE_WF_NO_ADDR` (0x40), without `RCNODE_WF_ONLINE`, says that the node
+  cannot read its INA228 address setting; a central built before it takes the
+  window as one without a reading.
 - **Accumulators.** CHARGE (40 bits, two's complement) and ENERGY (40 bits,
   unsigned) exactly as the INA228 holds them, the die temperature in 0.01°C
   steps, and `epoch`. The node never clears the accumulators. The part
@@ -203,7 +207,7 @@ types only.
   the die temperature (int8, °C), the temperature's rate (int8, 0.1°C/min
   steps, byte 18; 0 without a rate) and 1 byte 0. `t_node` is the frame's last
   sample. The angles are calibrated and never zeroed: a ZERO changes the
-  node's screen only. The node's maths (shared/bench/hinge.h) writes the
+  node's screen only. The node's maths (shared/bench/include/hinge.h) writes the
   steps with `hinge_cdeg()` and `hinge_q_steps()`; the panel reads them
   with `rcnode_ang_deg()` and `rcnode_ang_g()`. The encoder and the
   decoder refuse an angle out of range and a sample count of 0 or over 32;
@@ -489,8 +493,13 @@ node built before SHUNT refuses it with ATT error 0x13.
 
 A node keeps NAME and I228 through restarts. A node built before them
 refuses CONFIG and I228 by their operation (ATT error 0x13) and NAME by
-its length (ATT error 0x0D). A stored name or address out of range reads
-as its default.
+its length (ATT error 0x0D). A stored name out of range reads as none. A power
+node whose stored shunt or address cannot be read sends no value until it is
+written: windows with n 0 and without `RCNODE_WF_ONLINE`, and the sensor state
+`RCNODE_SENSOR_UNPROBED`. The shunt's sign is CONFIG with 0 for the shunt and
+the agreed shunt, which `rcnode_shunt_sync()` answers with WRITE; the
+address's is `RCNODE_WF_NO_ADDR`. The sensor state alone is neither: a held
+I2C line stops the search for the part and leaves it `RCNODE_SENSOR_UNPROBED`.
 
 A power node keeps RANGE through restarts; a stored value past 2 reads
 as AUTO. `rcnode_adcrange_for()` turns the choice and the shunt into the

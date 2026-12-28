@@ -41,7 +41,7 @@ The home tag at the top left moves up one level at a time:
 
 ![PROGRAM's list](view:motor-program)
 
-PROGRAM lists three ways to program an ESC. `ESCs via throttle stick`, under STICK MENU, opens [ESC STICK](motor-stick.md) and drives the pins bound as throttle. `AM32, Bluejay, BLHeli_S, ESCape32`, under SIGNAL WIRE, opens the [signal-wire session](motor-wire.md). `YGE ESCs`, under TELEMETRY WIRE, opens [the YGE session](motor-yge.md). The signal-wire and YGE rows stay dimmed until the IOmcu reports the required capability. While the bench cannot carry a stick run, the throttle-stick row names the first reason in the warning colour, such as `RUN NEEDS A PD MINI` or `NO BEEP SOURCE`, and still opens ESC STICK; its maker list shows the same tag in its header.
+PROGRAM lists three ways to program an ESC. `ESCs via throttle stick` opens [ESC STICK](motor-stick.md) and drives the pins bound as throttle. `AM32, Bluejay, BLHeli_S, ESCape32`, with `SIGNAL WIRE` on its right, opens the [signal-wire session](motor-wire.md). `YGE ESCs`, with `OPENYGE` on its right, opens [the YGE session](motor-yge.md). The signal-wire and YGE rows stay dimmed until the IOmcu reports the required capability. While the bench cannot carry a stick run, the throttle-stick row names the first reason in the warning colour, such as `RUN NEEDS A PD MINI` or `NO BEEP SOURCE`, and still opens ESC STICK; its maker list shows the same tag in its header.
 
 ESC STICK covers both columns and the footer. The tabs are replaced by a single output strip:
 
@@ -145,7 +145,7 @@ BALANCE takes the runs of a balance with the balance node ([Balance](balance.md#
 - 2 RUNS: BASELINE without the trial mass, then TRIAL 0° with the trial mass in line with blade 1. Needs the index mark. 4 RUNS: BASELINE, then the trial mass at 0°, 120° and 240° from blade 1, against the direction of rotation. 3 RUNS (2 blades, no index needed): BARE, then a strip of tape on blade A (STRIP ON A), then the same strip on blade B (STRIP ON B); the result names the blade and the mass in g and in strips ([Balance](balance.md)).
 - Each key takes the next 8 reports, 2s, at one throttle. Below the key: `TAKING n/8`, the result, or `NO REPORT`, `SENSOR FAULT`, `CLIPPED`, `RPM RANGE`, `INDEX FAULT`, `MODE CHANGED` (one report the node marks unusable ends the run at once), `RPM NEEDED` (no rpm written and two peaks are each other's harmonic: type the rpm), `NO REVOLUTION`, `NO INDEX`, `RPM MOVED` (more than 5%), or under a trial `NOT BASELINE RPM`: its mean rpm is more than 5% from the baseline's, and only runs at one rpm give a result. Press it again to retake.
 - CLEAR empties every run. So do the other method, BLADES, PROPELLER or EDF, Balance node OFF or ON, another node bound and a restart of the node. A dropped link and a reconnect of the same node keep the runs.
-- When every run is taken: `DONE: REMOVE THE TRIAL, ADD 0.35g BETWEEN 1 AND 2`, and a row in `BENCH/BALANCE/BALANCE.CSV`. The line under it says `Row written` or `Row NOT written`. A new trial mass solves the runs again and writes a new row. `WEAK`, `NO EFFECT`, `INCONSISTENT` or `NO RESULT` say why the result is doubtful or missing.
+- When every run is taken: `DONE: REMOVE THE TRIAL, ADD 0.35g BETWEEN 1 AND 2`, and a row in `BENCH/BALANCE/BALANCE.CSV`. The line under it says `Row written` or `Row NOT written`. A new trial mass solves the runs again and writes a new row. `WEAK`, `NO EFFECT`, `RUNS DISAGREE` or `NO RESULT` say why the result is doubtful or missing.
 
 ## kV, rpm/V and EFF
 

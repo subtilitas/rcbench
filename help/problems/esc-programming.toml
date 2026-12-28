@@ -10,7 +10,7 @@ texts = ["EW_REF_TARGET", "EW_REF_NO_PIN", "EW_REF_RANGE", "EW_REF_UNSAFE", "EW_
 title = "CONNECT on the ESC signal wire ends with a line about the target or the IOmcu"
 see = "a line on the ESC signal wire page names the output, the pin, the voltage, the heartbeat or the IOmcu. No session starts."
 why = "the IOmcu takes the signal pin of the target for the session and refuses it when the target does not exist, has no pin, or is in use, or when the IOmcu cannot trust its heartbeat. The panel refuses voltage and current limits that the supply cannot give."
-do = "find the line in the table and do what it says. Then tap CONNECT again."
+do = "find the line in the table and do what it says. Then hold CONNECT for 2s again."
 do_table = [
   ["Panel text", "Meaning and what to do"],
   ["`This output does not exist on the IOmcu: choose another TARGET.`", "The IOmcu has no output of this TARGET. Choose another TARGET."],
@@ -30,7 +30,7 @@ more = "[ESC signal wire: Connect](EscWire.md#connect)"
 title = "VERBINDEN an der ESC-Signalleitung endet mit einer Zeile zum Ziel oder zum IOmcu"
 see = "eine Zeile auf der Seite ESC-Signalleitung nennt den Ausgang, den Pin, die Spannung, den Heartbeat oder den IOmcu. Es beginnt keine Sitzung."
 why = "der IOmcu nimmt für die Sitzung den Signalpin des Ziels und lehnt ab, wenn das Ziel nicht existiert, keinen Pin hat oder belegt ist oder wenn der IOmcu seinem Heartbeat nicht traut. Das Panel lehnt Spannungs- und Stromgrenzen ab, die das Netzteil nicht liefern kann."
-do = "suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN."
+do = "suche die Zeile in der Tabelle und tu, was sie sagt. Halte danach VERBINDEN erneut 2s."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
   ["`Diesen Ausgang hat der IOmcu nicht: Wähle ein anderes ZIEL.`", "Der IOmcu hat keinen Ausgang dieses ZIELs. Wähle ein anderes ZIEL."],
@@ -147,7 +147,7 @@ do_table = [
   ["`The IOmcu did not take the command: tap PIN BACK, then CONNECT.`", "The IOmcu did not take the command."],
   ["`The IOmcu did not answer: check the CAN cable, then try again.`", "The IOmcu did not answer."],
   ["`The output did not take the pin back, so ARM stays refused: tap TRY PIN AGAIN.`", "The output did not take the pin back. ARM stays refused until it does. TRY PIN AGAIN asks the output again to take the pin back."],
-  ["`The session holds the pin. First: tap PIN BACK.`", "A second step needs the pin back first."],
+  ["`The session holds the pin. First: PIN BACK.`", "A second step needs the pin back first."],
   ["`No ARM: the ESC programmer holds a pin. Open PROGRAM, leave the ESC there (BACK, PIN BACK).`", "ARM is refused while the ESC programmer holds a pin. Open PROGRAM and leave the ESC there with BACK or PIN BACK."],
   ["`ESC wire: GPIO 0 did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.`", "A throttle slot or a port did not take its pin back after the ESC session. ARM stays refused until it does. Tap TRY PIN AGAIN on PROGRAM."],
   ["`ESC wire: NODE S3 did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.`", "The same for a port of a servo node."],
@@ -159,7 +159,7 @@ more = "[ESC signal wire: Stops and other writers](EscWire.md#stops-and-other-wr
 [problem.de]
 title = "Die Seite ESC-Signalleitung behält den Pin nach einem Stopp oder Fehler, oder ARM wird wegen eines Pins abgelehnt"
 see = "die Seite bietet nach einem Stopp, einem Fehler oder einem abgelehnten Befehl STOP LÖSEN und PIN ZURÜCK an, oder nur PIN ZURÜCK, oder das Alarmband meldet kein ARM wegen eines ESC-Pins. Eine Zeile nennt den nächsten Schritt."
-why = "die Sitzung hält den Signalpin von VERBINDEN bis PIN ZURÜCK oder ZURÜCK. Ein Stopp oder Fehler beendet den Schritt und behält den Pin. Nach einem Stopp oder Fehler hält das Panel SUPPLY OFF verriegelt, bis der Pin frei ist, sodass die Versorgung nicht einschalten kann, solange die Sitzung den Pin hält. ARM wird abgelehnt, solange ein Pin belegt ist."
+why = "die Sitzung hält den Signalpin von VERBINDEN bis PIN ZURÜCK oder ZURÜCK. Ein Stopp oder Fehler beendet den Schritt und behält den Pin. Nach einem Stopp oder Fehler hält das Panel das Netzteil verriegelt aus, bis der Pin frei ist, sodass die Versorgung nicht einschalten kann, solange die Sitzung den Pin hält. ARM wird abgelehnt, solange ein Pin belegt ist."
 do = "suche die Zeile in der Tabelle und tu, was sie sagt."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
@@ -170,7 +170,7 @@ do_table = [
   ["`Der IOmcu nahm den Befehl nicht an: Tippe auf PIN ZURÜCK, dann VERBINDEN.`", "Der IOmcu nahm den Befehl nicht an."],
   ["`Der IOmcu antwortete nicht: Prüfe das CAN-Kabel, dann versuche es erneut.`", "Der IOmcu antwortete nicht."],
   ["`Der Ausgang nahm den Pin nicht zurück, ARM bleibt gesperrt: Tippe auf PIN NOCHMALS.`", "Der Ausgang nahm den Pin nicht zurück. ARM bleibt abgelehnt, bis er es tut. PIN NOCHMALS fordert den Ausgang erneut auf, den Pin zurückzunehmen."],
-  ["`Die Sitzung hält den Pin. Zuerst: tap PIN BACK.`", "Ein zweiter Schritt braucht zuerst den Pin zurück."],
+  ["`Die Sitzung hält den Pin. Zuerst: PIN ZURÜCK.`", "Ein zweiter Schritt braucht zuerst den Pin zurück."],
   ["`Kein ARM: ESC-Programmierung belegt einen Pin. Öffne sie, tippe auf ZURÜCK oder PIN ZURÜCK.`", "ARM wird abgelehnt, solange die ESC-Programmierung einen Pin belegt. Öffne PROGRAMMIEREN und verlasse den ESC dort mit ZURÜCK oder PIN ZURÜCK."],
   ["`ESC-Leitung: GPIO 0 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.`", "Ein Gas-Slot oder ein Port nahm seinen Pin nach der ESC-Sitzung nicht zurück. ARM bleibt abgelehnt, bis er es tut. Öffne PROGRAMMIEREN und tippe dort auf PIN NOCHMALS."],
   ["`ESC-Leitung: MODUL S3 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.`", "Dasselbe für einen Port eines Servo Moduls."],
@@ -276,7 +276,7 @@ do = "find the line in the table and do what it says."
 do_table = [
   ["Panel text", "Meaning and what to do"],
   ["`The throttle pin is not read yet. Check the link to the IOmcu.`", "The panel has not read the binding of the throttle pin from the IOmcu."],
-  ["`Supply is simulated. RUN needs a PD mini.`", "The PD mini is disabled on SETUP, so the panel's supply model takes its place and switches nothing."],
+  ["`Supply is simulated. RUN needs a PD mini.`", "The PD mini is OFF on SUPPLY > OPTIONS, so the panel's supply model takes its place and switches nothing."],
   ["`The panel cannot see that the supply is off. Check the PD mini's wires, or switch it off on SUPPLY.`", "RUN needs a reading no older than 1000ms in which the supply reports its output off with a current of 20mA or less for 200ms. No reading, an older one or a supply that does not answer refuses RUN."],
   ["`Supply OFF is not confirmed. Switch it off. Manual steps appear once OFF is confirmed.`", "A run with manual steps waits until the supply's OFF is confirmed."],
   ["`The bench cannot run this profile (reason): do it by hand.`", "The engine does not run this profile. The brackets name the reason. Do the steps by hand."],
@@ -291,7 +291,7 @@ do = "suche die Zeile in der Tabelle und tu, was sie sagt."
 do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
   ["`Der Gas-Pin ist noch nicht ausgelesen. Prüfe die Verbindung zum IOmcu.`", "Das Panel hat die Zuordnung des Gas-Pins noch nicht aus dem IOmcu gelesen."],
-  ["`Netzteil ist simuliert. START benötigt einen PD mini.`", "Der PD mini ist auf SETUP abgeschaltet, daher tritt das Netzteilmodell des Panels an seine Stelle und schaltet nichts."],
+  ["`Netzteil ist simuliert. START benötigt einen PD mini.`", "Der PD mini steht auf SUPPLY > OPTIONEN auf AUS, daher tritt das Netzteilmodell des Panels an seine Stelle und schaltet nichts."],
   ["`Das Panel sieht nicht, ob das Netzteil aus ist. Prüfe die Kabel des PD mini oder schalte es auf SUPPLY aus.`", "STARTEN braucht einen Messwert, der nicht älter als 1000ms ist und in dem das Netzteil seinen Ausgang aus meldet, mit 20mA oder weniger für 200ms. Kein Messwert, ein älterer oder ein Netzteil, das nicht antwortet, lehnt STARTEN ab."],
   ["`Netzteil AUS ist nicht bestätigt. Schalte es aus. Die Handgriffe erscheinen, sobald AUS bestätigt ist.`", "Ein Lauf mit Handgriffen wartet, bis AUS des Netzteils bestätigt ist."],
   ["`Der Prüfstand kann dieses Profil nicht (Grund): Mache es von Hand.`", "Die Engine fährt dieses Profil nicht. Die Klammer nennt den Grund. Führe die Schritte von Hand aus."],

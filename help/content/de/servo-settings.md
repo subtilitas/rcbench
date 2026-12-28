@@ -92,9 +92,9 @@ OPTIONEN in der Fußleiste von TEST oder ein Tippen auf BEREICH auf der Karte BE
 | PRÜFLING | Notiz zum Lauf | bis 23 Zeichen | leer | der Zustand des Laufs, `greased` oder `200g on the horn`, in der Spalte `info` der Datei jedes Laufs, bis sie geändert wird ([Logs](logs.md#was-ein-lauf-schreibt)) |
 | PRÜFLING | Bericht | EIN, AUS | EIN | ein Textbericht zu jeder Testaufzeichnung |
 
-![HV-SERVO eingeschaltet](view:servo-hv)
+![NUR HV-SERVOS](view:servo-hv)
 
-Ist HV-SERVO eingeschaltet und eine Stufe über 6.0V gewählt, ist 2s HALTEN: ARM + START ein Tipp, der zuerst NUR HV-SERVOS öffnet und die höchste Stufe nennt; dessen 2s HALTEN ZUM ÜBERNEHMEN schaltet ARMED und startet.
+Ist HV-SERVO eingeschaltet und eine Stufe über 6.0V gewählt, ist 2s HALTEN: ARM + START ein Tipp, der zuerst NUR HV-SERVOS öffnet und die höchste Stufe nennt; dessen 2s HALTEN: ARM + START schaltet ARMED und startet.
 
 ## Der Brown-out-Lauf
 
@@ -110,7 +110,7 @@ OPTIONEN in der Fußleiste von LIMIT RUN öffnet die Liste. Außerhalb eines PRO
 
 | Option | Bereich | Vorgabe | Wirkung |
 |---|---|---|---|
-| MODUS | NUR SUCHE, SUCHEN + PROGRAMMIEREN | NUR SUCHE | ARM + START sucht die Enden und programmiert optional LEFT ANGLE und RIGHT ANGLE. Ein Tippen schaltet um. |
+| MODUS | NUR SUCHEN, SUCHEN + PROGRAMMIEREN | NUR SUCHEN | ARM + START sucht die Enden und programmiert optional LEFT ANGLE und RIGHT ANGLE. Ein Tippen schaltet um. |
 | SERVO | KST/CHASERVO, HITEC D-SERIE, HITEC KLASSISCH | KST/CHASERVO | Nur bei PORT auf PROG PORT. Wählt Servoprogrammierung und Serie für die Sitzungen des Laufs ([Hitec-Servos](servo.md#hitec-servos)); ein Tippen öffnet die drei. Gehört dem Endlagenlauf, getrennt von RUDER AUTO; dieselbe wie die Zeile SERVO der Karte BEREIT. |
 | Hitec-D-Empfang | PULL-UP, PRECHARGE | PULL-UP | Nur unter SERVO auf HITEC D-SERIE. Wie die IOmcu eine Antwort der D-Serie empfängt; die Einstellung der HITEC-Seite. |
 | SERVOPULSE | BEHALTEN, 1000-2000 | BEHALTEN | Nur bei PORT auf PROG PORT und SERVO KST/CHASERVO. 1000-2000 setzt PULSE LOWER und PULSE UPPER vor der Suche auf 1000,0 und 2000,0us. |
@@ -190,8 +190,8 @@ Bei ARMED oder angefordertem ARM, während Sweep, automatischem Test oder Endlag
 | `GPIO 4 SERVO PWM`, `GPIO 2 GPIO 4 SERVO PWM` | Als SERVO PWM zugeordnete GPIOs (General-Purpose Inputs/Outputs). Weitere Pins werden als Anzahl wie `+2` angezeigt. |
 | `J2-1,2,4 SERVO PWM` | Dasselbe am rbmod-Carrier: J2 Positionen 1, 2 und 4. |
 | `J1-1 PROG-PORT`, `J1-1 PROG-PORT PWM AUS` | J1 Position 1 des rbmod-Carriers, mit Puls und ohne. |
-| `GPIO 13 PROG-PORT 1` | Programmierport 1 und sein Pin, in der Warnfarbe. |
-| `GPIO 13 PORT 1 PWM AUS` | Port ist das Ziel, gibt aber keinen Puls aus. |
+| `GPIO 13 PROG-PORT 1` | Programmierport 1 und sein Pin. |
+| `GPIO 13 PORT 1 PWM AUS` | Port ist das Ziel, gibt aber keinen Puls aus, in der Warnfarbe. |
 | `KEIN SERVO-PWM-PIN` | Kein Pin ist als SERVO PWM zugeordnet. |
 | `PINS NICHT AUSGELESEN` | Zuordnung noch nicht ausgelesen. |
 | `UNBEKANNT` | Programmierport-Page des IOmcu noch nicht ausgelesen. |

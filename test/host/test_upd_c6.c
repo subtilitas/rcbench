@@ -12,12 +12,16 @@
  * SPDX-License-Identifier: MIT
  */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "greatest.h"
 
 #include "fw_c6.h"
+#include "prog5v_box.h"
 #include "settings.h"
+#include "supply_refusal.h"
+#include "supply_screen.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -173,7 +177,6 @@ TEST_CASE(a_tap_on_the_grey_hold_says_why_on_the_band)
         { FW_C6_ROW_UPDATING,    FW_C6_WHY_NONE,    TX_C6_WHY_UPDATING },
         { FW_C6_ROW_LINK_FAILED, FW_C6_WHY_NONE,    TX_C6_WHY_LINK },
         { FW_C6_ROW_BLOCKED,     FW_C6_WHY_ARMED,   TX_C6_WHY_ARMED },
-        { FW_C6_ROW_BLOCKED,     FW_C6_WHY_SUPPLY,  TX_C6_WHY_SUPPLY },
         { FW_C6_ROW_BLOCKED,     FW_C6_WHY_RUN,     TX_C6_WHY_RUN },
         { FW_C6_ROW_BLOCKED,     FW_C6_WHY_DRAWING, TX_C6_WHY_DRAWING },
         { FW_C6_ROW_BLOCKED,     FW_C6_WHY_IOMCU,   TX_C6_WHY_IOMCU },
@@ -200,6 +203,51 @@ TEST_CASE(a_tap_on_the_grey_hold_says_why_on_the_band)
     const upd_c6_view_t ready = view_of(FW_C6_ROW_READY, FW_C6_WHY_NONE);
     CHECK(upd_c6_reason(&ready) == NULL);
     CHECK(upd_c6_reason(NULL) == NULL);
+}
+
+/** @brief The gate's three lines, in both languages. @param en @param de
+ *         What each names as on. */
+static void gate_names(const char *en, const char *de)
+{
+    static const ui_text_id_t k[SUPPLY_GATE_COUNT] = {
+        TX_WF_NEEDS_1, TX_UPD_CU_UNSAFE, TX_C6_WHY_SUPPLY };
+    for (int l = 0; l < 2; ++l) {
+        ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
+        for (int i = 0; i < (int)SUPPLY_GATE_COUNT; ++i) {
+            char want[128];
+            snprintf(want, sizeof(want), ui_tr(k[i]), l == 0 ? en : de);
+            CHECK_STR_EQ(supply_refusal_gate((supply_gate_t)i), want);
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
+/* A gate that a supply shuts names the one that is on: with PROG 5V on and
+ * OUTPUT off a line that asks for the output off helps nobody.  With
+ * neither on, as while ARMED, it names what the board has. */
+TEST_CASE(the_gate_names_the_supply_that_is_on)
+{
+    enum { P5_OFF_ = 2, P5_ON_ = 3 };
+    prog5v_box_reset();
+    supply_screen()->reset();
+    supply_screen_set_output(false);
+    gate_names("the supply output", "Netzteilausgang");
+    supply_screen_set_output(true);
+    gate_names("the supply output", "Netzteilausgang");
+    supply_screen_set_output(false);
+    prog5v_box_publish(P5_OFF_, 21u, (uint8_t)PROG5V_HELD_NONE);
+    gate_names("the supply output and PROG 5V",
+               "Netzteilausgang und PROG 5V");
+    prog5v_box_publish(P5_ON_, 21u, (uint8_t)PROG5V_HELD_NONE);
+    gate_names("PROG 5V", "PROG 5V");
+    const upd_c6_view_t v = view_of(FW_C6_ROW_BLOCKED, FW_C6_WHY_SUPPLY);
+    CHECK_STR_EQ(upd_c6_reason(&v), "The C6 update requires PROG 5V off.");
+    supply_screen_set_output(true);
+    gate_names("the supply output and PROG 5V",
+               "Netzteilausgang und PROG 5V");
+    CHECK_STR_EQ(supply_refusal_gate(SUPPLY_GATE_COUNT), "");
+    supply_screen_set_output(false);
+    prog5v_box_reset();
 }
 
 /* CLEANUP item 6: the restart wait after a success holds the gate as the
@@ -540,12 +588,90 @@ TEST_CASE(the_rect_is_a_finger_tall_and_under_the_card)
     CHECK(!gfx_rect_contains(r, UP_BTN_X, UP_CU_Y));
 }
 
+/** @brief Whether the next frame draws the body: a corner pixel painted over
+ *         after the last one is drawn again.
+ *  @param sc the screen  @param c the canvas
+ *  @return true then */
+static bool draws_again(const ui_screen_t *sc, gfx_canvas_t *c)
+{
+    const gfx_color_t mark = (gfx_color_t)~ui_theme_color(UI_C_BG);
+
+    c->pixels[0] = mark;
+    sc->tick(0.02f);
+    sc->render(c, 0);
+    return c->pixels[0] != mark;
+}
+
+/* The gate's line names what is on.  Both supplies on, the output goes off:
+ * no view changes, and the line is drawn again all the same; a frame
+ * without a change draws nothing. */
+TEST_CASE(the_gate_line_follows_a_supply_that_changes)
+{
+    enum { P5_OFF_ = 2, P5_ON_ = 3 };
+    gfx_color_t *px = calloc((size_t)UI_PANEL_W * UI_PANEL_H, sizeof(*px));
+    gfx_canvas_t c;
+
+    REQUIRE_ALLOC(px);
+    gfx_canvas_init(&c, px, UI_PANEL_W, UI_PANEL_H, UI_PANEL_W);
+    on_updates();
+    prog5v_box_reset();
+    prog5v_box_publish(P5_ON_, 21u, (uint8_t)PROG5V_HELD_NONE);
+    supply_screen_set_output(true);
+    const upd_c6_view_t v = view_of(FW_C6_ROW_BLOCKED, FW_C6_WHY_SUPPLY);
+    upd_c6_set(&v);
+    (void)draws_again(upd(), &c);
+    CHECK(!draws_again(upd(), &c));
+    supply_screen_set_output(false);
+    CHECK(draws_again(upd(), &c));
+    CHECK(!draws_again(upd(), &c));
+    prog5v_box_publish(P5_OFF_, 21u, (uint8_t)PROG5V_HELD_NONE);
+    CHECK(draws_again(upd(), &c));
+    prog5v_box_reset();
+    free(px);
+}
+
+/* The start-up reminder shows the same line from a picture of its own: both
+ * supplies on, one goes off, and it is drawn again. */
+TEST_CASE(the_reminders_gate_line_follows_a_supply_that_changes)
+{
+    enum { P5_ON_ = 3 };
+    gfx_color_t *px = calloc((size_t)UI_PANEL_W * UI_PANEL_H, sizeof(*px));
+    const ui_screen_t *rem = upd_remind_screen();
+    gfx_canvas_t c;
+    upd_view_t v;
+
+    REQUIRE_ALLOC(px);
+    gfx_canvas_init(&c, px, UI_PANEL_W, UI_PANEL_H, UI_PANEL_W);
+    on_updates();
+    prog5v_box_reset();
+    prog5v_box_publish(P5_ON_, 21u, (uint8_t)PROG5V_HELD_NONE);
+    supply_screen_set_output(true);
+    memset(&v, 0, sizeof(v));
+    v.have_net = true;
+    v.job = UPD_JOB_CHECK;
+    v.phase = UPD_PH_ENDED;
+    v.got = UPD_GOT_NEWER;
+    snprintf(v.found, sizeof(v.found), "0.25.0");
+    v.dl_block = UPD_WHY_SUPPLY;
+    upd_screen_set(&v);
+    rem->reset();
+    rem->enter();
+    (void)draws_again(rem, &c);
+    CHECK(!draws_again(rem, &c));
+    supply_screen_set_output(false);
+    CHECK(draws_again(rem, &c));
+    CHECK(!draws_again(rem, &c));
+    prog5v_box_reset();
+    free(px);
+}
+
 int main(void)
 {
     RUN(the_hold_fires_at_2s_and_not_at_1999ms);
     RUN(a_short_press_shows_the_hint_and_asks_nothing);
     RUN(the_reinstall_hold_fires_at_2s_and_names_the_reinstall);
     RUN(a_tap_on_the_grey_hold_says_why_on_the_band);
+    RUN(the_gate_names_the_supply_that_is_on);
     RUN(the_restart_wait_holds_the_gate_and_names_the_wait);
     RUN(a_refusal_names_the_update_that_runs);
     RUN(a_release_off_the_grey_hold_says_nothing);
@@ -558,5 +684,7 @@ int main(void)
     RUN(bluetooth_off_reads_under_the_versions_and_fits);
     RUN(not_enough_internal_ram_reads_on_the_row_and_fits);
     RUN(the_rect_is_a_finger_tall_and_under_the_card);
+    RUN(the_gate_line_follows_a_supply_that_changes);
+    RUN(the_reminders_gate_line_follows_a_supply_that_changes);
     return test_summary("upd_c6");
 }

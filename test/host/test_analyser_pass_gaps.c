@@ -15,17 +15,19 @@
  * - an_arm_held_for_2s_while_a_servo_run_holds_the_role_is_refused
  * - the_signature_follows_a_reversed_row_and_a_pulsing_one
  * - the_footer_names_the_state_a_reason_and_the_wait
- * - a_pulse_width_under_1000us_is_drawn_in_us
+ * - a_pulse_is_drawn_in_us_without_a_thousands_mark
  * - the_watch_ends_an_ask_when_the_page_is_gone_and_the_link_is_up
  * - safe_at_names_off_and_disarm_and_nothing_else
  * - a_finger_that_leaves_after_the_hold_fired_keeps_the_press_for_its_lift
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "greatest.h"
+#include "rx_bound.h"
 
 #include "analyser_pass.h"
 #include "analyser_screen.h"
@@ -108,6 +110,7 @@ static void fresh(void)
     for (unsigned k = 0u; k < 16u; ++k) {
         settings_set((setting_id_t)((unsigned)SET_RXP_MAP0 + k), 0.0f);
     }
+    rx_bound_mapped();
     rxp_ui_feed(&f);
     analyser_pass_leave();
     drain();
@@ -380,19 +383,45 @@ static long list_ink(void)
     return ink(area);
 }
 
-TEST_CASE(a_pulse_width_under_1000us_is_drawn_in_us)
+/** @brief Whether the list's first row reads output 0 on CH3 with @p val.
+ *  @param val the value  @return true when its pixels are that text's */
+static bool first_row_reads(const char *val)
 {
-    long wide, narrow, none;
+    static gfx_color_t want[16 * W];
+    gfx_canvas_t w;
+    char name[8], line[48];
+
+    (void)list_ink();
+    rxp_out_name(0u, name, sizeof(name));
+    (void)snprintf(line, sizeof(line), TR(RXP_LIST_ROW), name, 3u, val);
+    gfx_canvas_init(&w, want, W, 16, W);
+    gfx_fill_rect(&w, 0, 0, W, 16, ui_theme_color(UI_C_BG));
+    gfx_text(&w, 308, 0, line, UI_FONT_FINE, ui_theme_color(UI_C_TEXT), 1);
+    for (int yy = 0; yy < 16; ++yy) {
+        if (memcmp(&fb[(size_t)(78 + 28 + yy) * W + 308u],
+                   &want[(size_t)yy * W + 308u],
+                   27u * 8u * sizeof(gfx_color_t)) != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* A pulse as on every other screen, without a thousands mark: in German
+ * `1,412us` would read as 1.4us. */
+TEST_CASE(a_pulse_is_drawn_in_us_without_a_thousands_mark)
+{
+    long narrow, none;
 
     fresh();
     CHECK(rxp_map_set(0u, 3u));
-    drive_ch3(1512u);                           /* 1,412us */
-    wide = list_ink();
-    drive_ch3(1000u);                           /* 900us */
+    drive_ch3(1512u);
+    CHECK(first_row_reads("1412us"));
+    drive_ch3(1000u);
+    CHECK(first_row_reads("900us"));
     narrow = list_ink();
     rxp_ui_line(NULL, 0u);                          /* -- */
     none = list_ink();
-    CHECK(wide > narrow);
     CHECK(narrow > none);
     CHECK(none > 100);
 }
@@ -483,7 +512,7 @@ int main(void)
     RUN(an_arm_held_for_2s_while_a_servo_run_holds_the_role_is_refused);
     RUN(the_signature_follows_a_reversed_row_and_a_pulsing_one);
     RUN(the_footer_names_the_state_a_reason_and_the_wait);
-    RUN(a_pulse_width_under_1000us_is_drawn_in_us);
+    RUN(a_pulse_is_drawn_in_us_without_a_thousands_mark);
     RUN(the_watch_ends_an_ask_when_the_page_is_gone_and_the_link_is_up);
     RUN(safe_at_names_off_and_disarm_and_nothing_else);
     RUN(a_finger_that_leaves_after_the_hold_fired_keeps_the_press_for_its_lift);

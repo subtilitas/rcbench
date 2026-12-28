@@ -10,6 +10,7 @@
 
 #include <stdio.h>
 
+#include "ui_screen.h"
 #include "ui_text.h"
 
 const char *start_reason_word(start_reason_t r)
@@ -87,6 +88,15 @@ void start_keep_clear(start_keep_t *k)
 bool start_alert_due(bool waiting, bool on_splash, uint32_t showing)
 {
     return waiting && !on_splash && showing == 0u;
+}
+
+void start_note_show(const char *text, bool good)
+{
+    if (good) {
+        ui_router_set_success_long(text);
+    } else {
+        ui_router_set_alert(text);
+    }
 }
 
 bool start_reason_alert(start_reason_t r, char *out, size_t n)

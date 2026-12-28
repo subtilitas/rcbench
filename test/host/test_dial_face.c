@@ -120,7 +120,7 @@ TEST_CASE(every_fixed_model_shows_its_face)
         DIAL_FACE_READING, DIAL_FACE_LOST, DIAL_FACE_LOST, DIAL_FACE_WAITING,
         DIAL_FACE_BIND, DIAL_FACE_OTHER, DIAL_FACE_UPDATE, DIAL_FACE_UPDATE,
         DIAL_FACE_OFF_WARN, DIAL_FACE_OFF_ASK, DIAL_FACE_EMPTY,
-        DIAL_FACE_TOUCH,
+        DIAL_FACE_TOUCH, DIAL_FACE_BOND_UNREAD,
     };
     dial_model_t m;
     dial_scene_t s;
@@ -207,6 +207,25 @@ TEST_CASE(the_link_decides_the_face_before_the_screen)
     dial_scene_build(&s, &m.face, &m.view, DK_LANG_EN);
     CHECK_EQ(s.face, DIAL_FACE_BIND);
     CHECK_STR_EQ(s.block[0].text, "DIAL-3A10");
+    /* A bound panel that cannot be read is no Dial to bind: the face says
+     * so and names the way out, by the button or by the glass. */
+    m.view.bond_unread = true;
+    dial_scene_build(&s, &m.face, &m.view, DK_LANG_EN);
+    CHECK_EQ(s.face, DIAL_FACE_BOND_UNREAD);
+    CHECK_STR_EQ(s.block[0].text, "BOUND PANEL NOT READABLE");
+    CHECK_STR_EQ(s.block[1].text, "HOLD BUTTON 10s");
+    CHECK_STR_EQ(s.block[2].text, "TO FORGET THE PANEL");
+    CHECK_STR_EQ(s.hint[0].text, "THEN BIND AGAIN");
+    m.view.touch_press = true;
+    dial_scene_build(&s, &m.face, &m.view, DK_LANG_EN);
+    CHECK_STR_EQ(s.block[1].text, "HOLD GLASS 10s");
+    /* The hold's own warning covers it from 5s. */
+    m.view.off = DIAL_OFF_WARN;
+    dial_scene_build(&s, &m.face, &m.view, DK_LANG_EN);
+    CHECK_EQ(s.face, DIAL_FACE_OFF_WARN);
+    m.view.off = DIAL_OFF_NONE;
+    m.view.touch_press = false;
+    m.view.bond_unread = false;
     /* Connected and not yet bound: the panel binds at its subscribe; no
      * packet yet is waiting. */
     m.view.ready = true;
@@ -284,7 +303,7 @@ TEST_CASE(readings_are_written_with_their_units_and_their_types_colours)
     static const uint8_t motor_col[DIAL_CELLS] = {
         UI_C_ACCENT, UI_C_RPM, UI_C_VOLT, UI_C_CURR, UI_C_POWER, UI_C_TEMP };
     static const uint8_t servo_col[DIAL_CELLS] = {
-        UI_C_ACCENT, UI_C_MEASURED, UI_C_LILAC, UI_C_VOLT, UI_C_CURR, UI_C_POWER };
+        UI_C_ACCENT, UI_C_MEASURED, UI_C_ACCENT, UI_C_VOLT, UI_C_CURR, UI_C_POWER };
     static const char *const motor_txt[DIAL_CELLS][2] = {
         { "42", "%" }, { "12584", "rpm" }, { "22.4", "V" }, { "18.3", "A" },
         { "410", "W" }, { "41", "\xC2\xB0" "C" } };

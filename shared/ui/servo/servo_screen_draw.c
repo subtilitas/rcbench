@@ -475,13 +475,14 @@ static gfx_rect_t cur_val_rect(void)
 }
 
 /**
- * @brief The rail's current as its meter reads it, signed, in hundredths
- *        of an amp; in the warning colour from a clipped window.
+ * @brief The current of what feeds the servo, as the rail line under the
+ *        card reads it (svs_feed_rail()), signed, in hundredths of an amp;
+ *        in the warning colour from a clipped window.
  * @param c the canvas
  */
 static void cur_value(gfx_canvas_t *c)
 {
-    const rail_t m = svs_rail_now();
+    const rail_t m = svs_feed_rail();
     char buf[20];
     if (m.i_ok) { fixed_text(buf, sizeof(buf), m.q_a, 2, ""); }
     else        { snprintf(buf, sizeof(buf), "---"); }

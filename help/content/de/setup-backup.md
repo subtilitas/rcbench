@@ -16,7 +16,7 @@ Die letzten beiden Zeilen von [SETUP > SD CARD](setup.md#sd-card):
 
 | Zeile | Was Antippen tut |
 |---|---|
-| Einstellungen sichern | schreibt die gespeicherten Einstellungen als `BENCH/SETUP/SETTINGS.TXT` und ersetzt die vorhandene. Die Zeile zeigt `SCHREIBT`, `GESCHRIEBEN`, `KARTE VOLL` oder `FEHLER, CODE n`. Ohne Karte nimmt sie kein Antippen, ebenso nicht, solange SAVE angeboten ist: Die Datei enthält, was das Panel gespeichert hat, keine Änderung. |
+| Einstellungen sichern | schreibt die gespeicherten Einstellungen als `BENCH/SETUP/SETTINGS.TXT` und ersetzt die vorhandene. Die Zeile zeigt `SCHREIBT`, `GESCHRIEBEN`, `KARTE VOLL` oder `FEHLER, CODE n`. Ohne Karte nimmt sie kein Antippen, ebenso nicht, solange SPEICHERN angeboten ist: Die Datei enthält, was das Panel gespeichert hat, keine Änderung. |
 | Einstellungen laden | öffnet BACKUP. Bei ARMED nimmt sie kein Antippen. |
 
 ## Die automatischen Kopien
@@ -64,8 +64,8 @@ Das WLAN-Heimnetz und sein Passwort, HOTSPOT-PASSWORT und ZUGANGSCODE bleiben dr
 | Zeile | Was sie ist |
 |---|---|
 | `rcbench settings, format 1` | die erste Zeile: das Format der Datei |
-| `Panel: 0.23.15` | die Panel-Version, die sie schrieb |
-| `Written: 2026-11-21 14:05:33 UTC` | ihr Datum; ohne gestellte Uhr steht dort not known |
+| `Panel: 0.24.1` | die Panel-Version, die sie schrieb |
+| `Written: 2026-12-28 14:05:33 UTC` | ihr Datum; ohne gestellte Uhr steht dort not known |
 | `pack_cells = 6  # Cells, 1 to 14S` | eine Einstellung: Schlüssel, Wert und ein Kommentar mit Name und Bereich |
 | `theme = DARK  # Theme: DARK, LIGHT` | eine Auswahl, mit dem englischen Text ihrer Option |
 | `srv_dut = "SERVO"` | ein Text, in doppelten Anführungszeichen |

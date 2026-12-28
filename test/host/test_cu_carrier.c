@@ -30,6 +30,7 @@
 #include "link_pages_sense.h"
 #include "link_update_host.h"
 #include "out_bind.h"
+#include "supply_refusal.h"
 #include "upd_single.h"
 #include "upd_wiz_view.h"
 #include "upd_wizard.h"
@@ -359,7 +360,7 @@ TEST_CASE(updates_opened_by_yes_leads_to_the_carriers_image_in_every_state)
     CHECK(card_has(ui_tr(TX_UPD_CU_RADIO)));
     g_feed.radio_up = false;
     (void)frame(true);
-    CHECK(card_has(ui_tr(TX_UPD_CU_UNSAFE)));
+    CHECK(card_has(supply_refusal_gate(SUPPLY_GATE_IOMCU)));
 
     for (int net = 0; net < 2; ++net) {
         drive_fresh();

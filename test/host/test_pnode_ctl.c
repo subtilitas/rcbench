@@ -727,6 +727,79 @@ TEST_CASE(the_nodes_unbind_flag_forgets_the_node)
     CHECK_EQ(r.c.node_unbinds, 1u);
 }
 
+/** @brief A STATUS with the sensor's state. @param r the rig @param sensor it */
+static void sensor(rig_t *r, uint8_t sensor)
+{
+    rcnode_status_t s;
+    memset(&s, 0, sizeof s);
+    s.vbat = 3920u;
+    s.sensor = sensor;
+    uint8_t b[RCNODE_PKT_MAX];
+    const size_t n = rcnode_enc_status(&s, b, sizeof b);
+    notify(r, b, n);
+}
+
+/** @brief The link's word and the ARM's answer. @param r the rig
+ *  @param link the word @param unread the reading's mark
+ *  @param refused the ARM is */
+static void stands(const rig_t *r, pnode_link_t link, bool unread, bool refused)
+{
+    pnode_reading_t rd;
+    CHECK_EQ(pnode_ctl_link(&r->c, r->now), link);
+    pnode_meter_reading(&r->c.m, &rd);
+    CHECK_EQ(rd.unread, unread);
+    CHECK_EQ(pnode_arm_refused(true, true, &rd, r->now), refused);
+}
+
+/** @brief What the rows of WIRELESS are told apart by. @param r the rig
+ *  @param addr the address cannot be read @param shunt the shunt cannot */
+static void lost(const rig_t *r, bool addr, bool shunt)
+{
+    pnode_view_t v;
+    pnode_ctl_view(&r->c, r->now, &v);
+    CHECK(v.have_cfg);
+    CHECK_EQ(v.addr_unread, addr);
+    CHECK_EQ(v.shunt_unread, shunt);
+}
+
+/* The node's windows as psens_gate_win() leaves them.  A panel built before
+ * PNODE_LINK_UNREAD sees NO SENSOR and refuses the same. */
+TEST_CASE(a_node_that_cannot_read_a_setting_is_named_and_refuses_the_arm)
+{
+    rig_t r;
+    init(&r, false);
+    run(&r, 50u);
+    window(&r, RCNODE_WF_ONLINE);
+    stands(&r, PNODE_LINK_UP, false, false);
+    /* A held SDA or SCL leaves the search not probed: no setting's fault. */
+    run(&r, PNODE_STALE_MS + 1u);
+    sensor(&r, RCNODE_SENSOR_UNPROBED);
+    window(&r, 0u);
+    stands(&r, PNODE_LINK_NO_SENSOR, false, true);
+    /* The address: the windows say so, whatever the sensor's state is. */
+    window(&r, RCNODE_WF_NO_ADDR);
+    lost(&r, true, false);
+    stands(&r, PNODE_LINK_UNREAD, true, true);
+    sensor(&r, RCNODE_SENSOR_ABSENT);
+    stands(&r, PNODE_LINK_UNREAD, true, true);
+    window(&r, 0u);
+    stands(&r, PNODE_LINK_NO_SENSOR, false, true);
+    /* The shunt: CONFIG names none.  A CONFIG with one ends it. */
+    r.armed = true;                      /* no write heals it meanwhile */
+    r.shunt_unread = true;
+    push_cfg(&r);
+    window(&r, 0u);
+    lost(&r, false, true);
+    stands(&r, PNODE_LINK_UNREAD, true, true);
+    r.shunt_unread = false;
+    push_cfg(&r);
+    window(&r, 0u);
+    stands(&r, PNODE_LINK_NO_SENSOR, false, true);
+    window(&r, RCNODE_WF_ONLINE);
+    stands(&r, PNODE_LINK_UP, false, false);
+    lost(&r, false, false);
+}
+
 int main(void)
 {
     RUN(the_profile_names_rcnodes_uuids);
@@ -747,5 +820,6 @@ int main(void)
     RUN(an_address_change_clears_the_board_and_drops_the_owed_update);
     RUN(the_update_hold_hands_the_link_over_and_takes_it_back);
     RUN(the_nodes_unbind_flag_forgets_the_node);
+    RUN(a_node_that_cannot_read_a_setting_is_named_and_refuses_the_arm);
     return test_summary("pnode_ctl");
 }

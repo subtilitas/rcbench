@@ -14,8 +14,8 @@ RP2350 pin.
 A driver with 3 functions (`kst_driver_t`) connects the core to a pin.
 The RP2350 implementation is in `rp2350/`. The core and the pin driver
 read and wrote one Chaservo servo on the bench (2026-10-16, see
-[the power cycle](../../docs/ServoProgrammer.md#the-power-cycle)). No other
-servo has been connected.
+[the power cycle](../../docs/ServoProgrammer.md#the-power-cycle)). V8 servos,
+wing servos and one other, were read; their models were not recorded.
 
 ## Constraints
 

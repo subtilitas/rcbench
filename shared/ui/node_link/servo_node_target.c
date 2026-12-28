@@ -100,27 +100,44 @@ bool servo_node_target_pick(unsigned k, bool locked)
     return settings_get_int(SET_SERVO_TARGET) == want;
 }
 
-const char *servo_node_target_arm_refusal(void)
+/** @brief The line both refusals write: the band and the READY card read it
+ *         after the call. */
+static char s_line[96];
+
+/** @brief LIVE, SWEEP and RUDDER: they drive the node port themselves.
+ *  @return true on one of the three */
+static bool drives_port(void)
 {
-    /* Static: the band and the READY card read it after the call. */
-    static char line[96];
+    const servo_fn_t fn = servo_screen_fn();
+    return fn == SERVO_FN_LIVE || fn == SERVO_FN_SWEEP
+           || fn == SERVO_FN_RUDDER;
+}
+
+const char *servo_node_target_port_refusal(void)
+{
     const unsigned k = servo_node_target();
     if (k == 0u) {
         return NULL;
     }
-    if (servo_node_target_refusal(k, line, sizeof(line))) {
-        return line;
+    if (servo_node_target_refusal(k, s_line, sizeof(s_line))) {
+        return s_line;
     }
-    /* The node is there and on board 4: LIVE, SWEEP and RUDDER drive the
-     * port once it takes commands; the other screens drive none. */
-    const servo_fn_t fn = servo_screen_fn();
-    if (fn == SERVO_FN_LIVE || fn == SERVO_FN_SWEEP
-        || fn == SERVO_FN_RUDDER) {
-        return servo_node_drive_refusal(k, line, sizeof(line));
+    /* The node is there and on board 4: the port once it takes commands. */
+    return drives_port()
+               ? servo_node_drive_refusal(k, s_line, sizeof(s_line)) : NULL;
+}
+
+const char *servo_node_target_arm_refusal(void)
+{
+    const char *why = servo_node_target_port_refusal();
+    const unsigned k = servo_node_target();
+    if (why != NULL || k == 0u || drives_port()) {
+        return why;
     }
     /* LIMIT RUN and RUDDER AUTO drive the port too: their own gates name
      * what the port, the stream and the rail still lack (servo_node_runs.c),
      * and their ARMs after a programmer session go to the node. */
+    const servo_fn_t fn = servo_screen_fn();
     if (fn == SERVO_FN_LIMRUN || fn == SERVO_FN_RAUTO) {
         return NULL;
     }
@@ -128,8 +145,8 @@ const char *servo_node_target_arm_refusal(void)
     char name[32];
     (void)port_ref_node(k, &r);
     (void)port_ref_compact(&r, name, sizeof(name));
-    snprintf(line, sizeof(line), TR(PREF_NOT_HERE), name);
-    return line;
+    snprintf(s_line, sizeof(s_line), TR(PREF_NOT_HERE), name);
+    return s_line;
 }
 
 const char *servo_arm_refusal(void)

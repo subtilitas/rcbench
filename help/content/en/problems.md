@@ -731,7 +731,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 **Why:** the IOmcu firmware is 0.21.1 or later, the port names a pin, and the bench is SAFE with no stop latched. The IOmcu refuses CONNECT when one of these does not hold, and it can end a session by itself. The programmer reads the servo register by register: a read that fails on every try, an ABORT or a STOP ends the step, and the values on the panel stay what they were before.
 
-**What to do:** find the line in the table and do what it says. Then tap CONNECT or READ ALL again.
+**What to do:** find the line in the table and do what it says. Then CONNECT or tap READ ALL again. Where CONNECT switches a supply on, its key reads HOLD 2s: CONNECT and takes a 2s hold.
 
 | Panel text | Meaning and what to do |
 |---|---|
@@ -739,7 +739,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `The port is in use: end KST, ESC, receiver, output or update, or unplug a BEC's plus wire.` | Another output, a programmer, the receiver or an update holds the port, or a BEC's plus wire is connected. |
 | `Stopped: press STOP, then hold it 2s.` | A STOP is latched. Reset it, then tap CONNECT. |
 | `The IOmcu is still stopped from before and refused.` | The step was refused because the IOmcu is still stopped from before. With FAULT 10 in the band the line names the stop button and the heartbeat wire. On a servo node's port the second line names ARM on LIVE. |
-| `The IOmcu ended the programming, the port is back in tester mode: tap CONNECT.` | The port went back to PWM with no command of this panel. |
+| `The IOmcu ended the programming, the port is back in tester mode: use CONNECT.` | The port went back to PWM with no command of this panel. |
 | `The IOmcu did not answer in time: check the CAN cable, then tap READ ALL.` | A command was not taken within 2000ms, or a request had no outcome within 30,000ms. |
 | `The IOmcu has no room for this port's line: switch a protocol off on OUTPUTS.` | No free line was found for the port. |
 | `The supply did not execute the POWER request. Check the PD mini.` | POWER ended with SUPPLY, and the PD mini did not do what was asked. |
@@ -845,7 +845,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 **Why:** the IOmcu or the panel refuses CONNECT before the session starts. The port has no pin, does not exist or is in use, the bench is ARMED, or the supply cannot give the programming voltage and current that the session sets on the PD mini.
 
-**What to do:** find the line in the table and do what it says. Then tap CONNECT again.
+**What to do:** find the line in the table and do what it says. Then CONNECT again. Where CONNECT switches a supply on, its key reads HOLD 2s: CONNECT and takes a 2s hold.
 
 | Panel text | Meaning and what to do |
 |---|---|
@@ -894,7 +894,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `No servo responds. Check the plug, supply and port.` | No servo answered on CONNECT. |
 | `Could not read the servo. Check the plug, then tap READ ALL.` | A read of the servo failed. |
 | `Port driver failed. Tap READ ALL.` | The IOmcu reports a failure of the port driver. Tap READ ALL. |
-| `The servo is not connected for programming: tap CONNECT.` | The port is not in programming mode. Tap CONNECT. |
+| `The servo is not connected for programming: use CONNECT.` | The port is not in programming mode. Tap CONNECT. |
 
 **More:** [Servo programmer: Constraints](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer#constraints)
 
@@ -1051,8 +1051,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 |---|---|
 | `LEAVE was interrupted before its wait ended: check the servo before you use it.` | ABORT, STOP or a supply that went off ended the wait. The servo is out of programming mode. Check the servo before you use it. |
 | `The supply cycle was stopped and the PD mini is off: switch it on on SUPPLY.` | The supply's output went off during the cycle, and the port is in PWM at once. Switch the PD mini on again on SUPPLY. |
-| `The supply cycle was stopped and PROG 5V is off: tap CONNECT to switch it on again.` | The same on a port that runs from PROG 5V. Tap CONNECT to switch it on again. |
-| `The supply cycle was stopped and the servo node's rail is off: tap CONNECT again.` | The same on a servo node's port. Tap CONNECT again. |
+| `The supply cycle was stopped and PROG 5V is off: hold CONNECT 2s to switch it on.` | The same on a port that runs from PROG 5V. Hold CONNECT for 2s to switch it on again. |
+| `The supply cycle was stopped and the servo node's rail is off: hold CONNECT 2s.` | The same on a servo node's port. Hold CONNECT for 2s again. |
 | `WAIT BEFORE PWM did not act: update the IOmcu to use it.` | The IOmcu firmware is older and has no wait after the cycle: the port is in PWM 1000ms after the supply reads on, whatever WAIT BEFORE PWM holds. Update the IOmcu to use the wait. |
 | `Leaving with a PD mini requires IOmcu firmware 0.17.0 or later.` | The IOmcu firmware is older than 0.17.0 and a PD mini answers: the panel sends no LEAVE. The session stays. The second line reads `STOP ends the session and switches the supply off.` |
 
@@ -1178,7 +1178,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 **Why:** the IOmcu takes the signal pin of the target for the session and refuses it when the target does not exist, has no pin, or is in use, or when the IOmcu cannot trust its heartbeat. The panel refuses voltage and current limits that the supply cannot give.
 
-**What to do:** find the line in the table and do what it says. Then tap CONNECT again.
+**What to do:** find the line in the table and do what it says. Then hold CONNECT for 2s again.
 
 | Panel text | Meaning and what to do |
 |---|---|
@@ -1254,7 +1254,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `The IOmcu did not take the command: tap PIN BACK, then CONNECT.` | The IOmcu did not take the command. |
 | `The IOmcu did not answer: check the CAN cable, then try again.` | The IOmcu did not answer. |
 | `The output did not take the pin back, so ARM stays refused: tap TRY PIN AGAIN.` | The output did not take the pin back. ARM stays refused until it does. TRY PIN AGAIN asks the output again to take the pin back. |
-| `The session holds the pin. First: tap PIN BACK.` | A second step needs the pin back first. |
+| `The session holds the pin. First: PIN BACK.` | A second step needs the pin back first. |
 | `No ARM: the ESC programmer holds a pin. Open PROGRAM, leave the ESC there (BACK, PIN BACK).` | ARM is refused while the ESC programmer holds a pin. Open PROGRAM and leave the ESC there with BACK or PIN BACK. |
 | `ESC wire: GPIO 0 did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.` | A throttle slot or a port did not take its pin back after the ESC session. ARM stays refused until it does. Tap TRY PIN AGAIN on PROGRAM. |
 | `ESC wire: NODE S3 did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.` | The same for a port of a servo node. |
@@ -1317,7 +1317,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | Panel text | Meaning and what to do |
 |---|---|
 | `The throttle pin is not read yet. Check the link to the IOmcu.` | The panel has not read the binding of the throttle pin from the IOmcu. |
-| `Supply is simulated. RUN needs a PD mini.` | The PD mini is disabled on SETUP, so the panel's supply model takes its place and switches nothing. |
+| `Supply is simulated. RUN needs a PD mini.` | The PD mini is OFF on SUPPLY > OPTIONS, so the panel's supply model takes its place and switches nothing. |
 | `The panel cannot see that the supply is off. Check the PD mini's wires, or switch it off on SUPPLY.` | RUN needs a reading no older than 1000ms in which the supply reports its output off with a current of 20mA or less for 200ms. No reading, an older one or a supply that does not answer refuses RUN. |
 | `Supply OFF is not confirmed. Switch it off. Manual steps appear once OFF is confirmed.` | A run with manual steps waits until the supply's OFF is confirmed. |
 | `The bench cannot run this profile (reason): do it by hand.` | The engine does not run this profile. The brackets name the reason. Do the steps by hand. |
@@ -1590,6 +1590,20 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 **More:** [The power node on WIRELESS](https://github.com/subtilitas/rcbench/wiki/Screens#wireless-the-power-node)
 
+### `No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.`
+
+**What you see:** this line in the alert band when ARM is held on MOTOR & ESC or ESC STICK, and `NODE SETTING UNREADABLE` on SETUP > WIRELESS.
+
+**Why:** the node's memory did not give back its shunt or the address of its INA228. The node sends no value then: a current under a wrong shunt is wrong. The panel sends the shunt by itself, the address needs a choice.
+
+**What to do:**
+
+1. Open the POWER NODE entry of SETUP > WIRELESS. If INA228 address reads `NOT READABLE`, tap `>`: it reads `AUTO`, which suits a node with one INA228. With several, step on to the right address.
+2. If the line comes back at the next start of the node, its memory keeps no value: replace the node's board.
+3. To run without the node, set INA228 source to WIRED.
+
+**More:** [A shunt or address that cannot be read](https://github.com/subtilitas/rcbench/wiki/Nodes-setup#a-shunt-or-address-that-cannot-be-read)
+
 ### `SERVO NODE: ITS RAIL MAY STILL BE ON. PULL THE NODE'S SUPPLY.`
 
 **What you see:** the line ends with `BENCH OUTPUTS OFF`. It can name ports in place of the rail, for example `S3` or `S1-S3`. Every ARM is refused with `NO ARM: THE SERVO NODE HAS NOT TAKEN AN OFF.`
@@ -1727,7 +1741,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **What to do:**
 
 1. Tap DISARM.
-2. Switch the supply's output off.
+2. Switch off what the line names: the supply's output, PROG 5V or both.
 3. If the card reads `Wi-Fi stays off, the IOmcu or C6 radio update is running: wait for its end.`, wait for the end of the update.
 4. Start Wi-Fi again.
 

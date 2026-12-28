@@ -27,7 +27,7 @@ Kanal 0 ist CH1 des Bauteils an 0x40, Kanal 11 ist CH3 des Bauteils an 0x43.
 | 0 | `ENABLE` | Bit a: das Bauteil an 0x40 + a ist bestückt. 0 bis 15 |
 | 1 | `FAST` | der Kanal, der alle 1ms gelesen wird, 0 bis 11, oder 0xFF für keinen. SERVO_WIN trägt seine letzten 4 Fenster, und SERVO_SENSE misst an ihm die Zeit einer Bewegung |
 | 2 bis 13 | `SHUNT[c]` | der Shunt von Kanal c in 0,1mΩ, 50 bis 10000 (5mΩ bis 1Ω); 0 schaltet den Kanal ab: er wird nie gelesen |
-| 14 bis 25 | `WATCH[c]` | was Kanal c misst: 0 nichts genannt, 0x01 bis 0x08 Ausgangskanal 1 bis 8, 0x10 bis 0x13 Programmierport 1 bis 4, 0x20 die Versorgung; ab 4.33 die eigenen Schienen eines Boards, 0x30 Servoschiene A, 0x31 Servoschiene B, 0x32 die 5V der Programmierports. Der IOmcu hält den Wert und setzt Capability-Bit 3 von IDENTITY, solange ein Kanal, den er liest, einen Ausgang, einen Port oder eine Schiene misst. Auf dem rbmod-Carrier halten 0x40 CH1 bis CH3 die Werte 0x31, 0x30 und 0x32 ([Link, Boards mit verlöteten Pins](Link-de.md#boards-mit-verlöteten-pins)) |
+| 14 bis 25 | `WATCH[c]` | was Kanal c misst: 0 nichts genannt, 0x01 bis 0x08 Ausgangskanal 1 bis 8, ab 4.41 0x40 bis 0x47 Ausgangskanal 9 bis 16, 0x10 bis 0x13 Programmierport 1 bis 4, 0x20 die Versorgung; ab 4.33 die eigenen Schienen eines Boards, 0x30 Servoschiene A, 0x31 Servoschiene B, 0x32 die 5V der Programmierports. Der IOmcu hält den Wert und setzt Capability-Bit 3 von IDENTITY, solange ein Kanal, den er liest, einen Ausgang, einen Port oder eine Schiene misst. Auf dem rbmod-Carrier halten 0x40 CH1 bis CH3 die Werte 0x31, 0x30 und 0x32 ([Link, Boards mit verlöteten Pins](Link-de.md#boards-mit-verlöteten-pins)) |
 | 26 bis 29 | `ID[a]` | nur lesbar: die Die-ID, die Bauteil a bei seiner letzten Abfrage geantwortet hat, 0 vor der ersten |
 | 30 | `FLAGS` | nur lesbar: Bit a Bauteil a online; Bit 4 + a Bauteil a hat mit einer anderen Identität geantwortet; Bit 8 die Map wurde geschrieben und wird gehalten (`IN_FORCE`); Bit 9 sie wurde nie geschrieben und ist das eine Bauteil von SENSE (`DERIVED`) |
 | 31 | reserviert | liest 0 |
@@ -249,10 +249,10 @@ Antwort auf dem Link verloren, fehlen dem Leser diese Bits;
 
 ## Im Flash gehalten
 
-Der Speicherdatensatz des IOmcu in Version 8 enthält die Register
+Der Speicherdatensatz des IOmcu in Version 9 enthält die Register
 0 bis 25 von SENSE_MAP, das Flag für die aktivierte Map und die
-Register 0 bis 11 von SENSE_LIMIT. Ein Datensatz der Version 8
-belegt 308 Bytes in einem Slot aus zwei Flash-Pages zu 256 Bytes:
+Register 0 bis 11 von SENSE_LIMIT. Ein Datensatz der Version 9
+belegt 436 Bytes in einem Slot aus zwei Flash-Pages zu 256 Bytes:
 8 Slots je Sektor zu 4096 Bytes, 16 im Speicher. Ein Speichervorgang
 programmiert beide Pages in einem Fenster. Ein Abbruch in einer der
 Pages hinterlässt keinen gültigen Datensatz: Die Zahl seiner 0-Bits
@@ -267,11 +267,12 @@ bleibt sie im abgeleiteten Modus.
 
 Ein Speicher, den ein früherer Build geschrieben hat, hält Records der
 Versionen 3 bis 7 in Slots aus einer Page. Dieser Build liest den neuesten
-davon, solange der Speicher keinen Record der Version 8 hält: die Map liest
-dann abgeleitet. Der Sektor mit diesem Record wird erst gelöscht, wenn der
-erste Record der Version 8 geschrieben ist, so dass ein Stromausfall davor
-nichts verliert. Ein IOmcu-Image älter als 4.25 liest keinen Record der
-Version 8 und startet wie mit einem leeren Speicher.
+davon, solange der Speicher keinen Record der Version 8 oder 9 hält: die Map
+liest dann abgeleitet. Der Sektor mit diesem Record wird erst gelöscht, wenn
+der erste Record der Version 9 geschrieben ist, so dass ein Stromausfall davor
+nichts verliert. Ein Record der Version 8, 308 Bytes in denselben Slots, hält
+die Map und die Grenzen ebenfalls. Ein IOmcu-Image älter als 4.41 liest keinen
+Record der Version 9 und startet wie mit einem leeren Speicher.
 
 ## Ältere Gegenstellen
 

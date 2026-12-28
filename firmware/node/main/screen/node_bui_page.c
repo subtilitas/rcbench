@@ -262,6 +262,11 @@ static void page_power(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     uint8_t ink = UI_C_TEXT_DIM;
     const char *note = note_text(s, lang, &ink);
     char line[NUI_TXT * 2];
+    const char *no = ns_text_unread(lang, nst_unread(&s->vals));
+    if (note == NULL && no != NULL) {
+        note = no;
+        ink = UI_C_WARN;
+    }
     if (note == NULL && !l->f.ok) {
         note = nb_tx(lang, DIAL_N_NO_SENSOR);
         ink = UI_C_WARN;

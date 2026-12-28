@@ -63,6 +63,8 @@ STOP wirkt auf jeder Seite mit Statusband. Ein Druck schaltet den Prüfstand sof
 Tippe auf einen Chip, um sein Hilfefeld zu öffnen. Es erklärt den aktuellen Zustand und was du tun kannst. Das Feld ist 640px breit und erscheint 4px unter dem Band. Ein Tipp auf einen anderen Chip wechselt zu dessen Hilfe. Andere Berührungen schließen das Feld, ohne die darunterliegende Bedienung auszulösen. Ausgenommen sind DISARM, AUSGANG AUS, ABBRECHEN eines Stick-Laufs, TEST BEENDEN und LAUF BEENDEN: Sie wirken mit demselben Druck. Ein Seitenwechsel schließt das Feld ebenfalls. Solange es offen ist, folgt der Text dem aktuellen Zustand.
 
 ![Der Kasten unter ARMED MOTOR](view:band-armed)
+![AM MODUL HALTEN: Die Karte des Moduls wartet auf das Halten](view:band-node-confirm)
+![MODUL VERLOREN: ein STOP durch einen Fehler des Servo Moduls](view:band-node-lost)
 
 ![VERBINDUNG mit 37 abgelehnten Link-Frames](view:band-link-refused)
 

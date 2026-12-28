@@ -217,6 +217,50 @@ bool psens_is_ina228(sense_bus_t *bus, uint8_t addr, bool *other_ti);
  */
 uint8_t psens_shut_down(sense_bus_t *bus, uint8_t online_addr, uint8_t kept);
 
+/* ------------------------------------------------ a setting not readable */
+
+/** @brief Whether a window holds a sample from before the shunt and the
+ *         address were known.  Zeroed: none does. */
+typedef struct {
+    bool doubt;   /**< the window being filled does */
+    bool no_addr; /**< ...from before the address was */
+    bool held;    /**< the last sample was taken without one of the two */
+} psens_gate_t;
+
+/**
+ * @brief The gate of the windows, once a sample: a closed window with a sample
+ *        whose shunt or address was not known loses its values.  It is then
+ *        the window of a part that does not answer: no RCNODE_WF_ONLINE,
+ *        n 0, no current and no voltage, which every panel shows as no
+ *        reading and refuses a switch to ARMED on.  RCNODE_WF_RUN stays;
+ *        RCNODE_WF_NO_ADDR names the address as the reason, the shunt has
+ *        CONFIG's 0.
+ * @param g      The gate.
+ * @param shunt  The shunt was known before this sample was taken.
+ * @param addr   The address setting was.
+ * @param w      The window that this sample closed; NULL for none.
+ */
+void psens_gate_win(psens_gate_t *g, bool shunt, bool addr,
+                    rcnode_pwr_win_t *w);
+
+/**
+ * @brief The accumulators' packet of a part that works without a known shunt
+ *        and address: no flag, no charge and no energy.  The last sample
+ *        decides, as the part has the settings it was taken with: one written
+ *        since then is not in force yet.
+ * @param g The gate, after the sample's psens_gate_win().
+ * @param a The packet; it stays when both were known.
+ */
+void psens_gate_acc(const psens_gate_t *g, rcnode_pwr_acc_t *a);
+
+/**
+ * @brief The part's state in STATUS.
+ * @param known The shunt and the address are known.
+ * @param st    The driver's state.
+ * @return The rcnode_sensor_t: RCNODE_SENSOR_UNPROBED while one is not known.
+ */
+uint8_t psens_status(bool known, sense_state_t st);
+
 #ifdef __cplusplus
 }
 #endif

@@ -9,7 +9,7 @@ propeller. It moves the throttle to the positions the
 [ESC profile](EscProfiles.md) names, and counts the menu's beeps from the
 phase tap or from an INA3221 channel in the ESC's supply line
 ([Where the beeps come from](#where-the-beeps-come-from)). On the screen it
-is ESC STICK, the STICK MENU row of MOTOR & ESC > PROGRAM
+is ESC STICK, the row `ESCs via throttle stick` of MOTOR & ESC > PROGRAM
 ([PROGRAM](Screens.md#program)).
 
 What it does not know:
@@ -48,7 +48,7 @@ What it does not know:
    a throttle (`No throttle pin assigned. Assign one on OUTPUTS.`) and while the
    panel has not read the binding from the IOmcu (`The throttle pin is not read yet. Check the link to the IOmcu.`).
 5. Connect the ESC's power leads to the supply output. The supply is the PD
-   mini: with the PD mini disabled on SETUP the panel's supply model takes
+   mini: with the PD mini disabled in SUPPLY's OPTIONS the panel's supply model takes
    its place and switches nothing, and RUN is refused with `Supply is simulated. RUN needs a PD mini.`. A reason that arises while the warning
    PROPELLER REMOVED? MOTOR SECURED? is open closes it, and the line beside RUN
    names the reason.
@@ -74,7 +74,7 @@ run drives, the supply and the bench:
 `TARGET GPIO 0 DSHOT300   SUPPLY --   SAFE`. The list has two levels.
 
 - **Makers.** One row a maker, alphabetical with case folded: its name, how
-  many of its models run of all it lists (`10 OF 82 CAN RUN`), and the red
+  many of its models run of all it lists (`40 OF 82 CAN RUN`), and the amber
   MANUAL tag where a model it lists has [manual steps](#manual-steps). A
   maker none of whose models runs is drawn dark. A tap opens its models.
 - **Models.** One row a model of that maker, by current, then the maximum
@@ -530,8 +530,8 @@ switch sources while it runs.
 | an INA3221 channel | the tap does not run, and a window of the lowest channel of a fitted part with a shunt that watches SUPPLY came in within the last 1000ms (`ESC_STICK_STALE_MS`) | a pulse in the channel's 50ms windows, the highest current of each |
 | none | neither | RUN is refused |
 
-The PD mini's own current is no source. It reads every 100 to 152ms (the
-SUPPLY page's READINGS EVERY, 152ms on the bench that measured it), and a
+The PD mini's own current is no source. It reads every 100 to 152ms (152ms
+on the bench that measured it), and a
 short beep of the Flycolor FlyDragon Lite 40A is 127.9ms: a beep can fall
 between two readings. The PD mini still powers the ESC, and its readings
 still decide every power rule of the run: the output on, the output off

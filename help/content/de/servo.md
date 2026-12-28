@@ -28,7 +28,7 @@ Der Hub enthält zehn Kacheln, oben über die ganze Breite MODELL und darunter n
 
 KST und HITEC sind grau, solange dem IOmcu die Fähigkeit fehlt oder eine andere Sitzung den Port hält. Ein Tipp nennt den Grund. Die Fußleiste des Hubs zeigt SERVO mit der Portzeile und OPTIONEN. OPTIONEN öffnet das Servoprofil, das jede Funktion nutzt ([Servo-Optionen](servo-settings.md)). Der Hub steuert nichts an: Der Prüfstand ist dort SAFE.
 
-Home führt von einer Funktionsseite zum Hub und vom Hub zum Menü. Das Verlassen einer Funktionsseite schaltet den Prüfstand auf SAFE. PROG 5V auf dem Carrier bleibt von einer SERVO-Seite zur nächsten an und geht aus, wenn SERVO verlassen wird; auf dem Hub zeigt die Fußleiste dann `PROG 5V EIN 5.02V 0.120A` in der Warnfarbe, ohne Messwert `--V --A`.
+Home führt von einer Funktionsseite zum Hub und vom Hub zum Menü. Das Verlassen einer Funktionsseite schaltet den Prüfstand auf SAFE. PROG 5V auf dem Carrier bleibt von einer SERVO-Seite zur nächsten an und geht aus, wenn SERVO verlassen wird; auf dem Hub zeigt die Fußleiste dann `PROG 5V EIN 5.02V 0.120A` in Rot mit einem Blitz, ohne Messwert `--V --A`.
 
 LIVE, SWEEP und RUDER zeigen rechts die Taste PORT und die Zeilen von BEREIT, darunter die Bedienelemente. TEST, LIMIT RUN, RUDER AUTO, KST und HITEC zeigen die Taste PORT und die Karte BEREIT. Die Fußleiste enthält den Namen der Funktion mit der Portzeile, ARM (2s HALTEN: ARM + START auf TEST, LIMIT RUN und RUDER AUTO, WERTE SCHREIBEN der Sitzung auf KST und HITEC) und OPTIONEN für die Liste der Seite; die von LIVE ist das Servoprofil. Jedes Bedienelement ist mindestens 48px (7,2mm) hoch. Der Drehknopf bewegt das Horn nur auf LIVE, SWEEP, RUDER und RUDER AUTO.
 
@@ -63,7 +63,7 @@ Das Zeichen einer Zeile von BEREIT ist ihr Zustand ([Die Zeichen von BEREIT](#di
 
 | Zeile | Zeigt |
 |---|---|
-| PORT | die Portzeile. Auf einem Programmierport mit PORT-PWM aus gelb: ARM schaltet PORT-PWM ein |
+| PORT | die Portzeile. Auf einem Programmierport mit PORT-PWM aus ein grüner Pfeil: ARM schaltet PORT-PWM ein |
 | VERSORGUNG | was das Servo speist: PROG 5V am Programmierport des Carriers, PD MINI, wo ein PD mini antwortet, VERSORGUNG, wo keiner antwortet. `ARM SCHALTET EIN` bei SAFE und aus; `EIN` oder `EIN 6.00V` in Rot, solange es das Servo speist; `FREMD GESPEIST`, wenn die Schiene bei PD mini aus 3,0V oder mehr hat; `EXTERN`, wenn kein PD mini antwortet; `TIPPEN: HV-WARNUNG` über 6,0V |
 | WINKEL, RUDER | die Winkelquelle; `KEIN WINKEL: PRÜFE KABEL ODER VERBINDUNG` öffnet beim Tippen ihre Optionen |
 | NULLPUNKT, RUDER | `GESETZT`; `SETZE DEN NULLPUNKT MIT DEM RUDER IN NEUTRALLAGE` setzt beim Tippen den Nullpunkt |
@@ -78,7 +78,7 @@ Das Zeichen einer Zeile von BEREIT ist ihr Zustand ([Die Zeichen von BEREIT](#di
 3. Beim Loslassen bleibt die Position aktiv. Die Seite wiederholt den letzten Befehl; das Servo hält seine Stellung.
 4. Tippe auf DISARM, drücke STOP oder verlasse die Seite, um auf SAFE zu schalten. Auf LIVE, SWEEP und RUDER schalten DISARM und STOP auch PROG 5V und den Ausgang des PD mini aus. Ein Verlassen schaltet den PD mini aus; PROG 5V bleibt zwischen den SERVO-Seiten an.
 
-Solange die Schritte von ARM laufen, zeigt die Taste den Schritt in Gelb, etwa `START, SCHRITT 3 VON 5: RÜCKMELDUNG`. Ein Druck darauf beendet sie mit allen Ausgängen aus. Ein Schritt, der scheitert, schaltet alle Ausgänge aus und nennt sich im Band, etwa `PROG 5V FEHLGESCHLAGEN: KEINE ANTWORT IN 1000ms. PRÜFE CAN-KABEL, HALTE NEU`.
+Solange die Schritte von ARM laufen, zeigt die Taste den Schritt in Gelb, etwa `RÜCKMELDUNG ...`. Ein Druck darauf beendet sie mit allen Ausgängen aus. Ein Schritt, der scheitert, schaltet alle Ausgänge aus und nennt sich im Band, etwa `PROG 5V FEHLGESCHLAGEN: KEINE ANTWORT IN 1000ms. PRÜFE CAN-KABEL, HALTE NEU`.
 
 ARM schaltet den PD mini nie über 6,0V ein: die Zeile VERSORGUNG zeigt dann `TIPPEN: HV-WARNUNG` in Rot, und ein Tipp öffnet NUR HV-SERVOS. ARM lässt den PD mini auch aus, wenn ein INA3221 die Schiene bei PD mini aus mit 3,0V oder mehr misst. Ohne INA3221-Fenster auf der Schiene misst sie nichts, und ARM schaltet den PD mini ein.
 
@@ -208,7 +208,7 @@ Der Endlagenlauf sucht mechanische Anschläge an beiden Enden des eingebauten Se
 
 ![Der Endlagenlauf, bereit](view:servo-limrun-ready)
 
-1. Tippe auf OPTIONEN in der Fußleiste, dann auf MODUS, um NUR SUCHE oder SUCHEN + PROGRAMMIEREN zu wählen.
+1. Tippe auf OPTIONEN in der Fußleiste, dann auf MODUS, um NUR SUCHEN oder SUCHEN + PROGRAMMIEREN zu wählen.
 2. Tippe bei PORT auf PROG-PORT auf SERVO in der Karte BEREIT und wähle KST/CHASERVO, HITEC D-SERIE oder HITEC KLASSISCH, den Programmierer der Sitzungen des Laufs. Die Wahl gehört dem Endlagenlauf und wird gespeichert; RUDER AUTO hat seine eigene. Bei KST/CHASERVO stelle SERVOPULSE auf BEHALTEN oder 1000-2000; die Vorgabe ist BEHALTEN.
 3. Tippe auf das Home-Feld, um zu LIMIT RUN zurückzukehren.
 4. Mit einem Winkelmodul: halte zuerst ARM auf LIVE, das Ruder noch frei. Das Servo fährt mit seiner eigenen Geschwindigkeit auf PULS MITTE. Klemme das Modul an, sobald das Servo dort steht, und öffne dann LIMIT RUN; das Servo bleibt stehen. Nimm das Modul nach STOP, NICHT BESTANDEN oder einem Fehler vor dem nächsten ARM ab und beginne diesen Schritt von vorn.
@@ -224,19 +224,19 @@ Der Lauf verwendet ausschließlich den INA3221-Kanal für das Testerziel. Solang
 | Zeile | Text | Bedingung |
 |---|---|---|
 | PROG 5V | `PROG 5V AUS: START SCHALTET ES EIN` | SAFE auf dem rbmod-Carrier mit PORT auf einem Programmierport und PROG 5V aus. Ein Pfeil: das Halten schaltet es ein |
-| ARM | `ZUERST ARM` | der Prüfstand ist SAFE. Ein Pfeil: das Halten schaltet ARM |
+| ARM | `ZUERST ARM` | der Prüfstand ist SAFE. Ein Pfeil: das Halten schaltet ARM; ein Strich, solange ein anderer Grund das Halten sperrt |
 | PORT | `KEIN SERVO-PWM-PIN`, `PINS NICHT AUSGELESEN` | PORT sind die Ausgänge des Prüfstands, und kein Ausgang ist als SERVO PWM zugeordnet, oder die Zuordnung ist noch nicht ausgelesen |
 | PORT | `J1-1 TEILT PWM-SLICE 0 MIT J2-4 (GPIO 1)` | PORT ist J1-1 des rbmod-Carriers, und J2-4 trägt einen PWM-Ausgang. Wähle einen anderen Port, oder löse J2-4 auf OUTPUTS |
 | PORT | `PROG-PORT 1 HAT KEINEN PIN: SETZE EINEN AUF OUTPUTS`, `PROG-PORT 1 STEHT NICHT AUF SERVO PWM: SIEHE OUTPUTS` | von Hand verdrahtetes Board: der Port hat keinen Pin oder eine andere Funktion. Stelle es auf OUTPUTS ein |
 | MESSGERÄT | `KEIN SERVOSTROMMESSER: RICHTE DEN INA3221 AUF SENSORS EIN` | kein Kanal eines bestückten INA3221 überwacht in SETUP > SENSORS das Ziel des Testers |
 | MESSGERÄT | `INA3221 NICHT ERREICHBAR` | keine Verbindung, oder der INA3221 antwortet nicht |
 | MESSGERÄT | `NOCH KEIN MESSWERT VOM INA3221: WARTE KURZ` | der INA3221 ist noch nicht das Messgerät |
-| MESSGERÄT | `DER INA3221 WIRD FÜR DIESEN PORT EINGESTELLT, HÖCHSTENS 3s` | PORT wechselte auf einen anderen Kanal des INA3221. Gelb, das Halten bleibt grau, bis es vorbei ist |
-| SCHIENE | `SERVOVERSORGUNG UNTER 3.0V ODER UNBEKANNT: SCHALTE SIE EIN` | das letzte INA3221-Fenster hat keine Schienenspannung oder weniger als 3,0V: ein ausgeschalteter Ausgang liest 0V. Gelb bei SAFE, wo die Versorgung des Haltens die Schiene speist |
+| MESSGERÄT | `DER INA3221 WIRD FÜR DIESEN PORT EINGESTELLT, HÖCHSTENS 3s` | PORT wechselte auf einen anderen Kanal des INA3221. Rot, und das Halten bleibt grau, bis es vorbei ist |
+| SCHIENE | `SERVOVERSORGUNG UNTER 3.0V ODER UNBEKANNT: SCHALTE SIE EIN` | das letzte INA3221-Fenster hat keine Schienenspannung oder weniger als 3,0V: ein ausgeschalteter Ausgang liest 0V. Ein Pfeil bei SAFE, wo die Versorgung des Haltens die Schiene speist |
 | PROGRAMMER | `SERVOPROGRAMMIERUNG BELEGT DEN PORT: VERLASSE SIE ERST` | PORT ist PROG-PORT, und eine Sitzung eines Programmers hält den Port; vor PORT-PWM genannt |
 | PORT-PWM | `PORT-PWM AUS: DISARM, SCHALTE ES IN OUTPUTS EIN` | PORT ist PROG-PORT mit PORT-PWM aus, der Prüfstand ARMED |
-| PORT-PWM | `PORT-PWM AUS: SCHALTE ES IN OUTPUTS EIN` | dasselbe bei SAFE. Gelb: das Halten schaltet es ein |
-| PORT-PWM | `PORT-PWM EIN, WARTET AUF SAFE: DISARM, DANN ARM` | PORT ist PROG-PORT mit PORT-PWM ein, und sein Puls ist noch aus. Gelb bei SAFE: die Rückmeldung wartet auf ihn |
+| PORT-PWM | `PORT-PWM AUS: SCHALTE ES IN OUTPUTS EIN` | dasselbe bei SAFE. Ein Pfeil: das Halten schaltet es ein |
+| PORT-PWM | `PORT-PWM EIN, WARTET AUF SAFE: DISARM, DANN ARM` | PORT ist PROG-PORT mit PORT-PWM ein, und sein Puls ist noch aus. Ein Pfeil bei SAFE: die Rückmeldung wartet auf ihn |
 | BEREICH | `STELLE PULS MITTE ZWISCHEN PULS MIN UND PULS MAX` | der Pulsbereich enthält PULS MITTE nicht |
 | ARM | `BERICHT WIRD NOCH GESCHRIEBEN` | ein Test oder ein Lauf ist im Gang, oder sein Bericht geht noch auf die Karte |
 | PD MINI | `PD MINI: 5.0V AUSSERHALB SEINER GRENZEN` | ein PD mini speist das Servo, und die Grenzen von SUPPLY lassen 5,0V aus; ein Tippen öffnet die Grenzen in der Optionsliste von SUPPLY |
@@ -253,11 +253,11 @@ Die Suche beginnt in der Mitte und geht zuerst zur unteren Pulsseite, in Schritt
 |---|---|
 | SERVO-PWM-Pin | Von PULS MITTE bis PULS MIN und PULS MAX, ohne Servoregister zu lesen oder zu schreiben. |
 | PROG-PORT | Zuerst Auslesesitzung, danach von NEUTRAL des Servos bis PULSE LOWER und PULSE UPPER, nie darüber hinaus. |
-| PROG-PORT, NUR SUCHE, ein Servo antwortet nicht | Von PULS MITTE bis PULS MIN und PULS MAX; die Karte sagt `SERVOWERTE NICHT AUSGELESEN`. |
+| PROG-PORT, NUR SUCHEN, ein Servo antwortet nicht | Von PULS MITTE bis PULS MIN und PULS MAX; die Karte sagt `SERVOWERTE NICHT AUSGELESEN`. |
 
 Bei PROG-PORT hält die Auslesesitzung PULS MITTE, schaltet auf SAFE, liest mit VERBINDEN aus, gibt den Port mit VERLASSEN zurück und schaltet wieder auf ARMED. Vor dieser Sitzung erfolgt keine Suchbewegung. Bei KST/Chaservo endet der Lauf vor der Suche als NICHT BESTANDEN, wenn:
 
-- bei SUCHEN + PROGRAMMIEREN oder SERVOPULSE 1000-2000 kein KST- oder Chaservo-Servo antwortet (`kein KST/Chaservo ausgelesen`). Für jedes andere Servo gilt NUR SUCHE mit SERVOPULSE BEHALTEN;
+- bei SUCHEN + PROGRAMMIEREN oder SERVOPULSE 1000-2000 kein KST- oder Chaservo-Servo antwortet (`kein KST/Chaservo ausgelesen`). Für jedes andere Servo gilt NUR SUCHEN mit SERVOPULSE BEHALTEN;
 - NEUTRAL außerhalb von PULSE LOWER und PULSE UPPER liegt (`NEUTRAL außerhalb LOWER/UPPER`);
 - der Servopulsbereich nicht innerhalb von PULS MIN und PULS MAX liegt (`Servopulse außerhalb MIN/MAX`). Der Prüfstand ist wieder SAFE, und die linke Karte nennt beide Bereiche.
 
@@ -267,17 +267,17 @@ Scheitert das erste VERBINDEN aus anderem Grund oder wird das Auslesen nicht abg
 
 Ein KST-Servo verwendet ab Werk PULSE LOWER 900,0us und PULSE UPPER 2100,0us. STANDARD PWM reicht nur von 1000 bis 2000us; mit BEHALTEN wird dieses Servo daher abgelehnt. Wähle SERVOPULSE 1000-2000 oder einen PWM-Typ, der 900 bis 2100us abdeckt.
 
-SERVOPULSE 1000-2000 schreibt während der Auslesesitzung PULSE LOWER 1000,0us und PULSE UPPER 2000,0us und liest sie zurück, bevor die Suche beginnt. NEUTRAL bleibt unverändert. Stimmen beide Werte bereits, entfällt das Schreiben. Bei NUR SUCHE sind dies die einzigen geschriebenen Werte.
+SERVOPULSE 1000-2000 schreibt während der Auslesesitzung PULSE LOWER 1000,0us und PULSE UPPER 2000,0us und liest sie zurück, bevor die Suche beginnt. NEUTRAL bleibt unverändert. Stimmen beide Werte bereits, entfällt das Schreiben. Bei NUR SUCHEN sind dies die einzigen geschriebenen Werte.
 
 ### LEFT ANGLE und RIGHT ANGLE programmieren
 
-Für KST/Chaservo benötigt SUCHEN + PROGRAMMIEREN PORT auf PROG-PORT mit aktivem PWM und eine schaltbare Servoversorgung. Bei manueller Verdrahtung ist dies ein PD mini mit eingeschaltetem Ausgang; das Halten stellt es auf 5,0V. Geschriebene Werte gelten erst nach Aus- und Einschalten.
+Für KST/Chaservo benötigt SUCHEN + PROGRAMMIEREN PORT auf PROG-PORT mit aktivem PWM und eine schaltbare Servoversorgung. Bei manueller Verdrahtung ist dies ein PD mini; das Halten stellt es auf 5,0V und schaltet seinen Ausgang ein. Geschriebene Werte gelten erst nach Aus- und Einschalten.
 
-Ohne PD mini sind SUCHEN + PROGRAMMIEREN und SERVOPULSE 1000-2000 gesperrt. Die linke Karte zeigt `NUR DIE SUCHE LÄUFT: PROGRAMMIEREN BRAUCHT EINEN PD MINI`. NUR SUCHE ist bei mindestens 4,8V im letzten INA3221-Fenster möglich. Ist ein PD mini vorhanden, muss sein Ausgang eingeschaltet sein. Ein Port ohne PWM oder eine Schiene unter 4,8V ohne PD mini sperrt auch NUR SUCHE.
+Ohne PD mini sind SUCHEN + PROGRAMMIEREN und SERVOPULSE 1000-2000 gesperrt. Die linke Karte zeigt `NUR DIE SUCHE LÄUFT: PROGRAMMIEREN BRAUCHT EINEN PD MINI`. NUR SUCHEN ist bei mindestens 4,8V im letzten INA3221-Fenster möglich. Ein PD mini mit ausgeschaltetem Ausgang, während eine andere Quelle die Schiene mit 3,0V oder mehr speist, ein Port ohne PWM oder eine Schiene unter 4,8V ohne PD mini sperrt auch NUR SUCHEN.
 
 Auf dem rbmod-Carrier übernimmt PROG 5V die Portversorgung und die Versorgungszyklen. Bei eingeschalteter Schiene sind SUCHEN + PROGRAMMIEREN und SERVOPULSE verfügbar. Andernfalls zeigt die Zeile PROG 5V bei SAFE `START SCHALTET EIN`: das Halten schaltet es ein. Der PD mini an den Servoschienen wird für diesen Portlauf weder verwendet noch überwacht.
 
-An den normalen Prüfstandsausgängen gilt NUR SUCHE: MODUS ist in der Liste gesperrt mit `Nur an einem PROG-PORT: wähle einen mit PORT`. Jeder KST/Chaservo-Lauf am PROG-PORT, einschließlich NUR SUCHE, liest zuerst das Servo aus. Antwortet keines, geht NUR SUCHE ohne die Werte weiter; ein Lauf, der schreibt, endet mit `kein KST/Chaservo ausgelesen`. Für Hitec gelten die unten beschriebenen Voraussetzungen.
+An den normalen Prüfstandsausgängen gilt NUR SUCHEN: MODUS ist in der Liste gesperrt mit `Nur an einem PROG-PORT: wähle einen mit PORT`. Jeder KST/Chaservo-Lauf am PROG-PORT, einschließlich NUR SUCHEN, liest zuerst das Servo aus. Antwortet keines, geht NUR SUCHEN ohne die Werte weiter; ein Lauf, der schreibt, endet mit `kein KST/Chaservo ausgelesen`. Für Hitec gelten die unten beschriebenen Voraussetzungen.
 
 ![Kein PD mini: der Lauf schreibt nichts](view:servo-limrun-nopd)
 
@@ -318,8 +318,8 @@ Hitec hat keine Pulsregister; SERVOPULSE ist gesperrt. Der Lauf verwendet ein ni
 - Bei D-Serie speichert der Schreibvorgang die Werte und startet das Servo innerhalb der Sitzung neu; ein PD mini ist nicht nötig.
 - Classic-Servos benötigen bei jeder Sitzung, auch zum Auslesen, einen PD mini oder PROG 5V auf dem rbmod-Carrier: `Klassische Servos brauchen einen schaltbaren PD mini: Richte ihn auf SUPPLY ein.`
 - Das Halten von 2s auf ARM + START bestätigt die in ÄNDERUNG PRÜFEN genannten Risiken. Jeder Schreibvorgang öffnet die Schreibfreigabe für sich und schließt sie danach.
-- Antwortet beim ersten VERBINDEN kein Servo, endet SUCHEN + PROGRAMMIEREN mit `kein Hitec-Servo ausgelesen`. NUR SUCHE geht von PULS MIN bis PULS MAX weiter.
-- Vor dem ersten Schreiben entsteht die Sicherungsdatei HITEC001 bis HITEC999. Lade und schreibe sie zum Wiederherstellen unter DATEIEN der Hitec-Servoprogrammierung. Die linke Karte fordert dazu mit `HITEC001 IN DATEIEN LADEN` auf.
+- Antwortet beim ersten VERBINDEN kein Servo, endet SUCHEN + PROGRAMMIEREN mit `kein Hitec-Servo ausgelesen`. NUR SUCHEN geht von PULS MIN bis PULS MAX weiter.
+- Vor dem ersten Schreiben entsteht die Sicherungsdatei HITEC001 bis HITEC999. Zum Wiederherstellen nimm ZURÜCKSPIELEN auf der HITEC-Seite, oder lade die Datei dort unter DATEIEN und schreibe sie: Die linke Karte nennt `VORHER: HITEC001` und `ZURÜCKSPIELEN IN HITEC`.
 
 ### Was einen Endlagenlauf beendet
 
@@ -338,7 +338,7 @@ NICHT BESTANDEN beendet den Puls ebenso. Nach GEFUNDEN, FREI und BESTANDEN fähr
 
 ![Ein nach einem Schreiben beendeter Lauf](view:servo-limrun-stopped)
 
-Nach dem Lauf bleiben die zuletzt geschriebenen Werte im Servo. Die linke Karte fordert `ZURÜCKSPIELEN IN KST`. Bei KST/Chaservo wähle VERBINDEN und ALLES AUSLESEN, danach unter ZURÜCKSPIELEN `Werte vor dem Endlagenlauf.` Eine spätere Sitzung legt beim ersten Schreiben ein eigenes Backup an.
+Nach dem Lauf bleiben die zuletzt geschriebenen Werte im Servo. Die linke Karte fordert `ZURÜCKSPIELEN IN KST`. Bei KST/Chaservo wähle VERBINDEN und ALLES AUSLESEN, danach unter ZURÜCKSPIELEN `Werte vor dem Endlagenlauf.` bei einem Servo mit Etikett, sonst den Lauf in `Werte vor einem Fehllauf (1).` Eine spätere Sitzung legt beim ersten Schreiben ein eigenes Backup an.
 
 ![ZURÜCKSPIELEN nach einem Endlagenlauf](view:servo-limrun-restore)
 
@@ -348,7 +348,7 @@ Die Zustandszeilen behalten das Ergebnis bis zum nächsten Lauf: Urteil, Grund o
 
 | Ergebnis | Bedeutung |
 |---|---|
-| GEFUNDEN | NUR SUCHE: Anschlag erkannt, Endpunkte werden gemeldet. |
+| GEFUNDEN | NUR SUCHEN: Anschlag erkannt, Endpunkte werden gemeldet. |
 | FREI | Kein Anschlag erkannt; nichts geschrieben. |
 | BESTANDEN | Programmiert und beide Enden bei der letzten Suche frei, etwa `LINKS 150>87  RECHTS 150>95`. |
 | NICHT BESTANDEN | Weiterhin ein Anschlag oder Servo nicht programmierbar. |

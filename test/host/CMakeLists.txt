@@ -287,6 +287,19 @@ function(rcbench_suite suite)
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 endfunction()
 
+# A suite that is near the time limit of a test on a slow machine, as SHARES
+# tests of a share each (suite_share.h): ${suite} is share 0, ${suite}_1 and
+# on are the others.  The program refuses a count that is not its own.
+function(rcbench_shares suite count)
+    math(EXPR last "${count} - 1")
+    foreach(share RANGE 1 ${last})
+        add_test(NAME ${suite}_${share}
+                 COMMAND test_${suite} ${share} ${count})
+        set_tests_properties(${suite}_${share} PROPERTIES
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+    endforeach()
+endfunction()
+
 foreach(suite
     about_screen
     acc_cal
@@ -1217,6 +1230,7 @@ foreach(suite
     wa_zip
     wall_clock
     widgets
+    wifi_gate_line
     wifi_kept
     wifi_layout
     wifi_screen
@@ -1249,6 +1263,7 @@ foreach(suite
     yge_supply_hold)
     rcbench_suite(${suite})
 endforeach()
+rcbench_shares(supply_cycle_kst 4)
 # The node's one link: the first central keeps it, a second one is told.
 rcbench_suite(nc_link)
 target_include_directories(test_nc_link PRIVATE
@@ -1274,6 +1289,7 @@ rcbench_suite(plane_batch_axis)
 rcbench_suite(plane_batch_sum)
 rcbench_suite(plane_sum_page)
 target_sources(test_plane_batch_axis PRIVATE servo_run_probe.c)
+rcbench_shares(plane_batch_axis 4)
 rcbench_suite(servo_run_row)
 rcbench_suite(servo_node_line)
 rcbench_suite(plane_batch_hitec)
@@ -1477,6 +1493,11 @@ target_sources(test_node_ang_policy PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/sensor/node_ang_policy.c")
 target_include_directories(test_node_ang_policy PRIVATE
     ${RCBENCH_NODE_MAIN})
+rcbench_suite(node_ang_axis)
+target_sources(test_node_ang_axis PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/sensor/node_ang_policy.c")
+target_include_directories(test_node_ang_axis PRIVATE
+    ${RCBENCH_NODE_MAIN})
 # The angle node's remote CALIBRATE (RCNODE_OP_CAL, RCNODE_T_ANG_SET).
 rcbench_suite(node_ang_rcal)
 target_sources(test_node_ang_rcal PRIVATE
@@ -1524,6 +1545,12 @@ target_sources(test_nc_nvs PRIVATE
 target_include_directories(test_nc_nvs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/store")
+# The Dial's bound panel from a store that may not answer.
+rcbench_suite(dial_bond)
+target_sources(test_dial_bond PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/dial/main/dial_bond.c")
+target_include_directories(test_dial_bond PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/dial/main")
 # The Dial's STATUS value between its two tasks.
 rcbench_suite(dial_status)
 target_sources(test_dial_status PRIVATE
@@ -1567,6 +1594,7 @@ target_include_directories(test_node_vmodel PRIVATE
 rcbench_suite(node_aface)
 target_sources(test_node_aface PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_aface.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_rface.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_scan.c")
 target_include_directories(test_node_aface PRIVATE
@@ -1589,6 +1617,7 @@ set(NODE_BUI_SRCS
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_setup.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_text.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_scan.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_store.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/screen/node_vmodel.c")
 rcbench_suite(node_bui)
 target_sources(test_node_bui PRIVATE ${NODE_BUI_SRCS})
@@ -1982,6 +2011,13 @@ target_sources(test_node_srv_pw PRIVATE
 target_include_directories(test_node_srv_pw PRIVATE
     ${RCBENCH_NODE_MAIN})
 rcbench_suite(link_pw_names)
+# The records of the node's own settings (node_recs.c).
+rcbench_suite(node_recs)
+target_sources(test_node_recs PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_recs.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_store.c")
+target_include_directories(test_node_recs PRIVATE
+    ${RCBENCH_NODE_MAIN})
 # The node's own settings (node_store.c), its I2C scan (node_scan.c), and
 # the display node's boot splash and SETUP (node_setup.c,
 # node_setup_view.c), from the node's own folder.
@@ -2857,6 +2893,7 @@ rcbench_suite(servo_run_node_stop)
 rcbench_suite(servo_run_node_prep)
 rcbench_suite(servo_run_node_words)
 rcbench_suite(servo_run_node_row)
+rcbench_shares(servo_run_node_row 4)
 rcbench_suite(plane_batch_node)
 rcbench_suite(plane_batch_node_fault)
 foreach(suite servo_run_node servo_run_node_end servo_run_node_stop

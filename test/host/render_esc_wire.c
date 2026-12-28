@@ -26,6 +26,28 @@
 /** @brief What is fed. */
 static esc_prog_feed_t s_f;
 
+/** @brief The view chose POWER BY HAND: the supply stays out of it. */
+static bool s_hand;
+
+void render_prog_supply(bool on)
+{
+    supply_state_t st;
+
+    memset(&st, 0, sizeof(st));
+    st.online = true;
+    st.ok = (uint8_t)(SUPPLY_OK_VOLTAGE | SUPPLY_OK_CURRENT);
+    st.output = on;
+    st.mode = on ? SUPPLY_MODE_CV : SUPPLY_MODE_OFF;
+    st.set_v = 7.4f;
+    st.set_i = 1.0f;
+    st.v = on ? 7.4f : 0.0f;
+    st.i = on ? 0.08f : 0.0f;
+    st.p = st.v * st.i;
+    supply_screen_set_model(false);
+    supply_screen_set_output(on);
+    supply_screen_push(&st);
+}
+
 /**
  * @brief A tap at a point, panel pixels.
  * @param x The x.
@@ -93,6 +115,16 @@ static void feed_state(uint8_t state, uint8_t line, uint16_t t_ms)
     s_f.rd.gpio = 0u;
     s_f.rd.line = line;
     s_f.rd.t_ms = t_ms;
+    /* SWITCHED, but for the views that chose BY HAND: the supply feeds the
+     * ESC from ENTER's ON until the session ends or stops. */
+    const bool on = !s_hand && (state == (uint8_t)LINK_ESC_POWER_ON
+                                || state == (uint8_t)LINK_ESC_READY
+                                || state == (uint8_t)LINK_ESC_RUN);
+
+    if (on) {
+        s_f.rd.flags |= LINK_EW_F_SUPPLY;
+    }
+    render_prog_supply(on);
     feed();
 }
 
@@ -137,6 +169,11 @@ static void feed_read(uint8_t fw, uint8_t layout, uint16_t flags, uint8_t why)
         if (fw == (uint8_t)EW_FW_AM) {
             im->page[0] = 1u;
             im->page[1] = layout;
+            if (layout != 0u) {
+                im->page[2] = 14u;  /* the bootloader's version */
+                im->page[3] = 2u;   /* the firmware's, 2.18 */
+                im->page[4] = 18u;
+            }
             snprintf(im->name, sizeof(im->name), "EXAMPLE_F421");
         } else {
             memcpy(&im->page[0x40], "#S_H_50A#       ", 16u);
@@ -236,6 +273,7 @@ static void view_up(const char *view)
                                            { LINK_EW_TARGET_PORT | 1u, 14u } };
 
     supply_screen_put(7.4f, 1.0f);
+    render_prog_supply(false);
     esc_wire_panel_set_targets(targets, 2u, true);
     feed_free();
     if (strcmp(view, "motor-wire-notarget") == 0) {
@@ -254,6 +292,7 @@ static void view_up(const char *view)
     } else if (strcmp(view, "motor-wire-entering") == 0) {
         feed_state(LINK_ESC_POWER_ON, LINK_ESC_LINE_HIGH, 1800u);
     } else if (strcmp(view, "motor-wire-handwait") == 0) {
+        s_hand = true;
         feed_state(LINK_ESC_HAND_WAIT, LINK_ESC_LINE_HIGH, 4200u);
     } else if (strcmp(view, "motor-wire-stopped") == 0) {
         s_f.rd.flags = LINK_EW_F_STOPPED | LINK_EW_F_FAULT;
@@ -274,6 +313,7 @@ static void view_up(const char *view)
         esc_wire_panel_model()->s.msg = PROG_MSG_REFUSED;
         esc_wire_panel_model()->s.detail = LINK_ESC_REF_NO_SUPPLY;
     } else if (strcmp(view, "motor-wire-held-hand") == 0) {
+        s_hand = true;
         tap(esc_wire_panel_value_rect(1));
         tap(esc_wire_panel_choice_rect(1));
         s_f.rd.flags = 0u;
