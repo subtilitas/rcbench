@@ -5,7 +5,8 @@ it. The board is discontinued because of its battery circuit. No firmware
 image is built for it. The angle node of the current set is the Waveshare
 ESP32-S3-Touch-LCD-1.85 ([the angle node](../../../docs/Nodes-angle.md)).
 
-The files are kept as they were released. They are in none of the parts tables
+The generators still write these files, so parts they share with other models
+stay the same. They are in none of the parts tables
 of the [mechanical models](../README.md), in none of its renders, in the inlay
 creator, the configurator or the release assets. The folder structure follows
 `models/` and `renders/`: `models/<folder>/<stem>.step` and the render
@@ -15,7 +16,7 @@ creator, the configurator or the release assets. The folder structure follows
 
 | Files | Content | Box, mm | File size (STEP, then STL) |
 | --- | --- | --- | --- |
-| `esp32_c6_lcd_147.step` | Waveshare ESP32-C6-Touch-LCD-1.47: 1.47" display in a black frame, ESP32-C6FH8, microSD slot, USB Type-C, BOOT and RESET, 4 brass M2 standoffs, 2 rows of 11 pin holes, the print of the back; measured from Waveshare's STEP file; 832 solids, 11.6MB | 24.6 x 44.7 x 10.6 | 11.6MB |
+| `esp32_c6_lcd_147.step` | Waveshare ESP32-C6-Touch-LCD-1.47: 1.47" display in a black frame, ESP32-C6FH8, microSD slot, USB Type-C, BOOT and RESET, 4 brass M2 standoffs, 2 rows of 11 pin holes, the print of the back; measured from Waveshare's STEP file; 1065 solids, 13.5MB | 24.6 x 44.7 x 10.6 | 13.5MB |
 
 ## Cases and printed parts (`models/casing/`)
 

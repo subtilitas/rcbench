@@ -143,6 +143,13 @@ history is in git.
   CMake lines for another project. `check_protocols.py` checks the three.
 - Developers: `tools/check_same_text.py` holds the set-up text that the pin drivers of KST, Hitec, the ESC signal wire and
   OpenYGE share to one text.
+- The boards' STEP models and those of the KiCad library show each board as its maker's file, drawing or photos do: parts,
+  pads, vias, markings and print, in the board's own color. The pictures of the boards have solder joints.
+- Holes and outlines of board models corrected: the Mini560's 8 corner holes are 1.5mm wide, not 1.0mm, and its enable hole
+  1.1mm, not 0.8mm; the PD trigger's 4 small holes lie 1.0mm from the edge, not 0.8mm; the PD Power Mini's outline has round
+  notches of 0.6mm radius at both short edges. The footprints are unchanged.
+- The case pictures show the screws, the threaded inserts and the XT60E-F sockets; those of the power node's case show its
+  cables with their lugs.
 - LIVE's CURRENT on a programming port of the rbmod carrier shows the PROG 5V's current, as the line under the card does.
   It showed the PD mini's, which does not feed that port.
 - The ARM row of LIVE, SWEEP and RUDDER has a dash while another row is red: it said `HOLD 2s` beside a grey ARM, such as
