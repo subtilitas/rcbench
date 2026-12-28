@@ -211,14 +211,14 @@ TEST_CASE(power_draws_every_node_state)
 TEST_CASE(the_channel_view_draws_each_channel_and_state)
 {
     pose("snode");
-    uint64_t last = 0u;
+    uint64_t before = 0u;
     for (int k = 0; k < 9; ++k) {
         tap_part(SRVN_P_TAB, SRVN_TAB_CHANNELS);
         tap_part(SRVN_P_ROW, k);
         CHECK_EQ(srvn_screen_channel(), k);
         const uint64_t sum = draw();
-        CHECK(sum != last);
-        last = sum;
+        CHECK(sum != before);
+        before = sum;
     }
     tap_part(SRVN_P_TAB, SRVN_TAB_CHANNELS);
     tap_part(SRVN_P_ROW, 1);
@@ -257,7 +257,7 @@ TEST_CASE(the_channel_view_draws_each_channel_and_state)
 TEST_CASE(the_source_list_draws_for_each_channel)
 {
     pose("snode-source");
-    uint64_t last = draw();
+    uint64_t before = draw();
     for (int k = 0; k < 9; ++k) {
         tap_part(SRVN_P_SRC, k);
         if (srvn_screen_list() < 0) {
@@ -265,8 +265,8 @@ TEST_CASE(the_source_list_draws_for_each_channel)
         }
         CHECK_EQ(srvn_screen_list(), k);
         const uint64_t sum = draw();
-        CHECK(sum != last);
-        last = sum;
+        CHECK(sum != before);
+        before = sum;
     }
 }
 
@@ -417,43 +417,43 @@ TEST_CASE(the_light_theme_draws_every_tab)
     pose("snode");
     const uint64_t dark = draw();
     ui_theme_set(UI_THEME_LIGHT);
-    uint64_t last = dark;
+    uint64_t before = dark;
     for (int t = 0; t < (int)SRVN_TABS; ++t) {
         tap_part(SRVN_P_TAB, t);
         const uint64_t sum = draw();
-        CHECK(sum != last);
-        last = sum;
+        CHECK(sum != before);
+        before = sum;
     }
     tap_part(SRVN_P_TAB, SRVN_TAB_CHANNELS);
     tap_part(SRVN_P_ROW, 3);
-    CHECK(draw() != last);
+    CHECK(draw() != before);
     ui_theme_set(UI_THEME_DARK);
 }
 
 TEST_CASE(test_draws_its_states_its_lists_and_its_refusals)
 {
     pose("snode-test-done");
-    uint64_t last = draw();
+    uint64_t before = draw();
     /* The MOVE and SAG LIMIT lists, then each choice. */
     static const srvn_part_t k_tags[] = { SRVN_P_T_MOVE, SRVN_P_T_SAG };
     for (size_t i = 0; i < sizeof(k_tags) / sizeof(k_tags[0]); ++i) {
         tap_part(k_tags[i], 0);
         const uint64_t open = draw();
-        CHECK(open != last);
+        CHECK(open != before);
         tap_part(SRVN_P_T_LIST, 1);
-        last = draw();
-        CHECK(last != open);
+        before = draw();
+        CHECK(before != open);
     }
     /* A stale view: the rows read "--". */
     srv_view_t v = posed();
     v.fresh = false;
-    last = changed(&v, last);
+    before = changed(&v, before);
     /* The steps of a row and back. */
     v.fresh = true;
-    last = changed(&v, last);
+    before = changed(&v, before);
     tap_part(SRVN_P_T_ROW, 0);
     const uint64_t steps = draw();
-    CHECK(steps != last);
+    CHECK(steps != before);
     /* The steps are read, not pressed: a tap on them does nothing, the way
      * back closes them. */
     CHECK(!sn_test_shown(SRVN_P_T_ROW));
@@ -461,9 +461,9 @@ TEST_CASE(test_draws_its_states_its_lists_and_its_refusals)
     tap_part(SRVN_P_T_ROW, 1);
     CHECK(draw() == steps);
     CHECK(sn_test_back());
-    CHECK(draw() == last);
+    CHECK(draw() == before);
     ui_theme_set(UI_THEME_LIGHT);
-    CHECK(draw() != last);
+    CHECK(draw() != before);
     ui_theme_set(UI_THEME_DARK);
 }
 
