@@ -286,7 +286,7 @@ bool wl_search_focus(ui_focus_list_t *out)
     out->list = 0x574C5300u + v.found_n;
     for (int i = 0; i < (int)v.found_n; ++i) {
         (void)ui_focus_add(out, wl_search_row_rect(i),
-                           wl_search_dev_line(&v.found[i], buf, sizeof(buf)));
+                           wl_search_dial_line(&v.found[i], buf, sizeof(buf)));
     }
     (void)ui_focus_add(out, wl_search_part(WLS_PART_AGAIN),
                        TR(WL_SCAN_AGAIN));

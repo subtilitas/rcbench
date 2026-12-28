@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- Dial: a found device's row in SEARCH fits the Dial's 15 bytes with its RSSI whole: `DIAL-3A1 -58dBm`, not
+  `DIAL-3A10  -58d`. The name, and a printer file after it, give way; the figure and its unit are never cut. The panel's
+  row is as it was.
 - Developers: `tools/check_file_comments.py` fails on a comment or docstring of C, C++ and Python that holds the number
   of a pull request or an issue, `previously`, `formerly`, `we`, `our` or a `used to` that tells what a thing did before.
   A few comments are reworded.

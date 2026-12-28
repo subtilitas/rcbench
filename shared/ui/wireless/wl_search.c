@@ -13,6 +13,7 @@
 #include <string.h>
 
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
+#include "dialknob.h"
 #include "ui_text.h"
 #include "settings_nav.h"
 #include "ui_theme.h"
@@ -103,6 +104,51 @@ const char *wl_search_dev_line(const wls_dev_t *d, char *buf, size_t n)
     } else {
         snprintf(buf, n, TR(DIAL_FOUND_ROW), who, (int)d->rssi);
     }
+    return buf;
+}
+
+const char *wl_search_dial_line(const wls_dev_t *d, char *buf, size_t n)
+{
+    if (buf == NULL || n == 0u) {
+        return "";
+    }
+    buf[0] = '\0';
+    if (d == NULL) {
+        return buf;
+    }
+    const char *who = d->name[0] != '\0' ? d->name : d->addr;
+    char words[2u * WLS_NAME_MAX];
+    if (d->file[0] != '\0') {
+        snprintf(words, sizeof(words), "%s %s", who, d->file);
+    } else {
+        snprintf(words, sizeof(words), "%s", who);
+    }
+    /* The figure and its unit as the panel's row has them, without the
+     * spaces before them: the Dial's row keeps all of it. */
+    char fig[16] = "";
+    if (d->rssi != 127) {
+        char row[2u * WLS_NAME_MAX + 16u];
+        snprintf(row, sizeof(row), TR(DIAL_FOUND_ROW), "", (int)d->rssi);
+        snprintf(fig, sizeof(fig), "%s", row + strspn(row, " "));
+    }
+    size_t room = DK_ITEM_MAX;
+    if (fig[0] != '\0') {
+        room = strlen(fig) < DK_ITEM_MAX ? DK_ITEM_MAX - strlen(fig) - 1u
+                                         : 0u;
+    }
+    size_t len = strlen(words);
+    if (len > room) {
+        len = room;
+        /* A UTF-8 continuation byte is 10xxxxxx: never cut before one. */
+        while (len > 0u && ((unsigned char)words[len] & 0xC0u) == 0x80u) {
+            --len;
+        }
+        while (len > 0u && words[len - 1u] == ' ') {
+            --len;
+        }
+    }
+    snprintf(buf, n, "%.*s%s%s", (int)len, words,
+             (fig[0] != '\0' && len > 0u) ? " " : "", fig);
     return buf;
 }
 
