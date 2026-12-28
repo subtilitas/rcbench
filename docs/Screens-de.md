@@ -622,7 +622,7 @@ erklären ihre Lage.
 | Was es nicht ist | ein Druck auf einen Chip, das Home-Feld, "?" oder STOP. Keine Seite erhält den Kontakt |
 | Antwort bei 1000ms | das Band, keine Füllung während des Haltens: `Screenshot aufgenommen.` in Grün oder die Mitteilung `Screenshot aufgenommen. Die Vorschau öffnet sich, sobald der Prüfstand ruht.` in Bernstein |
 | Speicher | 1.305.600B PSRAM (pseudo-statisches RAM), 1.228.800B fürs Bild und 76.800B für die Vorschau, von der Aufnahme bis ABBRECHEN oder zum erfolgreichen Speichern. Ein Neustart verwirft das Bild |
-| Kein Speicher | das Band sagt `Kein Screenshot: 1.305.600B PSRAM sind nicht frei.`, sonst ändert sich nichts |
+| Kein Speicher | das Band sagt `Kein Screenshot: zu wenig Speicher frei. Schließe ein Log, dann versuche es neu.`, sonst ändert sich nichts |
 | Halten bei wartendem Bild | ersetzt es im selben Speicherbereich: `Neuer Screenshot aufgenommen. Er ersetzt den wartenden.` |
 | Halten, während ein abgebrochenes Speichern endet | kein Bild: `Kein Screenshot: Der letzte wird noch geschrieben. Warte kurz.`, höchstens eine PNG-Zeile lang |
 | Ein fest gespeicherter Wert in der Anzeige | kein Bild: `Kein Screenshot: Hier steht ein Passwort oder Code. Wechsle auf eine andere Seite.` WI-FI lehnt ab, solange es ein festes [HOTSPOT-PASSWORT oder einen festen ZUGANGSCODE](#hotspot-passwort-und-zugangscode) zeigt: in der Ansicht dieses Werts, auf seiner Tastatur und in den Zeilen eines laufenden Funks mit einem der beiden fest. Ein Bild auf der Karte ist vom Browser lesbar. Ein ZUFALL-Passwort und ein ZUFALL-Code werden aufgenommen, denn sie enden mit der Sitzung |
@@ -925,7 +925,7 @@ Eine geschnittene Ecke sagt etwas; eine runde Ecke nimmt einen Finger.
 
 | Form | Was sie hat |
 | --- | --- |
-| Titel-Tag, 20px hoch, cyan, oben links an einer Karte, die letzte Ecke geschnitten | der Name der Karte: BEREIT, ROTOR, AUTOMATIKTEST. In einer Karte steht kein Titel in Cyan |
+| Titel-Tag, 20px hoch, cyan, oben links an einer Karte, die letzte Ecke geschnitten | der Name der Karte: BEREIT, ROTOR, AUTOMATISCHER TEST. In einer Karte steht kein Titel in Cyan |
 | Karte, die Ecke oben links und die unten rechts um 10px geschnitten | Messwerte, eine Grafik, eine Liste von Angaben, ein Bild, ein Tastenfeld, eine Seite, die fragt |
 | Kasten in einer Karte, beide Ecken um 5px geschnitten | eine Zahl, eine Zeile, die keinen Druck nimmt |
 | Taste, alle Ecken mit 8px gerundet, eine feine Kante | eine Schaltfläche, eine Kachel, ein Wertefeld, ein Feld mit Liste, eine Zeile, die öffnet oder verstellt |
@@ -1014,7 +1014,7 @@ Grund, der unter dem Finger auftritt, beendet das Halten.
 Ein Wort, das einen eingeschalteten Ausgang nennt, hat dasselbe Rot wie seine
 AUS-Taste: `SCHIENE EIN 6.02V` und das `EIN` eines Ports auf SERVO MODUL,
 `PROG 5V EIN 5.02V 0.120A` auf dem Hub von SERVO, `EIN` im Feld PROG 5V, in
-der Versorgungszeile von EMPFÄNGER, die Chips der Versorgung und RX>PWM im Band, die
+der Versorgungszeile von RECEIVER, die Chips der Versorgung und RX>PWM im Band, die
 Spannung auf SUPPLY, die Zeile des Servo Moduls in SETUP und die Stromzeile nach einem Servolauf. Der Blitz steht davor, wo die Zeile Platz hat;
 das Wort sagt es überall. Bernstein heißt sieh nach, nie ein: Ein Port, den
 ein Programmierer ohne Spannung hält, ist bernsteinfarben.
@@ -1048,7 +1048,7 @@ Jedes Wort hat eine Bedeutung, außer ABBRECHEN: Es steht für zwei englische Ta
 | Taste | Ein Druck |
 | --- | --- |
 | ZURÜCK | geht einen Schritt zurück; nichts geht verloren, nichts ändert sich |
-| SCHLIESSEN | schließt, was über einer Seite liegt: eine Hilfe, das INFO einer Datei, eine Liste, das Feld VERGLEICHEN. Was darin gewählt ist, bleibt |
+| SCHLIESSEN | schließt, was über einer Seite liegt: eine Hilfe, das INFO einer Datei, eine Liste, das Feld VERGLEICH. Was darin gewählt ist, bleibt |
 | ABBRECHEN | verwirft eine Eingabe oder beantwortet eine Frage mit Nein: nichts wird übernommen, geschrieben oder gelöscht |
 | VERLASSEN | beendet eine Sitzung mit einem Servo oder ESC und gibt den Pin zurück |
 | FERTIG | beendet eine Eingabe und behält sie: eine Tastatur, eine Seite von MODELL |
@@ -1991,7 +1991,7 @@ Die Stellen:
 | `READING` | das Netzteil schweigt oder antwortet ohne Messwert |
 | `CARD` | ein Schreiben auf die Karte schlug fehl |
 | `PROG` | ein Sitzungsfehler eines Programmers |
-| `DIAL` | das M5Stack Dial bei ARMED verloren |
+| `DIAL` | das Dial bei ARMED verloren |
 | `NODE` | die Messwerte des Leistungsmoduls verloren |
 | `LINK` | der IOmcu lehnte den Wechsel auf ARMED oder das ARM eines Prüfstands bei ARMED ab, verstummte oder erschien unter einem Prüfstand bei ARMED; mit SETUP > PANEL > Hardware-STOP auf AUS auch der STOP-Taster am Prüfstand |
 | `RENDER` | die Zeichenschleife des Panels stand 1000ms still, während ein Ausgang an war |
@@ -3844,7 +3844,7 @@ Eine Änderung gilt bis SPEICHERN als nicht gespeichert.
 | TEST | SPANNUNGSSTUFEN: Stufe 4.8V, Stufe 6.0V, HV-SERVO, Stufe 7.4V, Stufe 8.4V; BROWN-OUT: Brown-out, Brown-out Mindestspannung, Brown-out-Schritt; GRENZWERTE: Blockierschwelle, Ruhestrom max, Haltestrom max, Stellzeit max; DAUER UND ZEITEN: Länge nach, Testzeit, Bewegungen, Haltezeit, Einschwingzeit; BEREICH: Bereich, AUSGANG; PRÜFLING: Name des Prüflings, Notiz zum Lauf, Bericht; SERVO-ETIKETT wie beim Hub |
 | LIMIT RUN | MODUS, SERVO, Hitec-D-Empfang (mit SERVO auf HITEC D-SERIE), SERVOPULSE, STROM, Warten vor PWM, Name des Prüflings, Notiz zum Lauf, Testaufzeichnungen und SERVO-ETIKETT; ein Lauf programmiert mit 5,0V ([Servo](Servo-de.md#die-50v-des-laufs)). STROM ist SET A von SUPPLY, `SET A 2.00A`, ein Tipp sein Tastenfeld; `--` und gesperrt ohne PD mini ([Servo](Servo-de.md#die-strombegrenzung-des-laufs)) |
 | RUDER | LÄNGE, SENSOR-MITTE und WINKELQUELLE |
-| RUDER AUTO | die Ziele, MARGIN, TOLERANZ, SERVO, Hitec-D-Empfang (mit SERVO auf HITEC D-SERIE), SERVOPULSE, WINKELQUELLE, STROM, Warten vor PWM, Name des Prüflings, Notiz zum Lauf, Testaufzeichnungen und SERVO-ETIKETT; STROM wie bei LIMIT RUN |
+| RUDER AUTO | die Ziele, RESERVE, TOLERANZ, SERVO, Hitec-D-Empfang (mit SERVO auf HITEC D-SERIE), SERVOPULSE, WINKELQUELLE, STROM, Warten vor PWM, Name des Prüflings, Notiz zum Lauf, Testaufzeichnungen und SERVO-ETIKETT; STROM wie bei LIMIT RUN |
 | KST | KST EXPERT MODE, eine Ebene tiefer |
 | HITEC | SERIE und EMPFANG |
 
@@ -4568,12 +4568,14 @@ darunter, um eine zu lange zu viel Strom ziehende Last abzuschalten.
 
 Nach einem Neustart ist der Ausgang aus, welche Startwerte auch gelten.
 
-Bei aktivem PD mini endet die Liste mit PD MINI ZURÜCKSETZEN. Es schaltet
-den Ausgang aus und sendet SYSTEM_RESET. Ein Modul mit ERR nach einem
-zu hohen Sollwert kann so ohne Abstecken neu starten. Etwa 1s später wird
+Bei aktivem PD mini endet die Liste mit PD MINI ZURÜCKSETZEN. Es sendet
+SYSTEM_RESET. Ein Modul mit ERR nach einem zu hohen Sollwert kann so ohne
+Abstecken neu starten. Bei eingeschaltetem Ausgang, an einem Programmierport,
+der das Netzteil hält, und bei ARMED nimmt es keinen Druck an
+([Die Zeilen des PD mini](#die-zeilen-des-pd-mini)). Etwa 1s später wird
 seine Kennung erneut abgefragt. Ob dies jeden ERR löscht, ist nicht
 gemessen. Vor IOmcu-Protokoll 4.4 ist der Modulneustart nicht verfügbar;
-der Ausgang schaltet aus und das Band meldet dies.
+das Band meldet dies.
 
 ### Das Log
 
@@ -4747,7 +4749,7 @@ endet, wenn der Finger den Platz verlässt, der Prüfstand auf ARMED schaltet od
 Durchleitung ausgeht. Ein Halten gehört dem Kontakt, der es begonnen hat: seine
 Bewegungen und sein Abheben erreichen es, was sonst offen oder gehalten ist,
 und ein zweiter Finger anderswo lässt es weiterlaufen, wie beim ARM-Halten von
-SERVO. AUS und DISARM wirken mit dem Druck, was auch darüber offen ist: die Liste von EMPFÄNGER und die Hilfeblase oder die Anleitung des RX>PWM-Chips, die mit dem Druck schließen. Jedes Ende eines ARM beendet auch ein Halten, das noch nichts angefordert hat, so dass auf ein AUS kein ARM folgt. Die Steuerung wendet ein ARM der Durchleitung nur an, solange die Durchleitung an ist, und lehnt es sonst mit `Kein ARM: Die Durchleitung ist aus. Schalte DURCHLEITUNG EIN.` ab. Jedes Ende eines ARM (AUS, Verlassen, ein verlorener Touch, die 3s
+SERVO. AUS und DISARM wirken mit dem Druck, was auch darüber offen ist: die Liste von RECEIVER und die Hilfeblase oder die Anleitung des RX>PWM-Chips, die mit dem Druck schließen. Jedes Ende eines ARM beendet auch ein Halten, das noch nichts angefordert hat, so dass auf ein AUS kein ARM folgt. Die Steuerung wendet ein ARM der Durchleitung nur an, solange die Durchleitung an ist, und lehnt es sonst mit `Kein ARM: Die Durchleitung ist aus. Schalte DURCHLEITUNG EIN.` ab. Jedes Ende eines ARM (AUS, Verlassen, ein verlorener Touch, die 3s
 Wartezeit, ein verlorener Link, die Durchleitung, die aus irgendeinem Grund
 ausgeht) nimmt ein ARM zurück, das das Panel noch nicht abgeholt hat, und
 sendet ein DISARM; der Teil verfolgt das ARM weiter, welcher Bildschirm auch

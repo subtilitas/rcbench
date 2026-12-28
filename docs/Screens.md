@@ -1843,7 +1843,7 @@ The sites:
 | `READING` | the supply silent, or answering without a reading |
 | `CARD` | a write to the card failed |
 | `PROG` | a programmer's session fault |
-| `DIAL` | the M5Stack Dial lost while ARMED |
+| `DIAL` | the Dial lost while ARMED |
 | `NODE` | the power node's readings lost |
 | `LINK` | the IOmcu refused the switch to ARMED or the ARM of an armed bench, went quiet, or appeared under an armed bench; with SETUP > PANEL > Hardware stop OFF this includes the bench's stop button |
 | `RENDER` | the panel's render loop stood still for 1000ms while an output was on |
@@ -4226,12 +4226,14 @@ below the limit to switch off a load that draws too much for too long.
 
 The output stays off at a restart, whatever the start values.
 
-With the PD mini active, OPTIONS offers RESET PD MINI. It switches the
-output off and sends SYSTEM_RESET, allowing a module showing ERR after
-an excessive set point to restart without unplugging it. About 1s later,
+With the PD mini active, OPTIONS offers RESET PD MINI. It sends
+SYSTEM_RESET, allowing a module showing ERR after an excessive set point
+to restart without unplugging it. It takes no press while the output is on,
+a programming port holds the supply or the bench is ARMED
+([The PD mini's rows](#the-pd-minis-rows)). About 1s later,
 the driver requests the module's identity again. Whether reset clears
 every ERR has not been measured. Before IOmcu protocol 4.4, reset is
-unavailable; the output switches off and the band reports this.
+unavailable and the band reports this.
 
 ### The log
 
