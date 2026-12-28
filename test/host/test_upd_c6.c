@@ -590,14 +590,16 @@ TEST_CASE(the_rect_is_a_finger_tall_and_under_the_card)
 
 /** @brief Whether the next frame draws the body: a corner pixel painted over
  *         after the last one is drawn again.
- *  @param px the canvas's pixels  @param c the canvas  @return true then */
-static bool draws_again(gfx_color_t *px, gfx_canvas_t *c)
+ *  @param sc the screen  @param px the canvas's pixels  @param c the canvas
+ *  @return true then */
+static bool draws_again(const ui_screen_t *sc, gfx_color_t *px,
+                        gfx_canvas_t *c)
 {
     const gfx_color_t mark = (gfx_color_t)~ui_theme_color(UI_C_BG);
 
     px[0] = mark;
-    upd()->tick(0.02f);
-    upd()->render(c, 0);
+    sc->tick(0.02f);
+    sc->render(c, 0);
     return px[0] != mark;
 }
 
@@ -618,13 +620,48 @@ TEST_CASE(the_gate_line_follows_a_supply_that_changes)
     supply_screen_set_output(true);
     const upd_c6_view_t v = view_of(FW_C6_ROW_BLOCKED, FW_C6_WHY_SUPPLY);
     upd_c6_set(&v);
-    (void)draws_again(px, &c);
-    CHECK(!draws_again(px, &c));
+    (void)draws_again(upd(), px, &c);
+    CHECK(!draws_again(upd(), px, &c));
     supply_screen_set_output(false);
-    CHECK(draws_again(px, &c));
-    CHECK(!draws_again(px, &c));
+    CHECK(draws_again(upd(), px, &c));
+    CHECK(!draws_again(upd(), px, &c));
     prog5v_box_publish(P5_OFF_, 21u, (uint8_t)PROG5V_HELD_NONE);
-    CHECK(draws_again(px, &c));
+    CHECK(draws_again(upd(), px, &c));
+    prog5v_box_reset();
+    free(px);
+}
+
+/* The start-up reminder shows the same line from a picture of its own: both
+ * supplies on, one goes off, and it is drawn again. */
+TEST_CASE(the_reminders_gate_line_follows_a_supply_that_changes)
+{
+    enum { P5_ON_ = 3 };
+    gfx_color_t *px = calloc((size_t)UI_PANEL_W * UI_PANEL_H, sizeof(*px));
+    const ui_screen_t *rem = upd_remind_screen();
+    gfx_canvas_t c;
+    upd_view_t v;
+
+    REQUIRE_ALLOC(px);
+    gfx_canvas_init(&c, px, UI_PANEL_W, UI_PANEL_H, UI_PANEL_W);
+    on_updates();
+    prog5v_box_reset();
+    prog5v_box_publish(P5_ON_, 21u, (uint8_t)PROG5V_HELD_NONE);
+    supply_screen_set_output(true);
+    memset(&v, 0, sizeof(v));
+    v.have_net = true;
+    v.job = UPD_JOB_CHECK;
+    v.phase = UPD_PH_ENDED;
+    v.got = UPD_GOT_NEWER;
+    snprintf(v.found, sizeof(v.found), "0.25.0");
+    v.dl_block = UPD_WHY_SUPPLY;
+    upd_screen_set(&v);
+    rem->reset();
+    rem->enter();
+    (void)draws_again(rem, px, &c);
+    CHECK(!draws_again(rem, px, &c));
+    supply_screen_set_output(false);
+    CHECK(draws_again(rem, px, &c));
+    CHECK(!draws_again(rem, px, &c));
     prog5v_box_reset();
     free(px);
 }
@@ -649,5 +686,6 @@ int main(void)
     RUN(not_enough_internal_ram_reads_on_the_row_and_fits);
     RUN(the_rect_is_a_finger_tall_and_under_the_card);
     RUN(the_gate_line_follows_a_supply_that_changes);
+    RUN(the_reminders_gate_line_follows_a_supply_that_changes);
     return test_summary("upd_c6");
 }

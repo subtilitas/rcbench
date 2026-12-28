@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "settings.h"
+#include "supply_refusal.h"
 #include "ui_cache.h"
 #include "ui_text.h"
 #include "ui_press.h"
@@ -156,7 +157,11 @@ static void r_event(const touch_event_t *evt)
  */
 static void r_tick(float dt_s)
 {
+    static uint8_t gate_seen;
     upd_remind_drop_if_gone();
+    if (supply_refusal_gate_moved(&gate_seen)) {
+        touched();             /* the gate's line names another supply */
+    }
     if (rem.hold.down || rem.hold.flash_ms > 0) {
         touched();
     }
