@@ -582,8 +582,11 @@ place of a fixed address can find another part. A stored SHUNT or INA228
 ADDRESS that NVS does not give back, or that is out of range, has no default
 for that reason; the default stands only where none was ever stored. NVS drops a
 damaged record and answers that there is none: a missing shunt beside a stored
-agreed shunt counts as not readable. A lost INA228 ADDRESS has no such sign and
-reads as AUTO. Until it is written the power node sends no value:
+agreed shunt counts as not readable. For INA228
+ADDRESS a second record marks that one was stored. An erase of all of NVS, or the
+loss of the flash page that holds the records, reads as never stored: 200µΩ and
+AUTO, as on a new node. Until a value that is not readable is written again, the
+power node sends none:
 
 - the windows carry no sample, no current and no voltage, and no
   `RCNODE_WF_ONLINE`, and `RCNODE_WF_NO_ADDR` while the address is the one not

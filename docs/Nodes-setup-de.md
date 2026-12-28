@@ -617,9 +617,12 @@ Ein gespeicherter SHUNT oder eine INA228-ADRESSE, die das NVS nicht
 zurückgibt oder die außerhalb des Bereichs liegt, hat deshalb keine Vorgabe;
 die Vorgabe gilt nur, wo nie ein Wert gespeichert wurde. Das NVS verwirft einen
 beschädigten Eintrag und meldet, dass es keinen gibt: Fehlt der Shunt neben
-einem gespeicherten vereinbarten Shunt, gilt er als nicht lesbar. Eine
-verlorene INA228-ADRESSE hat kein solches Zeichen und liest sich als AUTO. Bis der Wert
-geschrieben ist, sendet das Leistungsmodul keinen Messwert:
+einem gespeicherten vereinbarten Shunt, gilt er als nicht lesbar. Bei der
+INA228-ADRESSE hält ein zweiter Eintrag fest, dass eine gespeichert wurde. Ist
+das ganze NVS gelöscht oder die Flash-Seite mit den Einträgen verloren, gilt
+der Wert als nie gespeichert: 200µΩ und AUTO wie bei einem neuen Modul. Bis ein
+nicht lesbarer Wert neu geschrieben ist, sendet das Leistungsmodul keinen
+Messwert:
 
 - die Fenster tragen kein Sample, keinen Strom, keine Spannung und kein
   `RCNODE_WF_ONLINE`, dazu `RCNODE_WF_NO_ADDR`, solange die Adresse nicht

@@ -1992,6 +1992,13 @@ target_sources(test_node_srv_pw PRIVATE
 target_include_directories(test_node_srv_pw PRIVATE
     ${RCBENCH_NODE_MAIN})
 rcbench_suite(link_pw_names)
+# The records of the node's own settings (node_recs.c).
+rcbench_suite(node_recs)
+target_sources(test_node_recs PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_recs.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/common/node_store.c")
+target_include_directories(test_node_recs PRIVATE
+    ${RCBENCH_NODE_MAIN})
 # The node's own settings (node_store.c), its I2C scan (node_scan.c), and
 # the display node's boot splash and SETUP (node_setup.c,
 # node_setup_view.c), from the node's own folder.
