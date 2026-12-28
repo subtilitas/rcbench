@@ -65,6 +65,8 @@ the web flasher over USB.
   (577MB): `ci.yml`, `pages.yml`, `mutation.yml` and the image workflows take `sparse-checkout` with `/*` and
   `!/hardware/**/*.step`. The median checkout of 59 jobs took 49s with the models in the tree and 23s before them. The jobs
   that read them keep the whole tree, each with its reason in `test/tools/test_ci_checkout.py`.
+- Developers: `tools/release.py bump` draws every picture of the panel, the Dials and the nodes. It drew two, and 44 of
+  the panel's show the version.
 - Developers: `tools/release.py size` writes the panel image's size alone. It stopped at the measured sizes of the other
   images, which keep the release they were measured at.
 - Developers: `tools/check_protocols.py` holds the byte decoders of `protocols/` to one form: `<p>_decoder_t`,

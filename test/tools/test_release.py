@@ -271,7 +271,7 @@ def test_an_anchor_moves_to_a_certain_line_only(was, now, line, odd):
 
 
 def test_the_screenshots_are_drawn_in_both_languages(tree, monkeypatch):
-    """A bump calls the renderer for the screens that print the version."""
+    """A bump draws every picture of the panel, the Dials and the nodes."""
     calls = []
 
     def run(args, **_kw):
@@ -282,8 +282,9 @@ def test_the_screenshots_are_drawn_in_both_languages(tree, monkeypatch):
     monkeypatch.setattr(rel, "tree_files", lambda _root: listed)
     monkeypatch.setattr(rel.subprocess, "run", run)
     assert rel.main(["bump", "0.24.1-rc7"], tree) == 0
-    assert calls == [["tools/render_ui.py", "--lang", "all", "splash",
-                      "setup-about"]]
+    assert calls == [["tools/render_ui.py", "--lang", "all"],
+                     ["tools/render_dial.py"], ["tools/render_node.py"],
+                     ["tools/render_rnode.py"]]
 
 
 def test_the_repository_agrees_with_its_header(capsys):
@@ -426,12 +427,13 @@ def test_the_repository_holds_the_figures_size_writes():
     assert sorted(found) == ["docs/Performance-de.md", "docs/Performance.md"]
 
 
-def test_the_screens_exist_in_the_renderer():
-    """A renamed screen is not left out of a bump."""
-    import render_ui  # pylint: disable=import-outside-toplevel
-    text = pathlib.Path(render_ui.__file__).read_text(encoding="utf-8")
-    for name in rel.SCREENS:
-        assert f'"{name}"' in text
+def test_a_bump_draws_with_every_tool_ci_checks():
+    """A picture CI compares is not left with the version before."""
+    ci = (rel.ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    checked = set(re.findall(r"python3 (tools/render_\w+\.py) --check", ci))
+    assert checked == {tool[0] for tool in rel.RENDERERS}
+    for name in checked:
+        assert (rel.ROOT / name).is_file()
 
 
 def test_a_limit_text_matches_across_a_line_break():
