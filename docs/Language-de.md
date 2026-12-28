@@ -121,6 +121,12 @@ Textes oder eines Satzteils nach ":" oder "."; auf Deutsch der ganze Imperativ
 `tools/check_texts_refusals.txt`: Das Panel handelt selbst, der Wert wird
 nicht geschrieben, oder der Text daneben hat den Ausweg.
 
+Ein Fehler sagt zuerst, was zu tun ist, dann warum. Dieselbe Prüfung zählt
+Wörter (`tools/text_length.py`), in beiden Sprachen: höchstens 20 für einen
+Alarm, eine Zeile des Bus-Fehler-Bildschirms und jeden Text, der etwas ablehnt,
+höchstens 40 für den Kasten eines Felds im Band und die Erklärung einer Seite.
+Eine Liste mit Ausnahmen gibt es nicht.
+
 ## Glossar
 
 Ein deutsches Wort je englischem Begriff, auf jeder Seite und im Bericht.
@@ -133,8 +139,15 @@ ESC-Profilen und den Webseiten und im Fließtext der
 Markdown-Seiten. Ein Wort in Großbuchstaben auf einer Seite nennt eine
 Beschriftung oder ein Register und zählt nicht. Die Verwendungen, die im
 Baum stehen, zählt `tools/check_texts_baseline.txt` je Datei: Eine
-Verwendung mehr als die Zahl schlägt fehl. Nach einer Änderung, die welche
+Verwendung mehr als die Zahl schlägt fehl. Eine Zahl der beiden Texttabellen
+steht dort mit dem Grund, aus dem das Wort bleibt. Nach einer Änderung, die welche
 entfernt, senkt `tools/check_texts.py --update` die Zahlen.
+
+Ein Gerät des Prüfstands hat einen Namen. `tools/device_names.py`, Teil
+derselben Prüfung, hält Panel, Module, Webseiten und Markdown-Seiten an die
+Schreibweise des Glossars für Module und Platinen: `Servo-Modul` und `PD Mini`
+schlagen fehl. Ein Web-Text, dessen Englisch ein Gerät nennt, nennt es auch auf
+Deutsch.
 
 <!-- glossary -->
 | Englisch | Deutsch | Bedeutung oder Gebrauch | Nicht |
@@ -165,8 +178,22 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 | servo node | Servo Modul | das Modul, das Servos und Ports treibt, mit jeder Platine; Genitiv „des Servo Moduls“ | remote servo…, servo module, Servomodul…, Servo-Modul…, Servo-Fernmodul…, Remote-Servo…, Servo-Node… |
 | servo node(9x) | Servo Modul(9x) | das Servo Modul mit Platine 4, 9 Servoports und eigener Schiene; kein Leerzeichen vor der Klammer, der Name wird nicht gebeugt; rsn9 nur als Code: eine Datei, ein Befehl, ein Build-Ziel | rsn9… |
 | round node | rundes Modul | die Platine Waveshare 1.85 als Modul | Rundmodul… |
+| power node | Leistungsmodul | liest Spannung und Strom mit einem INA228 | Power-Modul… |
+| balance node | Auswuchtmodul | misst Schwingungen für AUSWUCHTEN | Wuchtmodul… |
+| angle node | Winkelmodul | misst den Winkel eines Ruders | |
+| display node | Anzeigemodul | zeigt die Messwerte des Prüfstands auf dem ES3C28P | |
 | node scan | Modulsuche | | |
 | Dial | Dial (das) | der Funk-Drehknopf, wie sein Hersteller ihn nennt | |
+| M5Stack Dial | M5Stack Dial | die Platine des Dial | M5 Dial |
+| JC3636K518C | JC3636K518C | die Drehknopf-Platine von Guition, kurz K518 | |
+| rbmod carrier | rbmod-Carrier | die Platine, die das Modul RP2350-CAN trägt | rbmod-Träger… |
+| PD mini | PD mini | das Netzteilmodul des Prüfstands, WeAct Studio PD Power Mini | |
+| RP2350-CAN | RP2350-CAN | die Waveshare-Platine des IOmcu | |
+| Core2350B | Core2350B | eine Waveshare-Platine des Servo Moduls | |
+| ES3C28P | ES3C28P | die Platine des Anzeigemoduls und eines Servo Moduls | |
+| INA3221 | INA3221 | der Stromsensor mit 3 Kanälen | |
+| INA228 | INA228 | der Akkustromsensor | |
+| AS5600 | AS5600 | der magnetische Winkelsensor | |
 | link, NO LINK | Verbindung, KEINE VERBINDUNG | die CAN-Verbindung zum IOmcu und die Funkverbindung zu einem Modul; LINK bleibt auf dem Feld der Kopfzeile, und die Link-Page des Protokolls behält ihren Namen | Link, Links |
 | protocol page | Page | eine Page mit Registern der Verbindung | |
 | output | Ausgang | | |

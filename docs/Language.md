@@ -114,6 +114,12 @@ action is an imperative at the start of the text or of a clause after ":" or
 reason: the panel acts by itself, the value has no write, or the text shown
 with it has the way out.
 
+An error says what to do first, then why. The same check counts words
+(`tools/text_length.py`), in both languages: 20 at most for an alert, a line of
+the bus-fault screen and every text that refuses something, 40 at most for the
+box of a chip of the band and for a page's explanation. There is no list of
+exceptions.
+
 ## Glossary
 
 One German word per English concept, on every screen and in the report.
@@ -124,9 +130,15 @@ the concept; "…" stands for more letters. `tools/check_texts.py --check`
 finds them in both text tables, in the ESC profiles and the web pages, and in the prose of the Markdown pages. A word in
 capitals on a page names a label or a register and is not counted. The uses
 that stand in the tree are counted per file in
-`tools/check_texts_baseline.txt`: one more use than the count fails.
+`tools/check_texts_baseline.txt`: one more use than the count fails. A count
+of the two text tables stands there with the reason why the word stays.
 After a change that removes some, `tools/check_texts.py --update` lowers
 the counts.
+
+A device of the bench has one name. `tools/device_names.py`, run by the same
+check, holds the panel, the nodes, the web pages and the Markdown pages to the
+glossary's spelling of the nodes and boards: `Servo-Modul` and `PD Mini` fail.
+A web text whose English names a device names it in German too.
 
 <!-- glossary -->
 | English | German | Meaning or use | Not |
@@ -157,8 +169,22 @@ the counts.
 | servo node | Servo Modul | the node that drives servos and ports, whichever board it has; genitive "des Servo Moduls" | remote servo…, servo module, Servomodul…, Servo-Modul…, Servo-Fernmodul…, Remote-Servo…, Servo-Node… |
 | servo node(9x) | Servo Modul(9x) | the servo node with board 4, 9 servo ports and a rail of its own; no space before the bracket, the name is not inflected; rsn9 only as code: a file, a command, a build target | rsn9… |
 | round node | rundes Modul | the Waveshare 1.85 board as a node | Rundmodul… |
+| power node | Leistungsmodul | reads voltage and current with an INA228 | Power-Modul… |
+| balance node | Auswuchtmodul | measures vibration for BALANCE | Wuchtmodul… |
+| angle node | Winkelmodul | measures the angle of a control surface | |
+| display node | Anzeigemodul | shows the bench's readings on the ES3C28P | |
 | node scan | Modulsuche | | |
 | Dial | Dial (das) | the wireless knob, as its maker names it | |
+| M5Stack Dial | M5Stack Dial | the Dial's board | M5 Dial |
+| JC3636K518C | JC3636K518C | Guition's knob board, K518 in short | |
+| rbmod carrier | rbmod-Carrier | the board that holds the RP2350-CAN module | rbmod-Träger… |
+| PD mini | PD mini | the bench's supply module, WeAct Studio PD Power Mini | |
+| RP2350-CAN | RP2350-CAN | the IOmcu's Waveshare board | |
+| Core2350B | Core2350B | a Waveshare board of the servo node | |
+| ES3C28P | ES3C28P | the board of the display node and of a servo node | |
+| INA3221 | INA3221 | the current sensor with 3 channels | |
+| INA228 | INA228 | the battery current sensor | |
+| AS5600 | AS5600 | the magnetic angle sensor | |
 | link, NO LINK | Verbindung, KEINE VERBINDUNG | the CAN link to the IOmcu and the radio link to a node; LINK stays on the pill, and the protocol's Link-Page keeps its name | Link, Links |
 | protocol page | Page | a page of the link's registers | |
 | output | Ausgang | | |

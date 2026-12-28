@@ -679,7 +679,7 @@ conditions are both reported. In order:
 | `INA3221 0x40 CH1 shows 1.64A at most, the current is higher. Fit a smaller shunt.` | a channel of the part SERVO_SENSE reads hit the top of its range; the current is its full scale; not said with Range warnings OFF |
 | `The IOmcu cannot save its settings, a restart loses them. Restart it, then tap SAVE.` | STATUS fault bit 6: the IOmcu saves nothing this boot, so the set-up, the bindings and the supply's wiring are lost at its restart; said once per link-up |
 | `The servo current comes from the PD mini. Update the IOmcu to 0.16.0 for the INA3221.` | the INA3221 is on with CH1 and the IOmcu speaks protocol 4.7 to 4.10: it has no window ring, and the PD mini is the servo rail's meter. Said at the link-up, and when the INA3221 is switched on while it answers |
-| `INA3221 has reset. Check its power supply.` | the IOmcu found the INA3221 on its power-on set-up and set it up again 1000ms later; said once per reset. The windows of those 1000ms hold no samples |
+| `INA3221 has reset. Check its power.` | the IOmcu found the INA3221 on its power-on set-up and set it up again 1000ms later; said once per reset. The windows of those 1000ms hold no samples |
 
 A refused set-up is not written again until it changes on SETUP. Pins that
 are one I2C block's pair, refused because an output, the PD mini or the

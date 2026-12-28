@@ -79,7 +79,6 @@ SNR_ALERT	the reason in its %s has the way out
 EW_MSG_ABORTED	the result of the person's own ABORT
 HP_FIND_HALT	the result of the person's own tap
 HP_FIND_TIME	the result of a search
-IOM_ABOUT	explains the image, no refusal
 KP_FILE_STAY*	a count beside the loaded file
 KP_HIDDEN_UNKNOWN	names what a restore writes
 KP_LOCKED_SKIPPED*	a count beside the loaded file

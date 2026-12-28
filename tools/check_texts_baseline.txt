@@ -1,8 +1,8 @@
 # The forbidden words of shared/text/glossary.tsv that stand in the tree.
 # One count a line: the file, the term with its language, the number of
-# uses, split by tabs.  tools/check_texts.py --check fails on a file with
-# more; a change that removes some lowers the counts with
-# tools/check_texts.py --update.
+# uses, split by tabs; for the two text tables also the reason why they stay.
+# tools/check_texts.py --check fails on a file with more; a change that
+# removes some lowers the counts with tools/check_texts.py --update.
 README-de.md	bench.de	1
 README-de.md	link.de	4
 README-de.md	node.de	1
@@ -111,13 +111,8 @@ inlay/README.md	emergency-stop.en	2
 inlay/src/catalogue.json	bench.de	1
 inlay/src/i18n.ts	bench.de	1
 inlay/src/i18n.ts	link.de	1
-shared/text/include/node_text.def	lost.de	3
-shared/text/include/ui_text.def	bench.de	1
-shared/text/include/ui_text.def	link.de	3
-shared/text/include/ui_text.def	lost.de	2
-shared/text/include/ui_text.def	node.de	4
-shared/text/include/ui_text.def	not-read.de	1
-shared/text/include/ui_text.def	power.de	3
-shared/text/include/ui_text.def	stop-reset.en	5
-shared/text/include/ui_text.def	stop.de	2
-shared/text/include/ui_text.def	supply.en	2
+shared/text/include/node_text.def	lost.de	3	PANEL WEG, IOMCU WEG, RX WEG: the node's state tags; PANEL VERLOREN needs 14 cells, the panel has 11 for it
+shared/text/include/ui_text.def	lost.de	2	PANEL WEG: the panel shows the node's state tag, 11 cells
+shared/text/include/ui_text.def	node.de	4	NODE is the name of the option of ANGLE SOURCE, beside AS5600 and IMU
+shared/text/include/ui_text.def	stop-reset.en	4	CLEAR STOP is the key that ends the stop of the ESC page; a latched STOP is reset by its own 2s hold
+shared/text/include/ui_text.def	stop.de	2	DURCH STOPP AUS is the event (Stopp) in capitals, not the control

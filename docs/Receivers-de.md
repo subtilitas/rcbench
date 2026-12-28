@@ -23,7 +23,7 @@ und 4 bedienen die Empfänger-Pages nicht.
 
 ## Einen Empfänger anschließen
 
-Der Empfänger hängt an einer Position von J1 auf dem rbmod-Träger. Die
+Der Empfänger hängt an einer Position von J1 auf dem rbmod-Carrier. Die
 Positionen 1 bis 4 sind die Programmierports J1-1 bis J1-4 (bei V2 GPIO 0,
 13, 14 und 15, bei V1 GPIO 15, 0, 13 und 14, [Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)).
 
@@ -50,7 +50,7 @@ eingestellte Spannung muss für beide passen
    Versorgung für einen Empfänger ist nicht gemessen.
 4. Das Zustandsfeld zeigt LIVE, sobald Frames ankommen.
 
-Das Bus-Feld listet AUTO, S.BUS, SUMD, CRSF, EX125, EX250 und PPM, ein Tipp auf eine Zeile wählt den Bus. PPM wird nur einem IOmcu ab Link 4.57 angeboten: Bei einem älteren steht die Zeile abgesetzt in einer gedämpften Farbe, ein Tipp darauf wählt nichts, und der Hinweis lautet `PPM braucht einen IOmcu ab Link 4.57. Den IOmcu updaten.` Solange der Bus S.BUS ist, endet die Liste mit der S.BUS-Skala ([Skala](#skala)). Ein
+Das Bus-Feld listet AUTO, S.BUS, SUMD, CRSF, EX125, EX250 und PPM, ein Tipp auf eine Zeile wählt den Bus. PPM wird nur einem IOmcu ab Link 4.57 angeboten: Bei einem älteren steht die Zeile abgesetzt in einer gedämpften Farbe, ein Tipp darauf wählt nichts, und der Hinweis lautet `PPM braucht einen IOmcu ab Protokoll 4.57. Den IOmcu updaten.` Solange der Bus S.BUS ist, endet die Liste mit der S.BUS-Skala ([Skala](#skala)). Ein
 Buswechsel schließt die Leitung und öffnet sie neu mit Baudrate, Zeichenformat
 und Eingangspegel des neuen Busses. Die Einstellung `rx_bus` hält 0 für AUTO
 oder die Nummer eines Busses plus 1 (S.BUS 1, SUMD 3, CRSF 4, EX125 6, EX250 7, PPM 8), `rx_port` den Port, 0 bis
@@ -479,7 +479,7 @@ Servoversorgung unter den Spuren, oder an einem eigenen BEC (battery eliminator 
 
 | Board | Die Programmierports, der Empfänger | Die Servoausgänge |
 | --- | --- | --- |
-| 2, der rbmod-Träger | J1: PROG 5V, das linke Feld | J2: der PD mini, das rechte Feld `SERVOVERSORGUNG J2` |
+| 2, der rbmod-Carrier | J1: PROG 5V, das linke Feld | J2: der PD mini, das rechte Feld `SERVOVERSORGUNG J2` |
 | 1 | der PD mini | der PD mini, ein Feld `VERSORGUNG SERVO UND EMPFÄNGER` |
 | 3 und 4 | keine Empfänger-Page: kein Feld, solange der Ausgang aus ist | |
 
@@ -595,7 +595,7 @@ OUTPUTS-Page; das Pulstiming am Pin und die Latenzwerte sind nicht gemessen.
 
 ### Empfänger am Prüfstand
 
-An einem Beta-Prüfstand am 2026-12-22 abgelesen: rbmod-Träger, Image von Panel
+An einem Beta-Prüfstand am 2026-12-22 abgelesen: rbmod-Carrier, Image von Panel
 und IOmcu aus main 0e3e9444b.
 
 | Empfänger | Bus | Abgelesen |

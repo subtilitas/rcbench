@@ -510,10 +510,10 @@ A Dial without a connection to a panel switches itself off after 120s
 | a new image that has had no connection yet ([Update](#update-over-bluetooth-le)) | do not run: its next start would bring the image before it back |
 | a charger | run |
 
-A turn wakes the K518. A press of WAKE switches the M5 Dial on. The Dial
+A turn wakes the K518. A press of WAKE switches the M5Stack Dial on. The Dial
 starts, keeps its bound panel and advertises. The turn moves nothing on the
 panel, and the press or the finger of the start is no input until it is up.
-The M5 Dial has no switch for USB power: on a charger it stays on, and the
+The M5Stack Dial has no switch for USB power: on a charger it stays on, and the
 120s run anew. A bench that was ARMED at the loss is SAFE 119s before
 ([Safety](#safety)).
 

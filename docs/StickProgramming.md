@@ -59,7 +59,7 @@ What it does not know:
    needs the supply known off: a reading no older than 1000ms
    (`ESC_STICK_STALE_MS`) in which the supply itself reports its output
    off with the current at or under 20mA for 200ms. No reading, an older
-   one, or a supply that does not answer refuses RUN with `The panel cannot see that the supply is off. Check the PD mini's wires, or switch it off on SUPPLY.`. A run switches the bench to ARMED: while the
+   one, or a supply that does not answer refuses RUN with `Check the PD mini's wires or switch it off on SUPPLY: the panel cannot see that it is off.`. A run switches the bench to ARMED: while the
    [servo programmer](ServoProgrammer.md) holds a port, RUN is refused with
    `Servo programmer is using a port. Tap LEAVE on SERVO first.`
 

@@ -15,7 +15,7 @@ Welches Image auf welche Platine gehört:
 | --- | --- | --- |
 | Panel, Waveshare ESP32-P4, 7 Zoll | Panel installieren oder aktualisieren | `rcbench-panel-merged.bin` |
 | IOmcu auf dem Waveshare RP2350-CAN | IOmcu installieren, „IOmcu auf dem Waveshare RP2350-CAN“ | `rcbench-iomcu-install.uf2` |
-| IOmcu auf dem rbmod-Carrier | IOmcu installieren, „IOmcu auf dem rbmod-Träger“ | `rcbench-iomcu-rbmod-install.uf2` |
+| IOmcu auf dem rbmod-Carrier | IOmcu installieren, „IOmcu auf dem rbmod-Carrier“ | `rcbench-iomcu-rbmod-install.uf2` |
 
 1. **Teile.** Wähle die Funktionen im
    [Bench configurator](https://subtilitas.github.io/rcbench/). Seine

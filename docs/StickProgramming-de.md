@@ -64,7 +64,7 @@ Was nicht bekannt ist:
    durch einen höchstens 1000ms alten Messwert (`ESC_STICK_STALE_MS`), in
    dem das Netzteil selbst seinen Ausgang als aus meldet, mit einem Strom
    von höchstens 20mA über 200ms. Kein Messwert, ein älterer oder ein
-   Netzteil, das nicht antwortet, lehnt START ab mit `Das Panel sieht nicht, ob das Netzteil aus ist. Prüfe die Kabel des PD mini oder schalte es auf SUPPLY aus.`. Ein Lauf schaltet den Prüfstand auf
+   Netzteil, das nicht antwortet, lehnt START ab mit `Prüfe die Kabel des PD mini oder schalte ihn auf SUPPLY aus: Das Panel sieht nicht, ob er aus ist.`. Ein Lauf schaltet den Prüfstand auf
    ARMED: solange die [Servoprogrammierung](ServoProgrammer-de.md) einen Port
    hält, wird START abgelehnt mit
    `Servoprogrammierung belegt einen Port. Tippe zuerst auf SERVO auf VERLASSEN.`
