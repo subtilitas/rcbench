@@ -27,6 +27,7 @@
 
 #include "link_pages_outputs.h"
 #include "link_pages_power.h"
+#include "link_version.h"
 #include "rio.h"
 #include "servo_node_drive.h"
 #include "settings.h"
@@ -215,7 +216,7 @@ static void model(void)
     v->f.arm = RCNODE_SRV_SAFE;
     v->f.flags = RCNODE_SF_BEAT | RCNODE_SF_IOMCU | RCNODE_SF_ACCEPTED;
     v->f.board = 4u;
-    v->f.minor = 47u;
+    v->f.minor = LINK_PROTOCOL_MINOR;
     v->f.fitted = 0x01FFu;
     v->f.vin_mv = 14950u;
     v->pw.set_mv = 6000u;

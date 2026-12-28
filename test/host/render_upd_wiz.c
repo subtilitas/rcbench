@@ -2,10 +2,11 @@
  * @file
  * @brief UPDATES' step views. See render_upd_wiz.h.
  *
- * Every view starts from a bench on 0.22.0 with every step current: a
- * check that found nothing newer, the IOmcu on the carried build, the C6
- * on the carried esp_hosted 2.13.0, the Dial on the carried 0.22.0, the
- * power node bound and not connected, no balance node bound.  Each view
+ * Every view starts from a bench on the running example version of
+ * render_versions.h with every step current: a check that found nothing
+ * newer, the IOmcu on the carried build, the C6 on the carried esp_hosted
+ * 2.13.0, the Dial on the carried version, the power node bound and not
+ * connected, no balance node bound.  Each view
  * changes what its step needs.
  *
  * SPDX-License-Identifier: MIT
@@ -80,6 +81,19 @@ static fw_version_t fw_ex(ex_ver_t which)
                            (uint16_t)v.n[2], 0u };
 }
 
+/**
+ * @brief The name of a device's image of the release the panel runs.
+ * @param d      takes it
+ * @param folder "", or the card's folder with its /
+ * @param device the device's word in the name, "dial"
+ */
+static void file_of(upd_dev_view_t *d, const char *folder,
+                    const char *device)
+{
+    snprintf(d->fetch.file, sizeof(d->fetch.file), "%srcbench-%s-%s.bin",
+             folder, device, ex_version(EX_VER_RUNNING).text);
+}
+
 /** @brief Every step current, as the file comment says. */
 static void base(wiz_pose_t *w)
 {
@@ -116,35 +130,31 @@ static void base(wiz_pose_t *w)
     snprintf(w->c6.fetch.file, sizeof(w->c6.fetch.file),
              "rcbench-c6-2.13.0.bin");
     static const char *const k_file[UPD_DEV_COUNT] = {
-        "rcbench-dial-0.22.0.bin", "rcbench-node-pwr-0.22.0.bin",
-        "rcbench-node-bal-0.22.0.bin",
+        "dial", "node-pwr", "node-bal",
     };
     for (unsigned i = 0u; i < UPD_DEV_COUNT; ++i) {
-        snprintf(w->d[i].fetch.file, sizeof(w->d[i].fetch.file), "%s",
-                 k_file[i]);
+        file_of(&w->d[i], "", k_file[i]);
     }
 }
 
-/** @brief The Dial connected on 0.21.0: its step OPEN. */
+/** @brief The Dial connected on the older version: its step OPEN. */
 static void dial_behind(wiz_pose_t *w)
 {
     upd_dev_view_t *dial = &w->d[UPD_DEV_DIAL];
     dial->row = DEVUPD_ROW_READY;
-    dial->running = ex_versions_set() ? fw_ex(EX_VER_OLDER)
-                    : (fw_version_t){ 0u, 21u, 0u, 0u };
+    dial->running = fw_ex(EX_VER_OLDER);
 }
 
-/** @brief The power node connected on 0.21.0: its step OPEN. */
+/** @brief The power node connected on the older version: its step OPEN. */
 static void pnode_behind(wiz_pose_t *w)
 {
     upd_dev_view_t *pn = &w->d[UPD_DEV_PNODE];
     pn->row = DEVUPD_ROW_READY;
     pn->known = true;
-    pn->running = ex_versions_set() ? fw_ex(EX_VER_OLDER)
-                  : (fw_version_t){ 0u, 21u, 0u, 0u };
+    pn->running = fw_ex(EX_VER_OLDER);
 }
 
-/** @brief The IOmcu on 0.21.2 in @p sec. */
+/** @brief The IOmcu on the older version in @p sec. */
 static void cu_behind(wiz_pose_t *w, cu_sec_t sec)
 {
     w->cu.sec = sec;
@@ -202,9 +212,7 @@ static bool shot_views(const char *view, wiz_pose_t *w)
         /* The Dial's download failed: the next hold reads the card. */
         dial_behind(w);
         w->d[UPD_DEV_DIAL].fetch.src = DEVIMG_SRC_CARD;
-        snprintf(w->d[UPD_DEV_DIAL].fetch.file,
-                 sizeof(w->d[UPD_DEV_DIAL].fetch.file),
-                 "BENCH/UPDATES/rcbench-dial-0.22.0.bin");
+        file_of(&w->d[UPD_DEV_DIAL], "BENCH/UPDATES/", "dial");
     } else if (strcmp(view, "updates-step-dial") == 0
                || strcmp(view, "updates-done") == 0) {
         dial_behind(w);
@@ -238,9 +246,7 @@ static void fit_views(const char *view, wiz_pose_t *w)
          * on the card. */
         pnode_behind(w);
         w->d[UPD_DEV_PNODE].board = UPD_DEV_BOARD_DISPLAY;
-        snprintf(w->d[UPD_DEV_PNODE].fetch.file,
-                 sizeof(w->d[UPD_DEV_PNODE].fetch.file),
-                 "BENCH/UPDATES/rcbench-node-display-0.23.18.bin");
+        file_of(&w->d[UPD_DEV_PNODE], "BENCH/UPDATES/", "node-display");
         w->d[UPD_DEV_PNODE].fetch.src = DEVIMG_SRC_CARD;
     } else if (strcmp(view, "updates-wiz-ws185") == 0
                || strcmp(view, "updates-wiz-ws169") == 0) {
@@ -250,10 +256,8 @@ static void fit_views(const char *view, wiz_pose_t *w)
         pnode_behind(w);
         w->d[UPD_DEV_PNODE].board = ws169 ? UPD_DEV_BOARD_WS169
                                           : UPD_DEV_BOARD_WS185;
-        snprintf(w->d[UPD_DEV_PNODE].fetch.file,
-                 sizeof(w->d[UPD_DEV_PNODE].fetch.file),
-                 ws169 ? "BENCH/UPDATES/rcbench-node-ws169-0.23.18.bin"
-                       : "BENCH/UPDATES/rcbench-node-ws185-0.23.18.bin");
+        file_of(&w->d[UPD_DEV_PNODE], "BENCH/UPDATES/",
+                ws169 ? "node-ws169" : "node-ws185");
         w->d[UPD_DEV_PNODE].fetch.src = DEVIMG_SRC_CARD;
     } else if (strcmp(view, "updates-wiz-node-ask") == 0) {
         pnode_behind(w);
@@ -270,9 +274,7 @@ static void fit_views(const char *view, wiz_pose_t *w)
         w->d[UPD_DEV_DIAL].row = DEVUPD_ROW_UPDATING;
         w->d[UPD_DEV_DIAL].fetch.run = UPD_FETCH_CARD;
         w->d[UPD_DEV_DIAL].fetch.src = DEVIMG_SRC_CARD;
-        snprintf(w->d[UPD_DEV_DIAL].fetch.file,
-                 sizeof(w->d[UPD_DEV_DIAL].fetch.file),
-                 "BENCH/UPDATES/rcbench-dial-0.22.0.bin");
+        file_of(&w->d[UPD_DEV_DIAL], "BENCH/UPDATES/", "dial");
     } else if (strcmp(view, "updates-wiz-dev-ram") == 0) {
         dial_behind(w);
         w->d[UPD_DEV_DIAL].fetch.src = DEVIMG_SRC_RAM;

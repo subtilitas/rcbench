@@ -42,6 +42,7 @@
 
 #include "link_pages_power.h"
 #include "link_pw_names.h"
+#include "link_version.h"
 #include "settings.h"
 #include "srvn_push.h"
 #include "srvn_screen.h"
@@ -126,7 +127,7 @@ static void node(srv_view_t *v, unsigned i, bool armed, bool rail)
     f->flags = RCNODE_SF_BEAT | RCNODE_SF_IOMCU | RCNODE_SF_ACCEPTED
                | (rail ? RCNODE_SF_RAIL : 0u);
     f->board = 4u;
-    f->minor = 45u;
+    f->minor = LINK_PROTOCOL_MINOR;
     f->fitted = 0x01FFu;
     f->port_on = rail ? 0x003Fu : 0u;
     f->rail_mv = rail ? 6020u : 0u;
