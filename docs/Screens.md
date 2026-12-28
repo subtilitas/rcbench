@@ -852,6 +852,10 @@ uses the 10 x 20px font, with up to 2 lines of 97 characters each. It covers
 the bottom 44px while visible; ARM and every control that stops the bench
 end above it.
 
+- An alert or a notice with an entry on [Problems and solutions](Problems.md)
+  ends with that entry's number in brackets, `(Problem 34)`. The number is the
+  same in both languages, on that page and in the web help. A text no entry
+  names has none.
 - It clears 30s after the frame it arrived in. A new alert, even with the
   same text, starts the 30s again. A notice, the [hint of a hold
   button](#hold-buttons), shows in amber for 4s and gives way to an alert.
@@ -1456,7 +1460,9 @@ to most, and the right column shows counters from both ends.
 The screen fills the panel. A red bar of 64px holds the title,
 `CAN BUS FAULT` for a start-up test that failed and `LINK LOST` for a link
 that stopped (German: `CAN-BUS-FEHLER`, `VERBINDUNG VERLOREN`), and the
-verdict stands under it, both in the 20 x 36px face. The left column,
+verdict stands under it, both in the 20 x 36px face. At the bar's right end
+stands the number of the verdict on [Problems and solutions](Problems.md),
+`Problem 22`. The left column,
 712px, holds the meaning in at most two lines and the list of checks in
 the 12 x 24px face: a row of 32px per check, and 28px more for each line
 a check wraps onto. The three notes follow from y 432. The right column,

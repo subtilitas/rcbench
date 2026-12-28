@@ -6,7 +6,7 @@ order: 90
 
 # Problems and solutions
 
-Each entry starts with what the panel shows or what you see on the bench, then gives the cause and the steps to take. The sections follow the order in which a builder meets them. Texts in `code` are the panel's own. To find your problem, search the page for the text on the screen.
+Each entry starts with what the panel shows or what you see on the bench, then gives the cause and the steps to take. The sections follow the order in which a builder meets them. Texts in `code` are the panel's own. An error on the panel ends with its number here, for example `Problem 12`: search the page for it. An error without a number is found by its text.
 
 The IOmcu (input/output microcontroller) is the RP2350-CAN module. The rbmod carrier is the board that holds this module ([The rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier)).
 
@@ -15,6 +15,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 ## Building and power
 
 ### The display does not fit into the bench case
+
+Problem 1
 
 **What you see:** the glass meets the edge of the case window before the board sits flat.
 
@@ -30,6 +32,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The soldering iron does not reach the pins of the module on the carrier
 
+Problem 2
+
 **What you see:** the JST PH connectors stand beside a pin row of the RP2350-CAN module and are in the way of the iron.
 
 **Why:** the connectors were soldered before the module.
@@ -41,6 +45,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### A parts list names a capacitor of 25V 1500µF, and the carrier has no place for it
 
+Problem 3
+
 **What you see:** a filter capacitor is left over after the build.
 
 **Why:** some older parts lists name it. The rbmod carrier does not use it. A capacitor of this size on the supply input stops USB-C PD (Power Delivery) from agreeing on 15V.
@@ -49,6 +55,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The large holes of the INA3221 board and of the USB-C trigger need a wire
 
+Problem 4
+
 **What you see:** two groups of holes on the rbmod carrier are too large for a pin header.
 
 **Why:** the bench's supply current and the current of the servos flow through them.
@@ -56,6 +64,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **What to do:** use stranded wire of 1mm² to 1.5mm².
 
 ### The bench case has an XT60 socket beside the USB-C input
+
+Problem 5
 
 **What you see:** two power connectors on the bottom wall of the case.
 
@@ -69,6 +79,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### Two GND wires lead from the panel to the IOmcu
 
+Problem 6
+
 **What you see:** the CAN cable and the heartbeat cable each hold a GND wire.
 
 **Why:** each cable carries its own return beside its signals. Both wires are the same net.
@@ -76,6 +88,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **What to do:** fit both. One of them is enough for the function.
 
 ### A meter shows a connection between pins of the carrier
+
+Problem 7
 
 **What you see:** the meter beeps or reads a low resistance on a carrier without power.
 
@@ -92,6 +106,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### A meter shows about 225kΩ between VCC\_PDMINI and VIN3+ of the INA3221
 
+Problem 8
+
 **What you see:** channels 1 and 2 read a direct connection, channel 3 does not.
 
 **Why:** this is as designed. Channels 1 and 2 measure the servo rails, which the PD mini feeds. Channel 3 measures the 5V of the programming ports, which has its own converter, M7.
@@ -101,6 +117,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [The current monitor](https://github.com/subtilitas/rcbench/wiki/Carrier#the-current-monitor)
 
 ### `INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`
+
+Problem 9
 
 **What you see:** this line in the alert band, or a servo on J1 that does not answer CONNECT.
 
@@ -117,6 +135,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [The input supply](https://github.com/subtilitas/rcbench/wiki/Carrier#the-input-supply)
 
 ### `NOT ANSWERING` or `SIMULATED: SWITCH ON IN PD MINI` on SUPPLY
+
+Problem 10
 
 **What you see:** SUPPLY's header shows one of these texts, or `PD MINI NO PINS`. RECEIVER shows `PD MINI NOT ANSWERING` or `NO PD MINI SET UP`.
 
@@ -136,6 +156,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The output voltage of the PD mini does not go higher
 
+Problem 11
+
 **What you see:** with a 5V input the set point ends at 4.3V.
 
 **Why:** the PD mini only steps the voltage down. Its output stays at least 0.7V under its input.
@@ -147,6 +169,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 ## First start
 
 ### Which file belongs to my board
+
+Problem 12
 
 **What you see:** a release holds several files for the IOmcu.
 
@@ -165,6 +189,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The web flasher says that the browser has no Web Serial or no WebUSB
 
+Problem 13
+
 **What you see:** `This browser has neither Web Serial nor WebUSB.` or one of the two lines that name only one of them.
 
 **Why:** the web flasher writes through these two interfaces. It works in Chrome or Edge on a desktop computer.
@@ -177,6 +203,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The drive `RP2350` disappears after the copy
 
+Problem 14
+
 **What you see:** the drive closes as soon as the file is copied. Some computers report a removed drive.
 
 **Why:** this is the normal end of the load. The module restarts into its new image.
@@ -186,6 +214,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [The IOmcu's partition table](https://github.com/subtilitas/rcbench/wiki/FirstRun#the-iomcus-partition-table)
 
 ### On the rbmod carrier the pins can be edited, or PD mini TX and RX read -1
+
+Problem 15
 
 **What you see:** SETUP has no tile LAYOUT, and OUTPUTS shows a board in place of the cells J2-1 to J2-4. The panel asks `IS THE MODULE ON THE RBMOD CARRIER?`. It can also show `IOmcu has the generic image on the rbmod carrier. Install rcbench-iomcu-rbmod on UPDATES.`
 
@@ -203,6 +233,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The panel's settings are gone after flashing over USB
 
+Problem 16
+
 **What you see:** the panel starts with its default settings, and the nodes are not bound.
 
 **Why:** `rcbench-panel-merged.bin` written at 0x0 also covers the part of the flash that holds the settings.
@@ -217,6 +249,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The IOmcu is found at one start and not at the next
 
+Problem 17
+
 **What you see:** `NO IOMCU` at some starts, with the same wiring.
 
 **Why:** the supply can be too weak. On a computer's USB port or a thin cable the voltage drops while the panel starts.
@@ -229,6 +263,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `INA3221 does not answer at 0x40, but one does at 0x41. Set that address on SENSORS.`
 
+Problem 18
+
 **What you see:** this line in the alert band, sometimes only at some starts.
 
 **Why:** the four A0 solder bridges of the DAOKAI module are open as shipped. Its address then changes between 0x40 and 0x41.
@@ -238,6 +274,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Current monitors](https://github.com/subtilitas/rcbench/wiki/FirstRun#8-current-monitors-ina228-ina3221)
 
 ### A tile of the menu reads `SIMULATED`
+
+Problem 19
 
 **What you see:** the mark stands on the tile although parts are connected.
 
@@ -257,6 +295,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 ## Link to the IOmcu
 
 ### `NO IOMCU` before the menu
+
+Problem 20
 
 **What you see:** an amber bar with `NO IOMCU` and `No IOmcu answered.` TAP TO CONTINUE leads to the menu in simulation.
 
@@ -280,6 +320,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### A red screen with test frames before the menu
 
+Problem 21
+
 **What you see:** `No test frames returned.`, `Test frames returned with changed data.`, `Some test frames were lost.` or `Test frames lost without a bus error. Test again.`
 
 **Why:** at every start the panel sends test frames over the CAN bus. They did not come back, or came back changed.
@@ -293,6 +335,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [The bus-fault screen](https://github.com/subtilitas/rcbench/wiki/Bringup#the-bus-fault-screen)
 
 ### `No test frames returned.`
+
+Problem 22
 
 **What you see:** the red bar `CAN BUS FAULT` before the menu. The heading is `No test frames returned.` WHAT THIS MEANS reads `No response on the bus. The two boards cannot communicate.`
 
@@ -310,6 +354,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `Test frames returned with changed data.`
 
+Problem 23
+
 **What you see:** the red bar `CAN BUS FAULT` before the menu. The heading is `Test frames returned with changed data.` WHAT THIS MEANS reads `Frames arrive with changed data. Check the wiring and bit timing.`
 
 **Why:** frames cross the bus and arrive wrong. A missing terminator reflects them, and the sample point or the bit timing of the two ends can differ.
@@ -324,6 +370,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [The bus-fault screen](https://github.com/subtilitas/rcbench/wiki/Bringup#the-bus-fault-screen)
 
 ### `Some test frames were lost.`
+
+Problem 24
 
 **What you see:** the red bar `CAN BUS FAULT` before the menu. The heading is `Some test frames were lost.` WHAT THIS MEANS reads `Some frames are lost, and the bus reports errors.`
 
@@ -340,6 +388,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `Test frames lost without a bus error. Test again.`
 
+Problem 25
+
 **What you see:** the red bar `CAN BUS FAULT` before the menu. The heading is `Test frames lost without a bus error. Test again.` WHAT THIS MEANS reads `Frames arrived intact, then were discarded unread. Not a wiring fault.`
 
 **Why:** the frames arrived intact on the wire, and the panel did not read them in time: a receive buffer overran. The wiring is not the cause.
@@ -352,6 +402,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [The bus-fault screen](https://github.com/subtilitas/rcbench/wiki/Bringup#the-bus-fault-screen)
 
 ### `Panel disconnected from the bus.` or `Panel is reconnecting.`
+
+Problem 26
 
 **What you see:** the bus-fault screen opens when a link that worked has been lost for 4s. The bar reads `LINK LOST`, the heading `Panel disconnected from the bus.` or `Panel is reconnecting.` WHAT THIS MEANS reads `Too many frames were not confirmed. The controller stopped sending.` or `The controller is waiting for the bus to be quiet before reconnecting. Wait 3s.` The screen stays closed while the bench is ARMED; the alert band reports the lost link then.
 
@@ -367,6 +419,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `The link stopped responding.`
 
+Problem 27
+
 **What you see:** the bus-fault screen with the bar `LINK LOST` and the heading `The link stopped responding.` WHAT THIS MEANS reads `The controller is connected to the bus, but no device confirms its frames.` The right column reads `running`.
 
 **Why:** the panel's CAN controller is on the bus, and no device confirms its frames. The IOmcu is off or the wires do not reach it.
@@ -381,6 +435,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `The panel's CAN controller has stopped.` or `Cannot read the controller's state.`
 
+Problem 28
+
 **What you see:** the bus-fault screen with the bar `LINK LOST` and one of these headings. WHAT THIS MEANS reads `The controller stopped and was not restarted. This is a fault in the panel.` or `The driver is not running. No data can be sent.`
 
 **Why:** the controller stopped and was not restarted, or its driver is not running, so no data can be sent. This is a fault in the panel's firmware, not in the connected bench hardware.
@@ -392,6 +448,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [The bus-fault screen](https://github.com/subtilitas/rcbench/wiki/Bringup#the-bus-fault-screen)
 
 ### `ARM refused: IOmcu gets no heartbeat.`
+
+Problem 29
 
 **What you see:** the line ends with `Check wire IO28 to GPIO 3 or stop button (FAULT 10).` With the setting for a stop button it reads `ARM refused: HWSTOP. Release the stop button or check its wire, IO28 to GPIO 3.`
 
@@ -407,6 +465,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `The supply stays off: the IOmcu is still stopped from before. Press STOP, then hold it 2s.`
 
+Problem 30
+
 **What you see:** the band shows `FAULT 01`, and the supply does not switch on. For the 5V of the programming ports the line begins `PROG 5V stays off: the IOmcu is still stopped from before.`
 
 **Why:** the link was silent for 200ms, for example while the panel restarted. The IOmcu holds its failsafe until it is cleared. The 2s hold of the ON clears it, but only with the bench SAFE, FAULT 01 as the only fault and no programming port held.
@@ -420,6 +480,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Failure behaviour](https://github.com/subtilitas/rcbench/wiki/Link#failure-behaviour)
 
 ### `The supply stays off: no heartbeat (FAULT 10). Check stop button and heartbeat wire.`
+
+Problem 31
 
 **What you see:** the band shows `FAULT 10`, and the supply does not switch on. For the 5V of the programming ports the line reads `PROG 5V stays off: the IOmcu gets no heartbeat. Check stop button and heartbeat wire.`
 
@@ -435,6 +497,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `Panel and IOmcu have firmware that does not fit, ARMED is blocked. Update on UPDATES.`
 
+Problem 32
+
 **What you see:** this line in the alert band. The splash marks the IOmcu step failed beside the version the IOmcu reported.
 
 **Why:** the IOmcu reports another major version of the link protocol than the panel. The panel treats it as absent: the link stays down, no write reaches the IOmcu and its outputs stay off.
@@ -447,6 +511,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Protocol](https://github.com/subtilitas/rcbench/wiki/Link#protocol)
 
 ### `THE IOMCU HUNG AND RESTARTED ITSELF. HOLD ARM TO GO ON; REPORT IT IF IT RETURNS`
+
+Problem 33
 
 **What you see:** this line in the alert band, with `FAULT 80` in the band.
 
@@ -463,6 +529,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `STOP is latched: hold STOP 2s to reset it.`
 
+Problem 34
+
 **What you see:** ARM, OUTPUT ON, PROG 5V ON or the start of a test is refused with this line. STOP stays red in a light frame and the arm chip reads STOP in place of SAFE or ARMED.
 
 **Why:** a STOP latches: it stays when the finger lifts, when the screen changes and when the link comes back. An ARM does not clear it.
@@ -478,6 +546,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### STOP not reset after the hold
 
+Problem 35
+
 **What you see:** the band reads `STOP not reset: the IOmcu did not report all outputs off in 2s. Hold STOP 2s again.` or `STOP not reset: a second touch or a touch dropout broke the hold. Hold STOP 2s again.`
 
 **Why:** the first line: the IOmcu did not read all outputs off within 2000ms, so the latch stands and the heartbeat stays withheld. The second line: a second contact, a lost touch or a touch controller that did not answer for 100ms broke the hold.
@@ -490,6 +560,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [STOP: stop and reset](https://github.com/subtilitas/rcbench/wiki/Stop)
 
 ### `The screen stood still for 1s, so all is off. Hold ARM to go on; report it if it returns.`
+
+Problem 36
 
 **What you see:** this line in the alert band after the screen drew again.
 
@@ -504,6 +576,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `The touchscreen does not answer, ARMED is blocked. Switch the panel off and on.`
 
+Problem 37
+
 **What you see:** this line in the alert band after the start screen. It has no x.
 
 **Why:** the touch controller did not answer at the start. The alert stays until a restart because no touch is there to tap with. The bench starts SAFE and cannot switch to ARMED.
@@ -515,6 +589,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [The alert band](https://github.com/subtilitas/rcbench/wiki/Screens#the-alert-band)
 
 ### The panel restarted after a fault, or after its supply voltage dropped
+
+Problem 38
 
 **What you see:** after the start screen the alert band reads `The panel restarted after a fault of its firmware. Report it (PANIC).` or `The panel restarted: its supply voltage dropped (BROWNOUT). Check cable and supply.`
 
@@ -528,6 +604,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [A start in the fault log](https://github.com/subtilitas/rcbench/wiki/Screens#a-start-in-the-fault-log)
 
 ### `Cannot switch to ARMED: the IOmcu update is running. Wait for its end.`
+
+Problem 39
 
 **What you see:** ARM, the supply's OUTPUT ON, PROG 5V ON or the start of a programmer is refused with a line of this kind. The IOmcu's update reads `Cannot switch to ARMED: the IOmcu update is running. Wait for its end.`, the C6 radio's `Cannot switch to ARMED: the C6 radio update is running. Wait for its end.`, and a wireless device's `Cannot switch to ARMED: a wireless device is being updated. Wait for its end.` The other three read `Supply stays off: the Dial update is running. Wait for its end.`, `PROG 5V stays off: the IOmcu update is running. Wait for its end.` and `Programmer not started: the node update is running. Wait for its end.`
 
@@ -543,6 +621,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [The update over SDIO](https://github.com/subtilitas/rcbench/wiki/C6#the-update-over-sdio)
 
 ### `Cannot switch to ARMED: the servo programmer holds a port. Open it on SERVO, tap LEAVE.`
+
+Problem 40
 
 **What you see:** this line when ARM is held, or `PROG 5V stays off: a programmer holds a port. Tap LEAVE there first.` when PROG 5V ON is held. The arm chip reads `SAFE PROG 2` in amber, with the number of the port.
 
@@ -560,6 +640,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `IOmcu cannot update over CAN. Install firmware once via USB.`
 
+Problem 41
+
 **What you see:** this line in the alert band after a start.
 
 **Why:** the IOmcu's flash has no partition table. This is the case with 0.18.0 and older, and with an image loaded without its install file.
@@ -572,6 +654,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [The IOmcu over CAN](https://github.com/subtilitas/rcbench/wiki/FirstRun#the-iomcu-over-can)
 
 ### `GitHub sent an answer the panel cannot use: try again later.` on a panel of 0.23.18 or older
+
+Problem 42
 
 **What you see:** the check for updates ends with this line and one of the lines in the table. The panel is set to TESTING.
 
@@ -594,6 +678,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### A servo on J2 of the rbmod carrier does not move
 
+Problem 43
+
 **What you see:** the servo on J2 stands still while SERVO is ARMED.
 
 **Why:** PORT is on a programming port of J1, the position on J2 is not bound as SERVO PWM, or J2 has no supply. An image of 0.24.0 or older calls J2 `OUTPUTS` in the list PORT.
@@ -609,6 +695,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The servo test drives the wrong connector
 
+Problem 44
+
 **What you see:** the servo stands still, and another one moves.
 
 **Why:** the servo tester drives either the servo outputs or one programming port, never both. It keeps the choice over a restart.
@@ -621,6 +709,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [The programming port](https://github.com/subtilitas/rcbench/wiki/Carrier#the-programming-port)
 
 ### J1-1 is not at the first position of J1
+
+Problem 45
 
 **What you see:** the servo is on position 1 of J1, PORT reads `J1-1 PROG PORT`, and another position moves.
 
@@ -639,6 +729,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### Which way round a servo plug goes on J1 and J2
 
+Problem 46
+
 **What you see:** three pins one above the other, without a guide for the plug.
 
 **Why:** the connectors are plain pin headers.
@@ -649,6 +741,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### A servo on J1 has power and does not move
 
+Problem 47
+
 **What you see:** PROG 5V reads ON, the chosen PROG PORT is the servo's position, and the servo gets no pulse.
 
 **Why:** the carrier is a V1 and the panel counts it as a V2. The two wire J1's positions to the GPIOs in another order.
@@ -658,6 +752,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [V1 or V2](https://github.com/subtilitas/rcbench/wiki/Carrier#v1-or-v2)
 
 ### A servo on J1 has no power
+
+Problem 48
 
 **What you see:** 0V between + and GND of J1.
 
@@ -675,6 +771,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `INA3221 0x40 CH2 shows 1.64A at most, the current is higher. Fit a smaller shunt.`
 
+Problem 49
+
 **What you see:** this line while a servo moves. The number after CH is the channel.
 
 **Why:** the module's 0.1Ω shunt reads up to 1.638A. A larger servo draws more for a few ms at the start of a move. The reading is a lower bound. The bench stays on.
@@ -688,6 +786,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Full scale of the rail channels](https://github.com/subtilitas/rcbench/wiki/Carrier#full-scale-of-the-rail-channels)
 
 ### RECEIVER shows `NO SIGNAL`
+
+Problem 50
 
 **What you see:** the lanes stay empty with a receiver connected.
 
@@ -704,6 +804,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Connect a receiver](https://github.com/subtilitas/rcbench/wiki/Receivers#connect-a-receiver)
 
 ### The band names the AS5600
+
+Problem 51
 
 **What you see:** the band reads one of the four lines in the table, one at a time.
 
@@ -726,6 +828,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 ## Servo programmers
 
 ### CONNECT on the Hitec programmer ends with a line, or a read ends
+
+Problem 52
 
 **What you see:** a line on the HITEC page names the IOmcu, the port, STOP or a protocol, or says that the servo did not answer, that an answer was damaged or that a step ended.
 
@@ -755,6 +859,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The Hitec programmer does not take an edit or a leave
 
+Problem 53
+
 **What you see:** a tap on a value, or a tap on LEAVE or a write, ends with a line about the value or about unwritten edits.
 
 **Why:** an edit changes a draft on the panel, and the keypad takes only the values the setting allows. A value of a neighbor cell can block an edit. Nothing reaches the servo before the 2s hold on WRITE n VALUES.
@@ -775,6 +881,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Hitec programmer: Editing](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer#editing)
 
 ### The Hitec programmer says that a write did not verify or was interrupted
+
+Problem 54
 
 **What you see:** a line on the HITEC page after a write names the register, the stored value or the save. The gate of the write is shut.
 
@@ -799,6 +907,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The Hitec programmer does not save a file or does not load one
 
+Problem 55
+
 **What you see:** a line on the HITEC page after a save, a load or a RESTORE names the card, the file or the servo.
 
 **Why:** a servo file is a text file in `BENCH/HITEC/CONF` of the panel's SD card, named `HITEC001` to `HITEC999`. The panel checks its checksum line, its series and its layout before it loads it. A file changed by hand cannot be loaded. A RESTORE starts only for the servo the backup came from.
@@ -810,7 +920,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `Not saved: take off the card's write protection. If it stays, check BENCH/HITEC/CONF on a computer.` | The card is write protected, or `BENCH`, `BENCH/HITEC` or `BENCH/HITEC/CONF` on the card is a file and no folder. Take off the write protection. If it stays, check the folders on a computer. |
 | `The file is damaged, its end is missing: choose another one.` | The file ends before its check line. The second line reads `A file changed by hand cannot be loaded: choose one the bench saved.` |
 | `1 stored value outside the settings differs. It is not loaded.` | A value outside the settings differs between the file and the servo. It is not loaded. |
-| `The bench cannot check that this is the servo the backup came from. Hold only if it is.` | RESTORE: a D series servo has no serial register the bench knows, and a classic servo may hold no serial. The 2s hold confirms the unit. Hold only if it is the servo of the backup. |
+| `Hold only if this is the servo the backup came from: the bench cannot check it.` | RESTORE: a D series servo has no serial register the bench knows, and a classic servo may hold no serial. The 2s hold confirms the unit. Hold only if it is the servo of the backup. |
 | `RESTORE not started, this is not surely the backup's servo: connect that one, read it.` | RESTORE did not start, because this is not surely the servo of the backup. Connect the servo of the backup and read it. The second line reads `Confirm it with the 2s hold on the RESTORE page.` |
 | `2 stored values outside the settings differ. They are not loaded.` | Values outside the settings differ between the file and the servo. They are not loaded. The line for one value reads `1 stored value outside the settings differs. It is not loaded.` |
 | `Stored values outside the settings not written: 1.` | On the page of LEAVE: loaded cells that belong to no setting are counted and not written. |
@@ -818,6 +928,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Hitec programmer: Servo files](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer#servo-files)
 
 ### MOVE SERVO or FIND STOP on the Hitec programmer ends with a line
+
+Problem 56
 
 **What you see:** a line on the HITEC page names a blocked horn, a current, the AS5600, the supply or a search that found no stop.
 
@@ -840,6 +952,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Hitec: MOVE SERVO and FIND STOP](https://github.com/subtilitas/rcbench/wiki/HitecMove)
 
 ### CONNECT on the servo programmer ends with a line about the port or the supply
+
+Problem 57
 
 **What you see:** the line under CONNECT on the KST page names the port, the voltage, the current or the PD mini, and no session starts.
 
@@ -864,6 +978,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### CONNECT on the servo programmer says that the IOmcu is still stopped
 
+Problem 58
+
 **What you see:** the line under CONNECT, or after a STOP, names STOP or the heartbeat.
 
 **Why:** a stop is latched in an IOmcu, or the IOmcu does not trust its heartbeat. A latched stop stays when the finger lifts and when the link comes back. The IOmcu refuses the session until it is reset.
@@ -883,6 +999,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The servo programmer reads no servo
 
+Problem 59
+
 **What you see:** CONNECT or READ ALL ends with a line that says no servo answered.
 
 **Why:** the servo did not answer on the port. The cause is the plug, the supply or the port. The IOmcu does not know whether a given board carries the servo's reply back to the pin. A servo on a port that does not ends CONNECT with the first line of the table.
@@ -899,6 +1017,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Servo programmer: Constraints](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer#constraints)
 
 ### The servo programmer writes nothing, or a write fails
+
+Problem 60
 
 **What you see:** a line after the 2s hold on WRITE n VALUES says that nothing was written, or that a write failed. A line about a register names it and the count of writes done, for example `Register 03. 1 write completed.`
 
@@ -926,6 +1046,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The servo programmer says that a write was interrupted, or does not start a restore
 
+Problem 61
+
 **What you see:** `Writing was interrupted. The settings may be incomplete.` stays on the SERVO tab. Under it stands `Do not use the servo. Connect it to GPIO 13 and tap READ ALL.` After the 2s hold on RESTORE a line can say that the backup does not belong to the servo, or that the restore was not confirmed.
 
 **Why:** a write counts as interrupted when the link is lost, the IOmcu or the panel restarts, ABORT or a stop ends it, or no result arrives in time. The panel keeps a record made before the write. On a card the record survives a power cycle of the bench. Every control except CONNECT, READ ALL, RESTORE and LEAVE is off until the servo is read. The session's backup belongs to the servo it was read from. A read that differs from the backup in a field that no write of the session changed counts as a different servo. The write gate shuts, the restore list does not hold the session's backup and no restore of it is sent.
@@ -945,6 +1067,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Servo programmer: An interrupted write](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer#an-interrupted-write); [Servo programmer: Restore](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer#restore)
 
 ### The servo programmer names the card
+
+Problem 62
 
 **What you see:** a write, a restore, a save or a load ends with a line about the card, or the SERVO tab says that there is no backup file.
 
@@ -973,6 +1097,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The servo programmer does not load a file
 
+Problem 63
+
 **What you see:** a tap on a file in FILES ends with one of the lines of the table. The draft stays as it was.
 
 **Why:** a servo file is a text file in `BENCH/KST/CONF` with a checksum line, a type line and one line per value. The panel refuses a file it cannot read, a file whose checksum fails and a file with a value outside its range.
@@ -999,6 +1125,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Servo programmer: Loading](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer#loading)
 
 ### The servo programmer does not take a value, or shows a servo it does not write
+
+Problem 64
 
 **What you see:** a tap on a value, a load or a restore ends with a line that names a field and a limit, or the SERVO tab keeps a line about a servo that the bench reads and does not write.
 
@@ -1041,6 +1169,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### LEAVE on the servo programmer ends with a line about the supply cycle
 
+Problem 65
+
 **What you see:** a line about the supply cycle, the wait before PWM or the PD mini stands after LEAVE, ABORT or STOP.
 
 **Why:** after a write, a restore or a pairing release, LEAVE cycles a controllable servo supply: the output is off for 1000ms, then on, and the written values act from this power-up. Then the line stays low for the time set in WAIT BEFORE PWM before PWM starts. A stop, ABORT or a supply that switches off cuts this wait.
@@ -1059,6 +1189,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Servo programmer: Leaving](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer#leaving)
 
 ### The servo programmer says that the IOmcu did not answer or cannot do a step
+
+Problem 66
 
 **What you see:** a line on the KST page names the IOmcu, the CAN cable, an update or a code.
 
@@ -1083,6 +1215,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Servo programmer: Stops and losses](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer#stops-and-losses)
 
 ### A batch for a plane does not start or says that a result is not saved
+
+Problem 67
 
 **What you see:** a line on the BATCH pages names the servo node, the bench or the card. The batch does not start, or the last result is not on the card.
 
@@ -1110,6 +1244,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The ESC beeps while the bench is SAFE
 
+Problem 68
+
 **What you see:** the ESC repeats its tones until ARM.
 
 **Why:** the bench sends no signal before ARM, and the ESC reports a missing signal. This is not a fault.
@@ -1122,6 +1258,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [A stopped pin is driven low](https://github.com/subtilitas/rcbench/wiki/DShot#a-stopped-pin-is-driven-low)
 
 ### The ESC beeps after ARM and the motor does not start
+
+Problem 69
 
 **What you see:** the bench is ARMED with MOTOR PWM, and the ESC does not accept zero throttle.
 
@@ -1138,6 +1276,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The ESC runs and shows no telemetry
 
+Problem 70
+
 **What you see:** no RPM (revolutions per minute) on MOTOR & ESC while the motor turns.
 
 **Why:** the pin is bound to DSHOT300 or DSHOT600. These protocols have no way back.
@@ -1152,6 +1292,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The RPM is wrong by a fixed factor
 
+Problem 71
+
 **What you see:** the RPM differs from a tachometer by the same factor at every speed.
 
 **Why:** Motor poles does not match the motor. The default is 14.
@@ -1161,6 +1303,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Pole count](https://github.com/subtilitas/rcbench/wiki/DShot#pole-count)
 
 ### An ESC with BLHeli\_32 cannot be programmed
+
+Problem 72
 
 **What you see:** PROGRAM has no entry for BLHeli\_32.
 
@@ -1174,6 +1318,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### CONNECT on the ESC signal wire ends with a line about the target or the IOmcu
 
+Problem 73
+
 **What you see:** a line on the ESC signal wire page names the output, the pin, the voltage, the heartbeat or the IOmcu. No session starts.
 
 **Why:** the IOmcu takes the signal pin of the target for the session and refuses it when the target does not exist, has no pin, or is in use, or when the IOmcu cannot trust its heartbeat. The panel refuses voltage and current limits that the supply cannot give.
@@ -1185,8 +1331,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `This output does not exist on the IOmcu: choose another TARGET.` | The IOmcu has no output of this TARGET. Choose another TARGET. |
 | `This output has no pin: give it one on OUTPUTS.` | The output has no pin. Give it one on OUTPUTS. |
 | `A value is out of range, or VOLTAGE is too close to the input's: lower VOLTAGE.` | A value is out of range, or VOLTAGE is too close to the input voltage. Lower VOLTAGE. |
-| `The IOmcu gets no heartbeat: check the stop button and the heartbeat wire, then try again.` | The IOmcu does not trust its heartbeat. Check the stop button and the heartbeat wire, then try again. |
-| `The node's IOmcu is still stopped: tap BACK or PIN BACK, hold ARM on LIVE, then tap DISARM.` | The IOmcu of a servo node is still stopped. An ARM alone clears it on the node. |
+| `No heartbeat at the IOmcu: check the stop button and the heartbeat wire, try again.` | The IOmcu does not trust its heartbeat. Check the stop button and the heartbeat wire, then try again. |
+| `The node's IOmcu is stopped: tap BACK or PIN BACK, hold ARM on LIVE, then DISARM.` | The IOmcu of a servo node is still stopped. An ARM alone clears it on the node. |
 | `The IOmcu refused the request: tap PIN BACK, then CONNECT.` | The IOmcu refused the request. |
 | `The IOmcu does not answer: check its power and the CAN cable.` | The IOmcu does not answer. |
 | `This IOmcu cannot program an ESC yet: update it.` | The IOmcu has no page for ESC programming. |
@@ -1196,6 +1342,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [ESC signal wire: Connect](https://github.com/subtilitas/rcbench/wiki/EscWire#connect)
 
 ### The ESC signal wire page reads no ESC, or reads one it does not write
+
+Problem 74
 
 **What you see:** a line on the ESC signal wire page says that no answer came, that the read failed, or that the ESC is not known, or the IDENTITY tab shows `READ ONLY` in place of `WRITABLE`, with a reason, and WRITE is missing.
 
@@ -1220,6 +1368,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### A write on the ESC signal wire page failed
 
+Problem 75
+
 **What you see:** a line on the page after WRITE says that the write failed, that the ESC went silent, or that the safety check stopped it.
 
 **Why:** the session writes, reads back and reports the result. A write that stops half way leaves the ESC's settings in doubt. Every output is off after `LOST` and `TORN`.
@@ -1232,12 +1382,14 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `LOST: the ESC went silent while writing, all off. Tap PIN BACK, then CONNECT and read.` | The ESC went silent while the write ran. Tap PIN BACK, then CONNECT and read. |
 | `The ESC answered ERROR: READ AGAIN, then try the value again.` | The ESC refused the value. Read again, then try the value again. |
 | `The bench's safety check stopped this write, nothing was sent: tap READ AGAIN.` | The bench's safety check stopped the write. Nothing was sent. Tap READ AGAIN. |
-| `TORN: the ESC's settings are half written, all outputs off. PIN BACK, CONNECT, then restore.` | The settings are half written. Tap PIN BACK, CONNECT, then restore from the backup. |
+| `TORN: settings half written, all outputs off. Tap PIN BACK, CONNECT, then restore.` | The settings are half written. Tap PIN BACK, CONNECT, then restore from the backup. |
 | `The ESC holds other values than were read, nothing written: READ AGAIN first.` | The ESC holds other values than were read. Nothing was written. Read first. |
 
 **More:** [ESC signal wire: Write](https://github.com/subtilitas/rcbench/wiki/EscWire#write)
 
 ### The ESC signal wire page keeps the pin after a stop or a fault, or ARM is refused for a pin
+
+Problem 76
 
 **What you see:** the page offers CLEAR STOP and PIN BACK, or only PIN BACK, after a stop, a fault or a refused command, or the alert band says no ARM for an ESC pin. A line names the next step.
 
@@ -1248,8 +1400,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | Panel text | Meaning and what to do |
 |---|---|
 | `Stopped: press STOP, then hold it 2s.` | A stop ended the step. With the panel's own STOP latched, only PIN BACK shows, and CLEAR STOP needs the reset of STOP first. |
-| `A stop ended this step: tap CLEAR STOP, or reset a latched STOP. Then PIN BACK and CONNECT.` | A stop ended this step. |
-| `Nothing sent, a stop came first: tap CLEAR STOP, or reset a latched STOP. Then start again.` | A stop came before the command went out. Nothing was sent. |
+| `Cut by a stop: tap CLEAR STOP or reset a latched STOP, then PIN BACK and CONNECT.` | A stop ended this step. |
+| `Nothing sent after a stop: tap CLEAR STOP or reset a latched STOP, then start again.` | A stop came before the command went out. Nothing was sent. |
 | `ABORT ended the operation: the pin remains held.` | ABORT ended the operation. ABORT acts on the press. The pin stays held. |
 | `The IOmcu did not take the command: tap PIN BACK, then CONNECT.` | The IOmcu did not take the command. |
 | `The IOmcu did not answer: check the CAN cable, then try again.` | The IOmcu did not answer. |
@@ -1264,6 +1416,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [ESC signal wire: Stops and other writers](https://github.com/subtilitas/rcbench/wiki/EscWire#stops-and-other-writers)
 
 ### The ESC signal wire page does not write and names the card
+
+Problem 77
 
 **What you see:** a line on the page names the card, the backup or the write record. FILES, WRITE or a delete ends with it.
 
@@ -1281,12 +1435,14 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `Reading the card failed: insert it again.` | Reading the card failed. Insert it again. |
 | `The file is no longer on the card: choose another one.` | The file is missing from the card. Choose another file. |
 | `The card did not delete the file: check its write protection.` | The card did not delete the file. Check its write protection. |
-| `The card did not take the write record: nothing written. Check the card, then WRITE again.` | The card did not take the write record. Nothing was written. Check the card, then write again. |
-| `The tune (`music`) does not fit a backup file: nothing written. Set another tune, READ AGAIN.` | A `music` line holds a byte outside 0x20 to 0x7E. No backup file is created and nothing is written. Set another tune, then READ AGAIN. |
+| `Nothing written, the card took no write record: check the card, then WRITE again.` | The card did not take the write record. Nothing was written. Check the card, then write again. |
+| `Nothing written, no backup holds this tune (`music`): set another, then READ AGAIN.` | A `music` line holds a byte outside 0x20 to 0x7E. No backup file is created and nothing is written. Set another tune, then READ AGAIN. |
 
 **More:** [ESC signal wire: Write](https://github.com/subtilitas/rcbench/wiki/EscWire#write)
 
 ### The ESC signal wire page does not load a file or does not restore a backup
+
+Problem 78
 
 **What you see:** a line on the page begins with `Not loaded:` or `Not restored:` and ends with a code. A refused file changes nothing in the draft. A refused restore sends nothing to the ESC.
 
@@ -1308,6 +1464,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### RUN on ESC STICK programming is refused
 
+Problem 79
+
 **What you see:** a line beside RUN on the MOTOR & ESC > PROGRAM > `ESCs via throttle stick` page names the throttle pin, the supply or a profile. The run does not start.
 
 **Why:** a run needs a throttle pin that the panel has read from the IOmcu, a PD mini that is known to be off at the start, and a profile of a kind the engine runs. 26 of the 74 profiles are of that kind.
@@ -1318,13 +1476,15 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 |---|---|
 | `The throttle pin is not read yet. Check the link to the IOmcu.` | The panel has not read the binding of the throttle pin from the IOmcu. |
 | `Supply is simulated. RUN needs a PD mini.` | The PD mini is OFF on SUPPLY > OPTIONS, so the panel's supply model takes its place and switches nothing. |
-| `The panel cannot see that the supply is off. Check the PD mini's wires, or switch it off on SUPPLY.` | RUN needs a reading no older than 1000ms in which the supply reports its output off with a current of 20mA or less for 200ms. No reading, an older one or a supply that does not answer refuses RUN. |
+| `Check the PD mini's wires or switch it off on SUPPLY: the panel cannot see that it is off.` | RUN needs a reading no older than 1000ms in which the supply reports its output off with a current of 20mA or less for 200ms. No reading, an older one or a supply that does not answer refuses RUN. |
 | `Supply OFF is not confirmed. Switch it off. Manual steps appear once OFF is confirmed.` | A run with manual steps waits until the supply's OFF is confirmed. |
 | `The bench cannot run this profile (reason): do it by hand.` | The engine does not run this profile. The brackets name the reason. Do the steps by hand. |
 
 **More:** [Stick programming: Before a run](https://github.com/subtilitas/rcbench/wiki/StickProgramming#before-a-run)
 
 ### An ESC STICK programming run ends with a reason
+
+Problem 80
 
 **What you see:** the page names how the run ended. After every end the throttle is at MIN, the supply is off and the bench is SAFE. A reason that is a fault lights the red stack light.
 
@@ -1349,6 +1509,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### CONNECT on the YGE ESC page ends with a line about the port
 
+Problem 81
+
 **What you see:** a line on the YGE ESCs page names the port, a pin, or the IOmcu. No session starts.
 
 **Why:** the session takes the telemetry pin of a programming port for the ESC. It is refused when the IOmcu does not have the port, the port has no pin, or the bench is in use. The page warns: `Connect the telemetry signal and ground only. Unplug the throttle lead; its center wire (BEC) stays off the bench.` BEC means battery eliminator circuit.
@@ -1365,6 +1527,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [YGE ESC programming: Connect](https://github.com/subtilitas/rcbench/wiki/YgeProgramming#connect)
 
 ### The YGE ESC page ends the session with all outputs off
+
+Problem 82
 
 **What you see:** a line on the YGE ESCs page says that the ESC did not answer, did not send its table, or that the connection ended. Every output is off.
 
@@ -1384,6 +1548,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [YGE ESC programming: Stops and other writers](https://github.com/subtilitas/rcbench/wiki/YgeProgramming#stops-and-other-writers)
 
 ### The YGE ESC page does not write or load and names the card or the file
+
+Problem 83
 
 **What you see:** a line on the YGE ESCs page names the card, the backup file or a value of a file.
 
@@ -1405,6 +1571,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The alert band says that the PD mini or the supply switched its output off
 
+Problem 84
+
 **What you see:** the alert band names the PD mini, the input voltage, a limit or the IOmcu. The output of SUPPLY is off.
 
 **Why:** the PD mini, the IOmcu or the panel switched the output off. The output stays off until you switch it on again with the 2s hold on OUTPUT ON.
@@ -1423,6 +1591,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Screens: Supply](https://github.com/subtilitas/rcbench/wiki/Screens-bench#supply)
 
 ### The PD mini does not switch on, does not take a value, or its pins are refused
+
+Problem 85
 
 **What you see:** a line in the alert band or on SUPPLY says that the PD mini does not answer, does not switch, does not take the voltage, or that its pins or its wiring changed.
 
@@ -1447,6 +1617,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The output stays off after the 2s hold on ON
 
+Problem 86
+
 **What you see:** a line in the alert band says that the output or PROG 5V stays off. The hold on the button ended.
 
 **Why:** an ON that is held for 2s is taken only if nothing came between the start of the hold and the command. A STOP, an OFF, an edit of the PD mini's wiring, a lost touch or a running Bluetooth pairing makes the panel drop the ON. Programming a servo or an ESC that holds a port or the supply also refuses it.
@@ -1469,6 +1641,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The alert band says that PROG 5V is missing, lost or not confirmed
 
+Problem 87
+
 **What you see:** the alert band names PROG 5V with a voltage of the INA3221 channel. All outputs are off and the bench is SAFE.
 
 **Why:** INA3221 0x40 CH3 measures the 5V of the programming ports on the carrier. After every ON the panel reads 50ms averages of that voltage. A finding is a bench error. The next PROG 5V ON restarts the 5V converter.
@@ -1484,6 +1658,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Carrier: PROG 5V missing or lost](https://github.com/subtilitas/rcbench/wiki/Carrier#prog-5v-missing-or-lost)
 
 ### The alert band says that the sensor set-up was refused
+
+Problem 88
 
 **What you see:** a line in the alert band ends with `Check SENSORS.` or names the sensor set-up. The monitor in question stays off.
 
@@ -1507,6 +1683,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The alert band says that a current sensor does not answer
 
+Problem 89
+
 **What you see:** a line in the alert band names an INA228 or an INA3221 and an address, or the sensor bus.
 
 **Why:** a sensor that is enabled and does not answer 2.5s after its set-up was taken, or that stopped answering after it did, has the first line of the table. The IOmcu scans the bus for a device where the part could be. A line that reads low with nothing holding it, such as pins with no part and no pull-up, is not a blocked bus.
@@ -1519,11 +1697,13 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `INA228 does not answer at 0x45, but one does at 0x44. Set that address on SENSORS.` | The scan found a device at another address. Set that address on SENSORS. |
 | `The device at 0x40 (1408h) is no INA3221 and is not used. Check the address on SENSORS.` | Something answers at the part's address with another identity. The device is not used. Check the address on SENSORS. |
 | `The sensor bus is blocked, the panel tries to free it. If it stays, check the sensor wires.` | The IOmcu found SDA or SCL held low and clocks the bus free. If the line stays, check the sensor wires. |
-| `INA3221 has reset. Check its power supply.` | The IOmcu found the INA3221 on its power-on set-up and set it up again 1000ms later. The line shows once per reset. The windows of those 1000ms hold no samples. |
+| `INA3221 has reset. Check its power.` | The IOmcu found the INA3221 on its power-on set-up and set it up again 1000ms later. The line shows once per reset. The windows of those 1000ms hold no samples. |
 
 **More:** [Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sensors-the-current-monitors)
 
 ### The alert band says that a current sensor is over its range or its limit
+
+Problem 90
 
 **What you see:** a line in the alert band names the INA228 or an INA3221 channel with a current.
 
@@ -1540,6 +1720,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Screens: SENSORS: the current monitors](https://github.com/subtilitas/rcbench/wiki/Screens-setup#sensors-the-current-monitors)
 
 ### The alert band says that the IOmcu cannot read a device yet
+
+Problem 91
 
 **What you see:** a line in the alert band says that this IOmcu cannot do something yet, and names UPDATES or a version.
 
@@ -1560,6 +1742,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### Which node do I need
 
+Problem 92
+
 **What you see:** the documentation names several wireless boards.
 
 **Why:** each node has one role. The bench runs without any of them.
@@ -1578,6 +1762,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.`
 
+Problem 93
+
 **What you see:** this line in the alert band when ARM is held on MOTOR & ESC or ESC STICK.
 
 **Why:** INA228 source is NODE, and no reading of the power node came in the last 100ms.
@@ -1592,6 +1778,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.`
 
+Problem 94
+
 **What you see:** this line in the alert band when ARM is held on MOTOR & ESC or ESC STICK, and `NODE SETTING UNREADABLE` on SETUP > WIRELESS.
 
 **Why:** the node's memory did not give back its shunt or the address of its INA228. The node sends no value then: a current under a wrong shunt is wrong. The panel sends the shunt by itself, the address needs a choice.
@@ -1605,6 +1793,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [A shunt or address that cannot be read](https://github.com/subtilitas/rcbench/wiki/Nodes-setup#a-shunt-or-address-that-cannot-be-read)
 
 ### `SERVO NODE: ITS RAIL MAY STILL BE ON. PULL THE NODE'S SUPPLY.`
+
+Problem 95
 
 **What you see:** the line ends with `BENCH OUTPUTS OFF`. It can name ports in place of the rail, for example `S3` or `S1-S3`. Every ARM is refused with `NO ARM: THE SERVO NODE HAS NOT TAKEN AN OFF.`
 
@@ -1621,6 +1811,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `PAIRING FAILED. ON THE NODE: RESTART, MENU IN 10s, BOND, HOLD PAIR. THEN HOLD Pair node AGAIN`
 
+Problem 96
+
 **What you see:** this line in the band, and `PAIRING FAILED` in the row Bond on SETUP > WIRELESS > SERVO NODE for 3s.
 
 **Why:** The pairing did not end with a confirmed number within 30s. The usual cause is a closed pairing window on the node. The window opens for 30s after a 2s hold on `PAIR`, and `PAIR` is reached only through `MENU`, which shows for 10s after a power-on or a restart. Other causes: the number was not confirmed on both screens within 30s, `NO` or `Not the same number` was pressed, or the link ended.
@@ -1636,6 +1828,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### `NO FIRMWARE` for the power node on UPDATES
 
+Problem 97
+
 **What you see:** a tap reads `This release has no firmware for this device: check for a newer one.`
 
 **Why:** the node is a Waveshare ESP32-C6-Touch-LCD-1.47. This board is discontinued, and releases carry no image for it.
@@ -1645,6 +1839,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [The discontinued C6-1.47 node](https://github.com/subtilitas/rcbench/wiki/Nodes#the-discontinued-c6-147-node)
 
 ### The 1.69 node goes dark when the PWR key is let go
+
+Problem 98
 
 **What you see:** on its cell the screen lights while PWR is held and goes dark on release.
 
@@ -1657,6 +1853,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 ## SD card, files and Wi-Fi
 
 ### `Card is not FAT32 or exFAT. Format it on a computer.`
+
+Problem 99
 
 **What you see:** this line on LOGS, or `not FAT32/exFAT` at the start.
 
@@ -1671,6 +1869,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [The SD card's format](https://github.com/subtilitas/rcbench/wiki/Screens-bench#the-sd-cards-format)
 
 ### A run is not recorded
+
+Problem 100
 
 **What you see:** the band names the card when a run starts, with one of the five messages in the table.
 
@@ -1689,6 +1889,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [The card's messages in a run](https://github.com/subtilitas/rcbench/wiki/Screens-bench#the-cards-messages-in-a-run)
 
 ### A recording has gaps or ends early
+
+Problem 101
 
 **What you see:** the band reads one of the four messages in the table while a run is recorded or when it ends.
 
@@ -1711,6 +1913,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### The browser page does not show the latest logs
 
+Problem 102
+
 **What you see:** the right pane shows `USER/LOGS`, without the run you look for.
 
 **Why:** `USER/LOGS` holds the reports of the automatic test, LIMIT RUN and RUDDER AUTO. The logs of ARMED and supply runs are in `BENCH/LOGS`.
@@ -1724,6 +1928,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 
 ### Files carry a date of 1980
 
+Problem 103
+
 **What you see:** a computer shows 1980 for files the bench wrote. INFO on FILES reads `not known`.
 
 **Why:** the panel has no clock that runs without power. The time is unset after each power-on.
@@ -1733,6 +1939,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **More:** [Time zone and the clock](https://github.com/subtilitas/rcbench/wiki/Screens-setup#panel-time-zone-and-the-clock)
 
 ### The buttons on WI-FI are grey
+
+Problem 104
 
 **What you see:** the card on the right reads `Wi-Fi requires SAFE, the supply output off,` and `and no open recording session.`
 

@@ -1,7 +1,7 @@
 /**
  * @file
- * @brief SERVO LABEL's PRINT row (servo_label_rows.c): under NEW ID on
- *        every list that carries the block; each lock with its reason; a
+ * @brief SERVO LABEL's PRINT row (servo_label_rows.c): two taps from
+ *        every list that carries DUT NAME; each lock with its reason; a
  *        tap hands print_ctl the active servo's id and DUT NAME, 23
  *        characters each with spaces; PRINT against PRINT AGAIN for a new,
  *        a picked, a scanned, a typed and a printed servo, and a printed
@@ -118,6 +118,7 @@ static void fresh_bench(const char *id, servo_active_from_t from)
     ui_router_set_alert(NULL);
     settings_request_save();
     tap_settings();
+    sl_tap(HL_LABEL);
 }
 
 /** @brief The controller took the row's label request: s_v in work. */
@@ -131,36 +132,35 @@ static void job_starts(const char *id)
     show();
 }
 
-TEST_CASE(the_row_ends_the_block_on_every_list)
+TEST_CASE(two_taps_from_every_list_print_the_label)
 {
     static const struct {
         servo_fn_t fn;
-        int        print;
+        int        label;
     } lists[] = {
-        { SERVO_FN_HUB, HL_PRINT },     { SERVO_FN_LIVE, HL_PRINT },
-        { SERVO_FN_TEST, TL_PRINT },    { SERVO_FN_LIMRUN, LL_PRINT },
-        { SERVO_FN_RAUTO, RAL_PRINT },
+        { SERVO_FN_HUB, HL_LABEL },     { SERVO_FN_LIVE, HL_LABEL },
+        { SERVO_FN_TEST, TL_LABEL },    { SERVO_FN_LIMRUN, LL_LABEL },
+        { SERVO_FN_RAUTO, RAL_LABEL },
     };
-    fresh_bench(NULL, SERVO_ACTIVE_NONE);
-    (void)home_tag();
+    fresh_bench("KST-00001", SERVO_ACTIVE_PICK);
     for (size_t i = 0; i < sizeof(lists) / sizeof(lists[0]); ++i) {
         settings_request_save();
         go(lists[i].fn);
         tap_settings();
-        const ui_setlist_t *sl = servo_screen_list();
-        CHECK(sl->open);
-        CHECK(sl->host->row(lists[i].print - 1).custom == &svl_new_row);
-        CHECK(sl->host->row(lists[i].print).custom == &svl_print_row);
-        CHECK(home_tag());
+        CHECK(servo_screen_list()->open);
+        sl_tap(lists[i].label);
+        sl_tap(SVL_ROW_PRINT);
+        const print_req_t q = taken();
+        CHECK_EQ(q.kind, PRINT_REQ_LABEL);
+        CHECK_STR_EQ(q.id, "KST-00001");
     }
-    CHECK_EQ(SVL_ROW_PRINT, 4);
 }
 
 TEST_CASE(each_lock_says_its_reason)
 {
     fresh_bench(NULL, SERVO_ACTIVE_NONE);
     CHECK_STR_EQ(lock(), ui_tr(TX_SVL_PRINT_NO_ID));
-    sl_tap(HL_PRINT);
+    sl_tap(SVL_ROW_PRINT);
     CHECK_EQ(taken().kind, PRINT_REQ_NONE);
     CHECK(servo_active_set("KST-00001", SERVO_ACTIVE_NEW, false));
     CHECK_STR_EQ(lock(), "");
@@ -168,13 +168,13 @@ TEST_CASE(each_lock_says_its_reason)
     settings_set_text(SET_TEXT_PRN_ADDR, "");
     CHECK_STR_EQ(lock(), ui_tr(TX_PRN_LOCK_UNBOUND));
     CHECK_STR_EQ(value(), "");
-    sl_tap(HL_PRINT);
+    sl_tap(SVL_ROW_PRINT);
     CHECK_EQ(taken().kind, PRINT_REQ_NONE);
     settings_set_text(SET_TEXT_PRN_ADDR, ADDR_A);
     /* a job runs, a scan runs */
     job_starts("KST-00009");
     CHECK_STR_EQ(lock(), ui_tr(TX_PRN_LOCK_BUSY));
-    sl_tap(HL_PRINT);
+    sl_tap(SVL_ROW_PRINT);
     CHECK_EQ(taken().kind, PRINT_REQ_NONE);
     s_v.phase = PRINT_DONE;
     s_v.scanning = true;
@@ -198,7 +198,7 @@ TEST_CASE(each_lock_says_its_reason)
     s_v.update = true;
     show();
     CHECK_STR_EQ(lock(), ui_tr(TX_PRN_LOCK_UPDATE));
-    sl_tap(HL_PRINT);
+    sl_tap(SVL_ROW_PRINT);
     CHECK_EQ(taken().kind, PRINT_REQ_NONE);
     s_v.update = false;
     show();
@@ -216,16 +216,16 @@ TEST_CASE(print_hands_the_active_id_and_dut_name)
     CHECK_STR_EQ(servo_active_id(), id);
     settings_set_text(SET_TEXT_DUT_NAME, dut);
     CHECK_STR_EQ(value(), NAME_A);
-    sl_tap(HL_PRINT);
+    sl_tap(SVL_ROW_PRINT);
     const print_req_t q = taken();
     CHECK_EQ(q.kind, PRINT_REQ_LABEL);
     CHECK_STR_EQ(q.id, id);
     CHECK_STR_EQ(q.dut, dut);
     /* two taps before the controller takes one: one waits, the second
      * is refused on the band */
-    sl_tap(HL_PRINT);
+    sl_tap(SVL_ROW_PRINT);
     CHECK_STR_EQ(alert(), "");
-    sl_tap(HL_PRINT);
+    sl_tap(SVL_ROW_PRINT);
     CHECK_STR_EQ(alert(), ui_tr(TX_PRN_LOCK_BUSY));
     CHECK_EQ(taken().kind, PRINT_REQ_LABEL);
     CHECK_EQ(taken().kind, PRINT_REQ_NONE);
@@ -249,7 +249,7 @@ TEST_CASE(print_against_print_again)
     /* a new servo printed: PRINT AGAIN once its label printed */
     fresh_bench("KST-00004", SERVO_ACTIVE_NEW);
     CHECK_STR_EQ(name(), "PRINT");
-    sl_tap(HL_PRINT);
+    sl_tap(SVL_ROW_PRINT);
     CHECK_EQ(taken().kind, PRINT_REQ_LABEL);
     job_starts("KST-00004");
     CHECK_STR_EQ(name(), "PRINT");
@@ -259,7 +259,7 @@ TEST_CASE(print_against_print_again)
     CHECK(servo_active_printed());
     CHECK_STR_EQ(name(), "PRINT AGAIN");
     /* PRINT AGAIN asks the same label again */
-    sl_tap(HL_PRINT);
+    sl_tap(SVL_ROW_PRINT);
     const print_req_t q = taken();
     CHECK_EQ(q.kind, PRINT_REQ_LABEL);
     CHECK_STR_EQ(q.id, "KST-00004");
@@ -284,7 +284,7 @@ TEST_CASE(print_again_survives_another_servo_in_between)
 {
     /* A printed, B picked, A picked again */
     fresh_bench("KST-00011", SERVO_ACTIVE_NEW);
-    sl_tap(HL_PRINT);
+    sl_tap(SVL_ROW_PRINT);
     CHECK_EQ(taken().kind, PRINT_REQ_LABEL);
     job_starts("KST-00011");
     s_v.phase = PRINT_DONE;
@@ -298,7 +298,7 @@ TEST_CASE(print_again_survives_another_servo_in_between)
     CHECK_STR_EQ(value(), "PRINTED, 293 LEFT");
     /* C asked, D picked before C's DONE, C picked again */
     CHECK(servo_active_set("KST-00013", SERVO_ACTIVE_NEW, false));
-    sl_tap(HL_PRINT);
+    sl_tap(SVL_ROW_PRINT);
     CHECK_EQ(taken().kind, PRINT_REQ_LABEL);
     job_starts("KST-00013");
     CHECK(servo_active_set("KST-00014", SERVO_ACTIVE_PICK, false));
@@ -326,7 +326,7 @@ TEST_CASE(print_again_survives_another_servo_in_between)
 TEST_CASE(the_row_shows_the_phase_the_progress_and_the_verdict)
 {
     fresh_bench("KST-00006", SERVO_ACTIVE_PICK);
-    sl_tap(HL_PRINT);
+    sl_tap(SVL_ROW_PRINT);
     CHECK_EQ(taken().kind, PRINT_REQ_LABEL);
     const uint32_t r0 = servo_label_repaints();
     job_starts("KST-00006");
@@ -390,9 +390,10 @@ TEST_CASE(the_row_shows_the_phase_the_progress_and_the_verdict)
 TEST_CASE(a_print_that_ends_while_the_list_is_shut_keeps_its_verdict)
 {
     fresh_bench("KST-00007", SERVO_ACTIVE_NEW);
-    sl_tap(HL_PRINT);
+    sl_tap(SVL_ROW_PRINT);
     CHECK_EQ(taken().kind, PRINT_REQ_LABEL);
     job_starts("KST-00007");
+    (void)home_tag();
     (void)home_tag();
     CHECK(!servo_screen_list()->open);
     s_v.phase = PRINT_SENDING;
@@ -404,9 +405,11 @@ TEST_CASE(a_print_that_ends_while_the_list_is_shut_keeps_its_verdict)
     go(SERVO_FN_LIMRUN);
     tap_settings();
     CHECK(servo_screen_list()->open);
+    sl_tap(LL_LABEL);
     CHECK_STR_EQ(value(), "PRINTED, 292 LEFT");
     CHECK_STR_EQ(name(), "PRINT AGAIN");
     /* an error while away: on the band at its end, on the row after */
+    (void)home_tag();
     (void)home_tag();
     ui_router_set_alert(NULL);
     job_starts("KST-00007");
@@ -417,14 +420,15 @@ TEST_CASE(a_print_that_ends_while_the_list_is_shut_keeps_its_verdict)
     go(SERVO_FN_HUB);
     tap_settings();
     CHECK_STR_EQ(value(), "COVER OPEN");
+    sl_tap(HL_LABEL);
     /* until the next tap asks again */
-    sl_tap(HL_PRINT);
+    sl_tap(SVL_ROW_PRINT);
     CHECK_EQ(taken().kind, PRINT_REQ_LABEL);
 }
 
 int main(void)
 {
-    RUN(the_row_ends_the_block_on_every_list);
+    RUN(two_taps_from_every_list_print_the_label);
     RUN(each_lock_says_its_reason);
     RUN(print_hands_the_active_id_and_dut_name);
     RUN(print_against_print_again);

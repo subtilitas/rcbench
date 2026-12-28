@@ -11,7 +11,9 @@ import re
 import pytest
 
 import check_texts as ct
+import device_names as dn
 import refusal_texts as rt
+import text_length as tl
 import textdb as db
 from test_textdb import COLUMNS, HEAD, git_tree
 
@@ -270,3 +272,88 @@ def test_an_exception_with_a_text_that_has_no_way_out_fails(tree, capsys):
     swap(tree, db.TABLE_PATH, '"NODE", "MODUL"',
          '"Check the node", "Prüfe das Modul"')
     assert ct.main(["--check"], tree) == 0
+
+
+@pytest.mark.parametrize("name, old, new, want", [
+    (db.TABLE_PATH, '"NODE", "MODUL"', '"x", "Servo-Modul"',
+     '"Servo-Modul" is written "Servo Modul"'),
+    (db.TABLE_PATH, '"NODE", "MODUL"', '"SERVONODE", "x"',
+     '"SERVONODE" is written "servo node"'),
+    ("viewer/src/a.ts", "['x', 'y']", "['Pd Mini', 'PD mini']",
+     '"Pd Mini" is written "PD mini"'),
+    ("viewer/src/a.ts", "['x', 'y']", "['The servo node', 'Das Ding']",
+     'the English names "servo node", the German not "Servo Modul"'),
+    ("docs/A-de.md", "Das Modul und", "Des Servomoduls",
+     '"Servomoduls" is written "Servo Modul"'),
+])
+def test_a_device_written_otherwise_fails(tree, capsys, name, old, new, want):
+    """Other case, other joint, and a German that names no device."""
+    with (tree / db.GLOSSARY_PATH).open("a", encoding="utf-8") as f:
+        f.write("servo-node\tservo node\tServo Modul\n"
+                "pd-mini\tPD mini\tPD mini\n")
+    assert ct.main(["--check"], tree) == 0
+    capsys.readouterr()
+    swap(tree, name, old, new)
+    assert ct.main(["--check"], tree) == 1
+    err = capsys.readouterr().err
+    assert want in err
+    assert "a device has one name" in err
+
+
+@pytest.mark.parametrize("en, de", [
+    ("Servo nodes", "Des Servo Moduls"),
+    ("SERVO NODE", "SERVO MODUL"),
+    ("The PD mini's output", "Der PD-mini-Ausgang"),
+    ("a servo-node port", "Ein Servo Modul"),
+    ("servo", "Modulo"),
+])
+def test_a_devices_forms_pass(en, de):
+    """Capitals, endings, the hyphens of a compound."""
+    names = {"en": {"s": "servo node", "p": "PD mini"},
+             "de": {"s": "Servo Modul", "p": "PD mini"}}
+    assert not list(dn.misspelled(en, names["en"]))
+    assert not list(dn.misspelled(de, names["de"]))
+
+
+def test_every_device_is_in_the_glossary():
+    """A row taken out of the glossary would take its rule with it."""
+    keys = {t.key for t in db.glossary()}
+    assert [k for k in dn.DEVICES if k not in keys] == []
+
+
+@pytest.mark.parametrize("key, en, de, want", [
+    ("ALERT_X", 20, 20, None),
+    ("ALERT_X", 21, 3, "ALERT_X: 21 words in English, at most 20"),
+    ("BF_X", 3, 21, "BF_X: 21 words in German, at most 20"),
+    ("BH_X", 40, 40, None),
+    ("BH_X", 3, 41, "BH_X: 41 words in German, at most 40"),
+    ("KP_LONG", 60, 60, None),
+])
+def test_an_error_text_has_a_number_of_words(key, en, de, want):
+    """A line 20, a box 40, and a text that is no error any number."""
+    text = db.Text("table", db.TABLE_PATH, 5, key, "word " * en, "Wort " * de,
+                   macro="UI_TEXT")
+    found = tl.problems([text])
+    assert found == ([] if want is None else [f"{db.TABLE_PATH}:5: {want}"])
+
+
+def test_a_refusal_counts_as_an_error():
+    """Whatever its key: 21 words that refuse are one too many."""
+    text = db.Text("table", db.TABLE_PATH, 5, "KP_X",
+                   "refused " + "word " * 20, None, macro="UI_TEXT")
+    assert len(tl.problems([text])) == 2
+
+
+def test_a_word_of_a_text_table_stays_with_a_reason(tree):
+    """--update keeps the reason; without one the baseline is no baseline."""
+    swap(tree, db.TABLE_PATH, '"NODE", "MODUL"', '"NODE", "NODE"')
+    base = tree / ct.BASELINE_PATH
+    with base.open("a", encoding="utf-8") as f:
+        f.write(f"{db.TABLE_PATH}\tnode.de\t2\tthe option's name\n")
+    assert ct.main(["--check"], tree) == 0
+    assert ct.main(["--update"], tree) == 0
+    assert (f"{db.TABLE_PATH}\tnode.de\t1\tthe option's name\n"
+            in base.read_text(encoding="utf-8"))
+    swap(tree, ct.BASELINE_PATH, "\tthe option's name", "")
+    with pytest.raises(SystemExit, match="stays with a reason"):
+        ct.main(["--check"], tree)

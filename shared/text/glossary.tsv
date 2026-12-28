@@ -51,8 +51,24 @@ node	node	Modul (das)	a device of the bench with a radio link: Leistungsmodul (p
 servo-node	servo node	Servo Modul	the node that drives servos and ports, whichever board it has; genitive "des Servo Moduls"	das Modul, das Servos und Ports treibt, mit jeder Platine; Genitiv „des Servo Moduls“	remote servo*; servo module	Servomodul*; Servo-Modul*; Servo-Fernmodul*; Remote-Servo*; Servo-Node*
 servo-node-9x	servo node(9x)	Servo Modul(9x)	the servo node with board 4, 9 servo ports and a rail of its own; no space before the bracket, the name is not inflected; rsn9 only as code: a file, a command, a build target	das Servo Modul mit Platine 4, 9 Servoports und eigener Schiene; kein Leerzeichen vor der Klammer, der Name wird nicht gebeugt; rsn9 nur als Code: eine Datei, ein Befehl, ein Build-Ziel	!rsn9*	!rsn9*
 round-node	round node	rundes Modul	the Waveshare 1.85 board as a node	die Platine Waveshare 1.85 als Modul		Rundmodul*
+power-node	power node	Leistungsmodul	reads voltage and current with an INA228	liest Spannung und Strom mit einem INA228		Power-Modul*
+balance-node	balance node	Auswuchtmodul	measures vibration for BALANCE	misst Schwingungen für AUSWUCHTEN		Wuchtmodul*
+angle-node	angle node	Winkelmodul	measures the angle of a control surface	misst den Winkel eines Ruders
+display-node	display node	Anzeigemodul	shows the bench's readings on the ES3C28P	zeigt die Messwerte des Prüfstands auf dem ES3C28P
 node-scan	node scan	Modulsuche
 dial	Dial	Dial (das)	the wireless knob, as its maker names it	der Funk-Drehknopf, wie sein Hersteller ihn nennt
+# The boards, by their makers' names.  tools/device_names.py holds these and
+# the nodes to one spelling.
+m5stack-dial	M5Stack Dial	M5Stack Dial	the Dial's board	die Platine des Dial	=M5 Dial	=M5 Dial
+k518	JC3636K518C	JC3636K518C	Guition's knob board, K518 in short	die Drehknopf-Platine von Guition, kurz K518
+carrier	rbmod carrier	rbmod-Carrier	the board that holds the RP2350-CAN module	die Platine, die das Modul RP2350-CAN trägt		rbmod-Träger*
+pd-mini	PD mini	PD mini	the bench's supply module, WeAct Studio PD Power Mini	das Netzteilmodul des Prüfstands, WeAct Studio PD Power Mini
+rp2350-can	RP2350-CAN	RP2350-CAN	the IOmcu's Waveshare board	die Waveshare-Platine des IOmcu
+core2350b	Core2350B	Core2350B	a Waveshare board of the servo node	eine Waveshare-Platine des Servo Moduls
+es3c28p	ES3C28P	ES3C28P	the board of the display node and of a servo node	die Platine des Anzeigemoduls und eines Servo Moduls
+ina3221	INA3221	INA3221	the current sensor with 3 channels	der Stromsensor mit 3 Kanälen
+ina228	INA228	INA228	the battery current sensor	der Akkustromsensor
+as5600	AS5600	AS5600	the magnetic angle sensor	der magnetische Winkelsensor
 link	link, NO LINK	Verbindung, KEINE VERBINDUNG	the CAN link to the IOmcu and the radio link to a node; LINK stays on the pill, and the protocol's Link-Page keeps its name	die CAN-Verbindung zum IOmcu und die Funkverbindung zu einem Modul; LINK bleibt auf dem Feld der Kopfzeile, und die Link-Page des Protokolls behält ihren Namen		=Link; =Links
 link-page	protocol page	Page	a page of the link's registers	eine Page mit Registern der Verbindung
 output	output	Ausgang

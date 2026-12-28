@@ -3,6 +3,7 @@
 
 [[problem]]
 id = "which-file"
+number = 12
 where = ["flash"]
 
 [problem.en]
@@ -42,6 +43,7 @@ more = """\
 
 [[problem]]
 id = "flasher-browser"
+number = 13
 where = ["flash"]
 texts = ["flasher/src/i18n.ts:noBrowser"]
 
@@ -87,6 +89,7 @@ steps = [
 
 [[problem]]
 id = "drive-disappears"
+number = 14
 where = ["flash"]
 
 [problem.en]
@@ -121,6 +124,7 @@ more = """\
 
 [[problem]]
 id = "generic-image-on-carrier"
+number = 15
 where = ["setup", "updates"]
 texts = ["BA_QUESTION", "ALERT_CU_RBMOD"]
 
@@ -188,6 +192,7 @@ more = """\
 
 [[problem]]
 id = "settings-gone-after-usb"
+number = 16
 where = ["flash"]
 
 [problem.en]
@@ -235,6 +240,7 @@ more = """\
 
 [[problem]]
 id = "iomcu-found-sometimes"
+number = 17
 where = ["boot"]
 texts = ["BF_NOIO_TITLE"]
 
@@ -276,6 +282,7 @@ steps = [
 
 [[problem]]
 id = "ina3221-address"
+number = 18
 where = ["band", "setup"]
 texts = ["ALERT_SENSE_SILENT_FOUND"]
 
@@ -305,6 +312,7 @@ more = "[Strommonitore](FirstRun-de.md#8-strommonitore-ina228-ina3221)"
 
 [[problem]]
 id = "simulated-tile"
+number = 19
 where = ["menu"]
 
 [problem.en]

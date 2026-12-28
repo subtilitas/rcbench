@@ -823,7 +823,7 @@ ist, hat ebenfalls keine Seriennummer. Für beide trägt die Seite
 ZURÜCKSPIELEN drei Zeilen mehr, und ihr 2s Halten bestätigt das Exemplar:
 
 ```
-Der Prüfstand kann nicht prüfen, ob dies das Servo ist, von dem das Backup stammt. Halte nur, wenn es das ist.
+Halte nur, wenn dies das Servo des Backups ist: Der Prüfstand kann es nicht prüfen.
 Servo: D485HW, ID 0 (0x32).
 Backup vor 5s ausgelesen.
 ```

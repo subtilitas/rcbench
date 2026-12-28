@@ -30,6 +30,9 @@
  * NOTE, REPORT and USER LOGS are one setting each, whichever list sets them.  USER
  * LOGS is a list row on LIMIT RUN and RUDDER AUTO: their READY cards hold
  * READY_ROWS_MAX rows already.
+ * The lists with DUT NAME end their device under test with SERVO LABEL, whose
+ * tap opens one list for all of them: ID PREFIX, SERVO ID, NEW ID, DUT NAME and
+ * PRINT (servo_label_rows.h).
  * LIMIT RUN's and RUDDER AUTO's SERVO is each screen's own (servo_pick.c);
  * with HITEC D SERIES, D RECEIVE follows it.
  * KST opens its EXPERT MODE page, which keeps its 2s hold; LIVE's list is
@@ -175,6 +178,25 @@ static const ui_setlist_custom_t k_hv = {
     .value_text = hv_value, .step = hv_step,
 };
 
+/* ------------------------------------------------- the SERVO LABEL list */
+
+/**
+ * @brief SERVO LABEL's value: the active servo's id, or NONE.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
+static void label_value(char *out, size_t n)
+{
+    svl_id_row.value_text(out, n);
+}
+
+static void label_open(void);
+
+const ui_setlist_custom_t svs_label_row = {
+    .label = TX_SVL_LABEL, .help = TX_SVL_LABEL_HELP,
+    .value_text = label_value, .tap = label_open,
+};
+
 /** @brief The DUT NAME row: the device under test's name, typed on the
  *         name keyboard. */
 #define ROW_DUT_NAME                                                         \
@@ -204,7 +226,21 @@ static const ui_setlist_custom_t k_hv = {
     ROW_DUT_NAME,                                                            \
     ROW_RUN_NOTE,                                                            \
     UI_SL_ROW_SETTING(SET_SERVO_REPORT),                                     \
-    SERVO_LABEL_ROWS
+    UI_SL_ROW_CUSTOM(&svs_label_row)
+
+/** @brief The SERVO LABEL list's rows: what a label print needs, whichever
+ *         list opened it. */
+static const ui_setlist_row_t k_label_rows[] = {
+    { (uint8_t)UI_SL_TEXT, (int8_t)SET_TEXT_SERVO_PREFIX, (setting_id_t)0,
+      TX_COUNT, NULL },
+    UI_SL_ROW_CUSTOM(&svl_id_row),
+    UI_SL_ROW_CUSTOM(&svl_new_row),
+    ROW_DUT_NAME,
+    UI_SL_ROW_CUSTOM(&svl_print_row),
+};
+
+_Static_assert(sizeof(k_label_rows) / sizeof(k_label_rows[0]) == SVL_ROWS,
+               "SVL_ROWS counts the SERVO LABEL list's rows");
 
 /** @brief The hub's rows: the profile, then the device under test. */
 static const ui_setlist_row_t k_hub_rows[] = {
@@ -474,7 +510,7 @@ static const ui_setlist_row_t k_rauto_rows[] = {
     ROW_DUT_NAME,
     ROW_RUN_NOTE,
     UI_SL_ROW_SETTING(SET_LOG_USER),
-    SERVO_LABEL_ROWS,
+    UI_SL_ROW_CUSTOM(&svs_label_row),
 };
 /** @brief RUDDER AUTO's list with its SERVO at HITEC CLASSIC: MARGIN at
  *         0% and locked. */
@@ -491,7 +527,7 @@ static const ui_setlist_row_t k_rauto_c_rows[] = {
     ROW_DUT_NAME,
     ROW_RUN_NOTE,
     UI_SL_ROW_SETTING(SET_LOG_USER),
-    SERVO_LABEL_ROWS,
+    UI_SL_ROW_CUSTOM(&svs_label_row),
 };
 /** @brief RUDDER AUTO's list with its SERVO at HITEC D SERIES: MARGIN at
  *         0% and locked, D RECEIVE under SERVO. */
@@ -509,7 +545,7 @@ static const ui_setlist_row_t k_rauto_d_rows[] = {
     ROW_DUT_NAME,
     ROW_RUN_NOTE,
     UI_SL_ROW_SETTING(SET_LOG_USER),
-    SERVO_LABEL_ROWS,
+    UI_SL_ROW_CUSTOM(&svs_label_row),
 };
 /** @brief LIMIT RUN's list: MODE, the servo, its pulses, CURRENT (SET A),
  *         the programmer's wait, DUT NAME, RUN NOTE and USER LOGS. */
@@ -522,7 +558,7 @@ static const ui_setlist_row_t k_limrun_rows[] = {
     ROW_DUT_NAME,
     ROW_RUN_NOTE,
     UI_SL_ROW_SETTING(SET_LOG_USER),
-    SERVO_LABEL_ROWS,
+    UI_SL_ROW_CUSTOM(&svs_label_row),
 };
 /** @brief LIMIT RUN's list with its SERVO at HITEC D SERIES: D RECEIVE
  *         under SERVO. */
@@ -536,7 +572,7 @@ static const ui_setlist_row_t k_limrun_d_rows[] = {
     ROW_DUT_NAME,
     ROW_RUN_NOTE,
     UI_SL_ROW_SETTING(SET_LOG_USER),
-    SERVO_LABEL_ROWS,
+    UI_SL_ROW_CUSTOM(&svs_label_row),
 };
 /** @brief HITEC's list: SERIES and D receive. */
 static const ui_setlist_row_t k_hitec_rows[] = {
@@ -580,6 +616,16 @@ static const fn_rows_t k_rauto_d = ROWS(k_rauto_d_rows);
 /** @brief RUDDER AUTO's rows on a classic Hitec servo. */
 static const fn_rows_t k_rauto_c = ROWS(k_rauto_c_rows);
 
+/** @brief The SERVO LABEL list's rows. */
+static const fn_rows_t k_label = ROWS(k_label_rows);
+
+/** @brief Whether the SERVO LABEL list shows in the place of the list that
+ *         opened it: label_open() sets it; the home tag, svs_list_open(),
+ *         svs_profile_open() and svs_list_close() clear it. */
+static bool s_label;
+/** @brief The scroll of the list under the SERVO LABEL list, px. */
+static int s_label_from;
+
 /** @brief Whether a function screen shows the profile in its list's place:
  *         svs_profile_open() sets it, svs_list_open() and svs_list_close()
  *         clear it. */
@@ -590,14 +636,18 @@ static bool s_profile;
  *  @return true when the open list is the profile */
 static bool profile_shown(void)
 {
-    return s.fn == SERVO_FN_HUB || s.fn == SERVO_FN_LIVE || s_profile;
+    return !s_label && (s.fn == SERVO_FN_HUB || s.fn == SERVO_FN_LIVE
+                        || s_profile);
 }
 
-/** @brief The function the list is open for, its rows: the profile where
- *         it shows, LIMIT RUN's and RUDDER AUTO's with D RECEIVE while
+/** @brief The function the list is open for, its rows: the SERVO LABEL
+ *         list's while it shows, the profile where it shows, LIMIT RUN's and RUDDER AUTO's with D RECEIVE while
  *         their SERVO is HITEC D SERIES.  @return the rows */
 static const fn_rows_t *rows_now(void)
 {
+    if (s_label) {
+        return &k_label;
+    }
     if (s.fn == SERVO_FN_LIVE) {
         return svs_sbus_bound() ? &k_live_sbus : &k_rows_of[SERVO_FN_LIVE];
     }
@@ -628,11 +678,14 @@ static ui_setlist_row_t list_row(int i)
 
 /**
  * @brief The strip's name: the function's; SERVO's over the profile,
- *         wherever it opened.
+ *         wherever it opened; SERVO LABEL over its list.
  * @return the name in the language in force
  */
 static const char *list_name(void)
 {
+    if (s_label) {
+        return TR(SVL_LABEL);
+    }
     return svs_fn_name(profile_shown() ? SERVO_FN_HUB : (servo_fn_t)s.fn);
 }
 
@@ -664,13 +717,21 @@ static void list_changed(setting_id_t id)
 /**
  * @brief RESET: the list's own settings to their defaults; on the hub
  *        also the profile to STANDARD PWM at 50Hz, TRIM 0, TRAVEL 90°,
- *        REVERSE and HV SERVO off, as at a restart; on TEST HV SERVO off.
+ *        REVERSE and HV SERVO off, as at a restart; on TEST HV SERVO off;
+ *        on the SERVO LABEL list ID PREFIX to its default, DUT NAME and
+ *        the active servo stay.
  */
 static void list_reset(void)
 {
     /* Nothing on a bench gone live under the list in the frame of the
      * hold: the list's rule, the profile's included. */
     if (svs_profile_refused()) {
+        return;
+    }
+    if (s_label) {
+        settings_set_text(SET_TEXT_SERVO_PREFIX,
+                          settings_text_default(SET_TEXT_SERVO_PREFIX));
+        ++s.sl_rev;
         return;
     }
     const fn_rows_t *r = rows_now();
@@ -732,9 +793,34 @@ static const ui_setlist_host_t k_host = {
     .way_out    = list_way_out,
 };
 
+/** @brief A tap on SERVO LABEL: its list in the place of the list shown. */
+static void label_open(void)
+{
+    if (s_label) {
+        return;
+    }
+    s_label_from = s.sl.scroll;
+    s_label = true;
+    ui_setlist_init(&s.sl, &k_host);
+    ui_setlist_open(&s.sl);
+}
+
+/** @brief The home tag over the SERVO LABEL list: the list that opened it,
+ *         at the scroll it had.  A change stays unsaved there, and that
+ *         list's leave warning holds it. */
+static void label_back(void)
+{
+    s_label = false;
+    ui_setlist_init(&s.sl, &k_host);
+    ui_setlist_open(&s.sl);
+    s.sl.scroll = s_label_from;
+    ui_setlist_clamp(&s.sl);
+}
+
 void svs_lists_init(void)
 {
     s_profile = false;
+    s_label = false;
     ui_setlist_init(&s.sl, &k_host);
 }
 
@@ -810,6 +896,7 @@ void svs_list_open(void)
         return;
     }
     s_profile = false;
+    s_label = false;
     close_panels();
     switch ((servo_fn_t)s.fn) {
     case SERVO_FN_KST:
@@ -828,6 +915,7 @@ void svs_list_open(void)
 void svs_list_close(void)
 {
     s_profile = false;
+    s_label = false;
     if (s.sl.open || ui_setlist_covered(&s.sl)) {
         ui_setlist_close(&s.sl);
         ++s.sl_rev;
@@ -845,6 +933,7 @@ void svs_profile_open(int row)
         return;
     }
     close_panels();
+    s_label = false;
     s_profile = s.fn != SERVO_FN_HUB && s.fn != SERVO_FN_LIVE;
     ui_setlist_init(&s.sl, &k_host);
     ui_setlist_open(&s.sl);
@@ -861,7 +950,15 @@ bool svs_list_back(void)
     if (!s.sl.open) {
         return false;
     }
-    if (ui_setlist_back(&s.sl) || ui_setlist_warn(&s.sl)) {
+    if (ui_setlist_back(&s.sl)) {
+        ++s.sl_rev;
+        return true;
+    }
+    if (s_label) {
+        label_back();
+        return true;
+    }
+    if (ui_setlist_warn(&s.sl)) {
         ++s.sl_rev;
         return true;
     }

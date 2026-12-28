@@ -2306,7 +2306,7 @@ until SAVE.
 
 | Screen | OPTIONS opens |
 | --- | --- |
-| the hub | the servo profile: OUTPUT with TYPE, FRAME RATE, PULSE MIN, PULSE CENTER, PULSE MAX, TRIM, TRAVEL, REVERSE and HV SERVO; DUT with NAME, Run note and REPORT; SERVO LABEL with ID PREFIX, SERVO ID, NEW ID and PRINT ([Servo](Servo.md#servo-label-rows)) |
+| the hub | the servo profile: OUTPUT with TYPE, FRAME RATE, PULSE MIN, PULSE CENTER, PULSE MAX, TRIM, TRAVEL, REVERSE and HV SERVO; DUT with NAME, Run note and REPORT; SERVO LABEL, which opens the list with ID PREFIX, SERVO ID, NEW ID, DUT NAME and PRINT ([Servo](Servo.md#servo-label-rows)) |
 | LIVE | the servo profile, the hub's list; ANGLE with ENC CENTER under it |
 | SWEEP | CURVE, SPEED, Range and Dwell time |
 | TEST | VOLTAGE STEPS: Step 4.8V, Step 6.0V, HV SERVO, Step 7.4V, Step 8.4V; BROWN-OUT: Brown-out, Brown-out minimum voltage, Brown-out step; PASS/FAIL LIMITS: Stall threshold, Idle current max, Holding current max, Travel time max; LENGTH AND TIMING: Length by, Test time, Movements, Dwell time, Settling time; RANGE: Range, OUTPUT; DUT: DUT name, Run note, Report; SERVO LABEL as the hub's |
@@ -2358,7 +2358,7 @@ KST's EXPERT MODE page has a layout of its own: its label over a
 page's name. CLOSE at the upper right or the home tag returns
 to the card.
 
-The automatic test's list has 26 rows under seven headings. Each heading's
+The automatic test's list has 23 rows under six headings. Each heading's
 line names what its rows give: VOLTAGE STEPS the steps a run takes, or
 `NO STEP CHOSEN` in the warning colour; BROWN-OUT the walk on the supply
 in force, `From 5.00V down in 0.20V steps to 3.30V, 10 voltages`;

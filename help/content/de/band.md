@@ -173,6 +173,7 @@ OUTPUTS, SETUP, LOGS, FILES, WI-FI und UPDATES haben eigene Hilfeseiten für jed
 
 Eine Störung, die die geöffnete Seite nicht anzeigt, erscheint in einem roten, 44px hohen Band am unteren Bildschirmrand. Es verdeckt die darunterliegenden Inhalte. ARM und die Bedienelemente zum Anhalten des Prüfstands enden oberhalb des Bands.
 
+- Eine Nummer am Ende, etwa `(Problem 34)`, ist sein Eintrag auf [Probleme und Lösungen](problems.md): Suche auf der Seite danach.
 - Ein Alarm verschwindet nach 30s. Ein neuer Alarm beginnt diese Zeit erneut. Der Hinweis einer [Halte-Taste](#halte-tasten) erscheint dagegen 4s lang in Bernsteinfarbe und weicht einem Alarm.
 - Grün heißt 4s lang: Was du verlangt hast, hat geklappt, etwa `ASW 28 GESPEICHERT` auf [MODELL](plane.md). Ein Alarm und ein Hinweis gehen vor. Das Ende eines gelungenen Updates bleibt 30s lang grün.
 - Tippe auf das Band, um den Alarm vorzeitig zu löschen. Am rechten Rand steht ein `x`. Die Seite darunter erhält weder diesen Tipp noch die Berührung eines zweiten Fingers auf dem Band.

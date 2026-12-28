@@ -10,11 +10,13 @@
  * - a_servo_in_doubt_keeps_every_line_of_its_message
  * - the_notes_start_on_their_first_page_again
  * - a_text_before_the_area_is_set_still_ends
+ * - a_warning_ends_with_its_problems_number
  *
  * SPDX-License-Identifier: MIT
  */
 
 #include "kst_panel_screen_rig.h"
+#include "ui_problem.h"
 
 /* The @p i-th note on the page shown, "" past the last. */
 static const char *shown(int i)
@@ -100,15 +102,20 @@ static void standing_shown(void)
     CHECK(drawn.y + drawn.h <= NOTES_FOOT);
 }
 
-/* The rows the message @p m takes. */
+/* The rows the message @p m takes, its problem's number with it. */
 static int message_rows(const kst_prog_msg_t *m)
 {
     char t[KST_PANEL_MSG_LINES][KST_PANEL_LINE];
     const int n = kst_panel_message_lines(m, t);
+    char last[KST_PANEL_LINE + UI_PROBLEM_WORD + 3];
+    unsigned number = 0u;
     int rows = 0;
 
     for (int i = 0; i < n; ++i) {
-        rows += kst_panel_text_rows(t[i]);
+        number = number != 0u ? number : ui_problem_of_line(t[i]);
+        snprintf(last, sizeof(last), "%s", t[i]);
+        ui_problem_append(i == n - 1 ? number : 0u, last, sizeof(last));
+        rows += kst_panel_text_rows(last);
     }
     return rows;
 }
@@ -327,6 +334,30 @@ TEST_CASE(a_text_before_the_area_is_set_still_ends)
     kst_panel_init(AREA);
 }
 
+/* A warning and a danger end with the number of their problem, once, after
+ * the last line; news has none. */
+TEST_CASE(a_warning_ends_with_its_problems_number)
+{
+    char t[KST_PANEL_MSG_LINES][KST_PANEL_LINE];
+    char want[KST_PANEL_LINE + UI_PROBLEM_WORD + 3];
+    kst_prog_msg_t m = { .id = KST_PROG_MSG_SES + KST_SES_ERR_NO_SERVO,
+                         .level = KST_PROG_DANGER, .reg = 0xFFu, .seq = 77u };
+
+    fresh();
+    show();
+    M->msg = m;
+    show();
+    CHECK_EQ(kst_panel_message_lines(&m, t), 1);
+    CHECK(ui_problem_of(TX_KP_S_NO_SERVO) != 0u);
+    snprintf(want, sizeof(want), "%s (Problem %u)", TR(KP_S_NO_SERVO),
+             ui_problem_of(TX_KP_S_NO_SERVO));
+    CHECK_STR_EQ(kst_panel_shown_bottom(), want);
+    m.level = KST_PROG_INFO;
+    M->msg = m;
+    show();
+    CHECK_STR_EQ(kst_panel_shown_bottom(), TR(KP_S_NO_SERVO));
+}
+
 int main(void)
 {
     RUN(the_notes_flow_from_under_the_rows);
@@ -335,5 +366,6 @@ int main(void)
     RUN(a_servo_in_doubt_keeps_every_line_of_its_message);
     RUN(the_notes_start_on_their_first_page_again);
     RUN(a_text_before_the_area_is_set_still_ends);
+    RUN(a_warning_ends_with_its_problems_number);
     return test_summary("kst_panel_notes");
 }

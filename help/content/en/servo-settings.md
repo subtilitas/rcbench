@@ -138,16 +138,17 @@ The active voltage and current caps constrain set points and run steps. They app
 
 ## SERVO LABEL, on every list with DUT name
 
-![The SERVO LABEL rows](view:servo-label-rows)
+![The SERVO LABEL list](view:servo-label-rows)
 ![SERVO ID's list](view:servo-label-pick)
 
-The hub's, LIVE's, TEST's, LIMIT RUN's and RUDDER AUTO's lists end with SERVO LABEL: the labelled servo the next run files under, in `Servos/<id>` on the card.
+The hub's, LIVE's, TEST's, LIMIT RUN's and RUDDER AUTO's lists have the row SERVO LABEL: the labelled servo the next run files under, in `Servos/<id>` on the card. The row shows its id, or NONE. A tap opens the SERVO LABEL list, the same from all five; the home tag goes back to the list it came from.
 
 | Row | What it does |
 |---|---|
 | ID prefix | the part before the `-` that NEW ID uses, up to 17 characters, `SERVO` by default; spaces at the ends are dropped; OK asks a save at once |
 | SERVO ID | the active servo's id, or NONE; a tap opens NONE, the card's 6 newest ids and TYPE ID. NONE clears it; an id makes it active |
 | NEW ID | `NEXT` and the next id, `NEXT KST_X10-00008`; a tap makes it, its folder, and that servo active |
+| DUT name | the name printed under the id, the same setting as on the other lists |
 | PRINT | the active servo's label on the printer bound on [Wireless](setup-wireless.md#the-label-printer): its QR code, its id and DUT name. The value names the printer, then follows the job, `SENDING 3/5`, and ends on `PRINTED, 293 LEFT` or the error, which also goes to the band |
 
 TYPE ID opens the keyboard on the saved prefix and its `-`, for a servo whose label is not at hand. It takes 23 characters, folds lower case to upper and trims nothing. An id that is not one is refused on the keyboard with the rule it breaks, such as `5 of 0-9, A-Z after the last -`. A taken id does what a scan of its label does: the same notices in the alert band, DUT name from a known servo's newest run, `NEW ON THIS CARD` for an id the card does not hold.

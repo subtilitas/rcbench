@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The ANGLE node's deflection maths (shared/bench/hinge.c), with its
+ * @brief The angle node's deflection maths (shared/bench/hinge.c), with its
  *         calibration (shared/bench/acc_cal.c) and the QMI8658's FIFO parse
  *         (shared/sense/qmi8658.c) in front of it.
  *

@@ -14,7 +14,7 @@ The bus-fault screen explains why the panel and IOmcu cannot communicate over th
 
 The panel runs a 1200ms CAN echo self-test during every startup splash. Unless every test frame returns intact, this screen opens instead of the menu.
 
-- The heading gives the verdict.
+- The heading gives the verdict. The bar's right end names its entry on [Problems and solutions](problems.md), such as `Problem 23`.
 - WHAT THIS MEANS explains it in one line.
 - CHECK IN THIS ORDER lists the checks, starting with the least costly.
 - The right column shows the counts at both ends: sent, returned, altered and lost.

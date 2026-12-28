@@ -6,7 +6,7 @@ order: 90
 
 # Probleme und Lösungen
 
-Jeder Eintrag beginnt mit dem, was das Panel zeigt oder was du am Prüfstand siehst. Danach folgen die Ursache und die Schritte. Die Abschnitte stehen in der Reihenfolge, in der man beim Aufbau auf sie trifft. Texte in `code` stehen so auf dem Panel. Suche auf der Seite nach dem Text auf dem Bildschirm, um dein Problem zu finden.
+Jeder Eintrag beginnt mit dem, was das Panel zeigt oder was du am Prüfstand siehst. Danach folgen die Ursache und die Schritte. Die Abschnitte stehen in der Reihenfolge, in der man beim Aufbau auf sie trifft. Texte in `code` stehen so auf dem Panel. Ein Fehler auf dem Panel endet mit seiner Nummer auf dieser Seite, zum Beispiel `Problem 12`: Suche auf der Seite danach. Einen Fehler ohne Nummer findest du über seinen Text.
 
 Der IOmcu (Input/Output-Mikrocontroller) ist das Modul RP2350-CAN. Der rbmod-Carrier ist die Platine, die dieses Modul trägt ([Der rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de)).
 
@@ -15,6 +15,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 ## Aufbau und Versorgung
 
 ### Das Display passt nicht in das Gehäuse
+
+Problem 1
 
 **Was du siehst:** Das Glas stößt an den Rand des Fensters, bevor die Platine plan aufliegt.
 
@@ -30,6 +32,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Der Lötkolben erreicht die Pins des Moduls auf dem Carrier nicht
 
+Problem 2
+
 **Was du siehst:** Die JST-PH-Stecker stehen neben einer Pinreihe des Moduls RP2350-CAN und sind dem Lötkolben im Weg.
 
 **Warum:** Die Stecker wurden vor dem Modul gelötet.
@@ -41,6 +45,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Eine Teileliste nennt einen Elko mit 25V 1500µF, und der Carrier hat keinen Platz dafür
 
+Problem 3
+
 **Was du siehst:** Nach dem Aufbau bleibt ein Filterkondensator übrig.
 
 **Warum:** Einige ältere Teilelisten nennen ihn. Der rbmod-Carrier verwendet ihn nicht. Ein Kondensator dieser Größe am Versorgungseingang verhindert, dass USB-C PD (Power Delivery) 15V aushandelt.
@@ -49,6 +55,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Die großen Löcher der INA3221-Platine und des USB-C-Triggers brauchen einen Draht
 
+Problem 4
+
 **Was du siehst:** Zwei Gruppen von Löchern auf dem rbmod-Carrier sind zu groß für eine Stiftleiste.
 
 **Warum:** Durch sie fließen der Versorgungsstrom des Prüfstands und der Strom der Servos.
@@ -56,6 +64,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Was du tust:** Nimm Litze mit 1mm² bis 1,5mm².
 
 ### Das Gehäuse hat neben dem USB-C-Eingang eine XT60-Buchse
+
+Problem 5
 
 **Was du siehst:** zwei Stecker für Strom an der unteren Wand des Gehäuses.
 
@@ -69,6 +79,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Zwei GND-Leitungen führen vom Panel zum IOmcu
 
+Problem 6
+
 **Was du siehst:** Das CAN-Kabel und das Heartbeat-Kabel enthalten je eine GND-Leitung.
 
 **Warum:** Jedes Kabel führt seine eigene Rückleitung neben den Signalen. Beide Leitungen sind dasselbe Netz.
@@ -76,6 +88,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Was du tust:** Schließe beide an. Für die Funktion genügt eine.
 
 ### Ein Messgerät zeigt eine Verbindung zwischen Pins des Carriers
+
+Problem 7
 
 **Was du siehst:** Das Messgerät piept oder zeigt am Carrier ohne Versorgung einen kleinen Widerstand.
 
@@ -92,6 +106,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Ein Messgerät zeigt etwa 225kΩ zwischen VCC\_PDMINI und VIN3+ des INA3221
 
+Problem 8
+
 **Was du siehst:** Kanal 1 und 2 zeigen eine direkte Verbindung, Kanal 3 nicht.
 
 **Warum:** Das ist so vorgesehen. Kanal 1 und 2 messen die Servoschienen, die der PD mini speist. Kanal 3 misst die 5V der Programmierports, die ein eigener Wandler liefert, M7.
@@ -101,6 +117,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Der Strommonitor](https://github.com/subtilitas/rcbench/wiki/Carrier-de#der-strommonitor)
 
 ### `EINGANG 5.1V: BENÖTIGT 15V. VERSORGUNGSSPANNUNG PRÜFEN`
+
+Problem 9
 
 **Was du siehst:** diese Zeile im Alarmband, oder ein Servo an J1, das nicht auf VERBINDEN antwortet.
 
@@ -117,6 +135,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Die Eingangsversorgung](https://github.com/subtilitas/rcbench/wiki/Carrier-de#die-eingangsversorgung)
 
 ### `ANTWORTET NICHT` oder `SIMULIERT: SCHALTE IN PD MINI EIN` auf SUPPLY
+
+Problem 10
 
 **Was du siehst:** Die Kopfzeile von SUPPLY zeigt einen dieser Texte oder `PD MINI OHNE PINS`. RECEIVER zeigt `PD MINI ANTWORTET NICHT` oder `KEIN PD MINI EINGERICHTET`.
 
@@ -136,6 +156,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Die Ausgangsspannung des PD mini lässt sich nicht höher stellen
 
+Problem 11
+
 **Was du siehst:** An einem Eingang mit 5V endet der Sollwert bei 4,3V.
 
 **Warum:** Der PD mini setzt die Spannung nur herab. Sein Ausgang bleibt mindestens 0,7V unter dem Eingang.
@@ -147,6 +169,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 ## Erster Start
 
 ### Welche Datei zu meiner Platine gehört
+
+Problem 12
 
 **Was du siehst:** Ein Release enthält mehrere Dateien für den IOmcu.
 
@@ -165,6 +189,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Der Web-Flasher meldet, dass der Browser kein Web Serial oder kein WebUSB hat
 
+Problem 13
+
 **Was du siehst:** `Dieser Browser hat weder Web Serial noch WebUSB.` oder eine der beiden Zeilen, die nur eines davon nennen.
 
 **Warum:** Der Web-Flasher schreibt über diese beiden Schnittstellen. Er läuft in Chrome oder Edge auf einem Desktop-Computer.
@@ -177,6 +203,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Das Laufwerk `RP2350` verschwindet nach dem Kopieren
 
+Problem 14
+
 **Was du siehst:** Das Laufwerk schließt sich, sobald die Datei kopiert ist. Manche Computer melden ein entferntes Laufwerk.
 
 **Warum:** Das ist das normale Ende des Ladens. Das Modul startet in sein neues Image.
@@ -186,6 +214,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Die Partitionstabelle des IOmcu](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#die-partitionstabelle-des-iomcu)
 
 ### Auf dem rbmod-Carrier lassen sich Pins ändern, oder PD mini TX und RX zeigen -1
+
+Problem 15
 
 **Was du siehst:** SETUP hat keine Kachel LAYOUT, und OUTPUTS zeigt eine Platine statt der Felder J2-1 bis J2-4. Das Panel fragt `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?`. Es kann auch `Generisches IOmcu-Image auf dem rbmod-Carrier. Installiere rcbench-iomcu-rbmod auf UPDATES.` zeigen.
 
@@ -203,6 +233,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Nach dem Flashen über USB fehlen die Einstellungen des Panels
 
+Problem 16
+
 **Was du siehst:** Das Panel startet mit seinen Vorgaben, und die Module sind nicht gebunden.
 
 **Warum:** `rcbench-panel-merged.bin` an 0x0 überschreibt auch den Teil des Flash, in dem die Einstellungen liegen.
@@ -217,6 +249,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Der IOmcu wird bei einem Start gefunden und beim nächsten nicht
 
+Problem 17
+
 **Was du siehst:** `KEIN IOMCU` bei manchen Starts, mit derselben Verdrahtung.
 
 **Warum:** Die Versorgung kann zu schwach sein. Am USB-Port eines Computers oder an einem dünnen Kabel bricht die Spannung ein, während das Panel startet.
@@ -229,6 +263,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `INA3221 antwortet nicht unter 0x40, eines unter 0x41. Stelle diese Adresse auf SENSORS ein.`
 
+Problem 18
+
 **Was du siehst:** diese Zeile im Alarmband, manchmal nur bei einzelnen Starts.
 
 **Warum:** Die vier Lötbrücken A0 des Moduls von DAOKAI sind im Lieferzustand offen. Seine Adresse wechselt dann zwischen 0x40 und 0x41.
@@ -238,6 +274,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Strommonitore](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#8-strommonitore-ina228-ina3221)
 
 ### Eine Kachel im Menü zeigt `SIMULIERT`
+
+Problem 19
 
 **Was du siehst:** Die Marke steht auf der Kachel, obwohl Teile angeschlossen sind.
 
@@ -257,6 +295,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 ## Verbindung zum IOmcu
 
 ### `KEIN IOMCU` vor dem Menü
+
+Problem 20
 
 **Was du siehst:** einen bernsteinfarbenen Balken mit `KEIN IOMCU` und `Kein IOmcu hat geantwortet.` Die Taste TIPPEN ZUM FORTFAHREN führt in das Menü in Simulation.
 
@@ -280,6 +320,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Ein roter Bildschirm mit Testframes vor dem Menü
 
+Problem 21
+
 **Was du siehst:** `Kein Testframe kam zurück.`, `Testframes kamen mit veränderten Daten zurück.`, `Einige Testframes gingen verloren.` oder `Testframes gingen verloren: Teste noch einmal.`
 
 **Warum:** Das Panel sendet bei jedem Start Testframes über den CAN-Bus. Sie kamen nicht oder verändert zurück.
@@ -293,6 +335,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)
 
 ### `Kein Testframe kam zurück.`
+
+Problem 22
 
 **Was du siehst:** der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist `Kein Testframe kam zurück.` WAS DAS BEDEUTET lautet `Keine Antwort am Bus. Die beiden Platinen können keine Daten austauschen.`
 
@@ -310,6 +354,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `Testframes kamen mit veränderten Daten zurück.`
 
+Problem 23
+
 **Was du siehst:** der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist `Testframes kamen mit veränderten Daten zurück.` WAS DAS BEDEUTET lautet `Frames kommen mit veränderten Daten an. Prüfe Verkabelung und Bit-Timing.`
 
 **Warum:** Frames kommen über den Bus und kommen falsch an. Ein fehlender Abschlusswiderstand spiegelt sie, und der Abtastzeitpunkt oder das Bit-Timing der beiden Enden kann abweichen.
@@ -324,6 +370,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)
 
 ### `Einige Testframes gingen verloren.`
+
+Problem 24
 
 **Was du siehst:** der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist `Einige Testframes gingen verloren.` WAS DAS BEDEUTET lautet `Einige Frames gehen verloren. Der Bus meldet Fehler.`
 
@@ -340,6 +388,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `Testframes gingen verloren: Teste noch einmal.`
 
+Problem 25
+
 **Was du siehst:** der rote Balken `CAN-BUS-FEHLER` vor dem Menü. Die Überschrift ist `Testframes gingen verloren: Teste noch einmal.` WAS DAS BEDEUTET lautet `Frames kamen korrekt an, wurden aber ungelesen verworfen. Kein Verkabelungsfehler.`
 
 **Warum:** die Frames kamen auf der Leitung korrekt an, und das Panel hat sie nicht rechtzeitig gelesen: Ein Empfangspuffer ist übergelaufen. Die Verkabelung ist nicht die Ursache.
@@ -352,6 +402,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)
 
 ### `Panel vom Bus getrennt.` oder `Panel verbindet sich neu.`
+
+Problem 26
 
 **Was du siehst:** der Bus-Fehler-Bildschirm öffnet sich, wenn eine Verbindung, die lief, 4s lang verloren war. Der Balken lautet `VERBINDUNG VERLOREN`, die Überschrift `Panel vom Bus getrennt.` oder `Panel verbindet sich neu.` WAS DAS BEDEUTET lautet `Zu viele Frames blieben unbestätigt. Der Controller sendet nicht mehr.` oder `Der Controller wartet vor dem Neuverbinden auf Busruhe. Warte 3s.` Bei ARMED bleibt der Bildschirm geschlossen; das Alarmband meldet dann die verlorene Verbindung.
 
@@ -367,6 +419,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `Verbindung antwortet nicht mehr.`
 
+Problem 27
+
 **Was du siehst:** der Bus-Fehler-Bildschirm mit dem Balken `VERBINDUNG VERLOREN` und der Überschrift `Verbindung antwortet nicht mehr.` WAS DAS BEDEUTET lautet `Der Controller ist am Bus, aber kein Gerät bestätigt seine Frames.` Die rechte Spalte lautet `läuft`.
 
 **Warum:** der CAN-Controller des Panels ist am Bus, und kein Gerät bestätigt seine Frames. Der IOmcu ist aus, oder die Leitungen erreichen ihn nicht.
@@ -381,6 +435,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `CAN-Controller des Panels ist gestoppt.` oder `Controller-Zustand nicht auslesbar.`
 
+Problem 28
+
 **Was du siehst:** der Bus-Fehler-Bildschirm mit dem Balken `VERBINDUNG VERLOREN` und einer dieser Überschriften. WAS DAS BEDEUTET lautet `Der Controller wurde nach dem Stopp nicht neu gestartet. Das ist ein Fehler im Panel.` oder `Der Treiber läuft nicht. Es können keine Daten gesendet werden.`
 
 **Warum:** der Controller wurde nach dem Stopp nicht neu gestartet, oder sein Treiber läuft nicht, darum können keine Daten gesendet werden. Der Fehler liegt in der Firmware des Panels, nicht an der angeschlossenen Prüfstand-Hardware.
@@ -392,6 +448,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Der Bus-Fehler-Bildschirm](https://github.com/subtilitas/rcbench/wiki/Bringup-de#der-bus-fehler-bildschirm)
 
 ### `ARM abgelehnt: IOmcu ohne Heartbeat.`
+
+Problem 29
 
 **Was du siehst:** Die Zeile endet mit `Prüfe Leitung IO28-GPIO 3 oder STOP-Taster (FEHLER 10).` Mit der Einstellung für einen STOP-Taster lautet sie `ARM abgelehnt: HWSTOP. Löse den STOP-Taster oder prüfe seine Leitung, IO28 zu GPIO 3.`
 
@@ -407,6 +465,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `Das Netzteil bleibt aus: Der IOmcu ist noch gestoppt. Drücke STOP, dann halte ihn 2s.`
 
+Problem 30
+
 **Was du siehst:** Das Band zeigt `FEHLER 01`, und das Netzteil schaltet nicht ein. Bei den 5V der Programmierports beginnt die Zeile mit `PROG 5V bleibt aus: Der IOmcu ist noch gestoppt.`
 
 **Warum:** Die Verbindung war 200ms still, zum Beispiel bei einem Neustart des Panels. Der IOmcu hält seinen Failsafe, bis er gelöscht wird. Das 2s-Halten von EIN löscht ihn, aber nur bei SAFE, mit FEHLER 01 als einzigem Fehler und ohne gehaltenen Programmierport.
@@ -420,6 +480,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Verhalten bei Linkausfall](https://github.com/subtilitas/rcbench/wiki/Link-de#verhalten-bei-linkausfall)
 
 ### `Das Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`
+
+Problem 31
 
 **Was du siehst:** Das Band zeigt `FEHLER 10`, und das Netzteil schaltet nicht ein. Bei den 5V der Programmierports lautet die Zeile `PROG 5V bleibt aus: kein Heartbeat am IOmcu. Prüfe STOP-Taster und Heartbeat-Leitung.`
 
@@ -435,6 +497,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `Firmware von Panel und IOmcu passt nicht zusammen, ARMED gesperrt. Aktualisiere über UPDATES.`
 
+Problem 32
+
 **Was du siehst:** diese Zeile im Alarmband. Der Splash markiert den Schritt IOmcu als fehlgeschlagen, neben der Version, die der IOmcu gemeldet hat.
 
 **Warum:** der IOmcu meldet eine andere Hauptversion des Verbindungsprotokolls als das Panel. Das Panel behandelt ihn als abwesend: Die Verbindung bleibt unten, kein Schreibzugriff erreicht den IOmcu, und seine Ausgänge bleiben aus.
@@ -447,6 +511,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Protokoll](https://github.com/subtilitas/rcbench/wiki/Link-de#protokoll)
 
 ### `DER IOMCU HING UND STARTETE NEU. HALTE ARM ZUM WEITERMACHEN; KOMMT ES WIEDER, MELDE ES`
+
+Problem 33
 
 **Was du siehst:** diese Zeile im Alarmband, mit `FEHLER 80` im Band.
 
@@ -463,6 +529,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`
 
+Problem 34
+
 **Was du siehst:** ARM, AUSGANG EIN, PROG 5V EIN oder der Start eines Tests wird mit dieser Zeile abgelehnt. STOP bleibt rot in einem hellen Rahmen, und der Chip für den Zustand lautet STOP statt SAFE oder ARMED.
 
 **Warum:** ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der Bildschirm wechselt und wenn die Verbindung zurückkommt. Ein ARM löst ihn nicht.
@@ -478,6 +546,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### STOP nicht gelöst nach dem Halten
 
+Problem 35
+
 **Was du siehst:** das Band zeigt `STOP nicht gelöst: IOmcu meldete nicht binnen 2s alles aus. Halte STOP noch einmal 2s.` oder `STOP nicht gelöst: Zweite Berührung oder Touch-Aussetzer im Halten. Halte STOP 2s erneut.`
 
 **Warum:** erste Zeile: Der IOmcu hat nicht binnen 2000ms alle Ausgänge als aus gelesen, darum bleibt die Sperre, und der Heartbeat bleibt zurückgehalten. Zweite Zeile: Eine zweite Berührung, ein verlorenes Touch-Ereignis oder ein Touch-Controller, der 100ms nicht antwortete, hat das Halten gestört.
@@ -490,6 +560,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [STOP: anhalten und lösen](https://github.com/subtilitas/rcbench/wiki/Stop-de)
 
 ### `Das Bild stand 1s still, alles ist aus. Halte ARM zum Weitermachen; kommt es wieder, melde es.`
+
+Problem 36
 
 **Was du siehst:** diese Zeile im Alarmband, nachdem der Bildschirm wieder zeichnet.
 
@@ -504,6 +576,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `Der Touchscreen antwortet nicht, ARMED ist gesperrt. Schalte das Panel aus und ein.`
 
+Problem 37
+
 **Was du siehst:** diese Zeile im Alarmband nach dem Startbildschirm. Sie hat kein x.
 
 **Warum:** der Touch-Controller hat beim Start nicht geantwortet. Der Alarm bleibt bis zum Neustart, weil keine Berührung zum Antippen da ist. Der Prüfstand startet SAFE und kann nicht auf ARMED schalten.
@@ -515,6 +589,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Das Alarmband](https://github.com/subtilitas/rcbench/wiki/Screens-de#das-alarmband)
 
 ### Das Panel ist nach einem Fehler oder nach einem Einbruch der Versorgungsspannung neu gestartet
+
+Problem 38
 
 **Was du siehst:** nach dem Startbildschirm zeigt das Alarmband `Das Panel startete nach einem Fehler seiner Firmware neu. Melde ihn (PANIC).` oder `Panel neu gestartet: Versorgungsspannung eingebrochen (BROWNOUT). Prüfe Kabel und Netzteil.`
 
@@ -529,9 +605,11 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`
 
+Problem 39
+
 **Was du siehst:** ARM, AUSGANG EIN, PROG 5V EIN oder der Start einer Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und das eines Funkgeräts `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig ist.`
 
-**Warum:** ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des Leistungsmoduls oder des Wuchtmoduls. Das WLAN startet währenddessen nicht. AUS, DISARM, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.
+**Warum:** ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des Leistungsmoduls oder des Auswuchtmoduls. Das WLAN startet währenddessen nicht. AUS, DISARM, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.
 
 **Was du tust:** Warte das Ende des Updates ab.
 
@@ -543,6 +621,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Das Update über SDIO](https://github.com/subtilitas/rcbench/wiki/C6-de#das-update-über-sdio)
 
 ### `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`
+
+Problem 40
 
 **Was du siehst:** diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG 5V EIN gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE PROG 2`, mit der Nummer des Ports.
 
@@ -560,6 +640,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `IOmcu kann nicht über CAN aktualisiert werden. Installiere die Firmware einmal über USB.`
 
+Problem 41
+
 **Was du siehst:** diese Zeile im Alarmband nach einem Start.
 
 **Warum:** Der Flash des IOmcu hat keine Partitionstabelle. Das ist bei 0.18.0 und älter so, und bei einem Image, das ohne seine Installationsdatei geladen wurde.
@@ -572,6 +654,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Der IOmcu über CAN](https://github.com/subtilitas/rcbench/wiki/FirstRun-de#der-iomcu-über-can)
 
 ### `GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.` auf einem Panel mit 0.23.18 oder älter
+
+Problem 42
 
 **Was du siehst:** Die Suche nach Updates endet mit dieser Zeile und einer der Zeilen in der Tabelle. Das Panel steht auf TESTING.
 
@@ -594,6 +678,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Ein Servo an J2 des rbmod-Carriers bewegt sich nicht
 
+Problem 43
+
 **Was du siehst:** Das Servo an J2 steht still, obwohl SERVO auf ARMED ist.
 
 **Warum:** PORT steht auf einem Programmierport von J1, die Position an J2 ist nicht als SERVO PWM zugeordnet, oder J2 hat keine Versorgung. Ein Image 0.24.0 oder älter nennt J2 in der Liste PORT `OUTPUTS`.
@@ -609,6 +695,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Der Servotest steuert den falschen Anschluss an
 
+Problem 44
+
 **Was du siehst:** Das Servo steht still, und ein anderes bewegt sich.
 
 **Warum:** Der Servotester steuert entweder die Servoausgänge oder einen Programmierport an, nie beides. Er behält die Wahl über einen Neustart.
@@ -621,6 +709,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Der Programmierport](https://github.com/subtilitas/rcbench/wiki/Carrier-de#der-programmierport)
 
 ### J1-1 liegt nicht an der ersten Position von J1
+
+Problem 45
 
 **Was du siehst:** Das Servo steckt an Position 1 von J1, PORT zeigt `J1-1 PROG-PORT`, und eine andere Position bewegt sich.
 
@@ -639,6 +729,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Wie herum ein Servostecker an J1 und J2 gehört
 
+Problem 46
+
 **Was du siehst:** drei Pins übereinander, ohne Führung für den Stecker.
 
 **Warum:** Die Anschlüsse sind offene Stiftleisten.
@@ -649,6 +741,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Ein Servo an J1 hat Spannung und bewegt sich nicht
 
+Problem 47
+
 **Was du siehst:** PROG 5V zeigt EIN, der gewählte PROG-PORT ist die Position des Servos, und das Servo bekommt keinen Puls.
 
 **Warum:** Der Carrier ist ein V1, und das Panel führt ihn als V2. Die zwei verbinden die Positionen von J1 in anderer Reihenfolge mit den GPIOs.
@@ -658,6 +752,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [V1 oder V2](https://github.com/subtilitas/rcbench/wiki/Carrier-de#v1-oder-v2)
 
 ### Ein Servo an J1 hat keine Spannung
+
+Problem 48
 
 **Was du siehst:** 0V zwischen + und GND an J1.
 
@@ -675,6 +771,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `INA3221 0x40 CH2 zeigt höchstens 1.64A, der Strom ist höher. Nimm kleineren Shunt.`
 
+Problem 49
+
 **Was du siehst:** diese Zeile, während sich ein Servo bewegt. Die Zahl nach CH ist der Kanal.
 
 **Warum:** Der Shunt des Moduls mit 0,1Ω misst bis 1,638A. Ein größeres Servo zieht zu Beginn einer Bewegung für einige ms mehr. Der Wert ist eine Untergrenze. Der Prüfstand bleibt eingeschaltet.
@@ -688,6 +786,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Vollausschlag der Schienenkanäle](https://github.com/subtilitas/rcbench/wiki/Carrier-de#vollausschlag-der-schienenkanäle)
 
 ### RECEIVER zeigt `KEIN SIGNAL`
+
+Problem 50
 
 **Was du siehst:** Die Spuren bleiben mit angeschlossenem Empfänger leer.
 
@@ -704,6 +804,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Einen Empfänger anschließen](https://github.com/subtilitas/rcbench/wiki/Receivers-de#einen-empfänger-anschließen)
 
 ### Das Band nennt den AS5600
+
+Problem 51
 
 **Was du siehst:** das Band zeigt eine der vier Zeilen der Tabelle, jeweils eine.
 
@@ -726,6 +828,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 ## Servoprogrammierer
 
 ### VERBINDEN im Hitec-Programmierer endet mit einer Zeile, oder ein Auslesen endet
+
+Problem 52
 
 **Was du siehst:** eine Zeile auf der Seite HITEC nennt den IOmcu, den Port, STOP oder ein Protokoll, oder sagt, dass das Servo nicht antwortete, dass eine Antwort beschädigt war oder dass ein Schritt endete.
 
@@ -755,6 +859,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Der Hitec-Programmierer nimmt eine Änderung oder ein Verlassen nicht an
 
+Problem 53
+
 **Was du siehst:** ein Tippen auf einen Wert, auf VERLASSEN oder ein Schreiben endet mit einer Zeile zum Wert oder zu ungeschriebenen Änderungen.
 
 **Warum:** eine Änderung ändert einen Entwurf im Panel, und das Tastenfeld nimmt nur Werte an, die die Einstellung zulässt. Der Wert einer Nachbarzelle kann eine Änderung sperren. Nichts erreicht das Servo vor dem 2s-Halten auf n WERTE SCHREIBEN.
@@ -775,6 +881,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Hitec-Programmer: Ändern](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#ändern)
 
 ### Der Hitec-Programmierer meldet, dass ein Schreiben nicht geprüft wurde oder unterbrochen war
+
+Problem 54
 
 **Was du siehst:** eine Zeile auf der Seite HITEC nach einem Schreiben nennt das Register, den gespeicherten Wert oder das Speichern. Die Schreibfreigabe ist geschlossen.
 
@@ -799,6 +907,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Der Hitec-Programmierer speichert eine Datei nicht oder lädt sie nicht
 
+Problem 55
+
 **Was du siehst:** eine Zeile auf der Seite HITEC nach einem Speichern, Laden oder ZURÜCKSPIELEN nennt die Karte, die Datei oder das Servo.
 
 **Warum:** eine Servodatei ist eine Textdatei in `BENCH/HITEC/CONF` der SD-Karte des Panels und heißt `HITEC001` bis `HITEC999`. Das Panel prüft vor dem Laden ihre Prüfsummenzeile, ihre Serie und ihr Layout. Eine von Hand geänderte Datei lässt sich nicht laden. Ein Zurückspielen startet nur für das Servo, aus dem das Backup stammt.
@@ -810,7 +920,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Nicht gespeichert: Nimm den Schreibschutz weg. Hilft das nicht, prüfe BENCH/HITEC/CONF am Computer.` | Die Karte ist schreibgeschützt, oder `BENCH`, `BENCH/HITEC` oder `BENCH/HITEC/CONF` ist auf der Karte eine Datei und kein Ordner. Nimm den Schreibschutz weg. Hilft das nicht, prüfe die Ordner am Computer. |
 | `Die Datei ist beschädigt, ihr Ende fehlt: Wähle eine andere.` | Die Datei endet vor ihrer Prüfzeile. Die zweite Zeile lautet `Von Hand geänderte Dateien gehen nicht: Wähle eine, die der Prüfstand gespeichert hat.` |
 | `1 gespeicherter Wert außerhalb der Einstellungen weicht ab. Er wird nicht geladen.` | Ein Wert außerhalb der Einstellungen weicht zwischen Datei und Servo ab. Er wird nicht geladen. |
-| `Der Prüfstand kann nicht prüfen, ob dies das Servo ist, von dem das Backup stammt. Halte nur, wenn es das ist.` | ZURÜCKSPIELEN: Ein Servo der D-Serie hat kein Seriennummernregister, das der Prüfstand kennt, und ein klassisches Servo hat vielleicht keine Seriennummer. Das 2s-Halten bestätigt das Gerät. Halte nur, wenn es das Servo des Backups ist. |
+| `Halte nur, wenn dies das Servo des Backups ist: Der Prüfstand kann es nicht prüfen.` | ZURÜCKSPIELEN: Ein Servo der D-Serie hat kein Seriennummernregister, das der Prüfstand kennt, und ein klassisches Servo hat vielleicht keine Seriennummer. Das 2s-Halten bestätigt das Gerät. Halte nur, wenn es das Servo des Backups ist. |
 | `Nicht gestartet, evtl. ist es nicht das Servo des Backups: Verbinde dieses, lies es aus.` | ZURÜCKSPIELEN startete nicht, weil dies nicht sicher das Servo des Backups ist. Verbinde das Servo des Backups und lies es aus. Die zweite Zeile lautet `Bestätige es mit 2s Halten auf der Seite ZURÜCKSPIELEN.` |
 | `2 gespeicherte Werte außerhalb der Einstellungen weichen ab. Sie werden nicht geladen.` | Werte außerhalb der Einstellungen weichen zwischen Datei und Servo ab. Sie werden nicht geladen. Die Zeile für einen Wert lautet `1 gespeicherter Wert außerhalb der Einstellungen weicht ab. Er wird nicht geladen.` |
 | `Werte außerhalb der Einstellungen, nicht geschrieben: 1.` | Auf der Seite von VERLASSEN: Geladene Zellen, die zu keiner Einstellung gehören, werden gezählt und nicht geschrieben. |
@@ -818,6 +928,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Hitec-Programmer: Servodateien](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#servodateien)
 
 ### SERVO BEWEGEN oder ANSCHLAG SUCHEN im Hitec-Programmierer endet mit einer Zeile
+
+Problem 56
 
 **Was du siehst:** eine Zeile auf der Seite HITEC nennt ein blockiertes Ruderhorn, einen Strom, den AS5600, die Versorgung oder eine Suche, die keinen Anschlag fand.
 
@@ -840,6 +952,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Hitec: SERVO BEWEGEN und ANSCHLAG SUCHEN](https://github.com/subtilitas/rcbench/wiki/HitecMove-de)
 
 ### VERBINDEN im Servoprogrammierer endet mit einer Zeile zum Port oder zur Versorgung
+
+Problem 57
 
 **Was du siehst:** die Zeile unter VERBINDEN auf der Seite KST nennt den Port, die Spannung, den Strom oder den PD mini, und es beginnt keine Sitzung.
 
@@ -864,6 +978,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### VERBINDEN im Servoprogrammierer meldet, dass der IOmcu noch gestoppt ist
 
+Problem 58
+
 **Was du siehst:** die Zeile unter VERBINDEN oder nach einem STOP nennt STOP oder den Heartbeat.
 
 **Warum:** in einem IOmcu ist ein STOP gesetzt, oder der IOmcu traut seinem Heartbeat nicht. Ein gesetzter STOP bleibt, wenn der Finger abhebt und wenn die Verbindung zurückkommt. Der IOmcu lehnt die Sitzung ab, bis er gelöst ist.
@@ -883,6 +999,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Der Servoprogrammierer liest kein Servo aus
 
+Problem 59
+
 **Was du siehst:** VERBINDEN oder ALLES AUSLESEN endet mit einer Zeile, nach der kein Servo antwortete.
 
 **Warum:** das Servo antwortete am Port nicht. Die Ursache ist der Stecker, die Versorgung oder der Port. Der IOmcu weiß nicht, ob eine Platine die Antwort des Servos zum Pin zurückführt. Ein Servo an einem Port, der das nicht tut, beendet VERBINDEN mit der ersten Zeile der Tabelle.
@@ -899,6 +1017,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Servoprogrammierer: Randbedingungen](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#randbedingungen)
 
 ### Der Servoprogrammierer schreibt nichts, oder ein Schreiben schlägt fehl
+
+Problem 60
 
 **Was du siehst:** eine Zeile nach dem 2s-Halten auf n WERTE SCHREIBEN sagt, dass nichts geschrieben wurde oder dass ein Schreiben fehlschlug. Eine Zeile zu einem Register nennt es und die Zahl der erledigten Schreibvorgänge, zum Beispiel `Register 03. 1 Schreibvorgang abgeschlossen.`
 
@@ -926,6 +1046,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Der Servoprogrammierer meldet ein unterbrochenes Schreiben oder startet ein Zurückspielen nicht
 
+Problem 61
+
 **Was du siehst:** `Schreiben wurde unterbrochen. Die Einstellungen können unvollständig sein.` bleibt auf dem Reiter SERVO stehen. Darunter steht `Benutze das Servo nicht. Schließe es an GPIO 13 an und tippe auf ALLES AUSLESEN.` Nach dem 2s-Halten auf ZURÜCKSPIELEN kann eine Zeile sagen, dass das Backup nicht zu diesem Servo gehört oder dass das Zurückspielen nicht bestätigt wurde.
 
 **Warum:** ein Schreiben gilt als unterbrochen, wenn die Verbindung abreißt, der IOmcu oder das Panel neu startet, ABBRECHEN oder ein Stopp es beendet oder kein Ergebnis rechtzeitig eintrifft. Das Panel behält einen Vermerk, der vor dem Schreiben angelegt wurde. Auf einer Karte übersteht der Vermerk ein Aus- und Einschalten des Prüfstands. Jedes Bedienelement außer VERBINDEN, ALLES AUSLESEN, ZURÜCKSPIELEN und VERLASSEN ist aus, bis das Servo gelesen ist. Das Backup der Sitzung gehört zu dem Servo, aus dem es gelesen wurde. Ein Auslesen, das sich vom Backup in einem Feld unterscheidet, das kein Schreiben der Sitzung änderte, gilt als anderes Servo. Die Schreibfreigabe schließt, die Liste von ZURÜCKSPIELEN enthält das Backup der Sitzung nicht, und es wird kein Zurückspielen davon gesendet.
@@ -945,6 +1067,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Servoprogrammierer: Ein unterbrochenes Schreiben](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#ein-unterbrochenes-schreiben); [Servoprogrammierer: Zurückspielen](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#zurückspielen)
 
 ### Der Servoprogrammierer nennt die Karte
+
+Problem 62
 
 **Was du siehst:** ein Schreiben, Zurückspielen, Speichern oder Laden endet mit einer Zeile zur Karte, oder der Reiter SERVO sagt, dass es keine Backup-Datei gibt.
 
@@ -973,6 +1097,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Der Servoprogrammierer lädt eine Datei nicht
 
+Problem 63
+
 **Was du siehst:** ein Tippen auf eine Datei in DATEIEN endet mit einer Zeile der Tabelle. Der Entwurf bleibt, wie er war.
 
 **Warum:** eine Servodatei ist eine Textdatei in `BENCH/KST/CONF` mit einer Prüfsummenzeile, einer Typzeile und einer Zeile je Wert. Das Panel lehnt eine Datei ab, die es nicht lesen kann, eine mit falscher Prüfsumme und eine mit einem Wert außerhalb seines Bereichs.
@@ -999,6 +1125,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Servoprogrammierer: Laden](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#laden)
 
 ### Der Servoprogrammierer nimmt einen Wert nicht an oder zeigt ein Servo, das er nicht schreibt
+
+Problem 64
 
 **Was du siehst:** ein Tippen auf einen Wert, ein Laden oder ein Zurückspielen endet mit einer Zeile, die ein Feld und ein Limit nennt, oder der Reiter SERVO zeigt dauerhaft eine Zeile über ein Servo, das der Prüfstand liest und nicht schreibt.
 
@@ -1041,6 +1169,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### VERLASSEN im Servoprogrammierer endet mit einer Zeile zum Versorgungszyklus
 
+Problem 65
+
 **Was du siehst:** eine Zeile zum Versorgungszyklus, zum Warten vor PWM oder zum PD mini steht nach VERLASSEN, ABBRECHEN oder STOP.
 
 **Warum:** nach einem Schreiben, Zurückspielen oder Lösen des Pairings schaltet VERLASSEN eine steuerbare Servoversorgung durch: Der Ausgang ist 1000ms aus, dann ein, und die geschriebenen Werte wirken ab diesem Einschalten. Danach bleibt die Leitung so lange tief, wie WARTEN VOR PWM einstellt, bevor PWM beginnt. Ein Stopp, ABBRECHEN oder eine Versorgung, die abschaltet, bricht diese Wartezeit ab.
@@ -1059,6 +1189,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Servoprogrammierer: Verlassen](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#verlassen)
 
 ### Der Servoprogrammierer meldet, dass der IOmcu nicht antwortete oder einen Schritt nicht kann
+
+Problem 66
 
 **Was du siehst:** eine Zeile auf der Seite KST nennt den IOmcu, das CAN-Kabel, ein Update oder einen Code.
 
@@ -1083,6 +1215,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Servoprogrammierer: Stopps und Ausfälle](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#stopps-und-ausfälle)
 
 ### Eine Serie für ein Modell startet nicht oder meldet ein ungespeichertes Ergebnis
+
+Problem 67
 
 **Was du siehst:** eine Zeile auf den Seiten SERIE nennt das Servo Modul, den Prüfstand oder die Karte. Die Serie startet nicht, oder das letzte Ergebnis ist nicht auf der Karte.
 
@@ -1110,6 +1244,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Der ESC piept, während der Prüfstand auf SAFE steht
 
+Problem 68
+
 **Was du siehst:** Der ESC wiederholt seine Töne bis ARM.
 
 **Warum:** Der Prüfstand sendet vor ARM kein Signal, und der ESC meldet das fehlende Signal. Das ist kein Fehler.
@@ -1122,6 +1258,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Ein gestoppter Pin wird low getrieben](https://github.com/subtilitas/rcbench/wiki/DShot-de#ein-gestoppter-pin-wird-low-getrieben)
 
 ### Der ESC piept nach ARM, und der Motor läuft nicht an
+
+Problem 69
 
 **Was du siehst:** Der Prüfstand steht mit MOTOR PWM auf ARMED, und der ESC nimmt das Gas 0 nicht an.
 
@@ -1138,6 +1276,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Der ESC läuft und zeigt keine Telemetrie
 
+Problem 70
+
 **Was du siehst:** keine Drehzahl auf MOTOR & ESC, während der Motor dreht.
 
 **Warum:** Der Pin ist DSHOT300 oder DSHOT600 zugeordnet. Diese Protokolle haben keinen Rückweg.
@@ -1152,6 +1292,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Die Drehzahl ist um einen festen Faktor falsch
 
+Problem 71
+
 **Was du siehst:** Die Drehzahl weicht bei jeder Geschwindigkeit um denselben Faktor von einem Drehzahlmesser ab.
 
 **Warum:** Motorpole passt nicht zum Motor. Die Vorgabe ist 14.
@@ -1161,6 +1303,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Polzahl](https://github.com/subtilitas/rcbench/wiki/DShot-de#polzahl)
 
 ### Ein ESC mit BLHeli\_32 lässt sich nicht programmieren
+
+Problem 72
 
 **Was du siehst:** PROGRAMMIEREN hat keinen Eintrag für BLHeli\_32.
 
@@ -1174,6 +1318,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### VERBINDEN an der ESC-Signalleitung endet mit einer Zeile zum Ziel oder zum IOmcu
 
+Problem 73
+
 **Was du siehst:** eine Zeile auf der Seite ESC-Signalleitung nennt den Ausgang, den Pin, die Spannung, den Heartbeat oder den IOmcu. Es beginnt keine Sitzung.
 
 **Warum:** der IOmcu nimmt für die Sitzung den Signalpin des Ziels und lehnt ab, wenn das Ziel nicht existiert, keinen Pin hat oder belegt ist oder wenn der IOmcu seinem Heartbeat nicht traut. Das Panel lehnt Spannungs- und Stromgrenzen ab, die das Netzteil nicht liefern kann.
@@ -1186,7 +1332,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Dieser Ausgang hat keinen Pin: Gib ihm einen auf OUTPUTS.` | Der Ausgang hat keinen Pin. Gib ihm einen auf OUTPUTS. |
 | `Ein Wert passt nicht, oder SPANNUNG liegt zu nah am Eingang: Senke SPANNUNG.` | Ein Wert passt nicht, oder SPANNUNG liegt zu nah an der Eingangsspannung. Senke SPANNUNG. |
 | `Der IOmcu bekommt keinen Heartbeat: Prüfe STOP-Taster und Heartbeat-Leitung.` | Der IOmcu traut seinem Heartbeat nicht. Prüfe den STOP-Taster und die Heartbeat-Leitung, dann versuche es erneut. |
-| `Der IOmcu des Moduls ist gestoppt: Tippe ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.` | Der IOmcu eines Servo Moduls ist noch gestoppt. Ein ARM allein löst es am Modul. |
+| `Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.` | Der IOmcu eines Servo Moduls ist noch gestoppt. Ein ARM allein löst es am Modul. |
 | `Der IOmcu lehnte die Anfrage ab: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Der IOmcu lehnte die Anfrage ab. |
 | `Der IOmcu antwortet nicht: Prüfe seine Versorgung und das CAN-Kabel.` | Der IOmcu antwortet nicht. |
 | `Dieser IOmcu kann noch keinen ESC programmieren: Aktualisiere ihn.` | Der IOmcu hat keine Seite für die ESC-Programmierung. |
@@ -1196,6 +1342,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [ESC-Signalleitung: Verbinden](https://github.com/subtilitas/rcbench/wiki/EscWire-de#verbinden)
 
 ### Die Seite ESC-Signalleitung liest keinen ESC oder liest einen, den sie nicht schreibt
+
+Problem 74
 
 **Was du siehst:** eine Zeile auf der Seite ESC-Signalleitung sagt, dass keine Antwort kam, dass das Auslesen scheiterte oder dass der ESC nicht bekannt ist, oder der Reiter IDENTITÄT zeigt `NUR LESEN` an Stelle von `SCHREIBBAR`, mit einem Grund, und SCHREIBEN fehlt.
 
@@ -1213,12 +1361,14 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Die Sitzung endete mit einem Fehler: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Die Sitzung endete mit einem Fehler. |
 | `NUR LESEN: DER PRÜFSTAND SCHREIBT LAYOUT 7 NICHT. AKTUALISIERE IHN` | Das Layout der Einstellungsseite ist neuer, als der Prüfstand kennt. |
 | `NUR LESEN: DER PRÜFSTAND SCHREIBT REVISION 5 NICHT. AKTUALISIERE IHN` | Die Revision der Einstellungsseite ist neuer, als der Prüfstand kennt. |
-| `Nur lesen: Der ESC nennt Einstellungen, die der Prüfstand nicht kennt. Aktualisiere ihn.` | Der ESC nennt Einstellungen, für die der Prüfstand kein Feld hat. |
+| `Nur lesen: Der ESC nennt unbekannte Einstellungen. Aktualisiere den Prüfstand.` | Der ESC nennt Einstellungen, für die der Prüfstand kein Feld hat. |
 | `NUR LESEN: DER PRÜFSTAND KENNT DIESEN ESC NICHT. AKTUALISIERE IHN (CODE 12)` | Der Prüfstand kennt diesen ESC nicht. Die Zahl ist der Code des ESC. |
 
 **Mehr:** [ESC-Signalleitung: Verbinden](https://github.com/subtilitas/rcbench/wiki/EscWire-de#verbinden); [ESC-Signalleitung: Die Einstellungen](https://github.com/subtilitas/rcbench/wiki/EscWire-de#die-einstellungen)
 
 ### Ein Schreiben auf der Seite ESC-Signalleitung schlug fehl
+
+Problem 75
 
 **Was du siehst:** eine Zeile auf der Seite nach SCHREIBEN sagt, dass das Schreiben scheiterte, dass der ESC verstummte oder dass die Schutzprüfung es anhielt.
 
@@ -1229,15 +1379,17 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | Text im Panel | Bedeutung und was du tust |
 |---|---|
 | `Schreiben gescheitert, der ESC behält die alten Werte: Tippe erneut auf SCHREIBEN.` | Der ESC behält seine alten Werte. Schreibe erneut. |
-| `LOST: Der ESC verstummte beim Schreiben, alles aus. Tippe auf PIN ZURÜCK, VERBINDEN, lies aus.` | Der ESC verstummte während des Schreibens. Tippe auf PIN ZURÜCK, dann VERBINDEN und lies aus. |
+| `LOST: Der ESC verstummte beim Schreiben, alles aus. PIN ZURÜCK, VERBINDEN: Lies aus.` | Der ESC verstummte während des Schreibens. Tippe auf PIN ZURÜCK, dann VERBINDEN und lies aus. |
 | `Der ESC antwortete mit ERROR: Tippe auf NEU AUSLESEN, dann versuche den Wert erneut.` | Der ESC lehnte den Wert ab. Lies erneut aus, dann versuche den Wert erneut. |
 | `Die Schutzprüfung des Prüfstands hielt das Schreiben an: Tippe auf NEU AUSLESEN.` | Die Schutzprüfung des Prüfstands hielt das Schreiben an. Es wurde nichts gesendet. Tippe auf NEU AUSLESEN. |
-| `TORN: Einstellungen halb geschrieben, alles aus. PIN ZURÜCK, VERBINDEN, dann zurückspielen.` | Die Einstellungen sind halb geschrieben. Tippe auf PIN ZURÜCK, VERBINDEN, dann spiele das Backup zurück. |
+| `TORN: Einstellungen halb geschrieben, alles aus. PIN ZURÜCK, VERBINDEN: Spiele zurück.` | Die Einstellungen sind halb geschrieben. Tippe auf PIN ZURÜCK, VERBINDEN, dann spiele das Backup zurück. |
 | `Der ESC hat andere Werte als gelesen, nichts geschrieben: Zuerst NEU AUSLESEN.` | Der ESC hat andere Werte als gelesen. Es wurde nichts geschrieben. Lies zuerst aus. |
 
 **Mehr:** [ESC-Signalleitung: Schreiben](https://github.com/subtilitas/rcbench/wiki/EscWire-de#schreiben)
 
 ### Die Seite ESC-Signalleitung behält den Pin nach einem Stopp oder Fehler, oder ARM wird wegen eines Pins abgelehnt
+
+Problem 76
 
 **Was du siehst:** die Seite bietet nach einem Stopp, einem Fehler oder einem abgelehnten Befehl STOP LÖSEN und PIN ZURÜCK an, oder nur PIN ZURÜCK, oder das Alarmband meldet kein ARM wegen eines ESC-Pins. Eine Zeile nennt den nächsten Schritt.
 
@@ -1248,8 +1400,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | Text im Panel | Bedeutung und was du tust |
 |---|---|
 | `Gestoppt: Drücke STOP, dann halte ihn 2s.` | Ein Stopp beendete den Schritt. Bei gesetztem STOP des Panels erscheint nur PIN ZURÜCK, und STOP LÖSEN braucht zuerst das Lösen von STOP. |
-| `Ein Stopp beendete den Schritt: Tippe auf STOP LÖSEN oder löse STOP. Dann PIN ZURÜCK, VERBINDEN.` | Ein Stopp beendete diesen Schritt. |
-| `Nichts gesendet, ein Stopp kam zuvor: Tippe auf STOP LÖSEN oder löse STOP. Dann starte neu.` | Ein Stopp kam, bevor der Befehl hinausging. Es wurde nichts gesendet. |
+| `Ein Stopp beendete den Schritt: Löse ihn, dann tippe auf PIN ZURÜCK und VERBINDEN.` | Ein Stopp beendete diesen Schritt. |
+| `Nichts gesendet, ein Stopp kam zuvor: Löse ihn, dann starte neu.` | Ein Stopp kam, bevor der Befehl hinausging. Es wurde nichts gesendet. |
 | `ABBRECHEN hat den Vorgang beendet: Der Pin bleibt belegt.` | ABBRECHEN beendete den Vorgang. ABBRECHEN wirkt beim Drücken. Der Pin bleibt belegt. |
 | `Der IOmcu nahm den Befehl nicht an: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Der IOmcu nahm den Befehl nicht an. |
 | `Der IOmcu antwortete nicht: Prüfe das CAN-Kabel, dann versuche es erneut.` | Der IOmcu antwortete nicht. |
@@ -1264,6 +1416,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [ESC-Signalleitung: Stops und andere Schreiber](https://github.com/subtilitas/rcbench/wiki/EscWire-de#stops-und-andere-schreiber)
 
 ### Die Seite ESC-Signalleitung schreibt nicht und nennt die Karte
+
+Problem 77
 
 **Was du siehst:** eine Zeile auf der Seite nennt die Karte, das Backup oder den Schreibvermerk. DATEIEN, SCHREIBEN oder ein Löschen endet damit.
 
@@ -1281,12 +1435,14 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Lesen der Karte gescheitert: Lege sie neu ein.` | Das Lesen der Karte scheiterte. Lege sie neu ein. |
 | `Die Datei ist nicht mehr auf der Karte: Wähle eine andere.` | Die Datei fehlt auf der Karte. Wähle eine andere Datei. |
 | `Die Karte löschte die Datei nicht: Prüfe ihren Schreibschutz.` | Die Karte löschte die Datei nicht. Prüfe ihren Schreibschutz. |
-| `Die Karte nahm den Schreibvermerk nicht an: nichts geschrieben. Prüfe sie, dann SCHREIBEN.` | Die Karte nahm den Schreibvermerk nicht an. Es wurde nichts geschrieben. Prüfe die Karte, dann schreibe erneut. |
-| `Die Melodie (`music`) passt in kein Backup: nichts geschrieben. Ändere sie, dann NEU AUSLESEN.` | Eine Zeile `music` enthält ein Byte außerhalb von 0x20 bis 0x7E. Es entsteht keine Backup-Datei, und es wird nichts geschrieben. Ändere die Melodie, dann NEU AUSLESEN. |
+| `Nichts geschrieben, kein Schreibvermerk auf der Karte: Prüfe sie, dann SCHREIBEN.` | Die Karte nahm den Schreibvermerk nicht an. Es wurde nichts geschrieben. Prüfe die Karte, dann schreibe erneut. |
+| `Nichts geschrieben, kein Backup fasst die Melodie (`music`): Ändere sie, NEU AUSLESEN.` | Eine Zeile `music` enthält ein Byte außerhalb von 0x20 bis 0x7E. Es entsteht keine Backup-Datei, und es wird nichts geschrieben. Ändere die Melodie, dann NEU AUSLESEN. |
 
 **Mehr:** [ESC-Signalleitung: Schreiben](https://github.com/subtilitas/rcbench/wiki/EscWire-de#schreiben)
 
 ### Die Seite ESC-Signalleitung lädt eine Datei nicht oder spielt ein Backup nicht zurück
+
+Problem 78
 
 **Was du siehst:** eine Zeile auf der Seite beginnt mit `Nicht geladen:` oder `Nicht zurückgespielt:` und endet mit einem Code. Eine abgelehnte Datei ändert nichts im Entwurf. Ein abgelehntes Zurückspielen sendet nichts an den ESC.
 
@@ -1300,13 +1456,15 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Nicht geladen: der Prüfstand kennt diesen Firmware-Namen nicht. Wähle eine andere (Code 9).` | Das Format kennt den Firmware-Namen nicht (Code 9). |
 | `Nicht geladen: die Datei hat nicht die Länge, die ihre Firmware braucht. Wähle eine andere (Code 10).` | Die Zahl der Bytes passt nicht zur Firmware (Code 10). |
 | `Nicht geladen: die Datei ist beschädigt oder wurde geändert. Wähle eine andere (Code 11).` | Die Prüfsumme passt nicht (Code 11). |
-| `Ein Wert der Datei passt nicht in sein Feld: Korrigiere ihn oder wähle eine andere Datei.` | Ein Wert der Datei ist keiner, den sein Feld nimmt. Diese Ablehnung hat eine eigene Zeile ohne Code. |
+| `Ein Wert der Datei passt nicht: Korrigiere ihn oder wähle eine andere Datei.` | Ein Wert der Datei ist keiner, den sein Feld nimmt. Diese Ablehnung hat eine eigene Zeile ohne Code. |
 | `Dieses Backup passt nicht zum ESC: Wähle ein anderes (Code 10).` | Ein Zurückspielen wird abgelehnt. Die Codes sind 1 bis 11 der Restore-Tabelle. |
 | `Nicht zurückgespielt: die Datei nennt ihren ESC nicht. Wähle eine andere. (Code 11)` | Die Datei enthält keinen Namen zum Vergleichen (Restore-Code 11). |
 
 **Mehr:** [ESC-Signalleitung: Ablehnungscodes](https://github.com/subtilitas/rcbench/wiki/EscWire-de#ablehnungscodes)
 
 ### STARTEN bei der ESC-STICK-Programmierung wird abgelehnt
+
+Problem 79
 
 **Was du siehst:** eine Zeile neben STARTEN auf der Seite MOTOR & ESC > PROGRAMMIEREN > `ESCs per Gasknüppel` nennt den Gas-Pin, das Netzteil oder ein Profil. Der Lauf startet nicht.
 
@@ -1318,13 +1476,15 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 |---|---|
 | `Der Gas-Pin ist noch nicht ausgelesen. Prüfe die Verbindung zum IOmcu.` | Das Panel hat die Zuordnung des Gas-Pins noch nicht aus dem IOmcu gelesen. |
 | `Netzteil ist simuliert. START benötigt einen PD mini.` | Der PD mini steht auf SUPPLY > OPTIONEN auf AUS, daher tritt das Netzteilmodell des Panels an seine Stelle und schaltet nichts. |
-| `Das Panel sieht nicht, ob das Netzteil aus ist. Prüfe die Kabel des PD mini oder schalte es auf SUPPLY aus.` | STARTEN braucht einen Messwert, der nicht älter als 1000ms ist und in dem das Netzteil seinen Ausgang aus meldet, mit 20mA oder weniger für 200ms. Kein Messwert, ein älterer oder ein Netzteil, das nicht antwortet, lehnt STARTEN ab. |
+| `Prüfe die Kabel des PD mini oder schalte ihn auf SUPPLY aus: Das Panel sieht nicht, ob er aus ist.` | STARTEN braucht einen Messwert, der nicht älter als 1000ms ist und in dem das Netzteil seinen Ausgang aus meldet, mit 20mA oder weniger für 200ms. Kein Messwert, ein älterer oder ein Netzteil, das nicht antwortet, lehnt STARTEN ab. |
 | `Netzteil AUS ist nicht bestätigt. Schalte es aus. Die Handgriffe erscheinen, sobald AUS bestätigt ist.` | Ein Lauf mit Handgriffen wartet, bis AUS des Netzteils bestätigt ist. |
 | `Der Prüfstand kann dieses Profil nicht (Grund): Mache es von Hand.` | Die Engine fährt dieses Profil nicht. Die Klammer nennt den Grund. Führe die Schritte von Hand aus. |
 
 **Mehr:** [Stick-Programmierung: Vor einem Lauf](https://github.com/subtilitas/rcbench/wiki/StickProgramming-de#vor-einem-lauf)
 
 ### Ein Lauf der ESC-STICK-Programmierung endet mit einem Grund
+
+Problem 80
 
 **Was du siehst:** die Seite nennt, wie der Lauf endete. Nach jedem Ende ist das Gas auf MIN, das Netzteil aus und der Prüfstand SAFE. Ein Grund, der ein Fehler ist, lässt die rote Signalsäule leuchten.
 
@@ -1349,6 +1509,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### VERBINDEN auf der YGE-Seite endet mit einer Zeile zum Port
 
+Problem 81
+
 **Was du siehst:** eine Zeile auf der Seite YGE-ESCs nennt den Port, einen Pin oder den IOmcu. Es beginnt keine Sitzung.
 
 **Warum:** die Sitzung nimmt für den ESC den Telemetriepin eines Programmierports. Sie wird abgelehnt, wenn der IOmcu den Port nicht hat, der Port keinen Pin hat oder der Prüfstand belegt ist. Die Seite warnt: `Schließe nur Telemetriesignal und Masse an. Zieh das Gaskabel ab; seine mittlere Ader (BEC) bleibt vom Prüfstand getrennt.` BEC steht für Battery Eliminator Circuit.
@@ -1366,6 +1528,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Die YGE-Seite beendet die Sitzung mit allen Ausgängen aus
 
+Problem 82
+
 **Was du siehst:** eine Zeile auf der Seite YGE-ESCs sagt, dass der ESC nicht antwortete, seine Tabelle nicht sandte oder dass die Verbindung endete. Alle Ausgänge sind aus.
 
 **Warum:** ein Stopp, ein Fehler, ein verlorener Heartbeat oder eine Verbindung, die 200ms schweigt, parkt die Leitung und schaltet den PD mini und die 5V der Programmierports sofort aus, auch während eines Schreibens. Die Seite bietet dann PIN ZURÜCK an. Der IOmcu liest die Tabelle vor einem Schreiben erneut und lehnt es ab, wenn sie von dem Auslesen abweicht, aus dem der Entwurf entstand.
@@ -1374,9 +1538,9 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 | Text im Panel | Bedeutung und was du tust |
 |---|---|
-| `Der ESC antwortete nicht, alles ist aus: Prüfe den Stecker, PIN ZURÜCK, dann VERBINDEN.` | Der ESC antwortete nicht. Prüfe den Stecker. Tippe auf PIN ZURÜCK, dann VERBINDEN. |
-| `Der ESC sandte nicht alle Einstellungen, alles ist aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Der ESC sandte nicht alle Einstellungen. Tippe auf PIN ZURÜCK, dann VERBINDEN. |
-| `Die Verbindung endete mit einem Fehler, alles aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Die Verbindung endete mit einem Fehler. Tippe auf PIN ZURÜCK, dann VERBINDEN. |
+| `Der ESC antwortete nicht, alles aus: Prüfe den Stecker, PIN ZURÜCK, VERBINDEN.` | Der ESC antwortete nicht. Prüfe den Stecker. Tippe auf PIN ZURÜCK, dann VERBINDEN. |
+| `Der ESC sandte nicht alle Einstellungen, alles aus: Tippe auf PIN ZURÜCK, VERBINDEN.` | Der ESC sandte nicht alle Einstellungen. Tippe auf PIN ZURÜCK, dann VERBINDEN. |
+| `Verbindung endete mit Fehler, alles aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Die Verbindung endete mit einem Fehler. Tippe auf PIN ZURÜCK, dann VERBINDEN. |
 | `Die Schutzprüfung des IOmcu hielt das Schreiben an: Tippe auf NEU AUSLESEN.` | Die Schutzprüfung des IOmcu hielt das Schreiben an. Es wurde nichts gesendet. Tippe auf NEU AUSLESEN. |
 | `Die Einstellungen sind nicht vollständig gelesen: Tippe zuerst auf NEU AUSLESEN.` | Die Tabelle wurde nicht vollständig gelesen. Tippe zuerst auf NEU AUSLESEN. |
 | `Nicht geschrieben: BEC VOLTAGE nimmt diesen Wert nicht an. Ändere ihn (Index 25, Code 3).` | Das Feld nimmt den Wert nicht an. Ändere ihn. Die Zahlen sind der Index der Tabelle und der Code des IOmcu. BEC VOLTAGE nimmt 5,5V bis 8,4V, solange BEC UP TO 12V aus ist. |
@@ -1384,6 +1548,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [YGE-ESC-Programmierung: Stopps und andere Schreiber](https://github.com/subtilitas/rcbench/wiki/YgeProgramming-de#stopps-und-andere-schreiber)
 
 ### Die YGE-Seite schreibt oder lädt nicht und nennt die Karte oder die Datei
+
+Problem 83
 
 **Was du siehst:** eine Zeile auf der Seite YGE-ESCs nennt die Karte, die Backup-Datei oder einen Wert einer Datei.
 
@@ -1405,6 +1571,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Das Alarmband meldet, dass der PD mini oder das Netzteil seinen Ausgang ausgeschaltet hat
 
+Problem 84
+
 **Was du siehst:** das Alarmband nennt den PD mini, die Eingangsspannung, eine Grenze oder den IOmcu. Der Ausgang von SUPPLY ist aus.
 
 **Warum:** der PD mini, der IOmcu oder das Panel hat den Ausgang ausgeschaltet. Der Ausgang bleibt aus, bis du ihn mit dem 2s-Halten auf AUSGANG EIN wieder einschaltest.
@@ -1423,6 +1591,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Screens: Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#netzteil)
 
 ### Der PD mini schaltet nicht ein, nimmt einen Wert nicht an oder seine Pins werden abgelehnt
+
+Problem 85
 
 **Was du siehst:** eine Zeile im Alarmband oder auf SUPPLY sagt, dass der PD mini nicht antwortet, nicht schaltet, die Spannung nicht annimmt oder dass sich seine Pins oder Anschlüsse änderten.
 
@@ -1447,6 +1617,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Der Ausgang bleibt nach dem 2s-Halten auf EIN aus
 
+Problem 86
+
 **Was du siehst:** eine Zeile im Alarmband sagt, dass der Ausgang oder PROG 5V aus bleibt. Das Halten der Taste ist zu Ende.
 
 **Warum:** ein EIN, das 2s gehalten wird, gilt nur, wenn zwischen dem Beginn des Haltens und dem Befehl nichts dazwischen kam. Ein STOP, ein AUS, eine Änderung der PD-mini-Anschlüsse, eine verlorene Berührung oder ein laufendes Bluetooth-Koppeln lässt das Panel das EIN verwerfen. Eine Servo- oder ESC-Programmierung, die einen Port oder das Netzteil belegt, lehnt es ebenfalls ab.
@@ -1469,6 +1641,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Das Alarmband meldet, dass PROG 5V fehlt, ausgefallen ist oder nicht bestätigt wurde
 
+Problem 87
+
 **Was du siehst:** das Alarmband nennt PROG 5V mit einer Spannung des INA3221-Kanals. Alle Ausgänge sind aus und der Prüfstand ist SAFE.
 
 **Warum:** INA3221 0x40 CH3 misst die 5V der Programmierports auf dem Carrier. Nach jedem EIN liest das Panel 50ms-Mittelwerte dieser Spannung. Ein Befund ist ein Fehler des Prüfstands. Das nächste PROG 5V EIN startet den 5V-Wandler neu.
@@ -1484,6 +1658,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Carrier: PROG 5V fehlt oder ausgefallen](https://github.com/subtilitas/rcbench/wiki/Carrier-de#prog-5v-fehlt-oder-ausgefallen)
 
 ### Das Alarmband meldet, dass die Sensoreinstellung abgelehnt wurde
+
+Problem 88
 
 **Was du siehst:** eine Zeile im Alarmband endet mit `Prüfe SENSORS.` oder nennt die Sensoreinstellung. Der betroffene Monitor bleibt aus.
 
@@ -1507,6 +1683,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Das Alarmband meldet, dass ein Stromsensor nicht antwortet
 
+Problem 89
+
 **Was du siehst:** eine Zeile im Alarmband nennt einen INA228 oder INA3221 und eine Adresse oder den Sensorbus.
 
 **Warum:** ein Sensor, der eingeschaltet ist und 2,5s nach seiner Einstellung nicht antwortet oder nach einer Antwort verstummt, hat die erste Zeile der Tabelle. Der IOmcu sucht auf dem Bus nach einem Gerät dort, wo der Baustein sein könnte. Eine Leitung, die tief liest, ohne dass etwas sie hält, etwa Pins ohne Baustein und ohne Pull-up, ist kein blockierter Bus.
@@ -1519,11 +1697,13 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `INA228 antwortet nicht unter 0x45, eines unter 0x44. Stelle diese Adresse auf SENSORS ein.` | Die Suche fand ein Gerät unter einer anderen Adresse. Stelle diese Adresse auf SENSORS ein. |
 | `Gerät an 0x40 (1408h) ist kein INA3221 und bleibt ungenutzt. Prüfe die Adresse auf SENSORS.` | Etwas antwortet unter der Adresse des Bausteins mit einer anderen Kennung. Das Gerät wird nicht benutzt. Prüfe die Adresse auf SENSORS. |
 | `Sensorbus blockiert, das Panel versucht ihn zu lösen. Bleibt es dabei, prüfe die Sensorkabel.` | Der IOmcu fand SDA oder SCL tief gehalten und taktet den Bus frei. Bleibt die Zeile, prüfe die Sensorkabel. |
-| `INA3221 hat sich zurückgesetzt. Prüfe seine Stromversorgung.` | Der IOmcu fand den INA3221 in seiner Einschalt-Einstellung und stellte ihn 1000ms später neu ein. Die Zeile erscheint einmal je Zurücksetzen. Die Fenster dieser 1000ms enthalten keine Messwerte. |
+| `INA3221 hat sich zurückgesetzt. Prüfe seine Versorgung.` | Der IOmcu fand den INA3221 in seiner Einschalt-Einstellung und stellte ihn 1000ms später neu ein. Die Zeile erscheint einmal je Zurücksetzen. Die Fenster dieser 1000ms enthalten keine Messwerte. |
 
 **Mehr:** [Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sensors-die-strommonitore)
 
 ### Das Alarmband meldet, dass ein Stromsensor über seinem Bereich oder seiner Grenze liegt
+
+Problem 90
 
 **Was du siehst:** eine Zeile im Alarmband nennt den INA228 oder einen INA3221-Kanal mit einem Strom.
 
@@ -1540,6 +1720,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sensors-die-strommonitore)
 
 ### Das Alarmband meldet, dass der IOmcu ein Gerät noch nicht lesen kann
+
+Problem 91
 
 **Was du siehst:** eine Zeile im Alarmband sagt, dass dieser IOmcu etwas noch nicht kann, und nennt UPDATES oder eine Version.
 
@@ -1560,6 +1742,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Welches Modul ich brauche
 
+Problem 92
+
 **Was du siehst:** Die Dokumentation nennt mehrere Funkplatinen.
 
 **Warum:** Jedes Modul hat eine Aufgabe. Der Prüfstand läuft ohne jedes davon.
@@ -1578,6 +1762,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `Kein ARM: Leistungsmodul sendet nicht. Verbinde es oder stelle INA228-Quelle auf WIRED.`
 
+Problem 93
+
 **Was du siehst:** Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder ESC STICK hältst.
 
 **Warum:** INA228-Quelle steht auf NODE, und in den letzten 100ms kam kein Messwert des Leistungsmoduls.
@@ -1592,6 +1778,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu.`
 
+Problem 94
+
 **Was du siehst:** Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder ESC STICK hältst, und `MODULWERT NICHT LESBAR` auf SETUP > WIRELESS.
 
 **Warum:** Der Speicher des Moduls gab seinen Shunt oder die Adresse seines INA228 nicht zurück. Das Modul sendet dann keinen Messwert: Ein Strom mit falschem Shunt ist falsch. Den Shunt sendet das Panel von selbst, die Adresse braucht eine Wahl.
@@ -1605,6 +1793,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Ein Shunt oder eine Adresse, die nicht lesbar sind](https://github.com/subtilitas/rcbench/wiki/Nodes-setup-de#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)
 
 ### `SERVO MODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN.`
+
+Problem 95
 
 **Was du siehst:** Die Zeile endet mit `PRÜFSTAND-AUSGÄNGE AUS`. Statt der Schiene kann sie Ports nennen, zum Beispiel `S3` oder `S1-S3`. Jedes ARM wird abgelehnt mit `KEIN ARM: SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN.`
 
@@ -1621,6 +1811,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `KOPPELN GESCHEITERT. STARTE MODUL NEU: MENÜ IN 10s, BOND, KOPPELN HALTEN. DANN Modul koppeln`
 
+Problem 96
+
 **Was du siehst:** Diese Zeile im Band, und `FEHLGESCHLAGEN` 3s lang in der Zeile Bond auf SETUP > WIRELESS > SERVO MODUL.
 
 **Warum:** Das Koppeln endete nicht innerhalb von 30s mit einer bestätigten Zahl. Meist ist das Koppelfenster des Moduls zu. Es öffnet 30s lang nach 2s Halten von `KOPPELN`, und `KOPPELN` erreicht man nur über `MENÜ`, das nach dem Einschalten oder einem Neustart 10s lang erscheint. Weitere Ursachen: Die Zahl wurde nicht innerhalb von 30s auf beiden Bildschirmen bestätigt, `NEIN` oder `Nicht die gleiche Zahl` wurde gedrückt, oder die Verbindung endete.
@@ -1636,6 +1828,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `KEINE FIRMWARE` beim Leistungsmodul auf UPDATES
 
+Problem 97
+
 **Was du siehst:** Ein Tippen zeigt `Dieses Release hat keine Firmware für dieses Gerät: Suche nach einem neueren.`
 
 **Warum:** Das Modul ist ein Waveshare ESP32-C6-Touch-LCD-1.47. Dieses Board ist eingestellt, und die Releases enthalten kein Image dafür.
@@ -1645,6 +1839,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Das eingestellte C6-1.47-Modul](https://github.com/subtilitas/rcbench/wiki/Nodes-de#das-eingestellte-c6-147-modul)
 
 ### Das 1.69-Modul geht aus, sobald die Taste PWR losgelassen ist
+
+Problem 98
 
 **Was du siehst:** An der Zelle leuchtet der Bildschirm, solange PWR gehalten ist, und wird beim Loslassen dunkel.
 
@@ -1657,6 +1853,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 ## SD-Karte, Dateien und WLAN
 
 ### `Karte ohne FAT32 oder exFAT. Formatiere sie am Computer.`
+
+Problem 99
 
 **Was du siehst:** diese Zeile auf LOGS, oder `nicht FAT32/exFAT` beim Start.
 
@@ -1671,6 +1869,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Das Format der SD-Karte](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#das-format-der-sd-karte)
 
 ### Ein Lauf wird nicht aufgezeichnet
+
+Problem 100
 
 **Was du siehst:** das Band nennt die Karte, wenn ein Lauf startet, mit einer der fünf Meldungen der Tabelle.
 
@@ -1689,6 +1889,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Die Meldungen der Karte in einem Lauf](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#die-meldungen-der-karte-in-einem-lauf)
 
 ### Eine Aufzeichnung hat Lücken oder endet früh
+
+Problem 101
 
 **Was du siehst:** das Band zeigt eine der vier Meldungen der Tabelle, während ein Lauf aufgezeichnet wird oder wenn er endet.
 
@@ -1711,6 +1913,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Die Browserseite zeigt die neuesten Aufzeichnungen nicht
 
+Problem 102
+
 **Was du siehst:** Die rechte Spalte zeigt `USER/LOGS` ohne den Lauf, den du suchst.
 
 **Warum:** `USER/LOGS` enthält die Berichte des automatischen Tests, von LIMIT RUN und von RUDER AUTO. Die Aufzeichnungen der Läufe in ARMED und des Netzteils liegen in `BENCH/LOGS`.
@@ -1724,6 +1928,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Dateien tragen das Jahr 1980
 
+Problem 103
+
 **Was du siehst:** Ein Computer zeigt 1980 bei Dateien, die der Prüfstand geschrieben hat. INFO auf DATEIEN zeigt `nicht bekannt`.
 
 **Warum:** Das Panel hat keine Uhr, die ohne Strom läuft. Nach jedem Einschalten ist die Zeit nicht gestellt.
@@ -1733,6 +1939,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 **Mehr:** [Zeitzone und Uhr](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#panel-zeitzone-und-uhr)
 
 ### Die Tasten auf WI-FI sind grau
+
+Problem 104
 
 **Was du siehst:** Die Karte rechts zeigt `WLAN benötigt SAFE, Netzteilausgang aus.` und `Es darf kein Aufzeichnungslauf offen sein.`
 

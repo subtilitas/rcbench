@@ -17,6 +17,7 @@
 #include "guard_canvas.h"
 
 #include "busfault_screen.h"
+#include "ui_problem.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -678,6 +679,45 @@ TEST_CASE(the_tap_that_leaves_flashes)
     CHECK_EQ(ack_face(), ui_theme_color(UI_C_PANEL_HI));
 }
 
+/** @brief The strings drawn in the bar's right half: the last one's box. */
+static gfx_rect_t s_bar_ink;
+static int s_bar_n;
+
+/** @brief gfx_text_watch()'s: keeps what shows in the bar right of its
+ *         middle. */
+static void bar_watch(const gfx_canvas_t *c, gfx_rect_t ink)
+{
+    (void)c;
+    if (ink.y < 64 && ink.x > SCREEN_W / 2) {
+        s_bar_ink = ink;
+        ++s_bar_n;
+    }
+}
+
+/* "Problem 23" at the bar's right end, 24px from the edge, 20px a letter;
+ * none once the link answers again. */
+TEST_CASE(the_bar_names_the_verdicts_problem)
+{
+    char word[UI_PROBLEM_WORD];
+
+    fresh();
+    ui_problem_word(ui_problem_of(TX_CAN_CORRUPT), word, sizeof(word));
+    CHECK(strlen(word) > 8u);
+    s_bar_n = 0;
+    gfx_text_watch(bar_watch);
+    scr()->render(&s_c, 0);
+    CHECK_EQ(s_bar_n, 1);
+    CHECK_EQ(s_bar_ink.w, (int)strlen(word) * 20);
+    CHECK_EQ(s_bar_ink.x + s_bar_ink.w, SCREEN_W - 24);
+    busfault_screen_link(true, 1000u);
+    busfault_screen_link(true, 1000u + BUSFAULT_BACK_MS);
+    CHECK(busfault_screen_link_back());
+    s_bar_n = 0;
+    scr()->render(&s_c, 0);
+    CHECK_EQ(s_bar_n, 0);
+    gfx_text_watch(NULL);
+}
+
 int main(void)
 {
     RUN(a_tap_acknowledges_nothing);
@@ -707,5 +747,6 @@ int main(void)
     RUN(a_new_report_under_the_finger_asks_for_a_new_press);
     RUN(an_off_on_the_servo_node_ends_this_hold_as_every_other);
     RUN(the_tap_that_leaves_flashes);
+    RUN(the_bar_names_the_verdicts_problem);
     return test_summary("busfault_screen");
 }

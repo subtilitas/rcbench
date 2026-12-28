@@ -906,6 +906,10 @@ hoch und zeigt bis zu 2 Zeilen mit je 97 Zeichen in der Schrift 10 x 20px.
 Solange es sichtbar ist, verdeckt es die unteren 44px. ARM und alle
 Bedienelemente zum Anhalten des Prüfstands enden darüber.
 
+- Ein Alarm oder ein Hinweis mit einem Eintrag auf [Probleme und
+  Lösungen](Problems-de.md) endet mit dessen Nummer in Klammern,
+  `(Problem 34)`. Die Nummer ist in beiden Sprachen, auf jener Seite und in
+  der Web-Hilfe dieselbe. Ein Text ohne Eintrag hat keine.
 - Ein Alarm verschwindet 30s nach dem Frame, in dem er eintraf. Ein neuer
   Alarm startet diese Zeit erneut, auch bei gleichem Text. Der [Hinweis
   einer Halte-Taste](#halte-tasten) erscheint dagegen 4s lang in
@@ -1554,7 +1558,9 @@ IOmcu unterscheiden: In beiden Fällen fehlen Messwerte. Hier nennt die
 und die rechte Spalte die Zähler beider Enden.
 
 Der Bildschirm füllt das Panel. Ein roter Balken von 64px trägt den Titel,
-das Urteil steht darunter, beide in der Schrift 20 x 36px. Die linke
+das Urteil steht darunter, beide in der Schrift 20 x 36px. Rechts im Balken
+steht die Nummer des Urteils auf [Probleme und Lösungen](Problems-de.md),
+`Problem 22`. Die linke
 Spalte, 712px, trägt die Bedeutung in höchstens zwei Zeilen und die Liste
 der Prüfungen in der Schrift 12 x 24px: 32px je Prüfung und 28px mehr
 für jede Zeile, auf die eine Prüfung umbricht. Ab y 432 folgen die drei

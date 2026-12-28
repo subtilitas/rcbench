@@ -255,6 +255,7 @@ set(SRCS
     outputs/copy_pick.c
     outputs/board_drawing.c
     frame/busfault_screen.c
+    frame/ui_problem.c
     setup/wifi_screen.c
     setup/wifi_kept.c
     setup/wifi_view.c

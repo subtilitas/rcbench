@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "ui_cache.h"
+#include "ui_problem.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -816,6 +817,16 @@ static void draw_bar(gfx_canvas_t *c, bool lost)
              : noio ? TR(BF_NOIO_TITLE)
              : lost ? TR(BF_TITLE_LOST) : TR(BF_TITLE_FAULT),
              BF_FONT_HEAD, ui_fill_ink(bar), 1);
+    /* The fault's number on the page Problems and solutions, at the bar's
+     * right end. */
+    char word[UI_PROBLEM_WORD] = "";
+    if (!s.back) {
+        ui_problem_word(ui_problem_of_line(lost ? bus_text(s.r.bus)
+                                                : busfault_headline(&s.r)),
+                        word, sizeof(word));
+    }
+    gfx_text(c, W - COL_X - gfx_text_width(BF_FONT_HEAD, word, 1),
+             (BAR_H - hh) / 2, word, BF_FONT_HEAD, ui_fill_ink(bar), 1);
 }
 
 /**

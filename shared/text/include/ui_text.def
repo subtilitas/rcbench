@@ -183,6 +183,11 @@ UI_TEXT(STOP_LATCHED_1, 0,
 UI_TEXT(STOP_LATCHED_2, 0,
     "HOLD 2s TO RESET",
     "2s HALTEN ZUM LÖSEN")
+/* The number of an error's entry on the page Problems and solutions
+ * (ui_problem.h), in brackets after the error's text. */
+UI_TEXT(PROBLEM_WORD, 13,
+    "Problem %u",
+    "Problem %u")
 UI_TEXT(LINK_REFUSED, 0,
     "Rejected link frames: %lu",
     "Abgelehnte Verbindungsframes: %lu")
@@ -195,7 +200,7 @@ UI_TEXT(BH_LINK_UP, 0,
     "The IOmcu is responding on the CAN bus. The screens control its outputs and show its readings. The panel requests data every 50ms. If the IOmcu stops responding while ARMED, the bench switches to SAFE.",
     "Der IOmcu antwortet am CAN-Bus. Die Seiten steuern seine Ausgänge und zeigen seine Messwerte. Das Panel fragt alle 50ms Daten ab. Antwortet der IOmcu bei ARMED nicht mehr, schaltet der Prüfstand auf SAFE.")
 UI_TEXT(BH_NO_LINK, 0,
-    "Check the IOmcu's power supply and the CAN cable. Install firmware from one release on both boards: another major protocol version gives NO LINK too. The screens show simulated data, and the IOmcu outputs stay off.",
+    "Check the IOmcu's power and the CAN cable. Install firmware from one release on both boards: another major protocol version gives NO LINK too. The screens show simulated data, and the IOmcu outputs stay off.",
     "Prüfe die Versorgung des IOmcu und das CAN-Kabel. Installiere auf beiden Platinen Firmware aus einem Release: Eine andere Hauptversion des Protokolls führt ebenfalls zu KEINE VERBINDUNG. Die Seiten zeigen simulierte Daten, und die Ausgänge des IOmcu bleiben aus.")
 UI_TEXT(BH_MODE_BENCH, 0,
     "The IOmcu is responding. The screens control its outputs and show its data. If it stops responding, the mode changes to SIM.",
@@ -213,11 +218,11 @@ UI_TEXT(BH_MODE_SIM, 0,
  * Only UI_TEXT entries stand under it: test_merge_texts fails on any other. */
 #ifdef RCBENCH_TOUCH_INJECTOR
 UI_TEXT(BH_MODE_INJECT, 0,
-    "Touch input also comes from the injector at I2C address 0x14. It is combined with input from the panel touchscreen, which still works. LINK shows whether an IOmcu responds. The older of the two sources determines the touch age. A contact on the touchscreen counts as detected touch. Without a controller at 0x5D, the status always shows INJECT. If the injector was absent at startup, a restart is needed.",
-    "Touch-Eingaben kommen auch vom Injector an der I2C-Adresse 0x14. Sie werden mit den Eingaben des weiterhin nutzbaren Touchscreens zusammengeführt. LINK zeigt, ob ein IOmcu antwortet. Für das Touch-Alter zählt die ältere der beiden Quellen. Eine Berührung am Touchscreen zählt als erkannter Touch. Ohne Controller an 0x5D steht die Anzeige immer auf INJECT. Fehlte der Injector beim Start, ist ein Neustart nötig.")
+    "Touch input comes from the injector at I2C address 0x14 and the touchscreen. The older of the two sets the touch age. Without a controller at 0x5D this always shows INJECT. An injector absent at startup needs a restart.",
+    "Touch-Eingaben kommen auch vom Injector an der I2C-Adresse 0x14; der Touchscreen bleibt nutzbar. Die ältere der beiden Quellen bestimmt das Touch-Alter. Ohne Controller an 0x5D zeigt das Feld immer INJECT. Fehlte der Injector beim Start, starte neu.")
 UI_TEXT(BH_MODE_INJECT_LOST, 0,
-    "With a controller at 0x5D, injector contacts are released after 3 failed reads in a row. If the touchscreen has no contact, touch is marked silent 200ms after the injector's last reply. After another 500ms, the bench switches to SAFE and blocks ARM. After 1000ms of silence, the injector is detached. The touchscreen alone then sets the touch age, ARM is available again, and the status shows BENCH or SIM. The injector is checked every 1000ms and reconnected when it replies.",
-    "Mit einem Controller an 0x5D werden Injector-Kontakte nach 3 fehlgeschlagenen Abfragen in Folge aufgehoben. Ohne Berührung am Touchscreen gilt Touch 200ms nach der letzten Injector-Antwort als stumm. Weitere 500ms später schaltet der Prüfstand auf SAFE und sperrt ARM. Nach 1000ms Stille wird der Injector getrennt. Dann bestimmt allein der Touchscreen das Touch-Alter. ARM ist wieder möglich, und die Anzeige zeigt BENCH oder SIM. Der Injector wird alle 1000ms abgefragt und bei einer Antwort wieder verbunden.")
+    "Injector contacts end after 3 failed reads. With no finger on the touchscreen, touch is silent 200ms after its last reply; 500ms later the bench is SAFE and ARM blocked. After 1000ms the touchscreen counts alone, until the injector replies.",
+    "Injector-Kontakte enden nach 3 fehlgeschlagenen Abfragen. Ohne Finger am Touchscreen gilt Touch 200ms nach der letzten Antwort als stumm; 500ms später ist der Prüfstand SAFE, ARM gesperrt. Nach 1000ms zählt der Touchscreen allein, bis der Injector antwortet.")
 #endif
 UI_TEXT(BH_SAFE, 0,
     "Motor and servo outputs send no pulses. To activate them, hold ARM for 2s on MOTOR & ESC or SERVO. The PD mini output on SUPPLY is switched separately. STOP turns it off too.",
@@ -226,14 +231,14 @@ UI_TEXT(BH_SAFE_MOVE, 0,
     "MOVE SERVO on the HITEC page drives the servo on the held programming port while the bench is SAFE. A press on ON, a tab change or the home tag ends it. STOP switches its supply off.",
     "SERVO BEWEGEN auf der HITEC-Seite steuert das Servo am belegten Programmier-Port, während der Prüfstand SAFE ist. Ein Druck auf EIN, ein Tab-Wechsel oder das Home-Feld beendet es. STOP schaltet seine Versorgung ab.")
 UI_TEXT(BH_SAFE_PROG, 0,
-    "A programmer, KST, HITEC, ESC or YGE, holds a pin: the programming port on the chip, or without a number an output or a servo node port. It stays held after its screen is left, and ARM is refused while it is. LEAVE or PIN BACK on its page frees it.",
-    "Eine Programmierung, KST, HITEC, ESC oder YGE, belegt einen Pin: den Programmier-Port auf dem Chip, ohne Nummer einen Ausgang oder einen Port des Servo Moduls. Er bleibt belegt, wenn ihr Bildschirm verlassen wird, und ARM ist so lange gesperrt. VERLASSEN oder PIN ZURÜCK auf ihrer Seite gibt ihn frei.")
+    "Tap LEAVE or PIN BACK on the programmer's page: ARM is refused while KST, HITEC, ESC or YGE holds a pin, its screen open or not. Without a number the pin is an output or a servo node port.",
+    "Tippe auf VERLASSEN oder PIN ZURÜCK auf der Seite der Programmierung: Solange KST, HITEC, ESC oder YGE einen Pin belegt, ist ARM gesperrt, auch bei verlassener Seite. Ohne Nummer ist es ein Ausgang oder ein Port des Servo Moduls.")
 UI_TEXT(BH_STOP, 0,
     "STOP is latched. Motor and servo outputs, the PD mini output and the programming ports' 5V are off. The panel withholds the heartbeat to the IOmcu. ARM and every ON are refused.",
     "STOP ist gesetzt. Motor- und Servoausgänge, der PD-mini-Ausgang und die 5V der Programmierports sind aus. Das Panel hält den Heartbeat zum IOmcu an. ARM und jedes Einschalten sind gesperrt.")
 UI_TEXT(BH_STOP_RESET, 0,
-    "Hold STOP for 2s to reset it. The panel waits until the IOmcu reports SAFE and all outputs off, at least 500ms after the last STOP. It then resumes the heartbeat. The bench stays SAFE. Hold each output's control again to switch it on.",
-    "Halte STOP 2s, um ihn zu lösen. Das Panel wartet, bis der IOmcu SAFE und alle Ausgänge als aus meldet, frühestens 500ms nach dem letzten STOP. Dann sendet es wieder den Heartbeat. Der Prüfstand bleibt SAFE. Zum Einschalten musst du die jeweilige Taste erneut halten.")
+    "Hold STOP for 2s to reset it. The heartbeat starts again once the IOmcu reports SAFE and all outputs off, at least 500ms after the last STOP. The bench stays SAFE: hold each output's control again.",
+    "Halte STOP 2s, um ihn zu lösen. Der Heartbeat beginnt wieder, sobald der IOmcu SAFE und alle Ausgänge aus meldet, frühestens 500ms nach dem letzten STOP. Der Prüfstand bleibt SAFE: Halte die Taste jedes Ausgangs erneut.")
 UI_TEXT(BH_ARMED_MOTOR, 0,
     "Motor outputs send pulses. Servo outputs do not.",
     "Motorausgänge geben Pulse aus. Servoausgänge nicht.")
@@ -254,7 +259,7 @@ UI_TEXT(BH_RXPWM, 200,
     "Die Kanäle des Empfängers steuern PWM-Ausgänge: der IOmcu decodiert den Bus (S.BUS, SUMD, CRSF oder PPM) und setzt die zugeordneten Ausgänge. Die Pulse kommen mit dem ARM der Servo-Rolle.")
 UI_TEXT(BH_RXPWM_OFF, 150,
     "RECEIVER switches it off. STOP, a lost link and a receiver line that stops switch it off too.",
-    "RECEIVER schaltet es aus. STOP, ein verlorener Link und eine ausfallende Empfängerleitung schalten es ebenfalls aus.")
+    "RECEIVER schaltet es aus. STOP, eine verlorene Verbindung und eine ausfallende Empfängerleitung schalten es ebenfalls aus.")
 /* One line of the box each, 60 cells: an output that is on, its voltage and
  * what switches it off now: BH_SUPPLY_AT, the button by its own text and its
  * screen's title, or STOP.  A servo node that brings no reading of its rail
@@ -301,8 +306,8 @@ UI_TEXT(BH_SERVO_GOES, 0,
     "Outside a run, a scan of another label replaces it. A restart clears it.",
     "Außerhalb eines Laufs ersetzt ein Scan eines anderen Etiketts es. Ein Neustart löscht es.")
 UI_TEXT(BH_F_LINK_SILENT, 0,
-    "The IOmcu received no data for 200ms and switched itself to SAFE. The PD mini output is off. A panel restart or loose CAN cable can cause this. ARM clears the fault bit, and so does STOP: press it, then hold it 2s. If it returns, check the CAN cable.",
-    "Der IOmcu hat 200ms keine Daten empfangen und selbst auf SAFE geschaltet. Der PD-mini-Ausgang ist aus. Mögliche Ursache: Panel-Neustart oder lockeres CAN-Kabel. ARM löscht das Fehlerbit, ebenso STOP: drücken, dann 2s halten. Tritt es erneut auf, prüfe das CAN-Kabel.")
+    "Check the CAN cable if this returns. The IOmcu received no data for 200ms, after a panel restart for example: it is SAFE, the PD mini output off. ARM clears the bit; so does STOP pressed, then held 2s.",
+    "Prüfe das CAN-Kabel, wenn es wiederkommt. Der IOmcu empfing 200ms keine Daten, etwa nach einem Neustart des Panels: Er ist SAFE, der PD-mini-Ausgang aus. ARM löscht das Bit, ebenso STOP: drücken, dann 2s halten.")
 UI_TEXT(BH_F_OVERCURRENT, 0,
     "Stopped due to overcurrent.",
     "Wegen Überstrom gestoppt.")
@@ -313,8 +318,8 @@ UI_TEXT(BH_F_STALL, 0,
     "Stopped because the motor stalled.",
     "Motor blockiert. Prüfstand gestoppt.")
 UI_TEXT(BH_F_HEARTBEAT, 0,
-    "The IOmcu receives no safety signal, although the panel sends it: the emergency stop is pressed or the heartbeat wire is open. A latched STOP shows STOP here instead. The IOmcu is SAFE and blocks ARMED. The PD mini output is off. Release the emergency stop or check the wire, then hold ARM.",
-    "Das Sicherheitssignal vom Panel zum IOmcu ist ausgefallen, obwohl das Panel es sendet: Der Not-Aus ist gedrückt oder die Heartbeat-Leitung unterbrochen. Ein gesetzter STOP zeigt hier stattdessen STOP. Der IOmcu ist SAFE und sperrt ARMED. Der PD-mini-Ausgang ist aus. Löse den Not-Aus oder prüfe die Leitung und halte danach ARM.")
+    "Release the emergency stop or check the heartbeat wire, then hold ARM. The panel sends the heartbeat, but the IOmcu receives none: it is SAFE, blocks ARMED and keeps the PD mini output off.",
+    "Löse den Not-Aus oder prüfe die Heartbeat-Leitung und halte danach ARM. Das Panel sendet den Heartbeat, aber der IOmcu empfängt keinen: Er ist SAFE, sperrt ARMED und hält den PD-mini-Ausgang aus.")
 /* HWSTOP's box: what it is, then how it clears; the other bits follow
  * as in FAULT's. */
 UI_TEXT(BH_HWSTOP, 0,
@@ -327,8 +332,8 @@ UI_TEXT(BH_F_VERSION, 0,
     "The versions on the two devices do not match.",
     "Die Versionen der beiden Geräte passen nicht zusammen.")
 UI_TEXT(BH_F_STORE_OFF, 0,
-    "The IOmcu cannot write its flash during this boot, or its last save failed. Sent settings run from RAM, and a restart brings back the ones saved before. Press SAVE on SETUP. If STORE_OFF stays, restart the IOmcu.",
-    "Der IOmcu kann seit diesem Start nicht in den Flash schreiben, oder sein letztes Speichern ist gescheitert. Gesendete Einstellungen laufen aus dem RAM, ein Neustart bringt die zuvor gespeicherten zurück. Drücke SPEICHERN auf SETUP. Bleibt STORE_OFF, starte den IOmcu neu.")
+    "Press SAVE on SETUP. If STORE_OFF stays, restart the IOmcu. It cannot write its flash, or its last save failed: sent settings run from RAM, and a restart brings back the ones saved before.",
+    "Drücke SPEICHERN auf SETUP. Bleibt STORE_OFF, starte den IOmcu neu. Er kann nicht in den Flash schreiben, oder sein letztes Speichern ist gescheitert: Einstellungen laufen aus dem RAM, ein Neustart bringt die zuvor gespeicherten zurück.")
 /* One line of the box, after its name: with every bit set the German box
  * has room for one line more above the alert strip, and no second
  * (test_nav_bubble). */
@@ -2572,8 +2577,8 @@ UI_TEXT(IOM_IMG_NONE, 46,
     "No IOmcu answers: check the CAN cable.",
     "Kein IOmcu antwortet: Prüfe das CAN-Kabel.")
 UI_TEXT(IOM_ABOUT, 0,
-    "The logic analyser image records one pin of the IOmcu while a vendor programmer talks to a servo or an ESC. It drives no pin and switches no supply. Connect signal and GND only. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY and the instruments stay shut while it runs.",
-    "Das Logic-Analyser-Image zeichnet einen Pin des IOmcu auf, während der Programmer eines Herstellers mit einem Servo oder ESC spricht. Es treibt keinen Pin und schaltet keine Versorgung. Nur Signal und GND anschließen. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY und die Instrumente bleiben zu, solange es läuft.")
+    "Connect signal and GND only. The logic analyser image records one pin while a programmer talks to a servo or ESC. It drives no pin and switches no supply. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY and the instruments stay shut.",
+    "Schließe nur Signal und GND an. Das Logic-Analyser-Image zeichnet einen Pin auf, während ein Programmer mit einem Servo oder ESC spricht. Es treibt keinen Pin und schaltet keine Versorgung. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY und die Instrumente bleiben zu.")
 UI_TEXT(IOM_STATE, 0,
     "STATE: %s",
     "ZUSTAND: %s")
@@ -2933,7 +2938,7 @@ UI_TEXT(SET_RUN_NOTE, 0,
     "Notiz zum Lauf")
 /* SETUP > SD CARD's two folders: a row's name, its keyboard's title, and
  * the row's help. */
-/* ID PREFIX: the string row of the SERVO LABEL block (servo_label_rows.h),
+/* ID PREFIX: the string row of the SERVO LABEL list (servo_label_rows.h),
  * its keyboard's title and its help line. */
 UI_TEXT(SET_SERVO_PREFIX, 0,
     "ID prefix",
@@ -7396,8 +7401,8 @@ UI_TEXT(EW_ERASED_NO_BACKUP, 100,
     "AM32 settings erased. An erased page is no backup: RESTORE FROM BACKUP.",
     "AM32-Einstellungen gelöscht. Eine leere Seite ist kein Backup: BACKUP ZURÜCKSPIELEN.")
 UI_TEXT(EW_MUSIC_NO_BACKUP, 100,
-    "The tune (`music`) does not fit a backup file: nothing written. Set another tune, READ AGAIN.",
-    "Die Melodie (`music`) passt in kein Backup: nichts geschrieben. Ändere sie, dann NEU AUSLESEN.")
+    "Nothing written, no backup holds this tune (`music`): set another, then READ AGAIN.",
+    "Nichts geschrieben, kein Backup fasst die Melodie (`music`): Ändere sie, NEU AUSLESEN.")
 UI_TEXT(EW_FORMAT_NO_BACKUP, 100,
     "What was read makes no backup file: nothing written. READ AGAIN first.",
     "Ausgelesenes ergibt kein Backup: nichts geschrieben. Tippe zuerst auf NEU AUSLESEN.")
@@ -7409,7 +7414,7 @@ UI_TEXT(EW_LEAVE_ERASED_2, 100,
     "Der Pin wird wieder dem Ausgang zugeordnet. Das Netzteil schaltet aus.")
 UI_TEXT(EW_LEAVE_ERASED_HAND, 100,
     "The pin returns to its output. Disconnect the ESC's power now.",
-    "Der Pin kehrt zum Ausgang zurück. Trenne jetzt die Stromversorgung des ESC.")
+    "Der Pin kehrt zum Ausgang zurück. Trenne jetzt die Versorgung des ESC.")
 UI_TEXT(EW_WRITE_NEXT, 0,
     "NEXT",
     "WEITER")
@@ -7463,7 +7468,7 @@ UI_TEXT(EW_LEAVE_E32_SWITCHED, 100,
     "Die Leitung wird geparkt. Das Netzteil schaltet aus.")
 UI_TEXT(EW_LEAVE_E32_HAND, 100,
     "The line is parked. Disconnect the ESC's power now.",
-    "Die Leitung wird geparkt. Trenne jetzt die Stromversorgung des ESC.")
+    "Die Leitung wird geparkt. Trenne jetzt die Versorgung des ESC.")
 UI_TEXT(EW_E32_LEAVE_NOTE, 100,
     "ESCape32 has no LEAVE: a power cycle ends its session.",
     "ESCape32 hat kein LEAVE: Aus- und Einschalten beendet die Sitzung.")
@@ -7607,7 +7612,7 @@ UI_TEXT(EW_WHY_CAN, 100,
     "Nur lesen: Firmware für CAN-Platinen. Nimm das Programm des Herstellers.")
 UI_TEXT(EW_WHY_KEYS, 100,
     "Read only: the ESC lists settings the bench does not know. Update the bench.",
-    "Nur lesen: Der ESC nennt Einstellungen, die der Prüfstand nicht kennt. Aktualisiere ihn.")
+    "Nur lesen: Der ESC nennt unbekannte Einstellungen. Aktualisiere den Prüfstand.")
 UI_TEXT(EW_WHY_CODE, 100,
     "READ ONLY: THE BENCH DOES NOT KNOW THIS ESC. UPDATE THE BENCH (CODE %u)",
     "NUR LESEN: DER PRÜFSTAND KENNT DIESEN ESC NICHT. AKTUALISIERE IHN (CODE %u)")
@@ -7618,8 +7623,8 @@ UI_TEXT(EW_NOT_READ, 100,
     "The ESC was not read: tap READ AGAIN.",
     "Der ESC wurde nicht ausgelesen: Tippe auf NEU AUSLESEN.")
 UI_TEXT(EW_RECORD_FAILED, 100,
-    "The card did not take the write record: nothing written. Check the card, then WRITE again.",
-    "Die Karte nahm den Schreibvermerk nicht an: nichts geschrieben. Prüfe sie, dann SCHREIBEN.")
+    "Nothing written, the card took no write record: check the card, then WRITE again.",
+    "Nichts geschrieben, kein Schreibvermerk auf der Karte: Prüfe sie, dann SCHREIBEN.")
 UI_TEXT(EW_BACKUP_SAVED, 100,
     "Backup saved as %s.",
     "Backup gespeichert als %s.")
@@ -7711,8 +7716,8 @@ UI_TEXT(EW_MSG_TIMEOUT, 100,
     "No power confirmed within 60s: tap PIN BACK, then CONNECT.",
     "60s ohne bestätigte Versorgung: Tippe auf PIN ZURÜCK, dann VERBINDEN.")
 UI_TEXT(EW_MSG_CUT, 100,
-    "A stop ended this step: tap CLEAR STOP, or reset a latched STOP. Then PIN BACK and CONNECT.",
-    "Ein Stopp beendete den Schritt: Tippe auf STOP LÖSEN oder löse STOP. Dann PIN ZURÜCK, VERBINDEN.")
+    "Cut by a stop: tap CLEAR STOP or reset a latched STOP, then PIN BACK and CONNECT.",
+    "Ein Stopp beendete den Schritt: Löse ihn, dann tippe auf PIN ZURÜCK und VERBINDEN.")
 UI_TEXT(EW_MSG_NOT_BACK, 100,
     "The output did not take the pin back, so ARM stays refused: tap TRY PIN AGAIN.",
     "Der Ausgang nahm den Pin nicht zurück, ARM bleibt gesperrt: Tippe auf PIN NOCHMALS.")
@@ -7726,8 +7731,8 @@ UI_TEXT(EW_MSG_NACK, 100,
     "The IOmcu did not take the command: tap PIN BACK, then CONNECT.",
     "Der IOmcu nahm den Befehl nicht an: Tippe auf PIN ZURÜCK, dann VERBINDEN.")
 UI_TEXT(EW_MSG_DROPPED, 100,
-    "Nothing sent, a stop came first: tap CLEAR STOP, or reset a latched STOP. Then start again.",
-    "Nichts gesendet, ein Stopp kam zuvor: Tippe auf STOP LÖSEN oder löse STOP. Dann starte neu.")
+    "Nothing sent after a stop: tap CLEAR STOP or reset a latched STOP, then start again.",
+    "Nichts gesendet, ein Stopp kam zuvor: Löse ihn, dann starte neu.")
 UI_TEXT(EW_MSG_READ_DONE, 100,
     "Read complete.",
     "Ausgelesen.")
@@ -7853,7 +7858,7 @@ UI_TEXT(EW_LOAD_LAYOUT, 100,
     "Diese Datei gehört zu einem anderen Layout oder einer anderen Revision: Wähle eine andere.")
 UI_TEXT(EW_LOAD_VALUE, 100,
     "The file holds a value its field does not take: correct it or choose another file.",
-    "Ein Wert der Datei passt nicht in sein Feld: Korrigiere ihn oder wähle eine andere Datei.")
+    "Ein Wert der Datei passt nicht: Korrigiere ihn oder wähle eine andere Datei.")
 UI_TEXT(EW_REF_BUSY, 100,
     "A pin is held or another step is running: wait, or tap PIN BACK.",
     "Ein Pin ist belegt oder ein anderer Schritt läuft: Warte oder tippe auf PIN ZURÜCK.")
@@ -7864,11 +7869,11 @@ UI_TEXT(EW_REF_HELD, 100,
     "KST, HITEC or a firmware update uses the bench: LEAVE there, or wait for the update.",
     "KST, HITEC oder ein Firmware-Update belegt den Prüfstand: Verlasse es oder warte ab.")
 UI_TEXT(EW_REF_UNSAFE, 100,
-    "The IOmcu gets no heartbeat: check the stop button and the heartbeat wire, then try again.",
+    "No heartbeat at the IOmcu: check the stop button and the heartbeat wire, try again.",
     "Der IOmcu bekommt keinen Heartbeat: Prüfe STOP-Taster und Heartbeat-Leitung.")
 UI_TEXT(EW_REF_UNSAFE_NODE, 100,
-    "The node's IOmcu is still stopped: tap BACK or PIN BACK, hold ARM on LIVE, then tap DISARM.",
-    "Der IOmcu des Moduls ist gestoppt: Tippe ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.")
+    "The node's IOmcu is stopped: tap BACK or PIN BACK, hold ARM on LIVE, then DISARM.",
+    "Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.")
 UI_TEXT(EW_REF_NOT_OPEN, 100,
     "No ESC has answered yet: check the plug and its power, then CONNECT.",
     "Noch kein ESC hat geantwortet: Prüfe Stecker und Versorgung, dann VERBINDEN.")
@@ -7912,11 +7917,11 @@ UI_TEXT(EW_SES_WRITE_FAILED, 100,
     "Writing failed, the ESC keeps its old values: WRITE again.",
     "Schreiben gescheitert, der ESC behält die alten Werte: Tippe erneut auf SCHREIBEN.")
 UI_TEXT(EW_SES_TORN, 100,
-    "TORN: the ESC's settings are half written, all outputs off. PIN BACK, CONNECT, then restore.",
-    "TORN: Einstellungen halb geschrieben, alles aus. PIN ZURÜCK, VERBINDEN, dann zurückspielen.")
+    "TORN: settings half written, all outputs off. Tap PIN BACK, CONNECT, then restore.",
+    "TORN: Einstellungen halb geschrieben, alles aus. PIN ZURÜCK, VERBINDEN: Spiele zurück.")
 UI_TEXT(EW_SES_LOST, 100,
     "LOST: the ESC went silent while writing, all off. Tap PIN BACK, then CONNECT and read.",
-    "LOST: Der ESC verstummte beim Schreiben, alles aus. Tippe auf PIN ZURÜCK, VERBINDEN, lies aus.")
+    "LOST: Der ESC verstummte beim Schreiben, alles aus. PIN ZURÜCK, VERBINDEN: Lies aus.")
 UI_TEXT(EW_SES_CLIPPED, 100,
     "The ESC changed a value and nothing was saved: READ AGAIN, then use its value.",
     "Der ESC änderte einen Wert, nichts gespeichert: NEU AUSLESEN, dann dessen Wert nehmen.")
@@ -8486,10 +8491,10 @@ UI_TEXT(YG_MSG_LOADED, 100,
     "%u Werte aus der Datei in den Entwurf geladen. SCHREIBEN sendet sie.")
 UI_TEXT(YG_SES_SILENT, 100,
     "The ESC did not answer, all outputs are off: check the plug, PIN BACK, then CONNECT.",
-    "Der ESC antwortete nicht, alles ist aus: Prüfe den Stecker, PIN ZURÜCK, dann VERBINDEN.")
+    "Der ESC antwortete nicht, alles aus: Prüfe den Stecker, PIN ZURÜCK, VERBINDEN.")
 UI_TEXT(YG_SES_NO_TABLE, 100,
     "The ESC did not send all its settings, all outputs off: tap PIN BACK, then CONNECT.",
-    "Der ESC sandte nicht alle Einstellungen, alles ist aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.")
+    "Der ESC sandte nicht alle Einstellungen, alles aus: Tippe auf PIN ZURÜCK, VERBINDEN.")
 UI_TEXT(YG_SES_NOT_KNOWN, 100,
     "This ESC is read-only here, nothing written: use the maker's tool.",
     "Dieser ESC ist hier nur lesbar, nichts geschrieben: Nimm das Programm des Herstellers.")
@@ -8507,7 +8512,7 @@ UI_TEXT(YG_SES_GUARD, 100,
     "Die Schutzprüfung des IOmcu hielt das Schreiben an: Tippe auf NEU AUSLESEN.")
 UI_TEXT(YG_SES_OTHER, 100,
     "The connection ended with an error, all outputs off: tap PIN BACK, then CONNECT.",
-    "Die Verbindung endete mit einem Fehler, alles aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.")
+    "Verbindung endete mit Fehler, alles aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.")
 UI_TEXT(YG_RO_LEGACY, 100,
     "the ESC sends legacy headers.",
     "Der ESC sendet alte Kopfzeilen.")
@@ -8599,8 +8604,8 @@ UI_TEXT(SP_I_ABOVE_CAP, 146,
     "CURRENT LIMIT exceeds the SUPPLY limit of %u.%02uA.",
     "STROMBEGRENZUNG liegt über der SUPPLY-Grenze von %u.%02uA.")
 UI_TEXT(SP_SUPPLY_NOT_OFF, 146,
-    "The panel cannot see that the supply is off. Check the PD mini's wires, or switch it off on SUPPLY.",
-    "Das Panel sieht nicht, ob das Netzteil aus ist. Prüfe die Kabel des PD mini oder schalte es auf SUPPLY aus.")
+    "Check the PD mini's wires or switch it off on SUPPLY: the panel cannot see that it is off.",
+    "Prüfe die Kabel des PD mini oder schalte ihn auf SUPPLY aus: Das Panel sieht nicht, ob er aus ist.")
 UI_TEXT(SP_OUTPUT_LIVE, 146,
     "Switch the supply output off first.",
     "Schalte zuerst den Netzteilausgang aus.")
@@ -9681,8 +9686,8 @@ UI_TEXT(SV_RUN_WARN_NODE, 144,
     "TEST moves the servo at full speed, end to end. The angle node on the surface can come off: secure it or take it off first.",
     "TEST bewegt den Servo mit voller Geschwindigkeit von Ende zu Ende. Das Winkelmodul am Ruder kann sich lösen: vorher sichern oder abnehmen.")
 UI_TEXT(SV_RUN_WARN_FAMILY, 144,
-    "Maker not read yet: the run refuses a Hitec servo after its read. For one, PULSE MIN and MAX have to cover %uus to %uus.",
-    "Hersteller noch nicht gelesen: Einen Hitec-Servo weist der Lauf nach dem Lesen ab. Für ihn müssen PULS MIN und MAX %uus bis %uus abdecken.")
+    "Maker not read yet: the run refuses a Hitec servo unless PULSE MIN and MAX cover %uus to %uus.",
+    "Hersteller nicht ausgelesen: Der Lauf weist ein Hitec-Servo ab, wenn PULS MIN und MAX nicht %uus bis %uus abdecken.")
 UI_TEXT(SV_LIM_PROG_PD_OFF, 58,
     "PROGRAMMING: PD MINI OUTPUT OFF",
     "PROGRAMMIEREN: PD-MINI-AUSGANG AUS")
@@ -10217,12 +10222,15 @@ UI_TEXT(SV_ANG_RUN_OFF, 20,
 UI_TEXT(SV_ANG_RUN_NONE, 20,
     "%s NO READING",
     "%s KEIN MESSWERT")
-/* The SERVO LABEL block of the SERVO lists (servo_label_rows.c): its
- * heading, SERVO ID and its choice list, TYPE ID's keyboard, NEW ID, and
+/* The SERVO LABEL list (servo_label_rows.c): its name, the help line of the
+ * row that opens it, SERVO ID and its choice list, TYPE ID's keyboard, NEW ID, and
  * the reasons a row takes no press. */
 UI_TEXT(SVL_LABEL, 0,
     "SERVO LABEL",
     "SERVO-ETIKETT")
+UI_TEXT(SVL_LABEL_HELP, 60,
+    "The active servo: pick or make its id, print its label",
+    "Das aktive Servo: ID wählen oder anlegen, Etikett drucken")
 UI_TEXT(SVL_SERVO_ID, 0,
     "SERVO ID",
     "SERVO-ID")
@@ -10855,8 +10863,8 @@ UI_TEXT(ALERT_SERVO_METER_OLD, 94,
     "The servo current comes from the PD mini. Update the IOmcu to 0.16.0 for the INA3221.",
     "Der Servostrom kommt vom PD mini. Aktualisiere den IOmcu auf 0.16.0 für den INA3221.")
 UI_TEXT(ALERT_I3221_RESET, 94,
-    "INA3221 has reset. Check its power supply.",
-    "INA3221 hat sich zurückgesetzt. Prüfe seine Stromversorgung.")
+    "INA3221 has reset. Check its power.",
+    "INA3221 hat sich zurückgesetzt. Prüfe seine Versorgung.")
 UI_TEXT(ALERT_ENC_SILENT, 94,
     "The AS5600 does not answer at 0x36. Check its wires, or switch it off on SENSORS.",
     "Der AS5600 antwortet nicht unter 0x36. Prüfe die Kabel oder schalte ihn auf SENSORS aus.")
@@ -12772,7 +12780,7 @@ UI_TEXT(HP_ST_READ, 116,
     "Reading %u of %u.",
     "Auslesen: %u von %u.")
 UI_TEXT(HP_ST_CLEARING, 116,
-    "Clearing the stop on the IOmcu.",
+    "Ending the stop on the IOmcu.",
     "Stopp wird im IOmcu gelöst.")
 UI_TEXT(HP_ST_LEAVE_D, 116,
     "Restarting the servo. PWM follows.",
@@ -13221,8 +13229,8 @@ UI_TEXT(HP_BACKUP_UNIT_2, 116,
     "Confirm it with the 2s hold on the RESTORE page.",
     "Bestätige es mit 2s Halten auf der Seite ZURÜCKSPIELEN.")
 UI_TEXT(HP_UNIT_UNCHECKED, 0,
-    "The bench cannot check that this is the servo the backup came from. Hold only if it is.",
-    "Der Prüfstand kann nicht prüfen, ob dies das Servo ist, von dem das Backup stammt. Halte nur, wenn es das ist.")
+    "Hold only if this is the servo the backup came from: the bench cannot check it.",
+    "Halte nur, wenn dies das Servo des Backups ist: Der Prüfstand kann es nicht prüfen.")
 UI_TEXT(HP_UNIT_D, 0,
     "Servo: %s, ID %u (0x32).",
     "Servo: %s, ID %u (0x32).")
@@ -19946,7 +19954,7 @@ UI_TEXT(SNODE_ROW_BOND, 31,
     "Bond")
 UI_TEXT(SNODE_ROW_BOND_HELP, 43,
     "Encrypted, authenticated link to the node",
-    "Verschlüsselter, geprüfter Link zum Modul")
+    "Verschlüsselte, geprüfte Modulverbindung")
 UI_TEXT(SNODE_BOND_NOT, 18,
     "NOT BONDED",
     "KEIN BOND")
@@ -20956,7 +20964,7 @@ UI_TEXT(PRN_ROW_TEST, 43,
     "Testetikett")
 UI_TEXT(PRN_ROW_TEST_HELP, 43,
     "Prints the bench's test label",
-    "Druckt das Testetikett des Bench")
+    "Druckt das Testetikett des Prüfstands")
 UI_TEXT(PRN_ST_NONE, 25,
     "NOT BOUND",
     "NICHT GEBUNDEN")
@@ -21449,7 +21457,7 @@ UI_TEXT(AN_PPM_NEG, 8,
  * link 4.57.  Shown as the bench's refusal line. */
 UI_TEXT(AN_PPM_NOT_OFFERED, 110,
     "PPM needs an IOmcu of link 4.57 or later. Update the IOmcu.",
-    "PPM braucht einen IOmcu ab Link 4.57. Den IOmcu updaten.")
+    "PPM braucht einen IOmcu ab Protokoll 4.57. Den IOmcu updaten.")
 /* PPM carries no failsafe flag: the line under LIVE says so.  The line is
  * drawn in three rows of 19 cells. */
 UI_TEXT(AN_WHY_LIVE_PPM, 57,

@@ -2502,7 +2502,7 @@ Eine Änderung gilt bis SPEICHERN als nicht gespeichert.
 
 | Bildschirm | OPTIONEN öffnet |
 | --- | --- |
-| der Hub | das Servoprofil: AUSGANG mit TYP, PULSRATE, PULS MIN, PULS MITTE, PULS MAX, TRIMMUNG, WEG, UMKEHREN und HV-SERVO; PRÜFLING mit NAME, Notiz zum Lauf und BERICHT; SERVO-ETIKETT mit ID-PRÄFIX, SERVO-ID, NEUE ID und DRUCKEN ([Servo](Servo-de.md#zeilen-servo-etikett)) |
+| der Hub | das Servoprofil: AUSGANG mit TYP, PULSRATE, PULS MIN, PULS MITTE, PULS MAX, TRIMMUNG, WEG, UMKEHREN und HV-SERVO; PRÜFLING mit NAME, Notiz zum Lauf und BERICHT; SERVO-ETIKETT, das die Liste mit ID-PRÄFIX, SERVO-ID, NEUE ID, Name des Prüflings und DRUCKEN öffnet ([Servo](Servo-de.md#zeilen-servo-etikett)) |
 | LIVE | das Servoprofil, die Liste des Hubs; darunter WINKEL mit SENSOR-MITTE |
 | SWEEP | KURVE, TEMPO, Bereich und Haltezeit |
 | TEST | SPANNUNGSSTUFEN: Stufe 4.8V, Stufe 6.0V, HV-SERVO, Stufe 7.4V, Stufe 8.4V; BROWN-OUT: Brown-out, Brown-out Mindestspannung, Brown-out-Schritt; GRENZWERTE: Blockierschwelle, Ruhestrom max, Haltestrom max, Stellzeit max; DAUER UND ZEITEN: Länge nach, Testzeit, Bewegungen, Haltezeit, Einschwingzeit; BEREICH: Bereich, AUSGANG; PRÜFLING: Name des Prüflings, Notiz zum Lauf, Bericht; SERVO-ETIKETT wie beim Hub |
@@ -2555,7 +2555,7 @@ Die Seite KST EXPERT MODE hat ein eigenes Layout: ihr Name über einem
 Speicherstatus unter dem Namen der Seite. SCHLIESSEN oben rechts oder das Home-Feld führt zur
 Karte zurück.
 
-Die Liste des automatischen Tests hat 26 Zeilen unter sieben Überschriften.
+Die Liste des automatischen Tests hat 23 Zeilen unter sechs Überschriften.
 Die Zeile jeder Überschrift sagt, was ihre Zeilen gerade bewirken:
 SPANNUNGSSTUFEN die Stufen eines Laufs oder `KEINE STUFE GEWÄHLT` in
 Warnfarbe; BROWN-OUT den Lauf am geltenden Netzteil,
@@ -3519,7 +3519,7 @@ benannt wie auf der Seite SERVO, `J1-2 PROG-PORT` (`GPIO 14 PROG-PORT 2` auf ein
 Modul, `PROG-PORT 2`, solange dessen Pin nicht bekannt ist). Das Port-Feld öffnet eine
 Liste der vier Ports; eine Zeile wählt den Port, ein Tipp daneben schließt die
 Liste. Unter den Spuren stehen auf jedem Reiter die Versorgungen, 48px
-hoch: am rbmod-Träger das Feld PROG 5V für den Empfänger an J1 und rechts davon
+hoch: am rbmod-Carrier das Feld PROG 5V für den Empfänger an J1 und rechts davon
 das Feld der Servoversorgung für die Servos an J2, je 356px; auf einem Board
 ohne PROG 5V das Feld der Servoversorgung allein, 724px breit. Jedes hat zwei
 Zeilen in 8 x 16 und einen Knopf von 136 x 48px: EIN ist ein 2s-Halten, AUS wirkt
@@ -3535,7 +3535,7 @@ geht aus, was RECEIVER eingeschaltet hat
 Seite fordert die Leitung beim IOmcu an, wenn sie nach oben kommt, und gibt sie
 zurück, wenn sie geht ([Empfängerbusse](Receivers-de.md)).
 
-![Receiver am rbmod-Träger](img/de/analyser-rbmod.png)
+![Receiver am rbmod-Carrier](img/de/analyser-rbmod.png)
 
 ![Die Servoversorgung allein, auf einem Board ohne PROG 5V](img/de/analyser-sup-off-safe-ch.png)
 
@@ -3569,7 +3569,7 @@ von Flanken zerschnitten hat, `---`, solange die Leitung nicht hört. Die
 Zustandszeile unter LIVE lautet `PPM kennt kein Failsafe-Flag.` PPM wird einem
 IOmcu ab Link 4.57 angeboten. Bei einem älteren steht die PPM-Zeile der
 Busliste abgesetzt in einer gedämpften Farbe, und ein Tipp darauf wählt nichts;
-der Hinweis lautet `PPM braucht einen IOmcu ab Link 4.57. Den IOmcu updaten.`
+der Hinweis lautet `PPM braucht einen IOmcu ab Protokoll 4.57. Den IOmcu updaten.`
 ([PPM](Receivers-de.md#ppm)). ROHDATEN bei PPM listet die Breiten des neuesten
 Frames in us, nicht seine Bytes ([ROHDATEN](Receivers-de.md#rohdaten)).
 

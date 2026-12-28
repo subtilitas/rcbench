@@ -136,6 +136,7 @@
  "problems": [
   {
    "id": "display-fit",
+   "number": 1,
    "section": "building",
    "where": [
     "build"
@@ -174,6 +175,7 @@
   },
   {
    "id": "solder-order",
+   "number": 2,
    "section": "building",
    "where": [
     "build"
@@ -206,6 +208,7 @@
   },
   {
    "id": "capacitor-1500uf",
+   "number": 3,
    "section": "building",
    "where": [
     "build"
@@ -232,6 +235,7 @@
   },
   {
    "id": "large-holes-wire",
+   "number": 4,
    "section": "building",
    "where": [
     "build"
@@ -258,6 +262,7 @@
   },
   {
    "id": "xt60-socket",
+   "number": 5,
    "section": "building",
    "where": [
     "build"
@@ -292,6 +297,7 @@
   },
   {
    "id": "two-gnd-wires",
+   "number": 6,
    "section": "building",
    "where": [
     "build"
@@ -318,6 +324,7 @@
   },
   {
    "id": "meter-carrier",
+   "number": 7,
    "section": "building",
    "where": [
     "build"
@@ -388,6 +395,7 @@
   },
   {
    "id": "meter-ina3221-225k",
+   "number": 8,
    "section": "building",
    "where": [
     "build"
@@ -416,6 +424,7 @@
   },
   {
    "id": "input-needs-15v",
+   "number": 9,
    "section": "building",
    "where": [
     "band",
@@ -461,6 +470,7 @@
   },
   {
    "id": "pd-mini-not-answering",
+   "number": 10,
    "section": "building",
    "where": [
     "supply",
@@ -530,6 +540,7 @@
   },
   {
    "id": "pd-mini-voltage-limit",
+   "number": 11,
    "section": "building",
    "where": [
     "supply"
@@ -558,6 +569,7 @@
   },
   {
    "id": "which-file",
+   "number": 12,
    "section": "first-start",
    "where": [
     "flash"
@@ -640,6 +652,7 @@
   },
   {
    "id": "flasher-browser",
+   "number": 13,
    "section": "first-start",
    "where": [
     "flash"
@@ -682,6 +695,7 @@
   },
   {
    "id": "drive-disappears",
+   "number": 14,
    "section": "first-start",
    "where": [
     "flash"
@@ -710,6 +724,7 @@
   },
   {
    "id": "generic-image-on-carrier",
+   "number": 15,
    "section": "first-start",
    "where": [
     "setup",
@@ -762,6 +777,7 @@
   },
   {
    "id": "settings-gone-after-usb",
+   "number": 16,
    "section": "first-start",
    "where": [
     "flash"
@@ -798,6 +814,7 @@
   },
   {
    "id": "iomcu-found-sometimes",
+   "number": 17,
    "section": "first-start",
    "where": [
     "boot"
@@ -838,6 +855,7 @@
   },
   {
    "id": "ina3221-address",
+   "number": 18,
    "section": "first-start",
    "where": [
     "band",
@@ -873,6 +891,7 @@
   },
   {
    "id": "simulated-tile",
+   "number": 19,
    "section": "first-start",
    "where": [
     "menu"
@@ -945,6 +964,7 @@
   },
   {
    "id": "no-iomcu",
+   "number": 20,
    "section": "link",
    "where": [
     "boot"
@@ -1043,6 +1063,7 @@
   },
   {
    "id": "bus-fault",
+   "number": 21,
    "section": "link",
    "where": [
     "boot"
@@ -1105,6 +1126,7 @@
   },
   {
    "id": "bus-fault-silent",
+   "number": 22,
    "section": "link",
    "where": [
     "busfault"
@@ -1178,6 +1200,7 @@
   },
   {
    "id": "bus-fault-altered",
+   "number": 23,
    "section": "link",
    "where": [
     "busfault"
@@ -1249,6 +1272,7 @@
   },
   {
    "id": "bus-fault-lossy",
+   "number": 24,
    "section": "link",
    "where": [
     "busfault"
@@ -1320,6 +1344,7 @@
   },
   {
    "id": "bus-fault-dropped",
+   "number": 25,
    "section": "link",
    "where": [
     "busfault"
@@ -1367,6 +1392,7 @@
   },
   {
    "id": "link-lost-bus-off",
+   "number": 26,
    "section": "link",
    "where": [
     "busfault"
@@ -1446,6 +1472,7 @@
   },
   {
    "id": "link-lost-no-answer",
+   "number": 27,
    "section": "link",
    "where": [
     "busfault"
@@ -1510,6 +1537,7 @@
   },
   {
    "id": "can-controller-stopped",
+   "number": 28,
    "section": "link",
    "where": [
     "busfault"
@@ -1570,6 +1598,7 @@
   },
   {
    "id": "arm-no-heartbeat",
+   "number": 29,
    "section": "link",
    "where": [
     "band"
@@ -1617,6 +1646,7 @@
   },
   {
    "id": "supply-off-stopped",
+   "number": 30,
    "section": "link",
    "where": [
     "band",
@@ -1665,6 +1695,7 @@
   },
   {
    "id": "supply-off-no-heartbeat",
+   "number": 31,
    "section": "link",
    "where": [
     "band",
@@ -1713,6 +1744,7 @@
   },
   {
    "id": "firmware-mismatch",
+   "number": 32,
    "section": "link",
    "where": [
     "band"
@@ -1755,6 +1787,7 @@
   },
   {
    "id": "iomcu-watchdog",
+   "number": 33,
    "section": "link",
    "where": [
     "band"
@@ -1797,6 +1830,7 @@
   },
   {
    "id": "stop-latched",
+   "number": 34,
    "section": "safety",
    "where": [
     "band",
@@ -1842,6 +1876,7 @@
   },
   {
    "id": "stop-not-reset",
+   "number": 35,
    "section": "safety",
    "where": [
     "band",
@@ -1890,6 +1925,7 @@
   },
   {
    "id": "screen-stalled",
+   "number": 36,
    "section": "safety",
    "where": [
     "band",
@@ -1933,6 +1969,7 @@
   },
   {
    "id": "touch-no-answer",
+   "number": 37,
    "section": "safety",
    "where": [
     "band"
@@ -1973,6 +2010,7 @@
   },
   {
    "id": "panel-restarted",
+   "number": 38,
    "section": "safety",
    "where": [
     "band"
@@ -2020,6 +2058,7 @@
   },
   {
    "id": "arm-update-running",
+   "number": 39,
    "section": "safety",
    "where": [
     "band",
@@ -2078,7 +2117,7 @@
    "de": {
     "title": "`ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`",
     "see": "ARM, AUSGANG EIN, PROG 5V EIN oder der Start einer Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und das eines Funkgeräts `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig ist.`",
-    "why": "ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des Leistungsmoduls oder des Wuchtmoduls. Das WLAN startet währenddessen nicht. AUS, DISARM, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.",
+    "why": "ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des Leistungsmoduls oder des Auswuchtmoduls. Das WLAN startet währenddessen nicht. AUS, DISARM, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.",
     "do": "Warte das Ende des Updates ab.",
     "steps": [
      "Warte, bis das Update endet. Das Panel zeigt seinen Fortschritt auf UPDATES.",
@@ -2090,6 +2129,7 @@
   },
   {
    "id": "programmer-holds-port",
+   "number": 40,
    "section": "safety",
    "where": [
     "band",
@@ -2140,6 +2180,7 @@
   },
   {
    "id": "iomcu-no-can-update",
+   "number": 41,
    "section": "updates",
    "where": [
     "band",
@@ -2181,6 +2222,7 @@
   },
   {
    "id": "github-answer-unusable",
+   "number": 42,
    "section": "updates",
    "where": [
     "updates"
@@ -2263,6 +2305,7 @@
   },
   {
    "id": "j2-servo-no-move",
+   "number": 43,
    "section": "servo",
    "where": [
     "servo"
@@ -2301,6 +2344,7 @@
   },
   {
    "id": "servo-test-wrong-connector",
+   "number": 44,
    "section": "servo",
    "where": [
     "servo"
@@ -2335,6 +2379,7 @@
   },
   {
    "id": "j1-numbering",
+   "number": 45,
    "section": "servo",
    "where": [
     "servo",
@@ -2428,6 +2473,7 @@
   },
   {
    "id": "plug-orientation",
+   "number": 46,
    "section": "servo",
    "where": [
     "build"
@@ -2456,6 +2502,7 @@
   },
   {
    "id": "j1-power-no-move",
+   "number": 47,
    "section": "servo",
    "where": [
     "servo"
@@ -2484,6 +2531,7 @@
   },
   {
    "id": "j1-no-power",
+   "number": 48,
    "section": "servo",
    "where": [
     "servo"
@@ -2548,6 +2596,7 @@
   },
   {
    "id": "ina3221-range",
+   "number": 49,
    "section": "servo",
    "where": [
     "band",
@@ -2593,6 +2642,7 @@
   },
   {
    "id": "receiver-no-signal",
+   "number": 50,
    "section": "servo",
    "where": [
     "receiver"
@@ -2639,6 +2689,7 @@
   },
   {
    "id": "as5600-messages",
+   "number": 51,
    "section": "servo",
    "where": [
     "band",
@@ -2741,6 +2792,7 @@
   },
   {
    "id": "hitec-connect",
+   "number": 52,
    "section": "servo-programmers",
    "where": [
     "servo"
@@ -2977,6 +3029,7 @@
   },
   {
    "id": "hitec-edit-refused",
+   "number": 53,
    "section": "servo-programmers",
    "where": [
     "servo"
@@ -3127,6 +3180,7 @@
   },
   {
    "id": "hitec-write-interrupted",
+   "number": 54,
    "section": "servo-programmers",
    "where": [
     "servo"
@@ -3298,6 +3352,7 @@
   },
   {
    "id": "hitec-file-card",
+   "number": 55,
    "section": "servo-programmers",
    "where": [
     "servo",
@@ -3326,8 +3381,8 @@
     },
     {
      "id": "HP_UNIT_UNCHECKED",
-     "en": "The bench cannot check that this is the servo the backup came from. Hold only if it is.",
-     "de": "Der Prüfstand kann nicht prüfen, ob dies das Servo ist, von dem das Backup stammt. Halte nur, wenn es das ist."
+     "en": "Hold only if this is the servo the backup came from: the bench cannot check it.",
+     "de": "Halte nur, wenn dies das Servo des Backups ist: Der Prüfstand kann es nicht prüfen."
     },
     {
      "id": "HP_BACKUP_UNIT",
@@ -3374,7 +3429,7 @@
       "A value outside the settings differs between the file and the servo. It is not loaded."
      ],
      [
-      "`The bench cannot check that this is the servo the backup came from. Hold only if it is.`",
+      "`Hold only if this is the servo the backup came from: the bench cannot check it.`",
       "RESTORE: a D series servo has no serial register the bench knows, and a classic servo may hold no serial. The 2s hold confirms the unit. Hold only if it is the servo of the backup."
      ],
      [
@@ -3415,7 +3470,7 @@
       "Ein Wert außerhalb der Einstellungen weicht zwischen Datei und Servo ab. Er wird nicht geladen."
      ],
      [
-      "`Der Prüfstand kann nicht prüfen, ob dies das Servo ist, von dem das Backup stammt. Halte nur, wenn es das ist.`",
+      "`Halte nur, wenn dies das Servo des Backups ist: Der Prüfstand kann es nicht prüfen.`",
       "ZURÜCKSPIELEN: Ein Servo der D-Serie hat kein Seriennummernregister, das der Prüfstand kennt, und ein klassisches Servo hat vielleicht keine Seriennummer. Das 2s-Halten bestätigt das Gerät. Halte nur, wenn es das Servo des Backups ist."
      ],
      [
@@ -3436,6 +3491,7 @@
   },
   {
    "id": "hitec-move-servo-ended",
+   "number": 56,
    "section": "servo-programmers",
    "where": [
     "servo"
@@ -3594,6 +3650,7 @@
   },
   {
    "id": "kp-connect-port",
+   "number": 57,
    "section": "servo-programmers",
    "where": [
     "servo"
@@ -3765,6 +3822,7 @@
   },
   {
    "id": "kp-connect-stopped",
+   "number": 58,
    "section": "servo-programmers",
    "where": [
     "servo",
@@ -3885,6 +3943,7 @@
   },
   {
    "id": "kp-no-servo",
+   "number": 59,
    "section": "servo-programmers",
    "where": [
     "servo"
@@ -3978,6 +4037,7 @@
   },
   {
    "id": "kp-write-failed",
+   "number": 60,
    "section": "servo-programmers",
    "where": [
     "servo"
@@ -4188,6 +4248,7 @@
   },
   {
    "id": "kp-interrupted",
+   "number": 61,
    "section": "servo-programmers",
    "where": [
     "servo"
@@ -4370,6 +4431,7 @@
   },
   {
    "id": "kp-card-refused",
+   "number": 62,
    "section": "servo-programmers",
    "where": [
     "servo",
@@ -4604,6 +4666,7 @@
   },
   {
    "id": "kp-load-refused",
+   "number": 63,
    "section": "servo-programmers",
    "where": [
     "servo",
@@ -4833,6 +4896,7 @@
   },
   {
    "id": "kp-hard-limit",
+   "number": 64,
    "section": "servo-programmers",
    "where": [
     "servo"
@@ -5219,6 +5283,7 @@
   },
   {
    "id": "kp-leave",
+   "number": 65,
    "section": "servo-programmers",
    "where": [
     "servo"
@@ -5338,6 +5403,7 @@
   },
   {
    "id": "kp-iomcu-answer",
+   "number": 66,
    "section": "servo-programmers",
    "where": [
     "servo"
@@ -5522,6 +5588,7 @@
   },
   {
    "id": "plane-batch-refused",
+   "number": 67,
    "section": "servo-programmers",
    "where": [
     "servo"
@@ -5706,6 +5773,7 @@
   },
   {
    "id": "esc-beeps-safe",
+   "number": 68,
    "section": "motor",
    "where": [
     "motor"
@@ -5740,6 +5808,7 @@
   },
   {
    "id": "esc-beeps-armed",
+   "number": 69,
    "section": "motor",
    "where": [
     "motor"
@@ -5778,6 +5847,7 @@
   },
   {
    "id": "esc-no-telemetry",
+   "number": 70,
    "section": "motor",
    "where": [
     "motor"
@@ -5814,6 +5884,7 @@
   },
   {
    "id": "rpm-factor",
+   "number": 71,
    "section": "motor",
    "where": [
     "motor"
@@ -5842,6 +5913,7 @@
   },
   {
    "id": "blheli32",
+   "number": 72,
    "section": "motor",
    "where": [
     "motor"
@@ -5870,6 +5942,7 @@
   },
   {
    "id": "esc-wire-connect",
+   "number": 73,
    "section": "esc-programming",
    "where": [
     "motor"
@@ -5892,13 +5965,13 @@
     },
     {
      "id": "EW_REF_UNSAFE",
-     "en": "The IOmcu gets no heartbeat: check the stop button and the heartbeat wire, then try again.",
+     "en": "No heartbeat at the IOmcu: check the stop button and the heartbeat wire, try again.",
      "de": "Der IOmcu bekommt keinen Heartbeat: Prüfe STOP-Taster und Heartbeat-Leitung."
     },
     {
      "id": "EW_REF_UNSAFE_NODE",
-     "en": "The node's IOmcu is still stopped: tap BACK or PIN BACK, hold ARM on LIVE, then tap DISARM.",
-     "de": "Der IOmcu des Moduls ist gestoppt: Tippe ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM."
+     "en": "The node's IOmcu is stopped: tap BACK or PIN BACK, hold ARM on LIVE, then DISARM.",
+     "de": "Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM."
     },
     {
      "id": "EW_REF_OTHER",
@@ -5955,11 +6028,11 @@
       "A value is out of range, or VOLTAGE is too close to the input voltage. Lower VOLTAGE."
      ],
      [
-      "`The IOmcu gets no heartbeat: check the stop button and the heartbeat wire, then try again.`",
+      "`No heartbeat at the IOmcu: check the stop button and the heartbeat wire, try again.`",
       "The IOmcu does not trust its heartbeat. Check the stop button and the heartbeat wire, then try again."
      ],
      [
-      "`The node's IOmcu is still stopped: tap BACK or PIN BACK, hold ARM on LIVE, then tap DISARM.`",
+      "`The node's IOmcu is stopped: tap BACK or PIN BACK, hold ARM on LIVE, then DISARM.`",
       "The IOmcu of a servo node is still stopped. An ARM alone clears it on the node."
      ],
      [
@@ -6012,7 +6085,7 @@
       "Der IOmcu traut seinem Heartbeat nicht. Prüfe den STOP-Taster und die Heartbeat-Leitung, dann versuche es erneut."
      ],
      [
-      "`Der IOmcu des Moduls ist gestoppt: Tippe ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.`",
+      "`Modul gestoppt: Tippe auf ZURÜCK oder PIN ZURÜCK, halte ARM auf LIVE, dann DISARM.`",
       "Der IOmcu eines Servo Moduls ist noch gestoppt. Ein ARM allein löst es am Modul."
      ],
      [
@@ -6041,6 +6114,7 @@
   },
   {
    "id": "esc-wire-no-answer",
+   "number": 74,
    "section": "esc-programming",
    "where": [
     "motor"
@@ -6089,7 +6163,7 @@
     {
      "id": "EW_WHY_KEYS",
      "en": "Read only: the ESC lists settings the bench does not know. Update the bench.",
-     "de": "Nur lesen: Der ESC nennt Einstellungen, die der Prüfstand nicht kennt. Aktualisiere ihn."
+     "de": "Nur lesen: Der ESC nennt unbekannte Einstellungen. Aktualisiere den Prüfstand."
     },
     {
      "id": "EW_WHY_CODE",
@@ -6199,7 +6273,7 @@
       "Die Revision der Einstellungsseite ist neuer, als der Prüfstand kennt."
      ],
      [
-      "`Nur lesen: Der ESC nennt Einstellungen, die der Prüfstand nicht kennt. Aktualisiere ihn.`",
+      "`Nur lesen: Der ESC nennt unbekannte Einstellungen. Aktualisiere den Prüfstand.`",
       "Der ESC nennt Einstellungen, für die der Prüfstand kein Feld hat."
      ],
      [
@@ -6212,6 +6286,7 @@
   },
   {
    "id": "esc-wire-write-failed",
+   "number": 75,
    "section": "esc-programming",
    "where": [
     "motor"
@@ -6225,7 +6300,7 @@
     {
      "id": "EW_SES_LOST",
      "en": "LOST: the ESC went silent while writing, all off. Tap PIN BACK, then CONNECT and read.",
-     "de": "LOST: Der ESC verstummte beim Schreiben, alles aus. Tippe auf PIN ZURÜCK, VERBINDEN, lies aus."
+     "de": "LOST: Der ESC verstummte beim Schreiben, alles aus. PIN ZURÜCK, VERBINDEN: Lies aus."
     },
     {
      "id": "EW_SES_ESC_ERROR",
@@ -6239,8 +6314,8 @@
     },
     {
      "id": "EW_SES_TORN",
-     "en": "TORN: the ESC's settings are half written, all outputs off. PIN BACK, CONNECT, then restore.",
-     "de": "TORN: Einstellungen halb geschrieben, alles aus. PIN ZURÜCK, VERBINDEN, dann zurückspielen."
+     "en": "TORN: settings half written, all outputs off. Tap PIN BACK, CONNECT, then restore.",
+     "de": "TORN: Einstellungen halb geschrieben, alles aus. PIN ZURÜCK, VERBINDEN: Spiele zurück."
     },
     {
      "id": "EW_SES_CHANGED",
@@ -6281,7 +6356,7 @@
       "The bench's safety check stopped the write. Nothing was sent. Tap READ AGAIN."
      ],
      [
-      "`TORN: the ESC's settings are half written, all outputs off. PIN BACK, CONNECT, then restore.`",
+      "`TORN: settings half written, all outputs off. Tap PIN BACK, CONNECT, then restore.`",
       "The settings are half written. Tap PIN BACK, CONNECT, then restore from the backup."
      ],
      [
@@ -6306,7 +6381,7 @@
       "Der ESC behält seine alten Werte. Schreibe erneut."
      ],
      [
-      "`LOST: Der ESC verstummte beim Schreiben, alles aus. Tippe auf PIN ZURÜCK, VERBINDEN, lies aus.`",
+      "`LOST: Der ESC verstummte beim Schreiben, alles aus. PIN ZURÜCK, VERBINDEN: Lies aus.`",
       "Der ESC verstummte während des Schreibens. Tippe auf PIN ZURÜCK, dann VERBINDEN und lies aus."
      ],
      [
@@ -6318,7 +6393,7 @@
       "Die Schutzprüfung des Prüfstands hielt das Schreiben an. Es wurde nichts gesendet. Tippe auf NEU AUSLESEN."
      ],
      [
-      "`TORN: Einstellungen halb geschrieben, alles aus. PIN ZURÜCK, VERBINDEN, dann zurückspielen.`",
+      "`TORN: Einstellungen halb geschrieben, alles aus. PIN ZURÜCK, VERBINDEN: Spiele zurück.`",
       "Die Einstellungen sind halb geschrieben. Tippe auf PIN ZURÜCK, VERBINDEN, dann spiele das Backup zurück."
      ],
      [
@@ -6331,6 +6406,7 @@
   },
   {
    "id": "esc-wire-pin-held",
+   "number": 76,
    "section": "esc-programming",
    "where": [
     "motor"
@@ -6353,13 +6429,13 @@
     },
     {
      "id": "EW_MSG_CUT",
-     "en": "A stop ended this step: tap CLEAR STOP, or reset a latched STOP. Then PIN BACK and CONNECT.",
-     "de": "Ein Stopp beendete den Schritt: Tippe auf STOP LÖSEN oder löse STOP. Dann PIN ZURÜCK, VERBINDEN."
+     "en": "Cut by a stop: tap CLEAR STOP or reset a latched STOP, then PIN BACK and CONNECT.",
+     "de": "Ein Stopp beendete den Schritt: Löse ihn, dann tippe auf PIN ZURÜCK und VERBINDEN."
     },
     {
      "id": "EW_MSG_DROPPED",
-     "en": "Nothing sent, a stop came first: tap CLEAR STOP, or reset a latched STOP. Then start again.",
-     "de": "Nichts gesendet, ein Stopp kam zuvor: Tippe auf STOP LÖSEN oder löse STOP. Dann starte neu."
+     "en": "Nothing sent after a stop: tap CLEAR STOP or reset a latched STOP, then start again.",
+     "de": "Nichts gesendet, ein Stopp kam zuvor: Löse ihn, dann starte neu."
     },
     {
      "id": "EW_MSG_ABORTED",
@@ -6433,11 +6509,11 @@
       "A stop ended the step. With the panel's own STOP latched, only PIN BACK shows, and CLEAR STOP needs the reset of STOP first."
      ],
      [
-      "`A stop ended this step: tap CLEAR STOP, or reset a latched STOP. Then PIN BACK and CONNECT.`",
+      "`Cut by a stop: tap CLEAR STOP or reset a latched STOP, then PIN BACK and CONNECT.`",
       "A stop ended this step."
      ],
      [
-      "`Nothing sent, a stop came first: tap CLEAR STOP, or reset a latched STOP. Then start again.`",
+      "`Nothing sent after a stop: tap CLEAR STOP or reset a latched STOP, then start again.`",
       "A stop came before the command went out. Nothing was sent."
      ],
      [
@@ -6498,11 +6574,11 @@
       "Ein Stopp beendete den Schritt. Bei gesetztem STOP des Panels erscheint nur PIN ZURÜCK, und STOP LÖSEN braucht zuerst das Lösen von STOP."
      ],
      [
-      "`Ein Stopp beendete den Schritt: Tippe auf STOP LÖSEN oder löse STOP. Dann PIN ZURÜCK, VERBINDEN.`",
+      "`Ein Stopp beendete den Schritt: Löse ihn, dann tippe auf PIN ZURÜCK und VERBINDEN.`",
       "Ein Stopp beendete diesen Schritt."
      ],
      [
-      "`Nichts gesendet, ein Stopp kam zuvor: Tippe auf STOP LÖSEN oder löse STOP. Dann starte neu.`",
+      "`Nichts gesendet, ein Stopp kam zuvor: Löse ihn, dann starte neu.`",
       "Ein Stopp kam, bevor der Befehl hinausging. Es wurde nichts gesendet."
      ],
      [
@@ -6551,6 +6627,7 @@
   },
   {
    "id": "esc-wire-card",
+   "number": 77,
    "section": "esc-programming",
    "where": [
     "motor",
@@ -6604,13 +6681,13 @@
     },
     {
      "id": "EW_RECORD_FAILED",
-     "en": "The card did not take the write record: nothing written. Check the card, then WRITE again.",
-     "de": "Die Karte nahm den Schreibvermerk nicht an: nichts geschrieben. Prüfe sie, dann SCHREIBEN."
+     "en": "Nothing written, the card took no write record: check the card, then WRITE again.",
+     "de": "Nichts geschrieben, kein Schreibvermerk auf der Karte: Prüfe sie, dann SCHREIBEN."
     },
     {
      "id": "EW_MUSIC_NO_BACKUP",
-     "en": "The tune (`music`) does not fit a backup file: nothing written. Set another tune, READ AGAIN.",
-     "de": "Die Melodie (`music`) passt in kein Backup: nichts geschrieben. Ändere sie, dann NEU AUSLESEN."
+     "en": "Nothing written, no backup holds this tune (`music`): set another, then READ AGAIN.",
+     "de": "Nichts geschrieben, kein Backup fasst die Melodie (`music`): Ändere sie, NEU AUSLESEN."
     }
    ],
    "from": null,
@@ -6662,11 +6739,11 @@
       "The card did not delete the file. Check its write protection."
      ],
      [
-      "`The card did not take the write record: nothing written. Check the card, then WRITE again.`",
+      "`Nothing written, the card took no write record: check the card, then WRITE again.`",
       "The card did not take the write record. Nothing was written. Check the card, then write again."
      ],
      [
-      "`The tune (`music`) does not fit a backup file: nothing written. Set another tune, READ AGAIN.`",
+      "`Nothing written, no backup holds this tune (`music`): set another, then READ AGAIN.`",
       "A `music` line holds a byte outside 0x20 to 0x7E. No backup file is created and nothing is written. Set another tune, then READ AGAIN."
      ]
     ],
@@ -6715,11 +6792,11 @@
       "Die Karte löschte die Datei nicht. Prüfe ihren Schreibschutz."
      ],
      [
-      "`Die Karte nahm den Schreibvermerk nicht an: nichts geschrieben. Prüfe sie, dann SCHREIBEN.`",
+      "`Nichts geschrieben, kein Schreibvermerk auf der Karte: Prüfe sie, dann SCHREIBEN.`",
       "Die Karte nahm den Schreibvermerk nicht an. Es wurde nichts geschrieben. Prüfe die Karte, dann schreibe erneut."
      ],
      [
-      "`Die Melodie (`music`) passt in kein Backup: nichts geschrieben. Ändere sie, dann NEU AUSLESEN.`",
+      "`Nichts geschrieben, kein Backup fasst die Melodie (`music`): Ändere sie, NEU AUSLESEN.`",
       "Eine Zeile `music` enthält ein Byte außerhalb von 0x20 bis 0x7E. Es entsteht keine Backup-Datei, und es wird nichts geschrieben. Ändere die Melodie, dann NEU AUSLESEN."
      ]
     ],
@@ -6728,6 +6805,7 @@
   },
   {
    "id": "esc-wire-file-refused",
+   "number": 78,
    "section": "esc-programming",
    "where": [
     "motor",
@@ -6767,7 +6845,7 @@
     {
      "id": "EW_LOAD_VALUE",
      "en": "The file holds a value its field does not take: correct it or choose another file.",
-     "de": "Ein Wert der Datei passt nicht in sein Feld: Korrigiere ihn oder wähle eine andere Datei."
+     "de": "Ein Wert der Datei passt nicht: Korrigiere ihn oder wähle eine andere Datei."
     },
     {
      "id": "EW_MSG_RESTORE_REFUSED",
@@ -6854,7 +6932,7 @@
       "Die Prüfsumme passt nicht (Code 11)."
      ],
      [
-      "`Ein Wert der Datei passt nicht in sein Feld: Korrigiere ihn oder wähle eine andere Datei.`",
+      "`Ein Wert der Datei passt nicht: Korrigiere ihn oder wähle eine andere Datei.`",
       "Ein Wert der Datei ist keiner, den sein Feld nimmt. Diese Ablehnung hat eine eigene Zeile ohne Code."
      ],
      [
@@ -6871,6 +6949,7 @@
   },
   {
    "id": "stick-run-refused",
+   "number": 79,
    "section": "esc-programming",
    "where": [
     "motor"
@@ -6888,8 +6967,8 @@
     },
     {
      "id": "SP_SUPPLY_NOT_OFF",
-     "en": "The panel cannot see that the supply is off. Check the PD mini's wires, or switch it off on SUPPLY.",
-     "de": "Das Panel sieht nicht, ob das Netzteil aus ist. Prüfe die Kabel des PD mini oder schalte es auf SUPPLY aus."
+     "en": "Check the PD mini's wires or switch it off on SUPPLY: the panel cannot see that it is off.",
+     "de": "Prüfe die Kabel des PD mini oder schalte ihn auf SUPPLY aus: Das Panel sieht nicht, ob er aus ist."
     },
     {
      "id": "SP_WARN_HAND_WAIT",
@@ -6927,7 +7006,7 @@
       "The PD mini is OFF on SUPPLY > OPTIONS, so the panel's supply model takes its place and switches nothing."
      ],
      [
-      "`The panel cannot see that the supply is off. Check the PD mini's wires, or switch it off on SUPPLY.`",
+      "`Check the PD mini's wires or switch it off on SUPPLY: the panel cannot see that it is off.`",
       "RUN needs a reading no older than 1000ms in which the supply reports its output off with a current of 20mA or less for 200ms. No reading, an older one or a supply that does not answer refuses RUN."
      ],
      [
@@ -6960,7 +7039,7 @@
       "Der PD mini steht auf SUPPLY > OPTIONEN auf AUS, daher tritt das Netzteilmodell des Panels an seine Stelle und schaltet nichts."
      ],
      [
-      "`Das Panel sieht nicht, ob das Netzteil aus ist. Prüfe die Kabel des PD mini oder schalte es auf SUPPLY aus.`",
+      "`Prüfe die Kabel des PD mini oder schalte ihn auf SUPPLY aus: Das Panel sieht nicht, ob er aus ist.`",
       "STARTEN braucht einen Messwert, der nicht älter als 1000ms ist und in dem das Netzteil seinen Ausgang aus meldet, mit 20mA oder weniger für 200ms. Kein Messwert, ein älterer oder ein Netzteil, das nicht antwortet, lehnt STARTEN ab."
      ],
      [
@@ -6977,6 +7056,7 @@
   },
   {
    "id": "stick-run-ended",
+   "number": 80,
    "section": "esc-programming",
    "where": [
     "motor"
@@ -7148,6 +7228,7 @@
   },
   {
    "id": "yge-connect",
+   "number": 81,
    "section": "esc-programming",
    "where": [
     "motor"
@@ -7246,6 +7327,7 @@
   },
   {
    "id": "yge-session-ended",
+   "number": 82,
    "section": "esc-programming",
    "where": [
     "motor"
@@ -7254,17 +7336,17 @@
     {
      "id": "YG_SES_SILENT",
      "en": "The ESC did not answer, all outputs are off: check the plug, PIN BACK, then CONNECT.",
-     "de": "Der ESC antwortete nicht, alles ist aus: Prüfe den Stecker, PIN ZURÜCK, dann VERBINDEN."
+     "de": "Der ESC antwortete nicht, alles aus: Prüfe den Stecker, PIN ZURÜCK, VERBINDEN."
     },
     {
      "id": "YG_SES_NO_TABLE",
      "en": "The ESC did not send all its settings, all outputs off: tap PIN BACK, then CONNECT.",
-     "de": "Der ESC sandte nicht alle Einstellungen, alles ist aus: Tippe auf PIN ZURÜCK, dann VERBINDEN."
+     "de": "Der ESC sandte nicht alle Einstellungen, alles aus: Tippe auf PIN ZURÜCK, VERBINDEN."
     },
     {
      "id": "YG_SES_OTHER",
      "en": "The connection ended with an error, all outputs off: tap PIN BACK, then CONNECT.",
-     "de": "Die Verbindung endete mit einem Fehler, alles aus: Tippe auf PIN ZURÜCK, dann VERBINDEN."
+     "de": "Verbindung endete mit Fehler, alles aus: Tippe auf PIN ZURÜCK, dann VERBINDEN."
     },
     {
      "id": "YG_SES_GUARD",
@@ -7336,15 +7418,15 @@
       "Bedeutung und was du tust"
      ],
      [
-      "`Der ESC antwortete nicht, alles ist aus: Prüfe den Stecker, PIN ZURÜCK, dann VERBINDEN.`",
+      "`Der ESC antwortete nicht, alles aus: Prüfe den Stecker, PIN ZURÜCK, VERBINDEN.`",
       "Der ESC antwortete nicht. Prüfe den Stecker. Tippe auf PIN ZURÜCK, dann VERBINDEN."
      ],
      [
-      "`Der ESC sandte nicht alle Einstellungen, alles ist aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.`",
+      "`Der ESC sandte nicht alle Einstellungen, alles aus: Tippe auf PIN ZURÜCK, VERBINDEN.`",
       "Der ESC sandte nicht alle Einstellungen. Tippe auf PIN ZURÜCK, dann VERBINDEN."
      ],
      [
-      "`Die Verbindung endete mit einem Fehler, alles aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.`",
+      "`Verbindung endete mit Fehler, alles aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.`",
       "Die Verbindung endete mit einem Fehler. Tippe auf PIN ZURÜCK, dann VERBINDEN."
      ],
      [
@@ -7365,6 +7447,7 @@
   },
   {
    "id": "yge-card-file",
+   "number": 83,
    "section": "esc-programming",
    "where": [
     "motor",
@@ -7472,6 +7555,7 @@
   },
   {
    "id": "supply-output-off",
+   "number": 84,
    "section": "supply",
    "where": [
     "supply",
@@ -7592,6 +7676,7 @@
   },
   {
    "id": "supply-not-switching",
+   "number": 85,
    "section": "supply",
    "where": [
     "supply",
@@ -7764,6 +7849,7 @@
   },
   {
    "id": "supply-on-not-taken",
+   "number": 86,
    "section": "supply",
    "where": [
     "supply",
@@ -7923,6 +8009,7 @@
   },
   {
    "id": "prog5v-missing",
+   "number": 87,
    "section": "supply",
    "where": [
     "supply",
@@ -8004,6 +8091,7 @@
   },
   {
    "id": "sensor-setup-refused",
+   "number": 88,
    "section": "supply",
    "where": [
     "band",
@@ -8163,6 +8251,7 @@
   },
   {
    "id": "sensor-not-answering",
+   "number": 89,
    "section": "supply",
    "where": [
     "band",
@@ -8191,8 +8280,8 @@
     },
     {
      "id": "ALERT_I3221_RESET",
-     "en": "INA3221 has reset. Check its power supply.",
-     "de": "INA3221 hat sich zurückgesetzt. Prüfe seine Stromversorgung."
+     "en": "INA3221 has reset. Check its power.",
+     "de": "INA3221 hat sich zurückgesetzt. Prüfe seine Versorgung."
     }
    ],
    "from": null,
@@ -8228,7 +8317,7 @@
       "The IOmcu found SDA or SCL held low and clocks the bus free. If the line stays, check the sensor wires."
      ],
      [
-      "`INA3221 has reset. Check its power supply.`",
+      "`INA3221 has reset. Check its power.`",
       "The IOmcu found the INA3221 on its power-on set-up and set it up again 1000ms later. The line shows once per reset. The windows of those 1000ms hold no samples."
      ]
     ],
@@ -8261,7 +8350,7 @@
       "Der IOmcu fand SDA oder SCL tief gehalten und taktet den Bus frei. Bleibt die Zeile, prüfe die Sensorkabel."
      ],
      [
-      "`INA3221 hat sich zurückgesetzt. Prüfe seine Stromversorgung.`",
+      "`INA3221 hat sich zurückgesetzt. Prüfe seine Versorgung.`",
       "Der IOmcu fand den INA3221 in seiner Einschalt-Einstellung und stellte ihn 1000ms später neu ein. Die Zeile erscheint einmal je Zurücksetzen. Die Fenster dieser 1000ms enthalten keine Messwerte."
      ]
     ],
@@ -8270,6 +8359,7 @@
   },
   {
    "id": "sensor-over-range",
+   "number": 90,
    "section": "supply",
    "where": [
     "band",
@@ -8351,6 +8441,7 @@
   },
   {
    "id": "iomcu-too-old-for-feature",
+   "number": 91,
    "section": "supply",
    "where": [
     "band",
@@ -8445,6 +8536,7 @@
   },
   {
    "id": "which-node",
+   "number": 92,
    "section": "nodes",
    "where": [
     "nodes"
@@ -8525,6 +8617,7 @@
   },
   {
    "id": "arm-no-power-node",
+   "number": 93,
    "section": "nodes",
    "where": [
     "band",
@@ -8568,6 +8661,7 @@
   },
   {
    "id": "arm-power-node-setting",
+   "number": 94,
    "section": "nodes",
    "where": [
     "band",
@@ -8611,6 +8705,7 @@
   },
   {
    "id": "servo-node-rail-on",
+   "number": 95,
    "section": "nodes",
    "where": [
     "band",
@@ -8671,6 +8766,7 @@
   },
   {
    "id": "servo-node-pairing-failed",
+   "number": 96,
    "section": "nodes",
    "where": [
     "band",
@@ -8721,6 +8817,7 @@
   },
   {
    "id": "no-firmware-node",
+   "number": 97,
    "section": "nodes",
    "where": [
     "updates",
@@ -8761,6 +8858,7 @@
   },
   {
    "id": "ws169-dark",
+   "number": 98,
    "section": "nodes",
    "where": [
     "nodes"
@@ -8789,6 +8887,7 @@
   },
   {
    "id": "card-not-fat",
+   "number": 99,
    "section": "sdcard",
    "where": [
     "sdcard"
@@ -8836,6 +8935,7 @@
   },
   {
    "id": "run-not-recorded",
+   "number": 100,
    "section": "sdcard",
    "where": [
     "band",
@@ -8955,6 +9055,7 @@
   },
   {
    "id": "recording-incomplete",
+   "number": 101,
    "section": "sdcard",
    "where": [
     "band",
@@ -9059,6 +9160,7 @@
   },
   {
    "id": "logs-folder",
+   "number": 102,
    "section": "sdcard",
    "where": [
     "sdcard"
@@ -9093,6 +9195,7 @@
   },
   {
    "id": "date-1980",
+   "number": 103,
    "section": "sdcard",
    "where": [
     "sdcard"
@@ -9127,6 +9230,7 @@
   },
   {
    "id": "wifi-buttons-grey",
+   "number": 104,
    "section": "sdcard",
    "where": [
     "wifi"

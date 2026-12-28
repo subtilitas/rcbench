@@ -767,7 +767,7 @@ cell that is not an ASCII digit holds no serial either. For both the page
 of RESTORE carries three more lines, and its 2s hold confirms the unit:
 
 ```
-The bench cannot check that this is the servo the backup came from. Hold only if it is.
+Hold only if this is the servo the backup came from: the bench cannot check it.
 Servo: D485HW, ID 0 (0x32).
 Backup read 5s ago.
 ```

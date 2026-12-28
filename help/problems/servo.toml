@@ -3,6 +3,7 @@
 
 [[problem]]
 id = "j2-servo-no-move"
+number = 43
 where = ["servo"]
 
 [problem.en]
@@ -45,6 +46,7 @@ more = "[Carrier: Am Panel](Carrier-de.md#am-panel)"
 
 [[problem]]
 id = "servo-test-wrong-connector"
+number = 44
 where = ["servo"]
 
 [problem.en]
@@ -83,6 +85,7 @@ more = "[Der Programmierport](Carrier-de.md#der-programmierport)"
 
 [[problem]]
 id = "j1-numbering"
+number = 45
 where = ["servo", "setup"]
 
 [problem.en]
@@ -129,6 +132,7 @@ more = "[Die Stecker J1 und J2](Carrier-de.md#die-stecker-j1-und-j2)"
 
 [[problem]]
 id = "plug-orientation"
+number = 46
 where = ["build"]
 
 [problem.en]
@@ -153,6 +157,7 @@ more = "[Die Stecker J1 und J2](Carrier-de.md#die-stecker-j1-und-j2)"
 
 [[problem]]
 id = "j1-power-no-move"
+number = 47
 where = ["servo"]
 
 [problem.en]
@@ -184,6 +189,7 @@ more = "[V1 oder V2](Carrier-de.md#v1-oder-v2)"
 
 [[problem]]
 id = "j1-no-power"
+number = 48
 where = ["servo"]
 
 [problem.en]
@@ -218,6 +224,7 @@ more = "[Der Programmierport](Carrier-de.md#der-programmierport)"
 
 [[problem]]
 id = "ina3221-range"
+number = 49
 where = ["band", "servo"]
 texts = ["ALERT_SENSE_I3221_CLIPPED"]
 
@@ -275,6 +282,7 @@ more = """\
 
 [[problem]]
 id = "receiver-no-signal"
+number = 50
 where = ["receiver"]
 texts = ["AN_SILENT"]
 to = "0.24.1-rc6"
@@ -316,6 +324,7 @@ more = """\
 
 [[problem]]
 id = "as5600-messages"
+number = 51
 where = ["band", "setup"]
 texts = ["ALERT_ENC_SILENT", "ALERT_ENC_NO_MAGNET", "ALERT_ENC_WEAK", "ALERT_ENC_STRONG"]
 

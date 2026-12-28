@@ -16,7 +16,8 @@
  *     they are not either side of PULSE CENTER: RANGE, the share of the
  *     travel a run covers, and OUTPUT, the profile in force, whose tap
  *     opens the profile (svs_profile_open()) on PULSE MIN;
- *   - DUT: the device under test's NAME, the RUN NOTE and REPORT.
+ *   - DUT: the device under test's NAME, the RUN NOTE REPORT, and
+ *     SERVO LABEL, whose tap opens the SERVO LABEL list.
  *
  * RANGE and DWELL TIME are SWEEP's too, NAME, RUN NOTE and REPORT the
  * hub's: one
@@ -31,7 +32,6 @@
 
 #include <stdio.h>
 
-#include "servo_label_rows.h"
 #include "settings.h"
 #include "supply_screen.h"
 #include "ui_setlist.h"
@@ -227,7 +227,7 @@ const ui_setlist_row_t svs_test_rows[SVS_TEST_ROWS] = {
     { (uint8_t)UI_SL_TEXT, (int8_t)SET_TEXT_RUN_NOTE, (setting_id_t)0,
       TX_COUNT, NULL },
     UI_SL_ROW_SETTING(SET_SERVO_REPORT),
-    SERVO_LABEL_ROWS,
+    UI_SL_ROW_CUSTOM(&svs_label_row),
 };
 
 const char *svs_test_locked(setting_id_t id)

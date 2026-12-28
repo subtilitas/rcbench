@@ -537,10 +537,10 @@ letzten 10s zählt das Face: `AUS IN 10s` bis `AUS IN 1s`.
 | ein neues Image, das noch keine Verbindung hatte ([Update](#update-über-bluetooth-le)) | laufen nicht: Der nächste Start brächte das Image davor zurück |
 | ein Ladegerät | laufen |
 
-Ein Dreh weckt den K518. Ein Druck auf WAKE schaltet das M5 Dial ein. Das
+Ein Dreh weckt den K518. Ein Druck auf WAKE schaltet das M5Stack Dial ein. Das
 Dial startet, behält sein gebundenes Panel und sendet Advertising. Der Dreh
 bewegt am Panel nichts, und der Druck oder der Finger des Starts ist keine
-Eingabe, bis er oben ist. Das M5 Dial hat keinen Schalter für die
+Eingabe, bis er oben ist. Das M5Stack Dial hat keinen Schalter für die
 USB-Versorgung: An einem Ladegerät bleibt es an, und die 120s beginnen neu.
 Ein Prüfstand, der beim Verlust auf ARMED war, ist 119s davor SAFE
 ([Sicherheit](#sicherheit)).
