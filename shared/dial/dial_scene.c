@@ -641,6 +641,7 @@ void dial_scene_build(dial_scene_t *s, const dk_face_t *f,
         block(s, 2, dial_text(l, DIAL_BOND_FORGETS), 160, DIAL_FONT_SMALL,
               UI_C_TEXT, 1, DIAL_B_TEXT);
         hints(s, dial_text(l, DIAL_BOND_AGAIN), NULL, UI_C_WARN);
+        idle_hint(s, l, v);
         return;
     }
     if (!v->bound && !v->ready) {
