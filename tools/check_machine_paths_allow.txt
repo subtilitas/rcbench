@@ -1,0 +1,7 @@
+# The deliberate exceptions of check_machine_paths() in tools/check_docs.py:
+# one `file glob | user name | reason` row each.  A row that no file needs
+# fails the check.
+#
+# SPDX-License-Identifier: MIT
+
+test/tools/test_doc_check.py | u | a path in a fixture message of the tool that reads comments
