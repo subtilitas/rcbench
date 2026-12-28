@@ -526,6 +526,45 @@ TEST_CASE(a_shunt_lost_beside_its_agreed_value_is_not_the_default)
     CHECK_EQ(s.agreed, 100u);
 }
 
+/* The user gives the node its shunt again without a panel in reach: after a
+ * restart that value holds against the panel's own. */
+TEST_CASE(a_shunt_set_on_the_node_after_a_loss_wins_over_the_panels)
+{
+    fake_t f;
+    memset(&f, 0, sizeof f);
+    const nst_io_t io = { f_load, f_save, &f };
+    const uint16_t was = 100u;
+    put(&f, NST_K_SHUNT, &was, 2);
+    put(&f, NST_K_AGREED, &was, 2);
+    f.broken[NST_K_SHUNT] = true;
+    nst_t s;
+    nst_load(&s, &io, true);
+    f.broken[NST_K_SHUNT] = false;
+    nst_vals_t v = s.v;
+    v.shunt = 100u;
+    CHECK_EQ(nst_setup_save(&s, &io, &v, 1000u), NST_CH_SHUNT);
+    static const struct {
+        uint16_t      panel;
+        rcnode_sync_t want;
+    } k_case[] = {
+        { 200u, RCNODE_SYNC_ADOPT },
+        { 500u, RCNODE_SYNC_ADOPT },
+        { 100u, RCNODE_SYNC_ACK },
+    };
+    for (int start = 0; start < 2; ++start) {
+        rcnode_config_t c;
+        nst_config(&s, 2000u, &c);
+        CHECK_EQ(c.shunt_uohm, 100u);
+        for (size_t i = 0u; i < sizeof k_case / sizeof k_case[0]; ++i) {
+            CHECK_EQ(rcnode_shunt_sync(k_case[i].panel, c.shunt_uohm,
+                                       c.shunt_agreed, c.shunt_age_s,
+                                       UINT32_MAX), k_case[i].want);
+        }
+        nst_load(&s, &io, true);        /* a restart */
+        CHECK_EQ(nst_unread(&s.v), 0u);
+    }
+}
+
 TEST_CASE(a_shunt_or_address_that_cannot_be_read_stays_unread_until_written)
 {
     fake_t f;
@@ -607,6 +646,7 @@ int main(void)
     RUN(screen_and_light_default_store_and_read_out_of_range_as_default);
     RUN(setup_save_stores_the_range_choice_under_the_panels_key);
     RUN(a_shunt_lost_beside_its_agreed_value_is_not_the_default);
+    RUN(a_shunt_set_on_the_node_after_a_loss_wins_over_the_panels);
     RUN(a_shunt_or_address_that_cannot_be_read_stays_unread_until_written);
     return test_summary("node_store");
 }

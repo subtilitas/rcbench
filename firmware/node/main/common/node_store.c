@@ -125,7 +125,16 @@ void nst_load(nst_t *s, const nst_io_t *io, bool power)
          * answers that there is none). */
         s->v.shunt = NST_SHUNT_UNREAD;
     }
-    s->agreed = h == NCORE_READ_OK && ag == NCORE_READ_OK ? g : s->v.shunt;
+    if (h != NCORE_READ_OK || ag == NCORE_READ_NONE) {
+        /* No shunt to compare, or a store written before AGREED. */
+        s->agreed = s->v.shunt;
+    } else {
+        /* An agreed value that is no shunt: SETUP stored 0 with a shunt set
+         * while the one before was not readable.  Nothing is agreed on then,
+         * and the panel takes the node's shunt.  The shunt in its place would
+         * read as unchanged, and the panel would write its own over it. */
+        s->agreed = ag == NCORE_READ_OK ? g : 0u;
+    }
 }
 
 unsigned nst_unread(const nst_vals_t *v)
