@@ -6,7 +6,6 @@ repository's own table.
 SPDX-License-Identifier: MIT
 """
 
-import pathlib
 import re
 import subprocess
 
@@ -25,7 +24,7 @@ TABLE = """# kind, files, text, reason
 place\tshared/link/include/rcbench_version.h\t@brief "{V}"\tthe comment
 place\tdocs/*.md\t\\brcbench-dial-{V}\\.bin\tthe image
 place\tdocs/*.md\t^Firmware: {V}$\tthe report
-measured\tdocs/Size.md\tthe panel at {V} is\tthe size
+measured\tdocs/Size.md\tthe panel at {V} is\tthe panel image's size
 limit\tdocs/A.md\tup to v0.24.1-rc6 have\tno receiver
 fact\tdocs/A.md\t`rcbench-dial-0.24.0-rc1.bin`\tan example
 fact\tdocs/A.md\ton 2026-12-18 with v0.24.1-rc6\ta date
@@ -111,8 +110,9 @@ def test_a_bump_writes_the_places_and_leaves_the_rest(tree, capsys):
     assert "0.24.0-rc1.bin" in doc and "18 with v0.24.1-rc6." in doc
     out = capsys.readouterr().out
     assert 'CHANGELOG.md: the section "## 0.24.1-rc7 - ' in out
-    assert ("docs/Size.md:1: the size: ./rc build iomcu iomcu-rbmod "
-            "panel-release, then python3 tools/release.py size") in out
+    assert ("docs/Size.md:1: the panel image's size: ./rc build iomcu "
+            "iomcu-rbmod panel-release, then python3 tools/release.py "
+            "size") in out
     assert 'docs/A.md:4: "up to v0.24.1-rc6 have": still true' in out
     assert "docs/A.md:5" not in out and "docs/A.md:3" not in out
     assert "release.py pages 0.24.1-rc7" in out
@@ -270,7 +270,7 @@ def test_an_anchor_moves_to_a_certain_line_only(was, now, line, odd):
 
 
 def test_the_screenshots_are_drawn_in_both_languages(tree, monkeypatch):
-    """A bump calls the renderer for the screens that print the version."""
+    """A bump draws every picture of the panel, the Dials and the nodes."""
     calls = []
 
     def run(args, **_kw):
@@ -281,8 +281,9 @@ def test_the_screenshots_are_drawn_in_both_languages(tree, monkeypatch):
     monkeypatch.setattr(rel, "tree_files", lambda _root: listed)
     monkeypatch.setattr(rel.subprocess, "run", run)
     assert rel.main(["bump", "0.24.1-rc7"], tree) == 0
-    assert calls == [["tools/render_ui.py", "--lang", "all", "splash",
-                      "setup-about"]]
+    assert calls == [["tools/render_ui.py", "--lang", "all"],
+                     ["tools/render_dial.py"], ["tools/render_node.py"],
+                     ["tools/render_rnode.py"]]
 
 
 def test_the_repository_agrees_with_its_header(capsys):
@@ -345,9 +346,10 @@ SLOT_BYTES = 8_126_464
 def fixture_build(tree, tmp_path, monkeypatch):
     """A release build of the panel at 0.24.1-rc6, with the texts to write."""
     put(tree, rel.TABLE, TABLE.replace(
-        "measured\tdocs/Size.md\tthe panel at {V} is\tthe size\n",
-        "measured\tdocs/Size.md\tthe panel at {V} is\tthe size\n"
-        "measured\tdocs/Size-de.md\tbei {V} hat\tthe size\n"))
+        "measured\tdocs/Size.md\tthe panel at {V} is\t"
+        "the panel image's size\n",
+        "measured\tdocs/Size.md\tthe panel at {V} is\tthe panel image's size\n"
+        "measured\tdocs/Size-de.md\tbei {V} hat\tthe panel image's size\n"))
     put(tree, "docs/Size.md", "the panel at 0.24.1-rc4 is 5,272,800 bytes,\n"
         "2,853,664 (35.1%) under the slot of 8,126,464. Next 1,000.\n")
     put(tree, "docs/Size-de.md", "bei 0.24.1-rc4 hat 5 272 800 Bytes, "
@@ -401,6 +403,21 @@ def test_the_size_of_another_image_is_refused(tree, build, capsys, path, old,
     assert files(tree) == before
 
 
+def test_size_leaves_the_figure_of_another_image(tree, build, capsys):
+    """A node's size names the release it was measured at."""
+    assert build.is_dir()
+    texts = tree / "tools/release_texts.tsv"
+    texts.write_text(texts.read_text(encoding="utf-8")
+                     + "measured\tdocs/Node.md\tbytes at {V},\t"
+                       "the node image's size\n", encoding="utf-8")
+    node = tree / "docs/Node.md"
+    node.write_text("778,368 bytes at 0.24.1-rc5, 49.5% of a slot.\n",
+                    encoding="utf-8")
+    assert rel.main(["size"], tree) == 0
+    assert "0.24.1-rc5, 49.5%" in node.read_text(encoding="utf-8")
+    assert "docs/Node.md" not in capsys.readouterr().out
+
+
 def test_the_repository_holds_the_figures_size_writes():
     """The measured texts of the docs are of the form it reads."""
     texts, _ = rel.scan(rel.ROOT, rel.table(rel.ROOT))
@@ -409,12 +426,13 @@ def test_the_repository_holds_the_figures_size_writes():
     assert sorted(found) == ["docs/Performance-de.md", "docs/Performance.md"]
 
 
-def test_the_screens_exist_in_the_renderer():
-    """A renamed screen is not left out of a bump."""
-    import render_ui  # pylint: disable=import-outside-toplevel
-    text = pathlib.Path(render_ui.__file__).read_text(encoding="utf-8")
-    for name in rel.SCREENS:
-        assert f'"{name}"' in text
+def test_a_bump_draws_with_every_tool_ci_checks():
+    """A picture CI compares is not left with the version before."""
+    ci = (rel.ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    checked = set(re.findall(r"python3 (tools/render_\w+\.py) --check", ci))
+    assert checked == {tool[0] for tool in rel.RENDERERS}
+    for name in checked:
+        assert (rel.ROOT / name).is_file()
 
 
 def test_a_limit_text_matches_across_a_line_break():
