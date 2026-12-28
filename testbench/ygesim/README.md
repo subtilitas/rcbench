@@ -110,7 +110,8 @@ on CH11 at 1.65V.
 | 5 | STOP during a write | no `rx` line in ygesim's log after the STOP; CH11 stays high, because the Pi's TX holds the wire idle-high through 1kΩ against the IOmcu's pull-down |
 | 6 | after step 5: end ygesim, note `pinctrl get 14`, then `pinctrl set 14 ip pn` to release the Pi's TX | CH11 falls low and stays low: GPIO 13 is an input on its pull-down, not driving. A pad still driving would hold the wire at its last level, high between bytes. Then restore GPIO 14 with the function `pinctrl get 14` showed |
 
-Steps 2 to 6 need the IOmcu page of slice 6.
+Steps 2 to 6 run through the IOmcu's page `YGE_PROG`
+([Programming for YGE ESCs](../../docs/LinkYge.md)).
 
 ## Tests
 

@@ -277,6 +277,7 @@ a smooth finish):
 | `kst_a20_4515.step` | KST A20-4515 servo: case of 3 shells, ears with 4 open holes, chamfered top with 4 screw pockets, 2 raised steps, spline with 25 teeth, 8 screws, print "KST", "Brushless Motor" and "A20- 4515", 3 wires 60mm long, plug; measured in the maker's STEP file; 98 solids, 1.3MB | 122.3 x 20.0 x 46.0 |
 | `kst_x10.step` | KST X10 servo: the servo: case with red band, 2 ears, tab, shaft, print, 3 wires 15mm long; 25 solids | 51.0 x 45.2 x 10.0 |
 | `lipo_102540_1000mah.step` | lithium polymer cell 1000mAh: cell, print 102540 3.7V 1000mAh: pouch, head under black tape, print, 2 wires, plug; 28 solids | 89.4 x 41.1 x 10.0 |
+| `lipo_102642_1000mah.step` | lithium polymer cell 1000mAh, the 1.85 angle node's cell: pouch 26.0 x 42.5 x 10.0, head under black tape, 2 wires, plug; 5 solids | 90.4 x 43.1 x 10.0 |
 | `lipo_502030_250mah.step` | lithium polymer cell 250mAh: Eastcell 502030, measured from owner photos: pouch, folded side seams, head under amber tape, print, 2 wires, plug; the pouch is 20.2 x 33.3 x 5.0; 65 solids, 1.2MB | 84.6 x 33.9 x 5.0 |
 | `lipo_602030_300mah.step` | lithium polymer cell 300mAh, the ADXL345 balance node's cell: print 602030 3.7V 300mAh: pouch with folded side seams, head under amber tape, print, 2 wires, plug; sizes from the type number, not measured; 26 solids, 0.4MB | 84.4 x 30.6 x 6.0 |
 | `lipo_702030_380mah.step` | lithium polymer cell 380mAh: cell, print 702030 3.7V 380mAh 1.406Wh: pouch with folded side seams, head under amber tape, print, 2 wires, plug; 40 solids | 84.4 x 31.6 x 7.0 |

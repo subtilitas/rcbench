@@ -43,7 +43,7 @@ SUFFIXES = (".c", ".cpp")
 # of the pages leave alone.
 CODE = re.compile(r"""
     (?<![`\w/.])                  # not inside a span or a longer word
-    (?:[\w.*<>-]*/[\w./*<>-]*     # a path
+    (?:[\w.*<>-]*/[\w./*<>-]*(?<!\.)     # a path, without a full stop
       |[\w*-]+\.(?:c|h|cpp|hpp|py|js|pio|txt|def|json|ts|md)\b   # a file
       |[A-Za-z_]\w*(?:\(\))         # a call
       |[A-Za-z]\w*_[\w*]*(?:\(\))? # an identifier with an underscore

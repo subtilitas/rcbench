@@ -37,8 +37,9 @@ the bytes of each characteristic.
   or a position.
 - No pairing and no security in protocol version 1: any device in range
   that serves the service under the bound address is taken.
-- Protocol 1 (`DK_PROTOCOL`) is not final until the first release that
-  carries the Dial.
+- `DK_PROTOCOL` is 1. Releases carry the Dial's image, so a change that an
+  older Dial or panel misreads takes a new number.
+
 
 ## The service
 
@@ -397,14 +398,12 @@ folder is a component: add it to `EXTRA_COMPONENT_DIRS` and
 ## Measured and not measured
 
 The host suite runs the codec, the tracker, the link state and the face
-model. The Dial's firmware (`firmware/dial`) builds the module; the panel
-does not yet.
+model. The Dial's firmware (`firmware/dial`) and the panel build the module.
 
-Not measured: any of it over the air. The round trip of a STATE and its
+Not measured: the round trip of a STATE and its
 echo, the share of packets a connection event carries, the rate of
 repeated or skipped seq numbers on a real link, and whether 11.25 to 15ms
-with latency 0 is granted by the panel's central are all unknown until the
-Dial is at the station (PLAN-DIAL slice 4).
+with latency 0 is granted by the panel's central.
 
 ## Trademarks
 

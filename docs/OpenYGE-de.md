@@ -14,8 +14,9 @@ die eine Implementierung benötigt.
 
 > Diese Seite gehört zur maßgeblichen Spezifikation für die Prüfung
 > durch YGE. Das Modul unter `protocols/openyge/` läuft auf dem IOmcu hinter
-> der Page YGE_PROG ([Programmierung für YGE-ESCs](LinkYge-de.md)); das Panel
-> nutzt es noch nicht.
+> der Page YGE_PROG ([Programmierung für YGE-ESCs](LinkYge-de.md)); Parametertabelle,
+> Schutzregeln und Dateien des Panels nutzen seine Parameterliste
+> ([YGE-ESC-Programmierung](YgeProgramming-de.md)).
 
 **° markiert eine erschlossene Bedeutung.** Diese Einträge beruhen auf
 Feldnamen und üblicher Praxis bei ESCs (Electronic Speed Controller,
@@ -469,9 +470,9 @@ Prüfungen am Telemetrieframe, aus denselben Aufzeichnungen:
 ## 9. Stand in rcbench
 
 Der IOmcu führt die Session hinter den Pages YGE_PROG und YGE_DATA aus
-([Programmierung für YGE-ESCs](LinkYge-de.md)). Das Panel-Image bindet das
-Modul ein und ruft es nicht auf; die Hälfte des Panels und die Bildschirme
-sind gebaut ([YGE-ESC-Programmierung](YgeProgramming-de.md)). Der Entwurf sieht die Verarbeitung auf dem IOmcu vor: eine
+([Programmierung für YGE-ESCs](LinkYge-de.md)). Das Panel ruft
+Parameterliste, Schutzregeln und Dateiformat des Moduls für seine YGE-Seiten
+auf ([YGE-ESC-Programmierung](YgeProgramming-de.md)). Der Entwurf sieht die Verarbeitung auf dem IOmcu vor: eine
 Anfrage-Antwort-Schleife mit 20Hz, Umschaltzeiten im Mikrosekundenbereich
 und einen Timeout, der auch ohne eintreffende Bytes abläuft. Das Panel
 würde das Ergebnis als `bench_state` über das Page-Protokoll erhalten.
@@ -480,8 +481,8 @@ Schreibzugriffe auf die Control-Page übertragen und unterlägen dem
 Heartbeat und dem Failsafe des IOmcu ([Sicherheit](Safety-de.md)).
 
 Ein YGE-ESC meldet Spannung, Strom, Verbrauch, eRPM und vier Temperaturen
-selbst, sodass jedes modellierte Feld von `bench_state` eine Quelle hat, bevor
-der Stromsensor bestückt ist. Die Angaben des ESC und der Shunt des Prüfstands
+selbst, kann also jedes modellierte Feld von `bench_state` auch an einem Prüfstand
+ohne Stromsensor füllen. Die Angaben des ESC und der Shunt des Prüfstands
 sind unabhängige Messungen.
 
 Gebaut und auf dem Host getestet; die Page YGE_PROG des IOmcu ruft die
@@ -608,13 +609,13 @@ Konsolen-Builds rufen ihn auf.
 
 Die Dauer jedes Treiberaufrufs ist nicht bekannt; H1 hält sie mit dem
 Konsolentest fest. Sein Stationsschritt (`IOMCU_CONSOLE=ON`, Port 0 an
-GPIO 13, Logikanalysator bei 1.65V):
+GPIO 13, Logikanalysator bei 1,65V):
 
 | Befehl | Bestanden |
 | --- | --- |
-| `oyline 13 tx` | Bitzeit 8.68µs auf 0.5% genau; 3 Anfragen zu 12B dekodieren wie gesendet mit gültiger CRC; das Pad innerhalb 1 Bit nach jedem letzten Stoppbit freigegeben, die Leitung high am Pull-up; low am Pull-down im geparkten Zustand |
+| `oyline 13 tx` | Bitzeit 8,68µs auf 0,5% genau; 3 Anfragen zu 12B dekodieren wie gesendet mit gültiger CRC; das Pad innerhalb 1 Bit nach jedem letzten Stoppbit freigegeben, die Leitung high am Pull-up; low am Pull-down im geparkten Zustand |
 | `oyline 13 rx` | `match=1 crc_ok=1 framing=0`, dann `framing=1` für die Anfrage mit einem Stoppbit low |
-| `oyline 13 cut` | die Leitung fällt 0.5ms in die Anfrage hinein am Pull-down auf low |
+| `oyline 13 cut` | die Leitung fällt 0,5ms in die Anfrage hinein am Pull-down auf low |
 
 Die Session-Schritte von H1 nutzen `yge` der Konsole im selben Build
 ([Die Bench-Konsole](BenchConsole-de.md#die-yge-page)):

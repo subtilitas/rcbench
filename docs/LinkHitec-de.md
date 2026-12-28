@@ -271,8 +271,9 @@ Die Ergebniscodes der Dekoder sind `hitec_rx_t`: 0 OK, 1 ARG, 2 ABORTED,
 
 ## POWER
 
-POWER benötigt einen antwortenden PD mini ([SUPPLY](Link-de.md)) und
-führt diese Schritte aus:
+POWER benötigt einen antwortenden PD mini ([SUPPLY](Link-de.md)) oder auf dem
+rbmod-Carrier die festen 5V der Ports (PROG_SUPPLY, 0x39) und führt diese
+Schritte aus:
 
 1. verlangt die Versorgung aus;
 2. wartet, bis sie aus gelesen wird, höchstens 3000ms, sonst Ergebnis 3

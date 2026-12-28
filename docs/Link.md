@@ -42,7 +42,7 @@ supply's ON does not read it. [Safety](Safety.md#arm-latch) has the rules.
 
 The XL2515 loses its set-up when it resets by itself, for example on a dip
 of its supply: it then sits in configuration mode and answers nothing. The
-IOmcu brings it up again from its main loop (`shared/can/can_watch.h`):
+IOmcu brings it up again from its main loop (`shared/can/include/can_watch.h`):
 
 | | |
 | --- | --- |
@@ -182,8 +182,9 @@ runs and offers its own IOmcu image
 
 Only the major is compared. The link comes up and the bench switches to ARMED whatever
 the two minors are. The panel reads the IOmcu's minor at link-up and uses nothing that minor
-does not have. The table names each minor this page describes; the list below it gives the
-detail. The minors 4.4, 4.5, 4.39, 4.40 and 4.53 are not named on this page.
+does not have. The table names each minor that brings a page, an operation or a rule; the list below it
+gives the detail. The minors 4.4, 4.5, 4.39 and 4.40 are named where their registers and
+bits are described, SUPPLY, STATUS and BENCH; 4.53 is not described on this page.
 
 | Minor | What it brings | What an older IOmcu does |
 | --- | --- | --- |
@@ -474,7 +475,7 @@ The page has no capability bit. A panel that reads the minor knows the page
 exists; FLAGS says whether the tap runs.
 
 This build's IOmcu serves the page and keeps registers 0 to 6 in flash
-(store record version 8, the tap's registers from version 6; a record of
+(store record version 9, the tap's registers from version 6; a record of
 version 3 to 5 reads with the tap off at
 its defaults). Core 0 owns the PIO (programmable input/output) state machine
 and its DMA (direct memory access) channel, core 1 reads the ring on its 1ms
@@ -602,7 +603,7 @@ rest of another. The three pages make the change one step:
 | Page | Registers | Rules |
 | --- | --- | --- |
 | BIND_CFG | 32, as CHAN_CFG | a CHAN_CFG page that is not in force. A frame is checked by CHAN_CFG's value rules (role 0 or 1, slew 0 to 3000, endpoints 400 to 2500µs) and refused with BAD_VALUE, storing nothing, on a breach. No output changes |
-| BIND_OUT | 32, as OUTPUTS | an OUTPUTS page that is not in force. A frame is checked by OUTPUTS' value rules (a driver 0 to 4, a pin number up to 63) and refused with BAD_VALUE on a breach. No output changes |
+| BIND_OUT | 32, as OUTPUTS | an OUTPUTS page that is not in force. A frame is checked by OUTPUTS' value rules (a driver 0 to 5, a pin number up to 63) and refused with BAD_VALUE on a breach. No output changes |
 | BIND | 2: `COMMIT`, `WHY`; 3 from 4.41 with `COMMIT_ALL` | a write of `COMMIT` carries the CRC (cyclic redundancy check) of the 64 prepared registers. `COMMIT` reads the CRC of what is prepared. `WHY` (since 4.38) reads the cause of the last refused binding write, numbered in the [page map](#page-map). `COMMIT_ALL` (since 4.41) takes the _HI pages as well: [Slots and channels 9 to 16](#slots-and-channels-9-to-16) |
 
 The CRC is CRC-16/CCITT-FALSE: polynomial 0x1021, seed 0xFFFF, no
@@ -1056,7 +1057,8 @@ nor a CHANNELS channel. Its pin has exactly one of these functions:
   servo programming page (`KST`, 0x32) runs, see
   [The programming port for KST and Chaservo servos](LinkKST.md); or, since
   4.23, the Hitec wire, which the Hitec page (`HITEC`, 0x34) runs, see
-  [The programming port for Hitec servos](LinkHitec.md). One page holds a
+  [The programming port for Hitec servos](LinkHitec.md). ESC_WIRE (0x3A),
+  YGE_PROG (0x44) and RX_CTL (0x48) take a port as well. One page holds a
   port at a time.
 
 The page supports 4 ports. Register 0 reports how many the build provides: 4 from
@@ -1076,7 +1078,7 @@ The page supports 4 ports. Register 0 reports how many the build provides: 4 fro
 | 24 + n | `FUNC` | read, write | since 4.26: port n's function, 0 SERVO PWM, 1 NONE; since 4.28 also 2 DSHOT150, 3 DSHOT300, 4 DSHOT600. Any other value is refused with BAD_VALUE, and so are 2 to 4 by a 4.26 or 4.27 IOmcu. Default 0 for port 0, 1 for the others. Kept |
 
 A port's pulse is a channel of the output bank: port n is bank channel
-9 + n, above the 8 channels of CHANNELS and the bench throttle's channel 8.
+17 + n, above the 16 output channels, 0 to 15, and the bench throttle's channel 16.
 The switch to ARMED, the clamp to 0 to 1000, the slew, the endpoints and the 500ms
 command timeout are the bank's and act on a port as on a standard servo
 port. A SERVO PWM port is a surface: it renders a pulse while the bank is ARMED for
@@ -1126,7 +1128,7 @@ machine in it; without one the port holds no pin and bit 8 + n of `FLAGS`
 is set. The output slots come first: an OUTPUTS or BIND write that binds a
 DShot or PPM slot anew lets every DShot port go, binds the slots, and binds
 the ports again on the state machines left. The IOmcu's DShot driver holds
-12 pins, the 8 slots and the 4 ports. A `FUNC` or `PIN` write that binds a
+20 pins, the 16 slots and the 4 ports. A `FUNC` or `PIN` write that binds a
 DShot port is refused with BAD_VALUE, and changes nothing, while the
 supply's PD mini UART waits for its save and the port would leave it no
 PIO room, as a slot or TONE write is.
@@ -1135,7 +1137,7 @@ input, and the write is undone. An OUTPUTS or BIND write that conflicts with a
 port's pin or PWM resources is also refused, as is a SUPPLY, SENSE or TONE write
 that takes its pin.
 
-Channels. A slot's channel range never reaches the ports' bank channels 9 to 12: a write
+Channels. A slot's channel range never reaches the ports' bank channels 17 to 20: a write
 of OUTPUTS or BIND with such a slot is refused with BAD_VALUE, and a stored
 slot with one starts unbound. Two ports may
 share a slice. The RP2350 runs both channels of one PWM slice from one
@@ -1345,7 +1347,7 @@ servo ports (every surface). A programming port as the tester's target
 SERVO page's `FRAME_HZ` to 0. A position goes through `CHANNELS` and reaches
 the channels it names.
 
-A write of register 0 with a bit above bit 1, or of register 3 above 16, is
+A write of register 0 with a bit above bit 3 or the scale 3, or of register 3 above 16, is
 refused with BAD_VALUE, a window that reaches register 1 or 2 with READ_ONLY
 and one past register 3 with BAD_RANGE; none changes the page. The flags reach
 the frame that is built after the write.
@@ -1433,15 +1435,17 @@ READ_HELD is a frame with no payload.
 
 | Bits | Field | Width | Values |
 | --- | --- | ---: | --- |
-| 28..26 | priority | 3 | 0 control (CONTROL, LIMITS, FAILSAFE and SUPPLY pages, their acknowledgements included), 1 normal (SENSE, SERVO_SENSE and TONE among them), 2 bulk (reserved); lower wins arbitration |
+| 28..26 | priority | 3 | 0 control (CONTROL, LIMITS, FAILSAFE, SUPPLY and PROG_SUPPLY pages, their acknowledgements included), 1 normal (SENSE, SERVO_SENSE and TONE among them), 2 bulk (UPDATE_CTL and UPDATE_DATA); lower wins arbitration |
 | 25..22 | op | 4 | 1 READ, 2 WRITE, 3 DATA, 4 ACK (acknowledge), 5 NACK (negative acknowledge), 6 READ_HELD (from 4.35) |
 | 21..14 | page | 8 | page map below |
 | 13..11 | exchange number | 3 | 0 unnumbered, 1 to 7 from 4.37 ([A lost answer](#a-lost-answer)); bits 7 to 5 of the 8-bit offset field |
 | 10..6 | offset | 5 | first register in this frame, 0 to 31 |
 | 5..0 | count | 6 | registers in this frame, 0..32 |
 
-Priority is derived from the page: the control, limits and failsafe pages and
-their acknowledgements are class 0; everything else is class 1.
+Priority is derived from the page: CONTROL, LIMITS, FAILSAFE, SUPPLY and
+PROG_SUPPLY with their acknowledgements are class 0, the firmware update's
+pages UPDATE_CTL and UPDATE_DATA are class 2; everything else is class 1
+(`link_can_priority()`).
 
 ### Frames
 
@@ -1462,7 +1466,7 @@ A NACK carries its reason in register 0:
 | 3 | READ_ONLY |
 | 4 | BAD_VALUE |
 | 5 | NOT_ARMED |
-| 6 | BUSY: the value is one the page takes, and something else holds what it names; the same write is taken once that is freed. TONE only, since 4.17 ([A busy pin on the phase tap](#a-busy-pin-on-the-phase-tap)). From 4.35 also a READ_HELD with nothing kept for its page and offset |
+| 6 | BUSY: the value is one the page takes, and something else holds what it names; the same write is taken once that is freed. First used by TONE in 4.17 ([A busy pin on the phase tap](#a-busy-pin-on-the-phase-tap)); the sections of the other pages name their own cases, such as SUPPLY, the programming pages and POWER. From 4.35 also a READ_HELD with nothing kept for its page and offset |
 
 A write is all or nothing. Every register of a frame is checked before any of
 them is stored, so a NACK leaves the page exactly as it was: none of the up to
@@ -1546,7 +1550,7 @@ includes `link_pages.h` as well.
 | 0x4E | `RX_FRAME` | read | the newest frame of a SUMD or CRSF line decoded on the IOmcu (since 4.59; boards 1 and 2): 32 registers, the frame count, flags, bus and channel count, length, age, error counts, the link report, channels 1 to 16 in us and bytes 64 to 71; a read from register 0 latches the frame for both pages ([Decoded frames](LinkRx.md#decoded-frames-rx_frame-and-rx_fraw-from-459)) |
 | 0x4F | `RX_FRAW` | read | bytes 0 to 63 of the frame `RX_FRAME` latched, low byte first: 32 registers (since 4.59) |
 | 0x50 | BOARD | read, write | board 2 only (since 4.61): register 0 `REV`, the rbmod carrier's version, 1 V1 or 2 V2. Kept in flash; 2 with nothing kept ([BOARD](#board)) |
-| 0xE0 | `CONSOLE` | read, write | exists only in debug console builds (`IOMCU_CONSOLE`); no released image has it: [The bench console](BenchConsole.md#over-the-link-with-no-usb-on-the-iomcu) |
+| 0xE0 | `CONSOLE` | read, write | exists only in debug console builds (`IOMCU_CONSOLE`); the servo node(9x)'s console image is the one released image with it: [The bench console](BenchConsole.md#over-the-link-with-no-usb-on-the-iomcu) |
 | 0xF0 | UPDATE_CTL | read, write | the IOmcu's own firmware update (since 4.22; frozen across majors): 32 registers. Version, state, error, slot, slot sectors, next block, image size, then the command in register 8 with up to 3 arguments, and a SHA-256 digest in registers 16 to 31. A write that is not a command is refused with READ_ONLY. [Firmware update over the link](#firmware-update-over-the-link) has the rules. Nothing is kept |
 | 0xF1 | UPDATE_DATA | read, write | the 64 bytes of the block in hand, low byte first in each register (since 4.22; frozen across majors): 32 registers. FINISH takes the expected SHA-256 from registers 0 to 15. Nothing is kept |
 
@@ -2093,7 +2097,7 @@ cycle this supply in place of the PD mini, and no port holds the SUPPLY
 page.
 
 The panel offers each IOmcu an image for its reported board. The release
-panel carries both images. If it has no image for a board, it offers no update,
+panel carries the images of boards 1 and 2. If it has no image for a board, it offers no update,
 and UPDATES reads `This panel has no IOmcu firmware for this board: install a panel release.`.
 
 `test/host/test_board_fix.c` holds the carrier's catalogue against its
@@ -2281,7 +2285,7 @@ holds its critical alert.
 
 On board 4, the servo node(9x), the page drives a rail controller in place
 of the pins (`firmware/iomcu/src/iomcu_rsn9.c`,
-`shared/rsn9/rsn9_rail.h`): `RAIL` asks it for the rail at `RAIL_MV`,
+`shared/rsn9/include/rsn9_rail.h`): `RAIL` asks it for the rail at `RAIL_MV`,
 each `PORT_ON` bit for that port. The rules of registers 0 to 5 above
 hold, with these differences:
 
@@ -2867,7 +2871,7 @@ notes, section 10.1, rules F1 to F13.
   TPS55285 belong to the rail. A write of a pin is refused with
   BAD_VALUE.
 - The PIO blocks run at GPIO base 16, as on board 3, and an output on PIO
-  goes into PIO1 or PIO2 (`shared/outputs/rsn_pio.h`). PIO0 holds MIRROR
+  goes into PIO1 or PIO2 (`shared/outputs/include/rsn_pio.h`). PIO0 holds MIRROR
   and CAPTURE alone, 6 of its 32 words and 2 of its 4 state machines: no
   PD mini UART. Its 2 free state machines take nothing, as every bind of
   an output or a line claims them first. The fixed DMA channels are
@@ -2934,7 +2938,7 @@ cutoffs and the heartbeat pull-down's rule.
 #### The USB status line
 
 The servo node(9x) image prints one status line of key=value pairs on its USB port
-(`shared/rsn9/rsn9_kv.h`, `firmware/iomcu/src/iomcu_report.c`), for a
+(`shared/rsn9/include/rsn9_kv.h`, `firmware/iomcu/src/iomcu_report.c`), for a
 program such as the Android app to read:
 
 - every 500ms while a USB host has the port open (`stdio_usb_connected()`),
@@ -2999,7 +3003,7 @@ refused at one of two steps, on the UART at one of three:
 | --- | --- | --- |
 | receive buffer | an 11-bit identifier, a remote frame (RTR, remote transmission request), a DLC (data length code) above 8 | `mcp2515_recv_next()` in `shared/can/mcp2515.c` |
 | link decode | an unknown op, a count past the end of a page, a DLC that disagrees with the count (a READ with a payload, a DATA whose payload is not 2 bytes a register) | `link_can_decode_counted()` in `shared/link/link_can.c` |
-| UART decoder, board 3 | a bad CRC-16, a DLC over 8, a COBS error, a length that disagrees with the DLC, an identifier over 29 bits, more than 16 bytes before a 0x00, bytes before the first 0x00 ([The UART transport](#the-uart-transport)) | `link_uart_feed()` in `shared/link/link_uart.c` |
+| UART decoder, boards 3 and 4 | a bad CRC-16, a DLC over 8, a COBS error, a length that disagrees with the DLC, an identifier over 29 bits, more than 16 bytes before a 0x00, bytes before the first 0x00 ([The UART transport](#the-uart-transport)) | `link_uart_feed()` in `shared/link/link_uart.c` |
 
 The CAN self-test frames are answered, not refused, and are not counted. A
 READ that a panel on ESP-IDF v5.5.0 or v5.5.1 sends as DLC 8 instead of
@@ -3055,7 +3059,7 @@ The IOmcu's flash (4MB module, RP2350A):
 | 0x3FE000 to 0x3FFFFF | 8KiB | output store | unused: read once for old bindings, never written |
 
 A slot is 2,084,864 bytes, 509 sectors of 4KiB. The default image is
-279,860 bytes, 13% of a slot. The last sector stays unused because the RP2350-E10
+346,752 bytes, 17% of a slot, at 0.24.1-rc8. The last sector stays unused because the RP2350-E10
 workaround of an A2 chip's UF2 (USB Flashing Format) load can erase it.
 `firmware/iomcu/partitions.json` is the table; the build passes its offsets
 to the code, and the build fails when the image does not fit one slot.
@@ -3254,7 +3258,7 @@ place of CAN. The frames, the pages, the exchange numbers, the 50ms repeat,
 the 1000ms timeout and the 200ms silence failsafe are the ones above; only
 the wire differs. `firmware/iomcu/src/iomcu_link.h` holds the one
 interface both transports serve, and the board chooses it when the image is
-built: CAN on boards 1 and 2, the UART on board 3. CMake's `IOMCU_LINK`
+built: CAN on boards 1 and 2, the UART on boards 3 and 4. CMake's `IOMCU_LINK`
 (`can` or `uart`) overrides the board's choice for a bring-up.
 
 | | |

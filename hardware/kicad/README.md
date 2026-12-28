@@ -208,8 +208,9 @@ charger alone charges it. 5V on the UART socket's pin 1 instead would
 reach such a cell through Q3, past the charger. The carrier leaves
 `ES3C28P_UART` pin 1 open.
 
-No 3D model of the ES3C28P exists in the repository; it is to come from
-the tester's photos.
+The 3D model of the board is `es3c28p.step` in
+[hardware/mechanical](../mechanical/README.md); a carrier's 3D view shows the
+socket headers alone.
 
 ## Limitations
 
