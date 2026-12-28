@@ -176,8 +176,8 @@ def _slots(at: tuple[str, str]) -> set[tuple[str, str]]:
 def _reached(roots: tuple[str, ...]) -> dict[tuple[str, str], tuple | None]:
     """Each definition the roots reach, with the one that named it first."""
     defs, macros = _graph()
-    assert [len(defs[r]) for r in roots] == [1] * len(roots)
-    work = [(r, defs[r][0][0]) for r in roots]
+    assert all(defs.get(r) for r in roots), [r for r in roots if r not in defs]
+    work = [(r, f) for r in roots for f, _, _ in defs[r]]
     seen: dict[tuple[str, str], tuple | None] = dict.fromkeys(work)
     slots: set[tuple[str, str, tuple]] = set()
     used: set[str] = set()
@@ -222,6 +222,7 @@ def _chain(seen: dict, at: tuple) -> str:
 def test_the_control_task_reads_no_setting_from_the_model():
     """No function control_task() reaches names a settings_get*()."""
     defs, _ = _graph()
+    assert [len(defs[r]) for r in ROOTS] == [1] * len(ROOTS)
     seen = _reached(ROOTS)
     names = {n for n, _ in seen}
     # The scan sees the whole task: a call, a pasted name, a table's callback.
@@ -232,6 +233,24 @@ def test_the_control_task_reads_no_setting_from_the_model():
     assert not bad, "\n".join(bad)
 
 
+# A function the system calls on a task of its own, named by its address: the
+# third argument of an event registration and the .handler of a URI.
+_BY_ADDRESS = re.compile(
+    r"\besp_event_handler(?:_instance)?_register\(\s*[^,;]+,\s*[^,;]+,\s*&?(\w+)"
+    r"|\.handler\s*=\s*&?(\w+)")
+
+
+def _handlers() -> set[str]:
+    """The functions registered by address in the panel's sources."""
+    found: set[str] = set()
+    for top in SOURCES:
+        for p in top.rglob("*.c"):
+            if "managed_components" not in p.parts:
+                code = _strip(p.read_text(encoding="utf-8", errors="replace"))
+                found |= {a or b for a, b in _BY_ADDRESS.findall(code)}
+    return found
+
+
 def test_no_other_task_reads_the_model():
     """The tasks beside app_main and the control task go by copies too."""
     made = re.compile(r"xTaskCreate\w*\(\s*(\w+)|nimble_port_freertos_init"
@@ -240,7 +259,9 @@ def test_no_other_task_reads_the_model():
                for a, b in made.findall(_strip(p.read_text("utf-8")))}
     assert {"control_task", "blec_task", "rio_task", "log_task",
             "ble_host_task"} <= entries
-    seen = _reached(tuple(sorted(entries)))
+    handlers = _handlers()
+    assert {"on_event", "h_status", "h_put", "h_root"} <= handlers
+    seen = _reached(tuple(sorted(entries | handlers)))
     # Each client's side of `blec`, through its table; the frame task's not.
     names = {n for n, _ in seen}
     for args in _entries("PANEL_BLEC_CLIENTS"):
