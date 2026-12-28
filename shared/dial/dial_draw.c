@@ -96,7 +96,7 @@ static void draw_line(dial_render_t *r, gfx_canvas_t *c, const dial_line_t *l,
 
 /** @brief Whether a pixel's center lies within a radius of the display's
  *         center. @param x its column @param y its row @param r the radius
- *         @return true when it does */
+ *         @return true when the pixel lies inside the radius */
 static bool px_inside(int x, int y, int r)
 {
     return dial_box_inside(gfx_rect_make(x, y, 1, 1), r);
