@@ -7717,7 +7717,7 @@ UI_TEXT(EW_MSG_TIMEOUT, 100,
     "60s ohne bestätigte Versorgung: Tippe auf PIN ZURÜCK, dann VERBINDEN.")
 UI_TEXT(EW_MSG_CUT, 100,
     "Cut by a stop: tap CLEAR STOP or reset a latched STOP, then PIN BACK and CONNECT.",
-    "Stopp im Schritt: Tippe auf STOP LÖSEN oder löse STOP, dann PIN ZURÜCK, VERBINDEN.")
+    "Ein Stopp beendete den Schritt: Löse ihn, dann tippe auf PIN ZURÜCK und VERBINDEN.")
 UI_TEXT(EW_MSG_NOT_BACK, 100,
     "The output did not take the pin back, so ARM stays refused: tap TRY PIN AGAIN.",
     "Der Ausgang nahm den Pin nicht zurück, ARM bleibt gesperrt: Tippe auf PIN NOCHMALS.")
@@ -7732,7 +7732,7 @@ UI_TEXT(EW_MSG_NACK, 100,
     "Der IOmcu nahm den Befehl nicht an: Tippe auf PIN ZURÜCK, dann VERBINDEN.")
 UI_TEXT(EW_MSG_DROPPED, 100,
     "Nothing sent after a stop: tap CLEAR STOP or reset a latched STOP, then start again.",
-    "Nichts gesendet nach Stopp: Tippe auf STOP LÖSEN oder löse STOP, dann starte neu.")
+    "Nichts gesendet, ein Stopp kam zuvor: Löse ihn, dann starte neu.")
 UI_TEXT(EW_MSG_READ_DONE, 100,
     "Read complete.",
     "Ausgelesen.")
@@ -7918,10 +7918,10 @@ UI_TEXT(EW_SES_WRITE_FAILED, 100,
     "Schreiben gescheitert, der ESC behält die alten Werte: Tippe erneut auf SCHREIBEN.")
 UI_TEXT(EW_SES_TORN, 100,
     "TORN: settings half written, all outputs off. Tap PIN BACK, CONNECT, then restore.",
-    "TORN: halb geschrieben, alles aus. Tippe auf PIN ZURÜCK, VERBINDEN, spiele zurück.")
+    "TORN: Einstellungen halb geschrieben, alles aus. PIN ZURÜCK, VERBINDEN: Spiele zurück.")
 UI_TEXT(EW_SES_LOST, 100,
     "LOST: the ESC went silent while writing, all off. Tap PIN BACK, then CONNECT and read.",
-    "LOST: Der ESC verstummte, alles aus. Tippe auf PIN ZURÜCK, VERBINDEN, lies aus.")
+    "LOST: Der ESC verstummte beim Schreiben, alles aus. PIN ZURÜCK, VERBINDEN: Lies aus.")
 UI_TEXT(EW_SES_CLIPPED, 100,
     "The ESC changed a value and nothing was saved: READ AGAIN, then use its value.",
     "Der ESC änderte einen Wert, nichts gespeichert: NEU AUSLESEN, dann dessen Wert nehmen.")
@@ -8494,7 +8494,7 @@ UI_TEXT(YG_SES_SILENT, 100,
     "Der ESC antwortete nicht, alles aus: Prüfe den Stecker, PIN ZURÜCK, VERBINDEN.")
 UI_TEXT(YG_SES_NO_TABLE, 100,
     "The ESC did not send all its settings, all outputs off: tap PIN BACK, then CONNECT.",
-    "Der ESC sandte nicht alles, alles aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.")
+    "Der ESC sandte nicht alle Einstellungen, alles aus: Tippe auf PIN ZURÜCK, VERBINDEN.")
 UI_TEXT(YG_SES_NOT_KNOWN, 100,
     "This ESC is read-only here, nothing written: use the maker's tool.",
     "Dieser ESC ist hier nur lesbar, nichts geschrieben: Nimm das Programm des Herstellers.")

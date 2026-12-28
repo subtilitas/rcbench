@@ -1598,10 +1598,10 @@ Problem 75
 | Text im Panel | Bedeutung und was du tust |
 | --- | --- |
 | `Schreiben gescheitert, der ESC behält die alten Werte: Tippe erneut auf SCHREIBEN.` | Der ESC behält seine alten Werte. Schreibe erneut. |
-| `LOST: Der ESC verstummte, alles aus. Tippe auf PIN ZURÜCK, VERBINDEN, lies aus.` | Der ESC verstummte während des Schreibens. Tippe auf PIN ZURÜCK, dann VERBINDEN und lies aus. |
+| `LOST: Der ESC verstummte beim Schreiben, alles aus. PIN ZURÜCK, VERBINDEN: Lies aus.` | Der ESC verstummte während des Schreibens. Tippe auf PIN ZURÜCK, dann VERBINDEN und lies aus. |
 | `Der ESC antwortete mit ERROR: Tippe auf NEU AUSLESEN, dann versuche den Wert erneut.` | Der ESC lehnte den Wert ab. Lies erneut aus, dann versuche den Wert erneut. |
 | `Die Schutzprüfung des Prüfstands hielt das Schreiben an: Tippe auf NEU AUSLESEN.` | Die Schutzprüfung des Prüfstands hielt das Schreiben an. Es wurde nichts gesendet. Tippe auf NEU AUSLESEN. |
-| `TORN: halb geschrieben, alles aus. Tippe auf PIN ZURÜCK, VERBINDEN, spiele zurück.` | Die Einstellungen sind halb geschrieben. Tippe auf PIN ZURÜCK, VERBINDEN, dann spiele das Backup zurück. |
+| `TORN: Einstellungen halb geschrieben, alles aus. PIN ZURÜCK, VERBINDEN: Spiele zurück.` | Die Einstellungen sind halb geschrieben. Tippe auf PIN ZURÜCK, VERBINDEN, dann spiele das Backup zurück. |
 | `Der ESC hat andere Werte als gelesen, nichts geschrieben: Zuerst NEU AUSLESEN.` | Der ESC hat andere Werte als gelesen. Es wurde nichts geschrieben. Lies zuerst aus. |
 
 - **Mehr:** [ESC-Signalleitung: Schreiben](EscWire-de.md#schreiben)
@@ -1624,8 +1624,8 @@ Problem 76
 | Text im Panel | Bedeutung und was du tust |
 | --- | --- |
 | `Gestoppt: Drücke STOP, dann halte ihn 2s.` | Ein Stopp beendete den Schritt. Bei gesetztem STOP des Panels erscheint nur PIN ZURÜCK, und STOP LÖSEN braucht zuerst das Lösen von STOP. |
-| `Stopp im Schritt: Tippe auf STOP LÖSEN oder löse STOP, dann PIN ZURÜCK, VERBINDEN.` | Ein Stopp beendete diesen Schritt. |
-| `Nichts gesendet nach Stopp: Tippe auf STOP LÖSEN oder löse STOP, dann starte neu.` | Ein Stopp kam, bevor der Befehl hinausging. Es wurde nichts gesendet. |
+| `Ein Stopp beendete den Schritt: Löse ihn, dann tippe auf PIN ZURÜCK und VERBINDEN.` | Ein Stopp beendete diesen Schritt. |
+| `Nichts gesendet, ein Stopp kam zuvor: Löse ihn, dann starte neu.` | Ein Stopp kam, bevor der Befehl hinausging. Es wurde nichts gesendet. |
 | `ABBRECHEN hat den Vorgang beendet: Der Pin bleibt belegt.` | ABBRECHEN beendete den Vorgang. ABBRECHEN wirkt beim Drücken. Der Pin bleibt belegt. |
 | `Der IOmcu nahm den Befehl nicht an: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Der IOmcu nahm den Befehl nicht an. |
 | `Der IOmcu antwortete nicht: Prüfe das CAN-Kabel, dann versuche es erneut.` | Der IOmcu antwortete nicht. |
@@ -1791,7 +1791,7 @@ Problem 82
 | Text im Panel | Bedeutung und was du tust |
 | --- | --- |
 | `Der ESC antwortete nicht, alles aus: Prüfe den Stecker, PIN ZURÜCK, VERBINDEN.` | Der ESC antwortete nicht. Prüfe den Stecker. Tippe auf PIN ZURÜCK, dann VERBINDEN. |
-| `Der ESC sandte nicht alles, alles aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Der ESC sandte nicht alle Einstellungen. Tippe auf PIN ZURÜCK, dann VERBINDEN. |
+| `Der ESC sandte nicht alle Einstellungen, alles aus: Tippe auf PIN ZURÜCK, VERBINDEN.` | Der ESC sandte nicht alle Einstellungen. Tippe auf PIN ZURÜCK, dann VERBINDEN. |
 | `Verbindung endete mit Fehler, alles aus: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Die Verbindung endete mit einem Fehler. Tippe auf PIN ZURÜCK, dann VERBINDEN. |
 | `Die Schutzprüfung des IOmcu hielt das Schreiben an: Tippe auf NEU AUSLESEN.` | Die Schutzprüfung des IOmcu hielt das Schreiben an. Es wurde nichts gesendet. Tippe auf NEU AUSLESEN. |
 | `Die Einstellungen sind nicht vollständig gelesen: Tippe zuerst auf NEU AUSLESEN.` | Die Tabelle wurde nicht vollständig gelesen. Tippe zuerst auf NEU AUSLESEN. |
