@@ -854,10 +854,13 @@ static void rssi_text(int rssi, char out[16])
  * after them, every RSSI from -127 to 0, and both languages. */
 TEST_CASE(the_dial_row_keeps_the_rssi_and_its_unit_whole)
 {
+    /* 11 two-byte letters */
+    static const char umlauts[] =
+        "\xc3\x84\xc3\x84\xc3\x84\xc3\x84\xc3\x84\xc3\x84\xc3\x84"
+        "\xc3\x84\xc3\x84\xc3\x84\xc3\x84";
     static const char *const names[] = {
         "", "A", "DIAL-3A10", "rcbench-pwr-3401", "ABCDEFGHIJKLMNOPQRSTUVW",
-        "\xc3\x84\xc3\x84\xc3\x84\xc3\x84\xc3\x84\xc3\x84\xc3\x84"
-        "\xc3\x84\xc3\x84\xc3\x84\xc3\x84",   /* 11 two-byte letters */
+        umlauts,
     };
     static const char *const files[] = {"", "niimbot-b1", "supvan-t50m-pro"};
     for (int lang = 0; lang < 2; ++lang) {
