@@ -810,12 +810,12 @@ erste Leistungsmodul EIN startet Bluetooth LE bis zum Neustart des
 Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
 ([Auswuchten](Balance-de.md#messen-mit-dem-auswuchtmodul)).
 
-- **Suchen und binden.** MODUL SUCHEN öffnet SEARCH
+- **Suchen und binden.** Modul suchen öffnet SEARCH
   ([Bildschirme](Screens-de.md#wireless-search)) und sucht 10s lang nach
   den Geräten, deren Advertising den BLE-Service der Module und in den
   Herstellerdaten die Rolle Leistung nennt (`rcnode_adv_match()`, der Name
   nur, wo keine Herstellerdaten kamen). Ein Auswuchtmodul wird nicht
-  gelistet, mit oder ohne Namen. GEBUNDENES MODUL öffnet SEARCH mit der
+  gelistet, mit oder ohne Namen. Gebundenes Modul öffnet SEARCH mit der
   Liste der letzten Suche, ohne Suche. SEARCH zeigt die verbleibenden
   Sekunden der Suche, dann bis zu 8 Module mit ihrem RSSI, das gebundene
   hervorgehoben, oder warum es keines listet. Tippen auf ein Modul

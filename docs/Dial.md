@@ -591,9 +591,9 @@ state.
 
 SETUP > WIRELESS > DIAL holds the Dial's rows
 ([Screens](Screens.md#wireless-the-imu-and-the-dial)): Dial ON or OFF (OFF by
-default), SCAN FOR DIAL, BOUND DIAL, DIAL MODEL, DIAL BATTERY, and the
+default), Scan for Dial, Bound Dial, Dial model, Dial battery, and the
 steps of a detent, 0.5%, 1%, 2% or 5% of throttle (1% by default) and 0.5°,
-1°, 2° or 5° of horn angle (1° by default). DIAL MODEL names the board the
+1°, 2° or 5° of horn angle (1° by default). Dial model names the board the
 linked Dial's INFO names, `M5STACK DIAL` (hardware 1) or `GUITION K518`
 (hardware 2). DIAL BATTERY reads the Dial's STATUS, after INFO and every
 5,000ms while linked, every 2,000ms on a LOW or EMPTY cell: the cell's
@@ -614,14 +614,14 @@ connect or scan at a time between them.
 
 ### Scan and bind
 
-SCAN FOR DIAL opens SEARCH ([Screens](Screens.md#wireless-search)) and
+Scan for Dial opens SEARCH ([Screens](Screens.md#wireless-search)) and
 scans 10,000ms for up to 8 devices that advertise the dialknob service,
 strongest first, with name and RSSI; SEARCH counts the seconds left. While
 the bench is ARMED, or an arm waits, the scan is refused and the band reads
 `NO DIAL SCAN WHILE ARMED: SWITCH TO SAFE FIRST`; before Bluetooth LE runs it
 reads `NO DIAL SCAN, BLUETOOTH IS NOT READY: WAIT, OR RESTART THE PANEL`. SEARCH opens either way, on
 the last list. A scan started while SAFE stops at the switch to ARMED, and
-SEARCH and SCAN FOR DIAL read `STOPPED BY ARM`. BOUND DIAL opens SEARCH on
+SEARCH and Scan for Dial read `STOPPED BY ARM`. Bound Dial opens SEARCH on
 the last scan's list without a scan, or on why it lists none:
 `NO SCAN YET: TAP SCAN AGAIN`, `NONE FOUND`. SCAN AGAIN on SEARCH starts a
 new scan with the same refusals. A tap on a Dial asks `BIND DIAL?`; BIND
@@ -638,7 +638,7 @@ the controller refuses, because a scan started first or the list
 changed under it, reads the same texts, and the console logs
 `dial: bind of n refused`. A bound Dial logs `dial: bound <address>
 <name>`.
-A tap on SCAN FOR DIAL or SCAN AGAIN while a scan runs starts none; the
+A tap on Scan for Dial or SCAN AGAIN while a scan runs starts none; the
 band reads `A SCAN IS RUNNING: IT ENDS WITHIN 10s`.
 
 UNBIND on SEARCH, held 2s, forgets the bound Dial: the link ends, the

@@ -530,8 +530,8 @@ switch sources while it runs.
 | an INA3221 channel | the tap does not run, and a window of the lowest channel of a fitted part with a shunt that watches SUPPLY came in within the last 1000ms (`ESC_STICK_STALE_MS`) | a pulse in the channel's 50ms windows, the highest current of each |
 | none | neither | RUN is refused |
 
-The PD mini's own current is no source. It reads every 100 to 152ms (the
-SUPPLY page's READINGS EVERY, 152ms on the bench that measured it), and a
+The PD mini's own current is no source. It reads every 100 to 152ms (152ms
+on the bench that measured it), and a
 short beep of the Flycolor FlyDragon Lite 40A is 127.9ms: a beep can fall
 between two readings. The PD mini still powers the ESC, and its readings
 still decide every power rule of the run: the output on, the output off

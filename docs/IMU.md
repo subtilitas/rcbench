@@ -122,7 +122,7 @@ Binding another sensor replaces the one before. A scan while a sensor is
 connected keeps the link; a scan while a connect is pending cancels it,
 and the connects go on after the scan. A connected sensor does not
 advertise, so no scan lists the bound one while it holds the link (BOUND,
-CONNECTED or NO FRAMES). A scan that lists nothing then reads `NO OTHER SENSOR FOUND: SWITCH THE OTHER ONE ON` in the IMU entry's LAST ERROR row and `NO OTHER IMU
+CONNECTED or NO FRAMES). A scan that lists nothing then reads `NO OTHER SENSOR FOUND: SWITCH THE OTHER ONE ON` in the IMU entry's Last error row and `NO OTHER IMU
 FOUND` on SERVO's ANGLE SOURCE list, the bound sensor's row above it.
 
 SERVO's ANGLE SOURCE list, from RUDDER's and RUDDER AUTO's ANGLE rows,

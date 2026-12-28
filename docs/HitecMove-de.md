@@ -143,7 +143,7 @@ Tasten von 126 x 48px, ENDE LINKS und ENDE RECHTS.
    D485HW im Werkszustand sind das 151 Schritte, 32s bei 106ms je
    Durchlauf.
 4. Der Hinweis zeigt
-   `ANSCHLAG SUCHEN Richtung ENDE LINKS: 37 Zählwerte alle 2 Durchläufe ab NEUTRAL, höchstens 40s. Tippe erneut zum Anhalten.`
+   `ANSCHLAG SUCHEN Richtung ENDE LINKS: 37 Zählwerte alle 2 Durchläufe ab NEUTRAL, max. 40s. Erneut tippen hält an.`
 
 ![ANSCHLAG SUCHEN links bei der Suche](img/de/servo-hitec-move-find.png)
 

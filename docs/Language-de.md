@@ -65,8 +65,8 @@ passen.
 - Die Seitentitel: MOTOR & ESC, SERVO, SUPPLY, RECEIVER, LOGS, SETUP,
   BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
   PANEL UPDATE, ABOUT, BACKUP, LAYOUT, SEARCH, SETUP CODE,
-  IOMCU, PLANE, KST, HITEC, und LIVE, SWEEP, TEST und LIMIT RUN
-  von SERVO; RUDDER heißt RUDER, RUDDER AUTO heißt RUDER AUTO und
+  IOMCU, KST, HITEC, und LIVE, SWEEP, TEST und LIMIT RUN
+  von SERVO; PLANE heißt MODELL, RUDDER heißt RUDER, RUDDER AUTO heißt RUDER AUTO und
   SERVO NODE heißt SERVO MODUL. Der Lauf selbst
   heißt im deutschen Fließtext Endlagenlauf. Die Titel der Busfehler-Seite sind übersetzt: CAN BUS FAULT
   heißt CAN-BUS-FEHLER und LINK LOST heißt VERBINDUNG VERLOREN. Eine Kachel, ein Tab des Streifens von LOGS und das Band des

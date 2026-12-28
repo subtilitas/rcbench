@@ -556,7 +556,7 @@ dazwischen abriss. Ein Schreibzugriff, den das Modul ablehnt, zeigt `DAS MODUL N
 die beim Abriss der Verbindung wartet oder unterwegs ist, geht auf der
 nächsten Verbindung nicht erneut: Das Band zeigt `VERBINDUNG GETRENNT, EINSTELLUNG NICHT GESCHRIEBEN: SETZE SIE NEU`.
 
-GEBUNDENES MODUL zeigt den Namen des Moduls. Das Panel hält ihn bei
+Gebundenes Modul zeigt den Namen des Moduls. Das Panel hält ihn bei
 SAFE im SETUP (`SET_TEXT_PNODE_NAME`, `SET_TEXT_BNODE_NAME`), so zeigt er
 sich auch, solange das Modul fehlt. Ein Modul mit Namen wirbt mit ihm als
 vollständigem Namen, so listet WIRELESS SEARCH es mit Namen (`XT90

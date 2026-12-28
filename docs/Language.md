@@ -62,8 +62,8 @@ manual beside the bench.
 - The screen titles: MOTOR & ESC, SERVO, SUPPLY, RECEIVER, LOGS, SETUP,
   BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
   PANEL UPDATE, ABOUT, BACKUP, LAYOUT, SEARCH, SETUP CODE,
-  IOMCU, PLANE, KST, HITEC, and SERVO's LIVE, SWEEP, TEST, and
-  LIMIT RUN. RUDDER is RUDER, RUDDER AUTO is RUDER AUTO and SERVO NODE is SERVO MODUL. The run itself
+  IOMCU, KST, HITEC, and SERVO's LIVE, SWEEP, TEST, and
+  LIMIT RUN. PLANE is MODELL, RUDDER is RUDER, RUDDER AUTO is RUDER AUTO and SERVO NODE is SERVO MODUL. The run itself
   is the Endlagenlauf in German prose. The titles of the bus fault screen are translated:
   CAN BUS FAULT is CAN-BUS-FEHLER and LINK LOST is VERBINDUNG VERLOREN. A tile, a tab of LOGS' strip and the
   band of the screen it opens carry the same word. A note that names a screen names it by its

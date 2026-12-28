@@ -128,8 +128,8 @@ Die Liste funktioniert wie die von SETUP: `-` und `+` verstellen einen Wert, `<`
 | ÜBERSTROM | 0 bis 5A | AUS | Ausgang aus, sobald der Strom ABSCHALTZEIT lang darüber liegt |
 | ÜBERSPANNUNG | 0 bis 21V | AUS | Ausgang aus, sobald die Spannung ABSCHALTZEIT lang darüber liegt |
 | ABSCHALTZEIT | 0 bis 5000ms | 100ms | wie lange ein Messwert über einer Schwelle liegen muss, bevor sie auslöst |
-| REGLER UND STUFEN | EIN, AUS | EIN | Rückfrage, bevor der Schieberegler einen eingeschalteten Ausgang ändert |
-| TASTENFELD | EIN, AUS | EIN | Rückfrage, bevor das Tastenfeld einen eingeschalteten Ausgang ändert |
+| Rückfrage Regler | EIN, AUS | EIN | Rückfrage, bevor der Schieberegler einen eingeschalteten Ausgang ändert |
+| Rückfrage Tastenfeld | EIN, AUS | EIN | Rückfrage, bevor das Tastenfeld einen eingeschalteten Ausgang ändert |
 
 - Eine Schwelle von 0 deaktiviert die Abschaltung.
 - Eine Überstromschwelle auf oder über der STROMBEGRENZUNG löst nicht aus, weil das Netzteil den Strom in CC begrenzt.

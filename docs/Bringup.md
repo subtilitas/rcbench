@@ -68,8 +68,8 @@ the IOmcu prints one line in place of the CAN lines:
 the receive ring was overwritten before it was read, `overruns` the passes
 that found the UART's receive FIFO (first in, first out buffer) overrun
 flag set, `tx_drop` the replies the 512-byte transmit queue had no room for
-and `txq_max` the most bytes queued since the last report. `UART did not
-start -- no free DMA channel` replaces the line when no DMA (direct memory
+and `txq_max` the most bytes queued since the last report. `rcbench-iomcu:
+UART DID NOT START (no free DMA channel)` replaces the line when no DMA (direct memory
 access) channel was free at boot. `can max` in the loop line then times the
 UART's service.
 

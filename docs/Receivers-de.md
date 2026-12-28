@@ -120,7 +120,7 @@ Leitung neu.
 
 RECEIVER zeigt bis zu sechzehn Kanäle mit Verlauf, die zwei Digitalkanäle von
 S.BUS, die Anzahl der Frames pro Sekunde und die Zähler für Frames, Resyncs,
-fehlerhafte Endbytes (BAD TAIL) oder fehlerhafte CRCs (BAD CRC) und LINE ERR.
+fehlerhafte Endbytes (BAD TAIL) oder fehlerhafte CRCs (BAD CRC) und LEITUNG.
 Bei CRSF steht der Linkbericht des Empfängers an der Stelle der
 Digitalkanäle. Bei PPM steht dort der Zähler FRAMES VERLOREN, und der Zähler
 für fehlerhafte Frames heißt BAD SLOT.
@@ -134,7 +134,7 @@ Zustandsfeld zeigt einen der folgenden Zustände:
 | FAILSAFE | der Empfänger hat den Sender verloren und sendet seine Failsafe-Werte | als Stopp behandeln; die Werte sind formal gültig, aber keine gültigen Stellvorgaben des Senders |
 | KEIN SIGNAL | kein Frame innerhalb der Stillezeit des Busses (100ms bei S.BUS, SUMD und PPM, 250ms bei CRSF, 200ms bei EX Bus), oder die Leitung hört nicht; die Zeile unter dem Wort nennt den Grund | Empfängerversorgung, Verdrahtung, Port; ein Tipp auf das Wort nach einem Stopp oder einer Ablehnung |
 
-LEITUNG (LINE ERR im Englischen) summiert seit dem Öffnen der Leitung die Bytes mit Paritäts- oder
+LEITUNG summiert seit dem Öffnen der Leitung die Bytes mit Paritäts- oder
 Framing-Fehler, die auf der Leitung verlorenen Bytes und die Records, die der IOmcu
 nicht halten konnte. Keiner davon schaltet einen Ausgang ab. Die
 Stillezeiten betragen 100ms bei S.BUS, iBUS, SUMD, SRXL2 und PPM, 250ms bei CRSF und
@@ -181,7 +181,7 @@ dekodiert, wechseln die Bytes höchstens alle 100ms.
   einen Frame durch Länge und CRC (Cyclic Redundancy Check) beendet, zeigt keine Lücke.
 - RESYNC und BAD TAIL (BAD CRC, wo die Frames mit einer CRC enden): die Zähler
   des Decoders.
-- PARITY, FRAMING, LOST und DROPPED: die Teile von LEITUNG (LINE ERR).
+- PARITY, FRAMING, LOST und DROPPED: die Teile von LEITUNG.
 - BYTES und BURSTS: was die Leitung empfangen hat.
 
 Alle Zähler zählen ab dem Öffnen der Leitung. Der IOmcu führt sie; jeder hält
