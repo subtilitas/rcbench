@@ -710,10 +710,11 @@ fixed:
 Every V1 board requires three manual changes. The carrier image
 assumes that items 1 and 2 are complete; it does not rely on item 3.
 V2 implements items 1 and 2 in the board layout and item 3 as D2, a
-5.6V zener in SMB package from VCC_PROGPORT_DCDC (M7's output) to GND. D2's
-power rating is not stated here.
+5.6V zener in SMB package from VCC_PROGPORT_DCDC (M7's output) to GND. D2 is
+an onsemi 1SMB5919BT3G
+([Surface-mounted parts](BuildCarrier.md#surface-mounted-parts)).
 
-V2 also adds, as planned, a divider from the +15V net to GPIO 26
+V2 also adds a divider from the +15V net to GPIO 26
 (ADC0, unused on the carrier since item 1): 100kΩ top, 10kΩ bottom and
 100nF at the pin. It reads 1.36V at 15V, 1.82V at 20V (M6's highest DIP
 setting) and 0.45V at 5V, all under the pin's 3.3V. With it the panel can

@@ -449,7 +449,7 @@ kalibriert. Der Fehler des ADC nach der Kalibrierung ist ±40mV bei 12dB
 (Datenblatt v1.6, Tabelle 5-6), seine effektiven Bits bei 10kHz sind nicht
 gemessen, und die Empfindlichkeit des ADXL ist ±10% und folgt seiner
 Versorgung. Der absolute Wert in g trägt diese Fehler; die Korrekturen der Zwei- und der Vier-Lauf-Methode nutzen Verhältnisse und tragen sie nicht.
-Ein Shaker oder eine bekannte Unwucht am Prüfstand des Besitzers misst die Skala.
+Ein Shaker oder eine bekannte Unwucht an einem Prüfstand misst die Skala.
 
 ### Das ADXL345-Modul
 
@@ -573,7 +573,7 @@ Werte und Prüfungen am Board; noch kein rpn ist gemessen.
 
 | Kennzahl | Wert | Quelle |
 | --- | --- | --- |
-| NODE SHUNT | 125µΩ | 4 × 500µΩ parallel |
+| MODUL-SHUNT | 125µΩ | 4 × 500µΩ parallel |
 | Vollausschlag, MESSBEREICH AM MODUL AUTO (ADCRANGE 0) | 163,84mV / 125µΩ = 1.310,72A; FINE (ADCRANGE 1) schneidet bei 327,68A ab | INA228 Tabelle 7-9, [Der INA228-Bereich](Nodes-setup-de.md#der-ina228-bereich) |
 | Schritt von CURRENT, CHARGE, ENERGY bei AUTO | 2,5mA (312,5nV / 125µΩ), 2,5mC, 128mJ; bei FINE 625µA, 625µC, 32mJ | `ina228.h`, INA228 Gleichungen 6 und 7 |
 | Anzeige-Image | 817.568 Byte, 52,0% des Update-Slots von 1.572.864B | Release 0.24.1-rc8 |
@@ -723,7 +723,7 @@ von 247 an und keine eigenen Verbindungsparameter.
 | --- | --- | --- |
 | STREAM | NOTIFY | Leistung: Fenster alle 20ms, Akkumulatoren und Extremwerte alle 500ms; Auswuchten: ein Bericht alle 250ms; Winkel: ein Frame alle 20ms; Servo: sein Zustand alle 100ms, nach SRV_PWREP das Schienenpaket daneben; jede Rolle: das STATUS-Paket alle 1000ms |
 | STATUS | READ, NOTIFY | Akku, Flags, Firmwareversion mit ihrem rc, Zähler, alle 1000ms |
-| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN mit einem Tag von 1 bis 255, SLEEP, OFF; LANG (0 Englisch, 1 Deutsch) und SHUNT (50 bis 10.000µΩ) am Leistungsmodul; BLADES (1 bis 12) und RPM am Auswuchtmodul; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE, SRV_PWREP, SRV_POWER und LANG am Servo Modul |
+| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN mit einem Tag von 1 bis 255, OFF, CONFIG, NAME und ROLE am Leistungs-, Auswucht- und Winkelmodul; SLEEP am Leistungs- und Auswuchtmodul; LANG (0 Englisch, 1 Deutsch), SHUNT (50 bis 10.000µΩ), I228 und RANGE am Leistungsmodul; BLADES (1 bis 12) und RPM am Auswuchtmodul; ZERO, LENGTH, AXIS, ARC, OWNLEN und CAL am Winkelmodul; LANG und die 21 SRV_-Writes am Servo Modul ([Die Verbindung zum Panel](Nodes-servo-de.md#die-verbindung-zum-panel)) |
 | INFO | READ | Protokoll, Rolle, Board, Adresse; die gefundene Adresse des INA228 (0 keine), ADCRANGE und Shunt (0 am Auswuchtmodul) |
 
 Ein Write, den die Rolle nicht annimmt oder der eine andere Länge hat,
@@ -757,7 +757,7 @@ und die Servo-Rolle trägt keines.
 
 Jede Datei hat eine `.sig`-Datei. Die Zeile LEISTUNGSMODULE von UPDATES
 wählt das Image nach dem Board, das INFO nennt ([Update über Bluetooth
-LE](#update-über-bluetooth-le)). SETUP > WIRELESS > ANGLE NODE hat keinen
+LE](#update-über-bluetooth-le)). SETUP > WIRELESS > WINKELMODUL hat keinen
 Update-Bedienpunkt.
 
 1.69-Modul: Die Zelle des gedruckten Gehäuses, Typ 702030 (380mAh), bleibt
@@ -1253,7 +1253,7 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
 - Das Servo Modul nimmt kein Firmware-Update über Bluetooth LE an und
   aktualisiert den Core2350B nicht: Der Tunnel sperrt die Update-Pages für
   Schreibzugriffe. Ein THROTTLE nimmt es als SRV_THR von jedem Central an,
-  dessen Verbindung eine Haltung auf der ARM- oder ACCEPT-Karte des Moduls
+  dessen Verbindung eine Haltung auf der ARM- oder ANNEHMEN-Karte des Moduls
   vollzogen hat, solange das Modul ARMED ist und das Throttle zu seinen
   Rollen gehört ([Gas eines Centrals](Nodes-servo-de.md#gas-eines-centrals)).
 

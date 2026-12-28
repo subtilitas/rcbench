@@ -259,8 +259,7 @@ findet, über `shared/safety/error_sites.c` an, getestet in
 `test_error_sites`.
 
 Nach einem Fehler schaltet kein Befehl etwas ein, der vor ihm gegeben wurde.
-Jedes ON eines Netzteils, jeder ARM, jeder Gas- und Servobefehl und jedes
-FAILSAFE CLEAR trägt den Fehlerzähler von vor dem Ende seines Haltens. Ein
+Jedes ON eines Netzteils, jeder ARM, jeder Gas- und Servobefehl und jedes FAILSAFE LÖSEN trägt den Fehlerzähler von vor dem Ende seines Haltens. Ein
 Lauf fordert manches ON und manchen ARM erst Sekunden später an: die eines
 automatischen Tests, eines LIMIT RUN, eines RUDER AUTO, des Zentrierens
 einer Serie, von SERVO MODUL > TEST und eines Laufs von ESC STICK tragen den
@@ -479,7 +478,7 @@ nichts aus diesem Halten startet.
 Ein Lauf endet mit einem OFF, das jemand seit seinem Start gedrückt hat
 (`off_press.h`): `PROG 5V AUS`, `AUSGANG AUS`, eine rote Versorgungszeile
 unter BEREIT, `SCHIENE AUS`, `PORT AUS` und `ALLES AUS` am Panel und die am
-Servo Modul. Das gilt für AUTOMATIKTEST, LIMIT RUN, RUDER AUTO, CENTER,
+Servo Modul. Das gilt für AUTOMATISCHER TEST, LIMIT RUN, RUDER AUTO, ZUR MITTE,
 SERVO MODUL > TEST, ALLE 9 LESEN und die Ports eines Stapels, auch in der Zeit
 zwischen zwei Läufen eines Haltens. Der Lauf verlangt seine eigenen OFF und
 schaltet nichts wieder ein; der Prüfstand geht auf SAFE.
@@ -494,7 +493,7 @@ für den Ausgang des PD mini beim Verlassen von SUPPLY, SERVO, MOTOR & ESC
 (ESC STICK) oder RECEIVER und für PROG 5V auf einem Board, das es schaltet, beim
 Verlassen von SUPPLY, SERVO oder RECEIVER. Das Band zeigt dann `Das Netzteil war an, ohne dass ein Bildschirm es wollte, jetzt aus. Kommt es wieder, melde es.`, dasselbe mit
 `PROG 5V aus`, oder nennt beide in einer Zeile. Jeder von beiden bleibt an,
-solange ein Lauf arbeitet (ein Test, CENTER, ein Batch, ein Stick-Lauf) oder
+solange ein Lauf arbeitet (ein Test, ZUR MITTE, eine Serie, ein Stick-Lauf) oder
 DURCHLEITUNG an ist; das nächste Verlassen danach schaltet ihn aus.
 
 Die längsten berechneten Schreibfolgen enden innerhalb von 10000ms.
@@ -514,7 +513,7 @@ anderes Register änderte, eine Prüfung mit Abweichung, ein Fehler des Treibers
 eine Versorgung, die nicht schaltete. Hitec: kein Servo, eine falsche
 Antwort beim Einstieg, ein gescheitertes Lesen, ein classic-Schreiben ohne
 Antwort, ein Zurücklesen mit Abweichung, ein Schritt, den der Decoder
-abwies. Keine Störung: eine Ablehnung, ein Plan, der nichts sendet, ABORT
+abwies. Keine Störung: eine Ablehnung, ein Plan, der nichts sendet, ABBRECHEN
 und ein Schritt, den ein Stopp oder eine verlorene Verbindung abbricht; die
 beenden die Sitzung selbst.
 
@@ -528,7 +527,7 @@ aus, der Ausgang der Sitzung, wenn das Schreiben endet, höchstens 10000ms
 nach dem OFF. Ein ausgebliebener Heartbeat, der Failsafe des Links und ein
 Auslösen schalten die Schiene und jeden Port sofort ab, und keine Sitzung
 schaltet sie wieder ein, bis RAIL 1 des Panels TRIPPED löscht. Es läuft
-eine Programmiersitzung zur Zeit. Ohne die Portschalter wird CONNECT
+eine Programmiersitzung zur Zeit. Ohne die Portschalter wird VERBINDEN
 abgelehnt, solange ein anderer Kanal aktiv ist, und solange die Sitzung
 offen ist, wird jedes Schreiben, das einen anderen Kanal aktivieren würde
 (ein Slot von OUTPUTS, die Funktion eines Programmierports,
@@ -537,7 +536,7 @@ Sitzung mit einer anderen Spannung als der der Schiene jeden anderen Port
 aus. Der Ausgang der Sitzung wird erst eingeschaltet, wenn der PD mini die
 Spannung der Sitzung liest, höchstens 150mV darüber, und jedes stehende
 OFF (RAIL 0, das gelöschte Bit in PORT_WANT, das OFF der Page SUPPLY, ein
-Auslösen, ein ausgebliebener Heartbeat) beendet dieses Warten. CONNECT
+Auslösen, ein ausgebliebener Heartbeat) beendet dieses Warten. VERBINDEN
 wird abgelehnt, solange die
 BEC-Prüfung 500mV oder mehr an irgendeinem Port findet, und ein
 POWER-Schreiben des Panels, das einen Port mit gesetztem Bit in BEC
@@ -615,7 +614,7 @@ schaltet VERBINDEN das Servo ein. Die Page folgt den Regeln der Page SUPPLY für
   ([Carrier, Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)).
   Ohne Messwert des PD mini gilt nur die Prüfung nach dem ON.
 
-SUPPLY zeigt ihren Zustand unter OUTPUT: `PROG-PORTS 5V, GPIO 21: EIN`,
+SUPPLY zeigt ihren Zustand unter AUSGANG: `PROG-PORTS 5V, GPIO 21: EIN`,
 `AUS` oder `UNBEKANNT`, wenn das letzte Lesen ohne Antwort blieb. Der
 Kern liegt in `shared/outputs/prog_supply.c`, getestet in `test_prog_supply`.
 Die Panel-Seite liegt in `shared/bench/prog_supply_link.c`, getestet in
@@ -1062,7 +1061,7 @@ vergleicht es mit dem Ziel dieses Augenblicks.
 | Auftrag | Ziel genommen | Anderes Ziel bei der Ausführung |
 | --- | --- | --- |
 | ARM von LIVE, SWEEP, RUDER und das ARM eines Laufs | am Beginn des 2s-Haltens, bei einem Lauf an seinem Start | abgelehnt, SAFE, `ABGELEHNT: SERVOPORT SEIT DEM DRUCK GEÄNDERT. PRÜFE PORT, DRÜCKE DANN NOCH EINMAL` |
-| Eine Position, CENTER, ein Sweep | beim Druck, in einem Lauf das des Laufs | nichts bewegt sich, dieselbe Meldung; ein laufender Sweep bleibt stehen, wo er ist (HOLD), am Prüfstand und am Modul |
+| Eine Position, ZENTRIEREN, ein Sweep | beim Druck, in einem Lauf das des Laufs | nichts bewegt sich, dieselbe Meldung; ein laufender Sweep bleibt stehen, wo er ist (HOLD), am Prüfstand und am Modul |
 | VERBINDEN von KST und HITEC | bei VERBINDEN | nichts wird versorgt, `Der Port hat sich nach VERBINDEN geändert, nichts startete. Prüfe PORT, verbinde neu.` |
 | VERBINDEN von ESC WIRE und YGE | bei VERBINDEN, der auf der Seite gewählte Port | nichts wird versorgt; YGE meldet dasselbe, ESC WIRE nennt seine Zeile ZIEL |
 | STOP, DISARM, AUSGANG AUS, Loslassen, Anhalten, Abbrechen, VERLASSEN | keines | sofort ausgeführt, nie verglichen |
@@ -1090,7 +1089,7 @@ der Dial ARMED und bieten DISARM an, gleich welches Ziel gewählt ist. DISARM
 geht an den Prüfstand und, solange ein solcher Lauf oder ein Auftrag dafür
 besteht, auch an das Modul; Anhalten und Loslassen gehen dann an das Modul,
 und auch an den Prüfstand, wenn das Ziel einer seiner Ausgänge ist. Eine
-Position, CENTER oder ein Sweep für einen anderen Ausgang als den Port in
+Position, ZENTRIEREN oder ein Sweep für einen anderen Ausgang als den Port in
 ARMED bewegt nichts und hält den laufenden Sweep an: `ABGELEHNT: EIN ANDERER
 PORT DES SERVO MODULS IST ARMED. DISARM, DANN HALTE ARM`. Abbrechen und VERLASSEN von KST und HITEC gehen an
 das Board, das die Sitzung hält. Eine Einstellungssicherung wird nicht
@@ -1100,7 +1099,7 @@ HITEC-Sitzung einen Port hält.
 
 Nicht in der Tabelle stehen Aufträge, die ihren Port selbst tragen oder nur
 einen Ausgang haben: das EIN des PD mini, PROG 5V, das ARM von RECEIVER, die
-Anfragen des Bildschirms SERVO NODE. Ein Servo Modul mit demselben Board,
+Anfragen des Bildschirms SERVO MODUL. Ein Servo Modul mit demselben Board,
 das an die Stelle eines anderen gebunden wird, wird nicht unterschieden.
 
 Auf dem Host getestet in `test_order_target`, `test_cmd_judge`,
@@ -1206,7 +1205,7 @@ nennt die Bildschirme, die das Modul treiben.
 | Render-Loop-Watchdog, 1000ms | bei ARMED, eingeschaltetem Netzteilausgang, aktiven 5V der Programmierports des Carriers | solange ein Lauf von SERVO an einem Modulport anfragt oder läuft, bei einem TEST-Lauf von seinem ARM, bis das Modul SAFE meldet, und solange das Modul ARMED, ARM ASK oder einen Wechsel meldet oder seine ARM-Karte wartet, egal was es begann, ein nur mit ARM MODUL ARMED Modul bei SAFE Prüfstand eingeschlossen (`srv_pair_node_live()`) |
 | M5Stack Dial verloren (1000ms ohne EVENT, oder die Trennung) | ein Fehler bei ARMED oder wartendem ARM | ein Fehler, solange ein Lauf von SERVO an einem Modulport anfragt oder läuft, ein TEST-Lauf nach PREP ist oder das Modul ARMED, ARM ASK oder einen Wechsel meldet oder seine ARM-Karte wartet, egal was es begann, ein nur mit ARM MODUL ARMED Modul eingeschlossen |
 | Alter eines Befehls | ARM und THROTTLE alle 50ms geschrieben | ein Kanalbefehl (SRV_CMD), 150ms alt, wird weder vom Panel gesendet noch vom Modul geschrieben; der IOmcu des Moduls lässt einen Kanal 500ms nach dem letzten Schreiben los, und das Panel beendet den Lauf als Fehler 450ms nach dem Senden des letzten, den das Modul annahm, 4000ms, solange alle Servos in die Mitte befohlen sind |
-| Nach einem STOP | 2s Halten von STOP setzt den Latch zurück ([STOP](Stop-de.md)) | ein Halten auf der ARM- oder ACCEPT-Karte des Moduls beendet seinen Latch, oder das SRV_ARM oder SRV_ACCEPT eines gebundenen Centrals bei APP MODE ein; ein STOP an einem Servo Modul(9x), das niemanden fragt, setzt auch den STOP des Panels, und das ACCEPT geht erst, wenn eine Person diesen mit 2s Halten zurückgesetzt hat; keine Reihe, kein Einrichten und kein Schritt einer Serie geht danach weiter, und jeder Lauf braucht ein neues Halten; ein KEEPALIVE nie; das Lesen im Seitentunnel bleibt offen, bis die Verbindung endet |
+| Nach einem STOP | 2s Halten von STOP setzt den Latch zurück ([STOP](Stop-de.md)) | ein Halten auf der ARM- oder ANNEHMEN-Karte des Moduls beendet seinen Latch, oder das SRV_ARM oder SRV_ACCEPT eines gebundenen Centrals bei APP MODE ein; ein STOP an einem Servo Modul(9x), das niemanden fragt, setzt auch den STOP des Panels, und das ACCEPT geht erst, wenn eine Person diesen mit 2s Halten zurückgesetzt hat; keine Reihe, kein Einrichten und kein Schritt einer Serie geht danach weiter, und jeder Lauf braucht ein neues Halten; ein KEEPALIVE nie; das Lesen im Seitentunnel bleibt offen, bis die Verbindung endet |
 
 Aktuelle Einschränkungen: Kein Bildschirm fordert ein ARM beider IOmcus
 an, und keiner fordert, dass das ARM Schiene oder Ports des Moduls
@@ -1484,7 +1483,7 @@ Aktuelle Einschränkungen:
   das Verlassen von SERVO beendet einen Drag auf dem Zifferblatt. Ein Druck
   mit einer anderen Track-ID ist ein zweiter Finger und lässt den Drag
   weiterlaufen: Ein Finger zieht das SERVO-Zifferblatt, ein anderer zieht
-  SPEED. SUPPLY erfasst jeweils einen aktiven Druck; ein Druck
+  TEMPO. SUPPLY erfasst jeweils einen aktiven Druck; ein Druck
   mit der Track-ID des gehaltenen sagt, dass dieser Kontakt weg ist, und der
   gehaltene Druck wird verworfen, wie ein Touch-Verlust ihn verwirft. Nicht
   am Panel gemessen: ob der GT911 einem einzelnen Finger bei
@@ -1492,8 +1491,8 @@ Aktuelle Einschränkungen:
 - Ein Stopp wirkt beim Aufsetzen und zählt, was auch immer andere Finger
   halten. Der erste Kontakt, und ein zweiter, dritter oder weiterer,
   während andere Kontakte eigene Drücke halten, wirkt beim Aufsetzen:
-  DISARM, STOP TEST, ARM + START während eines Laufs oder seiner Schritte,
-  ABORT eines Stick-Laufs und der ESC-, KST- und Hitec-Sitzung, die
+  DISARM, TEST BEENDEN, ARM + START während eines Laufs oder seiner Schritte,
+  ABBRECHEN eines Stick-Laufs und der ESC-, KST- und Hitec-Sitzung, die
   Versorgungszeile von KST und Hitec, solange sie EIN zeigt, auf SUPPLY
   AUSGANG AUS und PROG 5V AUS, auf OUTPUTS PORT-PWM AUS und im Overlay des
   Hitec-Programmers EIN von SERVO BEWEGEN und die Taste von ANSCHLAG
@@ -1682,7 +1681,7 @@ Aktuelle Einschränkungen:
 - Ein ARM nennt die Rollen, die es treibt ([Link, Ein Arm für eine
   Rolle](Link-de.md#ein-arm-für-eine-rolle)). ARM auf MOTOR & ESC und ein
   Stick-Lauf auf dessen PROGRAMMIEREN schalten die Throttle-Ausgänge auf ARMED, ARM
-  0x0002. SERVO schaltet die Surfaces und den Pin des PROG PORT auf ARMED, ARM
+  0x0002. SERVO schaltet die Surfaces und den Pin des PROG-PORT auf ARMED, ARM
   0x0004. Ein Pin einer Rolle, die das ARM nicht nennt, sendet keinen Puls,
   wie bei einem Prüfstand in SAFE. Ein IOmcu älter als Protokoll
   4.18 nimmt jedes ARM ungleich 0 als ganze Bank; an ihm treibt also jeder

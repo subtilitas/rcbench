@@ -701,7 +701,7 @@ NODE INA228 shows the full scale in force: `0x40, 125uΩ 1310A`.
 ## Current limitations
 
 - The strip's draw is not measured (board check B1): the cap's 20mA a
-  channel is the owner's figure; WS2812B datasheets give 12mA to 20mA.
+  channel is the figure it is set to; WS2812B datasheets give 12mA to 20mA.
 - IO44's level from power-on to the first all-off frame is not measured.
 - A panic, a watchdog reset or a brownout leaves the strip lit with its
   last frame, at most 0.80A, until the next start's all-off frame: those

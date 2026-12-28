@@ -528,7 +528,7 @@ it are done, its card holds the same hold
    update service and sends BEGIN: kind DIAL, size, version and the
    image's SHA-256.
 3. The Dial checks the kind, the size against its slot of 3,145,728 bytes
-   and the version. It then shows `UPDATE`, `v0.23.18 TO v0.24.0`, `PRESS
+   and the version. It then shows `UPDATE`, `v0.23.18 TO v0.24.1`, `PRESS
    TO ACCEPT`, the seconds left and `HOLD TO REFUSE` for 30s. Nothing is
    erased before the answer. The versions are MAJOR.MINOR.PATCH: BLE OTA
    carries no rc, so a release candidate reads as its final release.

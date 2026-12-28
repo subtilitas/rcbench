@@ -87,7 +87,7 @@ nutzt, steckt an die Position in der ersten Spalte:
 | 3 | J1 14, J2 2 | PROGP02 | PROGP03 | PWM01 | PWM03 |
 | 4 | J1 15, J2 1 | PROGP03 | PROGP04 | PWM04 | PWM04 |
 
-In 0.24.0 ist J1 Position 1 der PROG PORT 4 und J2 Position 1 der Ausgang 3.
+In 0.24.0 ist J1 Position 1 der PROG-PORT 4 und J2 Position 1 der Ausgang 3.
 Die Servoschienen folgen in beiden den Positionen: SERVO RAIL B speist J2
 Position 1 und 2, SERVO RAIL A Position 3 und 4.
 
@@ -128,7 +128,7 @@ auf seinem GPIO:
 | Slew und Endpunkte der Ports und die Messzuordnungen auf PORT n, im IOmcu; SERVO-TESTER PORT n (`srv_target`), die Zeilen MISST von SENSORS auf PORT n und der Port von RECEIVER (`rx_port`), im Panel | PORT 1, 2, 3, 4 werden PORT 2, 3, 4, 1 | PORT 1, 2, 3, 4 werden PORT 4, 1, 2, 3 |
 | Zuordnung, Kanaleinstellungen und Schienen von J2 | unverändert | unverändert |
 | Die Datensätze eines unterbrochenen Schreibens an ein KST- oder Hitec-Servo | unverändert: Jeder nennt den GPIO seines Schreibens und zählt für den Port an diesem GPIO, gleich welche Nummer er hat. Ein Datensatz ohne GPIO, von Version 1, zählt für den Port seiner Nummer | unverändert |
-| Die Ports P1 bis P4 eines Flugzeugs auf der Karte (SERVO > PLANE) | unverändert: P n ist J1 Position n | unverändert |
+| Die Ports P1 bis P4 eines Flugzeugs auf der Karte (SERVO > MODELL) | unverändert: P n ist J1 Position n | unverändert |
 
 Ein Servo in Position 1 eines V1, für das unter V2 J1-1 gewählt ist,
 bekommt die 5V und keinen Puls. Nach dem Wechsel auf V1 zeigt das Panel
@@ -183,7 +183,7 @@ Porteinstellungen auf demselben GPIO:
 | Rolle, Slew und Endpunkte jedes Kanals (CHAN_CFG) | nach Kanal im Flash des IOmcu | mit dem Kanal ihres Slots verschoben, sie bleiben also beim Pin |
 | Ein Wert MISST des IOmcu auf OUT n oder PORT n | nach Kanal- und Portnummer im Flash des IOmcu | OUT n folgt seinem Kanal. PORT n geht einmal auf die Nummer, die seinen GPIO behält: ein Datensatz ab 4.48 trägt `order` 1, bei V1 `order` 2, und wird nicht erneut verschoben. |
 | Slew und Endpunkte der Ports | nach Portnummer im Flash des IOmcu | einmal mit den Portnummern verschoben |
-| SERVO-TESTER PORT n (`srv_target`) | eine Portnummer in den Einstellungen des Panels | Ein Speicher oder eine geladene Datei ohne den Schlüssel `rbmod_ports` hält die Nummern, bei denen PORT 1 GPIO 13 ist. Auf dem Carrier verschiebt das Panel PORT 1, 2, 3, 4 auf PORT 2, 3, 4, 1, derselbe GPIO, setzt `rbmod_ports` auf 1 und speichert: bei der ersten Verbindung zu einem IOmcu ab 4.48 und im Frame nach Einstellungen laden oder dem Wiederherstellen einer solchen Datei. Neben einem IOmcu mit 4.36 bis 4.47, der seine Ports in der alten Reihenfolge nummeriert, bleiben die Nummern, sodass TARGET und die Messzuordnungen, die das Panel sendet, denselben GPIO nennen. Auf einem anderen Board bleiben die Nummern, und der Schlüssel geht auf 2. |
+| SERVO-TESTER PORT n (`srv_target`) | eine Portnummer in den Einstellungen des Panels | Ein Speicher oder eine geladene Datei ohne den Schlüssel `rbmod_ports` hält die Nummern, bei denen PORT 1 GPIO 13 ist. Auf dem Carrier verschiebt das Panel PORT 1, 2, 3, 4 auf PORT 2, 3, 4, 1, derselbe GPIO, setzt `rbmod_ports` auf 1 und speichert: bei der ersten Verbindung zu einem IOmcu ab 4.48 und im Frame nach Einstellungen laden oder dem Wiederherstellen einer solchen Datei. Neben einem IOmcu mit 4.36 bis 4.47, der seine Ports in der alten Reihenfolge nummeriert, bleiben die Nummern, sodass ZIEL und die Messzuordnungen, die das Panel sendet, denselben GPIO nennen. Auf einem anderen Board bleiben die Nummern, und der Schlüssel geht auf 2. |
 | Eine Zeile MISST von SENSORS auf PORT 1 bis PORT 4 | eine Portnummer in den Einstellungen des Panels | mit SERVO-TESTER verschoben, auf denselben GPIO |
 | Eine Zeile MISST von SENSORS auf OUT 1 bis OUT 8 | ein Ausgangskanal in den Einstellungen des Panels | Mit `rbmod_ports` auf 1 und der Zuordnung des Carriers von einem IOmcu ab 4.48 gelesen geht die Zeile auf den Kanal, den ihre Leitung in der neuen Reihenfolge hat, und der Schlüssel auf 2 |
 
@@ -677,7 +677,7 @@ nötig.
   Angebot des Carrier-Images entfällt, und der Build wird wieder gegen das
   generische Image geprüft.
 - Eine Einstellungsdatei bringt die Antwort auf das Panel, das sie lädt.
-  RESET auf einer SETUP-Liste ändert sie nicht.
+    ZURÜCKSETZEN auf einer SETUP-Liste ändert sie nicht.
 
 ### Die zwei Signale
 
@@ -738,7 +738,7 @@ fest:
 - Die Bildschirme, die einen verlöteten Pin einstellen oder wählen,
   zeichnen die Ports des Gehäuses daneben: OUTPUTS das Paar J2 und J1 mit
   der unteren Wand rechts vom Raster, die Positionen des gewählten
-  Protokolls oder des gezeigten PROG PORT hervorgehoben; die PORT-Liste
+  Protokolls oder des gezeigten PROG-PORT hervorgehoben; die PORT-Liste
   von SERVO und die PORT-Listen von KST und HITEC J1 und J2 rechts der
   Einträge; die Zeilen PD mini TX und RX von SUPPLY J6, die Zeilen Sensor
   SDA und SCL von SENSORS J5 und die Zeilen von 0x40 auf einer
@@ -756,10 +756,10 @@ Jede Platine V1 benötigt drei manuelle Änderungen. Das
 Carrier-Image setzt voraus, dass die Punkte 1 und 2 umgesetzt sind;
 Punkt 3 setzt es nicht voraus. Bei V2 sind die Punkte 1 und 2 im
 Platinenlayout enthalten, Punkt 3 als D2, eine Z-Diode 5,6V im Gehäuse
-SMB von VCC_PROGPORT_DCDC (Ausgang von M7) nach GND. Die Leistung von D2
-steht hier nicht fest.
+SMB von VCC_PROGPORT_DCDC (Ausgang von M7) nach GND. D2 ist eine onsemi
+1SMB5919BT3G ([SMD-Teile](BuildCarrier-de.md#smd-teile)).
 
-V2 ergänzt außerdem, geplant, einen Spannungsteiler vom Netz +15V an
+V2 ergänzt außerdem einen Spannungsteiler vom Netz +15V an
 GPIO 26 (ADC0, auf dem Carrier seit Punkt 1 unbenutzt): 100kΩ oben, 10kΩ
 unten und 100nF am Pin. Er liest 1,36V bei 15V, 1,82V bei 20V (die höchste
 DIP-Einstellung von M6) und 0,45V bei 5V, alles unter den 3,3V des Pins.

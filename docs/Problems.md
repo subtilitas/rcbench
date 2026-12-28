@@ -1382,7 +1382,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `The IOmcu did not take the command: tap PIN BACK, then CONNECT.` | The IOmcu did not take the command. |
 | `The IOmcu did not answer: check the CAN cable, then try again.` | The IOmcu did not answer. |
 | `The output did not take the pin back, so ARM stays refused: tap TRY PIN AGAIN.` | The output did not take the pin back. ARM stays refused until it does. TRY PIN AGAIN asks the output again to take the pin back. |
-| `The session holds the pin. First: tap PIN BACK.` | A second step needs the pin back first. |
+| `The session holds the pin. First: PIN BACK.` | A second step needs the pin back first. |
 | `No ARM: the ESC programmer holds a pin. Open PROGRAM, leave the ESC there (BACK, PIN BACK).` | ARM is refused while the ESC programmer holds a pin. Open PROGRAM and leave the ESC there with BACK or PIN BACK. |
 | `ESC wire: GPIO 0 did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.` | A throttle slot or a port did not take its pin back after the ESC session. ARM stays refused until it does. Tap TRY PIN AGAIN on PROGRAM. |
 | `ESC wire: NODE S3 did not take its pin back, no ARM. Tap TRY PIN AGAIN on PROGRAM.` | The same for a port of a servo node. |

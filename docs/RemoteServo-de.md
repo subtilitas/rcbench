@@ -15,7 +15,7 @@ Regeln:
 
 | Seite | Was sie enthält |
 | --- | --- |
-| [Der Bildschirm des Servo Moduls](Nodes-servo-de.md) | der eigene Bildschirm des Moduls, seine ARM- und ACCEPT-Karte, seine Schiene, die Verbindung zum Panel, der Seitentunnel |
+| [Der Bildschirm des Servo Moduls](Nodes-servo-de.md) | der eigene Bildschirm des Moduls, seine ARM- und ANNEHMEN-Karte, seine Schiene, die Verbindung zum Panel, der Seitentunnel |
 | [Bildschirme](Screens-de.md) | WIRELESS, OUTPUTS, die PORT-Liste von SERVO und das Statusband |
 | [Servo](Servo-de.md) | SERVO MODUL und seine Reiter, LIVE, SWEEP und RUDER an einem Modulport, die Programmierer an einem Modulport |
 | [Sicherheit](Safety-de.md#zwei-iomcus-prüfstand-und-servo-modul) | der eine Zustand des Prüfstands für beide IOmcus, was einen Lauf beendet, die Zeitgrenzen |
@@ -58,7 +58,7 @@ sofort ARMED, ohne die ARM-Karte.
 | --- | --- | --- |
 | ARM-Karte | jedem ARM des Moduls außerhalb eines LIMIT RUN oder RUDER AUTO, außer von einer gebundenen Verbindung bei APP MODE an: ARM Modul, LIVE, SWEEP oder RUDER an einem Modulport, einem TEST-Lauf von SERVO MODUL | schaltet den IOmcu des Moduls für die angefragten Rollen ARMED, binnen 10s nach dem Öffnen der Karte |
 | RUN-Karte, `ARM FÜR EINEN LAUF` | dem ersten ARM eines LIMIT RUN oder RUDER AUTO an einem Modulport (SRV_RUN) ohne [die Freigabe des Panels](Nodes-servo-de.md#die-freigabe-des-panels) | schaltet ARMED wie die ARM-Karte und gibt den Lauf frei: Die späteren ARM des Laufs, nach jeder Sitzung des Programmierers, brauchen keine Karte ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)) |
-| ACCEPT-Karte | dem Panel, sobald ein Bildschirm den Seitentunnel braucht ([Das ACCEPT des Panels](Nodes-servo-de.md#das-accept-des-panels)) | nimmt die Verbindung an und schaltet nichts ARMED |
+| ANNEHMEN-Karte | dem Panel, sobald ein Bildschirm den Seitentunnel braucht ([Das ACCEPT des Panels](Nodes-servo-de.md#das-accept-des-panels)) | nimmt die Verbindung an und schaltet nichts ARMED |
 
 Der Seitentunnel liest und schreibt die Seiten des IOmcu im Modul. Lesen
 beantwortet er auf einer angenommenen Verbindung, bis die Verbindung
@@ -68,7 +68,7 @@ EIN brauchen zudem den Latch des Moduls frei.
 Ein Servo Modul(9x) nimmt ein gekoppeltes Panel bei APP MODE ein von selbst an, auf einer
 neuen Verbindung und nach einem STOP, sobald der STOP des Panels zurückgesetzt
 ist. Bei APP MODE aus und an einem älteren Modul nimmt 2s Halten auf der
-ACCEPT-Karte des Moduls die Verbindung an und beendet den Latch. Das Annehmen
+ANNEHMEN-Karte des Moduls die Verbindung an und beendet den Latch. Das Annehmen
 schaltet nichts ein.
 
 OUTPUTS, jeder Funktionsbildschirm von SERVO an einem Modulport (LIVE,
@@ -91,7 +91,7 @@ das Modul braucht. Die übrigen Tabs von SERVO MODUL fordern keine an.
 | SERVO TEST | sein `2s HALTEN: ARM + START` an einem Modulziel startet SERVO MODUL > TEST an diesem Port | [Servo](Servo-de.md#test-limit-run-und-ruder-auto-an-einem-modulport) |
 | SERVO > MODELL | ein an S1 bis S9 eingerichtetes Modell und seine Serie: ein Test nach dem anderen an den Ports des Moduls | [Modelle, Ein Modell am Servo Modul](Planes-de.md#ein-modell-am-servo-modul) |
 | SERVO > KST, SERVO > HITEC | Sitzungen an einem Modulport; classic-Hitec ab einem IOmcu des Moduls mit Link-Protokoll 4.47 | [Servo](Servo-de.md#programmierer-an-einem-modulport), [Nodes-servo](Nodes-servo-de.md#programmierer-an-den-ports-des-moduls) |
-| MOTOR & ESC > PROGRAM, ESC wire und YGE | programmieren einen ESC (Electronic Speed Controller) an einem Modulport | [Nodes-servo](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls) |
+| MOTOR & ESC > PROGRAMMIEREN, ESC wire und YGE | programmieren einen ESC (Electronic Speed Controller) an einem Modulport | [Nodes-servo](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls) |
 | OUTPUTS | Board-Schalter `BENCH-IOMCU`, `SERVO MODUL`; bindet S1 bis S9 an ein Protokoll oder einen Programmierport | [Bildschirme, Outputs](Screens-de.md#zwei-boards-das-servo-modul) |
 | Statusband | `ARMED MODUL`, `ARMED MOTOR + MODUL`, `AM MODUL HALTEN`, `MODUL SCHIENE EIN`, `MODUL PORT EIN`, `MODUL VERLOREN` | [Bildschirme, Das Statusband](Screens-de.md#das-statusband) |
 | SETUP > WIRELESS > SERVO MODUL | Verbindung, ARM Modul (jede Rolle, das Durchreichen des Moduls), SAFE Modul | [Bildschirme](Screens-de.md#wireless-das-servo-modul) |
@@ -100,13 +100,13 @@ das Modul braucht. Die übrigen Tabs von SERVO MODUL fordern keine an.
 
 | Aufgabe | Am Panel | Am Modul |
 | --- | --- | --- |
-| Einen Modulport binden | OUTPUTS, Segment `SERVO MODUL`, ein Tippen auf S1 bis S9, das Modul SAFE | das Halten der ACCEPT-Karte bei APP MODE aus oder an einem älteren Modul |
-| LIVE, SWEEP oder RUDER | Ziel `MODUL S3`; QUELLE BENCH für den Port (Tippen auf die Zeile PORT); Schiene und Port des Moduls ein (SERVO MODUL > VERSORGUNG, 2s Halten); 2s Halten von ARM | das Halten der ACCEPT-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; das Halten der ARM-Karte binnen 10s |
-| LIMIT RUN oder RUDER AUTO | Ziel `MODUL S3`; QUELLE BENCH für den Port (SERVO MODUL > KANÄLE); `PROG-PORT` für den Port angehakt statt SERVO PWM (OUTPUTS, Segment `SERVO MODUL`); die Schiene des Moduls bei 4.90 bis 5.10V (SERVO MODUL > VERSORGUNG); `2s HALTEN: ARM + START` | das Halten der ACCEPT-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; ein Halten der RUN-Karte für den ganzen Lauf, wo die Zeile ARM `2s HIER, 2s AM MODUL` zeigt |
-| TEST von bis zu 9 Servos | SERVO MODUL > TEST, `2s HALTEN: ARM + START` | das Halten der ACCEPT-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; das Halten der ARM-Karte binnen 10s |
-| Ein KST- oder Hitec-Servo lesen oder schreiben | `PROG-PORT` für den Port angehakt (OUTPUTS, Segment `SERVO MODUL`); Ziel `MODUL S3`, CONNECT | das Halten der ACCEPT-Karte bei APP MODE aus oder an einem älteren Modul |
-| Einen ESC programmieren | Seite ESC wire oder YGE von PROGRAM, PORT `MODUL S3`, 2s Halten von CONNECT | das Halten der ACCEPT-Karte bei APP MODE aus oder an einem älteren Modul |
-| Alle 9 Servos lesen | SERVO MODUL > BUS, `2s HALTEN: ALLE 9 LESEN` | das Halten der ACCEPT-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält |
+| Einen Modulport binden | OUTPUTS, Segment `SERVO MODUL`, ein Tippen auf S1 bis S9, das Modul SAFE | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul |
+| LIVE, SWEEP oder RUDER | Ziel `MODUL S3`; QUELLE BENCH für den Port (Tippen auf die Zeile PORT); Schiene und Port des Moduls ein (SERVO MODUL > VERSORGUNG, 2s Halten); 2s Halten von ARM | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; das Halten der ARM-Karte binnen 10s |
+| LIMIT RUN oder RUDER AUTO | Ziel `MODUL S3`; QUELLE BENCH für den Port (SERVO MODUL > KANÄLE); `PROG-PORT` für den Port angehakt statt SERVO PWM (OUTPUTS, Segment `SERVO MODUL`); die Schiene des Moduls bei 4.90 bis 5.10V (SERVO MODUL > VERSORGUNG); `2s HALTEN: ARM + START` | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; ein Halten der RUN-Karte für den ganzen Lauf, wo die Zeile ARM `2s HIER, 2s AM MODUL` zeigt |
+| TEST von bis zu 9 Servos | SERVO MODUL > TEST, `2s HALTEN: ARM + START` | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; das Halten der ARM-Karte binnen 10s |
+| Ein KST- oder Hitec-Servo lesen oder schreiben | `PROG-PORT` für den Port angehakt (OUTPUTS, Segment `SERVO MODUL`); Ziel `MODUL S3`, VERBINDEN | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul |
+| Einen ESC programmieren | Seite ESC wire oder YGE von PROGRAMMIEREN, PORT `MODUL S3`, 2s Halten von VERBINDEN | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul |
+| Alle 9 Servos lesen | SERVO MODUL > BUS, `2s HALTEN: ALLE 9 LESEN` | das Halten der ANNEHMEN-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält |
 | Das Durchreichen des Moduls, Schiene und Ports von Hand | `2s HALTEN: ARM MODUL` auf SERVO MODUL, oder ARM Modul in SETUP > WIRELESS > SERVO MODUL; dann die EIN von VERSORGUNG, 2s Halten | das Halten der ARM-Karte binnen 10s |
 
 Die EIN von SERVO MODUL (SCHIENE EIN, das EIN eines Ports, das Anheben des

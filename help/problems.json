@@ -1789,7 +1789,7 @@
     "why": "der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stillstand. Seine Ausgänge sind aus. Der Prüfstand ist SAFE, und der Ausgang des Netzteils ist aus. Die Konsole des IOmcu schreibt `reset LOOP_WATCHDOG`.",
     "do": "Halte ARM, um weiterzumachen.",
     "steps": [
-     "Halte ARM 2s. Der Fehler geht mit dem nächsten ARM, mit dem FAILSAFE CLEAR von ARM + START oder mit dem Lösen von STOP.",
+     "Halte ARM 2s. Der Fehler geht mit dem nächsten ARM, mit dem FAILSAFE LÖSEN von ARM + START oder mit dem Lösen von STOP.",
      "Kommt es wieder, melde es mit der Version des IOmcu."
     ],
     "more": "[Schleifen-Watchdog des IOmcu](https://github.com/subtilitas/rcbench/wiki/Safety-de#schleifen-watchdog-des-iomcu)"
@@ -6457,7 +6457,7 @@
       "The output did not take the pin back. ARM stays refused until it does. TRY PIN AGAIN asks the output again to take the pin back."
      ],
      [
-      "`The session holds the pin. First: tap PIN BACK.`",
+      "`The session holds the pin. First: PIN BACK.`",
       "A second step needs the pin back first."
      ],
      [
@@ -6486,7 +6486,7 @@
    "de": {
     "title": "Die Seite ESC-Signalleitung behält den Pin nach einem Stopp oder Fehler, oder ARM wird wegen eines Pins abgelehnt",
     "see": "die Seite bietet nach einem Stopp, einem Fehler oder einem abgelehnten Befehl STOP LÖSEN und PIN ZURÜCK an, oder nur PIN ZURÜCK, oder das Alarmband meldet kein ARM wegen eines ESC-Pins. Eine Zeile nennt den nächsten Schritt.",
-    "why": "die Sitzung hält den Signalpin von VERBINDEN bis PIN ZURÜCK oder ZURÜCK. Ein Stopp oder Fehler beendet den Schritt und behält den Pin. Nach einem Stopp oder Fehler hält das Panel SUPPLY OFF verriegelt, bis der Pin frei ist, sodass die Versorgung nicht einschalten kann, solange die Sitzung den Pin hält. ARM wird abgelehnt, solange ein Pin belegt ist.",
+    "why": "die Sitzung hält den Signalpin von VERBINDEN bis PIN ZURÜCK oder ZURÜCK. Ein Stopp oder Fehler beendet den Schritt und behält den Pin. Nach einem Stopp oder Fehler hält das Panel das Netzteil verriegelt aus, bis der Pin frei ist, sodass die Versorgung nicht einschalten kann, solange die Sitzung den Pin hält. ARM wird abgelehnt, solange ein Pin belegt ist.",
     "do": "suche die Zeile in der Tabelle und tu, was sie sagt.",
     "do_table": [
      [
@@ -6522,7 +6522,7 @@
       "Der Ausgang nahm den Pin nicht zurück. ARM bleibt abgelehnt, bis er es tut. PIN NOCHMALS fordert den Ausgang erneut auf, den Pin zurückzunehmen."
      ],
      [
-      "`Die Sitzung hält den Pin. Zuerst: tap PIN BACK.`",
+      "`Die Sitzung hält den Pin. Zuerst: PIN ZURÜCK.`",
       "Ein zweiter Schritt braucht zuerst den Pin zurück."
      ],
      [

@@ -215,7 +215,7 @@ das Modul nach dem Einschalten aufwärmt
 ([Das Aufwärmen](Nodes-angle-de.md#das-aufwärmen)): die Chiptemperatur des
 QMI8658 ändert sich noch um mehr als 0.2°C/min, und der Offset des
 Beschleunigungssensors wandert mit. Die Rate fehlt, solange weniger als
-10 Temperaturwerte vorliegen. ZERO wartet auf das Aufwärmen: Tippen auf
+10 Temperaturwerte vorliegen. NULLPUNKT wartet auf das Aufwärmen: Tippen auf
 NULLPUNKT zeigt 2s lang `NULLEN NACH AUFWÄRMEN` und die Rate und setzt
 keinen Nullpunkt.
 

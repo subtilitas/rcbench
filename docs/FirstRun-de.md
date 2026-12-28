@@ -271,9 +271,9 @@ esp_hosted-Version, 2.13.0, als `rcbench-c6-2.13.0.bin`; das Panel-Image
 bringt sie nicht mit, und der ausgelieferte C6 meldet keine (`nicht
 gemeldet`).
 
-1. Starte Wi-Fi einmal (WI-FI > ACCESS POINT), damit der C6 nach seiner
+1. Starte Wi-Fi einmal (WI-FI > WLAN-HOTSPOT), damit der C6 nach seiner
    Version gefragt wird, und schalte es wieder aus.
-2. Auf SETUP > UPDATES zeigt die Zeile C6 RADIO `C6-Funk: nicht gemeldet.
+2. Auf SETUP > UPDATES zeigt die Zeile C6-FUNK `C6-Funk: nicht gemeldet.
    Release: 2.13.0b1.`. Halte `2s HALTEN ZUM C6-FUNK-UPDATE` 2s lang,
    mit dem Prüfstand SAFE und dem Netzteilausgang aus. Mit einem auf WI-FI
    gespeicherten Heimnetz zählt die Taste `DOWNLOAD 0%` bis `100%`, während
@@ -674,8 +674,8 @@ Widerstände 2,2kΩ, ein Multimeter, ein Oszilloskop oder Logikanalysator mit
 I2C-Dekodierung, ein Servo, und der ESC mit Motor oder eine ohmsche Last an
 einem Netzteil mit Strombegrenzung.
 
-**Am Panel einrichten.** SETUP > SENSORS: `INA228` auf ON; SETUP >
-SENSORS: `0x40 bestückt` auf ON. Die übrigen Sensoreinstellungen passen in
+**Am Panel einrichten.** SETUP > SENSORS: `INA228` auf EIN; SETUP >
+SENSORS: `0x40 bestückt` auf EIN. Die übrigen Sensoreinstellungen passen in
 der Vorgabe zu den Modulen oben: INA228 auf 0x45 mit 200µΩ, der INA3221 auf
 0x40 mit 0,1Ω je Kanal und CH1, der AUSGANG 1 misst, SDA an GPIO 16 und SCL an
 GPIO 17. Ohne Panel gibt die Build-Option `IOMCU_SENSE_BRINGUP=ON` beide
@@ -963,7 +963,7 @@ Bewegung dieses Trace nach. Eine Taste wird beim Drücken gesendet, ohne Enter.
    stecke das Modul an den PC und kopiere die Datei auf sein Laufwerk.
 3. Öffne den Port in PuTTY mit aktiviertem Mitschnitt. Innerhalb von 3s kommt eine
    Zeile, die mit `rcbench-iomcu:` beginnt. Am Panel SETUP > SENSORS:
-   `0x40 bestückt` auf ON.
+   `0x40 bestückt` auf EIN.
 4. Rauschen ohne Servo: Lasse das Servo abgesteckt und schalte den
    Netzteil-Ausgang bei 6,00V ein. Drücke `t`. Nach 10s gibt die Konsole
    eine Zeile aus, die mit `$Z` beginnt. Schließe PuTTY und speichere den

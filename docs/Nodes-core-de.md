@@ -171,11 +171,11 @@ Das Lösen des Latch lässt es aus USB weiterlaufen (`ncore_off_effect()`).
 `ncore_latch.c` ist der Strom eines Boards mit Taste oder Latch: Der 1.85
 und der 1.69 rufen es alle 20ms auf. Es hält die Gesten der Taste
 (unter 1.000ms losgelassen: die Hintergrundbeleuchtung wechselt; 5.000ms
-gehalten: die Warnung; ab 5.000ms losgelassen: die Wahl OFF oder KEEP ON;
+gehalten: die Warnung; ab 5.000ms losgelassen: die Wahl AUS oder AN LASSEN;
 10.000ms gehalten: Lösen der Bindung), das Dimmen auf 30%
 (`NCORE_LATCH_DIM_PCT`) nach 30s (`NCORE_DIM_S_DEFAULT`), die
 automatische Abschaltung nach 10min (`NCORE_AUTO_OFF_MIN_DEFAULT`) ohne
-Verbindung, Touch, Taste oder Konsolen-Halt und die Meldung BATTERY EMPTY
+Verbindung, Touch, Taste oder Konsolen-Halt und die Meldung AKKU LEER
 der Abschaltung für 2.000ms vor dem Lösen. Seine Gesichter sind
 [Die Bildschirme des runden Moduls](Nodes-round-de.md#die-popups-der-selbsthaltung).
 

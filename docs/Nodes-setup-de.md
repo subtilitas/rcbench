@@ -255,7 +255,7 @@ Bild von 153.600 Byte.
 
 | Berührung | Wirkung |
 | --- | --- |
-| ein Tippen auf RESET (216, 188, 96 × 48px, Fußzeile rechts) | setzt alle sechs zurück |
+| ein Tippen auf LÖSCHEN (216, 188, 96 × 48px, Fußzeile rechts) | setzt alle sechs zurück |
 
 Sonst hat der Touch keine Funktion: kein Halten, kein Wischen und kein
 Tippen auf eine Zeile. Die Taste liest `LÖSCHEN`, solange ein Panel auf
@@ -297,7 +297,7 @@ einem 10S-Akku ab (`test/host/f5b_replay.c`): 195,7A 0,402s nach dem Gas,
 | Graph | 126, 24, 190, 112 | Strom gefüllt und als Linie (pink), Leistung (blau), Spannung (gelb), Gitterlinien, der PEAK |
 | Temperaturkacheln | 4, 144, je 36 × 28, Abstand 39 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: der Messwert jedes TMP1075 in ganzen Grad (`24C`) auf seiner Farbe; `--` ohne einen |
 | Summen | 8, 188, 212, 48 | Wh und Ah des Laufs; MAX, der heißeste Messwert (`MAX 71C`), `MAX --` ohne einen |
-| RESET | 216, 188, 96, 48 | ein Tippen setzt den Lauf zurück |
+| LÖSCHEN | 216, 188, 96, 48 | ein Tippen setzt den Lauf zurück |
 
 | Wert | Anzeige | Bereich |
 | --- | --- | --- |
@@ -365,11 +365,11 @@ Zwischen zwei Stufen ist die Farbe linear. Die INA228-Suche des
 Leistungsmoduls fragt auch 0x48 bis 0x4F; sie nimmt nur MANUFACTURER_ID
 5449h mit Die 228h, bindet also nie einen TMP1075 und beschreibt keinen.
 
-**Touch.** Ein Tippen auf RESET (216, 188, 96 × 48px, Fußzeile rechts)
+**Touch.** Ein Tippen auf LÖSCHEN (216, 188, 96 × 48px, Fußzeile rechts)
 setzt den Lauf zurück: PEAK, Uhr, Wh, Ah, die Stromachse und Höchst- und
 Tiefstwerte der Karten. Sonst hat der Touch keine Funktion: kein Halten,
-kein Wischen, kein Tippen auf Graph oder Karten. Die Summen stehen links
-von RESET in der Fußzeile.
+kein Wischen, kein Tippen auf Graph oder Karten. Die Summen stehen
+links von LÖSCHEN in der Fußzeile.
 
 **Bilder.** Der Graphbildschirm zeichnet alle 100ms ein Bild
 (Entscheidung D3), der Wertebildschirm alle 200ms. Jedes Bild zeichnet das
@@ -470,7 +470,7 @@ das beim Start, sendet das Modul alle 40ms neu, solange LICHT auf `AUS`
 steht, ohne Grenze. Bis dahin zeigt `strip` `IO44 driven`, `fails` zählt
 25 je Sekunde hoch, und `frame` und `cap` gelten dem letzten Bild, das
 hinausging.
-Eine Änderung im SETUP wirkt ab der nächsten Erneuerung nach SAVE.
+Eine Änderung im SETUP wirkt ab der nächsten Erneuerung nach SPEICHERN.
 
 **Abschalten.** Bevor das Modul schläft, sich ausschaltet oder neu
 startet, wird der Streifen dunkel: CONTROL OFF und SLEEP von einem
@@ -750,7 +750,7 @@ Vollausschlag: `0x40, 125uΩ 1310A`.
 ## Aktuelle Einschränkungen
 
 - Der Strom des Streifens ist nicht gemessen (Prüfung B1): Die 20mA je
-  Kanal der Grenze sind die Zahl des Eigentümers; Datenblätter des WS2812B
+  Kanal der Grenze sind der gesetzte Wert; Datenblätter des WS2812B
   nennen 12mA bis 20mA.
 - Der Pegel von IO44 vom Einschalten bis zum ersten Bild ganz aus ist nicht
   gemessen.

@@ -174,7 +174,7 @@ Druckerdateien, bevor die erste geschrieben wird. Eine Datei kommt über
 `<id>.NEW` nach `BENCH/PRINTER/CONF/<id>.prn`; eine Kartendatei dieser id
 heißt `<id>.OLD`, bis die neue ihren Namen hat, und bekommt ihn zurück,
 wenn ein Schritt fehlschlägt. Ein Laden, und jedes Lesen des
-Ordners beim Start und bei RESCAN FILES, macht zuerst einen Abbruch
+Ordners beim Start und bei DATEIEN NEU LESEN, macht zuerst einen Abbruch
 rückgängig: ein `<id>.OLD` ohne `<id>.prn` bekommt seinen Namen zurück,
 ein `<id>.NEW` wird entfernt. Während ein Laden im Ordner arbeitet, wartet das ganze Lesen: keine Wiederherstellung, kein Durchgang und kein Lesen einer Datei. Das Panel behält seinen Index und liest den Ordner im ersten Frame nach dem Ende des Ladens. Dasselbe gilt für das Lesen der Datei des Treibers. FILES und der Web-Dateimanager antworten `BUSY` (HTTP 423) auf einen Aufruf im Ordner, solange ein Laden oder das Lesen des Ordners darin arbeitet; ein Laden oder ein Lesen des Ordners wartet, bis ihre Aufrufe enden. Nichts wartet in einer Schleife: das Laden, das Lesen des Ordners und das Lesen des Treibers versuchen es in einem späteren Frame erneut. Ein `<id>.OLD`, das sich nicht lesen oder umbenennen lässt, bleibt, wie es ist: das Laden schreibt für diese id nichts, zählt sie als Fehler, und das Band sagt `<id>.OLD bleibt und wird nicht überschrieben: in <id>.prn umbenennen.` Geschrieben wird nur dann, wenn die Karte keine Datei dieser id oder eine mit kleinerer
 `version` hat. Eine Kartendatei gleicher oder höherer Version bleibt; eine

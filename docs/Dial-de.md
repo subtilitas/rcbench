@@ -340,8 +340,7 @@ Tippen, also nimmt er nie ein Update an.
 Das Dial ist kein Sicherheitsgerät. Diese Regeln gehören dem Panel, und
 das Panel wendet sie an ([Das Panel](#das-panel)):
 
-- Ein Ereignis des Dial schaltet nie Spannung oder Leistung ein. ARM,
-  SUPPLY ON, PROG 5V und WRITE bleiben die 2s-Holds des Panels. STOP gibt es
+- Ein Ereignis des Dial schaltet nie Spannung oder Leistung ein. ARM, AUSGANG EIN, PROG 5V und SCHREIBEN bleiben die 2s-Holds des Panels. STOP gibt es
   nur am Panel.
 - Der Link ist relativ: Jedes EVENT trägt den Rastungszähler des Dial, nie
   einen Wert. Das erste Paket nach einem Connect, ein Paket mehr als 300ms
@@ -360,7 +359,7 @@ das Panel wendet sie an ([Das Panel](#das-panel)):
 - Die Bildschirmtaste im Zustand ARMED: Auf MOTOR & ESC geht das Gas beim
   Drücken oder Berühren auf 0%, nicht beim Loslassen. Ein Finger, der
   abrutscht oder den das Glas des K518 verliert, nimmt das nicht zurück. Auf
-  SERVO ist ein Loslassen vor 1s CENTER: Es bewegt das Servo und ist kein
+  SERVO ist ein Loslassen vor 1s ZENTRIEREN: Es bewegt das Servo und ist kein
   Stopp. Ein Halten von 1s macht auf beiden DISARM.
 - Das Dial sendet diese 0% auch, solange die Pakete des Panels ihm den
   Bildschirm oder ARMED noch nicht genannt haben. Auf MOTOR & ESC bei SAFE
@@ -370,7 +369,7 @@ das Panel wendet sie an ([Das Panel](#das-panel)):
   voller Funkpuffer verzögert es, und das nächste EVENT, 5ms später, trägt
   es. Auf eine verlorene Verbindung wartet es bis zu 1.000ms. Wartende 0%
   verfallen, sobald das Dial einen anderen Bildschirm liest. Das Panel nimmt
-  dieses PRESS nur als die 0%, nie als CENTER, SELECT oder Antwort, auch wenn
+  dieses PRESS nur als die 0%, nie als ZENTRIEREN, SELECT oder Antwort, auch wenn
   es den Bildschirm gewechselt hat und das SCREEN dazu noch auf dem Weg zum
   Dial ist. Ein Panel bis v0.24.1-rc7 nimmt es als PRESS auf seinem neuen
   Bildschirm. Nach 1.000ms ohne EVENT hat das Panel einen Prüfstand auf ARMED auf SAFE geschaltet.
@@ -557,7 +556,7 @@ und sind die Schritte davor erledigt, trägt seine Karte dasselbe Halten
    Version und den SHA-256 des Images.
 3. Das Dial prüft die Art, die Größe gegen seinen Slot von 3.145.728 Bytes
    und die Version. Dann zeigt es 30s lang `UPDATE`, `v0.23.18 AUF
-   v0.24.0`, `DRÜCKEN: ANNEHMEN`, die verbleibenden Sekunden und
+   v0.24.1`, `DRÜCKEN: ANNEHMEN`, die verbleibenden Sekunden und
    `HALTEN: ABLEHNEN`. Vor der Antwort wird nichts gelöscht. Die
    Versionen sind MAJOR.MINOR.PATCH: BLE OTA trägt kein rc, ein Release
    Candidate lautet also wie sein finales Release.
@@ -743,14 +742,14 @@ als Schritt des Fokus; alle anderen nehmen keine an.
 
 | Geste | MOTOR & ESC, ARMED | SERVO LIVE, ARMED | SAFE, oder ein anderer Bildschirm |
 | --- | --- | --- | --- |
-| PRESS: Bildschirmtaste vor 1.000ms losgelassen; auf MOTOR & ESC beim Drücken | Gas 0% | CENTER | nichts |
+| PRESS: Bildschirmtaste vor 1.000ms losgelassen; auf MOTOR & ESC beim Drücken | Gas 0% | ZENTRIEREN | nichts |
 | HOLD: Bildschirmtaste 1.000ms gedrückt | DISARM | DISARM; eine laufende Folge ARM + START endet mit allen Ausgängen aus, auch vor ARMED | nichts; BACK auf einem Bildschirm, den das Dial navigiert |
 
 Auf MOTOR & ESC schaltet ein HOLD auch DISARM, solange ein ARM unterwegs
 ist, angefragt und noch nicht bestätigt, und beendet einen ESC-STICK-Lauf
-wie ABORT, auch in ARMING: Nach einem HOLD schaltet der Prüfstand nie auf ARMED.
+wie ABBRECHEN, auch in ARMING: Nach einem HOLD schaltet der Prüfstand nie auf ARMED.
 Ein HOLD und die 0% des Gases wirken in jedem Frame, auch bei offener
-Hilfeblase; CENTER nur in einem Frame, dessen Drehung das Panel nimmt. Ein Frame ohne Eingabe lässt eine offene
+Hilfeblase; ZENTRIEREN nur in einem Frame, dessen Drehung das Panel nimmt. Ein Frame ohne Eingabe lässt eine offene
 Hilfeblase offen. Die gehaltenen Zustände von Taste und Touch im EVENT werden nie als
 Druck oder Berührung gelesen, eine am Dial gehaltene Taste ist also kein
 Halten am Panel: ARM und jedes andere 2s-Halten bleiben beim Panel.
@@ -763,13 +762,13 @@ Bildschirme:
 | Bildschirm | Einträge, in Drehrichtung |
 | --- | --- |
 | das Menü | seine 7 Kacheln, Zeile für Zeile |
-| die Kacheln von SETUP | die Kacheln, dann SAVE, solange Speichern angeboten ist |
-| eine Liste von SETUP | ihre Zeilen, dann RESET und SAVE; auf SENSORS und WIRELESS zuerst die Einträge links; keine, solange die Tastatur einer Zeile offen ist |
-| SERVO | MODELL, die 8 Funktionskacheln, SERVO MODUL, dann SETTINGS; die offene SETTINGS-Liste wie eine Liste von SETUP |
+| die Kacheln von SETUP | die Kacheln, dann SPEICHERN, solange Speichern angeboten ist |
+| eine Liste von SETUP | ihre Zeilen, dann ZURÜCKSETZEN und SPEICHERN; auf SENSORS und WIRELESS zuerst die Einträge links; keine, solange die Tastatur einer Zeile offen ist |
+| SERVO | MODELL, die 8 Funktionskacheln, SERVO MODUL, dann EINSTELLUNGEN; die offene Liste davon wie eine Liste von SETUP |
 | SERVO > MODELL | die Bedienelemente der Seite oder der Liste darüber |
-| OUTPUTS, Platinenansicht | das Feld der Protokollliste, CLEAR ALL, solange angeboten, dann je eine Pin-Taste |
+| OUTPUTS, Platinenansicht | das Feld der Protokollliste, ALLE LÖSCHEN, solange angeboten, dann je eine Pin-Taste |
 | SEARCH | die gefundenen Geräte, dann AKTUALISIEREN; bei offener Bindungsfrage ABBRECHEN und BINDEN, der Fokus auf ABBRECHEN |
-| die Warnung beim Verlassen | STAY, DISCARD, SAVE |
+| die Warnung beim Verlassen | BLEIBEN, VERWERFEN, SPEICHERN |
 
 | Geste | Navigation | SET |
 | --- | --- | --- |
@@ -790,8 +789,8 @@ selben Frame. Die Zeile im Fokus rollt zuerst ins Bild, auch wenn ein Finger
 die Liste seitdem gerollt hat; ein Punkt neben dem Eintrag oder außer Sicht
 wird nie getippt, und der Druck tut dann nichts. Ein 2s-Halten am Panel braucht den Kontakt 2s lang über
 Frames, also wird vom Dial aus kein Halten vollendet: ARM, Spannung EIN,
-WRITE n VALUES und das Löschen bleiben beim Panel. Ein SELECT auf eine
-Halte-Taste wie CLEAR ALL auf OUTPUTS zeigt den Hinweis, den das Panel bei
+n WERTE SCHREIBEN und das Löschen bleiben beim Panel. Ein SELECT auf eine
+Halte-Taste wie ALLE LÖSCHEN auf OUTPUTS zeigt den Hinweis, den das Panel bei
 jedem Tippen zeigt. Auf den Kacheln von SERVO beendet ein HOLD zuerst eine
 laufende Folge ARM + START, wie auf jedem SERVO-Bildschirm; BACK folgt nur,
 wo es nichts gestoppt hat.
@@ -817,8 +816,7 @@ Dimmen nach: Eine Drehung, ein PRESS oder ein HOLD des Dial weckt ein
 gedimmtes Panel und startet seine Minuten neu, wie eine Berührung. Auf
 einem gedimmten Panel mit ruhendem Prüfstand tut die Eingabe, die es
 geweckt hat, sonst nichts: Sie öffnet, bewegt und stellt nichts ein. Auf
-einem Prüfstand, der nicht ruht, wirkt sie sofort; ein PRESS für 0% oder
-CENTER auf einem ARMED-Prüfstand wird also nie verschluckt, und ein HOLD
+einem Prüfstand, der nicht ruht, wirkt sie sofort; ein PRESS für 0% oder ZENTRIEREN auf einem ARMED-Prüfstand wird also nie verschluckt, und ein HOLD
 auf MOTOR & ESC oder einem SERVO-Bildschirm wirkt immer.
 
 Das Dial zeigt das NAV-Face, solange es den Fokus bewegt, mit dem Namen des
@@ -1093,7 +1091,7 @@ verschiedener Reihenfolge; GPIO1 ist in beiden Fällen der Pin dieser Nummer.
   UPDATES, IMU, der Rasteransicht von OUTPUTS, den Programmern (KST, Hitec,
   ESC) und den eigenen Listen und Reitern der Prüfstandsbildschirme bewegt
   es keinen Fokus; ein HOLD tut dort auf einem SAFE-Prüfstand nichts.
-- Eine Liste nimmt den Fokus für 64 Einträge, RESET und SAVE darunter; die
+- Eine Liste nimmt den Fokus für 64 Einträge, ZURÜCKSETZEN und SPEICHERN darunter; die
   letzten Zeilen einer längeren Liste erreicht das Dial nicht.
 - Ein Pixel, das der Bildschirm unter dem Rahmen genau in der Farbe des
   Rahmens malt (der Akzent mit gekipptem untersten Bit), gilt als Rahmen

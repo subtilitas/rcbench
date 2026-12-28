@@ -426,7 +426,7 @@ vibration. The ADC's error after calibration is ±40mV at 12dB (datasheet
 v1.6, table 5-6), its effective bits at 10kHz are not measured, and the
 ADXL's sensitivity is ±10% and follows its supply. The absolute g value
 carries these; the two-run and four-run corrections use ratios and do not.
-A shaker or a known imbalance on the owner's rig measures the scale.
+A shaker or a known imbalance on a test rig measures the scale.
 
 ### The ADXL345 node
 
@@ -690,7 +690,7 @@ its own.
 | --- | --- | --- |
 | STREAM | NOTIFY | power: windows every 20ms, accumulators and run extremes every 500ms; balance: a report every 250ms; angle: a frame every 20ms; servo: its state every 100ms, and the rail packet beside it after SRV_PWREP; every role: the STATUS packet every 1000ms |
 | STATUS | READ, NOTIFY | battery, flags, firmware version with its rc, counters, every 1000ms |
-| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN with a tag of 1 to 255, SLEEP, OFF; LANG (0 English, 1 German) and SHUNT (50 to 10,000µΩ) on the power node; BLADES (1 to 12) and RPM on the balance node; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE, SRV_PWREP, SRV_POWER and LANG on the servo node |
+| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN with a tag of 1 to 255, OFF, CONFIG, NAME and ROLE on the power, balance and angle node; SLEEP on the power and balance node; LANG (0 English, 1 German), SHUNT (50 to 10,000µΩ), I228 and RANGE on the power node; BLADES (1 to 12) and RPM on the balance node; ZERO, LENGTH, AXIS, ARC, OWNLEN and CAL on the angle node; LANG and the 21 SRV_ writes on the servo node ([The link to the panel](Nodes-servo.md#the-panels-link)) |
 | INFO | READ | protocol, role, board, address; the INA228's address found (0 none), ADCRANGE and shunt (0 on the balance node) |
 
 A write the role does not take, or of another length, is refused with ATT
