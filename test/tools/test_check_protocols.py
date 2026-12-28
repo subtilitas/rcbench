@@ -36,9 +36,12 @@ def test_compilers_exist_when_CI_is_set():
         pytest.fail("CI is set and no C and C++ compiler is on PATH")
 
 
+SPDX = "/* SPDX-License-Identifier: MIT */\n"
+
+
 def header(body, extra_includes=""):
     """A header with an include guard, @p extra_includes and @p body."""
-    return ("#pragma once\n#include <stdint.h>\n" + extra_includes
+    return (SPDX + "#pragma once\n#include <stdint.h>\n" + extra_includes
             + GUARD_OPEN + body + GUARD_CLOSE)
 
 
@@ -46,15 +49,24 @@ def module(tmp_path, name="wire", driver=True):
     """A module that holds every rule, under tmp_path/protocols/."""
     m = tmp_path / "protocols" / name
     (m / "include").mkdir(parents=True)
+    for folder in (tmp_path, m):
+        (folder / "LICENSE").write_text("MIT License\n\nAs is.\n")
+    tests = tmp_path / "test" / "host"
+    tests.mkdir(parents=True, exist_ok=True)
+    (tests / f"test_{name}.c").write_text("int main(void) { return 0; }\n")
     (m / "README.md").write_text(
         "# %s\n\n## Interface\n\nA checksum.\n%s"
-        % (name, "" if driver else "\nThe module has no pin driver.\n"))
+        "\n## Use in another project\n\n"
+        "```cmake\nadd_subdirectory(protocols/%s)\n```\n"
+        "\n## Tests\n\n`test_%s` runs the core.\n"
+        % (name, "" if driver else "\nThe module has no pin driver.\n",
+           name, name))
     (m / "CMakeLists.txt").write_text(
         "add_library(rcbench_%s STATIC %s.c)\n" % (name, name))
     (m / "include" / (name + ".h")).write_text(
         header("uint8_t %s_sum(const uint8_t *p, uint8_t n);\n" % name))
     (m / (name + ".c")).write_text(
-        '#include <stddef.h>\n#include "%s.h"\n'
+        SPDX + '#include <stddef.h>\n#include "%s.h"\n'
         "uint8_t %s_sum(const uint8_t *p, uint8_t n)\n"
         "{ uint8_t s = 0; while (n--) { s += *p++; } return s; }\n"
         % (name, name))
@@ -65,12 +77,13 @@ def module(tmp_path, name="wire", driver=True):
             "add_library(rcbench_%s_rp2350 INTERFACE)\n"
             "target_link_libraries(rcbench_%s_rp2350 INTERFACE rcbench_%s "
             "hardware_pio)\n" % (name, name, name))
-        (d / (name + ".pio")).write_text(".program %s_tx\n    nop\n" % name)
+        (d / (name + ".pio")).write_text(
+            "; SPDX-License-Identifier: MIT\n.program %s_tx\n    nop\n" % name)
         (d / (name + "_pin.h")).write_text(
             header("void %s_pin_open(uint8_t pin);\n" % name,
                    '#include "%s.h"\n' % name))
         (d / (name + "_pin.c")).write_text(
-            '#include "hardware/pio.h"\n#include "pico/stdlib.h"\n'
+            SPDX + '#include "hardware/pio.h"\n#include "pico/stdlib.h"\n'
             '#include "pico.h"\n'
             '#include "%s_pin.h"\n#include "%s.pio.h"\n'
             "void %s_pin_open(uint8_t pin) { (void)pin; }\n"
@@ -81,7 +94,8 @@ def module(tmp_path, name="wire", driver=True):
 def static(m):
     """The rules that need no compiler."""
     return (cp.layout_problems(m) + cp.include_problems(m)
-            + cp.readme_problems(m) + cp.cmake_problems(m))
+            + cp.readme_problems(m) + cp.cmake_problems(m)
+            + cp.licence_problems(m) + cp.alone_problems(m))
 
 
 def test_a_module_with_every_part_passes_the_static_rules(tmp_path):
@@ -110,6 +124,9 @@ def test_a_data_folder_is_no_module(tmp_path):
     data.mkdir()
     (data / "README.md").write_text("# data\n")
     (data / "a.prn").write_text("end\n")
+    assert cp.check(tmp_path / "protocols") == [
+        f"protocols/{data.name}/ has no LICENSE"]
+    shutil.copy(tmp_path / "LICENSE", data)
     assert [m.name for m in cp.modules(tmp_path / "protocols")] == ["wire"]
     assert cp.check(tmp_path / "protocols") == []
 
@@ -2405,3 +2422,61 @@ def test_a_brand_next_to_a_hyphen_is_a_brand(tmp_path, text, brand):
     (m / "README.md").write_text("# Interface\n" + text)
     assert cp.readme_problems(m) == [
         'wire/README.md names %s and has no heading with "Trademark"' % brand]
+
+
+def test_a_module_without_its_licence_is_flagged(tmp_path):
+    """No LICENSE, and one of another text."""
+    m = module(tmp_path)
+    (m / "LICENSE").write_text("Ask first.\n")
+    assert cp.licence_problems(m) == [
+        "protocols/wire/LICENSE does not open with the repository's LICENSE"]
+    (m / "LICENSE").unlink()
+    assert cp.licence_problems(m) == ["protocols/wire/ has no LICENSE"]
+
+
+def test_code_under_other_terms_stands_in_the_licence(tmp_path):
+    """A PIO program of another project, named by path and by terms."""
+    m = module(tmp_path)
+    pio = m / cp.DRIVER / "wire.pio"
+    pio.write_text("; SPDX-License-Identifier: MIT AND BSD-3-Clause\n"
+                   + pio.read_text())
+    want = ["protocols/wire/rp2350/wire.pio is under BSD-3-Clause, which "
+            "protocols/wire/LICENSE does not say"]
+    assert cp.licence_problems(m) == want
+    text = (m / "LICENSE").read_text()
+    (m / "LICENSE").write_text(text + "\nBSD-3-Clause for another file\n")
+    assert cp.licence_problems(m) == want
+    (m / "LICENSE").write_text(text + "\nrp2350/wire.pio: BSD-3-Clause\n")
+    assert cp.licence_problems(m) == []
+
+
+def test_a_file_without_an_spdx_line_is_flagged(tmp_path):
+    """A line in a string literal is no statement of the file."""
+    m = module(tmp_path)
+    (m / "wire.c").write_text(
+        'const char *t = "SPDX-License-Identifier: MIT";\n')
+    assert cp.licence_problems(m) == [
+        "protocols/wire/wire.c has no SPDX-License-Identifier"]
+
+
+@pytest.mark.parametrize(("old", "new", "message"), [
+    ("add_subdirectory(protocols/wire)", "add_subdirectory(wire)",
+     "wire/README.md has no line add_subdirectory(protocols/wire)"),
+    ("## Tests", "## Test fixtures", 'wire/README.md has no section "Tests"'),
+    ("## Tests", "```\n## Tests\n```",
+     'wire/README.md has no section "Tests"'),
+    ("`test_wire` runs", "A suite runs",
+     "wire/README.md names no suite under Tests"),
+    ("`test_wire` runs", "`test_wire` and `test_gone` run",
+     "wire/README.md names test_gone, no suite of test/host or test/tools"),
+    ("`test_wire` runs the core.", "A suite.\n\n## More\n\n`test_wire`",
+     "wire/README.md names no suite under Tests"),
+])
+def test_a_readme_that_leaves_a_copy_alone_is_flagged(tmp_path, old, new,
+                                                      message):
+    """The CMake line, the section Tests, and the suites it names."""
+    m = module(tmp_path)
+    text = (m / "README.md").read_text()
+    assert old in text
+    (m / "README.md").write_text(text.replace(old, new))
+    assert cp.alone_problems(m) == [message]

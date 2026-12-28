@@ -39,6 +39,16 @@ static PIO line_pio(const kst_line_t *l)
 }
 
 /**
+ * @brief The pad released at once: the direction of a running or stopped
+ *        machine, without its clock.
+ * @param l the line
+ */
+static void pad_release(const kst_line_t *l)
+{
+    pio_sm_exec(line_pio(l), l->sm, pio_encode_set(pio_pindirs, 0));
+}
+
+/**
  * @brief The state machine waits for a stream: it stalls on the first `out`,
  *        the FIFO is empty and the channel has handed over every word.
  *
@@ -103,6 +113,7 @@ kst_line_err_t kst_line_open(kst_line_t *line, unsigned pin)
     if (!kst_pio_clock(clock_get_hz(clk_sys), &clock)) {
         return KST_LINE_ERR_CLOCK;
     }
+    /* same text: claim */
     if (!pio_claim_free_sm_and_add_program_for_gpio_range(
             &kst_line_program, &pio, &sm, &offset, pin, 1, true)) {
         return KST_LINE_ERR_PIO;
@@ -119,13 +130,16 @@ kst_line_err_t kst_line_open(kst_line_t *line, unsigned pin)
         pio_remove_program_and_unclaim_sm(&kst_line_program, pio, sm, offset);
         return KST_LINE_ERR_DMA;
     }
+    /* end of same text: claim */
     line->clock = clock;
+    /* same text: keep */
     line->pio = pio;
     line->sm = sm;
     line->offset = offset;
     line->dma_tx = (int8_t)tx;
     line->dma_rx = (int8_t)rx;
     line->pin = (uint8_t)pin;
+    /* end of same text: keep */
     line->busy = 0;
 
     /* The pad is the OUT, SET and JMP pin.  Both shift registers shift
@@ -164,7 +178,11 @@ void kst_line_close(kst_line_t *line)
     gpio_set_dir(line->pin, GPIO_IN);
     gpio_set_pulls(line->pin, false, true);
 
+    /* same text: release */
     pio_sm_set_enabled(pio, line->sm, false);
+    /* No direction left behind for the block's next user of this pin: the
+     * machine idles driving low, and its latch may be high inside a frame. */
+    pad_release(line);
     dma_channel_abort((uint)line->dma_tx);
     dma_channel_abort((uint)line->dma_rx);
     dma_channel_unclaim((uint)line->dma_tx);
@@ -173,6 +191,7 @@ void kst_line_close(kst_line_t *line)
     pio_sm_restart(pio, line->sm);
     pio_remove_program_and_unclaim_sm(&kst_line_program, pio, line->sm,
                                       line->offset);
+    /* end of same text: release */
     line->dma_tx = -1;
     line->dma_rx = -1;
     line->open = 0;
@@ -218,6 +237,7 @@ bool kst_line_start(void *ctx, const kst_frame_t *frame, uint32_t window_ns)
     dma_channel_configure((uint)l->dma_rx, &rc, l->rx, &pio->rxf[l->sm],
                           KST_PIO_RX_WORDS, true);
 
+    /* same text: send */
     dma_channel_config tc = dma_channel_get_default_config((uint)l->dma_tx);
     channel_config_set_transfer_data_size(&tc, DMA_SIZE_32);
     channel_config_set_read_increment(&tc, true);
@@ -226,6 +246,7 @@ bool kst_line_start(void *ctx, const kst_frame_t *frame, uint32_t window_ns)
     l->t_start_us = time_us_32();
     dma_channel_configure((uint)l->dma_tx, &tc, &pio->txf[l->sm], l->tx, n,
                           true);
+    /* end of same text: send */
     l->busy = 1;
     return true;
 }

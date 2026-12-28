@@ -36,14 +36,14 @@ const node_role_t node_role_srv = {
     .refused = refused,
 };
 
-/** @brief Nothing is stored.  @return false. */
-static bool get(void *ctx, const ncore_rec_t *r, void *buf, size_t n)
+/** @brief Nothing is stored.  @return NCORE_READ_NONE. */
+static ncore_read_t get(void *ctx, const ncore_rec_t *r, void *buf, size_t n)
 {
     (void)ctx;
     (void)r;
     (void)buf;
     (void)n;
-    return false;
+    return NCORE_READ_NONE;
 }
 
 const ncore_store_t nc_nvs = { .get = get };

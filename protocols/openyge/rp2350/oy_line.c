@@ -141,6 +141,7 @@ oy_line_err_t oy_line_open(oy_pin_line_t *line, unsigned pin)
     if (!oy_pio_clock(clock_get_hz(clk_sys), &clock)) {
         return OY_LINE_ERR_CLOCK;
     }
+    /* same text: claim */
     if (!pio_claim_free_sm_and_add_program_for_gpio_range(
             &oy_line_program, &pio, &sm, &offset, pin, 1, true)) {
         return OY_LINE_ERR_PIO;
@@ -157,14 +158,17 @@ oy_line_err_t oy_line_open(oy_pin_line_t *line, unsigned pin)
         pio_remove_program_and_unclaim_sm(&oy_line_program, pio, sm, offset);
         return OY_LINE_ERR_DMA;
     }
+    /* end of same text: claim */
     oy_line_init(line);
     line->clock = clock;
+    /* same text: keep */
     line->pio = pio;
     line->sm = sm;
     line->offset = offset;
     line->dma_tx = (int8_t)tx;
     line->dma_rx = (int8_t)rx;
     line->pin = (uint8_t)pin;
+    /* end of same text: keep */
     line->was_drive = (uint8_t)gpio_get_drive_strength(pin);
     line->was_slew = (uint8_t)gpio_get_slew_rate(pin);
 
@@ -215,6 +219,7 @@ void oy_line_close(oy_pin_line_t *line)
                             (enum gpio_drive_strength)line->was_drive);
     gpio_set_slew_rate(line->pin, (enum gpio_slew_rate)line->was_slew);
 
+    /* same text: release */
     pio_sm_set_enabled(pio, line->sm, false);
     /* No direction left behind for the block's next user of this pin. */
     pad_release(line);
@@ -226,6 +231,7 @@ void oy_line_close(oy_pin_line_t *line)
     pio_sm_restart(pio, line->sm);
     pio_remove_program_and_unclaim_sm(&oy_line_program, pio, line->sm,
                                       line->offset);
+    /* end of same text: release */
     line->dma_tx = -1;
     line->dma_rx = -1;
     line->open = 0u;

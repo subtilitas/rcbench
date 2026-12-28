@@ -169,7 +169,7 @@ bool sbus_decode_byte(sbus_decoder_t *d, uint8_t byte, uint32_t now_us,
      */
     if (d->have_time && (uint32_t)(now_us - d->last_byte_us) >= SBUS_GAP_US) {
         if (d->len != 0u) {
-            ++d->resyncs;
+            ++d->drops;
         }
         d->len = 0;
     }
@@ -178,7 +178,7 @@ bool sbus_decode_byte(sbus_decoder_t *d, uint8_t byte, uint32_t now_us,
 
     /* Nothing but a header can start a frame. */
     if (d->len == 0u && byte != SBUS_HEADER) {
-        ++d->resyncs;
+        ++d->drops;
         return false;
     }
 

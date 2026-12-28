@@ -233,7 +233,7 @@ bool openyge_decode_byte(openyge_decoder_t *d, uint8_t byte,
      * below in bounds if that ever changes. */
     if (d->len >= OPENYGE_MAX_FRAME) {
         drop(d, 1);
-        ++d->resyncs;
+        ++d->drops;
     }
     d->buf[d->len++] = byte;
 
@@ -261,7 +261,7 @@ bool openyge_decode_byte(openyge_decoder_t *d, uint8_t byte,
 
         if (r == PARSE_OK) {
             if (i > 0) {
-                ++d->resyncs;   /* whatever preceded it was noise */
+                ++d->drops;   /* whatever preceded it was noise */
             }
             drop(d, i + total);
             ++d->frames;
@@ -278,9 +278,9 @@ bool openyge_decode_byte(openyge_decoder_t *d, uint8_t byte,
          * that arrives after it. */
         if (i == 0) {
             if (crc_failed) {
-                ++d->crc_errors;
+                ++d->bad_crc;
             } else if (rejected) {
-                ++d->rejected;
+                ++d->bad_form;
             }
         }
     }
@@ -289,7 +289,7 @@ bool openyge_decode_byte(openyge_decoder_t *d, uint8_t byte,
                                                          : first_incomplete;
     if (keep > 0) {
         drop(d, keep);
-        ++d->resyncs;
+        ++d->drops;
     }
     return false;
 }

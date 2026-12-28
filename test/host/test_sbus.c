@@ -225,6 +225,7 @@ TEST_CASE(a_stream_joined_mid_frame_resynchronises_on_the_gap)
      */
     CHECK_EQ(got, 1);
     CHECK_EQ(d.frames, 1);
+    CHECK_EQ(d.drops, 1);                 /* the ten bytes went at once */
     for (unsigned c = 0; c < SBUS_CHANNELS; ++c) {
         CHECK_EQ(f.channel[c], ch[c]);
     }
@@ -318,7 +319,7 @@ TEST_CASE(noise_before_a_frame_does_not_eat_it)
     feed(&d, noise, sizeof(noise), &now, &f);
     CHECK_EQ(feed(&d, frame, SBUS_FRAME_BYTES, &now, &f), 1);
     CHECK_EQ(f.channel[3], 777);
-    CHECK(d.resyncs >= sizeof(noise));
+    CHECK(d.drops >= sizeof(noise));
 }
 
 /*
@@ -664,7 +665,7 @@ TEST_CASE(random_frames_encode_and_decode_back_unchanged)
     }
     CHECK_EQ(d.frames, 2000);
     CHECK_EQ(d.bad_footer, 0);
-    CHECK_EQ(d.resyncs, 0);
+    CHECK_EQ(d.drops, 0);
 }
 
 /*

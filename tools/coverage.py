@@ -136,14 +136,12 @@ DATA_ONLY = {
 # Bluetooth LE (Low Energy), without a stand-in in test/host.
 NO_HOST_TEST = {
     "firmware/devota/devota.c",
-    "firmware/nodecore/ble/nc_ble.c",
     "firmware/nodecore/lcd/gc9a01.c",
     "firmware/nodecore/lcd/ili9341.c",
     "firmware/nodecore/lcd/nc_lcd.c",
     "firmware/nodecore/lcd/st7789.c",
     "firmware/nodecore/lcd/st77916.c",
     "firmware/nodecore/store/nc_console.c",
-    "firmware/nodecore/store/nc_nvs.c",
     "firmware/node/main/sensor/node_ang.c",
     "firmware/node/main/sensor/node_ang_bus.c",
     "firmware/node/main/sensor/node_b345.c",

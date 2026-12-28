@@ -135,51 +135,53 @@ static bool poll(pdmini_t *d, uint32_t now, uint32_t margin)
 }
 
 /**
- * @brief The next transaction, or false for none now.
+ * @brief The next transaction to a module not identified: an OFF sent blind, or
+ *        WHO_AM_I.
+ *
+ * Who is there, before anything else is said to it.  An OFF owed to a module
+ * that went quiet with its output on goes blind, straight after a WHO_AM_I
+ * nothing answered -- never to a module that answers, which may be another one,
+ * and is read before anything is written to it.
  *
  * @param d    Driver state.
  * @param now  Current time, in milliseconds.
  * @return     true when a transaction was started; false for none now.
  */
-static bool next_job(pdmini_t *d, uint32_t now)
+static bool ask_who(pdmini_t *d, uint32_t now)
 {
-    /* The reads before an ON go one straight after the other: anything else
-     * chosen here starts them again. */
-    const uint8_t on_step = d->on_step;
-    d->on_step = 0u;
-    /* An overdue reading goes before the set points one at a time: another
-     * job goes between two. */
-    const bool polled_late = d->polled_late;
-    d->polled_late = false;
-
-    /*
-     * Who is there, before anything else is said to it.  An OFF owed to a
-     * module that went quiet with its output on goes blind, straight after
-     * a WHO_AM_I nothing answered -- never to a module that answers, which
-     * may be another one, and is read before anything is written to it.
-     */
-    if (!d->identified) {
-        /* Not identified: no state read is made, and a check asked has no
-         * read to show the output off. */
-        if (d->check == (uint8_t)PDMINI_CHECK_ASKED) {
-            d->check = (uint8_t)PDMINI_CHECK_NOT_OFF;
-        }
-        const bool blind = d->blind_due;
-        d->blind_due = false;
-        if (blind && d->off_owed && !d->want_output && d->on_confirmed) {
-            const uint8_t req[2] = { PDMINI_OUTPUT_EN,
-                                     (uint8_t)(1u - d->on_value) };
-            pdmini_start(d, now, req, 2u, true);
-            return true;
-        }
-        if (d->hurry
-            || (uint32_t)(now - d->last_identify) >= PDMINI_IDENTIFY_MS) {
-            d->last_identify = now;
-            pdmini_read1(d, now, PDMINI_WHO_AM_I);
-            return true;
-        }
-        return false;
+    /* Not identified: no state read is made, and a check asked has no
+     * read to show the output off. */
+    if (d->check == (uint8_t)PDMINI_CHECK_ASKED) {
+        d->check = (uint8_t)PDMINI_CHECK_NOT_OFF;
     }
+    const bool blind = d->blind_due;
+    d->blind_due = false;
+    if (blind && d->off_owed && !d->want_output && d->on_confirmed) {
+        const uint8_t req[2] = { PDMINI_OUTPUT_EN,
+                                 (uint8_t)(1u - d->on_value) };
+        pdmini_start(d, now, req, 2u, true);
+        return true;
+    }
+    if (d->hurry
+        || (uint32_t)(now - d->last_identify) >= PDMINI_IDENTIFY_MS) {
+        d->last_identify = now;
+        pdmini_read1(d, now, PDMINI_WHO_AM_I);
+        return true;
+    }
+    return false;
+}
+
+/**
+ * @brief What is settled about the output before anything else is written: an
+ *        ON overtaken by an OFF, the read that confirms a write, a state not
+ *        known, the OFF, a state read asked for, and a restart.
+ *
+ * @param d    Driver state.
+ * @param now  Current time, in milliseconds.
+ * @return     true when a transaction was started.
+ */
+static bool output_job(pdmini_t *d, uint32_t now)
+{
     /*
      * An OFF asked for while an ON waits to be confirmed.  With the
      * argument for off shown by a read-back, it is written at once, and the
@@ -229,25 +231,37 @@ static bool next_job(pdmini_t *d, uint32_t now)
         pdmini_start(d, now, req, 1u, true);
         return true;
     }
-    /*
-     * The set points, into the active slot, read back -- before any ON, so
-     * the output never comes on at what the slot held before.  Three tries
-     * that do not take -- writes, or replies naming no slot or another --
-     * are stuck, and the set points left alone for two seconds while the
-     * readings go on.
-     */
-    /*
-     * The input, before any set point is written or any ON, so the cap
-     * under it holds from the first: read again whenever it is not known.
-     * Firmware that has never answered the read gets the set point as
-     * asked once the read has gone unanswered PDMINI_INPUT_MISSES times.
-     */
-    const bool input_ok = d->input_known
-                          || (!d->input_seen
-                              && d->input_misses >= PDMINI_INPUT_MISSES);
+    return false;
+}
+
+/**
+ * @brief Whether the input is known, or taken to have no reading: firmware that
+ *        has never answered the read gets the set point as asked once the read
+ *        has gone unanswered PDMINI_INPUT_MISSES times.
+ *
+ * @param d  Driver state.
+ * @return   true when set points may be written and an ON made.
+ */
+static bool input_settled(const pdmini_t *d)
+{
+    return d->input_known
+           || (!d->input_seen && d->input_misses >= PDMINI_INPUT_MISSES);
+}
+
+/**
+ * @brief The input, before any set point is written or any ON, so the cap under
+ *        it holds from the first: read again whenever it is not known, or due.
+ *
+ * @param d        Driver state.
+ * @param now      Current time, in milliseconds.
+ * @param on_step  How far the reads before an ON are, 0 for none under way.
+ * @return         true when the read was started.
+ */
+static bool input_job(pdmini_t *d, uint32_t now, uint8_t on_step)
+{
     /* Once a second: an unanswered read waits out PDMINI_REPLY_MS, and the
      * other readings need the rest of the line. */
-    if (d->want_set && !input_ok
+    if (d->want_set && !input_settled(d)
         && (uint32_t)(now - d->last_input) >= PDMINI_SLOT_MS) {
         d->last_input = now;
         pdmini_read1(d, now, PDMINI_READ_INPUT);
@@ -283,21 +297,54 @@ static bool next_job(pdmini_t *d, uint32_t now)
         pdmini_read1(d, now, PDMINI_READ_INPUT);
         return true;
     }
-    bool data_paused = false;
-    if (d->data_tries >= 3u) {
-        d->st.set_stuck = true;
-        if (d->want_output && (d->st.output || (d->en_pending && d->en_for))) {
-            /* Not left on at set points other than asked: off, and held
-             * off until an OFF and a new ON are asked for. */
-            d->held_off    = true;
-            d->want_output = false;
-            d->en_tries    = 0u;
-        }
-        data_paused = (uint32_t)(now - d->data_at) < PDMINI_RETRY_MS;
-        if (!data_paused) {
-            d->data_tries = 0u;
-        }
+    return false;
+}
+
+/**
+ * @brief Whether the set points are left alone for now; stuck ones switch a live
+ *        output off.
+ *
+ * Three tries that do not take -- writes, or replies naming no slot or another
+ * -- are stuck, and the set points left alone for two seconds while the readings
+ * go on.  Asked on every pass that gets here, before the readings, so the OFF is
+ * the next pass's first job.
+ *
+ * @param d    Driver state.
+ * @param now  Current time, in milliseconds.
+ * @return     true during those two seconds.
+ */
+static bool set_paused(pdmini_t *d, uint32_t now)
+{
+    if (d->data_tries < 3u) {
+        return false;
     }
+    d->st.set_stuck = true;
+    if (d->want_output && (d->st.output || (d->en_pending && d->en_for))) {
+        /* Not left on at set points other than asked: off, and held
+         * off until an OFF and a new ON are asked for. */
+        d->held_off    = true;
+        d->want_output = false;
+        d->en_tries    = 0u;
+    }
+    const bool paused = (uint32_t)(now - d->data_at) < PDMINI_RETRY_MS;
+    if (!paused) {
+        d->data_tries = 0u;
+    }
+    return paused;
+}
+
+/**
+ * @brief An overdue reading, ahead of the set points.
+ *
+ * @param d            Driver state.
+ * @param now          Current time, in milliseconds.
+ * @param on_step      How far the reads before an ON are, 0 for none under way.
+ * @param polled_late  true when the last job was a reading that went ahead.
+ * @return             true when a reading was started.
+ */
+static bool late_job(pdmini_t *d, uint32_t now, uint8_t on_step,
+                     bool polled_late)
+{
     /*
      * A reading PDMINI_POLL_LATE_MS past its due goes before the set
      * points: a slider dragged with no confirm slide hands a new set point
@@ -329,42 +376,64 @@ static bool next_job(pdmini_t *d, uint32_t now)
         pdmini_read1(d, now, PDMINI_READ_STATE);
         return true;
     }
-    if (d->want_set && !data_paused && input_ok) {
-        if (d->slot < 0) {
-            d->last_slot = now;
-            pdmini_read1(d, now, PDMINI_READ_ID);
-            return true;
-        }
-        if (d->data_pending || !d->data_known) {
-            const uint8_t req[2] = { PDMINI_READ_DATA, (uint8_t)d->slot };
-            pdmini_start(d, now, req, 2u, false);
-            return true;
-        }
-        const uint16_t mv = pdmini_target_mv(d);
-        if (d->st.set_mv != mv || d->st.set_ma != d->want_ma) {
-            const uint8_t req[6] = {
-                PDMINI_OUTPUT_DATA, (uint8_t)d->slot,
-                (uint8_t)(mv & 0xFFu), (uint8_t)(mv >> 8),
-                (uint8_t)(d->want_ma & 0xFFu), (uint8_t)(d->want_ma >> 8),
-            };
-            ++d->data_tries;
-            d->data_at = now;
-            pdmini_start(d, now, req, 6u, true);
-            d->data_pending = true;
-            return true;
-        }
+    return false;
+}
+
+/**
+ * @brief The set points, into the active slot, read back -- before any ON, so
+ *        the output never comes on at what the slot held before.
+ *
+ * @param d    Driver state.
+ * @param now  Current time, in milliseconds.
+ * @return     true when a transaction was started; false when the slot holds
+ *             what is asked.
+ */
+static bool set_job(pdmini_t *d, uint32_t now)
+{
+    if (d->slot < 0) {
+        d->last_slot = now;
+        pdmini_read1(d, now, PDMINI_READ_ID);
+        return true;
     }
-    /*
-     * An ON, once the set points are what is asked -- read back straight
-     * before it, then the slot, with nothing between, so a slot chosen or
-     * a set point turned on the module's own buttons since is not what
-     * comes on.
-     */
+    if (d->data_pending || !d->data_known) {
+        const uint8_t req[2] = { PDMINI_READ_DATA, (uint8_t)d->slot };
+        pdmini_start(d, now, req, 2u, false);
+        return true;
+    }
+    const uint16_t mv = pdmini_target_mv(d);
+    if (d->st.set_mv != mv || d->st.set_ma != d->want_ma) {
+        const uint8_t req[6] = {
+            PDMINI_OUTPUT_DATA, (uint8_t)d->slot,
+            (uint8_t)(mv & 0xFFu), (uint8_t)(mv >> 8),
+            (uint8_t)(d->want_ma & 0xFFu), (uint8_t)(d->want_ma >> 8),
+        };
+        ++d->data_tries;
+        d->data_at = now;
+        pdmini_start(d, now, req, 6u, true);
+        d->data_pending = true;
+        return true;
+    }
+    return false;
+}
+
+/**
+ * @brief An ON, once the set points are what is asked -- read back straight
+ *        before it, then the slot, with nothing between, so a slot chosen or a
+ *        set point turned on the module's own buttons since is not what comes
+ *        on.
+ *
+ * @param d        Driver state.
+ * @param now      Current time, in milliseconds.
+ * @param on_step  How far the reads before the ON are, 0 for none under way.
+ * @return         true when a transaction was started.
+ */
+static bool on_job(pdmini_t *d, uint32_t now, uint8_t on_step)
+{
     const bool set_ok = d->want_set && d->data_known
                         && d->st.set_mv == pdmini_target_mv(d)
                         && d->st.set_ma == d->want_ma;
     const bool on_due = !d->en_pending && !d->st.output && d->want_output
-                        && set_ok && input_ok;
+                        && set_ok && input_settled(d);
     if (on_due && d->input_known && pdmini_under_line(d)) {
         /* The input already under the line for the set point: read under
          * PDMINI_V_MIN_MV + PDMINI_HEADROOM_MV, 1500mV, with no room for
@@ -384,6 +453,45 @@ static bool next_job(pdmini_t *d, uint32_t now)
         d->on_step = 1u;
         const uint8_t req[2] = { PDMINI_READ_DATA, (uint8_t)d->slot };
         pdmini_start(d, now, req, 2u, false);
+        return true;
+    }
+    return false;
+}
+
+/**
+ * @brief The next transaction, or false for none now.  The order is the rule:
+ *        who is there, the output, the input, the set points, an ON, the
+ *        readings.
+ *
+ * @param d    Driver state.
+ * @param now  Current time, in milliseconds.
+ * @return     true when a transaction was started; false for none now.
+ */
+static bool next_job(pdmini_t *d, uint32_t now)
+{
+    /* The reads before an ON go one straight after the other: anything else
+     * chosen here starts them again. */
+    const uint8_t on_step = d->on_step;
+    d->on_step = 0u;
+    /* An overdue reading goes before the set points one at a time: another
+     * job goes between two. */
+    const bool polled_late = d->polled_late;
+    d->polled_late = false;
+
+    if (!d->identified) {
+        return ask_who(d, now);
+    }
+    if (output_job(d, now) || input_job(d, now, on_step)) {
+        return true;
+    }
+    const bool paused = set_paused(d, now);
+    if (late_job(d, now, on_step, polled_late)) {
+        return true;
+    }
+    if (d->want_set && !paused && input_settled(d) && set_job(d, now)) {
+        return true;
+    }
+    if (on_job(d, now, on_step)) {
         return true;
     }
     /* And what it is doing. */

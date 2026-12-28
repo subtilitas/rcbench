@@ -58,45 +58,144 @@ static void second_end(struct ble_npl_event *ev)
                                 ble_npl_time_ms_to_ticks32(NC_LINK_AGAIN_MS));
 }
 
-void nc_ble_advertise(void)
+/** @brief Starts one call makes at most, while the answer changes under it. */
+#define ADV_ASKS 4u
+
+static struct ble_npl_callout s_adv_again; /**< the advertising once more */
+static atomic_bool s_callouts; /**< both callouts stand: nc_ble_start() */
+static atomic_int  s_adv_rc;   /**< the last start's result, logged once */
+
+/** @brief The advertising again after a start that failed: by the rules of any
+ *         other start, so not while it is held off or a link stands.
+ *         @param ev Unused. */
+static void adv_again(struct ble_npl_event *ev)
 {
-    nc_ble_adv_t a;
-    struct ble_gap_adv_params p;
-    int rc;
-    const bool taken = atomic_load(&s_conn) != NC_BLE_CONN_NONE;
-    if (s_p == NULL || (taken && !s_p->tell_second) || ble_gap_adv_active()) {
+    (void)ev;
+    nc_ble_advertise();
+}
+
+/** @brief The advertising again in NC_BLE_ADV_AGAIN_MS. */
+static void adv_later(void)
+{
+    if (atomic_load(&s_callouts)) {
+        (void)ble_npl_callout_reset(
+            &s_adv_again, ble_npl_time_ms_to_ticks32(NC_BLE_ADV_AGAIN_MS));
+    }
+}
+
+/**
+ * @brief The result of an advertising start: a failure is tried again in
+ *        NC_BLE_ADV_AGAIN_MS, since no event follows it.
+ * @param rc NimBLE's result
+ */
+static void adv_result(int rc)
+{
+    const int was = atomic_exchange(&s_adv_rc, rc);
+    if (rc == 0 || rc == BLE_HS_EALREADY) {
+        if (was != 0 && was != BLE_HS_EALREADY) {
+            ESP_LOGI(TAG, "advertising started after rc %d", was);
+        }
         return;
     }
-    memset(&a, 0, sizeof a);
-    if (!s_p->adv(&a)) {
-        return;
+    if (rc != was) {
+        ESP_LOGE(TAG, "advertising did not start, rc %d: again every %ums", rc,
+                 NC_BLE_ADV_AGAIN_MS);
+    }
+    adv_later();
+}
+
+/**
+ * @brief The advertising to run now.
+ * @param a Receives the protocol's set-up; the interval is the slow one while
+ *          a link stands.
+ * @return false when none may run: held off, stopping, or a link stands and
+ *         the protocol tells no second central
+ */
+static bool adv_now(nc_ble_adv_t *a)
+{
+    const bool taken = atomic_load(&s_conn) != NC_BLE_CONN_NONE;
+    memset(a, 0, sizeof *a);
+    if (s_p == NULL || (taken && !s_p->tell_second) || !s_p->adv(a)) {
+        return false;
     }
     if (taken) {
-        a.itvl_ms = NC_BLE_ADV_TAKEN_MS;
+        a->itvl_ms = NC_BLE_ADV_TAKEN_MS;
     }
+    return true;
+}
+
+/**
+ * @brief Whether two set-ups are the same on air.
+ * @param a The one.
+ * @param b The other.
+ * @return true when the bytes, the interval and who may connect are the same
+ */
+static bool adv_same(const nc_ble_adv_t *a, const nc_ble_adv_t *b)
+{
+    return a->ad_len == b->ad_len && memcmp(a->ad, b->ad, a->ad_len) == 0
+           && a->rsp_len == b->rsp_len
+           && memcmp(a->rsp, b->rsp, a->rsp_len) == 0
+           && a->itvl_ms == b->itvl_ms && a->accept_only == b->accept_only
+           && (!a->accept_only
+               || (a->accept.type == b->accept.type
+                   && memcmp(a->accept.val, b->accept.val,
+                             sizeof a->accept.val) == 0));
+}
+
+/**
+ * @brief Hand NimBLE a set-up and start it.
+ * @param a The set-up.
+ * @return NimBLE's result, 0 when it runs
+ */
+static int adv_start(const nc_ble_adv_t *a)
+{
+    struct ble_gap_adv_params p;
     memset(&p, 0, sizeof p);
     p.conn_mode = BLE_GAP_CONN_MODE_UND;
     p.disc_mode = BLE_GAP_DISC_MODE_GEN;
-    p.itvl_min = BLE_GAP_ADV_ITVL_MS(a.itvl_ms);
+    p.itvl_min = BLE_GAP_ADV_ITVL_MS(a->itvl_ms);
     p.itvl_max = p.itvl_min;
     /* Accept list only: only that central connects; a scan still lists
      * the device. */
-    p.filter_policy = a.accept_only ? BLE_HCI_ADV_FILT_CONN
-                                    : BLE_HCI_ADV_FILT_NONE;
-    if (a.accept_only && ble_gap_wl_set(&a.accept, 1) != 0) {
+    p.filter_policy = a->accept_only ? BLE_HCI_ADV_FILT_CONN
+                                     : BLE_HCI_ADV_FILT_NONE;
+    if (a->accept_only && ble_gap_wl_set(&a->accept, 1) != 0) {
         ESP_LOGW(TAG, "the accept list did not take the central");
     }
-    rc = ble_gap_adv_set_data(a.ad, (int)a.ad_len);
+    int rc = ble_gap_adv_set_data(a->ad, (int)a->ad_len);
     if (rc == 0) {
-        rc = ble_gap_adv_rsp_set_data(a.rsp, (int)a.rsp_len);
+        rc = ble_gap_adv_rsp_set_data(a->rsp, (int)a->rsp_len);
     }
     if (rc == 0) {
         rc = ble_gap_adv_start(s_own_type, NULL, BLE_HS_FOREVER, &p,
                                gap_event, NULL);
     }
-    if (rc != 0 && rc != BLE_HS_EALREADY) {
-        ESP_LOGE(TAG, "advertising did not start, rc %d", rc);
+    return rc;
+}
+
+void nc_ble_advertise(void)
+{
+    /* The host task starts it as well as the device's own: a hold-off, a stop,
+     * a new name or bond that another task sets between the question and the
+     * start finds nothing to stop yet.  So the question comes again once it
+     * runs; an answer that changed stops it, and it starts by the new one. */
+    for (unsigned k = 0u; k < ADV_ASKS; ++k) {
+        nc_ble_adv_t a;
+        nc_ble_adv_t again;
+        if (ble_gap_adv_active() || !adv_now(&a)) {
+            return;
+        }
+        const int rc = adv_start(&a);
+        adv_result(rc);
+        if (rc != 0 && rc != BLE_HS_EALREADY) {
+            return;                 /* made again by the timer */
+        }
+        if (adv_now(&again) && adv_same(&a, &again)) {
+            return;
+        }
+        nc_ble_adv_stop();
     }
+    adv_later();                    /* off meanwhile: asked again then */
 }
 
 /** @brief A security event's connection.
@@ -251,6 +350,9 @@ bool nc_ble_start(const nc_ble_proto_t *p)
     }
     ble_npl_callout_init(&s_second_again, nimble_port_get_dflt_eventq(),
                          second_end, NULL);
+    ble_npl_callout_init(&s_adv_again, nimble_port_get_dflt_eventq(),
+                         adv_again, NULL);
+    atomic_store(&s_callouts, true);
     ble_hs_cfg.sync_cb = on_sync;
     ble_hs_cfg.reset_cb = on_reset;
     ble_svc_gap_init();

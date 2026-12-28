@@ -114,3 +114,14 @@ another implementation is included.
 The full notice is in the repository's
 [README](../../README.md#legal-notice-and-disclaimer) and in the section
 "Trademarks" of [NOTICE](../../NOTICE).
+
+## Tests
+
+The suites run on the host. They are in `test/host` of the repository.
+
+| Suite | Holds |
+|---|---|
+| `test_dshot_frame` | the 16-bit frame, its check bits, and the map from travel to the value |
+| `test_dshot_telem` | the answer of a bidirectional ESC: line code, group code, check value and the sampler |
+| `test_dshot_edt` | when extended telemetry is asked for, against a model of the ESC |
+| `test_out_dshot` | the pin driver on a fake of the pico-sdk calls it makes: the pad's level at each step in both modes |

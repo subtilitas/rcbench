@@ -134,3 +134,12 @@ target_link_libraries(my_target PRIVATE rcbench_ppmin)
 
 The header compiles from C++. The caller supplies the edges and the time
 between them.
+
+## Tests
+
+The suites run on the host. They are in `test/host` of the repository.
+
+| Suite | Holds |
+|---|---|
+| `test_ppmin` | the decoder on edge streams built from channel widths, a frame length, a mark and a polarity |
+| `test_rxu_ppm_pio` | the decoder behind the PIO program of `rxuart` |

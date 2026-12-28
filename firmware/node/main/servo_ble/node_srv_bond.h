@@ -57,6 +57,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "ncore_store.h"
 #include "rcnode.h"
 
 #ifdef __cplusplus
@@ -129,6 +130,14 @@ typedef enum {
     NODE_BOND_LINK_BONDED,   /**< a bonded central */
 } node_bond_link_t;
 
+/** @brief How APP MODE stands to what the node has stored. */
+typedef enum {
+    NBD_APP_KEPT = 0, /**< as stored, or none stored */
+    NBD_APP_UNREAD,   /**< the read failed at the start: OFF */
+    NBD_APP_UNSAVED,  /**< the last switch was not stored: a restart may bring
+                           the other mode */
+} nbd_app_note_t;
+
 /** @brief What the screen shows of the bond. */
 typedef struct {
     uint8_t  st;       /**< nbd_pst_t */
@@ -137,6 +146,7 @@ typedef struct {
     uint8_t  bonds;    /**< bonds stored */
     uint8_t  link;     /**< node_bond_link_t */
     bool     app_mode; /**< APP MODE is on */
+    uint8_t  app_note; /**< nbd_app_note_t */
 } node_bond_view_t;
 
 /**
@@ -178,6 +188,24 @@ bool nbd_bonded(const nbd_sec_t *s);
  * @return true when the node takes it.
  */
 bool nbd_allows(uint8_t op, uint8_t arg, bool bonded, bool app_mode);
+
+/**
+ * @brief APP MODE at the start.  ON when none is stored; OFF, which an unbonded
+ *        central only reads and stops with, when the store cannot be read or
+ *        holds neither mode.
+ * @param s    The store.
+ * @param note Receives NBD_APP_UNREAD for such a read, else NBD_APP_KEPT.
+ * @return true for ON.
+ */
+bool nbd_app_load(const ncore_store_t *s, uint8_t *note);
+
+/**
+ * @brief Keep APP MODE.
+ * @param s  The store.
+ * @param on The mode switched to, in force already.
+ * @return NBD_APP_KEPT, or NBD_APP_UNSAVED when the store did not take it.
+ */
+uint8_t nbd_app_save(const ncore_store_t *s, bool on);
 
 /**
  * @brief The window closed.

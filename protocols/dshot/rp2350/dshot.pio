@@ -22,7 +22,7 @@
 ; dshot_tx is the program ws2812 of pico-examples (pio/ws2812/ws2812.pio)
 ; with a low tail of 2 cycles, and the bit loop of dshot_bidir_tx follows it.
 ; Both stand under its terms, the rest of this file under the MIT licence of
-; the repository (LICENSE):
+; the module (../LICENSE):
 ;
 ; Copyright (c) 2020 Raspberry Pi (Trading) Ltd.
 ;
