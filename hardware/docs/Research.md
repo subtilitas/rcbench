@@ -175,6 +175,11 @@ board build:
 | `firmware/iomcu/src/out_store.c` | the output binding in the `store` partition of `firmware/iomcu/partitions.json`, at 4080KiB; asserts `STORE_FLASH_BYTES <= PICO_FLASH_SIZE_BYTES` with 4MB | fails to compile once the board file states 2MB, which is the safe direction. With the default board file it compiles and places the two sectors at 4080KiB, past the end of the 2MB part |
 | `-DLIMIT` in `firmware/iomcu/CMakeLists.txt`, the post-link check `image_fits.cmake`, from the slot size in `firmware/iomcu/partitions.json` | one slot of the 4MB layout: 2036KiB, 2,084,864 bytes | passes an image that does not fit a slot of the 2MB layout, and a slot written in part is never started. The 2MB layout needs its own `partitions.json` with two slots of about 1012KiB |
 
+The servo node(9x), board 4, carries the RP2354B and has both files: the board
+header `firmware/iomcu/boards/rcbench_rsn9.h` and the partition table
+`firmware/iomcu/partitions-rsn9.json`. Neither is written for the IO board.
+
+
 The IOmcu image carries the board drawing as a constant array of
 1,560 bytes (`firmware/iomcu/src/board_drawing_rp2350_can.c`). The
 image-size check counts it with the code.
