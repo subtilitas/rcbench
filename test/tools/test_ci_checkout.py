@@ -270,3 +270,19 @@ def test_the_block_of_the_file_is_the_one_the_test_applies():
         patterns = patterns_of(with_)
         if "step" in patterns:
             assert is_model_free(with_), f"{name}: {job}"
+
+
+def test_a_workflow_with_a_checkout_stops_a_stalled_fetch():
+    """A fetch that stands without data fails after 60s and is tried again.
+
+    actions/checkout runs its fetch up to 3 times, 10 to 20s apart, and
+    passes the job's environment on to git.  Without the limit a stalled
+    fetch stands until the job's timeout.  A workflow's env does not reach
+    a workflow it calls, so each file carries its own.
+    """
+    for name in workflows():
+        if not checkouts(name):
+            continue
+        env = rc_ci.load(name).get("env") or {}
+        assert 0 < int(env.get("GIT_HTTP_LOW_SPEED_LIMIT", 0)) <= 1000, name
+        assert 0 < int(env.get("GIT_HTTP_LOW_SPEED_TIME", 0)) <= 60, name

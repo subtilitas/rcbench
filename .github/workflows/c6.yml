@@ -30,6 +30,13 @@ on:
 permissions:
   contents: read
 
+env:
+  # A git request that receives under 1000 bytes/s for 60s fails; the
+  # fetch of actions/checkout then runs again, 3 attempts
+  # (test/tools/test_ci_checkout.py).
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   c6:
     name: C6 radio image (ESP-IDF v6.1, ESP32-C6)

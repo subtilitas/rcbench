@@ -927,6 +927,12 @@ tags with `git show`. `test/tools/test_ci_checkout.py` lists them with the
 reason and fails for a job that runs one of those tools with the sparse
 patterns.
 
+Every workflow with a checkout sets `GIT_HTTP_LOW_SPEED_LIMIT: 1000` and
+`GIT_HTTP_LOW_SPEED_TIME: 60` in its `env`. A git request that receives less
+than 1000 bytes/s for 60s fails, and `actions/checkout` runs its fetch up to
+3 times, 10s to 20s apart. Without the limit a stalled fetch stands until the
+timeout of the job (10min for a web page job).
+
 The image jobs run when a change can reach them. On a pull request the job
 `Which images the change reaches` runs `tools/ci_changes.py`: it reads from the
 CMake files of each firmware project which folders the project is built from,

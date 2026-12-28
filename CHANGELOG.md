@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- Developers: every workflow with a checkout sets `GIT_HTTP_LOW_SPEED_LIMIT` to 1000 and `GIT_HTTP_LOW_SPEED_TIME` to 60:
+  a fetch that receives under 1000 bytes/s for 60s fails and `actions/checkout` runs it again, up to 3 attempts. A fetch
+  that stood without data held a job to its 10min limit twice.
+- Developers: `tools/rc_ci.py` decodes the escapes of a double-quoted scalar (`\n`, `\t`, `\"`, `\\`, `\/`, `\xNN`,
+  `\uNNNN`) and fails with the line on an unknown one.
 - Developers: `docs.yml` orders the commit it publishes against the one the wiki holds from the commit history of `main`
   (`tools/wiki_order.py`, in a clone without trees). The call to GitHub's compare API ended in HTTP 422 once the models
   made the diff too large, and the wiki was not published. A commit missing from the history stops the step with its name.

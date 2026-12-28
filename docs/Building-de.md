@@ -959,6 +959,13 @@ von Release-Tags mit `git show`. `test/tools/test_ci_checkout.py` listet sie
 mit dem Grund auf und schlägt fehl, wenn ein Job eines dieser Werkzeuge mit
 den Sparse-Mustern ausführt.
 
+Jeder Workflow mit einem Checkout setzt `GIT_HTTP_LOW_SPEED_LIMIT: 1000` und
+`GIT_HTTP_LOW_SPEED_TIME: 60` in seinem `env`. Eine Git-Anfrage, die 60s lang
+weniger als 1000 Bytes/s erhält, schlägt fehl, und `actions/checkout` führt
+seinen Fetch bis zu 3-mal aus, im Abstand von 10s bis 20s. Ohne die Grenze
+steht ein hängender Fetch bis zum Timeout des Jobs (10min bei einem
+Webseiten-Job).
+
 Die Image-Jobs laufen, wenn eine Änderung sie erreichen kann. Bei einem Pull
 Request führt der Job `Which images the change reaches` `tools/ci_changes.py`
 aus: Es liest aus den CMake-Dateien jedes Firmware-Projekts, aus welchen
