@@ -3873,7 +3873,7 @@ description on the first data row, empty on every other row. It holds
 `key=value` pairs joined by `&`, in the order of the table:
 
 ```text
-dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc8
+dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.2-rc1
 ```
 
 | Key | Value | Files |

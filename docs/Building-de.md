@@ -1118,7 +1118,7 @@ python3 tools/release.py pages X.Y.Z-rcN   # sobald das Release veröffentlicht 
 | | `bump` | `pages` |
 | --- | --- | --- |
 | Folgt | dem Baum | dem veröffentlichten Release: Wer die Webseiten liest, hat dessen Panel, nicht das des Baums |
-| Schreibt | den Header, die Stellen in `docs/` und `help/`, die `tools/release_texts.tsv` nennt, die Screenshots des Startbilds und von SETUP > ABOUT in beiden Sprachen | `configurator/package.json` und ihre Lock-Datei, `configurator/drawings/anchors.json`, die Anker von `configurator/core/catalogue.ts` und mit `tools/gen_panel_words.py` die Wörter des Panels im Konfigurator und im Flasher |
+| Schreibt | den Header, die Stellen in `docs/` und `help/`, die `tools/release_texts.tsv` nennt, jedes Bild des Panels, der Dials und der Module in beiden Sprachen | `configurator/package.json` und ihre Lock-Datei, `configurator/drawings/anchors.json`, die Anker von `configurator/core/catalogue.ts` und mit `tools/gen_panel_words.py` die Wörter des Panels im Konfigurator und im Flasher |
 | Lehnt ab | eine Version, die nicht neuer ist (`--back` nimmt eine ältere und macht einen Schritt rückgängig), einen Baum, dessen Versionstexte sich widersprechen | ein Release, dessen Tag im Klon fehlt |
 
 Beide enden mit der Liste dessen, was ein Mensch tut. Nach `bump` sind das

@@ -12,9 +12,9 @@ The one source of the version is shared/link/include/rcbench_version.h.  No
 command makes a tag, a commit or a release.
 
 `bump` opens the release's pull request.  It writes the header, every place
-of docs/ and help/ that tools/release_texts.tsv names, and the screenshots
-that show the version (SCREENS, by tools/render_ui.py; --no-render leaves
-them out).  Then it lists what a person does: the section of CHANGELOG.md,
+of docs/ and help/ that tools/release_texts.tsv names, and every picture of
+the panel, the Dials and the nodes (RENDERERS; --no-render leaves them
+out).  Then it lists what a person does: the section of CHANGELOG.md,
 the measured figures, and the statements that name the version left behind.
 It refuses a tree that fails --check and a version that is not newer;
 --back takes an older one, which undoes a bump byte for byte.
@@ -85,12 +85,19 @@ MOVING = ("place", "measured")
 # the docs: the image's bytes, the bytes left and their share, and the slot's.
 RELEASE_BUILD = "firmware/panel/build-release"
 BUILD_IT = "./rc build iomcu iomcu-rbmod panel-release"
+#: The reason of the measured rows that `size` writes; it leaves the sizes of
+#: the other images, which name the release they were measured at.
+PANEL_SIZE = "the panel image's size"
 NUMBER = r"\d{1,3}(?:[ ,.]\d{3})+"
 FIGURES = re.compile(rf"(\s+)({NUMBER})(\D+)({NUMBER})(\s+\()(\d+[.,]\d)"
                      rf"(%\)\D+)({NUMBER})")
 
-# The screens that print the version, in both languages.
-SCREENS = ("splash", "setup-about")
+# The tools that draw the pictures of docs/img.  A bump runs each in full: the
+# version stands on the pages of UPDATES, Wi-Fi, LOGS, FILES and SETUP and on
+# the Dials and nodes, and a list of those screens goes out of date.
+RENDERERS = (("tools/render_ui.py", "--lang", "all"),
+             ("tools/render_dial.py",), ("tools/render_node.py",),
+             ("tools/render_rnode.py",))
 
 PACKAGE = "configurator/package.json"
 LOCK = "configurator/package-lock.json"
@@ -359,12 +366,12 @@ def left(root: Path, was: str, version: str) -> list[str]:
 
 
 def render(root: Path) -> None:
-    """Draws the screens that show the version, in both languages."""
-    done = subprocess.run([sys.executable, "tools/render_ui.py", "--lang",
-                           "all", *SCREENS], cwd=root, check=False)
-    if done.returncode:
-        raise ReleaseError("tools/render_ui.py failed: the texts are written, "
-                           "the screenshots are not")
+    """Draws every picture of the docs, in both languages."""
+    for tool in RENDERERS:
+        done = subprocess.run([sys.executable, *tool], cwd=root, check=False)
+        if done.returncode:
+            raise ReleaseError(f"{tool[0]} failed: the texts are written, "
+                               f"the pictures are not")
 
 
 def bump(root: Path, version: str, back: bool, draw: bool) -> None:
@@ -450,7 +457,8 @@ def size(root: Path, build: Path) -> None:
     share = f"{100 * (slot - image) / slot:.1f}"
     texts, _ = scan(root, table(root))
     for t in texts:
-        rows = {row for _, _, row in t.kept if row.kind == "measured"}
+        rows = {row for _, _, row in t.kept
+                if row.kind == "measured" and row.reason == PANEL_SIZE}
         text = t.text
         for row in rows:
             m = row.pattern().search(text)

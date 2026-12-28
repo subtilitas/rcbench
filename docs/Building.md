@@ -1070,7 +1070,7 @@ python3 tools/release.py pages X.Y.Z-rcN   # once the release is published
 | | `bump` | `pages` |
 | --- | --- | --- |
 | Follows | the tree | the published release: a reader of the web pages has its panel, not the tree's |
-| Writes | the header, the places of `docs/` and `help/` that `tools/release_texts.tsv` names, the screenshots of the start screen and SETUP > ABOUT in both languages | `configurator/package.json` and its lock file, `configurator/drawings/anchors.json`, the anchors of `configurator/core/catalogue.ts`, and with `tools/gen_panel_words.py` the panel's words in the configurator and the flasher |
+| Writes | the header, the places of `docs/` and `help/` that `tools/release_texts.tsv` names, every picture of the panel, the Dials and the nodes in both languages | `configurator/package.json` and its lock file, `configurator/drawings/anchors.json`, the anchors of `configurator/core/catalogue.ts`, and with `tools/gen_panel_words.py` the panel's words in the configurator and the flasher |
 | Refuses | a version that is not newer (`--back` takes an older one and undoes a bump), a tree whose version texts disagree | a release whose tag is not in the clone |
 
 Both end with the list of what a person does. After `bump` that is the
