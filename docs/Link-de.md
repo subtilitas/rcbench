@@ -201,8 +201,8 @@ eigenes IOmcu-Image an
 Für die Verbindung wird nur die Major verglichen. Unterschiedliche Minors
 verhindern weder den Link-Aufbau noch das Schalten auf ARMED. Das Panel liest
 die Minor des IOmcu beim Link-Aufbau und nutzt nur die dort verfügbaren Funktionen. Die Tabelle nennt
-jede Minor, die diese Seite beschreibt; die Liste darunter gibt die Einzelheiten. Die Minors 4.4, 4.5,
-4.39, 4.40 und 4.53 nennt diese Seite nicht.
+jede Minor, die eine Page, eine Operation oder eine Regel bringt; die Liste darunter gibt die Einzelheiten. Die Minors 4.4, 4.5,
+4.39 und 4.40 stehen dort, wo ihre Register und Bits beschrieben sind, bei SUPPLY, STATUS und BENCH; 4.53 beschreibt diese Seite nicht.
 
 | Minor | Was sie bringt | Was ein älterer IOmcu tut |
 | --- | --- | --- |
@@ -1500,8 +1500,8 @@ führt das gegen den Code der Page über einem modellierten Bus aus: die Periode
 über den Überlauf der 32-Bit-Millisekundenuhr, eine Ablehnung, eine verlorene
 Antwort, die Zähler über 65535 und einen IOmcu, der neu gestartet ist.
 
-Die Skala des Ausgangs ist die Einstellung `sbus_out_scale` (die Zeile S.BUS
-SCALE der S.BUS-Zeilen der SERVO-Liste, mit den anderen Zeilen der Liste
+Die Skala des Ausgangs ist die Einstellung `sbus_out_scale` (die Zeile S.BUS-SKALA
+der S.BUS-Zeilen der SERVO-Liste, mit den anderen Zeilen der Liste
 gespeichert). Das Panel trägt sie bei einem IOmcu ab 4.56 in `FLAGS` Bit 2 bis 3
 ein und sendet einem älteren IOmcu nur die digitalen Kanäle, sodass kein
 Schreiben abgelehnt wird; ist eine andere Skala als FUTABA gehalten, lautet die
@@ -1510,7 +1510,7 @@ S.BUS-Überschrift dieser Liste dann `NUR FUTABA-SKALA: AKTUALISIERE DEN IOMCU (
 von FUTABA zu FRSKY und um bis zu 39us von FRSKY zu RADIOLINK (bei 2000us), und verlangt deshalb einen SAFE-Prüfstand.
 Der IOmcu beantwortet ein Schreiben von `FLAGS`, das Bit 2 bis 3 ändert,
 während die Bank ARMED ist, mit BUSY und speichert nichts; ein Schreiben der
-Kanäle oder der Skala, wie sie steht, wird angenommen. Die Zeile S.BUS SCALE
+Kanäle oder der Skala, wie sie steht, wird angenommen. Die Zeile S.BUS-SKALA
 ist bei ARMED gehalten (`Nur bei SAFE einstellbar`), und solange ARMED ist,
 setzt das Panel die Skala, die der IOmcu zuletzt bestätigt hat, in jedes
 Schreiben von `FLAGS` (ein Schreiben, dessen Antwort verloren ging, wird sofort zurückgelesen, und solange das Panel keinen gelesenen Wert hat, sendet es bei ARMED kein `FLAGS` und liest sie zuerst, einmal je Periode); eine Skala, die sich anders geändert hat, etwa durch
@@ -2275,7 +2275,7 @@ dem Carrier schalten die Ports für KST und Hitec diese Versorgung statt
 des PD mini, und kein Port hält die Page SUPPLY.
 
 Das Panel bietet jedem IOmcu ein Image für dessen gemeldetes Board an. Das
-Release-Panel enthält beide Images. Fehlt das passende Image, wird kein
+Release-Panel enthält die Images der Boards 1 und 2. Fehlt das passende Image, wird kein
 Update angeboten, und UPDATES zeigt `Dieses Panel hat keine IOmcu-Firmware für diese Platine: Installiere ein Panel-Release.`.
 
 `test/host/test_board_fix.c` hält den Katalog des Carriers gegen seine

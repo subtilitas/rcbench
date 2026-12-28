@@ -11,8 +11,10 @@ nearby devices by name. It can bind the HC-05 to one device or configure
 it to connect to any slave. The module has no pin driver: the caller
 controls the UART and KEY pin.
 
-In this repository it sets up the HC-05 that connects the panel to a
-WitMotion BWT901CL angle sensor, whose radio is an HC-06 slave.
+Its peer in the host suite is a WitMotion BWT901CL angle sensor, whose
+radio is an HC-06 slave. No firmware of this repository builds the module:
+the panel reads that sensor over Bluetooth LE through
+[`protocols/bleuart`](../bleuart/README.md).
 
 | Part | Files | Depends on |
 |---|---|---|

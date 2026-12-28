@@ -182,8 +182,9 @@ runs and offers its own IOmcu image
 
 Only the major is compared. The link comes up and the bench switches to ARMED whatever
 the two minors are. The panel reads the IOmcu's minor at link-up and uses nothing that minor
-does not have. The table names each minor this page describes; the list below it gives the
-detail. The minors 4.4, 4.5, 4.39, 4.40 and 4.53 are not named on this page.
+does not have. The table names each minor that brings a page, an operation or a rule; the list below it
+gives the detail. The minors 4.4, 4.5, 4.39 and 4.40 are named where their registers and
+bits are described, SUPPLY, STATUS and BENCH; 4.53 is not described on this page.
 
 | Minor | What it brings | What an older IOmcu does |
 | --- | --- | --- |
@@ -2096,7 +2097,7 @@ cycle this supply in place of the PD mini, and no port holds the SUPPLY
 page.
 
 The panel offers each IOmcu an image for its reported board. The release
-panel carries both images. If it has no image for a board, it offers no update,
+panel carries the images of boards 1 and 2. If it has no image for a board, it offers no update,
 and UPDATES reads `This panel has no IOmcu firmware for this board: install a panel release.`.
 
 `test/host/test_board_fix.c` holds the carrier's catalogue against its

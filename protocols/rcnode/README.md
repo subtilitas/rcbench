@@ -73,6 +73,7 @@ server on its own Bluetooth stack. The caller moves the bytes.
 | 0x31 | `RCNODE_T_INFO` | INFO | 20 bytes | on a read |
 | 0x32 | `RCNODE_T_CONFIG` | STREAM | 30 bytes; 32 bytes with LENGTH | after CONFIG on the link, at once and after each change |
 | 0x40 | `RCNODE_T_ANG` | STREAM | 20 bytes | every 20ms |
+| 0x41 | `RCNODE_T_ANG_SET` | STREAM | 32 bytes | after AXIS, ARC, OWNLEN or CAL on the link, at once, after each change and every 200ms while a face is gathered |
 | 0x50 | `RCNODE_T_SRV` | STREAM | 26 bytes | every 100ms |
 | 0x51 | `RCNODE_T_SRV_PW` | STREAM | 24 bytes | every 100ms after SRV_PWREP on the link |
 | 0x52 | `RCNODE_T_SRV_WIN` | STREAM | 124 bytes | every 50ms or 100ms after SRV_WINREP on the link |
