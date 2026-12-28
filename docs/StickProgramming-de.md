@@ -83,7 +83,7 @@ Die Liste hat zwei Ebenen.
 
 - **Hersteller.** Eine Zeile je Hersteller, alphabetisch ohne Rücksicht
   auf Groß- und Kleinschreibung: sein Name, wie viele seiner aufgeführten Modelle
-  ausführbar sind (`10 VON 82 AUSFÜHRBAR`), und das rote Schild
+  ausführbar sind (`40 VON 82 AUSFÜHRBAR`), und das gelbe Schild
   MANUELL, wo ein Modell [Handgriffe](#handgriffe) hat. Ein Hersteller, von
   dem kein Modell läuft, ist dunkel gezeichnet. Ein Tippen öffnet seine
   Modelle.

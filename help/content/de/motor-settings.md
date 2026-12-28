@@ -29,7 +29,7 @@ Die Leiste unten zeigt `[MOTOR & ESC] [MOTOR & ESC ZURÜCKSETZEN] [SPEICHERN]`. 
 | GASAUSGANG | Vollgaspuls | 1400 bis 2400us, Schritte von 10 | 2000 | PWM-Breite bei 100% Gas |
 | GASAUSGANG | Rampengrenze | 5 bis 300%/s, Schritte von 5 | 55 | Gasrampe des Panelmodells, solange kein IOmcu antwortet |
 
-Der Leerlaufpuls muss mindestens 100us unter dem Vollgaspuls liegen. Andernfalls bleibt das Tastenfeld offen und der Wert unverändert. In der Warnfarbe erscheint `Leerlaufpuls höchstens 1900us (100us unter Vollgaspuls)` oder `Vollgaspuls mindestens 1100us (100us über Leerlaufpuls)`. Diese Prüfung ist nötig, weil sich die zulässigen Bereiche von 800 bis 1600us und 1400 bis 2400us überlappen.
+Der Leerlaufpuls muss mindestens 100us unter dem Vollgaspuls liegen. Andernfalls bleibt das Tastenfeld offen und der Wert unverändert. In der Warnfarbe erscheint `Leerlaufpuls höchstens 1900us (100us unter Vollpuls)` oder `Vollpuls mindestens 1100us (100us über Leerlaufpuls)`. Diese Prüfung ist nötig, weil sich die zulässigen Bereiche von 800 bis 1600us und 1400 bis 2400us überlappen.
 
 Leerlaufpuls und Vollgaspuls werden beim Verbindungsaufbau und nach jeder Änderung an den IOmcu gesendet. Der IOmcu setzt Gasbefehle an zugeordneten Pins sofort um, ohne Rampe.
 

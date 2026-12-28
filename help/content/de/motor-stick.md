@@ -29,7 +29,7 @@ Ein Lauf zählt am Phasenabgriff, wenn dessen Erfassung bei START läuft, sonst 
 
 Die Liste hat zwei Ebenen.
 
-- **Hersteller**: alphabetisch, mit der Anzahl ausführbarer Modelle, etwa `10 VON 82 AUSFÜHRBAR`. Ohne ausführbares Modell erscheint ein Hersteller dunkel. Tippe auf ihn, um seine Modelle zu öffnen.
+- **Hersteller**: alphabetisch, mit der Anzahl ausführbarer Modelle, etwa `40 VON 82 AUSFÜHRBAR`. Ohne ausführbares Modell erscheint ein Hersteller dunkel. Tippe auf ihn, um seine Modelle zu öffnen.
 - **Modelle**: nach Strom, Spannung und Name sortiert. Jede Zeile zeigt Modell, Strom, Spannung, Familie und Profilstatus oder den Grund, warum kein Lauf möglich ist. ZURÜCK führt zur Herstellerliste.
 
 ![Die Modelle von Kontronik, markiert mit MANUELL](view:motor-stick-hand-list)
