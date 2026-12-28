@@ -51,6 +51,12 @@ extern "C" {
 extern const prog_page_set_t yge_pages;
 
 /**
+ * @brief Sets up the model with the gate its commands are claimed at.
+ * @param g The gate.
+ */
+void yge_panel_gate(yge_prog_gate_t *g);
+
+/**
  * @brief The frame's feed.
  * @param f What the control task published.
  */

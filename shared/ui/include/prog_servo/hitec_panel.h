@@ -167,6 +167,13 @@ void hitec_panel_feed(const hitec_prog_feed_t *f);
  */
 bool hitec_panel_take(hitec_prog_cmd_t *out);
 /**
+ * @brief The gate the link task claims each command at; kept over
+ *        hitec_panel_init().  NULL for none.
+ * @param g the gate
+ */
+void hitec_panel_gate(hitec_prog_gate_t *g);
+
+/**
  * @brief The record's text for the card (hitec_prog_file_take()).
  * @param out receives the text
  * @param n   bytes at @p out

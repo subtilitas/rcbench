@@ -41,13 +41,6 @@ uint32_t hitec_panel_revision(void);
 uint32_t hitec_panel_hold_revision(void);
 
 /**
- * @brief The gate the link task claims each command at; kept over
- *        hitec_panel_init().  NULL for none.
- * @param g the gate
- */
-void hitec_panel_gate(hitec_prog_gate_t *g);
-
-/**
  * @brief The bench is armed or asked to arm: CONNECT, READ ALL and every
  *        write are refused.
  * @param armed true while it is

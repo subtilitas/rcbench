@@ -226,6 +226,14 @@ void kst_panel_card_check(bool (*fn)(void));
  */
 bool kst_panel_take(kst_prog_cmd_t *out);
 /**
+ * @brief The gate the task that owns the link module claims each START at
+ *  (kst_prog_gate_set()).  Kept over kst_panel_init().  NULL for none.
+ *
+ * @param g the gate; NULL for none
+ */
+void kst_panel_gate(kst_prog_gate_t *g);
+
+/**
  * @brief The servo files: a request for the task that has the card, and what it
  *  made of it (kst_card_run()).
  *

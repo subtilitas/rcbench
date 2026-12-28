@@ -13,12 +13,6 @@
 #include "esc_wire_panel.h"
 
 /**
- * @brief Sets up the model with the gate its commands are claimed at.
- * @param g The gate.
- */
-void esc_wire_panel_gate(esc_prog_gate_t *g);
-
-/**
  * @brief What can be programmed, from the binding as read.
  * @param t     The outputs.
  * @param n     Their count, at most ESC_WIRE_TARGETS.

@@ -58,6 +58,12 @@ typedef struct {
 extern const prog_page_set_t esc_wire_pages;
 
 /**
+ * @brief Sets up the model with the gate its commands are claimed at.
+ * @param g The gate.
+ */
+void esc_wire_panel_gate(esc_prog_gate_t *g);
+
+/**
  * @brief The frame's feed.
  * @param f What the control task published.
  */

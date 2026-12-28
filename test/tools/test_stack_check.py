@@ -639,11 +639,11 @@ def test_fault_calls_name_every_card_function_of_the_fault_log():
     ("panel_card.c", r"\w+", {"card_job_remove"}),
     ("hitec_files.c", r"\w+", {"card_job_remove"}),
     ("panel_esc_card.c", "k_io", set()),
-    ("panel_esc_card.c", "k_yge_io", set())])
+    ("panel_esc_card.c", "k_yge_io", {"card_job_remove"})])
 def test_servo_store_calls_name_every_card_function(panel, name, unused):
     """The four programmers' files, through panel_card_job.c.
 
-    The KST and the Hitec programmer remove none.
+    The KST, the Hitec and the YGE programmer remove none.
     """
     rest = io_table_holds(sc.SERVO_STORE_CALLS, "servo_store.h",
                           "servo_store_io_t", "servo_store.c", panel,

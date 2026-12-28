@@ -55,14 +55,6 @@ uint32_t kst_panel_hold_revision(void);
 void kst_panel_bench_armed(bool armed);
 
 /**
- * @brief The gate the task that owns the link module claims each START at
- *  (kst_prog_gate_set()).  Kept over kst_panel_init().  NULL for none.
- *
- * @param g the gate; NULL for none
- */
-void kst_panel_gate(kst_prog_gate_t *g);
-
-/**
  * @brief The line a rule's refusal or warning shows.
  *
  * @param rule the rule number

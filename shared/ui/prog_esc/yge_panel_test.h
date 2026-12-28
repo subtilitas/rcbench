@@ -13,12 +13,6 @@
 #include "yge_panel.h"
 
 /**
- * @brief Sets up the model with the gate its commands are claimed at.
- * @param g The gate.
- */
-void yge_panel_gate(yge_prog_gate_t *g);
-
-/**
  * @brief Where the session is.
  * @return The stage.
  */
