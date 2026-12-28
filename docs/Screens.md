@@ -2168,11 +2168,10 @@ written with it. A refused write leaves all changes unsaved and SAVE reads
 
 PROGRAM shows three ESC-programming rows in the task area, using the same
 registry as SERVO (`shared/ui/supply/prog_registry.c`,
-[Programmer](#programmer)). `ESCs via throttle stick` (German
-`ESCs per Gasknüppel`) belongs to STICK MENU (`STICK-MENÜ`). Its right side
-reads `THROTTLE OUTPUT >`: it drives the throttle pins, uses no programming
+[Programmer](#programmer)). The right side of
+`ESCs via throttle stick` (German `ESCs per Gasknüppel`) reads `THROTTLE OUTPUT >`: it drives the throttle pins, uses no programming
 port and requires no IOmcu capability. The second row opens the signal-wire
-session described below. The third, `YGE ESCs` in TELEMETRY WIRE, opens
+session described below. The third, `YGE ESCs`, opens
 [YGE ESC programming](YgeProgramming.md); it stays dimmed until the IOmcu
 reports `LINK_CAP_YGE`.
 
@@ -3411,7 +3410,7 @@ MOVE SERVO, the fifth row of a D series TRAVEL tab, moves the horn to the
 position being edited while the bench stays SAFE
 ([MOVE SERVO on the Hitec programmer](HitecMove.md)). A tap on OFF opens its
 page; HOLD 2s: MOVE switches it on. While it is on, NEUTRAL, LEFT END and
-RIGHT END show 56 x 48px `-` and `+` keys around a 148px value; a key steps
+RIGHT END show 56 x 48px `-` and `+` keys around a 140px value; a key steps
 8 counts on the press and repeats after 0.45s at 8Hz, at 30Hz from 2.25s.
 The label of the followed row is in the accent colour. The notes show the
 port and its GPIO, `POSITION 3344 (-65.1°)` with the AS5600 angle and the
@@ -3730,8 +3729,7 @@ port once it takes commands
 ([Servo](Servo.md#live-sweep-and-rudder-on-a-node-port)), and so do
 LIMIT RUN and RUDDER AUTO; TEST's hold starts SERVO NODE > TEST on the
 port ([Servo](Servo.md#test-limit-run-and-rudder-auto-on-a-node-port)).
-The other function screens refuse with
-`NODE S3: THIS SCREEN DRIVES LOCAL PORTS ONLY, USE SERVO NODE`. A node
+KST and HITEC run their sessions on the node port and have no ARM. A node
 target never falls back to the local outputs. A panel without node ports reads a
 stored NODE S1 to NODE S9 as OUTPUTS.
 
@@ -4377,8 +4375,8 @@ says why (`BENCH ARMED: SAFE FIRST`, `IOMCU TOO OLD: UPDATE IT (4.55)`, `NO PPM 
 `This IOmcu cannot pass CRSF on: update it (4.60).` or
 `AUTO found no bus: switch the receiver on, or pick the bus.`
 OFF acts on the press and is never refused. While the pass-through is off
-the middle slot names the state (OFF, WAIT, LIVE, HOLD, FAILSAFE, SILENT) with
-the reason in 12 x 24 under it.
+the middle slot names the state (OFF, WAIT, LIVE, HOLD, FAILSAFE, SILENT) in
+12 x 24 with the reason in 10 x 20 under it.
 
 ![RAW DATA with the bench ARMED from RECEIVER](img/analyser-pass-disarm-rbmod.png)
 
@@ -4714,7 +4712,7 @@ it; the cursors' line right-aligned beside them
   top; the chips the series leave hold the legend of the letters (German:
   M, A, E, L, F, S). RUDDER AUTO shows SEARCH and STEPS as two tabs of
   115 x 38px in the fourth chip's place; a tab loads its picture's columns.
-- A tap on a chip focuses its series: drawn 2px thick, its scale's top and
+- A tap on a chip focuses its series: drawn 3px thick, its scale's top and
   foot at the plot's left edge in its colour. A second tap hides it, a
   third brings it back focused.
 - One finger on the plot puts the cursor on the nearest row drawn: nearest
@@ -4792,7 +4790,7 @@ always opens a run over its time. Over its pulse it is an XY graph of
 - A row's direction is the sign of the step in `pulse` from the row
   before it. A step of 0 keeps the direction, so a dwell, a pause and a
   square's flat stay with the move that led to them. The rows rising are
-  drawn 2px (3px focused) in the series' colour, the rows falling 1px in
+  drawn 3px (4px focused) in the series' colour, the rows falling 2px in
   its dim shade, halfway to the plot's background. The legend in the
   free chip slot names RISING and FALLING.
 - A reversal starts a new line of its direction, joined from the row

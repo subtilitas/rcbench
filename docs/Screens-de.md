@@ -2339,11 +2339,11 @@ abgelehnt, bleiben alle Änderungen ungespeichert, und SPEICHERN zeigt
 
 PROGRAMMIEREN zeigt drei Verfahren zur ESC-Programmierung aus derselben
 Tabelle wie SERVO (`shared/ui/supply/prog_registry.c`,
-[Programmierer](#programmierer)). `ESCs per Gasknüppel` gehört zur Gruppe
-STICK-MENÜ. Rechts steht `GASAUSGANG >`: Das Verfahren verwendet die
+[Programmierer](#programmierer)). Rechts in der Zeile
+`ESCs per Gasknüppel` steht `GASAUSGANG >`: Das Verfahren verwendet die
 Gas-Pins, keinen Programmierport, und benötigt keine Fähigkeit des IOmcu.
 Die zweite Zeile öffnet die unten beschriebene Signalleitungs-Sitzung. Die
-dritte, `YGE-ESCs` in TELEMETRIEKABEL, öffnet die
+dritte, `YGE-ESCs`, öffnet die
 [YGE-ESC-Programmierung](YgeProgramming-de.md); sie bleibt gedimmt, bis der
 IOmcu `LINK_CAP_YGE` meldet.
 
@@ -3694,7 +3694,7 @@ fährt das Ruderhorn auf die bearbeitete Position, während der Prüfstand
 SAFE bleibt ([SERVO BEWEGEN in der Hitec-Programmierung](HitecMove-de.md)). Ein
 Tippen auf AUS öffnet seine Seite; 2s HALTEN: BEWEGEN schaltet es ein.
 Solange es an ist, zeigen NEUTRAL, ENDE LINKS und ENDE RECHTS Tasten `-`
-und `+` mit 56 x 48px um einen 148px breiten Wert; eine Taste ändert beim
+und `+` mit 56 x 48px um einen 140px breiten Wert; eine Taste ändert beim
 Drücken um 8 Zählwerte und wiederholt nach 0.45s mit 8Hz, ab 2.25s mit
 30Hz. Der Name der verfolgten Zeile steht in der Akzentfarbe. Die
 Hinweise zeigen Port und GPIO, `POSITION 3344 (-65.1°)` mit dem
@@ -4033,8 +4033,7 @@ sobald er Befehle nimmt
 LIMIT RUN und RUDER AUTO; das Halten von TEST startet SERVO MODUL > TEST
 an dem Port
 ([Servo](Servo-de.md#test-limit-run-und-ruder-auto-an-einem-modulport)).
-Die anderen Funktionsbildschirme lehnen ab mit
-`MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVO MODUL`.
+KST und HITEC führen ihre Sitzungen am Modulport aus und haben kein ARM.
 Ein Modulziel fällt nie auf die lokalen Ausgänge zurück. Ein Panel ohne
 Modulports liest ein gespeichertes MODUL S1 bis MODUL S9 als OUTPUTS.
 
@@ -4729,8 +4728,8 @@ den Grund (`PRÜFSTAND ARMED: ERST SAFE`, `AB 4.55: AKTUALISIERE DEN IOMCU`, `PP
 `Dieser IOmcu leitet CRSF nicht: Aktualisiere ihn (4.60).` oder
 `AUTO fand keinen Bus: Empfänger einschalten oder Bus wählen.` AUS wirkt beim Drücken und wird nie
 abgelehnt. Bei ausgeschalteter Durchleitung nennt der mittlere Platz den
-Zustand (AUS, WARTEN, LIVE, HALTEN, FAILSAFE, SILENT) und darunter den Grund
-in 12 x 24.
+Zustand (AUS, WARTEN, LIVE, HALTEN, FAILSAFE, SILENT) in 12 x 24 und darunter
+den Grund in 10 x 20.
 
 ![ROHDATEN mit ARMED von RECEIVER aus](img/de/analyser-pass-disarm-rbmod.png)
 
@@ -5096,7 +5095,7 @@ der x-Spalte; die Cursorzeile rechtsbündig daneben
   lassen, tragen die Legende der Buchstaben (Englisch: C, B, E, L, F, T).
   RUDER AUTO zeigt SUCHE und SCHRITTE als zwei Reiter von 115 x 38px am
   Platz des vierten Chips; ein Reiter lädt die Spalten seines Bilds.
-- Ein Tippen auf einen Chip hebt seine Reihe hervor: 2px dick, Ober- und
+- Ein Tippen auf einen Chip hebt seine Reihe hervor: 3px dick, Ober- und
   Unterende ihrer Skala am linken Rand der Grafik in ihrer Farbe. Ein
   zweites Tippen blendet sie aus, ein drittes holt sie hervorgehoben
   zurück.
@@ -5185,8 +5184,8 @@ von INA3221-Kanal 1, wie über der Zeit.
 - Die Richtung einer Zeile ist das Vorzeichen des Schritts in `pulse` von
   der Zeile davor. Ein Schritt von 0 behält die Richtung, so bleiben ein
   Verweilen, eine Pause und die flache Stufe eines Rechtecks bei der
-  Bewegung davor. Steigende Zeilen sind 2px breit (3px hervorgehoben) in
-  der Farbe der Reihe gezeichnet, fallende 1px in ihrem gedämpften Ton,
+  Bewegung davor. Steigende Zeilen sind 3px breit (4px hervorgehoben) in
+  der Farbe der Reihe gezeichnet, fallende 2px in ihrem gedämpften Ton,
   halbwegs zum Hintergrund der Grafik. Die Legende im freien Chip-Platz
   nennt STEIGEND und FALLEND.
 - Eine Umkehr beginnt eine neue Linie ihrer Richtung, verbunden von der
