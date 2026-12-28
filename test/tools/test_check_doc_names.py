@@ -38,7 +38,8 @@ def pairs(tree, text):
 
 @pytest.mark.parametrize("name", [
     "shared/a/one.c", "one.h", "include/one.h", "shared/a/", "shared/a/*.c",
-    "shared/<module>/one.c", "shared/a/{one.c,include/one.h}", "shared/a/one.c:1-2",
+    "shared/<module>/one.c", "shared/a/{one.c,include/one.h}",
+    "shared/a/one.c:1-2",
 ])
 def test_a_path_of_the_tree_passes(tree, name):
     """A path, its end, a folder, a hole and a line number resolve."""
