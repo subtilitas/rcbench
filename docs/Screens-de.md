@@ -179,6 +179,14 @@ zu flashen.
 
 ![Der Kasten von ARMED MOTOR](img/de/band-armed.png)
 
+![Der Kasten von ARMED SERVO](img/de/band-armed-servo.png)
+
+![ARMED MOTOR + MODUL: Prüfstand und Servo Modul sind ARMED](img/de/band-node.png)
+
+![AM MODUL HALTEN: Die Karte des Moduls wartet auf das Halten](img/de/band-node-confirm.png)
+
+![MODUL VERLOREN: ein STOP durch einen Fehler des Servo Moduls](img/de/band-node-lost.png)
+
 ### HWSTOP
 
 ![HWSTOP an der Stelle von FEHLER und sein Kasten](img/de/band-hwstop.png)
@@ -220,6 +228,10 @@ zeigen keinen Chip.
 ### Versorgungs-Chip
 
 ![Der Versorgungs-Chip und seine Hilfe](img/de/band-supply.png)
+
+![Zwei Ausgänge an: der von SUPPLY und die 5V der Programmierports](img/de/band-supply-two.png)
+
+![Ein Ausgang, der nicht antwortet](img/de/band-supply-lost.png)
 
 Solange ein Versorgungsausgang eingeschaltet ist, zeigt ihn die Leiste auf
 jedem Bildschirm links vom Arm-Chip: ein Blitz und `7.4V EIN` in Rot in
@@ -1353,7 +1365,7 @@ und öffnet dann das Menü. Tippe, um die Wartezeit zu überspringen.
 
 ## Motor & ESC
 
-![Motor und ESC](img/de/motor.png)
+![Motor und ESC](img/de/motor-plot.png)
 
 MOTOR & ESC hat oben zwei Aufgaben: LIVE und PROGRAMMIEREN. Jede
 Registerkarte ist 150 x 40px groß und beginnt bei y 8 des Inhalts; die
@@ -4242,6 +4254,8 @@ Signale auf demselben GPIO ergeben `PD MINI OHNE PINS`. Bei deaktiviertem
 Modul verwendet das Panel sein Netzteilmodell. Die Kopfzeile zeigt
 `SIMULIERT: SCHALTE IN PD MINI EIN`; die Menükachel trägt SIMULIERT.
 
+![SUPPLY mit abgeschaltetem PD mini: das Modell des Panels](img/de/supply-model.png)
+
 Die Fußleiste zeigt `[SUPPLY] [AUSGANG EIN / AUS] [OPTIONEN]`
 ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
 Die Zeile unter SUPPLY nennt die Quelle: `PD MINI TX GPIO 19 RX GPIO 18`,
@@ -4565,6 +4579,10 @@ Schwelle. In CC hält das Netzteil seine Strombegrenzung. ÜBERSTROM bei
 oder über STROMBEGRENZUNG kann daher nicht auslösen. Setze die Schwelle
 darunter, um eine zu lange zu viel Strom ziehende Last abzuschalten.
 
+![Eine Abschaltung wegen Überstrom: 2.62A bei einer Schwelle von 2.50A](img/de/supply-trip-i.png)
+
+![Eine Abschaltung wegen Überspannung: 6.72V bei einer Schwelle von 6.50V](img/de/supply-trip-v.png)
+
 Nach einem Neustart ist der Ausgang aus, welche Startwerte auch gelten.
 
 Bei aktivem PD mini endet die Liste mit PD MINI ZURÜCKSETZEN. Es sendet
@@ -4808,6 +4826,12 @@ und wenn ihr Ausgang anders belegt wird.
 | kein Ausgang als SERVO PWM belegt | `Kein Ausgang steht auf SERVO PWM: Tippe auf OUTPUTS ÖFFNEN.` und die Taste `OUTPUTS ÖFFNEN`, 240 x 48px: ein Tipp öffnet OUTPUTS auf SERVO PWM, und das Home-Feld dort führt zurück zu RECEIVER |
 | gelesene Pages, die keine Belegung beschreiben | `PINBELEGUNG DEFEKT: LÖSCHE SIE AUF OUTPUTS, DANN NEU` und `OUTPUTS ÖFFNEN` |
 | keine Belegung gelesen | `Ausgänge noch nicht ausgelesen: Prüfe die Verbindung zum IOmcu.` |
+
+![Acht Ausgänge zugeordnet, der Prüfstand ARMED](img/de/analyser-map-full.png)
+
+![Kein Ausgang auf SERVO PWM](img/de/analyser-map-none.png)
+
+![Keine Belegung vom IOmcu gelesen](img/de/analyser-map-unread.png)
 
 ![Die Liste von GPIO 1 offen](img/de/analyser-map-list.png)
 
@@ -9677,6 +9701,7 @@ Derselbe Bildschirm erscheint, wenn eine zuvor bestehende Verbindung seit
 CAN-Controllers im Panel.
 
 ![Das Panel ist vom Bus](img/de/busfault-lost.png)
+![Der Controller ist am Bus, und nichts antwortet](img/de/busfault-lost-running.png)
 
 | Überschrift | Bedeutung |
 | --- | --- |
@@ -10161,6 +10186,7 @@ kommt herein. Es kehrt mit dem Zustand nicht zurück.
 
 ![Der Schritt des C6-Funks](img/de/updates-step-c6.png)
 ![Der Schritt des Dial](img/de/updates-step-dial.png)
+![Der Schritt des Leistungsmoduls](img/de/updates-wiz-node.png)
 
 Während die Übertragung eines Geräts läuft, zeigt das Bedienelement ihre
 Phase wie die Zeile auf EINZELNE UPDATES: `DIAL-UPDATE: VERBINDET`,
@@ -10170,6 +10196,8 @@ oder `Halte BOOT am Modul 1s zum Annehmen.` UPDATE ABBRECHEN steht in der
 Fußleiste.
 
 ![Das Dial fragt nach seinem Druck](img/de/updates-step-dial-ask.png)
+![Das Leistungsmodul fragt nach seiner BOOT-Taste](img/de/updates-wiz-node-ask.png)
+![Das Dial nimmt das Image an: 42%](img/de/updates-wiz-dev-send.png)
 ![Der Schritt des Dial wartet in einem Lauf nach einem Neustart](img/de/updates-step-waiting.png)
 
 SCHRITT ÜBERSPRINGEN setzt das Bit des Schritts in einer Maske im RAM

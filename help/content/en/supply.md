@@ -10,6 +10,8 @@ SUPPLY controls and records a programmable supply, the PD mini. This USB-PD (USB
 
 ## The layout
 
+![SUPPLY with the PD mini's output on](view:supply)
+
 The left column holds the plot or the table and the set points. The right column holds the readings and the CONTROL card with RESET PEAKS. The header row names the supply, its state and the allowed set-point range; it stays visible under the keypad and the confirmation dialog.
 
 The footer at the bottom has three slots:
@@ -24,7 +26,7 @@ The home tag returns one level. In a confirmation dialog, it discards the change
 
 ## The supply model
 
-![SUPPLY with the PD mini disabled: SIMULATED](view:supply)
+![SUPPLY with the PD mini disabled: SIMULATED](view:supply-model)
 
 With the PD mini disabled in the [settings list](#pd-mini-rows), the panel runs a model of a supply. The header reads `SIMULATED: SWITCH ON IN PD MINI`, a button that opens the list at the PD mini's rows, and the menu tile is marked SIMULATED. The model is a 6Ω load with a 1.4A burst for 0.6s every 3s, behind a 0.05Ω source resistance. Its readings are not measured, and nothing on the bench is powered.
 
@@ -137,6 +139,8 @@ The list works as SETUP's: `-` and `+` step a value, `<` and `>` flip a switch, 
 - DISCARD puts the cap back and the set point to its value from before the edit. With the output on, the set point stays down until the next OFF, and the alert band says so: `Current limit stays at 1.00A until the output is off.`
 - A typed cap rounds down to the step and a typed trip above 0 is one step at least; a notice in the alert band names the value stored, such as `Current max: 1.00A stored, steps of 0.05A.`
 - The caps' keypads take the supply's range; the start values' keypads take no more than the caps.
+
+![A current trip: 2.62A over a trip of 2.50A](view:supply-trip-i)
 
 A change takes effect at once. SAVE asks for the write to NVS (non-volatile storage), made on the next frame with the bench SAFE and the output off. SAVE reads `SAVED` with nothing to write, `SAVE` with a change, `WHEN IDLE` while the write waits, and `NOT SAVED` after a refused write. RESET SUPPLY sets the list's settings to their defaults; the PD mini's only while they can change.
 

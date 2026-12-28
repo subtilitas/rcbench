@@ -10,6 +10,8 @@ SUPPLY steuert das programmierbare Netzteil PD mini und zeichnet seine Werte auf
 
 ## Der Aufbau
 
+![SUPPLY mit eingeschaltetem Ausgang des PD mini](view:supply)
+
 Links stehen die Grafik oder die Tabelle und die Sollwerte, rechts die Messwerte und die Karte STEUERUNG mit SPITZENWERTE ZURÜCKSETZEN. Die Kopfzeile nennt Netzteil, Status und zulässigen Sollwertbereich; sie bleibt unter Tastenfeld und Rückfrage sichtbar.
 
 Die Fußleiste unten hat drei Felder:
@@ -24,7 +26,7 @@ Das Home-Feld führt eine Ebene zurück. In einer Rückfrage verwirft es die Än
 
 ## Das Netzteilmodell
 
-![SUPPLY mit abgeschaltetem PD mini: SIMULIERT](view:supply)
+![SUPPLY mit abgeschaltetem PD mini: SIMULIERT](view:supply-model)
 
 Ist der PD mini in der [Optionsliste](#zeilen-des-pd-mini) deaktiviert, verwendet das Panel ein Netzteilmodell. Die antippbare Kopfzeile `SIMULIERT: SCHALTE IN PD MINI EIN` öffnet die Liste bei den Zeilen des PD mini; die Menükachel zeigt SIMULIERT. Das Modell besteht aus einer Last von 6Ω hinter 0,05Ω Quellwiderstand, mit einem Stromstoß von 1,4A für 0,6s alle 3s. Die Werte sind berechnet. Am Prüfstand wird nichts mit Strom versorgt.
 
@@ -137,6 +139,8 @@ Die Liste funktioniert wie die von SETUP: `-` und `+` verstellen einen Wert, `<`
 - VERWERFEN setzt die Obergrenze zurück und den Sollwert auf seinen Wert vor der Änderung. Bei eingeschaltetem Ausgang bleibt der Sollwert bis zum nächsten AUS unten, und das Alarmband sagt es: `Strombegrenzung bleibt bei 1.00A, bis der Ausgang aus ist.`
 - Eine getippte Obergrenze rundet auf den Schritt ab, eine getippte Schwelle über 0 ist mindestens ein Schritt; ein Hinweis im Alarmband nennt den gespeicherten Wert, etwa `Strom max: 1.00A gespeichert, Schritte von 0.05A.`
 - Die Tastenfelder der Obergrenzen nehmen den Bereich des Netzteils an, die der Startwerte höchstens die Obergrenzen.
+
+![Eine Abschaltung wegen Überstrom: 2.62A bei einer Schwelle von 2.50A](view:supply-trip-i)
 
 Eine Änderung gilt sofort. SPEICHERN fordert das Schreiben in den NVS (nichtflüchtiger Speicher) an, im nächsten Frame bei SAFE und ausgeschaltetem Ausgang. SPEICHERN zeigt `GESPEICHERT` ohne Ungeschriebenes, `SPEICHERN` mit einer Änderung, `BEI STILLSTAND`, solange das Schreiben wartet, und `NICHT GESPEICHERT` nach abgelehntem Schreiben. SUPPLY ZURÜCKSETZEN setzt die Einstellungen der Liste auf ihre Vorgaben, die des PD mini nur, solange sie sich ändern lassen.
 

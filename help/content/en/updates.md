@@ -57,6 +57,7 @@ The panel image carries the IOmcu images; the C6 radio's and the devices' images
 ARMED, the supply output or PROG 5V on, an open log run, Wi-Fi on, a board drawing being fetched or a programmer that holds a port hold the step: the control is grey and the card names the reason. A hold in progress ends without starting anything when its step changes under the finger.
 
 ![The Dial asks for its press](view:updates-step-dial-ask)
+![The Dial takes the image: 42%](view:updates-wiz-dev-send)
 
 While a device's transfer runs, the control shows its phase, for example `PRESS THE DIAL TO ACCEPT: 27s`, and CANCEL UPDATE stands in the footer.
 

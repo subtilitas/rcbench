@@ -57,6 +57,7 @@ Das Panel-Image bringt die IOmcu-Images mit; die Images des C6-Funks und der Ger
 ARMED, Netzteilausgang oder PROG 5V an, ein offener Aufzeichnungslauf, WLAN an, eine Platinenzeichnung, die geladen wird, oder eine Programmierung, die einen Port hält, sperren den Schritt: Das Bedienelement ist grau, und die Karte nennt den Grund. Ein laufendes Halten endet ohne Start, wenn sich sein Schritt unter dem Finger ändert.
 
 ![Das Dial fragt nach seinem Druck](view:updates-step-dial-ask)
+![Das Dial nimmt das Image an: 42%](view:updates-wiz-dev-send)
 
 Während die Übertragung eines Geräts läuft, zeigt das Bedienelement ihre Phase, zum Beispiel `AM DIAL DRÜCKEN ZUM ANNEHMEN: 27s`, und UPDATE ABBRECHEN steht in der Fußleiste.
 

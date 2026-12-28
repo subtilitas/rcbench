@@ -162,6 +162,14 @@ says to flash both boards from one release.
 
 ![The ARMED MOTOR box](img/band-armed.png)
 
+![The ARMED SERVO box](img/band-armed-servo.png)
+
+![ARMED MOTOR + NODE: the bench and the servo node are ARMED](img/band-node.png)
+
+![CONFIRM ON NODE: the node's card waits for its hold](img/band-node-confirm.png)
+
+![NODE LOST: a STOP latched by the servo node's error](img/band-node-lost.png)
+
 ### HWSTOP
 
 ![HWSTOP in FAULT's place, and its box](img/band-hwstop.png)
@@ -198,6 +206,10 @@ WAIT, FAILSAFE, SILENT and OFF show no chip.
 ### Supply chip
 
 ![The supply chip and its box](img/band-supply.png)
+
+![Two outputs on: SUPPLY's and the programming ports' 5V](img/band-supply-two.png)
+
+![An output that does not answer](img/band-supply-lost.png)
 
 While a supply output is on, every screen's band shows it left of the arm
 chip: a bolt and `7.4V ON` in red inside a red outline. The full red fills
@@ -1255,7 +1267,7 @@ before opening the menu. Tap to skip the wait.
 
 ## Motor & ESC
 
-![Motor and ESC](img/motor.png)
+![Motor and ESC](img/motor-plot.png)
 
 MOTOR & ESC has two tasks along the top: LIVE and PROGRAM (German `LIVE`,
 `PROGRAMMIEREN`). Each tab is 150 x 40px, starting at body y 8; the page
@@ -3930,6 +3942,8 @@ one GPIO gives `PD MINI NO PINS`. With the module disabled, the panel uses
 its supply model. The header reads `SIMULATED: SWITCH ON IN PD MINI` and
 the menu tile is marked SIMULATED.
 
+![SUPPLY with the PD mini disabled: the panel's model](img/supply-model.png)
+
 The footer reads `[SUPPLY] [OUTPUT ON / OFF] [OPTIONS]`
 ([The footer and the settings list](#the-footer-and-the-settings-list)).
 The line under SUPPLY names the source: `PD MINI TX GPIO 19 RX GPIO 18`,
@@ -4222,6 +4236,10 @@ and names the trip in the alert band. In CC, the supply holds its current
 limit, so a current trip at or above CURRENT LIMIT cannot fire. Set it
 below the limit to switch off a load that draws too much for too long.
 
+![A current trip: 2.62A over a trip of 2.50A](img/supply-trip-i.png)
+
+![A voltage trip: 6.72V over a trip of 6.50V](img/supply-trip-v.png)
+
 The output stays off at a restart, whatever the start values.
 
 With the PD mini active, OPTIONS offers RESET PD MINI. It sends
@@ -4449,6 +4467,12 @@ left and when its output is bound as something else.
 | no output bound as SERVO PWM | `No output is set to SERVO PWM: tap OPEN OUTPUTS.` and the button `OPEN OUTPUTS`, 240 x 48px: a tap opens OUTPUTS on SERVO PWM, and the home tag there returns to RECEIVER |
 | pages read that describe no binding | `PINS DAMAGED: CLEAR ALL ON OUTPUTS, THEN SET THEM` and `OPEN OUTPUTS` |
 | no binding read | `The outputs are not read yet: check the link to the IOmcu.` |
+
+![Eight outputs mapped, the bench ARMED](img/analyser-map-full.png)
+
+![No output on SERVO PWM](img/analyser-map-none.png)
+
+![No binding read from the IOmcu](img/analyser-map-unread.png)
 
 ![The list of GPIO 1 open](img/analyser-map-list.png)
 
@@ -8923,6 +8947,7 @@ working connection. The heading is what this panel's own CAN controller is doing
 the wire carried frames a moment ago.
 
 ![The panel is off the bus](img/busfault-lost.png)
+![The controller is on the bus and nothing answers](img/busfault-lost-running.png)
 
 | Heading | Meaning |
 | --- | --- |
@@ -9375,6 +9400,7 @@ come back with the state.
 
 ![The C6 radio's step](img/updates-step-c6.png)
 ![The Dial's step](img/updates-step-dial.png)
+![The power node's step](img/updates-wiz-node.png)
 
 While a device's transfer runs, the control shows its phase as SINGLE
 UPDATES' row does: `DIAL UPDATE: CONNECTING`,
@@ -9384,6 +9410,8 @@ or `Hold the node's BOOT key 1s to accept.` CANCEL UPDATE stands in the
 footer.
 
 ![The Dial asks for its press](img/updates-step-dial-ask.png)
+![The power node asks for its BOOT key](img/updates-wiz-node-ask.png)
+![The Dial takes the image: 42%](img/updates-wiz-dev-send.png)
 ![The Dial's step waiting in a run after a restart](img/updates-step-waiting.png)
 
 SKIP THIS STEP sets the step's bit in a mask in RAM (random-access
