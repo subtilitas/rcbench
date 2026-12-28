@@ -172,7 +172,7 @@ tap picks; AGAIN (bottom right) scans again; BACK keeps the setting.
 
 The keypad types up to 5 digits. OK takes 50 to 10,000µΩ, the range of
 NODE SHUNT on the panel; another value is refused, and `50-10000uΩ` turns
-orange. The keys are 76 × 48px in 4 columns and 3 rows; BACK keeps the
+amber. The keys are 76 × 48px in 4 columns and 3 rows; BACK keeps the
 shunt before.
 
 ### SCREEN, LIGHT and INA228 RANGE
@@ -260,7 +260,7 @@ The meter's texts are English. While a panel is linked, they follow the
 panel's language: the panel writes LANG to CONTROL after INFO on each link
 and at each change of its language
 ([protocols/rcnode](../protocols/rcnode/README.md)). German shows
-`VERBUNDEN`, `KEIN SENSOR` and `ALLE ZURÜCKSETZEN`. Without a link the
+`VERBUNDEN`, `KEIN SENSOR` and `LÖSCHEN`. Without a link the
 meter's texts are English again. The node keeps the last LANG for the
 splash and SETUP.
 
@@ -568,8 +568,9 @@ to the same roles for every board an image is built for):
   firmware update runs. It says so on its console only: the panel's
   entries stay as they are, and the band shows no refusal.
 - The update image follows the image kind, not the role
-  ([Building and flashing](Nodes.md#building-and-flashing)). UPDATES has
-  no row for a node in the ANGLE role: switched to POWER, the 1.85
+  ([Building and flashing](Nodes.md#building-and-flashing)). UPDATES
+  sends no image to a node in the ANGLE role; its row there names the version
+  and `BY USB`. Switched to POWER, the 1.85
   and the 1.69 take their image on POWER NODE's row, which reads 1.85 NODE
   FIRMWARE and 1.69 NODE FIRMWARE for them.
 
@@ -700,7 +701,7 @@ NODE INA228 shows the full scale in force: `0x40, 125uΩ 1310A`.
 ## Current limitations
 
 - The strip's draw is not measured (board check B1): the cap's 20mA a
-  channel is the owner's figure; WS2812B datasheets give 12mA to 20mA.
+  channel is the figure it is set to; WS2812B datasheets give 12mA to 20mA.
 - IO44's level from power-on to the first all-off frame is not measured.
 - A panic, a watchdog reset or a brownout leaves the strip lit with its
   last frame, at most 0.80A, until the next start's all-off frame: those

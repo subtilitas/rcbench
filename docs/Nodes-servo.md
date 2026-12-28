@@ -273,14 +273,13 @@ ON is under way, and on board 3 while the PD mini the screen switched on
 is on; otherwise `HOLD 2s: RAIL ON`. While the pages wait after an
 IDENTITY or the IOmcu is lost, the button offers no ON: it reads
 `RAIL OFF` while POWER reads RAIL 1, a RAIL ON is under way, or POWER is
-not yet read, and otherwise `RAIL`, which does nothing. The channel view repeats the RAIL button at x 6, y 204,
-150x32, and beside it at x 164 the port's button: `HOLD 2s: PORT ON`,
+not yet read, and otherwise `RAIL`, which does nothing. The channel view repeats the RAIL button in
+its foot row, and beside it the port's button: `HOLD 2s: PORT ON`,
 `PORT OFF`, or `NO PORT SWITCH` (no FITTED bit, board 3 or a board 4
 without the switch), which does nothing. An ON acts after a completed 2s
 hold, never on the press, and its button is an outline in green; an OFF acts on the press: `RAIL OFF` is full red, `PORT OFF`, one port of the rail, an outline in red. A hold does what its
 press started on: a press on `RAIL OFF` or `PORT OFF` is no ON when the
-button changes under the finger, and a press on the graph stays a peaks
-reset. A change of the link (STANDALONE, PANEL LOST, STOP, the IOmcu lost
+button changes under the finger. A change of the link (STANDALONE, PANEL LOST, STOP, the IOmcu lost
 or a new IDENTITY) ends the press running: its hold does not fire.
 
 ![Board 4's channel view of S2, its port off, 1.2s into its hold](img/node-srv-port.png)
@@ -326,9 +325,9 @@ shows the refusal. A refusal replaces the band's title for 3s:
 | --- | --- |
 | no linked panel | `REFUSED: NO PANEL` |
 | STOP latched | `REFUSED: STOP LATCHED` |
-| IOmcu lost or another board | `REFUSED: NO IOMCU` |
+| IOmcu lost or another board | `REFUSED: NO IOMCU, CHECK CABLE` |
 | all-off writes or the screen's OFF owed | `REFUSED: OUTPUTS GOING OFF` |
-| board 3: SUPPLY not enabled or the PD mini silent | `REFUSED: NO PD MINI` |
+| board 3: SUPPLY not enabled or the PD mini silent | `REFUSED: NO PD MINI, CHECK WIRES` |
 | board 3: SET_MV or SET_MA 0 | `REFUSED: SET PD MINI ON PANEL` |
 | another ON under way | `REFUSED: ON UNDER WAY` |
 | board 3: SUPPLY NOT_ARMED with the heartbeat running | `REFUSED: SAVE PD MINI ON PANEL` |
@@ -337,12 +336,13 @@ shows the refusal. A refusal replaces the band's title for 3s:
 | board 3: the PD mini switched off during the wait | `REFUSED: PD MINI WENT OFF` |
 | NOT_ARMED | `REFUSED: CHECK HEARTBEAT, STOP` |
 | BUSY, board 3 RAIL | `REFUSED: SET LIMITS ON PANEL` |
-| BUSY, otherwise | `REFUSED: IOMCU BUSY` |
+| BUSY, otherwise | `REFUSED: IOMCU BUSY, TRY AGAIN` |
 | BAD_VALUE, board 4 RAIL with REASON set | `REFUSED: ` and REASON's name |
 | BAD_VALUE, RAIL without a REASON | `REFUSED: THROTTLE OR BEC ON A PORT` |
 | BAD_VALUE, a port | `REFUSED: THROTTLE OR BEC ON S<k>` |
 | BAD_PAGE or another NACK | `REFUSED: NOT ON THIS BOARD` |
-| no answer | `REFUSED: NO ANSWER` |
+| no answer | `REFUSED: NO ANSWER, TRY AGAIN` |
+| a central's ON that no run's grant covers ([The panel's grant](#the-panels-grant)) | `REFUSED: ARM NODE FIRST` |
 | a port's OFF refused, PORT_WANT 0 written in its place | `S<k> OFF REFUSED: PORTS OFF` |
 | PORT_WANT 0, RAIL 0 or SUPPLY OUTPUT 0 refused: the all-off writes | `OFF REFUSED: ALL OFF` |
 
@@ -839,7 +839,8 @@ the radio before the judgement.
 1 window at 50ms is the shortest stall, 20 windows (1000ms) the longest.
 The STOP latches as any STOP: the next ARM or ACCEPT needs the node's card,
 or an ARM from a bonded central while APP MODE is on.
-The panel sends no SRV_STALL yet.
+The panel sends SRV_STALL for SERVO NODE's TEST and for LIMIT RUN and RUDDER
+AUTO on a node port.
 
 ### The default source on board 4
 

@@ -1789,7 +1789,7 @@
     "why": "der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stillstand. Seine Ausgänge sind aus. Der Prüfstand ist SAFE, und der Ausgang des Netzteils ist aus. Die Konsole des IOmcu schreibt `reset LOOP_WATCHDOG`.",
     "do": "Halte ARM, um weiterzumachen.",
     "steps": [
-     "Halte ARM 2s. Der Fehler geht mit dem nächsten ARM, mit dem FAILSAFE CLEAR von ARM + START oder mit dem Lösen von STOP.",
+     "Halte ARM 2s. Der Fehler geht mit dem nächsten ARM, mit dem FAILSAFE LÖSEN von ARM + START oder mit dem Lösen von STOP.",
      "Kommt es wieder, melde es mit der Version des IOmcu."
     ],
     "more": "[Schleifen-Watchdog des IOmcu](https://github.com/subtilitas/rcbench/wiki/Safety-de#schleifen-watchdog-des-iomcu)"
@@ -1829,12 +1829,12 @@
    },
    "de": {
     "title": "`STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`",
-    "see": "ARM, OUTPUT ON, PROG 5V ON oder der Start eines Tests wird mit dieser Zeile abgelehnt. STOP bleibt rot in einem hellen Rahmen, und der Chip für den Zustand lautet STOP statt SAFE oder ARMED.",
+    "see": "ARM, AUSGANG EIN, PROG 5V EIN oder der Start eines Tests wird mit dieser Zeile abgelehnt. STOP bleibt rot in einem hellen Rahmen, und der Chip für den Zustand lautet STOP statt SAFE oder ARMED.",
     "why": "ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der Bildschirm wechselt und wenn die Verbindung zurückkommt. Ein ARM löst ihn nicht.",
     "do": "Löse den STOP.",
     "steps": [
      "Halte STOP 2s in einer ununterbrochenen Berührung. Die Füllung geht von Rot zur Farbe des Rahmens.",
-     "Halte ARM, OUTPUT ON oder PROG 5V ON erneut 2s. Der Prüfstand bleibt nach dem Lösen SAFE."
+     "Halte ARM, AUSGANG EIN oder PROG 5V EIN erneut 2s. Der Prüfstand bleibt nach dem Lösen SAFE."
     ],
     "limit": "der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine zweite Berührung darf das Halten stören ([STOP nicht gelöst](https://github.com/subtilitas/rcbench/wiki/Problems-de#stop-nicht-gelöst-nach-dem-halten)).",
     "more": "[STOP: anhalten und lösen](https://github.com/subtilitas/rcbench/wiki/Stop-de)"
@@ -2077,12 +2077,12 @@
    },
    "de": {
     "title": "`ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`",
-    "see": "ARM, ON des Netzteils, PROG 5V ON oder der Start einer Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und das eines Funkgeräts `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig ist.`",
-    "why": "ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des Leistungsmoduls oder des Wuchtmoduls. Das WLAN startet währenddessen nicht. OFF, DISARM, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.",
+    "see": "ARM, AUSGANG EIN, PROG 5V EIN oder der Start einer Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und das eines Funkgeräts `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig ist.`",
+    "why": "ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des Leistungsmoduls oder des Wuchtmoduls. Das WLAN startet währenddessen nicht. AUS, DISARM, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.",
     "do": "Warte das Ende des Updates ab.",
     "steps": [
      "Warte, bis das Update endet. Das Panel zeigt seinen Fortschritt auf UPDATES.",
-     "Halte ARM, das ON oder den Start der Programmierung erneut."
+     "Halte ARM, das EIN oder den Start der Programmierung erneut."
     ],
     "limit": "wie lange ein Update dauert, ist nicht gemessen.",
     "more": "[Das Update über SDIO](https://github.com/subtilitas/rcbench/wiki/C6-de#das-update-über-sdio)"
@@ -2127,13 +2127,13 @@
    },
    "de": {
     "title": "`ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`",
-    "see": "diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG 5V ON gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE PROG 2`, mit der Nummer des Ports.",
+    "see": "diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG 5V EIN gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE PROG 2`, mit der Nummer des Ports.",
     "why": "eine Sitzung der Servoprogrammierung belegt einen Programmierport und seine 5V. ARM ist auf den anderen SERVO-Seiten und auf MOTOR & ESC aus, solange das gilt. Das Verlassen von SERVO behält den belegten Port.",
     "do": "Verlasse die Programmierung.",
     "steps": [
      "Öffne die Programmierung auf SERVO.",
      "Tippe auf VERLASSEN.",
-     "Halte ARM oder PROG 5V ON erneut."
+     "Halte ARM oder PROG 5V EIN erneut."
     ],
     "more": "[Der Programmierport](https://github.com/subtilitas/rcbench/wiki/Carrier-de#der-programmierport)"
    }
@@ -2832,7 +2832,7 @@
     "title": "CONNECT on the Hitec programmer ends with a line, or a read ends",
     "see": "a line on the HITEC page names the IOmcu, the port, STOP or a protocol, or says that the servo did not answer, that an answer was damaged or that a step ended.",
     "why": "the IOmcu firmware is 0.21.1 or later, the port names a pin, and the bench is SAFE with no stop latched. The IOmcu refuses CONNECT when one of these does not hold, and it can end a session by itself. The programmer reads the servo register by register: a read that fails on every try, an ABORT or a STOP ends the step, and the values on the panel stay what they were before.",
-    "do": "find the line in the table and do what it says. Then tap CONNECT or READ ALL again.",
+    "do": "find the line in the table and do what it says. Then CONNECT or tap READ ALL again. Where CONNECT switches a supply on, its key reads HOLD 2s: CONNECT and takes a 2s hold.",
     "do_table": [
      [
       "Panel text",
@@ -2905,7 +2905,7 @@
     "title": "VERBINDEN im Hitec-Programmierer endet mit einer Zeile, oder ein Auslesen endet",
     "see": "eine Zeile auf der Seite HITEC nennt den IOmcu, den Port, STOP oder ein Protokoll, oder sagt, dass das Servo nicht antwortete, dass eine Antwort beschädigt war oder dass ein Schritt endete.",
     "why": "die Firmware des IOmcu ist 0.21.1 oder neuer, der Port nennt einen Pin, und der Prüfstand ist SAFE ohne gesetzten STOP. Der IOmcu lehnt VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich aus beenden. Der Programmierer liest das Servo Register für Register: Ein Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP beendet den Schritt, und die Werte im Panel bleiben, wie sie vorher waren.",
-    "do": "suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN oder ALLES AUSLESEN.",
+    "do": "suche die Zeile in der Tabelle und tu, was sie sagt. Danach verbinde erneut oder tippe auf ALLES AUSLESEN. Wo VERBINDEN eine Versorgung einschaltet, zeigt die Taste 2s HALTEN: VERBINDEN und braucht 2s Halten.",
     "do_table": [
      [
       "Text im Panel",
@@ -3660,7 +3660,7 @@
     "title": "CONNECT on the servo programmer ends with a line about the port or the supply",
     "see": "the line under CONNECT on the KST page names the port, the voltage, the current or the PD mini, and no session starts.",
     "why": "the IOmcu or the panel refuses CONNECT before the session starts. The port has no pin, does not exist or is in use, the bench is ARMED, or the supply cannot give the programming voltage and current that the session sets on the PD mini.",
-    "do": "find the line in the table and do what it says. Then tap CONNECT again.",
+    "do": "find the line in the table and do what it says. Then CONNECT again. Where CONNECT switches a supply on, its key reads HOLD 2s: CONNECT and takes a 2s hold.",
     "do_table": [
      [
       "Panel text",
@@ -3713,7 +3713,7 @@
     "title": "VERBINDEN im Servoprogrammierer endet mit einer Zeile zum Port oder zur Versorgung",
     "see": "die Zeile unter VERBINDEN auf der Seite KST nennt den Port, die Spannung, den Strom oder den PD mini, und es beginnt keine Sitzung.",
     "why": "der IOmcu oder das Panel lehnt VERBINDEN ab, bevor die Sitzung beginnt. Der Port hat keinen Pin, existiert nicht oder ist belegt, der Prüfstand ist ARMED, oder das Netzteil kann die Programmierspannung und den Strom nicht liefern, die die Sitzung am PD mini einstellt.",
-    "do": "suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN.",
+    "do": "suche die Zeile in der Tabelle und tu, was sie sagt. Verbinde danach erneut. Wo VERBINDEN eine Versorgung einschaltet, zeigt die Taste 2s HALTEN: VERBINDEN und braucht 2s Halten.",
     "do_table": [
      [
       "Text im Panel",
@@ -5281,11 +5281,11 @@
      ],
      [
       "`The supply cycle was stopped and PROG 5V is off: tap CONNECT to switch it on again.`",
-      "The same on a port that runs from PROG 5V. Tap CONNECT to switch it on again."
+      "The same on a port that runs from PROG 5V. Hold CONNECT for 2s to switch it on again."
      ],
      [
       "`The supply cycle was stopped and the servo node's rail is off: tap CONNECT again.`",
-      "The same on a servo node's port. Tap CONNECT again."
+      "The same on a servo node's port. Hold CONNECT for 2s again."
      ],
      [
       "`WAIT BEFORE PWM did not act: update the IOmcu to use it.`",
@@ -5318,11 +5318,11 @@
      ],
      [
       "`Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Tippe auf VERBINDEN, das schaltet ein.`",
-      "Dasselbe an einem Port, der aus PROG 5V läuft. Tippe auf VERBINDEN, um es wieder einzuschalten."
+      "Dasselbe an einem Port, der aus PROG 5V läuft. Halte VERBINDEN 2s, um es wieder einzuschalten."
      ],
      [
       "`Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Tippe auf VERBINDEN.`",
-      "Dasselbe an einem Port des Servo Moduls. Tippe erneut auf VERBINDEN."
+      "Dasselbe an einem Port des Servo Moduls. Halte VERBINDEN erneut 2s."
      ],
      [
       "`WARTEN VOR PWM wirkte nicht: Aktualisiere den IOmcu, um es zu nutzen.`",
@@ -5936,7 +5936,7 @@
     "title": "CONNECT on the ESC signal wire ends with a line about the target or the IOmcu",
     "see": "a line on the ESC signal wire page names the output, the pin, the voltage, the heartbeat or the IOmcu. No session starts.",
     "why": "the IOmcu takes the signal pin of the target for the session and refuses it when the target does not exist, has no pin, or is in use, or when the IOmcu cannot trust its heartbeat. The panel refuses voltage and current limits that the supply cannot give.",
-    "do": "find the line in the table and do what it says. Then tap CONNECT again.",
+    "do": "find the line in the table and do what it says. Then hold CONNECT for 2s again.",
     "do_table": [
      [
       "Panel text",
@@ -5989,7 +5989,7 @@
     "title": "VERBINDEN an der ESC-Signalleitung endet mit einer Zeile zum Ziel oder zum IOmcu",
     "see": "eine Zeile auf der Seite ESC-Signalleitung nennt den Ausgang, den Pin, die Spannung, den Heartbeat oder den IOmcu. Es beginnt keine Sitzung.",
     "why": "der IOmcu nimmt für die Sitzung den Signalpin des Ziels und lehnt ab, wenn das Ziel nicht existiert, keinen Pin hat oder belegt ist oder wenn der IOmcu seinem Heartbeat nicht traut. Das Panel lehnt Spannungs- und Stromgrenzen ab, die das Netzteil nicht liefern kann.",
-    "do": "suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN.",
+    "do": "suche die Zeile in der Tabelle und tu, was sie sagt. Halte danach VERBINDEN erneut 2s.",
     "do_table": [
      [
       "Text im Panel",
@@ -6457,7 +6457,7 @@
       "The output did not take the pin back. ARM stays refused until it does. TRY PIN AGAIN asks the output again to take the pin back."
      ],
      [
-      "`The session holds the pin. First: tap PIN BACK.`",
+      "`The session holds the pin. First: PIN BACK.`",
       "A second step needs the pin back first."
      ],
      [
@@ -6486,7 +6486,7 @@
    "de": {
     "title": "Die Seite ESC-Signalleitung behält den Pin nach einem Stopp oder Fehler, oder ARM wird wegen eines Pins abgelehnt",
     "see": "die Seite bietet nach einem Stopp, einem Fehler oder einem abgelehnten Befehl STOP LÖSEN und PIN ZURÜCK an, oder nur PIN ZURÜCK, oder das Alarmband meldet kein ARM wegen eines ESC-Pins. Eine Zeile nennt den nächsten Schritt.",
-    "why": "die Sitzung hält den Signalpin von VERBINDEN bis PIN ZURÜCK oder ZURÜCK. Ein Stopp oder Fehler beendet den Schritt und behält den Pin. Nach einem Stopp oder Fehler hält das Panel SUPPLY OFF verriegelt, bis der Pin frei ist, sodass die Versorgung nicht einschalten kann, solange die Sitzung den Pin hält. ARM wird abgelehnt, solange ein Pin belegt ist.",
+    "why": "die Sitzung hält den Signalpin von VERBINDEN bis PIN ZURÜCK oder ZURÜCK. Ein Stopp oder Fehler beendet den Schritt und behält den Pin. Nach einem Stopp oder Fehler hält das Panel das Netzteil verriegelt aus, bis der Pin frei ist, sodass die Versorgung nicht einschalten kann, solange die Sitzung den Pin hält. ARM wird abgelehnt, solange ein Pin belegt ist.",
     "do": "suche die Zeile in der Tabelle und tu, was sie sagt.",
     "do_table": [
      [
@@ -6522,7 +6522,7 @@
       "Der Ausgang nahm den Pin nicht zurück. ARM bleibt abgelehnt, bis er es tut. PIN NOCHMALS fordert den Ausgang erneut auf, den Pin zurückzunehmen."
      ],
      [
-      "`Die Sitzung hält den Pin. Zuerst: tap PIN BACK.`",
+      "`Die Sitzung hält den Pin. Zuerst: PIN ZURÜCK.`",
       "Ein zweiter Schritt braucht zuerst den Pin zurück."
      ],
      [
@@ -6924,7 +6924,7 @@
      ],
      [
       "`Supply is simulated. RUN needs a PD mini.`",
-      "The PD mini is disabled on SETUP, so the panel's supply model takes its place and switches nothing."
+      "The PD mini is OFF on SUPPLY > OPTIONS, so the panel's supply model takes its place and switches nothing."
      ],
      [
       "`The panel cannot see that the supply is off. Check the PD mini's wires, or switch it off on SUPPLY.`",
@@ -6957,7 +6957,7 @@
      ],
      [
       "`Netzteil ist simuliert. START benötigt einen PD mini.`",
-      "Der PD mini ist auf SETUP abgeschaltet, daher tritt das Netzteilmodell des Panels an seine Stelle und schaltet nichts."
+      "Der PD mini steht auf SUPPLY > OPTIONEN auf AUS, daher tritt das Netzteilmodell des Panels an seine Stelle und schaltet nichts."
      ],
      [
       "`Das Panel sieht nicht, ob das Netzteil aus ist. Prüfe die Kabel des PD mini oder schalte es auf SUPPLY aus.`",
@@ -7555,7 +7555,7 @@
    "de": {
     "title": "Das Alarmband meldet, dass der PD mini oder das Netzteil seinen Ausgang ausgeschaltet hat",
     "see": "das Alarmband nennt den PD mini, die Eingangsspannung, eine Grenze oder den IOmcu. Der Ausgang von SUPPLY ist aus.",
-    "why": "der PD mini, der IOmcu oder das Panel hat den Ausgang ausgeschaltet. Der Ausgang bleibt aus, bis du ihn mit dem 2s-Halten auf OUTPUT ON wieder einschaltest.",
+    "why": "der PD mini, der IOmcu oder das Panel hat den Ausgang ausgeschaltet. Der Ausgang bleibt aus, bis du ihn mit dem 2s-Halten auf AUSGANG EIN wieder einschaltest.",
     "do": "suche die Zeile in der Tabelle, beseitige die Ursache, dann schalte den Ausgang auf SUPPLY wieder ein.",
     "do_table": [
      [
@@ -7711,7 +7711,7 @@
    "de": {
     "title": "Der PD mini schaltet nicht ein, nimmt einen Wert nicht an oder seine Pins werden abgelehnt",
     "see": "eine Zeile im Alarmband oder auf SUPPLY sagt, dass der PD mini nicht antwortet, nicht schaltet, die Spannung nicht annimmt oder dass sich seine Pins oder Anschlüsse änderten.",
-    "why": "das Panel steuert den PD mini über den IOmcu, über seine Pins und eine serielle Leitung. OUTPUT ON ist grau und nimmt kein Halten an, solange der Kopf `ANTWORTET NICHT` zeigt. Der IOmcu lehnt reservierte Pins, Ausgangspins, Pins des Sensorbusses oder des Phasenabgriffs und den anderen Pin des PD mini ab. Er ändert die Pins nur, solange der Ausgang des Moduls AUS zeigt. Die Meldung verschwindet, sobald ein Lesen die verlangte Verdrahtung bestätigt.",
+    "why": "das Panel steuert den PD mini über den IOmcu, über seine Pins und eine serielle Leitung. AUSGANG EIN ist grau und nimmt kein Halten an, solange der Kopf `ANTWORTET NICHT` zeigt. Der IOmcu lehnt reservierte Pins, Ausgangspins, Pins des Sensorbusses oder des Phasenabgriffs und den anderen Pin des PD mini ab. Er ändert die Pins nur, solange der Ausgang des Moduls AUS zeigt. Die Meldung verschwindet, sobald ein Lesen die verlangte Verdrahtung bestätigt.",
     "do": "suche die Zeile in der Tabelle und tu, was sie sagt.",
     "do_table": [
      [
@@ -7720,7 +7720,7 @@
      ],
      [
       "`PD mini antwortet nicht. Prüfe seine Pins in den OPTIONEN und die Kabel.`",
-      "Ein Tippen auf OUTPUT ON, solange der Kopf `ANTWORTET NICHT` zeigt. Prüfe die Pins unter OPTIONEN und die Kabel."
+      "Ein Tippen auf AUSGANG EIN, solange der Kopf `ANTWORTET NICHT` zeigt. Prüfe die Pins unter OPTIONEN und die Kabel."
      ],
      [
       "`Das Netzteil ging nicht an. Prüfe Eingang und Kabel des PD mini, dann versuche es neu.`",
@@ -7903,7 +7903,7 @@
      ],
      [
       "`Das Netzteil bleibt aus: Ein Bluetooth-Koppeln läuft. Schließe es zuerst ab.`",
-      "Das Flash-Schreiben der Schlüssel eines Koppelns blockiert OUTPUT OFF und die Abschaltungen. Schließe zuerst das Koppeln ab."
+      "Das Flash-Schreiben der Schlüssel eines Koppelns blockiert AUSGANG AUS und die Abschaltungen. Schließe zuerst das Koppeln ab."
      ],
      [
       "`Die Servoprogrammierung belegt das Netzteil: Tippe dort zuerst auf VERLASSEN.`",
@@ -8326,7 +8326,7 @@
    "de": {
     "title": "Das Alarmband meldet, dass ein Stromsensor über seinem Bereich oder seiner Grenze liegt",
     "see": "eine Zeile im Alarmband nennt den INA228 oder einen INA3221-Kanal mit einem Strom.",
-    "why": "ein INA228 las das Ende seines Bereichs im letzten Fenster von 50ms, oder ein INA3221-Kanal überschritt die für ihn gesetzte Grenze. Keine der beiden Zeilen erscheint bei Range warnings OFF, außer der Grenze eines Kanals.",
+    "why": "ein INA228 las das Ende seines Bereichs im letzten Fenster von 50ms, oder ein INA3221-Kanal überschritt die für ihn gesetzte Grenze. Keine der beiden Zeilen erscheint bei Messbereichswarnung AUS, außer der Grenze eines Kanals.",
     "do": "suche die Zeile in der Tabelle und tu, was sie sagt.",
     "do_table": [
      [
@@ -8335,7 +8335,7 @@
      ],
      [
       "`Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.`",
-      "Der INA228 las das Ende seines Bereichs im letzten Fenster von 50ms oder seit dem Wechsel auf ARMED. Erhöhe INA228 max current auf SENSORS."
+      "Der INA228 las das Ende seines Bereichs im letzten Fenster von 50ms oder seit dem Wechsel auf ARMED. Erhöhe INA228-Höchststrom auf SENSORS."
      ],
      [
       "`INA3221 0x41 CH2 (PORT 1) ging über seine Grenze von 0.80A. Prüfe die Last.`",
