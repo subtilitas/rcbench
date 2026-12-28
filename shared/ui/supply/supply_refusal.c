@@ -99,18 +99,25 @@ bool supply_refusal_gate_moved(uint8_t *seen)
 const char *supply_refusal_gate(supply_gate_t line)
 {
     static char s_line[SUPPLY_GATE_COUNT][96];
-    static const ui_text_id_t k_text[SUPPLY_GATE_COUNT] = {
-        [SUPPLY_GATE_WIFI]  = TX_WF_NEEDS_1,
-        [SUPPLY_GATE_IOMCU] = TX_UPD_CU_UNSAFE,
-        [SUPPLY_GATE_C6]    = TX_C6_WHY_SUPPLY,
-    };
     if ((unsigned)line >= (unsigned)SUPPLY_GATE_COUNT) {
         return "";
     }
     const uint8_t names = gate_names();
-    snprintf(s_line[line], sizeof(s_line[line]), ui_tr(k_text[line]),
-             names == (NAMES_OUT | NAMES_P5) ? TR(GATE_BOTH)
-             : names == NAMES_P5             ? "PROG 5V"
-                                             : TR(GATE_OUTPUT));
-    return s_line[line];
+    const char *const on = names == (NAMES_OUT | NAMES_P5) ? TR(GATE_BOTH)
+                           : names == NAMES_P5             ? "PROG 5V"
+                                                           : TR(GATE_OUTPUT);
+    char *const out = s_line[line];
+    switch (line) {
+    case SUPPLY_GATE_WIFI:
+        snprintf(out, sizeof(s_line[0]), TR(WF_NEEDS_1), on);
+        break;
+    case SUPPLY_GATE_IOMCU:
+        snprintf(out, sizeof(s_line[0]), TR(UPD_CU_UNSAFE), on);
+        break;
+    case SUPPLY_GATE_C6:
+    default:
+        snprintf(out, sizeof(s_line[0]), TR(C6_WHY_SUPPLY), on);
+        break;
+    }
+    return out;
 }
