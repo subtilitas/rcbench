@@ -27,6 +27,7 @@
 #include "servo_ready_int.h"
 #include "supply_screen.h"
 #include "ui_text.h"
+#include "../../shared/ui/frame/ui_text_test.h"
 
 /**
  * @brief Whether state @p v fits a row: its first READY_VALUE_CELLS cells

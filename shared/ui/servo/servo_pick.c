@@ -45,6 +45,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_int.h"
+#include "servo_screen_test.h"
 
 setting_id_t svs_family_id(servo_fn_t fn)
 {

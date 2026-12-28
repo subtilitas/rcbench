@@ -14,6 +14,8 @@
 #include "logview_cmp_rig.h"
 
 #include "../../shared/ui/logs/log_table_int.h"
+#include "../../shared/ui/logs/log_cursors_test.h"
+#include "../../shared/ui/logs/log_table_test.h"
 
 /* ------------------------------------------------------------- the cases */
 

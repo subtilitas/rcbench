@@ -15,6 +15,7 @@
 #include "outputs_screen.h"
 #include "outputs_screen_int.h"
 #include "picker_screen.h"
+#include "picker_screen_test.h"
 #include "port_view.h"
 
 #include "picker_screen_int.h"

@@ -113,7 +113,7 @@ TEST_CASE(a_ring_read_returns_the_words_written_since_the_last_read)
     put(3, 120, false);
     CHECK_EQ(edge_ring_take(&r, ring, SIZE, 4u, 130u, out, 8u, &lap), 1);
     CHECK_EQ(out[0].t, 120);
-    CHECK_EQ(r.overruns, 0u);
+    CHECK_EQ(r.laps, 0u);
 }
 
 TEST_CASE(a_read_follows_the_ring_across_its_end_and_in_batches)
@@ -157,7 +157,7 @@ TEST_CASE(a_lap_of_the_dma_shows_in_the_slot_of_the_last_word_taken)
     }
     CHECK_EQ(edge_ring_take(&r, ring, SIZE, wr % SIZE, t, out, 32u, &lap), 0);
     CHECK(lap);
-    CHECK_EQ(r.overruns, 1u);
+    CHECK_EQ(r.laps, 1u);
     /* The reader starts after the newest word: nothing more until more is
      * written, and the next word is read in order. */
     CHECK_EQ(edge_ring_take(&r, ring, SIZE, wr % SIZE, t, out, 32u, &lap), 0);
@@ -165,7 +165,7 @@ TEST_CASE(a_lap_of_the_dma_shows_in_the_slot_of_the_last_word_taken)
     put(wr++, t += 10u, true);
     CHECK_EQ(edge_ring_take(&r, ring, SIZE, wr % SIZE, t, out, 32u, &lap), 1);
     CHECK_EQ(out[0].t, t);
-    CHECK_EQ(r.overruns, 1u);
+    CHECK_EQ(r.laps, 1u);
 }
 
 TEST_CASE(a_whole_ring_written_between_reads_is_a_lap_too)
@@ -197,7 +197,7 @@ TEST_CASE(a_lap_before_the_first_read_is_an_overrun)
     }
     CHECK_EQ(edge_ring_take(&r, ring, SIZE, 5u, t, out, 32u, &lap), 0);
     CHECK(lap);
-    CHECK_EQ(r.overruns, 1u);
+    CHECK_EQ(r.laps, 1u);
     /* The reader is after the newest word: the next word comes alone. */
     put(5, t += 10u, true);
     CHECK_EQ(edge_ring_take(&r, ring, SIZE, 6u, t, out, 32u, &lap), 1);

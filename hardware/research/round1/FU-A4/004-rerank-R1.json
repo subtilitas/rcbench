@@ -139,7 +139,7 @@
    {
     "figure": "re-rank JLCPCB re-read",
     "value": "Exact matches (stockCount / canPresaleNumber, library type, USD at 1): C39843328 RP2354B 2977 / 2820, expand, 1.5335, erpComponentName SC1512(13)-A4. C20625731 ABM8-272-T3 15120 / 14476, expand, 0.619. C42411119 AOTA-B201610S3R3-101-T 4561 / 4070, expand, 0.2827. C3222575 VLS4015CX-3R3M-H 1845 / 1845, expand, 0.3325. C17430655 74438357033 78 / 77, expand, 3.3691. Every ranked part passes rule 4 at the gate of max(5 x 5, 50) = 50. Figures for P3's finds: C542316 ETQP3M3R3KVP 163 / 154. C5342047 XAL5030-332MEC 117 / 103. C6937839 XGL4020 1446 / 1442. C2937437 XAL4030 1546 / 1531. C19191691 XEL4030 768 / 767. C19191620 XAL6030 770 / 764. C19191645 XEL6030 74 / 70. C3220968 BCL322520RT-3R3M-D 1230 / 1227. C2045178 SPM3015T-3R3M-LR 1950 / 1950. C284149 ADUM3160BRWZ-RL 5068 / 4946. C57791 ADUM4160BRWZ-RL 5531 / 5334. C5216549 ISOUSB111DWR 33 / 25, which fails rule 4. C2650411 TPD2S300YFFR 205 / 193. C511465 VBUS54CV-HSF-G4-08 2919 / 2908",
-    "source": "python3 /home/claude/rcbench-research/round1/tools/c9784e63b4dfa30d/vendors.py jlcpcb C<digits> (https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList), each read 2026-09-29T09:06:04Z"
+    "source": "python3 round1/tools/c9784e63b4dfa30d/vendors.py jlcpcb C<digits> (https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList), each read 2026-09-29T09:06:04Z"
    },
    {
     "figure": "inductor order beyond the cap",

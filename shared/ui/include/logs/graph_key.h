@@ -80,9 +80,6 @@ typedef struct {
 /** @brief Its height on every card, px. */
 #define GRAPH_KEY_H  40
 
-/** @brief Every card forgets its run, as at power-on. */
-void graph_key_reset(void);
-
 /**
  * @brief Card @p k's last run, as it stands now.  The key keeps a name of
  *        LOG_LABELLED_MAX bytes and a folder of CARD_RUN_DIR_MAX - 1, a

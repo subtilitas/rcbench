@@ -16,6 +16,7 @@
 #include "link_pages_prog.h"
 #include "out_bind.h"
 #include "pin_take.h"
+#include "../../shared/ui/outputs/copy_pick_test.h"
 
 #define LINE_GPIO 0u
 

@@ -23,6 +23,7 @@
  */
 
 #include "balance_screen.h"
+#include "balance_screen_test.h"
 
 #include <math.h>
 #include <stdio.h>

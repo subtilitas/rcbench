@@ -18,6 +18,7 @@
 #include "greatest.h"
 
 #include "dial_stream.h"
+#include "../../shared/ui/wireless/dial_stream_test.h"
 
 /** @brief A MOTOR face at 25.0% with a few readings. */
 static dial_model_t motor_model(void)

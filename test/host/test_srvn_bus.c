@@ -23,6 +23,7 @@
 #include "out_bind.h"
 #include "rcnode.h"
 #include "srvn_bus.h"
+#include "../../shared/ui/servo_node/srvn_bus_test.h"
 
 /** @brief Board 4's GPIO of S1 to S9. */
 static const uint8_t k_gpio[SNB_PORTS] = { 20, 16, 18, 24, 22, 26, 28, 30, 32 };

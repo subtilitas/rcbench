@@ -8,17 +8,17 @@
   "hosts": [
    {
     "host": "jlcpcb.com",
-    "url": "python3 /home/claude/rcbench-research/round1/tools/c9784e63b4dfa30d/vendors.py jlcpcb C39843328",
+    "url": "python3 round1/tools/c9784e63b4dfa30d/vendors.py jlcpcb C39843328",
     "client": "jlcpcb-api",
     "http_status": 200,
     "bytes": 811,
     "status_marker": "none",
     "reachable": true,
-    "note": "Read 2026-09-29T08:23:51Z from https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList. Exact match for C39843328: RP2354B, maker label Raspberry Pi, QFN-80-EP(10x10), stockCount 2982, canPresaleNumber 2825, componentLibraryType expand, erpComponentName SC1512(13)-A4, other_results 0. bytes is the size of vendors.py's printed JSON; the raw API response size is not exposed. The API carries no lifecycle field. Output kept in /home/claude/rcbench-research/round1/scratch/FU-A4/P0/run2/jlcpcb.json."
+    "note": "Read 2026-09-29T08:23:51Z from https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList. Exact match for C39843328: RP2354B, maker label Raspberry Pi, QFN-80-EP(10x10), stockCount 2982, canPresaleNumber 2825, componentLibraryType expand, erpComponentName SC1512(13)-A4, other_results 0. bytes is the size of vendors.py's printed JSON; the raw API response size is not exposed. The API carries no lifecycle field. Output kept in round1/scratch/FU-A4/P0/run2/jlcpcb.json."
    },
    {
     "host": "api.digikey.com",
-    "url": "python3 /home/claude/rcbench-research/round1/tools/c9784e63b4dfa30d/vendors.py digikey INA238AIDGSR",
+    "url": "python3 round1/tools/c9784e63b4dfa30d/vendors.py digikey INA238AIDGSR",
     "client": "digikey-api",
     "http_status": 200,
     "bytes": 953,
@@ -54,7 +54,7 @@
     "bytes": 2721447,
     "status_marker": "none",
     "reachable": true,
-    "note": "Run 2026-09-29T08:24:49Z to 08:24:51Z into a scratch bare repository, /home/claude/rcbench-research/round1/scratch/FU-A4/P0/run2/gitprobe. Exit 0. GIT_TRACE_CURL shows three HTTP/2 200 responses. FETCH_HEAD is 079c6f39023649b154152db30f1d781e884879bc, 'SDK 2.3.1 Release', committed 2026-09-04. bytes is the size of the fetched objects directory. Commit 23c82ca6ca976d956098cfafd25dbefa11584f5d is checked locally: git cat-file -e succeeds in the checkout."
+    "note": "Run 2026-09-29T08:24:49Z to 08:24:51Z into a scratch bare repository, round1/scratch/FU-A4/P0/run2/gitprobe. Exit 0. GIT_TRACE_CURL shows three HTTP/2 200 responses. FETCH_HEAD is 079c6f39023649b154152db30f1d781e884879bc, 'SDK 2.3.1 Release', committed 2026-09-04. bytes is the size of the fetched objects directory. Commit 23c82ca6ca976d956098cfafd25dbefa11584f5d is checked locally: git cat-file -e succeeds in the checkout."
    },
    {
     "host": "raw.githubusercontent.com",
@@ -448,7 +448,7 @@
    }
   ],
   "jlcparts": {
-   "path": "/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3",
+   "path": "jlcparts-2026-09-14/cache.sqlite3",
    "sha256": "48b41b803d7b6bbe0fa7e25b5db430a8421f8175ad559e2c4b4bfc3a73d28c26",
    "sha256_ok": true,
    "rows": 7161863,
@@ -457,7 +457,7 @@
   "snapshot": "2026-09-14T09:56:01Z (manifest.json \"created\": \"2026-09-14T09:56:01+00:00\", read 2026-09-29T08:23Z)",
   "monostable": {
    "commit": "23c82ca6ca976d956098cfafd25dbefa11584f5d",
-   "path": "/home/claude/rcbench-research/round1/monostable-23c82ca",
+   "path": "round1/monostable-23c82ca",
    "fetched": true
   },
   "checkout_head": "e13f5f60d2e553032b27a14f31ed4a93ef4fe828",

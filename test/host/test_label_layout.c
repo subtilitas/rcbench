@@ -15,6 +15,8 @@
 #include "greatest.h"
 
 #include "label_layout.h"
+#include "../../shared/ui/label/label_bitmap_test.h"
+#include "../../shared/ui/label/label_layout_test.h"
 
 static uint8_t s_bits[LABEL_BMP_MAX];
 static label_bmp_t s_bmp;

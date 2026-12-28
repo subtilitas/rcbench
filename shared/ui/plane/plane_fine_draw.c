@@ -10,6 +10,7 @@
 
 #include <stdio.h>
 
+#include "gfx_key.h"
 #include "servo_ready_int.h"
 #include "srvn_screen.h"
 #include "ui_theme.h"
@@ -103,13 +104,11 @@ uint32_t pf_signature(const plane_fine_view_t *f)
         f->hold.down ? 1u + (uint32_t)(f->hold.held_s * 1000.0f) : 0u,
         (uint32_t)f->hold.flash_ms,
     };
-    uint32_t h = 2166136261u;
+    uint32_t h = GFX_KEY_SEED;
     if (f->page == (uint8_t)PLANE_FINE_NONE) {
         return 0u;
     }
-    for (size_t i = 0u; i < sizeof(part) / sizeof(part[0]); ++i) {
-        h = (h ^ part[i]) * 16777619u;
-    }
+    h = gfx_key_words(h, part, sizeof(part) / sizeof(part[0]));
     return h;
 }
 

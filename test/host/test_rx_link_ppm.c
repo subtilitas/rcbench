@@ -30,6 +30,7 @@
 #include "link_pages_rx.h"
 #include "link_version.h"
 #include "rxu_edge.h"
+#include "../../shared/ui/receiver/analyser_screen_test.h"
 
 /* The decoder of bus 7: it takes bytes, and counts how many came since the
  * last resync so that a half edge shows. */

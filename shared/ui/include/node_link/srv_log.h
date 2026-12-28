@@ -156,12 +156,6 @@ typedef struct {
 } srv_log_t;
 
 /**
- * @brief No log, none before.
- * @param m The log; NULL does nothing.
- */
-void srv_log_init(srv_log_t *m);
-
-/**
  * @brief The frame's step: an auto log starts or ends, a log ends when the
  *        node goes.
  * @param m  The log.
@@ -208,13 +202,6 @@ void srv_log_card(srv_log_t *m, const srv_log_card_t *c);
 void srv_log_tell(srv_log_t *m, const srv_log_io_t *io);
 
 /**
- * @brief The level the logger follows: the running log's id, 0 for none.
- * @param m The log; NULL is 0.
- * @return The running log's id, 0 for none.
- */
-uint32_t srv_log_level(const srv_log_t *m);
-
-/**
  * @brief The header line, with its line feed.
  * @param buf Receives it.  @param n Its size, SRV_LOG_LINE_MAX.
  * @return Its length; 0 when it does not fit.
@@ -229,13 +216,6 @@ size_t srv_log_header(char *buf, size_t n);
  * @return Its length; 0 when it does not fit or for a NULL argument.
  */
 size_t srv_log_row(const rcnode_srv_win_t *w, uint32_t t_ms, char *buf, size_t n);
-
-/**
- * @brief The node's arm state as a row writes it.
- * @param state RCNODE_SRV_SAFE to RCNODE_SRV_ARM_ASK.
- * @return SAFE, ARMING, ARMED, CONFIRM; "" past them.
- */
-const char *srv_log_state(uint8_t state);
 
 #ifdef __cplusplus
 }

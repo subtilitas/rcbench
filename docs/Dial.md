@@ -166,7 +166,11 @@ no fall counts until the line was high for 3ms again: bounce counts nothing,
 and a detent of 0.5ms counts too. A line
 that stays low counts its one detent, and the other line goes on. Both lines
 low at once count one detent each way, which cancel. A line that is low at
-the start counts from its next fall on. `status` shows the detents of each direction,
+the start counts from its next fall on. Between two steps 64 edges wait at
+most (`DK518_RING_EDGES`, `shared/dial/dk518_ring.c`); one more is dropped,
+and the decoding starts anew at the first edge after it: the detents of the
+dropped edges and one under way at that edge are not counted, every later
+one is. `status` shows the detents of each direction,
 and `enc` the last 32 raw edges with the time each level lasted
 ([The USB console](#the-usb-console)).
 
@@ -267,7 +271,9 @@ sleep: the divider alone draws about 190µA from a 3.8V cell, the whole
 board's deep sleep current is not measured. An encoder line that is low as
 the K518 goes to sleep, the ring resting halfway or a stuck contact, does not
 wake it: a turn the other way does. With both lines low only the slide switch
-does, OFF and ON again. For storage, slide the switch
+does, OFF and ON again. A detent under way as it goes to sleep is waited out
+for up to 200ms right before the lines are read, so a turn either way wakes
+it. For storage, slide the switch
 OFF.
 
 ![the switch-off warning on the K518](img/dial-k518-off-warn.png)

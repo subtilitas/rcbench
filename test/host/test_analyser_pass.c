@@ -30,6 +30,7 @@
 #include "ui_theme.h"
 #include "link_pages_identity.h"
 #include "link_pages_rx.h"
+#include "../../shared/ui/receiver/analyser_pass_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

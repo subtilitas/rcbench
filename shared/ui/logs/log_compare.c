@@ -15,6 +15,7 @@
 
 #include "fm_rules.h"
 #include "log_compare.h"
+#include "log_compare_test.h"
 #include "log_fields.h"
 #include "log_preset.h"
 #include "log_sweep.h"

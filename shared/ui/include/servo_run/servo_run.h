@@ -66,7 +66,7 @@
  * What a run does is unchanged by the way it is started: the ARM + START
  * sequence (servo_start_seq.h), every guard, every error's "all outputs
  * off", and on a servo node port without the panel's grant the 2s hold on
- * the node's own card (servo_run_node_go()).  TEST on a servo node port is SERVO NODE > TEST's run (srvn_test.h).
+ * the node's own card (servo_run_node_go()).  TEST on a servo node port is SERVO NODE > TEST's run (srvn_test_run.h).
  *
  * State: the one configuration and the one hold noted, the frame task's.
  * No heap.
@@ -853,9 +853,6 @@ const char *servo_run_node_owed(void);
 /** @brief The line of the port the run that just ended gives back; NULL for
  *         none.  @return Valid until the next call. */
 const char *servo_run_node_returns(void);
-/** @brief Whether that port is the bound node's.
- *  @return true when that port is the bound node's. */
-bool servo_run_node_here(void);
 /** @brief The node port a screen needs the node's pages for: SERVO's target,
  *         and on PLANE the port that waits to go back.
  *  @param shown The screen shown.  @return 1 to 9; 0 none. */

@@ -29,6 +29,7 @@
 #include "ui_focus.h"
 #include "ui_setlist.h"
 #include "wl_search.h"
+#include "../../shared/ui/wireless/wl_search_test.h"
 
 /* ------------------------------------------------------------- the glass */
 

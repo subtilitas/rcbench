@@ -25,6 +25,7 @@
 #include "greatest.h"
 
 #include "pnode_rig.h"
+#include "../../shared/ui/wireless/pnode_ctl_test.h"
 
 TEST_CASE(the_profile_names_rcnodes_uuids)
 {

@@ -15,6 +15,8 @@
  * - snode-test-list: the CHANNELS list open, S4 picked (its BEC
  *   refuses START), S7 not.
  * - snode-test-run: a run at 4.80V, S3 moving ONE BY ONE.
+ * - snode-test-prep: START held, the sources and the set point asked; the
+ *   guide help-servo-node-test-run stands on it.
  * - snode-test-done: the run complete: S2 FAIL on its idle current.
  * - snode-test-steps: after it, S2's figures per step.
  *
@@ -263,6 +265,9 @@ void render_srvn_test_pose(const char *view)
     tap(SRVN_P_T_RUN, 0);          /* a press off the list closes it */
     ui_router_set_alert(NULL);
     hold(SRVN_P_T_RUN, 0);
+    if (strcmp(view, "snode-test-prep") == 0) {
+        return;                    /* STOP TEST, the node not asked yet */
+    }
     for (int i = 0; i < 2400 && srvn_screen_test_busy(); ++i) {
         tick();
         if (strcmp(view, "snode-test-run") == 0 && m.v.f.arm == RCNODE_SRV_ARMED

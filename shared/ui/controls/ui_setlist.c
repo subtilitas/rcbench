@@ -15,6 +15,7 @@
  * entry macro of the same name. */
 #include "ui_text.h"
 #include "ui_setlist.h"
+#include "ui_setlist_test.h"
 
 #include <stdio.h>
 #include <string.h>

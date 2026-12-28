@@ -37,6 +37,8 @@
 #include "node_balance.h"
 #include "settings.h"
 #include "ui_text.h"
+#include "../../shared/ui/wireless/bal_ctl_test.h"
+#include "../../shared/ui/wireless/nb_core_test.h"
 
 /** @brief A steady report, as bal_rig.h's. */
 static rcnode_bal_report_t steady(uint16_t mg, uint16_t tenths, uint16_t rpm)

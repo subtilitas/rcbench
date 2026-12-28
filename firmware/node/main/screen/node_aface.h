@@ -64,7 +64,7 @@ extern "C" {
 /** @} */
 
 /** @brief The ANGLE role's own settings, kept in NVS (node_ang.c,
- *         node_ws185_pwr.c). */
+ *         node_latch.c). */
 typedef struct {
     uint8_t  axis;     /**< NAF_AXIS_* */
     uint16_t len_mm;   /**< LENGTH, mm: 0 none, else 10 to 500 */

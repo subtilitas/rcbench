@@ -443,18 +443,6 @@ void ui_bar(gfx_canvas_t *c, gfx_rect_t r, float frac, float peak_frac,
             gfx_color_t color);
 
 /**
- * @brief Right-aligned numeric readout in the hero face, with a unit suffix.
- *
- * @param c the canvas to draw on
- * @param box the readout's box
- * @param number the number
- * @param unit the unit
- * @param color the number's color
- */
-void ui_value(gfx_canvas_t *c, gfx_rect_t box, const char *number,
-              const char *unit, gfx_color_t color);
-
-/**
  * @brief Format @p value with @p decimals decimal places (0 to 3); a non-finite
  *  value prints as "--".
  *
@@ -557,14 +545,6 @@ void ui_rule(gfx_canvas_t *c, int x, int y, int w, gfx_color_t color);
 /** @brief The row height from which a choice face or row draws in the
  *         20 x 36 face: 56px (8.4mm), the plan's choice row. */
 #define UI_CHOICE_ROW_H 56
-
-/**
- * @brief The face a choice face or row @p h px tall draws its text in.
- * @param h The face's or the row's height, in pixels.
- * @return UI_FONT_TAG (20 x 36) from UI_CHOICE_ROW_H on, UI_FONT_HEAD
- *         (16 x 28) under it.
- */
-const gfx_font_t *ui_choice_font(int h);
 
 /**
  * @brief The face a choice face or row draws @p text in.
@@ -895,18 +875,6 @@ bool ui_hold_left(ui_hold_t *h);
  *              ui_hold_flash_left() spends it.
  */
 void ui_hold_flash_step(ui_hold_t *h, float dt_s);
-
-/**
- * @brief The flash's time left, @p ms_left, after @p dt_s seconds.
- *
- * One step goes no further than the start of the next phase, so every
- * phase is drawn on at least one frame at any frame rate: at 10 frames a
- * second the flash takes 6 frames, 600ms, instead of skipping phases.
- * @param ms_left The time left, in ms.
- * @param dt_s    The time passed, in seconds; under 0 counts as 0.
- * @return The time left, 0 at the least.
- */
-int ui_hold_flash_left(int ms_left, float dt_s);
 
 /**
  * @brief Whether the hold's flash runs.

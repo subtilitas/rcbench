@@ -1669,14 +1669,14 @@
     "figure": "found V29",
     "verdict": "confirmed",
     "evidence": "STATUS.md:340 reads 'Every stop latches; nothing re-arms on its own.' The F11 answer (Research.md:539) is a hardware latch cleared only by an operator control. A latch powering up clear would enable the gates with no operator action, so 'set' follows; IOBoard.md:194 keeps the enable low through the ramp",
-    "source": "/home/claude/rcbench-research/round1/checkout-e13f5f60d2e5 STATUS.md:340, hardware/docs/Research.md:539, hardware/docs/IOBoard.md:194",
+    "source": "round1/checkout-e13f5f60d2e5 STATUS.md:340, hardware/docs/Research.md:539, hardware/docs/IOBoard.md:194",
     "read_at": "2026-09-29T06:03:49Z"
    },
    {
     "figure": "found V30",
     "verdict": "confirmed",
     "evidence": "Monostable.md test step 7 (:557-561) times the enable node falling 155 ms to 185 ms after the last edge, and step 10 (:582-585) passes on low pulses of the enable node under retriggering; both need the enable node to keep the monostable's timing, so the latch sits between the node and the gates. IOBoard.md:196 describes the latch and the gates",
-    "source": "/home/claude/rcbench-research/round1/monostable-23c82ca/hardware/docs/Monostable.md:557-561, :582-585; IOBoard.md@e13f5f6:196",
+    "source": "round1/monostable-23c82ca/hardware/docs/Monostable.md:557-561, :582-585; IOBoard.md@e13f5f6:196",
     "read_at": "2026-09-29T06:03:49Z"
    },
    {
@@ -1949,7 +1949,7 @@
     "figure": "P2 report: Digi-Key readings in this return",
     "verdict": "confirmed",
     "evidence": "P2's saved answers for the shortlisted parts run from 04:40:22Z (BTS7004-1EPP) to 04:44:58Z; SN74LVC1G04DBVR came back cached from 04:37:37Z; the drop readings (04:52:53Z to 04:53:12Z) are for dropped parts. Duplicate-product answers were read by keyword search, as for SN74AUP1G17DBVR today",
-    "source": "/home/claude/rcbench-research/round1/scratch/FU-A3/P2-R3/dk/*.json; vendors.py digikey (cached)",
+    "source": "round1/scratch/FU-A3/P2-R3/dk/*.json; vendors.py digikey (cached)",
     "read_at": "2026-09-29T06:03:49Z"
    },
    {
@@ -1963,14 +1963,14 @@
     "figure": "P2 report: document readings",
     "verdict": "confirmed",
     "evidence": "P2's doclog.json holds each listed [Dn] with the stated URL, client and read_at (D1 04:43:08Z to D72 04:48:51Z), HTTP 200, and D26 HTTP 403 at 04:43:19Z. Every datasheet URL re-fetched here answered 200 between 05:39:26Z and 05:39:42Z with the same byte counts for D1, D2, D7 to D12, D15, D17, D34, D41, D43; the Bourns page D26 answered 403 again at 06:00:38Z",
-    "source": "/home/claude/rcbench-research/round1/scratch/FU-A3/P2-R3/doclog.json; vendors.py fetch",
+    "source": "round1/scratch/FU-A3/P2-R3/doclog.json; vendors.py fetch",
     "read_at": "2026-09-29T06:00:38Z"
    },
    {
     "figure": "P2 report: tree readings",
     "verdict": "confirmed",
     "evidence": "STATUS.md:340, settings.c:39-41, programmer_screen.c:139-141, :199-204, OpenYGE.md:245 and :290, Research.md:62, :281, :539, :543, :567, :600-614, IOBoard.md:182-198 and :475, hardware/STATUS.md:25, :26, :37 at e13f5f6, and Monostable.md:30, :411-416, :451-455, :557-561, :582-585 at 23c82ca carry the text the found values cite",
-    "source": "/home/claude/rcbench-research/round1/checkout-e13f5f60d2e5; /home/claude/rcbench-research/round1/monostable-23c82ca",
+    "source": "round1/checkout-e13f5f60d2e5; round1/monostable-23c82ca",
     "read_at": "2026-09-29T06:03:49Z"
    },
    {
@@ -2047,7 +2047,7 @@
     "figure": "re-rank report: JLCPCB readings in this return",
     "verdict": "confirmed",
     "evidence": "The re-rank's saved answers carry the stated times and figures (C547076 8953/8951 05:26:28Z ... C2068681 0/0 05:27:50Z). Re-read: C547076 8953/8951, C3241572 2314/2314, C354056 934/925, C2066812 4321/4236, C79147 12992/12562, C79148 2365/1289, C5381650 835/835, C2067319 774/768, C2068178 3/3, C2068681 0/0",
-    "source": "/home/claude/rcbench-research/round1/scratch/FU-A3/rerank-R3/jlc/*.json; vendors.py jlcpcb",
+    "source": "round1/scratch/FU-A3/rerank-R3/jlc/*.json; vendors.py jlcpcb",
     "read_at": "2026-09-29T05:51:52Z"
    },
    {
@@ -2068,7 +2068,7 @@
     "figure": "re-rank report: tree readings",
     "verdict": "confirmed",
     "evidence": "The Research.md rows, IOBoard.md:180-200 and Monostable.md:140-240 and :300-352 exist as cited; grep of shared/ at e13f5f6 for 4538, TPS3852, EVPAA and EVP-AA returns no match",
-    "source": "/home/claude/rcbench-research/round1/checkout-e13f5f60d2e5; /home/claude/rcbench-research/round1/monostable-23c82ca",
+    "source": "round1/checkout-e13f5f60d2e5; round1/monostable-23c82ca",
     "read_at": "2026-09-29T06:03:49Z"
    },
    {

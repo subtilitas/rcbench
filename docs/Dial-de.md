@@ -173,7 +173,12 @@ wieder 3ms high war: Prellen zählt nichts, und eine Rastung von 0,5ms zählt
 auch. Eine Leitung, die low bleibt, zählt ihre eine Rastung, und die andere
 zählt weiter. Beide Leitungen zugleich low
 zählen eine Rastung in jede Richtung, die sich aufheben. Eine Leitung, die
-beim Start low ist, zählt ab dem nächsten Fallen. `status` zeigt die
+beim Start low ist, zählt ab dem nächsten Fallen. Zwischen zwei Schritten
+warten höchstens 64 Flanken (`DK518_RING_EDGES`,
+`shared/dial/dk518_ring.c`); jede weitere fällt weg, und das Dekodieren
+beginnt an der ersten Flanke danach neu: Die Rastungen der weggefallenen
+Flanken und eine, die an dieser Flanke gerade läuft, zählen nicht, jede
+spätere zählt. `status` zeigt die
 Rastungen jeder Richtung, `enc` die letzten 32 rohen Flanken mit der Dauer
 jedes Pegels ([Die USB-Konsole](#die-usb-konsole)).
 
@@ -280,7 +285,9 @@ ganzen Boards im Deep Sleep ist nicht gemessen. Eine Encoder-Leitung, die
 beim Einschlafen low ist, weil der Ring halb zwischen zwei Rastungen steht oder
 ein Kontakt klemmt, weckt den K518 nicht: Ein Dreh in die andere Richtung weckt
 ihn. Sind beide Leitungen low, weckt ihn nur der Schiebeschalter, AUS und
-wieder EIN. Zum Lagern den Schalter
+wieder EIN. Eine Rastung, die beim Einschlafen gerade läuft, wird direkt vor
+dem Lesen der Leitungen bis zu 200ms abgewartet, also weckt ein Dreh in jede
+Richtung. Zum Lagern den Schalter
 auf AUS schieben.
 
 ![die Warnung vor dem Ausschalten auf dem K518](img/de/dial-k518-off-warn.png)

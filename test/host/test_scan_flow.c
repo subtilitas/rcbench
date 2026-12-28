@@ -16,6 +16,9 @@
 
 #include "scan_flow.h"
 #include "servo_active.h"
+#include "../../shared/ui/frame/ui_band_test.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
+#include "../../shared/ui/setup/scan_flow_test.h"
 
 /** @brief A condition the rest of the case stands on: fail and return. */
 #define REQUIRE(c)                                                            \

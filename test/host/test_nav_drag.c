@@ -29,6 +29,7 @@
 #include "nav_rig.h"
 #include "supply_screen.h"
 #include "supply_spots.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
 
 #define SV_SHAFT_P_X SV_SHAFT_X
 

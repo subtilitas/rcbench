@@ -28,14 +28,6 @@ extern "C" {
 #endif
 
 /**
- * @brief One packet's window into @p out, every port's: its number, the
- *        current and voltage sample bits and the figures.
- * @param out Receives it; have is true.  NULL does nothing.
- * @param w   The packet; NULL gives a row without a window.
- */
-void srv_win_log_take(log_node_t *out, const rcnode_srv_win_t *w);
-
-/**
  * @brief The windows of the stream @p c has not had, oldest first, into
  *        @p out (srv_win_next()).  @p out NULL with @p max 0 passes every
  *        packet waiting: a run's start drops what came before it.

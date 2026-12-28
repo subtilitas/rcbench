@@ -30,6 +30,7 @@
 #include "servo_end_ask.h"
 #include "servo_limrun.h"
 #include "servo_screen.h"
+#include "servo_screen_test.h"
 #include "settings.h"
 #include "ui_text.h"
 #include "ui_theme.h"

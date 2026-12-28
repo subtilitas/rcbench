@@ -47,6 +47,10 @@
 #include "upd_dev.h"
 #include "upd_spots.h"
 #include "wl_search.h"
+#include "../../shared/ui/frame/screen_dim_test.h"
+#include "../../shared/ui/frame/ui_focus_test.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
+#include "../../shared/ui/wireless/wl_search_test.h"
 
 /** @brief The ring's colour as ui_focus.c draws it. */
 static gfx_color_t ring_color(void)

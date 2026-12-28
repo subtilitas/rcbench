@@ -6,6 +6,7 @@
  */
 
 #include "upd_c6.h"
+#include "upd_c6_test.h"
 
 #include <stdio.h>
 #include <string.h>

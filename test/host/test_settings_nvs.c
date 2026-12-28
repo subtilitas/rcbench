@@ -23,6 +23,7 @@
 #include "settings.h"
 #include "settings_sensors.h"
 #include "ui_board.h"
+#include "../../shared/ui/supply/prog_choice_test.h"
 
 /* ------------------------------------------------------------------ NVS */
 

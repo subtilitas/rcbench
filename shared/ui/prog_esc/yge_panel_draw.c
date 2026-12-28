@@ -11,6 +11,7 @@
 #include "link_pages_yge.h"
 #include "yge_panel_int.h"
 #include "ui_theme.h"
+#include "yge_panel_test.h"
 
 /** @brief The button row's place of WRITE n VALUES. */
 #define ACT_WRITE 2

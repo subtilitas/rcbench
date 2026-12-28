@@ -195,13 +195,6 @@ void wln_name_tap(const wln_t *f, bool info_seen,
 const char *wln_locked(void);
 
 /**
- * @brief The text of a role as NODE ROLE shows it: its entry's name.
- * @param role RCNODE_ROLE_POWER, _BALANCE or _ANGLE.
- * @return The text; "?" for another role.
- */
-const char *wln_role_word(uint8_t role);
-
-/**
  * @brief NODE ROLE's value: the role INFO names, or wln_cfg_unknown()'s
  *        before the node's own settings are known.
  * @param f   The frame.

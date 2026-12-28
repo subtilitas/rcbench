@@ -6,6 +6,7 @@
  */
 
 #include "upd_run.h"
+#include "upd_run_test.h"
 
 #include "coproc_update_screen.h"
 #include "ui_screen.h"

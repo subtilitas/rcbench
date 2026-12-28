@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "hinge.h"
 #include "settings.h"
 
@@ -526,17 +527,6 @@ static void fire(void)
 }
 
 /**
- * @brief A number into the hash @p h, FNV-1a a word.
- * @param h the hash so far
- * @param v the number
- * @return the hash over it too
- */
-static uint32_t mix(uint32_t h, uint32_t v)
-{
-    return (h ^ v) * 16777619u;
-}
-
-/**
  * @brief A text into it.
  * @param h the hash so far
  * @param t the text
@@ -544,10 +534,7 @@ static uint32_t mix(uint32_t h, uint32_t v)
  */
 static uint32_t mix_text(uint32_t h, const char *t)
 {
-    for (; *t != '\0'; ++t) {
-        h = mix(h, (uint8_t)*t);
-    }
-    return mix(h, 0u);
+    return gfx_key_bytes(h, t, strlen(t) + 1u);
 }
 
 uint32_t pb_signature(void)
@@ -562,16 +549,15 @@ uint32_t pb_signature(void)
         pb.only ? 1u : 0u, ps.view, ps.row, ea_signature(),
         pb.over ? 1u + (uint32_t)pb.fine.power : 0u,
     };
-    uint32_t h = mix_text(2166136261u, pb.st.phase);
-    for (size_t i = 0u; i < sizeof(part) / sizeof(part[0]); ++i) {
-        h = mix(h, part[i]);
-    }
+    uint32_t h = mix_text(GFX_KEY_SEED, pb.st.phase);
+    h = gfx_key_words(h, part, sizeof(part) / sizeof(part[0]));
     for (uint8_t i = 0u; i < pb.rows; ++i) {
         h = mix_text(mix_text(h, pb.row[i].value), pb.row[i].why);
     }
     /* The hold's fade and its flash move with every frame. */
-    h = mix(h, pb.hold.down ? 1u + (uint32_t)(pb.hold.held_s * 1000.0f) : 0u);
-    return mix(mix(h, (uint32_t)pb.hold.flash_ms), pf_signature(&pb.fine));
+    h = gfx_key_word(h, pb.hold.down ? 1u + (uint32_t)(pb.hold.held_s * 1000.0f) : 0u);
+    h = gfx_key_word(h, (uint32_t)pb.hold.flash_ms);
+    return gfx_key_word(h, pf_signature(&pb.fine));
 }
 
 void pb_tick(float dt_s)

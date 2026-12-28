@@ -26,7 +26,9 @@
 #include <string.h>
 
 #include "esc_wire_panel.h"
+#include "gfx_key.h"
 #include "motor_screen.h"
+#include "motor_screen_test.h"
 #include "prog_registry.h"
 #include "supply_screen.h"
 #include "ui_text.h"
@@ -386,10 +388,8 @@ uint32_t mpp_strip_signature(uint8_t proto, uint64_t pins, bool known,
     char line[160];
     (void)motor_output_strip(line, sizeof(line), proto, pins, known, armed,
                              NULL);
-    uint32_t h = 2166136261u;
-    for (const char *q = line; *q != '\0'; ++q) {
-        h = (h ^ (uint8_t)*q) * 16777619u;
-    }
+    uint32_t h = GFX_KEY_SEED;
+    h = gfx_key_text(h, line);
     return h;
 }
 

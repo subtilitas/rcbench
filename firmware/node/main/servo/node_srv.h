@@ -385,7 +385,7 @@ void node_srv_console_register(void);
  *         of the servo screen (node_srv_disp.c). */
 void node_srv_disp_start(void);
 
-/** @brief Show that the image is not complete (nsp_draw_refused()) in place
+/** @brief Show that the image is not complete (nspl_draw_refused()) in place
  *         of the `sdisp` task's screens; no touch, no button. */
 void node_srv_disp_refused(void);
 

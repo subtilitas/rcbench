@@ -32,6 +32,10 @@
 #include "wit_frame.h"
 #include "link_pages_prog.h"
 #include "link_pages_status.h"
+#include "../../shared/ui/outputs/outputs_screen_test.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
+#include "../../shared/ui/supply/prog_choice_test.h"
 
 /** @brief The AS5600's center count. */
 #define CENTER_COUNT 2048

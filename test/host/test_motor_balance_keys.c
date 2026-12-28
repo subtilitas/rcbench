@@ -29,6 +29,8 @@
 #include "motor_balance.h"
 #include "node_balance.h"
 #include "ui_widgets.h"
+#include "../../shared/ui/motor/motor_balance_test.h"
+#include "../../shared/ui/motor/motor_screen_test.h"
 
 /** @brief BALANCE's pane, in screen coordinates. */
 static const gfx_rect_t k_area = { MO_BAL_X, MO_BAL_Y, MO_BAL_W, MO_BAL_H };

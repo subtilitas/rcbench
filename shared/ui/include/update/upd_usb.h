@@ -58,16 +58,6 @@ typedef struct {
  */
 void upd_usb_set(upd_usb_id_t id, const upd_usb_view_t *v);
 
-/** @brief Every row empty: the panel's start and the tests. */
-void upd_usb_reset(void);
-
-/**
- * @brief What a row shows.
- * @param id the node
- * @return the view; the servo node's for an id out of range
- */
-const upd_usb_view_t *upd_usb_view(upd_usb_id_t id);
-
 /**
  * @brief The rows that stand: the bound nodes, in order.
  * @param out the node of each row, UPD_USB_COUNT entries at most; NULL

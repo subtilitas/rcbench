@@ -29,6 +29,7 @@
 #include "pin_take.h"
 #include "port_view.h"
 #include "ui_board.h"
+#include "../../shared/ui/outputs/pin_take_test.h"
 
 #define PICO  ((uint16_t)OUTBIND_BOARD_PICO_HEADER)
 #define RBMOD ((uint16_t)OUTBIND_BOARD_RBMOD)

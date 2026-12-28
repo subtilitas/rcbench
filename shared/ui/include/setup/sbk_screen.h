@@ -86,18 +86,9 @@ gfx_rect_t sbk_screen_part(sbk_part_t part);
  */
 gfx_rect_t sbk_screen_row(int i);
 
-/** @brief The file chosen, an index of sbk_files(). @return It; -1 none. */
-int sbk_screen_chosen(void);
-
 /** @brief Whether the screen shows the restore offer.
  *  @return true when the screen shows the restore offer. */
 bool sbk_screen_offer(void);
-
-/**
- * @brief Whether HOLD 2s TO LOAD takes a press now.
- * @return true when HOLD 2s TO LOAD takes a press now.
- */
-bool sbk_screen_hold_ready(void);
 
 /**
  * @brief SETUP > SD CARD's rows after its settings and strings: SAVE

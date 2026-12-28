@@ -34,6 +34,8 @@
 #include "ui_help.h"
 
 #include "help_check.h"
+#include "../../shared/ui/frame/overview_screen_test.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
 
 /* A step the rest of a case cannot do without: names it and ends the case. */
 #define REQUIRE(cond)                                                         \

@@ -46,6 +46,7 @@
 #include "link_pages_prog.h"
 #include "servo_rauto_kst_rig.h"
 #include "ui_setlist.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 /* servo_screen_int.h's current-limit helpers, which this suite does not
  * take in whole. */

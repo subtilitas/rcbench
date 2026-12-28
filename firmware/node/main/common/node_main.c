@@ -22,7 +22,7 @@
  * no sleep policy: it neither sleeps when idle nor switches itself off on
  * its cell, and it refuses SLEEP from CONTROL and the console.  OFF is
  * taken.  The Waveshare 1.85 and 1.69 are always on as well, and their power
- * (node_ws185_pwr.c) takes the cell's reading each second for its cutoff
+ * (node_latch.c) takes the cell's reading each second for its cutoff
  * and AUTO OFF, and takes OFF.
  *
  * SPDX-License-Identifier: MIT
@@ -162,7 +162,7 @@ static void deep_sleep(bool timer)
  * @brief Leave: the display node's LED strip and the C6-Zero's LED dark,
  *        the link ends, the sensor to its lowest current, then deep
  *        sleep.  Does not return, except on the touch-face boards, whose
- *        off is node_ws185_off().
+ *        off is node_latch_off().
  *
  * @param act NODE_SLEEP or NODE_OFF.
  * @param low_reads The policy's low battery readings in a row, kept for the
@@ -171,11 +171,11 @@ static void deep_sleep(bool timer)
 static void go_down(node_act_t act, uint8_t low_reads)
 {
 #if NODE_BOARD_TFACE
-    /* The latch board's own off (node_ws185_pwr.c): it returns, since on
+    /* The latch board's own off (node_latch.c): it returns, since on
      * USB the board runs on. */
     (void)act;
     (void)low_reads;
-    node_ws185_off();
+    node_latch_off();
 #else
     const bool timer = act == NODE_SLEEP && node_role->timer_wake;
     ESP_LOGI(NODE_TAG, "%s", act == NODE_OFF
@@ -352,7 +352,7 @@ static void node_loop(void)
         publish_status(bat);
         print_line(bat);
 #if NODE_BOARD_TFACE
-        node_ws185_bat(bat);   /* the cutoff runs in either role */
+        node_latch_bat(bat);   /* the cutoff runs in either role */
 #endif
 #if !NODE_BOARD_ALWAYS_ON
         const node_inputs_t in = {

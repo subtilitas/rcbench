@@ -23,6 +23,8 @@
 #include "settings.h"
 #include "settings_screen.h"
 #include "ui_screen.h"
+#include "../../shared/ui/setup/scan_flow_test.h"
+#include "../../shared/ui/setup/scanner_pane_test.h"
 
 /** @brief The views' clock, ms. */
 #define T_MS 600000u

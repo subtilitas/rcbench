@@ -50,6 +50,9 @@
 #include "ui_screen.h"
 #include "ui_theme.h"
 #include "rbmod_told.h"
+#include "../../shared/ui/outputs/outputs_screen_test.h"
+#include "../../shared/ui/outputs/picker_screen_test.h"
+#include "../../shared/ui/outputs/port_view_test.h"
 
 #define BOARD ((uint16_t)OUTBIND_BOARD_PICO_HEADER)
 /* outputs_spots.h: the PIN button, then the segments under their labels,

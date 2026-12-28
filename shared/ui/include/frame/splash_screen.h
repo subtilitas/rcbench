@@ -66,8 +66,6 @@ void splash_screen_set(splash_step_t step, splash_result_t result,
  *         a tap skipped the hold.
  */
 bool splash_screen_done(void);
-/** @brief Draws the whole splash again in every framebuffer. */
-void splash_invalidate(void);
 
 /**
  * @brief Gives the screen's table.

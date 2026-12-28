@@ -12,6 +12,7 @@
 #include "esc_abort_int.h"
 #include "esc_frame_int.h"
 #include "esc_wire_node.h"
+#include "gfx_key.h"
 #include "link_pages_esc.h"
 #include "link_pages_yge.h"
 #include "page_req.h"
@@ -125,11 +126,9 @@ void ef_supply_follow(esc_frame_t *t)
 
 void ef_shows(esc_frame_t *t, const uint32_t *v, size_t n)
 {
-    uint32_t h = 2166136261u;
+    uint32_t h = GFX_KEY_SEED;
 
-    for (size_t i = 0u; i < n; ++i) {
-        h = (h ^ v[i]) * 16777619u;
-    }
+    h = gfx_key_words(h, v, n);
     if (h != t->sig) {
         t->sig = h;
         ++t->rev;

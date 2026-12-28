@@ -363,6 +363,99 @@ def test_a_tree_without_protocols_is_read(tree, monkeypatch):
         "Building-de.md: the tree omits shared/gfx/"]
 
 
+def compile_tables(tree, monkeypatch, german_cell):
+    """The problems the compile table check finds for one module.
+
+    Args:
+        tree: The temporary repository.
+        monkeypatch: Replaces the build file readers.
+        german_cell: The panel cell of Building-de.md; the build files and
+            the other two pages say panel, no IOmcu, host.
+    """
+    monkeypatch.setattr(cd, "DOCS", tree / "docs")
+    monkeypatch.setattr(cd, "shared_modules", lambda: ["gfx"])
+    monkeypatch.setattr(cd, "panel_modules", lambda: {"gfx"})
+    monkeypatch.setattr(cd, "modules_built_by",
+                        lambda cmake: set() if "iomcu" in str(cmake)
+                        else {"gfx"})
+    (tree / "docs").mkdir(exist_ok=True)
+    for path, yes in ((tree / "STATUS.md", "yes"),
+                      (tree / "docs" / "Building.md", "yes"),
+                      (tree / "docs" / "Building-de.md", german_cell)):
+        path.write_text("| Module | panel | iomcu | host |\n"
+                        f"| `gfx` | {yes} | no | {yes} |\n",
+                        encoding="utf-8")
+    problems = []
+    cd.check_compile_table(problems)
+    return problems
+
+
+def test_the_german_compile_table_is_held_to_the_build_files(tree,
+                                                             monkeypatch):
+    """The German compile table is held to the build files."""
+    assert compile_tables(tree, monkeypatch, "ja") == []
+    assert compile_tables(tree, monkeypatch, "nein") == [
+        "Building-de.md: says `gfx` is compiled by none; the build files "
+        "say panel, host"]
+
+
+# The paths are built from pieces, so that this file holds none itself.
+HOME = "/ho" + "me/"
+USERS = "/Us" + "ers/"
+WINDOWS = "C:" + "\\Us" + "ers\\"
+
+
+def machine_paths(tree, text, allow="", name="a.md"):
+    """The problems check_machine_paths finds in one file of @p text."""
+    (tree / name).write_text(text, encoding="utf-8")
+    (tree / "allow.txt").write_text(allow, encoding="utf-8")
+    problems = []
+    cd.check_machine_paths(problems, [name], tree / "allow.txt")
+    return problems
+
+
+@pytest.mark.parametrize("path", [HOME + "alice/work/a.json",
+                                  USERS + "bob/a",
+                                  WINDOWS + "carol\\a",
+                                  "C:/Us" + "ers/carol/a"])
+def test_a_path_of_a_persons_machine_fails(tree, path):
+    """Each of the three forms of a machine path fails, with its line."""
+    out = machine_paths(tree, f"x\nrun {path} now\n")
+    assert len(out) == 1
+    assert out[0].startswith("a.md:2: ")
+    assert out[0].endswith("is a path of a person's machine")
+
+
+def test_the_generic_paths_pass(tree):
+    """The CI runner, placeholders, variables and folders named home pass."""
+    text = "\n".join([HOME + "runner/work", HOME + "<user>/x",
+                      HOME + "you/x", USERS + "username/x", HOME + "$USER/x",
+                      "shared/ui/home/home.c", "/users/x.png",
+                      "~" + HOME + "x"])
+    assert machine_paths(tree, text) == []
+
+
+def test_an_exception_needs_its_reason_and_a_file(tree):
+    """A row with a reason lets a name pass.
+
+    A row without a reason, or one that no file needs, fails.
+    """
+    text = f"see {HOME}dora/x\n"
+    row = "a.md | dora | a fixture"
+    assert machine_paths(tree, text, row + "\n") == []
+    assert machine_paths(tree, text, "a.md | dora |\n")[0].startswith(
+        "allow.txt:1: not `file | user name | reason`")
+    assert machine_paths(tree, "clean\n", row + "\n") == [
+        "allow.txt: `a.md | dora` matches no file"]
+
+
+def test_the_tracked_files_hold_no_path_of_a_machine():
+    """No tracked file of the repository holds one."""
+    problems = []
+    cd.check_machine_paths(problems)
+    assert problems == []
+
+
 def suite_tree(tree, status, names="gfx\n    kst_reg\n    kst_wire"):
     """The problems the suite check finds for a STATUS.md of @p status."""
     host = tree / "test" / "host"

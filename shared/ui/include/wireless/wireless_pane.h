@@ -96,13 +96,6 @@ int wireless_pane_selected(void);
 void wireless_pane_select(int entry);
 
 /**
- * @brief The entry that holds a setting.
- * @param id The setting.
- * @return Its entry; -1 for a setting no entry holds.
- */
-int wireless_pane_entry_of(setting_id_t id);
-
-/**
  * @brief The rows entry @p entry shows now, in order.
  * @param entry The entry.
  * @param out   Takes the rows; NULL only counts.
@@ -153,17 +146,6 @@ void wireless_pane_reset(int entry);
  * @param v The view; NULL is a Dial OFF.
  */
 void wireless_pane_set_dial(const dial_view_t *v);
-
-/**
- * @brief A Dial state in words, at most 25 cells.
- * @param v   The view.
- * @param buf Takes the words.
- * @param n   The size of @p buf, bytes.
- * @param ink Takes their colour; may be NULL.
- * @return @p buf; "" for no buffer.
- */
-const char *wireless_pane_dial_word(const dial_view_t *v, char *buf,
-                                    size_t n, gfx_color_t *ink);
 
 /**
  * @brief The next command of the DIAL entry's rows, for the panel.
@@ -226,27 +208,9 @@ extern const ui_setlist_custom_t wireless_pane_pnode_role_row;
  *         writes the next while SAFE. */
 extern const ui_setlist_custom_t wireless_pane_pnode_addr_row;
 
-/**
- * @brief The address setting a step of INA228 ADDRESS goes to: AUTO, then
- *        0x40 to 0x4F, then AUTO again; back the other way.
- * @param from The setting now; one out of range counts as AUTO.
- * @param dir  -1 or +1.
- * @return The next setting.
- */
-uint8_t wireless_pane_pnode_addr_next(uint8_t from, int dir);
-
 /** @brief NODE RANGE: AUTO, FINE or COARSE on the node (rcnode_adcrange_for());
  *         each step writes the next while SAFE. */
 extern const ui_setlist_custom_t wireless_pane_pnode_range_row;
-
-/**
- * @brief The choice a step of NODE RANGE goes to: AUTO, FINE, COARSE, then
- *        AUTO again; back the other way.
- * @param from The choice now; one rcnode_range_ok() refuses counts as AUTO.
- * @param dir  -1 or +1.
- * @return The next choice.
- */
-uint8_t wireless_pane_pnode_range_next(uint8_t from, int dir);
 
 /** @brief SCAN FOR SENSOR, the IMU entry's third row while it is on;
  *         public for the tests. */

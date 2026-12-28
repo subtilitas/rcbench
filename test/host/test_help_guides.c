@@ -30,6 +30,8 @@
 #include "supply_spots.h"
 #include "ui_help.h"
 #include "ui_layout.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 /* A step the rest of a case cannot do without: names it and ends the case. */
 #define REQUIRE(cond)                                                         \

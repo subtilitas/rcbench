@@ -23,6 +23,7 @@
 #include "servo_node_run.h"
 #include "servo_node_target.h"
 #include "servo_run.h"
+#include "servo_run_test.h"
 #include "settings.h"
 #include "srvn_model.h"
 #include "srvn_screen.h"

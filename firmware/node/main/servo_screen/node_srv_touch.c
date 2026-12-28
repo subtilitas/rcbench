@@ -269,7 +269,7 @@ nss_act_t nss_act(const nss_model_t *m, nss_ev_t ev, int x, int y, int *k)
                                                                           : NSS_ACT_NONE;
     }
     if (m->ui.page == NSS_PG_SPLASH) {
-        if (ev == NSS_EV_TAP && nss_in_zone(nsp_btn_rect(), x, y)) {
+        if (ev == NSS_EV_TAP && nss_in_zone(nspl_btn_rect(), x, y)) {
             *k = NSS_PG_MENU;
             return NSS_ACT_GO;
         }

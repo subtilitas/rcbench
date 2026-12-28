@@ -207,14 +207,6 @@ bool imu_sensor_zero(imu_sensor_t *s);
 void imu_sensor_unzero(imu_sensor_t *s);
 
 /**
- * @brief Whether the sensor leaves the link alone: no calibration runs and
- *        no command waits to go out.
- * @param s The sensor, not NULL.
- * @return True when the sensor leaves the link alone.
- */
-bool imu_sensor_quiet(const imu_sensor_t *s);
-
-/**
  * @brief Drop the commands held: the link did not take one, and the rest
  *        of its group (unlock, register, SAVE) must not go alone.  What
  *        the dropped commands and the failed one were for is due again:

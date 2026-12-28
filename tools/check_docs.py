@@ -897,6 +897,8 @@ def compile_table(text: str) -> dict[str, tuple[bool, bool, bool]]:
 def check_compile_table(problems: list[str]) -> None:
     """The `Who compiles what` table matches the three build files.
 
+    STATUS.md, docs/Building.md and docs/Building-de.md carry it.
+
     Derived from firmware/panel/main/CMakeLists.txt (REQUIRES, closed over
     each module's REQUIRES), firmware/iomcu/CMakeLists.txt and
     test/host/CMakeLists.txt (add_subdirectory), not copied from the page.
@@ -908,7 +910,8 @@ def check_compile_table(problems: list[str]) -> None:
     for mod in shared_modules():
         truth[mod] = (mod in panel, mod in iomcu, mod in host)
 
-    for doc in (REPO / "STATUS.md", DOCS / "Building.md"):
+    for doc in (REPO / "STATUS.md", DOCS / "Building.md",
+                DOCS / "Building-de.md"):
         table = compile_table(read(doc))
         if not table:
             problems.append(f"{doc.name}: no `Module | panel | iomcu | host` "
@@ -1977,6 +1980,88 @@ SPDX_DIRS = (
 )
 
 
+# A path of a person's machine: /home/<name>, /Users/<name> or
+# C:\\Users\\<name>.  The text before it is no word character, so a folder
+# of the tree named home (shared/ui/home/) is none; a name with a
+# placeholder's brackets or a variable is none either.
+MACHINE_UNIX = re.compile(
+    r"(?<![\w.~$-])(?<![A-Za-z]:)/(?:home|Users)/([^/\s\"'`<>:;,)\]}\\*$%]+)")
+MACHINE_WIN = re.compile(
+    r"(?<!\w)[A-Za-z]:[\\/]+Users[\\/]+([^\\/\s\"'`<>:;,)\]}*$%]+)",
+    re.I)
+# The names that stand for any user: CI's runner and the placeholders of a
+# document.
+GENERIC_USERS = frozenset({"runner", "you", "user", "username", "yourname",
+                           "name", "me"})
+MACHINE_ALLOW = pathlib.Path(__file__).with_name(
+    "check_machine_paths_allow.txt")
+
+
+def machine_allow(path: pathlib.Path = MACHINE_ALLOW
+                  ) -> tuple[list[tuple[str, str]], list[str]]:
+    """Read the exceptions of check_machine_paths().
+
+    A row is `file glob | user name | reason`; the reason is not empty.
+
+    Args:
+        path: The list.
+
+    Returns:
+        (the (glob, name) pairs, a problem per row that is not one).
+    """
+    rows, bad = [], []
+    for n, line in enumerate(read(path).split("\n"), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        cols = [c.strip() for c in line.split("|")]
+        if len(cols) != 3 or not all(cols):
+            bad.append(f"{path.name}:{n}: not `file | user name | reason`")
+        else:
+            rows.append((cols[0], cols[1]))
+    return rows, bad
+
+
+def check_machine_paths(problems: list[str],
+                        files: list[str] | None = None,
+                        allow: pathlib.Path = MACHINE_ALLOW) -> None:
+    """No tracked text file holds a path of a person's machine.
+
+    The paths are /home/<name>/, /Users/<name>/ and a Windows user folder, in
+    every tracked text file, the raw research records of hardware/research/
+    among them.  The runner of CI and the placeholders of GENERIC_USERS are
+    allowed.  Another exception is a row of check_machine_paths_allow.txt,
+    with its reason; a row that no file needs fails.
+
+    Args:
+        problems: Receives one line per path and one per bad row.
+        files: The files to read, tracked ones when None.
+        allow: The list of exceptions.
+    """
+    import fnmatch
+    rows, bad = machine_allow(allow)
+    problems += bad
+    used: set[tuple[str, str]] = set()
+    for rel in tracked() if files is None else files:
+        try:
+            text = read(REPO / rel)
+        except (UnicodeDecodeError, OSError):
+            continue
+        for rule in (MACHINE_UNIX, MACHINE_WIN):
+            for m in rule.finditer(text):
+                name = m[1]
+                if name.lower() in GENERIC_USERS:
+                    continue
+                hit = [r for r in rows
+                       if r[1] == name and fnmatch.fnmatchcase(rel, r[0])]
+                used.update(hit)
+                if not hit:
+                    line = text.count("\n", 0, m.start()) + 1
+                    problems.append(f"{rel}:{line}: {m[0]} is a path of a "
+                                    "person's machine")
+    problems += [f"{allow.name}: `{g} | {n}` matches no file"
+                 for g, n in rows if (g, n) not in used]
+
+
 def check_spdx(problems: list[str]) -> None:
     """Check that the C sources and tool scripts carry an SPDX line.
 
@@ -2091,6 +2176,7 @@ def main(argv: list[str] | None = None) -> int:
     check_ceilings(problems)
     check_pin_counts(problems)
     check_spdx(problems)
+    check_machine_paths(problems)
     check_sdk_tags(problems)
     check_readme_folders(problems)
 

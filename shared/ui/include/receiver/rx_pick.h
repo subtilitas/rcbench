@@ -112,13 +112,6 @@ rx_pick_act_t rx_pick_event(const touch_event_t *evt);
 gfx_rect_t rx_pick_rect(void);
 
 /**
- * @brief Row @p row of the open list.
- * @param row 0 to 15 for CH 1 to CH 16, RX_PICK_REVERSE or RX_PICK_REMOVE.
- * @return Its box; empty while none is open or past the rows.
- */
-gfx_rect_t rx_pick_row(unsigned row);
-
-/**
  * @brief Draws the open list; nothing while none is open.
  * @param c The view's canvas.
  */

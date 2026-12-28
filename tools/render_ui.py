@@ -1708,6 +1708,7 @@ FIT_ONLY = {
     "help-servo-node-test": (None, "servo-node", "dark"),
     "help-servo-node-test-2": (None, "servo-node", "dark"),
     "help-servo-node-test-3": (None, "servo-node", "dark"),
+    "help-servo-node-test-run": (None, "servo-node", "dark"),
     "help-servo-node-bus": (None, "servo-node", "dark"),
     "help-servo-node-bus-2": (None, "servo-node", "dark"),
     "help-servo-node-rail": (None, "servo-node", "dark"),

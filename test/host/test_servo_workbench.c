@@ -40,6 +40,8 @@
 
 #include "servo_bench_rig.h"
 #include "servo_rig.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
+#include "../../shared/ui/supply/prog_choice_test.h"
 
 /* ------------------------------------------------- the function screens */
 

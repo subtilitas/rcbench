@@ -3036,7 +3036,7 @@ hardware.
 | Part | Content |
 | --- | --- |
 | tabs | CHANNELS, PASS, POWER, GRAPH, LOG, TEST, BUS, 140px each |
-| rail strip | the RAIL button; the rail's state, red while it is on; SET, the set point; TOTAL, the channels' window means added; PORTS n/9, amber while a port is on without the rail; VIN; the stream's rate and gaps; at the right end, while a log runs, its name and time (`RSRV007 00:42`) |
+| rail strip | the RAIL button; the rail's state, red while it is on; SET, the set point; TOTAL, the channels' window means added; PORTS n/9, amber while a port is on without the rail; VIN; the stream's rate and gaps; at the right end, while a log runs, a red dot with its name and time (`RSRV007 00:42`). Where the fields do not all fit, the rate and gaps go first, then VIN, then PORTS; the rail's state, a fault and an amber field stay |
 | footer | the tab's name; the node's live outputs; ARM or DISARM |
 
 The footer's line names what the node drives: `S1-S6 LIVE: 5 PASS, 1
@@ -3067,8 +3067,9 @@ that switches something on: RAIL ON, a port's ON, ARM, a source change and
 a raise of the set point. Nothing switches on after a trip without a new
 hold.
 Leaving SERVO NODE switches the node to SAFE when it is ARMED, its card
-waits, or an ARM went out from the screen that the node has not answered; the rail and the ports stay as they are, and the hub's tile names
-them (`RAIL ON`, `PORTS ON`).
+waits, or an ARM went out from the screen that the node has not answered,
+also while no frame comes and the last one showed it so, or none came on this
+link; the rail and the ports stay as they are, and the hub's tile names them (`RAIL ON`, `PORTS ON`).
 
 The node takes an ON only after an ARM held on its own screen on this link.
 Until then RAIL ON, a port's ON, ACTIVE PORTS ON and a raise of the set
@@ -3076,6 +3077,13 @@ point are grey, and a tap says
 `ARM THE NODE FIRST: HOLD 2s ON ARM NODE, AND ON THE NODE IF IT ASKS`. With the
 panel's STOP latched they read `STOPPED: PRESS STOP, THEN HOLD IT 2s`; without a frame
 of the last 500ms `NOTHING FROM THE NODE YET: SWITCH IT ON`.
+
+While the node is linked and no frame came for 500ms, what is on is not known:
+the node's display or its app may have switched it on. Every OFF is there then,
+whatever the last frame showed: RAIL OFF, DISARM, ALL PORTS OFF, and PORT OFF of
+every port with a switch, of all 9 when no frame of this link named them. A
+press sends the OFF. Without a link nothing can be sent:
+ALL PORTS OFF is grey, and a tap says `NO LINK TO THE NODE`.
 
 ### CHANNELS
 

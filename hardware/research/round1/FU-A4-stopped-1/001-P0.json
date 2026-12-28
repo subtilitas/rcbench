@@ -8,7 +8,7 @@
   "hosts": [
    {
     "host": "jlcpcb.com",
-    "url": "python3 /home/claude/rcbench-research/round1/tools/61c14de491406041/vendors.py jlcpcb C39843328",
+    "url": "python3 round1/tools/61c14de491406041/vendors.py jlcpcb C39843328",
     "client": "jlcpcb-api",
     "http_status": 200,
     "bytes": 811,
@@ -18,7 +18,7 @@
    },
    {
     "host": "api.digikey.com",
-    "url": "python3 /home/claude/rcbench-research/round1/tools/61c14de491406041/vendors.py digikey INA238AIDGSR",
+    "url": "python3 round1/tools/61c14de491406041/vendors.py digikey INA238AIDGSR",
     "client": "digikey-api",
     "http_status": 200,
     "bytes": 953,
@@ -54,7 +54,7 @@
     "bytes": 2721447,
     "status_marker": "none",
     "reachable": true,
-    "note": "Run 2026-09-29T08:15:09Z into a scratch bare repository under /home/claude/rcbench-research/round1/scratch/FU-A4/P0/gitprobe. Exit 0. GIT_TRACE_CURL shows three HTTP/2 200 responses. FETCH_HEAD is 079c6f39023649b154152db30f1d781e884879bc, 'SDK 2.3.1 Release', committed 2026-09-04. bytes is the size of the fetched objects directory. Commit 23c82ca6ca976d956098cfafd25dbefa11584f5d was checked locally: git cat-file -e succeeds in the checkout."
+    "note": "Run 2026-09-29T08:15:09Z into a scratch bare repository under round1/scratch/FU-A4/P0/gitprobe. Exit 0. GIT_TRACE_CURL shows three HTTP/2 200 responses. FETCH_HEAD is 079c6f39023649b154152db30f1d781e884879bc, 'SDK 2.3.1 Release', committed 2026-09-04. bytes is the size of the fetched objects directory. Commit 23c82ca6ca976d956098cfafd25dbefa11584f5d was checked locally: git cat-file -e succeeds in the checkout."
    },
    {
     "host": "raw.githubusercontent.com",
@@ -448,7 +448,7 @@
    }
   ],
   "jlcparts": {
-   "path": "/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3",
+   "path": "jlcparts-2026-09-14/cache.sqlite3",
    "sha256": "48b41b803d7b6bbe0fa7e25b5db430a8421f8175ad559e2c4b4bfc3a73d28c26",
    "sha256_ok": true,
    "rows": 7161863,
@@ -457,7 +457,7 @@
   "snapshot": "2026-09-14T09:56:01+00:00 (manifest.json \"created\", equal to 2026-09-14T09:56:01Z)",
   "monostable": {
    "commit": "23c82ca6ca976d956098cfafd25dbefa11584f5d",
-   "path": "/home/claude/rcbench-research/round1/monostable-23c82ca",
+   "path": "round1/monostable-23c82ca",
    "fetched": true
   },
   "checkout_head": "e13f5f60d2e553032b27a14f31ed4a93ef4fe828",

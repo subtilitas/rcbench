@@ -32,6 +32,8 @@
 #include "card_state.h"
 #include "kst_port.h"
 #include "rio_pulse.h"
+#include "../../shared/ui/node_link/rio_prog_test.h"
+#include "../../shared/ui/prog_servo/kst_panel_test.h"
 
 /** @brief Degrees of the surface per us of the horn. */
 #define RUN_DEG_PER_US 0.08f

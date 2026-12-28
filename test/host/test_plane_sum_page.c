@@ -14,6 +14,7 @@
 #include "../../shared/ui/plane/plane_sum_int.h"
 
 #include "text_mask.h"
+#include "../../shared/ui/plane/plane_screen_test.h"
 
 /** @brief The rows' batch, until page_of() writes it. */
 static plane_batch_data_t g_d;

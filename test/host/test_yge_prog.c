@@ -16,6 +16,7 @@
 #include "link_pages_yge.h"
 #include "prog5v_box.h"
 #include "yge_prog_rig.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
 
 TEST_CASE(connect_is_open_enter_read)
 {

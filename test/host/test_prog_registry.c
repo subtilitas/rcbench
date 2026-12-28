@@ -21,6 +21,7 @@
 #include "yge_panel.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/supply/prog_registry_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

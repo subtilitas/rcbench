@@ -200,18 +200,6 @@ typedef struct {
 } ui_focus_target_t;
 
 /**
- * @brief The focused item's tap point, the item brought into view first as
- *        a SELECT brings it: a list's row scrolled to and the items
- *        collected again.  A SELECT taps only a point inside the item's
- *        rectangle and inside where it can be seen; where the row cannot
- *        be brought into view it taps nothing.
- * @param out Receives it.
- * @return false while nothing would be tapped: no focus, SET, or the item
- *         out of sight.
- */
-bool ui_focus_target(ui_focus_target_t *out);
-
-/**
  * @brief The value SET moves, while a keypad is open or step SET runs.
  * @param out Receives it.
  * @return false while nothing is set.
@@ -231,13 +219,6 @@ void ui_focus_render_begin(const gfx_canvas_t *body);
  * @param buffer_index The frame buffer.
  */
 void ui_focus_render_end(const gfx_canvas_t *body, int buffer_index);
-
-/**
- * @brief The pixels the ring wrote in the last ui_focus_render_end(), for
- *        the frame-cost tests.
- * @return The count.
- */
-uint32_t ui_focus_ring_writes(void);
 
 /**
  * @brief The items of screen @p route as it shows now (ui_focus_screens.c).

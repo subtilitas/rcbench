@@ -35,6 +35,7 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "touch_feed.h"
+#include "../../shared/ui/outputs/outputs_screen_test.h"
 
 /* The screen's body, as the router hands it over.  The spots of its controls
  * are outputs_spots.h's OU_*: the names of the screen's own headers

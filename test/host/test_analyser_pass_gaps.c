@@ -39,6 +39,8 @@
 #include "ui_footer.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/receiver/analyser_pass_test.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

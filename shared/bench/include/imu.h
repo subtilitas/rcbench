@@ -88,7 +88,7 @@ typedef struct {
 /** @brief The model: the reading, the parser and the windows behind it. */
 typedef struct {
     imu_reading_t r;              /**< the reading */
-    wit_parser_t  p;              /**< the frame parser */
+    wit_decoder_t p;              /**< the frame parser */
     uint32_t rate_from_ms;        /**< the rate window's start */
     uint16_t rate_count;          /**< angle frames in the window so far */
     float    still_ref[3];        /**< per axis: the angle its still time

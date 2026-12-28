@@ -6,6 +6,7 @@
  */
 
 #include "outputs_screen.h"
+#include "outputs_screen_test.h"
 
 #include "outputs_screen_int.h"
 #include "copy_pick.h"

@@ -480,8 +480,12 @@ about an uploaded image leave no page.
 A page is left out while its dock covers a control that stops: DISARM,
 PASS-THROUGH OFF, RAIL OFF or a port's or supply's OFF. ALL PORTS OFF on
 SERVO NODE's POWER lies under the dock of both pages, so POWER has a guide
-only while the rail, every port and every request to switch one on are
-off.
+only while the rail and every port are known to be off: the node's IOmcu
+answers, the rail's STATE reads OFF, no port is on or wanted, and no switching
+on or off is open. What is not known counts as on. A node with board 3 or an
+IOmcu before protocol 4.44 gives no STATE of the rail and has no guide on POWER.
+A press on the part of ALL PORTS OFF in view closes the guide and switches off;
+a press on the guide's text over it does nothing.
 
 ### SERVO's and SUPPLY's guides
 

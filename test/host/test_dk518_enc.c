@@ -400,6 +400,45 @@ TEST_CASE(a_line_that_is_low_does_not_wake_the_sleep)
     }
 }
 
+/** @brief The lines of dk518_enc_rest(): low from the start to s_high_ms,
+ *         and the time waited. @{ */
+static uint32_t s_high_ms;
+static uint32_t s_waited_ms; /**< the time waited */
+/** @} */
+
+/** @brief Clockwise low until s_high_ms.  @return the pair */
+static uint8_t rest_levels(void)
+{
+    return s_waited_ms < s_high_ms ? 1u : 3u;
+}
+
+/** @brief Time passes.  @param ms how long */
+static void rest_wait(uint32_t ms)
+{
+    s_waited_ms += ms;
+}
+
+/* The K518 goes to sleep in the middle of a detent: its line is low for
+ * another 30ms, and the turn that way must wake it all the same. */
+TEST_CASE(a_detent_under_way_is_waited_out_before_the_lines_are_read)
+{
+    s_high_ms = 35u;
+    s_waited_ms = 0u;
+    CHECK_EQ(3u, dk518_enc_wake(dk518_enc_rest(rest_levels, rest_wait, 200u)));
+    CHECK_EQ(40u, s_waited_ms);
+    /* High already: no wait. */
+    CHECK_EQ(3u, dk518_enc_rest(rest_levels, rest_wait, 200u));
+    CHECK_EQ(40u, s_waited_ms);
+    /* High with the last of the 200ms, and a stuck line. */
+    s_high_ms = 200u;
+    s_waited_ms = 0u;
+    CHECK_EQ(3u, dk518_enc_rest(rest_levels, rest_wait, 200u));
+    s_high_ms = 201u;
+    s_waited_ms = 0u;
+    CHECK_EQ(1u, dk518_enc_rest(rest_levels, rest_wait, 200u));
+    CHECK_EQ(200u, s_waited_ms);
+}
+
 int main(void)
 {
     RUN(thirteen_clicks_right_count_thirteen_up);
@@ -415,5 +454,6 @@ int main(void)
     RUN(lost_edges_keep_the_counts_and_start_the_levels_anew);
     RUN(an_edge_from_before_a_resync_counts_nothing);
     RUN(a_line_that_is_low_does_not_wake_the_sleep);
+    RUN(a_detent_under_way_is_waited_out_before_the_lines_are_read);
     return test_summary("dk518_enc");
 }

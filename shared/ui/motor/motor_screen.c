@@ -21,6 +21,7 @@
  */
 
 #include "motor_screen.h"
+#include "motor_screen_test.h"
 
 #include <stdint.h>
 #include <string.h>

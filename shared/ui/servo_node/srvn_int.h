@@ -1,8 +1,9 @@
 /**
  * @file
  * @brief SERVO NODE's state, layout and the functions its files share:
- *        srvn_screen.c (state, touches, the screen's table), srvn_draw.c
- *        (the frame, the footer and the source list), srvn_tabs.c
+ *        srvn_screen.c (state, touches, the screen's table), srvn_gate.c
+ *        (what is an OFF, a hold or refused), srvn_draw.c (the frame, the
+ *        footer and the source list), srvn_tabs.c
  *        (CHANNELS, PASS, POWER and the channel view), srvn_graph_tab.c
  *        (GRAPH and the traces), srvn_log_tab.c (LOG) and srvn_bus_tab.c
  *        with srvn_bus_draw.c (BUS).
@@ -21,7 +22,7 @@
 #include "srvn_bus.h"
 #include "srvn_model.h"
 #include "srvn_screen.h"
-#include "srvn_test.h"
+#include "srvn_test_run.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
 
@@ -167,6 +168,13 @@ typedef struct {
     srv_win_rec_t rows[SN_LOG_ROWS]; /**< the last packets, for LOG */
     int         rows_n;      /**< packets in rows, the newest last */
     int         log_k;       /**< the channel LOG's rows show */
+    struct {
+        bool     known;      /**< a frame came on this link */
+        bool     arm;        /**< ARMED, or its card waits */
+        uint16_t fitted;     /**< the ports with a switch, all nine when it
+                                  named none */
+    } seen;                  /**< the node's last frame on this link, for the
+                                  OFFs and leaving while no frame comes */
     ui_cache_t  drawn;       /**< the picture */
     unsigned    steps_drawn; /**< sn_test_steps_look() as last drawn */
 } srvn_t;
@@ -177,6 +185,8 @@ extern srvn_t sn;
 /**
  * @brief Whether a press on @p p at @p k acts on the press now: an OFF in
  *        its OFF state (RAIL OFF, DISARM, a port's OFF, ALL PORTS OFF).
+ *        Linked without a current frame, every OFF is one: what is on is
+ *        not known.
  * @param p The part.  @param k Its index.
  * @return true when a press on @p p at @p k acts on the press now.
  */
@@ -195,6 +205,38 @@ bool sn_is_hold(srvn_part_t p, int k);
  * @return SRVN_WHY_OK when it takes one.
  */
 srvn_why_t sn_why(srvn_part_t p, int k);
+
+/**
+ * @brief Whether the rail is on or on its way.
+ * @return true for ON and STARTING.
+ */
+bool sn_rail_up(void);
+
+/**
+ * @brief The port a part names: k on POWER, the channel view's own.
+ * @param p The part.  @param k Its index.  @return 0 to 8, or -1.
+ */
+int sn_port_of(srvn_part_t p, int k);
+
+/**
+ * @brief What counts while no frame comes, from the last frame of this
+ *        link: the ports that may have a switch, all nine when the frame
+ *        named none (the node had no word of its IOmcu), and whether leaving
+ *        owes a SAFE.  Forgotten with the link.
+ * @param v The new view.
+ */
+void sn_remember(const srv_view_t *v);
+
+/**
+ * @brief Whether leaving the screen sends SAFE: the node is ARMED, asks, or
+ *        an ARM went out from this screen without a SAFE after it.  While it
+ *        is linked and sends no frame its last one counts, and with none on
+ *        this link a SAFE is owed.  A last frame that read SAFE owes none:
+ *        the node arms only on an ARM of this link, and a SAFE takes the
+ *        panel's own bench to SAFE too (srv_pair.h).
+ * @return true when a SAFE goes out.
+ */
+bool sn_leave_owes_safe(void);
 
 /**
  * @brief Whether the press is on part @p p at @p k.
@@ -458,6 +500,18 @@ void sn_draw_bus(gfx_canvas_t *c);
 /** @brief Whether a part is on the glass now.  @param p The part.
  *  @return true when a part is on the glass now. */
 bool sn_ext_shown(srvn_part_t p);
+
+/**
+ * @brief Whether the rail and every port are known to be off, the one state
+ *        in which the guide may cover ALL PORTS OFF.  All of: the view
+ *        fresh, the IOmcu there and not lost, the rail's STATE read and
+ *        OFF, no RAIL and no RAIL_BUSY, no port on or wanted, no ON and no
+ *        OFF open or late, no request queued, no part pressed, and neither
+ *        TEST nor READ ALL 9.  What is not known counts as on: a node with
+ *        board 3 or an IOmcu before protocol 4.44 gives no STATE.
+ * @return true when all of it holds.
+ */
+bool sn_known_off(void);
 
 /** @brief How many of a part there are.  @param p The part.  @return Its count. */
 int sn_ext_count(srvn_part_t p);

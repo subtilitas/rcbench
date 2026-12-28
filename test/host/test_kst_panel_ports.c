@@ -26,6 +26,7 @@
 #include "rbmod_told.h"
 #include "link_pages_identity.h"
 #include "link_pages_prog.h"
+#include "../../shared/ui/supply/prog_choice_test.h"
 
 static const char *status(int i)
 {

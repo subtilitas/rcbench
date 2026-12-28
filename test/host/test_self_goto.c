@@ -35,6 +35,7 @@
 #include "upd_screen.h"
 #include "upd_spots.h"
 #include "upd_wizard.h"
+#include "../../shared/ui/update/iomcu_screen_test.h"
 
 /** @brief A condition the rest of the case stands on: fail and return. */
 #define REQUIRE(c)                                                            \

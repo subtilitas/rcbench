@@ -46,6 +46,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_int.h"
+#include "servo_screen_test.h"
 
 /** @brief The tasks SERVO's function screens draw on. */
 #define SERVO_TASKS (UI_WB_HAS(UI_WB_LIVE) | UI_WB_HAS(UI_WB_TEST) \

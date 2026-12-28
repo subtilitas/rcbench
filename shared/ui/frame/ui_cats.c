@@ -7,6 +7,7 @@
  */
 
 #include "ui_cats.h"
+#include "ui_cats_test.h"
 
 #include <stddef.h>
 

@@ -67,9 +67,11 @@ const char *pl_row_text(int i, char *buf, size_t n, bool *chosen, bool *taken)
         const plane_key_t who = plane_port_owner(p, (unsigned)i);
         *taken = who != PLANE_K_NONE && who != pl_v.chosen;
         (void)pl_port_text(p, (unsigned)i, port, sizeof(port));
+        /* Two columns take the whole name, in two lines (pl_pop_lines()). */
         ui_name_cut((who != PLANE_K_NONE)
-                        ? pl_pos_name(p, who, name, sizeof(name)) : "", 20,
-                    cut, sizeof(cut));
+                        ? pl_pos_name(p, who, name, sizeof(name)) : "",
+                    pl_pop_cols() > 1 ? PLANE_POS_NAME_SIZE : 20, cut,
+                    sizeof(cut));
         (void)snprintf(buf, n, "%s  %s", port, cut);
         return buf;
     }
@@ -126,6 +128,42 @@ static void draw_hint(gfx_canvas_t *c, gfx_rect_t b)
     }
 }
 
+int pl_pop_lines(const char *who, bool beside, char *top, char *low, size_t n)
+{
+    top[0] = '\0';
+    if (beside) {
+        const size_t len = ui_wrap_len(who, PL_POP_BESIDE);
+        if (who[len] == '\0' || who[len] == ' ') {
+            (void)snprintf(top, n, "%.*s", (int)len, who);
+            ui_name_cut(who + len + (who[len] == ' ' ? 1 : 0), PL_POP_CELLS,
+                        low, n);
+            return 2;
+        }
+    }
+    ui_name_cut(who, PL_POP_CELLS, low, n);
+    return 1;
+}
+
+/**
+ * @brief Whether a name of the list is wider than a line under its port:
+ *        every row then writes its name's first words beside the port.
+ * @return true when one is; false for a list of one column.
+ */
+static bool names_beside(void)
+{
+    const int n = pl_pop_cols() > 1 ? pl_pop_count() : 0;
+    for (int i = 1; i < n; ++i) {
+        char name[48];
+        const plane_key_t who = plane_port_owner(plane_ctl_plane(), (unsigned)i);
+        if (who != PLANE_K_NONE
+            && gfx_text_cells(pl_pos_name(plane_ctl_plane(), who, name,
+                                          sizeof(name))) > PL_POP_CELLS) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /** @brief A row of the list: its text, in two lines where a node's ports
  *         stand in two columns, and why its port gives no pulse.
  *  @param c The canvas. @param i The row on the page. */
@@ -149,10 +187,13 @@ static void draw_pop_row(gfx_canvas_t *c, int i)
     const gfx_rect_t top = gfx_rect_make(r.x + 12, r.y, r.w - 18, h);
     const gfx_rect_t low = gfx_rect_make(r.x + 12, r.y + h, r.w - 18, h);
     if (who != NULL) {
-        char port[8], cut[40];
+        char port[8], first[40], cut[40];
         (void)snprintf(port, sizeof(port), "%.*s", (int)(who - 2 - t), t);
-        ui_name_cut(who, low.w / 8, cut, sizeof(cut));
+        (void)pl_pop_lines(who, names_beside(), first, cut, sizeof(cut));
         gfx_text_in(c, top, port, UI_FONT_BAND, ink, 1, GFX_ALIGN_LEFT);
+        gfx_text_in(c, gfx_rect_make(top.x + PL_POP_NAME_DX, top.y,
+                                     top.w - PL_POP_NAME_DX, top.h),
+                    first, UI_FONT_LABEL, ink, 1, GFX_ALIGN_LEFT);
         gfx_text_in(c, low, cut, UI_FONT_LABEL, ink, 1, GFX_ALIGN_LEFT);
         return;                     /* a node's port has no reason */
     }

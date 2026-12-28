@@ -31,6 +31,7 @@
 #include "ui_text.h"
 #include "ui_textkey.h"
 #include "ui_theme.h"
+#include "../../shared/ui/controls/ui_textkey_test.h"
 
 /** @brief FILES' keyboard area: 1008 x 488px from y 4. */
 static const gfx_rect_t k_area = { 8, 4, 1008, 488 };

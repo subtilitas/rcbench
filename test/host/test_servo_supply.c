@@ -22,6 +22,7 @@
 #include "servo_screen_rig.h"
 #include "servo_ready_int.h"
 #include "supply_spots.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 /* ------------------------------------------- the review's cases, as tests */
 

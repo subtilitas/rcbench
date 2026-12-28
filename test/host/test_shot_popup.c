@@ -10,6 +10,9 @@
 #include "board_ask.h"
 #include "fw_carrier.h"
 #include "screen_dim.h"
+#include "../../shared/ui/controls/ui_textkey_test.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 /* -------------------------------------------------------------- the gate */
 

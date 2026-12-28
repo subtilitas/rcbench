@@ -15,6 +15,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "imu_rig.h"
+#include "../../shared/ui/wireless/imu_ctl_test.h"
 
 /* The panel's Bluetooth synced, IMU ON, bound to @p addr. */
 static void on_with_sensor(rig_t *r, const char *addr)

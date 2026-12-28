@@ -6,6 +6,7 @@
  */
 
 #include "ui_textkey.h"
+#include "ui_textkey_test.h"
 
 #include <stdio.h>
 #include <string.h>

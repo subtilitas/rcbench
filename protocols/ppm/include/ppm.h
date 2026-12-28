@@ -72,8 +72,10 @@ extern "C" {
 /** @brief The timing of a PPM frame. */
 typedef struct {
     uint16_t mark_us;       /**< the fixed pulse; 0 takes the default      */
-    uint16_t frame_us;      /**< start of frame to start of frame          */
-    uint16_t sync_min_us;   /**< below this the frame is refused           */
+    uint16_t frame_us;      /**< start of frame to start of frame; 0 takes
+                                 the default                               */
+    uint16_t sync_min_us;   /**< a shorter sync gap refuses the frame; 0
+                                 takes the default                         */
 } ppm_cfg_t;
 
 /** @brief The default timing: PPM_DEFAULT_MARK_US, PPM_DEFAULT_FRAME_US and

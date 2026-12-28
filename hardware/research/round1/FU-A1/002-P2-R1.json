@@ -1713,7 +1713,7 @@
    {
     "figure": "XAL5030-332MEC second source",
     "value": "No second source. The jlcparts copy holds two same-body 3.3 uH Coilcraft rows beside XAL5030-332MEC (C5342047): XAL5030-332MEB (C2927046), the same part in the 'less than full reel' packaging code, and XGL5030-332MEC (C3911724). Both fail rule 4 live: stockCount 0 and canPresaleNumber 0 each (2026-09-28T17:18:27Z, 17:18:28Z). Digi-Key answers HTTP 404 for XAL5030-332MEC, XAL5030-332MEB and XGL5030-332MEC (17:19:12Z to 17:19:14Z). XAL5030-332MEC itself: 3.3 uH, DCR 21.20 mOhm typ and 23.30 mOhm max, Isat 8.7 A; JLCPCB stockCount 117, canPresaleNumber 103 (17:18:25Z)",
-    "source": "sqlite file:/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3?mode=ro, jlc_components by mfr; vendors.py jlcpcb C5342047, C2927046, C3911724; vendors.py digikey XAL5030-332MEC, XAL5030-332MEB, XGL5030-332MEC; XAL50xx Document 908, https://www.coilcraft.com/getmedia/49bc46c8-4b2c-45b9-9b6c-2eaa235ea698/xal50xx.pdf, read 2026-09-28T17:16:43Z"
+    "source": "sqlite file:jlcparts-2026-09-14/cache.sqlite3?mode=ro, jlc_components by mfr; vendors.py jlcpcb C5342047, C2927046, C3911724; vendors.py digikey XAL5030-332MEC, XAL5030-332MEB, XGL5030-332MEC; XAL50xx Document 908, https://www.coilcraft.com/getmedia/49bc46c8-4b2c-45b9-9b6c-2eaa235ea698/xal50xx.pdf, read 2026-09-28T17:16:43Z"
    },
    {
     "figure": "V12 applied",

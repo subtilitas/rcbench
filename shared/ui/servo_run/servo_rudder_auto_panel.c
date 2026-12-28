@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "settings.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -24,6 +25,7 @@
  * included after it may meet. */
 #include "servo_screen_core_int.h"
 #include "servo_run_int.h"
+#include "servo_screen_test.h"
 
 /** @brief The box's column: RUDDER's, from x 18, 500px wide. */
 #define RA_X      (PAD + 10)
@@ -732,9 +734,7 @@ uint32_t rauto_sig(void)
         r->state == SERVO_RAUTO_DONE
             ? (uint32_t)(uintptr_t)svs_run_power(r->end_ms, NULL) : 0u,
     };
-    uint32_t h = 2166136261u;
-    for (size_t k = 0; k < sizeof(v) / sizeof(v[0]); ++k) {
-        h = (h ^ v[k]) * 16777619u;
-    }
+    uint32_t h = GFX_KEY_SEED;
+    h = gfx_key_words(h, v, sizeof(v) / sizeof(v[0]));
     return h;
 }

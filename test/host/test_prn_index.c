@@ -31,6 +31,7 @@
 #include "bleuart.h"
 #include "prn_fixture.h"
 #include "prn_index.h"
+#include "../../shared/ui/label/prn_index_test.h"
 
 /** @brief Fail the case and return when @p c is false. */
 #define REQUIRE(c)                                                         \

@@ -17,6 +17,7 @@
  */
 
 #include "outputs_screen.h"
+#include "outputs_screen_test.h"
 
 #include <stdatomic.h>
 #include <stdio.h>

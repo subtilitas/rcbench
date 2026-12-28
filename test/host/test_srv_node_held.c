@@ -15,6 +15,7 @@
 #include "srv_rig.h"
 
 #include "srvn_req.h"
+#include "../../shared/ui/node_link/srv_node_test.h"
 
 #define FLAGS (RCNODE_SF_BEAT | RCNODE_SF_RUN_FREE | RCNODE_SF_ACCEPTED)
 

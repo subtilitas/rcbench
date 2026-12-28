@@ -29,6 +29,9 @@
 #include "ui_theme.h"
 #include "wireless_srv.h"
 #include "link_pages_control.h"
+#include "../../shared/ui/frame/ui_band_test.h"
+#include "../../shared/ui/node_link/srv_node_test.h"
+#include "../../shared/ui/node_link/srv_pair_test.h"
 
 /* The rig with the link up and a fresh frame, SAFE. */
 static void up(rig_t *g)

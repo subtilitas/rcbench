@@ -167,47 +167,6 @@ fm_err_t files_screen_open_text(const char *dir, const char *name,
 void files_err_text(fm_err_t err, const char *name, char *out, size_t n);
 
 /**
- * @brief The view on top.
- * @return the view
- */
-files_view_t files_screen_view(void);
-
-/**
- * @brief The active pane: the one OPEN, RENAME, DELETE, NEW and INFO act
- *        in, and whose entry COPY and MOVE take to the other.
- * @return 0 for the left pane, 1 for the right
- */
-int files_screen_active(void);
-
-/**
- * @brief A pane as last read.
- * @param i  0 for the left pane, 1 for the right
- * @return the pane, or NULL for another @p i
- */
-const fm_tree_t *files_screen_pane(int i);
-
-/**
- * @brief A pane's first row on screen.
- * @param i  0 for the left pane, 1 for the right
- * @return the row's index on the page, 0 for another @p i
- */
-int files_screen_scroll(int i);
-
-/**
- * @brief The message line: the last result or refusal, worded in the
- *        language showing; "" for none.  The write gate's sentence, drawn
- *        while the line holds nothing, is not part of it.
- * @return the line, in a buffer the next call overwrites
- */
-const char *files_screen_message(void);
-
-/**
- * @brief Whether a request is under way on the card's task.
- * @return true until its answer is taken
- */
-bool files_screen_busy(void);
-
-/**
  * @brief A size as the panes and INFO write it, no space before the unit:
  *        "300B", "4kB", "3.0MB" from 1MiB, "8.00GB" from 1GiB.  The units
  *        are binary: 1kB is 1024 bytes.

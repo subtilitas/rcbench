@@ -788,7 +788,7 @@
     "figure": "re-rank report: re-rank JLCPCB re-read",
     "verdict": "confirmed",
     "evidence": "Exact matches re-read at 09:20:29Z equal the stated 09:06:04Z figures for C39843328 2977/2820 (SC1512(13)-A4), C20625731 15120/14476, C3222575 1845/1845, C17430655 78/77, C542316 163/154, C5342047 117/103, C6937839 1446/1442, C2937437 1546/1531, C19191691 768/767, C19191620 770/764, C19191645 74/70, C3220968 1230/1227, C2045178 1950/1950, C284149 5068/4946, C57791 5531/5334, C5216549 33/25, C2650411 205/193, C511465 2919/2908; all expand. C42411119 moved from 4561/4070 to 4566/4075. Every ranked part passes the gate of 50; ISOUSB111DWR (33) fails",
-    "source": "python3 /home/claude/rcbench-research/round1/tools/c9784e63b4dfa30d/vendors.py jlcpcb C<digits> (https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList)",
+    "source": "python3 round1/tools/c9784e63b4dfa30d/vendors.py jlcpcb C<digits> (https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList)",
     "read_at": "2026-09-29T09:20:29Z"
    },
    {
@@ -809,7 +809,7 @@
     "figure": "re-rank report: fixed input record: RP2354B",
     "verdict": "confirmed",
     "evidence": "P2's record (scratch/FU-A4/P2-R1/return.json) has 47 rows; exactly three have pass false: the V1, V2 and window rows. Each fails on the values found, not on the part: Table 1249 LOAD up to 0xffffff us. JLCPCB C39843328 2977/2820 at 09:20:29Z, as stated. Production until at least January 2045 (09:22:32Z). Digi-Key SC1512(13)-A4 3560, Active (03:48:29Z cached)",
-    "source": "/home/claude/rcbench-research/round1/scratch/FU-A4/P2-R1/return.json; RP2350 datasheet build 2025-07-29, Table 1249; vendors.py jlcpcb C39843328; https://www.raspberrypi.com/products/rp2350/",
+    "source": "round1/scratch/FU-A4/P2-R1/return.json; RP2350 datasheet build 2025-07-29, Table 1249; vendors.py jlcpcb C39843328; https://www.raspberrypi.com/products/rp2350/",
     "read_at": "2026-09-29T09:22:32Z"
    },
    {

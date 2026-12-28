@@ -41,14 +41,6 @@ extern "C" {
 void sensors_rows_set_status(uint16_t word);
 
 /**
- * @brief Part @p a's state as last set.
- *
- * @param a the part
- * @return its state
- */
-sens_part_t sensors_rows_status(int a);
-
-/**
  * @brief Sets the LIMIT rows' marks.  A change repaints SETUP.
  * @param word sense_limit_link_unheld()'s 12 bits in bits 0 to 11, and
  *             sense_limit_link_status() in bits 12 to 15.
@@ -230,19 +222,6 @@ const char *sensors_rows_meter(char *buf, size_t n);
  */
 int sensors_rows_watcher(uint16_t code);
 
-/**
- * @brief Programming port @p port's WATCHED BY label: "INA3221 0x41 CH2"
- *        for the channel watching PORT n, else "INA3221 PROG 5V" for the
- *        one watching the ports' 5V (the rbmod carrier's CH3).
- *
- * @param port the port, 0 to 3.
- * @param buf  where the label goes.
- * @param n    the size of @p buf, bytes.
- * @return @p buf; "" while no channel watches the port, for a port past 3
- *         and for no buffer.
- */
-const char *sensors_rows_port_watch(unsigned port, char *buf, size_t n);
-
 /** @brief Each programming port's WATCHED BY line on OUTPUTS, from the
  *         settings as they stand (outputs_screen_set_port_watch(),
  *         sensors_rows_port_watch()). */
@@ -265,12 +244,6 @@ void sensors_rows_set_imu(imu_link_t link, uint16_t rate_dhz);
  * @param running The calibration runs.
  */
 void sensors_rows_set_imu_cal(bool running);
-
-/**
- * @brief The IMU's state as last set.
- * @return The link state.
- */
-imu_link_t sensors_rows_imu(void);
 
 /**
  * @brief The IMU entry's state as last set, in words and colour

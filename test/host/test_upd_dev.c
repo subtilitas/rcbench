@@ -42,6 +42,7 @@
 #include "upd_wizard.h"
 
 #include "upd_spots.h"
+#include "../../shared/ui/update/upd_dev_test.h"
 
 /** @brief The entry's middle on SINGLE UPDATES, body coordinates. @{ */
 #define ENTRY_X (UPD_DEV_X + UPD_DEV_W / 2)

@@ -20,6 +20,7 @@
 #include "greatest.h"
 #include "print_rig.h"
 #include "prn_builtin.h"
+#include "../../shared/ui/label/print_ctl_test.h"
 
 /** @brief The rig, too big for a stack frame. */
 static pr_rig_t s_r;

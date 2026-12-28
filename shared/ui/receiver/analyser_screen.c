@@ -9,7 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "analyser_screen.h"
+#include "analyser_screen_test.h"
 
 #include <stdio.h>
 #include <string.h>

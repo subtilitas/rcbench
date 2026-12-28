@@ -13,6 +13,7 @@
 #include "log_fields.h"
 #include "log_compare.h"
 #include "log_graph.h"
+#include "log_graph_test.h"
 #include "log_preset.h"
 #include "ui_text.h"
 

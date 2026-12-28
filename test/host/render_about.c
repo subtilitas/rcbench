@@ -17,6 +17,7 @@
 #include "about_screen.h"
 #include "rcbench_version.h"
 #include "upd_screen.h"
+#include "../../shared/ui/setup/about_screen_test.h"
 
 bool render_about_view(const char *view)
 {

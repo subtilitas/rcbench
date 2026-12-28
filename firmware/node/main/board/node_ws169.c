@@ -12,7 +12,7 @@
  * board, internal pull-ups off; the CST816's reset (IO13) low 10ms, high,
  * 50ms wait; the display (st7789.c), a frame of 280 x 240 RGB565 pixels
  * (134,400 bytes) in PSRAM cleared to the screens' background and sent, the
- * backlight at 100%; the board's power (node_ws185_pwr.c: the PWR key,
+ * backlight at 100%; the board's power (node_latch.c: the PWR key,
  * dimming, AUTO OFF, the cutoff, the latch's release as the off).
  *
  * The screens from the first on, and the touch reads, are node_rdisp.c's,
@@ -148,7 +148,7 @@ void node_board_start(void)
         (void)nc_lcd_flush_rect(s_fb, 0, 0, NC_LCD_W, NC_LCD_H);
         nc_lcd_backlight(100u);
     }
-    node_ws185_pwr_start();   /* the cutoff runs even without a display */
+    node_latch_start();   /* the cutoff runs even without a display */
     ESP_LOGI(TAG, "%s: I2C %s, display %s", NC_BOARD_NAME,
              bus ? "up" : "off", s_fb != NULL ? "up" : "off");
 }

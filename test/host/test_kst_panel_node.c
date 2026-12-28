@@ -28,6 +28,7 @@
 #include "ui_board.h"
 
 #include "rbmod_told.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
 
 /** @brief The node's view, handed in whole by node_view(). */
 static srv_view_t g_v;

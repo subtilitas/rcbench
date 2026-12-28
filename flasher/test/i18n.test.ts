@@ -103,9 +103,10 @@ test('Done: the Dial names its kept binding after a write that kept the NVS, and
     assert.equal(nextKey(id, true), `nx_${id}`, id);
     assert.equal(nextKey(id, false), `nx_${id}`, id);
   }
-  // The servo node is bound by no screen of its own: its line names the advertising name and the role.
+  // The servo node's line names the advertising name, the role, both IOmcu boards and the panel entry that binds it.
   assert.equal(nextKey('node-srv', true), 'nx_node-srv');
-  assert.match(strings('nx_node-srv')[0], /rcbench-srv-XXXX.*servo role/);
+  assert.match(strings('nx_node-srv')[0], /rcbench-srv-XXXX.*servo role.*Core2350B.*servo node\(9x\).*SETUP > WIRELESS > SERVO NODE/);
+  assert.match(strings('nx_node-srv')[1], /rcbench-srv-XXXX.*Servo-Rolle.*Core2350B.*Servo Modul\(9x\).*SETUP > WIRELESS > SERVO MODUL/);
   assert.equal(nextKey('dial-k518', false), 'nx_dial-k518');
   assert.equal(nextKey('dial-k518', true), 'nk_dial-k518');
   assert.match(strings('nx_dial-k518')[0], /K518 shows NOT BOUND/);

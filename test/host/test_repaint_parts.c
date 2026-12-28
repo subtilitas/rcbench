@@ -38,6 +38,9 @@
 #include "ui_theme.h"
 #include "wifi_screen.h"
 #include "wifi_view.h"
+#include "../../shared/ui/prog_servo/hitec_panel_test.h"
+#include "../../shared/ui/prog_servo/kst_panel_test.h"
+#include "../../shared/ui/setup/settings_screen_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

@@ -51,6 +51,8 @@
 #include "ui_layout.h"
 #include "ui_screen.h"
 #include "ui_text.h"
+#include "../../shared/ui/supply/prog_choice_test.h"
+#include "../../shared/ui/update/carrier_rev_test.h"
 
 #define RBMOD ((uint16_t)OUTBIND_BOARD_RBMOD)
 #define V1    OUTBIND_RBMOD_V1

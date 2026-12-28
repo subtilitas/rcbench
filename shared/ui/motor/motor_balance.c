@@ -20,6 +20,7 @@
  */
 
 #include "motor_balance.h"
+#include "motor_balance_test.h"
 
 #include <math.h>
 #include <stdint.h>

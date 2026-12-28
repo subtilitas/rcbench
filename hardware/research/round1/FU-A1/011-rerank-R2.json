@@ -544,7 +544,7 @@
    {
     "figure": "jlcparts presence of the ranked new parts",
     "value": "TCAN1044VDRQ1 (lcsc 1852061) and SN65HVD233DR (lcsc 61643) are in jlc_components of the 2026-09-14 copy, SOIC-8",
-    "source": "file:/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3?mode=ro, queried 2026-09-28T18:15Z"
+    "source": "file:jlcparts-2026-09-14/cache.sqlite3?mode=ro, queried 2026-09-28T18:15Z"
    }
   ]
  }

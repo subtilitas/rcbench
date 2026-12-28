@@ -17,6 +17,9 @@
 #include "ui_theme.h"
 #include "ui_widgets.h"
 #include "touch_feed.h"
+#include "../../shared/ui/controls/ui_plot_test.h"
+#include "../../shared/ui/controls/ui_slider_test.h"
+#include "../../shared/ui/controls/ui_widgets_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

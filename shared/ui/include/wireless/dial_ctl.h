@@ -333,13 +333,6 @@ bool dial_ctl_step(dial_ctl_t *c, uint32_t now_ms, bool armed,
 void dial_ctl_take(dial_ctl_t *c, dial_input_t *out);
 
 /**
- * @brief Where the Dial stands.
- * @param c The controller; NULL is DIAL_LINK_OFF.
- * @return The state.
- */
-dial_link_t dial_ctl_link(const dial_ctl_t *c);
-
-/**
  * @brief What SETUP shows, as of the last call.
  * @param c      The controller; NULL gives an OFF view.
  * @param now_ms The clock, ms, for the running scan's time left.

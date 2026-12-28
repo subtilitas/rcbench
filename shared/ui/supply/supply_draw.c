@@ -20,6 +20,7 @@
 #include "bench_state.h"
 #include "settings.h"
 #include "supply_screen.h"
+#include "supply_screen_test.h"
 #include "ui_hero.h"
 #include "ui_keypad.h"
 #include "ui_plot.h"

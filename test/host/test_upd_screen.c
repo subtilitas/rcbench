@@ -9,6 +9,8 @@
  * SPDX-License-Identifier: MIT
  */
 #include "upd_rig.h"
+#include "../../shared/ui/frame/ui_text_test.h"
+#include "../../shared/ui/setup/wifi_screen_test.h"
 
 /* ------------------------------------------------------------ the mirrors */
 

@@ -134,41 +134,12 @@ const char *ui_band_armed_label(uint8_t roles);
 bool ui_link_refused_label(const ui_bench_status_t *st, char *out, size_t n);
 
 /**
- * @brief Whether the band names the heartbeat fault HWSTOP: SETUP > PANEL >
- *        Hardware stop (SET_HW_STOP) is ON and @p st carries
- *        LINK_FAULT_HEARTBEAT.
- *
- * The bench's stop button sits in the heartbeat line, so a pressed button
- * and an open wire both clear the line.  The red HWSTOP chip then stands in
- * FAULT's place; the other bits are in its help box, and the FAULT chip
- * returns with them when the line closes.  The bit itself is the IOmcu's,
- * read with STATUS at every bench poll while the chip stands
- * (status_poll_fast(), the same rule); the chip goes on the first band
- * drawn from a bitmap without it.  With the setting OFF the band is as
- * without it.
- * @param st The bench status; NULL is false.
- * @return true while HWSTOP shows.
- */
-bool ui_band_hwstop(const ui_bench_status_t *st);
-
-/**
  * @brief The status's prog_port from a held port as prog5v_box_held_port()
  *        gives it.
  * @param held 0 to 3, PROG5V_HELD_SOME or PROG5V_HELD_NONE.
  * @return 1 to 4, UI_PROG_PORT_SOME, or 0 for none.
  */
 uint8_t ui_band_prog_port(uint8_t held);
-
-/**
- * @brief Whether the SAFE chip names what a SAFE bench still drives: MOVE
- *        SERVO on the HITEC page (`SAFE MOVE`), else the programming port a
- *        programmer holds (`SAFE PROG n`, `SAFE PROG` with its number not
- *        known), on the warning's amber.  A latched STOP and an arm read
- *        as without it.
- * @param st The bench status; NULL is false.
- * @return true while the chip reads more than SAFE.
- */
-bool ui_band_safe_drives(const ui_bench_status_t *st);
 
 /**
  * @brief The alert for a switch to ARMED the IOmcu refused, built from its
@@ -213,28 +184,6 @@ bool ui_band_chip_rect(const ui_bench_status_t *st, ui_band_chip_t chip,
 ui_band_chip_t ui_band_chip_at(const ui_bench_status_t *st, int x, int y);
 
 /**
- * @brief Whether the OFF button of an output's own screen takes a press now:
- *        OUTPUT OFF and PROG 5V OFF on SUPPLY, RAIL OFF on SERVO NODE.
- *
- * PROG 5V OFF takes none while a programming port holds the supply, and
- * OUTPUT OFF none while a session's power cycle has the output off: STOP is
- * what switches it off then.  Render loop only.
- * @param o the output
- * @return true while it does
- */
-bool ui_band_supply_button(band_supply_id_t o);
-
-/**
- * @brief Paragraph @p i of the help bubble of @p chip.
- * @param st   the bench's status
- * @param chip the chip
- * @param i    the paragraph, from 0
- * @return its text until the next call into the band, or NULL past the last
- */
-const char *ui_band_help_line(const ui_bench_status_t *st, ui_band_chip_t chip,
-                              int i);
-
-/**
  * @brief The help bubble of @p chip for @p st, in panel coordinates: under
  *        the band, at the chip's left edge, moved left as far as the panel's
  *        right edge needs, and as tall as its text.
@@ -259,22 +208,6 @@ bool ui_band_help_rect(const ui_bench_status_t *st, ui_band_chip_t chip,
  */
 void ui_band_help_render(gfx_canvas_t *c, const ui_bench_status_t *st,
                          ui_band_chip_t chip);
-
-/**
- * @brief The fill and the text colour ui_band_render() draws @p chip in for
- *        @p st, in the theme in force.
- *
- * The armed badge and the FAULT chip draw the dark text of the buttons on
- * bright fills; the other chips draw the theme's text on its sunk panel.
- * @param st The bench status the band shows.
- * @param chip The chip.
- * @param fill The chip's fill, or NULL.
- * @param ink The chip's text colour, or NULL.
- * @return False, with both untouched, for @p st NULL or a chip that is not
- *         one of the band's.
- */
-bool ui_band_chip_colors(const ui_bench_status_t *st, ui_band_chip_t chip,
-                         gfx_color_t *fill, gfx_color_t *ink);
 
 /**
  * @brief A number for what ui_band_render() draws from the same arguments:

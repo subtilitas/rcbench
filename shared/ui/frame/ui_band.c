@@ -6,10 +6,12 @@
  */
 
 #include "ui_band.h"
+#include "ui_band_test.h"
 
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "link_pages_status.h"
 #include "prog5v_box.h"
 #include "servo_active.h"
@@ -22,6 +24,7 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
+#include "ui_wrap.h"
 
 /** @brief The panel's width, UI_PANEL_W px. */
 #define PANEL_W UI_PANEL_W
@@ -898,27 +901,6 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
 }
 
 /**
- * @brief The bytes of the line that starts @p s, at most @p cells: broken at the
- * last space that falls in it, or inside a word where none does.
- * @param s the text, UTF-8
- * @param cells the line's width, characters
- * @return the bytes; the space it breaks at is not counted
- */
-static size_t line_len(const char *s, int cells)
-{
-    if (gfx_text_cells(s) <= cells) {
-        return strlen(s);
-    }
-    const size_t max = gfx_text_prefix(s, cells);
-    for (size_t i = max; i > 0u; --i) {
-        if (s[i] == ' ') {
-            return i;
-        }
-    }
-    return max;
-}
-
-/**
  * @brief The bubble's text from (@p x, @p y), each paragraph broken into
  *        lines of @p cells.
  *
@@ -945,7 +927,7 @@ static int help_body(gfx_canvas_t *c, const ui_bench_status_t *st,
             ++at;
         }
         while (*at != '\0') {
-            const size_t len = line_len(at, cells);
+            const size_t len = ui_wrap_len(at, cells);
             if (c != NULL) {
                 const size_t k = (len < sizeof(s_bubble.line)) ? len
                                                         : sizeof(s_bubble.line) - 1u;
@@ -1188,41 +1170,25 @@ static void stop_render(gfx_canvas_t *c, bool latched,
                 GFX_ALIGN_CENTER);
 }
 
-/**
- * @brief One step of the 32-bit FNV-1a hash over @p n bytes at @p p.
- * @param h the hash so far
- * @param p the bytes
- * @param n how many
- * @return the hash over them too
- */
-static uint32_t fnv(uint32_t h, const void *p, size_t n)
-{
-    const uint8_t *b = (const uint8_t *)p;
-    for (size_t i = 0; i < n; ++i) {
-        h = (h ^ b[i]) * 16777619u;
-    }
-    return h;
-}
-
 uint32_t ui_band_key(const char *title, bool show_home,
                      const ui_bench_status_t *st, const ui_band_stop_t *stop,
                      bool home_pressed, ui_band_guide_t guide)
 {
-    uint32_t h = 2166136261u;
+    uint32_t h = GFX_KEY_SEED;
     const bool latched = st != NULL && st->stop_latched;
     const uint8_t flags[6] = {
         (uint8_t)(title != NULL), (uint8_t)show_home,
         (uint8_t)(stop != NULL && stop->pressed), (uint8_t)home_pressed,
         (uint8_t)guide, (uint8_t)latched,
     };
-    h = fnv(h, flags, sizeof(flags));
+    h = gfx_key_bytes(h, flags, sizeof(flags));
     /* STOP's fill as drawn, the hold's fade and flash included. */
     const gfx_color_t stop_fill = stop_body(latched, stop);
-    h = fnv(h, &stop_fill, sizeof(stop_fill));
+    h = gfx_key_bytes(h, &stop_fill, sizeof(stop_fill));
     const int theme = (int)ui_theme_get();
-    h = fnv(h, &theme, sizeof(theme));
+    h = gfx_key_bytes(h, &theme, sizeof(theme));
     if (title != NULL) {
-        h = fnv(h, title, strlen(title) + 1u);
+        h = gfx_key_bytes(h, title, strlen(title) + 1u);
     }
     if (st == NULL) {
         return h;
@@ -1240,9 +1206,9 @@ uint32_t ui_band_key(const char *title, bool show_home,
         chip_look(st, chip, &look[0], &look[1], &look[2]);
         const int16_t box[5] = { (int16_t)chip, l.r[chip].x, l.r[chip].y,
                                  l.r[chip].w, l.r[chip].h };
-        h = fnv(h, box, sizeof(box));
-        h = fnv(h, look, sizeof(look));
-        h = fnv(h, label, strlen(label) + 1u);
+        h = gfx_key_bytes(h, box, sizeof(box));
+        h = gfx_key_bytes(h, look, sizeof(look));
+        h = gfx_key_bytes(h, label, strlen(label) + 1u);
     }
     return h;
 }

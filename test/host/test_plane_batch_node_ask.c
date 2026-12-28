@@ -14,6 +14,7 @@
 #include "plane_batch_core_rig.h"
 #include "servo_end_ask.h"
 #include "servo_limit_state.h"
+#include "../../shared/ui/servo_run/servo_end_ask_test.h"
 
 /** @brief The last rail and ports read on, and when. */
 static struct {

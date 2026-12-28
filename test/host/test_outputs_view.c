@@ -42,6 +42,10 @@
 #include "hold_flash.h"
 #include "link_pages_pins.h"
 #include "link_pages_prog.h"
+#include "../../shared/ui/frame/ui_cats_test.h"
+#include "../../shared/ui/outputs/outputs_screen_test.h"
+#include "../../shared/ui/outputs/pin_take_test.h"
+#include "../../shared/ui/outputs/port_view_test.h"
 
 static int s_asks;
 static uint8_t s_ask_port;

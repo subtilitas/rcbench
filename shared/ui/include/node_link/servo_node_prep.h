@@ -292,19 +292,6 @@ void snp_leave(snp_t *p);
  *  @return snp_say_t; SNP_SAY_NONE for nothing. */
 snp_say_t snp_take_say(snp_t *p);
 
-/**
- * @brief A note as the flash has it.
- * @param note It.  @param buf Receives SNP_NOTE_MAX bytes at most.
- * @return How many.
- */
-size_t snp_note_put(const snp_note_t *note, uint8_t buf[SNP_NOTE_MAX]);
-/**
- * @brief The flash's bytes as a note.
- * @param buf They.  @param n How many.  @param out Receives it.
- * @return false for one that is not whole.
- */
-bool snp_note_get(const uint8_t *buf, size_t n, snp_note_t *out);
-
 #ifdef __cplusplus
 }
 #endif

@@ -30,6 +30,8 @@
 #include "run_span.h"
 #include "ui_widgets.h"
 #include "link_pages_kst.h"
+#include "../../shared/ui/prog_servo/kst_panel_test.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 /* The list puts what can run first; a row that cannot run says why and goes
  * no further. */

@@ -23,6 +23,7 @@
 #include "scan_flow.h"
 #include "scan_port.h"
 #include "servo_active.h"
+#include "../../shared/ui/setup/scan_flow_test.h"
 
 /** @brief The scanner's port, off the stack. */
 static scan_port_t s_port;

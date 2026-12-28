@@ -36,7 +36,7 @@
 #include "servo_angle.h"
 #include "srvn_push.h"
 #include "srvn_screen.h"
-#include "srvn_test.h"
+#include "srvn_test_run.h"
 #include "wireless_srv.h"
 
 #include "servo_ready_int.h"

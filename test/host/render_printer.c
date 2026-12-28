@@ -32,6 +32,8 @@
 #include "ui_screen.h"
 #include "wireless_pane.h"
 #include "wireless_printer.h"
+#include "../../shared/ui/label/print_ctl_test.h"
+#include "../../shared/ui/setup/settings_screen_test.h"
 
 /** @brief The bound printer. @{ */
 #define ADDR "A4:93:40:30:FA:71 P"

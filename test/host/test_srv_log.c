@@ -20,6 +20,7 @@
 #include "log_name.h"
 #include "log_preset.h"
 #include "srv_log.h"
+#include "../../shared/ui/node_link/srv_log_test.h"
 
 #include <stdio.h>
 #include <string.h>

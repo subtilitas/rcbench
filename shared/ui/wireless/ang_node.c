@@ -6,6 +6,7 @@
  */
 
 #include "ang_node.h"
+#include "ang_node_test.h"
 
 #include <stddef.h>
 #include <string.h>

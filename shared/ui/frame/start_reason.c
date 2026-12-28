@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "start_reason.h"
+#include "start_reason_test.h"
 
 #include <stdio.h>
 

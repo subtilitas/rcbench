@@ -31,6 +31,7 @@
 #include "srv_accept.h"
 #include "srv_pair.h"
 #include "srvn_screen.h"
+#include "../../shared/ui/node_link/srv_accept_test.h"
 
 /** @brief The rig, the pair and the ask, one test at a time. */
 static rig_t          g;

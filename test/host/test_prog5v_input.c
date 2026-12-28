@@ -42,6 +42,7 @@
 #include "servo_rauto_kst_rig.h"
 #include "servo_angle_pick.h"
 #include "splash_screen.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 enum { ST_OFF = 2, ST_ON = 3 };
 

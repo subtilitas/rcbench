@@ -139,23 +139,10 @@ typedef uint32_t (*ui_cats_random_fn)(void);
 void ui_cats_set_random(ui_cats_random_fn fn);
 
 /**
- * @brief Seed the built-in xorshift.
- * @param seed the seed; 0 is taken as 1, which xorshift needs nonzero
- */
-void ui_cats_seed(uint32_t seed);
-
-/**
  * @brief The next random number from the source.
  * @return the number
  */
 uint32_t ui_cats_roll(void);
-
-/**
- * @brief Put one pose, or none, in place of the random pick.
- * @param pose index into ui_cat_poses[], UI_CAT_RANDOM or UI_CAT_NONE;
- *        anything else is UI_CAT_NONE
- */
-void ui_cats_force(int pose);
 
 /**
  * @brief The pose ui_cats_force() set.

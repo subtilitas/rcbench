@@ -6,6 +6,7 @@
  */
 
 #include "ui_plot.h"
+#include "ui_plot_test.h"
 
 #include <math.h>
 #include <stdio.h>

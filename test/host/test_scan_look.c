@@ -22,6 +22,7 @@
 #include "servo_active.h"
 #include "servo_look.h"
 #include "servo_test.h"
+#include "../../shared/ui/setup/scan_flow_test.h"
 
 /* ------------------------------------------------------------ the card */
 

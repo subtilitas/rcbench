@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "ports_view.h"
 #include "ui_layout.h"
 #include "ui_theme.h"
@@ -639,15 +640,14 @@ void sprog_notes_shown(const sprog_t *f, int page, sprog_notes_shown_t *s)
  */
 static void notes_follow(sprog_t *f)
 {
-    uint32_t sig = 2166136261u;
+    uint32_t sig = GFX_KEY_SEED;
 
     for (int i = 0; i < f->view.notes; ++i) {
-        sig = (sig ^ (uint32_t)sprog_text_rows(f, f->view.note[i]))
-              * 16777619u;
+        sig = gfx_key_word(sig, (uint32_t)sprog_text_rows(f, f->view.note[i]));
     }
-    sig = (sig ^ (uint32_t)f->view.notes) * 16777619u;
-    sig = (sig ^ (uint32_t)sprog_text_rows(f, f->view.bottom)) * 16777619u;
-    sig = (sig ^ (uint32_t)sprog_tab(f)) * 16777619u;
+    sig = gfx_key_word(sig, (uint32_t)f->view.notes);
+    sig = gfx_key_word(sig, (uint32_t)sprog_text_rows(f, f->view.bottom));
+    sig = gfx_key_word(sig, (uint32_t)sprog_tab(f));
     if (sig != f->note_sig) {
         f->note_sig = sig;
         f->note_page = 0;

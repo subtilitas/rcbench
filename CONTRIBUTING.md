@@ -425,7 +425,11 @@ whose line is not in the tree: a change of that line takes the entry along.
   file has its SPDX line, and that the `README.md` has the line
   `add_subdirectory(protocols/<name>)` and a section "Tests" whose suites
   exist in `test/host` or `test/tools`.
-  A module that decodes a stream of bytes names its counters as the others do;
+  A module `<p>` that decodes a stream of bytes has the form of the others, and
+  the tool checks it: `<p>_decoder_t` holds the state and the counters,
+  `<p>_decoder_reset()` clears both, and `<p>_decode_byte()` takes the state, the
+  byte, the byte's time where a gap ends a frame, and the output, and returns
+  true when the output holds a frame. The counters have these names and no others.
   `S.BUS` has `bad_footer`, because its frame has no check value, and
   `witmotion` has `bad_sum`, because its check value is a sum:
 
@@ -436,6 +440,12 @@ whose line is not in the tree: a change of that line takes the entry along.
   | `drops` | times bytes were dropped, however many went |
   | `bad_crc` | whole frames with a wrong check value |
   | `bad_form` | whole frames with a right check value and impossible contents |
+
+  The first byte of a `witmotion` frame with a wrong sum counts in `bad_sum`
+  alone; `crsf`, `sumd` and `exbus` count that byte in `resyncs` too. In a reader
+  of a ring the hardware writes, `laps` counts the times the ring was written
+  over unread entries, and `overruns` the times the receive FIFO (first in,
+  first out) was full. The tool does not check these two.
 
 - Everything specific to this project stays outside `protocols/` and calls
   the module: link pages, the binding of an output to a pin, switching to ARMED, STOP,

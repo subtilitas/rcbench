@@ -27,6 +27,7 @@
 #include "link_pages_esc.h"
 #include "link_pages_hitec.h"
 #include "link_pages_yge.h"
+#include "../../shared/ui/prog_servo/kst_panel_test.h"
 
 /** @brief The node's view as the frame task hands it on: copied by
  *         srvn_screen_set_view(), so each change is handed on again. */

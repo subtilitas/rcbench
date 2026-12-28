@@ -16,6 +16,7 @@
 #include "greatest.h"
 
 #include "srv_win.h"
+#include "../../shared/ui/node_link/srv_win_test.h"
 
 #include <stdint.h>
 #include <string.h>

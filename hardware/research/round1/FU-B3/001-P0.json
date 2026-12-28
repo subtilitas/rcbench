@@ -9,7 +9,7 @@
   "hosts": [
    {
     "host": "jlcpcb.com",
-    "url": "python3 /home/claude/rcbench-research/round1/tools/974e3cae7b788338/vendors.py jlcpcb C39843328",
+    "url": "python3 round1/tools/974e3cae7b788338/vendors.py jlcpcb C39843328",
     "client": "jlcpcb-api",
     "http_status": 200,
     "bytes": 811,
@@ -19,7 +19,7 @@
    },
    {
     "host": "api.digikey.com",
-    "url": "DIGIKEY_ENV_FILE=/home/claude/github/.digikey_rcbench DIGIKEY_CACHE_DIR=/home/claude/rcbench-research/round1/cache/digikey python3 /home/claude/rcbench-research/round1/tools/974e3cae7b788338/vendors.py digikey INA238AIDGSR",
+    "url": "DIGIKEY_ENV_FILE=<env file> DIGIKEY_CACHE_DIR=round1/cache/digikey python3 round1/tools/974e3cae7b788338/vendors.py digikey INA238AIDGSR",
     "client": "digikey-api",
     "http_status": 200,
     "bytes": 953,
@@ -449,14 +449,14 @@
    }
   ],
   "jlcparts": {
-   "path": "/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3",
+   "path": "jlcparts-2026-09-14/cache.sqlite3",
    "sha256": "48b41b803d7b6bbe0fa7e25b5db430a8421f8175ad559e2c4b4bfc3a73d28c26",
    "sha256_ok": true,
    "rows": 7161863,
    "missing_lcsc": []
   },
   "monostable": {
-   "path": "/home/claude/rcbench-research/round1/monostable-23c82ca/hardware/docs/Monostable.md",
+   "path": "round1/monostable-23c82ca/hardware/docs/Monostable.md",
    "commit": "23c82ca6ca976d956098cfafd25dbefa11584f5d",
    "fetched": true
   },

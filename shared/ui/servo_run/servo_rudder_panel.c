@@ -25,6 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "servo_rudder_flap.h"
 #include "settings.h"
 #include "ui_keypad.h"
@@ -852,21 +853,6 @@ static void flap_view(rudder_flap_view_t *v)
 }
 
 /**
- * @brief An FNV-1a hash of @p n words.
- * @param v the words
- * @param n their count
- * @return the hash
- */
-static uint32_t hash_of(const uint32_t *v, size_t n)
-{
-    uint32_t h = 2166136261u;
-    for (size_t i = 0; i < n; ++i) {
-        h = (h ^ v[i]) * 16777619u;
-    }
-    return h;
-}
-
-/**
  * @brief One number for what the controls show: a change repaints the
  *        card whole.  A change of language or theme is the router's,
  *        which repaints every screen (ui_router_invalidate()).
@@ -878,7 +864,7 @@ static uint32_t card_sig(void)
                            (uint32_t)lroundf(len_now()), s.rud.pressed,
                            s.ra.view ? rauto_sig() : 0u,
                            rudder_steps_shown() ? 1u : 0u };
-    return hash_of(v, sizeof(v) / sizeof(v[0]));
+    return gfx_key_words(GFX_KEY_SEED, v, sizeof(v) / sizeof(v[0]));
 }
 
 /**
@@ -911,7 +897,7 @@ static uint32_t read_sig(void)
         prog_holds() ? 1u : 0u,
         card_sig(),
     };
-    return hash_of(v, sizeof(v) / sizeof(v[0]));
+    return gfx_key_words(GFX_KEY_SEED, v, sizeof(v) / sizeof(v[0]));
 }
 
 /**
@@ -931,7 +917,7 @@ static uint32_t flap_sig(const rudder_flap_view_t *v)
         w[3 + k] = (uint32_t)lroundf(v->target_deg[k] * 10.0f);
     }
     w[5] = s.ra.view ? 1u : 0u;
-    return hash_of(w, sizeof(w) / sizeof(w[0]));
+    return gfx_key_words(GFX_KEY_SEED, w, sizeof(w) / sizeof(w[0]));
 }
 
 /**

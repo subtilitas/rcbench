@@ -29,6 +29,8 @@
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/receiver/analyser_screen_test.h"
+#include "../../shared/ui/wireless/balance_screen_test.h"
 
 #define W UI_PANEL_W  /**< The canvas's width, px. */
 #define H UI_BODY_H   /**< The body's height: the screens' own canvas. */

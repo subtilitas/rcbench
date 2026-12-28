@@ -15,6 +15,7 @@
 #include "link_pages_outputs.h"
 #include "link_pages_prog.h"
 #include "servo_node_prep_rig.h"
+#include "../../shared/ui/node_link/servo_node_prep_test.h"
 
 /* Each way a port can stand before: set up, then as it was. */
 TEST_CASE(a_port_is_set_up_and_given_back)

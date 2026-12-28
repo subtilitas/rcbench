@@ -27,6 +27,7 @@
 #include "port_ref.h"
 #include "settings.h"
 #include "ui_text.h"
+#include "../../shared/ui/outputs/port_ref_test.h"
 
 /** @brief The languages every name is checked in. */
 static const ui_lang_t k_langs[] = { UI_LANG_EN, UI_LANG_DE };

@@ -10,6 +10,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "yge_panel.h"
+#include "yge_panel_test.h"
 
 #include <stdio.h>
 #include <string.h>

@@ -310,7 +310,7 @@ static void sdisp_task(void *arg)
     s_pw_seq = s_v.pw_seq;
     s_link_key = nss_link_key(&s_v);
     s_ask_key = (uint16_t)((s_v.ask.open ? 0x100u : 0u) | s_v.ask.seq);
-    nsp_start(&s_model, (uint32_t)(node_us() / 1000u));
+    nspl_start(&s_model, (uint32_t)(node_us() / 1000u));
     show((uint32_t)(node_us() / 1000u));
     nc_lcd_backlight(s_model.ui.bright);
     if (!touch_init()) {
@@ -351,7 +351,7 @@ static void sdisp_task(void *arg)
         }
         const bool noted = note_step(now);
         bool acted = act(ev, now) || noted;
-        acted = nsp_step(&s_model, now) || acted;
+        acted = nspl_step(&s_model, now) || acted;
         /* BACK shows pressed from the press on it to its release, unless
          * the finger moves. */
         const bool back_down = s_touch.down && !s_touch.fired && !s_touch.moved
@@ -391,8 +391,8 @@ static void refused_task(void *arg)
     if (frame_init()) {
         nsu_t u;
         nsu_load(&nc_nvs, &u);
-        nsp_draw_refused(&s_canvas, nss_lang_pick(u.lang_set, false,
-                                                    RCNODE_LANG_EN));
+        nspl_draw_refused(&s_canvas, nss_lang_pick(u.lang_set, false,
+                                                   RCNODE_LANG_EN));
         (void)nc_lcd_flush_rect(s_fb, 0, 0, NSS_W, NSS_H);
         nc_lcd_backlight(u.bright);
     }

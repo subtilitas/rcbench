@@ -6,6 +6,7 @@
  */
 
 #include "ui_shot.h"
+#include "ui_shot_test.h"
 
 #include <stdio.h>
 #include <string.h>

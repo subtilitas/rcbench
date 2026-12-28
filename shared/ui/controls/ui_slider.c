@@ -6,6 +6,7 @@
  */
 
 #include "ui_slider.h"
+#include "ui_slider_test.h"
 
 #include <string.h>
 

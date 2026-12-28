@@ -166,18 +166,6 @@ void prog5v_box_publish(uint8_t state, uint8_t pin, uint8_t held_port);
 void prog5v_box_publish_cuts(uint32_t cuts);
 
 /**
- * @brief The holding port to publish: the KST session's port, else the
- *        Hitec session's, else some port while either the panel or the
- *        page says one holds the supply.
- * @param kst_port   the KST session's port, 0 to 3; -1 without one
- * @param hitec_port the Hitec session's port, 0 to 3; -1 without one
- * @param some       a port holds it as the panel or the page has it
- * @return 0 to 3, PROG5V_HELD_SOME or PROG5V_HELD_NONE; a port past 3
- *         counts as none named
- */
-uint8_t prog5v_box_held_port(int kst_port, int hitec_port, bool some);
-
-/**
  * @brief Publish the last reading of the channel that watches the ports'
  *        5V.
  * @param ok     whether there is one
@@ -300,15 +288,6 @@ void prog5v_box_plot_init(ui_plot_t *p);
 void prog5v_box_set_plot(prog5v_box_t *b, ui_plot_t *p);
 
 /**
- * @brief Add a point of the channel's newest window to @p p unless the
- *        window is the one @p seen names.
- * @param p    the plot; nothing for NULL
- * @param seen the window last taken, updated
- * @return true when a new window arrived, a point added or not
- */
-bool prog5v_box_follow(ui_plot_t *p, uint16_t *seen);
-
-/**
  * @brief The button's rect: the box's right end.
  * @param b the box
  * @return the rect; empty for NULL
@@ -328,16 +307,6 @@ bool prog5v_box_live(void);
  *         while the IOmcu's report of it is missing; the table's own string
  */
 const char *prog5v_box_locked_why(void);
-
-/**
- * @brief Why the button does nothing now: its one reason, which the draw
- *        greys it by and the press names.  The lock
- *        (prog5v_box_locked_why()), and for PROG 5V ON alone an input under
- *        the 15V M7 needs (prog5v_box_input_why()); PROG 5V OFF is a stop
- *        and an input refuses it never.
- * @return the text; NULL while the button acts
- */
-const char *prog5v_box_on_why(void);
 
 /**
  * @brief A contact came down on the button (the screen routed it here):
@@ -385,17 +354,6 @@ void prog5v_box_cancel(prog5v_box_t *b);
  * @param dt_s the time, s
  */
 void prog5v_box_tick(prog5v_box_t *b, float dt_s);
-
-/**
- * @brief A line of the box, in the language showing.
- * @param line 0: `PROG PORTS 5V, GPIO 21: OFF`; 1: `5.02V  0.120A`,
- *             `--V  --A` without a reading, `HELD BY PROG PORT 1` while a
- *             port holds the supply
- * @param buf  where it goes
- * @param n    the size of @p buf, bytes
- * @return @p buf; "" while no box is shown, for no buffer
- */
-const char *prog5v_box_text(int line, char *buf, size_t n);
 
 /**
  * @brief Draw the box: its ground, its two lines and its button.
@@ -475,12 +433,6 @@ bool prog5v_box_on_waits(void);
 
 /** @brief Drop an ON not collected: the button reads ON again. */
 void prog5v_box_on_drop(void);
-
-/**
- * @brief Forget the command and the owner: a fresh start (tests, a
- *        restart of the screens).
- */
-void prog5v_box_reset(void);
 
 #ifdef __cplusplus
 }

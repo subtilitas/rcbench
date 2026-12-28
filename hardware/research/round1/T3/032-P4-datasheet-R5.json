@@ -961,7 +961,7 @@
     "figure": "P2 report: 3.3 V rail load, summed maxima",
     "verdict": "confirmed",
     "evidence": "321 + 2x20 + 2x60 + 4x26 + 2x226 + 17 + 5x3.3 + 16x0.34 + 2x1.6 + 2.8 + 2.5 + 2.0 + 1.4 + 0.72 + 0.65 + 0.35 + 0.6 = 1090 mA. Re-read: RP2350 VREG_LX max 200 mA, IIOVDD_MAX 100 mA, IQSPI_IOVDD_MAX 20 mA; TCAN3413 ICC dominant 60 mA max into 50 ohm; TPSI3052 IVDDP 26 mA typ; AM26LV32E ICC 17 mA max; ADCS7476 1.6 mA max at 2.7-3.6 V; DRV5015 2.8 mA; ADS1235 IDVDD 0.65 mA; MCP2518FD IDD 20 mA max from P2's saved DS20006027B (Microchip URLs redirected to the home page at 11:30:19Z). MLX90614, MAX31856, BTS7004 and the Nexperia logic currents (8.3 mA together) are not re-read",
-    "source": "rp2350-datasheet.pdf build 2025-07-29 pin table, Table 1436; tcan3413.pdf SLLSFS8A; tpsi3052.pdf SLVSGS3B; am26lv32e.pdf; adcs7476.pdf SNAS192G; drv5015.pdf; ads1235.pdf; /home/claude/rcbench-research/round1/scratch/T3/P2-R5/ds/mcp2518fd.pdf",
+    "source": "rp2350-datasheet.pdf build 2025-07-29 pin table, Table 1436; tcan3413.pdf SLLSFS8A; tpsi3052.pdf SLVSGS3B; am26lv32e.pdf; adcs7476.pdf SNAS192G; drv5015.pdf; ads1235.pdf; round1/scratch/T3/P2-R5/ds/mcp2518fd.pdf",
     "read_at": "2026-09-29T11:29:04Z"
    },
    {
@@ -1171,7 +1171,7 @@
     "figure": "re-rank report: readings reused",
     "verdict": "confirmed",
     "evidence": "scratch/T3/rerank-R5/jlc holds 33 readings timed 10:51:51Z to 10:52:39Z and 10:59:04Z to 10:59:06Z; dk readings are marked cached except AP63203QWU-7 (10:53:04Z) and TPS55165QPWPRQ1 (10:53:06Z)",
-    "source": "/home/claude/rcbench-research/round1/scratch/T3/rerank-R5/jlc and dk",
+    "source": "round1/scratch/T3/rerank-R5/jlc and dk",
     "read_at": "2026-09-29T11:37:00Z"
    },
    {
@@ -1283,7 +1283,7 @@
     "figure": "re-rank drop: pack disconnect: R5460N225AF",
     "verdict": "confirmed",
     "evidence": "Product code table R5460x225AF: VDET2 3.000 V, VREL2 3.200 V, VDET3 0.200 V, VDET4 -0.150 V. jlcparts copy (jlc_components, mfr LIKE 'R5460%') lists no x225 row. vendors.py jlcpcb-search R5460N225AF returned no results",
-    "source": "r5460-ea.pdf EA-165-250616 product code table; /home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3 (read-only); vendors.py jlcpcb-search R5460N225AF",
+    "source": "r5460-ea.pdf EA-165-250616 product code table; jlcparts-2026-09-14/cache.sqlite3 (read-only); vendors.py jlcpcb-search R5460N225AF",
     "read_at": "2026-09-29T11:35:40Z"
    },
    {

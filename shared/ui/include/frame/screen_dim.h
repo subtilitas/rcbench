@@ -97,13 +97,6 @@ typedef struct {
 bool screen_dim_idle(const shot_facts_t *facts);
 
 /**
- * @brief The first fact that keeps Dim after's minutes from running.
- * @param facts  this frame's facts; NULL waits as for no link
- * @return SHOT_IDLE, or the gate's first fact, never SHOT_WAIT_CARD_FAULT
- */
-shot_wait_t screen_dim_wait(const shot_facts_t *facts);
-
-/**
  * @brief The console's line of Dim after's state, without a newline.
  *
  * "dim: after 5min awake, 37s since touch UP id 0x81 injector": the
@@ -124,13 +117,6 @@ shot_wait_t screen_dim_wait(const shot_facts_t *facts);
  */
 size_t screen_dim_line(const screen_dim_t *d, uint32_t now_ms, int dim_after,
                        char *out, size_t n);
-
-/**
- * @brief Awake, nothing held, the minutes counted from @p now_ms.
- * @param d       the state
- * @param now_ms  the clock, ms
- */
-void screen_dim_init(screen_dim_t *d, uint32_t now_ms);
 
 /**
  * @brief Once a frame, after the frame's touch: the backlight's duty.
@@ -160,13 +146,6 @@ unsigned screen_dim_step(screen_dim_t *d, uint32_t now_ms, int dim_after,
 bool screen_dim_touch(screen_dim_t *d, const touch_event_t *evt,
                       bool stop_live, const shot_facts_t *facts,
                       uint32_t now_ms);
-
-/**
- * @brief Whether the backlight is dim.
- * @param d  the state
- * @return true between the step that dimmed it and the next wake
- */
-bool screen_dim_is_dim(const screen_dim_t *d);
 
 /**
  * @brief Input that is no touch, the M5Stack Dial's turn, PRESS or HOLD:

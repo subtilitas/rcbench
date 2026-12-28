@@ -8,6 +8,7 @@
  */
 
 #include "label_layout.h"
+#include "label_layout_test.h"
 
 #include <stdio.h>
 #include <string.h>

@@ -27,6 +27,7 @@
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "yge_panel.h"
+#include "../../shared/ui/prog_esc/yge_panel_test.h"
 
 /** @brief What is fed. */
 static yge_prog_feed_t s_f;

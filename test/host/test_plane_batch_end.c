@@ -14,6 +14,7 @@
 
 #include "servo_end_ask.h"
 #include "servo_limit_state.h"
+#include "../../shared/ui/servo_run/servo_end_ask_test.h"
 
 static plane_batch_data_t g_d;
 static plane_t g_p;

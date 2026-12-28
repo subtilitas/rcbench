@@ -19,6 +19,7 @@
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "../../shared/ui/servo_node/srvn_model_test.h"
 
 /** @brief A linked node, SAFE, accepted, the stream and the rail packet
  *         fresh, the rail off.  @param v Receives it. */

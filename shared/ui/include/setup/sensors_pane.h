@@ -53,13 +53,6 @@ int sensors_pane_selected(void);
 void sensors_pane_select(int entry);
 
 /**
- * @brief The entry that holds a setting.
- * @param id The setting.
- * @return Its entry; -1 for a setting no entry holds.
- */
-int sensors_pane_entry_of(setting_id_t id);
-
-/**
  * @brief The rows entry @p entry shows now, in order.
  * @param entry The entry.
  * @param out   Takes the settings; NULL only counts.

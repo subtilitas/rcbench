@@ -52,8 +52,8 @@ channel slots between two sync slots. Each rule has a counter in
 | Channel slot | 700us to 2300us, both included (`PPMIN_SLOT_MIN_US`, `PPMIN_SLOT_MAX_US`) | project's brief | outside it, and below the sync slot: the frame in progress is dropped, `bad_slot` |
 | Sync slot | 2700us or more (`PPMIN_SYNC_MIN_US`) | chosen: the longest channel slot plus 400us, so a slot that is a little long does not read as a sync slot | closes the frame in progress and starts the next |
 | Slots from 2301us to 2699us | | chosen: the gap between the two ranges is not a valid slot | `bad_slot` |
-| Shortest interval between two edges | 20us (`PPMIN_GLITCH_US`) | chosen: a mark of 100us is the shortest expected (the EdgeTX pages give no range of the pulse length), and ringing after an edge on a 120ohm line is expected to last a few microseconds (not measured) | the frame in progress is dropped and the decoder waits for the next sync slot: `glitch` |
-| Two edges of one level in a row | | the signal alternates, so one edge was missed | the frame in progress is dropped, the decoder waits for the next sync slot: `resync` |
+| Shortest interval between two edges | 20us (`PPMIN_GLITCH_US`) | chosen: a mark of 100us is the shortest expected (the EdgeTX pages give no range of the pulse length), and ringing after an edge on a 120ohm line is expected to last a few microseconds (not measured) | the frame in progress is dropped and the decoder waits for the next sync slot: `glitches` |
+| Two edges of one level in a row | | the signal alternates, so one edge was missed | the frame in progress is dropped, the decoder waits for the next sync slot: `missed_edges` |
 | Channel count lock | the first frame is shown when the frame before it had the same count (`PPMIN_LOCK_FIRST`, 2); a new count needs 3 frames in a row (`PPMIN_LOCK_CHANGE`) | chosen: PPM has no check value, and one missed edge merges two slots (the count falls by 1) while one spurious pair splits a slot (the count rises by 1) | frames before the lock: `pending`; a frame with another count while locked: `bad_count` |
 | Largest interval told apart | 32767us (`PPMIN_DELTA_MAX`) | chosen: the link carries an interval in 15 bits | a longer interval is cut to it and is a sync gap |
 
@@ -72,7 +72,7 @@ if it alternates in level and is 20us or more after the rising edge, the sync
 slot stands: the frame in progress is shown, the channel-count lock and the
 counters take it, and the next frame starts. If the next edge is a glitch or
 repeats the level, the frame in progress is dropped and nothing of it is shown
-or counted (`glitch` or `resync` counts the edge). `ppmin_resync()` and
+or counted (`glitches` or `missed_edges` counts the edge). `ppmin_resync()` and
 `ppmin_init()` between the two edges drop it as well.
 
 Channel 1 of a frame is therefore one frame old when it is shown, plus the

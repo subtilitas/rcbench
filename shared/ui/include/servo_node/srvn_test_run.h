@@ -440,14 +440,6 @@ void snt_pop(snt_t *t);
 void snt_set_file(snt_t *t, const char *name);
 
 /**
- * @brief The CSV's header row.
- * @param cfg The run's settings.
- * @param buf Receives it.  @param n Its size.
- * @return The length.
- */
-size_t snt_csv_header(const snt_cfg_t *cfg, char *buf, size_t n);
-
-/**
  * @brief The CSV row of one window.
  * @param t   The run.
  * @param r   The window.
@@ -457,15 +449,6 @@ size_t snt_csv_header(const snt_cfg_t *cfg, char *buf, size_t n);
  */
 size_t snt_csv_row(const snt_t *t, const srv_win_rec_t *r,
                    const srv_view_t *v, char *buf, size_t n);
-
-/**
- * @brief Report line @p i of the run, in the language showing.
- * @param t   The run.
- * @param i   The line, from 0.
- * @param buf Receives it.  @param n Its size.
- * @return false past the last line.
- */
-bool snt_report_line(const snt_t *t, unsigned i, char *buf, size_t n);
 
 /**
  * @brief An end's words, for the band, the tab and the report.
@@ -505,14 +488,6 @@ uint16_t snt_step_mv(const snt_t *t);
  * @return How many steps.
  */
 uint8_t snt_plan(const snt_cfg_t *cfg, uint16_t *mv, uint16_t bo[2]);
-
-/**
- * @brief The commands a state holds the run's channels at.
- * @param t   The run.
- * @param out Receives RCNODE_SRV_CH commands; RCNODE_CMD_NONE for the
- *            channels outside the run.
- */
-void snt_commands(const snt_t *t, uint16_t *out);
 
 #ifdef __cplusplus
 }

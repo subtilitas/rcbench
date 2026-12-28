@@ -25,6 +25,8 @@
 #include "help_check.h"
 #include "ui_help.h"
 #include "wireless_pane.h"
+#include "../../shared/ui/plane/plane_screen_test.h"
+#include "../../shared/ui/setup/scan_flow_test.h"
 
 
 /* The plane on a row of the page. */

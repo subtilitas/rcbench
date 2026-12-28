@@ -258,7 +258,8 @@ typedef struct {
  *
  * @param s       Session to prepare.
  * @param driver  Driver to use.
- * @return false when the driver lacks a function.
+ * @return true when the session is ready; false for a NULL and for a driver
+ *         that lacks a function.
  */
 bool kst_session_init(kst_session_t *s, const kst_driver_t *driver);
 
@@ -275,7 +276,8 @@ bool kst_session_init(kst_session_t *s, const kst_driver_t *driver);
  * The mode lasts until the servo's supply is removed.
  *
  * @param s  Session.
- * @return KST_SES_BUSY while the sequence runs, then the result.
+ * @return KST_SES_BUSY once started, else why it did not start.  The result
+ *         comes from kst_session_step().
  */
 kst_ses_t kst_session_enter(kst_session_t *s);
 
@@ -291,7 +293,8 @@ kst_ses_t kst_session_enter(kst_session_t *s);
  * fingerprint tell.
  *
  * @param s  Session.
- * @return KST_SES_BUSY while the read runs, then the result.
+ * @return KST_SES_BUSY once started, else why it did not start.  The result
+ *         comes from kst_session_step().
  */
 kst_ses_t kst_session_read_all(kst_session_t *s);
 
@@ -325,7 +328,8 @@ kst_ses_t kst_session_read_all(kst_session_t *s);
  * @param s         Session.
  * @param target    Image to reach.
  * @param unlocked  Fields whose KST_ACCESS_LOCKED is lifted.
- * @return KST_SES_BUSY while planning, then the result.
+ * @return KST_SES_BUSY once started, else why it did not start.  The result
+ *         comes from kst_session_step().
  */
 kst_ses_t kst_session_edit(kst_session_t *s, const kst_image_t *target,
                            kst_field_set_t unlocked);
@@ -352,7 +356,8 @@ kst_ses_t kst_session_edit(kst_session_t *s, const kst_image_t *target,
  *
  * @param s                 Session.
  * @param confirm_unchecked  true to run a plan the planner marks unchecked.
- * @return KST_SES_BUSY while planning, then the result.
+ * @return KST_SES_BUSY once started, else why it did not start.  The result
+ *         comes from kst_session_step().
  */
 kst_ses_t kst_session_restore(kst_session_t *s, bool confirm_unchecked);
 
@@ -363,7 +368,8 @@ kst_ses_t kst_session_restore(kst_session_t *s, bool confirm_unchecked);
  * planning stays 0.
  *
  * @param s  Session.
- * @return KST_SES_BUSY once started, else why it did not start.
+ * @return KST_SES_BUSY once started, else why it did not start.  The result
+ *         comes from kst_session_step().
  */
 kst_ses_t kst_session_release_pairing(kst_session_t *s);
 
@@ -444,7 +450,8 @@ bool kst_session_writing(const kst_session_t *s);
  * @param s                  Session.
  * @param plan               Plan to run; copied.
  * @param confirm_unchecked  true to run an unchecked restore.
- * @return The result of the run.
+ * @return KST_SES_BUSY once started, else why it did not start.  The result
+ *         comes from kst_session_step().
  */
 kst_ses_t kst_session_write(kst_session_t *s, const kst_plan_t *plan,
                             bool confirm_unchecked);
@@ -455,7 +462,8 @@ kst_ses_t kst_session_write(kst_session_t *s, const kst_plan_t *plan,
  *
  * @param s         Session.
  * @param expected  Image to compare with; copied.
- * @return KST_SES_BUSY while the read runs, then the result.
+ * @return KST_SES_BUSY once started, else why it did not start.  The result
+ *         comes from kst_session_step().
  */
 kst_ses_t kst_session_verify(kst_session_t *s, const kst_image_t *expected);
 

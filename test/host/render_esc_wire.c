@@ -22,6 +22,7 @@
 #include "ui_keypad.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
+#include "../../shared/ui/prog_esc/esc_wire_panel_test.h"
 
 /** @brief What is fed. */
 static esc_prog_feed_t s_f;

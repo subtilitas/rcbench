@@ -63,6 +63,7 @@
 #include "wireless_srv.h"
 #include "srv_bond.h"
 #include "wl_search.h"
+#include "../../shared/ui/setup/settings_screen_test.h"
 
 bool render_imu_view(const char *view)
 {

@@ -6,6 +6,7 @@
  */
 
 #include "srv_bond.h"
+#include "srv_bond_test.h"
 
 #include <stddef.h>
 

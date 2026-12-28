@@ -6,6 +6,7 @@
  */
 
 #include "imu_ctl.h"
+#include "imu_ctl_test.h"
 
 #include <string.h>
 

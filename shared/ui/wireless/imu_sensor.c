@@ -6,6 +6,7 @@
  */
 
 #include "imu_sensor.h"
+#include "imu_sensor_test.h"
 
 #include <string.h>
 

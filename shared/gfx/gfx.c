@@ -120,6 +120,21 @@ bool gfx_rect_intersect(gfx_rect_t a, gfx_rect_t b, gfx_rect_t *out)
     return true;
 }
 
+gfx_rect_t gfx_rect_union(gfx_rect_t a, gfx_rect_t b)
+{
+    if (gfx_rect_empty(a)) {
+        return b;
+    }
+    if (gfx_rect_empty(b)) {
+        return a;
+    }
+    const int x0 = GFX_MIN(a.x, b.x);
+    const int y0 = GFX_MIN(a.y, b.y);
+    const int x1 = GFX_MAX(a.x + a.w, b.x + b.w);
+    const int y1 = GFX_MAX(a.y + a.h, b.y + b.h);
+    return gfx_rect_make(x0, y0, x1 - x0, y1 - y0);
+}
+
 /* ------------------------------------------------------------------ canvas */
 
 void gfx_canvas_init(gfx_canvas_t *c, gfx_color_t *pixels,

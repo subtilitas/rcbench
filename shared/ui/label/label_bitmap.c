@@ -9,6 +9,7 @@
  */
 
 #include "label_bitmap.h"
+#include "label_bitmap_test.h"
 
 #include <string.h>
 

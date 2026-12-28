@@ -6,6 +6,30 @@ history is in git.
 
 ## Unreleased
 
+- Developers: `tools/check_protocols.py` holds the byte decoders of `protocols/` to one form: `<p>_decoder_t`,
+  `<p>_decoder_reset()`, `<p>_decode_byte()` and one set of counter names. witmotion's `wit_parser_t`, `wit_parser_init()`
+  and `wit_parser_feed()` are `wit_decoder_t`, `wit_decoder_reset()` and `wit_decode_byte()`; ppmin's counters `glitch`,
+  `resync` and `lost` are `glitches`, `missed_edges` and `restarts`; edge_ring's `overruns` is `laps`. The figures on the
+  panel are the same. RECEIVER's guide says what RESYNC counts on each bus ([Receivers](docs/Receivers.md)).
+- Guition JC3636K518C: a turn the way of a detent that was under way as the knob went to sleep wakes it. That way was left
+  out of the wake.
+- Guition JC3636K518C: after more encoder edges than the knob holds, 64 in 5ms, the detents that follow count. One could
+  be missed.
+- SERVO NODE: an OFF goes out while the node is linked and sends no frame. ALL PORTS OFF, RAIL OFF, PORT OFF and DISARM
+  were gone then, and a press on the grey ALL PORTS OFF did nothing. All of them are there, whatever the last frame
+  showed: the node's display or its app may have switched an output on since. Without a link it names the reason.
+  Leaving the screen then sends SAFE to a node whose last frame showed it ARMED, and to one that sent no frame on
+  this link.
+- SERVO NODE: the sign of a running log, the red dot with the file's name and time, shows in German too while the rail is
+  on. The strip's longer German words pushed it out; now the rate and gaps, VIN and PORTS give way to it, in this order.
+- SERVO NODE > POWER, guide open: a tap on the guide's text over ALL PORTS OFF is the guide's alone. It closed the guide
+  and sent an OFF. A press on the part of the button in view sends the OFF, in every state. The guide shows only while the
+  rail and every port are known to be off: it goes when the node's IOmcu does not answer, and a node whose rail gives no
+  STATE has none on POWER.
+- SERVO NODE > TEST's guide names the key as it reads: STOP TEST while a run goes, not HOLD 2s: ARM + START.
+- PLANE: the sign of a finished servo stands clear of its port's name. It touched the last digit of J1-1 to J1-4.
+- PLANE's list of a servo node's ports writes every name whole, in two lines where one is too short: `QUERRUDER RECHTS`
+  was cut to `QUERRUD..RECHTS`.
 - Dial and nodes: a damaged record of the bound panel, of APP MODE, of NODE AXIS or of INA228 ADDRESS is told from one never
   stored. ESP-IDF's NVS drops such a record and answers that there is none; a second record now marks that a value was
   stored. Settings stored by an earlier version stay valid and get their mark at the first start.

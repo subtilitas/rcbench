@@ -31,22 +31,6 @@
 #define GUIDE_PAGES 2
 
 /**
- * @brief The smallest rect that holds @p a and @p b.
- * @param a A rect.
- * @param b Another.
- * @return The rectangle around @p a and @p b.
- */
-static gfx_rect_t both(gfx_rect_t a, gfx_rect_t b)
-{
-    const int x0 = (a.x < b.x) ? a.x : b.x;
-    const int y0 = (a.y < b.y) ? a.y : b.y;
-    const int x1 = (a.x + a.w > b.x + b.w) ? a.x + a.w : b.x + b.w;
-    const int y1 = (a.y + a.h > b.y + b.h) ? a.y + a.h : b.y + b.h;
-    return (gfx_rect_t){ (int16_t)x0, (int16_t)y0, (int16_t)(x1 - x0),
-                         (int16_t)(y1 - y0) };
-}
-
-/**
  * @brief Whether the pages of the list or of a profile show: the session
  *        open on either, nothing over it, no run under way or shown.
  * @return True when they do.
@@ -92,7 +76,7 @@ static void find_page(ui_help_page_t *p)
     p->side = UI_HELP_DOCK_LEFT;
     (void)ui_help_add(p, TR(SP_FIND), TX_HG_ES_FIND, s.st.find_box);
     (void)ui_help_add(p, "^ v", TX_HG_ES_PAGES,
-                      both(s.st.list_up, s.st.list_dn));
+                      gfx_rect_union(s.st.list_up, s.st.list_dn));
     (void)ui_help_add(p, TR(HG_ES_COUNT_NAME), TX_HG_ES_COUNT,
                       (gfx_rect_t){ (int16_t)(W - PAD - 12 - SP_COUNT_W),
                                     SP_FOOT_Y, SP_COUNT_W, 20 });
@@ -133,10 +117,10 @@ static void run_page(ui_help_page_t *p)
     const bool items = sp_items() > 0;
     if (items) {
         (void)ui_help_add(p, "- +", TX_HG_ES_STEP,
-                          both(pg.down[0], pg.up[0]));
+                          gfx_rect_union(pg.down[0], pg.up[0]));
     }
     (void)ui_help_add(p, "^ v", TX_HG_ES_SCROLL,
-                      both(pg.page_up, pg.page_dn));
+                      gfx_rect_union(pg.page_up, pg.page_dn));
     if (s.st.p->manual_count > 0u) {
         (void)ui_help_add(p, TR(SP_HAND_BTN), TX_HG_ES_HAND, s.st.hand_btn);
     }

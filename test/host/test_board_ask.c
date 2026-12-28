@@ -27,6 +27,8 @@
 #include "settings.h"
 #include "stop_hold.h"
 #include "ui_text.h"
+#include "../../shared/ui/update/board_ask_test.h"
+#include "../../shared/ui/update/iomcu_screen_test.h"
 
 /** @brief A condition the rest of the case stands on: fail and return. */
 #define REQUIRE(c)                                                            \

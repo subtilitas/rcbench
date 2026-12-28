@@ -25,6 +25,7 @@
 #include "link_pages_identity.h"
 #include "prog_registry.h"
 #include "ui_help.h"
+#include "../../shared/ui/motor/motor_screen_test.h"
 
 /* A step the rest of a case cannot do without: names it and ends the case. */
 #define REQUIRE(cond)                                                         \

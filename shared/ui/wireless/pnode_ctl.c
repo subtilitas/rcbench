@@ -6,6 +6,7 @@
  */
 
 #include "pnode_ctl.h"
+#include "pnode_ctl_test.h"
 
 #include <stddef.h>
 #include <string.h>

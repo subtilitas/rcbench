@@ -37,6 +37,9 @@
 #include "ui_widgets.h"
 #include "ui_workbench.h"
 #include "motor_spots.h"
+#include "../../shared/ui/motor/motor_screen_test.h"
+#include "../../shared/ui/prog_esc/esc_stick_panel_test.h"
+#include "../../shared/ui/prog_esc/esc_wire_panel_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

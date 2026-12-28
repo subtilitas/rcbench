@@ -14,6 +14,7 @@
 #include "link_pages_identity.h"
 #include "settings.h"
 #include "ui_text.h"
+#include "../../shared/ui/receiver/analyser_screen_test.h"
 
 static gfx_color_t g_fb[1024 * 600];
 static gfx_canvas_t g_cv;

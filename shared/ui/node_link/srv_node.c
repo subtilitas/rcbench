@@ -6,6 +6,7 @@
  */
 
 #include "srv_node.h"
+#include "srv_node_test.h"
 #include "srv_node_int.h"
 
 #include <stddef.h>

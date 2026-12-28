@@ -17,6 +17,7 @@
 #include "sbk_screen.h"
 #include "settings_backup.h"
 #include "settings_file.h"
+#include "../../shared/ui/setup/sbk_screen_test.h"
 
 /** @brief How many pictures a case compares, at most. */
 #define PICTURES 8

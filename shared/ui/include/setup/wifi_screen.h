@@ -262,45 +262,11 @@ void wifi_screen_net(char ssid[WIFI_SSID_MAX + 1], char pass[WIFI_PASS_MAX + 1])
  */
 void wifi_screen_kept(char out[WIFI_PASS_MAX + 1]);
 
-/** @brief Repaint on the next frame. */
-void wifi_screen_invalidate(void);
-
-/**
- * @brief Where the keyboard opens: the body less UI_MARGIN at its sides and
- *        top, ending 4px above the alert band, 1008 x 484px.
- * @return The area, in the screen's coordinates.
- */
-gfx_rect_t wifi_screen_key_area(void);
-
-/**
- * @brief The screen's keyboard, open or closed; for tests and the
- *        renderer, which check what a tap typed.
- * @return The keyboard.
- */
-const ui_textkey_t *wifi_screen_textkey(void);
-
-/**
- * @brief The line under the rows while a browser may write: the writes so
- *        far, in the singular for one.
- * @param out      takes the line
- * @param n        bytes of @p out
- * @param written  the writes this radio session
- */
-void wifi_screen_writes_text(char *out, size_t n, unsigned written);
-
 /**
  * @brief The WI-FI screen, for the router.
  * @return The screen.
  */
 const ui_screen_t *wifi_screen(void);
-
-/**
- * @brief The lines the card's first sentence takes, WF_JOBS_1 and WF_JOBS_2
- *  joined by a space and wrapped once; for tests.
- *
- * @return the lines
- */
-int wifi_screen_jobs_lines(void);
 
 /* ------------------------------------------------------ PANEL UPDATE */
 
@@ -387,9 +353,6 @@ bool update_screen_take_go(void);
  * @return true once
  */
 bool update_screen_take_cancel(void);
-
-/** @brief Repaint PANEL UPDATE on the next frame. */
-void update_screen_invalidate(void);
 
 /**
  * @brief The PANEL UPDATE screen, for the router.

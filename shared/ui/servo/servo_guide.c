@@ -83,22 +83,6 @@ static char s_prg_label[PRG_PG_COUNT][UI_HELP_ITEMS][PRG_LABEL];
 typedef void (*guide_fn)(ui_help_page_t *out);
 
 /**
- * @brief The smallest rect that holds @p a and @p b.
- * @param a A rect.
- * @param b Another.
- * @return The rectangle around @p a and @p b.
- */
-static gfx_rect_t both(gfx_rect_t a, gfx_rect_t b)
-{
-    const int x0 = (a.x < b.x) ? a.x : b.x;
-    const int y0 = (a.y < b.y) ? a.y : b.y;
-    const int x1 = (a.x + a.w > b.x + b.w) ? a.x + a.w : b.x + b.w;
-    const int y1 = (a.y + a.h > b.y + b.h) ? a.y + a.h : b.y + b.h;
-    return (gfx_rect_t){ (int16_t)x0, (int16_t)y0, (int16_t)(x1 - x0),
-                         (int16_t)(y1 - y0) };
-}
-
-/**
  * @brief Whether a run, a limit run or AUTO runs: its STOP is on the left
  *        card, where the output card's pages put the dock.
  * @return True while one runs.
@@ -179,15 +163,16 @@ static void page_rudder(ui_help_page_t *p)
     (void)ui_help_add(p, TR(RUD_LENGTH), TX_HG_SV_RUD_LEN,
                       rudder_len_value_rect());
     (void)ui_help_add(p, "1000us", TX_HG_SV_RUD_DRIVE,
-                      both(rudder_rect(RUD_C_1000), rudder_rect(RUD_C_2000)));
+                      gfx_rect_union(rudder_rect(RUD_C_1000),
+                                     rudder_rect(RUD_C_2000)));
     (void)ui_help_add(p, TR(RUD_ZERO), TX_HG_SV_RUD_ZERO,
                       rudder_rect(RUD_C_ZERO));
     (void)ui_help_add(p, TR(RUD_RESET_MAX), TX_HG_SV_RUD_RESET,
                       rudder_rect(RUD_C_RESET));
     if (rudder_steps_shown()) {
         (void)ui_help_add(p, TR(RUD_STEP_MINUS), TX_HG_SV_RUD_STEP,
-                          both(rudder_rect(RUD_C_MINUS),
-                               rudder_rect(RUD_C_PLUS)));
+                          gfx_rect_union(rudder_rect(RUD_C_MINUS),
+                                         rudder_rect(RUD_C_PLUS)));
     }
 }
 
@@ -221,7 +206,8 @@ static void page_auto(ui_help_page_t *p)
     /* 2000us's box: its badge left of it, clear of both boxes' text. */
     (void)ui_help_add(p, "2000us", TX_HG_SV_RA_TARGET, rauto_rect(RA_C_HI));
     (void)ui_help_add(p, TR(HG_SV_MARGIN_NAME), TX_HG_SV_RA_MARGIN,
-                      both(rauto_rect(RA_C_MARGIN), rauto_rect(RA_C_TOL)));
+                      gfx_rect_union(rauto_rect(RA_C_MARGIN),
+                                     rauto_rect(RA_C_TOL)));
     (void)ui_help_add(p, TR(RUD_ZERO), TX_HG_SV_RUD_ZERO,
                       rudder_rect(RUD_C_ZERO));
     (void)ui_help_add(p, TR(GK_KEY), TX_HG_GRAPH, svs_gk_rect(GRAPH_KEY_RAUTO));
@@ -239,8 +225,8 @@ static void page_ready(ui_help_page_t *p)
     p->must_show = port_rect();
     (void)ui_help_add(p, TR(SVH_PORT), TX_HG_SV_TARGET, p->must_show);
     (void)ui_help_add(p, TR(RDY_TITLE), TX_HG_SV_READY,
-                      both(ready_row_rect(0),
-                           ready_row_rect(ready_count() - 1)));
+                      gfx_rect_union(ready_row_rect(0),
+                                     ready_row_rect(ready_count() - 1)));
     (void)ui_help_add(p, TR(RDY_METER), TX_HG_SV_RDY_RAIL, ready_rail_rect());
     (void)ui_help_add(p, "ARM + START",
                       (s.fn == SERVO_FN_TEST) ? TX_HG_SV_TEST_START
@@ -262,8 +248,8 @@ static void page_prog(ui_help_page_t *p)
     p->must_show = port_rect();
     (void)ui_help_add(p, TR(SVH_PORT), TX_HG_SV_PRG_PORT, p->must_show);
     (void)ui_help_add(p, TR(RDY_TITLE), TX_HG_SV_PRG_READY,
-                      both(ready_row_rect(0),
-                           ready_row_rect(prog_ready_count() - 1)));
+                      gfx_rect_union(ready_row_rect(0),
+                                     ready_row_rect(prog_ready_count() - 1)));
     (void)ui_help_add(p, TR(RDY_METER), TX_HG_SV_PRG_RAIL, ready_rail_rect());
     (void)ui_help_add(p, TR(HG_SV_PRG_WRITE_NAME), TX_HG_SV_PRG_WRITE,
                       s.arm_btn);
@@ -441,7 +427,7 @@ static void prg_add_tabs(ui_help_page_t *p, int pg)
     for (int t = PRG_TAB_SERVO + 1; t < PRG_TABS; ++t) {
         const gfx_rect_t r = prg_tab(t);
         if (r.w > 0) {
-            all = both(all, r);
+            all = gfx_rect_union(all, r);
         }
     }
     prg_add_at(p, pg, TR(HG_PRG_TABS_NAME), TX_HG_PRG_TABS, all,
@@ -577,7 +563,8 @@ static void page_prg_values(ui_help_page_t *p)
         if (minus.x < r.x) {
             if (!keys) {
                 prg_add(p, PRG_PG_VALUES, "- +", TX_HG_PRG_STEP,
-                        both(minus, kst_panel_step_rect(tab, row, true)));
+                        gfx_rect_union(minus,
+                                       kst_panel_step_rect(tab, row, true)));
                 keys = true;
             }
         } else if (!value) {
@@ -637,8 +624,8 @@ static void page_drive_ready(ui_help_page_t *p)
     card_page(p, TX_HG_SV_TITLE_DRV_READY);
     (void)ui_help_add(p, TR(SVH_PORT), TX_HG_SV_TARGET, p->must_show);
     (void)ui_help_add(p, TR(RDY_TITLE), TX_HG_SV_DRV_READY,
-                      both(ready_row_rect(0),
-                           ready_row_rect(ready_count() - 1)));
+                      gfx_rect_union(ready_row_rect(0),
+                                     ready_row_rect(ready_count() - 1)));
     (void)ui_help_add(p, TR(RDY_METER), TX_HG_SV_DRV_RAIL,
                       ready_rail_rect());
     (void)ui_help_add(p, TR(SNODE_ARM_HOLD), TX_HG_SV_DRV_ARM, s.arm_btn);
@@ -660,7 +647,7 @@ static void page_drive_ctl(ui_help_page_t *p)
      * programming port the row reads the fixed 5V and sets nothing. */
     if (drive_set_rect(0).w > 0) {
         (void)ui_help_add(p, "SET V", TX_HG_SV_DRV_SET,
-                          both(drive_set_rect(0), drive_set_rect(1)));
+                          gfx_rect_union(drive_set_rect(0), drive_set_rect(1)));
     }
     (void)ui_help_add(p, TR(MO_TAB_PLOT), TX_HG_SV_DRV_PLOT,
                       drive_plot_rect());
@@ -674,9 +661,9 @@ static void page_drive_ctl(ui_help_page_t *p)
     (void)ui_help_add(p, TR(SV_SPEED), TX_HG_SV_SPEED, drive_speed_rect());
     (void)ui_help_add(p, TR(SV_ROW_TYPE), TX_HG_SV_TYPE, drive_tag_rect());
     (void)ui_help_add(p, TR(SV_CENTER_BTN), TX_HG_SV_BUTTONS,
-                      both(s.fn == SERVO_FN_SWEEP ? s.sweep_btn
-                                                  : s.center_btn,
-                           s.release_btn));
+                      gfx_rect_union(s.fn == SERVO_FN_SWEEP ? s.sweep_btn
+                                                            : s.center_btn,
+                                     s.release_btn));
 }
 
 /* ------------------------------------------------------------- the set */

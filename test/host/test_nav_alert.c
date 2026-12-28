@@ -36,6 +36,8 @@
  */
 
 #include "nav_rig.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
+#include "../../shared/ui/frame/ui_text_test.h"
 
 /* The alert survives a change of screen, because it describes the bench and
  * not the screen. */

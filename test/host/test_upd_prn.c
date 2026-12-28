@@ -26,6 +26,7 @@
 #include "upd_screen.h"
 
 #include "upd_spots.h"
+#include "../../shared/ui/update/upd_prn_test.h"
 
 #define ENTRY_X (UPD_DEV_X + UPD_DEV_W / 2)
 #define ENTRY_Y (UPD_DEV_BTN_Y + UPD_DEV_BTN_H / 2)

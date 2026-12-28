@@ -12,6 +12,8 @@
 #include "bleuart.h"
 #include "srv_tun.h"
 #include "srv_win.h"
+#include "../../shared/ui/node_link/srv_tun_test.h"
+#include "../../shared/ui/node_link/srv_win_test.h"
 
 #include <stdint.h>
 #include <string.h>

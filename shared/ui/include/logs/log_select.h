@@ -43,22 +43,6 @@ extern "C" {
 #endif
 
 /**
- * @brief Offer @p cand to a set in log_name_rank() order.
- *
- * The count is the same one that came back from the last call, so a set never
- * drifts past its capacity.  A candidate that ranks below a full set is
- * dropped and the count does not move.
- *
- * @param set       the entries, in log_name_rank() order
- * @param count     entries in @p set
- * @param capacity  room in @p set
- * @param cand      the entry offered; copied when it is kept
- * @return the count after the offer
- */
-int log_select_keep(log_viewer_file_t *set, int count, int capacity,
-                    const log_viewer_file_t *cand);
-
-/**
  * @brief One page being chosen while a directory is read.  Filled by
  *        log_select_page_begin(); the fields are the walk's, not the
  *        caller's.  Not copied while a walk runs: its page keeping points
@@ -98,15 +82,6 @@ void log_select_page_offer(log_select_page_t *sel,
  * @return the entries held
  */
 int log_select_page_end(log_select_page_t *sel, log_viewer_page_t *page);
-
-/**
- * @brief Put @p count entries into the order the browse list draws them in:
- *        directories first, then log_name_rank() order -- runs newest
- *        first, then the other names, case-insensitively.
- * @param set    the entries
- * @param count  how many
- */
-void log_select_sort(log_viewer_file_t *set, int count);
 
 /**
  * @brief Whether the list holds a file of this name: a CSV file, or a report.

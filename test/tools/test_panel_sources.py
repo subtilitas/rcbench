@@ -49,3 +49,55 @@ def test_a_protocol_minor_has_a_name():
     bad = [p.name for p in MAIN.rglob("*.[ch]")
            if re.search(r"PROTOCOL_MINOR\]\s*(?:>=|<=|<|>|==)\s*\d", _code(p))]
     assert bad == []
+
+
+def _function(path: Path, name: str) -> str:
+    """The body of a function, up to the closing brace in column 0."""
+    m = re.search(rf"^[\w *]+\b{name}\([^)]*\)\s*\{{(.*?)^\}}",
+                  _code(path), flags=re.S | re.M)
+    assert m, name
+    return m.group(1)
+
+
+def test_the_imu_config_carries_the_binds_kept_so_far():
+    """cfg_from_settings() fills bind_seq with the count SETUP has kept.
+
+    The controller leaves the address of a bind that ended before the
+    frame kept it; without the count every settings read would override
+    that address.  The frame keeps the count a published view reports.
+    """
+    path = MAIN / "panel_imu.c"
+    assert re.search(r"\bout->bind_seq\s*=\s*s_kept_seq\s*;",
+                     _function(path, "cfg_from_settings"))
+    publish = _function(path, "panel_imu_blec_publish")
+    assert re.search(r"\bs_next\.bind_seq\s*=\s*s_ctl\.bind_seq\s*;", publish)
+    assert re.search(r"if\s*\(s_seen\.bind_seq\s*!=\s*s_kept_seq\)\s*\{\s*"
+                     r"s_kept_seq\s*=\s*s_seen\.bind_seq\s*;", _code(path))
+
+
+def test_each_card_job_goes_out_with_its_mount():
+    """A card job carries the mount its answer is judged by.
+
+    The files of a programmer go to the card in the slot now,
+    storage_mount_count(); the KST record goes to the card its model's
+    record came from, loaded_mount, so that a card swapped in since keeps
+    its own record until the next look reads it.
+    """
+    path = MAIN / "panel_render.c"
+    want = {
+        "kst_ui_service": {"s_kst_card": "storage_mount_count()",
+                           "s_kst_record": "loaded_mount"},
+        "hitec_ui_service": {"s_hitec_card": "storage_mount_count()",
+                             "s_hitec_record": "storage_mount_count()"},
+        "esc_ui_service": {"s_esc_card": "storage_mount_count()"},
+        "yge_ui_service": {"s_yge_card": "storage_mount_count()"},
+    }
+    sent = {}
+    for name in want:
+        sent[name] = dict(re.findall(
+            r"\bcard_job_send\(&(\w+),\s*([^;]*?)\)\s*;",
+            _function(path, name)))
+    assert sent == want
+    # No job leaves from anywhere else in the file.
+    every = re.findall(r"\bcard_job_send\(", _code(path))
+    assert len(every) == sum(len(v) for v in want.values())

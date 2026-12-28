@@ -60,14 +60,6 @@ typedef enum {
 gfx_rect_t ui_footer_rect(ui_footer_slot_t slot);
 
 /**
- * @brief The slot under a point of the body.
- * @param x The point's x, px.
- * @param y Its y, px.
- * @return The slot; -1 off every slot.
- */
-int ui_footer_hit(int x, int y);
-
-/**
  * @brief A name and its line in @p r: with no line the name in the head
  *        face (20 x 36) where it fits 16px short of the slot, else in the
  *        body face (12 x 24), centered in the slot's height; with a line the

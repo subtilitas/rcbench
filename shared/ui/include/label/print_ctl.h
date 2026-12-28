@@ -388,13 +388,6 @@ void print_ctl_index(print_ctl_t *c, const prn_index_t *x);
 void print_ctl_roll(print_ctl_t *c, uint8_t w_mm, uint8_t h_mm);
 
 /**
- * @brief The central's profile of the driver.
- * @param c The controller.
- * @return It; NULL while the controller holds no valid file.
- */
-const bleu_profile_t *print_ctl_profile(const print_ctl_t *c);
-
-/**
  * @brief Bind the printer by its address text, or unbind with "".  A job
  *        that runs keeps its link and ends first; the new address is taken
  *        at the next request.  A bind of the bound address, in any letter
@@ -581,9 +574,6 @@ void print_ctl_show(const print_view_t *v);
  * @return It; all zero but left -1 before the first.
  */
 const print_view_t *print_ctl_view(void);
-
-/** @brief Forget the waiting request and the kept view (the tests). */
-void print_ctl_reset(void);
 
 #ifdef __cplusplus
 }

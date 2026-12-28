@@ -497,7 +497,7 @@ Session auf:
       openyge_session.c      boot wait, listen, takeover, read, write, verify
       openyge_file.c         the settings file: write, read, load check
 
-Der Decoder zählt Frames, CRC-Fehler, Resyncs und getrennt davon Frames, deren
+Der Decoder zählt Frames, CRC-Fehler, wie oft er Bytes verworfen hat, und getrennt davon Frames, deren
 CRC stimmte, deren Aufbau aber unmöglich war. Nichts wird über den
 Empfangspuffer gecastet. `openyge_params_get` gibt false zurück, bis jeder
 Index eingetroffen ist, und ein anstehendes Schreiben zieht die ganze Tabelle

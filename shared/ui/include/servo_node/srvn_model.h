@@ -72,6 +72,7 @@ typedef enum {
     SRVN_WHY_USER_LOGS,  /**< START LOG while USER LOGS is off */
     SRVN_WHY_NO_LOG,     /**< GRAPH with no log written */
     SRVN_WHY_TEST,       /**< START LOG while TEST runs: its NTEST files hold it */
+    SRVN_WHY_NO_LINK,    /**< an OFF with no link to the node: it cannot go */
     SRVN_WHY_OFF_LATE,   /**< the node has not taken an OFF (srv_node_off_late()) */
 } srvn_why_t;
 
@@ -105,6 +106,22 @@ const char *srvn_port_tag(const srv_view_t *v, unsigned k, gfx_color_t *ink);
  * @return true while it is.
  */
 bool srvn_up(const srv_view_t *v);
+
+/**
+ * @brief Whether an OFF reaches the node: linked with its INFO read, with or
+ *        without a current frame.
+ * @param v The view; NULL is not.
+ * @return true while it does.
+ */
+bool srvn_takes_off(const srv_view_t *v);
+
+/**
+ * @brief Why an OFF cannot go to the node now.
+ * @param v The view.
+ * @return SRVN_WHY_OK while srvn_takes_off(); no node, no state (linked,
+ *         INFO not read or not a servo node's) or no link.
+ */
+srvn_why_t srvn_off_why(const srv_view_t *v);
 
 /**
  * @brief Whether the node stands STOPPED by a STOP that is not this panel's:
@@ -176,16 +193,6 @@ uint8_t srvn_src(const srv_view_t *v, unsigned k);
  * @return Bit k port k.
  */
 uint16_t srvn_powered(const srv_view_t *v);
-
-/**
- * @brief The channels that drive a pulse now: ARMED, a source other than
- *        OFF (or not known), and the port powered or fed by its own BEC
- *        (every port while the rail packet is not current: a BEC is then
- *        not known).
- * @param v The view; NULL reads 0.
- * @return Bit k channel k.
- */
-uint16_t srvn_live(const srv_view_t *v);
 
 /**
  * @brief The ports whose switch a HOLD 2s: ACTIVE PORTS ON asks for: active

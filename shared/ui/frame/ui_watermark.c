@@ -6,6 +6,7 @@
  */
 
 #include "ui_watermark.h"
+#include "ui_watermark_test.h"
 
 #include <math.h>
 #include <string.h>

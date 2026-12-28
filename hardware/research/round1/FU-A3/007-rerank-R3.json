@@ -40,7 +40,7 @@
         "required": "required, stated in the datasheet; a part whose clear release fires a pulse is excluded",
         "datasheet": "Stated by the function table and one timing figure, with no sentence. Table 3 has two pulse rows. Each needs an edge with nCD H: nA falling with nB L, or nB rising with nA H. One further row gives nQ L for nCD L. No row fires a pulse on nCD rising. Fig. 5 (001aae737) draws nCD released at (4) with nA H and nB L, and nQ stays LOW. Fig. 5 does not cover a release with nB H or nA L. TI SCHS123E's truth table is the same. The discontinued onsemi MC74HC4538A table has an explicit 'Not Triggered' row for Reset rising; that is another maker's data sheet and supports the reading only. Test step 5 settles it",
         "pass": true,
-        "source": "Nexperia 74HC4538 Rev. 7 (26 March 2024), https://assets.nexperia.com/documents/data-sheet/74HC4538.pdf read 2026-09-29T05:22:50Z, Table 3 and Fig. 5 (pages 3 and 4 rendered at 200 dpi); TI SCHS123E, https://www.ti.com/lit/ds/symlink/cd74hc4538.pdf read 05:22:50Z, truth table; onsemi MC74HC4538A function table, /home/claude/rcbench-research/round1/scratch/FU-A3/P2-R3/ds/D12.txt"
+        "source": "Nexperia 74HC4538 Rev. 7 (26 March 2024), https://assets.nexperia.com/documents/data-sheet/74HC4538.pdf read 2026-09-29T05:22:50Z, Table 3 and Fig. 5 (pages 3 and 4 rendered at 200 dpi); TI SCHS123E, https://www.ti.com/lit/ds/symlink/cd74hc4538.pdf read 05:22:50Z, truth table; onsemi MC74HC4538A function table, round1/scratch/FU-A3/P2-R3/ds/D12.txt"
        },
        {
         "name": "dual retriggerable, one half per edge polarity",
@@ -891,12 +891,12 @@
    {
     "figure": "document readings",
     "value": "All with vendors.py fetch (chrome client) on 2026-09-29. Data sheets: https://assets.nexperia.com/documents/data-sheet/74HC4538.pdf 05:22:50Z; https://www.ti.com/lit/ds/symlink/cd74hc4538.pdf 05:22:50Z; https://www.ti.com/lit/ds/symlink/tps3852.pdf 05:22:51Z; https://www.ti.com/lit/ds/symlink/sn74lvc1g04.pdf 05:22:51Z; https://assets.nexperia.com/documents/data-sheet/74LVC1G04.pdf 05:22:51Z; https://www.st.com/resource/en/datasheet/vn7016aj.pdf 05:22:52Z; https://www.st.com/resource/en/datasheet/vn7004ch.pdf 05:22:52Z; https://www.st.com/resource/en/datasheet/vn7007ah.pdf 05:22:53Z; https://www.tdk-electronics.tdk.com/inf/100/ds/HVC43.pdf 05:22:53Z; https://toshiba.semicon-storage.com/info/docget.jsp?did=16381&prodName=TC74HC4538AF 05:30:51Z; https://www3.panasonic.biz/ac/cdn/e/control/switch/light-touch/catalog/sw_lt_eng_3529s.pdf 05:31:26Z; https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8576737990376546304 05:31:28Z. Maker pages: https://www.ti.com/product/TPS3852 05:28:00Z; https://www.ti.com/product/CD74HC4538 05:28:00Z; https://www.nexperia.com/product/74HC4538PW 05:28:00Z; https://www.nexperia.com/support/customer-support/longevity 05:28:01Z; https://www.ti.com/quality-reliability/quality/product-life-cycle.html 05:33:02Z. HTTP 404: the Panasonic EVPAA202K and EVPAA602W product pages (05:28:01Z to 05:31:49Z)",
-    "source": "files in /home/claude/rcbench-research/round1/scratch/FU-A3/rerank-R3/ds and pg"
+    "source": "files in round1/scratch/FU-A3/rerank-R3/ds and pg"
    },
    {
     "figure": "tree readings",
     "value": "Read from the tree: the Research.md rows (Re-rank, R3, Sourcing rules, Held parts, Lifecycle check, S1 to S9, Q9); IOBoard.md@e13f5f6:180-200; Monostable.md@23c82ca:140-240 and :300-352; selection.json and the FU-A2 adjudicator-R3 ruling. shared/ at e13f5f6 was grepped for 4538, TPS3852, EVPAA and EVP-AA, with no match",
-    "source": "/home/claude/rcbench-research/round1/checkout-e13f5f60d2e5; /home/claude/rcbench-research/round1/monostable-23c82ca; /home/claude/rcbench-research/round1/results/hardware/research/round1/"
+    "source": "round1/checkout-e13f5f60d2e5; round1/monostable-23c82ca; round1/results/hardware/research/round1/"
    }
   ]
  }

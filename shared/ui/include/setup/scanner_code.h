@@ -50,22 +50,6 @@ const ui_screen_t *scanner_code_screen(void);
 /** @brief Open the screen over SETUP. */
 void scanner_code_open(void);
 
-/** @brief Draw the screen whole at its next render. */
-void scanner_code_invalidate(void);
-
-/**
- * @brief Where a part lies, in the body's coordinates.
- * @param part The part.
- * @return Its rectangle.
- */
-gfx_rect_t scanner_code_part(scanner_part_t part);
-
-/**
- * @brief Whether HOLD 2s: FACTORY RESET takes a press now.
- * @return true while SETUP's Scanner row is ON.
- */
-bool scanner_code_hold_ready(void);
-
 #ifdef __cplusplus
 }
 #endif

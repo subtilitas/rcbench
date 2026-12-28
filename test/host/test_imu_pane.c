@@ -17,6 +17,8 @@
 #include "imu_rig.h"
 #include "sensors_rows.h"
 #include "servo_settle.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
+#include "../../shared/ui/setup/sensors_rows_test.h"
 
 TEST_CASE(the_imu_entry_shows_its_rows_under_on)
 {

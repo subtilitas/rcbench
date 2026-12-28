@@ -52,13 +52,6 @@ typedef enum {
 } supply_pane_t;
 
 /**
- * @brief What shows.  A tile opens LIVE.
- * @return A ui_wb_task_t: UI_WB_SETTINGS while the SETTINGS list the footer
- *         opens covers the body, UI_WB_LIVE otherwise.
- */
-int supply_screen_task(void);
-
-/**
  * @brief One sample, for the readouts and, while the output is on, the plot.
  *
  * @param s the sample
@@ -135,18 +128,6 @@ void supply_screen_set_pins(int tx, int rx);
 void supply_screen_set_prog_5v(uint8_t state, uint8_t pin);
 
 /**
- * @brief The left text of the header strip: the supply and its pins, the
- *        answer and the rate ("PD MINI TX GPIO 12 RX GPIO 13   ONLINE
- *        38400"), 47 characters at most.  On the rbmod carrier with its
- *        input supply low (prog5v_box_input_low_mv()) the input in place of
- *        the answer and the rate: "PD MINI TX GPIO 7 RX GPIO 6   INPUT 5.1V
- *        < 15V", 50 characters at most.
- * @param out   takes the text
- * @param size  bytes at @p out
- */
-void supply_screen_header_text(char *out, size_t size);
-
-/**
  * @brief The SETTINGS list at the PD mini's heading, as a tap on the
  *        SIMULATED line opens it: the PD mini's enable, TX, RX and baud.
  *        With the output on it does not open, and the alert band says why.
@@ -169,40 +150,10 @@ void supply_screen_open_limits(void);
  */
 gfx_rect_t supply_screen_graph_rect(void);
 
-/**
- * @brief The section of the SETTINGS list in view.
- * @return 0 the limits, 1 the PD mini's heading in the pane's top half or
- *         above it, -1 with the list closed
- */
-int supply_screen_settings_tab(void);
-
-/** @brief Whether the SETTINGS list the footer opens shows, over the body.
- *  @return true while it does */
-bool supply_screen_settings_shown(void);
-
 struct ui_setlist;
 /** @brief The SETTINGS list, for a test to read its geometry and state.
  *  @return the list */
 const struct ui_setlist *supply_settings_list(void);
-
-/**
- * @brief The list row of setting @p id.
- * @param id the setting
- * @return the row, -1 for a setting the list does not hold
- */
-int supply_settings_row(setting_id_t id);
-
-/** @brief RESET PD MINI's list row: the last, on a PD mini.
- *  @return the row, -1 on the model */
-int supply_settings_modreset_row(void);
-
-/** @brief The setting the list's keypad is open for.
- *  @return the setting, -1 with no keypad open */
-int supply_screen_keypad_setting(void);
-
-/** @brief The SETTINGS list's keypad, for a test to find its keys.
- *  @return the keypad */
-const ui_keypad_t *supply_settings_keypad(void);
 
 /**
  * @brief The voltage set point as the screen holds it, snapped to the caps.
@@ -436,14 +387,6 @@ uint32_t supply_screen_off_asks(void);
 void supply_screen_ask_on(supply_by_t by);
 
 /**
- * @brief The screen whose ON the output is, or SUPPLY_BY_NONE: off, no ON on
- *  its way, or an OFF asked since.
- *
- * @return the screen
- */
-supply_by_t supply_screen_owner(void);
-
-/**
  * @brief An output reported on that nobody here asked for becomes @p by's: the
  * servo programmer's CONNECT, which switches a PD mini on through the
  * IOmcu and not through this screen.  An owned output keeps its
@@ -490,14 +433,6 @@ void supply_screen_off_for_good(supply_by_t by);
  * @param by the screen shown
  */
 void supply_screen_entered(supply_by_t by);
-
-/**
- * @brief Whether an OFF is owed for a screen left while a port held the
- *   supply.
- *
- * @return true when one is
- */
-bool supply_screen_off_owed(void);
 
 /**
  * @brief OUTPUT OFF tapped on another screen: posts an OFF and drops an ON not
@@ -570,14 +505,6 @@ void supply_invalidate(void);
  * @return The screen; never NULL.
  */
 const ui_screen_t *supply_screen(void);
-
-/**
- * @brief The keypad of the set points and of SETTINGS' rows, open or
- *        closed, for a test to read what it opened with and where its
- *        keys are.
- * @return The keypad; never NULL.
- */
-const ui_keypad_t *supply_screen_keypad(void);
 
 #ifdef __cplusplus
 }

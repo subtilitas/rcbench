@@ -192,7 +192,7 @@ extern const node_role_ble_t node_srv_ble;
  * The Waveshare ESP32-S3-Touch-LCD-1.85 (node_ws185.c) and
  * ESP32-S3-Touch-LCD-1.69 (node_ws169.c) each bring their board up with the
  * node_board_* functions; both run the bench-style screens (node_rdisp.c)
- * and the latch's power logic (node_ws185_pwr.c, whose node_ws185_*
+ * and the latch's power logic (node_latch.c, whose node_latch_*
  * functions serve both boards).
  */
 
@@ -203,38 +203,38 @@ void node_board_hold(void);
 
 /** @brief Bring the board up before the role starts: the resets, the
  *         display with its frame and backlight, the board's power
- *         (node_ws185_pwr_start()); on the 1.85 the expander and the
+ *         (node_latch_start()); on the 1.85 the expander and the
  *         `ws185` task that draws the boot face until the round GUI does;
  *         on the 1.69 the shared I2C bus (node_board_i2c()). */
 void node_board_start(void);
 
 /** @brief Start the board's power: the PWR key, dimming, AUTO OFF and the
- *         low-cell cutoff in either role (node_ws185_pwr.c). */
-void node_ws185_pwr_start(void);
+ *         low-cell cutoff in either role (node_latch.c). */
+void node_latch_start(void);
 
 /**
  * @brief The cell's reading of this second, for the cutoff; from the
  *        `node` task.
  * @param mv The cell, mV, or NODE_BAT_ERR.
  */
-void node_ws185_bat(uint16_t mv);
+void node_latch_bat(uint16_t mv);
 
 /** @brief Switch off: the panel's OFF or the console's `off`.  The 1.85
  *         goes dark on the cell and says so and runs on on USB. */
-void node_ws185_off(void);
+void node_latch_off(void);
 
 /**
  * @brief The power's last step: backlight, message, low cell.
  * @param o Receives it.
  */
-void node_ws185_pwr_view(ncore_latch_out_t *o);
+void node_latch_view(ncore_latch_out_t *o);
 
 /**
  * @brief AUTO OFF and DIM AFTER in force.
  * @param auto_off receives AUTO OFF, min
  * @param dim      receives DIM AFTER, s
  */
-void node_ws185_pwr_get(uint8_t *auto_off, uint8_t *dim);
+void node_latch_get(uint8_t *auto_off, uint8_t *dim);
 
 /**
  * @brief Keep and apply AUTO OFF and DIM AFTER (NVS namespace "latch").
@@ -242,10 +242,10 @@ void node_ws185_pwr_get(uint8_t *auto_off, uint8_t *dim);
  * @param dim      DIM AFTER, s: 0, 10, 30 or 60
  * @return true when both are choices and NVS kept them
  */
-bool node_ws185_pwr_set(uint8_t auto_off, uint8_t dim);
+bool node_latch_set(uint8_t auto_off, uint8_t dim);
 
 /** @brief Register the console's `power` (AUTO OFF, DIM AFTER). */
-void node_ws185_console_register(void);
+void node_latch_console_register(void);
 
 /**
  * @brief The angle role's readings for the round faces (node_ang.c): the
@@ -273,7 +273,7 @@ void node_ang_set_get(naf_set_t *s);
 /**
  * @brief Keep and apply the settings of the round SETUP: NODE AXIS, LENGTH
  *        and ARC SCALE in NVS namespace "ang" (keys "axis", "len", "arc"),
- *        AUTO OFF and DIM AFTER in "latch" (node_ws185_pwr_set()).
+ *        AUTO OFF and DIM AFTER in "latch" (node_latch_set()).
  * @param s The settings, each one of its choices.
  * @return true when every value was kept
  */
@@ -319,7 +319,7 @@ void node_ang_console_register(void);
 uint16_t *node_board_frame(void);
 
 /** @brief Whether a power message of the latch stands: the switch-off's
- *         warning or choice, BATTERY EMPTY, ON USB (node_ws185_pwr.c).
+ *         warning or choice, BATTERY EMPTY, ON USB (node_latch.c).
  *  @return true while one does */
 bool node_board_power_msg(void);
 
@@ -348,18 +348,18 @@ void node_board_lcd_give(void);
 
 /**
  * @brief A touch read for the latch's dimming, AUTO OFF and the
- *        switch-off's focus (node_ws185_pwr.c); from `disp` each step.
+ *        switch-off's focus (node_latch.c); from `disp` each step.
  * @param down  a finger is on the glass
  * @param turns the touch zones' detents of this step
  */
-void node_ws185_touch(bool down, int32_t turns);
+void node_latch_touch(bool down, int32_t turns);
 
 /**
  * @brief OFF or KEEP ON tapped on the switch-off's popup: the latch's next
- *        step answers the choice with it (node_ws185_pwr.c).
+ *        step answers the choice with it (node_latch.c).
  * @param off OFF; false: KEEP ON
  */
-void node_ws185_pick(bool off);
+void node_latch_pick(bool off);
 
 /** @brief Whether the round GUI draws the screen now (node_rdisp.c): from
  *         its first frame on, every face and the power messages;

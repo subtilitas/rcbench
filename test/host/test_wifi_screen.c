@@ -27,6 +27,7 @@
 #include "wa_session.h"
 #include "wifi_screen.h"
 #include "wifi_spots.h"
+#include "../../shared/ui/setup/wifi_screen_test.h"
 
 #define SCREEN_W UI_PANEL_W
 #define SCREEN_H UI_PANEL_H

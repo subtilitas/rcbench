@@ -47,6 +47,8 @@
 #include "servo_node_runs_rig.h"
 
 #include "servo_rudder_auto.h"
+#include "../../shared/ui/node_link/servo_node_target_test.h"
+#include "../../shared/ui/supply/prog5v_box_test.h"
 
 TEST_CASE(test_on_a_node_port_hands_its_hold_to_servo_node_test)
 {

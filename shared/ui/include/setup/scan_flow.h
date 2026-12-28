@@ -159,16 +159,6 @@ bool scan_flow_pull(scan_flow_has_fn has, scan_flow_take_fn take);
 void scan_flow_tick(uint32_t now_ms, const ui_bench_status_t *st);
 
 /**
- * @brief Frame task: run one line now.
- * @param line     The line without its CR LF; NULL counts as "".
- * @param too_long The scanner cut it at SERVO_SCAN_LINE_MAX.
- * @param now_ms   The millisecond clock.
- * @return false when the screen on top takes no line (the splash, an
- *         update); else true, with scan_flow_last() saying what it did.
- */
-bool scan_flow_line(const char *line, bool too_long, uint32_t now_ms);
-
-/**
  * @brief Frame task: an id typed on SERVO ID's keyboard, run now as a
  *        scanned line is (servo_scan_decide_from(), SERVO_ACTIVE_TYPED):
  *        the same notices, the same run refusal, DUT NAME from a known
@@ -177,12 +167,6 @@ bool scan_flow_line(const char *line, bool too_long, uint32_t now_ms);
  * @return As scan_flow_line().
  */
 bool scan_flow_typed(const char *id);
-
-/**
- * @brief What the last line taken did.
- * @return SERVO_SCAN_REPEAT before the first.
- */
-servo_scan_t scan_flow_last(void);
 
 /**
  * @brief Whether a run is active, as the scan and NONE see it:
@@ -199,12 +183,6 @@ bool scan_flow_run_active(void);
  * @param st The status the band shows; NULL does nothing.
  */
 void scan_flow_status(ui_bench_status_t *st);
-
-/**
- * @brief Forget the mailbox, the hook, the pending answer and the last
- *        result; the host suite's start of a case.
- */
-void scan_flow_reset(void);
 
 #ifdef __cplusplus
 }

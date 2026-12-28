@@ -13,11 +13,13 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_panel.h"
+#include "hitec_panel_test.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "hitec_move.h"
 #include "hitec_reg.h"
 #include "prog_node.h"
@@ -420,7 +422,9 @@ static void options_fresh(void)
     }
 }
 
-void hitec_panel_screen_entry(void)
+/** @brief The SERVO screen was entered: the options are read from the
+ *         settings, and the model's write gate shuts. */
+static void hitec_panel_screen_entry(void)
 {
     hitec_prog_move_stop(&hp.prog);
     options_fresh();
@@ -494,16 +498,12 @@ static uint32_t signature(void)
     unsigned done = 0;
     unsigned total = 0;
     char text[HITEC_PANEL_LINE];
-    uint32_t line = 2166136261u;
+    uint32_t line = GFX_KEY_SEED;
 
     hpn_state_line(text, sizeof(text));
-    for (const char *t = text; *t != '\0'; ++t) {
-        line = (line ^ (uint8_t)*t) * 16777619u;
-    }
+    line = gfx_key_text(line, text);
     /* CONNECT's grey and its reason. */
-    for (const char *t = hpn_connect_why(); t != NULL && *t != '\0'; ++t) {
-        line = (line ^ (uint8_t)*t) * 16777619u;
-    }
+    line = gfx_key_text(line, hpn_connect_why());
     const uint32_t part[] = {
         (uint32_t)hitec_prog_state(p), p->msg.seq, p->f.rd.flags,
         p->f.rd.port_no, p->f.rd.held, p->f.rd.ours, p->f.rd.have_line,
@@ -529,11 +529,9 @@ static uint32_t signature(void)
         p->msg.id == (uint8_t)HITEC_PROG_MSG_UNSAFE
             && supply_refusal_no_beat(),
     };
-    uint32_t sig = 2166136261u;
+    uint32_t sig = GFX_KEY_SEED;
 
-    for (size_t i = 0; i < sizeof(part) / sizeof(part[0]); ++i) {
-        sig = (sig ^ part[i]) * 16777619u;
-    }
+    sig = gfx_key_words(sig, part, sizeof(part) / sizeof(part[0]));
     return sig;
 }
 

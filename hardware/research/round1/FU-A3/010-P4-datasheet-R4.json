@@ -1206,7 +1206,7 @@
     "figure": "found V72",
     "verdict": "confirmed",
     "evidence": "Monostable.md:361-367 at 23c82ca: the output enable sits between the RP2350's output pins and the output connector; F13 (Research.md:541) names the 20 output ports and the UART socket; V71 (Research.md:631) the bench transmits telemetry to the receiver only",
-    "source": "/home/claude/rcbench-research/round1/monostable-23c82ca/hardware/docs/Monostable.md; hardware/docs/Research.md at e13f5f60",
+    "source": "round1/monostable-23c82ca/hardware/docs/Monostable.md; hardware/docs/Research.md at e13f5f60",
     "read_at": "2026-09-29T05:47Z"
    },
    {
@@ -1353,7 +1353,7 @@
     "figure": "re-rank report: rerank R4: outcome",
     "verdict": "confirmed",
     "evidence": "The shortlist carries 14 qualified P3 finds (2 in gated output buffer, 6 in enable inverter, 6 in bias selector) and 2 drops (SN74AHC1G04DBVR, 74AHC1G04GW,125): 16 part numbers in 3 functions; dropped_from_p3 answers the LV4T125 and LVC1G06 exclusions. Rank 1 of each function is the part of selection.json. P3's own return is not in the results tree yet and was not read; the count rests on the records",
-    "source": "the shortlist of this task; /home/claude/rcbench-research/round1/results/hardware/research/round1/selection.json",
+    "source": "the shortlist of this task; round1/results/hardware/research/round1/selection.json",
     "read_at": "2026-09-29T05:37Z"
    },
    {
@@ -1402,7 +1402,7 @@
     "figure": "re-rank report: rerank R4: Digi-Key readings",
     "verdict": "confirmed",
     "evidence": "All 14 new records' part numbers came back cached with read_at 05:06:42Z (SN74LV244APWR) to 05:08:10Z (74AUP1G126GW,125); values match the records (for example SN74AUP1G126DBVR TI 161343, 9 weeks; NL17SZ125DFT2G 17860, 61 weeks). Whether the re-rank itself made no fresh call is not observable from the cache",
-    "source": "vendors.py digikey with DIGIKEY_CACHE_DIR=/home/claude/rcbench-research/round1/cache/digikey",
+    "source": "vendors.py digikey with DIGIKEY_CACHE_DIR=round1/cache/digikey",
     "read_at": "2026-09-29T05:49Z"
    },
    {
@@ -1416,7 +1416,7 @@
     "figure": "re-rank report: rerank R4: candidates in the jlcparts copy",
     "verdict": "confirmed",
     "evidence": "All 16 LCSC numbers (475502, 547955, 2682121, 132032, 152305, 554911, 891941, 6716822, 2675512, 97775, 554970, 2675580, 97774, 2676800, 7465, 148197) are rows of jlc_components with the matching mfr; fetched_at 1779518954 (2026-05-23T06:49:14Z) to 1785909529 (2026-08-05T05:58:49Z)",
-    "source": "sqlite3 file:/home/claude/rcbench-research/jlcparts-2026-09-14/cache.sqlite3?mode=ro, jlc_components by lcsc",
+    "source": "sqlite3 file:jlcparts-2026-09-14/cache.sqlite3?mode=ro, jlc_components by lcsc",
     "read_at": "2026-09-29T05:49:50Z"
    },
    {

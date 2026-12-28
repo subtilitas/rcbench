@@ -6,6 +6,7 @@
  */
 
 #include "prog5v_box.h"
+#include "prog5v_box_test.h"
 
 #include <stdatomic.h>
 #include <stddef.h>

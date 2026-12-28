@@ -57,6 +57,9 @@
 #include "link_pages_outputs.h"
 #include "link_pages_power.h"
 #include "link_pages_prog.h"
+#include "../../shared/ui/frame/ui_cats_test.h"
+#include "../../shared/ui/node_link/outputs_node_test.h"
+#include "../../shared/ui/outputs/outputs_screen_test.h"
 
 #define NODE ((uint16_t)OUTBIND_BOARD_RSN9)
 

@@ -16,6 +16,7 @@
 #include "settings_rig.h"
 
 #include "keypad_rows_rig.h"
+#include "../../shared/ui/controls/ui_setting_keypad_test.h"
 
 /* The value between a row's "-" and "+" keys, in panel coordinates. */
 #define XV ((MINUS_X + BTN_W + PLUS_X) / 2)

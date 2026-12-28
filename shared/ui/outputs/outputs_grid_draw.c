@@ -27,6 +27,7 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
+#include "outputs_screen_test.h"
 
 /* ------------------------------------------------------------------ render */
 

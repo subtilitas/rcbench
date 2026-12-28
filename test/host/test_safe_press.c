@@ -35,6 +35,11 @@
 #include "ui_widgets.h"
 #include "motor_spots.h"
 #include "supply_spots.h"
+#include "../../shared/ui/frame/ui_screen_test.h"
+#include "../../shared/ui/motor/motor_screen_test.h"
+#include "../../shared/ui/servo/servo_screen_test.h"
+#include "../../shared/ui/supply/prog_registry_test.h"
+#include "../../shared/ui/supply/supply_screen_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

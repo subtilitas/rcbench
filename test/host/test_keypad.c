@@ -16,6 +16,7 @@
 #include "ui_textkey.h"
 #include "ui_theme.h"
 #include "touch_feed.h"
+#include "../../shared/ui/controls/ui_textkey_test.h"
 
 #define W UI_PANEL_W
 #define H UI_PANEL_H

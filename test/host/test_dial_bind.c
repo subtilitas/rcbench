@@ -34,6 +34,7 @@
 #include "bleuart_hub.h"
 #include "dial_ctl.h"
 #include "dialknob.h"
+#include "../../shared/ui/wireless/dial_ctl_test.h"
 
 /** @brief The frame task's period, ms: 60Hz rounded down. */
 #define FRAME_MS 16u

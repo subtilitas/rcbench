@@ -13,17 +13,17 @@
  * The `latch` task steps every NCORE_LATCH_STEP_MS (20ms) with the key
  * (IO6, low while pressed), the link, the console's hold, a running
  * update, the cell reading the `node` task hands over once a second
- * (node_ws185_bat()) and an OFF from the panel or the console
- * (node_ws185_off()).  The cutoff: under 3.30V three readings in a row,
+ * (node_latch_bat()) and an OFF from the panel or the console
+ * (node_latch_off()).  The cutoff: under 3.30V three readings in a row,
  * BATTERY EMPTY for 2s, the link ends, IO7 goes low.  On USB the board
  * runs on after the release (the board's power path): the task finds it
  * still running 500ms later, logs it, shows ON USB: UNPLUG TO SWITCH OFF
  * and blanks after 5s; a key press restarts the node.
  *
- * The touch reads come from `disp` (node_ws185_touch()): a touch counts
+ * The touch reads come from `disp` (node_latch_touch()): a touch counts
  * as activity for dimming and AUTO OFF, the choice OFF / KEEP ON opens on
  * KEEP ON, and a tap on OFF or KEEP ON answers it
- * (node_ws185_pick(), ncore_latch.h).  The
+ * (node_latch_pick(), ncore_latch.h).  The
  * LED strip on IO44 gets its all-off frame (node_strip_off(), at most
  * about 80ms) before the latch is released, so a strip on a 5V that stays
  * does not stay lit.
@@ -86,12 +86,12 @@ static ncore_latch_out_t s_out;           /**< the last step's output */
 static uint8_t s_auto_off = NCORE_AUTO_OFF_MIN_DEFAULT; /**< min */
 static uint8_t s_dim = NCORE_DIM_S_DEFAULT;             /**< s */
 
-void node_ws185_bat(uint16_t mv)
+void node_latch_bat(uint16_t mv)
 {
     atomic_store(&s_bat, (unsigned)mv | BAT_NEW);
 }
 
-void node_ws185_touch(bool down, int32_t turns)
+void node_latch_touch(bool down, int32_t turns)
 {
     if (down) {
         atomic_store(&s_touch, true);
@@ -101,17 +101,17 @@ void node_ws185_touch(bool down, int32_t turns)
     }
 }
 
-void node_ws185_pick(bool off)
+void node_latch_pick(bool off)
 {
     atomic_store(&s_pick, off ? NCORE_PICK_OFF : NCORE_PICK_KEEP);
 }
 
-void node_ws185_off(void)
+void node_latch_off(void)
 {
     atomic_store(&s_off, true);
 }
 
-void node_ws185_pwr_view(ncore_latch_out_t *o)
+void node_latch_view(ncore_latch_out_t *o)
 {
     taskENTER_CRITICAL(&s_mux);
     *o = s_out;
@@ -121,7 +121,7 @@ void node_ws185_pwr_view(ncore_latch_out_t *o)
 bool node_board_power_msg(void)
 {
     ncore_latch_out_t p;
-    node_ws185_pwr_view(&p);
+    node_latch_view(&p);
     return p.msg != NCORE_LM_NONE;
 }
 
@@ -215,7 +215,7 @@ static void apply(void)
     taskEXIT_CRITICAL(&s_mux);
 }
 
-void node_ws185_pwr_start(void)
+void node_latch_start(void)
 {
     const gpio_config_t key = {
         .pin_bit_mask = 1ull << NC_PIN_PWR_KEY,
@@ -256,7 +256,7 @@ static int keep(const ncore_rec_t *r, uint8_t v, uint8_t *dst)
     return ok ? 0 : 1;
 }
 
-void node_ws185_pwr_get(uint8_t *auto_off, uint8_t *dim)
+void node_latch_get(uint8_t *auto_off, uint8_t *dim)
 {
     taskENTER_CRITICAL(&s_mux);
     *auto_off = s_auto_off;
@@ -264,7 +264,7 @@ void node_ws185_pwr_get(uint8_t *auto_off, uint8_t *dim)
     taskEXIT_CRITICAL(&s_mux);
 }
 
-bool node_ws185_pwr_set(uint8_t auto_off, uint8_t dim)
+bool node_latch_set(uint8_t auto_off, uint8_t dim)
 {
     if (!ncore_auto_off_ok(auto_off) || !ncore_dim_ok(dim)) {
         return false;
@@ -306,7 +306,7 @@ static int cmd_power(int argc, char **argv)
         }
     } else if (argc == 1) {
         ncore_latch_out_t o;
-        node_ws185_pwr_view(&o);
+        node_latch_view(&o);
         printf("AUTO OFF %umin, DIM AFTER %us, backlight %u%%, cell %s\n",
                (unsigned)s_auto_off, (unsigned)s_dim, (unsigned)o.backlight,
                o.low ? "LOW" : "ok");
@@ -316,7 +316,7 @@ static int cmd_power(int argc, char **argv)
     return 1;
 }
 
-void node_ws185_console_register(void)
+void node_latch_console_register(void)
 {
     static const esp_console_cmd_t cmd = {
         .command = "power",

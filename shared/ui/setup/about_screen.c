@@ -8,6 +8,7 @@
  */
 
 #include "about_screen.h"
+#include "about_screen_test.h"
 
 #include <string.h>
 
@@ -24,7 +25,8 @@ ab_state_t ab_s;
 /** @brief Short name for the screen's state in this file. */
 #define v ab_s
 
-void about_screen_invalidate(void) { ui_cache_forget(&v.drawn); }
+/** @brief Repaint the screen at the next frame. */
+static void about_screen_invalidate(void) { ui_cache_forget(&v.drawn); }
 
 gfx_rect_t about_screen_part(about_part_t part)
 {

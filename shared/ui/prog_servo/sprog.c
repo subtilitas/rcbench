@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "sprog.h"
+#include "sprog_test.h"
 
 #include <stdio.h>
 #include <string.h>

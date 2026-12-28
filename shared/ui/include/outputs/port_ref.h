@@ -84,14 +84,6 @@ typedef struct {
 bool port_ref_node(unsigned k, port_ref_t *out);
 
 /**
- * @brief Whether @p r names a port that exists: its IOmcu matches its kind
- *        and its index is in range.
- * @param r The reference; NULL is not valid.
- * @return true when valid.
- */
-bool port_ref_valid(const port_ref_t *r);
-
-/**
  * @brief The reference SET_SERVO_TARGET @p target holds.
  * @param target 0 to 13.
  * @param out    Receives it.
@@ -134,20 +126,6 @@ uint8_t port_ref_node_gpio(uint8_t board, unsigned k);
  * @return The length written.
  */
 size_t port_ref_compact(const port_ref_t *r, char *out, size_t size);
-
-/**
- * @brief The full name of @p r: a node port with its board's GPIO,
- *        `SERVO NODE S3 GPIO 18` (`SERVO MODUL S3 GPIO 18`), or
- *        `SERVO NODE S3` where @p board names no GPIO; a local port as
- *        port_ref_compact() names it.
- * @param r     The reference.
- * @param board The node IOmcu's board, 0 when not known.
- * @param out   Receives the text; NULL writes nothing.
- * @param size  The bytes at @p out.
- * @return The length written.
- */
-size_t port_ref_full(const port_ref_t *r, uint8_t board, char *out,
-                     size_t size);
 
 /**
  * @brief `protocol pins node-ports` in at most @p cells characters: the

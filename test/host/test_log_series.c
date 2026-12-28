@@ -21,6 +21,7 @@
 #include "log_viewer_int.h"
 #include "log_viewer_screen.h"
 #include "ui_theme.h"
+#include "../../shared/ui/logs/log_viewer_screen_test.h"
 
 /** @brief A band of the plot, 20 rows. */
 #define ROWS 20

@@ -6,6 +6,7 @@
  */
 
 #include "coproc_update_screen.h"
+#include "coproc_update_screen_test.h"
 
 #include <stdio.h>
 #include <string.h>

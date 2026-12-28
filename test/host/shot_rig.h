@@ -15,6 +15,7 @@
 
 #include "nav_rig.h"
 #include "supply_spots.h"
+#include "../../shared/ui/frame/ui_shot_test.h"
 
 #include <stddef.h>
 

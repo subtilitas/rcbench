@@ -84,7 +84,7 @@ typedef struct {
     uint32_t frames;   /**< complete frames                                */
     uint32_t resyncs;  /**< bytes dropped looking for a frame start; for
                             S.BUS a frame a gap cut counts 1, for PPM each
-                            edge refused and each frame cut               */
+                            edge refused                                  */
     uint32_t bad_tail; /**< right header and length, wrong tail            */
     uint32_t cut;      /**< frames cut by a lost or dropped record: PPM only,
                             0 on the other buses                            */
