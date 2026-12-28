@@ -6360,7 +6360,7 @@ static void pose_shown_views(const char *view)
 {
     /* An alert on the menu: the band across the bottom, with its x. */
     if (strcmp(view, "overview-alert") == 0) {
-        ui_router_set_alert(TR(ALERT_COPRO_DISARMED));
+        ui_router_set_alert(TR(ALERT_ARM_HEARTBEAT));
     }
     /* A tap on a hold button, released before 2s: its hint in the band. */
     if (strcmp(view, "hold-hint-arm") == 0) {

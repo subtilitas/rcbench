@@ -8,6 +8,7 @@
  *
  * - servo-label-rows: the SERVO LABEL list, opened from the hub's list.
  * - servo-label-dut: the hub's list at its end, the row SERVO LABEL last.
+ * - servo-label-travel: the hub's list from TRAVEL down.
  * - servo-label-pick: SERVO ID's choice list open.
  * - servo-label-type: TYPE ID's keyboard, KST_X10-0000A typed.
  * - servo-label-refused: the same, KST_X10-0000 refused on OK: the
@@ -150,6 +151,12 @@ void render_servo_label_pose(const char *view)
     ui_setlist_t *sl = (ui_setlist_t *)servo_screen_list();
     ui_setlist_scroll_to(sl, LABEL_ROW);
     if (strcmp(view, "servo-label-dut") == 0) {
+        return;
+    }
+    if (strcmp(view, "servo-label-travel") == 0) {
+        ui_setlist_scroll_to(sl, 0);
+        ui_setlist_scroll_to(sl, LABEL_ROW - 2);
+        ui_setlist_scroll_to(sl, LABEL_ROW - 7);
         return;
     }
     const gfx_rect_t open = ui_setlist_row_rect(sl, LABEL_ROW);

@@ -2094,6 +2094,8 @@ FIT_ONLY = {
     # TYPE ID's keyboard on the SERVO LABEL list: an id typed, and
     # one refused with the serial's line.
     "servo-label-type": (None, "servo", "dark"),
+    # The hub's list from TRAVEL down, the rows above the device under test.
+    "servo-label-travel": (None, "servo", "dark"),
     "servo-label-refused": (None, "servo", "dark"),
     # SUPPLY's TABLE; LIVE with a programming port holding the supply; and
     # SETTINGS with the PD mini's RESET PD MINI and the longest save line.
