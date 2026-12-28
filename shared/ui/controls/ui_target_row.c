@@ -7,6 +7,7 @@
  */
 
 #include "ui_target_row.h"
+#include "ui_widgets.h"
 
 #include <string.h>
 
@@ -99,8 +100,8 @@ void ui_target_row_render(const ui_target_row_t *t, gfx_canvas_t *c,
     if (t == NULL || c == NULL) {
         return;
     }
-    const gfx_color_t ink = warn ? ui_theme_color(UI_C_WARN)
-                                 : ui_theme_color(UI_C_TEXT_DIM);
+    /* The label keeps its colour: the value says what to look at. */
+    const gfx_color_t ink = ui_theme_color(UI_C_TEXT_DIM);
     const gfx_font_t *f = ui_target_row_font(t);
     if (label != NULL) {
         gfx_text(c, t->rect.x,
@@ -108,22 +109,17 @@ void ui_target_row_render(const ui_target_row_t *t, gfx_canvas_t *c,
                  f, ink, 1);
     }
     const gfx_rect_t v = ui_target_row_value_rect(t);
-    gfx_color_t body = ui_theme_color(UI_C_PANEL_SUNK);
+    /* Locked, flat as a key that takes no press. */
+    gfx_color_t body = locked ? ui_button_off_fill()
+                              : ui_theme_color(UI_C_PANEL_SUNK);
     if (t->down && !locked) {
-        body = gfx_lerp(body, GFX_WHITE, 110);
+        body = ui_press_fill(body);
     }
-    gfx_fill_round_rect(c, v.x, v.y, v.w, v.h, UI_R_CTL, body);
-    if (locked) {
-        /* A control that takes no press, as ui_button() draws one. */
-        gfx_draw_round_rect(c, v.x, v.y, v.w, v.h, UI_R_CTL, UI_EDGE);
-    } else {
-        gfx_hline(c, v.x + UI_R_CTL, v.y + 1, v.w - 2 * UI_R_CTL,
-                  gfx_lerp(body, GFX_WHITE, 38));
-    }
+    ui_key_face(c, v, body, UI_EDGE);
     if (value != NULL) {
         const gfx_color_t txt = warn     ? ui_theme_color(UI_C_WARN)
                                 : locked ? ui_theme_color(UI_C_TEXT_DIM)
-                                         : ui_theme_color(UI_C_TEXT);
+                                         : ui_fill_ink(body);
         gfx_text_in(c, v, value, f, txt, 1, GFX_ALIGN_CENTER);
     }
 }

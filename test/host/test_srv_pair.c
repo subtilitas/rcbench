@@ -635,7 +635,7 @@ TEST_CASE(the_arm_chip_names_the_node_and_its_row_clears_the_home_tag)
     st.node = UI_NODE_ARMED;
     CHECK(!ui_band_safe_drives(&st));
     CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_ARMED, &fill, &ink));
-    CHECK_EQ(fill, ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(fill, ui_theme_color(UI_C_DANGER_FILL));
     /* The chip is as wide as its words: ARMED MOTOR + NODE is 7 cells
      * wider than ARMED MOTOR. */
     gfx_rect_t a, b;

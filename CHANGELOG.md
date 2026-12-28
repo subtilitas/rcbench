@@ -6,6 +6,89 @@ history is in git.
 
 ## Unreleased
 
+- The light theme reads in sunshine: its own dark cyan, green, amber and red for words, signs and lines, white ink on
+  coloured buttons, 7:1 for text, labels and notes. Cyan words on white had 2:1.
+- Words on red are dark in the dark theme (5.4:1 in place of 3.5:1) and white in the light one. Under 65% BRIGHTNESS the
+  dark theme's are white again, which read better there: 2.52:1 in place of 1.93:1 at 50%.
+- A reading has one color on the panel, the dials and the nodes: volts yellow, amperes pink, watts blue, rpm leaf green,
+  temperatures copper, angle, pulse and throttle cyan. LOGS colors a line by its quantity and not by its place, dashes a
+  command among readings, draws a measured position solid in white (near-black in the light theme) over its command, and
+  gives the files of a comparison four colors of their own.
+- Everything that is on is red with a bolt: the band's supply chip and NODE RAIL ON as a red outline, the READY card's
+  sign and its word, PROG 5V on SERVO's hub and in its box, RECEIVER's supply line, the voltage on SUPPLY, the servo
+  node's rail and ports and its line in SETUP, the power line after a servo run, RX>PWM while the receiver's pulses go
+  out, and MOVE SERVO, in the band as SAFE MOVE and in the PORT row. A port that a programmer holds without voltage has
+  the amber triangle in the READY card, not the bolt. A servo node's rail is amber while it starts, and the ON of a port
+  is plain while the rail is off.
+- The band's supply chip keeps its red bolt when another output does not answer; that one adds an amber `?`.
+- The name of a programming port is plain text. Amber stays for a port whose pulse is off.
+- SAVE, CREATE, CONTINUE and BIND are cyan: they switch nothing on. Green belongs to outputs.
+- Peaks and notes are brighter (at least 4.5:1); the old grey-blue stays for keys that take no press.
+- The servo node's screen shows the rail and a port that are on in red with a bolt, as the panel does, and its keys that
+  switch something on in green. They were green and amber.
+- PORT OFF of one port is a red outline on SERVO NODE and on the node's own screen. ALL PORTS OFF and RAIL OFF stay full
+  red, so STOP stands out among them.
+- A full red key always makes something safe. ACKNOWLEDGE of a bus fault, the delete of a plane, STOP LOG, and WRITE and
+  RESTORE of the ESC signal wire session are neutral, MANUAL INTERVENTION REQUIRED is amber, RUN n of ESC STICK cyan.
+  Each hold is as long as before.
+- LEAVE is neutral, not red: it gives a port back and makes nothing safe. ZERO on RUDDER is neutral, not green: it takes
+  the present angle as zero and moves nothing.
+- A result of a plane has a sign beside its color, on the drawing, in the END's list and in SUMMARY: a check for passed, a
+  triangle for binds or open, a cross for failed, a dash for skipped.
+- The chosen part of a plane is cyan, not amber.
+- A servo type, a rate or KST EXPERT MODE that can destroy a servo is a red outline with the warning sign, on SERVO's list
+  and in its type line. Full red stays for what makes something safe.
+- The hold of a question fades to red only where it switches something off or destroys data, and to cyan elsewhere: APPLY
+  of a type or a set point, WRITE and RESTORE of an ESC, HV SERVO, an unsigned image, CENTER's BACK on PLANE.
+- A card has cut corners and a key round ones, on every screen: a cut corner says something, a round one takes a finger.
+  The areas that take a press are as large as before.
+- The nodes have the panel's look: its dark theme, cut cards, round keys, titles on the cyan tag. SAVE, OK and SETUP are
+  cyan, the choice in force has its word and its edge in cyan. The traces of a servo node have nine colors of which none
+  is the green, amber or red of a state.
+- SAFE, BENCH, the clock and every other word of the band stand in the middle of their chips, LINK with its dot.
+- The Dials show ARMED on the red of the panel's band and SAFE in its dark well.
+- The word of OVERWRITE on the Wi-Fi page reads at every stage of its 2s hold: dark on the amber fill, the page's text
+  beside it.
+- The Dials show no SAFE before the panel has said what the bench is: up to 40ms after a link starts they said SAFE on
+  an ARMED bench too.
+- The web pages have the panel's colors in both themes: the configurator, the web flasher, the log viewer, the inlay
+  creator, the help, the models from users, the privacy page and the panel's Wi-Fi page. Their name stands on the cyan
+  tag, and the browser tab shows the sign `rc`. A page sends what it sent before.
+- STOP is no longer called an emergency stop in the documents and the help: it is a key on the glass and needs the panel
+  and its program. The page is titled [STOP: stop and reset](docs/Stop.md). The red button on the case works without them.
+- The keys of SERVO NODE > TEST keep their words 12px or more off their ends. The German word of the start filled its key.
+- ESC STICK on a servo node's port waits the 10s of the node's card with the node's rail on too. It ended after 3s with
+  the bench not armed, because it read the wait from the band's word, which says NODE RAIL ON then.
+- The help of NODE PORT ON says that the node's rail is starting while it is. It said the rail is off.
+- The step table of SERVO NODE > TEST closes with the way back. A press on one of its rows, which are no keys, closed it.
+- A changed value on ESC STICK stands whole beside its star. The star took two cells, so 38 values of 24 and 25 cells
+  were cut.
+- In the light theme every neutral key has a thin edge. Its fill is close to the card's.
+- `-` and `+` look the same everywhere: neutral keys.
+- A choice of a few is a trough with the chosen part raised and its word in cyan, as the tabs: methods and rotor on
+  BALANCE, counts, runs, ports, pulses and the two views of SUMMARY on PLANE, the bench or the servo node on OUTPUTS. A key that is
+  cyan over its whole face is the page's main act.
+- A row that takes no press is flat with a hairline below: the table of SERVO NODE's TEST before a run, a derived or held
+  setting. It had a key's outline.
+- A card's title is the small cyan tag at its top left on every screen: READY and AUTOMATIC TEST on SERVO, ROTOR on
+  BALANCE, the cards of PLANE, SERVO NODE and ESC STICK. Cyan title words in a card are gone.
+- A value changed and not yet written has one sign, a cyan `*` before it: on KST, HITEC, YGE, ESC wire and ESC STICK, in
+  the settings lists, in FILES' editor and on PLANE. A cyan or amber fill, an amber bar and amber words are gone.
+- Words on small keys are 10 x 20px where they fit, 1.8mm in place of 1.4mm.
+- Lines in plots are 2px wide, a SERVO run's rising line over its pulse 3px. COMPARE and RECEIVER keep 1px.
+- RECEIVER's raw counts are in 8 x 16px in place of 6 x 12px.
+- The band names what is on before what is not: NODE PORT ON and CONFIRM ON NODE hid SAFE MOVE, and CONFIRM ON NODE hid
+  NODE RAIL ON.
+- NODE PORT ON's help says `port switched on, rail off`, and SERVO NODE shows that state in the band's amber.
+- HV SERVOS ONLY: APPLY's hold fades to red and has the bolt while the output is on; it raises the voltage at once.
+- Between two parts of a choice or two tabs no strip ignores a press. 4 to 8px did.
+- STOP's letters are 16 x 28px, 2.9mm tall in place of 1.8mm.
+- After a STOP the key stands in a light frame (dark in the light theme) in place of the yellow one: red on yellow marks a
+  hardware emergency stop.
+- Developers: `tools/gen_web_tokens.py` writes the colors of the web pages from `shared/theme/ui_theme.c` and holds their
+  contrast.
+- Developers: `tools/check_palette.py` holds the contrast of every ink of both themes and finds a color written in a
+  screen, `tools/ui_contrast.py` measures every word of every view.
 - Developers: the PD mini driver's choice of the next request and its handling of a reply are split by job
   (`protocols/pdmini`), with the order and the timing as they were. `test_pdmini_jobs` holds 13 corners of that order.
 - KST and Hitec: the pin drivers clear the pin's direction in the PIO block when they close, as those of the ESC signal

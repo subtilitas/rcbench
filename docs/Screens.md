@@ -21,22 +21,26 @@ The arm chip identifies the outputs enabled by switching to ARMED:
 | --- | --- |
 | SAFE | none |
 | SAFE PROG 2 (amber) | the programming port a KST, HITEC, YGE or ESC wire session holds, PROG PORT 1 to 4; `SAFE PROG` while a session holds an output's pin, a port of the servo node or a port whose number is not known. The pin stays held after the session's screen is left, and ARM is refused until LEAVE or PIN BACK on the session's page; a pin another writer holds has RELEASE PORT or RELEASE PIN there |
-| SAFE MOVE (amber) | the servo MOVE SERVO on the HITEC page moves on the held port, while the bench is SAFE ([MOVE SERVO](HitecMove.md)) |
+| SAFE MOVE (red outline, bolt) | the servo MOVE SERVO on the HITEC page moves on the held port, while the bench is SAFE ([MOVE SERVO](HitecMove.md)) |
 | ARMED MOTOR | the throttle outputs, from MOTOR & ESC's ARM or a stick run on its PROGRAM; no surface and no programming port |
 | ARMED SERVO | the surfaces and a pulsing PROG PORT, from SERVO; no throttle output |
 | ARMED | every bound output, on an IOmcu older than protocol 4.18 |
 | ARMED MOTOR + NODE | the local outputs as above, and the servo node's: its frame reads ARMED or a switch to it |
 | ARMED NODE | the servo node's outputs alone: ARM NODE, the local bench SAFE |
-| CONFIRM ON NODE (amber) | none yet: the servo node's card waits for its 2s hold |
+| CONFIRM ON NODE (amber) | none yet: the servo node's card waits for its 2s hold, and neither its rail nor a move is on |
 | NODE LOST | in place of STOP, when the latched STOP is an error of the servo node |
-| NODE RAIL ON, NODE PORT ON (amber) | the bench SAFE and the servo node's rail, or a port of it alone, on |
+| NODE RAIL ON (red outline, bolt) | the bench SAFE and the servo node's rail on |
+| NODE PORT ON (amber) | the bench SAFE, a port of the servo node switched on and its rail off: no voltage is on the port until the rail comes |
 
-STOP works on every screen. It switches to SAFE and latches, as an emergency
-stop button does: STOP then reads `STOPPED` over `HOLD 2s TO RESET` in a
-yellow frame, the arm chip reads STOP, and ARM and every ON are refused.
+One word stands on the chip. On a SAFE bench what is on comes first, in this
+order: ARMED NODE, NODE RAIL ON, SAFE MOVE, CONFIRM ON NODE, NODE PORT ON,
+SAFE PROG, SAFE.
+
+STOP works on every screen. It switches to SAFE and latches: STOP then reads `STOPPED` over `HOLD 2s TO RESET` in a
+light frame (dark in the light theme), the arm chip reads STOP, and ARM and every ON are refused.
 Navigating away, an alert expiring, the link recovering or ARM does not
 clear it. A hold of STOP for 2s resets it once the IOmcu reports everything
-off ([STOP as an emergency stop](Stop.md)).
+off ([STOP: stop and reset](Stop.md)).
 The bench stays SAFE after the reset.
 
 ARM is at the bottom of a bench screen; STOP is at the top of the band.
@@ -69,12 +73,12 @@ The status band occupies the top 60px of the panel.
 
 STOP is 168 x 48px at the right end of the band, starting at x 850. Its
 touch area runs on to the edges of the glass: 174 x 54px, x 850 to 1023 and
-y 0 to 53. "?" is
+y 0 to 53. Its word stands in the 16 x 28px face, 2.9mm tall. "?" is
 40 x 44px, 8px left of STOP, from x 802 to 842. Its space stays empty on
 screens without a guide, so the other chips keep their positions between
 screens. The chips extend left from "?", with 4px gaps. Each is 44px tall,
-with its label in the 10 x 20px font, 22px from the chip's left edge. The
-touch area spans the band's height and extends 2px beyond each side of the
+with its label in the 10 x 20px font in the chip's middle, the dot of LINK
+and the bolt of what is on counted with it. The touch area spans the band's height and extends 2px beyond each side of the
 chip. The widest row combines a 10-hour run clock, ARMED MOTOR, a FAULT
 code, BENCH and LINK in German. It is 528px wide and starts at x 270.
 
@@ -171,8 +175,8 @@ default, and OFF the band shows FAULT 10.
 - HWSTOP takes FAULT's place, so the row of chips is no wider: HWSTOP is 6
   characters, `FEHLER 7F` 9. Other bits set with it are in HWSTOP's box,
   after its two paragraphs, and come back as a FAULT code when it goes.
-- The chip is the danger red of the latched STOP's badge, its text in the
-  dark ink of the bright fills.
+- The chip is the danger red of the latched STOP's badge, its text dark in
+  the dark theme and white in the light one.
 - While it stands the panel reads STATUS at every 50ms poll, not every
   500ms. It goes on the first band drawn from a read without the bit, 80
   to about 180ms after the line closes, with no ARM.
@@ -184,8 +188,9 @@ default, and OFF the band shows FAULT 10.
 ![The RX>PWM box](img/band-rxpwm.png)
 
 While the IOmcu drives PWM outputs from the receiver and the state is LIVE
-or HOLD, the band shows RX>PWM in the accent colour, between the servo chip
-and LINK. Its box says that the receiver's channels set the mapped outputs and
+or HOLD, the band shows RX>PWM between the servo chip
+and LINK: plain while the bench is SAFE, in red with a bolt inside a red outline once
+the servo role is ARMED and the pulses go out. Its box says that the receiver's channels set the mapped outputs and
 that RECEIVER, STOP, a lost link and a receiver line that stops switch the
 pass-through off. The chip is dropped where it would not fit right of x 272.
 WAIT, FAILSAFE, SILENT and OFF show no chip.
@@ -194,8 +199,11 @@ WAIT, FAILSAFE, SILENT and OFF show no chip.
 
 ![The supply chip and its box](img/band-supply.png)
 
-While a supply output is on, every screen's band shows it in amber, left of
-the arm chip: `7.4V ON`. It follows what the IOmcu reports, not what the
+While a supply output is on, every screen's band shows it left of the arm
+chip: a bolt and `7.4V ON` in red inside a red outline. The full red fills
+belong to ARMED and STOP. An output that does not answer reads `--V ?` on an
+amber fill; beside another output that is on the chip stays red with its bolt and
+ends in an amber `?`. It follows what the IOmcu reports, not what the
 panel asked.
 
 | Chip | Meaning |
@@ -698,7 +706,7 @@ end above it.
   same text, starts the 30s again. A notice, the [hint of a hold
   button](#hold-buttons), shows in amber for 4s and gives way to an alert.
 - The word that something asked for has worked shows in green
-  (`UI_C_OK_BAND`) with dark text for 4s: a [plane saved](Planes.md#saving), a
+  (`UI_C_OK`) with the ink of a fill for 4s: a [plane saved](Planes.md#saving), a
   SCAN on PLANE that has given every position its servo, a log renamed, a
   screenshot taken or saved, the IMU's accelerometer calibrated, a release's
   printer files written with none failed or refused, the servo node bonded. An
@@ -837,27 +845,86 @@ waits for the hold on the node.
   screen beneath is drawn again when the flash ends.
 - A state that arrives with no press, such as ARMED from another screen,
   flashes the button once.
-- STOP's reset hold flashes in the same way, inside STOP's yellow frame.
+- STOP's reset hold flashes in the same way, inside STOP's frame.
 - The flash rate on the panel is not measured.
+
+### Shapes
+
+A cut corner says something; a round corner takes a finger.
+
+| Shape | What has it |
+| --- | --- |
+| title tag, 20px, cyan, at a card's top left, its last corner cut | the card's name: READY, ROTOR, AUTOMATIC TEST. No cyan title stands in a card |
+| card, its top left and bottom right corner cut 10px | readings, a plot, a list of facts, a picture, a keypad, a page that asks |
+| box in a card, both corners cut 5px | one figure, a line that takes no press |
+| key, all corners round 8px, a hairline edge | a button, a tile, a value box, a field with a list, a row that opens or steps |
+| flat row, a hairline below | a row that takes no press: a table's, a setting that is derived or held |
+| trough with raised parts | a choice of a few: the tabs, 2 RUNS to 4 RUNS, PROPELLER and EDF, the counts, runs, ports and pulses of PLANE, the bench or the servo node on OUTPUTS |
+
+- STOP is round. The home tag is cut and takes a press: it is the one exception.
+- In the light theme every neutral key has the hairline; its fill is close to the card's.
+- The chosen part of a trough has its word in cyan. In a list the chosen row is cyan. A key that is cyan over its whole
+  face is the page's main act.
+- The parts of a trough take a press up to the middle of the gap between them.
+- `-` and `+` are neutral keys on every screen.
+- A value changed and not yet written or saved has a cyan `*` before it: on KST, HITEC, YGE, ESC wire and ESC STICK, in
+  a settings list, before a file's name in the editor and before a plane's. The value keeps its own colour.
+- A row whose value can destroy a servo has the red outline and the warning sign, as the tag of that value.
+- A key's word is in 10 x 20 where it fits with 6px at either side, else in 8 x 16.
+- A plot's line is 2px wide, the rising line of a SERVO run over its pulse 3px. COMPARE and RECEIVER draw 1px.
+- The bar that marks a chosen row stands inside the row, 3px from its edge and 4px wide.
+
+`shared/ui/controls/ui_shapes.c` draws these parts. `tools/check_shapes.py --check`
+fails on a screen that draws a corner itself and is not on the tool's list of
+pictures: icons, boards, connectors, a servo. It fails too on a key's outline
+without an entry that names its press.
 
 ### Button colours
 
-The fill of a button says what a press does to an output.
+The fill of a button says what a press does to an output. A full red
+button makes something safe on the press: it stops, disarms, switches off or
+aborts. No full red button starts, saves, deletes, leaves or acknowledges.
 
 | Class | Buttons | Available | Active | Waiting | Refused |
 | --- | --- | --- | --- | --- | --- |
-| Output action: switches an output on, arms, starts a run, writes a servo | ARM, OUTPUT ON, PROG 5V ON, HOLD 2s: ARM + START on TEST, RUDDER AUTO and LIMIT RUN, CENTER on LIVE, SWEEP on SWEEP, 1000us, CENTER, 2000us, -10us, +10us and ZERO on RUDDER, the servo and ESC programmers' CONNECT, WRITE n VALUES and MOVE SERVO, HOLD 2s: RUN of a stick run, PASS-THROUGH ON on RECEIVER; on SERVO NODE ARM NODE, RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of the set point while the rail is on, READ ALL 9 and ARM + START | green (`UI_C_OK`) | red (`UI_C_DANGER`): an output is on, ARMED, a write runs, the servo is driven; the label says what a press stops (DISARM, OUTPUT OFF, PASS-THROUGH OFF, RAIL OFF, STOP RUN, PAUSE, LEAVE, ABORT; MOVE SERVO alone reads ON) | amber (`UI_C_WARN`): PAUSED, WAIT, the step of ARM + START and of ARM on LIVE, SWEEP and RUDDER, and of the programmers' WRITE n VALUES; ARM NODE until the node's own hold | grey (`ui_button_off_fill()`), faint label |
+| Output action: switches an output on, arms, starts a run, writes a servo | ARM, OUTPUT ON, PROG 5V ON, HOLD 2s: ARM + START on TEST, RUDDER AUTO and LIMIT RUN, CENTER on LIVE, SWEEP on SWEEP, 1000us, CENTER, 2000us, -10us and +10us on RUDDER, the servo and ESC programmers' CONNECT, WRITE n VALUES and MOVE SERVO, HOLD 2s: RUN of a stick run, PASS-THROUGH ON on RECEIVER; on SERVO NODE ARM NODE, RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of the set point while the rail is on, READ ALL 9 and ARM + START | green (`UI_C_OK`) | red (`UI_C_DANGER`): an output is on, ARMED, a write runs, the servo is driven; the label says what a press stops (DISARM, OUTPUT OFF, PASS-THROUGH OFF, RAIL OFF, STOP RUN, PAUSE, ABORT; MOVE SERVO alone reads ON) | amber (`UI_C_WARN`): PAUSED, WAIT, the step of ARM + START and of ARM on LIVE, SWEEP and RUDDER, and of the programmers' WRITE n VALUES; ARM NODE until the node's own hold | grey (`ui_button_off_fill()`), faint label |
 | Emergency | STOP | red | red, flashes on the press | - | never |
-| Edit | `-` `+`, value boxes, RESET MAX, RESET CATEGORY on SETUP, DISCARD, READ AGAIN | neutral (`UI_C_PANEL_HI`) | - | - | grey |
-| SAVE on SETUP | SAVE, SAVED, WHEN IDLE, NOT SAVED | green while something is unsaved or FAULT 40 shows (SAVE) | - | amber (WHEN IDLE) | neutral with the label in red (NOT SAVED); SAVED is neutral |
-| Navigation | tiles, tabs, OPEN, PLOT, CLOSE, openers | neutral; a selected tab cyan (`UI_C_ACCENT`) | - | - | grey |
-| Delete | DELETE on FILES and LOGS | neutral, the label in red | - | - | grey |
-| Question | the hold of a page that asks: APPLY, WRITE, READ, RESTORE, LEAVE, RELEASE, OVERWRITE | neutral or sunk, fading to the red or amber of its page; the hold that deletes a plane is red | - | - | grey |
+| Edit | `-` `+`, value boxes, RESET MAX and ZERO on RUDDER, RESET CATEGORY on SETUP, DISCARD, READ AGAIN | neutral (`UI_C_PANEL_HI`) | - | - | grey |
+| SAVE on SETUP | SAVE, SAVED, WHEN IDLE, NOT SAVED | cyan (`UI_C_ACCENT`) while something is unsaved or FAULT 40 shows (SAVE) | - | amber (WHEN IDLE) | neutral with the label in red (NOT SAVED); SAVED is neutral |
+| Next step: switches nothing on | CREATE, SAVE, CONTINUE and DONE on PLANE, BIND on WIRELESS | cyan (`UI_C_ACCENT`) | - | - | grey |
+| Navigation | tiles, tabs, OPEN, PLOT, CLOSE, openers | neutral; the word of a selected tab cyan (`UI_C_ACCENT`) | - | - | grey |
+| Delete | DELETE on FILES, LOGS and a plane's file | neutral, the label in red | - | - | grey |
+| Question | the hold of a page that asks: APPLY, WRITE, READ, RESTORE, LEAVE, RELEASE, OVERWRITE, DELETE; HOLD 2s TO ACKNOWLEDGE and HOLD 2s TO RECONNECT on the bus-fault screen | neutral or sunk; under the hold it fades to cyan, to red where the hold switches something off, destroys data or raises a live voltage (APPLY of HV SERVOS ONLY while the output is on, with the bolt before its word; LEAVE, RELEASE, OVERWRITE, DELETE, UNBIND, a read or a leave that drops edits), ACKNOWLEDGE and RECONNECT to green | - | - | grey |
+| Opens a question | RUN n on ESC STICK | cyan (`UI_C_ACCENT`): a page with its own 2s hold follows | ABORT, red | - | neutral |
+| Opens a question | WRITE n VALUES and RESTORE FROM BACKUP of the ESC signal wire session | neutral (`UI_C_PANEL_HI`) | - | - | grey |
+| Manual step | MANUAL INTERVENTION REQUIRED and the MANUAL tag on ESC STICK, ALL STEPS before a run until the steps are read | amber (`UI_C_WARN_FILL`): hands are needed at the ESC | - | - | - |
+| Give back | LEAVE of a servo or ESC programmer, of a session on SERVO NODE's BUS and of READ ALL 9 | neutral: it gives the port back and pulses return, it is no way to safety; STOP and ABORT are | - | - | grey |
+| Log | START LOG and STOP LOG on SERVO NODE | neutral: a log drives no output | - | - | grey |
 | Choice | HV SERVO's hold on SERVO NODE's TEST, KST EXPERT MODE | neutral; no output follows it before a START | - | - | grey |
 
-Both themes use the same roles; the light theme's tokens are its own
-green, red and amber (`shared/theme/ui_theme.c`). A hold's fade runs from
-the available green to the colour the button holds next.
+Both themes use the same roles; the light theme, the one for sunshine, has
+its own colours (`shared/theme/ui_theme.c`). `tools/check_palette.py --check`
+holds their contrast: 4.5 to 1 for every word, 7 to 1 for the light theme's
+text, labels and notes. `tools/ui_contrast.py --check` measures it on every
+view. The nodes and the dials draw with the dark theme's roles, the web
+pages with both themes' (`tools/gen_web_tokens.py`): one table holds the
+colours of all of them.
+
+A reading has the colour of its quantity on every screen, in LOGS, on the
+dials and on the nodes:
+
+| Quantity | Dark theme | Light theme |
+| --- | --- | --- |
+| volts | yellow | dark yellow |
+| amperes | pink | dark pink |
+| watts | blue | blue |
+| rpm | leaf green | dark green |
+| temperature | copper | dark copper |
+| pulse, target, throttle; an angle outside a plot | cyan | dark cyan |
+| a position measured, beside its command in a plot and on the servo dial | white | near-black |
+
+The unit stands beside every value, so no reading needs its colour. A hold's fade runs
+from the available green to the colour the button holds next.
 
 One function draws every hold of the output action class,
 `ui_action_hold()` (`shared/ui/controls/ui_widgets.c`). `tools/check_holds.py --check`
@@ -871,8 +938,12 @@ reason to the draw and to the press, which shows it and starts no hold. A
 reason that comes under the finger ends the hold.
 
 A word that says an output is on has the same red as its OFF button: `RAIL ON
-6.02V` and a port's `ON` on SERVO NODE. The band's supply chip stays amber on
-every screen.
+6.02V` and a port's `ON` on SERVO NODE, `PROG 5V ON 5.02V 0.120A` on SERVO's
+hub, `ON` in the PROG 5V box, on RECEIVER's supply line, the band's supply and RX>PWM
+chips, SUPPLY's voltage, SETUP's servo node line and the power line after a servo run. The bolt stands
+before it where the line has room; the word says it everywhere. Amber means
+look here, never on: a port that a programmer holds with no voltage on it
+is amber.
 
 A tap on a grey HOLD 2s: ARM + START puts the first red row of the READY
 card in the alert band as a notice, amber for 4s, as a hold's hint: `PORT:
@@ -1144,7 +1215,7 @@ SETUP; the list itself writes nothing.
 | SAVE reads | Colour | State |
 | --- | --- | --- |
 | `SAVED` | neutral, no press | nothing is unwritten |
-| `SAVE` | green | a change is unwritten, or FAULT 40 (`STORE_OFF`) shows; a tap asks for the write |
+| `SAVE` | cyan | a change is unwritten, or FAULT 40 (`STORE_OFF`) shows; a tap asks for the write |
 | `WHEN IDLE` | amber | a write is asked and waits for a SAFE bench |
 | `NOT SAVED` | red label on neutral | the last write was refused |
 
@@ -1300,8 +1371,8 @@ applies, so the outputs the panel names are the ones the node takes.
 
 ARM arms the node first, then the bench's IOmcu, as every run that uses
 the node ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)):
-the band reads `CONFIRM ON NODE` until the node's card is held 2s on its
-screen, within 10s, then `ARMED MOTOR + NODE`. The node is armed for the
+the band reads `CONFIRM ON NODE`, or `NODE RAIL ON` while the node's rail is
+on, until the node's card is held 2s on its screen, within 10s, then `ARMED MOTOR + NODE`. The node is armed for the
 throttle role alone; the bench's IOmcu for its throttle role as in every
 MOTOR & ESC run. The rail and the node's ports are not switched. The
 node's IOmcu derives the speed from bidirectional DShot with the motor's
@@ -2234,7 +2305,7 @@ Any of these conditions also closes an open warning
 ([Before a run](StickProgramming.md#before-a-run)).
 
 Profiles requiring a physical action at the ESC, such as fitting or removing
-a jumper or pressing a button, show a red MANUAL tag in the list and a red
+a jumper or pressing a button, show an amber MANUAL tag in the list and an amber
 MANUAL INTERVENTION REQUIRED button on the profile page. The button lists
 the steps and their timing; this list also appears when the profile first
 opens. The warning lists steps required before power-up. During the run,
@@ -2355,7 +2426,7 @@ names the reason in the alert band and opens nothing. The last tile is
 The hub drives nothing. Its footer holds SERVO with the port line under
 it, an empty middle slot and OPTIONS, which opens the servo profile's
 list ([Settings](#settings)). While the programming ports' 5V reads ON,
-the middle slot reads `PROG 5V ON 5.02V 0.120A` in the warning colour, the
+the middle slot reads `PROG 5V ON 5.02V 0.120A` in red behind a bolt, the
 last window of the INA3221 channel that watches the 5V, or
 `PROG 5V ON --V --A` without one: the 5V is switched on the function
 screens only, and it stays on from one SERVO screen to the next. The bench is SAFE on the hub: every leave of
@@ -2720,7 +2791,7 @@ frame, the later command is sent and shown. A knob turn is discarded in
 a frame with RELEASE pending.
 
 The type pill on LIVE, SWEEP and RUDDER shows the type, frame rate and
-pulse range in force, in the danger colour while they are ones that can
+pulse range in force, as a red outline with the warning sign while they are ones that can
 destroy a servo not made for them. The pill, 32px tall, reads
 `STANDARD PWM  50Hz  1000-2000`: the type, the frame rate and PULSE MIN to
 PULSE MAX in microseconds, two spaces apart. The longest, a 13-character
@@ -3151,9 +3222,9 @@ a card without one does.
 | check | green | met |
 | cross on a disc | red | missing: it refuses START, ARM or CONNECT; an output that is on says so, `ON: BELOW 4.8V` |
 | arrow | green | START, ARM or CONNECT does it itself, `START SWITCHES IT ON` |
-| lightning bolt | amber | an output is on through this row, and a supply reads `ON`: the supply, the pulse, ARMED, a port a session holds |
+| lightning bolt | red, the value too | voltage or pulses are on through this row, and a supply reads `ON`: the supply, the pulse, ARMED |
 | dash | grey | not needed: it waits on PORT, or its part is off |
-| triangle | amber | have a look: it refuses nothing; a rail with `NO READING` may be live |
+| triangle | amber | have a look: it refuses nothing; a rail with `NO READING` may be live; a port a session holds, whose voltage the supply row names |
 
 The card's first line says what comes next:
 
@@ -3163,7 +3234,7 @@ The card's first line says what comes next:
 | `1 MISSING: TAP METER` | one reason against it, and the row whose tap can mend it; with more, the first such row and the count, `2 MISSING: TAP PORT` |
 | `1 MISSING: ARM` | no tap on the card mends it; a tap on the row names the reason in the alert band |
 | `RUNNING` | the start's steps, the run, or a step of the session is under way |
-| `ARMED` | the bench is ARMED |
+| `ARMED`, red behind a bolt | the bench is ARMED |
 
 RUDDER AUTO's targets have no row. Inside twice the tolerance the line
 reads `1 MISSING: TAP TOLERANCE`, the box on the left card. One cause is one cross: with a
@@ -3207,7 +3278,7 @@ KST's and HITEC's frame around the session:
 | Part | Holds |
 | --- | --- |
 | PORT button | what the tester drives; a tap opens the PORT list, locked while the session holds the port |
-| READY card, PORT | the port line; red with `NO PROG PORT` on OUTPUTS and with `PORT WITHOUT A PIN` for a port without a pin, a tap opens the PORT list; a bolt while the session holds the port |
+| READY card, PORT | the port line; red with `NO PROG PORT` on OUTPUTS and with `PORT WITHOUT A PIN` for a port without a pin, a tap opens the PORT list; the amber triangle while the session holds the port |
 | READY card, supply | PROG 5V on the rbmod carrier, PD MINI where one answers, SUPPLY otherwise. `ON AT CONNECT` behind an arrow while off; `ON` behind a bolt while on, and then a press switches it off as OUTPUT OFF does (PROG 5V not while a port holds it). KST with no supply the bench switches: `OFF, ON BY HAND` behind a triangle. Hitec D series with none: `UNCHANGED`. CLASSIC with none: red `NEEDS A PD MINI`. Red too with SUPPLY's limits against the session, `ABOVE SUPPLY LIMITS`, and under 4.8V |
 | READY card, SERVO | grey `NOT CONNECTED` before CONNECT, red with a reason against CONNECT that is neither the port's nor the supply's (`STOP LATCHED`, `BENCH ARMED: DISARM`, `NO IOMCU LINK`), `IN PROGRESS` behind an arrow while a step runs, `NOT READ` behind a triangle with the port held and no servo read, the servo's model (Hitec) or type (KST, `V6?` for 20k_sel's guess) once read |
 | rail line | the meter's volts and amps, under the rows |
@@ -3409,7 +3480,7 @@ Hitec's NEUTRAL and ends turn into steps while MOVE SERVO runs:
 
 | Kind | Control | Press |
 | --- | --- | --- |
-| value | the value, 150px, 260px in a wide row; `* ` and the accent fill when it differs from the servo | a tap opens the brand's editor |
+| value | the value, 150px, 260px in a wide row; a cyan `*` before it when it differs from the servo | a tap opens the brand's editor |
 | step | `-`, the value, `+` | `-` and `+` act on the press and repeat after 0.45s at 8Hz, at 30Hz from 2.25s; the value opens the editor |
 | pair | two keys in the value's place: Hitec FIND STOP's LEFT END and RIGHT END | per key: tap or stop |
 | button | the brand's label | tap, 2s hold, stop on the press, or off |
@@ -3715,17 +3786,17 @@ SERVO TESTER selects OUTPUTS or PORT 1, PORT 2, PORT 3 or PORT 4. With OUTPUTS,
 the PORT button names the GPIOs assigned to SERVO PWM in the active binding:
 `GPIO 4 SERVO PWM` or `GPIO 2 GPIO 4 SERVO PWM`. It fills the 25-character
 value field and counts remaining pins as `+N`: 8 pins from GPIO 40 give
-`GPIO 40 +7 SERVO PWM`. Both label and value use the warning colour when
+`GPIO 40 +7 SERVO PWM`. The value uses the warning colour when
 no pin is assigned (`NO SERVO PWM PIN`) or no binding has been read
 (`PINS NOT READ`).
 
 With a programming-port target, it shows the port number and GPIO reported
-by the IOmcu, such as `GPIO 13 PROG PORT 1`, in the warning colour. Tester
+by the IOmcu, such as `GPIO 13 PROG PORT 1`, in plain text. Tester
 commands then leave standard SERVO PWM outputs untouched; while ARMED,
 those outputs hold their rest pulses at the midpoint of their endpoints.
 
-A port without a usable pin shows only `PROG PORT 1`, also in the warning
-colour. This includes no pin, a pin refused at startup, FUNCTION NONE or
+A port without a usable pin shows only `PROG PORT 1`; the READY card has the
+reason in red. This includes no pin, a pin refused at startup, FUNCTION NONE or
 a port absent from the IOmcu. The IOmcu then keeps standard outputs as its
 target, but the tester sends them only release. SWEEP stays dimmed until
 the port has a SERVO PWM pin or SERVO TESTER selects standard outputs. With PORT
@@ -4062,7 +4133,7 @@ PROG 5V OFF: a stop switches off on every finger's press.
 On the [rbmod carrier](Carrier.md#power), a line below OUTPUT names the
 programming ports' separate 5V: `PROG PORTS 5V, GPIO 21: ON`, `OFF` or
 `UNKNOWN` after an unanswered read, at the foot of the CONTROL card. ON
-uses the accent colour. KST and Hitec programmers switch this supply. The
+is red. KST and Hitec programmers switch this supply. The
 PROG 5V box to the right of PLOT and TABLE allows manual switching and
 shows its INA3221 reading, as on [SERVO](#servo).
 Leaving SUPPLY turns off 5V switched on by its box; while a port holds it,
@@ -4379,7 +4450,7 @@ left and when its output is bound as something else.
 
 RECEIVER has sixteen channels in two columns of eight 38px lanes. Each
 lane shows its channel name in 10 x 20, history, a 56px bar for the current
-value and microseconds in 8 x 16; on S.BUS the receiver's raw count stands under the microseconds in 6 x 12 ([Scale](Receivers.md#scale)). History contains 200 samples, one pixel
+value and microseconds in 8 x 16; on S.BUS the receiver's raw count stands under the microseconds in 8 x 16, dimmed ([Scale](Receivers.md#scale)). History contains 200 samples, one pixel
 each: about 2.8s at 71 frames per second (one S.BUS frame every 14ms).
 CH17 and CH18 are the digital channels of S.BUS. A bus whose frames hold fewer than 16 channels leaves the lanes past them empty (`---`, no trace, no bar). A glitch appears as a spike in one
 lane. A dropout puts one gap sample into every lane: a 1px line over the
@@ -4495,7 +4566,7 @@ first:
 ![A MOTOR run as it opens: throttle, rpm, current and voltage](img/logs-plot.png)
 ![A SERVO run as it opens: pulse, angle, current and voltage](img/logs-servo-plot.png)
 ![MORE on a SERVO run: X AXIS: TIME, X AXIS: PULSE and COLUMNS](img/logs-servo-more.png)
-![A SERVO run over its pulse: rising 2px, falling 1px and dim](img/logs-servo-pulse.png)
+![A SERVO run over its pulse: rising 3px, falling 2px and dim](img/logs-servo-pulse.png)
 ![A LIMIT RUN in the graph: current and angle over the pulse](img/logs-limit-graph.png)
 ![A RUDDER AUTO's search in the graph](img/logs-ruddr-search.png)
 ![A RUDDER AUTO's steps in the graph](img/logs-ruddr-steps.png)
@@ -4645,6 +4716,15 @@ it; the cursors' line right-aligned beside them
   series shown. `<` and `>` step to the next row the picture draws. The
   chips show each series' value at the cursor in the decimals of its
   scale.
+- A series has the colour of its quantity ([Button colours](#button-colours)),
+  a second one of the same quantity a lighter shade in the dark theme and a
+  darker one in the light theme. A pulse, a goal or a throttle is dashed
+  where it shares the plot with readings or with the position measured: 8px
+  in 12, a second one 4px in 12; the mark at the chip's left has the same
+  dash. The measured position (`angle`, `measured`) is solid, white in the
+  dark theme and near-black in the light one (`UI_C_MEASURED`), and lies on
+  top of its command. LIMIT RUN's dashes are its
+  searches 2 and 3.
 - Two fingers do not zoom the graph, and `-`, `+` and FIT are grey: it
   shows the whole file. MORE > COLUMNS reaches the import view, whose
   PLOT draws the picked columns by row number.
@@ -4904,15 +4984,15 @@ With a file in row 2, 3 or 4 the graph is a comparison:
 
 | File | Colour | Line |
 | --- | --- | --- |
-| 1, the reference | text (white on the dark theme) | solid, 2px |
-| 2 | amber | dashed, 8 pixel columns on, 4 off, 1px |
-| 3 | cyan | dotted, 2 on, 3 off, 1px |
-| 4 | red | dash-dot, 8 on, 3 off, 2 on, 3 off, 1px |
+| 1, the reference | white (dark theme), black (light) | solid, 2px |
+| 2 | blue-green | dashed, 8 pixel columns on, 4 off, 1px |
+| 3 | violet | dotted, 2 on, 3 off, 1px |
+| 4 | brown | dash-dot, 8 on, 3 off, 2 on, 3 off, 1px |
 
 - The 4 colours stay at least 28 apart (CIE76 colour difference) under
   protanopia, deuteranopia and tritanopia in both themes;
   `tools/check_palette.py --check` holds the figure in CI. The closest pair
-  is white and cyan, 28.8 for a protanope on the dark theme.
+  is files 1 and 2, 31.4 for a protanope on the dark theme.
 - The summary line counts the files: `LIMIT009.CSV   4 FILES   LIMIT RUN`.
 - The 4 chips are the files' legend: the number, a sample of the line, the
   file's name as in TABLE's head row, and where that is not the file's,
@@ -5724,7 +5804,7 @@ as one line ending. After each key, the text scrolls only as far as needed
 to keep the cursor's row visible.
 
 The header shows EDITING when the text matches the file on the card,
-MODIFIED in the warning colour when it differs, and `LINE 3 OF 59` for
+MODIFIED and a cyan `*` before the name when it differs, and `LINE 3 OF 59` for
 the cursor's line.
 
 ENTER uses CR LF if the file's first line ends with CR LF; otherwise it
@@ -8155,8 +8235,8 @@ every port ON ([The panel and the servo node](Nodes-servo.md#the-panel-and-the-s
 
 Every live row reads `--` without a frame in the last 500ms. The entry's
 word on the left list names what is live first: `ARMED` (or `ARM WAIT`,
-`ARM WRITE`) in red, then `CONFIRM ON THE SERVO NODE`, `RAIL ON` and
-`PORTS ON` in amber, then the
+`ARM WRITE`) in red, then `CONFIRM ON THE SERVO NODE`, `RAIL STARTING` in amber,
+`RAIL ON` in red with a bolt, `PORTS ON` in amber with the rail off, then the
 node's view of the panel: `LINKED` in green, `STANDALONE`, `PANEL LOST`
 and `STOP` in amber. The node's own words stay English, as on its
 screen.
@@ -10793,7 +10873,7 @@ A key's colour says what a tap on it does:
 
 The tag is a role word of at most 5 cells, 40px of the key's 50px: its
 number ends 33px down the key, the tag runs from 35px to 51px, 5px above
-the foot, where the 8px chamfer cuts 3px in. The Dial (M5Stack knob) names
+the foot, where the round corner takes 1px. The Dial (M5Stack knob) names
 the key with its tag, `GPIO 7 ESC`.
 
 | Tag | Holder |

@@ -105,11 +105,11 @@ gfx_rect_t sn_test_rect(srvn_part_t p, int k)
         return gfx_rect_make(SN_T_TAG_X, SN_T_TAG_Y + (int)(p - SRVN_P_T_CHANS) * SN_T_TAG_P,
                              tag_w, 48);
     case SRVN_P_T_RUN:
-        return gfx_rect_make(SN_X0 + 8, SN_BTN_Y, 236, SN_BTN_H);
+        return gfx_rect_make(SN_X0 + 8, SN_BTN_Y, 252, SN_BTN_H);
     case SRVN_P_T_GRAPH:
-        return gfx_rect_make(SN_X0 + 252, SN_BTN_Y, 112, SN_BTN_H);
+        return gfx_rect_make(SN_X0 + 268, SN_BTN_Y, 104, SN_BTN_H);
     case SRVN_P_T_REPORT:
-        return gfx_rect_make(SN_X0 + 368, SN_BTN_Y, SN_T_W - 376, SN_BTN_H);
+        return gfx_rect_make(SN_X0 + 380, SN_BTN_Y, SN_T_W - 388, SN_BTN_H);
     case SRVN_P_T_ROW:
         return row_chan(sn_test_rows(), k) >= 0
             ? gfx_rect_make(SN_T_RX + 4, SN_T_ROW_Y + k * SN_T_ROW_P, SN_X1 - SN_T_RX - 8,
@@ -247,11 +247,13 @@ static void tag(gfx_canvas_t *c, srvn_part_t p, const char *label, const char *v
     const gfx_rect_t r = srvn_part_rect(p, 0);
     sn_text(c, gfx_rect_make(SN_X0 + 14, r.y, SN_T_TAG_X - SN_X0 - 20, r.h), label,
             UI_FONT_LABEL, UI_TEXT_DIM, GFX_ALIGN_LEFT);
-    gfx_fill_chamfer_rect(c, r.x, r.y, r.w, r.h, UI_CHAMFER_SM, ok ? UI_PANEL_HI : UI_PANEL);
-    if (sn_pressed(p, 0)) {
-        gfx_draw_chamfer_rect(c, r.x, r.y, r.w, r.h, UI_CHAMFER_SM, UI_ACCENT);
+    if (ok) {
+        ui_key_face(c, r, UI_PANEL_HI, sn_pressed(p, 0) ? UI_ACCENT : UI_EDGE);
+    } else {
+        ui_well_edge(c, r, UI_PANEL, UI_EDGE);
     }
-    sn_text(c, gfx_rect_make(r.x + 10, r.y, r.w - 16, r.h), val, UI_FONT_LABEL,
+    sn_text(c, gfx_rect_make(r.x + 10, r.y, r.w - 16, r.h), val,
+            ui_key_text_face(val, gfx_rect_make(r.x, r.y, r.w - 4, r.h), UI_FONT_LABEL),
             ok ? ink : UI_TEXT_DIM, GFX_ALIGN_LEFT);
 }
 
@@ -265,7 +267,7 @@ static void hv_hold(gfx_canvas_t *c)
     static ui_hold_t idle;
     const bool mine = sn.press_hold && sn_pressed(SRVN_P_T_HV, 0);
     ui_hold_button(c, srvn_part_rect(SRVN_P_T_HV, 0), TR(SNT_HV_HOLD),
-                   UI_PANEL_HI, UI_WARN, mine ? &sn.hold : &idle, mine,
+                   UI_PANEL_HI, UI_ACCENT, mine ? &sn.hold : &idle, mine,
                    sn_why(SRVN_P_T_HV, 0) == SRVN_WHY_OK, UI_FONT_LABEL);
 }
 
@@ -278,12 +280,11 @@ static void run_card(gfx_canvas_t *c, const snt_t *t, uint16_t chans, uint8_t mo
                      uint16_t sag, bool hv)
 {
     const int x = SN_X0, y = SN_BODY_Y;
-    gfx_fill_round_rect(c, x, y, SN_T_W, SN_FLOOR - y, UI_R_CARD, UI_PANEL);
+    ui_card(c, gfx_rect_make(x, y, SN_T_W, SN_FLOOR - y), UI_PANEL);
     char word[96];
     char line[96];
     const gfx_color_t ink = state_text(t, chans, word, line, sizeof(word));
-    sn_text(c, gfx_rect_make(x + 14, y + 4, SN_T_W - 28, 18), word, UI_FONT_LABEL,
-            UI_ACCENT, GFX_ALIGN_LEFT);
+    ui_panel_header(c, gfx_rect_make(x, y, SN_T_W, SN_FLOOR - y), word, UI_ACCENT);
     sn_text(c, gfx_rect_make(x + 14, y + 22, SN_T_W - 28, 18), line,
             gfx_text_width(&gfx_font_10x20, line, 1) <= SN_T_W - 28 ? &gfx_font_10x20
                                                                     : UI_FONT_LABEL,
@@ -322,17 +323,17 @@ static void run_card(gfx_canvas_t *c, const snt_t *t, uint16_t chans, uint8_t mo
     sn_text(c, gfx_rect_make(x + 14, SN_BTN_Y - 24, SN_T_W - 28, 20), line, UI_FONT_LABEL,
             UI_TEXT_DIM, GFX_ALIGN_LEFT);
     if (!idle) {
-        ui_button_font(c, srvn_part_rect(SRVN_P_T_RUN, 0), TR(SV_STOP_TEST),
+        ui_button_font(c, sn_card_key(SRVN_P_T_RUN), TR(SV_STOP_TEST),
                        ui_action_fill(UI_ACTION_ACTIVE), false, true, UI_FONT_LABEL);
         return;
     }
     /* The node is armed first: amber, then STOP TEST. */
     sn_draw_hold(c, SRVN_P_T_RUN, 0, TR(SNT_START), UI_ACTION_WAITING);
     if (t->end != (uint8_t)SNT_END_NONE) {
-        ui_button_font(c, srvn_part_rect(SRVN_P_T_GRAPH, 0), TR(GK_KEY), UI_PANEL_HI,
+        ui_button_font(c, sn_card_key(SRVN_P_T_GRAPH), TR(GK_KEY), UI_PANEL_HI,
                        sn_pressed(SRVN_P_T_GRAPH, 0),
                        sn_why(SRVN_P_T_GRAPH, 0) == SRVN_WHY_OK, UI_FONT_LABEL);
-        ui_button_font(c, srvn_part_rect(SRVN_P_T_REPORT, 0), TR(FM_KIND_REPORT),
+        ui_button_font(c, sn_card_key(SRVN_P_T_REPORT), TR(FM_KIND_REPORT),
                        UI_PANEL_HI, sn_pressed(SRVN_P_T_REPORT, 0),
                        sn_why(SRVN_P_T_REPORT, 0) == SRVN_WHY_OK, UI_FONT_LABEL);
     }
@@ -441,8 +442,8 @@ static void heads(gfx_canvas_t *c, const char *title, const char *first)
 {
     const bool steps = first[0] != '\0';   /* the steps' table has no verdict */
     const int y = SN_BODY_Y;
-    sn_text(c, gfx_rect_make(SN_T_RX + 10, y + 4, SN_X1 - SN_T_RX - 20, 18), title,
-            UI_FONT_LABEL, UI_ACCENT, GFX_ALIGN_LEFT);
+    ui_panel_header(c, gfx_rect_make(SN_T_RX, y, SN_X1 - SN_T_RX, SN_FLOOR - y), title,
+                    UI_ACCENT);
     const char *const h[T_COLS] = {
         first, steps ? "" : TR(SNT_C_VERDICT), TR(SNT_C_IDLE), TR(SNT_C_HOLD), TR(SNT_C_PEAK),
         TR(SNT_C_LOW), TR(SNT_C_MOVES),
@@ -476,8 +477,13 @@ static void rows(gfx_canvas_t *c, const snt_t *t, uint16_t chans)
             break;
         }
         const gfx_rect_t b = srvn_part_rect(SRVN_P_T_ROW, r);
-        gfx_fill_round_rect(c, b.x, b.y, b.w, b.h, UI_R_CTL,
-                            sn_pressed(SRVN_P_T_ROW, r) ? UI_PANEL_HI : UI_PANEL_SUNK);
+        /* A key once a tap has steps to show. */
+        if (sn_test_steps()) {
+            ui_key_face(c, b, sn_pressed(SRVN_P_T_ROW, r) ? UI_PANEL_HI : UI_PANEL_SUNK,
+                        UI_EDGE);
+        } else {
+            ui_row_flat(c, b, UI_PANEL);
+        }
         char ch[12];
         char vd[24];
         char f[5][16];
@@ -507,7 +513,7 @@ static void steps_of(gfx_canvas_t *c, const snt_t *t, unsigned k)
         }
         const gfx_rect_t b = gfx_rect_make(SN_T_RX + 4, SN_T_ROW_Y + r * SN_T_ROW_P,
                                            SN_X1 - SN_T_RX - 8, SN_T_ROW_H);
-        gfx_fill_round_rect(c, b.x, b.y, b.w, b.h, UI_R_CTL, UI_PANEL_SUNK);
+        ui_row_flat(c, b, UI_PANEL);
         char sv[16];
         char f[5][16];
         (void)srvn_fmt_v(t->steps[s].mv, sv, sizeof(sv));
@@ -549,10 +555,9 @@ static void draw_list(gfx_canvas_t *c, uint8_t list, uint16_t chans, uint8_t mov
     const int n = sn_test_count(SRVN_P_T_LIST);
     const gfx_rect_t box = list_box();
     ui_choice_list(c, box);
-    gfx_draw_round_rect(c, box.x, box.y, box.w, box.h, UI_R_CARD, UI_ACCENT);
-    sn_text(c, gfx_rect_make(box.x + 16, box.y + 4, box.w - 32, TL_HEAD - 8),
-            list == 1u ? TR(SNT_CHANNELS) : list == 2u ? TR(SNT_MOVE) : TR(SNT_SAG),
-            &gfx_font_12x24, UI_ACCENT, GFX_ALIGN_LEFT);
+    ui_panel_header(c, box,
+                    list == 1u ? TR(SNT_CHANNELS) : list == 2u ? TR(SNT_MOVE) : TR(SNT_SAG),
+                    UI_ACCENT);
     for (int k = 0; k < n; ++k) {
         char t[28];
         bool on = false;
@@ -597,8 +602,8 @@ void sn_draw_test(gfx_canvas_t *c)
     int of;
     const snt_t *t = sn_test_state(&chans, &move, &sag, &hv, &list, &of);
     run_card(c, t, chans, move, sag, hv);
-    gfx_fill_round_rect(c, SN_T_RX, SN_BODY_Y, SN_X1 - SN_T_RX, SN_FLOOR - SN_BODY_Y,
-                        UI_R_CARD, UI_PANEL);
+    ui_card(c, gfx_rect_make(SN_T_RX, SN_BODY_Y, SN_X1 - SN_T_RX, SN_FLOOR - SN_BODY_Y),
+            UI_PANEL);
     const uint16_t table = sn_test_rows();
     const int k = of >= 0 ? row_chan(table, of) : -1;
     if (k >= 0) {

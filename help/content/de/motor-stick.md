@@ -34,7 +34,7 @@ Die Liste hat zwei Ebenen.
 
 ![Die Modelle von Kontronik, markiert mit MANUELL](view:motor-stick-hand-list)
 
-Die rote Markierung MANUELL kennzeichnet ESCs, die während des Laufs einen Handgriff benötigen.
+Die bernsteinfarbene Markierung MANUELL kennzeichnet ESCs, die während des Laufs einen Handgriff benötigen.
 
 ## Suche
 
@@ -109,7 +109,7 @@ Die rote Leuchte der Signalsäule zeigt ein unerwartetes Laufende an, auch einen
 ![Ein Profil mit Handgriffen](view:motor-stick-hand)
 ![Seine Handgriffe](view:motor-stick-hand-info)
 
-Manche ESCs benötigen einen Jumper oder einen Tastendruck am ESC, um den Programmiermodus zu öffnen. Dazu gehören alle Kontronik-ESCs im Satz. Solche Profile zeigen MANUELLER EINGRIFF NÖTIG in Rot. Tippe darauf, um die Handgriffe und ihren Zeitpunkt zu sehen. Beim ersten Öffnen des Profils nach einem Neustart erscheinen sie automatisch.
+Manche ESCs benötigen einen Jumper oder einen Tastendruck am ESC, um den Programmiermodus zu öffnen. Dazu gehören alle Kontronik-ESCs im Satz. Solche Profile zeigen MANUELLER EINGRIFF NÖTIG in Bernstein. Tippe darauf, um die Handgriffe und ihren Zeitpunkt zu sehen. Beim ersten Öffnen des Profils nach einem Neustart erscheinen sie automatisch.
 
 ![Die Warnung mit einem Handgriff vor dem Einschalten](view:motor-stick-hand-warning)
 ![Vier Handgriffe vor dem Einschalten, unter ALLE HANDGRIFFE zu lesen](view:motor-stick-hand-steps)

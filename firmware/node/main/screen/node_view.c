@@ -8,27 +8,23 @@
 
 #include "node_text.h"
 #include "node_ui.h"
+#include "nui.h"
+#include "ui_theme.h"
 
 #include <stdio.h>
 #include <string.h>
 
 /** @brief The colours. @{ */
-#define C_BG     GFX_BLACK               /**< the rows */
-#define C_BAND   GFX_GREY(28)            /**< the band */
-#define C_LINE   GFX_GREY(70)            /**< the separators */
-#define C_TEXT   GFX_WHITE               /**< the band's text */
-#define C_DIM    GFX_GREY(120)           /**< "--", the units */
-#define C_WARN   GFX_RGB(255, 170, 0)    /**< NO SENSOR */
-#define C_HI     GFX_RGB(255, 110, 90)   /**< the highest's triangle */
-#define C_LO     GFX_RGB(90, 160, 255)   /**< the lowest's triangle */
+#define C_BG     NUI_C_BG    /**< the rows */
+#define C_BAND   NUI_C_BAND  /**< the band */
+#define C_LINE   NUI_C_LINE  /**< the separators */
+#define C_TEXT   NUI_C_TEXT  /**< the band's text */
+#define C_DIM    NUI_C_DIM   /**< "--", the units, the extremes' triangles */
+#define C_WARN   NUI_C_WARN  /**< NO SENSOR */
 /** @} */
 
 /** @brief Each row's value colour, NV_Q_* order. */
-static const gfx_color_t k_q_color[NV_Q_N] = {
-    GFX_RGB(120, 200, 255),   /* volts */
-    GFX_RGB(255, 210, 90),    /* amperes */
-    GFX_RGB(140, 235, 140),   /* watts */
-};
+static const uint8_t k_q_color[NV_Q_N] = { UI_C_VOLT, UI_C_CURR, UI_C_POWER };
 
 /** @brief The geometry of a row, from its top, px. @{ */
 #define DIGITS_DY     4  /**< the digits' top */
@@ -174,9 +170,9 @@ static void draw_value(gfx_canvas_t *c, int q, const char *s, bool ok)
     gfx_fill_rect(c, 0, y0 + 1, NV_SPLIT_X, NV_ROW_H - 1, C_BG);
     const int w = gfx_text_width(&gfx_font_num_32x44, s, 1);
     (void)gfx_text(c, NV_VAL_RIGHT - w, y0 + DIGITS_DY, s, &gfx_font_num_32x44,
-                   ok ? k_q_color[q] : C_DIM, 1);
+                   ok ? nui_color(k_q_color[q]) : C_DIM, 1);
     (void)gfx_text(c, UNIT_X, y0 + UNIT_DY, nv_unit(q), &gfx_font_20x36,
-                   ok ? k_q_color[q] : C_DIM, 1);
+                   ok ? nui_color(k_q_color[q]) : C_DIM, 1);
 }
 
 /**
@@ -196,10 +192,10 @@ static void draw_ext(gfx_canvas_t *c, int q, bool hi, const char *s)
     const int mid = EXT_TRI_X + EXT_TRI_W / 2;
     if (hi) {
         gfx_fill_trapezoid(c, ty, 10, mid, mid + 1, EXT_TRI_X,
-                           EXT_TRI_X + EXT_TRI_W, C_HI);
+                           EXT_TRI_X + EXT_TRI_W, C_DIM);
     } else {
         gfx_fill_trapezoid(c, ty, 10, EXT_TRI_X, EXT_TRI_X + EXT_TRI_W, mid,
-                           mid + 1, C_LO);
+                           mid + 1, C_DIM);
     }
     const bool none = strcmp(s, "--") == 0;
     (void)gfx_text(c, NV_EXT_TEXT_X, y0 + (hi ? HI_DY : LO_DY), s,

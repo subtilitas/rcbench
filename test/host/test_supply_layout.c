@@ -14,11 +14,13 @@
  * - a_finger_that_misses_output_off_changes_nothing
  * - no_text_lies_under_the_alert_band
  * - plot_and_table_take_a_press_on_48px
+ * - the_voltage_has_the_bolt_while_the_output_is_on
  *
  * SPDX-License-Identifier: MIT
  */
 
 #include "supply_screen_rig.h"
+#include "bolt_look.h"
 #include "ui_slider.h"
 
 /** @brief The body row 4px over the alert band: no text reaches it. */
@@ -74,7 +76,7 @@ TEST_CASE(output_off_acts_where_it_is_drawn_and_is_a_finger_tall)
     tick_for(10);
     supply_invalidate();
     scr->render(&cv, 0);
-    const gfx_color_t red = ui_theme_color(UI_C_DANGER);
+    const gfx_color_t red = ui_theme_color(UI_C_DANGER_FILL);
     int lo = -1, hi = -1;
     for (int x = r.x - 20; x < r.x + r.w + 10; ++x) {
         if (fb[(size_t)(r.y + r.h / 2) * W + x] == red) {
@@ -313,9 +315,30 @@ TEST_CASE(plot_and_table_take_a_press_on_48px)
     CHECK(!table_selected());
 }
 
+/* The voltage of an output that is on has the bolt left of it. */
+TEST_CASE(the_voltage_has_the_bolt_while_the_output_is_on)
+{
+    fresh();
+    supply_state_t st;
+    memset(&st, 0, sizeof(st));
+    st.online = true;
+    st.ok = SUPPLY_OK_VOLTAGE | SUPPLY_OK_CURRENT;
+    st.v = 21.0f;
+    for (int on = 0; on < 2; ++on) {
+        st.output = on != 0;
+        supply_screen_set_output(on != 0);
+        supply_screen_push(&st);
+        tick_for(10);
+        supply_invalidate();
+        scr->render(&cv, 0);
+        CHECK_EQ(bolts_in(&cv, gfx_rect_make(0, 0, W, H)), on);
+    }
+}
+
 int main(void)
 {
     RUN(output_off_acts_where_it_is_drawn_and_is_a_finger_tall);
+    RUN(the_voltage_has_the_bolt_while_the_output_is_on);
     RUN(every_tapped_control_takes_a_finger_from_edge_to_edge);
     RUN(a_finger_that_misses_output_off_changes_nothing);
     RUN(no_text_lies_under_the_alert_band);

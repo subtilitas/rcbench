@@ -304,6 +304,7 @@ static void steep_row(pb_check_t *r)
 {
     (void)snprintf(r->why, sizeof(r->why), "%s", TR(PB_LAY_LEVEL));
     (void)snprintf(r->value, sizeof(r->value), "%s", TR(PB_T_STEEP));
+    r->level = true;
 }
 
 /** @brief What servo_run.h says keeps the start back, and its warnings. */
@@ -441,7 +442,7 @@ static void level_row(void)
         return;
     }
     for (unsigned i = 0u; i < pb.rows; ++i) {
-        if (strcmp(pb.row[i].why, TR(PB_LAY_LEVEL)) == 0) {
+        if (pb.row[i].level) {
             return;
         }
     }

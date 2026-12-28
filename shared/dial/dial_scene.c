@@ -207,6 +207,31 @@ static void pill(dial_scene_t *s, bool armed, const char *clock)
     }
 }
 
+/**
+ * @brief The pill and a reading's hints, once STATE or LIVE has said what the
+ *        bench is: nothing before, for SAFE would be a guess.
+ * @param s     the scene
+ * @param known one of them came on this link
+ * @param armed the bench is ARMED
+ * @param clock the run clock, or NULL
+ * @param press the hint of the press while ARMED
+ */
+static void bench_words(dial_scene_t *s, bool known, bool armed,
+                        const char *clock, dial_text_id_t press)
+{
+    s->dim = !armed;
+    if (!known) {
+        return;
+    }
+    pill(s, armed, clock);
+    if (armed) {
+        hints(s, dial_text(s->lang, press),
+              dial_text(s->lang, DIAL_HOLD_DISARM), UI_C_TEXT_FAINT);
+    } else {
+        hints(s, dial_text(s->lang, DIAL_ARM_PANEL), NULL, UI_C_WARN);
+    }
+}
+
 /** @brief Whether STATE says ARMED. @param f the model @return ARMED */
 static bool state_armed(const dk_face_t *f)
 {
@@ -234,8 +259,8 @@ static void motor(dial_scene_t *s, const dk_face_t *f)
     if (have) {
         dial_clock_text(m->run_s, clock, sizeof clock);
     }
-    pill(s, armed, have ? clock : NULL);
-    s->dim = !armed;
+    bench_words(s, have || f->have_state, armed, have ? clock : NULL,
+                DIAL_PRESS_ZERO);
 
     fixed(t, sizeof t, m->thr_cpct, 2u, m->thr_cpct % 100u == 0u ? 0u : 1u,
           false);
@@ -258,13 +283,7 @@ static void motor(dial_scene_t *s, const dk_face_t *f)
          fs ? end_of((int64_t)m->dw * 10000, (int64_t)sc->mv * sc->ca) : 0u);
     snprintf(t, sizeof t, "%d", (int)m->esc_c);
     cell(s, 5, dial_text(l, DIAL_L_ESC), have && (m->valid & DK_MV_ESC_T),
-         t, "\xC2\xB0" "C", UI_C_LILAC, end_of(m->esc_c, DIAL_TEMP_FS_C));
-    if (armed) {
-        hints(s, dial_text(l, DIAL_PRESS_ZERO), dial_text(l, DIAL_HOLD_DISARM),
-              UI_C_TEXT_FAINT);
-    } else {
-        hints(s, dial_text(l, DIAL_ARM_PANEL), NULL, UI_C_WARN);
-    }
+         t, "\xC2\xB0" "C", UI_C_TEMP, end_of(m->esc_c, DIAL_TEMP_FS_C));
 }
 
 /**
@@ -288,15 +307,14 @@ static void servo(dial_scene_t *s, const dk_face_t *f)
     const int64_t tr = fs ? sc->travel : 0;
     char t[32];
 
-    pill(s, armed, NULL);
-    s->dim = !armed;
+    bench_words(s, have || f->have_state, armed, NULL, DIAL_PRESS_CENTER);
 
     fixed(t, sizeof t, v->cmd_ddeg, 1u, 1u, true);
     cell(s, 0, dial_text(l, DIAL_L_COMMANDED), cmd, t, "\xC2\xB0",
          UI_C_ACCENT, end_of(v->cmd_ddeg + tr, 2 * tr));
     fixed(t, sizeof t, v->meas_cdeg, 2u, 1u, true);
     cell(s, 1, dial_text(l, DIAL_L_MEASURED), meas, t, "\xC2\xB0",
-         UI_C_TEAL, end_of(v->meas_cdeg + 10 * tr, 20 * tr));
+         UI_C_MEASURED, end_of(v->meas_cdeg + 10 * tr, 20 * tr));
     snprintf(t, sizeof t, "%u", (unsigned)v->cmd_us);
     cell(s, 2, dial_text(l, DIAL_L_PULSE), cmd, t, "us", UI_C_LILAC,
          fs ? end_of((int64_t)v->cmd_us - sc->us_min,
@@ -313,12 +331,6 @@ static void servo(dial_scene_t *s, const dk_face_t *f)
     cell(s, 5, dial_text(l, DIAL_L_PWR), rail, t, "W", UI_C_POWER,
          fs ? end_of((int64_t)v->rail_dw * 10000,
                      (int64_t)sc->rail_mv * sc->rail_ca) : 0u);
-    if (armed) {
-        hints(s, dial_text(l, DIAL_PRESS_CENTER),
-              dial_text(l, DIAL_HOLD_DISARM), UI_C_TEXT_FAINT);
-    } else {
-        hints(s, dial_text(l, DIAL_ARM_PANEL), NULL, UI_C_WARN);
-    }
 }
 
 void dial_scene_list(dial_scene_t *s, uint8_t lang, const dial_list_t *l)
@@ -720,7 +732,9 @@ void dial_scene_build(dial_scene_t *s, const dk_face_t *f,
             break;
         }
         s->face = DIAL_FACE_OTHER;
-        pill(s, state_armed(f), NULL);
+        if (f->have_state) {
+            pill(s, state_armed(f), NULL);
+        }
         block(s, 0, dial_text(l, DIAL_NOTHING_HERE), 124, DIAL_FONT_BODY,
               UI_C_TEXT_DIM, 3, DIAL_B_TEXT);
         break;

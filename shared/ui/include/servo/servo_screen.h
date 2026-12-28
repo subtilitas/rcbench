@@ -928,8 +928,9 @@ void servo_screen_set_pin_protocol(uint8_t proto);
  * @param proto   the protocol they are bound as, as
  *                servo_screen_set_pin_protocol()
  * @param known   whether the binding is read
- * @return whether the line takes the warning colour: a port target, no
- *         SERVO PWM pin, no binding read, the target not known, or no link
+ * @return whether the line takes the warning colour: a port whose pulse is
+ *         off, no SERVO PWM pin, no binding read, the target not known, or no
+ *         link; the name of a port that drives is plain text
  */
 bool servo_target_line(char *out, size_t size, uint8_t target, uint8_t gpio,
                        bool pwm, uint64_t pins, uint8_t proto, bool known);

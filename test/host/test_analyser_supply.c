@@ -16,6 +16,7 @@
  */
 #include <stdlib.h>
 #include "analyser_supply_rig.h"
+#include "bolt_look.h"
 #include "link_pages_rx.h"
 
 TEST_CASE(a_2s_hold_switches_the_servo_supply_on_and_a_press_off)
@@ -30,6 +31,12 @@ TEST_CASE(a_2s_hold_switches_the_servo_supply_on_and_a_press_off)
     CHECK(pd.on);
     CHECK_EQ(supply_screen_owner(), SUPPLY_BY_RECEIVER);
     frames(150u);                               /* the finger stays: one ON */
+    /* On: the bolt before the box's line. */
+    const gfx_rect_t box = analyser_supply_box();
+    const gfx_rect_t first = { box.x, (int16_t)(box.y + UI_BAND_H), 40, 26 };
+    ui_router_invalidate();
+    ui_router_render(&cv, 0);
+    CHECK_EQ(bolts_in(&cv, first), 1);
     at_mid(TOUCH_EVENT_UP, analyser_supply_button(), 1u);
     CHECK(!analyser_supply_held());
     frames(3u);
@@ -42,6 +49,8 @@ TEST_CASE(a_2s_hold_switches_the_servo_supply_on_and_a_press_off)
     CHECK_EQ(pd.offs, 1u);
     CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
     frames(150u);                               /* and is no new hold */
+    ui_router_render(&cv, 0);
+    CHECK_EQ(bolts_in(&cv, first), 0);
     CHECK_EQ(pd.ons, 1u);
     at_mid(TOUCH_EVENT_UP, analyser_supply_button(), 1u);
 }

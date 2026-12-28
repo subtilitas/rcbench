@@ -122,16 +122,15 @@ static void draw_kind(gfx_canvas_t *c, plane_run_t run)
         no = pb_pulse_why((uint8_t)run, pb.pulses);
     }
     char buf[32];
-    ui_card(c, r, pl_pressed(PLANE_C_RUN, (int)run) ? UI_PANEL_HI : UI_PANEL);
+    ui_key_face(c, r,
+                pl_pressed(PLANE_C_RUN, (int)run) ? UI_PANEL_HI : UI_PANEL,
+                UI_EDGE);
     if (chosen) {
-        for (int i = 0; i < 3; ++i) {
-            gfx_draw_rect(c, r.x + i, r.y + i, r.w - 2 * i, r.h - 2 * i,
-                          UI_ACCENT);
-        }
+        ui_key_frame(c, r, UI_ACCENT);
     }
     pb_line(c, r.x + 14, r.y + 4, r.w - 28,
             pb_label(PLANE_C_RUN, (int)run, buf, sizeof(buf)), UI_FONT_BODY,
-            no != NULL ? UI_TEXT_FAINT : chosen ? UI_ACCENT : UI_TEXT);
+            no != NULL ? UI_TEXT_OFF : chosen ? UI_ACCENT : UI_TEXT);
     (void)pb_para(c, r.x + 14, r.y + 30, r.w - 28, 2,
                no != NULL ? no : ui_tr(k_why[run]),
                no != NULL ? UI_WARN : UI_TEXT_DIM);
@@ -205,11 +204,13 @@ void pb_draw_runs(gfx_canvas_t *c)
     if (pb.run == (uint8_t)PLANE_RUN_LIMIT_RUN) {
         pb_line(c, PL_X + 4, y, PL_SET_W, TR(PB_LIMIT_MODE), UI_FONT_BAND,
                 UI_TEXT_DIM);
+        ui_seg_trough(c, pl_rect(PLANE_C_WRITES, 0), pl_rect(PLANE_C_WRITES, 1),
+                      true);
         for (int i = 0; i < 2; ++i) {
-            ui_button_font(c, pl_rect(PLANE_C_WRITES, i),
-                           pb_label(PLANE_C_WRITES, i, buf, sizeof(buf)),
-                           (pb.writes == (i != 0)) ? UI_ACCENT : UI_PANEL_HI,
-                           pl_pressed(PLANE_C_WRITES, i), true, UI_FONT_BODY);
+            ui_seg(c, pl_rect(PLANE_C_WRITES, i),
+                   pb_label(PLANE_C_WRITES, i, buf, sizeof(buf)),
+                   pb.writes == (i != 0), UI_ACCENT,
+                   pl_pressed(PLANE_C_WRITES, i), true, UI_FONT_BODY);
         }
     } else if (pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO
                && skipped_names(names, sizeof(names))) {
@@ -232,20 +233,19 @@ void pb_draw_runs(gfx_canvas_t *c)
     const char *no = pb_pulse_why(pb.run, (uint8_t)PLANE_PULSES_NARROW);
     pb_line(c, PL_X + 4, pl_rect(PLANE_C_PULSES, 0).y - 44, PL_SET_W,
             no != NULL ? no : "", UI_FONT_BAND, UI_WARN);
+    ui_seg_trough(c, pl_rect(PLANE_C_PULSES, 0),
+                  pl_rect(PLANE_C_PULSES, (int)PLANE_PULSES_COUNT - 1), true);
     for (int i = 0; i < (int)PLANE_PULSES_COUNT; ++i) {
-        ui_button_font(c, pl_rect(PLANE_C_PULSES, i),
-                       pb_label(PLANE_C_PULSES, i, us, sizeof(us)),
-                       (pb.pulses != (uint8_t)i) ? UI_PANEL_HI
-                       : std                     ? UI_ACCENT : UI_WARN,
-                       pl_pressed(PLANE_C_PULSES, i),
-                       pb_pulse_why(pb.run, (uint8_t)i) == NULL,
-                       UI_FONT_BODY);
+        ui_seg(c, pl_rect(PLANE_C_PULSES, i),
+               pb_label(PLANE_C_PULSES, i, us, sizeof(us)),
+               pb.pulses == (uint8_t)i, std ? UI_ACCENT : UI_WARN,
+               pl_pressed(PLANE_C_PULSES, i),
+               pb_pulse_why(pb.run, (uint8_t)i) == NULL, UI_FONT_BODY);
     }
     const gfx_rect_t card = gfx_rect_make(PL_X + PL_SET_W + 10, PL_Y,
                                           UI_PANEL_W - PL_SET_W - 30, PL_CH);
     ui_card(c, card, UI_PANEL_SUNK);
-    pb_line(c, card.x + 14, card.y + 10, card.w - 28, plane_ctl_name(),
-            UI_FONT_BODY, UI_ACCENT);
+    ui_panel_header(c, card, plane_ctl_name(), UI_ACCENT);
     draw_last(c, card.x + 14, card.y + 38,
               card.w - (gfx_rect_empty(pl_rect(PLANE_C_SUMMARY, 0)) ? 28
                                                                     : 184));
@@ -337,7 +337,7 @@ void pb_draw_head(gfx_canvas_t *c, const char *what, gfx_color_t ink)
     pl_pos_name(plane_ctl_plane(), pb.b.key, name, sizeof(name));
     const gfx_font_t *f = ui_text_fits(UI_FONT_BODY, name, CW, 24, 0)
                               ? UI_FONT_BODY : UI_FONT_BAND;
-    pb_line(c, CX, PL_Y + 36, CW, name, f, UI_WARN);
+    pb_line(c, CX, PL_Y + 36, CW, name, f, UI_TEXT);
     pb_line(c, CX, PL_Y + 66, CW, what, UI_FONT_BAND, ink);
 }
 
@@ -429,7 +429,7 @@ static void draw_center(gfx_canvas_t *c)
 {
     const bool all = pb.b.all, node = with_node();
     if (all && (pb.only || !pb_center_one())) {
-        pb_line(c, CX, PL_Y + 12, CW, TR(PB_BEFORE), UI_FONT_BAND, UI_ACCENT);
+        ui_panel_header(c, gfx_rect_make(PL_RX, PL_Y, PL_RW, PL_CH), TR(PB_BEFORE), UI_ACCENT);
         (void)pb_para(c, CX, PL_Y + 36, CW, 4,
                    pb.only ? TR(PB_ONLY_WHICH)
                    : node  ? TR(PB_CENTER_ALL) : TR(PB_CENTER_ALL_FREE),
@@ -793,7 +793,7 @@ static void draw_result(gfx_canvas_t *c)
                                  ? UI_OK
                              : (e == PLANE_ENDED_FAIL
                                 || e == PLANE_ENDED_ERROR)
-                                 ? UI_DANGER : UI_WARN;
+                                 ? UI_DANGER_FILL : UI_WARN_FILL;
     pb_draw_head(c, "", UI_TEXT);
     const gfx_rect_t r = gfx_rect_make(CX, PL_Y + 68, CW, 52);
     gfx_fill_rect(c, r.x, r.y, r.w, r.h, fill);
@@ -801,7 +801,7 @@ static void draw_result(gfx_canvas_t *c)
     gfx_text_in(c, r, t,
                 ui_text_fits(UI_FONT_HEAD, t, r.w - 12, r.h, 0) ? UI_FONT_HEAD
                                                                 : UI_FONT_BODY,
-                ui_is_light(fill) ? UI_TEXT_ON_LIGHT : UI_TEXT, 1,
+                ui_fill_ink(fill), 1,
                 GFX_ALIGN_CENTER);
     int y = PL_Y + 132;
     const uint16_t code = pb_row_now()->code;
@@ -864,9 +864,16 @@ static void draw_by_hand(gfx_canvas_t *c)
         char buf[32];
         const plane_key_t who = pb.b.at[i - 1];
         const gfx_rect_t r = pl_rect(PLANE_C_PLUG, i);
-        ui_button_font(c, r, pb_label(PLANE_C_PLUG, i, buf, sizeof(buf)),
-                       (pb.plug == i) ? UI_ACCENT : UI_PANEL_HI,
-                       pl_pressed(PLANE_C_PLUG, i), true, UI_FONT_BODY);
+        if (i == 1 || r.y != pl_rect(PLANE_C_PLUG, i - 1).y) {
+            int end = i;        /* the row's last part */
+            while (end < (int)pb.b.ports
+                   && pl_rect(PLANE_C_PLUG, end + 1).y == r.y) {
+                ++end;
+            }
+            ui_seg_trough(c, r, pl_rect(PLANE_C_PLUG, end), true);
+        }
+        ui_seg(c, r, pb_label(PLANE_C_PLUG, i, buf, sizeof(buf)), pb.plug == i,
+               UI_ACCENT, pl_pressed(PLANE_C_PLUG, i), true, UI_FONT_BODY);
         if (pb.plug == i && who < PLANE_KEYS) {
             char name[48], line[80];
             (void)snprintf(line, sizeof(line), "%s: %s", buf,
@@ -889,7 +896,7 @@ static void draw_by_hand(gfx_canvas_t *c)
 static void draw_wire(gfx_canvas_t *c)
 {
     const plane_t *p = plane_ctl_plane();
-    pb_line(c, CX, PL_Y + 12, CW, TR(PB_BEFORE), UI_FONT_BAND, UI_ACCENT);
+    ui_panel_header(c, gfx_rect_make(PL_RX, PL_Y, PL_RW, PL_CH), TR(PB_BEFORE), UI_ACCENT);
     int y = pb_para(c, CX, PL_Y + 40, CW, 3, TR(PB_WIRE), UI_WARN) + 6;
     unsigned due = 0u;
     for (unsigned i = 0u; i < pb.b.ports; ++i) {
@@ -993,7 +1000,7 @@ static void draw_end_row(gfx_canvas_t *c, int i, plane_key_t key)
     const char *v = verdict(&p->pos[key], &ink);
     const int vw = gfx_text_width(UI_FONT_BAND, v, 1);
     ui_card(c, r, UI_PANEL);
-    gfx_fill_circle_aa(c, r.x + 14, r.y + 13, 6, ink);
+    pl_state_sign(c, r.x + 15, r.y + 13, ink);
     ui_name_cut(pl_pos_name(p, key, name, sizeof(name)),
                 (right - vw - 10 - r.x - 30) / 10, cut, sizeof(cut));
     pb_line(c, r.x + 30, r.y + 3, right - vw - 10 - r.x - 30, cut,

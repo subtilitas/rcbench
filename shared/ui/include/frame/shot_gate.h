@@ -102,8 +102,8 @@ typedef struct {
     bool     supply_coming;  /**< supply_live_or_coming()                   */
     bool     prog5v_on;      /**< the PROG 5V box's output                  */
     bool     prog5v_coming;  /**< supplies_live_or_coming()                 */
-    uint8_t  node;           /**< UI_NODE_*, the arm chip's word of the
-                                  servo node                              */
+    bool     node_live;      /**< not bench_pair_quiet(): something of the
+                                  servo node is on, waits or failed       */
     bool     node_busy;      /**< an output, late OFF, programmer or run on
                                   the servo node                          */
     bool     hitec_holds;    /**< the HITEC page holds a port               */

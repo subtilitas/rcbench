@@ -139,6 +139,33 @@ ui_text_id_t ui_band_arm_refused(uint16_t faults, bool hw_stop)
     return (faults != 0u) ? TX_ALERT_ARM_REFUSED_FAULT : TX_ALERT_ARM_REFUSED;
 }
 
+/** @brief What a SAFE bench's arm chip names. */
+typedef enum {
+    SAFE_NODE,      /**< the servo node is ARMED: ARMED NODE               */
+    SAFE_RAIL,      /**< the servo node's rail is on: NODE RAIL ON         */
+    SAFE_MOVE,      /**< MOVE SERVO drives a servo: SAFE MOVE              */
+    SAFE_CONFIRM,   /**< the node's card waits: CONFIRM ON NODE            */
+    SAFE_PORT,      /**< a node's port switched on, its rail off           */
+    SAFE_PROG,      /**< a programmer holds a port                         */
+    SAFE_PLAIN,     /**< nothing of these: SAFE                            */
+} safe_word_t;
+
+/**
+ * @brief The word of a SAFE bench's arm chip: what is on comes before
+ *        everything that is not.
+ * @param st the bench status, neither ARMED nor with a latched STOP
+ * @return the word
+ */
+static safe_word_t safe_word(const ui_bench_status_t *st)
+{
+    return st->node == UI_NODE_ARMED     ? SAFE_NODE
+           : st->node == UI_NODE_RAIL    ? SAFE_RAIL
+           : st->prog_moving             ? SAFE_MOVE
+           : st->node == UI_NODE_CONFIRM ? SAFE_CONFIRM
+           : st->node == UI_NODE_PORT    ? SAFE_PORT
+           : st->prog_port != 0u         ? SAFE_PROG : SAFE_PLAIN;
+}
+
 /**
  * @brief The chip's label for @p st, in @p buf where it is formatted.
  * @param st the bench status
@@ -168,23 +195,16 @@ static const char *chip_label(const ui_bench_status_t *st,
         if (st->armed) {
             return ui_band_armed_label(st->armed_roles);
         }
-        if (st->node == UI_NODE_ARMED) {
-            return TR(BAND_ARMED_NODE);
-        }
-        if (st->node == UI_NODE_CONFIRM) {
-            return TR(BAND_CONFIRM_NODE);
-        }
-        if (st->node == UI_NODE_RAIL || st->node == UI_NODE_PORT) {
-            /* SAFE, and the servo node's power on: visible on every
-             * screen. */
-            return st->node == UI_NODE_RAIL ? TR(BAND_NODE_RAIL)
-                                            : TR(BAND_NODE_PORT);
-        }
-        /* What a SAFE bench still drives: the servo MOVE SERVO moves, or
-         * the programming port a programmer holds.  11 cells at most, as
-         * ARMED MOTOR, so the row is no wider than an armed one. */
-        if (st->prog_moving) {
-            return TR(BAND_SAFE_MOVE);
+        /* What a SAFE bench still drives.  SAFE MOVE and SAFE P1 are 11
+         * cells at most, as ARMED MOTOR, so the row is no wider than an
+         * armed one. */
+        switch (safe_word(st)) {
+        case SAFE_NODE:    return TR(BAND_ARMED_NODE);
+        case SAFE_RAIL:    return TR(BAND_NODE_RAIL);
+        case SAFE_MOVE:    return TR(BAND_SAFE_MOVE);
+        case SAFE_CONFIRM: return TR(BAND_CONFIRM_NODE);
+        case SAFE_PORT:    return TR(BAND_NODE_PORT);
+        default:           break;
         }
         if (st->prog_port >= 1u && st->prog_port <= 4u) {
             snprintf(buf, n, TR(BAND_SAFE_PROG), (unsigned)st->prog_port);
@@ -213,6 +233,29 @@ static const char *chip_label(const ui_bench_status_t *st,
     default:
         return "";
     }
+}
+
+/**
+ * @brief Whether @p chip names power that is on, drawn red with a bolt: the
+ *        supply's while one of its outputs is on as read, RX>PWM while the
+ *        receiver's pulses go out, and on a SAFE bench the servo node's rail
+ *        and the servo MOVE SERVO moves.
+ * @param st   the bench status
+ * @param chip the chip
+ * @return true when it does; false for outputs that do not answer, for a port
+ *         that is only held and for a node's port with its rail off
+ */
+static bool chip_power_on(const ui_bench_status_t *st, ui_band_chip_t chip)
+{
+    if (chip == UI_BAND_CHIP_SUPPLY) {
+        return band_supply_on(st->supply);
+    }
+    if (chip == UI_BAND_CHIP_RXPWM) {
+        /* The pulses come with the ARM of the servo role. */
+        return st->armed && st->armed_roles != (uint8_t)UI_ARMED_MOTOR;
+    }
+    return chip == UI_BAND_CHIP_ARMED && ui_band_safe_drives(st)
+           && (safe_word(st) == SAFE_RAIL || safe_word(st) == SAFE_MOVE);
 }
 
 /**
@@ -252,9 +295,9 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
  * tap finds the chip that is drawn.  A chip is 44px tall, 8px from the
  * band's top, its label in UI_FONT_BAND.  Chips stand CHIP_GAP (4) px apart
  * and each takes the CHIP_HIT (2) px beside it for a tap, so the strips
- * meet without overlapping.  A label starts CHIP_INSET (22) px into its
- * chip, right of LINK's dot, and ends CHIP_PAD_R (4) px short of its right
- * edge, LINK's 16px and the supply's 8px.  The widest row, a clock of 10
+ * meet without overlapping.  A label, with LINK's dot or a bolt before it,
+ * stands in the middle of its chip.  A chip is CHIP_INSET + CHIP_PAD_R (26) px
+ * wider than its label, LINK's 38px and the supply's 30px.  The widest row, a clock of 10
  * hours or more, ARMED MOTOR, FEHLER 7F, BENCH and LINK in German, is 528px
  * and starts at x 270, right of MOTOR & ESC's home tag, the widest (test_nav_bubble
  * measures every screen's), which ends at x 268.  The supply chip makes the
@@ -268,8 +311,10 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
 #define CHIP_GAP   4
 /** @brief The strip beside a chip a tap still finds it in: 2px. */
 #define CHIP_HIT   (CHIP_GAP / 2)
-/** @brief A label's start from its chip's left edge: 22px. */
+/** @brief The label's start from the dot's pill's left edge: 22px. */
 #define CHIP_INSET 22
+/** @brief The left end of a dot's ring from there: 11px less its 7. */
+#define CHIP_RING_X 4
 /** @brief The "?" chip's width: 40px. */
 #define GUIDE_W    40
 /** @brief The "?" chip's distance to STOP: 8px. */
@@ -364,7 +409,8 @@ static void chips_pass(const ui_bench_status_t *st, chips_t *l,
         /* LINK alone carries a dot. */
         int w = CHIP_INSET + gfx_text_width(UI_FONT_BAND, label, 1)
                 + CHIP_PAD_R + (chip == UI_BAND_CHIP_LINK ? CHIP_DOT_W : 0)
-                + (chip == UI_BAND_CHIP_SUPPLY ? CHIP_PAD_SUPPLY : 0);
+                + (chip == UI_BAND_CHIP_SUPPLY || chip_power_on(st, chip)
+                       ? CHIP_PAD_SUPPLY : 0);
         if (chip == UI_BAND_CHIP_RXPWM && right - w < CHIP_MIN_X) {
             /* No room left of the home tag: the widest rows drop it. */
             continue;
@@ -500,7 +546,7 @@ static void guide_render(gfx_canvas_t *c, ui_band_guide_t guide)
                         open ? ui_theme_color(UI_C_ACCENT)
                              : ui_theme_color(UI_C_PANEL_SUNK));
     gfx_text_in(c, r, "?", UI_FONT_TAG,
-                open ? ui_theme_color(UI_C_TEXT_ON_LIGHT)
+                open ? ui_fill_ink(ui_theme_color(UI_C_ACCENT))
                      : ui_theme_color(UI_C_ACCENT),
                 1, GFX_ALIGN_CENTER);
 }
@@ -790,29 +836,20 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
             ids[n++] = TX_BH_STOP_RESET;
             break;
         }
-        if (!st->armed && st->node == UI_NODE_ARMED) {
-            ids[n++] = TX_BH_NODE_ARMED;
-            ids[n++] = TX_BH_NODE_SAFE;
-            break;
-        }
-        if (!st->armed && st->node == UI_NODE_CONFIRM) {
-            ids[n++] = TX_BH_NODE_CONFIRM;
-            ids[n++] = TX_BH_SAFE;
-            break;
-        }
-        if (!st->armed
-            && (st->node == UI_NODE_RAIL || st->node == UI_NODE_PORT)) {
-            ids[n++] = TX_BH_NODE_POWER;
-            ids[n++] = TX_BH_SAFE;
-            break;
-        }
         if (!st->armed) {
-            if (st->prog_moving) {
-                ids[n++] = TX_BH_SAFE_MOVE;
-            } else if (st->prog_port != 0u) {
-                ids[n++] = TX_BH_SAFE_PROG;
+            const safe_word_t w = safe_word(st);
+            switch (w) {
+            case SAFE_NODE:    ids[n++] = TX_BH_NODE_ARMED;   break;
+            case SAFE_RAIL:    ids[n++] = TX_BH_NODE_POWER;   break;
+            case SAFE_MOVE:    ids[n++] = TX_BH_SAFE_MOVE;    break;
+            case SAFE_CONFIRM: ids[n++] = TX_BH_NODE_CONFIRM; break;
+            case SAFE_PORT:    ids[n++] = srvn_rail(srvn_screen_view()) == SRVN_RAIL_STARTING
+                                              ? TX_BH_NODE_PORT_START : TX_BH_NODE_PORT;
+                break;
+            case SAFE_PROG:    ids[n++] = TX_BH_SAFE_PROG;    break;
+            default:           break;
             }
-            ids[n++] = TX_BH_SAFE;
+            ids[n++] = w == SAFE_NODE ? TX_BH_NODE_SAFE : TX_BH_SAFE;
             break;
         }
         switch (st->armed_roles & (UI_ARMED_MOTOR | UI_ARMED_SERVO)) {
@@ -976,7 +1013,9 @@ void ui_band_help_render(gfx_canvas_t *c, const ui_bench_status_t *st,
         return;
     }
     gfx_color_t accent = ui_theme_color(UI_C_ACCENT);
-    if (chip == UI_BAND_CHIP_FAULT || chip == UI_BAND_CHIP_SUPPLY
+    if (chip_power_on(st, chip)) {
+        accent = ui_theme_color(UI_C_DANGER_FILL);
+    } else if (chip == UI_BAND_CHIP_FAULT || chip == UI_BAND_CHIP_SUPPLY
         || (chip == UI_BAND_CHIP_ARMED && ui_band_safe_drives(st))) {
         accent = ui_theme_color(UI_C_WARN);
     } else if (chip == UI_BAND_CHIP_LINK) {
@@ -1001,9 +1040,9 @@ void ui_band_help_render(gfx_canvas_t *c, const ui_bench_status_t *st,
  * @param chip the chip
  * @param dot its dot's colour, UI_PILL_NO_DOT for none
  * @param fill its fill
- * @param ink its text colour: the theme's text, and on the bright fills of
- *        FAULT's warning, of HWSTOP and of the armed badge the dark text
- *        of the buttons on bright fills
+ * @param ink its text colour: the theme's text, the ink of a fill on
+ *        FAULT's warning, HWSTOP and the armed badge, and red for power that
+ *        is on
  */
 static void chip_look(const ui_bench_status_t *st, ui_band_chip_t chip,
                       gfx_color_t *dot, gfx_color_t *fill, gfx_color_t *ink)
@@ -1011,6 +1050,11 @@ static void chip_look(const ui_bench_status_t *st, ui_band_chip_t chip,
     *dot  = UI_PILL_NO_DOT;
     *fill = ui_theme_color(UI_C_PANEL_SUNK);
     *ink  = ui_theme_color(UI_C_TEXT);
+    if (chip_power_on(st, chip)) {
+        /* An outline (power_chip()): ARMED and STOP stay the full reds. */
+        *ink = ui_theme_color(UI_C_DANGER);
+        return;
+    }
     switch (chip) {
     case UI_BAND_CHIP_ARMED:
         /* ARMED is a filled badge rather than a coloured dot, so the
@@ -1020,41 +1064,40 @@ static void chip_look(const ui_bench_status_t *st, ui_band_chip_t chip,
          * pulse, and one on SERVO the motor.  A latched stop reads STOP
          * on the same red badge. */
         if (armed_badge(st)) {
-            *fill = ui_theme_color(UI_C_DANGER);
-            *ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+            *fill = ui_theme_color(UI_C_DANGER_FILL);
+            *ink  = ui_fill_ink(*fill);
         } else if (ui_band_safe_drives(st)) {
-            /* SAFE with a port held or a servo moving: the warning's
-             * amber, as FAULT's. */
-            *fill = ui_theme_color(UI_C_WARN);
-            *ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+            /* SAFE with a port held, or a node's port on without its rail:
+             * the warning's amber, as FAULT's. */
+            *fill = ui_theme_color(UI_C_WARN_FILL);
+            *ink  = ui_fill_ink(*fill);
         }
         break;
     case UI_BAND_CHIP_FAULT:
     case UI_BAND_CHIP_SUPPLY:
-        /* An output with power on it, or one that may have: the amber of a
-         * SAFE bench that still drives something. */
-        *fill = ui_theme_color(UI_C_WARN);
-        *ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+        /* A fault, or an output that does not answer: look here.  Power that
+         * is on is chip_power_on()'s. */
+        *fill = ui_theme_color(UI_C_WARN_FILL);
+        *ink  = ui_fill_ink(*fill);
         break;
     case UI_BAND_CHIP_HWSTOP:
         /* The latched STOP's red badge: the bench is stopped. */
-        *fill = ui_theme_color(UI_C_DANGER);
-        *ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+        *fill = ui_theme_color(UI_C_DANGER_FILL);
+        *ink  = ui_fill_ink(*fill);
         break;
     case UI_BAND_CHIP_LINK:
         *dot = st->link_up ? ui_theme_color(UI_C_OK)
                            : ui_theme_color(UI_C_DANGER);
         break;
     case UI_BAND_CHIP_RXPWM:
-        /* An output driven from the receiver: the accent's fill. */
-        *fill = ui_theme_color(UI_C_ACCENT);
-        *ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+        /* Mapped and heard, no pulses yet: a fact, no colour.  Driving is
+         * chip_power_on()'s. */
         break;
     case UI_BAND_CHIP_SERVO:
         /* A run holds the servo: the accent's fill, fixed to its end. */
         if (st->servo_run) {
             *fill = ui_theme_color(UI_C_ACCENT);
-            *ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+            *ink  = ui_fill_ink(*fill);
         }
         break;
     default:
@@ -1085,7 +1128,7 @@ bool ui_band_chip_colors(const ui_bench_status_t *st, ui_band_chip_t chip,
 
 /**
  * @brief STOP's fill: red, lighter while pressed unlatched; latched, red
- *        fading to the frame's yellow across the reset's hold.  The hold's
+ *        fading to the frame's colour across the reset's hold.  The hold's
  *        flash over either.
  * @param latched a stop is latched
  * @param stop    the press and the hold, or NULL
@@ -1093,21 +1136,21 @@ bool ui_band_chip_colors(const ui_bench_status_t *st, ui_band_chip_t chip,
  */
 static gfx_color_t stop_body(bool latched, const ui_band_stop_t *stop)
 {
-    const gfx_color_t red = ui_theme_color(UI_C_DANGER);
+    const gfx_color_t red = ui_theme_color(UI_C_DANGER_FILL);
     const bool pressed = stop != NULL && stop->pressed;
     const int flash = (stop != NULL) ? stop->flash_ms : 0;
     if (!latched) {
-        return ui_hold_flash(pressed ? gfx_lerp(red, GFX_WHITE, 110) : red,
+        return ui_hold_flash(pressed ? ui_press_fill(red) : red,
                              flash);
     }
-    return ui_hold_flash(ui_hold_fill(red, ui_theme_color(UI_C_WARN),
+    return ui_hold_flash(ui_hold_fill(red, ui_theme_color(UI_C_TEXT),
                                       (stop != NULL) ? stop->held_s : 0.0f),
                          flash);
 }
 
 /**
- * @brief Draw STOP: the red button, or latched the red button in its yellow
- *        frame with STOPPED over HOLD 2s TO RESET.
+ * @brief Draw STOP: the red button, its word 2.9mm tall, or latched the red button in a frame of
+ *        the text's colour with STOPPED over HOLD 2s TO RESET.
  * @param c       the canvas
  * @param latched a stop is latched
  * @param stop    the press and the hold, or NULL
@@ -1122,19 +1165,18 @@ static void stop_render(gfx_canvas_t *c, bool latched,
          * of its own. */
         const bool flashing = stop != NULL && stop->flash_ms > 0;
         ui_button_font(c, r, "STOP",
-                       flashing ? body : ui_theme_color(UI_C_DANGER),
+                       flashing ? body : ui_theme_color(UI_C_DANGER_FILL),
                        !flashing && stop != NULL && stop->pressed, true,
-                       UI_FONT_BAND);
+                       UI_FONT_HEAD);
         return;
     }
+    /* Not yellow: red on yellow marks a hardware emergency stop. */
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL,
-                        ui_theme_color(UI_C_WARN));
+                        ui_theme_color(UI_C_TEXT));
     gfx_fill_round_rect(c, r.x + STOP_RING, r.y + STOP_RING,
                         r.w - 2 * STOP_RING, r.h - 2 * STOP_RING,
                         UI_R_CTL - STOP_RING, body);
-    const gfx_color_t ink = ui_is_light(body)
-                                ? ui_theme_color(UI_C_TEXT_ON_LIGHT)
-                                : ui_theme_color(UI_C_TEXT);
+    const gfx_color_t ink = ui_fill_ink(body);
     /* Two lines inside the frame's 42px: 20px of UI_FONT_BAND, 2px, 16px
      * of UI_FONT_LABEL. */
     const int top = r.y + STOP_RING + 2;
@@ -1205,6 +1247,34 @@ uint32_t ui_band_key(const char *title, bool show_home,
     return h;
 }
 
+/**
+ * @brief The chip of what is on: a 2px outline, the bolt and the words
+ *        in red.  STOP and ARMED beside it are full red.
+ * @param c     the canvas
+ * @param r     the chip
+ * @param label its words
+ * @param fill  its face
+ * @param ink   the red
+ */
+static void power_chip(gfx_canvas_t *c, gfx_rect_t r, const char *label,
+                       gfx_color_t fill, gfx_color_t ink)
+{
+    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, r.h / 2, ink);
+    gfx_fill_round_rect(c, r.x + 2, r.y + 2, r.w - 4, r.h - 4, r.h / 2 - 2,
+                        fill);
+    const int w = UI_BOLT_W + gfx_text_width(UI_FONT_BAND, label, 1);
+    const int x = r.x + (r.w - w) / 2;
+    ui_bolt(c, x + 5, r.y + r.h / 2, ink);
+    const int y = r.y + (r.h - UI_FONT_BAND->height) / 2;
+    gfx_text(c, x + UI_BOLT_W, y, label, UI_FONT_BAND, ink, 1);
+    const size_t n = strlen(label);
+    if (n > 0u && label[n - 1u] == '?') {
+        /* Another output does not answer: its sign in the warning's colour. */
+        gfx_text(c, x + w - gfx_text_width(UI_FONT_BAND, "?", 1), y, "?",
+                 UI_FONT_BAND, ui_theme_color(UI_C_WARN), 1);
+    }
+}
+
 void ui_band_render(gfx_canvas_t *c, const char *title, bool show_home,
                     const ui_bench_status_t *st, const ui_band_stop_t *stop,
                     bool home_pressed, ui_band_guide_t guide)
@@ -1241,7 +1311,22 @@ void ui_band_render(gfx_canvas_t *c, const char *title, bool show_home,
         const char *label = placed_label(st, &l, chip, buf, sizeof(buf));
         gfx_color_t dot, fill, ink;
         chip_look(st, chip, &dot, &fill, &ink);
-        ui_pill_ink(c, l.r[chip], label, dot, fill, ink, CHIP_INSET,
-                    UI_FONT_BAND);
+        if (chip_power_on(st, chip)) {
+            power_chip(c, l.r[chip], label, fill, ink);
+            continue;
+        }
+        gfx_rect_t r = l.r[chip];
+        if (dot != UI_PILL_NO_DOT) {
+            /* The dot's ring and the word stand in the middle together: the
+             * face whole, then a pill in it, moved right by half the room
+             * over. */
+            ui_pill_ink(c, r, NULL, UI_PILL_NO_DOT, fill, ink, CHIP_INSET,
+                        UI_FONT_BAND);
+            const int in = (r.w - gfx_text_width(UI_FONT_BAND, label, 1)
+                            - CHIP_INSET - CHIP_RING_X) / 2;
+            r.x = (int16_t)(r.x + in);
+            r.w = (int16_t)(r.w - 2 * in);
+        }
+        ui_pill_ink(c, r, label, dot, fill, ink, CHIP_INSET, UI_FONT_BAND);
     }
 }

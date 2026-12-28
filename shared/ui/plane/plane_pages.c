@@ -30,8 +30,7 @@ void pl_button(gfx_canvas_t *c, plane_ctl_id_t id, int arg, const char *text,
     }
     const gfx_font_t *f = ui_button_face(text, r.w, r.h, 6, UI_FONT_BODY,
                                          UI_FONT_BAND);
-    ui_button_font(c, r, text, go ? ui_action_fill(UI_ACTION_AVAILABLE)
-                                  : UI_PANEL_HI, pl_pressed(id, arg), on, f);
+    ui_button_font(c, r, text, go ? UI_ACCENT : UI_PANEL_HI, pl_pressed(id, arg), on, f);
 }
 
 /**
@@ -88,12 +87,17 @@ void pl_footer_name(gfx_canvas_t *c)
     for (size_t i = 0u; i < n; ++i) {
         set += plane_pos(p, keys[i])->servo[0] != '\0' ? 1u : 0u;
     }
-    char name[FM_NAME_BUF], line[48];
-    ui_name_cut(plane_ctl_name(), NAME_CELLS, name, sizeof(name));
+    char name[FM_NAME_BUF + 2], line[48];
+    /* The star: the plane differs from its file. */
+    const size_t star = plane_ctl_dirty() && !plane_ctl_fresh()
+                            ? sizeof(UI_STAR) - 1u : 0u;
+    memcpy(name, UI_STAR, sizeof(UI_STAR));
+    ui_name_cut(plane_ctl_name(), NAME_CELLS - (int)star, name + star,
+                sizeof(name) - star);
     (void)snprintf(line, sizeof(line), TR(PL_SERVOS_SET), set, (unsigned)n);
     const bool card = plane_ctl_mounted();
     ui_footer_name(c, ui_footer_rect(UI_FOOTER_NAME),
-                   (name[0] != '\0') ? name : TR(PL_NEW),
+                   (plane_ctl_name()[0] != '\0') ? name : TR(PL_NEW),
                    card ? line : TR(PL_NO_CARD), !card);
 }
 
@@ -109,7 +113,8 @@ static void draw_row(gfx_canvas_t *c, int row, const plane_entry_t *e)
 {
     const gfx_rect_t r = pl_rect(PLANE_C_ROW, row);
     const bool bad = e->err != (uint8_t)PLANE_FILE_OK;
-    ui_card(c, r, pl_pressed(PLANE_C_ROW, row) ? UI_PANEL_HI : UI_PANEL);
+    ui_key_face(c, r, pl_pressed(PLANE_C_ROW, row) ? UI_PANEL_HI : UI_PANEL,
+                UI_EDGE);
     char name[FM_NAME_BUF], line[96], work[48];
     ui_name_cut(e->name, 50, name, sizeof(name));
     text_at(c, r.x + 16, r.y + 8, r.w - 32, name, UI_FONT_BODY,
@@ -229,7 +234,8 @@ static void draw_types(gfx_canvas_t *c)
 {
     for (int i = 0; i < (int)PLANE_TYPE_COUNT; ++i) {
         const gfx_rect_t r = pl_rect(PLANE_C_TYPE, i);
-        ui_card(c, r, pl_pressed(PLANE_C_TYPE, i) ? UI_PANEL_HI : UI_PANEL);
+        ui_key_face(c, r, pl_pressed(PLANE_C_TYPE, i) ? UI_PANEL_HI : UI_PANEL,
+                    UI_EDGE);
         (void)plane_init(&s_sample, (plane_type_t)i);
         if (i == (int)PLANE_SERVOS) {
             (void)plane_set_count(&s_sample, PLANE_ASK_SERVOS, 4u);
@@ -304,11 +310,16 @@ static int setup_counts(gfx_canvas_t *c, int row)
         for (unsigned k = o.min; k <= o.max; ++k) {
             const int arg = plane_count_arg((plane_ask_t)a, k);
             char buf[8];
-            ui_button_font(c, pl_rect(PLANE_C_COUNT, arg),
-                           pl_ask_value((plane_ask_t)a, k, buf, sizeof(buf)),
-                           (p->count[a] == k) ? UI_ACCENT : UI_PANEL_HI,
-                           pl_pressed(PLANE_C_COUNT, arg), !pl_locked(),
-                           UI_FONT_BODY);
+            if (k == o.min) {
+                ui_seg_trough(c, pl_rect(PLANE_C_COUNT, arg),
+                              pl_rect(PLANE_C_COUNT,
+                                      plane_count_arg((plane_ask_t)a, o.max)),
+                              !pl_locked());
+            }
+            ui_seg(c, pl_rect(PLANE_C_COUNT, arg),
+                   pl_ask_value((plane_ask_t)a, k, buf, sizeof(buf)),
+                   p->count[a] == k, UI_ACCENT, pl_pressed(PLANE_C_COUNT, arg),
+                   !pl_locked(), UI_FONT_BODY);
         }
     }
     return row;
@@ -355,8 +366,7 @@ static void draw_setup(gfx_canvas_t *c)
     const gfx_rect_t card = gfx_rect_make(PL_X + PL_SET_W + 10, PL_Y,
                                           UI_PANEL_W - PL_SET_W - 30, PL_CH);
     ui_card(c, card, UI_PANEL_SUNK);
-    text_at(c, card.x + 14, card.y + 10, card.w - 28,
-            pl_type_name((plane_type_t)p->type), UI_FONT_BODY, UI_ACCENT);
+    ui_panel_header(c, card, pl_type_name((plane_type_t)p->type), UI_ACCENT);
     (void)snprintf(buf, sizeof(buf), TR(PL_COUNT_LINE),
                    (unsigned)plane_list(p, NULL));
     text_at(c, card.x + 14, card.y + 38, card.w - 28, buf, UI_FONT_BAND,
@@ -410,7 +420,7 @@ static void draw_angles(gfx_canvas_t *c)
         const bool mine = g[i] == plane_group(pl_v.chosen);
         text_at(c, PL_X + 6, y + 16, PL_GOAL_X - PL_X - 12,
                 pl_group_name(g[i], buf, sizeof(buf)), UI_FONT_BODY,
-                mine ? UI_WARN : UI_TEXT);
+                mine ? UI_ACCENT : UI_TEXT);
         for (int k = 0; k < (int)PLANE_CELLS; ++k) {
             const int arg = plane_goal_arg(g[i], (plane_cell_t)k);
             const bool on = k <= (int)PLANE_CELL_DOWN

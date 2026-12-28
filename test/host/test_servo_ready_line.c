@@ -328,6 +328,37 @@ TEST_CASE(every_line_fits_the_card_in_each_language)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/** @brief The pixels of @p col in the rail line of the card. */
+static int rail_ink(gfx_color_t col)
+{
+    const gfx_rect_t r = ready_rail_rect();
+    int n = 0;
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            n += gfx_pixel_get(&cv, x, y) == col ? 1 : 0;
+        }
+    }
+    return n;
+}
+
+/* The meter's volts and amperes in their colours, as in every reading. */
+TEST_CASE(the_rail_line_has_the_quantities_colours)
+{
+    bench(SERVO_FN_LIMRUN, AGAINST_NONE, false);
+    scr->render(&cv, 0);
+    CHECK(rail_ink(ui_theme_color(UI_C_VOLT)) > 60);
+    CHECK(rail_ink(ui_theme_color(UI_C_CURR)) > 60);
+}
+
+/* ARMED stands red behind a bolt in the first line, and on its row. */
+TEST_CASE(an_armed_bench_has_a_bolt_in_the_first_line)
+{
+    bench(SERVO_FN_LIMRUN, AGAINST_NONE, true);
+    scr->render(&cv, 0);
+    CHECK(ready_sign_at(&cv, SV_RC_X + 5, READY_TITLE_Y + 10, RDY_LIVE));
+    CHECK(ready_sign_at(&cv, SV_RC_X + 5, SV_RDY_ROW_Y(LRR_ARM), RDY_LIVE));
+}
+
 /* The line's cross at the signs' column, gone with the last reason; a
  * reason that comes or goes repaints the card. */
 TEST_CASE(the_line_is_drawn_with_its_cross)
@@ -533,6 +564,8 @@ int main(void)
     RUN(a_meter_being_set_is_red_and_no_tap_mends_it);
     RUN(a_silent_meter_leaves_no_green_rail);
     RUN(every_line_fits_the_card_in_each_language);
+    RUN(the_rail_line_has_the_quantities_colours);
+    RUN(an_armed_bench_has_a_bolt_in_the_first_line);
     RUN(the_line_is_drawn_with_its_cross);
     RUN(the_first_row_a_tap_mends_is_named_past_one_that_none_does);
     RUN(a_line_that_says_running_repaints_over_the_same_rows);

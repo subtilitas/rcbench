@@ -17,6 +17,7 @@
 #include "ui_band.h"
 #include "ui_screen.h"
 #include "ui_text.h"
+#include "bolt_look.h"
 #include "ui_theme.h"
 #include "link_pages_rx.h"
 #include "ui_widgets.h"
@@ -94,7 +95,7 @@ TEST_CASE(the_chip_sits_left_of_link_and_right_of_the_servo_chip)
     }
 }
 
-TEST_CASE(the_chip_wears_the_accent_and_the_band_key_moves_with_it)
+TEST_CASE(the_chip_is_red_while_pulses_go_out_and_plain_before)
 {
     ui_bench_status_t st = status();
     gfx_color_t fill = 0, ink = 0;
@@ -107,8 +108,36 @@ TEST_CASE(the_chip_wears_the_accent_and_the_band_key_moves_with_it)
     on = ui_band_key("X", false, &st, &stop, false, UI_BAND_GUIDE_NONE);
     CHECK(on != off);
     CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_RXPWM, &fill, &ink));
-    CHECK_EQ(fill, ui_theme_color(UI_C_ACCENT));
-    CHECK_EQ(ink, ui_theme_color(UI_C_TEXT_ON_LIGHT));
+    CHECK_EQ(fill, ui_theme_color(UI_C_PANEL_SUNK));
+    CHECK_EQ(ink, ui_theme_color(UI_C_TEXT));
+    /* ARMED with the servo role the pulses go out: red, an outline and the
+     * bolt.  An ARM of the motor alone leaves them off. */
+    static gfx_color_t px[1024 * UI_BAND_H];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, 1024, UI_BAND_H, 1024);
+    static const struct {
+        bool    armed;
+        uint8_t roles;
+        bool    on;
+    } k[] = {
+        { true, UI_ARMED_SERVO, true },
+        { true, UI_ARMED_SERVO | UI_ARMED_MOTOR, true },
+        { true, 0u, true },
+        { true, UI_ARMED_MOTOR, false },
+        { false, 0u, false },
+    };
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        gfx_rect_t r;
+        st.armed = k[i].armed;
+        st.armed_roles = k[i].roles;
+        CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_RXPWM, NULL, &ink));
+        CHECK_EQ(ink == ui_theme_color(UI_C_DANGER), k[i].on);
+        ui_band_render(&c, "X", true, &st, NULL, false, UI_BAND_GUIDE_NONE);
+        CHECK(ui_band_chip_rect(&st, UI_BAND_CHIP_RXPWM, &r));
+        CHECK_EQ(bolts_in(&c, r), k[i].on ? 1 : 0);
+        CHECK_EQ(gfx_pixel_get(&c, r.x + r.w / 2, r.y)
+                     == ui_theme_color(UI_C_DANGER), k[i].on);
+    }
 }
 
 TEST_CASE(the_widest_row_drops_the_chip_rather_than_cross_the_home_tag)
@@ -216,11 +245,12 @@ TEST_CASE(off_and_disarm_act_on_the_press_with_the_chips_bubble_open)
 /** @} */
 
 /*
- * A pill without a dot is its fill alone where the dot and its ring stand,
- * and its label starts where it does on a pill with one.  On the amber and
- * red fills of the band's chips a black dot reads as a state of its own.
+ * A pill without a dot is its fill alone but for its label, which stands in
+ * the pill's middle (point 17); with a dot the label starts at the inset.  On
+ * the amber and red fills of the band's chips a black dot reads as a state of
+ * its own.
  */
-TEST_CASE(a_pill_without_a_dot_draws_none_and_keeps_its_labels_place)
+TEST_CASE(a_pill_without_a_dot_has_its_label_in_the_middle)
 {
     gfx_color_t *fb = calloc((size_t)PILL_W * PILL_H, sizeof(gfx_color_t));
     REQUIRE_ALLOC(fb);
@@ -228,7 +258,7 @@ TEST_CASE(a_pill_without_a_dot_draws_none_and_keeps_its_labels_place)
     gfx_canvas_init(&cv, fb, PILL_W, PILL_H, PILL_W);
     ui_theme_set(UI_THEME_DARK);
     const gfx_color_t fill = ui_theme_color(UI_C_WARN);
-    const gfx_color_t ink = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+    const gfx_color_t ink = ui_fill_ink(fill);
     static const int k_h[2] = { 26, 44 };
     for (int k = 0; k < 2; ++k) {
         const int h = k_h[k];
@@ -249,10 +279,15 @@ TEST_CASE(a_pill_without_a_dot_draws_none_and_keeps_its_labels_place)
             }
         }
         CHECK(dot);
-        for (int y = 0; y < h; ++y) {
-            for (int x = 24; x < 140; ++x) {
-                CHECK_EQ(fb[(size_t)(a.y + y) * PILL_W + a.x + x],
-                         fb[(size_t)(b.y + y) * PILL_W + b.x + x]);
+        /* The label is the same, moved from the inset to the middle: 4
+         * cells of 8px in 140px start at 54. */
+        for (int y = cy - 8; y < cy + 8; ++y) {
+            for (int x = 14; x < 126; ++x) {
+                const int from = x - 54 + 24;
+                CHECK_EQ(fb[(size_t)y * PILL_W + a.x + x],
+                         from < 24 || x >= 54 + 32
+                             ? fill
+                             : fb[(size_t)(y + 100) * PILL_W + b.x + from]);
             }
         }
     }
@@ -264,9 +299,9 @@ int main(void)
     RUN(the_chip_stands_in_live_and_hold_and_not_otherwise);
     RUN(a_tap_finds_the_chip_and_its_bubble_names_what_ends_it);
     RUN(the_chip_sits_left_of_link_and_right_of_the_servo_chip);
-    RUN(the_chip_wears_the_accent_and_the_band_key_moves_with_it);
+    RUN(the_chip_is_red_while_pulses_go_out_and_plain_before);
     RUN(the_widest_row_drops_the_chip_rather_than_cross_the_home_tag);
     RUN(off_and_disarm_act_on_the_press_with_the_chips_bubble_open);
-    RUN(a_pill_without_a_dot_draws_none_and_keeps_its_labels_place);
+    RUN(a_pill_without_a_dot_has_its_label_in_the_middle);
     return test_summary("band_rxpwm");
 }

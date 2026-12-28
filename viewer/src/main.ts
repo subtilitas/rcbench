@@ -11,6 +11,7 @@ import { type Lang, graphText, kindText, t } from './i18n.ts';
 import { bindLang, browserStore, showLang, startLang, writeLang } from '../../web/shared/lang.ts';
 import { byteString, shown } from './reader/bytes.ts';
 import { type FileScene, LEFT, RIGHT, type Look, type Scene, draw, sceneHeight, xValue } from './plot/draw.ts';
+import { laneLook } from './plot/series.ts';
 import { type Axis, Latest, type Window, clampTo, followX, formatValue, zoomOn } from './plot/view.ts';
 import {
   type Layout, type Run, type ViewMode, canPulse, fieldOf, firstLanes, firstRow, pulseUnit, laneField, joinRefusal, laneScale, layoutOf,
@@ -44,8 +45,8 @@ function look(): Look {
   const cs = getComputedStyle(document.documentElement);
   const v = (n: string): string => cs.getPropertyValue(n).trim();
   return {
-    ink: v('--ink'), muted: v('--muted'), hair: v('--hair'), surface: v('--surface'), cursor: v('--cursor'), ok: v('--ok'),
-    warn: v('--warn'), danger: v('--danger'), series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--s${i}`)),
+    ink: v('--ink'), muted: v('--muted'), hair: v('--hair'), surface: v('--surface'), cursor: v('--ink'), ok: v('--ok'),
+    warn: v('--warn'), danger: v('--danger'),
     files: FILE_COLORS[dark() ? 'dark' : 'light'],
   };
 }
@@ -170,7 +171,6 @@ function laneFields(s: State): number[] {
 }
 
 function columns(s: State): void {
-  const colors = look().series;
   const d = ref(s).data;
   $('cols').replaceChildren(...laneFields(s).map((k) => {
     const f = d.fields[k]!;
@@ -185,7 +185,7 @@ function columns(s: State): void {
     });
     const sw = document.createElement('span');
     sw.className = 'swatch';
-    sw.style.background = colors[f.column % colors.length]!;
+    sw.style.background = laneLook(f, dark()).color;
     const unit = shown(f.unit);
     label.append(input, sw, `${shown(f.name)}${unit !== '' ? ` (${unit})` : ''}`);
     return label;
@@ -256,7 +256,7 @@ function scene(s: State, lh: number, width: number): Scene {
     lanes, files, win: s.win, cursorX, compare, laneH: lh, look: look(), gapText: t(lang, 'gap'), xUnit: shown(xUnitOf(s)),
     marks: compare ? [] : s.lays[0]!.marks, markText: (kind) => graphText(lang, kind),
     matched: m, matchedText: m !== null ? t(lang, 'matched', { lo: xText(s, m[0]).replace(/[^0-9.\-]+$/, ''), hi: xText(s, m[1]) }) : t(lang, 'noMatched'),
-    laneColumn: s.shown.map((k) => ref(s).data.fields[k]!.column),
+    laneColumn: s.shown.map((k) => ref(s).data.fields[k]!.column), laneLook: s.shown.map((k) => laneLook(ref(s).data.fields[k]!, dark())),
   };
 }
 

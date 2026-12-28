@@ -298,8 +298,8 @@ static void bottom_line(void)
 
 /**
  * @brief The PORT button's fill by the programmer's state: CONNECT green,
- *        ABORT and LEAVE red while the port is the programmer's, WAIT
- *        amber while it is let go, RELEASE neutral.
+ *        ABORT red while it reads or writes, LEAVE neutral, WAIT amber
+ *        while the port is let go, RELEASE neutral.
  * @return the sprog_fill_t
  */
 static uint8_t port_fill(void)
@@ -308,6 +308,7 @@ static uint8_t port_fill(void)
     case HITEC_PROG_PWM:
         return SPROG_F_GO;
     case HITEC_PROG_HELD:
+        return SPROG_F_HI;              /* LEAVE gives the port back */
     case HITEC_PROG_OPENING:
     case HITEC_PROG_ENTERING:
     case HITEC_PROG_READING:
@@ -459,10 +460,10 @@ static void fill_cell(int i)
         act_cell(r, cl);
         return;
     }
-    /* A value: flat, its label dim; the accent fill beside its `*` where
-     * the draft changes it, the position MOVE SERVO's horn follows with
+    /* A value: flat, its label dim, a star before it where the draft
+     * changes it (hpn_value_text()); the position MOVE SERVO's horn follows with
      * its label in the accent. */
-    cl->fill = hpn_row_edited(r) ? SPROG_F_ACCENT : SPROG_F_SUNK;
+    cl->fill = SPROG_F_SUNK;
     cl->look = SPROG_L_FLAT | SPROG_L_LABEL_DIM
                | (warn ? SPROG_L_INK_WARN : 0u)
                | (cl->kind == SPROG_K_STEP && hp.prog.mv.follow == r->what

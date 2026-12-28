@@ -114,15 +114,14 @@ int ui_router_alert_rows(const char *text)
 
 void ui_router_alert_draw(gfx_canvas_t *c, const char *text, bool closable)
 {
-    /* A notice is amber and a success green, both with dark text; an alert
-     * is the danger colour. */
+    /* A notice is amber, a success green, an alert red, each with the ink of
+     * its fill. */
     const bool notice = ui_router_alert_is_notice();
     const bool success = ui_router_alert_is_success();
-    const gfx_color_t fill = ui_theme_color(notice    ? UI_C_WARN
-                                            : success ? UI_C_OK_BAND
-                                                      : UI_C_DANGER);
-    const gfx_color_t ink = ui_theme_color(
-        (notice || success) ? UI_C_TEXT_ON_LIGHT : UI_C_TEXT);
+    const gfx_color_t fill = ui_theme_color(notice    ? UI_C_WARN_FILL
+                                            : success ? UI_C_OK
+                                                      : UI_C_DANGER_FILL);
+    const gfx_color_t ink = ui_fill_ink(fill);
     const int y = PANEL_H - ALERT_H;
     /* One row centered in the band's height. */
     const int y1 = y + (ALERT_H - gfx_text_height(ALERT_FONT, 1)) / 2;

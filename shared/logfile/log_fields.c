@@ -170,6 +170,10 @@ log_field_meta_t log_field_meta(const char *name)
     return other;
 }
 
+/** @brief The columns of a measured position (tools/gen_log_presets.py reads
+ *         them for the log viewer). */
+static const char *const k_measured[] = { "angle", "measured" };
+
 /**
  * @brief Whether two names are equal with their case folded.
  *
@@ -217,6 +221,19 @@ static bool picked(const int *picks, int n, int c)
 {
     for (int k = 0; k < n; ++k) {
         if (picks[k] == c) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool log_field_measured(const char *name)
+{
+    if (name == NULL) {
+        return false;
+    }
+    for (size_t i = 0; i < sizeof(k_measured) / sizeof(k_measured[0]); ++i) {
+        if (same_name(name, k_measured[i])) {
             return true;
         }
     }

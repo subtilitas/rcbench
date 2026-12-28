@@ -89,11 +89,10 @@ circle, radius 174 about the middle, 6px (0.8mm) inside the glass's edge
 | 100 to 273 | the body: 3 rows of 56px at a pitch of 59px, 2 × 2 tiles, or the reading cards |
 | 278 to 333 | the strip: 1 button of 162px or 2 of 78px; BACK is the first, the bottom left, on every screen that goes back |
 
-The colours are the display node's: black ground, grey 28 band and 48
-keys, 70 lines, white text, grey 140 second lines, the accent (120, 200,
-255), green (140, 235, 140), amber (255, 170, 0), red (255, 90, 70), and
-the blue face (40, 90, 140) for the choice in force and the boot screen's
-SETUP.
+The colours and shapes are the panel's in its dark theme
+([The colours and shapes](Nodes-setup.md#the-colours-and-shapes)). The name
+of a screen stands in the cyan tag. SETUP on the boot screen, SAVE, OK and
+NEXT are cyan; OFF of SWITCH OFF? is red.
 
 The state line shows a green dot and `PANEL` while a panel is linked, a
 grey dot and `LOCAL` otherwise; the link bars from the link's RSSI
@@ -130,8 +129,8 @@ AUTO OFF.
 The boot screen shows for 10s after the start, as the display node's
 splash does: the wordmark `rcbench`, the role (`POWER NODE` or `ANGLE
 NODE`), the node's name (the NAME in SETUP, else the BLE name), `FIRMWARE`
-and the version, `JuWi made`, a bar of the time left (amber, shortening in
-steps of 100ms) and a big SETUP button (blue face, white text). The button
+and the version, `JuWi made`, a bar of the time left (cyan, shortening in
+steps of 100ms) and a big SETUP button (cyan, dark text). The button
 is 240 × 56px on the 1.85 and the only way into SETUP. It stands for the
 whole 10s, whether a panel links or not: a link does not end the boot
 screen. The end of the 10s goes to the role's home; in a role without a
@@ -249,8 +248,7 @@ names the screen and takes no touch.
 | ANGLE | SCREEN | DIM AFTER: OFF, 10, 30 or 60s without touch or key, then 30% backlight; AUTO OFF: OFF, 5, 10 or 30min without link, touch or key |
 | ANGLE | CALIBRATE | the 6-step calibration (below); the tile reads `CALIBRATED` in green or `NOT CALIBRATED` in amber |
 
-A popup list shows one row per value, the value SETUP holds on the blue
-face; a tap takes a value, BACK keeps the one before. INA228 ADDRESS's 17
+A popup list shows one row per value, the value SETUP holds with its word and its edge in cyan; a tap takes a value, BACK keeps the one before. INA228 ADDRESS's 17
 values and ARC SCALE's 6 stand on pages: the list opens on the page of the
 value in force, and `PAGE n` shows the next one. The keypad has the keys
 7 8 9 DEL, 4 5 6 CLR, 1 2 3 0 and, in the strip, BACK and OK; it types up
@@ -262,8 +260,7 @@ OK, and stays on every page. NAME takes 16 characters at most; OK drops the
 spaces at either end; an empty NAME is no name.
 
 SAVE on the hub and on every list stores the values that differ, clears
-the highest and lowest and the run, and stays: it is green while a value
-differs, `SAVED` and dim otherwise. A new ROLE restarts the node in it.
+the highest and lowest and the run, and stays: it is cyan while a value differs, `SAVED` and dim otherwise. A new ROLE restarts the node in it.
 BACK on the hub with values that differ opens UNSAVED CHANGES: each
 row as `name: saved > now`, and STAY (back to the hub), DISCARD (home, the
 values before) and SAVE (store, then home). 60s without a touch leave
@@ -275,7 +272,7 @@ OFF and DIM AFTER in "latch" ("autooff", "dim").
 | Screen | Shows |
 | --- | --- |
 | ![The hub](img/rnode-setup-hub.png) | the POWER role's hub, nothing to save |
-| ![The hub with a change](img/rnode-setup-hub-dirty.png) | SAVE in green |
+| ![The hub with a change](img/rnode-setup-hub-dirty.png) | SAVE in cyan |
 | ![The ANGLE hub](img/rnode-setup-angle-hub.png) | the ANGLE role's hub |
 | ![NODE](img/rnode-setup-node.png) | ROLE and NAME |
 | ![SENSOR](img/rnode-setup-sensor.png) | INA228 ADDRESS, SHUNT, INA228 RANGE |

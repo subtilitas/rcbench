@@ -24,6 +24,9 @@
  * - a_closed_list_asks_for_no_repaint
  * - a_value_or_line_that_changes_asks_for_one_repaint
  * - a_row_that_comes_under_a_press_ends_it_unacted
+ * - a_row_without_a_press_is_flat
+ * - a_dangerous_row_has_the_red_outline_and_the_sign
+ * - a_value_not_saved_has_the_star
  *
  * SPDX-License-Identifier: MIT
  */
@@ -101,9 +104,15 @@ static bool s_lock_cells;
  * every row under it moves down one. */
 static bool s_inserted;
 
+/* A row the host shows in the place of row 1, or NULL. */
+static const ui_setlist_row_t *s_one;
+
 static int host_count(void) { return N_ROWS + (s_inserted ? 1 : 0); }
 static ui_setlist_row_t host_row(int i)
 {
+    if (s_one != NULL && i == 1) {
+        return *s_one;
+    }
     if (s_inserted && i >= 1) {
         if (i == 1) {
             return (ui_setlist_row_t)UI_SL_ROW_SETTING(SET_MOTOR_KV);
@@ -192,6 +201,58 @@ static void tap_part(int row, ui_sl_part_t part)
     tap_rect(ui_setlist_row_part(&sl, row, part));
 }
 static void key(ui_key_t k) { tap_rect(ui_keypad_key_rect(&sl.kp, k)); }
+
+/** @brief The pixels of @p col in the row @p i as it is drawn now.
+ *  @param i the row  @param col the colour  @return how many */
+static int row_ink(int i, gfx_color_t col)
+{
+    static gfx_color_t px[1024 * UI_PANEL_H];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, 1024, UI_PANEL_H, 1024);
+    ui_setlist_render(&sl, &c);
+    const gfx_rect_t r = ui_setlist_row_rect(&sl, i);
+    int n = 0;
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            n += px[y * 1024 + x] == col ? 1 : 0;
+        }
+    }
+    return n;
+}
+
+/** @brief Whether the row @p i has the star left of its value.
+ *  @param i the row  @return true when its picture holds one */
+static bool value_star(int i)
+{
+    static gfx_color_t px[1024 * UI_PANEL_H];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, 1024, UI_PANEL_H, 1024);
+    ui_setlist_render(&sl, &c);
+    static gfx_color_t s[20 * 24];
+    gfx_canvas_t w;
+    const gfx_font_t *f = UI_FONT_BODY;
+    const int cw = gfx_text_width(f, "*", 1), ch = gfx_text_height(f, 1);
+    gfx_canvas_init(&w, s, 20, 24, 20);
+    gfx_clear(&w, UI_PANEL);
+    gfx_text(&w, 0, 0, "*", f, UI_ACCENT, 1);
+    const gfx_rect_t r = ui_setlist_row_rect(&sl, i);
+    for (int y = r.y; y + ch <= r.y + r.h; ++y) {
+        for (int x = r.x; x + cw <= r.x + r.w; ++x) {
+            bool same = true;
+            for (int k = 0; same && k < cw * ch; ++k) {
+                same = px[(y + k / cw) * 1024 + x + k % cw]
+                       == s[(k / cw) * 20 + k % cw];
+            }
+            if (same) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static bool s_danger;
+static bool is_danger(void) { return s_danger; }
 
 /* ------------------------------------------------------------------- cases */
 
@@ -380,6 +441,30 @@ TEST_CASE(save_is_offered_for_a_change_and_asks_for_the_write)
     tap_rect(ui_setlist_strip_rect(2));
     CHECK(settings_save_asked());
     CHECK(!ui_setlist_save_offered());           /* WHEN IDLE */
+    settings_cancel_save();
+}
+
+/** @brief The fill of the strip's SAVE, 12px in from its left. */
+static gfx_color_t save_fill(void)
+{
+    static gfx_color_t px[UI_PANEL_W * 600];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, UI_PANEL_W, 600, UI_PANEL_W);
+    ui_setlist_draw_save(&sl, &c);
+    const gfx_rect_t r = ui_setlist_strip_rect(2);
+    return gfx_pixel_get(&c, r.x + 12, r.y + r.h / 2);
+}
+
+/* SAVE switches nothing on: cyan, never the green of an output; amber while
+ * it waits for a SAFE bench. */
+TEST_CASE(save_is_cyan_and_waits_in_amber)
+{
+    fresh(true);
+    tap_part(1, UI_SL_PART_PLUS);
+    CHECK_EQ(save_fill(), UI_ACCENT);
+    tap_rect(ui_setlist_strip_rect(2));
+    CHECK(settings_save_asked());
+    CHECK(save_fill() != UI_ACCENT && save_fill() != UI_OK);
     settings_cancel_save();
 }
 
@@ -658,6 +743,57 @@ TEST_CASE(a_row_that_comes_under_a_press_ends_it_unacted)
     CHECK_EQ(s_picked, -1);
 }
 
+/* A row that opens, steps or switches has a key's outline; one that takes no
+ * press is flat, on the page's ground with a hairline below. */
+TEST_CASE(a_row_without_a_press_is_flat)
+{
+    fresh(true);
+    const int rim = row_ink(1, UI_EDGE);
+    CHECK(rim > 800);
+    CHECK(row_ink(1, UI_PANEL) > 10000);
+    s_lock_cells = true;
+    CHECK(row_ink(1, UI_EDGE) < 50);
+    CHECK_EQ(row_ink(1, UI_PANEL), 0);
+    CHECK(row_ink(2, UI_EDGE) > 800);
+}
+
+/* A custom row whose value can destroy a servo has the danger's outline and
+ * sign, as the tag of the value has. */
+TEST_CASE(a_dangerous_row_has_the_red_outline_and_the_sign)
+{
+    static ui_setlist_custom_t k;
+    k = k_stepper;
+    k.danger = is_danger;
+    static ui_setlist_row_t row;
+    row = (ui_setlist_row_t)UI_SL_ROW_CUSTOM(&k);
+    s_one = &row;
+    fresh(true);
+    s_danger = false;
+    CHECK_EQ(row_ink(1, UI_DANGER), 0);
+    s_danger = true;
+    CHECK(row_ink(1, UI_DANGER) > 1900);
+    s_one = NULL;
+}
+
+/* A value changed and not saved has the star; it goes with the change. */
+TEST_CASE(a_value_not_saved_has_the_star)
+{
+    fresh(true);
+    CHECK(!settings_unsaved(SET_PACK_CELLS));
+    CHECK(!settings_unsaved(SETTING_COUNT));
+    CHECK(!settings_text_unsaved(SETTING_TEXT_COUNT));
+    const float was = settings_get(SET_PACK_CELLS);
+    settings_set(SET_PACK_CELLS, was + 1.0f);
+    CHECK(settings_unsaved(SET_PACK_CELLS));
+    CHECK(!settings_unsaved(SET_PACK_MAH));
+    CHECK(value_star(1));
+    CHECK(!value_star(2));
+    settings_set(SET_PACK_CELLS, was);
+    CHECK(!value_star(1));
+    settings_set_text(SET_TEXT_DUT_NAME, "bench");
+    CHECK(settings_text_unsaved(SET_TEXT_DUT_NAME));
+}
+
 int main(void)
 {
     RUN(without_headings_the_rows_are_setups);
@@ -668,6 +804,7 @@ int main(void)
     RUN(a_custom_row_steps_taps_and_offers_its_choices);
     RUN(reset_sets_the_lists_settings_and_no_other);
     RUN(save_is_offered_for_a_change_and_asks_for_the_write);
+    RUN(save_is_cyan_and_waits_in_amber);
     RUN(save_is_offered_while_the_iomcus_save_has_failed);
     RUN(the_warning_holds_an_unsaved_change_and_discard_restores_it);
     RUN(a_locked_row_takes_no_press_and_says_why);
@@ -676,5 +813,8 @@ int main(void)
     RUN(a_closed_list_asks_for_no_repaint);
     RUN(a_value_or_line_that_changes_asks_for_one_repaint);
     RUN(a_row_that_comes_under_a_press_ends_it_unacted);
+    RUN(a_row_without_a_press_is_flat);
+    RUN(a_dangerous_row_has_the_red_outline_and_the_sign);
+    RUN(a_value_not_saved_has_the_star);
     return test_summary("setlist");
 }

@@ -1716,6 +1716,9 @@ bool svs_profile_shown(void);
  *         range, `STANDARD PWM  50Hz  1000-2000` (servo_screen_draw.c).
  *  @param out takes it  @param n its size */
 void svs_tag_text(char *out, size_t n);
+/** @brief Whether the type and the rate in force can destroy a servo not made
+ *         for them.  @return true while they can */
+bool svs_dangerous(void);
 
 /* --- servo_pick.c: the programmer each run writes with ------------------ */
 
@@ -1797,7 +1800,7 @@ bool svs_target_line(char *out, size_t size, uint8_t target, uint8_t gpio,
  *         words, `GPIO 2 SERVO PWM`, `GPIO 20 PPM` or `GPIO 13 PROG PORT 1`, `NO SERVO
  *         PWM PIN` with none.
  * @param out takes it @param n its size
- * @return true in the warning colour: a port, no pin, no link */
+ * @return true in the warning colour: a port's pulse off, no pin, no link */
 bool svs_port_line(char *out, size_t n);
 /** @brief Whether the output the tester drives is an S.BUS line: TARGET is
  *         OUTPUTS and the surface pins are bound as S.BUS or S.BUS FAST.

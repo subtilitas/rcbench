@@ -132,9 +132,10 @@ static bool legend_name(int f, int cells, char *out, size_t n)
  */
 static void warn_tag(gfx_canvas_t *c, int x, int y)
 {
-    gfx_fill_rect(c, x, y, LG_TAG_W, LG_TAG_H, UI_WARN);
+    gfx_fill_rect(c, x, y, LG_TAG_W, LG_TAG_H, UI_WARN_FILL);
     gfx_text_in(c, gfx_rect_make(x, y + 1, LG_TAG_W, LG_TAG_H - 2), "!",
-                LV_FONT_FINE, UI_BG, 1, GFX_ALIGN_CENTER);
+                LV_FONT_FINE, ui_fill_ink(UI_WARN_FILL), 1,
+                GFX_ALIGN_CENTER);
 }
 
 /**
@@ -151,8 +152,11 @@ static void draw_chips(gfx_canvas_t *c)
     for (int f = 0; f < lc_files(); ++f) {
         const gfx_rect_t chip = LG_SLOT(f);
         const lc_slot_t *sl = &lc.slot[f];
-        gfx_fill_chamfer_rect(c, chip.x, chip.y, chip.w, chip.h,
-                              UI_CHAMFER_SM, UI_PANEL);
+        if (sl->used) {
+            ui_key_face(c, chip, UI_PANEL, UI_EDGE);
+        } else {
+            ui_well(c, chip, UI_PANEL);
+        }
         snprintf(num, sizeof(num), "%d", f + 1);
         if (!sl->used) {
             gfx_text(c, chip.x + 8, chip.y + 12, num, LV_FONT_LABEL,
@@ -162,7 +166,8 @@ static void draw_chips(gfx_canvas_t *c)
             continue;
         }
         const gfx_color_t col = file_col(f);
-        gfx_fill_rect(c, chip.x, chip.y, 5, chip.h, col);
+        const gfx_rect_t bar = ui_key_mark(chip);
+        gfx_fill_rect(c, bar.x, bar.y, bar.w, bar.h, col);
         gfx_text(c, chip.x + 10, chip.y + 2, num, LV_FONT_LABEL, col, 1);
         swatch(c, chip.x + 24, chip.y + 12, 24, f);
         /* The chip's top right stays free: the "!" tag, or the guide's
@@ -462,7 +467,8 @@ static void draw_number(gfx_canvas_t *c, int f, const lc_end_t *end,
     ++*n;
     gfx_fill_rect(c, x, y, LC_NUM_W, LC_NUM_H, file_col(f));
     gfx_text_in(c, gfx_rect_make(x, y + 1, LC_NUM_W, LC_NUM_H - 2), num,
-                LV_FONT_FINE, UI_BG, 1, GFX_ALIGN_CENTER);
+                LV_FONT_FINE, ui_fill_ink(file_col(f)), 1,
+                GFX_ALIGN_CENTER);
 }
 
 /**
@@ -709,8 +715,7 @@ static void draw_row(gfx_canvas_t *c, int f)
         return;
     }
     if (f == 0) {
-        gfx_fill_chamfer_rect(c, r.x, r.y, r.w, r.h, UI_CHAMFER_SM,
-                              UI_PANEL_HI);
+        ui_well(c, r, UI_PANEL_HI);
     } else {
         ui_choice_face(c, r, "", lc.press == LC_PRESS_ROW && lc.press_at == f,
                        lc.picking == f);

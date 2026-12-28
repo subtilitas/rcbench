@@ -280,8 +280,7 @@ void ports_view_card(gfx_canvas_t *c, gfx_rect_t r, uint8_t lit)
     if (!ports_view_on()) {
         return;
     }
-    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0, UI_PANEL);
-    gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0, UI_EDGE);
+    ui_card(c, r, UI_PANEL);
     const int x = r.x + 6;
     const int y = r.y + 8;
     const int top = y + PAIR_HEAD;

@@ -125,7 +125,13 @@ static void draw_card(gfx_canvas_t *c, const wls_view_t *v)
 {
     line(c, WLS_SX, WLS_KIND_Y, WLS_SW,
          wls.dev != NULL ? ui_tr(wls.dev->kind) : "", WLS_F_HEAD, UI_ACCENT);
-    line(c, WLS_SX, WLS_WORD_Y, WLS_SW, v->word, WLS_F_LABEL, v->word_ink);
+    if (v->word_on) {
+        ui_text_on_in(c, gfx_rect_make(WLS_SX, WLS_WORD_Y, WLS_SW,
+                                       gfx_text_height(WLS_F_LABEL, 1)),
+                      v->word, WLS_F_LABEL, GFX_ALIGN_LEFT);
+    } else {
+        line(c, WLS_SX, WLS_WORD_Y, WLS_SW, v->word, WLS_F_LABEL, v->word_ink);
+    }
     line(c, WLS_SX, WLS_BOUND_Y, WLS_SW, TR(WLS_BOUND), WLS_F_LABEL,
          UI_TEXT_DIM);
     const char *bound = v->bound_name[0] != '\0'   ? v->bound_name
@@ -142,7 +148,7 @@ static void draw_card(gfx_canvas_t *c, const wls_view_t *v)
                    !wls.asking && ui_press_on(&wls.press, WLS_HIT_AGAIN),
                    !v->scanning, WLS_F_LABEL);
     ui_hold_button(c, wl_search_part(WLS_PART_UNBIND), TR(WLS_UNBIND),
-                   UI_PANEL_HI, UI_WARN, &wls.unbind,
+                   UI_PANEL_HI, UI_DANGER_FILL, &wls.unbind,
                    !wls.asking && ui_press_on(&wls.press, WLS_HIT_UNBIND),
                    v->bound_addr[0] != '\0', WLS_F_LABEL);
     if (v->hidden > 0u) {
@@ -186,7 +192,7 @@ static void draw_ask(gfx_canvas_t *c, const wls_view_t *v)
     ui_button_font(c, wl_search_part(WLS_PART_CANCEL), TR(CANCEL),
                    UI_PANEL_HI, ui_press_on(&wls.press, WLS_HIT_CANCEL),
                    true, WLS_F_LABEL);
-    ui_button_font(c, wl_search_part(WLS_PART_BIND), TR(WLS_BIND), UI_OK,
+    ui_button_font(c, wl_search_part(WLS_PART_BIND), TR(WLS_BIND), UI_ACCENT,
                    ui_press_on(&wls.press, WLS_HIT_BIND), true,
                    WLS_F_LABEL);
 }

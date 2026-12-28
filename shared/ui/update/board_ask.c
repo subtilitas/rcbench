@@ -398,7 +398,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
     const int x = BA_X + BA_PAD, w = BA_W - 2 * BA_PAD;
     gfx_text_in(c, gfx_rect_make(x, BA_HEAD_Y, w - BA_X_SIDE - 12,
                                  gfx_text_height(UI_FONT_HEAD, 1)),
-                TR(BA_QUESTION), UI_FONT_HEAD, UI_ACCENT, 1, GFX_ALIGN_LEFT);
+                TR(BA_QUESTION), UI_FONT_HEAD, UI_TEXT, 1, GFX_ALIGN_LEFT);
     const char *const lines[] = {
         TR(BA_WHAT_1), TR(BA_WHAT_2), TR(BA_YES_DOES), TR(BA_NO_DOES),
         TR(BA_X_DOES),

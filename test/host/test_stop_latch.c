@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The panel's STOP as an emergency stop: one touch latches it, a hold
+ * @brief The panel's STOP, its stop and its reset: one touch latches it, a hold
  * of 2s on one unbroken contact asks for the reset, and the reset machine
  * walks LATCHED, HOLD_DONE, ASKING, CONFIRMED, RESUMED, CLEAR_WRITTEN and
  * UNLATCHED.  The machine's states and times: which hold counts, the 500ms

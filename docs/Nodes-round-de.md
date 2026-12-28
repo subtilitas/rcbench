@@ -94,11 +94,10 @@ Bildschirm). Die Zeilen des Bildschirms:
 | 100 bis 273 | der Körper: 3 Zeilen von 56px im Abstand von 59px, 2 × 2 Kacheln oder die Messwert-Karten |
 | 278 bis 333 | die Leiste: 1 Schaltfläche von 162px oder 2 von 78px; ZURÜCK ist die erste, unten links, auf jedem Bildschirm, der zurückgeht |
 
-Die Farben sind die des Anzeigemoduls: schwarzer Grund, Band in Grau 28
-und Tasten in Grau 48, Linien in Grau 70, weißer Text, zweite Zeilen in
-Grau 140, der Akzent (120, 200, 255), Grün (140, 235, 140), Bernstein
-(255, 170, 0), Rot (255, 90, 70) und die blaue Fläche (40, 90, 140) für
-die geltende Wahl und das SETUP des Startbildschirms.
+Die Farben und Formen sind die des Panels in seinem dunklen Thema
+([Farben und Formen](Nodes-setup-de.md#farben-und-formen)). Der Name eines
+Bildschirms steht im Schild in Cyan. SETUP auf dem Startbildschirm,
+SPEICHERN, OK und WEITER sind cyan; AUS bei AUSSCHALTEN? ist rot.
 
 Die Statuszeile zeigt einen grünen Punkt und `PANEL`, solange ein Panel
 verbunden ist, sonst einen grauen Punkt und `LOKAL`; die Balken aus dem
@@ -140,8 +139,8 @@ Der Startbildschirm zeigt 10s nach dem Start, was der Startbildschirm des
 Anzeigemoduls zeigt: die Wortmarke `rcbench`, die Rolle
 (`LEISTUNGSMODUL` oder `WINKELMODUL`), den Namen des Moduls (der NAME im
 SETUP, sonst der BLE-Name), `FIRMWARE` und die Version, `JuWi made`, einen
-Balken der Restzeit (Bernstein, in Schritten von 100ms kürzer) und eine
-große Taste SETUP (blaue Fläche, weißer Text). Die Taste ist am 1.85 240 ×
+Balken der Restzeit (cyan, in Schritten von 100ms kürzer) und eine
+große Taste SETUP (cyan, dunkler Text). Die Taste ist am 1.85 240 ×
 56px groß und der einzige Weg in SETUP. Sie steht die ganzen 10s, ob sich
 ein Panel verbindet oder nicht: Eine Verbindung beendet den
 Startbildschirm nicht. Nach den 10s führt er zur Startseite der Rolle; in
@@ -269,8 +268,7 @@ Berührung.
 | ANGLE | ANZEIGE | DIMMEN NACH: AUS, 10, 30 oder 60s ohne Berührung oder Taste, dann 30% Hintergrundlicht; AUTO-AUS: AUS, 5, 10 oder 30min ohne Verbindung, Berührung oder Taste |
 | ANGLE | KALIBRIEREN | die Kalibrierung in 6 Schritten (unten); die Kachel zeigt `KALIBRIERT` in Grün oder `NICHT KALIBRIERT` in Bernstein |
 
-Eine Popup-Liste zeigt eine Zeile je Wert, den Wert, den das SETUP hält,
-auf der blauen Fläche; ein Tipp übernimmt einen Wert, ZURÜCK behält den
+Eine Popup-Liste zeigt eine Zeile je Wert, den Wert, den das SETUP hält, mit Wort und Rand in Cyan; ein Tipp übernimmt einen Wert, ZURÜCK behält den
 vorigen. Die 17 Werte der INA228-ADRESSE und die 6 der BOGENSKALA stehen
 auf Seiten: Die Liste öffnet auf der Seite des geltenden Werts, und
 `SEITE n` zeigt die nächste. Das Ziffernfeld hat die Tasten 7 8 9 DEL,
@@ -284,8 +282,7 @@ höchstens 16 Zeichen; OK entfernt die Leerzeichen an beiden Enden; ein
 leerer NAME ist kein Name.
 
 SPEICHERN auf dem Hub und auf jeder Liste speichert die Werte, die
-abweichen, löscht höchste und tiefste Werte und den Lauf und bleibt: es
-ist grün, solange ein Wert abweicht, sonst `GESPEICHERT` und gedimmt. Eine
+abweichen, löscht höchste und tiefste Werte und den Lauf und bleibt: es ist cyan, solange ein Wert abweicht, sonst `GESPEICHERT` und gedimmt. Eine
 neue ROLLE startet das Modul in ihr neu. ZURÜCK auf dem Hub mit
 abweichenden Werten öffnet UNGESPEICHERTE ÄNDERUNGEN: jede Zeile als
 `Name: gespeichert > jetzt`, und BLEIBEN (zurück zum Hub), VERWERFEN (zur
@@ -298,7 +295,7 @@ DIMMEN NACH in "latch" ("autooff", "dim").
 | Bildschirm | Zeigt |
 | --- | --- |
 | ![Der Hub](img/de/rnode-setup-hub.png) | der Hub der Rolle POWER, nichts zu speichern |
-| ![Der Hub mit einer Änderung](img/de/rnode-setup-hub-dirty.png) | SPEICHERN in Grün |
+| ![Der Hub mit einer Änderung](img/de/rnode-setup-hub-dirty.png) | SPEICHERN in Cyan |
 | ![Der ANGLE-Hub](img/de/rnode-setup-angle-hub.png) | der Hub der Rolle ANGLE |
 | ![MODUL](img/de/rnode-setup-node.png) | ROLLE und NAME |
 | ![SENSOR](img/de/rnode-setup-sensor.png) | INA228-ADRESSE, SHUNT, INA228-MESSBEREICH |

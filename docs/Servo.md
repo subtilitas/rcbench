@@ -3042,12 +3042,14 @@ hardware.
 | Part | Content |
 | --- | --- |
 | tabs | CHANNELS, PASS, POWER, GRAPH, LOG, TEST, BUS, 140px each |
-| rail strip | the RAIL button; the rail's state, red while it is on; SET, the set point; TOTAL, the channels' window means added; PORTS n/9; VIN; the stream's rate and gaps; at the right end, while a log runs, its name and time (`RSRV007 00:42`) |
+| rail strip | the RAIL button; the rail's state, red while it is on; SET, the set point; TOTAL, the channels' window means added; PORTS n/9, amber while a port is on without the rail; VIN; the stream's rate and gaps; at the right end, while a log runs, its name and time (`RSRV007 00:42`) |
 | footer | the tab's name; the node's live outputs; ARM or DISARM |
 
 The footer's line names what the node drives: `S1-S6 LIVE: 5 PASS, 1
-BENCH` in red while the node is ARMED, `RAIL ON 6.02V, PORTS S1-S6` in amber
-while it is SAFE with the rail on, `NODE: NO OUTPUT LIVE` otherwise. A
+BENCH` in red while the node is ARMED, `RAIL ON 6.02V, PORTS S1-S6` in red
+while it is SAFE with the rail on, `Port switched on, rail off` in amber while
+a port is on without the rail, as the band's NODE PORT ON, and `NODE: NO
+OUTPUT LIVE` otherwise. The port's `ON` and its tile's edge are amber then. A
 channel is live when the node is ARMED, its source is not OFF, and its port
 has power (a port without a switch follows the rail) or its own supply (a
 BEC). The IOmcu drives the pulse by source and ARM alone, so without a
@@ -3110,7 +3112,7 @@ rate, missed frames and frames; on the right the last 10s of current and of
 pulse in and out, drawn as GRAPH draws them. `< S1` and `S3 >` go
 to the neighbour channel, RESET PEAKS resets every channel's peak (SRV_PEAKS
 0x01), BACK TO CHANNELS and the home tag return. The port's button is
-PORT OFF on the press while the port is on, HOLD 2s: PORT ON else.
+PORT OFF on the press while the port is on, a red outline, HOLD 2s: PORT ON else.
 
 ### PASS
 
@@ -3145,8 +3147,8 @@ hold each port's source, current, voltage and its button.
 | +0.1 | tap, repeats while held | with the rail off: written at once; with the rail on: the tag turns into `HOLD 2s: SET 5.30V` |
 | `HOLD 2s: SET 5.30V` | 2s hold | SRV_SETMV with the hold flag |
 | `HOLD 2s: ON` on a tile | 2s hold | that port on |
-| `PORT OFF` on a tile | press | that port off |
-| ALL PORTS OFF | press | all 9 ports off, every port ON queued or owed dropped; the rail stays |
+| `PORT OFF` on a tile, a red outline | press | that port off |
+| ALL PORTS OFF, full red | press | all 9 ports off, every port ON queued or owed dropped; the rail stays |
 | `HOLD 2s: ACTIVE PORTS ON` | 2s hold | every active port with a switch, without a BEC, that is off |
 
 A written set point stays on the keys until the node reads it back, so

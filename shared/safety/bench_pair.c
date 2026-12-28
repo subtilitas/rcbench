@@ -731,6 +731,34 @@ void bench_pair_step(bench_pair_t *p, const pair_local_t *local,
     }
 }
 
+pair_waits_t bench_pair_waits(const bench_pair_t *p,
+                              const pair_local_t *local,
+                              const pair_node_t *node)
+{
+    if (p == NULL || local == NULL || node == NULL
+        || (local->stopped && p->lost)) {
+        return PAIR_WAITS_NONE;
+    }
+    if (node_drives(node)) {
+        return PAIR_WAITS_ARMED;
+    }
+    return (p->st == PAIR_CARD || p->st == PAIR_ACCEPT
+            || (node->up && (node->arm == PAIR_NARM_ASK || node->accept_ask)))
+               ? PAIR_WAITS_CARD : PAIR_WAITS_NONE;
+}
+
+bool bench_pair_quiet(const bench_pair_t *p, const pair_local_t *local,
+                      const pair_node_t *node)
+{
+    if (p == NULL || local == NULL || node == NULL) {
+        return true;
+    }
+    return !(local->stopped && p->lost)
+           && bench_pair_waits(p, local, node) == PAIR_WAITS_NONE
+           && !(node->up
+                && (node->rail || (node->port_on & PAIR_PW_PORTS) != 0u));
+}
+
 pair_chip_t bench_pair_chip(const bench_pair_t *p, const pair_local_t *local,
                             const pair_node_t *node)
 {
@@ -740,16 +768,17 @@ pair_chip_t bench_pair_chip(const bench_pair_t *p, const pair_local_t *local,
     if (local->stopped && p->lost) {
         return PAIR_CHIP_LOST;
     }
-    if (node_drives(node)) {
+    const pair_waits_t waits = bench_pair_waits(p, local, node);
+    if (waits == PAIR_WAITS_ARMED) {
         return PAIR_CHIP_NODE;
     }
-    if (p->st == PAIR_CARD || p->st == PAIR_ACCEPT
-        || (node->up && (node->arm == PAIR_NARM_ASK || node->accept_ask))) {
-        return PAIR_CHIP_CONFIRM;
-    }
-    /* SAFE with power on: the node's rail or a port stays visible. */
+    /* SAFE with power on comes before a card that waits: what is on stays
+     * visible. */
     if (node->up && node->rail) {
         return PAIR_CHIP_RAIL;
+    }
+    if (waits == PAIR_WAITS_CARD) {
+        return PAIR_CHIP_CONFIRM;
     }
     if (node->up && (node->port_on & PAIR_PW_PORTS) != 0u) {
         return PAIR_CHIP_PORT;

@@ -14,6 +14,7 @@
 #include <stdbool.h>
 
 #include "gfx.h"
+#include "ui_shapes.h"
 #include "ui_icons.h"
 #include "touch_types.h"
 #include "ui_theme.h"
@@ -60,6 +61,21 @@ void ui_button(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                gfx_color_t fill, bool pressed, bool enabled);
 
 /**
+ * @brief A button drawn as an outline with its word: the OFF of one part of a
+ *        group whose key for all of it is the full red one.
+ * @param c       Canvas.
+ * @param r       The button.
+ * @param label   Its label, centered.
+ * @param ink     The outline's and the label's colour while enabled.
+ * @param pressed Lightens the ground.
+ * @param enabled False dims it.
+ * @param f       The label's face.
+ */
+void ui_button_outline(gfx_canvas_t *c, gfx_rect_t r, const char *label,
+                       gfx_color_t ink, bool pressed, bool enabled,
+                       const gfx_font_t *f);
+
+/**
  * @brief ui_button_font() with its label in @p ink: a neutral button whose
  *        label says what the press does, as NOT SAVED and DELETE in the
  *        danger colour.
@@ -102,6 +118,17 @@ void ui_buttons_rest(bool on);
 bool ui_buttons_resting(void);
 
 /**
+ * @brief The rim of a key's body: in the light theme a hairline round a
+ *        neutral one, else a light line under the top edge.
+ * @param c    the canvas
+ * @param r    the key
+ * @param fill its fill at rest, which says whether it is neutral
+ * @param body the fill as drawn
+ */
+void ui_key_rim(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill,
+                gfx_color_t body);
+
+/**
  * @brief ui_button() with its label in face @p f.
  * @param c       Canvas.
  * @param r       The button.
@@ -115,13 +142,99 @@ void ui_button_font(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                     gfx_color_t fill, bool pressed, bool enabled,
                     const gfx_font_t *f);
 
+/** @brief The warning sign before a word, 16px, and the 6px after it. */
+#define UI_WARN_SIGN_W 22
+
 /**
- * @brief True when @p c is bright enough to need dark text on it.
- *
- * @param c the color
- * @return true when it needs dark text
+ * @brief The warning sign: a triangle, 16 x 14px, with its "!".
+ * @param c    the canvas
+ * @param cx   its center, px
+ * @param cy   its center, px
+ * @param ink  the triangle's colour
+ * @param mark the "!"'s colour: the ground's
  */
-bool ui_is_light(gfx_color_t c);
+void ui_warn_sign(gfx_canvas_t *c, int cx, int cy, gfx_color_t ink,
+                  gfx_color_t mark);
+
+/**
+ * @brief A value in force that can destroy what is connected, on a button
+ *        that takes a press: a red outline, the warning sign and the value in
+ *        red.  Full red stays for what makes something safe.
+ * @param c       the canvas
+ * @param r       the button
+ * @param label   the value
+ * @param pressed lightens the ground
+ * @param enabled false dims it
+ * @param f       the value's face
+ */
+void ui_button_danger(gfx_canvas_t *c, gfx_rect_t r, const char *label,
+                      bool pressed, bool enabled, const gfx_font_t *f);
+
+/** @brief The bolt before a word, 10px, and the 6px after it. */
+#define UI_BOLT_W 16
+
+/**
+ * @brief The bolt of an output that is on, 10 x 17px.
+ * @param c   the canvas
+ * @param cx  its center, px
+ * @param cy  its center, px
+ * @param ink its colour: UI_DANGER beside a word that says so
+ */
+void ui_bolt(gfx_canvas_t *c, int cx, int cy, gfx_color_t ink);
+
+/**
+ * @brief A word that says an output is on: the bolt and the word, red.
+ *        Voltage or pulses that are really on, never a port that is only held.
+ * @param c    the canvas
+ * @param x    the bolt's left edge, px
+ * @param y    the word's top, px
+ * @param text the word
+ * @param f    its face
+ * @return the width drawn, px
+ */
+int ui_text_on(gfx_canvas_t *c, int x, int y, const char *text,
+               const gfx_font_t *f);
+
+/**
+ * @brief ui_text_on() inside a box; without the bolt where both do not fit it.
+ * @param c     the canvas
+ * @param r     the box
+ * @param text  the word
+ * @param f     its face
+ * @param align where it stands in the box; centered in its height
+ */
+void ui_text_on_in(gfx_canvas_t *c, gfx_rect_t r, const char *text,
+                   const gfx_font_t *f, gfx_align_t align);
+
+/**
+ * @brief The ink on a fill: of UI_C_TEXT and UI_C_TEXT_ON_FILL the one that
+ *        reads on it, with the room's light on the glass counted.  At full
+ *        BRIGHTNESS dark on colour in the dark theme, white on colour in the
+ *        light one, and dark on amber in both; a dimmed fill can take the
+ *        other one.
+ *
+ * @param fill the fill
+ * @return the ink
+ */
+gfx_color_t ui_fill_ink(gfx_color_t fill);
+
+/**
+ * @brief The fill of a tag whose edge or word is in @p col: amber and red
+ *        have a colour of their own for a fill, any other colour is both.
+ *
+ * @param col the colour of the word or the edge
+ * @return the fill
+ */
+gfx_color_t ui_fill_of(gfx_color_t col);
+
+/**
+ * @brief A fill while a finger is on it: lighter in the dark theme, darker in
+ *        the light one, away from its ink.
+ *
+ * @param fill the fill
+ * @return the fill pressed
+ */
+gfx_color_t ui_press_fill(gfx_color_t fill);
 
 /**
  * @brief Whether @p s in face @p f fits a box @p w x @p h px with @p pad px
@@ -155,6 +268,48 @@ const gfx_font_t *ui_button_face(const char *label, int w, int h, int pad,
                                  const gfx_font_t *big,
                                  const gfx_font_t *small);
 
+/** @brief What a text begins with while its value is changed and not yet
+ *         written: ui_text_star() and the keys draw it in cyan. */
+#define UI_STAR "* "
+
+/**
+ * @brief A text, a UI_STAR before it in the accent.
+ * @param c    the canvas
+ * @param x    its left edge, px
+ * @param y    its top, px
+ * @param text the text
+ * @param f    its face
+ * @param ink  its colour; the star has its own
+ * @return the width drawn, px
+ */
+int ui_text_star(gfx_canvas_t *c, int x, int y, const char *text,
+                 const gfx_font_t *f, gfx_color_t ink);
+
+/**
+ * @brief ui_text_star() inside @p r, centered in its height.  A text that
+ *        fills the box has the star without its blank; one wider than that
+ *        stands as gfx_text_in() draws it.
+ * @param c     the canvas
+ * @param r     the box
+ * @param text  the text
+ * @param f     its face
+ * @param ink   its colour; the star has its own
+ * @param align where it stands across the box
+ */
+void ui_text_star_in(gfx_canvas_t *c, gfx_rect_t r, const char *text,
+                     const gfx_font_t *f, gfx_color_t ink, gfx_align_t align);
+
+/**
+ * @brief The face a key writes its word in: the 8 x 16 face grows to 10 x 20
+ *        where the word keeps 6px at each side.
+ * @param label The word; NULL is the empty text.
+ * @param r     The key.
+ * @param f     The face asked for.
+ * @return @p f, or the 10 x 20 face in place of the 8 x 16
+ */
+const gfx_font_t *ui_key_text_face(const char *label, gfx_rect_t r,
+                                   const gfx_font_t *f);
+
 /**
  * @brief Where the key grid of the keypad and of the keyboard ends at the
  *        latest, in body coordinates: 4px above the alert band, y 492.
@@ -163,15 +318,6 @@ const gfx_font_t *ui_button_face(const char *label, int w, int h, int pad,
  * reaches further, so an alert covers no key on any screen.
  */
 #define UI_KEYS_FOOT (UI_ALERT_Y - UI_BAND_H - 4)
-
-/**
- * @brief A raised surface with a hairline edge: the base of every panel.
- *
- * @param c the canvas to draw on
- * @param r the card's rectangle
- * @param fill its color
- */
-void ui_card(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill);
 
 /**
  * @brief @p t broken at spaces into lines as wide as @p first, each drawn left
@@ -237,8 +383,8 @@ void ui_tile(gfx_canvas_t *c, gfx_rect_t r, const ui_tile_look_t *look,
 /** @brief Small status pill: a filled dot, then a label UI_PILL_INSET px from
  *  the pill's left edge, the dot centered half that from it. */
 #define UI_PILL_INSET 24
-/** @brief A pill's dot colour for none: the fill stands where it would be,
- *         and the label keeps its place. */
+/** @brief A pill's dot colour for none: the label stands in the pill's
+ *         middle, whatever its inset. */
 #define UI_PILL_NO_DOT ((gfx_color_t)0)
 /**
  * @brief A status pill in the label face, its label UI_PILL_INSET px in.
@@ -843,7 +989,7 @@ typedef enum {
  * @brief The fill of an output-action button in state @p a, in the theme
  *        in force.
  * @param a The state; a value outside the enum is UI_ACTION_REFUSED.
- * @return UI_C_OK, UI_C_DANGER, UI_C_WARN or ui_button_off_fill().
+ * @return UI_C_OK, UI_C_DANGER_FILL, UI_C_WARN_FILL or ui_button_off_fill().
  */
 gfx_color_t ui_action_fill(ui_action_t a);
 

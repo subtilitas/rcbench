@@ -66,7 +66,7 @@ overview-guide                 361      45 KiB
 overview-focus               1,062     133 KiB
 servo                        2,817     352 KiB
 servo-grip                     589      74 KiB
-servo-current                1,980     248 KiB
+servo-current                2,484     310 KiB
 servo-rudder                 4,615     577 KiB
 servo-test                       0       0 KiB
 servo-kst                        0       0 KiB
@@ -86,7 +86,7 @@ settings-sim                 3,374     422 KiB
 analyser-chrome             55,204    6900 KiB
 logs-chrome                 28,260    3532 KiB
 settings-chrome             35,958    4495 KiB
-settings-list-chrome        38,519    4815 KiB
+settings-list-chrome        38,727    4841 KiB
 balance-chrome              57,992    7249 KiB
 motor-stick-chrome          42,805    5351 KiB
 motor-wire-chrome           40,331    5041 KiB
@@ -99,6 +99,7 @@ wifi-idle                        0       0 KiB
 imu                              3       0 KiB
 imu-hold                       183      23 KiB
 balance-node                   683      85 KiB
+node-graph                  42,788    5348 KiB
 clear                       19,207    2401 KiB
 vlines                      10,201    1275 KiB
 hlines                         180      22 KiB
@@ -134,6 +135,7 @@ est. ms and est. fps: not measured
 | `imu` | SETUP > WIRELESS > IMU with an angle frame in every frame, X 0.1° from the one before: the value boxes of Angle X and Frames repainted, each clipped to itself |
 | `imu-hold` | SETUP > WIRELESS > IMU scrolled to CALIBRATE, a finger on its HOLD 2s: CALIBRATE: the button repainted, clipped to itself |
 | `balance-node` | BALANCE with a balance node linked and a report in every frame whose magnitude, angle, rpm and quality differ from the one before: the four values VIBRATION, ANGLE, SPEED and SIGNAL repainted in their boxes |
+| `node-graph` | SERVO NODE's GRAPH with a window of the node in every frame: nine plots drawn new. The node sends 10 or 20 windows a second |
 | `<screen>-sim` | the same screen with the SIMULATION watermark |
 | `<screen>-chrome` | the same screen invalidated on every frame |
 | `clear` | a full-screen clear |
@@ -259,6 +261,7 @@ increased drawing work in the model; it does not detect a missed display deadlin
 | `motor-stick` | 2,000 | a growing steady frame of ESC STICK, 1,713 fills in the table above |
 | the two `-sim` modes | 3,600 | a watermark that has grown past the full canvas |
 | the ten `-chrome` modes | 72,000 | a growing full repaint |
+| `node-graph` | 52,000 | nine plots of SERVO NODE's GRAPH that draw more in a window |
 | `wifi-keys` | 42,000 | a key of the Wi-Fi keyboard that repaints more than the screen |
 
 `tools/check_docs.py` holds this table to `CEILINGS` in
@@ -409,7 +412,7 @@ its stack less 1024 bytes.
 
 | Task | Entry | Stack (bytes) | Deepest chain (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 6,592 | 560 |
+| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 6,608 | 544 |
 | `control` | `control_task` | 6,144 | 4,256 | 848 |
 | `runlog` | `log_task` | 6,656 | 4,400 | 1,216 |
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
@@ -512,7 +515,7 @@ the tool cannot see, and each depth above is a lower bound for that reason:
   `CU_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  519 such
+  523 such
   calls are reachable from `main_task`, most of them in ESP-IDF's storage
   and display drivers;
 - jumps through a register: a switch table, which stays inside its

@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "log_preset.h"
+#include "ui_plot.h"
 #include "ui_text.h"
 #include "ui_widgets.h"
 
@@ -50,7 +51,7 @@ static const mark_look_t k_look[LOG_MARK_KINDS] = {
 /** @brief A PHASE strip's colour for its codes 1 to LOG_STRIP_VALUES. */
 static const ui_color_id_t k_phase_col[LOG_STRIP_VALUES] = {
     UI_C_ACCENT, UI_C_OK, UI_C_LILAC, UI_C_TEAL,
-    UI_C_WARN, UI_C_POWER, UI_C_RPM, UI_C_TEXT_DIM,
+    UI_C_WARN, UI_C_EDGE_HI, UI_C_FILE_3, UI_C_TEXT_DIM,
 };
 
 /** @brief The kinds each preset's legend names, ended by LOG_MARK_KINDS. */
@@ -95,7 +96,7 @@ static void value_text(char *out, size_t n, int k, float v)
  */
 static gfx_color_t series_col(int k)
 {
-    return lg.hidden[k] ? UI_TEXT_FAINT : ui_theme_color(lv_series_color[k]);
+    return lg.hidden[k] ? UI_TEXT_FAINT : lv_series_col(k);
 }
 
 /**
@@ -107,11 +108,11 @@ static gfx_color_t series_col(int k)
  */
 static void tag(gfx_canvas_t *c, int x, int y, log_mark_kind_t kind)
 {
-    gfx_fill_rect(c, x, y, LG_TAG_W, LG_TAG_H,
-                  ui_theme_color(k_look[kind].color));
+    const gfx_color_t fill = ui_fill_of(ui_theme_color(k_look[kind].color));
+    gfx_fill_rect(c, x, y, LG_TAG_W, LG_TAG_H, fill);
     gfx_text_in(c, gfx_rect_make(x, y + 1, LG_TAG_W, LG_TAG_H - 2),
-                ui_tr(k_look[kind].letter), LV_FONT_FINE, UI_BG, 1,
-                GFX_ALIGN_CENTER);
+                ui_tr(k_look[kind].letter), LV_FONT_FINE, ui_fill_ink(fill),
+                1, GFX_ALIGN_CENTER);
 }
 
 /**
@@ -126,12 +127,11 @@ static void draw_chips(gfx_canvas_t *c)
     for (int k = lg_k0(); k < s.data.n_fields; ++k) {
         const gfx_rect_t chip = LG_SLOT(k - lg_k0());
         const gfx_color_t col = series_col(k);
-        gfx_fill_chamfer_rect(c, chip.x, chip.y, chip.w, chip.h,
-                              UI_CHAMFER_SM, UI_PANEL);
-        gfx_fill_rect(c, chip.x, chip.y, 5, chip.h, col);
+        ui_key_face(c, chip, UI_PANEL, UI_EDGE);
         if (lg.focus == k) {
-            gfx_draw_rect(c, chip.x, chip.y, chip.w, chip.h, col);
+            ui_key_frame(c, chip, col);
         }
+        lv_series_mark(c, ui_key_mark(chip), k, col);
         char top[48];
         if (lv_chip_lines(k, decimals_of(lg.lo[k], lg.hi[k]), top,
                           sizeof(top), line, sizeof(line))) {
@@ -237,7 +237,7 @@ static gfx_color_t fall_col(gfx_color_t col)
 }
 
 /**
- * @brief A legend mark: the rising direction's line, 2px.
+ * @brief A legend mark: the rising direction's line, 3px.
  * @param c the canvas
  * @param x the mark's left edge
  * @param y the mark's top
@@ -246,11 +246,11 @@ static gfx_color_t fall_col(gfx_color_t col)
 static void mark_rise(gfx_canvas_t *c, int x, int y, int kind)
 {
     (void)kind;
-    gfx_fill_rect(c, x, y + LG_TAG_H / 2 - 1, LG_TAG_W, 2, UI_TEXT);
+    gfx_fill_rect(c, x, y + LG_TAG_H / 2 - 1, LG_TAG_W, 3, UI_TEXT);
 }
 
 /**
- * @brief A legend mark: the falling direction's line, 1px and dim.
+ * @brief A legend mark: the falling direction's line, 2px and dim.
  * @param c the canvas
  * @param x the mark's left edge
  * @param y the mark's top
@@ -259,7 +259,7 @@ static void mark_rise(gfx_canvas_t *c, int x, int y, int kind)
 static void mark_fall(gfx_canvas_t *c, int x, int y, int kind)
 {
     (void)kind;
-    gfx_fill_rect(c, x, y + LG_TAG_H / 2, LG_TAG_W, 1, fall_col(UI_TEXT));
+    gfx_fill_rect(c, x, y + LG_TAG_H / 2, LG_TAG_W, 2, fall_col(UI_TEXT));
 }
 
 /**
@@ -277,8 +277,7 @@ static void draw_legend(gfx_canvas_t *c)
     const gfx_rect_t a = LG_SLOT(first);
     const gfx_rect_t b = LG_SLOT(last);
     const gfx_rect_t box = gfx_rect_make(a.x, a.y, b.x + b.w - a.x, a.h);
-    gfx_fill_chamfer_rect(c, box.x, box.y, box.w, box.h, UI_CHAMFER_SM,
-                          UI_PANEL);
+    ui_well(c, box, UI_PANEL);
     int x = box.x + 8;
     int y = box.y + 3;
     if (s.preset == LOG_PRESET_SERVO_PULSE) {
@@ -402,6 +401,23 @@ static void draw_marks(gfx_canvas_t *c, bool tags)
 }
 
 /**
+ * @brief Series @p k's line width.
+ * @param k the series
+ * @return UI_PLOT_FOCUS_W for the focused one, else UI_PLOT_LINE_W, px
+ */
+static int line_w(int k)
+{
+    return (lg.focus == k) ? UI_PLOT_FOCUS_W : UI_PLOT_LINE_W;
+}
+
+/** @brief A trace's dash and how far it has run. */
+typedef struct {
+    int at;      /**< pixels drawn so far */
+    int on;      /**< pixels drawn of each period */
+    int period;  /**< the period, px */
+} dash_t;
+
+/**
  * @brief One step of a trace from row @p a to row @p b, dashed where the
  *        trace is: the dash runs on across the steps.
  * @param c     The canvas.
@@ -409,20 +425,18 @@ static void draw_marks(gfx_canvas_t *c, bool tags)
  * @param a     The row it comes from.
  * @param b     The row it goes to.
  * @param col   Its colour.
- * @param dash  The trace's dash phase, px; NULL draws it solid.
+ * @param dash  The trace's dash; NULL draws it solid.
  * @param thick Its thickness, px.
  */
 static void join(gfx_canvas_t *c, int k, int a, int b, gfx_color_t col,
-                 int *dash, int thick)
+                 dash_t *dash, int thick)
 {
     int x0 = lg.px[a];
     int y0 = lg.py[k][a];
     const int x1 = lg.px[b];
     const int y1 = lg.py[k][b];
     if (dash == NULL) {
-        for (int t = 0; t < thick; ++t) {
-            gfx_line(c, x0, y0 + t, x1, y1 + t, col);
-        }
+        ui_plot_line(c, x0, y0, x1, y1, thick, col);
         return;
     }
     const int dx = (x1 > x0) ? x1 - x0 : x0 - x1;
@@ -431,10 +445,11 @@ static void join(gfx_canvas_t *c, int k, int a, int b, gfx_color_t col,
     const int sy = (y0 < y1) ? 1 : -1;
     int err = dx + dy;
     for (;;) {
-        if (*dash % (LG_DASH + LG_GAP) < LG_DASH) {
-            gfx_fill_rect(c, x0, y0, 1, thick, col);
+        if (dash->at % dash->period < dash->on) {
+            gfx_fill_rect(c, x0, y0, (dx < -dy) ? thick : 1,
+                          (dx < -dy) ? 1 : thick, col);
         }
-        ++*dash;
+        ++dash->at;
         if (x0 == x1 && y0 == y1) {
             break;
         }
@@ -455,8 +470,9 @@ static void join(gfx_canvas_t *c, int k, int a, int b, gfx_color_t col,
  *        order, a trace of points as points; on STEPS a point at every row,
  *        in the warning colour where it is outside the tolerance.  A row
  *        that turns (LOG_ROW_TURN) is joined from the row before it in the
- *        file.  Over a SERVO run's pulse the rising trace is 2px, 3px
- *        focused, and the falling one 1px in the dim shade.
+ *        file.  A command among readings is dashed (lv_series_dash()).
+ *        Over a SERVO run's pulse the rising trace is 3px, 4px
+ *        focused, and the falling one 2px in the dim shade.
  * @param c  The canvas.
  * @param k  The series.
  */
@@ -464,12 +480,14 @@ static void draw_series(gfx_canvas_t *c, int k)
 {
     const gfx_color_t col = series_col(k);
     const bool dots = s.preset == LOG_PRESET_RUDDR_STEPS;
-    int dash[LOG_TRACES_MAX];
+    const int on = lv_series_dash(k);
+    dash_t dash[LOG_TRACES_MAX];
     for (int t = 0; t < LOG_TRACES_MAX; ++t) {
-        dash[t] = 0;
+        dash[t] = (on != 0) ? (dash_t){ 0, on, LV_DASH_P }
+                            : (dash_t){ 0, LG_DASH, LG_DASH + LG_GAP };
     }
     const bool dirs = s.preset == LOG_PRESET_SERVO_PULSE;
-    const int thick = ((lg.focus == k) ? 2 : 1) + (dirs ? 1 : 0);
+    const int thick = line_w(k) + (dirs ? 1 : 0);
     log_link_t lk;
     log_link_start(&lk);
     for (int i = 0; i < lg.mk.rows; ++i) {
@@ -482,7 +500,8 @@ static void draw_series(gfx_canvas_t *c, int k)
         const log_trace_t *tr = &lg.mk.trace[t];
         if (!tr->points) {
             join(c, k, from, i, tr->falling ? fall_col(col) : col,
-                 tr->dashed ? &dash[t] : NULL, tr->falling ? 1 : thick);
+                 (tr->dashed || on != 0) ? &dash[t] : NULL,
+                 tr->falling ? UI_PLOT_LINE_W : thick);
         }
     }
     /* The points over the lines; the measure outside the tolerance in the
@@ -639,19 +658,7 @@ static void hatch_band(gfx_canvas_t *band, int band_y0, int rows)
 static void spans_band(gfx_canvas_t *band, int k, int band_y0, int rows)
 {
     const gfx_color_t col = series_col(k);
-    const int thick = (lg.focus == k) ? 2 : 1;
-    for (int x = 0; x < PV_W; ++x) {
-        const int y0 = lv_plot.span[k][x][0];
-        const int y1 = lv_plot.span[k][x][1];
-        if (y0 == PV_EMPTY || y1 < band_y0 || y0 >= band_y0 + rows) {
-            continue;
-        }
-        const int a = (y0 < band_y0) ? band_y0 : y0;
-        const int b = (y1 >= band_y0 + rows) ? band_y0 + rows - 1 : y1;
-        for (int t = 0; t < thick && x + t < PV_W; ++t) {
-            gfx_vline(band, x + t, a - band_y0, b - a + 1, col);
-        }
-    }
+    lv_trace_band(band, k, band_y0, rows, line_w(k), col);
 }
 
 /**
@@ -781,9 +788,10 @@ static void draw_time_marks(gfx_canvas_t *c, bool tags)
             continue;
         }
         const int ty = tags_top() + r * (LG_TAG_H + 2);
-        gfx_fill_rect(c, tx, ty, tw, LG_TAG_H, col);
+        gfx_fill_rect(c, tx, ty, tw, LG_TAG_H, ui_fill_of(col));
         gfx_text_in(c, gfx_rect_make(tx, ty + 1, tw, LG_TAG_H - 2), txt,
-                    LV_FONT_FINE, UI_BG, 1, GFX_ALIGN_CENTER);
+                    LV_FONT_FINE, ui_fill_ink(ui_fill_of(col)), 1,
+                    GFX_ALIGN_CENTER);
     }
 }
 
@@ -973,8 +981,9 @@ static void render_time(gfx_canvas_t *c)
         gfx_clear(&band, UI_PANEL_SUNK);
         lv_grid_band(&band, PV_Y + by, rows);
         hatch_band(&band, PV_Y + by, rows);
-        /* The first series last, on top. */
-        for (int k = s.data.n_fields - 1; k >= 0; --k) {
+        /* The first series on top, a measured position over all. */
+        for (int i = 0; i < s.data.n_fields; ++i) {
+            const int k = lv_series_drawn(i);
             if (!lg.hidden[k]) {
                 spans_band(&band, k, PV_Y + by, rows);
             }
@@ -1014,9 +1023,10 @@ void lg_render(gfx_canvas_t *c)
     }
     draw_marks(c, false);
     draw_ticks(c);
-    /* The first series last, on top. */
-    for (int k = s.data.n_fields - 1; k >= 1; --k) {
-        if (!lg.hidden[k]) {
+    /* The first series on top, a measured position over all. */
+    for (int i = 0; i < s.data.n_fields; ++i) {
+        const int k = lv_series_drawn(i);
+        if (k >= 1 && !lg.hidden[k]) {
             draw_series(c, k);
         }
     }

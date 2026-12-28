@@ -606,9 +606,8 @@ nehmen keinen Tipp an, der Reiter behält `Nur Lesen: Der Prüfstand kennt diese
 ## Ändern
 
 Ein Wert wird in einem Entwurf auf dem Panel geändert. Vor
-[**n WERTE SCHREIBEN**](#schreiben) erreicht nichts das Servo. Ein Wert,
-der von dem des Servos abweicht, ist doppelt markiert: durch `*` davor und
-durch die Akzentfüllung. Unter den Zeilen von ABSTIMMEN, PULS und
+[**n WERTE SCHREIBEN**](#schreiben) erreicht nichts das Servo. Vor einem
+Wert, der von dem des Servos abweicht, steht ein `*` in Cyan. Unter den Zeilen von ABSTIMMEN, PULS und
 FAILSAFE steht nach dem eigenen Hinweis des Reiters der Hinweis, den die
 Hitec-Programmierung teilt: `Tippe zum Ändern auf einen Wert. * markiert
 Änderungen. n WERTE SCHREIBEN schreibt sie.` n WERTE SCHREIBEN steht in
@@ -757,7 +756,7 @@ Programmierer zeigt. Er ist die Zeile, die OPTIONEN auf der Seite KST öffnet, g
 standardmäßig AUS, und das Panel behält ihn über einen Neustart. Von AUS
 auf EIN schaltest du mit 2s Halten der Zeile; ein kürzerer Druck zeigt
 `Halte 2s, um KST EXPERT MODE einzuschalten.` auf dem Alarmband und ändert
-nichts. Ein Tipp schaltet ihn AUS. EIN steht in der Gefahrenfarbe.
+nichts. Ein Tipp schaltet ihn AUS. EIN hat einen roten Rand und das Warnzeichen.
 
 ![KST EXPERT MODE EIN, auf der Optionsseite von KST](img/de/servo-dut-expert.png)
 

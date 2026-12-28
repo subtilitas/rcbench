@@ -912,9 +912,8 @@ static void event(const touch_event_t *evt)
             ++s.rev;
         } else if (gfx_rect_contains((gfx_rect_t){ TAB_X, TAB_Y, TAB_ROW_W, TAB_H }, x, y)) {
             s.press = PR_TABS;
-            if (ui_tabs_event(&s.tabs, evt)) {
-                ++s.rev;
-            }
+            (void)ui_tabs_event(&s.tabs, evt);
+            ++s.rev;                    /* the tab is drawn pressed */
         }
         return;
     }
@@ -923,7 +922,7 @@ static void event(const touch_event_t *evt)
     }
     switch (s.press) {
     case PR_TABS:
-        if (ui_tabs_event(&s.tabs, evt)) {
+        if (ui_tabs_event(&s.tabs, evt) || up) {
             ++s.rev;
         }
         if (up) {
@@ -1130,9 +1129,6 @@ static bool state_retry(void)
  */
 static void draw_state(gfx_canvas_t *c)
 {
-    const int x = RCARD_X + 12;
-    const int w = RCARD_W - 24;
-
     const char *word;
     gfx_color_t tone;
     const bool run = s.status == (uint8_t)RX_LINK_S_RUN;
@@ -1146,11 +1142,14 @@ static void draw_state(gfx_canvas_t *c)
         word = TR(AN_LIVE);  tone = ui_theme_color(UI_C_OK);
     }
 
-    gfx_fill_round_rect(c, x, BADGE_Y, w, BADGE_H, UI_R_CARD,
-                        gfx_lerp(ui_theme_color(UI_C_PANEL), tone, 40));
-    gfx_draw_round_rect(c, x, BADGE_Y, w, BADGE_H, UI_R_CARD, tone);
-    gfx_text_in(c, (gfx_rect_t){ (int16_t)x, (int16_t)(BADGE_Y + 14),
-                                 (int16_t)w, 36 },
+    /* The word is a sign, and a key only while a tap asks the line again. */
+    const gfx_color_t tint = gfx_lerp(ui_theme_color(UI_C_PANEL), tone, 40);
+    if (state_retry()) {
+        ui_key_face(c, state_box(), tint, tone);
+    } else {
+        ui_well_edge(c, state_box(), tint, tone);
+    }
+    gfx_text_in(c, (gfx_rect_t){ RCARD_X + 12, BADGE_Y + 14, RCARD_W - 24, 36 },
                 word, AN_FONT_HEAD, tone, 1, GFX_ALIGN_CENTER);
 
     /*
@@ -1246,7 +1245,8 @@ static void draw_cut(gfx_canvas_t *c)
  */
 static void draw_right(gfx_canvas_t *c)
 {
-    gfx_fill_rect(c, RCARD_X + 1, PAD + 1, RCARD_W - 2, CARD_B - PAD - 2,
+    ui_card_clear(c, (gfx_rect_t){ RCARD_X, PAD, RCARD_W,
+                                   (int16_t)(CARD_B - PAD) },
                   ui_theme_color(UI_C_PANEL));
     draw_state(c);
 
@@ -1398,7 +1398,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
 
     ui_tabs_render(&s.tabs, c);
     draw_faces(c);
-    gfx_fill_rect(c, PAD + 1, LCARD_Y + 1, LCARD_W - 2, LCARD_H - 2,
+    ui_card_clear(c, (gfx_rect_t){ PAD, LCARD_Y, LCARD_W, LCARD_H },
                   ui_theme_color(UI_C_PANEL));
     if (s.tabs.selected == ANALYSER_PANE_CHANNELS) {
         const analyser_lanes_t lanes = {

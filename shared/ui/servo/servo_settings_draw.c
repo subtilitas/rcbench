@@ -56,13 +56,17 @@ void draw_save_line(gfx_canvas_t *c)
 void draw_kx_value(gfx_canvas_t *c)
 {
     const bool on = settings_get_bool(SET_KST_EXPERT);
-    const gfx_color_t sunk = ui_theme_color(UI_C_PANEL_SUNK);
-    const gfx_color_t danger = ui_theme_color(UI_C_DANGER);
     const bool pressed = s.ov_have && s.ov_pressed == OP_KST_EXPERT;
 
-    ui_hold_button(c, kx_value_rect(), ui_on_off(on), on ? danger : sunk,
-                   danger, &s.kx_hold, pressed && !s.kx_down, true,
-                   SV_FONT_LABEL);
+    if (on && !s.kx_down && !ui_hold_flashing(&s.kx_hold)) {
+        ui_button_danger(c, kx_value_rect(), ui_on_off(on), pressed, true,
+                         SV_FONT_LABEL);
+        return;
+    }
+    ui_hold_button(c, kx_value_rect(), ui_on_off(on),
+                   ui_theme_color(UI_C_PANEL_SUNK),
+                   ui_theme_color(UI_C_ACCENT), &s.kx_hold,
+                   pressed && !s.kx_down, true, SV_FONT_LABEL);
 }
 
 /**
@@ -257,11 +261,8 @@ servo_note_t svs_rate_note(char *l1, char *l2, size_t n)
 void draw_rows_page(gfx_canvas_t *c)
 {
     const int page = rows_page();
-    const gfx_rect_t a = page_area();
-    gfx_fill_rect(c, a.x + 1, a.y + 1, a.w - 2, a.h - 2,
-                  ui_theme_color(UI_C_PANEL));
-    gfx_text(c, OV_X + 10, CARD_Y + RUN_PAGE_NAME_DY, "KST", SV_FONT_LABEL,
-             ui_theme_color(UI_C_ACCENT), 1);
+    ui_card_clear(c, page_area(), ui_theme_color(UI_C_PANEL));
+    ui_panel_header(c, page_area(), "KST", ui_theme_color(UI_C_ACCENT));
     ui_button_font(c, run_close_rect(), TR(SUP_CLOSE),
                    ui_theme_color(UI_C_PANEL_HI),
                    s.ov_have && s.ov_pressed == OP_RUN_CLOSE, true,
@@ -277,24 +278,7 @@ void draw_rows_page(gfx_canvas_t *c)
         gfx_text(c, rr.x, rr.y, ui_tr(r->label), SV_FONT_LABEL,
                  faint ? ui_theme_color(UI_C_TEXT_FAINT)
                        : ui_theme_color(UI_C_TEXT_DIM), 1);
-        const gfx_rect_t vr = value_rect(i);
-        char v[32];
-        ov_row_value(r, v, sizeof(v));
-        const bool pressed = s.ov_have && s.ov_pressed == OP_ROW
-                             && s.ov_row == i;
-        if (r->kind == R_KST_EXPERT) {
-            draw_kx_value(c);
-            continue;
-        }
-        /* The type and the rate in force in the danger colour when they
-         * are ones that can destroy a servo not made for them. */
-        const bool danger = ((r->kind == R_TYPE || r->kind == R_RATE)
-                             && in_force_dangerous())
-                            || (r->kind == R_HV && s.test_hv);
-        ui_button_font(c, vr, v,
-                       danger ? ui_theme_color(UI_C_DANGER)
-                              : ui_theme_color(UI_C_PANEL_SUNK),
-                       pressed, !faint, SV_FONT_LABEL);
+        draw_kx_value(c);
     }
 
     const int nx = OV_X + 10;
@@ -312,8 +296,7 @@ void draw_rows_page(gfx_canvas_t *c)
  */
 static void draw_choice(gfx_canvas_t *c)
 {
-    gfx_text(c, OV_X + 10, OV_Y + 18, s.ch.title, SV_FONT_LABEL,
-             ui_theme_color(UI_C_TEXT), 1);
+    ui_panel_header(c, page_area(), s.ch.title, ui_theme_color(UI_C_ACCENT));
     for (int k = 0; k < s.ch.count; ++k) {
         bool current = false;
         if (s.ch.target == CH_TYPE) {
@@ -376,7 +359,7 @@ void draw_warn_apply(gfx_canvas_t *c)
 {
     ui_hold_button(c, warn_apply_rect(), TR(SV_HOLD_TO_APPLY),
                    ui_theme_color(UI_C_PANEL_SUNK),
-                   ui_theme_color(UI_C_DANGER), &s.warn.hold, s.warn.down,
+                   ui_theme_color(UI_C_ACCENT), &s.warn.hold, s.warn.down,
                    true, SV_FONT_LABEL);
 }
 
@@ -397,9 +380,7 @@ void draw_warn_apply(gfx_canvas_t *c)
  */
 static void warn_frame(gfx_canvas_t *c, gfx_rect_t a, gfx_color_t red)
 {
-    for (int k = 0; k < 3; ++k) {
-        gfx_draw_rect(c, a.x + k, a.y + k, a.w - 2 * k, a.h - 2 * k, red);
-    }
+    ui_page(c, a, red, 3);
 }
 
 /**
@@ -443,9 +424,20 @@ static void draw_warning(gfx_canvas_t *c)
 }
 
 /**
+ * @brief Whether the HV warning's APPLY raises the voltage at a live output.
+ * @return true while the output is on under a question for a set point
+ */
+static bool ask_live(void)
+{
+    return (s.ask.purpose == ASK_SET || s.ask.purpose == ASK_RESTORE)
+           && supply_screen_output_on();
+}
+
+/**
  * @brief The HV warning's hold: OUTPUT ON or ARM + START where it does
  *        that, as those buttons are drawn; else HOLD TO APPLY of a set
- *        point.
+ *        point, which fades to red with the bolt while the output is on
+ *        and to cyan while it is off.
  * @param c the canvas
  */
 void draw_ask_apply(gfx_canvas_t *c)
@@ -461,10 +453,25 @@ void draw_ask_apply(gfx_canvas_t *c)
                        SV_FONT_LABEL);
         return;
     }
-    ui_hold_button(c, warn_apply_rect(), TR(SV_HOLD_TO_APPLY),
-                   ui_theme_color(UI_C_PANEL_SUNK),
-                   ui_theme_color(UI_C_DANGER), &s.ask.hold, s.ask.down,
-                   true, SV_FONT_LABEL);
+    const gfx_rect_t r = warn_apply_rect();
+    const bool live = ask_live();
+    const gfx_color_t sunk = ui_theme_color(UI_C_PANEL_SUNK);
+    const gfx_color_t to = ui_theme_color(live ? UI_C_DANGER_FILL
+                                               : UI_C_ACCENT);
+    /* The bolt stands left of the word; a word that leaves it no room takes
+     * the small face. */
+    const char *t = TR(SV_HOLD_TO_APPLY);
+    const bool fits = r.w - gfx_text_width(SV_FONT_LABEL, t, 1)
+                      >= 2 * (UI_BOLT_W + 4);
+    const gfx_font_t *f = !live || fits ? SV_FONT_LABEL : UI_FONT_FINE;
+    ui_hold_button(c, r, t, sunk, to, &s.ask.hold, s.ask.down, true, f);
+    if (live) {
+        const int w = gfx_text_width(f, t, 1);
+        const gfx_color_t fill = ui_hold_button_fill(sunk, to, &s.ask.hold);
+        ui_bolt(c, r.x + (r.w - w) / 2 - UI_BOLT_W / 2 - 2, r.y + r.h / 2,
+                fill != sunk ? ui_fill_ink(fill)
+                             : ui_theme_color(UI_C_DANGER));
+    }
 }
 
 /**
@@ -504,8 +511,7 @@ static void draw_hv(gfx_canvas_t *c)
                                             : ui_theme_color(UI_C_TEXT_DIM),
                                     SV_FONT_BODY);
     }
-    if ((s.ask.purpose == ASK_SET || s.ask.purpose == ASK_RESTORE)
-        && supply_screen_output_on()) {
+    if (ask_live()) {
         (void)wrap_text(c, a.x + 20, y + 8, WARN_PITCH, TR(SV_HV_LIVE),
                         WARN_CELLS, ui_theme_color(UI_C_WARN), SV_FONT_BODY);
     }
@@ -558,7 +564,7 @@ static int draw_changes(gfx_canvas_t *c, int x, int y)
 static void draw_restore(gfx_canvas_t *c)
 {
     const gfx_rect_t a = overlay_area();
-    gfx_draw_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_WARN));
+    ui_page(c, a, ui_theme_color(UI_C_WARN), 1);
     gfx_text(c, a.x + 20, a.y + WARN_TITLE_DY, TR(SUP_OUTPUT_IS_ON),
              SV_FONT_HEAD, ui_theme_color(UI_C_WARN), 1);
     char what[112];
@@ -574,7 +580,7 @@ static void draw_restore(gfx_canvas_t *c)
     (void)wrap_text(c, a.x + 20, y + 8, WARN_PITCH, TR(SV_RESTORE_NO),
                     WARN_CELLS, ui_theme_color(UI_C_TEXT_DIM), SV_FONT_BODY);
     ui_button_font(c, warn_apply_rect(), TR(SV_ASK_YES),
-                   ui_theme_color(UI_C_WARN),
+                   ui_theme_color(UI_C_WARN_FILL),
                    s.ov_have && s.ov_pressed == OP_ASK_APPLY, true,
                    SV_FONT_LABEL);
     ui_button_font(c, warn_cancel_rect(), TR(SV_ASK_NO),
@@ -603,14 +609,14 @@ static void draw_ask(gfx_canvas_t *c)
         return;
     }
     const gfx_rect_t a = overlay_area();
-    gfx_draw_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_WARN));
+    ui_page(c, a, ui_theme_color(UI_C_WARN), 1);
     gfx_text(c, a.x + 20, a.y + WARN_TITLE_DY, TR(SUP_OUTPUT_IS_ON),
              SV_FONT_HEAD, ui_theme_color(UI_C_WARN), 1);
     gfx_text(c, a.x + 20, a.y + WARN_WHAT_DY, TR(SUP_ASK_WHY),
              SV_FONT_BODY, ui_theme_color(UI_C_TEXT_DIM), 1);
     (void)draw_changes(c, a.x + 20, a.y + WARN_LINE_DY + 10);
     ui_button_font(c, warn_apply_rect(), TR(SUP_APPLY),
-                   ui_theme_color(UI_C_WARN),
+                   ui_theme_color(UI_C_WARN_FILL),
                    s.ov_have && s.ov_pressed == OP_ASK_APPLY, true,
                    SV_FONT_LABEL);
     ui_button_font(c, warn_cancel_rect(), TR(CANCEL),
@@ -636,7 +642,6 @@ void draw_overlay(gfx_canvas_t *c)
         ui_textkey_render(&s.tk, c);
         return;
     }
-    gfx_fill_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_PANEL));
     if (s.ask.open) {
         draw_ask(c);
         return;
@@ -645,7 +650,7 @@ void draw_overlay(gfx_canvas_t *c)
         draw_warning(c);
         return;
     }
-    gfx_draw_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_ACCENT));
+    ui_page(c, a, ui_theme_color(UI_C_ACCENT), 1);
     if (s.ch.open) {
         draw_choice(c);
     }

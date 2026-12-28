@@ -39,11 +39,9 @@ static DRAWER void sp_draw_find(gfx_canvas_t *c)
     const gfx_rect_t b = t->find_box;
     const bool any = t->find[0] != '\0';
     const bool clr = any && !t->tk.open;
-    gfx_fill_round_rect(c, b.x, b.y, b.w, b.h, UI_R_CTL,
-                        ui_theme_color(UI_C_PANEL_SUNK));
-    gfx_draw_round_rect(c, b.x, b.y, b.w, b.h, UI_R_CTL,
-                        t->tk.open ? ui_theme_color(UI_C_ACCENT)
-                                   : ui_theme_color(UI_C_EDGE));
+    ui_key_face(c, b, ui_theme_color(UI_C_PANEL_SUNK),
+                t->tk.open ? ui_theme_color(UI_C_ACCENT)
+                           : ui_theme_color(UI_C_EDGE));
     gfx_text_in(c, (gfx_rect_t){ (int16_t)(b.x + 10), b.y,
                                  (int16_t)(b.w - 20 - (clr ? SP_CLR_W : 0)),
                                  b.h },
@@ -56,11 +54,11 @@ static DRAWER void sp_draw_find(gfx_canvas_t *c)
     }
 }
 
-/** @brief The red MANUAL tag's height, px: drawn, not tapped. */
+/** @brief The amber MANUAL tag's height, px: drawn, not tapped. */
 #define SP_TAG_H 28
 
 /**
- * @brief The red MANUAL tag's width, px: its word and 5px each side.
+ * @brief The amber MANUAL tag's width, px: its word and 5px each side.
  * @return the width, px, in the language showing
  */
 static int sp_tag_w(void)
@@ -69,7 +67,7 @@ static int sp_tag_w(void)
 }
 
 /**
- * @brief The red MANUAL tag, its right edge at @p right, in the middle of the
+ * @brief The amber MANUAL tag, its right edge at @p right, in the middle of the
  *        row from @p y.
  * @param c the canvas
  * @param right the tag's right edge
@@ -80,14 +78,13 @@ static int sp_draw_tag(gfx_canvas_t *c, int right, int y)
 {
     const char *tag = TR(SP_HAND_TAG);
     const int w = sp_tag_w();
-    const gfx_color_t red = ui_theme_color(UI_C_DANGER);
+    const gfx_color_t fill = ui_theme_color(UI_C_WARN_FILL);
     y += (SP_ROW_H - SP_TAG_H) / 2;
-    gfx_fill_round_rect(c, right - w, y, w, SP_TAG_H, 4, red);
+    gfx_fill_round_rect(c, right - w, y, w, SP_TAG_H, 4, fill);
     gfx_text_in(c, (gfx_rect_t){ (int16_t)(right - w), (int16_t)y,
                                  (int16_t)w, SP_TAG_H },
                 tag, SP_FONT,
-                ui_is_light(red) ? ui_theme_color(UI_C_TEXT_ON_LIGHT)
-                                 : ui_theme_color(UI_C_TEXT), 1,
+                ui_fill_ink(fill), 1,
                 GFX_ALIGN_CENTER);
     return w;
 }
@@ -158,8 +155,9 @@ static DRAWER void sp_draw_maker(gfx_canvas_t *c, gfx_rect_t r,
                                  bool searching)
 {
     const bool runs = m->runs > 0u;
-    ui_card(c, r, runs ? ui_theme_color(UI_C_PANEL)
-                       : ui_theme_color(UI_C_PANEL_SUNK));
+    ui_key_face(c, r, runs ? ui_theme_color(UI_C_PANEL)
+                           : ui_theme_color(UI_C_PANEL_SUNK),
+                ui_theme_color(UI_C_EDGE));
     const gfx_color_t ink = runs ? ui_theme_color(UI_C_TEXT)
                                  : ui_theme_color(UI_C_TEXT_FAINT);
     char right[64];
@@ -255,8 +253,9 @@ static DRAWER void sp_draw_model(gfx_canvas_t *c, gfx_rect_t r,
     const esc_model_t *m = &p->models[row->model];
     sp_model_cols_t col;
     const bool runs = sp_model_cols(p, row->model, r.w, &col);
-    ui_card(c, r, runs ? ui_theme_color(UI_C_PANEL)
-                       : ui_theme_color(UI_C_PANEL_SUNK));
+    ui_key_face(c, r, runs ? ui_theme_color(UI_C_PANEL)
+                           : ui_theme_color(UI_C_PANEL_SUNK),
+                ui_theme_color(UI_C_EDGE));
     const gfx_color_t ink = runs ? ui_theme_color(UI_C_TEXT)
                                  : ui_theme_color(UI_C_TEXT_FAINT);
     const gfx_color_t dim = runs ? ui_theme_color(UI_C_TEXT_DIM)
@@ -426,11 +425,11 @@ static int sp_side_room(int y)
 }
 
 /**
- * @brief The side column's card and its page keys' row: @p title at the
- *        left, @p count right-aligned before "^" and "v" where it is not
+ * @brief The side column's card, @p title its tag, and its page keys' row:
+ *        @p count right-aligned before "^" and "v" where it is not
  *        NULL.
  * @param c The canvas.
- * @param title The row's title.
+ * @param title The card's title.
  * @param count The rows shown of how many, or NULL.
  * @param up Whether "^" pages.
  * @param dn Whether "v" pages.
@@ -438,14 +437,13 @@ static int sp_side_room(int y)
 static void sp_side(gfx_canvas_t *c, const char *title, const char *count,
                     bool up, bool dn)
 {
-    ui_card(c, (gfx_rect_t){ SIDE_X, CARD_Y, SIDE_W,
-                             (int16_t)(CARD_B - CARD_Y) },
-            ui_theme_color(UI_C_PANEL));
-    const int ty = PAGE_Y + (UI_TAP_MIN - 20) / 2;
-    const int tw = gfx_text(c, SIDE_IN, ty, title, SP_FONT,
-                            ui_theme_color(UI_C_ACCENT), 1);
+    const gfx_rect_t card = { SIDE_X, CARD_Y, SIDE_W,
+                              (int16_t)(CARD_B - CARD_Y) };
+    ui_card(c, card, ui_theme_color(UI_C_PANEL));
+    ui_panel_header(c, card, title, ui_theme_color(UI_C_ACCENT));
     if (count != NULL) {
-        const int x = SIDE_IN + tw + 8;
+        const int x = SIDE_IN;
+        const int ty = PAGE_Y + (UI_TAP_MIN - 20) / 2;
         gfx_text_in(c, (gfx_rect_t){ (int16_t)x, (int16_t)ty,
                                      (int16_t)(pg.page_up.x - 8 - x), 20 },
                     count, SP_FONT, ui_theme_color(UI_C_TEXT_FAINT), 1,
@@ -475,8 +473,8 @@ static void sp_parm_card(gfx_canvas_t *c)
  */
 static void sp_row_shade(gfx_canvas_t *c, int i)
 {
-    gfx_fill_round_rect(c, ROW_X, ROW_Y0 + i * ROW_P, PARM_W - 16, ROW_H, 4,
-                        ui_theme_color(UI_C_PANEL_SUNK));
+    ui_key_shade(c, gfx_rect_make(ROW_X, ROW_Y0 + i * ROW_P, PARM_W - 16, ROW_H),
+                 ui_theme_color(UI_C_PANEL_SUNK));
 }
 
 
@@ -636,7 +634,7 @@ static DRAWER void sp_draw_items(gfx_canvas_t *c)
     int sy = HAND_Y + 2;
     if (p->manual_count > 0u) {
         ui_button_font(c, t->hand_btn, TR(SP_HAND_BTN),
-                       ui_theme_color(UI_C_DANGER), false, true, SP_FONT);
+                       ui_theme_color(UI_C_WARN_FILL), false, true, SP_FONT);
         sy = HAND_Y + UI_TAP_MIN + 10;
     }
     sy = sp_device_lines(c, SIDE_IN, sy, SIDE_CELLS, true) + 10;
@@ -657,15 +655,13 @@ static DRAWER void sp_draw_items(gfx_canvas_t *c)
         snprintf(num, sizeof(num), "%u", (unsigned)it->number);
         gfx_text(c, PAD + 12, y + ROW_TY, num, SP_FONT,
                  ui_theme_color(UI_C_TEXT_FAINT), 1);
-        if (pick >= 0) {
-            gfx_fill_round_rect(c, NAME_X - 9, y + ROW_TY + 2, 3, 16, 1,
-                                ui_theme_color(UI_C_WARN));
-        }
         sp_text(c, NAME_X, y + ROW_TY, it->name,
                 (CTRL_X - 8 - NAME_X) / SP_CELL, ui_theme_color(UI_C_TEXT));
         const bool action = esc_stick_not_offered(it)
                                 != ESC_STICK_WHY_NONE;
         char v[64];
+        /* The star stands before the 25 cells of the value. */
+        const size_t star = (!action && pick >= 0) ? sizeof(UI_STAR) - 1u : 0u;
         if (action) {
             snprintf(v, sizeof(v), "%s", esc_stick_is_action(it)
                                              ? TR(SP_ACTION)
@@ -673,12 +669,12 @@ static DRAWER void sp_draw_items(gfx_canvas_t *c)
         } else if (pick < 0) {
             snprintf(v, sizeof(v), "%s", TR(SP_KEEP));
         } else {
-            snprintf(v, sizeof(v), "%u %s",
+            snprintf(v, sizeof(v), UI_STAR "%u %s",
                      (unsigned)it->values[pick].number,
                      it->values[pick].name);
         }
-        sp_cut(v, sizeof(v), CTRL_W / SP_CELL);
-        widget_enum(c, y, v, (pick >= 0) ? ui_theme_color(UI_C_WARN)
+        sp_cut(v + star, sizeof(v) - star, CTRL_W / SP_CELL);
+        widget_enum(c, y, v, (pick >= 0) ? ui_theme_color(UI_C_TEXT)
                                          : ui_theme_color(UI_C_TEXT_FAINT));
         ui_button_font(c, pg.down[i], "-", ui_theme_color(UI_C_PANEL_HI),
                        false, !action && pick > -1, SP_FONT);
@@ -732,7 +728,7 @@ static DRAWER void sp_draw_items(gfx_canvas_t *c)
         snprintf(run, sizeof(run), "%s", TR(SP_RUN_BTN));
     }
     ui_button_font(c, pg.write_btn, run,
-                   can ? ui_theme_color(UI_C_DANGER)
+                   can ? ui_theme_color(UI_C_ACCENT)
                        : ui_theme_color(UI_C_PANEL_HI), false, can, SP_FONT);
 }
 

@@ -90,6 +90,7 @@ typedef struct {
                                   list; 0 shows no count */
     char        word[WLS_WORD_MAX];       /**< the link state in words */
     gfx_color_t word_ink;                 /**< their colour */
+    bool        word_on;                  /**< they say an output is on */
 } wls_view_t;
 
 /** @brief A device's entry as the screen asks it. */

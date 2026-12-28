@@ -346,7 +346,7 @@ void panel_shot_frame(const panel_shot_in_t *in, shot_facts_t *facts)
         .supply_coming = supply_live_or_coming(),
         .prog5v_on = in->psup_now,
         .prog5v_coming = supplies_live_or_coming(),
-        .node = panel_pair_chip(),
+        .node_live = !panel_pair_quiet(),
         .node_busy = node_busy(),
         .hitec_holds = ((drive >> DRIVE_HELD_SHIFT) & 0xFu) != 0u,
         .card_job_out =

@@ -545,8 +545,8 @@ and **WRITE n VALUES** are off and take no tap, the tab keeps `Read only: the be
 ## Editing
 
 A value is edited in a draft on the panel. Nothing reaches the servo before
-[**WRITE n VALUES**](#writing). A value that differs from the servo's is
-marked twice: by `*` before it and by the accent fill. Under the rows of
+[**WRITE n VALUES**](#writing). A value that differs from the servo's has
+a cyan `*` before it. Under the rows of
 TUNE, PULSE and FAILSAFE, after the tab's own note, stands the hint the
 Hitec programmer shares: `Tap a value to edit it. * marks a change. WRITE
 n VALUES writes the changes.` WRITE n VALUES stands in the footer under
@@ -689,7 +689,7 @@ KST EXPERT MODE decides which settings and actions the programmer shows.
 It is the row OPTIONS opens on the KST screen, kept with DUT, OFF by default, and the panel keeps
 it across restarts. OFF to ON takes a 2s hold of the row; a shorter press
 shows `Hold 2s to switch KST EXPERT MODE on.` on the alert band and changes
-nothing. A tap turns it OFF. ON is drawn in the danger colour.
+nothing. A tap turns it OFF. ON is a red outline with the warning sign.
 
 ![KST EXPERT MODE ON, on the KST screen's OPTIONS page](img/servo-dut-expert.png)
 

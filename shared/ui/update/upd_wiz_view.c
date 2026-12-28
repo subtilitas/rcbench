@@ -647,20 +647,20 @@ static void row_render(gfx_canvas_t *c, const upd_wiz_t *w, unsigned i)
     const bool current = i == w->current;
     const gfx_rect_t r = upd_wiz_row_rect(i);
     ui_card(c, r, UI_PANEL);
-    if (current) {
-        gfx_draw_rect(c, r.x, r.y, r.w, r.h, UI_ACCENT);
-        gfx_draw_rect(c, r.x + 1, r.y + 1, r.w - 2, r.h - 2, UI_ACCENT);
-    }
     const gfx_color_t box = current ? UI_ACCENT
                             : st->tag == UPD_WIZ_TAG_CURRENT ? UI_OK
                                                              : UI_PANEL_HI;
     gfx_fill_rect(c, r.x, r.y, r.h, r.h, box);
+    ui_card_corners(c, r);
+    if (current) {
+        ui_card_frame(c, r, UI_ACCENT, 2);
+    }
     char num[4];
     (void)snprintf(num, sizeof(num), "%u", i + 1u);
     const int fh = gfx_text_height(UPD_FONT_BODY, 1);
     gfx_text_in(c, gfx_rect_make(r.x, r.y + (r.h - fh) / 2, r.h, fh),
                 num, UPD_FONT_BODY,
-                ui_is_light(box) ? UI_TEXT_ON_LIGHT : UI_TEXT, 1,
+                ui_fill_ink(box), 1,
                 GFX_ALIGN_CENTER);
     const int h = gfx_text_height(WIZ_FONT, 1);
     const int ty = r.y + (r.h - h) / 2;
@@ -689,6 +689,7 @@ static void usb_render(gfx_canvas_t *c, unsigned k, upd_usb_id_t id)
     const gfx_rect_t r = upd_wiz_row_rect(UPD_WIZ_STEPS + k);
     ui_card(c, r, UI_PANEL);
     gfx_fill_rect(c, r.x, r.y, r.h, r.h, UI_PANEL_HI);
+    ui_card_corners(c, r);
     const int bh = gfx_text_height(&gfx_font_6x12, 1);
     gfx_text_in(c, gfx_rect_make(r.x, r.y + (r.h - bh) / 2, r.h, bh), "USB",
                 &gfx_font_6x12, UI_TEXT, 1, GFX_ALIGN_CENTER);

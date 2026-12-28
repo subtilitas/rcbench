@@ -63,7 +63,7 @@ void esc_stick_panel_bench(uint32_t now_ms, bool armed, uint32_t stops,
 
 /**
  * @brief The servo node's ARM card for a run on its outputs, each frame
- *        (the pair's chip): while it waits the run's ARMING waits on the
+ *        (bench_pair_waits()): while it waits the run's ARMING waits on the
  *        pair's deadline; its local 3000ms count from the answer; a card
  *        given up or refused ends the ARMING at once.
  * @param node esc_stick_node_t; another value reads as NONE.

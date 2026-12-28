@@ -266,8 +266,8 @@ static const tgt_state_t k_tgt[] = {
     { 0, 0, PINS_40_47,                          true,  0xFFu, false, false },
     { 0, 0, 0,                                   true,  0xFFu, false, true  },
     { 0, 0, 0,                                   false, 0xFFu, false, true  },
-    { 1, 1, PIN(2),                              true,  0xFFu, true,  true  },
-    { 1, 1, PIN(2),                              true,  13u,   true,  true  },
+    { 1, 1, PIN(2),                              true,  0xFFu, true,  false },
+    { 1, 1, PIN(2),                              true,  13u,   true,  false },
     /* The port's pulse off: the longest values, with a two-digit pin. */
     { 1, 1, PIN(2),                              true,  63u,   false, true  },
     { 1, 1, PIN(2),                              true,  0xFFu, false, true  },
@@ -319,8 +319,9 @@ static int warn_pixels(const gfx_color_t *bx)
 
 /* The active PWM target is on the PORT button in both languages: the pins
  * bound as SERVO PWM for OUTPUTS, the programming port with its pin, and
- * the warning colour for the port, for no pin, for a binding not read, for
- * a target not known and for no link.  Every state reads differently, and
+ * the warning colour for a port whose pulse is off, for no pin, for a
+ * binding not read, for a target not known and for no link; a port that
+ * drives is plain text.  Every state reads differently, and
  * no value runs out of the button: the longest are the protocol with two
  * one-digit pins, 23 cells, and the port on a two-digit pin with its pulse
  * off, 22, of the 28 right of PORT. */
@@ -476,6 +477,10 @@ TEST_CASE(the_port_button_stays_in_sight_under_a_keypad)
     scr->render(&cv, 0);
     target_box(got);
     CHECK(memcmp(want, got, sizeof(want)) != 0);
+    CHECK_EQ(warn_pixels(got), 0);
+    servo_screen_set_drive(1u, 13u, false);    /* its pulse off */
+    scr->render(&cv, 0);
+    target_box(got);
     CHECK(warn_pixels(got) > 0);
     servo_screen_set_drive(0u, SERVO_SCREEN_NO_PIN, false);
     scr->render(&cv, 0);
@@ -539,11 +544,11 @@ TEST_CASE(the_target_line_lists_the_pins_that_fit_and_counts_the_rest)
     /* With the outputs as target a port pin names nothing. */
     check_line(0u, 13u, false, PIN(2), true, "GPIO 2 SERVO PWM", false);
     /* A port target is the port, its pin known or not, pins bound or not. */
-    check_line(1u, 13u, true, PIN(2), true, "GPIO 13 PROG PORT 1", true);
+    check_line(1u, 13u, true, PIN(2), true, "GPIO 13 PROG PORT 1", false);
     check_line(1u, SERVO_SCREEN_NO_PIN, true, PIN(2), true, "PROG PORT 1",
-               true);
-    check_line(2u, SERVO_SCREEN_NO_PIN, true, 0u, false, "PROG PORT 2", true);
-    check_line(4u, 47u, true, 0u, false, "GPIO 47 PROG PORT 4", true);
+               false);
+    check_line(2u, SERVO_SCREEN_NO_PIN, true, 0u, false, "PROG PORT 2", false);
+    check_line(4u, 47u, true, 0u, false, "GPIO 47 PROG PORT 4", false);
     /* The pulse off: the port is still the target, and renders nothing.
      * Port 4 on GPIO 63 is the longest, 22 of the 25 cells the value
      * holds. */
@@ -556,7 +561,7 @@ TEST_CASE(the_target_line_lists_the_pins_that_fit_and_counts_the_rest)
                "PROG PORT 1 PWM OFF", true);
     settings_set(SET_SERVO_PORT_PWM, 1.0f);
     check_line(1u, SERVO_SCREEN_NO_PIN, false, PIN(2), true, "PROG PORT 1",
-               true);
+               false);
     /* Not known and no link name no pin and no port, pins bound or not;
      * a pin and a pulse passed with them are ignored. */
     check_line(SERVO_SCREEN_TARGET_UNKNOWN, 13u, true, PIN(2), true,
@@ -575,9 +580,9 @@ TEST_CASE(the_target_line_lists_the_pins_that_fit_and_counts_the_rest)
                "GPIO 40 +7 SERVO PWM", false);
     check_line(0u, SERVO_SCREEN_NO_PIN, false, 0u, true,
                "KEIN SERVO-PWM-PIN", true);
-    check_line(1u, 13u, true, PIN(2), true, "GPIO 13 PROG-PORT 1", true);
+    check_line(1u, 13u, true, PIN(2), true, "GPIO 13 PROG-PORT 1", false);
     check_line(1u, SERVO_SCREEN_NO_PIN, true, PIN(2), true, "PROG-PORT 1",
-               true);
+               false);
     check_line(1u, 63u, false, PIN(2), true, "GPIO 63 PORT 1 PWM AUS", true);
     settings_set(SET_SERVO_PORT_PWM, 0.0f);
     check_line(3u, SERVO_SCREEN_NO_PIN, false, PIN(2), true,
@@ -590,8 +595,8 @@ TEST_CASE(the_target_line_lists_the_pins_that_fit_and_counts_the_rest)
     /* A short buffer is cut, not overrun; none is no line. */
     char small[8];
     memset(small, 'x', sizeof(small));
-    CHECK(servo_target_line(small, sizeof(small), 1u, 13u, true, 0u, 0u,
-                            true));
+    CHECK(!servo_target_line(small, sizeof(small), 1u, 13u, true, 0u, 0u,
+                             true));
     CHECK_STR_EQ(small, "GPIO 13");
     memset(small, 'x', sizeof(small));
     CHECK(!servo_target_line(small, sizeof(small), 0u, SERVO_SCREEN_NO_PIN,

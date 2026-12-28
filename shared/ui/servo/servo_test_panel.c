@@ -629,9 +629,8 @@ void draw_test_box(gfx_canvas_t *c)
     const gfx_rect_t b = test_box_rect();
     const servo_test_t *t = &s.test;
     const bool running = servo_test_running(t);
-    gfx_fill_round_rect(c, b.x, b.y, b.w, b.h, 6,
-                        ui_theme_color(UI_C_PANEL_SUNK));
-    gfx_draw_round_rect(c, b.x, b.y, b.w, b.h, 6, ui_theme_color(UI_C_EDGE));
+    ui_well_edge(c, b, ui_theme_color(UI_C_PANEL_SUNK),
+                 ui_theme_color(UI_C_EDGE));
     char l1[64], l2[64], l3[64];
     gfx_color_t head = ui_theme_color(UI_C_ACCENT);
     if (running) {
@@ -679,7 +678,11 @@ void draw_test_box(gfx_canvas_t *c)
         snprintf(l3, sizeof(l3), "%s%s", f,
                  (s.test_file > 0 && s.test_report) ? " + .TXT" : "");
     }
-    gfx_text(c, b.x + 10, b.y + 10, l1, SV_FONT_LABEL, head, 1);
+    if (running) {
+        ui_panel_header(c, b, l1, head);
+    } else {
+        gfx_text(c, b.x + 10, b.y + 10, l1, SV_FONT_LABEL, head, 1);
+    }
     /* The second line takes the box's third as well where it is longer
      * than the box is wide; the third moves down to the fourth. */
     const int n2 = wrap_text(c, b.x + 10, b.y + 10 + BOX_PITCH, BOX_PITCH,
@@ -699,7 +702,7 @@ void draw_test_box(gfx_canvas_t *c)
                 s.ov_have && s.ov_pressed == OP_GRAPH);
     ui_button_font(c, test_btn_rect(),
                    running ? TR(SV_STOP_TEST) : TR(SUP_CLOSE),
-                   running ? ui_theme_color(UI_C_DANGER)
+                   running ? ui_theme_color(UI_C_DANGER_FILL)
                            : ui_theme_color(UI_C_PANEL_HI), false, true,
                    SV_FONT_LABEL);
     /* The meter the run reads or read, beside the button, flush right. */

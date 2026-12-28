@@ -31,7 +31,7 @@ The home tag goes to the [menu](overview.md).
 |---|---|
 | SAFE | none |
 | SAFE PROG 2 (amber) | the programming port a KST, HITEC, YGE or ESC session holds; it stays held after the session's screen is left, and ARM is refused until LEAVE or PIN BACK on its page. `SAFE PROG` while the session holds an output's pin, a servo node port or a port whose number is not known |
-| SAFE MOVE (amber) | the servo [MOVE SERVO](servo-programmer.md) moves on the held port while the bench is SAFE |
+| SAFE MOVE (red outline, bolt) | the servo [MOVE SERVO](servo-programmer.md) moves on the held port while the bench is SAFE |
 | ARMED MOTOR | the throttle outputs, from MOTOR & ESC's ARM or a stick run on its PROGRAM |
 | ARMED SERVO | the servo outputs and a pulsing PROG PORT, from SERVO |
 | ARMED | every bound output, on an IOmcu older than 0.18.0 |
@@ -40,12 +40,12 @@ A channel with no command for 500ms sits at rest while ARMED: a throttle at 0%, 
 
 ## STOP
 
-STOP works on every screen with a status band. Pressing it immediately switches the bench to SAFE and turns off every output, the supply output and the programming ports' 5V. It latches like an emergency stop button. Changing screens, clearing an alert, restoring the link or requesting ARMED does not clear the latch.
+STOP works on every screen with a status band. Pressing it immediately switches the bench to SAFE and turns off every output, the supply output and the programming ports' 5V. STOP then stays latched. Changing screens, clearing an alert, restoring the link or requesting ARMED does not clear the latch.
 
 ![A latched STOP and its box](view:band-stop)
 
-- While it is latched, STOP stays red inside a yellow frame and reads `STOPPED` over `HOLD 2s TO RESET`, and the arm chip reads STOP. ARM, OUTPUT ON, PROG 5V ON, CONNECT and the start of a test or a run are refused, with `STOP is latched: hold STOP 2s to reset it.` That alert leaves the band in the frame after the reset completes.
-- Hold the latched STOP for 2s to reset it. The fill turns from red to yellow across the 2s. The panel then waits until the IOmcu reports SAFE and every output off, at least 500ms after the last STOP, and sends the heartbeat again. The bench stays SAFE: each output needs its own hold to switch on again.
+- While it is latched, STOP stays red inside a light frame (dark in the light theme) and reads `STOPPED` over `HOLD 2s TO RESET`, and the arm chip reads STOP. ARM, OUTPUT ON, PROG 5V ON, CONNECT and the start of a test or a run are refused, with `STOP is latched: hold STOP 2s to reset it.` That alert leaves the band in the frame after the reset completes.
+- Hold the latched STOP for 2s to reset it. The fill turns from red to the frame's colour across the 2s. The panel then waits until the IOmcu reports SAFE and every output off, at least 500ms after the last STOP, and sends the heartbeat again. The bench stays SAFE: each output needs its own hold to switch on again.
 - Without the IOmcu's answer within 2s, the stop stays latched and the alert band says `STOP not reset: the IOmcu did not report all outputs off in 2s. Hold STOP 2s again.` Hold STOP again.
 - A hold completed across a second touch on STOP or a touch dropout resets nothing, and the alert band says `STOP not reset: a second touch or a touch dropout broke the hold. Hold STOP 2s again.`
 - A press on a latched STOP is a STOP too. The hold counts only while one finger stays on STOP for the whole 2s. A release before 2s shows `Hold 2s to reset the STOP.`; a finger that slides off STOP, a second finger on the band, a screen change, lost touch events or a touch controller that stops answering for 100ms resets nothing.
@@ -194,11 +194,11 @@ The fill of a button says what a press does to an output.
 
 | Fill | Means | Buttons |
 |---|---|---|
-| green | a press switches an output on, arms, starts a run or writes a servo | ARM, OUTPUT ON, PROG 5V ON, `HOLD 2s: ARM + START` on TEST, RUDDER AUTO and LIMIT RUN, CENTER and SWEEP, the rudder's 1000us, CENTER, 2000us and ZERO, CONNECT, WRITE n VALUES, PASS-THROUGH ON; on SERVO NODE RAIL ON, ARM NODE and a port's ON; SAVE on SETUP while something is unsaved |
-| red | an output is on, the bench is ARMED or a write runs; a press stops it | DISARM, OUTPUT OFF, PASS-THROUGH OFF, RAIL OFF, STOP RUN, PAUSE while a sweep runs, LEAVE, ABORT; STOP always |
+| green | a press switches an output on, arms, starts a run or writes a servo | ARM, OUTPUT ON, PROG 5V ON, `HOLD 2s: ARM + START` on TEST, RUDDER AUTO and LIMIT RUN, CENTER and SWEEP, the rudder's 1000us, CENTER and 2000us, CONNECT, WRITE n VALUES, PASS-THROUGH ON; on SERVO NODE RAIL ON, ARM NODE and a port's ON |
+| red | an output is on, the bench is ARMED or a write runs; a press stops it. No full red button starts, saves, deletes or leaves | DISARM, OUTPUT OFF, PASS-THROUGH OFF, RAIL OFF, STOP RUN, PAUSE while a sweep runs, ABORT; STOP always |
 | amber | under way or waiting, nothing live yet | PAUSED, WAIT, `WHEN IDLE`; WRITE n VALUES fades from green to amber over its 2s hold |
 | grey, faint label | takes no press in this state | a tap on a grey `HOLD 2s: ARM + START` puts the reason in the alert band for 4s |
-| neutral | edits a value or opens a screen | `-` `+`, value boxes, RESET CATEGORY, DISCARD, RESET MAX, tiles, OPEN, CLOSE; a selected tab is cyan |
+| neutral | edits a value, opens a screen or gives a port back | `-` `+`, value boxes, RESET CATEGORY, DISCARD, RESET MAX, the rudder's ZERO, LEAVE, tiles, OPEN, CLOSE; a selected tab is cyan |
 
 DELETE on FILES and LOGS and `NOT SAVED` on SETUP are neutral with the label in red.
 

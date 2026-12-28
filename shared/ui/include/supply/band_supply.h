@@ -128,6 +128,13 @@ typedef enum {
 bool band_supply_shown(const band_supply_t *s);
 
 /**
+ * @brief Whether an output is on as last read, whatever the others say.
+ * @param s the outputs, BAND_SUPPLY_COUNT of them, or NULL
+ * @return true while one is
+ */
+bool band_supply_on(const band_supply_t *s);
+
+/**
  * @brief Whether an output's reads have stopped.
  * @param s the outputs, BAND_SUPPLY_COUNT of them, or NULL
  * @return true while one is not known

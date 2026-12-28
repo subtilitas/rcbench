@@ -33,7 +33,7 @@ Tippe auf einen Punkt der Zeichnung und nenne sein Servo: SCANNEN liest das Etik
 | `+`, grauer Ring | kein Servo |
 | `--`, blauer Ring | ein Servo, kein Port |
 | `J1-2`, `S4` oder `P2`, blau gefüllt | ein Servo und sein Port |
-| grün, gelb, rot | bestanden oder frei, blockiert, nicht bestanden |
+| grün mit Haken, gelb mit Dreieck, rot mit Kreuz | bestanden oder frei, blockiert, nicht bestanden |
 
 ## 3. Die Ausschläge einstellen
 

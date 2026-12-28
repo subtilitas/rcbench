@@ -36,7 +36,8 @@ void sn_draw_hold(gfx_canvas_t *c, srvn_part_t p, int k, const char *label,
 {
     static ui_hold_t idle;
     const bool mine = sn.press_hold && sn_pressed(p, k);
-    ui_action_hold(c, srvn_part_rect(p, k), label, UI_ACTION_AVAILABLE, next,
+    const gfx_rect_t r = p == SRVN_P_T_RUN ? sn_card_key(p) : srvn_part_rect(p, k);
+    ui_action_hold(c, r, label, UI_ACTION_AVAILABLE, next,
                    mine ? &sn.hold : &idle, mine, sn_why(p, k) == SRVN_WHY_OK,
                    UI_FONT_LABEL);
 }
@@ -60,10 +61,11 @@ void sn_draw_src(gfx_canvas_t *c, gfx_rect_t r, unsigned k, bool tappable)
                     : s == RCNODE_SSRC_OFF   ? TR(OFF) : "--";
     const gfx_color_t ink = s == RCNODE_SSRC_PASS    ? UI_ACCENT
                             : s == RCNODE_SSRC_BENCH ? UI_WARN : UI_TEXT_DIM;
-    gfx_fill_chamfer_rect(c, r.x, r.y, r.w, r.h, UI_CHAMFER_SM,
-                          tappable ? UI_PANEL_HI : UI_PANEL);
-    if (tappable && sn_pressed(SRVN_P_SRC, (int)k)) {
-        gfx_draw_chamfer_rect(c, r.x, r.y, r.w, r.h, UI_CHAMFER_SM, UI_ACCENT);
+    if (tappable) {
+        ui_key_face(c, r, UI_PANEL_HI,
+                    sn_pressed(SRVN_P_SRC, (int)k) ? UI_ACCENT : UI_EDGE);
+    } else {
+        ui_well(c, r, UI_PANEL);
     }
     sn_text(c, gfx_rect_make(r.x + 8, r.y, r.w - 12, r.h), t, UI_FONT_LABEL, ink,
             GFX_ALIGN_LEFT);
@@ -105,9 +107,8 @@ static void draw_strip(gfx_canvas_t *c)
 {
     const srv_view_t *v = &sn.view;
     const int x0 = SN_X0 + SN_RAIL_W + 6;
-    gfx_fill_round_rect(c, x0, SN_STRIP_Y, SN_X1 - x0, SN_STRIP_H, UI_R_CTL,
-                        UI_PANEL);
-    gfx_draw_round_rect(c, x0, SN_STRIP_Y, SN_X1 - x0, SN_STRIP_H, UI_R_CTL, UI_EDGE);
+    ui_well_edge(c, gfx_rect_make(x0, SN_STRIP_Y, SN_X1 - x0, SN_STRIP_H), UI_PANEL,
+                 UI_EDGE);
     if (sn_is_off(SRVN_P_RAIL, 0)) {
         draw_off(c, SRVN_P_RAIL, 0, TR(SVN_RAIL_OFF));
     } else {
@@ -130,9 +131,14 @@ static void draw_strip(gfx_canvas_t *c)
                  : r == SRVN_RAIL_FAULT  ? TR(SVN_ST_FAULT) : TR(SVN_ST_OFF));
     }
     const int wa = gfx_text_width(&gfx_font_10x20, a, 1);
-    sn_text(c, gfx_rect_make(x0 + 10, SN_STRIP_Y, wa + 2, SN_STRIP_H), a,
+    int x = x0 + 10;
+    if (up && r == SRVN_RAIL_ON) {
+        ui_bolt(c, x + 5, SN_STRIP_Y + SN_STRIP_H / 2, ink);
+        x += UI_BOLT_W;
+    }
+    sn_text(c, gfx_rect_make(x, SN_STRIP_Y, wa + 2, SN_STRIP_H), a,
             &gfx_font_10x20, ink, GFX_ALIGN_LEFT);
-    int x = x0 + 10 + wa + 16;
+    x += wa + 16;
     if (up && r == SRVN_RAIL_FAULT) {
         if (srvn_fault_text(v, b, sizeof(b)) > 0u) {
             field(c, &x, b, UI_DANGER);
@@ -149,13 +155,13 @@ static void draw_strip(gfx_canvas_t *c)
         }
         snprintf(b, sizeof(b), TR(SVN_TOTAL),
                  srvn_win(v) ? srvn_fmt_a(total, t, sizeof(t)) : "--");
-        field(c, &x, b, UI_TEXT);
+        field(c, &x, b, UI_CURR);
         unsigned on = 0u;
         for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
             on += (v->f.port_on >> k) & 1u;
         }
         snprintf(b, sizeof(b), TR(SVN_PORTS), on);
-        field(c, &x, b, UI_TEXT_DIM);
+        field(c, &x, b, r == SRVN_RAIL_OFF && on != 0u ? UI_WARN : UI_TEXT_DIM);
     }
     if (up) {
         char t[16];
@@ -225,7 +231,9 @@ static void draw_footer(gfx_canvas_t *c)
         return;
     }
     if (sn_is_off(SRVN_P_CH_PORT, 0)) {
-        draw_off(c, SRVN_P_CH_PORT, 0, TR(SVN_PORT_OFF_BTN));
+        /* One port of the group: an outline, as on the PORTS tab. */
+        ui_button_outline(c, srvn_part_rect(SRVN_P_CH_PORT, 0), TR(SVN_PORT_OFF_BTN),
+                          UI_DANGER, false, true, UI_FONT_LABEL);
     } else {
         sn_draw_hold(c, SRVN_P_CH_PORT, 0, TR(SVN_CV_PORT_ON), UI_ACTION_ACTIVE);
     }
@@ -244,11 +252,9 @@ void sn_draw_list(gfx_canvas_t *c)
     const gfx_rect_t box = gfx_rect_make(SN_LIST_X, SN_LIST_Y, SN_LIST_W,
                                          SN_LIST_HEAD + SRVN_LIST_ROWS * SN_LIST_RP + 4);
     ui_choice_list(c, box);
-    gfx_draw_round_rect(c, box.x, box.y, box.w, box.h, UI_R_CARD, UI_ACCENT);
     char t[48];
     snprintf(t, sizeof(t), TR(SVN_LIST_TITLE), k + 1u);
-    sn_text(c, gfx_rect_make(box.x + 16, box.y + 4, box.w - 32, SN_LIST_HEAD - 8), t,
-            &gfx_font_12x24, UI_ACCENT, GFX_ALIGN_LEFT);
+    ui_panel_header(c, box, t, UI_ACCENT);
     const char *const rows[SRVN_LIST_ROWS - 1] = {
         TR(OFF), "PASS-THROUGH", "BENCH",
     };

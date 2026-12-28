@@ -216,6 +216,34 @@ TEST_CASE(the_link_decides_the_face_before_the_screen)
     CHECK_EQ(s.face, DIAL_FACE_WAITING);
 }
 
+/* SCREEN is the first packet of a link: until STATE or LIVE comes the face
+ * says neither SAFE nor ARMED, and asks for no ARM. */
+TEST_CASE(no_pill_before_state_or_live)
+{
+    static const struct {
+        uint8_t face;
+        int model;
+    } k[] = { { DK_FACE_MOTOR, DM_MOTOR_ARMED }, { DK_FACE_SERVO, DM_SERVO_LIVE },
+              { DK_FACE_OTHER, DM_OTHER } };
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        dial_model_t m;
+        dial_scene_t s;
+        dial_model(&m, k[i].model, DK_LANG_EN);
+        dk_face_link_reset(&m.face);
+        dm_screen(&m, k[i].face, DK_LANG_EN, "SCREEN");
+        CHECK(!m.face.have_state && !m.face.have_motor && !m.face.have_servo);
+        dial_scene_build(&s, &m.face, &m.view, DK_LANG_EN);
+        CHECK_EQ(s.pill, DIAL_PILL_NONE);
+        CHECK_STR_EQ(s.hint[0].text, "");
+        CHECK(dm_state(&m, DK_STA_ARMED));
+        dial_scene_build(&s, &m.face, &m.view, DK_LANG_EN);
+        CHECK_EQ(s.pill, DIAL_PILL_ARMED);
+        CHECK(dm_state(&m, 0));
+        dial_scene_build(&s, &m.face, &m.view, DK_LANG_EN);
+        CHECK_EQ(s.pill, DIAL_PILL_SAFE);
+    }
+}
+
 TEST_CASE(a_reading_without_its_valid_bit_shows_two_dashes_and_no_arc)
 {
     dial_model_t m;
@@ -254,9 +282,9 @@ TEST_CASE(a_reading_without_its_valid_bit_shows_two_dashes_and_no_arc)
 TEST_CASE(readings_are_written_with_their_units_and_their_types_colours)
 {
     static const uint8_t motor_col[DIAL_CELLS] = {
-        UI_C_ACCENT, UI_C_RPM, UI_C_VOLT, UI_C_CURR, UI_C_POWER, UI_C_LILAC };
+        UI_C_ACCENT, UI_C_RPM, UI_C_VOLT, UI_C_CURR, UI_C_POWER, UI_C_TEMP };
     static const uint8_t servo_col[DIAL_CELLS] = {
-        UI_C_ACCENT, UI_C_TEAL, UI_C_LILAC, UI_C_VOLT, UI_C_CURR, UI_C_POWER };
+        UI_C_ACCENT, UI_C_MEASURED, UI_C_LILAC, UI_C_VOLT, UI_C_CURR, UI_C_POWER };
     static const char *const motor_txt[DIAL_CELLS][2] = {
         { "42", "%" }, { "12584", "rpm" }, { "22.4", "V" }, { "18.3", "A" },
         { "410", "W" }, { "41", "\xC2\xB0" "C" } };
@@ -672,6 +700,7 @@ int main(void)
     RUN(the_generated_ring_tables_are_what_gfx_ring_build_makes);
     RUN(every_fixed_model_shows_its_face);
     RUN(the_link_decides_the_face_before_the_screen);
+    RUN(no_pill_before_state_or_live);
     RUN(a_reading_without_its_valid_bit_shows_two_dashes_and_no_arc);
     RUN(readings_are_written_with_their_units_and_their_types_colours);
     RUN(each_value_and_its_unit_take_one_colour_per_type);

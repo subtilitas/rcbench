@@ -109,7 +109,23 @@ uint32_t panel_pair_errors(void);
 const char *panel_pair_alert(void);
 
 /**
- * @brief Frame task: what the band's arm chip adds for the node.
+ * @brief Frame task: what the band's arm chip adds for the node.  A word for
+ *        the band alone (test_pair_chip.py): a state is panel_pair_waits()'s
+ *        or panel_pair_quiet()'s.
  * @return UI_NODE_* (ui_screen.h).
  */
 uint8_t panel_pair_chip(void);
+
+/**
+ * @brief Frame task: whether a card of the node waits, or the node drives
+ *        (bench_pair_waits()).
+ * @return pair_waits_t.
+ */
+uint8_t panel_pair_waits(void);
+
+/**
+ * @brief Any task: whether nothing of the node is on, waits or failed
+ *        (bench_pair_quiet()).
+ * @return true then, and before the pair's first step.
+ */
+bool panel_pair_quiet(void);

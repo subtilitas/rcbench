@@ -89,7 +89,7 @@ void draw_port(gfx_canvas_t *c)
     const bool warn = svs_port_line(line, sizeof(line));
     const int ty = r.y + (r.h - 20) / 2;
     gfx_text(c, r.x + PORT_LABEL_DX, ty, TR(SVH_PORT), SV_FONT_LABEL,
-             locked ? ui_theme_color(UI_C_TEXT_FAINT)
+             locked ? ui_theme_color(UI_C_TEXT_OFF)
                     : ui_theme_color(UI_C_TEXT_DIM), 1);
     gfx_text_in(c, (gfx_rect_t){ (int16_t)(r.x + 80), r.y,
                                  (int16_t)(r.w - 80 - PORT_VALUE_DX), r.h },
@@ -166,9 +166,11 @@ void draw_footer(gfx_canvas_t *c)
         /* The ports' 5V stays on across SERVO's screens: the hub, which
          * shows no PROG 5V box, names it and its reading in the middle
          * slot. */
-        gfx_text_in(c, ui_footer_rect(UI_FOOTER_HOLD),
-                    hub_p5_line(line, sizeof(line)), &gfx_font_12x24,
-                    ui_theme_color(UI_C_WARN), 1, GFX_ALIGN_CENTER);
+        const gfx_rect_t r = ui_footer_rect(UI_FOOTER_HOLD);
+        const char *t = hub_p5_line(line, sizeof(line));
+        const gfx_font_t *f = &gfx_font_12x24;
+        (void)ui_text_on(c, r.x + (r.w - UI_BOLT_W - gfx_text_width(f, t, 1)) / 2,
+                         r.y + (r.h - f->height) / 2, t, f);
     }
     if (svs_list_offered()) {
         ui_footer_settings(c, s.fp_pressed == FP_SETTINGS,

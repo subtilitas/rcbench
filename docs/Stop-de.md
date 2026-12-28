@@ -1,10 +1,13 @@
-# STOP als Not-Aus
+# STOP: anhalten und lösen
 
 <sub>[English](Stop.md) · **Deutsch**</sub>
 
-Die Taste STOP am Panel verhält sich wie ein Not-Aus-Taster. Eine Berührung
-stoppt den Prüfstand und setzt STOP. Halte STOP 2s, um das Lösen
-einzuleiten. [Sicherheit](Safety-de.md) beschreibt die weiteren
+Eine Berührung der Taste STOP am Panel stoppt den Prüfstand und setzt STOP.
+Halte STOP 2s, um das Lösen einzuleiten. STOP ist eine Taste auf dem Glas:
+Sie braucht den Touch-Controller, das Panel und sein Programm. Der rote
+Taster am Gehäuse
+([STOP-Taster am Prüfstand](Safety-de.md#stop-taster-am-prüfstand)) braucht
+nichts davon. [Sicherheit](Safety-de.md) beschreibt die weiteren
 Stoppmechanismen, die Heartbeat-Leitung und die eigene Sperre des IOmcu. Der Code ist
 `shared/safety/stop_latch.c`, `arming_held()` in `shared/safety/arming.c`
 und `shared/ui/frame/stop_hold.c`, auf dem Host getestet in `test_stop_latch`,
@@ -16,7 +19,8 @@ und `shared/ui/frame/stop_hold.c`, auf dem Host getestet in `test_stop_latch`,
   [Sicherheit](Safety-de.md#stoppmechanismen) beschrieben. STOP bleibt
   gesetzt, wenn der Finger abhebt, die Seite wechselt oder die
   Verbindung wiederhergestellt wird.
-- **Gesetzt.** STOP bleibt rot in einem gelben Rahmen von 3px und zeigt
+- **Gesetzt.** STOP bleibt rot in einem hellen Rahmen von 3px (dunkel im
+  hellen Thema) und zeigt
   `GESTOPPT` über `2s HALTEN ZUM LÖSEN`. Das Feld für den ARM-Zustand im Band zeigt STOP
   statt SAFE oder ARMED. ARM, AUSGANG EIN, PROG 5V EIN, der Start eines Tests oder Endlagenlaufs werden
   mit der Meldung `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.` abgelehnt. Die
@@ -25,7 +29,7 @@ und `shared/ui/frame/stop_hold.c`, auf dem Host getestet in `test_stop_latch`,
   ihrer Stopp-Zeile ab. Ein ARM löst diesen Stopp nicht.
 - **Halten zum Lösen.** Ein Druck auf ein gesetztes STOP ist ebenfalls
   ein STOP und beginnt das Halten zum Lösen: die Füllung geht in 2s von Rot
-  zum Gelb des Rahmens über. Die 2s zählen ab dem zweiten Frame nach dem
+  zur Farbe des Rahmens über. Die 2s zählen ab dem zweiten Frame nach dem
   Druck: der Frame, der den Druck verteilt, und der Frame danach zählen
   nichts, sodass ein langer Frame beim Druck das Halten nicht vor 2s beendet.
   Das Halten zählt nur bei einer ununterbrochenen

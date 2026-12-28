@@ -404,10 +404,22 @@ jobs:
       - name: The web pages quote the panel's words by their ID
         run: python3 tools/gen_panel_words.py --check
 
-      # The 4 colours of LOGS' comparison stay at least 28 apart (CIE76)
-      # under protanopia, deuteranopia and tritanopia in both themes.
-      - name: Comparison colours stay apart
+      # The palette of both themes: 4.5 to 1 for every ink on every ground it
+      # is drawn on, 7 to 1 for the light theme's text, labels and notes; the
+      # files LOGS compares and the quantities stay apart (CIE76) for normal
+      # and colour-blind eyes; no screen writes a colour of its own.
+      - name: The palette holds its contrast and its distances
         run: python3 tools/check_palette.py --check
+
+      # The web pages, the help, the privacy page and the icons of the browser
+      # tab take their colours from the panel's table.
+      - name: The web pages have the panel's colours
+        run: python3 tools/gen_web_tokens.py --check
+
+      # A card has cut corners and a key round ones, both drawn by
+      # ui_shapes.c; no screen draws a corner of its own but a picture's.
+      - name: Cards are cut and keys are round
+        run: python3 tools/check_shapes.py --check
 
       # The documents follow the writing rules: no " -- " dashes, no
       # marketing words, no narrator, no history words, no emoji, no stale
@@ -538,6 +550,12 @@ jobs:
       # any other fails, in either language.
       - name: Every string fits where it is drawn
         run: python3 tools/render_ui.py --fit
+
+      # The contrast of every word on the ground it is drawn on, every view in
+      # both themes, against check_palette.py's limits.  The exceptions are
+      # listed in the tool with their reasons.
+      - name: Every word reads in both themes
+        run: python3 tools/ui_contrast.py --check
 
   host-frames:
     name: Frame cost of every screen

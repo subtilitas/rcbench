@@ -15,6 +15,7 @@
  */
 #include "settings_rig.h"
 
+#include "link_pages_power.h"
 #include "wl_search.h"
 
 #include "wireless_srv.h"
@@ -177,11 +178,35 @@ TEST_CASE(the_word_names_what_is_live_first)
     v.f.port_on = 0x0002u;
     CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink),
                  TR(SNODE_ST_PORTS_ON));
+    /* A closed switch with no rail behind it: amber as in the band, no
+     * bolt. */
     CHECK(ink == UI_WARN);
+    CHECK(!wireless_srv_word_on(&v));
+    /* The rail on its way is amber, by the flag and by the power state. */
+    v.f.flags |= RCNODE_SF_RAIL_BUSY;
+    CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink),
+                 TR(SNODE_RAIL_STARTING));
+    CHECK(ink == UI_WARN);
+    CHECK(!wireless_srv_word_on(&v));
     v.f.flags |= RCNODE_SF_RAIL;
+    v.pw_fresh = true;
+    v.pw.state = 3u;
+    CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink),
+                 TR(SNODE_RAIL_STARTING));
+    CHECK(ink == UI_WARN);
+    v.pw.state = LINK_PW_STATE_RUN;
     CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink),
                  TR(SNODE_ST_RAIL_ON));
+    CHECK(ink == UI_DANGER);
+    CHECK(wireless_srv_word_on(&v));
+    wireless_pane_set_srv(&v);
+    CHECK(wireless_pane_on(WL_ENTRY_SRV));
+    CHECK(!wireless_pane_on(WL_ENTRY_DIAL));
+    v.f.arm = RCNODE_SRV_ARM_ASK;
+    CHECK(!wireless_srv_word_on(&v));
     v.f.arm = RCNODE_SRV_ARMED;
+    CHECK(wireless_srv_word_on(&v));
+    CHECK(!wireless_srv_word_on(NULL));
     CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink), "ARMED");
     CHECK(ink == UI_DANGER);
     v = linked();
@@ -197,6 +222,7 @@ TEST_CASE(the_word_names_what_is_live_first)
                  "PANEL LOST");
     settings_set(SET_SNODE_EN, 0.0f);
     CHECK_STR_EQ(wireless_srv_state(buf, sizeof buf, &ink), TR(OFF));
+    CHECK(!wireless_pane_on(WL_ENTRY_SRV));
 }
 
 TEST_CASE(every_state_word_fits_25_cells)
@@ -464,6 +490,47 @@ TEST_CASE(an_arm_refused_unbonded_names_the_pairing)
     CHECK_STR_EQ(ui_router_alert(), TR(SNODE_ARM_UNBONDED));
 }
 
+/** @brief The red pixels of @p r on the canvas.  @param r Panel coordinates.
+ *  @return how many */
+static int red_in(gfx_rect_t r)
+{
+    int n = 0;
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            n += s_fb[(size_t)y * W + (size_t)x] == UI_DANGER;
+        }
+    }
+    return n;
+}
+
+/* WIRELESS' entry and SEARCH name the node's rail in red with the bolt while
+ * it is on, and in another colour while the node is SAFE and off. */
+TEST_CASE(the_entry_and_search_show_a_rail_that_is_on_in_red_with_the_bolt)
+{
+    fresh_hub();
+    settings_set(SET_SNODE_EN, 1.0f);
+    for (int on = 0; on < 2; ++on) {
+        srv_view_t v = linked();
+        if (on != 0) {
+            v.f.flags |= RCNODE_SF_RAIL;
+        }
+        wireless_pane_set_srv(&v);
+        CHECK_EQ(wireless_srv_word_on(&v), on != 0);
+        settings_screen_open_on(SET_CAT_WIRELESS, WL_ENTRY_SRV);
+        ui_router_goto(SCREEN_SETUP);
+        ui_router_render(&s_c, 0);
+        gfx_rect_t r = settings_screen_entry_rect(WL_ENTRY_SRV);
+        r.y = (int16_t)(r.y + UI_BAND_H);
+        CHECK_EQ(red_in(r) > 40, on != 0);
+        wireless_srv_scan_row.tap();
+        CHECK_EQ(ui_router_current(), SCREEN_WL_SEARCH);
+        ui_router_render(&s_c, 0);
+        r = wl_search_part(WLS_PART_UNBIND);
+        const gfx_rect_t col = { r.x, UI_BAND_H, r.w, r.y };
+        CHECK_EQ(red_in(col) > 40, on != 0);
+    }
+}
+
 int main(void)
 {
     RUN(the_bond_rows_follow_the_pairing);
@@ -478,5 +545,6 @@ int main(void)
     RUN(an_arm_refused_says_why_on_the_band);
     RUN(the_node_s_arm_card_reads_confirm_on_the_node);
     RUN(reset_keeps_the_bind);
+    RUN(the_entry_and_search_show_a_rail_that_is_on_in_red_with_the_bolt);
     return test_summary("wireless_srv");
 }

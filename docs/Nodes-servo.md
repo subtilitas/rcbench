@@ -14,7 +14,7 @@ POWER RAIL_MV, PASS SOURCE, PASS_STAT RESET and CHANNELS
 `node_srv_draw.c` (drawing), `node_srv_rail.c` (the rail's state, reasons
 and refusals), `node_srv_touch.c` (touch), `node_srv_spl.c` (the boot splash),
 `node_srv_menu.c` (MENU and its pages), `node_srv_uiset.c` (the screen's
-own settings), `node_ui.c` (the colours, the splash and the foot row the
+own settings), `node_ui.c` (the splash and the foot row the
 display node's screens share) and `node_srv_disp.c` (the `sdisp` task);
 all but the last run in the host suite and in
 `tools/render_node.py`, which draws the pictures on this page.
@@ -69,7 +69,7 @@ success.
 | Part | Box | Content |
 | --- | --- | --- |
 | band | y 0 to 22 | `SERVO NODE` from x 8, `SERVO NODE(9x)` once IDENTITY reads board 4; no button; the link dot and `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` or `IOMCU LOST` from x 180; the state pill at x 256, 60x14: `SAFE`, `ARMED` in red, `FAILSAFE` in amber. A paired panel that sent its name (SRV_WHO) shows by it, such as `rcbench-1A2B`, left of the pill in place of the link word, and from x 8 under STOP or PANEL LOST |
-| graph | x 4, 312 wide, from y 26 to 4px above the tiles | each active output's current over 10s, one colour per output, below y 34; the scale's top 1A, 2A, 3A, 5A, 10A, 20A or 30A, the first at or above the largest sample |
+| graph | x 4, 312 wide, from y 26 to 4px above the tiles | each active output's current over 10s, one colour per output (cyan, yellow, leaf green, pink, violet, brown, blue, teal, white for S1 to S9: none is the green, amber or red of a state), below y 34; the scale's top 1A, 2A, 3A, 5A, 10A, 20A or 30A, the first at or above the largest sample |
 | rail strip | the graph's top, y 28 to 52 | the RAIL button at x 6, 104x24; from x 116 the rail's state and its voltage, below it the reason or VIN; right the active outputs' current together ([The rail](#the-rail)) |
 | tiles, 1 to 3 active | one row 62px high, 312px, 154px and 155px, or 102px wide | `S<k> PT` (PASS-THROUGH) or `S<k> BN` (BENCH) and `>`, the voltage, pulse out, the current, `PK` and the peak |
 | tiles, 4 to 9 active | 3 a row, 40px high, 102px wide, 3px gaps | label and `>`, voltage, pulse out, current |
@@ -127,7 +127,7 @@ A tap on a tile opens the channel view of that output: its name and GPIO
 (`S2 GP18`), its source (`PASS-THROUGH` in cyan, `BENCH`,
 `PROGRAMMING PORT` or the throttle's protocol in amber), and in two columns pulse in and pulse out, the input's
 frame rate and the frames missed since PASS_STAT's last reset, current
-and peak, voltage and port power. A throttle shows THROTTLE in place of
+and peak, voltage and port power (`ON` in red with a bolt while the rail is on and plain without it, `OFF` in amber). A throttle shows THROTTLE in place of
 pulse out and SPEED in place of current. Board 3, and board 4 from
 protocol 4.46, measure both pulses; board 4 before 4.46 shows the pulse
 its PWM slot is commanded to while ARMED (CHAN_CFG's MIN_US plus the
@@ -155,7 +155,7 @@ hold acts off a button. No screen opens or leaves by a swipe or a drag.
 | a press on `RAIL OFF` or `PORT OFF` | switches the rail or the port off on the press, and ends a CONNECT, a LEAVE and a run of the panel on this node ([Safety](Safety.md)) |
 | a hold of 2s on `HOLD 2s: RAIL ON` or `HOLD 2s: PORT ON` | switches it on when the hold fires; the button's bar fills from 300ms |
 
-`BACK` shows a blue face from the press on it to the release, and acts on
+`BACK` shows its word and its edge in cyan from the press on it to the release, and acts on
 the release. On BOND it is grey and takes no tap while the number
 comparison runs or waits for the panel. The FT6336G is read
 every 20ms on the board's I2C bus (IO16 SDA, IO15 SCL, 400kHz). A press
@@ -225,7 +225,7 @@ and `RCNODE_SF_HB_SEEN` 0x1000): both clear `---`, `HB_KNOWN` alone
 
 LANGUAGE has 3 buttons, 312x48: `FROM THE PANEL`, `ENGLISH` and
 `DEUTSCH`. A tap takes that choice at once on every page and saves it.
-The choice in force has the blue face. The line right of `BACK` names the
+The choice in force has its word and its edge in cyan. The line right of `BACK` names the
 linked panel's language, or `NO PANEL LINKED: ENGLISH`.
 
 ![BRIGHTNESS at 75%](img/node-srv-bright.png)
@@ -252,7 +252,7 @@ The rail strip shows the servo rail as the POWER page reports it:
 | --- | --- | --- | --- |
 | `RAIL OFF` | RAIL 0, TRIPPED 0 | STATE 0 (OFF) | grey |
 | `RAIL STARTING` | the screen's RAIL ON under way (the PD mini's step and wait) | STATE 1 to 7 or 9 (the start's steps, HOLD) | amber |
-| `RAIL ON <V>` | RAIL 1, the PD mini's output voltage | STATE 8 (RUN), RAIL_V | green |
+| `RAIL ON <V>` | RAIL 1, the PD mini's output voltage | STATE 8 (RUN), RAIL_V | red, behind a bolt |
 | `RAIL FAULT` | a TRIPPED bit set | STATE 10 (FAULT) | red |
 
 Below the state the strip writes why: on board 4 REASON by name
@@ -277,7 +277,7 @@ not yet read, and otherwise `RAIL`, which does nothing. The channel view repeats
 150x32, and beside it at x 164 the port's button: `HOLD 2s: PORT ON`,
 `PORT OFF`, or `NO PORT SWITCH` (no FITTED bit, board 3 or a board 4
 without the switch), which does nothing. An ON acts after a completed 2s
-hold, never on the press; an OFF acts on the press. A hold does what its
+hold, never on the press, and its button is an outline in green; an OFF acts on the press: `RAIL OFF` is full red, `PORT OFF`, one port of the rail, an outline in red. A hold does what its
 press started on: a press on `RAIL OFF` or `PORT OFF` is no ON when the
 button changes under the finger, and a press on the graph stays a peaks
 reset. A change of the link (STANDALONE, PANEL LOST, STOP, the IOmcu lost
@@ -1147,7 +1147,7 @@ screen draws it within 100ms. Until then the page
 under it stays, and its `RAIL OFF` and `PORT OFF` act. So the short grant of
 a hold for an ON shows no RUN page. The page shows the
 port, the panel by its name or its address, what has power, and `STOP`, 280x56px.
-What has power reads `OUTPUT ON` with a port on, `ALL PORTS ON` with every port on, `RAIL ON`
+What has power stands in red behind a bolt, a start under way in amber. It reads `OUTPUT ON` with a port on, `ALL PORTS ON` with every port on, `RAIL ON`
 with the rail alone, each with the rail's voltage, `RAIL STARTING` or `OUTPUT OFF`. A
 port without a switch (FITTED 0) follows the rail and counts as on with it: on a
 carrier without port switches a grant for one port powers every servo plugged in. STOP acts on the press: it latches, ends

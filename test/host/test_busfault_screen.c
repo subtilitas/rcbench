@@ -437,7 +437,7 @@ TEST_CASE(the_button_fills_towards_the_colour_it_settles_on)
      * The fade is the feedback: without it a two-second hold is a button
      * that does nothing for two seconds. Held longer, it is further along.
      */
-    const gfx_color_t base   = ui_theme_color(UI_C_DANGER);
+    const gfx_color_t base   = ui_theme_color(UI_C_PANEL_HI);
     const gfx_color_t target = ui_theme_color(UI_C_OK);
 
     CHECK_EQ(ui_hold_fill(base, target, 0.0f), base);
@@ -581,7 +581,7 @@ TEST_CASE(an_iomcu_that_answered_before_the_run_keeps_the_hold)
     fresh();
     busfault_screen_set(&quiet);
     (void)heading_face();
-    CHECK_EQ(s_px[4 * SCREEN_W + SCREEN_W - 4], ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(s_px[4 * SCREEN_W + SCREEN_W - 4], ui_theme_color(UI_C_DANGER_FILL));
     down(ack_cx(), ack_cy());
     up(ack_cx(), ack_cy());
     CHECK_EQ(busfault_screen_take_exit(), BUSFAULT_EXIT_NONE);
@@ -624,7 +624,7 @@ TEST_CASE(no_iomcu_has_its_own_heading_and_an_amber_bar)
     CHECK_EQ(s_px[4 * SCREEN_W + SCREEN_W - 4], ui_theme_color(UI_C_WARN));
     busfault_screen_set(&answered);
     CHECK(heading_face() != noio);
-    CHECK_EQ(s_px[4 * SCREEN_W + SCREEN_W - 4], ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(s_px[4 * SCREEN_W + SCREEN_W - 4], ui_theme_color(UI_C_DANGER_FILL));
 }
 
 /* A new report while the button is held asks for a new press: the finger on
@@ -655,7 +655,7 @@ TEST_CASE(an_off_on_the_servo_node_ends_this_hold_as_every_other)
     ui_hold_node_off();
     hold(2 * HOLD_TICKS);
     CHECK_EQ(busfault_screen_take_exit(), BUSFAULT_EXIT_NONE);
-    CHECK_EQ(ack_face(), ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(ack_face(), ui_theme_color(UI_C_PANEL_HI));
     up(ack_cx(), ack_cy());
     down(ack_cx(), ack_cy());
     hold(HOLD_TICKS);

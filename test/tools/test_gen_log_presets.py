@@ -67,8 +67,26 @@ def test_marker_words_and_file_colours():
     assert "END: ['END POINT', 'ENDPUNKT']" in lines
     assert "STEPS: ['STEPS', 'SCHRITTE']" in lines
     colours = "\n".join(g.file_colors())
-    assert "dark: ['#e8f8ff', '#ffbe1a', '#00d0ff', '#ff2470']" in colours
-    assert "light: ['#0a121c', '#c47a00', '#0084ba', '#d0184e']" in colours
+    assert "dark: ['#e8f8ff', '#08aec5', '#ac65ff', '#cd6120']" in colours
+    assert "light: ['#081018', '#187194', '#6214d5', '#6a2800']" in colours
+
+
+def test_series_have_the_panels_colours_by_quantity():
+    """The units' roles, the measured columns and each role's colour."""
+    text = "\n".join(g.series_colors())
+    assert "  'mA': 'CURR'," in text and "  'deg': 'ACCENT'," in text
+    assert "MEASURED: readonly string[] = ['angle', 'measured'];" in text
+    assert "ACCENT: '#00f0ff'" in text and "MEASURED: '#081018'" in text
+
+
+def test_a_missing_theme_is_refused(monkeypatch, tmp_path):
+    """A theme file without a palette is an error, not an empty table."""
+    path = tmp_path / "shared" / "theme"
+    path.mkdir(parents=True)
+    (path / "ui_theme.c").write_text("", encoding="utf-8")
+    monkeypatch.setattr(g, "ROOT", tmp_path)
+    with pytest.raises(g.TableError):
+        g.themes()
 
 
 def test_a_missing_marker_text_is_refused(monkeypatch):

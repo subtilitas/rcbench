@@ -7,7 +7,7 @@ security rules of the pages are unchanged. The folder has no dependency.
 
 | File | Content | Used by |
 |---|---|---|
-| `tokens.css` | The color tokens of the light and the dark theme: page, surface, ink, muted, border, accent, danger, ok, warn, note and the backgrounds of the last four. | all four, through `shell.css` |
+| `tokens.css` | The color tokens of the light and the dark theme: page, surface, key, ink, muted, border, accent, danger, ok, warn, note and the backgrounds of the last four. Written by `tools/gen_web_tokens.py`. | all four, through `shell.css` |
 | `series.css` | The 8 categorical colors `--s1` to `--s8`, for each theme. | log viewer, inlay creator |
 | `nav.css` | The rules of the links to the other pages. Written by `tools/web_nav.py`. | all four, through `shell.css` |
 | `shell.css` | Imports `tokens.css` and `nav.css`, then the base rules, the header (`.top`), the language switch (`.lang`), the page column (`.page`) and the card (`.card`). | all four |
@@ -24,8 +24,22 @@ inside `@media print`.
 A token has one value in the light theme and one in the dark theme. Apps do
 not define a shared token again; `test/tokens.test.ts` fails when one does.
 The text and status colors read at 4.5:1 or more on the surface and on the
-page background in both themes. `--ok` is `#14532d` (9.1:1 on the surface) in
-the light theme and `#9be3b4` (11.5:1) in the dark theme.
+page background in both themes.
+
+The values are those of the panel. `shared/theme/ui_theme.c` is the one table
+of colors; `tools/gen_web_tokens.py` writes `tokens.css`, the tokens of the
+help's sheet (`help/site/help.css`), those of `privacy/index.html` and the icon
+of every page. Its `--check` runs in CI (continuous integration). It fails when
+a file differs from the table and when a pair is under its contrast: 7:1 for
+the text and the muted text of the light theme, 4.5:1 for every other ink, 3:1
+for a border.
+
+## Shapes
+
+A card is cut at two corners where the browser knows `corner-shape`, else it
+has square ones. A key has round corners of 8px. The page's name stands in the
+tag of the panel's home key. The chosen part of a choice is raised and has its
+word in the accent. The keyboard focus is a line of 3px in the accent.
 
 The configurator's PDF export reads `tokens.css` and its own `src/style.css`
 as one text, so the print set and the tokens it does not set again come from

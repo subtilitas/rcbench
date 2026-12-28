@@ -508,6 +508,9 @@ void kpn_warn_leave(void)
         warn_open(W_LEAVE, false, TR(KP_LEAVE_TITLE), TR(KP_HOLD_LEAVE),
                   TX_HOLD_HINT_LEAVE, false);
     }
+    if (drop || cycles) {
+        sprog_page_cuts(&k.f);
+    }
     if (doubt) {
         warn_text(KST_PROG_DANGER, TR(KP_LEAVE_DOUBT_1));
         warn_text(KST_PROG_DANGER, TR(KP_LEAVE_DOUBT_2));

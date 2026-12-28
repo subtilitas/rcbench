@@ -179,23 +179,23 @@ each background. The minimum for graphics is 3:1. The first 4 backgrounds are
 the page tokens `--surface` and `--bg` of `src/style.css` in both themes. The
 fifth is the card of the part drawings.
 
-| Colour | Core | Casing | light surface #ffffff | light page #f4f5f7 | dark surface #171b22 | dark page #0e1116 | drawing card #efebe3 |
+| Colour | Core | Casing | light surface #ffffff | light page #e7effa | dark surface #0e1621 | dark page #020509 | drawing card #efebe3 |
 |---|---|---|---:|---:|---:|---:|---:|
-| red | `#d6281e` | none | 5.02 | 4.60 | 3.44 | 3.77 | 4.22 |
-| black | `#15191f` | `#c9d1dc` | 17.64 (core) | 16.17 (core) | 11.21 (casing) | 12.28 (casing) | 14.83 (core) |
-| white | `#f4f5f7` | `#15191f` | 17.64 (casing) | 16.17 (casing) | 15.83 (core) | 17.34 (core) | 14.83 (casing) |
-| orange | `#c96a0a` | none | 3.78 | 3.47 | 4.56 | 5.00 | 3.18 |
-| ochre | `#9a8000` | none | 3.84 | 3.52 | 4.49 | 4.92 | 3.23 |
-| olive | `#688c12` | none | 3.93 | 3.60 | 4.40 | 4.82 | 3.30 |
-| green | `#1c9440` | none | 3.92 | 3.59 | 4.41 | 4.83 | 3.30 |
-| teal | `#0e918b` | none | 3.86 | 3.54 | 4.47 | 4.90 | 3.25 |
-| cyan | `#1a8ac8` | none | 3.81 | 3.49 | 4.53 | 4.97 | 3.20 |
-| blue | `#4a74ea` | none | 4.22 | 3.87 | 4.09 | 4.48 | 3.55 |
-| violet | `#9163f2` | none | 3.98 | 3.65 | 4.33 | 4.75 | 3.35 |
-| magenta | `#c247cf` | none | 4.12 | 3.78 | 4.19 | 4.59 | 3.47 |
-| pink | `#e0478a` | none | 3.86 | 3.54 | 4.47 | 4.90 | 3.25 |
-| brown | `#9a6a45` | none | 4.64 | 4.26 | 3.72 | 4.07 | 3.91 |
-| grey | `#79838f` | none | 3.85 | 3.53 | 4.49 | 4.91 | 3.24 |
+| red | `#d6281e` | none | 5.02 | 4.33 | 3.62 | 4.07 | 4.22 |
+| black | `#15191f` | `#c9d1dc` | 17.64 (core) | 15.22 (core) | 11.80 (casing) | 13.26 (casing) | 14.83 (core) |
+| white | `#f4f5f7` | `#15191f` | 17.64 (casing) | 15.22 (casing) | 16.66 (core) | 18.72 (core) | 14.83 (casing) |
+| orange | `#c96a0a` | none | 3.78 | 3.27 | 4.80 | 5.40 | 3.18 |
+| ochre | `#9a8000` | none | 3.84 | 3.32 | 4.73 | 5.31 | 3.23 |
+| olive | `#688c12` | none | 3.93 | 3.39 | 4.63 | 5.20 | 3.30 |
+| green | `#1c9440` | none | 3.92 | 3.38 | 4.64 | 5.21 | 3.30 |
+| teal | `#0e918b` | none | 3.86 | 3.33 | 4.71 | 5.29 | 3.25 |
+| cyan | `#1a8ac8` | none | 3.81 | 3.29 | 4.77 | 5.36 | 3.20 |
+| blue | `#4a74ea` | none | 4.22 | 3.64 | 4.31 | 4.84 | 3.55 |
+| violet | `#9163f2` | none | 3.98 | 3.44 | 4.56 | 5.13 | 3.35 |
+| magenta | `#c247cf` | none | 4.12 | 3.56 | 4.41 | 4.96 | 3.47 |
+| pink | `#e0478a` | none | 3.86 | 3.33 | 4.71 | 5.29 | 3.25 |
+| brown | `#9a6a45` | none | 4.64 | 4.01 | 3.91 | 4.40 | 3.91 |
+| grey | `#79838f` | none | 3.85 | 3.32 | 4.72 | 5.31 | 3.24 |
 
 `test/cli.test.ts` fails when this table differs from the output of
 `node drawings/cli.ts --palette`.

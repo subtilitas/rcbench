@@ -814,26 +814,26 @@ static void draw_numbers(gfx_canvas_t *c)
 static void draw_bar(gfx_canvas_t *c, bool lost)
 {
     if (s.hint_s > 0.0f) {
-        gfx_fill_rect(c, 0, 0, W, BAR_H, ui_theme_color(UI_C_WARN));
+        gfx_fill_rect(c, 0, 0, W, BAR_H, ui_theme_color(UI_C_WARN_FILL));
         const int th = gfx_text_height(BF_FONT_BODY, 1);
         gfx_text(c, COL_X, (BAR_H - th) / 2, ui_tr((ui_text_id_t)s.hint_id),
-                 BF_FONT_BODY, ui_theme_color(UI_C_TEXT_ON_LIGHT), 1);
+                 BF_FONT_BODY,
+                 ui_fill_ink(ui_theme_color(UI_C_WARN_FILL)), 1);
         return;
     }
     /* A bus on which nothing answered is not a fault yet: the warning's
      * amber, not the danger's red. */
     const bool noio = tap_leaves();
-    gfx_fill_rect(c, 0, 0, W, BAR_H,
-                  ui_theme_color(s.back ? UI_C_OK
-                                 : noio ? UI_C_WARN : UI_C_DANGER));
+    const gfx_color_t bar = ui_theme_color(s.back ? UI_C_OK
+                                           : noio ? UI_C_WARN_FILL
+                                                  : UI_C_DANGER_FILL);
+    gfx_fill_rect(c, 0, 0, W, BAR_H, bar);
     const int hh = gfx_text_height(BF_FONT_HEAD, 1);
     gfx_text(c, COL_X, (BAR_H - hh) / 2,
              s.back ? TR(BF_TITLE_BACK)
              : noio ? TR(BF_NOIO_TITLE)
              : lost ? TR(BF_TITLE_LOST) : TR(BF_TITLE_FAULT),
-             BF_FONT_HEAD,
-             (s.back || noio) ? ui_theme_color(UI_C_TEXT_ON_LIGHT)
-                              : GFX_WHITE, 1);
+             BF_FONT_HEAD, ui_fill_ink(bar), 1);
 }
 
 /**
@@ -951,16 +951,15 @@ static void render(gfx_canvas_t *c, int buffer_index)
     /*
      * The button is the only thing that moves, and it is repainted every
      * frame: the hold fades across two seconds, so a frame that skipped it
-     * would be a step in the fade.  Danger red while it waits to be held,
-     * fading to the OK green it settles on: the other way round from ARM,
-     * because it leaves a fault behind.  A tap has no fill to fade.
+     * would be a step in the fade.  Neutral while it waits to be held: it
+     * switches nothing off; fading to the OK green it settles on.  A tap has no fill to fade.
      */
     ui_hold_button(c, gfx_rect_make(ACK_X, ACK_Y, ACK_W, ACK_H),
                    s.left        ? TR(BF_ACKNOWLEDGED)
                    : s.back      ? TR(BF_HOLD_RECONNECT)
                    : tap_leaves() ? TR(BF_TAP_CONTINUE)
                                   : TR(BF_HOLD),
-                   ui_theme_color(tap_leaves() ? UI_C_PANEL_HI : UI_C_DANGER),
+                   ui_theme_color(UI_C_PANEL_HI),
                    ui_theme_color(UI_C_OK), &s.hold,
                    tap_leaves() && s.pressed, true, BF_FONT_LABEL);
 }

@@ -17,6 +17,7 @@
 #include "wireless_node.h"
 #include "wl_search.h"
 #include "srv_bond.h"
+#include "srvn_model.h"
 
 /** @brief The node as the panel last read it. */
 static srv_view_t s_srv;
@@ -68,6 +69,7 @@ static void search_view(wls_view_t *out)
     wln_search_view(&s_f, out);
     (void)wireless_pane_srv_word(&s_srv, out->word, sizeof(out->word),
                                  &out->word_ink);
+    out->word_on = wireless_srv_word_on(&s_srv);
 }
 
 /** @brief SEARCH's bind of found node @p i.  @param i Its row. */
@@ -553,6 +555,28 @@ bool wireless_srv_owns(setting_id_t id)
 }
 
 /**
+ * @brief Whether a node's rail is on.
+ * @param v The view, fresh.
+ * @return true for on as the frame or the power state says; false while it
+ *         starts.
+ */
+static bool rail_on(const srv_view_t *v)
+{
+    const srvn_rail_t r = srvn_rail(v);
+    return r == SRVN_RAIL_ON
+           || (r != SRVN_RAIL_STARTING && (v->f.flags & RCNODE_SF_RAIL) != 0u);
+}
+
+bool wireless_srv_word_on(const srv_view_t *v)
+{
+    if (v == NULL || v->link != (uint8_t)SRV_LINK_UP
+        || v->f.arm == RCNODE_SRV_ARM_ASK) {
+        return false;
+    }
+    return v->f.arm != RCNODE_SRV_SAFE || rail_on(v);
+}
+
+/**
  * @brief The word of a node with a current frame: what is live first.
  * @param v   The view, fresh.
  * @param buf The text.  @param n Its size.
@@ -568,11 +592,18 @@ static gfx_color_t live_word(const srv_view_t *v, char *buf, size_t n)
         snprintf(buf, n, "%s", arm_word(v->f.arm));
         return UI_DANGER;
     }
-    if ((v->f.flags & (RCNODE_SF_RAIL | RCNODE_SF_RAIL_BUSY)) != 0u) {
-        snprintf(buf, n, "%s", TR(SNODE_ST_RAIL_ON));
+    /* The rail as the SERVO NODE screen names it: amber while it starts. */
+    if (srvn_rail(v) == SRVN_RAIL_STARTING) {
+        snprintf(buf, n, "%s", TR(SNODE_RAIL_STARTING));
         return UI_WARN;
     }
+    if (rail_on(v)) {
+        snprintf(buf, n, "%s", TR(SNODE_ST_RAIL_ON));
+        return UI_DANGER;
+    }
     if ((v->f.port_on & 0x01FFu) != 0u) {
+        /* The switches alone: nothing is on them without the rail.  Amber,
+         * as the band's NODE PORT ON. */
         snprintf(buf, n, "%s", TR(SNODE_ST_PORTS_ON));
         return UI_WARN;
     }
@@ -635,6 +666,11 @@ const char *wireless_pane_srv_word(const srv_view_t *v, char *buf, size_t n,
         *ink = col;
     }
     return buf;
+}
+
+bool wireless_srv_state_on(void)
+{
+    return settings_get_bool(SET_SNODE_EN) && wireless_srv_word_on(&s_srv);
 }
 
 const char *wireless_srv_state(char *buf, size_t n, gfx_color_t *ink)

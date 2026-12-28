@@ -595,8 +595,7 @@ bool angle_pick_draw_entry(gfx_canvas_t *c, int k, gfx_color_t fill,
     snprintf(low, sizeof(low), "%.*s", (int)alen, addr);
     ui_button_font(c, r, NULL, fill, down, true, SV_FONT_LABEL);
     const gfx_color_t ink = refused ? ui_theme_color(UI_C_WARN)
-                            : ui_is_light(fill) ? UI_TEXT_ON_LIGHT
-                                                : UI_TEXT;
+                            : ui_fill_ink(fill);
     /* 20px over 16px with 2px between: 5px above and below in 48px. */
     const int y0 = r.y + (r.h - 38) / 2;
     gfx_text_in(c, (gfx_rect_t){ r.x, (int16_t)y0, r.w, 20 }, top,

@@ -70,7 +70,7 @@ static void band_look(uint8_t roles, int *danger, uint32_t *hash)
     for (int y = 0; y < UI_BAND_H; ++y) {
         for (int x = 0; x < W; ++x) {
             const gfx_color_t px = fb[(size_t)y * W + x];
-            if (px == ui_theme_color(UI_C_DANGER)) { ++*danger; }
+            if (px == ui_theme_color(UI_C_DANGER_FILL)) { ++*danger; }
             *hash = (*hash ^ (uint32_t)px) * 16777619u;
         }
     }
@@ -134,15 +134,19 @@ TEST_CASE(the_fault_chip_text_reads_on_its_fill_in_both_themes)
         ui_router_render(&cv, 0);
         gfx_rect_t r;
         CHECK(ui_band_chip_rect(&st, UI_BAND_CHIP_FAULT, &r));
-        const gfx_color_t fill = ui_theme_color(UI_C_WARN);
-        const gfx_color_t ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
+        /* Dark in both themes: the page's own ink in the light one. */
+        const gfx_color_t fill = ui_theme_color(UI_C_WARN_FILL);
+        const gfx_color_t ink  = ui_theme_color(
+            th == (int)UI_THEME_DARK ? UI_C_TEXT_ON_FILL : UI_C_TEXT);
+        const gfx_color_t not_ink = ui_theme_color(
+            th == (int)UI_THEME_DARK ? UI_C_TEXT : UI_C_TEXT_ON_FILL);
         int ink_px = 0;
         int text_px = 0;
         for (int y = r.y; y < r.y + r.h; ++y) {
             for (int x = r.x + r.h; x < r.x + r.w - r.h; ++x) {
                 const gfx_color_t px = fb[(size_t)y * W + x];
                 ink_px  += (px == ink);
-                text_px += (px == ui_theme_color(UI_C_TEXT));
+                text_px += (px == not_ink);
             }
         }
         CHECK(ink_px > 0);
@@ -648,8 +652,9 @@ TEST_CASE(the_safe_chip_names_a_held_port_and_a_move)
         CHECK(help.h > plain_help.h);
         REQUIRE(ui_band_chip_colors(&st, UI_BAND_CHIP_ARMED, &fill,
                                          &ink));
-        CHECK_EQ(fill, ui_theme_color(UI_C_WARN));
-        CHECK_EQ(ink, ui_theme_color(UI_C_TEXT_ON_LIGHT));
+        /* A held port is amber; a servo that moves is red, as all that is on. */
+        CHECK_EQ(fill, ui_theme_color(k == 3 ? UI_C_PANEL_SUNK : UI_C_WARN));
+        CHECK_EQ(ink, ui_theme_color(k == 3 ? UI_C_DANGER : UI_C_TEXT_ON_FILL));
 
         /* A latched STOP reads STOP, an arm its role: neither names it. */
         ui_bench_status_t stop = st;
@@ -657,7 +662,7 @@ TEST_CASE(the_safe_chip_names_a_held_port_and_a_move)
         CHECK(!ui_band_safe_drives(&stop));
         REQUIRE(ui_band_chip_colors(&stop, UI_BAND_CHIP_ARMED, &fill,
                                          NULL));
-        CHECK_EQ(fill, ui_theme_color(UI_C_DANGER));
+        CHECK_EQ(fill, ui_theme_color(UI_C_DANGER_FILL));
         ui_bench_status_t armed = st;
         armed.armed = true;
         CHECK(!ui_band_safe_drives(&armed));
@@ -678,6 +683,52 @@ TEST_CASE(the_safe_chip_names_a_held_port_and_a_move)
     CHECK_EQ(ui_band_prog_port(3u), 4u);
     CHECK_EQ(ui_band_prog_port(PROG5V_HELD_SOME), UI_PROG_PORT_SOME);
     CHECK_EQ(ui_band_prog_port(PROG5V_HELD_NONE), 0u);
+}
+
+/* Every state of the node with a move and a held port: what is on is a red
+ * outline whatever stands beside it, amber only where nothing is on. */
+TEST_CASE(what_is_on_comes_before_all_that_is_not)
+{
+    static const uint8_t nodes[] = { UI_NODE_NONE, UI_NODE_CONFIRM,
+                                     UI_NODE_ARMED, UI_NODE_RAIL,
+                                     UI_NODE_PORT };
+    static const uint8_t ports[] = { 0u, 2u, UI_PROG_PORT_SOME };
+    for (size_t i = 0; i < 5u * 2u * 3u; ++i) {
+        ui_bench_status_t st = k_all_chips;
+        st.node = nodes[i % 5u];
+        st.prog_moving = (i / 5u) % 2u != 0u;
+        st.prog_port = ports[i / 10u];
+        const bool drives = st.node == UI_NODE_ARMED;
+        const bool on = st.node == UI_NODE_RAIL || st.prog_moving;
+        const bool waits = st.node != UI_NODE_NONE || st.prog_port != 0u;
+        gfx_color_t fill, ink;
+        REQUIRE(ui_band_chip_colors(&st, UI_BAND_CHIP_ARMED, &fill, &ink));
+        if (drives) {
+            CHECK_EQ(fill, ui_theme_color(UI_C_DANGER_FILL));
+        } else if (on) {
+            CHECK_EQ(fill, ui_theme_color(UI_C_PANEL_SUNK));
+            CHECK_EQ(ink, ui_theme_color(UI_C_DANGER));
+        } else if (waits) {
+            CHECK_EQ(fill, ui_theme_color(UI_C_WARN));
+        } else {
+            CHECK(fill != ui_theme_color(UI_C_WARN));
+        }
+        /* Its help says more than SAFE's alone. */
+        gfx_rect_t help, safe_help;
+        REQUIRE(ui_band_help_rect(&st, UI_BAND_CHIP_ARMED, &help));
+        REQUIRE(ui_band_help_rect(&k_all_chips, UI_BAND_CHIP_ARMED,
+                                  &safe_help));
+        CHECK_EQ(help.h > safe_help.h, on || waits);
+        /* The move's word stands as if the node had nothing to say. */
+        if (st.prog_moving && !drives && st.node != UI_NODE_RAIL) {
+            ui_bench_status_t move = k_all_chips;
+            move.prog_moving = true;
+            gfx_rect_t a, b;
+            REQUIRE(ui_band_chip_rect(&st, UI_BAND_CHIP_ARMED, &a));
+            REQUIRE(ui_band_chip_rect(&move, UI_BAND_CHIP_ARMED, &b));
+            CHECK_EQ(a.w, b.w);
+        }
+    }
 }
 
 /*
@@ -1046,6 +1097,7 @@ int main(void)
     RUN(the_armed_chip_names_the_role);
     RUN(a_frame_without_knob_input_leaves_the_bubble_open);
     RUN(the_safe_chip_names_a_held_port_and_a_move);
+    RUN(what_is_on_comes_before_all_that_is_not);
     RUN(the_band_renders_the_role_of_the_arm);
     RUN(the_fault_chip_text_reads_on_its_fill_in_both_themes);
     RUN(a_tap_on_each_chip_opens_its_bubble);

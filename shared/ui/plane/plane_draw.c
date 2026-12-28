@@ -13,6 +13,7 @@
 
 #include "plane_art.h"
 #include "plane_batch_int.h"
+#include "ready_sign.h"
 #include "scanner_pane.h"
 #include "ui_theme.h"
 #include "ui_wrap.h"
@@ -68,6 +69,14 @@ bool pl_state_ink(uint8_t state, gfx_color_t *ink)
     }
 }
 
+void pl_state_sign(gfx_canvas_t *c, int cx, int cy, gfx_color_t ink)
+{
+    ready_sign_draw(c, cx, cy, (uint8_t)(ink == UI_OK       ? RDY_OK
+                                         : ink == UI_DANGER ? RDY_BAD
+                                         : ink == UI_WARN   ? RDY_WARN
+                                                            : RDY_IDLE));
+}
+
 /**
  * @brief The face of a dot's text: the largest that fits across it.
  * @param text   the text
@@ -86,8 +95,13 @@ static const gfx_font_t *dot_face(const char *text, int radius)
     return NULL;
 }
 
+/** @brief The smallest dot with a result's sign on its edge, px of radius;
+ *         a smaller one, among near neighbours, is the sign alone. */
+#define DOT_SIGN_MIN 20
+
 /**
- * @brief A position's dot at @p x, @p y: its result where it has one; else
+ * @brief A position's dot at @p x, @p y: its result's colour and sign
+ *        where it has one; else
  *        filled with a servo and a port, a ring with "--" with a servo only,
  *        a faint ring with "+" while it has none.  In a batch the port is
  *        the one the servo is plugged in at now.  The chosen one stands in a
@@ -112,13 +126,20 @@ static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key, int x,
     const bool out = batch && pos->state == (uint8_t)PLANE_SKIPPED;
     const bool ready = servo && at != PLANE_PORT_NONE && !out;
     if (key == chosen) {
-        gfx_fill_circle_aa(c, x, y, radius + 5, UI_WARN);
+        gfx_fill_circle_aa(c, x, y, radius + 5, UI_ACCENT);
         gfx_fill_circle_aa(c, x, y, radius + 2, UI_PANEL_SUNK);
     }
     gfx_color_t fill = ready ? UI_ACCENT : UI_PANEL;
     gfx_color_t ring = (servo && !out) ? UI_ACCENT : UI_TEXT_FAINT;
-    if (pl_state_ink(pos->state, &fill)) {
+    const bool result = pl_state_ink(pos->state, &fill);
+    if (result) {
         ring = fill;
+        if (radius < DOT_SIGN_MIN) {
+            /* No room beside its port: the sign stands for the dot. */
+            gfx_fill_circle_aa(c, x, y, READY_SIGN_R + 3, UI_PANEL_SUNK);
+            pl_state_sign(c, x, y, fill);
+            return;
+        }
     }
     gfx_fill_circle_aa(c, x, y, radius, ring);
     if (fill != ring) {
@@ -134,9 +155,14 @@ static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key, int x,
     }
     gfx_text_in(c, gfx_rect_make(x - radius, y - 12, 2 * radius, 24), text,
                 face,
-                out                  ? UI_TEXT_DIM
-                : ui_is_light(fill) ? UI_TEXT_ON_LIGHT
-                                     : UI_TEXT, 1, GFX_ALIGN_CENTER);
+                out ? UI_TEXT_DIM
+                : ui_fill_ink(fill), 1, GFX_ALIGN_CENTER);
+    if (result) {
+        /* The sign on the dot's upper right edge, clear of its port. */
+        const int in = PLANE_DOT_SIGN;
+        gfx_fill_circle_aa(c, x + in, y - in, READY_SIGN_R + 3, UI_PANEL_SUNK);
+        pl_state_sign(c, x + in, y - in, fill);
+    }
 }
 
 void pl_draw_small(gfx_canvas_t *c, gfx_rect_t box)
@@ -199,7 +225,7 @@ void pl_draw_art(gfx_canvas_t *c, plane_key_t chosen)
                                      PL_ART_Y + s.label.y, s.label.w,
                                      s.label.h),
                     pl_pos_label(p, keys[i], buf, sizeof(buf)), UI_FONT_BAND,
-                    (keys[i] == chosen) ? UI_WARN : UI_TEXT_DIM, 1,
+                    (keys[i] == chosen) ? UI_ACCENT : UI_TEXT_DIM, 1,
                     (gfx_align_t)s.align);
     }
     if (pl_v.page == (uint8_t)PLANE_PAGE_PLANE) {
@@ -287,7 +313,7 @@ static void draw_scan(gfx_canvas_t *c, int x, int w)
     line_at(c, x, PL_Y + 14, w, TR(PL_SCAN_NOW), UI_FONT_BAND, UI_TEXT);
     line_at(c, x, PL_Y + 42, w,
             pl_pos_name(plane_ctl_plane(), pl_v.chosen, name, sizeof(name)),
-            UI_FONT_BODY, UI_WARN);
+            UI_FONT_BODY, UI_TEXT);
     text_block(c, x, PL_Y + 84, w, 5, TR(PL_SCAN_HOW), UI_TEXT_DIM);
     if (pl_v.scan_have) {
         (void)snprintf(buf, sizeof(buf), TR(PL_SCAN_LAST), pl_v.scan_line);
@@ -321,7 +347,7 @@ static void draw_servo(gfx_canvas_t *c)
     char buf[96], name[48];
     line_at(c, x, PL_Y + 12, w, pl_pos_name(p, pl_v.chosen, name,
                                             sizeof(name)), UI_FONT_BODY,
-            UI_WARN);
+            UI_TEXT);
     const bool servo = pos->servo[0] != '\0';
     line_at(c, x, PL_Y + 58, w, servo ? pos->servo : TR(PL_NO_SERVO),
             UI_FONT_BODY, servo ? UI_TEXT : UI_TEXT_DIM);

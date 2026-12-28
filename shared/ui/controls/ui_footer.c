@@ -72,7 +72,8 @@ void ui_footer_name(gfx_canvas_t *c, gfx_rect_t r, const char *name,
     }
     const gfx_rect_t saved = gfx_clip_get(c);
     gfx_clip_intersect(c, r);
-    gfx_text(c, r.x + NAME_DX, r.y + NAME_DY, name, F_BODY, UI_TEXT, 1);
+    (void)ui_text_star(c, r.x + NAME_DX, r.y + NAME_DY, name, F_BODY,
+                       UI_TEXT);
     gfx_text(c, r.x + NAME_DX, r.y + LINE_DY, line, F_LABEL,
              warn ? UI_WARN : UI_TEXT_DIM, 1);
     c->clip = saved;
@@ -85,12 +86,11 @@ void ui_footer_settings(gfx_canvas_t *c, bool pressed, bool enabled)
     }
     const gfx_rect_t r = ui_footer_rect(UI_FOOTER_SETTINGS);
     ui_button_font(c, r, NULL, UI_PANEL_HI, pressed, enabled, F_LABEL);
-    /* The label's colour as ui_button_font() gives an enabled button's:
-     * from the fill's luma. */
+    /* The label's colour as ui_button_font() gives it. */
     const bool off = !enabled || ui_buttons_resting();
-    const gfx_color_t ink = off ? UI_TEXT_FAINT
-                            : ui_is_light(UI_PANEL_HI) ? UI_TEXT_ON_LIGHT
-                                                       : UI_TEXT;
+    const gfx_color_t ink = off ? UI_TEXT_OFF
+                            : ui_fill_ink(pressed ? ui_press_fill(UI_PANEL_HI)
+                                                  : UI_PANEL_HI);
     const char *label = TR(FOOT_SETTINGS);
     const int tw = gfx_text_width(F_LABEL, label, 1);
     const int x0 = r.x + (r.w - (ICON + ICON_GAP + tw)) / 2;

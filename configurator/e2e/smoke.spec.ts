@@ -349,9 +349,9 @@ for (const size of SIZES) {
       expect(small).toEqual([]);
       const background = (): Promise<string> => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
       await page.emulateMedia({ colorScheme: 'light' });
-      expect(await background()).toBe('rgb(244, 245, 247)');
+      expect(await background()).toBe('rgb(231, 239, 250)');
       await page.emulateMedia({ colorScheme: 'dark' });
-      expect(await background()).toBe('rgb(14, 17, 22)');
+      expect(await background()).toBe('rgb(2, 5, 9)');
       await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
       expect(await background()).toBe('rgb(255, 255, 255)');
       await expect(page.locator('#choose')).toBeHidden();
@@ -516,7 +516,9 @@ test('the bottom bar jumps without changing the hash, and the pan box opens on t
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
   await expect(page).toHaveURL(/#v=1&f=servo$/);
   await page.locator('#bar a[data-jump=choose]').click();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(120);
+  // Back up at the choice: its section stands at the upper edge, however tall the head above it is.
+  await expect.poll(() => page.evaluate(() => Math.abs((document.getElementById('choose') as HTMLElement).getBoundingClientRect().top)))
+    .toBeLessThan(24);
   await page.setViewportSize(SIZES[1] as { width: number; height: number });
   await expect(page.locator('#bar')).toBeHidden();
   await expect(page.locator('#panhint')).toBeHidden();

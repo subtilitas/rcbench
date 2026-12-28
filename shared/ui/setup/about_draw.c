@@ -238,11 +238,9 @@ static void draw_bar(gfx_canvas_t *c)
     int ty = 0;
     int th = 0;
     ab_thumb(&ty, &th);
-    gfx_fill_round_rect(c, AB_BAR_X, AB_TOP, AB_BAR_W, AB_H, 8,
-                        UI_PANEL_SUNK);
-    gfx_fill_round_rect(c, AB_BAR_X, ty, AB_BAR_W, th, 8,
-                        ui_press_on(&ab_s.press, AB_HIT_BAR)
-                            ? UI_TEXT : UI_ACCENT);
+    ui_scroll_bar(c, gfx_rect_make(AB_BAR_X, AB_TOP, AB_BAR_W, AB_H),
+                  gfx_rect_make(AB_BAR_X, ty, AB_BAR_W, th),
+                  ui_press_on(&ab_s.press, AB_HIT_BAR) ? UI_TEXT : UI_ACCENT);
 }
 
 /**

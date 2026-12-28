@@ -301,6 +301,73 @@ for (const lang of LANGS) {
       expect(puts[1].if_match).toBe(`"${crc32('changed on the panel\n').toString(16).padStart(8, '0')}"`);
     });
 
+    // Half a hold, in both themes: the word reads on the fill and beside it.
+    for (const colorScheme of ['light', 'dark'] as const) {
+      test(`half a hold on OVERWRITE has the word's ink on either half, ${colorScheme}`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme });
+        const fm = await open(page, lang);
+        await fm.view(0, 'HELLO.TXT');
+        await fm.head('ED_EDIT').click();
+        await page.locator('.viewer .ed textarea').fill('my edit\n');
+        await mock.post('/__mock/put', { data: { path: 'HELLO.TXT', text: 'changed on the panel\n' } });
+        await fm.head('SET_SAVE').click();
+        const over = page.locator('.viewer .box').getByRole('button', { name: fm.t('ED_OVERWRITE'), exact: true });
+        await expect(over).toBeEnabled();
+        // The state a press sets, stopped at 1s of its 2s: no save follows.
+        await over.evaluate((el) => {
+          el.classList.add('holding');
+          for (const a of el.getAnimations()) {
+            a.pause();
+            a.currentTime = 1000;
+          }
+        });
+        const png = (await over.screenshot({ animations: 'allow' })).toString('base64');
+        const got = await page.evaluate(async (b64) => {
+          const img = new Image();
+          img.src = `data:image/png;base64,${b64}`;
+          await img.decode();
+          const c = document.createElement('canvas');
+          c.width = img.width;
+          c.height = img.height;
+          const g = c.getContext('2d')!;
+          g.drawImage(img, 0, 0);
+          const lum = (d: Uint8ClampedArray, i: number) => {
+            const v = [0, 1, 2].map((k) => {
+              const x = d[i + k] / 255;
+              return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+          };
+          // The ground is a half's most frequent colour, the ink the colour
+          // furthest from it; 4px round the key are its edge.
+          return [0, 1].map((half) => {
+            const w = Math.floor(img.width / 2) - 8;
+            const { data } = g.getImageData(half === 0 ? 4 : img.width - 4 - w, 4, w, img.height - 8);
+            const seen = new Map<string, number>();
+            let ground = '';
+            for (let i = 0; i < data.length; i += 4) {
+              const k = `${data[i]},${data[i + 1]},${data[i + 2]}`;
+              seen.set(k, (seen.get(k) ?? 0) + 1);
+              if ((seen.get(k) ?? 0) > (seen.get(ground) ?? 0)) {
+                ground = k;
+              }
+            }
+            const base = lum(new Uint8ClampedArray(ground.split(',').map(Number)), 0);
+            let best = 1;
+            for (let i = 0; i < data.length; i += 4) {
+              const l = lum(data, i);
+              best = Math.max(best, (Math.max(l, base) + 0.05) / (Math.min(l, base) + 0.05));
+            }
+            return { ground, best };
+          });
+        }, png);
+        expect(got[0].ground).toBe('255,166,0');
+        expect(got[1].ground).not.toBe('255,166,0');
+        expect(got[0].best).toBeGreaterThan(4.5);
+        expect(got[1].best).toBeGreaterThan(4.5);
+      });
+    }
+
     test('a file is uploaded into the active folder where no entry has its name', async ({ page }) => {
       const fm = await open(page, lang);
       const [chooser] = await Promise.all([page.waitForEvent('filechooser'), fm.bar('P_FM_UPLOAD').click()]);

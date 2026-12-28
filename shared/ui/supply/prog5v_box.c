@@ -581,9 +581,13 @@ void prog5v_box_render(const prog5v_box_t *b, gfx_canvas_t *c)
     }
     char line[48];
     const int y1 = b->r.y + 6;
-    gfx_text(c, b->r.x, y1, prog5v_box_text(0, line, sizeof(line)),
-             UI_FONT_FINE, (s == ST_ON) ? ui_theme_color(UI_C_ACCENT)
-                                        : ui_theme_color(UI_C_TEXT), 1);
+    (void)prog5v_box_text(0, line, sizeof(line));
+    if (s == ST_ON) {
+        (void)ui_text_on(c, b->r.x, y1, line, UI_FONT_FINE);
+    } else {
+        gfx_text(c, b->r.x, y1, line, UI_FONT_FINE, ui_theme_color(UI_C_TEXT),
+                 1);
+    }
     const int w2 = gfx_text(c, b->r.x, y1 + 20,
                             prog5v_box_text(1, line, sizeof(line)),
                             UI_FONT_FINE, (prog5v_box_input_low_mv() != 0u)

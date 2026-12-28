@@ -126,15 +126,17 @@ static const ui_setlist_custom_t k_out_line = {
     .label = TX_SV_PG_OUTPUT, .help = TX_COUNT, .value_text = rate_line,
     .locked = rate_warn,
 };
+bool svs_dangerous(void) { return in_force_dangerous(); }
+
 /** @brief The TYPE row. */
 static const ui_setlist_custom_t k_type = {
     .label = TX_SV_ROW_TYPE, .help = TX_SVL_TYPE_HELP,
-    .value_text = type_value, .tap = type_tap,
+    .value_text = type_value, .tap = type_tap, .danger = svs_dangerous,
 };
 /** @brief The RATE row. */
 static const ui_setlist_custom_t k_rate = {
     .label = TX_SV_ROW_RATE, .help = TX_SVL_RATE_HELP,
-    .value_text = rate_value, .tap = rate_tap,
+    .value_text = rate_value, .tap = rate_tap, .danger = svs_dangerous,
 };
 /** @brief The PULSE MIN row. */
 static const ui_setlist_custom_t k_min = {

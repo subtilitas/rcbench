@@ -44,7 +44,7 @@ Drei Wege führen weiter: [Aufbauen](#aufbauen), [Benutzen](#benutzen) und
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html) (Webseite: jede Seite des Panels mit Bildern) |
 | Die Ursache dessen finden, was das Panel zeigt oder was du am Prüfstand siehst | [Probleme und Lösungen](Problems-de.md) |
 | Die Stoppmechanismen und die nötige externe Schaltung kennen | [Sicherheit](Safety-de.md) |
-| Mit STOP stoppen und STOP lösen | [STOP als Not-Aus](Stop-de.md) |
+| Mit STOP stoppen und STOP lösen | [STOP: anhalten und lösen](Stop-de.md) |
 | Jede Einzelheit einer Seite nachschlagen | [Bildschirme](Screens-de.md) |
 | Ein Servo testen, seine mechanische Endlage im eingebauten Zustand messen oder zwei Servos abgleichen | [Servoverfahren](Servo-de.md) |
 | Alle Servos eines Modells nacheinander einstellen und die Seiten vergleichen | [Modelle](Planes-de.md) |

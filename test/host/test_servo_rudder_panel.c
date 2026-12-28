@@ -777,7 +777,7 @@ TEST_CASE(the_port_line_names_the_pin_the_buttons_drive)
         bool warn;
     } k[] = {
         { 1ull << 4, 0u, SERVO_SCREEN_NO_PIN, "GPIO 4 SERVO PWM", false },
-        { 1ull << 4, 1u, 13u, "GPIO 13 PROG PORT 1", true },
+        { 1ull << 4, 1u, 13u, "GPIO 13 PROG PORT 1", false },
         { 1ull << 4, SERVO_SCREEN_TARGET_NO_LINK, 13u, "NO LINK", true },
     };
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
@@ -952,6 +952,11 @@ TEST_CASE(the_max_lines_the_state_colours_and_a_press_are_drawn)
     gfx_text(&cref, SV_RUD_MM_X, max_y, want, &gfx_font_10x20,
              ui_theme_color(UI_C_TEXT), 1);
     CHECK(box_same(SV_RUD_MM_X, max_y, 240, 20));
+
+    /* ZERO takes the angle as zero and drives nothing: neutral. */
+    const gfx_rect_t z = rudder_rect(RUD_C_ZERO);
+    CHECK_EQ(fb[(size_t)(z.y + z.h / 2) * W + (size_t)z.x + 6u],
+             ui_theme_color(UI_C_PANEL_HI));
 
     /* SAFE, zeroed, live: ANGLE and PULSE dim, ARM FIRST in the warning
      * colour on the third line. */

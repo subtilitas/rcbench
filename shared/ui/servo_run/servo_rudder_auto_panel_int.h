@@ -61,6 +61,8 @@ typedef enum {
  *         the servo or the report, the limit search's two ends, and the
  *         verify pass after programming. */
 #define RA_LINES 6
+/** @brief The line that says whether the servo still has power. */
+#define RA_LINE_POWER 5
 
 /** @brief The box's state, the member `ra` of the screen's state. */
 typedef struct {

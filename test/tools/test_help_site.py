@@ -793,6 +793,8 @@ def test_the_pages_load_nothing_from_elsewhere_and_run_no_script(tree):
         text = page.read_text()
         assert "<script" not in text
         for tag in re.findall(r"<(?:link|img|script)[^>]*>", text):
+            # The icon is a picture inside the page.
+            tag = re.sub(r'href="data:image/svg\+xml,[^"]*"', "", tag)
             assert "http" not in tag, (page, tag)
     css = (out / "style.css").read_text()
     assert "@import" not in css and "url(" not in css

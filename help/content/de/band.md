@@ -31,7 +31,7 @@ Das Home-Feld führt zum [Menü](overview.md).
 |---|---|
 | SAFE | keine |
 | SAFE PROG 2 (bernsteinfarben) | der Programmierport, den eine KST-, HITEC-, YGE- oder ESC-Sitzung belegt; er bleibt belegt, wenn der Bildschirm der Sitzung verlassen wird, und ARM ist bis VERLASSEN oder PIN ZURÜCK auf ihrer Seite gesperrt. `SAFE PROG`, solange die Sitzung den Pin eines Ausgangs oder einen Port des Servo Moduls belegt, und solange die Nummer des Ports nicht bekannt ist |
-| SAFE MOVE (bernsteinfarben) | das Servo, das [SERVO BEWEGEN](servo-programmer.md) am belegten Port bewegt, während der Prüfstand SAFE ist |
+| SAFE MOVE (roter Rand, Blitz) | das Servo, das [SERVO BEWEGEN](servo-programmer.md) am belegten Port bewegt, während der Prüfstand SAFE ist |
 | ARMED MOTOR | die Gas-Ausgänge, aktiviert durch ARM auf MOTOR & ESC oder durch einen Stick-Lauf unter PROGRAMMIEREN |
 | ARMED SERVO | die Servoausgänge und ein pulsender PROG-PORT, aktiviert auf SERVO |
 | ARMED | alle zugeordneten Ausgänge, bei einem IOmcu älter als 0.18.0 |
@@ -40,12 +40,12 @@ Erhält ein Kanal 500ms lang keinen Befehl, nimmt er auch bei ARMED seine Ruhepo
 
 ## STOP
 
-STOP wirkt auf jeder Seite mit Statusband. Ein Druck schaltet den Prüfstand sofort auf SAFE und schaltet alle Ausgänge, den Netzteilausgang und die 5V der Programmierports aus. STOP bleibt gesetzt wie ein Not-Aus-Taster. Ein Seitenwechsel, ein gelöschter Alarm, die Rückkehr der Verbindung oder eine ARM-Anfrage löst ihn nicht.
+STOP wirkt auf jeder Seite mit Statusband. Ein Druck schaltet den Prüfstand sofort auf SAFE und schaltet alle Ausgänge, den Netzteilausgang und die 5V der Programmierports aus. STOP bleibt gesetzt. Ein Seitenwechsel, ein gelöschter Alarm, die Rückkehr der Verbindung oder eine ARM-Anfrage löst ihn nicht.
 
 ![Ein gesetzter STOP und sein Kasten](view:band-stop)
 
-- Ein gesetzter STOP bleibt rot mit gelbem Rahmen. Die Taste zeigt `GESTOPPT` über `2s HALTEN ZUM LÖSEN`, der Arm-Chip zeigt STOP. ARM, AUSGANG EIN, PROG 5V EIN, VERBINDEN und der Start eines Tests oder Laufs werden mit `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.` abgelehnt. Diese Meldung verschwindet im Frame nach dem abgeschlossenen Lösen aus dem Band.
-- Halte STOP 2s, um ihn zu lösen. Die Füllung wechselt dabei von Rot nach Gelb. Das Panel wartet anschließend, bis der IOmcu SAFE und alle Ausgänge als aus meldet, frühestens 500ms nach dem letzten STOP. Dann sendet es wieder den Heartbeat. Der Prüfstand bleibt SAFE. Zum Einschalten jedes Ausgangs musst du dessen Taste erneut halten.
+- Ein gesetzter STOP bleibt rot mit hellem Rahmen (dunkel im hellen Thema). Die Taste zeigt `GESTOPPT` über `2s HALTEN ZUM LÖSEN`, der Arm-Chip zeigt STOP. ARM, AUSGANG EIN, PROG 5V EIN, VERBINDEN und der Start eines Tests oder Laufs werden mit `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.` abgelehnt. Diese Meldung verschwindet im Frame nach dem abgeschlossenen Lösen aus dem Band.
+- Halte STOP 2s, um ihn zu lösen. Die Füllung wechselt dabei von Rot zur Farbe des Rahmens. Das Panel wartet anschließend, bis der IOmcu SAFE und alle Ausgänge als aus meldet, frühestens 500ms nach dem letzten STOP. Dann sendet es wieder den Heartbeat. Der Prüfstand bleibt SAFE. Zum Einschalten jedes Ausgangs musst du dessen Taste erneut halten.
 - Antwortet der IOmcu nicht innerhalb von 2s, bleibt STOP gesetzt. Das Alarmband meldet `STOP nicht gelöst: IOmcu meldete nicht binnen 2s alles aus. Halte STOP noch einmal 2s.` Halte STOP erneut.
 - Ein Halten, in das eine zweite Berührung von STOP oder ein Touch-Aussetzer fällt, löst nichts. Das Alarmband meldet `STOP nicht gelöst: Zweite Berührung oder Touch-Aussetzer im Halten. Halte STOP 2s erneut.`
 - Jeder Druck auf STOP stoppt erneut. Zum Lösen muss ein Finger die vollen 2s auf STOP bleiben. Loslassen vor 2s zeigt `Halte 2s, um den STOP zu lösen.`. Abgleiten von STOP, ein zweiter Finger auf dem Band, ein Seitenwechsel, verlorene Touch-Ereignisse oder ein 100ms lang nicht antwortender Touch-Controller verhindern das Lösen.
@@ -195,11 +195,11 @@ Die Füllung einer Taste sagt, was ein Druck mit einem Ausgang macht.
 
 | Füllung | Bedeutet | Tasten |
 |---|---|---|
-| grün | ein Druck schaltet einen Ausgang ein, schaltet auf ARMED, startet einen Lauf oder schreibt ein Servo | ARM, AUSGANG EIN, PROG 5V EIN, `2s HALTEN: ARM + START` auf TEST, RUDER AUTO und LIMIT RUN, ZENTRIEREN und SWEEP, 1000us, ZENTRIEREN, 2000us und NULLPUNKT des Ruders, VERBINDEN, n WERTE SCHREIBEN, DURCHLEITUNG EIN; auf SERVO MODUL SCHIENE EIN, ARM MODUL und das EIN eines Ports; SPEICHERN auf SETUP, solange etwas ungespeichert ist |
-| rot | ein Ausgang ist ein, der Prüfstand ist ARMED oder ein Schreiben läuft; ein Druck hält es an | DISARM, AUSGANG AUS, DURCHLEITUNG AUS, SCHIENE AUS, LAUF BEENDEN, PAUSE während eines Sweeps, VERLASSEN, ABBRECHEN; STOP immer |
+| grün | ein Druck schaltet einen Ausgang ein, schaltet auf ARMED, startet einen Lauf oder schreibt ein Servo | ARM, AUSGANG EIN, PROG 5V EIN, `2s HALTEN: ARM + START` auf TEST, RUDER AUTO und LIMIT RUN, ZENTRIEREN und SWEEP, 1000us, ZENTRIEREN und 2000us des Ruders, VERBINDEN, n WERTE SCHREIBEN, DURCHLEITUNG EIN; auf SERVO MODUL SCHIENE EIN, ARM MODUL und das EIN eines Ports |
+| rot | ein Ausgang ist ein, der Prüfstand ist ARMED oder ein Schreiben läuft; ein Druck hält es an. Keine voll rote Taste startet, speichert, löscht oder verlässt | DISARM, AUSGANG AUS, DURCHLEITUNG AUS, SCHIENE AUS, LAUF BEENDEN, PAUSE während eines Sweeps, ABBRECHEN; STOP immer |
 | bernstein | läuft oder wartet, noch nichts aktiv | PAUSIERT, WARTEN, `BEI STILLSTAND`; n WERTE SCHREIBEN geht über sein 2s-Halten von Grün nach Bernstein über |
 | grau, blasse Beschriftung | nimmt gerade keinen Druck an | ein Tipp auf ein graues `2s HALTEN: ARM + START` zeigt den Grund 4s im Alarmband |
-| neutral | ändert einen Wert oder öffnet eine Seite | `-` `+`, Wertfelder, KATEGORIE ZURÜCKSETZEN, VERWERFEN, MAX LÖSCHEN, Kacheln, ÖFFNEN, SCHLIESSEN; ein gewählter Reiter ist cyan |
+| neutral | ändert einen Wert, öffnet eine Seite oder gibt einen Port zurück | `-` `+`, Wertfelder, KATEGORIE ZURÜCKSETZEN, VERWERFEN, MAX LÖSCHEN, NULLPUNKT des Ruders, VERLASSEN, Kacheln, ÖFFNEN, SCHLIESSEN; ein gewählter Reiter ist cyan |
 
 LÖSCHEN auf FILES und LOGS und `NICHT GESPEICHERT` auf SETUP sind neutral mit roter Beschriftung.
 

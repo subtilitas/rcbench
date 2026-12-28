@@ -1,5 +1,4 @@
-/* The 8 categorical slots of the log viewer's series and the inlay creator's
-   elements, stepped for each surface. */
+/* The 8 categorical slots of the inlay creator's elements, stepped for each surface. */
 :root {
   --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
 }

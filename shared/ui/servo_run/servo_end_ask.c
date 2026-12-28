@@ -192,8 +192,7 @@ void ea_render(gfx_canvas_t *c, gfx_rect_t a)
     if (!ea_shown()) {
         return;
     }
-    gfx_fill_rect(c, a.x + 1, a.y + 1, a.w - 2, a.h - 2,
-                  ui_theme_color(UI_C_PANEL));
+    ui_card_clear(c, a, ui_theme_color(UI_C_PANEL));
     gfx_text(c, a.x + EA_IN, a.y + 8,
              s.lim.trial || asked(0u) != asked(1u) ? TR(EA_TITLE)
                                                    : TR(EA_TITLE_TWO),

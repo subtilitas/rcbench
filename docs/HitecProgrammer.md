@@ -222,8 +222,8 @@ MORE > REPAIR CHECKSUM writes the balance in 0x1C.
 ## Editing
 
 A value is edited in the draft on the panel. Nothing reaches the servo
-before [WRITE n VALUES](#writing). A value that differs from the servo's is
-marked twice: by `*` before it and by the accent fill.
+before [WRITE n VALUES](#writing). A value that differs from the servo's has
+a cyan `*` before it.
 
 | Parameter | Editor | Values |
 | --- | --- | --- |

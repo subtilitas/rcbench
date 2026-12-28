@@ -23,6 +23,7 @@
  */
 #include <string.h>
 
+#include "bolt_look.h"
 #include "greatest.h"
 
 #include "guard_canvas.h"
@@ -367,10 +368,14 @@ TEST_CASE(the_box_is_drawn_inside_its_rect)
     prog5v_box_tick(&b, 0.02f);
     prog5v_box_render(&b, &c);
     CHECK(guard_canvas_sum(&g) != off);
+    /* On: the bolt before its line, none while it is off. */
+    const gfx_rect_t first = { BOX_R.x, BOX_R.y, 40, 24 };
+    CHECK_EQ(bolts_in(&c, first), 1);
     /* Under a hold the button's fill moves toward the danger colour. */
     prog5v_box_publish(ST_OFF, 21u, (uint8_t)PROG5V_HELD_NONE);
     prog5v_box_tick(&b, 0.02f);
     prog5v_box_render(&b, &c);
+    CHECK_EQ(bolts_in(&c, first), 0);
     const uint32_t idle = guard_canvas_sum(&g);
     CHECK(prog5v_box_press(&b));
     tick_n(4, 0.25f);

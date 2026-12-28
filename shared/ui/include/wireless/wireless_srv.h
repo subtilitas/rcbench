@@ -55,13 +55,19 @@ bool wireless_srv_owns(setting_id_t id);
  */
 const char *wireless_srv_state(char *buf, size_t n, gfx_color_t *ink);
 
+/**
+ * @brief Whether wireless_srv_state()'s words say that an output is on.
+ * @return true while the node is armed or its rail is on
+ */
+bool wireless_srv_state_on(void);
+
 /** @brief The entry's settings back to their defaults; the bind stays. */
 void wireless_srv_reset(void);
 
 /**
  * @brief The node's word for a view: OFF, the link's states, then, with a
- *        current frame, ARMED, RAIL ON, PORTS ON, or the node's view of the
- *        panel (LINKED, STANDALONE, PANEL LOST, STOP).
+ *        current frame, ARMED, RAIL STARTING, RAIL ON, PORTS ON, or the
+ *        node's view of the panel (LINKED, STANDALONE, PANEL LOST, STOP).
  * @param v   The view, NULL reads as OFF.
  * @param buf The text.  @param n Its size.
  * @param ink Receives its colour, may be NULL.
@@ -69,6 +75,13 @@ void wireless_srv_reset(void);
  */
 const char *wireless_pane_srv_word(const srv_view_t *v, char *buf, size_t n,
                                    gfx_color_t *ink);
+
+/**
+ * @brief Whether wireless_pane_srv_word() says that an output is on.
+ * @param v The view, NULL reads as OFF.
+ * @return true while the node is armed or its rail is on
+ */
+bool wireless_srv_word_on(const srv_view_t *v);
 
 /**
  * @brief The controller's view, each frame.  A change of what SETUP shows

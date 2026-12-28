@@ -139,7 +139,7 @@ typedef enum {
 typedef enum {
     SPROG_F_SUNK = 0,  /**< UI_C_PANEL_SUNK: a value, a neutral button      */
     SPROG_F_ACCENT,    /**< UI_C_ACCENT: a value that differs, the current  */
-    SPROG_F_WARN,      /**< UI_C_WARN                                       */
+    SPROG_F_WARN,      /**< UI_C_WARN_FILL                                  */
     SPROG_F_GO,        /**< ui_action_fill(UI_ACTION_AVAILABLE): green      */
     SPROG_F_ACTIVE,    /**< ui_action_fill(UI_ACTION_ACTIVE): red           */
     SPROG_F_WAITING,   /**< ui_action_fill(UI_ACTION_WAITING): amber        */
@@ -390,6 +390,7 @@ typedef struct {
         bool      open;      /**< the page shows                            */
         bool      action;    /**< its hold connects or drives: green        */
         bool      danger;    /**< a danger page: its edge in UI_C_DANGER    */
+        bool      cuts;      /**< its hold switches off or drops data: red  */
         bool      drop;      /**< the 380px hold, CANCEL                    */
         bool      down;      /**< its hold button is held                   */
         int16_t   what;      /**< the brand's code of the page              */
@@ -606,7 +607,7 @@ void sprog_name(sprog_t *f, const char *title, const char *preset);
  *        runs on.
  * @param f      the frame
  * @param what   the brand's code, returned with PAGE_APPLY or PAGE_CANCEL
- * @param danger true: the edge and the hold in UI_C_DANGER, else UI_C_WARN
+ * @param danger true: the edge and the title in UI_C_DANGER, else UI_C_WARN
  * @param title  the title
  * @param apply  the hold button's label
  * @param cancel CANCEL or BACK
@@ -620,10 +621,16 @@ void sprog_page_open(sprog_t *f, int16_t what, bool danger,
  * @brief The open page's hold switches a supply on or drives the servo: it
  *        is drawn as an output action, green fading to red
  *        (ui_action_hold()).  Any other page's hold is sunk and fades to
- *        the page's edge.
+ *        cyan, or to red with sprog_page_cuts().
  * @param f the frame
  */
 void sprog_page_action(sprog_t *f);
+/**
+ * @brief The open page's hold switches a supply or a session off, or drops
+ *        edits or values: it fades to red.
+ * @param f the frame
+ */
+void sprog_page_cuts(sprog_t *f);
 /**
  * @brief Adds a line.
  * @param f     the frame

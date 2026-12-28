@@ -362,7 +362,7 @@ TEST_CASE(a_file_loads_into_the_draft_and_marks_its_values)
     CHECK_STR_EQ(said(), want);
     CHECK_EQ(hitec_panel_message_lines(hitec_prog_message(model()), t), 2);
     CHECK_STR_EQ(t[1], TR(HP_LOAD_SKIPPED_ONE));
-    CHECK_STR_EQ(hitec_panel_value(HITEC_PANEL_MOTION, 2, 0), "*60% (6)");
+    CHECK_STR_EQ(hitec_panel_value(HITEC_PANEL_MOTION, 2, 0), "* 60% (6)");
     CHECK_STR_EQ(hitec_panel_value(HITEC_PANEL_SERVO, 3, 1), "WRITE 1 VALUE");
     CHECK_EQ(g_drv.d_writes, 0u);
 }

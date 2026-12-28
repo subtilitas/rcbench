@@ -1061,3 +1061,8 @@ void sprog_page_action(sprog_t *f)
 {
     f->page.action = true;
 }
+
+void sprog_page_cuts(sprog_t *f)
+{
+    f->page.cuts = true;
+}

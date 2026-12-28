@@ -112,6 +112,16 @@ bool band_supply_shown(const band_supply_t *s)
     return false;
 }
 
+bool band_supply_on(const band_supply_t *s)
+{
+    for (int i = 0; s != NULL && i < (int)BAND_SUPPLY_COUNT; ++i) {
+        if (s[i].state == (uint8_t)BAND_SUPPLY_ON) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool band_supply_unknown(const band_supply_t *s)
 {
     for (int i = 0; s != NULL && i < (int)BAND_SUPPLY_COUNT; ++i) {

@@ -3240,13 +3240,15 @@ gemessen.
 | Teil | Inhalt |
 | --- | --- |
 | Tabs | KANÄLE, PASS, VERSORGUNG, GRAFIK, LOG, TEST, BUS, je 140px |
-| Schienenstreifen | der Knopf der Schiene; der Zustand der Schiene, rot, solange sie ein ist; SOLL, der Sollwert; GESAMT, die Fenstermittel der Kanäle zusammen; PORTS n/9; VIN; Takt und Lücken des Stroms; rechts, solange ein Log läuft, sein Name und seine Zeit (`RSRV007 00:42`) |
+| Schienenstreifen | der Knopf der Schiene; der Zustand der Schiene, rot, solange sie ein ist; SOLL, der Sollwert; GESAMT, die Fenstermittel der Kanäle zusammen; PORTS n/9, gelb, solange ein Port ohne die Schiene ein ist; VIN; Takt und Lücken des Stroms; rechts, solange ein Log läuft, sein Name und seine Zeit (`RSRV007 00:42`) |
 | Fußzeile | der Name des Tabs; die aktiven Ausgänge des Moduls; ARM oder DISARM |
 
 Die Zeile der Fußzeile nennt, was das Modul gerade treibt:
 `S1-S6 AKTIV: 5 PASS, 1 BENCH` in Rot, solange das Modul ARMED ist,
-`SCHIENE EIN 6.02V, PORTS S1-S6` in Gelb bei SAFE mit Schiene ein, sonst
-`MODUL: KEIN AUSGANG AKTIV`. Ein Kanal ist aktiv, wenn das Modul ARMED
+`SCHIENE EIN 6.02V, PORTS S1-S6` in Rot bei SAFE mit Schiene ein,
+`Port eingeschaltet, Schiene aus` in Gelb, solange ein Port ohne die Schiene
+ein ist, wie das MODUL PORT EIN des Bands, sonst `MODUL: KEIN AUSGANG AKTIV`.
+Das `EIN` des Ports und der Rand seiner Kachel sind dann gelb. Ein Kanal ist aktiv, wenn das Modul ARMED
 ist, seine Quelle nicht OFF ist und sein Port Strom hat (ein Port ohne
 Schalter folgt der Schiene) oder eine eigene Versorgung (BEC). Der IOmcu
 treibt den Puls nur nach Quelle und ARM; ohne aktuelles Schienenpaket, in
@@ -3311,7 +3313,7 @@ Pulsrate des Eingangs, fehlende Frames und Frames; rechts die letzten 10s
 von Strom und Puls, gezeichnet wie auf GRAFIK. `< S1` und `S3 >`
 wechseln zum Nachbarkanal, SPITZEN NULLEN setzt die Spitzen aller Kanäle
 zurück (SRV_PEAKS 0x01), ZURÜCK ZU KANÄLEN und das Home-Tag führen zurück.
-Der Knopf des Ports ist PORT AUS beim Drücken, solange der Port ein ist,
+Der Knopf des Ports ist PORT AUS beim Drücken, rot umrandet, solange der Port ein ist,
 sonst 2s HALTEN: PORT EIN.
 
 ### PASS
@@ -3346,8 +3348,8 @@ je Port Quelle, Strom, Spannung und seinen Knopf.
 | +0.1 | Tippen, wiederholt beim Halten | Schiene aus: sofort geschrieben; Schiene ein: das Feld wird `2s HALTEN: 5.30V` |
 | `2s HALTEN: 5.30V` | 2s Halten | SRV_SETMV mit dem Halte-Flag |
 | `2s HALT: EIN` auf einer Kachel | 2s Halten | dieser Port ein |
-| `PORT AUS` auf einer Kachel | Drücken | dieser Port aus |
-| ALLE PORTS AUS | Drücken | alle 9 Ports aus, jedes wartende oder offene Port-EIN verworfen; die Schiene bleibt |
+| `PORT AUS` auf einer Kachel, rot umrandet | Drücken | dieser Port aus |
+| ALLE PORTS AUS, voll rot | Drücken | alle 9 Ports aus, jedes wartende oder offene Port-EIN verworfen; die Schiene bleibt |
 | `2s HALTEN: AKTIVE PORTS EIN` | 2s Halten | jeder aktive Port mit Schalter, ohne BEC, der aus ist |
 
 Ein geschriebener Sollwert bleibt auf den Tasten, bis das Modul ihn

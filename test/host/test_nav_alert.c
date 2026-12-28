@@ -444,7 +444,7 @@ TEST_CASE(a_cleared_alert_leaves_no_red_behind)
     int danger_bottom = 0;
     for (int y = H - UI_ALERT_H; y < H; ++y) {
         for (int x = 0; x < W; ++x) {
-            if (fb[(size_t)y * W + x] == ui_theme_color(UI_C_DANGER)) {
+            if (fb[(size_t)y * W + x] == ui_theme_color(UI_C_DANGER_FILL)) {
                 ++danger_bottom;
             }
         }
@@ -459,7 +459,7 @@ static int alert_ink(int y0, int y1)
     int ink = 0;
     for (int y = y0; y < y1; ++y) {
         for (int x = 0; x < W - 40; ++x) {
-            if (fb[(size_t)y * W + x] == ui_theme_color(UI_C_TEXT)) {
+            if (fb[(size_t)y * W + x] == ui_theme_color(UI_C_TEXT_ON_FILL)) {
                 ++ink;
             }
         }
@@ -512,7 +512,7 @@ TEST_CASE(the_band_shows_what_is_wrong)
     for (int y = 0; y < UI_BAND_H; ++y) {
         for (int x = 0; x < W; ++x) {
             const gfx_color_t p = fb[(size_t)y * W + x];
-            if (p == ui_theme_color(UI_C_DANGER)) { ++danger; }
+            if (p == ui_theme_color(UI_C_DANGER_FILL)) { ++danger; }
             if (p == ui_theme_color(UI_C_WARN))   { ++warn; }
         }
     }

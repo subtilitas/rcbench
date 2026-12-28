@@ -534,8 +534,8 @@ void ui_router_shot_set_idle(bool idle);
 #define UI_NODE_CONFIRM 1u  /**< CONFIRM ON NODE: its card waits, amber */
 #define UI_NODE_ARMED   2u  /**< + NODE, or ARMED NODE alone: it drives */
 #define UI_NODE_LOST    3u  /**< NODE LOST: the latched STOP is its error */
-#define UI_NODE_RAIL    4u  /**< NODE RAIL ON: SAFE, its rail on, amber */
-#define UI_NODE_PORT    5u  /**< NODE PORT ON: SAFE, a port on, amber */
+#define UI_NODE_RAIL    4u  /**< NODE RAIL ON: SAFE, its rail on, red */
+#define UI_NODE_PORT    5u  /**< NODE PORT ON: SAFE, a port on, its rail off, amber */
 /** @} */
 /** @brief ui_bench_status_t's prog_port for a held port whose number is
  *         not known. */
@@ -806,7 +806,7 @@ bool ui_router_take_stop(void);
 void ui_router_set_alert(const char *text);
 
 /**
- * @brief Show @p text in the alert band as a notice: amber (UI_C_WARN) with
+ * @brief Show @p text in the alert band as a notice: amber (UI_C_WARN_FILL) with
  *        dark text, for what is not a fault, such as the hint of a hold
  *        button released early.
  *
@@ -827,7 +827,7 @@ void ui_router_set_alert(const char *text);
 void ui_router_set_notice(const char *text);
 
 /**
- * @brief Show @p text in the alert band as a success: green (UI_C_OK_BAND)
+ * @brief Show @p text in the alert band as a success: green (UI_C_OK)
  *        with dark text, for the word that something the person asked for
  *        has worked, such as a saved plane.
  *

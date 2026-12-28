@@ -349,8 +349,7 @@ static void draw_left(gfx_canvas_t *c)
 {
     /* Everything that moves lives in this rectangle, so this is what gets
      * cleared -- the case and the dial below it are chrome. */
-    gfx_fill_rect(c, PAD + 1, CARD_Y + 1, LCARD_W - 2, CARD_H - 2,
-                  ui_theme_color(UI_C_PANEL));
+    ui_card_clear(c, page_area(), ui_theme_color(UI_C_PANEL));
     draw_dial(c);
     /* The case first: the horn bolts to the top of it and must be drawn over
      * it, not under. */
@@ -558,17 +557,19 @@ void svs_tag_text(char *out, size_t n)
  * 32 of its 35 cells. */
 void svs_draw_tag(gfx_canvas_t *c, gfx_rect_t r)
 {
-    const bool danger = in_force_dangerous();
-    gfx_color_t fill = danger ? ui_theme_color(UI_C_DANGER)
-                              : ui_theme_color(UI_C_PANEL_SUNK);
-    if (s.rdy.pressed == READY_PRESS_TAG) {
-        fill = gfx_lerp(fill, GFX_WHITE, 60);   /* a finger on it */
-    }
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL, fill);
+    const bool down = s.rdy.pressed == READY_PRESS_TAG;
     char line[40];
     svs_tag_text(line, sizeof(line));
-    gfx_text_in(c, r, line, SV_FONT_LABEL,
-                danger ? GFX_WHITE : ui_theme_color(UI_C_TEXT), 1,
+    if (in_force_dangerous()) {
+        ui_button_danger(c, r, line, down, true, SV_FONT_LABEL);
+        return;
+    }
+    gfx_color_t fill = ui_theme_color(UI_C_PANEL_SUNK);
+    if (down) {
+        fill = ui_press_fill(fill);     /* a finger on it */
+    }
+    ui_key_face(c, r, fill, ui_theme_color(UI_C_EDGE));
+    gfx_text_in(c, r, line, SV_FONT_LABEL, ui_fill_ink(fill), 1,
                 GFX_ALIGN_CENTER);
 }
 
@@ -776,9 +777,7 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
         } else if (wb_task() == UI_WB_PROGRAM) {
             /* KST or HITEC whose session closed: the screen goes back to
              * the hub on the next frame (svs_session_gone()). */
-            const gfx_rect_t a = page_area();
-            gfx_fill_rect(c, a.x + 1, a.y + 1, a.w - 2, a.h - 2,
-                          ui_theme_color(UI_C_PANEL));
+            ui_card_clear(c, page_area(), ui_theme_color(UI_C_PANEL));
         } else if (wb_task() == UI_WB_RUDDER) {
             rudder_render(c, buf);
         } else if (s.fn == SERVO_FN_LIMRUN) {

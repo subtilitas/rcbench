@@ -107,8 +107,8 @@ static bool overlap(gfx_rect_t a, gfx_rect_t b)
            && b.y < a.y + a.h;
 }
 
-/* x 428 to 618, y 292 to 436: under the ZERO row, right of the state
- * lines, inside the card down to its floor over the footer, on no
+/* x 428 to 618, y 292 to 434: under the ZERO row, right of the state
+ * lines, inside the card down to 2px over its foot, on no
  * control. */
 TEST_CASE(the_side_view_lies_beside_the_state_lines_under_the_zero_row)
 {
@@ -118,7 +118,7 @@ TEST_CASE(the_side_view_lies_beside_the_state_lines_under_the_zero_row)
     CHECK_EQ(a.x, 428);
     CHECK_EQ(a.y, 292);
     CHECK_EQ(a.x + a.w, 618);
-    CHECK_EQ(a.y + a.h, UI_FOOTER_FLOOR);
+    CHECK_EQ(a.y + a.h, UI_FOOTER_FLOOR - 2);
     CHECK(!overlap(a, rudder_state_rect()));
     CHECK(!overlap(a, rudder_readout_rect()));
     CHECK(rudder_state_rect().x + rudder_state_rect().w + 10 == a.x);

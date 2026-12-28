@@ -938,8 +938,52 @@ TEST_CASE(the_chip_shows_the_node_s_power_on_a_safe_bench)
     N.rail = false;
     N.port_on = 0x0100u;
     CHECK_EQ(bench_pair_chip(&p, &L, &N), PAIR_CHIP_PORT);
+    /* A card that waits: over a port without its rail, under a rail that is
+     * on. */
+    N.arm = PAIR_NARM_ASK;
+    CHECK_EQ(bench_pair_chip(&p, &L, &N), PAIR_CHIP_CONFIRM);
+    N.rail = true;
+    CHECK_EQ(bench_pair_chip(&p, &L, &N), PAIR_CHIP_RAIL);
     N.arm = PAIR_NARM_ARMED;
     CHECK_EQ(bench_pair_chip(&p, &L, &N), PAIR_CHIP_NODE);
+}
+
+/* The card's wait and the node's ARM are read past the band's word: with the
+ * node's rail on the chip says NODE RAIL ON for the whole wait, and the card
+ * still waits. */
+TEST_CASE(a_card_waits_whatever_the_chip_says)
+{
+    setup(1000u);
+    CHECK_EQ(bench_pair_waits(&p, &L, &N), PAIR_WAITS_NONE);
+    CHECK(bench_pair_quiet(&p, &L, &N));
+    N.rail = true;
+    CHECK_EQ(bench_pair_waits(&p, &L, &N), PAIR_WAITS_NONE);
+    CHECK(!bench_pair_quiet(&p, &L, &N));
+    CHECK_EQ(bench_pair_arm(&p, &k_node, &L, &N, T0, &A), PAIR_OK);
+    frame(PAIR_NARM_ASK, 100u);
+    for (uint32_t t = 200u; t < PAIR_CARD_MS - 100u; t += 100u) {
+        frame(PAIR_NARM_ASK, t);
+        CHECK_EQ(bench_pair_state(&p), PAIR_CARD);
+        CHECK_EQ(bench_pair_chip(&p, &L, &N), PAIR_CHIP_RAIL);
+        CHECK_EQ(bench_pair_waits(&p, &L, &N), PAIR_WAITS_CARD);
+    }
+    frame(PAIR_NARM_ARMED, PAIR_CARD_MS - 100u);
+    CHECK_EQ(bench_pair_waits(&p, &L, &N), PAIR_WAITS_ARMED);
+    CHECK(!bench_pair_quiet(&p, &L, &N));
+    /* A port alone is not quiet; the STOP of a node's error neither. */
+    setup(1000u);
+    N.port_on = 0x0100u;
+    CHECK(!bench_pair_quiet(&p, &L, &N));
+    N.port_on = 0u;
+    N.arm = PAIR_NARM_ASK;
+    CHECK(!bench_pair_quiet(&p, &L, &N));
+    N.arm = PAIR_NARM_SAFE;
+    p.lost = true;
+    L.stopped = true;
+    CHECK_EQ(bench_pair_waits(&p, &L, &N), PAIR_WAITS_NONE);
+    CHECK(!bench_pair_quiet(&p, &L, &N));
+    CHECK_EQ(bench_pair_waits(NULL, &L, &N), PAIR_WAITS_NONE);
+    CHECK(bench_pair_quiet(NULL, &L, &N));
 }
 
 TEST_CASE(the_safe_frame_the_arm_was_judged_on_opens_the_card)
@@ -971,6 +1015,7 @@ TEST_CASE(the_safe_frame_the_arm_was_judged_on_opens_the_card)
 
 int main(void)
 {
+    RUN(a_card_waits_whatever_the_chip_says);
     RUN(the_safe_frame_the_arm_was_judged_on_opens_the_card);
     RUN(an_armed_read_at_the_card_s_deadline_is_late_not_taken);
     RUN(the_arm_s_power_judges_the_node_s_own_set_point);

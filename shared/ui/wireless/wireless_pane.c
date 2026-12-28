@@ -535,6 +535,11 @@ const char *wireless_pane_state(int entry, char *buf, size_t n,
     return buf;
 }
 
+bool wireless_pane_on(int entry)
+{
+    return entry == WL_ENTRY_SRV && wireless_srv_state_on();
+}
+
 void wireless_pane_reset(int entry)
 {
     if (entry == WL_ENTRY_IMU) {

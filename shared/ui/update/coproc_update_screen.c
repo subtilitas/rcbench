@@ -207,7 +207,7 @@ static void render_progress(gfx_canvas_t *c, int buffer_index)
         const int hh = gfx_text_height(CU_FONT_HEAD, 1);
         gfx_text_in(c, gfx_rect_make(COL_X, (BAR_H - hh) / 2, COL_W, hh),
                     TR(CU_TITLE), CU_FONT_HEAD,
-                    ui_is_light(UI_ACCENT) ? UI_TEXT_ON_LIGHT : UI_TEXT, 1,
+                    ui_fill_ink(UI_ACCENT), 1,
                     GFX_ALIGN_LEFT);
         gfx_text_in(c, gfx_rect_make(COL_X, STEP_Y, COL_W, hh),
                     step_text(s.step), CU_FONT_HEAD, UI_TEXT, 1,

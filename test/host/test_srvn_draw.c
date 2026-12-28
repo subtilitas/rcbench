@@ -12,12 +12,14 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "bolt_look.h"
 #include "nav_rig.h"
 
 #include "link_pages_power.h"
 #include "link_pw_names.h"
 #include "render_srvn.h"
 #include "srvn_screen.h"
+#include "srvn_test_sim.h"
 
 /** @brief A frame at 60 frames a second. */
 #define DT (1.0f / 60.0f)
@@ -55,6 +57,25 @@ static void tap_part(srvn_part_t p, int k)
     const gfx_rect_t r = srvn_part_rect(p, k);
     tap(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2);
     ui_router_tick(DT);
+}
+
+/* TEST's table before a run is flat and its rows take no press; after a run
+ * a row is a key.  The keys at the foot of a cut card stand clear of the cut,
+ * their press areas as large as before. */
+TEST_CASE(the_tables_rows_are_flat_until_a_run_has_steps)
+{
+    pose("snode-test");
+    (void)draw();
+    CHECK(!sn_test_steps());
+    CHECK(!sn_test_shown(SRVN_P_T_ROW));
+    static const srvn_part_t k[] = { SRVN_P_T_RUN, SRVN_P_LOG_RUN,
+                                     SRVN_P_LOG_NEXT };
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        const gfx_rect_t a = srvn_part_rect(k[i], 0), b = sn_card_key(k[i]);
+        CHECK_EQ(a.y, b.y);
+        CHECK_EQ(a.w, b.w);
+        CHECK(a.w == 0 || a.h - b.h == SN_CARD_KEY_UP);
+    }
 }
 
 /** @brief The view as posed, to change and set again. */
@@ -190,22 +211,24 @@ TEST_CASE(power_draws_every_node_state)
 TEST_CASE(the_channel_view_draws_each_channel_and_state)
 {
     pose("snode");
-    uint64_t last = 0u;
+    uint64_t before = 0u;
     for (int k = 0; k < 9; ++k) {
         tap_part(SRVN_P_TAB, SRVN_TAB_CHANNELS);
         tap_part(SRVN_P_ROW, k);
         CHECK_EQ(srvn_screen_channel(), k);
         const uint64_t sum = draw();
-        CHECK(sum != last);
-        last = sum;
+        CHECK(sum != before);
+        before = sum;
     }
     tap_part(SRVN_P_TAB, SRVN_TAB_CHANNELS);
     tap_part(SRVN_P_ROW, 1);
     const uint64_t base = draw();
-    /* PORT OFF in the footer: red, over what the footer clears. */
+    /* PORT OFF in the footer: a red outline, over what the footer clears. */
     const gfx_rect_t off = srvn_part_rect(SRVN_P_CH_PORT, 0);
     CHECK_EQ(fb[(size_t)(UI_BAND_H + off.y + off.h / 2) * W + (size_t)off.x + 6u],
-             ui_action_fill(UI_ACTION_ACTIVE));
+             UI_PANEL_SUNK);
+    CHECK_EQ(fb[(size_t)(UI_BAND_H + off.y + off.h / 2) * W + (size_t)off.x + 1u],
+             UI_DANGER);
     srv_view_t v = posed();
     v.f.arm = RCNODE_SRV_SAFE;
     v.w.win.state = RCNODE_SRV_SAFE;
@@ -234,7 +257,7 @@ TEST_CASE(the_channel_view_draws_each_channel_and_state)
 TEST_CASE(the_source_list_draws_for_each_channel)
 {
     pose("snode-source");
-    uint64_t last = draw();
+    uint64_t before = draw();
     for (int k = 0; k < 9; ++k) {
         tap_part(SRVN_P_SRC, k);
         if (srvn_screen_list() < 0) {
@@ -242,8 +265,8 @@ TEST_CASE(the_source_list_draws_for_each_channel)
         }
         CHECK_EQ(srvn_screen_list(), k);
         const uint64_t sum = draw();
-        CHECK(sum != last);
-        last = sum;
+        CHECK(sum != before);
+        before = sum;
     }
 }
 
@@ -280,6 +303,11 @@ static gfx_color_t fill_of(srvn_part_t p, int k)
     return fb[(size_t)(UI_BAND_H + r.y + r.h / 2) * W + (size_t)(r.x + 6)];
 }
 
+/** @brief CHANNELS' first row and its rows' pitch, px (srvn_int.h). @{ */
+#define FIRST_ROW_Y 120
+#define ROW_PITCH   35
+/** @} */
+
 /** @brief The pixels of @p col in the body box @p r. */
 static int ink_of(gfx_rect_t r, gfx_color_t col)
 {
@@ -290,6 +318,32 @@ static int ink_of(gfx_rect_t r, gfx_color_t col)
         }
     }
     return n;
+}
+
+/* TEST's three keys: each word keeps 12px or more to both ends of its key,
+ * in both languages, and the keys stand 8px apart. */
+TEST_CASE(the_keys_of_test_keep_their_words_off_their_ends)
+{
+    static const struct {
+        srvn_part_t part;
+        int text;
+    } k[] = { { SRVN_P_T_RUN, TX_SNT_START }, { SRVN_P_T_GRAPH, TX_GK_KEY },
+              { SRVN_P_T_REPORT, TX_FM_KIND_REPORT } };
+    pose("snode-test");
+    for (int l = 0; l < 2; ++l) {
+        ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
+        for (size_t i = 0u; i < sizeof k / sizeof k[0]; ++i) {
+            const gfx_rect_t r = sn_card_key(k[i].part);
+            const char *s = ui_tr((ui_text_id_t)k[i].text);
+            const gfx_font_t *f = ui_key_text_face(s, r, UI_FONT_LABEL);
+            CHECK(gfx_text_width(f, s, 1) + 2 * 12 <= r.w);
+            if (i > 0u) {
+                const gfx_rect_t p = sn_card_key(k[i - 1u].part);
+                CHECK_EQ(r.x, p.x + p.w + 8);
+            }
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
 }
 
 /* ARM NODE, RAIL ON, a port's ON and ARM + START as ARM on every screen:
@@ -315,8 +369,14 @@ TEST_CASE(the_holds_that_switch_on_are_green_and_what_is_on_is_red)
 
     pose("snode-power");
     (void)draw();
-    CHECK_EQ(fill_of(SRVN_P_RAIL, 0), UI_DANGER);
-    CHECK_EQ(fill_of(SRVN_P_PORT, 0), UI_DANGER);
+    CHECK_EQ(fill_of(SRVN_P_RAIL, 0), UI_DANGER_FILL);
+    /* One port's OFF is an outline with red words; ALL PORTS OFF is full. */
+    const gfx_rect_t off = srvn_part_rect(SRVN_P_PORT, 0);
+    CHECK_EQ(fill_of(SRVN_P_PORT, 0), UI_PANEL_SUNK);
+    CHECK_EQ(fb[(size_t)(UI_BAND_H + off.y + off.h / 2) * W + (size_t)off.x], UI_DANGER);
+    CHECK_EQ(fb[(size_t)(UI_BAND_H + off.y + off.h / 2) * W + (size_t)off.x + 1u], UI_DANGER);
+    CHECK(ink_of(gfx_rect_make(off.x + 8, off.y + 8, off.w - 16, off.h - 16), UI_DANGER) > 40);
+    CHECK_EQ(fill_of(SRVN_P_ALL_OFF, 0), UI_DANGER_FILL);
     CHECK_EQ(fill_of(SRVN_P_PORT, 6), UI_OK);
     CHECK_EQ(fill_of(SRVN_P_ACTIVE_ON, 0), UI_OK);
     /* The strip's RAIL ON 6.02V: red, no green word. */
@@ -325,6 +385,31 @@ TEST_CASE(the_holds_that_switch_on_are_green_and_what_is_on_is_red)
                                           rail.h - 16);
     CHECK(ink_of(word, UI_DANGER) > 100);
     CHECK_EQ(ink_of(word, UI_OK), 0);
+
+    /* CHANNELS: a port's ON takes the bolt with the rail on, and none with
+     * the rail off and the switch still closed. */
+    pose("snode");
+    tap_part(SRVN_P_TAB, (int)SRVN_TAB_CHANNELS);
+    (void)draw();
+    const gfx_rect_t rows = gfx_rect_make(0, UI_BAND_H + FIRST_ROW_Y, W,
+                                          (int)RCNODE_SRV_CH * ROW_PITCH);
+    CHECK(bolts_in(&cv, rows) > 0);
+    srv_view_t v = posed();
+    v.f.flags &= (uint16_t)~(RCNODE_SF_RAIL | RCNODE_SF_RAIL_BUSY);
+    v.pw.state = LINK_PW_STATE_OFF;
+    CHECK(v.f.port_on != 0u);
+    srvn_screen_set_view(&v, NOW);
+    (void)draw();
+    CHECK_EQ(bolts_in(&cv, rows), 0);
+    /* BUS & PROG's rows end in the same tag. */
+    tap_part(SRVN_P_TAB, (int)SRVN_TAB_BUS);
+    (void)draw();
+    CHECK_EQ(bolts_in(&cv, rows), 0);
+    v.f.flags |= RCNODE_SF_RAIL;
+    v.pw.state = LINK_PW_STATE_RUN;
+    srvn_screen_set_view(&v, NOW);
+    (void)draw();
+    CHECK(bolts_in(&cv, rows) > 0);
 }
 
 TEST_CASE(the_light_theme_draws_every_tab)
@@ -332,47 +417,53 @@ TEST_CASE(the_light_theme_draws_every_tab)
     pose("snode");
     const uint64_t dark = draw();
     ui_theme_set(UI_THEME_LIGHT);
-    uint64_t last = dark;
+    uint64_t before = dark;
     for (int t = 0; t < (int)SRVN_TABS; ++t) {
         tap_part(SRVN_P_TAB, t);
         const uint64_t sum = draw();
-        CHECK(sum != last);
-        last = sum;
+        CHECK(sum != before);
+        before = sum;
     }
     tap_part(SRVN_P_TAB, SRVN_TAB_CHANNELS);
     tap_part(SRVN_P_ROW, 3);
-    CHECK(draw() != last);
+    CHECK(draw() != before);
     ui_theme_set(UI_THEME_DARK);
 }
 
 TEST_CASE(test_draws_its_states_its_lists_and_its_refusals)
 {
     pose("snode-test-done");
-    uint64_t last = draw();
+    uint64_t before = draw();
     /* The MOVE and SAG LIMIT lists, then each choice. */
     static const srvn_part_t k_tags[] = { SRVN_P_T_MOVE, SRVN_P_T_SAG };
     for (size_t i = 0; i < sizeof(k_tags) / sizeof(k_tags[0]); ++i) {
         tap_part(k_tags[i], 0);
         const uint64_t open = draw();
-        CHECK(open != last);
+        CHECK(open != before);
         tap_part(SRVN_P_T_LIST, 1);
-        last = draw();
-        CHECK(last != open);
+        before = draw();
+        CHECK(before != open);
     }
     /* A stale view: the rows read "--". */
     srv_view_t v = posed();
     v.fresh = false;
-    last = changed(&v, last);
+    before = changed(&v, before);
     /* The steps of a row and back. */
     v.fresh = true;
-    last = changed(&v, last);
+    before = changed(&v, before);
     tap_part(SRVN_P_T_ROW, 0);
     const uint64_t steps = draw();
-    CHECK(steps != last);
+    CHECK(steps != before);
+    /* The steps are read, not pressed: a tap on them does nothing, the way
+     * back closes them. */
+    CHECK(!sn_test_shown(SRVN_P_T_ROW));
     tap_part(SRVN_P_T_ROW, 0);
-    CHECK(draw() != steps);
+    tap_part(SRVN_P_T_ROW, 1);
+    CHECK(draw() == steps);
+    CHECK(sn_test_back());
+    CHECK(draw() == before);
     ui_theme_set(UI_THEME_LIGHT);
-    CHECK(draw() != last);
+    CHECK(draw() != before);
     ui_theme_set(UI_THEME_DARK);
 }
 
@@ -428,12 +519,14 @@ TEST_CASE(an_off_acts_with_the_source_list_open)
 int main(void)
 {
     RUN(every_screenshot_view_draws_and_paints_the_panel);
+    RUN(the_tables_rows_are_flat_until_a_run_has_steps);
     RUN(channels_draws_every_node_state);
     RUN(pass_draws_every_node_state);
     RUN(power_draws_every_node_state);
     RUN(the_channel_view_draws_each_channel_and_state);
     RUN(the_source_list_draws_for_each_channel);
     RUN(a_running_hold_draws_its_progress);
+    RUN(the_keys_of_test_keep_their_words_off_their_ends);
     RUN(the_holds_that_switch_on_are_green_and_what_is_on_is_red);
     RUN(the_light_theme_draws_every_tab);
     RUN(test_draws_its_states_its_lists_and_its_refusals);

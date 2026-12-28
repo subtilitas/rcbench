@@ -225,6 +225,11 @@ TEST_CASE(read_all_reads_through_the_programmers_and_skips_a_bec_and_a_throttle)
     tab_view();
     hold_part(SRVN_P_B_READ, 0);
     CHECK(reading());
+    /* While it reads the button is LEAVE: neutral, no way to safety. */
+    const gfx_rect_t leave = srvn_part_rect(SRVN_P_B_READ, 0);
+    ui_router_render(&cv, 0);
+    CHECK_EQ(fb[(size_t)(UI_BAND_H + leave.y + leave.h / 2) * W + (size_t)leave.x + 6u],
+             UI_PANEL_HI);
     /* The feed never names a node port here: each port's turn ends NOT
      * READY at 2000ms and its OFF follows. */
     for (int i = 0; i < 400 && reading(); ++i) {

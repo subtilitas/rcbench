@@ -62,7 +62,7 @@ Edit the files, not the wiki.
 | Task | Page |
 | --- | --- |
 | Learn what a screen shows and does | [Panel help](https://subtilitas.github.io/rcbench/help/): web page with every screen of the panel |
-| Know what stops the outputs | [Safety](docs/Safety.md), [STOP as an emergency stop](docs/Stop.md) |
+| Know what stops the outputs | [Safety](docs/Safety.md), [STOP: stop and reset](docs/Stop.md) |
 | Test servos | [Servo procedures](docs/Servo.md) |
 | Program servos | [KST and Chaservo](docs/ServoProgrammer.md), [Hitec](docs/HitecProgrammer.md) |
 | Program ESCs | [Signal wire](docs/EscWire.md), [YGE](docs/YgeProgramming.md), [throttle stick](docs/StickProgramming.md), [BLHeli_32](docs/BLHeli32.md) |

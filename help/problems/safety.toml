@@ -10,7 +10,7 @@ texts = ["ALERT_STOP_HELD"]
 title = "`STOP is latched: hold STOP 2s to reset it.`"
 see = """\
   ARM, OUTPUT ON, PROG 5V ON or the start of a test is refused with this \
-  line. STOP stays red in a yellow frame and the arm chip reads STOP in \
+  line. STOP stays red in a light frame and the arm chip reads STOP in \
   place of SAFE or ARMED."""
 why = """\
   a STOP latches: it stays when the finger lifts, when the screen changes \
@@ -19,7 +19,7 @@ do = "reset the STOP."
 steps = [
   """\
     Hold STOP for 2s on one unbroken contact. The fill fades from red to \
-    yellow.""",
+    the colour of the frame.""",
   """\
     Hold ARM, OUTPUT ON or PROG 5V ON for 2s again. The bench stays SAFE \
     after the reset.""",
@@ -27,13 +27,13 @@ steps = [
 limit = """\
   the IOmcu must report all outputs off within 2s, and no second touch may \
   break the hold ([STOP not reset](#stop-not-reset-after-the-hold))."""
-more = "[STOP as an emergency stop](Stop.md)"
+more = "[STOP: stop and reset](Stop.md)"
 
 [problem.de]
 title = "`STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`"
 see = """\
   ARM, OUTPUT ON, PROG 5V ON oder der Start eines Tests wird mit dieser \
-  Zeile abgelehnt. STOP bleibt rot in einem gelben Rahmen, und der Chip \
+  Zeile abgelehnt. STOP bleibt rot in einem hellen Rahmen, und der Chip \
   für den Zustand lautet STOP statt SAFE oder ARMED."""
 why = """\
   ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der Bildschirm \
@@ -42,7 +42,7 @@ do = "Löse den STOP."
 steps = [
   """\
     Halte STOP 2s in einer ununterbrochenen Berührung. Die Füllung geht \
-    von Rot nach Gelb.""",
+    von Rot zur Farbe des Rahmens.""",
   """\
     Halte ARM, OUTPUT ON oder PROG 5V ON erneut 2s. Der Prüfstand bleibt \
     nach dem Lösen SAFE.""",
@@ -51,7 +51,7 @@ limit = """\
   der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine zweite \
   Berührung darf das Halten stören ([STOP nicht \
   gelöst](#stop-nicht-gelöst-nach-dem-halten))."""
-more = "[STOP als Not-Aus](Stop-de.md)"
+more = "[STOP: anhalten und lösen](Stop-de.md)"
 
 [[problem]]
 id = "stop-not-reset"
@@ -78,7 +78,7 @@ steps = [
     If the first line returns, check that the supply output and the PROG \
     5V are off and the link is up.""",
 ]
-more = "[STOP as an emergency stop](Stop.md)"
+more = "[STOP: stop and reset](Stop.md)"
 
 [problem.de]
 title = "STOP nicht gelöst nach dem Halten"
@@ -101,7 +101,7 @@ steps = [
     Kommt die erste Zeile wieder, prüfe, ob der Ausgang des Netzteils und \
     PROG 5V aus sind und die Verbindung steht.""",
 ]
-more = "[STOP als Not-Aus](Stop-de.md)"
+more = "[STOP: anhalten und lösen](Stop-de.md)"
 
 [[problem]]
 id = "screen-stalled"

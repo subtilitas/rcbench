@@ -577,6 +577,46 @@ static unsigned blob_clear(int *at, unsigned n, gfx_color_t ink)
     return size;
 }
 
+/** @brief The pixels of a check in its own colour, drawn by itself. */
+static unsigned check_size(void)
+{
+    enum { S = 24 };
+    static gfx_color_t px[S * S];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, S, S, S);
+    gfx_clear(&c, UI_PANEL_SUNK);
+    pl_state_sign(&c, S / 2, S / 2, UI_OK);
+    unsigned n = 0u;
+    for (int i = 0; i < S * S; ++i) {
+        n += px[i] == UI_OK ? 1u : 0u;
+    }
+    CHECK(n >= 10u);
+    return n;
+}
+
+/* A result reads without its colour: the signs differ in shape. */
+TEST_CASE(a_results_sign_differs_in_shape)
+{
+    enum { S = 24 };
+    const gfx_color_t ink[] = { UI_OK, UI_DANGER, UI_WARN, UI_TEXT_FAINT };
+    static gfx_color_t px[4][S * S];
+    for (size_t i = 0u; i < 4u; ++i) {
+        gfx_canvas_t c;
+        gfx_canvas_init(&c, px[i], S, S, S);
+        gfx_clear(&c, UI_PANEL);
+        pl_state_sign(&c, S / 2, S / 2, ink[i]);
+        for (size_t k = 0u; k < i; ++k) {
+            unsigned d = 0u;
+            for (int p = 0; p < S * S; ++p) {
+                d += (px[i][p] != UI_PANEL) != (px[k][p] != UI_PANEL) ? 1u : 0u;
+            }
+            if (d < 30u) {
+                T_FAIL("signs %u and %u differ in %u pixels", (unsigned)i, (unsigned)k, d);
+            }
+        }
+    }
+}
+
 /* SUMMARY's drawing under a few rows is a quarter of the plane's page: each
  * dot stands by itself, those of the tail too. */
 TEST_CASE(the_small_drawing_keeps_its_dots_apart)
@@ -605,10 +645,13 @@ TEST_CASE(the_small_drawing_keeps_its_dots_apart)
             gfx_canvas_init(&c, fb, UI_PANEL_W, UI_PANEL_H, UI_PANEL_W);
             gfx_clear(&c, UI_BG);
             pl_draw_small(&c, gfx_rect_make(20, 20, 980, k_h[h]));
+            /* 260px and less: the dot is its sign alone, a check that no
+             * neighbour's covers a pixel of. */
+            const unsigned whole = k_h[h] <= 260 ? check_size() : 40u;
             for (int i = UI_PANEL_W; i < UI_PANEL_W * (UI_PANEL_H - 1); ++i) {
                 if (fb[i] == UI_OK) {
                     at[0] = i;
-                    have += blob_clear(at, 1u, UI_OK) >= 40u ? 1u : 0u;
+                    have += blob_clear(at, 1u, UI_OK) >= whole ? 1u : 0u;
                 }
             }
             if (have != want) {
@@ -631,6 +674,7 @@ int main(void)
     RUN(all_passed_on_another_plane_is_amber);
     RUN(an_axis_not_known_in_words);
     RUN(what_comes_next_has_room_for_every_name);
+    RUN(a_results_sign_differs_in_shape);
     RUN(the_small_drawing_keeps_its_dots_apart);
     return test_summary("plane_sum_page");
 }

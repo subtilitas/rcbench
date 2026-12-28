@@ -28,8 +28,10 @@
 #include "ui_board.h"
 #include "ui_cache.h"
 #include "ui_layout.h"
+#include "ui_shapes.h"
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "ui_widgets.h"
 
 /** @brief The body's width, 1024px. */
 #define SCREEN_W UI_PANEL_W
@@ -212,8 +214,7 @@ static void heading(gfx_canvas_t *c, int x, const char *name, const char *what)
 static void draw_pos(gfx_canvas_t *c, int x, int y, int n,
                      const layout_pos_t *p)
 {
-    gfx_fill_chamfer_rect_ex(c, x, y, COL_W, ROW_H, 8, 0, 8, 0, UI_PANEL);
-    gfx_draw_chamfer_rect_ex(c, x, y, COL_W, ROW_H, 8, 0, 8, 0, UI_EDGE);
+    ui_card(c, gfx_rect_make(x, y, COL_W, ROW_H), UI_PANEL);
     char num[4];
     (void)snprintf(num, sizeof(num), "%d", n);
     (void)gfx_text(c, x + PAD, y + 18, num, LY_FONT_NUM, UI_TEXT_FAINT, 1);
@@ -241,10 +242,9 @@ static void draw_pos(gfx_canvas_t *c, int x, int y, int n,
 static void draw_other(gfx_canvas_t *c, const outbind_roles_t *r,
                        const outbind_other_t *o, int x, int y)
 {
-    gfx_fill_chamfer_rect_ex(c, x, y, COL_W, OTHER_H, 8, 0, 8, 0, UI_PANEL);
-    gfx_draw_chamfer_rect_ex(c, x, y, COL_W, OTHER_H, 8, 0, 8, 0, UI_EDGE);
-    (void)gfx_text(c, x + PAD, y + 4, (o->name[0] != '\0') ? o->name : "-",
-                   LY_FONT_LABEL, UI_ACCENT, 1);
+    ui_card(c, gfx_rect_make(x, y, COL_W, OTHER_H), UI_PANEL);
+    ui_panel_header(c, gfx_rect_make(x, y, COL_W, OTHER_H),
+                    (o->name[0] != '\0') ? o->name : "-", UI_ACCENT);
     (void)gfx_text(c, x + ROLE_X, y + 4, o->what, LY_FONT_LABEL, UI_TEXT, 1);
     char line[24];
     if (o->gpio[1] != OUTBIND_NO_GPIO) {
@@ -269,8 +269,7 @@ static void draw_none(gfx_canvas_t *c)
 {
     const int pw = 720, ph = 120;  /* 58 cells of 12 x 24 inside 24px margins */
     const int px = (SCREEN_W - pw) / 2, py = (UI_BODY_H - ph) / 2;
-    gfx_fill_chamfer_rect_ex(c, px, py, pw, ph, 12, 0, 12, 0, UI_PANEL);
-    gfx_draw_chamfer_rect_ex(c, px, py, pw, ph, 12, 0, 12, 0, UI_EDGE);
+    ui_card(c, gfx_rect_make(px, py, pw, ph), UI_PANEL);
     (void)gfx_text(c, px + 24, py + 24, TR(LAYOUT_NONE), LY_FONT_BODY,
                    UI_TEXT, 1);
     (void)gfx_text(c, px + 24, py + 64, TR(LAYOUT_NONE_WHERE), LY_FONT_BODY,

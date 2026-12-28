@@ -673,6 +673,6 @@ void plane_art_draw(gfx_canvas_t *c, const plane_t *p, gfx_rect_t box,
     }
     plane_spot_t s;
     if (plane_art_spot(p, chosen, &s) && s.surface) {
-        line(c, box, s.edge, (box.w >= 400) ? 7 : 4, UI_WARN);
+        line(c, box, s.edge, (box.w >= 400) ? 7 : 4, UI_ACCENT);
     }
 }

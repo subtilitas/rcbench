@@ -18,7 +18,7 @@ wiring and packets are on [The sensor nodes](Nodes.md).
 | the splash and SETUP: screens, taps, timers, edits, under the host suite | `firmware/node/main/screen/node_setup.c` |
 | their drawing, under the host suite | `firmware/node/main/screen/node_setup_view.c` |
 | the words, in English and German, under the host suite | `shared/text/include/node_text.def`, `firmware/node/main/screen/node_text.c` |
-| the colours, the splash's drawing and the foot row of buttons, shared with the [servo node](Nodes-servo.md#the-boot-splash), under the host suite | `firmware/node/main/screen/node_ui.c` |
+| the splash's drawing and the foot row of buttons, shared with the [servo node](Nodes-servo.md#the-boot-splash), under the host suite | `firmware/node/main/screen/node_ui.c` |
 | the I2C (Inter-Integrated Circuit) SCAN, under the host suite | `firmware/node/main/common/node_scan.c` |
 | the node's own settings and their rules, under the host suite | `firmware/node/main/common/node_store.c` |
 | the settings in NVS (non-volatile storage), the writes, CONFIG on STREAM | `firmware/node/main/common/node_set.c` |
@@ -26,7 +26,27 @@ wiring and packets are on [The sensor nodes](Nodes.md).
 | the panel's side: CONFIG, NAME and INA228 ADDRESS writes, under the host suite | `shared/ui/wireless/node_cfg_link.c` |
 | the shunt's sync rule, under the host suite | `protocols/rcnode/rcnode_cfg.c` (`rcnode_shunt_sync()`) |
 
+## The colours and shapes
+
+The nodes draw with the panel's dark theme: `nui_color()` in
+`shared/dial/nui_frame.c` reads the roles of `shared/theme/ui_theme.c`, and
+`tools/check_palette.py --check` fails on a colour written in a node's
+screen.
+
+| Part | Look |
+| --- | --- |
+| a card, a graph, a field | two corners cut: it says something |
+| a key, a tile, a row that opens | round corners of 8px: it takes a finger |
+| the title of a page, `rcbench` | dark on the cyan tag, cut at the top right and the bottom left |
+| the choice in force | its word and its edge in cyan |
+| SAVE, OK, SETUP, MENU | cyan, dark text: they switch no output on |
+| volts, amperes, watts, temperatures | yellow, pink, blue, copper, as on the panel |
+| what is on | red with a bolt |
+| STOP and an OFF that switches all off | full red, on the press |
+
 ## The boot splash
+
+
 
 ![The boot splash](img/node-splash.png)
 
@@ -121,7 +141,7 @@ die 228h (`ina228_identity_ok()`, the power node's own search, which does
 the same). At an answering address of 0x40 to 0x5F without an INA228 it
 reads DIEID (0Fh) the same way: a TMP1075 answers 7500h. The pointer
 selects the register to read; no register is ever written. Each answer
-shows as a chip; an INA228's text is green, a TMP1075's yellow. 0x00 to 0x07 and 0x78 to 0x7F are
+shows as a chip; an INA228's text is green, a TMP1075's copper. 0x00 to 0x07 and 0x78 to 0x7F are
 I2C's reserved addresses and are not asked. With more than 30 answers, 29
 show and the 30th cell reads `+N`. AGAIN (bottom right) scans once more; BACK returns to the rows. The
 chips are results, not controls.
@@ -173,8 +193,7 @@ A stored value out of range reads as the default.
 | LIGHT | `OFF`, `POWER`, `TEMPERATURE`: what the LED strip on IO44 follows | `OFF` |
 | INA228 RANGE | `AUTO`, `FINE` (ADCRANGE 1), `COARSE` (ADCRANGE 0 from 82µΩ) | `AUTO` |
 
-A tap on a row opens its choice list of options 48px high; the value in
-force has the blue face. A tap on a value takes it and shows the page
+A tap on a row opens its choice list of options 48px high; the value in force has its word and its edge in cyan. A tap on a value takes it and shows the page
 again; BACK keeps the value in force.
 
 ![SCREEN's choice list](img/node-setup-screen.png)
@@ -193,7 +212,7 @@ The screen is 320 × 240, landscape. The band at the top (30px) names the
 link: `STANDALONE` without one, `CONNECTED` once a central is connected and
 subscribed. Under it are three rows of 52px: voltage, current and power.
 Each row shows its live value in 32x44 digits and, right of the line, its
-highest (red triangle) and lowest (blue triangle). The foot row holds the
+highest (a triangle up) and lowest (a triangle down). The foot row holds the
 RESET button.
 
 | Value | Shown | Range |
@@ -258,7 +277,7 @@ cut.
 | --- | --- | --- |
 | top bar | 0, 0, 320, 20 | the node's NAME, else `RPN`; the LIGHT chip ([The LED strip](#the-led-strip)); the run clock `mm:ss.s`; the link mark, a filled green dot while a panel is linked, a ring without; the pack's cells, `10S`, after the first run |
 | value cards | 4, 24, 116, 34 each, pitch 38 | voltage, current and power: the means of the windows of the last 100ms |
-| graph | 126, 24, 190, 112 | current filled and as a line (yellow), power (pink), voltage (blue), gridlines, the PEAK |
+| graph | 126, 24, 190, 112 | current filled and as a line (pink), power (blue), voltage (yellow), gridlines, the PEAK |
 | temperature tiles | 4, 144, 36 × 28 each, pitch 39 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: each TMP1075's reading in whole degrees (`24C`) on its colour; `--` without one |
 | totals | 8, 188, 212, 48 | the run's Wh and Ah; MAX, the hottest reading (`MAX 71C`), `MAX --` without one |
 | RESET | 216, 188, 96, 48 | a tap resets the run |
@@ -318,10 +337,10 @@ addresses:
 
 | Colour | Temperature |
 | --- | --- |
-| blue (40, 110, 220) | 24C and below |
-| green (25, 200, 120) | 35C |
-| yellow (255, 200, 61) | 50C |
-| red (255, 45, 85) | 70C and above |
+| blue (`UI_C_POWER`) | 24C and below |
+| green (`UI_C_OK`) | 35C |
+| amber (`UI_C_WARN`) | 50C |
+| red (`UI_C_DANGER`) | 70C and above |
 
 Between two stops the colour is linear. The power node's INA228 search
 also asks 0x48 to 0x4F; it takes only MANUFACTURER_ID 5449h with die 228h,

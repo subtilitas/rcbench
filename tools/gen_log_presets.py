@@ -454,6 +454,7 @@ def emit() -> str:
     lines.extend(kinds())
     lines.extend(texts())
     lines.extend(file_colors())
+    lines.extend(series_colors())
     return annotate("\n".join(lines) + "\n", DOCS)
 
 
@@ -685,7 +686,86 @@ def texts() -> list[str]:
 
 
 # A comparison's file colours in file order (log_compare_int.h).
-FILE_COLOR_IDS = ("UI_C_TEXT", "UI_C_VOLT", "UI_C_POWER", "UI_C_CURR")
+FILE_COLOR_IDS = ("UI_C_FILE_1", "UI_C_FILE_2", "UI_C_FILE_3", "UI_C_FILE_4")
+
+# LOGS' colours by quantity (log_series.c) and the panel's theme.
+SERIES = ROOT / "shared" / "ui" / "logs" / "log_series.c"
+
+
+def themes() -> dict[str, dict[str, str]]:
+    """Reads the panel's palettes.
+
+    Returns:
+        "dark" and "light", each a role's colour as #rrggbb.
+
+    Raises:
+        TableError: A theme is missing from ui_theme.c.
+    """
+    src = (ROOT / "shared" / "theme" / "ui_theme.c").read_text(
+        encoding="utf-8")
+    out = {}
+    for theme in ("DARK", "LIGHT"):
+        m = re.search(rf"\[UI_THEME_{theme}\]\s*=\s*\{{(.*?)\n    \}}",
+                      src, re.S)
+        if m is None:
+            raise TableError(f"no UI_THEME_{theme} in ui_theme.c")
+        out[theme.lower()] = {
+            c.group(1): "#%02x%02x%02x" % tuple(
+                int(v) for v in c.group(2, 3, 4))
+            for c in re.finditer(r"\[(UI_C_\w+)\]\s*=\s*\{\s*(\d+),"
+                                 r"\s*(\d+),\s*(\d+)\s*\}", m.group(1))}
+    return out
+
+
+def role(ident: str) -> str:
+    """Gives a role's name in the viewer.
+
+    Args:
+        ident: A ui_color_id_t.
+
+    Returns:
+        The name without UI_C_.
+    """
+    return ident.removeprefix("UI_C_")
+
+
+def series_colors() -> list[str]:
+    """Reads what gives a series of a graph its colour on the panel.
+
+    Returns:
+        TypeScript lines: the units' roles, the columns of a measured
+        position, the roles of series of no quantity and the roles' colours.
+
+    Raises:
+        TableError: A role is missing from a theme.
+    """
+    units = [(unit[1], role(ident[1]))
+             for _, ((_, unit), (_, ident)) in table(SERIES, "k_unit")]
+    rest = [role(v[1]) for _, v in table(SERIES, "k_rest")]
+    used = sorted({r for _, r in units} | set(rest) | {"MEASURED"})
+    out = ["", "/** A unit's colour role (log_series.c). */",
+           "export const UNIT_ROLES: Readonly<Record<string, string>> = {"]
+    out += [f"  {ts_str(u)}: '{r}'," for u, r in units]
+    out += ["};", "/** The columns of a measured position, solid beside "
+            "the command's dashes (log_field_measured()). */",
+            "export const MEASURED: readonly string[] = ["
+            + ", ".join(ts_str(n) for n in strings(
+                table(LOGFILE / "log_fields.c", "k_measured"))) + "];",
+            "/** The roles of series of no known quantity, by place. */",
+            "export const REST_ROLES: readonly string[] = ["
+            + ", ".join(f"'{r}'" for r in rest) + "];",
+            "/** The roles' colours per theme (ui_theme.c). */",
+            "export const SERIES_COLORS: Readonly<Record<'dark' | 'light', "
+            "Readonly<Record<string, string>>>> = {"]
+    for theme, cols in themes().items():
+        for r in used:
+            if f"UI_C_{r}" not in cols:
+                raise TableError(f"no UI_C_{r} in the {theme} theme")
+        out.append(f"  {theme}: {{ "
+                   + ", ".join(f"{r}: '{cols[f'UI_C_{r}']}'" for r in used)
+                   + " },")
+    out.append("};")
+    return out
 
 
 def file_colors() -> list[str]:
@@ -697,27 +777,17 @@ def file_colors() -> list[str]:
     Raises:
         TableError: A theme or a colour is missing from ui_theme.c.
     """
-    source = ROOT / "shared" / "theme" / "ui_theme.c"
-    src = source.read_text(encoding="utf-8")
     out = ["", "/** A comparison's file colours, files 1 to 4, per theme "
            "(ui_theme.c). */",
            "export const FILE_COLORS: Readonly<Record<'dark' | 'light', "
            "readonly string[]>> = {"]
-    for theme in ("DARK", "LIGHT"):
-        m = re.search(rf"\[UI_THEME_{theme}\]\s*=\s*\{{(.*?)\n    \}}",
-                      src, re.S)
-        if m is None:
-            raise TableError(f"no UI_THEME_{theme} in ui_theme.c")
-        rgb = dict((c.group(1), tuple(int(v) for v in c.group(2, 3, 4)))
-                   for c in re.finditer(r"\[(UI_C_\w+)\]\s*=\s*\{\s*(\d+),"
-                                        r"\s*(\d+),\s*(\d+)\s*\}",
-                                        m.group(1)))
-        cols = []
+    for theme, cols in themes().items():
         for ident in FILE_COLOR_IDS:
-            if ident not in rgb:
-                raise TableError(f"no {ident} in UI_THEME_{theme}")
-            cols.append("'#%02x%02x%02x'" % rgb[ident])
-        out.append(f"  {theme.lower()}: [{', '.join(cols)}],")
+            if ident not in cols:
+                raise TableError(f"no {ident} in the {theme} theme")
+        out.append(f"  {theme}: ["
+                   + ", ".join(f"'{cols[i]}'" for i in FILE_COLOR_IDS)
+                   + "],")
     out.append("};")
     return out
 

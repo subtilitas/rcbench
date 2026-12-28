@@ -70,31 +70,56 @@ static void head(wa_out_t *o, const wa_page_info_t *pi, bool app)
     wa_out_str(o, pi->de ? "de" : "en");
     wa_out_str(o, "\"><head><meta charset=\"utf-8\">"
                   "<meta name=\"viewport\" "
-                  "content=\"width=device-width,initial-scale=1\"><title>");
+                  "content=\"width=device-width,initial-scale=1\">"
+                  /* gen_web_tokens.py: icon */
+                  "<link rel=icon href=\"data:image/svg+xml,%3Csvg xmlns='"
+                  "http:%2F%2Fwww.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
+                  "%3Cpath fill='%2300f0ff' d='M0 0h26l6 6v26H6l-6-6z'/%3"
+                  "E%3Cpath fill='none' stroke='%2304080e' stroke-width='"
+                  "4' d='M7 25V11m0 6q1-5 7-5M27 13.5q-9-3-9 5t9 5'/%3E%3"
+                  "C/svg%3E\">"
+                  /* /gen_web_tokens.py */
+                  "<title>");
     wa_out_html(o, pi->name);
     /* The page's colour tokens, the panel's theme colours (ui_theme.c):
      * page PANEL, text TEXT, dim TEXT_DIM, faint TEXT_FAINT, line EDGE,
-     * highlight ACCENT, link POWER, warn WARN; the selection is ACCENT at
-     * 20% and the shade behind a box black at 53%.  The light theme's, and
-     * the dark theme's when the browser asks for a dark scheme.  Every
+     * highlight and link ACCENT, a word on it TEXT_ON_FILL, a key
+     * PANEL_HI, warn WARN; the selection is ACCENT at 20% and the shade
+     * behind a box black at 53%; hold, the fill of a held key, WARN_FILL,
+     * and ink, the word on it, the darkest text of the theme: TEXT, in the
+     * dark one TEXT_ON_FILL.  The light theme's, and the dark theme's when the browser asks for a dark scheme.  Every
      * colour of the page is one of them (app.css); test_wa_hl holds them
-     * to ui_theme. */
+     * to ui_theme and tools/gen_web_tokens.py their contrast. */
     wa_out_str(o, "</title><style>"
-                  ":root{color-scheme:light dark;--pg-bg:#fcfdff;"
-                  "--pg-fg:#0a121c;--pg-dim:#46586c;--pg-faint:#788a9e;"
-                  "--pg-ln:#aabacc;--pg-hi:#00c4e8;--pg-ac:#0084ba;"
-                  "--pg-warn:#f6a800;--pg-sel:#00c4e833;--pg-shade:#0008}"
+                  ":root{color-scheme:light dark;--pg-bg:#ffffff;"
+                  "--pg-fg:#081018;--pg-dim:#203444;--pg-faint:#31495f;"
+                  "--pg-ln:#73879c;--pg-hi:#006984;--pg-on:#ffffff;"
+                  "--pg-key:#dee7f7;--pg-warn:#8c4d00;--pg-sel:#00698433;--pg-shade:#0008;"
+                  "--pg-hold:#ffa600;--pg-ink:#081018}"
                   "@media (prefers-color-scheme:dark){:root{"
                   "--pg-bg:#0e1621;--pg-fg:#e8f8ff;--pg-dim:#84acca;"
-                  "--pg-faint:#486a86;--pg-ln:#3a749c;--pg-hi:#00f0ff;"
-                  "--pg-ac:#00d0ff;--pg-warn:#ffba00;--pg-sel:#00f0ff33}}"
+                  "--pg-faint:#7396b5;--pg-ln:#3a749c;--pg-hi:#00f0ff;"
+                  "--pg-on:#04080e;--pg-key:#1a283a;--pg-warn:#ffa600;"
+                  "--pg-sel:#00f0ff33;--pg-hold:#ffa600;--pg-ink:#04080e}}"
                   "body{font-family:sans-serif;margin:16px;max-width:72em;"
                   "background:var(--pg-bg);color:var(--pg-fg)}"
                   "table{border-collapse:collapse;width:100%}"
                   "td,th{padding:4px 8px;text-align:left;"
                   "border-bottom:1px solid var(--pg-ln)}"
                   "h3{margin-bottom:4px;word-break:break-all}"
-                  "a{color:var(--pg-ac);word-break:break-all}");
+                  "a{color:var(--pg-hi);word-break:break-all}"
+                  "button,input{font:inherit}"
+                  "button{border:1px solid var(--pg-ln);border-radius:8px;"
+                  "min-height:40px;padding:6px 16px;color:inherit;"
+                  "background:var(--pg-key);cursor:pointer}"
+                  ":focus-visible{outline:3px solid var(--pg-hi);"
+                  "outline-offset:2px}"
+                  /* The panel's name is its home tag, cut at two corners. */
+                  "h1{display:inline-block;margin:0;padding:6px 18px 6px 12px;"
+                  "font:bold 1.2em ui-monospace,Menlo,Consolas,monospace;"
+                  "background:var(--pg-hi);color:var(--pg-on);"
+                  "clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,"
+                  "100% 100%,10px 100%,0 calc(100% - 10px))}");
     if (app) {
         wa_app_style(o, pi->hl);
     }

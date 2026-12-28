@@ -89,19 +89,24 @@ static void draw_entries(gfx_canvas_t *c, int pane)
         const gfx_rect_t r = settings_screen_entry_rect(e);
         const bool sel = e == stg_pane_selected(pane);
         const bool down = s.sl.hit_kind == HIT_ENTRY && s.sl.hit_index == e;
-        const int cy = r.y + ENTRY_INSET, ch = r.h - 2 * ENTRY_INSET;
-        gfx_fill_chamfer_rect_ex(c, r.x, cy, r.w, ch, 8, 0, 8, 0,
-                                 sel ? UI_PANEL_HI : UI_PANEL);
-        gfx_draw_chamfer_rect_ex(c, r.x, cy, r.w, ch, 8, 0, 8, 0,
-                                 (sel || down) ? UI_ACCENT : UI_EDGE);
+        ui_key_face(c, gfx_rect_make(r.x, r.y + ENTRY_INSET, r.w,
+                                     r.h - 2 * ENTRY_INSET),
+                    sel ? UI_PANEL_HI : UI_PANEL,
+                    (sel || down) ? UI_ACCENT : UI_EDGE);
         char name[24], state[48];
         gfx_color_t ink = UI_TEXT_DIM;
         (void)stg_pane_name(pane, e, name, sizeof(name));
         (void)stg_pane_state(pane, e, state, sizeof(state), &ink);
         gfx_text(c, r.x + 12, r.y + ENTRY_NAME_DY, name, STG_F_BODY,
                  sel ? UI_ACCENT : UI_TEXT, 1);
-        gfx_text(c, r.x + 12, r.y + ENTRY_STATE_DY, state, &gfx_font_8x16, ink,
-                 1);
+        if (stg_pane_on(pane, e)) {
+            ui_text_on_in(c, gfx_rect_make(r.x + 12, r.y + ENTRY_STATE_DY,
+                                           r.w - 24, gfx_font_8x16.height),
+                          state, &gfx_font_8x16, GFX_ALIGN_LEFT);
+        } else {
+            gfx_text(c, r.x + 12, r.y + ENTRY_STATE_DY, state, &gfx_font_8x16,
+                     ink, 1);
+        }
     }
     s.drawn_entries = entries_look(pane);
 }

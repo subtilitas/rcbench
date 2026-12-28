@@ -134,6 +134,14 @@ const char *wireless_pane_state(int entry, char *buf, size_t n,
                                 gfx_color_t *ink);
 
 /**
+ * @brief Whether @p entry's words say that an output is on: the bolt goes
+ *        before them.
+ * @param entry The entry.
+ * @return true for the servo node while it is armed or its rail is on.
+ */
+bool wireless_pane_on(int entry);
+
+/**
  * @brief Every setting row of @p entry back to its default, the hidden ones
  *        included; the bind stays.
  * @param entry The entry.

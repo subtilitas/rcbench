@@ -151,10 +151,10 @@ TEST_CASE(no_run_starts_without_a_throttle_pin_a_read_binding_or_a_supply)
             esc_stick_panel_set_throttle(true, 0x80u);   /* channel 7 */
             scr->tick(0.02f);
             CHECK_STR_EQ(esc_stick_panel_note(), "");
-            /* RUN takes a press again, drawn in the colour of danger. */
+            /* RUN takes a press again: cyan, a page with the 2s hold follows. */
             memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
             scr->render(&cv, 0);
-            CHECK_EQ(fb[run_px], ui_theme_color(UI_C_DANGER));
+            CHECK_EQ(fb[run_px], ui_theme_color(UI_C_ACCENT));
             tap(WRITE_X, BTN_CY);
             hold_for(2.25f);
             CHECK_EQ(esc_stick_panel_runs(), 1u);

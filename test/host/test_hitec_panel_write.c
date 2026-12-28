@@ -152,7 +152,7 @@ TEST_CASE(a_value_edited_by_its_list_is_marked_and_counted)
     CHECK_STR_EQ(hitec_panel_choice_label(4), "100%");
     CHECK(hitec_panel_choice_label(5) == NULL);
     pick("60%");
-    CHECK_STR_EQ(hitec_panel_value(HITEC_PANEL_MOTION, 2, 0), "*60% (6)");
+    CHECK_STR_EQ(hitec_panel_value(HITEC_PANEL_MOTION, 2, 0), "* 60% (6)");
     tap(hitec_panel_tab_rect(HITEC_PANEL_SERVO));
     CHECK_STR_EQ(hitec_panel_value(HITEC_PANEL_SERVO, 3, 1), "WRITE 1 VALUE");
     CHECK(hitec_panel_row_live(HITEC_PANEL_SERVO, 3, 1));
@@ -387,7 +387,7 @@ TEST_CASE(check_this_change_takes_the_edit_on_its_hold_and_drops_it_on_cancel)
     hold(2.1f);
     CHECK_EQ(hitec_panel_editor(), 0);
     CHECK_EQ(hitec_prog_changes(model()), 1u);
-    CHECK_STR_EQ(hitec_panel_value(HITEC_PANEL_MOTION, 0, 0), "*20% (4)");
+    CHECK_STR_EQ(hitec_panel_value(HITEC_PANEL_MOTION, 0, 0), "* 20% (4)");
 }
 
 TEST_CASE(a_value_the_keypad_takes_and_the_model_refuses_keeps_the_keypad)

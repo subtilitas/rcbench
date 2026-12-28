@@ -847,7 +847,7 @@ Every face has the same furniture:
 | Element | Where | What |
 | --- | --- | --- |
 | title tag | middle row 42, 20px tall | the panel screen's name in the 8x16 face on the accent, in the 6x12 face when 8x16 would leave radius 101 (12 to 14 cells); dimmed while the link is lost; a title wider than 6x12 holds is cut |
-| state pill | middle row 66, 19px tall | `SAFE`, or `ARMED` with the run clock (`0:42`, from 1h `1h05`) on MOTOR & ESC; in the 10x20 face, in the 8x16 face when the icons beside it would leave radius 101 |
+| state pill | middle row 66, 19px tall | `SAFE` in a dark well with a thin edge, or `ARMED` on the red fill of the panel's band, with the run clock (`0:42`, from 1h `1h05`) on MOTOR & ESC; in the 10x20 face, in the 8x16 face when the icons beside it would leave radius 101; none until STATE or LIVE has come on the link |
 | link bars | 6px left of the pill | 4 bars, 3px wide: 4 at -60dBm or more, 3 at -70dBm, 2 at -80dBm, 1 below; amber while the panel marks the link DEGRADED; none while not connected |
 | battery | 6px right of the pill | 18 x 9px, filled from 3,300 to 4,200mV; a dash while the reading is unknown; `USB` in its place while the reading is unknown and a USB host reads the port, where the row has room |
 | press hints | middle rows 183 and 197, from row 176 down, below the bottom cells | what a press and a hold do here, in the 8x16 face |
@@ -897,9 +897,9 @@ come from the panel's SCALE packet:
 | voltage | VOLT | SCALE `mv` |
 | current | CURR | SCALE `ca`, by magnitude |
 | power | POWER | SCALE `mv` x `ca` |
-| ESC temperature | LILAC | 120°C |
+| ESC temperature | TEMP | 120°C |
 | commanded angle | ACCENT | -`travel` to +`travel`: the center is half a ring |
-| measured angle | TEAL | -`travel` to +`travel` |
+| measured angle | MEASURED | -`travel` to +`travel` |
 | pulse | LILAC | `us_min` to `us_max` |
 | rail voltage, current, power | VOLT, CURR, POWER | SCALE `rail_mv`, `rail_ca`, their product |
 

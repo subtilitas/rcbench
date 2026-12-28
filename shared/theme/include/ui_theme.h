@@ -3,8 +3,10 @@
  * @brief The visual language of the bench, resolved at runtime.
  *
  * Two palettes, dark and light.  In the dark palette the background is
- * near-black so the four telemetry colours run at full chroma; in both, every
- * text colour sits well clear of its background.
+ * near-black so the four telemetry colours run at full chroma.  The light one
+ * is for sunshine: light reflected by the glass takes contrast away, so its
+ * words, signs and fills are dark on near-white surfaces.
+ * tools/check_palette.py holds the contrast of the pairs the screens draw.
  *
  * Colours are an array lookup rather than compile-time constants, because
  * theme, brightness and contrast are settings.  Brightness and contrast are
@@ -40,26 +42,40 @@ typedef enum {
     UI_C_GRID_STRONG, /**< a major grid line, such as a zero line */
     UI_C_TEXT,       /**< the text */
     UI_C_TEXT_DIM,   /**< dimmed text: a label, a hint */
-    UI_C_TEXT_FAINT, /**< faint text: a footnote, a grey key */
-    UI_C_TEXT_ON_LIGHT, /**< text on a light fill: the same dark tone in both
-                             themes */
-    UI_C_ACCENT,     /**< the accent: what is chosen or on */
-    UI_C_OK,
-    UI_C_WARN,       /**< the warning state */
-    UI_C_DANGER,     /**< the danger state: STOP, a fault */
-    UI_C_VOLT,       /**< the voltage series */
-    UI_C_CURR,       /**< the current series */
-    UI_C_POWER,      /**< the power series */
-    UI_C_RPM,        /**< the speed series */
-    UI_C_LILAC,      /**< the fifth series color */
-    UI_C_TEAL,       /**< the sixth series color */
+    UI_C_TEXT_FAINT, /**< a note: a footnote, a peak, a scale.  A fact, so it
+                          reads as well as a label */
+    UI_C_TEXT_OFF,   /**< the label of a key that takes no press; never a
+                          fact */
+    UI_C_TEXT_ON_FILL, /**< ink on a coloured fill: near-black in the dark
+                            theme, white in the light one (ui_fill_ink()) */
+    UI_C_ACCENT,     /**< the accent: what is chosen or set */
+    UI_C_OK,         /**< a word, a sign and a fill: met, good; on a key, a
+                          press that switches on or drives */
+    UI_C_WARN,       /**< a word, a sign and an edge: look here, waiting */
+    UI_C_WARN_FILL,  /**< an amber fill.  Its ink is dark in both themes: the
+                          dark amber white ink needs is brown */
+    UI_C_DANGER,     /**< a word, a sign and an edge: an output is on, a
+                          fault */
+    UI_C_DANGER_FILL, /**< a red fill: STOP, OUTPUT OFF, a fault's band */
+    UI_C_VOLT,       /**< volts, on every screen of the panel, the dials and
+                          the nodes */
+    UI_C_CURR,       /**< amperes */
+    UI_C_POWER,      /**< watts */
+    UI_C_RPM,        /**< revolutions per minute */
+    UI_C_TEMP,       /**< a temperature.  A pulse, a target and a
+                          throttle are UI_C_ACCENT */
+    UI_C_MEASURED,   /**< a measured position beside its command, which is
+                          UI_C_ACCENT: the angle beside the pulse */
+    UI_C_FILE_1,     /**< the first of the files LOGS compares */
+    UI_C_FILE_2,     /**< the second */
+    UI_C_FILE_3,     /**< the third */
+    UI_C_FILE_4,     /**< the fourth */
+    UI_C_LILAC,      /**< a series of no quantity */
+    UI_C_TEAL,       /**< a second series of no quantity */
     UI_C_BEVEL_LIT,  /**< a raised face's lit top and left edge: lighter
                           than UI_C_PANEL_HI in both themes */
     UI_C_BEVEL_DARK, /**< a raised face's bottom edge: darker than
                           UI_C_PANEL_HI in both themes */
-    UI_C_OK_BAND,    /**< the alert band's fill for a success: UI_C_OK, in
-                          the light theme lighter, so its dark text reads as
-                          well as on UI_C_WARN */
     UI_C_COUNT
 } ui_color_id_t;
 
@@ -103,6 +119,12 @@ void ui_theme_set_contrast(int percent);
 
 /** @brief The palette in force. @return the theme */
 ui_theme_id_t ui_theme_get(void);
+
+/**
+ * @brief Whether the light theme is in force.
+ * @return true for UI_THEME_LIGHT
+ */
+bool ui_theme_light(void);
 /** @brief The brightness in force. @return 20 to 100, % */
 int ui_theme_brightness(void);
 /** @brief The contrast in force. @return 60 to 140, % */
@@ -132,15 +154,18 @@ uint32_t ui_theme_rgb24(ui_theme_id_t theme, ui_color_id_t id);
 
 #define UI_TEXT          ui_theme_color(UI_C_TEXT)  /**< the text */
 #define UI_TEXT_DIM      ui_theme_color(UI_C_TEXT_DIM)  /**< dimmed text */
-#define UI_TEXT_FAINT    ui_theme_color(UI_C_TEXT_FAINT)  /**< faint text */
-#define UI_TEXT_ON_LIGHT ui_theme_color(UI_C_TEXT_ON_LIGHT)  /**< text on a light fill */
+#define UI_TEXT_FAINT    ui_theme_color(UI_C_TEXT_FAINT)  /**< a note */
+#define UI_TEXT_OFF      ui_theme_color(UI_C_TEXT_OFF)  /**< the label of a key that takes no press */
+#define UI_TEXT_ON_FILL  ui_theme_color(UI_C_TEXT_ON_FILL)  /**< ink on a coloured fill */
 
 /* ------------------------------------------------------------------ accent */
 
 #define UI_ACCENT        ui_theme_color(UI_C_ACCENT)  /**< the accent */
 #define UI_OK            ui_theme_color(UI_C_OK)  /**< the OK state */
-#define UI_WARN          ui_theme_color(UI_C_WARN)  /**< the warning state */
-#define UI_DANGER        ui_theme_color(UI_C_DANGER)  /**< the danger state */
+#define UI_WARN          ui_theme_color(UI_C_WARN)  /**< an amber word, sign or edge */
+#define UI_WARN_FILL     ui_theme_color(UI_C_WARN_FILL)  /**< an amber fill */
+#define UI_DANGER        ui_theme_color(UI_C_DANGER)  /**< a red word, sign or edge */
+#define UI_DANGER_FILL   ui_theme_color(UI_C_DANGER_FILL)  /**< a red fill */
 
 /* ------------------------------------------------------- telemetry series */
 
@@ -148,8 +173,10 @@ uint32_t ui_theme_rgb24(ui_theme_id_t theme, ui_color_id_t id);
 #define UI_CURR          ui_theme_color(UI_C_CURR)  /**< the current series */
 #define UI_POWER         ui_theme_color(UI_C_POWER)  /**< the power series */
 #define UI_RPM           ui_theme_color(UI_C_RPM)  /**< the speed series */
-#define UI_LILAC         ui_theme_color(UI_C_LILAC)  /**< the fifth series color */
-#define UI_TEAL          ui_theme_color(UI_C_TEAL)  /**< the sixth series color */
+#define UI_TEMP          ui_theme_color(UI_C_TEMP)  /**< a temperature */
+#define UI_MEASURED      ui_theme_color(UI_C_MEASURED)  /**< a measured position */
+#define UI_LILAC         ui_theme_color(UI_C_LILAC)  /**< a series of no quantity */
+#define UI_TEAL          ui_theme_color(UI_C_TEAL)  /**< a second one */
 
 /* ----------------------------------------------------------------- metrics */
 

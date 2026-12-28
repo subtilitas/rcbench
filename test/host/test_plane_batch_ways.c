@@ -1019,9 +1019,9 @@ TEST_CASE(an_end_with_open_positions_goes_on_with_them)
     to_ready(PLANE_RUN_LIMIT_RUN, false);
     bp_go();
     CHECK(bp_run_out());
-    CHECK_EQ(banner(PLANE_ENDED_FAIL), UI_DANGER);
-    CHECK_EQ(banner(PLANE_ENDED_ERROR), UI_DANGER);
-    CHECK_EQ(banner(PLANE_ENDED_STOP), UI_WARN);
+    CHECK_EQ(banner(PLANE_ENDED_FAIL), UI_DANGER_FILL);
+    CHECK_EQ(banner(PLANE_ENDED_ERROR), UI_DANGER_FILL);
+    CHECK_EQ(banner(PLANE_ENDED_STOP), UI_WARN_FILL);
     CHECK_EQ(banner(PLANE_ENDED_FREE), UI_OK);
     bp_tap(PLANE_C_GO_ON, 0);
     for (int i = 0; i < 6 && pb.b.step != (uint8_t)PLANE_STEP_END; ++i) {

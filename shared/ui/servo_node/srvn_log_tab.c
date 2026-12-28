@@ -90,7 +90,7 @@ const char *sn_log_state(char *buf, size_t n, gfx_color_t *ink)
 static void box(gfx_canvas_t *c, int x, int y, int w, const char *name,
                 const char *val, gfx_color_t ink)
 {
-    gfx_fill_round_rect(c, x, y, w, 60, UI_R_CTL, UI_PANEL_SUNK);
+    ui_well(c, gfx_rect_make(x, y, w, 60), UI_PANEL_SUNK);
     sn_text(c, gfx_rect_make(x + 8, y + 2, w - 16, 18), name, UI_FONT_LABEL,
             UI_TEXT_DIM, GFX_ALIGN_LEFT);
     sn_text(c, gfx_rect_make(x + 8, y + 22, w - 16, 34), val, UI_FONT_NUM, ink,
@@ -116,12 +116,11 @@ static void file_card(gfx_canvas_t *c)
 {
     const srv_log_t *m = &sn.log;
     const int x = SN_X0, y = SN_BODY_Y;
-    gfx_fill_round_rect(c, x, y, SN_LOG_W, SN_FLOOR - y, UI_R_CARD, UI_PANEL);
+    ui_card(c, gfx_rect_make(x, y, SN_LOG_W, SN_FLOOR - y), UI_PANEL);
     const bool mine = card_mine();
-    sn_text(c, gfx_rect_make(x + 14, y + 4, 300, 20),
-            m->on ? TR(SVN_LOG_RUNNING) : m->id != 0u ? TR(SVN_LOG_ENDED)
-                                                      : TR(SVN_LOG_IDLE),
-            UI_FONT_LABEL, UI_ACCENT, GFX_ALIGN_LEFT);
+    ui_panel_header(c, gfx_rect_make(x, y, SN_LOG_W, SN_FLOOR - y),
+                    m->on ? TR(SVN_LOG_RUNNING) : m->id != 0u ? TR(SVN_LOG_ENDED)
+                                                              : TR(SVN_LOG_IDLE), UI_ACCENT);
     char t[64], u[16];
     gfx_color_t ink;
     (void)sn_log_state(t, sizeof(t), &ink);
@@ -162,14 +161,14 @@ static void file_card(gfx_canvas_t *c)
     line(c, y + 234, TR(SVN_LOG_FILE), m->id != 0u ? t : "--",
          m->on ? UI_TEXT : ink);
     if (m->on) {
-        ui_button_font(c, srvn_part_rect(SRVN_P_LOG_RUN, 0), TR(SVN_LOG_STOP),
-                       ui_action_fill(UI_ACTION_ACTIVE), false, true, UI_FONT_LABEL);
+        ui_button_font(c, sn_card_key(SRVN_P_LOG_RUN), TR(SVN_LOG_STOP),
+                       UI_PANEL_HI, false, true, UI_FONT_LABEL);
     } else {
-        ui_button_font(c, srvn_part_rect(SRVN_P_LOG_RUN, 0), TR(SVN_LOG_START),
+        ui_button_font(c, sn_card_key(SRVN_P_LOG_RUN), TR(SVN_LOG_START),
                        UI_PANEL_HI, sn_pressed(SRVN_P_LOG_RUN, 0),
                        sn_why(SRVN_P_LOG_RUN, 0) == SRVN_WHY_OK, UI_FONT_LABEL);
     }
-    ui_button_font(c, srvn_part_rect(SRVN_P_LOG_GRAPH, 0), TR(GK_KEY), UI_PANEL_HI,
+    ui_button_font(c, sn_card_key(SRVN_P_LOG_GRAPH), TR(GK_KEY), UI_PANEL_HI,
                    sn_pressed(SRVN_P_LOG_GRAPH, 0),
                    sn_why(SRVN_P_LOG_GRAPH, 0) == SRVN_WHY_OK, UI_FONT_LABEL);
 }
@@ -195,11 +194,10 @@ static void rows_card(gfx_canvas_t *c)
 {
     const int x = SN_LOG_RX, y = SN_BODY_Y, w = SN_X1 - SN_LOG_RX;
     const unsigned k = (unsigned)sn.log_k;
-    gfx_fill_round_rect(c, x, y, w, SN_FLOOR - y, UI_R_CARD, UI_PANEL);
+    ui_card(c, gfx_rect_make(x, y, w, SN_FLOOR - y), UI_PANEL);
     char t[48];
     snprintf(t, sizeof(t), TR(SVN_LOG_LAST), k + 1u);
-    sn_text(c, gfx_rect_make(x + 14, y + 4, w - 28, 20), t, UI_FONT_LABEL, UI_ACCENT,
-            GFX_ALIGN_LEFT);
+    ui_panel_header(c, gfx_rect_make(x, y, w, SN_FLOOR - y), t, UI_ACCENT);
     static const ui_text_id_t k_head[R_COLS] = {
         TX_SVN_LOG_C_WIN, TX_SVN_LOG_C_IN, TX_SVN_LOG_C_OUT, TX_SVN_LOG_C_CUR,
         TX_SVN_LOG_C_MAX, TX_SVN_LOG_C_VOLT,
@@ -241,10 +239,10 @@ static void rows_card(gfx_canvas_t *c)
     (void)ui_text_wrap(c, gfx_rect_make(x + 14, y + 52 + SN_LOG_ROWS * 22, w - 28, 18),
                        18, TR(SVN_LOG_ROW_HELP), UI_FONT_LABEL, UI_TEXT_DIM);
     snprintf(t, sizeof(t), "< S%u", (k + RCNODE_SRV_CH - 1u) % RCNODE_SRV_CH + 1u);
-    ui_button_font(c, srvn_part_rect(SRVN_P_LOG_PREV, 0), t, UI_PANEL_HI,
+    ui_button_font(c, sn_card_key(SRVN_P_LOG_PREV), t, UI_PANEL_HI,
                    sn_pressed(SRVN_P_LOG_PREV, 0), true, UI_FONT_LABEL);
     snprintf(t, sizeof(t), "S%u >", (k + 1u) % RCNODE_SRV_CH + 1u);
-    ui_button_font(c, srvn_part_rect(SRVN_P_LOG_NEXT, 0), t, UI_PANEL_HI,
+    ui_button_font(c, sn_card_key(SRVN_P_LOG_NEXT), t, UI_PANEL_HI,
                    sn_pressed(SRVN_P_LOG_NEXT, 0), true, UI_FONT_LABEL);
 }
 

@@ -437,7 +437,7 @@ TEST_CASE(the_band_says_armed_in_both_buffers)
     gfx_rect_t chip;
     CHECK(ui_band_chip_rect(ui_router_status(), UI_BAND_CHIP_ARMED, &chip));
     CHECK(ui_band_chip_rect(ui_router_status(), UI_BAND_CHIP_CLOCK, NULL));
-    const gfx_color_t red = ui_theme_color(UI_C_DANGER);
+    const gfx_color_t red = ui_theme_color(UI_C_DANGER_FILL);
     for (int b = 0; b < 2; ++b) {
         int n = 0;
         for (int y = chip.y; y < chip.y + chip.h; ++y) {

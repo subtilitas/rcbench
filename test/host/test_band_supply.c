@@ -13,12 +13,15 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdlib.h>
 #include <string.h>
 
+#include "bolt_look.h"
 #include "greatest.h"
 
 #include "band_supply_src.h"
 #include "link_pages_rx.h"
+#include "link_pages_status.h"
 #include "link_pages_supply.h"
 #include "prog5v_box.h"
 #include "rx_pass_map.h"
@@ -637,7 +640,7 @@ TEST_CASE(the_run_clock_gives_way_first)
     CHECK(!ui_band_chip_rect(&st, UI_BAND_CHIP_SUPPLY, NULL));
 }
 
-TEST_CASE(the_chip_wears_the_warning_and_the_band_key_moves_with_it)
+TEST_CASE(the_chip_is_red_and_the_band_key_moves_with_it)
 {
     const ui_band_stop_t stop = { 0 };
     ui_bench_status_t st;
@@ -656,13 +659,97 @@ TEST_CASE(the_chip_wears_the_warning_and_the_band_key_moves_with_it)
     CHECK(on != ui_band_key("X", true, &st, &stop, false,
                             UI_BAND_GUIDE_NONE));
     CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_SUPPLY, &fill, &ink));
-    CHECK_EQ(fill, ui_theme_color(UI_C_WARN));
-    CHECK_EQ(ink, ui_theme_color(UI_C_TEXT_ON_LIGHT));
+    /* Red words on the band's own chip ground: ARMED and STOP are the full
+     * reds. */
+    CHECK_EQ(fill, ui_theme_color(UI_C_PANEL_SUNK));
+    CHECK_EQ(ink, ui_theme_color(UI_C_DANGER));
     /* Its box says one paragraph more while the output is not known. */
     CHECK(ui_band_help_rect(&st, UI_BAND_CHIP_SUPPLY, &known));
     st.supply[0].state = BAND_SUPPLY_UNKNOWN;
+    CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_SUPPLY, &fill, &ink));
+    CHECK_EQ(fill, ui_theme_color(UI_C_WARN_FILL));      /* may be on */
     CHECK(ui_band_help_rect(&st, UI_BAND_CHIP_SUPPLY, &lost));
     CHECK(lost.h > known.h);
+}
+
+/* Voltage that is on: a red edge, a bolt and the words.  A port that is only
+ * held is the amber of SAFE PROG, with no bolt. */
+TEST_CASE(what_is_on_has_a_red_edge_and_a_bolt)
+{
+    static gfx_color_t px[1024 * UI_BAND_H];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, 1024, UI_BAND_H, 1024);
+    const struct {
+        uint8_t node;
+        uint8_t port;
+        bool supply;
+        bool moving;            /* MOVE SERVO on the held port */
+        ui_band_chip_t chip;
+        bool on;
+    } k[] = {
+        { UI_NODE_NONE, 0u, true, false, UI_BAND_CHIP_SUPPLY, true },
+        { UI_NODE_RAIL, 0u, false, false, UI_BAND_CHIP_ARMED, true },
+        /* A node's port with its rail off has no voltage on it. */
+        { UI_NODE_PORT, 2u, false, false, UI_BAND_CHIP_ARMED, false },
+        { UI_NODE_NONE, 2u, false, false, UI_BAND_CHIP_ARMED, false },
+        { UI_NODE_NONE, 2u, false, true, UI_BAND_CHIP_ARMED, true },
+        { UI_NODE_NONE, 0u, false, false, UI_BAND_CHIP_ARMED, false },
+    };
+    const gfx_color_t red = ui_theme_color(UI_C_DANGER);
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        ui_bench_status_t st;
+        memset(&st, 0, sizeof(st));
+        st.link_up = true;
+        st.node = k[i].node;
+        st.prog_port = k[i].port;
+        st.prog_moving = k[i].moving;
+        if (k[i].supply) {
+            st.supply[0] = on_at(7400u, false);
+        }
+        ui_band_render(&c, "X", true, &st, NULL, false, UI_BAND_GUIDE_NONE);
+        gfx_rect_t r;
+        CHECK(ui_band_chip_rect(&st, k[i].chip, &r));
+        const int mid = r.x + r.w / 2;
+        CHECK_EQ(gfx_pixel_get(&c, mid, r.y) == red, k[i].on);
+        CHECK_EQ(gfx_pixel_get(&c, mid, r.y + r.h - 1) == red, k[i].on);
+        CHECK(gfx_pixel_get(&c, mid, r.y + 4) != red);     /* no full block */
+        int bolt = 0;
+        for (int y = r.y + r.h / 2 - 8; y <= r.y + r.h / 2 + 8; ++y) {
+            for (int x = r.x + 8; x < r.x + 22; ++x) {
+                bolt += gfx_pixel_get(&c, x, y) == red ? 1 : 0;
+            }
+        }
+        CHECK_EQ(bolt > 50, k[i].on);
+    }
+}
+
+/* Two outputs, one on and one that does not answer: the bolt of the first and
+ * the amber "?" of the other. */
+TEST_CASE(an_output_that_does_not_answer_hides_no_bolt)
+{
+    static gfx_color_t px[1024 * UI_BAND_H];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, 1024, UI_BAND_H, 1024);
+    ui_bench_status_t st;
+    memset(&st, 0, sizeof(st));
+    st.link_up = true;
+    st.supply[BAND_SUPPLY_MAIN].state = BAND_SUPPLY_UNKNOWN;
+    st.supply[BAND_SUPPLY_NODE] = on_at(7400u, false);
+    ui_band_render(&c, "X", true, &st, NULL, false, UI_BAND_GUIDE_NONE);
+    gfx_rect_t r;
+    CHECK(ui_band_chip_rect(&st, UI_BAND_CHIP_SUPPLY, &r));
+    CHECK_EQ(bolts_in(&c, r), 1);
+    int sign = 0;
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x + r.w - 24; x < r.x + r.w; ++x) {
+            sign += gfx_pixel_get(&c, x, y) == ui_theme_color(UI_C_WARN);
+        }
+    }
+    CHECK(sign > 10);
+    st.supply[BAND_SUPPLY_NODE].state = BAND_SUPPLY_UNKNOWN;
+    ui_band_render(&c, "X", true, &st, NULL, false, UI_BAND_GUIDE_NONE);
+    CHECK_EQ(bolts_in(&c, r), 0);
+    CHECK(!band_supply_on(NULL));
 }
 
 TEST_CASE(nothing_given_is_nothing_shown)
@@ -757,6 +844,29 @@ static void outputs_usable(bool yes)
     srvn_screen_set_view(&v, 1000u);
 }
 
+/** @brief The box of NODE PORT ON says whether the rail is off or on its way:
+ *         a port on a rail that starts gets voltage by itself. */
+TEST_CASE(the_box_of_a_nodes_port_names_a_rail_that_starts)
+{
+    static srv_view_t v;
+    memset(&v, 0, sizeof(v));
+    v.link = SRV_LINK_UP;
+    v.fresh = true;
+    v.f.flags = RCNODE_SF_IOMCU;
+    v.f.port_on = 1u;
+    srvn_screen_set_view(&v, 1000u);
+    ui_bench_status_t st;
+    memset(&st, 0, sizeof(st));
+    st.link_up = true;
+    st.node = UI_NODE_PORT;
+    CHECK_STR_EQ(ui_band_help_line(&st, UI_BAND_CHIP_ARMED, 0),
+                 TR(BH_NODE_PORT));
+    v.f.flags |= RCNODE_SF_RAIL_BUSY;
+    srvn_screen_set_view(&v, 1000u);
+    CHECK_STR_EQ(ui_band_help_line(&st, UI_BAND_CHIP_ARMED, 0),
+                 TR(BH_NODE_PORT_START));
+}
+
 TEST_CASE(the_box_names_the_button_that_works_now)
 {
     ui_bench_status_t st;
@@ -840,6 +950,90 @@ TEST_CASE(the_box_has_one_line_an_output)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/* The columns of a chip that are not its face, at the height of its word. */
+static void chip_ink(const gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill,
+                     int *lo, int *hi)
+{
+    *lo = r.w;
+    *hi = -1;
+    /* 3px in: the outline of what is on is 2px. */
+    for (int x = 3; x < r.w - 3; ++x) {
+        for (int y = r.h / 2 - 9; y < r.h / 2 + 9; ++y) {
+            if (gfx_pixel_get(c, r.x + x, r.y + y) != fill) {
+                *lo = x < *lo ? x : *lo;
+                *hi = x;
+            }
+        }
+    }
+}
+
+/** @brief Point 17: every chip's word, with its dot or its bolt, stands in the
+ *         middle of its chip, in both languages and themes.  A letter's cell
+ *         has up to 2px beside its ink on either side, so the two gaps may
+ *         differ by 3px. */
+TEST_CASE(every_chips_word_stands_in_its_middle)
+{
+    static gfx_color_t px[1024 * UI_BAND_H];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, 1024, UI_BAND_H, 1024);
+    static ui_bench_status_t st[16];
+    memset(st, 0, sizeof(st));
+    for (size_t i = 0; i < sizeof(st) / sizeof(st[0]); ++i) {
+        st[i].link_up = i != 1u;
+        st[i].mode = i == 2u ? "SIM" : "BENCH";
+        st[i].run_seconds = i == 3u ? 36000u : 257u;
+        st[i].node = i < 6u ? (uint8_t)i : UI_NODE_NONE;
+    }
+    st[6].armed = true;
+    st[7].stop_latched = true;
+    st[8].faults = LINK_FAULT_STORE_OFF;
+    st[9].supply[0] = on_at(7400u, false);
+    st[10].supply[0].state = BAND_SUPPLY_UNKNOWN;
+    st[11].prog_port = 2u;
+    st[12].servo_id = "KST X10";
+    st[13].servo_id = "KST X10";
+    st[13].servo_run = true;
+    st[14].faults = LINK_FAULT_HEARTBEAT;
+    st[15].armed = true;        /* RX>PWM drives */
+    unsigned seen = 0u;
+    for (int look = 0; look < 4; ++look) {
+        ui_theme_set((look & 1) != 0 ? UI_THEME_LIGHT : UI_THEME_DARK);
+        ui_text_set_language((look & 2) != 0 ? UI_LANG_DE : UI_LANG_EN);
+        for (size_t i = 0; i < sizeof(st) / sizeof(st[0]); ++i) {
+            rx_chip(i == 15u);
+            settings_set(SET_HW_STOP, i == 14u ? 1.0f : 0.0f);
+            ui_band_render(&c, "X", true, &st[i], NULL, false,
+                           UI_BAND_GUIDE_NONE);
+            for (int k = UI_BAND_CHIP_NONE + 1; k < UI_BAND_CHIP_COUNT; ++k) {
+                gfx_rect_t r;
+                gfx_color_t fill;
+                if (!ui_band_chip_rect(&st[i], (ui_band_chip_t)k, &r)) {
+                    continue;
+                }
+                CHECK(ui_band_chip_colors(&st[i], (ui_band_chip_t)k, &fill,
+                                          NULL));
+                seen |= 1u << k;
+                int lo, hi;
+                chip_ink(&c, r, fill, &lo, &hi);
+                const int right = r.w - 1 - hi;
+                if (hi < 0 || abs(lo - right) > 3) {
+                    T_FAIL("status %d, look %d, chip %d: %dpx left, %dpx "
+                           "right", (int)i, look, k, lo, right);
+                }
+            }
+        }
+    }
+    ui_theme_set(UI_THEME_DARK);
+    ui_text_set_language(UI_LANG_EN);
+    rx_chip(false);
+    /* None was left out. */
+    for (int k = UI_BAND_CHIP_NONE + 1; k < UI_BAND_CHIP_COUNT; ++k) {
+        if ((seen & 1u << k) == 0u) {
+            T_FAIL("chip %d is not measured", k);
+        }
+    }
+}
+
 TEST_CASE(the_last_letter_stands_off_the_round_end)
 {
     ui_bench_status_t st;
@@ -873,11 +1067,15 @@ int main(void)
     RUN(the_text_names_every_voltage_and_the_unknown);
     RUN(every_row_keeps_the_state_the_link_and_the_supply);
     RUN(the_run_clock_gives_way_first);
-    RUN(the_chip_wears_the_warning_and_the_band_key_moves_with_it);
+    RUN(the_chip_is_red_and_the_band_key_moves_with_it);
+    RUN(what_is_on_has_a_red_edge_and_a_bolt);
+    RUN(an_output_that_does_not_answer_hides_no_bolt);
     RUN(nothing_given_is_nothing_shown);
     RUN(on_without_a_reading_shows_no_voltage);
+    RUN(the_box_of_a_nodes_port_names_a_rail_that_starts);
     RUN(the_box_names_the_button_that_works_now);
     RUN(the_box_has_one_line_an_output);
+    RUN(every_chips_word_stands_in_its_middle);
     RUN(the_last_letter_stands_off_the_round_end);
     return test_summary("band_supply");
 }

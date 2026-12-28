@@ -494,18 +494,18 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 ### `STOP is latched: hold STOP 2s to reset it.`
 
 - **What you see:** ARM, OUTPUT ON, PROG 5V ON or the start of a test is
-  refused with this line. STOP stays red in a yellow frame and the arm chip
+  refused with this line. STOP stays red in a light frame and the arm chip
   reads STOP in place of SAFE or ARMED.
 - **Why:** a STOP latches: it stays when the finger lifts, when the screen
   changes and when the link comes back. An ARM does not clear it.
 - **What to do:** reset the STOP.
-  1. Hold STOP for 2s on one unbroken contact. The fill fades from red to
-     yellow.
+  1. Hold STOP for 2s on one unbroken contact. The fill fades from red to the
+     colour of the frame.
   2. Hold ARM, OUTPUT ON or PROG 5V ON for 2s again. The bench stays SAFE after
      the reset.
 - **Limit:** the IOmcu must report all outputs off within 2s, and no second
   touch may break the hold ([STOP not reset](#stop-not-reset-after-the-hold)).
-- **More:** [STOP as an emergency stop](Stop.md)
+- **More:** [STOP: stop and reset](Stop.md)
 
 ### STOP not reset after the hold
 
@@ -520,7 +520,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   1. Hold STOP for 2s on one contact. Keep every other finger off the screen.
   2. If the first line returns, check that the supply output and the PROG 5V
      are off and the link is up.
-- **More:** [STOP as an emergency stop](Stop.md)
+- **More:** [STOP: stop and reset](Stop.md)
 
 ### `The screen stood still for 1s, so all is off. Hold ARM to go on; report it if it returns.`
 

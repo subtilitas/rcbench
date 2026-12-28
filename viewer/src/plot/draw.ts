@@ -1,13 +1,14 @@
 // The graph on a canvas: one lane a quantity, all on one x axis (the run's
 // time, or the pulse or step of an XY file), each lane on its own scale
-// over every file shown.  One file draws a colour a lane, its LIMIT
-// searches 2 and 3 dashed, and the markers of its file; up to 4 files
+// over every file shown.  One file draws each lane in the colour of
+// its quantity, a command and LIMIT's searches 2 and 3 dashed, and the markers of its file; up to 4 files
 // draw a colour, a line pattern and a number a file (3.11.2 of the result
 // graphs plan).  A gap where rows are missing breaks a time trace and is
 // hatched for file 1; the cursor is a vertical line through every lane.
 
 import type { Data } from '../reader/csv.ts';
 import { type Mark, type MarkKind, TRACE_NONE } from './marks.ts';
+import type { LaneLook } from './series.ts';
 import { linkStart, linkStep } from './sweep.ts';
 import type { Layout } from '../runs.ts';
 import { type Window, type WindowFigures, decimals, formatValue, gapRanges, ticks, traceColumns } from './view.ts';
@@ -28,7 +29,7 @@ const BAR = 18;
  */
 export interface Look {
   ink: string; muted: string; hair: string; surface: string; cursor: string; ok: string; warn: string; danger: string;
-  series: readonly string[]; files: readonly string[];
+  files: readonly string[];
 }
 
 /** A file's line pattern on the canvas: file 1 solid, 2 dashed 8 on 4 off, 3 dotted 2 on 3 off, 4 dash-dot 8, 3, 2, 3. */
@@ -58,8 +59,8 @@ export interface Scene {
   lanes: Lane[]; files: FileScene[]; win: Window; cursorX: number; compare: boolean; laneH: number; look: Look;
   gapText: string; xUnit: string; marks: Mark[]; markText: (k: MarkKind) => string;
   matched: [number, number] | null; matchedText: string;
-  /** Each lane's column in file 1's analysis: its colour on one file, and where its levels belong. */
-  laneColumn: number[];
+  /** Each lane's column in file 1's analysis, where its levels belong, and its line on one file. */
+  laneColumn: number[]; laneLook: LaneLook[];
 }
 
 /** The canvas height a number of lanes needs, px. */
@@ -78,7 +79,7 @@ const unitShown = (u: string): string => (u === 'deg' ? '°' : u);
 
 /** The colour of file f in lane k: the lane's colour for one file, else the file's. */
 const colorOf = (s: Scene, f: number, k: number): string =>
-  s.compare ? s.look.files[f % s.look.files.length]! : s.look.series[(s.laneColumn[k] ?? k) % s.look.series.length]!;
+  s.compare ? s.look.files[f % s.look.files.length]! : s.laneLook[k]!.color;
 
 function markColor(s: Scene, k: MarkKind): string {
   if (k === 'BOUND') return s.look.danger;
@@ -287,7 +288,7 @@ function drawFile(ctx: CanvasRenderingContext2D, s: Scene, f: FileScene, values:
   ctx.lineJoin = 'round';
   if (l.time) {
     ctx.lineWidth = s.compare ? fileWidth(f.index) : 2;
-    ctx.setLineDash(s.compare ? [...PATTERNS[f.index]!] : []);
+    ctx.setLineDash([...(s.compare ? PATTERNS[f.index]! : s.laneLook[k]!.dash)]);
     ctx.beginPath();
     let started = false;
     for (const c of f.figs?.lanes.get(f.fields[k]!)?.columns ?? traceColumns(f.data, values, s.win, plotW, f.threshold)) {

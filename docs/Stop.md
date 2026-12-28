@@ -1,9 +1,11 @@
-# STOP as an emergency stop
+# STOP: stop and reset
 
 <sub>**English** · [Deutsch](Stop-de.md)</sub>
 
-The panel's STOP behaves as an emergency stop button. One touch stops the
-bench and latches the stop; holding STOP for 2s starts the reset procedure.
+One touch of the panel's STOP stops the bench and latches the stop; holding
+STOP for 2s starts the reset procedure. STOP is a key on the glass: it needs
+the touch controller, the panel and its program. The red button on the case
+([Hardware stop button](Safety.md#hardware-stop-button)) needs none of them.
 [Safety](Safety.md) describes the other stop mechanisms, the heartbeat line
 and the IOmcu's own latch. The code is `shared/safety/stop_latch.c`,
 `arming_held()` in `shared/safety/arming.c` and `shared/ui/frame/stop_hold.c`,
@@ -15,7 +17,8 @@ host-tested in `test_stop_latch`, `test_stop_latch_confirm` and
   withholds the heartbeat, as [Safety](Safety.md#stop-mechanisms)
   describes. The stop latches: it stays when the finger lifts, when the
   screen changes and when the link comes back.
-- **Latched.** STOP stays red inside a 3px yellow frame and reads
+- **Latched.** STOP stays red inside a 3px light frame, dark in the light
+  theme, and reads
   `STOPPED` over `HOLD 2s TO RESET` (DE `GESTOPPT`, `2s HALTEN ZUM
   LÖSEN`). The band's arm chip reads STOP in place of SAFE or ARMED. ARM,
   OUTPUT ON, PROG 5V ON, a test or a limit run start are refused with the
@@ -25,7 +28,7 @@ host-tested in `test_stop_latch`, `test_stop_latch_confirm` and
   clear this stop.
 - **Reset hold.** A press that lands on a latched STOP is a STOP as well,
   and starts the reset's hold: the fill fades from red to the frame's
-  yellow across 2s. The 2s count from the second frame after the press:
+  colour across 2s. The 2s count from the second frame after the press:
   the frame that dispatches the press and the one after it add nothing, so
   a frame that runs long at the press does not end the hold before 2s.
   The hold completes only on one unbroken contact on

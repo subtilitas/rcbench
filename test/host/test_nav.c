@@ -67,7 +67,7 @@ TEST_CASE(the_splash_has_no_band_and_everything_else_does)
     /* Nothing in the band's rows should look like a STOP button on the
      * splash: the screen painted the whole canvas itself. */
     const gfx_rect_t stop = ui_band_stop_rect();
-    const gfx_color_t danger = ui_theme_color(UI_C_DANGER);
+    const gfx_color_t danger = ui_theme_color(UI_C_DANGER_FILL);
     bool found = false;
     for (int y = stop.y; y < stop.y + stop.h && !found; ++y) {
         for (int x = stop.x; x < stop.x + stop.w; ++x) {
@@ -103,7 +103,7 @@ TEST_CASE(no_screen_can_draw_over_the_band)
     to_overview();
 
     const gfx_rect_t stop = ui_band_stop_rect();
-    const gfx_color_t danger = ui_theme_color(UI_C_DANGER);
+    const gfx_color_t danger = ui_theme_color(UI_C_DANGER_FILL);
 
     for (int id = SCREEN_OVERVIEW; id < SCREEN_COUNT; ++id) {
         ui_router_goto((ui_screen_id_t)id);
@@ -388,7 +388,7 @@ TEST_CASE(the_alert_band_renders_at_the_bottom)
     int danger_bottom = 0;
     for (int y = H - 34; y < H; ++y) {
         for (int x = 0; x < W; ++x) {
-            if (fb[(size_t)y * W + x] == ui_theme_color(UI_C_DANGER)) {
+            if (fb[(size_t)y * W + x] == ui_theme_color(UI_C_DANGER_FILL)) {
                 ++danger_bottom;
             }
         }

@@ -540,8 +540,7 @@ void ui_keypad_render(const ui_keypad_t *k, gfx_canvas_t *c)
         return;
     }
     const gfx_rect_t a = k->area;
-    gfx_fill_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_PANEL));
-    gfx_draw_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_ACCENT));
+    ui_page(c, a, ui_theme_color(UI_C_ACCENT), 1);
 
     /* The title, and the range a value has to be in: in the warning colour
      * once a value outside it has been refused.  A value the caller refused

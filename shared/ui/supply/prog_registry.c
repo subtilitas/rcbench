@@ -854,12 +854,11 @@ void prog_view_render(const prog_view_t *v, const prog_list_t *l,
     const gfx_rect_t sr = prog_view_search_rect(v, l);
     if (sr.w > 0) {
         const bool typed = query != NULL && query[0] != '\0';
-        gfx_fill_round_rect(c, sr.x, sr.y, sr.w, sr.h, UI_R_CTL,
-                            v->pressed == PROG_VIEW_P_SEARCH
-                                ? ui_theme_color(UI_C_PANEL_HI)
-                                : ui_theme_color(UI_C_PANEL_SUNK));
-        gfx_draw_round_rect(c, sr.x, sr.y, sr.w, sr.h, UI_R_CTL,
-                            ui_theme_color(UI_C_EDGE));
+        ui_key_face(c, sr,
+                    v->pressed == PROG_VIEW_P_SEARCH
+                        ? ui_theme_color(UI_C_PANEL_HI)
+                        : ui_theme_color(UI_C_PANEL_SUNK),
+                    ui_theme_color(UI_C_EDGE));
         const gfx_rect_t in = { (int16_t)(sr.x + 10), sr.y,
                                 (int16_t)(sr.w - 20), sr.h };
         gfx_text_in(c, in, typed ? query : TR(SP_FIND), PROG_VIEW_FONT,
@@ -903,12 +902,12 @@ void prog_view_render(const prog_view_t *v, const prog_list_t *l,
         }
         gfx_color_t body = ui_theme_color(UI_C_PANEL_SUNK);
         if (v->pressed == k && !dim) {
-            body = gfx_lerp(body, GFX_WHITE, 110);
+            body = ui_press_fill(body);
         }
-        gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL, body);
         if (dim) {
-            gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL,
-                                ui_theme_color(UI_C_EDGE));
+            ui_row_flat(c, r, ui_theme_color(UI_C_PANEL));
+        } else {
+            ui_key_face(c, r, body, ui_theme_color(UI_C_EDGE));
         }
         const int ty = r.y + (r.h - 20) / 2;
         gfx_text(c, r.x + 12, ty, ui_tr(rows[i].name), PROG_VIEW_FONT,

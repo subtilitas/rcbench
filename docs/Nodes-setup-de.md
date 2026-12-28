@@ -20,13 +20,31 @@ stehen in [Die Sensormodule](Nodes-de.md).
 | Startbildschirm und SETUP: Bildschirme, Tippen, Zeiten, Änderungen, in der Host-Suite | `firmware/node/main/screen/node_setup.c` |
 | ihr Zeichnen, in der Host-Suite | `firmware/node/main/screen/node_setup_view.c` |
 | die Wörter auf Englisch und Deutsch, in der Host-Suite | `shared/text/include/node_text.def`, `firmware/node/main/screen/node_text.c` |
-| die Farben, das Zeichnen des Startbildschirms und die Fußzeile der Tasten, geteilt mit dem [Servo Modul](Nodes-servo-de.md#der-startbildschirm), in der Host-Suite | `firmware/node/main/screen/node_ui.c` |
+| das Zeichnen des Startbildschirms und die Fußzeile der Tasten, geteilt mit dem [Servo Modul](Nodes-servo-de.md#der-startbildschirm), in der Host-Suite | `firmware/node/main/screen/node_ui.c` |
 | der I2C-SCAN (Inter-Integrated Circuit), in der Host-Suite | `firmware/node/main/common/node_scan.c` |
 | die eigenen Einstellungen des Moduls und ihre Regeln, in der Host-Suite | `firmware/node/main/common/node_store.c` |
 | die Einstellungen im NVS (nichtflüchtiger Speicher), die Schreibzugriffe, CONFIG auf STREAM | `firmware/node/main/common/node_set.c` |
 | der Anzeige-Task: Bildschirme, Touch, die Buszugriffe des Scans | `firmware/node/main/screen/node_disp.c`, `firmware/node/main/sensor/node_pwr.c` |
 | die Seite des Panels: CONFIG, NAME und INA228-ADRESSE, in der Host-Suite | `shared/ui/wireless/node_cfg_link.c` |
 | die Abgleichregel des Shunts, in der Host-Suite | `protocols/rcnode/rcnode_cfg.c` (`rcnode_shunt_sync()`) |
+
+## Farben und Formen
+
+Die Module zeichnen mit dem dunklen Thema des Panels: `nui_color()` in
+`shared/dial/nui_frame.c` liest die Rollen aus `shared/theme/ui_theme.c`,
+und `tools/check_palette.py --check` schlägt bei einer Farbe fehl, die in
+einem Bildschirm eines Moduls steht.
+
+| Teil | Aussehen |
+| --- | --- |
+| eine Karte, ein Graph, ein Feld | zwei Ecken geschnitten: es sagt etwas |
+| eine Taste, eine Kachel, eine Zeile, die etwas öffnet | runde Ecken von 8px: Sie nimmt einen Finger an |
+| der Titel einer Seite, `rcbench` | dunkel auf dem Schild in Cyan, oben rechts und unten links geschnitten |
+| die geltende Wahl | ihr Wort und ihr Rand in Cyan |
+| SPEICHERN, OK, SETUP, MENÜ | cyan, dunkler Text: Sie schalten keinen Ausgang ein |
+| Volt, Ampere, Watt, Temperaturen | gelb, pink, blau, kupfern, wie am Panel |
+| was eingeschaltet ist | rot mit einem Blitz |
+| STOP und ein AUS, das alles ausschaltet | voll rot, beim Druck |
 
 ## Der Startbildschirm
 
@@ -129,7 +147,7 @@ macht). An einer antwortenden Adresse von 0x40 bis 0x5F ohne INA228 liest
 er ebenso DIEID (0Fh): Ein TMP1075 antwortet mit 7500h. Der Zeiger wählt
 das zu lesende Register; kein Register wird je beschrieben. Jede Antwort
 erscheint als Feld; der Text eines INA228 ist grün, der eines TMP1075
-gelb. 0x00 bis 0x07 und 0x78 bis 0x7F sind reservierte I2C-Adressen und
+kupfern. 0x00 bis 0x07 und 0x78 bis 0x7F sind reservierte I2C-Adressen und
 werden nicht gefragt. Bei mehr als 30 Antworten zeigen sich 29, und das
 30. Feld zeigt `+N`. ERNEUT (unten rechts)
 scannt noch einmal; ZURÜCK führt zu den Zeilen. Die Felder sind
@@ -186,7 +204,7 @@ gespeicherter Wert außerhalb des Bereichs liest sich als Vorgabe.
 | INA228-MESSBEREICH | `AUTO`, `FINE` (ADCRANGE 1), `COARSE` (ADCRANGE 0 ab 82µΩ) | `AUTO` |
 
 Tippen auf eine Zeile öffnet ihre Auswahlliste mit Optionen von 48px Höhe;
-der geltende Wert hat die blaue Fläche. Tippen auf einen Wert übernimmt
+der geltende Wert hat Wort und Rand in Cyan. Tippen auf einen Wert übernimmt
 ihn und zeigt die Seite wieder; ZURÜCK behält den geltenden Wert.
 
 ![Die Auswahlliste von ANZEIGE](img/de/node-setup-screen.png)
@@ -205,8 +223,8 @@ Der Bildschirm ist 320 × 240 groß, im Querformat. Das Band oben nennt die
 Verbindung (30px hoch): ohne Verbindung `STANDALONE`, `VERBUNDEN`, sobald
 ein Central verbunden ist und abonniert hat. Darunter liegen drei Zeilen
 von 52px: Spannung, Strom und Leistung. Jede Zeile zeigt ihren aktuellen
-Wert in 32x44-Ziffern und rechts der Linie ihren Höchstwert (rotes
-Dreieck) und Tiefstwert (blaues Dreieck). Die Fußzeile hält die Taste
+Wert in 32x44-Ziffern und rechts der Linie ihren Höchstwert
+(Dreieck nach oben) und Tiefstwert (Dreieck nach unten). Die Fußzeile hält die Taste
 LÖSCHEN.
 
 | Wert | Anzeige | Bereich |
@@ -276,7 +294,7 @@ einem 10S-Akku ab (`test/host/f5b_replay.c`): 195,7A 0,402s nach dem Gas,
 | --- | --- | --- |
 | obere Leiste | 0, 0, 320, 20 | den NAME des Moduls, sonst `RPN`; den LICHT-Chip ([Der LED-Streifen](#der-led-streifen)); die Laufuhr `mm:ss.s`; das Verbindungszeichen, ein gefüllter grüner Punkt bei verbundenem Panel, ein Ring ohne; die Zellen des Akkus, `10S`, nach dem ersten Lauf |
 | Wertekarten | 4, 24, je 116 × 34, Abstand 38 | Spannung, Strom und Leistung: die Mittel der Fenster der letzten 100ms |
-| Graph | 126, 24, 190, 112 | Strom gefüllt und als Linie (gelb), Leistung (pink), Spannung (blau), Gitterlinien, der PEAK |
+| Graph | 126, 24, 190, 112 | Strom gefüllt und als Linie (pink), Leistung (blau), Spannung (gelb), Gitterlinien, der PEAK |
 | Temperaturkacheln | 4, 144, je 36 × 28, Abstand 39 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: der Messwert jedes TMP1075 in ganzen Grad (`24C`) auf seiner Farbe; `--` ohne einen |
 | Summen | 8, 188, 212, 48 | Wh und Ah des Laufs; MAX, der heißeste Messwert (`MAX 71C`), `MAX --` ohne einen |
 | RESET | 216, 188, 96, 48 | ein Tippen setzt den Lauf zurück |
@@ -338,10 +356,10 @@ wird nicht gelesen. Die Kacheln nehmen diese Adressen:
 
 | Farbe | Temperatur |
 | --- | --- |
-| blau (40, 110, 220) | 24C und darunter |
-| grün (25, 200, 120) | 35C |
-| gelb (255, 200, 61) | 50C |
-| rot (255, 45, 85) | 70C und darüber |
+| blau (`UI_C_POWER`) | 24C und darunter |
+| grün (`UI_C_OK`) | 35C |
+| bernstein (`UI_C_WARN`) | 50C |
+| rot (`UI_C_DANGER`) | 70C und darüber |
 
 Zwischen zwei Stufen ist die Farbe linear. Die INA228-Suche des
 Leistungsmoduls fragt auch 0x48 bis 0x4F; sie nimmt nur MANUFACTURER_ID
