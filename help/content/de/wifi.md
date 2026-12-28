@@ -111,7 +111,7 @@ Die Tastatur hat drei Ebenen: Kleinbuchstaben, `ABC` für Großbuchstaben und `#
 ![ANZEIGEN](view:wifi-key-shown)
 ![Weniger als 8 Zeichen](view:wifi-key-short)
 
-Das Passwort erscheint als Punkte. ANZEIGEN macht es sichtbar, VERBERGEN verdeckt es wieder. OK meldet Eingaben unter 8 Zeichen; ein 64. Zeichen wird abgelehnt. Bei gültiger Eingabe speichert OK Netzwerkname und Passwort im NVS (nichtflüchtiger Speicher).
+Das Passwort erscheint als `*`. ANZEIGEN macht es sichtbar, VERBERGEN verdeckt es wieder. OK meldet Eingaben unter 8 Zeichen; ein 64. Zeichen wird abgelehnt. Bei gültiger Eingabe speichert OK Netzwerkname und Passwort im NVS (nichtflüchtiger Speicher).
 
 ## Mit dem Heimnetz verbinden
 
@@ -188,7 +188,7 @@ Der Server bearbeitet jeweils eine Anfrage. Während eines Downloads wartet die 
 
 ![Ein neueres Image wartet](view:wifi-question)
 
-Nach dem Upload zeigt das Panel eine Rückfrage mit laufender und hochgeladener Version. Halte `2s HALTEN ZUM INSTALLIEREN` für 2s zur Installation; der Browser kann sie nicht starten. ABBRECHEN verwirft das Image. Erforderlich sind SAFE, Netzteilausgang aus, keine offene Aufzeichnung, keine Platinenzeichnung im Lade- oder Speichervorgang und kein laufendes IOmcu-Update.
+Nach dem Upload zeigt das Panel eine Rückfrage mit laufender und hochgeladener Version. Halte `2s HALTEN ZUM INSTALLIEREN` für 2s zur Installation; der Browser kann sie nicht starten. ABBRECHEN verwirft das Image. Erforderlich sind SAFE, Netzteilausgang und PROG 5V aus, keine offene Aufzeichnung, keine Platinenzeichnung im Lade- oder Speichervorgang und kein laufendes IOmcu-Update.
 
 ![Ein älteres Image, und eine Zeichnung wird gespeichert](view:wifi-older)
 

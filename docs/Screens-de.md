@@ -6758,7 +6758,7 @@ Feste Werte werden weder protokolliert noch auf der Konsole oder in einer
 Datei ausgegeben. Auch Antworten der Seite und der Datei-API enthalten sie nicht.
 `tools/check_wifi_secrets.py` lässt den CI-Lauf scheitern, wenn ein Log-Aufruf
 einen solchen Wert ausgibt oder der Wert außerhalb der dafür vorgesehenen
-Quelldateien verwendet wird. Das Panel hat keinen Export und kein Backup des NVS. Die
+Quelldateien verwendet wird. Die Sicherung der Einstellungen lässt diese Werte aus ([Die Sicherung der Einstellungen](#sd-card-die-sicherung-der-einstellungen)). Die
 Screenshot-Ablehnung oben deckt den einen Weg ab, auf dem ein Bild eines Werts
 auf die Karte käme.
 
@@ -7435,7 +7435,7 @@ ABBRECHEN, STOP, ARMED und das Verlassen des Bildschirms verwerfen das Image.
 ![Ein Build, der die Signatur erzwingt: das zweite Halten](img/de/panel-update-anyway.png)
 
 Halte `2s HALTEN ZUM INSTALLIEREN` für 2s gedrückt. Die Installation lässt
-sich nur am Panel starten. Dafür muss der Prüfstand SAFE, der Netzteilausgang
+sich nur am Panel starten. Dafür muss der Prüfstand SAFE, Netzteilausgang und PROG 5V
 aus und jeder Aufzeichnungslauf beendet sein. Es darf weder eine
 Platinenzeichnung geladen oder gespeichert werden noch ein IOmcu-Update laufen (`Installation wartet auf das Ende des IOmcu-Updates.`). ABBRECHEN verwirft das Image.
 
@@ -7482,7 +7482,7 @@ werden. Ab 30s nach dem Start genügt die laufende Bildschirmschleife,
 unabhängig von den übrigen Bedingungen. Die Bestätigung schreibt otadata
 und wartet deshalb auf einen zulässigen Flash-Schreibzeitpunkt. Dafür gelten
 dieselben Regeln wie beim Speichern der Einstellungen: nicht, solange der Prüfstand ARMED ist oder ein
-Schalten auf ARMED wartet, nicht bei eingeschaltetem Netzteilausgang und nicht,
+Schalten auf ARMED wartet, nicht bei eingeschaltetem Netzteilausgang oder PROG 5V und nicht,
 solange eine Platinenzeichnung abgerufen oder gespeichert wird. Die Konsole
 sagt, wie es ausging:
 
@@ -7633,7 +7633,7 @@ Das Home-Feld führt eine Ebene nach der anderen zurück:
 | --- | --- |
 | der Liste einer Kategorie | den Kacheln; die Liste behält ihre Position |
 | den Kacheln | dem Menü; mit einem ungespeicherten Wert zuerst der Warnung ([Mit ungespeicherten Werten verlassen](#mit-ungespeicherten-werten-verlassen)) |
-| OUTPUTS, WI-FI, UPDATES, IOMCU, IMU | den Kacheln; OUTPUTS, aus ZIEL auf MOTOR & ESC oder SERVO geöffnet, dorthin zurück, WI-FI, von der Taste auf LOGS oder UPDATES geöffnet, ebenso. Eine Liste oder eine Tastatur, die auf einem davon offen ist, schließt zuerst ([Outputs](#outputs), [WLAN](#wlan)) |
+| OUTPUTS, WI-FI, UPDATES, IOMCU | den Kacheln; OUTPUTS, aus MOTOR & ESC, SERVO oder RECEIVER geöffnet, dorthin zurück, WI-FI, von der Taste auf LOGS oder UPDATES geöffnet, ebenso. Eine Liste oder eine Tastatur, die auf einem davon offen ist, schließt zuerst ([Outputs](#outputs), [WLAN](#wlan)) |
 
 Die SETUP-Kachel im Menü öffnet immer die Kachelübersicht. Beim Verlassen
 von SETUP wird nichts gespeichert, weder aus der Übersicht noch aus einer Liste.
@@ -8041,14 +8041,14 @@ Horn über ein Drittel seines Wegs von -Weg bis +Weg.
 ### PANEL: der Fokus des M5Stack Dial
 
 Ein verbundenes M5Stack Dial navigiert das Menü, SETUP, die Kacheln von
-SERVO und seine SETTINGS-Liste, die Platinenansicht von OUTPUTS, PLANE,
+SERVO und seine Liste OPTIONEN, die Platinenansicht von OUTPUTS, PLANE,
 SUCHE von WIRELESS, die Auswahllisten und die Warnung beim Verlassen, solange der Prüfstand SAFE
 ist ([Navigation und SET](Dial-de.md#navigation-und-set)). Ein 2px-Rahmen
 in der Akzentfarbe markiert den Eintrag im Fokus; eine Rastung bewegt ihn
 einen Eintrag weiter und läuft an beiden Enden um. PRESS tippt den Eintrag,
 HOLD tut, was das Home-Tag tut. Eine Zahl, die das Ziffernfeld nimmt, wird
 auf ihrem Ziffernfeld durch Drehen eingestellt: PRESS ist OK, HOLD ist
-CANCEL. Kein Rahmen erscheint, solange das Dial OFF oder nicht verbunden
+ABBRECHEN. Kein Rahmen erscheint, solange das Dial AUS oder nicht verbunden
 ist, bei ARMED, bei offener Hilfe, offenem Screenshot-Popup oder offener
 Tastatur und auf jedem anderen Bildschirm.
 
@@ -8303,7 +8303,7 @@ nächsten Anzeigeversuch behoben, entfällt sie. Meldungen aus Messungen
 
 ![SENSORS, Pins, die der IOmcu nicht übernommen hat](img/de/setup-unheld.png)
 
-Die Markierung auf Sensor SDA, auf AS5600 und auf den Zeilen des Phasenabgriffs
+Die Markierung auf Sensor-SDA, auf AS5600 und auf den Zeilen des Phasenabgriffs
 stellt auch den Zustand des Eintrags auf `VOM IOMCU ABGELEHNT`.
 
 Weicht der Wert einer Zeile vom bestätigten Wert der IOmcu-Page ab, werden
@@ -8619,14 +8619,14 @@ des tiefsten Tons lang sein, 2,5ms bei 400Hz (`tone_init()`,
 SCANNER ist das GM861S-Modul an Header P3 des Panels: UART1 (UART:
 universal asynchronous receiver-transmitter), TX IO4, RX IO5, 3V3 und GND
 ([Verdrahtung](Building-de.md#verdrahtung-des-qr-scanners)). Jede Funktion
-geht ohne Scanner: Die Servo-ID wird in der Zeile SERVO ID getippt. Die
+geht ohne Scanner: Die Servo-ID wird in der Zeile SERVO-ID getippt. Die
 Zeile `Ohne Scanner` sagt das, ob EIN oder AUS.
 
 | Zeile | Art | Inhalt |
 | --- | --- | --- |
 | Scanner | Einstellung, EIN oder AUS, Standard AUS | AUS: UART1 ist nicht installiert, IO4 und IO5 bleiben Eingänge, und die Seite zeigt diese Zeile und `Ohne Scanner` |
 | Lesemodus | Einstellung, SENSING oder CONTINUOUS | SENSING liest, wenn sich das Bild ändert; CONTINUOUS hält das Licht an und liest alle 1,0s. Wird sofort ins Modul geschrieben |
-| Ohne Scanner | Text | die Servo-ID wird in SERVO ID getippt |
+| Ohne Scanner | Text | die Servo-ID wird in SERVO-ID getippt |
 | Zustand | Text | Zustand und Baudrate, `BEREIT 9600`; in KEINE ANTWORT nach einer abgelehnten Zone die Zone, `KEINE ANTWORT 0x000D` |
 | Letzter Scan | Text | die letzte Zeile, ihre ersten 13 Zeichen, und ihr Alter in s |
 | Genommen als | Text | `SERVO`, `KEINE SERVO-ID`, `CODE ZU LANG`, `ABGELEHNT: LAUF`; während TEST `TEST: OK`, `TEST: KEINE ID`, `TEST: ZU LANG`, `TEST: LAUF` |
@@ -8666,7 +8666,7 @@ zurück.
 
 ![SETUP CODE](img/de/setup-scanner-setup-code.png)
 
-Eine ID ohne Scanner gibst du mit ID TIPPEN in der Zeile SERVO ID auf SERVO ein;
+Eine ID ohne Scanner gibst du mit ID TIPPEN in der Zeile SERVO-ID auf SERVO ein;
 die Liste von Aktives Servo bietet nur KEINES.
 
 ### Die Bluetooth-IMU
@@ -8960,7 +8960,7 @@ und den Ausgang weiter ein zeigt, liest `SERVO MODUL LEHNTE EIN AUS AB: ALLES AU
 liest `SERVO MODUL: SCHIENE EVTL. NOCH EIN. MODUL
 STROMLOS MACHEN. PRÜFSTAND-AUSGÄNGE AUS` oder nennt seine Ports, und ARM Modul zeigt `AUS NICHT GENOMMEN: TRENNE DIE VERSORGUNG`, bis es das AUS annimmt ([Ein AUS, das das
 Modul nicht annimmt](Nodes-servo-de.md#ein-aus-das-das-modul-nicht-annimmt));
-das Log des Laufs nennt es an der Stelle `NODE`. RESET SERVO MODUL
+das Log des Laufs nennt es an der Stelle `NODE`. SERVO MODUL ZURÜCKSETZEN
 setzt Servo Modul auf AUS zurück; das gebundene Modul bleibt. Ein Modul,
 dessen INFO eine andere Rolle oder ein anderes Protokoll nennt, liest
 `ROLLE r, PROTOKOLL p`, eines, das die Servorolle auf einer anderen
@@ -9174,7 +9174,7 @@ Verbindung:
 
 | Gerät | Während ein Lauf es nutzt |
 | --- | --- |
-| Dial | ein Dial in UP oder DEGRADED ist sofort verloren; bei ARMED ist das ein Fehler: SAFE, jeder Ausgang aus |
+| Dial | ein Dial in VERBUNDEN oder GESTÖRT ist sofort verloren; bei ARMED ist das ein Fehler: SAFE, jeder Ausgang aus |
 | Leistungsmodul | die Messwerte enden; ein Lauf, der auf das Modul zählt (INA228-QUELLE NODE, ein Lauf, der BENCH liest), überbrückt den Ausfall bis 300ms und endet dann als Fehler, jeder Ausgang aus; ein ARM auf NODE wird abgelehnt, solange kein Messwert kommt |
 | Auswuchtmodul | die Messwerte veralten; das Modul treibt keinen Ausgang, sonst geschieht nichts |
 | Winkelmodul | ein Lauf, der seinen Winkel liest, überbrückt den Ausfall bis 300ms und endet dann |
@@ -9248,7 +9248,7 @@ auf die Karte.
 
 | Zeile | Antippen | Wert | Nimmt kein Antippen |
 | --- | --- | --- | --- |
-| Einstellungen sichern | schreibt die gespeicherten Einstellungen als `BENCH/SETUP/SETTINGS.TXT`; jedes Antippen ersetzt sie | `SCHREIBT`, `GESCHRIEBEN`, `KARTE VOLL` oder `FEHLER, CODE n` (Codes unten) | `Keine Karte: Lege eine ein`; `Änderungen nicht gespeichert: Tippe erst auf SPEICHERN`, solange SAVE angeboten ist: Die Datei enthält, was der Speicher enthält, keine Änderung |
+| Einstellungen sichern | schreibt die gespeicherten Einstellungen als `BENCH/SETUP/SETTINGS.TXT`; jedes Antippen ersetzt sie | `SCHREIBT`, `GESCHRIEBEN`, `KARTE VOLL` oder `FEHLER, CODE n` (Codes unten) | `Keine Karte: Lege eine ein`; `Änderungen nicht gespeichert: Tippe erst auf SPEICHERN`, solange SPEICHERN angeboten ist: Die Datei enthält, was der Speicher enthält, keine Änderung |
 | Einstellungen laden | öffnet BACKUP | keiner | `Nicht bei ARMED: erst DISARM` |
 
 **Die Dateien.** Alle liegen in `BENCH/SETUP`, einem FEST-Ordner von
@@ -9370,7 +9370,7 @@ DUT-Namen, die Laufnotiz, das Präfix der Servo-ID, die beiden
 Aufzeichnungsordner, Treiber und Rolle des Druckers und die Bindungen von
 IMU, Dial, Leistungs-, Auswucht-, Winkel- und Servo Modul und Drucker, je
 eine Adresse und ein Name. Sensor
-SCL wird nicht geschrieben: Er folgt Sensor SDA.
+SCL wird nicht geschrieben: Er folgt Sensor-SDA.
 
 **Was sie nicht enthält.** Das WLAN-Heimnetz und sein Passwort,
 HOTSPOT-PASSWORT, ZUGANGSCODE und den Schalter des Zugangscodes. Sie liegen
@@ -9434,7 +9434,7 @@ end
 | 4 | Wert nicht lesbar | keine Zahl, keine Option der Auswahl, nicht ON oder OFF, ein Text ohne Anführungszeichen |
 | 5 | außerhalb des Bereichs | außerhalb des Bereichs, um einen halben Schritt oder mehr neben dem Raster, oder ein Pin, den die Zeile nicht nimmt |
 | 6 | Text zu lang | ein Text über 23 Bytes, `srv_pfx` über 17 |
-| 7 | folgt einer anderen | `sns_scl`, der Sensor SDA folgt |
+| 7 | folgt einer anderen | `sns_scl`, der Sensor-SDA folgt |
 | 8 | belegt, bleibt | eine Task die Einstellung hält, etwa der Servo-Programmierer einen Pin seines Ports; die Einstellung behält ihren Wert |
 
 | Karten-Code | Bedeutung |
@@ -9626,7 +9626,7 @@ Schrift 10 x 20px. `2s HALTEN ZUM BESTÄTIGEN` läuft 976 x 56px über den
 Fuß, 16px über dem Rand des Panels.
 
 Halte die Bestätigungstaste zwei Sekunden lang, um den Bildschirm zu
-verlassen. Sie verwendet dieselbe Geste und Füllung wie ARM. Die Bestätigung
+verlassen. Sie blendet dabei nach Grün. Die Bestätigung
 behebt den Fehler nicht: Der Prüfstand läuft in Simulation, kein Ausgang
 wird angesteuert, und beim nächsten Start läuft der Test erneut. Band und
 STOP fehlen, weil der Prüfstand hinter diesem Bildschirm nicht ARMED sein kann.
@@ -9847,8 +9847,8 @@ eingeschlossen: `0.24.1-rc3` und `0.24.1-rc4` sind verschiedene Builds,
 weil der IOmcu ab Protokoll 4.50 seinen rc in IDENTITY-Register 9 meldet.
 Ein IOmcu vor 4.50 meldet keinen rc und zeigt `0.24.1-rc?`; ihm wird das
 Image des Panels angeboten.
-`2s HALTEN ZUM IOMCU-UPDATE` startet das Update: 2s Halten, die ARM-Geste
-mit demselben Überblenden. Ein älteres Image wird ebenfalls angeboten. Die
+`2s HALTEN ZUM IOMCU-UPDATE` startet das Update: 2s Halten, die Taste
+blendet dabei nach Grün. Ein älteres Image wird ebenfalls angeboten. Die
 Karte sagt dann `Die Firmware auf diesem Panel ist älter.` in der
 Warnfarbe, und das Halten ist dasselbe. Das Wort `älter` folgt der
 Reihenfolge rc1 < rc2 < endgültiges Release derselben Nummer.
@@ -9860,7 +9860,7 @@ wartet:
 
 | Das Öffnen wartet auf | Alarm |
 | --- | --- |
-| SAFE und Netzteilausgang aus | `IOmcu nutzt einen anderen Build. UPDATES öffnet bei SAFE und Netzteilausgang aus.` |
+| SAFE, Netzteilausgang und PROG 5V aus | `IOmcu nutzt einen anderen Build. UPDATES öffnet bei SAFE und Netzteilausgang aus.` |
 | das WLAN des Panels aus | `IOmcu nutzt einen anderen Build. UPDATES öffnet, sobald das WLAN des Panels aus ist.` |
 | das Ende der Panel-Installation | `IOmcu nutzt einen anderen Build. UPDATES öffnet nach der Panel-Installation.` |
 
@@ -9883,7 +9883,7 @@ und seine Sperren sind die des Updates. Ein Halten, das auf dem Angebot
 des generischen Images endet, kurz bevor das rbmod-Angebot es ersetzt,
 startet nichts: Das rbmod-Image installiert nur ein Halten, das auf seinem
 eigenen Angebot beginnt und endet. Ein Wechsel des Angebots beendet jedes
-laufende IOmcu-Halten ohne Wirkung, in Schritt 2 und auf SINGLE UPDATES. Eine Ablehnung gilt bis zum Neustart des Panels, wie
+laufende IOmcu-Halten ohne Wirkung, in Schritt 2 und auf EINZELNE UPDATES. Eine Ablehnung gilt bis zum Neustart des Panels, wie
 bei jedem Angebot.
 
 ![Das rbmod-Image im Angebot](img/de/updates-rbmod.png)
@@ -10227,7 +10227,7 @@ werden nach dem Neustart neu aus dem entschieden, was das Panel weiß.
 
 Steht ein Lauf und ist ein Schritt offen, öffnet sich UPDATES einmal je
 Start von selbst: im Menü,
-nach dem Splash, bei SAFE, ohne wartendes ARM, mit Netzteilausgang aus,
+nach dem Splash, bei SAFE, ohne wartendes ARM, mit Netzteilausgang und PROG 5V aus,
 ganz ausgeschaltetem Funk des Panels und ohne laufende
 Panel-Installation, also unter den Bedingungen, unter denen ein Angebot
 des IOmcu es öffnet. UPDATES öffnet einmal, wenn beide fällig sind: Das
@@ -10244,7 +10244,7 @@ einmal, und wieder, wenn sich der Grund ändert:
 
 | Band | Bedingung |
 | --- | --- |
-| `Update-Lauf: UPDATES öffnet bei SAFE und Netzteilausgang aus.` | ARMED, ein wartendes ARM, oder der Netzteilausgang an oder im Einschalten |
+| `Update-Lauf: UPDATES öffnet bei SAFE und Netzteilausgang aus.` | ARMED, ein wartendes ARM, oder Netzteilausgang oder PROG 5V an oder im Einschalten |
 | `Update-Lauf: UPDATES öffnet, sobald das WLAN des Panels aus ist.` | eine Suche, ein Download oder der Bildschirm WI-FI hält den Funk an |
 | `Update-Lauf: UPDATES öffnet nach der Panel-Installation.` | ein Download oder eine Installation des Panels läuft |
 
@@ -10516,7 +10516,7 @@ Schrift 10 x 20px ab y 88 im Körper und sein Halten, 460 x 56px, bei
 y 380 ([Der IOmcu](#der-iomcu)). Dazwischen der Eintrag FUNKGERÄTE: seine
 Überschrift bei y 236 im Körper, seine Zeile bei y 260 und seine Taste,
 460 x 56px, bei y 316 ([Die Funkgeräte](#die-funkgeräte)). Unter der
-Überschrift die Zeile C6 RADIO: eine Zeile bei y 348 im Körper und ihr
+Überschrift die Zeile C6-FUNK: eine Zeile bei y 348 im Körper und ihr
 Halten, 532 x 56px, neben dem des IOmcu ([Der C6-Funk](#der-c6-funk)).
 Die Fußleiste lautet `[UPDATES] [ ] [ZURÜCK]`.
 
@@ -10567,13 +10567,13 @@ und der Geräte:
 | `Kein Update über CAN. Installiere Firmware einmal über USB.` | Der IOmcu hat keine Update-Pages oder keine Partitionstabelle. |
 | `Dieses Panel hat keine IOmcu-Firmware für diese Platine: Installiere ein Panel-Release.` | Der IOmcu meldet ein Board (IDENTITY-Register 5), für das dieser Panel-Build kein Image trägt. Kein Update wird angeboten: das Image eines anderen Boards brächte dessen Pinbelegung auf dieses. |
 | `Der IOmcu nutzt den im Panel enthaltenen Build.` | Die Digests sind gleich: es gibt nichts zu senden. |
-| `Für das Update muss SAFE aktiv und der Netzteilausgang aus sein.` | ARMED, ein wartendes Arm, oder der Netzteilausgang ist an oder schaltet ein. |
+| `Für das Update muss SAFE aktiv und der Netzteilausgang aus sein.` | ARMED, ein wartendes Arm, oder Netzteilausgang oder PROG 5V ist an oder schaltet ein. |
 | `Wartet, bis das WLAN des Panels aus ist.` | Eine Suche, ein Download oder der Bildschirm WI-FI hat den Funk an, oder er schaltet noch ab. |
 | `Wartet: Die Installation der Panel-Firmware läuft.` | Eine Panel-Installation ist im Gang. |
 | `Ausgänge bleiben aus. ARMED ist bis zum Ende des Updates gesperrt.` | Das Halten startet das Update. Bei einem älteren Image lautet die Zeile `Die Firmware auf diesem Panel ist älter.` in der Warnfarbe, bei gleicher Versionsnummer `Gleiche Versionsnummer, aber ein anderer Build.` |
 
 Die Bedingungen sind die von Schritt 2 und vom Öffnen durch ein Angebot:
-ein anderer Build, der Prüfstand SAFE, der Netzteilausgang aus, der Funk
+ein anderer Build, der Prüfstand SAFE, Netzteilausgang und PROG 5V aus, der Funk
 ganz aus und keine Panel-Installation. Verwendet der IOmcu bereits den
 enthaltenen Build, bleibt die Taste zum Halten inaktiv, und kein Angebot
 öffnet UPDATES. Ein IOmcu einer anderen Protokoll-Hauptversion zeigt KEINE
@@ -10716,7 +10716,7 @@ läuft, zeigt die Taste `C6-UPDATE 37%`, den Anteil des Images, den der C6
 angenommen hat. Die Schritte, ihre Grenzen und wie jeder endet, stehen in
 [Der Funk über den ESP32-C6: Die Firmware des C6](C6-de.md#die-firmware-des-c6).
 
-![Die Zeile C6 RADIO mit dem C6 im Auslieferungszustand](img/de/updates-c6.png)
+![Die Zeile C6-FUNK mit dem C6 im Auslieferungszustand](img/de/updates-c6.png)
 
 Das Halten ist nur aktiv, wenn keiner der Gründe unten zutrifft. Sonst ist
 es grau, und ein Tippen darauf zeigt den ersten Grund im Alarmband:
@@ -11141,7 +11141,7 @@ auf CH n schreibt die Belegung mit diesem Kanal; ein Tipp auf den Kanal, den
 der Pin hat, schließt die Liste und schreibt nichts; ENTFERNEN löst den Pin. Ein
 Kanal, den eine andere Kopie hat, ist abgedunkelt und nimmt keinen Druck an: Das
 IOmcu lehnt eine zweite Kopie eines Kanals ab. Ein Druck neben die Liste und
-das Home-Tag schließen sie ohne Schreiben. PORT PWM OFF ist ein Stopp und wirkt
+das Home-Tag schließen sie ohne Schreiben. PORT-PWM AUS ist ein Stopp und wirkt
 auf seinen Druck, während diese Liste, die Pin-Karte oder die Protokollliste
 offen ist: Die Liste schließt, und das Segment nimmt den Druck. Dieselbe Liste öffnet ein Tipp auf
 einen angehakten COPY-S.BUS-Pin im Raster und auf eine Taste der Board-Ansicht,
@@ -11445,14 +11445,14 @@ IDENTITY-Register 5 am Link des IOmcu (Board 2).
 
 ![Die Empfängerliste an einem Servo-Ausgang](img/de/outputs-rbmod-rx.png)
 
-In der Übersicht (Protokoll OFF) öffnet ein Tipp auf einen Servo-PWM-Ausgang
+In der Übersicht (Protokoll AUS) öffnet ein Tipp auf einen Servo-PWM-Ausgang
 die Liste `J2-2 VOM EMPFÄNGER` unter seiner Zelle: K 1 bis K 16 in 4 Zeilen zu
 je 4, und UMKEHREN und ENTFERNEN in einer Zeile halber Breite, jede mindestens
 48px hoch. Ein Tipp ordnet den Bankkanal des Ausgangs diesem Empfängerkanal zu
 und schließt die Liste; UMKEHREN dreht einen zugeordneten Eintrag (die 1000us
 bis 2000us des Empfängers, gespiegelt über die Grenzen des Ausgangs);
 ENTFERNEN gibt den Ausgang an den Prüfstand zurück. Die belegte Zelle zeigt
-`RX CH5` oder `RX CH5 R` in ihrer Unterzeile. Ein Druck neben der Liste
+`RX K5` oder `RX K5 R` in ihrer Unterzeile. Ein Druck neben der Liste
 schließt sie. Bei ARMED sind die Zeilen gedimmt und nehmen keinen Druck, und
 der Titel lautet `ARMED: ZUM ÄNDERN ERST DISARM`; ein Prüfstand, der zwischen Drücken und Loslassen einer Zeile auf ARMED geht, schreibt nichts. Ein Tipp innerhalb von 400ms nach
 dem Schließen der Liste wird verbraucht. Von hier aus werden die ersten 8
@@ -11463,9 +11463,9 @@ ein DShot- und ein PPM-Pin öffnen keine Liste. Die Boardansicht hat keine
 Liste; dort wird die Zuordnung auf dem Reiter ZUORDNEN von RECEIVER bearbeitet, der auf
 jedem Board dieselbe Liste öffnet ([Receiver](#durchleitung-auf-die-pwm-ausgänge)). Die Zuordnung steht in den Einstellungen `rxp_map0` bis `rxp_map15`, je Bankkanal eine (0 =
 Prüfstand, Bits 0 bis 7 der Empfängerkanal, Bit 8 umgekehrt) und bleibt nach
-einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und jeder Weg, der die Einstellungen ändert, auch LOAD SETTINGS und ein Verwerfen nach einem fehlgeschlagenen Speichern, meldet den Eintrag an den IOmcu; die Zuordnungs-Einstellungen sind bei ARMED gesperrt, LOAD SETTINGS führt sie dann als gesperrt auf und lässt sie); der Schalter auf RECEIVER nicht (beim Start immer AUS).
+einem Neustart (jede Änderung fordert ein Speichern der Einstellungen an, und jeder Weg, der die Einstellungen ändert, auch Einstellungen laden und ein Verwerfen nach einem fehlgeschlagenen Speichern, meldet den Eintrag an den IOmcu; die Zuordnungs-Einstellungen sind bei ARMED gesperrt, Einstellungen laden führt sie dann als gesperrt auf und lässt sie); der Schalter auf RECEIVER nicht (beim Start immer AUS).
 
-![Ein Eintrag PROG PORT auf dem Carrier](img/de/outputs-rbmod-port.png)
+![Ein Eintrag PROG-PORT auf dem Carrier](img/de/outputs-rbmod-port.png)
 
 - Der Eintrag eines Programmierports heißt `J1-1 PROG-PORT` bis `J1-4 PROG-PORT` und nennt seinen Pin, `J1-1 AUF GPIO 0`. PIN
   nimmt keinen Tipp und öffnet keine Pin-Auswahl.
@@ -11560,7 +11560,7 @@ SERVO MODUL zeigt die Bindung des Moduls:
   Zählung zeigt `1 VON 4 PINS`. Ein solcher Ausgang nimmt die Programmierer KST
   und HITEC sowie LIMIT RUN und RUDER AUTO von SERVO
   ([Servo](Servo-de.md#test-limit-run-und-ruder-auto-an-einem-modulport));
-  LIVE, SWEEP, RUDDER und TEST brauchen SERVO PWM.
+  LIVE, SWEEP, RUDER und TEST brauchen SERVO PWM.
 
 ![S4 mit PROG-PORT dem Programmierport 2 gegeben](img/de/outputs-node-port.png)
 
@@ -12177,11 +12177,11 @@ bei V1 GND oben und Signal unten, Positionen 4 bis 1 von links nach rechts.
 
 | Bildschirm | Gezeichnet | Hervorgehoben |
 | --- | --- | --- |
-| OUTPUTS, Rasteransicht | J2 und J1 mit Nummer, Name und GPIO jeder Position, den Netzen am +, der unteren Wand mit 2,75px/mm und drei Zeilen: `V2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN` oder `V1: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN`, `J1, J2: UNTERE WAND, RECHTS`, `SCHIENEN A UND B: PD MINI AN J8`; rechts vom Raster, 380px hoch | die Ausgänge des gewählten Protokolls oder die J1-Position des gezeigten PROG PORT |
+| OUTPUTS, Rasteransicht | J2 und J1 mit Nummer, Name und GPIO jeder Position, den Netzen am +, der unteren Wand mit 2,75px/mm und drei Zeilen: `V2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN` oder `V1: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN`, `J1, J2: UNTERE WAND, RECHTS`, `SCHIENEN A UND B: PD MINI AN J8`; rechts vom Raster, 380px hoch | die Ausgänge des gewählten Protokolls oder die J1-Position des gezeigten PROG-PORT |
 | Die Liste PORT von SERVO | J1, dann J2, kompakt, rechts der Einträge | die J1-Position des Ziels, oder ganz J2 für OUTPUTS |
 | Die Listen PORT von KST und HITEC | dasselbe | der gewählte Port |
 | SUPPLY, PD mini TX und RX | J6 mit den Pins 1 bis 4, +15V, TX, RX, GND | TX oder RX |
-| SENSORS, Sensor SDA und SCL | J5 mit den Pins 1 bis 4, 3V3, SCL, SDA, GND | SDA oder SCL |
+| SENSORS, Sensor-SDA und -SCL | J5 mit den Pins 1 bis 4, 3V3, SCL, SDA, GND | SDA oder SCL |
 | SENSORS, 0x40 CH1 und CH2 misst | J2s Positionen 4 bis 1, die zwei der Schiene umrahmt und unterstrichen | die Schiene, die der Kanal misst |
 
 Nach dem Binden oder Lösen eines Protokolls unter OUTPUTS sowie nach einem

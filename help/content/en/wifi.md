@@ -111,7 +111,7 @@ The keyboard has three layers: lower case, `ABC` for upper case and `#+=` for ma
 ![SHOW](view:wifi-key-shown)
 ![Fewer than 8 characters](view:wifi-key-short)
 
-Passwords are hidden as dots. SHOW reveals them; HIDE conceals them again. OK reports passwords shorter than 8 characters, and a 64th character cannot be entered. A valid OK saves the network name and password in NVS (non-volatile storage).
+Passwords are hidden as `*`. SHOW reveals them; HIDE conceals them again. OK reports passwords shorter than 8 characters, and a 64th character cannot be entered. A valid OK saves the network name and password in NVS (non-volatile storage).
 
 ## Joining the home network
 
@@ -188,7 +188,7 @@ The server handles one request at a time. A request made during a download waits
 
 ![A newer image waits](view:wifi-question)
 
-After upload, the panel shows a confirmation with the running and uploaded versions. Hold `HOLD 2s TO INSTALL` for 2s to install; the browser cannot start installation. CANCEL discards the image. Installation requires SAFE, supply output off, no open log run, no board drawing being fetched or saved, and no IOmcu update in progress.
+After upload, the panel shows a confirmation with the running and uploaded versions. Hold `HOLD 2s TO INSTALL` for 2s to install; the browser cannot start installation. CANCEL discards the image. Installation requires SAFE, supply output and PROG 5V off, no open log run, no board drawing being fetched or saved, and no IOmcu update in progress.
 
 ![An older image, and a drawing being kept](view:wifi-older)
 

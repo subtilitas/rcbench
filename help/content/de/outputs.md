@@ -240,7 +240,7 @@ J2-1 und J2-2 teilen sich einen PWM-Slice und damit eine Pulsrate. SERVO PWM und
 
 Ein Tipp auf einen Ausgang, den ein anderes Protokoll hält, fragt nach dem Verschieben, wie auf der Platine. Die Karte nennt den Ausgang, `DIE LEITUNG AN J2-3 BEKOMMT AB DEM NÄCHSTEN ARM DSHOT300.`
 
-![PROG PORT 1 auf dem Carrier](view:outputs-rbmod-port)
+![PROG-PORT 1 auf dem Carrier](view:outputs-rbmod-port)
 
 Die Einträge `J1-1 PROG-PORT` bis `J1-4 PROG-PORT` nennen ihren Pin, etwa `J1-1 AUF GPIO 0`. PIN und FUNKTION lassen sich nicht direkt ändern. FUNKTION zeigt SERVO PWM, wenn der Port den Tester bedient, sonst PROGRAMMIERUNG.
 
@@ -297,7 +297,7 @@ Die RP2350-CAN-Zeichnung umfasst 1.560 Bytes und wird in 26 Blöcken zu 62 Bytes
 
 ![Die zuletzt gelesene Bindung nach einem gescheiterten Lesen](view:outputs-unread)
 
-Eine Zuordnung lässt sich erst nach bestätigtem Auslesen ändern. Bei fehlgeschlagener Page-Abfrage bleibt die letzte bekannte Zuordnung sichtbar, aber alle Tasten sind grau. Die Meldung lautet `NICHT AUSGELESEN`, im Raster `PINS NICHT AUSGELESEN: PRÜFE DIE VERBINDUNG` Pin-Tipps haben keine Wirkung. Das Panel liest bei jedem Verbindungsaufbau und alle 500ms erneut.
+Eine Zuordnung lässt sich erst nach bestätigtem Auslesen ändern. Bei fehlgeschlagener Page-Abfrage bleibt die letzte bekannte Zuordnung sichtbar, aber alle Tasten sind grau. Die Meldung lautet `NICHT AUSGELESEN`, im Raster `PINS NICHT AUSGELESEN: PRÜFE DIE VERBINDUNG`. Pin-Tipps haben keine Wirkung. Das Panel liest bei jedem Verbindungsaufbau und alle 500ms erneut.
 
 ![Pages mit ungültiger Zuordnung](view:outputs-odd)
 

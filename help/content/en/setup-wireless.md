@@ -94,6 +94,8 @@ The M5Stack Dial turns the throttle on [MOTOR & ESC](motor.md) and the horn on [
 | Dial | ON, OFF | OFF | Bluetooth LE and the link to the bound Dial; OFF ends the link, and a Dial switched off is no loss |
 | Scan for Dial | `SCAN` | | a tap opens [Search](#search) and scans 10s for the Dials in range; a switch to ARMED stops the scan, `STOPPED BY ARM`; refused while ARMED, with `NO DIAL SCAN WHILE ARMED: SWITCH TO SAFE FIRST` in the band |
 | Bound Dial | `NONE` or the Dial's name | `NONE` | a tap opens [Search](#search) on the last scan's list. RESET keeps the bound Dial |
+| Dial model | `M5STACK DIAL`, `GUITION K518`, `NOT LINKED` | | the board the linked Dial names; read only |
+| Dial battery | `3.92V`, `LOW 3.45V`, `EMPTY 3.33V`, `USB`, `NOT MEASURED`, `NOT LINKED` | | the Dial's cell; `USB` while USB powers it, `NOT MEASURED` for a Dial without a reading, the M5Stack Dial; read only |
 | Dial step, throttle | 0.5%, 1%, 2%, 5% | 1% | the throttle one detent moves |
 | Dial step, servo | 0.5°, 1°, 2°, 5° | 1° | the horn angle one detent moves |
 
@@ -223,7 +225,8 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or ESP32-S3-Touch-LCD-1.69
 | Angle X, Angle Y | `+12.34° q 0.98g`, `q 0.42g STEEP`, `--` | | the angle from the zero, 0.01°, and q, the gravity in the plane the angle is read in, 1.00g with the axis level. `STEEP`: q under 0.50g, the node reads no angle about that axis; lay the model so the hinge is level. `--`: no frame for 300ms |
 | Node battery | `3.87V`, `3.40V LOW`, `NO READING`, `--` | | the node's cell, from the STATUS the node sends beside its frames; LOW under 3.50V |
 | Calibration | `CALIBRATED`, `NOT CALIBRATED`, `--` | | the node's 6-position calibration, done on its own screen; without it the offset is up to 100mg and the scale off by up to 6% |
-| Zero | | | a tap takes the current angles as 0° and sets the node's screen to 0.00° too. Locked without an angle, `NO ANGLE YET: SWITCH THE NODE ON`. Not saved: a bind, an unbind and Angle node OFF forget it. A node built before ZERO refuses it: the zero stays on the panel, the row reads `PANEL ONLY` and the band `THE ZERO IS THE PANEL'S ONLY, THE NODE IS TOO OLD: UPDATE IT` |
+| Warm-up | `WAIT +0.4°C/min`, `WAIT`, `DONE`, `--` | | the node's warm-up after power-up with the rate of its chip temperature; Zero is locked until `DONE` |
+| Zero | | | a tap takes the current angles as 0° and sets the node's screen to 0.00° too. Locked without an angle, `NO ANGLE YET: SWITCH THE NODE ON`, and while the node warms up, `NODE WARMING UP`. Not saved: a bind, an unbind and Angle node OFF forget it. A node built before ZERO refuses it: the zero stays on the panel, the row reads `PANEL ONLY` and the band `THE ZERO IS THE PANEL'S ONLY, THE NODE IS TOO OLD: UPDATE IT` |
 | Clear zero | | | a tap gives the angles from the node's own 0° again; the node's screen keeps its zero. Locked while no zero is set, `NO ZERO SET: NOTHING TO CLEAR` |
 | Node axis | X, Y | X | the axis Angle source NODE reads: the hinge along the node's X or Y axis. The node has no Z. The node's own screen follows its own setting: [Set the axis in two places](#set-the-axis-in-two-places) |
 | Node sign | +, - | + | `-` reverses the sign the runs read |

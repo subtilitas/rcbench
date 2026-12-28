@@ -87,13 +87,15 @@ IMU-Einschwingzeit und IMU-Genauigkeit sind die Regel, die eine Messung von RUDE
 
 ![WIRELESS auf dem DIAL-Eintrag, verbunden](view:setup-wireless-dial)
 
-Das M5Stack Dial stellt das Gas auf [MOTOR & ESC](motor.md) und das Horn auf [SERVO](servo.md) LIVE, wie der eigene Drehknopf des Panels. Es schaltet nie etwas ein: ARM, SUPPLY ON, PROG 5V und jedes 2s-Halten bleiben am Panel, ebenso STOP.
+Das M5Stack Dial stellt das Gas auf [MOTOR & ESC](motor.md) und das Horn auf [SERVO](servo.md) LIVE, wie der eigene Drehknopf des Panels. Es schaltet nie etwas ein: ARM, AUSGANG EIN, PROG 5V und jedes 2s-Halten bleiben am Panel, ebenso STOP.
 
 | Einstellung | Bereich | Vorgabe | Wirkung |
 |---|---|---|---|
 | Dial | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Dial; AUS beendet die Verbindung, und ein ausgeschaltetes Dial ist kein Verlust |
 | Dial suchen | `SUCHEN` | | Tippen öffnet [SEARCH](#search) und sucht 10s lang nach den Dials in Reichweite; das Schalten auf ARMED beendet die Suche, `DURCH ARM BEENDET`; bei ARMED abgelehnt, mit `KEINE DIAL-SUCHE BEI ARMED: SCHALTE ERST AUF SAFE` im Band |
 | Gebundenes Dial | `KEINS` oder der Name des Dials | `KEINS` | Tippen öffnet [SEARCH](#search) mit der Liste der letzten Suche. Die Rücksetztaste behält das gebundene Dial |
+| Dial-Modell | `M5STACK DIAL`, `GUITION K518`, `NICHT VERBUNDEN` | | das Board, das das verbundene Dial nennt; nur lesbar |
+| Dial-Akku | `3.92V`, `SCHWACH 3.45V`, `LEER 3.33V`, `USB`, `NICHT GEMESSEN`, `NICHT VERBUNDEN` | | die Zelle des Dials; `USB`, solange USB es versorgt, `NICHT GEMESSEN` bei einem Dial ohne Messung, dem M5Stack Dial; nur lesbar |
 | Dial-Schritt, Gas | 0.5%, 1%, 2%, 5% | 1% | das Gas, das eine Raste verstellt |
 | Dial-Schritt, Servo | 0.5°, 1°, 2°, 5° | 1° | der Hornwinkel, den eine Raste verstellt |
 
@@ -102,9 +104,9 @@ Das Panel verbindet sich über die Adresse mit dem gebundenen Dial, ohne Suche, 
 Auf den Prüfstandsbildschirmen:
 
 - Eine Drehung bewegt nichts, solange der Prüfstand SAFE ist, und Drehungen bei SAFE werden nicht für das ARM aufgehoben. Das erste EVENT nach dem Verbinden, ein EVENT mehr als 300ms nach dem letzten und ein Sprung um mehr als 16 Rasten bewegen nichts.
-- Ein Druck auf die Bildschirmtaste des Dials bei ARMED setzt das Gas auf MOTOR & ESC auf 0% und das Horn auf SERVO auf CENTER. 1s Halten schaltet DISARM, auch solange ein ARM unterwegs ist, und beendet einen ESC-STICK-Lauf wie ABORT. Auf SERVO beendet es einen Test, einen Lauf von LIMIT RUN und einen Lauf von RUDER AUTO in jeder Phase, auch solange der Lauf den Prüfstand für seine Programmiersitzung auf SAFE hält.
+- Ein Druck auf die Bildschirmtaste des Dials bei ARMED setzt das Gas auf MOTOR & ESC auf 0% und das Horn auf SERVO auf Mitte. 1s Halten schaltet DISARM, auch solange ein ARM unterwegs ist, und beendet einen ESC-STICK-Lauf wie ABBRECHEN. Auf SERVO beendet es einen Test, einen Lauf von LIMIT RUN und einen Lauf von RUDER AUTO in jeder Phase, auch solange der Lauf den Prüfstand für seine Programmiersitzung auf SAFE hält.
 - Ein Dial, das bei ARMED verloren geht, ist ein Fehler: 1000ms ohne EVENT oder die Trennung schalten den Prüfstand auf SAFE mit allen Ausgängen aus, und das Band zeigt `DIAL BEI ARMED VERLOREN: SAFE, ALLES AUS. HOLE ES NÄHER, DANN HALTE ARM`. 500ms ohne EVENT zeigen `500ms NICHTS VOM DIAL: HOLE ES NÄHER`. Die Uhr läuft ab dem ersten EVENT einer Verbindung, ein Verbinden ohne EVENT ist also kein Verlust.
-- Bei SAFE navigiert das Dial das Menü, SETUP, die Kacheln von SERVO mit ihren OPTIONEN, PLANE, SEARCH, die Platine von OUTPUTS und jede Auswahlliste: Ein Rahmen in der Akzentfarbe markiert den Eintrag im Fokus, eine Drehung bewegt ihn, ein Druck tippt ihn an und ein Halten von 1s geht zurück wie das Home-Tag. Ein Druck auf eine Zahl öffnet ihr Ziffernfeld; eine Drehung stellt dann den Wert ein, ein Druck ist OK und ein Halten CANCEL. Ein Druck auf eine Zeile mit Ein/Aus oder Optionen stellt sie durch Drehen ein: Ein Druck behält, ein Halten stellt zurück. Kein 2s-Halten am Panel wird vom Dial aus vollendet.
+- Bei SAFE navigiert das Dial das Menü, SETUP, die Kacheln von SERVO mit ihren OPTIONEN, PLANE, SEARCH, die Platine von OUTPUTS und jede Auswahlliste: Ein Rahmen in der Akzentfarbe markiert den Eintrag im Fokus, eine Drehung bewegt ihn, ein Druck tippt ihn an und ein Halten von 1s geht zurück wie das Home-Tag. Ein Druck auf eine Zahl öffnet ihr Ziffernfeld; eine Drehung stellt dann den Wert ein, ein Druck ist OK und ein Halten ABBRECHEN. Ein Druck auf eine Zeile mit Ein/Aus oder Optionen stellt sie durch Drehen ein: Ein Druck behält, ein Halten stellt zurück. Kein 2s-Halten am Panel wird vom Dial aus vollendet.
 - Andere Bildschirme nehmen keine Drehung des Dials an. Das Dial zeigt ihren Titel und den Zustand des Prüfstands.
 
 | Zustand | Wann |
@@ -223,7 +225,8 @@ Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ESP32-S3-Touch-LC
 | Winkel X, Winkel Y | `+12.34° q 0.98g`, `q 0.42g STEIL`, `--` | | der Winkel ab dem Nullpunkt, 0.01°, und q, die Schwerkraft in der Ebene, in der der Winkel gelesen wird, 1.00g bei waagerechter Achse. `STEIL`: q unter 0.50g, das Modul liest um diese Achse keinen Winkel; lege das Modell so, dass das Scharnier waagerecht liegt. `--`: 300ms kein Frame |
 | Modulakku | `3.87V`, `3.40V NIEDRIG`, `KEIN WERT`, `--` | | die Zelle des Moduls aus dem STATUS, den es neben seinen Frames sendet; NIEDRIG unter 3.50V |
 | Kalibrierung | `KALIBRIERT`, `NICHT KALIBRIERT`, `--` | | die Kalibrierung des Moduls in 6 Lagen, auf seinem eigenen Bildschirm; ohne sie liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben |
-| Nullpunkt | | | Tippen nimmt die aktuellen Winkel als 0° und setzt auch den Bildschirm des Moduls auf 0.00°. Gesperrt ohne Winkel, `NOCH KEIN WINKEL: SCHALTE DAS MODUL EIN`. Nicht gespeichert: Binden, Lösen und Winkelmodul AUS vergessen ihn. Ein Modul, gebaut vor ZERO, lehnt es ab: der Nullpunkt bleibt am Panel, die Zeile zeigt `NUR PANEL` und das Band `NULLPUNKT NUR AM PANEL, DAS MODUL IST ZU ALT: AKTUALISIERE ES` |
+| Aufwärmen | `WARTEN +0.4°C/min`, `WARTEN`, `FERTIG`, `--` | | das Aufwärmen des Moduls nach dem Einschalten mit der Rate seiner Chiptemperatur; Nullpunkt ist bis `FERTIG` gesperrt |
+| Nullpunkt | | | Tippen nimmt die aktuellen Winkel als 0° und setzt auch den Bildschirm des Moduls auf 0.00°. Gesperrt ohne Winkel, `NOCH KEIN WINKEL: SCHALTE DAS MODUL EIN`, und während das Modul aufwärmt, `MODUL WÄRMT AUF`. Nicht gespeichert: Binden, Lösen und Winkelmodul AUS vergessen ihn. Ein Modul, gebaut vor ZERO, lehnt es ab: der Nullpunkt bleibt am Panel, die Zeile zeigt `NUR PANEL` und das Band `NULLPUNKT NUR AM PANEL, DAS MODUL IST ZU ALT: AKTUALISIERE ES` |
 | Nullpunkt löschen | | | Tippen gibt die Winkel wieder ab dem 0° des Moduls; der Bildschirm des Moduls behält seinen Nullpunkt. Gesperrt, solange keiner gesetzt ist, `KEIN NULLPUNKT GESETZT: NICHTS ZU LÖSCHEN` |
 | Modul-Achse | X, Y | X | die Achse, die Winkelquelle NODE liest: das Scharnier längs der X- oder Y-Achse des Moduls. Das Modul hat kein Z. Der eigene Bildschirm des Moduls folgt seiner eigenen Einstellung: [Die Achse an zwei Stellen einstellen](#die-achse-an-zwei-stellen-einstellen) |
 | Modul-Vorzeichen | +, - | + | `-` kehrt das Vorzeichen um, das die Läufe lesen |
@@ -266,7 +269,7 @@ Das Servo Modul ist eine Anzeigeplatine, ein ES3C28P, neben ihrem eigenen IOmcu 
 |---|---|---|---|
 | Servo Modul | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Modul; AUS beendet sie, und das Modul hält PANEL WEG |
 | Modul suchen | `SUCHEN` | | Tippen öffnet [Search](#search) und sucht 10s nach Servo Modulen in Reichweite, `rcbench-srv-XXXX`; abgelehnt bei ARMED oder solange das Modul einen Ausgang ein hat |
-| Gebundenes Modul | `KEINS` oder der Name des Moduls | `KEINS` | Tippen öffnet [Search](#search) mit der Liste der letzten Suche. RESET behält das gebundene Modul |
+| Gebundenes Modul | `KEINS` oder der Name des Moduls | `KEINS` | Tippen öffnet [Search](#search) mit der Liste der letzten Suche. Zurücksetzen behält das gebundene Modul |
 | Bond | `KEIN BOND`, `PRÜFT`, `BONDED`, `WEG: NEU KOPPELN`, `KOPPELT`, die Zahl und die Restsekunden, `WARTET AUF MODUL`, `FEHLGESCHLAGEN` | | ob die Verbindung mit dem Schlüssel verschlüsselt ist, den beide Seiten halten |
 | Modul koppeln | | | 2s halten; solange die Zahl steht, heißt die Zeile `Gleiche Zahl`. Erstes Koppeln, am Modul: neu starten, `MENÜ` in 10s tippen, `BOND >` tippen, `KOPPELN` 2s halten. Dann `Modul koppeln` im 30s-Fenster des Moduls halten und die Zahl auf beiden Bildschirmen vergleichen. Grau ohne Verbindung (`KEIN LINK ZUM MODUL`) |
 | Bond löschen | | | 2s halten: löscht den Schlüssel des Panels |
@@ -288,7 +291,7 @@ Das Servo Modul ist eine Anzeigeplatine, ein ES3C28P, neben ihrem eigenen IOmcu 
 ![Ein Etikett, beendet mit DECKEL OFFEN](view:printer-error)
 ![Die Treiberliste](view:printer-driver)
 
-Der Drucker druckt die Servo-Etiketten von DRUCKEN im SERVO-ETIKETT ([Servo-Einstellungen](servo-settings.md)). Er hat keinen Schalter: das Panel verbindet sich für eine Anfrage und beendet die Verbindung 30s nach seiner letzten Antwort. Eine Anfrage wird während eines Geräte-Updates abgelehnt, ein Update während einer Anfrage oder einer Druckersuche. Eine Druckerdatei beschreibt jeden Drucker: die eingebaute `supvan-t50m-pro.prn` und bis zu 16 Dateien auf der Karte in `BENCH/PRINTER/CONF`. Eine Suche listet jedes Gerät, zu dem eine Datei passt, mit dem Namen der Datei; der T50M Pro zeigt keinen Dienst an, so listet seine Datei die Geräte, deren öffentliche Adresse mit `A4:93:40` beginnt. Eine Suche ohne Treffer zeigt `KEINE DRUCKERDATEI PASST (n GEHÖRT): SIEHE UPDATES`. Das Druckerbündel des Release enthält außerdem `orgsta-s001.prn` für den ORGSTA S001: sie passt zu einem Gerät namens `S001`, dessen öffentliche Adresse mit `06:09:13` beginnt; seine 12mm breiten Etiketten tragen den Code mit 3 Punkten je Modul und darunter DUT NAME oder die ID.
+Der Drucker druckt die Servo-Etiketten von DRUCKEN im SERVO-ETIKETT ([Servo-Einstellungen](servo-settings.md)). Er hat keinen Schalter: das Panel verbindet sich für eine Anfrage und beendet die Verbindung 30s nach seiner letzten Antwort. Eine Anfrage wird während eines Geräte-Updates abgelehnt, ein Update während einer Anfrage oder einer Druckersuche. Eine Druckerdatei beschreibt jeden Drucker: die eingebaute `supvan-t50m-pro.prn` und bis zu 16 Dateien auf der Karte in `BENCH/PRINTER/CONF`. Eine Suche listet jedes Gerät, zu dem eine Datei passt, mit dem Namen der Datei; der T50M Pro zeigt keinen Dienst an, so listet seine Datei die Geräte, deren öffentliche Adresse mit `A4:93:40` beginnt. Eine Suche ohne Treffer zeigt `KEINE DRUCKERDATEI PASST (n GEHÖRT): SIEHE UPDATES`. Das Druckerbündel des Release enthält außerdem `orgsta-s001.prn` für den ORGSTA S001: sie passt zu einem Gerät namens `S001`, dessen öffentliche Adresse mit `06:09:13` beginnt; seine 12mm breiten Etiketten tragen den Code mit 3 Punkten je Modul und darunter Name des Prüflings oder die ID.
 
 | Zeile | Was sie zeigt oder tut |
 |---|---|

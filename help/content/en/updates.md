@@ -60,7 +60,7 @@ ARMED, the supply output or PROG 5V on, an open log run, Wi-Fi on, a board drawi
 
 While a device's transfer runs, the control shows its phase, for example `PRESS THE DIAL TO ACCEPT: 27s`, and CANCEL UPDATE stands in the footer.
 
-After the panel's install and after the C6 radio's update the panel restarts, and the update run goes on: UPDATES opens by itself once per start on the menu, with the bench SAFE, the supply output off, Wi-Fi off and no install under way. Until then the alert band names what it waits for, for example `Update run: UPDATES opens once SAFE with the supply off.` The check at start does not run during a run. Tap the home tag on UPDATES to end the run. The run also ends when the final step completes. If no steps remain at start-up, the run ends without opening UPDATES. Each run opens UPDATES automatically at most twice.
+After the panel's install and after the C6 radio's update the panel restarts, and the update run goes on: UPDATES opens by itself once per start on the menu, with the bench SAFE, the supply output and PROG 5V off, Wi-Fi off and no install under way. Until then the alert band names what it waits for, for example `Update run: UPDATES opens once SAFE with the supply off.` The check at start does not run during a run. Tap the home tag on UPDATES to end the run. The run also ends when the final step completes. If no steps remain at start-up, the run ends without opening UPDATES. Each run opens UPDATES automatically at most twice.
 
 After a restart during an update run, the current step waits for its IOmcu or device to connect. Tap SKIP THIS STEP to continue without it.
 
@@ -200,7 +200,7 @@ One finger at a time: a second finger on another control starts nothing. The hom
 
 In the left column of SINGLE UPDATES, the page shows the running IOmcu version (`Running: 0.21.2`) and bundled image version (`Included: 0.22.0`). HOLD 2s TO UPDATE THE IOMCU starts the same update and progress screen as step 2 on UPDATES. The screen returns to UPDATES when the update ends or the START request expires.
 
-The hold has the same requirements as step 2: an IOmcu running a different build, a SAFE bench, supply output off, Wi-Fi fully off and no panel installation. Otherwise it is grey. The line above it shows the first applicable reason, and a tap or a hold on the grey button shows the same line on the alert band:
+The hold has the same requirements as step 2: an IOmcu running a different build, a SAFE bench, supply output and PROG 5V off, Wi-Fi fully off and no panel installation. Otherwise it is grey. The line above it shows the first applicable reason, and a tap or a hold on the grey button shows the same line on the alert band:
 
 | Line | Condition |
 |---|---|
@@ -213,7 +213,7 @@ The hold has the same requirements as step 2: an IOmcu running a different build
 | `No update over CAN. Install firmware once via USB.` | the IOmcu has no update pages or no partition table |
 | `This panel has no IOmcu firmware for this board: install a panel release.` | the IOmcu reports a board this panel build carries no image for; no update is offered |
 | `IOmcu runs the build included on this panel.` | nothing to send |
-| `The update requires SAFE and the supply output off.` | ARMED, an arm waiting, or the supply output on |
+| `The update requires SAFE and the supply output off.` | ARMED, an arm waiting, or the supply output or PROG 5V on |
 | `Waiting for the panel's Wi-Fi to switch off.` | a check, a download or [Wi-Fi](wifi.md) has the radio on |
 | `Waiting: panel firmware installation is running.` | a panel install is under way |
 
@@ -225,7 +225,7 @@ With the hold live the line reads `Outputs stay off. ARMED is blocked until the 
 
 Under the heading, SINGLE UPDATES shows the board's ESP32-C6, which carries Wi-Fi and Bluetooth: `C6 radio: not reported. Release: 2.13.0b1.` The first version is the one the C6 named at the first start of its link since the panel started; the shipped C6 names none. `b1` is the rcbench build of the release's C6 image: the C6 shows it only when it runs that image. A C6 on the same esp_hosted version from an earlier release reads `C6 radio: 2.13.0.` and is offered the update. HOLD 2s TO UPDATE THE C6 RADIO fetches the release's image first ([Device images](#device-images)) and sends it over the board's SDIO (Secure Digital input/output) link; the button then reads `C6 UPDATE 37%`.
 
-The hold is live with the bench SAFE, no arm waiting, the supply output off, no open log run, no board drawing being fetched, no other update running, no servo or ESC programmer holding a port, and Wi-Fi off. On a C6 that reports the release's version and build it reads HOLD 2s TO REINSTALL THE C6 RADIO. A tap on the grey hold shows the reason on the alert band, for example `The C6 update waits until Wi-Fi is off: wait, or tap WI-FI OFF on WI-FI.`
+The hold is live with the bench SAFE, no arm waiting, the supply output and PROG 5V off, no open log run, no board drawing being fetched, no other update running, no servo or ESC programmer holding a port, and Wi-Fi off. On a C6 that reports the release's version and build it reads HOLD 2s TO REINSTALL THE C6 RADIO. A tap on the grey hold shows the reason on the alert band, for example `The C6 update waits until Wi-Fi is off: wait, or tap WI-FI OFF on WI-FI.`
 
 While the update runs, ARM, the supply's OUTPUT ON, PROG 5V ON and a programmer's start are refused, and Wi-Fi stays off. It ends with one alert:
 

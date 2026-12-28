@@ -98,7 +98,7 @@ Die Warnung umfasst auch den Prüflingsnamen (DUT, device under test) und Einste
 
 Eine Änderung unter [MOTOR & ESC, OPTIONEN](motor-settings.md) fordert automatisch das Speichern an. Dabei werden auch ungespeicherte SETUP-Werte geschrieben.
 
-Die Warnung entfällt, wenn keine ungespeicherten Werte vorliegen, bereits eine Speicherung angefordert ist (`BEI STILLSTAND`) oder OUTPUTS, WI-FI beziehungsweise UPDATES geöffnet wird. STOP stoppt den Prüfstand und lässt die Warnung offen. Eine automatisch geöffnete Seite, etwa CAN BUS FAULT nach Verbindungsverlust, schließt die Warnung. Die Werte gelten weiter und bleiben ungespeichert.
+Die Warnung entfällt, wenn keine ungespeicherten Werte vorliegen, bereits eine Speicherung angefordert ist (`BEI STILLSTAND`) oder OUTPUTS, WI-FI beziehungsweise UPDATES geöffnet wird. STOP stoppt den Prüfstand und lässt die Warnung offen. Eine automatisch geöffnete Seite, etwa CAN-BUS-FEHLER nach Verbindungsverlust, schließt die Warnung. Die Werte gelten weiter und bleiben ungespeichert.
 
 ## PANEL
 

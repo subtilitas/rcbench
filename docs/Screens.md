@@ -6222,7 +6222,7 @@ entry with the new code alone.
 A saved value is never written to a log, the console or a file, or returned
 in a response from the page or file API. `tools/check_wifi_secrets.py` fails
 the CI run on a log call that names one and on a use outside the sources that
-hold one. The panel has no export or backup of NVS. The screenshot refusal above
+hold one. The settings backup leaves these values out ([The settings backup](#sd-card-the-settings-backup)). The screenshot refusal above
 covers the one way a picture of a value could reach the card.
 
 ### Home network
@@ -6843,7 +6843,7 @@ screen drop the image.
 ![A build that enforces the signature: the second hold](img/panel-update-anyway.png)
 
 INSTALL is a 2s hold (`HOLD 2s TO INSTALL`). The browser cannot start it.
-It needs the bench SAFE, the supply output off, no log run open, no board
+It needs the bench SAFE, the supply output and PROG 5V off, no log run open, no board
 drawing being fetched or kept and no update of the IOmcu running
 (`Installation is waiting for the IOmcu update to finish.`). CANCEL drops the image.
 
@@ -6889,7 +6889,7 @@ same process.
 30s after the start the build is kept once the screen loop ticks, whatever
 else is missing. Confirmation writes otadata, so it waits until a flash write is permitted
 under the same rules as saving settings: not while the
-bench is ARMED or an arm waits, not while the supply output is on, and not
+bench is ARMED or an arm waits, not while the supply output or PROG 5V is on, and not
 while a board drawing is fetched or kept. The console says which way it
 went:
 
@@ -7027,7 +7027,7 @@ The home tag climbs one level at a time:
 | --- | --- |
 | a category's list | the tiles; the list keeps its position |
 | the tiles | the menu; with a value unsaved, the warning first ([Leaving with values unsaved](#leaving-with-values-unsaved)) |
-| OUTPUTS, WI-FI, UPDATES, IOMCU, IMU | the tiles; OUTPUTS opened from TARGET on MOTOR & ESC or SERVO goes back there, WI-FI opened from the button of LOGS or UPDATES likewise. A list or a keyboard open on one of them closes first ([Outputs](#outputs), [Wi-Fi](#wi-fi)) |
+| OUTPUTS, WI-FI, UPDATES, IOMCU | the tiles; OUTPUTS opened from MOTOR & ESC, SERVO or RECEIVER goes back there, WI-FI opened from the button of LOGS or UPDATES likewise. A list or a keyboard open on one of them closes first ([Outputs](#outputs), [Wi-Fi](#wi-fi)) |
 
 The menu's SETUP tile always opens the tile page. Leaving SETUP from either
 the tiles or a list does not save changes.
@@ -7401,7 +7401,7 @@ across a third of its travel from -travel to +travel.
 ### PANEL: the M5Stack Dial's focus
 
 A linked M5Stack Dial navigates the menu, SETUP, SERVO's tiles and its
-SETTINGS list, OUTPUTS' board view, PLANE, WIRELESS' SEARCH, the choice
+OPTIONS list, OUTPUTS' board view, PLANE, WIRELESS' SEARCH, the choice
 lists and the leave warning while the bench is SAFE ([Navigation and SET](Dial.md#navigation-and-set)).
 A 2px ring in the accent colour marks the focused item; a detent moves it
 one item and wraps at either end. PRESS taps the item, HOLD does what the
@@ -8879,7 +8879,7 @@ a check wraps onto. The three notes follow from y 432. The right column,
 `HOLD 2s TO ACKNOWLEDGE` runs 976 x 56px across the foot, 16px above the
 panel's edge.
 
-Leaving it takes a two-second hold, the ARM gesture and the same fade.
+Leaving it takes a two-second hold. The button fades to green while it is held.
 Acknowledging repairs nothing: the bench runs in simulation, nothing drives an
 output, and the test runs again at the next start-up. There is no band and no
 STOP, because the bench cannot switch to ARMED behind it. Once the link
@@ -9087,7 +9087,7 @@ panel carries ([The steps](#the-steps)), release candidate included:
 reports its rc in IDENTITY register 9 from protocol 4.50. An IOmcu before
 4.50 reports no rc and reads `0.24.1-rc?`; it is offered the panel's image.
 `HOLD 2s TO UPDATE THE IOMCU`
-starts the update: the 2s hold, the ARM gesture and the same fade. An
+starts the update: a 2s hold, the button fading to green. An
 older image is offered too: the card then says
 `The firmware on this panel is older.` in the warning colour, and the hold
 is the same. The word `older` follows the order rc1 < rc2 < the final
@@ -9099,7 +9099,7 @@ a band, and again when the opening waits for something else:
 
 | The opening waits for | Alert |
 | --- | --- |
-| SAFE and the supply output off | `IOmcu runs a different build. UPDATES opens once SAFE with the supply off.` |
+| SAFE, the supply output and PROG 5V off | `IOmcu runs a different build. UPDATES opens once SAFE with the supply off.` |
 | the panel's Wi-Fi off | `IOmcu runs a different build. UPDATES opens once the panel's Wi-Fi is off.` |
 | the panel's install to end | `IOmcu runs a different build. UPDATES opens after the panel firmware install.` |
 
@@ -9440,7 +9440,7 @@ the steps are decided again from what the panel knows after the restart.
 While a run stands and a step is left, UPDATES opens by itself once per
 start, on the menu,
 past the splash, with the bench SAFE, no arm waiting, the supply output
-off, the panel's radio wholly off and no panel install under way: the
+and PROG 5V off, the panel's radio wholly off and no panel install under way: the
 conditions under which an IOmcu offer opens it. UPDATES opens once when
 both are due: the run's opening comes first in the frame, the offer counts
 as shown there, and UPDATES already shown in this start, by hand or for an
@@ -9455,7 +9455,7 @@ and again when the reason changes:
 
 | Band | Condition |
 | --- | --- |
-| `Update run: UPDATES opens once SAFE with the supply off.` | ARMED, an arm waiting, or the supply output on or switching on |
+| `Update run: UPDATES opens once SAFE with the supply off.` | ARMED, an arm waiting, or the supply output or PROG 5V on or switching on |
 | `Update run: UPDATES opens once the panel's Wi-Fi is off.` | a check, a download or the WI-FI screen has the radio on |
 | `Update run: UPDATES opens after the panel firmware install.` | a panel download or install runs |
 
@@ -9764,13 +9764,13 @@ alert band, as the C6 radio's and the devices' grey holds do:
 | `No update over CAN. Install firmware once via USB.` | The IOmcu has no update pages or no partition table. |
 | `This panel has no IOmcu firmware for this board: install a panel release.` | The IOmcu reports a board (IDENTITY register 5) this panel build carries no image for. No update is offered: another board's image would put its pin map on this one. |
 | `IOmcu runs the build included on this panel.` | The digests are equal: there is nothing to send. |
-| `The update requires SAFE and the supply output off.` | ARMED, an arm waiting, or the supply output on or switching on. |
+| `The update requires SAFE and the supply output off.` | ARMED, an arm waiting, or the supply output or PROG 5V on or switching on. |
 | `Waiting for the panel's Wi-Fi to switch off.` | A check, a download or the WI-FI screen has the radio on, or it is still switching off. |
 | `Waiting: panel firmware installation is running.` | A panel install is under way. |
 | `Outputs stay off. ARMED is blocked until the update ends.` | The hold starts the update. For an older image the line reads `The firmware on this panel is older.` in the warning colour; for the same version number `Same version number, but a different build.` |
 
 The conditions are those of step 2 and of an offer's opening: another
-build, the bench SAFE, the supply output off, the radio wholly off and no
+build, the bench SAFE, the supply output and PROG 5V off, the radio wholly off and no
 panel install. An IOmcu that runs the carried build gets no hold, and no
 offer opens UPDATES for it. An IOmcu of another protocol major shows NO
 LINK in the band and still takes the update; its offer opens UPDATES as
