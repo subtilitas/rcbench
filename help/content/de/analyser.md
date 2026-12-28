@@ -112,7 +112,7 @@ Nach WARTEN, FAILSAFE oder SILENT bewegen sich die Servos nach 3 guten Frames wi
 
 ![Die Seite RECEIVER ohne Signal auf der Leitung](view:analyser-silent)
 
-Das Zustandsfeld zeigt KEIN SIGNAL, solange 100ms lang kein Frame ankam und solange die Leitung nicht hört. Die Zeile unter dem Wort nennt den Grund: der IOmcu antwortet nicht, er hat keine Empfänger-Page, eine andere Page hält die Ports, der Heartbeat fehlt, der Port hat keinen Pin, oder die Leitung ist nach einem Stopp geparkt. Ein Tipp auf das Zustandsfeld fragt die Leitung nach einem Stopp oder einer Ablehnung erneut an.
+Das Zustandsfeld zeigt KEIN SIGNAL, solange 100ms lang (CRSF 250ms, EX Bus 200ms) kein Frame ankam und solange die Leitung nicht hört. Die Zeile unter dem Wort nennt den Grund: der IOmcu antwortet nicht, er hat keine Empfänger-Page, eine andere Page hält die Ports, der Heartbeat fehlt, der Port hat keinen Pin, oder die Leitung ist nach einem Stopp geparkt. Ein Tipp auf das Zustandsfeld fragt die Leitung nach einem Stopp oder einer Ablehnung erneut an.
 
 ![Die Leitung nach einem Stopp geparkt](view:analyser-rbmod-stopped)
 
