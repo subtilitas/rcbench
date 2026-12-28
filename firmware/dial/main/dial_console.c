@@ -46,7 +46,10 @@ static int cmd_status(int argc, char **argv)
            esp_app_get_description()->version, (unsigned)DK_PROTOCOL,
            RCBENCH_DIAL_HOOKS ? ", test build" : "");
     printf("board %s\n", DIAL_BOARD_NAME);
-    printf("panel %s, link %s, rssi %d\n", panel[0] ? panel : "not bound",
+    printf("panel %s, link %s, rssi %d\n",
+           panel[0]                 ? panel
+           : dial_ble_bond_unread() ? "not readable: forget"
+                                    : "not bound",
            dial_ble_ready() ? "up" : "down", (int)dial_ble_rssi());
     printf("connections %lu, last disconnect reason 0x%03X, parameter "
            "requests refused %lu\n",

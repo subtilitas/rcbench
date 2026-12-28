@@ -311,6 +311,75 @@ TEST_CASE(the_range_row_shows_and_steps_the_nodes_choice)
     set_armed(false);
 }
 
+/* INFO names the default the node measures with and CONFIG AUTO: neither is
+ * the node's setting, so neither is shown.  One step writes AUTO, which a node
+ * with one INA228 needs. */
+TEST_CASE(a_setting_the_node_cannot_read_shows_so_and_a_step_gives_auto)
+{
+    fresh_hub();
+    drain();
+    set_armed(false);
+    char val[32];
+    pnode_cmd_t c;
+    for (int dir = -1; dir <= 1; dir += 2) {
+        pnode_view_t v = linked("N", RCNODE_I228_AUTO);
+        v.link = PNODE_LINK_UNREAD;
+        v.addr_unread = true;
+        v.shunt_unread = dir > 0;
+        v.i228_addr = 0x40u;
+        v.shunt_uohm = RCNODE_SHUNT_DEF_UOHM;
+        v.fs_ma = 204800u;
+        wireless_pane_set_pnode(&v);
+        wireless_pane_pnode_addr_row.value_text(val, sizeof val);
+        CHECK_STR_EQ(val, TR(PNODE_I228_UNREAD));
+        wireless_pane_pnode_i228_row.value_text(val, sizeof val);
+        CHECK_STR_EQ(val, dir > 0 ? TR(PNODE_I228_UNREAD)
+                                  : TR(PNODE_I228_NO_ADDR));
+        wireless_pane_pnode_addr_row.step(dir);
+        CHECK(wireless_pane_take_pnode(&c));
+        CHECK_EQ(c.kind, PNODE_CMD_I228);
+        CHECK_EQ(c.arg, RCNODE_I228_AUTO);
+        /* A second step before the echo goes on from it, a reading of the
+         * battery between the two included: CONFIG's AUTO is no echo. */
+        v.vbat_mv = 3900u;
+        wireless_pane_set_pnode(&v);
+        wireless_pane_pnode_addr_row.step(dir);
+        CHECK(wireless_pane_take_pnode(&c));
+        CHECK_EQ(c.arg, dir > 0 ? 0x40u : 0x4Fu);
+        v = linked("N", c.arg);
+        wireless_pane_set_pnode(&v);
+    }
+}
+
+/* The shunt alone is lost: the address the node holds shows and steps on. */
+TEST_CASE(a_lost_shunt_hides_no_address_and_a_step_goes_on_from_it)
+{
+    fresh_hub();
+    drain();
+    set_armed(false);
+    char val[32];
+    pnode_cmd_t c;
+    pnode_view_t v = linked("N", 0x45u);
+    v.link = PNODE_LINK_UNREAD;
+    v.shunt_unread = true;
+    v.i228_addr = 0x45u;
+    v.shunt_uohm = RCNODE_SHUNT_DEF_UOHM;
+    v.fs_ma = 204800u;
+    wireless_pane_set_pnode(&v);
+    wireless_pane_pnode_addr_row.value_text(val, sizeof val);
+    CHECK_STR_EQ(val, "0x45");
+    wireless_pane_pnode_i228_row.value_text(val, sizeof val);
+    CHECK_STR_EQ(val, TR(PNODE_I228_NO_SHUNT));
+    wireless_pane_pnode_addr_row.step(1);
+    CHECK(wireless_pane_take_pnode(&c));
+    CHECK_EQ(c.arg, 0x46u);
+    /* The shunt back: the same view but for it is drawn again. */
+    v.shunt_unread = false;
+    wireless_pane_set_pnode(&v);
+    wireless_pane_pnode_i228_row.value_text(val, sizeof val);
+    CHECK(strncmp(val, "0x45, 200", 9) == 0);
+}
+
 int main(void)
 {
     RUN(the_rows_say_what_the_node_holds);
@@ -323,5 +392,7 @@ int main(void)
     RUN(name_opens_the_keyboard_and_ok_queues_it_even_empty);
     RUN(every_key_of_the_name_keyboard_types_a_node_name);
     RUN(the_range_row_shows_and_steps_the_nodes_choice);
+    RUN(a_setting_the_node_cannot_read_shows_so_and_a_step_gives_auto);
+    RUN(a_lost_shunt_hides_no_address_and_a_step_goes_on_from_it);
     return test_summary("wireless_pnode_cfg");
 }

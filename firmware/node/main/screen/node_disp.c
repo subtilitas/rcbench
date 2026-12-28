@@ -168,6 +168,7 @@ static void show_graph(bool linked, uint8_t lang)
     s_gm.lang = lang;
     s_gm.linked = linked;
     memcpy(s_gm.name, v.name, sizeof s_gm.name);
+    s_gm.unread = (uint8_t)nst_unread(&v);
     s_gm.f = s_frame;
     ngv_fill(&s_gm, &s_gcopy);
     ls_input_t in;
@@ -186,6 +187,9 @@ static void show(void)
     m.linked = node_ble_linked() && node_ble_subscribed();
     m.lang = m.linked ? node_vals_lang() : RCNODE_LANG_EN;
     m.f = s_frame;
+    nst_vals_t v;
+    node_set_vals(&v);
+    m.unread = (uint8_t)nst_unread(&v);
     gfx_damage_reset(&s_damage);
     gfx_damage_attach(&s_damage);
     if (s_screen == NST_SCREEN_GRAPH) {

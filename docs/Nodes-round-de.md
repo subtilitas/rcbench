@@ -171,6 +171,7 @@ auf der Startseite.
 | --- | --- |
 | ![Die POWER-Startseite](img/de/rnode-meter.png) | ein Lauf an einem 6S-Pack, verbunden |
 | ![Kein Sensor](img/de/rnode-no-sensor.png) | kein Fenster vom INA228 in den letzten 200ms: Striche und `KEIN SENSOR` in Bernstein, an USB |
+| ![Nicht lesbar](img/de/rnode-not-readable.png) | der gespeicherte Shunt ist nicht lesbar: Striche ([Ein Shunt oder eine Adresse, die nicht lesbar sind](Nodes-setup-de.md#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)) |
 | ![MAX/MIN](img/de/rnode-extremes.png) | höchste (MAX) und tiefste (MIN) Spannung, Strom und Leistung; ZURÜCK geht zur Startseite; LÖSCHEN setzt die sechs und mAh und Wh des Laufs zurück |
 
 ## Die ANGLE-Startseite
@@ -207,6 +208,18 @@ Bereich.
 `NICHT KALIBRIERT` steht in Bernstein, solange keine Kalibrierung gilt,
 `AKKU SCHWACH 3.48V` in Bernstein bei einer Zelle unter 3,50V.
 
+`ACHSE IM SETUP WÄHLEN` steht in Bernstein, solange das NVS die gespeicherte
+MODULACHSE nicht zurückgibt. Das Modul dreht dann um X, der Titel des Bandes
+endet mit `?`, MODULACHSE in MONTAGE zeigt `NICHT LESBAR`, und die Frames
+tragen `RCNODE_ANF_UNCAL` wie ohne Kalibrierung: Ein Panel zeigt
+`NICHT KALIBRIERT`, und RUDER AUTO startet nicht. Eine Kalibrierung beendet
+das nicht, sondern X oder Y, in MONTAGE gewählt und gespeichert, oder eine
+MODULACHSE über die Verbindung. SPEICHERN ohne eine Wahl lässt die Achse, wie
+sie ist. Ein zweiter Eintrag hält fest, dass eine Achse gespeichert wurde: So
+fällt eine beschädigte auf, die das NVS verwirft. Ist das ganze NVS gelöscht
+oder die Flash-Seite mit beiden verloren, ist die Achse X wie bei einem neuen
+Modul.
+
 `FERNKALIBRIERUNG` steht als erste Zeile in der Akzentfarbe, solange eine
 Zentrale über die Verbindung kalibriert
 ([Einstellungen und KALIBRIEREN von einer Zentrale](Nodes-angle-de.md#einstellungen-und-kalibrieren-von-einer-zentrale)).
@@ -238,6 +251,7 @@ der Update-Bildschirm über der Startseite nimmt seine Berührungen selbst.
 | ![Ein steiles Scharnier](img/de/rnode-angle-steep.png) | um Y, q 0,62g, nicht kalibriert |
 | ![Ein zu steiles Scharnier](img/de/rnode-angle-too-steep.png) | q 0,31g: die Karten gedimmt |
 | ![Keine LÄNGE](img/de/rnode-angle-no-length.png) | keine LÄNGE an beiden Enden |
+| ![Die Achse ist nicht lesbar](img/de/rnode-angle-axis.png) | die gespeicherte MODULACHSE ist nicht lesbar: der Titel endet mit `?` |
 | ![NULLPUNKT GESETZT](img/de/rnode-zero-set.png) | die 2s nach einem NULLPUNKT |
 | ![NULLPUNKT abgelehnt](img/de/rnode-zero-panel.png) | NULLPUNKT mit Verbindung getippt |
 | ![FERNKALIBRIERUNG](img/de/rnode-angle-remote.png) | eine Zentrale kalibriert |
@@ -299,6 +313,7 @@ DIMMEN NACH in "latch" ("autooff", "dim").
 | ![Der ANGLE-Hub](img/de/rnode-setup-angle-hub.png) | der Hub der Rolle ANGLE |
 | ![MODUL](img/de/rnode-setup-node.png) | ROLLE und NAME |
 | ![SENSOR](img/de/rnode-setup-sensor.png) | INA228-ADRESSE, SHUNT, INA228-MESSBEREICH |
+| ![Nicht lesbar](img/de/rnode-setup-not-readable.png) | die gespeicherte Adresse und der Shunt sind nicht lesbar |
 | ![LICHT](img/de/rnode-setup-light.png) | LICHT |
 | ![MONTAGE](img/de/rnode-setup-mount.png) | MODULACHSE, LÄNGE, BOGENSKALA |
 | ![ANZEIGE](img/de/rnode-setup-screen.png) | DIMMEN NACH, AUTO-AUS |

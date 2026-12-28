@@ -34,6 +34,15 @@ typedef enum {
  */
 const char *ns_text(uint8_t lang, int t);
 
+/**
+ * @brief The setting that cannot be read.
+ * @param lang   RCNODE_LANG_*.
+ * @param unread nst_unread().
+ * @return "SHUNT NOT READABLE" first, then "ADDRESS UNREADABLE", or their
+ *         German; NULL for none.
+ */
+const char *ns_text_unread(uint8_t lang, unsigned unread);
+
 #ifdef __cplusplus
 }
 #endif

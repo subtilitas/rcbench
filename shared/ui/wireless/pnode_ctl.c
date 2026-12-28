@@ -259,6 +259,9 @@ void pnode_ctl_event(pnode_ctl_t *c, const bleu_evt_t *e, uint32_t now_ms)
     }
     if (ncl_packet(&c->nc, e->data, e->len, now_ms)) {
         range_check(c);
+        if (ncl_have(&c->nc)) {
+            pnode_meter_config(&c->m, &c->nc.cfg);
+        }
         return;
     }
     if (!c->info_ok) {
@@ -496,7 +499,8 @@ pnode_link_t pnode_ctl_link(const pnode_ctl_t *c, uint32_t now_ms)
         return PNODE_LINK_UP;
     }
     if (c->m.have_any && now_ms - c->m.any_ms <= PNODE_STALE_MS) {
-        return PNODE_LINK_NO_SENSOR;    /* windows without a reading */
+        /* Windows without a reading. */
+        return r->unread ? PNODE_LINK_UNREAD : PNODE_LINK_NO_SENSOR;
     }
     return c->was_up ? PNODE_LINK_STALE : PNODE_LINK_WAITING;
 }
@@ -528,6 +532,8 @@ void pnode_ctl_view(const pnode_ctl_t *c, uint32_t now_ms, pnode_view_t *out)
         out->i228_set = c->nc.cfg.i228_set;
         out->range_known = (c->nc.cfg.flags & RCNODE_CF_RANGE) != 0u;
         out->range_set = rcnode_cfg_range(&c->nc.cfg);
+        out->addr_unread = c->m.no_addr;
+        out->shunt_unread = c->m.no_shunt;
     }
     out->adopt_uohm = c->adopt_uohm;
     out->adopt_seq = c->adopt_seq;

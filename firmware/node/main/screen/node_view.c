@@ -85,7 +85,8 @@ const char *nv_text_right(const nv_model_t *m)
         return "";
     }
     const uint8_t lang = m->linked ? m->lang : RCNODE_LANG_EN;
-    return m->f.ok ? "" : ns_text(lang, NS_TX_NO_SENSOR);
+    const char *no = ns_text_unread(lang, m->unread);
+    return no != NULL ? no : m->f.ok ? "" : ns_text(lang, NS_TX_NO_SENSOR);
 }
 
 void nv_view_init(nv_view_t *v)

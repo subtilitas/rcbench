@@ -8567,6 +8567,49 @@
    }
   },
   {
+   "id": "arm-power-node-setting",
+   "section": "nodes",
+   "where": [
+    "band",
+    "nodes"
+   ],
+   "texts": [
+    {
+     "id": "ALERT_ARM_PNODE_UNREAD",
+     "en": "No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.",
+     "de": "Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu."
+    }
+   ],
+   "from": null,
+   "to": null,
+   "url_en": "https://github.com/subtilitas/rcbench/wiki/Problems#no-arm-the-power-node-cannot-read-a-setting-set-its-ina228-address-again-under-wireless",
+   "help_en": "https://subtilitas.github.io/rcbench/help/problems.html#no-arm-the-power-node-cannot-read-a-setting-set-its-ina228-address-again-under-wireless",
+   "url_de": "https://github.com/subtilitas/rcbench/wiki/Problems-de#kein-arm-leistungsmodul-liest-einen-wert-nicht-stelle-seine-ina228-adresse-in-wireless-neu",
+   "help_de": "https://subtilitas.github.io/rcbench/help/de/problems.html#kein-arm-leistungsmodul-liest-einen-wert-nicht-stelle-seine-ina228-adresse-in-wireless-neu",
+   "en": {
+    "title": "`No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.`",
+    "see": "this line in the alert band when ARM is held on MOTOR & ESC or ESC STICK, and `NODE SETTING UNREADABLE` on SETUP > WIRELESS.",
+    "why": "the node's memory did not give back its shunt or the address of its INA228. The node sends no value then: a current under a wrong shunt is wrong. The panel sends the shunt by itself, the address needs a choice.",
+    "steps": [
+     "Open the POWER NODE entry of SETUP > WIRELESS. If INA228 address reads `NOT READABLE`, tap `>`: it reads `AUTO`, which suits a node with one INA228. With several, step on to the right address.",
+     "If the line comes back at the next start of the node, its memory keeps no value: replace the node's board.",
+     "To run without the node, set INA228 source to WIRED."
+    ],
+    "more": "[A shunt or address that cannot be read](https://github.com/subtilitas/rcbench/wiki/Nodes-setup#a-shunt-or-address-that-cannot-be-read)"
+   },
+   "de": {
+    "title": "`Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu.`",
+    "see": "Diese Zeile im Warnband, wenn du ARM auf MOTOR & ESC oder ESC STICK hältst, und `MODULWERT NICHT LESBAR` auf SETUP > WIRELESS.",
+    "why": "Der Speicher des Moduls gab seinen Shunt oder die Adresse seines INA228 nicht zurück. Das Modul sendet dann keinen Messwert: Ein Strom mit falschem Shunt ist falsch. Den Shunt sendet das Panel von selbst, die Adresse braucht eine Wahl.",
+    "steps": [
+     "Öffne den Eintrag LEISTUNGSMODUL in SETUP > WIRELESS. Zeigt INA228-Adresse `NICHT LESBAR`, tippe auf `>`: Sie zeigt `AUTO`, das passt für ein Modul mit einem INA228. Bei mehreren schalte weiter bis zur richtigen Adresse.",
+     "Kommt die Zeile beim nächsten Start des Moduls wieder, behält sein Speicher keinen Wert: Tausche die Platine des Moduls.",
+     "Um ohne das Modul zu arbeiten, stelle INA228-Quelle auf WIRED."
+    ],
+    "more": "[Ein Shunt oder eine Adresse, die nicht lesbar sind](https://github.com/subtilitas/rcbench/wiki/Nodes-setup-de#ein-shunt-oder-eine-adresse-die-nicht-lesbar-sind)"
+   }
+  },
+  {
    "id": "servo-node-rail-on",
    "section": "nodes",
    "where": [

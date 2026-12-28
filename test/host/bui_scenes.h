@@ -220,11 +220,12 @@ static void bs_mark(nscan_t *r, uint8_t a, bool ina, bool tmp)
 
 /** @brief The scenes, in the order the images are written. */
 static const char *const k_bs_names[] = {
-    "boot", "boot-linked", "meter", "no-sensor", "extremes", "angle",
+    "boot", "boot-linked", "meter", "no-sensor", "not-readable", "extremes", "angle",
     "angle-local", "angle-steep", "angle-too-steep", "angle-no-length",
-    "angle-warming", "angle-remote",
+    "angle-axis", "angle-warming", "angle-remote",
     "zero-set", "zero-panel", "zero-warming", "battery-low", "setup-hub", "setup-hub-dirty",
-    "setup-angle-hub", "setup-node", "setup-sensor", "setup-light",
+    "setup-angle-hub", "setup-node", "setup-sensor", "setup-not-readable",
+    "setup-light",
     "setup-mount", "setup-screen", "setup-role", "setup-addr",
     "setup-range", "setup-light-pick", "setup-axis", "setup-arc",
     "setup-dim", "setup-shunt", "setup-shunt-refused", "setup-length",
@@ -345,6 +346,22 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
         b->l.batt_mv = 0u;
         return 0;
     }
+    if (strcmp(name, "not-readable") == 0
+        || strcmp(name, "setup-not-readable") == 0) {
+        nst_vals_t v = b->s.vals;
+        v.shunt = NST_SHUNT_UNREAD;
+        v.i228 = NST_I228_UNREAD;
+        nb_vals(&b->s, &v);
+        memset(&b->l.f, 0, sizeof b->l.f);
+        b->l.acc = false;
+        if (name[0] == 's') {
+            bs_setup(b);
+            (void)bs_tap(b, NB_A_TILE + NB_T_SENSOR);
+        } else {
+            bs_home(b);
+        }
+        return 0;
+    }
     if (strcmp(name, "extremes") == 0) {
         bs_home(b);
         (void)bs_tap(b, NB_A_PEAKS);
@@ -368,6 +385,9 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
         } else if (strcmp(name, "angle-no-length") == 0) {
             l->linked = false;
             l->ang.len_mm = 0u;
+        } else if (strcmp(name, "angle-axis") == 0) {
+            b->s.aset.axis = NAF_AXIS_UNREAD;
+            l->ang.axis_unread = true;
         } else if (strcmp(name, "zero-set") == 0) {
             l->linked = false;
             l->ang.deg = 0.0f;

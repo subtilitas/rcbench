@@ -149,7 +149,7 @@ static uint8_t addr_chip(const ns_t *s, int i)
         return nscan_at(&s->scan, (unsigned)i, true);
     }
     const uint8_t f = s->edit.i228;
-    if ((unsigned)i == n && f != RCNODE_I228_AUTO
+    if ((unsigned)i == n && f != RCNODE_I228_AUTO && f != NST_I228_UNREAD
         && !nscan_is_ina228(&s->scan, f)) {
         return f;
     }
@@ -518,14 +518,20 @@ void ns_row_value(const ns_t *s, int row, char *buf, size_t n)
         }
         break;
     case 2:
-        if (s->edit.i228 == RCNODE_I228_AUTO) {
+        if (s->edit.i228 == NST_I228_UNREAD) {
+            (void)snprintf(buf, n, "%s", ns_text(s->lang, NS_TX_NOT_READ));
+        } else if (s->edit.i228 == RCNODE_I228_AUTO) {
             (void)snprintf(buf, n, "%s", ns_text(s->lang, NS_TX_AUTO));
         } else {
             (void)snprintf(buf, n, "0x%02X", (unsigned)s->edit.i228);
         }
         break;
     case 3:
-        (void)snprintf(buf, n, "%uuΩ", (unsigned)s->edit.shunt);
+        if (s->edit.shunt == NST_SHUNT_UNREAD) {
+            (void)snprintf(buf, n, "%s", ns_text(s->lang, NS_TX_NOT_READ));
+        } else {
+            (void)snprintf(buf, n, "%uuΩ", (unsigned)s->edit.shunt);
+        }
         break;
     case NS_ROW_SCREEN:
         (void)snprintf(buf, n, "%s", ns_text(s->lang, s->edit.screen == NST_SCREEN_GRAPH
@@ -673,7 +679,10 @@ static ns_act_t list_tap(ns_t *s, int t)
         go(s, NS_ADDR);
         return s->scan.done ? NS_ACT_NONE : NS_ACT_SCAN;
     case 3:
-        (void)snprintf(s->num, sizeof s->num, "%u", (unsigned)s->edit.shunt);
+        s->num[0] = '\0';     /* a shunt that cannot be read: no digits */
+        if (s->edit.shunt != NST_SHUNT_UNREAD) {
+            (void)snprintf(s->num, sizeof s->num, "%u", (unsigned)s->edit.shunt);
+        }
         s->refused = false;
         go(s, NS_SHUNT);
         return NS_ACT_NONE;

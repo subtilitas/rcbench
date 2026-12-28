@@ -34,6 +34,9 @@ void pnode_meter_link(pnode_meter_t *m)
     if (m != NULL) {
         m->have_seq = false;
         m->cal_ok = false;
+        m->no_shunt = false;
+        m->no_addr = false;
+        m->r.unread = false;
         /* Within a run the node may have started again since the RUN
          * write: its next RUN packet says. */
         m->tag_check = m->live && m->r.run && m->tag != 0u;
@@ -103,6 +106,8 @@ static void take_win(pnode_meter_t *m, const rcnode_pwr_win_t *w,
     ++m->windows;
     m->have_any = true;
     m->any_ms = now_ms;
+    m->no_addr = (w->flags & RCNODE_WF_NO_ADDR) != 0u;
+    m->r.unread = m->no_shunt || m->no_addr;
     if ((w->flags & RCNODE_WF_ONLINE) == 0u || w->n == 0u) {
         return;
     }
@@ -219,6 +224,14 @@ static void take_run(pnode_meter_t *m, const rcnode_pwr_run_t *x)
     }
     if ((x->flags & RCNODE_RF_CLIP) != 0u) {
         r->run_clip = true;
+    }
+}
+
+void pnode_meter_config(pnode_meter_t *m, const rcnode_config_t *g)
+{
+    if (m != NULL && g != NULL) {
+        m->no_shunt = (g->flags & RCNODE_CF_SHUNT) != 0u && g->shunt_uohm == 0u;
+        m->r.unread = m->no_shunt || m->no_addr;
     }
 }
 

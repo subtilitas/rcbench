@@ -481,6 +481,14 @@ bool panel_pnode_arm_refused(void)
     return pnode_arm_refused(src, on, &r, now_ms());
 }
 
+bool panel_pnode_unread(void)
+{
+    taskENTER_CRITICAL(&s_mux);
+    const bool u = s_pub_on && s_reading.unread;
+    taskEXIT_CRITICAL(&s_mux);
+    return u;
+}
+
 uint32_t panel_pnode_errors(void)
 {
     return atomic_load(&s_errors);

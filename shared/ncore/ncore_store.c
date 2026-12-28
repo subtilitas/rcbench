@@ -101,3 +101,62 @@ bool ncore_erase(const ncore_store_t *s, const ncore_rec_t *r)
     }
     return s->erase(s->ctx, r);
 }
+
+/**
+ * @brief Set a record's mark unless it is set.
+ * @param s    the backend
+ * @param mark the mark
+ * @return true when it is set
+ */
+static bool mark_set(const ncore_store_t *s, const ncore_rec_t *mark)
+{
+    uint8_t m = 0u;
+    if (ncore_lookup(s, mark, &m, sizeof m) == NCORE_READ_OK) {
+        return true;
+    }
+    m = 1u;
+    return ncore_save(s, mark, &m, sizeof m);
+}
+
+ncore_read_t ncore_kept_lookup(const ncore_store_t *s, const ncore_rec_t *r,
+                               const ncore_rec_t *mark, void *buf, size_t n)
+{
+    const ncore_read_t got = ncore_lookup(s, r, buf, n);
+    if (got == NCORE_READ_OK) {
+        (void)mark_set(s, mark);    /* not taken: at the next start again */
+        return got;
+    }
+    uint8_t m = 0u;
+    return got == NCORE_READ_NONE
+                   && ncore_lookup(s, mark, &m, sizeof m) == NCORE_READ_NONE
+               ? NCORE_READ_NONE : NCORE_READ_ERROR;
+}
+
+bool ncore_kept_save(const ncore_store_t *s, const ncore_rec_t *r,
+                     const ncore_rec_t *mark, const void *buf, size_t n)
+{
+    return ncore_save(s, r, buf, n) && mark_set(s, mark);
+}
+
+bool ncore_kept_erase(const ncore_store_t *s, const ncore_rec_t *r,
+                      const ncore_rec_t *mark)
+{
+    return ncore_erase(s, mark) && ncore_erase(s, r);
+}
+
+void ncore_again_start(ncore_again_t *a, uint32_t now_ms)
+{
+    a->wait_ms = NCORE_AGAIN_MS;
+    a->from_ms = now_ms;
+}
+
+bool ncore_again_due(ncore_again_t *a, uint32_t now_ms)
+{
+    if (now_ms - a->from_ms < a->wait_ms) {
+        return false;
+    }
+    a->wait_ms = a->wait_ms < NCORE_AGAIN_MAX_MS / 2u ? a->wait_ms * 2u
+                                                      : NCORE_AGAIN_MAX_MS;
+    a->from_ms = now_ms;
+    return true;
+}

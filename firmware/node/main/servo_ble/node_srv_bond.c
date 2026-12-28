@@ -55,22 +55,47 @@ static void enter(nbd_pair_t *p, nbd_pst_t st, uint32_t now_ms)
 
 /** @brief APP MODE's namespace and key: 1 on, 0 off. */
 static const ncore_rec_t k_rec_app = { "srvbond", "app", NCORE_REC_U8, 0u };
+/** @brief Its mark: a mode was stored (ncore_kept_lookup()). */
+static const ncore_rec_t k_mark_app = { "kept", "app", NCORE_REC_U8, 0u };
 
 bool nbd_app_load(const ncore_store_t *s, uint8_t *note)
 {
     uint8_t v = 0u;
-    const ncore_read_t got = ncore_lookup(s, &k_rec_app, &v, sizeof v);
+    const ncore_read_t got = ncore_kept_lookup(s, &k_rec_app, &k_mark_app, &v,
+                                               sizeof v);
     const bool sound = got == NCORE_READ_NONE
                        || (got == NCORE_READ_OK && v <= 1u);
     *note = (uint8_t)(sound ? NBD_APP_KEPT : NBD_APP_UNREAD);
     return got == NCORE_READ_NONE || (got == NCORE_READ_OK && v == 1u);
 }
 
-uint8_t nbd_app_save(const ncore_store_t *s, bool on)
+/**
+ * @brief Write APP MODE.
+ * @param a  The way to the store.
+ * @param s  The store.
+ * @param on The mode.
+ * @return true when the store took it.
+ */
+static bool app_write(nbd_app_t *a, const ncore_store_t *s, bool on)
 {
     const uint8_t v = on ? 1u : 0u;
-    return (uint8_t)(ncore_save(s, &k_rec_app, &v, sizeof v)
-                         ? NBD_APP_KEPT : NBD_APP_UNSAVED);
+    const bool ok = ncore_kept_save(s, &k_rec_app, &k_mark_app, &v, sizeof v);
+    a->note = (uint8_t)(ok ? NBD_APP_KEPT : NBD_APP_UNSAVED);
+    return ok;
+}
+
+bool nbd_app_switch(nbd_app_t *a, const ncore_store_t *s, bool on,
+                    uint32_t now_ms)
+{
+    ncore_again_start(&a->again, now_ms);
+    return app_write(a, s, on);
+}
+
+bool nbd_app_step(nbd_app_t *a, const ncore_store_t *s, bool on, bool quiet,
+                  uint32_t now_ms)
+{
+    return a->note == NBD_APP_UNSAVED && quiet
+           && ncore_again_due(&a->again, now_ms) && app_write(a, s, on);
 }
 
 void nbd_init(nbd_pair_t *p)

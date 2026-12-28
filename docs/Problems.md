@@ -1763,6 +1763,23 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   3. To run without the node, set INA228 source to WIRED.
 - **More:** [The power node on WIRELESS](Screens.md#wireless-the-power-node)
 
+### `No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.`
+
+- **What you see:** this line in the alert band when ARM is held on MOTOR & ESC
+  or ESC STICK, and `NODE SETTING UNREADABLE` on SETUP > WIRELESS.
+- **Why:** the node's memory did not give back its shunt or the address of its
+  INA228. The node sends no value then: a current under a wrong shunt is wrong.
+  The panel sends the shunt by itself, the address needs a choice.
+- **What to do:**
+  1. Open the POWER NODE entry of SETUP > WIRELESS. If INA228 address reads
+     `NOT READABLE`, tap `>`: it reads `AUTO`, which suits a node with one
+     INA228. With several, step on to the right address.
+  2. If the line comes back at the next start of the node, its memory keeps no
+     value: replace the node's board.
+  3. To run without the node, set INA228 source to WIRED.
+- **More:** [A shunt or address that cannot be
+  read](Nodes-setup.md#a-shunt-or-address-that-cannot-be-read)
+
 ### `SERVO NODE: ITS RAIL MAY STILL BE ON. PULL THE NODE'S SUPPLY.`
 
 - **What you see:** the line ends with `BENCH OUTPUTS OFF`. It can name ports

@@ -863,7 +863,10 @@ from the readings while they are absent.
 
 **The switch to ARMED.** With NODE, an ARM of MOTOR & ESC or ESC STICK,
 whose runs read BENCH, is refused while POWER NODE is OFF or no reading
-came in the last 100ms. The band reads `No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.` The refusal
+came in the last 100ms. The band reads `No ARM: no power node readings. Connect the node, or set INA228 source to WIRED.`When the
+node cannot read its shunt or its INA228's address ([A shunt or address that
+cannot be read](Nodes-setup.md#a-shunt-or-address-that-cannot-be-read)), it
+reads `No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.` The refusal
 sits with the panel's other arm refusals (`cmd_judge()`), so every
 path that arms the throttle meets it. SERVO's and OUTPUTS' arms read no
 INA228 and are not refused for the node.

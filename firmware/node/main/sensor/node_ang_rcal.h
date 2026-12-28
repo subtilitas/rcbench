@@ -46,7 +46,9 @@ typedef struct {
 
 /** @brief The node's settings and state the report carries. */
 typedef struct {
-    uint8_t  axis;     /**< NODE AXIS, RCNODE_AXIS_* */
+    uint8_t  axis;     /**< NODE AXIS, RCNODE_AXIS_*, or NANG_AXIS_UNREAD: the
+                            report names X and no calibration then, as the
+                            frames do */
     uint8_t  arc_deg;  /**< ARC SCALE, ° */
     uint16_t len_mm;   /**< the node's own LENGTH, mm */
     bool     cal;      /**< a calibration is in force */

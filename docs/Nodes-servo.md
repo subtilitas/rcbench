@@ -1621,11 +1621,18 @@ limit (SRV_TRIP), and switches the rail and ports. The row `APP MODE`
 of the BOND screen reads `ON` in green or `OFF` in amber. The button below it,
 140px wide, names the action: `SWITCH APP MODE OFF` while it is on and
 `SWITCH APP MODE ON` while it is off. A 2s hold on it switches the mode; the
-node keeps it. A mode the node could not store shows in red, with
-`NOT SAVED, HOLDS UNTIL A RESTART: SWITCH TWICE` in the middle of the screen,
-until a switch is stored. A stored mode that cannot be read at the start gives
+node keeps it. A mode the node could not store is in force and
+shows in red, with `NOT SAVED YET, THE NODE RETRIES: KEEP IT ON` in the middle
+of the screen, until it is stored; a restart before that may bring the mode
+before it. The node writes it again after 10s, then after twice the wait each
+time, 1h at most, and only while it is SAFE with the rail and the ports off:
+a flash write stalls the node. It writes the mode in force and never switches
+it. A stored mode that cannot be read at the start gives
 `OFF` in red and `APP MODE NOT READABLE: OFF UNTIL SWITCHED ON HERE`. With APP
-MODE off an unbonded central reads and switches off only.
+MODE off an unbonded central reads and switches off only. A second record marks
+that a mode was stored, so a damaged one, which NVS (non-volatile storage) drops,
+counts as not readable; with all of NVS erased, or the flash page of both lost,
+APP MODE is ON as on a new node.
 
 Every servo frame (RCNODE_T_SRV) carries both for the link it goes on:
 flag 0x0200 (`RCNODE_SF_BONDED`) while the node counts the link as bonded,

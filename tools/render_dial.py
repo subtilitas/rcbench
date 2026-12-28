@@ -82,6 +82,8 @@ FACES = {
     "off-warn": "the screen button held 5,000ms: blinks red, release to "
                 "switch off, hold on to unbind",
     "off-ask": "the screen button released after 5,000ms: OFF or KEEP ON",
+    "bond-unread": "the bound panel cannot be read: closed until the 10s "
+                   "hold forgets it",
     "k518-boot": "the Guition JC3636K518C's boot face, 360 x 360; no words "
                  "to translate, the same in both languages",
     "k518-motor-armed": "MOTOR & ESC, ARMED, as the K518 draws it, 360 x 360",
@@ -100,6 +102,8 @@ FACES = {
     "k518-off-ask": "the switch-off's choice, as the K518 draws it",
     "k518-batt-empty": "the cell is empty: BATTERY EMPTY for 6s, then the "
                        "K518 switches itself off",
+    "k518-bond-unread": "the bound panel cannot be read, as the K518 draws "
+                        "it: the hold is on the glass",
     "k518-touch-silent": "the touch controller does not answer: the knob is "
                          "off, as the K518 draws it",
 }

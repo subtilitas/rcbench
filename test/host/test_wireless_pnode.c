@@ -282,7 +282,8 @@ TEST_CASE(every_node_state_word_fits_25_cells_in_its_colour)
         { PNODE_LINK_CONNECTING, UI_C_TEXT_DIM },
         { PNODE_LINK_NOT_NODE, UI_C_WARN },      { PNODE_LINK_WAITING, UI_C_TEXT_DIM },
         { PNODE_LINK_PROTO, UI_C_WARN },         { PNODE_LINK_SETUP, UI_C_WARN },
-        { PNODE_LINK_NO_SENSOR, UI_C_WARN },     { PNODE_LINK_UP, UI_C_OK },
+        { PNODE_LINK_NO_SENSOR, UI_C_WARN },     { PNODE_LINK_UNREAD, UI_C_WARN },
+        { PNODE_LINK_UP, UI_C_OK },
         { PNODE_LINK_STALE, UI_C_WARN },         { PNODE_LINK_LOST, UI_C_WARN },
     };
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {

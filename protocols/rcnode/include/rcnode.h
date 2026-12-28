@@ -147,6 +147,7 @@ typedef struct {
 #define RCNODE_WF_PACK      0x08u  /**< the window's mean voltage is 5.0V or more */
 #define RCNODE_WF_RUN       0x10u  /**< a RUN marker has been taken since the node started */
 #define RCNODE_WF_READ_FAIL 0x20u  /**< a sample's read failed in the window */
+#define RCNODE_WF_NO_ADDR   0x40u  /**< the node cannot read its INA228 address setting: no value, without RCNODE_WF_ONLINE */
 /** @} */
 
 /** @brief The pack is present at this bus voltage and above, µV. */
@@ -324,7 +325,7 @@ typedef struct {
 /** @brief The sensor's state in RCNODE_T_STATUS. */
 typedef enum {
     RCNODE_SENSOR_NONE = 0,   /**< no sensor in this role yet */
-    RCNODE_SENSOR_UNPROBED,   /**< set up, not probed yet */
+    RCNODE_SENSOR_UNPROBED,   /**< set up, not probed yet; from a power node as well while its shunt or its address setting cannot be read, or while a held I2C line stops the search */
     RCNODE_SENSOR_ABSENT,     /**< nothing answers */
     RCNODE_SENSOR_WRONG_ID,   /**< another part answers */
     RCNODE_SENSOR_REFUSED,    /**< the set-up did not read back */
@@ -694,7 +695,7 @@ typedef struct {
     rcnode_hdr_t hdr;            /**< seq: the STREAM's */
     uint8_t      flags;          /**< RCNODE_CF_* */
     uint8_t      i228_set;       /**< RCNODE_I228_AUTO or a fixed address */
-    uint16_t     shunt_uohm;     /**< the shunt in force, µΩ */
+    uint16_t     shunt_uohm;     /**< the shunt in force, µΩ; 0, as shunt_agreed, when the node cannot read it */
     uint16_t     shunt_agreed;   /**< the shunt both ends last agreed on, µΩ */
     uint16_t     shunt_age_s;    /**< s since the node's own change, RCNODE_AGE_NONE none */
     char         name[RCNODE_UNAME_MAX + 1u]; /**< NUL-terminated, "" none */

@@ -199,6 +199,7 @@ Startbildschirms, 10s lang nach dem Start
 | ![Ein steiles Scharnier](img/de/ws169-angle-steep.png) | um Y, q 0,62g, nicht kalibriert |
 | ![Ein zu steiles Scharnier](img/de/ws169-angle-too-steep.png) | q 0,31g: die Karte gedimmt |
 | ![Keine LÄNGE](img/de/ws169-angle-no-length.png) | an keinem Ende eine LÄNGE |
+| ![Die Achse ist nicht lesbar](img/de/ws169-angle-axis.png) | die gespeicherte MODULACHSE ist nicht lesbar: der Titel endet mit `?` |
 | ![NULLPUNKT GESETZT](img/de/ws169-zero-set.png) | die 2s nach einem NULLPUNKT |
 | ![NULLPUNKT abgelehnt](img/de/ws169-zero-panel.png) | NULLPUNKT getippt, während ein Panel verbunden ist |
 | ![FERNKALIBRIERUNG](img/de/ws169-angle-remote.png) | eine Zentrale führt KALIBRIEREN aus |
@@ -207,6 +208,8 @@ Startbildschirms, 10s lang nach dem Start
 | ![AKKU SCHWACH](img/de/ws169-battery-low.png) | die Zelle bei 3,48V |
 | ![Die POWER-Startseite](img/de/ws169-meter.png) | die Karten der Rolle POWER, verbunden |
 | ![Kein Sensor](img/de/ws169-no-sensor.png) | kein Fenster vom INA228: Striche, `KEIN SENSOR` |
+| ![Nicht lesbar](img/de/ws169-not-readable.png) | der gespeicherte Shunt ist nicht lesbar: Striche |
+| ![Nicht lesbar, SETUP](img/de/ws169-setup-not-readable.png) | SENSOR, solange die gespeicherte Adresse und der Shunt nicht lesbar sind |
 | ![MAX/MIN](img/de/ws169-extremes.png) | die höchsten und niedrigsten Werte; ZURÜCK und LÖSCHEN |
 | ![Der ANGLE-Hub](img/de/ws169-setup-angle-hub.png) | der Hub der Rolle ANGLE |
 | ![Der Hub](img/de/ws169-setup-hub.png) | der Hub der Rolle POWER |
