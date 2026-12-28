@@ -239,6 +239,7 @@ TEST_CASE(an_on_not_taken_yet_is_open_in_the_view)
     static const srvn_req_t k_on[] = {
         { SRVN_REQ_RAIL, 1u, 0u, 0u }, { SRVN_REQ_PORT, 1u, 0x0002u, 0u },
     };
+    static const srvn_req_t off = { SRVN_REQ_RAIL, 0u, 0u, 0u };
     static rig_t g;
     srv_view_t v;
     for (size_t i = 0; i < sizeof(k_on) / sizeof(k_on[0]); ++i) {
@@ -261,8 +262,7 @@ TEST_CASE(an_on_not_taken_yet_is_open_in_the_view)
         }
         CHECK(steps < 500);
         CHECK(srvn_req_apply(&g.c, &k_on[i], g.now));
-        CHECK(srvn_req_apply(&g.c, &(srvn_req_t){ SRVN_REQ_RAIL, 0u, 0u, 0u },
-                             g.now));
+        CHECK(srvn_req_apply(&g.c, &off, g.now));
         srv_node_view(&g.c, g.now, &v);
         CHECK(!v.on_open);
     }
