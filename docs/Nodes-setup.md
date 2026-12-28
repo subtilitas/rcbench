@@ -580,7 +580,10 @@ stored name out of range reads as no name.
 Under a wrong shunt every current is wrong by the shunts' ratio, and AUTO in
 place of a fixed address can find another part. A stored SHUNT or INA228
 ADDRESS that NVS does not give back, or that is out of range, has no default
-for that reason; the default stands only where none was ever stored. Until it
+for that reason; the default stands only where none was ever stored. NVS drops a
+damaged record and answers that there is none: a missing shunt beside a stored
+agreed shunt counts as not readable. A lost INA228 ADDRESS has no such sign and
+reads as AUTO. Until it
 is written the power node sends no value:
 
 - the windows carry no sample, no current and no voltage, and no

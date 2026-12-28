@@ -115,13 +115,17 @@ void nst_load(nst_t *s, const nst_io_t *io, bool power)
     }
     uint16_t u = 0u;
     const ncore_read_t h = look(io, NST_K_SHUNT, &u, sizeof u, shunt_sound);
-    if (h != NCORE_READ_NONE) {
-        s->v.shunt = h == NCORE_READ_OK ? u : NST_SHUNT_UNREAD;
+    uint16_t g = 0u;
+    const ncore_read_t ag = look(io, NST_K_AGREED, &g, sizeof g, shunt_sound);
+    if (h == NCORE_READ_OK) {
+        s->v.shunt = u;
+    } else if (h == NCORE_READ_ERROR || ag != NCORE_READ_NONE) {
+        /* An agreed value is stored only after or with a shunt: one without
+         * the other is a shunt that was lost (NVS drops a damaged record and
+         * answers that there is none). */
+        s->v.shunt = NST_SHUNT_UNREAD;
     }
-    s->agreed = s->v.shunt;
-    if (s->v.shunt != NST_SHUNT_UNREAD && load(io, NST_K_AGREED, &u, sizeof u) && shunt_ok(u)) {
-        s->agreed = u;
-    }
+    s->agreed = h == NCORE_READ_OK && ag == NCORE_READ_OK ? g : s->v.shunt;
 }
 
 unsigned nst_unread(const nst_vals_t *v)

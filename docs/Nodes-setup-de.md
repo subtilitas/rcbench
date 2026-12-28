@@ -615,7 +615,10 @@ Mit einem falschen Shunt ist jeder Strom um das Verhältnis der Shunts falsch,
 und AUTO an Stelle einer festen Adresse findet womöglich ein anderes Bauteil.
 Ein gespeicherter SHUNT oder eine INA228-ADRESSE, die das NVS nicht
 zurückgibt oder die außerhalb des Bereichs liegt, hat deshalb keine Vorgabe;
-die Vorgabe gilt nur, wo nie ein Wert gespeichert wurde. Bis der Wert
+die Vorgabe gilt nur, wo nie ein Wert gespeichert wurde. Das NVS verwirft einen
+beschädigten Eintrag und meldet, dass es keinen gibt: Fehlt der Shunt neben
+einem gespeicherten vereinbarten Shunt, gilt er als nicht lesbar. Eine
+verlorene INA228-ADRESSE hat kein solches Zeichen und liest sich als AUTO. Bis der Wert
 geschrieben ist, sendet das Leistungsmodul keinen Messwert:
 
 - die Fenster tragen kein Sample, keinen Strom, keine Spannung und kein

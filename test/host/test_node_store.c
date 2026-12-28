@@ -486,6 +486,46 @@ TEST_CASE(screen_and_light_default_store_and_read_out_of_range_as_default)
 /* The default shunt under a node with another one shows every current wrong
  * by their ratio, and AUTO may find another part: neither is taken for a value
  * that cannot be read, and each stays unread until it is written. */
+/* NVS drops a damaged record and answers that none is stored.  The default
+ * with the agreed value beside it is a change of the node's own to a panel,
+ * which takes 200uOhm into NODE SHUNT: half the current on 100uOhm. */
+TEST_CASE(a_shunt_lost_beside_its_agreed_value_is_not_the_default)
+{
+    fake_t f;
+    memset(&f, 0, sizeof f);
+    const nst_io_t io = { f_load, f_save, &f };
+    nst_t s;
+    nst_load(&s, &io, true);
+    const rcnode_ctl_t w = { .op = RCNODE_OP_SHUNT, .shunt_uohm = 100u };
+    (void)nst_panel_op(&s, &io, &w);
+    for (int bad = 0; bad < 3; ++bad) {
+        f.have[NST_K_SHUNT] = false;
+        f.broken[NST_K_AGREED] = bad == 1;
+        if (bad == 2) {
+            const uint16_t out = 7u;     /* out of range: something was stored */
+            put(&f, NST_K_AGREED, &out, 2);
+        }
+        nst_load(&s, &io, true);
+        CHECK_EQ(nst_unread(&s.v), NST_CH_SHUNT);
+        rcnode_config_t c;
+        nst_config(&s, 1000u, &c);
+        CHECK_EQ(rcnode_shunt_sync(100u, c.shunt_uohm, c.shunt_agreed,
+                                   c.shunt_age_s, UINT32_MAX),
+                 RCNODE_SYNC_WRITE);
+    }
+    /* The panel's write ends it. */
+    f.broken[NST_K_AGREED] = false;
+    (void)nst_panel_op(&s, &io, &w);
+    nst_load(&s, &io, true);
+    CHECK_EQ(s.v.shunt, 100u);
+    CHECK_EQ(s.agreed, 100u);
+    /* The agreed value lost: the shunt stands for it. */
+    f.have[NST_K_AGREED] = false;
+    nst_load(&s, &io, true);
+    CHECK_EQ(s.v.shunt, 100u);
+    CHECK_EQ(s.agreed, 100u);
+}
+
 TEST_CASE(a_shunt_or_address_that_cannot_be_read_stays_unread_until_written)
 {
     fake_t f;
@@ -566,6 +606,7 @@ int main(void)
     RUN(the_range_choice_is_stored_kept_over_a_restart_and_unknown_is_auto);
     RUN(screen_and_light_default_store_and_read_out_of_range_as_default);
     RUN(setup_save_stores_the_range_choice_under_the_panels_key);
+    RUN(a_shunt_lost_beside_its_agreed_value_is_not_the_default);
     RUN(a_shunt_or_address_that_cannot_be_read_stays_unread_until_written);
     return test_summary("node_store");
 }

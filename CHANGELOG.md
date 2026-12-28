@@ -11,7 +11,8 @@ history is in git.
   stored. Settings stored by an earlier version stay valid and get their mark at the first start.
 - Power node: a shunt or an INA228 address that cannot be read stops the values. The node measured with 200µΩ and AUTO
   then, so a node with a 500µΩ shunt showed 2.5 times the current. The node and the panel name the setting, a run on the
-  node's readings does not start, and the panel sends its shunt by itself ([A shunt or address that cannot be
+  node's readings does not start, and the panel sends its shunt by itself. A damaged shunt,
+  which ESP-IDF's NVS reports as never stored, counts too: the panel took the 200µΩ into its NODE SHUNT ([A shunt or address that cannot be
   read](docs/Nodes-setup.md#a-shunt-or-address-that-cannot-be-read)).
 - Angle node: a NODE AXIS that cannot be read is marked. The frames carry the flag of a missing calibration and the node's
   screen asks for the axis; the node turned about X as if that were the choice ([The touch nodes](docs/Nodes-round.md)).
