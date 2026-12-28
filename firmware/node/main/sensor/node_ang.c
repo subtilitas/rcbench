@@ -254,7 +254,7 @@ static void rcal_step(uint32_t count, uint32_t t_ms)
     const bool warming = nang_warm_blocks(&s_warm);
     (void)nrc_step(&s_rcal, &s_gather, t_ms, warming);
     const nrc_node_t nd = {
-        .axis = (uint8_t)nang_axis_used(s_axis), .arc_deg = s_arc, .len_mm = s_len,
+        .axis = s_axis, .arc_deg = s_arc, .len_mm = s_len,
         .cal = s_cal.valid, .warming = warming,
     };
     nrc_report(&s_rcal, &s_gather, &nd, t_ms, &p);
