@@ -119,6 +119,41 @@ def test_the_tree_meets_every_fact():
     assert problems == []
 
 
+def test_a_register_and_a_count_are_values(tree):
+    """A page's 0x number is read as hex; a count is a file's matches."""
+    (tree / "a.h").write_text("A_ONE,\nA_TWO,\nB,\n", encoding="utf-8")
+    fact = ("Page.md", rf"reads {cd.HEX}, (\w+) kinds",
+            ("HEX", r"count a.h ^A_\w+,"))
+    assert facts(tree, "It reads 0x005D, two kinds.", fact) == []
+    assert len(facts(tree, "It reads 0x005C, three kinds.", fact)) == 2
+
+
+def test_a_list_of_receiver_buses_is_the_table_s(tree):
+    """A bus too many, or one left out, fails."""
+    folder = tree / "shared" / "rxbus"
+    folder.mkdir(parents=True)
+    (folder / "rxbus.c").write_text(
+        '[A] = { "S.BUS", 1u, 2u, 3u, 4u, false, true, true, false },\n'
+        '[B] = { "IBUS", 1u, 2u, 3u, 4u, false, false, false, false },\n'
+        '[C] = { "PPM", 1u, 2u, 3u, 4u, false, true, false, false },\n',
+        encoding="utf-8")
+    lists = [("Page.md", True, r"It lists (.+?)\."),
+             ("Page.md", False, r"Of (\S+) the bytes")]
+    for text, count in (("It lists S and PPM. Of iBUS the bytes", 1),
+                        ("It lists PPM, SBUS. Of iBUS the bytes", 1),
+                        ("Nothing", 2)):
+        (tree / "Page.md").write_text(text, encoding="utf-8")
+        problems = []
+        cd.check_bus_lists(problems, lists=lists)
+        assert len(problems) == count, problems
+    problems = []
+    (tree / "Page.md").write_text("It lists PPM and iBUS. Of iBUS the bytes",
+                                  encoding="utf-8")
+    cd.check_bus_lists(problems, lists=lists)
+    assert problems == ["Page.md: 'It lists PPM and iBUS.' names other buses "
+                        "than rxbus.c: PPM, S.BUS"]
+
+
 def test_defines_reads_a_value_and_marks_a_conflict(tree):
     """Defines reads a value and marks a conflict."""
     (tree / "shared").mkdir()
