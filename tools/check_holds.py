@@ -146,7 +146,7 @@ OWN_FILL = {
         "loads a settings file"),
     ("scanner_code.c", "draw_side", "hold"): Own(
         "the scanner's factory reset"),
-    ("servo_settings_draw.c", "draw_kx_value", "kx_hold"): Own(
+    ("servo_settings_draw.c", "draw_kx_value", "kx_hold()"): Own(
         "KST EXPERT MODE, a setting"),
     ("servo_settings_draw.c", "draw_warn_apply", "warn.hold"): Own(
         "applies a servo type or rate"),

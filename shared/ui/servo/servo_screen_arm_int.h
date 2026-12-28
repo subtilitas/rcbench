@@ -34,7 +34,7 @@ bool svs_armed(void);
 /** @brief An ARM is posted and not answered.  @return true while it is */
 bool svs_arm_asked(void);
 /** @brief The button reads DISARM: ARMED, or an ARM asked and not
- *         answered.  @return true then */
+ *         answered.  @return true while the button reads DISARM */
 static inline bool svs_arm_stops(void)
 {
     return svs_armed() || svs_arm_asked();
@@ -66,7 +66,8 @@ bool bench_arming(void);
 bool svs_arm_locked(void);
 /** @brief Whether the rest is said again when the profile changes: ARMED by
  *         this screen, or its ARM on its way.  A bench the RECEIVER screen
- *         armed is left alone.  @return true then */
+ *         armed is left alone.
+ *  @return true when a change of profile is answered with the rest */
 bool svs_arm_rests(void);
 
 /* --- asked, dropped, left ------------------------------------------------ */
@@ -102,15 +103,17 @@ void svs_profile_said(void);
 
 /* --- the hold ------------------------------------------------------------ */
 
-/** @brief ARM / DISARM's button: the footer's middle slot.  @return it */
+/** @brief ARM / DISARM's button: the footer's middle slot.
+ *  @return the button, relative to the body */
 static inline gfx_rect_t svs_arm_rect(void)
 {
     return ui_footer_rect(UI_FOOTER_HOLD);
 }
-/** @brief A finger is on ARM and its hold stands.  @return true then */
+/** @brief A finger is on ARM and its hold stands.
+ *  @return true while the finger is down */
 bool svs_arm_down(void);
 /** @brief ARM's hold, for ui_action_hold() alone, which notes the fill it
- *         drew in it.  @return it */
+ *         drew in it.  @return the hold, with its fill and flash */
 ui_hold_t *svs_arm_hold(void);
 /** @brief A press of ARM begins its hold; counted in s.arm_rev.
  *  @param id the contact  @param hint the hint an early release shows */

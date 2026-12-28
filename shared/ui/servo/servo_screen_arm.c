@@ -20,6 +20,7 @@
 #include "rx_pass_map.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"
+#include "servo_screen_test.h"
 #include "ui_value_gate.h"
 #include "ui_widgets.h"
 

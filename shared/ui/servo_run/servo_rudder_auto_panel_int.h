@@ -64,12 +64,12 @@ typedef enum {
 /** @brief The line that says whether the servo still has power. */
 #define RA_LINE_POWER 5
 
-/** @brief The run, for reading.  @return it */
+/** @brief The run, for reading.  @return the run, to read */
 const servo_rauto_t *svs_rauto(void);
 /** @brief Whether the run goes on.  @return true while it does */
 bool svs_rauto_running(void);
 /** @brief The next line of the run's outbox.  @param text receives it
- *  @return what it is */
+ *  @return the kind waiting, SERVO_TEST_OUT_NONE for none */
 servo_test_out_t rauto_outbox_peek(const char **text);
 /** @brief The line last peeked has been taken. */
 void rauto_outbox_pop(void);
@@ -122,7 +122,7 @@ bool rauto_viewed(void);
  *  @return true while one is */
 bool rauto_pressed(void);
 /** @brief A finger is on ARM + START and its hold stands.
- *  @return true then */
+ *  @return true while the finger is down */
 bool rauto_hold_is_down(void);
 /** @brief The hold fired and its press is spent; the flash runs on. */
 void rauto_hold_spend(void);

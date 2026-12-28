@@ -412,7 +412,8 @@ bool svs_sweeping(void);
 /** @brief A sweep is held by PAUSE: its HOLD is the command in force.
  *  @return true while it is */
 bool svs_paused(void);
-/** @brief The IOmcu sweeps: it speaks 4.2 or later.  @return true then */
+/** @brief The IOmcu sweeps: it speaks 4.2 or later.
+ *  @return true from protocol 4.2 on */
 bool svs_sweep_able(void);
 /** @brief The screen's own clock, which its frames advance.  @return it, ms */
 uint32_t svs_clock_ms(void);
@@ -602,9 +603,10 @@ void kx_tick(float dt_s);
 void kx_reset(void);
 /** @brief The row's 2s hold to ON runs.  @return true while it does */
 bool kx_is_down(void);
-/** @brief That hold, for ui_hold_button() alone.  @return it */
+/** @brief That hold, for ui_hold_button() alone.
+ *  @return the hold, with its fill and flash */
 ui_hold_t *kx_hold(void);
-/** @brief A count of what the row's value shows.  @return it */
+/** @brief A count of what the row's value shows.  @return the count */
 uint32_t kx_rev(void);
 /** @brief The flash of the hold that fired.  @param dt_s the frame, s */
 void kx_flash(float dt_s);
@@ -729,7 +731,7 @@ void test_ended(void);
 void test_reset(void);
 /** @brief What the box shows is noted as seen (test_signature()). */
 void test_looked(void);
-/** @brief The run, for reading.  @return it */
+/** @brief The run, for reading.  @return the run, to read */
 const servo_test_t *svs_test(void);
 /** @brief Whether the run goes on.  @return true while it does */
 bool svs_test_running(void);
@@ -743,7 +745,7 @@ void test_feed_supply(const supply_state_t *st, const servo_test_reading_t *r);
  *         reads it.  @param w the window */
 void test_feed_window(const servo_test_win_t *w);
 /** @brief The next line of the run's outbox.  @param text receives it
- *  @return what it is */
+ *  @return the kind waiting, SERVO_TEST_OUT_NONE for none */
 servo_test_out_t test_outbox_peek(const char **text);
 /** @brief The line last peeked has been taken. */
 void test_outbox_pop(void);
@@ -762,7 +764,7 @@ void test_box_set(bool open);
 /** @brief The hold at the screen's start: no press, nothing read. */
 void test_hold_reset(void);
 /** @brief A finger is on ARM + START and its hold stands.
- *  @return true then */
+ *  @return true while the finger is down */
 bool test_hold_is_down(void);
 /** @brief A press, or a part of a hold.  @return true for either */
 bool test_hold_begun(void);

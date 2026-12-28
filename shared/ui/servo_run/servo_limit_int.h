@@ -33,12 +33,12 @@
 
 /* --- servo_limit_panel.c and servo_limit_ready.c: LIMIT RUN -------------- */
 
-/** @brief The limit run, for reading.  @return it */
+/** @brief The limit run, for reading.  @return the run, to read */
 const servo_limrun_t *svs_lim(void);
 /** @brief Whether the run goes on.  @return true while it does */
 bool svs_lim_running(void);
 /** @brief The next line of the run's outbox.  @param text receives it
- *  @return what it is */
+ *  @return the kind waiting, SERVO_TEST_OUT_NONE for none */
 servo_test_out_t lim_outbox_peek(const char **text);
 /** @brief The line last peeked has been taken. */
 void lim_outbox_pop(void);
@@ -88,15 +88,17 @@ typedef struct {
     uint64_t pins;       /**< the surface GPIOs, bit n = GPIO n       */
     uint8_t  proto;      /**< the protocol they are bound as          */
 } lim_out_t;
-/** @brief What the last run drives or drove.  @return it */
+/** @brief What the last run drives or drove.
+ *  @return the output driven, to read */
 const lim_out_t *lim_out(void);
 
 /** @brief A finger is on ARM + START and its hold stands.
- *  @return true then */
+ *  @return true while the finger is down */
 bool lim_hold_is_down(void);
 /** @brief A press, or a part of a hold.  @return true for either */
 bool lim_hold_begun(void);
-/** @brief The hold, for ui_action_hold() alone.  @return it */
+/** @brief The hold, for ui_action_hold() alone.
+ *  @return the hold, with its fill and flash */
 ui_hold_t *lim_hold(void);
 /** @brief The hold and its press are dropped. */
 void lim_hold_drop(void);

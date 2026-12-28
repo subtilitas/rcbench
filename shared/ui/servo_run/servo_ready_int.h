@@ -182,9 +182,10 @@ const char *ready_port_line(char *b, size_t n);
 
 /** @brief The card and the sequence at the screen's start. */
 void ready_reset(void);
-/** @brief ARM + START's steps, for reading.  @return them */
+/** @brief ARM + START's steps, for reading.  @return the steps, to read */
 const servo_seq_t *svs_seq(void);
-/** @brief What the steps under way, or the last ones, need.  @return it */
+/** @brief What the steps under way, or the last ones, need.
+ *  @return the needs, to read */
 const servo_seq_need_t *svs_seq_needs(void);
 /** @brief Whether a finger is on a row of the card or on the type pill
  *         under it.  @return true while one is */
@@ -204,7 +205,8 @@ bool ready_drawn(int buf, uint32_t sig);
 /** @brief Whether the steps' failure names an error's site
  *         (svs_error_cause()).  @param site true when it does */
 void svs_seq_stop_at_site(bool site);
-/** @brief What svs_seq_stop_at_site() said last.  @return it */
+/** @brief What svs_seq_stop_at_site() said last.
+ *  @return true when the failure names a site */
 bool svs_seq_stopped_at_site(void);
 /** @brief Whether the function shown has a READY card in the output
  *         card's place.  @return true on RUDDER AUTO, TEST and LIMIT RUN */

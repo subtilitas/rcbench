@@ -24,6 +24,7 @@
  * included after it may meet. */
 #include "servo_screen_int.h"
 #include "servo_run_int.h"
+#include "servo_screen_test.h"
 #include "servo_state_test.h"
 
 /** @brief What the card writer took and answered. */

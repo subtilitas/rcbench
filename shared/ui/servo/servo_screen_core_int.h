@@ -269,10 +269,10 @@ void svs_tick_body(float dt_s);
  *         the meter, no node line, and both plots empty. */
 void svs_told_reset(void);
 /** @brief The servo rail's power plot, from its meter (svs_rail_now()).
- *  @return it */
+ *  @return the plot, for its drawing */
 ui_plot_t *svs_rail_plot(void);
 /** @brief The rbmod carrier's PROG 5V's plot, which the box s.p5 feeds.
- *  @return it */
+ *  @return the plot, for its drawing and the box */
 ui_plot_t *svs_p5_plot(void);
 /** @brief The node stream's period the rail plot's points are at.
  *  @return it, ms; 0 none */

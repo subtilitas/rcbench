@@ -20,7 +20,7 @@
 #include "servo_test.h"
 
 /** @brief RUDDER's zero and MAX as kept, whatever the source in force
- *         (servo_rudder_panel.c).  @return them */
+ *         (servo_rudder_panel.c).  @return the zero and the MAX */
 const servo_rudder_t *servo_state_rudder(void);
 /** @brief TEST's run (servo_test_panel.c).  @return it, to set */
 servo_test_t *servo_state_test(void);
