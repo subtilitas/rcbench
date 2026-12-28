@@ -34,6 +34,12 @@
  * - each_reason_against_the_ina3221_has_its_text
  * - a_tap_on_rudder_autos_grey_hold_says_why
  * - a_meter_that_dropped_out_ends_a_run_with_its_reason
+ * - every_run_keeps_the_horn_from_the_dial_the_knob_and_the_settings
+ * - a_run_is_active_until_its_last_line_is_out
+ * - servo_keeps_the_surfaces_from_its_arm_to_safe
+ * - an_armed_bench_keeps_disarm_under_a_run
+ * - graph_takes_one_finger
+ * - the_hv_warnings_hold_is_drawn_in_both_buffers
  *
  * SPDX-License-Identifier: MIT
  */
@@ -431,15 +437,21 @@ TEST_CASE(a_lost_touch_drops_every_start_hold)
     none_held();
 }
 
-TEST_CASE(a_leave_forgets_a_paused_sweep)
+/** @brief The sweep started by the panel, then paused by its key. */
+static void pause_sweep(void)
 {
-    sweeping(2);
     servo_cmd_t c;
     CHECK(servo_screen_take(&c));
     servo_screen_sweep_started(c.start_seq, 0u, SERVO_SWEEP_FROM_REST, 0u);
     scr->tick(0.02f);
     touch(drive_act_rect(SERVO_FN_SWEEP), TOUCH_EVENT_DOWN);
     CHECK(svs_paused() && svs_sweep_under_way());
+}
+
+TEST_CASE(a_leave_forgets_a_paused_sweep)
+{
+    sweeping(2);
+    pause_sweep();
     scr->leave();
     CHECK(!svs_paused() && !svs_sweeping());
     CHECK(!svs_sweep_under_way());
@@ -624,6 +636,184 @@ TEST_CASE(a_meter_that_dropped_out_ends_a_run_with_its_reason)
     }
 }
 
+/** @brief One run RUNNING and no other.
+ *  @param k 0 none, 1 TEST, 2 LIMIT RUN, 3 RUDDER AUTO */
+static void only_run(int k)
+{
+    servo_state_test()->state = k == 1 ? SERVO_TEST_RUNNING : SERVO_TEST_IDLE;
+    servo_state_lim()->state = k == 2 ? SERVO_LIMRUN_RUNNING
+                                      : SERVO_LIMRUN_IDLE;
+    servo_state_rauto()->state = k == 3 ? SERVO_RAUTO_RUNNING
+                                        : SERVO_RAUTO_IDLE;
+}
+
+TEST_CASE(every_run_keeps_the_horn_from_the_dial_the_knob_and_the_settings)
+{
+    static const servo_fn_t k_fn[] = { SERVO_FN_LIVE, SERVO_FN_RUDDER };
+    for (size_t f = 0u; f < sizeof(k_fn) / sizeof(k_fn[0]); ++f) {
+        start(k_fn[f]);
+        outputs_bound();
+        settings_set(SET_SERVO_TARGET, 1.0f);
+        settings_set(SET_SERVO_PORT_PWM, 1.0f);
+        for (int k = 1; k < 5; ++k) {
+            only_run(k % 4);                /* the last: none */
+            const bool none = k == 4;
+            CHECK_EQ(servo_screen_knob_shown(), none);
+            CHECK_EQ(target_locked_by_bench(SET_SERVO_PORT_PWM), !none);
+            CHECK_EQ(target_locked_by_bench(SET_SERVO_TARGET), !none);
+            CHECK_EQ(servo_screen_start_under_way(), !none);
+            CHECK_EQ(servo_screen_run_active(), !none);
+            servo_screen_set_armed(true);
+            (void)posted(SERVO_CMD_ARM);        /* none waits */
+            CHECK_EQ(servo_screen_dial_press(), none);
+            servo_screen_set_armed(false);
+        }
+    }
+    /* Off the dial's functions the knob and its press move nothing. */
+    start(SERVO_FN_TEST);
+    outputs_bound();
+    CHECK(!servo_screen_knob_shown());
+    servo_screen_set_armed(true);
+    CHECK(!servo_screen_dial_press());
+    CHECK(servo_screen_run_active());
+    /* A sweep keeps the knob out as a run does, paused as well. */
+    sweeping(2);
+    CHECK(!servo_screen_knob_shown());
+    pause_sweep();
+    CHECK(!servo_screen_knob_shown());
+}
+
+TEST_CASE(a_run_is_active_until_its_last_line_is_out)
+{
+    start(SERVO_FN_LIVE);
+    CHECK(!servo_screen_run_active());
+    servo_screen_test_logger_busy(true);
+    CHECK(servo_screen_run_active());
+    servo_screen_test_logger_busy(false);
+    CHECK(!servo_screen_run_active());
+    /* Over, its last lines not yet with the card's writer. */
+    servo_state_lim()->state = SERVO_LIMRUN_DONE;
+    servo_state_lim()->rows_n = 3u;
+    CHECK(!svs_lim_running() && servo_screen_run_active());
+    servo_state_lim()->out_done = true;
+    start(SERVO_FN_LIVE);
+    servo_state_rauto()->state = SERVO_RAUTO_DONE;
+    CHECK(!svs_rauto_running() && servo_screen_run_active());
+    /* The steps before a run. */
+    start(SERVO_FN_TEST);
+    outputs_bound();
+    (void)svs_seq_begin();
+    CHECK(svs_seq_busy() && servo_screen_run_active());
+    CHECK(servo_screen_holds_surface_role());
+    again(SERVO_FN_TEST);
+}
+
+TEST_CASE(servo_keeps_the_surfaces_from_its_arm_to_safe)
+{
+    start(SERVO_FN_LIVE);
+    CHECK(!servo_screen_holds_surface_role());
+    /* Armed by another screen, the surfaces stay its own. */
+    servo_screen_set_armed(true);
+    CHECK(!servo_screen_holds_surface_role());
+    start(SERVO_FN_LIVE);
+    (void)svs_arm_posted();
+    CHECK(servo_screen_holds_surface_role());
+    servo_screen_set_armed(true);
+    CHECK(servo_screen_holds_surface_role());
+    start(SERVO_FN_LIVE);
+    for (int k = 2; k < 4; ++k) {
+        only_run(k);
+        CHECK(servo_screen_holds_surface_role());
+    }
+    only_run(0);
+    CHECK(!servo_screen_holds_surface_role());
+}
+
+TEST_CASE(an_armed_bench_keeps_disarm_under_a_run)
+{
+    start(SERVO_FN_LIVE);
+    outputs_bound();
+    only_run(2);
+    CHECK(svs_arm_locked());
+    servo_screen_set_armed(true);
+    CHECK(!svs_arm_locked());
+    (void)posted(SERVO_CMD_DISARM);
+    touch(svs_arm_rect(), TOUCH_EVENT_DOWN);
+    CHECK_EQ(posted(SERVO_CMD_DISARM), 1);
+    only_run(0);
+}
+
+TEST_CASE(graph_takes_one_finger)
+{
+    start(SERVO_FN_RAUTO);
+    touch_event_t one = { .type = TOUCH_EVENT_DOWN, .point = { .id = 1 } };
+    touch_event_t two = { .type = TOUCH_EVENT_DOWN, .point = { .id = 2 } };
+    rauto_graph_press(&one);
+    rauto_graph_press(&two);
+    two.type = TOUCH_EVENT_UP;
+    CHECK(!rauto_graph_rest(&two) && rauto_pressed());
+    CHECK(!rauto_graph_rest(NULL) && !rauto_rest(NULL));
+    CHECK(!rauto_rest(&two));
+    one.type = TOUCH_EVENT_MOVE;
+    CHECK(rauto_graph_rest(&one) && rauto_pressed());
+    one.type = TOUCH_EVENT_UP;
+    CHECK(rauto_graph_rest(&one) && !rauto_pressed());
+    /* The box stays while its run goes. */
+    only_run(3);
+    rauto_view(false);
+    CHECK(rauto_viewed());
+    only_run(0);
+    rauto_view(false);
+    CHECK(!rauto_viewed());
+}
+
+/** @brief The box's APPLY as a buffer shows it.  @return its pixels' sum */
+static uint64_t apply_sum(void)
+{
+    const gfx_rect_t r = warn_apply_rect();
+    uint64_t sum = 0u;
+    for (int y = r.y; y < r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            sum = sum * 31u + g_fb[y * UI_PANEL_W + x];
+        }
+    }
+    return sum;
+}
+
+TEST_CASE(the_hv_warnings_hold_is_drawn_in_both_buffers)
+{
+    for (int profile = 0; profile < 2; ++profile) {
+        start(SERVO_FN_LIVE);
+        outputs_bound();
+        if (profile != 0) {
+            ask_profile(3, 333u);       /* HELI CYCLIC */
+        } else {
+            ask_hv_on();
+            s.ask.purpose = ASK_SET;            /* a set point past 6.0V */
+        }
+        CHECK(modal_open());
+        scr->render(&g_cv, 0);
+        scr->render(&g_cv, 1);
+        touch(warn_apply_rect(), TOUCH_EVENT_DOWN);
+        CHECK(profile != 0 ? s.warn.down : s.ask.down);
+        scr->render(&g_cv, 0);
+        scr->render(&g_cv, 1);
+        const uint64_t was = apply_sum();
+        for (int i = 0; i < 50; ++i) {
+            scr->tick(0.02f);
+        }
+        CHECK(modal_open());
+        CHECK((profile != 0 ? s.warn.hold.held_s : s.ask.hold.held_s) > 0.5f);
+        for (int buf = 0; buf < 2; ++buf) {
+            scr->render(&g_cv, buf);
+            CHECK(apply_sum() != was);
+        }
+        touch(warn_apply_rect(), TOUCH_EVENT_UP);
+        scr->leave();
+        CHECK(!modal_open());
+    }
+}
+
 int main(void)
 {
     RUN(a_start_clears_arm_its_hold_and_the_benchs_arm);
@@ -651,5 +841,11 @@ int main(void)
     RUN(each_reason_against_the_ina3221_has_its_text);
     RUN(a_tap_on_rudder_autos_grey_hold_says_why);
     RUN(a_meter_that_dropped_out_ends_a_run_with_its_reason);
+    RUN(every_run_keeps_the_horn_from_the_dial_the_knob_and_the_settings);
+    RUN(a_run_is_active_until_its_last_line_is_out);
+    RUN(servo_keeps_the_surfaces_from_its_arm_to_safe);
+    RUN(an_armed_bench_keeps_disarm_under_a_run);
+    RUN(graph_takes_one_finger);
+    RUN(the_hv_warnings_hold_is_drawn_in_both_buffers);
     return test_summary("servo_state_reset");
 }
