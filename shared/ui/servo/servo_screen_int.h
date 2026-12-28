@@ -126,39 +126,6 @@ typedef struct {
     float    travel_deg;  /**< how far each way the horn is allowed, degrees */
 } servo_map_t;
 
-/**
- * @brief The drag's time constant, ms: the dial's target follows the finger
- *        through a one-pole filter this slow.
- *
- * The GT911 is read every 10.5ms and the panel draws every 16.6ms, so a
- * finger moving at a steady 90deg a second reaches the screen as 0.5
- * to 2.1deg a frame where 1.5 is right; the servo is sent the same
- * beat.  20ms is about one touch read and one frame: the steps even out,
- * and the command lags a steady drag by 20ms, 1.8deg at 90deg
- * a second.
- */
-#define SV_DRAG_TAU_MS 20.0f
-
-/** @brief How close the filtered target comes to the finger's before it
- *         is set to it, degrees: well under a pulse's microsecond. */
-#define SV_DRAG_SNAP_DEG 0.01f
-
-/**
- * @brief The drag's filtered target (svs_drag_tick()).
- *
- * On from the press on the dial while the value is live, through the drag
- * and after the finger lifts until the target has reached the finger's
- * last angle.  Any other command, a stop, a disarm or a value that is no
- * longer live ends it at once: it never outlasts an arm cycle.
- */
-typedef struct {
-    bool  on;      /**< the filter commands the dial               */
-    bool  posting; /**< the filter's own post is under way          */
-    bool  restating; /**< reissue() says the held position again    */
-    float goal;    /**< the finger's angle, held to TRAVEL, degrees  */
-    float out;     /**< the filtered target last commanded, degrees  */
-} svs_drag_filter_t;
-
 /* The screen's state, the pages' with it. */
 /** @brief The state of the SERVO screen and of the pages and panels on it. */
 typedef struct {
@@ -183,49 +150,20 @@ typedef struct {
     bool     enc_valid;  /**< the encoder's last reading is valid */
     bool     enc_no_magnet; /**< not valid: the sensor sees no magnet     */
     uint16_t enc_raw;  /**< the encoder's last raw count */
-    bool     enc_taken;    /**< ENC CENTER taken from a count since boot */
     bool     enc_exact;    /**< enc_deg holds the IMU's degrees as read   */
     float    enc_deg;      /**< those degrees, from count 0               */
     int      shown_q_enc;  /**< the angle as drawn, in hundredths         */
 
-    bool     dragging;  /**< a finger drags the dial */
-    int      drag_id;  /**< the contact that drags it */
-
     int      shown_q_deg; /**< the position as drawn, in tenths          */
     bool     driving;     /**< the output is being held somewhere */
     float    pulse;       /**< phase of the grip's breathing      */
-    int      drawn_pulse[2];  /**< what each buffer drew as the grip's pulse */
 
     servo_cmd_t pending;  /**< the command waiting to be posted */
-    /* The knob's position command waiting in `pending`: valid while
-     * post_count is still knob_post, with what to put back if it is
-     * withdrawn -- the commanded angle before the knob, and whether a
-     * position was pending before it. */
-    bool     knob_live;  /**< the knob's command is waiting in `pending` */
-    bool     knob_had_cmd;  /**< a command was pending before the knob's */
-    bool     knob_had_driving;  /**< the output was being driven before the knob's command */
-    uint32_t knob_post;  /**< the post count at which the knob's command was posted */
-    float    knob_prev_deg;  /**< the commanded angle before the knob's command, degrees */
-    /** @brief A finger owned the dial at some point since
-     * servo_screen_knob_frame(). */
-    bool     knob_finger;
-    /** @brief The settings, a sweep or a test owned the horn at some point since
-     * servo_screen_knob_frame(), even if it let go again before the turn is
-     * applied. */
-    bool     knob_owned;
-
     /** @brief The rotary knob answers (servo_screen_set_knob()): RUDDER's
      *         step keys stay hidden while its setting is on too. */
     bool       knob_answers;
     uint32_t   arm_rev;  /**< a count of ARM's look */
-    uint32_t   drawn_arm[2];  /**< arm_rev as each buffer drew it */
-    bool       drawn_stops[2]; /**< armed or arm asked as each buffer drew ARM */
 
-    gfx_rect_t center_btn;       /**< CENTER; empty off LIVE           */
-    gfx_rect_t sweep_btn;        /**< SWEEP                            */
-    gfx_rect_t release_btn;      /**< RELEASE                          */
-    uint32_t   drawn_kst[2],     /**< kst_panel_revision() as each buffer drew it */
-               drawn_kst_hold[2];  /**< kst_panel_hold_revision() as each buffer drew it */
     ui_slider_t speed;  /**< SPEED's slider */
 
     /* The servo rail's live power, from its meter (svs_rail_now()): the line
@@ -236,13 +174,9 @@ typedef struct {
      *  the servo is on the carrier's programming port; the PROG 5V
      *  box @ref p5 adds its points as it ticks. */
     ui_plot_t      p5_power;
-    /** @brief What the SET row and the plot of LIVE, SWEEP and RUDDER show
-     *  as one number (drive_frame()): a change repaints them. */
-    uint32_t       drv_sig;
     supply_state_t sup;  /**< SUPPLY's state as last read */
     bool           have_sup;  /**< sup holds a state */
     uint32_t       power_rev;  /**< a count of the power line's look */
-    uint32_t       drawn_power[2];  /**< power_rev as each buffer drew it */
     /* The meter, as the panel last said it (servo_screen_source()), and the
      * INA3221's last CH1 window (servo_screen_window()). */
     servo_source_id_t source;  /**< the meter in force */
@@ -270,7 +204,6 @@ typedef struct {
     uint8_t        feed_node; /**< the node port the power plot's samples
                                    are of, 0 the local meter's */
     uint32_t       cur_rev;  /**< a count of the CURRENT row's changes */
-    uint32_t       drawn_cur[2];  /**< cur_rev as each buffer drew it */
 
     /*
      * The supply's set points and output, SUPPLY's own: OUTPUT ON is the
@@ -278,13 +211,7 @@ typedef struct {
      * with SUPPLY every frame, so a change made there, a cap that moved or
      * the output going off shows here at once.
      */
-    gfx_rect_t out_btn;  /**< the OUTPUT ON / OFF button */
-    ui_hold_t  out_hold;  /**< OUTPUT ON's 2s hold */
-    bool       out_down;  /**< a finger is on the button */
-    int        out_id;  /**< the contact on the button */
-    bool       out_press_on;  /**< the press began as OUTPUT OFF       */
     uint32_t   sup_rev;  /**< a count of the set points' look */
-    uint32_t   drawn_sup[2];  /**< sup_rev as each buffer drew it */
     /** @brief The programming ports' own 5V on a board that switches it
      *  (the rbmod carrier): the PROG 5V box in the power plot's place
      *  (prog5v_box.h). */
@@ -312,7 +239,6 @@ typedef struct {
         bool      down;  /**< a finger is on its button */
         uint32_t  rev;  /**< a count of its look */
     } ask;  /**< The question or the HV warning waiting for its answer. */
-    uint32_t drawn_ask[2];  /**< ask's rev as each buffer drew it */
     /** @brief Stops seen (servo_screen_cancel_arm()), for the question above. */
     uint32_t stops;
 
@@ -328,22 +254,16 @@ typedef struct {
     uint8_t      fn;
     ui_wb_strip_t wb;  /**< the task strip under the function shown */
     uint8_t      run_list;      /**< RL_*: a page of rows open */
-    /** @brief Whether a panel or the programmer covered the left column when the
-     * buffer was last drawn: a change repaints it whole. */
-    bool         drawn_cover[2];
     /* The footer's and the PORT button's press, and the hub's tiles':
      * FP_*, the contact, and a count of their look. */
     uint8_t      fp_pressed;    /**< FP_*: what is pressed */
     uint8_t      fp_id;         /**< the contact pressing it */
     int16_t      fp_tile;       /**< the tile pressed, -1 for none */
     uint32_t     fp_rev;        /**< a count of the presses' look */
-    uint32_t     drawn_fp[2];   /**< foot_sig() as last drawn, per buffer */
     /* The SETTINGS list open on the hub or a function screen
      * (ui_setlist.h), and its count of changes. */
     ui_setlist_t sl;            /**< the SETTINGS list (ui_setlist.h) */
     uint32_t     sl_rev;        /**< a count of the list's changes */
-    uint32_t     drawn_sl[2];   /**< sl_rev as last drawn, per buffer */
-    uint32_t     drawn_hub[2];  /**< what the hub drew last, per buffer */
     /* The panels over the left column. */
     int          ov_pressed;  /**< what the press on a page or a panel is on, OP_* */
     int          ov_row;  /**< the row it is on, an index of k_rows */
@@ -376,8 +296,6 @@ typedef struct {
         bool      down;  /**< a finger is on its button */
         uint32_t  rev;  /**< a count of the warning's look */
     } warn;  /**< The profile warning waiting for its answer. */
-    uint32_t drawn_warn[2];  /**< warn's rev as each buffer drew it */
-    uint8_t  drawn_save[2];  /**< the save state, save_state(), as each buffer drew it */
 
     servo_rate_state_t rate_st;   /**< what became of the rate rate_hz    */
     uint16_t           rate_hz;   /**< the rate asked for, Hz */
@@ -389,16 +307,6 @@ typedef struct {
      *  every restart, as a profile that can destroy a servo is. */
     bool      test_hv;
     uint32_t  test_rev;  /**< a count of the test card's look */
-    uint32_t  drawn_test[2];  /**< test_rev as each buffer drew it */
-    /*
-     * DUT's KST EXPERT MODE row (SET_KST_EXPERT): ON after a 2s hold, OFF
-     * with a tap.  kx_down while a hold of it runs; kx_rev counts what its
-     * value shows, drawn_kx what each buffer has of it.
-     */
-    ui_hold_t kx_hold;       /**< the row's 2s hold to ON           */
-    bool      kx_down;       /**< that hold runs                     */
-    uint32_t  kx_rev;        /**< counts what the row's value shows  */
-    uint32_t  drawn_kx[2];   /**< kx_rev as each buffer drew it      */
     uint32_t  now_ms;        /**< the panel's clock, servo_screen_clock() */
     bool      have_now;  /**< now_ms holds the panel's clock */
     bool      link_up;  /**< the link to the IOmcu is up */
@@ -424,8 +332,6 @@ typedef struct {
     uint16_t sbus_frames;  /**< S.BUS frames sent, modulo 65536          */
     uint16_t sbus_not_sent; /**< due times that found the pin busy       */
     bool     pins_known;   /**< a binding was read                       */
-    uint32_t drawn_ctrl[2];  /**< ctrl_rev as each buffer drew it */
-    unsigned drawn_mask;  /**< the parts drawn into each buffer, a bit a part */
     /**
      * @brief The dial's own count of changes: the horn's angle, the
      * commanded angle and the MEASURED reading, which move every frame of a
@@ -434,11 +340,6 @@ typedef struct {
      * numerals that follow them -- not the two cards (svs_render()).
      */
     uint32_t dial_rev;
-    uint32_t drawn_dial[2];  /**< dial_rev as each buffer drew it        */
-    float    drawn_deg[2];   /**< the horn's angle as each buffer drew it */
-    float    drawn_cmd[2];   /**< the commanded one behind it            */
-    bool     drawn_ghost[2]; /**< and whether that one was drawn         */
-    svs_drag_filter_t df;    /**< the drag's filtered target, svs_drag_tick() */
 } servo_screen_state_t;
 
 /** @brief The state, in servo_screen.c. */
@@ -470,6 +371,10 @@ void reissue(void);
  */
 int wrap_text(gfx_canvas_t *c, int x, int y, int pitch, const char *text,
               int cells, gfx_color_t ink, const gfx_font_t *f);
+
+/** @brief A finger drags the dial (servo_screen_touch.c).
+ *  @return true while one does */
+bool svs_dragging(void);
 
 /* A pulse as an angle (us_to_deg() below), and the commands a run posts
  * as a finger's: a command (post()), RELEASE (release()), and the sweep
@@ -686,6 +591,16 @@ void draw_ask_apply(gfx_canvas_t *c);
  * @param dt_s the frame's time, s
  */
 void kx_tick(float dt_s);
+/** @brief The screen's start: no hold on the row. */
+void kx_reset(void);
+/** @brief The row's 2s hold to ON runs.  @return true while it does */
+bool kx_is_down(void);
+/** @brief That hold, for ui_hold_button() alone.  @return it */
+ui_hold_t *kx_hold(void);
+/** @brief A count of what the row's value shows.  @return it */
+uint32_t kx_rev(void);
+/** @brief The flash of the hold that fired.  @param dt_s the frame, s */
+void kx_flash(float dt_s);
 /**
  * @brief The KST EXPERT MODE row's value on DUT, the part a hold repaints.
  * @return the value's rectangle
@@ -1341,17 +1256,16 @@ static inline bool svs_start_pending(void)
 }
 
 /**
- * @brief Whether a finger is on a hold that has not fired: OUTPUT ON,
- *        PROG 5V ON, ARM, a test's or a limit run's, RUDDER AUTO's ARM +
- *        START.  An overlay that takes every event opens on none of them:
- *        it would take the hold's release, and the hold would fire without
- *        its finger.
+ * @brief Whether a finger is on a hold that has not fired: ARM, or ARM +
+ *        START of TEST, LIMIT RUN or RUDDER AUTO.  An overlay that takes
+ *        every event opens on none of them: it would take the hold's
+ *        release, and the hold would fire without its finger.
  * @return true when a finger is on a hold that has not fired
  */
 static inline bool svs_hold_down(void)
 {
-    return s.out_down || svs_arm_down() || test_hold_is_down()
-           || lim_hold_is_down() || rauto_hold_is_down();
+    return svs_arm_down() || test_hold_is_down() || lim_hold_is_down()
+           || rauto_hold_is_down();
 }
 
 /* --- the hooks the hub and the function screens share (servo_fn.c) ----- */

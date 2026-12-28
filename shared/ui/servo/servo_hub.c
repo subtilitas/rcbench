@@ -333,6 +333,20 @@ static uint32_t hub_sig(void)
     return sig;
 }
 
+/** @brief What the hub drew last, per buffer: hub_sig(), or the count of the
+ *         panel or the list over it. */
+static uint32_t s_drawn[2];
+
+void hub_reset(void)
+{
+    s_drawn[0] = s_drawn[1] = 0u;
+}
+
+void hub_invalidate(void)
+{
+    s_drawn[0] = s_drawn[1] = UINT32_MAX;
+}
+
 void hub_render(gfx_canvas_t *c, int buf)
 {
     if (modal_open()) {
@@ -340,8 +354,8 @@ void hub_render(gfx_canvas_t *c, int buf)
          * choice list, the warning. */
         const uint32_t rev = s.ctrl_rev + s.kp.revision + s.tk.revision
                              + s.warn.rev + s.ask.rev + 0x5a5a5a5au;
-        if (s.drawn_hub[buf] != rev) {
-            s.drawn_hub[buf] = rev;
+        if (s_drawn[buf] != rev) {
+            s_drawn[buf] = rev;
             gfx_clear(c, ui_theme_color(UI_C_BG));
             draw_overlay(c);
         }
@@ -350,15 +364,15 @@ void hub_render(gfx_canvas_t *c, int buf)
     if (svs_list_shown()) {
         const uint32_t rev = s.sl_rev + s.sl.kp.revision + s.sl.tk.revision
                              + s.ctrl_rev + 0x3c3c3c3cu;
-        if (s.drawn_hub[buf] != rev) {
-            s.drawn_hub[buf] = rev;
+        if (s_drawn[buf] != rev) {
+            s_drawn[buf] = rev;
             ui_setlist_render(&s.sl, c);
         }
     } else {
         const uint32_t rev = hub_sig();
-        if (s.drawn_hub[buf] != rev || (s.drawn_mask & (1u << buf)) == 0) {
-            s.drawn_hub[buf] = rev;
-            s.drawn_mask |= 1u << buf;
+        const bool stood = svs_buffer_mark(buf);
+        if (s_drawn[buf] != rev || !stood) {
+            s_drawn[buf] = rev;
             gfx_clear(c, ui_theme_color(UI_C_BG));
             for (int i = 0; i < HUB_TILES; ++i) {
                 draw_tile(c, i);
@@ -375,7 +389,7 @@ void hub_render(gfx_canvas_t *c, int buf)
         gfx_clip_intersect(c, warn_apply_rect());
         draw_warn_apply(c);
         c->clip = saved;
-        s.drawn_hub[buf] = 0u;
+        s_drawn[buf] = 0u;
     }
 }
 

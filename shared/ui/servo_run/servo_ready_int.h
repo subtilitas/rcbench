@@ -52,6 +52,7 @@
 #include "gfx.h"
 #include "order_target.h"
 #include "ready_sign.h"
+#include "servo_screen.h"
 #include "servo_start_seq.h"
 #include "servo_test.h"
 #include "touch_types.h"
@@ -620,6 +621,16 @@ bool drive_zero_set(void);
 /** @brief The output card's controls laid out for the function shown:
  *         SPEED, CENTER, SWEEP and RELEASE where it has them. */
 void drive_layout(void);
+/** @brief The screen's start: the SET row drawn for no feed, no ENC CENTER
+ *         taken. */
+void drive_reset(void);
+/** @brief The button left of RELEASE: CENTER on LIVE, SWEEP on SWEEP.
+ *  @param fn the function whose button it is, SERVO_FN_LIVE or
+ *            SERVO_FN_SWEEP
+ *  @return it; empty while another function shows */
+gfx_rect_t drive_act_rect(servo_fn_t fn);
+/** @brief RELEASE on LIVE and SWEEP.  @return it; empty elsewhere */
+gfx_rect_t drive_release_rect(void);
 /** @brief A DOWN on ARM or DISARM on LIVE, SWEEP or RUDDER: DISARM and
  *         every output off, a stop of the steps, a refusal named, or the
  *         hold begun.  @param evt the DOWN  @return false on any other

@@ -331,6 +331,21 @@ void svs_feed_values(const svs_feed_t *f, char t[3][16]);
 bool svs_safe_at(int x, int y);
 /** @brief The owners the knob yields to, latched for the frame's turn. */
 void svs_knob_note_owner(void);
+/** @brief The screen's start: no drag and nothing of the knob's. */
+void svs_touch_reset(void);
+/** @brief The drag is over, its filter left to reach the finger's last
+ *         angle. */
+void svs_drag_release(void);
+/** @brief reissue() says the held position again: the posts between are not
+ *         another input's, and the drag's filter goes on.
+ *  @param on true before them, false after */
+void svs_drag_restate(bool on);
+/** @brief The waiting command was taken: the knob's can be withdrawn no
+ *         more. */
+void svs_knob_taken(void);
+/** @brief Nothing is driven any more, nor by what the knob found: a
+ *         withdrawal puts back no drive. */
+void svs_knob_no_drive(void);
 /** @brief The knob's position command withdrawn, with the value it
  *         replaced put back. */
 void svs_knob_withdraw(void);
@@ -369,6 +384,12 @@ void svs_event_body(const touch_event_t *evt);
 
 /* servo_screen_draw.c */
 
+/** @brief The screen's start: no buffer has drawn anything. */
+void svs_drawn_reset(void);
+/** @brief Buffer @p buf holds the hub, or a card drawn whole.
+ *  @param buf the buffer, 0 or 1
+ *  @return whether it already did, with no servo_invalidate() since */
+bool svs_buffer_mark(int buf);
 /**
  * @brief The frame: what changed since @p buffer_index was last drawn.
  * @param c the canvas

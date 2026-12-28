@@ -316,9 +316,9 @@ static void value_edge(ui_value_edge_t edge, servo_test_abort_t why)
         test_end_now(why);
         svs_drop_motion();
         stop_sweep();
-        s.dragging         = false;
+        svs_drag_release();
         s.driving          = false;
-        s.knob_had_driving = false;
+        svs_knob_no_drive();
         ++s.ctrl_rev;
     }
     if (edge == UI_VALUE_EDGE_LIVE) {
@@ -364,7 +364,7 @@ void servo_screen_set_armed(bool armed)
     s.driving = false;
     /* Nor is what the knob found before the edge: a withdrawal after it
      * puts back no drive from the other side. */
-    s.knob_had_driving = false;
+    svs_knob_no_drive();
     stop_sweep();
     if (armed) {
         ui_hold_reached(&s_arm.hold);

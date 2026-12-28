@@ -314,9 +314,8 @@ void ask_restore_follow(void)
         return;
     }
     /* Not over another panel or question, a press on one, or a hold of
-     * OUTPUT ON here or on SUPPLY: the offer waits for them. */
-    if (modal_open() || s.ov_have || (s.out_down && !s.out_press_on)
-        || supply_screen_output_held()
+     * OUTPUT ON on SUPPLY: the offer waits for them. */
+    if (modal_open() || s.ov_have || supply_screen_output_held()
         || !supply_screen_restore_offer(&v, &i)) {
         return;
     }
@@ -793,6 +792,45 @@ static void keypad_done(ui_keypad_result_t r, float v)
     ++s.ctrl_rev;
 }
 
+/** @brief DUT's KST EXPERT MODE row (SET_KST_EXPERT): ON after a 2s hold,
+ *         OFF with a tap. */
+typedef struct {
+    ui_hold_t hold; /**< the row's 2s hold to ON           */
+    bool      down; /**< that hold runs                    */
+    uint32_t  rev;  /**< counts what the row's value shows */
+} kx_t;
+
+/** @brief The one instance. */
+static kx_t s_kx;
+
+void kx_reset(void)
+{
+    s_kx = (kx_t){ 0 };
+}
+
+bool kx_is_down(void)
+{
+    return s_kx.down;
+}
+
+ui_hold_t *kx_hold(void)
+{
+    return &s_kx.hold;
+}
+
+uint32_t kx_rev(void)
+{
+    return s_kx.rev;
+}
+
+void kx_flash(float dt_s)
+{
+    if (ui_hold_flashing(&s_kx.hold)) {
+        ui_hold_flash_step(&s_kx.hold, dt_s);
+        ++s_kx.rev;
+    }
+}
+
 /** @brief A press on a page of rows or a panel: on whichever is up; on
  *         TRIM, beside its steps, the row.  @param evt The DOWN. */
 void ov_down(const touch_event_t *evt)
@@ -866,9 +904,9 @@ void ov_down(const touch_event_t *evt)
             if (k_rows[i].kind == R_KST_EXPERT
                 && !settings_get_bool(SET_KST_EXPERT)) {
                 /* ON takes the 2s hold; OFF is the tap's release. */
-                s.kx_down = true;
-                ui_hold_begin(&s.kx_hold, TX_HOLD_HINT_KST_EXPERT);
-                ++s.kx_rev;
+                s_kx.down = true;
+                ui_hold_begin(&s_kx.hold, TX_HOLD_HINT_KST_EXPERT);
+                ++s_kx.rev;
             }
             return;
         }
@@ -887,23 +925,23 @@ gfx_rect_t kx_value_rect(void)
 
 void kx_tick(float dt_s)
 {
-    if (!s.kx_down) {
+    if (!s_kx.down) {
         return;
     }
     /* A press let go of anywhere -- a lost touch, a task or screen left,
      * a stop -- takes its hold with it. */
     if (!s.ov_have || s.ov_pressed != OP_KST_EXPERT) {
-        ui_hold_reset(&s.kx_hold);
-        s.kx_down = false;
-        ++s.kx_rev;
+        ui_hold_reset(&s_kx.hold);
+        s_kx.down = false;
+        ++s_kx.rev;
         return;
     }
-    ++s.kx_rev;
-    if (ui_hold_tick(&s.kx_hold, dt_s)) {
+    ++s_kx.rev;
+    if (ui_hold_tick(&s_kx.hold, dt_s)) {
         /* The press is dropped here, so the hold ends with it: its fade
          * stays off the value a later OFF draws. */
-        ui_hold_spend(&s.kx_hold);
-        s.kx_down = false;
+        ui_hold_spend(&s_kx.hold);
+        s_kx.down = false;
         ov_let_go();
         settings_set(SET_KST_EXPERT, 1.0f);
         settings_request_save();
@@ -924,19 +962,19 @@ static void kx_rest(const touch_event_t *evt, int which)
 
     if (evt->type != TOUCH_EVENT_UP) {
         if (!on_row) {
-            if (s.kx_down) {
-                (void)ui_hold_leave(&s.kx_hold);
-                s.kx_down = false;
-                ++s.kx_rev;
+            if (s_kx.down) {
+                (void)ui_hold_leave(&s_kx.hold);
+                s_kx.down = false;
+                ++s_kx.rev;
             }
             ov_let_go();
         }
         return;
     }
-    if (s.kx_down) {
-        (void)ui_hold_end(&s.kx_hold, evt, row_rect(which));
-        s.kx_down = false;
-        ++s.kx_rev;
+    if (s_kx.down) {
+        (void)ui_hold_end(&s_kx.hold, evt, row_rect(which));
+        s_kx.down = false;
+        ++s_kx.rev;
     } else if (on_row && touch_event_is_tap_up(evt)
                && settings_get_bool(SET_KST_EXPERT)) {
         settings_set(SET_KST_EXPERT, 0.0f);

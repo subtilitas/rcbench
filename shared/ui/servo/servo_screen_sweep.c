@@ -582,7 +582,7 @@ bool servo_screen_sweeping(void) { return s_sw.c.sweeping; }
 
 bool servo_screen_output_held(void)
 {
-    return (s.out_down && !s.out_press_on) || s.ask.open;
+    return s.ask.open;
 }
 
 bool servo_screen_asks_restore(void)
@@ -958,11 +958,6 @@ void svs_tick_body(float dt_s)
     }
     if (supply_screen_port_held() != s_seen.sup_held) {
         s_seen.sup_held = supply_screen_port_held();
-        /* A hold on OUTPUT ON that was under way ends with nothing asked. */
-        if (s_seen.sup_held && s.out_down && !s.out_press_on) {
-            ui_hold_reset(&s.out_hold);
-            s.out_down = false;
-        }
         ++s.sup_rev;
     }
     /* The supply's model switched on or off: the pill on the plot. */
@@ -1038,16 +1033,6 @@ void svs_tick_body(float dt_s)
     const bool on = supply_screen_output_on();
     if (on != s_seen.out_on) {
         s_seen.out_on = on;
-        if (on) {
-            ui_hold_reached(&s.out_hold);
-        } else {
-            /* The flash says the output came on; off, it is over, so both
-             * buffers end on OUTPUT ON's own colour. */
-            s.out_hold.flash_ms = 0;
-            if (ui_hold_left(&s.out_hold) && s.out_down) {
-                s.out_down = false;
-            }
-        }
         if (s.ask.open && s.ask.hv) {
             ++s.ctrl_rev;   /* the warning says whether the output is on */
         }
@@ -1085,28 +1070,6 @@ void svs_tick_body(float dt_s)
     /* A programming port that let go of a live output: the operator's set
      * points offered back onto it. */
     ask_restore_follow();
-    if (s.out_down && !s.out_press_on && !on) {
-        ++s.sup_rev;
-        if (ui_hold_tick(&s.out_hold, dt_s)) {
-            /* The set point is looked at again as the hold completes: it
-             * can have risen past a standard servo's rating since the press
-             * -- a run's end putting it back, or SUPPLY -- and then the ON
-             * goes through the HV warning instead. */
-            if (hv_set_point()) {
-                ui_hold_reset(&s.out_hold);
-                s.out_down = false;
-                if (!s.ov_have) {
-                    ask_hv_on();
-                }
-            } else {
-                supply_screen_ask_on(SUPPLY_BY_SERVO);
-            }
-        }
-    }
-    if (s.out_hold.flash_ms > 0) {
-        ui_hold_flash_step(&s.out_hold, dt_s);
-        ++s.sup_rev;
-    }
     /* The PROG 5V box: its hold, and what it shows moving. */
     {
         const uint32_t rev = s.p5.rev;
@@ -1173,7 +1136,7 @@ void svs_tick_body(float dt_s)
     lim_hold_flash(dt_s);
     ghost_frame(&s.ask.hold, s.ask.open, dt_s, &s.ask.rev);
     ghost_frame(&s.warn.hold, s.warn.open, dt_s, &s.warn.rev);
-    flash_frame(&s.kx_hold, dt_s, &s.kx_rev);
+    kx_flash(dt_s);
     /* AUTO on RUDDER: START's hold, then the run. */
     rauto_frame(dt_s);
     test_tell();                /* a LEAVE after a run's end is over */

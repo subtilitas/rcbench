@@ -25,6 +25,95 @@
  * (W, H, PAD), which no header included after it may meet. */
 #include "servo_screen_core_int.h"
 
+/**
+ * @brief The drag's time constant, ms: the dial's target follows the finger
+ *        through a one-pole filter this slow.
+ *
+ * The GT911 is read every 10.5ms and the panel draws every 16.6ms, so a
+ * finger moving at a steady 90deg a second reaches the screen as 0.5
+ * to 2.1deg a frame where 1.5 is right; the servo is sent the same
+ * beat.  20ms is about one touch read and one frame: the steps even out,
+ * and the command lags a steady drag by 20ms, 1.8deg at 90deg
+ * a second.
+ */
+#define SV_DRAG_TAU_MS 20.0f
+
+/** @brief How close the filtered target comes to the finger's before it
+ *         is set to it, degrees: well under a pulse's microsecond. */
+#define SV_DRAG_SNAP_DEG 0.01f
+
+/**
+ * @brief The drag's filtered target (svs_drag_tick()).
+ *
+ * On from the press on the dial while the value is live, through the drag
+ * and after the finger lifts until the target has reached the finger's
+ * last angle.  Any other command, a stop, a disarm or a value that is no
+ * longer live ends it at once: it never outlasts an arm cycle.
+ */
+typedef struct {
+    bool  on;      /**< the filter commands the dial               */
+    bool  posting; /**< the filter's own post is under way          */
+    bool  restating; /**< reissue() says the held position again    */
+    float goal;    /**< the finger's angle, held to TRAVEL, degrees  */
+    float out;     /**< the filtered target last commanded, degrees  */
+} drag_filter_t;
+
+/** @brief The finger on the dial and the knob, which command the horn. */
+typedef struct {
+    bool          dragging; /**< a finger drags the dial */
+    int           drag_id;  /**< the contact that drags it */
+    drag_filter_t df;       /**< the drag's filtered target */
+    /* The knob's position command waiting in s.pending: valid while
+     * s.post_count is still knob_post, with what to put back if it is
+     * withdrawn -- the commanded angle before the knob, and whether a
+     * position was pending before it. */
+    bool     knob_live;  /**< the knob's command is waiting in s.pending */
+    bool     knob_had_cmd;  /**< a command was pending before the knob's */
+    bool     knob_had_driving;  /**< the output was being driven before it */
+    uint32_t knob_post;  /**< the post count at which it was posted */
+    float    knob_prev_deg;  /**< the commanded angle before it, degrees */
+    /** @brief A finger owned the dial at some point since
+     * servo_screen_knob_frame(). */
+    bool     knob_finger;
+    /** @brief The settings, a sweep or a test owned the horn at some point since
+     * servo_screen_knob_frame(), even if it let go again before the turn is
+     * applied. */
+    bool     knob_owned;
+} dial_input_t;
+
+/** @brief The one instance. */
+static dial_input_t s_dial;
+
+void svs_touch_reset(void)
+{
+    s_dial = (dial_input_t){ 0 };
+}
+
+bool svs_dragging(void)
+{
+    return s_dial.dragging;
+}
+
+void svs_drag_release(void)
+{
+    s_dial.dragging = false;
+}
+
+void svs_drag_restate(bool on)
+{
+    s_dial.df.restating = on;
+}
+
+void svs_knob_taken(void)
+{
+    s_dial.knob_live = false;
+}
+
+void svs_knob_no_drive(void)
+{
+    s_dial.knob_had_driving = false;
+}
+
 /*
  * The controls whose press stops what the bench drives, where svs_event_body()
  * hands a DOWN at (x, y) to them now: DISARM while the button reads DISARM,
@@ -138,33 +227,34 @@ void svs_knob_note_owner(void)
     if ((!live_shown() && !rudder_shown()) || svs_test_running()
         || svs_lim_running() || lim_leaving()
         || svs_rauto_running() || svs_sweeping() || svs_paused()) {
-        s.knob_owned = true;
+        s_dial.knob_owned = true;
     }
 }
 
 void servo_screen_knob_frame(void)
 {
-    s.knob_finger = false;
-    s.knob_owned  = false;
+    s_dial.knob_finger = false;
+    s_dial.knob_owned  = false;
     svs_knob_note_owner();
 }
 
 void svs_knob_withdraw(void)
 {
-    if (!s.knob_live) {
+    if (!s_dial.knob_live) {
         return;
     }
-    s.knob_live = false;
-    if (s.post_count != s.knob_post || s.pending.kind != SERVO_CMD_POSITION) {
+    s_dial.knob_live = false;
+    if (s.post_count != s_dial.knob_post
+        || s.pending.kind != SERVO_CMD_POSITION) {
         return;     /* something else was posted over it since */
     }
-    s.commanded_deg = s.knob_prev_deg;
+    s.commanded_deg = s_dial.knob_prev_deg;
     /* Held as before the knob only on an armed bench: a stop or a disarm
      * since the knob's post holds nothing, and a screen that read itself as
      * driving would say the position again on the next change of SPEED. */
-    s.driving       = s.knob_had_driving && value_live();
+    s.driving       = s_dial.knob_had_driving && value_live();
     ++s.ctrl_rev;
-    if (s.knob_had_cmd) {
+    if (s_dial.knob_had_cmd) {
         s.pending.value_us = svs_deg_to_us(s.commanded_deg);
     } else {
         s.pending.kind = SERVO_CMD_NONE;
@@ -183,21 +273,21 @@ void svs_knob_withdraw(void)
  */
 static void drag_follow(float deg)
 {
-    if (!s.df.on) {
-        s.df.on  = true;
-        s.df.out = s.commanded_deg;
+    if (!s_dial.df.on) {
+        s_dial.df.on  = true;
+        s_dial.df.out = s.commanded_deg;
     }
-    s.df.goal = clamp_travel(deg);
+    s_dial.df.goal = clamp_travel(deg);
 }
 
 void svs_drag_filter_end(void)
 {
-    s.df.on = false;
+    s_dial.df.on = false;
 }
 
 void svs_drag_end(void)
 {
-    s.dragging = false;
+    s_dial.dragging = false;
     svs_drag_filter_end();
 }
 
@@ -208,7 +298,7 @@ void svs_drag_on_post(servo_cmd_kind_t kind, uint16_t us)
     /* Only the filter's own post and reissue()'s restatement leave it
      * running.  Every other command ends it, the knob's included, even one
      * that comes to the pulse the filter last sent. */
-    if (!s.df.on || s.df.posting || s.df.restating) {
+    if (!s_dial.df.on || s_dial.df.posting || s_dial.df.restating) {
         return;
     }
     svs_drag_filter_end();
@@ -216,7 +306,7 @@ void svs_drag_on_post(servo_cmd_kind_t kind, uint16_t us)
 
 void svs_drag_tick(float dt_s)
 {
-    if (!s.df.on) {
+    if (!s_dial.df.on) {
         return;
     }
     /* A disarm, a stop or SAFE: nothing more is commanded. */
@@ -230,17 +320,17 @@ void svs_drag_tick(float dt_s)
     /* By the frame's own length, so the target follows the finger at the
      * same pace at 30, 60 or 120 frames a second. */
     const float share = 1.0f - expf(-dt_s * 1000.0f / SV_DRAG_TAU_MS);
-    float next = s.df.out + (s.df.goal - s.df.out) * share;
-    if (fabsf(s.df.goal - next) < SV_DRAG_SNAP_DEG) {
-        next = s.df.goal;
+    float next = s_dial.df.out + (s_dial.df.goal - s_dial.df.out) * share;
+    if (fabsf(s_dial.df.goal - next) < SV_DRAG_SNAP_DEG) {
+        next = s_dial.df.goal;
     }
-    if (next != s.df.out) {
-        s.df.out     = next;
-        s.df.posting = true;
+    if (next != s_dial.df.out) {
+        s_dial.df.out     = next;
+        s_dial.df.posting = true;
         (void)svs_command(next);
-        s.df.posting = false;
+        s_dial.df.posting = false;
     }
-    if (!s.dragging && s.df.out == s.df.goal) {
+    if (!s_dial.dragging && s_dial.df.out == s_dial.df.goal) {
         svs_drag_filter_end();  /* there: the finger's last angle */
     }
 }
@@ -302,8 +392,8 @@ bool servo_screen_dial_press(void)
 void servo_screen_knob(float span_fraction)
 {
     svs_knob_note_owner();
-    if (span_fraction == 0.0f || s.dragging || s.knob_finger
-        || s.knob_owned) {
+    if (span_fraction == 0.0f || s_dial.dragging || s_dial.knob_finger
+        || s_dial.knob_owned) {
         return;
     }
     /* A turn while the value is not live moves nothing and is not kept:
@@ -321,19 +411,19 @@ void servo_screen_knob(float span_fraction)
         return;
     }
     const float before = s.commanded_deg;
-    const bool  was_knob = s.knob_live && s.post_count == s.knob_post;
+    const bool  was_knob = s_dial.knob_live && s.post_count == s_dial.knob_post;
     const bool  had_cmd  = s.pending.kind == SERVO_CMD_POSITION;
     const bool  was_driving = s.driving;
     const uint32_t posts = s.post_count;
     (void)svs_command(before + span_fraction * 2.0f * s.travel_deg);
     if (s.post_count != posts) {
         if (!was_knob) {
-            s.knob_prev_deg = before;
-            s.knob_had_cmd  = had_cmd;
-            s.knob_had_driving = was_driving;
+            s_dial.knob_prev_deg = before;
+            s_dial.knob_had_cmd  = had_cmd;
+            s_dial.knob_had_driving = was_driving;
         }
-        s.knob_live = true;
-        s.knob_post = s.post_count;
+        s_dial.knob_live = true;
+        s_dial.knob_post = s.post_count;
     }
 }
 
@@ -345,8 +435,8 @@ void servo_screen_knob(float span_fraction)
  */
 static void end_dial_drag(void)
 {
-    if (s.dragging) {
-        s.knob_finger = true;
+    if (s_dial.dragging) {
+        s_dial.knob_finger = true;
         svs_drag_end();
     }
 }
@@ -402,7 +492,7 @@ void svs_event_body(const touch_event_t *evt)
          * contact is a second finger and leaves both drags running: one
          * finger on the dial, another on SPEED.
          */
-        if (s.dragging && evt->point.id == s.drag_id) {
+        if (s_dial.dragging && evt->point.id == s_dial.drag_id) {
             end_dial_drag();
         }
         ui_slider_release_contact(&s.speed, evt->point.id);
@@ -520,26 +610,26 @@ void svs_event_body(const touch_event_t *evt)
             }
             /* The drag is the contact's that began it: a second finger on
              * the dial takes nothing from it. */
-            if (s.dragging) {
+            if (s_dial.dragging) {
                 return;
             }
             /* A finger on the dial takes the horn from a sweep, and from a
              * run. */
             test_end_now(SERVO_TEST_AB_OPERATOR);
             stop_sweep();
-            s.dragging = true;
-            s.knob_finger = true;
-            s.drag_id  = evt->point.id;
+            s_dial.dragging = true;
+            s_dial.knob_finger = true;
+            s_dial.drag_id  = evt->point.id;
             /* The press is commanded at once, as a tap; the drag after it
              * through the filter, from here. */
             if (svs_command(deg)) {
-                s.df = (svs_drag_filter_t){ .on = true,
+                s_dial.df = (drag_filter_t){ .on = true,
                                             .goal = s.commanded_deg,
                                             .out = s.commanded_deg };
             }
             return;
         }
-        if (gfx_rect_contains(s.center_btn, px, py)) {
+        if (gfx_rect_contains(drive_act_rect(SERVO_FN_LIVE), px, py)) {
             /* A position like any other, and refused like one. */
             if (!value_live()) {
                 return;
@@ -552,11 +642,11 @@ void svs_event_body(const touch_event_t *evt)
             s.commanded_deg = 0.0f;
             post(SERVO_CMD_CENTER, svs_deg_to_us(0.0f));
             ++s.ctrl_rev;
-        } else if (gfx_rect_contains(s.sweep_btn, px, py)) {
+        } else if (gfx_rect_contains(drive_act_rect(SERVO_FN_SWEEP), px, py)) {
             end_dial_drag();
             test_end_now(SERVO_TEST_AB_OPERATOR);
             svs_toggle_sweep();
-        } else if (gfx_rect_contains(s.release_btn, px, py)) {
+        } else if (gfx_rect_contains(drive_release_rect(), px, py)) {
             test_end_now(SERVO_TEST_AB_OPERATOR);
             stop_sweep();
             release();
@@ -572,8 +662,8 @@ void svs_event_body(const touch_event_t *evt)
         return;
     }
 
-    if (s.dragging && evt->point.id == s.drag_id) {
-        s.knob_finger = true;
+    if (s_dial.dragging && evt->point.id == s_dial.drag_id) {
+        s_dial.knob_finger = true;
         if (evt->type == TOUCH_EVENT_MOVE) {
             float deg;
             if (on_the_dial(px, py, &deg)) {
@@ -587,7 +677,7 @@ void svs_event_body(const touch_event_t *evt)
              * (TOUCH_FLAG_NO_TAP) is no lift: the filter stops where it is,
              * and nothing is commanded after it. */
             if (touch_event_is_tap_up(evt)) {
-                s.dragging = false;
+                s_dial.dragging = false;
             } else {
                 svs_drag_end();
             }

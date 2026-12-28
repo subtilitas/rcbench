@@ -361,11 +361,10 @@ void test_restore_service(void)
         }
         break;
     case RS_OFF_SEEN:
-        /* Not under OUTPUT ON's hold, here or on SUPPLY, nor with an ON
+        /* Not under OUTPUT ON's hold on SUPPLY, nor with an ON
          * on its way: the set point an ON lands at is the one the operator
          * held for. */
-        if (!s.out_down && !supply_screen_output_held()
-            && !supply_screen_output_live()) {
+        if (!supply_screen_output_held() && !supply_screen_output_live()) {
             s_test.restore = false;
             supply_screen_put(s_test.v0, s_test.i0);
         }

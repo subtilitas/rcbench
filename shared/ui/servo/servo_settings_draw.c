@@ -59,15 +59,15 @@ void draw_kx_value(gfx_canvas_t *c)
     const bool on = settings_get_bool(SET_KST_EXPERT);
     const bool pressed = s.ov_have && s.ov_pressed == OP_KST_EXPERT;
 
-    if (on && !s.kx_down && !ui_hold_flashing(&s.kx_hold)) {
+    if (on && !kx_is_down() && !ui_hold_flashing(kx_hold())) {
         ui_button_danger(c, kx_value_rect(), ui_on_off(on), pressed, true,
                          SV_FONT_LABEL);
         return;
     }
     ui_hold_button(c, kx_value_rect(), ui_on_off(on),
                    ui_theme_color(UI_C_PANEL_SUNK),
-                   ui_theme_color(UI_C_ACCENT), &s.kx_hold,
-                   pressed && !s.kx_down, true, SV_FONT_LABEL);
+                   ui_theme_color(UI_C_ACCENT), kx_hold(),
+                   pressed && !kx_is_down(), true, SV_FONT_LABEL);
 }
 
 /**

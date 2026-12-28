@@ -216,7 +216,7 @@ void release(void)
 {
     post(SERVO_CMD_RELEASE, 0);
     if (value_live() && s.pending.kind == SERVO_CMD_RELEASE) {
-        s.dragging      = false;
+        svs_drag_release();
         s.commanded_deg = svs_rest_deg();
     }
     ++s.ctrl_rev;
@@ -341,9 +341,9 @@ void reissue(void)
         svs_sweep_hold_drawn();
         /* The held position said again under the new rate or range: the
          * drag's filter, settling, goes on (svs_drag_on_post()). */
-        s.df.restating = true;
+        svs_drag_restate(true);
         post(SERVO_CMD_POSITION, svs_deg_to_us(s.commanded_deg));
-        s.df.restating = false;
+        svs_drag_restate(false);
     } else if (svs_arm_rests()) {
         /*
          * Resting on an armed bench: the rest restated under the profile now
@@ -447,27 +447,6 @@ void ask_profile(int t, uint16_t hz)
     apply_profile(t, hz);
 }
 
-/* ------------------------------------------------------------------ layout */
-
-void servo_invalidate(void)
-{
-    s.drawn_mask = 0;
-    for (int b = 0; b < 2; ++b) {
-        s.drawn_ctrl[b]  = UINT32_MAX;
-        s.drawn_arm[b]   = UINT32_MAX;
-        s.drawn_power[b] = UINT32_MAX;
-        s.drawn_cur[b]   = UINT32_MAX;
-        s.drawn_sup[b]   = UINT32_MAX;
-        s.drawn_warn[b]  = UINT32_MAX;
-        s.drawn_ask[b]   = UINT32_MAX;
-        s.drawn_test[b]  = UINT32_MAX;
-        s.drawn_hub[b]   = UINT32_MAX;
-        s.drawn_save[b]  = 0xFFu;
-        /* No step the arm can be drawn at, so the next frame draws it. */
-        s.drawn_pulse[b] = -1;
-    }
-}
-
 /**
  * @brief The screen at its start: the state cleared, STANDARD PWM at 50Hz,
  *        LIVE the function shown, and the output card's controls, the
@@ -491,11 +470,15 @@ void svs_reset(void)
     rauto_reset();
     rauto_box_reset();
     svs_sweep_reset();
+    svs_drawn_reset();
+    hub_reset();
+    drive_reset();
+    kx_reset();
+    svs_touch_reset();
     s.drive_pin   = SERVO_SCREEN_NO_PIN;
     test_tell();                /* a run the reset took with it is over */
     test_looked();
     servo_invalidate();
-    s.drawn_mask    = 0;
     s.travel_deg    = 90.0f;
     s.speed_pct     = 100;
     s.surfaces      = true;
@@ -657,12 +640,6 @@ void svs_leave(void)
     /* The button reads ARM when the screen comes back; a DISARM asked of an
      * armed bench stands until the bench answers it. */
     svs_arm_left();
-    /* A press on OUTPUT OFF as the screen goes is the OFF being made. */
-    if (s.out_down && s.out_press_on) {
-        supply_screen_ask_off();
-    }
-    ui_hold_reset(&s.out_hold);
-    s.out_down = false;
     ++s.sup_rev;
     /* The ports' 5V this screen switched on goes with it when the screen
      * entered is none of SERVO's, as SUPPLY's output goes with SUPPLY; a
@@ -741,13 +718,6 @@ void svs_cancel(void)
     ++s.test_rev;
     ui_slider_release(&s.speed);
     svs_arm_hold_drop();
-    /* OUTPUT OFF is a press too, and its lost release an OFF made; OUTPUT
-     * ON's hold is dropped, and SUPPLY drops an ON not yet collected. */
-    if (s.out_down && s.out_press_on) {
-        supply_screen_ask_off();
-    }
-    ui_hold_reset(&s.out_hold);
-    s.out_down = false;
     ++s.sup_rev;
     /* PROG 5V ON's hold the same; a lost release of PROG 5V OFF asks
      * nothing: the box's OFF is a tap that lifts on it. */

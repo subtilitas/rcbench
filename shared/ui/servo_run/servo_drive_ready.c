@@ -242,22 +242,50 @@ void drive_layout(void)
     if (!drive_shown()) {
         /* TEST, LIMIT RUN, RUDDER AUTO, KST and HITEC: a READY card in the
          * output card's place, none of its controls. */
-        s.center_btn  = none;
-        s.sweep_btn   = none;
-        s.release_btn = none;
-        s.out_btn     = none;
         s.speed.track = none;
         return;
     }
-    const int16_t by = (s.fn == SERVO_FN_LIVE) ? DRV_LV_BTN_Y : DRV_BTN_Y;
-    const gfx_rect_t left  = { RC_X, by, DRV_BTN_W, BTN_H };
-    const gfx_rect_t right = { (int16_t)(RC_X + DRV_BTN_W + BTN_GAP), by,
-                               (int16_t)(RC_W - DRV_BTN_W - BTN_GAP), BTN_H };
-    s.center_btn  = (s.fn == SERVO_FN_LIVE) ? left : none;
-    s.sweep_btn   = (s.fn == SERVO_FN_SWEEP) ? left : none;
-    s.release_btn = dial_fn() ? right : none;
-    s.out_btn     = none;
     s.speed.track = drive_speed_rect();
+}
+
+/** @brief The top of the row of CENTER or SWEEP and RELEASE.
+ *  @return its y in the body */
+static int16_t btn_y(void)
+{
+    return (s.fn == SERVO_FN_LIVE) ? DRV_LV_BTN_Y : DRV_BTN_Y;
+}
+
+gfx_rect_t drive_act_rect(servo_fn_t fn)
+{
+    if (s.fn != fn || !dial_fn()) {
+        return (gfx_rect_t){ 0, 0, 0, 0 };
+    }
+    return (gfx_rect_t){ RC_X, btn_y(), DRV_BTN_W, BTN_H };
+}
+
+gfx_rect_t drive_release_rect(void)
+{
+    if (!dial_fn()) {
+        return (gfx_rect_t){ 0, 0, 0, 0 };
+    }
+    return (gfx_rect_t){ (int16_t)(RC_X + DRV_BTN_W + BTN_GAP), btn_y(),
+                         (int16_t)(RC_W - DRV_BTN_W - BTN_GAP), BTN_H };
+}
+
+/** @brief What the function screens' card compares with. */
+typedef struct {
+    /** @brief What the SET row and the plot show as one number
+     *  (drive_frame()): a change repaints them. */
+    uint32_t feed;
+    bool     enc_taken; /**< ENC CENTER taken from a count since boot */
+} drive_state_t;
+
+/** @brief The one instance. */
+static drive_state_t s_drive;
+
+void drive_reset(void)
+{
+    s_drive = (drive_state_t){ 0 };
 }
 
 /* ------------------------------------------------------------ the supply */
@@ -593,7 +621,7 @@ bool drive_enc_center_take(void)
         return false;
     }
     settings_set(SET_ENC_CENTER, (float)s.enc_raw);
-    s.enc_taken = true;
+    s_drive.enc_taken = true;
     return true;
 }
 
@@ -605,7 +633,7 @@ bool drive_zero_set(void)
     if (enc_src() == SERVO_ANGLE_NODE) {
         return wireless_ang_view()->zeroed;
     }
-    return s.enc_taken || settings_get_int(SET_ENC_CENTER) != 0;
+    return s_drive.enc_taken || settings_get_int(SET_ENC_CENTER) != 0;
 }
 
 /**
@@ -909,8 +937,8 @@ void drive_frame(float dt_s)
     }
     /* What feeds the servo changed: the SET row and the plot with it. */
     const uint32_t feed = (uint32_t)feed_now();
-    if (feed != s.drv_sig) {
-        s.drv_sig = feed;
+    if (feed != s_drive.feed) {
+        s_drive.feed = feed;
         ++s.sup_rev;
         ++s.power_rev;
     }
@@ -999,13 +1027,13 @@ void drive_render_card(gfx_canvas_t *c)
     svs_draw_tag(c, drive_tag_rect());
     if (s.fn == SERVO_FN_LIVE) {
         /* CENTER sets a position: green, dimmed while SAFE. */
-        ui_button_font(c, s.center_btn, TR(SV_CENTER_BTN),
+        ui_button_font(c, drive_act_rect(SERVO_FN_LIVE), TR(SV_CENTER_BTN),
                        ui_action_fill(UI_ACTION_AVAILABLE), false,
                        value_live(), SV_FONT_LABEL);
     } else if (s.fn == SERVO_FN_SWEEP) {
         /* SWEEP green; PAUSE red while a sweep drives the servo; PAUSED
          * amber while it is paused. */
-        ui_button_font(c, s.sweep_btn,
+        ui_button_font(c, drive_act_rect(SERVO_FN_SWEEP),
                        svs_paused()     ? TR(SV_PAUSED)
                        : svs_sweeping() ? TR(SV_PAUSE) : "SWEEP",
                        ui_action_fill(svs_sweeping() ? UI_ACTION_ACTIVE
@@ -1018,7 +1046,7 @@ void drive_render_card(gfx_canvas_t *c)
                        SV_FONT_LABEL);
     }
     if (dial_fn()) {
-        ui_button_font(c, s.release_btn, TR(SV_RELEASE),
+        ui_button_font(c, drive_release_rect(), TR(SV_RELEASE),
                        ui_theme_color(UI_C_PANEL_HI), false, true,
                        SV_FONT_LABEL);
     }

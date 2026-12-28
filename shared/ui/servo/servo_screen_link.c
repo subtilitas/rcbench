@@ -77,15 +77,7 @@ void servo_screen_cancel_arm(void)
     if (changed) {
         ++s.arm_rev;
     }
-    /* OUTPUT ON's hold too: the stop cuts the output, and a hold that ran
-     * on would switch it back on.  An ON already posted is SUPPLY's to drop
-     * (supply_screen_cancel_on()). */
-    if (s.out_down || s.out_hold.held_s > 0.0f) {
-        ui_hold_reset(&s.out_hold);
-        s.out_down = false;
-        ++s.sup_rev;
-    }
-    /* And PROG 5V ON's: the stop cuts the ports' 5V as well. */
+    /* PROG 5V ON's hold too: the stop cuts the ports' 5V as well. */
     if (s.p5.hold.held_s > 0.0f) {
         prog5v_box_cancel(&s.p5);
         ++s.power_rev;
@@ -124,7 +116,7 @@ void servo_screen_cancel_arm(void)
     }
     /* Nor is what the knob found before the stop: a withdrawal after it
      * puts back no drive, while the screen still reads the bench as armed. */
-    s.knob_had_driving = false;
+    svs_knob_no_drive();
     /* A position not yet taken would be sent after the stop. */
     svs_drop_motion();
     svs_drag_end();
@@ -140,7 +132,7 @@ bool servo_screen_take(servo_cmd_t *out)
     /* Every function's command names the S.BUS servo the screen drives. */
     out->sbus_id = svs_sbus_id();
     s.pending.kind = SERVO_CMD_NONE;
-    s.knob_live = false;
+    svs_knob_taken();
     return true;
 }
 
