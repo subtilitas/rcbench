@@ -16,7 +16,7 @@ creator, the configurator or the release assets. The folder structure follows
 
 | Files | Content | Box, mm | File size (STEP, then STL) |
 | --- | --- | --- | --- |
-| `esp32_c6_lcd_147.step` | Waveshare ESP32-C6-Touch-LCD-1.47: 1.47" display in a black frame, ESP32-C6FH8, microSD slot, USB Type-C, BOOT and RESET, 4 brass M2 standoffs, 2 rows of 11 pin holes, the print of the back; measured from Waveshare's STEP file; 1065 solids, 12.8MB | 24.6 x 44.7 x 10.6 | 12.8MB |
+| `esp32_c6_lcd_147.step` | Waveshare ESP32-C6-Touch-LCD-1.47: 1.47" display in a black frame, ESP32-C6FH8, microSD slot, USB Type-C, BOOT and RESET, 4 brass M2 standoffs, 2 rows of 11 pin holes, the print of the back; measured from Waveshare's STEP file; 1064 solids, 13.6MB | 24.6 x 44.7 x 10.6 | 13.6MB |
 
 ## Cases and printed parts (`models/casing/`)
 
