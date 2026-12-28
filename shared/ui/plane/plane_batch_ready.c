@@ -649,6 +649,17 @@ static void angle_row(void)
                    fabs(deg) < 9.95 ? 1 : 0, deg);
 }
 
+/** @brief ANGLE of a LIMIT RUN or a TEST whose angle source is on and gives
+ *         no answer, amber: the run goes without angles. */
+static void silent_row(void)
+{
+    char why[PB_WHY_SIZE];
+    (void)snprintf(why, sizeof(why), TR(PB_NO_ANGLES_WHY), pb.st.source);
+    pb_check_t *r = pb_check(TR(RDY_ANGLE), why, false);
+    r->warn = true;
+    (void)snprintf(r->value, sizeof(r->value), "%s", TR(RDY_TAG_NO_READING));
+}
+
 /** @brief READY's rows for the step now. */
 void pb_rows_tick(void)
 {
@@ -689,6 +700,9 @@ void pb_rows_tick(void)
         }
         if (!center && pb.st.angle && pb.rows == rows) {
             angle_row();
+        }
+        if (!center && pb.st.no_angles) {
+            silent_row();
         }
     } else if (pb.set_err != (uint8_t)SERVO_RUN_CFG_OK) {
         refused_row();

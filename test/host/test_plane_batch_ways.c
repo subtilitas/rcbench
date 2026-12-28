@@ -938,6 +938,7 @@ static void without_angles(plane_run_t run, bool writes, bool pd)
 {
     bp_up_on(pd);
     bp.node_ok = false;
+    settings_set(SET_ENC_EN, 0.0f);     /* no angle source switched on */
     bp_open();
     CHECK_EQ(plane_set_goals(plane_ctl_edit(), PLANE_G_AILERONS, NULL),
              PLANE_OK);

@@ -225,6 +225,7 @@ function card(lang: Lang, v: View, b: Batch, shape: Shape, e: Side, now: Plane |
   if (b.run === 'rudder_auto') putThrows(lang, dl, e, r);
   if (b.run === 'test') putTest(lang, dl, e, r);
   else putEnds(lang, dl, e.at, r);
+  if (r.noAngles) line(dl, w(lang, 'angle'), w(lang, 'noAngles'), 'warn');
   if (r.idle !== null) line(dl, w(lang, 'rest'), w(lang, 'restAll', r.idle), r.idle > REST_MA ? 'warn' : '');
   if (r.restore[0] !== 0 || r.restore[1] !== 0) line(dl, w(lang, 'before'), `${r.restore[0]} / ${r.restore[1]}`, 'warn');
   box.append(dl);

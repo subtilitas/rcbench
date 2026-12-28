@@ -194,6 +194,7 @@ static void fill_row(void)
         row->free_ma[k] = row->ends ? r->values.free_ma[k] : 0u;
         row->left_pct[k] = r->values.left_pct[k];
     }
+    row->no_angles = r->values.no_angles;
     if (p->run == (uint8_t)PLANE_RUN_TEST) {
         row->travel_ms = r->values.travel_ms;
         row->hold_ma = r->values.hold_ma;

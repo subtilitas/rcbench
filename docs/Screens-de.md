@@ -2795,7 +2795,8 @@ ihre OPTIONEN-Listen führen sie, neben dem Namen des Prüflings.
 
 TEST zeigt an derselben Stelle eine Karte BEREIT: acht Zeilen ab y 96,
 PORT, MESSGERÄT, WINKEL, PD MINI, STUFEN, BEREICH, ARM und LOG, und die
-Schienenzeile bei y 404. WINKEL nennt die Winkelquelle, verweigert nichts,
+Schienenzeile bei y 404. WINKEL nennt die Winkelquelle, gelb, solange sie
+eingeschaltet ist und nicht antwortet; sie verweigert nichts,
 und ein Tippen darauf öffnet die Liste WINKELQUELLE
 ([Servo](Servo-de.md#winkelquelle)). Ein Tippen auf BEREICH öffnet die
 OPTIONEN-Liste von TEST bei ihrer Zeile Bereich. LOG zeigt die

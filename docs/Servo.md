@@ -183,7 +183,8 @@ screen. The screen is `shared/ui/servo_run/servo_limit_panel.c`, its left card
   RANGE, PROGRAMMER, the supply, PORT PWM and ARM, each a
   [sign](Screens.md#the-signs-of-a-ready-row), the label and the state. ANGLE names the angle source and refuses nothing: a check
   while the run reads an angle, a dash and `AS5600 OFF` with the source off, a
-  triangle and `IMU X+ NO READING` or `NODE X+ NO READING` while it gives none. The supply row is PROG 5V on
+  triangle and `AS5600 NO READING`, `IMU X+ NO READING` or `NODE X+ NO READING` while a source that is switched on
+  gives none: the run then goes [without angles](#a-silent-angle-source). The supply row is PROG 5V on
   the rbmod carrier's programming port, PD MINI where a PD mini feeds the
   servo, SUPPLY otherwise. PROG 5V reads `ON 5.0V` and PD MINI `ON 5.0V 2.00A`,
   the run's 5.0V and SUPPLY's SET A, `ON AT START 2.00A` while the hold switches
@@ -1452,7 +1453,7 @@ Both endings are errors: the output off, the bench to SAFE. A gap starts at
 the poll of the control task that finds the part not answering (the SENSE
 read every 40ms) and ends at the first read from a part that answers, with
 an angle or reporting no magnet. A run that starts while the part does not
-answer starts in a gap. A reading with no magnet is no gap: the part
+answer goes [without angles](#a-silent-angle-source) and has no gaps. A reading with no magnet is no gap: the part
 answers. A queue to the screen that overflows (above) is no gap either: no
 reading of the part went missing at the IOmcu. The report has the line
 `AS5600 gaps: N, longest Mms. ...` when N is more than 0, and the CSV's
@@ -1467,6 +1468,21 @@ a run at its first loss: the INA3221's windows feed Stall threshold's stop
 ([What ends a run](#what-ends-a-run)), the supply's readings its trips. An
 INA3221 that stops answering while a gap of the AS5600 is open ends the run
 at once with the INA3221's reason.
+
+#### A silent angle source
+
+LIMIT RUN and the servo test start while the angle source, the AS5600, the IMU
+or the angle node, is switched on and does not answer. The run then goes
+without angles, as with the source off: no angle columns, no gaps. That holds
+to the end of the run, also when the source begins to answer. The READY row
+ANGLE is amber beforehand, `AS5600 NO READING`. The card says `AS5600 NOT
+ANSWERING: STARTED WITHOUT ANGLES` during the run and after it, and the report
+`Angle source:   AS5600 not answering, started without angles`. A batch of
+PLANE judges the source anew at the start of each servo
+([Planes](Planes.md#the-files)).
+
+RUDDER AUTO needs the angle: its row ANGLE is red while the source is silent,
+and the hold is refused.
 
 #### Angle source
 
@@ -1545,7 +1561,7 @@ IMU's own ZERO with ANGLE SOURCE IMU ([Screens](Screens.md#servo)).
 
 | | AS5600 | IMU | NODE |
 | --- | --- | --- | --- |
-| a run reads angles when | AS5600 is on and the IOmcu holds it on | a reading under 300ms old is on show at the start | as the IMU |
+| a run reads angles when | AS5600 is on, the IOmcu holds it on, and its last read at the start had an angle or reported no magnet | a reading under 300ms old is on show at the start | as the IMU |
 | still time | the IOmcu's, 12 counts (1.05°) | the IMU's own of the IMU axis setting alone (`IMU_STILL_DEG`, 0.5°, `imu.h`); the other axes may move | the same code, of NODE AXIS alone |
 | gap | not answering | no reading for 300ms (`IMU_STALE_MS`) | no frame for 300ms |
 | report, `Encoder:` | `AS5600 on the horn shaft, center count N` | `IMU X+, in AS5600 counts (0.088° per count)` | `NODE X+, in AS5600 counts (0.088° per count)` |

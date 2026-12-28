@@ -488,9 +488,13 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
             break;
         case SERVO_RUN_LIMIT:
             limit_values(&o->values);
+            o->values.no_angles = svs_lim()->cfg.enc_silent;
             o->return_cut = svs_lim()->return_cut;
             break;
-        case SERVO_RUN_TEST:  test_draw(&o->values); break;
+        case SERVO_RUN_TEST:
+            test_draw(&o->values);
+            o->values.no_angles = svs_test()->cfg.enc_silent;
+            break;
         default:
             center_values(&o->values);
             o->files = SERVO_RUN_F_NONE;

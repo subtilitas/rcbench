@@ -72,6 +72,7 @@ WORDS = (
     ("supply", "PS_D_SUPPLY"), ("run", "PS_D_RUN"),
     ("before", "PS_D_BEFORE"), ("openRun", "PS_OPEN_RUN"),
     ("restore", "PS_RESTORE"),
+    ("angle", "RDY_ANGLE"), ("noAngles", "PB_NO_ANGLES"),
     ("up", "PL_UP"), ("down", "PL_DOWN"),
     ("left", "PL_LEFT"), ("right", "PL_RIGHT"),
     ("passed", "PB_V_PASSED"), ("failed", "PB_V_FAILED"),
@@ -111,10 +112,10 @@ HEADS = (
     ("BATCH_HEAD", BATCH_C, "HEAD"),
     ("GROUP_COLUMNS", FILE_C, "GROUPS"),
     ("PLANE_COLUMNS", FILE_C, "COLUMNS"),
-    ("BATCH_COLUMNS_1", BATCH_C, "COLUMNS_1"),
-    ("BATCH_COLUMNS_2", BATCH_C, "COLUMNS_2"),
     ("BATCH_COLUMNS", BATCH_C, "COLUMNS"),
 )
+# The heads of a batch file's rows, by its format from 1 on.
+BATCH_HEADS = ("COLUMNS_1", "COLUMNS_2", "COLUMNS_3", "COLUMNS")
 # The words a file spells a number with.
 LISTS = (
     ("TYPES", FILE_C, "k_types"), ("ASKS", FILE_C, "k_asks"),
@@ -143,9 +144,10 @@ DOCS = {
     "GROUP_COLUMNS": "The head of the table of the groups in a plane file.",
     "PLANE_COLUMNS": "The head of the table of the positions in a plane "
                      "file.",
-    "BATCH_COLUMNS_1": "The head of the rows of a batch file in format 1.",
-    "BATCH_COLUMNS_2": "The head of the rows of a batch file in format 2.",
-    "BATCH_COLUMNS": "The head of the rows of a batch file in format 3.",
+    "BATCH_CELLS": "How many cells a row of a batch file has, from format 1 "
+                   "on.",
+    "BATCH_COLUMNS": "The head of the rows of a batch file in the newest "
+                     "format; an older one has the first cells of it.",
     "TYPES": "The words of the types of a plane, by their number.",
     "ASKS": "The words of the counts a plane asks for, by their number.",
     "TAILS": "The words of the tail forms, by their number.",
@@ -319,6 +321,23 @@ def ts_list(items: list[str]) -> str:
     return "[" + ", ".join(quoted(i) for i in items) + "]"
 
 
+def batch_cells() -> list[str]:
+    """Counts the cells of a batch file's rows in each format.
+
+    Returns:
+        The counts, from format 1 on.
+
+    Raises:
+        SystemExit: An older head is not the start of the newest one.
+    """
+    heads = [macro(BATCH_C, name).split(",") for name in BATCH_HEADS]
+    for head in heads:
+        if heads[-1][:len(head)] != head:
+            raise SystemExit("a batch file's older head is not the start of "
+                             "the newest one")
+    return [str(len(head)) for head in heads]
+
+
 def emit_tables() -> str:
     """Writes plane_tables.ts."""
     texts = base.ui_texts()
@@ -339,6 +358,7 @@ def emit_tables() -> str:
         "", "/** The heads of the tables. */",
         *(f"export const {name} = {quoted(macro(path, macro_name))};"
           for name, path, macro_name in HEADS[2:]),
+        f"export const BATCH_CELLS = [{', '.join(batch_cells())}];",
         "", "/** The words of the files, each at its number. */",
         *(f"export const {name} = {ts_list(words_of(path, array))} as const;"
           for name, path, array in LISTS),

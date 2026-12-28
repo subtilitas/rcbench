@@ -1150,6 +1150,13 @@ void servo_run_status(servo_run_status_t *out)
         return;
     }
     out->angle = kind == SERVO_RUN_RAUTO && rudder_defl(&out->angle_deg);
+    const bool test = kind == SERVO_RUN_TEST && !on_node_test(kind);
+    if (test || kind == SERVO_RUN_LIMIT) {
+        out->no_angles = !going(kind)  ? enc_silent_now()
+                         : test ? svs_test()->cfg.enc_silent
+                                : svs_lim()->cfg.enc_silent;
+        (void)enc_name(out->source, sizeof(out->source));
+    }
     if (taken.wait) {
         out->state = SERVO_RUN_ST_STEPS;
         srn_phase(out->phase, sizeof(out->phase));

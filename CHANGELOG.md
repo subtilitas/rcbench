@@ -6,6 +6,15 @@ history is in git.
 
 ## Unreleased
 
+- SERVO > LIMIT RUN and TEST, and both in a batch of PLANE: a run starts without angles while the angle source, the
+  AS5600, the IMU or the angle node, is switched on and does not answer. With a silent AS5600 the run ended after 320ms
+  with `AS5600 not answering`, before the servo moved, and READY's ANGLE was green. ANGLE is amber then,
+  `AS5600 NO READING`; the card, the report and the batch's summary name the run without angles. A source that is lost
+  during a run ends it as before, and RUDDER AUTO refuses the hold
+  ([Servo](docs/Servo.md#a-silent-angle-source)).
+- PLANE: `batch_NNN.csv` is format 4 with the column `angles`, `none` for a run without them. The panel and the browser
+  log viewer read formats 1 to 3 as well; an earlier panel refuses format 4 as newer
+  ([Planes](docs/Planes.md#the-files)).
 - Developers: `tools/check_protocols.py` holds the byte decoders of `protocols/` to one form: `<p>_decoder_t`,
   `<p>_decoder_reset()`, `<p>_decode_byte()` and one set of counter names. witmotion's `wit_parser_t`, `wit_parser_init()`
   and `wit_parser_feed()` are `wit_decoder_t`, `wit_decoder_reset()` and `wit_decode_byte()`; ppmin's counters `glitch`,

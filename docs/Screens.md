@@ -2587,7 +2587,8 @@ NAME.
 
 TEST shows a READY card in the same place: eight rows from y 96, PORT,
 METER, ANGLE, PD MINI, STEPS, RANGE, ARM and LOG, and the rail line at y
-404. ANGLE names the angle source, refuses nothing, and a tap on it opens
+404. ANGLE names the angle source, in amber while it is switched on and does
+not answer; it refuses nothing, and a tap on it opens
 the ANGLE SOURCE list ([Servo](Servo.md#angle-source)). A tap on RANGE
 opens TEST's OPTIONS list on its RANGE row. LOG reads User logs: `ON`,
 or `OFF` behind a dash, where a run writes no file. A tap switches it and saves

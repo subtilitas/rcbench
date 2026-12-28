@@ -5864,6 +5864,14 @@ UI_TEXT(PB_RUNS, 0,
 UI_TEXT(PB_ANGLE_NOW, 0,
     "ANGLE %.1f°",
     "WINKEL %.1f°")
+/* A run whose angle source was switched on and did not answer at its start:
+ * on the running step, on the result and on the summary's rows. */
+UI_TEXT(PB_NO_ANGLES, 0,
+    "WITHOUT ANGLES",
+    "OHNE WINKEL")
+UI_TEXT(PB_NO_ANGLES_WHY, 0,
+    "%s does not answer: this run goes without angles.",
+    "%s antwortet nicht: dieser Lauf misst keine Winkel.")
 UI_TEXT(PB_WHICH_WAY, 0,
     "WHICH WAY DID IT MOVE?",
     "WOHIN HAT ES SICH BEWEGT?")

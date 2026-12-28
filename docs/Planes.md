@@ -157,7 +157,8 @@ its side for them, as the card says.
 
 SUMMARY sets left against right. The headline is green when every servo has passed, or
 is free of stops after SEARCH ONLY. An angle in red is off by more than the TOLERANCE. A
-servo that still holds the values of a failed run has RESTORE under its name. The line
+servo that still holds the values of a failed run has RESTORE under its name; one whose
+angle source did not answer has WITHOUT ANGLES. The line
 at the bottom names what to do next. Tap a row for all of its figures; REPEAT there runs
 that servo again.
 
@@ -481,6 +482,11 @@ the simulation its last check fails with reason 316 from about 16us on, at goals
   [where the node sits](#where-the-node-sits).
 - READY's ANGLE counts from where the node stood as the page opened, not from level:
   `-1.0° FROM START`, from 10° on without a decimal. The run takes its own zero at PULSE CENTER.
+- LIMIT RUN and AUTOMATIC TEST go without angles when the angle source of SERVO, an AS5600 for
+  example, is switched on and does not answer at the start of a servo. READY then has the row ANGLE
+  in amber, `NO READING`; the run, its result and SUMMARY say `WITHOUT ANGLES`. Each servo is judged
+  anew. A source that is lost during a run ends it ([Servo](Servo.md#a-silent-angle-source)). RUDDER
+  AUTO keeps the hold back.
 - When the servo read is not the one of the last batch, or not of the maker its
   label names, the run asks before the first write, with every output off.
 - When the label names no maker, a run that writes asks for it once: KST /
@@ -805,11 +811,12 @@ next GO waits until the last result is on the card. A power loss costs at most
 the run under way. The bench writes no automatic log beside the runs of a batch, CENTER
 included ([Servo](Servo.md#labelled-servos-filing)).
 
-`batch_NNN.csv` is format 3; the panel reads formats 1 and 2 as well. A row of format 2 ends
+`batch_NNN.csv` is format 4; the panel reads formats 1 to 3 as well. A row of format 3 ends
+after `neutral_was_dus`, one of format 2
 after `restore_2`; one of format 1 has no
 travel time, no holding current and no current beside the ends. The line `plane` holds
 the type, the wiring and the counts of the plane,
-`plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`. After `run`, a row of format 3 has:
+`plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`. After `run`, a row of format 4 has:
 
 | Column | Value |
 | --- | --- |
@@ -823,6 +830,7 @@ the type, the wiring and the counts of the plane,
 | `left_1000us_pct`, `left_2000us_pct` | LIMIT RUN: the share of the travel, %, of an end that a person chose not to write; empty for none |
 | `center` | the center set by hand: `straight` as it was, `set` with a new one written; empty while nobody has said that the surface stands straight |
 | `neutral_was_dus` | the servo's NEUTRAL before the first new center, 0.1us; empty for none |
+| `angles` | LIMIT RUN, AUTOMATIC TEST: `none` for a run whose angle source was switched on and did not answer at the start; else empty |
 
 The line `pulses` of `batch_NNN.csv` is `standard`, `narrow_760` or `wide`;
 `narrow_760` with `rudder_auto` is refused. The line `check` names the ports to

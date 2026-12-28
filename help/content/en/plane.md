@@ -85,7 +85,7 @@ When servos without a port are left, the card says which one to plug in. Tap PLU
 
 ![The summary of a batch](view:plane-sum-rauto-fail)
 
-SUMMARY sets left against right. An angle in red is off by more than the TOLERANCE; nothing else has a verdict. Tap a row for its figures and the reason, REPEAT there runs the servo again. RESTORE under a name says that a failed run left its values in the servo.
+SUMMARY sets left against right. An angle in red is off by more than the TOLERANCE; nothing else has a verdict. Tap a row for its figures and the reason, REPEAT there runs the servo again. RESTORE under a name says that a failed run left its values in the servo, WITHOUT ANGLES that the angle source did not answer at the start of its LIMIT RUN or AUTOMATIC TEST.
 
 The summary says what the batch checked. It does not say that the plane may fly.
 

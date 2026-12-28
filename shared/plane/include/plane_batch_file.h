@@ -3,9 +3,9 @@
  * @brief A batch's file, `Planes/<plane>/batch_NNN.csv`: a row a position
  *        with its result, its figures and the servo as the run left it.
  *
- * The text plane_batch_format() writes, format 3:
+ * The text plane_batch_format() writes, format 4:
  *
- *     rcbench batch, format 3
+ *     rcbench batch, format 4
  *     # ...                                   3 comment lines
  *     batch,007
  *     run,rudder_auto                         limit_run, test
@@ -50,11 +50,13 @@
  * | left_1000us_pct, left_2000us_pct | LIMIT RUN: the share of the travel, %, of an end a person chose not to write; empty for none |
  * | center                  | FINE CENTER: straight, or set where a new center was written; empty while no person has said that the surface stands straight |
  * | neutral_was_dus         | FINE CENTER: the servo's NEUTRAL before its first write, 0.1us; empty for none |
+ * | angles                  | LIMIT RUN, TEST: none where the angle source was switched on and did not answer at the start; else empty |
  *
  * Format 1 has neither the line `plane` nor the cells after run; it is read,
  * and what they say is not known then: neither what its throws were read
  * about, the hinge line or NODE AXIS.  Format 2 is read too; it has every
- * cell but the last four, which are empty then.
+ * cell up to restore_2, format 3 every one but the last; those it has not are
+ * empty then.
  *
  * The file is written whole after every result.  It is read by
  * plane_file.h's rules: comments, line ends, the byte order mark, the
@@ -81,7 +83,7 @@ extern "C" {
 #endif
 
 /** @brief The format written and the newest one read. */
-#define PLANE_BATCH_FORMAT 3u
+#define PLANE_BATCH_FORMAT 4u
 /** @brief Bytes of a file at most. */
 #define PLANE_BATCH_MAX 6144u
 /** @brief Bytes of its path and the terminator, "batch_007.csv". */
@@ -182,6 +184,9 @@ typedef struct {
     uint8_t  center;         /**< a plane_center_t                        */
     uint16_t center_was_dus; /**< NEUTRAL before FINE CENTER's first write,
                                   0.1us; 0 none                           */
+    bool     no_angles;      /**< LIMIT RUN, TEST: the angle source was
+                                  switched on and did not answer at the
+                                  start: the run went without angles      */
 } plane_row_t;
 
 /** @brief What a plane was when its batch's file was written. */

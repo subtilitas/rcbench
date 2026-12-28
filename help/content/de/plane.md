@@ -85,7 +85,7 @@ Sind noch Servos ohne Port übrig, sagt die Karte, welches du einstecken sollst.
 
 ![Die Übersicht einer Serie](view:plane-sum-rauto-fail)
 
-ÜBERSICHT stellt die linke gegen die rechte Seite. Ein Winkel in Rot liegt um mehr als die TOLERANZ daneben; sonst wird nichts bewertet. Tippe auf eine Zeile für ihre Werte und den Grund, WIEDERHOLEN lässt dort das Servo nochmal laufen. ZURÜCKSPIELEN unter einem Namen heißt, dass ein nicht bestandener Lauf seine Werte im Servo gelassen hat.
+ÜBERSICHT stellt die linke gegen die rechte Seite. Ein Winkel in Rot liegt um mehr als die TOLERANZ daneben; sonst wird nichts bewertet. Tippe auf eine Zeile für ihre Werte und den Grund, WIEDERHOLEN lässt dort das Servo nochmal laufen. ZURÜCKSPIELEN unter einem Namen heißt, dass ein nicht bestandener Lauf seine Werte im Servo gelassen hat, OHNE WINKEL, dass die Winkelquelle beim Start von LIMIT RUN oder AUTOMATISCHEM TEST nicht antwortete.
 
 Die Übersicht sagt, was die Serie geprüft hat. Sie sagt nicht, dass das Modell fliegen darf.
 

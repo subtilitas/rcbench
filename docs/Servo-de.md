@@ -202,8 +202,9 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
   je ein [Zeichen](Screens-de.md#die-zeichen-einer-ready-zeile), die
   Bezeichnung und der Zustand. WINKEL nennt die Winkelquelle und verweigert
   nichts: ein Haken, solange der Lauf einen Winkel liest, ein Strich und
-  `AS5600 AUS` bei ausgeschalteter Quelle, ein Dreieck und `IMU X+ KEIN
-  MESSWERT` oder `NODE X+ KEIN MESSWERT`, solange sie keinen liefert. Die Versorgungszeile heißt PROG 5V am Programmierport des
+  `AS5600 AUS` bei ausgeschalteter Quelle, ein Dreieck und `AS5600 KEIN
+  MESSWERT`, `IMU X+ KEIN MESSWERT` oder `NODE X+ KEIN MESSWERT`, solange eine eingeschaltete
+  Quelle keinen liefert: der Lauf misst dann [keine Winkel](#eine-stumme-winkelquelle). Die Versorgungszeile heißt PROG 5V am Programmierport des
   rbmod-Carriers, PD MINI, wo ein PD mini das Servo speist, sonst
   VERSORGUNG. PROG 5V zeigt `EIN 5.0V` und PD MINI `EIN 5.0V 2.00A`,
   die 5.0V des Laufs und SET A von SUPPLY, `EIN BEI START 2.00A`, solange
@@ -1579,7 +1580,8 @@ und der Prüfstand auf SAFE gesetzt. Eine Lücke beginnt
 mit der Abfrage der Control-Task, die den Baustein nicht antwortend findet
 (das SENSE-Lesen alle 40ms), und endet mit dem ersten Lesen eines
 antwortenden Bausteins, mit Winkel oder mit "kein Magnet". Ein Lauf, der
-startet, während der Baustein nicht antwortet, startet in einer Lücke. Ein
+startet, während der Baustein nicht antwortet, läuft
+[ohne Winkel](#eine-stumme-winkelquelle) und hat keine Lücken. Ein
 Messwert ohne Magnet ist keine Lücke: der Baustein antwortet. Eine
 übergelaufene Warteschlange zum Bildschirm (oben) ist auch keine: am IOmcu
 fehlte kein Lesen des Bausteins. Der Bericht hat die Zeile `AS5600-Aussetzer:
@@ -1597,6 +1599,21 @@ speisen den Stopp von Blockierschwelle ([Was einen Lauf
 beendet](#was-einen-lauf-beendet)), die Messwerte des Netzteils seine
 Abschaltungen. Ein INA3221, der verstummt, während eine Lücke des AS5600
 offen ist, beendet den Lauf sofort mit dem Grund des INA3221.
+
+#### Eine stumme Winkelquelle
+
+LIMIT RUN und der Servotest starten auch, wenn die Winkelquelle, der AS5600,
+die IMU oder das Winkelmodul, eingeschaltet ist und nicht antwortet. Der Lauf
+misst dann keine Winkel, wie bei ausgeschalteter Quelle: keine Winkelspalten,
+keine Lücken. Das gilt bis zum Ende des Laufs, auch wenn die Quelle zu
+antworten beginnt. Die Zeile WINKEL der Karte BEREIT ist vorher gelb, `AS5600
+KEIN MESSWERT`. Die Karte zeigt während des Laufs und danach `AS5600 ANTWORTET
+NICHT: OHNE WINKEL GESTARTET`, der Bericht `Winkelquelle:    AS5600 antwortet
+nicht, ohne Winkel gestartet`. Eine Serie von MODELL prüft die Quelle beim
+Start jedes Servos neu ([Modelle](Planes-de.md#die-dateien)).
+
+RUDER AUTO braucht den Winkel: Seine Zeile WINKEL ist rot, solange die Quelle
+schweigt, und das Halten wird abgelehnt.
 
 #### Winkelquelle
 
@@ -1680,7 +1697,7 @@ AS5600, bei WINKELQUELLE IMU der eigene NULLPUNKT der IMU
 
 | | AS5600 | IMU | NODE |
 | --- | --- | --- | --- |
-| ein Lauf liest Winkel, wenn | AS5600 an ist und der IOmcu es an hält | beim Start ein Messwert unter 300ms Alter angezeigt wird | wie bei der IMU |
+| ein Lauf liest Winkel, wenn | AS5600 an ist, der IOmcu es an hält und das letzte Lesen beim Start einen Winkel hatte oder keinen Magneten meldete | beim Start ein Messwert unter 300ms Alter angezeigt wird | wie bei der IMU |
 | Ruhezeit | die des IOmcu, 12 Zählschritte (1,05°) | die eigene der IMU, nur die der Einstellung IMU-Achse (`IMU_STILL_DEG`, 0,5°, `imu.h`); die anderen Achsen dürfen sich bewegen | derselbe Code, nur die der Modul-Achse |
 | Lücke | antwortet nicht | 300ms kein Messwert (`IMU_STALE_MS`) | 300ms kein Frame |
 | Bericht, `Encoder:` | `AS5600 an der Welle des Ruderhorns, Mittenwert N` | `IMU X+, in AS5600-Zählschritten (0.088° je Schritt)` | `NODE X+, in AS5600-Zählschritten (0.088° je Schritt)` |
