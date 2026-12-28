@@ -228,10 +228,10 @@ static bool ra_apply(const servo_rauto_do_t *d)
     const uint8_t fam = s_ra.run.cfg.family;
     bool taken = true;
     if (d->connect && lim_pd_feeds()
-        && (!s.sup.output || !s_ra.sup_online)) {
+        && (!svs_told()->sup.output || !s_ra.sup_online)) {
         /* A PD mini the run did not start with, or one whose output is
          * off: the session would switch it on beside the rail's feed. */
-        if (s.sup.output) {
+        if (svs_told()->sup.output) {
             servo_rauto_supply_changed(&s_ra.run, test_now());
         } else {
             servo_rauto_abort(&s_ra.run, SERVO_TEST_AB_SUPPLY_OFF,
@@ -277,6 +277,7 @@ static void ra_drive_range(void)
  *         where a refusal ended it in the first. */
 static void ra_step(void)
 {
+    const svs_told_t *told = svs_told();
     for (int k = 0; k < 2; ++k) {
         float deg = 0.0f;
         const bool have = defl_now(&deg);
@@ -292,9 +293,10 @@ static void ra_step(void)
             .angle_valid = have,
             .angle_deg   = deg,
             .still_ms    = have ? s_ra.still_ms : 0u,
-            .settle_ms   = (enc_src() == SERVO_ANGLE_IMU)    ? s.imu_settle_ms
-                           : (enc_src() == SERVO_ANGLE_NODE) ? s.nod_settle_ms
-                                                             : 0u,
+            .settle_ms   = (enc_src() == SERVO_ANGLE_IMU)
+                           ? told->imu_settle_ms
+                           : (enc_src() == SERVO_ANGLE_NODE)
+                             ? told->nod_settle_ms : 0u,
             .grav        = svs_grav_now(),
         };
         servo_rauto_do_t d;
@@ -434,7 +436,7 @@ static void ra_ended(void)
         return;
     }
     s_ra.seen = false;
-    servo_line_clear(&s.nod_line);  /* the angle is the axis' again */
+    servo_line_clear(svs_node_line());  /* the angle is the axis' again */
     ra_widen();
     s_ra.off_due = s_ra.run.verdict == SERVO_RAUTO_FAIL;
     nr_done(s_ra.run.verdict != SERVO_RAUTO_PASS || s_ra.run.return_cut,
@@ -503,13 +505,14 @@ bool rauto_answer(servo_ask_kind_t kind, bool go_on)
 
 void rauto_meter_follow(servo_source_id_t id, uint32_t changes)
 {
+    const svs_told_t *told = svs_told();
     if (!svs_rauto_running() || nr_on()
         || (id == SERVO_SOURCE_INA3221 && changes == s_ra.changes)) {
         return;
     }
     servo_test_abort_t why = SERVO_TEST_AB_INA_METER;
-    if (s.have_drop && (int32_t)(s.drop_at - s_ra.changes) > 0) {
-        why = test_abort_of(s.drop_why);
+    if (told->have_drop && (int32_t)(told->drop_at - s_ra.changes) > 0) {
+        why = test_abort_of(told->drop_why);
     }
     rauto_end_now(why);
 }
@@ -602,13 +605,14 @@ void rauto_begin(void)
  */
 static void ra_line_begin(void)
 {
+    const svs_told_t *told = svs_told();
     const servo_run_cfg_t *c = svs_run_cfg();
     const servo_grav_t g = svs_grav_now();
     s_ra.lined = false;
     if (c == NULL || !c->angle.own || !c->ask_move
         || g.state != (uint8_t)SERVO_GRAV_OK
-        || !servo_line_set(&s.nod_line, 90.0f * (float)s.nod_axis, g.g,
-                           s.nod_neg)) {
+        || !servo_line_set(svs_node_line(), 90.0f * (float)told->nod_axis, g.g,
+                           told->nod_neg)) {
         return;
     }
     rudder_zero_at(0.0f);
@@ -621,6 +625,7 @@ static void ra_line_begin(void)
  */
 static bool ra_start(void)
 {
+    const svs_told_t *told = svs_told();
     s_ra.note = rauto_blocked();
     if (s_ra.note != NULL) {
         return false;
@@ -635,7 +640,7 @@ static bool ra_start(void)
         return false;
     }
     svs_run_went();
-    s_ra.changes   = s.changes;
+    s_ra.changes   = told->changes;
     s_ra.sup_watch = false;
     ra_line_begin();
     if (!nr_begin()) {      /* a node port without its stream */
@@ -646,8 +651,8 @@ static bool ra_start(void)
     if (!lim_no_pd()) {
         servo_test_reading_t r;
         memset(&r, 0, sizeof(r));
-        if (s.have_sup) {
-            r = test_reading_of(&s.sup);
+        if (told->have_sup) {
+            r = test_reading_of(&told->sup);
         }
         rauto_supply(&r);
     }
@@ -725,16 +730,18 @@ void rauto_feed_window(const servo_test_win_t *w)
 void rauto_line_taken(uint8_t axis, float off_deg, float turned_deg,
                       const float room[2])
 {
+    const svs_told_t *told = svs_told();
     s_ra.lined = true;
-    (void)servo_ask_line(&s_ra.run.ask, s.nod_neg ? -turned_deg : turned_deg);
-    const float as_read[2] = { s.nod_neg ? -room[1] : room[0],
-                               s.nod_neg ? -room[0] : room[1] };
+    (void)servo_ask_line(&s_ra.run.ask,
+                         told->nod_neg ? -turned_deg : turned_deg);
+    const float as_read[2] = { told->nod_neg ? -room[1] : room[0],
+                               told->nod_neg ? -room[0] : room[1] };
     (void)servo_rauto_room(&s_ra.run, as_read);
     /* The angle on show is the axis' until the next reading. */
-    s.enc_valid = false;
+    svs_enc_drop();
     rudder_zero_at(0.0f);
     servo_rauto_cfg_t *r = &s_ra.run.cfg;
-    (void)servo_angle_name(SERVO_ANGLE_NODE, axis, s.nod_neg, r->source,
+    (void)servo_angle_name(SERVO_ANGLE_NODE, axis, told->nod_neg, r->source,
                            sizeof(r->source));
     (void)snprintf(r->line, sizeof(r->line), "%.1f",
                    (double)(off_deg - 90.0f * (float)axis));

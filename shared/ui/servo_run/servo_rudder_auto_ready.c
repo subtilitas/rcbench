@@ -119,6 +119,7 @@ int rauto_checks(void)
 
 const char *rauto_check(int k)
 {
+    const svs_told_t *told = svs_told();
     if (nr_on()) {
         /* A node port: no carrier, PD mini or PORT PWM, and a programming
          * port of the node's IOmcu; the port, the stream and the rail are
@@ -162,7 +163,7 @@ const char *rauto_check(int k)
         /* The programming port before the meter: the meter is the channel
          * watching the target, and on the rbmod carrier the bench's
          * outputs have none until one is bound as SERVO PWM. */
-        return (s.drive_target == 0u) ? TR(RA_PROG_PORT) : NULL;
+        return (told->drive_target == 0u) ? TR(RA_PROG_PORT) : NULL;
     case CK_METER:
         return lim_meter_why();
     case CK_NOT_PORT:
@@ -173,7 +174,7 @@ const char *rauto_check(int k)
     case CK_PWM:
         /* A programmer holding the port before PORT PWM: its session is
          * why no pulse runs, whatever the setting says. */
-        return (!s.drive_pwm || prog_reg_servo_holds()) ? lim_pwm_why()
+        return (!told->drive_pwm || prog_reg_servo_holds()) ? lim_pwm_why()
                                                         : NULL;
     case CK_RANGE: {
         /* The end pulses lie inside the bench's own range. */
@@ -322,8 +323,9 @@ rauto_row_t rauto_row_of(const char *why)
  */
 static bool rail_dead(void)
 {
-    return s.have_win && s.win.voltage
-           && s.win.mean_mv < (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV;
+    const svs_told_t *told = svs_told();
+    return told->have_win && told->win.voltage
+           && told->win.mean_mv < (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV;
 }
 
 bool rauto_seq_fixes(const char *why)
@@ -478,7 +480,7 @@ bool rauto_ready_row(int i, rdy_row_t *r)
         /* The whole text for the band, its tag on the row. */
         r->st = (uint8_t)RDY_BAD;
         ready_set_why(r, mine);
-    } else if (i == RAR_PWM && !s.drive_pwm && svs_bench_safe()
+    } else if (i == RAR_PWM && !svs_told()->drive_pwm && svs_bench_safe()
                && !nr_on()) {
         /* PORT PWM on, the pulse not yet: it comes with the PROG 5V the
          * hold switches, which the read-back waits for. */

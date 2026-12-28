@@ -197,6 +197,7 @@ servo_note_t servo_in_force_note(char *l1, char *l2, size_t size, uint16_t hz,
 
 servo_note_t svs_rate_note(char *l1, char *l2, size_t n)
 {
+    const svs_told_t *told = svs_told();
     port_ref_t node;
     if (port_ref_node(servo_node_target(), &node)) {
         /* A node port runs at its own rate: the bench's outputs and the
@@ -212,23 +213,23 @@ servo_note_t svs_rate_note(char *l1, char *l2, size_t n)
         snprintf(l2, n, "%s", TR(SV_IN_FORCE_NODE_2));
         return SERVO_NOTE_NEWS;
     }
-    const servo_rate_state_t st = (s.rate_hz == s.frame_hz
-                                   || s.rate_st == SERVO_RATE_UNSUPPORTED)
-                                      ? s.rate_st
+    const servo_rate_state_t st = (told->rate_hz == s.frame_hz
+                                   || told->rate_st == SERVO_RATE_UNSUPPORTED)
+                                      ? told->rate_st
                                       : SERVO_RATE_UNSENT;
     servo_note_t warn = SERVO_NOTE_WARN_1;
     switch (st) {
     case SERVO_RATE_IN_FORCE:
-        warn = servo_in_force_note(l1, l2, n, s.frame_hz, s.drive_target,
-                                   s.drive_pin, s.drive_pwm,
+        warn = servo_in_force_note(l1, l2, n, s.frame_hz, told->drive_target,
+                                   told->drive_pin, told->drive_pwm,
                                    settings_get_int(SET_SERVO_TARGET));
         break;
     case SERVO_RATE_IN_FORCE_SURFACES:
         /* With no link the same "not known" line as from 4.19. */
-        if (s.drive_target == SERVO_SCREEN_TARGET_NO_LINK) {
+        if (told->drive_target == SERVO_SCREEN_TARGET_NO_LINK) {
             warn = servo_in_force_note(l1, l2, n, s.frame_hz,
-                                       s.drive_target, s.drive_pin,
-                                       s.drive_pwm,
+                                       told->drive_target, told->drive_pin,
+                                       told->drive_pwm,
                                        settings_get_int(SET_SERVO_TARGET));
             break;
         }

@@ -601,10 +601,10 @@ static void draw_readings(gfx_canvas_t *c)
     char mea[16];
     if (enc_shown()) {
         (void)svs_angle_text(mea, sizeof(mea), enc_deg_now(), true);
-    } else if (s.have_feedback && enc_src() == SERVO_ANGLE_AS5600
+    } else if (svs_told()->have_feedback && enc_src() == SERVO_ANGLE_AS5600
                && !settings_get_bool(SET_ENC_EN)) {
         /* No angle source chosen: the servo's own feedback. */
-        snprintf(mea, sizeof(mea), "%+.1f", (double)s.measured_deg);
+        snprintf(mea, sizeof(mea), "%+.1f", (double)svs_told()->measured_deg);
     } else {
         snprintf(mea, sizeof(mea), "---");
     }

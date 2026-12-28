@@ -495,10 +495,12 @@ void nr_port_line(unsigned k, char *out, size_t on)
 void nr_run_lines(char *out, size_t on, char *meter, size_t mn,
                   uint16_t *shunt)
 {
+    const svs_told_t *told = svs_told();
     const unsigned k = servo_node_target();
     if (k == 0u) {
-        (void)servo_target_line(out, on, s.drive_target, s.drive_pin,
-                                s.drive_pwm, s.pins, s.pin_proto, s.pins_known);
+        (void)servo_target_line(out, on, told->drive_target, told->drive_pin,
+                                told->drive_pwm, told->pins, told->pin_proto,
+                                told->pins_known);
         if (meter != NULL) {
             (void)sensors_rows_meter(meter, mn);
         }

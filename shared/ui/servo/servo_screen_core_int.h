@@ -1,16 +1,16 @@
 /**
  * @file
- * @brief The SERVO screen's seam between its own five files.
+ * @brief The SERVO screen's seam between its own six files.
  *
- * The SERVO screen's own seam, between the five files the screen itself
- * is: servo_screen.c, the state, the profile, the command and the
- * screen's hooks; servo_screen_sweep.c, the sweep and the frame step;
+ * The SERVO screen's own seam, between the six files the screen itself
+ * is: servo_screen.c, the shared state, the profile, the command and the
+ * screen's hooks; servo_screen_arm.c, ARM and the gate; servo_screen_sweep.c, the sweep and the frame step;
  * servo_screen_link.c, what the panel reports to the screen and takes
  * from it; servo_screen_touch.c, the presses, the dial and the knob; and
  * servo_screen_draw.c, the drawing.  It holds the dial's geometry, the
- * rail's reading, and the functions one of the five calls of another,
+ * rail's reading, and the functions one of the six calls of another,
  * prefixed svs_: among them the conversions between angle, pulse and
- * command in servo_screen.c.  Nothing outside these five files includes
+ * command in servo_screen.c.  Nothing outside these six files includes
  * this header but servo_rudder_panel.c, RUDDER's task, whose buttons
  * command the horn as the output card's CENTER does, and servo_guide.c,
  * whose guide pages mark the dial; the seam with the
@@ -265,6 +265,19 @@ void svs_tick_body(float dt_s);
 
 /* servo_screen_link.c */
 
+/** @brief The screen's start: nothing told, the link up, the supply's model
+ *         the meter, no node line, and both plots empty. */
+void svs_told_reset(void);
+/** @brief The servo rail's power plot, from its meter (svs_rail_now()).
+ *  @return it */
+ui_plot_t *svs_rail_plot(void);
+/** @brief The rbmod carrier's PROG 5V's plot, which the box s.p5 feeds.
+ *  @return it */
+ui_plot_t *svs_p5_plot(void);
+/** @brief The node stream's period the rail plot's points are at.
+ *  @return it, ms; 0 none */
+uint16_t svs_plot_period_ms(void);
+
 /**
  * @brief @p x in units of 1/@p per, rounded half away from zero, held to
  *        +-10^8.
@@ -298,7 +311,7 @@ typedef struct {
     rail_t      r;         /**< its reading                                 */
     char        name[24];  /**< the meter: `PD MINI`, `0x41 CH1`, `PROG 5V 0x40 CH3` */
     const char *word;      /**< the warning after the name, or NULL         */
-    ui_plot_t  *plot;      /**< its plot: s.power or s.p5_power             */
+    ui_plot_t  *plot;      /**< its plot: svs_rail_plot() or svs_p5_plot()  */
 } svs_feed_t;
 
 /**

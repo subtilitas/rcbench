@@ -29,8 +29,8 @@ void run_probe(run_probe_t *o)
     o->trim  = s.trim_us;
     o->flags = (s.reverse ? 1 : 0) | (s.test_hv ? 2 : 0)
                | (lim_mode_prog() ? 4 : 0) | (lim_mode_pulses() ? 8 : 0)
-               | (s.imu_neg ? 16 : 0) | (s.nod_neg ? 32 : 0)
-               | (s.imu_axis << 8) | (s.nod_axis << 12);
+               | (svs_told()->imu_neg ? 16 : 0) | (svs_told()->nod_neg ? 32 : 0)
+               | (svs_told()->imu_axis << 8) | (svs_told()->nod_axis << 12);
     o->zero   = servo_state_rudder()->zero_deg;
     o->zeroed = servo_state_rudder()->zeroed ? 1 : 0;
     o->fn     = s.fn;
@@ -103,8 +103,8 @@ void run_probe_mark(void)
 
 bool run_probe_line(float *off_deg)
 {
-    *off_deg = s.nod_line.off_deg;
-    return s.nod_line.on && rauto_lined();
+    *off_deg = svs_node_line()->off_deg;
+    return svs_node_line()->on && rauto_lined();
 }
 
 bool run_probe_ends_moved(void)

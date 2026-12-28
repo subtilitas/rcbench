@@ -331,7 +331,7 @@ static void value_edge(ui_value_edge_t edge, servo_test_abort_t why)
          * already at.
          */
         s.commanded_deg = svs_rest_deg();
-        if (!s.have_feedback) {
+        if (!svs_told()->have_feedback) {
             s.shown_cmd = (float)outputs_role_rest(OUT_ROLE_SURFACE);
             s.shown_deg = s.commanded_deg;
             /* And where it was drawn before the arm is no part of where

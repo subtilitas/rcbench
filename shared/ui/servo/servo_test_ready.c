@@ -140,14 +140,16 @@ static bool node_skips(int k)
  *  @return true when the tester drives a PROG PORT */
 static bool port_target(void)
 {
-    return s.drive_target >= 1u && s.drive_target <= LINK_PG_PORTS_MAX;
+    const svs_told_t *told = svs_told();
+    return told->drive_target >= 1u && told->drive_target <= LINK_PG_PORTS_MAX;
 }
 
 /** @brief Whether a PD mini answers that the steps set: not the panel's
  *         model.  @return true when a PD mini answers that the steps set */
 static bool pd_real(void)
 {
-    return s.have_sup && s.sup.online && !supply_screen_model();
+    const svs_told_t *told = svs_told();
+    return told->have_sup && told->sup.online && !supply_screen_model();
 }
 
 /**
@@ -158,9 +160,11 @@ static bool pd_real(void)
  */
 static bool fed_elsewhere(void)
 {
-    return pd_real() && !s.sup.output && s.source == SERVO_SOURCE_INA3221
-           && s.have_win && s.win.voltage
-           && s.win.mean_mv >= (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV;
+    const svs_told_t *told = svs_told();
+    return pd_real() && !told->sup.output
+           && told->source == SERVO_SOURCE_INA3221
+           && told->have_win && told->win.voltage
+           && told->win.mean_mv >= (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV;
 }
 
 _Static_assert(CK_COUNT < (int)SERVO_RUN_WHY_MAX,
@@ -173,6 +177,7 @@ int test_checks(void)
 
 const char *test_check(int k)
 {
+    const svs_told_t *told = svs_told();
     if (nr_on() && node_skips(k)) {
         return NULL;
     }
@@ -197,7 +202,7 @@ const char *test_check(int k)
         /* A port off the carrier: its pulse, which a programmer holding
          * the port takes away too. */
         return (port_target() && !prog_choice_carrier()
-                && (!s.drive_pwm || prog_reg_servo_holds()))
+                && (!told->drive_pwm || prog_reg_servo_holds()))
                    ? lim_pwm_why() : NULL;
     case CK_BUSY:
         return svs_run_files_busy()
@@ -207,7 +212,7 @@ const char *test_check(int k)
                 && !settings_get_bool(SET_SERVO_BROWNOUT))
                    ? ui_servo_str(SERVO_STR_START_NO_STEPS) : NULL;
     case CK_NO_SUPPLY:
-        return (!s.have_sup || !s.sup.online)
+        return (!told->have_sup || !told->sup.online)
                    ? ui_servo_str(SERVO_STR_START_NO_SUPPLY) : NULL;
     case CK_FED:
         return fed_elsewhere() ? TR(TST_RAIL_FED) : NULL;
@@ -404,7 +409,7 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
                                         : supply_screen_set_i());
         snprintf(b, n, "%s %s",
                  supply_screen_model() ? TR(SV_METER_MODEL)
-                                       : ui_on_off(s.sup.output),
+                                       : ui_on_off(svs_told()->sup.output),
                  a);
         break;
     }
@@ -486,7 +491,8 @@ bool test_ready_row(int i, rdy_row_t *r)
         /* The whole text for the band, its tag on the row. */
         r->st = (uint8_t)RDY_BAD;
         ready_set_why(r, mine);
-    } else if (!running && i == TRR_PD && pd_real() && !s.sup.output) {
+    } else if (!running && i == TRR_PD && pd_real()
+               && !svs_told()->sup.output) {
         /* The run's first step switches it on at its own voltage, at
          * SET A. */
         r->st = (uint8_t)RDY_SEQ;

@@ -290,7 +290,7 @@ void svs_run_watch(void)
     }
     /* Between two ports a loss under a frame is one too. */
     const servo_run_code_t gone = svs_watch_code(false);
-    row.cut = !s.link_up || gone == SERVO_RUN_C_LINK
+    row.cut = !svs_told()->link_up || gone == SERVO_RUN_C_LINK
                           ? (uint16_t)SERVO_RUN_C_LINK
               : node != 0u ? node
               : ui_router_status()->faults != 0u || gone != SERVO_RUN_C_NONE
@@ -686,7 +686,7 @@ servo_run_cfg_err_t servo_run_configure(const servo_run_cfg_t *c)
     if (c->angle.own) {
         /* The reading held is of the source and the axis before, however
          * old: no zero is taken from it, the next reading gives one. */
-        s.enc_valid = false;
+        svs_enc_drop();
     }
     if (c->kind == SERVO_RUN_RAUTO) {
         /* The neutral of another surface is none of this one's. */
@@ -781,14 +781,16 @@ void svs_run_reset(void)
  */
 static void quiet_follow(void)
 {
+    const svs_told_t *told = svs_told();
     const servo_seq_t *q = svs_seq();
-    if (nr_on() || !svs_seq_busy() || !q->parts_on || value_live() || !s.have_win
-        || !s.win.stamped || !s.win.current
-        || (int32_t)(s.win.taken_ms - (uint32_t)SENSE_LINK_WINDOW_MS
+    if (nr_on() || !svs_seq_busy() || !q->parts_on || value_live()
+        || !told->have_win
+        || !told->win.stamped || !told->win.current
+        || (int32_t)(told->win.taken_ms - (uint32_t)SENSE_LINK_WINDOW_MS
                      - q->parts_ms) < 0) {
         return;
     }
-    const int ma = s.win.mean_ma;
+    const int ma = told->win.mean_ma;
     taken.quiet = true;
     taken.quiet_ma = (uint16_t)(ma < 0 ? -ma : ma);
 }

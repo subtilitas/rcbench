@@ -145,21 +145,23 @@ static float src_defl_now(void)
  */
 static uint32_t src_key(void)
 {
+    const svs_told_t *told = svs_told();
     if (enc_src() == SERVO_ANGLE_NODE) {
         /* A new node zero moves every node angle, as the IMU's does; the
          * angle about a run's hinge line is another one than the axis'. */
-        return 0x80000000u + 2u + 2u * (s.nod_axis & 1u)
-               + (s.nod_neg ? 1u : 0u)
-               + 16u * ((s.nod_zero_gen + s.nod_line.gen) & 0x07FFFFFFu);
+        return 0x80000000u + 2u + 2u * (told->nod_axis & 1u)
+               + (told->nod_neg ? 1u : 0u)
+               + 16u * ((told->nod_zero_gen
+                         + svs_node_line()->gen) & 0x07FFFFFFu);
     }
     if (enc_src() != SERVO_ANGLE_IMU) {
         return 1u;
     }
     /* A new IMU zero moves every IMU angle, and ALGORITHM changes the
      * sensor's fusion: each is another source too. */
-    return 2u + 2u * (s.imu_axis & 3u) + (s.imu_neg ? 1u : 0u)
+    return 2u + 2u * (told->imu_axis & 3u) + (told->imu_neg ? 1u : 0u)
            + (settings_get_int(SET_IMU_ALGO) == 1 ? 8u : 0u)
-           + 16u * (s.imu_zero_gen & 0x07FFFFFFu);
+           + 16u * (told->imu_zero_gen & 0x07FFFFFFu);
 }
 
 /** @brief SET_RUDDER_ZERO_KEY of a zero saved on the AS5600, the one
@@ -281,10 +283,10 @@ rudder_src_t rudder_source(void)
     if (enc_src() == SERVO_ANGLE_AS5600 && !settings_get_bool(SET_ENC_EN)) {
         return RUD_SRC_OFF;
     }
-    if (!s.link_up) {
+    if (!svs_told()->link_up) {
         return RUD_SRC_NO_LINK;
     }
-    if (s.enc_no_magnet) {
+    if (svs_told()->enc_no_magnet) {
         return RUD_SRC_NO_MAGNET;
     }
     return enc_shown() ? RUD_SRC_LIVE : RUD_SRC_STALE;
@@ -334,7 +336,7 @@ bool rudder_steps_shown(void)
     /* AUTO's view has its plot in the slot; a knob that answers moves the
      * horn by itself. */
     return !rauto_viewed()
-           && !(settings_get_bool(SET_KNOB_EN) && s.knob_answers);
+           && !(settings_get_bool(SET_KNOB_EN) && svs_told()->knob_answers);
 }
 
 gfx_rect_t rudder_rect(rudder_ctl_t k)

@@ -236,7 +236,8 @@ int servo_screen_limit_phase(void)
  */
 bool lim_pd_answers(void)
 {
-    return s.have_sup && s.sup.online && !supply_screen_model();
+    const svs_told_t *told = svs_told();
+    return told->have_sup && told->sup.online && !supply_screen_model();
 }
 
 /* The rbmod carrier's port: the fixed 5V on the PROG 5V box, which the
@@ -244,8 +245,8 @@ bool lim_pd_answers(void)
  * servo rails does. */
 bool lim_fixed_supply(void)
 {
-    return !nr_on() && prog_choice_carrier() && s.drive_target >= 1u
-           && s.drive_target <= LINK_PG_PORTS_MAX;
+    return !nr_on() && prog_choice_carrier() && svs_told()->drive_target >= 1u
+           && svs_told()->drive_target <= LINK_PG_PORTS_MAX;
 }
 
 /**
@@ -278,17 +279,18 @@ void lim_meter_note(void)
  *  @return true while that is so */
 static bool meter_being_set(void)
 {
+    const svs_told_t *told = svs_told();
     lim_meter_note();
     if (s_lim.fast_new && test_now() - s_lim.fast_ms >= SERVO_METER_SET_MS) {
         s_lim.fast_new = false;
     }
-    return s_lim.fast_new && s.link_up
-           && (s.src_why == SERVO_SOURCE_WHY_NONE
-               || s.src_why == SERVO_SOURCE_WHY_OFF     /* before it: none */
-               || s.src_why == SERVO_SOURCE_WHY_NOT_HELD
-               || s.src_why == SERVO_SOURCE_WHY_SILENT
-               || s.src_why == SERVO_SOURCE_WHY_NO_WINDOW
-               || s.src_why == SERVO_SOURCE_WHY_SETTLING);
+    return s_lim.fast_new && told->link_up
+           && (told->src_why == SERVO_SOURCE_WHY_NONE
+               || told->src_why == SERVO_SOURCE_WHY_OFF /* before it: none */
+               || told->src_why == SERVO_SOURCE_WHY_NOT_HELD
+               || told->src_why == SERVO_SOURCE_WHY_SILENT
+               || told->src_why == SERVO_SOURCE_WHY_NO_WINDOW
+               || told->src_why == SERVO_SOURCE_WHY_SETTLING);
 }
 
 bool lim_meter_settles(const char *why)
@@ -305,27 +307,28 @@ bool lim_meter_settles(const char *why)
  * bound as SERVO PWM (settings_sensors_set_tester_rail()). */
 const char *lim_meter_why(void)
 {
+    const svs_told_t *told = svs_told();
     if (nr_on()) {
         return nr_meter_why();      /* the node's channel stream */
     }
     const bool wait = meter_being_set()
                       && settings_sensors_fast() != LINK_SM_FAST_NONE;
-    if (wait && (s.source != SERVO_SOURCE_INA3221 || !s.have_win
-                 || s.src_why != SERVO_SOURCE_WHY_NONE)) {
+    if (wait && (told->source != SERVO_SOURCE_INA3221 || !told->have_win
+                 || told->src_why != SERVO_SOURCE_WHY_NONE)) {
         return TR(SV_LIM_INA_SETTLES);
     }
     if (settings_sensors_fast() == LINK_SM_FAST_NONE
-        || s.src_why == SERVO_SOURCE_WHY_OFF
-        || s.src_why == SERVO_SOURCE_WHY_OLD
-        || s.src_why == SERVO_SOURCE_WHY_NOT_HELD) {
+        || told->src_why == SERVO_SOURCE_WHY_OFF
+        || told->src_why == SERVO_SOURCE_WHY_OLD
+        || told->src_why == SERVO_SOURCE_WHY_NOT_HELD) {
         return TR(SV_LIM_INA_SETUP);
     }
-    if (!s.link_up || s.src_why == SERVO_SOURCE_WHY_NO_LINK
-        || s.src_why == SERVO_SOURCE_WHY_SILENT
-        || s.src_why == SERVO_SOURCE_WHY_RESET) {
+    if (!told->link_up || told->src_why == SERVO_SOURCE_WHY_NO_LINK
+        || told->src_why == SERVO_SOURCE_WHY_SILENT
+        || told->src_why == SERVO_SOURCE_WHY_RESET) {
         return TR(SV_LIM_INA_OFFLINE);
     }
-    if (s.source != SERVO_SOURCE_INA3221 || !s.have_win) {
+    if (told->source != SERVO_SOURCE_INA3221 || !told->have_win) {
         return TR(SV_LIM_INA_NO_WIN);
     }
     return NULL;
@@ -356,6 +359,7 @@ const char *lim_pwm_why(void)
  * the rbmod carrier's port the PROG 5V box on stands for the PD mini. */
 const char *lim_prog_why(void)
 {
+    const svs_told_t *told = svs_told();
     if (nr_on()) {
         /* A node port: the programmer free, and the node's half of it
          * (prog_node.h); the port's switch cycles the servo's supply. */
@@ -365,8 +369,9 @@ const char *lim_prog_why(void)
         return (prog_reg_servo_holds() || !lim_seam_ready(lim_family()))
                    ? TR(SV_LIM_PROG_BUSY) : nr_prog_why();
     }
-    if (s.drive_target == 0u || s.drive_target == SERVO_SCREEN_TARGET_UNKNOWN
-        || s.drive_target == SERVO_SCREEN_TARGET_NO_LINK) {
+    if (told->drive_target == 0u
+        || told->drive_target == SERVO_SCREEN_TARGET_UNKNOWN
+        || told->drive_target == SERVO_SCREEN_TARGET_NO_LINK) {
         return TR(SV_LIM_PROG_PORT);
     }
     if (!svs_lim_running()
@@ -386,7 +391,7 @@ const char *lim_prog_why(void)
     /* A PD mini that answers with its output off, on a rail fed from
      * elsewhere: the read session's ENTER would switch it on beside that
      * supply, and the run ends on an output switched on. */
-    if (!svs_lim_running() && lim_pd_feeds() && !s.sup.output) {
+    if (!svs_lim_running() && lim_pd_feeds() && !told->sup.output) {
         return TR(SV_LIM_PROG_PD_OFF);
     }
     /* No PD mini to set: an external supply, or the model.  The servo
@@ -394,7 +399,7 @@ const char *lim_prog_why(void)
      * IOmcu asks of a PD mini, which it cannot check here.  At the
      * start only: the rail is the run's to watch after it. */
     if (!svs_lim_running() && !lim_pd_feeds()
-        && (!s.win.voltage || s.win.mean_mv < KST_PORT_SUPPLY_MIN_MV)) {
+        && (!told->win.voltage || told->win.mean_mv < KST_PORT_SUPPLY_MIN_MV)) {
         return TR(SV_LIM_PROG_RAIL);
     }
     return NULL;
@@ -481,6 +486,7 @@ static void lim_cfg(servo_limrun_cfg_t *c)
  */
 static bool lim_apply(const servo_limrun_do_t *d)
 {
+    const svs_told_t *told = svs_told();
     bool again = false;
     if (d->command && value_live() && nr_cmd_ok(d->cmd_us)) {
         s.commanded_deg = us_to_deg(d->cmd_us);
@@ -516,11 +522,12 @@ static bool lim_apply(const servo_limrun_do_t *d)
     const uint8_t fam = s_lim.run.cfg.family;
     bool taken = true;
     if (d->connect && lim_pd_feeds()
-        && ((!s.sup.output && !s_lim.run.own_off) || !s_lim.run.sup_online)) {
+        && ((!told->sup.output && !s_lim.run.own_off)
+            || !s_lim.run.sup_online)) {
         /* A PD mini the run did not start with, or one whose output is
          * off: the session would switch it on beside the rail's feed.
          * The run ends as a reading outside a session ends it. */
-        servo_limrun_supply_refused(&s_lim.run, s.sup.output, test_now());
+        servo_limrun_supply_refused(&s_lim.run, told->sup.output, test_now());
         again = true;
     } else if (d->connect) {
         /* 5.0V, whatever the programmers' own voltage reads; the PD
@@ -557,7 +564,7 @@ static void lim_step(void)
             .safe      = !bench_arming() && !svs_armed()
                          && nr_safe(),
             .enc_valid = enc_shown()
-                         && (enc_wireless() || s.enc_held),
+                         && (enc_wireless() || svs_told()->enc_held),
             .enc_deg   = enc_deg_now(),
             .still_ms  = rauto_still_ms(),
             .grav      = svs_grav_now(),
@@ -794,13 +801,14 @@ bool lim_center_only(void)
  * start and nothing else. */
 void lim_meter_follow(servo_source_id_t id, uint32_t changes)
 {
+    const svs_told_t *told = svs_told();
     if (!svs_lim_running() || nr_on()
         || (id == SERVO_SOURCE_INA3221 && changes == s_lim.changes)) {
         return;
     }
     servo_test_abort_t why = SERVO_TEST_AB_INA_METER;
-    if (s.have_drop && (int32_t)(s.drop_at - s_lim.changes) > 0) {
-        why = test_abort_of(s.drop_why);
+    if (told->have_drop && (int32_t)(told->drop_at - s_lim.changes) > 0) {
+        why = test_abort_of(told->drop_why);
     }
     lim_end_now(why);
 }
@@ -836,6 +844,7 @@ void lim_begin(void)
  */
 static bool lim_start(void)
 {
+    const svs_told_t *told = svs_told();
     s_lim.note = lim_blocked();
     if (s_lim.note != NULL) {
         return false;
@@ -856,13 +865,13 @@ static bool lim_start(void)
     svs_run_went();
     /* The same output for the card, which words it at each draw. */
     s_lim.out.node   = (uint8_t)servo_node_target();
-    s_lim.out.target = s.drive_target;
-    s_lim.out.gpio   = s.drive_pin;
-    s_lim.out.pwm    = s.drive_pwm;
-    s_lim.out.known  = s.pins_known;
-    s_lim.out.pins   = s.pins;
-    s_lim.out.proto  = s.pin_proto;
-    s_lim.changes = s.changes;
+    s_lim.out.target = told->drive_target;
+    s_lim.out.gpio   = told->drive_pin;
+    s_lim.out.pwm    = told->drive_pwm;
+    s_lim.out.known  = told->pins_known;
+    s_lim.out.pins   = told->pins;
+    s_lim.out.proto  = told->pin_proto;
+    s_lim.changes = told->changes;
     s_lim.safe_due = false;
     if (!nr_begin()) {
         /* A node port without its stream: ended before anything moves. */
@@ -878,12 +887,12 @@ static bool lim_start(void)
          * run.  Not on the carrier's port, whose supply is the PROG 5V. */
         servo_test_reading_t r;
         memset(&r, 0, sizeof(r));
-        if (s.have_sup) {
-            r = test_reading_of(&s.sup);
+        if (told->have_sup) {
+            r = test_reading_of(&told->sup);
         }
         servo_limrun_supply(&s_lim.run, &r, test_now());
     }
-    if (!s.enc_valid && !s.enc_no_magnet) {
+    if (!told->enc_valid && !told->enc_no_magnet) {
         /* An encoder not answering as the run starts: a gap from here,
          * ridden through for SERVO_GAP_MAX_MS (servo_limrun_encoder()). */
         const servo_test_enc_t none = { .valid = false,

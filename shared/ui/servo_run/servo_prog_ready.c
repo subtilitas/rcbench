@@ -325,7 +325,7 @@ bool prog_ready_row(int i, rdy_row_t *r)
         r->fix = true;
         if (prog_node_k() != 0u) {
             node_port_row(&ps, r);
-        } else if (s.drive_target == 0u) {
+        } else if (svs_told()->drive_target == 0u) {
             r->st = (uint8_t)RDY_IDLE;
             ready_set_why(r, TR(KP_NEED_TARGET_2));      /* NO PROG PORT */
         } else {
@@ -341,7 +341,7 @@ bool prog_ready_row(int i, rdy_row_t *r)
     case PRR_SUPPLY:
         if (prog_node_k() != 0u) {
             node_supply_row(&ps, r);
-        } else if (s.drive_target == 0u) {
+        } else if (svs_told()->drive_target == 0u) {
             no_port_supply_row(r);
         } else {
             supply_row(&ps, r);
@@ -399,7 +399,7 @@ void prog_ready_tap(int i)
         prog_session_t ps;
         session_now(&ps);
         /* On OUTPUTS no session names its supply: the one the row names. */
-        const bool p5 = (s.drive_target == 0u)
+        const bool p5 = (svs_told()->drive_target == 0u)
                             ? !pd_on() : ps.supply == (uint8_t)PROG_SES_5V;
         if (prog_node_k() != 0u) {
             /* The node's port, as the SERVO NODE screen's OFF. */

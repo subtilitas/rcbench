@@ -195,7 +195,8 @@ bool servo_run_about_line(uint8_t axis, float off_deg, const float room[2])
         || g[1].state != (uint8_t)SERVO_GRAV_OK
         || !hinge_about(g[0].g, off_deg, &turn[0])
         || !hinge_about(g[1].g, off_deg, &turn[1])
-        || !servo_line_set(&s.nod_line, off_deg, g[0].g, s.nod_neg)) {
+        || !servo_line_set(svs_node_line(), off_deg, g[0].g,
+                           svs_told()->nod_neg)) {
         return false;
     }
     rauto_line_taken(axis, off_deg, hinge_wrap_deg(turn[1] - turn[0]), room);

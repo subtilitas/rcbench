@@ -85,7 +85,8 @@ static void test_apply(const servo_test_do_t *d);
  *         without feedback */
 static uint16_t horn_us(void)
 {
-    return s.have_feedback ? svs_deg_to_us(s.measured_deg) : 0u;
+    const svs_told_t *told = svs_told();
+    return told->have_feedback ? svs_deg_to_us(told->measured_deg) : 0u;
 }
 
 /*
@@ -97,15 +98,16 @@ static uint16_t horn_us(void)
  */
 void test_meter_follow(servo_source_id_t id, uint32_t changes)
 {
+    const svs_told_t *told = svs_told();
     if (!svs_test_running()) {
         return;
     }
     const servo_test_meter_now_t m = {
         .ina3221    = id == SERVO_SOURCE_INA3221,
         .changes    = changes,
-        .dropped    = s.have_drop ? test_abort_of(s.drop_why)
+        .dropped    = told->have_drop ? test_abort_of(told->drop_why)
                                   : SERVO_TEST_AB_NONE,
-        .dropped_at = s.drop_at,
+        .dropped_at = told->drop_at,
     };
     servo_test_meter_now(&s_test.run, &m, test_now());
     test_tell();
@@ -192,7 +194,7 @@ void test_ends(uint16_t *end_lo, uint16_t *end_hi)
  * and the supply it measures is not the panel's model. */
 bool test_on_ina_now(void)
 {
-    return s.link_up && s.source == SERVO_SOURCE_INA3221
+    return svs_told()->link_up && svs_told()->source == SERVO_SOURCE_INA3221
            && !supply_screen_model();
 }
 
@@ -202,7 +204,7 @@ bool test_on_ina_now(void)
  */
 static servo_test_ina_t test_ina_why(void)
 {
-    switch (s.src_why) {
+    switch (svs_told()->src_why) {
     case SERVO_SOURCE_WHY_OLD:       return SERVO_TEST_INA_OLD;
     case SERVO_SOURCE_WHY_NOT_HELD:  return SERVO_TEST_INA_NOT_HELD;
     case SERVO_SOURCE_WHY_SILENT:    return SERVO_TEST_INA_SILENT;
@@ -275,7 +277,7 @@ void test_cfg_bench(servo_test_cfg_t *c)
     if (test_on_ina_now()) {
         servo_test_meter_ina3221(&c->meter, settings_sensors_meter_dmohm());
         (void)sensors_rows_meter(c->meter.name, sizeof(c->meter.name));
-        c->meter_changes = s.changes;
+        c->meter_changes = svs_told()->changes;
     } else if (c->model) {
         servo_test_meter_model(&c->meter);
     } else {
@@ -398,8 +400,8 @@ bool test_launch(const servo_test_cfg_t *c)
     s_test.note = 0;
     servo_test_reading_t last;
     memset(&last, 0, sizeof(last));
-    if (s.have_sup) {
-        last = test_reading_of(&s.sup);
+    if (svs_told()->have_sup) {
+        last = test_reading_of(&svs_told()->sup);
     }
     const supply_caps_t caps = supply_screen_caps();
     const float v0 = supply_screen_set_v();
@@ -415,11 +417,11 @@ bool test_launch(const servo_test_cfg_t *c)
     svs_run_went();
     /* "No magnet" arrives once, when it begins: a run that starts in it is
      * told so, and its report gives the reason for its missing angles. */
-    if (s.enc_no_magnet) {
+    if (svs_told()->enc_no_magnet) {
         const servo_test_enc_t none = { .valid = false, .no_magnet = true,
                                         .taken_ms = test_now() };
         servo_test_encoder(&s_test.run, &none);
-    } else if (!s.enc_valid) {
+    } else if (!svs_told()->enc_valid) {
         /* Nor does "not answering": a run that starts in it starts in a
          * gap of the encoder, which it rides through for SERVO_GAP_MAX_MS. */
         const servo_test_enc_t none = { .valid = false,
@@ -449,7 +451,7 @@ void ask_hv_test(void)
     s.ask.purpose   = ASK_TEST;
     s.ask.target    = KT_NONE;
     s.ask.off_count = supply_screen_off_count();
-    s.ask.stops     = s.stops;
+    s.ask.stops     = svs_told()->stops;
     s.ask.v         = test_top_v();
     s.ask.i         = supply_screen_set_i();
     s.ask.down      = false;
@@ -922,7 +924,7 @@ void test_tick(void)
      * bench armed or disarmed, a report taken, a cap moved, the supply
      * answering or not. */
     const char *blocked = test_why();
-    const bool online = s.have_sup && s.sup.online;
+    const bool online = svs_told()->have_sup && svs_told()->sup.online;
     if (blocked != s_test.blocked_seen || online != s_test.online_seen) {
         s_test.blocked_seen = blocked;
         s_test.online_seen  = online;

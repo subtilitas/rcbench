@@ -17,8 +17,6 @@ struct ui_help_page;
 /** @brief The hub drawn: its tiles and footer, the list, or a panel over
  *         the list. @param c the canvas @param buf the buffer */
 void hub_render(gfx_canvas_t *c, int buf);
-/** @brief The screen's start: neither buffer holds the hub. */
-void hub_reset(void);
 /** @brief The hub is drawn again whole (servo_invalidate()). */
 void hub_invalidate(void);
 /** @brief An event on the hub. @param evt the event */

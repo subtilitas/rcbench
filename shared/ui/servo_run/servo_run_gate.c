@@ -144,7 +144,8 @@ bool svs_bench_safe(void)
 
 bool svs_pd_output_on(void)
 {
-    return s.have_sup && s.sup.online && s.sup.output;
+    const svs_told_t *told = svs_told();
+    return told->have_sup && told->sup.online && told->sup.output;
 }
 
 const char *svs_gate_first(servo_run_kind_t kind)
@@ -162,7 +163,7 @@ const char *svs_gate_first(servo_run_kind_t kind)
 const char *servo_run_port_refusal(unsigned port)
 {
     static char why[64];
-    if (port == 0u || port > LINK_PG_PORTS_MAX || !s.link_up) {
+    if (port == 0u || port > LINK_PG_PORTS_MAX || !svs_told()->link_up) {
         return NULL;
     }
     if (prog_choice_refusal((uint8_t)port, why, sizeof(why))
@@ -396,7 +397,9 @@ const char *svs_row_supply_label(void)
 
 bool svs_rail_read(void)
 {
-    return s.source == SERVO_SOURCE_INA3221 && s.have_win && s.win.voltage
+    const svs_told_t *told = svs_told();
+    return told->source == SERVO_SOURCE_INA3221 && told->have_win
+           && told->win.voltage
            && lim_meter_why() == NULL;
 }
 
@@ -409,8 +412,8 @@ void svs_row_rail_text(char *b, size_t n, uint8_t *st)
         *st = (uint8_t)RDY_WARN;
         return;
     }
-    snprintf(b, n, "%u.%02uV", (unsigned)(s.win.mean_mv / 1000u),
-             (unsigned)((s.win.mean_mv % 1000u) / 10u));
+    snprintf(b, n, "%u.%02uV", (unsigned)(svs_told()->win.mean_mv / 1000u),
+             (unsigned)((svs_told()->win.mean_mv % 1000u) / 10u));
 }
 
 void svs_row_supply_value(char *b, size_t n, uint8_t *st)
@@ -444,7 +447,7 @@ void svs_row_supply_on(rdy_row_t *r)
     }
     if (svs_pd_output_on()) {
         char at[16];
-        snprintf(at, sizeof(at), "%.1fV", (double)s.sup.set_v);
+        snprintf(at, sizeof(at), "%.1fV", (double)svs_told()->sup.set_v);
         rcur_join(v, sizeof(v), at, rcur_set_a());
         ready_say_on(r, ui_on_off(1), v);
     }
@@ -452,10 +455,11 @@ void svs_row_supply_on(rdy_row_t *r)
 
 void svs_row_bench_on(rdy_row_t *r, bool arm)
 {
+    const svs_told_t *told = svs_told();
     if (r->on || !(arm ? svs_armed()
-                       : !nr_on() && s.drive_target >= 1u
-                             && s.drive_target <= LINK_PG_PORTS_MAX
-                             && s.drive_pwm && value_live())) {
+                       : !nr_on() && told->drive_target >= 1u
+                             && told->drive_target <= LINK_PG_PORTS_MAX
+                             && told->drive_pwm && value_live())) {
         return;
     }
     ready_say_on(r, arm ? "ARMED" : ui_on_off(1), NULL);

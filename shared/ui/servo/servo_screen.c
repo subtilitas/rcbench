@@ -14,10 +14,10 @@
  * is servo_workbench.c; the pages of rows and the panels they open are
  * servo_settings_panel.c; the state and the layout the files share are
  * servo_screen_int.h.  This file is the state, the profiles, the command
- * and the screen's hooks; the sweep and the frame step are
- * servo_screen_sweep.c, what the panel reports servo_screen_link.c, the
- * presses servo_screen_touch.c and the drawing servo_screen_draw.c, with
- * servo_screen_core_int.h between them.
+ * and the screen's hooks; ARM and the gate are servo_screen_arm.c, the
+ * sweep and the frame step servo_screen_sweep.c, what the panel reports
+ * servo_screen_link.c, the presses servo_screen_touch.c and the drawing
+ * servo_screen_draw.c, with servo_screen_core_int.h between them.
  *
  * A type or a frame rate that can destroy a servo not made for it -- a
  * heli profile, anything above 60Hz -- is applied only after a warning
@@ -88,8 +88,8 @@ const servo_type_t k_types[] = {
 _Static_assert(sizeof(k_types) / sizeof(k_types[0]) == TYPE_COUNT,
                "TYPE_COUNT in servo_screen_int.h counts k_types");
 
-/* The state, its type in servo_screen_int.h. */
-servo_screen_state_t s;
+/* What the screens' files share, its type in servo_screen_int.h. */
+servo_shared_t s;
 
 /* ------------------------------------------------------------- conversions */
 
@@ -187,7 +187,7 @@ float svs_cmd_to_us(float cmd)
 
 uint16_t svs_out_us(void)
 {
-    return s.have_feedback ? svs_deg_to_us(s.commanded_deg)
+    return svs_told()->have_feedback ? svs_deg_to_us(s.commanded_deg)
                            : (uint16_t)lroundf(svs_cmd_to_us(s.shown_cmd));
 }
 
@@ -459,6 +459,7 @@ void svs_reset(void)
         kst_panel_run_end();
     }
     memset(&s, 0, sizeof(s));
+    svs_told_reset();
     svs_arm_reset();
     ready_reset();
     rudder_init();
@@ -471,22 +472,16 @@ void svs_reset(void)
     rauto_box_reset();
     svs_sweep_reset();
     svs_drawn_reset();
-    hub_reset();
     drive_reset();
     kx_reset();
     svs_touch_reset();
-    s.drive_pin   = SERVO_SCREEN_NO_PIN;
     test_tell();                /* a run the reset took with it is over */
     test_looked();
     servo_invalidate();
     s.travel_deg    = 90.0f;
     s.speed_pct     = 100;
-    s.surfaces      = true;
-    s.link_up       = true;     /* until the panel says otherwise */
-    s.source        = SERVO_SOURCE_MODEL;   /* likewise */
     prog5v_box_init(&s.p5, (gfx_rect_t){ RC_X, P5_Y, RC_W, PROG5V_BOX_H },
                     PROG5V_BY_SERVO);
-    s.cur_key       = CUR_KEY_NONE;
     s.shown_cmd     = (float)OUT_SPAN / 2.0f;
     /* STANDARD PWM at 50Hz: what every restart starts at, whatever the
      * session before it used. */
@@ -509,15 +504,7 @@ void svs_reset(void)
     lim_looked();
     prog_ready_reset();
 
-    /* The rail's plot and the PROG 5V's: the same series, time base and
-     * scales (PS_*, servo_screen_core_int.h).  The box adds the PROG 5V's
-     * points as it ticks. */
-    _Static_assert(PS_COUNT == 3 && PROG5V_PLOT_COLS >= LCARD_W - 20,
-                   "the rail's plot is the PROG 5V plots' V, A and W, "
-                   "as wide as LIMIT RUN's column");
-    prog5v_box_plot_init(&s.power);
-    prog5v_box_plot_init(&s.p5_power);
-    prog5v_box_set_plot(&s.p5, &s.p5_power);
+    prog5v_box_set_plot(&s.p5, svs_p5_plot());
     svs_lists_init();
     s.fn = (uint8_t)SERVO_FN_LIVE;
     (void)ui_wb_strip_select(&s.wb, UI_WB_LIVE);
@@ -602,12 +589,6 @@ void servo_screen_service(void)
     test_restore_service();
     servo_orig_keep_follow();
     svs_run_service();
-}
-
-void servo_screen_clock(uint32_t now_ms)
-{
-    s.now_ms   = now_ms;
-    s.have_now = true;
 }
 
 /*

@@ -300,17 +300,19 @@ typedef enum {
 /** @brief What feeds the servo now.  @return the feed */
 static feed_t feed_now(void)
 {
+    const svs_told_t *told = svs_told();
     if (lim_fixed_supply()) {
         return FEED_P5;
     }
-    return (s.have_sup && s.sup.online) ? FEED_PD : FEED_NONE;
+    return (told->have_sup && told->sup.online) ? FEED_PD : FEED_NONE;
 }
 
 /** @brief Whether the PD mini answers with its output on.
  *  @return true when the PD mini answers with its output on */
 static bool pd_on(void)
 {
-    return s.have_sup && s.sup.online && s.sup.output;
+    const svs_told_t *told = svs_told();
+    return told->have_sup && told->sup.online && told->sup.output;
 }
 
 /**
@@ -322,9 +324,10 @@ static bool pd_on(void)
  */
 static bool rail_fed(void)
 {
-    return !pd_on() && s.source == SERVO_SOURCE_INA3221 && s.have_win
-           && s.win.voltage
-           && s.win.mean_mv >= (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV;
+    const svs_told_t *told = svs_told();
+    return !pd_on() && told->source == SERVO_SOURCE_INA3221 && told->have_win
+           && told->win.voltage
+           && told->win.mean_mv >= (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV;
 }
 
 /**
@@ -364,7 +367,8 @@ bool drive_switches(void)
     const servo_seq_need_t n = drive_seq_need();
     const bool pwm_off = n.port_pwm
                          && (!settings_get_bool(SET_SERVO_PORT_PWM)
-                             || !s.drive_pwm || prog_reg_servo_holds());
+                             || !svs_told()->drive_pwm
+                             || prog_reg_servo_holds());
     return pwm_off || (n.prog_5v && !prog5v_box_on())
            || (n.pd_mini && !pd_on());
 }
@@ -379,6 +383,7 @@ bool drive_switches(void)
  */
 static void port_row(rdy_row_t *r)
 {
+    const svs_told_t *told = svs_told();
     if (node_ready_port_row(r)) {
         return;
     }
@@ -396,9 +401,10 @@ static void port_row(rdy_row_t *r)
     }
     const int target = settings_get_int(SET_SERVO_TARGET);
     const bool port = target >= 1 && target <= (int)LINK_PG_PORTS_MAX;
-    if (port && s.drive_target != SERVO_SCREEN_TARGET_NO_LINK
-        && s.drive_target != SERVO_SCREEN_TARGET_UNKNOWN) {
-        const bool pwm = settings_get_bool(SET_SERVO_PORT_PWM) && s.drive_pwm
+    if (port && told->drive_target != SERVO_SCREEN_TARGET_NO_LINK
+        && told->drive_target != SERVO_SCREEN_TARGET_UNKNOWN) {
+        const bool pwm = settings_get_bool(SET_SERVO_PORT_PWM)
+                         && told->drive_pwm
                          && !prog_reg_servo_holds();
         if (pwm) {
             r->st = (uint8_t)RDY_OK;
@@ -620,7 +626,7 @@ bool drive_enc_center_take(void)
     if (!enc_shown() || enc_src() != SERVO_ANGLE_AS5600) {
         return false;
     }
-    settings_set(SET_ENC_CENTER, (float)s.enc_raw);
+    settings_set(SET_ENC_CENTER, (float)svs_told()->enc_raw);
     s_drive.enc_taken = true;
     return true;
 }
@@ -993,6 +999,7 @@ void drive_draw_arm(gfx_canvas_t *c)
 
 void drive_render_card(gfx_canvas_t *c)
 {
+    const svs_told_t *told = svs_told();
     ui_card_clear(c, (gfx_rect_t){ RCARD_X, RCARD_Y, RCARD_W, RCARD_H },
                   ui_theme_color(UI_C_PANEL));
     ready_render(c);
@@ -1041,8 +1048,9 @@ void drive_render_card(gfx_canvas_t *c)
                                                  : UI_ACTION_AVAILABLE),
                        false,
                        svs_sweeping() || svs_paused()
-                           || (value_live() && svs_sweep_able() && s.surfaces
-                               && s.link_up),
+                           || (value_live() && svs_sweep_able()
+                               && told->surfaces
+                               && told->link_up),
                        SV_FONT_LABEL);
     }
     if (dial_fn()) {

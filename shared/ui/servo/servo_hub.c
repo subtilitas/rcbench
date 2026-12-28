@@ -306,14 +306,15 @@ static void draw_node_tile(gfx_canvas_t *c)
  */
 static uint32_t hub_sig(void)
 {
+    const svs_told_t *told = svs_told();
     uint32_t sig = s.fp_rev * 2654435761u;
     sig = sig * 31u + s.ctrl_rev;
-    sig = sig * 31u + (uint32_t)s.drive_target * 257u + s.drive_pin
-          + (s.drive_pwm ? 65536u : 0u) + (uint32_t)s.pins
-          + (uint32_t)s.pin_proto * 4099u;
+    sig = sig * 31u + (uint32_t)told->drive_target * 257u + told->drive_pin
+          + (told->drive_pwm ? 65536u : 0u) + (uint32_t)told->pins
+          + (uint32_t)told->pin_proto * 4099u;
     sig = sig * 31u + ui_router_status()->capabilities;
     sig = sig * 31u + (prog_reg_servo_holds() ? 1u : 0u);
-    sig = sig * 31u + (s.pins_known ? 1u : 0u);
+    sig = sig * 31u + (told->pins_known ? 1u : 0u);
     sig = sig * 31u + (plane_ctl_dirty() ? 1u : 0u);
     sig = sig * 31u + foot_sig();
     char node[64];
@@ -336,11 +337,6 @@ static uint32_t hub_sig(void)
 /** @brief What the hub drew last, per buffer: hub_sig(), or the count of the
  *         panel or the list over it. */
 static uint32_t s_drawn[2];
-
-void hub_reset(void)
-{
-    s_drawn[0] = s_drawn[1] = 0u;
-}
 
 void hub_invalidate(void)
 {

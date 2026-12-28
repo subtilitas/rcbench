@@ -410,7 +410,7 @@ void svs_hold_sweep(void)
     s_sw.c.dr.out          = s.shown_cmd;
     /* With feedback the reading itself: tick() turns it into a command
      * only on its next pass. */
-    s_sw.c.pause_from_cmd  = s.have_feedback
+    s_sw.c.pause_from_cmd  = svs_told()->have_feedback
                         ? svs_us_to_cmd(svs_deg_to_us_f(s.shown_deg))
                         : s.shown_cmd;
     stop_sweep();
@@ -452,7 +452,8 @@ static void record_start(void)
  */
 static void start_sweep(void)
 {
-    if (!value_live() || !s_sw.able || !s.surfaces || !s.link_up) {
+    const svs_told_t *told = svs_told();
+    if (!value_live() || !s_sw.able || !told->surfaces || !told->link_up) {
         return;
     }
     const sweep_cfg_t cfg = sweep_cfg_now();
@@ -735,7 +736,7 @@ void servo_screen_sweep_started(uint16_t start_seq, uint32_t age_ms,
     const bool from_resume = from == SERVO_SWEEP_RESUMED
                              && s_sw.c.resume_from_set;
     s_sw.c.resume_from_set = false;
-    if (s.have_feedback) {
+    if (svs_told()->have_feedback) {
         return;
     }
     /* A resume from where the far end held the output, which a late HOLD
@@ -812,7 +813,7 @@ void servo_screen_sweep_held(uint16_t pause_seq, uint32_t kept_ms)
          * resume's acknowledgement replays from it rather than from the
          * tap's estimate.
          */
-        if (s.have_feedback) {
+        if (svs_told()->have_feedback) {
             /* The reading, kept for the resume's replay in case feedback
              * goes before the resume is acknowledged. */
             s_sw.c.resume_from_cmd =
@@ -837,7 +838,7 @@ void servo_screen_sweep_held(uint16_t pause_seq, uint32_t kept_ms)
     /* Behind the tap's phase by this screen's own timing error: nothing to
      * replay, and the kept phase stands. */
     const uint32_t extra = kept_ms - s_sw.c.sw.paused_ms;
-    if (s.have_feedback) {
+    if (svs_told()->have_feedback) {
         /* The servo is where it reports, and is held there. */
         s.shown_cmd = svs_us_to_cmd(svs_deg_to_us_f(s.shown_deg));
     } else {
@@ -1011,7 +1012,7 @@ void svs_tick_body(float dt_s)
              * still heading for.
              */
             const servo_map_t *m = &s_sw.c.dr.map;
-            if (!s.have_feedback) {
+            if (!svs_told()->have_feedback) {
                 const float per_ms = slew_per_ms(s_sw.c.dr.speed_pct);
                 s_sw.c.dr.out = chase_cmd(s_sw.c.dr.out, (float)cmd,
                                      (per_ms < 0.0f) ? -1.0f
@@ -1157,7 +1158,7 @@ void svs_tick_body(float dt_s)
      * when there is no hardware to measure.  With feedback this does nothing,
      * because the measurement has already placed the arm.
      */
-    if (s.have_feedback) {
+    if (svs_told()->have_feedback) {
         s.shown_cmd = svs_us_to_cmd(svs_deg_to_us_f(s.shown_deg));
         remember_shown();
         return;

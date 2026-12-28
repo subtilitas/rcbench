@@ -48,11 +48,13 @@ typedef enum {
  *         a window of the last SRP_WIN_MS that has a voltage */
 static srp_t rail_reads(void)
 {
-    if (s.source != SERVO_SOURCE_INA3221 || !s.have_win || !s.win.voltage
-        || (int32_t)(test_now() - s.win.taken_ms) > (int32_t)SRP_WIN_MS) {
+    const svs_told_t *told = svs_told();
+    if (told->source != SERVO_SOURCE_INA3221 || !told->have_win
+        || !told->win.voltage
+        || (int32_t)(test_now() - told->win.taken_ms) > (int32_t)SRP_WIN_MS) {
         return SRP_UNREAD;
     }
-    return s.win.mean_mv >= (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV ? SRP_ON
+    return told->win.mean_mv >= (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV ? SRP_ON
                                                                : SRP_OFF;
 }
 
@@ -97,7 +99,7 @@ static srp_t feed_reads(bool *own)
                          : prog5v_box_live() ? SRP_OFF : SRP_UNREAD);
     }
     if (lim_pd_feeds()) {
-        return with_rail(s.sup.output ? SRP_ON : SRP_OFF);
+        return with_rail(svs_told()->sup.output ? SRP_ON : SRP_OFF);
     }
     *own = false;
     return rail_reads();

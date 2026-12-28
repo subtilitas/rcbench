@@ -55,7 +55,7 @@ static struct {
  *  @return its outputs and sources as a stood_t */
 static stood_t stands(void)
 {
-    return (stood_t){ .up = s.link_up,
+    return (stood_t){ .up = svs_told()->link_up,
                       .faults = ui_router_status()->faults,
                       .links = counts.links, .rises = counts.rises };
 }
@@ -135,9 +135,10 @@ servo_run_code_t svs_watch_off(bool waits)
 
 bool svs_watch_silent(void)
 {
+    const svs_told_t *told = svs_told();
     /* A window may be stamped after this frame. */
-    return s.source == SERVO_SOURCE_INA3221
-           && (!s.have_win || (int32_t)(test_now() - s.win.taken_ms)
+    return told->source == SERVO_SOURCE_INA3221
+           && (!told->have_win || (int32_t)(test_now() - told->win.taken_ms)
                                   > (int32_t)ROW_WIN_MS);
 }
 

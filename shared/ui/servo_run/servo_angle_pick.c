@@ -517,7 +517,8 @@ const char *angle_pick_yaw_why(void)
     /* Yaw does not follow the surface in either ALGORITHM: 6-AXIS drifts
      * without the magnetometer; 9-AXIS settled 38° off on the bench, the
      * servo's magnetic field suspected. */
-    return (enc_src() == SERVO_ANGLE_IMU && s.imu_axis == (uint8_t)IMU_AXIS_Z)
+    return (enc_src() == SERVO_ANGLE_IMU
+            && svs_told()->imu_axis == (uint8_t)IMU_AXIS_Z)
                ? TR(RA_IMU_YAW) : NULL;
 }
 

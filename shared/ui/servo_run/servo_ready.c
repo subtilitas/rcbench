@@ -74,6 +74,7 @@ _Static_assert(READY_VALUE_W / SV_CELL == READY_VALUE_CELLS,
 
 const char *ready_port_line(char *b, size_t n)
 {
+    const svs_told_t *told = svs_told();
     /* The PORT button's line, a local one in the row's cells: the button
      * names what is left out, the pin of a port whose pulse is off or the
      * last pins of the outputs. */
@@ -81,15 +82,16 @@ const char *ready_port_line(char *b, size_t n)
     const bool warn =
         !local
             ? svs_port_line(b, n)
-            : svs_target_line(b, n, s.drive_target, s.drive_pin, s.drive_pwm,
-                              s.pins, s.pin_proto, s.pins_known,
+            : svs_target_line(b, n, told->drive_target, told->drive_pin,
+                              told->drive_pwm,
+                              told->pins, told->pin_proto, told->pins_known,
                               READY_VALUE_CELLS);
     if (!warn) {
         return NULL;
     }
     /* The bench's outputs with their pins not read: LIMIT RUN's gate
      * text, its tag on every card (servo_target_line()). */
-    if (local && s.drive_target == 0u && !s.pins_known) {
+    if (local && told->drive_target == 0u && !told->pins_known) {
         (void)ready_tag(TR(SV_TARGET_UNREAD), b, n);
         return TR(SV_TARGET_UNREAD);
     }
@@ -756,6 +758,7 @@ void ready_cancel(void)
 
 servo_seq_need_t svs_seq_need(void)
 {
+    const svs_told_t *told = svs_told();
     servo_seq_need_t n;
     memset(&n, 0, sizeof(n));
     const int target = settings_get_int(SET_SERVO_TARGET);
@@ -765,9 +768,9 @@ servo_seq_need_t svs_seq_need(void)
     /* The PD mini only where it is the rail's feed: on, or off on a rail
      * that reads no 3.0V.  One off beside a rail fed from elsewhere stays
      * off (on a PROG PORT the gate refuses it, SV_LIM_PROG_PD_OFF). */
-    const bool pd_on = s.have_sup && s.sup.online && s.sup.output;
-    const bool rail_live = s.have_win && s.win.voltage
-                           && s.win.mean_mv
+    const bool pd_on = told->have_sup && told->sup.online && told->sup.output;
+    const bool rail_live = told->have_win && told->win.voltage
+                           && told->win.mean_mv
                                   >= (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV;
     n.pd_mini  = lim_pd_feeds() && (pd_on || !rail_live);
     /* TEST's steps set the PD mini and switch its output themselves, at
@@ -828,7 +831,7 @@ static servo_seq_part_t part_of(const char *why)
  */
 static uint32_t seq_now(void)
 {
-    return s.now_ms;
+    return svs_told()->now_ms;
 }
 
 /**
@@ -1090,6 +1093,7 @@ bool svs_seq_rail_waits(const char *why)
 
 bool svs_seq_frame(const char *refused)
 {
+    const svs_told_t *told = svs_told();
     if (!svs_seq_busy()) {
         return false;
     }
@@ -1117,11 +1121,11 @@ bool svs_seq_frame(const char *refused)
     }
     const servo_seq_in_t in = {
         .pwm_set = settings_get_bool(SET_SERVO_PORT_PWM),
-        .pwm_on  = s.drive_pwm && !prog_reg_servo_holds(),
+        .pwm_on  = told->drive_pwm && !prog_reg_servo_holds(),
         .p5_on   = prog5v_box_on(),
         /* LIMIT RUN and RUDDER AUTO: on at the run's 5.0V. */
-        .pd_on   = s.have_sup && s.sup.online && s.sup.output
-                   && rsup_read_back(s.sup.set_v),
+        .pd_on   = told->have_sup && told->sup.online && told->sup.output
+                   && rsup_read_back(told->sup.set_v),
         .armed   = value_live(),
         .refused = refused != NULL,
         /* The supply reads back ON before its output has risen. */
@@ -1129,8 +1133,8 @@ bool svs_seq_frame(const char *refused)
         .refused_part = (uint8_t)part_of(refused),
         /* The latest window's start: the end it closed by, less its
          * length. */
-        .reading = s.have_win && s.win.stamped && s.win.voltage,
-        .reading_from_ms = s.win.taken_ms - (uint32_t)SENSE_LINK_WINDOW_MS,
+        .reading = told->have_win && told->win.stamped && told->win.voltage,
+        .reading_from_ms = told->win.taken_ms - (uint32_t)SENSE_LINK_WINDOW_MS,
         .latched = far_latched(),
         .line_out = far_line_out(),
     };

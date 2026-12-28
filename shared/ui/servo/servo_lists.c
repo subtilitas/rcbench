@@ -409,15 +409,16 @@ _Static_assert(sizeof(k_live_rows) / sizeof(k_live_rows[0])
  */
 static void sbus_line(char *out, size_t n)
 {
-    const unsigned hz = (s.pin_proto < OUTBIND_PROTOS)
-                            ? (unsigned)outbind_protos()[s.pin_proto].rate
+    const svs_told_t *told = svs_told();
+    const unsigned hz = (told->pin_proto < OUTBIND_PROTOS)
+                            ? (unsigned)outbind_protos()[told->pin_proto].rate
                             : 0u;
-    if (s.sbus_scale_old) {
+    if (told->sbus_scale_old) {
         /* The IOmcu sends FUTABA whatever the row says: that comes first. */
         snprintf(out, n, "%s", TR(SV_SBUS_OLD));
-    } else if (s.sbus_known) {
-        snprintf(out, n, TR(SV_SBUS_LINE), hz, (unsigned)s.sbus_frames,
-                 (unsigned)s.sbus_not_sent);
+    } else if (told->sbus_known) {
+        snprintf(out, n, TR(SV_SBUS_LINE), hz, (unsigned)told->sbus_frames,
+                 (unsigned)told->sbus_not_sent);
     } else {
         snprintf(out, n, TR(SV_SBUS_LINE_NONE), hz);
     }

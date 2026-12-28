@@ -212,7 +212,7 @@ static void set_point_typed(int target, float typed)
         s.ask.purpose   = ASK_SET;
         s.ask.target    = target;
         s.ask.off_count = supply_screen_off_count();
-        s.ask.stops     = s.stops;
+        s.ask.stops     = svs_told()->stops;
         s.ask.v         = v;
         s.ask.i         = i;
         s.ask.down      = false;
@@ -245,7 +245,7 @@ void ask_hv_on(void)
     s.ask.purpose   = ASK_ON;
     s.ask.target    = KT_NONE;
     s.ask.off_count = supply_screen_off_count();
-    s.ask.stops     = s.stops;
+    s.ask.stops     = svs_told()->stops;
     s.ask.v         = supply_screen_set_v();
     s.ask.i         = supply_screen_set_i();
     s.ask.down      = false;
@@ -266,7 +266,7 @@ static void ask_restore(float v, float i)
     s.ask.purpose   = ASK_RESTORE;
     s.ask.target    = KT_NONE;
     s.ask.off_count = supply_screen_off_count();
-    s.ask.stops     = s.stops;
+    s.ask.stops     = svs_told()->stops;
     s.ask.off_asks  = supply_screen_off_asks();
     s.ask.v         = v;
     s.ask.i         = i;

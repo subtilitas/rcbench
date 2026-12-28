@@ -158,6 +158,7 @@ static void test_feeds(servo_run_feed_t *f, const uint16_t *mv, uint8_t n,
 
 bool servo_run_feeds(servo_run_feed_t *f)
 {
+    const svs_told_t *told = svs_told();
     memset(f, 0, sizeof(*f));
     const servo_run_kind_t kind = servo_run_kind();
     if (kind == SERVO_RUN_KINDS) {
@@ -176,7 +177,7 @@ bool servo_run_feeds(servo_run_feed_t *f)
             f->silent = st == (uint8_t)RDY_OK    ? NULL
                         : lim_meter_why() != NULL ? lim_meter_why()
                                                   : TR(SV_LIM_INA_NO_WIN);
-            f->first_mv = s.win.voltage ? (uint16_t)s.win.mean_mv : 0u;
+            f->first_mv = told->win.voltage ? (uint16_t)told->win.mean_mv : 0u;
         }
         f->top_mv = f->first_mv;
     } else {
@@ -209,7 +210,7 @@ bool servo_run_feeds(servo_run_feed_t *f)
             : lim_fixed_supply() ? prog5v_box_on()
                                  : pd && svs_pd_output_on();
     const long on = (pd && f->switched && svs_pd_output_on())
-                        ? lroundf(s.sup.set_v * 1000.0f) : 0;
+                        ? lroundf(told->sup.set_v * 1000.0f) : 0;
     f->on_mv = labs(on - (long)f->first_mv) > (long)(SAME_V * 1000.0f)
                    ? (uint16_t)on : 0u;
     return true;

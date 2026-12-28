@@ -12,12 +12,28 @@
  * RUN's functions.  Nothing outside shared/ui includes this header; the
  * screen's interface is servo_screen.h.
  *
- * The state is one object, `s`, defined in servo_screen.c, so its .bss
- * stays where psram_bss.lf puts servo_screen's.  The helpers below are
- * static inline, as they were static in the one file the screen was: GCC
- * inlines them in each file as it did.  test_ended() is static inline as
- * well.  The one file inlined it in servo_screen_service() and called it
- * out of line from three places; servo_test_panel.c inlines it at those.
+ * State that belongs to one part is static in the file that owns it and is
+ * reached by functions:
+ * - servo_screen_arm.c: ARM, the gate and the receiver's request;
+ * - servo_screen_sweep.c: the sweep, its pause and undo, the screen's clock;
+ * - servo_screen_touch.c: the drag, its filter and the knob;
+ * - servo_screen_link.c: what the panel told the screen (svs_told()) and the
+ *   rail's plots;
+ * - servo_screen_draw.c and servo_hub.c: what each buffer drew;
+ * - servo_ready.c and servo_drive_ready.c: the READY cards and the start
+ *   steps;
+ * - servo_test_panel.c and servo_test_ready.c: TEST's run, box and hold;
+ * - servo_limit_panel.c: LIMIT RUN;
+ * - servo_rudder_panel.c, servo_rudder_auto_run.c and
+ *   servo_rudder_auto_panel.c: RUDDER and RUDDER AUTO;
+ * - servo_run_files.c: the card writer's answers for the runs;
+ * - servo_settings_panel.c: KST EXPERT MODE's hold.
+ *
+ * What several of them read and write is one object, `s` (servo_shared_t),
+ * defined in servo_screen.c: the profile and the command, the function
+ * shown, the panels over the left column and the counts of changes the
+ * drawing compares.  svs_reset() clears it and every owner's part.  Each
+ * owner's .bss is in PSRAM (psram_bss.lf), as servo_screen's is.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -126,8 +142,80 @@ typedef struct {
     float    travel_deg;  /**< how far each way the horn is allowed, degrees */
 } servo_map_t;
 
-/* The screen's state, the pages' with it. */
-/** @brief The state of the SERVO screen and of the pages and panels on it. */
+/** @brief What the panel told the screen last: the servo's feedback, the
+ *         angle source, the supply and the meter, the link and the output
+ *         driven.  servo_screen_link.c alone writes it. */
+typedef struct {
+    float    measured_deg;  /**< the angle the servo reports, degrees from center */
+    bool     have_feedback; /**< that angle is on show */
+    /* The output encoder's last reading (servo_screen_encoder()). */
+    bool     enc_valid;     /**< the encoder's last reading is valid */
+    bool     enc_no_magnet; /**< not valid: the sensor sees no magnet */
+    uint16_t enc_raw;       /**< the encoder's last raw count */
+    bool     enc_exact;     /**< enc_deg holds the IMU's degrees as read */
+    float    enc_deg;       /**< those degrees, from count 0 */
+    bool     enc_held;      /**< IOmcu holds the encoder on (set_enc_held) */
+    uint8_t  imu_axis;      /**< the IMU's AXIS, 0 X (set_imu_axis) */
+    bool     imu_neg;       /**< its SIGN negative */
+    uint32_t imu_zero_gen;  /**< the IMU's zero generation (set_imu_zero) */
+    uint32_t imu_settle_ms; /**< the IMU filter's settle, ms (set_imu_settle) */
+    uint8_t  nod_axis;      /**< the angle node's AXIS, 0 X (set_node_axis) */
+    bool     nod_neg;       /**< its SIGN negative */
+    uint32_t nod_zero_gen;  /**< its zero generation (set_node_zero) */
+    uint32_t nod_settle_ms; /**< its filter's settle, ms (set_node_settle) */
+    supply_state_t sup;     /**< SUPPLY's state as last read */
+    bool     have_sup;      /**< sup holds a state */
+    /* The meter, as the panel last said it (servo_screen_source()), and the
+     * INA3221's last CH1 window (servo_screen_window()). */
+    servo_source_id_t source; /**< the meter in force */
+    /* The change count the meter in force was decided at
+     * (servo_source_changes()): an answer from an earlier poll is not taken
+     * over it. */
+    bool     have_changes;  /**< that count is known */
+    uint32_t changes;       /**< that count */
+    sense_link_win_t win;   /**< the INA3221's last CH1 window */
+    bool     have_win;      /**< win holds a window */
+    /* Why the INA3221 is not the meter now, and why and at which change
+     * count it last stopped being it (servo_screen_source_why(),
+     * servo_screen_source_dropped()). */
+    servo_source_why_t src_why; /**< why the INA3221 is not the meter now */
+    bool     have_drop;     /**< the INA3221 stopped being the meter at some time */
+    servo_source_why_t drop_why; /**< why it last stopped being the meter */
+    uint32_t drop_at;       /**< the change count at which it stopped */
+    uint32_t stops;         /**< stops seen (servo_screen_cancel_arm()), for
+                                 the question about a live output */
+    servo_rate_state_t rate_st; /**< what became of the rate rate_hz */
+    uint16_t rate_hz;       /**< the rate asked for, Hz */
+    uint32_t now_ms;        /**< the panel's clock, servo_screen_clock() */
+    bool     have_now;      /**< now_ms holds the panel's clock */
+    bool     link_up;       /**< the link to the IOmcu is up */
+    /** @brief The rotary knob answers (servo_screen_set_knob()): RUDDER's
+     *         step keys stay hidden while its setting is on too. */
+    bool     knob_answers;
+    bool     surfaces;      /**< a surface is bound to sweep */
+    uint8_t  drive_target;  /**< 0 the outputs, 1 + n programming port n */
+    uint8_t  drive_pin;     /**< that port's GPIO, or SERVO_SCREEN_NO_PIN */
+    bool     drive_pwm;     /**< that port renders its pulse */
+    uint64_t pins;          /**< the surface GPIOs, bit n = GPIO n */
+    uint8_t  pin_proto;     /**< the protocol they are bound as, 0 none known */
+    bool     pins_known;    /**< a binding was read */
+    bool     sbus_known;    /**< the S.BUS frame counts were read */
+    bool     sbus_scale_old; /**< the IOmcu sends FUTABA only (before 4.56) */
+    uint16_t sbus_frames;   /**< S.BUS frames sent, modulo 65536 */
+    uint16_t sbus_not_sent; /**< due times that found the pin busy */
+} svs_told_t;
+
+/** @brief What the panel told the screen last.  @return it, to read */
+const svs_told_t *svs_told(void);
+/** @brief The encoder's last reading is of another source or line than the
+ *         one now: none is on show until the next. */
+void svs_enc_drop(void);
+/** @brief The angle node's gravity and the hinge line a run measures about
+ *         (servo_node_line.h).  @return them, for the runs to set */
+servo_node_line_t *svs_node_line(void);
+
+/** @brief What the SERVO screens' files share: the profile, the command, the
+ *         function shown, the panels and the counts of changes. */
 typedef struct {
     /* The profile in force, for this session only: STANDARD PWM at 50Hz
      * at every restart. */
@@ -144,65 +232,15 @@ typedef struct {
     float    commanded_deg;  /**< the commanded angle, degrees from center */
     float    shown_deg;    /**< what the horn is drawn at              */
     float    shown_cmd;    /**< the same, as the far end's command     */
-    float    measured_deg;  /**< the angle the encoder measures, degrees from center */
-    bool     have_feedback;  /**< a measured angle is on show */
-    /* The output encoder's last reading (servo_screen_encoder()). */
-    bool     enc_valid;  /**< the encoder's last reading is valid */
-    bool     enc_no_magnet; /**< not valid: the sensor sees no magnet     */
-    uint16_t enc_raw;  /**< the encoder's last raw count */
-    bool     enc_exact;    /**< enc_deg holds the IMU's degrees as read   */
-    float    enc_deg;      /**< those degrees, from count 0               */
-    int      shown_q_enc;  /**< the angle as drawn, in hundredths         */
-
-    int      shown_q_deg; /**< the position as drawn, in tenths          */
     bool     driving;     /**< the output is being held somewhere */
     float    pulse;       /**< phase of the grip's breathing      */
 
     servo_cmd_t pending;  /**< the command waiting to be posted */
-    /** @brief The rotary knob answers (servo_screen_set_knob()): RUDDER's
-     *         step keys stay hidden while its setting is on too. */
-    bool       knob_answers;
     uint32_t   arm_rev;  /**< a count of ARM's look */
 
     ui_slider_t speed;  /**< SPEED's slider */
 
-    /* The servo rail's live power, from its meter (svs_rail_now()): the line
-     * of readings and the plot under it. */
-    ui_plot_t      power;  /**< the servo rail's power plot */
-    /** @brief The rbmod carrier's PROG 5V, from the channel that watches
-     *  it (prog5v_box_last()): the plot of LIVE, SWEEP and RUDDER while
-     *  the servo is on the carrier's programming port; the PROG 5V
-     *  box @ref p5 adds its points as it ticks. */
-    ui_plot_t      p5_power;
-    supply_state_t sup;  /**< SUPPLY's state as last read */
-    bool           have_sup;  /**< sup holds a state */
     uint32_t       power_rev;  /**< a count of the power line's look */
-    /* The meter, as the panel last said it (servo_screen_source()), and the
-     * INA3221's last CH1 window (servo_screen_window()). */
-    servo_source_id_t source;  /**< the meter in force */
-    /* The change count the meter in force was decided at
-     * (servo_source_changes()): an answer from an earlier poll is not taken
-     * over it. */
-    bool              have_changes;  /**< the change count the meter was decided at is known */
-    uint32_t          changes;  /**< the change count the meter in force was decided at */
-    sense_link_win_t  win;  /**< the INA3221's last CH1 window */
-    bool              have_win;  /**< win holds a window */
-    /* Why the INA3221 is not the meter now, and why and at which change
-     * count it last stopped being it (servo_screen_source_why(),
-     * servo_screen_source_dropped()). */
-    servo_source_why_t src_why;  /**< why the INA3221 is not the meter now */
-    bool               have_drop;  /**< the INA3221 stopped being the meter at some time */
-    servo_source_why_t drop_why;  /**< why it last stopped being the meter */
-    uint32_t           drop_at;  /**< the change count at which it stopped */
-    /* The CURRENT row: what it shows (cur_key_of()), and its own count of
-     * changes, so a changed digit repaints its value and not the card. */
-    int32_t        cur_key;  /**< what the CURRENT row shows, as one number */
-    uint32_t       node_wins; /**< the node channel packets plotted to,
-                                   servo_node_drive_wins() */
-    uint16_t       node_period_ms; /**< the node stream's period the
-                                   plot's points are at, ms; 0 none */
-    uint8_t        feed_node; /**< the node port the power plot's samples
-                                   are of, 0 the local meter's */
     uint32_t       cur_rev;  /**< a count of the CURRENT row's changes */
 
     /*
@@ -239,9 +277,6 @@ typedef struct {
         bool      down;  /**< a finger is on its button */
         uint32_t  rev;  /**< a count of its look */
     } ask;  /**< The question or the HV warning waiting for its answer. */
-    /** @brief Stops seen (servo_screen_cancel_arm()), for the question above. */
-    uint32_t stops;
-
     /**
      * @brief The function shown (servo_fn_t): the hub, or the function
      *        screen entered last.
@@ -297,41 +332,13 @@ typedef struct {
         uint32_t  rev;  /**< a count of the warning's look */
     } warn;  /**< The profile warning waiting for its answer. */
 
-    servo_rate_state_t rate_st;   /**< what became of the rate rate_hz    */
-    uint16_t           rate_hz;   /**< the rate asked for, Hz */
-
-    bool        surfaces;        /**< a surface is bound to sweep          */
     uint32_t    post_count;  /**< the commands posted */
 
     /** @brief HV SERVO: 7.4 and 8.4V run.  For the session only and off at
      *  every restart, as a profile that can destroy a servo is. */
     bool      test_hv;
     uint32_t  test_rev;  /**< a count of the test card's look */
-    uint32_t  now_ms;        /**< the panel's clock, servo_screen_clock() */
-    bool      have_now;  /**< now_ms holds the panel's clock */
-    bool      link_up;  /**< the link to the IOmcu is up */
-    bool      enc_held;      /**< IOmcu holds the encoder on (set_enc_held) */
-    uint8_t   imu_axis;      /**< the IMU's AXIS, 0 X (set_imu_axis)   */
-    bool      imu_neg;       /**< its SIGN negative                     */
-    uint32_t  imu_zero_gen;  /**< the IMU's zero generation (set_imu_zero) */
-    uint32_t  imu_settle_ms; /**< the IMU filter's settle, ms (set_imu_settle) */
-    uint8_t   nod_axis;      /**< the angle node's AXIS, 0 X (set_node_axis) */
-    bool      nod_neg;       /**< its SIGN negative                     */
-    uint32_t  nod_zero_gen;  /**< its zero generation (set_node_zero)   */
-    servo_node_line_t nod_line; /**< its gravity, and the hinge line a run
-                                     measures about (servo_node_line.h)   */
-    uint32_t  nod_settle_ms; /**< its filter's settle, ms (set_node_settle) */
     uint32_t ctrl_rev;  /**< a count of the controls' look */
-    uint8_t  drive_target; /**< 0 the outputs, 1 + n programming port n */
-    uint8_t  drive_pin;    /**< that port's GPIO, or SERVO_SCREEN_NO_PIN */
-    bool     drive_pwm;    /**< that port renders its pulse              */
-    uint64_t pins;         /**< the surface GPIOs, bit n = GPIO n        */
-    uint8_t  pin_proto;    /**< the protocol they are bound as, 0 none known */
-    bool     sbus_known;   /**< the S.BUS frame counts were read         */
-    bool     sbus_scale_old; /**< the IOmcu sends FUTABA only (before 4.56) */
-    uint16_t sbus_frames;  /**< S.BUS frames sent, modulo 65536          */
-    uint16_t sbus_not_sent; /**< due times that found the pin busy       */
-    bool     pins_known;   /**< a binding was read                       */
     /**
      * @brief The dial's own count of changes: the horn's angle, the
      * commanded angle and the MEASURED reading, which move every frame of a
@@ -340,10 +347,10 @@ typedef struct {
      * numerals that follow them -- not the two cards (svs_render()).
      */
     uint32_t dial_rev;
-} servo_screen_state_t;
+} servo_shared_t;
 
-/** @brief The state, in servo_screen.c. */
-extern servo_screen_state_t s;
+/** @brief The one instance, in servo_screen.c. */
+extern servo_shared_t s;
 
 /* --- the screen's side, servo_screen*.c, which the other four files call */
 
@@ -1005,7 +1012,7 @@ static inline bool enc_wireless(void)
  */
 static inline bool enc_shown(void)
 {
-    return s.enc_valid && s.link_up
+    return svs_told()->enc_valid && svs_told()->link_up
            && (enc_wireless() || settings_get_bool(SET_ENC_EN));
 }
 
@@ -1017,15 +1024,16 @@ static inline bool enc_on_now(void)
 {
     return enc_wireless()
                ? enc_shown()
-               : (settings_get_bool(SET_ENC_EN) && s.enc_held);
+               : (settings_get_bool(SET_ENC_EN) && svs_told()->enc_held);
 }
 
 /** @brief Gravity in the angle node's frame for a run's first move: the mean
  *         of this rest's last readings.  @return none from another source */
 static inline servo_grav_t svs_grav_now(void)
 {
-    return enc_src() == SERVO_ANGLE_NODE && enc_wireless() && s.link_up
-               ? servo_line_mean(&s.nod_line) : (servo_grav_t){ 0 };
+    return enc_src() == SERVO_ANGLE_NODE && enc_wireless()
+           && svs_told()->link_up
+               ? servo_line_mean(svs_node_line()) : (servo_grav_t){ 0 };
 }
 
 /**
@@ -1036,9 +1044,10 @@ static inline servo_grav_t svs_grav_now(void)
  */
 static inline const char *enc_name(char *buf, size_t n)
 {
+    const svs_told_t *told = svs_told();
     const bool node = enc_src() == SERVO_ANGLE_NODE;
-    return servo_angle_name(enc_src(), node ? s.nod_axis : s.imu_axis,
-                            node ? s.nod_neg : s.imu_neg, buf, n);
+    return servo_angle_name(enc_src(), node ? told->nod_axis : told->imu_axis,
+                            node ? told->nod_neg : told->imu_neg, buf, n);
 }
 
 /* The automatic test's and the limit run's: the clock they and the
@@ -1052,7 +1061,7 @@ static inline const char *enc_name(char *buf, size_t n)
  */
 static inline uint32_t test_now(void)
 {
-    return s.have_now ? s.now_ms : svs_clock_ms();
+    return svs_told()->have_now ? svs_told()->now_ms : svs_clock_ms();
 }
 
 /**
@@ -1094,15 +1103,16 @@ static inline bool test_needs_hv(void)
  */
 static inline bool lim_reads(void)
 {
+    const svs_told_t *told = svs_told();
     /* The center run drives a port and reads nothing on it. */
     if (lim_center_only()) {
         return false;
     }
     /* A node port is a programming port of the node's IOmcu. */
     return nr_on()
-        || (s.drive_target != 0u
-        && s.drive_target != SERVO_SCREEN_TARGET_UNKNOWN
-        && s.drive_target != SERVO_SCREEN_TARGET_NO_LINK);
+        || (told->drive_target != 0u
+        && told->drive_target != SERVO_SCREEN_TARGET_UNKNOWN
+        && told->drive_target != SERVO_SCREEN_TARGET_NO_LINK);
 }
 
 /**
@@ -1142,7 +1152,7 @@ static inline bool ask_stands(void)
 {
     return supply_screen_output_live()
            && supply_screen_off_count() == s.ask.off_count
-           && s.stops == s.ask.stops;
+           && svs_told()->stops == s.ask.stops;
 }
 
 /**
@@ -1207,7 +1217,7 @@ static inline uint16_t enc_center(void)
  */
 static inline bool enc_exact(void)
 {
-    return s.enc_exact && enc_wireless();
+    return svs_told()->enc_exact && enc_wireless();
 }
 
 /**
@@ -1216,7 +1226,8 @@ static inline bool enc_exact(void)
  */
 static inline float enc_abs_now(void)
 {
-    return enc_exact() ? s.enc_deg : servo_test_enc_deg(s.enc_raw, 0u);
+    const svs_told_t *told = svs_told();
+    return enc_exact() ? told->enc_deg : servo_test_enc_deg(told->enc_raw, 0u);
 }
 
 /**
@@ -1227,8 +1238,10 @@ static inline float enc_abs_now(void)
  */
 static inline float enc_deg_now(void)
 {
-    const float d = enc_exact() ? s.enc_deg
-                                : servo_test_enc_deg(s.enc_raw, enc_center());
+    const svs_told_t *told = svs_told();
+    const float d = enc_exact() ? told->enc_deg
+                                : servo_test_enc_deg(told->enc_raw,
+                                                     enc_center());
     return s.reverse ? -d : d;
 }
 

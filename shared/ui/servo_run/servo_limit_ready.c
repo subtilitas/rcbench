@@ -100,7 +100,8 @@ _Static_assert(LK_COUNT < (int)SERVO_RUN_WHY_MAX,
  */
 static bool lim_angle_read(void)
 {
-    return enc_on_now() && enc_shown() && (enc_wireless() || s.enc_held);
+    return enc_on_now() && enc_shown()
+           && (enc_wireless() || svs_told()->enc_held);
 }
 
 int lim_checks(void)
@@ -110,6 +111,7 @@ int lim_checks(void)
 
 const char *lim_check(int k)
 {
+    const svs_told_t *told = svs_told();
     if (nr_on()) {
         /* A node port: no carrier, PD mini or PORT PWM; the port, the
          * stream and the rail are the node's (servo_node_runs.c). */
@@ -150,8 +152,9 @@ const char *lim_check(int k)
          * pulse.  Before the meter: on the rbmod carrier the channel read
          * is the rail of that output, and no output is no channel
          * watching the target. */
-        if (s.drive_target == 0u && (!s.pins_known || s.pins == 0u)) {
-            return s.pins_known ? TR(SV_TARGET_NONE) : TR(SV_TARGET_UNREAD);
+        if (told->drive_target == 0u
+            && (!told->pins_known || told->pins == 0u)) {
+            return told->pins_known ? TR(SV_TARGET_NONE) : TR(SV_TARGET_UNREAD);
         }
         return NULL;
     case LK_METER:
@@ -164,13 +167,14 @@ const char *lim_check(int k)
     case LK_RAIL:
         /* A powered rail: the window's voltage read, and at least
          * SERVO_LIMRUN_RAIL_MIN_MV. */
-        return (!s.win.voltage || s.win.mean_mv < SERVO_LIMRUN_RAIL_MIN_MV)
+        return (!told->win.voltage
+                || told->win.mean_mv < SERVO_LIMRUN_RAIL_MIN_MV)
                    ? TR(SV_LIM_RAIL_LOW) : NULL;
     case LK_PWM:
         /* A programmer holding the port before PORT PWM: its session is
          * why no pulse runs, whatever the setting says. */
-        return (s.drive_target != 0u
-                && (!s.drive_pwm || prog_reg_servo_holds()))
+        return (told->drive_target != 0u
+                && (!told->drive_pwm || prog_reg_servo_holds()))
                    ? lim_pwm_why() : NULL;
     case LK_CENTER:
         return !(s.min_us < s.center_us && s.center_us < s.max_us)
@@ -432,7 +436,7 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
         svs_row_supply_value(b, n, st);
         break;
     case LRR_PWM:
-        if (s.drive_target == 0u) {
+        if (svs_told()->drive_target == 0u) {
             /* OUTPUTS: the pulse comes with ARM, no PORT PWM to switch. */
             snprintf(b, n, "--");
             *st = (uint8_t)RDY_IDLE;

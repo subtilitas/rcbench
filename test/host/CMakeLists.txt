@@ -1081,6 +1081,7 @@ foreach(suite
     servo_source
     servo_source_angle
     servo_start_seq
+    servo_state_reset
     servo_store
     servo_supply
     servo_sweep
@@ -2149,7 +2150,7 @@ foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_lay
         hitec_connect_grey kst_connect_grey kst_panel_frame kst_panel_limrun hitec_panel_frame hitec_panel_move prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
         servo_angle_pick servo_settings_rows servo_profile_live servo_lists_rows
         servo_live_zero graph_key servo_node_source servo_angle_pick_node
-        prog_node)
+        prog_node servo_state_reset)
     target_include_directories(test_${suite} PRIVATE
         ${RCBENCH_UI_PRIVATE})
 endforeach()
