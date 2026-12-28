@@ -199,7 +199,7 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
 - Die Karte BEREIT an der Stelle der Ausgangskarte, zehn Zeilen zu 30px
   von y 96 bis y 396, 4px über der Schienenzeile: PORT, SERVO, MESSGERÄT,
   WINKEL, SCHIENE, BEREICH, PROGRAMMER, die Versorgung, PORT-PWM und ARM,
-  je ein [Zeichen](Screens-de.md#die-zeichen-einer-ready-zeile), die
+  je ein [Zeichen](Screens-bench-de.md#die-zeichen-einer-ready-zeile), die
   Bezeichnung und der Zustand. WINKEL nennt die Winkelquelle und verweigert
   nichts: ein Haken, solange der Lauf einen Winkel liest, ein Strich und
   `AS5600 AUS` bei ausgeschalteter Quelle, ein Dreieck und `AS5600 KEIN
@@ -954,7 +954,7 @@ bewertet haben, und den Bericht `LIMITnnn.TXT` unter derselben Nummer in
 BERICHT auf PRÜFLING sagt. Ein Lauf, der vor seiner ersten bewerteten
 Stellung endet, schreibt nur den Bericht. Mit Testaufzeichnungen AUS unter
 SETUP > SD CARD wird keine der beiden Dateien geschrieben
-([Setup](Screens-de.md#sd-card-welche-logs-geschrieben-werden-und-wohin)). Während eines Laufs schreiben weder die Prüfstands- noch die
+([Setup](Screens-setup-de.md#sd-card-welche-logs-geschrieben-werden-und-wohin)). Während eines Laufs schreiben weder die Prüfstands- noch die
 Netzteilaufzeichnung eine Zeile. Die Laufzeit und Summen der
 Netzteilaufzeichnung werden weitergezählt. Vom Start bis zum Schließen
 der Berichtsdatei auf der Karte gilt der Lauf als offener Aufzeichnungslauf: WLAN und ein Update warten
@@ -1038,7 +1038,7 @@ Lauf, der keine Stellung bewertet hat, hat keine Zeile `Stellungen:`.
 | `free (A)` | der freie Strom der Suche nach der Stellung: das Mittel ihrer `BASE`-Zeilen; in einer `BOUND`-Zeile unter den ersten 3 der Strom auf der anderen Seite der Mitte |
 | `threshold (A)` | der größere Wert aus 1.8 x frei und frei + 0.15A, + 0.35A in einer `BOUND`-Zeile unter den ersten 3; leer in einer `BASE`-Zeile |
 | `end point (us)` | in einer `BOUND`-Zeile der Endpunkt, den die Suche meldet, 25µs innerhalb der letzten freien Stellung; sonst leer |
-| `info` | in Zeile 1 die Beschreibung des Laufs: Name des Prüflings, Notiz zum Lauf, Datum, Firmware, Servotyp, Messgerät und Winkelquelle ([Logs](Screens-de.md#logs)); in der letzten Zeile eines abgebrochenen Laufs der Schlüssel `end`; sonst leer |
+| `info` | in Zeile 1 die Beschreibung des Laufs: Name des Prüflings, Notiz zum Lauf, Datum, Firmware, Servotyp, Messgerät und Winkelquelle ([Logs](Screens-bench-de.md#logs)); in der letzten Zeile eines abgebrochenen Laufs der Schlüssel `end`; sonst leer |
 
 Der programmierte Lauf oben, seine ersten Zeilen und die blockierte Zeile
 seiner ersten Suche:
@@ -1053,7 +1053,7 @@ row;search;side;pulse (us);current (A);voltage (V);angle (deg);state;free (A);th
 ```
 
 LOGS listet `LIMITnnn.CSV` neben seinem Bericht, die CSV zuerst; LÖSCHEN auf
-der CSV entfernt auch den Bericht ([Logs](Screens-de.md#logs)). Eine
+der CSV entfernt auch den Bericht ([Logs](Screens-bench-de.md#logs)). Eine
 `LIMITnnn.TXT` von Firmware 0.23.17 und älter hat keine CSV daneben.
 
 Der vollständige Endlagenlauf und die Zahlen oben wurden nicht an einem
@@ -1125,7 +1125,7 @@ SERVO: Bei SAFE schaltet das Halten PORT-PWM ein, wo der Port es braucht,
 fordert ARM an, wartet bis zu 500ms auf ARMED und startet den Lauf mit den
 Einstellungen, die es beim Auslösen gelesen hat. Jedes Ende eines Laufs,
 BESTANDEN eingeschlossen, schaltet den Prüfstand auf SAFE. Die
-[Bildschirmbeschreibung](Screens-de.md#servo) erklärt die Bedienung und
+[Bildschirmbeschreibung](Screens-bench-de.md#servo) erklärt die Bedienung und
 die Karte BEREIT. Der Ablauf ist in `shared/servo/servo_test.c` implementiert;
 die unten genannten Konstanten stehen in `servo_test.h`.
 
@@ -1695,7 +1695,7 @@ am Prüfstand nicht gemessen. AS5600-Mitte gilt nicht für die IMU,
 und SENSOR-MITTE übernimmt keinen Zählerstand von ihr. Die Zeile
 NULLPUNKT auf LIVE folgt der Quelle: SENSOR-MITTE aus dem Zählerstand des
 AS5600, bei WINKELQUELLE IMU der eigene NULLPUNKT der IMU
-([Bildschirme](Screens-de.md#servo)).
+([Bildschirme](Screens-bench-de.md#servo)).
 
 | | AS5600 | IMU | NODE |
 | --- | --- | --- | --- |
@@ -1774,7 +1774,7 @@ das Scharnier der Modul-Achse als zu steil meldet (Schwerkraft unter
 WINKELMODUL in SETUP keinen zeigt. Der erste Frame mit wieder flacher
 Achse setzt den Modul-Filter neu, sodass kein Winkel der steilen Strecke
 einen Lauf erreicht. Die Verbindung des
-Moduls ist nicht authentifiziert, wie die der IMU (`SECURITY.md`).
+Moduls ist nicht authentifiziert, wie die der IMU ([Signaturen der Releases](ReleaseSignatures-de.md)).
 
 Die BEREIT-Zeilen WINKEL zeigen bei WINKELQUELLE NODE den Zustand des
 Moduls, den ersten, der zutrifft (`shared/ui/servo_run/servo_angle_node.c`). Rot
@@ -1807,7 +1807,7 @@ STOP`), die dann den Grund statt der Dateien nennt.
 `STOP` ist ein gedrückter STOP. Hat ein Fehler des Prüfstands den Lauf
 beendet, nennen Bericht, Karte und CSV ihn mit seinem Ort, `ERROR LIMIT` oder
 `ERROR DIAL`, in den Wörtern der Spalte `event` der Auto-Aufzeichnungen
-([Ereignisse](Screens-de.md#ereignisse-in-einer-laufdatei)); `ERROR` allein
+([Ereignisse](Screens-bench-de.md#ereignisse-in-einer-laufdatei)); `ERROR` allein
 ist ein Fehler ohne genannten Ort. Das gilt ebenso für LIMIT RUN und
 RUDER AUTO. Es zählt der erste STOP oder Fehler seit dem Start des Laufs. Eine
 nach einem Fehler gescheiterte Session des Programmers nennt diesen Fehler. Eine
@@ -1917,7 +1917,7 @@ eigene Task der SD-Karte schreibt seine Dateien dorthin: `ATESTnnn.CSV`, eine
 Zeile je Messwert des Messgeräts des Laufs, und mit BERICHT an (OPTIONEN >
 PRÜFLING) `ATESTnnn.TXT`. Die Nummer gehört zu einer Reihe mit den
 `LIMITnnn`-Dateien der Endlagenläufe in diesem Ordner
-([Logs](Screens-de.md#logs)). Mit Testaufzeichnungen AUS unter SETUP > SD CARD,
+([Logs](Screens-bench-de.md#logs)). Mit Testaufzeichnungen AUS unter SETUP > SD CARD,
 gelesen beim Start des Laufs, schreibt der Lauf keine Datei, und das Ergebnis
 nennt `TESTAUFZEICHNUNGEN AUS`. Die Karte BEREIT von TEST zeigt sie in
 ihrer Zeile LOG, `EIN`, oder `AUS` hinter einem Strich; ein Tippen dort schaltet und
@@ -1967,7 +1967,7 @@ wie jede Aufzeichnung des Prüfstands:
 | `voltage min (V)` | V | am INA3221: der tiefste Messwert der Busspannung im Fenster |
 | `clipped` | | am INA3221: Messwerte des Fensters an einem Bereichsende, bei 255 gehalten |
 | `angle source` | | bei verwendeter Winkelquelle: ihr Name, `AS5600`, `IMU X+` oder `NODE X+`, in jeder Zeile |
-| `info` | | in der ersten Zeile die Beschreibung des Laufs: Name des Prüflings, Notiz zum Lauf, Datum, Firmware, Servotyp, Messgerät und Winkelquelle ([Logs](Screens-de.md#logs)); in der letzten Zeile eines abgebrochenen Laufs der Schlüssel `end`; in jeder weiteren Zeile leer |
+| `info` | | in der ersten Zeile die Beschreibung des Laufs: Name des Prüflings, Notiz zum Lauf, Datum, Firmware, Servotyp, Messgerät und Winkelquelle ([Logs](Screens-bench-de.md#logs)); in der letzten Zeile eines abgebrochenen Laufs der Schlüssel `end`; in jeder weiteren Zeile leer |
 
 Die CSV eines abgebrochenen Laufs endet mit einer eigenen Zeile: `time (s)`
 ist die Zeit des Endes, `info` der Grund, `end=STOP` oder `end=ERROR LIMIT`,
@@ -2146,7 +2146,7 @@ angezeigt; ein Befehl für 0deg entspricht dagegen 1520us.
 Ein Sweep endet beim Wechsel auf SAFE, und seine zuletzt gezeichnete Stellung
 bleibt auf dem Bildschirm; keine seiner Stellungen wird nach dem Wechsel auf SAFE
 gesendet. Die Bedienelemente im Einzelnen:
-[Bildschirme](Screens-de.md#servo).
+[Bildschirme](Screens-bench-de.md#servo).
 
 Das Panel zentriert die Ruderflächen, bevor es
 auf ARMED schaltet, und der Bildschirm zeigt die Ruhelage, wenn der Prüfstand
@@ -2158,7 +2158,7 @@ gemessen.
 LIVE, SWEEP und RUDER zeigen Zeilen von BEREIT an der Stelle der
 Ausgangskarte: PORT, VERSORGUNG und ARM, auf LIVE dazu NULLPUNKT und auf
 RUDER WINKEL und NULLPUNKT zwischen PORT und VERSORGUNG
-([Bildschirme](Screens-de.md#servo)).
+([Bildschirme](Screens-bench-de.md#servo)).
 Die Zeilen sind `shared/ui/servo_run/servo_drive_ready.c`. Ein Tippen auf die Zeile
 WINKEL von RUDER öffnet bei SAFE die [Liste WINKELQUELLE](#winkelquelle),
 mit Messwert oder ohne. Das 2s-Halten von ARM
@@ -2199,12 +2199,12 @@ Alarmband:
 
 Unter den Zeilen von BEREIT auf LIVE, SWEEP und RUDER trägt die SET-Zeile
 die Sollwerte des PD mini und die Grafik der Versorgung
-([Bildschirme](Screens-de.md#servo)):
+([Bildschirme](Screens-bench-de.md#servo)):
 
 | Teil | Tut | Grenzen |
 | --- | --- | --- |
 | SET V, SET A | Tippen öffnet das Tastenfeld SPANNUNG oder STROMBEGRENZUNG von SUPPLY; OK setzt den Wert auf SUPPLY | die Grenzen von SUPPLY, eingeengt durch dessen AUSGANGSGRENZEN. Bei eingeschaltetem Ausgang und OPTIONEN, RÜCKFRAGE IM BETRIEB, Rückfrage Tastenfeld EIN erst die Rückfrage von SUPPLY, bei ARMED wie bei SAFE. Eine Spannung über 6.0V: erst das 2s-Halten der HV-Warnung. Abgewiesen, der Grund im Alarmband, solange ein Programmierport den PD mini hält |
-| Grafik | Spannung, Strom und Leistung dessen, was das Servo speist, die letzten 9.0s, 180 x 48px, unter einer Legende `5.02V  0.120A  0.60W` | die Grafik, die jeder Funktionsbildschirm zeigt ([Bildschirme](Screens-de.md#servo)): KST und HITEC unter den Zeilen von BEREIT, TEST unter den Grenzen von SUPPLY, LIMIT RUN unter seinen Zustandszeilen, RUDER AUTO rechts von NULLPUNKT und MAX LÖSCHEN |
+| Grafik | Spannung, Strom und Leistung dessen, was das Servo speist, die letzten 9.0s, 180 x 48px, unter einer Legende `5.02V  0.120A  0.60W` | die Grafik, die jeder Funktionsbildschirm zeigt ([Bildschirme](Screens-bench-de.md#servo)): KST und HITEC unter den Zeilen von BEREIT, TEST unter den Grenzen von SUPPLY, LIMIT RUN unter seinen Zustandszeilen, RUDER AUTO rechts von NULLPUNKT und MAX LÖSCHEN |
 
 Am Programmierport des rbmod-Carriers läuft das Servo an den festen PROG
 5V. Die Zeile zeigt `PROG 5V` über `5V FEST` an Stelle von SET V und SET A
@@ -2251,7 +2251,7 @@ aus“ ohne Lineal am Modell. Die Geometrie steht in
   Nullpunkt; ein Wechsel zurück braucht einen neuen NULLPUNKT.
 - Ein Nullpunkt an der IMU oder am Winkelmodul gilt bis zum Neustart und
   wird nie gespeichert. Die BLE-Verbindung (Bluetooth Low Energy) der IMU ist nicht
-  authentifiziert ([IMU](IMU-de.md#die-verbindung), `SECURITY.md`): Ein
+  authentifiziert ([IMU](IMU-de.md#die-verbindung), [Signaturen der Releases](ReleaseSignatures-de.md)): Ein
   Gerät an der Stelle des Sensors darf beim NULLPUNKT keinen Nullpunkt
   hinterlassen, der die Sitzung überdauert.
 - Ein Nullpunkt und ein MAX mit dem Winkelmodul sind nach einem Lauf RUDER AUTO in
@@ -2339,7 +2339,7 @@ Trimmung, über 2000us, die Fläche noch bewegt. Der Lauf steht in
 `shared/ui/servo_run/servo_rudder_auto_ready.c` und `shared/ui/servo_run/servo_ready.c`. AUTO vertraut der Winkelquelle: Mit
 WINKELQUELLE IMU oder NODE nimmt es die Winkel, die die
 Bluetooth-Verbindung liefert, und diese Verbindung ist nicht
-authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
+authentifiziert ([Signaturen der Releases](ReleaseSignatures-de.md), die Bluetooth-IMU und das Winkelmodul).
 
 ### Ablauf
 
@@ -2458,7 +2458,7 @@ authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
   wird bei jeder RESERVE verweigert; TOLERANZ 0,4° startet.
 - Die Karte BEREIT an der Stelle der Ausgangskarte, 380 x 374px: eine
   Zeile je Prüfung des Starts, je 30px, ein
-  [Zeichen](Screens-de.md#die-zeichen-einer-ready-zeile), die Bezeichnung und
+  [Zeichen](Screens-bench-de.md#die-zeichen-einer-ready-zeile), die Bezeichnung und
   der Zustand. Der Zustand einer Zeile fasst 20 Zellen: ein Text der
   Startprüfung, der länger ist, zeigt eine eigene Kurzform, `GIEREN
   GESPERRT` für `IMU-GIEREN DRIFTET: DREHE SIE, ACHSE X ODER Y`, und das
@@ -2926,7 +2926,7 @@ gemessen wurde) und `current (A)` (der mittlere Strom einer `SEARCH`-Zeile,
 auf 1mA; in den anderen Zeilen leer). Die ersten 9 Spalten sind die von
 Firmware 0.23.17 und älter, unverändert. Die letzte Spalte, `info`, hält
 die Beschreibung des Laufs in der ersten Zeile und in der letzten eines
-abgebrochenen Laufs den Schlüssel `end` ([Logs](Screens-de.md#logs)).
+abgebrochenen Laufs den Schlüssel `end` ([Logs](Screens-bench-de.md#logs)).
 LOGS liest Dateien mit 9 und mit 13 Spalten gleich:
 
 ```text
@@ -2992,7 +2992,7 @@ Abstand von NEUTRAL.
 
 OUTPUTS belegt einen Pin als S.BUS (Rahmen alle 14.000us, 71Hz) oder S.BUS
 FAST (alle 7.000us, 143Hz); der Pin trägt bis zu 8 Servos, jedes auf einen der
-S.BUS-Kanäle 1 bis 8 eingestellt ([Screens](Screens-de.md#outputs),
+S.BUS-Kanäle 1 bis 8 eingestellt ([Screens](Screens-setup-de.md#outputs),
 [Carrier](Carrier-de.md#sbus-servos-an-j2)). Bei ZIEL OUTPUTS und mit den
 Ruder-Pins als S.BUS belegt enden die OPTIONEN-Listen von LIVE und SWEEP in
 einem S.BUS-Block:
@@ -3057,7 +3057,7 @@ TEMPO auf der rechten Karte begrenzt, wie schnell sich der Ausgang bewegen
 darf. Ist TEMPO langsamer als die schnellste Änderung, die die Kurve
 verlangt, bestimmt TEMPO die Bewegung statt der Kurve, und die Zeile von
 TEMPO lautet in der Warnfarbe TEMPO BEGRENZT DEN SWEEP
-([Bildschirme](Screens-de.md#servo)).
+([Bildschirme](Screens-bench-de.md#servo)).
 
 Die schnellste Änderung, mit f der Rate von SWEEP in Hz und A der
 Amplitude in Grad (BEREICH des Wegs zu beiden Seiten von PULS MITTE):
@@ -3159,7 +3159,7 @@ und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
   las), `KEINE FREIE ID, ZZZZZ ist belegt: ändere den ID-Präfix`, `PRÄFIX BEGINNT MIT .:
   ID-Präfix ändern` und `Dieser ID-Präfix geht nicht: nimm A-Z, 0-9, Leerz., - _ .` für ein Präfix mit einem anderen Zeichen.
 - DRUCKEN druckt das Etikett des aktiven Servos auf dem Drucker, der in
-  SETUP > WIRELESS > DRUCKER gebunden ist (Screens-de.md, WIRELESS: der
+  SETUP > WIRELESS > DRUCKER gebunden ist (Screens-setup-de.md, WIRELESS: der
   Etikettendrucker): den QR-Code der ID, die ID und den Namen des Prüflings, gesetzt für
   die Rolle, die der Drucker meldet. Die Zeile heißt NOCHMAL DRUCKEN,
   für ein Servo, dessen Etikett in dieser Sitzung gedruckt wurde, gleich
@@ -3897,7 +3897,7 @@ LIMIT RUN und RUDER AUTO treiben einen Modulport; das Halten von TEST
 startet SERVO MODUL > TEST an diesem Port
 ([TEST, LIMIT RUN und RUDER AUTO an einem Modulport](#test-limit-run-und-ruder-auto-an-einem-modulport)).
 KST und HITEC führen ihre Sitzungen am Modulport und haben kein ARM.
-[Bildschirme](Screens-de.md#servo) beschreibt die Liste, die Ablehnungen
+[Bildschirme](Screens-bench-de.md#servo) beschreibt die Liste, die Ablehnungen
 und die Portnamen.
 
 ### Programmierer an einem Modulport

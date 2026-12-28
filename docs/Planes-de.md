@@ -193,7 +193,7 @@ Die Teile ab hier halten die Regeln hinter den Schritten fest.
 
 ![Die Modelle auf der Karte](img/de/plane.png)
 
-Die Kachel MODELL oben im [SERVO-Hub](Screens-de.md#servo) öffnet die Liste der
+Die Kachel MODELL oben im [SERVO-Hub](Screens-bench-de.md#servo) öffnet die Liste der
 Modelle auf der Karte, nach Namen, 5 je Seite. Eine Zeile zeigt den Namen, den
 Typ, wie viele Positionen ein Servo haben, und das Ziel. Tippen öffnet das
 Modell. NEUES MODELL beginnt ein neues.
@@ -305,7 +305,7 @@ gebundene ist, oder ein Port, den der Prüfstand nicht hat.
 
 Ein Port heißt an einem Servo Modul `S4` und am rbmod-Carrier `J1-2`. An einem
 Board mit wählbaren Pins heißt er `P2`: PROG-PORT 2, sein GPIO steht auf
-[OUTPUTS](Screens-de.md#portnamen). Am Carrier steht ebenfalls `P2`, solange seine Version
+[OUTPUTS](Screens-bench-de.md#portnamen). Am Carrier steht ebenfalls `P2`, solange seine Version
 nicht bekannt ist. Die Datei des Modells enthält immer die Nummer, `P2`.
 
 Eine ID und ein Port gehören immer nur zu einer Position. Ist sie oder er
@@ -739,7 +739,7 @@ Stellzeit; die Spalte zeigt `-`.
 Eine Zeile mit ihrem `>` öffnet die Seite ihrer Servos: alle Werte, den Sollwinkel und
 die Toleranz, woran der Strom gemessen ist, den Grund eines Laufs, der nicht bestanden
 hat, und was zu tun ist. WIEDERHOLEN lässt dieses Servo nochmal laufen, LAUF ÖFFNEN öffnet
-die CSV des Laufs in [LOGS](Screens-de.md#logs). Eine Wiederholung ersetzt die Zeile; die
+die CSV des Laufs in [LOGS](Screens-bench-de.md#logs). Eine Wiederholung ersetzt die Zeile; die
 Datei des früheren Laufs bleibt.
 
 Ein Lauf, der nach einem Schreiben nicht besteht, lässt seine Werte im Servo. Die Zeile
@@ -762,7 +762,7 @@ es die Zeile, auch nach einem Neustart und mit anderen fehlgeschlagenen Läufen 
 keinen Eintrag mehr, oder kamen die Werte von Hand oder aus einer Datei zurück, erfährt sie es mit
 dem nächsten Lauf der Position.
 
-ÜBERSICHT unter SERIE zeigt die letzte Serie wieder, und [LOGS](Screens-de.md#logs) unter
+ÜBERSICHT unter SERIE zeigt die letzte Serie wieder, und [LOGS](Screens-bench-de.md#logs) unter
 MODELLE jede. Dort ist sie nur zum Lesen und sagt, wenn es eine spätere Serie gibt. Sie
 entsteht aus der Datei der Serie: Ein seither geändertes Modell zeigt seine Serie, wie sie
 war, mit `MODELL SEITHER GEÄNDERT`, und blass die Zeilen, die veraltet sind.

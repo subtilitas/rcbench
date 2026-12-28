@@ -181,7 +181,7 @@ screen. The screen is `shared/ui/servo_run/servo_limit_panel.c`, its left card
 - The READY card in the output card's place, ten rows of 30px from y 96
   to y 396, 4px over the rail line: PORT, SERVO, METER, ANGLE, RAIL,
   RANGE, PROGRAMMER, the supply, PORT PWM and ARM, each a
-  [sign](Screens.md#the-signs-of-a-ready-row), the label and the state. ANGLE names the angle source and refuses nothing: a check
+  [sign](Screens-bench.md#the-signs-of-a-ready-row), the label and the state. ANGLE names the angle source and refuses nothing: a check
   while the run reads an angle, a dash and `AS5600 OFF` with the source off, a
   triangle and `AS5600 NO READING`, `IMU X+ NO READING` or `NODE X+ NO READING` while a source that is switched on
   gives none: the run then goes [without angles](#a-silent-angle-source). The supply row is PROG 5V on
@@ -873,7 +873,7 @@ the report `LIMITnnn.TXT` under the same number in `USER/LOGS`, the next free
 number of that folder, whatever DUT's REPORT says. A run that ends before
 its first judged position writes the report alone. With User logs OFF on
 SETUP > SD CARD neither file is written
-([Setup](Screens.md#sd-card-which-logs-are-written-and-where)). During a
+([Setup](Screens-setup.md#sd-card-which-logs-are-written-and-where)). During a
 run neither the bench log nor the supply log writes a row; the supply
 log's time runs on through the run, as its totals do. From the run's start
 until the card has closed the report it counts as an open log run: Wi-Fi and
@@ -955,7 +955,7 @@ judged no position has no `Positions:` line.
 | `free (A)` | the search's free current after the position: the mean of its `BASE` rows; on a `BOUND` row among the first 3 the current on the other side of the center |
 | `threshold (A)` | the larger of 1.8 x free and free + 0.15A, + 0.35A on a `BOUND` row among the first 3; empty on a `BASE` row |
 | `end point (us)` | on a `BOUND` row the endpoint the search reports, 25µs inside the last free position; else empty |
-| `info` | on row 1 the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens.md#logs)); on the last row of a run cut short the key `end`; else empty |
+| `info` | on row 1 the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens-bench.md#logs)); on the last row of a run cut short the key `end`; else empty |
 
 The programmed run above, its first rows and its first search's bound row:
 
@@ -969,7 +969,7 @@ row;search;side;pulse (us);current (A);voltage (V);angle (deg);state;free (A);th
 ```
 
 LOGS lists `LIMITnnn.CSV` beside its report, CSV first; DELETE on the CSV
-removes the report too ([Logs](Screens.md#logs)). A `LIMITnnn.TXT` of
+removes the report too ([Logs](Screens-bench.md#logs)). A `LIMITnnn.TXT` of
 firmware 0.23.17 and older has no CSV beside it.
 
 The full limit run and its figures above have not been measured on a
@@ -1036,7 +1036,7 @@ HOLD 2s: ARM + START in the footer of SERVO's TEST screen starts it: from
 SAFE the hold switches PORT PWM on where the port needs it, asks ARM, waits
 up to 500ms for ARMED and starts the run on the settings it read when it
 fired. Every end of a run, PASS included, switches the bench to SAFE.
-[Screens](Screens.md#servo) describes the controls and the READY card. The engine is
+[Screens](Screens-bench.md#servo) describes the controls and the READY card. The engine is
 `shared/servo/servo_test.c`; the constants below are in `servo_test.h`.
 
 ### Method
@@ -1559,7 +1559,7 @@ The sensor's stated resolution is 0.05 to 0.2° on X and Y and 1° on Z,
 which needs the magnetometer (not measured on the bench). AS5600 center
 does not apply to the IMU, and ENC CENTER takes no count from it. LIVE's
 ZERO row follows the source: ENC CENTER from the AS5600's count, the
-IMU's own ZERO with ANGLE SOURCE IMU ([Screens](Screens.md#servo)).
+IMU's own ZERO with ANGLE SOURCE IMU ([Screens](Screens-bench.md#servo)).
 
 | | AS5600 | IMU | NODE |
 | --- | --- | --- | --- |
@@ -1629,7 +1629,7 @@ While the node flags the hinge of NODE AXIS too steep (gravity under
 0.50g on that axis) the runs read no angle from it, as SETUP's ANGLE NODE
 shows none. The first frame with the axis level again seeds NODE FILTER,
 so no angle of the steep stretch reaches a run. The node's link is not
-authenticated, as the IMU's (`SECURITY.md`).
+authenticated, as the IMU's ([Release signatures](ReleaseSignatures.md)).
 
 The READY rows ANGLE show the node's state with ANGLE SOURCE NODE, the
 first that applies (`shared/ui/servo_run/servo_angle_node.c`). Red refuses ARM +
@@ -1661,7 +1661,7 @@ the files.
 `STOP` is a pressed STOP. Where an error of the bench ended the run, the
 report, the card and the CSV name it with its site, `ERROR LIMIT` or
 `ERROR DIAL`, in the words of the automatic logs' `event` column
-([Events](Screens.md#events-in-a-run-file)); `ERROR` alone is an error with
+([Events](Screens-bench.md#events-in-a-run-file)); `ERROR` alone is an error with
 no site named. This holds for LIMIT RUN and RUDDER AUTO as well. The first
 STOP or error since the run's start counts. A failed session of the
 programmer after an error names that error. A cause the run found itself, a
@@ -1765,7 +1765,7 @@ A run uses the next run number in `USER/LOGS`, and the SD card's
 own task writes its files there: `ATESTnnn.CSV`, one row per reading of the
 run's meter, and with DUT's REPORT on, `ATESTnnn.TXT`. The number belongs to
 one series with the limit runs' `LIMITnnn` files in that folder
-([Logs](Screens.md#logs)). With User logs OFF, read at the run's start,
+([Logs](Screens-bench.md#logs)). With User logs OFF, read at the run's start,
 the run writes no file and the result names `USER LOGS OFF`. TEST's READY
 card shows User logs on its LOG row, `ON`, or `OFF` behind a dash; a tap there
 switches and saves it, as SETUP > SD CARD does, and is refused while a
@@ -1814,7 +1814,7 @@ writes:
 | `voltage min (V)` | V | on the INA3221: the lowest bus voltage sample in the window |
 | `clipped` | | on the INA3221: samples in the window at an end of the range, held at 255 |
 | `angle source` | | with an angle source in use: its name, `AS5600`, `IMU X+` or `NODE X+`, on every row |
-| `info` | | on the first row the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens.md#logs)); on an aborted run's last row the key `end`; empty on every other row |
+| `info` | | on the first row the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens-bench.md#logs)); on an aborted run's last row the key `end`; empty on every other row |
 
 An aborted run's CSV ends with a row of its own: `time (s)` is the time of
 the end, `info` the reason, `end=STOP` or `end=ERROR LIMIT`, and every other
@@ -1998,7 +1998,7 @@ shows 1500us and a position at 0deg is 1520us.
 
 A sweep ends at a switch to SAFE and its last drawn position stays on screen; no
 position of it is sent after the switch to SAFE. The controls, one by one:
-[Screens](Screens.md#servo).
+[Screens](Screens-bench.md#servo).
 
 The panel centers the surfaces before it switches to ARMED and the screen shows
 the rest when the bench reports ARMED; the time between the two on a bench
@@ -2008,7 +2008,7 @@ is not measured.
 
 LIVE, SWEEP and RUDDER show READY rows in the output card's place: PORT,
 SUPPLY and ARM, on LIVE ZERO and on RUDDER ANGLE and ZERO between PORT and
-SUPPLY ([Screens](Screens.md#servo)). The rows are `shared/ui/servo_run/servo_drive_ready.c`.
+SUPPLY ([Screens](Screens-bench.md#servo)). The rows are `shared/ui/servo_run/servo_drive_ready.c`.
 A tap on RUDDER's ANGLE row opens the [ANGLE SOURCE list](#angle-source)
 on a SAFE bench, with a reading or without.
 ARM's 2s hold switches on what the servo needs and reads off, then arms,
@@ -2046,12 +2046,12 @@ tap on the row names the whole text in the alert band:
 
 Under the READY rows of LIVE, SWEEP and RUDDER the SET row holds the PD
 mini's set points and the supply's plot
-([Screens](Screens.md#servo)):
+([Screens](Screens-bench.md#servo)):
 
 | Part | Does | Limits |
 | --- | --- | --- |
 | SET V, SET A | a tap opens SUPPLY's VOLTAGE or CURRENT LIMIT keypad; OK puts the value on SUPPLY | SUPPLY's caps narrowed by its OUTPUT LIMITS. With the output live and OPTIONS, CONFIRM WHILE ON, Confirm keypad ON, SUPPLY's question first, ARMED or SAFE. A voltage raised past 6.0V: the HV warning's 2s hold first. Refused, the reason in the alert band, while a programming port holds the PD mini |
-| plot | voltage, current and power of what feeds the servo, the last 9.0s, 180 x 48px, under a legend `5.02V  0.120A  0.60W` | the plot every function screen shows ([Screens](Screens.md#servo)): KST and HITEC under their READY rows, TEST under SUPPLY's caps, LIMIT RUN under its state lines, RUDDER AUTO right of ZERO and RESET MAX |
+| plot | voltage, current and power of what feeds the servo, the last 9.0s, 180 x 48px, under a legend `5.02V  0.120A  0.60W` | the plot every function screen shows ([Screens](Screens-bench.md#servo)): KST and HITEC under their READY rows, TEST under SUPPLY's caps, LIMIT RUN under its state lines, RUDDER AUTO right of ZERO and RESET MAX |
 
 On the rbmod carrier's programming port the servo runs from the fixed
 PROG 5V. The row reads `PROG 5V` over `5V FIXED` in place of SET V and
@@ -2092,7 +2092,7 @@ the screen is `shared/ui/servo_run/servo_rudder_panel.c`.
 - A zero on the IMU or on the angle node lasts until the restart and is
   never saved. The IMU's
   BLE (Bluetooth Low Energy) link is not authenticated
-  ([IMU](IMU.md#the-link), `SECURITY.md`): a device in the sensor's place
+  ([IMU](IMU.md#the-link), [Release signatures](ReleaseSignatures.md)): a device in the sensor's place
   at ZERO must not leave a zero that outlives the session.
 - A zero and MAX taken with the angle node are gone after a RUDDER AUTO run of a
   plane's batch: take ZERO again.
@@ -2169,7 +2169,7 @@ its step on the bench `shared/ui/servo_run/servo_rudder_auto_run.c`; the screen 
 `shared/ui/servo_run/servo_rudder_auto_panel.c`, its READY card
 `shared/ui/servo_run/servo_rudder_auto_ready.c` and `shared/ui/servo_run/servo_ready.c`. AUTO trusts the angle source: with
 ANGLE SOURCE IMU or NODE it takes the angles the Bluetooth link delivers,
-and that link is not authenticated (`SECURITY.md`, the Bluetooth IMU and
+and that link is not authenticated ([Release signatures](ReleaseSignatures.md), the Bluetooth IMU and
 the angle node).
 
 ### Running it
@@ -2274,7 +2274,7 @@ the angle node).
   refused at every MARGIN; TOLERANCE 0.4° starts.
 - The READY card in the output card's place, 380 x 374px: one row per
   check of the start, 30px each, a
-  [sign](Screens.md#the-signs-of-a-ready-row), the label and the state. A row's state holds 20 cells: a
+  [sign](Screens-bench.md#the-signs-of-a-ready-row), the label and the state. A row's state holds 20 cells: a
   gate text longer than that shows a tag of its own, `YAW REFUSED` for
   `IMU YAW DRIFTS: TURN IT, SET IMU AXIS X OR Y`, and the alert band and a tap on the
   row name the whole text. The tags are one table, `k_tags` in
@@ -2690,7 +2690,7 @@ the row was measured at) and `current (A)` (a `SEARCH` row's mean current,
 to 1mA; empty on the other rows). The first 9 columns are those of firmware
 0.23.17 and older, unchanged. The last column, `info`, holds the run's
 description on the first row, and on the last row of a run cut short the key
-`end` ([Logs](Screens.md#logs)). LOGS reads files
+`end` ([Logs](Screens-bench.md#logs)). LOGS reads files
 with 9 columns and with 13 alike:
 
 ```text
@@ -2759,7 +2759,7 @@ report still names a D series end point by its distance from NEUTRAL.
 
 OUTPUTS binds one pin as S.BUS (frame every 14,000us, 71Hz) or S.BUS FAST
 (every 7,000us, 143Hz); the pin carries up to 8 servos, each set to one of
-the S.BUS channels 1 to 8 ([Screens](Screens.md#outputs),
+the S.BUS channels 1 to 8 ([Screens](Screens-setup.md#outputs),
 [Carrier](Carrier.md#sbus-servos-on-j2)). With TARGET OUTPUTS and the
 surface pins bound as S.BUS, the OPTIONS lists of LIVE and SWEEP end in an
 S.BUS block:
@@ -2821,7 +2821,7 @@ one setting each with TEST's list.
 SPEED on the right card limits how fast the output may move. When SPEED is
 slower than the fastest change the curve asks for, SPEED shapes the motion
 instead of the curve, and SPEED's row reads SPEED LIMITS THE SWEEP in the
-warning colour ([Screens](Screens.md#servo)).
+warning colour ([Screens](Screens-bench.md#servo)).
 
 The fastest change, with f SWEEP's rate in Hz and A the amplitude in
 degrees (RANGE of the travel either side of PULSE CENTER):
@@ -2917,7 +2917,7 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
   a walk of `Servos` not read to its end), `NO FREE ID, ZZZZZ is taken: change the ID prefix`, `PREFIX STARTS WITH .: change ID prefix`, and `This ID prefix cannot be used: use A-Z, 0-9, space, - _ .` for a prefix written with another
   character.
 - PRINT prints the active servo's label on the printer bound on SETUP >
-  WIRELESS > PRINTER (Screens.md, WIRELESS: the label printer): the QR
+  WIRELESS > PRINTER (Screens-setup.md, WIRELESS: the label printer): the QR
   code of the id, the id and DUT NAME, laid out for the roll the printer
   reports. The row reads PRINT AGAIN for a servo whose label printed in
   this session, whichever servo was active when the job ended (the
@@ -3597,7 +3597,7 @@ RUDDER, LIMIT RUN and RUDDER AUTO drive a node port; TEST's hold starts
 SERVO NODE > TEST on that port
 ([TEST, LIMIT RUN and RUDDER AUTO on a node port](#test-limit-run-and-rudder-auto-on-a-node-port)).
 KST and HITEC run their sessions on the node port and have no ARM.
-[Screens](Screens.md#servo) has the list, the refusals and the port
+[Screens](Screens-bench.md#servo) has the list, the refusals and the port
 names.
 
 ### Programmers on a node port

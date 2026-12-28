@@ -313,7 +313,7 @@ The control shows `DOWNLOADING 43%`, `CHECKING THE FILE` or `READING THE SD CARD
 
 ![The Dial's step after a failed download](view:updates-step-dial-card)
 
-A failed attempt shows on the card with a code: `Download failed (D10): No connection to GitHub.`, `SD card failed (S02): BENCH/UPDATES/rcbench-dial-0.24.1-rc8.bin is not on the SD card.`, `Check failed (V05): The file is version 0.23.18; this release has 0.24.1-rc8.` The next hold takes the next place: the card after a download, GitHub after the card. The codes are listed in the [Screens reference](https://github.com/subtilitas/rcbench/wiki/Screens#device-images).
+A failed attempt shows on the card with a code: `Download failed (D10): No connection to GitHub.`, `SD card failed (S02): BENCH/UPDATES/rcbench-dial-0.24.1-rc8.bin is not on the SD card.`, `Check failed (V05): The file is version 0.23.18; this release has 0.24.1-rc8.` The next hold takes the next place: the card after a download, GitHub after the card. The codes are listed in the [Screens reference](https://github.com/subtilitas/rcbench/wiki/Screens-setup#device-images).
 
 ## Current limitations
 

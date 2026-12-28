@@ -44,7 +44,7 @@ something does not work: [Problems and solutions](Problems.md).
 | Find the cause of what the panel shows or of what you see on the bench | [Problems and solutions](Problems.md) |
 | Know the stop mechanisms and the external circuit they require | [Safety](Safety.md) |
 | Use STOP and clear the latched stop | [STOP: stop and reset](Stop.md) |
-| Look up every detail of a screen | [Screens](Screens.md) |
+| Look up every detail of a screen | [Screens](Screens.md) (what every screen shares, and where each screen stands), [Screens: working on the bench](Screens-bench.md), [Screens: SETUP](Screens-setup.md) |
 | Test a servo, measure its installed limit, or synchronise two servos | [Servo procedures](Servo.md) |
 | Set every servo of a plane, one after the other, and see left against right | [Planes](Planes.md) |
 | Read, back up and change the settings of a KST or Chaservo servo | [Servo programmer for KST and Chaservo servos](ServoProgrammer.md) |
@@ -66,8 +66,8 @@ something does not work: [Problems and solutions](Problems.md).
 | Set up a node at its own screen | [The nodes' own settings](Nodes-setup.md) |
 | Read the status LED of a node on the ESP32-C6-Zero | [The C6-Zero node's status LED](Nodes-led.md) |
 | Add a label printer with a description file | [Label printer files](Printers.md) |
-| Wire and set up the QR (quick response) scanner for servo labels | [QR scanner wiring](Building.md#qr-scanner-wiring), [SENSORS: the QR scanner](Screens.md#sensors-the-qr-scanner) |
-| Save a picture of the display, or back up the settings | [Screenshot](Screens.md#screenshot), [The settings backup](Screens.md#sd-card-the-settings-backup) |
+| Wire and set up the QR (quick response) scanner for servo labels | [QR scanner wiring](Building.md#qr-scanner-wiring), [SENSORS: the QR scanner](Screens-setup.md#sensors-the-qr-scanner) |
+| Save a picture of the display, or back up the settings | [Screenshot](Screens.md#screenshot), [The settings backup](Screens-setup.md#sd-card-the-settings-backup) |
 | Look at a run file in the browser | [Log viewer](https://subtilitas.github.io/rcbench/logs/) (web page; the files stay in the browser) |
 
 ## Develop
@@ -94,10 +94,11 @@ something does not work: [Problems and solutions](Problems.md).
 | The INA3221 current monitors' map and sample windows | [The INA3221 map and windows](LinkSensors.md) |
 | The IOmcu's command console on its USB serial port, a bench tool | [The bench console](BenchConsole.md) |
 | The IOmcu's logic analyser image and its captures | [The bench logic analyser](LogicAnalyser.md) |
+| What a release signs, what the panel verifies, and the current limitations of its links | [Release signatures](ReleaseSignatures.md) |
 | The licences of the project and of the parts it uses | [Licences](Licenses.md) |
 
-The state of the project, the open items and the settled decisions are recorded
-in [STATUS.md](https://github.com/subtilitas/rcbench/blob/main/STATUS.md).
+What works, what is limited and what is open is in
+[STATUS.md](https://github.com/subtilitas/rcbench/blob/main/STATUS.md).
 
 Maker, product, protocol and firmware names belong to their owners and are
 used only to describe compatibility:

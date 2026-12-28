@@ -6,12 +6,12 @@ Die Servoprogrammierung liest die 32 Register eines KST- oder
 Chaservo-Servos über dessen Signalleitung aus, zeigt sie als Einstellungen
 und schreibt geänderte Werte zurück. Die Servos beider Marken verwenden
 dasselbe Protokoll und denselben Registersatz. Die Kachel KST im
-[SERVO-Hub](Screens-de.md#servo) öffnet sie auf einer eigenen Seite,
+[SERVO-Hub](Screens-bench-de.md#servo) öffnet sie auf einer eigenen Seite,
 KST, über der linken Karte. Das Home-Feld führt zurück zum Hub;
 die Sitzung hat kein SCHLIESSEN. Die rechte Karte ist die Karte BEREIT
 mit PORT, der Versorgung, die **VERBINDEN** schaltet, und dem gelesenen
 Servo; die Mitte der Fußleiste ist **WERTE SCHREIBEN** der Sitzung. Die
-Seite KST hat kein **ARM** ([Bildschirme: Programmierer](Screens-de.md#programmierer)). Das Öffnen beendet einen laufenden
+Seite KST hat kein **ARM** ([Bildschirme: Programmierer](Screens-bench-de.md#programmierer)). Das Öffnen beendet einen laufenden
 automatischen Test als `vom Bediener gestoppt`. Die Kachel ist mit
 `IOMCU OHNE SERVO PWM` grau und öffnet nichts, solange der IOmcu, die
 RP2350-Platine, kein Servo-PWM meldet, auch wenn kein IOmcu antwortet.
@@ -119,7 +119,7 @@ stehen dafür zwei Bedienelemente:
 Die Taste PORT auf der rechten Karte jeder Funktionsseite von SERVO setzt
 SERVO-TESTER ebenso: ein Tippen öffnet über der linken Karte eine Liste mit
 den Servoausgängen und den 4 Programmierports
-([Bildschirme: Portnamen](Screens-de.md#portnamen)). Das Verlassen von SERVO schaltet den Prüfstand auf SAFE
+([Bildschirme: Portnamen](Screens-bench-de.md#portnamen)). Das Verlassen von SERVO schaltet den Prüfstand auf SAFE
 und beendet einen Sweep oder einen Test, wie jeder Weg aus dem Bildschirm.
 
 ![Der Eintrag PROG-PORT von OUTPUTS](img/de/outputs-port.png)
@@ -185,7 +185,7 @@ links von **VERBINDEN**, **PROGRAMMIERPORT** mit
 [Carrier: V1 oder V2](Carrier-de.md#v1-oder-v2)), und zeichnet J1 und J2 rechts
 der Einträge, wie die untere Wand des Gehäuses sie zeigt, die Position des
 gewählten Ports hervorgehoben
-([Bildschirme: Die Ports neben einem Pin](Screens-de.md#die-ports-neben-einem-pin)).
+([Bildschirme: Die Ports neben einem Pin](Screens-setup-de.md#die-ports-neben-einem-pin)).
 Der gewählte Eintrag setzt SERVO-TESTER, dieselbe
 Einstellung wie die Einträge PROG PORT von **OUTPUTS**, und bleibt über
 einen Neustart erhalten.
@@ -1164,7 +1164,7 @@ Eine Karte, die sich nicht einbinden lässt, gilt als nicht vorhanden.
 Schreiben, Zurückspielen und Lösen des Pairings folgen dem oben
 beschriebenen Ablauf ohne Karte; **DATEIEN** ist nicht verfügbar.
 Die Meldungen nennen statt `Keine Karte: Lege eine ein` den erkannten Zustand
-([Das Format der SD-Karte](Screens-de.md#das-format-der-sd-karte)):
+([Das Format der SD-Karte](Screens-bench-de.md#das-format-der-sd-karte)):
 
 | Wo | Karte ist weder FAT32 noch exFAT (FAT: File Allocation Table; exFAT: extended FAT): NTFS (New Technology File System), eine GPT (GUID-Partitionstabelle) oder nicht formatiert | Karte nicht lesbar |
 | --- | --- | --- |
@@ -1788,7 +1788,7 @@ Codes.
   Schreiben: eine nach dem Einhängen gezogene Karte, eine schreibgeschützte
   Karte oder eine Karte, auf der `BENCH/KST/CONF/KST.TXT` oder
   `BENCH/KST/CONF/KST.NEW` ein Ordner ist oder eine Ebene von
-  `BENCH/KST/CONF` eine Datei. Jeder Versuch endet mit `Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Prüfe die Karte.` Das Panel hält eine solche Karte eingehängt, außer einer entnommenen, die der nächste Blick auf den Steckplatz freigibt ([Bildschirme](Screens-de.md#das-format-der-sd-karte)). Ein ohne
+  `BENCH/KST/CONF` eine Datei. Jeder Versuch endet mit `Die Karte nahm die Datei nicht an, nichts ins Servo geschrieben. Prüfe die Karte.` Das Panel hält eine solche Karte eingehängt, außer einer entnommenen, die der nächste Blick auf den Steckplatz freigibt ([Bildschirme](Screens-bench-de.md#das-format-der-sd-karte)). Ein ohne
   Karte gestartetes Panel hält den Vermerk im Speicher und schreibt.
 - Der Vermerk eines beendeten Schreibens wird auf der Karte nach dem
   Schreiben gelöscht, durch ein eigenes Schreiben der Datei, das alle 5s

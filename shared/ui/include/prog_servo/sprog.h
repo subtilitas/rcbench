@@ -51,7 +51,7 @@
  *      and NAME take the value, PAGE_APPLY does what the page asked.
  *   4. sprog_render() draws it all.
  *
- * Steps of a new brand, BRAND standing for its name (docs/Screens.md,
+ * Steps of a new brand, BRAND standing for its name (docs/Screens-bench.md,
  * "Servo programmer frame"):
  *   1. The protocol in protocols/BRAND/ and the session model in
  *      shared/bench/: connect, read, edit with limits, write with verify,

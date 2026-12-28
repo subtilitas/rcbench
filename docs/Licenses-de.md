@@ -7,7 +7,7 @@ Fremdkomponente, die in die beiden Firmware-Images kompiliert ist, die das
 Panel installiert: die Panel-Firmware (ESP32-P4, ESP-IDF v6.1) und die
 IOmcu-Firmware (RP2350, pico-sdk 2.3.0), die das Panel-Image enthält. Das
 Panel zeigt dieselbe Liste unter SETUP > PANEL > Über rcbench
-([PANEL: Über rcbench](Screens-de.md#panel-über-rcbench)).
+([PANEL: Über rcbench](Screens-setup-de.md#panel-über-rcbench)).
 
 ## Das Projekt
 

@@ -379,8 +379,7 @@ def compile_tables(tree, monkeypatch, german_cell):
                         lambda cmake: set() if "iomcu" in str(cmake)
                         else {"gfx"})
     (tree / "docs").mkdir(exist_ok=True)
-    for path, yes in ((tree / "STATUS.md", "yes"),
-                      (tree / "docs" / "Building.md", "yes"),
+    for path, yes in ((tree / "docs" / "Building.md", "yes"),
                       (tree / "docs" / "Building-de.md", german_cell)):
         path.write_text("| Module | panel | iomcu | host |\n"
                         f"| `gfx` | {yes} | no | {yes} |\n",
@@ -499,6 +498,17 @@ def test_the_list_of_the_suites_is_sorted_one_a_line(tree, names, problem):
     """Two branches that add a suite each write different lines."""
     [found] = suite_tree(tree, "It is more than 1 binaries.\n", names)
     assert problem in found
+
+
+def test_the_status_page_has_a_limit_of_words(tree):
+    """Table bars are no words; one word over the limit is a problem."""
+    (tree / "STATUS.md").write_text("| a | b | c |\n", encoding="utf-8")
+    problems = []
+    cd.check_status_size(problems, limit=3)
+    assert problems == []
+    cd.check_status_size(problems, limit=2)
+    [problem] = problems
+    assert problem.startswith("STATUS.md: 3 words, the limit is 2;")
 
 
 def test_a_count_of_one_prefix_is_checked(tree):
@@ -827,6 +837,17 @@ def test_a_whole_german_text_with_a_label_start_passes(tree, monkeypatch):
         "screen shows as `PULS %s`",
         "help/content/de/supply.md:1: quotes `SUPPLY ON`, which the screen "
         "shows as `SPANNUNG EIN`"]
+
+
+def test_a_backtick_in_double_backticks_ends_no_quote(tree, monkeypatch):
+    """A label quoted after a span that holds one backtick is still read."""
+    monkeypatch.setattr(cd, "DOCS", tree / "docs")
+    page = tree / "docs" / "Keys-de.md"
+    page.parent.mkdir(exist_ok=True)
+    page.write_text("Die Zeichen `` ` { | } ~ ``. `abc` und\n`SUPPLY`.\n",
+                    encoding="utf-8")
+    assert [(line, quote) for line, quote, _ in cd.quoted_spans(page)] == [
+        (1, "abc"), (2, "SUPPLY")]
 
 
 HEAD = ("#define RCBENCH_VERSION_MAJOR 0\n#define RCBENCH_VERSION_MINOR 24\n"

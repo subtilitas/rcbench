@@ -59,7 +59,7 @@ steps = [
   "If no node is bound, tap Scan for node, then the node, then BIND.",
   "To run without the node, set INA228 source to WIRED.",
 ]
-more = "[The power node on WIRELESS](Screens.md#wireless-the-power-node)"
+more = "[The power node on WIRELESS](Screens-setup.md#wireless-the-power-node)"
 
 [problem.de]
 title = """\
@@ -82,7 +82,7 @@ steps = [
 ]
 more = """\
   [Das Leistungsmodul auf \
-  WIRELESS](Screens-de.md#wireless-das-leistungsmodul)"""
+  WIRELESS](Screens-setup-de.md#wireless-das-leistungsmodul)"""
 
 [[problem]]
 id = "arm-power-node-setting"

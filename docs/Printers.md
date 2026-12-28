@@ -127,7 +127,7 @@ matched none reads `NO PRINTER FILE FITS (n HEARD): SEE UPDATES`.
 | `FILE ERROR E07 LINE 12` | no file of `prn_drv`'s id loads, and its card file is refused at line 12 |
 | `NO PRINTER FILE: SEE UPDATES` | no file of `prn_drv`'s id exists |
 
-A tap opens the driver list ([Screens.md](Screens.md), WIRELESS: the label
+A tap opens the driver list ([Screens: SETUP](Screens-setup.md), WIRELESS: the label
 printer): the files in force, the one that matches the bound printer best
 first; the refused card files with their code and line; the card files a
 built-in file outranks; the files not read; RESCAN FILES. A tap on a file
@@ -144,13 +144,13 @@ job reported.
 ## Printer files of a release
 
 The PRINTER FILES row on SETUP > UPDATES > OPTIONS > Single updates >
-WIRELESS DEVICE FIRMWARE ([The wireless devices](Screens.md#the-wireless-devices))
+WIRELESS DEVICE FIRMWARE ([The wireless devices](Screens-setup.md#the-wireless-devices))
 fetches the label printer files of the release the panel runs: one signed text asset, `rcbench-printers-vX.Y.Z.txt`, that
 holds every file of `protocols/printers/`. Its line reads
 `Release 0.24.0, to BENCH/PRINTER/CONF.`; after a fetch
 `0.24.0: 2 written, 1 kept, 0 failed.`, in the warning colour while a
 file failed. The fetch takes the device images' download path
-([Device images](Screens.md#device-images)): the home network, `SHA256SUMS`, the
+([Device images](Screens-setup.md#device-images)): the home network, `SHA256SUMS`, the
 file of at most 65,536B and its `.sig`. The hold reads `DOWNLOADING 43%`,
 then `CHECKING THE FILES`; it is grey then, while another update or image
 is on its way, and when Wi-Fi did not start with the panel. While the
@@ -159,7 +159,7 @@ network, the bench SAFE, no log run, no other update. A fetch also needs
 the SD card.
 
 Only a bundle whose signature verifies under the rcbench release key is
-read, whatever `RCBENCH_SIGN_ENFORCE` says ([SECURITY.md](../SECURITY.md)).
+read, whatever `RCBENCH_SIGN_ENFORCE` says ([Release signatures](ReleaseSignatures.md)).
 Every file in it passes the printer file reader before the first one is
 written. A file goes to `BENCH/PRINTER/CONF/<id>.prn` through `<id>.NEW`;
 a card file of the id is renamed to `<id>.OLD` until the new file has

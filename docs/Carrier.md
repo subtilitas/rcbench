@@ -91,7 +91,7 @@ and 2, SERVO RAIL A positions 3 and 4.
 The position order is set for the layout. Each name carries its
 position: PROGP0n is J1 position n and PWM0n is J2 position n. The panel names
 the positions themselves, `J1-1` to `J1-4` and `J2-1` to `J2-4`
-([Screens: Port names](Screens.md#port-names)). The schematic's net labels name the
+([Screens: Port names](Screens-bench.md#port-names)). The schematic's net labels name the
 pins otherwise (GPIO 0 PROGP04, GPIO 13 to 15 PROGP01 to PROGP03, GPIO 2
 PWM01, GPIO 5 PWM03); the firmware's sources and these pages use the
 position names.
@@ -193,9 +193,9 @@ outputs. Choose the port in either of these places:
   ([Servo programmer: The port on the rbmod carrier](ServoProgrammer.md#the-port-on-the-rbmod-carrier));
 - the PORT button on every SERVO function screen: a tap opens
   `J2 SERVO OUTPUTS` and `J1-1 PROG PORT` to `J1-4 PROG PORT` over the left card
-  ([Screens: SERVO](Screens.md#servo));
+  ([Screens: SERVO](Screens-bench.md#servo));
 - a `J1-n PROG PORT` entry on SETUP > OUTPUTS, SERVO TESTER `J1-n`
-  ([Screens: On the rbmod carrier](Screens.md#on-the-rbmod-carrier)).
+  ([Screens: On the rbmod carrier](Screens-setup.md#on-the-rbmod-carrier)).
 
 | Rule | Value |
 | --- | --- |
@@ -259,7 +259,7 @@ other three J2 positions carry no PWM output of their own while the S.BUS slot
 is bound: the slot takes all 8 channels of the bank, as PPM does. A position
 can be bound as COPY S.BUS instead: its PWM pin then carries the pulse of one
 channel of the line, CH 1 to CH 8 as the OUTPUTS list says, for a servo on a
-PWM lead beside the S.BUS servos ([Screens](Screens.md#outputs)). The line and
+PWM lead beside the S.BUS servos ([Screens](Screens-setup.md#outputs)). The line and
 up to 3 copies fill the 4 positions. A servo on S.BUS does
 not need the PWM frame rate; the SERVO screen's FRAME RATE applies to PWM
 outputs only.
@@ -512,7 +512,7 @@ SETUP > SENSORS shows these rows without editing keys:
 
 - The shunts and the limits are settings, as on any bench: shunt OFF or
   5.0 to 1000.0mΩ, 100.0mΩ by default; limit OFF or 10 to 32767mA
-  ([Screens: SENSORS](Screens.md#sensors-the-ina3221-parts)). M5 is the
+  ([Screens: SENSORS](Screens-setup.md#sensors-the-ina3221-parts)). M5 is the
   DAOKAI module with 0.1Ω shunts, 100.0mΩ, the default.
 - 0x41 to 0x43 are free for parts on J5.
 - The channel read at 1kHz, which the servo test and the SERVO screen
@@ -662,7 +662,7 @@ Without an answer, the panel offers the image when both parts answer:
   band names the image, UPDATES' IOMCU step gives the reason, and the 2s
   hold installs it with the same gates (SAFE, supply output off, Wi-Fi
   off, no panel install)
-  ([Screens: IOmcu update](Screens.md#iomcu-update)). The panel build
+  ([Screens: IOmcu update](Screens-setup.md#iomcu-update)). The panel build
   carries the image only when it embeds `rcbench-iomcu-rbmod`
   (RCBENCH_IOMCU_RBMOD_BIN); every release panel build does.
 - After the install the IOmcu reports board 2 and takes the normal path:
@@ -678,7 +678,7 @@ fixed:
   by name. The entries `J1-1 PROG PORT` to `J1-4 PROG PORT` name their GPIO,
   offer no pin and no function, and from protocol 4.48 offer SERVO TESTER
   and PORT PWM ([The programming port](#the-programming-port);
-  [Screens: On the rbmod carrier](Screens.md#on-the-rbmod-carrier)).
+  [Screens: On the rbmod carrier](Screens-setup.md#on-the-rbmod-carrier)).
 - SETUP > SENSORS shows Sensor SDA and SCL and Tap pin at the carrier's pins,
   with no keys and no keypad, the SENSOR BUS entry reads
   `GPIO 16 / 17 SOLDERED`, and 0x40 reads fitted with its three channels on
@@ -690,7 +690,7 @@ fixed:
   net on its + and the protocol bound on it, the other connectors, the
   choice CARRIER, V1 or V2, and
   the bottom wall drawn to scale at 5.6px/mm
-  ([Screens: Layout](Screens.md#layout)).
+  ([Screens: Layout](Screens-setup.md#layout)).
 - The screens that set or pick a soldered pin draw the case's ports
   beside it: OUTPUTS the pair J2 and J1 with the bottom wall right of
   the grid, the positions of the selected protocol or of the shown PROG

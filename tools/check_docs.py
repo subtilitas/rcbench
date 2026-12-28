@@ -10,7 +10,7 @@ the pages under hardware/; CONTRIBUTING.md, SECURITY.md and CHANGELOG.md for
 their links and anchors only.  A screenshot the web help (help/content) shows
 by view name counts as shown.  The wiki pages are additionally held to the
 sidebar, to the Home page of their language and to having a German
-counterpart.  The `Who compiles what` table in STATUS.md and
+counterpart.  The `Who compiles what` table in
 docs/Building.md is derived from the three build files.  The stick pages'
 table of how a run ends is held to esc_stick_reason_is_fault().  A German
 page that quotes an interface string in backticks quotes the German the
@@ -67,7 +67,10 @@ ROOT_PAGES = [REPO / "README.md", REPO / "README-de.md", REPO / "STATUS.md"]
 # sections state what a release was, so the checks of what the tree is now
 # (option lists, constants) do not read it; a link in it still has to open.
 LINK_ONLY_PAGES = [REPO / "CONTRIBUTING.md", REPO / "SECURITY.md",
-                   REPO / "CHANGELOG.md"]
+                   REPO / "CHANGELOG.md", REPO / "testbench" / "OPEN.md",
+                   REPO / "test" / "host" / "README.md",
+                   REPO / "shared" / "rsn9" / "README.md",
+                   REPO / "firmware" / "rpbb" / "README.md"]
 
 # Pages that are navigation rather than content, and so are not expected to be
 # linked from the sidebar like the rest.
@@ -143,7 +146,8 @@ def walked_pages() -> list[pathlib.Path]:
 HEADING_RE = re.compile(r"^#{1,6}\s+(.*?)\s*$", re.M)
 # An anchor of its own, for a heading whose old name a released section of
 # the changelog or a page outside the repository links.
-ANCHOR_ID_RE = re.compile(r'^<a id="([^"]+)"></a>\s*$', re.M)
+ANCHOR_ID_RE = re.compile(
+    r'<a id="([^"]+)"></a>(?=[ \t]*$|\[|<a id=)', re.M)
 
 
 def anchors(text: str) -> set[str]:
@@ -152,10 +156,11 @@ def anchors(text: str) -> set[str]:
     Lowercase, punctuation dropped, each space to a hyphen, so
     "Files & update" is "files--update".  Close enough to GitHub's rule for
     the links this project actually writes.  A line `<a id="name"></a>` is
-    an anchor as well.
+    an anchor as well, and so is one directly before a link: Screens.md
+    keeps the old names of the sections of its two other pages that way.
 
     Returns:
-        The ids, one for each heading and each `<a id>` line.
+        The ids, one for each heading and each such `<a id>`.
     """
     out = set(ANCHOR_ID_RE.findall(text))
     for heading in HEADING_RE.findall(text):
@@ -345,19 +350,52 @@ def floor(problems: list[str], page: str, text: str, pattern: str,
                             f"tree has {real}")
 
 
+# The pages that name suites of the host tests outside docs/.
+SUITE_PAGES = ("STATUS.md", "test/host/README.md", "testbench/OPEN.md",
+               "shared/rsn9/README.md", "firmware/rpbb/README.md")
+
+# STATUS.md tells a reader what works and under which condition.  What a test
+# asserts stands in the test's file, a figure still to be measured in
+# testbench/OPEN.md.
+STATUS_WORDS = 4000
+
+
+def check_status_size(problems: list[str], limit: int = STATUS_WORDS) -> None:
+    """STATUS.md stays a page a person reads to the end.
+
+    Args:
+        problems: Gets a line when the page is over the limit.
+        limit: The most words, table bars left out.
+    """
+    words = len(read(REPO / "STATUS.md").replace("|", " ").split())
+    if words > limit:
+        problems.append(
+            f"STATUS.md: {words} words, the limit is {limit}; what a test "
+            "asserts goes into the test's @brief, a figure not measured yet "
+            "into testbench/OPEN.md")
+
+
 def check_suites(problems: list[str]) -> None:
-    """STATUS.md names no binary that is not built, and its counts hold.
+    """The pages name no binary that is not built, and their counts hold.
 
     The list of the binaries is test/host/CMakeLists.txt, one name a line
     and sorted, so two branches that add a suite each merge.
     """
-    doc = REPO / "STATUS.md"
-    text = read(doc)
     names = suites()
     built = set(names)
-    for ghost in sorted(set(re.findall(r"`test_(\w+)`", text)) - built):
-        problems.append(f"{doc.name}: names test_{ghost}, which CMake does "
-                        "not build")
+    for doc in SUITE_PAGES:
+        text = read(REPO / doc) if (REPO / doc).exists() else ""
+        for ghost in sorted(set(re.findall(r"`test_(\w+)`", text)) - built):
+            problems.append(f"{doc}: names test_{ghost}, which CMake does "
+                            "not build")
+        # A "<N> `test_<prefix>_*` binaries" is a count of the binaries with
+        # that prefix.
+        for word, prefix in re.findall(r"(\w+) `test_(\w+?)_\*` binaries",
+                                       text):
+            have = sum(1 for n in built if n.startswith(prefix + "_"))
+            if as_number(word) != have:
+                problems.append(f"{doc}: says {word} test_{prefix}_* "
+                                f"binaries; CMake builds {have}")
     for twice in sorted({n for n in names if names.count(n) > 1}):
         problems.append(f"test/host/CMakeLists.txt: names {twice} twice")
     listed = suite_list(read(REPO / "test" / "host" / "CMakeLists.txt"))
@@ -366,15 +404,8 @@ def check_suites(problems: list[str]) -> None:
         problems.append("test/host/CMakeLists.txt: the list of "
                         "foreach(suite ...) is not one name a line, sorted")
 
-    floor(problems, doc.name, text, r"more than ([\d,]+) binaries",
-          len(built), "binaries")
-    # A "<N> `test_<prefix>_*` binaries" is a count of the binaries with
-    # that prefix.
-    for word, prefix in re.findall(r"(\w+) `test_(\w+?)_\*` binaries", text):
-        have = sum(1 for n in built if n.startswith(prefix + "_"))
-        if as_number(word) != have:
-            problems.append(f"{doc.name}: says {word} test_{prefix}_* "
-                            f"binaries; CMake builds {have}")
+    floor(problems, "STATUS.md", read(REPO / "STATUS.md"),
+          r"more than ([\d,]+) binaries", len(built), "binaries")
 
 
 # Not implemented: a check that every settings row shown on screen reaches
@@ -530,7 +561,8 @@ ENGLISH_QUOTES = {
     ("LinkRx-de.md", "HOLD"),
     # The value of a source setting (ANGLE SOURCE, INA228 SOURCE), whose
     # column is English; the touch nodes' tile NODE reads MODUL.
-    ("Screens-de.md", "NODE"),
+    ("Screens-bench-de.md", "NODE"),
+    ("Screens-setup-de.md", "NODE"),
     ("Servo-de.md", "NODE"),
     # The flags of the RX_FRAME page.
     ("LinkRx-de.md", "ON"),
@@ -546,14 +578,14 @@ ENGLISH_QUOTES = {
     ("Servo-de.md", "OFF"),
     ("Servo-de.md", "HOLD"),
     # The info cell's meter, written in English (log_info.h).
-    ("Screens-de.md", "MODEL"),
+    ("Screens-bench-de.md", "MODEL"),
     # The event cell's words and sites, written in English (log_event.h).
-    ("Screens-de.md", "OFF"),
-    ("Screens-de.md", "END"),
-    ("Screens-de.md", "CARD"),
-    ("Screens-de.md", "SUPPLY"),
-    ("Screens-de.md", "DIAL"),
-    ("Screens-de.md", "LINK"),
+    ("Screens-bench-de.md", "OFF"),
+    ("Screens-bench-de.md", "END"),
+    ("Screens-bench-de.md", "CARD"),
+    ("Screens-bench-de.md", "SUPPLY"),
+    ("Screens-bench-de.md", "DIAL"),
+    ("Screens-bench-de.md", "LINK"),
     ("help/content/de/logs.md", "OFF"),
     ("help/content/de/logs.md", "END"),
     ("help/content/de/logs.md", "CARD"),
@@ -566,7 +598,26 @@ ENGLISH_QUOTES = {
     ("Servo-de.md", "VERIFY"),
     ("Servo-de.md", "SEARCH"),
     # RUDDRnnn.CSV's column name in the table of LOGS' presets.
-    ("Screens-de.md", "within"),
+    ("Screens-bench-de.md", "within"),
+    # SETTINGS.TXT's switches, the file API's words and the console's lines,
+    # written in English.
+    ("Screens-setup-de.md", "ON"),
+    ("Screens-setup-de.md", "OFF"),
+    ("Screens-setup-de.md", "open"),
+    ("Screens-setup-de.md", "OPEN"),
+    ("Screens-setup-de.md", "HOLD"),
+    ("Screens-setup-de.md", "FOLDER"),
+    ("Screens-setup-de.md", "RUN"),
+    ("Screens-setup-de.md", "REPORT"),
+    ("Screens-setup-de.md", "OTHER"),
+    ("Screens-setup-de.md", "FREE"),
+    ("Screens-setup-de.md", "FIXED"),
+    ("Screens-setup-de.md", "LOCKED"),
+    ("Screens-setup-de.md", "no card"),
+    ("Screens-setup-de.md", "none"),
+    ("Screens-setup-de.md", "unreadable"),
+    # OUTPUTS' tag of an S.BUS copy, the same in both languages.
+    ("Screens-setup-de.md", "COPY"),
     ("EscProfiles-de.md", "none"),
     ("Bringup-de.md", "none"),
     # Protocol state LINK_ESC_OPEN, not the translated OPEN file control.
@@ -713,7 +764,10 @@ def quoted_spans(page: pathlib.Path):
         The line number of each quote, the quote with its line breaks
         collapsed, and whether it follows "Konsole: ".
     """
-    text = re.sub(r"```.*?```", lambda m: "\n" * m.group().count("\n"),
+    # A span in double backticks holds a backtick of its own: neither is the
+    # start or the end of a quote.
+    text = re.sub(r"```.*?```|``[^`].*?``",
+                  lambda m: "\n" * m.group().count("\n"),
                   read(page), flags=re.S)
     for m in re.finditer(r"`([^`]+)`", text):
         if "\n\n" in m.group(1):
@@ -897,7 +951,7 @@ def compile_table(text: str) -> dict[str, tuple[bool, bool, bool]]:
 def check_compile_table(problems: list[str]) -> None:
     """The `Who compiles what` table matches the three build files.
 
-    STATUS.md, docs/Building.md and docs/Building-de.md carry it.
+    docs/Building.md and docs/Building-de.md carry it.
 
     Derived from firmware/panel/main/CMakeLists.txt (REQUIRES, closed over
     each module's REQUIRES), firmware/iomcu/CMakeLists.txt and
@@ -910,8 +964,7 @@ def check_compile_table(problems: list[str]) -> None:
     for mod in shared_modules():
         truth[mod] = (mod in panel, mod in iomcu, mod in host)
 
-    for doc in (REPO / "STATUS.md", DOCS / "Building.md",
-                DOCS / "Building-de.md"):
+    for doc in (DOCS / "Building.md", DOCS / "Building-de.md"):
         table = compile_table(read(doc))
         if not table:
             problems.append(f"{doc.name}: no `Module | panel | iomcu | host` "
@@ -1402,7 +1455,6 @@ FACTS = [
     ("docs/Link.md", rf"\(store record version {N},", ("OUT_STORE_VERSION",)),
     ("docs/Link-de.md", rf"\(Speicher-Record Version {N},",
      ("OUT_STORE_VERSION",)),
-    ("STATUS.md", rf"The record is version {N},", ("OUT_STORE_VERSION",)),
     # The heartbeat.
     ("docs/Safety.md", rf"\| Panel edge interval \| {N}ms \|",
      ("HEARTBEAT_PERIOD_MS",)),
@@ -1585,7 +1637,8 @@ FACTS = [
     ("CONTRIBUTING.md",
      rf"coverage drops below {N}% overall, or any single file below {N}%",
      ("coverage.py:MIN_TOTAL_COVERAGE", "coverage.py:MIN_FILE_COVERAGE")),
-    ("STATUS.md", rf"Coverage floors: {N}% overall, {N}% for every file",
+    ("test/host/README.md",
+     rf"Coverage floors: {N}% overall, {N}% for every file",
      ("coverage.py:MIN_TOTAL_COVERAGE", "coverage.py:MIN_FILE_COVERAGE")),
     ("codecov.yml", rf"{N}% overall and {N}% for any single file",
      ("coverage.py:MIN_TOTAL_COVERAGE", "coverage.py:MIN_FILE_COVERAGE")),
@@ -1846,7 +1899,7 @@ PIN_ROWS = {"main": "Main IOmcu", "measurement":
 def check_pin_counts(problems: list[str]) -> None:
     """Pins.md's GPIO count for each IOmcu is the number its pin map gives.
 
-    The map is the draft pin map; STATUS.md repeats the same two.
+    The map is the draft pin map; testbench/OPEN.md repeats the same two.
     """
     import json
     chips = {c.get("chip"): len(c.get("pins", []))
@@ -1864,12 +1917,12 @@ def check_pin_counts(problems: list[str]) -> None:
                 f"with {free} free; {PINMAP.name} gives it "
                 f"{chips.get(chip)}")
     m = re.search(r"uses (\d+) and (\d+) of their (\d+) GPIO",
-                  " ".join(read(REPO / "STATUS.md").split()))
+                  " ".join(read(REPO / "testbench" / "OPEN.md").split()))
     if m is None:
-        problems.append("STATUS.md: no 'uses <N> and <N> of their 48 GPIO'")
+        problems.append("OPEN.md: no 'uses <N> and <N> of their 48 GPIO'")
     elif (int(m.group(1)), int(m.group(2))) != (chips.get("main"),
                                                 chips.get("measurement")):
-        problems.append(f"STATUS.md: says {m.group(0)}; {PINMAP.name} gives "
+        problems.append(f"OPEN.md: says {m.group(0)}; {PINMAP.name} gives "
                         f"{chips.get('main')} and "
                         f"{chips.get('measurement')}")
 
@@ -2162,6 +2215,7 @@ def main(argv: list[str] | None = None) -> int:
     check_home(problems)
     check_translations(problems)
     check_suites(problems)
+    check_status_size(problems)
     check_option_lists(problems)
     check_text_counts(problems)
     check_quoted_labels(problems)

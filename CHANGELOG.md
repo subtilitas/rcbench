@@ -6,6 +6,15 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: [Release signatures](docs/ReleaseSignatures.md) is a page of its own, in English and German, with the
+  current limitations of the network and the Bluetooth links; SECURITY.md links it.
+- Documentation: STATUS.md says in under 4,000 words what works, what is limited and under which condition. What has to
+  be measured on hardware, with the next step for each, is in [testbench/OPEN.md](testbench/OPEN.md), how the host suite
+  is built in [test/host](test/host/README.md); `tools/gen_status_suites.py` prints what each suite holds.
+- Documentation: the reference of the screens is three pages. [Screens](docs/Screens.md) has what every screen shares
+  and says where each section is, [Screens: working on the bench](docs/Screens-bench.md) the tiles of the menu,
+  [Screens: SETUP](docs/Screens-setup.md) the tiles of SETUP. An existing link
+  to a section of Screens opens that section's line in the list.
 - SERVO > LIMIT RUN and TEST, and both in a batch of PLANE: a run starts without angles while the angle source, the
   AS5600, the IMU or the angle node, is switched on and does not answer. With a silent AS5600 the run ended after 320ms
   with `AS5600 not answering`, before the servo moved, and READY's ANGLE was green. ANGLE is amber then,

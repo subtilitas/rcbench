@@ -53,7 +53,7 @@ und 3 DMA-Kanäle benötigt.
 Das Panel liest `STATE` mit der PROG-Page alle 500ms, ab 4.23. Solange es
 einen gehaltenen Port nennt (STOPPING bis POWER_OFF), graut SERVO >
 PROGRAMMIEREN eine Zeile auf diesem Port mit `PORT BELEGT` aus
-([Bildschirme](Screens-de.md#programmierer)).
+([Bildschirme](Screens-bench-de.md#programmierer)).
 
 ## Hinein und hinaus
 

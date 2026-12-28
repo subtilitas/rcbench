@@ -186,7 +186,7 @@ The link is not authenticated: the sensor's ISSC service offers no
 pairing or bonding. A BLE device in range that wins the connection to the
 stored address and serves the ISSC service can send angle frames the panel
 takes as the sensor's. RUDDER AUTO's run with ANGLE SOURCE IMU programs end
-points from them. `SECURITY.md` lists this as a current limitation.
+points from them. [Release signatures](ReleaseSignatures.md) lists this as a current limitation.
 RUDDER's zero on the IMU therefore lasts until the restart and is never
 saved; a zero on the AS5600 is.
 

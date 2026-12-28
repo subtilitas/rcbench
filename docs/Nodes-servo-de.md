@@ -1083,7 +1083,7 @@ gehaltenes ARM oder ACCEPT angenommen ist, ein ARM oder ACCEPT eines
 gebundenen Centrals bei APP MODE ein, oder solange `srv ka on` an der Konsole
 steht. Bis dahin machen ihre KEEPALIVEs das Modul LINKED, aber der
 Heartbeat bleibt aus und der Bildschirm lehnt jedes EIN ab. Eine Trennung
-beendet das Annehmen. [SECURITY.md](../SECURITY.md) nennt, was ein
+beendet das Annehmen. [Signaturen der Releases](ReleaseSignatures-de.md) nennt, was ein
 unbekanntes Central in Reichweite kann und was nicht.
 
 ### Die Laufreigabe
@@ -1254,7 +1254,7 @@ Der Client des Panels (`shared/ui/node_link/srv_node.c`,
 `firmware/panel/main/panel_srv.c`) läuft im Task `blec` als Owner 7 des
 Bluetooth-LE-Hubs, alle 5ms. SETUP > WIRELESS > SERVO MODUL bindet und
 zeigt das Modul
-([WIRELESS: das Servo Modul](Screens-de.md#wireless-das-servo-modul)). INFO
+([WIRELESS: das Servo Modul](Screens-setup-de.md#wireless-das-servo-modul)). INFO
 muss Protokoll 1, die Servorolle (3) und das ES3C28P (Platine 2) nennen;
 vorher sendet das Panel keinen Write und nimmt keinen Frame.
 
@@ -1495,7 +1495,7 @@ dieses Ports ist (Platine 4: S1 bis S9 = GPIO 20, 16, 18, 24, 22, 26, 28,
 30, 32), wie die Seite PROG des Abbilds ihn liest. Das Panel schreibt für
 eine Sitzung nie einen PIN: ein PIN steht im Flash des IOmcu und wird auf
 OUTPUTS des Moduls gesetzt, Eintrag `PROG-PORT`
-([Bildschirme](Screens-de.md#zwei-boards-das-servo-modul)). LIMIT RUN und
+([Bildschirme](Screens-setup-de.md#zwei-boards-das-servo-modul)). LIMIT RUN und
 RUDER AUTO von SERVO nehmen ihre Pulse vom selben Port
 (`shared/ui/node_link/rio_pulse.c`): Bereich, CMD und PWM-Bit von PROG, durch den Tunnel
 geschrieben, das PWM-Bit des Ports an vom Einrichten vor dem ARM bis zum Ende
@@ -1816,7 +1816,7 @@ Panels das Modul.
 ### Der Motorlauf des Panels
 
 Ein Lauf von MOTOR & ESC, dessen Gasausgänge am Modul liegen
-([Screens, MOTOR & ESC am Servo Modul](Screens-de.md#motor--esc-am-servo-modul)),
+([Screens, MOTOR & ESC am Servo Modul](Screens-bench-de.md#motor--esc-am-servo-modul)),
 schreibt über den Client des Panels (`srv_thr.c`):
 
 | Write | Wann |

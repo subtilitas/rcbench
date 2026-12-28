@@ -132,7 +132,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Prüfung:** Die Kopfzeile von SUPPLY zeigt `ONLINE` und die Baudrate. Der Ausgang ist nach jedem Start AUS; das ist der Normalzustand.
 
-**Mehr:** [Die Zeilen des PD mini](https://github.com/subtilitas/rcbench/wiki/Screens-de#die-zeilen-des-pd-mini)
+**Mehr:** [Die Zeilen des PD mini](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#die-zeilen-des-pd-mini)
 
 ### Die Ausgangsspannung des PD mini lässt sich nicht höher stellen
 
@@ -142,7 +142,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Was du tust:** Speise den PD mini aus einer USB-C-PD-Quelle mit höherer Spannung.
 
-**Mehr:** [Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-de#netzteil)
+**Mehr:** [Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#netzteil)
 
 ## Erster Start
 
@@ -213,7 +213,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 2. Nimm beim nächsten Mal den Web-Flasher. Er behält die Einstellungen, solange „Einstellungen behalten“ unter Erweitert nicht abgewählt ist. Mit `esptool.py` nimm `@flash_args`.
 3. Tippe vor dem Flashen auf SETUP > SD CARD > Einstellungen sichern. Ein Update über WLAN behält die Einstellungen.
 
-**Mehr:** [Die Sicherung der Einstellungen](https://github.com/subtilitas/rcbench/wiki/Screens-de#sd-card-die-sicherung-der-einstellungen)
+**Mehr:** [Die Sicherung der Einstellungen](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sd-card-die-sicherung-der-einstellungen)
 
 ### Der IOmcu wird bei einem Start gefunden und beim nächsten nicht
 
@@ -588,7 +588,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 2. Lade beide auf der WLAN-Seite des Panels hoch. Oder flashe das Panel mit dem [Web-Flasher](https://subtilitas.github.io/rcbench/flash/).
 3. Danach findet das Panel neue Releases selbst. Die Einstellung STABLE ist nicht betroffen.
 
-**Mehr:** [Updates](https://github.com/subtilitas/rcbench/wiki/Screens-de#updates)
+**Mehr:** [Updates](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#updates)
 
 ## Servo und Empfänger
 
@@ -721,7 +721,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 1. Bei der ersten Zeile: Prüfe die Kabel des AS5600, oder schalte ihn auf SENSORS aus.
 2. Bei den anderen Zeilen: Rücke den Magneten an der Servoabtriebswelle näher heran oder weiter weg, bis die Zeile verschwindet.
 
-**Mehr:** [SENSORS: der Ausgangsencoder](https://github.com/subtilitas/rcbench/wiki/Screens-de#sensors-der-ausgangsencoder)
+**Mehr:** [SENSORS: der Ausgangsencoder](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sensors-der-ausgangsencoder)
 
 ## Servoprogrammierer
 
@@ -1420,7 +1420,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Das Netzteil antwortet nicht, es ist aus. Prüfe seine Kabel, dann schalte es ein.` | Das Netzteil hat aufgehört zu antworten. Das Panel schaltet den Ausgang aus, damit er nicht von selbst zurückkommt, wenn das Netzteil wieder antwortet. |
 | `Keine Werte vom Netzteil, es ist aus. Prüfe seine Kabel, dann schalte es ein.` | Von einem PD mini, der antwortet, kam 3000ms lang kein Messwert. Prüfe seine Kabel. |
 
-**Mehr:** [Screens: Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-de#netzteil)
+**Mehr:** [Screens: Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#netzteil)
 
 ### Der PD mini schaltet nicht ein, nimmt einen Wert nicht an oder seine Pins werden abgelehnt
 
@@ -1443,7 +1443,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Die Anschlüsse des PD mini änderten sich, er ist aus. Schalte ihn auf SUPPLY wieder ein.` | Eine Änderung der Anschlüsse erreichte einen eingeschalteten Ausgang, zum Beispiel VERWERFEN nach einem abgelehnten Speichern auf der Warnung beim Verlassen von SETUP. Der Ausgang wird ausgeschaltet. |
 | `Das Netzteil wurde im SETUP geändert, es ist aus. Schalte es auf SUPPLY wieder ein.` | Das Netzteil wurde auf SETUP geändert. Der Ausgang wird ausgeschaltet. |
 
-**Mehr:** [Screens: Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-de#netzteil); [Screens: Die Zeilen des PD mini](https://github.com/subtilitas/rcbench/wiki/Screens-de#die-zeilen-des-pd-mini)
+**Mehr:** [Screens: Netzteil](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#netzteil); [Screens: Die Zeilen des PD mini](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#die-zeilen-des-pd-mini)
 
 ### Der Ausgang bleibt nach dem 2s-Halten auf EIN aus
 
@@ -1503,7 +1503,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `INA3221-Grenzen abgelehnt. Prüfe SENSORS.` | Der IOmcu lehnte das Schreiben der Grenzen ab. Er behält die Grenzen, die er hielt, und das Panel schreibt erst wieder, wenn sich eine Grenze ändert. |
 | `IOmcu ist ARMED. Sensorwerte bleiben. Schalte auf SAFE, dann ändere SENSORS erneut.` | Der IOmcu ist ARMED und behält die Einstellung, die er hält. |
 
-**Mehr:** [Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-de#sensors-die-strommonitore)
+**Mehr:** [Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sensors-die-strommonitore)
 
 ### Das Alarmband meldet, dass ein Stromsensor nicht antwortet
 
@@ -1521,7 +1521,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Sensorbus blockiert, das Panel versucht ihn zu lösen. Bleibt es dabei, prüfe die Sensorkabel.` | Der IOmcu fand SDA oder SCL tief gehalten und taktet den Bus frei. Bleibt die Zeile, prüfe die Sensorkabel. |
 | `INA3221 hat sich zurückgesetzt. Prüfe seine Stromversorgung.` | Der IOmcu fand den INA3221 in seiner Einschalt-Einstellung und stellte ihn 1000ms später neu ein. Die Zeile erscheint einmal je Zurücksetzen. Die Fenster dieser 1000ms enthalten keine Messwerte. |
 
-**Mehr:** [Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-de#sensors-die-strommonitore)
+**Mehr:** [Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sensors-die-strommonitore)
 
 ### Das Alarmband meldet, dass ein Stromsensor über seinem Bereich oder seiner Grenze liegt
 
@@ -1537,7 +1537,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `INA3221 0x41 CH2 (PORT 1) ging über seine Grenze von 0.80A. Prüfe die Last.` | Ein Fenster des Kanals überschritt seine Grenze seit dem letzten Lesen. Das Ziel in Klammern ist, was der Kanal beobachtet. Prüfe die Last. |
 | `Ein INA3221-Kanal ging über seine Grenze, welcher ist unbekannt. Prüfe die Lasten.` | Der Zähler der Überschreitungen stieg, und die Antwort, die den Kanal nennt, kam nicht an. Die Zeile erscheint nach dem Lesen beim nächsten Verbindungsaufbau. |
 
-**Mehr:** [Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-de#sensors-die-strommonitore)
+**Mehr:** [Screens: SENSORS: die Strommonitore](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sensors-die-strommonitore)
 
 ### Das Alarmband meldet, dass der IOmcu ein Gerät noch nicht lesen kann
 
@@ -1588,7 +1588,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 2. Ist kein Modul gebunden, tippe auf Modul suchen, dann auf das Modul, dann auf BINDEN.
 3. Um ohne das Modul zu arbeiten, stelle INA228-Quelle auf WIRED.
 
-**Mehr:** [Das Leistungsmodul auf WIRELESS](https://github.com/subtilitas/rcbench/wiki/Screens-de#wireless-das-leistungsmodul)
+**Mehr:** [Das Leistungsmodul auf WIRELESS](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#wireless-das-leistungsmodul)
 
 ### `Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu.`
 
@@ -1668,7 +1668,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 2. Formatiere die Karte am Computer mit FAT32 oder exFAT und einer MBR-Partitionstabelle. Das Panel formatiert keine Karte.
 3. Stecke die Karte ein und tippe auf AKTUALISIEREN.
 
-**Mehr:** [Das Format der SD-Karte](https://github.com/subtilitas/rcbench/wiki/Screens-de#das-format-der-sd-karte)
+**Mehr:** [Das Format der SD-Karte](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#das-format-der-sd-karte)
 
 ### Ein Lauf wird nicht aufgezeichnet
 
@@ -1686,7 +1686,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Karte nimmt keine Datei an: Lauf nicht aufgezeichnet. Prüfe den Riegel oder lösche in FILES.` | es ließ sich keine Laufnummer anlegen | Prüfe den Riegel, oder lösche Dateien in FILES. |
 | `Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte.` | jede Zeile wurde verworfen, darum gibt es keine Datei für diesen Lauf | Nimm eine andere Karte. |
 
-**Mehr:** [Die Meldungen der Karte in einem Lauf](https://github.com/subtilitas/rcbench/wiki/Screens-de#die-meldungen-der-karte-in-einem-lauf)
+**Mehr:** [Die Meldungen der Karte in einem Lauf](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#die-meldungen-der-karte-in-einem-lauf)
 
 ### Eine Aufzeichnung hat Lücken oder endet früh
 
@@ -1707,7 +1707,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 2. Nimm eine andere Karte, wenn dieselbe Meldung wiederkommt.
 3. Wiederhole den Lauf.
 
-**Mehr:** [Die Meldungen der Karte in einem Lauf](https://github.com/subtilitas/rcbench/wiki/Screens-de#die-meldungen-der-karte-in-einem-lauf)
+**Mehr:** [Die Meldungen der Karte in einem Lauf](https://github.com/subtilitas/rcbench/wiki/Screens-bench-de#die-meldungen-der-karte-in-einem-lauf)
 
 ### Die Browserseite zeigt die neuesten Aufzeichnungen nicht
 
@@ -1720,7 +1720,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 1. Öffne in der linken Spalte `BENCH`, dann `LOGS`. Das erste Tippen wählt einen Ordner, das zweite öffnet ihn.
 2. Sollen alle Aufzeichnungen in einem Ordner liegen, stelle Ordner Auto-Aufzeichnungen auf SETUP > SD CARD auf `USER/LOGS`.
 
-**Mehr:** [Welche Logs geschrieben werden, und wohin](https://github.com/subtilitas/rcbench/wiki/Screens-de#sd-card-welche-logs-geschrieben-werden-und-wohin)
+**Mehr:** [Welche Logs geschrieben werden, und wohin](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#sd-card-welche-logs-geschrieben-werden-und-wohin)
 
 ### Dateien tragen das Jahr 1980
 
@@ -1730,7 +1730,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Was du tust:** Öffne WI-FI und verbinde das Panel mit deinem Heimnetz. Es holt sich dann die Zeit aus dem Internet. Dateien, die vorher geschrieben wurden, behalten ihr Datum.
 
-**Mehr:** [Zeitzone und Uhr](https://github.com/subtilitas/rcbench/wiki/Screens-de#panel-zeitzone-und-uhr)
+**Mehr:** [Zeitzone und Uhr](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#panel-zeitzone-und-uhr)
 
 ### Die Tasten auf WI-FI sind grau
 
@@ -1745,4 +1745,4 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 3. Zeigt die Karte `WLAN bleibt aus, das Update von IOmcu oder C6-Funk läuft: Warte auf sein Ende.`, warte das Ende des Updates ab.
 4. Starte das WLAN erneut.
 
-**Mehr:** [WLAN](https://github.com/subtilitas/rcbench/wiki/Screens-de#wlan)
+**Mehr:** [WLAN](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#wlan)

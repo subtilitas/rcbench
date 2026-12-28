@@ -1016,7 +1016,7 @@ A link is accepted once an ARM or an ACCEPT held on the card is taken on
 it, an ARM or an ACCEPT from a bonded central in APP MODE, or while the console's
 `srv ka on` stands. Until then its KEEPALIVEs make the
 node LINKED, but the heartbeat stays low and the screen refuses every ON.
-A disconnect ends the acceptance. [SECURITY.md](../SECURITY.md) states what
+A disconnect ends the acceptance. [Release signatures](ReleaseSignatures.md) states what
 an unknown central in range can and cannot do.
 
 ### The run grant
@@ -1172,7 +1172,7 @@ and the node takes SRV_GRANT.
 The panel's client (`shared/ui/node_link/srv_node.c`, `firmware/panel/main/panel_srv.c`)
 runs in the `blec` task as owner 7 of the Bluetooth LE hub, every 5ms. SETUP
 > WIRELESS > SERVO NODE binds and shows the node
-([WIRELESS: the servo node](Screens.md#wireless-the-servo-node)). INFO has
+([WIRELESS: the servo node](Screens-setup.md#wireless-the-servo-node)). INFO has
 to name protocol 1, the servo role (3) and the ES3C28P (board 2); before
 that the panel sends no write and takes no frame.
 
@@ -1394,7 +1394,7 @@ its programming port whose PIN is that port's GPIO (board 4: S1 to S9 =
 GPIO 20, 16, 18, 24, 22, 26, 28, 30, 32), as the snapshot's PROG page
 reads it. The panel never writes a PIN for a session: a PIN is kept in
 the IOmcu's flash, and it is set on the node's OUTPUTS, entry `PROG PORT`
-([Screens](Screens.md#two-boards-the-servo-node)). SERVO's LIMIT RUN and
+([Screens](Screens-setup.md#two-boards-the-servo-node)). SERVO's LIMIT RUN and
 RUDDER AUTO take their pulses from the same port
 (`shared/ui/node_link/rio_pulse.c`): PROG's range, CMD and PWM bit, written through the
 tunnel, the port's PWM bit on from the set-up before the ARM to the run's
@@ -1693,7 +1693,7 @@ of the panel but STOP, SAFE and the OFFs reaches the node.
 ### The panel's motor run
 
 A MOTOR & ESC run whose throttle outputs are on the node
-([Screens, MOTOR & ESC on the servo node](Screens.md#motor--esc-on-the-servo-node))
+([Screens, MOTOR & ESC on the servo node](Screens-bench.md#motor--esc-on-the-servo-node))
 writes through the panel's client (`srv_thr.c`):
 
 | Write | When |

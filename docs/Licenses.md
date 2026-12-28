@@ -7,7 +7,7 @@ component compiled into the two firmware images the panel installs: the
 panel firmware (ESP32-P4, ESP-IDF v6.1) and the IOmcu firmware (RP2350,
 pico-sdk 2.3.0), which the panel image carries. The panel shows the same
 list on SETUP > PANEL > About rcbench
-([PANEL: About rcbench](Screens.md#panel-about-rcbench)).
+([PANEL: About rcbench](Screens-setup.md#panel-about-rcbench)).
 
 ## The project
 

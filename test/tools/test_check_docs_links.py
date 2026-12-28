@@ -74,6 +74,18 @@ def test_an_anchor_line_keeps_an_old_name(tree):
                           "which has no such heading"]
 
 
+def test_an_anchor_before_a_link_keeps_the_name_of_a_moved_section(tree):
+    """One or more `<a id="..."></a>` right before a link are anchors."""
+    (tree / "docs" / "Page.md").write_text(
+        '# Page\n\n- <a id="moved"></a><a id="older"></a>[Moved](B.md)\n',
+        encoding="utf-8")
+    (tree / "docs" / "B.md").write_text("# B\n", encoding="utf-8")
+    (tree / "CHANGELOG.md").write_text(
+        "[a](docs/Page.md#moved) [b](docs/Page.md#older)\n",
+        encoding="utf-8")
+    assert walk(tree) == []
+
+
 def test_a_root_page_that_is_missing_is_skipped(tree):
     """A tree without the three pages is walked without them."""
     assert walk(tree) == []

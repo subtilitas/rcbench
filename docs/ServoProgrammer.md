@@ -5,12 +5,12 @@
 The programmer reads the 32 registers of a KST or Chaservo servo over its
 signal wire, shows them as settings, and writes changed settings back. The
 servos of the two brands share one protocol and one register set. It opens
-from the KST tile of the [SERVO hub](Screens.md#servo) on a screen of its
+from the KST tile of the [SERVO hub](Screens-bench.md#servo) on a screen of its
 own, KST, and covers the left card. The home tag returns to the
 hub; the session has no CLOSE. The right card is the READY card with
 PORT, the supply **CONNECT** switches and the servo read, and the footer's
 middle slot is the session's **WRITE n VALUES**; the KST screen has no
-**ARM** ([Screens: Programmer](Screens.md#programmer)). Opening it ends a running automatic test as
+**ARM** ([Screens: Programmer](Screens-bench.md#programmer)). Opening it ends a running automatic test as
 `stopped by the operator`. The tile is grey with `IOMCU HAS NO SERVO PWM`
 and opens nothing while the IOmcu, the RP2350 board, reports no servo PWM,
 which includes no IOmcu answering. Servos by Hitec have a programmer of
@@ -107,7 +107,7 @@ PORT entry of **SETUP** > **OUTPUTS**:
 The PORT button on the right card of every SERVO function screen sets
 SERVO TESTER as well: a tap opens a list over the
 left card with the servo outputs and the 4 programming ports
-([Screens: Port names](Screens.md#port-names)). Leaving SERVO switches the bench to SAFE and ends a sweep or a test, as
+([Screens: Port names](Screens-bench.md#port-names)). Leaving SERVO switches the bench to SAFE and ends a sweep or a test, as
 every way out of the screen does.
 
 ![The PROG PORT entry of OUTPUTS](img/outputs-port.png)
@@ -166,7 +166,7 @@ protocol 4.48 or later, the programmer chooses the port as well. Before
 `J1-4 PROG PORT`, J1 positions 1 to 4 (GPIO 0, 13, 14 and 15 on V2, 15, 0, 13 and 14 on V1,
 [Carrier: V1 or V2](Carrier.md#v1-or-v2)), and draws J1 and J2 right of the
 entries as the case's bottom wall shows them, the chosen port's position
-lit ([Screens: The ports beside a pin](Screens.md#the-ports-beside-a-pin)).
+lit ([Screens: The ports beside a pin](Screens-setup.md#the-ports-beside-a-pin)).
 The entry chosen sets SERVO TESTER, the same setting
 as the PROG PORT entries of **OUTPUTS**, and persists across restarts.
 
@@ -1060,7 +1060,7 @@ A card that cannot be mounted is treated as absent. Writing, restoring
 and releasing pairing follow the no-card procedure above; **FILES** is
 unavailable. Its
 lines name what the panel found in place of `No card`
-([The SD card's format](Screens.md#the-sd-cards-format)):
+([The SD card's format](Screens-bench.md#the-sd-cards-format)):
 
 | Where | Card is neither FAT32 nor exFAT (FAT: file allocation table; exFAT: extended FAT): NTFS (New Technology File System), a GPT (GUID partition table) or not formatted | Card that cannot be read |
 | --- | --- | --- |
@@ -1611,7 +1611,7 @@ line. [The link page](LinkKST.md) lists the codes.
   `BENCH/KST/CONF/KST.TXT` or `BENCH/KST/CONF/KST.NEW` is a folder, or a
   level of `BENCH/KST/CONF` is a file. Each attempt ends with `The card did not take the file, nothing written to the servo. Check the card.` The panel keeps such a
   card mounted, except a card taken out, which the next look at the slot
-  lets go ([Screens](Screens.md#the-sd-cards-format)). A panel started without a card holds the record in
+  lets go ([Screens](Screens-bench.md#the-sd-cards-format)). A panel started without a card holds the record in
   memory and writes.
 - The record of a write that ended is cleared on the card after the write,
   by a file write of its own that is repeated every 5s until the card

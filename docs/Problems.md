@@ -146,7 +146,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   5. Tap SAVE.
 - **Check:** SUPPLY's header reads `ONLINE` and the baud rate. The output is
   OFF after every start; this is the normal state.
-- **More:** [The PD mini's rows](Screens.md#the-pd-minis-rows)
+- **More:** [The PD mini's rows](Screens-bench.md#the-pd-minis-rows)
 
 ### The output voltage of the PD mini does not go higher
 
@@ -155,7 +155,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   0.7V under its input.
 - **What to do:** feed the PD mini from a USB-C PD source with a higher
   voltage.
-- **More:** [Supply](Screens.md#supply)
+- **More:** [Supply](Screens-bench.md#supply)
 
 ## First start
 
@@ -232,7 +232,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
      settings" is cleared under Advanced. With `esptool.py` use `@flash_args`.
   3. Before you flash, tap SETUP > SD CARD > Save settings. An update over
      Wi-Fi keeps the settings.
-- **More:** [The settings backup](Screens.md#sd-card-the-settings-backup)
+- **More:** [The settings backup](Screens-setup.md#sd-card-the-settings-backup)
 
 ### The IOmcu is found at one start and not at the next
 
@@ -626,7 +626,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
      flasher](https://subtilitas.github.io/rcbench/flash/).
   3. From then on the panel finds releases by itself. The setting STABLE is not
      affected.
-- **More:** [Updates](Screens.md#updates)
+- **More:** [Updates](Screens-setup.md#updates)
 
 ## Servo and receiver
 
@@ -762,7 +762,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   2. For the other lines: move the magnet on the servo horn shaft closer or
      farther away until the line goes.
 - **More:** [SENSORS: the output
-  encoder](Screens.md#sensors-the-output-encoder)
+  encoder](Screens-setup.md#sensors-the-output-encoder)
 
 ## Servo programmers
 
@@ -1575,7 +1575,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `The supply does not answer, its output is off. Check its wires, then switch it on.` | The supply stopped answering. The panel switches the output off, so that it does not come back by itself when the supply answers again. |
 | `No values from the supply, its output is off. Check its wires, then switch it on.` | No reading came for 3000ms from a PD mini that answers. Check its wires. |
 
-- **More:** [Screens: Supply](Screens.md#supply)
+- **More:** [Screens: Supply](Screens-bench.md#supply)
 
 ### The PD mini does not switch on, does not take a value, or its pins are refused
 
@@ -1603,8 +1603,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `The PD mini's wiring changed, its output is off. Switch it on again on SUPPLY.` | A change of the wiring reached an output that was on, for example DISCARD after a refused save on the leave warning of SETUP. The output is switched off. |
 | `The supply was changed in SETUP, its output is off. Switch it on again on SUPPLY.` | The supply was changed on SETUP. The output is switched off. |
 
-- **More:** [Screens: Supply](Screens.md#supply); [Screens: The PD mini's
-  rows](Screens.md#the-pd-minis-rows)
+- **More:** [Screens: Supply](Screens-bench.md#supply); [Screens: The PD mini's
+  rows](Screens-bench.md#the-pd-minis-rows)
 
 ### The output stays off after the 2s hold on ON
 
@@ -1674,7 +1674,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `IOmcu is ARMED and keeps the sensor set-up. Switch to SAFE, then edit SENSORS again.` | The IOmcu is ARMED and keeps the set-up it holds. |
 
 - **More:** [Screens: SENSORS: the current
-  monitors](Screens.md#sensors-the-current-monitors)
+  monitors](Screens-setup.md#sensors-the-current-monitors)
 
 ### The alert band says that a current sensor does not answer
 
@@ -1696,7 +1696,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `INA3221 has reset. Check its power supply.` | The IOmcu found the INA3221 on its power-on set-up and set it up again 1000ms later. The line shows once per reset. The windows of those 1000ms hold no samples. |
 
 - **More:** [Screens: SENSORS: the current
-  monitors](Screens.md#sensors-the-current-monitors)
+  monitors](Screens-setup.md#sensors-the-current-monitors)
 
 ### The alert band says that a current sensor is over its range or its limit
 
@@ -1714,7 +1714,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `An INA3221 channel went over its limit, which one is not known. Check the loads.` | The count of overs moved, and the reply that says which channel did not arrive. The line is said after the read at the next link-up. |
 
 - **More:** [Screens: SENSORS: the current
-  monitors](Screens.md#sensors-the-current-monitors)
+  monitors](Screens-setup.md#sensors-the-current-monitors)
 
 ### The alert band says that the IOmcu cannot read a device yet
 
@@ -1763,7 +1763,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   1. Switch the node on and wait until SETUP > WIRELESS shows its link.
   2. If no node is bound, tap Scan for node, then the node, then BIND.
   3. To run without the node, set INA228 source to WIRED.
-- **More:** [The power node on WIRELESS](Screens.md#wireless-the-power-node)
+- **More:** [The power node on
+  WIRELESS](Screens-setup.md#wireless-the-power-node)
 
 ### `No ARM: the power node cannot read a setting. Set its INA228 address again under WIRELESS.`
 
@@ -1851,7 +1852,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   2. Format the card on a computer with FAT32 or exFAT and an MBR partition
      table. The panel formats no card.
   3. Put the card in and tap RESCAN.
-- **More:** [The SD card's format](Screens.md#the-sd-cards-format)
+- **More:** [The SD card's format](Screens-bench.md#the-sd-cards-format)
 
 ### A run is not recorded
 
@@ -1870,7 +1871,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | `The card is too slow: run not recorded. Use another card.` | every row was dropped, so there is no file for this run | Use another card. |
 
 - **More:** [The card's messages in a
-  run](Screens.md#the-cards-messages-in-a-run)
+  run](Screens-bench.md#the-cards-messages-in-a-run)
 
 ### A recording has gaps or ends early
 
@@ -1893,7 +1894,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   2. Use another card if the same message returns.
   3. Repeat the run.
 - **More:** [The card's messages in a
-  run](Screens.md#the-cards-messages-in-a-run)
+  run](Screens-bench.md#the-cards-messages-in-a-run)
 
 ### The browser page does not show the latest logs
 
@@ -1907,7 +1908,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   2. To keep all logs in one folder, set Auto log folder on SETUP > SD CARD to
      `USER/LOGS`.
 - **More:** [Which logs are written, and
-  where](Screens.md#sd-card-which-logs-are-written-and-where)
+  where](Screens-setup.md#sd-card-which-logs-are-written-and-where)
 
 ### Files carry a date of 1980
 
@@ -1917,7 +1918,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   after each power-on.
 - **What to do:** open WI-FI and join your home network. The panel then takes
   the time from the internet. Files written before that keep their date.
-- **More:** [Time zone and the clock](Screens.md#panel-time-zone-and-the-clock)
+- **More:** [Time zone and the
+  clock](Screens-setup.md#panel-time-zone-and-the-clock)
 
 ### The buttons on WI-FI are grey
 
@@ -1930,4 +1932,4 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   3. If the card reads `Wi-Fi stays off, the IOmcu or C6 radio update is
      running: wait for its end.`, wait for the end of the update.
   4. Start Wi-Fi again.
-- **More:** [Wi-Fi](Screens.md#wi-fi)
+- **More:** [Wi-Fi](Screens-setup.md#wi-fi)

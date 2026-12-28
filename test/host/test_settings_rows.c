@@ -175,7 +175,7 @@ TEST_CASE(every_row_fits_between_its_edge_and_its_keys_in_both_languages)
         }
     }
     ui_text_set_language(UI_LANG_EN);
-    /* Every value takes the body face, as docs/Screens.md says: a value
+    /* Every value takes the body face, as docs/Screens-setup.md says: a value
      * that needs the label face changes the docs with this figure. */
     CHECK(body > 0);
     CHECK_EQ(label, 0);

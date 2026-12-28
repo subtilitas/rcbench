@@ -22,7 +22,7 @@ rules:
 ## The link
 
 SETUP > WIRELESS > SERVO NODE binds the node and switches the link on
-([WIRELESS: the servo node](Screens.md#wireless-the-servo-node)). The
+([WIRELESS: the servo node](Screens-setup.md#wireless-the-servo-node)). The
 panel sends a KEEPALIVE every 50ms; the node latches PANEL LOST 300ms
 after the last one and switches every output off. Panel and node bond
 once (PAIR on the node's BOND screen, then `Pair node` on the panel,
@@ -41,7 +41,7 @@ in SERVO's PORT list and its outputs grey on OUTPUTS.
 | full name (OUTPUTS cells, logs) | `SERVO NODE S3 GPIO 18`, 21 characters at most; the GPIO (general-purpose input/output) from the node board's catalogue |
 
 `NODE` never starts a local pin's name
-([Screens, Servo](Screens.md#servo)).
+([Screens, Servo](Screens-bench.md#servo)).
 
 ## Holds on the node's screen
 
@@ -80,16 +80,16 @@ other tabs ask none.
 | SERVO NODE | 7 tabs: CHANNELS, PASS, POWER, GRAPH, LOG, TEST, BUS. The rail, the ports, each channel's source, the channel stream, the `RSRVnnn.CSV` log | [Servo, SERVO NODE](Servo.md#servo-node-the-servo-nodes-channels) |
 | SERVO NODE > TEST | the automatic test of up to 9 servos in one run on the node's rail; `NTESTnnn.CSV` and `.TXT` | [Servo, SERVO NODE](Servo.md#servo-node-the-servo-nodes-channels) |
 | SERVO NODE > BUS | what each of the 9 wires carries; opens the programmers on a port; `HOLD 2s: READ ALL 9` | [Servo, SERVO NODE](Servo.md#servo-node-the-servo-nodes-channels) |
-| SERVO's PORT list | `NODE S1` to `NODE S9` while Servo node is ON | [Screens, Servo](Screens.md#servo), [Servo](Servo.md#servo-node-ports-as-the-target) |
+| SERVO's PORT list | `NODE S1` to `NODE S9` while Servo node is ON | [Screens, Servo](Screens-bench.md#servo), [Servo](Servo.md#servo-node-ports-as-the-target) |
 | SERVO LIVE, SWEEP, RUDDER | drive a node port; a sweep 1.00Hz at most | [Servo](Servo.md#live-sweep-and-rudder-on-a-node-port) |
 | SERVO LIMIT RUN, RUDDER AUTO | run on a node port: the port's windows of the channel stream are the meter, the node's stall rule 1.00A for 400ms, one 2s hold on the panel for the whole run, and one on the RUN card where the ARM row says so; travel time not judged | [Servo](Servo.md#test-limit-run-and-rudder-auto-on-a-node-port) |
 | SERVO TEST | its `HOLD 2s: ARM + START` on a node target starts SERVO NODE > TEST on that port | [Servo](Servo.md#test-limit-run-and-rudder-auto-on-a-node-port) |
 | SERVO > PLANE | a plane set up on S1 to S9, and its batch: one test after the other on the node's ports | [Planes, A plane on a servo node](Planes.md#a-plane-on-a-servo-node) |
 | SERVO > KST, SERVO > HITEC | sessions on a node port; classic Hitec from a node IOmcu of link protocol 4.47 on | [Servo](Servo.md#programmers-on-a-node-port), [Nodes-servo](Nodes-servo.md#programmers-on-the-nodes-ports) |
 | MOTOR & ESC > PROGRAM, ESC wire and YGE | program an ESC (electronic speed controller) on a node port | [Nodes-servo](Nodes-servo.md#esc-programming-on-the-nodes-ports) |
-| OUTPUTS | board switch `BENCH IOMCU`, `SERVO NODE`; binds S1 to S9 to a protocol or a programming port | [Screens, Outputs](Screens.md#two-boards-the-servo-node) |
+| OUTPUTS | board switch `BENCH IOMCU`, `SERVO NODE`; binds S1 to S9 to a protocol or a programming port | [Screens, Outputs](Screens-setup.md#two-boards-the-servo-node) |
 | Status band | `ARMED NODE`, `ARMED MOTOR + NODE`, `CONFIRM ON NODE`, `NODE RAIL ON`, `NODE PORT ON`, `NODE LOST` | [Screens, The status band](Screens.md#the-status-band) |
-| SETUP > WIRELESS > SERVO NODE | link, ARM NODE (every role, the node's pass-through), SAFE NODE | [Screens](Screens.md#wireless-the-servo-node) |
+| SETUP > WIRELESS > SERVO NODE | link, ARM NODE (every role, the node's pass-through), SAFE NODE | [Screens](Screens-setup.md#wireless-the-servo-node) |
 
 ## What a task takes
 

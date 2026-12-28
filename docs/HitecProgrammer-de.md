@@ -11,14 +11,14 @@ sie einen Vermerk mit den aktuellen Werten des Servos an. Du kannst
 Einstellungen auch in einer Datei speichern, eine Datei in den Entwurf
 laden und das Backup der Sitzung zurückspielen.
 
-Tippe im [SERVO-Hub](Screens-de.md#servo) auf HITEC. Die
+Tippe im [SERVO-Hub](Screens-bench-de.md#servo) auf HITEC. Die
 Servoprogrammierung öffnet sich auf einer eigenen Seite und deckt die linke
 Karte ab. Das Home-Feld führt zum Hub zurück, solange die
 Servoprogrammierung keinen Port hält; die Sitzung hat kein SCHLIESSEN. Die
 rechte Karte ist die Karte BEREIT mit PORT, SERIE, der Versorgung, die
 **VERBINDEN** schaltet, und dem gelesenen Servo; die Mitte der Fußleiste
 ist **WERTE SCHREIBEN** der Sitzung. Die Seite hat kein **ARM**
-([Bildschirme: Programmierer](Screens-de.md#programmierer)). Die Kachel ist mit
+([Bildschirme: Programmierer](Screens-bench-de.md#programmierer)). Die Kachel ist mit
 `IOMCU OHNE SERVO PWM` ausgegraut und lässt sich nicht öffnen, solange der
 IOmcu, die RP2350-Platine, kein Servo-PWM (Pulsweitenmodulation) meldet.
 Das gilt auch, wenn kein IOmcu antwortet.
@@ -121,7 +121,7 @@ zwischen beiden stehen, blättern sie: `1/2` steht rechts in der letzten
 Zeile der Hinweise, ein Tipp auf die Hinweise zeigt die nächste Seite. Jedes
 Bedienelement ist mindestens 48px hoch und endet 4px über dem
 Meldungsband, wie bei der KST-Servoprogrammierung
-([Seiten](Screens-de.md#programmierer)).
+([Seiten](Screens-bench-de.md#programmierer)).
 
 ![Ein D485HW gelesen](img/de/servo-hitec-read.png)
 ![Die Liste SERIE](img/de/servo-hitec-series.png)

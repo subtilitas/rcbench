@@ -132,7 +132,7 @@ Geräte gehört hat und zu keinem eine Datei fand, zeigt `KEINE DRUCKERDATEI PAS
 | `DATEIFEHLER E07 ZEILE 12` | keine Datei mit der ID aus `prn_drv` lädt, und ihre Kartendatei ist in Zeile 12 abgelehnt |
 | `KEINE DRUCKERDATEI: SIEHE UPDATES` | es gibt keine Datei mit der ID aus `prn_drv` |
 
-Tippen öffnet die Treiberliste ([Screens-de.md](Screens-de.md), WIRELESS:
+Tippen öffnet die Treiberliste ([Bildschirme: SETUP](Screens-setup-de.md), WIRELESS:
 der Etikettendrucker): die geltenden Dateien, die zum gebundenen Drucker
 am besten passende zuerst; die abgelehnten Kartendateien mit Code und
 Zeile; die Kartendateien, die eine eingebaute Datei übertrifft; die nicht
@@ -151,13 +151,13 @@ gemeldet hat.
 ## Druckerdateien eines Release
 
 Die Zeile DRUCKERDATEIEN auf SETUP > UPDATES > OPTIONEN > Einzelne Updates >
-FIRMWARE DER FUNKGERÄTE ([Die Funkgeräte](Screens-de.md#die-funkgeräte)) holt die Dateien der Etikettendrucker des
+FIRMWARE DER FUNKGERÄTE ([Die Funkgeräte](Screens-setup-de.md#die-funkgeräte)) holt die Dateien der Etikettendrucker des
 Release, das das Panel ausführt: ein signiertes Text-Asset,
 `rcbench-printers-vX.Y.Z.txt`, das jede Datei aus `protocols/printers/`
 enthält. Ihre Zeile lautet `Release 0.24.0, nach BENCH/PRINTER/CONF.`;
 nach einem Laden `0.24.0: 2 neu, 1 behalten, 0 Fehler.`, in der
 Warnfarbe, solange eine Datei fehlschlug. Das Laden nimmt den Download-Weg
-der Geräte-Images ([Geräte-Images](Screens-de.md#geräte-images)): das Heimnetz,
+der Geräte-Images ([Geräte-Images](Screens-setup-de.md#geräte-images)): das Heimnetz,
 `SHA256SUMS`, die Datei mit höchstens 65.536B und ihre `.sig`. Das Halten
 zeigt `DOWNLOAD 43%`, dann `DATEIEN WERDEN GEPRÜFT`; es ist dann grau,
 ebenso solange ein anderes Update oder Image unterwegs ist und wenn WLAN
@@ -169,7 +169,7 @@ SD-Karte.
 
 Nur ein Paket, dessen Signatur unter dem rcbench-Release-Schlüssel
 gültig ist, wird gelesen, was auch immer `RCBENCH_SIGN_ENFORCE` sagt
-([SECURITY.md](../SECURITY.md)). Jede Datei darin besteht den Leser der
+([Signaturen der Releases](ReleaseSignatures-de.md)). Jede Datei darin besteht den Leser der
 Druckerdateien, bevor die erste geschrieben wird. Eine Datei kommt über
 `<id>.NEW` nach `BENCH/PRINTER/CONF/<id>.prn`; eine Kartendatei dieser id
 heißt `<id>.OLD`, bis die neue ihren Namen hat, und bekommt ihn zurück,

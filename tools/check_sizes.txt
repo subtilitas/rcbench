@@ -57,14 +57,17 @@ configurator/core/test/catalogue.test.ts | none | row 33 moved the Osoyoo strip 
 # Docs.
 CHANGELOG.md | none | F22: archived at 5,000 lines; row 32 moved 0.9.1 and older out
 CHANGELOG-0.9.md | none | F22: the archive row 32 created
-docs/Screens.md | none | F20: the web help carries the per-screen pages
-docs/Screens-de.md | none | F20: the web help carries the per-screen pages
+docs/Screens.md | none | the parts every screen shares and the index of the three pages
+docs/Screens-bench.md | none | the reference of the menu's tiles; the web help carries the per-screen pages
+docs/Screens-setup.md | none | the reference of SETUP's tiles; the web help carries the per-screen pages
+docs/Screens-de.md | none | the parts every screen shares and the index of the three pages
+docs/Screens-bench-de.md | none | the reference of the menu's tiles; the web help carries the per-screen pages
+docs/Screens-setup-de.md | none | the reference of SETUP's tiles; the web help carries the per-screen pages
 docs/Link.md | none | F23: the optional firmware update page is not split now; row 28 moved the KST port out
 docs/Link-de.md | none | F23: the optional firmware update page is not split now; row 28 moved the KST port out
 docs/Servo.md | none | F23: the optional automatic test page is not split now
 docs/Servo-de.md | none | F23: the optional automatic test page is not split now
 docs/ServoProgrammer.md | none | one page, left whole by the plan
-STATUS.md | none | the project's status page: one row per feature and the host suite's list; split, the record would be two pages to read at the start
 docs/ServoProgrammer-de.md | none | one page, left whole by the plan
 docs/Safety.md | none | one page: every stop mechanism with its limit, read together; the IOmcu loop watchdog's section took it over 1,000
 docs/Safety-de.md | none | one page, as docs/Safety.md

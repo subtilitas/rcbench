@@ -769,13 +769,13 @@ role table and the tests.
 The panel connects to one power node as the third client of its Bluetooth
 LE hub, beside the IMU and the Dial (owner 2 of `protocols/bleuart`'s hub).
 SETUP > WIRELESS > POWER NODE holds its rows
-([Screens](Screens.md#wireless-the-power-node)). The first Power node ON
+([Screens](Screens-setup.md#wireless-the-power-node)). The first Power node ON
 starts Bluetooth LE until the panel restarts. The balance node is the
 fourth client, owner 3
 ([Balancing](Balance.md#measuring-with-the-balance-node)).
 
 - **Search and bind.** Scan for node opens SEARCH
-  ([Screens](Screens.md#wireless-search)) and scans 10s for the devices
+  ([Screens](Screens-setup.md#wireless-search)) and scans 10s for the devices
   whose advertising names the node service and the power role in its
   manufacturer data (`rcnode_adv_match()`, the name only where no
   manufacturer data came). A balance node is not listed, named or not.
@@ -813,7 +813,7 @@ fourth client, owner 3
   controller keeps the bound node for a count behind its own and takes the
   other values. The balance node does the same.
 - **Unbind.** UNBIND on SEARCH, a 2s hold
-  ([Screens](Screens.md#wireless-search)), sends UNBIND to the `blec`
+  ([Screens](Screens-setup.md#wireless-search)), sends UNBIND to the `blec`
   task. The controller (`pnode_ctl_unbind()`, `bal_ctl_unbind()`) ends
   the link with a disconnect, or cancels the connect under way, clears the
   bound address and name and counts the change as a bind, so the frame
@@ -848,7 +848,7 @@ fourth client, owner 3
   again, gets the write again.
 
 INA228 SOURCE (WIRED, NODE, SERVO NODE; WIRED by default) says whose INA228
-feeds MOTOR & ESC; SERVO NODE is the servo node's (Screens.md). It changes only while SAFE: while ARMED its row has no keys, a
+feeds MOTOR & ESC; SERVO NODE is the servo node's ([Screens](Screens-setup.md#sensors-the-current-monitors)). It changes only while SAFE: while ARMED its row has no keys, a
 press on it shows `Set on a SAFE bench only` on the band, and
 `settings_set()` and RESET leave it (`settings_safe_only()`), as NODE
 SHUNT. With NODE,
@@ -900,7 +900,7 @@ I (52120) node: 50 windows in 1000ms, 2214 readings, 55 packets, lost 0 bad 0 un
 
 The bench log names the source: `source` reads `node` on a row whose INA228
 figures are the node's, and `ina voltage` and `ina current` hold them
-([Screens](Screens.md#table-and-what-the-esc-says)).
+([Screens](Screens-bench.md#table-and-what-the-esc-says)).
 
 The menu's MOTOR & ESC tile counts the node as its pack sensor while POWER
 NODE is ON, INA228 SOURCE is NODE and a node is bound, connected or not:
@@ -917,9 +917,9 @@ its role's file of the release the panel runs, `rcbench-node-pwr-<version>.bin`,
 `rcbench-node-bal-<version>.bin` or, for the display node, the round node and the
 1.69 node, `rcbench-node-display-<version>.bin`,
 `rcbench-node-ws185-<version>.bin` or `rcbench-node-ws169-<version>.bin`,
-or reads it from the SD card's `BENCH/UPDATES`, checks it ([Screens: Device images](Screens.md#device-images))
+or reads it from the SD card's `BENCH/UPDATES`, checks it ([Screens: Device images](Screens-setup.md#device-images))
 and sends it from UPDATES' wireless devices' page: POWER NODE FIRMWARE and BALANCE NODE
-FIRMWARE ([Screens: The sensor nodes](Screens.md#the-sensor-nodes)). The
+FIRMWARE ([Screens: The sensor nodes](Screens-setup.md#the-sensor-nodes)). The
 row's 2s hold ends the node's own link (`pnode_ctl_hold()`,
 `bal_ctl_hold()`); that end and the link's return count as no loss, so the
 band shows no `POWER NODE LOST: SWITCH IT ON, OR MOVE IT CLOSER`. After the update the node's client
@@ -1008,7 +1008,7 @@ update.
 
 Security: no pairing, no encryption and no signature. Integrity rests on
 the SHA-256 in BEGIN. Any central in range can send BEGIN; the held BOOT
-key is what accepts it ([SECURITY.md](../SECURITY.md)).
+key is what accepts it ([Release signatures](ReleaseSignatures.md)).
 
 The device side runs on the task `ota`, priority 3, every 10ms, with a
 stack of 8,192 bytes from the heap at start, the size of ESP-IDF's OTA
@@ -1200,7 +1200,7 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
 - A node built before 0.24.1-rc8 names no release candidate: on
   one it reads as the final release of its number. A panel on that final
   release offers it `HOLD 2s TO REINSTALL` and counts it as up to date; the
-  hold installs the final release all the same ([Screens](Screens.md#the-sensor-nodes)).
+  hold installs the final release all the same ([Screens](Screens-setup.md#the-sensor-nodes)).
 - BLE OTA carries MAJOR.MINOR.PATCH alone: an update from one release
   candidate to another of the same number is sent as a reinstall.
 - The panel shows no signal strength of a linked node. STATUS carries

@@ -122,7 +122,7 @@ and recursion are counted and named, as for the panel.
                                         IOmcu table in the same pages,
                                         its count of calls through a
                                         register there, and core 0's
-                                        sentence in STATUS.md
+                                        sentence in testbench/OPEN.md
 
 The IOmcu's half is tools/stack_iomcu.py.  The ELF reader and the
 call graph both halves use are tools/stack_elf.py.
@@ -971,7 +971,7 @@ def main() -> int:
                          "build: the panel task table, or with --iomcu the "
                          "core 0 row and indirect-call count in both "
                          "Performance guides and the core 0 statement in "
-                         "STATUS.md")
+                         "testbench/OPEN.md")
     args = ap.parse_args()
 
     if args.iomcu:

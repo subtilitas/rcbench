@@ -616,7 +616,7 @@ IOMCU_PROSE = (
      r"(\d[\d. ]*?) solche Aufrufe sind von `main` aus erreichbar, im Image, "
      r"das CI baut",
      ("calls",)),
-    (ROOT / "STATUS.md",
+    (ROOT / "testbench" / "OPEN.md",
      r"`stack_check\.py --iomcu` measures (\d[\d,]*) bytes for the "
      r"deepest chain and (\d[\d,]*) for one interrupt on the (\d[\d,]*)"
      r"-byte stack, (\d[\d,]*) bytes above the 256-byte margin\. The "

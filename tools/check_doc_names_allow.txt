@@ -77,10 +77,9 @@ CONTRIBUTING.md: path: shared/outputs/prog_port.h
 
 # The @brief of a suite, which tools/gen_status_suites.py copies: the output
 # of check_eq_float.c.in.
-STATUS.md: path: check_eq_float.c
 
 # The table leaves out the folder of the brand's page below include/.
-docs/Screens*.md: path: include/<brand>_panel.h
+docs/Screens-bench*.md: path: include/<brand>_panel.h
 
 # The page of pull request #167, on its branch, and the scripts of the
 # component research, which are kept outside the repository.
@@ -109,7 +108,8 @@ docs/Link-de.md: word: SUPPLY ON
 # The page MOTOR & ESC, its tab LIVE and the state ARMED in a row.
 docs/Performance-de.md: word: MOTOR & ESC LIVE ARMED
 docs/Screens-de.md: word: MOTOR & ESC LIVE
-docs/Screens-de.md: word: MOTOR & ESC ARM
+docs/Screens-setup-de.md: word: MOTOR & ESC LIVE
+docs/Screens-bench-de.md: word: MOTOR & ESC ARM
 
 # Names of parts, terminals and plugs, printed so on them.
 *: word: USB-C PD
@@ -144,24 +144,24 @@ help/content/de/updates.md: word: *MODUL NEU INSTALLIEREN
 
 # Names in Windows' device manager and in the disk utility of macOS.
 docs/FirstRun-de.md: word: COM & LPT
-docs/Screens-de.md: word: Master Boot Record
+docs/Screens-bench-de.md: word: Master Boot Record
 help/content/de/logs.md: word: Master Boot Record
 
 # Lines of the panel's console, which is English, with a level letter or a
 # value of theirs.
-docs/Screens-de.md: word: I storage: *
-docs/Screens-de.md: word: W storage: *
-docs/Screens-de.md: word: PPA error after <n> us
+docs/Screens-bench-de.md: word: I storage: *
+docs/Screens-bench-de.md: word: W storage: *
+docs/Screens-setup-de.md: word: PPA error after <n> us
 
 # The form of a line in the list of unsaved changes, not its words.
 docs/Nodes-round-de.md: word: Name: gespeichert > jetzt
-docs/Screens-de.md: word: Name: gespeichert -> jetzt
+docs/Screens-setup-de.md: word: Name: gespeichert -> jetzt
 help/content/de/setup.md: word: Name: gespeichert -> jetzt
 
 # Lines of a run's report and an alert, cut short in the page and with the
 # values or N and M in the place of the numbers; the register's name in them is
 # English in both languages.
-docs/Screens-de.md: word: INA228 und INA3221 nutzen beide 0x40.
+docs/Screens-setup-de.md: word: INA228 und INA3221 nutzen beide 0x40.
 docs/Servo-de.md: word: LEFT END (*): * vorher, * nachher*
 docs/Servo-de.md: word: LEFT ANGLE: * vorher, * nachher (Rohwert)
 docs/Servo-de.md: word: AS5600-Aussetzer: N, längster Mms. ...

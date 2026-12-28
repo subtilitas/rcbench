@@ -313,7 +313,7 @@ Das Bedienelement zeigt `DOWNLOAD 43%`, `DATEI WIRD GEPRÜFT` oder `SD-KARTE WIR
 
 ![Der Schritt des Dial nach einem fehlgeschlagenen Download](view:updates-step-dial-card)
 
-Ein fehlgeschlagener Versuch steht mit einem Code auf der Karte: `Download fehlgeschlagen (D10): Keine Verbindung zu GitHub.`, `SD-Karte fehlgeschlagen (S02): BENCH/UPDATES/rcbench-dial-0.24.1-rc8.bin fehlt auf der SD-Karte.`, `Prüfung fehlgeschlagen (V05): Die Datei hat Version 0.23.18, dieses Release 0.24.1-rc8.` Das nächste Halten nimmt die nächste Stelle: die Karte nach einem Download, GitHub nach der Karte. Die Codes stehen in der [Bildschirm-Referenz](https://github.com/subtilitas/rcbench/wiki/Screens-de#geräte-images).
+Ein fehlgeschlagener Versuch steht mit einem Code auf der Karte: `Download fehlgeschlagen (D10): Keine Verbindung zu GitHub.`, `SD-Karte fehlgeschlagen (S02): BENCH/UPDATES/rcbench-dial-0.24.1-rc8.bin fehlt auf der SD-Karte.`, `Prüfung fehlgeschlagen (V05): Die Datei hat Version 0.23.18, dieses Release 0.24.1-rc8.` Das nächste Halten nimmt die nächste Stelle: die Karte nach einem Download, GitHub nach der Karte. Die Codes stehen in der [Bildschirm-Referenz](https://github.com/subtilitas/rcbench/wiki/Screens-setup-de#geräte-images).
 
 ## Aktuelle Einschränkungen
 

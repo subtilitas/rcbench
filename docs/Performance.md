@@ -310,7 +310,7 @@ panel therefore prints at most one of these lines a frame:
 - every 300 frames, 5.0s at 60.4fps and 9.9s at 30.2fps, the rate line;
 - on the frame after it, the window line;
 - on the frame after that, Dim after's line
-  ([PANEL: Dim after](Screens.md#panel-dim-after)), at most 101 bytes;
+  ([PANEL: Dim after](Screens-setup.md#panel-dim-after)), at most 101 bytes;
 - on the frames between, one line of the lows while one is due: the stack
   scan's time, the internal heap, then one stack.
 
@@ -878,7 +878,7 @@ The wireless devices' update, from the linker map of the default build:
 5,050 bytes of code; `upd_dev.c` 566 bytes of .bss and 3,926 of code;
 `shared/devupd` 3,540 bytes of code and `protocols/bleota` 446. The panel
 image carries neither these devices' images nor the C6's: an update
-downloads its device's file into PSRAM ([Screens: Device images](Screens.md#device-images)).
+downloads its device's file into PSRAM ([Screens: Device images](Screens-setup.md#device-images)).
 At 0.23.16 the four files are 850,816 (Dial), 646,336 (power node),
 642,768 (balance node) and 1,283,616 (C6) bytes. The release build of
 the panel at 0.24.1-rc8 with both IOmcu images is 5,840,336 bytes,
@@ -928,7 +928,7 @@ start after FILES' first request. On one panel on 2026-10-29 it fell by
 FILES and the Wi-Fi page's file API used in between: the stack, the
 buffer and the task's control block of 108 bytes make 23,148 bytes of it,
 and the other 308 bytes are not attributed. The file API takes no
-internal RAM ([Screens, The file API](Screens.md#the-file-api)). Its
+internal RAM ([Screens, The file API](Screens-setup.md#the-file-api)). Its
 writes take the body into the same PSRAM and share FILES' card task's
 lock, one FreeRTOS mutex taken from the heap at start-up; its bytes are
 not measured. Each write logs the internal RAM left free after it, and the

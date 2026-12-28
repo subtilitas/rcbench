@@ -153,7 +153,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   5. Tippe auf SPEICHERN.
 - **Prüfung:** Die Kopfzeile von SUPPLY zeigt `ONLINE` und die Baudrate. Der
   Ausgang ist nach jedem Start AUS; das ist der Normalzustand.
-- **Mehr:** [Die Zeilen des PD mini](Screens-de.md#die-zeilen-des-pd-mini)
+- **Mehr:** [Die Zeilen des PD
+  mini](Screens-bench-de.md#die-zeilen-des-pd-mini)
 
 ### Die Ausgangsspannung des PD mini lässt sich nicht höher stellen
 
@@ -162,7 +163,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   mindestens 0,7V unter dem Eingang.
 - **Was du tust:** Speise den PD mini aus einer USB-C-PD-Quelle mit höherer
   Spannung.
-- **Mehr:** [Netzteil](Screens-de.md#netzteil)
+- **Mehr:** [Netzteil](Screens-bench-de.md#netzteil)
 
 ## Erster Start
 
@@ -246,7 +247,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   3. Tippe vor dem Flashen auf SETUP > SD CARD > Einstellungen sichern. Ein
      Update über WLAN behält die Einstellungen.
 - **Mehr:** [Die Sicherung der
-  Einstellungen](Screens-de.md#sd-card-die-sicherung-der-einstellungen)
+  Einstellungen](Screens-setup-de.md#sd-card-die-sicherung-der-einstellungen)
 
 ### Der IOmcu wird bei einem Start gefunden und beim nächsten nicht
 
@@ -682,7 +683,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
      dem [Web-Flasher](https://subtilitas.github.io/rcbench/flash/).
   3. Danach findet das Panel neue Releases selbst. Die Einstellung STABLE ist
      nicht betroffen.
-- **Mehr:** [Updates](Screens-de.md#updates)
+- **Mehr:** [Updates](Screens-setup-de.md#updates)
 
 ## Servo und Empfänger
 
@@ -821,7 +822,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   2. Bei den anderen Zeilen: Rücke den Magneten an der Servoabtriebswelle näher
      heran oder weiter weg, bis die Zeile verschwindet.
 - **Mehr:** [SENSORS: der
-  Ausgangsencoder](Screens-de.md#sensors-der-ausgangsencoder)
+  Ausgangsencoder](Screens-setup-de.md#sensors-der-ausgangsencoder)
 
 ## Servoprogrammierer
 
@@ -1676,7 +1677,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `Das Netzteil antwortet nicht, es ist aus. Prüfe seine Kabel, dann schalte es ein.` | Das Netzteil hat aufgehört zu antworten. Das Panel schaltet den Ausgang aus, damit er nicht von selbst zurückkommt, wenn das Netzteil wieder antwortet. |
 | `Keine Werte vom Netzteil, es ist aus. Prüfe seine Kabel, dann schalte es ein.` | Von einem PD mini, der antwortet, kam 3000ms lang kein Messwert. Prüfe seine Kabel. |
 
-- **Mehr:** [Screens: Netzteil](Screens-de.md#netzteil)
+- **Mehr:** [Screens: Netzteil](Screens-bench-de.md#netzteil)
 
 ### Der PD mini schaltet nicht ein, nimmt einen Wert nicht an oder seine Pins werden abgelehnt
 
@@ -1705,8 +1706,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `Die Anschlüsse des PD mini änderten sich, er ist aus. Schalte ihn auf SUPPLY wieder ein.` | Eine Änderung der Anschlüsse erreichte einen eingeschalteten Ausgang, zum Beispiel VERWERFEN nach einem abgelehnten Speichern auf der Warnung beim Verlassen von SETUP. Der Ausgang wird ausgeschaltet. |
 | `Das Netzteil wurde im SETUP geändert, es ist aus. Schalte es auf SUPPLY wieder ein.` | Das Netzteil wurde auf SETUP geändert. Der Ausgang wird ausgeschaltet. |
 
-- **Mehr:** [Screens: Netzteil](Screens-de.md#netzteil); [Screens: Die Zeilen
-  des PD mini](Screens-de.md#die-zeilen-des-pd-mini)
+- **Mehr:** [Screens: Netzteil](Screens-bench-de.md#netzteil); [Screens: Die
+  Zeilen des PD mini](Screens-bench-de.md#die-zeilen-des-pd-mini)
 
 ### Der Ausgang bleibt nach dem 2s-Halten auf EIN aus
 
@@ -1779,7 +1780,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `IOmcu ist ARMED. Sensorwerte bleiben. Schalte auf SAFE, dann ändere SENSORS erneut.` | Der IOmcu ist ARMED und behält die Einstellung, die er hält. |
 
 - **Mehr:** [Screens: SENSORS: die
-  Strommonitore](Screens-de.md#sensors-die-strommonitore)
+  Strommonitore](Screens-setup-de.md#sensors-die-strommonitore)
 
 ### Das Alarmband meldet, dass ein Stromsensor nicht antwortet
 
@@ -1801,7 +1802,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `INA3221 hat sich zurückgesetzt. Prüfe seine Stromversorgung.` | Der IOmcu fand den INA3221 in seiner Einschalt-Einstellung und stellte ihn 1000ms später neu ein. Die Zeile erscheint einmal je Zurücksetzen. Die Fenster dieser 1000ms enthalten keine Messwerte. |
 
 - **Mehr:** [Screens: SENSORS: die
-  Strommonitore](Screens-de.md#sensors-die-strommonitore)
+  Strommonitore](Screens-setup-de.md#sensors-die-strommonitore)
 
 ### Das Alarmband meldet, dass ein Stromsensor über seinem Bereich oder seiner Grenze liegt
 
@@ -1820,7 +1821,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `Ein INA3221-Kanal ging über seine Grenze, welcher ist unbekannt. Prüfe die Lasten.` | Der Zähler der Überschreitungen stieg, und die Antwort, die den Kanal nennt, kam nicht an. Die Zeile erscheint nach dem Lesen beim nächsten Verbindungsaufbau. |
 
 - **Mehr:** [Screens: SENSORS: die
-  Strommonitore](Screens-de.md#sensors-die-strommonitore)
+  Strommonitore](Screens-setup-de.md#sensors-die-strommonitore)
 
 ### Das Alarmband meldet, dass der IOmcu ein Gerät noch nicht lesen kann
 
@@ -1873,7 +1874,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
      auf BINDEN.
   3. Um ohne das Modul zu arbeiten, stelle INA228-Quelle auf WIRED.
 - **Mehr:** [Das Leistungsmodul auf
-  WIRELESS](Screens-de.md#wireless-das-leistungsmodul)
+  WIRELESS](Screens-setup-de.md#wireless-das-leistungsmodul)
 
 ### `Kein ARM: Leistungsmodul liest einen Wert nicht. Stelle seine INA228-Adresse in WIRELESS neu.`
 
@@ -1964,7 +1965,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   2. Formatiere die Karte am Computer mit FAT32 oder exFAT und einer
      MBR-Partitionstabelle. Das Panel formatiert keine Karte.
   3. Stecke die Karte ein und tippe auf AKTUALISIEREN.
-- **Mehr:** [Das Format der SD-Karte](Screens-de.md#das-format-der-sd-karte)
+- **Mehr:** [Das Format der
+  SD-Karte](Screens-bench-de.md#das-format-der-sd-karte)
 
 ### Ein Lauf wird nicht aufgezeichnet
 
@@ -1983,7 +1985,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | `Die Karte ist zu langsam: Lauf nicht aufgezeichnet. Nimm eine andere Karte.` | jede Zeile wurde verworfen, darum gibt es keine Datei für diesen Lauf | Nimm eine andere Karte. |
 
 - **Mehr:** [Die Meldungen der Karte in einem
-  Lauf](Screens-de.md#die-meldungen-der-karte-in-einem-lauf)
+  Lauf](Screens-bench-de.md#die-meldungen-der-karte-in-einem-lauf)
 
 ### Eine Aufzeichnung hat Lücken oder endet früh
 
@@ -2005,7 +2007,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   2. Nimm eine andere Karte, wenn dieselbe Meldung wiederkommt.
   3. Wiederhole den Lauf.
 - **Mehr:** [Die Meldungen der Karte in einem
-  Lauf](Screens-de.md#die-meldungen-der-karte-in-einem-lauf)
+  Lauf](Screens-bench-de.md#die-meldungen-der-karte-in-einem-lauf)
 
 ### Die Browserseite zeigt die neuesten Aufzeichnungen nicht
 
@@ -2020,7 +2022,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   2. Sollen alle Aufzeichnungen in einem Ordner liegen, stelle Ordner
      Auto-Aufzeichnungen auf SETUP > SD CARD auf `USER/LOGS`.
 - **Mehr:** [Welche Logs geschrieben werden, und
-  wohin](Screens-de.md#sd-card-welche-logs-geschrieben-werden-und-wohin)
+  wohin](Screens-setup-de.md#sd-card-welche-logs-geschrieben-werden-und-wohin)
 
 ### Dateien tragen das Jahr 1980
 
@@ -2031,7 +2033,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du tust:** Öffne WI-FI und verbinde das Panel mit deinem Heimnetz. Es
   holt sich dann die Zeit aus dem Internet. Dateien, die vorher geschrieben
   wurden, behalten ihr Datum.
-- **Mehr:** [Zeitzone und Uhr](Screens-de.md#panel-zeitzone-und-uhr)
+- **Mehr:** [Zeitzone und Uhr](Screens-setup-de.md#panel-zeitzone-und-uhr)
 
 ### Die Tasten auf WI-FI sind grau
 
@@ -2045,4 +2047,4 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   3. Zeigt die Karte `WLAN bleibt aus, das Update von IOmcu oder C6-Funk läuft:
      Warte auf sein Ende.`, warte das Ende des Updates ab.
   4. Starte das WLAN erneut.
-- **Mehr:** [WLAN](Screens-de.md#wlan)
+- **Mehr:** [WLAN](Screens-setup-de.md#wlan)

@@ -184,7 +184,7 @@ Each part below holds the rules behind the steps.
 
 ![The planes on the card](img/plane.png)
 
-The PLANE tile at the top of the [SERVO hub](Screens.md#servo) opens the list of
+The PLANE tile at the top of the [SERVO hub](Screens-bench.md#servo) opens the list of
 the planes on the card, by name, 5 a page. A row shows the name, the type, how
 many positions have a servo, and the target. A tap opens the plane. NEW PLANE
 starts a new one.
@@ -291,7 +291,7 @@ bound one, or a port the bench does not have.
 
 A port reads `S4` on a servo node and `J1-2` on the rbmod carrier. On a board
 whose pins are chosen it reads `P2`: PROG PORT 2, whose GPIO is on
-[OUTPUTS](Screens.md#port-names). The carrier's ports read `P2` too while its version is not
+[OUTPUTS](Screens-bench.md#port-names). The carrier's ports read `P2` too while its version is not
 known. The plane's file always holds the number, `P2`.
 
 An id and a port stand at one position at a time. One that is taken is refused,
@@ -699,7 +699,7 @@ gives no travel time; the column shows `-`.
 A row with its `>` opens the page of its servos: every figure, the angle asked and the
 tolerance, what the current is measured on, the reason of a failed run and what
 to do. REPEAT runs that servo again, OPEN THE RUN opens the run's CSV in
-[LOGS](Screens.md#logs). A repeat replaces the row; the file of the earlier run stays.
+[LOGS](Screens-bench.md#logs). A repeat replaces the row; the file of the earlier run stays.
 
 A run that failed after a write leaves its values in the servo. The row keeps the two
 values before them, `VALUES BEFORE`, until one of these happens:
@@ -720,7 +720,7 @@ the servo had in the failed run. When the record closes, the row learns of it, a
 and with other failed runs in between. With no record left, or values put back by hand or from a
 file, the row learns of it with the next run of the position.
 
-SUMMARY in BATCH shows the last batch again, and [LOGS](Screens.md#logs) under PLANES
+SUMMARY in BATCH shows the last batch again, and [LOGS](Screens-bench.md#logs) under PLANES
 any batch. There it reads only, and says when a later batch exists. It is drawn from the
 batch's file: a plane changed since shows its batch as it was, with `THE PLANE WAS
 CHANGED SINCE` and the rows that are out of date drawn faint.

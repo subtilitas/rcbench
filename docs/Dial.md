@@ -534,17 +534,17 @@ The panel sends the Dial's application image over BLE. The panel image
 does not carry it: the DIAL step's hold downloads `rcbench-dial-<version>.bin`
 of the release the panel runs, or reads it from the SD card's
 `BENCH/UPDATES`, and checks it first
-([Screens: Device images](Screens.md#device-images)). The
+([Screens: Device images](Screens-setup.md#device-images)). The
 protocol is `protocols/bleota`
 ([README](https://github.com/subtilitas/rcbench/blob/main/protocols/bleota/README.md));
 the panel's side is the DIAL FIRMWARE row on the page that the WIRELESS
 DEVICES entry of SINGLE UPDATES opens; SINGLE UPDATES opens from the row
 Single updates in UPDATES' OPTIONS
-([Screens, Single updates](Screens.md#single-updates),
-[Screens, The Dial](Screens.md#the-dial)). On UPDATES itself the Dial is
+([Screens, Single updates](Screens-setup.md#single-updates),
+[Screens, The Dial](Screens-setup.md#the-dial)). On UPDATES itself the Dial is
 step 4: while a connected Dial runs another version and the steps before
 it are done, its card holds the same hold
-([Screens, The steps](Screens.md#the-steps)).
+([Screens, The steps](Screens-setup.md#the-steps)).
 
 1. The Dial is bound and linked, and the bench is SAFE. The row shows
    `Dial: 0.24.0. Release: 0.24.1.` and `HOLD 2s TO UPDATE THE DIAL`.
@@ -583,7 +583,7 @@ boot slot may already be set when the link drops or the panel's ABORT
 comes. The Dial then finishes the install and restarts into the new image
 if it passed ESP-IDF's check, without a link to tell the panel. The panel
 reads the Dial's version once it is back, up to 60s, and reports what it
-finds ([Screens, The Dial](Screens.md#the-dial)).
+finds ([Screens, The Dial](Screens-setup.md#the-dial)).
 
 Until that connection the waiting face shows `NEW IMAGE: CONNECT PANEL`, and
 the 120s without a panel do not switch the Dial off
@@ -603,7 +603,7 @@ packet waits.
 
 Security: no pairing, no encryption and no signature. Integrity rests on
 the SHA-256 in BEGIN. Any central in range can send BEGIN; the press on the
-Dial is what accepts it ([SECURITY.md](../SECURITY.md)).
+Dial is what accepts it ([Release signatures](ReleaseSignatures.md)).
 
 The device side runs on the task `ota`, priority 3, every 10ms, with a
 stack of 8,192 bytes from the heap at start, the size of ESP-IDF's OTA
@@ -614,7 +614,7 @@ state.
 ## The panel
 
 SETUP > WIRELESS > DIAL holds the Dial's rows
-([Screens](Screens.md#wireless-the-imu-and-the-dial)): Dial ON or OFF (OFF by
+([Screens](Screens-setup.md#wireless-the-imu-and-the-dial)): Dial ON or OFF (OFF by
 default), Scan for Dial, Bound Dial, Dial model, Dial battery, and the
 steps of a detent, 0.5%, 1%, 2% or 5% of throttle (1% by default) and 0.5°,
 1°, 2° or 5° of horn angle (1° by default). Dial model names the board the
@@ -638,7 +638,7 @@ connect or scan at a time between them.
 
 ### Scan and bind
 
-Scan for Dial opens SEARCH ([Screens](Screens.md#wireless-search)) and
+Scan for Dial opens SEARCH ([Screens](Screens-setup.md#wireless-search)) and
 scans 10,000ms for up to 8 devices that advertise the dialknob service,
 strongest first, with name and RSSI; SEARCH counts the seconds left. While
 the bench is ARMED, or an arm waits, the scan is refused and the band reads

@@ -204,8 +204,8 @@ def test_core_0s_row_is_held_to_the_measurement():
         f"measured {moved}",
         f"Performance-de.md: the IOmcu table gives Kern 0 as {said}; "
         f"measured {moved}",
-        f"STATUS.md: gives core 0's depth as {said[1]}; measured {moved[1]}",
-        f"STATUS.md: gives core 0's spare as {said[3]}; measured {moved[3]}",
+        f"OPEN.md: gives core 0's depth as {said[1]}; measured {moved[1]}",
+        f"OPEN.md: gives core 0's spare as {said[3]}; measured {moved[3]}",
     ]
 
 
@@ -218,7 +218,7 @@ def test_the_count_of_calls_through_a_register_is_held_on_every_page():
     out = si.check_iomcu_doc([("core 0", "main", *said, calls + 4), CORE1])
     assert out == [
         f"{page}: gives core 0's calls as {calls}; measured {calls + 4}"
-        for page in ("Performance.md", "Performance-de.md", "STATUS.md")]
+        for page in ("Performance.md", "Performance-de.md", "OPEN.md")]
 
 
 def test_every_prose_pattern_finds_its_sentence_once():

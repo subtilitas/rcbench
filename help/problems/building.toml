@@ -316,7 +316,7 @@ steps = [
 check = """\
   SUPPLY's header reads `ONLINE` and the baud rate. The output is OFF \
   after every start; this is the normal state."""
-more = "[The PD mini's rows](Screens.md#the-pd-minis-rows)"
+more = "[The PD mini's rows](Screens-bench.md#the-pd-minis-rows)"
 
 [problem.de]
 title = """\
@@ -342,7 +342,7 @@ steps = [
 check = """\
   Die Kopfzeile von SUPPLY zeigt `ONLINE` und die Baudrate. Der Ausgang \
   ist nach jedem Start AUS; das ist der Normalzustand."""
-more = "[Die Zeilen des PD mini](Screens-de.md#die-zeilen-des-pd-mini)"
+more = "[Die Zeilen des PD mini](Screens-bench-de.md#die-zeilen-des-pd-mini)"
 
 [[problem]]
 id = "pd-mini-voltage-limit"
@@ -355,7 +355,7 @@ why = """\
   the PD mini only steps the voltage down. Its output stays at least 0.7V \
   under its input."""
 do = "feed the PD mini from a USB-C PD source with a higher voltage."
-more = "[Supply](Screens.md#supply)"
+more = "[Supply](Screens-bench.md#supply)"
 
 [problem.de]
 title = "Die Ausgangsspannung des PD mini lässt sich nicht höher stellen"
@@ -364,4 +364,4 @@ why = """\
   Der PD mini setzt die Spannung nur herab. Sein Ausgang bleibt mindestens \
   0,7V unter dem Eingang."""
 do = "Speise den PD mini aus einer USB-C-PD-Quelle mit höherer Spannung."
-more = "[Netzteil](Screens-de.md#netzteil)"
+more = "[Netzteil](Screens-bench-de.md#netzteil)"

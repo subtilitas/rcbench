@@ -202,7 +202,7 @@ bietet weder Pairing noch Bonding. Ein BLE-Gerät in Reichweite, das die
 Verbindung zur gespeicherten Adresse bekommt und den ISSC-Dienst anbietet,
 kann Winkel-Frames senden, die das Panel als die des Sensors nimmt. Der
 Lauf von RUDER AUTO mit WINKELQUELLE IMU programmiert daraus Endpoints.
-`SECURITY.md` führt das als aktuelle Einschränkung. Der Nullpunkt von
+[Signaturen der Releases](ReleaseSignatures-de.md) führt das als aktuelle Einschränkung. Der Nullpunkt von
 RUDER an der IMU gilt deshalb bis zum Neustart und wird nie gespeichert;
 ein Nullpunkt am AS5600 schon.
 

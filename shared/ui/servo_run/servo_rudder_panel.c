@@ -197,7 +197,7 @@ static void geo_follow_source(void)
 /**
  * @brief ZERO: the zero taken now, and saved on the AS5600, whose wire
  *        carries it.  An IMU zero lasts until the restart: the IMU's
- *        Bluetooth LE link is not authenticated (SECURITY.md), and a
+ *        Bluetooth LE link is not authenticated (docs/ReleaseSignatures.md), and a
  *        sender in its place at ZERO must not leave a zero that outlives
  *        the session.
  */
