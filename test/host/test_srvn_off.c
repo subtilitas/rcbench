@@ -11,6 +11,8 @@
  */
 #include "srvn_rig.h"
 
+#include "link_pages_power.h"
+
 TEST_CASE(the_queue_keeps_an_off_when_full)
 {
     srv_view_t v;
