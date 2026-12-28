@@ -16,7 +16,7 @@ The footer at the bottom has three slots:
 
 | Slot | What it does |
 |---|---|
-| SUPPLY | the screen's name; under it the source: `PD MINI TX GPIO 12 RX GPIO 13`, `PD MINI NO PINS` or `SIMULATED`, in the warning colour with no pins or no answer |
+| SUPPLY | the screen's name; under it the source: `PD MINI TX GPIO 19 RX GPIO 18`, `PD MINI NO PINS` or `SIMULATED`, in the warning colour with no pins or no answer |
 | OUTPUT ON / OFF | switches the output ([OUTPUT ON and OFF](#output-on-and-off)) |
 | OPTIONS | opens the settings list ([OPTIONS](#options)); grey while the output is on |
 
@@ -32,7 +32,7 @@ With the PD mini disabled in the [settings list](#pd-mini-rows), the panel runs 
 
 ![The PD mini enabled, no IOmcu reading it: NOT ANSWERING](view:supply-offline)
 
-With the PD mini enabled, the header shows the module and the pins from PD mini TX and PD mini RX, for example `PD MINI TX GPIO 12 RX GPIO 13`. If either pin is unset or both use the same GPIO, it shows `PD MINI NO PINS`. The panel reads the IOmcu's SUPPLY page every 100ms.
+With the PD mini enabled, the header shows the module and the pins from PD mini TX and PD mini RX, for example `PD MINI TX GPIO 19 RX GPIO 18`. If either pin is unset or both use the same GPIO, it shows `PD MINI NO PINS`. The panel reads the IOmcu's SUPPLY page every 100ms.
 
 | Header | Meaning |
 |---|---|
@@ -165,7 +165,7 @@ A stored configuration with both pins on the same GPIO loads unchanged. The PD m
 
 The IOmcu also rejects reserved pins and pins used by an output, sensor bus, phase tap or the other PD mini signal. For example, RX on GPIO 17 conflicts with Sensor SCL on GPIO 17. The message clears when a valid pin is applied.
 
-![RX's GPIO 9 refused for PD mini TX](view:supply-pdmini-why)
+![RX's GPIO 18 refused for PD mini TX](view:supply-pdmini-why)
 
 On the [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier) PD mini TX reads GPIO 7 and PD mini RX GPIO 6. These rows have no keys and open no keypad, and their help line reads `Soldered on this board. Not editable here.`. The values stored for them stay as they are and are in force again on a module wired by hand. Each row draws the carrier's connector J6 beside its name, pins 1 to 4 +15V, TX, RX and GND, its own pin framed.
 

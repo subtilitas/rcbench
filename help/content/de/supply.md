@@ -16,7 +16,7 @@ Die Fußleiste unten hat drei Felder:
 
 | Feld | Was es tut |
 |---|---|
-| SUPPLY | der Name der Seite; darunter die Quelle: `PD MINI TX GPIO 12 RX GPIO 13`, `PD MINI OHNE PINS` oder `SIMULIERT`, in der Warnfarbe ohne Pins oder Antwort |
+| SUPPLY | der Name der Seite; darunter die Quelle: `PD MINI TX GPIO 19 RX GPIO 18`, `PD MINI OHNE PINS` oder `SIMULIERT`, in der Warnfarbe ohne Pins oder Antwort |
 | AUSGANG EIN / AUS | schaltet den Ausgang |
 | OPTIONEN | öffnet die Optionsliste ([OPTIONEN](#optionen)); grau bei eingeschaltetem Ausgang |
 
@@ -32,7 +32,7 @@ Ist der PD mini in der [Optionsliste](#zeilen-des-pd-mini) deaktiviert, verwende
 
 ![Der PD mini eingeschaltet, kein IOmcu liest ihn: ANTWORTET NICHT](view:supply-offline)
 
-Bei aktiviertem PD mini nennt die Kopfzeile Modul und Pins aus PD mini TX und PD mini RX, etwa `PD MINI TX GPIO 12 RX GPIO 13`. Fehlt ein Pin oder verwenden beide denselben GPIO, steht dort `PD MINI OHNE PINS`. Das Panel liest die SUPPLY-Page des IOmcu alle 100ms aus.
+Bei aktiviertem PD mini nennt die Kopfzeile Modul und Pins aus PD mini TX und PD mini RX, etwa `PD MINI TX GPIO 19 RX GPIO 18`. Fehlt ein Pin oder verwenden beide denselben GPIO, steht dort `PD MINI OHNE PINS`. Das Panel liest die SUPPLY-Page des IOmcu alle 100ms aus.
 
 | Kopf | Bedeutung |
 |---|---|
@@ -165,7 +165,7 @@ Eine gespeicherte Konfiguration mit beiden Pins auf demselben GPIO wird unverän
 
 Der IOmcu lehnt außerdem reservierte Pins sowie durch Ausgänge, Sensorbus, Phasenabgriff oder das andere PD-mini-Signal belegte Pins ab. RX auf GPIO 17 kollidiert beispielsweise mit Sensor-SCL auf GPIO 17. Nach Übernahme eines gültigen Pins verschwindet die Meldung.
 
-![GPIO 9 von RX für PD mini TX abgelehnt](view:supply-pdmini-why)
+![GPIO 18 von RX für PD mini TX abgelehnt](view:supply-pdmini-why)
 
 Auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de) stehen PD mini TX auf GPIO 7 und PD mini RX auf GPIO 6. Die Zeilen haben keine Tasten und kein Tastenfeld. Ihre Hilfe lautet `Auf Platine verlötet. Hier nicht änderbar.` Die gespeicherten Pinwerte bleiben erhalten und gelten wieder auf einem manuell verdrahteten Modul. Jede Zeile zeichnet den Stecker J6 des Carriers neben ihren Namen, Pins 1 bis 4 +15V, TX, RX und GND, ihr eigener Pin umrahmt.
 

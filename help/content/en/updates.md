@@ -121,8 +121,8 @@ On both settings a release is offered only when it is of the panel's release lin
 
 | Card | Meaning |
 |---|---|
-| `Version 0.22.1 is available.` | the newest release is newer than the running build; PANEL's step becomes current with the hold |
-| `Up to date. Panel version: 0.22.0.` | the newest release is the running version or older |
+| `Version 0.24.2 is available.` | the newest release is newer than the running build; PANEL's step becomes current with the hold |
+| `Up to date. Panel version: 0.24.1.` | the newest release is the running version or older |
 | `No newer release for the ESP32-S3 panel. Panel version: 0.22.0.` | a panel held to the 0.22 line only: the newest release is newer than the running build and past the release line; it is not offered, and the reminder at start does not open for it |
 | `Not connected: the password is wrong. Type it again.`, `Not connected: the network was not found. Move closer to the router.`, `Not connected: the router gave no address in 15s. Restart the router.`, `The home network was lost. Move closer to the router, connect again.` | the join failed, as on [Wi-Fi](wifi.md#joining-the-home-network) |
 | `No answer within 30s. Check the internet connection, try again.` | the 30s ran out |
@@ -198,7 +198,7 @@ One finger at a time: a second finger on another control starts nothing. The hom
 
 ![Another build on the IOmcu](view:updates-coproc)
 
-In the left column of SINGLE UPDATES, the page shows the running IOmcu version (`Running: 0.21.2`) and bundled image version (`Included: 0.22.0`). HOLD 2s TO UPDATE THE IOMCU starts the same update and progress screen as step 2 on UPDATES. The screen returns to UPDATES when the update ends or the START request expires.
+In the left column of SINGLE UPDATES, the page shows the running IOmcu version (`Running: 0.24.0`) and bundled image version (`Included: 0.24.1`). HOLD 2s TO UPDATE THE IOMCU starts the same update and progress screen as step 2 on UPDATES. The screen returns to UPDATES when the update ends or the START request expires.
 
 The hold has the same requirements as step 2: an IOmcu running a different build, a SAFE bench, supply output and PROG 5V off, Wi-Fi fully off and no panel installation. Otherwise it is grey. The line above it shows the first applicable reason, and a tap or a hold on the grey button shows the same line on the alert band:
 
@@ -268,12 +268,12 @@ One update runs at a time; while one runs, the other holds are grey.
 
 ## The Dial
 
-The DIAL FIRMWARE row shows the linked Dial's version and the version of the release the panel runs: `Dial: 0.21.0. Release: 0.22.0.` The hold needs the bench SAFE, a linked Dial and no other update running. A tap on the grey hold shows the reason on the alert band, for example `Connect the device on WIRELESS first.`
+The DIAL FIRMWARE row shows the linked Dial's version and the version of the release the panel runs: `Dial: 0.24.0. Release: 0.24.1.` The hold needs the bench SAFE, a linked Dial and no other update running. A tap on the grey hold shows the reason on the alert band, for example `Connect the device on WIRELESS first.`
 
 1. The hold ends the Dial's knob link; the button reads `DIAL UPDATE: CONNECTING`.
 2. The Dial shows the update's versions and asks for a press of its screen button for 30s; the button reads `PRESS THE DIAL TO ACCEPT: 27s`. The Guition K518 has no button: a tap on its glass accepts, and the button reads `TAP THE DIAL TO ACCEPT: 27s`. A press accepts, a 1s hold on the Dial refuses, no press refuses. Nothing is erased before the answer.
 3. The Dial writes the image; the button reads `DIAL UPDATE 37%`.
-4. The Dial checks the image's SHA-256 (Secure Hash Algorithm, 256 bits), installs it and restarts. The band reads, in green for 30s, `Dial updated to 0.22.0. It connects again by itself.`
+4. The Dial checks the image's SHA-256 (Secure Hash Algorithm, 256 bits), installs it and restarts. The band reads, in green for 30s, `Dial updated to 0.24.1. It connects again by itself.`
 
 Any other end reads `Dial update stopped: <reason>. Previous firmware is running.`, for example `not accepted in 30s, try again` or `arrived damaged, try again`; the Dial keeps the firmware it ran.
 

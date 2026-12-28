@@ -121,8 +121,8 @@ In beiden Einstellungen wird ein Release nur angeboten, wenn es zur Release-Lini
 
 | Karte | Bedeutung |
 |---|---|
-| `Version 0.22.1 ist verfügbar.` | das neueste Release ist neuer als der laufende Build; der Schritt PANEL wird mit dem Halten aktuell |
-| `Aktuell. Panel-Version: 0.22.0.` | das neueste Release ist die laufende Version oder älter |
+| `Version 0.24.2 ist verfügbar.` | das neueste Release ist neuer als der laufende Build; der Schritt PANEL wird mit dem Halten aktuell |
+| `Aktuell. Panel-Version: 0.24.1.` | das neueste Release ist die laufende Version oder älter |
 | `Kein neueres Release für das ESP32-S3-Panel. Panel-Version: 0.22.0.` | nur auf einem Panel mit der Linie 0.22: das neueste Release ist neuer als der laufende Build und liegt hinter der Release-Linie; es wird nicht angeboten, und die Erinnerung beim Start öffnet sich dafür nicht |
 | `Nicht verbunden: Das Passwort ist falsch. Gib es neu ein.`, `Nicht verbunden: Das Netzwerk wurde nicht gefunden. Gehe näher an den Router.`, `Nicht verbunden: Der Router gab in 15s keine Adresse. Starte den Router neu.`, `Das Heimnetz ging verloren. Gehe näher an den Router, verbinde neu.` | das Verbinden scheiterte, wie unter [WLAN](wifi.md) |
 | `Keine Antwort in 30s. Prüfe die Internetverbindung, versuche es neu.` | die 30s sind abgelaufen |
@@ -198,7 +198,7 @@ Ein Finger zur Zeit: Ein zweiter Finger auf einem anderen Bedienelement startet 
 
 ![Ein anderer Build auf dem IOmcu](view:updates-coproc)
 
-In der linken Spalte von EINZELNE UPDATES nennt die Seite die laufende IOmcu-Version (`Läuft: 0.21.2`) und das mitgelieferte Image (`Auf diesem Panel: 0.22.0`). 2s HALTEN ZUM IOMCU-UPDATE öffnet denselben Updateablauf mit Fortschrittsanzeige wie Schritt 2 auf UPDATES. Nach Updateende oder Ablauf der START-Anfrage kehrt die Seite zu UPDATES zurück.
+In der linken Spalte von EINZELNE UPDATES nennt die Seite die laufende IOmcu-Version (`Läuft: 0.24.0`) und das mitgelieferte Image (`Auf diesem Panel: 0.24.1`). 2s HALTEN ZUM IOMCU-UPDATE öffnet denselben Updateablauf mit Fortschrittsanzeige wie Schritt 2 auf UPDATES. Nach Updateende oder Ablauf der START-Anfrage kehrt die Seite zu UPDATES zurück.
 
 Für das Halten gelten dieselben Voraussetzungen wie für Schritt 2: ein IOmcu mit abweichendem Build, SAFE, Netzteilausgang und PROG 5V aus, WLAN vollständig aus und keine laufende Panel-Installation. Andernfalls ist die Taste grau. Darüber steht der erste zutreffende Grund; ein Tippen oder Halten auf die graue Taste zeigt dieselbe Zeile auf dem Alarmband:
 
@@ -268,12 +268,12 @@ Es läuft ein Update zur Zeit; solange eines läuft, ist das Halten der anderen 
 
 ## Das Dial
 
-Die Zeile DIAL-FIRMWARE zeigt die Version des verbundenen Dial und die Version des Release, das das Panel ausführt: `Dial: 0.21.0. Release: 0.22.0.` Das Halten braucht den Prüfstand in SAFE, ein verbundenes Dial und kein anderes laufendes Update. Ein Tippen auf das graue Halten zeigt den Grund im Alarmband, zum Beispiel `Verbinde das Gerät zuerst auf WIRELESS.`
+Die Zeile DIAL-FIRMWARE zeigt die Version des verbundenen Dial und die Version des Release, das das Panel ausführt: `Dial: 0.24.0. Release: 0.24.1.` Das Halten braucht den Prüfstand in SAFE, ein verbundenes Dial und kein anderes laufendes Update. Ein Tippen auf das graue Halten zeigt den Grund im Alarmband, zum Beispiel `Verbinde das Gerät zuerst auf WIRELESS.`
 
 1. Das Halten beendet den Knopf-Link des Dial; die Taste zeigt `DIAL-UPDATE: VERBINDET`.
 2. Das Dial zeigt die Versionen des Updates und fragt 30s lang nach einem Druck seiner Bildschirmtaste; die Taste zeigt `AM DIAL DRÜCKEN ZUM ANNEHMEN: 27s`. Der Guition K518 hat keine Taste: Ein Tippen auf sein Glas nimmt an, und die Taste zeigt `AM DIAL TIPPEN ZUM ANNEHMEN: 27s`. Ein Druck nimmt an, ein Halten von 1s am Dial lehnt ab, kein Druck lehnt ab. Vor der Antwort wird nichts gelöscht.
 3. Das Dial schreibt das Image; die Taste zeigt `DIAL-UPDATE 37%`.
-4. Das Dial prüft den SHA-256 (Secure Hash Algorithm, 256 Bit) des Images, installiert es und startet neu. Das Band meldet 30s lang in Grün `Dial auf 0.22.0 aktualisiert. Verbindet sich von selbst neu.`
+4. Das Dial prüft den SHA-256 (Secure Hash Algorithm, 256 Bit) des Images, installiert es und startet neu. Das Band meldet 30s lang in Grün `Dial auf 0.24.1 aktualisiert. Verbindet sich von selbst neu.`
 
 Jedes andere Ende lautet `Dial-Update abgebrochen: <Grund>. Vorherige Firmware läuft.`, zum Beispiel `nicht in 30s angenommen, nochmal` oder `beschädigt angekommen, nochmal`; das Dial behält die Firmware, mit der es lief.
 

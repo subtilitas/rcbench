@@ -1178,7 +1178,7 @@ footer.
 
 | Slot | What it holds |
 | --- | --- |
-| left | the screen's name in 12 x 24 and, under it in 10 x 20, what it drives: `GPIO 0 DSHOT300`, `PD MINI TX GPIO 12 RX GPIO 13`, `SIMULATED`; in the warning colour while it drives nothing, `NO MOTOR PIN` |
+| left | the screen's name in 12 x 24 and, under it in 10 x 20, what it drives: `GPIO 0 DSHOT300`, `PD MINI TX GPIO 19 RX GPIO 18`, `SIMULATED`; in the warning colour while it drives nothing, `NO MOTOR PIN` |
 | middle | the screen's one 2s hold, on every screen: ARM / DISARM, OUTPUT ON / OFF ([Hold buttons](#hold-buttons)) |
 | right | OPTIONS (German `OPTIONEN`), a neutral button with SETUP's sliders icon |
 
@@ -3924,7 +3924,7 @@ input/output) UART on two pins, controlled through the SUPPLY link page
 (protocol 4.3). The panel writes the page and reads it every 100ms.
 
 When the PD mini is enabled in the settings list, the header names the module
-and its IOmcu UART pins, for example `PD MINI TX GPIO 12 RX GPIO 13`, from
+and its IOmcu UART pins, for example `PD MINI TX GPIO 19 RX GPIO 18`, from
 the PD mini TX and PD mini RX settings. An unset pin or both signals on
 one GPIO gives `PD MINI NO PINS`. With the module disabled, the panel uses
 its supply model. The header reads `SIMULATED: SWITCH ON IN PD MINI` and
@@ -3932,7 +3932,7 @@ the menu tile is marked SIMULATED.
 
 The footer reads `[SUPPLY] [OUTPUT ON / OFF] [OPTIONS]`
 ([The footer and the settings list](#the-footer-and-the-settings-list)).
-The line under SUPPLY names the source: `PD MINI TX GPIO 12 RX GPIO 13`,
+The line under SUPPLY names the source: `PD MINI TX GPIO 19 RX GPIO 18`,
 `PD MINI NO PINS` or `SIMULATED`, in the warning colour with no pins or
 while the PD mini does not answer. OPTIONS opens the 9 supply settings and
 the PD mini's wiring as one list ([Supply settings](#supply-settings)).
@@ -4300,7 +4300,7 @@ AUTO is the default and tries all 7 rates, one per second. The SUPPLY
 header shows the active rate after ONLINE, such as `ONLINE 38400`, for
 both AUTO and fixed-rate selection.
 
-![RX's GPIO 9 refused for PD mini TX](img/supply-pdmini-why.png)
+![RX's GPIO 18 refused for PD mini TX](img/supply-pdmini-why.png)
 
 #### The PD mini's rows
 
@@ -4620,7 +4620,7 @@ FILES, the comparison's chips, its panel and lists, TABLE's head row and the
 KST programmer's lines shorten a file's name the same way:
 `limit run_000.csv` in 12 characters is `lim..000.csv`.
 The 160px date column uses the card's modification time, as INFO in
-[Files](#files) does, in SETUP > PANEL's Time zone: `2026-10-26 09:41`.
+[Files](#files) does, in SETUP > PANEL's Time zone: `2026-12-21 09:41`.
 Missing timestamps and dates in 1980, from an unset clock, leave it empty
 ([PANEL: Time zone and the clock](#panel-time-zone-and-the-clock)). Size
 uses 100px at the row's end; file type and run duration are not listed.
@@ -6050,7 +6050,7 @@ it shows its entries, the total bytes of files directly inside it,
 excluded entries, modification time and rule.
 
 The time comes from the card, displayed in SETUP > PANEL's Time zone,
-such as `2024-05-17 12:34`. A timestamp in 1980 appears as `not known`:
+such as `2026-12-17 20:03`. A timestamp in 1980 appears as `not known`:
 FAT (File Allocation Table) uses that year when the clock was not set,
 and the panel does not present it as a known date
 ([PANEL: Time zone and the clock](#panel-time-zone-and-the-clock)).
@@ -6869,7 +6869,7 @@ the panel restarts.
 ![Written and checked](img/panel-update-done.png)
 
 The splash shows the new version, and the band says
-`Panel firmware 0.22.1 installed.`. If writing fails, the installed build remains the startup build. The
+`Panel firmware 0.24.2 installed.`. If writing fails, the installed build remains the startup build. The
 line under `Writing failed.` names the reason the console line names, in the
 warning colour: for example `Wi-Fi did not switch off within 20s: restart the panel.`, `The panel's control did not stop within 1500ms: try again.` or `The panel's flash did not take the firmware: try again.`. CLOSE
 returns to the screen that opened WI-FI or, after a GitHub download, to the
@@ -6898,17 +6898,17 @@ bench is ARMED or an arm waits, not while the supply output or PROG 5V is on, an
 while a board drawing is fetched or kept. The console says which way it
 went:
 
-    I (…) rcbench: 0.22.1 on trial: kept once every task runs and a frame is on the display, or at 30s after the start with the screen loop running
-    I (…) rcbench: 0.22.1 kept: every task runs and a frame is on the display, 4210ms after the start
-    W (…) rcbench: 0.22.1 kept at the 30s bound with the screen loop running; not seen: logger task
+    I (…) rcbench: 0.24.2 on trial: kept once every task runs and a frame is on the display, or at 30s after the start with the screen loop running
+    I (…) rcbench: 0.24.2 kept: every task runs and a frame is on the display, 4210ms after the start
+    W (…) rcbench: 0.24.2 kept at the 30s bound with the screen loop running; not seen: logger task
 
 The figure 4210ms is an example; the time is not measured. If a panic, watchdog reset, restart or power cut interrupts startup before
 confirmation, the panel returns to the previous build, which says
-`Panel firmware 0.22.1 did not start, 0.22.0 runs again. Try the update again.` on the band.
+`Panel firmware 0.24.2 did not start, 0.24.1 runs again. Try the update again.` on the band.
 A failed start is never kept: when marking it invalid fails, the panel
 restarts with the trial unconfirmed, and the bootloader goes back all the
 same. When keeping a good start fails (otadata not written), the band says
-`Panel firmware 0.22.1 was not kept: the next restart brings back the version before. Install it again on UPDATES.`; the build
+`Panel firmware 0.24.2 was not kept: the next restart brings back the version before. Install it again on UPDATES.`; the build
 runs until then.
 
 Before the restart, the install keeps the version it wrote in NVS
@@ -8665,8 +8665,8 @@ setting:
 
 ```
 rcbench settings, format 1
-Panel: 0.23.15
-Written: 2026-11-21 14:05:33 UTC
+Panel: 0.24.1
+Written: 2026-12-28 14:05:33 UTC
 # Not in this file: the Wi-Fi home network and its password,
 # HOTSPOT PASSWORD and ACCESS CODE.
 # One line a setting: <key> = <value>.  A setting without a line loads
@@ -9178,7 +9178,7 @@ count, and three notes in the 12 x 24px face, 28px apart.
 | Step | Shown while |
 | --- | --- |
 | `Preparing firmware.` | the panel hashes the image, 8KiB a step |
-| `Sending firmware.` | the blocks go out, 64 bytes each; the bar and `Block 1497 of 2994, 50%` count them |
+| `Sending firmware.` | the blocks go out, 64 bytes each; the bar and `Block 2709 of 5418, 50%` count them |
 | `IOmcu is checking the firmware.` | the IOmcu hashes the slot it wrote |
 | `IOmcu is starting the new firmware.` | it restarts into the new slot, on trial |
 | `Keeping the new firmware.` | the panel reads the new image's identity and writes BUY |
@@ -9189,7 +9189,7 @@ next attempt or the next start:
 
 | Alert | Meaning |
 | --- | --- |
-| `IOmcu updated to 0.22.0.` | green: the new image runs and is kept |
+| `IOmcu updated to 0.24.1.` | green: the new image runs and is kept |
 | `IOmcu update stopped: no response. Previous firmware is running.` | nothing answered for 4s |
 | `IOmcu update stopped: refused, error 6. Previous firmware is running.` | the IOmcu refused a step; the error numbers are in [Link](Link.md#the-pages) |
 | `IOmcu update stopped: arrived damaged, try again. Previous firmware is running.` | the SHA-256 of the slot is not the image's |
@@ -9580,15 +9580,15 @@ the radio is off:
 
 | Card | Meaning |
 | --- | --- |
-| `Version 0.22.1 is available.` | The newest release is newer than the running build. PANEL's step becomes current with the download's hold. |
-| `Up to date. Panel version: 0.22.0.` and `Latest release on GitHub: 0.22.0.` | The newest release is the running version or older. |
+| `Version 0.24.2 is available.` | The newest release is newer than the running build. PANEL's step becomes current with the download's hold. |
+| `Up to date. Panel version: 0.24.1.` and `Latest release on GitHub: 0.24.1.` | The newest release is the running version or older. |
 | `No newer release for the ESP32-S3 panel. Panel version: 0.22.0.` and `Latest release on GitHub: 0.23.0.` | A panel held to the 0.22 line only: the newest release is newer than the running build and past the release line. It is not offered, and the reminder at start does not open for it. |
 | `Not connected: the password is wrong. Type it again.`, `Not connected: the network was not found. Move closer to the router.`, `Not connected: the router gave no address in 15s. Restart the router.`, `The home network was lost. Move closer to the router, connect again.` | The join failed, as on WI-FI. |
 | `No answer within 30s. Check the internet connection, try again.` | The 30s ran out. |
 | `No connection to GitHub. Check the internet connection, try again.` | The name lookup, the connection or the certificate check failed. |
 | `GitHub refused the request (HTTP 404): try again later.` | An answer other than a redirect (`STABLE`) or other than 200 (`TESTING`). |
 | `GitHub's request limit is reached: HTTP 403.` and `GitHub allows 60 API requests an hour per address.` | `TESTING`: GitHub answered 403 or 429, its limit for requests without an account. |
-| `This firmware is no release, so no update is offered: load a release by hand.` and `Latest release on GitHub: 0.22.1.` | The running build's version does not parse. No release is offered. |
+| `This firmware is no release, so no update is offered: load a release by hand.` and `Latest release on GitHub: 0.24.1.` | The running build's version does not parse. No release is offered. |
 | `GitHub sent an answer the panel cannot use: try again later.` | The `Location` (`STABLE`) or the API's answer (`TESTING`) is missing or out of form; a second line says which (tables below). |
 | `Wi-Fi switched off: bench ARMED.`, `...: supply output on.`, `...: a recording session started.`, `...: STOP.` | The check ended for that. |
 | `Stopped, the WI-FI screen uses Wi-Fi: tap WI-FI OFF there.` | WI-FI opened. The line clears once WI-FI's session has ended and the radio is off. |
@@ -9743,8 +9743,8 @@ the download's hold are not on the page.
 ### The IOmcu
 
 On SINGLE UPDATES, the left column shows the IOmcu's update: the version
-the IOmcu runs (`Running: 0.21.2`), the version of the image this panel
-carries (`Included: 0.22.0`), one line of state, and
+the IOmcu runs (`Running: 0.24.0`), the version of the image this panel
+carries (`Included: 0.24.1`), one line of state, and
 `HOLD 2s TO UPDATE THE IOMCU`. The hold starts the update that UPDATES'
 step 2 starts, with the same progress screen
 ([IOmcu update](#iomcu-update)). It also starts it after the offer was
@@ -9989,7 +9989,7 @@ runs, the other rows' holds are grey.
 ### The Dial
 
 The DIAL FIRMWARE row shows the M5Stack Dial's firmware:
-`Dial: 0.21.0. Release: 0.22.0.`, the version the linked Dial's INFO
+`Dial: 0.24.0. Release: 0.24.1.`, the version the linked Dial's INFO
 named, or `not connected`, and the version of the release the panel
 runs. Beside it `HOLD 2s TO UPDATE THE DIAL`, or `HOLD 2s TO
 REINSTALL THE DIAL FIRMWARE` while the Dial reports that version. The
@@ -10025,7 +10025,7 @@ The alert band says how an update ended:
 
 | Alert | Meaning |
 | --- | --- |
-| `Dial updated to 0.22.0. It connects again by itself.` | Green. The Dial took, checked and installed the image and restarts; its knob link connects again from SETUP's values. |
+| `Dial updated to 0.24.1. It connects again by itself.` | Green. The Dial took, checked and installed the image and restarts; its knob link connects again from SETUP's values. |
 | `Dial update stopped: <reason>. Previous firmware is running.` | The update ended without an install. |
 | `Dial did not report after its update. Check its version on UPDATES.` | The link dropped after END, or DONE did not come in 15s, and no Dial reported its version within 60s. |
 

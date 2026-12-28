@@ -239,7 +239,7 @@ grid's place and the byte count and decoder lines are not drawn.
 
 ![RAW DATA with a 72-byte frame and the PROG 5V box](img/analyser-raw-long-rbmod.png)
 
-![RAW DATA with no frame, 16 outputs mapped and the PROG 5V box](img/analyser-raw-nodata-rbmod.png)
+![RAW DATA with no frame, 4 outputs mapped and the PROG 5V box](img/analyser-raw-nodata-rbmod.png)
 
 ## S.BUS
 

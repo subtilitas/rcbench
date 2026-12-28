@@ -64,8 +64,8 @@ The Wi-Fi home network and its password, HOTSPOT PASSWORD and ACCESS CODE stay o
 | Line | What it is |
 |---|---|
 | `rcbench settings, format 1` | the first line: the file's format |
-| `Panel: 0.23.15` | the panel version that wrote it |
-| `Written: 2026-11-21 14:05:33 UTC` | its date, `not known` without a set clock |
+| `Panel: 0.24.1` | the panel version that wrote it |
+| `Written: 2026-12-28 14:05:33 UTC` | its date, `not known` without a set clock |
 | `pack_cells = 6  # Cells, 1 to 14S` | a setting: key, value, and a comment with its name and range |
 | `theme = DARK  # Theme: DARK, LIGHT` | a choice, by the English text of its option |
 | `srv_dut = "SERVO"` | a string, in double quotes |
