@@ -7074,10 +7074,23 @@ OFF by default; described under [The text editor](#the-text-editor). Demo mode
 hides the SIMULATION watermark and leaves the band's SIM chip
 ([The status band](#the-status-band)). Hardware stop, OFF by default,
 shows the heartbeat fault as HWSTOP in place of FAULT 10
-([HWSTOP](#hwstop)). The last row, About rcbench, opens ABOUT
+([HWSTOP](#hwstop)). About rcbench opens ABOUT
 ([PANEL: About rcbench](#panel-about-rcbench)).
 
-![PANEL scrolled to its end: Hardware stop stored ON, About rcbench](img/setup-hw-stop.png)
+![PANEL scrolled: Hardware stop stored ON, About rcbench, the heading ADVANCED](img/setup-hw-stop.png)
+
+These lists of more than 12 rows, two screens of 6, end on their rare rows
+under a heading 34px tall:
+
+| List | Rows above | Heading | Rows under it |
+| --- | --- | --- | --- |
+| PANEL | 10 | ADVANCED | Contrast, One finger pans, Keyboard transparency, Demo mode |
+| WIRELESS, IMU | 13, and Last error while there is one | ADVANCED | Frames, C6 version, IMU rate, IMU algorithm, IMU filter, IMU settling time, IMU precision |
+| WIRELESS, ANGLE NODE | 14 | ADVANCED | Node filter, Node settling time, Node precision |
+
+WIRELESS' SERVO NODE has 15 rows and no heading: Safe node acts on the press
+and stands last, so no drag to a row under it begins on it. Every other list
+has 12 rows or fewer.
 
 Six settings are stored without affecting firmware operation. Cells,
 Capacity and Internal R appear on MOTOR & ESC. A key `units`
@@ -7446,7 +7459,8 @@ open, and on every other screen.
 
 ![ABOUT at its top](img/setup-about.png)
 
-About rcbench, PANEL's last row, opens ABOUT across the body. Its column
+About rcbench, the last row of PANEL above ADVANCED, opens ABOUT across the
+body. Its column
 holds 17 rows of 24px, from body y 8 to 416, and a scroll bar 56px wide at
 x 960. From the top:
 
@@ -8038,7 +8052,9 @@ LE through the board's ESP32-C6 ([The Bluetooth IMU](IMU.md)); the first
 IMU ON starts Bluetooth LE. SETUP > WIRELESS' IMU entry holds all of it:
 the scan and the bind, the live values, ZERO, CLEAR ZERO, the
 calibration's 2s hold and the settings. With the IMU off the entry shows
-IMU and ANGLE SOURCE; on, 18 rows more, 19 while Last error shows:
+IMU and ANGLE SOURCE; on, 18 rows more, 19 while Last error shows, and
+the heading ADVANCED over Frames, C6 version and the settings from IMU rate
+on:
 
 | Row | Value | What it does |
 | --- | --- | --- |
@@ -8046,12 +8062,12 @@ IMU and ANGLE SOURCE; on, 18 rows more, 19 while Last error shows:
 | Bound sensor | the bound sensor's name, else its address, else `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
 | Last error | | only while the last scan, connect or write failed: the error in the help line, in the warning colour ([The Bluetooth IMU](IMU.md)) |
 | Angle X, Angle Y, Angle Z | `+12.30°`, `---` without a reading | the angles from the zero through IMU filter, 0.01°. The axis IMU axis names reads `Angle X: read by runs` |
-| Frames | `RATE 50.0Hz  AGE 20ms`, `RATE 0.0Hz  NO ANGLE` | the angle frames of the last second and the age of the newest |
 | Sensor battery | `3.95V`, `---` above 6.0V or without one | the sensor's battery from its 0x52 frame |
-| C6 version | `2.13.0`, `---` | the ESP32-C6's firmware |
 | Zero | | a tap takes the current angles as the zero; locked without a reading, `NO ANGLE YET: WAIT, OR SWITCH IT ON` |
 | Clear zero | | a tap forgets the zero; locked while none is set, `NO ZERO SET: NOTHING TO CLEAR` |
 | Calibrate | `HOLD 2s: CALIBRATE`, a button of 278 x 48px at the row's right | a 2s hold starts the accelerometer's calibration of 3s; released before 2000ms the band reads `Hold 2s to calibrate the accelerometer.`. Locked while the sensor sends no frames, `THE SENSOR IS SILENT: SWITCH IT OFF AND ON`, and while it runs, `KEEP IT STILL AND LEVEL FOR 3s` counting down. The band reads `ACCELEROMETER CALIBRATED AND SAVED` at its end, or the alert `CALIBRATION ENDED WITHOUT FRAMES: TRY AGAIN` or `CALIBRATION NOT SAVED IN THE SENSOR: CALIBRATE AGAIN` |
+| Frames | `RATE 50.0Hz  AGE 20ms`, `RATE 0.0Hz  NO ANGLE` | the angle frames of the last second and the age of the newest |
+| C6 version | `2.13.0`, `---` | the ESP32-C6's firmware |
 
 The settings follow: IMU axis (X, Y, Z), IMU sign (+, -), IMU rate (10,
 20, 50, 100 or 200Hz, 50Hz by default), IMU algorithm (6-AXIS or
@@ -8071,6 +8087,8 @@ any row of the list when it comes or goes ends without acting, and an
 open choice list closes.
 
 ![The same at ZERO, CLEAR ZERO and CALIBRATE](img/setup-wireless-imu-cal.png)
+
+![The rows under ADVANCED](img/setup-wireless-imu-adv.png)
 
 ![No sensor bound after a scan that found none](img/setup-wireless-imu-error.png)
 
@@ -8221,6 +8239,9 @@ the servo runs read them with ANGLE SOURCE NODE
 | Node filter | 1 to 50 | 1 | the panel's low-pass on the node's angles, frames to 63% of a step; 1 is off |
 | Node settling time | 0.5 to 10.0s | 0.5s | RUDDER AUTO's settle rule on the node: the window the angle must hold still over |
 | Node precision | 0.05 to 1.00° | 0.10° | the angle's largest span over that window |
+
+Node filter, Node settling time and Node precision stand under the heading
+ADVANCED.
 
 ![The same, dragged to ZERO and CLEAR ZERO](img/setup-wireless-ang-zero.png)
 

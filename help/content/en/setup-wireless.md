@@ -16,12 +16,13 @@ The 220px left list has 7 entries: IMU, DIAL, BALANCE NODE, PRINTER, ANGLE NODE,
 
 ![WIRELESS on the IMU entry, connected](view:setup-wireless-imu)
 ![The same, at ZERO, Clear zero and Calibrate](view:setup-wireless-imu-cal)
+![The rows under ADVANCED](view:setup-wireless-imu-adv)
 
 ![The IMU off: IMU and Angle source](view:setup-wireless-imu-off)
 
 The WitMotion BWT901CL is an angle sensor for a control surface. It connects over Bluetooth LE through the board's ESP32-C6: no wire, no pairing, no PIN. This entry scans for it, binds it, shows its live angles, takes its zero and calibrates it, and holds its settings. Nothing here drives an output. See [The Bluetooth IMU](https://github.com/subtilitas/rcbench/wiki/IMU) for the link and the sensor's commands.
 
-With the IMU off the entry shows IMU and Angle source alone. With it on, these rows stand between Angle source and IMU axis:
+With the IMU off the entry shows IMU and Angle source alone. With it on, these rows follow Angle source. Frames and C6 version stand after IMU sign, under the heading ADVANCED, with the settings from IMU rate on:
 
 | Row | Value | What it does |
 |---|---|---|
@@ -29,12 +30,12 @@ With the IMU off the entry shows IMU and Angle source alone. With it on, these r
 | Bound sensor | the sensor's name, else its address, else `NONE` | a tap opens [Search](#search) on the last scan's list |
 | Last error | | shown only while the last scan, connect or write failed; its help line names the error (the table below) |
 | Angle X, Angle Y, Angle Z | `+12.30°` | the angles from the zero through IMU filter, 0.01°, `---` without a reading. The axis IMU axis names reads `Angle X: read by runs` |
-| Frames | `RATE 50.0Hz  AGE 20ms` | the angle frames of the last second and the time since the newest reached the panel; `RATE 0.0Hz  NO ANGLE` without a reading |
 | Sensor battery | `3.95V` | the sensor's battery from its 0x52 frame, `---` without one or above 6.0V |
-| C6 version | `2.13.0` | the ESP32-C6's firmware, `---` when the C6 reports none |
 | Zero | | a tap takes the current angles as 0°. With Angle source IMU it clears RUDDER's zero and MAX. Locked without a reading, `NO ANGLE YET: WAIT, OR SWITCH IT ON` |
 | Clear zero | | a tap gives the angles from the sensor's own 0° again; it also clears RUDDER's zero and MAX on the IMU. Locked while no zero is set, `NO ZERO SET: NOTHING TO CLEAR` |
 | Calibrate | `HOLD 2s: CALIBRATE` | a 2s hold on the button starts the accelerometer's calibration; keep the sensor still and level for the 3s it runs. A release before 2s starts nothing, and the band shows `Hold 2s to calibrate the accelerometer.`. Locked while the sensor sends no frames, `THE SENSOR IS SILENT: SWITCH IT OFF AND ON`, and while it runs, `KEEP IT STILL AND LEVEL FOR 3s` counting down. Its end shows in the band: `ACCELEROMETER CALIBRATED AND SAVED`, `CALIBRATION ENDED WITHOUT FRAMES: TRY AGAIN`, or `CALIBRATION NOT SAVED IN THE SENSOR: CALIBRATE AGAIN` when the link was lost or a write failed before the sensor had saved |
+| Frames | `RATE 50.0Hz  AGE 20ms` | the angle frames of the last second and the time since the newest reached the panel; `RATE 0.0Hz  NO ANGLE` without a reading |
+| C6 version | `2.13.0` | the ESP32-C6's firmware, `---` when the C6 reports none |
 
 A reading becomes stale 300ms after the last angle frame. With Angle source IMU, a servo run tolerates one gap of up to 300ms per 10s, as it does with the AS5600 ([Servo settings](servo-settings.md)). A longer gap ends the run with `IMU not answering`; a second gap within 10s ends it with `IMU dropped out twice in 10s`.
 
@@ -234,6 +235,8 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or ESP32-S3-Touch-LCD-1.69
 | Node filter | 1 to 50 | 1 | the panel's low-pass on the node's angles, frames to 63% of a step; 1 is off |
 | Node settling time | 0.5 to 10.0s | 0.5s | RUDDER AUTO measures once the angle held this long within Node precision |
 | Node precision | 0.05 to 1.00° | 0.10° | the angle's largest span over Node settling time |
+
+Node filter, Node settling time and Node precision stand under the heading ADVANCED.
 
 | State | When |
 |---|---|

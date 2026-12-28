@@ -71,6 +71,7 @@ board	board	Platine	a printed circuit board; Board stays in product names and in
 card	card	Karte
 setting	setting	Einstellung	a SETUP entry	ein Eintrag in SETUP
 options	OPTIONS	OPTIONEN	a screen's own settings	die eigenen Einstellungen einer Seite
+advanced	ADVANCED	ERWEITERT	the heading over a list's rows that few benches change	die Überschrift über den Zeilen einer Liste, die kaum jemand ändert
 defaults	defaults	Vorgaben
 graph	GRAPH, plot, table	GRAFIK, Grafik, Tabelle	tabs and columns	Reiter und Spalten		=GRAPH
 power-source	POWER, SOURCE	VERSORGUNG, QUELLE	SERVO NODE's tab for the ports' feed, and a channel's source; POWER in watts is LEISTUNG	der Reiter von SERVO MODUL für die Versorgung der Ports, und die Quelle eines Kanals; POWER in Watt ist LEISTUNG		=POWER; =SOURCE

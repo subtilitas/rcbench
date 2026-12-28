@@ -184,6 +184,7 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 | card | Karte | | |
 | setting | Einstellung | ein Eintrag in SETUP | |
 | OPTIONS | OPTIONEN | die eigenen Einstellungen einer Seite | |
+| ADVANCED | ERWEITERT | die Überschrift über den Zeilen einer Liste, die kaum jemand ändert | |
 | defaults | Vorgaben | | |
 | GRAPH, plot, table | GRAFIK, Grafik, Tabelle | Reiter und Spalten | GRAPH |
 | POWER, SOURCE | VERSORGUNG, QUELLE | der Reiter von SERVO MODUL für die Versorgung der Ports, und die Quelle eines Kanals; POWER in Watt ist LEISTUNG | POWER, SOURCE |

@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief ABOUT (about_screen.h): SETUP > PANEL's last row opens it, BACK
+ * @brief ABOUT (about_screen.h): SETUP > PANEL's About rcbench opens it, BACK
  *        and the home tag return to PANEL's list as it was left, the bar
  *        and a drag scroll the column to its last row, PAGE UP and PAGE
  *        DOWN move a screen, and the column follows the language.
@@ -66,9 +66,9 @@ static void on_panel_end(void)
     }
 }
 
-/* PANEL's list ends on About rcbench, and a tap on it opens ABOUT at its
- * top. */
-TEST_CASE(panels_last_row_opens_about)
+/* About rcbench stands above ADVANCED and its 4 rows, in view at the end of
+ * PANEL's list, and a tap on it opens ABOUT at its top. */
+TEST_CASE(panels_about_row_opens_about)
 {
     on_panel_end();
     REQUIRE(settings_screen_category() == SET_CAT_APP);
@@ -76,8 +76,8 @@ TEST_CASE(panels_last_row_opens_about)
     const int scroll = settings_screen_scroll(&max);
     CHECK(max > 0);
     CHECK_EQ(scroll, max);
-    const int last = settings_screen_rows(SET_CAT_APP) - 1;
-    const gfx_rect_t r = settings_screen_row_rect(last);
+    const int row = settings_screen_rows(SET_CAT_APP) - 6;
+    const gfx_rect_t r = settings_screen_row_rect(row);
     REQUIRE(r.y >= settings_screen_list_rect().y);
     tap(r.x + 40, UI_BAND_H + r.y + r.h / 2);
     frame();
@@ -259,7 +259,7 @@ TEST_CASE(the_iomcus_line_names_its_release_candidate)
 
 int main(void)
 {
-    RUN(panels_last_row_opens_about);
+    RUN(panels_about_row_opens_about);
     RUN(back_and_the_home_tag_return_to_panels_list);
     RUN(the_bar_scrolls_to_the_last_row);
     RUN(a_drag_and_the_page_keys_scroll);

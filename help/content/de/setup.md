@@ -108,17 +108,19 @@ Die Warnung entfällt, wenn keine ungespeicherten Werte vorliegen, bereits eine 
 |---|---|---|---|
 | Design | DUNKEL, HELL | DUNKEL | das Farbschema, ab dem nächsten Frame |
 | Helligkeit | 20 bis 100%, Schritte von 5 | 100 | skaliert die Palette |
-| Kontrast | 60 bis 140%, Schritte von 5 | 100 | verstärkt den Abstand der Farben zum Mittelgrau |
 | Bilddrehung | NORMAL, 180° | NORMAL | dreht Bild und Touch um 180°, ab dem nächsten Frame; gesperrt bei ARMED |
 | Sprache | ENGLISH, DEUTSCH | ENGLISH | die Sprache der Oberfläche, ab dem nächsten Frame, ohne Neustart |
 | Zeitzone | UTC, LONDON, BERLIN, HELSINKI, NEW YORK, CHICAGO, DENVER, LOS ANGELES, TOKYO, SYDNEY | BERLIN | die Zone, in der Dateidaten geschrieben und gezeigt werden, Sommerzeit eingeschlossen |
 | Dimmen nach | 0 bis 60min, Schritte von 5 | 0 | die Minuten ohne Touch bei ruhendem Prüfstand, bis die Beleuchtung auf 20% sinkt; 0 dimmt nie ([Dimmen nach](#dimmen-nach)) |
-| Ein Finger schiebt | EIN, AUS | AUS | ein Finger verschiebt eine vergrößerte Grafik unter [Logs](logs.md#die-grafik) |
 | Drehknopf | EIN, AUS | AUS | ein MT6701 unter 0x06 an einem eigenen Bus, IO30 und IO31 des Headers P3 (I2C: Inter-Integrated Circuit), ändert Gas auf MOTOR & ESC oder das Horn auf SERVO |
 | Drehknopfbereich | 90 bis 720°, Schritte von 10 | 270 | der Knopfwinkel, der den Regler über seinen ganzen Weg bewegt |
+| Hardware-STOP | EIN, AUS | AUS | für einen Prüfstand mit STOP-Taster in der Heartbeat-Leitung: Das Band zeigt den Heartbeat-Fehler als roten Chip HWSTOP statt FEHLER 10 ([HWSTOP](band.md#hwstop)). Ein unterbrochenes Kabel zeigt ebenfalls HWSTOP. Was der Prüfstand bei dem Fehler tut, bleibt gleich |
+| Kontrast | 60 bis 140%, Schritte von 5 | 100 | verstärkt den Abstand der Farben zum Mittelgrau |
+| Ein Finger schiebt | EIN, AUS | AUS | ein Finger verschiebt eine vergrößerte Grafik unter [Logs](logs.md#die-grafik) |
 | Tastaturtransparenz | AUS, 25%, 50% | AUS | wie viel des Texts durch die Tastatur des Texteditors auf [Files](files.md#der-texteditor) scheint; andere Tastaturen bleiben deckend |
 | Demo-Modus | EIN, AUS | AUS | blendet das Wasserzeichen SIMULATION ab dem nächsten Bild aus; das Band zeigt weiter SIM, und die Kacheln zeigen weiter SIMULIERT. Das Panel zeichnet das Wasserzeichen nur, solange kein IOmcu antwortet, die Einstellung ändert also nichts an einem Prüfstand mit IOmcu |
-| Hardware-STOP | EIN, AUS | AUS | für einen Prüfstand mit STOP-Taster in der Heartbeat-Leitung: Das Band zeigt den Heartbeat-Fehler als roten Chip HWSTOP statt FEHLER 10 ([HWSTOP](band.md#hwstop)). Ein unterbrochenes Kabel zeigt ebenfalls HWSTOP. Was der Prüfstand bei dem Fehler tut, bleibt gleich |
+
+Kontrast, Ein Finger schiebt, Tastaturtransparenz und Demo-Modus stehen unter der Überschrift ERWEITERT am Ende der Liste, nach [Über rcbench](#über-rcbench).
 
 Bilddrehung dreht jeden ausgegebenen Frame über den PPA (Pixel-Processing Accelerator) des ESP32-P4 und passt die Touch-Koordinaten an. Ein Kontakt bei (x, y) unter NORMAL liegt bei 180° an (1023 - x, 599 - y). Kontakte des Touch-Injectors werden nicht gedreht. Bei ARMED hat die Einstellungszeile keine Tasten.
 
@@ -159,7 +161,7 @@ Der MT6701 arbeitet im I2C-Modus mit MODE auf High unter Adresse 0x06. Sein Bus 
 
 ![ABOUT oben](view:setup-about)
 
-Die letzte Zeile von PANEL, Über rcbench, öffnet ABOUT. Es zeigt die Version der Panel-Firmware und die des IOmcu, den Designer, die Lizenzen des Projekts (MIT für Firmware und Software, CC BY-NC-SA 4.0 für die Hardware-Entwürfe), den Markenhinweis, jede Fremdkomponente der Panel- und der IOmcu-Firmware mit Lizenz und Copyright-Zeilen und die Lizenztexte, die diese Lizenzen zur Firmware verlangen.
+Über rcbench, die letzte Zeile von PANEL über ERWEITERT, öffnet ABOUT. Es zeigt die Version der Panel-Firmware und die des IOmcu, den Designer, die Lizenzen des Projekts (MIT für Firmware und Software, CC BY-NC-SA 4.0 für die Hardware-Entwürfe), den Markenhinweis, jede Fremdkomponente der Panel- und der IOmcu-Firmware mit Lizenz und Copyright-Zeilen und die Lizenztexte, die diese Lizenzen zur Firmware verlangen.
 
 - **Scrollen**: auf den Zeilen ziehen; je 24px eine Zeile.
 - **Balken**: auf den Balken rechts drücken, um dorthin zu springen, oder seinen Griff ziehen. Sein Weg umfasst die ganze Spalte.

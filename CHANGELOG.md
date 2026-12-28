@@ -6,6 +6,13 @@ history is in git.
 
 ## Unreleased
 
+- SETUP: the rows few benches change stand at the end of the three longest lists, under ADVANCED. PANEL has Contrast, One
+  finger pans, Keyboard transparency and Demo mode there; the IMU its frames, C6 version, rate, algorithm, filter,
+  settling time and precision; the angle node its filter, settling time and precision. Names, values and stored settings
+  are the same.
+- PLANE's list of the bench's ports writes every servo's name whole: `QUERRUDER RECHTS AUSSEN` was cut at 20 cells. With
+  a name over 20 cells in the list every name is written in 8 x 16 beside its port, and the reason a port gives no pulse
+  keeps the line under it.
 - Developers: `tools/check_protocols.py` holds the byte decoders of `protocols/` to one form: `<p>_decoder_t`,
   `<p>_decoder_reset()`, `<p>_decode_byte()` and one set of counter names. witmotion's `wit_parser_t`, `wit_parser_init()`
   and `wit_parser_feed()` are `wit_decoder_t`, `wit_decoder_reset()` and `wit_decode_byte()`; ppmin's counters `glitch`,

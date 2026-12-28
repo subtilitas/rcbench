@@ -117,7 +117,7 @@ TEST_CASE(every_list_at_its_end_shows_its_last_row_whole)
             }
             const int scroll = settings_screen_scroll(&max);
             CHECK_EQ(scroll, max);
-            const int top = LIST_Y + (n - 1) * ROW_PITCH - scroll;
+            const int top = UI_BAND_H + settings_screen_row_rect(n - 1).y;
             const int bottom = top + ROW_H;
             if (top < LIST_Y || bottom > LIST_Y + LIST_H
                 || bottom > STRIP_Y) {

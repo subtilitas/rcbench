@@ -406,6 +406,13 @@ int wireless_ang_rows(wl_row_t *out, int max)
         }
     }
     for (size_t i = 0; i < sizeof(k_src) / sizeof(k_src[0]); ++i, ++n) {
+        if (k_src[i] == SET_NOD_FILTER) {
+            if (out != NULL && n < max) {
+                out[n].id = (setting_id_t)0;
+                out[n].custom = &settings_head_advanced;
+            }
+            ++n;
+        }
         if (out != NULL && n < max) {
             out[n].id = k_src[i];
             out[n].custom = NULL;

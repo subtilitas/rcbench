@@ -50,19 +50,28 @@ static const setting_id_t k_dial[] = { SET_DIAL_EN, SET_DIAL_THR,
 static const setting_id_t k_pnode[] = { SET_PNODE_EN, SET_I228_SRC,
                                          SET_PNODE_UOHM };
 
+/** @brief The IMU's settings above ADVANCED: the first four of k_imu. */
+#define IMU_FIRST 4u
+
 /** @brief The IMU's custom rows while it is on, LAST ERROR's place
  *         (third) kept only while there is an error. */
 static const ui_setlist_custom_t *const k_imu_live[] = {
     &wireless_pane_imu_scan_row, &wireless_pane_imu_bind_row,
     &wireless_pane_imu_err_row, &wireless_pane_imu_x_row,
     &wireless_pane_imu_y_row, &wireless_pane_imu_z_row,
-    &wireless_pane_imu_frames_row, &wireless_pane_imu_bat_row,
-    &wireless_pane_imu_c6_row, &wireless_pane_imu_zero_row,
+    &wireless_pane_imu_bat_row, &wireless_pane_imu_zero_row,
     &wireless_pane_imu_unzero_row, &wireless_pane_imu_cal_row,
+};
+/** @brief The IMU's last custom rows, after SIGN: the heading ADVANCED and
+ *         the two readings over the rest of k_imu. */
+static const ui_setlist_custom_t *const k_imu_rare[] = {
+    &settings_head_advanced, &wireless_pane_imu_frames_row,
+    &wireless_pane_imu_c6_row,
 };
 
 _Static_assert(sizeof(k_imu) / sizeof(k_imu[0])
                    + sizeof(k_imu_live) / sizeof(k_imu_live[0])
+                   + sizeof(k_imu_rare) / sizeof(k_imu_rare[0])
                    <= WL_ENTRY_ROWS_MAX,
                "the IMU's rows fit an entry");
 
@@ -369,7 +378,15 @@ int wireless_pane_rows(int entry, wl_row_t *out, int max)
                     n = add_custom(out, max, n, k_imu_live[i]);
                 }
             }
-            for (size_t i = 2; i < sizeof(k_imu) / sizeof(k_imu[0]); ++i) {
+            for (size_t i = 2; i < IMU_FIRST; ++i) {
+                n = add_id(out, max, n, k_imu[i]);
+            }
+            for (size_t i = 0; i < sizeof(k_imu_rare) / sizeof(k_imu_rare[0]);
+                 ++i) {
+                n = add_custom(out, max, n, k_imu_rare[i]);
+            }
+            for (size_t i = IMU_FIRST; i < sizeof(k_imu) / sizeof(k_imu[0]);
+                 ++i) {
                 n = add_id(out, max, n, k_imu[i]);
             }
         }

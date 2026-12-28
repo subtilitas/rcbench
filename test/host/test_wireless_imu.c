@@ -186,22 +186,26 @@ TEST_CASE(the_imu_entry_holds_every_control_of_the_imu_while_on)
     static const ui_setlist_custom_t *const want[] = {
         &wireless_pane_imu_scan_row, &wireless_pane_imu_bind_row,
         &wireless_pane_imu_x_row, &wireless_pane_imu_y_row,
-        &wireless_pane_imu_z_row, &wireless_pane_imu_frames_row,
-        &wireless_pane_imu_bat_row, &wireless_pane_imu_c6_row,
+        &wireless_pane_imu_z_row, &wireless_pane_imu_bat_row,
         &wireless_pane_imu_zero_row, &wireless_pane_imu_unzero_row,
         &wireless_pane_imu_cal_row,
     };
     wl_row_t rows[WL_ENTRY_ROWS_MAX];
     const int n = wireless_pane_rows(WL_ENTRY_IMU, rows, WL_ENTRY_ROWS_MAX);
-    CHECK_EQ(n, 20);
+    CHECK_EQ(n, 21);
     CHECK_EQ(rows[0].id, SET_IMU_EN);
     CHECK_EQ(rows[1].id, SET_ANGLE_SOURCE);
-    for (int i = 0; i < 11; ++i) {
+    for (int i = 0; i < 9; ++i) {
         CHECK(rows[2 + i].custom == want[i]);
     }
-    CHECK_EQ(rows[13].id, SET_IMU_AXIS);
-    CHECK_EQ(rows[19].id, SET_IMU_PREC);
-    CHECK_EQ(settings_screen_rows(SET_CAT_WIRELESS), 20);
+    CHECK_EQ(rows[11].id, SET_IMU_AXIS);
+    CHECK_EQ(rows[12].id, SET_IMU_SIGN);
+    CHECK(rows[13].custom == &settings_head_advanced);
+    CHECK(rows[14].custom == &wireless_pane_imu_frames_row);
+    CHECK(rows[15].custom == &wireless_pane_imu_c6_row);
+    CHECK_EQ(rows[16].id, SET_IMU_RATE);
+    CHECK_EQ(rows[20].id, SET_IMU_PREC);
+    CHECK_EQ(settings_screen_rows(SET_CAT_WIRELESS), 21);
     /* The live values: the bound sensor, the angles, the battery, the C6. */
     CHECK_STR_EQ(wbr_value(&wireless_pane_imu_bind_row), "HC-06");
     CHECK_STR_EQ(wbr_value(&wireless_pane_imu_x_row), "+1.00°");
