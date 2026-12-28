@@ -19,8 +19,6 @@
 #include "fw_image.h"
 #include "fw_install.h"
 #include "fw_upload.h"
-#include "prog5v_box.h"
-#include "supply_screen.h"
 #include "ui_text.h"
 #include "ui_textkey.h"
 #include "ui_theme.h"
@@ -1146,42 +1144,6 @@ TEST_CASE(the_first_sentence_is_wrapped_once_in_two_lines)
     ui_text_set_language(UI_LANG_EN);
 }
 
-/** @brief Whether the next frame draws the body: a corner pixel painted over
- *         after the last one is drawn again.  @return true then */
-static bool draws_again(void)
-{
-    s_px[0] = (gfx_color_t)~ui_theme_color(UI_C_BG);
-    scr()->tick(0.02f);
-    scr()->render(&s_c, 0);
-    return s_px[0] == ui_theme_color(UI_C_BG);
-}
-
-/* The gate's line names what is on; PROG 5V coming on beside the output,
- * and the output going off alone, draw it again with the gate still shut,
- * and a frame without a change draws nothing. */
-TEST_CASE(the_gate_line_follows_a_supply_that_changes)
-{
-    enum { P5_OFF_ = 2, P5_ON_ = 3 };
-    fresh();
-    prog5v_box_reset();
-    prog5v_box_publish(P5_OFF_, 21u, (uint8_t)PROG5V_HELD_NONE);
-    supply_screen_set_output(true);
-    v.block = WIFI_WHY_SUPPLY;
-    show();
-    scr()->tick(0.02f);
-    const uint32_t out = render_hash();
-    CHECK(!draws_again());
-    prog5v_box_publish(P5_ON_, 21u, (uint8_t)PROG5V_HELD_NONE);
-    CHECK(draws_again());
-    const uint32_t both = render_hash();
-    CHECK(both != out);
-    supply_screen_set_output(false);
-    CHECK(draws_again());
-    CHECK(render_hash() != both);
-    CHECK(!draws_again());
-    prog5v_box_reset();
-}
-
 int main(void)
 {
     RUN(the_view_enums_mirror_the_session_and_the_installer);
@@ -1190,7 +1152,6 @@ int main(void)
     RUN(without_a_kept_network_only_the_access_point_is_offered);
     RUN(with_a_kept_network_both_are_offered_and_forget_is_there);
     RUN(a_shut_gate_offers_no_radio);
-    RUN(the_gate_line_follows_a_supply_that_changes);
     RUN(unavailable_wifi_offers_nothing_and_says_so);
     RUN(a_failed_save_shows_and_the_controls_stay);
     RUN(the_code_switch_asks_for_the_other_state);

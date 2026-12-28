@@ -5195,6 +5195,41 @@ static void pose_analyser_map(const char *view)
 }
 
 /**
+ * @brief The bench of RECEIVER's views: its outputs read, four of them on
+ *        SERVO PWM; on channels 1 to 4 of the receiver, except on RAW DATA,
+ *        whose list says that none is mapped.
+ * @param view The golden's name.
+ */
+static void pose_analyser_outputs(const char *view)
+{
+    const uint16_t brd = strstr(view, "rbmod") != NULL
+                             ? OUTBIND_BOARD_RBMOD
+                             : OUTBIND_BOARD_PICO_HEADER;
+    const bool raw = strstr(view, "raw") != NULL;
+    unsigned n = 0u;
+    outbind_t b;
+
+    outbind_init(&b);
+    outbind_set_board(&b, brd);
+    outbind_set_proto(&b, proto_named("SERVO PWM"));
+    for (uint8_t i = 0u; i < outbind_pin_count(brd) && n < 4u; ++i) {
+        n += outbind_toggle(&b, i) ? 1u : 0u;
+    }
+    outputs_screen_set_binding(&b);
+    settings_set_armed(NULL);
+    n = 0u;
+    for (uint8_t i = 0u; i < outbind_pin_count(brd); ++i) {
+        const int ch = rxp_cell_channel(&b, i);
+
+        if (ch >= 0) {
+            ++n;
+            (void)rxp_map_set((unsigned)ch, raw ? 0u : (uint16_t)n);
+        }
+    }
+    settings_set_armed(router_armed);
+}
+
+/**
  * @brief The RECEIVER views that act on the screen once it is on top:
  *        analyser-raw-ppm and -ppm16 open RAW DATA, analyser-rbmod-ports the port list open, -stopped the line parked
  *        after a stop, -held the OPEN refused for a port another page holds.
@@ -5213,6 +5248,7 @@ static void render_analyser_pose(ui_screen_id_t id, const char *view)
     const rx_pass_feed_t idle = { .up = true, .has_page = true,
                                   .known = true };
     rxp_ui_feed(&idle);
+    pose_analyser_outputs(view);
     render_rxsup_pose(view);
     if (strncmp(view, "analyser-map", 12) == 0) {
         pose_analyser_map(view);

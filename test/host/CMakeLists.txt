@@ -1217,6 +1217,7 @@ foreach(suite
     wa_zip
     wall_clock
     widgets
+    wifi_gate_line
     wifi_kept
     wifi_layout
     wifi_screen

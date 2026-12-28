@@ -294,7 +294,7 @@ static void view_up(const char *view)
         tap(yge_panel_value_rect(0));
     } else if (strcmp(view, "motor-yge-hand") == 0) {
         tap(yge_panel_value_rect(1));
-        choose("BY HAND");
+        choose(TR(EW_POWER_HAND));
     } else if (strcmp(view, "motor-yge-boot") == 0) {
         tap(yge_panel_value_rect(4));
     } else if (strcmp(view, "motor-yge-entering") == 0) {
@@ -303,7 +303,7 @@ static void view_up(const char *view)
         feed_state(LINK_YGE_RUN, LINK_YGE_LINE_PARK, 1800u);
     } else if (strcmp(view, "motor-yge-handwait") == 0) {
         tap(yge_panel_value_rect(1));
-        choose("BY HAND");
+        choose(TR(EW_POWER_HAND));
         s_f.rd.flags = LINK_YP_F_BY_HAND;
         feed_state(LINK_YGE_HAND_WAIT, LINK_YGE_LINE_PARK, 4200u);
     } else if (strcmp(view, "motor-yge-stopped") == 0) {
