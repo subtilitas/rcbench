@@ -59,7 +59,7 @@ replaces it, check its row count and that known LCSC numbers are present.
 
 ## Digi-Key
 
-Ask Digi-Key's API, Product Information V4, with the owner's credentials in
+Ask Digi-Key's API, Product Information V4, with the project's credentials in
 `DIGIKEY_CLIENT_ID` and `DIGIKEY_CLIENT_SECRET`. A token lasts 599s:
 
 ```bash
@@ -83,7 +83,7 @@ Check three fields in the reply's `Product` object:
 
 The API provides no dated incoming quantity, so the research records none.
 The research queries Digi-Key through the API only and records stock, the manufacturer's
-lead time and the product status (owner, 2026-09-27). On 2026-09-27 INA238AIDGSR read 0 in each
+lead time and the product status (project, 2026-09-27). On 2026-09-27 INA238AIDGSR read 0 in each
 of its three packagings, 16 weeks, Active. The response header
 `x-ratelimit-limit` read 1000; its time window is not stated.
 

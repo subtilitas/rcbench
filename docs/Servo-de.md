@@ -557,7 +557,7 @@ nächsten Puls noch einmal, nachdem der Wert geschrieben ist: `AM MODUL BESTÄTI
 ANZEIGE HALTEN`. Wird sie nicht binnen 10s gehalten, endet der Lauf mit allen Ausgängen aus, der
 Wert steht im Servo, und ZURÜCKSPIELEN wird angeboten.
 
-In einer PLANE-Serie an einem Modul, dem das 2s-Halten am Panel genügt, öffnet das Modul keine
+In einer MODELL-Serie an einem Modul, dem das 2s-Halten am Panel genügt, öffnet das Modul keine
 zweite Karte. Das Halten gilt, solange die Frage steht, bis zu 300s und 60s für WEITER. Das Modul
 beendet es bei einem STOP, beim Ausschalten von APP MODE oder 30s nach der letzten Nachricht des
 Laufs. Es schaltet dann seine Schiene und seine Ports ab, und der Lauf endet, ohne den
@@ -699,7 +699,7 @@ Was anders ist:
   und BEREICH rot mit
   `HITEC: STELLE PULS MIN/MAX AUF 850-2150us` (KLASSISCH: `900-2100us`),
   auf der Zeile `BRAUCHT 850-2150us`.
-  Der TYP WEIT, 800 bis 2200us, enthält beide. SERVOPULSE wird nicht
+  Der TYP WIDE, 800 bis 2200us, enthält beide. SERVOPULSE wird nicht
   angezeigt.
 - KLASSISCH ohne PD mini oder PROG 5V hält das Halten grau und die
   Versorgungszeile rot mit
@@ -794,7 +794,7 @@ Prüfstand auf SAFE und die Versorgung aus.
 #### Die Servoversorgung nach einem Lauf
 
 LIMIT RUN nach GEFUNDEN, FREI oder BESTANDEN und RUDER AUTO nach BESTANDEN
-schalten die Versorgung des Servos aus wie PLANE nach jedem Lauf: PROG 5V am
+schalten die Versorgung des Servos aus wie MODELL nach jedem Lauf: PROG 5V am
 Port des rbmod-Carriers, den Ausgang des PD mini, oder Port und Schiene eines
 Servo Moduls. PROG 5V speist alle vier Programmierports des Carriers,
 die Schiene eines Servo Moduls die Servos an seinen anderen Ports, und ein PD
@@ -1032,7 +1032,7 @@ Lauf, der keine Stellung bewertet hat, hat keine Zeile `Stellungen:`.
 | `pulse (us)` | der befohlene Puls |
 | `current (A)` | der mittlere Strom über die 80ms der Stellung, auf 1mA |
 | `voltage (V)` | die Schienenspannung des INA3221-Fensters, das die Stellung bewertete, auf 10mV |
-| `angle (deg)` | der Winkel der Winkelquelle ab ENC CENTER, auf 0.01°; leer ohne Winkel |
+| `angle (deg)` | der Winkel der Winkelquelle ab SENSOR-MITTE, auf 0.01°; leer ohne Winkel |
 | `state` | `BASE` für die ersten 3 Stellungen jeder Suche, die den freien Strom bilden, außer eine ist `BOUND`; `FREE` unter der Schwelle; `BOUND` darüber, die letzte Zeile der Suche |
 | `free (A)` | der freie Strom der Suche nach der Stellung: das Mittel ihrer `BASE`-Zeilen; in einer `BOUND`-Zeile unter den ersten 3 der Strom auf der anderen Seite der Mitte |
 | `threshold (A)` | der größere Wert aus 1.8 x frei und frei + 0.15A, + 0.35A in einer `BOUND`-Zeile unter den ersten 3; leer in einer `BASE`-Zeile |
@@ -1234,10 +1234,10 @@ statt 0,020A. Eine längere Einschwingzeit vermeidet diese Überlagerung.
 
 **Brown-out.** Nach den Stufen, mit BROWN-OUT an: ab 5,00V
 (`SERVO_TEST_BROWNOUT_START_V`) oder der geltenden Spannungsgrenze, wenn
-die niedriger ist, in Schritten von SCHRITT abwärts bis NIEDRIGSTE
-SPANNUNG, der Untergrenze, oder bis zum kleinsten Sollwert des Netzteils,
-wenn der höher liegt. SCHRITT ist 0,1 bis 1,0V, vorgegeben 0,20V
-(`SERVO_TEST_BROWNOUT_STEP_V`); NIEDRIGSTE SPANNUNG ist 2,0 bis 4,8V,
+die niedriger ist, in Schritten von Brown-out-Schritt abwärts bis
+Brown-out Mindestspannung, der Untergrenze, oder bis zum kleinsten Sollwert des Netzteils,
+wenn der höher liegt. Brown-out-Schritt ist 0,1 bis 1,0V, vorgegeben 0,20V
+(`SERVO_TEST_BROWNOUT_STEP_V`); Brown-out Mindestspannung ist 2,0 bis 4,8V,
 vorgegeben 3,00V (`SERVO_TEST_BROWNOUT_FLOOR_V`). Beide werden unter
 BROWN-OUT in der Liste OPTIONEN von TEST gesetzt, deren Überschriftzeile
 den Lauf am geltenden Netzteil nennt, und im NVS (nichtflüchtiger
@@ -1245,12 +1245,12 @@ Speicher) gehalten.
 Die k-te Spannung ist der Start abzüglich k Schritten, auf 0,01V. Die
 geltende Grenze ist die niedrigste aus SPANNUNG MAX, dem Höchstwert des
 Netzteils und beim PD mini seiner Eingangsspannung abzüglich 0,7V. Liegt die Untergrenze zwischen zwei regulären Stufen, wird sie als letzte
-Stufe angefahren; dieser letzte Schritt ist kürzer als SCHRITT: NIEDRIGSTE SPANNUNG 3,1V in Schritten von 0,20V geht 5,0, 4,8 ...
+Stufe angefahren; dieser letzte Schritt ist kürzer als Brown-out-Schritt: Brown-out Mindestspannung 3,1V in Schritten von 0,20V geht 5,0, 4,8 ...
 3,2, 3,1V, und 4,8V in Schritten von 1,0V geht 5,0, 4,8V. Am Modell, dessen
 kleinster Sollwert 3,3V ist, geht der vorgegebene Lauf 5,0, 4,8 ... 3,4,
-3,3V, und eine NIEDRIGSTE SPANNUNG unter 3,3V endet ebenfalls dort. Liegt NIEDRIGSTE SPANNUNG bei oder über der Startspannung, wird nur die
-Startspannung geprüft. Bei einer Grenze von 4,5V und NIEDRIGSTE SPANNUNG
-4,8V läuft der Test deshalb nur bei 4,5V. Die
+3,3V, und eine Brown-out Mindestspannung unter 3,3V endet ebenfalls dort. Liegt Brown-out Mindestspannung bei oder über der Startspannung, wird nur die
+Startspannung geprüft. Bei einer Grenze von 4,5V und Brown-out
+Mindestspannung 4,8V läuft der Test deshalb nur bei 4,5V. Die
 feinste Einstellung, 2,0V in Schritten von 0,1V, verlangt 31 Spannungen
 (`SERVO_TEST_BROWNOUT_MAX`). Jede Spannung durchläuft SETZEN, EINSCHWINGEN
 und RUHE, dann zwei Bewegungen (`SERVO_TEST_BROWNOUT_MOVES`), von der Mitte
@@ -1282,10 +1282,10 @@ unter der Schwelle bewegen.
 | `SERVO_TEST_WIN_MS` | 50ms | ein Fenster des INA3221 |
 | `SERVO_TEST_NEG_IDLE_A` | 0,020A | ein Ruhestrom unter minus diesem Wert wird als Richtung des Shunts berichtet |
 | `SERVO_TEST_BROWNOUT_START_V` | 5,00V | wo der Brown-out-Lauf beginnt |
-| `SERVO_TEST_BROWNOUT_STEP_V` | 0,20V | Vorgabe von SCHRITT: jeder Schritt abwärts |
-| `SERVO_TEST_BROWNOUT_STEP_MIN_V`, `_MAX_V` | 0,10V, 1,00V | Bereich von SCHRITT |
-| `SERVO_TEST_BROWNOUT_FLOOR_V` | 3,00V | Vorgabe von NIEDRIGSTE SPANNUNG: die niedrigste verlangte Spannung |
-| `SERVO_TEST_BROWNOUT_FLOOR_MIN_V`, `_MAX_V` | 2,00V, 4,80V | Bereich von NIEDRIGSTE SPANNUNG |
+| `SERVO_TEST_BROWNOUT_STEP_V` | 0,20V | Vorgabe von Brown-out-Schritt: jeder Schritt abwärts |
+| `SERVO_TEST_BROWNOUT_STEP_MIN_V`, `_MAX_V` | 0,10V, 1,00V | Bereich von Brown-out-Schritt |
+| `SERVO_TEST_BROWNOUT_FLOOR_V` | 3,00V | Vorgabe von Brown-out Mindestspannung: die niedrigste verlangte Spannung |
+| `SERVO_TEST_BROWNOUT_FLOOR_MIN_V`, `_MAX_V` | 2,00V, 4,80V | Bereich von Brown-out Mindestspannung |
 | `SERVO_TEST_BROWNOUT_MAX` | 31 | die meisten Spannungen eines Laufs: (5,0 - 2,0) / 0,1 + 1 |
 | `SERVO_TEST_BROWNOUT_MOVES` | 2 | Bewegungen je Brown-out-Spannung |
 
@@ -1771,7 +1771,7 @@ START und fährt ohne Winkel, seine Zeile ist deshalb höchstens gelb, ein Dreie
 | `MODULAKKU NIEDRIG`: die Zelle des Moduls niedrig | gelb | gelb | gelb |
 
 Das Steil-Flag der anderen Achse zählt nicht. RUDER AUTO auf dem Schirm SERVO
-liest die Achse, die NODE AXIS nennt; nur eine Serie eines Modells liest den
+liest die Achse, die Modul-Achse nennt; nur eine Serie eines Modells liest den
 Winkel um die Scharnierlinie ([Modelle](Planes-de.md#wie-das-modul-sitzt)). Ein laufender Lauf behält
 seine Zeile, wie er gestartet ist; seine Lücken und Ausfälle beenden ihn,
 wie die Abbruchtabelle sie nennt.
@@ -2184,7 +2184,7 @@ die Sollwerte des PD mini und die Grafik der Versorgung
 
 | Teil | Tut | Grenzen |
 | --- | --- | --- |
-| SET V, SET A | Tippen öffnet das Tastenfeld SPANNUNG oder STROMBEGRENZUNG von SUPPLY; OK setzt den Wert auf SUPPLY | die Grenzen von SUPPLY, eingeengt durch dessen AUSGANGSGRENZEN. Bei eingeschaltetem Ausgang und OPTIONEN, RÜCKFRAGE IM BETRIEB, TASTENFELD EIN erst die Rückfrage von SUPPLY, bei ARMED wie bei SAFE. Eine Spannung über 6.0V: erst das 2s-Halten der HV-Warnung. Abgewiesen, der Grund im Alarmband, solange ein Programmierport den PD mini hält |
+| SET V, SET A | Tippen öffnet das Tastenfeld SPANNUNG oder STROMBEGRENZUNG von SUPPLY; OK setzt den Wert auf SUPPLY | die Grenzen von SUPPLY, eingeengt durch dessen AUSGANGSGRENZEN. Bei eingeschaltetem Ausgang und OPTIONEN, RÜCKFRAGE IM BETRIEB, Rückfrage Tastenfeld EIN erst die Rückfrage von SUPPLY, bei ARMED wie bei SAFE. Eine Spannung über 6.0V: erst das 2s-Halten der HV-Warnung. Abgewiesen, der Grund im Alarmband, solange ein Programmierport den PD mini hält |
 | Grafik | Spannung, Strom und Leistung dessen, was das Servo speist, die letzten 9.0s, 180 x 48px, unter einer Legende `5.02V  0.120A  0.60W` | die Grafik, die jeder Funktionsbildschirm zeigt ([Bildschirme](Screens-de.md#servo)): KST und HITEC unter den Zeilen von BEREIT, TEST unter den Grenzen von SUPPLY, LIMIT RUN unter seinen Zustandszeilen, RUDER AUTO rechts von NULLPUNKT und MAX LÖSCHEN |
 
 Am Programmierport des rbmod-Carriers läuft das Servo an den festen PROG
@@ -2886,8 +2886,8 @@ bei einem NEUTRAL außer 1500,0us nennt die Zeile es, `Reserve:
 Pulsschreiben und PULS MIN und MAX des Prüfstands, wo der Lauf sie
 geweitet hat, die Endpoints davor und
 danach mit der Seite, die jeder bewegt, die Schreibvorgänge und Sitzungen,
-die Backup-Datei, die Endlagensuche (ihre Regel, `Schritte:        10us
-ab 1500us nach außen, ...`, UNTERES ENDE und OBERES ENDE, `Unteres Ende:
+die Backup-Datei, die Endlagensuche (ihre Regel, `Schritte: 10us ab
+1500us, ...`, UNTERES ENDE und OBERES ENDE, `Unteres Ende:
 blockiert bei 960us, Endpunkt 995us; frei 0.150A, blockiert 1.500A`,
 `Oberes Ende:     frei bis 2050us; frei 0.150A` oder `nicht gesucht`,
 für ein Ende innerhalb des Endpulses sein Winkel, `-25.50° am Ende
@@ -3202,14 +3202,14 @@ und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
 - Eine Art, die 999 enthält, nimmt keinen weiteren Lauf: der Lauf geht
   ohne Aufzeichnung weiter, und das Band meldet `999 ist für LIMIT RUN belegt: Lauf nicht aufgezeichnet. Lösche die Datei in FILES.` Die 3 anderen Arten dieses Servos
   zählen weiter.
-- USER LOGS und AUTO LOGS entscheiden weiter, ob ein Test oder ein
+- Testaufzeichnungen und Auto-Aufzeichnungen entscheiden weiter, ob ein Test oder ein
   SERVO-Lauf eine Datei schreibt.
 - LIMIT RUN, RUDER AUTO, der AUTOMATISCHE TEST und ZUR MITTE eines Modells schalten
   selbst auf ARMED und die Versorgung ein und beginnen keine
   Auto-Aufzeichnung: keine `servo run_NNN.csv`, `SERVOnnn.CSV` oder
   `SUPPLnnn.CSV` vom ersten Schritt des Haltens bis zu SAFE und zur
   abgeschalteten Versorgung nach dem Ende, für die Versorgung höchstens
-  2000ms. Eine offene endet dort. Mit USER LOGS AUS hinterlassen diese Läufe
+  2000ms. Eine offene endet dort. Mit Testaufzeichnungen AUS hinterlassen diese Läufe
   keine Datei; ZUR MITTE schreibt nie eine. Das gilt auch für einen
   Lauf, den MODELL startet. Am Anschluss eines Servo Moduls gehört
   der Prüfstand nicht dem Lauf: seine Auto-Aufzeichnungen, etwa
@@ -3522,7 +3522,7 @@ Schiene des Moduls ist die Versorgung, der INA3221-Kanal jedes Ports ist
 der Messer seines Servos. Stufen, Zeiten und Grenzen des Laufs sind die
 Einstellungen von SERVO > TEST, gelesen beim START: die eingeschalteten
 Stufen 4.80V, 6.00V, 7.40V und 8.40V, Einschwingzeit, Haltezeit, Bereich,
-BROWN-OUT mit seiner NIEDRIGSTE SPANNUNG und SCHRITT, Ruhestrom max, Haltestrom max
+BROWN-OUT mit Brown-out Mindestspannung und Brown-out-Schritt, Ruhestrom max, Haltestrom max
 und Blockierschwelle. Der Tab fügt 4 Wahlen hinzu:
 
 | Wahl | Werte | Vorgabe |
@@ -3561,7 +3561,7 @@ Ein Lauf, in seiner Reihenfolge:
 | RUHE | in der Mitte: Ruhestrom und sein Rauschen je Kanal | 1000ms |
 | EINZELN | jeder Kanal nacheinander zum oberen Ende, gehalten, zurück zur Mitte; die anderen halten die Mitte | die Ankunft jeder Bewegung, oder 3000ms plus 150ms; das Halten das Längere von Haltezeit und 600ms |
 | ALLE ZUSAMMEN | jeder Kanal zugleich zum oberen Ende, gehalten, zurück | wie EINZELN |
-| BROWN-OUT | ab 5.00V abwärts um SCHRITT bis NIEDRIGSTE SPANNUNG: SETZEN, EINSCHWINGEN, RUHE, alle zum oberen Ende und zurück; BACK wird ab dem letzten Fenster von OUT bei dieser Spannung bewertet | die Bewegung jedes Kanals fort, oder die niedrigste Spannung |
+| BROWN-OUT | ab 5.00V abwärts um Brown-out-Schritt bis Brown-out Mindestspannung: SETZEN, EINSCHWINGEN, RUHE, alle zum oberen Ende und zurück; BACK wird ab dem letzten Fenster von OUT bei dieser Spannung bewertet | die Bewegung jedes Kanals fort, oder die niedrigste Spannung |
 
 Das ARM des Laufs besteht dieselbe Prüfung wie ein lokales ARM: ein seit
 dem START-Halten verlorenes Berührungsereignis lehnt es ab, keine Karte
@@ -4058,8 +4058,8 @@ allen Ausgängen aus. Die Stellzeit wird an einem Modulport nicht
 bewertet.
 
 2s HALTEN: ARM + START von TEST bei einem Modulziel startet SERVO MODUL >
-TEST nur an diesem Port ([TEST](#test)) mit den Stufen, Grenzen und HV
-SERVO von SERVO > TEST und öffnet SERVO MODUL auf dem Tab TEST. Dort
+TEST nur an diesem Port ([TEST](#test)) mit den Stufen, Grenzen und
+HV-SERVO von SERVO > TEST und öffnet SERVO MODUL auf dem Tab TEST. Dort
 zeigt sich der Lauf, TEST BEENDEN stoppt ihn beim Drücken, und seine
 Dateien NTESTnnn werden geschrieben. Die Zeile PORT der BEREIT-Karte
 nennt, was SERVO MODUL > TEST ablehnt; MESSGERÄT liest `MODUL S3`, MODULSCH.

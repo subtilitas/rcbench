@@ -454,7 +454,7 @@ is not traced:
 |---|---|
 | Panel end | **GPIO28**, IO28 of the 12-pin header P3 of the 7-inch ESP32-P4 board (`PANEL_HEARTBEAT_PIN` in `board_pins.h`). |
 | IOmcu end | **GPIO 3** |
-| Through | the retriggerable monostable, once one exists. It is on no board, so the bring-up bench runs a direct wire and has no hardware backstop. The wire covers a panel that stops beating while the IOmcu is healthy: it switches to SAFE after 150ms of silence. What is uncovered is a panel that stops beating while the IOmcu cannot act: nothing then removes the outputs, and that is what the monostable would do without any firmware |
+| Through | the retriggerable monostable, where one is fitted. Only the carriers of the servo node, boards 3 and 4, have it, so the bring-up bench runs a direct wire and has no hardware backstop. The wire covers a panel that stops beating while the IOmcu is healthy: it switches to SAFE after 150ms of silence. What is uncovered is a panel that stops beating while the IOmcu cannot act: nothing then removes the outputs, and that is what the monostable would do without any firmware |
 
 Without this wire the IOmcu refuses every switch to ARMED, and that is the interlock
 working, not a fault.

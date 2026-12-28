@@ -55,13 +55,7 @@ ALLOW = ROOT / "tools" / "check_doc_names_allow.txt"
 
 # The pages whose `word` hits are printed and do not fail, as fnmatch
 # patterns.  An empty tuple holds every page.
-REPORT_ONLY: tuple[str, ...] = (
-    "help/content/de/*", "docs/Bringup-de.md", "docs/Carrier-de.md",
-    "docs/Dial-de.md", "docs/FirstRun-de.md", "docs/Hitec*-de.md",
-    "docs/IMU-de.md", "docs/Nodes*-de.md", "docs/Planes-de.md",
-    "docs/Printers-de.md", "docs/Problems-de.md", "docs/Receivers-de.md",
-    "docs/Safety-de.md", "docs/Screens-de.md", "docs/Servo*-de.md",
-    "docs/StickProgramming-de.md")
+REPORT_ONLY: tuple[str, ...] = ()
 
 # Pages that state what was: released versions and the research's records.
 SKIPPED = ("CHANGELOG*.md", "hardware/research/*", "third_party/*")

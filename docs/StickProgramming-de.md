@@ -589,7 +589,7 @@ Ende. Er wechselt die Quelle nicht, während er läuft.
 | keine | keins von beiden | START wird abgelehnt |
 
 Der Strom des PD mini selbst ist keine Quelle. Er misst alle 100 bis 152ms
-(MESSWERTE ALLE der Seite SUPPLY, 152ms auf dem Prüfstand, der es gemessen
+(152ms auf dem Prüfstand, der es gemessen
 hat), und ein kurzer Piepton des Flycolor FlyDragon Lite 40A dauert
 127,9ms: ein Piepton kann zwischen zwei Messwerte fallen. Der PD mini
 versorgt den ESC weiterhin, und seine Messwerte entscheiden weiterhin jede

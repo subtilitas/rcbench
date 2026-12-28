@@ -130,8 +130,8 @@ The list works as SETUP's: `-` and `+` step a value, `<` and `>` flip a switch, 
 | CURRENT TRIP | 0 to 5A | OFF | output off once the current is over it for TRIP TIME |
 | VOLTAGE TRIP | 0 to 21V | OFF | output off once the voltage is over it for TRIP TIME |
 | TRIP TIME | 0 to 5000ms | 100ms | how long a reading is over a trip before it fires |
-| SLIDER AND STEPS | ON, OFF | ON | ask before the slider changes a live output |
-| KEYPAD | ON, OFF | ON | ask before the keypad changes a live output |
+| Confirm slider | ON, OFF | ON | ask before the slider changes a live output |
+| Confirm keypad | ON, OFF | ON | ask before the keypad changes a live output |
 
 - A trip of 0 is off.
 - A current trip at or above CURRENT LIMIT does not fire: the supply holds the limit in CC.

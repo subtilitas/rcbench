@@ -14,7 +14,7 @@ field.
 that date only. `python3 tools/jlc_stock.py --check 5` reads them again.
 
 P2 to P6 are the phases of [Research](Research.md#agent-layout): P4 the
-verifiers, P5 the cross-category check and P6 the completeness check. T1 to T6 identify its tasks, and names beginning with FU- identify follow-up tasks. S, F, Q and V followed by a number identify questions to the owner, cited with the corresponding answer. Figures that no P4 verifier checked again are marked not verified. Alternatives below rank 1 are not verified by P4; their figures come from the revised ranking.
+verifiers, P5 the cross-category check and P6 the completeness check. T1 to T6 identify its tasks, and names beginning with FU- identify follow-up tasks. S, F, Q and V followed by a number identify questions to the project, cited with the corresponding answer. Figures that no P4 verifier checked again are marked not verified. Alternatives below rank 1 are not verified by P4; their figures come from the revised ranking.
 
 ## Summary
 
@@ -25,7 +25,7 @@ electrically erasable programmable read-only memory.
 | Need | Part | Package | JLCPCB / Digi-Key stock, 2026-09-29 | Reason |
 | --- | --- | --- | --- | --- |
 | Cell monitor, 1 to 16 cells | ADBMS1818ASWAZ-RL (Analog Devices) | LQFP-64 | 12500 / 564 | total measurement error ±4.8mV at 4.2V over temperature, inside the ±6mV check; rank 1 on JLCPCB stock and price of the parts that pass |
-| Converter for the accelerometer (Q4) | ADCS7476AIMFX/NOPB (Texas Instruments), 2 a board | SOT-23-6 | 2,312 / 88 | the owner's Q4 decision. ENOB (effective number of bits) 11.34 at least over −40 to 125°C; aperture jitter 30 ps; a conversion starts on the chip-select edge the IOmcu drives |
+| Converter for the accelerometer (Q4) | ADCS7476AIMFX/NOPB (Texas Instruments), 2 a board | SOT-23-6 | 2,312 / 88 | the project's Q4 decision. ENOB (effective number of bits) 11.34 at least over −40 to 125°C; aperture jitter 30 ps; a conversion starts on the chip-select edge the IOmcu drives |
 | Accelerometer | ADXL316WBCSZ (Analog Devices), on the sensor board | LFCSP-12 | 104 / 387 | meets every value with 100pF on XOUT: 1.000µs of delay variation at 1,092Hz against a 1.244µs share; 210 µg/√Hz. The accelerometer's requirement figures are not verified (below) |
 | Magnetic pickup | DRV5015A1QDBZR (Texas Instruments) | SOT-23 | 339 / 2831 | 0.7 mT typical operate point, the lowest found; 20kHz guaranteed bandwidth |
 | Phase-wire clip | TLV3201AIDBVR (Texas Instruments), 2 a board | SOT-23-5 | 41679 / 0 | 55ns maximum delay over temperature and 40µA supply current. Its second source is the alternate TLV3601DBVR (JLCPCB 1623) |
@@ -34,17 +34,17 @@ electrically erasable programmable read-only memory.
 | Motor temperature, thermocouple | MAX31856MUD+T (Analog Devices) | TSSOP-14 | 11,459 / 12,023 | a budget of ±1.51°C against ±2°C with no firmware calibration; open-thermocouple detection on chip; inputs rated ±45V |
 | Motor temperature, infrared | MLX90614ESF-BCC-000-TU (Melexis), on the sensor board | TO-39 | 311 / 933 | 35° view, ±3°C at most over 0 to 200°C at 3.3V |
 | External I²C ports | TCA9548APWR (Texas Instruments) | TSSOP-24 | 39,690 / 0 | rank 1 on JLCPCB stock. Its second source is the alternate PCA9548APWR (JLCPCB 5,100) |
-| Non-volatile store (Q8) | MB85RC256VPNF-G-AMERE2 (RAMXEED, which S1's Fujitsu covers) | SOP-8 | 6,523 / 484 | the owner's Q8 decision. 32,768 bytes against 792 needed, 10^12 cycles a byte, no write wait |
-| Load-cell bridge ADC | ADS1235IRHBR (Texas Instruments) | VQFN-32 | 1340 / 0 | 0.13µV RMS (root mean square) at 1200 samples a second and gain 128, against a limit of 0.170µV; rank 1 on price of the three. Digi-Key holds 0: the owner's stock exception, below |
+| Non-volatile store (Q8) | MB85RC256VPNF-G-AMERE2 (RAMXEED, which S1's Fujitsu covers) | SOP-8 | 6,523 / 484 | the project's Q8 decision. 32,768 bytes against 792 needed, 10^12 cycles a byte, no write wait |
+| Load-cell bridge ADC | ADS1235IRHBR (Texas Instruments) | VQFN-32 | 1340 / 0 | 0.13µV RMS (root mean square) at 1200 samples a second and gain 128, against a limit of 0.170µV; rank 1 on price of the three. Digi-Key holds 0: the project's stock exception, below |
 | Load-cell excitation | BD450M2FP3-CE2 (ROHM) | SOT-223-4 | 3165 / 3618 | rank 1: its output band covers the full load of 0 to 60mA with no added part |
 
-The owner's decisions (owner, 2026-09-29): Q4, an external ADC,
+The project's decisions (project, 2026-09-29): Q4, an external ADC,
 ADCS7476AIMFX/NOPB, the part R10 kept. Q8, an I²C FRAM (ferroelectric
 random-access memory), MB85RC256VPNF-G-AMERE2, the part R12 kept.
 
-ADS1235IRHBR carries the owner's stock exception: Digi-Key, the second
-vendor, read stock 0 against the gate of 50 on 2026-09-29; the owner keeps the
-part and notes the exception (owner, 2026-09-29). Digi-Key holds 401 of
+ADS1235IRHBR carries the project's stock exception: Digi-Key, the second
+vendor, read stock 0 against the gate of 50 on 2026-09-29; the project keeps the
+part and notes the exception (project, 2026-09-29). Digi-Key holds 401 of
 ADS1235IRHBT, the same device on a 250-piece reel. The exception is in the
 part's row in [Parts](Parts.md).
 
@@ -113,7 +113,7 @@ P5's budget from T5, upheld by its critic
 
 ## Not known
 
-Each item and its evidence are reported to the owner. Any additional part must be selected in a follow-up for its research category. Passives, connectors and protection for the signal, sensor, balance-lead, link and heartbeat connectors belong to round 2 ([Research](Research.md#scope)).
+Each item and its evidence are reported as open. Any additional part must be selected in a follow-up for its research category. Passives, connectors and protection for the signal, sensor, balance-lead, link and heartbeat connectors belong to round 2 ([Research](Research.md#scope)).
 
 - R11, optical index: not known; no part qualifies. No optical reflective sensor searched meets the delay-variation budget of V225, at most 1.244µs at 1,092Hz (65,535rpm): VCNT2030, VCNT2020, VCNT2025X01, QRD1114, QRE1113GR, RPR-220, TCND5000, TCRT5000 and TCRT5000L state response times of 10 to 70µs (`hardware/research/round1/FU-C2/002-P2-R11.json`). The magnetic pickup of the same category is selected. The phase-wire clip's TLV3201AIDBVR holds for a ground-referenced front end only; that front end is open again (Phase-wire clip front end in [hardware STATUS](../STATUS.md#open)).
 
@@ -122,7 +122,7 @@ and [Supply](Supply.md#not-known).
 
 ## Not verified
 
-The owner accepted these items as unresolved (owner, 2026-09-29).
+The project accepted these items as unresolved (project, 2026-09-29).
 
 - R11: optical index. No part; not verified.
 

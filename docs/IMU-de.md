@@ -130,8 +130,8 @@ Ein neu gebundener Sensor ersetzt den vorigen.
 Eine Suche bei verbundenem Sensor behält die Verbindung; eine Suche während
 eines laufenden Verbindungsaufbaus bricht diesen ab, und die Versuche gehen
 nach der Suche weiter. Ein verbundener Sensor sendet keine Advertisements,
-also listet keine Suche den gebundenen, solange er verbunden ist (BOUND,
-CONNECTED oder NO FRAMES). Eine Suche ohne Fund zeigt dann `KEIN ANDERER SENSOR: SCHALTE DEN ANDEREN EIN` in der Zeile LETZTER FEHLER des IMU-Eintrags und `KEINE ANDERE IMU
+also listet keine Suche den gebundenen, solange er verbunden ist (GEBUNDEN,
+VERBUNDEN oder KEINE FRAMES). Eine Suche ohne Fund zeigt dann `KEIN ANDERER SENSOR: SCHALTE DEN ANDEREN EIN` in der Zeile Letzter Fehler des IMU-Eintrags und `KEINE ANDERE IMU
 GEFUNDEN` in der Liste WINKELQUELLE von SERVO, die Zeile des gebundenen
 Sensors darüber.
 

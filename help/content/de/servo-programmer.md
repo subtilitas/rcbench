@@ -258,7 +258,7 @@ Mit ungeschriebenen Änderungen listet die Seite sie, `BOOST: 300.0 -> 262.5us`,
 
 WEITERES bietet Hitec-D-Empfang an, solange der Tester den Port verwendet. PULL-UP als Vorgabe benötigt einen Widerstand von 2,2kΩ zwischen Signalleitung und Servoversorgung. PRECHARGE kommt ohne ihn aus: Der IOmcu legt das Pad alle 1,09us für 100ns auf High und tastet 113ns später ab.
 
-Die Einstellung gilt ab dem nächsten OPEN einer D-Serie-Leitung und lässt sich während einer Sitzung nicht ändern. Wähle VERLASSEN, ändere die Einstellung und wähle danach VERBINDEN. Classic-Servos der Serien HS-5xxx und HS-7xxx benötigen keines der Verfahren und ignorieren die Einstellung.
+Die Einstellung gilt ab dem nächsten Öffnen einer D-Serie-Leitung und lässt sich während einer Sitzung nicht ändern. Wähle VERLASSEN, ändere die Einstellung und wähle danach VERBINDEN. Classic-Servos der Serien HS-5xxx und HS-7xxx benötigen keines der Verfahren und ignorieren die Einstellung.
 
 IOmcu 0.21.1 und 0.21.2 (Protokoll 4.23) empfangen immer mit PULL-UP. Bei gewähltem PRECHARGE steht `Nur PULL-UP: Aktualisiere den IOmcu (0.22.0).` in der Liste. Vor Version 0.21.1 fehlt die Hitec-Leitung; dann erscheint bei PRECHARGE `IOmcu zu alt für Hitec: Aktualisiere ihn (0.21.1).`
 

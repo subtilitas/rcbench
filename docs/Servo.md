@@ -1129,20 +1129,20 @@ longer Settling time avoids it.
 
 **Brown-out.** After the steps, with BROWN-OUT on: from 5.00V
 (`SERVO_TEST_BROWNOUT_START_V`), or the voltage cap in force if lower, down
-in steps of STEP to LOWEST VOLTAGE, the floor, or the supply's lowest set
-point if that is higher. STEP is 0.1 to 1.0V, 0.20V by default
-(`SERVO_TEST_BROWNOUT_STEP_V`); LOWEST VOLTAGE is 2.0 to 4.8V, 3.00V by
+in steps of Brown-out step to Brown-out minimum voltage, the floor, or the supply's lowest set
+point if that is higher. Brown-out step is 0.1 to 1.0V, 0.20V by default
+(`SERVO_TEST_BROWNOUT_STEP_V`); Brown-out minimum voltage is 2.0 to 4.8V, 3.00V by
 default (`SERVO_TEST_BROWNOUT_FLOOR_V`). Both are set under BROWN-OUT on
 TEST's OPTIONS list, whose heading line names the walk on the supply in
 force, and kept in NVS (non-volatile storage). The k-th voltage is the start
 less k steps, to 0.01V. The cap in force is the lowest of VOLTAGE MAX, the
 supply's own maximum, and for the PD mini its input voltage less 0.7V. A
-floor off the step's grid is the last step, shorter than STEP: LOWEST
-VOLTAGE 3.1V in 0.20V steps goes 5.0, 4.8 ... 3.2, 3.1V, and 4.8V in 1.0V
+floor off the step's grid is the last step, shorter than Brown-out step:
+Brown-out minimum voltage 3.1V in 0.20V steps goes 5.0, 4.8 ... 3.2, 3.1V, and 4.8V in 1.0V
 steps goes 5.0, 4.8V. On the model, whose lowest set point is 3.3V, the
-default walk goes 5.0, 4.8 ... 3.4, 3.3V, and a LOWEST VOLTAGE under 3.3V
-ends there too. A LOWEST VOLTAGE at or above the start leaves one voltage,
-the start: under a cap of 4.5V, LOWEST VOLTAGE 4.8V walks 4.5V alone. The
+default walk goes 5.0, 4.8 ... 3.4, 3.3V, and a Brown-out minimum voltage under 3.3V
+ends there too. A Brown-out minimum voltage at or above the start leaves one voltage,
+the start: under a cap of 4.5V, Brown-out minimum voltage 4.8V walks 4.5V alone. The
 finest setting, 2.0V in 0.1V steps, asks for 31 voltages
 (`SERVO_TEST_BROWNOUT_MAX`). Each voltage runs
 SET, SETTLE and IDLE, then two moves (`SERVO_TEST_BROWNOUT_MOVES`), center to
@@ -1173,10 +1173,10 @@ threshold.
 | `SERVO_TEST_WIN_MS` | 50ms | one window of the INA3221 |
 | `SERVO_TEST_NEG_IDLE_A` | 0.020A | an idle current below minus this is reported as the shunt's direction |
 | `SERVO_TEST_BROWNOUT_START_V` | 5.00V | where the brown-out walk starts |
-| `SERVO_TEST_BROWNOUT_STEP_V` | 0.20V | STEP's default: each step down |
-| `SERVO_TEST_BROWNOUT_STEP_MIN_V`, `_MAX_V` | 0.10V, 1.00V | STEP's range |
-| `SERVO_TEST_BROWNOUT_FLOOR_V` | 3.00V | LOWEST VOLTAGE's default: the lowest voltage asked |
-| `SERVO_TEST_BROWNOUT_FLOOR_MIN_V`, `_MAX_V` | 2.00V, 4.80V | LOWEST VOLTAGE's range |
+| `SERVO_TEST_BROWNOUT_STEP_V` | 0.20V | Brown-out step's default: each step down |
+| `SERVO_TEST_BROWNOUT_STEP_MIN_V`, `_MAX_V` | 0.10V, 1.00V | Brown-out step's range |
+| `SERVO_TEST_BROWNOUT_FLOOR_V` | 3.00V | Brown-out minimum voltage's default: the lowest voltage asked |
+| `SERVO_TEST_BROWNOUT_FLOOR_MIN_V`, `_MAX_V` | 2.00V, 4.80V | Brown-out minimum voltage's range |
 | `SERVO_TEST_BROWNOUT_MAX` | 31 | the most voltages a walk holds: (5.0 - 2.0) / 0.1 + 1 |
 | `SERVO_TEST_BROWNOUT_MOVES` | 2 | moves at each brown-out voltage |
 
@@ -1627,7 +1627,7 @@ without an angle, so its row is amber at most, a triangle.
 | `NODE BATTERY LOW`: the node's cell low | amber | amber | amber |
 
 The steep flag of the other axis does not count. RUDDER AUTO on the SERVO screen
-reads the axis that NODE AXIS names; only a batch of a plane reads the angle
+reads the axis that Node axis names; only a batch of a plane reads the angle
 about the hinge line ([Planes](Planes.md#where-the-node-sits)). A run under way keeps
 its row as it started; its gaps and dropouts end it as the abort table
 names.
@@ -2032,7 +2032,7 @@ mini's set points and the supply's plot
 
 | Part | Does | Limits |
 | --- | --- | --- |
-| SET V, SET A | a tap opens SUPPLY's VOLTAGE or CURRENT LIMIT keypad; OK puts the value on SUPPLY | SUPPLY's caps narrowed by its OUTPUT LIMITS. With the output live and OPTIONS, CONFIRM WHILE ON, KEYPAD on, SUPPLY's question first, ARMED or SAFE. A voltage raised past 6.0V: the HV warning's 2s hold first. Refused, the reason in the alert band, while a programming port holds the PD mini |
+| SET V, SET A | a tap opens SUPPLY's VOLTAGE or CURRENT LIMIT keypad; OK puts the value on SUPPLY | SUPPLY's caps narrowed by its OUTPUT LIMITS. With the output live and OPTIONS, CONFIRM WHILE ON, Confirm keypad ON, SUPPLY's question first, ARMED or SAFE. A voltage raised past 6.0V: the HV warning's 2s hold first. Refused, the reason in the alert band, while a programming port holds the PD mini |
 | plot | voltage, current and power of what feeds the servo, the last 9.0s, 180 x 48px, under a legend `5.02V  0.120A  0.60W` | the plot every function screen shows ([Screens](Screens.md#servo)): KST and HITEC under their READY rows, TEST under SUPPLY's caps, LIMIT RUN under its state lines, RUDDER AUTO right of ZERO and RESET MAX |
 
 On the rbmod carrier's programming port the servo runs from the fixed
@@ -2957,13 +2957,13 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
   line `Servo id:` under the device.
 - A kind that holds 999 takes no further run: the run goes on unrecorded
   and the band says `Number 999 is taken for LIMIT RUN: run not recorded. Move or delete that file in FILES.` The other 3 kinds of that servo keep counting.
-- USER LOGS and AUTO LOGS still decide whether a test or a SERVO run
+- User logs and Auto logs still decide whether a test or a SERVO run
   writes a file.
 - LIMIT RUN, RUDDER AUTO, the AUTOMATIC TEST and a plane's CENTER switch to
   ARMED and the supply on by themselves, and start no automatic log:
   no `servo run_NNN.csv`, `SERVOnnn.CSV` or `SUPPLnnn.CSV` from the first step
   of the hold to SAFE and the supply off after the end, 2000ms at most for the
-  supply. One that is open ends there. With USER LOGS OFF these runs
+  supply. One that is open ends there. With User logs OFF these runs
   leave no file; CENTER never writes one. The same holds for
   a run that PLANE starts. On a servo node's port the
   bench is not the run's: its automatic logs, `SUPPLnnn.CSV` for one, go on.
@@ -3254,7 +3254,7 @@ TEST is the automatic test of up to 9 servos in one run. The node's rail
 is the supply, and each port's INA3221 channel is that servo's meter. The
 run's steps, times and limits are SERVO > TEST's settings, read at START:
 the steps 4.80V, 6.00V, 7.40V and 8.40V that are ON, SETTLE, DWELL, TEST
-RANGE, BROWN-OUT with its LOWEST VOLTAGE and STEP, Idle current max,
+RANGE, BROWN-OUT with Brown-out minimum voltage and Brown-out step, Idle current max,
 Holding current max and Stall threshold. The tab adds 4 choices:
 
 | Choice | Values | Default |
@@ -3290,7 +3290,7 @@ A run, in its order:
 | IDLE | at the center: the idle current and its noise per channel | 1000ms |
 | MOVE ONE BY ONE | each channel in turn to the high end, held, back to the center; the others hold the center | each move's arrival, or 3000ms plus 150ms; the hold the longer of DWELL and 600ms |
 | MOVE ALL TOGETHER | every channel to the high end at once, held, back | as ONE BY ONE |
-| BROWN-OUT | from 5.00V down by STEP to LOWEST VOLTAGE: SET, SETTLE, IDLE, all to the high end and back; BACK is judged from OUT's last window at that voltage | every channel's movement gone, or the lowest voltage |
+| BROWN-OUT | from 5.00V down by Brown-out step to Brown-out minimum voltage: SET, SETTLE, IDLE, all to the high end and back; BACK is judged from OUT's last window at that voltage | every channel's movement gone, or the lowest voltage |
 
 The run's ARM passes the check a local ARM passes: a touch event lost
 since the START hold refuses it, no card opens, and the run ends with

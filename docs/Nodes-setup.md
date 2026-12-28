@@ -528,7 +528,7 @@ link having dropped in between, say. A write the node refuses reads `THE NODE DI
 flight, when the link drops is not sent again on the next link: the band
 reads `LINK LOST, THE NODE SETTING WAS NOT WRITTEN: SET IT AGAIN`.
 
-BOUND NODE shows the node's name. The panel keeps it in SETUP
+Bound node shows the node's name. The panel keeps it in SETUP
 (`SET_TEXT_PNODE_NAME`, `SET_TEXT_BNODE_NAME`) while SAFE, so it shows
 while the node is away. A node with a name advertises it as its complete
 name, so WIRELESS SEARCH lists it by its name (`XT90 MAIN`), also on a

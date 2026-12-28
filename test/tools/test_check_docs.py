@@ -299,15 +299,26 @@ def test_the_tree_passes_the_new_checks():
     assert problems == []
 
 
-def modules_tree(tree, shared, protocols, listed):
-    """The problems the module list check finds for a tree of modules."""
+def modules_tree(tree, shared, protocols, listed, german=None):
+    """The problems the module list check finds for a tree of modules.
+
+    Args:
+        tree: The temporary repository.
+        shared: The folders under shared/.
+        protocols: The folders under protocols/.
+        listed: The modules Building.md's tree lists.
+        german: Those of Building-de.md, @p listed without it.
+    """
     for root, names in (("shared", shared), ("protocols", protocols)):
         for name in names:
             (tree / root / name).mkdir(parents=True)
     (tree / "docs").mkdir()
-    (tree / "docs" / "Building.md").write_text(
-        "```\n" + "".join("    %s/   text\n" % n for n in listed) + "```\n",
-        encoding="utf-8")
+    for page, names in (("Building.md", listed),
+                        ("Building-de.md",
+                         listed if german is None else german)):
+        (tree / "docs" / page).write_text(
+            "```\n" + "".join("    %s/   text\n" % n for n in names)
+            + "```\n", encoding="utf-8")
     problems = []
     cd.check_shared_modules(problems)
     return problems
@@ -325,7 +336,15 @@ def test_a_protocol_module_the_tree_omits_fails(tree, monkeypatch):
     """A protocol module the tree omits fails."""
     monkeypatch.setattr(cd, "DOCS", tree / "docs")
     assert modules_tree(tree, ["gfx"], ["ppm", "kst"], ["gfx", "ppm"]) == [
-        "Building.md: the tree omits protocols/kst/"]
+        "Building.md: the tree omits protocols/kst/",
+        "Building-de.md: the tree omits protocols/kst/"]
+
+
+def test_a_module_the_german_tree_alone_omits_fails(tree, monkeypatch):
+    """The German page's tree is held to the folders by itself."""
+    monkeypatch.setattr(cd, "DOCS", tree / "docs")
+    assert modules_tree(tree, ["gfx"], ["ppm"], ["gfx", "ppm"], ["gfx"]) == [
+        "Building-de.md: the tree omits protocols/ppm/"]
 
 
 def test_one_name_in_both_roots_fails(tree, monkeypatch):
@@ -340,7 +359,8 @@ def test_a_tree_without_protocols_is_read(tree, monkeypatch):
     """A tree without protocols is read."""
     monkeypatch.setattr(cd, "DOCS", tree / "docs")
     assert modules_tree(tree, ["gfx"], [], []) == [
-        "Building.md: the tree omits shared/gfx/"]
+        "Building.md: the tree omits shared/gfx/",
+        "Building-de.md: the tree omits shared/gfx/"]
 
 
 def suite_tree(tree, status, names="gfx\n    kst_reg\n    kst_wire"):

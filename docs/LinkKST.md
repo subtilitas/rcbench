@@ -113,7 +113,7 @@ then PWM with bit 4 clear. A REBOOT with `CMD` bit 5 waits in
 LEAVING before PWM (since 4.30,
 [the wait after a supply cycle](#the-wait-after-a-supply-cycle)). REBOOT is also taken in PWM, for a servo that is
 to restart: the same cycle, with no pulse on the port during it. Both
-times, 1000ms each, are the owner's values. A Chaservo left programming
+times, 1000ms each, are set by the project. A Chaservo left programming
 mode after 4000ms and more without power, and entered it from a power-up
 1000ms before the sync (bench, 2026-10-16). The shortest time without power,
 the time a servo needs to start, and the supply voltage it accepts in

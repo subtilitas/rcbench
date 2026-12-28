@@ -377,7 +377,7 @@ ESP32-P4 display board (schematic of 2025-09-25) it reaches the GT911 touch
 controller (0x5D), the ES8311 audio codec, the ES7210 audio ADC, the camera
 connector and a 4-pin I2C header. The header carries this bus's SDA (GPIO7)
 and SCL (GPIO8). The silkscreen
-orders its four pins VCC, GND, SDA, SCL (the owner's photo of the board,
+orders its four pins VCC, GND, SDA, SCL (photo of the board,
 2026-10-22). A jumper by the VCC pin selects 5V or 3V3 for it; its factory
 position is not known. Check the jumper with a meter before connecting a lead.
 Whether the bus has pull-ups on the board is not measured. The touch

@@ -1469,7 +1469,7 @@ Der Vermerk gehört zu einem Servo. Ein Servo, das an einem anderen Port
 gelesen wird, auch an dem mit derselben Nummer eines Servo Moduls oder des Prüfstands, ist nicht dieses Servo, und ebenso wenig eines mit einem
 Register, das weder den Wert des Abbilds vor dem Schreiben noch den Wert
 hält, den das Schreiben hinterlassen sollte: `Der unterbrochene Schreibvorgang betraf ein anderes Servo.` `Es war an GPIO 13 angeschlossen. Verwirf den Vermerk unter ZURÜCKSPIELEN.` Bei einem Vermerk ohne Pin nennt die Zeile den Port: `Es war an
-Port 1.` Solange das steht, wird nichts zurückgespielt, geändert oder
+Port 1 angeschlossen. Verwirf den Vermerk unter ZURÜCKSPIELEN.` Solange das steht, wird nichts zurückgespielt, geändert oder
 geschrieben, und **ZURÜCKSPIELEN** enthält nur den Eintrag zum Verwerfen.
 **VERLASSEN** und ein **VERBINDEN** des Servos des Schreibens bringen den
 Vergleich von oben. Ein Register ist ausgenommen: das Register mit dem niederwertigen Teil
