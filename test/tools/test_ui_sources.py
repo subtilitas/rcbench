@@ -15,7 +15,7 @@ import ui_sources
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 # The modules the renderers compile whole.
 WHOLE = ("shared/ui", "shared/plane", "shared/settings", "shared/esc",
-         "shared/servo", "shared/files")
+         "shared/servo", "shared/files", "shared/label", "shared/node_link")
 
 
 def test_a_new_file_in_a_subfolder_is_compiled(monkeypatch):

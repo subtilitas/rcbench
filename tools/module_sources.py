@@ -38,8 +38,6 @@ import pathlib
 import re
 import sys
 
-import check_layers
-
 REPO = pathlib.Path(__file__).resolve().parent.parent
 #: The folders whose subfolders are modules.
 ROOTS = ("shared", "protocols")
@@ -64,6 +62,8 @@ _DEFINED = re.compile(
     r"^(?!static\b|typedef\b|extern\b)[A-Za-z_][\w \t*]*?\b(\w+)\s*"
     r"(?=[(\[=;])",
     re.M)
+_C_COMMENT = re.compile(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"', re.S)
+_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]([^">\n]+)[">]', re.M)
 _WORD = re.compile(r"[A-Za-z_]\w*")
 _LISTS = re.compile(r"\b(?:set|list)\s*\(([^()]*)\)")
 
@@ -316,7 +316,8 @@ def unreached(root: pathlib.Path = REPO) -> list[str]:
         One sentence a file.
     """
     def text(path: pathlib.Path) -> str:
-        return check_layers.without_comments(
+        return _C_COMMENT.sub(
+            lambda m: m[0] if m[0][0] == '"' else " ",
             path.read_text(encoding="utf-8", errors="replace"))
 
     kinds = (".c", ".h", ".def", ".S")
@@ -336,7 +337,7 @@ def unreached(root: pathlib.Path = REPO) -> list[str]:
     while todo:
         path = todo.pop()
         code = text(path)
-        found = [h for _, name in check_layers.includes(path.name, code)
+        found = [h for name in _INCLUDE.findall(code)
                  for h in headers.get(name.rsplit("/", 1)[-1], [])]
         if path.suffix == ".h":
             code = "\n".join(line for line in code.splitlines()
