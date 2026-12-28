@@ -609,13 +609,13 @@ Konsolen-Builds rufen ihn auf.
 
 Die Dauer jedes Treiberaufrufs ist nicht bekannt; H1 hält sie mit dem
 Konsolentest fest. Sein Stationsschritt (`IOMCU_CONSOLE=ON`, Port 0 an
-GPIO 13, Logikanalysator bei 1.65V):
+GPIO 13, Logikanalysator bei 1,65V):
 
 | Befehl | Bestanden |
 | --- | --- |
-| `oyline 13 tx` | Bitzeit 8.68µs auf 0.5% genau; 3 Anfragen zu 12B dekodieren wie gesendet mit gültiger CRC; das Pad innerhalb 1 Bit nach jedem letzten Stoppbit freigegeben, die Leitung high am Pull-up; low am Pull-down im geparkten Zustand |
+| `oyline 13 tx` | Bitzeit 8,68µs auf 0,5% genau; 3 Anfragen zu 12B dekodieren wie gesendet mit gültiger CRC; das Pad innerhalb 1 Bit nach jedem letzten Stoppbit freigegeben, die Leitung high am Pull-up; low am Pull-down im geparkten Zustand |
 | `oyline 13 rx` | `match=1 crc_ok=1 framing=0`, dann `framing=1` für die Anfrage mit einem Stoppbit low |
-| `oyline 13 cut` | die Leitung fällt 0.5ms in die Anfrage hinein am Pull-down auf low |
+| `oyline 13 cut` | die Leitung fällt 0,5ms in die Anfrage hinein am Pull-down auf low |
 
 Die Session-Schritte von H1 nutzen `yge` der Konsole im selben Build
 ([Die Bench-Konsole](BenchConsole-de.md#die-yge-page)):

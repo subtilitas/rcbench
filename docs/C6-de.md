@@ -172,7 +172,7 @@ Auf UPDATES ist der C6 Schritt 3: Meldet er eine andere Version oder einen
 anderen Build als das C6-Image des Release und sind die Schritte davor erledigt, trägt seine
 Karte `2s HALTEN ZUM C6-FUNK-UPDATE`
 ([Bildschirme, Die Schritte](Screens-de.md#die-schritte)).
-Die Zeile C6 RADIO auf SETUP > UPDATES > EINZELNE UPDATES (OPTIONEN, Zeile
+Die Zeile C6-FUNK auf SETUP > UPDATES > EINZELNE UPDATES (OPTIONEN, Zeile
 Einzelne Updates; [Bildschirme, Einzelne Updates](Screens-de.md#einzelne-updates))
 zeigt die Version, die der C6 beim
 ersten Start seiner Verbindung gemeldet hat, oder `nicht gemeldet`, die
@@ -278,7 +278,7 @@ GPIO54 des Panels treibt ihn.
 2. Verdrahte einen 3,3V-USB-UART-Adapter (Universal Asynchronous
    Receiver-Transmitter): sein RX an H4 TXD0, sein TX an H4 RXD0, sein GND an
    H4 GND. Lege H4 IO9 auf GND.
-3. Schalte das Panel ein. Öffne weder WI-FI noch das Halten C6 RADIO: ein
+3. Schalte das Panel ein. Öffne weder WI-FI noch das Halten von C6-FUNK: ein
    Wi-Fi-Start setzt den C6 über GPIO54 zurück und beendet das Flashen.
 4. Flashe ohne Reset durch den Adapter (seine Leitungen DTR und RTS
    erreichen keinen Pin des C6):
@@ -292,7 +292,7 @@ GPIO54 des Panels treibt ihn.
    esptool 5 schreibt den Befehl `write-flash`, esptool 4 `write_flash`.
 5. Schalte das Panel aus, nimm IO9 von GND, schalte es ein und starte Wi-Fi
    einmal. Die Konsole zeigt `c6: C6: esp_hosted firmware 2.13.0 build 1
-   (rcbench build 1), host 2.13.0`, die Zeile C6 RADIO
+   (rcbench build 1), host 2.13.0`, die Zeile C6-FUNK
    `C6-Funk: 2.13.0b1. Release: 2.13.0b1.`
 
 Das zusammengeführte Image schreibt die ganze Partitionstabelle, also werden
@@ -334,7 +334,7 @@ danach einen DMA-Puffer je Paket. Auf einem Panel mit 0.24.1-rc2
 (Konsolenlog des Testers, 2026-12-15) waren bei laufenden Tasks 20.107 Bytes
 internes RAM frei, der Start der Karte fand 608 Bytes in einem Block, und 15
 Versuche endeten mit `sdmmc_allocate_aligned_buf: not enough mem`. Dann
-zeigt die Zeile C6 RADIO `C6-Funk: ZU WENIG INTERNER RAM.`, ihr graues
+zeigt die Zeile C6-FUNK `C6-Funk: ZU WENIG INTERNER RAM.`, ihr graues
 Halten `ZU WENIG INTERNER RAM für die Verbindung zum C6-Funk. Starte das
 Panel neu.`, Schritt 3 von UPDATES `ZU WENIG RAM` und WI-FI `WLAN konnte nicht starten, zu wenig Speicher ist frei. Starte das Panel neu.` Der erste Start der Verbindung
 schreibt den RAM davor und nach dem Aufbau:
@@ -358,7 +358,7 @@ ausfällt (`fw_c6_on_link_fail()` in `shared/fwupdate/fw_c6.c`, `c6_link.c`):
 | Ausfall | Was folgt |
 | --- | --- |
 | Bevor Wi-Fi zum ersten Mal lief, in einem Start mit Bluetooth LE: der C6 antwortet beim Start von Bluetooth LE nicht (dem ersten Nutzer der Verbindung nach dem Einschalten), oder die Verbindung fällt aus, während der Host startet | der C6 bleibt im Reset; der Alarm `C6-Funk beim Start ausgefallen. Das Panel startet ohne Bluetooth neu.`; das Panel startet einmal neu, frühestens 3s später, und nur, wenn keine Sperre von `fw_c6_bench_busy()` gilt: ARMED oder ein wartendes ARM, Netzteilausgang oder PROG 5V an, das Update des C6 oder des IOmcu, Download oder Installation des Panels, das Update oder der Image-Abruf eines Funkgeräts, ein Servo- oder ESC-Programmer an einem Port des IOmcu oder eines Moduls, ein offener Aufzeichnungslauf, ein Kartenauftrag (DATEIEN, ein Schreiben der WLAN-Seite, ein Screenshot oder eine Logikanalysator-Sicherung), der Abruf der Platinenzeichnung, eine Einstellungssicherung oder ein Etikettendruck. Solange der Neustart aussteht, werden ARM, EIN des Netzteils, PROG 5V EIN, der Start eines Programmers, das IOmcu-Update und die Installation des Panels wie bei einem C6-Update abgelehnt (sonst `C6-Funk beim Start ausgefallen. Schalte auf SAFE, Ausgänge aus: Neustart ohne Bluetooth.`, alle 30s erneut) |
-| Im Start nach diesem Neustart | Bluetooth LE startet nicht; der Wi-Fi-Start setzt den C6 zurück (GPIO54) und baut die Verbindung auf wie bei jedem Start; die Zeile C6 RADIO zeigt unter den Versionen `Bluetooth ist aus, der C6 startete nicht: Starte das Panel neu.`, jedes Bluetooth-Gerät `BLUETOOTH AUS: C6-FEHLER`; das Update C6 RADIO läuft wie in jedem Start |
+| Im Start nach diesem Neustart | Bluetooth LE startet nicht; der Wi-Fi-Start setzt den C6 zurück (GPIO54) und baut die Verbindung auf wie bei jedem Start; die Zeile C6-FUNK zeigt unter den Versionen `Bluetooth ist aus, der C6 startete nicht: Starte das Panel neu.`, jedes Bluetooth-Gerät `BLUETOOTH AUS: C6-FEHLER`; das Update C6-FUNK läuft wie in jedem Start |
 | Ein zweiter Ausfall in diesem Start | der C6 bleibt bis zum nächsten Neustart im Reset; kein weiterer Neustart |
 | Nachdem Wi-Fi im Start einmal lief | der C6 bleibt bis zum nächsten Neustart im Reset; kein Neustart |
 

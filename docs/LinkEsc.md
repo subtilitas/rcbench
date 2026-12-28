@@ -21,7 +21,7 @@ The panel selects an operation and supplies a draft.
 
 | Target | Taken when |
 |---|---|
-| Output slot 0 to 7 | its driver is set, it is bound, and its first channel has the throttle role (DShot, bidirectional DShot, PPM or servo PWM) |
+| Output slot 0 to 15 (the panel binds 0 to 7) | its driver is set, it is bound, and its first channel has the throttle role (DShot, bidirectional DShot, PPM or servo PWM) |
 | Programming port 0 to 3 | its FUNC is DShot and the IOmcu holds its pin |
 
 Any other slot or port is refused with `NO_PIN`. Only this pin moves: other throttle

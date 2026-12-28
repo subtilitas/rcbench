@@ -865,7 +865,7 @@ The test needs Node.js 24. `E2E_PORT` names another port than 4180. The
 test makes 44 runs; 36 of them take 29s on the development machine; the job's time on the CI
 runner is not measured.
 
-What the mock does not do: the access code (Browser writes CODE), the ZIP
+What the mock does not do: the access code (Browser writes ACCESS CODE), the ZIP
 of the card, the firmware update, `PANEL_BUSY`, a full card and the panel's
 hold on WI-FI. Its Host and Origin checks take the mock's own port where the
 panel takes port 80 only. The page's behaviour with the panel's 4 sockets and

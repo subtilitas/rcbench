@@ -135,7 +135,7 @@ est. ms and est. fps: not measured
 | `settings-list` | SETUP mit offener Liste PANEL, Chrome gecacht |
 | `wifi-keys` | WI-FI mit offener WLAN-Tastatur, in jedem Frame eine Taste getippt |
 | `wifi-idle` | WI-FI mit laufendem WLAN-Hotspot, die Leerlaufzeit in jedem Frame 1s kürzer: die Seite zeigt sie in ganzen Minuten, also wird nichts neu gezeichnet |
-| `imu` | SETUP > WIRELESS > IMU mit einem Winkelframe in jedem Frame, X 0.1° vom vorigen entfernt: die Wertfelder von Winkel X und Frames neu gezeichnet, jedes auf sich selbst beschnitten |
+| `imu` | SETUP > WIRELESS > IMU mit einem Winkelframe in jedem Frame, X 0,1° vom vorigen entfernt: die Wertfelder von Winkel X und Frames neu gezeichnet, jedes auf sich selbst beschnitten |
 | `imu-hold` | SETUP > WIRELESS > IMU bis KALIBRIEREN gescrollt, ein Finger auf dessen 2s HALTEN: KALIBRIEREN: der Knopf neu gezeichnet, auf sich selbst beschnitten |
 | `balance-node` | BALANCE mit verbundenem Auswuchtmodul und einem Bericht in jedem Frame, dessen Betrag, Winkel, Drehzahl und Qualität vom vorigen abweichen: die vier Werte VIBRATION, WINKEL, DREHZAHL und SIGNAL in ihren Boxen neu gezeichnet |
 | `node-graph` | GRAFIK auf SERVO MODUL mit einem Fenster des Moduls in jedem Frame: neun Grafiken neu gezeichnet. Das Modul sendet 10 oder 20 Fenster pro Sekunde |
@@ -499,8 +499,7 @@ Prüfstandskonsole](BenchConsole-de.md)) hat einen Task mehr.
 | --- | --- | ---: | ---: | ---: |
 | `console` | `console_task`, die seriellen Ports zur Konsole des IOmcu, `ble scan`, `scan` mit den Zonen des QR-Scanners und `scan <text>` an den Scan-Ablauf, `la get` an den Control-Task (`panel_console.c`) | 4.096 | 1.616 | 1.440 |
 
-Die tiefste Kette von `runlog` bindet die SD-Karte ein: das RENAME eines
-Flugzeugs (`panel_plane_card_serve()`, `plane_store_run()`, `pst_rename()`,
+Die tiefste Kette von `runlog` bindet die SD-Karte ein: das UMBENENNEN eines Modells (`panel_plane_card_serve()`, `plane_store_run()`, `pst_rename()`,
 `io_walk()`, `storage_walk()`), das erneute Einbinden einer Karte, die aufgehört
 hat zu antworten (`storage_read_end()`, `mount_locked()`), `f_mkfs()` unter dem Einbinden
 und den Zeitstempel, den es schreibt (`get_fattime()`, `localtime_r()`, die

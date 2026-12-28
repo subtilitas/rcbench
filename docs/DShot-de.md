@@ -330,7 +330,7 @@ Treibers erkennt eine verlorene Invertierung.
 ### Ein gestoppter Pin wird low getrieben
 
 Zwischen den Frames eines Laufs liegt die Leitung über den Pull-up des Pads
-auf high, 32 bis 86kΩ an 3.3V. Ein Pin, der keine Frames sendet, nicht: ab der
+auf high, 32 bis 86kΩ an 3,3V. Ein Pin, der keine Frames sendet, nicht: ab der
 Zuordnung und ab jedem Stopp treibt der IOmcu ihn low. Eine Leitung, die ohne
 Frames high liegt, ist die Eintrittsbedingung der Bootloader der ESC-Firmware
 Familie S (BLHeli_S), Bluejay und AM32.

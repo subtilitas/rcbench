@@ -427,13 +427,13 @@ edge oder raw eines Captures in die Samples der Datei umsetzt
 - Der Modus raw schreibt jedes Sample, wie es aufgenommen wurde. Bei 1 bis
   4 Pins wird jedes 4-Bit-Sample zu 1 Byte.
 - Der Modus edge dehnt seine Stempel zu Samples mit der Stempelrate: 1MHz
-  bei Stempeln von 1us, 12MHz bei Stempeln von 83.3ns. Sample i hält die
+  bei Stempeln von 1us, 12MHz bei Stempeln von 83,3ns. Sample i hält die
   Pegel nach jeder Flanke bis einschließlich des Ticks dieses Samples.
-- Eine Datei hält höchstens 64MiB Samples: 67.1s bei 1MHz, 5.59s bei
+- Eine Datei hält höchstens 64MiB Samples: 67,1s bei 1MHz, 5,59s bei
   12MHz. Ein längerer Edge-Capture wird mit der Stempelrate geteilt durch
   den kleinsten Teiler der Rate geschrieben, der in 64MiB passt und jede
   Flanke auf einem eigenen Sample hält (`la_sr_edge_divisor()`): 6MHz für
-  einen 12MHz-Capture von bis zu 11.2s. Ein Capture, dessen Flanken für
+  einen 12MHz-Capture von bis zu 11,2s. Ein Capture, dessen Flanken für
   jeden solchen Teiler zu dicht liegen, wird abgelehnt.
 - Ein Capture ohne Samples schreibt eine Datei mit einem leeren Chunk.
   sigrok-cli liest sie als 0 Samples.

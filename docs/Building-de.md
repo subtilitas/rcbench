@@ -74,6 +74,7 @@ rcbench/
     prnengine/            Etikettendrucker aus Beschreibungsdateien: Leser der Druckerdatei, Templates, Bildstrom, Job-Maschine, die eingebauten Dateien; kein Pin-Treiber; Panel und Host-Suite
     tps55285/             Register des Buck-Boost-Wandlers TPS55285: Felder, Reset-Werte, Schreibmasken, Skalierung jedes Codes · Target-Registermodell: Bus-Ereignisse hinein, Registerabbild und Änderungsflags heraus · I2C-Adapter für die Ereignisse eines I2C-Target-Blocks; Pin-Treiber auf den beiden I2C-Blöcken des RP2350 (rpbb-Firmware); Host-Suite
     mcp4728/              MCP4728-DAC mit 4 Kanälen, 12 Bit, über I2C: Multi-Write-Bytes, Auslesen der Register, Code-Umrechnung · PIO-I2C-Controller (RP2350) für seinen Bus (rpbb-Firmware); Host-Suite
+    supvan/               Druckprotokoll der Supvan-Etikettendrucker der T50-Serie: Frames, Status, Materialdatensatz, Druckpuffer, Datenframes, Job-Maschine, LZMA-Encoder nur mit Literalen; kein Pin-Treiber; Panel und Host-Suite
     printers/             Beschreibungsdateien von Etikettendruckern (.prn), Daten und kein Code: der T50M Pro und die Formatreferenz
   firmware/
     panel/                ESP-IDF-Projekt (ESP32-P4)
@@ -369,9 +370,9 @@ geht so an P3 und an den Header H8:
   sind das andere freie Paar. Header H8 ist UART0, die Konsole: seine
   UART-Pins (1, 3 und 4) bleiben frei; sein GND-Pin führt die Masse des
   Scanners.
-- Mit SETUP, SENSORS, Scanner OFF ist UART1 nicht installiert und IO4 und
-  IO5 sind Eingänge ohne Pull. ON installiert UART1 mit dem Pull-down an
-  IO5: Ein Pin ohne Modul liest low (NOT CONNECTED), ein Modul, das high
+- Mit SETUP, SENSORS, Scanner AUS ist UART1 nicht installiert und IO4 und
+  IO5 sind Eingänge ohne Pull. EIN installiert UART1 mit dem Pull-down an
+  IO5: Ein Pin ohne Modul liest low (NICHT VERBUNDEN), ein Modul, das high
   ruht, wird erkannt. Der Task `scan` (Kern 0, Priorität 2, alle 20ms)
   findet die Baudrate des Moduls, setzt die Zonen, die der Bench braucht,
   und speichert sie im Modul (`shared/scanner/include/gm861.h`).
@@ -410,7 +411,7 @@ Support Package 3.0.1 und seine Demo-Firmware (Commit 9fcd49a8 vom
 
 | Teil | Was es ist | Nutzung im Panel |
 | --- | --- | --- |
-| Y3 | Quarz 32.768kHz, 2,0 x 1,2mm, 22pF nach GND auf jeder Seite, 10MΩ parallel, an GPIO0 (XTAL_32K_N) und GPIO1 (XTAL_32K_P) | genutzt: Der RTC-Timer zählt ihn (`CONFIG_RTC_CLK_SRC_EXT_CRYS` in `firmware/panel/sdkconfig.defaults`); ein Quarz, der nicht anschwingt, lässt ihn auf dem internen RC-Oszillator |
+| Y3 | Quarz 32,768kHz, 2,0 x 1,2mm, 22pF nach GND auf jeder Seite, 10MΩ parallel, an GPIO0 (XTAL_32K_N) und GPIO1 (XTAL_32K_P) | genutzt: Der RTC-Timer zählt ihn (`CONFIG_RTC_CLK_SRC_EXT_CRYS` in `firmware/panel/sdkconfig.defaults`); ein Quarz, der nicht anschwingt, lässt ihn auf dem internen RC-Oszillator |
 | BAT1 | Knopfzellenhalter CR1220, "RTC BAT", an VDD_BAT des ESP32-P4 (Pin 102); 3V3 lädt ihn über D1 (B5819WS) ohne Vorwiderstand; C41 1uF | nicht genutzt. Waveshare: nur wiederaufladbare Zellen mit 3 bis 3,3V. Ob eine Platine mit Zelle kommt, ist nicht bekannt |
 
 Der ESP32-P4 kann seinen RTC-Timer an VDD_BAT weiterlaufen lassen, aber nur
@@ -429,7 +430,7 @@ Was das Panel stattdessen tut
   zwei seiner Speicherregister, die nur ein Einschalten zurücksetzt
   (`CONFIG_LIBC_TIME_SYSCALL_USE_RTC_HRT`, die Vorgabe).
 - Die Uhr ist so gut wie der langsame Takt des RTC-Timers. Mit dem Quarz Y3
-  (32.768kHz) beträgt die Abweichung höchstens etwa 30ppm, gemessen über
+  (32,768kHz) beträgt die Abweichung höchstens etwa 30ppm, gemessen über
   65min. Auf dem internen RC-Oszillator, der Rückfallebene, ist sie kein
   fester Wert: 584ppm über 2h04min in einem Lauf, unter 15ppm über 1h51min
   in einem anderen. Die Abweichung summiert sich nur über einen
@@ -455,7 +456,7 @@ Was das Panel stattdessen tut
 
 ### Der langsame RTC-Takt
 
-Der RTC-Timer zählt den Quarz Y3 mit 32.768kHz an GPIO0 und GPIO1. Keine
+Der RTC-Timer zählt den Quarz Y3 mit 32,768kHz an GPIO0 und GPIO1. Keine
 andere Funktion der Panel-Firmware nutzt diese beiden Pins. ESP-IDF v6.1
 startet den Quarz und fällt auf den internen RC-Oszillator (136kHz
 nominal) zurück, wenn er nicht anschwingt:
@@ -470,7 +471,7 @@ nominal) zurück, wenn er nicht anschwingt:
 2. Der Start der Anwendung zählt 3000 Takte des Quarzes gegen den
    Hauptquarz mit 40MHz (`CONFIG_RTC_CLK_CAL_CYCLES=3000`), etwa 92ms.
    Eine Zählung, die in die Zeitgrenze läuft oder mehr als 0,05% von
-   32.768kHz abweicht, gibt 0 zurück
+   32,768kHz abweicht, gibt 0 zurück
    (`components/esp_hw_support/port/esp32p4/rtc_time.c`, Zeilen 177 bis
    195).
 3. Eine Zählung mit 0 wird wiederholt, 4 Versuche insgesamt. Nach dem
@@ -496,7 +497,7 @@ Geschätzte Startzeiten, aus den Taktzahlen im Quelltext berechnet, nicht gemess
 | Langsamer Takt | Zählungen beim Start | Zeit |
 | --- | --- | --- |
 | Interner RC, `CONFIG_RTC_CLK_SRC_INT_RC` | 1024 Takte bei 136kHz | etwa 8ms |
-| Quarz, der den ersten Versuch besteht | 3000 Takte bei 32.768kHz, zweimal | etwa 183ms |
+| Quarz, der den ersten Versuch besteht | 3000 Takte bei 32,768kHz, zweimal | etwa 183ms |
 | Quarz ohne Takt | 4 Versuche bis zur Zeitgrenze, dann 3000 Takte des RC | etwa 1,25s, wenn die Zeitgrenze von 3000 x 4096 Zählschritten in Takten zu 40MHz zählt; die Quellen von ESP-IDF nennen die Einheit nicht |
 
 Ein Update vom Panel aus schreibt einen Anwendungsplatz und lässt den
@@ -582,7 +583,7 @@ cmake --build test/host/build --target wa_page_dump
 . $IDF_PATH/export.sh
 idf.py -C firmware/panel set-target esp32p4
 idf.py -C firmware/panel build
-idf.py -C firmware/panel -p /dev/ttyACM0 flash monitor    # COMx on Windows
+idf.py -C firmware/panel -p /dev/ttyACM0 flash monitor    # COMx unter Windows
 
 # Panel mit den Farbbalken des DSI-Hosts für 3s beim Start, für einen
 # ersten Blick auf eine Platine
@@ -878,7 +879,7 @@ speichert mit dem ETag der Ablehnung; Upload, Upload über einen vorhandenen
 Namen mit der Frage, neuer Ordner, Rename, Move und Delete (auch abgebrochen,
 ein Lauf mit Label samt seinem Bericht ohne Label,
 und ein Ordner, der eine Datei enthält); HERUNTERLADEN und INFO; die
-Schreib-Buttons bei ARMED, bei Browser writes OFF und bei HOLD. Jeder Test
+Schreib-Buttons bei ARMED, bei Schreiben per Browser AUS und bei HALTEN. Jeder Test
 schlägt außerdem bei einem nicht abgefangenen Skriptfehler der Seite fehl.
 
 ```bash
@@ -894,7 +895,7 @@ Der Test braucht Node.js 24. `E2E_PORT` nennt einen anderen Port als 4180. Der
 Test macht 44 Läufe; 36 davon dauern 29s auf dem Entwicklungsrechner; die Zeit des Jobs auf dem
 CI-Runner ist nicht gemessen.
 
-Was der Mock nicht tut: den Zugangscode (Browser writes CODE), das ZIP der
+Was der Mock nicht tut: den Zugangscode (Schreiben per Browser ZUGANGSCODE), das ZIP der
 Karte, das Firmware-Update, `PANEL_BUSY`, eine volle Karte und das Halten auf
 WI-FI am Panel. Seine Prüfungen von Host und Origin nehmen den eigenen Port
 des Mocks, wo das Panel nur Port 80 nimmt. Das Verhalten der Seite mit den

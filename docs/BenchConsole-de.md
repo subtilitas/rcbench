@@ -349,10 +349,10 @@ und antwortet `oyline armed`.
 |---|---|
 | `tx` | geparkt 20ms; zuhören 20ms; die Anfrage 3-mal, jede bis zu ihrer Freigabe und gefolgt von 40ms Zuhören; geparkt 20ms |
 | `rx` | zuhören 5ms; die Anfrage über die Overrides des Pins auf das Pad getrieben; zuhören 5ms; die Anfrage noch einmal mit einem Low-Stoppbit an ihrem fünften Byte und 2 Idle-Bitzeiten danach; zuhören 5ms; geparkt 5ms |
-| `cut` | zuhören 5ms; die Anfrage, 0.5ms nach ihrem Start geparkt; geparkt 20ms; zuhören 5ms; die Anfrage bis zu ihrer Freigabe; zuhören 5ms; geparkt 20ms |
+| `cut` | zuhören 5ms; die Anfrage, 0,5ms nach ihrem Start geparkt; geparkt 20ms; zuhören 5ms; die Anfrage bis zu ihrer Freigabe; zuhören 5ms; geparkt 20ms |
 
 Geparkt ist ein Eingang mit Pull-down, zuhören ein Eingang mit Pull-up.
-Jede Einspeisung von `rx` blockiert die Hauptschleife für ihre 12B, 1.04ms.
+Jede Einspeisung von `rx` blockiert die Hauptschleife für ihre 12B, 1,04ms.
 
 ```
 oyline open gpio=13 bit=8680ns div=81+97/256

@@ -675,7 +675,7 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   und ARMED (ein ARM schreibt die Grenzen des Servoprofils, bevor es wirkt),
   und alle 500ms. Steht in einem Paar die höhere Grenze zuerst, nimmt das Panel
   es wie der IOmcu, von der niedrigeren zur höheren. Eine Page ist eine Lesung
-  von 32 Registern, 10 CAN-Frames (Controller Area Network), 1.55ms. Ein Puls steht nur im Zustand `LIVE` bei
+  von 32 Registern, 10 CAN-Frames (Controller Area Network), 1,55ms. Ein Puls steht nur im Zustand `LIVE` bei
   ARMED von RECEIVER aus; was die Liste sonst zeigt, steht in
   [Empfänger auf PWM-Ausgängen](Receivers-de.md#empfänger-auf-pwm-ausgängen).
 - AUS schreibt `ENABLE` 0 als erste Übertragung des nächsten 5ms-Durchlaufs des
