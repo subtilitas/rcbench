@@ -3,6 +3,7 @@
 
 [[problem]]
 id = "supply-output-off"
+number = 84
 where = ["supply", "band"]
 texts = ["ALERT_PDMINI_SAG", "ALERT_PDMINI_OFF", "ALERT_SUPPLY_TRIP", "ALERT_SUPPLY_OFF_REMOTE", "ALERT_SUPPLY_SILENT", "ALERT_SUPPLY_NO_READING"]
 
@@ -40,6 +41,7 @@ more = "[Screens: Netzteil](Screens-bench-de.md#netzteil)"
 
 [[problem]]
 id = "supply-not-switching"
+number = 85
 where = ["supply", "band"]
 texts = ["SUP_ON_NOT_ANSWERING", "ALERT_SUPPLY_REFUSED_ON", "ALERT_PDMINI_SWITCH", "ALERT_PDMINI_SET", "ALERT_PDMINI_OLD", "ALERT_NO_SUPPLY_PAGE", "ALERT_PDMINI_PINS", "ALERT_PDMINI_WIRING_LIVE", "ALERT_PDMINI_WIRING", "ALERT_SUPPLY_CHANGED"]
 
@@ -85,6 +87,7 @@ more = "[Screens: Netzteil](Screens-bench-de.md#netzteil); [Screens: Die Zeilen 
 
 [[problem]]
 id = "supply-on-not-taken"
+number = 86
 where = ["supply", "band"]
 texts = ["ALERT_ON_AFTER_STOP", "ALERT_ON_AFTER_OFF", "ALERT_P5_AFTER_OFF", "ALERT_ON_AFTER_EDIT", "ALERT_P5_TOUCH", "ALERT_ON_PAIRING", "SUP_HELD_REFUSED", "SUP_HELD_REFUSED_ESC", "P5_LOCKED"]
 
@@ -128,6 +131,7 @@ more = "[Carrier: Das Feld PROG 5V](Carrier-de.md#das-feld-prog-5v)"
 
 [[problem]]
 id = "prog5v-missing"
+number = 87
 where = ["supply", "band"]
 texts = ["ALERT_P5_MISSING", "ALERT_P5_LOST", "ALERT_P5_NO_ANSWER"]
 
@@ -159,6 +163,7 @@ more = "[Carrier: PROG 5V fehlt oder ausgefallen](Carrier-de.md#prog-5v-fehlt-od
 
 [[problem]]
 id = "sensor-setup-refused"
+number = 88
 where = ["band", "setup"]
 texts = ["ALERT_SENSE_PINS_UNSET", "ALERT_SENSE_SAME_ADDR", "ALERT_SENSE_PINS", "ALERT_SENSE_I228_SETUP", "ALERT_SENSE_I228_RANGE", "ALERT_SENSE_I3221_SETUP", "ALERT_SENSE_DARK", "ALERT_SENSE_LIMITS", "ALERT_SENSE_KEPT"]
 
@@ -202,6 +207,7 @@ more = "[Screens: SENSORS: die Strommonitore](Screens-setup-de.md#sensors-die-st
 
 [[problem]]
 id = "sensor-not-answering"
+number = 89
 where = ["band", "setup"]
 texts = ["ALERT_SENSE_SILENT", "ALERT_SENSE_SILENT_FOUND", "ALERT_SENSE_WRONG", "ALERT_SENSE_STUCK", "ALERT_I3221_RESET"]
 
@@ -216,7 +222,7 @@ do_table = [
   ["`INA228 does not answer at 0x45, but one does at 0x44. Set that address on SENSORS.`", "The scan found a device at another address. Set that address on SENSORS."],
   ["`The device at 0x40 (1408h) is no INA3221 and is not used. Check the address on SENSORS.`", "Something answers at the part's address with another identity. The device is not used. Check the address on SENSORS."],
   ["`The sensor bus is blocked, the panel tries to free it. If it stays, check the sensor wires.`", "The IOmcu found SDA or SCL held low and clocks the bus free. If the line stays, check the sensor wires."],
-  ["`INA3221 has reset. Check its power supply.`", "The IOmcu found the INA3221 on its power-on set-up and set it up again 1000ms later. The line shows once per reset. The windows of those 1000ms hold no samples."],
+  ["`INA3221 has reset. Check its power.`", "The IOmcu found the INA3221 on its power-on set-up and set it up again 1000ms later. The line shows once per reset. The windows of those 1000ms hold no samples."],
 ]
 more = "[Screens: SENSORS: the current monitors](Screens-setup.md#sensors-the-current-monitors)"
 
@@ -231,12 +237,13 @@ do_table = [
   ["`INA228 antwortet nicht unter 0x45, eines unter 0x44. Stelle diese Adresse auf SENSORS ein.`", "Die Suche fand ein Gerät unter einer anderen Adresse. Stelle diese Adresse auf SENSORS ein."],
   ["`Gerät an 0x40 (1408h) ist kein INA3221 und bleibt ungenutzt. Prüfe die Adresse auf SENSORS.`", "Etwas antwortet unter der Adresse des Bausteins mit einer anderen Kennung. Das Gerät wird nicht benutzt. Prüfe die Adresse auf SENSORS."],
   ["`Sensorbus blockiert, das Panel versucht ihn zu lösen. Bleibt es dabei, prüfe die Sensorkabel.`", "Der IOmcu fand SDA oder SCL tief gehalten und taktet den Bus frei. Bleibt die Zeile, prüfe die Sensorkabel."],
-  ["`INA3221 hat sich zurückgesetzt. Prüfe seine Stromversorgung.`", "Der IOmcu fand den INA3221 in seiner Einschalt-Einstellung und stellte ihn 1000ms später neu ein. Die Zeile erscheint einmal je Zurücksetzen. Die Fenster dieser 1000ms enthalten keine Messwerte."],
+  ["`INA3221 hat sich zurückgesetzt. Prüfe seine Versorgung.`", "Der IOmcu fand den INA3221 in seiner Einschalt-Einstellung und stellte ihn 1000ms später neu ein. Die Zeile erscheint einmal je Zurücksetzen. Die Fenster dieser 1000ms enthalten keine Messwerte."],
 ]
 more = "[Screens: SENSORS: die Strommonitore](Screens-setup-de.md#sensors-die-strommonitore)"
 
 [[problem]]
 id = "sensor-over-range"
+number = 90
 where = ["band", "servo"]
 texts = ["ALERT_SENSE_I228_CLIPPED", "ALERT_SENSE_OVER", "ALERT_SENSE_OVER_LOST"]
 
@@ -268,6 +275,7 @@ more = "[Screens: SENSORS: die Strommonitore](Screens-setup-de.md#sensors-die-st
 
 [[problem]]
 id = "iomcu-too-old-for-feature"
+number = 91
 where = ["band", "setup"]
 texts = ["ALERT_NO_SENSE_PAGE", "ALERT_SERVO_METER_OLD", "ALERT_ENC_OLD", "ALERT_NO_TONE_PAGE"]
 

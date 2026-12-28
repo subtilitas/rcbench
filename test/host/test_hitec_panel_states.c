@@ -25,6 +25,7 @@
 #include "link_pages_hitec.h"
 #include "link_pages_status.h"
 #include "link_version.h"
+#include "ui_problem.h"
 
 #include "ui_board.h"
 #include "ui_keypad.h"
@@ -733,6 +734,24 @@ TEST_CASE(an_unsafe_refusal_follows_the_heartbeat_fault)
     }
 }
 
+/* As KST's: a warning ends with the number of its problem, news with none. */
+TEST_CASE(a_warning_ends_with_its_problems_number)
+{
+    char want[HITEC_PANEL_LINE + UI_PROBLEM_WORD + 3];
+    hitec_prog_msg_t m = { .id = HITEC_PROG_MSG_TIMEOUT,
+                           .level = HITEC_PROG_WARN, .seq = 77u };
+
+    open_en();
+    ((hitec_prog_t *)model())->msg = m;
+    CHECK(ui_problem_of(TX_HP_TIMEOUT) != 0u);
+    snprintf(want, sizeof(want), "%s (Problem %u)", TR(HP_TIMEOUT),
+             ui_problem_of(TX_HP_TIMEOUT));
+    CHECK_STR_EQ(hitec_panel_shown_bottom(), want);
+    m.level = HITEC_PROG_INFO;
+    ((hitec_prog_t *)model())->msg = m;
+    CHECK_STR_EQ(hitec_panel_shown_bottom(), TR(HP_TIMEOUT));
+}
+
 int main(void)
 {
     RUN(the_state_line_follows_the_link);
@@ -756,6 +775,7 @@ int main(void)
     RUN(the_state_line_names_a_d_series_leave);
     RUN(a_note_that_does_not_fit_above_the_message_is_not_drawn);
     RUN(an_unsafe_refusal_follows_the_heartbeat_fault);
+    RUN(a_warning_ends_with_its_problems_number);
     free(fb);
     return test_summary("hitec_panel_states");
 }

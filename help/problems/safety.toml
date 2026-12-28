@@ -3,6 +3,7 @@
 
 [[problem]]
 id = "stop-latched"
+number = 34
 where = ["band", "stop"]
 texts = ["ALERT_STOP_HELD"]
 
@@ -55,6 +56,7 @@ more = "[STOP: anhalten und lösen](Stop-de.md)"
 
 [[problem]]
 id = "stop-not-reset"
+number = 35
 where = ["band", "stop"]
 texts = ["ALERT_STOP_NO_CONFIRM", "ALERT_STOP_HOLD_BROKEN"]
 
@@ -105,6 +107,7 @@ more = "[STOP: anhalten und lösen](Stop-de.md)"
 
 [[problem]]
 id = "screen-stalled"
+number = 36
 where = ["band", "stop"]
 texts = ["ALERT_SCREEN_STALLED"]
 
@@ -148,6 +151,7 @@ more = """\
 
 [[problem]]
 id = "touch-no-answer"
+number = 37
 where = ["band"]
 texts = ["ALERT_TOUCH_NO_ANSWER"]
 
@@ -183,6 +187,7 @@ more = "[Das Alarmband](Screens-de.md#das-alarmband)"
 
 [[problem]]
 id = "panel-restarted"
+number = 38
 where = ["band"]
 texts = ["ALERT_START_FAULT", "ALERT_START_SUPPLY"]
 
@@ -240,6 +245,7 @@ more = """\
 
 [[problem]]
 id = "arm-update-running"
+number = 39
 where = ["band", "updates"]
 texts = ["ALERT_ARM_C6", "ALERT_ARM_CU", "ALERT_ARM_DEVUPD", "ALERT_SUPPLY_UPD", "ALERT_P5_UPD", "ALERT_PROG_UPD"]
 
@@ -284,7 +290,7 @@ see = """\
   es fertig ist.`"""
 why = """\
   ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des \
-  Leistungsmoduls oder des Wuchtmoduls. Das WLAN startet währenddessen \
+  Leistungsmoduls oder des Auswuchtmoduls. Das WLAN startet währenddessen \
   nicht. AUS, DISARM, STOP und das VERLASSEN einer Programmierung werden \
   nie abgelehnt."""
 do = "Warte das Ende des Updates ab."
@@ -299,6 +305,7 @@ more = "[Das Update über SDIO](C6-de.md#das-update-über-sdio)"
 
 [[problem]]
 id = "programmer-holds-port"
+number = 40
 where = ["band", "servo"]
 texts = ["ALERT_ARM_PROG", "ALERT_P5_HELD"]
 

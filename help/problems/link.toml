@@ -3,6 +3,7 @@
 
 [[problem]]
 id = "no-iomcu"
+number = 20
 where = ["boot"]
 texts = ["BF_NOIO_TITLE", "BF_NOIO_TEXT", "BF_TAP_CONTINUE"]
 
@@ -71,6 +72,7 @@ more = "[Die Verbindung in Betrieb nehmen](Bringup-de.md#iomcu)"
 
 [[problem]]
 id = "bus-fault"
+number = 21
 where = ["boot"]
 texts = ["CAN_SILENT", "CAN_CORRUPT", "CAN_LOSSY", "CAN_DROPPED", "BF_HOLD"]
 
@@ -112,6 +114,7 @@ more = "[Der Bus-Fehler-Bildschirm](Bringup-de.md#der-bus-fehler-bildschirm)"
 
 [[problem]]
 id = "bus-fault-silent"
+number = 22
 where = ["busfault"]
 texts = ["BF_TITLE_FAULT", "CAN_SILENT", "BF_SILENT_MEANS", "BF_SILENT_1", "BF_SILENT_2", "BF_SILENT_3"]
 
@@ -162,6 +165,7 @@ more = "[Der Bus-Fehler-Bildschirm](Bringup-de.md#der-bus-fehler-bildschirm)"
 
 [[problem]]
 id = "bus-fault-altered"
+number = 23
 where = ["busfault"]
 texts = ["CAN_CORRUPT", "BF_CORRUPT_MEANS", "BF_CORRUPT_1", "BF_CORRUPT_2", "BF_CORRUPT_3", "BF_TWISTED"]
 
@@ -206,6 +210,7 @@ more = "[Der Bus-Fehler-Bildschirm](Bringup-de.md#der-bus-fehler-bildschirm)"
 
 [[problem]]
 id = "bus-fault-lossy"
+number = 24
 where = ["busfault"]
 texts = ["CAN_LOSSY", "BF_LOSSY_MEANS", "BF_LOSSY_1", "BF_LOSSY_2", "BF_TWISTED", "BF_LOSSY_4"]
 
@@ -249,6 +254,7 @@ more = "[Der Bus-Fehler-Bildschirm](Bringup-de.md#der-bus-fehler-bildschirm)"
 
 [[problem]]
 id = "bus-fault-dropped"
+number = 25
 where = ["busfault"]
 texts = ["CAN_DROPPED", "BF_DROPPED_MEANS"]
 
@@ -292,6 +298,7 @@ more = "[Der Bus-Fehler-Bildschirm](Bringup-de.md#der-bus-fehler-bildschirm)"
 
 [[problem]]
 id = "link-lost-bus-off"
+number = 26
 where = ["busfault"]
 texts = ["BF_TITLE_LOST", "BF_BUS_OFF_TEXT", "BF_BUS_REJOIN_TEXT", "BF_BUS_OFF_MEANS", "BF_BUS_REJOIN_MEANS", "BF_REJOIN_1", "BF_REJOIN_2", "BF_REJOIN_3"]
 
@@ -349,6 +356,7 @@ more = "[Bus off](Link-de.md#bus-off)"
 
 [[problem]]
 id = "link-lost-no-answer"
+number = 27
 where = ["busfault"]
 texts = ["BF_BUS_RUNNING_TEXT", "BF_BUS_RUNNING_MEANS", "BF_RUNNING_1", "BF_RUNNING_2", "BF_RUNNING_3"]
 
@@ -390,6 +398,7 @@ more = "[Der Bus-Fehler-Bildschirm](Bringup-de.md#der-bus-fehler-bildschirm)"
 
 [[problem]]
 id = "can-controller-stopped"
+number = 28
 where = ["busfault"]
 texts = ["BF_BUS_STOPPED_TEXT", "BF_BUS_STOPPED_MEANS", "BF_BUS_UNKNOWN_TEXT", "BF_BUS_UNKNOWN_MEANS", "BF_STOPPED_3"]
 
@@ -434,6 +443,7 @@ more = "[Der Bus-Fehler-Bildschirm](Bringup-de.md#der-bus-fehler-bildschirm)"
 
 [[problem]]
 id = "arm-no-heartbeat"
+number = 29
 where = ["band"]
 texts = ["ALERT_ARM_HEARTBEAT", "ALERT_ARM_HWSTOP"]
 
@@ -476,6 +486,7 @@ more = "[Der Heartbeat-Draht](FirstRun-de.md#3-der-heartbeat-draht)"
 
 [[problem]]
 id = "supply-off-stopped"
+number = 30
 where = ["band", "supply"]
 texts = ["ALERT_SUPPLY_REFUSED_FAILSAFE", "ALERT_P5_FAILSAFE"]
 
@@ -522,6 +533,7 @@ more = "[Verhalten bei Linkausfall](Link-de.md#verhalten-bei-linkausfall)"
 
 [[problem]]
 id = "supply-off-no-heartbeat"
+number = 31
 where = ["band", "supply"]
 texts = ["ALERT_SUPPLY_REFUSED_BEAT", "ALERT_P5_NO_BEAT"]
 
@@ -568,6 +580,7 @@ more = "[Der Heartbeat-Draht](FirstRun-de.md#3-der-heartbeat-draht)"
 
 [[problem]]
 id = "firmware-mismatch"
+number = 32
 where = ["band"]
 texts = ["ALERT_MISMATCH"]
 
@@ -617,6 +630,7 @@ more = "[Protokoll](Link-de.md#protokoll)"
 
 [[problem]]
 id = "iomcu-watchdog"
+number = 33
 where = ["band"]
 texts = ["ALERT_IOMCU_WATCHDOG"]
 

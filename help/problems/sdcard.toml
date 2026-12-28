@@ -3,6 +3,7 @@
 
 [[problem]]
 id = "card-not-fat"
+number = 99
 where = ["sdcard"]
 texts = ["LOG_CARD_NO_FAT", "SPLASH_CARD_NO_FAT"]
 
@@ -40,6 +41,7 @@ more = "[Das Format der SD-Karte](Screens-bench-de.md#das-format-der-sd-karte)"
 
 [[problem]]
 id = "run-not-recorded"
+number = 100
 where = ["band", "sdcard"]
 texts = ["ALERT_NO_CARD_RUN", "ALERT_CARD_NO_FAT_RUN", "ALERT_CARD_UNREADABLE", "ALERT_CARD_FULL", "ALERT_CARD_SLOW"]
 
@@ -83,6 +85,7 @@ more = """\
 
 [[problem]]
 id = "recording-incomplete"
+number = 101
 where = ["band", "sdcard"]
 texts = ["ALERT_CARD_GAPS", "ALERT_CARD_ROWS_PAST", "ALERT_CARD_ROWS_SHORT", "ALERT_CARD_LAST_WRITE"]
 
@@ -142,6 +145,7 @@ more = """\
 
 [[problem]]
 id = "logs-folder"
+number = 102
 where = ["sdcard"]
 
 [problem.en]
@@ -183,6 +187,7 @@ more = """\
 
 [[problem]]
 id = "date-1980"
+number = 103
 where = ["sdcard"]
 texts = ["FM_INFO_NO_TIME"]
 
@@ -215,6 +220,7 @@ more = "[Zeitzone und Uhr](Screens-setup-de.md#panel-zeitzone-und-uhr)"
 
 [[problem]]
 id = "wifi-buttons-grey"
+number = 104
 where = ["wifi"]
 texts = ["WF_NEEDS_1", "WF_NEEDS_2", "WF_NEEDS_UPDATE"]
 

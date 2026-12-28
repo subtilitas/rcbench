@@ -6,6 +6,23 @@ history is in git.
 
 ## Unreleased
 
+- SERVO: the four rows of SERVO LABEL stand on a list of their own. The lists of the hub, LIVE, TEST, LIMIT RUN and
+  RUDDER AUTO have one row SERVO LABEL with the active servo's id; a tap opens ID prefix, SERVO ID, NEW ID, DUT name and
+  PRINT on one page, and the home tag goes back to the same place of the list it came from. The five lists are 4 rows
+  shorter each. Names and stored settings are the same ([Servo](docs/Servo.md#servo-label-rows)).
+- An error names its entry on [Problems and solutions](docs/Problems.md): the alert band, the bus-fault screen, the
+  message line of the KST, Hitec, ESC wire and YGE programmers end with a number, `(Problem 34)`. The page, the web help
+  and `help/problems.json` carry the 104 numbers, the same in English and German. An error no entry names has no number.
+- The error texts are shorter, the action first: 20 words at most a line, 40 a box of the band. FAULT's HEARTBEAT and
+  LINK_SILENT, STOP's reset, SAFE PROG and INJECT had 45 to 81 words. The ESC wire and YGE messages fit their line
+  together with the number.
+- German texts: the rbmod-Carrier has one name on the panel, in the web flasher and in the documentation; the flasher and
+  6 pages said rbmod-Träger. Verbindung, Versorgung, Prüfstand and ausgelesen replace 8 uses of other words.
+- Developers: `tools/check_texts.py --check` holds each device's name to one spelling in the panel, the nodes, the web
+  pages and the documentation (`tools/device_names.py`), counts the words of the error texts (`tools/text_length.py`) and
+  wants a reason for a forbidden word that stays in a text table. `tools/problems.py` writes
+  `shared/text/include/ui_problems.def`, the panel's table of the problem numbers, and its `--check` holds it to the
+  source, so every number shown is one the page has.
 - Documentation: the reference of the screens is three pages. [Screens](docs/Screens.md) has what every screen shares
   and says where each section is, [Screens: working on the bench](docs/Screens-bench.md) the tiles of the menu,
   [Screens: SETUP](docs/Screens-setup.md) the tiles of SETUP. An existing link

@@ -174,3 +174,10 @@ ui_keypad_t *hitec_panel_keypad(void);
  * @return the overlay's keyboard
  */
 ui_textkey_t *hitec_panel_textkey(void);
+
+/**
+ * @brief The bottom line as drawn: the last message's lines, a warning's with
+ *        its problem's number.
+ * @return the text, "" for no message
+ */
+const char *hitec_panel_shown_bottom(void);

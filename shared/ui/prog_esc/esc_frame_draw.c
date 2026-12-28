@@ -7,6 +7,7 @@
  */
 #include "esc_frame_int.h"
 #include "prog_registry.h"
+#include "ui_problem.h"
 #include "ui_theme.h"
 
 /** @brief CANCEL's width. */
@@ -135,9 +136,16 @@ void ef_action_btn(gfx_canvas_t *c, const esc_frame_t *t, int i, const char *lab
 void ef_message(gfx_canvas_t *c, const esc_frame_t *t, const char *s, bool warn)
 {
     const bool note = t->note[0] != '\0';
+    const bool bad = note ? t->note_warn : warn;
+    char line[EF_LINE + UI_PROBLEM_WORD + 3];
 
-    ef_line(c, t->area.x + 10, ef_action_y() - 24, note ? t->note : s,
-            (note ? t->note_warn : warn) ? UI_C_WARN : UI_C_TEXT);
+    s = note ? t->note : s;
+    if (bad) {
+        ui_problem_line(s, line, sizeof(line));
+        s = line;
+    }
+    ef_line(c, t->area.x + 10, ef_action_y() - 24, s,
+            bad ? UI_C_WARN : UI_C_TEXT);
 }
 
 void ef_back_btn(gfx_canvas_t *c, const esc_frame_t *t)

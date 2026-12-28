@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the two Problems pages, the help's page and problems.json.
+"""Write the Problems pages, the help's page, problems.json and a table.
 
 help/problems/ holds every problem once, in English and German: what the
 person sees, where, the cause, the steps, the versions that show it and the
@@ -11,9 +11,12 @@ them
 - help/content/en/problems.md and help/content/de/problems.md, the page of
   the panel's web help, built by tools/help_site.py;
 - help/problems.json, the list for the website and for a program that
-  answers questions (a support bot).
+  answers questions (a support bot);
+- shared/text/include/ui_problems.def, the panel's texts with the number of
+  their problem, which the panel shows with an error (ui_problem.h).
 
-    tools/problems.py              write the four pages and the JSON file
+    tools/problems.py              write the four pages, the JSON file and
+                                   the panel's table
     tools/problems.py --check      fail on a file that differs, and on a
                                    source that breaks a rule below
     tools/problems.py --coverage   list the alerts, the bus fault and the
@@ -23,7 +26,9 @@ them
 
 --check fails when
 
-- a page or the JSON file differs from what the source gives;
+- a page, the JSON file or the panel's table differs from what the source
+  gives, so a number the panel shows is one the page has;
+- a problem has no number, or two have the same;
 - a text ID in `texts` is not in the tree's text tables or other places
   (tools/textdb.py), or the problem's prose in one language quotes none of
   it: the text of that language must stand in the prose in backticks,
@@ -57,6 +62,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # The folder of the source: index.toml and one <section id>.toml a section.
 SOURCE_PATH = "help/problems"
 JSON_PATH = "help/problems.json"
+# The panel's texts and the number of their problem.
+TABLE_PATH = "shared/text/include/ui_problems.def"
 LANGS = ("en", "de")
 
 # The pages written from the source, by language.
@@ -100,7 +107,7 @@ FIELDS = ("title", "see", "why", "why_table", "do", "steps", "do_table",
 TEXT_FIELDS = ("title", "see", "why", "do", "check", "limit", "more")
 TABLE_FIELDS = ("why_table", "do_table")
 REQUIRED = ("title", "see", "why")
-PROBLEM_KEYS = {"id", "section", "where", "texts", "from", "to", "en", "de"}
+PROBLEM_KEYS = {"id", "number", "section", "where", "texts", "from", "to", "en", "de"}
 PAGE_KEYS = {"title", "intro"}
 ID_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 VERSION_RE = re.compile(r"\d+\.\d+\.\d+(?:-rc\d+)?\Z")
@@ -287,10 +294,11 @@ def check_shape(data: dict, problems: list[str]) -> None:
             problems.append(f"{SOURCE_PATH}: section {sec['id']} twice")
         sections[sec["id"]] = len(sections)
     seen: set[str] = set()
+    numbers: set[int] = set()
     last = -1
     for prob in data.get("problem", []):
         pid = prob.get("id", "?")
-        missing = {"id", "section", "en", "de"} - set(prob)
+        missing = {"id", "number", "section", "en", "de"} - set(prob)
         if set(prob) - PROBLEM_KEYS or missing:
             problems.append(f"{SOURCE_PATH}: problem {pid}: keys are "
                             f"{', '.join(sorted(PROBLEM_KEYS))}; id, section, "
@@ -300,6 +308,12 @@ def check_shape(data: dict, problems: list[str]) -> None:
             problems.append(f"{SOURCE_PATH}: problem id {pid!r} is not "
                             "lower case words with hyphens, or is used twice")
         seen.add(pid)
+        number = prob["number"]
+        if type(number) is not int or number < 1 or number in numbers:
+            problems.append(f"{SOURCE_PATH}: problem {pid}: number "
+                            f"{number!r} is not a whole number from 1, or is "
+                            "used twice")
+        numbers.add(number)
         if prob["section"] not in sections:
             problems.append(f"{SOURCE_PATH}: problem {pid}: no section "
                             f"{prob['section']!r}")
@@ -586,6 +600,7 @@ def render_doc(data: dict, lang: str) -> str:
         for prob in probs:
             entry = prob[lang]
             out.append(f"\n### {entry['title']}\n\n")
+            out.append(f"Problem {prob['number']}\n\n")
             for key in ("see", "why", "do", "check", "limit", "more"):
                 lead = f"- **{labels[key]}:**"
                 body = entry.get(key, "")
@@ -703,6 +718,7 @@ def render_help(data: dict, lang: str) -> str:
         for prob in probs:
             entry = prob[lang]
             out.append(f"### {fix(entry['title'])}\n\n")
+            out.append(f"Problem {prob['number']}\n\n")
             for key in ("see", "why", "do", "check", "limit", "more"):
                 body = entry.get(key, "")
                 if key == "do":
@@ -771,7 +787,8 @@ def render_json(data: dict, texts: dict[str, textdb.Text]) -> str:
         "problems": [],
     }
     for prob in data.get("problem", []):
-        item: dict = {"id": prob["id"], "section": prob["section"],
+        item: dict = {"id": prob["id"], "number": prob["number"],
+                      "section": prob["section"],
                       "where": prob.get("where", []), "texts": []}
         for tid in prob.get("texts", []):
             text = texts.get(tid)
@@ -792,6 +809,61 @@ def render_json(data: dict, texts: dict[str, textdb.Text]) -> str:
     return json.dumps(doc, ensure_ascii=False, indent=1) + "\n"
 
 
+def numbered_texts(data: dict, texts: dict[str, textdb.Text]
+                   ) -> list[tuple[str, int]]:
+    """The panel's texts that a problem names, each with one number.
+
+    A text that several problems name goes to the one whose title quotes
+    it, else to the first of the page.
+
+    Args:
+        data: The parsed source.
+        texts: Every text of textdb.read_all(), by name.
+
+    Returns:
+        (text ID, the problem's number), in the order of the page.
+    """
+    out: dict[str, int] = {}
+    in_title: set[str] = set()
+    for prob in data.get("problem", []):
+        for tid in prob.get("texts", []):
+            text = texts.get(tid)
+            if (text is None or not text.macro
+                    or text.path != textdb.TABLE_PATH):
+                continue
+            quoted = quotes(text.en, prob["en"]["title"])
+            if tid not in out or (quoted and tid not in in_title):
+                out[tid] = prob["number"]
+            if quoted:
+                in_title.add(tid)
+    return list(out.items())
+
+
+def render_table(data: dict, texts: dict[str, textdb.Text]) -> str:
+    """The panel's table of the problems' numbers.
+
+    Args:
+        data: The parsed source.
+        texts: Every text of textdb.read_all(), by name.
+
+    Returns:
+        The file's text.
+    """
+    rows = "".join(f"UI_PROBLEM({tid}, {number})\n"
+                   for tid, number in numbered_texts(data, texts))
+    return ("""/**
+ * @file
+ * @brief The texts of ui_text.def that a problem of help/problems/ names,
+ *        each with the problem's number: UI_PROBLEM(text, number).
+ *
+ * Written by tools/problems.py; its --check holds this file to the source.
+ * Read by shared/ui/frame/ui_problem.c.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+""" + rows)
+
+
 def outputs(data: dict, texts: dict[str, textdb.Text]) -> dict[str, str]:
     """Every file the source gives.
 
@@ -807,6 +879,7 @@ def outputs(data: dict, texts: dict[str, textdb.Text]) -> dict[str, str]:
         out[DOC_PAGES[lang]] = render_doc(data, lang)
         out[HELP_PAGES[lang]] = render_help(data, lang)
     out[JSON_PATH] = render_json(data, texts)
+    out[TABLE_PATH] = render_table(data, texts)
     return out
 
 

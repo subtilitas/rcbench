@@ -3,6 +3,7 @@
 
 [[problem]]
 id = "which-node"
+number = 92
 where = ["nodes"]
 
 [problem.en]
@@ -41,6 +42,7 @@ more = "[Die Sensormodule](Nodes-de.md)"
 
 [[problem]]
 id = "arm-no-power-node"
+number = 93
 where = ["band", "nodes"]
 texts = ["ALERT_ARM_PNODE"]
 
@@ -86,6 +88,7 @@ more = """\
 
 [[problem]]
 id = "arm-power-node-setting"
+number = 94
 where = ["band", "nodes"]
 texts = ["ALERT_ARM_PNODE_UNREAD"]
 
@@ -143,6 +146,7 @@ more = """\
 
 [[problem]]
 id = "servo-node-rail-on"
+number = 95
 where = ["band", "nodes"]
 texts = ["ALERT_SRV_OFF_LATE_RAIL", "ALERT_SRV_OFF_LATE", "SNODE_ARM_OFF_LATE", "ALERT_SRV_LOST"]
 
@@ -197,6 +201,7 @@ more = """\
 
 [[problem]]
 id = "servo-node-pairing-failed"
+number = 96
 where = ["band", "nodes"]
 texts = ["SNODE_BOND_ALERT_FAIL", "SNODE_BOND_FAILED"]
 
@@ -253,6 +258,7 @@ more = "[Bonding](Nodes-servo-de.md#bonding)"
 
 [[problem]]
 id = "no-firmware-node"
+number = 97
 where = ["updates", "nodes"]
 texts = ["DEV_WHY_NO_IMAGE", "UPD_WIZ_T_NO_IMAGE"]
 
@@ -287,6 +293,7 @@ more = """\
 
 [[problem]]
 id = "ws169-dark"
+number = 98
 where = ["nodes"]
 
 [problem.en]

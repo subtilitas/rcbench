@@ -3,6 +3,7 @@
 
 [[problem]]
 id = "iomcu-no-can-update"
+number = 41
 where = ["band", "updates"]
 texts = ["ALERT_CU_USB"]
 to = "0.18.0"
@@ -41,6 +42,7 @@ more = "[Der IOmcu über CAN](FirstRun-de.md#der-iomcu-über-can)"
 
 [[problem]]
 id = "github-answer-unusable"
+number = 42
 where = ["updates"]
 texts = ["UPD_FAIL_UNEXPECTED", "UPD_REL_VERSION", "UPD_REL_TOO_BIG"]
 to = "0.23.18"
