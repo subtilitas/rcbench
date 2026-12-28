@@ -3068,8 +3068,8 @@ a raise of the set point. Nothing switches on after a trip without a new
 hold.
 Leaving SERVO NODE switches the node to SAFE when it is ARMED, its card
 waits, or an ARM went out from the screen that the node has not answered,
-also while no frame comes and the last one showed it so; the rail and the
-ports stay as they are, and the hub's tile names them (`RAIL ON`, `PORTS ON`).
+also while no frame comes and the last one showed it so, or none came on this
+link; the rail and the ports stay as they are, and the hub's tile names them (`RAIL ON`, `PORTS ON`).
 
 The node takes an ON only after an ARM held on its own screen on this link.
 Until then RAIL ON, a port's ON, ACTIVE PORTS ON and a raise of the set
@@ -3078,10 +3078,11 @@ point are grey, and a tap says
 panel's STOP latched they read `STOPPED: PRESS STOP, THEN HOLD IT 2s`; without a frame
 of the last 500ms `NOTHING FROM THE NODE YET: SWITCH IT ON`.
 
-While the node is linked and no frame came for 500ms, every OFF stays: RAIL
-OFF, a port's PORT OFF and DISARM for what was on in the last frame, for
-everything when no frame came on this link or an ON is on its way, and ALL
-PORTS OFF always. A press sends the OFF. Without a link nothing can be sent:
+While the node is linked and no frame came for 500ms, what is on is not known:
+the node's display or its app may have switched it on. Every OFF is there then,
+whatever the last frame showed: RAIL OFF, DISARM, ALL PORTS OFF, and PORT OFF of
+every port with a switch, of all 9 when no frame of this link named them. A
+press sends the OFF. Without a link nothing can be sent:
 ALL PORTS OFF is grey, and a tap says `NO LINK TO THE NODE`.
 
 ### CHANNELS

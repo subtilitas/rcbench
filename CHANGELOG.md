@@ -23,8 +23,10 @@ history is in git.
 - Guition JC3636K518C: after more encoder edges than the knob holds, 64 in 5ms, the detents that follow count. One could
   be missed.
 - SERVO NODE: an OFF goes out while the node is linked and sends no frame. ALL PORTS OFF, RAIL OFF, PORT OFF and DISARM
-  were gone then, and a press on the grey ALL PORTS OFF did nothing. Without a link it names the reason. Leaving the
-  screen then sends SAFE to a node whose last frame showed it ARMED.
+  were gone then, and a press on the grey ALL PORTS OFF did nothing. All of them are there, whatever the last frame
+  showed: the node's display or its app may have switched an output on since. Without a link it names the reason.
+  Leaving the screen then sends SAFE to a node whose last frame showed it ARMED, and to one that sent no frame on
+  this link.
 - SERVO NODE: the sign of a running log, the red dot with the file's name and time, shows in German too while the rail is
   on. The strip's longer German words pushed it out; now the rate and gaps, VIN and PORTS give way to it, in this order.
 - SERVO NODE > POWER, guide open: a tap on the guide's text over ALL PORTS OFF is the guide's alone. It closed the guide
@@ -150,6 +152,13 @@ history is in git.
   CMake lines for another project. `check_protocols.py` checks the three.
 - Developers: `tools/check_same_text.py` holds the set-up text that the pin drivers of KST, Hitec, the ESC signal wire and
   OpenYGE share to one text.
+- The boards' STEP models and those of the KiCad library show each board as its maker's file, drawing or photos do: parts,
+  pads, vias, markings and print, in the board's own color. The pictures of the boards have solder joints.
+- Holes and outlines of board models corrected: the Mini560's 8 corner holes are 1.5mm wide, not 1.0mm, and its enable hole
+  1.1mm, not 0.8mm; the PD trigger's 4 small holes lie 1.0mm from the edge, not 0.8mm; the PD Power Mini's outline has round
+  notches of 0.6mm radius at both short edges. The footprints are unchanged.
+- The case pictures show the screws, the threaded inserts and the XT60E-F sockets; those of the power node's case show its
+  cables with their lugs.
 - LIVE's CURRENT on a programming port of the rbmod carrier shows the PROG 5V's current, as the line under the card does.
   It showed the PD mini's, which does not feed that port.
 - The ARM row of LIVE, SWEEP and RUDDER has a dash while another row is red: it said `HOLD 2s` beside a grey ARM, such as

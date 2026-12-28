@@ -311,6 +311,7 @@ set(SRCS
     servo_node/srvn_req.c
     servo_node/srvn_model.c
     servo_node/srvn_screen.c
+    servo_node/srvn_gate.c
     servo_node/srvn_draw.c
     servo_node/srvn_tabs.c
     servo_node/srvn_graph.c
