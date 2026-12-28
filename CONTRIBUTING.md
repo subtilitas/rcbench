@@ -583,9 +583,8 @@ SETUP > PANEL.
    tree.
 5. **The router.** `shared/ui/frame/ui_router_screens.c` takes the include,
    a `case` in `ui_router_screen()` and a row of `k_openers` for each screen
-   that opens it, so that the home tag returns there. A `case` that is missing
-   compiles and answers the overview's table; `test_screen_table` fails on it
-   with the id's number.
+   that opens it, so that the home tag returns there. The compiler names an id
+   without a `case` (`-Wswitch`), and `-Werror` ends the host build on it.
 6. **The way in.** A tile, row or button of an existing screen calls the
    screen's open function. The include of the header from another folder
    of `shared/ui` needs an `OPEN` entry with its reason in
