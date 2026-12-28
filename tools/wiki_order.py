@@ -31,32 +31,32 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import argparse
-import os
 import pathlib
 import subprocess
 import sys
+
+from lib import git as lib_git
 
 
 class HistoryError(Exception):
     """A commit is missing from the history or git failed."""
 
 
-def git(git_dir: pathlib.Path, *args: str) -> subprocess.CompletedProcess:
+def ask(git_dir: pathlib.Path, *args: str) -> subprocess.CompletedProcess:
     """Run git on a repository, without raising on a non-zero exit.
+
+    A clone with a filter would fetch a commit it lacks from its remote; the
+    history in hand is the answer, so git asks nobody.
 
     Args:
         git_dir: The repository's git directory.
-        *args: The arguments after `git --git-dir DIR`.
+        *args: The git arguments.
 
     Returns:
         The finished process with text output.
     """
-    # A clone with a filter would fetch a commit it lacks from its remote;
-    # the history in hand is the answer, so git asks nobody.
-    env = {**os.environ, "GIT_NO_LAZY_FETCH": "1"}
-    return subprocess.run(["git", "--git-dir", str(git_dir), *args],
-                          capture_output=True, text=True, check=False,
-                          env=env)
+    return lib_git.completed(*args, root=git_dir,
+                             env={"GIT_NO_LAZY_FETCH": "1"})
 
 
 def has_commit(git_dir: pathlib.Path, sha: str) -> bool:
@@ -69,7 +69,7 @@ def has_commit(git_dir: pathlib.Path, sha: str) -> bool:
     Returns:
         True when git finds a commit object of that name.
     """
-    return git(git_dir, "cat-file", "-e", f"{sha}^{{commit}}").returncode == 0
+    return ask(git_dir, "cat-file", "-e", f"{sha}^{{commit}}").returncode == 0
 
 
 def order(git_dir: pathlib.Path, this: str, published: str) -> str:
@@ -94,18 +94,18 @@ def order(git_dir: pathlib.Path, this: str, published: str) -> str:
             raise HistoryError(
                 f"{name} {sha} is not in the history of the clone; the "
                 "order of the two commits is unknown")
-    if git(git_dir, "rev-parse", f"{this}^{{commit}}").stdout.strip() == \
-            git(git_dir, "rev-parse",
+    if ask(git_dir, "rev-parse", f"{this}^{{commit}}").stdout.strip() == \
+            ask(git_dir, "rev-parse",
                 f"{published}^{{commit}}").stdout.strip():
         return "identical"
-    behind = git(git_dir, "merge-base", "--is-ancestor", this, published)
+    behind = ask(git_dir, "merge-base", "--is-ancestor", this, published)
     if behind.returncode == 0:
         return "behind"
     if behind.returncode != 1:
         raise HistoryError(f"git merge-base --is-ancestor {this} {published}"
                            f" exited {behind.returncode}: "
                            f"{behind.stderr.strip()}")
-    ahead = git(git_dir, "merge-base", "--is-ancestor", published, this)
+    ahead = ask(git_dir, "merge-base", "--is-ancestor", published, this)
     if ahead.returncode == 0:
         return "ahead"
     if ahead.returncode != 1:

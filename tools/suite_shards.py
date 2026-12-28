@@ -36,6 +36,7 @@ import subprocess
 import sys
 
 from ci_shards import parse_shard
+from lib import proc
 
 # add_test([=[name]=] "program" "argument" ...), or the name as it is.
 ADD_TEST = re.compile(r"^add_test\((?:\[(=*)\[(.*?)\]\1\]|(\S+)) (.*)\)$",
@@ -60,11 +61,7 @@ class Test:
 
 def call(*command: str) -> str:
     """The output of a command; SuiteError when it fails."""
-    done = subprocess.run(command, capture_output=True, text=True,
-                          check=False)
-    if done.returncode:
-        raise SuiteError(f"{command[0]}: {done.stderr.strip()}")
-    return done.stdout
+    return proc.output_or_fail(command, fail=SuiteError)
 
 
 def programs(testfile: str) -> dict[str, list[str]]:

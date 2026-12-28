@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "settings_rig.h"
+#include "band_status.h"
 
 #include "outputs_screen.h"
 #include "picker_screen.h"
@@ -30,13 +31,6 @@ static void tap_stop(void)
 {
     const gfx_rect_t r = ui_band_stop_rect();
     tap(r.x + r.w / 2, r.y + r.h / 2);
-}
-
-static void set_armed(bool armed)
-{
-    ui_bench_status_t st = *ui_router_status();
-    st.armed = armed;
-    ui_router_set_status(&st);
 }
 
 /* Line @p i of the warning, or "" past the last. */
@@ -629,7 +623,7 @@ TEST_CASE(discard_is_refused_while_armed)
     settings_set(SET_PDMINI_TX, 4.0f);
     memset(s_seen_ids, 0, sizeof(s_seen_ids));
     settings_set_observer(every_id_observer);
-    set_armed(true);
+    set_armed_keeping(true);
     warn_up();
     CHECK(settings_screen_warning());
     ui_router_render(&s_c, 0);
@@ -640,11 +634,11 @@ TEST_CASE(discard_is_refused_while_armed)
     CHECK_EQ(s_seen_ids[SET_PDMINI_TX], 0);
 
     /* Pressed SAFE, released ARMED. */
-    set_armed(false);
+    set_armed_keeping(false);
     touch_event_t e = { .type = TOUCH_EVENT_DOWN,
                         .point = { .id = 1, .x = DISCARD_CX, .y = STRIP_CY } };
     ui_router_event(&e);
-    set_armed(true);
+    set_armed_keeping(true);
     e.type = TOUCH_EVENT_UP;
     ui_router_event(&e);
     CHECK(settings_screen_warning());
@@ -656,7 +650,7 @@ TEST_CASE(discard_is_refused_while_armed)
     CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
     CHECK(settings_save_asked());
     settings_cancel_save();
-    set_armed(false);
+    set_armed_keeping(false);
     settings_set_observer(NULL);
 }
 

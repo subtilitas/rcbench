@@ -73,17 +73,20 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import os
 import pathlib
 import re
 import shutil
 import signal
-import subprocess
 import sys
 import tempfile
 import time
 from dataclasses import asdict, dataclass
+
+from lib import git as lib_git
+from lib import proc
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 
@@ -439,39 +442,18 @@ class Stop(Exception):
     """The tool cannot go on; the message says why."""
 
 
-def git(*args: str) -> str:
-    """The output of git with @p args; raises Stop when it fails."""
-    proc = subprocess.run(["git", *args], cwd=REPO, capture_output=True,
-                          text=True)
-    if proc.returncode != 0:
-        raise Stop(f"git {' '.join(args)}: {proc.stderr.strip()}")
-    return proc.stdout
-
-
-def run(cmd: list[str], cwd: pathlib.Path, timeout: float) -> tuple:
-    """(exit code or None when stopped at @p timeout, output).
-
-    The command runs in its own process group, so a stop takes the compiler or
-    the test it started along.
+def git_in_repo() -> functools.partial:
+    """Give the function that runs git in REPO and raises Stop on a failure.
 
     Returns:
-        The exit code, None when the command was stopped at the timeout, and
-        its output.
+        A function of git's arguments that returns its standard output.
     """
-    proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, text=True,
-                            start_new_session=True)
-    try:
-        out, _ = proc.communicate(timeout=timeout)
-        return proc.returncode, out
-    except subprocess.TimeoutExpired:
-        os.killpg(proc.pid, signal.SIGKILL)
-        out, _ = proc.communicate()
-        return None, out
-    except BaseException:
-        os.killpg(proc.pid, signal.SIGKILL)
-        proc.wait()
-        raise
+    return functools.partial(lib_git.output_or_fail, fail=Stop, root=REPO)
+
+
+# (exit code or None when stopped at the timeout, output) of a command in its
+# own process group.
+run = proc.run_limited
 
 
 FAILED_TEST = re.compile(r"^\s*\d+/\d+ Test\s+#\d+: (\S+) .*\*\*\*", re.M)
@@ -495,8 +477,8 @@ class Bench:
 
     def copy(self) -> None:
         """Copy the tracked and untracked files into the bench."""
-        names = git("ls-files", "-z", "--cached", "--others",
-                    "--exclude-standard", "--", *COPIED).split("\0")
+        names = git_in_repo()("ls-files", "-z", "--cached", "--others",
+                              "--exclude-standard", "--", *COPIED).split("\0")
         for name in names:
             src = REPO / name
             if name and src.is_file():
@@ -583,6 +565,7 @@ def candidates(base: str, files: list[str]) -> list[Mutant]:
                 raise Stop(f"{name} is not a file")
             wanted[path.relative_to(REPO).as_posix()] = None
     else:
+        git = git_in_repo()
         fork = git("merge-base", base, "HEAD").strip()
         diff = git("diff", "-U0", "--no-color", "--no-ext-diff", fork,
                    "--", *MUTATED)

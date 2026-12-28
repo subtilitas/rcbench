@@ -13,20 +13,12 @@
  * SPDX-License-Identifier: MIT
  */
 #include "settings_rig.h"
+#include "band_status.h"
 
 #include "node_cfg_link.h"
 #include "rcnode.h"
 #include "ui_textkey.h"
 #include "../../shared/ui/controls/ui_textkey_test.h"
-
-/** @brief The band's status with the bench ARMED or SAFE. */
-static void set_armed(bool armed)
-{
-    ui_bench_status_t st;
-    memset(&st, 0, sizeof st);
-    st.armed = armed;
-    ui_router_set_status(&st);
-}
 
 /** @brief A linked node with its settings known. */
 static pnode_view_t linked(const char *name, uint8_t i228)

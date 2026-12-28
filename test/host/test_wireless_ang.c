@@ -16,20 +16,12 @@
 #include <math.h>
 
 #include "settings_rig.h"
+#include "band_status.h"
 
 #include "wl_search.h"
 
 #include "wireless_ang.h"
 #include "../../shared/ui/wireless/wl_search_test.h"
-
-/** @brief The band's status with the bench ARMED or SAFE. */
-static void set_armed(bool armed)
-{
-    ui_bench_status_t st;
-    memset(&st, 0, sizeof st);
-    st.armed = armed;
-    ui_router_set_status(&st);
-}
 
 /** @brief A view of a linked node sending angles, one found and bound. */
 static ang_view_t linked(void)

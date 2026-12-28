@@ -40,6 +40,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "wl_bind_rig.h"
+#include "band_status.h"
 
 #include "wireless_bal.h"
 
@@ -231,15 +232,6 @@ static spec_t found(uint8_t n, int bound)
     sp.bound = bound;
     sp.linked = bound >= 0;
     return sp;
-}
-
-/** @brief The band's status with the bench ARMED or SAFE. */
-static void set_armed(bool armed)
-{
-    ui_bench_status_t st;
-    memset(&st, 0, sizeof st);
-    st.armed = armed;
-    ui_router_set_status(&st);
 }
 
 /** @brief Every command @p d queued dropped. */

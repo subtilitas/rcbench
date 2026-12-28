@@ -40,11 +40,13 @@ SPDX-License-Identifier: MIT
 """
 
 import argparse
+import functools
 import json
 import pathlib
-import subprocess
 import sys
 from collections.abc import Callable, Iterable
+
+from lib import git as lib_git
 
 # What the configurator, its tests and the help are and read.
 # test/tools/test_pages_changes.py holds the three lists to the trigger paths
@@ -171,19 +173,8 @@ def pick_base(runs: dict, reachable: Callable[[str], bool]) -> str | None:
     return None
 
 
-def git(*args: str) -> subprocess.CompletedProcess:
-    """Run git in the current directory.
-
-    Args:
-        *args: The git arguments.
-
-    Returns:
-        The finished process, output as text; a non-zero exit is not
-        raised.
-    """
-    return subprocess.run(("git",) + args, capture_output=True, text=True,
-                          encoding="utf-8", errors="surrogateescape",
-                          check=False)
+# git in the directory the tool runs in; a non-zero exit is not raised.
+git = functools.partial(lib_git.completed, root=None)
 
 
 def is_ancestor(sha: str) -> bool:

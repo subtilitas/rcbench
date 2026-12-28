@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "settings_rig.h"
+#include "band_status.h"
 
 #include "sensors_rows.h"
 #include "settings_sensors.h"
@@ -136,17 +137,6 @@ static void open_on(setting_id_t id)
     const int y = show(id);
     CHECK(y > 0);
     tap(XV, y);
-}
-
-/**
- * @brief The bench ARMED or SAFE, as the control task reports it.
- * @param armed Whether it is ARMED.
- */
-static void set_armed(bool armed)
-{
-    ui_bench_status_t st = *ui_router_status();
-    st.armed = armed;
-    ui_router_set_status(&st);
 }
 
 /* ---------------------------------------------------------------- opening */
@@ -707,14 +697,14 @@ static bool hold_one(setting_id_t id)
 TEST_CASE(armed_steps_and_keypad_alike_and_a_held_row_refuses_both)
 {
     list_of(SET_CAT_SENSORS);
-    set_armed(true);
+    set_armed_keeping(true);
     open_on(SET_INA228_UOHM);
     type("300");
     key(UI_KEY_OK);
     CHECK_EQ(settings_get_int(SET_INA228_UOHM), 300);
     tap(PLUS_X + BTN_W / 2, show(SET_INA228_UOHM));
     CHECK_EQ(settings_get_int(SET_INA228_UOHM), 301);
-    set_armed(false);
+    set_armed_keeping(false);
 
     s_held = SET_INA228_UOHM;
     settings_set_hold(hold_one);
