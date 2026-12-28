@@ -120,3 +120,13 @@ the decoder skips. The project claims no right in the name.
 The full notice is in the repository's
 [README](../../README.md#legal-notice-and-disclaimer) and in the section
 "Trademarks" of [NOTICE](../../NOTICE).
+
+## Tests
+
+The suites run on the host. They are in `test/host` of the repository.
+
+| Suite | Holds |
+|---|---|
+| `test_pass_decode` | the pulse decoder |
+| `test_pass_ring` | the reader of the capture's ring |
+| `test_pass_pio` | the two PIO programs run in a model of the state machine |

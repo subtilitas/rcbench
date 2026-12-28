@@ -8,7 +8,8 @@
  * with the panel's DisplayYesNo the method is Numeric Comparison.  Up to
  * NBD_BONDS_MAX bonds in NimBLE's NVS store; a full store refuses a new
  * pairing (no bond is pushed out).  APP MODE is kept in NVS (namespace
- * `srvbond`, key `app`), on unless switched off.
+ * `srvbond`, key `app`): on when none is stored, off when it cannot be
+ * read (nbd_app_load()).
  *
  * SPDX-License-Identifier: MIT
  */

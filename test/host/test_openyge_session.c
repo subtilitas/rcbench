@@ -290,14 +290,14 @@ TEST_CASE(crc_errors_are_tried_three_times)
     sim.crc_n = OY_TRIES - 1u;
     CHECK_EQ(oy_session_read(&g_s), OY_BUSY);
     CHECK_EQ(sim_until(&g_s, OY_TABLE_CAP_MS), OY_OK);
-    CHECK_EQ(g_s.dec.crc_errors, OY_TRIES - 1u);
+    CHECK_EQ(g_s.dec.bad_crc, OY_TRIES - 1u);
 
     sim_reset(0);
     CHECK_EQ(sim_connect(&g_s), OY_OK);
     sim.crc_n = OY_TRIES;
     CHECK_EQ(oy_session_read(&g_s), OY_BUSY);
     CHECK_EQ(sim_until(&g_s, OY_TABLE_CAP_MS), OY_SILENT);
-    CHECK_EQ(g_s.dec.crc_errors, OY_TRIES);
+    CHECK_EQ(g_s.dec.bad_crc, OY_TRIES);
 }
 
 TEST_CASE(a_sequence_mismatch_is_tried_three_times)

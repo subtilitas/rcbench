@@ -89,6 +89,23 @@ history is in git.
   contrast.
 - Developers: `tools/check_palette.py` holds the contrast of every ink of both themes and finds a color written in a
   screen, `tools/ui_contrast.py` measures every word of every view.
+- Developers: the PD mini driver's choice of the next request and its handling of a reply are split by job
+  (`protocols/pdmini`), with the order and the timing as they were. `test_pdmini_jobs` holds 13 corners of that order.
+- KST and Hitec: the pin drivers clear the pin's direction in the PIO block when they close, as those of the ESC signal
+  wire and OpenYGE do. The block's next user of the pin finds nothing driven.
+- Servo node: an APP MODE that cannot be read at the start is OFF; it was ON. The BOND screen names in red a mode that was
+  not read and one that was not saved ([The servo node](docs/Nodes-servo.md)).
+- Dial and nodes: a hold-off for SETUP, a new name or a forgotten panel that comes while the Bluetooth LE advertising
+  starts is not missed: the advertising stops, or starts again with the new data.
+- Dial and nodes: Bluetooth LE advertising that does not start is started again every 1000ms. The device stayed
+  invisible until its next restart.
+- Developers: the counters of the byte decoders in `protocols/` have one name for one meaning. exbus's `packets` is
+  `frames`; openyge's `crc_errors` and `rejected` are `bad_crc` and `bad_form`; the `resyncs` of sbus and openyge, which
+  counted times and not bytes, are `drops`. The figures on RECEIVER and on the link pages are the same.
+- Developers: each folder of `protocols/` carries its LICENSE, and its README names the suites that hold the module and the
+  CMake lines for another project. `check_protocols.py` checks the three.
+- Developers: `tools/check_same_text.py` holds the set-up text that the pin drivers of KST, Hitec, the ESC signal wire and
+  OpenYGE share to one text.
 
 ## 0.24.1-rc8 - 2026-12-28
 

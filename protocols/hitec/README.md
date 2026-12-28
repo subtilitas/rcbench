@@ -918,7 +918,7 @@ after the answer's start bit, 1 after its stop bit, where the 16 bit times
 of the answer word would give 257; a start bit from 1 cycle to 6 bit times
 after the stop bit is taken and stamped; one right at the stop bit's end is
 not taken at its time; one LISTEN of 3,000,000us takes both `+` of the
-classic entry, 258ms apart, and the entry decoder takes the capture. `test/host/test_hitec_line.c` (13 cases) runs
+classic entry, 258ms apart, and the entry decoder takes the capture. `test/host/test_hitec_line.c` (14 cases) runs
 `rp2350/hitec_line.c` on a fake of the pico-sdk calls it makes
 (`test/host/fake_pico_hitec/`), whose receive channel takes a FIFO word
 only while the driver waits for it: a transaction past its time with a

@@ -83,7 +83,7 @@ TEST_CASE(the_printed_channel_packet_decodes_to_16_channels_of_1008us)
         CHECK_EQ(c[i], 8066u);
         CHECK_EQ(exbus_to_us(c[i]), 1008u);
     }
-    CHECK_EQ(d.packets, 1u);
+    CHECK_EQ(d.frames, 1u);
     CHECK_EQ(d.bad_crc, 0u);
     CHECK_EQ(d.resyncs, 0u);
 }
@@ -107,7 +107,7 @@ TEST_CASE(the_printed_requests_decode_and_carry_no_channels)
     CHECK(b != NULL);
     CHECK_EQ(n, 1u);
     CHECK_EQ(b[0], 0xF0u);
-    CHECK_EQ(d.packets, 2u);
+    CHECK_EQ(d.frames, 2u);
 }
 
 TEST_CASE(the_slaves_answer_is_not_a_packet_and_costs_its_bytes)
@@ -117,7 +117,7 @@ TEST_CASE(the_slaves_answer_is_not_a_packet_and_costs_its_bytes)
 
     exbus_decoder_reset(&d);
     CHECK_EQ(feed(&d, k_slave, sizeof(k_slave), &p), 0);
-    CHECK_EQ(d.packets, 0u);
+    CHECK_EQ(d.frames, 0u);
     CHECK(d.resyncs > 0u);
 }
 
@@ -172,7 +172,7 @@ TEST_CASE(the_packet_length_is_held_to_8_to_128)
         exbus_decoder_reset(&d);
         CHECK_EQ(feed(&d, seven, sizeof(seven), &p), 0);
         CHECK_EQ(feed(&d, big, sizeof(big), &p), 0);
-        CHECK_EQ(d.packets, 0u);
+        CHECK_EQ(d.frames, 0u);
         CHECK(d.resyncs >= 3u);
     }
 }
@@ -331,7 +331,7 @@ TEST_CASE(garbage_a_cut_packet_and_packets_behind_a_broken_one_are_found)
         CHECK_EQ(d.bad_crc, 1u);
         CHECK_EQ(d.len, 8u);
         CHECK(exbus_decode_byte(&d, 0x00u, &p));
-        CHECK_EQ(d.packets, 4u);
+        CHECK_EQ(d.frames, 4u);
         CHECK_EQ(d.len, 1u);   /* the byte that returned the 4th */
     }
 }

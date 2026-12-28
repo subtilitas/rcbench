@@ -71,3 +71,11 @@ INTERFACE library: `out_ppm.c` compiles in the target that links it, and
 
 A host build links `rcbench_ppm` alone; the folder `rp2350/` is added only
 where `pico_generate_pio_header` exists.
+
+## Tests
+
+The suites run on the host. They are in `test/host` of the repository.
+
+| Suite | Holds |
+|---|---|
+| `test_ppm` | the frame's layout |

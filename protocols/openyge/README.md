@@ -101,8 +101,9 @@ bool     openyge_motor_rpm(const openyge_params_t *p, uint32_t erpm,
 ```
 
 `openyge_decode_byte()` returns true when `out` contains a frame with a
-valid CRC. The decoder counts frames, CRC errors, resynchronisations and
-frames rejected for invalid contents.
+valid CRC. The decoder counts frames (`frames`), CRC errors (`bad_crc`), the
+times it dropped bytes in front of a frame (`drops`) and frames with a right CRC
+and invalid contents (`bad_form`).
 
 `openyge_session.h`:
 
@@ -183,3 +184,19 @@ not affiliated with them. The module is written from the specification in
 The full notice is in the repository's
 [README](../../README.md#legal-notice-and-disclaimer) and in the section
 "Trademarks" of [NOTICE](../../NOTICE).
+
+## Tests
+
+The suites run on the host. They are in `test/host` of the repository.
+
+| Suite | Holds |
+|---|---|
+| `test_openyge_frame` | the codec on good, short and damaged frames, and good ones behind noise |
+| `test_openyge_status` | the two meanings of the status byte |
+| `test_openyge_params` | the parameter cache: whole or not a table |
+| `test_openyge_map` | the access of each index, and each writable field at its ends and one past |
+| `test_openyge_guard` | each refusal of the guard, for a draft and for a frame |
+| `test_openyge_session` | the session up to a read: takeover, count limits, timeouts at 199ms and 201ms, retries, wraps |
+| `test_openyge_session_write` | the session's writes: the read before, one write per changed index, the read after, each way it ends, replies at 399ms and 401ms, an abort in each state |
+| `test_openyge_file` | the settings file: round trip, each refusal, the size cap |
+| `test_openyge_pio` | the PIO program run in a model of the state machine, and its arithmetic |

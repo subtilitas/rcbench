@@ -173,6 +173,7 @@ uint32_t nbs_sum(const nss_model_t *m)
     h = fnv(h, &m->bond.bonds, 1u);
     h = fnv(h, &m->bond.link, 1u);
     h = fnv(h, &m->bond.app_mode, sizeof m->bond.app_mode);
+    h = fnv(h, &m->bond.app_note, 1u);
     h = fnv(h, &m->rail_asked, sizeof m->rail_asked);
     h = fnv(h, &m->ports_on, sizeof m->ports_on);
     h = fnv(h, &m->ui.back_down, sizeof m->ui.back_down);
@@ -263,8 +264,14 @@ static void state_area(gfx_canvas_t *c, const nss_model_t *m)
                     GFX_ALIGN_CENTER);
         break;
     default:
-        /* What APP MODE lets a bond do without this screen. */
-        if (nss_free_runs(m)) {
+        /* An APP MODE not stored goes before what it lets a bond do without
+         * this screen. */
+        if (m->bond.app_note != NBD_APP_KEPT) {
+            gfx_text_in(c, line,
+                        nss_text(m->bond.app_note == NBD_APP_UNREAD
+                                     ? NSS_T_B_APP_UNREAD : NSS_T_B_APP_UNSAVED, L),
+                        &gfx_font_6x12, C_RED, 1, GFX_ALIGN_CENTER);
+        } else if (nss_free_runs(m)) {
             gfx_text_in(c, line, nss_text(NSS_T_B_FREE, L), &gfx_font_6x12, C_AMBER, 1,
                         GFX_ALIGN_CENTER);
         }
@@ -288,7 +295,8 @@ void nbs_draw(gfx_canvas_t *c, const nss_model_t *m)
         : link == NODE_BOND_LINK_OPEN ? C_AMBER : C_DIM);
     row(c, 2, nss_text(NSS_T_B_APP, L),
         nss_text(m->bond.app_mode ? NSS_T_B_APP_ON : NSS_T_B_APP_OFF, L),
-        m->bond.app_mode ? C_GREEN : C_AMBER);
+        m->bond.app_note != NBD_APP_KEPT ? C_RED
+        : m->bond.app_mode ? C_GREEN : C_AMBER);
     state_area(c, m);
     const gfx_rect_t off = nbs_off_rect(m);
     if (off.w > 0) {

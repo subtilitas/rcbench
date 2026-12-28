@@ -174,8 +174,8 @@ TEST_CASE(the_crc_covers_a_frame_of_the_longest_length_and_no_longer)
     for (size_t i = 0; i < OPENYGE_MAX_FRAME; ++i) {
         CHECK(!openyge_decode_byte(&d, f[i], &out));
     }
-    CHECK_EQ(d.rejected, 1u);
-    CHECK_EQ(d.crc_errors, 0u);
+    CHECK_EQ(d.bad_form, 1u);
+    CHECK_EQ(d.bad_crc, 0u);
     CHECK_EQ(d.frames, 0u);
 
     /* One bit of the stored CRC changed: the same frame fails its check. */
@@ -184,8 +184,8 @@ TEST_CASE(the_crc_covers_a_frame_of_the_longest_length_and_no_longer)
     for (size_t i = 0; i < OPENYGE_MAX_FRAME; ++i) {
         CHECK(!openyge_decode_byte(&d, f[i], &out));
     }
-    CHECK_EQ(d.crc_errors, 1u);
-    CHECK_EQ(d.rejected, 0u);
+    CHECK_EQ(d.bad_crc, 1u);
+    CHECK_EQ(d.bad_form, 0u);
 }
 
 TEST_CASE(a_v3_telemetry_frame_decodes_to_its_numbers)
@@ -200,7 +200,7 @@ TEST_CASE(a_v3_telemetry_frame_decodes_to_its_numbers)
     openyge_decoder_reset(&d);
     CHECK(feed(&d, buf, n, &f));
     CHECK_EQ(d.frames, 1);
-    CHECK_EQ(d.crc_errors, 0);
+    CHECK_EQ(d.bad_crc, 0);
     CHECK_EQ(f.hdr.legacy, false);
     CHECK_EQ(f.hdr.seq, 0x2A);
     CHECK_EQ(f.hdr.device, 0x01);
@@ -364,9 +364,9 @@ TEST_CASE(noise_ahead_of_a_frame_counts_as_resync_only)
     openyge_decoder_t d; openyge_frame_t f;
     openyge_decoder_reset(&d);
     CHECK(feed(&d, line, sizeof(noise) + n, &f));
-    CHECK_EQ(d.crc_errors, 0);
-    CHECK_EQ(d.rejected, 0);
-    CHECK(d.resyncs > 0);
+    CHECK_EQ(d.bad_crc, 0);
+    CHECK_EQ(d.bad_form, 0);
+    CHECK(d.drops > 0);
 }
 
 /* The buffer never holds a full OPENYGE_MAX_FRAME after a byte is handled, so
@@ -384,7 +384,7 @@ TEST_CASE(the_buffer_stays_below_the_longest_frame_on_any_input)
         else if ((x & 0x300u) == 0x100u) { b = OPENYGE_MAX_FRAME; }
         (void)openyge_decode_byte(&d, b, &f);
         CHECK(d.len < OPENYGE_MAX_FRAME);
-        CHECK_EQ(d.resyncs == 0xFFFFFFFFu, false);
+        CHECK_EQ(d.drops == 0xFFFFFFFFu, false);
     }
 }
 
@@ -405,7 +405,7 @@ TEST_CASE(a_real_frame_behind_a_false_sync_is_still_found)
     CHECK(feed(&d, line, sizeof(noise) + n, &f));
     CHECK_EQ(d.frames, 1);
     CHECK_EQ(f.hdr.seq, 7);
-    CHECK(d.resyncs > 0);
+    CHECK(d.drops > 0);
 }
 
 /* A frame whose CRC holds but whose length disagrees with its type is a
@@ -453,8 +453,8 @@ TEST_CASE(a_verifying_frame_with_an_impossible_shape_is_rejected_separately)
     openyge_decoder_t d; openyge_frame_t f;
     openyge_decoder_reset(&d);
     CHECK_EQ(feed(&d, buf, total, &f), false);
-    CHECK_EQ(d.rejected, 1);
-    CHECK_EQ(d.crc_errors, 0);   /* the CRC was fine; the shape was not */
+    CHECK_EQ(d.bad_form, 1);
+    CHECK_EQ(d.bad_crc, 0);   /* the CRC was fine; the shape was not */
 }
 
 TEST_CASE(an_unknown_frame_type_is_refused)

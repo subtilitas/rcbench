@@ -1,7 +1,8 @@
 /**
  * @file
- * @brief The part of the pico-sdk protocols/escwire/rp2350/ew_line.c calls, for
- *         test_ew_line.c: types and declarations.
+ * @brief The part of the pico-sdk that protocols/escwire/rp2350/ew_line.c and
+ *         protocols/kst/rp2350/kst_line.c call, for test_ew_line.c and
+ *         test_kst_line.c: types and declarations.
  *
  * The test defines the functions and keeps the pad's state, so it can see what
  * the driver leaves on the pin at each moment.  It says nothing about the
@@ -122,7 +123,10 @@ void sm_config_set_out_shift(pio_sm_config *c, bool right, bool autopull,
 void sm_config_set_in_shift(pio_sm_config *c, bool right, bool autopush,
                             uint thresh);
 void sm_config_set_clkdiv_int_frac8(pio_sm_config *c, uint32_t i, uint8_t f);
+void sm_config_set_clkdiv_int_frac(pio_sm_config *c, uint32_t i, uint8_t f);
 
+extern const pio_program_t kst_line_program;
+pio_sm_config kst_line_program_get_default_config(uint offset);
 extern const pio_program_t ew_line_program;
 pio_sm_config ew_line_program_get_default_config(uint offset);
 

@@ -98,3 +98,13 @@ from C++.
 
 A host build links `rcbench_phase_tap` alone; the folder `rp2350/` is added
 only where `pico_generate_pio_header` exists.
+
+## Tests
+
+The suites run on the host. They are in `test/host` of the repository.
+
+| Suite | Holds |
+|---|---|
+| `test_tone` | the tone detector on synthetic phase taps |
+| `test_edge_ring` | the pushed words and the ring a DMA (direct memory access) channel collects them in |
+| `test_tone_pio` | the PIO program run in a model of the state machine |

@@ -586,6 +586,7 @@ foreach(suite
     kst_connect_grey
     kst_cycle_wait
     kst_file
+    kst_line
     kst_link
     kst_panel
     kst_panel_edit
@@ -772,6 +773,7 @@ foreach(suite
     pass_ring
     pass_stats
     pdmini
+    pdmini_jobs
     perf_watch
     picker_cat
     picker_layout
@@ -1506,6 +1508,22 @@ target_include_directories(test_nc_glue PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/power"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch")
+# The node core's Bluetooth LE peripheral on a stand-in of NimBLE: when it
+# advertises, and the start made again after NimBLE refused one.
+rcbench_suite(nc_ble)
+target_sources(test_nc_ble PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/ble/nc_ble.c")
+target_include_directories(test_nc_ble PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/ble"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/devota/include")
+# The node core's NVS backend on a stand-in of ESP-IDF's nvs.h.
+rcbench_suite(nc_nvs)
+target_sources(test_nc_nvs PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/store/nc_nvs.c")
+target_include_directories(test_nc_nvs PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/store")
 # The Dial's STATUS value between its two tasks.
 rcbench_suite(dial_status)
 target_sources(test_dial_status PRIVATE
@@ -2404,6 +2422,14 @@ target_sources(test_out_dshot PRIVATE
 target_include_directories(test_out_dshot PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/fake_pico_dshot"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/dshot/rp2350")
+
+# The KST line's RP2350 driver, on a fake of the pico-sdk calls it makes: the
+# pad and the pin's direction in the PIO block from the close to the next user.
+target_sources(test_kst_line PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/kst/rp2350/kst_line.c")
+target_include_directories(test_kst_line PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/fake_pico"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols/kst/rp2350")
 
 # The signal wire's RP2350 driver, on a fake of the pico-sdk calls it makes.
 target_sources(test_ew_line PRIVATE

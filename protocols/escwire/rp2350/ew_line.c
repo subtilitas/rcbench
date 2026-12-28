@@ -184,6 +184,7 @@ ew_line_err_t ew_line_open(ew_pin_line_t *line, unsigned pin)
             return EW_LINE_ERR_CLOCK;
         }
     }
+    /* same text: claim */
     if (!pio_claim_free_sm_and_add_program_for_gpio_range(
             &ew_line_program, &pio, &sm, &offset, pin, 1, true)) {
         return EW_LINE_ERR_PIO;
@@ -200,13 +201,16 @@ ew_line_err_t ew_line_open(ew_pin_line_t *line, unsigned pin)
         pio_remove_program_and_unclaim_sm(&ew_line_program, pio, sm, offset);
         return EW_LINE_ERR_DMA;
     }
+    /* end of same text: claim */
     memcpy(line->clock, clock, sizeof(line->clock));
+    /* same text: keep */
     line->pio = pio;
     line->sm = sm;
     line->offset = offset;
     line->dma_tx = (int8_t)tx;
     line->dma_rx = (int8_t)rx;
     line->pin = (uint8_t)pin;
+    /* end of same text: keep */
     line->busy = 0u;
     line->rest_down = 0u;
     line->was_drive = (uint8_t)gpio_get_drive_strength(pin);
@@ -257,6 +261,7 @@ void ew_line_close(ew_pin_line_t *line)
                             (enum gpio_drive_strength)line->was_drive);
     gpio_set_slew_rate(line->pin, (enum gpio_slew_rate)line->was_slew);
 
+    /* same text: release */
     pio_sm_set_enabled(pio, line->sm, false);
     /* No direction left behind for the block's next user of this pin. */
     pad_release(line);
@@ -268,6 +273,7 @@ void ew_line_close(ew_pin_line_t *line)
     pio_sm_restart(pio, line->sm);
     pio_remove_program_and_unclaim_sm(&ew_line_program, pio, line->sm,
                                       line->offset);
+    /* end of same text: release */
     line->dma_tx = -1;
     line->dma_rx = -1;
     line->open = 0u;
@@ -343,6 +349,7 @@ bool ew_line_start(void *ctx, const ew_xfer_t *x)
                               l->run.max_rx, true);
     }
 
+    /* same text: send */
     dma_channel_config tc = dma_channel_get_default_config((uint)l->dma_tx);
 
     channel_config_set_transfer_data_size(&tc, DMA_SIZE_32);
@@ -352,6 +359,7 @@ bool ew_line_start(void *ctx, const ew_xfer_t *x)
     l->t_start_us = time_us_32();
     dma_channel_configure((uint)l->dma_tx, &tc, &pio->txf[l->sm], l->tx, n,
                           true);
+    /* end of same text: send */
     l->busy = 1u;
     return true;
 }

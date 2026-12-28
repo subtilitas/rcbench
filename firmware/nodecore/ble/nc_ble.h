@@ -10,7 +10,8 @@
  *
  * One central at a time.  Advertising runs whenever no link stands and
  * the protocol's adv() gives data: after the host's sync, after a failed
- * connect, after a disconnect and when the advertising ends.  Pairing and
+ * connect, after a disconnect, when the advertising ends, and
+ * NC_BLE_ADV_AGAIN_MS after a start that failed.  Pairing and
  * bonding are the protocol's: a protocol with a security hook takes the
  * security manager's GAP events (the servo node, node_srv_bsec.c); the
  * others have no security manager.
@@ -85,8 +86,16 @@ void nc_ble_run(void);
  *         and is told that it is taken. */
 #define NC_BLE_ADV_TAKEN_MS 1000u
 
+/** @brief A start of the advertising that failed is made again after this, ms. */
+#define NC_BLE_ADV_AGAIN_MS 1000u
+
 /** @brief Advertise, unless advertising runs, the protocol's adv() gives none,
- *         or a link stands and the protocol tells no second central. */
+ *         or a link stands and the protocol tells no second central.  A start
+ *         NimBLE refuses is made again every NC_BLE_ADV_AGAIN_MS until one
+ *         succeeds or one of these holds.  adv() is asked again once it runs,
+ *         so a hold-off or a new set-up from another task is never missed: the
+ *         other task changes what adv() answers first, then stops the
+ *         advertising. */
 void nc_ble_advertise(void);
 
 /** @brief Stop advertising. */

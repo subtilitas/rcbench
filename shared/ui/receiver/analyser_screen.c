@@ -661,7 +661,7 @@ void analyser_screen_push(const sbus_frame_t *frame,
     f.failsafe = frame->failsafe;
     f.frame_lost = frame->frame_lost;
     st.frames = dec->frames;
-    st.resyncs = dec->resyncs;
+    st.resyncs = dec->drops;
     st.bad_tail = dec->bad_footer;
     s.status = (uint8_t)RX_LINK_S_RUN;
     ingest(&f, &st, raw, raw_len, now_ms, 1u);

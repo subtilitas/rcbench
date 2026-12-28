@@ -96,7 +96,7 @@ static void push(uint32_t now, bool failsafe, bool lost)
     sbus_decoder_t d;
     sbus_decoder_reset(&d);
     d.frames = 4000000000u;               /* the widest counters */
-    d.resyncs = 4000000000u;
+    d.drops = 4000000000u;
     d.bad_footer = 4000000000u;
     uint8_t raw[SBUS_FRAME_BYTES];
     memset(raw, 0xEE, sizeof(raw));

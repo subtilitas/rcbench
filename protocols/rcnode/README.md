@@ -724,3 +724,17 @@ target_link_libraries(my_target PRIVATE rcbench_rcnode)
 Under ESP-IDF (Espressif Internet-of-Things Development Framework) the
 folder is a component: name it in `EXTRA_COMPONENT_DIRS` and add `rcnode`
 to a component's `REQUIRES`. The header compiles from C++.
+
+## Tests
+
+The suites run on the host. They are in `test/host` of the repository.
+
+| Suite | Holds |
+|---|---|
+| `test_rcnode` | the packets of the sensor nodes, whole, short and out of range |
+| `test_rcnode_ang` | the angle node's packets, writes and advertising |
+| `test_rcnode_cfg` | the node's settings: the CONFIG packet and its writes |
+| `test_rcnode_srv` | the servo node's packets and which role takes which write |
+| `test_rcnode_sub` | the throttle and the page subscriptions |
+| `test_rcnode_tun` | the page tunnel |
+| `test_rcnode_golden` | the bytes on the wire, frozen |

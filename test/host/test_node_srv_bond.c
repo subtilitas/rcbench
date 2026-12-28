@@ -10,7 +10,9 @@
  * Just Works or short-key link kept as a bond; a window or comparison
  * that outlives its 30s; a bonded central that reconnects and is not
  * asked to encrypt, or an unbonded one asked to pair; a bonded central
- * that lost its key and so deletes the node's keys outside the window.
+ * that lost its key and so deletes the node's keys outside the window; an
+ * APP MODE switched off that reads as ON when the store cannot be read, or
+ * whose failed write nobody sees.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -349,8 +351,86 @@ TEST_CASE(a_stored_bond_is_asked_to_encrypt_on_connect)
     CHECK(nbd_bonded(&k_bond));
 }
 
+/** @brief The store: what a read answers, and whether it takes a write. */
+static struct {
+    ncore_read_t got;
+    uint8_t      v;
+    bool         takes;
+    ncore_rec_t  rec;
+} g_store;
+static ncore_read_t store_get(void *ctx, const ncore_rec_t *r, void *buf,
+                              size_t n)
+{
+    (void)ctx;
+    (void)n;
+    g_store.rec = *r;
+    *(uint8_t *)buf = g_store.v;    /* also with an error: not to be used */
+    return g_store.got;
+}
+static bool store_set(void *ctx, const ncore_rec_t *r, const void *buf,
+                      size_t n)
+{
+    (void)ctx;
+    (void)n;
+    g_store.rec = *r;
+    if (g_store.takes) {
+        g_store.v = *(const uint8_t *)buf;
+        g_store.got = NCORE_READ_OK;
+    }
+    return g_store.takes;
+}
+
+/* ON is the default; a store that cannot be read may hold the OFF somebody
+ * chose, so it gives OFF. */
+TEST_CASE(app_mode_is_on_only_when_stored_on_or_never_stored)
+{
+    static const struct {
+        ncore_read_t got;
+        uint8_t v;
+        bool on;
+        uint8_t note;
+    } k_case[] = {
+        { NCORE_READ_NONE, 0u, true, NBD_APP_KEPT },
+        { NCORE_READ_OK, 1u, true, NBD_APP_KEPT },
+        { NCORE_READ_OK, 0u, false, NBD_APP_KEPT },
+        { NCORE_READ_OK, 2u, false, NBD_APP_UNREAD },
+        { NCORE_READ_OK, 255u, false, NBD_APP_UNREAD },
+        { NCORE_READ_ERROR, 0u, false, NBD_APP_UNREAD },
+        { NCORE_READ_ERROR, 1u, false, NBD_APP_UNREAD },
+    };
+    const ncore_store_t s = { .get = store_get, .set = store_set };
+    for (size_t i = 0u; i < sizeof k_case / sizeof k_case[0]; ++i) {
+        uint8_t note = 9u;
+        g_store.got = k_case[i].got;
+        g_store.v = k_case[i].v;
+        CHECK_EQ(nbd_app_load(&s, &note), k_case[i].on);
+        CHECK_EQ(note, k_case[i].note);
+        CHECK_STR_EQ(g_store.rec.ns, "srvbond");
+        CHECK_STR_EQ(g_store.rec.key, "app");
+    }
+}
+
+TEST_CASE(an_app_mode_that_is_not_stored_is_said_until_one_is)
+{
+    const ncore_store_t s = { .get = store_get, .set = store_set };
+    uint8_t note = 9u;
+    g_store.got = NCORE_READ_OK;
+    g_store.v = 1u;
+    g_store.takes = false;
+    CHECK_EQ(nbd_app_save(&s, false), NBD_APP_UNSAVED);
+    CHECK(nbd_app_load(&s, &note));          /* the restart: ON again */
+    g_store.takes = true;
+    CHECK_EQ(nbd_app_save(&s, false), NBD_APP_KEPT);
+    CHECK(!nbd_app_load(&s, &note));
+    CHECK_EQ(note, NBD_APP_KEPT);
+    CHECK_EQ(nbd_app_save(&s, true), NBD_APP_KEPT);
+    CHECK(nbd_app_load(&s, &note));
+}
+
 int main(void)
 {
+    RUN(app_mode_is_on_only_when_stored_on_or_never_stored);
+    RUN(an_app_mode_that_is_not_stored_is_said_until_one_is);
     RUN(an_unbonded_app_does_its_writes_with_app_mode_on);
     RUN(an_unbonded_central_never_sends_the_panels_writes);
     RUN(stop_and_the_offs_pass_from_every_central);
