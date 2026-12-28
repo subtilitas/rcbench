@@ -377,8 +377,15 @@ def test_an_action_has_one_version():
     assert not {n: v for n, v in versions.items() if len(v) > 1}
 
 
+#: The patterns of a checkout without the STEP models, as ci.yml spells them.
+WITHOUT_MODELS = "/*\\n!/hardware/**/*.step"
+
+
 def sparse_jobs():
     """List the jobs that check out a part of the tree.
+
+    A checkout that leaves out the STEP models only (test_ci_checkout.py)
+    holds every tool and the whole history, and is not one of them.
 
     Returns:
         (workflow, job, steps, {checkout folder: its sparse paths}) of each.
@@ -390,7 +397,8 @@ def sparse_jobs():
             asked = [step.get("with") or {} for step in body.get("steps", [])
                      if step.get("uses", "").startswith("actions/checkout@")]
             parts = {w.get("path", "."): w["sparse-checkout"].split()
-                     for w in asked if "sparse-checkout" in w}
+                     for w in asked if "sparse-checkout" in w
+                     and w["sparse-checkout"] != WITHOUT_MODELS}
             if parts:
                 out.append((path.name, name, body["steps"], parts))
     return out
