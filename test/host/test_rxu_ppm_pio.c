@@ -308,8 +308,8 @@ static void check_frames(const shown_t *s, unsigned frames, const uint16_t *slot
               || (sync_us > PPMIN_DELTA_MAX - mark_us
                   && f->frame_us < sum));
     }
-    CHECK_EQ(s->st.glitch, 0u);
-    CHECK_EQ(s->st.resync, 0u);
+    CHECK_EQ(s->st.glitches, 0u);
+    CHECK_EQ(s->st.missed_edges, 0u);
     CHECK_EQ(s->st.bad_slot, 0u);
     CHECK_EQ(s->st.bad_count, 0u);
 }
@@ -373,7 +373,7 @@ TEST_CASE(a_word_missing_from_the_ring_is_a_resync_and_the_frames_after_it_retur
     run_to(t);
     /* The 2nd frame's 5th edge: entry 1 (the start level) + 18 + 5. */
     decode(1u + 18u + 5u, &s);
-    CHECK(s.st.resync >= 1u);
+    CHECK(s.st.missed_edges >= 1u);
     /* The frame with the missing edge is dropped; the others are shown. */
     CHECK(s.n >= 4u);
     CHECK(s.n <= 7u);

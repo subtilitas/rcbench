@@ -478,7 +478,7 @@ Built and host-tested; the IOmcu's YGE_PROG page calls the session:
       openyge_session.c      boot wait, listen, takeover, read, write, verify
       openyge_file.c         the settings file: write, read, load check
 
-The decoder counts frames, CRC errors, resyncs, and separately frames whose CRC
+The decoder counts frames, CRC errors, the times it dropped bytes, and separately frames whose CRC
 held but whose shape was impossible. Nothing is cast over the receive buffer.
 `openyge_params_get` returns false until every index has arrived, and a pending
 write withdraws the whole table.

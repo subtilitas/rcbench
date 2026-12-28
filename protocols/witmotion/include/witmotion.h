@@ -8,8 +8,9 @@
  * (low byte).  Types 0x51 acceleration (/32768 x 16g, temperature /100°C),
  * 0x52 angular rate (/32768 x 2000°/s, battery /100V), 0x53 angle
  * (/32768 x 180°, version), 0x54 magnetic field (0.15µT/LSB), 0x59
- * quaternion (/32768).  A byte that breaks the sync is dropped and the
- * parser looks for the next 0x55 inside what it holds (resync).  Commands:
+ * quaternion (/32768).  A byte that is not 0x55 between frames is dropped;
+ * after a wrong sum the decoder looks for the next 0x55 among the bytes it
+ * holds.  Commands:
  * FF AA reg lo hi; the unlock FF AA 69 88 B5 goes first on the newer
  * firmware and is harmless on the older one (not measured on this
  * sensor).  A RATE change needs SAVE and a power cycle of the sensor.
@@ -84,26 +85,35 @@ typedef struct {
     int16_t v[4];      /**< the four words, little-endian decoded */
 } wit_frame_t;
 
-/** @brief The parser's state: at most one frame in flight. */
+/** @brief Decoder state for one byte stream: at most one frame in flight. */
 typedef struct {
     uint8_t  buf[WIT_FRAME_LEN];  /**< the bytes held, from a 0x55 */
     uint8_t  n;          /**< bytes held */
     uint32_t frames;     /**< frames handed out */
     uint32_t bad_sum;    /**< frames dropped for their sum */
-    uint32_t resyncs;    /**< bytes dropped looking for 0x55 */
-} wit_parser_t;
-
-/** @brief Clear the parser. @param p The parser; NULL does nothing. */
-void wit_parser_init(wit_parser_t *p);
+    uint32_t resyncs;    /**< bytes dropped looking for 0x55; the first
+                              byte of a frame with a wrong sum is in bad_sum
+                              alone */
+} wit_decoder_t;
 
 /**
- * @brief Feed one byte.
- * @param p   The parser.
- * @param b   The byte.
- * @param out Receives the frame when one completes with a good sum.
- * @return true when @p out holds a frame.
+ * @brief Clears a decoder, the counters included.
+ * @param d Decoder to clear.  NULL is ignored.
  */
-bool wit_parser_feed(wit_parser_t *p, uint8_t b, wit_frame_t *out);
+void wit_decoder_reset(wit_decoder_t *d);
+
+/**
+ * @brief Feeds one byte; true when @p out holds a frame.
+ *
+ * The decoder has no timing: a frame is whole at its 11th byte.
+ *
+ * @param d    Decoder state.  NULL returns false.
+ * @param byte Received byte.
+ * @param out  Receives the frame.  NULL returns false, and the byte is not
+ *             taken.
+ * @return true when a frame with a right sum completes.
+ */
+bool wit_decode_byte(wit_decoder_t *d, uint8_t byte, wit_frame_t *out);
 
 /** @brief 0x51 decoded: m/s² (1g = 9.80665m/s²) and °C. */
 typedef struct {

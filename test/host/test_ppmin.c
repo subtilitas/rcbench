@@ -193,7 +193,7 @@ TEST_CASE(every_shape_decodes_to_its_widths_in_both_polarities)
                     }
                     CHECK_EQ(stats(&d).frames, 4u);
                     CHECK_EQ(stats(&d).pending, 1u);
-                    CHECK_EQ(stats(&d).glitch + stats(&d).resync
+                    CHECK_EQ(stats(&d).glitches + stats(&d).missed_edges
                                  + stats(&d).bad_slot + stats(&d).bad_count,
                              0u);
                 }
@@ -236,7 +236,7 @@ TEST_CASE(the_16_bit_stamp_wraps_inside_a_frame_and_inside_a_slot)
             widths(e, 8u, k + 2u);
             CHECK_EQ(memcmp(g_fr[k].slot_us, e, sizeof(e)), 0);
         }
-        CHECK_EQ(stats(&d).glitch + stats(&d).resync + stats(&d).bad_slot
+        CHECK_EQ(stats(&d).glitches + stats(&d).missed_edges + stats(&d).bad_slot
                      + stats(&d).bad_count,
                  0u);
     }
@@ -497,7 +497,7 @@ TEST_CASE(a_missed_edge_is_two_edges_of_one_level_and_drops_one_frame)
             --g_ne;
             ppmin_init(&d);
             feed(&d, false, 0);
-            CHECK_EQ(stats(&d).resync, 1u);
+            CHECK_EQ(stats(&d).missed_edges, 1u);
             CHECK_EQ(g_nf, 5u);
             for (size_t i = 0u; i < g_nf; ++i) {
                 CHECK_EQ(g_fr[i].n, 8u);
@@ -536,7 +536,7 @@ TEST_CASE(a_missed_mark_merges_two_slots_and_the_count_catches_it)
     feed(&d, false, 0);
     CHECK_EQ(stats(&d).bad_count, 1u);
     CHECK_EQ(stats(&d).bad_slot, 0u);
-    CHECK_EQ(stats(&d).resync, 0u);
+    CHECK_EQ(stats(&d).missed_edges, 0u);
     CHECK_EQ(g_nf, 5u);
 
     /* 1500us and 1500us merge to 3000us: a sync slot, so the frame splits
@@ -578,7 +578,7 @@ TEST_CASE(a_spurious_pulse_is_a_glitch_and_costs_the_frame_it_is_in)
             g_ne += 2u;
             ppmin_init(&d);
             feed(&d, false, 0);
-            CHECK(stats(&d).glitch >= 1u);
+            CHECK(stats(&d).glitches >= 1u);
             CHECK(g_nf <= 5u && g_nf >= 3u);
             for (size_t k = 0u; k < g_nf; ++k) {
                 CHECK_EQ(g_fr[k].n, 8u);
@@ -666,7 +666,7 @@ TEST_CASE(a_glitch_that_ends_the_sync_slot_early_publishes_nothing)
         pulse_at(t, 5u);
         ppmin_init(&d);
         feed(&d, false, 0);
-        CHECK_EQ(stats(&d).glitch, 1u);
+        CHECK_EQ(stats(&d).glitches, 1u);
         /* Frames 2 and 3 before the pulse, 6 and 7 after the decoder found a
          * sync slot again. */
         CHECK_EQ(g_nf, 4u);
@@ -685,7 +685,7 @@ TEST_CASE(a_glitch_at_the_sync_end_does_not_move_the_lock_or_the_counters)
         pulse_at(t, 5u);
         ppmin_init(&d);
         feed(&d, false, 0);
-        CHECK_EQ(stats(&d).glitch, 1u);
+        CHECK_EQ(stats(&d).glitches, 1u);
         CHECK_EQ(stats(&d).bad_count + stats(&d).bad_slot, 0u);
         all_genuine(&d, neg != 0u);
         CHECK(g_nf >= 1u);
@@ -709,7 +709,7 @@ TEST_CASE(a_glitch_in_a_slot_or_right_after_the_sync_slot_shows_no_wrong_frame)
             pulse_at(at_us[i], 5u);
             ppmin_init(&d);
             feed(&d, false, 0);
-            CHECK_EQ(stats(&d).glitch, 1u);
+            CHECK_EQ(stats(&d).glitches, 1u);
             CHECK(g_nf >= 3u && g_nf <= 5u);
             all_genuine(&d, neg != 0u);
         }
@@ -744,7 +744,7 @@ TEST_CASE(a_resync_between_the_sync_edge_and_the_next_edge_drops_the_frame)
             }
         }
         all_genuine(&d, neg != 0u);
-        CHECK_EQ(stats(&d).lost, 1u);
+        CHECK_EQ(stats(&d).restarts, 1u);
         /* Frame 4 is gone; the next sync slot starts frame 6. */
         CHECK_EQ(g_nf, 4u);
     }
@@ -772,7 +772,7 @@ TEST_CASE(a_dip_in_the_mark_before_the_sync_slot_costs_only_its_own_frame)
         g_ne += 2u;
         ppmin_init(&d);
         feed(&d, false, 0);
-        CHECK_EQ(stats(&d).glitch, 1u);
+        CHECK_EQ(stats(&d).glitches, 1u);
         CHECK_EQ(g_nf, 5u);
     }
 }
@@ -838,13 +838,13 @@ TEST_CASE(an_interval_of_20us_passes_and_19us_is_a_glitch)
     feed(&d, false, 0);
     CHECK_EQ(g_nf, 4u);
     CHECK_EQ(g_fr[0].mark_us, 20u);
-    CHECK_EQ(stats(&d).glitch, 0u);
+    CHECK_EQ(stats(&d).glitches, 0u);
 
     build(8u, 6u, 22500u, 19u, false, 0u);
     ppmin_init(&d);
     feed(&d, false, 0);
     CHECK_EQ(g_nf, 0u);
-    CHECK(stats(&d).glitch >= 6u);
+    CHECK(stats(&d).glitches >= 6u);
 }
 
 TEST_CASE(a_stuck_line_shows_nothing_and_counts_nothing)
@@ -853,12 +853,12 @@ TEST_CASE(a_stuck_line_shows_nothing_and_counts_nothing)
     ppmin_frame_t f;
 
     ppmin_init(&d);
-    CHECK_EQ(stats(&d).frames + stats(&d).glitch + stats(&d).resync, 0u);
+    CHECK_EQ(stats(&d).frames + stats(&d).glitches + stats(&d).missed_edges, 0u);
     /* One edge, then the same level 40ms later: a missed edge, no frame. */
     CHECK(!ppmin_edge(&d, true, 0u, &f));
     CHECK(!ppmin_edge(&d, true, 40000u, &f));
     CHECK(!ppmin_edge(&d, true, 40000u, &f));
-    CHECK_EQ(stats(&d).resync, 2u);
+    CHECK_EQ(stats(&d).missed_edges, 2u);
     CHECK_EQ(stats(&d).frames + stats(&d).bad_slot + stats(&d).bad_count, 0u);
 }
 
@@ -899,7 +899,7 @@ TEST_CASE(a_resync_drops_the_frame_in_progress_and_keeps_the_lock)
         }
         shown += ppmin_edge(&d, g_e[i].level, (uint16_t)dl, &f) ? 1u : 0u;
     }
-    CHECK_EQ(stats(&d).lost, 1u);
+    CHECK_EQ(stats(&d).restarts, 1u);
     CHECK_EQ(stats(&d).pending, 1u);
     /* Frames 3 to 12 are shown but frame 7 (the one cut); the sync slot that
      * ends it starts frame 8 again, and the lock needs no second pending. */
@@ -948,7 +948,7 @@ TEST_CASE(init_clears_the_lock_and_the_counters)
     feed(&d, false, 0);
     CHECK(stats(&d).frames > 0u);
     ppmin_init(&d);
-    CHECK_EQ(stats(&d).frames + stats(&d).pending + stats(&d).lost, 0u);
+    CHECK_EQ(stats(&d).frames + stats(&d).pending + stats(&d).restarts, 0u);
     g_nf = 0u;
     feed(&d, false, 0);
     CHECK_EQ(g_nf, 4u);

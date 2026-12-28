@@ -180,7 +180,9 @@ dekodiert, wechseln die Bytes höchstens alle 100ms.
   (2000us bei S.BUS, 1000us bei SUMD), keine Messung am Empfänger. Ein Bus, der
   einen Frame durch Länge und CRC (Cyclic Redundancy Check) beendet, zeigt keine Lücke.
 - RESYNC und BAD TAIL (BAD CRC, wo die Frames mit einer CRC enden): die Zähler
-  des Decoders.
+  des Decoders. RESYNC zählt die Bytes, die auf der Suche nach einem Frame-Anfang
+  verworfen wurden. Bei S.BUS zählt ein Frame, den eine Lücke zerschnitten hat, 1,
+  egal wie lang er war; PPM zählt Flanken ([PPM](#ppm)).
 - PARITY, FRAMING, LOST und DROPPED: die Teile von LEITUNG.
 - BYTES und BURSTS: was die Leitung empfangen hat.
 
@@ -407,8 +409,9 @@ gemessen, ebenso wenig der Flankenjitter eines Senders.
   Bildschirm zeigt 100ms nach dem letzten Frame KEIN SIGNAL; oder er sendet
   weiter die letzte oder eine eingestellte Position, und der Bildschirm zeigt
   LIVE. Schalte zum Prüfen den Sender aus und sieh nach, was geschieht.
-- Zähler: FRAMES zählt gezeigte Frames. RESYNC zählt Frames, die wegen eines
-  Abstands unter 20us oder einer verpassten Flanke verworfen wurden. BAD SLOT
+- Zähler: FRAMES zählt gezeigte Frames. RESYNC zählt die abgelehnten Flanken: ein
+  Abstand unter 20us oder zwei Flanken desselben Pegels hintereinander. Jede
+  verwirft den laufenden Frame. BAD SLOT
   zählt Frames, die wegen eines Slots außerhalb seines Bereichs oder einer
   Kanalzahl verworfen wurden, die die Verriegelung nicht hält. FRAMES VERLOREN
   zählt laufende Frames, die ein verlorener oder verworfener Record von Flanken

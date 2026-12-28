@@ -98,13 +98,13 @@ typedef struct {
 typedef struct {
     uint32_t frames;    /**< frames shown */
     uint32_t pending;   /**< frames held back while the channel count locks */
-    uint32_t glitch;    /**< intervals under PPMIN_GLITCH_US */
-    uint32_t resync;    /**< two edges of one level in a row (a missed edge) */
+    uint32_t glitches;  /**< intervals under PPMIN_GLITCH_US */
+    uint32_t missed_edges; /**< two edges of one level in a row */
     uint32_t bad_slot;  /**< channel slots outside the range, or in the gap
                              between it and the sync slot */
     uint32_t bad_count; /**< frames with too few or too many channels, or
                              another count than the lock's */
-    uint32_t lost;      /**< calls of ppmin_resync() */
+    uint32_t restarts;  /**< calls of ppmin_resync() */
 } ppmin_stats_t;
 
 /** @brief Decoder state for one wire.  Treat as opaque. */

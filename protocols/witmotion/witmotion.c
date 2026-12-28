@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief WitMotion serial protocol: frame parser, decoders and command
+ * @brief WitMotion serial protocol: byte decoder, frame decoders and command
  *        encoder.
  *
  * See witmotion.h for the frame layout.  Every field is assembled byte by
@@ -44,68 +44,68 @@ static uint8_t frame_sum(const uint8_t *b)
     return sum;
 }
 
-void wit_parser_init(wit_parser_t *p)
+void wit_decoder_reset(wit_decoder_t *d)
 {
-    if (p == NULL) {
+    if (d == NULL) {
         return;
     }
-    p->n = 0u;                  /* buf is written before it is read */
-    p->frames = 0u;
-    p->bad_sum = 0u;
-    p->resyncs = 0u;
+    d->n = 0u;                  /* buf is written before it is read */
+    d->frames = 0u;
+    d->bad_sum = 0u;
+    d->resyncs = 0u;
 }
 
 /**
  * @brief Drop a held frame whose sum failed and keep what follows its first
  *        byte from the next 0x55 on.
- * @param p The parser with WIT_FRAME_LEN bytes held.
+ * @param d The decoder with WIT_FRAME_LEN bytes held.
  *
  * The first byte (the sync of the dropped frame) counts in bad_sum; each
  * byte skipped before the next 0x55 counts in resyncs.  The bytes from that
  * 0x55 on stay in the buffer, so a frame that began inside the dropped one
  * is not lost.
  */
-static void drop_bad_frame(wit_parser_t *p)
+static void drop_bad_frame(wit_decoder_t *d)
 {
     unsigned k = 1u;
-    while (k < WIT_FRAME_LEN && p->buf[k] != WIT_SYNC) {
+    while (k < WIT_FRAME_LEN && d->buf[k] != WIT_SYNC) {
         ++k;
     }
-    p->bad_sum++;
-    p->resyncs += k - 1u;
-    p->n = (uint8_t)(WIT_FRAME_LEN - k);
-    for (unsigned i = 0; i < p->n; ++i) {
-        p->buf[i] = p->buf[k + i];
+    d->bad_sum++;
+    d->resyncs += k - 1u;
+    d->n = (uint8_t)(WIT_FRAME_LEN - k);
+    for (unsigned i = 0; i < d->n; ++i) {
+        d->buf[i] = d->buf[k + i];
     }
 }
 
-bool wit_parser_feed(wit_parser_t *p, uint8_t b, wit_frame_t *out)
+bool wit_decode_byte(wit_decoder_t *d, uint8_t byte, wit_frame_t *out)
 {
-    if (p == NULL || out == NULL) {
+    if (d == NULL || out == NULL) {
         return false;
     }
-    if (p->n >= WIT_FRAME_LEN) {
-        p->n = 0u;                      /* a state the parser never leaves */
+    if (d->n >= WIT_FRAME_LEN) {
+        d->n = 0u;                      /* a state the decoder never leaves behind */
     }
-    if (p->n == 0u && b != WIT_SYNC) {
-        p->resyncs++;
+    if (d->n == 0u && byte != WIT_SYNC) {
+        d->resyncs++;
         return false;
     }
-    p->buf[p->n++] = b;
-    if (p->n < WIT_FRAME_LEN) {
+    d->buf[d->n++] = byte;
+    if (d->n < WIT_FRAME_LEN) {
         return false;
     }
-    if (frame_sum(p->buf) != p->buf[WIT_FRAME_LEN - 1u]) {
-        drop_bad_frame(p);
+    if (frame_sum(d->buf) != d->buf[WIT_FRAME_LEN - 1u]) {
+        drop_bad_frame(d);
         return false;
     }
-    out->type = p->buf[1];
+    out->type = d->buf[1];
     for (unsigned i = 0; i < 4u; ++i) {
-        out->v[i] = (int16_t)(uint16_t)((uint16_t)p->buf[2u + 2u * i]
-                      | (uint16_t)((uint16_t)p->buf[3u + 2u * i] << 8));
+        out->v[i] = (int16_t)(uint16_t)((uint16_t)d->buf[2u + 2u * i]
+                      | (uint16_t)((uint16_t)d->buf[3u + 2u * i] << 8));
     }
-    p->n = 0u;
-    p->frames++;
+    d->n = 0u;
+    d->frames++;
     return true;
 }
 

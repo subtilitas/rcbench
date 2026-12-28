@@ -32,13 +32,13 @@ static void make_frame(uint8_t f[WIT_FRAME_LEN], uint8_t type,
 }
 
 /** Feed @p n bytes; return the number of frames handed out, the last in @p out. */
-static unsigned feed(wit_parser_t *p, const uint8_t *b, size_t n,
+static unsigned feed(wit_decoder_t *p, const uint8_t *b, size_t n,
                      wit_frame_t *out)
 {
     unsigned got = 0u;
     wit_frame_t f;
     for (size_t i = 0; i < n; ++i) {
-        if (wit_parser_feed(p, b[i], &f)) {
+        if (wit_decode_byte(p, b[i], &f)) {
             *out = f;
             ++got;
         }
@@ -49,12 +49,12 @@ static unsigned feed(wit_parser_t *p, const uint8_t *b, size_t n,
 TEST_CASE(a_frame_with_a_good_sum_decodes)
 {
     uint8_t f[WIT_FRAME_LEN];
-    wit_parser_t p;
+    wit_decoder_t p;
     wit_frame_t out;
     wit_angle_t a;
 
     make_frame(f, WIT_T_ANGLE, 0x1234, -2, 0x4000, 0x0102);
-    wit_parser_init(&p);
+    wit_decoder_reset(&p);
     CHECK_EQ(feed(&p, f, WIT_FRAME_LEN, &out), 1u);
     CHECK_EQ(out.type, WIT_T_ANGLE);
     CHECK_EQ(out.v[0], 0x1234);
@@ -75,12 +75,12 @@ TEST_CASE(a_frame_with_a_good_sum_decodes)
 TEST_CASE(a_frame_with_a_bad_sum_is_dropped_and_counted)
 {
     uint8_t f[WIT_FRAME_LEN];
-    wit_parser_t p;
+    wit_decoder_t p;
     wit_frame_t out;
 
     make_frame(f, WIT_T_ACC, 1, 2, 3, 4);
     f[10] = (uint8_t)(f[10] + 1u);
-    wit_parser_init(&p);
+    wit_decoder_reset(&p);
     CHECK_EQ(feed(&p, f, WIT_FRAME_LEN, &out), 0u);
     CHECK_EQ(p.frames, 0u);
     CHECK_EQ(p.bad_sum, 1u);
@@ -96,14 +96,14 @@ TEST_CASE(a_frame_with_a_bad_sum_is_dropped_and_counted)
 TEST_CASE(a_byte_before_the_sync_is_dropped_and_counted)
 {
     uint8_t f[WIT_FRAME_LEN + 3];
-    wit_parser_t p;
+    wit_decoder_t p;
     wit_frame_t out;
 
     f[0] = 0x00u;
     f[1] = 0xFFu;
     f[2] = 0x12u;
     make_frame(&f[3], WIT_T_MAG, 10, 20, 30, 0);
-    wit_parser_init(&p);
+    wit_decoder_reset(&p);
     CHECK_EQ(feed(&p, f, sizeof f, &out), 1u);
     CHECK_EQ(p.resyncs, 3u);
     CHECK_EQ(p.bad_sum, 0u);
@@ -114,7 +114,7 @@ TEST_CASE(a_sync_byte_inside_a_frame_resyncs_without_losing_the_next_frame)
 {
     uint8_t a[WIT_FRAME_LEN], b[WIT_FRAME_LEN];
     uint8_t s[2 * WIT_FRAME_LEN];
-    wit_parser_t p;
+    wit_decoder_t p;
     wit_frame_t out;
 
     make_frame(a, WIT_T_ACC, 100, 200, 300, 400);
@@ -128,7 +128,7 @@ TEST_CASE(a_sync_byte_inside_a_frame_resyncs_without_losing_the_next_frame)
     for (unsigned i = 0; i < WIT_FRAME_LEN; ++i) {
         s[7u + i] = b[i];
     }
-    wit_parser_init(&p);
+    wit_decoder_reset(&p);
     CHECK_EQ(feed(&p, s, 7u + WIT_FRAME_LEN, &out), 1u);
     CHECK_EQ(out.type, WIT_T_GYRO);
     CHECK_EQ(out.v[0], 11);
@@ -147,14 +147,14 @@ TEST_CASE(a_sync_byte_inside_a_frame_resyncs_without_losing_the_next_frame)
 TEST_CASE(every_type_decodes_to_its_unit_at_the_ends_of_the_int16_range)
 {
     uint8_t f[WIT_FRAME_LEN];
-    wit_parser_t p;
+    wit_decoder_t p;
     wit_frame_t out;
     wit_acc_t acc;
     wit_gyro_t gyro;
     wit_angle_t ang;
     wit_mag_t mag;
 
-    wit_parser_init(&p);
+    wit_decoder_reset(&p);
 
     make_frame(f, WIT_T_ACC, 32767, -32768, 0, -2500);
     CHECK_EQ(feed(&p, f, WIT_FRAME_LEN, &out), 1u);
@@ -305,7 +305,7 @@ TEST_CASE(two_thousand_frames_of_noise_never_hand_out_a_frame_with_a_bad_sum)
     enum { N = 2000 * WIT_FRAME_LEN };
     static uint8_t s[N];
     uint32_t seed = 0x1234ABCDu;
-    wit_parser_t p;
+    wit_decoder_t p;
     wit_frame_t out;
     static int16_t ref[N / WIT_FRAME_LEN][4];
     static uint8_t ref_type[N / WIT_FRAME_LEN];
@@ -343,9 +343,9 @@ TEST_CASE(two_thousand_frames_of_noise_never_hand_out_a_frame_with_a_bad_sum)
         }
     }
 
-    wit_parser_init(&p);
+    wit_decoder_reset(&p);
     for (unsigned i = 0; i < N; ++i) {
-        if (wit_parser_feed(&p, s[i], &out)) {
+        if (wit_decode_byte(&p, s[i], &out)) {
             CHECK(got < want);
             CHECK_EQ(out.type, ref_type[got]);
             CHECK_EQ(out.v[0], ref[got][0]);
@@ -364,17 +364,17 @@ TEST_CASE(two_thousand_frames_of_noise_never_hand_out_a_frame_with_a_bad_sum)
 
 TEST_CASE(a_null_argument_does_nothing)
 {
-    wit_parser_t p;
+    wit_decoder_t p;
     wit_frame_t out = { .type = 7, .v = { 1, 2, 3, 4 } };
     wit_acc_t acc;
     wit_gyro_t gyro;
     wit_angle_t ang;
     wit_mag_t mag;
 
-    wit_parser_init(NULL);
-    wit_parser_init(&p);
-    CHECK(!wit_parser_feed(NULL, 0x55, &out));
-    CHECK(!wit_parser_feed(&p, 0x55, NULL));
+    wit_decoder_reset(NULL);
+    wit_decoder_reset(&p);
+    CHECK(!wit_decode_byte(NULL, 0x55, &out));
+    CHECK(!wit_decode_byte(&p, 0x55, NULL));
     CHECK_EQ(p.n, 0u);              /* the refused byte was not taken */
     CHECK_EQ(p.resyncs, 0u);
 
@@ -414,11 +414,11 @@ TEST_CASE(a_frame_type_maps_to_its_rsw_bit)
 
 TEST_CASE(a_parser_state_past_its_buffer_is_reset_not_overrun)
 {
-    wit_parser_t p;
+    wit_decoder_t p;
     wit_frame_t out;
     uint8_t f[WIT_FRAME_LEN];
 
-    wit_parser_init(&p);
+    wit_decoder_reset(&p);
     p.n = 200u;
     make_frame(f, WIT_T_ACC, 1, 2, 3, 4);
     CHECK_EQ(feed(&p, f, WIT_FRAME_LEN, &out), 1u);

@@ -226,7 +226,8 @@ void ew_session_backup_id(const ew_session_t *s, ew_backup_id_t *out);
  *        the call returns EW_SES_OK and the caller cuts the supply; refused
  *        only while a `save` is not proven by a read-back.
  * @param s the session
- * @return EW_SES_BUSY when it started, else the refusal
+ * @return EW_SES_BUSY when it started, EW_SES_OK on the text interface, else
+ *         the refusal
  */
 ew_ses_t ew_session_leave(ew_session_t *s);
 

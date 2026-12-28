@@ -92,7 +92,7 @@ direction.
 
 A dropped word leaves the next edge's word with the level of the edge before
 it. The decoder finds two edges of one level in a row and drops the frame in
-progress (`resync` in `protocols/ppmin`).
+progress (`missed_edges` in `protocols/ppmin`).
 
 `rxu_edge_take()` (`rxu_edge.c`) turns each ring entry into 2 bytes with the
 entry's stamp:

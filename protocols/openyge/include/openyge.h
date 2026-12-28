@@ -133,7 +133,7 @@ typedef struct {
      * buffer; drops counts each time bytes went, however many. */
     uint32_t frames;        /**< frames decoded */
     uint32_t bad_crc;       /**< candidates that failed the CRC */
-    uint32_t drops;         /**< times bytes were dropped ahead of a candidate */
+    uint32_t drops;         /**< times bytes were dropped, however many went */
     uint32_t bad_form;      /**< CRC held, contents impossible */
 } openyge_decoder_t;
 

@@ -95,7 +95,8 @@ def static(m):
     """The rules that need no compiler."""
     return (cp.layout_problems(m) + cp.include_problems(m)
             + cp.readme_problems(m) + cp.cmake_problems(m)
-            + cp.licence_problems(m) + cp.alone_problems(m))
+            + cp.licence_problems(m) + cp.alone_problems(m)
+            + cp.decoder_problems(m))
 
 
 def test_a_module_with_every_part_passes_the_static_rules(tmp_path):
@@ -2480,3 +2481,54 @@ def test_a_readme_that_leaves_a_copy_alone_is_flagged(tmp_path, old, new,
     assert old in text
     (m / "README.md").write_text(text.replace(old, new))
     assert cp.alone_problems(m) == [message]
+
+
+DECODER = """
+typedef struct {
+    uint8_t  buf[8];         /**< uint32_t in_a_comment; */
+    uint32_t last_byte_us;
+    uint32_t frames;
+    uint32_t resyncs;
+} wire_decoder_t;
+void wire_decoder_reset(wire_decoder_t *d);
+bool wire_decode_byte(wire_decoder_t *d, uint8_t byte, uint32_t now_us,
+                      wire_frame_t *out);
+bool wire_set(wire_image_t *img, uint8_t reg, uint8_t value);
+bool wire_send(wire_t *w, uint8_t pin, const uint8_t *frame);
+"""
+
+
+@pytest.mark.parametrize(("old", "new", "message"), [
+    ("", "", None),
+    (" uint32_t now_us,", "", None),
+    ("wire_decode_byte(", "wire_parser_feed(",
+     "wire_parser_feed() on wire_decoder_t decodes a byte stream; the form "
+     "is <p>_decode_byte() on <p>_decoder_t"),
+    ("wire_decoder_t", "wire_parser_t",
+     "wire_decode_byte() on wire_parser_t decodes a byte stream; the form "
+     "is <p>_decode_byte() on <p>_decoder_t"),
+    ("wire_decoder_reset", "wire_decoder_init",
+     "wire_decoder_t has no wire_decoder_reset()"),
+    ("uint32_t frames;", "uint16_t frames;",
+     "wire_decoder_t has no counter frames"),
+    ("resyncs", "resync",
+     "wire_decoder_t counts resync, a name CONTRIBUTING.md does not give"),
+])
+def test_a_byte_decoder_has_the_form_of_the_others(tmp_path, old, new,
+                                                   message):
+    """Its names, its reset and its counters."""
+    m = module(tmp_path)
+    assert old in DECODER
+    (m / "include" / "wire.h").write_text(header(DECODER.replace(old, new)))
+    assert cp.decoder_problems(m) == (
+        [] if message is None else [f"wire/include/wire.h: {message}"])
+
+
+def test_the_counters_are_those_contributing_names():
+    """Each name stands in CONTRIBUTING.md, and the tree's decoders use it."""
+    text = (cp.REPO / "CONTRIBUTING.md").read_text(encoding="utf-8")
+    assert all(f"`{name}`" in text for name in cp.COUNTERS)
+    found = [n for m in cp.modules() for h in (m / "include").glob("*.h")
+             for n in cp.BYTE_DECODER_RE.findall(
+                 cp.C_COMMENT_RE.sub(" ", h.read_text(encoding="utf-8")))]
+    assert len(found) >= 6

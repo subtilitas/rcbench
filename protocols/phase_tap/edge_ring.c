@@ -67,7 +67,7 @@ size_t edge_ring_take(edge_ring_t *r, const uint32_t *ring, uint32_t size,
      * written the whole ring since.  Before the first word is taken that
      * slot is the ring's last one, and the word is the 0 of an empty ring. */
     if (ring[(r->rd - 1u) & mask] != r->last) {
-        ++r->overruns;
+        ++r->laps;
         r->rd = wr;
         r->last = ring[(wr - 1u) & mask];
         if (overrun != NULL) {

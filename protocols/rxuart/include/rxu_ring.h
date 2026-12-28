@@ -80,12 +80,13 @@ typedef struct {
 typedef struct {
     uint32_t tail;     /**< the next entry to read                            */
     uint32_t laps;     /**< times the line filled the ring ahead of the reader */
-    uint32_t lost_entries; /**< entries given up: RXU_RING_ENTRIES a lap     */
+    uint32_t lost_entries; /**< entries given up: RXU_RING_ENTRIES a lap, and
+                                those rxu_ring_skip() passed over            */
     uint32_t last_stamp; /**< the stamp of the last entry read                */
     uint32_t parity;   /**< bytes with a parity error                         */
     uint32_t framing;  /**< bytes with a low stop bit                         */
     bool     nine;     /**< 8E2; else 8N1                                     */
-    bool     lost;     /**< a lap rxu_ring_take_lost() has not reported       */
+    bool     lost;     /**< a loss rxu_ring_take_lost() has not reported      */
 } rxu_ring_t;
 
 /**
@@ -148,9 +149,10 @@ bool rxu_ring_lapped(rxu_ring_t *r, const uint32_t *stamps, uint32_t head);
 void rxu_ring_skip(rxu_ring_t *r, const uint32_t *stamps, uint32_t head);
 
 /**
- * @brief Whether a lap was found since the last call, once.
+ * @brief Whether entries were lost since the last call: a lap, or a
+ *        rxu_ring_skip().
  * @param r the reader; NULL is false
- * @return true once for each lap
+ * @return true once, however many losses came since the last call
  */
 bool rxu_ring_take_lost(rxu_ring_t *r);
 
