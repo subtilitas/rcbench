@@ -304,10 +304,12 @@ check_pages(const ui_screen_t *sc, const char *what)
             T_FAIL("%s: page %d offered while ARMED", what, n + 1);
         }
         /* On every page, SAFE as well, the dock covers no control that
-         * stops an output: OUTPUT OFF stops one while SAFE. */
+         * stops an output: OUTPUT OFF stops one while SAFE.  An OFF the
+         * page names as known off is the one it may. */
         for (int y = dock.y; y < dock.y + dock.h && sc->safe_at; y += 8) {
             for (int x = dock.x; x < dock.x + dock.w; x += 8) {
-                if (sc->safe_at(x, y - UI_BAND_H)) {
+                if (sc->safe_at(x, y - UI_BAND_H)
+                    && !gfx_rect_contains(p.off_known, x, y - UI_BAND_H)) {
                     T_FAIL("%s: page %d's dock covers a safe control at "
                            "x %d y %d", what, n + 1, x, y);
                     y = dock.y + dock.h;

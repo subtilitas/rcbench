@@ -2,7 +2,7 @@
  * @file
  * @brief SERVO NODE > TEST: the run's words, its NTESTnnn.CSV rows and
  *        its NTESTnnn.TXT report, and the hand-out of both to the card
- *        (srvn_test.h).
+ *        (srvn_test_run.h).
  *
  * The CSV: one row a window from the node's ARMED to the run's end, in
  * columns `time (s);step (V);phase;moving;rail (V);vin (V);window;gap (ms)`
@@ -17,8 +17,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "srvn_test.h"
-#include "srvn_test_test.h"
+#include "srvn_test_run.h"
+#include "srvn_test_run_test.h"
 
 #include <stdarg.h>
 #include <stdio.h>

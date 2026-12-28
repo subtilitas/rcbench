@@ -1186,14 +1186,13 @@ static bool covered(void) { return sn.list >= 0 || sn_ext_covered(); }
 /**
  * @brief An OFF's press under the alert band or the guide.
  * @param x The press.  @param y The press.
- * @return true on an OFF in its OFF state; false on ALL PORTS OFF while it
- *         stops nothing (sn_ports_idle()).
+ * @return true on an OFF in its OFF state; ALL PORTS OFF in every state.
  */
 static bool safe_at(int x, int y)
 {
     int k = 0;
     const srvn_part_t p = part_at(x, y, &k);
-    return sn_is_off(p, k) && !(p == SRVN_P_ALL_OFF && sn_ports_idle());
+    return sn_is_off(p, k);
 }
 
 /** @brief Drawn whole once per framebuffer and through a hold.

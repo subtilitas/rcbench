@@ -11,7 +11,8 @@
  * A page is left out while its dock would cover a part that stops
  * (stops_in()): RAIL OFF, STOP LOG and STOP TEST lie under a dock on the
  * left, DISARM under both, so an ARMED node has no guide.  POWER has its
- * pages while the rail and every port are off: ALL PORTS OFF reaches under
+ * pages while the rail and every port are known to be off
+ * (sn_known_off()): ALL PORTS OFF reaches under
  * both.  An open list and the question of BUS leave no page.
  *
  * SPDX-License-Identifier: MIT
@@ -20,6 +21,7 @@
 
 #include <string.h>
 
+#include "link_pages_power.h"
 #include "ui_help.h"
 
 /** @brief The most pages a tab has. */
@@ -285,31 +287,39 @@ static void channel_r(ui_help_page_t *p)
     add_arm(p);
 }
 
-bool sn_ports_idle(void)
+bool sn_known_off(void)
 {
-    return !sn_is_off(SRVN_P_RAIL, 0) && (sn.view.f.port_on & RCNODE_SPT_PORTS) == 0u
-           && !sn.view.on_open && sn.qn == 0 && !sn.have_press
-           && !srvn_screen_test_busy() && !srvn_screen_read_all_on();
+    const srv_view_t *v = &sn.view;
+    const uint16_t need = RCNODE_SF_IOMCU;
+    const uint16_t none = RCNODE_SF_IOMCU_LOST | RCNODE_SF_RAIL
+                          | RCNODE_SF_RAIL_BUSY;
+    return srvn_up(v) && (v->f.flags & (need | none)) == need
+           && v->pw_fresh && v->pw.state == LINK_PW_STATE_OFF
+           && (v->f.port_on & RCNODE_SPT_PORTS) == 0u && v->pw.want == 0u
+           && !v->on_open && !v->off_open && v->off_late == 0u
+           && sn.qn == 0 && !sn.have_press && !srvn_screen_test_busy()
+           && !srvn_screen_read_all_on();
 }
 
 /**
  * @brief Whether every part that stops something now lies whole in @p live.
- *        ALL PORTS OFF counts while it stops something (sn_ports_idle()).
+ *        ALL PORTS OFF counts unless every output is known to be off
+ *        (sn_known_off()).
  * @param live A half of the body, in body coordinates.
  * @return True when every part that stops something now lies whole in @p live.
  */
 static bool stops_in(gfx_rect_t live)
 {
-    const bool idle = sn_ports_idle();
+    const bool off = sn_known_off();
     for (int p = SRVN_P_NONE + 1; p < (int)SRVN_P_COUNT; ++p) {
         const srvn_part_t part = (srvn_part_t)p;
-        if (!sn_shown(part) || (part == SRVN_P_ALL_OFF && idle)) {
+        if (!sn_shown(part) || (part == SRVN_P_ALL_OFF && off)) {
             continue;
         }
         for (int k = 0; k < sn_part_count(part); ++k) {
             const gfx_rect_t r = srvn_part_rect(part, k);
             if (r.w > 0 && (r.x < live.x || r.x + r.w > live.x + live.w)
-                && sn_is_off(part, k)) {
+                && (part == SRVN_P_ALL_OFF || sn_is_off(part, k))) {
                 return false;
             }
         }
@@ -374,6 +384,10 @@ bool srvn_help_page(int i, ui_help_page_t *out)
     out->title = g[i].title;
     out->side = g[i].side;
     out->armed_ok = true;
+    if (sn_shown(SRVN_P_ALL_OFF)) {
+        /* Offered only while every output is known to be off (stops_in()). */
+        out->off_known = srvn_part_rect(SRVN_P_ALL_OFF, 0);
+    }
     g[i].fill(out);
     return true;
 }

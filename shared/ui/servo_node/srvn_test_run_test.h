@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The test seam of srvn_test.h: what the host tests call of it and no
+ * @brief The test seam of srvn_test_run.h: what the host tests call of it and no
  *        firmware does.
  *
  * Private to its module, as it stands outside include/: no firmware file
@@ -10,7 +10,7 @@
  */
 #pragma once
 
-#include "srvn_test.h"
+#include "srvn_test_run.h"
 
 /**
  * @brief The CSV's header row.

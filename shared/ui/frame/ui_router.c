@@ -736,6 +736,22 @@ static __attribute__((noinline)) bool router_safe_at(const touch_event_t *evt)
 }
 
 /**
+ * @brief Whether a press is on the guide's dock over the OFF the page names as
+ *        one with nothing on (ui_help_page_t's off_known).
+ * @param p   The page that shows.
+ * @param evt The event.
+ * @return true on the dock and that OFF at once.
+ */
+static bool dock_over_known_off(const ui_help_page_t *p,
+                                const touch_event_t *evt)
+{
+    return gfx_rect_contains(ui_help_dock_rect(p->side), evt->point.x,
+                             evt->point.y)
+           && gfx_rect_contains(p->off_known, evt->point.x,
+                                evt->point.y - UI_BAND_H);
+}
+
+/**
  * @brief Release every contact the screen owns at the last point it was handed,
  * flagged TOUCH_FLAG_NO_TAP, as at the band's edge: the release ends a press
  * or a drag and activates nothing.  The contacts are the router's from then
@@ -865,8 +881,10 @@ static int owned_find(uint8_t id)
  * A DOWN on a control the screen's safe_at() names -- DISARM on an armed
  * bench, a run's ABORT or STOP -- closes the bubble or the alert that
  * covers it, or the guide, and is the screen's, as if neither were there.
- * ARM is no such
- * control: a press on ARM under the alert band closes the alert and starts
+ * The one exception is the guide's dock over an OFF whose outputs are all
+ * known to be off (ui_help_page_t's off_known): there the press is on the
+ * dock's text.  On the part of that OFF in view it is the screen's.  ARM is
+ * no such control: a press on ARM under the alert band closes the alert and starts
  * no hold.
  */
 void ui_router_event(const touch_event_t *evt)
@@ -929,8 +947,9 @@ void ui_router_event(const touch_event_t *evt)
             /* PREV and NEXT cover the home tag, which does nothing while
              * the guide is open: a DOWN on either is the guide's. */
             ui_help_page_t p = { 0 };
+            const bool page = guide_page_now(&p);
             const ui_help_hit_t hit =
-                (!safe && guide_page_now(&p))
+                (page && (!safe || dock_over_known_off(&p, evt)))
                     ? ui_help_hit(&p, evt->point.x, evt->point.y)
                     : UI_HELP_HIT_NONE;
             if (hit == UI_HELP_HIT_DOCK) {

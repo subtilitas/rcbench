@@ -13,14 +13,6 @@
 #include "ui_help.h"
 
 /**
- * @brief The dock of a page on @p side, in panel coordinates: 480 x 488px
- *        from y 64, 8px in from the panel's edge.
- * @param side The side.
- * @return The rect.
- */
-gfx_rect_t ui_help_dock_rect(ui_help_side_t side);
-
-/**
  * @brief The PREV, NEXT or CLOSE button of a dock on @p side, in panel
  *        coordinates.  PREV and NEXT are in the band, whatever @p side:
  *        124 x 48px each, 8px apart, from x 8 to 264 at y 6, where the

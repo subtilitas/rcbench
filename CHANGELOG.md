@@ -153,8 +153,10 @@ history is in git.
   node says that the node reports every 1s.
 - In German, the two notes on the throttle pulses say Vollgaspuls, as the setting does, and LIMIT RUN on PLANE offers
   SUCHEN+PROG.
-- SERVO NODE > POWER, guide open: a tap over ALL PORTS OFF while every output is off is the guide's alone. It closed the
-  guide and sent an OFF. With an output on, or an ON on its way, the press switches off as before.
+- SERVO NODE > POWER, guide open: a tap on the guide's text over ALL PORTS OFF is the guide's alone. It closed the guide
+  and sent an OFF. A press on the part of the button in view sends the OFF, in every state. The guide shows only while the
+  rail and every port are known to be off: it goes when the node's IOmcu does not answer, and a node whose rail gives no
+  STATE has none on POWER.
 - SERVO NODE > TEST's guide names the key as it reads: STOP TEST while a run goes, not HOLD 2s: ARM + START.
 - PLANE: the sign of a finished servo stands clear of its port's name. It touched the last digit of J1-1 to J1-4.
 - PLANE's list of a servo node's ports writes every name whole, in two lines where one is too short: `QUERRUDER RECHTS`

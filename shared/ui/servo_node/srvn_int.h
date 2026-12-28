@@ -21,7 +21,7 @@
 #include "srvn_bus.h"
 #include "srvn_model.h"
 #include "srvn_screen.h"
-#include "srvn_test.h"
+#include "srvn_test_run.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
 
@@ -460,13 +460,16 @@ void sn_draw_bus(gfx_canvas_t *c);
 bool sn_ext_shown(srvn_part_t p);
 
 /**
- * @brief Whether ALL PORTS OFF stops nothing: the rail and every port read
- *        off, no request waits here or in the controller, no part is
- *        pressed, and neither TEST nor READ ALL 9 runs.  Its press is then
- *        no stop: the guide or the alert that covers it keeps it.
- * @return true when it stops nothing.
+ * @brief Whether the rail and every port are known to be off, the one state
+ *        in which the guide may cover ALL PORTS OFF.  All of: the view
+ *        fresh, the IOmcu there and not lost, the rail's STATE read and
+ *        OFF, no RAIL and no RAIL_BUSY, no port on or wanted, no ON and no
+ *        OFF open or late, no request queued, no part pressed, and neither
+ *        TEST nor READ ALL 9.  What is not known counts as on: a node with
+ *        board 3 or an IOmcu before protocol 4.44 gives no STATE.
+ * @return true when all of it holds.
  */
-bool sn_ports_idle(void);
+bool sn_known_off(void);
 
 /** @brief How many of a part there are.  @param p The part.  @return Its count. */
 int sn_ext_count(srvn_part_t p);

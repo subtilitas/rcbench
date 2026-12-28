@@ -14,6 +14,8 @@ the relative imports of the TypeScript and JavaScript sources and fails on
 - a private header, `*_int.h`, included outside its module;
 - a test seam, a `*_test.h` outside an `include/` folder, included outside its
   module: what only the host tests call is not the firmware's to call;
+- any header named `*_test.h` included by a firmware file, so that the name
+  alone tells;
 - a header name two other modules own, since the reader cannot tell which
   one a build takes;
 - a source in no module of the list, a module of the list without a source,
@@ -432,9 +434,10 @@ def judge(edge: Edge, layers: Layers) -> str | None:
         return (f"{said}: a header named _int.h is private to its module. "
                 f"Use a public header of {b}, or give what {a} needs one "
                 "there")
-    if edge.seam:
-        return (f"{said}: a header named _test.h outside include/ is the "
-                "seam of the host tests, and no firmware includes it. Move "
+    if edge.seam or (a.startswith("firmware/")
+                     and edge.name.endswith("_test.h")):
+        return (f"{said}: a header named _test.h is the seam of the host "
+                "tests, and no firmware includes one. Move "
                 f"what {a} needs to a public header of {b}")
     (sa, na), (sb, nb) = rank_of(a, layers), rank_of(b, layers)
     if sa != sb:

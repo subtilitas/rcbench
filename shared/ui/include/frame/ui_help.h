@@ -88,6 +88,11 @@ typedef struct ui_help_page {
      *         coordinates, such as the TARGET row that names the pin an
      *         armed screen drives; w 0 for none. */
     gfx_rect_t     must_show;
+    /** @brief An OFF the dock covers while every output it switches is known
+     *         to be off, in the screen's coordinates; w 0 for none.  A press
+     *         on the dock over it is the dock's; one on its part in view is
+     *         the screen's, as on every OFF. */
+    gfx_rect_t     off_known;
 } ui_help_page_t;
 
 /**
@@ -199,6 +204,14 @@ void ui_help_watch_reset(void);
 
 /** @brief Stop noting strings (ui_help_watch_begin()). */
 void ui_help_watch_end(void);
+
+/**
+ * @brief The dock of a page on @p side, in panel coordinates: 480 x 488px
+ *        from y 64, 8px in from the panel's edge.
+ * @param side The side.
+ * @return The rect.
+ */
+gfx_rect_t ui_help_dock_rect(ui_help_side_t side);
 
 /**
  * @brief What the point (@p x, @p y), in panel coordinates, is on a guide

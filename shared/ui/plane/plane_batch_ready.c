@@ -14,7 +14,7 @@
 #include <string.h>
 
 #include "servo_ready_int.h"
-#include "srvn_test.h"
+#include "srvn_test_run.h"
 #include "prog_choice.h"
 #include "settings.h"
 

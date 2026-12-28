@@ -382,6 +382,24 @@ TEST_CASE(the_guide_names_the_key_of_the_run_as_it_reads)
     ui_router_tick(DT);
 }
 
+/* A run counts as on from its START, its first requests handed out and the
+ * view as before: the guide may not cover ALL PORTS OFF then. */
+TEST_CASE(a_run_is_not_known_to_be_off)
+{
+    open_tab();
+    settings_set(SET_LOG_USER, 0.0f);
+    CHECK(sn_known_off());
+    hold_part(SRVN_P_T_RUN, 0, 0u);
+    srvn_req_t q;
+    while (srvn_screen_take(&q)) {
+    }
+    CHECK(srvn_screen_test_busy());
+    CHECK(!sn_known_off());
+    tap_part(SRVN_P_T_RUN, 0);
+    ui_router_goto(SCREEN_OVERVIEW);
+    ui_router_tick(DT);
+}
+
 /* @p touch: for a touch lost since START, else not taken. */
 static void refused_at_arm(bool touch)
 {
@@ -778,6 +796,7 @@ TEST_CASE(the_steps_line_follows_the_settings)
 int main(void)
 {
     RUN(the_guide_names_the_key_of_the_run_as_it_reads);
+    RUN(a_run_is_not_known_to_be_off);
     RUN(an_off_pressed_on_the_node_ends_the_tabs_run);
     RUN(the_set_points_named_are_the_ones_the_run_sets);
     RUN(the_tab_starts_after_its_hold_and_stop_test_acts_on_the_press);

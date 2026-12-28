@@ -17,7 +17,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "srvn_test_sim.h"
-#include "../../shared/ui/servo_node/srvn_test_test.h"
+#include "../../shared/ui/servo_node/srvn_test_run_test.h"
 
 /* ------------------------------------------------------------- the start */
 

@@ -25,7 +25,7 @@
 #include "servo_rudder_auto.h"
 #include "servo_run.h"
 #include "servo_start_seq.h"
-#include "srvn_test.h"
+#include "srvn_test_run.h"
 
 #ifdef __cplusplus
 extern "C" {

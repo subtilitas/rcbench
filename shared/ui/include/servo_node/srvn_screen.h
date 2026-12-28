@@ -24,7 +24,7 @@
  * started it, time, rows and gaps, the last 8 rows of one channel, START
  * LOG and STOP LOG, and GRAPH, which opens the last log in LOGS.
  *
- * TEST (srvn_test.h): the automatic test on up to 9 servos in one run.
+ * TEST (srvn_test_run.h): the automatic test on up to 9 servos in one run.
  * Left: the run's state, CHANNELS, MOVE, SAG LIMIT and HV SERVO, the steps
  * and limits SERVO > TEST sets, and HOLD 2s: ARM + START, which becomes
  * STOP TEST (on the press) while the run goes; GRAPH and REPORT open the
@@ -66,7 +66,7 @@
 #include "srv_node.h"
 #include "srvn_graph.h"
 #include "srvn_req.h"
-#include "srvn_test.h"
+#include "srvn_test_run.h"
 #include "ui_screen.h"
 
 #ifdef __cplusplus
@@ -250,7 +250,7 @@ bool srvn_screen_take_cmd(uint16_t *out);
 void srvn_screen_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b);
 
 /**
- * @brief SERVO > TEST on node port S@p k: TEST's run (srvn_test.h) on that
+ * @brief SERVO > TEST on node port S@p k: TEST's run (srvn_test_run.h) on that
  *        port alone, with SERVO > TEST's steps and limits and @p hv as HV
  *        SERVO.  With @p start the run starts (SERVO > TEST's 2s hold is
  *        its START) and shows on the TEST tab; the caller opens SERVO NODE.
@@ -323,7 +323,7 @@ const char *srvn_screen_test_servo(void);
 bool srvn_screen_test_sag_ok(uint16_t mv);
 
 /**
- * @brief TEST's next line for the card (srvn_test.h's snt_peek()).
+ * @brief TEST's next line for the card (srvn_test_run.h's snt_peek()).
  * @param text Receives the line.
  * @return SNT_OUT_*.
  */
@@ -383,7 +383,7 @@ void srvn_screen_test_arm_refused(bool touch);
 
 /**
  * @brief TEST's ends that are errors, counted: the panel acts on each new
- *        count as on an error (srvn_test.h).
+ *        count as on an error (srvn_test_run.h).
  * @return The count.
  */
 uint32_t srvn_screen_test_errors(void);

@@ -158,12 +158,18 @@ def test_a_test_seam_of_another_module_fails(tmp_path):
     assert "the seam of the host tests" in out[0]
 
 
-def test_a_public_header_named_test_is_no_seam(tmp_path):
+def test_a_public_header_named_test_is_for_shared_modules_only(tmp_path):
     """servo_test.h in include/ is the servo test's interface."""
-    assert problems(tmp_path, {
+    run = {"shared/gfx/include/run_test.h": ""}
+    assert problems(tmp_path, run | {
+        "shared/ui/plane/plane.c": '#include "bench.h"\n#include "gfx.h"\n'
+                                   '#include "run_test.h"\n'}) == []
+    out = problems(tmp_path, {
         "shared/ui/include/run_test.h": "",
         "firmware/panel/main/main.c": '#include "run_test.h"\n'
-                                      '#include "kst.h"\n'}) == []
+                                      '#include "kst.h"\n'})
+    assert len(out) == 1
+    assert "no firmware includes one" in out[0]
 
 
 def test_a_header_name_two_other_modules_own_fails(tmp_path):

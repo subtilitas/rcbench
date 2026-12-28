@@ -186,6 +186,22 @@ static void open_tab(void)
     (void)offs();
 }
 
+/* READ ALL 9 counts as on from its start, its requests handed out and the
+ * view as before: the guide may not cover ALL PORTS OFF then. */
+TEST_CASE(a_read_of_all_nine_is_not_known_to_be_off)
+{
+    open_tab();
+    CHECK(sn_known_off());
+    hold_part(SRVN_P_B_READ, 0);
+    srvn_req_t q;
+    while (srvn_screen_take(&q)) {
+    }
+    CHECK(srvn_screen_read_all_on());
+    CHECK(!sn_known_off());
+    ui_router_goto(SCREEN_OVERVIEW);
+    ui_router_tick(DT);
+}
+
 TEST_CASE(read_all_starts_after_its_hold_and_leave_acts_on_the_press)
 {
     open_tab();
@@ -671,6 +687,7 @@ TEST_CASE(an_off_of_the_rail_or_a_port_on_any_tab_ends_read_all)
 
 int main(void)
 {
+    RUN(a_read_of_all_nine_is_not_known_to_be_off);
     RUN(read_all_starts_after_its_hold_and_leave_acts_on_the_press);
     RUN(read_all_reads_through_the_programmers_and_skips_a_bec_and_a_throttle);
     RUN(read_all_is_refused_with_its_reason);
