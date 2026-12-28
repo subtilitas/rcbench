@@ -139,7 +139,7 @@ ausgelieferte Firmware des Boards und die 2.13.0-Images der Releases bis
 
 | Punkt | Wert |
 | --- | --- |
-| `rcbench-c6-2.13.0.bin` (über SDIO gesendet) | 1.283.616 Bytes, 65,3% des C6-Slots, mit `CONFIG_BT_LE_MAX_CONNECTIONS=5` wie mit 3 gleich, mit 6 nicht gemessen; jede Verbindung belegt beim Start des Controllers etwa 1kB DRAM des C6 (Kconfig-Hilfe), der freie Heap ist nicht gemessen |
+| `rcbench-c6-2.13.0.bin` (über SDIO gesendet) | 1.283.616 Bytes, 65,3% des C6-Slots, mit 8 Verbindungen gebaut; jede Verbindung belegt beim Start des Controllers etwa 1kB DRAM des C6 (Kconfig-Hilfe), der freie Heap ist nicht gemessen |
 | `rcbench-c6-merged-2.13.0.bin` (über H4 ab 0x0 geflasht) | 1.349.152 Bytes: Bootloader, Partitionstabelle, otadata und die Anwendung |
 | PSRAM des Panels, solange das Image gehalten wird | seine Länge, vom Download oder Lesen der Karte bis zum Neustart des Panels; 1.408 Bytes interner RAM für das Update (ein Puffer für einen Block von 1.400 Bytes) |
 
@@ -243,10 +243,10 @@ Programmierung zählt 2.000ms lang als belegter Port, oder bis der IOmcu den
 Port als belegt meldet. Die Dauer eines Updates ist nicht gemessen.
 
 Die anderen Updates lehnen dieselben drei Einschaltungen und Starts ab,
-solange sie laufen: das Update des IOmcu und das Update des Dial, des
-Leistungsmoduls oder des Auswuchtmoduls vom Halten bis zu seinem Ende. Der
+solange sie laufen: das Update des IOmcu und das Update des Dial oder
+eines Moduls vom Halten bis zu seinem Ende. Der
 Alarm nennt das laufende Update, zum Beispiel `Netzteil bleibt aus: Das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: Das IOmcu-Update läuft. Warte, bis es fertig ist.` oder `Programmierung nicht gestartet: Das Modul-Update läuft. Warte, bis es fertig ist.`. ARM meldet
-`ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.` oder, für jedes der drei Geräte,
+`ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.` oder, für das Dial und jedes Modul,
 `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.`. Auch während des Updates
 des IOmcu startet das WLAN nicht.
 

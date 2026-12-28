@@ -14,8 +14,9 @@ die eine Implementierung benötigt.
 
 > Diese Seite gehört zur maßgeblichen Spezifikation für die Prüfung
 > durch YGE. Das Modul unter `protocols/openyge/` läuft auf dem IOmcu hinter
-> der Page YGE_PROG ([Programmierung für YGE-ESCs](LinkYge-de.md)); das Panel
-> nutzt es noch nicht.
+> der Page YGE_PROG ([Programmierung für YGE-ESCs](LinkYge-de.md)); Parametertabelle,
+> Schutzregeln und Dateien des Panels nutzen seine Parameterliste
+> ([YGE-ESC-Programmierung](YgeProgramming-de.md)).
 
 **° markiert eine erschlossene Bedeutung.** Diese Einträge beruhen auf
 Feldnamen und üblicher Praxis bei ESCs (Electronic Speed Controller,
@@ -469,9 +470,9 @@ Prüfungen am Telemetrieframe, aus denselben Aufzeichnungen:
 ## 9. Stand in rcbench
 
 Der IOmcu führt die Session hinter den Pages YGE_PROG und YGE_DATA aus
-([Programmierung für YGE-ESCs](LinkYge-de.md)). Das Panel-Image bindet das
-Modul ein und ruft es nicht auf; die Hälfte des Panels und die Bildschirme
-sind gebaut ([YGE-ESC-Programmierung](YgeProgramming-de.md)). Der Entwurf sieht die Verarbeitung auf dem IOmcu vor: eine
+([Programmierung für YGE-ESCs](LinkYge-de.md)). Das Panel ruft
+Parameterliste, Schutzregeln und Dateiformat des Moduls für seine YGE-Seiten
+auf ([YGE-ESC-Programmierung](YgeProgramming-de.md)). Der Entwurf sieht die Verarbeitung auf dem IOmcu vor: eine
 Anfrage-Antwort-Schleife mit 20Hz, Umschaltzeiten im Mikrosekundenbereich
 und einen Timeout, der auch ohne eintreffende Bytes abläuft. Das Panel
 würde das Ergebnis als `bench_state` über das Page-Protokoll erhalten.
@@ -480,8 +481,8 @@ Schreibzugriffe auf die Control-Page übertragen und unterlägen dem
 Heartbeat und dem Failsafe des IOmcu ([Sicherheit](Safety-de.md)).
 
 Ein YGE-ESC meldet Spannung, Strom, Verbrauch, eRPM und vier Temperaturen
-selbst, sodass jedes modellierte Feld von `bench_state` eine Quelle hat, bevor
-der Stromsensor bestückt ist. Die Angaben des ESC und der Shunt des Prüfstands
+selbst, kann also jedes modellierte Feld von `bench_state` auch an einem Prüfstand
+ohne Stromsensor füllen. Die Angaben des ESC und der Shunt des Prüfstands
 sind unabhängige Messungen.
 
 Gebaut und auf dem Host getestet; die Page YGE_PROG des IOmcu ruft die

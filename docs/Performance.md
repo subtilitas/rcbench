@@ -169,7 +169,7 @@ vertical rule is a deliberate expense.
 
 **Cache the chrome.** Repainting everything costs 22,000 to 64,000 fills,
 the `-chrome` modes, and a cached steady frame of the same screen none:
-61,108 fills for RECEIVER's full repaint against 0 for its steady frame. Every screen keeps a per-framebuffer bitmask of what it has already
+55,204 fills for RECEIVER's full repaint against 0 for its steady frame. Every screen keeps a per-framebuffer bitmask of what it has already
 painted; that is what the `buffer_index` argument of `render()` is for. The
 panel alternates between two buffers, so a screen that invalidates only the
 buffer being drawn leaves the other one a frame behind, causing visible flicker.
@@ -258,7 +258,7 @@ increased drawing work in the model; it does not detect a missed display deadlin
 | `servo-rudder` | 4,800 | a new angle on RUDDER that repaints more than the readout, the state lines and the flap's two boxes |
 | `servo-test` | 1,000 | a moving arm or a new reading that repaints the TEST page |
 | `servo-kst`, `servo-hitec`, `wifi-idle`, `imu`, `imu-hold`, `balance-node` | 1,000 | a PD mini reading the state line does not show that repaints the session, an idle second inside the minute shown that repaints WI-FI, a reading or the hold's fill that repaints SETUP > WIRELESS > IMU whole, or a balance node's report that repaints BALANCE whole |
-| `motor-stick` | 2,000 | a growing steady frame of ESC STICK, 1,713 fills in the table above |
+| `motor-stick` | 2,000 | a growing steady frame of ESC STICK, 1,592 fills in the table above |
 | the two `-sim` modes | 3,600 | a watermark that has grown past the full canvas |
 | the ten `-chrome` modes | 72,000 | a growing full repaint |
 | `node-graph` | 52,000 | nine plots of SERVO NODE's GRAPH that draw more in a window |
@@ -417,7 +417,7 @@ its stack less 1024 bytes.
 | `runlog` | `log_task` | 6,656 | 4,400 | 1,216 |
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
 | `scan` | `scan_task`, the QR scanner's UART1 and its GM861 sequence (`panel_scan.c`) | 3,072 | 1,296 | 736 |
-| `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and both sensor nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the angle node's in `panel_ang.c`, the servo node's in `panel_srv.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, the printer engine's job (`prn_job`), layout and encoding in `panel_print.c`, 1,664 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 2,048 | 1,008 |
+| `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and the nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the angle node's in `panel_ang.c`, the servo node's in `panel_srv.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, the printer engine's job (`prn_job`), layout and encoding in `panel_print.c`, 1,664 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 2,048 | 1,008 |
 | `rio` | `rio_task`, the servo node's IOmcu through the page tunnel: its snapshot, the requests of the other tasks and the KST and HITEC sessions on node ports (`panel_rio.c`, `shared/ui/node_link/rio.c`, `panel_rio_prog.c`, `shared/ui/node_link/rio_prog.c`, its service followed by name); the depth counts the link code's calls through the port as the control task's exchange, which `rio`'s batch port does not reach | 5,120 | 3,392 | 688 |
 | `blestart` | `ble_start_task`, the C6's link, its controller requests, the host's start and the wait for its sync, then gone (`panel_ble.c`) | 4,096 | 1,712 | 1,344 |
 | `nimble_host` | `ble_host_task`, NimBLE's host: HCI (host controller interface) to and from the C6, the scan's reports, the connection's and GATT's answers (`panel_ble.c`) | 5,120 | 2,032 | 2,048 |
@@ -572,7 +572,7 @@ tool does not follow.
 | `runlog` | 6,656 | not measured |
 | `knob` | 3,072 | not measured |
 | `scan` | 3,072 | not measured |
-| 4,096 | 2,016 | 1,040 |
+| `blec` | 4,096 | not measured |
 | `touch` | 4,096 | not measured |
 | `wifi_ctl` | 6,912 | not measured |
 | `mdns` | 4,096 | not measured |
@@ -589,7 +589,7 @@ figures come from the console of a sample, and none is recorded.
 
 ### The Dial and the sensor nodes
 
-The M5Stack Dial and both node roles run the firmware update's device side
+The Dials and the nodes, except the servo node, run the firmware update's device side
 on the task `ota` (`firmware/devota`): 8,192 bytes of stack from the heap at
 start, the size of ESP-IDF's OTA examples, priority 3, a step every 10ms. `esp_ota_end()` reads the written
 image back and checks it on this stack. Its depth is not measured: no tool
@@ -718,7 +718,7 @@ is the margin: the bytes the image can grow by before the link fails.
 
 The figures are those of the images CI builds with arm-none-eabi-gcc 14.2.1
 at -O3. A change of one function moves an image by hundreds of bytes. The
-logic analyser images of boards 1 and 2 keep 13,264 bytes, and 13,564 with
+logic analyser images of boards 1 and 2 keep 7,772 bytes, and 8,072 with
 the console.
 
 A DMA channel wraps its write address on the size of its ring, so each ring

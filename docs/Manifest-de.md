@@ -4,8 +4,8 @@
 
 Der Prüfstand steuert Komponenten eines RC-Systems (Radio Control,
 Funkfernsteuerung) an und misst sie: Motor und ESC (Electronic Speed
-Controller, Motorregler), Servos und Empfängerbusse. Weitere Aufgaben sind
-das Auswuchten von Propellern und die Beurteilung des Akkuzustands. Diese
+Controller, Motorregler), Servos und Empfängerbusse. Dazu kommt
+das Auswuchten von Propellern. Diese
 Seite beschreibt die ursprünglichen Anforderungen und ihre Umsetzung.
 
 ## Anforderungen
@@ -49,7 +49,8 @@ Der Stand jeder Anforderung steht in [STATUS.md](https://github.com/subtilitas/r
 Jedes Protokoll wird anhand seiner veröffentlichten Spezifikation
 implementiert. Fehlt eine solche Spezifikation, dienen Mitschnitte der
 Signalleitung an eigener Hardware des Projekts als Grundlage. Das betrifft
-das Programmierprotokoll von KST- und Chaservo-Servos.
+das Programmierprotokoll von KST- und Chaservo-Servos und das der
+klassischen Hitec-Servos.
 Die meisten offenen Implementierungen dieser Protokolle stehen unter GPL (GNU
 General Public License) oder AGPL (GNU Affero General Public License), was mit
 der MIT-Lizenz (MIT: Massachusetts Institute of Technology) dieses

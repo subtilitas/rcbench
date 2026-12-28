@@ -2,13 +2,14 @@
 
 <sub>[English](DShot.md) · **Deutsch**</sub>
 
-Der IOmcu hat vier Ausgangstreiber: Servo-PWM (Pulse-Width Modulation),
-PPM (Pulse-Position Modulation), DShot und bidirektionales DShot. Diese
-Seite beschreibt ihre Ausgangssignale und die empfangenen Antworten.
+Der IOmcu hat fünf Ausgangstreiber: Servo-PWM (Pulse-Width Modulation),
+PPM (Pulse-Position Modulation), DShot, bidirektionales DShot und S.BUS. Diese
+Seite beschreibt die Ausgangssignale der ersten vier und die empfangenen
+Antworten; der fünfte steht unter [S.BUS-Ausgang](Link-de.md#sbus-ausgang).
 
 Die gemeinsamen Regeln stehen in `shared/outputs/`: Weg, Rolle,
 Ruhelage, Slew, Begrenzung, Arming und Timeout bei ausbleibendem
-Link-Verkehr. Sie gelten für alle vier Ausgangstreiber. Hier geht es
+Link-Verkehr. Sie gelten für alle fünf Ausgangstreiber. Hier geht es
 um die Signale auf der Leitung.
 
 ## Welche Platine
@@ -68,10 +69,10 @@ Wandlers auf dem Modul), GPIO 24 (VBUS-Messung), GPIO 25 (LED1) und GPIO 29
 Input/Output), den das Modul hat: GPIO 30 und aufwärts, 29 ist der höchste Pin des
 RP2350A. Die Menge gehört zum Modul und folgt nicht der SDK-Board-Datei, für die
 das Image gebaut wird. Die PD-mini-Pins der SUPPLY-Page werden an dieselbe Menge
-gebunden. Ein abgelehnter Slot bleibt ohne Zuordnung. Die Page liefert weiterhin
-die angeforderten Werte zurück. Keines ihrer Register zeigt, ob die
-Zuordnung erfolgreich war. Ein nicht zugeordneter Slot liest sich
-deshalb wie ein aktiver, obwohl seine Leitung kein Signal ausgibt.
+gebunden. Ein Schreiben mit einem Slot, den der IOmcu nicht binden kann, wird mit
+BAD_VALUE abgelehnt, und die geltenden Slots bleiben. Ab Protokoll 4.38 nennt
+das Register `WHY` der BIND-Page die Ursache ([Page-Map](Link-de.md#page-map)),
+und OUTPUTS zeigt sie in seiner Begründungszeile.
 
 Ein PIO-Block (Programmable Input/Output) adressiert 32 Pins ab Basis
 0 oder 16. Die Basis bleibt fest, solange der Block ein Programm
@@ -492,9 +493,10 @@ deshalb als Argument entgegen, statt ihn zu erschließen. Ein ESC, der Command
 Drehzahl-Frames als Temperatur oder Spannung gelesen. Das ist ungemessen, und der
 Grund, die ersten Anzeigen an einem neuen ESC zu prüfen.
 
-Diese Telemetrie-Frames sind die einzige Quelle des IOmcu für
-Temperatur, Spannung und Strom in der Prüfstandsanzeige; er hat kein
-Messfrontend. Jeder Wert gilt 2000ms lang als aktuell, die Drehzahl
+Aus diesen Telemetrie-Frames stammt die ESC-Temperatur der
+Prüfstandsanzeige. Auch Spannung und Strom kommen von dort, solange auf der
+SENSE-Page kein INA228 eingeschaltet ist; mit einem sind Spannung, Strom und
+Leistung die des INA228. Jeder Telemetriewert gilt 2000ms lang als aktuell, die Drehzahl
 200ms. Extended-Frames treffen nur wenige Male je Sekunde ein, während
 jeder Frame eine Periode zurückliefert. Die Leistung wird aus Spannung
 und Strom berechnet. Ihre Anzeige bleibt leer, bis beide Werte
