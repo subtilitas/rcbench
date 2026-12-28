@@ -341,7 +341,7 @@ for (;;) {
     while (queue_take(&ev)) {          /* events from the host stack */
         if (bleu_event(&ble, &ev, ms())) {
             for (unsigned i = 0; i < ev.len; ++i) {
-                if (wit_parser_feed(&parser, ev.data[i], &f)) { /* ... */ }
+                if (wit_decode_byte(&dec, ev.data[i], &f)) { /* ... */ }
             }
         }
     }

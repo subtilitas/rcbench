@@ -170,13 +170,13 @@ bool ppmin_edge(ppmin_t *d, bool level, uint16_t delta_us, ppmin_frame_t *out)
         return false;
     }
     if (level == d->level) {
-        ++d->st.resync;
+        ++d->st.missed_edges;
         drop(d);
         reference(d, level);
         return false;
     }
     if (delta < PPMIN_GLITCH_US) {
-        ++d->st.glitch;
+        ++d->st.glitches;
         drop(d);
         reference(d, level);
         return false;
@@ -210,7 +210,7 @@ bool ppmin_stamp(ppmin_t *d, bool level, uint16_t stamp_us, ppmin_frame_t *out)
 
 void ppmin_resync(ppmin_t *d)
 {
-    ++d->st.lost;
+    ++d->st.restarts;
     drop(d);
     d->have_edge = false;
     d->have_rise = false;

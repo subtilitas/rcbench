@@ -168,7 +168,9 @@ the bytes change at most every 100ms.
   for S.BUS, 1000us for SUMD), not a measurement of the receiver. A bus that
   ends a frame by its length and a CRC (cyclic redundancy check) shows no gap.
 - RESYNC and BAD TAIL (BAD CRC where the frames end in a CRC): the decoder's
-  counters.
+  counters. RESYNC counts the bytes dropped in search of a frame start. On S.BUS
+  a frame that a gap cut counts 1, whatever its length; PPM counts edges
+  ([PPM](#ppm)).
 - PARITY, FRAMING, LOST and DROPPED: the parts of LINE ERR.
 - BYTES and BURSTS: what the line received.
 
@@ -380,8 +382,9 @@ is the edge jitter of a transmitter.
   in the receiver: it stops the pulses, and the screen reads NO SIGNAL 100ms
   after the last frame; or it keeps sending the last or a set position, and the
   screen reads LIVE. To check, switch the transmitter off and see which.
-- Counters: FRAMES counts frames shown. RESYNC counts frames dropped for an
-  interval under 20us or a missed edge. BAD SLOT counts frames dropped for a
+- Counters: FRAMES counts frames shown. RESYNC counts the edges refused: an
+  interval under 20us or two edges of one level in a row. Each drops the frame in
+  progress. BAD SLOT counts frames dropped for a
   slot outside its range or a channel count the lock does not hold. FRAMES
   DROPPED counts frames in progress that a lost or dropped record of edges cut;
   LINE ERR counts the records (LOST, DROPPED).

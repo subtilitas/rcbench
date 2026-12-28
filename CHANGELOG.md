@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- Developers: `tools/check_protocols.py` holds the byte decoders of `protocols/` to one form: `<p>_decoder_t`,
+  `<p>_decoder_reset()`, `<p>_decode_byte()` and one set of counter names. witmotion's `wit_parser_t`, `wit_parser_init()`
+  and `wit_parser_feed()` are `wit_decoder_t`, `wit_decoder_reset()` and `wit_decode_byte()`; ppmin's counters `glitch`,
+  `resync` and `lost` are `glitches`, `missed_edges` and `restarts`; edge_ring's `overruns` is `laps`. The figures on the
+  panel are the same. RECEIVER's guide says what RESYNC counts on each bus ([Receivers](docs/Receivers.md)).
 - Dial and nodes: a damaged record of the bound panel, of APP MODE, of NODE AXIS or of INA228 ADDRESS is told from one never
   stored. ESP-IDF's NVS drops such a record and answers that there is none; a second record now marks that a value was
   stored. Settings stored by an earlier version stay valid and get their mark at the first start.

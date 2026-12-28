@@ -178,12 +178,12 @@ static void wit_angles(float x, float y, float z, uint8_t f[WIT_FRAME_LEN],
                        wit_angle_t *out)
 {
     wit_angle_frame(f, x, y, z);
-    wit_parser_t p;
-    wit_parser_init(&p);
+    wit_decoder_t p;
+    wit_decoder_reset(&p);
     wit_frame_t fr;
     bool got = false;
     for (size_t i = 0; i < WIT_FRAME_LEN; ++i) {
-        got = wit_parser_feed(&p, f[i], &fr);
+        got = wit_decode_byte(&p, f[i], &fr);
     }
     CHECK(got);
     CHECK(wit_decode_angle(&fr, out));

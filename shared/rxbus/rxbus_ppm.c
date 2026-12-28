@@ -130,8 +130,8 @@ static void ppm_reset(rxbus_t *b)
 }
 
 /**
- * @brief Reads the counters: RESYNC counts the frames dropped for a glitch
- *        or a missed edge, the last counter the frames dropped for a slot
+ * @brief Reads the counters: @c resyncs the edges refused as a glitch or
+ *        after a missed edge, @c bad_tail the frames dropped for a slot
  *        outside its range or a channel count the lock does not hold.
  * @param b   The bus.
  * @param out Receives them.
@@ -143,7 +143,7 @@ static void ppm_stats(const rxbus_t *b, rxbus_stats_t *out)
 
     ppmin_stats(&p->dec, &st);
     out->frames = st.frames;
-    out->resyncs = st.glitch + st.resync;
+    out->resyncs = st.glitches + st.missed_edges;
     out->bad_tail = st.bad_slot + st.bad_count;
     out->cut = p->cut;
 }

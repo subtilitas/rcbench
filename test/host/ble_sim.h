@@ -152,7 +152,7 @@ typedef struct {
     size_t nrx;
     unsigned notifies_sent;
     /* The stream as the WitMotion parser reads it. */
-    wit_parser_t wp;
+    wit_decoder_t wp;
     unsigned angles;
     wit_angle_t angle;
 } bsim_t;
@@ -186,7 +186,7 @@ static void bsim_init(bsim_t *s)
     s->period = 10;
     s->next_conn = 1;
     bsim_table(s);
-    wit_parser_init(&s->wp);
+    wit_decoder_reset(&s->wp);
 }
 
 /* Find the characteristic with @p uuid, or NULL. */
@@ -538,7 +538,7 @@ static void bsim_feed(bsim_t *s, bleu_t *b, const bleu_evt_t *e, uint32_t t)
             s->rx[s->nrx++] = e->data[i];
         }
         wit_frame_t f;
-        if (wit_parser_feed(&s->wp, e->data[i], &f)
+        if (wit_decode_byte(&s->wp, e->data[i], &f)
             && wit_decode_angle(&f, &s->angle)) {
             ++s->angles;
         }

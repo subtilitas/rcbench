@@ -152,7 +152,7 @@ static uint32_t ticks(const hitec_session_t *s, uint32_t ms)
  * @brief Start the gap of @p ms before the next step, from @p now.
  *
  * @param s    Session.
- * @param now  The clock, ms.
+ * @param now  The session's clock.
  * @param ms   Gap, ms; 0 for none.
  */
 static void gap_from(hitec_session_t *s, uint32_t now, uint32_t ms)
@@ -885,7 +885,7 @@ static hitec_ses_t read_took(hitec_session_t *s, uint16_t value)
  * the servo holds there.
  *
  * @param s    Session.
- * @param now  The clock, ms.
+ * @param now  The session's clock.
  * @return HITEC_SES_BUSY, or the result the operation ends with.
  */
 static hitec_ses_t write_took(hitec_session_t *s, uint32_t now)
@@ -950,7 +950,7 @@ static hitec_ses_t move_took(hitec_session_t *s, uint16_t value)
  * @brief A decoded transaction ended with @p rx.
  *
  * @param s      Session.
- * @param now    The clock, ms.
+ * @param now    The session's clock.
  * @param rx     hitec_rx_t.
  * @param value  The decoded value.
  * @return HITEC_SES_BUSY, or the result the operation ends with.

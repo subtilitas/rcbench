@@ -122,6 +122,13 @@ module and fails when one of these does not hold:
 - the README.md has the line `add_subdirectory(protocols/<name>)` and a
   section "Tests" that names a suite `test_<...>`.  Each suite that section
   names is a file of test/host (.c, .cpp) or of test/tools (.py);
+- a core that takes a stream of bytes has the form of the others.  A function
+  of a header under include/ that returns bool and takes a state, a uint8_t,
+  at most one uint32_t time and an output is `<p>_decode_byte()` on a
+  `<p>_decoder_t`; the header declares `void <p>_decoder_reset()` for it, and
+  the uint32_t members of the struct, but for times (`_us`, `_ms`), are named
+  in COUNTERS, `frames` among them.  A state or an output of another shape is
+  not found;
 - the module's CMake files name no ESP-IDF (Espressif Internet-of-Things
   Development Framework) requirement and no `rcbench_` library of another
   module;
@@ -409,6 +416,15 @@ SPDX_AND_RE = re.compile(r"\s+AND\s+")
 TESTS_RE = re.compile(r"^##[ \t]+Tests[ \t]*$", re.M)
 NEXT_RE = re.compile(r"^##[ \t]", re.M)
 SUITE_RE = re.compile(r"\btest_[a-z0-9_]*[a-z0-9]\b")
+
+# A decoder of a byte stream: bool f(state *, uint8_t, [uint32_t,] output *).
+BYTE_DECODER_RE = re.compile(
+    r"\bbool\s+(\w+)\s*\(\s*(\w+)\s*\*\s*\w+\s*,\s*uint8_t\s+\w+\s*,"
+    r"\s*(?:uint32_t\s+\w+\s*,\s*)?(?!const\b)\w+\s*\*\s*\w+\s*\)\s*;")
+COUNTER_RE = re.compile(r"\buint32_t\s+(\w+)\s*;")
+# What each one counts: CONTRIBUTING.md, "Where code goes".
+COUNTERS = frozenset(("frames", "resyncs", "drops", "bad_crc", "bad_form",
+                      "bad_footer", "bad_sum"))
 
 CMAKE_COMMENT_RE = re.compile(r"#[^\n]*")
 REQUIRES_RE = re.compile(r"\b(?:PRIV_)?REQUIRES\b")
@@ -1016,6 +1032,38 @@ def alone_problems(module: pathlib.Path) -> list[str]:
     return problems
 
 
+def decoder_problems(module: pathlib.Path) -> list[str]:
+    """Where a byte decoder of @p module differs in form from the others.
+
+    Returns:
+        One message for each finding; empty when none is.
+    """
+    problems = []
+    for header in sorted((module / "include").glob("*.h")):
+        text = C_COMMENT_RE.sub(" ", header.read_text(encoding="utf-8"))
+        rel = header.relative_to(module.parent).as_posix()
+        for name, state in BYTE_DECODER_RE.findall(text):
+            prefix = name.removesuffix("_decode_byte")
+            if prefix == name or state != f"{prefix}_decoder_t":
+                problems.append(f"{rel}: {name}() on {state} decodes a byte "
+                                "stream; the form is <p>_decode_byte() on "
+                                "<p>_decoder_t")
+                continue
+            if not re.search(rf"\bvoid\s+{prefix}_decoder_reset\s*\(\s*"
+                             rf"{state}\s*\*", text):
+                problems.append(f"{rel}: {state} has no "
+                                f"{prefix}_decoder_reset()")
+            body = re.search(r"\bstruct\b[^{;]*\{([^{}]*)\}\s*"
+                             rf"{state}\s*;", text)
+            found = [c for c in COUNTER_RE.findall(body[1] if body else "")
+                     if not c.endswith(("_us", "_ms"))]
+            if "frames" not in found:
+                problems.append(f"{rel}: {state} has no counter frames")
+            problems += [f"{rel}: {state} counts {c}, a name CONTRIBUTING.md "
+                         "does not give" for c in found if c not in COUNTERS]
+    return problems
+
+
 def cmake_problems(module: pathlib.Path) -> list[str]:
     """What the module's CMake files take from outside the module."""
     problems = []
@@ -1275,6 +1323,7 @@ def check(root: pathlib.Path = PROTOCOLS) -> list[str]:
         problems += readme_problems(module)
         problems += licence_problems(module)
         problems += alone_problems(module)
+        problems += decoder_problems(module)
         problems += cmake_problems(module)
         problems += header_problems(module, cc, cxx)
         problems += core_problems(module, cc)

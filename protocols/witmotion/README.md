@@ -34,14 +34,14 @@ encoded commands.
   decoder cannot tell them apart. A caller hides a value above 6.0V.
 - The fourth word of the 0x53 frame is returned as the firmware version
   word, unsigned, not interpreted.
-- The parser holds at most one frame in flight (11 bytes, no allocation).
+- The decoder holds at most one frame in flight (11 bytes, no allocation).
   A byte that is not 0x55 between frames is dropped and counted in
   `resyncs`. A frame whose sum fails is dropped, counted in `bad_sum`, and
-  the parser looks for the next 0x55 among the bytes it holds, so a frame
+  the decoder looks for the next 0x55 among the bytes it holds, so a frame
   that began inside the dropped one is kept. The bytes skipped on the way
   count in `resyncs`.
 - The checksum is 8 bits: 1 in 256 random 11-byte windows starting with
-  0x55 passes the check. The parser cannot distinguish such a window from
+  0x55 passes the check. The decoder cannot distinguish such a window from
   a valid frame.
 - A command is 5 bytes: 0xFF, 0xAA, a register, the value low byte, the value
   high byte (`WIT_CMD_LEN`). The unlock 0xFF 0xAA 0x69 0x88 0xB5 is sent
@@ -62,8 +62,8 @@ encoded commands.
 `witmotion.h`:
 
 ```c
-void     wit_parser_init(wit_parser_t *p);
-bool     wit_parser_feed(wit_parser_t *p, uint8_t b, wit_frame_t *out);
+void     wit_decoder_reset(wit_decoder_t *d);
+bool     wit_decode_byte(wit_decoder_t *d, uint8_t byte, wit_frame_t *out);
 bool     wit_decode_acc(const wit_frame_t *f, wit_acc_t *out);
 bool     wit_decode_gyro(const wit_frame_t *f, wit_gyro_t *out);
 bool     wit_decode_angle(const wit_frame_t *f, wit_angle_t *out);
@@ -79,8 +79,9 @@ uint16_t wit_rsw_bit(uint8_t type);
 uint16_t wit_rate_dhz(uint8_t code);
 ```
 
-`wit_parser_feed()` returns true when `out` contains a frame with a valid
-checksum. A NULL pointer returns false without consuming a byte. A decoder returns
+`wit_decode_byte()` returns true when `out` contains a frame with a valid
+checksum. A NULL pointer returns false without consuming a byte.
+`wit_decode_acc()` and the three beside it return
 false for a frame of another type or a NULL pointer. A command encoder
 returns `WIT_CMD_LEN` and fills the buffer, or returns 0 and leaves it
 untouched. `wit_rate_dhz()` returns the output rate in units of 0.1Hz (2 for

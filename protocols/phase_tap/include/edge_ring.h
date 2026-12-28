@@ -91,7 +91,7 @@ uint64_t edge_tick(uint32_t count, uint64_t est);
 typedef struct {
     uint32_t rd;         /**< the next slot to read                       */
     uint32_t last;       /**< the word taken last, in slot rd - 1         */
-    uint32_t overruns;   /**< laps seen                                   */
+    uint32_t laps;       /**< times the DMA lapped the reader             */
 } edge_ring_t;
 
 /**

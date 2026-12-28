@@ -59,7 +59,7 @@ void imu_init(imu_t *m)
         return;
     }
     memset(m, 0, sizeof(*m));
-    wit_parser_init(&m->p);
+    wit_decoder_reset(&m->p);
     m->r.battery_v = NAN;
     m->r.temp_c    = NAN;
     m->filter      = IMU_FILTER_DEFAULT;
@@ -263,7 +263,7 @@ void imu_feed(imu_t *m, const uint8_t *b, size_t n, uint32_t now_ms)
     }
     for (size_t i = 0; i < n; ++i) {
         wit_frame_t f;
-        if (!wit_parser_feed(&m->p, b[i], &f)) {
+        if (!wit_decode_byte(&m->p, b[i], &f)) {
             continue;
         }
         ++m->r.frames;
