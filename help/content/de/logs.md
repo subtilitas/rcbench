@@ -8,7 +8,7 @@ order: 50
 
 LOGS listet CSV-Aufzeichnungen (Comma-Separated Values) und Berichte auf der SD-Karte (Secure Digital) des Panels. Die Seite zeigt eine Importvorschau, zeichnet bis zu 4 CSV-Spalten und öffnet Berichte im [Textbetrachter von Files](files.md#der-textbetrachter). Öffne sie über die Kachel LOGS im [Menü](overview.md).
 
-Drei Reiter oben links wählen den Ordner: STAMM für das Stammverzeichnis, USER für den Ordner Testaufzeichnungen (Vorgabe `USER/LOGS`) und BENCH für den Ordner Auto-Aufzeichnungen (Vorgabe `BENCH/LOGS`). WI-FI unten links öffnet [WLAN](wifi.md). FILES daneben öffnet [Files](files.md) zum Kopieren, Verschieben, Umbenennen und Löschen.
+Vier Reiter oben links wählen den Ordner: STAMM für das Stammverzeichnis, USER für den Ordner Testaufzeichnungen (Vorgabe `USER/LOGS`), BENCH für den Ordner Auto-Aufzeichnungen (Vorgabe `BENCH/LOGS`) und MODELLE für die Modelle des Bildschirms MODELL und ihre Serien. WI-FI unten links öffnet [WLAN](wifi.md). FILES im Streifen über den Reitern öffnet [Files](files.md) zum Kopieren, Verschieben, Umbenennen und Löschen.
 
 Das Home-Feld führt wie ZURÜCK jeweils eine Ebene zurück: von der Grafik dorthin, woher sie kam (nach ÖFFNEN zur Dateiliste, nach GRAFIK zur Importansicht, nach GRAFIK einer Ergebniskarte zu dieser Karte), von der Importansicht zur Dateiliste und zum Menü. Über der Liste von MEHR schließt es die Liste. In der Rückfrage zu LÖSCHEN wirkt es wie ABBRECHEN.
 
@@ -39,6 +39,7 @@ Die Kopfzeile zeigt rechts neben den Reitern den gewählten Ordner, etwa `BENCH/
 | STAMM | Stammverzeichnis | Läufe von Firmware 0.21.0 und älter |
 | USER | Ordner Testaufzeichnungen, Vorgabe `USER/LOGS` | Dateien des AUTOMATISCHEN TESTS, von LIMIT RUN und RUDER AUTO und die manuellen Aufzeichnungen des SERVO MODULS |
 | BENCH | Ordner Auto-Aufzeichnungen, Vorgabe `BENCH/LOGS` | automatische Aufzeichnungen bei ARMED und Netzteilläufen und jeder ARMED-Zeit des Servo Moduls |
+| MODELLE | `Planes` | je Modell ein Ordner, `Planes/<Modell>`. ÖFFNEN geht hinein und zeigt seine Serien, die neueste oben; ÖFFNEN auf `batch_NNN.csv` zeigt die Übersicht dieser Serie, ÖFFNEN auf `plane.csv` das Modell, beides auf dem Bildschirm MODELL und nur, solange der Prüfstand SAFE ist. HOCH verlässt den Ordner |
 
 LOGS öffnet den Reiter der zuletzt vom Panel geschriebenen Datei. Nach dem Start gilt BENCH, bis eine Datei geschrieben wurde. Ohne neue Datei seit dem letzten Besuch bleibt der zuvor gewählte Reiter erhalten. Ein Tipp auf einen Reiter liest seinen Ordner ab der ersten Seite.
 
@@ -85,10 +86,11 @@ Jede Datei enthält einen Lauf und liegt im Ordner seiner Art. Der Name kennzeic
 | `USER/LOGS` | `LIMITnnn.CSV` | ein Lauf von LIMIT RUN, eine Zeile je bewerteter Stellung; sein Bericht ist `LIMITnnn.TXT`, allein bei einem Lauf, der keine Stellung bewertet hat, oder einem von Firmware 0.23.17 und älter |
 | `USER/LOGS` | `RUDDRnnn.CSV` | ein Lauf von RUDER AUTO, eine Zeile je Messung; sein Bericht ist `RUDDRnnn.TXT` |
 | `USER/LOGS` | `RSRVnnn.CSV` | ein manuelles Log von SERVO MODUL, LOG STARTEN bis LOG STOPPEN |
+| `USER/LOGS` | `NTESTnnn.CSV` | ein Lauf von TEST auf SERVO MODUL, eine Zeile je Fenster; sein Bericht ist `NTESTnnn.TXT` |
 | Stammverzeichnis | `BENCHnnn.CSV`, `ESCnnn.CSV`, `SERVOnnn.CSV` | Läufe von Firmware 0.21.0 und älter; im Stammverzeichnis ist `SERVOnnn` ein Servotest |
 | Stammverzeichnis | `SERVOnnn.TXT` allein | ein Endlagenlauf von Firmware 0.21.0 und älter |
 
-Die letzte Spalte jeder CSV des Prüfstands außer `RSRVnnn.CSV`, `info`, beschreibt den Lauf in der ersten Datenzeile: `dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc8`. `dut` ist der Name des Prüflings und `note` die Notiz zum Lauf aus den [SERVO-Listen](servo-settings.md), je bis 23 Zeichen; `date` ist das lokale Datum mit Uhrzeit des Panels beim Start und fehlt, solange die Uhr nicht gestellt ist; `fw` ist die Firmware. AUTOMATISCHER TEST, LIMIT RUN und RUDER AUTO fügen `servo`, `meter` und `angle` an; MOTOR- und SUPPLY-Dateien tragen kein `dut`. In einem Wert wird jedes `&`, `=`, `;` und `"` als `_` geschrieben. LOGS von Firmware 0.23.17 liest jede solche Datei außer einer SERVO-Datei mit drei INA3221-Gruppen, die 26 Spalten hat.
+Die letzte Spalte jeder CSV des Prüfstands außer `RSRVnnn.CSV` und `NTESTnnn.CSV`, `info`, beschreibt den Lauf in der ersten Datenzeile: `dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc8`. `dut` ist der Name des Prüflings und `note` die Notiz zum Lauf aus den [SERVO-Listen](servo-settings.md), je bis 23 Zeichen; `date` ist das lokale Datum mit Uhrzeit des Panels beim Start und fehlt, solange die Uhr nicht gestellt ist; `fw` ist die Firmware. AUTOMATISCHER TEST, LIMIT RUN und RUDER AUTO fügen `servo`, `meter` und `angle` an; MOTOR- und SUPPLY-Dateien tragen kein `dut`. In einem Wert wird jedes `&`, `=`, `;` und `"` als `_` geschrieben. LOGS von Firmware 0.23.17 liest jede solche Datei außer einer SERVO-Datei mit drei INA3221-Gruppen, die 26 Spalten hat.
 
 Der Name richtet sich nach der Seite, deren ARM den Prüfstand aktiviert hat. Das gilt auch bei IOmcu-Versionen vor 0.18.0, die bei jedem Schalten auf ARMED die Gasausgänge mit aktivieren.
 

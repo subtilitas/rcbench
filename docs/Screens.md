@@ -4841,8 +4841,8 @@ plot: a run over its time, a file plotted by row number and an XY graph.
   distance, B less A: `A 15.950s  |  B 14.450s  |  B-A -1.500s` on a run with
   a time column, `A 1040us  |  B 1280us  |  B-A 240us` on an XY graph,
   `A row 100  |  B row 98  |  B-A -2 rows` on a file without one. The x
-  labels that would touch the line are left out. Cursor B is a dashed
-  line. Both cursors' lines take the text colour, which no event line
+  labels that would touch the line are left out. The cursor at
+  rest is a dashed line, the cursor moved a solid one. Both cursors' lines take the text colour, which no event line
   takes, and lie over the event lines: a cursor on an `END` row stays
   seen; a tag A and a tag B stand at the traces' foot, the cursor moved
   in the accent colour, and a 3px bar under A or B on the A|B key repeats
@@ -8235,9 +8235,9 @@ every port ON ([The panel and the servo node](Nodes-servo.md#the-panel-and-the-s
 | Scan for node | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | | a tap opens SEARCH ([WIRELESS: SEARCH](#wireless-search)) and scans 10s for nodes that advertise the servo role (role 3); refused while the bench is ARMED or the node shows an output live |
 | Bound node | the bound node's name, else its address, else `NONE` | `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
 | Bond | `NOT BONDED`, `CHECKING`, `BONDED`, `LOST: PAIR AGAIN`; during a pairing `PAIRING`, the number to compare and its seconds, `WAITING FOR NODE`, `PAIRING FAILED` | | the encrypted, authenticated link to the node; read only |
-| Pair node | `HOLD 2s: PAIR`; `Same number` with `HOLD 2s: SAME` while the number shows | | a 2s hold pairs within the 30s window the node's PAIR opens ([Bonding](Nodes-servo.md#bonding)). Locked with the reason in the help line without a link, while a pairing runs and while the node is ARMED or has its rail or a port on |
+| Pair node | `HOLD 2s: PAIR`; `Same number` with `HOLD 2s: SAME` while the number shows | | a 2s hold pairs within the 30s window the node's PAIR opens ([Bonding](Nodes-servo.md#bonding)). Locked with the reason in the help line without a link, while a pairing runs and while the node is ARMED or has its rail or a port on. While the bench is ARMED, a supply is on or a programmer runs, the hold does nothing and the band reads `NO PAIR, FORGET OR UNBIND NOW: DISARM, SWITCH SUPPLIES OFF, LEAVE PROGRAMMERS` |
 | Not the same number | | | only while the number shows: a tap refuses the pairing |
-| Forget bond | `HOLD 2s: FORGET` | | a 2s hold deletes the panel's key; locked as Pair node |
+| Forget bond | `HOLD 2s: FORGET` | | a 2s hold deletes the panel's key; locked and refused as Pair node, but not locked without a link |
 | Node link | `LINKED, HB ON`, `LINKED, ARM FIRST`, `STANDALONE, HB OFF`, `PANEL LOST, HB OFF`, `STOP, HB OFF`, `--` | | the node's view of the panel and whether its heartbeat wire edges; `LINKED, ARM FIRST`: the node takes the link only with an ARM held on its screen |
 | IOmcu board | `4 SERVO NODE(9x) 4.47`, `3 CORE2350B 4.45`, `NONE`, `IOMCU LOST`, `--` | | the IOmcu behind the node: board 4 (the servo node(9x)) or 3 (the Core2350B), and its link protocol; `NONE` before its IDENTITY, `IOMCU LOST` after 1000ms without an answer |
 | Node state | `SAFE`, `CONFIRM ON NODE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | the switch to ARMED as the node runs it; `CONFIRM ON NODE` while the node's ARM card waits for its 2s hold |
@@ -10366,13 +10366,15 @@ The protocol list gives direct access to all eight choices:
 ![The protocol list](img/outputs-protocol.png)
 
 Reserved pins are shown and cannot be ticked. GPIO 3 carries the safety heartbeat
-and GPIO 8 to GPIO 12 are the CAN (Controller Area Network) controller, and each
-says so under its name. Hiding them would leave an operator hunting for GPIO 10
+and GPIO 8 to GPIO 12 are the CAN (Controller Area Network) controller. In the
+[grid view](#the-grid-view) each says so under its name; in the
+[board view](#the-board-view) its pad carries a red cross and has no key. Hiding them would leave an operator hunting for GPIO 10
 and finding a gap. [DShot and the output drivers](DShot.md#which-pin) has the
 whole map.
 
-The pin of the IOmcu's programming port, GPIO 13 by default, is shown as
-`PROG PORT` and cannot be ticked either:
+The pin of the IOmcu's programming port, GPIO 13 by default, cannot be
+ticked either. The grid names it `PROG PORT`; the board's key is grey with
+the tag `PORT`, and `PROG PORT` stands in the list IN USE:
 
 ![GPIO 13 held by the programming port](img/outputs-prog.png)
 
@@ -10380,10 +10382,11 @@ A stored binding that holds that pin keeps it: the port then has no pin, and
 the programmer's CONNECT ends with the line for a port without a pin
 ([the port](ServoProgrammer.md#the-port)).
 
-A pin SETUP > SENSORS or SUPPLY's PD mini settings holds is shown the same way, red and struck
-through, with what holds it under its name, and cannot be ticked:
+A pin SETUP > SENSORS or SUPPLY's PD mini settings holds is shown the same way and cannot be ticked:
+the grid's cell is red and struck through with the holder under its name, and
+the board's key is grey with the holder's [tag](#the-board-view), its name in IN USE:
 
-| Under the name | Pins | While |
+| Holder | Pins | While |
 |---|---|---|
 | `SENSOR BUS` | Sensor SDA and the Sensor SCL after it, GPIO 16 and GPIO 17 by default | INA228 or AS5600 is ON, or an INA3221 is fitted on SENSORS |
 | `PD MINI` | PD mini TX and PD mini RX | PD mini is ON with both pins set, on two pins |

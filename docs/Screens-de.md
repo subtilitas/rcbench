@@ -5240,7 +5240,8 @@ einer XY-Grafik.
   Lauf mit Zeitspalte, `A 1040us  |  B 1280us  |  B-A 240us` in einer
   XY-Grafik, `A Zeile 100  |  B Zeile 98  |  B-A -2 Zeilen` bei einer Datei
   ohne Zeitspalte. Die x-Beschriftungen, die die Zeile berühren würden,
-  entfallen. Cursor B ist eine gestrichelte Linie. Die Linien beider
+  entfallen. Der ruhende Cursor ist eine gestrichelte
+  Linie, der bewegte eine durchgezogene. Die Linien beider
   Cursor haben die Textfarbe, die keine Ereignislinie hat, und liegen über
   den Ereignislinien: ein Cursor auf einer Zeile `END` bleibt sichtbar; ein Schild A und ein
   Schild B stehen am Fuß der Linien, der bewegte Cursor in der
@@ -8925,9 +8926,9 @@ Port-EIN ab
 | Modul suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s nach Modulen, die die Servorolle (Rolle 3) senden; abgelehnt bei ARMED oder solange das Modul einen Ausgang ein zeigt |
 | Gebundenes Modul | der Name des gebundenen Moduls, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
 | Bond | `KEIN BOND`, `PRÜFT`, `BONDED`, `WEG: NEU KOPPELN`; während des Koppelns `KOPPELT`, die Zahl zum Vergleich mit ihren Sekunden, `WARTET AUF MODUL`, `FEHLGESCHLAGEN` | | die verschlüsselte, geprüfte Verbindung zum Modul; nur Anzeige |
-| Modul koppeln | `2s HALTEN: KOPPELN`; `Gleiche Zahl` mit `2s HALTEN: GLEICH`, solange die Zahl zu sehen ist | | 2s Halten koppelt innerhalb der 30s, die KOPPELN am Modul öffnet ([Das Servo Modul](Nodes-servo-de.md)). Gesperrt, mit dem Grund in der Hilfezeile, ohne Verbindung, während eines Koppelns und solange das Modul ARMED ist oder seine Schiene oder ein Port ein ist |
+| Modul koppeln | `2s HALTEN: KOPPELN`; `Gleiche Zahl` mit `2s HALTEN: GLEICH`, solange die Zahl zu sehen ist | | 2s Halten koppelt innerhalb der 30s, die KOPPELN am Modul öffnet ([Das Servo Modul](Nodes-servo-de.md)). Gesperrt, mit dem Grund in der Hilfezeile, ohne Verbindung, während eines Koppelns und solange das Modul ARMED ist oder seine Schiene oder ein Port ein ist. Ist der Prüfstand ARMED, eine Versorgung ein oder eine Programmierung aktiv, bewirkt das Halten nichts und das Band zeigt `KEIN KOPPELN, LÖSCHEN, LÖSEN: DISARM, SCHALTE NETZTEILE AUS, VERLASSE PROGRAMMIERUNGEN` |
 | Nicht die gleiche Zahl | | | nur, solange die Zahl zu sehen ist: Tippen lehnt das Koppeln ab |
-| Bond löschen | `2s HALTEN: LÖSCHEN` | | 2s Halten löscht den Schlüssel des Panels; gesperrt wie Modul koppeln |
+| Bond löschen | `2s HALTEN: LÖSCHEN` | | 2s Halten löscht den Schlüssel des Panels; gesperrt und abgelehnt wie Modul koppeln, ohne Verbindung aber nicht gesperrt |
 | Modulverbindung | `VERBUNDEN, HB EIN`, `VERBUNDEN OHNE ARM`, `STANDALONE, HB AUS`, `PANEL WEG, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Moduls auf das Panel und ob seine Heartbeat-Leitung läuft; `VERBUNDEN OHNE ARM`: das Modul nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
 | IOmcu-Board | `4 SERVO MODUL(9x) 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | der IOmcu hinter dem Modul: Board 4 (das Servo Modul(9x)) oder 3 (der Core2350B), und sein Link-Protokoll; `KEINER` vor seiner IDENTITY, `IOMCU VERLOREN` nach 1000ms ohne Antwort |
 | Modulzustand | `SAFE`, `AM MODUL HALTEN`, `ARM WARTET`, `ARM GESENDET`, `ARMED` | | das Schalten auf ARMED, wie das Modul es führt; `AM MODUL HALTEN`, solange die ARM-Karte des Moduls auf ihr 2s-Halten wartet |
@@ -11198,12 +11199,16 @@ wählen, ohne die übrigen schrittweise zu durchlaufen.
 
 Reservierte Pins bleiben sichtbar und lassen sich nicht anhaken. GPIO 3
 trägt den Safety-Heartbeat, GPIO 8 bis GPIO 12 gehören zum CAN-Controller
-(Controller Area Network). Die Funktion steht unter dem jeweiligen Namen.
+(Controller Area Network). In der [Rasteransicht](#die-rasteransicht) steht die Funktion
+unter dem jeweiligen Namen; in der [Platinenansicht](#die-platinenansicht) trägt das Pad ein
+rotes Kreuz und hat keine Taste.
 So erscheint ein gesuchter GPIO 10 mit Begründung statt als Lücke. [DShot und die
 Output-Treiber](DShot-de.md#welcher-pin) hat die ganze Übersicht.
 
 Der Pin des Programmierports des IOmcu, im Auslieferzustand GPIO 13,
-wird als `PROG-PORT` gezeigt und lässt sich ebenfalls nicht anhaken:
+lässt sich ebenfalls nicht anhaken. Das Raster nennt ihn `PROG-PORT`; auf der
+Platine ist seine Taste grau mit dem Tag `PORT`, und `PROG-PORT` steht in
+der Liste BELEGT:
 
 ![GPIO 13 gehört dem Programmierport](img/de/outputs-prog.png)
 
@@ -11211,11 +11216,12 @@ Eine bereits gespeicherte Bindung behält diesen Pin. Der Programmierport
 hat dann keinen Pin; VERBINDEN in der Servoprogrammierung zeigt den Hinweis
 für einen Port ohne Pin ([der Port](ServoProgrammer-de.md#der-port)).
 
-Ein Pin, den SETUP > SENSORS oder der Abschnitt PD MINI der SUPPLY-Optionen hält, wird ebenso gezeigt, rot und
-durchgestrichen, mit dem, was ihn hält, unter seinem Namen, und lässt sich
-nicht anhaken:
+Ein Pin, den SETUP > SENSORS oder der Abschnitt PD MINI der SUPPLY-Optionen hält, wird ebenso gezeigt und lässt sich
+nicht anhaken: die Zelle im Raster ist rot und durchgestrichen, mit dem Halter
+unter ihrem Namen; auf der Platine ist die Taste grau mit dem
+[Tag](#die-platinenansicht) des Halters, sein Name steht in BELEGT:
 
-| Unter dem Namen | Pins | Solange |
+| Halter | Pins | Solange |
 |---|---|---|
 | `SENSORBUS` | Sensor-SDA und das Sensor-SCL danach, ab Werk GPIO 16 und GPIO 17 | INA228 oder AS5600 EIN ist oder ein INA3221 unter SENSORS bestückt ist |
 | `PD MINI` | PD mini TX und PD mini RX | PD mini EIN ist, beide Pins gesetzt, auf zwei Pins |
