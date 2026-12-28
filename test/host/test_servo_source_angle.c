@@ -12,6 +12,7 @@
  * - an_imu_silent_300ms_is_a_gap_and_a_second_within_10s_ends_the_run
  * - an_imu_run_ended_on_a_gap_names_the_imu_on_the_card_and_report
  * - the_old_csv_header_without_the_column_still_reads
+ * - an_imu_silent_at_the_start_gives_no_angles_when_it_answers
  *
  * SPDX-License-Identifier: MIT
  */
@@ -226,8 +227,8 @@ TEST_CASE(the_limit_run_report_names_the_source_and_the_angle)
         bench_frames(500u);
     }
     bench_frames(500u);
-    CHECK(strstr(bench.report, "Angle source:   IMU Z-, no reading at the "
-                               "start, no angles")
+    CHECK(strstr(bench.report, "Angle source:   IMU Z- not answering, "
+                               "started without angles")
           != NULL);
     CHECK(strstr(bench.report, "not fitted") == NULL);
     /* In German too. */
@@ -283,8 +284,8 @@ TEST_CASE(the_csv_header_ends_in_angle_source_and_each_row_names_it)
     CHECK(servo_screen_testing());
     test_run_out();
     CHECK(ends_in(bench.csv_head, ";clipped;info"));
-    CHECK(strstr(bench.report, "Angle source:   IMU Y+, no reading at the "
-                               "start, no angles")
+    CHECK(strstr(bench.report, "Angle source:   IMU Y+ not answering, "
+                               "started without angles")
           != NULL);
     CHECK(strstr(bench.report, "ENCODER (") == NULL);
 
@@ -575,6 +576,47 @@ TEST_CASE(the_old_csv_header_without_the_column_still_reads)
     }
 }
 
+/* The IMU silent at the start of TEST and of LIMIT RUN, answering 400ms in and
+ * silent again: the run goes on without angles to its end. */
+TEST_CASE(an_imu_silent_at_the_start_gives_no_angles_when_it_answers)
+{
+    char want[96];
+    snprintf(want, sizeof(want), TR(SV_RUN_NO_ANGLES), "IMU X+");
+    for (int card = 0; card < 2; ++card) {
+        if (card == 0) {
+            bench_fresh();
+            short_runs();
+        } else {
+            lim_bench();
+        }
+        imu_on(0u, false);
+        (void)imu_pull();
+        bench_frames(400u);
+        hold_start_on(card, 2.3f);
+        bench_frames(400u);
+        imu_plug(bench.now);
+        bench_frames(500u);
+        (void)imu_pull();
+        bench_frames(1000u);
+        CHECK(card == 0 ? servo_screen_testing()
+                        : servo_screen_limit_running());
+        if (card == 0) {
+            CHECK(card_line_reads(2, want, UI_C_WARN));
+        }
+        imu_plug(bench.now);
+        for (int i = 0; i < 240 && (servo_screen_testing()
+                                    || servo_screen_limit_running()); ++i) {
+            bench_frames(500u);
+        }
+        bench_frames(500u);
+        CHECK(!bench.out);
+        CHECK(strstr(bench.report, "Angle source:   IMU X+ not answering, "
+                                   "started without angles") != NULL);
+        CHECK(strstr(bench.report, "ABORTED") == NULL);
+        CHECK(strstr(bench.report, "gaps:") == NULL);
+    }
+}
+
 int main(void)
 {
     RUN(the_servo_screen_shows_the_imu_angle_when_the_source_is_imu);
@@ -585,5 +627,6 @@ int main(void)
     RUN(an_imu_silent_300ms_is_a_gap_and_a_second_within_10s_ends_the_run);
     RUN(an_imu_run_ended_on_a_gap_names_the_imu_on_the_card_and_report);
     RUN(the_old_csv_header_without_the_column_still_reads);
+    RUN(an_imu_silent_at_the_start_gives_no_angles_when_it_answers);
     return test_summary("servo_source_angle");
 }

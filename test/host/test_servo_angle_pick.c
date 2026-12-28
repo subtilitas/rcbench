@@ -33,6 +33,7 @@
  * - each_entry_names_the_full_address_and_its_type
  * - rudder_auto_refuses_imu_yaw_in_either_algorithm_and_offers_x_or_y
  * - a_scan_beside_a_linked_sensor_reads_no_other_imu_found
+ * - rudder_auto_refuses_the_hold_on_every_silent_source
  *
  * SPDX-License-Identifier: MIT
  */
@@ -759,10 +760,29 @@ TEST_CASE(test_and_limit_run_show_the_angle_and_never_refuse_on_it)
         char gate[128];
         snprintf(gate, sizeof(gate), "%s", run_gate(test));
 
+        /* On and silent: amber; the magnet gone is an answer. */
+        char want[64];
+        ra.enc = false;
+        servo_test_enc_t off = { .valid = false, .taken_ms = g_rig.ms };
+        servo_screen_encoder(&off);
+        ra_ms(100u);
+        r = run_angle(test);
+        snprintf(want, sizeof(want), TR(SV_ANG_RUN_NONE), "AS5600");
+        CHECK_STR_EQ(r.value, want);
+        CHECK_EQ(r.st, (uint8_t)RDY_WARN);
+        CHECK(r.why == NULL);
+        CHECK_STR_EQ(run_gate(test), gate);
+        off.no_magnet = true;
+        servo_screen_encoder(&off);
+        r = run_angle(test);
+        CHECK_STR_EQ(r.value, "AS5600");
+        CHECK_EQ(r.st, (uint8_t)RDY_OK);
+        ra.enc = true;
+        ra_ms(100u);
+
         settings_set(SET_ENC_EN, 0.0f);
         ra_ms(100u);
         r = run_angle(test);
-        char want[64];
         snprintf(want, sizeof(want), TR(SV_ANG_RUN_OFF), "AS5600");
         CHECK_STR_EQ(r.value, want);
         CHECK_EQ(r.st, (uint8_t)RDY_OPT);
@@ -889,6 +909,33 @@ TEST_CASE(each_entry_names_the_full_address_and_its_type)
     scr->render(&cv, 0);
 }
 
+/* RUDDER AUTO needs its angle: with the source silent, the AS5600, the IMU
+ * or the angle node, its ANGLE row is red and the hold starts nothing. */
+TEST_CASE(rudder_auto_refuses_the_hold_on_every_silent_source)
+{
+    static const servo_angle_src_t k_src[] = { SERVO_ANGLE_AS5600,
+                                               SERVO_ANGLE_IMU,
+                                               SERVO_ANGLE_NODE };
+    for (size_t i = 0; i < sizeof(k_src) / sizeof(k_src[0]); ++i) {
+        ra_setup(true, true);
+        settings_set(SET_ANGLE_SOURCE, (float)k_src[i]);
+        ra.enc = false;
+        const servo_test_enc_t none = { .valid = false,
+                                        .taken_ms = g_rig.ms };
+        servo_screen_encoder(&none);
+        ra_ms(100u);
+        CHECK(rauto_blocked() != NULL);
+        rdy_row_t r;
+        CHECK(rauto_ready_row(RAR_ANGLE, &r));
+        CHECK_EQ(r.st, (uint8_t)RDY_BAD);
+        CHECK(r.why != NULL);
+        const unsigned saves = g_rig.fc.saves;
+        ra_hold_start();
+        CHECK(!servo_screen_rauto_running());
+        CHECK_EQ(g_rig.fc.saves, saves);
+    }
+}
+
 int main(void)
 {
     RUN(the_angle_row_opens_the_list_with_a_reading_and_without);
@@ -909,5 +956,6 @@ int main(void)
     RUN(each_entry_names_the_full_address_and_its_type);
     RUN(rudder_auto_refuses_imu_yaw_in_either_algorithm_and_offers_x_or_y);
     RUN(a_scan_beside_a_linked_sensor_reads_no_other_imu_found);
+    RUN(rudder_auto_refuses_the_hold_on_every_silent_source);
     return test_summary("servo_angle_pick");
 }

@@ -465,6 +465,7 @@ static void lim_cfg(servo_limrun_cfg_t *c)
     nr_run_lines(c->output, sizeof(c->output), c->meter, sizeof(c->meter),
                  &c->shunt_dmohm);
     c->enc_on = enc_on_now() && !lim_center_only();
+    c->enc_silent = enc_silent_now() && !lim_center_only();
     (void)enc_name(c->source, sizeof(c->source));
     c->enc_imu = enc_wireless();
     c->enc_node = (enc_src() == SERVO_ANGLE_NODE);

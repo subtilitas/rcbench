@@ -372,12 +372,13 @@ static bool head_lines(const servo_limrun_t *r, cur_t *c)
                  (unsigned long)((ms % 1000u) / 100u));
         return true;
     }
-    /* The AS5600 not fitted, or the IMU without a reading at the start. */
+    /* The AS5600 off, or a source that did not answer at the start. */
     const bool imu = strcmp(src_name(g), "AS5600") != 0;
-    if (!g->enc_on && !imu && text_line(c, SERVO_STR_L_R_ENC_OFF)) {
+    const bool silent = !g->enc_on && (imu || g->enc_silent);
+    if (!g->enc_on && !silent && text_line(c, SERVO_STR_L_R_ENC_OFF)) {
         return true;
     }
-    if (!g->enc_on && imu && here(c)) {
+    if (silent && here(c)) {
         snprintf(c->buf, c->n, LS(L_R_SRC_OFF), src_name(g));
         return true;
     }

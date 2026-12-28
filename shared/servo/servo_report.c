@@ -286,8 +286,8 @@ static bool header_lines(const servo_test_t *t, cursor_t *c)
         snprintf(b, n, S(R_SOURCE), src);
         return true;
     }
-    /* The IMU chosen, with no reading at the start: no angles. */
-    if (!g->enc_on && enc_imu(g) && here(c)) {
+    /* A source that did not answer at the start: no angles. */
+    if (!g->enc_on && (g->enc_silent || enc_imu(g)) && here(c)) {
         snprintf(b, n, S(L_R_SRC_OFF), src);
         return true;
     }

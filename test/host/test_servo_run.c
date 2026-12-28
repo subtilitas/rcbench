@@ -342,6 +342,7 @@ TEST_CASE(a_run_with_the_encoder_on_writes_the_angle_columns)
     settings_set(SET_ENC_CENTER, 3000.0f);
     servo_screen_set_enc_held(true);
     bench.enc = true;
+    bench_frames(100u);                 /* it answers before the start */
     hold_start(2.3f);
     CHECK(servo_screen_testing());
     for (int i = 0; i < 240 && servo_screen_testing(); ++i) {
@@ -392,7 +393,9 @@ TEST_CASE(a_run_started_without_a_magnet_says_so_in_its_report)
         bench_frames(500u);
     }
     bench_frames(1000u);
-    CHECK(strstr(bench.report, "No angle reading reached the run.") != NULL);
+    CHECK(strstr(bench.report, "AS5600 not answering, started without angles")
+          != NULL);
+    CHECK(strstr(bench.report, "ENCODER") == NULL);
     CHECK(strstr(bench.report, "No magnet:") == NULL);
 }
 

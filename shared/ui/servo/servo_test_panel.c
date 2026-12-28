@@ -258,10 +258,11 @@ void test_cfg(servo_test_cfg_t *c)
 void test_cfg_bench(servo_test_cfg_t *c)
 {
     c->model      = supply_screen_model();
-    /* Only an AS5600 the IOmcu holds on reads angles: a set-up it has
-     * not taken -- written only while SAFE -- gives a run none.  The IMU
-     * reads them with a reading on show. */
+    /* Only a source that answers now reads angles: one that is silent, or
+     * an AS5600 whose set-up the IOmcu has not taken -- written only while
+     * SAFE -- gives the run none, and the run says so. */
     c->enc_on     = enc_on_now();
+    c->enc_silent = enc_silent_now();
     c->enc_center = enc_center();
     (void)enc_name(c->enc_source, sizeof(c->enc_source));
     c->enc_imu    = enc_wireless();
@@ -762,15 +763,36 @@ void servo_screen_test_summary(char *out, size_t size)
  * @param c the canvas
  * @param x the line's left edge, px
  * @param y its top, px
+ * @return true when it drew the line
  */
-void draw_test_stall(gfx_canvas_t *c, int x, int y)
+bool draw_test_stall(gfx_canvas_t *c, int x, int y)
 {
     servo_test_cfg_t tc;
     test_cfg(&tc);
     char note[96];
     if (servo_test_stall_note(&tc, note, sizeof(note))) {
         gfx_text(c, x, y, note, SV_FONT_LABEL, ui_theme_color(UI_C_WARN), 1);
+        return true;
     }
+    return false;
+}
+
+/**
+ * @brief The card's line of a run whose angle source did not answer at its
+ *        start.
+ * @param line takes it
+ * @param n    its size
+ * @return false, @p line unwritten, for a run with angles or with its source
+ *         off
+ */
+static bool test_no_angles(char *line, size_t n)
+{
+    const servo_test_cfg_t *g = &s_test.run.cfg;
+    if (s_test.run.state == SERVO_TEST_IDLE || !g->enc_silent) {
+        return false;
+    }
+    snprintf(line, n, TR(SV_RUN_NO_ANGLES), servo_test_enc_source(g));
+    return true;
 }
 
 /**
@@ -815,7 +837,8 @@ static bool test_state_line(char *line, size_t n)
  * @brief The AUTOMATIC TEST card's lines: the steps and the length of
  *        each, then what the run does now or why it cannot start, the last
  *        result and its file or, for an aborted run, its reason, and a
- *        Stall threshold no reading can pass.
+ *        Stall threshold no reading can pass, else that the run went
+ *        without angles.
  * @param c the canvas
  */
 void draw_test_lines(gfx_canvas_t *c)
@@ -853,7 +876,11 @@ void draw_test_lines(gfx_canvas_t *c)
         }
         gfx_text(c, x, y + RUN_LINE_P, line, SV_FONT_LABEL, last, 1);
     }
-    draw_test_stall(c, x, y + 2 * RUN_LINE_P);
+    if (!draw_test_stall(c, x, y + 2 * RUN_LINE_P)
+        && test_no_angles(line, sizeof(line))) {
+        gfx_text(c, x, y + 2 * RUN_LINE_P, line, SV_FONT_LABEL,
+                 ui_theme_color(UI_C_WARN), 1);
+    }
 }
 
 /**

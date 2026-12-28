@@ -687,8 +687,10 @@ void test_end_now(servo_test_abort_t why);
  *         the highest: its 2s hold arms and starts (test_hold_fired()). */
 void ask_hv_test(void);
 void draw_test_lines(gfx_canvas_t *c);
-/* A Stall threshold no reading can pass, at (@p x, @p y), or nothing. */
-void draw_test_stall(gfx_canvas_t *c, int x, int y);
+/** @brief A Stall threshold no reading can pass, or nothing.
+ *  @param c the canvas  @param x the left edge, px  @param y the top, px
+ *  @return true when it drew the line */
+bool draw_test_stall(gfx_canvas_t *c, int x, int y);
 
 /* The run against the meter in force (test_meter_follow()); every frame
  * (test_tick()) and whichever screen is up (test_restore_service()); what
@@ -1018,15 +1020,28 @@ static inline bool enc_shown(void)
            && (enc_wireless() || settings_get_bool(SET_ENC_EN));
 }
 
-/** @brief Whether a run started now reads angles: the AS5600 on in SETUP
- *         and held on by the IOmcu, whose set-up is written only while
- *         SAFE; the IMU with a reading on show.
+/** @brief Whether a run started now reads angles: the source answers.  The
+ *         AS5600 is on in SETUP and held on by the IOmcu, whose set-up is
+ *         written only while SAFE, and its last reading has an angle or
+ *         reports no magnet; the IMU and the angle node have a reading on
+ *         show.
  *  @return true when the run's cfg takes enc_on. */
 static inline bool enc_on_now(void)
 {
+    const svs_told_t *told = svs_told();
     return enc_wireless()
                ? enc_shown()
-               : (settings_get_bool(SET_ENC_EN) && svs_told()->enc_held);
+               : (settings_get_bool(SET_ENC_EN) && told->enc_held
+                  && told->link_up
+                  && (told->enc_valid || told->enc_no_magnet));
+}
+
+/** @brief Whether a run started now goes without angles although its source
+ *         is switched on: the source does not answer.
+ *  @return true when the run's cfg takes enc_silent */
+static inline bool enc_silent_now(void)
+{
+    return !enc_on_now() && (enc_wireless() || settings_get_bool(SET_ENC_EN));
 }
 
 /** @brief Gravity in the angle node's frame for a run's first move: the mean

@@ -201,6 +201,21 @@ static void add(lc_lines_t *L, ui_color_id_t col, const char *t)
 }
 
 /**
+ * @brief A line for a run whose angle source did not answer at its start.
+ * @param L the lines
+ */
+static void no_angles_line(lc_lines_t *L)
+{
+    const servo_limrun_cfg_t *g = &svs_lim()->cfg;
+    if (g->enc_silent) {
+        char b[96];
+        snprintf(b, sizeof(b), TR(SV_RUN_NO_ANGLES),
+                 g->source[0] != '\0' ? g->source : "AS5600");
+        add(L, UI_C_WARN, b);
+    }
+}
+
+/**
  * @brief The run under way: its title and its phase, with the end and the
  *        pulse while it searches, probes or checks.
  * @param L the lines
@@ -233,6 +248,7 @@ static void running_lines(lc_lines_t *L)
         snprintf(b, sizeof(b), "%s", ph);
     }
     add(L, UI_C_TEXT, b);
+    no_angles_line(L);
 }
 
 /**
@@ -356,7 +372,7 @@ static unsigned searched_us(const servo_limrun_t *r)
 /**
  * @brief The last run's result: its verdict, its values or its reason,
  *        RESTORE, its pulses against the bench's or its output, and its
- *        report.
+ *        report, then a run without angles.
  * @param L the lines
  * @param chosen near_lines() stand above
  */
@@ -439,6 +455,7 @@ static void result_lines(lc_lines_t *L, bool chosen)
     lim_file_name(b, sizeof(b));
     L->file = (L->n < LC_LINES) ? L->n : -1;
     add(L, UI_C_TEXT_DIM, b);
+    no_angles_line(L);
 }
 
 /**

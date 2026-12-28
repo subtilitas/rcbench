@@ -9836,6 +9836,11 @@ UI_TEXT(SV_CARD_LAST, 0,
 UI_TEXT(SV_CARD_LAST_WHY, 58,
     "LAST: %s - %s",
     "ZULETZT: %s - %s")
+/* The card's line of a run whose angle source did not answer at its start,
+ * the source's name first (the card's 58 cells). */
+UI_TEXT(SV_RUN_NO_ANGLES, 58,
+    "%s NOT ANSWERING: STARTED WITHOUT ANGLES",
+    "%s ANTWORTET NICHT: OHNE WINKEL GESTARTET")
 UI_TEXT(SV_CAPS, 0,
     "CAPS %.2fV %.2fA: OPEN SUPPLY",
     "GRENZEN %.2fV %.2fA: SUPPLY ÖFFNEN")
@@ -17625,10 +17630,10 @@ UI_SERVO_TEXT(SERVO_STR_R_NODE_GAPS,
     "%us; währenddessen wird kein Winkel "
     "bewertet.")
 UI_SERVO_TEXT(SERVO_STR_L_R_SRC_OFF,
-    "Angle source:   %s, no reading at the "
-    "start, no angles",
-    "Winkelquelle:    %s, kein Messwert beim "
-    "Start, keine Winkel")
+    "Angle source:   %s not answering, "
+    "started without angles",
+    "Winkelquelle:    %s antwortet nicht, "
+    "ohne Winkel gestartet")
 /* ===================================================== AUTO end points */
 /* Slice 6: AUTO on RUDDER (servo_rudder_auto.h), its phase, its reasons
  * and its report RUDDRnnn.TXT. */
