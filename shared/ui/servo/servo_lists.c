@@ -776,7 +776,7 @@ const char *svs_list_bench_why(void)
     if (s.fn == SERVO_FN_HUB) {
         return NULL;
     }
-    if (s.gate.armed || s.gate.arm_asked || s.sweeping || svs_seq_busy()
+    if (svs_arm_stops() || s.sweeping || svs_seq_busy()
         || servo_test_running(&s.test) || servo_limrun_running(&s.lim)
         || servo_rauto_running(&s.ra.run)) {
         return TR(FOOT_SETTINGS_SAFE);

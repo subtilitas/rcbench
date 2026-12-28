@@ -774,7 +774,7 @@ static order_target_t shown_now(void)
 
 void svs_order_follow(void)
 {
-    const bool busy = s.arm_down || s.test_down || svs_start_pending()
+    const bool busy = svs_arm_down() || s.test_down || svs_start_pending()
                       || servo_test_running(&s.test)
                       || servo_limrun_running(&s.lim)
                       || servo_rauto_running(&s.ra.run);
@@ -793,7 +793,7 @@ order_target_t svs_order_at(void)
  * The run's own end does the same (ra_apply()). */
 void svs_all_off(void)
 {
-    if (s.gate.armed || s.gate.arm_asked || s.pending.kind == SERVO_CMD_ARM) {
+    if (svs_arm_stops() || s.pending.kind == SERVO_CMD_ARM) {
         svs_ask_disarm();
     } else {
         post(SERVO_CMD_DISARM, 0);

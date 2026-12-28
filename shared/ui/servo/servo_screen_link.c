@@ -28,7 +28,6 @@
 #include "servo_node_target.h"
 #include "ui_plot.h"
 #include "ui_text.h"
-#include "ui_value_gate.h"
 #include "ui_widgets.h"
 
 /* Last: the layout macros of the headers it includes have short names
@@ -36,127 +35,6 @@
 #include "servo_screen_core_int.h"
 #include "servo_run_int.h"
 #include "servo_node_ready.h"
-
-/**
- * @brief What an edge of the value's state does, in one place.
- *
- * Into LIVE: the value is the rest.
- *
- * Out of LIVE, to LEAVING or to OFF: everything that drives the servo by
- * itself ends -- a run, ended as @p why, a sweep, a pause, a drag, and a
- * held position, which a change of SPEED or of the profile would otherwise
- * say again -- and a motion command not yet taken is not sent.  The value
- * shown stays where it was last driven: the release a run ends with moves
- * none, because the value is no longer live (release()).
- * @param edge the edge of the value's state
- * @param why why a run ended, when one does
- */
-void value_edge(ui_value_edge_t edge, servo_test_abort_t why)
-{
-    if (edge == UI_VALUE_EDGE_LEFT) {
-        test_end_now(why);
-        svs_drop_motion();
-        stop_sweep();
-        s.dragging         = false;
-        s.driving          = false;
-        s.knob_had_driving = false;
-        s.at_rest          = false;
-        ++s.ctrl_rev;
-    }
-    if (edge == UI_VALUE_EDGE_LIVE) {
-        /*
-         * The bench armed: the pins drive every surface at its rest, the
-         * release the arm pays having put them there, whatever this screen
-         * commanded before.  The value shown is that rest, and the first
-         * input starts from it.  Without feedback the horn is drawn there
-         * at once, as the output is: nothing slews to a rest it is
-         * already at.
-         */
-        s.commanded_deg = svs_rest_deg();
-        s.at_rest       = true;
-        if (!s.have_feedback) {
-            s.shown_cmd = (float)outputs_role_rest(OUT_ROLE_SURFACE);
-            s.shown_deg = s.commanded_deg;
-            /* And where it was drawn before the arm is no part of where
-             * a sweep started after it begins. */
-            s.trail_n = 0u;
-        }
-        ++s.ctrl_rev;
-    }
-}
-
-void servo_screen_set_armed(bool armed)
-{
-    const bool was = s.gate.armed;
-    value_edge(ui_value_report(&s.gate, armed), SERVO_TEST_AB_DISARMED);
-    if (was == armed) {
-        return;
-    }
-    /* A finger on the dial does not carry its drag across the edge: after
-     * an arm the first input is a new press, and a disarmed dial takes
-     * none. */
-    svs_drag_end();
-    /*
-     * Nothing is being held across this edge, in either direction.  An arm
-     * starts from nothing -- the panel drops the position and the slot on the
-     * way through -- and a disarm holds nothing by definition.  A screen that
-     * went on believing it was driving would say a discarded position again
-     * on the next change of profile, trim or travel, onto a bench that is
-     * now armed.
-     */
-    s.driving = false;
-    /* Nor is what the knob found before the edge: a withdrawal after it
-     * puts back no drive from the other side. */
-    s.knob_had_driving = false;
-    stop_sweep();
-    if (armed) {
-        ui_hold_reached(&s.arm);
-        /*
-         * The profile changed after ARM was asked for and nothing answered
-         * it yet: the rest is restated under the profile in force, its
-         * range and rate in the panel's order.  reissue() answers a change
-         * while the arm is on its way, so this is the backstop.
-         */
-        if (!s.rx_arm && s.profile_rev != s.arm_profile_rev) {
-            post(SERVO_CMD_RELEASE, 0);
-            s.arm_profile_rev = s.profile_rev;
-        }
-    } else {
-        /*
-         * Disarmed, however it happened -- this screen's button, a STOP, a
-         * dead touch, or the far end.  Nothing is being held any more: the
-         * rings must stop pulsing, and a change to the profile, the trim or
-         * the travel must not say a position again and rebuild a command
-         * the stop had just released.
-         */
-        s.at_rest = false;
-        s.rx_arm = false;
-        svs_drop_motion();
-        /* The flash says the bench armed; disarmed, it is over, so both
-         * buffers end on ARM's own colour. */
-        s.arm.flash_ms = 0;
-        if (ui_hold_left(&s.arm)) {
-            /* The bench disarmed under a finger still down on the button, and
-             * the hold ended with it; see ui_hold_left(). */
-            s.arm_down = false;
-        }
-    }
-    ++s.arm_rev;
-    ++s.ctrl_rev;
-}
-
-void servo_screen_arm_refused(uint32_t ask)
-{
-    if (!ui_value_refused(&s.gate, ask)) {
-        return;
-    }
-    /* A finger still on ARM after its hold posted is no press any more:
-     * the button draws released and the programmer may take its port. */
-    ui_hold_reset(&s.arm);
-    s.arm_down = false;
-    ++s.arm_rev;
-    ++s.ctrl_rev;
-}
 
 void servo_screen_cancel_arm(void)
 {
@@ -180,7 +58,7 @@ void servo_screen_cancel_arm(void)
      * value shown stays where the run last drove the servo, as after any
      * disarm, rather than at the rest a run's end on a live bench releases
      * to. */
-    value_edge(ui_value_ask_leave(&s.gate), SERVO_TEST_AB_STOP);
+    svs_arm_leave(SERVO_TEST_AB_STOP);
     test_end_now(SERVO_TEST_AB_STOP);
     rauto_cancel();
     ea_cancel();
@@ -196,9 +74,7 @@ void servo_screen_cancel_arm(void)
         s.pending.kind = SERVO_CMD_NONE;
         changed = true;
     }
-    if (s.arm_down || s.arm.held_s > 0.0f) {
-        ui_hold_reset(&s.arm);
-        s.arm_down = false;
+    if (svs_arm_stop()) {
         changed = true;
     }
     if (changed) {
@@ -814,7 +690,7 @@ void servo_screen_set_link(bool up)
          * SAFE to the node, so the node never moves behind a screen that
          * shows it stopped. */
         if (servo_node_target() != 0u
-            && (s.gate.armed || s.gate.arm_asked)) {
+            && svs_arm_stops()) {
             svs_ask_disarm();
         }
     }
@@ -994,9 +870,4 @@ void servo_screen_node_frame(void)
         }
         svs_cur_follow();
     }
-}
-
-void servo_screen_set_bench_armed(bool armed)
-{
-    s.bench_armed = armed;
 }

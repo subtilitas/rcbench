@@ -40,6 +40,7 @@
 #include "servo_rudder_int.h"
 #include "servo_run.h"
 #include "servo_screen.h"
+#include "servo_screen_arm_int.h"
 #include "servo_screen_enums_int.h"
 #include "servo_screen_layout_int.h"
 #include "servo_rudder_auto_panel_int.h"
@@ -55,7 +56,6 @@
 #include "ui_textkey.h"
 #include "ui_footer.h"
 #include "ui_setlist.h"
-#include "ui_value_gate.h"
 #include "ui_widgets.h"
 #include "ui_workbench.h"
 
@@ -235,42 +235,17 @@ typedef struct {
      * applied. */
     bool     knob_owned;
 
-    /*
-     * Arming, which this screen needs as much as MOTOR & ESC does: until the
-     * bench is armed the IOmcu writes a pulse of length zero to every
-     * PWM pin, so dragging the horn moves nothing and shows nothing on a
-     * scope.  The gesture is ui_widgets' -- the same two seconds and the same
-     * fade as the other screen's, because it is the same control.
-     */
-    /* Whether the commanded value follows its controls (ui_value_gate.h):
-     * the bench's report, an ARM posted whose arm has not landed yet --
-     * collected by the panel, which arms only once the release it owes has
-     * been written -- and a DISARM or STOP not yet answered.  gate.armed is
-     * what the ARM button reads. */
-    ui_value_gate_t gate;  /**< whether the commanded value follows its controls */
-    /** @brief The bench is armed for any role, the motor's included: what keeps the
-     * programmer off the port while the motor is armed and this screen's
-     * surfaces are not (servo_screen_set_bench_armed()). */
-    bool       bench_armed;
     /** @brief The rotary knob answers (servo_screen_set_knob()): RUDDER's
      *         step keys stay hidden while its setting is on too. */
     bool       knob_answers;
-    /** @brief The commanded value is the surface's rest and nothing has been
-     * commanded since: it follows the rest through a change of profile. */
-    bool       at_rest;
-    ui_hold_t  arm;  /**< ARM / DISARM's hold */
-    bool       arm_down;   /**< a press is on the ARM button          */
-    int        arm_id;     /**< which contact it is                   */
     uint32_t   arm_rev;  /**< a count of ARM's look */
     uint32_t   drawn_arm[2];  /**< arm_rev as each buffer drew it */
     bool       drawn_stops[2]; /**< armed or arm asked as each buffer drew ARM */
 
-    gfx_rect_t arm_btn;          /**< ARM / DISARM                     */
     gfx_rect_t center_btn;       /**< CENTER; empty off LIVE           */
     gfx_rect_t sweep_btn;        /**< SWEEP                            */
     gfx_rect_t release_btn;      /**< RELEASE                          */
     bool       kst_shown;        /**< a session had the left column      */
-    bool       kst_held;         /**< and a port: ARM takes no press      */
     bool       sup_held;         /**< the port holds the supply: SET is dim */
     uint32_t   drawn_kst[2],     /**< kst_panel_revision() as each buffer drew it */
                drawn_kst_hold[2];  /**< kst_panel_hold_revision() as each buffer drew it */
@@ -557,18 +532,6 @@ typedef struct {
     uint32_t    toggle_post;  /**< the post count at which the sweep button's command was posted */
     uint32_t    post_count;  /**< the commands posted */
 
-    /* Changes to what a command carries -- the profile, the pulses, trim,
-     * travel -- and how many there had been when ARM was asked for. */
-    uint32_t profile_rev;  /**< the changes to what a command carries */
-    uint32_t arm_profile_rev;  /**< profile_rev when ARM was asked for */
-    bool     arm_own;          /**< the bench's ARM is one this screen asked:
-                                    not the RECEIVER screen's */
-    bool     rx_arm;           /**< the RECEIVER screen asked the bench's ARM
-                                    (servo_screen_rx_post()) and has not
-                                    ended it: this screen's ARM-side effects
-                                    (the profile backstop, the rest said
-                                    again) leave it alone */
-
     /*
      * The automatic test: the run, START TEST's hold, HV SERVO, and what the
      * left card shows of it.  HV SERVO is for the session only and off at
@@ -785,9 +748,6 @@ float us_to_deg_f(float us);
 void post(servo_cmd_kind_t kind, uint16_t us);
 /** @brief Posts RELEASE and rests the commanded value. */
 void release(void);
-/** @brief DISARM asked of an armed bench: the value leaves LIVE now.  Also
- *         the automatic test's end on an error (servo_test_abort_error()). */
-void svs_ask_disarm(void);
 void stop_sweep(void);
 sweep_cfg_t sweep_cfg_now(void);
 
@@ -797,10 +757,6 @@ sweep_cfg_t sweep_cfg_now(void);
  *         bench, where that changes. */
 void test_tell(void);
 servo_test_reading_t test_reading_of(const supply_state_t *st);
-
-/* What an edge of the value's state does: into LIVE, the value is the
- * rest; out of LIVE, a run ends as @p why, and so does every motion. */
-void value_edge(ui_value_edge_t edge, servo_test_abort_t why);
 
 /* --- servo_settings_panel.c's side, which the screen calls --------------- */
 
@@ -1270,20 +1226,6 @@ static inline float clamp_travel(float deg)
 }
 
 /**
- * @brief Whether the commanded value follows its controls: only in UI_VALUE_LIVE.
- * The one question every input, the drawing, a run and a late callback ask:
- * not on a disarmed bench, whose pins carry no pulse, not while an ARM is
- * on its way, and not from a DISARM or a STOP until the bench reports
- * itself disarmed.
- *
- * @return true while it does
- */
-static inline bool value_live(void)
-{
-    return ui_value_live(&s.gate);
-}
-
-/**
  * @brief The fastest frame rate the profile in force allows with these pulses:
  * the pause rule, under the profile's own ceiling.
  *
@@ -1614,19 +1556,8 @@ static inline bool svs_start_pending(void)
  */
 static inline bool svs_hold_down(void)
 {
-    return s.out_down || s.arm_down || s.test_down || s.lim_down
+    return s.out_down || svs_arm_down() || s.test_down || s.lim_down
            || s.ra.down;
-}
-
-/**
- * @brief Armed, asked to arm, or a finger on ARM, or the bench armed for the
- * motor: the programmer takes no port.
- *
- * @return true while any of these holds
- */
-static inline bool bench_arming(void)
-{
-    return s.gate.armed || s.gate.arm_asked || s.arm_down || s.bench_armed;
 }
 
 /* --- the hooks the hub and the function screens share (servo_fn.c) ----- */

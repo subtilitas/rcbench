@@ -52,7 +52,7 @@ static bool goes_on(void)
  *  @return true when LIVE, SWEEP or RUDDER is ARMED or asks it */
 static bool drive_armed(void)
 {
-    return drive_shown() && (s.gate.armed || s.gate.arm_asked);
+    return drive_shown() && svs_arm_stops();
 }
 
 const char *ready_start_why(void)
@@ -103,7 +103,7 @@ void ready_head(const rdy_row_t *row, int n, ready_head_t *h)
         return;
     }
     if (drive_armed()) {
-        h->say = (uint8_t)(s.gate.armed ? READY_SAY_ARMED
+        h->say = (uint8_t)(svs_armed() ? READY_SAY_ARMED
                                         : READY_SAY_RUNNING);
         return;
     }

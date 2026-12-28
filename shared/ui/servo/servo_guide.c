@@ -252,7 +252,7 @@ static void page_prog(ui_help_page_t *p)
                                      ready_row_rect(prog_ready_count() - 1)));
     (void)ui_help_add(p, TR(RDY_METER), TX_HG_SV_PRG_RAIL, ready_rail_rect());
     (void)ui_help_add(p, TR(HG_SV_PRG_WRITE_NAME), TX_HG_SV_PRG_WRITE,
-                      s.arm_btn);
+                      svs_arm_rect());
     (void)ui_help_add(p, TR(FOOT_SETTINGS), TX_HG_SV_SETTINGS,
                       ui_footer_rect(UI_FOOTER_SETTINGS));
 }
@@ -628,7 +628,7 @@ static void page_drive_ready(ui_help_page_t *p)
                                      ready_row_rect(ready_count() - 1)));
     (void)ui_help_add(p, TR(RDY_METER), TX_HG_SV_DRV_RAIL,
                       ready_rail_rect());
-    (void)ui_help_add(p, TR(SNODE_ARM_HOLD), TX_HG_SV_DRV_ARM, s.arm_btn);
+    (void)ui_help_add(p, TR(SNODE_ARM_HOLD), TX_HG_SV_DRV_ARM, svs_arm_rect());
     if (svs_list_offered()) {
         (void)ui_help_add(p, TR(FOOT_SETTINGS), TX_HG_SV_SETTINGS,
                           ui_footer_rect(UI_FOOTER_SETTINGS));

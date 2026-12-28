@@ -19,7 +19,6 @@
 
 #include "kst_panel.h"
 #include "outputs.h"
-#include "rx_pass_map.h"
 #include "servo_angle_pick.h"
 #include "servo_limrun.h"
 #include "servo_sweep.h"
@@ -376,7 +375,6 @@ void servo_screen_released(uint16_t pause_seq)
     /* Where the pins follow; behind a disarm the value last driven stays. */
     if (value_live()) {
         s.commanded_deg = svs_rest_deg();
-        s.at_rest       = true;
     }
     ++s.ctrl_rev;
 }
@@ -693,32 +691,7 @@ void svs_tick_body(float dt_s)
         && !servo_rauto_running(&s.ra.run) && !s.ra.leaving) {
         prog_follow_hold();
     }
-    /* An output the receiver feeds while an ARM of this screen is asked
-     * (ENABLE is taken in SAFE only, so this should not happen): the ARM
-     * ends, all outputs off, and the alert names the output.  A bench the
-     * RECEIVER screen armed for the pass-through (servo_screen_rx_post()) is
-     * not this screen's ARM and stays. */
-    if (!s.gate.armed && !s.gate.arm_asked) {
-        s.arm_own = false;
-    }
-    if (s.arm_own) {
-        const char *fed = rxp_servo_refusal();
-        if (fed != NULL) {
-            svs_ask_disarm();
-            ui_router_set_alert(fed);
-        }
-    }
-    /* An ARM asked as a programmer took a pin: the IOmcu refuses it, and no
-     * answer comes to wait for. */
-    if (s.gate.arm_asked && !s.gate.armed && prog_holds()) {
-        ui_value_drop_arm(&s.gate);
-        /* The drop says why: the refusal may not reach this screen. */
-        ui_router_set_alert(prog_reg_hold_alert());
-    }
-    if (prog_holds() != s.kst_held) {
-        s.kst_held = prog_holds();
-        ++s.arm_rev;
-    }
+    svs_arm_follow();
     /* KST or HITEC whose session closed under the screen: the screen goes
      * back to the hub, as the home tag that closes it does. */
     if (svs_session_gone()
@@ -811,25 +784,7 @@ void svs_tick_body(float dt_s)
     /* LIVE, SWEEP and RUDDER: ARM's hold dropped by a red row, and the
      * steps that switch the supply before ARM. */
     drive_frame(dt_s);
-    if (s.arm_down && svs_arm_locked() && ui_hold_leave(&s.arm)) {
-        /* The port was found held under a hold of ARM: no arm is sent, and the
-         * alert says why. */
-        s.arm_down = false;
-        if (prog_holds()) {
-            ui_router_set_alert(prog_reg_hold_alert());
-        }
-        ++s.arm_rev;
-    }
-    if (s.arm_down && !s.gate.armed) {
-        ++s.arm_rev;
-        if (ui_hold_tick(&s.arm, dt_s) && !drive_arm_fired()) {
-            post(SERVO_CMD_ARM, 0);
-        }
-    }
-    if (s.arm.flash_ms > 0) {
-        ui_hold_flash_step(&s.arm, dt_s);
-        ++s.arm_rev;   /* keep the frames coming while it flashes */
-    }
+    svs_arm_frame(dt_s);
 
     /* The supply as SUPPLY holds it: its output and its set points. */
     const bool on = supply_screen_output_on();

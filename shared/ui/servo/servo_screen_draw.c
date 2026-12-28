@@ -409,12 +409,12 @@ void draw_arm(gfx_canvas_t *c)
         drive_draw_arm(c);          /* ARM that switches the supply */
         return;
     }
-    const bool armed = s.gate.armed || s.gate.arm_asked;
-    ui_action_hold(c, s.arm_btn,
+    const bool armed = svs_arm_stops();
+    ui_action_hold(c, svs_arm_rect(),
                    armed ? "DISARM" : TR(SNODE_ARM_HOLD),
                    armed ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE,
-                   UI_ACTION_ACTIVE, &s.arm, s.arm_down, !svs_arm_locked(),
-                   SV_FONT_LABEL);
+                   UI_ACTION_ACTIVE, svs_arm_hold(), svs_arm_down(),
+                   !svs_arm_locked(), SV_FONT_LABEL);
 }
 
 /**
@@ -796,16 +796,16 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
     if (s.drawn_fp[buf] != fsig) {
         s.drawn_fp[buf] = fsig;
         s.drawn_arm[buf] = s.arm_rev;
-        s.drawn_stops[buf] = s.gate.armed || s.gate.arm_asked;
+        s.drawn_stops[buf] = svs_arm_stops();
         draw_footer(c);
     }
     /* ARM reads DISARM while an arm is asked; an ask dropped without a
      * change of arm_rev turns it back. */
-    const bool stops = s.gate.armed || s.gate.arm_asked;
+    const bool stops = svs_arm_stops();
     if (s.drawn_arm[buf] != s.arm_rev || s.drawn_stops[buf] != stops) {
         s.drawn_arm[buf] = s.arm_rev;
         s.drawn_stops[buf] = stops;
-        clipped(c, s.arm_btn, draw_arm);
+        clipped(c, svs_arm_rect(), draw_arm);
     }
     if (ready_shown() || drive_shown() || prog_ready_shown()) {
         /* The READY card's rows when one changed, its rail line as the

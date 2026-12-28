@@ -433,7 +433,7 @@ bool target_locked_by_bench(setting_id_t id)
                    || servo_rauto_running(&s.ra.run);
         }
     }
-    return s.gate.armed || s.sweeping || servo_test_running(&s.test)
+    return svs_armed() || s.sweeping || servo_test_running(&s.test)
            || servo_limrun_running(&s.lim) || servo_rauto_running(&s.ra.run)
            || prog_holds();
 }

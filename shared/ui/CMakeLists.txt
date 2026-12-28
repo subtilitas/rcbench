@@ -83,6 +83,7 @@ set(SRCS
     supply/supply_settings.c
     supply/supply_guide.c
     servo/servo_screen.c
+    servo/servo_screen_arm.c
     servo/servo_screen_sweep.c
     servo/servo_screen_link.c
     servo/servo_screen_touch.c

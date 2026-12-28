@@ -26,7 +26,7 @@ static char s_why[128];
  */
 static bool node_safe(void)
 {
-    return !s.gate.armed && !s.gate.arm_asked;
+    return !svs_arm_stops();
 }
 
 node_cause_t node_ready_cause(unsigned k)

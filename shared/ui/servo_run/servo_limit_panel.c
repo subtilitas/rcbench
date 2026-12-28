@@ -185,7 +185,7 @@ const char *lim_pwm_why(void)
     /* Off: TARGET opens the port's entry on OUTPUTS, which switches it
      * on, and takes the tap only on a bench that is not ARMED
      * (target_locked_for()). */
-    return (s.gate.armed || s.bench_armed) ? TR(SV_LIM_PWM_OFF_ARMED)
+    return (svs_armed() || svs_bench_armed()) ? TR(SV_LIM_PWM_OFF_ARMED)
                                            : TR(SV_LIM_PWM_OFF);
 }
 
@@ -344,7 +344,7 @@ static bool lim_apply(const servo_limrun_do_t *d)
     if (d->disarm) {
         /* The run's own SAFE, as DISARM does it: not the operator's, so
          * the run goes on (lim_end_now()). */
-        value_edge(ui_value_ask_leave(&s.gate), SERVO_TEST_AB_DISARMED);
+        svs_arm_leave(SERVO_TEST_AB_DISARMED);
         post(SERVO_CMD_DISARM, 0);
         ++s.arm_rev;
     }
@@ -393,7 +393,7 @@ static void lim_step(void)
     for (int k = 0; k < 2; ++k) {
         const servo_limrun_in_t in = {
             .live      = value_live(),
-            .safe      = !bench_arming() && !s.gate.armed
+            .safe      = !bench_arming() && !svs_armed()
                          && nr_safe(),
             .enc_valid = enc_shown()
                          && (enc_wireless() || s.enc_held),
@@ -829,7 +829,7 @@ static void lim_safe_follow(void)
         return;
     }
     s.lim_safe_due = false;
-    if (value_live() || s.gate.arm_asked) {
+    if (value_live() || svs_arm_asked()) {
         svs_ask_disarm();
         ++s.arm_rev;
     }

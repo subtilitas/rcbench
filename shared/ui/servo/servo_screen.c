@@ -43,7 +43,6 @@
 
 #include "kst_panel.h"
 #include "outputs.h"
-#include "rx_cancel.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"
 #include "servo_sweep.h"
@@ -54,7 +53,6 @@
 #include "ui_tabs.h"
 #include "ui_textkey.h"
 #include "ui_text.h"
-#include "ui_value_gate.h"
 #include "ui_widgets.h"
 
 /* Last: the layout macros of the headers it includes have short names
@@ -220,7 +218,6 @@ void release(void)
     if (value_live() && s.pending.kind == SERVO_CMD_RELEASE) {
         s.dragging      = false;
         s.commanded_deg = svs_rest_deg();
-        s.at_rest       = true;
     }
     ++s.ctrl_rev;
 }
@@ -303,14 +300,9 @@ void post(servo_cmd_kind_t kind, uint16_t us)
     s.pending.at = svs_order_at();
     s.pending.ask = 0u;
     if (kind == SERVO_CMD_ARM) {
-        s.arm_profile_rev = s.profile_rev;
-        s.pending.ask = ui_value_new_ask();
-        ui_value_ask_arm(&s.gate, s.pending.ask);
-        s.arm_own = true;
-        s.rx_arm = false;
+        s.pending.ask = svs_arm_posted();
     } else if (kind == SERVO_CMD_DISARM) {
-        ui_value_drop_arm(&s.gate);
-        s.arm_own = false;
+        svs_disarm_posted();
     }
     /* The range travels with the pulse: the panel configures the channel
      * from it, and a narrow servo's 760us center is below a standard
@@ -322,9 +314,6 @@ void post(servo_cmd_kind_t kind, uint16_t us)
      * has to follow the command rather than the screen being open. */
     s.driving = (kind == SERVO_CMD_POSITION || kind == SERVO_CMD_CENTER
                  || kind == SERVO_CMD_SWEEP || kind == SERVO_CMD_HOLD);
-    if (s.driving) {
-        s.at_rest = false;
-    }
     /* Paused while the hold is the command in force: anything sent after it
      * replaces it at the far end, and the button goes with it. */
     if (s.paused != (kind == SERVO_CMD_HOLD)) {
@@ -342,68 +331,6 @@ void post(servo_cmd_kind_t kind, uint16_t us)
     s.pending.sweep_dwell_ms = sw ? s.sw.cfg.dwell_ms : 0u;
 }
 
-/** @brief The RECEIVER screen's ARM or DISARM, not yet taken. */
-static servo_cmd_t s_rx_cmd;
-
-bool servo_screen_holds_surface_role(void)
-{
-    return s.gate.arm_asked || s.pending.kind == SERVO_CMD_ARM
-           || (s.gate.armed && s.arm_own) || svs_seq_busy()
-           || servo_limrun_running(&s.lim) || servo_rauto_running(&s.ra.run);
-}
-
-bool servo_screen_rx_post(servo_cmd_kind_t kind, uint32_t ask)
-{
-    if (kind != SERVO_CMD_ARM && kind != SERVO_CMD_DISARM) {
-        return false;
-    }
-    /* One owner of the surface role at a time. */
-    if (kind == SERVO_CMD_ARM && servo_screen_holds_surface_role()) {
-        return false;
-    }
-    if (kind == SERVO_CMD_ARM) {
-        s.rx_arm = true;
-        rx_cancel_posted(ask);
-    } else {
-        rx_cancel_end();    /* every ARM posted so far is cancelled, durably */
-    }
-    memset(&s_rx_cmd, 0, sizeof(s_rx_cmd));
-    s_rx_cmd.kind = kind;
-    s_rx_cmd.bank = true;
-    s_rx_cmd.ask = kind == SERVO_CMD_ARM ? ask : 0u;
-    /* The surfaces' range and rate are the SERVO profile's: the
-     * pass-through scales the receiver's pulse over these endpoints. */
-    cmd_range(&s_rx_cmd.min_us, &s_rx_cmd.max_us);
-    s_rx_cmd.frame_hz = s.frame_hz;
-    s_rx_cmd.slew_per_s = svs_slew_of(s.speed_pct);
-    return true;
-}
-
-void servo_screen_rx_owner_end(void)
-{
-    s.rx_arm = false;
-}
-
-bool servo_screen_rx_cancel(void)
-{
-    if (s_rx_cmd.kind == SERVO_CMD_ARM) {
-        s_rx_cmd.kind = SERVO_CMD_NONE;
-        rx_cancel_end();
-        return true;
-    }
-    return false;
-}
-
-bool servo_screen_rx_take(servo_cmd_t *out)
-{
-    if (out == NULL || s_rx_cmd.kind == SERVO_CMD_NONE) {
-        return false;
-    }
-    *out = s_rx_cmd;
-    s_rx_cmd.kind = SERVO_CMD_NONE;
-    return true;
-}
-
 /*
  * Say the position again under a mapping that has just changed.
  *
@@ -418,7 +345,7 @@ void reissue(void)
 {
     /* A run times a servo driven as it was when it started. */
     test_end_now(SERVO_TEST_AB_SETTINGS);
-    ++s.profile_rev;
+    svs_profile_moved();
     if (s.pending.kind == SERVO_CMD_ARM) {
         /*
          * An arm asked for and not yet collected carries the profile it was
@@ -429,16 +356,16 @@ void reissue(void)
         cmd_range(&s.pending.min_us, &s.pending.max_us);
         s.pending.frame_hz   = s.frame_hz;
         s.pending.slew_per_s = svs_slew_of(s.speed_pct);
-        s.arm_profile_rev    = s.profile_rev;
+        svs_profile_said();
         return;
     }
     if (!value_live()) {
         /* Nothing that drives is said again while the value is not live.
          * An arm on its way is answered with the rest, as below, and so is
          * a bench on its way down. */
-        if ((s.gate.armed && !s.rx_arm) || s.gate.arm_asked) {
+        if (svs_arm_rests()) {
             release();
-            s.arm_profile_rev = s.profile_rev;
+            svs_profile_said();
         }
         return;
     }
@@ -473,7 +400,7 @@ void reissue(void)
         s.df.restating = true;
         post(SERVO_CMD_POSITION, svs_deg_to_us(s.commanded_deg));
         s.df.restating = false;
-    } else if ((s.gate.armed && !s.rx_arm) || s.gate.arm_asked) {
+    } else if (svs_arm_rests()) {
         /*
          * Resting on an armed bench: the rest restated under the profile now
          * in force, its range and its frame rate, which the panel orders so
@@ -488,7 +415,7 @@ void reissue(void)
          * profile the pins arm under.
          */
         release();
-        s.arm_profile_rev = s.profile_rev;
+        svs_profile_said();
     }
 }
 
@@ -600,7 +527,7 @@ void servo_invalidate(void)
 /**
  * @brief The screen at its start: the state cleared, STANDARD PWM at 50Hz,
  *        LIVE the function shown, and the output card's controls, the
- *        footer's ARM, the sessions and the plot laid out.
+ *        sessions and the plot laid out.
  */
 void svs_reset(void)
 {
@@ -609,6 +536,7 @@ void svs_reset(void)
         kst_panel_run_end();
     }
     memset(&s, 0, sizeof(s));
+    svs_arm_reset();
     s.drive_pin   = SERVO_SCREEN_NO_PIN;
     servo_test_init(&s.test);
     test_tell();                /* a run the reset took with it is over */
@@ -640,9 +568,6 @@ void svs_reset(void)
      * The throttle's rule is the throttle's. */
     ui_slider_set_tap_to_set(&s.speed, true);
 
-    /* The footer's middle slot: the one control that decides whether
-     * anything is driven at all, on every function screen. */
-    s.arm_btn     = ui_footer_rect(UI_FOOTER_HOLD);
     wb_init();
     prog_init();
     servo_limrun_init(&s.lim);
@@ -672,7 +597,7 @@ void svs_reset(void)
 /* --------------------------------------------------------- the automatic test */
 
 /* The run is servo_test_panel.c.  What both runs and the screen use stays
- * here: the panel told whether a run is under way, and DISARM asked. */
+ * here: the panel told whether a run is under way. */
 
 /**
  * @brief Whether a run is under way, told to the panel where it changes
@@ -732,17 +657,6 @@ void servo_screen_on_held(void (*told)(bool held))
     s_held.told = told;
 }
 
-/*
- * DISARM asked of an armed bench: the value leaves LIVE here and not at the
- * bench's answer (value_edge()).  The release a run ends with is replaced
- * by the disarm, which lets go of the output.
- */
-void svs_ask_disarm(void)
-{
-    value_edge(ui_value_ask_leave(&s.gate), SERVO_TEST_AB_DISARMED);
-    post(SERVO_CMD_DISARM, 0);
-}
-
 void servo_screen_service(void)
 {
     svs_order_follow();
@@ -781,7 +695,7 @@ void svs_leave(void)
     /* Disarm rather than release: navigating away from an armed bench must
      * not leave it armed behind a screen that is not visible, and the
      * disarm lets go of the output on its way. */
-    value_edge(ui_value_ask_leave(&s.gate), SERVO_TEST_AB_LEFT);
+    svs_arm_leave(SERVO_TEST_AB_LEFT);
     test_end_now(SERVO_TEST_AB_LEFT);
     ui_hold_reset(&s.test_hold);
     s.test_down = false;
@@ -792,10 +706,7 @@ void svs_leave(void)
     post(SERVO_CMD_DISARM, 0);
     /* The button reads ARM when the screen comes back; a DISARM asked of an
      * armed bench stands until the bench answers it. */
-    (void)ui_value_hide(&s.gate);
-    s.at_rest = false;
-    ui_hold_reset(&s.arm);
-    s.arm_down = false;
+    svs_arm_left();
     /* A press on OUTPUT OFF as the screen goes is the OFF being made. */
     if (s.out_down && s.out_press_on) {
         supply_screen_ask_off();
@@ -860,20 +771,13 @@ void svs_enter(void)
  */
 void svs_cancel(void)
 {
-    /* DISARM acts on its press and takes no hold.  A press of ARM still
-     * down on a bench that reads armed without its hold having fired is a
-     * finger on DISARM all the same, and switches to SAFE.  Arming has
-     * already sent its command by the time the finger lifts, so cancelling
-     * one part way asks for nothing, which is correct. */
-    if (s.gate.armed && s.arm_down && !s.arm.fired) {
-        svs_ask_disarm();
-    }
+    svs_arm_touch_lost();
     /* And an arm posted but not yet collected: a command is forwarded on the
      * frame after the one that posted it, and the frame that observes a loss
      * cancels before that forwarding.  A disarm is kept. */
     if (s.pending.kind == SERVO_CMD_ARM) {
         s.pending.kind  = SERVO_CMD_NONE;
-        ui_value_drop_arm(&s.gate);
+        svs_arm_dropped();
     }
     /* And a sweep: the event that went missing may be the PAUSE that was to
      * stop it, and the panel would go on repeating it.  Paused where the
@@ -892,8 +796,7 @@ void svs_cancel(void)
     rauto_cancel();
     ++s.test_rev;
     ui_slider_release(&s.speed);
-    ui_hold_reset(&s.arm);
-    s.arm_down = false;
+    svs_arm_hold_drop();
     /* OUTPUT OFF is a press too, and its lost release an OFF made; OUTPUT
      * ON's hold is dropped, and SUPPLY drops an ON not yet collected. */
     if (s.out_down && s.out_press_on) {

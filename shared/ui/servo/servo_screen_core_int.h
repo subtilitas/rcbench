@@ -292,11 +292,6 @@ void svs_feed_values(const svs_feed_t *f, char t[3][16]);
 
 /* servo_screen_touch.c */
 
-/** @brief Whether ARM takes no press: the programmer or a limit run holds
- *         the port and the bench is not armed.
- * @return true when ARM is locked
- */
-bool svs_arm_locked(void);
 /**
  * @brief Whether a DOWN at (x, y) lands on a control whose press stops
  *        what the bench drives.

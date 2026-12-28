@@ -307,7 +307,7 @@ static bool rail_fed(void)
  */
 static bool safe_now(void)
 {
-    return !s.gate.armed && !s.gate.arm_asked && !bench_arming()
+    return !svs_arm_stops() && !bench_arming()
            && !svs_seq_busy();
 }
 
@@ -519,7 +519,7 @@ static const char *other_red_why(void)
 static void arm_row(rdy_row_t *r)
 {
     r->label = "ARM";
-    if (s.gate.armed) {
+    if (svs_armed()) {
         ready_say_on(r, "ARMED", NULL);
         return;
     }
@@ -542,7 +542,7 @@ static void arm_row(rdy_row_t *r)
                              : ui_servo_str(SERVO_STR_START_AUTO_RUNS));
         return;
     }
-    const bool under_way = s.gate.arm_asked || svs_seq_busy();
+    const bool under_way = svs_arm_asked() || svs_seq_busy();
     const char *other = under_way ? NULL : other_red_why();
     if (other != NULL) {
         /* The hold is refused for another row's reason: ARM waits on that
@@ -818,7 +818,7 @@ bool drive_arm_press(const touch_event_t *evt)
         ++s.arm_rev;
         return true;
     }
-    if (s.gate.armed || s.gate.arm_asked) {
+    if (svs_arm_stops()) {
         /* DISARM acts on the press and switches every output off; an ARM
          * asked and not answered counts as armed.  The
          * press takes no hold, so a finger left on the button arms
@@ -827,7 +827,7 @@ bool drive_arm_press(const touch_event_t *evt)
         ++s.arm_rev;
         return true;
     }
-    if (s.arm_down) {
+    if (svs_arm_down()) {
         return true;            /* the contact that began it owns it */
     }
     const bool locked = svs_arm_locked();
@@ -843,11 +843,9 @@ bool drive_arm_press(const touch_event_t *evt)
     if (locked) {
         return true;
     }
-    s.arm_down = true;
-    s.arm_id   = evt->point.id;
-    ui_hold_begin(&s.arm, drive_switches() ? TX_HOLD_HINT_ARM_SUPPLY
-                                           : TX_HOLD_HINT_ARM);
-    ++s.arm_rev;
+    svs_arm_hold_begin(evt->point.id,
+                       drive_switches() ? TX_HOLD_HINT_ARM_SUPPLY
+                                        : TX_HOLD_HINT_ARM);
     return true;
 }
 
@@ -868,7 +866,7 @@ bool servo_screen_dial_hold(void)
     if (run) {
         test_end_now(SERVO_TEST_AB_OPERATOR);
     }
-    if (!s.gate.armed && !s.gate.arm_asked
+    if (!svs_arm_stops()
         && s.pending.kind != SERVO_CMD_ARM) {
         if (run) {
             ++s.arm_rev;
@@ -891,8 +889,7 @@ bool drive_arm_fired(void)
     }
     /* The steps switch the supply, then arm: the press is spent, its
      * flash runs on. */
-    ui_hold_spend(&s.arm);
-    s.arm_down = false;
+    svs_arm_hold_spend();
     if (drive_hold_blocked(NULL) == NULL) {
         (void)svs_seq_begin();
     }
@@ -920,10 +917,9 @@ void drive_frame(float dt_s)
     /* A row that turns red under the hold drops it, and the band names
      * it: the hold fires only on a bench that may arm. */
     char line[128];
-    if (s.arm_down && !s.gate.armed
+    if (svs_arm_down() && !svs_armed()
         && ready_refusal(line, sizeof(line)) != NULL
-        && ui_hold_leave(&s.arm)) {
-        s.arm_down = false;
+        && svs_arm_hold_leave()) {
         ui_router_set_alert(prog_holds() ? prog_reg_hold_alert() : line);
         ++s.arm_rev;
     }
@@ -946,19 +942,20 @@ void drive_draw_arm(gfx_canvas_t *c)
         /* The step under way, amber; a press stops it. */
         char label[40];
         (void)svs_seq_label(label, sizeof(label));
-        ui_action_hold(c, s.arm_btn, label, UI_ACTION_WAITING,
-                       UI_ACTION_WAITING, &s.arm, false, true, SV_FONT_LABEL);
+        ui_action_hold(c, svs_arm_rect(), label, UI_ACTION_WAITING,
+                       UI_ACTION_WAITING, svs_arm_hold(), false, true,
+                       SV_FONT_LABEL);
         return;
     }
     /* The fade runs to the red of ARMED, or to the amber of the steps
      * where the hold switches a part on first. */
-    const bool armed = s.gate.armed || s.gate.arm_asked;
-    ui_action_hold(c, s.arm_btn,
+    const bool armed = svs_arm_stops();
+    ui_action_hold(c, svs_arm_rect(),
                    armed ? "DISARM" : TR(SNODE_ARM_HOLD),
                    armed ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE,
                    !armed && drive_switches() ? UI_ACTION_WAITING
                                               : UI_ACTION_ACTIVE,
-                   &s.arm, s.arm_down,
+                   svs_arm_hold(), svs_arm_down(),
                    armed || (!svs_arm_locked()
                              && drive_hold_blocked(NULL) == NULL),
                    SV_FONT_LABEL);

@@ -139,7 +139,7 @@ bool svs_run_going(servo_run_kind_t kind)
 
 bool svs_bench_safe(void)
 {
-    return !s.gate.armed && !s.gate.arm_asked && !bench_arming();
+    return !svs_arm_stops() && !bench_arming();
 }
 
 bool svs_pd_output_on(void)
@@ -259,7 +259,7 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out)
     if (!svs_run_going(kind)) {
         out->why   = (bad != NULL) ? bad : seq;
         out->amber = bad == NULL && seq != NULL;
-        if (out->amber && row == arm_row_of(kind) && !s.gate.arm_asked
+        if (out->amber && row == arm_row_of(kind) && !svs_arm_asked()
             && !svs_seq_busy() && svs_gate_hold(kind, NULL) != NULL) {
             /* START arms nothing while another reason refuses it. */
             out->amber = false;
@@ -452,7 +452,7 @@ void svs_row_supply_on(rdy_row_t *r)
 
 void svs_row_bench_on(rdy_row_t *r, bool arm)
 {
-    if (r->on || !(arm ? s.gate.armed
+    if (r->on || !(arm ? svs_armed()
                        : !nr_on() && s.drive_target >= 1u
                              && s.drive_target <= LINK_PG_PORTS_MAX
                              && s.drive_pwm && value_live())) {
@@ -479,7 +479,7 @@ void svs_row_amber_value(char *b, size_t n, bool arm, bool supply)
     }
     snprintf(b, n, "%s",
              !arm ? TR(RDY_SEQ_ON)
-             : s.gate.arm_asked ? TR(RDY_ARMING)
+             : svs_arm_asked() ? TR(RDY_ARMING)
              : srn_card_here()  ? TR(RDY_SEQ_ARM_N) : TR(RDY_SEQ_ARM));
 }
 

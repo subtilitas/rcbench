@@ -25,15 +25,6 @@
  * (W, H, PAD), which no header included after it may meet. */
 #include "servo_screen_core_int.h"
 
-/* ARM takes no press while the programmer holds the port: programming and
- * an armed bench are exclusive.  DISARM is always taken. */
-bool svs_arm_locked(void)
-{
-    return (prog_holds() || servo_arm_refusal() != NULL || servo_limrun_running(&s.lim)
-            || servo_rauto_running(&s.ra.run))
-           && !s.gate.armed;
-}
-
 /*
  * The controls whose press stops what the bench drives, where svs_event_body()
  * hands a DOWN at (x, y) to them now: DISARM while the button reads DISARM,
@@ -65,7 +56,7 @@ bool svs_safe_at(int x, int y)
     if (drive_shown()) {
         /* ARM's steps stop on a press of the button; the rows drive
          * nothing. */
-        if (svs_seq_busy() && gfx_rect_contains(s.arm_btn, x, y)) {
+        if (svs_seq_busy() && gfx_rect_contains(svs_arm_rect(), x, y)) {
             return true;
         }
         if (gfx_rect_contains(ready_card_rect(), x, y)) {
@@ -82,8 +73,7 @@ bool svs_safe_at(int x, int y)
             return false;
         }
     }
-    if ((s.gate.armed || s.gate.arm_asked)
-        && gfx_rect_contains(s.arm_btn, x, y)) {
+    if (svs_arm_stops() && gfx_rect_contains(svs_arm_rect(), x, y)) {
         return true;
     }
     if (modal_open()) {
@@ -570,7 +560,7 @@ void svs_event_body(const touch_event_t *evt)
             test_end_now(SERVO_TEST_AB_OPERATOR);
             stop_sweep();
             release();
-        } else if (gfx_rect_contains(s.arm_btn, px, py)) {
+        } else if (gfx_rect_contains(svs_arm_rect(), px, py)) {
             /* LIVE, SWEEP and RUDDER: KST's and HITEC's WRITE and the
              * ARM + START of RUDDER AUTO, TEST and LIMIT RUN take their
              * presses above. */
@@ -578,25 +568,8 @@ void svs_event_body(const touch_event_t *evt)
         }
     }
 
-    if (s.arm_down && evt->point.id == s.arm_id) {
-        if (evt->type == TOUCH_EVENT_MOVE) {
-            /* A finger that leaves ARM abandons the hold -- see
-             * ui_hold_leave(). */
-            if (!s.gate.armed && !gfx_rect_contains(s.arm_btn, px, py)
-                && ui_hold_leave(&s.arm)) {
-                s.arm_down = false;
-                ++s.arm_rev;
-            }
-            return;
-        }
-        if (evt->type == TOUCH_EVENT_UP) {
-            /* Arming is a hold that has already sent its command by the
-             * time the finger lifts; disarming acted on its press. */
-            (void)ui_hold_end(&s.arm, evt, s.arm_btn);
-            s.arm_down = false;
-            ++s.arm_rev;
-            return;
-        }
+    if (svs_arm_event(evt)) {
+        return;
     }
 
     if (s.dragging && evt->point.id == s.drag_id) {

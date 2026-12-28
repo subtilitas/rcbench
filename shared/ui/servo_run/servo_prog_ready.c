@@ -465,7 +465,7 @@ void prog_draw_write(gfx_canvas_t *c)
     const bool live = write_why(&ps) == NULL;
     /* A 2s hold: green fading to the amber of the write's steps, flashing
      * as it fires. */
-    ui_action_hold(c, s.arm_btn, ps.write[0] != '\0' ? ps.write : "--",
+    ui_action_hold(c, svs_arm_rect(), ps.write[0] != '\0' ? ps.write : "--",
                    live ? UI_ACTION_AVAILABLE : UI_ACTION_REFUSED,
                    UI_ACTION_WAITING, &s_pr.write.hold, s_pr.write.down, live,
                    SV_FONT_LABEL);
@@ -490,7 +490,7 @@ bool prog_write_pressed(void) { return s_pr.write.down; }
 bool prog_write_down(const touch_event_t *evt)
 {
     if (evt == NULL || !prog_ready_shown()
-        || !gfx_rect_contains(s.arm_btn, evt->point.x, evt->point.y)) {
+        || !gfx_rect_contains(svs_arm_rect(), evt->point.x, evt->point.y)) {
         return false;
     }
     /* One contact owns the button, from its DOWN to its UP. */
@@ -530,7 +530,7 @@ bool prog_write_rest(const touch_event_t *evt)
     if (evt->type != TOUCH_EVENT_UP) {
         /* A finger that leaves WRITE abandons its hold. */
         if (s_pr.write.held
-            && !gfx_rect_contains(s.arm_btn, evt->point.x, evt->point.y)
+            && !gfx_rect_contains(svs_arm_rect(), evt->point.x, evt->point.y)
             && ui_hold_leave(&s_pr.write.hold)) {
             s_pr.write.held = false;
             ++s.arm_rev;
@@ -543,11 +543,11 @@ bool prog_write_rest(const touch_event_t *evt)
     if (s_pr.write.held) {
         /* The hold has written, or a short release shows its hint. */
         s_pr.write.held = false;
-        (void)ui_hold_end(&s_pr.write.hold, evt, s.arm_btn);
+        (void)ui_hold_end(&s_pr.write.hold, evt, svs_arm_rect());
         return true;
     }
     if (!touch_event_is_tap_up(evt) || !prog_ready_shown()
-        || !gfx_rect_contains(s.arm_btn, evt->point.x, evt->point.y)) {
+        || !gfx_rect_contains(svs_arm_rect(), evt->point.x, evt->point.y)) {
         return true;
     }
     if (svs_press_held()) {

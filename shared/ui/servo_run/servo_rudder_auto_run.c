@@ -128,7 +128,7 @@ static bool ra_apply(const servo_rauto_do_t *d)
         release();
     }
     if (d->disarm) {
-        value_edge(ui_value_ask_leave(&s.gate), SERVO_TEST_AB_DISARMED);
+        svs_arm_leave(SERVO_TEST_AB_DISARMED);
         post(SERVO_CMD_DISARM, 0);
         ++s.arm_rev;
     }
@@ -198,7 +198,7 @@ static void ra_step(void)
         }
         const servo_rauto_in_t in = {
             .live        = value_live(),
-            .safe        = !bench_arming() && !s.gate.armed
+            .safe        = !bench_arming() && !svs_armed()
                          && nr_safe(),
             .angle_valid = have,
             .angle_deg   = deg,

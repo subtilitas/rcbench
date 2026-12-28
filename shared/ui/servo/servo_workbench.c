@@ -447,12 +447,12 @@ int servo_screen_run_settings(void) { return (int)s.run_list; }
 
 bool servo_screen_arm_asked(void)
 {
-    return s.gate.arm_asked;
+    return svs_arm_asked();
 }
 
 bool servo_screen_arm_held(void)
 {
-    return s.arm_down || svs_start_pending();
+    return svs_arm_down() || svs_start_pending();
 }
 
 bool servo_screen_target_locked(void)
@@ -465,11 +465,11 @@ bool servo_screen_target_locked(void)
  * PORT PWM goes off ARMED or not, as on this screen. */
 bool servo_screen_tester_target_locked(void)
 {
-    return target_locked_for(SET_SERVO_TARGET) || s.bench_armed;
+    return target_locked_for(SET_SERVO_TARGET) || svs_bench_armed();
 }
 
 bool servo_screen_port_pwm_locked(void)
 {
     return target_locked_for(SET_SERVO_PORT_PWM)
-           || (!settings_get_bool(SET_SERVO_PORT_PWM) && s.bench_armed);
+           || (!settings_get_bool(SET_SERVO_PORT_PWM) && svs_bench_armed());
 }

@@ -141,7 +141,7 @@ servo_run_power_t servo_run_power(bool node)
     }
     bool own;
     const srp_t p = feed_reads(&own);
-    return bench_arming() || s.gate.armed || p == SRP_ON ? SERVO_RUN_PW_ON
+    return bench_arming() || svs_armed() || p == SRP_ON ? SERVO_RUN_PW_ON
            : p == SRP_OFF                                ? SERVO_RUN_PW_OFF
                                                          : SERVO_RUN_PW_UNREAD;
 }
