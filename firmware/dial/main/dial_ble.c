@@ -458,7 +458,11 @@ void dial_ble_poll(void)
     }
     /* A flash write stalls the update's own: it waits for that. */
     if (!devota_active() && xSemaphoreTake(s_way_mx, 0) == pdTRUE) {
-        if (dial_bond_step(&s_way, &nc_nvs, now_ms)) {
+        /* The clock once more, under the mutex: a bind or forget that came
+         * since the reading above is stamped later than it, and its wait
+         * would read as 49.7 days gone. */
+        const uint32_t try_ms = (uint32_t)(esp_timer_get_time() / 1000);
+        if (dial_bond_step(&s_way, &nc_nvs, try_ms)) {
             ESP_LOGI(TAG, "%s", s_way.bind ? "bind stored" : "forget stored");
         }
         (void)xSemaphoreGive(s_way_mx);
