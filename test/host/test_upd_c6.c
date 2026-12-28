@@ -590,17 +590,16 @@ TEST_CASE(the_rect_is_a_finger_tall_and_under_the_card)
 
 /** @brief Whether the next frame draws the body: a corner pixel painted over
  *         after the last one is drawn again.
- *  @param sc the screen  @param px the canvas's pixels  @param c the canvas
+ *  @param sc the screen  @param c the canvas
  *  @return true then */
-static bool draws_again(const ui_screen_t *sc, gfx_color_t *px,
-                        gfx_canvas_t *c)
+static bool draws_again(const ui_screen_t *sc, gfx_canvas_t *c)
 {
     const gfx_color_t mark = (gfx_color_t)~ui_theme_color(UI_C_BG);
 
-    px[0] = mark;
+    c->pixels[0] = mark;
     sc->tick(0.02f);
     sc->render(c, 0);
-    return px[0] != mark;
+    return c->pixels[0] != mark;
 }
 
 /* The gate's line names what is on.  Both supplies on, the output goes off:
@@ -620,13 +619,13 @@ TEST_CASE(the_gate_line_follows_a_supply_that_changes)
     supply_screen_set_output(true);
     const upd_c6_view_t v = view_of(FW_C6_ROW_BLOCKED, FW_C6_WHY_SUPPLY);
     upd_c6_set(&v);
-    (void)draws_again(upd(), px, &c);
-    CHECK(!draws_again(upd(), px, &c));
+    (void)draws_again(upd(), &c);
+    CHECK(!draws_again(upd(), &c));
     supply_screen_set_output(false);
-    CHECK(draws_again(upd(), px, &c));
-    CHECK(!draws_again(upd(), px, &c));
+    CHECK(draws_again(upd(), &c));
+    CHECK(!draws_again(upd(), &c));
     prog5v_box_publish(P5_OFF_, 21u, (uint8_t)PROG5V_HELD_NONE);
-    CHECK(draws_again(upd(), px, &c));
+    CHECK(draws_again(upd(), &c));
     prog5v_box_reset();
     free(px);
 }
@@ -657,11 +656,11 @@ TEST_CASE(the_reminders_gate_line_follows_a_supply_that_changes)
     upd_screen_set(&v);
     rem->reset();
     rem->enter();
-    (void)draws_again(rem, px, &c);
-    CHECK(!draws_again(rem, px, &c));
+    (void)draws_again(rem, &c);
+    CHECK(!draws_again(rem, &c));
     supply_screen_set_output(false);
-    CHECK(draws_again(rem, px, &c));
-    CHECK(!draws_again(rem, px, &c));
+    CHECK(draws_again(rem, &c));
+    CHECK(!draws_again(rem, &c));
     prog5v_box_reset();
     free(px);
 }
