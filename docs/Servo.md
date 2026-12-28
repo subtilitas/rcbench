@@ -2870,18 +2870,25 @@ active after a restart.
 
 ### SERVO LABEL rows
 
-![The hub's list at its SERVO LABEL block](img/servo-label-rows.png)
+![The row SERVO LABEL at the end of the hub's list](img/servo-label-dut.png)
+
+![The SERVO LABEL list](img/servo-label-rows.png)
 
 ![SERVO ID's choice list: NONE, the card's 6 newest ids and TYPE ID](img/servo-label-pick.png)
 
 Every SERVO list that carries DUT NAME (the hub's, LIVE's, TEST's,
-LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
+LIMIT RUN's and RUDDER AUTO's) has one row SERVO LABEL. Its value is the
+active servo's id, or `NONE`. A tap opens the SERVO LABEL list in its place,
+the same from all five; the home tag goes back to the list it came from, at
+the same scroll. From any of them PRINT is two taps away. The five rows stand
+on one page:
 
 | Row | Value | A tap |
 | --- | --- | --- |
 | ID PREFIX | the prefix NEW ID uses (`srv_pfx`, default `SERVO`) | the name keyboard, 17 characters at most; spaces at the ends are dropped, spaces inside kept; OK asks a save at once |
 | SERVO ID | the active servo's id, or `NONE` | a choice list of up to 8 rows at 52px: `NONE`, the card's 6 newest ids, `TYPE ID` |
 | NEW ID | `NEXT` and the id NEW ID makes, `NEXT KST_X10-00008` | the next id, its folder, and that servo active |
+| DUT NAME | the device under test's name, one setting with the other lists | the name keyboard |
 | PRINT or PRINT AGAIN | the bound printer's name; the job's phase and progress; `PRINTED, 293 LEFT` or the error | the active servo's label on the bound printer |
 
 - `NONE` clears the active servo; an id of the list makes it active as a
@@ -2955,6 +2962,8 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
 
 ![The label printed: PRINT AGAIN](img/servo-label-printed.png)
 
+- RESET SERVO LABEL sets ID PREFIX to its default. DUT NAME and the active
+  servo stay.
 - The debug console's lines below do the same as the rows.
 
 | Run | File in `Servos/<id>` | Report |

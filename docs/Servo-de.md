@@ -3109,18 +3109,25 @@ einem Neustart ist keines aktiv.
 
 ### Zeilen SERVO-ETIKETT
 
-![Die Liste des Hubs an ihrem Block SERVO-ETIKETT](img/de/servo-label-rows.png)
+![Die Zeile SERVO-ETIKETT am Ende der Liste des Hubs](img/de/servo-label-dut.png)
+
+![Die Liste SERVO-ETIKETT](img/de/servo-label-rows.png)
 
 ![Die Auswahl von SERVO-ID: KEINE, die 6 neuesten IDs der Karte und ID TIPPEN](img/de/servo-label-pick.png)
 
 Jede SERVO-Liste mit Name des Prüflings (die des Hubs, von LIVE, TEST, LIMIT RUN
-und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
+und RUDER AUTO) hat eine Zeile SERVO-ETIKETT. Ihr Wert ist die ID des aktiven
+Servos oder `KEINE`. Ein Tippen öffnet an ihrer Stelle die Liste SERVO-ETIKETT,
+von allen fünf dieselbe; das Home-Feld führt zurück zu der Liste, aus der sie
+kam, an dieselbe Stelle. Von jeder aus ist DRUCKEN zwei Tipps entfernt. Die
+fünf Zeilen stehen auf einer Seite:
 
 | Zeile | Wert | Ein Tippen |
 | --- | --- | --- |
 | ID-Präfix | das Präfix, das NEUE ID nimmt (`srv_pfx`, vorgegeben `SERVO`) | die Namenstastatur, höchstens 17 Zeichen; Leerzeichen an den Enden fallen weg, innen bleiben sie; OK fordert sofort ein Speichern an |
 | SERVO-ID | die ID des aktiven Servos oder `KEINE` | eine Auswahl von bis zu 8 Zeilen zu 52px: `KEINE`, die 6 neuesten IDs der Karte, `ID TIPPEN` |
 | NEUE ID | `NÄCHSTE` und die ID, die NEUE ID macht, `NÄCHSTE KST_X10-00008` | die nächste ID, ihr Ordner und dieses Servo aktiv |
+| Name des Prüflings | der Name, eine Einstellung mit den anderen Listen | die Namenstastatur |
 | DRUCKEN oder NOCHMAL DRUCKEN | der Name des gebundenen Druckers; Phase und Fortschritt des Auftrags; `GEDRUCKT, 293 ÜBRIG` oder der Fehler | das Etikett des aktiven Servos auf dem gebundenen Drucker |
 
 - `KEINE` löscht das aktive Servo; eine ID der Liste macht es als Wahl
@@ -3199,6 +3206,8 @@ und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
 
 ![Das Etikett gedruckt: NOCHMAL DRUCKEN](img/de/servo-label-printed.png)
 
+- SERVO-ETIKETT ZURÜCKSETZEN setzt ID-Präfix auf die Vorgabe. Der Name des
+  Prüflings und das aktive Servo bleiben.
 - Die Zeilen der Debug-Konsole unten tun dasselbe wie die Zeilen.
 
 | Lauf | Datei in `Servos/<id>` | Bericht |

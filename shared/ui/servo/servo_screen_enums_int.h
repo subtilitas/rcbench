@@ -49,14 +49,14 @@ enum {
 
 /** @brief The profile's rows in the hub's list: OUTPUT, TYPE, FRAME RATE,
  *         PULSE MIN, CENTER and MAX, TRIM, TRAVEL, REVERSE, HV SERVO, then
- *         DUT, its NAME, RUN NOTE and REPORT. */
+ *         DUT, its NAME, RUN NOTE, REPORT and SERVO LABEL. */
 enum {
     SVS_PROF_OUTPUT = 0, /**< the OUTPUT heading             */
     SVS_PROF_TYPE,       /**< TYPE                           */
     SVS_PROF_RATE,       /**< FRAME RATE                     */
     SVS_PROF_MIN,        /**< PULSE MIN                      */
-    SVS_PROF_ROWS = 19   /**< the hub list's rows, the SERVO LABEL
-                              block's 5 last                  */
+    SVS_PROF_ROWS = 15   /**< the hub list's rows, SERVO LABEL
+                              last                           */
 };
 
 /* --- presses, the choice list, the keypad and the question --------------- */

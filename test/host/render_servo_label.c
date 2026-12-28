@@ -6,13 +6,13 @@
  * ID's list shows NONE, the 6 highest and TYPE ID, 8 rows, and NEW ID
  * reads NEXT KST_X10-00008.  KST_X10-00005 is active, picked.
  *
- * - servo-label-rows: the hub's list scrolled to the block.
- * - servo-label-dut: the hub's list from TRAVEL down, the rows above it.
+ * - servo-label-rows: the SERVO LABEL list, opened from the hub's list.
+ * - servo-label-dut: the hub's list at its end, the row SERVO LABEL last.
  * - servo-label-pick: SERVO ID's choice list open.
  * - servo-label-type: TYPE ID's keyboard, KST_X10-0000A typed.
  * - servo-label-refused: the same, KST_X10-0000 refused on OK: the
  *   serial's line.
- * - servo-label-print: the block with the T50M Pro bound and idle: PRINT
+ * - servo-label-print: the list with the T50M Pro bound and idle: PRINT
  *   names it.
  * - servo-label-printing: KST_X10-00005's label in SENDING, 3 of 5 frames.
  * - servo-label-printed: the label printed, 292 left: PRINT AGAIN.
@@ -37,8 +37,8 @@
 #include "../../shared/ui/label/servo_label_rows_test.h"
 #include "../../shared/ui/servo/servo_screen_test.h"
 
-/** @brief The hub list's SERVO LABEL heading: the profile's 14 rows
- *         above it. */
+/** @brief The hub list's row SERVO LABEL: the profile's 14 rows above
+ *         it. */
 #define LABEL_ROW 14
 
 /** @brief The card's ids: 7 servos, the highest first. */
@@ -148,9 +148,12 @@ void render_servo_label_pose(const char *view)
     settings_set_text(SET_TEXT_SERVO_PREFIX, "KST_X10");
     (void)servo_active_set("KST_X10-00005", SERVO_ACTIVE_PICK, false);
     ui_setlist_t *sl = (ui_setlist_t *)servo_screen_list();
-    /* The block's heading at the pane's top. */
-    ui_setlist_scroll_to(sl, LABEL_ROW + SVL_ROW_PRINT);
     ui_setlist_scroll_to(sl, LABEL_ROW);
+    if (strcmp(view, "servo-label-dut") == 0) {
+        return;
+    }
+    const gfx_rect_t open = ui_setlist_row_rect(sl, LABEL_ROW);
+    tap_body(open.x + 60, open.y + open.h / 2);
     if (strcmp(view, "servo-label-rows") == 0) {
         return;
     }
@@ -158,13 +161,7 @@ void render_servo_label_pose(const char *view)
         pose_print(view);
         return;
     }
-    if (strcmp(view, "servo-label-dut") == 0) {
-        ui_setlist_scroll_to(sl, 0);
-        ui_setlist_scroll_to(sl, LABEL_ROW - 1);
-        ui_setlist_scroll_to(sl, LABEL_ROW - 7);   /* TRAVEL at the top */
-        return;
-    }
-    const gfx_rect_t id = ui_setlist_row_rect(sl, LABEL_ROW + SVL_ROW_ID);
+    const gfx_rect_t id = ui_setlist_row_rect(sl, SVL_ROW_ID);
     tap_body(id.x + 60, id.y + id.h / 2);
     if (strcmp(view, "servo-label-pick") == 0) {
         return;

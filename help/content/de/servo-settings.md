@@ -138,16 +138,17 @@ Die aktiven Spannungs- und Stromgrenzen begrenzen Sollwerte und Laufstufen. Sie 
 
 ## SERVO-ETIKETT, in jeder Liste mit Name des Prüflings
 
-![Die Zeilen SERVO-ETIKETT](view:servo-label-rows)
+![Die Liste SERVO-ETIKETT](view:servo-label-rows)
 ![Die Auswahl von SERVO-ID](view:servo-label-pick)
 
-Die Listen des Hubs, von LIVE, TEST, LIMIT RUN und RUDER AUTO enden mit SERVO-ETIKETT: das beschriftete Servo, unter dem der nächste Lauf abgelegt wird, in `Servos/<id>` auf der Karte.
+Die Listen des Hubs, von LIVE, TEST, LIMIT RUN und RUDER AUTO haben die Zeile SERVO-ETIKETT: das beschriftete Servo, unter dem der nächste Lauf abgelegt wird, in `Servos/<id>` auf der Karte. Die Zeile zeigt seine ID oder KEINE. Ein Tippen öffnet die Liste SERVO-ETIKETT, von allen fünf dieselbe; das Home-Feld führt zurück zu der Liste, aus der sie kam.
 
 | Zeile | Wirkung |
 |---|---|
 | ID-Präfix | der Teil vor dem `-`, den NEUE ID nimmt, bis 17 Zeichen, vorgegeben `SERVO`; Leerzeichen an den Enden fallen weg; OK fordert sofort ein Speichern an |
 | SERVO-ID | die ID des aktiven Servos oder KEINE; ein Tippen öffnet KEINE, die 6 neuesten IDs der Karte und ID TIPPEN. KEINE löscht es; eine ID macht es aktiv |
 | NEUE ID | `NÄCHSTE` und die nächste ID, `NÄCHSTE KST_X10-00008`; ein Tippen macht sie, ihren Ordner und dieses Servo aktiv |
+| Name des Prüflings | der Name, der unter der ID gedruckt wird, dieselbe Einstellung wie in den anderen Listen |
 | DRUCKEN | das Etikett des aktiven Servos auf dem Drucker, der unter [Wireless](setup-wireless.md#der-etikettendrucker) gebunden ist: sein QR-Code, seine ID und der Name des Prüflings. Der Wert nennt den Drucker, folgt dann dem Auftrag, `SENDET 3/5`, und endet bei `GEDRUCKT, 293 ÜBRIG` oder dem Fehler, der auch ins Band geht |
 
 ID TIPPEN öffnet die Tastatur mit dem gespeicherten Präfix und seinem `-`, für ein Servo, dessen Etikett nicht zur Hand ist. Sie nimmt 23 Zeichen, macht Kleinbuchstaben groß und kürzt nichts. Eine Eingabe, die keine ID ist, lehnt die Tastatur mit der verletzten Regel ab, etwa `5 aus 0-9, A-Z nach dem letzten -`. Eine angenommene ID wirkt wie ein Scan ihres Etiketts: dieselben Hinweise im Meldeband, der Name des Prüflings aus dem neuesten Lauf eines bekannten Servos, `NEU AUF DIESER KARTE` für eine ID, die die Karte nicht hat.

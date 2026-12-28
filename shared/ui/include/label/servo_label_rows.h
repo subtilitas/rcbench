@@ -1,15 +1,16 @@
 /**
  * @file
- * @brief The SERVO LABEL rows of the SERVO lists: ID PREFIX, SERVO ID and
- *        NEW ID under a heading, one block on every list that carries DUT
- *        NAME (the hub's and LIVE's, TEST's, LIMIT RUN's and RUDDER
- *        AUTO's).
+ * @brief The SERVO LABEL list's rows: ID PREFIX, SERVO ID, NEW ID, DUT
+ *        NAME and PRINT.  The list opens from the row SERVO LABEL of every
+ *        SERVO list that carries DUT NAME (the hub's and LIVE's, TEST's,
+ *        LIMIT RUN's and RUDDER AUTO's; servo_lists.c).
  *
  * | Row | Value | A press |
  * | --- | --- | --- |
  * | ID PREFIX | the prefix NEW ID uses | the name keyboard, 17 characters at most; OK asks a save at once |
  * | SERVO ID | the active servo's id, or NONE | a choice list: NONE, the card's 6 highest ids, TYPE ID |
  * | NEW ID | NEXT and the id it makes | the next id from the card, its folder, and the servo active |
+ * | DUT NAME | the device under test's name | the name keyboard; the setting the other lists show |
  * | PRINT or PRINT AGAIN | the printer's name, the job's phase, its result | the active servo's label: its id and DUT NAME |
  *
  * SERVO ID's NONE calls servo_active_clear(); an id of the list makes it
@@ -82,14 +83,14 @@ typedef struct {
  */
 void servo_label_set_io(const servo_label_io_t *io);
 
-/** @brief The block's rows on a list, in order. */
+/** @brief The list's rows, in order. */
 enum {
-    SVL_ROW_HEAD = 0,  /**< the SERVO LABEL heading */
-    SVL_ROW_PREFIX,    /**< ID PREFIX               */
+    SVL_ROW_PREFIX = 0, /**< ID PREFIX              */
     SVL_ROW_ID,        /**< SERVO ID                */
     SVL_ROW_NEW,       /**< NEW ID                  */
+    SVL_ROW_NAME,      /**< DUT NAME                */
     SVL_ROW_PRINT,     /**< PRINT or PRINT AGAIN    */
-    SVL_ROWS           /**< the rows of the block   */
+    SVL_ROWS           /**< the rows of the list    */
 };
 
 /** @brief SERVO ID's row. */
@@ -98,16 +99,6 @@ extern const ui_setlist_custom_t svl_id_row;
 extern const ui_setlist_custom_t svl_new_row;
 /** @brief PRINT's row. */
 extern const ui_setlist_custom_t svl_print_row;
-
-/** @brief The block's rows, for a list's table: the heading, ID PREFIX,
- *         SERVO ID, NEW ID and PRINT. */
-#define SERVO_LABEL_ROWS                                                     \
-    UI_SL_ROW_HEADING(TX_SVL_LABEL, NULL),                                   \
-    { (uint8_t)UI_SL_TEXT, (int8_t)SET_TEXT_SERVO_PREFIX, (setting_id_t)0,   \
-      TX_COUNT, NULL },                                                      \
-    UI_SL_ROW_CUSTOM(&svl_id_row),                                           \
-    UI_SL_ROW_CUSTOM(&svl_new_row),                                          \
-    UI_SL_ROW_CUSTOM(&svl_print_row)
 
 /**
  * @brief Frame task, with a SERVO list open: the rows repaint when the
