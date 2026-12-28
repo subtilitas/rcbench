@@ -10,7 +10,7 @@ Stellungen, die das [ESC-Profil](EscProfiles-de.md) nennt, und zählt die
 Pieptöne des Menüs am Phasenabgriff oder an einem INA3221-Kanal in der
 Versorgungsleitung des ESC
 ([Woher die Pieptöne kommen](#woher-die-pieptöne-kommen)). Auf dem
-Bildschirm ist es ESC STICK, die Zeile STICK-MENÜ von MOTOR & ESC >
+Bildschirm ist es ESC STICK, die Zeile `ESCs per Gasknüppel` von MOTOR & ESC >
 PROGRAMMIEREN ([Programmieren](Screens-de.md#programmieren)).
 
 Was nicht bekannt ist:

@@ -9,7 +9,7 @@ propeller. It moves the throttle to the positions the
 [ESC profile](EscProfiles.md) names, and counts the menu's beeps from the
 phase tap or from an INA3221 channel in the ESC's supply line
 ([Where the beeps come from](#where-the-beeps-come-from)). On the screen it
-is ESC STICK, the STICK MENU row of MOTOR & ESC > PROGRAM
+is ESC STICK, the row `ESCs via throttle stick` of MOTOR & ESC > PROGRAM
 ([PROGRAM](Screens.md#program)).
 
 What it does not know:
