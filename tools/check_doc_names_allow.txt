@@ -77,7 +77,6 @@ CONTRIBUTING.md: path: shared/outputs/prog_port.h
 
 # The @brief of a suite, which tools/gen_status_suites.py copies: the output
 # of check_eq_float.c.in.
-STATUS.md: path: check_eq_float.c
 
 # The table leaves out the folder of the brand's page below include/.
 docs/Screens-bench*.md: path: include/<brand>_panel.h

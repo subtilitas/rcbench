@@ -168,7 +168,7 @@ A change fails if:
   the build without the injector holds its code;
 - an IOmcu core's deepest chain, one interrupt and 256 bytes exceed
   its stack ([Performance](docs/Performance.md#stacks)), or a stack figure
-  or a count of calls not followed that Performance or `STATUS.md` gives
+  or a count of calls not followed that Performance or `testbench/OPEN.md` gives
   differs from the build;
 - a file over 1,000 code lines (lines that are not blank and not
   comment-only) is not in `tools/check_sizes.txt` with the reason it stays
@@ -193,15 +193,14 @@ A change fails if:
   has no German counterpart, or a link goes nowhere;
 - a page counts "more than N" of what the tree has fewer of; `STATUS.md` names
   a suite CMake does not build; the list of suites in `test/host/CMakeLists.txt`
-  is not one name a line, sorted; the list of the host suites in `STATUS.md`
-  differs from the `@brief` of the test files (`python3 tools/gen_status_suites.py
-  --write` rewrites it; after a merge conflict between its marks run it and
-  take its result). Counts that grow with every change are floors
+  is not one name a line, sorted; a suite has no
+  `@brief` (`python3 tools/gen_status_suites.py --check`); `STATUS.md` has more
+  than 4,000 words. Counts that grow with every change are floors
   in the pages; `python3 tools/check_docs.py --figures` prints them;
 - a released section of `CHANGELOG.md` differs from the one at its tag and is
   not pinned in `tools/changelog_changed.txt`, or two unreleased entries have
   the same first 60 characters or share 65% of their words;
-- the module tree in `STATUS.md` or `docs/Building.md`
+- the module tree in `docs/Building.md`
   disagrees with what CMake builds;
 - a test fails to build under `-Wall -Wextra -Werror -Wshadow -Wconversion
   -Wno-sign-conversion`, the flags of the libraries;
@@ -598,7 +597,7 @@ SETUP > PANEL.
 8. **The test.** `test/host/test_<name>_screen.c` with a `@file` block and a
    `Cases:` list, its name in the sorted list of suites in
    `test/host/CMakeLists.txt`, one name a line. `python3
-   tools/gen_status_suites.py --write` rewrites the suite list in `STATUS.md`.
+   tools/gen_status_suites.py` prints every suite with its `@brief`.
    Every C file of `shared/` stays at 85% of its lines or above, so the test
    opens the screen, taps BACK and a point beside it, loses a touch event and
    draws the screen in both languages with `ui_router_render()`:
@@ -858,10 +857,10 @@ enforces it. Write German as German rather than translating sentence by
 sentence, and keep technical vocabulary in English: protocol names, mode names,
 register and field names.
 
-The wiki is the user manual. `STATUS.md` records implemented features,
-open work and settled decisions. A host suite needs no line in it: the list of
-the suites is written from the `@brief` of each test file, and what a suite
-holds goes into that brief and the block below it. `CHANGELOG.md` records version history;
+The wiki is the user manual. `STATUS.md` says what works, what is
+limited and under which condition, in at most 4,000 words. What a host suite
+holds goes into the `@brief` of its file and the block below it. A figure still
+to be measured on hardware goes into [testbench/OPEN.md](testbench/OPEN.md). `CHANGELOG.md` records version history;
 `CHANGELOG-0.9.md` covers versions 0.9.1 and older.
 
 A new entry goes under `Unreleased`. `CHANGELOG.md` merges with `merge=union`

@@ -97,8 +97,7 @@ Drei Wege führen weiter: [Aufbauen](#aufbauen), [Benutzen](#benutzen) und
 | Das Logic-Analyser-Image des IOmcu und seine Aufzeichnungen | [Der Logic Analyser des Prüfstands](LogicAnalyser-de.md) |
 | Die Lizenzen des Projekts und der Teile, die es verwendet | [Lizenzen](Licenses-de.md) |
 
-Der Stand des Projekts, die offenen Punkte und die getroffenen Entscheidungen
-stehen in
+Was funktioniert, was begrenzt ist und was offen ist, steht in
 [STATUS.md](https://github.com/subtilitas/rcbench/blob/main/STATUS.md)
 (englisch).
 

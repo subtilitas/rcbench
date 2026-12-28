@@ -28,7 +28,6 @@ place	docs/Nodes-servo.md docs/Nodes-servo-de.md	`FW {V}`	the servo node's IOMCU
 place	docs/Nodes-setup.md docs/Nodes-setup-de.md	`FIRMWARE {V}`	a node's boot screen
 measured	docs/Performance.md	the panel at {V} with both IOmcu images is	the panel image's size
 measured	docs/Performance-de.md	bei {V} mit beiden IOmcu-Images hat	the panel image's size
-measured	STATUS.md	^{V}, 52\.0% of a slot	the display node's image size
 measured	STATUS.md	778,368 bytes at {V}, 49\.5% of a slot	the servo node's image size
 measured	docs/Link.md	17% of a slot, at {V}\.	the IOmcu image's size
 measured	docs/Link-de.md	17% eines Slots, bei {V}\.	the IOmcu image's size

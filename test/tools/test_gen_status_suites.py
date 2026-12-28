@@ -1,4 +1,7 @@
-"""gen_status_suites.py: the list of the host suites in STATUS.md.
+"""gen_status_suites.py: the list of the host suites.
+
+The tool reads the `@brief` of each test file; the cases here build a folder
+of their own.
 
 SPDX-License-Identifier: MIT
 """
@@ -83,48 +86,31 @@ def test_the_list_has_one_linked_bullet_a_suite(tmp_path):
         "- [`test_b`](test/host/test_b.c): Suite b holds that.\n")
 
 
-def test_the_list_replaces_what_stands_between_the_marks(tmp_path):
-    """The rest of the page is kept; a page without marks is refused."""
-    folder = host(tmp_path, {"test_a.c": block("Suite a holds this.")})
-    assert gs.rewritten(PAGE, ["a"], folder) == (
-        "# S\n\n<!-- suites -->\n"
-        "- [`test_a`](test/host/test_a.c): Suite a holds this.\n"
-        "<!-- /suites -->\n\nend\n")
-    with pytest.raises(gs.SuiteError, match="no <!-- suites -->"):
-        gs.rewritten("# S\n", ["a"], folder)
-
-
-def test_write_then_check(tmp_path, monkeypatch, capsys):
-    """--check fails on an old list and passes after --write."""
-    folder = host(tmp_path, {"test_a.c": block("Suite a holds this.")})
-    status = tmp_path / "STATUS.md"
-    status.write_text(PAGE, encoding="utf-8")
-    monkeypatch.setattr(gs, "STATUS", status)
+def test_the_list_and_the_check(tmp_path, monkeypatch, capsys):
+    """Without an option one line a suite; --check gives their number."""
+    folder = host(tmp_path, {"test_a.c": block("Suite a holds this."),
+                             "test_b.c": block("Suite b holds that.")})
     monkeypatch.setattr(gs, "HOST", folder)
-    monkeypatch.setattr(gs.check_docs, "suites", lambda: ["a", "a"])
-    assert gs.main(["--check"]) == 1
-    assert "out of date" in capsys.readouterr().err
-    assert gs.main(["--write"]) == 0
-    assert "test_a" in status.read_text(encoding="utf-8")
+    monkeypatch.setattr(gs.check_docs, "suites", lambda: ["b", "a", "a"])
+    assert gs.main([]) == 0
+    assert capsys.readouterr().out == (
+        "- [`test_a`](test/host/test_a.c): Suite a holds this.\n"
+        "- [`test_b`](test/host/test_b.c): Suite b holds that.\n")
     assert gs.main(["--check"]) == 0
-    assert status.read_text(encoding="utf-8").count("test_a`") == 1
+    assert capsys.readouterr().out == "each of the 2 suites has its @brief\n"
 
 
 def test_a_suite_without_a_brief_fails_both_modes(tmp_path, monkeypatch,
                                                   capsys):
-    """The message names the file; the page is left as it was."""
+    """The message names the file."""
     folder = host(tmp_path, {"test_a.c": "int x;\n"})
-    status = tmp_path / "STATUS.md"
-    status.write_text(PAGE, encoding="utf-8")
-    monkeypatch.setattr(gs, "STATUS", status)
     monkeypatch.setattr(gs, "HOST", folder)
     monkeypatch.setattr(gs.check_docs, "suites", lambda: ["a"])
-    for mode in ("--write", "--check"):
-        assert gs.main([mode]) == 1
+    for args in ([], ["--check"]):
+        assert gs.main(args) == 1
         assert "test_a.c: no @brief" in capsys.readouterr().err
-    assert status.read_text(encoding="utf-8") == PAGE
 
 
-def test_the_tree_is_up_to_date():
-    """The committed STATUS.md holds the list its test files write."""
+def test_every_suite_of_the_tree_has_a_brief():
+    """The committed test files pass."""
     assert gs.main(["--check"]) == 0

@@ -34,7 +34,6 @@ docs/FirstRun.md: stale-esp32s3: ESP32-S3 panel and not on this board
 docs/FirstRun-de.md: stale-esp32s3: laufen auf dem ESP32-S3-Panel und nicht auf dieser Platine
 
 # "just-in-time compiler" is a term, not an intensifier.
-STATUS.md: marketing: JIT (just-in-time compiler)
 
 # "just" as "a moment ago" or "narrowly", with a time or a margin in the
 # sentence, is not an intensifier.

@@ -12,7 +12,7 @@
  * For LINK_CAN_REGS_PER_FRAME, to tell a refusal of a fragment this
  * transaction sent from one naming a register between two fragment starts.
  * The header stays transport-agnostic; only this file knows the link is CAN,
- * which STATUS.md records as a constraint of the design rather than a layer
+ * which docs/Link.md states as a property of the design rather than a layer
  * waiting to be swapped.
  */
 #include "link_can.h"

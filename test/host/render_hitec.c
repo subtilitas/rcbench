@@ -921,8 +921,8 @@ static void hitec_view_steps(const char *view)
     g_hw.pin[CH] = carrier ? 0u : PIN;
     /* MOVE SERVO on the carrier, which hitec_prog_move_gate() refuses: the
      * fixed 5V drawn with the reading the gate asks for, as INA3221 0x40
-     * CH3 would give it.  No firmware does this; STATUS.md's open items
-     * list it. */
+     * CH3 would give it.  No firmware does this; testbench/OPEN.md
+     * lists it. */
     g_fixed_reads = carrier && strncmp(v, "-move", 5) == 0;
     if (c_view) {
         servo_hs5645();

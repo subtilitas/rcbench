@@ -23,8 +23,8 @@ jedes Panels anbietet, steht in
 Prüfstand mit einem PD mini als Netzteil, Servos und einem ESC zusammen.
 Ein Betatester setzt Release-Builds ein. Das Timing der Ausgänge (Bitbreiten,
 Frame-Perioden, Antwortverzögerungen) wurde nicht mit einem Messgerät geprüft.
-[STATUS.md](STATUS.md) (englisch) hält fest, was umgesetzt, offen oder nicht
-geplant ist.
+[STATUS.md](STATUS.md) (englisch) sagt, was funktioniert, was begrenzt ist
+und unter welcher Bedingung.
 
 ## Hier anfangen
 
@@ -78,7 +78,7 @@ Seitenleiste auf. Bearbeite die Dateien im Repository, nicht das Wiki.
 | Anforderungen und ihre Umsetzung | [Worum es geht](docs/Manifest-de.md) |
 | Regeln und Prüfungen für eine Änderung | [CONTRIBUTING.md](CONTRIBUTING.md) (englisch) |
 | Toolchains, Befehle, Quellbaum, CI | [Bauen](docs/Building-de.md) |
-| Stand, offene Punkte und Entscheidungen | [STATUS.md](STATUS.md) (englisch) |
+| Was funktioniert, was begrenzt ist, was offen ist | [STATUS.md](STATUS.md) (englisch) |
 | Das CAN-Protokoll zwischen den Platinen | [Der Link](docs/Link-de.md) |
 | Funktionen des C-Codes | [C-API-Referenz](https://subtilitas.github.io/rcbench/api/): Webseite, englisch, von Doxygen aus den Kommentaren im Quelltext erzeugt |
 | Texte und Sprachen des Panels | [Sprache der Oberfläche](docs/Language-de.md) |

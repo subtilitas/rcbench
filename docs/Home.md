@@ -96,8 +96,8 @@ something does not work: [Problems and solutions](Problems.md).
 | The IOmcu's logic analyser image and its captures | [The bench logic analyser](LogicAnalyser.md) |
 | The licences of the project and of the parts it uses | [Licences](Licenses.md) |
 
-The state of the project, the open items and the settled decisions are recorded
-in [STATUS.md](https://github.com/subtilitas/rcbench/blob/main/STATUS.md).
+What works, what is limited and what is open is in
+[STATUS.md](https://github.com/subtilitas/rcbench/blob/main/STATUS.md).
 
 Maker, product, protocol and firmware names belong to their owners and are
 used only to describe compatibility:

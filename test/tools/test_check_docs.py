@@ -379,8 +379,7 @@ def compile_tables(tree, monkeypatch, german_cell):
                         lambda cmake: set() if "iomcu" in str(cmake)
                         else {"gfx"})
     (tree / "docs").mkdir(exist_ok=True)
-    for path, yes in ((tree / "STATUS.md", "yes"),
-                      (tree / "docs" / "Building.md", "yes"),
+    for path, yes in ((tree / "docs" / "Building.md", "yes"),
                       (tree / "docs" / "Building-de.md", german_cell)):
         path.write_text("| Module | panel | iomcu | host |\n"
                         f"| `gfx` | {yes} | no | {yes} |\n",
@@ -499,6 +498,17 @@ def test_the_list_of_the_suites_is_sorted_one_a_line(tree, names, problem):
     """Two branches that add a suite each write different lines."""
     [found] = suite_tree(tree, "It is more than 1 binaries.\n", names)
     assert problem in found
+
+
+def test_the_status_page_has_a_limit_of_words(tree):
+    """Table bars are no words; one word over the limit is a problem."""
+    (tree / "STATUS.md").write_text("| a | b | c |\n", encoding="utf-8")
+    problems = []
+    cd.check_status_size(problems, limit=3)
+    assert problems == []
+    cd.check_status_size(problems, limit=2)
+    [problem] = problems
+    assert problem.startswith("STATUS.md: 3 words, the limit is 2;")
 
 
 def test_a_count_of_one_prefix_is_checked(tree):

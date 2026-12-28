@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- Documentation: STATUS.md says in under 4,000 words what works, what is limited and under which condition. What has to
+  be measured on hardware, with the next step for each, is in [testbench/OPEN.md](testbench/OPEN.md), how the host suite
+  is built in [test/host](test/host/README.md); `tools/gen_status_suites.py` prints what each suite holds.
 - Documentation: the reference of the screens is three pages. [Screens](docs/Screens.md) has what every screen shares
   and says where each section is, [Screens: working on the bench](docs/Screens-bench.md) the tiles of the menu,
   [Screens: SETUP](docs/Screens-setup.md) the tiles of SETUP. An existing link
