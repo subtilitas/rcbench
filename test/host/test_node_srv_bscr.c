@@ -287,8 +287,8 @@ TEST_CASE(the_screen_says_what_app_mode_lets_a_paired_panel_do)
  * in every state, and the line says what a restart does. */
 TEST_CASE(an_app_mode_not_stored_or_not_read_is_on_the_screen)
 {
-    const gfx_color_t red = GFX_RGB(255, 45, 85);
-    const gfx_color_t amber = GFX_RGB(255, 200, 61);
+    const gfx_color_t red = NUI_C_ON;
+    const gfx_color_t amber = NUI_C_WARN;
     const gfx_rect_t row = gfx_rect_make(120, 62, NSS_W - 120, 18);
     const gfx_rect_t line = gfx_rect_make(0, 90, NSS_W, 24);
     const int k_id[] = { NSS_T_B_APP_UNREAD, NSS_T_B_APP_UNSAVED };
