@@ -511,7 +511,7 @@ PRÜFSUMME REPARIEREN abgelehnt: `Schreiben und PRÜFSUMME REPARIEREN gesperrt. 
 Die Dateiverwaltung zeigt `HITEC.TXT` und `HITEC.NEW` nur mit INFO: eine
 Änderung von Hand könnte falsche Werte an ein Servo senden.
 
-![Nach einem ungeprüften Schreiben](img/de/servo-hitec-verify.png)
+![Nach einem Schreiben, dessen Prüfung scheiterte](img/de/servo-hitec-verify.png)
 ![ZURÜCKSPIELEN](img/de/servo-hitec-restore.png)
 
 ## Servodateien
@@ -747,7 +747,7 @@ die übrigen, etwa `und 3 weitere`; bei Bedarf entfallen alle Wertzeilen.
 Passen die Warnungen trotzdem nicht über die Haltetaste, führt **2s HALTEN ZUM
 FORTFAHREN** zum nächsten Teil. Der Dateiname bleibt darüber sichtbar.
 Eine Datei eines anderen Modells, die alle 7 Regeln auslöst, braucht auf
-Englisch 1 Teil und auf Deutsch 2. **2s HALTEN ZUM LADEN** im letzten Teil
+Englisch und auf Deutsch 2 Teile. **2s HALTEN ZUM LADEN** im letzten Teil
 übernimmt die Werte in den Entwurf und bestätigt jede Warnregel für ihren
 Wert. **ABBRECHEN** lässt den Entwurf in jedem Teil unverändert.
 
