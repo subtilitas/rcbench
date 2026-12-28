@@ -578,7 +578,6 @@ typedef struct {
     float    drawn_cmd[2];   /**< the commanded one behind it            */
     bool     drawn_ghost[2]; /**< and whether that one was drawn         */
     svs_drag_filter_t df;    /**< the drag's filtered target, svs_drag_tick() */
-    rauto_ui_t ra;           /**< RUDDER AUTO (servo_rudder_auto_panel_int.h) */
 } servo_screen_state_t;
 
 /** @brief The state, in servo_screen.c. */
@@ -1095,11 +1094,12 @@ static inline const servo_type_t *type(void) { return &k_types[s.type]; }
 static inline void cmd_range(uint16_t *lo, uint16_t *hi)
 {
     unsigned mn = s.min_us, mx = s.max_us;
-    if (s.ra.drive_hi > s.ra.drive_lo) {
+    uint16_t ra[2];
+    if (rauto_drives(ra)) {
         /* A RUDDER AUTO run's search: the margin's range for its own
          * commands, PULSE MIN and PULSE MAX left as they are. */
-        mn = s.ra.drive_lo < mn ? s.ra.drive_lo : mn;
-        mx = s.ra.drive_hi > mx ? s.ra.drive_hi : mx;
+        mn = ra[0] < mn ? ra[0] : mn;
+        mx = ra[1] > mx ? ra[1] : mx;
     }
     const unsigned below = (unsigned)s.center_us - mn;
     const unsigned above = mx - (unsigned)s.center_us;
@@ -1465,7 +1465,7 @@ const char *svs_angle_text(char *buf, size_t n, float deg, bool plus);
  */
 static inline bool svs_start_pending(void)
 {
-    return s.ra.down || lim_hold_is_down() || svs_seq_busy();
+    return rauto_hold_is_down() || lim_hold_is_down() || svs_seq_busy();
 }
 
 /**
@@ -1479,7 +1479,7 @@ static inline bool svs_start_pending(void)
 static inline bool svs_hold_down(void)
 {
     return s.out_down || svs_arm_down() || test_hold_is_down()
-           || lim_hold_is_down() || s.ra.down;
+           || lim_hold_is_down() || rauto_hold_is_down();
 }
 
 /* --- the hooks the hub and the function screens share (servo_fn.c) ----- */

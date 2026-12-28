@@ -83,7 +83,7 @@ bool run_probe_list_opens(void)
 
 bool run_probe_pressed(void)
 {
-    return test_hold_is_down() || s.ra.down || lim_hold_is_down();
+    return test_hold_is_down() || rauto_hold_is_down() || lim_hold_is_down();
 }
 
 void run_probe_profile(int t, uint16_t hz)
@@ -104,7 +104,7 @@ void run_probe_mark(void)
 bool run_probe_line(float *off_deg)
 {
     *off_deg = s.nod_line.off_deg;
-    return s.nod_line.on && s.ra.lined;
+    return s.nod_line.on && rauto_lined();
 }
 
 bool run_probe_ends_moved(void)
@@ -125,13 +125,13 @@ bool run_probe_zeroed(void)
 
 uint16_t run_probe_still(void)
 {
-    return s.ra.still_ms;
+    return rauto_still_ms();
 }
 
 void run_probe_line_taken(void)
 {
     const servo_rauto_t *r = servo_state_rauto();
-    s.ra.lined = r->phase == SERVO_RAUTO_PH_FIRST && r->ask.out;
+    servo_state_rauto_lined(r->phase == SERVO_RAUTO_PH_FIRST && r->ask.out);
 }
 
 float run_probe_first_move(void)
@@ -141,7 +141,7 @@ float run_probe_first_move(void)
 
 void run_probe_line_again(bool own)
 {
-    s.ra.lined = false;
+    servo_state_rauto_lined(false);
     ((servo_run_cfg_t *)svs_run_cfg())->angle.own = own;
 }
 

@@ -52,6 +52,94 @@ uint8_t rauto_margin_now(void)
                ? (uint8_t)settings_get_int(SET_RUDDER_MARGIN) : 0u;
 }
 
+/** @brief RUDDER AUTO's run and what goes with it. */
+typedef struct {
+    servo_rauto_t run;      /**< the run                                */
+    servo_rauto_cfg_t cfg;  /**< the run's settings as the hold fired:
+                                 what RUN starts with                  */
+    bool      seen;         /**< the run was running when last looked   */
+    bool      leaving;      /**< the ended run's LEAVE is on its way    */
+    bool      connect_due;  /**< a node port: the CONNECT waits
+                                 (nr_connect())                         */
+    bool      end_due;      /**< the programmer's run ends after it     */
+    uint8_t   fam;          /**< the family the programmer's run began as */
+    bool      off_due;      /**< a FAIL: the supplies off after that    */
+    const char *note;       /**< why the last START was refused, or NULL */
+    uint32_t  changes;      /**< the meter's change count at the start  */
+    uint16_t  still_ms;     /**< the angle's still time, last reading   */
+    uint32_t  sig;          /**< rauto_sig() when last looked           */
+    bool      lined;        /**< the run took its hinge line
+                                 (servo_run_about_line())               */
+    /* The supply as at the run's first reading (servo_limrun_supply()'s
+     * rule). */
+    bool      sup_watch;    /**< the first reading was taken            */
+    bool      sup_online;   /**< the supply answered then               */
+    bool      sup_out;      /**< its output was on                      */
+    float     sup_v,        /**< its voltage set point, V               */
+              sup_i;        /**< its current limit, A                   */
+    /* The range the run's own commands carry (servo_rauto_drive_range()),
+     * 0 and 0 while none: cmd_range() takes it in beside PULSE MIN and
+     * PULSE MAX, which stay as they are. */
+    uint16_t  drive_lo,     /**< its lower end, us                      */
+              drive_hi;     /**< its upper end, us                      */
+} rauto_state_t;
+
+/** @brief The one instance. */
+static rauto_state_t s_ra;
+
+void rauto_reset(void)
+{
+    memset(&s_ra, 0, sizeof(s_ra));
+    servo_rauto_init(&s_ra.run);
+}
+
+bool rauto_leaving(void)
+{
+    return s_ra.leaving;
+}
+
+bool rauto_end_owed(void)
+{
+    return s_ra.end_due;
+}
+
+const char *rauto_note(void)
+{
+    return s_ra.note;
+}
+
+void rauto_note_clear(void)
+{
+    s_ra.note = NULL;
+}
+
+uint16_t rauto_still_ms(void)
+{
+    return s_ra.still_ms;
+}
+
+bool rauto_drives(uint16_t us[2])
+{
+    us[0] = s_ra.drive_lo;
+    us[1] = s_ra.drive_hi;
+    return us[1] > us[0];
+}
+
+bool rauto_lined(void)
+{
+    return s_ra.lined;
+}
+
+void servo_state_rauto_lined(bool lined)
+{
+    s_ra.lined = lined;
+}
+
+bool rauto_retarget(const float goal_deg[2])
+{
+    return servo_rauto_retarget(&s_ra.run, goal_deg);
+}
+
 /**
  * @brief The deflection on show and whether a run may take it: a reading
  *        of the source, from a zero taken.
@@ -137,35 +225,35 @@ static bool ra_apply(const servo_rauto_do_t *d)
         post(SERVO_CMD_ARM, 0);
         ++s.arm_rev;
     }
-    const uint8_t fam = s.ra.run.cfg.family;
+    const uint8_t fam = s_ra.run.cfg.family;
     bool taken = true;
     if (d->connect && lim_pd_feeds()
-        && (!s.sup.output || !s.ra.sup_online)) {
+        && (!s.sup.output || !s_ra.sup_online)) {
         /* A PD mini the run did not start with, or one whose output is
          * off: the session would switch it on beside the rail's feed. */
         if (s.sup.output) {
-            servo_rauto_supply_changed(&s.ra.run, test_now());
+            servo_rauto_supply_changed(&s_ra.run, test_now());
         } else {
-            servo_rauto_abort(&s.ra.run, SERVO_TEST_AB_SUPPLY_OFF,
+            servo_rauto_abort(&s_ra.run, SERVO_TEST_AB_SUPPLY_OFF,
                               test_now());
         }
         again = true;
     } else if (d->connect) {
         /* 5.0V, whatever the programmers' own voltage reads; the PD
          * mini's current limit, or the programmers' without one. */
-        lim_seam_turn(&s.ra.fam, fam);
+        lim_seam_turn(&s_ra.fam, fam);
         taken = lim_seam_connect(fam, SERVO_LIMRUN_SUPPLY_MV, rsup_ma(),
-                                 servo_rauto_probes(&s.ra.run));
+                                 servo_rauto_probes(&s_ra.run));
     } else if (d->write) {
         taken = lim_seam_write(fam, d->value);
     } else if (d->pulses) {
         taken = lim_seam_pulses(fam, d->pulse_dus);
     } else if (d->leave) {
         taken = lim_seam_leave(fam);
-        s.ra.leaving = taken && !svs_rauto_running();
+        s_ra.leaving = taken && !svs_rauto_running();
     }
     if (!taken) {
-        servo_rauto_refused(&s.ra.run, test_now());
+        servo_rauto_refused(&s_ra.run, test_now());
         again = true;
     }
     return !again;
@@ -177,11 +265,11 @@ static bool ra_apply(const servo_rauto_do_t *d)
 static void ra_drive_range(void)
 {
     uint16_t us[2];
-    if (servo_rauto_drive_range(&s.ra.run, us)) {
-        s.ra.drive_lo = us[0];
-        s.ra.drive_hi = us[1];
+    if (servo_rauto_drive_range(&s_ra.run, us)) {
+        s_ra.drive_lo = us[0];
+        s_ra.drive_hi = us[1];
     } else {
-        s.ra.drive_lo = s.ra.drive_hi = 0u;
+        s_ra.drive_lo = s_ra.drive_hi = 0u;
     }
 }
 
@@ -195,7 +283,7 @@ static void ra_step(void)
         if (svs_rauto_running() && !rudder_zeroed()) {
             /* Another ANGLE SOURCE, or the IMU's other AXIS or SIGN,
              * dropped the zero the run measures from. */
-            servo_rauto_abort(&s.ra.run, SERVO_TEST_AB_SETTINGS, test_now());
+            servo_rauto_abort(&s_ra.run, SERVO_TEST_AB_SETTINGS, test_now());
         }
         const servo_rauto_in_t in = {
             .live        = value_live(),
@@ -203,16 +291,16 @@ static void ra_step(void)
                          && nr_safe(),
             .angle_valid = have,
             .angle_deg   = deg,
-            .still_ms    = have ? s.ra.still_ms : 0u,
+            .still_ms    = have ? s_ra.still_ms : 0u,
             .settle_ms   = (enc_src() == SERVO_ANGLE_IMU)    ? s.imu_settle_ms
                            : (enc_src() == SERVO_ANGLE_NODE) ? s.nod_settle_ms
                                                              : 0u,
             .grav        = svs_grav_now(),
         };
         servo_rauto_do_t d;
-        servo_rauto_step(&s.ra.run, test_now(), &in, &d);
+        servo_rauto_step(&s_ra.run, test_now(), &in, &d);
         srn_go_word();
-        d.connect = nr_connect(&s.ra.connect_due, d.connect,
+        d.connect = nr_connect(&s_ra.connect_due, d.connect,
                                svs_rauto_running());
         test_tell();
         ra_drive_range();
@@ -249,14 +337,14 @@ static void ra_servo(uint8_t fam, servo_rauto_servo_t *sv)
 /** @brief The programmer's answer to the step under way. */
 static void ra_poll(void)
 {
-    if (!servo_rauto_programming(&s.ra.run)) {
+    if (!servo_rauto_programming(&s_ra.run)) {
         return;
     }
-    const uint8_t fam = s.ra.run.cfg.family;
+    const uint8_t fam = s_ra.run.cfg.family;
     bool ok = false;
-    if (s.ra.run.phase == SERVO_RAUTO_PH_ASK_SERVO
+    if (s_ra.run.phase == SERVO_RAUTO_PH_ASK_SERVO
         && !lim_seam_holds(fam)) {
-        servo_rauto_refused(&s.ra.run, test_now());
+        servo_rauto_refused(&s_ra.run, test_now());
         return;
     }
     if (!lim_seam_poll(fam, &ok)) {
@@ -264,38 +352,38 @@ static void ra_poll(void)
     }
     servo_rauto_servo_t sv;
     memset(&sv, 0, sizeof(sv));
-    switch (s.ra.run.phase) {
+    switch (s_ra.run.phase) {
     case SERVO_RAUTO_PH_READ:
     case SERVO_RAUTO_PH_CONNECT:
         if (!ok) {
             if (lim_seam_no_servo(fam)) {
-                servo_rauto_no_servo(&s.ra.run, test_now());
+                servo_rauto_no_servo(&s_ra.run, test_now());
             } else {
-                servo_rauto_refused(&s.ra.run, test_now());
+                servo_rauto_refused(&s_ra.run, test_now());
             }
             break;
         }
         ra_servo(fam, &sv);
-        servo_rauto_connected(&s.ra.run, &sv, test_now());
+        servo_rauto_connected(&s_ra.run, &sv, test_now());
         break;
     case SERVO_RAUTO_PH_WRITE:
         if (ok) {
             ra_servo(fam, &sv);
         }
         /* The file saved before the run's first write. */
-        servo_rauto_backup(&s.ra.run, lim_seam_backup(fam));
-        servo_orig_keep_name(s.ra.run.servo.record,
-                             sizeof(s.ra.run.servo.record));
-        if (s.ra.run.pulse_op) {
-            servo_rauto_pulsed(&s.ra.run, ok, ok ? sv.pulse_dus : NULL,
+        servo_rauto_backup(&s_ra.run, lim_seam_backup(fam));
+        servo_orig_keep_name(s_ra.run.servo.record,
+                             sizeof(s_ra.run.servo.record));
+        if (s_ra.run.pulse_op) {
+            servo_rauto_pulsed(&s_ra.run, ok, ok ? sv.pulse_dus : NULL,
                                test_now());
         } else {
-            servo_rauto_written(&s.ra.run, ok, ok ? sv.value : NULL,
+            servo_rauto_written(&s_ra.run, ok, ok ? sv.value : NULL,
                                 test_now());
         }
         break;
     case SERVO_RAUTO_PH_LEAVE:
-        servo_rauto_left(&s.ra.run, ok, test_now());
+        servo_rauto_left(&s_ra.run, ok, test_now());
         break;
     default:
         break;
@@ -308,9 +396,9 @@ static void ra_poll(void)
  *         its LEAVE gave the port back: an error leaves no output on. */
 static void ra_seam_ended(void)
 {
-    lim_seam_end(s.ra.fam);
-    if (s.ra.off_due) {
-        s.ra.off_due = false;
+    lim_seam_end(s_ra.fam);
+    if (s_ra.off_due) {
+        s_ra.off_due = false;
         svs_supplies_off();
         ++s.sup_rev;
         ++s.power_rev;
@@ -325,7 +413,7 @@ static void ra_seam_ended(void)
 static void ra_widen(void)
 {
     uint16_t prof[2];
-    if (!servo_rauto_widen(&s.ra.run, prof)) {
+    if (!servo_rauto_widen(&s_ra.run, prof)) {
         return;
     }
     if (prof[0] < s.min_us) {
@@ -342,37 +430,37 @@ static void ra_widen(void)
  *         values come back once its port is. */
 static void ra_ended(void)
 {
-    if (!s.ra.seen || svs_rauto_running()) {
+    if (!s_ra.seen || svs_rauto_running()) {
         return;
     }
-    s.ra.seen = false;
+    s_ra.seen = false;
     servo_line_clear(&s.nod_line);  /* the angle is the axis' again */
     ra_widen();
-    s.ra.off_due = s.ra.run.verdict == SERVO_RAUTO_FAIL;
-    nr_done(s.ra.run.verdict != SERVO_RAUTO_PASS || s.ra.run.return_cut,
-            servo_rauto_why_error(s.ra.run.why, s.ra.run.test_why),
-            servo_rauto_why_str(&s.ra.run));
-    svs_error_rauto();
+    s_ra.off_due = s_ra.run.verdict == SERVO_RAUTO_FAIL;
+    nr_done(s_ra.run.verdict != SERVO_RAUTO_PASS || s_ra.run.return_cut,
+            servo_rauto_why_error(s_ra.run.why, s_ra.run.test_why),
+            servo_rauto_why_str(&s_ra.run));
+    svs_error_rauto(&s_ra.run);
     /* A run ended with its first write on its way: no answer handed the
      * file over, and the session's own backup, saved before that write,
      * holds the servo as the run found it. */
-    if (servo_rauto_restore(&s.ra.run)) {
-        servo_rauto_backup(&s.ra.run,
-                           lim_seam_backup_kept(s.ra.run.cfg.family));
-        servo_orig_keep_name(s.ra.run.servo.record,
-                             sizeof(s.ra.run.servo.record));
+    if (servo_rauto_restore(&s_ra.run)) {
+        servo_rauto_backup(&s_ra.run,
+                           lim_seam_backup_kept(s_ra.run.cfg.family));
+        servo_orig_keep_name(s_ra.run.servo.record,
+                             sizeof(s_ra.run.servo.record));
     }
     {
-        const servo_rauto_t *r = &s.ra.run;
+        const servo_rauto_t *r = &s_ra.run;
         lim_seam_result(r->verdict == SERVO_RAUTO_PASS,
                         servo_rauto_restore(r), r->reg_side, r->cur);
     }
-    if (s.ra.leaving) {
-        s.ra.end_due = true;
+    if (s_ra.leaving) {
+        s_ra.end_due = true;
     } else {
         ra_seam_ended();
     }
-    if (s.ra.run.verdict == SERVO_RAUTO_ABORTED) {
+    if (s_ra.run.verdict == SERVO_RAUTO_ABORTED) {
         prog_run_stopped();
     }
     test_tell();
@@ -381,11 +469,11 @@ static void ra_ended(void)
 
 void rauto_leave_follow(void)
 {
-    if (s.ra.leaving && !lim_seam_leaving(s.ra.run.cfg.family)) {
-        s.ra.leaving = false;
+    if (s_ra.leaving && !lim_seam_leaving(s_ra.run.cfg.family)) {
+        s_ra.leaving = false;
     }
-    if (s.ra.end_due && !s.ra.leaving) {
-        s.ra.end_due = false;
+    if (s_ra.end_due && !s_ra.leaving) {
+        s_ra.end_due = false;
         ra_seam_ended();
     }
 }
@@ -395,17 +483,17 @@ void rauto_end_now(servo_test_abort_t why)
     if (!svs_rauto_running()) {
         return;
     }
-    if (why == SERVO_TEST_AB_DISARMED && servo_rauto_switching(&s.ra.run)) {
+    if (why == SERVO_TEST_AB_DISARMED && servo_rauto_switching(&s_ra.run)) {
         return;
     }
-    servo_rauto_abort(&s.ra.run, why, test_now());
+    servo_rauto_abort(&s_ra.run, why, test_now());
     ra_step();
     ra_ended();
 }
 
 bool rauto_answer(servo_ask_kind_t kind, bool go_on)
 {
-    if (!servo_rauto_answer(&s.ra.run, kind, go_on, test_now())) {
+    if (!servo_rauto_answer(&s_ra.run, kind, go_on, test_now())) {
         return false;
     }
     ra_step();
@@ -416,11 +504,11 @@ bool rauto_answer(servo_ask_kind_t kind, bool go_on)
 void rauto_meter_follow(servo_source_id_t id, uint32_t changes)
 {
     if (!svs_rauto_running() || nr_on()
-        || (id == SERVO_SOURCE_INA3221 && changes == s.ra.changes)) {
+        || (id == SERVO_SOURCE_INA3221 && changes == s_ra.changes)) {
         return;
     }
     servo_test_abort_t why = SERVO_TEST_AB_INA_METER;
-    if (s.have_drop && (int32_t)(s.drop_at - s.ra.changes) > 0) {
+    if (s.have_drop && (int32_t)(s.drop_at - s_ra.changes) > 0) {
         why = test_abort_of(s.drop_why);
     }
     rauto_end_now(why);
@@ -431,12 +519,12 @@ void rauto_angle(const servo_test_enc_t *e)
     if (e == NULL) {
         return;
     }
-    s.ra.still_ms = e->valid ? e->still_ms : 0u;
+    s_ra.still_ms = e->valid ? e->still_ms : 0u;
     /* The run needs the angle: a part with no magnet gives none, as one
      * that does not answer. */
     const servo_angle_in_t a = { .valid = e->valid, .still_ms = e->still_ms,
                                  .taken_ms = e->taken_ms, .gap = e->gap };
-    servo_rauto_angle(&s.ra.run, &a);
+    servo_rauto_angle(&s_ra.run, &a);
 }
 
 void rauto_supply(const servo_test_reading_t *r)
@@ -446,39 +534,39 @@ void rauto_supply(const servo_test_reading_t *r)
     }
     /* The comparison's ask: the session is idle and switches nothing.  A
      * reading from before it may be of the session's own off and on. */
-    const bool asks = s.ra.run.phase == SERVO_RAUTO_PH_ASK_SERVO;
-    if (asks ? !s.ra.sup_watch || !s.ra.sup_online
-                   || (int32_t)(r->taken_ms - s.ra.run.phase_ms) <= 0
-             : servo_rauto_programming(&s.ra.run)) {
+    const bool asks = s_ra.run.phase == SERVO_RAUTO_PH_ASK_SERVO;
+    if (asks ? !s_ra.sup_watch || !s_ra.sup_online
+                   || (int32_t)(r->taken_ms - s_ra.run.phase_ms) <= 0
+             : servo_rauto_programming(&s_ra.run)) {
         return;
     }
-    if (!s.ra.sup_watch) {
-        s.ra.sup_watch  = true;
-        s.ra.sup_online = r->online;
-        s.ra.sup_out    = r->online && r->output;
-        s.ra.sup_v      = r->set_v;
-        s.ra.sup_i      = r->set_i;
+    if (!s_ra.sup_watch) {
+        s_ra.sup_watch  = true;
+        s_ra.sup_online = r->online;
+        s_ra.sup_out    = r->online && r->output;
+        s_ra.sup_v      = r->set_v;
+        s_ra.sup_i      = r->set_i;
         return;
     }
     servo_test_abort_t why = SERVO_TEST_AB_NONE;
     bool changed = false;
-    if (!s.ra.sup_online) {
+    if (!s_ra.sup_online) {
         changed = r->online;
     } else if (!r->online) {
         why = SERVO_TEST_AB_SUPPLY_LOST;
-    } else if (s.ra.sup_out && r->trip != 0u) {
+    } else if (s_ra.sup_out && r->trip != 0u) {
         why = SERVO_TEST_AB_TRIPPED;
-    } else if (s.ra.sup_out && !r->output) {
+    } else if (s_ra.sup_out && !r->output) {
         why = SERVO_TEST_AB_SUPPLY_OFF;
     } else if (asks) {
         return;                     /* its set points are the session's */
-    } else if (r->output != s.ra.sup_out
-               || fabsf(r->set_v - s.ra.sup_v) > 0.005f
-               || fabsf(r->set_i - s.ra.sup_i) > 0.0005f) {
+    } else if (r->output != s_ra.sup_out
+               || fabsf(r->set_v - s_ra.sup_v) > 0.005f
+               || fabsf(r->set_i - s_ra.sup_i) > 0.0005f) {
         changed = true;             /* switched on from off, or set anew */
     }
     if (changed) {
-        servo_rauto_supply_changed(&s.ra.run, test_now());
+        servo_rauto_supply_changed(&s_ra.run, test_now());
         ra_step();
         ra_ended();
     } else if (why != SERVO_TEST_AB_NONE) {
@@ -488,9 +576,8 @@ void rauto_supply(const servo_test_reading_t *r)
 
 void rauto_begin(void)
 {
-    ui_hold_spend(&s.ra.hold);          /* its flash runs on */
-    s.ra.down = false;
-    s.ra.note = NULL;
+    rauto_hold_spend();                 /* its flash runs on */
+    s_ra.note = NULL;
     ++s.ctrl_rev;
     ++s.arm_rev;
     if (rauto_hold_blocked(NULL) != NULL) {
@@ -498,12 +585,12 @@ void rauto_begin(void)
     }
     /* The PD mini to 5.0V before the steps switch it on. */
     if (!rsup_begin()) {
-        s.ra.note = TR(SV_RUN_PD_SET);
+        s_ra.note = TR(SV_RUN_PD_SET);
         return;
     }
     /* The settings as they read now: the run starts on these whatever
      * changes while the steps take their time. */
-    ra_cfg(&s.ra.cfg);
+    ra_cfg(&s_ra.cfg);
     (void)svs_seq_begin();
 }
 
@@ -517,7 +604,7 @@ static void ra_line_begin(void)
 {
     const servo_run_cfg_t *c = svs_run_cfg();
     const servo_grav_t g = svs_grav_now();
-    s.ra.lined = false;
+    s_ra.lined = false;
     if (c == NULL || !c->angle.own || !c->ask_move
         || g.state != (uint8_t)SERVO_GRAV_OK
         || !servo_line_set(&s.nod_line, 90.0f * (float)s.nod_axis, g.g,
@@ -534,27 +621,27 @@ static void ra_line_begin(void)
  */
 static bool ra_start(void)
 {
-    s.ra.note = rauto_blocked();
-    if (s.ra.note != NULL) {
+    s_ra.note = rauto_blocked();
+    if (s_ra.note != NULL) {
         return false;
     }
     /* The settings the hold fired on; the output's line as it reads now,
      * with the port's pulse the steps switched on. */
-    servo_rauto_cfg_t c = s.ra.cfg;
+    servo_rauto_cfg_t c = s_ra.cfg;
     nr_run_lines(c.output, sizeof(c.output), NULL, 0u, NULL);
     c.from_us = svs_out_us();
-    if (!servo_rauto_start(&s.ra.run, &c, test_now())) {
-        s.ra.note = TR(RA_REFUSED);
+    if (!servo_rauto_start(&s_ra.run, &c, test_now())) {
+        s_ra.note = TR(RA_REFUSED);
         return false;
     }
     svs_run_went();
-    s.ra.changes   = s.changes;
-    s.ra.sup_watch = false;
+    s_ra.changes   = s.changes;
+    s_ra.sup_watch = false;
     ra_line_begin();
     if (!nr_begin()) {      /* a node port without its stream */
-        servo_rauto_abort(&s.ra.run, SERVO_TEST_AB_SNODE_LOST, test_now());
+        servo_rauto_abort(&s_ra.run, SERVO_TEST_AB_SNODE_LOST, test_now());
     }
-    s.ra.fam = c.family;
+    s_ra.fam = c.family;
     lim_seam_begin(c.family);
     if (!lim_no_pd()) {
         servo_test_reading_t r;
@@ -566,7 +653,7 @@ static bool ra_start(void)
     }
     test_tell();
     stop_sweep();
-    s.ra.seen   = true;
+    s_ra.seen   = true;
     svs_run_file_begin(PEEK_RAUTO);
     close_panels();
     lim_seam_close_pages();
@@ -576,41 +663,27 @@ static bool ra_start(void)
 
 void rauto_frame(float dt_s)
 {
-    if (s.ra.down) {
-        ++s.arm_rev;
-        /* A row that turns red under the hold drops it: the hold fires
-         * only on a bench that may start. */
-        if (rauto_hold_blocked(NULL) != NULL && ui_hold_leave(&s.ra.hold)) {
-            s.ra.down = false;
-        } else if (ui_hold_tick(&s.ra.hold, dt_s)) {
-            s.ra.down = false;      /* the press is spent, taken or not */
-            (void)servo_run_start(&s.ra.hold);
-        }
-    }
-    if (ui_hold_flashing(&s.ra.hold)) {
-        ui_hold_flash_step(&s.ra.hold, dt_s);
-        ++s.arm_rev;                    /* the frames of the flash */
-    }
+    rauto_hold_step(dt_s);
     if (s.fn == SERVO_FN_RAUTO && svs_seq_busy()
         && svs_seq_frame(rauto_hold_blocked(NULL))) {
         const bool ok = ra_start();
-        svs_seq_started(ok, s.ra.note);
+        svs_seq_started(ok, s_ra.note);
     }
     ra_poll();
     ra_step();
     ra_ended();
-    if (servo_rauto_restore(&s.ra.run) && !s.ra.leaving) {
+    if (servo_rauto_restore(&s_ra.run) && !s_ra.leaving) {
         /* The programmer's servo after the run: RESTORE goes once a read
          * shows the values before the run, or values the run did not
          * leave. */
         servo_rauto_servo_t sv;
         memset(&sv, 0, sizeof(sv));
-        ra_servo(s.ra.run.cfg.family, &sv);
-        servo_rauto_servo_seen(&s.ra.run, &sv);
+        ra_servo(s_ra.run.cfg.family, &sv);
+        servo_rauto_servo_seen(&s_ra.run, &sv);
     }
     const uint32_t sig = rauto_sig();
-    if (sig != s.ra.sig) {
-        s.ra.sig = sig;
+    if (sig != s_ra.sig) {
+        s_ra.sig = sig;
         if (rauto_shown()) {
             ++s.ctrl_rev;
         }
@@ -621,25 +694,49 @@ void rauto_frame(float dt_s)
 
 const servo_rauto_t *svs_rauto(void)
 {
-    return &s.ra.run;
+    return &s_ra.run;
 }
 
 bool svs_rauto_running(void)
 {
-    return servo_rauto_running(&s.ra.run);
+    return servo_rauto_running(&s_ra.run);
 }
 
 servo_rauto_t *servo_state_rauto(void)
 {
-    return &s.ra.run;
+    return &s_ra.run;
 }
 
 servo_test_out_t rauto_outbox_peek(const char **text)
 {
-    return servo_rauto_peek(&s.ra.run, text);
+    return servo_rauto_peek(&s_ra.run, text);
 }
 
 void rauto_outbox_pop(void)
 {
-    servo_rauto_pop(&s.ra.run);
+    servo_rauto_pop(&s_ra.run);
+}
+
+void rauto_feed_window(const servo_test_win_t *w)
+{
+    servo_rauto_window(&s_ra.run, w);
+}
+
+void rauto_line_taken(uint8_t axis, float off_deg, float turned_deg,
+                      const float room[2])
+{
+    s_ra.lined = true;
+    (void)servo_ask_line(&s_ra.run.ask, s.nod_neg ? -turned_deg : turned_deg);
+    const float as_read[2] = { s.nod_neg ? -room[1] : room[0],
+                               s.nod_neg ? -room[0] : room[1] };
+    (void)servo_rauto_room(&s_ra.run, as_read);
+    /* The angle on show is the axis' until the next reading. */
+    s.enc_valid = false;
+    rudder_zero_at(0.0f);
+    servo_rauto_cfg_t *r = &s_ra.run.cfg;
+    (void)servo_angle_name(SERVO_ANGLE_NODE, axis, s.nod_neg, r->source,
+                           sizeof(r->source));
+    (void)snprintf(r->line, sizeof(r->line), "%.1f",
+                   (double)(off_deg - 90.0f * (float)axis));
+    run_info_line(r->info, sizeof(r->info), r->source, r->line);
 }

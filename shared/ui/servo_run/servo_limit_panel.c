@@ -559,7 +559,7 @@ static void lim_step(void)
             .enc_valid = enc_shown()
                          && (enc_wireless() || s.enc_held),
             .enc_deg   = enc_deg_now(),
-            .still_ms  = s.ra.still_ms,
+            .still_ms  = rauto_still_ms(),
             .grav      = svs_grav_now(),
             .ack_age_ms = lim_fine_ack_age(),
         };

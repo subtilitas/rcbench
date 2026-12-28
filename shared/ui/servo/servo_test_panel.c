@@ -564,7 +564,7 @@ bool servo_screen_run_active(void)
                && !servo_test_drained(&s_test.run))
            || svs_lim_running()
            || !servo_limrun_drained(svs_lim()) || svs_rauto_running()
-           || !servo_rauto_drained(&s.ra.run) || svs_logger_busy()
+           || !servo_rauto_drained(svs_rauto()) || svs_logger_busy()
            || servo_run_own();
 }
 

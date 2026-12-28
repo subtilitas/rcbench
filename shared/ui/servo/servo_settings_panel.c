@@ -297,7 +297,7 @@ void ask_restore_follow(void)
      * inside the run, which drives the supply at the set points it found:
      * no question about them, now or after the run. */
     if (svs_lim_running() || lim_leaving()
-        || svs_rauto_running() || s.ra.leaving) {
+        || svs_rauto_running() || rauto_leaving()) {
         if (supply_screen_restore_offer(NULL, NULL)) {
             supply_screen_restore_taken();
         }

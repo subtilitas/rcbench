@@ -532,7 +532,7 @@ void servo_screen_window(const sense_link_win_t *w, servo_source_id_t id,
         /* A node port's runs read the node's windows (nr_frame()). */
         if (!nr_on()) {
             lim_feed_window(&tw);
-            servo_rauto_window(&s.ra.run, &tw);
+            rauto_feed_window(&tw);
         }
         test_tell();
     }

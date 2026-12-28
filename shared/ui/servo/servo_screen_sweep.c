@@ -688,7 +688,7 @@ void svs_tick_body(float dt_s)
     lim_leave_follow();
     rauto_leave_follow();
     if (!svs_lim_running() && !lim_leaving()
-        && !svs_rauto_running() && !s.ra.leaving) {
+        && !svs_rauto_running() && !rauto_leaving()) {
         prog_follow_hold();
     }
     svs_arm_follow();

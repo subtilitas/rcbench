@@ -333,14 +333,14 @@ bool rudder_steps_shown(void)
 {
     /* AUTO's view has its plot in the slot; a knob that answers moves the
      * horn by itself. */
-    return !s.ra.view
+    return !rauto_viewed()
            && !(settings_get_bool(SET_KNOB_EN) && s.knob_answers);
 }
 
 gfx_rect_t rudder_rect(rudder_ctl_t k)
 {
     /* AUTO's box holds the place of LENGTH and the drive buttons. */
-    if (s.ra.view && k >= RUD_C_LENGTH && k <= RUD_C_2000) {
+    if (rauto_viewed() && k >= RUD_C_LENGTH && k <= RUD_C_2000) {
         return (gfx_rect_t){ 0, 0, 0, 0 };
     }
     if ((k == RUD_C_MINUS || k == RUD_C_PLUS) && !rudder_steps_shown()) {
@@ -853,7 +853,7 @@ static void draw_buttons(gfx_canvas_t *c)
      * takes the present angle as zero, RESET MAX and AUTO neutral. */
     const gfx_color_t go = ui_action_fill(UI_ACTION_AVAILABLE);
     const bool live = value_live();
-    if (!s.ra.view) {
+    if (!rauto_viewed()) {
         ui_button_font(c, rudder_rect(RUD_C_1000), k_us[0], go, false,
                        live, SV_FONT_LABEL);
         ui_button_font(c, rudder_rect(RUD_C_CENTER), TR(SV_CENTER_BTN), go,
@@ -904,7 +904,7 @@ static void flap_view(rudder_flap_view_t *v)
         v->have_max[k] = max_shown(k, &m);
         v->max_deg[k] = v->have_max[k] ? flap_tenths(m) : 0.0f;
     }
-    if (s.ra.view && rauto_targets(v->target_deg)) {
+    if (rauto_viewed() && rauto_targets(v->target_deg)) {
         v->targets = true;
         for (int k = 0; k < 2; ++k) {
             v->target_deg[k] = flap_tenths(v->target_deg[k]);
@@ -922,7 +922,7 @@ static uint32_t card_sig(void)
 {
     const uint32_t v[] = { value_live() ? 1u : 0u, enc_shown() ? 1u : 0u,
                            (uint32_t)lroundf(len_now()), s_rud.pressed,
-                           s.ra.view ? rauto_sig() : 0u,
+                           rauto_viewed() ? rauto_sig() : 0u,
                            rudder_steps_shown() ? 1u : 0u };
     return gfx_key_words(GFX_KEY_SEED, v, sizeof(v) / sizeof(v[0]));
 }
@@ -976,7 +976,7 @@ static uint32_t flap_sig(const rudder_flap_view_t *v)
         w[1 + k] = (uint32_t)lroundf(v->max_deg[k] * 10.0f);
         w[3 + k] = (uint32_t)lroundf(v->target_deg[k] * 10.0f);
     }
-    w[5] = s.ra.view ? 1u : 0u;
+    w[5] = rauto_viewed() ? 1u : 0u;
     return gfx_key_words(GFX_KEY_SEED, w, sizeof(w) / sizeof(w[0]));
 }
 
@@ -1036,7 +1036,7 @@ void rudder_render(gfx_canvas_t *c, int buf)
     ui_card_clear(c, page_area(), ui_theme_color(UI_C_PANEL));
     draw_readout(c);
     draw_buttons(c);
-    if (s.ra.view) {
+    if (rauto_viewed()) {
         rauto_render(c);
     } else {
         draw_length(c);
@@ -1083,7 +1083,7 @@ void rudder_render_part(gfx_canvas_t *c, int buf)
     const uint32_t sig = read_sig();
     if (s_rud.drawn_read[b] != sig) {
         clipped_to(c, rudder_readout_rect(), draw_readout);
-        if (!s.ra.view) {
+        if (!rauto_viewed()) {
             clipped_to(c, rudder_state_rect(), draw_state);
         }
         s_rud.drawn_read[b] = sig;

@@ -17,7 +17,7 @@
  *
  * LIMIT RUN's and TEST's key take a press as the page's other buttons do
  * (OP_GRAPH, one press at a time); RUDDER AUTO's as the box's controls do
- * (s.ra.pressed).  Each acts on its own contact's tap release only; a
+ * (RA_C_GRAPH).  Each acts on its own contact's tap release only; a
  * release the router flags TOUCH_FLAG_NO_TAP activates nothing.  The
  * reason a tap opened nothing stands in the card's first line
  * (svs_gk_note()).
@@ -83,8 +83,8 @@ void svs_gk_sync(void)
         svs_lim_running(), servo_limrun_drained(svs_lim()),
         svs_lim()->rows_n > 0u, PEEK_LIM);
     put(GRAPH_KEY_RAUTO,
-        s.ra.run.state != SERVO_RAUTO_IDLE, svs_rauto_running(),
-        servo_rauto_drained(&s.ra.run), true, PEEK_RAUTO);
+        svs_rauto()->state != SERVO_RAUTO_IDLE, svs_rauto_running(),
+        servo_rauto_drained(svs_rauto()), true, PEEK_RAUTO);
     put(GRAPH_KEY_ATEST, svs_test()->state != SERVO_TEST_IDLE,
         svs_test_running(), servo_test_drained(svs_test()), true, PEEK_TEST);
 }
@@ -204,27 +204,16 @@ bool svs_gk_rauto_down(const touch_event_t *evt)
                               evt->point.y)) {
         return false;
     }
-    /* One press at a time among the box's controls. */
-    if (s.ra.pressed == RA_C_NONE) {
-        s.ra.pressed  = RA_C_GRAPH;
-        s.ra.press_id = evt->point.id;
-        ++s.ctrl_rev;
-    }
+    rauto_graph_press(evt);
     return true;
 }
 
 bool svs_gk_rauto_rest(const touch_event_t *evt)
 {
-    if (evt == NULL || s.ra.pressed != RA_C_GRAPH
-        || evt->point.id != s.ra.press_id) {
+    if (!rauto_graph_rest(evt)) {
         return false;
     }
-    if (evt->type != TOUCH_EVENT_UP) {
-        return true;
-    }
-    s.ra.pressed = RA_C_NONE;
-    ++s.ctrl_rev;
-    if (touch_event_is_tap_up(evt)
+    if (evt->type == TOUCH_EVENT_UP && touch_event_is_tap_up(evt)
         && gfx_rect_contains(svs_gk_rect(GRAPH_KEY_RAUTO), evt->point.x,
                              evt->point.y)) {
         (void)svs_gk_tap(GRAPH_KEY_RAUTO);

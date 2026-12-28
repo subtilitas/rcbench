@@ -395,7 +395,7 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
     case RAR_SERVO: {
         snprintf(b, n, "%s",
                  svs_family_name(svs_rauto_running()
-                                     ? s.ra.run.cfg.family
+                                     ? svs_rauto()->cfg.family
                                      : svs_family_of(SERVO_FN_RAUTO)));
         break;
     }

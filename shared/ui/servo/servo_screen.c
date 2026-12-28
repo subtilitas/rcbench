@@ -544,6 +544,8 @@ void svs_reset(void)
     test_reset();
     test_hold_reset();
     lim_reset();
+    rauto_reset();
+    rauto_box_reset();
     s.drive_pin   = SERVO_SCREEN_NO_PIN;
     test_tell();                /* a run the reset took with it is over */
     test_looked();
@@ -577,7 +579,7 @@ void svs_reset(void)
     wb_init();
     prog_init();
     lim_looked();
-    rauto_init();
+    prog_ready_reset();
 
     /* The rail's plot and the PROG 5V's: the same series, time base and
      * scales (PS_*, servo_screen_core_int.h).  The box adds the PROG 5V's
@@ -642,7 +644,7 @@ void test_tell(void)
                          || svs_lim_running()
                          || svs_rauto_running();
     tell(&s_tell, running);
-    const bool takes = running || lim_leaving() || s.ra.leaving
+    const bool takes = running || lim_leaving() || rauto_leaving()
                        || (svs_seq_busy() && !drive_shown());
     if (takes && !s_takes) {
         s_on_node = nr_on();

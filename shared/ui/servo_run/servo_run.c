@@ -171,7 +171,8 @@ static bool anything_left(void)
 {
     return taken.wait || srn_working() || svs_seq_busy()
            || svs_run_going(SERVO_RUN_RAUTO) || svs_run_going(SERVO_RUN_LIMIT) || svs_run_going(SERVO_RUN_TEST)
-           || lim_leaving() || lim_end_owed() || s.ra.leaving || s.ra.end_due
+           || lim_leaving() || lim_end_owed()
+           || rauto_leaving() || rauto_end_owed()
            || svs_run_files_busy()
            || srvn_screen_test_busy();
 }
@@ -861,7 +862,7 @@ static const char *start_why(servo_run_kind_t kind)
 {
     const char *why = svs_seq_failure();
     if (why == NULL) {
-        why = kind == SERVO_RUN_RAUTO   ? s.ra.note
+        why = kind == SERVO_RUN_RAUTO   ? rauto_note()
               : kind != SERVO_RUN_TEST  ? lim_note() : NULL;
     }
     return why != NULL ? why : "";
@@ -1115,7 +1116,7 @@ static void progress(servo_run_kind_t kind, servo_run_status_t *o)
     }
     servo_str_t ph;
     if (kind == SERVO_RUN_RAUTO) {
-        const servo_rauto_t *r = &s.ra.run;
+        const servo_rauto_t *r = svs_rauto();
         ph = servo_rauto_phase_str(r->phase);
         o->cmd_us = r->cmd_us;
         if (r->phase == SERVO_RAUTO_PH_SEARCH) {

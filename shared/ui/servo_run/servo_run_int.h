@@ -271,8 +271,8 @@ servo_run_code_t svs_code_limit(servo_limrun_why_t why,
  *         pressed.  After nr_done(), which judges the engine's own reason.
  *  @param r the run */
 void svs_error_limit(servo_limrun_t *r);
-/** @brief RUDDER AUTO's, as svs_error_limit(). */
-void svs_error_rauto(void);
+/** @brief RUDDER AUTO's, as svs_error_limit().  @param r the run */
+void svs_error_rauto(servo_rauto_t *r);
 /** @brief A run takes the bench or a node's port: its first STOP or error is
  *         noted from here on (servo_screen_error_from()'s @c began). */
 void svs_error_begin(void);

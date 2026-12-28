@@ -53,24 +53,98 @@ _Static_assert(RA_PLOT_Y + UI_TAP_MIN <= RA_LINE_Y - 4,
 
 /* ------------------------------------------------------------ the state */
 
-void rauto_init(void)
+/** @brief The box's state: what it shows and what a finger holds. */
+typedef struct {
+    bool      view;     /**< RUDDER shows the box       */
+    ui_hold_t hold;     /**< START's 2s hold            */
+    bool      down;     /**< START is held              */
+    uint8_t   pressed;  /**< rauto_ctl_t a tap is on    */
+    uint8_t   press_id; /**< that contact's track id    */
+} rauto_box_t;
+
+/** @brief The one instance. */
+static rauto_box_t s_box;
+
+void rauto_box_reset(void)
 {
-    servo_rauto_init(&s.ra.run);
-    prog_ready_reset();
+    memset(&s_box, 0, sizeof(s_box));
+}
+
+bool rauto_viewed(void)
+{
+    return s_box.view;
+}
+
+bool rauto_pressed(void)
+{
+    return s_box.pressed != RA_C_NONE;
+}
+
+bool rauto_hold_is_down(void)
+{
+    return s_box.down;
+}
+
+void rauto_hold_spend(void)
+{
+    ui_hold_spend(&s_box.hold);
+    s_box.down = false;
+}
+
+void rauto_hold_step(float dt_s)
+{
+    if (s_box.down) {
+        ++s.arm_rev;
+        /* A row that turns red under the hold drops it: the hold fires
+         * only on a bench that may start. */
+        if (rauto_hold_blocked(NULL) != NULL && ui_hold_leave(&s_box.hold)) {
+            s_box.down = false;
+        } else if (ui_hold_tick(&s_box.hold, dt_s)) {
+            s_box.down = false;      /* the press is spent, taken or not */
+            (void)servo_run_start(&s_box.hold);
+        }
+    }
+    if (ui_hold_flashing(&s_box.hold)) {
+        ui_hold_flash_step(&s_box.hold, dt_s);
+        ++s.arm_rev;                    /* the frames of the flash */
+    }
+}
+
+void rauto_graph_press(const touch_event_t *evt)
+{
+    /* One press at a time among the box's controls. */
+    if (s_box.pressed == RA_C_NONE) {
+        s_box.pressed  = RA_C_GRAPH;
+        s_box.press_id = evt->point.id;
+        ++s.ctrl_rev;
+    }
+}
+
+bool rauto_graph_rest(const touch_event_t *evt)
+{
+    if (evt == NULL || s_box.pressed != RA_C_GRAPH
+        || evt->point.id != s_box.press_id) {
+        return false;
+    }
+    if (evt->type == TOUCH_EVENT_UP) {
+        s_box.pressed = RA_C_NONE;
+        ++s.ctrl_rev;
+    }
+    return true;
 }
 
 bool rauto_shown(void)
 {
-    return s.ra.view && rudder_shown();
+    return s_box.view && rudder_shown();
 }
 
 void rauto_view(bool on)
 {
-    if (svs_rauto_running() || s.ra.view == on) {
+    if (svs_rauto_running() || s_box.view == on) {
         return;
     }
     rauto_cancel();
-    s.ra.view = on;
+    s_box.view = on;
     ++s.ctrl_rev;
 }
 
@@ -115,7 +189,7 @@ bool servo_screen_rauto_running(void)
 
 int servo_screen_rauto_phase(void)
 {
-    return (int)s.ra.run.phase;
+    return (int)svs_rauto()->phase;
 }
 
 /* -------------------------------------------------------- the presses */
@@ -172,20 +246,20 @@ bool rauto_down(const touch_event_t *evt)
              * control that stops a drive. */
             return true;
         }
-        if (s.ra.pressed != RA_C_NONE) {
+        if (s_box.pressed != RA_C_NONE) {
             return true;
         }
         if (k != RA_C_START
             && (svs_rauto_running() || svs_seq_busy())) {
             return true;            /* the rows wait for the end */
         }
-        s.ra.pressed  = (uint8_t)k;
-        s.ra.press_id = evt->point.id;
+        s_box.pressed  = (uint8_t)k;
+        s_box.press_id = evt->point.id;
         if (k == RA_C_START) {
-            s.ra.note = NULL;
+            rauto_note_clear();
             if (rauto_hold_blocked(NULL) == NULL) {
-                s.ra.down = true;
-                servo_run_press(&s.ra.hold, TX_HOLD_HINT_RUDDER_AUTO, false);
+                s_box.down = true;
+                servo_run_press(&s_box.hold, TX_HOLD_HINT_RUDDER_AUTO, false);
             }
             ++s.arm_rev;
         }
@@ -197,26 +271,26 @@ bool rauto_down(const touch_event_t *evt)
 
 bool rauto_rest(const touch_event_t *evt)
 {
-    if (evt == NULL || s.ra.pressed == RA_C_NONE
-        || evt->point.id != s.ra.press_id) {
+    if (evt == NULL || s_box.pressed == RA_C_NONE
+        || evt->point.id != s_box.press_id) {
         return false;
     }
-    const rauto_ctl_t k = (rauto_ctl_t)s.ra.pressed;
+    const rauto_ctl_t k = (rauto_ctl_t)s_box.pressed;
     const gfx_rect_t r = rauto_rect(k);
     const bool over = gfx_rect_contains(r, evt->point.x, evt->point.y);
     if (evt->type != TOUCH_EVENT_UP) {
-        if (k == RA_C_START && s.ra.down && !over
-            && ui_hold_leave(&s.ra.hold)) {
-            s.ra.down = false;
+        if (k == RA_C_START && s_box.down && !over
+            && ui_hold_leave(&s_box.hold)) {
+            s_box.down = false;
             ++s.ctrl_rev;
         }
         return true;
     }
-    s.ra.pressed = RA_C_NONE;
+    s_box.pressed = RA_C_NONE;
     ++s.ctrl_rev;
     if (k == RA_C_START) {
-        if (s.ra.down) {
-            (void)ui_hold_end(&s.ra.hold, evt, r);
+        if (s_box.down) {
+            (void)ui_hold_end(&s_box.hold, evt, r);
         } else if (over && touch_event_is_tap_up(evt)
                    && !svs_rauto_running()) {
             /* A tap on the grey hold: the first row that refuses it, in
@@ -226,7 +300,7 @@ bool rauto_rest(const touch_event_t *evt)
                 ui_action_refused(why);
             }
         }
-        s.ra.down = false;
+        s_box.down = false;
         ++s.arm_rev;
         return true;
     }
@@ -244,11 +318,11 @@ bool rauto_rest(const touch_event_t *evt)
 
 void rauto_cancel(void)
 {
-    if (s.ra.pressed != RA_C_NONE || s.ra.down
-        || s.ra.hold.held_s > 0.0f) {
-        s.ra.pressed = RA_C_NONE;
-        s.ra.down    = false;
-        ui_hold_reset(&s.ra.hold);
+    if (s_box.pressed != RA_C_NONE || s_box.down
+        || s_box.hold.held_s > 0.0f) {
+        s_box.pressed = RA_C_NONE;
+        s_box.down    = false;
+        ui_hold_reset(&s_box.hold);
         ++s.ctrl_rev;
         ++s.arm_rev;
     }
@@ -281,7 +355,7 @@ static void file_name(char *b, size_t n)
 
 void rauto_why_text(char *b, size_t n)
 {
-    const servo_rauto_t *r = &s.ra.run;
+    const servo_rauto_t *r = svs_rauto();
     if (r->why == SERVO_RAUTO_WHY_BINDS) {
         char deg[12];
         snprintf(b, n, TR(RA_BINDS_AT),
@@ -392,7 +466,7 @@ static const char *idle_why(void)
     if (svs_seq_failure() != NULL) {
         return svs_seq_failure();
     }
-    return (s.ra.note != NULL) ? s.ra.note : rauto_hold_blocked(NULL);
+    return (rauto_note() != NULL) ? rauto_note() : rauto_hold_blocked(NULL);
 }
 
 /**
@@ -403,7 +477,8 @@ static const char *idle_why(void)
  */
 static int line_in(int i)
 {
-    return i == RA_LINE_POWER && svs_run_powered(s.ra.run.end_ms) ? UI_BOLT_W : 0;
+    return i == RA_LINE_POWER && svs_run_powered(svs_rauto()->end_ms)
+               ? UI_BOLT_W : 0;
 }
 
 const char *rauto_line(int i, char *buf, size_t n)
@@ -412,7 +487,7 @@ const char *rauto_line(int i, char *buf, size_t n)
         return "";
     }
     buf[0] = '\0';
-    const servo_rauto_t *r = &s.ra.run;
+    const servo_rauto_t *r = svs_rauto();
     const bool running = servo_rauto_running(r);
     switch (i) {
     case 0: {
@@ -558,7 +633,7 @@ static void draw_row(gfx_canvas_t *c, rauto_ctl_t k)
         break;
     }
     ui_button_font(c, rauto_rect(k), t, ui_theme_color(UI_C_PANEL_SUNK),
-                   s.ra.pressed == (uint8_t)k,
+                   s_box.pressed == (uint8_t)k,
                    !svs_rauto_running()
                        && !(k == RA_C_MARGIN && margin_locked()),
                    SV_FONT_LABEL);
@@ -570,11 +645,11 @@ void rauto_render(gfx_canvas_t *c)
         draw_row(c, (rauto_ctl_t)k);
     }
     svs_gk_draw(c, GRAPH_KEY_RAUTO, svs_gk_rect(GRAPH_KEY_RAUTO),
-                s.ra.pressed == RA_C_GRAPH);
+                s_box.pressed == RA_C_GRAPH);
     const bool running = svs_rauto_running();
     const gfx_rect_t lr = rauto_lines_rect();
     gfx_fill_rect(c, lr.x, lr.y, lr.w, lr.h, ui_theme_color(UI_C_PANEL));
-    const servo_rauto_t *r = &s.ra.run;
+    const servo_rauto_t *r = svs_rauto();
     char line[RA_LINES][96];
     const char *t[RA_LINES];
     for (int i = 0; i < RA_LINES; ++i) {
@@ -656,7 +731,7 @@ void rauto_draw_hold(gfx_canvas_t *c)
     /* The fade runs from green to the amber of the sequence the hold
      * starts. */
     ui_action_hold(c, rauto_rect(RA_C_START), label, now, UI_ACTION_WAITING,
-                   &s.ra.hold, s.ra.pressed == RA_C_START,
+                   &s_box.hold, s_box.pressed == RA_C_START,
                    running || seq || rauto_hold_blocked(NULL) == NULL,
                    SV_FONT_LABEL);
 }
@@ -699,7 +774,7 @@ bool rauto_targets(float deg[2])
     if (deg == NULL) {
         return false;
     }
-    const servo_rauto_t *r = &s.ra.run;
+    const servo_rauto_t *r = svs_rauto();
     for (int k = 0; k < 2; ++k) {
         /* The side's direction as the last run measured it, else 1000us
          * on the negative side, as the commanded angle has it. */
@@ -712,18 +787,18 @@ bool rauto_targets(float deg[2])
 
 uint32_t rauto_sig(void)
 {
-    const servo_rauto_t *r = &s.ra.run;
+    const servo_rauto_t *r = svs_rauto();
     const svs_run_file_t *f = svs_run_file(PEEK_RAUTO);
     const uint32_t v[] = {
-        s.ra.view ? 1u : 0u, (uint32_t)r->state, (uint32_t)r->phase,
+        s_box.view ? 1u : 0u, (uint32_t)r->state, (uint32_t)r->phase,
         (uint32_t)r->side, (uint32_t)r->cmd_us, (uint32_t)r->writes[0], (uint32_t)r->writes[1],
         (uint32_t)r->vstep, (uint32_t)r->vn, (uint32_t)r->s_steps,
         (uint32_t)r->ends[0].done + 2u * (uint32_t)r->ends[1].done,
         r->sessions, (uint32_t)r->verdict, (uint32_t)r->why,
-        (uint32_t)(f->number + 2), f->off ? 1u : 0u, s.ra.pressed,
+        (uint32_t)(f->number + 2), f->off ? 1u : 0u, s_box.pressed,
         (servo_rauto_restore(r) ? 1u : 0u) | (srn_card_here() ? 2u : 0u),
         (uint32_t)(uintptr_t)rauto_hold_blocked(NULL),
-        (uint32_t)(uintptr_t)s.ra.note,
+        (uint32_t)(uintptr_t)rauto_note(),
         (uint32_t)(uintptr_t)svs_seq_failure(),
         (uint32_t)servo_seq_step_now(svs_seq()),
         (uint32_t)lroundf(settings_get(SET_RUDDER_DEFL_LO) * 10.0f),

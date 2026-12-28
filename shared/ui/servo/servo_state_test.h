@@ -29,6 +29,9 @@ servo_limrun_t *servo_state_lim(void);
 /** @brief RUDDER AUTO's run (servo_rudder_auto_run.c).
  *  @return it, to set */
 servo_rauto_t *servo_state_rauto(void);
+/** @brief Whether RUDDER AUTO's run took its hinge line
+ *         (servo_rudder_auto_run.c).  @param lined what it takes it for */
+void servo_state_rauto_lined(bool lined);
 /** @brief What the card writer answered for a run (servo_run_files.c).
  *  @param peek its PEEK_* slot  @return it, to set */
 svs_run_file_t *servo_state_file(uint8_t peek);

@@ -192,7 +192,7 @@ static void page_rudder_read(ui_help_page_t *p)
                          (gfx_rect_t){ (int16_t)(ro.x + half), ro.y,
                                        (int16_t)(ro.w - half), ro.h },
                          UI_HELP_AT_RIGHT);
-    if (!s.ra.view) {
+    if (!rauto_viewed()) {
         (void)ui_help_add_at(p, TR(HG_SV_ANGLE_NAME), TX_HG_SV_RUD_STATE,
                              rudder_state_rect(), UI_HELP_AT_RIGHT);
     }

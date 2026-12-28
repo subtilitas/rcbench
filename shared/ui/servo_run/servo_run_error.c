@@ -100,9 +100,8 @@ void svs_error_limit(servo_limrun_t *r)
     }
 }
 
-void svs_error_rauto(void)
+void svs_error_rauto(servo_rauto_t *r)
 {
-    servo_rauto_t *r = &s.ra.run;
     switch (r->why) {
     case SERVO_RAUTO_WHY_TEST:
         r->error = behind(r->test_why);

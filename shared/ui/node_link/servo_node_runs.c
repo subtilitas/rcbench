@@ -215,8 +215,8 @@ static snr_in_t in_now(void)
         expect = !servo_limrun_switching(svs_lim())
                  && !servo_limrun_programming(svs_lim());
     } else if (svs_rauto_running()) {
-        expect = !servo_rauto_switching(&s.ra.run)
-                 && !servo_rauto_programming(&s.ra.run);
+        expect = !servo_rauto_switching(svs_rauto())
+                 && !servo_rauto_programming(svs_rauto());
     }
     const snr_in_t in = { srvn_screen_view(), nr.sessions, expect,
                           svs_asks_servo() };
@@ -269,7 +269,7 @@ void nr_frame(void)
         if (lim) {
             lim_feed_window(&w[i]);
         } else if (ra) {
-            servo_rauto_window(&s.ra.run, &w[i]);
+            rauto_feed_window(&w[i]);
         }
     }
     if (n != 0u) {
