@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "card_tree.h"
+#include "gfx_key.h"
 #include "log_name.h"
 #include "ui_screen.h"
 #include "ui_text.h"
@@ -216,10 +217,8 @@ void graph_key_draw(gfx_canvas_t *c, gfx_rect_t r, graph_key_card_t k,
 uint32_t graph_key_sig(graph_key_card_t k)
 {
     const char *n = graph_key_note(k);
-    uint32_t h = 2166136261u;           /* FNV-1a over the state and note */
-    h = (h ^ (uint32_t)graph_key_state(k)) * 16777619u;
-    for (const char *p = (n != NULL) ? n : ""; *p != '\0'; ++p) {
-        h = (h ^ (uint8_t)*p) * 16777619u;
-    }
+    uint32_t h = GFX_KEY_SEED;           /* FNV-1a over the state and note */
+    h = gfx_key_word(h, (uint32_t)graph_key_state(k));
+    h = gfx_key_text(h, (n != NULL) ? n : "");
     return h;
 }

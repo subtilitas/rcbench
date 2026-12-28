@@ -135,21 +135,6 @@ static long area(gfx_rect_t r)
     return (long)r.w * (long)r.h;
 }
 
-/**
- * @brief The smallest rectangle round @p a and @p b.
- * @param a a rectangle
- * @param b another
- * @return the rectangle round both
- */
-static gfx_rect_t bound(gfx_rect_t a, gfx_rect_t b)
-{
-    const int x0 = (a.x < b.x) ? a.x : b.x;
-    const int y0 = (a.y < b.y) ? a.y : b.y;
-    const int x1 = (a.x + a.w > b.x + b.w) ? a.x + a.w : b.x + b.w;
-    const int y1 = (a.y + a.h > b.y + b.h) ? a.y + a.h : b.y + b.h;
-    return gfx_rect_make(x0, y0, x1 - x0, y1 - y0);
-}
-
 int gfx_damage_rects(const gfx_damage_t *d, gfx_rect_t *out, int max)
 {
     if (d == NULL || out == NULL || max < 1) {
@@ -175,7 +160,7 @@ int gfx_damage_rects(const gfx_damage_t *d, gfx_rect_t *out, int max)
         int best = 0;
         long best_waste = -1;
         for (int i = 0; i + 1 < n; ++i) {
-            const long waste = area(bound(r[i], r[i + 1])) - area(r[i])
+            const long waste = area(gfx_rect_union(r[i], r[i + 1])) - area(r[i])
                                - area(r[i + 1]);
             if (best_waste < 0 || waste < best_waste) {
                 best_waste = waste;
@@ -185,7 +170,7 @@ int gfx_damage_rects(const gfx_damage_t *d, gfx_rect_t *out, int max)
         if (best_waste > 0 && n <= max) {
             break;
         }
-        r[best] = bound(r[best], r[best + 1]);
+        r[best] = gfx_rect_union(r[best], r[best + 1]);
         for (int i = best + 1; i + 1 < n; ++i) {
             r[i] = r[i + 1];
         }

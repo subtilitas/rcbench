@@ -28,6 +28,7 @@
 
 #include <stdio.h>
 
+#include "gfx_key.h"
 #include "link_pages_prog.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
@@ -128,22 +129,17 @@ static const char *hub_p5_line(char *buf, size_t n)
 uint32_t foot_sig(void)
 {
     char line[48];
-    uint32_t h = 2166136261u;
+    uint32_t h = GFX_KEY_SEED;
     const bool warn = svs_port_line(line, sizeof(line));
-    for (const char *p = line; *p != '\0'; ++p) {
-        h = (h ^ (uint8_t)*p) * 16777619u;
-    }
-    for (const char *p = hub_p5_line(line, sizeof(line)); *p != '\0'; ++p) {
-        h = (h ^ (uint8_t)*p) * 16777619u;
-    }
-    h = (h ^ s.fp_rev) * 16777619u;
-    h = (h ^ (uint32_t)s.fn) * 16777619u;
-    h = (h ^ prog_write_sig()) * 16777619u;
-    h = (h ^ ((warn ? 1u : 0u) | (prog_choice_locked() ? 2u : 0u)
+    h = gfx_key_text(h, line);
+    h = gfx_key_text(h, hub_p5_line(line, sizeof(line)));
+    h = gfx_key_word(h, s.fp_rev);
+    h = gfx_key_word(h, (uint32_t)s.fn);
+    h = gfx_key_word(h, prog_write_sig());
+    h = gfx_key_word(h, (warn ? 1u : 0u) | (prog_choice_locked() ? 2u : 0u)
               | (svs_list_refused() != NULL ? 4u : 0u)
               | (svs_list_offered() ? 8u : 0u)
-              | (svs_hub_p5_on() ? 16u : 0u)))
-        * 16777619u;
+              | (svs_hub_p5_on() ? 16u : 0u));
     return h;
 }
 

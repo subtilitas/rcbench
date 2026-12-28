@@ -6,6 +6,7 @@
 set(SRCS
     gfx.c
     gfx_damage.c
+    gfx_key.c
     gfx_text.c
     gfx_turn.c
     gfx_seg.c

@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include "ui_screen.h"
+#include "ui_wrap.h"
 
 void ui_panel_header(gfx_canvas_t *c, gfx_rect_t r, const char *title,
                      gfx_color_t accent)
@@ -333,17 +334,7 @@ int ui_text_wrap(gfx_canvas_t *c, gfx_rect_t first, int pitch, const char *t,
     while (*t != '\0') {
         /* The whole rest, or up to the last space inside the line, or the
          * line's cells of a word longer than it. */
-        size_t len = strlen(t);
-        if (gfx_text_cells(t) > cells) {
-            const size_t max = gfx_text_prefix(t, cells);
-            len = max;
-            for (size_t i = max; i > 0u; --i) {
-                if (t[i] == ' ') {
-                    len = i;
-                    break;
-                }
-            }
-        }
+        const size_t len = ui_wrap_len(t, cells);
         if (c != NULL) {
             const size_t k = (len < sizeof(line)) ? len : sizeof(line) - 1u;
             memcpy(line, t, k);

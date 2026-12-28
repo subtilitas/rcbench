@@ -22,8 +22,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
+#include "ui_wrap.h"
 
 /** @brief The panel's width, UI_PANEL_W px. */
 #define PANEL_W UI_PANEL_W
@@ -154,22 +156,6 @@ bool ui_help_armed_note(const ui_screen_t *scr, bool armed)
 }
 
 /**
- * @brief One step of the 32-bit FNV-1a hash.
- * @param h The hash so far.
- * @param p The bytes.
- * @param n Their count.
- * @return The hash with the bytes.
- */
-static uint32_t fnv(uint32_t h, const void *p, size_t n)
-{
-    const uint8_t *b = (const uint8_t *)p;
-    for (size_t i = 0; i < n; ++i) {
-        h = (h ^ b[i]) * 16777619u;
-    }
-    return h;
-}
-
-/**
  * @brief One step of the hash over the four bytes of @p v, low first.
  * @param h The hash so far.
  * @param v The value.
@@ -180,13 +166,13 @@ static uint32_t fnv_int(uint32_t h, int v)
     const uint32_t u = (uint32_t)v;
     const uint8_t b[4] = { (uint8_t)u, (uint8_t)(u >> 8), (uint8_t)(u >> 16),
                            (uint8_t)(u >> 24) };
-    return fnv(h, b, sizeof(b));
+    return gfx_key_bytes(h, b, sizeof(b));
 }
 
 uint32_t ui_help_set_key(const ui_screen_t *scr, bool armed)
 {
     const int count = ui_help_count(scr, armed);
-    uint32_t h = fnv_int(2166136261u, count);
+    uint32_t h = fnv_int(GFX_KEY_SEED, count);
     for (int i = 0; i < count; ++i) {
         ui_help_page_t p = { 0 };
         if (ui_help_page(scr, armed, i, &p)) {
@@ -638,12 +624,7 @@ size_t ui_help_row_len(const char *s, int cells)
             return i;
         }
     }
-    for (size_t i = max; i > 0u; --i) {
-        if (s[i] == ' ') {
-            return i;
-        }
-    }
-    return max;
+    return ui_wrap_len(s, cells);
 }
 
 /**
@@ -780,7 +761,7 @@ int ui_help_text_limit(void) { return WEB_Y - ITEM_GAP; }
 uint32_t ui_help_dock_key(const ui_help_page_t *p, int n, int count,
                           bool note, ui_help_hit_t btn)
 {
-    uint32_t h = 2166136261u;
+    uint32_t h = GFX_KEY_SEED;
     const int head[7] = { n, count, (int)note, (int)btn, (int)ui_theme_get(),
                           (int)ui_text_language(),
                           (p != NULL) ? (int)p->side : -1 };
@@ -794,7 +775,7 @@ uint32_t ui_help_dock_key(const ui_help_page_t *p, int n, int count,
     for (int i = 0; i < p->count && i < UI_HELP_ITEMS; ++i) {
         const char *label = (p->item[i].label != NULL) ? p->item[i].label
                                                        : "";
-        h = fnv(h, label, strlen(label) + 1u);
+        h = gfx_key_bytes(h, label, strlen(label) + 1u);
         h = fnv_int(h, (int)p->item[i].text);
     }
     return h;
@@ -802,7 +783,7 @@ uint32_t ui_help_dock_key(const ui_help_page_t *p, int n, int count,
 
 static uint32_t marks_rects_key(const ui_help_page_t *p)
 {
-    uint32_t h = 2166136261u;
+    uint32_t h = GFX_KEY_SEED;
     if (p == NULL) {
         return h;
     }

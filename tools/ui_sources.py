@@ -78,6 +78,7 @@ def _module(module: str) -> list[str]:
 SOURCES = [
     "shared/gfx/gfx.c",
     "shared/gfx/gfx_damage.c",
+    "shared/gfx/gfx_key.c",
     "shared/gfx/gfx_text.c",
     "shared/gfx/gfx_seg.c",
     "shared/gfx/gfx_trapezoid.c",

@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "log_viewer_screen.h"
 #include "mstime.h"
 #include "plane_batch_int.h"
@@ -506,36 +507,22 @@ static void tick(float dt_s)
 static bool covered(void) { return v.pop != (uint8_t)PLANE_POP_NONE; }
 
 /**
- * @brief FNV-1a over a text.
- * @param h the hash so far
- * @param t the text
- * @return the hash over it too
- */
-static uint32_t mix(uint32_t h, const char *t)
-{
-    for (; *t != '\0'; ++t) {
-        h = (h ^ (uint8_t)*t) * 16777619u;
-    }
-    return h;
-}
-
-/**
  * @brief What the screen shows, as one number: a change repaints it.
  * @return the number, never 0: a framebuffer that holds 0 is not drawn yet
  */
 static uint32_t signature(void)
 {
-    uint32_t h = 2166136261u;
-    h = (h ^ v.rev) * 16777619u;
-    h = (h ^ plane_ctl_revision()) * 16777619u;
-    h = (h ^ v.tk.revision) * 16777619u;
-    h = (h ^ v.kp.revision) * 16777619u;
-    h = (h ^ (plane_ctl_mounted() ? 1u : 0u) ^ (pl_bench_ports() << 1))
-        * 16777619u;
-    h = (h ^ scanner_pane_view()->state) * 16777619u;
-    h = (h ^ pb_signature()) * 16777619u;
-    h = mix(h, settings_text(SET_TEXT_SNODE_NAME));
-    h = mix(h, pl_node_bound() ? settings_text(SET_TEXT_SNODE_ADDR) : "");
+    uint32_t h = GFX_KEY_SEED;
+    h = gfx_key_word(h, v.rev);
+    h = gfx_key_word(h, plane_ctl_revision());
+    h = gfx_key_word(h, v.tk.revision);
+    h = gfx_key_word(h, v.kp.revision);
+    h = gfx_key_word(h, (plane_ctl_mounted() ? 1u : 0u)
+                            ^ (pl_bench_ports() << 1));
+    h = gfx_key_word(h, scanner_pane_view()->state);
+    h = gfx_key_word(h, pb_signature());
+    h = gfx_key_text(h, settings_text(SET_TEXT_SNODE_NAME));
+    h = gfx_key_text(h, pl_node_bound() ? settings_text(SET_TEXT_SNODE_ADDR) : "");
     return (h != 0u) ? h : 1u;
 }
 

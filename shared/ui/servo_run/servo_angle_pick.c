@@ -64,6 +64,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "imu.h"
 #include "imu_view.h"
 #include "sensors_pane.h"
@@ -331,14 +332,12 @@ static void build(void)
 /** @brief A hash of the entries as built.  @return the hash */
 static uint32_t entries_sig(void)
 {
-    uint32_t h = 2166136261u;
-    h = (h ^ (uint32_t)s.ch.count) * 16777619u;
-    h = (h ^ s.ch.refused) * 16777619u;
+    uint32_t h = GFX_KEY_SEED;
+    h = gfx_key_word(h, (uint32_t)s.ch.count);
+    h = gfx_key_word(h, s.ch.refused);
     for (int k = 0; k < s.ch.count; ++k) {
-        h = (h ^ (uint32_t)s.ch.values[k]) * 16777619u;
-        for (const char *p = s.ch.labels[k]; *p != '\0'; ++p) {
-            h = (h ^ (uint8_t)*p) * 16777619u;
-        }
+        h = gfx_key_word(h, (uint32_t)s.ch.values[k]);
+        h = gfx_key_text(h, s.ch.labels[k]);
     }
     return h;
 }

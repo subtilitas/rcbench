@@ -36,22 +36,6 @@
 typedef void (*guide_fn)(ui_help_page_t *out);
 
 /**
- * @brief The smallest rect that holds @p a and @p b.
- * @param a A rect.
- * @param b Another.
- * @return The rectangle around @p a and @p b.
- */
-static gfx_rect_t both(gfx_rect_t a, gfx_rect_t b)
-{
-    const int x0 = (a.x < b.x) ? a.x : b.x;
-    const int y0 = (a.y < b.y) ? a.y : b.y;
-    const int x1 = (a.x + a.w > b.x + b.w) ? a.x + a.w : b.x + b.w;
-    const int y1 = (a.y + a.h > b.y + b.h) ? a.y + a.h : b.y + b.h;
-    return (gfx_rect_t){ (int16_t)x0, (int16_t)y0, (int16_t)(x1 - x0),
-                         (int16_t)(y1 - y0) };
-}
-
-/**
  * @brief Set point @p row's track, between its step keys.
  * @param row 0 the voltage, 1 the current limit.
  * @return The track.
@@ -96,8 +80,8 @@ static void page_live(ui_help_page_t *p)
     task_page(p, TX_HG_SU_TITLE_LIVE);
     /* Without PROG 5V beside them, 40px of the empty row more, where the
      * badge sits clear of PLOT and TABLE. */
-    gfx_rect_t tabs = both(ui_tabs_tap_rect(&s.tabs, 0),
-                           ui_tabs_tap_rect(&s.tabs, s.tabs.count - 1));
+    gfx_rect_t tabs = gfx_rect_union(ui_tabs_tap_rect(&s.tabs, 0),
+                                     ui_tabs_tap_rect(&s.tabs, s.tabs.count - 1));
     if (!sup_p5_shown()) {
         tabs.w = (int16_t)(tabs.w + 40);
     }
@@ -149,7 +133,8 @@ static void page_control(ui_help_page_t *p)
     p->side = UI_HELP_DOCK_LEFT;
     p->armed_ok = true;
     (void)ui_help_add(p, TR(SUP_SET_POINTS), TX_HG_SU_VALUES,
-                      both(sup_set_value_rect(0), sup_set_value_rect(1)));
+                      gfx_rect_union(sup_set_value_rect(0),
+                                     sup_set_value_rect(1)));
     (void)ui_help_add(p, TR(MO_RESET_PEAKS), TX_HG_SU_RESET, s.reset_rect);
     (void)ui_help_add(p, TR(GK_KEY), TX_HG_GRAPH, supply_screen_graph_rect());
     (void)ui_help_add(p, supply_screen_output_live() ? TR(SUP_OUTPUT_OFF)

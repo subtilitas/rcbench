@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "hitec_panel.h"
 #include "kst_port.h"
 #include "kst_reg.h"
@@ -741,15 +742,11 @@ uint32_t kst_panel_hold_revision(void)
 static uint32_t signature(void)
 {
     const kst_prog_t *p = &k.prog;
-    uint32_t line = 2166136261u;
+    uint32_t line = GFX_KEY_SEED;
 
-    for (const char *t = kst_panel_status_line(0); *t != '\0'; ++t) {
-        line = (line ^ (uint8_t)*t) * 16777619u;
-    }
+    line = gfx_key_text(line, kst_panel_status_line(0));
     /* CONNECT's grey and its reason. */
-    for (const char *t = kpn_connect_why(); t != NULL && *t != '\0'; ++t) {
-        line = (line ^ (uint8_t)*t) * 16777619u;
-    }
+    line = gfx_key_text(line, kpn_connect_why());
     const uint32_t part[] = {
         (uint32_t)kst_prog_state(p), (uint32_t)kst_prog_op(p),
         kst_prog_planning(p),
@@ -776,11 +773,9 @@ static uint32_t signature(void)
                                        + (unsigned)LINK_KST_REF_UNSAFE
             && supply_refusal_no_beat(),
     };
-    uint32_t h = 2166136261u;
+    uint32_t h = GFX_KEY_SEED;
 
-    for (size_t i = 0; i < sizeof(part) / sizeof(part[0]); ++i) {
-        h = (h ^ part[i]) * 16777619u;
-    }
+    h = gfx_key_words(h, part, sizeof(part) / sizeof(part[0]));
     return h;
 }
 

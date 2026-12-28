@@ -19,9 +19,10 @@ extern "C" {
 /**
  * @brief The bytes of the next row of @p at that fit @p cells: up to the last
  *        space in it, or the whole width where no space falls after its
- *        start.
+ *        start.  A row holds one cell at least, so every row of a text
+ *        that is not empty ends past its start.
  * @param at    The text from the row's start.
- * @param cells The row's width, in cells.
+ * @param cells The row's width, in cells; 0 or less counts as 1.
  * @return The row's length, in bytes.
  */
 size_t ui_wrap_len(const char *at, int cells);

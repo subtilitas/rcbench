@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "print_ctl.h"
 #include "scan_flow.h"
 #include "servo_active.h"
@@ -417,20 +418,18 @@ static uint32_t rows_key(void)
     servo_ids_t ids;
     const bool card = card_ids(&ids);
     /* FNV-1a over the ids, then the counts and the flags. */
-    uint32_t h = 2166136261u;
+    uint32_t h = GFX_KEY_SEED;
     for (int i = 0; i < (int)ids.recent_n; ++i) {
-        for (const char *p = ids.recent[i]; *p != '\0'; ++p) {
-            h = (h ^ (uint8_t)*p) * 16777619u;
-        }
-        h = (h ^ 0x2Du) * 16777619u;
+        h = gfx_key_text(h, ids.recent[i]);
+        h = gfx_key_word(h, 0x2Du);
     }
-    h = (h ^ ids.highest) * 16777619u;
-    h = (h ^ servo_active_serial()) * 16777619u;
-    h = (h ^ ((card ? 1u : 0u) | (new_busy() ? 2u : 0u)
-              | (wireless_printer_bound() ? 4u : 0u))) * 16777619u;
+    h = gfx_key_word(h, ids.highest);
+    h = gfx_key_word(h, servo_active_serial());
+    h = gfx_key_word(h, (card ? 1u : 0u) | (new_busy() ? 2u : 0u)
+              | (wireless_printer_bound() ? 4u : 0u));
     const print_view_t *v = print_ctl_view();
-    h = (h ^ v->rev) * 16777619u;
-    h = (h ^ v->jobs) * 16777619u;
+    h = gfx_key_word(h, v->rev);
+    h = gfx_key_word(h, v->jobs);
     return h;
 }
 

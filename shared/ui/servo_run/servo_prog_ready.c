@@ -46,6 +46,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "hitec_move.h"
 #include "hitec_panel.h"
 #include "hitec_prog.h"
@@ -477,12 +478,10 @@ uint32_t prog_write_sig(void)
     }
     prog_session_t ps;
     session_now(&ps);
-    uint32_t h = 2166136261u;
-    for (const char *p = ps.write; *p != '\0'; ++p) {
-        h = (h ^ (uint8_t)*p) * 16777619u;
-    }
-    h = (h ^ (write_why(&ps) == NULL ? 1u : 0u)
-         ^ (s_pr.write.down ? 2u : 0u)) * 16777619u;
+    uint32_t h = GFX_KEY_SEED;
+    h = gfx_key_text(h, ps.write);
+    h = gfx_key_word(h, (write_why(&ps) == NULL ? 1u : 0u)
+         ^ (s_pr.write.down ? 2u : 0u));
     return h;
 }
 

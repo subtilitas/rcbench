@@ -12,6 +12,7 @@
 
 #include <stdio.h>
 
+#include "gfx_key.h"
 #include "sensors_pane.h"
 #include "settings.h"
 #include "settings_rows_int.h"
@@ -63,15 +64,13 @@ static void draw_hub(gfx_canvas_t *c)
  */
 static uint32_t entries_look(int pane)
 {
-    uint32_t h = 2166136261u;
+    uint32_t h = GFX_KEY_SEED;
     for (int e = 0; e < stg_pane_count(pane); ++e) {
         char state[48] = "";
         gfx_color_t ink = UI_TEXT_DIM;
         (void)stg_pane_state(pane, e, state, sizeof(state), &ink);
-        for (const char *p = state; *p != '\0'; ++p) {
-            h = (h ^ (uint8_t)*p) * 16777619u;
-        }
-        h = (h ^ (uint32_t)ink) * 16777619u;
+        h = gfx_key_text(h, state);
+        h = gfx_key_word(h, (uint32_t)ink);
     }
     return h;
 }
@@ -147,10 +146,8 @@ static uint32_t live_key(int i)
     }
     char text[48] = "";
     e.custom->value_text(text, sizeof(text));
-    uint32_t h = 2166136261u;
-    for (const char *p = text; *p != '\0'; ++p) {
-        h = (h ^ (uint8_t)*p) * 16777619u;
-    }
+    uint32_t h = GFX_KEY_SEED;
+    h = gfx_key_text(h, text);
     return h | 1u;
 }
 

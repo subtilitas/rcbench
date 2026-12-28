@@ -25,6 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "prog5v_box.h"
 #include "prog_choice.h"
 #include "prog_registry.h"
@@ -811,10 +812,8 @@ uint32_t lim_signature(void)
         r->state == SERVO_LIMRUN_DONE
             ? (uint32_t)(uintptr_t)svs_run_power(r->end_ms, NULL) : 0u,
     };
-    uint32_t h = 2166136261u;
-    for (size_t k = 0; k < sizeof(f) / sizeof(f[0]); ++k) {
-        h = (h ^ f[k]) * 16777619u;
-    }
+    uint32_t h = GFX_KEY_SEED;
+    h = gfx_key_words(h, f, sizeof(f) / sizeof(f[0]));
     return h;
 }
 

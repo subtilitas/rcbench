@@ -30,6 +30,7 @@
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
+#include "ui_wrap.h"
 
 /** @brief The panel's width, UI_PANEL_W px. */
 #define W UI_PANEL_W
@@ -337,29 +338,6 @@ SP_SHARED void sp_copy(char *dst, size_t n, const char *src)
 }
 
 /**
- * @brief The bytes of the next line of @p at that fit @p cells: up to the last
- * space in it, or the whole width where no space falls after its start.
- * A line holds one cell at least, so every line ends.
- *
- * @param at the text
- * @param cells the line's width in cells
- * @return the bytes of the line
- */
-SP_SHARED size_t sp_line_len(const char *at, int cells)
-{
-    cells = (cells > 0) ? cells : 1;
-    if (gfx_text_cells(at) <= cells) {
-        return strlen(at);
-    }
-    const size_t len = gfx_text_prefix(at, cells);
-    size_t cut = len;
-    while (cut > 0u && at[cut] != ' ') {
-        --cut;
-    }
-    return (cut > 0u) ? cut : len;
-}
-
-/**
  * @brief @p text in lines of at most @p cells, broken after a space where one
  * falls in the line and inside a word where none does, from (x, y) down by
  * @p pitch.  At most @p max_lines lines; the last of them ends in ".." when
@@ -399,7 +377,7 @@ SP_SHARED int sp_wrap(gfx_canvas_t *c, int x, int y, int pitch,
             /* The line, no further than the text's end; the copy no
              * longer than the buffer. */
             const size_t rest = strlen(at);
-            size_t len = sp_line_len(at, cells);
+            size_t len = ui_wrap_len(at, cells);
             len = (len < rest) ? len : rest;
             const size_t n = (len < sizeof(buf)) ? len : sizeof(buf) - 1u;
             memcpy(buf, at, n);
@@ -433,7 +411,7 @@ static inline int sp_wrap_lines(const char *text, int cells, int max_lines)
         ++at;
     }
     while (*at != '\0' && lines < max_lines) {
-        at += sp_line_len(at, cells);
+        at += ui_wrap_len(at, cells);
         while (*at == ' ') {
             ++at;
         }

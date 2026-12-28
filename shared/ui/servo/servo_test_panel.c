@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gfx_key.h"
 #include "log_name.h"
 #include "log_viewer_screen.h"
 #include "prog_choice.h"
@@ -890,10 +891,8 @@ uint32_t test_signature(void)
         (uint32_t)s.test_note, test_needs_hv() ? 1u : 0u,
         svs_gk_sig(GRAPH_KEY_ATEST),
     };
-    uint32_t h = 2166136261u;           /* FNV-1a over the fields */
-    for (size_t k = 0; k < sizeof(f) / sizeof(f[0]); ++k) {
-        h = (h ^ f[k]) * 16777619u;
-    }
+    uint32_t h = GFX_KEY_SEED;           /* FNV-1a over the fields */
+    h = gfx_key_words(h, f, sizeof(f) / sizeof(f[0]));
     /* The card's steps and length, its Stall threshold's note and CAPS:
      * settings and the supply's limits, whoever changed them. */
     char line[2][96] = { "", "" };
@@ -902,13 +901,11 @@ uint32_t test_signature(void)
     servo_screen_test_summary(line[0], sizeof(line[0]));
     (void)servo_test_stall_note(&tc, line[1], sizeof(line[1]));
     for (size_t k = 0; k < 2u; ++k) {
-        for (const char *p = line[k]; *p != '\0'; ++p) {
-            h = (h ^ (uint8_t)*p) * 16777619u;
-        }
+        h = gfx_key_text(h, line[k]);
     }
     const supply_caps_t caps = supply_screen_caps();
-    h = (h ^ (uint32_t)lroundf(caps.v_max * 1000.0f)) * 16777619u;
-    return (h ^ (uint32_t)lroundf(caps.i_max * 1000.0f)) * 16777619u;
+    h = gfx_key_word(h, (uint32_t)lroundf(caps.v_max * 1000.0f));
+    return gfx_key_word(h, (uint32_t)lroundf(caps.i_max * 1000.0f));
 }
 
 /*
