@@ -391,7 +391,7 @@ The 20 wires 67 to 86 carry the node end as `a` and the INA228 pin as `b`. The w
 of each end. Pins of the I2C socket of the display node are marked as unconfirmed: the docs take their order
 from the schematic's text. The INA228 board is the choice of the variant "INA228 board": the MATEK board
 (200µΩ, address 0x45) or the module with XT90 plugs. For the module the address is the one of the MATEK
-board (owner statement), the shunt value is not stated, and the check entry names NODE SHUNT (50 to
+board (project statement), the shunt value is not stated, and the check entry names NODE SHUNT (50 to
 10,000µΩ) and INA228 ADDRESS (AUTO finds 0x40 to 0x4F). A check entry per board gives the file names of
 its image for USB and for the update over Bluetooth LE.
 

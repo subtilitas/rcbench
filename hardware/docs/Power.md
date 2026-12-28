@@ -18,20 +18,20 @@ to R8.
 
 | Need | Round 1 result |
 | --- | --- |
-| Servo supply | TPS55285VALR, the held fixed input, is refuted on its ambient range. At 6.0V in, 8.4V and 4.0A out and 50°C ambient its estimated junction temperature spans 89 to 179°C against the 125°C recommended maximum, because its datasheet gives no loss figure for the IC (integrated circuit) at that point. The owner keeps it and uses three, one for each servo rail (2026-09-30): 4 to 6.35A is a short peak for one servo; a small aluminum heatsink on a 6-layer board cools each; an MCP9808T-E/MS beside each switches its rail off above a threshold, which bounds a sustained current from several servos. A follow-up of R6 finds the continuous current one converter holds at 6.0V in and 50°C |
+| Servo supply | TPS55285VALR, the held fixed input, is refuted on its ambient range. At 6.0V in, 8.4V and 4.0A out and 50°C ambient its estimated junction temperature spans 89 to 179°C against the 125°C recommended maximum, because its datasheet gives no loss figure for the IC (integrated circuit) at that point. The project keeps it and uses three, one for each servo rail (2026-09-30): 4 to 6.35A is a short peak for one servo; a small aluminum heatsink on a 6-layer board cools each; an MCP9808T-E/MS beside each switches its rail off above a threshold, which bounds a sustained current from several servos. A follow-up of R6 finds the continuous current one converter holds at 6.0V in and 50°C |
 | 2S (two cells in series) charger with balancing | BQ25713RSNR, with MAX17320G22+ for balancing and pack protection and FUSB303BTMX for the USB-C (Universal Serial Bus Type-C) input limit. The BQ25887 is not selected |
 | Output port monitors | INA3221AIRGVR, 7 parts, with ERJ-6CWDR010V, a 10mΩ shunt, on each of the 20 ports |
-| Motor monitor | INA238AIDGSR fails the stock gate at both vendors: JLCPCB 0 with a presale count of −99, Digi-Key 0 (2026-09-29T17:18:33Z). The owner fixes the INA228AIDGSR in its place (2026-09-30): it returns to stock soon, as the owner states; its stock is not read |
+| Motor monitor | INA238AIDGSR fails the stock gate at both vendors: JLCPCB 0 with a presale count of −99, Digi-Key 0 (2026-09-29T17:18:33Z). The project fixes the INA228AIDGSR in its place (2026-09-30): it returns to stock soon, as the project states; its stock is not read |
 | Motor shunts | BVR-Z-R0002-1.0 on the board for 150A, and WSBE8518L1000JKA2 off the board, bought at Digi-Key, with no second source |
 
 ## Summary
 
 | Need | Part | Package | Reason |
 | --- | --- | --- | --- |
-| Buck-boost, I²C (Inter-Integrated Circuit) voltage and current | TPS55285 | VQFN (very thin quad flat no-lead) | the owner holds 12 (2026-09-25), 4 a board: 3 servo rails and the adjustable supply (owner, 2026-09-30); its limit stops at 6.35A, so each rail runs to 6.35A. The TPS55288, whose limit scales past 6.35A, is the alternative below |
+| Buck-boost, I²C (Inter-Integrated Circuit) voltage and current | TPS55285 | VQFN (very thin quad flat no-lead) | the project holds 12 (2026-09-25), 4 a board: 3 servo rails and the adjustable supply (project, 2026-09-30); its limit stops at 6.35A, so each rail runs to 6.35A. The TPS55288, whose limit scales past 6.35A, is the alternative below |
 | 2S charger with balancing | BQ25887RGER, a candidate | QFN-24-EP 4×4 | the only single die from a maker question S1 allows that charges 2S and balances it. A seed of research category R7, not a choice: the charge input is up to 3A from USB-C at 5V ([Research](Research.md#research-categories)) |
-| Output port monitors, ≤15V | INA3221, 7 parts for 20 ports | VQFN-16 4×4 | 3 channels a part, 26V bus, 13-bit shunt reading. One channel per port (owner, 2026-09-25); INA3221AIRGVR is a fixed input the owner keeps whatever a research run returns (owner, 2026-10-03) |
-| Motor monitor, 67.2V (16 cells), 300A | INA228AIDGSR | VSSOP-10 | 85V and 20 bits, fixed by the owner (2026-09-30); the INA238, 16 bits on the same footprint, is the alternative below |
+| Output port monitors, ≤15V | INA3221, 7 parts for 20 ports | VQFN-16 4×4 | 3 channels a part, 26V bus, 13-bit shunt reading. One channel per port (project, 2026-09-25); INA3221AIRGVR is a fixed input the project keeps whatever a research run returns (project, 2026-10-03) |
+| Motor monitor, 67.2V (16 cells), 300A | INA228AIDGSR | VSSOP-10 | 85V and 20 bits, fixed by the project (2026-09-30); the INA238, 16 bits on the same footprint, is the alternative below |
 
 The INA3221 reads ±163.84mV across its shunt in 40µV steps. With a 10mΩ
 shunt per port that is 4mA a step and 16.4A full scale, finer than the 0.08A
@@ -40,11 +40,11 @@ It has no energy or charge accumulator; the motor keeps its INA228.
 
 ## Servo supply: TPS55285
 
-The servo supply is the TPS55285 (owner, 2026-09-25): 12 are held in the
-personal library. Four sit on each board (owner, 2026-09-30): a fourth is a
+The servo supply is the TPS55285 (project, 2026-09-25): 12 are held in the
+personal library. Four sit on each board (project, 2026-09-30): a fourth is a
 simple adjustable supply, 0.8 to 15V and 0.5 to 6.35A, out on an XT60
 socket. Three feed three servo rails: 8 PWM ports,
-the other 8 PWM ports, and the 4 multiprotocol ports (owner, 2026-09-30).
+the other 8 PWM ports, and the 4 multiprotocol ports (project, 2026-09-30).
 At 4 a board the 12 held cover 3 boards. Each rail runs to 6.35A, and the
 DC (direct current) input is 12 to 20V to stay inside the 22V input rating
 ([where things stand](../STATUS.md#decided)).
@@ -53,23 +53,23 @@ used.
 
 Each servo rail has two output settings: up to 5.5V for LV (low-voltage)
 servos and up to 8.4V for HV (high-voltage) servos, at 4 to 6.35A. Each
-runs down to the TPS55285's 0.8V to test a servo's brownout behavior (owner,
+runs down to the TPS55285's 0.8V to test a servo's brownout behavior (project,
 2026-09-30). Both settings are controlled separately for each rail in software, and the current limit follows
 the voltage setting. LV and HV servos and an ESC on the multiprotocol ports
-run at the same time (owner, 2026-09-30).
+run at the same time (project, 2026-09-30).
 Each rail's limit goes to 6.35A from the DC input and from the pack alike:
-the SLS XTRON pack's 90A carries all four converters (owner, 2026-09-30).
+the SLS XTRON pack's 90A carries all four converters (project, 2026-09-30).
 At the 6.0V pack floor the four at 6.35A draw about 47.3A at an assumed
 90%, nominal. The limit's tolerance is stated only at the 1, 3 and 5A
 settings (4.7 to 5.3A at 5A).
 For one servo 4 to 6.35A is a short peak: a servo that draws it without
 pause burns out. Several servos on one rail can draw it without a time
 limit; an MCP9808T-E/MS beside each TPS55285 switches its rail off when it
-runs hot (owner, 2026-09-30). The continuous current at 6.0V in and 50°C
+runs hot (project, 2026-09-30). The continuous current at 6.0V in and 50°C
 is not known; determining it is assigned to a follow-up of R6.
 
 Three parts of the same TI (Texas Instruments) family, and the MP4246 of
-MPS (Monolithic Power Systems), added by the owner (2026-10-08). The MP4246
+MPS (Monolithic Power Systems), added by the project (2026-10-08). The MP4246
 stock was read on 2026-10-08, the others on 2026-09-01:
 
 | | TPS55288 | TPS55289 | TPS55285 | MP4246 |
@@ -141,7 +141,7 @@ Digi-Key; the MP4246 above is its sibling with a 22V input and no ADC. MP8859 st
 177.8W: 14.8A from 12V and 8.9A from 20V, before the other loads. The
 adjustable supply at 15V and 6.35A delivers 95.3W more; the four draw
 283.6W: 23.6A from 12V and 14.2A from 20V. These are nominal figures at the
-assumed 90% efficiency; the datasheet guarantees no efficiency. The DC input is 12 to 20V (owner, 2026-09-25).
+assumed 90% efficiency; the datasheet guarantees no efficiency. The DC input is 12 to 20V (project, 2026-09-25).
 
 ## Pack charger: BQ25887 (candidate)
 
@@ -186,7 +186,7 @@ BQ25798 has a wide input, which BQ25887 does not.
 
 ## Port monitor alternative: INA745A
 
-The owner's choice is one INA3221 channel on each of the 20 output ports; INA3221AIRGVR is a fixed input the owner keeps whatever a research run returns (owner, 2026-10-03). The
+The project's choice is one INA3221 channel on each of the 20 output ports; INA3221AIRGVR is a fixed input the project keeps whatever a research run returns (project, 2026-10-03). The
 analysis below compares the alternatives for one position.
 
 40V, ±35A continuous, 16 bit, with the 800 µΩ shunt inside the package. At 8
@@ -224,7 +224,7 @@ so consumption would have to be integrated in firmware.
 | JLCPCB | 2246 · $4.35 | 29, pre-sale −477 | 0 to 3 |
 | Digi-Key | 0, 2500 due 2026-10-27 | 0, 666 due 2026-11-03 | 0, 2500 due 2026-12-23 |
 
-The owner specifies the INA228 (2026-09-30), states that stock will return soon,
+The project specifies the INA228 (2026-09-30), states that stock will return soon,
 and excludes the monitor from further research. The stock figures
 above are those of 2026-09-01; the automotive INA228AQDGSRQ1 read JLCPCB none
 and Digi-Key 416 at $3.81 then. The INA238 has the same bus range, the same

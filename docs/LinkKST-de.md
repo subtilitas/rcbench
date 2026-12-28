@@ -124,7 +124,7 @@ Ein REBOOT mit `CMD`-Bit 5 wartet vor PWM in LEAVING (seit 4.30,
 [die Wartezeit nach einem Versorgungszyklus](#die-wartezeit-nach-einem-versorgungszyklus)).
 REBOOT wird auch in PWM angenommen, für ein Servo, das neu starten soll:
 derselbe Ablauf, ohne Puls am Port währenddessen. Beide Zeiten, je
-1000ms, sind die Werte des Eigentümers. Ein Chaservo verließ den
+1000ms, legt das Projekt fest. Ein Chaservo verließ den
 Programmiermodus nach 4000ms und mehr ohne Spannung und trat aus einem
 Einschalten 1000ms vor dem Sync in ihn ein (Prüfstand, 2026-10-16). Die
 kürzeste Zeit ohne Spannung, die Zeit, die ein Servo zum Starten braucht,
