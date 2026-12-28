@@ -532,9 +532,12 @@ static void act_press(const row_t *r, sprog_cell_t *cl)
                           || st == KST_PROG_PROGRAMMING
                           || st == KST_PROG_LEAVING || kpn_leave_waits(p);
 
-        /* Green while a press starts it, red while the port is the
-         * programmer's (ABORT, LEAVE); CONNECT fades to that red. */
-        cl->fill = held ? SPROG_F_ACTIVE : SPROG_F_GO;
+        /* Green while a press starts it, red while it reads ABORT, neutral
+         * while it reads LEAVE, which gives the port back and is no way to
+         * safety; CONNECT fades to ABORT's red. */
+        cl->fill = !held ? SPROG_F_GO
+                   : kst_panel_port_text() == TX_KP_LEAVE ? SPROG_F_HI
+                                                          : SPROG_F_ACTIVE;
         cl->fill_to = SPROG_F_ACTIVE;
         /* Grey, and the reason on the press, while CONNECT is refused. */
         cl->why = kpn_connect_why();
@@ -595,13 +598,11 @@ static void fill_cell(int i, sprog_cell_t *cl)
 
         kpn_fmt_field(id, kst_field_get(kst_prog_draft(p), id), num,
                       sizeof(num));
-        /* A value that differs from the servo's: marked twice, by the fill
-         * and by the star.  One the loaded file has otherwise and that is
+        /* A value that differs from the servo's has the star.  One the loaded file has otherwise and that is
          * never written: by the fill and the mark of the note below. */
         snprintf(cl->value, sizeof(cl->value), "%s%s",
-                 diff ? "* " : skipped ? "! " : "", num);
-        cl->fill = diff ? SPROG_F_ACCENT : skipped ? SPROG_F_WARN
-                                                   : SPROG_F_SUNK;
+                 diff ? UI_STAR : skipped ? "! " : "", num);
+        cl->fill = skipped && !diff ? SPROG_F_WARN : SPROG_F_SUNK;
     }
 }
 

@@ -189,7 +189,21 @@ bool sn_test_shown(srvn_part_t p)
     if (p == SRVN_P_T_GRAPH || p == SRVN_P_T_REPORT) {
         return !snt_running(&ts.run) && ts.run.end != (uint8_t)SNT_END_NONE;
     }
-    return p >= SRVN_P_T_CHANS && p <= SRVN_P_T_ROW;
+    if (p == SRVN_P_T_ROW) {
+        /* A row opens its steps; only the way back closes them. */
+        return ts.steps_of < 0 && sn_test_steps();
+    }
+    return p >= SRVN_P_T_CHANS && p < SRVN_P_T_ROW;
+}
+
+bool sn_test_steps(void)
+{
+    for (unsigned k = 0; k < ts.run.n_steps; ++k) {
+        if (ts.run.steps[k].run) {
+            return true;
+        }
+    }
+    return false;
 }
 
 int sn_test_count(srvn_part_t p)
@@ -482,7 +496,7 @@ void sn_test_tap(srvn_part_t p, int k)
         open_file(p == SRVN_P_T_REPORT);
         break;
     case SRVN_P_T_ROW:
-        ts.steps_of = ts.steps_of >= 0 ? -1 : k;
+        ts.steps_of = k;
         break;
     case SRVN_P_T_LIST:
         if (ts.list == (uint8_t)TL_CHANS) {

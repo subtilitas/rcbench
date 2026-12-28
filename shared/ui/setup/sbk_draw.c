@@ -112,10 +112,8 @@ static void draw_files(gfx_canvas_t *c)
         const gfx_rect_t r = sbk_screen_row(i);
         const bool chosen = i == sbk_v.chosen;
         const bool down = ui_press_on(&sbk_v.press, SBK_HIT_ROW0 + i);
-        gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
-                                 (chosen || down) ? UI_PANEL_HI : UI_PANEL);
-        gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
-                                 chosen ? UI_ACCENT : UI_EDGE);
+        ui_key_face(c, r, (chosen || down) ? UI_PANEL_HI : UI_PANEL,
+                    chosen ? UI_ACCENT : UI_EDGE);
         line(c, r.x + 16, r.y + 6, r.w - 32, f[i].name, F_BODY,
              chosen ? UI_ACCENT : UI_TEXT);
         file_detail(&f[i], buf, sizeof(buf));

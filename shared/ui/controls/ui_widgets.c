@@ -4,9 +4,9 @@
  * pills.
  *
  * One place for the chrome, so every screen draws the same button.  The one
- * piece of logic here is ui_is_light(): a button picks its label colour from
- * the luma of its fill, so the text is legible on a dark panel and on a
- * bright accent alike.
+ * piece of logic here is ui_fill_ink(): a button picks its label colour from
+ * the luminance of its fill, so the text is legible on a dark panel, on a
+ * bright accent and at every BRIGHTNESS.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -35,8 +35,9 @@ void ui_panel_header(gfx_canvas_t *c, gfx_rect_t r, const char *title,
     if (tab_w > r.w - 8) {
         tab_w = r.w - 8;
     }
-    gfx_fill_chamfer_rect_ex(c, r.x, r.y, tab_w, 20, 0, 0, 10, 0, accent);
-    gfx_text(c, r.x + 10, r.y + 2, title, UI_FONT_LABEL, UI_TEXT_ON_LIGHT, 1);
+    const gfx_color_t tab = ui_fill_of(accent);
+    gfx_fill_chamfer_rect_ex(c, r.x, r.y, tab_w, 20, 0, 0, 10, 0, tab);
+    gfx_text(c, r.x + 10, r.y + 2, title, UI_FONT_LABEL, ui_fill_ink(tab), 1);
 }
 
 void ui_panel(gfx_canvas_t *c, gfx_rect_t r, const char *title,
@@ -53,22 +54,131 @@ void ui_panel(gfx_canvas_t *c, gfx_rect_t r, const char *title,
     ui_panel_header(c, r, title, accent);
 }
 
-/*
- * Rec. 601 luma on the 5-6-5 channels, against the middle of the range.  The
- * weights matter: pure green at full scale is bright and pure blue at full
- * scale is not, and averaging the three calls both of them the same.
+/** @brief A 5-bit channel's light, sRGB, 0 to 65,535. */
+static const uint16_t k_light5[32] = {
+    0, 164, 352, 625, 992, 1461, 2040, 2734,
+    3550, 4492, 5565, 6775, 8127, 9623, 11269, 13069,
+    15026, 17143, 19426, 21877, 24499, 27295, 30270, 33426,
+    36766, 40292, 44009, 47918, 52022, 56325, 60828, 65535,
+};
+/** @brief A 6-bit channel's light, sRGB, 0 to 65,535. */
+static const uint16_t k_light6[64] = {
+    0, 81, 161, 244, 345, 466, 609, 776,
+    965, 1180, 1420, 1687, 1980, 2301, 2651, 3030,
+    3439, 3879, 4349, 4851, 5386, 5953, 6554, 7189,
+    7858, 8562, 9302, 10078, 10890, 11739, 12626, 13551,
+    14513, 15515, 16556, 17636, 18757, 19918, 21120, 22363,
+    23648, 24974, 26344, 27756, 29211, 30710, 32253, 33840,
+    35471, 37148, 38870, 40638, 42452, 44312, 46219, 48173,
+    50174, 52223, 54320, 56465, 58659, 60901, 63193, 65535,
+};
+
+/**
+ * @brief Relative luminance of the 5-6-5 channels.
+ * @param c the colour
+ * @return 0 to 65,535 times 10,000
  */
-bool ui_is_light(gfx_color_t c)
+static uint32_t luminance(gfx_color_t c)
 {
-    const unsigned r = (c >> 11) & 0x1Fu;
-    const unsigned g = (c >> 5)  & 0x3Fu;
-    const unsigned b = c         & 0x1Fu;
-    /* Each channel scaled to 0-255 before weighting. */
-    const unsigned luma = (299u * (r * 255u / 31u)
-                         + 587u * (g * 255u / 63u)
-                         + 114u * (b * 255u / 31u)) / 1000u;
-    return luma >= 140u;
+    return 2126u * k_light5[c >> 11] + 7152u * k_light6[(c >> 5) & 0x3Fu]
+           + 722u * k_light5[c & 0x1Fu];
 }
+
+/** @brief The room's light the glass gives back over every pixel: a
+ *         twentieth of full white's. */
+#define GLASS_LIGHT (65535u * 10000u / 20u)
+
+gfx_color_t ui_fill_ink(gfx_color_t fill)
+{
+    /* The page's own ink is the light one in the dark theme and the dark one
+     * in the light theme; UI_TEXT_ON_FILL is the other.  The farther one in
+     * contrast, (a + k) / (b + k): the fill against the middle of both.
+     * BRIGHTNESS scales a and b and not k, so on a dimmed fill the dark ink
+     * loses to the light one: on the dark theme's red below about 65%. */
+    const uint64_t k = GLASS_LIGHT, f = luminance(fill) + k;
+    const uint32_t t = luminance(UI_TEXT), o = luminance(UI_TEXT_ON_FILL);
+    const bool bright = f * f > (t + k) * (o + k);
+    return bright == (t > o) ? UI_TEXT_ON_FILL : UI_TEXT;
+}
+
+gfx_color_t ui_fill_of(gfx_color_t col)
+{
+    return col == UI_WARN     ? UI_WARN_FILL
+           : col == UI_DANGER ? UI_DANGER_FILL : col;
+}
+
+void ui_bolt(gfx_canvas_t *c, int cx, int cy, gfx_color_t ink)
+{
+    gfx_fill_trapezoid(c, cy - 8, 9, cx, cx + 5, cx - 5, cx, ink);
+    gfx_fill_rect(c, cx - 5, cy - 1, 10, 2, ink);
+    gfx_fill_trapezoid(c, cy, 9, cx, cx + 5, cx - 4, cx - 3, ink);
+}
+
+int ui_text_on(gfx_canvas_t *c, int x, int y, const char *text,
+               const gfx_font_t *f)
+{
+    ui_bolt(c, x + 5, y + f->height / 2, UI_DANGER);
+    return UI_BOLT_W + gfx_text(c, x + UI_BOLT_W, y, text, f, UI_DANGER, 1);
+}
+
+void ui_text_on_in(gfx_canvas_t *c, gfx_rect_t r, const char *text,
+                   const gfx_font_t *f, gfx_align_t align)
+{
+    const int w = UI_BOLT_W + gfx_text_width(f, text, 1);
+    if (w > r.w) {
+        gfx_text_in(c, r, text, f, UI_DANGER, 1, align);
+        return;
+    }
+    const int x = align == GFX_ALIGN_LEFT ? r.x
+                  : align == GFX_ALIGN_RIGHT ? r.x + r.w - w
+                                             : r.x + (r.w - w) / 2;
+    (void)ui_text_on(c, x, r.y + (r.h - gfx_text_height(f, 1)) / 2, text, f);
+}
+
+gfx_color_t ui_press_fill(gfx_color_t fill)
+{
+    /* The dark theme's text is the brighter of its two inks. */
+    return luminance(UI_TEXT) > luminance(UI_TEXT_ON_FILL)
+               ? gfx_lerp(fill, GFX_WHITE, 110)
+               : gfx_lerp(fill, GFX_BLACK, 60);
+}
+
+int ui_text_star(gfx_canvas_t *c, int x, int y, const char *text,
+                 const gfx_font_t *f, gfx_color_t ink)
+{
+    if (strncmp(text, UI_STAR, sizeof(UI_STAR) - 1u) != 0) {
+        return gfx_text(c, x, y, text, f, ink, 1);
+    }
+    const int w = gfx_text(c, x, y, UI_STAR, f, UI_ACCENT, 1);
+    return w + gfx_text(c, x + w, y, text + sizeof(UI_STAR) - 1u, f, ink, 1);
+}
+
+void ui_text_star_in(gfx_canvas_t *c, gfx_rect_t r, const char *text,
+                     const gfx_font_t *f, gfx_color_t ink, gfx_align_t align)
+{
+    int free = r.w - gfx_text_width(f, text, 1);
+    const int blank = gfx_text_width(f, " ", 1);
+    if (strncmp(text, UI_STAR, sizeof(UI_STAR) - 1u) != 0 || free < -blank) {
+        gfx_text_in(c, r, text, f, ink, 1, align);
+        return;
+    }
+    const int y = r.y + (r.h - gfx_text_height(f, 1)) / 2;
+    if (free < 0) {
+        /* Room for the star and not for its blank. */
+        free += blank;
+        const int x = r.x + (align == GFX_ALIGN_LEFT ? 0
+                             : align == GFX_ALIGN_RIGHT ? free : free / 2);
+        const int w = gfx_text(c, x, y, "*", f, UI_ACCENT, 1);
+        (void)gfx_text(c, x + w, y, text + sizeof(UI_STAR) - 1u, f, ink, 1);
+        return;
+    }
+    const int x = align == GFX_ALIGN_LEFT ? 0
+                  : align == GFX_ALIGN_RIGHT ? free : free / 2;
+    (void)ui_text_star(c, r.x + x, y, text, f, ink);
+}
+
+/** @brief The room a key keeps at each side of a word that grows, px. */
+#define KEY_TEXT_PAD 6
 
 bool ui_text_fits(const gfx_font_t *f, const char *s, int w, int h, int pad)
 {
@@ -98,35 +208,61 @@ void ui_buttons_rest(bool on) { s_rest = on; }
 
 bool ui_buttons_resting(void) { return s_rest; }
 
+/**
+ * @brief Whether a key of @p fill switches nothing: a panel's own colour.
+ * @param fill the key's fill at rest
+ * @return true for the raised, the plain and the sunken panel colour
+ */
+static bool neutral(gfx_color_t fill)
+{
+    return fill == UI_PANEL_HI || fill == UI_PANEL || fill == UI_PANEL_SUNK;
+}
+
+void ui_key_rim(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill,
+                gfx_color_t body)
+{
+    if (ui_theme_light() && neutral(fill)) {
+        /* The light theme's neutral fills are close to its page and its
+         * cards: the edge makes the key. */
+        gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL, UI_EDGE);
+        return;
+    }
+    /* The same hairline the cards get, so a button reads as cut from the
+     * same material rather than pasted onto it. */
+    gfx_hline(c, r.x + UI_R_CTL, r.y + 1, r.w - 2 * UI_R_CTL,
+              gfx_lerp(body, GFX_WHITE, 38));
+}
+
+const gfx_font_t *ui_key_text_face(const char *label, gfx_rect_t r,
+                                   const gfx_font_t *f)
+{
+    return (f == UI_FONT_FINE)
+               ? ui_button_face(label, r.w, r.h, KEY_TEXT_PAD, UI_FONT_BAND, f)
+               : f;
+}
+
 void ui_button_font(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                     gfx_color_t fill, bool pressed, bool enabled,
                     const gfx_font_t *f)
 {
     enabled = enabled && !s_rest;
-    /* The label colour of an enabled button follows the luma of the fill:
-     * near-black on an accent-coloured button, light on a panel-coloured
-     * one.  A button that takes no press is ui_button_off_fill(). */
+    /* A button that takes no press is ui_button_off_fill(). */
     gfx_color_t body = enabled ? fill : ui_button_off_fill();
-    gfx_color_t text = enabled ? (ui_is_light(body) ? UI_TEXT_ON_LIGHT
-                                                    : UI_TEXT)
-                               : UI_TEXT_FAINT;
-
     if (pressed && enabled) {
-        body = gfx_lerp(body, GFX_WHITE, 110);
+        body = ui_press_fill(body);
     }
+    const gfx_color_t text = enabled ? ui_fill_ink(body) : UI_TEXT_OFF;
 
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL, body);
     if (enabled) {
-        /* The same hairline the cards get, so a button reads as cut from the
-         * same material rather than pasted onto it. */
-        gfx_hline(c, r.x + UI_R_CTL, r.y + 1, r.w - 2 * UI_R_CTL,
-                  gfx_lerp(body, GFX_WHITE, 38));
+        ui_key_rim(c, r, fill, body);
     } else {
         gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL,
                             gfx_lerp(body, UI_EDGE, 160));
     }
     if (label) {
-        gfx_text_in(c, r, label, f, text, 1, GFX_ALIGN_CENTER);
+        ui_text_star_in(c, r, label, ui_key_text_face(label, r, f), text,
+                        GFX_ALIGN_CENTER);
     }
 }
 
@@ -136,34 +272,46 @@ void ui_button_ink(gfx_canvas_t *c, gfx_rect_t r, const char *label,
 {
     ui_button_font(c, r, NULL, fill, pressed, enabled, f);
     if (label) {
-        gfx_text_in(c, r, label, f,
-                    (enabled && !s_rest) ? ink : UI_TEXT_FAINT, 1,
+        gfx_text_in(c, r, label, ui_key_text_face(label, r, f),
+                    (enabled && !s_rest) ? ink : UI_TEXT_OFF, 1,
                     GFX_ALIGN_CENTER);
     }
+}
+
+void ui_button_outline(gfx_canvas_t *c, gfx_rect_t r, const char *label,
+                       gfx_color_t ink, bool pressed, bool enabled,
+                       const gfx_font_t *f)
+{
+    const bool on = enabled && !s_rest;
+    ui_button_ink(c, r, label, UI_PANEL_SUNK, ink, pressed, enabled, f);
+    if (on) {
+        ui_key_frame(c, r, ink);
+    }
+}
+
+void ui_warn_sign(gfx_canvas_t *c, int cx, int cy, gfx_color_t ink,
+                  gfx_color_t mark)
+{
+    gfx_fill_trapezoid(c, cy - 7, 14, cx - 1, cx + 1, cx - 8, cx + 8, ink);
+    gfx_fill_rect(c, cx - 1, cy - 3, 2, 5, mark);
+    gfx_fill_rect(c, cx - 1, cy + 4, 2, 2, mark);
+}
+
+void ui_button_danger(gfx_canvas_t *c, gfx_rect_t r, const char *label,
+                      bool pressed, bool enabled, const gfx_font_t *f)
+{
+    const gfx_color_t ink = (enabled && !s_rest) ? UI_DANGER : UI_TEXT_OFF;
+    ui_button_outline(c, r, NULL, UI_DANGER, pressed, enabled, f);
+    const int w = UI_WARN_SIGN_W + gfx_text_width(f, label, 1);
+    const int x = r.x + (r.w - w) / 2;
+    ui_warn_sign(c, x + 8, r.y + r.h / 2, ink, UI_PANEL_SUNK);
+    gfx_text(c, x + UI_WARN_SIGN_W, r.y + (r.h - gfx_text_height(f, 1)) / 2,
+             label, f, ink, 1);
 }
 
 gfx_color_t ui_button_off_fill(void)
 {
     return UI_BG;
-}
-
-/*
- * The surface everything else sits on: a raised fill with a hairline edge.
- */
-void ui_card(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill)
-{
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD, fill);
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD, UI_EDGE);
-    /*
-     * One hairline inside the top edge and one along the bottom.  Light comes
-     * from above, so the top inside edge catches it and the bottom sits in
-     * its own shadow; two lines do what a gradient would, for two rows of
-     * pixels instead of the card's whole height.
-     */
-    gfx_hline(c, r.x + UI_R_CARD, r.y + 1, r.w - 2 * UI_R_CARD,
-              gfx_lerp(fill, GFX_WHITE, 24));
-    gfx_hline(c, r.x + UI_R_CARD, r.y + r.h - 2, r.w - 2 * UI_R_CARD,
-              gfx_lerp(fill, GFX_BLACK, 40));
 }
 
 int ui_text_wrap(gfx_canvas_t *c, gfx_rect_t first, int pitch, const char *t,
@@ -227,7 +375,10 @@ void ui_pill_ink(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                         gfx_lerp(dot, fill, 130));
     }
     if (label) {
-        gfx_text(c, r.x + inset, cy - gfx_text_height(f, 1) / 2, label, f,
+        /* Without a dot there is nothing to stand right of. */
+        const int x = dot != UI_PILL_NO_DOT
+                          ? inset : (r.w - gfx_text_width(f, label, 1)) / 2;
+        gfx_text(c, r.x + x, cy - gfx_text_height(f, 1) / 2, label, f,
                  ink, 1);
     }
 }
@@ -355,9 +506,7 @@ void ui_tile(gfx_canvas_t *c, gfx_rect_t r, const ui_tile_look_t *look,
              ui_icon_fn icon, const char *name, const char *line,
              bool pressed)
 {
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD,
-                        pressed ? UI_PANEL_HI : UI_PANEL);
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD, UI_EDGE);
+    ui_key_face(c, r, pressed ? UI_PANEL_HI : UI_PANEL, UI_EDGE);
     if (look == NULL) {
         return;
     }
@@ -414,14 +563,15 @@ void ui_tile(gfx_canvas_t *c, gfx_rect_t r, const ui_tile_look_t *look,
 void ui_home_tag(gfx_canvas_t *c, const char *title, bool pressed)
 {
     gfx_rect_t r = ui_home_tag_rect(title);
-    gfx_color_t fill = pressed ? gfx_lerp(UI_ACCENT, GFX_WHITE, 120) : UI_ACCENT;
+    const gfx_color_t fill = pressed ? ui_press_fill(UI_ACCENT) : UI_ACCENT;
+    const gfx_color_t ink = ui_fill_ink(fill);
 
     gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 0, UI_CHAMFER, 0,
                              UI_CHAMFER, fill);
-    ui_chevron_left(c, r.x + 8, r.y + r.h / 2, 9, UI_TEXT_ON_LIGHT);
+    ui_chevron_left(c, r.x + 8, r.y + r.h / 2, 9, ink);
     gfx_text(c, r.x + TAG_TEXT_X_HOME,
              r.y + (r.h - gfx_text_height(UI_FONT_TAG, 1)) / 2,
-             title ? title : "", UI_FONT_TAG, UI_TEXT_ON_LIGHT, 1);
+             title ? title : "", UI_FONT_TAG, ink, 1);
 }
 
 void ui_wordmark(gfx_canvas_t *c, const char *text, gfx_color_t fill)
@@ -432,7 +582,7 @@ void ui_wordmark(gfx_canvas_t *c, const char *text, gfx_color_t fill)
     gfx_text(c, UI_TAG_X + TAG_TEXT_X_MARK,
              UI_TAG_Y + (UI_TAG_H - gfx_text_height(UI_FONT_TAG, 1)) / 2,
              text ? text : "", UI_FONT_TAG,
-             ui_is_light(fill) ? UI_TEXT_ON_LIGHT : UI_PANEL, 1);
+             ui_fill_ink(fill), 1);
 }
 
 void ui_rule(gfx_canvas_t *c, int x, int y, int w, gfx_color_t color)
@@ -487,18 +637,14 @@ static void choice_face_ink(gfx_canvas_t *c, gfx_rect_t r, const char *text,
 void ui_choice_face(gfx_canvas_t *c, gfx_rect_t r, const char *text,
                     bool pressed, bool open)
 {
-    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 10, 0, 10, 0,
-                             pressed ? UI_PANEL_HI : UI_PANEL);
-    gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 10, 0, 10, 0,
-                             open ? UI_ACCENT : UI_EDGE);
+    ui_key_face(c, r, pressed ? UI_PANEL_HI : UI_PANEL,
+                open ? UI_ACCENT : UI_EDGE);
     choice_face_ink(c, r, text, UI_TEXT, UI_TEXT_DIM);
 }
 
 void ui_choice_face_locked(gfx_canvas_t *c, gfx_rect_t r, const char *text)
 {
-    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 10, 0, 10, 0,
-                             UI_PANEL_SUNK);
-    gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 10, 0, 10, 0, UI_EDGE);
+    ui_key_face(c, r, UI_PANEL_SUNK, UI_EDGE);
     choice_face_ink(c, r, text, UI_TEXT_DIM, UI_EDGE);
 }
 
@@ -516,12 +662,12 @@ void ui_choice_row(gfx_canvas_t *c, gfx_rect_t r, const char *text,
                    bool chosen, bool pressed)
 {
     if (chosen || pressed) {
-        gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 6, 0, 6, 0,
-                                 chosen ? UI_ACCENT : UI_PANEL_HI);
+        ui_key_shade(c, r, chosen ? UI_ACCENT : UI_PANEL_HI);
     }
     const gfx_font_t *f = ui_choice_text_font(r.h, r.w - 24, text);
     gfx_text(c, r.x + 12, r.y + (r.h - gfx_text_height(f, 1)) / 2,
-             text ? text : "", f, chosen ? UI_TEXT_ON_LIGHT : UI_TEXT, 1);
+             text ? text : "", f, ui_fill_ink(chosen ? UI_ACCENT : pressed ? UI_PANEL_HI : UI_PANEL),
+             1);
 }
 
 gfx_color_t ui_hold_fill(gfx_color_t base, gfx_color_t target, float held_s)
@@ -841,8 +987,8 @@ gfx_color_t ui_action_fill(ui_action_t a)
 {
     switch (a) {
     case UI_ACTION_AVAILABLE: return ui_theme_color(UI_C_OK);
-    case UI_ACTION_ACTIVE:    return ui_theme_color(UI_C_DANGER);
-    case UI_ACTION_WAITING:   return ui_theme_color(UI_C_WARN);
+    case UI_ACTION_ACTIVE:    return ui_theme_color(UI_C_DANGER_FILL);
+    case UI_ACTION_WAITING:   return ui_theme_color(UI_C_WARN_FILL);
     default:                  return ui_button_off_fill();
     }
 }

@@ -33,7 +33,7 @@ Tap a dot on the drawing, then name its servo: SCAN reads its label, SELECT show
 | `+`, grey ring | no servo |
 | `--`, cyan ring | a servo, no port |
 | `J1-2`, `S4` or `P2`, filled cyan | a servo and its port |
-| green, amber, red | passed or free, binds, failed |
+| green with a check, amber with a triangle, red with a cross | passed or free, binds, failed |
 
 ## 3. Set the angles
 

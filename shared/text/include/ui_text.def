@@ -368,8 +368,14 @@ UI_TEXT(BAND_NODE_PORT, 0,
     "NODE PORT ON",
     "MODUL PORT EIN")
 UI_TEXT(BH_NODE_POWER, 0,
-    "The bench is SAFE, and the servo node's rail or a port of it is on. The SERVO NODE screen's POWER tab switches it off.",
-    "Der Prüfstand ist SAFE, und die Schiene oder ein Port des Servo Moduls ist eingeschaltet. Der Tab VERSORGUNG der Seite SERVO MODUL schaltet aus.")
+    "The bench is SAFE, and the servo node's rail is on. The SERVO NODE screen's POWER tab switches it off.",
+    "Der Prüfstand ist SAFE, und die Schiene des Servo Moduls ist eingeschaltet. Der Tab VERSORGUNG der Seite SERVO MODUL schaltet sie aus.")
+UI_TEXT(BH_NODE_PORT, 0,
+    "Servo node: port switched on, rail off. With RAIL ON the port has voltage at once.",
+    "Servo Modul: Port eingeschaltet, Schiene aus. Mit SCHIENE EIN hat der Port sofort Spannung.")
+UI_TEXT(BH_NODE_PORT_START, 200,
+    "Servo node: port switched on, its rail is starting. The port has voltage as soon as the rail is on.",
+    "Servo Modul: Port eingeschaltet, seine Schiene startet. Der Port hat Spannung, sobald die Schiene eingeschaltet ist.")
 UI_TEXT(BH_NODE_ARMED, 0,
     "The servo node is ARMED: its pass-through and its bound outputs send pulses. Its own screen shows which.",
     "Das Servo Modul ist ARMED: sein Pass-Through und seine zugeordneten Ausgänge geben Pulse aus. Sein Bildschirm zeigt welche.")
@@ -3539,8 +3545,8 @@ UI_TEXT(HG_ES_COUNT, 0,
     "The rows shown, of how many, and how many of all can run.",
     "Gezeigte Zeilen, von wie vielen, und wie viele davon laufen.")
 UI_TEXT(HG_ES_ITEM, 0,
-    "An item of the ESC's menu. KEEP leaves it, a change shows amber. A tap shows its values.",
-    "Ein Punkt im Menü des ESC. BEHALTEN lässt ihn, eine Änderung ist gelb. Tippen zeigt seine Werte.")
+    "An item of the ESC's menu. KEEP leaves it, a change has a cyan *. A tap shows its values.",
+    "Ein Punkt im Menü des ESC. BEHALTEN lässt ihn, eine Änderung hat ein * in Cyan. Tippen zeigt seine Werte.")
 UI_TEXT(HG_ES_NOTE_NAME, 0,
     "NOTE",
     "HINWEIS")
@@ -9909,8 +9915,8 @@ UI_TEXT(HG_SV_TITLE_READY, 0,
     "SERVO: READY AND START",
     "SERVO: BEREIT UND START")
 UI_TEXT(HG_SV_READY, 0,
-    "One row per check. Green met, amber done by the hold, red stops the hold; a tap fixes it or says why.",
-    "Eine Zeile je Prüfung. Grün erfüllt, gelb erledigt das Halten, rot sperrt es; Tippen behebt oder sagt warum.")
+    "One row per check. Green met, amber done by the hold, bolt on, cross stops; a tap fixes or says why.",
+    "Eine Zeile je Prüfung. Grün erfüllt, gelb durchs Halten, Blitz an, Kreuz sperrt; Tippen behebt oder erklärt.")
 UI_TEXT(HG_SV_RDY_RAIL, 0,
     "The meter the run reads, its volts and amps now.",
     "Das Messgerät des Laufs, seine Volt und Ampere jetzt.")
@@ -18364,8 +18370,8 @@ UI_TEXT(HG_SV_TITLE_DRV_READY, 0,
     "SERVO: READY AND ARM",
     "SERVO: BEREIT UND ARM")
 UI_TEXT(HG_SV_DRV_READY, 0,
-    "One row per check. Green met, amber done by ARM or to check, red stops ARM; a tap fixes or says why.",
-    "Eine Zeile je Prüfung. Grün erfüllt, gelb macht ARM oder prüfen, rot sperrt ARM; Tippen behebt oder erklärt.")
+    "One row per check. Green met, amber done by ARM or to check, bolt on, cross stops; a tap fixes or says why.",
+    "Eine Zeile je Prüfung. Grün erfüllt, gelb ARM oder prüfen, Blitz an, Kreuz sperrt; Tippen behebt oder erklärt.")
 UI_TEXT(HG_SV_DRV_RAIL, 0,
     "The servo rail's meter, its volts and amps now.",
     "Das Messgerät der Servoschiene, seine Volt und Ampere jetzt.")
@@ -20039,6 +20045,9 @@ UI_TEXT(SVN_LIVE_RAIL, 39,
 UI_TEXT(SVN_LIVE_RAIL_NONE, 39,
     "RAIL ON %s, NO PORT ON",
     "SCHIENE EIN %s, KEIN PORT EIN")
+UI_TEXT(SVN_LIVE_PORT, 39,
+    "Port switched on, rail off",
+    "Port eingeschaltet, Schiene aus")
 UI_TEXT(SVN_LIVE_NONE, 39,
     "NODE: NO OUTPUT LIVE",
     "MODUL: KEIN AUSGANG AKTIV")

@@ -355,6 +355,41 @@ static void numbers_whole(const char *const *want, int n_want,
     }
 }
 
+static gfx_color_t rgb(ui_color_id_t id)
+{
+    const uint32_t v = ui_theme_rgb24(UI_THEME_DARK, id);
+    return GFX_RGB((v >> 16) & 0xFFu, (v >> 8) & 0xFFu, v & 0xFFu);
+}
+
+/* ARMED stands on the red fill of the panel's band and SAFE in its well.  Two
+ * columns left of the pill's word, on its middle row. */
+TEST_CASE(the_pill_has_the_fills_of_the_panels_band)
+{
+    static const struct {
+        int id;
+        const char *word;
+        ui_color_id_t fill;
+    } k[] = {
+        { DM_MOTOR_ARMED, "ARMED 0:42", UI_C_DANGER_FILL },
+        { DM_MOTOR_SAFE, "SAFE", UI_C_PANEL_SUNK },
+    };
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        dial_model_t m;
+        dial_model(&m, k[i].id, DK_LANG_EN);
+        fits(&m, DK_LANG_EN, "pill");
+        int at = -1;
+        for (int n = 0; n < s_n; ++n) {
+            at = strcmp(s_seen[n].text, k[i].word) == 0 ? n : at;
+        }
+        CHECK(at >= 0);
+        if (at < 0) {
+            return;
+        }
+        const gfx_rect_t r = s_seen[at].ink;
+        CHECK(s_px[66 * DIAL_FACE_SIZE + r.x - 3] == rgb(k[i].fill));
+    }
+}
+
 TEST_CASE(a_value_face_shows_no_number_in_part)
 {
     static const struct {
@@ -410,6 +445,7 @@ int main(void)
     RUN(every_cell_lies_inside_radius_100);
     RUN(every_string_of_the_fixed_models_fits_where_it_is_drawn);
     RUN(every_string_fits_at_the_ends_of_every_field);
+    RUN(the_pill_has_the_fills_of_the_panels_band);
     RUN(a_value_face_shows_no_number_in_part);
     return test_summary("dial_fit");
 }

@@ -10,7 +10,7 @@
   min-height: 44px;
   padding: 0.6rem 1rem;
   border: 1px solid var(--link);
-  border-radius: 6px;
+  border-radius: 8px;
   font-weight: 600;
   text-decoration: none;
 }

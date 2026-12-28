@@ -746,7 +746,7 @@ void gfx_text_watch(gfx_text_watch_fn fn);
 
 #ifdef GFX_TEXT_TRACE
 /*
- * The fit check's view of a frame, compiled in only when GFX_TEXT_TRACE is
+ * The fit and the contrast check's view of a frame, compiled in only when GFX_TEXT_TRACE is
  * defined: the panel and the host suite build without it.  The harness
  * that defines GFX_TEXT_TRACE defines these two.  Coordinates are the
  * canvas's own; the harness maps a sub-canvas back to the panel from its
@@ -762,9 +762,10 @@ void gfx_text_watch(gfx_text_watch_fn fn);
  * @param s    The text.
  * @param box  The box gfx_text_in() was given; NULL from the other
  *             primitives.
+ * @param fg   The text's colour.
  */
 void gfx_trace_text(const gfx_canvas_t *c, int x, int y, int w, int h,
-                    const char *s, const gfx_rect_t *box);
+                    const char *s, const gfx_rect_t *box, gfx_color_t fg);
 /**
  * @brief Called for every filled rounded or chamfered rectangle: the shapes a
  * label sits inside.

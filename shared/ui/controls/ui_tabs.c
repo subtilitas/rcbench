@@ -14,6 +14,9 @@
 #include "ui_theme.h"
 #include "ui_widgets.h"
 
+/** @brief The gap between two tabs: 4px. */
+#define UI_TABS_GAP 4
+
 void ui_tabs_init(ui_tabs_t *t, const char *const *labels, int count,
                   gfx_rect_t row)
 {
@@ -30,7 +33,7 @@ void ui_tabs_init(ui_tabs_t *t, const char *const *labels, int count,
     if (count <= 0) {
         return;
     }
-    const int gap = 4;
+    const int gap = UI_TABS_GAP;
     const int w = (row.w - (count - 1) * gap) / count;
     for (int i = 0; i < UI_TABS_MAX; ++i) {
         t->text[i] = -1;
@@ -78,6 +81,14 @@ gfx_rect_t ui_tabs_tap_rect(const ui_tabs_t *t, int i)
     if (t->tap_h > 0) {
         r.y = t->tap_y;
         r.h = t->tap_h;
+    }
+    /* Two tabs meet in the middle of the gap between them. */
+    if (i > 0) {
+        r.x = (int16_t)(r.x - UI_TABS_GAP / 2);
+        r.w = (int16_t)(r.w + UI_TABS_GAP / 2);
+    }
+    if (i < t->count - 1) {
+        r.w = (int16_t)(r.w + UI_TABS_GAP / 2);
     }
     return r;
 }
@@ -165,39 +176,14 @@ void ui_tabs_render_locked(const ui_tabs_t *t, gfx_canvas_t *c, bool locked)
     /*
      * A segmented control: one sunken trough for the group, and the selected
      * tab as a raised segment inside it.  The strip stays quieter than the
-     * readings the screen exists to show.
+     * readings the screen exists to show.  Locked, the trough is outlined, the
+     * selection still legible, no accent.
      */
-    const gfx_rect_t first = t->rect[0];
-    const gfx_rect_t last  = t->rect[t->count - 1];
-    const int x = first.x - 3;
-    const int w = (last.x + last.w + 3) - x;
-    gfx_fill_round_rect(c, x, first.y - 3, w, first.h + 6, UI_R_CTL + 2,
-                        ui_theme_color(UI_C_PANEL_SUNK));
-
-    if (locked) {
-        /* A control that takes no press, as ui_button() draws one: the
-         * trough outlined, the selection still legible, no accent. */
-        gfx_draw_round_rect(c, x, first.y - 3, w, first.h + 6, UI_R_CTL + 2,
-                            UI_EDGE);
-    }
+    ui_seg_trough(c, t->rect[0], t->rect[t->count - 1], !locked);
 
     const gfx_font_t *f = ui_tabs_font(t);
     for (int i = 0; i < t->count; ++i) {
-        const bool on = (t->selected == i);
-        const gfx_rect_t r = t->rect[i];
-        if (on) {
-            gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CHIP,
-                                ui_theme_color(UI_C_PANEL_HI));
-        } else if (t->pressed == i && !locked) {
-            gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CHIP,
-                                ui_theme_color(UI_C_PANEL));
-        }
-        gfx_color_t ink = on ? ui_theme_color(UI_C_ACCENT)
-                             : ui_theme_color(UI_C_TEXT_DIM);
-        if (locked) {
-            ink = on ? ui_theme_color(UI_C_TEXT_DIM)
-                     : ui_theme_color(UI_C_TEXT_FAINT);
-        }
-        gfx_text_in(c, r, ui_tabs_label(t, i), f, ink, 1, GFX_ALIGN_CENTER);
+        ui_seg(c, t->rect[i], ui_tabs_label(t, i), t->selected == i, UI_ACCENT,
+               t->pressed == i, !locked, f);
     }
 }

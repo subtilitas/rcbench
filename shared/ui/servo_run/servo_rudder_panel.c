@@ -330,7 +330,7 @@ gfx_rect_t rudder_flap_rect(void)
 {
     return (gfx_rect_t){ RUD_FLAP_AX, RUD_FLAP_AY,
                          (int16_t)(PAD + LCARD_W - 10 - RUD_FLAP_AX),
-                         (int16_t)(CARD_FLOOR - RUD_FLAP_AY) };
+                         (int16_t)(CARD_FLOOR - 2 - RUD_FLAP_AY) };
 }
 
 gfx_rect_t rudder_len_value_rect(void)
@@ -788,8 +788,8 @@ static void draw_buttons(gfx_canvas_t *c)
 {
     static const char *const k_us[2] = { "1000us", "2000us" };
     const gfx_color_t fill = ui_theme_color(UI_C_PANEL_HI);
-    /* The three that drive the servo, and ZERO, green while they take a
-     * press; RESET MAX and AUTO neutral. */
+    /* What drives the servo is green while it takes a press; ZERO, which
+     * takes the present angle as zero, RESET MAX and AUTO neutral. */
     const gfx_color_t go = ui_action_fill(UI_ACTION_AVAILABLE);
     const bool live = value_live();
     if (!s.ra.view) {
@@ -807,7 +807,7 @@ static void draw_buttons(gfx_canvas_t *c)
                        s.rud.pressed == RUD_C_PLUS, live, SV_FONT_LABEL);
     }
     const bool idle = !servo_rauto_running(&s.ra.run);
-    ui_button_font(c, rudder_rect(RUD_C_ZERO), TR(RUD_ZERO), go,
+    ui_button_font(c, rudder_rect(RUD_C_ZERO), TR(RUD_ZERO), fill,
                    s.rud.pressed == RUD_C_ZERO, enc_shown() && idle,
                    SV_FONT_LABEL);
     ui_button_font(c, rudder_rect(RUD_C_RESET), TR(RUD_RESET_MAX), fill,
@@ -987,9 +987,7 @@ static void flap_part(gfx_canvas_t *c, int b)
 void rudder_render(gfx_canvas_t *c, int buf)
 {
     geo_follow_source();
-    const gfx_rect_t a = page_area();
-    gfx_fill_rect(c, a.x + 1, a.y + 1, a.w - 2, a.h - 2,
-                  ui_theme_color(UI_C_PANEL));
+    ui_card_clear(c, page_area(), ui_theme_color(UI_C_PANEL));
     draw_readout(c);
     draw_buttons(c);
     if (s.ra.view) {

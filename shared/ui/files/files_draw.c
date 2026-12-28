@@ -199,11 +199,10 @@ static void draw_row(gfx_canvas_t *c, int i, int idx, int y)
     const bool act = (i == s.active);
     const gfx_rect_t row = gfx_rect_make(FS_PANE_X(i) + FS_ROW_IN, y,
                                          FS_ROW_W, FS_ROW_H - 4);
-    gfx_fill_chamfer_rect(c, row.x, row.y, row.w, row.h, UI_CHAMFER_SM,
-                          on ? UI_PANEL_HI : UI_PANEL_SUNK);
+    ui_key_face(c, row, on ? UI_PANEL_HI : UI_PANEL_SUNK, UI_EDGE);
     if (on) {
-        gfx_fill_rect(c, row.x, row.y, 4, row.h,
-                      act ? UI_ACCENT : UI_TEXT_FAINT);
+        const gfx_rect_t m = ui_key_mark(row);
+        gfx_fill_rect(c, m.x, m.y, m.w, m.h, act ? UI_ACCENT : UI_TEXT_FAINT);
     }
     const bool locked = (e->place == FM_PLACE_LOCKED) || e->busy;
     const gfx_color_t ic = locked ? UI_WARN
@@ -241,14 +240,12 @@ static void draw_row(gfx_canvas_t *c, int i, int idx, int y)
 static void draw_bar(gfx_canvas_t *c, int i)
 {
     const gfx_rect_t t = FS_BAR(i);
-    gfx_fill_chamfer_rect(c, t.x, t.y, t.w, t.h, UI_CHAMFER_SM, UI_PANEL_SUNK);
     int ty;
     int th;
     fs_bar_thumb(i, &ty, &th);
     const gfx_color_t col = (s.pane[i].held > FS_ROWS) ? UI_ACCENT
                                                         : UI_PANEL_HI;
-    gfx_fill_chamfer_rect(c, t.x + 4, ty + 2, t.w - 8, th - 4, UI_CHAMFER_SM,
-                          col);
+    ui_scroll_bar(c, t, gfx_rect_make(t.x + 4, ty + 2, t.w - 8, th - 4), col);
 }
 
 /**

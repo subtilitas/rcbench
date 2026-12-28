@@ -165,7 +165,7 @@ export function layoutDoc(doc: Doc, css: Css, fonts: Fonts): Laid {
   const INK = token('--ink');
   const MUTED = token('--muted');
   const HAIR = token('--hair');
-  const GREY = token('--grey-bg');
+  const GREY = token('--key');
   const rgb = (c: RGB): string => c.map(num).join(' ');
   const capHeight = fonts.regular.font.capHeight / fonts.regular.font.unitsPerEm;
 

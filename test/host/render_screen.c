@@ -187,12 +187,45 @@ static void to_panel(const gfx_canvas_t *c, int *x, int *y)
     *y += (int)(off / W);
 }
 
+/**
+ * @brief The colour most pixels under a string have before it is drawn.
+ * @param c  The canvas.
+ * @param r  The string's box.
+ * @param bg Where the colour goes.
+ * @return false when the canvas clips the string away
+ */
+static bool ground_of(const gfx_canvas_t *c, gfx_rect_t r, gfx_color_t *bg)
+{
+    static uint16_t count[65536];
+    int most = 0;
+    gfx_rect_t v;
+
+    if (!gfx_rect_intersect(r, c->clip, &v)
+        || !gfx_rect_intersect(v, gfx_rect_make(0, 0, c->width, c->height),
+                               &v)) {
+        return false;
+    }
+    memset(count, 0, sizeof(count));
+    for (int y = v.y; y < v.y + v.h; ++y) {
+        for (int x = v.x; x < v.x + v.w; ++x) {
+            const gfx_color_t p = c->pixels[y * c->stride + x];
+            if (++count[p] > most) {
+                most = count[p];
+                *bg = p;
+            }
+        }
+    }
+    return most > 0;
+}
+
 void gfx_trace_text(const gfx_canvas_t *c, int x, int y, int w, int h,
-                    const char *s, const gfx_rect_t *box)
+                    const char *s, const gfx_rect_t *box, gfx_color_t fg)
 {
     if (s_trace == NULL || c == NULL || s == NULL || s[0] == '\0') {
         return;
     }
+    gfx_color_t bg = 0;
+    const bool seen = ground_of(c, gfx_rect_make(x, y, w, h), &bg);
     int cx = c->clip.x, cy = c->clip.y;
     to_panel(c, &x, &y);
     to_panel(c, &cx, &cy);
@@ -206,6 +239,9 @@ void gfx_trace_text(const gfx_canvas_t *c, int x, int y, int w, int h,
     }
     fprintf(s_trace, "T %d %d %d %d %d %d %d %d %d %d %d %d %s\n", x, y, w, h,
             cx, cy, c->clip.w, c->clip.h, bx, by, bw, bh, s);
+    if (seen) {
+        fprintf(s_trace, "C %d %d\n", (int)fg, (int)bg);
+    }
 }
 
 void gfx_trace_box(const gfx_canvas_t *c, int x, int y, int w, int h)
@@ -6601,6 +6637,11 @@ int main(int argc, char **argv)
     s_tone_fed = strcmp(view, "motor-stick-tone") == 0;
 
     ui_theme_set(light ? UI_THEME_LIGHT : UI_THEME_DARK);
+    /* tools/ui_contrast.py draws dimmed as well. */
+    const char *const dim = getenv("RENDER_BRIGHTNESS");
+    if (dim != NULL) {
+        ui_theme_set_brightness(atoi(dim));
+    }
     settings_set_store(&k_lang_store);
     settings_set_armed(router_armed);
     settings_init();

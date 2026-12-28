@@ -42,6 +42,11 @@ extern "C" {
  */
 #define UI_PLOT_LABELS_MIN_H 60
 
+/** @brief A line's width in a plot, px: a colour of 1px is hard to see. */
+#define UI_PLOT_LINE_W  2
+/** @brief The chosen line's width, px. */
+#define UI_PLOT_FOCUS_W 3
+
 /** @brief One series of a plot. */
 typedef struct {
     const char *name;  /**< the series' name */
@@ -210,6 +215,20 @@ int ui_plot_map_y(const ui_plot_t *p, int series, float value, int y0, int h);
  * @param r The plot's box.
  */
 void ui_plot_render(const ui_plot_t *p, gfx_canvas_t *c, gfx_rect_t r);
+
+/**
+ * @brief A line @p thick px wide: its pixels side by side where it is steep,
+ *        under one another where it is flat.
+ * @param c     The canvas.
+ * @param x0    Its first point's column.
+ * @param y0    Its first point's row.
+ * @param x1    Its last point's column.
+ * @param y1    Its last point's row.
+ * @param thick Its width, px.
+ * @param col   Its colour.
+ */
+void ui_plot_line(gfx_canvas_t *c, int x0, int y0, int x1, int y1, int thick,
+                  gfx_color_t col);
 
 /**
  * @brief A row of swatch + name + full scale, one entry per series.

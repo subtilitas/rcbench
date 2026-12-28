@@ -39,6 +39,7 @@
 
 #include "servo_node_drive.h"
 #include "picker_screen_rig.h"
+#include "bolt_look.h"
 
 #include "outputs_node.h"
 #include "outputs_pages.h"
@@ -54,6 +55,7 @@
 #include "link_pages_bind.h"
 #include "link_pages_identity.h"
 #include "link_pages_outputs.h"
+#include "link_pages_power.h"
 #include "link_pages_prog.h"
 
 #define NODE ((uint16_t)OUTBIND_BOARD_RSN9)
@@ -941,6 +943,11 @@ TEST_CASE(the_port_tags_follow_the_nodes_frame)
     push();
     CHECK_STR_EQ(outputs_node_port_tag(1u, &ink), "NO SWITCH");
     CHECK_STR_EQ(outputs_node_port_tag(2u, &ink), "ON");
+    CHECK_EQ(ink, UI_WARN);              /* no rail behind it: amber */
+    s_v.pw.state = LINK_PW_STATE_RUN;
+    s_v.f.flags |= RCNODE_SF_RAIL;
+    push();
+    CHECK_STR_EQ(outputs_node_port_tag(2u, &ink), "ON");
     CHECK_EQ(ink, UI_DANGER);
     CHECK_STR_EQ(outputs_node_port_tag(3u, &ink), "CRIT 4.0A");
     CHECK_EQ(ink, UI_DANGER);
@@ -1016,11 +1023,18 @@ TEST_CASE(the_node_view_draws_and_repaints_on_a_change)
     memset(s_px, 0, sizeof s_px);
     view()->render(&c, 0);
     CHECK_EQ(s_px[100], 0u);
-    /* A port switched on: repainted. */
+    /* A port switched on: repainted, its ON plain without the rail and behind
+     * the bolt with it. */
+    const gfx_rect_t all = gfx_rect_make(0, 0, SCREEN_W, SCREEN_H);
     s_v.f.port_on = 0x0004u;
     push();
     view()->render(&c, 0);
     CHECK(s_px[100] != 0u);
+    CHECK_EQ(bolts_in(&c, all), 0);
+    s_v.f.flags |= RCNODE_SF_RAIL;
+    push();
+    view()->render(&c, 0);
+    CHECK_EQ(bolts_in(&c, all), 1);
     /* Another frame buffer draws whole. */
     memset(s_px, 0, sizeof s_px);
     view()->render(&c, 1);

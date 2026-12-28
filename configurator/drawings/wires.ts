@@ -11,9 +11,9 @@ import type { Anchors, DrawingRecord } from './generate.ts';
  */
 export const BACKGROUNDS: Readonly<Record<string, string>> = {
   'light surface': '#ffffff',
-  'light page': '#f4f5f7',
-  'dark surface': '#171b22',
-  'dark page': '#0e1116',
+  'light page': '#e7effa',
+  'dark surface': '#0e1621',
+  'dark page': '#020509',
   'drawing card': '#efebe3',
 };
 

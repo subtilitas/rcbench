@@ -142,7 +142,7 @@ Jede Karte BEREIT und die Karte einer [Serie von MODELL](plane.md) zeigen den Zu
 | grüner Haken | erfüllt |
 | rotes Kreuz | fehlt: sperrt START, ARM oder VERBINDEN. Ein Ausgang, der an ist, sagt es: `EIN: UNTER 4.8V` |
 | grüner Pfeil | START, ARM oder VERBINDEN erledigt es selbst |
-| gelber Blitz | ein Ausgang ist über diese Zeile an |
+| roter Blitz | Spannung oder Pulse sind über diese Zeile an |
 | grauer Strich | nicht nötig: wartet auf PORT, oder der Teil ist aus |
 | gelbes Dreieck | sieh nach; es sperrt nichts. Eine Schiene mit `KEIN MESSWERT` kann an sein |
 

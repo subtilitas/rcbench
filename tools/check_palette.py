@@ -1,23 +1,30 @@
 #!/usr/bin/env python3
-"""Hold the 4 colours of LOGS' comparison apart for colour-blind eyes.
+"""Hold the palette of both themes to its limits.
 
-LOGS' comparison of up to 4 files (shared/ui/logs/log_compare_int.h) gives each
-file a colour: UI_C_TEXT, UI_C_VOLT, UI_C_POWER and UI_C_CURR.  This tool
-reads the base palettes of both themes from shared/theme/ui_theme.c and
-measures every pair of the 4 as the eye sees them:
+It reads the base palettes from shared/theme/ui_theme.c and checks
 
-- with normal colour vision;
-- under protanopia, deuteranopia and tritanopia, each simulated at
-  severity 1.0 with the matrices of Machado, Oliveira and Fernandes (2009)
-  in linear RGB (red, green, blue);
+- the contrast (Web Content Accessibility Guidelines 2.x) of every ink on every
+  ground it is drawn on (PAIRS): 4.5 to 1 for a word, 7 to 1 for the text,
+  labels and notes of the light theme, the theme for sunshine, and 3 to 1 for
+  the edge of a card;
+- the distance of colours that stand for different things (APART): the four
+  files LOGS compares, the quantities, a quantity and a state;
+- that no screen writes a colour of its own: a GFX_RGB in shared/ui stands in
+  LITERALS with its reason, or fails.  The nodes and the Dial draw with
+  the dark theme's roles: the same for their folders and NODE_LITERALS.
 
-as the CIE76 colour difference (Delta E, the distance in CIELAB, D65 white
-point).  The tool fails when a pair is closer than MIN_DELTA_E (28) in any
-of them.  The series colours of the plain plot (amber and green 9.1 apart
-for a deuteranope on the dark theme) are the reason for the rule.
+A distance is the CIE76 colour difference (Delta E, the distance in CIELAB, D65
+white point) in the vision where it is least: normal, protanopia, deuteranopia
+and tritanopia, each simulated at severity 1.0 with the matrices
+of Machado, Oliveira and Fernandes (2009) in linear RGB (red, green, blue).
 
-    tools/check_palette.py            each theme's closest pair a vision
-    tools/check_palette.py --check    and exit 1 under MIN_DELTA_E
+What the screens draw is measured by tools/ui_contrast.py.
+
+    tools/check_palette.py            the least contrast and distances
+    tools/check_palette.py --check    and exit 1 under a limit
+
+The ink ui_fill_ink() takes on a fill is checked at 20, 50 and 100%
+BRIGHTNESS: it reads as well as the better of the theme's two inks.
 
 The brightness and contrast settings scale the palette at run time; the
 figures are the base palette's.
@@ -36,10 +43,43 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 THEME = ROOT / "shared" / "theme" / "ui_theme.c"
 
+UI = ROOT / "shared" / "ui"
+
+#: The least contrast: a word, a word of the light theme, a card's edge.
+WORDS = 4.5
+WORDS_SUN = 7.0
+EDGES = 3.0
+
+#: The surfaces words stand on.
+GROUNDS = ("UI_C_BG", "UI_C_PANEL", "UI_C_PANEL_HI", "UI_C_PANEL_SUNK")
+#: The inks that hold WORDS_SUN in the light theme.
+SUN_INKS = ("UI_C_TEXT", "UI_C_TEXT_DIM", "UI_C_TEXT_FAINT")
+#: The colours of the quantities, one each on every device.
+QUANTITIES = ("UI_C_VOLT", "UI_C_CURR", "UI_C_POWER", "UI_C_RPM")
 #: The comparison's colours, file 1 to file 4.
-FILES = ("UI_C_TEXT", "UI_C_VOLT", "UI_C_POWER", "UI_C_CURR")
-#: The least CIE76 difference between two of them in any vision.
-MIN_DELTA_E = 28.0
+FILES = ("UI_C_FILE_1", "UI_C_FILE_2", "UI_C_FILE_3", "UI_C_FILE_4")
+#: The states a word tells.
+STATES = ("UI_C_OK", "UI_C_WARN", "UI_C_DANGER")
+#: The inks that are words on every surface.
+INKS = (*SUN_INKS, "UI_C_ACCENT", *STATES)
+
+#: Inks and the grounds each is drawn on.  UI_C_TEXT_OFF, the label of a key
+#: that takes no press and never a fact, has no limit.
+PAIRS = (
+    (INKS, GROUNDS),
+    ((*QUANTITIES, "UI_C_TEMP", "UI_C_MEASURED", *FILES),
+     ("UI_C_BG", "UI_C_PANEL", "UI_C_PANEL_SUNK")),
+    (("UI_C_TEXT_ON_FILL",), ("UI_C_ACCENT", "UI_C_OK", "UI_C_DANGER_FILL")),
+)
+#: The amber fill's ink: the page's in the light theme, whose amber is bright.
+AMBER_INK = {"dark": "UI_C_TEXT_ON_FILL", "light": "UI_C_TEXT"}
+
+#: The BRIGHTNESS steps the inks of a fill are checked at, percent.
+DIMS = (20, 50, 100)
+#: The fills that carry a word: STOP and every OFF, a warning, an ON, the act.
+FILLS = ("UI_C_DANGER_FILL", "UI_C_WARN_FILL", "UI_C_OK", "UI_C_ACCENT")
+#: How far under the better ink's contrast the ink of a fill may be.
+INK_SLACK = 0.98
 
 #: Linear-RGB matrices, severity 1.0 (Machado et al. 2009).
 VISIONS = {
@@ -54,6 +94,37 @@ VISIONS = {
                    (-0.078411, 0.930809, 0.147602),
                    (0.004733, 0.691367, 0.303900)),
 }
+
+#: Groups whose colours stand apart, the least distance of two of them and the
+#: visions it holds in.  A state always has its word or its sign beside it, and
+#: a quantity its unit: their distance counts for normal vision.
+APART = (
+    ("files", FILES, FILES, 28.0, tuple(VISIONS)),
+    ("quantities", QUANTITIES, QUANTITIES, 28.0,
+     tuple(VISIONS)),
+    ("a temperature", ("UI_C_TEMP",), QUANTITIES, 22.0, tuple(VISIONS)),
+    ("a command and its measurement", ("UI_C_ACCENT",), ("UI_C_MEASURED",),
+     40.0, ("normal",)),
+    ("a command and its measurement", ("UI_C_ACCENT",), ("UI_C_MEASURED",),
+     11.0, tuple(VISIONS)),
+    ("a quantity and a state", (*QUANTITIES, "UI_C_TEMP"), STATES, 23.0,
+     ("normal",)),
+)
+
+#: The files of shared/ui that hold colours of their own, and why.
+LITERALS = {
+    "outputs/picker_draw.c": "the picture of the module: board, pads, pins",
+    "outputs/picker_screen_int.h": "the picture of the module: its keys",
+}
+
+
+#: Where the nodes' and the Dial's screens are drawn.
+NODE_DIRS = ("firmware/node/main", "shared/dial")
+#: A colour written in numbers, or gfx.h's black and grey.  Its white stays:
+#: a pressed face and a key's hairline are blended toward it.
+NUMBERS = re.compile(r"GFX_RGB\(\s*\d|GFX_(?:GREY|BLACK|RED|GREEN|BLUE)\b")
+#: Their files with a colour of their own, and why.
+NODE_LITERALS: dict[str, str] = {}
 
 
 def read_palettes(text: str) -> dict[str, dict[str, tuple[int, int, int]]]:
@@ -120,56 +191,211 @@ def delta_e(a: tuple[float, float, float],
     return sum((p - q) ** 2 for p, q in zip(a, b, strict=True)) ** 0.5
 
 
-def closest(palette: dict[str, tuple[int, int, int]],
-            vision: str) -> tuple[float, str, str]:
-    """Returns the closest pair of FILES' colours in one vision.
+def contrast(a: tuple[int, int, int], b: tuple[int, int, int]) -> float:
+    """Returns the contrast of two 8-bit colours, 1 to 21."""
+    la, lb = (0.2126 * _linear(c[0]) + 0.7152 * _linear(c[1])
+              + 0.0722 * _linear(c[2]) for c in (a, b))
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def pixel(rgb: tuple[int, int, int], percent: int = 100,
+          ) -> tuple[int, int, int]:
+    """Returns a colour's 5-6-5 channels at a BRIGHTNESS."""
+    r, g, b = (v * percent // 100 for v in rgb)
+    return r >> 3, g >> 2, b >> 3
+
+
+def shown(rgb: tuple[int, int, int], percent: int) -> tuple[int, int, int]:
+    """Returns a colour as the panel shows it at a BRIGHTNESS, 8 bits."""
+    r, g, b = pixel(rgb, percent)
+    return r * 255 // 31, g * 255 // 63, b * 255 // 31
+
+
+def read_rule(text: str) -> tuple[list[int], list[int], int]:
+    """Reads what ui_fill_ink() of ui_widgets.c counts with.
+
+    Args:
+        text: The source of ui_widgets.c.
+
+    Returns:
+        The light of a 5-bit and of a 6-bit channel, and the glass's share:
+        one part in so many of full white's.
+    """
+    tables = [[int(v) for v in re.findall(r"\d+", body)]
+              for body in re.findall(r"k_light[56]\[\d+\] = \{(.*?)\};", text,
+                                     re.S)]
+    share = re.search(r"GLASS_LIGHT \(65535u \* 10000u / (\d+)u\)", text)
+    if len(tables) != 2 or share is None:
+        return [], [], 0
+    return tables[0], tables[1], int(share.group(1))
+
+
+def check_inks(palettes: dict[str, dict[str, tuple[int, int, int]]],
+               text: str | None = None) -> list[str]:
+    """Checks the ink ui_fill_ink() takes on each fill, dimmed as well.
+
+    Args:
+        palettes: read_palettes()'s.
+        text: The source of ui_widgets.c; None reads the tree's.
+
+    Returns:
+        A line a theme, fill and step of DIMS, "FAIL" first where the other
+        ink reads better.
+    """
+    if text is None:
+        text = (UI / "controls" / "ui_widgets.c").read_text(encoding="utf-8")
+    five, six, share = read_rule(text)
+    if (len(five), len(six)) != (32, 64) or not share:
+        return ["FAIL ui_widgets.c: no k_light5, k_light6 or GLASS_LIGHT"]
+    glass = 65535 * 10000 // share
+
+    def light(rgb: tuple[int, int, int], percent: int) -> int:
+        r, g, b = pixel(rgb, percent)
+        return 2126 * five[r] + 7152 * six[g] + 722 * five[b] + glass
+
+    lines = []
+    for theme, palette in sorted(palettes.items()):
+        inks = ("UI_C_TEXT", "UI_C_TEXT_ON_FILL")
+        if not {*inks, *FILLS} <= set(palette):
+            continue            # check_theme() names what is missing
+        for fill, percent in itertools.product(FILLS, DIMS):
+            t, o, f = (light(palette[c], percent) for c in (*inks, fill))
+            bright = f * f > t * o
+            ink = inks[1] if bright == (t > o) else inks[0]
+            ratio = {i: contrast(shown(palette[i], percent),
+                                 shown(palette[fill], percent)) for i in inks}
+            mark = ("FAIL" if ratio[ink] < INK_SLACK * max(ratio.values())
+                    else "ok  ")
+            lines.append(f"{mark} {theme:5} {ratio[ink]:5.2f} of "
+                         f"{max(ratio.values()):4.2f}  {ink} on {fill} at "
+                         f"{percent}%")
+    return lines
+
+
+def closest(palette: dict[str, tuple[int, int, int]], a: tuple[str, ...],
+            b: tuple[str, ...], visions: tuple[str, ...] = tuple(VISIONS),
+            ) -> tuple[float, str, str, str]:
+    """Returns the closest pair of two groups of colours.
 
     Args:
         palette: A theme's colours.
-        vision: A key of VISIONS.
+        a: The first group's ids.
+        b: The second's; the first's for the pairs within it.
+        visions: The keys of VISIONS to look with.
 
     Returns:
-        The difference and the two colour ids.
+        The difference, the vision and the two colour ids.
     """
-    labs = {cid: seen(palette[cid], vision) for cid in FILES}
-    return min((delta_e(labs[a], labs[b]), a, b)
-               for a, b in itertools.combinations(FILES, 2))
+    pairs = (itertools.combinations(a, 2) if a == b
+             else itertools.product(a, b))
+    return min((delta_e(seen(palette[p], v), seen(palette[q], v)), v, p, q)
+               for p, q in pairs for v in visions)
+
+
+def check_theme(theme: str,
+                palette: dict[str, tuple[int, int, int]]) -> list[str]:
+    """Checks one theme's contrasts and distances.
+
+    Args:
+        theme: "dark" or "light".
+        palette: Its colours.
+
+    Returns:
+        One line a check, "FAIL" first in one under its limit.
+    """
+    pairs = [(ink, ground, WORDS_SUN if theme == "light" and ink in SUN_INKS
+              else WORDS) for inks, grounds in PAIRS
+             for ink in inks for ground in grounds]
+    pairs.append((AMBER_INK[theme], "UI_C_WARN_FILL", WORDS))
+    pairs += [("UI_C_EDGE", g, EDGES) for g in ("UI_C_BG", "UI_C_PANEL")]
+    needed = ({p for pair in pairs for p in pair[:2]}
+              | {c for _, a, b, *_ in APART for c in (*a, *b)})
+    missing = sorted(needed - set(palette))
+    if missing:
+        return [f"FAIL {theme}: no {', '.join(missing)}"]
+    lines = []
+    for ink, ground, limit in pairs:
+        ratio = contrast(palette[ink], palette[ground])
+        mark = "FAIL" if ratio < limit else "ok  "
+        lines.append(f"{mark} {theme:5} {ratio:5.2f} of {limit:3.1f}  "
+                     f"{ink} on {ground}")
+    for what, a, b, limit, visions in APART:
+        d, vision, p, q = closest(palette, a, b, visions)
+        mark = "FAIL" if d < limit else "ok  "
+        lines.append(f"{mark} {theme:5} {d:5.1f} of {limit:3.0f}  {what}: "
+                     f"{p} {q}, {vision}")
+    return lines
+
+
+def check_literals(files: dict[str, str] | None = None) -> list[str]:
+    """Finds colours a screen writes itself.
+
+    Args:
+        files: Per path under shared/ui its source; None reads the tree's.
+
+    Returns:
+        A "FAIL" line a file with a GFX_RGB that LITERALS does not hold, and
+        an entry of LITERALS whose file holds none.
+    """
+    if files is None:
+        files = {p.relative_to(UI).as_posix(): p.read_text(encoding="utf-8")
+                 for p in sorted(UI.rglob("*.[ch]"))}
+    found = {name for name, text in files.items() if "GFX_RGB(" in text}
+    return ([f"FAIL shared/ui/{name}: a colour of its own; use a role of "
+             "ui_theme.h" for name in sorted(found - set(LITERALS))]
+            + [f"FAIL LITERALS: shared/ui/{name} holds no colour"
+               for name in sorted(set(LITERALS) - found)])
+
+
+def check_nodes(files: dict[str, str] | None = None) -> list[str]:
+    """Finds colours that a node's or the Dial's screen writes itself.
+
+    Args:
+        files: Per path from the repository's root its source; None reads
+            the tree's.
+
+    Returns:
+        A "FAIL" line a file with a colour of numbers that NODE_LITERALS
+        does not hold, and an entry of it whose file holds none.
+    """
+    if files is None:
+        files = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8")
+                 for d in NODE_DIRS
+                 for p in sorted((ROOT / d).rglob("*.[ch]"))}
+    found = {name for name, text in files.items() if NUMBERS.search(text)}
+    return ([f"FAIL {name}: a colour of its own; use a role of nui.h"
+             for name in sorted(found - set(NODE_LITERALS))]
+            + [f"FAIL NODE_LITERALS: {name} holds no colour"
+               for name in sorted(set(NODE_LITERALS) - found)])
 
 
 def check(text: str | None = None) -> list[str]:
-    """Measures every theme and vision.
+    """Checks every theme.
 
     Args:
         text: The source of ui_theme.c; None reads the tree's.
 
     Returns:
-        One line a theme and vision, "FAIL" in those under MIN_DELTA_E.
+        check_theme()'s lines, the dark theme's first.
     """
     src = THEME.read_text(encoding="utf-8") if text is None else text
-    lines = []
-    for theme, palette in sorted(read_palettes(src).items()):
-        missing = [cid for cid in FILES if cid not in palette]
-        if missing:
-            lines.append(f"FAIL {theme}: no {', '.join(missing)}")
-            continue
-        for vision in VISIONS:
-            d, a, b = closest(palette, vision)
-            mark = "FAIL" if d < MIN_DELTA_E else "ok  "
-            lines.append(f"{mark} {theme:5} {vision:12} {d:5.1f}  {a} {b}")
-    return lines
+    return [line for theme, palette in sorted(read_palettes(src).items())
+            for line in check_theme(theme, palette)]
 
 
 def main() -> int:
     """Runs the check.
 
     Returns:
-        0, or 1 with --check when a pair is under MIN_DELTA_E.
+        0, or 1 with --check when something is under its limit.
     """
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true",
-                    help="exit 1 when a pair is under MIN_DELTA_E")
+                    help="exit 1 under a limit")
     args = ap.parse_args()
-    lines = check()
+    lines = (check() + check_inks(read_palettes(
+        THEME.read_text(encoding="utf-8")))
+        + check_literals() + check_nodes())
     for line in lines:
         print(line)
     failed = any(line.startswith("FAIL") for line in lines)

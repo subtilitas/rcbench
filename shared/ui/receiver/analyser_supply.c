@@ -418,10 +418,14 @@ void analyser_supply_draw(gfx_canvas_t *c)
     if (r.w == 0) {
         return;
     }
-    gfx_text(c, r.x, r.y + 6, analyser_supply_text(0, line, sizeof(line)),
-             UI_FONT_FINE,
-             ui_theme_color(on ? UI_C_ACCENT
-                               : own_supply() ? UI_C_WARN : UI_C_TEXT), 1);
+    (void)analyser_supply_text(0, line, sizeof(line));
+    if (on) {
+        ui_text_on_in(c, gfx_rect_make(r.x, r.y + 6, r.w, UI_FONT_FINE->height),
+                      line, UI_FONT_FINE, GFX_ALIGN_LEFT);
+    } else {
+        gfx_text(c, r.x, r.y + 6, line, UI_FONT_FINE,
+                 ui_theme_color(own_supply() ? UI_C_WARN : UI_C_TEXT), 1);
+    }
     gfx_text(c, r.x, r.y + 26, analyser_supply_text(1, line, sizeof(line)),
              UI_FONT_FINE, ui_theme_color(UI_C_TEXT_DIM), 1);
 }

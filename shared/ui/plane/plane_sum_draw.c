@@ -76,9 +76,11 @@ void ps_draw_views(gfx_canvas_t *c)
         const gfx_rect_t r = pl_rect(PLANE_C_VIEW, i);
         const bool on = (i == 1) == (ps.view == (uint8_t)PS_VIEW_LIST);
         if (!gfx_rect_empty(r)) {
-            ui_button_font(c, r, ps_label(PLANE_C_VIEW, i, buf, sizeof(buf)),
-                           on ? UI_ACCENT : UI_PANEL_HI,
-                           pl_pressed(PLANE_C_VIEW, i), true, UI_FONT_BAND);
+            if (i == 0) {
+                ui_seg_trough(c, r, pl_rect(PLANE_C_VIEW, 1), true);
+            }
+            ui_seg(c, r, ps_label(PLANE_C_VIEW, i, buf, sizeof(buf)), on,
+                   UI_ACCENT, pl_pressed(PLANE_C_VIEW, i), true, UI_FONT_BAND);
         }
     }
 }
@@ -194,7 +196,7 @@ static void draw_column(gfx_canvas_t *c, const plane_sum_t *s, int x, int w,
     }
 }
 
-/** @brief A side of a row: its result's dot and its figures, or a word where
+/** @brief A side of a row: its result's sign and its figures, or a word where
  *         it has none.  @param c The canvas.  @param s The summary.
  *  @param e The side.  @param x Left.  @param y Top.  @param w Width. */
 static void draw_side(gfx_canvas_t *c, const plane_sum_t *s,
@@ -206,7 +208,7 @@ static void draw_side(gfx_canvas_t *c, const plane_sum_t *s,
     const int step = ((x == PS_DIFF_X ? PS_DIFF_W : PS_SIDE_W) - in)
                      / (int)s->figs;
     char buf[32], one[24];
-    gfx_fill_circle_aa(c, x + 10, y + 18, 6, ink);
+    pl_state_sign(c, x + 10, y + 18, ink);
     bool any = false;
     for (unsigned f = 0u; f < s->figs; ++f) {
         any = any || e->fig[f].known;
@@ -333,7 +335,8 @@ static void draw_row(gfx_canvas_t *c, const plane_sum_t *s, int i)
     const int x = (r.x == PL_X) ? PS_LEFT_X : PS_DIFF_X;
     char name[48], cut[48], mark[48];
     const char *owed = owed_text(w, mark, sizeof(mark));
-    ui_card(c, r, pl_pressed(PLANE_C_SUM_ROW, i) ? UI_PANEL_HI : UI_PANEL);
+    ui_key_face(c, r, pl_pressed(PLANE_C_SUM_ROW, i) ? UI_PANEL_HI : UI_PANEL,
+                UI_EDGE);
     ui_name_cut(ps_row_name(w, name, sizeof(name)), (x - r.x - 12) / 10, cut,
                 sizeof(cut));
     pb_line(c, r.x + 8, r.y + (owed[0] != '\0' ? 1 : 8), x - r.x - 10, cut,
@@ -564,7 +567,7 @@ static void draw_card(gfx_canvas_t *c, const plane_sum_t *s, int i)
     ui_name_cut(pl_pos_name(&ps.then, e->key, name, sizeof(name)), w / 12,
                 buf, sizeof(buf));
     pb_line(c, k.r.x + 10, k.r.y + 6, w, buf, UI_FONT_BODY, UI_TEXT);
-    gfx_fill_circle_aa(c, k.r.x + 18, k.r.y + 44, 7, ink);
+    pl_state_sign(c, k.r.x + 18, k.r.y + 44, ink);
     pb_line(c, k.r.x + 32, k.r.y + 32, w - 22, word, UI_FONT_BODY, ink);
     if (e->mark == (uint8_t)PLANE_MARK_NO_SERVO) {
         return;

@@ -274,21 +274,24 @@ static void draw_header(gfx_canvas_t *c)
         snprintf(shown, sizeof(shown), "%s", path);
     }
     int x = TV_L + 8;
+    const bool dirty = text_view_dirty();
+    if (dirty) {
+        x += gfx_text(c, x, TV_HDR_TY, UI_STAR, TV_FONT_LABEL, UI_ACCENT, 1);
+    }
     x += gfx_text(c, x, TV_HDR_TY, shown, TV_FONT_LABEL, UI_TEXT, 1) + 16;
     char size[24];
     files_size_text(size, sizeof(size), tv.size);
     x += gfx_text(c, x, TV_HDR_TY, size, TV_FONT_LABEL, UI_TEXT_FAINT, 1)
          + 16;
-    /* READ-ONLY in the viewer; EDITING, or MODIFIED in the warning colour
-     * while the text differs from the card, in the editor. */
-    const bool dirty = text_view_dirty();
+    /* READ-ONLY in the viewer; EDITING, or MODIFIED while the text differs
+     * from the card, in the editor. */
     const char *ro = !tv.edit ? TR(ED_READ_ONLY)
                      : dirty  ? TR(ED_MODIFIED)
                               : TR(ED_EDITING);
     const int pw = UI_PILL_INSET + gfx_text_width(TV_FONT_LABEL, ro, 1) + 12;
     ui_pill_font(c, gfx_rect_make(x, TV_HDR_Y + (TV_HDR_H - TV_PILL_H) / 2,
                                   pw, TV_PILL_H),
-                 ro, dirty ? UI_WARN : UI_TEXT_DIM, UI_PANEL_SUNK,
+                 ro, UI_TEXT_DIM, UI_PANEL_SUNK,
                  UI_PILL_INSET, TV_FONT_LABEL);
     const size_t lines = text_view_lines();
     const gfx_rect_t right = gfx_rect_make(TV_L, TV_HDR_Y, TV_W - 8, TV_HDR_H);
@@ -356,13 +359,12 @@ static void sentence(char *out, size_t n)
 static void draw_bar(gfx_canvas_t *c)
 {
     const gfx_rect_t t = tv_bar();
-    gfx_fill_chamfer_rect(c, t.x, t.y, t.w, t.h, UI_CHAMFER_SM, UI_PANEL_SUNK);
     int ty;
     int th;
     tv_bar_thumb(&ty, &th);
     const bool scrolls = !(text_view_at_start() && text_view_at_end());
-    gfx_fill_chamfer_rect(c, t.x + 4, ty + 2, t.w - 8, th - 4, UI_CHAMFER_SM,
-                          scrolls ? UI_ACCENT : UI_PANEL_HI);
+    ui_scroll_bar(c, t, gfx_rect_make(t.x + 4, ty + 2, t.w - 8, th - 4),
+                  scrolls ? UI_ACCENT : UI_PANEL_HI);
 }
 
 /** @brief One footer button: where, its words, whether it acts, its hit. */
@@ -483,7 +485,7 @@ static void draw_question(gfx_canvas_t *c)
         ui_button_font(c, TV_Q3_READ, TR(ED_READ_AGAIN), UI_PANEL_HI,
                        tv.press == TV_HIT_DISCARD, !tv.saving, TV_FONT_LABEL);
         ui_hold_button(c, TV_Q3_OVER, TR(ED_OVERWRITE), UI_PANEL_HI,
-                       UI_DANGER, &tv.over, false, tv_over_live(),
+                       UI_DANGER_FILL, &tv.over, false, tv_over_live(),
                        TV_FONT_LABEL);
         return;
     }

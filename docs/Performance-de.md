@@ -89,7 +89,7 @@ settings-sim                 3,374     422 KiB
 analyser-chrome             55,204    6900 KiB
 logs-chrome                 28,260    3532 KiB
 settings-chrome             35,958    4495 KiB
-settings-list-chrome        38,519    4815 KiB
+settings-list-chrome        38,727    4841 KiB
 balance-chrome              57,992    7249 KiB
 motor-stick-chrome          42,805    5351 KiB
 motor-wire-chrome           40,331    5041 KiB
@@ -102,6 +102,7 @@ wifi-idle                        0       0 KiB
 imu                              3       0 KiB
 imu-hold                       183      23 KiB
 balance-node                   683      85 KiB
+node-graph                  42,788    5348 KiB
 clear                       19,207    2401 KiB
 vlines                      10,201    1275 KiB
 hlines                         180      22 KiB
@@ -137,6 +138,7 @@ est. ms and est. fps: not measured
 | `imu` | SETUP > WIRELESS > IMU mit einem Winkelframe in jedem Frame, X 0.1° vom vorigen entfernt: die Wertfelder von Winkel X und Frames neu gezeichnet, jedes auf sich selbst beschnitten |
 | `imu-hold` | SETUP > WIRELESS > IMU bis KALIBRIEREN gescrollt, ein Finger auf dessen 2s HALTEN: KALIBRIEREN: der Knopf neu gezeichnet, auf sich selbst beschnitten |
 | `balance-node` | BALANCE mit verbundenem Auswuchtmodul und einem Bericht in jedem Frame, dessen Betrag, Winkel, Drehzahl und Qualität vom vorigen abweichen: die vier Werte VIBRATION, WINKEL, DREHZAHL und SIGNAL in ihren Boxen neu gezeichnet |
+| `node-graph` | GRAFIK auf SERVO MODUL mit einem Fenster des Moduls in jedem Frame: neun Grafiken neu gezeichnet. Das Modul sendet 10 oder 20 Fenster pro Sekunde |
 | `<screen>-sim` | derselbe Bildschirm mit dem SIMULATION-Watermark |
 | `<screen>-chrome` | derselbe Bildschirm, auf jedem Frame invalidiert |
 | `clear` | ein Löschen des ganzen Bildschirms |
@@ -276,6 +278,7 @@ im Modell. Sie erkennt nicht, ob ein Frame den nächsten Anzeigezeitpunkt verpas
 | `motor-stick` | 2.000 | ein Wachsen des ruhigen Frames von ESC STICK, 1.713 Fills in der Tabelle oben |
 | die zwei `-sim`-Modi | 3.600 | ein Watermark, das über die volle Canvas hinauswächst |
 | die zehn `-chrome`-Modi | 72.000 | ein wachsendes vollständiges Neuzeichnen |
+| `node-graph` | 52.000 | neun Grafiken der GRAFIK des Servo Moduls, die in einem Fenster mehr zeichnen |
 | `wifi-keys` | 42.000 | eine Taste der WLAN-Tastatur, die mehr als den Bildschirm neu zeichnet |
 
 `tools/check_docs.py` hält diese Tabelle an `CEILINGS` in
@@ -435,7 +438,7 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 
 | Task | Einstieg | Stack (Bytes) | Tiefste Kette (Bytes) | Reserve unter der Marge (Bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `main` | `main_task`, ruft `app_main` und betreibt die UI | 8.192 | 6.592 | 560 |
+| `main` | `main_task`, ruft `app_main` und betreibt die UI | 8.192 | 6.608 | 544 |
 | `control` | `control_task` | 6.144 | 4.256 | 848 |
 | `runlog` | `log_task` | 6.656 | 4.400 | 1.216 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3.072 | 1.168 | 864 |
@@ -548,7 +551,7 @@ oben ist deshalb eine Untergrenze:
   `CU_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  519
+  523
   solche Aufrufe sind von `main_task` aus erreichbar, die meisten in den
   Speicher- und Display-Treibern von ESP-IDF;
 - Sprünge über ein Register: eine Sprungtabelle, die in ihrer Funktion

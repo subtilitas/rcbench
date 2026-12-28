@@ -341,7 +341,7 @@ void hpn_value_text(const hpn_row_t *r, char *out, size_t n, bool *warn)
 {
     /* The draft: the servo read with the edits. */
     const hitec_image_t *img = hitec_prog_draft(&hp.prog);
-    const char *mark = hpn_row_edited(r) ? "*" : "";
+    const char *mark = hpn_row_edited(r) ? UI_STAR : "";
     const uint8_t layout = hitec_prog_layout(&hp.prog);
     const hitec_param_info_t *info;
     hitec_value_t v;

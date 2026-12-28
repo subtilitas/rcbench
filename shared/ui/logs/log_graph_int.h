@@ -27,8 +27,8 @@
  *
  * A SERVO run shows MORE > X AXIS: TIME and X AXIS: PULSE.  Over its pulse
  * (LOG_PRESET_SERVO_PULSE) it is an XY graph of `current`, `angle` and
- * `voltage`: the rows rising one trace, drawn 2px, the rows falling
- * another, drawn 1px in the dim shade of the series' colour, a new line
+ * `voltage`: the rows rising one trace, drawn 3px, the rows falling
+ * another, drawn 2px in the dim shade of the series' colour, a new line
  * at each reversal (log_sweep.h).  Over its time or its pulse, a sweep
  * that repeats adds its period to the summary line.
  *

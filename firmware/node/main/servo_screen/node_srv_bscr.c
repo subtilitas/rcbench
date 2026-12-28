@@ -16,9 +16,12 @@
 #define C_KEY   NUI_C_KEY              /**< a button's face */
 #define C_TEXT  NUI_C_TEXT             /**< text */
 #define C_DIM   NUI_C_DIM              /**< second texts */
-#define C_RED   GFX_RGB(255, 45, 85)   /**< FAILED, ALL OFF, NO */
-#define C_AMBER GFX_RGB(255, 200, 61)  /**< the window, unbonded, the hold */
-#define C_GREEN GFX_RGB(25, 230, 140)  /**< bonded, PAIRED */
+#define C_RED   NUI_C_ON               /**< FAILED, NO */
+#define C_STOP  NUI_C_STOP             /**< ALL OFF's face */
+#define C_AMBER NUI_C_WARN             /**< the window, unbonded */
+#define C_INK   NUI_C_INK              /**< words on red */
+#define C_GREEN NUI_C_OK               /**< bonded, PAIRED */
+#define C_HOLD  NUI_C_ACCENT           /**< PAIR, a hold's bar */
 /** @} */
 
 #define ROW_Y0    28  /**< the first row's top, px */
@@ -196,12 +199,12 @@ static void row(gfx_canvas_t *c, int i, const char *label, const char *value,
  * @brief A button: its word, `HOLD 2s` under it for a hold, the hold's bar.
  * @param c The canvas.  @param r Its box.  @param word Its word.
  * @param hint The line under it, or NULL.  @param pm The hold's bar.
- * @param ink Its word's colour.
+ * @param ink The colour of its word and of the bar.
  */
 static void button(gfx_canvas_t *c, gfx_rect_t r, const char *word, const char *hint,
                    uint16_t pm, gfx_color_t ink)
 {
-    gfx_fill_rect(c, r.x + 1, r.y + 1, r.w - 2, r.h - 2, C_KEY);
+    nui_key(c, gfx_rect_make(r.x + 1, r.y + 1, r.w - 2, r.h - 2), C_KEY, C_KEY);
     const gfx_font_t *f = gfx_text_width(&gfx_font_8x16, word, 1) <= r.w - 6
                           ? &gfx_font_8x16 : &gfx_font_6x12;
     const int ty = hint != NULL ? r.y + 6 : r.y + (r.h - f->height) / 2;
@@ -211,8 +214,8 @@ static void button(gfx_canvas_t *c, gfx_rect_t r, const char *word, const char *
                     C_DIM, 1, GFX_ALIGN_CENTER);
     }
     if (pm > 0u) {
-        gfx_fill_rect(c, r.x + 2, r.y + r.h - 5, (int)((uint32_t)(r.w - 4) * pm / 1000u), 3,
-                      C_AMBER);
+        gfx_fill_rect(c, r.x + 9, r.y + r.h - 5, (int)((uint32_t)(r.w - 18) * pm / 1000u), 3,
+                      ink);
     }
 }
 
@@ -297,7 +300,7 @@ void nbs_draw(gfx_canvas_t *c, const nss_model_t *m)
     state_area(c, m);
     const gfx_rect_t off = nbs_off_rect(m);
     if (off.w > 0) {
-        nui_button(c, off, nss_text(NSS_T_B_ALL_OFF, L), &gfx_font_10x20, C_RED, C_TEXT);
+        nui_button(c, off, nss_text(NSS_T_B_ALL_OFF, L), &gfx_font_10x20, C_STOP, C_INK);
     }
     const char *hold = nss_text(NSS_T_B_HOLD, L);
     if (nbs_comparing(m)) {
@@ -307,13 +310,13 @@ void nbs_draw(gfx_canvas_t *c, const nss_model_t *m)
         nsm_draw_back(c, m);
         return;
     }
-    const gfx_color_t ink = m->bond.st == NBD_P_WAIT ? C_DIM : C_AMBER;
+    const bool wait = m->bond.st == NBD_P_WAIT;
     button(c, nbs_btn_rect(m, NBS_B_PAIR), nss_text(NSS_T_B_PAIR, L), hold,
-           bar_of(m, NSS_HOLD_B_PAIR), ink);
+           bar_of(m, NSS_HOLD_B_PAIR), wait ? C_DIM : C_HOLD);
     button(c, nbs_btn_rect(m, NBS_B_FORGET), nss_text(NSS_T_B_FORGET, L), hold,
-           bar_of(m, NSS_HOLD_B_FORGET), ink);
+           bar_of(m, NSS_HOLD_B_FORGET), wait ? C_DIM : C_RED);
     button(c, nbs_btn_rect(m, NBS_B_APP),
            nss_text(m->bond.app_mode ? NSS_T_B_SW_OFF : NSS_T_B_SW_ON, L), hold,
-           bar_of(m, NSS_HOLD_B_APP), ink);
+           bar_of(m, NSS_HOLD_B_APP), wait ? C_DIM : C_TEXT);
     nsm_draw_back(c, m);
 }

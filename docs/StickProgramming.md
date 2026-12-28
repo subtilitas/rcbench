@@ -277,7 +277,7 @@ each with the moment it is due:
 | `before_power_off` | stops after the store's last move, with the ESC powered and the stick where the store left it, and switches the supply off only on DONE. Nobody touches the ESC: the operator watches it confirm the value (tones, LED) |
 | `after_programming` | shows it on the result |
 
-A profile with manual steps shows MANUAL INTERVENTION REQUIRED in red in the
+A profile with manual steps shows MANUAL INTERVENTION REQUIRED in amber in the
 header of its item list. A tap opens the steps over the whole screen: when
 each is due, what it is, and whether the run asks for it. They open by
 themselves the first time the profile is opened after a start; OK closes

@@ -171,8 +171,8 @@ static void draw_lane(gfx_canvas_t *c, const analyser_lanes_t *l, int ch)
         snprintf(val, sizeof(val), "---");
     }
     /* S.BUS: the pulse over the count the receiver sent, the count in the
-     * 6 x 12 face under it, so the scale in force can be checked against
-     * the receiver. */
+     * same face under it in the dim ink, so the scale in force can be
+     * checked against the receiver. */
     const bool both = used && l->show_raw && l->raw != NULL;
 
     gfx_text_in(c, (gfx_rect_t){ (int16_t)vx, (int16_t)(both ? mid - 17 : mid - 8),
@@ -185,9 +185,9 @@ static void draw_lane(gfx_canvas_t *c, const analyser_lanes_t *l, int ch)
         char rv[8];
 
         snprintf(rv, sizeof(rv), "%u", (unsigned)l->raw[ch]);
-        gfx_text_in(c, (gfx_rect_t){ (int16_t)vx, (int16_t)(mid + 2),
-                                     (int16_t)VAL_W, 12 },
-                    rv, &gfx_font_6x12, ui_theme_color(UI_C_TEXT_FAINT), 1,
+        gfx_text_in(c, (gfx_rect_t){ (int16_t)vx, (int16_t)mid,
+                                     (int16_t)VAL_W, 16 },
+                    rv, AN_FONT_FINE, ui_theme_color(UI_C_TEXT_DIM), 1,
                     GFX_ALIGN_RIGHT);
     }
 }

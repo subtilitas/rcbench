@@ -22,8 +22,11 @@
  * Nothing scrolls by a drag: a list longer than its room has a button for
  * its next page.
  *
- * The colours are the display node's (node_ui.h): nui_color() maps the
- * panel's palette ids to them.
+ * The colours are the panel's dark theme (ui_theme.c): nui_color() by role,
+ * the NUI_C_* names for the roles a node's screen draws with.  The shapes are
+ * the panel's too (ui_shapes.h): a cut corner says something (nui_card(),
+ * nui_tag()), a round one takes a finger (nui_key()).  What is on is red with
+ * a bolt (nui_bolt()).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -34,6 +37,7 @@
 #include <stdint.h>
 
 #include "gfx.h"
+#include "ui_theme.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -321,6 +325,67 @@ unsigned nui_clipped(void);
  * @return the colour
  */
 gfx_color_t nui_color(uint8_t id);
+
+/** @brief The colours of a node's screen, by the panel's roles. @{ */
+#define NUI_C_BG     nui_color(UI_C_BG)           /**< the screen */
+#define NUI_C_BAND   nui_color(UI_C_PANEL)        /**< a title band */
+#define NUI_C_CARD   nui_color(UI_C_PANEL)        /**< a card, a graph */
+#define NUI_C_WELL   nui_color(UI_C_PANEL_SUNK)   /**< a field, SAFE's chip */
+#define NUI_C_KEY    nui_color(UI_C_PANEL_HI)     /**< a key's face */
+#define NUI_C_EDGE   nui_color(UI_C_EDGE)         /**< a card's edge */
+#define NUI_C_LINE   nui_color(UI_C_GRID)         /**< separators, gridlines */
+#define NUI_C_TEXT   nui_color(UI_C_TEXT)         /**< text */
+#define NUI_C_DIM    nui_color(UI_C_TEXT_DIM)     /**< second lines, values */
+#define NUI_C_INK    nui_color(UI_C_TEXT_ON_FILL) /**< a word on a fill */
+#define NUI_C_ACCENT nui_color(UI_C_ACCENT)       /**< a name, a choice, a primary key */
+#define NUI_C_OK     nui_color(UI_C_OK)           /**< linked, a key that switches on */
+#define NUI_C_WARN   nui_color(UI_C_WARN)         /**< a refusal, look here */
+#define NUI_C_ON     nui_color(UI_C_DANGER)       /**< what is on, a lost link: words, lines */
+#define NUI_C_STOP   nui_color(UI_C_DANGER_FILL)  /**< ARMED, STOP and OFF: fills */
+/** @} */
+
+/**
+ * @brief The ink of a word on a face: dark on a light one, else light, the
+ *        one that reads better.
+ * @param face The face's colour.
+ * @return The ink.
+ */
+gfx_color_t nui_ink(gfx_color_t face);
+
+/**
+ * @brief A card: it says something, so two corners are cut.
+ * @param c The canvas.  @param r The card.  @param fill Its ground.
+ * @param edge Its edge.
+ */
+void nui_card(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill,
+              gfx_color_t edge);
+
+/**
+ * @brief A key: it takes a finger, so its corners are round.
+ * @param c The canvas.  @param r The key.  @param fill Its face.
+ * @param edge Its edge; the face's colour for none.
+ */
+void nui_key(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill,
+             gfx_color_t edge);
+
+/**
+ * @brief The panel's name tag: a face in the accent with the top right and
+ *        the bottom left corner cut, and a word on it.
+ * @param c The canvas.  @param r The tag.  @param s The word.
+ * @param f Its font.  @param cut The cut, px.
+ */
+void nui_tag(gfx_canvas_t *c, gfx_rect_t r, const char *s,
+             const gfx_font_t *f, int cut);
+
+/** @brief The bolt's room before a word, px. */
+#define NUI_BOLT_W 10
+
+/**
+ * @brief The bolt of what is on, 7 x 11px.
+ * @param c The canvas.  @param x Its center.  @param y Its center.
+ * @param ink Its colour.
+ */
+void nui_bolt(gfx_canvas_t *c, int x, int y, gfx_color_t ink);
 
 /** @brief The most rectangles nui_dirty() hands out; past it the
  *  cheapest join takes a slot. */

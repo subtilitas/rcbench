@@ -235,7 +235,16 @@ TEST_CASE(tabs_take_their_press_on_the_rows_given)
     CHECK_EQ(t.rect[0].h, drawn.h);
     CHECK_EQ(ui_tabs_tap_rect(&t, 1).y, 4);
     CHECK_EQ(ui_tabs_tap_rect(&t, 1).h, 48);
-    CHECK_EQ(ui_tabs_tap_rect(&t, 1).x, t.rect[1].x);
+    /* Tabs meet in the middle of the gap between them, the outer ends stay. */
+    CHECK_EQ(ui_tabs_tap_rect(&t, 0).x, t.rect[0].x);
+    for (int i = 0; i < 2; ++i) {
+        const gfx_rect_t l = ui_tabs_tap_rect(&t, i);
+        const gfx_rect_t r = ui_tabs_tap_rect(&t, i + 1);
+        CHECK_EQ(l.x + l.w, r.x);
+        CHECK_EQ(r.x, (t.rect[i].x + t.rect[i].w + t.rect[i + 1].x) / 2);
+    }
+    CHECK_EQ(ui_tabs_tap_rect(&t, 2).x + ui_tabs_tap_rect(&t, 2).w,
+             t.rect[2].x + t.rect[2].w);
     CHECK_EQ(ui_tabs_tap_rect(&t, 3).w, 0);
     CHECK_EQ(ui_tabs_tap_rect(&t, -1).w, 0);
     CHECK_EQ(ui_tabs_tap_rect(NULL, 0).w, 0);

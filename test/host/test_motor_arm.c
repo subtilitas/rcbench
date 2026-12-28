@@ -617,12 +617,12 @@ TEST_CASE(the_throttle_is_dimmed_and_says_arm_first_while_disarmed)
 {
     fresh();
     picture(fb);
-    const gfx_color_t sunk  = ui_theme_color(UI_C_PANEL_SUNK);
+    const gfx_color_t key   = ui_theme_color(UI_C_PANEL_HI);
     const gfx_color_t thumb = ui_theme_color(UI_C_TEXT);
     /* Inside each step button, clear of its label; and on the thumb, which
      * at 0% is centered 10px into the track, between its grip lines. */
     const gfx_color_t down_off = px(DOWN_X - 16, TRACK_Y - 12);
-    CHECK(down_off != sunk);
+    CHECK(down_off != key);
     CHECK_EQ(px(UP_X - 16, TRACK_Y - 12), down_off);
     CHECK(px(TRACK_X + 10, TRACK_Y - 15) != thumb);
     CHECK(arm_first_px() > 0);
@@ -631,8 +631,8 @@ TEST_CASE(the_throttle_is_dimmed_and_says_arm_first_while_disarmed)
     CHECK(arm());
     settle();
     picture(fb);
-    CHECK_EQ(px(DOWN_X - 16, TRACK_Y - 12), sunk);
-    CHECK_EQ(px(UP_X - 16, TRACK_Y - 12), sunk);
+    CHECK_EQ(px(DOWN_X - 16, TRACK_Y - 12), key);
+    CHECK_EQ(px(UP_X - 16, TRACK_Y - 12), key);
     CHECK_EQ(px(TRACK_X + 10, TRACK_Y - 15), thumb);
     CHECK_EQ(arm_first_px(), 0);
     CHECK(hint_px() > 0);
@@ -656,8 +656,8 @@ TEST_CASE(the_throttle_is_dimmed_from_the_disarm_tap_to_its_answer)
     CHECK(arm());
     settle();
     picture(fb);
-    const gfx_color_t sunk = ui_theme_color(UI_C_PANEL_SUNK);
-    CHECK_EQ(px(DOWN_X - 16, TRACK_Y - 12), sunk);
+    const gfx_color_t key = ui_theme_color(UI_C_PANEL_HI);
+    CHECK_EQ(px(DOWN_X - 16, TRACK_Y - 12), key);
     CHECK_EQ(arm_first_px(), 0);
 
     feed_tap(FEED_LONE, ARM_X, ARM_Y);          /* DISARM, not yet taken */
@@ -668,8 +668,8 @@ TEST_CASE(the_throttle_is_dimmed_from_the_disarm_tap_to_its_answer)
         }
         ui_router_tick(0.026f);
         ui_router_render(&cv, 0);
-        CHECK(px(DOWN_X - 16, TRACK_Y - 12) != sunk);
-        CHECK(px(UP_X - 16, TRACK_Y - 12) != sunk);
+        CHECK(px(DOWN_X - 16, TRACK_Y - 12) != key);
+        CHECK(px(UP_X - 16, TRACK_Y - 12) != key);
         CHECK(px(TRACK_X + 10, TRACK_Y - 15) != ui_theme_color(UI_C_TEXT));
         CHECK(arm_first_px() > 0);
         CHECK_EQ(hint_px(), 0);
@@ -683,7 +683,7 @@ TEST_CASE(the_throttle_is_dimmed_from_the_disarm_tap_to_its_answer)
     CHECK(arm());
     settle();
     picture(fb);
-    CHECK_EQ(px(DOWN_X - 16, TRACK_Y - 12), sunk);
+    CHECK_EQ(px(DOWN_X - 16, TRACK_Y - 12), key);
     CHECK_EQ(arm_first_px(), 0);
     CHECK(hint_px() > 0);
 }

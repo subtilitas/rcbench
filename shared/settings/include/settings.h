@@ -918,6 +918,20 @@ const settings_store_t *settings_nvs_store(void);
  */
 bool settings_dirty(void);
 
+/**
+ * @brief Whether one value in force differs from the stored copy.
+ * @param id The setting.
+ * @return true while a save would change it; false for no setting
+ */
+bool settings_unsaved(setting_id_t id);
+
+/**
+ * @brief Whether one string in force differs from the stored copy.
+ * @param id The string.
+ * @return true while a save would change it; false for no string
+ */
+bool settings_text_unsaved(setting_text_id_t id);
+
 /* ------------------------------------------------------ the stored copy */
 
 /*

@@ -191,10 +191,10 @@ TEST_CASE(every_class_is_drawn_in_its_own_colour)
     strcat(cls, "]");
     CHECK(strstr(html, cls) != NULL);
     /* The label class, which the panel draws in TEXT_DIM: #84acca in the
-     * dark palette, #46586c in the light one. */
+     * dark palette, #203444 in the light one. */
     CHECK_EQ(k_role[TEXT_HL_LABEL], UI_C_TEXT_DIM);
     CHECK(strstr(html, "--h-lb:#84acca;") != NULL);
-    CHECK(strstr(html, "--h-lb:#46586c;") != NULL);
+    CHECK(strstr(html, "--h-lb:#203444;") != NULL);
 }
 
 /* The page's tokens and the panel's role each stands for. */
@@ -205,7 +205,8 @@ static const struct {
     { "bg", UI_C_PANEL },       { "fg", UI_C_TEXT },
     { "dim", UI_C_TEXT_DIM },   { "faint", UI_C_TEXT_FAINT },
     { "ln", UI_C_EDGE },        { "hi", UI_C_ACCENT },
-    { "ac", UI_C_POWER },       { "warn", UI_C_WARN },
+    { "on", UI_C_TEXT_ON_FILL }, { "key", UI_C_PANEL_HI },
+    { "warn", UI_C_WARN },      { "hold", UI_C_WARN_FILL },
 };
 
 /* The block of the page's tokens that starts at @p from, up to its "}". */
@@ -234,6 +235,11 @@ static void check_tokens(const char *block, ui_theme_id_t theme)
             T_FAIL("theme %d: no \"%s\"", (int)theme, want);
         }
     }
+    snprintf(want, sizeof(want), "--pg-ink:#%06lx",
+             (unsigned long)ui_theme_rgb24(theme, theme == UI_THEME_DARK
+                                                      ? UI_C_TEXT_ON_FILL
+                                                      : UI_C_TEXT));
+    CHECK(strstr(block, want) != NULL);
     snprintf(want, sizeof(want), "--pg-sel:#%06lx33",
              (unsigned long)ui_theme_rgb24(theme, UI_C_ACCENT));
     CHECK(strstr(block, want) != NULL);

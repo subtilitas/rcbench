@@ -102,7 +102,7 @@ static const char *note_text(const nb_t *s, uint8_t lang, uint8_t *ink)
 }
 
 /**
- * @brief The SAVE button: SAVE in green while something differs, SAVED dim
+ * @brief The SAVE button: SAVE in the accent while something differs, SAVED dim
  *        otherwise.
  * @param s    the state
  * @param lang RCNODE_LANG_*
@@ -195,7 +195,7 @@ static void page_boot(const nb_t *s, const nb_live_t *l, uint32_t now,
                          gfx_rect_make(x0 + 40, g->bar_y, x1 - x0 - 80, 6),
                          0u);
             it->v = permille(left, NB_BOOT_MS);
-            it->ink = UI_C_WARN;
+            it->ink = UI_C_ACCENT;
         }
     }
     (void)nui_span(f, g->btn_y, g->btn_y + g->btn_h, &x0, &x1);
@@ -703,7 +703,7 @@ void nb_page_power(const nb_t *s, const nb_live_t *l,
         const nui_btn_t b[2] = {
             { nb_tx(lang, DIAL_SWOFF_KEEP_ON), NB_A_KEEP, 0u,
               o->focus_off ? 0u : NUI_F_ON },
-            { nb_tx(lang, DIAL_SWOFF_OFF), NB_A_OFF, UI_C_DANGER,
+            { nb_tx(lang, DIAL_SWOFF_OFF), NB_A_OFF, UI_C_DANGER_FILL,
               o->focus_off ? NUI_F_ON : 0u },
         };
         nui_buttons(p, mid - 24, b, 2u);

@@ -70,6 +70,8 @@ static unsigned      s_lost_seen; /**< of them taken, control task */
 static atomic_uint   s_errors;    /**< the pair's errors */
 static uint32_t      s_err_told;  /**< the errors panel_pair_alert() named */
 static atomic_uint   s_chip;      /**< UI_NODE_* for the frame task */
+static atomic_uint   s_waits;     /**< pair_waits_t for the frame task */
+static atomic_bool   s_loud;      /**< not bench_pair_quiet() */
 static uint32_t      s_run_ask;   /**< a MOTOR & ESC run's stamp while its
                                        ARM waits, 0 none; control task */
 static atomic_bool   s_run;       /**< the pair holds such a run */
@@ -258,6 +260,8 @@ void panel_pair_service(void)
     }
     atomic_store(&s_node_live, srv_pair_node_live(&n, (uint8_t)s_pair.st));
     atomic_store(&s_chip, (unsigned)bench_pair_chip(&s_pair, &l, &n));
+    atomic_store(&s_waits, (unsigned)bench_pair_waits(&s_pair, &l, &n));
+    atomic_store(&s_loud, !bench_pair_quiet(&s_pair, &l, &n));
 }
 
 pair_why_t panel_pair_arm_run(const pair_need_t *need, uint32_t ask)
@@ -342,4 +346,14 @@ const char *panel_pair_alert(void)
 uint8_t panel_pair_chip(void)
 {
     return (uint8_t)atomic_load(&s_chip);
+}
+
+uint8_t panel_pair_waits(void)
+{
+    return (uint8_t)atomic_load(&s_waits);
+}
+
+bool panel_pair_quiet(void)
+{
+    return !atomic_load(&s_loud);
 }

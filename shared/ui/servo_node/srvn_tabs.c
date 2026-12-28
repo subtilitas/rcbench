@@ -120,6 +120,16 @@ static const char *port_word(unsigned k, gfx_color_t *ink)
 }
 
 /**
+ * @brief Whether port @p k is on: its word takes a bolt.
+ * @param k The port.
+ * @return true while it is on with the rail on, and has not tripped
+ */
+static bool port_on(unsigned k)
+{
+    return srvn_port_live(&sn.view, k);
+}
+
+/**
  * @brief The column heads.
  * @param c The canvas.  @param pass PASS's, else CHANNELS'.
  */
@@ -177,11 +187,9 @@ static const char *pulse_text(unsigned us, bool lost, char *buf, size_t n)
 static void row_ground(gfx_canvas_t *c, int y, int h, unsigned k, const gfx_font_t *f)
 {
     const bool down = sn_pressed(SRVN_P_ROW, (int)k);
-    gfx_fill_round_rect(c, SN_X0, y, SN_X1 - SN_X0, h, UI_R_CHIP,
-                        down ? UI_PANEL_HI : UI_PANEL);
-    if ((sn.view.f.tripped & (1u << k)) != 0u && srvn_up(&sn.view)) {
-        gfx_draw_round_rect(c, SN_X0, y, SN_X1 - SN_X0, h, UI_R_CHIP, UI_DANGER);
-    }
+    const bool tripped = (sn.view.f.tripped & (1u << k)) != 0u && srvn_up(&sn.view);
+    ui_key_face(c, gfx_rect_make(SN_X0, y, SN_X1 - SN_X0, h), down ? UI_PANEL_HI : UI_PANEL,
+                tripped ? UI_DANGER : UI_EDGE);
     char t[4];
     snprintf(t, sizeof(t), "S%u", k + 1u);
     cell(c, C_CH_X, 40, y, h, t, f, UI_TEXT, GFX_ALIGN_LEFT);
@@ -200,7 +208,12 @@ void sn_draw_channels(gfx_canvas_t *c)
         sn_draw_src(c, gfx_rect_make(SN_SRC_X, y + 3, SN_SRC_W, h - 6), k, tap_src);
         gfx_color_t ink;
         const char *pw = port_word(k, &ink);
-        cell(c, C_PORT_X, C_PORT_W, y, h, pw, UI_FONT_LABEL, ink, GFX_ALIGN_LEFT);
+        const int in = port_on(k) ? UI_BOLT_W : 0;
+        if (in != 0) {
+            ui_bolt(c, C_PORT_X + 5, y + h / 2, ink);
+        }
+        cell(c, C_PORT_X + in, C_PORT_W - in, y, h, pw, UI_FONT_LABEL, ink,
+             GFX_ALIGN_LEFT);
         const rcnode_srv_ch_t *ch = &v->w.win.ch[k];
         const bool lost = win && (v->w.win.lost & (1u << k)) != 0u;
         char t[24];
@@ -361,10 +374,9 @@ static void rail_card(gfx_canvas_t *c)
 {
     const srv_view_t *v = &sn.view;
     const bool up = srvn_up(v);
-    gfx_fill_round_rect(c, SN_X0, SN_BODY_Y, SN_CARD_W, SN_FLOOR - SN_BODY_Y, UI_R_CARD,
-                        UI_PANEL);
-    cell(c, SN_X0 + 12, 200, SN_BODY_Y + 4, 20, TR(SVN_RAIL_CARD), UI_FONT_LABEL,
-         UI_ACCENT, GFX_ALIGN_LEFT);
+    ui_card(c, gfx_rect_make(SN_X0, SN_BODY_Y, SN_CARD_W, SN_FLOOR - SN_BODY_Y), UI_PANEL);
+    ui_panel_header(c, gfx_rect_make(SN_X0, SN_BODY_Y, SN_CARD_W, SN_FLOOR - SN_BODY_Y),
+                    TR(SVN_RAIL_CARD), UI_ACCENT);
     char t[48], u[16];
     /* The number in the numbers' face, which holds no letters; its unit
      * beside it in the body face. */
@@ -400,7 +412,7 @@ static void rail_card(gfx_canvas_t *c)
         sn_draw_hold(c, SRVN_P_MV_SET, 0, t, UI_ACTION_ACTIVE);
     } else {
         const gfx_rect_t r = srvn_part_rect(SRVN_P_MV_SET, 0);
-        gfx_fill_chamfer_rect(c, r.x, r.y, r.w, r.h, UI_CHAMFER_SM, UI_PANEL_SUNK);
+        ui_well(c, r, UI_PANEL_SUNK);
         cell(c, r.x + 10, r.w - 20, r.y, r.h, sn.mv != 0u ? srvn_fmt_v(sn.mv, u, sizeof(u))
                                                          : k_none,
              &gfx_font_12x24, UI_VOLT, GFX_ALIGN_LEFT);
@@ -448,14 +460,17 @@ static void port_tile(gfx_canvas_t *c, unsigned k)
     const gfx_rect_t b = srvn_part_rect(SRVN_P_PORT, (int)k);
     const gfx_rect_t r = gfx_rect_make(b.x - 92, b.y - 34, SN_TILE_W, SN_TILE_H);
     const uint16_t bit = (uint16_t)(1u << k);
-    const bool on = (v->f.port_on & bit) != 0u && srvn_up(v);
+    const bool on = srvn_port_live(v, k);
     const bool bec = v->pw_fresh && (v->pw.bec & bit) != 0u;
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CHIP, UI_PANEL);
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CHIP,
-                        on ? UI_DANGER : bec ? UI_WARN : UI_EDGE);
+    /* Switched on without the rail: amber, as the band's NODE PORT ON. */
+    const bool shut = !on && srvn_up(v) && (v->f.port_on & bit) != 0u;
+    ui_well_edge(c, r, UI_PANEL, on ? UI_DANGER : bec || shut ? UI_WARN : UI_EDGE);
     char t[24];
     snprintf(t, sizeof(t), "S%u", k + 1u);
     cell(c, r.x + 8, 40, r.y + 4, 26, t, &gfx_font_12x24, UI_TEXT, GFX_ALIGN_LEFT);
+    if (port_on(k)) {
+        ui_bolt(c, r.x + 44, r.y + 17, UI_DANGER);
+    }
     const uint8_t s = srvn_src(v, k);
     cell(c, r.x + 60, r.w - 68, r.y + 4, 26,
          s == RCNODE_SSRC_PASS ? "PASS" : s == RCNODE_SSRC_BENCH ? "BENCH"
@@ -474,8 +489,9 @@ static void port_tile(gfx_canvas_t *c, unsigned k)
          UI_FONT_LABEL, hv ? UI_VOLT : UI_TEXT_DIM, GFX_ALIGN_LEFT);
     const srvn_why_t why = sn_why(SRVN_P_PORT, (int)k);
     if (sn_is_off(SRVN_P_PORT, (int)k)) {
-        ui_button_font(c, b, TR(SVN_PORT_OFF_BTN), ui_action_fill(UI_ACTION_ACTIVE),
-                       false, true, UI_FONT_LABEL);
+        /* An outline: ALL PORTS OFF and RAIL OFF are the full reds. */
+        ui_button_outline(c, b, TR(SVN_PORT_OFF_BTN), UI_DANGER, false, true,
+                          UI_FONT_LABEL);
     } else if (why == SRVN_WHY_NO_SWITCH || why == SRVN_WHY_BEC) {
         cell(c, b.x, b.w, b.y, b.h, why == SRVN_WHY_BEC ? "BEC" : TR(SVN_PORT_NOSW),
              UI_FONT_LABEL, why == SRVN_WHY_BEC ? UI_WARN : UI_TEXT_DIM,
@@ -505,7 +521,7 @@ void sn_draw_power(gfx_canvas_t *c)
 static void figure(gfx_canvas_t *c, int x, int y, const char *name, const char *val,
                    gfx_color_t ink)
 {
-    gfx_fill_round_rect(c, x, y, 236, 52, UI_R_CHIP, UI_PANEL_SUNK);
+    ui_well(c, gfx_rect_make(x, y, 236, 52), UI_PANEL_SUNK);
     cell(c, x + 8, 120, y + 2, 18, name, UI_FONT_LABEL, UI_TEXT_DIM, GFX_ALIGN_LEFT);
     /* The numbers' face holds digits, the point and the signs only: a unit
      * after the number goes in the body face, a word whole. */
@@ -531,8 +547,8 @@ static void figure(gfx_canvas_t *c, int x, int y, const char *name, const char *
 static void traces(gfx_canvas_t *c, unsigned k)
 {
     const int x = SN_CV_RX + 8, w = SN_X1 - SN_CV_RX - 16;
-    gfx_fill_round_rect(c, SN_CV_RX, SN_BODY_Y, SN_X1 - SN_CV_RX, SN_FLOOR - SN_BODY_Y,
-                        UI_R_CARD, UI_PANEL);
+    ui_card(c, gfx_rect_make(SN_CV_RX, SN_BODY_Y, SN_X1 - SN_CV_RX, SN_FLOOR - SN_BODY_Y),
+            UI_PANEL);
     cell(c, x, 200, SN_BODY_Y + 4, 20, TR(SVN_CV_LAST), UI_FONT_LABEL, UI_ACCENT,
          GFX_ALIGN_LEFT);
     int lo = 0, hi = 0;
@@ -566,8 +582,7 @@ void sn_draw_channel(gfx_canvas_t *c)
     const unsigned k = (unsigned)sn.chan;
     const bool win = srvn_win(v);
     const rcnode_srv_ch_t *ch = &v->w.win.ch[k];
-    gfx_fill_round_rect(c, SN_X0, SN_BODY_Y, SN_CV_W, SN_FLOOR - SN_BODY_Y, UI_R_CARD,
-                        UI_PANEL);
+    ui_card(c, gfx_rect_make(SN_X0, SN_BODY_Y, SN_CV_W, SN_FLOOR - SN_BODY_Y), UI_PANEL);
     char t[48], u[24];
     snprintf(t, sizeof(t), "S%u", k + 1u);
     cell(c, SN_X0 + 10, 50, SN_BODY_Y + 8, 40, t, UI_FONT_HEAD, UI_TEXT, GFX_ALIGN_LEFT);
@@ -577,6 +592,10 @@ void sn_draw_channel(gfx_canvas_t *c)
     const char *pw = port_word(k, &ink);
     cell(c, SN_X0 + SN_CV_W - 130, 120, SN_BODY_Y + 8, 40, pw, UI_FONT_LABEL, ink,
          GFX_ALIGN_RIGHT);
+    if (port_on(k)) {
+        ui_bolt(c, SN_X0 + SN_CV_W - 21 - gfx_text_width(UI_FONT_LABEL, pw, 1),
+                SN_BODY_Y + 28, ink);
+    }
     const bool lost = win && (v->w.win.lost & (1u << k)) != 0u;
     const bool hi = win && (v->w.win.have_i & (1u << k)) != 0u;
     const bool hv = win && (v->w.win.have_v & (1u << k)) != 0u;
@@ -588,7 +607,7 @@ void sn_draw_channel(gfx_canvas_t *c)
     figure(c, x0, y0 + 58, TR(SVN_H_CURRENT), hi ? srvn_fmt_a(ch->mean_ma, t, sizeof(t))
                                                  : k_none, UI_CURR);
     figure(c, x1, y0 + 58, TR(SVN_H_PEAK), hi ? srvn_fmt_a(v->w.peak_ma[k], t, sizeof(t))
-                                              : k_none, UI_TEXT);
+                                              : k_none, UI_CURR);
     figure(c, x0, y0 + 116, TR(SVN_CV_VOLT), hv ? srvn_fmt_v(ch->mean_mv, t, sizeof(t))
                                                 : k_none, UI_VOLT);
     figure(c, x1, y0 + 116, TR(SVN_L_CRIT), srvn_fmt_a(srvn_crit_ma(v, k), t, sizeof(t)),

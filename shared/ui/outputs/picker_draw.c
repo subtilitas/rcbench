@@ -229,11 +229,11 @@ static void draw_key(gfx_canvas_t *c, int i, bool asked)
     gfx_color_t face, ink, edge;
     if (grey) {
         face = GFX_RGB(52, 55, 62);
-        ink  = GFX_RGB(132, 136, 144);
+        ink  = GFX_RGB(154, 158, 166);
         edge = GFX_RGB(78, 82, 90);
     } else if (on) {
         face = UI_ACCENT;
-        ink  = GFX_RGB(6, 30, 36);
+        ink  = ui_fill_ink(face);
         edge = GFX_RGB(6, 40, 48);
     } else if (down) {
         face = UI_PANEL_HI;
@@ -247,8 +247,7 @@ static void draw_key(gfx_canvas_t *c, int i, bool asked)
     if (asked) {
         edge = UI_ACCENT;
     }
-    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 8, 8, 8, face);
-    gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 8, 8, 8, edge);
+    ui_key_face(c, r, face, edge);
 
     char nm[6];
     snprintf(nm, sizeof(nm), "%u", (unsigned)pins[i].gpio);
@@ -256,7 +255,7 @@ static void draw_key(gfx_canvas_t *c, int i, bool asked)
     if (grey && picker_screen_pin_tag((uint8_t)i, tag, sizeof(tag))) {
         /* What holds the pin, under a smaller number: the number in
          * 16 x 28 from 5px down, the tag in 8 x 16 2px under it, 5px
-         * above the foot, where the 8px chamfer cuts 3px in. */
+         * above the foot, where the 8px corner takes 1px. */
         const int nw = gfx_text_width(PK_FONT_PIN, nm, 1);
         gfx_text(c, r.x + (r.w - nw) / 2, r.y + KEY_NUM_Y, nm,
                  PK_FONT_PIN, ink, 1);
@@ -546,7 +545,7 @@ static void draw_theirs(gfx_canvas_t *c)
 {
     const int tx = USE_X;
     int ty = USE_Y;
-    const gfx_color_t grey = GFX_RGB(150, 154, 162);
+    const gfx_color_t grey = UI_TEXT_DIM;
 
     gfx_text(c, tx, ty, TR(PK_IN_USE), PK_FONT_HEAD, grey, 1);
     /* The rule under the heading's 36px, BY OTHERS in 8 x 16 under it,

@@ -121,7 +121,7 @@ TEST_CASE(off_the_band_is_as_without_the_setting)
     REQUIRE(ui_band_chip_rect(&k_band, UI_BAND_CHIP_FAULT, &r));
     gfx_color_t fill = 0, ink = 0;
     CHECK(ui_band_chip_colors(&k_band, UI_BAND_CHIP_FAULT, &fill, &ink));
-    CHECK_EQ(fill, ui_theme_color(UI_C_WARN));
+    CHECK_EQ(fill, ui_theme_color(UI_C_WARN_FILL));
     /* A tap there opens FAULT's box. */
     fresh();
     to_overview();
@@ -223,8 +223,8 @@ TEST_CASE(hwstop_is_red_and_reads_at_4_5_to_1_in_both_themes)
         ui_router_render(&cv, 0);
         gfx_color_t fill = 0, ink = 0;
         CHECK(ui_band_chip_colors(&k_band, UI_BAND_CHIP_HWSTOP, &fill, &ink));
-        CHECK_EQ(fill, ui_theme_color(UI_C_DANGER));
-        CHECK_EQ(ink, ui_theme_color(UI_C_TEXT_ON_LIGHT));
+        CHECK_EQ(fill, ui_theme_color(UI_C_DANGER_FILL));
+        CHECK_EQ(ink, ui_theme_color(UI_C_TEXT_ON_FILL));
         gfx_rect_t r;
         REQUIRE(ui_band_chip_rect(&k_band, UI_BAND_CHIP_HWSTOP, &r));
         int fill_px = 0, ink_px = 0;
@@ -343,7 +343,7 @@ TEST_CASE(the_hwstop_box_names_the_button_the_cable_and_the_other_bits)
     int danger = 0;
     for (int x = box.x; x < box.x + box.w; ++x) {
         for (int y = box.y; y < box.y + 24; ++y) {
-            danger += fb[(size_t)y * W + x] == ui_theme_color(UI_C_DANGER);
+            danger += fb[(size_t)y * W + x] == ui_theme_color(UI_C_DANGER_FILL);
         }
     }
     CHECK(danger > 0);
@@ -871,7 +871,7 @@ static int box_frame(const ui_bench_status_t *st, ui_band_chip_t chip,
  * the accent. */
 TEST_CASE(the_box_frames_are_red_for_hwstop_and_an_arm_and_accent_otherwise)
 {
-    const gfx_color_t red = ui_theme_color(UI_C_DANGER);
+    const gfx_color_t red = ui_theme_color(UI_C_DANGER_FILL);
     const gfx_color_t accent = ui_theme_color(UI_C_ACCENT);
     hw_stop(true);
     CHECK(box_frame(&k_band, UI_BAND_CHIP_HWSTOP, red) > 0);

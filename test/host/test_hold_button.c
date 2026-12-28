@@ -229,10 +229,10 @@ TEST_CASE(an_action_hold_has_the_tables_fill_and_fade)
         ui_action_hold(&cv, r, "GO", UI_ACTION_AVAILABLE, UI_ACTION_WAITING,
                        &h, false, true, UI_FONT_LABEL);
         CHECK_EQ(body_px(r), ui_hold_fill(ui_theme_color(UI_C_OK),
-                                          ui_theme_color(UI_C_WARN),
+                                          ui_theme_color(UI_C_WARN_FILL),
                                           h.held_s));
         CHECK(hold_advance(&h, UI_HOLD_S / 2.0f));
-        CHECK_EQ(h.drawn_target, ui_theme_color(UI_C_WARN));
+        CHECK_EQ(h.drawn_target, ui_theme_color(UI_C_WARN_FILL));
         ui_hold_reset(&h);
         ui_action_hold(&cv, r, "GO", UI_ACTION_AVAILABLE, UI_ACTION_ACTIVE,
                        &h, false, false, UI_FONT_LABEL);

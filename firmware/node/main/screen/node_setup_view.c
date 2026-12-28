@@ -7,6 +7,8 @@
 #include "node_setup_view.h"
 
 #include "node_ui.h"
+#include "nui.h"
+#include "ui_theme.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -26,10 +28,11 @@
 #define C_LINE    NUI_C_LINE             /**< separators */
 #define C_KEY     NUI_C_KEY              /**< a key's face */
 #define C_ACCENT  NUI_C_ACCENT           /**< the name */
-#define C_INA     GFX_RGB(140, 235, 140) /**< an INA228's chip */
-#define C_TMP     GFX_RGB(255, 200, 61)  /**< a TMP1075's chip */
+#define C_INA     NUI_C_OK                 /**< an INA228's chip */
+#define C_TMP     nui_color(UI_C_TEMP)     /**< a TMP1075's chip */
 #define C_WARN    NUI_C_WARN             /**< a refusal */
-#define C_SEL     NUI_C_SEL              /**< the choice in force */
+#define C_WELL    NUI_C_WELL             /**< a field */
+#define C_EDGE    NUI_C_EDGE             /**< a field's edge */
 /** @} */
 
 void nsv_init(nsv_t *v)
@@ -48,8 +51,7 @@ static void band(gfx_canvas_t *c, const char *left, const char *right,
                  gfx_color_t right_ink)
 {
     gfx_fill_rect(c, 0, 0, W, BAND_H, C_BAND);
-    gfx_text_in(c, gfx_rect_make(PAD, 5, W - 2 * PAD, 20), left,
-                &gfx_font_10x20, C_TEXT, 1, GFX_ALIGN_LEFT);
+    (void)nui_title(c, gfx_rect_make(2, 3, W - 4, BAND_H - 6), left, &gfx_font_10x20);
     gfx_text_in(c, gfx_rect_make(PAD, 5, W - 2 * PAD, 20), right,
                 &gfx_font_10x20, right_ink, 1, GFX_ALIGN_RIGHT);
 }
@@ -134,15 +136,15 @@ static void draw_list(gfx_canvas_t *c, const ns_t *s)
     for (int k = 0; k < 3; ++k) {
         gfx_rect_t r;
         if (ns_box(s, k_btn[k], &r)) {
-            nui_button(c, r, label[k], &gfx_font_10x20, k == 2 ? C_SEL : C_KEY,
-                   C_TEXT);
+            nui_button(c, r, label[k], &gfx_font_10x20,
+                       k == 2 ? NUI_C_ACCENT : C_KEY, k == 2 ? NUI_C_INK : C_TEXT);
         }
     }
 }
 
 /**
- * @brief A row's choice list: a button per value, the value in force on
- *        its own face, and BACK.
+ * @brief A row's choice list: a button per value, the value in force in
+ *        the accent, and BACK.
  * @param c The canvas.  @param s The state.
  */
 static void draw_pick(gfx_canvas_t *c, const ns_t *s)
@@ -154,8 +156,8 @@ static void draw_pick(gfx_canvas_t *c, const ns_t *s)
     for (int i = 0; i < ns_opts(s); ++i) {
         gfx_rect_t r;
         if (ns_box(s, NS_T_OPT0 + i, &r)) {
-            nui_button(c, r, ns_opt_label(s, i), &gfx_font_12x24,
-                   i == ns_opt_now(s) ? C_SEL : C_KEY, C_TEXT);
+            nui_choice(c, r, ns_opt_label(s, i), &gfx_font_12x24,
+                       i == ns_opt_now(s), C_TEXT);
         }
     }
     gfx_rect_t r;
@@ -173,7 +175,7 @@ static void draw_pick(gfx_canvas_t *c, const ns_t *s)
 static void draw_name(gfx_canvas_t *c, const ns_t *s)
 {
     gfx_fill_rect(c, 0, 0, W, H, C_BG);
-    gfx_fill_rect(c, 4, 4, W - 8, 32, C_BAND);
+    nui_card(c, gfx_rect_make(4, 4, W - 8, 32), C_WELL, C_EDGE);
     const int tw = gfx_text_width(&gfx_font_12x24, s->text, 1);
     (void)gfx_text(c, 12, 8, s->text, &gfx_font_12x24, C_TEXT, 1);
     gfx_fill_rect(c, 12 + tw + 1, 8, 2, 24, C_ACCENT);
@@ -189,7 +191,7 @@ static void draw_name(gfx_canvas_t *c, const ns_t *s)
         }
         const bool word = k >= NS_KB_CHARS || k == NS_KB_DEL;
         nui_button(c, r, ns_kb_label(s, k), word ? &gfx_font_10x20 : &gfx_font_12x24,
-               k == NS_KB_OK ? C_SEL : C_KEY, C_TEXT);
+               k == NS_KB_OK ? NUI_C_ACCENT : C_KEY, k == NS_KB_OK ? NUI_C_INK : C_TEXT);
     }
 }
 
@@ -201,7 +203,7 @@ static void draw_name(gfx_canvas_t *c, const ns_t *s)
 static void draw_shunt(gfx_canvas_t *c, const ns_t *s)
 {
     gfx_fill_rect(c, 0, 0, W, H, C_BG);
-    gfx_fill_rect(c, 4, 4, W - 8, 34, C_BAND);
+    nui_card(c, gfx_rect_make(4, 4, W - 8, 34), C_WELL, C_EDGE);
     char v[16];
     (void)snprintf(v, sizeof v, "%suΩ", s->num);
     (void)gfx_text(c, 12, 9, v, &gfx_font_12x24, C_TEXT, 1);
@@ -213,14 +215,14 @@ static void draw_shunt(gfx_canvas_t *c, const ns_t *s)
         if (ns_box(s, NS_T_KEY0 + k, &r)) {
             nui_button(c, r, ns_kp_label(s, k), k <= 9 ? &gfx_font_20x36
                                                    : &gfx_font_10x20,
-                   k == NS_KP_OK ? C_SEL : C_KEY, C_TEXT);
+                   k == NS_KP_OK ? NUI_C_ACCENT : C_KEY, k == NS_KP_OK ? NUI_C_INK : C_TEXT);
         }
     }
 }
 
 /**
  * @brief An address chip: "0x40", an INA228 or a TMP1075 in its colour,
- *        the choice in force on its own face.
+ *        the choice in force in the accent.
  * @param c The canvas.  @param r The box.  @param a The address.
  * @param s The state, for its scan.  @param sel It is the choice in force.
  */
@@ -231,7 +233,7 @@ static void chip(gfx_canvas_t *c, gfx_rect_t r, uint8_t a, const ns_t *s,
     (void)snprintf(t, sizeof t, "0x%02X", (unsigned)a);
     const gfx_color_t ink = nscan_is_ina228(&s->scan, a) ? C_INA
                           : nscan_is_tmp1075(&s->scan, a) ? C_TMP : C_TEXT;
-    nui_button(c, r, t, &gfx_font_10x20, sel ? C_SEL : C_KEY, ink);
+    nui_choice(c, r, t, &gfx_font_10x20, sel, ink);
 }
 
 /**
@@ -297,8 +299,8 @@ static void draw_addr(gfx_canvas_t *c, const ns_t *s)
     legend(c, s, false);
     gfx_rect_t r;
     if (ns_box(s, NS_T_AUTO, &r)) {
-        nui_button(c, r, ns_text(s->lang, NS_TX_AUTO), &gfx_font_12x24,
-               s->edit.i228 == RCNODE_I228_AUTO ? C_SEL : C_KEY, C_TEXT);
+        nui_choice(c, r, ns_text(s->lang, NS_TX_AUTO), &gfx_font_12x24,
+                   s->edit.i228 == RCNODE_I228_AUTO, C_TEXT);
     }
     const int n = ns_chips(s);
     for (int i = 0; i < n; ++i) {

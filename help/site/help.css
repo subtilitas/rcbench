@@ -2,27 +2,32 @@
  * browser's setting, one column of at most 48 rem, nothing loaded from
  * elsewhere.  Copied to help/style.css by tools/help_site.py. */
 
+/* gen_web_tokens.py */
 :root {
   --bg: #ffffff;
-  --fg: #1b1d21;
-  --muted: #5a606b;
-  --line: #d5d8de;
-  --panel: #f3f4f6;
-  --link: #0b5cad;
-  --code-bg: #eceef1;
+  --fg: #081018;
+  --muted: #203444;
+  --line: #ccd7e4;
+  --panel: #eff3f7;
+  --link: #006984;
+  --on-link: #ffffff;
+  --code-bg: #dee7f7;
+  color-scheme: light;
 }
-
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #15171a;
-    --fg: #e6e8eb;
-    --muted: #a3a9b3;
-    --line: #353a42;
-    --panel: #1e2125;
-    --link: #79b4f2;
-    --code-bg: #262a30;
+    --bg: #0e1621;
+    --fg: #e8f8ff;
+    --muted: #84acca;
+    --line: #22425a;
+    --panel: #05090f;
+    --link: #00f0ff;
+    --on-link: #04080e;
+    --code-bg: #1a283a;
+    color-scheme: dark;
   }
 }
+/* /gen_web_tokens.py */
 
 * { box-sizing: border-box; }
 
@@ -37,6 +42,7 @@ body {
 }
 
 a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 
 .top, main, nav.pages, footer {
   max-width: 48rem;
@@ -54,7 +60,18 @@ a { color: var(--link); }
   border-bottom: 1px solid var(--line);
 }
 
-.top .home { font-weight: 600; text-decoration: none; color: var(--fg); }
+/* The name is the panel's home tag: cut at two corners. */
+.top .home {
+  font: 700 1.05rem/1.4 ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  text-decoration: none;
+  background: var(--link);
+  color: var(--on-link);
+  padding: 6px 18px 6px 12px;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+/* The cut would hide a line round the tag: it stands inside. */
+.top .home:focus-visible { outline: 3px solid var(--on-link); outline-offset: -5px; }
+@media print { .top .home { background: none; color: var(--fg); padding: 0; clip-path: none; } }
 .top .switch { white-space: nowrap; }
 
 h1 { font-size: 1.75rem; line-height: 1.25; margin: 1.25rem 0 0.75rem; }
@@ -65,7 +82,8 @@ code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.9em;
   background: var(--code-bg);
-  border-radius: 3px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
   padding: 0.05em 0.3em;
   /* A quote of the panel keeps its spaces: PLOT  4/4 has two. */
   white-space: pre-wrap;

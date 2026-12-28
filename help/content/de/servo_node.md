@@ -42,7 +42,7 @@ Das Verlassen von SERVO MODUL schaltet das Modul auf SAFE. Schiene und Ports ble
 | Zustand der Schiene | `SCHIENE AUS`, `SCHIENE STARTET`, `SCHIENE EIN 6.02V` in Rot, `SCHIENENFEHLER` mit dem Grund |
 | SOLL, GESAMT, PORTS, VIN | der Sollwert, der Strom aller Kanäle zusammen, die eingeschalteten Ports, die Spannung, die das Modul speist |
 | `20/s LÜCKEN 3` | die Pakete pro Sekunde vom Modul und die auf dieser Verbindung verlorenen |
-| Fußzeile | der Tab und was aktiv ist: `S1-S6 AKTIV: 5 PASS, 1 BENCH` in Rot, `SCHIENE EIN 6.02V, PORTS S1-S6` in Gelb oder `MODUL: KEIN AUSGANG AKTIV` |
+| Fußzeile | der Tab und was aktiv ist: `S1-S6 AKTIV: 5 PASS, 1 BENCH` in Rot, `SCHIENE EIN 6.02V, PORTS S1-S6` in Rot oder `MODUL: KEIN AUSGANG AKTIV` |
 | `2s HALTEN: ARM MODUL`, `2s AM MODUL HALTEN`, `DISARM` | schaltet das Modul auf ARMED; wartet auf das Halten am Modul; zurück auf SAFE beim Drücken |
 
 Ein Wert, der älter als 300ms ist, zeigt `--`.
@@ -86,7 +86,7 @@ Die Karte der Schiene steht neben je einer Kachel pro Port.
 
 - `-0.1` und `+0.1` stellen den Sollwert zwischen 0.80V und 8.40V und laufen weiter, solange du sie hältst. Ist die Schiene ein, wartet eine höhere Spannung: Das Feld zeigt `2s HALTEN: 6.30V` und will 2s gehalten werden. Eine niedrigere gilt sofort.
 - PORTPRÜFUNG nennt die gefundenen Ports, KRIT. GRENZE den Strom, bei dem ein Port die Schiene stoppt (ab Werk 4.00A), BEC GEFUNDEN die Ports mit anderer Quelle.
-- `2s HALT: EIN` auf einer Kachel schaltet diesen Port ein, `PORT AUS` beim Drücken aus.
+- `2s HALT: EIN` auf einer Kachel schaltet diesen Port ein, `PORT AUS`, rot umrandet, beim Drücken aus.
 - ALLE PORTS AUS wirkt beim Drücken und lässt die Schiene, wie sie ist. AKTIVE PORTS EIN schaltet jeden genutzten Port ein, der einen Schalter und keinen BEC hat.
 
 ![Eine höhere Spannung wartet auf ihr Halten](view:snode-raise)

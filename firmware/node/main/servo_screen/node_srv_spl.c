@@ -90,7 +90,7 @@ void nsp_draw(gfx_canvas_t *c, const nss_model_t *m)
 void nsp_draw_refused(gfx_canvas_t *c, uint8_t lang)
 {
     gfx_fill_rect(c, 0, 0, NSS_W, NSS_H, NUI_C_BG);
-    nui_center(c, gfx_rect_make(0, 14, NSS_W, 36), "rcbench", &gfx_font_20x36, NUI_C_ACCENT);
+    nui_mark(c);
     nui_center(c, gfx_rect_make(0, 62, NSS_W, 20), nss_text(NSS_T_ROLE, lang),
                &gfx_font_10x20, NUI_C_TEXT);
     nui_center(c, gfx_rect_make(0, BAD_FW_Y, NSS_W, 20), nss_text(NSS_T_BAD_FW, lang),

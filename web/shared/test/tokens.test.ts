@@ -65,10 +65,17 @@ test('text and status colours read at 4.5:1 or more on the surface and the page 
   }
 });
 
-test('the green of "ok" is the darker one in the light theme and the lighter one in the dark theme', () => {
+test('the tokens are the colours of the panel', () => {
   const { light, dark } = themes(TOKENS);
-  assert.equal(light.get('--ok'), '#14532d');
-  assert.equal(dark.get('--ok'), '#9be3b4');
+  const table = read('../../../shared/theme/ui_theme.c');
+  for (const [name, theme] of [['LIGHT', light], ['DARK', dark]] as const) {
+    const at = table.indexOf(`[UI_THEME_${name}]`);
+    for (const [token, role] of [['--bg', 'BG'], ['--surface', 'PANEL'], ['--ink', 'TEXT'], ['--accent', 'ACCENT'], ['--ok', 'OK'], ['--danger', 'DANGER'], ['--warn', 'WARN']] as const) {
+      const rgb = /\{\s*(\d+),\s*(\d+),\s*(\d+)/.exec(table.slice(table.indexOf(`[UI_C_${role}]`, at)));
+      const hex = '#' + [1, 2, 3].map((i) => Number(rgb?.[i]).toString(16).padStart(2, '0')).join('');
+      assert.equal(theme.get(token), hex, `${name} ${token}`);
+    }
+  }
 });
 
 test('no app defines a shared token again, and each app imports the shared shell', () => {
@@ -83,13 +90,12 @@ test('no app defines a shared token again, and each app imports the shared shell
   }
 });
 
-test('the series colours are the same in the log viewer and the inlay creator', () => {
+test('the inlay creator has the shared series colours, the log viewer the quantities of the panel', () => {
   const series = themes(read('../series.css'));
   assert.equal(series.light.size, 8);
   assert.equal(series.dark.size, 8);
-  for (const app of ['viewer', 'inlay']) {
-    assert.match(read(`../../../${app}/src/style.css`), /@import '\.\.\/\.\.\/web\/shared\/series\.css';/, app);
-    const own = themes(withoutPrint(read(`../../../${app}/src/style.css`)));
-    for (const name of series.light.keys()) assert.ok(!own.light.has(name), `${app} defines ${name}`);
-  }
+  assert.match(read('../../../inlay/src/style.css'), /@import '\.\.\/\.\.\/web\/shared\/series\.css';/);
+  const own = themes(withoutPrint(read('../../../inlay/src/style.css')));
+  for (const name of series.light.keys()) assert.ok(!own.light.has(name), `inlay defines ${name}`);
+  assert.doesNotMatch(read('../../../viewer/src/style.css'), /series\.css|--s[1-8]/);
 });

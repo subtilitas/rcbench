@@ -91,7 +91,7 @@ TEST_CASE(disarm_acts_where_it_is_drawn_and_is_a_finger_tall)
      * edge to its right, and down its middle column from top to bottom. */
     tick_for(10);                         /* past the arm's flash */
     scr->render(&cv, 0);
-    const gfx_color_t red = ui_theme_color(UI_C_DANGER);
+    const gfx_color_t red = ui_theme_color(UI_C_DANGER_FILL);
     int lo = 0, hi = 0;
     row_extent(r.y + r.h / 2, r.x - 20, r.x + r.w + 10, red, &lo, &hi);
     CHECK_EQ(lo, r.x);

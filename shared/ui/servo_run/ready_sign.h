@@ -10,11 +10,12 @@
  * | State | Sign | Colour |
  * | --- | --- | --- |
  * | RDY_OK | check | green |
- * | RDY_LIVE | bolt | amber |
+ * | RDY_LIVE | bolt | red, as the value |
  * | RDY_SEQ | arrow | green |
- * | RDY_BAD | cross on a disc | white on red |
+ * | RDY_BAD | cross on a disc | the ink of a fill on red |
  * | RDY_IDLE, RDY_OPT | dash | grey |
  * | RDY_WARN | triangle with a mark | amber |
+ * | RDY_HELD | triangle with a mark | amber, the value plain |
  *
  * START takes a press if and only if no sign on its card is a cross.
  *
@@ -33,19 +34,20 @@ extern "C" {
 /** @brief A row's state, as its sign and its value's colour show it. */
 typedef enum {
     RDY_OK = 0, /**< met                                                  */
-    RDY_LIVE,   /**< met, and an output is on through it                  */
+    RDY_LIVE,   /**< met, and voltage or pulses are on through it         */
     RDY_SEQ,    /**< the hold does it, or what the hold started does      */
     RDY_BAD,    /**< refuses the hold                                     */
     RDY_IDLE,   /**< means nothing now: it waits on another row           */
     RDY_WARN,   /**< to be looked at, refusing nothing                    */
     RDY_OPT,    /**< a part that is off and that nothing here needs       */
+    RDY_HELD,   /**< met: a programmer holds the port, no voltage by it   */
     RDY_STATES, /**< the count                                            */
 } rdy_state_t;
 
 /** @brief The signs, by their shape. */
 typedef enum {
     READY_SIGN_CHECK = 0, /**< a check mark                    */
-    READY_SIGN_CROSS,     /**< a cross in white on a disc      */
+    READY_SIGN_CROSS,     /**< a cross on a disc               */
     READY_SIGN_ARROW,     /**< a triangle that points right    */
     READY_SIGN_BOLT,      /**< a lightning bolt                */
     READY_SIGN_DASH,      /**< a short line                    */

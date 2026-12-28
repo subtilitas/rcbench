@@ -62,7 +62,7 @@ Seitenleiste auf. Bearbeite die Dateien im Repository, nicht das Wiki.
 | Aufgabe | Seite |
 | --- | --- |
 | Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html): Webseite mit jeder Seite des Panels |
-| Wissen, was die Ausgänge stoppt | [Sicherheit](docs/Safety-de.md), [STOP als Not-Aus](docs/Stop-de.md) |
+| Wissen, was die Ausgänge stoppt | [Sicherheit](docs/Safety-de.md), [STOP: anhalten und lösen](docs/Stop-de.md) |
 | Servos testen | [Servoverfahren](docs/Servo-de.md) |
 | Servos programmieren | [KST und Chaservo](docs/ServoProgrammer-de.md), [Hitec](docs/HitecProgrammer-de.md) |
 | ESCs programmieren | [Signalleitung](docs/EscWire-de.md), [YGE](docs/YgeProgramming-de.md), [Gasknüppel](docs/StickProgramming-de.md), [BLHeli_32](docs/BLHeli32-de.md) |

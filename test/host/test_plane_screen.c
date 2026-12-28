@@ -14,9 +14,11 @@
 #include "plane_screen_rig.h"
 
 #include "../../shared/ui/plane/plane_art.h"
+#include "../../shared/ui/plane/plane_batch_int.h"
 #include "../../shared/ui/plane/plane_int.h"
 
 #include "port_view.h"
+#include "../../shared/ui/servo_run/ready_sign.h"
 #include "scan_flow.h"
 #include "servo_active.h"
 #include "servo_screen.h"
@@ -39,11 +41,11 @@ static unsigned ink_in(gfx_rect_t r, int dy, gfx_color_t ink)
     return n;
 }
 
-/* The amber ring beside a dot whose target is @r. */
+/* The cyan ring beside a dot whose target is @r. */
 static bool ring_at(gfx_rect_t r)
 {
     const int x = r.x + r.w / 2 + PLANE_ART_DOT + 3, y = r.y + r.h / 2;
-    return ink_in(gfx_rect_make(x, y, 1, 1), UI_BAND_H, UI_WARN) == 1u;
+    return ink_in(gfx_rect_make(x, y, 1, 1), UI_BAND_H, UI_ACCENT) == 1u;
 }
 
 /* The colour inside a dot's ring, left of its text. */
@@ -52,6 +54,36 @@ static gfx_color_t dot_fill(plane_key_t key)
     const gfx_rect_t r = plane_screen_part(PLANE_C_DOT, (int)key);
     const int x = r.x + r.w / 2, y = UI_BAND_H + r.y + r.h / 2 + 16;
     return g_fb[(size_t)y * UI_PANEL_W + (size_t)x];
+}
+
+/* The sign on a dot's upper right edge, an rdy_state_t; -1 for none: drawn
+ * by itself on the same ground and compared, so its shape counts. */
+static int dot_sign(plane_key_t key)
+{
+    enum { S = 2 * READY_SIGN_R + 1 };
+    static const uint8_t k_st[] = { RDY_OK, RDY_BAD, RDY_WARN };
+    const gfx_rect_t r = plane_screen_part(PLANE_C_DOT, (int)key);
+    const int in = PLANE_DOT_SIGN;
+    const int x = r.x + r.w / 2 + in - READY_SIGN_R;
+    const int y = UI_BAND_H + r.y + r.h / 2 - in - READY_SIGN_R;
+    for (size_t i = 0u; i < sizeof(k_st); ++i) {
+        gfx_color_t ref[S * S];
+        gfx_canvas_t c;
+        gfx_canvas_init(&c, ref, S, S, S);
+        gfx_clear(&c, UI_PANEL_SUNK);
+        ready_sign_draw(&c, READY_SIGN_R, READY_SIGN_R, k_st[i]);
+        bool match = true;
+        for (int p = 0; p < S * S; ++p) {
+            const int dx = p % S - READY_SIGN_R, dy = p / S - READY_SIGN_R;
+            match = match && (dx * dx + dy * dy > 81         /* the ground's rim */
+                            || ref[p] == g_fb[(size_t)(y + p / S) * UI_PANEL_W
+                                              + (size_t)(x + p % S)]);
+        }
+        if (match) {
+            return k_st[i];
+        }
+    }
+    return -1;
 }
 
 /* The guide's pages of every page: each names a control and fits its dock;
@@ -536,7 +568,7 @@ TEST_CASE(the_hub_shows_a_plane_that_is_not_saved)
     frames(2);
     draw();
     const gfx_rect_t r = servo_hub_tile_rect(SERVO_HUB_PLANE_TILE);
-    CHECK_EQ(ink_in(r, UI_BAND_H, UI_WARN), 0);
+    const unsigned cyan = (unsigned)ink_in(r, UI_BAND_H, UI_ACCENT);
     ui_router_goto(SCREEN_PLANE);
     frames(3);
     tap(PLANE_C_ROW, 0);
@@ -544,10 +576,12 @@ TEST_CASE(the_hub_shows_a_plane_that_is_not_saved)
     ui_router_goto(SCREEN_SERVO);
     frames(2);
     draw();
-    CHECK(ink_in(r, UI_BAND_H, UI_WARN) > 50);
+    /* A star in cyan, the word in the text's ink. */
+    CHECK((unsigned)ink_in(r, UI_BAND_H, UI_ACCENT) > cyan);
+    CHECK_EQ(ink_in(r, UI_BAND_H, UI_WARN), 0);
 }
 
-/* The chosen dot has its amber ring, the others none; the hint that the plane
+/* The chosen dot has its cyan ring, the others none; the hint that the plane
  * lies on its side is a rudder's, on the servo's card. */
 TEST_CASE(the_chosen_dot_and_a_vertical_hinge_show)
 {
@@ -782,6 +816,11 @@ TEST_CASE(the_dots_show_what_a_position_has)
     CHECK_EQ(dot_fill(PLANE_K_FLAP_L1), UI_OK);
     CHECK_EQ(dot_fill(PLANE_K_FLAP_R1), UI_DANGER);
     CHECK(dot_fill(PLANE_K_RUDDER_1) != UI_ACCENT);     /* no servo */
+    /* A result has its sign on the dot's edge too: a check, a cross; a dot
+     * without a result has none. */
+    CHECK_EQ(dot_sign(PLANE_K_FLAP_L1), (int)RDY_OK);
+    CHECK_EQ(dot_sign(PLANE_K_FLAP_R1), (int)RDY_BAD);
+    CHECK_EQ(dot_sign(PLANE_K_AILERON_R1), -1);
     /* TYPE starts from the id that is there. */
     tap(PLANE_C_DOT, PLANE_K_FLAP_L1);
     tap(PLANE_C_TYPE_ID, 0);

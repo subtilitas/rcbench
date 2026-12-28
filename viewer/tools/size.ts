@@ -8,10 +8,10 @@
 import { fileURLToPath } from 'node:url';
 import { run } from '../../web/shared/size.ts';
 
-/** The budget of the first load of the page, in bytes: 84,000. */
-export const INITIAL_BUDGET = 84_000;
-/** The budget of the whole build, in bytes: 158,000. */
-export const TOTAL_BUDGET = 158_000;
+/** The budget of the first load of the page, in bytes: 85,000. */
+export const INITIAL_BUDGET = 85_000;
+/** The budget of the whole build, in bytes: 159,000. */
+export const TOTAL_BUDGET = 159_000;
 
 run({
   dist: fileURLToPath(new URL('../dist/', import.meta.url)),

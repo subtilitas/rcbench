@@ -91,6 +91,7 @@ MODES = ["frame", "frame-idle", "held", "sim", "throttle", "chrome",
          "motor-wire-chrome",
          "picker", "picker-chrome", "wifi", "wifi-chrome", "wifi-keys",
          "wifi-idle", "imu", "imu-hold", "balance-node",
+         "node-graph",
          "clear",
          "vlines", "hlines"]
 
@@ -155,6 +156,9 @@ CEILINGS: list[tuple[tuple[str, ...], int]] = [
       "logs-chrome", "settings-chrome",
       "settings-list-chrome", "picker-chrome", "supply-chrome",
       "wifi-chrome", "motor-wire-chrome"), 72000),
+    # SERVO NODE's GRAPH draws nine plots of 2px lines new in every window,
+    # 5 to 20 a second; 52,000 catches plots or a page that draw more.
+    (("node-graph",), 52000),
     # A key typed on the Wi-Fi keyboard repaints the whole WI-FI screen,
     # about 37,100 fills; 42,000 catches a key that repaints more.
     (("wifi-keys",), 42000),

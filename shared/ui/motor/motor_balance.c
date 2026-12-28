@@ -33,6 +33,7 @@
 #include "settings_nav.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
+#include "ui_shapes.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -54,6 +55,7 @@
 #define MB_GAP     8                      /**< between two TAKE keys */
 #define MB_LOW_W   60                     /**< 2 RUNS, 3 RUNS, 4 RUNS, CLEAR */
 #define MB_LOW_GAP 6                      /**< between two of them */
+#define MB_ROTOR_GAP 4                    /**< between PROPELLER and EDF */
 #define MB_TRIAL_W 120                    /**< the trial mass, right */
 /** @} */
 _Static_assert(MB_KEY_H >= UI_TAP_MIN, "every key is a finger tall");
@@ -441,10 +443,8 @@ static void draw_take(gfx_canvas_t *c, gfx_rect_t k, const nb_session_t *ses,
         fill = ui_theme_color(UI_C_OK);
     }
     ui_button_font(c, k, NULL, fill, false, live, MB_FONT);
-    const gfx_color_t ink = !live ? ui_theme_color(UI_C_TEXT_FAINT)
-                            : ui_is_light(fill)
-                                ? ui_theme_color(UI_C_TEXT_ON_LIGHT)
-                                : ui_theme_color(UI_C_TEXT);
+    const gfx_color_t ink = !live ? ui_theme_color(UI_C_TEXT_OFF)
+                                  : ui_fill_ink(fill);
     char label[24];
     (void)mbg_slot_label(ses->method, i, label, sizeof(label));
     gfx_text_in(c, (gfx_rect_t){ k.x, (int16_t)(k.y + 4), k.w, 20 }, label,
@@ -453,7 +453,8 @@ static void draw_take(gfx_canvas_t *c, gfx_rect_t k, const nb_session_t *ses,
     cap_text(cap, ses->method == NB_TWO_RUNS, st, sizeof(st));
     gfx_text_in(c, (gfx_rect_t){ k.x, (int16_t)(k.y + 27), k.w, 16 }, st,
                 MB_FINE,
-                cap->state == NB_CAP_FAILED && !ui_is_light(fill)
+                cap->state == NB_CAP_FAILED
+                    && fill == ui_theme_color(UI_C_PANEL_HI)
                     ? ui_theme_color(UI_C_WARN) : ink,
                 1, GFX_ALIGN_CENTER);
 }
@@ -476,21 +477,39 @@ static void low_key(gfx_canvas_t *c, gfx_rect_t a, int key, const char *label,
 }
 
 /**
+ * @brief A part of the method's or the rotor's choice; the one the step line
+ *        names is a green key.
+ * @param c The canvas.  @param a The pane.  @param key MBAL_KEY_*.
+ * @param label Its label.  @param on It is the chosen one.
+ * @param live It takes a press.
+ */
+static void low_seg(gfx_canvas_t *c, gfx_rect_t a, int key, const char *label,
+                    bool on, bool live)
+{
+    if (live && s_mb.next == key) {
+        low_key(c, a, key, label, ui_theme_color(UI_C_OK), live);
+        return;
+    }
+    ui_seg(c, mbal_key_rect(key, a), label, on, ui_theme_color(UI_C_ACCENT),
+           false, live, MB_FINE);
+}
+
+/**
  * @brief The method keys, CLEAR, the blade count and the rotor.
  * @param c The canvas.  @param a The pane.  @param ses The runs.
  */
 static void draw_low(gfx_canvas_t *c, gfx_rect_t a, const nb_session_t *ses)
 {
     const gfx_color_t hi = ui_theme_color(UI_C_PANEL_HI);
-    const gfx_color_t on = ui_theme_color(UI_C_ACCENT);
     const bool idle = ses->taking < 0;
     const int blades = balance_screen_blades();
-    low_key(c, a, MBAL_KEY_TWO, TR(MB_TWO),
-            ses->method == NB_TWO_RUNS ? on : hi, idle);
-    low_key(c, a, MBAL_KEY_THREE, TR(MB_THREE),
-            ses->method == NB_THREE_RUNS ? on : hi, idle && blades == 2);
-    low_key(c, a, MBAL_KEY_FOUR, TR(MB_FOUR),
-            ses->method == NB_FOUR_RUNS ? on : hi, idle);
+    ui_seg_trough(c, mbal_key_rect(MBAL_KEY_TWO, a),
+                  mbal_key_rect(MBAL_KEY_FOUR, a), idle);
+    low_seg(c, a, MBAL_KEY_TWO, TR(MB_TWO), ses->method == NB_TWO_RUNS, idle);
+    low_seg(c, a, MBAL_KEY_THREE, TR(MB_THREE), ses->method == NB_THREE_RUNS,
+            idle && blades == 2);
+    low_seg(c, a, MBAL_KEY_FOUR, TR(MB_FOUR), ses->method == NB_FOUR_RUNS,
+            idle);
     low_key(c, a, MBAL_KEY_CLEAR, TR(MB_CLEAR), hi, true);
     low_key(c, a, MBAL_KEY_BL_DN, "-", hi, blades > BALANCE_BLADES_MIN);
     char count[24];
@@ -499,9 +518,10 @@ static void draw_low(gfx_canvas_t *c, gfx_rect_t a, const nb_session_t *ses)
             true);
     low_key(c, a, MBAL_KEY_BL_UP, "+", hi, blades < BALANCE_BLADES_MAX);
     const int rotor = balance_screen_rotor();
-    low_key(c, a, MBAL_KEY_PROP, "PROPELLER", rotor == ROTOR_PROP ? on : hi,
-            true);
-    low_key(c, a, MBAL_KEY_EDF, "EDF", rotor == ROTOR_EDF ? on : hi, true);
+    ui_seg_trough(c, mbal_key_rect(MBAL_KEY_PROP, a),
+                  mbal_key_rect(MBAL_KEY_EDF, a), true);
+    low_seg(c, a, MBAL_KEY_PROP, "PROPELLER", rotor == ROTOR_PROP, true);
+    low_seg(c, a, MBAL_KEY_EDF, "EDF", rotor == ROTOR_EDF, true);
 }
 
 void mbal_render(gfx_canvas_t *c, int buf, gfx_rect_t a, gfx_color_t fill,
@@ -649,7 +669,12 @@ bool mbal_event(const touch_event_t *evt, gfx_rect_t a, bool safe)
     nb_session_t *ses = node_balance_session();
     int key = -1;
     for (int k = 0; k < MBAL_KEY_COUNT; ++k) {
-        const gfx_rect_t r = mbal_key_rect(k, a);
+        gfx_rect_t r = mbal_key_rect(k, a);
+        if (k >= MBAL_KEY_TWO && k <= MBAL_KEY_FOUR) {
+            r = ui_seg_hit(r, MB_LOW_GAP);
+        } else if (k == MBAL_KEY_PROP || k == MBAL_KEY_EDF) {
+            r = ui_seg_hit(r, MB_ROTOR_GAP);
+        }
         if (r.w > 0 && gfx_rect_contains(r, evt->point.x, evt->point.y)) {
             key = k;
             break;

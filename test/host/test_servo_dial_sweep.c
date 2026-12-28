@@ -347,15 +347,15 @@ TEST_CASE(pause_holds_the_sweep_and_a_second_tap_resumes_it)
         servo_screen_set_armed(true);
         servo_screen_set_sweep(true);
         scr->render(&cv, 0);
-        CHECK_EQ(sweep_btn_pixels(ui_theme_color(UI_C_DANGER)), 0);
-        CHECK_EQ(sweep_btn_pixels(ui_theme_color(UI_C_WARN)), 0);
+        CHECK_EQ(sweep_btn_pixels(ui_theme_color(UI_C_DANGER_FILL)), 0);
+        CHECK_EQ(sweep_btn_pixels(ui_theme_color(UI_C_WARN_FILL)), 0);
 
         tap(SWEEP_X, BTN_Y);                   /* SWEEP */
         CHECK_EQ(last_cmd().kind, SERVO_CMD_SWEEP);
         frames(0.3f);
         scr->render(&cv, 0);
-        CHECK(sweep_btn_pixels(ui_theme_color(UI_C_DANGER)) > 1000);
-        CHECK_EQ(sweep_btn_pixels(ui_theme_color(UI_C_WARN)), 0);
+        CHECK(sweep_btn_pixels(ui_theme_color(UI_C_DANGER_FILL)) > 1000);
+        CHECK_EQ(sweep_btn_pixels(ui_theme_color(UI_C_WARN_FILL)), 0);
 
         tap(SWEEP_X, BTN_Y);                   /* PAUSE */
         CHECK_EQ(last_cmd().kind, SERVO_CMD_HOLD);
@@ -365,8 +365,8 @@ TEST_CASE(pause_holds_the_sweep_and_a_second_tap_resumes_it)
         frames(1.0f);                          /* the drawing stays there */
         CHECK_EQ(servo_screen_commanded(), at);
         scr->render(&cv, 0);
-        CHECK(sweep_btn_pixels(ui_theme_color(UI_C_WARN)) > 1000);
-        CHECK_EQ(sweep_btn_pixels(ui_theme_color(UI_C_DANGER)), 0);
+        CHECK(sweep_btn_pixels(ui_theme_color(UI_C_WARN_FILL)) > 1000);
+        CHECK_EQ(sweep_btn_pixels(ui_theme_color(UI_C_DANGER_FILL)), 0);
 
         /* SPEED changed while paused keeps the pause, and the resume
          * carries the new rate. */
@@ -384,8 +384,8 @@ TEST_CASE(pause_holds_the_sweep_and_a_second_tap_resumes_it)
         CHECK(servo_screen_sweeping());
         CHECK(!servo_screen_paused());
         scr->render(&cv, 0);
-        CHECK(sweep_btn_pixels(ui_theme_color(UI_C_DANGER)) > 1000);
-        CHECK_EQ(sweep_btn_pixels(ui_theme_color(UI_C_WARN)), 0);
+        CHECK(sweep_btn_pixels(ui_theme_color(UI_C_DANGER_FILL)) > 1000);
+        CHECK_EQ(sweep_btn_pixels(ui_theme_color(UI_C_WARN_FILL)), 0);
     }
     ui_theme_set(UI_THEME_DARK);
 }

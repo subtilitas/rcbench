@@ -24,6 +24,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui_plot.h"
 #include "ui_tabs.h"
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
 #include "ui_text.h"
@@ -84,6 +85,13 @@ gfx_rect_t sn_gl_rect(srvn_part_t p, int k)
     }
 }
 
+gfx_rect_t sn_card_key(srvn_part_t p)
+{
+    gfx_rect_t r = srvn_part_rect(p, 0);
+    r.h = (int16_t)(r.h - SN_CARD_KEY_UP);
+    return r;
+}
+
 void sn_draw_trace(gfx_canvas_t *c, gfx_rect_t r, srvn_span_t s, unsigned k,
                    srvn_q_t q, int lo, int hi, gfx_color_t ink)
 {
@@ -103,9 +111,10 @@ void sn_draw_trace(gfx_canvas_t *c, gfx_rect_t r, srvn_span_t s, unsigned k,
         }
         const int val = v < lo ? lo : v > hi ? hi : v;
         const int x = r.x + i * (r.w - 1) / (SRVN_GRAPH_N - 1);
-        const int y = r.y + r.h - 1 - (val - lo) * (r.h - 1) / (hi - lo);
+        const int y = r.y + r.h - UI_PLOT_LINE_W
+                      - (val - lo) * (r.h - UI_PLOT_LINE_W) / (hi - lo);
         if (px >= 0 && join) {
-            gfx_line(c, px, py, x, y, ink);
+            ui_plot_line(c, px, py, x, y, UI_PLOT_LINE_W, ink);
         } else {
             gfx_fill_rect(c, x, y, 2, 2, ink);   /* a point after a break */
         }
@@ -214,9 +223,7 @@ static void tile_plot(gfx_canvas_t *c, gfx_rect_t pr, unsigned k, int lo, int hi
 static void tile(gfx_canvas_t *c, unsigned k)
 {
     const gfx_rect_t r = srvn_part_rect(SRVN_P_TILE, (int)k);
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL, UI_PANEL);
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL,
-                        sn_pressed(SRVN_P_TILE, (int)k) ? UI_ACCENT : UI_EDGE);
+    ui_key_face(c, r, UI_PANEL, sn_pressed(SRVN_P_TILE, (int)k) ? UI_ACCENT : UI_EDGE);
     tile_head(c, r, k);
     const gfx_rect_t pr = gfx_rect_make(r.x + 6, r.y + 26, r.w - 12, r.h - 32);
     gfx_fill_rect(c, pr.x, pr.y, pr.w, pr.h, UI_PANEL_SUNK);

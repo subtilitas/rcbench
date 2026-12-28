@@ -123,7 +123,7 @@ static bool question_drawn(bool yes_down, bool no_down)
      * ground, as the screen draws it. */
     gfx_fill_rect(&want_cv, OV_X0 + 20, Q_TITLE_Y,
                   gfx_text_width(&gfx_font_20x36, TR(SUP_OUTPUT_IS_ON), 1), 36,
-                  fb[(size_t)(OV_Y0 + 4) * W + OV_X0 + 4]);
+                  fb[(size_t)(OV_Y0 + 4) * W + OV_X0 + 24]);
     gfx_text(&want_cv, OV_X0 + 20, Q_TITLE_Y, TR(SUP_OUTPUT_IS_ON),
              &gfx_font_20x36, ui_theme_color(UI_C_WARN), 1);
     return fb[(size_t)OV_Y0 * W + OV_X0 + OV_W0 / 2]

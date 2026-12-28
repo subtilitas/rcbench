@@ -7,11 +7,12 @@
  * Available is the OK green, active the danger red, waiting the warning
  * amber, refused ui_button_off_fill(): four fills, all different, the same
  * tokens in the dark theme and the light one.  A label on each reads: the
- * ink ui_is_light() picks on a live fill, the faint label on the refused
- * one.
+ * ink ui_fill_ink() picks on a live fill, the better one at every BRIGHTNESS,
+ * the faint label on the refused one.
  *
  * SPDX-License-Identifier: MIT
  */
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -33,9 +34,9 @@ TEST_CASE(each_state_has_its_token_in_both_themes)
         CHECK_EQ(ui_action_fill(UI_ACTION_AVAILABLE),
                  ui_theme_color(UI_C_OK));
         CHECK_EQ(ui_action_fill(UI_ACTION_ACTIVE),
-                 ui_theme_color(UI_C_DANGER));
+                 ui_theme_color(UI_C_DANGER_FILL));
         CHECK_EQ(ui_action_fill(UI_ACTION_WAITING),
-                 ui_theme_color(UI_C_WARN));
+                 ui_theme_color(UI_C_WARN_FILL));
         CHECK_EQ(ui_action_fill(UI_ACTION_REFUSED), ui_button_off_fill());
         /* Outside the enum: refused, never a live colour. */
         CHECK_EQ(ui_action_fill(UI_ACTION_COUNT), ui_button_off_fill());
@@ -77,9 +78,8 @@ TEST_CASE(a_label_reads_on_each_state_and_the_refused_one_is_faint)
             const bool refused = (a == UI_ACTION_REFUSED);
             memset(fb, 0, (size_t)W * H * sizeof(gfx_color_t));
             ui_button(&cv, r, "START", fill, false, !refused);
-            const gfx_color_t want = refused ? UI_TEXT_FAINT
-                                   : ui_is_light(fill) ? UI_TEXT_ON_LIGHT
-                                                       : UI_TEXT;
+            const gfx_color_t want = refused ? UI_TEXT_OFF
+                                             : ui_fill_ink(fill);
             unsigned ink = 0u;
             for (size_t i = 0; i < (size_t)W * H; ++i) {
                 ink += (fb[i] == want);
@@ -129,11 +129,73 @@ TEST_CASE(a_tap_on_a_refused_button_puts_its_reason_in_the_band)
     CHECK(!ui_router_alert_is_notice());
 }
 
+/** @brief The three channels of @p c added, 0 to 125. */
+static int channels(gfx_color_t c)
+{
+    return (c >> 11) + ((c >> 5) & 0x3F) + (c & 0x1F);
+}
+
+/** @brief A colour's light, sRGB, with the glass's 0.05. */
+static double light(gfx_color_t c)
+{
+    const double v[3] = { (double)(c >> 11) / 31.0,
+                          (double)((c >> 5) & 0x3F) / 63.0,
+                          (double)(c & 0x1F) / 31.0 };
+    static const double k[3] = { 0.2126, 0.7152, 0.0722 };
+    double y = 0.05;
+    for (int i = 0; i < 3; ++i) {
+        y += k[i] * (v[i] <= 0.04045 ? v[i] / 12.92
+                                     : pow((v[i] + 0.055) / 1.055, 2.4));
+    }
+    return y;
+}
+
+/** @brief The contrast of two colours, 1 to 21. */
+static double contrast(gfx_color_t a, gfx_color_t b)
+{
+    const double x = light(a), y = light(b);
+    return x > y ? x / y : y / x;
+}
+
+/* BRIGHTNESS dims the palette, not the light on the glass: at every step the
+ * ink of a fill reads as well as the better of the two, and a finger moves the
+ * fill the same way. */
+TEST_CASE(a_dimmed_panel_takes_the_ink_that_reads_better)
+{
+    static const ui_color_id_t k[] = { UI_C_PANEL, UI_C_PANEL_HI, UI_C_ACCENT,
+                                       UI_C_OK, UI_C_WARN_FILL,
+                                       UI_C_DANGER_FILL };
+    for (int t = 0; t < 2; ++t) {
+        ui_theme_set(t == 0 ? UI_THEME_DARK : UI_THEME_LIGHT);
+        for (int b = 20; b <= 100; b += 5) {
+            ui_theme_set_brightness(b);
+            for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+                const gfx_color_t f = ui_theme_color(k[i]);
+                const double text = contrast(f, UI_TEXT);
+                const double other = contrast(f, UI_TEXT_ON_FILL);
+                CHECK(contrast(f, ui_fill_ink(f))
+                      >= 0.999 * (text > other ? text : other));
+                /* A finger lightens it in the dark theme, darkens it in the
+                 * light one. */
+                const int up = channels(ui_press_fill(f)) - channels(f);
+                CHECK(t == 0 ? up > 0 : up <= 0);
+            }
+        }
+    }
+    /* The dark theme's STOP and OFF: dark words at 100%, white ones at 50. */
+    ui_theme_set(UI_THEME_DARK);
+    ui_theme_set_brightness(50);
+    CHECK_EQ(ui_fill_ink(UI_DANGER_FILL), UI_TEXT);
+    ui_theme_set_brightness(100);
+    CHECK_EQ(ui_fill_ink(UI_DANGER_FILL), UI_TEXT_ON_FILL);
+}
+
 int main(void)
 {
     RUN(each_state_has_its_token_in_both_themes);
     RUN(the_four_states_differ_and_none_is_a_neutral_or_the_accent);
     RUN(a_label_reads_on_each_state_and_the_refused_one_is_faint);
     RUN(a_tap_on_a_refused_button_puts_its_reason_in_the_band);
+    RUN(a_dimmed_panel_takes_the_ink_that_reads_better);
     return test_summary("action_fill");
 }

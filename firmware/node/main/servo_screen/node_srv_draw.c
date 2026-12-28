@@ -9,36 +9,41 @@
 #include "link_pages_control.h"
 #include "node_srv_bscr.h"
 #include "node_srv_menu.h"
+#include "node_srv_rail.h"
 #include "node_srv_spl.h"
+#include "nui.h"
+#include "ui_theme.h"
 
 #include <stdio.h>
 #include <string.h>
 
-/** @brief The colours, those of the mock-up. @{ */
-#define C_BG    GFX_RGB(3, 6, 10)      /**< the screen */
-#define C_BAND  GFX_RGB(10, 20, 32)    /**< the band */
-#define C_CARD  GFX_RGB(11, 22, 34)    /**< tiles and graph */
-#define C_EDGE  GFX_RGB(29, 58, 79)    /**< the graph's edge, the SAFE pill */
-#define C_GRID  GFX_RGB(22, 40, 58)    /**< gridlines */
-#define C_TEXT  GFX_RGB(242, 246, 250) /**< text */
-#define C_DIM   GFX_RGB(127, 147, 168) /**< second texts */
-#define C_RED   GFX_RGB(255, 45, 85)   /**< ARMED, a lost link */
-#define C_AMBER GFX_RGB(255, 200, 61)  /**< NO ACTIVE OUTPUT, PWR OFF, the hold */
-#define C_GREEN GFX_RGB(25, 230, 140)  /**< LINKED */
-#define C_CYAN  GFX_RGB(0, 229, 255)   /**< PASS-THROUGH */
-#define C_INK   GFX_RGB(3, 20, 26)     /**< text on amber */
+/** @brief The colours, the panel's (nui.h). @{ */
+#define C_BG    NUI_C_BG      /**< the screen */
+#define C_BAND  NUI_C_BAND    /**< the band */
+#define C_CARD  NUI_C_CARD    /**< tiles and graph */
+#define C_EDGE  NUI_C_EDGE    /**< the graph's edge */
+#define C_GRID  NUI_C_LINE    /**< gridlines */
+#define C_TEXT  NUI_C_TEXT    /**< text */
+#define C_DIM   NUI_C_DIM     /**< second texts */
+#define C_RED   NUI_C_ON      /**< a lost link, what is on: words and lines */
+#define C_STOP  NUI_C_STOP    /**< ARMED, STOP and an OFF: fills */
+#define C_AMBER NUI_C_WARN    /**< NO ACTIVE OUTPUT, PWR OFF */
+#define C_GREEN NUI_C_OK      /**< LINKED, a key that switches on */
+#define C_CYAN  NUI_C_ACCENT  /**< PASS-THROUGH */
+#define C_INK   NUI_C_INK     /**< text on amber and red */
+#define C_AMP   nui_color(UI_C_CURR)   /**< amperes */
 /** @} */
 
-/** @brief The traces' colours, S1 to S9. */
-static const gfx_color_t k_trace[NSB_OUTS] = {
-    GFX_RGB(0, 229, 255),   GFX_RGB(255, 200, 61),  GFX_RGB(25, 230, 140),
-    GFX_RGB(255, 122, 217), GFX_RGB(167, 139, 255), GFX_RGB(255, 159, 67),
-    GFX_RGB(88, 184, 255),  GFX_RGB(182, 243, 92),  GFX_RGB(255, 107, 107),
+/** @brief The traces' colours, S1 to S9, ui_color_id_t.  None is a state's:
+ *  green, amber and red say linked, look here and on. */
+static const uint8_t k_trace[NSB_OUTS] = {
+    UI_C_ACCENT, UI_C_VOLT,   UI_C_RPM,  UI_C_CURR,     UI_C_FILE_3,
+    UI_C_FILE_4, UI_C_POWER,  UI_C_TEAL, UI_C_MEASURED,
 };
 
 gfx_color_t nss_trace_color(unsigned k)
 {
-    return k < NSB_OUTS ? k_trace[k] : C_DIM;
+    return k < NSB_OUTS ? nui_color(k_trace[k]) : C_DIM;
 }
 
 void nss_view_init(nss_view_t *v)
@@ -142,9 +147,8 @@ static void draw_band(gfx_canvas_t *c, const nss_model_t *m)
         const char *title = m->link != NSS_LINK_LINKED && m->who[0] != '\0' ? m->who
                                                                           : nsm_title(m);
         const gfx_font_t *f = fit(title, room, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
-        gfx_text_in(c, gfx_rect_make(NSS_TITLE_X, f == &gfx_font_8x16 ? 3 : 5, room, 17), title,
-                    f, C_TEXT, 1, GFX_ALIGN_LEFT);
-    static const uint8_t k_word[] = {
+        (void)nui_title(c, gfx_rect_make(2, 2, room + NSS_TITLE_X, NSS_BAND_H - 4), title, f);
+        static const uint8_t k_word[] = {
             [NSS_LINK_STANDALONE] = NSS_T_STANDALONE,
             [NSS_LINK_LINKED]     = NSS_T_LINKED,
             [NSS_LINK_PANEL_LOST] = NSS_T_PANEL_LOST,
@@ -164,9 +168,9 @@ static void draw_band(gfx_canvas_t *c, const nss_model_t *m)
                        open ? C_AMBER : link == NSS_LINK_LINKED ? C_TEXT : dot, 1);
     }
     const uint8_t pill = m->pill;
-    const gfx_color_t face = pill == NSS_PILL_ARMED ? C_RED
-                             : pill == NSS_PILL_FAILSAFE ? C_AMBER : C_EDGE;
-    const gfx_color_t ink = pill == NSS_PILL_FAILSAFE ? C_INK : C_TEXT;
+    const gfx_color_t face = pill == NSS_PILL_ARMED ? C_STOP
+                             : pill == NSS_PILL_FAILSAFE ? C_AMBER : NUI_C_WELL;
+    const gfx_color_t ink = pill == NSS_PILL_SAFE ? C_TEXT : C_INK;
     const int word = pill == NSS_PILL_ARMED ? NSS_T_ARMED
                      : pill == NSS_PILL_FAILSAFE ? NSS_T_FAILSAFE : NSS_T_SAFE;
     gfx_fill_round_rect(c, NSS_PILL_X, NSS_PILL_Y, NSS_PILL_W, NSS_PILL_H, 3, face);
@@ -225,9 +229,10 @@ static void strip_texts(const nss_model_t *m, strip_t *s)
 
 /** @brief A button's look. */
 typedef enum {
-    BTN_ON = 0,  /**< an ON: a 2s hold, amber */
+    BTN_ON = 0,  /**< an ON: a 2s hold, green */
     BTN_ON_DIM,  /**< an ON the node will refuse: grey */
     BTN_OFF,     /**< an OFF on the press: red */
+    BTN_PORT_OFF, /**< one port's OFF on the press: a red outline */
     BTN_NONE,    /**< no action: grey on the card */
 } btn_t;
 
@@ -239,16 +244,16 @@ typedef enum {
 static void draw_button(gfx_canvas_t *c, gfx_rect_t r, const char *t, int look,
                         uint16_t pm)
 {
-    const gfx_color_t face = look == BTN_OFF ? C_RED : C_CARD;
-    const gfx_color_t edge = look == BTN_OFF ? C_RED : look == BTN_ON ? C_AMBER : C_EDGE;
-    const gfx_color_t ink = look == BTN_OFF ? C_TEXT : look == BTN_ON ? C_AMBER : C_DIM;
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 4, face);
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 4, edge);
-    const int room = r.w - 6;
+    const gfx_color_t face = look == BTN_OFF ? C_STOP : C_CARD;
+    const gfx_color_t edge = look == BTN_OFF ? C_STOP : look == BTN_PORT_OFF ? C_RED
+                             : look == BTN_ON ? C_GREEN : C_EDGE;
+    const gfx_color_t ink = look == BTN_OFF ? C_INK : look == BTN_PORT_OFF ? C_RED : look == BTN_ON ? C_GREEN : C_DIM;
+    nui_key(c, r, face, edge);
+    const int room = r.w - 12;
     const char *cut = NULL;
-    if (r.h >= NSS_TAP_MIN && gfx_text_width(&gfx_font_6x12, t, 1) > room) {
-        /* A finger-tall button breaks a long word at its colon, else at
-         * its last space: `HOLD 2s:` over `RAIL ON`. */
+    if (r.h >= NSS_TAP_MIN && gfx_text_width(&gfx_font_8x16, t, 1) > room) {
+        /* A finger-tall button breaks a word that needs the small font at
+         * its colon, else at its last space: `HOLD 2s:` over `RAIL ON`. */
         cut = strchr(t, ':');
         if (cut == NULL) {
             cut = strrchr(t, ' ');
@@ -274,8 +279,9 @@ static void draw_button(gfx_canvas_t *c, gfx_rect_t r, const char *t, int look,
                     GFX_ALIGN_CENTER);
     }
     if (pm > 0u) {
-        gfx_fill_rect(c, r.x + 2, r.y + r.h - 4, (int)((uint32_t)(r.w - 4) * pm / 1000u), 3,
-                      C_AMBER);
+        /* Inside the round corners. */
+        gfx_fill_rect(c, r.x + 8, r.y + r.h - 4, (int)((uint32_t)(r.w - 16) * pm / 1000u), 3,
+                      C_GREEN);
     }
 }
 
@@ -384,8 +390,7 @@ static void grid_label(int32_t ma, char *buf, size_t n)
 static void draw_graph(gfx_canvas_t *c, const nss_model_t *m, const nss_trace_t *t)
 {
     const gfx_rect_t g = nss_graph_rect(m->n);
-    gfx_fill_rect(c, g.x, g.y, g.w, g.h, C_CARD);
-    gfx_draw_rect(c, g.x, g.y, g.w, g.h, C_EDGE);
+    nui_card(c, g, C_CARD, C_EDGE);
     const int y0 = g.y + NSS_PLOT_TOP;
     const int y1 = g.y + g.h - NSS_PLOT_FOOT;
     const int32_t top = nss_scale_ma(largest(m, t));
@@ -402,9 +407,14 @@ static void draw_graph(gfx_canvas_t *c, const nss_model_t *m, const nss_trace_t 
     int look;
     const char *bt = rail_button(m, &look);
     draw_button(c, nss_rail_rect(false), bt, look, button_pm(m, NSS_HOLD_RAIL));
-    static const gfx_color_t k_col[] = { C_DIM, C_AMBER, C_GREEN, C_RED };
+    const gfx_color_t k_col[] = { C_DIM, C_AMBER, C_RED, C_RED };
     const int ax = text_r(c, g.x + g.w - 4, g.y + 3, st.amps, &gfx_font_6x12, C_TEXT);
-    gfx_text_in(c, gfx_rect_make(NSS_STRIP_X, g.y + 2, ax - 4 - NSS_STRIP_X, 12), st.state,
+    const int in = m->rail == (uint8_t)NSR_ON ? NUI_BOLT_W : 0;
+    if (in != 0) {
+        nui_bolt(c, NSS_STRIP_X + 3, g.y + 8, C_RED);
+    }
+    gfx_text_in(c, gfx_rect_make(NSS_STRIP_X + in, g.y + 2, ax - 4 - NSS_STRIP_X - in, 12),
+                st.state,
                 &gfx_font_6x12, k_col[m->rail <= 3u ? m->rail : 0u], 1, GFX_ALIGN_LEFT);
     gfx_text_in(c, gfx_rect_make(NSS_STRIP_X, g.y + 14, g.x + g.w - 4 - NSS_STRIP_X, 12),
                 st.why, &gfx_font_6x12, st.why_red ? C_RED : m->rail_why[0] != '\0' ? C_AMBER
@@ -430,7 +440,7 @@ static void draw_graph(gfx_canvas_t *c, const nss_model_t *m, const nss_trace_t 
             const int x = NSS_PLOT_X + (int)(slot * (unsigned)span / (NSS_TRACE_N - 1u));
             const int y = y_of(nss_trace_at(t, k, s), top, y0, y1);
             if (s > 0u) {
-                gfx_line(c, px, py, x, y, k_trace[k]);
+                gfx_line(c, px, py, x, y, nui_color(k_trace[k]));
             }
             px = x;
             py = y;
@@ -501,7 +511,7 @@ static void draw_tile(gfx_canvas_t *c, gfx_rect_t r, const nss_chan_t *ch,
 {
     tile_t t;
     tile_texts(ch, lang, &t);
-    const gfx_color_t col = k_trace[ch->k];
+    const gfx_color_t col = nui_color(k_trace[ch->k]);
     const int x = r.x;
     const int y = r.y;
     const int right = r.x + r.w - 4;
@@ -517,7 +527,7 @@ static void draw_tile(gfx_canvas_t *c, gfx_rect_t r, const nss_chan_t *ch,
         volt = nss_text(NSS_T_PWR_OFF_SHORT, lang);   /* "S3 BD1200" leaves no room */
     }
     (void)text_r(c, right, ty, volt, &gfx_font_6x12, ch->pwr_off ? C_AMBER : C_DIM);
-    const gfx_color_t amp_col = ch->src == NSS_SRC_THROTTLE ? C_TEXT : col;
+    const gfx_color_t amp_col = ch->src == NSS_SRC_THROTTLE ? C_TEXT : C_AMP;
     const gfx_color_t pulse_col = ch->rx_lost ? C_AMBER : C_TEXT;
     if (big) {
         const gfx_font_t *f = fit(t.pulse, r.w - 13, &gfx_font_12x24, &gfx_font_10x20,
@@ -622,7 +632,7 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
 {
     const uint8_t L = m->lang;
     gfx_fill_rect(c, 0, NSS_BAND_H, NSS_W, NSS_H - NSS_BAND_H, C_BG);
-    const gfx_color_t col = k_trace[ch->k];
+    const gfx_color_t col = nui_color(k_trace[ch->k]);
     gfx_fill_rect(c, 0, NSS_BAND_H + 4, 4, 30, col);
     char name[16];
     if (ch->gpio != 0xFFu) {
@@ -668,7 +678,7 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
     cell(c, x1, y, nss_text(NSS_T_MISSED, L), missed, C_TEXT);
     y += NSS_CV_PITCH;
     cell(c, x0, y, nss_text(thr ? NSS_T_SPEED : NSS_T_CURRENT, L), t.amps,
-         thr ? C_TEXT : col);
+         thr ? C_TEXT : C_AMP);
     char pk_label[32];
     if (m->skipped > 0u && !thr) {
         (void)snprintf(pk_label, sizeof pk_label, "%s (%lu %s)", nss_text(NSS_T_PEAK, L),
@@ -681,7 +691,12 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
     y += NSS_CV_PITCH;
     cell(c, x0, y, nss_text(NSS_T_VOLTAGE, L), volt, C_TEXT);
     cell(c, x1, y, nss_text(NSS_T_PORT, L),
-         nss_text(ch->pwr_off ? NSS_T_OFF : NSS_T_ON, L), ch->pwr_off ? C_AMBER : C_GREEN);
+         nss_text(ch->pwr_off ? NSS_T_OFF : NSS_T_ON, L),
+         ch->pwr_off ? C_AMBER : m->rail == (uint8_t)NSR_ON ? C_RED : C_TEXT);
+    if (!ch->pwr_off && m->rail == (uint8_t)NSR_ON) {
+        nui_bolt(c, x1 + gfx_text_width(&gfx_font_10x20, nss_text(NSS_T_ON, L), 1) + NUI_BOLT_W,
+             y + 23, C_RED);
+    }
     int look;
     const char *bt = rail_button(m, &look);
     if (look == BTN_ON || look == BTN_ON_DIM) {
@@ -689,7 +704,7 @@ static void draw_chan(gfx_canvas_t *c, const nss_model_t *m, const nss_chan_t *c
     }
     draw_button(c, nss_rail_rect(true), bt, look, button_pm(m, NSS_HOLD_RAIL));
     const int port = !ch->sw ? NSS_T_NO_SWITCH : ch->want ? NSS_T_PORT_OFF : NSS_T_PORT_ON;
-    look = !ch->sw ? BTN_NONE : ch->want ? BTN_OFF : m->on_ok ? BTN_ON : BTN_ON_DIM;
+    look = !ch->sw ? BTN_NONE : ch->want ? BTN_PORT_OFF : m->on_ok ? BTN_ON : BTN_ON_DIM;
     draw_button(c, nss_port_rect(), nss_text(port, L), look, button_pm(m, NSS_HOLD_PORT));
     nsm_draw_back(c, m);
 }
@@ -741,8 +756,7 @@ static void draw_ask(gfx_canvas_t *c, const nss_model_t *m)
 {
     const uint8_t L = m->lang;
     const gfx_rect_t r = gfx_rect_make(NSS_GX, NSS_GY, NSS_GW, NSS_H - NSS_GY - NSS_FOOT);
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 6, C_CARD);
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 6, C_RED);
+    nui_card(c, r, C_CARD, C_RED);
     const bool acc = m->ask_accept;
     const char *title = nss_text(acc ? NSS_T_ACC_TITLE
                                  : m->ask_run ? NSS_T_RUN_TITLE : NSS_T_ASK_TITLE, L);
@@ -764,14 +778,13 @@ static void draw_ask(gfx_canvas_t *c, const nss_model_t *m)
                 GFX_ALIGN_CENTER);
     const gfx_rect_t b = nss_ask_hold_rect();
     const uint16_t pm = m->hold_on == NSS_HOLD_ASK ? m->hold_pm : 0u;
-    gfx_fill_round_rect(c, b.x, b.y, b.w, b.h, 6, C_BG);
-    gfx_draw_round_rect(c, b.x, b.y, b.w, b.h, 6, C_AMBER);
+    nui_key(c, b, C_BG, C_GREEN);
     gfx_text_in(c, gfx_rect_make(b.x, b.y, b.w, b.h - 6),
                 nss_text(acc ? NSS_T_ACC_HOLD : NSS_T_ASK_HOLD, L),
-                &gfx_font_8x16, C_AMBER, 1, GFX_ALIGN_CENTER);
+                &gfx_font_8x16, C_GREEN, 1, GFX_ALIGN_CENTER);
     if (pm > 0u) {
-        gfx_fill_rect(c, b.x + 3, b.y + b.h - 7, (int)((uint32_t)(b.w - 6) * pm / 1000u), 4,
-                      C_AMBER);
+        gfx_fill_rect(c, b.x + 8, b.y + b.h - 7, (int)((uint32_t)(b.w - 16) * pm / 1000u), 4,
+                      C_GREEN);
     }
     char foot[40];
     (void)snprintf(foot, sizeof foot, "%s  %us", nss_text(NSS_T_ASK_CANCEL, L),
@@ -813,8 +826,7 @@ static void draw_run(gfx_canvas_t *c, const nss_model_t *m)
 {
     const uint8_t L = m->lang;
     const gfx_rect_t r = gfx_rect_make(NSS_GX, NSS_GY, NSS_GW, NSS_H - NSS_GY - NSS_FOOT);
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 6, C_CARD);
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 6, C_RED);
+    nui_card(c, r, C_CARD, C_RED);
     char t[48];
     (void)snprintf(t, sizeof t, nss_text(m->run_next ? NSS_T_NEXT : NSS_T_RUNS, L), (unsigned)m->run_port);
     gfx_text_in(c, gfx_rect_make(r.x, r.y + 10, r.w, 20), t, &gfx_font_8x16, C_TEXT, 1,
@@ -831,15 +843,20 @@ static void draw_run(gfx_canvas_t *c, const nss_model_t *m)
     static const uint8_t k_out[] = { NSS_T_OUT_OFF, NSS_T_R_STARTING, NSS_T_R_ON,
                                      NSS_T_OUT_ON, NSS_T_OUT_ALL };
     const uint8_t out = m->run_out <= (uint8_t)NSS_OUT_ALL ? m->run_out : 0u;
-    const bool on = out != (uint8_t)NSS_OUT_OFF;
     char v[12] = "";
     if (out >= (uint8_t)NSS_OUT_RAIL && m->rail_mv_ok) {
         v[0] = ' ';
         (void)nss_fmt_v(m->rail_mv, v + 1, sizeof v - 1u);
     }
     (void)snprintf(t, sizeof t, "%s%s", nss_text(k_out[out], L), v);
+    /* On is red with the bolt, a start under way amber. */
+    const bool on = out >= (uint8_t)NSS_OUT_RAIL;
     gfx_text_in(c, gfx_rect_make(r.x, r.y + 60, r.w, 20), t, &gfx_font_8x16,
-                on ? C_AMBER : C_DIM, 1, GFX_ALIGN_CENTER);
+                on ? C_RED : out != (uint8_t)NSS_OUT_OFF ? C_AMBER : C_DIM, 1,
+                GFX_ALIGN_CENTER);
+    if (on) {
+        nui_bolt(c, r.x + (r.w - gfx_text_width(&gfx_font_8x16, t, 1)) / 2 - NUI_BOLT_W, r.y + 70, C_RED);
+    }
     draw_button(c, nss_ask_hold_rect(), nss_text(NSS_T_STOP, L), BTN_OFF, 0u);
 }
 
@@ -915,6 +932,7 @@ int nss_render(nss_view_t *v, gfx_canvas_t *c, const nss_model_t *m,
     } else if (ch != NULL) {
         int look;
         uint32_t s = fnv_s(tiles_sum(m) ^ (uint32_t)view, rail_button(m, &look));
+        s = fnv(s, &m->rail, sizeof m->rail);   /* a port's ON is red with it */
         s = fnv(s, &look, sizeof look);
         s = fnv(s, &m->on_ok, sizeof m->on_ok);
         const uint16_t pm[2] = { button_pm(m, NSS_HOLD_RAIL), button_pm(m, NSS_HOLD_PORT) };

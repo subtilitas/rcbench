@@ -39,9 +39,9 @@ TEST_CASE(every_end_has_its_word_and_its_colour)
     EACH_LANGUAGE {
         for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
             const gfx_color_t fill = k[i].fill == 0u   ? UI_OK
-                                     : k[i].fill == 1u ? UI_DANGER : UI_WARN;
-            const gfx_color_t ink = ui_is_light(fill) ? UI_TEXT_ON_LIGHT
-                                                      : UI_TEXT;
+                                     : k[i].fill == 1u ? UI_DANGER_FILL
+                                                       : UI_WARN_FILL;
+            const gfx_color_t ink = ui_fill_ink(fill);
             pg_pose(PLANE_STEP_RESULT, PLANE_RUN_LIMIT_RUN, AIL);
             pb.b.ended = (uint8_t)k[i].end;
             pg_draw();
@@ -54,7 +54,7 @@ TEST_CASE(every_end_has_its_word_and_its_colour)
             CHECK_EQ(g_cv.pixels[y * g_cv.stride + x], fill);
             PG_LINE(TR(PB_FREE_WHY), UI_TEXT, k[i].end == PLANE_ENDED_FREE);
             PG_LINE(name_of(AIL), UI_TEXT, false);
-            CHECK(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_WARN));
+            CHECK(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_TEXT));
         }
     }
 }
@@ -381,7 +381,7 @@ TEST_CASE(center_says_what_it_moves)
                             : off   ? TR(PB_CENTER_ONE_OFF)
                                     : TR(PB_CENTER_ONE);
             PG_PARA(t, all ? 4 : 3, !all && node && off ? UI_WARN : UI_TEXT);
-            PG_LINE(TR(PB_BEFORE), UI_ACCENT, all);
+            CHECK_EQ(pg_tag(TR(PB_BEFORE)), all);
             /* Beside the hold: hands off, at the servo's own speed. */
             char row[64];
             const char *w = all ? TR(PB_FULL_SPEED) : TR(PB_FULL_SPEED_ONE);
@@ -389,7 +389,7 @@ TEST_CASE(center_says_what_it_moves)
                            (int)ui_wrap_len(w, 31), w);
             CHECK(pg_says(ui_footer_rect(UI_FOOTER_SETTINGS), row,
                           UI_FONT_BAND, UI_WARN));
-            CHECK_EQ(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_WARN),
+            CHECK_EQ(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_TEXT),
                      !all);
             CHECK_EQ(shows(PLANE_C_ONLY, 0), all);
             CHECK_EQ(shows(PLANE_C_SKIP, 0), !all);
@@ -417,7 +417,7 @@ TEST_CASE(center_of_one_servo_names_that_servo)
             pg_draw();
             PG_PARA(TR(PB_CENTER_ONE_FREE), 3, UI_TEXT);
             PG_LINE(TR(PB_BEFORE), UI_ACCENT, false);
-            CHECK(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_WARN));
+            CHECK(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_TEXT));
             CHECK_STR_EQ(pb_label(PLANE_C_HOLD, 0, buf, sizeof(buf)),
                          TR(PB_HOLD_ONE));
             /* Nothing to choose from, and no "each servo". */
@@ -480,7 +480,9 @@ TEST_CASE(a_run_that_is_over_says_how_far_the_outputs_are)
                 pb.fine.power = (uint8_t)k[i].power;
                 pg_draw();
                 PG_LINE(ui_tr(k[i].head),
-                        k[i].power == SERVO_RUN_PW_OFF ? UI_OK : UI_WARN,
+                        k[i].power == SERVO_RUN_PW_OFF  ? UI_OK
+                        : k[i].power == SERVO_RUN_PW_ON ? UI_DANGER
+                                                        : UI_WARN,
                         true);
                 PG_LINE(TR(PB_RUNS), UI_DANGER, false);
                 CHECK_EQ(pg_para(TR(PB_FULL_SPEED), 3, UI_DANGER), row == 2);
@@ -507,9 +509,9 @@ TEST_CASE(the_last_open_servo_is_not_named_as_the_next)
         (void)snprintf(pg_what, sizeof(pg_what), "set-up, lang %d", lang);
         pl_v.chosen = AIL;
         pg_draw();
-        CHECK(pg_says(PG_CARD, TR(PL_ONLY_THIS), UI_FONT_BODY, UI_TEXT_FAINT)
+        CHECK(pg_says(PG_CARD, TR(PL_ONLY_THIS), UI_FONT_BODY, UI_TEXT_OFF)
               || pg_says(PG_CARD, TR(PL_ONLY_THIS), UI_FONT_BAND,
-                         UI_TEXT_FAINT));
+                         UI_TEXT_OFF));
         pl_v.chosen = keys[0] == AIL ? keys[1] : keys[0];
         pg_draw();
         (void)snprintf(want, sizeof(want), TR(PL_NEXT_OPEN), name_of(AIL));

@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "nav_rig.h"
+#include "ui_footer.h"
 
 #include "board_ask.h"
 #include "fw_carrier.h"
@@ -82,6 +83,129 @@ TEST_CASE(every_screen_draws_itself_whole_when_the_router_asks)
             }
         }
     }
+}
+
+/** @brief The screens of cards that draw their parts apart. */
+static const ui_screen_id_t k_parts[] = {
+    SCREEN_SERVO_LIVE, SCREEN_SERVO_TEST, SCREEN_SERVO_LIMRUN,
+    SCREEN_SERVO_RUDDER, SCREEN_SERVO_RAUTO, SCREEN_SERVO_KST,
+    SCREEN_SERVO_HITEC, SCREEN_ANALYSER, SCREEN_SUPPLY, SCREEN_MOTOR,
+};
+/** @brief How many rounds of two fingers each takes. */
+#define ROUNDS 16
+
+/** @brief The next number of a fixed series, 0 to @p n - 1. */
+static int next(int n)
+{
+    static uint32_t x = 2463534242u;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return (int)(x % (uint32_t)n);
+}
+
+/** @brief The two buffers as their parts left them against a whole redraw of
+ *         the same moment.
+ *  @param id the screen it began on  @param round the round */
+static void whole_or_fail(ui_screen_id_t id, int round)
+{
+    static gfx_color_t was[2][W * H];
+    both();
+    memcpy(was, two, sizeof(was));
+    ui_router_invalidate();
+    both();
+    for (int b = 0; b < 2; ++b) {
+        int n = 0, at = 0, from = 0;
+        for (int i = 0; i < W * H; ++i) {
+            if (was[b][i] != two[b][i]) {
+                from = n == 0 ? i : from;
+                at = i;
+                ++n;
+            }
+        }
+        if (n != 0) {
+            T_FAIL("screen %d, round %d, buffer %d: %d pixels, %d,%d to "
+                   "%d,%d", (int)id, round, b, n, from % W, from / W, at % W,
+                   at / W);
+        }
+    }
+}
+
+/* Two fingers down, dragged and lifted anywhere on the screen, frames in
+ * between into one buffer after the other: what the parts drew is what a
+ * whole redraw draws, the cards' cut corners with it. */
+TEST_CASE(parts_drawn_under_two_fingers_end_as_the_whole_screen)
+{
+    bufs_init();
+    for (size_t k = 0u; k < sizeof(k_parts) / sizeof(k_parts[0]); ++k) {
+        fresh();
+        link(false);
+        ui_router_goto(k_parts[k]);
+        CHECK_EQ(ui_router_current(), k_parts[k]);
+        both();
+        int frame = 0;
+        for (int round = 0; round < ROUNDS; ++round) {
+            int x[2], y[2];
+            for (int f = 0; f < 2; ++f) {
+                x[f] = 10 + next(W - 20);
+                y[f] = UI_BAND_H + 4 + next(UI_FOOTER_FLOOR - 8);
+                touch(x[f], y[f], TOUCH_EVENT_DOWN, (uint8_t)(1 + f));
+                ui_router_tick(0.016f);
+                ui_router_render(&bufs[frame & 1], frame & 1);
+                ++frame;
+            }
+            for (int m = 0; m < 3; ++m) {
+                x[m & 1] += next(41) - 20;
+                x[m & 1] = x[m & 1] < 0 ? 0 : x[m & 1] >= W ? W - 1 : x[m & 1];
+                touch(x[m & 1], y[m & 1], TOUCH_EVENT_MOVE,
+                      (uint8_t)(1 + (m & 1)));
+                ui_router_tick(0.016f);
+                ui_router_render(&bufs[frame & 1], frame & 1);
+                ++frame;
+            }
+            whole_or_fail(k_parts[k], round);
+            for (int f = 0; f < 2; ++f) {
+                touch(x[f], y[f], TOUCH_EVENT_UP, (uint8_t)(1 + f));
+                ui_router_render(&bufs[frame & 1], frame & 1);
+                ++frame;
+            }
+            ui_router_tick(0.4f);
+            whole_or_fail(k_parts[k], round);
+        }
+    }
+}
+
+/* The left card's top corner and the right card's bottom one are cut: the
+ * page's ground shows, after a part was drawn anew as well. */
+TEST_CASE(the_cards_that_draw_in_parts_keep_their_cut_corners)
+{
+    bufs_init();
+    for (int t = 0; t < 2; ++t) {
+        for (size_t k = 0u; k + 2u < sizeof(k_parts) / sizeof(k_parts[0]);
+             ++k) {
+            fresh();
+            ui_theme_set(t == 0 ? UI_THEME_DARK : UI_THEME_LIGHT);
+            link(false);
+            ui_router_goto(k_parts[k]);
+            both();
+            for (int i = 0; i < 6; ++i) {
+                ui_router_tick(0.05f);
+                ui_router_render(&bufs[i & 1], i & 1);
+            }
+            const int right = UI_PANEL_W - UI_MARGIN - 1;
+            const int foot = UI_BAND_H + UI_FOOTER_FLOOR - 1;
+            for (int b = 0; b < 2; ++b) {
+                for (int i = 0; i < 4; ++i) {
+                    if (two[b][(foot - i) * W + right - i] != UI_BG) {
+                        T_FAIL("screen %d, theme %d: the right card's corner",
+                               (int)k_parts[k], t);
+                    }
+                }
+                CHECK_EQ(two[b][(foot - 40) * W + right], UI_EDGE);
+            }
+        }
+    }
+    ui_theme_set(UI_THEME_DARK);
 }
 
 /* The screens that read or drive the IOmcu's outputs, sensors or supply stay
@@ -339,6 +463,8 @@ TEST_CASE(a_hold_on_an_unsigned_image_ends_with_the_screen)
 int main(void)
 {
     RUN(every_screen_draws_itself_whole_when_the_router_asks);
+    RUN(parts_drawn_under_two_fingers_end_as_the_whole_screen);
+    RUN(the_cards_that_draw_in_parts_keep_their_cut_corners);
     RUN(the_la_image_shuts_the_screens_of_the_outputs);
     RUN(every_screen_but_the_menu_has_a_table_of_its_own);
     RUN(the_screens_of_setups_tiles_name_it_as_their_parent);

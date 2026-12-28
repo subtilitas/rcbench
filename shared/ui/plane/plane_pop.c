@@ -136,7 +136,7 @@ static void draw_pop_row(gfx_canvas_t *c, int i)
     const int at = pl_v.pop_page * pl_pop_page() + i;
     const char *t = pl_row_text(at, buf, sizeof(buf), &chosen, &taken);
     const gfx_rect_t r = pl_rect(PLANE_C_POP_ROW, i);
-    const gfx_color_t ink = chosen  ? UI_TEXT_ON_LIGHT
+    const gfx_color_t ink = chosen  ? ui_fill_ink(UI_ACCENT)
                             : taken ? UI_TEXT_FAINT : UI_TEXT;
     ui_choice_row(c, r, "", chosen, pl_pressed(PLANE_C_POP_ROW, i));
     /* A port that gives no pulse now, under whose it is: the plane is
@@ -160,7 +160,7 @@ static void draw_pop_row(gfx_canvas_t *c, int i)
     if (why != NULL) {
         char tag[32];
         gfx_text_in(c, low, ready_tag(why, tag, sizeof(tag)), UI_FONT_BAND,
-                    chosen ? UI_TEXT_ON_LIGHT : UI_WARN, 1, GFX_ALIGN_LEFT);
+                    chosen ? ink : UI_WARN, 1, GFX_ALIGN_LEFT);
     }
 }
 
@@ -174,10 +174,7 @@ static void draw_list(gfx_canvas_t *c)
     char buf[96];
     ui_choice_list(c, b);
     const char *head = title(buf, sizeof(buf));
-    gfx_text_in(c, gfx_rect_make(b.x + 14, b.y + 10, b.w - 24, 20), head,
-                gfx_text_width(UI_FONT_BAND, head, 1) <= b.w - 24
-                    ? UI_FONT_BAND : UI_FONT_LABEL,
-                UI_ACCENT, 1, GFX_ALIGN_LEFT);
+    ui_panel_header(c, b, head, UI_ACCENT);
     const int n = pl_pop_count();
     for (int i = 0; i < pl_pop_rows()
                     && pl_v.pop_page * pl_pop_page() + i < n; ++i) {
@@ -254,10 +251,7 @@ static void draw_question(gfx_canvas_t *c)
     char why[256];
     const ask_t q = question(why, sizeof(why));
     gfx_clear(c, UI_BG);
-    gfx_fill_rect(c, r.x, r.y, r.w, r.h, UI_PANEL);
-    for (int i = 0; i < 3; ++i) {
-        gfx_draw_rect(c, r.x + i, r.y + i, r.w - 2 * i, r.h - 2 * i, UI_WARN);
-    }
+    ui_page(c, r, UI_WARN, 3);
     gfx_text(c, r.x + 16, r.y + 14, ui_tr(q.title), UI_FONT_TAG, UI_WARN, 1);
     const char *t = why;
     for (int n = 0; *t != '\0' && n < 5; ++n) {
@@ -274,11 +268,9 @@ static void draw_question(gfx_canvas_t *c)
         pl_button(c, PLANE_C_DISCARD, 0, ui_tr(q.discard), true, false);
     }
     if (pl_asks_hold()) {
-        /* DELETE is in the danger colour from the start and brightens. */
-        const bool gone = pl_v.pop == (uint8_t)PLANE_POP_DELETE;
+        /* Neutral, DELETE too: the red comes with the hold. */
         ui_hold_button(c, pl_rect(PLANE_C_KEEP, 0), ui_tr(q.keep),
-                       gone ? UI_DANGER : UI_PANEL_HI,
-                       gone ? gfx_lerp(UI_DANGER, GFX_WHITE, 120) : UI_DANGER,
+                       UI_PANEL_HI, UI_DANGER_FILL,
                        &pl_v.hold, pl_v.hold.down, true, UI_FONT_BAND);
     } else {
         pl_button(c, PLANE_C_KEEP, 0, ui_tr(q.keep), true,

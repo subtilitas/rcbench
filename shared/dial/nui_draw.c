@@ -1,11 +1,11 @@
 /**
  * @file
  * @brief Drawing a page (nui.h) in the panel's look: the tag's chamfer and
- *        chevron, the buttons' rounded faces and hairline, the rows'
- *        chamfered faces with the value in the accent, the choice rows,
- *        the tiles, the keys, the reading cards with their colour tick.
- *        The shapes, radii and colour roles are shared/ui's (ui_widgets.c,
- *        ui_setlist_draw.c), drawn at the node's sizes.
+ *        chevron, the buttons' rounded faces and hairline, the rows
+ *        with the value in the accent, the choice rows, the tiles, the
+ *        keys, the reading cards with their colour tick.  The shapes,
+ *        radii and colour roles are shared/ui's (ui_shapes.c), drawn at
+ *        the node's sizes.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -16,14 +16,11 @@
 
 #include "ui_theme.h"
 
-/** @brief A control's corner radius and a card's, px (UI_R_CTL,
- *         UI_R_CARD). @{ */
-#define R_CTL  8
-#define R_CARD 10 /**< a card's, a tile's */
-/** @} */
-/** @brief The tag's cut corner and a row's, px (UI_CHAMFER). @{ */
+/** @brief A key's corner radius, px (UI_R_CTL). */
+#define R_CTL 8
+/** @brief The tag's cut corner and a card's, px (UI_CHAMFER). @{ */
 #define CHAMFER     10
-#define CHAMFER_ROW 8 /**< a row's */
+#define CHAMFER_ROW 8 /**< a card's */
 /** @} */
 /** @brief Text's distance from a face's edge, px. */
 #define PAD 8
@@ -88,15 +85,49 @@ static gfx_color_t col(uint8_t id)
     return nui_color(id);
 }
 
-/** @brief Whether a colour is light: dark text goes on it.  @param c the
- *  colour @return true for a light one */
-static bool light(gfx_color_t c)
+gfx_color_t nui_ink(gfx_color_t face)
 {
     uint8_t r;
     uint8_t g;
     uint8_t b;
-    gfx_unpack(c, &r, &g, &b);
-    return (299u * r + 587u * g + 114u * b) / 1000u >= 140u;
+    gfx_unpack(face, &r, &g, &b);
+    /* 107 of 255: the red of STOP reads better with the dark ink, the blue
+     * grey of an edge with the light one. */
+    return (299u * r + 587u * g + 114u * b) / 1000u >= 107u
+               ? col(UI_C_TEXT_ON_FILL) : col(UI_C_TEXT);
+}
+
+void nui_card(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill,
+              gfx_color_t edge)
+{
+    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, CHAMFER_ROW, 0,
+                             CHAMFER_ROW, 0, fill);
+    gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, CHAMFER_ROW, 0,
+                             CHAMFER_ROW, 0, edge);
+}
+
+void nui_key(gfx_canvas_t *c, gfx_rect_t r, gfx_color_t fill,
+             gfx_color_t edge)
+{
+    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, R_CTL, fill);
+    if (edge != fill) {
+        gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, R_CTL, edge);
+    }
+}
+
+void nui_tag(gfx_canvas_t *c, gfx_rect_t r, const char *s,
+             const gfx_font_t *f, int cut)
+{
+    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 0, cut, 0, cut,
+                             col(UI_C_ACCENT));
+    gfx_text_in(c, r, s, f, col(UI_C_TEXT_ON_FILL), 1, GFX_ALIGN_CENTER);
+}
+
+void nui_bolt(gfx_canvas_t *c, int x, int y, gfx_color_t ink)
+{
+    gfx_fill_trapezoid(c, y - 5, 6, x, x + 3, x - 3, x, ink);
+    gfx_fill_rect(c, x - 3, y, 7, 1, ink);
+    gfx_fill_trapezoid(c, y + 1, 5, x, x + 3, x - 2, x - 1, ink);
 }
 
 /**
@@ -219,9 +250,10 @@ static void draw_tag(gfx_canvas_t *c, const nui_item_t *it, bool down)
     if (down) {
         fill = gfx_lerp(fill, GFX_WHITE, 120u);
     }
-    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 0, CHAMFER, 0, CHAMFER,
-                             fill);
-    const gfx_color_t ink = col(UI_C_TEXT_ON_LIGHT);
+    /* A low tag of the 1.69 has a smaller cut: two cuts keep an edge. */
+    const int cut = r.h >= 3 * CHAMFER ? CHAMFER : r.h / 3;
+    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 0, cut, 0, cut, fill);
+    const gfx_color_t ink = col(UI_C_TEXT_ON_FILL);
     /* A title without BACK keeps 4px off its ends. */
     const int pad = (it->flags & NUI_F_BACK) != 0u ? PAD : 4;
     int x = r.x + pad;
@@ -242,8 +274,7 @@ static void draw_button(gfx_canvas_t *c, const nui_item_t *it, bool down)
     const bool off = (it->flags & NUI_F_OFF) != 0u;
     gfx_color_t body = off ? col(UI_C_PANEL_SUNK) : col(it->fill);
     gfx_color_t ink = off ? col(UI_C_TEXT_FAINT)
-                          : light(body) ? col(UI_C_TEXT_ON_LIGHT)
-                                        : col(UI_C_TEXT);
+                          : nui_ink(body);
     if (down && !off) {
         body = gfx_lerp(body, GFX_WHITE, PRESS_MIX);
     }
@@ -267,20 +298,20 @@ static void draw_button(gfx_canvas_t *c, const nui_item_t *it, bool down)
              it->font, ink, (it->flags & NUI_F_NOWRAP) == 0u);
 }
 
-/** @brief A list row.  @param c the canvas @param it the item @param down
- *  pressed */
+/** @brief A list row: a round key where a tap opens something, else a cut
+ *  card.  @param c the canvas @param it the item @param down pressed */
 static void draw_row(gfx_canvas_t *c, const nui_item_t *it, bool down)
 {
     const gfx_rect_t r = it->r;
     const bool off = (it->flags & NUI_F_OFF) != 0u;
-    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, CHAMFER_ROW, 0,
-                             CHAMFER_ROW, 0,
-                             down && !off ? col(UI_C_PANEL_HI)
-                                          : col(UI_C_PANEL));
-    gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, CHAMFER_ROW, 0,
-                             CHAMFER_ROW, 0,
-                             down && !off ? col(UI_C_ACCENT)
-                                          : col(UI_C_EDGE));
+    const gfx_color_t face = down && !off ? col(UI_C_PANEL_HI)
+                                          : col(UI_C_PANEL);
+    const gfx_color_t edge = down && !off ? col(UI_C_ACCENT) : col(UI_C_EDGE);
+    if (it->act != 0u) {
+        nui_key(c, r, face, edge);
+    } else {
+        nui_card(c, r, face, edge);
+    }
     const bool more = it->act != 0u && !off;
     const int right = r.x + r.w - PAD - (more ? 12 : 0);
     if (more) {
@@ -333,17 +364,17 @@ static void draw_opt(gfx_canvas_t *c, const nui_item_t *it, bool down)
 {
     const gfx_rect_t r = it->r;
     const bool on = (it->flags & NUI_F_ON) != 0u;
-    const gfx_color_t body = on ? col(UI_C_EDGE_HI)
-                             : down ? gfx_lerp(col(UI_C_PANEL_HI), GFX_WHITE,
-                                               PRESS_MIX)
-                                    : col(UI_C_PANEL_HI);
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, R_CTL, body);
+    const gfx_color_t body = down && !on
+        ? gfx_lerp(col(UI_C_PANEL_HI), GFX_WHITE, PRESS_MIX)
+        : col(UI_C_PANEL_HI);
+    /* The choice in force: its word and its edge in the accent. */
+    nui_key(c, r, body, on ? col(UI_C_ACCENT) : body);
     if (!on) {
         gfx_hline(c, r.x + R_CTL, r.y + 1, r.w - 2 * R_CTL,
                   gfx_lerp(body, GFX_WHITE, 38u));
     }
     text_in(c, gfx_rect_make(r.x + PAD, r.y, r.w - 2 * PAD, r.h), it->text,
-            it->font, col(UI_C_TEXT), GFX_ALIGN_CENTER);
+            it->font, col(on ? UI_C_ACCENT : UI_C_TEXT), GFX_ALIGN_CENTER);
 }
 
 /** @brief A hub tile.  @param c the canvas @param it the item @param down
@@ -351,10 +382,8 @@ static void draw_opt(gfx_canvas_t *c, const nui_item_t *it, bool down)
 static void draw_tile(gfx_canvas_t *c, const nui_item_t *it, bool down)
 {
     const gfx_rect_t r = it->r;
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, R_CARD,
-                        down ? col(UI_C_PANEL_HI) : col(UI_C_PANEL));
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, R_CARD,
-                        down ? col(UI_C_ACCENT) : col(UI_C_EDGE));
+    nui_key(c, r, down ? col(UI_C_PANEL_HI) : col(UI_C_PANEL),
+            down ? col(UI_C_ACCENT) : col(UI_C_EDGE));
     const int nh = gfx_text_height(nui_font(it->font), 1);
     const int sub = it->sub[0] != '\0';
     const int total = nh + (sub ? 4 + 2 * 12 + 4 : 0);
@@ -372,8 +401,7 @@ static void draw_tile(gfx_canvas_t *c, const nui_item_t *it, bool down)
 static void draw_field(gfx_canvas_t *c, const nui_item_t *it)
 {
     const gfx_rect_t r = it->r;
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, R_CTL, col(UI_C_PANEL_SUNK));
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, R_CTL, col(UI_C_EDGE));
+    nui_card(c, r, col(UI_C_PANEL_SUNK), col(UI_C_EDGE));
     int top = r.y;
     if (it->sub[0] != '\0') {
         text_in(c, gfx_rect_make(r.x + PAD, r.y + 2, r.w - 2 * PAD, 12),
@@ -415,8 +443,7 @@ static void bar(gfx_canvas_t *c, gfx_rect_t r, int v, bool mid,
 static void draw_hero(gfx_canvas_t *c, const nui_item_t *it)
 {
     const gfx_rect_t r = it->r;
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, R_CARD, col(UI_C_PANEL));
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, R_CARD, col(UI_C_EDGE));
+    nui_card(c, r, col(UI_C_PANEL), col(UI_C_EDGE));
     const gfx_color_t ink = col(it->ink);
     const int bar_h = it->v2 != 0 ? 8 : 0;
     gfx_fill_rect(c, r.x + PAD, r.y + 8, 3, 12, ink);

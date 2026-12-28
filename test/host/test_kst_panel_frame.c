@@ -134,7 +134,7 @@ TEST_CASE(the_ready_card_follows_the_session)
 
         connected();
         r = row(PRR_PORT);
-        CHECK_EQ(r.st, (uint8_t)RDY_LIVE);
+        CHECK_EQ(r.st, (uint8_t)RDY_HELD);
         r = row(PRR_SERVO);
         CHECK_EQ(r.st, (uint8_t)RDY_OK);
         CHECK_STR_EQ(r.value, kst_panel_button(PG_SERVO, 1, 1));

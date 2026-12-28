@@ -661,6 +661,7 @@ foreach(suite
     log_open
     log_preset
     log_reader
+    log_series
     log_span
     log_sweep
     log_take
@@ -833,6 +834,7 @@ foreach(suite
     prog_rail_pass
     prog_rail_yge
     prog_registry
+    prog_star
     prog_supply
     prog_supply_link
     qmi8658
@@ -1102,6 +1104,7 @@ foreach(suite
     settings_screen
     settings_sensors
     settings_stall
+    shapes
     shot
     shot_file
     shot_popup
@@ -2124,7 +2127,7 @@ foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_lay
         servo_ready_line servo_ready_tags servo_order_at servo_fed_gate servo_limit_hitec servo_drive_supply servo_power_view
         servo_limit_hitec_stop servo_limit_panel servo_end_ask servo_run_power
         servo_family_pick hitec_series_row
-        hitec_connect_grey kst_connect_grey kst_panel_frame kst_panel_limrun hitec_panel_frame prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
+        hitec_connect_grey kst_connect_grey kst_panel_frame kst_panel_limrun hitec_panel_frame hitec_panel_move prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
         servo_angle_pick servo_settings_rows servo_profile_live servo_lists_rows
         servo_live_zero graph_key servo_node_source servo_angle_pick_node
         prog_node)
@@ -2147,6 +2150,10 @@ endforeach()
 # test_text_formats measures LOGS' footer messages in the footer's own
 # geometry (log_viewer_int.h).
 target_include_directories(test_text_formats PRIVATE
+    ${RCBENCH_UI_PRIVATE})
+# test_log_series sets the plot's columns and reads its traces
+# (log_viewer_int.h, log_graph_int.h).
+target_include_directories(test_log_series PRIVATE
     ${RCBENCH_UI_PRIVATE})
 # SETUP's split-pane dispatch (settings_screen_int.h).
 target_include_directories(test_settings_panes PRIVATE
@@ -2205,6 +2212,10 @@ endforeach()
 # seam, yge_prog_int.h.
 target_include_directories(test_yge_panel_screens PRIVATE
                            ${RCBENCH_BENCH_PRIVATE})
+
+# test_prog_star measures the values of all three through their seams.
+target_include_directories(test_prog_star PRIVATE
+                           ${RCBENCH_UI_PRIVATE})
 
 # test_yge_prog_base sends a WRITE past every panel check, through the
 # model's private seam, yge_prog_int.h.

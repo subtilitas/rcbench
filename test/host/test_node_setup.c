@@ -946,6 +946,18 @@ TEST_CASE(back_is_the_bottom_left_button_on_every_screen)
 
 /* The foot row's slots 1 and 2 hold the page and SAVE on a list, AGAIN on
  * the scan and the address choice, OK on the keyboard and the keypad. */
+/** @brief A key's word keeps 6px to both ends: the next smaller font takes
+ *  over at one pixel less; the large fonts stay. */
+TEST_CASE(a_keys_word_keeps_6px_to_its_ends)
+{
+    CHECK(nui_button_face("SPEICHERN", 102, &gfx_font_10x20) == &gfx_font_10x20);
+    CHECK(nui_button_face("SPEICHERN", 101, &gfx_font_10x20) == &gfx_font_8x16);
+    CHECK(nui_button_face("SPEICHERN", 84, &gfx_font_10x20) == &gfx_font_8x16);
+    CHECK(nui_button_face("SPEICHERN", 83, &gfx_font_10x20) == &gfx_font_6x12);
+    CHECK(nui_button_face("SPEICHERN", 83, &gfx_font_8x16) == &gfx_font_6x12);
+    CHECK(nui_button_face("MENU", 20, &gfx_font_20x36) == &gfx_font_20x36);
+}
+
 TEST_CASE(the_foot_row_is_node_ui_s_for_every_screen)
 {
     ns_t s;
@@ -1071,6 +1083,7 @@ int main(void)
     RUN(no_two_targets_overlap_and_every_box_is_on_the_screen);
     RUN(every_control_is_48px_high_or_more);
     RUN(back_is_the_bottom_left_button_on_every_screen);
+    RUN(a_keys_word_keeps_6px_to_its_ends);
     RUN(the_foot_row_is_node_ui_s_for_every_screen);
     RUN(a_screen_draws_whole_once_then_only_the_splash_bar);
     RUN(the_splash_button_is_node_ui_s_the_servo_node_shares);

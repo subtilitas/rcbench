@@ -5,6 +5,7 @@
 # bytes of code each, scalable, and no second asset to keep in sync.
 set(SRCS
     controls/ui_widgets.c
+    controls/ui_shapes.c
     controls/ui_icons.c
     frame/ui_band.c
     supply/band_supply.c
@@ -202,6 +203,7 @@ set(SRCS
     logs/graph_key.c
     logs/logs_strip.c
     logs/log_select.c
+    logs/log_series.c
     logs/log_table.c
     setup/settings_screen.c
     setup/settings_draw.c

@@ -463,18 +463,18 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`
 
-**Was du siehst:** ARM, OUTPUT ON, PROG 5V ON oder der Start eines Tests wird mit dieser Zeile abgelehnt. STOP bleibt rot in einem gelben Rahmen, und der Chip für den Zustand lautet STOP statt SAFE oder ARMED.
+**Was du siehst:** ARM, OUTPUT ON, PROG 5V ON oder der Start eines Tests wird mit dieser Zeile abgelehnt. STOP bleibt rot in einem hellen Rahmen, und der Chip für den Zustand lautet STOP statt SAFE oder ARMED.
 
 **Warum:** ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der Bildschirm wechselt und wenn die Verbindung zurückkommt. Ein ARM löst ihn nicht.
 
 **Was du tust:** Löse den STOP.
 
-1. Halte STOP 2s in einer ununterbrochenen Berührung. Die Füllung geht von Rot nach Gelb.
+1. Halte STOP 2s in einer ununterbrochenen Berührung. Die Füllung geht von Rot zur Farbe des Rahmens.
 2. Halte ARM, OUTPUT ON oder PROG 5V ON erneut 2s. Der Prüfstand bleibt nach dem Lösen SAFE.
 
 **Grenze:** der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine zweite Berührung darf das Halten stören ([STOP nicht gelöst](#stop-nicht-gelöst-nach-dem-halten)).
 
-**Mehr:** [STOP als Not-Aus](https://github.com/subtilitas/rcbench/wiki/Stop-de)
+**Mehr:** [STOP: anhalten und lösen](https://github.com/subtilitas/rcbench/wiki/Stop-de)
 
 ### STOP nicht gelöst nach dem Halten
 
@@ -487,7 +487,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 1. Halte STOP 2s in einer Berührung. Halte jeden anderen Finger vom Bildschirm fern.
 2. Kommt die erste Zeile wieder, prüfe, ob der Ausgang des Netzteils und PROG 5V aus sind und die Verbindung steht.
 
-**Mehr:** [STOP als Not-Aus](https://github.com/subtilitas/rcbench/wiki/Stop-de)
+**Mehr:** [STOP: anhalten und lösen](https://github.com/subtilitas/rcbench/wiki/Stop-de)
 
 ### `Das Bild stand 1s still, alles ist aus. Halte ARM zum Weitermachen; kommt es wieder, melde es.`
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """The Dial's own code, where an order between two tasks matters."""
 
 import pathlib
@@ -18,8 +19,10 @@ def _function(name: str) -> str:
 
 
 def test_a_bond_change_and_its_try_read_the_clock_under_the_mutex():
-    """A clock read before the mutex can be older than the stamp of a change
-    that another task made meanwhile: the wait then reads as over."""
+    """A change by another task is stamped later than a clock read before.
+
+    The wait would then read as over.
+    """
     for name, call in (("bind_store", "dial_bond_change"),
                        ("dial_ble_poll", "dial_bond_step")):
         body = _function(name)

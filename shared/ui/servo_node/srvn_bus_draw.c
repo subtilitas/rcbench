@@ -251,16 +251,14 @@ static void draw_row(gfx_canvas_t *c, const snb_in_t *in, unsigned i)
     snb_row_t r;
     snb_row(in, k, &r);
     const bool sel = sn_bus_sel() == (int)i;
-    gfx_fill_round_rect(c, box.x, box.y, box.w, box.h, UI_R_CTL,
-                        sn_pressed(SRVN_P_B_ROW, (int)i) ? UI_PANEL_HI : UI_PANEL);
-    gfx_draw_round_rect(c, box.x, box.y, box.w, box.h, UI_R_CTL, sel ? UI_ACCENT : UI_EDGE);
+    ui_key_face(c, box, sn_pressed(SRVN_P_B_ROW, (int)i) ? UI_PANEL_HI : UI_PANEL,
+                sel ? UI_ACCENT : UI_EDGE);
     const int y = box.y;
     char t[96];
     snprintf(t, sizeof(t), "S%u", k);
     cell(c, B_CH_X, 40, y, t, &gfx_font_12x24, UI_TEXT, GFX_ALIGN_LEFT);
     const gfx_color_t wink = wire_tag(&r, t, sizeof(t));
-    gfx_fill_chamfer_rect(c, B_WIRE_X, y + 2, B_WIRE_W, SN_PROW_H - 4, UI_CHAMFER_SM,
-                          UI_PANEL_HI);
+    ui_well(c, gfx_rect_make(B_WIRE_X, y + 2, B_WIRE_W, SN_PROW_H - 4), UI_PANEL_HI);
     cell(c, B_WIRE_X + 8, B_WIRE_W - 12, y, t, UI_FONT_LABEL, wink, GFX_ALIGN_LEFT);
     detail(&r, k, t, sizeof(t));
     cell(c, B_DET_X, B_DET_W, y, t, UI_FONT_LABEL, UI_TEXT_DIM, GFX_ALIGN_LEFT);
@@ -268,7 +266,12 @@ static void draw_row(gfx_canvas_t *c, const snb_in_t *in, unsigned i)
     cell(c, B_SES_X, B_SES_W, y, t, UI_FONT_LABEL, sink, GFX_ALIGN_LEFT);
     gfx_color_t pink = UI_TEXT_DIM;
     const char *pw = srvn_port_tag(&sn.view, i, &pink);
-    cell(c, B_PORT_X, B_PORT_W, y, pw, UI_FONT_LABEL, pink, GFX_ALIGN_RIGHT);
+    if (srvn_port_live(&sn.view, i)) {
+        ui_text_on_in(c, gfx_rect_make(B_PORT_X, y, B_PORT_W, SN_PROW_H), pw, UI_FONT_LABEL,
+                      GFX_ALIGN_RIGHT);
+    } else {
+        cell(c, B_PORT_X, B_PORT_W, y, pw, UI_FONT_LABEL, pink, GFX_ALIGN_RIGHT);
+    }
 }
 
 /** @brief The foot row.  @param c The canvas. */
@@ -297,7 +300,7 @@ static void draw_foot(gfx_canvas_t *c)
     }
     if (going) {
         ui_button_font(c, sn_bus_rect(SRVN_P_B_READ, 0), TR(SNB_LEAVE),
-                       ui_action_fill(UI_ACTION_ACTIVE), false, true, UI_FONT_LABEL);
+                       UI_PANEL_HI, false, true, UI_FONT_LABEL);
     } else if (sn_is_hold(SRVN_P_B_READ, 0)) {
         sn_draw_hold(c, SRVN_P_B_READ, 0, TR(SNB_HOLD_READ), UI_ACTION_ACTIVE);
     } else {
@@ -311,8 +314,8 @@ static void draw_foot(gfx_canvas_t *c)
 static void draw_ask(gfx_canvas_t *c)
 {
     const gfx_rect_t b = gfx_rect_make(SN_B_ASK_X, SN_B_ASK_Y, SN_B_ASK_W, SN_B_ASK_H);
-    gfx_fill_round_rect(c, b.x, b.y, b.w, b.h, UI_R_CARD, UI_PANEL);
-    gfx_draw_round_rect(c, b.x, b.y, b.w, b.h, UI_R_CARD, UI_WARN);
+    ui_card(c, b, UI_PANEL);
+    ui_card_frame(c, b, UI_WARN, 2);
     char t[128];
     sn_text(c, gfx_rect_make(b.x + 16, b.y + 12, b.w - 32, 32), TR(PNP_ASK_TITLE),
             &gfx_font_12x24, UI_WARN, GFX_ALIGN_LEFT);

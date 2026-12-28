@@ -189,7 +189,7 @@ static gfx_color_t fill_color(unsigned fill)
 {
     switch (fill) {
     case SPROG_F_ACCENT:  return ui_theme_color(UI_C_ACCENT);
-    case SPROG_F_WARN:    return ui_theme_color(UI_C_WARN);
+    case SPROG_F_WARN:    return ui_theme_color(UI_C_WARN_FILL);
     case SPROG_F_GO:
     case SPROG_F_ACTIVE:
     case SPROG_F_WAITING: return ui_action_fill(action_of(fill));
@@ -705,7 +705,7 @@ static void draw_notes(sprog_t *f, gfx_canvas_t *c)
  * @param fill    its sprog_fill_t
  * @param look    the cell's SPROG_L_* bits
  * @param pressed lightens the fill
- * @param enabled false dims a button
+ * @param enabled false dims a button, and cuts a flat value: it is read
  */
 static void control(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                     unsigned fill, unsigned look, bool pressed, bool enabled)
@@ -713,14 +713,17 @@ static void control(gfx_canvas_t *c, gfx_rect_t r, const char *label,
     const gfx_color_t warn = ui_theme_color(UI_C_WARN);
 
     if ((look & SPROG_L_FLAT) != 0u) {
-        gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CTL,
-                            fill != SPROG_F_SUNK ? fill_color(fill)
-                            : pressed ? ui_theme_color(UI_C_PANEL)
-                                      : fill_color(SPROG_F_SUNK));
-        gfx_text_in(c, r, label, FONT,
-                    (look & SPROG_L_INK_WARN) != 0u
-                        ? warn : ui_theme_color(UI_C_TEXT),
-                    1, GFX_ALIGN_CENTER);
+        const gfx_color_t body = fill == SPROG_F_SUNK && pressed
+                                     ? ui_theme_color(UI_C_PANEL)
+                                     : fill_color(fill);
+        if (enabled) {
+            ui_key_face(c, r, body, ui_theme_color(UI_C_EDGE));
+        } else {
+            ui_well(c, r, body);
+        }
+        ui_text_star_in(c, r, label, FONT,
+                        (look & SPROG_L_INK_WARN) != 0u
+                            ? warn : ui_fill_ink(body), GFX_ALIGN_CENTER);
     } else if ((look & SPROG_L_INK_WARN) != 0u) {
         ui_button_ink(c, r, label, fill_color(fill), warn, pressed, enabled,
                       FONT);
@@ -885,8 +888,9 @@ static void draw_entry_two(sprog_t *f, gfx_canvas_t *c, int i)
     gfx_text(c, r.x + 10, r.y + 25, f->list.sub[i], FONT,
              ui_theme_color(UI_C_TEXT_DIM), 1);
     if (held) {
-        ui_hold_button(c, d, f->list.drop, sunk, fill_color(SPROG_F_WARN),
-                       &f->list.hold, true, true, FONT);
+        ui_hold_button(c, d, f->list.drop, sunk,
+                       ui_theme_color(UI_C_DANGER_FILL), &f->list.hold, true,
+                       true, FONT);
     } else {
         ui_button_font(c, d, f->list.drop, sunk, false, true, FONT);
     }
@@ -913,8 +917,7 @@ static void draw_list(sprog_t *f, gfx_canvas_t *c)
             /* Half as wide beside J1 and J2: a refusal too long wraps. */
             (void)ports_view_entry(c, sprog_list_rect(f, i), f->list.label[i],
                                    fill,
-                                   ui_is_light(fill) ? UI_TEXT_ON_LIGHT
-                                                     : UI_TEXT,
+                                   ui_fill_ink(fill),
                                    down);
             continue;
         }
@@ -959,9 +962,7 @@ static void draw_page(sprog_t *f, gfx_canvas_t *c)
     int pitch = LINE_H;
     int y = a.y + PAGE_TOP;
 
-    for (int i = 0; i < 3; ++i) {
-        gfx_draw_rect(c, a.x + i, a.y + i, a.w - 2 * i, a.h - 2 * i, edge);
-    }
+    ui_page(c, a, edge, 3);
     gfx_text(c, a.x + 12, a.y + 16, f->page.title, TITLE_FONT, edge, 1);
     for (unsigned i = 0; i < sizeof(k_pitch); ++i) {
         if ((f->page.count - 1) * k_pitch[i] <= room) {
@@ -980,8 +981,10 @@ static void draw_page(sprog_t *f, gfx_canvas_t *c)
                        f->page.down, true, FONT);
     } else {
         ui_hold_button(c, sprog_apply_rect(f), f->page.apply,
-                       fill_color(SPROG_F_SUNK), edge, &f->page.hold,
-                       f->page.down, true, FONT);
+                       fill_color(SPROG_F_SUNK),
+                       ui_theme_color(f->page.cuts ? UI_C_DANGER_FILL
+                                                   : UI_C_ACCENT),
+                       &f->page.hold, f->page.down, true, FONT);
     }
     ui_button_font(c, sprog_page_cancel_rect(f), f->page.cancel,
                    fill_color(SPROG_F_SUNK),
@@ -1000,12 +1003,11 @@ void sprog_render(sprog_t *f, gfx_canvas_t *c)
         ui_textkey_render(&f->tk, c);
         return;
     }
-    gfx_fill_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_PANEL));
     if (f->page.open) {
         draw_page(f, c);
         return;
     }
-    gfx_draw_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_ACCENT));
+    ui_page(c, a, ui_theme_color(UI_C_ACCENT), 1);
     if (f->list.open) {
         draw_list(f, c);
     } else {

@@ -60,7 +60,7 @@ test('the shell loads nothing from another origin', () => {
   });
   for (const m of loads.matchAll(/\s(?:src|href|action|srcset)="([^"]*)"/g)) {
     const value = m[1] as string;
-    assert.ok(value.startsWith('/src/') || value === 'data:,', `the shell loads ${value}`);
+    assert.ok(value.startsWith('/src/') || value === 'data:,' || value.startsWith('data:image/svg+xml,'), `the shell loads ${value}`);
   }
   assert.ok(!/https?:\/\//.test(SHELL), 'the shell names an address');
   assert.match(SHELL, /<meta name="referrer" content="no-referrer">/);

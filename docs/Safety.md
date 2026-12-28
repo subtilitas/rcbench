@@ -26,8 +26,8 @@ then ARM, THROTTLE and MOTOR_POLES in one frame, and a NACK (negative
 acknowledge) from the IOmcu to either leaves the panel SAFE.
 
 
-STOP works as an emergency stop button: one touch latches it, a hold of
-2s resets it ([STOP as an emergency stop](Stop.md)).
+One touch of STOP latches it, a hold of 2s resets it
+([STOP: stop and reset](Stop.md)).
 
 ### IOmcu loop watchdog
 
@@ -728,8 +728,8 @@ last edge, leaves no gap the IOmcu sees, and nothing stops. Host-tested in
 
 While the panel's own STOP is latched, while its reset runs and for 1000ms
 after it (`STOP_LATCH_GRACE_MS`), the panel withholds the line itself and
-the band leaves out bit 10 in both forms ([STOP as an emergency
-stop](Stop.md)). A button pressed in that time shows once the grace ends.
+the band leaves out bit 10 in both forms ([STOP: stop and
+reset](Stop.md)). A button pressed in that time shows once the grace ends.
 While the link is down the band shows no fault bits, so neither FAULT 10
 nor HWSTOP shows. Host-tested in `test_band_hwstop`.
 
@@ -754,7 +754,7 @@ The panel writes CLEAR in four places, each an operator's 2s hold:
 | Writer | Condition |
 | --- | --- |
 | The switch to ARMED | ARM held 2s; CLEAR once the IOmcu trusts the heartbeat, then the frame that arms |
-| STOP's reset | the STOP latch released and the IOmcu reporting every output off ([STOP as an emergency stop](Stop.md)) |
+| STOP's reset | the STOP latch released and the IOmcu reporting every output off ([STOP: stop and reset](Stop.md)) |
 | FAILSAFE CLEAR, the first of ARM's steps on SERVO | ARM or ARM + START held 2s on a SAFE bench while STATUS shows FAULT 01 and not FAULT 10; not while a pressed STOP stands, a programmer holds a port or the link is down. FAULT 01 has to read clear within 500ms (`SERVO_SEQ_CLEAR_MS`), or the steps end with every output off |
 
 | FAILSAFE CLEAR ahead of a supply's own ON: OUTPUT ON and PROG 5V ON on SUPPLY, the servo supply and PROG 5V ON on RECEIVER | the ON held 2s on a SAFE bench while STATUS shows FAULT 01 and no other fault; not while a STOP is latched, a programmer holds a port or the link is down. FAULT 01 has to read clear within 500ms, or the ON is not sent |
@@ -1055,8 +1055,9 @@ ARMED, or a switch to it, while the pair holds no ARM of the node is
 SRV_SAFE and an error; frames within 1000ms of the panel's own SAFE or
 stop are the node catching up and no error. The band's arm chip reads the
 node from its own frame: `ARMED MOTOR + NODE`, `ARMED NODE`,
-`CONFIRM ON NODE` (amber), `NODE RAIL ON` and `NODE PORT ON` (amber, the
-bench SAFE with the node's power on) and `NODE LOST` on the latched STOP
+`CONFIRM ON NODE` (amber), `NODE RAIL ON` (red with a bolt, the
+bench SAFE with the node's power on), `NODE PORT ON` (amber, a port's switch on
+with the rail off) and `NODE LOST` on the latched STOP
 of a node's error ([The status band](Screens.md#the-status-band)).
 
 A measuring run may lose one channel packet window: a gap of 2 periods
@@ -1175,7 +1176,7 @@ Current limitations:
 
 - STOP latches. The bench stays SAFE, and refuses ARM and every ON, until
   STOP is held for 2s and the IOmcu confirms everything off
-  ([STOP as an emergency stop](Stop.md)).
+  ([STOP: stop and reset](Stop.md)).
 - STOP closes the OUTPUT IS ON question on SUPPLY and SERVO. Each screen
   counts the stops it is told of, and a question stands only under the count
   it was asked with, so an APPLY tapped in the same frame as STOP changes no
@@ -1591,7 +1592,7 @@ The rule:
   STOP switches the PD mini off, and with it the servo. The PD mini's own
   current limit is the hard ceiling. The rbmod carrier's fixed 5V has no
   current reading: MOVE SERVO is refused there.
-- The band's arm chip reads `SAFE MOVE` in amber on every screen while MOVE
+- The band's arm chip reads `SAFE MOVE` in red with a bolt on every screen while MOVE
   SERVO is on, `SAFE PROG n` while a KST, HITEC, YGE or ESC wire session holds
   a programming port, `SAFE PROG` while it holds another pin or a port of the
   servo node (`ui_band_safe_drives()`, `prog_hold.h`).

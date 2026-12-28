@@ -9,47 +9,48 @@
 #include "node_temp.h"
 #include "node_text.h"
 #include "node_ui.h"
+#include "nui.h"
+#include "ui_theme.h"
 
 #include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
 
 /** @brief The colours, those of the rpn mock-up. @{ */
-#define C_BG    GFX_RGB(3, 6, 10)      /**< the screen */
-#define C_BAND  GFX_RGB(10, 20, 32)    /**< the top bar */
-#define C_CARD  GFX_RGB(11, 22, 34)    /**< cards, graph, empty tiles */
-#define C_EDGE  GFX_RGB(29, 58, 79)    /**< their edges */
-#define C_TEXT  GFX_RGB(242, 246, 250) /**< text */
-#define C_WARN  GFX_RGB(255, 170, 0)   /**< what cannot be read */
-#define C_DIM   GFX_RGB(127, 147, 168) /**< second texts */
-#define C_GRID  GFX_RGB(22, 40, 58)    /**< gridlines */
-#define C_VOLT  GFX_RGB(88, 184, 255)  /**< volts */
-#define C_AMP   GFX_RGB(255, 200, 61)  /**< amperes */
-#define C_WATT  GFX_RGB(25, 230, 140)  /**< watts on the cards and totals */
-#define C_WLINE GFX_RGB(255, 92, 214)  /**< the power line */
-#define C_FILL  GFX_RGB(58, 47, 18)    /**< the current's fill */
+#define C_BG    NUI_C_BG               /**< the screen */
+#define C_BAND  NUI_C_BAND             /**< the top bar */
+#define C_CARD  NUI_C_CARD             /**< cards, graph, empty tiles */
+#define C_EDGE  NUI_C_EDGE             /**< their edges */
+#define C_TEXT  NUI_C_TEXT             /**< text */
+#define C_WARN  NUI_C_WARN             /**< what cannot be read */
+#define C_DIM   NUI_C_DIM              /**< second texts */
+#define C_GRID  NUI_C_LINE             /**< gridlines */
+#define C_VOLT  nui_color(UI_C_VOLT)   /**< volts */
+#define C_AMP   nui_color(UI_C_CURR)   /**< amperes */
+#define C_WATT  nui_color(UI_C_POWER)  /**< watts */
+#define C_TEMP  nui_color(UI_C_TEMP)   /**< a temperature */
+#define C_OK    nui_color(UI_C_OK)     /**< a panel is linked */
+#define C_FILL  gfx_lerp(C_CARD, C_AMP, 44)  /**< the current's fill */
 /** @} */
 
 /** @brief The cards' colours, NV_Q_* order. */
-static const gfx_color_t k_q_color[NV_Q_N] = { C_VOLT, C_AMP, C_WATT };
+static const uint8_t k_q_color[NV_Q_N] = { UI_C_VOLT, UI_C_CURR, UI_C_POWER };
 /** @brief The cards' units, NV_Q_* order. */
 static const char *const k_unit[NV_Q_N] = { "V", "A", "W" };
 
 /** @brief A colour stop of the tiles. */
 typedef struct {
     int32_t mdeg;  /**< the stop, m°C */
-    uint8_t r;     /**< its red */
-    uint8_t g;     /**< its green */
-    uint8_t b;     /**< its blue */
+    uint8_t role;  /**< its colour, ui_color_id_t */
 } heat_stop_t;
 
-/** @brief The tiles' colour stops: blue 24C, green 35C, yellow 50C, red
- *  70C, as the rpn mock-up colours them. */
+/** @brief The tiles' colour stops, by the panel's roles: blue 24C, green
+ *  35C, amber 50C, red 70C. */
 static const heat_stop_t k_heat[4] = {
-    { 24000,  40, 110, 220 },
-    { 35000,  25, 200, 120 },
-    { 50000, 255, 200,  61 },
-    { 70000, 255,  45,  85 },
+    { 24000, UI_C_POWER },
+    { 35000, UI_C_OK },
+    { 50000, UI_C_WARN },
+    { 70000, UI_C_DANGER },
 };
 
 /**
@@ -133,24 +134,34 @@ size_t ngv_fmt_ah(int64_t mah, char *buf, size_t n)
     return len > 0 && (size_t)len < n ? (size_t)len : 0u;
 }
 
+/**
+ * @brief One channel between two stops, truncated.
+ * @param a  The lower stop's, 0 to 255.
+ * @param b  The upper stop's, 0 to 255.
+ * @param u  How far from the lower, m°C.
+ * @param span  The stops' distance, m°C.
+ * @return The channel: 0 or more, so the division rounds down.
+ */
+static int between(uint32_t a, uint32_t b, int64_t u, int64_t span)
+{
+    return (int)(((int64_t)a * (span - u) + (int64_t)b * u) / span);
+}
+
 gfx_color_t ngv_heat(int32_t mdeg)
 {
-    if (mdeg <= k_heat[0].mdeg) {
-        return GFX_RGB(k_heat[0].r, k_heat[0].g, k_heat[0].b);
+    int k = 1;
+    while (k < 3 && mdeg > k_heat[k].mdeg) {
+        ++k;
     }
-    for (int k = 1; k < 4; ++k) {
-        if (mdeg <= k_heat[k].mdeg) {
-            const int64_t span = k_heat[k].mdeg - k_heat[k - 1].mdeg;
-            const int64_t u = mdeg - k_heat[k - 1].mdeg;
-            /* The whole value truncated, as the mock-up's int(): every
-             * channel is 0 or more, so the division rounds down. */
-            const int r = (int)((k_heat[k - 1].r * span + (k_heat[k].r - k_heat[k - 1].r) * u) / span);
-            const int g = (int)((k_heat[k - 1].g * span + (k_heat[k].g - k_heat[k - 1].g) * u) / span);
-            const int b = (int)((k_heat[k - 1].b * span + (k_heat[k].b - k_heat[k - 1].b) * u) / span);
-            return GFX_RGB(r, g, b);
-        }
-    }
-    return GFX_RGB(k_heat[3].r, k_heat[3].g, k_heat[3].b);
+    const heat_stop_t *lo = &k_heat[k - 1];
+    const heat_stop_t *hi = &k_heat[k];
+    const int64_t span = hi->mdeg - lo->mdeg;
+    const int64_t u = clamp64((int64_t)mdeg - lo->mdeg, 0, span);
+    const uint32_t a = ui_theme_rgb24(UI_THEME_DARK, (ui_color_id_t)lo->role);
+    const uint32_t b = ui_theme_rgb24(UI_THEME_DARK, (ui_color_id_t)hi->role);
+    return GFX_RGB(between(a >> 16, b >> 16, u, span),
+                   between((a >> 8) & 0xFFu, (b >> 8) & 0xFFu, u, span),
+                   between(a & 0xFFu, b & 0xFFu, u, span));
 }
 
 size_t ngv_fmt_temp(int32_t mdeg, char *buf, size_t n)
@@ -255,7 +266,7 @@ static void draw_link_cells(gfx_canvas_t *c, bool linked, const char *cells)
 {
     gfx_fill_rect(c, NGV_LINK_X, 0, 320 - NGV_LINK_X, NGV_BAR_H, C_BAND);
     if (linked) {
-        gfx_fill_circle(c, NGV_LINK_X + 4, 10, 4, C_WATT);
+        gfx_fill_circle(c, NGV_LINK_X + 4, 10, 4, C_OK);
     } else {
         gfx_draw_circle(c, NGV_LINK_X + 4, 10, 4, C_DIM);
     }
@@ -273,13 +284,12 @@ static void draw_link_cells(gfx_canvas_t *c, bool linked, const char *cells)
 static void draw_card(gfx_canvas_t *c, int q, const char *t)
 {
     const int y = NGV_CARD_Y + q * NGV_CARD_P;
-    gfx_fill_rect(c, NGV_CARD_X, y, NGV_CARD_W, NGV_CARD_H, C_CARD);
-    gfx_draw_rect(c, NGV_CARD_X, y, NGV_CARD_W, NGV_CARD_H, C_EDGE);
+    nui_card(c, gfx_rect_make(NGV_CARD_X, y, NGV_CARD_W, NGV_CARD_H), C_CARD, C_EDGE);
     gfx_text_in(c, gfx_rect_make(NGV_CARD_X + 2, y + 3, NGV_VAL_R - NGV_CARD_X - 2,
-                                 28), t, &gfx_font_16x28, k_q_color[q], 1,
+                                 28), t, &gfx_font_16x28, nui_color(k_q_color[q]), 1,
                 GFX_ALIGN_RIGHT);
     (void)gfx_text(c, NGV_VAL_R + 2, y + 5, k_unit[q], &gfx_font_12x24,
-                   k_q_color[q], 1);
+                   nui_color(k_q_color[q]), 1);
 }
 
 /* -------------------------------------------------------------- graph */
@@ -408,8 +418,7 @@ static void draw_peak(gfx_canvas_t *c, const ngv_model_t *m)
  */
 static void draw_graph(gfx_canvas_t *c, const ngv_model_t *m)
 {
-    gfx_fill_rect(c, NGV_GX, NGV_GY, NGV_GW, NGV_GH, C_CARD);
-    gfx_draw_rect(c, NGV_GX, NGV_GY, NGV_GW, NGV_GH, C_EDGE);
+    nui_card(c, gfx_rect_make(NGV_GX, NGV_GY, NGV_GW, NGV_GH), C_CARD, C_EDGE);
     const ng_axes_t *ax = &m->ax;
     const int32_t step = ngv_grid_step(ax->a_top);
     for (int32_t a = 0; a <= ax->a_top; a += step) {
@@ -430,7 +439,7 @@ static void draw_graph(gfx_canvas_t *c, const ngv_model_t *m)
         gfx_vline(c, NGV_PX0 + k, top, h, C_FILL);
     }
     series(c, m, 0, C_AMP, true);
-    series(c, m, 1, C_WLINE, false);
+    series(c, m, 1, C_WATT, false);
     if (ax->v_top > 0) {
         series(c, m, 2, C_VOLT, false);
     }
@@ -440,7 +449,7 @@ static void draw_graph(gfx_canvas_t *c, const ngv_model_t *m)
     (void)gfx_text(c, NGV_GX + 4, NGV_GY + 3, "5s", &gfx_font_6x12, C_DIM, 1);
     (void)gfx_text(c, NGV_GX + 22, NGV_GY + 3, "A", &gfx_font_6x12, C_AMP, 1);
     (void)gfx_text(c, NGV_GX + 32, NGV_GY + 3, "V", &gfx_font_6x12, C_VOLT, 1);
-    (void)gfx_text(c, NGV_GX + 42, NGV_GY + 3, "W", &gfx_font_6x12, C_WLINE, 1);
+    (void)gfx_text(c, NGV_GX + 42, NGV_GY + 3, "W", &gfx_font_6x12, C_WATT, 1);
 }
 
 /* -------------------------------------------------- tiles and totals */
@@ -477,7 +486,7 @@ static void draw_totals(gfx_canvas_t *c, char t[3][16])
     gfx_fill_rect(c, 0, NGV_TOT_Y, NGV_TOT_W, NGV_TOT_H, C_BG);
     (void)gfx_text(c, NGV_WH_X, NGV_TOT_Y + 2, t[0], &gfx_font_10x20, C_WATT, 1);
     (void)gfx_text(c, NGV_AH_X, NGV_TOT_Y + 2, t[1], &gfx_font_10x20, C_AMP, 1);
-    (void)gfx_text(c, NGV_MAX_X, NGV_TOT_Y + 28, t[2], &gfx_font_10x20, C_DIM, 1);
+    (void)gfx_text(c, NGV_MAX_X, NGV_TOT_Y + 28, t[2], &gfx_font_10x20, C_TEMP, 1);
 }
 
 /**

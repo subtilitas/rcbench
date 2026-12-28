@@ -446,7 +446,7 @@ void ready_draw_tag(gfx_canvas_t *c, int x, int r, int y, bool pressed)
     gfx_fill_trapezoid(c, y, h, x, r, x, r - k, ui_theme_color(UI_C_GRID));
     gfx_color_t body = ui_theme_color(UI_C_PANEL_HI);
     if (pressed) {
-        body = gfx_lerp(body, GFX_WHITE, 110);
+        body = ui_press_fill(body);
     }
     gfx_fill_trapezoid(c, y, h, x + 1, r - 1, x + 1, r - 1 - k, body);
     const gfx_color_t lit = ui_theme_color(UI_C_BEVEL_LIT);
@@ -483,7 +483,8 @@ static void draw_row(gfx_canvas_t *c, int i, const rdy_row_t *r, int left)
 
 /**
  * @brief The first line: white behind a cross while something is missing,
- *        so that it reads without its colour, else in the accent.
+ *        so that it reads without its colour, red behind a bolt while
+ *        the bench is ARMED, else the card's title tag.
  * @param c the canvas
  * @param row the rows, ready_rows()
  * @param n how many
@@ -498,9 +499,25 @@ static void draw_head(gfx_canvas_t *c, const rdy_row_t *row, int n)
         ready_sign_draw(c, RDY_X + DOT_DX, READY_TITLE_Y + 10,
                         (uint8_t)RDY_BAD);
     }
-    gfx_text(c, missing ? RDY_X + 18 : RDY_X, READY_TITLE_Y,
-             ready_head_text(&h, line, sizeof(line)), SV_FONT_LABEL,
-             ui_theme_color(missing ? UI_C_TEXT : UI_C_ACCENT), 1);
+    const bool armed = h.say == (uint8_t)READY_SAY_ARMED;
+    if (armed) {
+        ready_sign_draw(c, RDY_X + DOT_DX, READY_TITLE_Y + 10,
+                        (uint8_t)RDY_LIVE);
+    }
+    const char *t = ready_head_text(&h, line, sizeof(line));
+    if (!missing && !armed) {
+        ui_panel_header(c, ready_card_rect(), t, ui_theme_color(UI_C_ACCENT));
+        return;
+    }
+    /* No tag: the card's corner and its top edge, which the tag covered. */
+    const gfx_rect_t a = { RCARD_X, RCARD_Y, RCARD_W, RCARD_H };
+    const gfx_rect_t old = gfx_clip_get(c);
+    gfx_clip_intersect(c, gfx_rect_make(a.x, a.y, a.w, UI_CHAMFER * 2));
+    ui_card_corners(c, a);
+    ui_card_frame(c, a, ui_theme_color(UI_C_EDGE), 1);
+    gfx_clip_set(c, old);
+    gfx_text(c, RDY_X + 18, READY_TITLE_Y, t, SV_FONT_LABEL,
+             ui_theme_color(missing ? UI_C_TEXT : UI_C_DANGER), 1);
 }
 
 /* ------------------------------------------------------- the rail line */
@@ -512,7 +529,7 @@ void ready_render_rail(gfx_canvas_t *c)
     gfx_fill_rect(c, a.x, a.y, a.w, a.h, ui_theme_color(UI_C_PANEL));
     svs_feed_t f;
     svs_feed_now(&f);
-    char t[3][16], line[48];
+    char t[3][16];
     svs_feed_values(&f, t);
     gfx_text(c, RDY_X, y, f.name, SV_FONT_LABEL,
              ui_theme_color(UI_C_TEXT_DIM), 1);
@@ -520,17 +537,24 @@ void ready_render_rail(gfx_canvas_t *c)
         gfx_text(c, RDY_X + gfx_text_width(SV_FONT_LABEL, f.name, 1) + SV_CELL,
                  y, f.word, SV_FONT_LABEL, ui_theme_color(UI_C_WARN), 1);
     }
-    snprintf(line, sizeof(line), "%s  %s", t[0], t[1]);
-    gfx_text_in(c, (gfx_rect_t){ RDY_X, (int16_t)y, RDY_W, 20 }, line,
-                SV_FONT_LABEL, ui_theme_color(UI_C_TEXT), 1,
-                GFX_ALIGN_RIGHT);
+    /* The amperes at the right edge, the volts two cells before them. */
+    int x = RDY_X + RDY_W - gfx_text_width(SV_FONT_LABEL, t[1], 1);
+    gfx_text(c, x, y, t[1], SV_FONT_LABEL, ui_theme_color(UI_C_CURR), 1);
+    x -= gfx_text_width(SV_FONT_LABEL, t[0], 1) + 2 * SV_CELL;
+    gfx_text(c, x, y, t[0], SV_FONT_LABEL, ui_theme_color(UI_C_VOLT), 1);
 }
 
 void ready_render(gfx_canvas_t *c)
 {
+    /* Its part of the output card, the card's cut corners left alone. */
     const gfx_rect_t a = ready_card_rect();
-    gfx_fill_rect(c, a.x + 1, a.y + 1, a.w - 2, a.h - 2,
+    const gfx_rect_t old = gfx_clip_get(c);
+    gfx_clip_intersect(c, (gfx_rect_t){ (int16_t)(a.x + 1), (int16_t)(a.y + 1),
+                                        (int16_t)(a.w - 2),
+                                        (int16_t)(a.h - 2) });
+    ui_card_clear(c, (gfx_rect_t){ RCARD_X, RCARD_Y, RCARD_W, RCARD_H },
                   ui_theme_color(UI_C_PANEL));
+    gfx_clip_set(c, old);
     rdy_row_t row[READY_ROWS_MAX];
     const int n = ready_rows(row);
     draw_head(c, row, n);

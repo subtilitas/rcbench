@@ -19,6 +19,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "bolt_look.h"
 #include "servo_screen_rig.h"
 
 #include "out_bind.h"
@@ -234,6 +235,47 @@ TEST_CASE(a_programming_port_holding_the_supply_refuses_set_and_names_it)
     key(UI_KEY_CANCEL);
 }
 
+/** @brief The HV warning's button a second into its hold: the finger comes
+ *         down, and leaves it again.
+ *  @return true where its fill goes to red, false where to cyan */
+static bool apply_goes_red(void)
+{
+    ev(WARN_APPLY_X, WARN_Y, TOUCH_EVENT_DOWN, 1);
+    for (int i = 0; i < 40; ++i) {
+        scr->tick(0.025f);
+    }
+    scr->render(&cv, 0);
+    const gfx_color_t p = gfx_pixel_get(&cv, WARN_APPLY_X, WARN_Y - 18);
+    ev(WARN_APPLY_X + 400, WARN_Y - 200, TOUCH_EVENT_MOVE, 1);
+    ev(WARN_APPLY_X + 400, WARN_Y - 200, TOUCH_EVENT_UP, 1);
+    return (p >> 11) > (p & 0x1Fu);
+}
+
+/* APPLY of the HV warning raises the voltage at once while the output is on:
+ * its hold has the bolt and ends in red; with the output off it ends in
+ * cyan and has none. */
+TEST_CASE(the_hv_apply_is_red_with_a_bolt_on_a_live_output)
+{
+    for (int k = 0; k < 4; ++k) {
+        const int on = k & 1;
+        fresh_pd(8.4f, on != 0);
+        /* The German words are as wide as the key: the bolt stays in it. */
+        ui_text_set_language(k < 2 ? UI_LANG_EN : UI_LANG_DE);
+        tap(SV_SET_V_X, SV_SET_LV_Y);
+        keys("7.2");
+        CHECK(servo_screen_output_held());
+        CHECK_EQ(supply_screen_output_on(), on != 0);
+        scr->render(&cv, 0);
+        CHECK_EQ(bolts_in(&cv, (gfx_rect_t){ WARN_APPLY_X - 118,
+                                             (int16_t)(WARN_Y - 28), 236,
+                                             56 }), on);
+        CHECK_EQ(apply_goes_red(), on != 0);
+        CHECK(servo_screen_output_held());
+        hold_apply(2.3f);
+        CHECK(!servo_screen_output_held());
+    }
+}
+
 /** @brief Buffer 0 drawn, and whether the SET row reads PROG 5V over
  *         `5V FIXED` and nothing else. */
 static bool row_reads_fixed(void)
@@ -375,6 +417,7 @@ int main(void)
     RUN(live_sweep_and_rudder_show_set_v_set_a_and_the_plot);
     RUN(a_tap_on_set_v_or_set_a_opens_the_keypad_inside_supplys_limits);
     RUN(a_set_point_past_6v_waits_for_the_hv_hold);
+    RUN(the_hv_apply_is_red_with_a_bolt_on_a_live_output);
     RUN(on_a_live_output_a_typed_set_point_asks_supplys_question_armed_or_not);
     RUN(a_programming_port_holding_the_supply_refuses_set_and_names_it);
     RUN(on_the_carrier_port_the_row_reads_5v_fixed_and_the_plot_the_prog_5v);

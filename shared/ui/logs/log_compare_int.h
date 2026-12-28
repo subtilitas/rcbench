@@ -15,10 +15,10 @@
  *
  * | File | Colour | Line | Width |
  * | --- | --- | --- | --- |
- * | 1, the reference | UI_C_TEXT | solid | 2px |
- * | 2 | UI_C_VOLT | dashed, 8 on 4 off | 1px |
- * | 3 | UI_C_POWER | dotted, 2 on 3 off | 1px |
- * | 4 | UI_C_CURR | dash-dot, 8 on 3 off 2 on 3 off | 1px |
+ * | 1, the reference | UI_C_FILE_1 | solid | 2px |
+ * | 2 | UI_C_FILE_2 | dashed, 8 on 4 off | 1px |
+ * | 3 | UI_C_FILE_3 | dotted, 2 on 3 off | 1px |
+ * | 4 | UI_C_FILE_4 | dash-dot, 8 on 3 off 2 on 3 off | 1px |
  *
  * The pattern runs along x: a pixel column is drawn or not.
  * tools/check_palette.py holds the 4 colours at least 28 apart (CIE76)

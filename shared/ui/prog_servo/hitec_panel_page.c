@@ -116,6 +116,10 @@ void hpn_page_leave(void)
         hpn_page_open(W_LEAVE, false, TR(KP_LEAVE_TITLE), TR(KP_HOLD_LEAVE),
                       TX_HOLD_HINT_LEAVE);
     }
+    /* A classic servo's way back switches the supply off. */
+    if (drop || hitec_prog_series(p) == (uint8_t)HITEC_CLASSIC) {
+        sprog_page_cuts(&hp.f);
+    }
     if (hitec_prog_series(p) == (uint8_t)HITEC_CLASSIC) {
         hpn_page_add(HITEC_PROG_INFO, TR(HP_LEAVE_C));
     } else {
@@ -133,6 +137,7 @@ void hpn_page_release(void)
 
     port_name_session(hpn_session_place(), PORT_NAME_SHORT, port, sizeof(port));
     hpn_page_open(W_RELEASE, false, TR(HP_RELEASE),  TR(HP_HOLD_RELEASE), TX_HOLD_HINT_RELEASE);
+    sprog_page_cuts(&hp.f);     /* it ends the other session */
     snprintf(line, sizeof(line), TR(HP_RELEASE_1), port);
     hpn_page_add(HITEC_PROG_INFO, line);
     hpn_page_add(HITEC_PROG_INFO, TR(HP_RELEASE_2));

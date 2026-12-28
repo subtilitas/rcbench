@@ -1,10 +1,10 @@
 /**
  * @file
- * @brief The band's STOP as an emergency stop on the render side: a touch on
+ * @brief The band's STOP, stop and reset, on the render side: a touch on
  * an unlatched STOP is a stop and nothing more, a hold of 2s on a latched
  * one asks for the reset once, an early release shows the hint and asks
  * nothing, and the latched button reads STOPPED - HOLD 2s TO RESET, red in
- * a yellow frame, with the armed chip reading STOP.  Through the router,
+ * a light frame, with the armed chip reading STOP.  Through the router,
  * as the panel feeds it.
  *
  * Cases:
@@ -22,9 +22,10 @@
  * - a_change_to_a_screen_without_the_band_asks_nothing
  * - a_touch_controller_failure_during_the_hold_asks_nothing
  * - a_reset_done_under_the_finger_flashes_it
- * - the_latched_stop_is_red_in_a_yellow_frame
+ * - the_latched_stop_is_red_in_a_light_frame
  * - the_hold_fades_the_fill_to_the_frame
  * - the_armed_chip_reads_stop_while_latched
+ * - stops_word_stands_in_the_large_letters
  * - the_latched_labels_fit_the_button
  *
  * SPDX-License-Identifier: MIT
@@ -447,21 +448,27 @@ TEST_CASE(a_reset_done_under_the_finger_flashes_it)
     CHECK(ui_router_alert() == NULL);
 }
 
-TEST_CASE(the_latched_stop_is_red_in_a_yellow_frame)
+TEST_CASE(the_latched_stop_is_red_in_a_light_frame)
 {
     const gfx_rect_t r = ui_band_stop_rect();
     router_on(false);
     draw();
-    CHECK(px(r.x + r.w / 2, r.y + 1) != ui_theme_color(UI_C_WARN));
-    CHECK_EQ(px(r.x + 6, r.y + r.h / 2), ui_theme_color(UI_C_DANGER));
+    CHECK(px(r.x + r.w / 2, r.y + 1) != ui_theme_color(UI_C_TEXT));
+    CHECK_EQ(px(r.x + 6, r.y + r.h / 2), ui_theme_color(UI_C_DANGER_FILL));
     latch(true);
     draw();
     /* The 3px frame on every side, the red inside it. */
-    CHECK_EQ(px(r.x + r.w / 2, r.y + 1), ui_theme_color(UI_C_WARN));
-    CHECK_EQ(px(r.x + r.w / 2, r.y + r.h - 2), ui_theme_color(UI_C_WARN));
-    CHECK_EQ(px(r.x + 1, r.y + r.h / 2), ui_theme_color(UI_C_WARN));
-    CHECK_EQ(px(r.x + r.w - 2, r.y + r.h / 2), ui_theme_color(UI_C_WARN));
-    CHECK_EQ(px(r.x + 5, r.y + r.h / 2), ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(px(r.x + r.w / 2, r.y + 1), ui_theme_color(UI_C_TEXT));
+    CHECK_EQ(px(r.x + r.w / 2, r.y + r.h - 2), ui_theme_color(UI_C_TEXT));
+    CHECK_EQ(px(r.x + 1, r.y + r.h / 2), ui_theme_color(UI_C_TEXT));
+    CHECK_EQ(px(r.x + r.w - 2, r.y + r.h / 2), ui_theme_color(UI_C_TEXT));
+    CHECK_EQ(px(r.x + 5, r.y + r.h / 2), ui_theme_color(UI_C_DANGER_FILL));
+    /* Dark in the light theme, where a light frame is lost on the band. */
+    ui_theme_set(UI_THEME_LIGHT);
+    draw();
+    CHECK_EQ(px(r.x + r.w / 2, r.y + 1), ui_theme_color(UI_C_TEXT));
+    CHECK(px(r.x + r.w / 2, r.y + 1) != px(r.x + r.w / 2, r.y - 1));
+    ui_theme_set(UI_THEME_DARK);
 }
 
 TEST_CASE(the_hold_fades_the_fill_to_the_frame)
@@ -475,8 +482,8 @@ TEST_CASE(the_hold_fades_the_fill_to_the_frame)
     ui_router_tick(Q);
     draw();
     CHECK_EQ(px(r.x + 5, r.y + r.h / 2),
-             ui_hold_fill(ui_theme_color(UI_C_DANGER),
-                          ui_theme_color(UI_C_WARN), 1.0f));
+             ui_hold_fill(ui_theme_color(UI_C_DANGER_FILL),
+                          ui_theme_color(UI_C_TEXT), 1.0f));
 }
 
 TEST_CASE(the_armed_chip_reads_stop_while_latched)
@@ -488,12 +495,12 @@ TEST_CASE(the_armed_chip_reads_stop_while_latched)
     gfx_color_t fill = 0;
     gfx_color_t ink = 0;
     CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_ARMED, &fill, &ink));
-    CHECK(fill != ui_theme_color(UI_C_DANGER));
+    CHECK(fill != ui_theme_color(UI_C_DANGER_FILL));
     st.stop_latched = true;
     CHECK(ui_band_key("X", false, &st, NULL, false, UI_BAND_GUIDE_NONE)
           != safe_key);
     CHECK(ui_band_chip_colors(&st, UI_BAND_CHIP_ARMED, &fill, &ink));
-    CHECK_EQ(fill, ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(fill, ui_theme_color(UI_C_DANGER_FILL));
     /* Wider than SAFE's chip by the label's two cells. */
     gfx_rect_t stop_chip;
     gfx_rect_t safe_chip;
@@ -503,6 +510,30 @@ TEST_CASE(the_armed_chip_reads_stop_while_latched)
     CHECK_EQ(stop_chip.w - safe_chip.w,
              gfx_text_width(UI_FONT_BAND, "STOP", 1)
                  - gfx_text_width(UI_FONT_BAND, TR(BAND_SAFE), 1));
+}
+
+/* STOP's word: 16 x 28 letters, 2.9mm tall on the 7" panel, whole inside the
+ * round key, in both themes. */
+TEST_CASE(stops_word_stands_in_the_large_letters)
+{
+    static gfx_color_t got[UI_PANEL_W * UI_BAND_H];
+    static gfx_color_t want[UI_PANEL_W * UI_BAND_H];
+    gfx_canvas_t c, w;
+    const gfx_rect_t r = ui_band_stop_rect();
+    gfx_canvas_init(&c, got, UI_PANEL_W, UI_BAND_H, UI_PANEL_W);
+    gfx_canvas_init(&w, want, UI_PANEL_W, UI_BAND_H, UI_PANEL_W);
+    CHECK_EQ(gfx_text_height(UI_FONT_HEAD, 1), 28);
+    CHECK(ui_text_fits(UI_FONT_HEAD, "STOP", r.w, r.h, UI_R_CTL));
+    for (int t = 0; t < 2; ++t) {
+        ui_theme_set(t == 0 ? UI_THEME_DARK : UI_THEME_LIGHT);
+        ui_bench_status_t st = { .link_up = true };
+        ui_band_render(&c, "X", true, &st, NULL, false, UI_BAND_GUIDE_NONE);
+        memcpy(want, got, sizeof(want));
+        ui_button_font(&w, r, "STOP", ui_theme_color(UI_C_DANGER_FILL), false,
+                       true, UI_FONT_HEAD);
+        CHECK(memcmp(want, got, sizeof(want)) == 0);
+    }
+    ui_theme_set(UI_THEME_DARK);
 }
 
 TEST_CASE(the_latched_labels_fit_the_button)
@@ -535,9 +566,10 @@ int main(void)
     RUN(a_change_to_a_screen_without_the_band_asks_nothing);
     RUN(a_touch_controller_failure_during_the_hold_asks_nothing);
     RUN(a_reset_done_under_the_finger_flashes_it);
-    RUN(the_latched_stop_is_red_in_a_yellow_frame);
+    RUN(the_latched_stop_is_red_in_a_light_frame);
     RUN(the_hold_fades_the_fill_to_the_frame);
     RUN(the_armed_chip_reads_stop_while_latched);
+    RUN(stops_word_stands_in_the_large_letters);
     RUN(the_latched_labels_fit_the_button);
     free(fb);
     return test_summary("stop_hold");

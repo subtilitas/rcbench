@@ -172,7 +172,7 @@ TEST_CASE(a_run_above_6_v_starts_through_the_hv_hold)
     ev(START_X, START_Y, TOUCH_EVENT_UP, 1);      /* the warning, not a run */
     CHECK(!servo_screen_testing());
     scr->render(&cv, 0);
-    CHECK_EQ(fb[UI_MARGIN * W + UI_MARGIN], ui_theme_color(UI_C_DANGER));
+    CHECK_EQ(fb[UI_MARGIN * W + UI_MARGIN + 20], ui_theme_color(UI_C_DANGER));
     tap(WARN_APPLY_X, WARN_Y);
     CHECK(!servo_screen_testing());
     hold_apply(2.3f);

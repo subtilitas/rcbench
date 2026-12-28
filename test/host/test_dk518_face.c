@@ -99,6 +99,26 @@ TEST_CASE(every_face_keeps_its_strings_inside_radius_150)
     }
 }
 
+/* ARMED stands on the red fill of the panel's band and SAFE in its well: the
+ * pill's middle row is 99, its edge 85, the word's cells start at 87. */
+TEST_CASE(the_pill_has_the_fills_of_the_panels_band)
+{
+    static const struct {
+        int id;
+        ui_color_id_t fill;
+    } k[] = { { DM_MOTOR_ARMED, UI_C_DANGER_FILL },
+              { DM_MOTOR_SAFE, UI_C_PANEL_SUNK } };
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        dial_model_t m;
+        seen_t s;
+        start(&s);
+        dial_model(&m, k[i].id, DK_LANG_EN);
+        CHECK_EQ(dk518_render(&s_r, &s_c, &m.face, &m.view), DK518_DRAWN);
+        CHECK(s_fb[86 * DK518_SIZE + DK518_SIZE / 2]
+              == dk518_color((uint8_t)k[i].fill, 255u));
+    }
+}
+
 TEST_CASE(every_reading_face_draws_its_grid_and_rings)
 {
     static const int ids[] = { DM_MOTOR_ARMED, DM_MOTOR_SAFE, DM_SERVO_LIVE };
@@ -271,6 +291,7 @@ TEST_CASE(the_geometry_answers_at_its_edges)
 int main(void)
 {
     RUN(every_face_keeps_its_strings_inside_radius_150);
+    RUN(the_pill_has_the_fills_of_the_panels_band);
     RUN(every_reading_face_draws_its_grid_and_rings);
     RUN(an_unchanged_scene_draws_nothing_and_a_new_reading_draws_again);
     RUN(a_new_face_draws_in_full_and_a_lost_link_shows_the_dashed_rim);

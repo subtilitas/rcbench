@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include "gfx.h"
+#include "nui.h"
 #include "node_srv_bscr.h"
 #include "node_srv_draw.h"
 #include "node_srv_touch.h"
@@ -185,10 +186,10 @@ TEST_CASE(every_state_draws_and_a_change_redraws)
         NBD_P_PAIRED, NBD_P_FAILED, NBD_P_FULL,
     };
     const gfx_rect_t area = gfx_rect_make(4, 78, NSS_W - 8, 52);
-    const gfx_color_t text = GFX_WHITE;
-    const gfx_color_t amber = GFX_RGB(255, 200, 61);
-    const gfx_color_t green = GFX_RGB(25, 230, 140);
-    const gfx_color_t red = GFX_RGB(255, 45, 85);
+    const gfx_color_t text = NUI_C_TEXT;
+    const gfx_color_t amber = NUI_C_WARN;
+    const gfx_color_t green = NUI_C_OK;
+    const gfx_color_t red = NUI_C_ON;
     nss_model_t m = bond_model();
     uint32_t sums[sizeof k_st];
     for (size_t i = 0; i < sizeof k_st; ++i) {
@@ -214,7 +215,7 @@ TEST_CASE(every_state_draws_and_a_change_redraws)
     m.bond.link = NODE_BOND_LINK_OPEN;
     m.hold_on = NSS_HOLD_B_APP;
     m.hold_pm = 500u;
-    CHECK(count_in(&m, nbs_btn_rect(&m, NBS_B_APP), amber) > 0u);
+    CHECK(count_in(&m, nbs_btn_rect(&m, NBS_B_APP), text) > 0u);
     m.bond.link = NODE_BOND_LINK_NONE;
     CHECK(count_in(&m, gfx_rect_make(0, 22, NSS_W, 56), text) > 0u);
 }
@@ -222,8 +223,8 @@ TEST_CASE(every_state_draws_and_a_change_redraws)
 TEST_CASE(the_app_mode_button_names_its_action_and_the_row_names_the_state)
 {
     nss_model_t m = bond_model();
-    const gfx_color_t amber = GFX_RGB(255, 200, 61);
-    const gfx_color_t green = GFX_RGB(25, 230, 140);
+    const gfx_color_t amber = NUI_C_WARN;
+    const gfx_color_t green = NUI_C_OK;
     const gfx_rect_t row = gfx_rect_make(120, 62, NSS_W - 120, 18);
     const gfx_rect_t btn = nbs_btn_rect(&m, NBS_B_APP);
     CHECK_EQ(btn.w, 140);
@@ -257,7 +258,7 @@ TEST_CASE(the_app_mode_button_names_its_action_and_the_row_names_the_state)
  * where the node takes it. */
 TEST_CASE(the_screen_says_what_app_mode_lets_a_paired_panel_do)
 {
-    const gfx_color_t amber = GFX_RGB(255, 200, 61);
+    const gfx_color_t amber = NUI_C_WARN;
     const gfx_rect_t line = gfx_rect_make(0, 90, NSS_W, 24);
     nss_model_t m = bond_model();
     m.bond.st = NBD_P_CLOSED;
@@ -286,8 +287,8 @@ TEST_CASE(the_screen_says_what_app_mode_lets_a_paired_panel_do)
  * in every state, and the line says what to do. */
 TEST_CASE(an_app_mode_not_stored_or_not_read_is_on_the_screen)
 {
-    const gfx_color_t red = GFX_RGB(255, 45, 85);
-    const gfx_color_t amber = GFX_RGB(255, 200, 61);
+    const gfx_color_t red = NUI_C_ON;
+    const gfx_color_t amber = NUI_C_WARN;
     const gfx_rect_t row = gfx_rect_make(120, 62, NSS_W - 120, 18);
     const gfx_rect_t line = gfx_rect_make(0, 90, NSS_W, 24);
     const int k_id[] = { NSS_T_B_APP_UNREAD, NSS_T_B_APP_UNSAVED };
@@ -352,7 +353,7 @@ TEST_CASE(all_off_draws_while_the_rail_is_on)
     nss_model_t m = bond_model();
     m.bond.st = NBD_P_COMPARE;
     const gfx_rect_t r = gfx_rect_make(216, 188, 96, 48);
-    const gfx_color_t red = GFX_RGB(255, 45, 85);
+    const gfx_color_t red = NUI_C_STOP;
     const unsigned off = count_in(&m, r, red);
     m.rail_asked = true;
     CHECK(count_in(&m, r, red) > off);
@@ -365,8 +366,8 @@ TEST_CASE(the_band_names_a_link_without_a_bond_in_amber)
     m.view = -1;
     m.link = NSS_LINK_LINKED;
     const gfx_rect_t word = gfx_rect_make(NSS_LINK_X, 0, NSS_PILL_X - NSS_LINK_X, NSS_BAND_H);
-    const gfx_color_t amber = GFX_RGB(255, 200, 61);
-    const gfx_color_t text = GFX_RGB(242, 246, 250);
+    const gfx_color_t amber = NUI_C_WARN;
+    const gfx_color_t text = NUI_C_TEXT;
     m.bond.link = NODE_BOND_LINK_OPEN;
     CHECK(count_in(&m, word, amber) > 0u);
     m.bond.link = NODE_BOND_LINK_BONDED;
@@ -384,8 +385,8 @@ TEST_CASE(the_arm_card_names_an_unbonded_central_in_amber)
     m.ask = true;
     m.ask_roles = 0xFFFFu;
     const gfx_rect_t line = gfx_rect_make(NSS_GX, NSS_GY + 44, NSS_GW, 14);
-    const gfx_color_t amber = GFX_RGB(255, 200, 61);
-    const gfx_color_t green = GFX_RGB(25, 230, 140);
+    const gfx_color_t amber = NUI_C_WARN;
+    const gfx_color_t green = NUI_C_OK;
     CHECK(count_in(&m, line, amber) > 0u);
     CHECK_EQ(count_in(&m, line, green), 0u);
     m.ask_bonded = true;

@@ -32,6 +32,7 @@
 #include "ui_keypad.h"
 #include "ui_footer.h"
 #include "ui_tabs.h"
+#include "ui_shapes.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 #include "ui_widgets.h"
@@ -84,6 +85,7 @@
  */
 #define ROTOR_Y   (CARD_Y + 38)   /**< PROPELLER and EDF: y 102. */
 #define ROTOR_H   UI_TAP_MIN      /**< Their height: 48px. */
+#define ROTOR_GAP 8               /**< Between the two, px. */
 #define BLADES_Y  (ROTOR_Y + ROTOR_H + 10)  /**< The BLADES row: y 160. */
 #define STEP_W    56              /**< The "-" and "+" keys' width, px. */
 #define STEP_H    UI_TAP_MIN      /**< Their height: 48px. */
@@ -231,9 +233,9 @@ static void reset(void)
                       (gfx_rect_t){ TAB_X, TAB_Y, TAB_ROW_W, TAB_H });
 
     for (int i = 0; i < ROTOR_COUNT; ++i) {
-        s.rotor_btn[i] = (gfx_rect_t){ (int16_t)(RC_X + i * (RC_W / 2 + 4)),
+        s.rotor_btn[i] = (gfx_rect_t){ (int16_t)(RC_X + i * (RC_W + ROTOR_GAP) / 2),
                                        (int16_t)ROTOR_Y,
-                                       (int16_t)(RC_W / 2 - 4), ROTOR_H };
+                                       (int16_t)((RC_W - ROTOR_GAP) / 2), ROTOR_H };
     }
     s.blade_dn = (gfx_rect_t){ (int16_t)(RC_X + RC_W - 2 * STEP_W - 8),
                                (int16_t)BLADES_Y, STEP_W, STEP_H };
@@ -460,7 +462,7 @@ static void event(const touch_event_t *evt)
         return;
     }
     for (int i = 0; i < ROTOR_COUNT; ++i) {
-        if (gfx_rect_contains(s.rotor_btn[i], px, py)) {
+        if (gfx_rect_contains(ui_seg_hit(s.rotor_btn[i], ROTOR_GAP), px, py)) {
             if (s.rotor != i) { s.rotor = i; ++s.rev; }
             return;
         }
@@ -1049,14 +1051,13 @@ static void draw_readings(gfx_canvas_t *c)
     const int x = RC_X;
     const int w = RC_W;
 
-    gfx_text(c, x, CARD_Y + 12, "ROTOR", BL_FONT_LABEL,
-             ui_theme_color(UI_C_ACCENT), 1);
+    ui_panel_header(c, (gfx_rect_t){ RCARD_X, CARD_Y, RCARD_W, CARD_H },
+                    "ROTOR", ui_theme_color(UI_C_ACCENT));
+    ui_seg_trough(c, s.rotor_btn[0], s.rotor_btn[ROTOR_COUNT - 1], true);
     for (int i = 0; i < ROTOR_COUNT; ++i) {
-        ui_button_font(c, s.rotor_btn[i],
-                       (i == ROTOR_PROP) ? "PROPELLER" : "EDF",
-                       (s.rotor == i) ? ui_theme_color(UI_C_ACCENT)
-                                      : ui_theme_color(UI_C_PANEL_HI),
-                       false, true, BL_FONT_LABEL);
+        ui_seg(c, s.rotor_btn[i], (i == ROTOR_PROP) ? "PROPELLER" : "EDF",
+               s.rotor == i, ui_theme_color(UI_C_ACCENT), false, true,
+               BL_FONT_LABEL);
     }
 
     char buf[32];
@@ -1092,8 +1093,8 @@ static void draw_readings(gfx_canvas_t *c)
 static void draw_rules(gfx_canvas_t *c, const rule_t *rules, int count)
 {
     const int x = RC_X;
-    gfx_text(c, x, CARD_Y + 10, TR(BAL_WRONG), BL_FONT_LABEL,
-             ui_theme_color(UI_C_ACCENT), 1);
+    ui_panel_header(c, (gfx_rect_t){ RCARD_X, CARD_Y, RCARD_W, CARD_H },
+                    TR(BAL_WRONG), ui_theme_color(UI_C_ACCENT));
 
     for (int i = 0; i < count; ++i) {
         const int y = RULE_Y0 + i * RULE_PITCH;
@@ -1101,8 +1102,8 @@ static void draw_rules(gfx_canvas_t *c, const rule_t *rules, int count)
          * format is not told so. */
         char n[16];
         snprintf(n, sizeof(n), "%d", (i + 1) & 0xFF);
-        gfx_fill_round_rect(c, x, y - 2, 24, 24, 4,
-                            ui_theme_color(UI_C_PANEL_HI));
+        ui_well(c, gfx_rect_make(x, y - 2, 24, 24),
+                ui_theme_color(UI_C_PANEL_HI));
         gfx_text_in(c, (gfx_rect_t){ (int16_t)x, (int16_t)y, 24, 20 },
                     n, BL_FONT_LABEL, ui_theme_color(UI_C_ACCENT), 1,
                     GFX_ALIGN_CENTER);

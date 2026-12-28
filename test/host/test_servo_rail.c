@@ -36,12 +36,14 @@ static bool tag_reads(const char *text, bool danger)
     want_fresh();
     const gfx_rect_t r = { TGT_X, TAG_BOX_Y, TGT_W, TAG_BOX_H };
     gfx_fill_rect(&want_cv, r.x, r.y, r.w, r.h, ui_theme_color(UI_C_PANEL));
-    gfx_fill_round_rect(&want_cv, r.x, r.y, r.w, r.h, UI_R_CTL,
-                        danger ? ui_theme_color(UI_C_DANGER)
-                               : ui_theme_color(UI_C_PANEL_SUNK));
-    gfx_text_in(&want_cv, r, text, &gfx_font_10x20,
-                danger ? GFX_WHITE : ui_theme_color(UI_C_TEXT), 1,
-                GFX_ALIGN_CENTER);
+    if (danger) {
+        ui_button_danger(&want_cv, r, text, false, true, &gfx_font_10x20);
+    } else {
+        ui_key_face(&want_cv, r, ui_theme_color(UI_C_PANEL_SUNK),
+                    ui_theme_color(UI_C_EDGE));
+        gfx_text_in(&want_cv, r, text, &gfx_font_10x20,
+                    ui_theme_color(UI_C_TEXT), 1, GFX_ALIGN_CENTER);
+    }
     for (int y = r.y; y < r.y + r.h; ++y) {
         if (memcmp(fb + (size_t)y * W + r.x, want_fb + (size_t)y * W + r.x,
                    (size_t)r.w * sizeof(gfx_color_t)) != 0) {

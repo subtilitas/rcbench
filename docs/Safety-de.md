@@ -800,8 +800,8 @@ der Druck 200ms bis 2s gehalten in 55 Phasen der Abfrage.
 
 Solange der eigene STOP des Panels gesetzt ist, während sein Lösen läuft
 und 1000ms danach (`STOP_LATCH_GRACE_MS`), hält das Panel die Leitung selbst
-an, und das Band lässt Bit 10 in beiden Formen weg ([STOP als
-Not-Aus](Stop-de.md)). Ein in dieser Zeit gedrückter Taster erscheint, sobald
+an, und das Band lässt Bit 10 in beiden Formen weg ([STOP: anhalten
+und lösen](Stop-de.md)). Ein in dieser Zeit gedrückter Taster erscheint, sobald
 die Frist endet. Bei unterbrochener Verbindung zeigt das Band keine
 Fehlerbits, also weder FEHLER 10 noch HWSTOP. Auf dem Host getestet in
 `test_band_hwstop`.
@@ -828,7 +828,7 @@ wieder Flanken zeigt. Das Panel schreibt CLEAR an vier Stellen, jede ein
 | Schreibt | Bedingung |
 | --- | --- |
 | Das Schalten auf ARMED | ARM 2s gehalten; CLEAR, sobald der IOmcu dem Heartbeat vertraut, dann der Frame, der auf ARMED schaltet |
-| Das Lösen von STOP | der STOP-Latch gelöst und der IOmcu meldet alle Ausgänge aus ([STOP als Not-Aus](Stop-de.md)) |
+| Das Lösen von STOP | der STOP-Latch gelöst und der IOmcu meldet alle Ausgänge aus ([STOP: anhalten und lösen](Stop-de.md)) |
 | FAILSAFE LÖSEN, der erste der Schritte von ARM auf SERVO | ARM oder ARM + START 2s gehalten bei SAFE, während STATUS FEHLER 01 und nicht FEHLER 10 zeigt; nicht bei gedrücktem STOP, bei einem Programmierer, der einen Port hält, und ohne Link. FEHLER 01 muss innerhalb von 500ms erlöschen (`SERVO_SEQ_CLEAR_MS`), sonst enden die Schritte mit allen Ausgängen aus |
 
 | FAILSAFE LÖSEN vor dem eigenen ON einer Versorgung: AUSGANG EIN und PROG 5V EIN auf SUPPLY, die Servoversorgung und PROG 5V EIN auf RECEIVER | EIN 2s gehalten bei SAFE, während STATUS FEHLER 01 und keinen anderen Fehler zeigt; nicht bei gesetztem STOP, bei einem Programmierer, der einen Port hält, und ohne Link. FEHLER 01 muss innerhalb von 500ms erlöschen, sonst wird das ON nicht gesendet |
@@ -1159,8 +1159,9 @@ kein ARM des Moduls hält, ist SRV_SAFE und ein Fehler; Rahmen binnen
 1000ms nach dem eigenen SAFE oder Stopp des Panels sind das Modul beim
 Nachziehen und kein Fehler. Der Arm-Chip des Bands liest das Modul aus
 dessen eigenem Rahmen: `ARMED MOTOR + MODUL`, `ARMED MODUL`,
-`AM MODUL HALTEN` (gelb), `MODUL SCHIENE EIN` und `MODUL PORT EIN` (gelb,
-der Prüfstand SAFE mit eingeschalteter Leistung am Modul) und `MODUL VERLOREN`
+`AM MODUL HALTEN` (gelb), `MODUL SCHIENE EIN` (rot mit einem Blitz, der
+Prüfstand SAFE mit eingeschalteter Leistung am Modul), `MODUL PORT EIN` (gelb, der
+Schalter eines Ports ein bei ausgeschalteter Schiene) und `MODUL VERLOREN`
 beim gesetzten STOP eines Fehlers des Moduls ([Das Statusband](Screens-de.md#das-statusband)).
 
 Ein messender Lauf darf ein Fenster der Kanalpakete verlieren: Eine Lücke
@@ -1285,8 +1286,8 @@ Aktuelle Einschränkungen:
 
 ## Verhaltensweisen, die Absicht sind
 
-- STOP bleibt gesetzt wie ein Not-Aus: der Prüfstand bleibt SAFE, bis STOP 2s
-  gehalten ist und der IOmcu alles aus meldet ([STOP als Not-Aus](Stop-de.md)).
+- STOP bleibt gesetzt: der Prüfstand bleibt SAFE, bis STOP 2s
+  gehalten ist und der IOmcu alles aus meldet ([STOP: anhalten und lösen](Stop-de.md)).
 - STOP schließt die Rückfrage AUSGANG IST EINGESCHALTET auf SUPPLY und SERVO. Jeder
   Bildschirm zählt die Stopps, die ihm gemeldet werden, und eine Rückfrage
   gilt nur unter dem Zählerstand, mit dem sie gestellt wurde. Ein ÜBERNEHMEN
@@ -1792,7 +1793,7 @@ Die Regel:
   damit das Servo. Die eigene Stromgrenze des PD mini ist die feste
   Obergrenze. Die festen 5V des rbmod-Carriers haben keinen Strommesswert:
   dort wird SERVO BEWEGEN abgelehnt.
-- Der Arm-Chip des Bands zeigt auf jeder Seite bernsteinfarben `SAFE MOVE`,
+- Der Arm-Chip des Bands zeigt auf jeder Seite `SAFE MOVE` in Rot mit einem Blitz,
   solange SERVO BEWEGEN läuft, `SAFE PROG n`, solange eine KST-, HITEC-, YGE- oder
   ESC-Leitungssitzung einen Programmierport belegt, `SAFE PROG`, solange sie einen anderen
   Pin oder einen Port des Servo Moduls belegt (`ui_band_safe_drives()`, `prog_hold.h`).

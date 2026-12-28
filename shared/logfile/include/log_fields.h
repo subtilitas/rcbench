@@ -41,6 +41,15 @@ typedef struct {
 log_field_meta_t log_field_meta(const char *name);
 
 /**
+ * @brief Whether a column holds a position something measured, not the one
+ *        commanded: `angle` and RUDDER AUTO's `measured`.
+ *
+ * @param name The column's name without its unit; NULL is false.
+ * @return true for a measured position.
+ */
+bool log_field_measured(const char *name);
+
+/**
  * @brief The column named @p name, its case folded: "Pulse" finds `pulse`.
  *
  * @param an       The file's analysis.

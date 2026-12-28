@@ -46,6 +46,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "hitec_move.h"
 #include "hitec_panel.h"
 #include "hitec_prog.h"
 #include "hitec_wire.h"
@@ -182,15 +183,30 @@ static void supply_row(const prog_session_t *ps, rdy_row_t *r)
 }
 
 /**
+ * @brief The PORT row's sign: the bolt while MOVE SERVO sends the servo pulses
+ *        or positions through it, the amber sign while a session holds it and
+ *        nothing moves.
+ * @param ps the session
+ * @return RDY_LIVE, RDY_HELD or RDY_OK
+ */
+static uint8_t port_sign(const prog_session_t *ps)
+{
+    if (s.fn == SERVO_FN_HITEC && hitec_prog_move_on(hitec_panel_model())) {
+        return (uint8_t)RDY_LIVE;
+    }
+    return (uint8_t)(ps->held ? RDY_HELD : RDY_OK);
+}
+
+/**
  * @brief The PORT row on a servo node port: `NODE S3`, red with why CONNECT
- *        is refused there, a bolt while the session holds it.
+ *        is refused there, else port_sign(): the voltage is the supply row's.
  * @param ps the session
  * @param r  the row, its label set
  */
 static void node_port_row(const prog_session_t *ps, rdy_row_t *r)
 {
     (void)prog_node_name(r->value, sizeof(r->value));
-    r->st = (uint8_t)(ps->held ? RDY_LIVE : RDY_OK);
+    r->st = port_sign(ps);
 }
 
 /**
@@ -312,7 +328,7 @@ bool prog_ready_row(int i, rdy_row_t *r)
             r->st = (uint8_t)RDY_IDLE;
             ready_set_why(r, TR(KP_NEED_TARGET_2));      /* NO PROG PORT */
         } else {
-            r->st = (uint8_t)(ps.held ? RDY_LIVE : RDY_OK);
+            r->st = port_sign(&ps);
             (void)ready_port_line(r->value, sizeof(r->value));
         }
         row_refused(r, ps.port_why);
@@ -400,8 +416,8 @@ void prog_ready_tap(int i)
         ++s.power_rev;
         return;
     }
-    if ((r.st == (uint8_t)RDY_OK || r.st == (uint8_t)RDY_LIVE)
-        && r.why == NULL) {
+    if ((r.st == (uint8_t)RDY_OK || r.st == (uint8_t)RDY_LIVE
+         || r.st == (uint8_t)RDY_HELD) && r.why == NULL) {
         return;
     }
     char line[128];

@@ -310,7 +310,7 @@ mit dem Zeitpunkt, an dem er fällig ist:
 | `before_power_off` | hält nach der letzten Bewegung des Speicherns an, mit versorgtem ESC und dem Knüppel, wo das Speichern ihn ließ, und schaltet das Netzteil erst auf ERLEDIGT aus. Berühre den ESC nicht; beobachte seine Bestätigung des Werts (Pieptöne, LED) |
 | `after_programming` | zeigt ihn auf dem Ergebnis |
 
-Ein Profil mit Handgriffen zeigt im Kopf seiner Punktliste rot MANUELLER
+Ein Profil mit Handgriffen zeigt im Kopf seiner Punktliste in Bernstein MANUELLER
 EINGRIFF NÖTIG. Ein Tippen öffnet die Schritte über dem ganzen Bildschirm:
 wann jeder fällig ist, was er ist und ob der Lauf danach fragt. Beim ersten
 Öffnen des Profils nach einem Start erscheinen sie von selbst; OK schließt

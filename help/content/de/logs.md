@@ -277,10 +277,10 @@ MEHR > VERGLEICH auf der Grafik eines Laufs legt bis zu 3 weitere Läufe derselb
 
 | Datei | Farbe | Linie |
 |---|---|---|
-| 1 | weiß im dunklen Thema | durchgezogen, 2px |
-| 2 | Bernstein | gestrichelt |
-| 3 | Cyan | gepunktet |
-| 4 | Rot | Strich-Punkt |
+| 1 | weiß, im hellen Thema schwarz | durchgezogen, 2px |
+| 2 | Blaugrün | gestrichelt |
+| 3 | Violett | gepunktet |
+| 4 | Braun | Strich-Punkt |
 
 - Es zeigt eine Größe auf einmal, auf einer Skala für alle Dateien; GRÖSSE schaltet durch die Spalten. Ihr Name und ihre Skala stehen am linken Rand der Grafik.
 - Jeder Chip ist eine Datei: Nummer, Linie und Name, und ihr Wert am Cursor. Der Name ist, was die Datei von den anderen unterscheidet: Servo und Notiz, die Notiz, die ID des Servos oder der Dateiname. Ein `!` kennzeichnet eine Datei mit abweichenden Bedingungen. Tippe auf einen Chip, um seine Datei auszuschalten, erneut, um sie einzuschalten.

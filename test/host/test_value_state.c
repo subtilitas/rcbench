@@ -321,9 +321,9 @@ static float m_input(int control, float from)
 static bool m_drawn_live(void)
 {
     picture(fb);
-    const gfx_color_t sunk = ui_theme_color(UI_C_PANEL_SUNK);
-    const bool keys = px(M_DOWN_X - 16, M_TRACK_Y - 12) == sunk
-                      && px(M_UP_X - 16, M_TRACK_Y - 12) == sunk;
+    const gfx_color_t key = ui_theme_color(UI_C_PANEL_HI);
+    const bool keys = px(M_DOWN_X - 16, M_TRACK_Y - 12) == key
+                      && px(M_UP_X - 16, M_TRACK_Y - 12) == key;
     const int warn = count_px(12, 100, M_HINT_Y, ui_theme_color(UI_C_WARN));
     return keys && warn == 0;
 }
@@ -331,9 +331,9 @@ static bool m_drawn_live(void)
 static bool m_drawn_refused(void)
 {
     picture(fb);
-    const gfx_color_t sunk = ui_theme_color(UI_C_PANEL_SUNK);
-    return px(M_DOWN_X - 16, M_TRACK_Y - 12) != sunk
-           && px(M_UP_X - 16, M_TRACK_Y - 12) != sunk
+    const gfx_color_t key = ui_theme_color(UI_C_PANEL_HI);
+    return px(M_DOWN_X - 16, M_TRACK_Y - 12) != key
+           && px(M_UP_X - 16, M_TRACK_Y - 12) != key
            && count_px(12, 100, M_HINT_Y, ui_theme_color(UI_C_WARN)) > 0;
 }
 

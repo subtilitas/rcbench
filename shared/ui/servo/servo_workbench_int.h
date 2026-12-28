@@ -250,7 +250,6 @@ static inline gfx_rect_t page_area(void)
 #define RUN_CARD_GAP 4             /**< Above and under the card, px. */
 /** @brief The run card's top, at the page area's top. */
 #define RUN_CARD_Y  (CARD_Y + RUN_CARD_GAP)
-#define RUN_NAME_DY 8              /**< The card's name, from its top. */
 #define RUN_SUM_DY  32             /**< Its summary line, in it. */
 #define RUN_LINE_P  22             /**< Its lines' pitch in SV_FONT_LABEL. */
 #define TEST_CARD_H 136            /**< TEST's card's height, px. */
@@ -280,8 +279,6 @@ static inline gfx_rect_t run_close_rect(void)
                          (int16_t)(CARD_Y + 4), 140, UI_TAP_MIN };
 }
 
-/** @brief A run's name on its settings, from the page's top. */
-#define RUN_PAGE_NAME_DY 4
 /** @brief The save line on a run's settings, under the name. */
 #define RUN_PAGE_SAVE_DY 28
 

@@ -20,6 +20,7 @@
 #include <stdio.h>
 
 #include "hitec_move.h"
+#include "servo_ready_int.h"
 #include "servo_screen.h"
 #include "ui_help.h"
 
@@ -452,6 +453,26 @@ TEST_CASE(move_servo_on_takes_every_page_of_the_guide)
     CHECK_EQ(sv->help_count(), 2);
 }
 
+/* The PORT row of the READY card: the bolt while the loop moves the servo, the
+ * amber sign of a held port before and after. */
+TEST_CASE(the_port_row_is_live_while_the_servo_moves)
+{
+    servo_fn_screen(SERVO_FN_HITEC)->reset();
+    servo_screen_set_drive(1u, 13u, false);
+    travel();
+    servo_screen_show_fn(SERVO_FN_HITEC);
+    rdy_row_t r;
+    CHECK(prog_ready_row(prog_ready_at(PRR_PORT), &r));
+    CHECK_EQ(r.st, RDY_HELD);
+    move_on();
+    CHECK(prog_ready_row(prog_ready_at(PRR_PORT), &r));
+    CHECK_EQ(r.st, RDY_LIVE);
+    tap(val(HITEC_PANEL_TRAVEL, MOVE_ROW, 0));
+    move_ended();
+    CHECK(prog_ready_row(prog_ready_at(PRR_PORT), &r));
+    CHECK_EQ(r.st, RDY_HELD);
+}
+
 int main(void)
 {
     RUN(the_move_row_sits_under_direction_and_reads_off);
@@ -473,5 +494,6 @@ int main(void)
     RUN(a_stop_ends_it_and_the_keys_go);
     RUN(a_bind_is_said_in_both_languages);
     RUN(move_servo_on_takes_every_page_of_the_guide);
+    RUN(the_port_row_is_live_while_the_servo_moves);
     return test_summary("hitec_panel_move");
 }

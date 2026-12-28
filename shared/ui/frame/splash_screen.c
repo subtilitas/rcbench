@@ -181,7 +181,7 @@ static void draw_mark(gfx_canvas_t *c, const char *text, gfx_color_t fill)
                              MARK_CHAMFER, fill);
     gfx_text(c, x + MARK_PAD,
              MARK_Y + (MARK_H - gfx_text_height(SP_FONT_MARK, MARK_SCALE)) / 2,
-             text, SP_FONT_MARK, UI_TEXT_ON_LIGHT, MARK_SCALE);
+             text, SP_FONT_MARK, ui_fill_ink(fill), MARK_SCALE);
 }
 
 /**

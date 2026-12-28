@@ -319,10 +319,9 @@ void outputs_unbind_draw(gfx_canvas_t *c)
     /* Danger red as it is held, as the other held controls fade to the
      * colour of what they are about to do. */
     const gfx_rect_t k = ou_clear_rect();
-    const gfx_color_t fill = ui_hold_button_fill(UI_PANEL, UI_DANGER,
+    const gfx_color_t fill = ui_hold_button_fill(UI_PANEL, UI_DANGER_FILL,
                                                  &s.clear);
-    gfx_fill_chamfer_rect_ex(c, k.x, k.y, k.w, k.h, 10, 0, 10, 0, fill);
-    gfx_draw_chamfer_rect_ex(c, k.x, k.y, k.w, k.h, 10, 0, 10, 0, UI_DANGER);
+    ui_key_face(c, k, fill, UI_DANGER);
     /* Centered, 10px in from either end: on the grid in the label face, two
      * lines at most; on the narrower board view's key in 8 x 16, four. */
     const char *label = TR(OUT_HOLD_UNBIND);
@@ -331,8 +330,7 @@ void outputs_unbind_draw(gfx_canvas_t *c)
     const int most = s.board_view ? 4 : 2;
     const int h = gfx_text_height(font, 1);
     const gfx_rect_t in = gfx_rect_make(k.x + 10, k.y, k.w - 20, h);
-    const gfx_color_t ink = !ui_hold_flashing(&s.clear) ? UI_TEXT
-                            : ui_is_light(fill) ? GFX_BLACK : GFX_WHITE;
+    const gfx_color_t ink = ui_fill_ink(fill);
     const int lines = outputs_wrap(NULL, in, pitch, label, most, font, ink,
                                    true);
     (void)outputs_wrap(c,
@@ -438,10 +436,8 @@ static void draw_cell(gfx_canvas_t *c, int i)
     const bool asked = pin_take_open_in(PIN_TAKE_GRID)
                        && pin_take_index() == i;
 
-    gfx_fill_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
-                             down ? UI_PANEL_HI : UI_PANEL);
-    gfx_draw_chamfer_rect_ex(c, r.x, r.y, r.w, r.h, 8, 0, 8, 0,
-                             (lit || asked) ? UI_ACCENT : UI_EDGE);
+    ui_key_face(c, r, down ? UI_PANEL_HI : UI_PANEL,
+                (lit || asked) ? UI_ACCENT : UI_EDGE);
 
     /* The box: filled when chosen, hollow when free, and struck through when
      * the pin is spoken for.  It sits beside the name, above the line that
@@ -449,16 +445,13 @@ static void draw_cell(gfx_canvas_t *c, int i)
     const int bx = r.x + CELL_PAD, by = r.y + CELL_PAD;
     gfx_color_t edge = reserved ? UI_DANGER
                                      : ((lit || can) ? UI_ACCENT : UI_EDGE_HI);
-    gfx_draw_chamfer_rect_ex(c, bx, by, BOX, BOX, 4, 0, 4, 0, edge);
-    if (lit) {
-        gfx_fill_chamfer_rect_ex(c, bx + 5, by + 5, BOX - 10, BOX - 10,
-                                 3, 0, 3, 0, UI_ACCENT);
-    } else if (elsewhere || on) {
-        /* Filled, so it reads as taken rather than free, and dim, so it does
-         * not read as this protocol's. */
-        gfx_fill_chamfer_rect_ex(c, bx + 5, by + 5, BOX - 10, BOX - 10,
-                                 3, 0, 3, 0, UI_EDGE_HI);
-    } else if (reserved) {
+    /* Taken elsewhere: filled, so it reads as taken rather than free, and
+     * dim, so it does not read as this protocol's. */
+    const bool taken = elsewhere || on;
+    const gfx_color_t mark = lit ? UI_ACCENT : UI_EDGE_HI;
+    ui_tick_box(c, gfx_rect_make(bx, by, BOX, BOX), edge,
+                (lit || taken) ? &mark : NULL);
+    if (!lit && !taken && reserved) {
         for (int k = 5; k < BOX - 5; ++k) {
             gfx_fill_rect(c, bx + k, by + k, 2, 2, UI_DANGER);
         }

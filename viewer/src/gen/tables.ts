@@ -181,6 +181,37 @@ export const GRAPH_TEXT: Readonly<Record<string, readonly [string, string]>> = {
 
 /** A comparison's file colours, files 1 to 4, per theme (ui_theme.c). */
 export const FILE_COLORS: Readonly<Record<'dark' | 'light', readonly string[]>> = {
-  dark: ['#e8f8ff', '#ffbe1a', '#00d0ff', '#ff2470'],
-  light: ['#0a121c', '#c47a00', '#0084ba', '#d0184e'],
+  dark: ['#e8f8ff', '#08aec5', '#ac65ff', '#cd6120'],
+  light: ['#081018', '#187194', '#6214d5', '#6a2800'],
+};
+
+/** A unit's colour role (log_series.c). */
+export const UNIT_ROLES: Readonly<Record<string, string>> = {
+  'V': 'VOLT',
+  'mV': 'VOLT',
+  'A': 'CURR',
+  'mA': 'CURR',
+  'W': 'POWER',
+  'mW': 'POWER',
+  'rpm': 'RPM',
+  'RPM': 'RPM',
+  '1/min': 'RPM',
+  'eRPM': 'RPM',
+  'C': 'TEMP',
+  '\u00c2\u00b0C': 'TEMP',
+  'degC': 'TEMP',
+  'us': 'ACCENT',
+  'deg': 'ACCENT',
+  '\u00c2\u00b0': 'ACCENT',
+  'mm': 'ACCENT',
+  '%': 'ACCENT',
+};
+/** The columns of a measured position, solid beside the command's dashes (log_field_measured()). */
+export const MEASURED: readonly string[] = ['angle', 'measured'];
+/** The roles of series of no known quantity, by place. */
+export const REST_ROLES: readonly string[] = ['LILAC', 'TEAL', 'TEXT_DIM', 'FILE_4'];
+/** The roles' colours per theme (ui_theme.c). */
+export const SERIES_COLORS: Readonly<Record<'dark' | 'light', Readonly<Record<string, string>>>> = {
+  dark: { ACCENT: '#00f0ff', CURR: '#ff82c6', FILE_4: '#cd6120', LILAC: '#c08aff', MEASURED: '#e8f8ff', POWER: '#6b92ff', RPM: '#94c75a', TEAL: '#22f4ca', TEMP: '#b5927b', TEXT_DIM: '#84acca', VOLT: '#fff341' },
+  light: { ACCENT: '#006984', CURR: '#a51884', FILE_4: '#6a2800', LILAC: '#7650c8', MEASURED: '#081018', POWER: '#215de7', RPM: '#294018', TEAL: '#006e62', TEMP: '#9c595a', TEXT_DIM: '#203444', VOLT: '#7b6910' },
 };

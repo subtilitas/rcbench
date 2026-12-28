@@ -615,7 +615,7 @@ static void draw_title(dial_render_t *r, gfx_canvas_t *c,
                              col(s->title_dim ? UI_C_PANEL_HI : UI_C_ACCENT));
     (void)place(&l, TAG_Y + 1);
     draw_line(r, c, &l, col(s->title_dim ? UI_C_TEXT_DIM
-                                         : UI_C_TEXT_ON_LIGHT), -1,
+                                         : UI_C_TEXT_ON_FILL), -1,
               DIAL_BAND_TITLE);
 }
 
@@ -677,7 +677,7 @@ static void draw_pill_row(dial_render_t *r, gfx_canvas_t *c,
         line_t l;
         gfx_fill_round_rect(c, p.left, PILL_Y - PILL_H / 2, w, PILL_H,
                             PILL_H / 2,
-                            col(armed ? UI_C_DANGER : UI_C_PANEL_HI));
+                            col(armed ? UI_C_DANGER_FILL : UI_C_PANEL_SUNK));
         if (!armed) {
             gfx_draw_round_rect(c, p.left, PILL_Y - PILL_H / 2, w, PILL_H,
                                 PILL_H / 2, col(UI_C_EDGE));
@@ -685,7 +685,7 @@ static void draw_pill_row(dial_render_t *r, gfx_canvas_t *c,
         l.font = p.font;
         dk_text_copy(l.text, sizeof l.text, s->pill_text);
         (void)place(&l, PILL_Y);
-        draw_line(r, c, &l, col(armed ? UI_C_TEXT_ON_LIGHT : UI_C_TEXT), -1,
+        draw_line(r, c, &l, col(armed ? UI_C_TEXT_ON_FILL : UI_C_TEXT), -1,
                   DIAL_BAND_PILL);
     }
     /* Four bars, 3px wide, 4, 7, 10 and 13px tall, ending 6px left of the

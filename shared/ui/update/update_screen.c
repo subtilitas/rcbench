@@ -319,15 +319,15 @@ static void u_render(gfx_canvas_t *c, int buffer_index)
     const bool failed = (u.v.state == UPDATE_FAILED
                          || u.v.state == UPDATE_FETCH_FAILED);
     const bool unsig = (u.v.state == UPDATE_UNSIGNED);
-    const gfx_color_t head = failed ? UI_DANGER
-                                    : (unsig ? UI_WARN : UI_ACCENT);
+    const gfx_color_t head = failed ? UI_DANGER_FILL
+                                    : (unsig ? UI_WARN_FILL : UI_ACCENT);
     gfx_fill_rect(c, 0, 0, UI_PANEL_W, U_BAR_H, head);
     char line[160];
     snprintf(line, sizeof(line),
              fetch ? TR(UPD_DL_TITLE) : (unsig ? TR(UPS_TITLE) : TR(UP_TITLE)),
              u.v.version);
     u_line(c, (U_BAR_H - gfx_text_height(U_FONT_HEAD, 1)) / 2, line,
-           U_FONT_HEAD, ui_is_light(head) ? UI_TEXT_ON_LIGHT : GFX_WHITE);
+           U_FONT_HEAD, ui_fill_ink(head));
     const unsigned pct = (u.v.total > 0u)
         ? (unsigned)((uint64_t)u.v.written * 100u / u.v.total) : 0u;
     if (unsig) {
@@ -358,7 +358,7 @@ static void u_render(gfx_canvas_t *c, int buffer_index)
         ui_button_font(c, U_CLOSE, TR(CANCEL), UI_PANEL_HI,
                        ui_press_on(&u.press, U_HIT_BUTTON), true,
                        U_FONT_LABEL);
-        ui_hold_button(c, U_HOLD, TR(UPS_HOLD), UI_PANEL_HI, UI_WARN,
+        ui_hold_button(c, U_HOLD, TR(UPS_HOLD), UI_PANEL_HI, UI_ACCENT,
                        &u.hold, false, true, U_FONT_LABEL);
     } else if (u.v.state == UPDATE_FETCHING) {
         u_line(c, y, u.v.what, U_FONT_HEAD, UI_TEXT);

@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include <stdio.h>
+#include <string.h>
 
 #include "link_pages_yge.h"
 #include "yge_panel_int.h"
@@ -297,15 +298,14 @@ static void draw_rows(gfx_canvas_t *c)
         }
         const bool live = ygp_row_live(&r);
         const ui_color_id_t ink = ygp_row_check(&r) ? UI_C_WARN
-                                  : ygp_row_changed(&r) ? UI_C_ACCENT
                                   : live ? UI_C_TEXT : UI_C_TEXT_FAINT;
-        char name[40];
+        const size_t at = ygp_row_changed(&r) ? sizeof(UI_STAR) - 1u : 0u;
 
-        snprintf(name, sizeof(name), "%s%s", ygp_row_changed(&r) ? "* " : "",
-                 ygp_row_name(&r));
-        ygp_value_text(&r, ygp_s.draft[r.index], s_text, sizeof(s_text));
+        memcpy(s_text, UI_STAR, sizeof(UI_STAR));
+        ygp_value_text(&r, ygp_s.draft[r.index], s_text + at,
+                       sizeof(s_text) - at);
         ef_row(c, ef_row_rect(&ygp_s.t, YGP_ROWS, i),
-               ef_value_rect(&ygp_s.t, YGP_ROWS, i), name, s_text, live, ink,
+               ef_value_rect(&ygp_s.t, YGP_ROWS, i), ygp_row_name(&r), s_text, live, ink,
                  ef_pressed(&ygp_s.t, EF_P_ROW, i));
     }
     const int y = ef_row_rect(&ygp_s.t, YGP_ROWS, YGP_ROWS - 1).y + EF_PITCH + 4;

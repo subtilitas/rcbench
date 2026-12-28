@@ -18,6 +18,7 @@
 
 #include "gfx_damage.h"
 #include "node_store.h"
+#include "nui.h"
 #include "node_view.h"
 #include "rcnode.h"
 
@@ -394,8 +395,8 @@ TEST_CASE(a_change_sends_only_its_own_rectangle)
         CHECK(r[i].y >= NV_BAND_H + 2 * NV_ROW_H - GFX_DAMAGE_BAND_H);
     }
     /* The band keeps its colour, the rows theirs. */
-    CHECK_EQ(gfx_pixel_get(&c, 1, 1), GFX_GREY(28));
-    CHECK_EQ(gfx_pixel_get(&c, 1, NV_BAND_H + 2), GFX_BLACK);
+    CHECK_EQ(gfx_pixel_get(&c, 1, 1), NUI_C_BAND);
+    CHECK_EQ(gfx_pixel_get(&c, 1, NV_BAND_H + 2), NUI_C_BG);
 }
 
 int main(void)

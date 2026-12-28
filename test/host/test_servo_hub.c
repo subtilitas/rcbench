@@ -15,6 +15,7 @@
  * - a_programmers_home_tag_goes_back_to_the_hub
  * - hitecs_series_row_reaches_the_programmer
  * - the_angle_source_row_opens_the_angle_source_list
+ * - the_node_tile_is_red_while_the_nodes_rail_is_on
  *
  * SPDX-License-Identifier: MIT
  */
@@ -25,6 +26,9 @@
 #include "servo_angle_pick.h"
 #include "ui_footer.h"
 #include "ui_setlist.h"
+#include "ui_theme.h"
+#include "srvn_screen.h"
+#include "rcnode.h"
 #include "link_pages_identity.h"
 
 /** @brief Tile @p i's middle, in panel coordinates. */
@@ -267,6 +271,45 @@ TEST_CASE(the_angle_source_row_opens_the_angle_source_list)
     CHECK(angle_pick_count() >= 2);
 }
 
+/** @brief The red pixels of SERVO NODE's tile.  @return how many */
+static int node_tile_red(void)
+{
+    const gfx_rect_t r = servo_hub_tile_rect(SERVO_HUB_NODE_TILE);
+    int n = 0;
+    for (int y = UI_BAND_H + r.y; y < UI_BAND_H + r.y + r.h; ++y) {
+        for (int x = r.x; x < r.x + r.w; ++x) {
+            n += fb[(size_t)y * W + (size_t)x] == UI_DANGER;
+        }
+    }
+    return n;
+}
+
+/* SERVO NODE's tile names a node whose rail is on in red with the bolt, and
+ * a linked node that is off without red. */
+TEST_CASE(the_node_tile_is_red_while_the_nodes_rail_is_on)
+{
+    for (int on = 0; on < 2; ++on) {
+        on_hub();
+        settings_set(SET_SNODE_EN, 1.0f);
+        (void)settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:10 R");
+        srv_view_t v;
+        memset(&v, 0, sizeof(v));
+        v.link = SRV_LINK_UP;
+        v.fresh = true;
+        v.alive = true;
+        v.f.panel = RCNODE_SRV_LINKED;
+        v.f.arm = RCNODE_SRV_SAFE;
+        v.f.flags = (uint16_t)(RCNODE_SF_BEAT | RCNODE_SF_IOMCU
+                               | (on != 0 ? RCNODE_SF_RAIL : 0));
+        srvn_screen_set_view(&v, 1000u);
+        ui_router_goto(SCREEN_OVERVIEW);
+        ui_router_goto(SCREEN_SERVO);
+        ui_router_render(&cv, 0);
+        CHECK_EQ(node_tile_red() > 40, on != 0);
+    }
+    srvn_screen_set_view(NULL, 0u);
+}
+
 int main(void)
 {
     RUN(the_tiles_take_setups_columns_in_the_order_of_use);
@@ -278,5 +321,6 @@ int main(void)
     RUN(a_programmers_home_tag_goes_back_to_the_hub);
     RUN(hitecs_series_row_reaches_the_programmer);
     RUN(the_angle_source_row_opens_the_angle_source_list);
+    RUN(the_node_tile_is_red_while_the_nodes_rail_is_on);
     return test_summary("servo_hub");
 }

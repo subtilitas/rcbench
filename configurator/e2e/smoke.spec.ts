@@ -349,9 +349,9 @@ for (const size of SIZES) {
       expect(small).toEqual([]);
       const background = (): Promise<string> => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
       await page.emulateMedia({ colorScheme: 'light' });
-      expect(await background()).toBe('rgb(244, 245, 247)');
+      expect(await background()).toBe('rgb(231, 239, 250)');
       await page.emulateMedia({ colorScheme: 'dark' });
-      expect(await background()).toBe('rgb(14, 17, 22)');
+      expect(await background()).toBe('rgb(2, 5, 9)');
       await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
       expect(await background()).toBe('rgb(255, 255, 255)');
       await expect(page.locator('#choose')).toBeHidden();

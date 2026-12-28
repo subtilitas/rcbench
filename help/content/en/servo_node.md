@@ -42,7 +42,7 @@ Leaving SERVO NODE switches the node to SAFE. The rail and the ports stay as the
 | rail state | `RAIL OFF`, `RAIL STARTING`, `RAIL ON 6.02V` in red, `RAIL FAULT` with its reason |
 | SET, TOTAL, PORTS, VIN | the set point, the current of all channels together, the ports switched on, the voltage that feeds the node |
 | `20/s GAPS 3` | the packets a second from the node and the packets lost on this link |
-| footer | the tab, and what is live: `S1-S6 LIVE: 5 PASS, 1 BENCH` in red, `RAIL ON 6.02V, PORTS S1-S6` in amber, or `NODE: NO OUTPUT LIVE` |
+| footer | the tab, and what is live: `S1-S6 LIVE: 5 PASS, 1 BENCH` in red, `RAIL ON 6.02V, PORTS S1-S6` in red, or `NODE: NO OUTPUT LIVE` |
 | `HOLD 2s: ARM NODE`, `HOLD 2s ON THE NODE`, `DISARM` | arms the node; waits for the hold on the node; back to SAFE on the press |
 
 A value older than 300ms reads `--`.
@@ -86,7 +86,7 @@ The left card holds the rail, the right side a tile a port.
 
 - `-0.1` and `+0.1` move the set point between 0.80V and 8.40V and repeat while held. With the rail on, a higher voltage waits: the field reads `HOLD 2s: SET 6.30V` and takes a 2s hold. A lower one goes out at once.
 - PORT CHECK names the ports the board found, CRITICAL LIMIT the current at which a port stops the rail (4.00A as delivered), BEC FOUND the ports fed by another source.
-- `HOLD 2s: ON` on a tile switches that port on, `PORT OFF` off on the press.
+- `HOLD 2s: ON` on a tile switches that port on, `PORT OFF`, a red outline, off on the press.
 - ALL PORTS OFF acts on the press and leaves the rail as it is. ACTIVE PORTS ON switches on every port in use that has a switch and no BEC.
 
 ![A higher voltage waits for its hold](view:snode-raise)

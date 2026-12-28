@@ -235,6 +235,7 @@ void hpn_page_factory(void)
     hitec_image_t to;
 
     hpn_page_open(W_FACTORY, true, TR(HP_FACTORY),  TR(KP_HOLD_WRITE), TX_HOLD_HINT_WRITE);
+    sprog_page_cuts(&hp.f);     /* the settings are lost */
     hpn_page_add(HITEC_PROG_INFO, TR(HP_FACTORY_1));
     hpn_page_add(HITEC_PROG_INFO, TR(HP_FACTORY_2));
     /* The write gate has passed: a classic servo is read. */

@@ -169,6 +169,7 @@ typedef struct {
     const char *line;     /**< the line under it                        */
     gfx_color_t line_ink; /**< the line's colour                        */
     bool        grey;     /**< it opens nothing now                     */
+    bool        on;       /**< the line says an output is on: the bolt  */
 } tile_face_t;
 
 /**
@@ -181,16 +182,14 @@ static void draw_face(gfx_canvas_t *c, int i, const tile_face_t *t)
 {
     const gfx_rect_t r = servo_hub_tile_rect(i);
     const bool down = s.fp_pressed == FP_TILE && s.fp_tile == i;
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD,
-                        t->grey ? ui_button_off_fill()
-                        : down  ? ui_theme_color(UI_C_PANEL_HI)
-                                : ui_theme_color(UI_C_PANEL));
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD,
-                        ui_theme_color(UI_C_EDGE));
+    ui_key_face(c, r, t->grey ? ui_button_off_fill()
+                      : down  ? ui_theme_color(UI_C_PANEL_HI)
+                              : ui_theme_color(UI_C_PANEL),
+                ui_theme_color(UI_C_EDGE));
     const int nw = gfx_text_width(&gfx_font_12x24, t->name, 1);
     const int x = r.x + (r.w - nw - HUB_ICON - HUB_M) / 2;
     t->icon(c, x + HUB_ICON / 2, r.y + HUB_NAME_DY + 12, HUB_ICON,
-            t->grey ? ui_theme_color(UI_C_TEXT_FAINT)
+            t->grey ? ui_theme_color(UI_C_TEXT_OFF)
                     : ui_theme_color(UI_C_ACCENT));
     const gfx_rect_t inner = { (int16_t)(r.x + 8), r.y, (int16_t)(r.w - 16),
                                r.h };
@@ -200,14 +199,18 @@ static void draw_face(gfx_canvas_t *c, int i, const tile_face_t *t)
                                  (int16_t)(r.y + HUB_NAME_DY), (int16_t)nw,
                                  24 },
                 t->name, &gfx_font_12x24,
-                t->grey ? ui_theme_color(UI_C_TEXT_FAINT)
+                t->grey ? ui_theme_color(UI_C_TEXT_OFF)
                         : ui_theme_color(UI_C_TEXT), 1, GFX_ALIGN_LEFT);
-    gfx_text_in(c, (gfx_rect_t){ inner.x, (int16_t)(r.y + HUB_LINE_DY),
-                                 inner.w, 20 },
-                t->line,
-                gfx_text_width(SV_FONT_LABEL, t->line, 1) <= inner.w
-                    ? SV_FONT_LABEL : &gfx_font_8x16,
-                t->line_ink, 1, GFX_ALIGN_CENTER);
+    const gfx_rect_t lr = { inner.x, (int16_t)(r.y + HUB_LINE_DY), inner.w,
+                            20 };
+    const int room = inner.w - (t->on ? UI_BOLT_W : 0);
+    const gfx_font_t *lf = gfx_text_width(SV_FONT_LABEL, t->line, 1) <= room
+                               ? SV_FONT_LABEL : &gfx_font_8x16;
+    if (t->on) {
+        ui_text_on_in(c, lr, t->line, lf, GFX_ALIGN_CENTER);
+    } else {
+        ui_text_star_in(c, lr, t->line, lf, t->line_ink, GFX_ALIGN_CENTER);
+    }
     c->clip = saved;
 }
 
@@ -237,11 +240,12 @@ static void draw_tile(gfx_canvas_t *c, int i)
 static void draw_plane_tile(gfx_canvas_t *c)
 {
     const bool open = plane_ctl_dirty();
+    char s_open[48];
+    (void)snprintf(s_open, sizeof(s_open), UI_STAR "%s", TR(SVH_PLANE_OPEN));
     const tile_face_t t = {
         .icon = ui_icon_plane, .name = plane_screen_name(),
-        .line = open ? TR(SVH_PLANE_OPEN) : TR(SVH_PLANE_LINE),
-        .line_ink = open ? ui_theme_color(UI_C_WARN)
-                         : ui_theme_color(UI_C_TEXT_DIM),
+        .line = open ? s_open : TR(SVH_PLANE_LINE),
+        .line_ink = ui_theme_color(open ? UI_C_TEXT : UI_C_TEXT_DIM),
         .grey = false,
     };
     draw_face(c, SERVO_HUB_PLANE_TILE, &t);
@@ -291,6 +295,7 @@ static void draw_node_tile(gfx_canvas_t *c)
     tile_face_t t = { .icon = ui_icon_chart, .name = srvn_screen_name(),
                       .grey = true };
     t.line = servo_hub_node_line(line, sizeof(line), &t.grey, &t.line_ink);
+    t.on = !t.grey && wireless_srv_word_on(srvn_screen_view());
     draw_face(c, SERVO_HUB_NODE_TILE, &t);
 }
 
