@@ -43,6 +43,7 @@ SOURCES = [
     "test/host/render_dial.c",
     "shared/dial/dial_scene.c",
     "shared/dial/dial_draw.c",
+    "shared/dial/dial_lay.c",
     "shared/dial/dial_text.c",
     "shared/dial/dial_rings.c",
     "shared/dial/dial_batt.c",
