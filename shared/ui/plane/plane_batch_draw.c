@@ -635,6 +635,9 @@ static void draw_running(gfx_canvas_t *c)
         (void)snprintf(buf, sizeof(buf), TR(PB_ANGLE_NOW),
                        (double)pb.st.angle_deg);
         pb_line(c, CX, PL_Y + 200, CW, buf, UI_FONT_BODY, UI_ACCENT);
+    } else if (!center && pb.st.no_angles) {
+        pb_line(c, CX, PL_Y + 200, CW, TR(PB_NO_ANGLES), UI_FONT_BAND,
+                UI_WARN);
     }
     svs_power_view(c, gfx_rect_make(CX, PL_Y + 236, CW, 176));
     draw_hold(c);
@@ -713,6 +716,10 @@ static int draw_figures(gfx_canvas_t *c, int y)
         (void)snprintf(buf, sizeof(buf), TR(PB_ENDS), (unsigned)r->end_us[0],
                        (unsigned)r->end_us[1]);
         pb_line(c, CX, y, CW, buf, UI_FONT_BAND, UI_TEXT);
+        y += 24;
+    }
+    if (r->no_angles) {
+        pb_line(c, CX, y, CW, TR(PB_NO_ANGLES), UI_FONT_BAND, UI_WARN);
         y += 24;
     }
     if (r->idle && r->idle_ma > PB_IDLE_MA) {

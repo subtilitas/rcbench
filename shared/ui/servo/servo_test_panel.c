@@ -6,8 +6,7 @@
  * caps; does what the run asks -- the servo's position, SUPPLY's set
  * points and output -- through the same paths a finger uses; puts SUPPLY's
  * set points back after it; and draws its box and the lines of the
- * AUTOMATIC TEST card.  It also serves the card writer the outbox of the
- * runs, the automatic test's first, then the limit run's.
+ * AUTOMATIC TEST card.  The run and what goes with it are static here.
  *
  * The screen is servo_screen.c; the state and the layout both share are
  * servo_screen_int.h.
@@ -38,11 +37,57 @@
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
-#include "servo_screen_int.h"
+#include "servo_screen_core_int.h"
 #include "servo_run_int.h"
 #include "servo_screen_test.h"
+#include "servo_state_test.h"
+
+/** @brief TEST's state: the run, what it says beside its card, and what
+ *         its end still owes the supply. */
+typedef struct {
+    servo_test_t run;     /**< the automatic test's run                  */
+    int      note;        /**< servo_str_t the engine refused a START
+                               with, 0 none; test_why() is live          */
+    const char *blocked_seen; /**< test_why() at the last tick           */
+    bool     online_seen; /**< the supply answering, likewise            */
+    bool     box;         /**< the left card shows the run               */
+    bool     seen;        /**< the run was running when last looked      */
+    bool     on_ina;      /**< the run reads the INA3221's windows       */
+    /** @brief SUPPLY's set points go back to what they were before the run,
+     *  whichever screen is up (servo_screen_service()): only once its OFF
+     *  has gone, a sample taken after that shows the output off, nothing
+     *  would switch it on, and nobody has set them since it ended. */
+    bool     restore;
+    uint8_t  stage;       /**< RS_* below                                */
+    uint32_t restore_ms;  /**< the clock at the stage's start            */
+    float    v0,          /**< the voltage set point before the run, V   */
+             i0;          /**< the current set point before it, A        */
+    float    v1,          /**< the voltage set point as the run left it, V */
+             i1;          /**< the current set point then, A             */
+    uint32_t sig;         /**< what the box last showed                  */
+} test_state_t;
+
+/** @brief The stages in which TEST's end puts SUPPLY's set points back
+ *         (test_restore_service()). */
+enum {
+    RS_OFF_POSTED = 0, /**< the run's OFF is posted and not yet taken */
+    RS_OFF_SENT,       /**< taken, waiting for the next frame */
+    RS_SAMPLE,         /**< waiting for a sample taken since */
+    RS_OFF_SEEN        /**< a sample showed the output off */
+};
+
+/** @brief The one instance. */
+static test_state_t s_test;
 
 static void test_apply(const servo_test_do_t *d);
+
+/** @brief The horn's pulse where it is measured.  @return it, us; 0
+ *         without feedback */
+static uint16_t horn_us(void)
+{
+    const svs_told_t *told = svs_told();
+    return told->have_feedback ? svs_deg_to_us(told->measured_deg) : 0u;
+}
 
 /*
  * The run against the meter @p id decided at change count @p changes: a
@@ -53,24 +98,25 @@ static void test_apply(const servo_test_do_t *d);
  */
 void test_meter_follow(servo_source_id_t id, uint32_t changes)
 {
-    if (!servo_test_running(&s.test)) {
+    const svs_told_t *told = svs_told();
+    if (!svs_test_running()) {
         return;
     }
     const servo_test_meter_now_t m = {
         .ina3221    = id == SERVO_SOURCE_INA3221,
         .changes    = changes,
-        .dropped    = s.have_drop ? test_abort_of(s.drop_why)
+        .dropped    = told->have_drop ? test_abort_of(told->drop_why)
                                   : SERVO_TEST_AB_NONE,
-        .dropped_at = s.drop_at,
+        .dropped_at = told->drop_at,
     };
-    servo_test_meter_now(&s.test, &m, test_now());
+    servo_test_meter_now(&s_test.run, &m, test_now());
     test_tell();
-    if (servo_test_running(&s.test)) {
+    if (svs_test_running()) {
         return;
     }
     const servo_test_in_t in = { value_live(), supply_screen_caps().v_max };
     servo_test_do_t d;
-    servo_test_step(&s.test, test_now(), &in, &d);
+    servo_test_step(&s_test.run, test_now(), &in, &d);
     test_apply(&d);
     test_ended();
 }
@@ -148,7 +194,7 @@ void test_ends(uint16_t *end_lo, uint16_t *end_hi)
  * and the supply it measures is not the panel's model. */
 bool test_on_ina_now(void)
 {
-    return s.link_up && s.source == SERVO_SOURCE_INA3221
+    return svs_told()->link_up && svs_told()->source == SERVO_SOURCE_INA3221
            && !supply_screen_model();
 }
 
@@ -158,7 +204,7 @@ bool test_on_ina_now(void)
  */
 static servo_test_ina_t test_ina_why(void)
 {
-    switch (s.src_why) {
+    switch (svs_told()->src_why) {
     case SERVO_SOURCE_WHY_OLD:       return SERVO_TEST_INA_OLD;
     case SERVO_SOURCE_WHY_NOT_HELD:  return SERVO_TEST_INA_NOT_HELD;
     case SERVO_SOURCE_WHY_SILENT:    return SERVO_TEST_INA_SILENT;
@@ -212,10 +258,11 @@ void test_cfg(servo_test_cfg_t *c)
 void test_cfg_bench(servo_test_cfg_t *c)
 {
     c->model      = supply_screen_model();
-    /* Only an AS5600 the IOmcu holds on reads angles: a set-up it has
-     * not taken -- written only while SAFE -- gives a run none.  The IMU
-     * reads them with a reading on show. */
+    /* Only a source that answers now reads angles: one that is silent, or
+     * an AS5600 whose set-up the IOmcu has not taken -- written only while
+     * SAFE -- gives the run none, and the run says so. */
     c->enc_on     = enc_on_now();
+    c->enc_silent = enc_silent_now();
     c->enc_center = enc_center();
     (void)enc_name(c->enc_source, sizeof(c->enc_source));
     c->enc_imu    = enc_wireless();
@@ -231,7 +278,7 @@ void test_cfg_bench(servo_test_cfg_t *c)
     if (test_on_ina_now()) {
         servo_test_meter_ina3221(&c->meter, settings_sensors_meter_dmohm());
         (void)sensors_rows_meter(c->meter.name, sizeof(c->meter.name));
-        c->meter_changes = s.changes;
+        c->meter_changes = svs_told()->changes;
     } else if (c->model) {
         servo_test_meter_model(&c->meter);
     } else {
@@ -290,40 +337,39 @@ static void test_apply(const servo_test_do_t *d)
 }
 
 /* The set points back to what they were before the run, in stages; see
- * test_restore.  Dropped if they were set since the run ended. */
+ * test_state_t's restore.  Dropped if they were set since the run ended. */
 void test_restore_service(void)
 {
-    if (!s.test_restore) {
+    if (!s_test.restore) {
         return;
     }
-    if (supply_screen_set_v() != s.test_v1
-        || supply_screen_set_i() != s.test_i1) {
-        s.test_restore = false;         /* the operator's, now */
+    if (supply_screen_set_v() != s_test.v1
+        || supply_screen_set_i() != s_test.i1) {
+        s_test.restore = false;         /* the operator's, now */
         return;
     }
-    switch (s.restore_stage) {
+    switch (s_test.stage) {
     case RS_OFF_POSTED:
         if (!supply_screen_off_pending()) {
-            s.restore_stage = RS_OFF_SENT;
-            s.restore_ms    = test_now();
+            s_test.stage = RS_OFF_SENT;
+            s_test.restore_ms    = test_now();
         }
         break;
     case RS_OFF_SENT:
         /* The frame after the one the OFF went in: a sample stamped from
          * here on was taken after it was sent. */
-        if (test_now() != s.restore_ms) {
-            s.restore_stage = RS_SAMPLE;
-            s.restore_ms    = test_now();
+        if (test_now() != s_test.restore_ms) {
+            s_test.stage = RS_SAMPLE;
+            s_test.restore_ms    = test_now();
         }
         break;
     case RS_OFF_SEEN:
-        /* Not under OUTPUT ON's hold, here or on SUPPLY, nor with an ON
+        /* Not under OUTPUT ON's hold on SUPPLY, nor with an ON
          * on its way: the set point an ON lands at is the one the operator
          * held for. */
-        if (!s.out_down && !supply_screen_output_held()
-            && !supply_screen_output_live()) {
-            s.test_restore = false;
-            supply_screen_put(s.test_v0, s.test_i0);
+        if (!supply_screen_output_held() && !supply_screen_output_live()) {
+            s_test.restore = false;
+            supply_screen_put(s_test.v0, s_test.i0);
         }
         break;
     default:
@@ -338,63 +384,59 @@ void test_end_now(servo_test_abort_t why)
     svs_seq_end(why);
     lim_end_now(why);
     rauto_end_now(why);
-    if (!servo_test_running(&s.test)) {
+    if (!svs_test_running()) {
         return;
     }
-    servo_test_abort(&s.test, why, test_now());
+    servo_test_abort(&s_test.run, why, test_now());
     test_tell();
     const servo_test_in_t in = { value_live(), supply_screen_caps().v_max };
     servo_test_do_t d;
-    servo_test_step(&s.test, test_now(), &in, &d);
+    servo_test_step(&s_test.run, test_now(), &in, &d);
     test_apply(&d);
     test_ended();
 }
 
 bool test_launch(const servo_test_cfg_t *c)
 {
-    s.test_note = 0;
+    s_test.note = 0;
     servo_test_reading_t last;
     memset(&last, 0, sizeof(last));
-    if (s.have_sup) {
-        last = test_reading_of(&s.sup);
+    if (svs_told()->have_sup) {
+        last = test_reading_of(&svs_told()->sup);
     }
     const supply_caps_t caps = supply_screen_caps();
     const float v0 = supply_screen_set_v();
     const float i0 = supply_screen_set_i();
     const servo_test_start_t why = servo_test_start(
-        &s.test, c, test_now(), &last, caps.v_min, caps.v_max);
+        &s_test.run, c, test_now(), &last, caps.v_min, caps.v_max);
     test_tell();
     if (why != SERVO_TEST_START_OK) {
-        s.test_note = (int)SERVO_STR_START_OK + (int)why;
+        s_test.note = (int)SERVO_STR_START_OK + (int)why;
         ++s.ctrl_rev;
         return false;
     }
     svs_run_went();
     /* "No magnet" arrives once, when it begins: a run that starts in it is
      * told so, and its report gives the reason for its missing angles. */
-    if (s.enc_no_magnet) {
+    if (svs_told()->enc_no_magnet) {
         const servo_test_enc_t none = { .valid = false, .no_magnet = true,
                                         .taken_ms = test_now() };
-        servo_test_encoder(&s.test, &none);
-    } else if (!s.enc_valid) {
+        servo_test_encoder(&s_test.run, &none);
+    } else if (!svs_told()->enc_valid) {
         /* Nor does "not answering": a run that starts in it starts in a
          * gap of the encoder, which it rides through for SERVO_GAP_MAX_MS. */
         const servo_test_enc_t none = { .valid = false,
                                         .taken_ms = test_now() };
-        servo_test_encoder(&s.test, &none);
+        servo_test_encoder(&s_test.run, &none);
     }
     stop_sweep();
-    s.test_v0      = v0;
-    s.test_i0      = i0;
-    s.test_restore = false;
-    s.test_seen    = true;
-    s.test_on_ina  = c->meter.kind == (uint8_t)SERVO_TEST_METER_INA3221;
-    s.test_file    = 0;
-    s.test_report  = false;
-    /* USER LOGS on SETUP > SD CARD, as it stands at the start: the run
-     * writes its files or none, never half of them. */
-    s.test_off     = !settings_get_bool(SET_LOG_USER);
-    s.test_box     = true;
+    s_test.v0      = v0;
+    s_test.i0      = i0;
+    s_test.restore = false;
+    s_test.seen    = true;
+    s_test.on_ina  = c->meter.kind == (uint8_t)SERVO_TEST_METER_INA3221;
+    svs_run_file_begin(PEEK_TEST);
+    s_test.box     = true;
     close_panels();
     servo_invalidate();
     ++s.ctrl_rev;
@@ -410,7 +452,7 @@ void ask_hv_test(void)
     s.ask.purpose   = ASK_TEST;
     s.ask.target    = KT_NONE;
     s.ask.off_count = supply_screen_off_count();
-    s.ask.stops     = s.stops;
+    s.ask.stops     = svs_told()->stops;
     s.ask.v         = test_top_v();
     s.ask.i         = supply_screen_set_i();
     s.ask.down      = false;
@@ -418,156 +460,91 @@ void ask_hv_test(void)
     servo_invalidate();
 }
 
-bool servo_screen_testing(void) { return servo_test_running(&s.test); }
+bool servo_screen_testing(void) { return svs_test_running(); }
 
-/*
- * The automatic test's outbox first, then the limit run's, then AUTO's on
- * RUDDER: one of the runs at a time, and each drained before another
- * starts.  A run started with USER LOGS off hands the logger nothing: its
- * lines are taken here and dropped, so no OPEN reaches the logger, no
- * number is taken and no card alert can follow.
- */
-servo_test_out_t servo_screen_test_peek(const char **text)
+/* ------------------------------------------- what reaches it, and its state */
+
+bool svs_test_running(void)
 {
-    for (;;) {
-        servo_test_out_t k = servo_test_peek(&s.test, text);
-        uint8_t from = PEEK_TEST;
-        if (k == SERVO_TEST_OUT_NONE) {
-            k = servo_limrun_peek(&s.lim, text);
-            from = PEEK_LIM;
-        }
-        if (k == SERVO_TEST_OUT_NONE) {
-            k = servo_rauto_peek(&s.ra.run, text);
-            from = PEEK_RAUTO;
-        }
-        const bool off = from == PEEK_LIM     ? s.lim_off
-                         : from == PEEK_RAUTO ? s.ra.off
-                                              : s.test_off;
-        if (k != SERVO_TEST_OUT_NONE && off) {
-            if (from == PEEK_LIM) {
-                servo_limrun_pop(&s.lim);
-            } else if (from == PEEK_RAUTO) {
-                servo_rauto_pop(&s.ra.run);
-            } else {
-                servo_test_pop(&s.test);
-            }
-            continue;
-        }
-        s.peek_from = k == SERVO_TEST_OUT_NONE ? PEEK_TEST : from;
-        s.peek_kind = k;
-        return k;
+    return servo_test_running(&s_test.run);
+}
+
+const servo_test_t *svs_test(void)
+{
+    return &s_test.run;
+}
+
+servo_test_t *servo_state_test(void)
+{
+    return &s_test.run;
+}
+
+void test_reset(void)
+{
+    memset(&s_test, 0, sizeof(s_test));
+    servo_test_init(&s_test.run);
+}
+
+void test_looked(void)
+{
+    s_test.sig = test_signature();
+}
+
+void test_feed_encoder(const servo_test_enc_t *e)
+{
+    servo_test_encoder(&s_test.run, e);
+}
+
+void test_feed_supply(const supply_state_t *st, const servo_test_reading_t *r)
+{
+    /* A restore waits for a sample taken after the run's OFF went in which
+     * the supply itself reports the output off.  The panel's own flag is
+     * its request: the PD mini switches off a link exchange and a module
+     * transaction behind it, and a set point put back before then reaches
+     * an output that is still on. */
+    if (s_test.restore && s_test.stage == RS_SAMPLE && !st->output
+        && st->online && st->mode == SUPPLY_MODE_OFF
+        && (int32_t)(r->taken_ms - s_test.restore_ms) >= 0) {
+        s_test.stage = RS_OFF_SEEN;
+    }
+    servo_test_reading(&s_test.run, r, horn_us());
+}
+
+void test_feed_window(const servo_test_win_t *w)
+{
+    if (s_test.on_ina) {
+        servo_test_window(&s_test.run, w, horn_us());
     }
 }
 
-int servo_screen_test_prefix(void)
+servo_test_out_t test_outbox_peek(const char **text)
 {
-    return s.peek_from == PEEK_RAUTO ? (int)LOG_PREFIX_RUDDR
-           : s.peek_from == PEEK_LIM ? (int)LOG_PREFIX_LIMIT
-                                     : (int)LOG_PREFIX_ATEST;
+    return servo_test_peek(&s_test.run, text);
 }
 
-void servo_screen_test_pop(void)
+void test_outbox_pop(void)
 {
-    if (s.peek_kind == SERVO_TEST_OUT_OPEN
-        || s.peek_kind == SERVO_TEST_OUT_OPEN_TXT) {
-        s.files_from = s.peek_from;
-    }
-    if (s.peek_from == PEEK_LIM) {
-        servo_limrun_pop(&s.lim);
-    } else if (s.peek_from == PEEK_RAUTO) {
-        servo_rauto_pop(&s.ra.run);
-    } else {
-        servo_test_pop(&s.test);
-    }
-    s.peek_kind = SERVO_TEST_OUT_NONE;
-    s.peek_from = PEEK_TEST;
+    servo_test_pop(&s_test.run);
 }
 
-/**
- * @brief A token for the file @p f names: its number in a log folder
- *        (1 to 999), its servo_run_mark() in a servo's folder (1,000 to
- *        4,999), 1 for another name; 0 not yet, -1 none.  The cards read a
- *        token above 0 as a file taken.
- * @param f the answer
- * @return the token
- */
-static int file_token(const log_test_files_t *f)
+int test_refusal(void)
 {
-    if (f->state <= 0) {
-        return (f->state < 0) ? -1 : 0;
-    }
-    const int n = log_name_number(f->name);
-    if (n > 0) {
-        return n;
-    }
-    servo_kind_t k = SERVO_KIND_COUNT;
-    const unsigned m = servo_run_mark(k, servo_run_parse(f->name, &k, NULL));
-    return (m != 0u) ? (int)m : 1;
+    return s_test.note;
 }
 
-void servo_screen_test_files_at(const log_test_files_t *f, bool report)
+void test_refusal_clear(void)
 {
-    /* The last OPEN's answer, which is not the answer for a run whose
-     * OPEN never went. */
-    const uint8_t fr = s.files_from;
-    if (f == NULL
-        || (fr == PEEK_LIM ? s.lim_off : fr == PEEK_RAUTO ? s.ra.off
-                                                           : s.test_off)) {
-        return;
-    }
-    int *file = fr == PEEK_LIM     ? &s.lim_file
-                : fr == PEEK_RAUTO ? &s.ra.file
-                                   : &s.test_file;
-    bool *whole = fr == PEEK_LIM     ? &s.lim_report
-                  : fr == PEEK_RAUTO ? &s.ra.report
-                                     : &s.test_report;
-    const int token = file_token(f);
-    const bool moved = token != *file
-                       || strcmp(s.files_name[fr], f->name) != 0
-                       || strcmp(s.gk_dir[fr], f->dir) != 0;
-    if (moved || report != *whole) {
-        if (moved) {
-            /* GRAPH's card and folder, kept for this run whatever the
-             * setting or the active servo says since. */
-            s.gk_mount[fr] = f->mount;
-            (void)snprintf(s.gk_dir[fr], sizeof(s.gk_dir[fr]), "%s", f->dir);
-            (void)snprintf(s.files_name[fr], sizeof(s.files_name[fr]), "%s",
-                           (token > 0) ? f->name : "");
-        }
-        *file  = token;
-        *whole = report;
-        ++s.ctrl_rev;
-    }
+    s_test.note = 0;
 }
 
-void servo_screen_test_files(int number, bool report)
+bool test_box_open(void)
 {
-    const uint8_t fr = s.files_from;
-    const log_prefix_t prefix = fr == PEEK_LIM     ? LOG_PREFIX_LIMIT
-                                : fr == PEEK_RAUTO ? LOG_PREFIX_RUDDR
-                                                   : LOG_PREFIX_ATEST;
-    log_test_files_t f;
-    memset(&f, 0, sizeof(f));
-    f.state = (int8_t)((number > 0) ? 1 : (number < 0) ? -1 : 0);
-    if (number > 0) {
-        log_name_build(f.name, sizeof(f.name), prefix, number, false);
-    }
-    (void)snprintf(f.dir, sizeof(f.dir), "%s",
-                   log_viewer_tab_dir(LOG_TAB_USER));
-    f.mount = log_viewer_mount_now();
-    servo_screen_test_files_at(&f, report);
+    return s_test.box;
 }
 
-void svs_report_name(char *b, size_t n, uint8_t peek)
+void test_box_set(bool open)
 {
-    (void)snprintf(b, n, "%s", s.files_name[peek]);
-    const size_t len = strlen(b);
-    if (len > 4u && b[len - 4u] == '.') {
-        /* The CSV's report beside it: .CSV to .TXT, .csv to .txt. */
-        const bool upper = b[len - 3u] == 'C';
-        (void)snprintf(b + len - 3u, n - (len - 3u), "%s",
-                       upper ? "TXT" : "txt");
-    }
+    s_test.box = open;
 }
 
 void svs_servo_id(char *out, size_t n)
@@ -578,26 +555,19 @@ void svs_servo_id(char *out, size_t n)
 
 bool servo_screen_start_under_way(void)
 {
-    return svs_seq_busy() || servo_test_running(&s.test)
-           || servo_limrun_running(&s.lim) || servo_rauto_running(&s.ra.run);
+    return svs_seq_busy() || svs_test_running()
+           || svs_lim_running() || svs_rauto_running();
 }
 
 bool servo_screen_run_active(void)
 {
-    return s.gate.armed || svs_seq_busy() || servo_test_running(&s.test)
-           || (s.test.state != SERVO_TEST_IDLE && !servo_test_drained(&s.test))
-           || servo_limrun_running(&s.lim)
-           || !servo_limrun_drained(&s.lim) || servo_rauto_running(&s.ra.run)
-           || !servo_rauto_drained(&s.ra.run) || s.logger_busy
+    return svs_armed() || svs_seq_busy() || svs_test_running()
+           || (s_test.run.state != SERVO_TEST_IDLE
+               && !servo_test_drained(&s_test.run))
+           || svs_lim_running()
+           || !servo_limrun_drained(svs_lim()) || svs_rauto_running()
+           || !servo_rauto_drained(svs_rauto()) || svs_logger_busy()
            || servo_run_own();
-}
-
-void servo_screen_test_logger_busy(bool busy)
-{
-    if (busy != s.logger_busy) {
-        s.logger_busy = busy;
-        ++s.ctrl_rev;
-    }
 }
 
 /* ----------------------------------------------------------------- drawing */
@@ -610,14 +580,23 @@ void servo_screen_test_logger_busy(bool busy)
  */
 static void test_file_name(char *b, size_t n)
 {
-    if (s.test_off) {
+    const svs_run_file_t *f = svs_run_file(PEEK_TEST);
+    if (f->off) {
         snprintf(b, n, "%s", TR(SV_USER_LOGS_OFF));
-    } else if (s.test_file > 0) {
-        snprintf(b, n, "%s", s.files_name[PEEK_TEST]);
+    } else if (f->number > 0) {
+        snprintf(b, n, "%s", f->name);
     } else {
-        snprintf(b, n, "%s", (s.test_file < 0) ? TR(SV_NOT_RECORDED)
-                                                : TR(SV_WRITING));
+        snprintf(b, n, "%s", (f->number < 0) ? TR(SV_NOT_RECORDED)
+                                               : TR(SV_WRITING));
     }
+}
+
+/** @brief Whether the card took the run's CSV and its report whole.
+ *  @return true for both files */
+static bool both_files(void)
+{
+    const svs_run_file_t *f = svs_run_file(PEEK_TEST);
+    return f->number > 0 && f->report;
 }
 
 /**
@@ -629,7 +608,7 @@ static void test_file_name(char *b, size_t n)
 void draw_test_box(gfx_canvas_t *c)
 {
     const gfx_rect_t b = test_box_rect();
-    const servo_test_t *t = &s.test;
+    const servo_test_t *t = &s_test.run;
     const bool running = servo_test_running(t);
     ui_well_edge(c, b, ui_theme_color(UI_C_PANEL_SUNK),
                  ui_theme_color(UI_C_EDGE));
@@ -677,8 +656,7 @@ void draw_test_box(gfx_canvas_t *c)
         }
         char f[SERVO_NAME_SIZE + 4];
         test_file_name(f, sizeof(f));
-        snprintf(l3, sizeof(l3), "%s%s", f,
-                 (s.test_file > 0 && s.test_report) ? " + .TXT" : "");
+        snprintf(l3, sizeof(l3), "%s%s", f, both_files() ? " + .TXT" : "");
     }
     if (running) {
         ui_panel_header(c, b, l1, head);
@@ -785,15 +763,36 @@ void servo_screen_test_summary(char *out, size_t size)
  * @param c the canvas
  * @param x the line's left edge, px
  * @param y its top, px
+ * @return true when it drew the line
  */
-void draw_test_stall(gfx_canvas_t *c, int x, int y)
+bool draw_test_stall(gfx_canvas_t *c, int x, int y)
 {
     servo_test_cfg_t tc;
     test_cfg(&tc);
     char note[96];
     if (servo_test_stall_note(&tc, note, sizeof(note))) {
         gfx_text(c, x, y, note, SV_FONT_LABEL, ui_theme_color(UI_C_WARN), 1);
+        return true;
     }
+    return false;
+}
+
+/**
+ * @brief The card's line of a run whose angle source did not answer at its
+ *        start.
+ * @param line takes it
+ * @param n    its size
+ * @return false, @p line unwritten, for a run with angles or with its source
+ *         off
+ */
+static bool test_no_angles(char *line, size_t n)
+{
+    const servo_test_cfg_t *g = &s_test.run.cfg;
+    if (s_test.run.state == SERVO_TEST_IDLE || !g->enc_silent) {
+        return false;
+    }
+    snprintf(line, n, TR(SV_RUN_NO_ANGLES), servo_test_enc_source(g));
+    return true;
 }
 
 /**
@@ -806,9 +805,9 @@ void draw_test_stall(gfx_canvas_t *c, int x, int y)
  */
 static bool test_state_line(char *line, size_t n)
 {
-    if (servo_test_running(&s.test)) {
-        snprintf(line, n, TR(SV_RUNNING), servo_test_step_now(&s.test),
-                 servo_test_steps_planned(&s.test));
+    if (svs_test_running()) {
+        snprintf(line, n, TR(SV_RUNNING), servo_test_step_now(&s_test.run),
+                 servo_test_steps_planned(&s_test.run));
         return false;
     }
     if (svs_seq_busy()) {
@@ -819,8 +818,8 @@ static bool test_state_line(char *line, size_t n)
     if (why == NULL) {
         why = svs_seq_failure();
     }
-    if (why == NULL && s.test_note != 0) {
-        why = ui_servo_str((servo_str_t)s.test_note);
+    if (why == NULL && s_test.note != 0) {
+        why = ui_servo_str((servo_str_t)s_test.note);
     }
     if (why == NULL) {
         why = test_hold_blocked(NULL);
@@ -837,8 +836,10 @@ static bool test_state_line(char *line, size_t n)
 /**
  * @brief The AUTOMATIC TEST card's lines: the steps and the length of
  *        each, then what the run does now or why it cannot start, the last
- *        result and its file or, for an aborted run, its reason, and a
- *        Stall threshold no reading can pass.
+ *        result and its file or, for an aborted run, its reason, and that
+ *        the run went without angles, else a Stall threshold no reading can
+ *        pass.  While a run without angles goes, the threshold has the last
+ *        result's line; after it the report alone names the threshold.
  * @param c the canvas
  */
 void draw_test_lines(gfx_canvas_t *c)
@@ -855,41 +856,69 @@ void draw_test_lines(gfx_canvas_t *c)
     gfx_text(c, x, y, line, SV_FONT_LABEL,
              ui_theme_color(warn ? UI_C_WARN : UI_C_TEXT_FAINT), 1);
 
-    if (s.test.state == SERVO_TEST_DONE && !servo_test_running(&s.test)) {
-        const servo_test_verdict_t v = servo_test_verdict(&s.test);
+    if (s_test.run.state == SERVO_TEST_DONE && !svs_test_running()) {
+        const servo_test_verdict_t v = servo_test_verdict(&s_test.run);
         gfx_color_t last = ui_theme_color(UI_C_TEXT_DIM);
         if (v == SERVO_TEST_ABORTED) {
             /* An aborted run names why on the card it was started from:
              * the band may show something else by then. */
             snprintf(line, sizeof(line), TR(SV_CARD_LAST_WHY),
                      ui_servo_str(servo_test_verdict_str(v)),
-                     ui_servo_str(servo_test_why_str(&s.test)));
+                     ui_servo_str(servo_test_why_str(&s_test.run)));
             last = ui_theme_color(UI_C_WARN);
         } else {
             char f[SERVO_NAME_SIZE + 4];
             test_file_name(f, sizeof(f));
             char name[SERVO_NAME_SIZE + 12];
             snprintf(name, sizeof(name), "%s%s", f,
-                     (s.test_file > 0 && s.test_report) ? " + .TXT" : "");
+                     both_files() ? " + .TXT" : "");
             snprintf(line, sizeof(line), TR(SV_CARD_LAST),
                      ui_servo_str(servo_test_verdict_str(v)), name);
         }
         gfx_text(c, x, y + RUN_LINE_P, line, SV_FONT_LABEL, last, 1);
     }
-    draw_test_stall(c, x, y + 2 * RUN_LINE_P);
+    if (!test_no_angles(line, sizeof(line))) {
+        (void)draw_test_stall(c, x, y + 2 * RUN_LINE_P);
+        return;
+    }
+    gfx_text(c, x, y + 2 * RUN_LINE_P, line, SV_FONT_LABEL,
+             ui_theme_color(UI_C_WARN), 1);
+    if (svs_test_running()) {   /* the last result's line is free */
+        (void)draw_test_stall(c, x, y + RUN_LINE_P);
+    }
+}
+
+/**
+ * @brief A run that was running is over, however it ended: its OFF is posted
+ * (test_apply()), and the restore of the set points starts waiting.
+ */
+void test_ended(void)
+{
+    if (!s_test.seen || svs_test_running()) {
+        return;
+    }
+    s_test.seen     = false;
+    s_test.run.error = svs_error_test(s_test.run.why);
+    s_test.restore  = true;
+    s_test.stage = RS_OFF_POSTED;
+    s_test.v1       = supply_screen_set_v();
+    s_test.i1       = supply_screen_set_i();
+    ++s.test_rev;
+    ++s.ctrl_rev;
 }
 
 /* What the box and the AUTOMATIC TEST card show of the run, as one number. */
 uint32_t test_signature(void)
 {
-    const servo_test_t *t = &s.test;
+    const servo_test_t *t = &s_test.run;
+    const svs_run_file_t *f0 = svs_run_file(PEEK_TEST);
     const uint32_t f[] = {
         (uint32_t)t->state, (uint32_t)t->phase, (uint32_t)t->step,
-        (uint32_t)t->moves_done, (uint32_t)(s.test_file + 2),
-        s.test_report ? 1u : 0u, s.test_off ? 1u : 0u,
+        (uint32_t)t->moves_done, (uint32_t)(f0->number + 2),
+        f0->report ? 1u : 0u, f0->off ? 1u : 0u,
         (uint32_t)(uintptr_t)test_hold_blocked(NULL),
         (uint32_t)(uintptr_t)svs_seq_failure(),
-        (uint32_t)s.test_note, test_needs_hv() ? 1u : 0u,
+        (uint32_t)s_test.note, test_needs_hv() ? 1u : 0u,
         svs_gk_sig(GRAPH_KEY_ATEST),
     };
     uint32_t h = GFX_KEY_SEED;           /* FNV-1a over the fields */
@@ -918,7 +947,7 @@ void test_tick(void)
 {
     const servo_test_in_t in = { value_live(), supply_screen_caps().v_max };
     servo_test_do_t d;
-    servo_test_step(&s.test, test_now(), &in, &d);
+    servo_test_step(&s_test.run, test_now(), &in, &d);
     test_tell();
     test_apply(&d);
     test_ended();
@@ -927,17 +956,17 @@ void test_tick(void)
      * bench armed or disarmed, a report taken, a cap moved, the supply
      * answering or not. */
     const char *blocked = test_why();
-    const bool online = s.have_sup && s.sup.online;
-    if (blocked != s.test_blocked_seen || online != s.test_online_seen) {
-        s.test_blocked_seen = blocked;
-        s.test_online_seen  = online;
-        s.test_note = 0;
+    const bool online = svs_told()->have_sup && svs_told()->sup.online;
+    if (blocked != s_test.blocked_seen || online != s_test.online_seen) {
+        s_test.blocked_seen = blocked;
+        s_test.online_seen  = online;
+        s_test.note = 0;
         ++s.test_rev;
     }
     /* The box and the card say the step, the phase and the move. */
     const uint32_t sig = test_signature();
-    if (sig != s.test_sig) {
-        s.test_sig = sig;
+    if (sig != s_test.sig) {
+        s_test.sig = sig;
         ++s.ctrl_rev;
     }
 }

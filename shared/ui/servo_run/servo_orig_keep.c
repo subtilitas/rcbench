@@ -450,7 +450,7 @@ static bool same_read(const servo_orig_read_t *a, const servo_orig_read_t *b)
 void servo_orig_keep_follow(void)
 {
     servo_orig_read_t r;
-    if (servo_limrun_running(&s.lim) || servo_rauto_running(&s.ra.run)) {
+    if (svs_lim_running() || svs_rauto_running()) {
         return;
     }
     const bool kst = kst_panel_holds_port();

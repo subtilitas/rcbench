@@ -53,7 +53,7 @@ typedef enum {
     RA_C_COUNT      /**< the count, RA_C_NONE included     */
 } rauto_ctl_t;
 
-/** @brief s.ra.pressed while a finger is on RUDDER AUTO's GRAPH
+/** @brief What is pressed while a finger is on RUDDER AUTO's GRAPH
  *         (servo_graph_key.c): a press of the box, on no row of it. */
 #define RA_C_GRAPH ((uint8_t)RA_C_COUNT)
 
@@ -64,47 +64,77 @@ typedef enum {
 /** @brief The line that says whether the servo still has power. */
 #define RA_LINE_POWER 5
 
-/** @brief The box's state, the member `ra` of the screen's state. */
-typedef struct {
-    servo_rauto_t run;      /**< the run                                */
-    servo_rauto_cfg_t cfg;  /**< the run's settings as the hold fired:
-                                 what RUN starts with                  */
-    bool      view;         /**< RUDDER shows the box                   */
-    ui_hold_t hold;         /**< START's 2s hold                        */
-    bool      down;         /**< START is held                          */
-    uint8_t   pressed;      /**< rauto_ctl_t a tap is on                */
-    uint8_t   press_id;     /**< that contact's track id                */
-    bool      seen;         /**< the run was running when last looked   */
-    bool      leaving;      /**< the ended run's LEAVE is on its way    */
-    bool      connect_due;  /**< a node port: the CONNECT waits (nr_connect()) */
-    bool      end_due;      /**< the programmer's run ends after it     */
-    uint8_t   fam;          /**< the family the programmer's run began as */
-    bool      off_due;      /**< a FAIL: the supplies off after that    */
-    int       file;         /**< the report's number; 0 not yet, -1 none */
-    bool      report;       /**< the card took the report whole         */
-    bool      off;          /**< USER LOGS was off at the start         */
-    const char *note;       /**< why the last START was refused, or NULL */
-    uint32_t  changes;      /**< the meter's change count at the start  */
-    uint16_t  still_ms;     /**< the angle's still time, last reading   */
-    uint32_t  sig;          /**< rauto_sig() when last looked           */
-    bool      lined;        /**< the run took its hinge line
-                                 (servo_run_about_line())               */
-    /* The supply as at the run's first reading (servo_limrun_supply()'s
-     * rule). */
-    bool      sup_watch;    /**< the first reading was taken            */
-    bool      sup_online;   /**< the supply answered then               */
-    bool      sup_out;      /**< its output was on                      */
-    float     sup_v,        /**< its voltage set point, V               */
-              sup_i;        /**< its current limit, A                   */
-    /* The range the run's own commands carry (servo_rauto_drive_range()),
-     * 0 and 0 while none: cmd_range() takes it in beside PULSE MIN and
-     * PULSE MAX, which stay as they are. */
-    uint16_t  drive_lo,     /**< its lower end, us                      */
-              drive_hi;     /**< its upper end, us                      */
-} rauto_ui_t;
+/** @brief The run, for reading.  @return the run, to read */
+const servo_rauto_t *svs_rauto(void);
+/** @brief Whether the run goes on.  @return true while it does */
+bool svs_rauto_running(void);
+/** @brief The next line of the run's outbox.  @param text receives it
+ *  @return the kind waiting, SERVO_TEST_OUT_NONE for none */
+servo_test_out_t rauto_outbox_peek(const char **text);
+/** @brief The line last peeked has been taken. */
+void rauto_outbox_pop(void);
+/** @brief A window of the run's meter, the bench's or the node port's.
+ *  @param w the window */
+void rauto_feed_window(const servo_test_win_t *w);
 
-/** @brief The box at the screen's start: no run, MANUAL. */
-void rauto_init(void);
+/* The run's state is static in servo_rudder_auto_run.c: what the others
+ * read of it and hand to it. */
+/** @brief The screen's start: no run. */
+void rauto_reset(void);
+/** @brief The ended run's LEAVE is on its way.  @return true while it is */
+bool rauto_leaving(void);
+/** @brief The programmer's run ends once the LEAVE has.
+ *  @return true while it is owed */
+bool rauto_end_owed(void);
+/** @brief Why the last START was refused.  @return the line, or NULL */
+const char *rauto_note(void);
+/** @brief That line is shown no more. */
+void rauto_note_clear(void);
+/** @brief The angle's still time at its last reading.  @return it, ms */
+uint16_t rauto_still_ms(void);
+/** @brief The range the run's own commands carry
+ *         (servo_rauto_drive_range()): cmd_range() takes it in beside PULSE
+ *         MIN and PULSE MAX, which stay as they are.
+ *  @param us receives its ends, us  @return false while there is none */
+bool rauto_drives(uint16_t us[2]);
+/** @brief The run took its hinge line (servo_run_about_line()).
+ *  @return true once it has */
+bool rauto_lined(void);
+/**
+ * @brief The run measures about the hinge line its first move showed.
+ * @param axis       the node's axis, 0 X or 1 Y
+ * @param off_deg    the line from the node's X axis, °
+ * @param turned_deg what the first move turned about it, °
+ * @param room       the room of each side about it, °
+ */
+void rauto_line_taken(uint8_t axis, float off_deg, float turned_deg,
+                      const float room[2]);
+/** @brief New targets for the run that waits after its first move.
+ *  @param goal_deg them, °  @return whether the run took them */
+bool rauto_retarget(const float goal_deg[2]);
+
+/* The box's state is static in servo_rudder_auto_panel.c. */
+/** @brief The box at the screen's start: MANUAL, no press. */
+void rauto_box_reset(void);
+/** @brief RUDDER shows the box.  @return true for AUTO, false for MANUAL */
+bool rauto_viewed(void);
+/** @brief A finger is on a control of the box, GRAPH among them.
+ *  @return true while one is */
+bool rauto_pressed(void);
+/** @brief A finger is on ARM + START and its hold stands.
+ *  @return true while the finger is down */
+bool rauto_hold_is_down(void);
+/** @brief The hold fired and its press is spent; the flash runs on. */
+void rauto_hold_spend(void);
+/** @brief The hold's frame: dropped by a red row, it fires the start; and
+ *         its flash.  @param dt_s the frame, s */
+void rauto_hold_step(float dt_s);
+/** @brief A DOWN on RUDDER AUTO's GRAPH, one press at a time.
+ *  @param evt the DOWN */
+void rauto_graph_press(const touch_event_t *evt);
+/** @brief The rest of GRAPH's press.  @param evt the event
+ *  @return whether it was that press's */
+bool rauto_graph_rest(const touch_event_t *evt);
 /** @brief Whether AUTO's box is in sight and takes presses.
  *  @return true on RUDDER with the box shown and nothing over it */
 bool rauto_shown(void);

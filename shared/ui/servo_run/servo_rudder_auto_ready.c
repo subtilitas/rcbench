@@ -119,6 +119,7 @@ int rauto_checks(void)
 
 const char *rauto_check(int k)
 {
+    const svs_told_t *told = svs_told();
     if (nr_on()) {
         /* A node port: no carrier, PD mini or PORT PWM, and a programming
          * port of the node's IOmcu; the port, the stream and the rail are
@@ -150,20 +151,19 @@ const char *rauto_check(int k)
         return !value_live() ? ui_servo_str(SERVO_STR_START_NOT_ARMED)
                              : NULL;
     case CK_TEST:
-        return servo_test_running(&s.test)
+        return svs_test_running()
                    ? ui_servo_str(SERVO_STR_START_TEST_RUNS) : NULL;
     case CK_LIMIT:
-        return servo_limrun_running(&s.lim)
+        return svs_lim_running()
                    ? ui_servo_str(SERVO_STR_START_LIMIT_RUNS) : NULL;
     case CK_BUSY:
-        return (!servo_test_drained(&s.test) || !servo_limrun_drained(&s.lim)
-                || !servo_rauto_drained(&s.ra.run) || s.logger_busy)
+        return svs_run_files_busy()
                    ? ui_servo_str(SERVO_STR_START_BUSY) : NULL;
     case CK_NO_TARGET:
         /* The programming port before the meter: the meter is the channel
          * watching the target, and on the rbmod carrier the bench's
          * outputs have none until one is bound as SERVO PWM. */
-        return (s.drive_target == 0u) ? TR(RA_PROG_PORT) : NULL;
+        return (told->drive_target == 0u) ? TR(RA_PROG_PORT) : NULL;
     case CK_METER:
         return lim_meter_why();
     case CK_NOT_PORT:
@@ -174,7 +174,7 @@ const char *rauto_check(int k)
     case CK_PWM:
         /* A programmer holding the port before PORT PWM: its session is
          * why no pulse runs, whatever the setting says. */
-        return (!s.drive_pwm || prog_reg_servo_holds()) ? lim_pwm_why()
+        return (!told->drive_pwm || prog_reg_servo_holds()) ? lim_pwm_why()
                                                         : NULL;
     case CK_RANGE: {
         /* The end pulses lie inside the bench's own range. */
@@ -233,7 +233,7 @@ const char *rauto_check(int k)
         return !rudder_defl(&d) ? TR(RA_NO_ANGLE) : NULL;
     }
     case CK_ZERO:
-        return !s.rud.geo.zeroed ? TR(RA_NO_ZERO) : NULL;
+        return !rudder_zeroed() ? TR(RA_NO_ZERO) : NULL;
     default:
         return NULL;
     }
@@ -323,8 +323,9 @@ rauto_row_t rauto_row_of(const char *why)
  */
 static bool rail_dead(void)
 {
-    return s.have_win && s.win.voltage
-           && s.win.mean_mv < (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV;
+    const svs_told_t *told = svs_told();
+    return told->have_win && told->win.voltage
+           && told->win.mean_mv < (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV;
 }
 
 bool rauto_seq_fixes(const char *why)
@@ -395,8 +396,8 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
         break;
     case RAR_SERVO: {
         snprintf(b, n, "%s",
-                 svs_family_name(servo_rauto_running(&s.ra.run)
-                                     ? s.ra.run.cfg.family
+                 svs_family_name(svs_rauto_running()
+                                     ? svs_rauto()->cfg.family
                                      : svs_family_of(SERVO_FN_RAUTO)));
         break;
     }
@@ -479,7 +480,7 @@ bool rauto_ready_row(int i, rdy_row_t *r)
         /* The whole text for the band, its tag on the row. */
         r->st = (uint8_t)RDY_BAD;
         ready_set_why(r, mine);
-    } else if (i == RAR_PWM && !s.drive_pwm && svs_bench_safe()
+    } else if (i == RAR_PWM && !svs_told()->drive_pwm && svs_bench_safe()
                && !nr_on()) {
         /* PORT PWM on, the pulse not yet: it comes with the PROG 5V the
          * hold switches, which the read-back waits for. */
@@ -488,7 +489,7 @@ bool rauto_ready_row(int i, rdy_row_t *r)
     } else {
         r->st = (uint8_t)RDY_OK;
         met_value(i, r->value, sizeof(r->value), &r->st);
-        if (i == RAR_ANGLE && !servo_rauto_running(&s.ra.run)) {
+        if (i == RAR_ANGLE && !svs_rauto_running()) {
             /* The angle node's cell low: amber, refusing nothing. */
             angle_node_row(r, true);
         }
@@ -521,7 +522,7 @@ void rauto_ready_tap(int i)
     }
     /* Nothing changes under a run or a sequence: the rows as they
      * started. */
-    if (servo_rauto_running(&s.ra.run) || svs_seq_busy()) {
+    if (svs_rauto_running() || svs_seq_busy()) {
         return;
     }
     /* SET A, the limit the run's sessions take: amber row or met. */

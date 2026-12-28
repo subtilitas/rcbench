@@ -73,15 +73,15 @@ void svs_feed_now(svs_feed_t *f)
             snprintf(f->name, sizeof(f->name), "PROG 5V %s", name);
         }
         f->word = ok ? NULL : TR(SV_P5_NO_READ);
-        f->plot = &s.p5_power;
+        f->plot = svs_p5_plot();
         return;
     }
-    f->plot = &s.power;
+    f->plot = svs_rail_plot();
     /* A node target: the node's port is the meter, a measurement. */
     if (servo_node_drive_feed_name(f->name, sizeof(f->name))) {
         return;
     }
-    const bool ina = (s.source == SERVO_SOURCE_INA3221);
+    const bool ina = (svs_told()->source == SERVO_SOURCE_INA3221);
     if (ina) {
         (void)sensors_rows_short(f->name, sizeof(f->name));
     } else {
@@ -89,7 +89,7 @@ void svs_feed_now(svs_feed_t *f)
     }
     /* The panel's model is no measurement: its word after the name. */
     f->word = (!ina && supply_screen_model()) ? TR(SV_MODELLED) : NULL;
-    f->plot = &s.power;
+    f->plot = svs_rail_plot();
 }
 
 void svs_feed_values(const svs_feed_t *f, char t[3][16])
@@ -171,9 +171,9 @@ float servo_screen_power_span_s(int w)
 {
     /* A column a sample: the local meters' at 20 a second (the plot's
      * own time base), a node target's at its stream's period. */
-    float per_s = s.power.span_s / (float)PROG5V_PLOT_COLS;
-    if (servo_node_target() != 0u && s.node_period_ms != 0u) {
-        per_s = (float)s.node_period_ms / 1000.0f;
+    float per_s = svs_rail_plot()->span_s / (float)PROG5V_PLOT_COLS;
+    if (servo_node_target() != 0u && svs_plot_period_ms() != 0u) {
+        per_s = (float)svs_plot_period_ms() / 1000.0f;
     }
     return per_s * (float)(w > 0 ? w : 0);
 }

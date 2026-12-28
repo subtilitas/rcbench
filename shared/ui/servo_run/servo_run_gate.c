@@ -126,11 +126,11 @@ static bool row_shown(servo_run_kind_t kind, int row, rdy_row_t *r)
 bool svs_run_going(servo_run_kind_t kind)
 {
     switch (kind) {
-    case SERVO_RUN_RAUTO: return servo_rauto_running(&s.ra.run);
+    case SERVO_RUN_RAUTO: return svs_rauto_running();
     case SERVO_RUN_LIMIT:
     case SERVO_RUN_FINE:
-    case SERVO_RUN_CENTER: return servo_limrun_running(&s.lim);
-    case SERVO_RUN_TEST:  return servo_test_running(&s.test);
+    case SERVO_RUN_CENTER: return svs_lim_running();
+    case SERVO_RUN_TEST:  return svs_test_running();
     default:              return false;
     }
 }
@@ -139,12 +139,13 @@ bool svs_run_going(servo_run_kind_t kind)
 
 bool svs_bench_safe(void)
 {
-    return !s.gate.armed && !s.gate.arm_asked && !bench_arming();
+    return !svs_arm_stops() && !bench_arming();
 }
 
 bool svs_pd_output_on(void)
 {
-    return s.have_sup && s.sup.online && s.sup.output;
+    const svs_told_t *told = svs_told();
+    return told->have_sup && told->sup.online && told->sup.output;
 }
 
 const char *svs_gate_first(servo_run_kind_t kind)
@@ -162,7 +163,7 @@ const char *svs_gate_first(servo_run_kind_t kind)
 const char *servo_run_port_refusal(unsigned port)
 {
     static char why[64];
-    if (port == 0u || port > LINK_PG_PORTS_MAX || !s.link_up) {
+    if (port == 0u || port > LINK_PG_PORTS_MAX || !svs_told()->link_up) {
         return NULL;
     }
     if (prog_choice_refusal((uint8_t)port, why, sizeof(why))
@@ -259,7 +260,7 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out)
     if (!svs_run_going(kind)) {
         out->why   = (bad != NULL) ? bad : seq;
         out->amber = bad == NULL && seq != NULL;
-        if (out->amber && row == arm_row_of(kind) && !s.gate.arm_asked
+        if (out->amber && row == arm_row_of(kind) && !svs_arm_asked()
             && !svs_seq_busy() && svs_gate_hold(kind, NULL) != NULL) {
             /* START arms nothing while another reason refuses it. */
             out->amber = false;
@@ -396,7 +397,9 @@ const char *svs_row_supply_label(void)
 
 bool svs_rail_read(void)
 {
-    return s.source == SERVO_SOURCE_INA3221 && s.have_win && s.win.voltage
+    const svs_told_t *told = svs_told();
+    return told->source == SERVO_SOURCE_INA3221 && told->have_win
+           && told->win.voltage
            && lim_meter_why() == NULL;
 }
 
@@ -409,8 +412,8 @@ void svs_row_rail_text(char *b, size_t n, uint8_t *st)
         *st = (uint8_t)RDY_WARN;
         return;
     }
-    snprintf(b, n, "%u.%02uV", (unsigned)(s.win.mean_mv / 1000u),
-             (unsigned)((s.win.mean_mv % 1000u) / 10u));
+    snprintf(b, n, "%u.%02uV", (unsigned)(svs_told()->win.mean_mv / 1000u),
+             (unsigned)((svs_told()->win.mean_mv % 1000u) / 10u));
 }
 
 void svs_row_supply_value(char *b, size_t n, uint8_t *st)
@@ -444,7 +447,7 @@ void svs_row_supply_on(rdy_row_t *r)
     }
     if (svs_pd_output_on()) {
         char at[16];
-        snprintf(at, sizeof(at), "%.1fV", (double)s.sup.set_v);
+        snprintf(at, sizeof(at), "%.1fV", (double)svs_told()->sup.set_v);
         rcur_join(v, sizeof(v), at, rcur_set_a());
         ready_say_on(r, ui_on_off(1), v);
     }
@@ -452,10 +455,11 @@ void svs_row_supply_on(rdy_row_t *r)
 
 void svs_row_bench_on(rdy_row_t *r, bool arm)
 {
-    if (r->on || !(arm ? s.gate.armed
-                       : !nr_on() && s.drive_target >= 1u
-                             && s.drive_target <= LINK_PG_PORTS_MAX
-                             && s.drive_pwm && value_live())) {
+    const svs_told_t *told = svs_told();
+    if (r->on || !(arm ? svs_armed()
+                       : !nr_on() && told->drive_target >= 1u
+                             && told->drive_target <= LINK_PG_PORTS_MAX
+                             && told->drive_pwm && value_live())) {
         return;
     }
     ready_say_on(r, arm ? "ARMED" : ui_on_off(1), NULL);
@@ -479,7 +483,7 @@ void svs_row_amber_value(char *b, size_t n, bool arm, bool supply)
     }
     snprintf(b, n, "%s",
              !arm ? TR(RDY_SEQ_ON)
-             : s.gate.arm_asked ? TR(RDY_ARMING)
+             : svs_arm_asked() ? TR(RDY_ARMING)
              : srn_card_here()  ? TR(RDY_SEQ_ARM_N) : TR(RDY_SEQ_ARM));
 }
 

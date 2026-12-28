@@ -77,26 +77,6 @@ typedef enum {
     RUD_SRC_STALE,     /**< on, linked, and no reading               */
 } rudder_src_t;
 
-/** @brief RUDDER's state, the member `rud` of the screen's state. */
-typedef struct {
-    /** @brief The zero and the MAX of each side, in the source's own
-     *         sign: REVERSE flips what is shown, not what is kept. */
-    servo_rudder_t geo;
-    /** @brief The source @ref geo is kept against: 0 none yet, 1 the
-     *         AS5600, 2 + 2 x AXIS + SIGN the IMU, plus 16 x the IMU's
-     *         zero generation.  Another source in force drops the zero
-     *         and the MAX. */
-    uint32_t geo_src;
-    uint8_t  pressed;       /**< rudder_ctl_t a tap is on, RUD_C_NONE   */
-    uint8_t  press_id;      /**< that contact's track id                */
-    float    held_s;        /**< how long -10us or +10us is held, s     */
-    uint32_t drawn_card[2]; /**< card_sig() as each buffer drew it */
-    uint32_t drawn_read[2]; /**< read_sig() as each buffer drew it */
-    uint32_t drawn_flap[2]; /**< the side view's sig as each buffer drew it,
-                             *   its angle left out                     */
-    int16_t  drawn_dd[2];   /**< the flap's angle each buffer drew, 0.1° */
-} rudder_t;
-
 /** @brief The pulse one tap of -10us or +10us moves, us: 10us, about
  *         0.9° on a servo with 11us a degree, the limit run's step. */
 #define RUD_STEP_US 10
@@ -107,6 +87,28 @@ typedef struct {
 
 /** @brief The task at its start: no zero, no MAX, no press. */
 void rudder_init(void);
+
+/** @brief The zero and the MAX, with the source they were taken from, for a
+ *         run that lends the screen and puts them back. */
+typedef struct {
+    servo_rudder_t geo; /**< the zero and the MAX of each side  */
+    uint32_t       src; /**< the source they are kept against   */
+} rudder_zero_t;
+
+/** @brief Whether a zero stands, whatever the source in force.
+ *  @return true while it does */
+bool rudder_zeroed(void);
+/** @brief The zero and the MAX as they stand for the source in force.
+ *  @param k receives them */
+void rudder_zero_keep(rudder_zero_t *k);
+/** @brief The zero and the MAX kept, back.  @param k what
+ *         rudder_zero_keep() gave */
+void rudder_zero_put(const rudder_zero_t *k);
+/** @brief No zero and no MAX for the source in force. */
+void rudder_zero_drop(void);
+/** @brief Whether a finger is on one of RUDDER's controls.
+ *  @return true while one is */
+bool rudder_pressed(void);
 
 /**
  * @brief The angle the screen took in (servo_screen_encoder()), into the

@@ -78,17 +78,18 @@ static void full(bool node)
         r->left_pct[1] = 1u;
         r->center = PLANE_CENTER_STRAIGHT;
         r->center_was_dus = 65535u;
+        r->no_angles = true;
     }
 }
 
-/** @brief The text as an older format has it: format 2 without the cells
- *         after `restore_2`, format 1 without the line `plane` and the cells
+/** @brief The text as an older format has it: format 3 without `angles`,
+ *         format 2 without the cells after `restore_2`, format 1 without the line `plane` and the cells
  *         after the run.  The checksum goes, as after an edit.
- *  @param t The text.  @param n Its length.  @param format 1 or 2.
+ *  @param t The text.  @param n Its length.  @param format 1 to 3.
  *  @return The new length. */
 static size_t as_format(char *t, size_t n, unsigned format)
 {
-    const unsigned cells = format == 1u ? 30u : 40u;
+    const unsigned cells = format == 1u ? 30u : format == 2u ? 40u : 44u;
     static char out[PLANE_STORE_BUF + 8u];
     size_t k = 0u, from = 0u;
     for (size_t i = 0u; i < n; ++i) {
@@ -116,7 +117,7 @@ static size_t as_format(char *t, size_t n, unsigned format)
         from = i + 1u;
     }
     out[k] = '\0';
-    char *f = strstr(out, "format 3");
+    char *f = strstr(out, "format 4");
     REQUIRE_ALLOC(f);
     f[7] = (char)('0' + format);
     memcpy(t, out, k + 1u);
@@ -217,7 +218,7 @@ TEST_CASE(format_1_is_still_read)
         CHECK_EQ(w->restore[0], 0u);
         CHECK_EQ(w->left_pct[0] + w->left_pct[1], 0u);
         CHECK(!g_e.shape.known);
-        /* What its throws were read about stays unknown in format 3. */
+        /* What its throws were read about stays unknown in format 4. */
         CHECK(w->line_unknown);
         static char t[PLANE_BATCH_MAX + 1u];
         static plane_batch_data_t two;
@@ -240,7 +241,7 @@ TEST_CASE(format_1_is_still_read)
 }
 
 /* A file of 0.24.1-rc7: every cell but the shares, which are none then, and
- * written again as format 3. */
+ * written again as format 4. */
 TEST_CASE(format_2_is_still_read)
 {
     for (int node = 0; node < 2; ++node) {
@@ -256,6 +257,7 @@ TEST_CASE(format_2_is_still_read)
             g_d.row[k].left_pct[0] = g_d.row[k].left_pct[1] = 0u;
             g_d.row[k].center = 0u;
             g_d.row[k].center_was_dus = 0u;
+            g_d.row[k].no_angles = false;
         }
         CHECK(same(&g_d, &g_e));
         /* A cell more than format 2 has. */
@@ -281,13 +283,35 @@ static plane_file_err_t with(const char *was, const char *is)
     return (plane_file_err_t)plane_batch_parse(t, (size_t)n, NULL, &g_e).err;
 }
 
-/* What formats 2 and 3 add is held to its ranges. */
-TEST_CASE(what_formats_2_and_3_add_is_checked)
+/* A file of 0.24.1-rc8: every cell but `angles`. */
+TEST_CASE(format_3_is_still_read)
+{
+    full(false);
+    size_t n = plane_batch_format(&g_p, &g_d, g_text, sizeof(g_text));
+    n = as_format(g_text, n, 3u);
+    CHECK(strstr(g_text, "neutral_was_dus\n") != NULL);
+    CHECK_EQ(plane_batch_parse(g_text, n, &g_p, &g_e).err, PLANE_FILE_OK);
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        CHECK(!g_e.row[k].no_angles);
+        g_d.row[k].no_angles = false;
+    }
+    CHECK(same(&g_d, &g_e));
+    /* A cell more than format 3 has. */
+    char *end = strstr(g_text, "\nend\n");
+    REQUIRE_ALLOC(end);
+    memmove(end + 5, end, strlen(end) + 1u);
+    memcpy(end, ",none", 5u);
+    CHECK_EQ(plane_batch_parse(g_text, n + 5u, &g_p, &g_e).err,
+             PLANE_FILE_ERR_MALFORMED);
+}
+
+/* What formats 2 to 4 add is held to its ranges. */
+TEST_CASE(what_formats_2_to_4_add_is_checked)
 {
     full(false);
     (void)plane_batch_format(&g_p, &g_d, g_text, PLANE_BATCH_MAX + 1u);
     const char *more = ",-29.9,65535,12345,12345,12345,down,rail,8.4,"
-                       "65535,65535,99,0,straight,65535\n";
+                       "65535,65535,99,0,straight,65535,none\n";
     CHECK(strstr(g_text, more) != NULL);
     const char *shape = "plane,glider bench 2 2 1 0 1 1 0 0 0 0 4\n";
     if (strstr(g_text, shape) == NULL) {
@@ -307,10 +331,12 @@ TEST_CASE(what_formats_2_and_3_add_is_checked)
         { ",99,0,", ",,,", PLANE_FILE_OK },
         { ",99,0,", ",100,0,", PLANE_FILE_ERR_VALUE },
         { ",99,0,", ",99,-1,", PLANE_FILE_ERR_VALUE },
-        { ",straight,65535\n", ",set,15002\n", PLANE_FILE_OK },
-        { ",straight,65535\n", ",,\n", PLANE_FILE_OK },
-        { ",straight,65535\n", ",bent,\n", PLANE_FILE_ERR_VALUE },
-        { ",straight,65535\n", ",set,65536\n", PLANE_FILE_ERR_VALUE },
+        { ",straight,65535,", ",set,15002,", PLANE_FILE_OK },
+        { ",straight,65535,", ",,,", PLANE_FILE_OK },
+        { ",straight,65535,", ",bent,,", PLANE_FILE_ERR_VALUE },
+        { ",straight,65535,", ",set,65536,", PLANE_FILE_ERR_VALUE },
+        { ",65535,none\n", ",65535,\n", PLANE_FILE_OK },
+        { ",65535,none\n", ",65535,some\n", PLANE_FILE_ERR_VALUE },
         { "plane,glider bench 2", "plane,glider bench 3",
           PLANE_FILE_ERR_VALUE },
         { "plane,glider bench 2", "plane,kite bench 2",
@@ -320,7 +346,7 @@ TEST_CASE(what_formats_2_and_3_add_is_checked)
         { " 0 4\n", " 0 4 1\n", PLANE_FILE_ERR_VALUE },
         { " 0 4\n", " 0\n", PLANE_FILE_ERR_VALUE },
         { "plane,", "plain,", PLANE_FILE_ERR_MISSING },
-        { ",neutral_was_dus\n", "\n", PLANE_FILE_ERR_MISSING },
+        { ",angles\n", "\n", PLANE_FILE_ERR_MISSING },
         { "aileron_l1,", "nose_l1,", PLANE_FILE_ERR_KEY },
         { "rudder_1,", "aileron_l1,", PLANE_FILE_ERR_TWICE },
         { ",P1,", ",S9,", PLANE_FILE_OK },
@@ -435,7 +461,7 @@ TEST_CASE(a_refusal_names_the_line)
         { "", PLANE_FILE_ERR_NOT_PLANE, 1u },
         { "rcbench plane, format 1\nend\n", PLANE_FILE_ERR_NOT_PLANE, 1u },
         { "rcbench batch, format 0\nend\n", PLANE_FILE_ERR_VERSION, 1u },
-        { "rcbench batch, format 4\nend\n", PLANE_FILE_ERR_NEWER, 1u },
+        { "rcbench batch, format 5\nend\n", PLANE_FILE_ERR_NEWER, 1u },
         { "rcbench batch, format 1\nrun,test\nend\n",
           PLANE_FILE_ERR_MISSING, 2u },
         { "rcbench batch, format 1\nbatch,1000\nend\n",
@@ -782,7 +808,8 @@ int main(void)
     RUN(every_cell_comes_back);
     RUN(format_1_is_still_read);
     RUN(format_2_is_still_read);
-    RUN(what_formats_2_and_3_add_is_checked);
+    RUN(format_3_is_still_read);
+    RUN(what_formats_2_to_4_add_is_checked);
     RUN(a_batch_brings_its_own_plane);
     RUN(a_damaged_file_is_refused_whole);
     RUN(a_refusal_names_the_line);

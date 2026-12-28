@@ -44,6 +44,7 @@
 #include "../../shared/ui/logs/log_viewer_screen_test.h"
 #include "../../shared/ui/motor/motor_screen_test.h"
 #include "../../shared/ui/servo/servo_screen_test.h"
+#include "../../shared/ui/servo/servo_state_test.h"
 
 /** @brief ui_router_int.h's: whether @p opener opens @p id, whose home
  *  tag then returns to it.  @param opener the card  @param id the screen
@@ -314,7 +315,7 @@ static bool logs_graph_of(const char *name)
  *  @p n on the card mounted now.  @param from PEEK_*  @param n the number */
 static void answer(uint8_t from, int n)
 {
-    s.files_from = from;
+    servo_state_file_open(from);
     servo_screen_test_files(n, true);
 }
 
@@ -323,14 +324,14 @@ static void answer(uint8_t from, int n)
 static void limit_done(int n)
 {
     ui_router_goto(SCREEN_SERVO_LIMRUN);
-    s.lim.state = SERVO_LIMRUN_DONE;
-    s.lim.out_done = true;              /* its lines and END handed over */
-    s.lim.verdict = SERVO_LIMRUN_PASS;
-    s.lim.rows_n = 3u;
-    s.lim_off = false;
-    s.lim_file = 0;
+    servo_state_lim()->state = SERVO_LIMRUN_DONE;
+    servo_state_lim()->out_done = true;                 /* its lines and END handed over */
+    servo_state_lim()->verdict = SERVO_LIMRUN_PASS;
+    servo_state_lim()->rows_n = 3u;
+    servo_state_file(PEEK_LIM)->off = false;
+    servo_state_file(PEEK_LIM)->number = 0;
     answer(PEEK_LIM, n);
-    s.logger_busy = false;
+    servo_screen_test_logger_busy(false);
     frame();
 }
 
@@ -386,7 +387,7 @@ TEST_CASE(limit_run_graph_opens_the_csv_and_the_tag_returns_to_the_card)
     frame();
     tap_home();
     CHECK_EQ(ui_router_current(), SCREEN_SERVO_LIMRUN);
-    CHECK_EQ(s.lim.state, SERVO_LIMRUN_DONE);
+    CHECK_EQ(servo_state_lim()->state, SERVO_LIMRUN_DONE);
     char want[64];
     snprintf(want, sizeof(want), TR(SV_LIM_VERDICT),
              ui_servo_str(servo_limrun_verdict_str(SERVO_LIMRUN_PASS)));
@@ -423,7 +424,7 @@ TEST_CASE(limit_run_graph_in_each_state)
     /* Numbered, the logger still holding its END: still open.  The note
      * was the unnumbered run's, and goes with it. */
     answer(PEEK_LIM, 13);
-    s.logger_busy = true;
+    servo_screen_test_logger_busy(true);
     frame();
     CHECK_EQ(graph_key_state(GRAPH_KEY_LIMIT), GRAPH_KEY_WRITING);
     CHECK(!lim_first_line(TR(GK_WRITING)));
@@ -431,13 +432,13 @@ TEST_CASE(limit_run_graph_in_each_state)
     frame();
     CHECK(lim_first_line(TR(GK_WRITING)));
     /* The run's END still in its outbox: open. */
-    s.logger_busy = false;
-    s.lim.out_done = false;
+    servo_screen_test_logger_busy(false);
+    servo_state_lim()->out_done = false;
     frame();
     CHECK_EQ(graph_key_state(GRAPH_KEY_LIMIT), GRAPH_KEY_WRITING);
     CHECK(lim_first_line(TR(GK_WRITING)));
     /* Closed: the note goes with its reason. */
-    s.lim.out_done = true;
+    servo_state_lim()->out_done = true;
     frame();
     CHECK(!lim_first_line(TR(GK_WRITING)));
     CHECK_EQ(graph_key_state(GRAPH_KEY_LIMIT), GRAPH_KEY_LIVE);
@@ -454,16 +455,16 @@ TEST_CASE(limit_run_graph_in_each_state)
     frame();
     CHECK(!lim_first_line(TR(GK_ARMED)));
 
-    s.lim_off = true;                                   /* USER LOGS OFF */
+    servo_state_file(PEEK_LIM)->off = true;             /* USER LOGS OFF */
     frame();
     CHECK_EQ(servo_screen_graph_rect().w, 0);
     tap_in(key);
     CHECK_EQ(ui_router_current(), SCREEN_SERVO_LIMRUN);
-    s.lim_off = false;
-    s.lim.rows_n = 0u;                                  /* report alone */
+    servo_state_file(PEEK_LIM)->off = false;
+    servo_state_lim()->rows_n = 0u;                     /* report alone */
     frame();
     CHECK_EQ(servo_screen_graph_rect().w, 0);
-    s.lim.rows_n = 3u;
+    servo_state_lim()->rows_n = 3u;
     answer(PEEK_LIM, -1);                               /* no file */
     frame();
     CHECK_EQ(servo_screen_graph_rect().w, 0);
@@ -484,7 +485,7 @@ TEST_CASE(limit_run_graph_refuses_another_card)
     CHECK(lim_first_line(want));
     /* A run numbered on this card opens again. */
     answer(PEEK_LIM, 13);
-    s.lim_file = 0;
+    servo_state_file(PEEK_LIM)->number = 0;
     answer(PEEK_LIM, 13);
     frame();
     tap_in(servo_screen_graph_rect());
@@ -534,13 +535,13 @@ TEST_CASE(limit_run_graph_ignores_a_no_tap_release)
 static void rauto_done(int n)
 {
     ui_router_goto(SCREEN_SERVO_RAUTO);
-    s.ra.run.state = SERVO_RAUTO_DONE;
-    s.ra.run.out_done = true;
-    s.ra.run.verdict = SERVO_RAUTO_PASS;
-    s.ra.off = false;
-    s.ra.file = 0;
+    servo_state_rauto()->state = SERVO_RAUTO_DONE;
+    servo_state_rauto()->out_done = true;
+    servo_state_rauto()->verdict = SERVO_RAUTO_PASS;
+    servo_state_file(PEEK_RAUTO)->off = false;
+    servo_state_file(PEEK_RAUTO)->number = 0;
     answer(PEEK_RAUTO, n);
-    s.logger_busy = false;
+    servo_screen_test_logger_busy(false);
     frame();
 }
 
@@ -577,10 +578,10 @@ TEST_CASE(rudder_auto_graph_in_each_state)
     frame();
     CHECK(ra_first_line(TR(GK_ARMED)));
     set_armed(false);
-    s.ra.off = true;                                    /* USER LOGS OFF */
+    servo_state_file(PEEK_RAUTO)->off = true;           /* USER LOGS OFF */
     frame();
     CHECK_EQ(servo_screen_graph_rect().w, 0);
-    s.ra.off = false;
+    servo_state_file(PEEK_RAUTO)->off = false;
     frame();
     /* Two fingers: MARGIN's press waits behind GRAPH's. */
     const gfx_rect_t mar = rauto_rect(RA_C_MARGIN);
@@ -597,7 +598,7 @@ TEST_CASE(rudder_auto_graph_in_each_state)
     frame();
     tap_home();
     CHECK_EQ(ui_router_current(), SCREEN_SERVO_RAUTO);
-    CHECK_EQ(s.ra.run.state, SERVO_RAUTO_DONE);
+    CHECK_EQ(servo_state_rauto()->state, SERVO_RAUTO_DONE);
     CHECK(rauto_shown());
 }
 
@@ -606,14 +607,14 @@ TEST_CASE(rudder_auto_graph_in_each_state)
 static void test_done(int n)
 {
     ui_router_goto(SCREEN_SERVO_TEST);
-    s.test.state = SERVO_TEST_DONE;
-    s.test.ended = true;                /* its END handed over */
-    s.test.box_n = 0u;
-    s.test_off = false;
-    s.test_box = true;
-    s.test_file = 0;
+    servo_state_test()->state = SERVO_TEST_DONE;
+    servo_state_test()->ended = true;                   /* its END handed over */
+    servo_state_test()->box_n = 0u;
+    servo_state_file(PEEK_TEST)->off = false;
+    test_box_set(true);
+    servo_state_file(PEEK_TEST)->number = 0;
     answer(PEEK_TEST, n);
-    s.logger_busy = false;
+    servo_screen_test_logger_busy(false);
     frame();
 }
 
@@ -639,15 +640,15 @@ TEST_CASE(automatic_test_graph_in_each_state)
     CHECK_EQ(ui_router_current(), SCREEN_SERVO_TEST);
     CHECK_STR_EQ(graph_key_note(GRAPH_KEY_ATEST), TR(GK_ARMED));
     set_armed(false);
-    s.test_off = true;                                  /* USER LOGS OFF */
+    servo_state_file(PEEK_TEST)->off = true;            /* USER LOGS OFF */
     frame();
     CHECK_EQ(servo_screen_graph_rect().w, 0);
-    s.test_off = false;
-    s.test_box = false;                                 /* CLOSE */
+    servo_state_file(PEEK_TEST)->off = false;
+    test_box_set(false);                                 /* CLOSE */
     ++s.ctrl_rev;
     frame();
     CHECK_EQ(servo_screen_graph_rect().w, 0);
-    s.test_box = true;                                  /* a run's end */
+    test_box_set(true);                                  /* a run's end */
     ++s.ctrl_rev;
     frame();
     tap_in(key);
@@ -655,8 +656,8 @@ TEST_CASE(automatic_test_graph_in_each_state)
     frame();
     tap_home();
     CHECK_EQ(ui_router_current(), SCREEN_SERVO_TEST);
-    CHECK_EQ(s.test.state, SERVO_TEST_DONE);
-    CHECK(s.test_box);
+    CHECK_EQ(servo_state_test()->state, SERVO_TEST_DONE);
+    CHECK(test_box_open());
 }
 
 /* ------------------------------------------------ MOTOR & ESC, SUPPLY --- */
@@ -793,7 +794,7 @@ TEST_CASE(limit_run_graph_keeps_the_runs_folder)
     tap_home();
     CHECK_EQ(ui_router_current(), SCREEN_SERVO_LIMRUN);
     /* The next run's number came after the change: its folder. */
-    s.lim_file = 0;
+    servo_state_file(PEEK_LIM)->number = 0;
     answer(PEEK_LIM, 13);
     frame();
     tap_in(servo_screen_graph_rect());
@@ -857,7 +858,7 @@ TEST_CASE(supply_graph_keeps_the_runs_folder)
  *  the CSV */
 static void answer_servo(uint8_t from, const char *name)
 {
-    s.files_from = from;
+    servo_state_file_open(from);
     log_test_files_t f;
     memset(&f, 0, sizeof(f));
     f.state = 1;
@@ -891,7 +892,7 @@ TEST_CASE(limit_run_graph_opens_a_labelled_servos_run_000)
     /* The next run in a log folder answers by number, in that folder. */
     frame();
     tap_home();
-    s.lim_file = 0;
+    servo_state_file(PEEK_LIM)->number = 0;
     answer(PEEK_LIM, 13);
     frame();
     CHECK(card_reads("LIMIT013.TXT"));
@@ -918,7 +919,7 @@ TEST_CASE(automatic_test_graph_opens_a_22_character_name)
     log_test_files_t none;
     memset(&none, 0, sizeof(none));
     none.state = -1;
-    s.files_from = PEEK_TEST;
+    servo_state_file_open(PEEK_TEST);
     servo_screen_test_files_at(&none, false);
     frame();
     CHECK_EQ(graph_key_state(GRAPH_KEY_ATEST), GRAPH_KEY_HIDDEN);
@@ -935,7 +936,7 @@ TEST_CASE(graph_opens_a_23_character_ids_run_whole_in_logs)
     CHECK_EQ(strlen(dir), 30u);
     start();
     limit_done(0);
-    s.files_from = PEEK_LIM;
+    servo_state_file_open(PEEK_LIM);
     log_test_files_t f;
     memset(&f, 0, sizeof(f));
     f.state = 1;
@@ -944,7 +945,7 @@ TEST_CASE(graph_opens_a_23_character_ids_run_whole_in_logs)
     f.mount = g_mounts;
     servo_screen_test_files_at(&f, true);
     frame();
-    CHECK_STR_EQ(s.gk_dir[PEEK_LIM], dir);
+    CHECK_STR_EQ(svs_run_file(PEEK_LIM)->dir, dir);
     CHECK_EQ(graph_key_state(GRAPH_KEY_LIMIT), GRAPH_KEY_LIVE);
     CHECK(card_reads("limit run_000.txt"));
     tap_in(servo_screen_graph_rect());

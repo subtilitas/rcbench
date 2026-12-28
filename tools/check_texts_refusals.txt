@@ -64,6 +64,8 @@ SV_LIM_NO_WORD	a line of the run's result
 SV_LIM_SEARCH_NOTE	what SEARCH ONLY does
 SV_LIM_UNREAD	the pulses the search used
 SV_RUN_WARN_FAMILY	what the run does after its read, over its hold
+SV_RUN_NO_ANGLES	a note beside a run that goes on; the band names the way out
+PB_NO_ANGLES_WHY	a note beside a hold that is free; the band names the way out
 UPD_DEVS_NOTE	explains the update; the way is in it
 UPD_PRN_BAND_DONE	the counts of a download
 UPD_PRN_DONE	the counts of a download

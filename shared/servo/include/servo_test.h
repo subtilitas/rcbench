@@ -454,6 +454,9 @@ typedef struct {
      *         and gaps end the run as SERVO_TEST_AB_NODE_SILENT and
      *         _NODE_GAPS. */
     bool     enc_node;
+    /** @brief The source is switched on and gave no answer at the start:
+     *         enc_on is false for the whole run, and the report says it. */
+    bool     enc_silent;
 
     /* For the report only: the settings in force. */
     char     dut[24];  /**< the servo's name, for the report */

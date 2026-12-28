@@ -212,7 +212,7 @@ static void set_point_typed(int target, float typed)
         s.ask.purpose   = ASK_SET;
         s.ask.target    = target;
         s.ask.off_count = supply_screen_off_count();
-        s.ask.stops     = s.stops;
+        s.ask.stops     = svs_told()->stops;
         s.ask.v         = v;
         s.ask.i         = i;
         s.ask.down      = false;
@@ -245,7 +245,7 @@ void ask_hv_on(void)
     s.ask.purpose   = ASK_ON;
     s.ask.target    = KT_NONE;
     s.ask.off_count = supply_screen_off_count();
-    s.ask.stops     = s.stops;
+    s.ask.stops     = svs_told()->stops;
     s.ask.v         = supply_screen_set_v();
     s.ask.i         = supply_screen_set_i();
     s.ask.down      = false;
@@ -266,7 +266,7 @@ static void ask_restore(float v, float i)
     s.ask.purpose   = ASK_RESTORE;
     s.ask.target    = KT_NONE;
     s.ask.off_count = supply_screen_off_count();
-    s.ask.stops     = s.stops;
+    s.ask.stops     = svs_told()->stops;
     s.ask.off_asks  = supply_screen_off_asks();
     s.ask.v         = v;
     s.ask.i         = i;
@@ -296,8 +296,8 @@ void ask_restore_follow(void)
     /* A limit run's or AUTO's sessions take the port and give it back
      * inside the run, which drives the supply at the set points it found:
      * no question about them, now or after the run. */
-    if (servo_limrun_running(&s.lim) || s.lim_leaving
-        || servo_rauto_running(&s.ra.run) || s.ra.leaving) {
+    if (svs_lim_running() || lim_leaving()
+        || svs_rauto_running() || rauto_leaving()) {
         if (supply_screen_restore_offer(NULL, NULL)) {
             supply_screen_restore_taken();
         }
@@ -314,9 +314,8 @@ void ask_restore_follow(void)
         return;
     }
     /* Not over another panel or question, a press on one, or a hold of
-     * OUTPUT ON here or on SUPPLY: the offer waits for them. */
-    if (modal_open() || s.ov_have || (s.out_down && !s.out_press_on)
-        || supply_screen_output_held()
+     * OUTPUT ON on SUPPLY: the offer waits for them. */
+    if (modal_open() || s.ov_have || supply_screen_output_held()
         || !supply_screen_restore_offer(&v, &i)) {
         return;
     }
@@ -428,13 +427,13 @@ bool target_locked_by_bench(setting_id_t id)
         }
         if (settings_get_bool(SET_SERVO_PORT_PWM)) {
             /* Off is taken, armed or not, outside a run. */
-            return s.sweeping || servo_test_running(&s.test)
-                   || servo_limrun_running(&s.lim)
-                   || servo_rauto_running(&s.ra.run);
+            return svs_sweeping() || svs_test_running()
+                   || svs_lim_running()
+                   || svs_rauto_running();
         }
     }
-    return s.gate.armed || s.sweeping || servo_test_running(&s.test)
-           || servo_limrun_running(&s.lim) || servo_rauto_running(&s.ra.run)
+    return svs_armed() || svs_sweeping() || svs_test_running()
+           || svs_lim_running() || svs_rauto_running()
            || prog_holds();
 }
 
@@ -793,6 +792,45 @@ static void keypad_done(ui_keypad_result_t r, float v)
     ++s.ctrl_rev;
 }
 
+/** @brief DUT's KST EXPERT MODE row (SET_KST_EXPERT): ON after a 2s hold,
+ *         OFF with a tap. */
+typedef struct {
+    ui_hold_t hold; /**< the row's 2s hold to ON           */
+    bool      down; /**< that hold runs                    */
+    uint32_t  rev;  /**< counts what the row's value shows */
+} kx_t;
+
+/** @brief The one instance. */
+static kx_t s_kx;
+
+void kx_reset(void)
+{
+    s_kx = (kx_t){ 0 };
+}
+
+bool kx_is_down(void)
+{
+    return s_kx.down;
+}
+
+ui_hold_t *kx_hold(void)
+{
+    return &s_kx.hold;
+}
+
+uint32_t kx_rev(void)
+{
+    return s_kx.rev;
+}
+
+void kx_flash(float dt_s)
+{
+    if (ui_hold_flashing(&s_kx.hold)) {
+        ui_hold_flash_step(&s_kx.hold, dt_s);
+        ++s_kx.rev;
+    }
+}
+
 /** @brief A press on a page of rows or a panel: on whichever is up; on
  *         TRIM, beside its steps, the row.  @param evt The DOWN. */
 void ov_down(const touch_event_t *evt)
@@ -866,9 +904,9 @@ void ov_down(const touch_event_t *evt)
             if (k_rows[i].kind == R_KST_EXPERT
                 && !settings_get_bool(SET_KST_EXPERT)) {
                 /* ON takes the 2s hold; OFF is the tap's release. */
-                s.kx_down = true;
-                ui_hold_begin(&s.kx_hold, TX_HOLD_HINT_KST_EXPERT);
-                ++s.kx_rev;
+                s_kx.down = true;
+                ui_hold_begin(&s_kx.hold, TX_HOLD_HINT_KST_EXPERT);
+                ++s_kx.rev;
             }
             return;
         }
@@ -887,23 +925,23 @@ gfx_rect_t kx_value_rect(void)
 
 void kx_tick(float dt_s)
 {
-    if (!s.kx_down) {
+    if (!s_kx.down) {
         return;
     }
     /* A press let go of anywhere -- a lost touch, a task or screen left,
      * a stop -- takes its hold with it. */
     if (!s.ov_have || s.ov_pressed != OP_KST_EXPERT) {
-        ui_hold_reset(&s.kx_hold);
-        s.kx_down = false;
-        ++s.kx_rev;
+        ui_hold_reset(&s_kx.hold);
+        s_kx.down = false;
+        ++s_kx.rev;
         return;
     }
-    ++s.kx_rev;
-    if (ui_hold_tick(&s.kx_hold, dt_s)) {
+    ++s_kx.rev;
+    if (ui_hold_tick(&s_kx.hold, dt_s)) {
         /* The press is dropped here, so the hold ends with it: its fade
          * stays off the value a later OFF draws. */
-        ui_hold_spend(&s.kx_hold);
-        s.kx_down = false;
+        ui_hold_spend(&s_kx.hold);
+        s_kx.down = false;
         ov_let_go();
         settings_set(SET_KST_EXPERT, 1.0f);
         settings_request_save();
@@ -924,19 +962,19 @@ static void kx_rest(const touch_event_t *evt, int which)
 
     if (evt->type != TOUCH_EVENT_UP) {
         if (!on_row) {
-            if (s.kx_down) {
-                (void)ui_hold_leave(&s.kx_hold);
-                s.kx_down = false;
-                ++s.kx_rev;
+            if (s_kx.down) {
+                (void)ui_hold_leave(&s_kx.hold);
+                s_kx.down = false;
+                ++s_kx.rev;
             }
             ov_let_go();
         }
         return;
     }
-    if (s.kx_down) {
-        (void)ui_hold_end(&s.kx_hold, evt, row_rect(which));
-        s.kx_down = false;
-        ++s.kx_rev;
+    if (s_kx.down) {
+        (void)ui_hold_end(&s_kx.hold, evt, row_rect(which));
+        s_kx.down = false;
+        ++s_kx.rev;
     } else if (on_row && touch_event_is_tap_up(evt)
                && settings_get_bool(SET_KST_EXPERT)) {
         settings_set(SET_KST_EXPERT, 0.0f);
@@ -1001,45 +1039,14 @@ void ov_rest(const touch_event_t *evt)
         ov_let_go();
         return;
     case OP_TEST_START:
-        if (!s.test_down) {
+        if (!test_hold_rest(evt, up)) {
             break;                      /* a tap: the release acts */
         }
-        if (!up) {
-            /* A finger that leaves ARM + START abandons the hold. */
-            if (!gfx_rect_contains(test_start_rect(), x, y)
-                && ui_hold_leave(&s.test_hold)) {
-                s.test_down = false;
-                ++s.test_rev;
-                ++s.arm_rev;
-                ov_let_go();
-            }
-            return;
-        }
-        (void)ui_hold_end(&s.test_hold, evt, test_start_rect());
-        s.test_down = false;
-        ++s.test_rev;
-        ++s.arm_rev;
-        ov_let_go();
         return;
     case OP_LIM_START:
-        if (!s.lim_down) {
+        if (!lim_hold_rest(evt, up)) {
             break;                      /* a tap: the release acts */
         }
-        if (!up) {
-            /* A finger that leaves LIMIT RUN's ARM + START abandons the
-             * hold. */
-            if (!gfx_rect_contains(ready_hold_rect(), x, y)
-                && ui_hold_leave(&s.lim_hold)) {
-                s.lim_down = false;
-                ++s.arm_rev;
-                ov_let_go();
-            }
-            return;
-        }
-        (void)ui_hold_end(&s.lim_hold, evt, ready_hold_rect());
-        s.lim_down = false;
-        ++s.arm_rev;
-        ov_let_go();
         return;
     case OP_WARN_APPLY:
         if (!up) {
@@ -1067,7 +1074,7 @@ void ov_rest(const touch_event_t *evt)
     /* A release the finger did not make activates nothing, except the tap
      * that stops a run. */
     if (!touch_event_is_tap_up(evt)
-        && !(was == OP_LIM_START && servo_limrun_running(&s.lim))) {
+        && !(was == OP_LIM_START && svs_lim_running())) {
         ++s.ctrl_rev;
         return;
     }
@@ -1138,7 +1145,7 @@ void ov_rest(const touch_event_t *evt)
         char why[128];
         if (ready_refusal(why, sizeof(why)) != NULL) {
             ui_action_refused(why);
-        } else if (test_needs_hv() && !servo_test_running(&s.test)
+        } else if (test_needs_hv() && !svs_test_running()
                    && !svs_seq_busy()) {
             if (svs_press_held()) {
                 ui_action_refused(TR(FOOT_PRESS_HELD));
@@ -1155,7 +1162,7 @@ void ov_rest(const touch_event_t *evt)
          * band. */
         char why[128];
         if (gfx_rect_contains(ready_hold_rect(), x, y)
-            && !servo_limrun_running(&s.lim)
+            && !svs_lim_running()
             && ready_refusal(why, sizeof(why)) != NULL) {
             ui_action_refused(why);
         }

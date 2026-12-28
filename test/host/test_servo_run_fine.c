@@ -15,12 +15,13 @@
 #include "off_press.h"
 #include "kst_cut_record.h"
 #include "servo_orig_keep.h"
+#include "servo_state_test.h"
 
 /* servo_screen_int.h's and servo_run_int.h's, whose layout macros this suite
  * does not take. */
 bool lim_seam_center_now(uint16_t dus[3]);
 bool servo_orig_keep_center(uint16_t dus);
-bool lim_fine_write(uint16_t dus);
+bool lim_fine_write(servo_limrun_t *r, uint16_t dus);
 
 /** @brief The records' two copies. */
 static uint8_t g_mem[2][SERVO_ORIG_BYTES];
@@ -612,7 +613,7 @@ TEST_CASE(each_step_that_fails_has_its_reason)
 TEST_CASE(a_center_without_a_session_is_refused)
 {
     bench(15200);
-    CHECK(!lim_fine_write(15000u));
+    CHECK(!lim_fine_write(servo_state_lim(), 15000u));
     CHECK(!servo_orig_keep_center(15000u));
     CHECK_EQ(kst_panel_run_neutral(60000u), KST_PROG_MSG_EDIT_LOCKED);
     uint16_t raw = 0u, dus[3];

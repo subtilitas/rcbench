@@ -58,16 +58,16 @@ static struct {
 
 bool ea_shown(void)
 {
-    return servo_limrun_running(&s.lim)
-           && s.lim.phase == SERVO_LIMRUN_PH_ASK_END;
+    return svs_lim_running()
+           && svs_lim()->phase == SERVO_LIMRUN_PH_ASK_END;
 }
 
 /** @brief Whether a side is part of this question.  @param k the side
  *  @return true when a side is part of this question */
 static bool asked(unsigned k)
 {
-    return s.lim.end[k].asked != (uint8_t)SERVO_LIMRUN_END_NOT_ASKED
-           && (!s.lim.trial || k == s.lim.side);
+    return svs_lim()->end[k].asked != (uint8_t)SERVO_LIMRUN_END_NOT_ASKED
+           && (!svs_lim()->trial || k == svs_lim()->side);
 }
 
 /** @brief The row a side stands in: the first for a side alone.
@@ -80,7 +80,7 @@ static int row_of(unsigned k)
 /** @brief The first side's line under the text of now.  @return its y */
 static int side_y(void)
 {
-    return servo_limrun_all_or_none(&s.lim) ? EA_SIDE_LOW : EA_SIDE_Y;
+    return servo_limrun_all_or_none(svs_lim()) ? EA_SIDE_LOW : EA_SIDE_Y;
 }
 
 gfx_rect_t ea_rect(gfx_rect_t a, ea_part_t part, unsigned side)
@@ -91,14 +91,14 @@ gfx_rect_t ea_rect(gfx_rect_t a, ea_part_t part, unsigned side)
         return none;
     }
     if (part == EA_GO) {
-        return s.lim.go_due
+        return svs_lim()->go_due
                    ? gfx_rect_make(a.x + EA_IN,
                                    a.y + EA_SIDE_Y + 2 * EA_SIDE_P, w,
                                    UI_BTN_H)
                    : none;
     }
     if (side > SERVO_LIMRUN_HI
-        || s.lim.end[side].asked != (uint8_t)SERVO_LIMRUN_END_WAITS) {
+        || svs_lim()->end[side].asked != (uint8_t)SERVO_LIMRUN_END_WAITS) {
         return none;
     }
     const int half = (w - EA_GAP) / 2;
@@ -113,21 +113,21 @@ const char *ea_supply_text(void)
         /* Under the panel's grant the node asks nobody again. */
         return servo_run_node_go(NULL) ? TR(EA_SUP_GO) : TR(EA_SUP_NODE);
     }
-    if (s.lim.cfg.family == (uint8_t)SERVO_LIMRUN_FAM_HITEC_D) {
+    if (svs_lim()->cfg.family == (uint8_t)SERVO_LIMRUN_FAM_HITEC_D) {
         return TR(EA_SUP_STAYS);
     }
     if (lim_fixed_supply()) {
         return prog5v_box_on() ? TR(EA_SUP_GOING) : TR(EA_SUP_OFF);
     }
-    return !s.lim.own_off    ? TR(EA_SUP_STAYS)
-           : s.lim.off_seen  ? TR(EA_SUP_OFF)
+    return !svs_lim()->own_off    ? TR(EA_SUP_STAYS)
+           : svs_lim()->off_seen  ? TR(EA_SUP_OFF)
                              : TR(EA_SUP_GOING);
 }
 
 /** @brief The time left for an answer.  @return s, rounded up */
 static unsigned left_s(void)
 {
-    return (unsigned)((servo_limrun_ask_left(&s.lim, test_now()) + 999u)
+    return (unsigned)((servo_limrun_ask_left(svs_lim(), test_now()) + 999u)
                       / 1000u);
 }
 
@@ -135,7 +135,7 @@ static unsigned left_s(void)
  *         end.  @param k the side  @return the name */
 static const char *side_name(unsigned k)
 {
-    const servo_limrun_end_t *e = &s.lim.end[k];
+    const servo_limrun_end_t *e = &svs_lim()->end[k];
     if (!e->known) {
         return k == SERVO_LIMRUN_LO ? TR(LR_LOW_END) : TR(LR_HIGH_END);
     }
@@ -166,7 +166,7 @@ static bool pressed(ea_part_t part, unsigned side)
  *  @param c the canvas  @param a the area  @param k the side */
 static void draw_side(gfx_canvas_t *c, gfx_rect_t a, unsigned k)
 {
-    const servo_limrun_end_t *e = &s.lim.end[k];
+    const servo_limrun_end_t *e = &svs_lim()->end[k];
     const int y = a.y + side_y() + row_of(k) * EA_SIDE_P;
     char b[96];
     (void)snprintf(b, sizeof(b), TR(EA_END), side_name(k), (unsigned)e->us,
@@ -196,15 +196,15 @@ void ea_render(gfx_canvas_t *c, gfx_rect_t a)
     }
     ui_card_clear(c, a, ui_theme_color(UI_C_PANEL));
     gfx_text(c, a.x + EA_IN, a.y + 8,
-             s.lim.trial || asked(0u) != asked(1u) ? TR(EA_TITLE)
+             svs_lim()->trial || asked(0u) != asked(1u) ? TR(EA_TITLE)
                                                    : TR(EA_TITLE_TWO),
              &gfx_font_20x36, ui_theme_color(UI_C_WARN), 1);
     int y = para(c, a, a.y + EA_TEXT_Y, ea_supply_text(), UI_C_TEXT);
     y = para(c, a, y, TR(EA_CHECK), UI_C_WARN);
-    if (s.lim.trial) {
+    if (svs_lim()->trial) {
         y = para(c, a, y, TR(EA_TRIAL), UI_C_TEXT);
     }
-    if (servo_limrun_all_or_none(&s.lim)) {
+    if (servo_limrun_all_or_none(svs_lim())) {
         y = para(c, a, y, TR(EA_ALL_OR_NONE), UI_C_TEXT);
     }
     (void)snprintf(b, sizeof(b), TR(PB_ENDS_IN), left_s());
@@ -214,7 +214,7 @@ void ea_render(gfx_canvas_t *c, gfx_rect_t a)
             draw_side(c, a, k);
         }
     }
-    if (s.lim.go_due) {
+    if (svs_lim()->go_due) {
         ui_action_hold(c, ea_rect(a, EA_GO, 0u), TR(EA_GO_ON),
                        UI_ACTION_AVAILABLE, UI_ACTION_WAITING, &ea.hold[2],
                        pressed(EA_GO, 0u), true, SV_FONT_LABEL);
@@ -241,7 +241,7 @@ static bool down(const touch_event_t *evt, gfx_rect_t a)
             ea.id     = evt->point.id;
             ea.part   = (uint8_t)part;
             ea.side   = (uint8_t)side;
-            ea.run_ms = s.lim.ask.from_ms;
+            ea.run_ms = svs_lim()->ask.from_ms;
             if (part != EA_LEAVE) {
                 const unsigned h = hold_of(part, side);
                 ui_hold_begin(&ea.hold[h], TX_HOLD_HINT_END_WRITE);
@@ -285,7 +285,7 @@ bool ea_event(const touch_event_t *evt, gfx_rect_t a)
     if (part != EA_LEAVE) {
         (void)ui_hold_end(&ea.hold[hold_of(part, side)], evt, r);
     } else if (on && touch_event_is_tap_up(evt)
-               && ea.run_ms == s.lim.ask.from_ms) {
+               && ea.run_ms == svs_lim()->ask.from_ms) {
         (void)lim_answer_end((uint8_t)side, false);
     }
     return true;
@@ -293,7 +293,7 @@ bool ea_event(const touch_event_t *evt, gfx_rect_t a)
 
 void ea_tick(float dt_s)
 {
-    if (!ea_shown() || (ea.have && ea.run_ms != s.lim.ask.from_ms)) {
+    if (!ea_shown() || (ea.have && ea.run_ms != svs_lim()->ask.from_ms)) {
         ea_cancel();
     }
     for (unsigned i = 0u; i < 3u; ++i) {
@@ -333,8 +333,9 @@ uint32_t ea_signature(void)
     }
     uint32_t h = GFX_KEY_SEED;
     const uint32_t f[] = {
-        s.lim.end[0].asked, s.lim.end[1].asked, s.lim.go_due ? 1u : 0u,
-        left_s(), s.lim.off_seen ? 1u : 0u, (uint32_t)prog5v_box_on(),
+        svs_lim()->end[0].asked, svs_lim()->end[1].asked,
+        svs_lim()->go_due ? 1u : 0u,
+        left_s(), svs_lim()->off_seen ? 1u : 0u, (uint32_t)prog5v_box_on(),
         ea.have ? 1u + ea.part * 2u + ea.side : 0u,
         (uint32_t)(ea.hold[0].held_s * 1000.0f),
         (uint32_t)(ea.hold[1].held_s * 1000.0f),

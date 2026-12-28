@@ -17,6 +17,8 @@ struct ui_help_page;
 /** @brief The hub drawn: its tiles and footer, the list, or a panel over
  *         the list. @param c the canvas @param buf the buffer */
 void hub_render(gfx_canvas_t *c, int buf);
+/** @brief The hub is drawn again whole (servo_invalidate()). */
+void hub_invalidate(void);
 /** @brief An event on the hub. @param evt the event */
 void hub_event(const touch_event_t *evt);
 /** @brief The guide's pages on the hub. @return the count */
@@ -318,7 +320,7 @@ static inline bool run_box_shown(void)
 {
     return wb_task() == UI_WB_TEST && rows_page() < 0 && !modal_open()
            && !prog_shown()
-           && s.fn == SERVO_FN_TEST && s.test_box;
+           && s.fn == SERVO_FN_TEST && test_box_open();
 }
 
 /** @brief TEST's HOLD 2s: ARM + START, the footer's middle slot.
@@ -336,7 +338,7 @@ static inline gfx_rect_t test_start_rect(void)
  */
 static inline gfx_rect_t test_plot_rect(void)
 {
-    const int x = s.test_box ? RUN_CARD_X + BOX_W + 8 : RUN_CARD_X;
+    const int x = test_box_open() ? RUN_CARD_X + BOX_W + 8 : RUN_CARD_X;
     return (gfx_rect_t){ (int16_t)x, (int16_t)BOX_Y_TEST,
                          (int16_t)(RUN_CARD_X + RUN_CARD_W - x), BOX_H };
 }

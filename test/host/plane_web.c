@@ -132,6 +132,8 @@ static void fill(plane_row_t *r, plane_key_t key)
     const bool node = g_case.now.target == (uint8_t)PLANE_ON_NODE;
     r->way = (uint8_t)(plane_group(key) == PLANE_G_NONE ? 0u : next(6u) % 3u);
     r->own = node;
+    r->no_angles = d->run != (uint8_t)PLANE_RUN_RUDDER_AUTO
+                   && (unsigned)key % 3u == 0u;
     r->idle = !node && next(6u) != 0u;
     r->idle_ma = (uint16_t)(r->idle ? 30u + next(260u) : 0u);
     if (d->run == (uint8_t)PLANE_RUN_TEST) {
@@ -221,11 +223,12 @@ static void change_plane(void)
 }
 
 /** @brief The batch's text as an older format wrote it, without a checksum:
- *         format 2 ends after `restore_2`, format 1 after `run` and has no
- *         line `plane`.  @param format 1 or 2. */
+ *         format 3 ends after `neutral_was_dus`, format 2 after `restore_2`,
+ *         format 1 after `run` and has no line `plane`.
+ *  @param format 1 to 3. */
 static void as_format(unsigned format)
 {
-    const unsigned cells = format == 1u ? 30u : 40u;
+    const unsigned cells = format == 1u ? 30u : format == 2u ? 40u : 44u;
     static char out[PLANE_BATCH_MAX + 1u];
     size_t len = 0u;
     char *save = NULL;
@@ -236,8 +239,9 @@ static void as_format(unsigned format)
             continue;
         }
         if (strncmp(line, "rcbench batch", 13u) == 0) {
-            line = format == 1u ? "rcbench batch, format 1"
-                                : "rcbench batch, format 2";
+            line = format == 1u   ? "rcbench batch, format 1"
+                   : format == 2u ? "rcbench batch, format 2"
+                                  : "rcbench batch, format 3";
         }
         unsigned commas = 0u;
         size_t k = 0u;
@@ -341,7 +345,7 @@ static plane_key_t row_at(unsigned from)
 typedef enum {
     GAP_BENCH_SINCE,   /**< format 1 of S1 to S6, the plane on the bench */
     GAP_CHECK_ONLY,    /**< format 1, a port in the line `check` alone   */
-    GAP_TARGET,        /**< format 3 of a node, the plane on the bench   */
+    GAP_TARGET,        /**< format 4 of a node, the plane on the bench   */
     GAP_COUNTS,        /**< another count since                          */
     GAP_NO_GOALS,      /**< the goals taken away since                   */
     GAP_REST_200,      /**< AT REST exactly at its limit                 */
@@ -427,6 +431,8 @@ static bool put_cases(FILE *f)
             as_format(1u);
         } else if (i % 7u == 5u) {
             as_format(2u);
+        } else if (i % 7u == 4u) {
+            as_format(3u);
         } else if (changed) {
             change_plane();
         }
@@ -453,9 +459,10 @@ typedef struct {
 /** @brief The changes, each to the last case's files without their
  *         checksum but for those that name it. */
 static const edit_t k_edits[] = {
-    { true, "format 3", "format 4" },
-    { true, "format 3", "format 0" },
-    { true, "format 3", "format 2" },
+    { true, "format 4", "format 5" },
+    { true, "format 4", "format 0" },
+    { true, "format 4", "format 2" },
+    { true, "format 4", "format 3" },
     { true, "down,rail,,,,,", "down,rail,,,,99,0" },
     { true, "down,rail,,,,,", "down,rail,,,,100," },
     { true, "rcbench batch", "something else" },

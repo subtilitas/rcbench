@@ -813,6 +813,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/install_arm_toolchain.sh` | installiert die Ubuntu-Pakete des IOmcu-Builds und legt die `.deb`-Dateien in einem Verzeichnis ab, das ein CI-Cache sichert: `cache-keys` oder `install ARCHIVE_DIR` |
 | `tools/jlc_stock.py` | liest den Bestand jedes Teils aus `hardware/docs/Parts.md` über die Schnittstellen von JLCPCB und Digi-Key; `--check N` endet mit 1 bei einem durchfallenden Teil für N Platinen |
 | `tools/ci_gate.py` | nimmt das Ergebnis der CI-Läufe eines Commits: geht sofort weiter, wenn einer bestanden hat, wartet bis zu 5400s, solange einer läuft, und schlägt beim zweiten Blick, 30s nach dem ersten, fehl, wenn jeder fehlgeschlagen ist oder keiner existiert; `release.yml` und ein manueller Lauf von `docs.yml` führen es aus, bevor sie etwas veröffentlichen |
+| `tools/wiki_order.py` | sagt, ob ein Commit älter ist als der, den das Wiki hält, aus dem Commit-Verlauf in einem Clone ohne Trees (`git merge-base --is-ancestor`); gibt `state=ahead`, `identical`, `diverged` oder `behind` aus und endet mit 2, wenn ein Commit nicht im Verlauf liegt; läuft in `docs.yml`, das in jedem Zustand außer `behind` veröffentlicht |
 | `tools/ci_changes.py` | entscheidet, welche Firmware-Images der CI-Lauf eines Pull Requests baut; `--join` ist der Schritt der vorgeschriebenen Checks, der einen übersprungenen Image-Job nur auf diese Entscheidung hin hinnimmt; `--covers AREA BUILD_DIR` hält die Compile-Befehle eines Builds an die Ordner, die die Entscheidung benutzt; `--check`, das CI ausführt, schlägt bei einer Quelle eines Images mit einem `#include` mit `../` fehl |
 | `tools/ci_shards.py` | die C-Dateien, die clang-tidy und cppcheck in der CI lesen, und ihre Shards: `files ANALYSER --shard I/N`, `options` (die Optionen von cppcheck), `pack` (die Einträge eines cppcheck-Shards); `--check`, das CI ausführt, schlägt fehl, wenn eine C-Datei nicht in genau einem Shard von jedem steht |
 | `tools/suite_shards.py` | `run BUILD --shard I/N` baut die Programme, die ein Teil der Host-Suite braucht, und führt ihn aus, `list` gibt ihn aus; liest die Tests und ihre Programme aus dem Build-Ordner, den CMake mit Ninja konfiguriert hat, hält Tests, die einander Dateien übergeben, in einem Teil und bricht ab, wenn CTest eine andere Menge ausführen würde |
@@ -946,6 +947,24 @@ browser test`, läuft auch, wenn einer von ihnen fehlschlägt, und schlägt fehl
 solange nicht alle erfolgreich sind; es ist der Name, den das Branch-Ruleset
 verlangt. Die Compiler dieses Images
 sind gcc 15.2 für den Host-Build und arm-none-eabi-gcc 14.2.1 für die IOmcu.
+
+Ein Checkout lässt die STEP-Modelle in `hardware/` (mehr als 100 Dateien, mehr
+als 500MB) weg, wenn der Job sie nicht liest. Er nimmt die Muster `/*` und
+`!/hardware/**/*.step` mit `sparse-checkout-cone-mode: false`, und
+`actions/checkout` holt dann die Dateiinhalte nicht, die es nicht auscheckt.
+Die Jobs mit dem ganzen Baum führen `tools/inlay_catalogue.py`,
+`tools/inlay_assembly_stl.py`, `tools/check_docs.py`, `tools/check_sizes.py`,
+`tools/contributions_site.py` oder `pytest test/tools` aus oder lesen Dateien
+von Release-Tags mit `git show`. `test/tools/test_ci_checkout.py` listet sie
+mit dem Grund auf und schlägt fehl, wenn ein Job eines dieser Werkzeuge mit
+den Sparse-Mustern ausführt.
+
+Jeder Workflow mit einem Checkout setzt `GIT_HTTP_LOW_SPEED_LIMIT: 1000` und
+`GIT_HTTP_LOW_SPEED_TIME: 60` in seinem `env`. Eine Git-Anfrage, die 60s lang
+weniger als 1000 Bytes/s erhält, schlägt fehl, und `actions/checkout` führt
+seinen Fetch bis zu 3-mal aus, im Abstand von 10s bis 20s. Ohne die Grenze
+steht ein hängender Fetch bis zum Timeout des Jobs (10min bei einem
+Webseiten-Job).
 
 Die Image-Jobs laufen, wenn eine Änderung sie erreichen kann. Bei einem Pull
 Request führt der Job `Which images the change reaches` `tools/ci_changes.py`

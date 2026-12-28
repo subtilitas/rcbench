@@ -56,8 +56,7 @@ typedef struct {
     bool     test_hv;         /**< HV SERVO                              */
     bool     lim_prog;        /**< LIMIT RUN's mode                      */
     bool     lim_pulses;      /**< SERVO PULSES                          */
-    servo_rudder_t geo;       /**< RUDDER's zero and MAX                 */
-    uint32_t geo_src;         /**< the source they were taken from       */
+    rudder_zero_t zero;       /**< RUDDER's zero and MAX                 */
     uint8_t  fn;              /**< the function shown                    */
     char     id[SERVO_ID_SIZE];  /**< the active servo, "" none          */
     servo_active_from_t id_from; /**< how it became active               */
@@ -172,9 +171,9 @@ static bool anything_left(void)
 {
     return taken.wait || srn_working() || svs_seq_busy()
            || svs_run_going(SERVO_RUN_RAUTO) || svs_run_going(SERVO_RUN_LIMIT) || svs_run_going(SERVO_RUN_TEST)
-           || s.lim_leaving || s.lim_end_due || s.ra.leaving || s.ra.end_due
-           || !servo_test_drained(&s.test) || !servo_limrun_drained(&s.lim)
-           || !servo_rauto_drained(&s.ra.run) || s.logger_busy
+           || lim_leaving() || lim_end_owed()
+           || rauto_leaving() || rauto_end_owed()
+           || svs_run_files_busy()
            || srvn_screen_test_busy();
 }
 
@@ -291,7 +290,7 @@ void svs_run_watch(void)
     }
     /* Between two ports a loss under a frame is one too. */
     const servo_run_code_t gone = svs_watch_code(false);
-    row.cut = !s.link_up || gone == SERVO_RUN_C_LINK
+    row.cut = !svs_told()->link_up || gone == SERVO_RUN_C_LINK
                           ? (uint16_t)SERVO_RUN_C_LINK
               : node != 0u ? node
               : ui_router_status()->faults != 0u || gone != SERVO_RUN_C_NONE
@@ -533,10 +532,9 @@ static void keep(void)
     k->trim_us    = s.trim_us;
     k->reverse    = s.reverse;
     k->test_hv    = s.test_hv;
-    k->lim_prog   = s.lim_prog;
-    k->lim_pulses = s.lim_pulses;
-    k->geo        = *rudder_geo();
-    k->geo_src    = s.rud.geo_src;
+    k->lim_prog   = lim_mode_prog();
+    k->lim_pulses = lim_mode_pulses();
+    rudder_zero_keep(&k->zero);
     /* KST's and HITEC's functions open their session as they show. */
     k->fn = (s.fn == SERVO_FN_KST || s.fn == SERVO_FN_HITEC)
                 ? (uint8_t)SERVO_FN_HUB : s.fn;
@@ -585,16 +583,14 @@ static void put_back(void)
     s.trim_us    = k->trim_us;
     s.reverse    = k->reverse;
     s.test_hv    = k->test_hv;
-    s.lim_prog   = k->lim_prog;
-    s.lim_pulses = k->lim_pulses;
+    lim_modes_set(k->lim_prog, k->lim_pulses);
     /* The settings are the axes' owner: one the run did not lend may have
      * been set meanwhile. */
     servo_screen_set_imu_axis((uint8_t)settings_get_int(SET_IMU_AXIS),
                               settings_get_int(SET_IMU_SIGN) == 1);
     servo_screen_set_node_axis((uint8_t)settings_get_int(SET_NOD_AXIS),
                                settings_get_int(SET_NOD_SIGN) == 1);
-    s.rud.geo     = k->geo;
-    s.rud.geo_src = k->geo_src;
+    rudder_zero_put(&k->zero);
     const uint16_t us[3] = { k->min_us, k->center_us, k->max_us };
     profile_put(k->type, us, k->frame_hz);
     servo_put(k->id, k->id_from);
@@ -603,7 +599,7 @@ static void put_back(void)
     }
     if (taken.cfg.kind == SERVO_RUN_CENTER
         || taken.cfg.kind == SERVO_RUN_FINE) {
-        servo_limrun_init(&s.lim);  /* no LIMIT RUN's end to show */
+        lim_run_clear();  /* no LIMIT RUN's end to show */
     }
     const bool show = !taken.entered;
     const uint8_t fn = k->fn;
@@ -681,8 +677,7 @@ servo_run_cfg_err_t servo_run_configure(const servo_run_cfg_t *c)
         profile_put(c->profile.type, us, c->profile.frame_hz);
     }
     s.test_hv    = c->hv;
-    s.lim_prog   = c->program;
-    s.lim_pulses = c->set_pulses;
+    lim_modes_set(c->program, c->set_pulses);
     if (c->angle.own && c->angle.src == (uint8_t)SERVO_ANGLE_IMU) {
         servo_screen_set_imu_axis(c->angle.axis, c->angle.neg);
     } else if (c->angle.own && c->angle.src == (uint8_t)SERVO_ANGLE_NODE) {
@@ -691,12 +686,11 @@ servo_run_cfg_err_t servo_run_configure(const servo_run_cfg_t *c)
     if (c->angle.own) {
         /* The reading held is of the source and the axis before, however
          * old: no zero is taken from it, the next reading gives one. */
-        s.enc_valid = false;
+        svs_enc_drop();
     }
     if (c->kind == SERVO_RUN_RAUTO) {
         /* The neutral of another surface is none of this one's. */
-        (void)rudder_geo();
-        servo_rudder_init(&s.rud.geo);
+        rudder_zero_drop();
     }
     servo_put(c->servo_id, SERVO_ACTIVE_PICK);
     servo_screen_show_fn(fn_of(c->kind));
@@ -787,14 +781,16 @@ void svs_run_reset(void)
  */
 static void quiet_follow(void)
 {
-    const servo_seq_t *q = &s.rdy.seq;
-    if (nr_on() || !svs_seq_busy() || !q->parts_on || value_live() || !s.have_win
-        || !s.win.stamped || !s.win.current
-        || (int32_t)(s.win.taken_ms - (uint32_t)SENSE_LINK_WINDOW_MS
+    const svs_told_t *told = svs_told();
+    const servo_seq_t *q = svs_seq();
+    if (nr_on() || !svs_seq_busy() || !q->parts_on || value_live()
+        || !told->have_win
+        || !told->win.stamped || !told->win.current
+        || (int32_t)(told->win.taken_ms - (uint32_t)SENSE_LINK_WINDOW_MS
                      - q->parts_ms) < 0) {
         return;
     }
-    const int ma = s.win.mean_ma;
+    const int ma = told->win.mean_ma;
     taken.quiet = true;
     taken.quiet_ma = (uint16_t)(ma < 0 ? -ma : ma);
 }
@@ -846,7 +842,7 @@ bool servo_run_zero(void)
         return false;
     }
     rudder_zero();
-    return s.rud.geo.zeroed;
+    return rudder_zeroed();
 }
 
 /* ----------------------------------------------------- the hold, the start */
@@ -868,8 +864,8 @@ static const char *start_why(servo_run_kind_t kind)
 {
     const char *why = svs_seq_failure();
     if (why == NULL) {
-        why = kind == SERVO_RUN_RAUTO   ? s.ra.note
-              : kind != SERVO_RUN_TEST  ? s.lim_note : NULL;
+        why = kind == SERVO_RUN_RAUTO   ? rauto_note()
+              : kind != SERVO_RUN_TEST  ? lim_note() : NULL;
     }
     return why != NULL ? why : "";
 }
@@ -1122,7 +1118,7 @@ static void progress(servo_run_kind_t kind, servo_run_status_t *o)
     }
     servo_str_t ph;
     if (kind == SERVO_RUN_RAUTO) {
-        const servo_rauto_t *r = &s.ra.run;
+        const servo_rauto_t *r = svs_rauto();
         ph = servo_rauto_phase_str(r->phase);
         o->cmd_us = r->cmd_us;
         if (r->phase == SERVO_RAUTO_PH_SEARCH) {
@@ -1130,13 +1126,13 @@ static void progress(servo_run_kind_t kind, servo_run_status_t *o)
             o->steps = (uint16_t)r->s_plan;
         }
     } else if (kind != SERVO_RUN_TEST) {
-        ph = servo_limrun_phase_str(s.lim.phase);
-        o->cmd_us = s.lim.cmd_us;
+        ph = servo_limrun_phase_str(svs_lim()->phase);
+        o->cmd_us = svs_lim()->cmd_us;
     } else {
-        ph = servo_test_phase_str(s.test.phase);
-        o->cmd_us = s.test.cmd_us;
-        o->step   = (uint16_t)servo_test_step_now(&s.test);
-        o->steps  = (uint16_t)servo_test_steps_planned(&s.test);
+        ph = servo_test_phase_str(svs_test()->phase);
+        o->cmd_us = svs_test()->cmd_us;
+        o->step   = (uint16_t)servo_test_step_now(svs_test());
+        o->steps  = (uint16_t)servo_test_steps_planned(svs_test());
     }
     snprintf(o->phase, sizeof(o->phase), "%s", ui_servo_str(ph));
 }
@@ -1154,6 +1150,15 @@ void servo_run_status(servo_run_status_t *out)
         return;
     }
     out->angle = kind == SERVO_RUN_RAUTO && rudder_defl(&out->angle_deg);
+    const bool test = kind == SERVO_RUN_TEST && !on_node_test(kind);
+    if (test || kind == SERVO_RUN_LIMIT) {
+        /* Before the start the source as it is; from then on, the ending
+         * too, what the run started with. */
+        out->no_angles = !taken.went && !going(kind) ? enc_silent_now()
+                         : test ? svs_test()->cfg.enc_silent
+                                : svs_lim()->cfg.enc_silent;
+        (void)enc_name(out->source, sizeof(out->source));
+    }
     if (taken.wait) {
         out->state = SERVO_RUN_ST_STEPS;
         srn_phase(out->phase, sizeof(out->phase));
@@ -1162,7 +1167,7 @@ void servo_run_status(servo_run_status_t *out)
         (void)svs_seq_line(out->phase, sizeof(out->phase));
         int count = 0;
         out->step = (uint16_t)servo_seq_number(
-            &s.rdy.need, servo_seq_step_now(&s.rdy.seq), &count);
+            svs_seq_needs(), servo_seq_step_now(svs_seq()), &count);
         out->steps = (uint16_t)count;
     } else if (going(kind)) {
         out->state = servo_run_ask(NULL) ? SERVO_RUN_ST_ASKING
@@ -1174,7 +1179,7 @@ void servo_run_status(servo_run_status_t *out)
         out->state = (anything_left() || bench_arming() || prog_holds()
                       || ((kind == SERVO_RUN_LIMIT || kind == SERVO_RUN_CENTER
                            || kind == SERVO_RUN_FINE)
-                          && s.lim_safe_due))
+                          && lim_safe_owed()))
                          ? SERVO_RUN_ST_ENDING : SERVO_RUN_ST_DONE;
     }
 }
@@ -1198,7 +1203,7 @@ bool servo_run_result(servo_run_result_t *out)
         out->code = taken.cut != 0u ? (servo_run_code_t)taken.cut
                     : taken.unset ? srn_code(taken.by_person)
                     : svs_seq_failure() != NULL
-                        ? svs_code_start(&s.rdy.seq, svs_seq_stop_why(),
+                        ? svs_code_start(svs_seq(), svs_seq_stop_why(),
                                          taken.by_person && !svs_error_start())
                         : SERVO_RUN_C_REFUSED;
         out->site = taken.refused[0] == '\0' && svs_error_start();

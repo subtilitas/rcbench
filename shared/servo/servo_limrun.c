@@ -1240,7 +1240,9 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
         return;
     }
     if (servo_limrun_running(r) && in != NULL) {
-        r->enc_valid = in->enc_valid;
+        /* A source that begins to answer in a run started without it adds
+         * no angle. */
+        r->enc_valid = in->enc_valid && r->cfg.enc_on;
         r->enc_deg   = in->enc_deg;
         /* The meter's silence: at SERVO_LIMRUN_WIN_STALE_MS without a
          * window, not after it. */

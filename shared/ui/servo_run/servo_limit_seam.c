@@ -49,7 +49,7 @@ static servo_run_held_t s_held;
 
 uint8_t lim_family_now(void)
 {
-    return servo_limrun_running(&s.lim) ? s.lim.cfg.family : lim_family();
+    return svs_lim_running() ? svs_lim()->cfg.family : lim_family();
 }
 
 /**
@@ -415,7 +415,7 @@ void lim_seam_close_pages(void)
 
 bool servo_screen_limit_pulses(void)
 {
-    return s.lim_pulses;
+    return lim_mode_pulses();
 }
 
 const char *servo_screen_limit_blocked(void)
@@ -425,5 +425,5 @@ const char *servo_screen_limit_blocked(void)
 
 bool servo_screen_limit_prog(void)
 {
-    return s.lim_prog;
+    return lim_mode_prog();
 }

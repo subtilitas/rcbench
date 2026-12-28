@@ -54,6 +54,8 @@ export const WORDS = {
   before: ['VALUES BEFORE', 'WERTE VORHER'],
   openRun: ['OPEN THE RUN', 'LAUF ÖFFNEN'],
   restore: ['RESTORE', 'ZURÜCKSPIELEN'],
+  angle: ['ANGLE', 'WINKEL'],
+  noAngles: ['WITHOUT ANGLES', 'OHNE WINKEL'],
   up: ['UP', 'OBEN'],
   down: ['DOWN', 'UNTEN'],
   left: ['LEFT', 'LINKS'],

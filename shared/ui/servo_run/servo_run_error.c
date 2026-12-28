@@ -75,14 +75,13 @@ static servo_test_abort_t behind(servo_test_abort_t why)
                ? found() : SERVO_TEST_AB_NONE;
 }
 
-void svs_error_test(void)
+servo_test_abort_t svs_error_test(servo_test_abort_t why)
 {
-    s.test.error = behind(s.test.why);
+    return behind(why);
 }
 
-void svs_error_limit(void)
+void svs_error_limit(servo_limrun_t *r)
 {
-    servo_limrun_t *r = &s.lim;
     switch (r->why) {
     case SERVO_LIMRUN_WHY_TEST:
         r->error = behind(r->test_why);
@@ -101,9 +100,8 @@ void svs_error_limit(void)
     }
 }
 
-void svs_error_rauto(void)
+void svs_error_rauto(servo_rauto_t *r)
 {
-    servo_rauto_t *r = &s.ra.run;
     switch (r->why) {
     case SERVO_RAUTO_WHY_TEST:
         r->error = behind(r->test_why);
@@ -123,10 +121,10 @@ void svs_error_rauto(void)
 
 const char *svs_error_cause(void)
 {
-    const servo_test_abort_t why = (servo_test_abort_t)s.rdy.stop_why;
+    const servo_test_abort_t why = svs_seq_stop_why();
     const servo_test_abort_t e = behind(why);
-    s.rdy.stop_site = e != SERVO_TEST_AB_NONE;
-    if (s.rdy.stop_site) {
+    svs_seq_stop_at_site(e != SERVO_TEST_AB_NONE);
+    if (e != SERVO_TEST_AB_NONE) {
         return ui_servo_str(servo_test_abort_str(e));
     }
     const bool named = why == SERVO_TEST_AB_LINK
@@ -140,6 +138,6 @@ const char *svs_error_cause(void)
 
 bool svs_error_start(void)
 {
-    return svs_seq_failure() != NULL && s.rdy.stop_site
-           && servo_seq_why(&s.rdy.seq) == SERVO_SEQ_WHY_STOP;
+    return svs_seq_failure() != NULL && svs_seq_stopped_at_site()
+           && servo_seq_why(svs_seq()) == SERVO_SEQ_WHY_STOP;
 }

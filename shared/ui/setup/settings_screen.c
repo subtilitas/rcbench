@@ -375,13 +375,17 @@ static int host_count(void)
 }
 
 /**
- * @brief Row @p i of the open category: a setting, or a string.
+ * @brief Row @p i of the open category: a setting, a string, a custom row
+ *        or a heading.
  * @param i The row.
  * @return The row.
  */
 static ui_setlist_row_t host_row(int i)
 {
     const settings_row_t e = stg_row_entry(i);
+    if (e.custom != NULL && e.custom->heading) {
+        return (ui_setlist_row_t)UI_SL_ROW_HEADING(e.custom->label, NULL);
+    }
     if (e.custom != NULL) {
         return (ui_setlist_row_t)UI_SL_ROW_CUSTOM(e.custom);
     }
@@ -583,7 +587,7 @@ static const char *host_locked(setting_id_t id)
 static const ui_setlist_host_t k_host = {
     .count       = host_count,
     .row         = host_row,
-    .headings    = false,
+    .headings    = true,
     .left        = stg_list_x,
     .name        = host_name,
     .reset_label = host_reset_label,

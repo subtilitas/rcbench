@@ -261,8 +261,8 @@ static void node_draw(const snt_t *t, unsigned k, servo_run_values_t *v)
  */
 static void test_draw(servo_run_values_t *v)
 {
-    for (unsigned i = 0; i < s.test.step_count; ++i) {
-        const servo_test_step_t *p = &s.test.steps[i];
+    for (unsigned i = 0; i < svs_test()->step_count; ++i) {
+        const servo_test_step_t *p = &svs_test()->steps[i];
         if (!p->begun) {
             continue;
         }
@@ -280,7 +280,7 @@ static void test_draw(servo_run_values_t *v)
         v->peak_ma = more(v->peak_ma, ma_of(p->peak_a));
     }
     uint32_t ms = 0u;
-    if (servo_test_max_travel(&s.test, &ms)) {
+    if (servo_test_max_travel(svs_test(), &ms)) {
         v->travel_ms = (uint16_t)(ms < UINT16_MAX ? ms : UINT16_MAX);
     }
 }
@@ -292,7 +292,7 @@ static void test_draw(servo_run_values_t *v)
  */
 static void rauto_values(servo_run_values_t *v)
 {
-    const servo_rauto_t *r = &s.ra.run;
+    const servo_rauto_t *r = svs_rauto();
     v->throws = r->have_first[0] && r->have_first[1];
     v->ends   = r->searched;
     for (unsigned k = 0; k < 2u; ++k) {
@@ -316,7 +316,7 @@ static void rauto_values(servo_run_values_t *v)
  */
 static void limit_values(servo_run_values_t *v)
 {
-    const servo_limrun_t *r = &s.lim;
+    const servo_limrun_t *r = svs_lim();
     const servo_limrun_side_t *f = (r->after[0].done && r->after[1].done)
                                        ? r->after : r->first;
     /* No servo seen: two ends that nothing pushed against are none found. */
@@ -339,10 +339,10 @@ static void limit_values(servo_run_values_t *v)
  */
 static void center_values(servo_run_values_t *v)
 {
-    v->rest = s.lim.rested;
+    v->rest = svs_lim()->rested;
     if (v->rest) {
-        v->peak_ma = (uint16_t)s.lim.center_ma[0];
-        v->hold_ma = (uint16_t)s.lim.center_ma[1];
+        v->peak_ma = (uint16_t)svs_lim()->center_ma[0];
+        v->hold_ma = (uint16_t)svs_lim()->center_ma[1];
     }
 }
 
@@ -358,33 +358,27 @@ static void files_of(servo_run_kind_t kind, servo_run_result_t *o)
     const uint8_t from = kind == SERVO_RUN_RAUTO   ? (uint8_t)PEEK_RAUTO
                          : kind == SERVO_RUN_LIMIT ? (uint8_t)PEEK_LIM
                                                    : (uint8_t)PEEK_TEST;
-    const int file = kind == SERVO_RUN_RAUTO   ? s.ra.file
-                     : kind == SERVO_RUN_LIMIT ? s.lim_file : s.test_file;
-    const bool off = kind == SERVO_RUN_RAUTO   ? s.ra.off
-                     : kind == SERVO_RUN_LIMIT ? s.lim_off : s.test_off;
-    const bool whole = kind == SERVO_RUN_RAUTO   ? s.ra.report
-                       : kind == SERVO_RUN_LIMIT ? s.lim_report
-                                                 : s.test_report;
-    o->files = off        ? SERVO_RUN_F_OFF
-               : file > 0 ? SERVO_RUN_F_WRITTEN
-               : file < 0 ? SERVO_RUN_F_NONE
-                          : SERVO_RUN_F_WAIT;
+    const svs_run_file_t *f = svs_run_file(from);
+    o->files = f->off          ? SERVO_RUN_F_OFF
+               : f->number > 0 ? SERVO_RUN_F_WRITTEN
+               : f->number < 0 ? SERVO_RUN_F_NONE
+                               : SERVO_RUN_F_WAIT;
     if (o->files != SERVO_RUN_F_WRITTEN) {
         return;
     }
-    snprintf(o->dir, sizeof(o->dir), "%s", s.gk_dir[from]);
+    snprintf(o->dir, sizeof(o->dir), "%s", f->dir);
     /* The logger names the CSV, or the report of a run that has no CSV. */
-    _Static_assert(sizeof(s.files_name[0]) == sizeof(o->csv)
+    _Static_assert(sizeof(f->name) == sizeof(o->csv)
                        && sizeof(o->csv) == sizeof(o->txt),
                    "a name the logger gives fits the result");
-    const char *name = s.files_name[from];
+    const char *name = f->name;
     const size_t len = strlen(name);
     if (len > 4u && (name[len - 3u] == 'T' || name[len - 3u] == 't')) {
         memcpy(o->txt, name, len + 1u);
         return;
     }
     memcpy(o->csv, name, len + 1u);
-    if (whole) {
+    if (f->report) {
         svs_report_name(o->txt, sizeof(o->txt), from);
     }
 }
@@ -412,7 +406,7 @@ static void node_test_result(bool by_person, servo_run_result_t *o)
     }
     node_draw(t, k - 1u, &o->values);
     o->files = !t->cfg.files ? SERVO_RUN_F_OFF
-               : srvn_screen_test_busy() || s.logger_busy
+               : srvn_screen_test_busy() || svs_logger_busy()
                    ? SERVO_RUN_F_WAIT
                : srvn_screen_test_file(o->dir, sizeof(o->dir), o->csv,
                                        sizeof(o->csv))
@@ -435,17 +429,17 @@ static void verdict_of(servo_run_kind_t kind, bool by_person,
                        servo_run_result_t *o)
 {
     if (kind == SERVO_RUN_RAUTO) {
-        const servo_rauto_verdict_t v = s.ra.run.verdict;
+        const servo_rauto_verdict_t v = svs_rauto()->verdict;
         o->verdict = v == SERVO_RAUTO_PASS   ? SERVO_RUN_V_PASS
                      : v == SERVO_RAUTO_FAIL ? SERVO_RUN_V_FAIL
                                              : SERVO_RUN_V_ABORTED;
         if (v != SERVO_RAUTO_PASS) {
             rauto_why_text(o->why, sizeof(o->why));
-            o->code = svs_code_rauto(s.ra.run.why, s.ra.run.test_why,
+            o->code = svs_code_rauto(svs_rauto()->why, svs_rauto()->test_why,
                                      by_person);
         }
     } else if (kind != SERVO_RUN_TEST) {
-        const servo_limrun_verdict_t v = s.lim.verdict;
+        const servo_limrun_verdict_t v = svs_lim()->verdict;
         o->verdict = v == SERVO_LIMRUN_PASS   ? SERVO_RUN_V_PASS
                      : v == SERVO_LIMRUN_FREE ? SERVO_RUN_V_FREE
                      : v == SERVO_LIMRUN_FAIL ? SERVO_RUN_V_FAIL
@@ -453,19 +447,20 @@ static void verdict_of(servo_run_kind_t kind, bool by_person,
                                                  : SERVO_RUN_V_FOUND;
         if (v == SERVO_LIMRUN_FAIL || v == SERVO_LIMRUN_ABORTED) {
             snprintf(o->why, sizeof(o->why), "%s",
-                     ui_servo_str(servo_limrun_why_str(&s.lim)));
-            o->code = svs_code_limit(s.lim.why, s.lim.test_why, by_person);
+                     ui_servo_str(servo_limrun_why_str(svs_lim())));
+            o->code = svs_code_limit(svs_lim()->why, svs_lim()->test_why,
+                                     by_person);
         }
     } else {
-        const servo_test_verdict_t v = servo_test_verdict(&s.test);
+        const servo_test_verdict_t v = servo_test_verdict(svs_test());
         o->verdict = v == SERVO_TEST_PASS   ? SERVO_RUN_V_PASS
                      : v == SERVO_TEST_FAIL ? SERVO_RUN_V_FAIL
                      : v == SERVO_TEST_ABORTED ? SERVO_RUN_V_ABORTED
                                                : SERVO_RUN_V_UNSEEN;
         if (v == SERVO_TEST_ABORTED) {
             snprintf(o->why, sizeof(o->why), "%s",
-                     ui_servo_str(servo_test_why_str(&s.test)));
-            o->code = svs_code_abort(s.test.why, by_person);
+                     ui_servo_str(servo_test_why_str(svs_test())));
+            o->code = svs_code_abort(svs_test()->why, by_person);
         } else if (v == SERVO_TEST_FAIL) {
             o->code = SERVO_RUN_C_LIMITS;
         }
@@ -478,9 +473,10 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
     if (node_test) {
         node_test_result(by_person, o);
     } else {
-        const servo_test_abort_t e = kind == SERVO_RUN_RAUTO ? s.ra.run.error
-                                     : kind != SERVO_RUN_TEST ? s.lim.error
-                                                              : s.test.error;
+        const servo_test_abort_t e =
+            kind == SERVO_RUN_RAUTO  ? svs_rauto()->error
+            : kind != SERVO_RUN_TEST ? svs_lim()->error
+                                     : svs_test()->error;
         o->site = e != SERVO_TEST_AB_NONE;
         /* A STOP pressed after the error is not what ended it. */
         verdict_of(kind, by_person && !o->site, o);
@@ -488,13 +484,17 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
         switch (kind) {
         case SERVO_RUN_RAUTO:
             rauto_values(&o->values);
-            o->return_cut = s.ra.run.return_cut;
+            o->return_cut = svs_rauto()->return_cut;
             break;
         case SERVO_RUN_LIMIT:
             limit_values(&o->values);
-            o->return_cut = s.lim.return_cut;
+            o->values.no_angles = svs_lim()->cfg.enc_silent;
+            o->return_cut = svs_lim()->return_cut;
             break;
-        case SERVO_RUN_TEST:  test_draw(&o->values); break;
+        case SERVO_RUN_TEST:
+            test_draw(&o->values);
+            o->values.no_angles = svs_test()->cfg.enc_silent;
+            break;
         default:
             center_values(&o->values);
             o->files = SERVO_RUN_F_NONE;
@@ -507,8 +507,8 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
             lim_seam_ident(&o->ident);
             lim_seam_held(&o->held);
             o->read = lim_seam_found(o->found);
-            const servo_rauto_t *a = &s.ra.run;
-            const servo_limrun_t *l = &s.lim;
+            const servo_rauto_t *a = svs_rauto();
+            const servo_limrun_t *l = svs_lim();
             if (o->held.on && kind == SERVO_RUN_RAUTO) {
                 svs_held_pulses(&o->held, a->pulses_landed,
                                 a->servo.pulse_dus, a->pulse_now);

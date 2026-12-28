@@ -1081,6 +1081,7 @@ foreach(suite
     servo_source
     servo_source_angle
     servo_start_seq
+    servo_state_reset
     servo_store
     servo_supply
     servo_sweep
@@ -1288,6 +1289,7 @@ rcbench_suite(plane_batch_end)
 rcbench_suite(plane_batch_fine)
 rcbench_suite(plane_batch_ways)
 rcbench_suite(plane_batch_axis)
+rcbench_suite(plane_batch_silent)
 rcbench_suite(plane_batch_sum)
 rcbench_suite(plane_sum_page)
 target_sources(test_plane_batch_axis PRIVATE servo_run_probe.c)
@@ -1308,7 +1310,7 @@ foreach(share 1 2)
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 endforeach()
 rcbench_suite(plane_batch_fault_limit)
-foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plane_bench_pulse plane_stop_fingers plane_batch_run plane_batch_end plane_batch_fine plane_batch_ways plane_batch_axis plane_batch_sum plane_sum_page plane_batch_fault_rauto
+foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plane_bench_pulse plane_stop_fingers plane_batch_run plane_batch_end plane_batch_fine plane_batch_ways plane_batch_axis plane_batch_silent plane_batch_sum plane_sum_page plane_batch_fault_rauto
           plane_batch_fault_limit)
     target_include_directories(test_${t} PRIVATE
         ${RCBENCH_UI_PRIVATE})
@@ -1340,6 +1342,7 @@ rcbench_suite(plane_parts)
 rcbench_suite(plane_batch_pages)
 rcbench_suite(plane_batch_runs)
 rcbench_suite(plane_batch_edges)
+rcbench_suite(plane_ports)
 rcbench_suite(plane_screen)
 rcbench_suite(plane_card)
 # The generic IOmcu image on the rbmod carrier and the offer of the
@@ -2149,7 +2152,7 @@ foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_lay
         hitec_connect_grey kst_connect_grey kst_panel_frame kst_panel_limrun hitec_panel_frame hitec_panel_move prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
         servo_angle_pick servo_settings_rows servo_profile_live servo_lists_rows
         servo_live_zero graph_key servo_node_source servo_angle_pick_node
-        prog_node)
+        prog_node servo_state_reset)
     target_include_directories(test_${suite} PRIVATE
         ${RCBENCH_UI_PRIVATE})
 endforeach()

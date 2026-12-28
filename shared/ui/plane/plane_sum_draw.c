@@ -301,27 +301,31 @@ static void draw_diff(gfx_canvas_t *c, const plane_sum_t *s,
     }
 }
 
-/** @brief The mark of a row whose servo holds the values of a failed run:
- *         RESTORE, with the side in a pair.
+/** @brief The mark under a row's name, with the side in a pair: RESTORE for a
+ *         servo that holds the values of a failed run, else WITHOUT ANGLES
+ *         for a run whose angle source did not answer.
  *  @param w The row.  @param buf Room.  @param n Its bytes.
  *  @return It; "" for none. */
-static const char *owed_text(const plane_sum_row_t *w, char *buf, size_t n)
+static const char *mark_text(const plane_sum_row_t *w, char *buf, size_t n)
 {
-    bool owes[2] = { false, false };
+    bool owes[2] = { false, false }, none[2] = { false, false };
     for (int i = 0; i < 2; ++i) {
         const plane_key_t key = w->side[i].key;
         const plane_row_t *r = key < PLANE_KEYS ? &ps_data()->row[key] : NULL;
         owes[i] = r != NULL && (r->restore[0] != 0u || r->restore[1] != 0u);
+        none[i] = r != NULL && r->no_angles;
     }
-    if (!owes[0] && !owes[1]) {
+    const bool owed = owes[0] || owes[1];
+    const bool *on = owed ? owes : none;
+    if (!on[0] && !on[1]) {
         return "";
     }
+    const char *word = owed ? TR(PS_RESTORE) : TR(PB_NO_ANGLES);
     if (w->side[1].key == PLANE_K_NONE) {
-        return TR(PS_RESTORE);
+        return word;
     }
-    (void)snprintf(buf, n, "%s%s%s: %s", owes[0] ? TR(PL_LEFT) : "",
-                   owes[0] && owes[1] ? "+" : "",
-                   owes[1] ? TR(PL_RIGHT) : "", TR(PS_RESTORE));
+    (void)snprintf(buf, n, "%s%s%s: %s", on[0] ? TR(PL_LEFT) : "",
+                   on[0] && on[1] ? "+" : "", on[1] ? TR(PL_RIGHT) : "", word);
     return buf;
 }
 
@@ -334,7 +338,7 @@ static void draw_row(gfx_canvas_t *c, const plane_sum_t *s, int i)
     const bool two = w->side[1].key != PLANE_K_NONE;
     const int x = (r.x == PL_X) ? PS_LEFT_X : PS_DIFF_X;
     char name[48], cut[48], mark[48];
-    const char *owed = owed_text(w, mark, sizeof(mark));
+    const char *owed = mark_text(w, mark, sizeof(mark));
     ui_key_face(c, r, pl_pressed(PLANE_C_SUM_ROW, i) ? UI_PANEL_HI : UI_PANEL,
                 UI_EDGE);
     ui_name_cut(ps_row_name(w, name, sizeof(name)), (x - r.x - 12) / 10, cut,
@@ -596,6 +600,9 @@ static void draw_card(gfx_canvas_t *c, const plane_sum_t *s, int i)
         put_test(&k, e, r);
     } else {
         put_ends(&k, e->key, r);
+    }
+    if (r->no_angles) {
+        put(&k, TR(RDY_ANGLE), TR(PB_NO_ANGLES), UI_WARN);
     }
     if (r->idle) {
         (void)snprintf(buf, sizeof(buf), TR(PS_D_REST_ALL),

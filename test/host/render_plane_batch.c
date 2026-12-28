@@ -676,15 +676,10 @@ static void limit_phase(void)
                        SERVO_LIMRUN_PH_SEARCH)));
 }
 
-/** @brief LIMIT RUN, SEARCH ONLY: a step of it.
- *  @param what The step; "end" for every servo FREE. */
-static void pose_limit(const char *what)
+/** @brief A step of a LIMIT RUN, the first servo free.
+ *  @param what The step's view. */
+static void pose_limit_step(const char *what)
 {
-    set_limit();
-    if (strcmp(what, "end") == 0) {
-        pose_all(PLANE_FREE);
-        return;
-    }
     pose_step(what);
     result_at(rplane_at(PLANE_K_AILERON_L1),
               pb.b.all ? PLANE_OPEN : PLANE_FREE, 0, 0, 0u);
@@ -692,6 +687,32 @@ static void pose_limit(const char *what)
     if (strcmp(what, "running") == 0) {
         limit_phase();
     }
+}
+
+/** @brief LIMIT RUN, SEARCH ONLY: a step of it.
+ *  @param what The step; "end" for every servo FREE. */
+static void pose_limit(const char *what)
+{
+    set_limit();
+    if (strncmp(what, "silent-", 7) == 0) {
+        /* The AS5600 is on and does not answer. */
+        pose_limit_step(what + 7);
+        pb.st.no_angles = true;
+        plane_ctl_batch()->row[pb.b.key].no_angles = true;
+        if (strcmp(what + 7, "ready") == 0) {
+            row_ok(TR(RDY_ANGLE), TR(RDY_TAG_NO_READING));
+            pb_check_t *r = &pb.row[pb.rows - 1u];
+            r->warn = true;
+            (void)snprintf(r->why, sizeof(r->why), TR(PB_NO_ANGLES_WHY),
+                           "AS5600");
+        }
+        return;
+    }
+    if (strcmp(what, "end") == 0) {
+        pose_all(PLANE_FREE);
+        return;
+    }
+    pose_limit_step(what);
 }
 
 /** @brief Each port has the servo the plane gives it; one without a port is

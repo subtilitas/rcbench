@@ -166,7 +166,8 @@ Seitenruder zuletzt: Lege das Modell dafür auf die Seite, wie es die Karte sagt
 ÜBERSICHT stellt die linke gegen die rechte Seite. Die Überschrift ist grün, wenn jedes
 Servo bestanden hat oder nach NUR SUCHEN frei ist. Ein Winkel in Rot liegt um mehr als
 die TOLERANZ daneben. Ein Servo, in dem noch die Werte eines nicht bestandenen Laufs
-stehen, hat ZURÜCKSPIELEN unter seinem Namen. Die Zeile unten nennt, was als Nächstes zu
+stehen, hat ZURÜCKSPIELEN unter seinem Namen; eines, dessen Winkelquelle nicht
+antwortete, hat OHNE WINKEL. Die Zeile unten nennt, was als Nächstes zu
 tun ist. Tippe auf eine Zeile für alle ihre Werte; WIEDERHOLEN lässt dort dieses Servo
 nochmal laufen.
 
@@ -294,6 +295,10 @@ Die Karte rechts gehört zur gewählten Position:
   Knopf grau und sagt `NUR NOCH DIESES IST OFFEN`.
 
 ![Die Ports des Servo Moduls](img/de/plane-edit-port.png)
+
+Die Liste des Prüfstands schreibt einen Namen bis 20 Zellen in 10 x 20. Steht ein längerer
+in der Liste, `QUERRUDER RECHTS AUSSEN` hat 23, stehen alle ihre Namen in 8 x 16 neben
+ihren Ports.
 
 Eine Zeile unter dem Ziel nennt, was fehlt: ein Servo Modul, das nicht das
 gebundene ist, oder ein Port, den der Prüfstand nicht hat.
@@ -509,6 +514,12 @@ und 18° und einer Toleranz von 0.5°; an einem Servo ist das nicht gemessen. WI
 - WINKEL auf der Karte vor dem Lauf zählt ab der Stellung, die das Modul beim Öffnen der Seite
   hatte, nicht ab der Waagerechten: `-1.0° AB START`, ab 10° ohne Nachkommastelle. Der Lauf nimmt bei
   PULS MITTE seinen eigenen Nullpunkt.
+- LIMIT RUN und AUTOMATISCHER TEST messen keine Winkel, wenn die Winkelquelle von SERVO, etwa ein
+  AS5600, eingeschaltet ist und beim Start eines Servos nicht antwortet. Die Karte vor dem Lauf hat
+  dann die Zeile WINKEL in Gelb, `KEIN MESSWERT`; der Lauf, sein Ergebnis und die ÜBERSICHT zeigen
+  `OHNE WINKEL`. Für jedes Servo gilt der Stand bei seinem Start. Eine Quelle, die während eines Laufs
+  ausfällt, beendet ihn ([Servo](Servo-de.md#eine-stumme-winkelquelle)). RUDER AUTO startet dann
+  nicht.
 - Ist das gelesene Servo nicht das der letzten Serie oder nicht vom Hersteller,
   den sein Etikett nennt, fragt der Lauf vor dem ersten Schreiben; dabei ist
   jeder Ausgang aus.
@@ -854,11 +865,11 @@ der Karte ist. Ein Stromausfall kostet höchstens den laufenden Lauf. Neben den
 Läufen einer Serie, ZUR MITTE eingeschlossen, schreibt der Prüfstand keine
 Auto-Aufzeichnung ([Servo](Servo-de.md#gelabelte-servos-ablage)).
 
-`batch_NNN.csv` hat Format 3; das Panel liest auch Format 1 und 2. Eine Zeile von Format 2 endet
-nach `restore_2`; eine von Format 1 hat keine
+`batch_NNN.csv` hat Format 4; das Panel liest auch Format 1 bis 3. Eine Zeile von Format 3 endet
+nach `neutral_was_dus`, eine von Format 2 nach `restore_2`; eine von Format 1 hat keine
 Stellzeit, keinen Haltestrom und keinen Strom neben den Enden. Die Zeile `plane` hält
 Art, Verdrahtung und Anzahlen des Modells, `plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`.
-Nach `run` hat eine Zeile von Format 3:
+Nach `run` hat eine Zeile von Format 4:
 
 | Spalte | Wert |
 | --- | --- |
@@ -872,6 +883,7 @@ Nach `run` hat eine Zeile von Format 3:
 | `left_1000us_pct`, `left_2000us_pct` | LIMIT RUN: der Anteil am Weg, %, eines Endes, das ein Mensch nicht schreiben ließ; leer für keines |
 | `center` | die von Hand eingestellte Mitte: `straight` wie sie war, `set` mit einer neu geschriebenen; leer, solange niemand gesagt hat, dass das Ruder gerade steht |
 | `neutral_was_dus` | NEUTRAL des Servos vor der ersten neuen Mitte, 0.1us; leer für keine |
+| `angles` | LIMIT RUN, AUTOMATISCHER TEST: das Wort none für einen Lauf, dessen Winkelquelle eingeschaltet war und beim Start nicht antwortete; sonst leer |
 
 Die Zeile `pulses` von `batch_NNN.csv` ist `standard`, `narrow_760` oder `wide`;
 `narrow_760` mit `rudder_auto` wird abgelehnt. Die Zeile `check` nennt die Ports,

@@ -29,8 +29,87 @@
 #include "servo_test.h"
 #include "touch_types.h"
 #include "ui_setlist.h"
+#include "ui_widgets.h"
 
 /* --- servo_limit_panel.c and servo_limit_ready.c: LIMIT RUN -------------- */
+
+/** @brief The limit run, for reading.  @return the run, to read */
+const servo_limrun_t *svs_lim(void);
+/** @brief Whether the run goes on.  @return true while it does */
+bool svs_lim_running(void);
+/** @brief The next line of the run's outbox.  @param text receives it
+ *  @return the kind waiting, SERVO_TEST_OUT_NONE for none */
+servo_test_out_t lim_outbox_peek(const char **text);
+/** @brief The line last peeked has been taken. */
+void lim_outbox_pop(void);
+/** @brief A reading of the angle source.  @param e it */
+void lim_feed_encoder(const servo_test_enc_t *e);
+/** @brief The supply's reading.  @param r it */
+void lim_feed_supply(const servo_test_reading_t *r);
+/** @brief A window of the run's meter, the bench's or the node port's.
+ *  @param w the window */
+void lim_feed_window(const servo_test_win_t *w);
+
+/* LIMIT RUN's state is static in servo_limit_panel.c: what the others read
+ * of it and hand to it. */
+/** @brief The screen's start: no run, both modes off, no hold. */
+void lim_reset(void);
+/** @brief No run's end to show: a run of another kind used it. */
+void lim_run_clear(void);
+/** @brief What the card shows is noted as seen (lim_signature()). */
+void lim_looked(void);
+/** @brief LIMIT RUN's mode, for the session.  @return true for SEARCH+PROG */
+bool lim_mode_prog(void);
+/** @brief SERVO PULSES, for the session.  @return true for 1000-2000 */
+bool lim_mode_pulses(void);
+/** @brief Both modes set.  @param prog SEARCH+PROG
+ *  @param pulses SERVO PULSES at 1000-2000 */
+void lim_modes_set(bool prog, bool pulses);
+/** @brief The ended run's LEAVE is on its way.  @return true while it is */
+bool lim_leaving(void);
+/** @brief The programmer's run ends once the LEAVE has.
+ *  @return true while it is owed */
+bool lim_end_owed(void);
+/** @brief SAFE waits for the ended run's last command to be taken.
+ *  @return true while it is owed */
+bool lim_safe_owed(void);
+/** @brief Why the last START was refused.  @return the line, or NULL */
+const char *lim_note(void);
+
+/** @brief What a run drives, as its start read it: the card words it in the
+ *         language of the moment (servo_target_line(), nr_port_line()), the
+ *         report in the run's (servo_limrun_cfg_t's output). */
+typedef struct {
+    uint8_t  node;       /**< k on node port S<k>, else 0             */
+    uint8_t  target;     /**< 0 the outputs, 1 + n programming port n */
+    uint8_t  gpio;       /**< that port's GPIO, or SERVO_SCREEN_NO_PIN */
+    bool     pwm;        /**< that port renders its pulse             */
+    bool     known;      /**< a binding was read                      */
+    uint64_t pins;       /**< the surface GPIOs, bit n = GPIO n       */
+    uint8_t  proto;      /**< the protocol they are bound as          */
+} lim_out_t;
+/** @brief What the last run drives or drove.
+ *  @return the output driven, to read */
+const lim_out_t *lim_out(void);
+
+/** @brief A finger is on ARM + START and its hold stands.
+ *  @return true while the finger is down */
+bool lim_hold_is_down(void);
+/** @brief A press, or a part of a hold.  @return true for either */
+bool lim_hold_begun(void);
+/** @brief The hold, for ui_action_hold() alone.
+ *  @return the hold, with its fill and flash */
+ui_hold_t *lim_hold(void);
+/** @brief The hold and its press are dropped. */
+void lim_hold_drop(void);
+/** @brief The moves and the release of the hold's press.
+ *  @param evt the event  @param up it is the release
+ *  @return false when no hold stands: a tap, whose release acts */
+bool lim_hold_rest(const touch_event_t *evt, bool up);
+/** @brief The hold's frame: it fires the start.  @param dt_s the frame, s */
+void lim_hold_step(float dt_s);
+/** @brief The flash of the hold that fired.  @param dt_s the frame, s */
+void lim_hold_flash(float dt_s);
 
 /**
  * @brief Why the programming is not offered, or NULL.

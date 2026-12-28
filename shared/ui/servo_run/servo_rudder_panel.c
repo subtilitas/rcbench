@@ -37,6 +37,7 @@
  * included after it may meet. */
 #include "servo_screen_core_int.h"
 #include "servo_run_int.h"
+#include "servo_state_test.h"
 
 /** @brief The card's inner column: from x 18, 500px wide. */
 #define RUD_X      (PAD + 10)
@@ -80,11 +81,35 @@ _Static_assert(RUD_FLAP_AY < CARD_FLOOR - 100,
 
 /* ------------------------------------------------------------ the state */
 
-/* The rest of `rud` is the zeroes reset() cleared the state to: no press,
- * and buffers that have drawn no card yet repaint it whole. */
+/** @brief RUDDER's state. */
+typedef struct {
+    /** @brief The zero and the MAX of each side, in the source's own
+     *         sign: REVERSE flips what is shown, not what is kept. */
+    servo_rudder_t geo;
+    /** @brief The source @ref geo is kept against: 0 none yet, 1 the
+     *         AS5600, 2 + 2 x AXIS + SIGN the IMU, plus 16 x the IMU's
+     *         zero generation.  Another source in force drops the zero
+     *         and the MAX. */
+    uint32_t geo_src;
+    uint8_t  pressed;       /**< rudder_ctl_t a tap is on, RUD_C_NONE   */
+    uint8_t  press_id;      /**< that contact's track id                */
+    float    held_s;        /**< how long -10us or +10us is held, s     */
+    uint32_t drawn_card[2]; /**< card_sig() as each buffer drew it */
+    uint32_t drawn_read[2]; /**< read_sig() as each buffer drew it */
+    uint32_t drawn_flap[2]; /**< the side view's sig as each buffer drew it,
+                             *   its angle left out                     */
+    int16_t  drawn_dd[2];   /**< the flap's angle each buffer drew, 0.1° */
+} rudder_t;
+
+/** @brief The one instance. */
+static rudder_t s_rud;
+
+/* Zeroes: no press, and buffers that have drawn no card yet repaint it
+ * whole. */
 void rudder_init(void)
 {
-    servo_rudder_init(&s.rud.geo);
+    memset(&s_rud, 0, sizeof(s_rud));
+    servo_rudder_init(&s_rud.geo);
 }
 
 /**
@@ -105,8 +130,8 @@ static float src_abs_now(void)
  */
 static float src_defl_now(void)
 {
-    if (s.rud.geo.zeroed) {
-        return servo_rudder_defl(&s.rud.geo, src_abs_now());
+    if (s_rud.geo.zeroed) {
+        return servo_rudder_defl(&s_rud.geo, src_abs_now());
     }
     const float d = enc_deg_now();
     return s.reverse ? -d : d;
@@ -120,21 +145,23 @@ static float src_defl_now(void)
  */
 static uint32_t src_key(void)
 {
+    const svs_told_t *told = svs_told();
     if (enc_src() == SERVO_ANGLE_NODE) {
         /* A new node zero moves every node angle, as the IMU's does; the
          * angle about a run's hinge line is another one than the axis'. */
-        return 0x80000000u + 2u + 2u * (s.nod_axis & 1u)
-               + (s.nod_neg ? 1u : 0u)
-               + 16u * ((s.nod_zero_gen + s.nod_line.gen) & 0x07FFFFFFu);
+        return 0x80000000u + 2u + 2u * (told->nod_axis & 1u)
+               + (told->nod_neg ? 1u : 0u)
+               + 16u * ((told->nod_zero_gen
+                         + svs_node_line()->gen) & 0x07FFFFFFu);
     }
     if (enc_src() != SERVO_ANGLE_IMU) {
         return 1u;
     }
     /* A new IMU zero moves every IMU angle, and ALGORITHM changes the
      * sensor's fusion: each is another source too. */
-    return 2u + 2u * (s.imu_axis & 3u) + (s.imu_neg ? 1u : 0u)
+    return 2u + 2u * (told->imu_axis & 3u) + (told->imu_neg ? 1u : 0u)
            + (settings_get_int(SET_IMU_ALGO) == 1 ? 8u : 0u)
-           + 16u * (s.imu_zero_gen & 0x07FFFFFFu);
+           + 16u * (told->imu_zero_gen & 0x07FFFFFFu);
 }
 
 /** @brief SET_RUDDER_ZERO_KEY of a zero saved on the AS5600, the one
@@ -152,18 +179,18 @@ static uint32_t src_key(void)
 static void geo_follow_source(void)
 {
     const uint32_t k = src_key();
-    if (s.rud.geo_src != k) {
-        servo_rudder_init(&s.rud.geo);
-        s.rud.geo_src = k;
+    if (s_rud.geo_src != k) {
+        servo_rudder_init(&s_rud.geo);
+        s_rud.geo_src = k;
     }
     const int saved = settings_get_int(SET_RUDDER_ZERO_KEY);
     if (saved != 0
         && (saved != ZERO_KEY_AS5600 || enc_src() != SERVO_ANGLE_AS5600)) {
         settings_set(SET_RUDDER_ZERO_KEY, 0.0f);
         settings_request_save();
-    } else if (saved == ZERO_KEY_AS5600 && !s.rud.geo.zeroed) {
-        s.rud.geo.zeroed   = true;
-        s.rud.geo.zero_deg = settings_get(SET_RUDDER_ZERO_DEG);
+    } else if (saved == ZERO_KEY_AS5600 && !s_rud.geo.zeroed) {
+        s_rud.geo.zeroed   = true;
+        s_rud.geo.zero_deg = settings_get(SET_RUDDER_ZERO_DEG);
     }
 }
 
@@ -176,23 +203,23 @@ static void geo_follow_source(void)
  */
 static void take_zero(void)
 {
-    servo_rudder_zero(&s.rud.geo, src_abs_now());
+    servo_rudder_zero(&s_rud.geo, src_abs_now());
     const bool keep = enc_src() == SERVO_ANGLE_AS5600;
-    settings_set(SET_RUDDER_ZERO_DEG, keep ? s.rud.geo.zero_deg : 0.0f);
+    settings_set(SET_RUDDER_ZERO_DEG, keep ? s_rud.geo.zero_deg : 0.0f);
     settings_set(SET_RUDDER_ZERO_KEY, keep ? (float)ZERO_KEY_AS5600 : 0.0f);
     settings_request_save();
 }
 
 void rudder_zero_by(float deg)
 {
-    servo_rudder_zero(&s.rud.geo, s.rud.geo.zero_deg
+    servo_rudder_zero(&s_rud.geo, s_rud.geo.zero_deg
                                       + (s.reverse ? -deg : deg));
 }
 
 void rudder_zero_at(float deg)
 {
     geo_follow_source();        /* the zero of the source before is none */
-    servo_rudder_zero(&s.rud.geo, deg);
+    servo_rudder_zero(&s_rud.geo, deg);
 }
 
 void rudder_angle(void)
@@ -201,13 +228,47 @@ void rudder_angle(void)
     if (!enc_shown()) {
         return;
     }
-    servo_rudder_track(&s.rud.geo, src_defl_now());
+    servo_rudder_track(&s_rud.geo, src_defl_now());
 }
 
 const servo_rudder_t *rudder_geo(void)
 {
     geo_follow_source();
-    return &s.rud.geo;
+    return &s_rud.geo;
+}
+
+bool rudder_zeroed(void)
+{
+    return s_rud.geo.zeroed;
+}
+
+void rudder_zero_keep(rudder_zero_t *k)
+{
+    geo_follow_source();
+    k->geo = s_rud.geo;
+    k->src = s_rud.geo_src;
+}
+
+void rudder_zero_put(const rudder_zero_t *k)
+{
+    s_rud.geo     = k->geo;
+    s_rud.geo_src = k->src;
+}
+
+void rudder_zero_drop(void)
+{
+    geo_follow_source();
+    servo_rudder_init(&s_rud.geo);
+}
+
+const servo_rudder_t *servo_state_rudder(void)
+{
+    return &s_rud.geo;
+}
+
+bool rudder_pressed(void)
+{
+    return s_rud.pressed != RUD_C_NONE;
 }
 
 bool rudder_shown(void)
@@ -222,10 +283,10 @@ rudder_src_t rudder_source(void)
     if (enc_src() == SERVO_ANGLE_AS5600 && !settings_get_bool(SET_ENC_EN)) {
         return RUD_SRC_OFF;
     }
-    if (!s.link_up) {
+    if (!svs_told()->link_up) {
         return RUD_SRC_NO_LINK;
     }
-    if (s.enc_no_magnet) {
+    if (svs_told()->enc_no_magnet) {
         return RUD_SRC_NO_MAGNET;
     }
     return enc_shown() ? RUD_SRC_LIVE : RUD_SRC_STALE;
@@ -251,10 +312,10 @@ bool rudder_defl(float *deg)
 static bool max_shown(int k, float *mag)
 {
     const int side = s.reverse ? 1 - k : k;
-    if (!s.rud.geo.have[side]) {
+    if (!s_rud.geo.have[side]) {
         return false;
     }
-    *mag = s.rud.geo.max_deg[side];
+    *mag = s_rud.geo.max_deg[side];
     return true;
 }
 
@@ -274,14 +335,14 @@ bool rudder_steps_shown(void)
 {
     /* AUTO's view has its plot in the slot; a knob that answers moves the
      * horn by itself. */
-    return !s.ra.view
-           && !(settings_get_bool(SET_KNOB_EN) && s.knob_answers);
+    return !rauto_viewed()
+           && !(settings_get_bool(SET_KNOB_EN) && svs_told()->knob_answers);
 }
 
 gfx_rect_t rudder_rect(rudder_ctl_t k)
 {
     /* AUTO's box holds the place of LENGTH and the drive buttons. */
-    if (s.ra.view && k >= RUD_C_LENGTH && k <= RUD_C_2000) {
+    if (rauto_viewed() && k >= RUD_C_LENGTH && k <= RUD_C_2000) {
         return (gfx_rect_t){ 0, 0, 0, 0 };
     }
     if ((k == RUD_C_MINUS || k == RUD_C_PLUS) && !rudder_steps_shown()) {
@@ -396,7 +457,7 @@ static void step(rudder_ctl_t k)
  *         drive buttons leave it. */
 static void step_end(void)
 {
-    s.rud.pressed = RUD_C_NONE;
+    s_rud.pressed = RUD_C_NONE;
     ++s.ctrl_rev;
 }
 
@@ -412,7 +473,7 @@ static bool is_step(rudder_ctl_t k)
 
 void rudder_tick(float dt_s)
 {
-    const rudder_ctl_t k = (rudder_ctl_t)s.rud.pressed;
+    const rudder_ctl_t k = (rudder_ctl_t)s_rud.pressed;
     if (!is_step(k)) {
         return;
     }
@@ -420,7 +481,7 @@ void rudder_tick(float dt_s)
         step_end();
         return;
     }
-    const int n = ui_key_repeat(&s.rud.held_s, dt_s);
+    const int n = ui_key_repeat(&s_rud.held_s, dt_s);
     for (int i = 0; i < n; ++i) {
         step(k);
     }
@@ -450,7 +511,7 @@ static void act(rudder_ctl_t k)
     geo_follow_source();
     /* AUTO measures from the zero and LENGTH as they stood at its start:
      * neither changes, nor MAX, while it runs. */
-    if (servo_rauto_running(&s.ra.run)) {
+    if (svs_rauto_running()) {
         return;
     }
     switch (k) {
@@ -465,7 +526,7 @@ static void act(rudder_ctl_t k)
         }
         break;
     case RUD_C_RESET:
-        servo_rudder_reset_max(&s.rud.geo);
+        servo_rudder_reset_max(&s_rud.geo);
         break;
     default:
         break;
@@ -485,8 +546,8 @@ void rudder_down(const touch_event_t *evt)
     }
     /* A DOWN with the held step key's own id: the contact's UP was lost,
      * and the press it latched ends here. */
-    if (is_step((rudder_ctl_t)s.rud.pressed)
-        && evt->point.id == s.rud.press_id) {
+    if (is_step((rudder_ctl_t)s_rud.pressed)
+        && evt->point.id == s_rud.press_id) {
         step_end();
     }
     if (!rudder_shown() || svs_gk_rauto_down(evt) || rauto_down(evt)) {
@@ -500,23 +561,23 @@ void rudder_down(const touch_event_t *evt)
         if (k == RUD_C_1000 || k == RUD_C_CENTER || k == RUD_C_2000) {
             /* A second finger on a drive button takes the horn from a
              * held step key, whose repeats end. */
-            if (is_step((rudder_ctl_t)s.rud.pressed)) {
+            if (is_step((rudder_ctl_t)s_rud.pressed)) {
                 step_end();
             }
             drive((rudder_ctl_t)k);
         } else if (is_step((rudder_ctl_t)k)) {
             /* A step on the press, then the repeats while it is held. */
-            if (s.rud.pressed == RUD_C_NONE && value_live()) {
-                s.rud.pressed  = (uint8_t)k;
-                s.rud.press_id = evt->point.id;
-                s.rud.held_s   = 0.0f;
+            if (s_rud.pressed == RUD_C_NONE && value_live()) {
+                s_rud.pressed  = (uint8_t)k;
+                s_rud.press_id = evt->point.id;
+                s_rud.held_s   = 0.0f;
                 step((rudder_ctl_t)k);
                 ++s.ctrl_rev;
             }
-        } else if (s.rud.pressed == RUD_C_NONE
-                   && !servo_rauto_running(&s.ra.run)) {
-            s.rud.pressed  = (uint8_t)k;
-            s.rud.press_id = evt->point.id;
+        } else if (s_rud.pressed == RUD_C_NONE
+                   && !svs_rauto_running()) {
+            s_rud.pressed  = (uint8_t)k;
+            s_rud.press_id = evt->point.id;
             ++s.ctrl_rev;
         }
         return;
@@ -525,11 +586,11 @@ void rudder_down(const touch_event_t *evt)
 
 bool rudder_rest(const touch_event_t *evt)
 {
-    if (evt == NULL || s.rud.pressed == RUD_C_NONE
-        || evt->point.id != s.rud.press_id) {
+    if (evt == NULL || s_rud.pressed == RUD_C_NONE
+        || evt->point.id != s_rud.press_id) {
         return false;
     }
-    const rudder_ctl_t k = (rudder_ctl_t)s.rud.pressed;
+    const rudder_ctl_t k = (rudder_ctl_t)s_rud.pressed;
     if (is_step(k)) {
         /* A release, or a finger that leaves the key, ends the repeat. */
         if (evt->type == TOUCH_EVENT_UP
@@ -540,7 +601,7 @@ bool rudder_rest(const touch_event_t *evt)
         return true;
     }
     if (evt->type == TOUCH_EVENT_UP) {
-        s.rud.pressed = RUD_C_NONE;
+        s_rud.pressed = RUD_C_NONE;
         ++s.ctrl_rev;
         if (touch_event_is_tap_up(evt) && rudder_shown()
             && gfx_rect_contains(rudder_rect(k), evt->point.x,
@@ -553,8 +614,8 @@ bool rudder_rest(const touch_event_t *evt)
 
 void rudder_cancel(void)
 {
-    if (s.rud.pressed != RUD_C_NONE) {
-        s.rud.pressed = RUD_C_NONE;
+    if (s_rud.pressed != RUD_C_NONE) {
+        s_rud.pressed = RUD_C_NONE;
         ++s.ctrl_rev;
     }
 }
@@ -646,7 +707,7 @@ const char *rudder_line(int i, char *buf, size_t n)
         snprintf(buf, n, TR(RUD_PULSE), servo_screen_commanded_text());
         break;
     case 2:
-        if (!s.rud.geo.zeroed) {
+        if (!s_rud.geo.zeroed) {
             snprintf(buf, n, "%s", TR(RUD_NOT_ZEROED));
         }
         break;
@@ -774,7 +835,8 @@ static void draw_length(gfx_canvas_t *c)
         snprintf(v, sizeof(v), "%s", TR(RUD_LEN_NOT_SET));
     }
     ui_button_font(c, rudder_len_value_rect(), v,
-                   ui_theme_color(UI_C_PANEL_SUNK), s.rud.pressed == RUD_C_LENGTH, true, SV_FONT_LABEL);
+                   ui_theme_color(UI_C_PANEL_SUNK),
+                   s_rud.pressed == RUD_C_LENGTH, true, SV_FONT_LABEL);
 }
 
 /**
@@ -793,7 +855,7 @@ static void draw_buttons(gfx_canvas_t *c)
      * takes the present angle as zero, RESET MAX and AUTO neutral. */
     const gfx_color_t go = ui_action_fill(UI_ACTION_AVAILABLE);
     const bool live = value_live();
-    if (!s.ra.view) {
+    if (!rauto_viewed()) {
         ui_button_font(c, rudder_rect(RUD_C_1000), k_us[0], go, false,
                        live, SV_FONT_LABEL);
         ui_button_font(c, rudder_rect(RUD_C_CENTER), TR(SV_CENTER_BTN), go,
@@ -803,16 +865,16 @@ static void draw_buttons(gfx_canvas_t *c)
     }
     if (rudder_steps_shown()) {
         ui_button_font(c, rudder_rect(RUD_C_MINUS), TR(RUD_STEP_MINUS), go,
-                       s.rud.pressed == RUD_C_MINUS, live, SV_FONT_LABEL);
+                       s_rud.pressed == RUD_C_MINUS, live, SV_FONT_LABEL);
         ui_button_font(c, rudder_rect(RUD_C_PLUS), TR(RUD_STEP_PLUS), go,
-                       s.rud.pressed == RUD_C_PLUS, live, SV_FONT_LABEL);
+                       s_rud.pressed == RUD_C_PLUS, live, SV_FONT_LABEL);
     }
-    const bool idle = !servo_rauto_running(&s.ra.run);
+    const bool idle = !svs_rauto_running();
     ui_button_font(c, rudder_rect(RUD_C_ZERO), TR(RUD_ZERO), fill,
-                   s.rud.pressed == RUD_C_ZERO, enc_shown() && idle,
+                   s_rud.pressed == RUD_C_ZERO, enc_shown() && idle,
                    SV_FONT_LABEL);
     ui_button_font(c, rudder_rect(RUD_C_RESET), TR(RUD_RESET_MAX), fill,
-                   s.rud.pressed == RUD_C_RESET, idle, SV_FONT_LABEL);
+                   s_rud.pressed == RUD_C_RESET, idle, SV_FONT_LABEL);
 }
 
 /**
@@ -844,7 +906,7 @@ static void flap_view(rudder_flap_view_t *v)
         v->have_max[k] = max_shown(k, &m);
         v->max_deg[k] = v->have_max[k] ? flap_tenths(m) : 0.0f;
     }
-    if (s.ra.view && rauto_targets(v->target_deg)) {
+    if (rauto_viewed() && rauto_targets(v->target_deg)) {
         v->targets = true;
         for (int k = 0; k < 2; ++k) {
             v->target_deg[k] = flap_tenths(v->target_deg[k]);
@@ -861,8 +923,8 @@ static void flap_view(rudder_flap_view_t *v)
 static uint32_t card_sig(void)
 {
     const uint32_t v[] = { value_live() ? 1u : 0u, enc_shown() ? 1u : 0u,
-                           (uint32_t)lroundf(len_now()), s.rud.pressed,
-                           s.ra.view ? rauto_sig() : 0u,
+                           (uint32_t)lroundf(len_now()), s_rud.pressed,
+                           rauto_viewed() ? rauto_sig() : 0u,
                            rudder_steps_shown() ? 1u : 0u };
     return gfx_key_words(GFX_KEY_SEED, v, sizeof(v) / sizeof(v[0]));
 }
@@ -892,7 +954,7 @@ static uint32_t read_sig(void)
         h0 ? (uint32_t)lroundf(servo_rudder_mm(m0, len) * 10.0f) : 0u,
         h1 ? (uint32_t)lroundf(servo_rudder_mm(m1, len) * 10.0f) : 0u,
         (uint32_t)rudder_source(),
-        s.rud.geo.zeroed ? 1u : 0u,
+        s_rud.geo.zeroed ? 1u : 0u,
         (uint32_t)svs_deg_to_us(s.commanded_deg),
         prog_holds() ? 1u : 0u,
         card_sig(),
@@ -916,7 +978,7 @@ static uint32_t flap_sig(const rudder_flap_view_t *v)
         w[1 + k] = (uint32_t)lroundf(v->max_deg[k] * 10.0f);
         w[3 + k] = (uint32_t)lroundf(v->target_deg[k] * 10.0f);
     }
-    w[5] = s.ra.view ? 1u : 0u;
+    w[5] = rauto_viewed() ? 1u : 0u;
     return gfx_key_words(GFX_KEY_SEED, w, sizeof(w) / sizeof(w[0]));
 }
 
@@ -943,16 +1005,16 @@ static void flap_part(gfx_canvas_t *c, int b)
     flap_view(&v);
     const uint32_t sig = flap_sig(&v);
     const int16_t dd = flap_dd(&v);
-    if (s.rud.drawn_flap[b] == sig && s.rud.drawn_dd[b] == dd) {
+    if (s_rud.drawn_flap[b] == sig && s_rud.drawn_dd[b] == dd) {
         return;
     }
     const gfx_rect_t area = rudder_flap_rect();
     const gfx_rect_t old = c->clip;
     bool on = gfx_clip_intersect(c, area);
-    if (on && s.rud.drawn_flap[b] == sig) {
+    if (on && s_rud.drawn_flap[b] == sig) {
         const rudder_flap_t f = rudder_flap_layout(area);
         const gfx_rect_t was =
-            rudder_flap_bounds(&f, (float)s.rud.drawn_dd[b] / 10.0f);
+            rudder_flap_bounds(&f, (float)s_rud.drawn_dd[b] / 10.0f);
         const gfx_rect_t now = rudder_flap_bounds(&f, v.defl_deg);
         const int x0 = (was.x < now.x) ? was.x : now.x;
         const int y0 = (was.y < now.y) ? was.y : now.y;
@@ -966,8 +1028,8 @@ static void flap_part(gfx_canvas_t *c, int b)
         rudder_flap_draw(c, area, &v);
     }
     c->clip = old;
-    s.rud.drawn_flap[b] = sig;
-    s.rud.drawn_dd[b]   = dd;
+    s_rud.drawn_flap[b] = sig;
+    s_rud.drawn_dd[b]   = dd;
 }
 
 void rudder_render(gfx_canvas_t *c, int buf)
@@ -976,7 +1038,7 @@ void rudder_render(gfx_canvas_t *c, int buf)
     ui_card_clear(c, page_area(), ui_theme_color(UI_C_PANEL));
     draw_readout(c);
     draw_buttons(c);
-    if (s.ra.view) {
+    if (rauto_viewed()) {
         rauto_render(c);
     } else {
         draw_length(c);
@@ -985,10 +1047,10 @@ void rudder_render(gfx_canvas_t *c, int buf)
     rudder_flap_view_t v;
     flap_view(&v);
     rudder_flap_draw(c, rudder_flap_rect(), &v);
-    s.rud.drawn_card[buf & 1] = card_sig();
-    s.rud.drawn_read[buf & 1] = read_sig();
-    s.rud.drawn_flap[buf & 1] = flap_sig(&v);
-    s.rud.drawn_dd[buf & 1]   = flap_dd(&v);
+    s_rud.drawn_card[buf & 1] = card_sig();
+    s_rud.drawn_read[buf & 1] = read_sig();
+    s_rud.drawn_flap[buf & 1] = flap_sig(&v);
+    s_rud.drawn_dd[buf & 1]   = flap_dd(&v);
 }
 
 /**
@@ -1012,7 +1074,7 @@ void rudder_render_part(gfx_canvas_t *c, int buf)
 {
     geo_follow_source();
     const int b = buf & 1;
-    if (s.rud.drawn_card[b] != card_sig()) {
+    if (s_rud.drawn_card[b] != card_sig()) {
         const gfx_rect_t old = c->clip;
         if (gfx_clip_intersect(c, page_area())) {
             rudder_render(c, b);
@@ -1021,12 +1083,12 @@ void rudder_render_part(gfx_canvas_t *c, int buf)
         return;
     }
     const uint32_t sig = read_sig();
-    if (s.rud.drawn_read[b] != sig) {
+    if (s_rud.drawn_read[b] != sig) {
         clipped_to(c, rudder_readout_rect(), draw_readout);
-        if (!s.ra.view) {
+        if (!rauto_viewed()) {
             clipped_to(c, rudder_state_rect(), draw_state);
         }
-        s.rud.drawn_read[b] = sig;
+        s_rud.drawn_read[b] = sig;
     }
     flap_part(c, b);
 }

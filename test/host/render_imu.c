@@ -35,6 +35,8 @@
  * heartbeat on, the rail on at 6.02V from 14.95V, S1 and S3 on.
  * setup-wireless-srv-arm: the same node SAFE with the rail off, the list
  * dragged to its end, ARM NODE and SAFE NODE in view.
+ * setup-wireless-imu-adv: the IMU's list dragged until ADVANCED stands at
+ * the pane's top.
  * setup-wireless-search: SEARCH from BOUND NODE of the power node, two
  * nodes found, the first bound and connected.  setup-wireless-search-bind:
  * the same with the second node tapped, the bind question open.
@@ -490,6 +492,18 @@ void render_imu_pose(const char *view)
     imu_view_set(&v);
     sensors_rows_set_imu(v.link, v.r.rate_dhz);
     settings_screen_open_on(SET_CAT_WIRELESS, WL_ENTRY_IMU);
+    if (strcmp(view, "setup-wireless-imu-adv") == 0) {
+        int row = 0;
+        while (row < settings_screen_rows(SET_CAT_WIRELESS)
+               && settings_screen_row_rect(row).h != UI_SL_HEAD_H) {
+            ++row;
+        }
+        const int top = settings_screen_list_rect().y;
+        for (int k = 0; k < 4 && settings_screen_row_rect(row).y > top; ++k) {
+            drag_list_by(settings_screen_row_rect(row).y - top);
+        }
+        return;
+    }
     if (strcmp(view, "setup-wireless-imu-cal") == 0) {
         /* Dragged until CALIBRATE, the last of the IMU's own rows, stands
          * at the pane's foot. */

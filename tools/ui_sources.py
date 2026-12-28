@@ -179,7 +179,7 @@ SOURCES = [
     "shared/safety/touch_loss.c",
     # Which command is an ARM, for the band's words of one refused.
     "shared/safety/cmd_judge.c",
-    # servo_screen.c posts the RECEIVER screen's ARM and its cancellation.
+    # servo_screen_arm.c posts the RECEIVER screen's ARM and its cancellation.
     "shared/safety/rx_cancel.c",
     "protocols/prnengine/prn_match.c",
     "protocols/rcnode/rcnode.c",

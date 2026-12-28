@@ -271,7 +271,8 @@ static void src_tap(void)
 static void pulses_value(char *out, size_t n)
 {
     snprintf(out, n, "%s",
-             s.lim_pulses ? TR(SV_LIM_PULSES_STD) : TR(SV_LIM_PULSES_KEEP));
+             lim_mode_pulses() ? TR(SV_LIM_PULSES_STD)
+                               : TR(SV_LIM_PULSES_KEEP));
 }
 
 /**
@@ -282,7 +283,7 @@ static void pulses_step(int dir)
 {
     (void)dir;
     if (lim_reads() && !lim_hitec_now() && lim_write_why_held() == NULL) {
-        s.lim_pulses = !s.lim_pulses;
+        lim_modes_set(lim_mode_prog(), !lim_mode_pulses());
         ++s.ctrl_rev;
     }
 }
@@ -326,7 +327,7 @@ static const char *margin_locked(void)
 static void mode_value(char *out, size_t n)
 {
     snprintf(out, n, "%s",
-             (lim_reads() && s.lim_prog) ? TR(SV_LIM_PROGRAM)
+             (lim_reads() && lim_mode_prog()) ? TR(SV_LIM_PROGRAM)
                                          : TR(SV_LIM_SEARCH));
 }
 
@@ -336,8 +337,8 @@ static void mode_value(char *out, size_t n)
 static void mode_tap(void)
 {
     if (lim_reads() && lim_write_why_held() == NULL
-        && !servo_limrun_running(&s.lim)) {
-        s.lim_prog = !s.lim_prog;
+        && !svs_lim_running()) {
+        lim_modes_set(!lim_mode_prog(), lim_mode_pulses());
         ++s.ctrl_rev;
     }
 }
@@ -408,15 +409,16 @@ _Static_assert(sizeof(k_live_rows) / sizeof(k_live_rows[0])
  */
 static void sbus_line(char *out, size_t n)
 {
-    const unsigned hz = (s.pin_proto < OUTBIND_PROTOS)
-                            ? (unsigned)outbind_protos()[s.pin_proto].rate
+    const svs_told_t *told = svs_told();
+    const unsigned hz = (told->pin_proto < OUTBIND_PROTOS)
+                            ? (unsigned)outbind_protos()[told->pin_proto].rate
                             : 0u;
-    if (s.sbus_scale_old) {
+    if (told->sbus_scale_old) {
         /* The IOmcu sends FUTABA whatever the row says: that comes first. */
         snprintf(out, n, "%s", TR(SV_SBUS_OLD));
-    } else if (s.sbus_known) {
-        snprintf(out, n, TR(SV_SBUS_LINE), hz, (unsigned)s.sbus_frames,
-                 (unsigned)s.sbus_not_sent);
+    } else if (told->sbus_known) {
+        snprintf(out, n, TR(SV_SBUS_LINE), hz, (unsigned)told->sbus_frames,
+                 (unsigned)told->sbus_not_sent);
     } else {
         snprintf(out, n, TR(SV_SBUS_LINE_NONE), hz);
     }
@@ -756,10 +758,10 @@ bool svs_list_offered(void)
  */
 bool svs_press_held(void)
 {
-    return svs_hold_down() || s.kx_down || s.ra.pressed != RA_C_NONE
-           || s.rud.pressed != RUD_C_NONE || s.ov_have || s.dragging
+    return svs_hold_down() || kx_is_down() || rauto_pressed()
+           || rudder_pressed() || s.ov_have || svs_dragging()
            || s.speed.dragging || kst_panel_pressed() || hitec_panel_pressed()
-           || s.rdy.pressed >= 0 || prog_write_pressed();
+           || ready_pressed() || prog_write_pressed();
 }
 
 const char *svs_list_bench_why(void)
@@ -776,9 +778,9 @@ const char *svs_list_bench_why(void)
     if (s.fn == SERVO_FN_HUB) {
         return NULL;
     }
-    if (s.gate.armed || s.gate.arm_asked || s.sweeping || svs_seq_busy()
-        || servo_test_running(&s.test) || servo_limrun_running(&s.lim)
-        || servo_rauto_running(&s.ra.run)) {
+    if (svs_arm_stops() || svs_sweeping() || svs_seq_busy()
+        || svs_test_running() || svs_lim_running()
+        || svs_rauto_running()) {
         return TR(FOOT_SETTINGS_SAFE);
     }
     return NULL;

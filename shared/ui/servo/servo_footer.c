@@ -62,6 +62,7 @@ const char *svs_fn_name(servo_fn_t fn)
 
 bool svs_port_line(char *out, size_t n)
 {
+    const svs_told_t *told = svs_told();
     /* A node target names itself, in the warning colour while the port
      * cannot be driven: never the local outputs the drive reports. */
     const unsigned k = servo_node_target();
@@ -70,8 +71,9 @@ bool svs_port_line(char *out, size_t n)
         (void)port_ref_compact(&r, out, n);
         return servo_node_target_port_refusal() != NULL;
     }
-    return servo_target_line(out, n, s.drive_target, s.drive_pin, s.drive_pwm,
-                             s.pins, s.pin_proto, s.pins_known);
+    return servo_target_line(out, n, told->drive_target, told->drive_pin,
+                             told->drive_pwm,
+                             told->pins, told->pin_proto, told->pins_known);
 }
 
 /** @brief The PORT button's label, left in it. */
@@ -182,7 +184,8 @@ void draw_footer(gfx_canvas_t *c)
  */
 static bool outputs_no_pin(void)
 {
-    return !prog_choice_carrier() && s.pins_known && s.pins == 0u;
+    const svs_told_t *told = svs_told();
+    return !prog_choice_carrier() && told->pins_known && told->pins == 0u;
 }
 
 /**
@@ -195,13 +198,14 @@ static bool outputs_no_pin(void)
  */
 static void outputs_entry(char *buf, size_t cap)
 {
+    const svs_told_t *told = svs_told();
     if (outputs_no_pin()) {
         snprintf(buf, cap, "%s", TR(SVH_PORT_NO_PIN));
-    } else if (prog_choice_carrier() || !s.pins_known) {
+    } else if (prog_choice_carrier() || !told->pins_known) {
         port_name_outputs(buf, cap);
     } else {
         (void)servo_target_line(buf, cap, 0u, SERVO_SCREEN_NO_PIN, false,
-                                s.pins, s.pin_proto, true);
+                                told->pins, told->pin_proto, true);
     }
 }
 

@@ -242,22 +242,50 @@ void drive_layout(void)
     if (!drive_shown()) {
         /* TEST, LIMIT RUN, RUDDER AUTO, KST and HITEC: a READY card in the
          * output card's place, none of its controls. */
-        s.center_btn  = none;
-        s.sweep_btn   = none;
-        s.release_btn = none;
-        s.out_btn     = none;
         s.speed.track = none;
         return;
     }
-    const int16_t by = (s.fn == SERVO_FN_LIVE) ? DRV_LV_BTN_Y : DRV_BTN_Y;
-    const gfx_rect_t left  = { RC_X, by, DRV_BTN_W, BTN_H };
-    const gfx_rect_t right = { (int16_t)(RC_X + DRV_BTN_W + BTN_GAP), by,
-                               (int16_t)(RC_W - DRV_BTN_W - BTN_GAP), BTN_H };
-    s.center_btn  = (s.fn == SERVO_FN_LIVE) ? left : none;
-    s.sweep_btn   = (s.fn == SERVO_FN_SWEEP) ? left : none;
-    s.release_btn = dial_fn() ? right : none;
-    s.out_btn     = none;
     s.speed.track = drive_speed_rect();
+}
+
+/** @brief The top of the row of CENTER or SWEEP and RELEASE.
+ *  @return its y in the body */
+static int16_t btn_y(void)
+{
+    return (s.fn == SERVO_FN_LIVE) ? DRV_LV_BTN_Y : DRV_BTN_Y;
+}
+
+gfx_rect_t drive_act_rect(servo_fn_t fn)
+{
+    if (s.fn != fn || !dial_fn()) {
+        return (gfx_rect_t){ 0, 0, 0, 0 };
+    }
+    return (gfx_rect_t){ RC_X, btn_y(), DRV_BTN_W, BTN_H };
+}
+
+gfx_rect_t drive_release_rect(void)
+{
+    if (!dial_fn()) {
+        return (gfx_rect_t){ 0, 0, 0, 0 };
+    }
+    return (gfx_rect_t){ (int16_t)(RC_X + DRV_BTN_W + BTN_GAP), btn_y(),
+                         (int16_t)(RC_W - DRV_BTN_W - BTN_GAP), BTN_H };
+}
+
+/** @brief What the function screens' card compares with. */
+typedef struct {
+    /** @brief What the SET row and the plot show as one number
+     *  (drive_frame()): a change repaints them. */
+    uint32_t feed;
+    bool     enc_taken; /**< ENC CENTER taken from a count since boot */
+} drive_state_t;
+
+/** @brief The one instance. */
+static drive_state_t s_drive;
+
+void drive_reset(void)
+{
+    s_drive = (drive_state_t){ 0 };
 }
 
 /* ------------------------------------------------------------ the supply */
@@ -272,17 +300,19 @@ typedef enum {
 /** @brief What feeds the servo now.  @return the feed */
 static feed_t feed_now(void)
 {
+    const svs_told_t *told = svs_told();
     if (lim_fixed_supply()) {
         return FEED_P5;
     }
-    return (s.have_sup && s.sup.online) ? FEED_PD : FEED_NONE;
+    return (told->have_sup && told->sup.online) ? FEED_PD : FEED_NONE;
 }
 
 /** @brief Whether the PD mini answers with its output on.
  *  @return true when the PD mini answers with its output on */
 static bool pd_on(void)
 {
-    return s.have_sup && s.sup.online && s.sup.output;
+    const svs_told_t *told = svs_told();
+    return told->have_sup && told->sup.online && told->sup.output;
 }
 
 /**
@@ -294,9 +324,10 @@ static bool pd_on(void)
  */
 static bool rail_fed(void)
 {
-    return !pd_on() && s.source == SERVO_SOURCE_INA3221 && s.have_win
-           && s.win.voltage
-           && s.win.mean_mv >= (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV;
+    const svs_told_t *told = svs_told();
+    return !pd_on() && told->source == SERVO_SOURCE_INA3221 && told->have_win
+           && told->win.voltage
+           && told->win.mean_mv >= (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV;
 }
 
 /**
@@ -307,7 +338,7 @@ static bool rail_fed(void)
  */
 static bool safe_now(void)
 {
-    return !s.gate.armed && !s.gate.arm_asked && !bench_arming()
+    return !svs_arm_stops() && !bench_arming()
            && !svs_seq_busy();
 }
 
@@ -336,7 +367,8 @@ bool drive_switches(void)
     const servo_seq_need_t n = drive_seq_need();
     const bool pwm_off = n.port_pwm
                          && (!settings_get_bool(SET_SERVO_PORT_PWM)
-                             || !s.drive_pwm || prog_reg_servo_holds());
+                             || !svs_told()->drive_pwm
+                             || prog_reg_servo_holds());
     return pwm_off || (n.prog_5v && !prog5v_box_on())
            || (n.pd_mini && !pd_on());
 }
@@ -351,6 +383,7 @@ bool drive_switches(void)
  */
 static void port_row(rdy_row_t *r)
 {
+    const svs_told_t *told = svs_told();
     if (node_ready_port_row(r)) {
         return;
     }
@@ -368,9 +401,10 @@ static void port_row(rdy_row_t *r)
     }
     const int target = settings_get_int(SET_SERVO_TARGET);
     const bool port = target >= 1 && target <= (int)LINK_PG_PORTS_MAX;
-    if (port && s.drive_target != SERVO_SCREEN_TARGET_NO_LINK
-        && s.drive_target != SERVO_SCREEN_TARGET_UNKNOWN) {
-        const bool pwm = settings_get_bool(SET_SERVO_PORT_PWM) && s.drive_pwm
+    if (port && told->drive_target != SERVO_SCREEN_TARGET_NO_LINK
+        && told->drive_target != SERVO_SCREEN_TARGET_UNKNOWN) {
+        const bool pwm = settings_get_bool(SET_SERVO_PORT_PWM)
+                         && told->drive_pwm
                          && !prog_reg_servo_holds();
         if (pwm) {
             r->st = (uint8_t)RDY_OK;
@@ -519,7 +553,7 @@ static const char *other_red_why(void)
 static void arm_row(rdy_row_t *r)
 {
     r->label = "ARM";
-    if (s.gate.armed) {
+    if (svs_armed()) {
         ready_say_on(r, "ARMED", NULL);
         return;
     }
@@ -537,12 +571,12 @@ static void arm_row(rdy_row_t *r)
         }
         ready_set_why(r, node != NULL ? node
                          : prog_holds() ? prog_reg_hold_alert()
-                         : servo_limrun_running(&s.lim)
+                         : svs_lim_running()
                              ? ui_servo_str(SERVO_STR_START_LIMIT_RUNS)
                              : ui_servo_str(SERVO_STR_START_AUTO_RUNS));
         return;
     }
-    const bool under_way = s.gate.arm_asked || svs_seq_busy();
+    const bool under_way = svs_arm_asked() || svs_seq_busy();
     const char *other = under_way ? NULL : other_red_why();
     if (other != NULL) {
         /* The hold is refused for another row's reason: ARM waits on that
@@ -592,8 +626,8 @@ bool drive_enc_center_take(void)
     if (!enc_shown() || enc_src() != SERVO_ANGLE_AS5600) {
         return false;
     }
-    settings_set(SET_ENC_CENTER, (float)s.enc_raw);
-    s.enc_taken = true;
+    settings_set(SET_ENC_CENTER, (float)svs_told()->enc_raw);
+    s_drive.enc_taken = true;
     return true;
 }
 
@@ -605,7 +639,7 @@ bool drive_zero_set(void)
     if (enc_src() == SERVO_ANGLE_NODE) {
         return wireless_ang_view()->zeroed;
     }
-    return s.enc_taken || settings_get_int(SET_ENC_CENTER) != 0;
+    return s_drive.enc_taken || settings_get_int(SET_ENC_CENTER) != 0;
 }
 
 /**
@@ -658,7 +692,7 @@ static void zero_row(rdy_row_t *r)
         r->why = r->fix ? NULL : TR(RA_NO_ANGLE);
         return;
     }
-    if (s.rud.geo.zeroed) {
+    if (rudder_zeroed()) {
         r->st = (uint8_t)RDY_OK;
         snprintf(r->value, sizeof(r->value), "%s", TR(RDY_SET));
         return;
@@ -748,8 +782,8 @@ servo_seq_part_t drive_part_of(const char *why)
     /* A refusal is a red row's text: the supply's or ARM's. */
     switch (drive_row_of(why)) {
     case DRR_SUPPLY:
-        return s.rdy.need.prog_5v   ? SERVO_SEQ_PART_PROG_5V
-               : s.rdy.need.pd_mini ? SERVO_SEQ_PART_PD_MINI
+        return svs_seq_needs()->prog_5v   ? SERVO_SEQ_PART_PROG_5V
+               : svs_seq_needs()->pd_mini ? SERVO_SEQ_PART_PD_MINI
                                     : SERVO_SEQ_PART_NONE;
     case DRR_ARM:
         return SERVO_SEQ_PART_ARM;
@@ -818,7 +852,7 @@ bool drive_arm_press(const touch_event_t *evt)
         ++s.arm_rev;
         return true;
     }
-    if (s.gate.armed || s.gate.arm_asked) {
+    if (svs_arm_stops()) {
         /* DISARM acts on the press and switches every output off; an ARM
          * asked and not answered counts as armed.  The
          * press takes no hold, so a finger left on the button arms
@@ -827,7 +861,7 @@ bool drive_arm_press(const touch_event_t *evt)
         ++s.arm_rev;
         return true;
     }
-    if (s.arm_down) {
+    if (svs_arm_down()) {
         return true;            /* the contact that began it owns it */
     }
     const bool locked = svs_arm_locked();
@@ -843,11 +877,9 @@ bool drive_arm_press(const touch_event_t *evt)
     if (locked) {
         return true;
     }
-    s.arm_down = true;
-    s.arm_id   = evt->point.id;
-    ui_hold_begin(&s.arm, drive_switches() ? TX_HOLD_HINT_ARM_SUPPLY
-                                           : TX_HOLD_HINT_ARM);
-    ++s.arm_rev;
+    svs_arm_hold_begin(evt->point.id,
+                       drive_switches() ? TX_HOLD_HINT_ARM_SUPPLY
+                                        : TX_HOLD_HINT_ARM);
     return true;
 }
 
@@ -862,13 +894,13 @@ bool servo_screen_dial_hold(void)
      * every phase: in its programmer session the run holds the bench SAFE
      * and would arm again, and a DISARM while it switches the bench counts
      * as its own (lim_end_now(), rauto_end_now()). */
-    const bool run = servo_test_running(&s.test)
-                     || servo_limrun_running(&s.lim)
-                     || servo_rauto_running(&s.ra.run);
+    const bool run = svs_test_running()
+                     || svs_lim_running()
+                     || svs_rauto_running();
     if (run) {
         test_end_now(SERVO_TEST_AB_OPERATOR);
     }
-    if (!s.gate.armed && !s.gate.arm_asked
+    if (!svs_arm_stops()
         && s.pending.kind != SERVO_CMD_ARM) {
         if (run) {
             ++s.arm_rev;
@@ -891,8 +923,7 @@ bool drive_arm_fired(void)
     }
     /* The steps switch the supply, then arm: the press is spent, its
      * flash runs on. */
-    ui_hold_spend(&s.arm);
-    s.arm_down = false;
+    svs_arm_hold_spend();
     if (drive_hold_blocked(NULL) == NULL) {
         (void)svs_seq_begin();
     }
@@ -912,18 +943,17 @@ void drive_frame(float dt_s)
     }
     /* What feeds the servo changed: the SET row and the plot with it. */
     const uint32_t feed = (uint32_t)feed_now();
-    if (feed != s.drv_sig) {
-        s.drv_sig = feed;
+    if (feed != s_drive.feed) {
+        s_drive.feed = feed;
         ++s.sup_rev;
         ++s.power_rev;
     }
     /* A row that turns red under the hold drops it, and the band names
      * it: the hold fires only on a bench that may arm. */
     char line[128];
-    if (s.arm_down && !s.gate.armed
+    if (svs_arm_down() && !svs_armed()
         && ready_refusal(line, sizeof(line)) != NULL
-        && ui_hold_leave(&s.arm)) {
-        s.arm_down = false;
+        && svs_arm_hold_leave()) {
         ui_router_set_alert(prog_holds() ? prog_reg_hold_alert() : line);
         ++s.arm_rev;
     }
@@ -933,7 +963,7 @@ void drive_frame(float dt_s)
     }
     const uint32_t sig = (drive_hold_blocked(NULL) != NULL ? 1u : 0u)
                          | (drive_switches() ? 2u : 0u)
-                         | ((uint32_t)servo_seq_step_now(&s.rdy.seq) << 2);
+                         | ((uint32_t)servo_seq_step_now(svs_seq()) << 2);
     if (sig != s_arm_sig) {
         s_arm_sig = sig;
         ++s.arm_rev;
@@ -946,19 +976,20 @@ void drive_draw_arm(gfx_canvas_t *c)
         /* The step under way, amber; a press stops it. */
         char label[40];
         (void)svs_seq_label(label, sizeof(label));
-        ui_action_hold(c, s.arm_btn, label, UI_ACTION_WAITING,
-                       UI_ACTION_WAITING, &s.arm, false, true, SV_FONT_LABEL);
+        ui_action_hold(c, svs_arm_rect(), label, UI_ACTION_WAITING,
+                       UI_ACTION_WAITING, svs_arm_hold(), false, true,
+                       SV_FONT_LABEL);
         return;
     }
     /* The fade runs to the red of ARMED, or to the amber of the steps
      * where the hold switches a part on first. */
-    const bool armed = s.gate.armed || s.gate.arm_asked;
-    ui_action_hold(c, s.arm_btn,
+    const bool armed = svs_arm_stops();
+    ui_action_hold(c, svs_arm_rect(),
                    armed ? "DISARM" : TR(SNODE_ARM_HOLD),
                    armed ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE,
                    !armed && drive_switches() ? UI_ACTION_WAITING
                                               : UI_ACTION_ACTIVE,
-                   &s.arm, s.arm_down,
+                   svs_arm_hold(), svs_arm_down(),
                    armed || (!svs_arm_locked()
                              && drive_hold_blocked(NULL) == NULL),
                    SV_FONT_LABEL);
@@ -968,6 +999,7 @@ void drive_draw_arm(gfx_canvas_t *c)
 
 void drive_render_card(gfx_canvas_t *c)
 {
+    const svs_told_t *told = svs_told();
     ui_card_clear(c, (gfx_rect_t){ RCARD_X, RCARD_Y, RCARD_W, RCARD_H },
                   ui_theme_color(UI_C_PANEL));
     ready_render(c);
@@ -1002,26 +1034,27 @@ void drive_render_card(gfx_canvas_t *c)
     svs_draw_tag(c, drive_tag_rect());
     if (s.fn == SERVO_FN_LIVE) {
         /* CENTER sets a position: green, dimmed while SAFE. */
-        ui_button_font(c, s.center_btn, TR(SV_CENTER_BTN),
+        ui_button_font(c, drive_act_rect(SERVO_FN_LIVE), TR(SV_CENTER_BTN),
                        ui_action_fill(UI_ACTION_AVAILABLE), false,
                        value_live(), SV_FONT_LABEL);
     } else if (s.fn == SERVO_FN_SWEEP) {
         /* SWEEP green; PAUSE red while a sweep drives the servo; PAUSED
          * amber while it is paused. */
-        ui_button_font(c, s.sweep_btn,
-                       s.paused     ? TR(SV_PAUSED)
-                       : s.sweeping ? TR(SV_PAUSE) : "SWEEP",
-                       ui_action_fill(s.sweeping ? UI_ACTION_ACTIVE
-                                      : s.paused ? UI_ACTION_WAITING
+        ui_button_font(c, drive_act_rect(SERVO_FN_SWEEP),
+                       svs_paused()     ? TR(SV_PAUSED)
+                       : svs_sweeping() ? TR(SV_PAUSE) : "SWEEP",
+                       ui_action_fill(svs_sweeping() ? UI_ACTION_ACTIVE
+                                      : svs_paused() ? UI_ACTION_WAITING
                                                  : UI_ACTION_AVAILABLE),
                        false,
-                       s.sweeping || s.paused
-                           || (value_live() && s.sweep_able && s.surfaces
-                               && s.link_up),
+                       svs_sweeping() || svs_paused()
+                           || (value_live() && svs_sweep_able()
+                               && told->surfaces
+                               && told->link_up),
                        SV_FONT_LABEL);
     }
     if (dial_fn()) {
-        ui_button_font(c, s.release_btn, TR(SV_RELEASE),
+        ui_button_font(c, drive_release_rect(), TR(SV_RELEASE),
                        ui_theme_color(UI_C_PANEL_HI), false, true,
                        SV_FONT_LABEL);
     }
@@ -1176,11 +1209,7 @@ bool drive_tag_down(const touch_event_t *evt)
     }
     /* The profile opens over the screen: not under a press held anywhere,
      * whose release the list would take. */
-    if (s.rdy.pressed < 0 && !svs_press_held()) {
-        s.rdy.pressed  = READY_PRESS_TAG;
-        s.rdy.press_id = evt->point.id;
-        ++s.ctrl_rev;
-    }
+    ready_press_tag(evt);
     return true;
 }
 

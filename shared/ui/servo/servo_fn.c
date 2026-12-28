@@ -98,7 +98,7 @@ void servo_screen_show_fn(servo_fn_t fn)
     /* RUDDER AUTO is RUDDER's view of AUTO's box, on a screen of its own;
      * RUDDER shows the drive buttons.  A run keeps its view: it runs only
      * on RUDDER AUTO, which a leave ends. */
-    if (!servo_rauto_running(&s.ra.run)) {
+    if (!svs_rauto_running()) {
         rauto_view(fn == SERVO_FN_RAUTO);
     }
     /* KST and HITEC open their session at once, as PROGRAM's row did; the

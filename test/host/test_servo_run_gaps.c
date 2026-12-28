@@ -6,10 +6,12 @@
  * Cases:
  * - an_encoder_pulled_and_plugged_back_within_300ms_rides
  * - an_encoder_pulled_for_good_ends_the_test_as_an_error
- * - a_test_started_with_the_encoder_not_answering_ends_after_300ms
+ * - a_test_started_with_the_encoder_not_answering_runs_without_angles
+ * - a_test_started_with_no_magnet_reads_the_encoder
  * - the_meter_lost_in_an_encoder_gap_ends_the_test_at_once
  * - the_limit_run_ends_on_an_encoder_gap_of_301ms
- * - a_limit_run_started_with_the_encoder_not_answering_ends_after_300ms
+ * - a_limit_run_started_with_the_encoder_not_answering_runs_without_angles
+ * - a_limit_run_with_the_encoder_off_names_no_silent_source
  *
  * SPDX-License-Identifier: MIT
  */
@@ -156,24 +158,127 @@ TEST_CASE(an_encoder_pulled_for_good_ends_the_test_as_an_error)
     ui_text_set_language(UI_LANG_EN);
 }
 
-/* A run started while the encoder does not answer starts in a gap of it:
- * no reading within 300ms ends it. */
-TEST_CASE(a_test_started_with_the_encoder_not_answering_ends_after_300ms)
+/* Whether LIMIT RUN's page has the state line @p text. */
+static bool lim_page_says(const char *text)
 {
+    char b[96];
+    for (int i = 0; i < 8; ++i) {
+        const char *l = servo_screen_limit_line(i, b, sizeof(b));
+        if (l != NULL && strcmp(l, text) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The bytes in the angle cell, the 7th, of the last CSV line; 0 for none. */
+static int angle_cell(void)
+{
+    const char *p = bench.csv_last;
+    for (int i = 0; i < 6 && p != NULL; ++i) {
+        p = strchr(p, ';');
+        p = (p != NULL) ? p + 1 : NULL;
+    }
+    if (p == NULL || strstr(bench.csv_last, "angle") != NULL) {
+        return 0;
+    }
+    return (int)strcspn(p, ";");
+}
+
+/* The report names the silent source @p name, no gap of it and no abort. */
+static void went_without_angles(const char *name)
+{
+    char want[96];
+    snprintf(want, sizeof(want), "Angle source:   %s not answering, "
+                                 "started without angles", name);
+    CHECK(strstr(bench.report, want) != NULL);
+    CHECK(strstr(bench.report, "not fitted") == NULL);
+    CHECK(strstr(bench.report, "AS5600 gaps") == NULL);
+    CHECK(strstr(bench.report, "ABORTED") == NULL);
+}
+
+/* TEST started while the AS5600 is on and silent runs to its end without
+ * angles; the READY row said so before, the card says it under the run and
+ * after.  A part that answers during the run and falls silent again adds
+ * nothing and ends nothing. */
+TEST_CASE(a_test_started_with_the_encoder_not_answering_runs_without_angles)
+{
+    char want[96];
+    snprintf(want, sizeof(want), TR(SV_RUN_NO_ANGLES), "AS5600");
+    for (int answers = 0; answers < 2; ++answers) {
+        bench_fresh();
+        short_runs();
+        enc_on();
+        bench_frames(200u);
+        (void)enc_pull();
+        hold_until_running(0);
+        CHECK(servo_screen_testing());
+        bench_frames(400u);
+        CHECK(servo_screen_testing());
+        CHECK(card_line_reads(2, want, UI_C_WARN));
+        if (answers) {
+            enc_plug(bench.now);
+            bench_frames(1000u);
+            (void)enc_pull();
+            bench_frames(1000u);
+            CHECK(servo_screen_testing());
+            enc_plug(bench.now);
+        }
+        test_run_out();
+        CHECK_EQ(bench.disarms, 1u);
+        CHECK(!bench.out);
+        CHECK(strstr(bench.report, "Result:         PASS") != NULL);
+        CHECK(strstr(bench.csv_head, "angle") == NULL);
+        went_without_angles("AS5600");
+        open_test();
+        CHECK(card_line_reads(2, want, UI_C_WARN));
+    }
+}
+
+/* With a Stall threshold no reading can pass, the card says both while the
+ * run goes; after it the angles keep their line, and the report names the
+ * threshold. */
+TEST_CASE(a_stall_note_leaves_the_line_of_a_run_without_angles)
+{
+    char want[96];
+    static const char note[] =
+        "Stall threshold 2.00A must be below current limit 2.00A";
+    snprintf(want, sizeof(want), TR(SV_RUN_NO_ANGLES), "AS5600");
     bench_fresh();
     short_runs();
+    settings_set(SET_SERVO_STALL_A, 2.0f);
+    CHECK_NEAR(supply_screen_set_i(), 2.0f, 1e-6f);
     enc_on();
     bench_frames(200u);
     (void)enc_pull();
     hold_until_running(0);
     CHECK(servo_screen_testing());
-    bench_frames(300u);
+    bench_frames(400u);
+    CHECK(card_line_reads(2, want, UI_C_WARN));
+    CHECK(card_line_reads(1, note, UI_C_WARN));
+    test_run_out();
+    CHECK(strstr(bench.report, note) != NULL);
+    went_without_angles("AS5600");
+    open_test();
+    CHECK(card_line_reads(2, want, UI_C_WARN));
+    CHECK(!card_line_reads(1, note, UI_C_WARN));
+}
+
+/* The magnet gone is an answer: the run counts it as before, and rides. */
+TEST_CASE(a_test_started_with_no_magnet_reads_the_encoder)
+{
+    bench_fresh();
+    short_runs();
+    enc_on();
+    bench.enc = false;
+    const servo_test_enc_t none = { .valid = false, .no_magnet = true,
+                                    .taken_ms = bench.now };
+    servo_screen_encoder(&none);
+    hold_until_running(0);
     CHECK(servo_screen_testing());
-    bench_frames(20u);
-    CHECK(!servo_screen_testing());
-    bench_frames(1000u);
-    CHECK_EQ(bench.disarms, 1u);
-    CHECK(strstr(bench.report, "AS5600 not answering") != NULL);
+    test_run_out();
+    CHECK(strstr(bench.csv_head, ";angle gap (ms);") != NULL);
+    CHECK(strstr(bench.report, "started without angles") == NULL);
 }
 
 /*
@@ -245,29 +350,73 @@ TEST_CASE(the_limit_run_ends_on_an_encoder_gap_of_301ms)
     }
 }
 
-TEST_CASE(a_limit_run_started_with_the_encoder_not_answering_ends_after_300ms)
+/* LIMIT RUN the same: no angle in the CSV, of a part that answers later
+ * neither. */
+TEST_CASE(a_limit_run_started_with_the_encoder_not_answering_runs_without_angles)
+{
+    char want[96];
+    snprintf(want, sizeof(want), TR(SV_RUN_NO_ANGLES), "AS5600");
+    for (int answers = 0; answers < 2; ++answers) {
+        lim_bench();
+        enc_on();
+        bench_frames(200u);
+        (void)enc_pull();
+        hold_until_running(1);
+        CHECK(servo_screen_limit_running());
+        bench_frames(400u);
+        CHECK(servo_screen_limit_running());
+        CHECK(lim_page_says(want));
+        if (answers) {
+            enc_plug(bench.now);
+            bench_frames(1000u);
+            CHECK_EQ(angle_cell(), 0);
+            (void)enc_pull();
+            bench_frames(1000u);
+            CHECK(servo_screen_limit_running());
+            enc_plug(bench.now);
+        }
+        for (int i = 0; i < 240 && servo_screen_limit_running(); ++i) {
+            bench_frames(500u);
+            CHECK_EQ(angle_cell(), 0);
+        }
+        CHECK(!servo_screen_limit_running());
+        bench_frames(1000u);
+        CHECK(!bench.out);
+        CHECK_EQ(bench.disarms, 1u);
+        went_without_angles("AS5600");
+        CHECK(strstr(bench.report, "at the last free position") == NULL);
+        CHECK(lim_page_says(want));
+    }
+}
+
+/* A source that is off is not a silent one: neither the report nor the page
+ * says it did not answer. */
+TEST_CASE(a_limit_run_with_the_encoder_off_names_no_silent_source)
 {
     lim_bench();
-    enc_on();
-    bench_frames(200u);
-    (void)enc_pull();
     hold_until_running(1);
     CHECK(servo_screen_limit_running());
-    bench_frames(300u);
-    CHECK(servo_screen_limit_running());
-    bench_frames(20u);
-    CHECK(!servo_screen_limit_running());
+    char want[96];
+    snprintf(want, sizeof(want), TR(SV_RUN_NO_ANGLES), "AS5600");
+    CHECK(!lim_page_says(want));
+    for (int i = 0; i < 240 && servo_screen_limit_running(); ++i) {
+        bench_frames(500u);
+    }
     bench_frames(1000u);
-    CHECK(strstr(bench.report, "AS5600 not answering") != NULL);
+    CHECK(strstr(bench.report, "AS5600:         not fitted, no angles")
+          != NULL);
 }
 
 int main(void)
 {
     RUN(an_encoder_pulled_and_plugged_back_within_300ms_rides);
     RUN(an_encoder_pulled_for_good_ends_the_test_as_an_error);
-    RUN(a_test_started_with_the_encoder_not_answering_ends_after_300ms);
+    RUN(a_test_started_with_the_encoder_not_answering_runs_without_angles);
+    RUN(a_stall_note_leaves_the_line_of_a_run_without_angles);
+    RUN(a_test_started_with_no_magnet_reads_the_encoder);
     RUN(the_meter_lost_in_an_encoder_gap_ends_the_test_at_once);
     RUN(the_limit_run_ends_on_an_encoder_gap_of_301ms);
-    RUN(a_limit_run_started_with_the_encoder_not_answering_ends_after_300ms);
+    RUN(a_limit_run_started_with_the_encoder_not_answering_runs_without_angles);
+    RUN(a_limit_run_with_the_encoder_off_names_no_silent_source);
     return test_summary("servo_run_gaps");
 }

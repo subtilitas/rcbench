@@ -268,10 +268,11 @@ servo_run_code_t svs_code_limit(servo_limrun_why_t why,
                                 servo_test_abort_t test, bool by_person);
 /** @brief An ended LIMIT RUN's reason after the error behind it,
  *         servo_run_error.c: `ERROR LIMIT` for a STOP that no person
- *         pressed.  After nr_done(), which judges the engine's own reason. */
-void svs_error_limit(void);
-/** @brief RUDDER AUTO's, as svs_error_limit(). */
-void svs_error_rauto(void);
+ *         pressed.  After nr_done(), which judges the engine's own reason.
+ *  @param r the run */
+void svs_error_limit(servo_limrun_t *r);
+/** @brief RUDDER AUTO's, as svs_error_limit().  @param r the run */
+void svs_error_rauto(servo_rauto_t *r);
 /** @brief A run takes the bench or a node's port: its first STOP or error is
  *         noted from here on (servo_screen_error_from()'s @c began). */
 void svs_error_begin(void);
@@ -471,11 +472,12 @@ const char *lim_fine_supply_why(void);
  *         servo node's port, whose pulse rio_pulse.h watches.
  *  @return it, ms */
 uint32_t lim_fine_ack_age(void);
-/** @brief FINE CENTER: the programmer's step ended.  @param ok well */
-void lim_fine_poll(bool ok);
-/** @brief FINE CENTER's write.  @param dus NEUTRAL, 0.1us
+/** @brief FINE CENTER: the programmer's step ended.
+ *  @param r the run  @param ok well */
+void lim_fine_poll(servo_limrun_t *r, bool ok);
+/** @brief FINE CENTER's write.  @param r the run  @param dus NEUTRAL, 0.1us
  *  @return false for one refused before it went out */
-bool lim_fine_write(uint16_t dus);
+bool lim_fine_write(servo_limrun_t *r, uint16_t dus);
 /** @brief The run is over: FINE CENTER's record of the old center. */
 void lim_fine_ended(void);
 /** @brief A person's ask of FINE CENTER, and what it asks done.

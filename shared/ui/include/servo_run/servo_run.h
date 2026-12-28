@@ -285,6 +285,11 @@ typedef struct {
     uint16_t cmd_us;            /**< the pulse commanded last, us; 0 none */
     bool     angle;             /**< RUDDER AUTO: angle_deg is read now   */
     float    angle_deg;         /**< the surface from its zero, °         */
+    bool     no_angles;         /**< LIMIT RUN, TEST on the bench: the angle
+                                     source is switched on and does not
+                                     answer, so the run started now goes
+                                     without angles; under way, it does   */
+    char     source[12];        /**< with no_angles: that source, "AS5600" */
 } servo_run_status_t;
 
 /** @brief How a run ended. */
@@ -466,6 +471,9 @@ typedef struct {
     uint8_t  left_pct[2];   /**< LIMIT RUN: 1 + the share of the travel, %,
                                  of an end the person left as it is; 0
                                  none                                    */
+    bool     no_angles;     /**< LIMIT RUN, TEST on the bench: the run went
+                                 without angles, its source switched on and
+                                 not answering at the start              */
 } servo_run_values_t;
 
 /** @brief What a run asks (servo_ask.h). */

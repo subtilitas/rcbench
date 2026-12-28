@@ -110,8 +110,8 @@ const char *svs_run_warn_family(void)
  */
 static const servo_ask_t *waiting(servo_run_kind_t kind)
 {
-    const servo_ask_t *a = kind == SERVO_RUN_RAUTO   ? &s.ra.run.ask
-                           : kind == SERVO_RUN_LIMIT ? &s.lim.ask : NULL;
+    const servo_ask_t *a = kind == SERVO_RUN_RAUTO   ? &svs_rauto()->ask
+                           : kind == SERVO_RUN_LIMIT ? &svs_lim()->ask : NULL;
     return a != NULL && svs_run_going(kind)
                    && a->kind != (uint8_t)SERVO_ASK_NONE
                ? a : NULL;
@@ -119,11 +119,11 @@ static const servo_ask_t *waiting(servo_run_kind_t kind)
 
 bool svs_asks_servo(void)
 {
-    return (servo_limrun_running(&s.lim)
-            && (s.lim.phase == SERVO_LIMRUN_PH_ASK_SERVO
-                || s.lim.phase == SERVO_LIMRUN_PH_ASK_END))
-           || (servo_rauto_running(&s.ra.run)
-               && s.ra.run.phase == SERVO_RAUTO_PH_ASK_SERVO);
+    return (svs_lim_running()
+            && (svs_lim()->phase == SERVO_LIMRUN_PH_ASK_SERVO
+                || svs_lim()->phase == SERVO_LIMRUN_PH_ASK_END))
+           || (svs_rauto_running()
+               && svs_rauto()->phase == SERVO_RAUTO_PH_ASK_SERVO);
 }
 
 bool servo_run_ask(servo_run_ask_t *out)
@@ -135,7 +135,7 @@ bool servo_run_ask(servo_run_ask_t *out)
             const uint32_t gone = test_now() - a->from_ms;
             out->kind    = (servo_ask_kind_t)a->kind;
             out->left_ms = out->kind == SERVO_ASK_END
-                               ? servo_limrun_ask_left(&s.lim, test_now())
+                               ? servo_limrun_ask_left(svs_lim(), test_now())
                            : gone < SERVO_ASK_MS ? SERVO_ASK_MS - gone : 0u;
             out->move    = a->seen;
             out->diff    = a->diff;
@@ -164,7 +164,7 @@ bool servo_run_answer_move(const float goal_deg[2])
     }
     if (run == SERVO_RUN_RAUTO) {
         const float center = a->deg0;
-        if (!servo_rauto_retarget(&s.ra.run, goal_deg)) {
+        if (!rauto_retarget(goal_deg)) {
             return false;
         }
         rudder_zero_by(center);
@@ -185,33 +185,20 @@ float servo_run_node_tilt(void)
 bool servo_run_about_line(uint8_t axis, float off_deg, const float room[2])
 {
     const servo_run_cfg_t *c = svs_run_cfg();
-    servo_ask_t *a = &s.ra.run.ask;
+    const servo_ask_t *a = &svs_rauto()->ask;
     const servo_grav_t *g = a->seen.grav;
     float turn[2];
     if (waiting(SERVO_RUN_RAUTO) == NULL || c == NULL || !c->angle.own
         || c->angle.src != (uint8_t)SERVO_ANGLE_NODE || axis > 1u
-        || s.ra.run.phase != SERVO_RAUTO_PH_ASK_MOVE || s.ra.lined
+        || svs_rauto()->phase != SERVO_RAUTO_PH_ASK_MOVE || rauto_lined()
         || g[0].state != (uint8_t)SERVO_GRAV_OK
         || g[1].state != (uint8_t)SERVO_GRAV_OK
         || !hinge_about(g[0].g, off_deg, &turn[0])
         || !hinge_about(g[1].g, off_deg, &turn[1])
-        || !servo_line_set(&s.nod_line, off_deg, g[0].g, s.nod_neg)) {
+        || !servo_line_set(svs_node_line(), off_deg, g[0].g,
+                           svs_told()->nod_neg)) {
         return false;
     }
-    s.ra.lined = true;
-    const float deg = hinge_wrap_deg(turn[1] - turn[0]);
-    (void)servo_ask_line(a, s.nod_neg ? -deg : deg);
-    const float as_read[2] = { s.nod_neg ? -room[1] : room[0],
-                               s.nod_neg ? -room[0] : room[1] };
-    (void)servo_rauto_room(&s.ra.run, as_read);
-    /* The angle on show is the axis' until the next reading. */
-    s.enc_valid = false;
-    rudder_zero_at(0.0f);
-    servo_rauto_cfg_t *r = &s.ra.run.cfg;
-    (void)servo_angle_name(SERVO_ANGLE_NODE, axis, s.nod_neg, r->source,
-                           sizeof(r->source));
-    (void)snprintf(r->line, sizeof(r->line), "%.1f",
-                   (double)(off_deg - 90.0f * (float)axis));
-    run_info_line(r->info, sizeof(r->info), r->source, r->line);
+    rauto_line_taken(axis, off_deg, hinge_wrap_deg(turn[1] - turn[0]), room);
     return true;
 }

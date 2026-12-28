@@ -2795,7 +2795,8 @@ ihre OPTIONEN-Listen führen sie, neben dem Namen des Prüflings.
 
 TEST zeigt an derselben Stelle eine Karte BEREIT: acht Zeilen ab y 96,
 PORT, MESSGERÄT, WINKEL, PD MINI, STUFEN, BEREICH, ARM und LOG, und die
-Schienenzeile bei y 404. WINKEL nennt die Winkelquelle, verweigert nichts,
+Schienenzeile bei y 404. WINKEL nennt die Winkelquelle, gelb, solange sie
+eingeschaltet ist und nicht antwortet; sie verweigert nichts,
 und ein Tippen darauf öffnet die Liste WINKELQUELLE
 ([Servo](Servo-de.md#winkelquelle)). Ein Tippen auf BEREICH öffnet die
 OPTIONEN-Liste von TEST bei ihrer Zeile Bereich. LOG zeigt die
@@ -7688,10 +7689,23 @@ standardmäßig AUS; beschrieben unter [Der Texteditor](#der-texteditor).
 Demo-Modus blendet das Wasserzeichen SIMULATION aus und lässt den SIM-Chip des
 Bands stehen ([Das Statusband](#das-statusband)). Hardware-STOP,
 standardmäßig AUS, zeigt den Heartbeat-Fehler als HWSTOP statt FEHLER 10
-([HWSTOP](#hwstop)). Die letzte Zeile, Über rcbench, öffnet ABOUT
+([HWSTOP](#hwstop)). Über rcbench öffnet ABOUT
 ([PANEL: Über rcbench](#panel-über-rcbench)).
 
-![PANEL bis zum Ende gescrollt: Hardware-STOP gespeichert EIN, Über rcbench](img/de/setup-hw-stop.png)
+![PANEL gescrollt: Hardware-STOP gespeichert EIN, Über rcbench, die Überschrift ERWEITERT](img/de/setup-hw-stop.png)
+
+Diese Listen mit mehr als 12 Zeilen, also mehr als zwei Ansichten zu je 6,
+enden mit ihren seltenen Zeilen unter einer 34px hohen Überschrift:
+
+| Liste | Zeilen darüber | Überschrift | Zeilen darunter |
+| --- | --- | --- | --- |
+| PANEL | 10 | ERWEITERT | Kontrast, Ein Finger schiebt, Tastaturtransparenz, Demo-Modus |
+| WIRELESS, IMU | 13, dazu Letzter Fehler, solange es einen gibt | ERWEITERT | Frames, C6-Version, IMU-Rate, IMU-Algorithmus, IMU-Filter, IMU-Einschwingzeit, IMU-Genauigkeit |
+| WIRELESS, WINKELMODUL | 14 | ERWEITERT | Modul-Filter, Modul-Einschwingzeit, Modul-Genauigkeit |
+
+SERVO MODUL auf WIRELESS hat 15 Zeilen und keine Überschrift: SAFE Modul wirkt
+beim Drücken und steht zuletzt, damit kein Ziehen zu einer Zeile darunter auf
+ihm beginnt. Jede andere Liste hat höchstens 12 Zeilen.
 
 Sechs Einstellungen werden gespeichert, ohne den Firmwarebetrieb zu
 beeinflussen. Zellen, Kapazität und Innenwiderstand erscheinen unter
@@ -8095,9 +8109,9 @@ Tastatur und auf jedem anderen Bildschirm.
 
 ![ABOUT oben](img/de/setup-about.png)
 
-Über rcbench, die letzte Zeile von PANEL, öffnet ABOUT über die ganze
-Breite. Seine Spalte zeigt 17 Zeilen zu 24px, von y 8 bis 416 im Körper,
-und einen 56px breiten Scrollbalken bei x 960. Von oben:
+Über rcbench, die letzte Zeile von PANEL über ERWEITERT, öffnet ABOUT über
+die ganze Breite. Seine Spalte zeigt 17 Zeilen zu 24px, von y 8 bis 416 im
+Körper, und einen 56px breiten Scrollbalken bei x 960. Von oben:
 
 | Teil | Zeilen |
 | --- | --- |
@@ -8719,7 +8733,8 @@ Der IMU-Eintrag von SETUP > WIRELESS enthält alles: Suche und Bindung,
 die aktuellen Werte, NULLPUNKT, NULLPUNKT LÖSCHEN, den 2s-Hold der
 Kalibrierung und die Einstellungen. Bei ausgeschalteter IMU zeigt der
 Eintrag IMU und WINKELQUELLE; eingeschaltet 18 Zeilen mehr, 19 mit
-Letzter Fehler:
+Letzter Fehler, und die Überschrift ERWEITERT über Frames, C6-Version und den
+Einstellungen ab IMU-Rate:
 
 | Zeile | Wert | Was sie tut |
 | --- | --- | --- |
@@ -8727,12 +8742,12 @@ Letzter Fehler:
 | Gebundener Sensor | der Name des gebundenen Sensors, sonst seine Adresse, sonst `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
 | Letzter Fehler | | nur, solange die letzte Suche, Verbindung oder ein Schreibzugriff fehlschlug: der Fehler in der Hilfezeile, in der Warnfarbe ([Die Bluetooth-IMU](IMU-de.md)) |
 | Winkel X, Winkel Y, Winkel Z | `+12.30°`, `---` ohne Messwert | die Winkel ab dem Nullpunkt durch den IMU-Filter, 0,01°. Die Achse, die IMU-Achse nennt, heißt `Winkel X: für Läufe` |
-| Frames | `RATE 50.0Hz  ALTER 20ms`, `RATE 0.0Hz  KEIN WINKEL` | die Winkel-Frames der letzten Sekunde und das Alter des neuesten |
 | Sensorakku | `3.95V`, `---` über 6,0V oder ohne Wert | der Akku des Sensors aus Frame 0x52 |
-| C6-Version | `2.13.0`, `---` | die Firmware des ESP32-C6 |
 | Nullpunkt | | Tippen übernimmt die aktuellen Winkel als Nullpunkt; ohne Messwert gesperrt, `NOCH KEIN WINKEL: WARTE ODER SCHALTE EIN` |
 | Nullpunkt löschen | | Tippen vergisst den Nullpunkt; gesperrt, solange keiner gesetzt ist, `KEIN NULLPUNKT GESETZT: NICHTS ZU LÖSCHEN` |
 | Kalibrieren | `2s HALTEN: KALIBRIEREN`, ein Knopf von 278 x 48px rechts in der Zeile | 2s Halten startet die Kalibrierung des Beschleunigungssensors von 3s; vor 2000ms losgelassen zeigt das Band `Halte 2s, um den Beschleunigungssensor zu kalibrieren.`. Gesperrt, solange der Sensor keine Frames sendet, `SENSOR SCHWEIGT: SCHALTE IHN AUS UND EIN`, und während sie läuft, `HALTE DEN SENSOR 3s STILL UND WAAGERECHT` mit dem Countdown. Das Band zeigt an ihrem Ende `BESCHLEUNIGUNGSSENSOR KALIBRIERT UND GESPEICHERT` oder den Alarm `KALIBRIERUNG OHNE FRAMES BEENDET. VERSUCHE ES ERNEUT` oder `KALIBRIERUNG NICHT IM SENSOR GESPEICHERT: KALIBRIERE ERNEUT` |
+| Frames | `RATE 50.0Hz  ALTER 20ms`, `RATE 0.0Hz  KEIN WINKEL` | die Winkel-Frames der letzten Sekunde und das Alter des neuesten |
+| C6-Version | `2.13.0`, `---` | die Firmware des ESP32-C6 |
 
 Es folgen die Einstellungen: IMU-Achse (X, Y, Z), IMU-Vorzeichen (+, -),
 IMU-Rate (10, 20, 50, 100 oder 200Hz, ab Werk 50Hz), IMU-Algorithmus
@@ -8755,6 +8770,8 @@ der Liste liegt, endet, ohne zu wirken, und eine offene Auswahlliste
 schließt sich.
 
 ![Dasselbe bei NULLPUNKT, NULLPUNKT LÖSCHEN und KALIBRIEREN](img/de/setup-wireless-imu-cal.png)
+
+![Die Zeilen unter ERWEITERT](img/de/setup-wireless-imu-adv.png)
 
 ![Kein Sensor gebunden nach einer Suche ohne Fund](img/de/setup-wireless-imu-error.png)
 
@@ -8913,6 +8930,9 @@ Winkel; die Servoläufe lesen sie mit WINKELQUELLE NODE
 | Modul-Filter | 1 bis 50 | 1 | der Tiefpass des Panels auf den Winkeln des Moduls, Frames bis 63% eines Sprungs; 1 ist aus |
 | Modul-Einschwingzeit | 0,5 bis 10,0s | 0,5s | die Einschwingregel von RUDER AUTO am Modul: das Fenster, über das der Winkel ruhig bleiben muss |
 | Modul-Genauigkeit | 0,05 bis 1,00° | 0,10° | die größte Spanne des Winkels über dieses Fenster |
+
+Modul-Filter, Modul-Einschwingzeit und Modul-Genauigkeit stehen unter der
+Überschrift ERWEITERT.
 
 ![Dasselbe, bis NULLPUNKT und NULLPUNKT LÖSCHEN gezogen](img/de/setup-wireless-ang-zero.png)
 

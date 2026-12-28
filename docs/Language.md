@@ -176,6 +176,7 @@ the counts.
 | card | Karte | | |
 | setting | Einstellung | a SETUP entry | |
 | OPTIONS | OPTIONEN | a screen's own settings | |
+| ADVANCED | ERWEITERT | the heading over a list's rows that few benches change | |
 | defaults | Vorgaben | | |
 | GRAPH, plot, table | GRAFIK, Grafik, Tabelle | tabs and columns | GRAPH |
 | POWER, SOURCE | VERSORGUNG, QUELLE | SERVO NODE's tab for the ports' feed, and a channel's source; POWER in watts is LEISTUNG | POWER, SOURCE |

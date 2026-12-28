@@ -2,8 +2,8 @@
  * @file
  * @brief SETUP's list rows: a category's settings in schema order and the
  * category's strings after its settings; SD CARD's last two rows are SAVE
- * SETTINGS and LOAD SETTINGS (sbk_screen.h), PANEL's last row About rcbench
- * (about_screen.h).
+ * SETTINGS and LOAD SETTINGS (sbk_screen.h), PANEL's last ones About rcbench
+ * (about_screen.h) and the settings under ADVANCED.
  * SENSORS and WIRELESS list the rows of the left list's selected entry and
  * nothing else (sensors_pane.h, wireless_pane.h); a WIRELESS row may be a
  * custom one.
@@ -27,9 +27,75 @@
 #define MAX_ROWS 65
 
 /** @brief The most rows a list has: its settings, its strings and SD
- *         CARD's rows of the settings backup. */
+ *         CARD's rows of the settings backup, SCANNER's, and PANEL's About
+ *         rcbench and heading. */
 #define MAX_ENTRIES (MAX_ROWS + SETTING_TEXT_COUNT + SBK_SETUP_ROWS \
-                     + SCANNER_ROWS_MAX + 1)
+                     + SCANNER_ROWS_MAX + 2)
+
+/** @brief PANEL's settings few benches change, under ADVANCED at the end of
+ *         its list, in schema order. */
+static const setting_id_t k_panel_rare[] = { SET_CONTRAST, SET_PLOT_PAN,
+                                             SET_KB_SEE, SET_DEMO_MODE };
+
+const ui_setlist_custom_t settings_head_advanced = {
+    .label = TX_SET_HD_ADVANCED, .help = TX_COUNT, .heading = true,
+};
+
+/** @brief A list being filled: where the rows go, their room, their count. */
+typedef struct {
+    settings_row_t *out;   /**< the rows, NULL to count only */
+    int             max;   /**< the rows @p out has room for */
+    int             n;     /**< the rows so far, past max too */
+} rows_t;
+
+/**
+ * @brief Append a row.
+ * @param l The list.
+ * @param r The row.
+ */
+static void put(rows_t *l, settings_row_t r)
+{
+    if (l->out != NULL && l->n < l->max) {
+        l->out[l->n] = r;
+    }
+    ++l->n;
+}
+
+/**
+ * @brief Append a setting's row.
+ * @param l  The list.
+ * @param id The setting.
+ */
+static void put_id(rows_t *l, setting_id_t id)
+{
+    put(l, (settings_row_t){ id, -1, NULL });
+}
+
+/**
+ * @brief Append a custom row or a heading.
+ * @param l The list.
+ * @param c The row.
+ */
+static void put_custom(rows_t *l, const ui_setlist_custom_t *c)
+{
+    put(l, (settings_row_t){ (setting_id_t)0, -1, c });
+}
+
+/**
+ * @brief Whether @p id stands under PANEL's ADVANCED.
+ * @param id The setting.
+ * @return true for one of k_panel_rare.
+ */
+static bool panel_rare(setting_id_t id)
+{
+    for (size_t i = 0; i < sizeof(k_panel_rare) / sizeof(k_panel_rare[0]);
+         ++i) {
+        if (k_panel_rare[i] == id) {
+            return true;
+        }
+    }
+    return false;
+}
 
 /**
  * @brief The list of @p cat in row order, its strings after its settings.
@@ -40,29 +106,24 @@
  */
 static int entries(setting_cat_t cat, settings_row_t *out, int max)
 {
+    rows_t l = { out, max, 0 };
     if (cat == SET_CAT_WIRELESS) {
         wl_row_t wl[WL_ENTRY_ROWS_MAX];
         const int n = wireless_pane_rows(wireless_pane_selected(), wl,
                                          WL_ENTRY_ROWS_MAX);
-        int rows = 0;
         for (int i = 0; i < n && i < WL_ENTRY_ROWS_MAX; ++i) {
-            if (out != NULL && rows < max) {
-                out[rows] = (settings_row_t){ wl[i].id, -1, wl[i].custom };
-            }
-            ++rows;
+            put(&l, (settings_row_t){ wl[i].id, -1, wl[i].custom });
         }
-        return rows;
+        return l.n;
     }
     setting_id_t ids[MAX_ROWS];
     const int n = (cat == SET_CAT_SENSORS)
                       ? sensors_pane_rows(sensors_pane_selected(), ids, MAX_ROWS)
                       : settings_in_category(cat, ids, MAX_ROWS);
-    int rows = 0;
     for (int i = 0; i < n && i < MAX_ROWS; ++i) {
-        if (out != NULL && rows < max) {
-            out[rows] = (settings_row_t){ ids[i], -1, NULL };
+        if (cat != SET_CAT_APP || !panel_rare(ids[i])) {
+            put_id(&l, ids[i]);
         }
-        ++rows;
     }
     /* SENSORS > SCANNER: its rows after its two settings. */
     if (cat == SET_CAT_SENSORS
@@ -70,38 +131,28 @@ static int entries(setting_cat_t cat, settings_row_t *out, int max)
         const ui_setlist_custom_t *sc[SCANNER_ROWS_MAX];
         const int ns = scanner_pane_rows(sc, SCANNER_ROWS_MAX);
         for (int i = 0; i < ns && i < SCANNER_ROWS_MAX; ++i) {
-            if (out != NULL && rows < max) {
-                out[rows] = (settings_row_t){ (setting_id_t)0, -1, sc[i] };
-            }
-            ++rows;
+            put_custom(&l, sc[i]);
         }
     }
     setting_text_id_t texts[SETTING_TEXT_COUNT];
     const int nt = settings_texts_in_category(cat, texts, SETTING_TEXT_COUNT);
     for (int i = 0; i < nt && i < SETTING_TEXT_COUNT; ++i) {
-        if (out != NULL && rows < max) {
-            out[rows] = (settings_row_t){ (setting_id_t)0, (int8_t)texts[i],
-                                          NULL };
-        }
-        ++rows;
+        put(&l, (settings_row_t){ (setting_id_t)0, (int8_t)texts[i], NULL });
     }
     /* SD CARD ends on SAVE SETTINGS and LOAD SETTINGS. */
     for (int i = 0; cat == SET_CAT_CARD && i < SBK_SETUP_ROWS; ++i) {
-        if (out != NULL && rows < max) {
-            out[rows] = (settings_row_t){ (setting_id_t)0, -1,
-                                          sbk_setup_row(i) };
-        }
-        ++rows;
+        put_custom(&l, sbk_setup_row(i));
     }
-    /* PANEL ends on About rcbench. */
+    /* PANEL: About rcbench, then ADVANCED and its rows. */
     if (cat == SET_CAT_APP) {
-        if (out != NULL && rows < max) {
-            out[rows] = (settings_row_t){ (setting_id_t)0, -1,
-                                          about_setup_row() };
+        put_custom(&l, about_setup_row());
+        put_custom(&l, &settings_head_advanced);
+        for (size_t i = 0;
+             i < sizeof(k_panel_rare) / sizeof(k_panel_rare[0]); ++i) {
+            put_id(&l, k_panel_rare[i]);
         }
-        ++rows;
     }
-    return rows;
+    return l.n;
 }
 
 int settings_screen_row_of(setting_cat_t cat, int index)

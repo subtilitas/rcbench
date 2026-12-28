@@ -308,7 +308,7 @@ rdy_state_t angle_node_state(bool hard, const char **why)
                             || l == (uint8_t)ANG_LINK_UP);
     const char *w = NULL;
     rdy_state_t st = RDY_OK;
-    const uint16_t steep = (s.nod_axis == 1u) ? RCNODE_ANF_STEEP_Y
+    const uint16_t steep = (svs_told()->nod_axis == 1u) ? RCNODE_ANF_STEEP_Y
                                               : RCNODE_ANF_STEEP_X;
     if (!linked) {
         w = TR(RA_NODE_UNLINKED);

@@ -455,6 +455,9 @@ typedef struct {
     bool     enc_node;    /**< with enc_imu: the angle node, whose silence
                                and gaps end the run as
                                SERVO_TEST_AB_NODE_SILENT and _NODE_GAPS */
+    /** @brief The source is switched on and gave no answer at the start:
+     *         enc_on is false for the whole run, and the report says it. */
+    bool     enc_silent;
     char     firmware[16];  /**< the servo's firmware, for the report */
     /** @brief The `info` cell of LIMITnnn.CSV's first row (log_info.h), ""
      *         for an empty one. */

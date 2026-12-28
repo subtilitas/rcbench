@@ -89,8 +89,8 @@ typedef void (*guide_fn)(ui_help_page_t *out);
  */
 static bool run_live(void)
 {
-    return servo_test_running(&s.test) || servo_limrun_running(&s.lim)
-           || servo_rauto_running(&s.ra.run);
+    return svs_test_running() || svs_lim_running()
+           || svs_rauto_running();
 }
 
 /* ------------------------------------------------------- the task pages */
@@ -192,7 +192,7 @@ static void page_rudder_read(ui_help_page_t *p)
                          (gfx_rect_t){ (int16_t)(ro.x + half), ro.y,
                                        (int16_t)(ro.w - half), ro.h },
                          UI_HELP_AT_RIGHT);
-    if (!s.ra.view) {
+    if (!rauto_viewed()) {
         (void)ui_help_add_at(p, TR(HG_SV_ANGLE_NAME), TX_HG_SV_RUD_STATE,
                              rudder_state_rect(), UI_HELP_AT_RIGHT);
     }
@@ -252,7 +252,7 @@ static void page_prog(ui_help_page_t *p)
                                      ready_row_rect(prog_ready_count() - 1)));
     (void)ui_help_add(p, TR(RDY_METER), TX_HG_SV_PRG_RAIL, ready_rail_rect());
     (void)ui_help_add(p, TR(HG_SV_PRG_WRITE_NAME), TX_HG_SV_PRG_WRITE,
-                      s.arm_btn);
+                      svs_arm_rect());
     (void)ui_help_add(p, TR(FOOT_SETTINGS), TX_HG_SV_SETTINGS,
                       ui_footer_rect(UI_FOOTER_SETTINGS));
 }
@@ -628,7 +628,7 @@ static void page_drive_ready(ui_help_page_t *p)
                                      ready_row_rect(ready_count() - 1)));
     (void)ui_help_add(p, TR(RDY_METER), TX_HG_SV_DRV_RAIL,
                       ready_rail_rect());
-    (void)ui_help_add(p, TR(SNODE_ARM_HOLD), TX_HG_SV_DRV_ARM, s.arm_btn);
+    (void)ui_help_add(p, TR(SNODE_ARM_HOLD), TX_HG_SV_DRV_ARM, svs_arm_rect());
     if (svs_list_offered()) {
         (void)ui_help_add(p, TR(FOOT_SETTINGS), TX_HG_SV_SETTINGS,
                           ui_footer_rect(UI_FOOTER_SETTINGS));
@@ -661,9 +661,8 @@ static void page_drive_ctl(ui_help_page_t *p)
     (void)ui_help_add(p, TR(SV_SPEED), TX_HG_SV_SPEED, drive_speed_rect());
     (void)ui_help_add(p, TR(SV_ROW_TYPE), TX_HG_SV_TYPE, drive_tag_rect());
     (void)ui_help_add(p, TR(SV_CENTER_BTN), TX_HG_SV_BUTTONS,
-                      gfx_rect_union(s.fn == SERVO_FN_SWEEP ? s.sweep_btn
-                                                            : s.center_btn,
-                                     s.release_btn));
+                      gfx_rect_union(drive_act_rect((servo_fn_t)s.fn),
+                                     drive_release_rect()));
 }
 
 /* ------------------------------------------------------------- the set */

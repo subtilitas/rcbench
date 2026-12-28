@@ -28,9 +28,11 @@
 #define COLUMNS_2 COLUMNS_1 \
     ",line_deg,travel_ms,hold_ma,free_1000us_ma,free_2000us_ma,way_1000us," \
     "current_of,supply_v,restore_1,restore_2"
-/** @brief And since format 3. */
-#define COLUMNS COLUMNS_2 \
+/** @brief And in format 3. */
+#define COLUMNS_3 COLUMNS_2 \
     ",left_1000us_pct,left_2000us_pct,center,neutral_was_dus"
+/** @brief The rows' head. */
+#define COLUMNS COLUMNS_3 ",angles"
 /** @brief The checksum's line without its digits. */
 #define SUM "checksum,"
 /** @brief The UTF-8 byte order mark. */
@@ -85,7 +87,9 @@ enum {
     C_LEFT_2,           /**< left_2000us_pct                           */
     C_CENTER,           /**< center                                    */
     C_CENTER_WAS,       /**< neutral_was_dus                           */
-    CELLS               /**< the cells of format 3                     */
+    CELLS_3,            /**< the cells of format 3                     */
+    C_ANGLES = CELLS_3, /**< angles                                    */
+    CELLS               /**< the cells of format 4                     */
 };
 
 /** @brief The results' words, by plane_state_t. */
@@ -113,6 +117,8 @@ _Static_assert(sizeof(k_pulses) / sizeof(k_pulses[0])
 static const char *const k_way[] = { "", "up", "down" };
 /** @brief FINE CENTER's end, by plane_center_t. */
 static const char *const k_center[] = { "", "straight", "set" };
+/** @brief A run without angles, by plane_row_t's no_angles. */
+static const char *const k_angles[] = { "", "none" };
 /** @brief Whose the currents are, by plane_row_t's own. */
 static const char *const k_of[] = { "rail", "port" };
 /** @brief The targets' words, by plane_target_t. */
@@ -302,10 +308,8 @@ static void put_more(writer_t *w, const plane_row_t *r)
     put_num(w, r->left_pct[0] != 0u, r->left_pct[0] - 1u);
     put_num(w, r->left_pct[1] != 0u, r->left_pct[1] - 1u);
     put(w, "%s,", k_center[r->center]);
-    if (r->center_was_dus != 0u) {
-        put(w, "%u", (unsigned)r->center_was_dus);
-    }
-    put(w, "\n");
+    put_num(w, r->center_was_dus != 0u, r->center_was_dus);
+    put(w, "%s\n", k_angles[r->no_angles ? 1 : 0]);
 }
 
 /**
@@ -797,12 +801,12 @@ static bool read_left(span_t c, uint8_t *pct)
     return true;
 }
 
-/** @brief The cells since format 2, and format 3's.  @param c The row's
+/** @brief The cells since format 2, and those of format 3 and 4.  @param c The row's
  *         cells, empty for those its format has not.
  *  @param w Receives them.  @return false for one out of its range. */
 static bool read_more(const span_t *c, plane_row_t *w)
 {
-    uint8_t of = 0u;
+    uint8_t of = 0u, none = 0u;
     int16_t v = 0;
     bool have = false;
     w->line_unknown = is(c[C_LINE], LINE_UNKNOWN);
@@ -820,10 +824,12 @@ static bool read_more(const span_t *c, plane_row_t *w)
         || !read_left(c[C_LEFT_1], &w->left_pct[0])
         || !read_left(c[C_LEFT_2], &w->left_pct[1])
         || !word(c[C_CENTER], k_center, WORDS(k_center), &w->center)
-        || !num_or_none(c[C_CENTER_WAS], &w->center_was_dus, &have)) {
+        || !num_or_none(c[C_CENTER_WAS], &w->center_was_dus, &have)
+        || !word(c[C_ANGLES], k_angles, WORDS(k_angles), &none)) {
         return false;
     }
     w->own = of != 0u;
+    w->no_angles = none != 0u;
     w->supply_dv = (uint8_t)v;
     return true;
 }
@@ -832,14 +838,18 @@ static bool read_more(const span_t *c, plane_row_t *w)
  *  @return How many the file's format has. */
 static size_t cells_in(const reader_t *r)
 {
-    return r->format >= 3u ? CELLS : r->format == 2u ? CELLS_2 : CELLS_1;
+    return r->format >= 4u   ? CELLS
+           : r->format == 3u ? CELLS_3
+           : r->format == 2u ? CELLS_2 : CELLS_1;
 }
 
 /** @brief The rows' head.  @param r The reader.
  *  @return The one of the file's format. */
 static const char *head_of(const reader_t *r)
 {
-    return r->format >= 3u ? COLUMNS : r->format == 2u ? COLUMNS_2 : COLUMNS_1;
+    return r->format >= 4u   ? COLUMNS
+           : r->format == 3u ? COLUMNS_3
+           : r->format == 2u ? COLUMNS_2 : COLUMNS_1;
 }
 
 /** @brief A line's cells.  @param line The line.  @param c Receives them,

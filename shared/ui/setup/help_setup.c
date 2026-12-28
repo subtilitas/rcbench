@@ -93,7 +93,7 @@ static bool keyed(int i)
 }
 
 /**
- * @brief A row whole in the list's pane: the first of all, or of the rows
+ * @brief A row whole in the list's pane: the first that is no heading, or of the rows
  *        with keys the first whose value opens the keypad, else the first
  *        with keys; -1 for none.
  * @param keys Only a row with "-" and "+" keys.
@@ -112,6 +112,10 @@ static int first_row(bool keys)
             break;
         }
         if (!keys) {
+            const settings_row_t e = stg_row_entry(i);
+            if (e.custom != NULL && e.custom->heading) {
+                continue;
+            }
             return i;
         }
         if (keyed(i)) {

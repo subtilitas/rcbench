@@ -52,6 +52,7 @@
 #include "gfx.h"
 #include "order_target.h"
 #include "ready_sign.h"
+#include "servo_screen.h"
 #include "servo_start_seq.h"
 #include "servo_test.h"
 #include "touch_types.h"
@@ -114,24 +115,6 @@ typedef struct {
     bool        taps_off;  /**< KST's and HITEC's supply row: a tap
                                 switches it off                            */
 } rdy_row_t;
-
-/** @brief The card's and the sequence's state, the member `rdy` of the
- *         screen's state. */
-typedef struct {
-    servo_seq_t seq;        /**< ARM + START's steps                     */
-    uint8_t stop_why;       /**< servo_test_abort_t that stopped them    */
-    bool    stop_site;      /**< the failure's line names an error's site */
-    servo_seq_need_t need;  /**< what the sequence under way needs        */
-    int         pressed;    /**< the row a tap is on, -1 for none        */
-    uint8_t     press_id;   /**< that contact's track id                 */
-    uint32_t    drawn[2];   /**< ready_sig() as each buffer drew it      */
-    const char *fail;       /**< the last failure's line, or NULL        */
-    char        fail_buf[96]; /**< its text                              */
-    uint32_t    fail_alert; /**< its band's number (ui_router_alert_number()),
-                                 0 for none: a leave takes it back        */
-    bool        clear_owed; /**< FAILSAFE CLEAR asked and not yet taken
-                                 (servo_screen_take_clear())              */
-} svs_ready_t;
 
 /* --- servo_ready.c: the card ---------------------------------------------- */
 
@@ -198,7 +181,33 @@ void ready_say_on(rdy_row_t *r, const char *word, const char *what);
 const char *ready_port_line(char *b, size_t n);
 
 /** @brief The card and the sequence at the screen's start. */
-void ready_init(void);
+void ready_reset(void);
+/** @brief ARM + START's steps, for reading.  @return the steps, to read */
+const servo_seq_t *svs_seq(void);
+/** @brief What the steps under way, or the last ones, need.
+ *  @return the needs, to read */
+const servo_seq_need_t *svs_seq_needs(void);
+/** @brief Whether a finger is on a row of the card or on the type pill
+ *         under it.  @return true while one is */
+bool ready_pressed(void);
+/** @brief Whether a finger is on the type pill.  @return true while one is */
+bool ready_tag_pressed(void);
+/** @brief A press on the type pill, unless one is held anywhere.
+ *  @param evt the DOWN */
+void ready_press_tag(const touch_event_t *evt);
+/**
+ * @brief Notes that buffer @p buf shows the card as @p sig (ready_sig()).
+ * @param buf the buffer, 0 or 1
+ * @param sig what the card shows now
+ * @return whether it showed another
+ */
+bool ready_drawn(int buf, uint32_t sig);
+/** @brief Whether the steps' failure names an error's site
+ *         (svs_error_cause()).  @param site true when it does */
+void svs_seq_stop_at_site(bool site);
+/** @brief What svs_seq_stop_at_site() said last.
+ *  @return true when the failure names a site */
+bool svs_seq_stopped_at_site(void);
 /** @brief Whether the function shown has a READY card in the output
  *         card's place.  @return true on RUDDER AUTO, TEST and LIMIT RUN */
 bool ready_shown(void);
@@ -614,6 +623,16 @@ bool drive_zero_set(void);
 /** @brief The output card's controls laid out for the function shown:
  *         SPEED, CENTER, SWEEP and RELEASE where it has them. */
 void drive_layout(void);
+/** @brief The screen's start: the SET row drawn for no feed, no ENC CENTER
+ *         taken. */
+void drive_reset(void);
+/** @brief The button left of RELEASE: CENTER on LIVE, SWEEP on SWEEP.
+ *  @param fn the function whose button it is, SERVO_FN_LIVE or
+ *            SERVO_FN_SWEEP
+ *  @return it; empty while another function shows */
+gfx_rect_t drive_act_rect(servo_fn_t fn);
+/** @brief RELEASE on LIVE and SWEEP.  @return it; empty elsewhere */
+gfx_rect_t drive_release_rect(void);
 /** @brief A DOWN on ARM or DISARM on LIVE, SWEEP or RUDDER: DISARM and
  *         every output off, a stop of the steps, a refusal named, or the
  *         hold begun.  @param evt the DOWN  @return false on any other

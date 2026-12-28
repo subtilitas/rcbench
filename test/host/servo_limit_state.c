@@ -6,9 +6,9 @@
  */
 #include "servo_limit_state.h"
 
-#include "servo_screen_core_int.h"
+#include "servo_state_test.h"
 
 servo_limrun_t *limit_state(void)
 {
-    return &s.lim;
+    return servo_state_lim();
 }

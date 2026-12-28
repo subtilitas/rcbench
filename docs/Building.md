@@ -787,6 +787,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/install_arm_toolchain.sh` | installs the Ubuntu packages of the IOmcu build, keeping the `.deb` files in a directory a CI cache saves: `cache-keys` or `install ARCHIVE_DIR` |
 | `tools/jlc_stock.py` | reads the stock of every part in `hardware/docs/Parts.md` from JLCPCB's and Digi-Key's interfaces; `--check N` exits 1 on a failing part for a build of N boards |
 | `tools/ci_gate.py` | takes the result of the CI runs on a commit: goes on at once when one passed, waits up to 5400s while one is under way, fails at the second look, 30s after the first, when each one failed or none exists; run by `release.yml` and by a manual run of `docs.yml` before anything is published |
+| `tools/wiki_order.py` | says whether a commit is older than the one the wiki holds, from the commit history in a clone without trees (`git merge-base --is-ancestor`); prints `state=ahead`, `identical`, `diverged` or `behind`, and exits 2 when a commit is not in the history; run by `docs.yml`, which publishes in every state but `behind` |
 | `tools/ci_changes.py` | decides which firmware images the CI run of a pull request builds; `--join` is the step of the required checks that accepts a skipped image job only on that decision; `--covers AREA BUILD_DIR` holds a build's compile commands to the folders the decision uses; `--check`, which CI runs, fails on a source of an image with an `#include` that has `../` |
 | `tools/ci_shards.py` | the C files clang-tidy and cppcheck read in CI and their shards: `files ANALYSER --shard I/N`, `options` (cppcheck's options), `pack` (the records of a cppcheck shard); `--check`, which CI runs, fails unless every C file is in exactly one shard of each |
 | `tools/suite_shards.py` | `run BUILD --shard I/N` builds the programs that a part of the host suite needs and runs that part, `list` prints it; reads the tests and their programs from the build folder CMake configured with Ninja, keeps tests that hand files to each other in one part, and stops when CTest would run another set |
@@ -914,6 +915,23 @@ browser test`, runs also when one of them fails, and fails unless all succeed;
 it is the name the branch ruleset requires.
 The compilers of that image are gcc 15.2 for the host build and
 arm-none-eabi-gcc 14.2.1 for the IOmcu.
+
+A checkout leaves out the STEP models of `hardware/` (more than 100 files,
+more than 500MB) unless the job reads them. It takes the patterns `/*` and
+`!/hardware/**/*.step` with `sparse-checkout-cone-mode: false`, and
+`actions/checkout` then fetches without file contents it does not check out.
+The jobs with the whole tree run `tools/inlay_catalogue.py`,
+`tools/inlay_assembly_stl.py`, `tools/check_docs.py`, `tools/check_sizes.py`,
+`tools/contributions_site.py` or `pytest test/tools`, or read files of release
+tags with `git show`. `test/tools/test_ci_checkout.py` lists them with the
+reason and fails for a job that runs one of those tools with the sparse
+patterns.
+
+Every workflow with a checkout sets `GIT_HTTP_LOW_SPEED_LIMIT: 1000` and
+`GIT_HTTP_LOW_SPEED_TIME: 60` in its `env`. A git request that receives less
+than 1000 bytes/s for 60s fails, and `actions/checkout` runs its fetch up to
+3 times, 10s to 20s apart. Without the limit a stalled fetch stands until the
+timeout of the job (10min for a web page job).
 
 The image jobs run when a change can reach them. On a pull request the job
 `Which images the change reaches` runs `tools/ci_changes.py`: it reads from the

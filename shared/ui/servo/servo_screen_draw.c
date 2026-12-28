@@ -29,6 +29,71 @@
  * (W, H, PAD), which no header included after it may meet. */
 #include "servo_screen_core_int.h"
 
+/** @brief What each buffer last drew of the parts that move on their own:
+ *         the counts of their changes, or the values themselves. */
+typedef struct {
+    unsigned mask;       /**< the parts drawn into each buffer, a bit a part:
+                              0 and 1 the cards, 2 and 3 the list */
+    uint32_t ctrl[2];    /**< s.ctrl_rev, with the panels' own counts    */
+    uint32_t arm[2];     /**< s.arm_rev                                  */
+    bool     stops[2];   /**< armed or arm asked                         */
+    uint32_t kst[2],     /**< kst_panel_revision()                       */
+             kst_hold[2]; /**< kst_panel_hold_revision()                 */
+    uint32_t power[2];   /**< s.power_rev                                */
+    uint32_t cur[2];     /**< s.cur_rev                                  */
+    uint32_t sup[2];     /**< s.sup_rev                                  */
+    uint32_t ask[2];     /**< s.ask.rev                                  */
+    uint32_t warn[2];    /**< s.warn.rev                                 */
+    uint32_t test[2];    /**< s.test_rev                                 */
+    uint32_t kx[2];      /**< kx_rev()                                   */
+    uint32_t fp[2];      /**< foot_sig()                                 */
+    uint32_t sl[2];      /**< s.sl_rev                                   */
+    /** @brief Whether a panel or the programmer covered the left column: a
+     *  change repaints it whole. */
+    bool     cover[2];
+    uint8_t  save[2];    /**< the save state, save_state()               */
+    int      pulse[2];   /**< the grip's pulse                           */
+    uint32_t dial[2];    /**< s.dial_rev                                 */
+    float    deg[2];     /**< the horn's angle                           */
+    float    cmd[2];     /**< the commanded one behind it                */
+    bool     ghost[2];   /**< and whether that one was drawn             */
+} drawn_t;
+
+/** @brief The one instance. */
+static drawn_t s_drawn;
+
+void svs_drawn_reset(void)
+{
+    memset(&s_drawn, 0, sizeof(s_drawn));
+}
+
+void servo_invalidate(void)
+{
+    s_drawn.mask = 0;
+    for (int b = 0; b < 2; ++b) {
+        s_drawn.ctrl[b]  = UINT32_MAX;
+        s_drawn.arm[b]   = UINT32_MAX;
+        s_drawn.power[b] = UINT32_MAX;
+        s_drawn.cur[b]   = UINT32_MAX;
+        s_drawn.sup[b]   = UINT32_MAX;
+        s_drawn.warn[b]  = UINT32_MAX;
+        s_drawn.ask[b]   = UINT32_MAX;
+        s_drawn.test[b]  = UINT32_MAX;
+        s_drawn.save[b]  = 0xFFu;
+        /* No step the arm can be drawn at, so the next frame draws it. */
+        s_drawn.pulse[b] = -1;
+    }
+    hub_invalidate();
+}
+
+bool svs_buffer_mark(int buf)
+{
+    const unsigned bit = 1u << buf;
+    const bool was = (s_drawn.mask & bit) != 0u;
+    s_drawn.mask |= bit;
+    return was;
+}
+
 /* ----------------------------------------------------------------- drawing */
 
 /**
@@ -409,12 +474,12 @@ void draw_arm(gfx_canvas_t *c)
         drive_draw_arm(c);          /* ARM that switches the supply */
         return;
     }
-    const bool armed = s.gate.armed || s.gate.arm_asked;
-    ui_action_hold(c, s.arm_btn,
+    const bool armed = svs_arm_stops();
+    ui_action_hold(c, svs_arm_rect(),
                    armed ? "DISARM" : TR(SNODE_ARM_HOLD),
                    armed ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE,
-                   UI_ACTION_ACTIVE, &s.arm, s.arm_down, !svs_arm_locked(),
-                   SV_FONT_LABEL);
+                   UI_ACTION_ACTIVE, svs_arm_hold(), svs_arm_down(),
+                   !svs_arm_locked(), SV_FONT_LABEL);
 }
 
 /**
@@ -536,10 +601,10 @@ static void draw_readings(gfx_canvas_t *c)
     char mea[16];
     if (enc_shown()) {
         (void)svs_angle_text(mea, sizeof(mea), enc_deg_now(), true);
-    } else if (s.have_feedback && enc_src() == SERVO_ANGLE_AS5600
+    } else if (svs_told()->have_feedback && enc_src() == SERVO_ANGLE_AS5600
                && !settings_get_bool(SET_ENC_EN)) {
         /* No angle source chosen: the servo's own feedback. */
-        snprintf(mea, sizeof(mea), "%+.1f", (double)s.measured_deg);
+        snprintf(mea, sizeof(mea), "%+.1f", (double)svs_told()->measured_deg);
     } else {
         snprintf(mea, sizeof(mea), "---");
     }
@@ -558,7 +623,7 @@ void svs_tag_text(char *out, size_t n)
  * 32 of its 35 cells. */
 void svs_draw_tag(gfx_canvas_t *c, gfx_rect_t r)
 {
-    const bool down = s.rdy.pressed == READY_PRESS_TAG;
+    const bool down = ready_tag_pressed();
     char line[40];
     svs_tag_text(line, sizeof(line));
     if (in_force_dangerous()) {
@@ -663,10 +728,10 @@ static gfx_rect_t angle_box(float deg)
  */
 static void dial_drawn(int buf)
 {
-    s.drawn_dial[buf]  = s.dial_rev;
-    s.drawn_deg[buf]   = s.shown_deg;
-    s.drawn_cmd[buf]   = s.commanded_deg;
-    s.drawn_ghost[buf] = ghost_shown();
+    s_drawn.dial[buf]  = s.dial_rev;
+    s_drawn.deg[buf]   = s.shown_deg;
+    s_drawn.cmd[buf]   = s.commanded_deg;
+    s_drawn.ghost[buf] = ghost_shown();
 }
 
 /**
@@ -680,23 +745,23 @@ static void dial_drawn(int buf)
  */
 static void draw_dial_part(gfx_canvas_t *c, int buf)
 {
-    gfx_rect_t box = gfx_rect_union(horn_box(s.drawn_deg[buf]),
+    gfx_rect_t box = gfx_rect_union(horn_box(s_drawn.deg[buf]),
                                     horn_box(s.shown_deg));
-    if (s.drawn_ghost[buf]) {
-        box = gfx_rect_union(box, horn_box(s.drawn_cmd[buf]));
+    if (s_drawn.ghost[buf]) {
+        box = gfx_rect_union(box, horn_box(s_drawn.cmd[buf]));
     }
     if (ghost_shown()) {
         box = gfx_rect_union(box, horn_box(s.commanded_deg));
     }
     clipped(c, box, draw_left);
-    clipped(c, gfx_rect_union(angle_box(s.drawn_deg[buf]),
+    clipped(c, gfx_rect_union(angle_box(s_drawn.deg[buf]),
                               angle_box(s.shown_deg)), draw_left);
     clipped(c, (gfx_rect_t){ (int16_t)READ_X(0), READ_NUM_Y,
                              (int16_t)(READ_W0 + READ_W1), READ_NUM_H },
             draw_left);
     dial_drawn(buf);
     /* The grip is in the horn's box, at the breath it has now. */
-    s.drawn_pulse[buf] = (int)(s.pulse * 8.0f);
+    s_drawn.pulse[buf] = (int)(s.pulse * 8.0f);
 }
 
 /**
@@ -713,19 +778,19 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
      * it: one that opens or goes repaints the buffer whole. */
     const prog_page_set_t *ps = prog_shown_set();
     const bool cover = modal_open() || ps != NULL;
-    if (cover != s.drawn_cover[buf]) {
-        s.drawn_mask &= ~bit;
+    if (cover != s_drawn.cover[buf]) {
+        s_drawn.mask &= ~bit;
     }
 
-    if ((s.drawn_mask & bit) == 0) {
+    if ((s_drawn.mask & bit) == 0) {
         gfx_clear(c, ui_theme_color(UI_C_BG));
         ui_card(c, page_area(), ui_theme_color(UI_C_PANEL));
         ui_card(c, (gfx_rect_t){ RCARD_X, RCARD_Y, RCARD_W, RCARD_H },
                 ui_theme_color(UI_C_PANEL));
-        s.drawn_mask = (s.drawn_mask | bit) & ~(4u << buf);
-        s.drawn_cover[buf] = cover;
-        s.drawn_ctrl[buf]  = UINT32_MAX;
-        s.drawn_power[buf] = UINT32_MAX;
+        s_drawn.mask = (s_drawn.mask | bit) & ~(4u << buf);
+        s_drawn.cover[buf] = cover;
+        s_drawn.ctrl[buf]  = UINT32_MAX;
+        s_drawn.power[buf] = UINT32_MAX;
     }
 
     /* The keypad and the keyboard keep their own counts of what changed;
@@ -736,20 +801,20 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
     ov_rev ^= (uint32_t)settings_get_int(SET_SERVO_TARGET) * 2654435761u;
     /* RUDDER repaints its readout on its own (rudder_render_part()). */
     const bool rudder_alone = !cover && wb_task() == UI_WB_RUDDER;
-    if (s.drawn_ctrl[buf] != ov_rev) {
-        s.drawn_ctrl[buf]  = ov_rev;
-        s.drawn_arm[buf]   = s.arm_rev;
-        s.drawn_sup[buf]   = s.sup_rev;
-        s.drawn_power[buf] = s.power_rev;
-        s.drawn_cur[buf]   = s.cur_rev;
-        s.drawn_warn[buf]  = s.warn.rev;
-        s.drawn_ask[buf]   = s.ask.rev;
-        s.drawn_test[buf]  = s.test_rev;
-        s.drawn_kx[buf]    = s.kx_rev;
-        s.drawn_save[buf]  = save_state();
-        s.drawn_pulse[buf] = (int)(s.pulse * 8.0f);
-        s.drawn_kst[buf]   = (ps != NULL) ? prog_ps_revision(ps) : 0u;
-        s.drawn_kst_hold[buf] = (ps != NULL) ? prog_ps_hold_revision(ps) : 0u;
+    if (s_drawn.ctrl[buf] != ov_rev) {
+        s_drawn.ctrl[buf]  = ov_rev;
+        s_drawn.arm[buf]   = s.arm_rev;
+        s_drawn.sup[buf]   = s.sup_rev;
+        s_drawn.power[buf] = s.power_rev;
+        s_drawn.cur[buf]   = s.cur_rev;
+        s_drawn.warn[buf]  = s.warn.rev;
+        s_drawn.ask[buf]   = s.ask.rev;
+        s_drawn.test[buf]  = s.test_rev;
+        s_drawn.kx[buf]    = kx_rev();
+        s_drawn.save[buf]  = save_state();
+        s_drawn.pulse[buf] = (int)(s.pulse * 8.0f);
+        s_drawn.kst[buf]   = (ps != NULL) ? prog_ps_revision(ps) : 0u;
+        s_drawn.kst_hold[buf] = (ps != NULL) ? prog_ps_hold_revision(ps) : 0u;
         dial_drawn(buf);
         if (modal_open()) {
             draw_overlay(c);
@@ -774,13 +839,13 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
             /* RUDDER AUTO, TEST, LIMIT RUN, KST and HITEC: the READY card
              * in the output card's place. */
             ready_render(c);
-            s.rdy.drawn[buf] = ready_sig();
+            (void)ready_drawn(buf, ready_sig());
         } else if (drive_shown()) {
             /* LIVE, SWEEP and RUDDER: the READY rows over their controls. */
             drive_render_card(c);
-            s.rdy.drawn[buf] = ready_sig();
+            (void)ready_drawn(buf, ready_sig());
         }
-        s.drawn_fp[buf] = foot_sig();
+        s_drawn.fp[buf] = foot_sig();
         draw_footer(c);
         return;
     }
@@ -793,19 +858,19 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
      * would spend most of the panel's bandwidth on a button.
      */
     const uint32_t fsig = foot_sig();
-    if (s.drawn_fp[buf] != fsig) {
-        s.drawn_fp[buf] = fsig;
-        s.drawn_arm[buf] = s.arm_rev;
-        s.drawn_stops[buf] = s.gate.armed || s.gate.arm_asked;
+    if (s_drawn.fp[buf] != fsig) {
+        s_drawn.fp[buf] = fsig;
+        s_drawn.arm[buf] = s.arm_rev;
+        s_drawn.stops[buf] = svs_arm_stops();
         draw_footer(c);
     }
     /* ARM reads DISARM while an arm is asked; an ask dropped without a
      * change of arm_rev turns it back. */
-    const bool stops = s.gate.armed || s.gate.arm_asked;
-    if (s.drawn_arm[buf] != s.arm_rev || s.drawn_stops[buf] != stops) {
-        s.drawn_arm[buf] = s.arm_rev;
-        s.drawn_stops[buf] = stops;
-        clipped(c, s.arm_btn, draw_arm);
+    const bool stops = svs_arm_stops();
+    if (s_drawn.arm[buf] != s.arm_rev || s_drawn.stops[buf] != stops) {
+        s_drawn.arm[buf] = s.arm_rev;
+        s_drawn.stops[buf] = stops;
+        clipped(c, svs_arm_rect(), draw_arm);
     }
     if (ready_shown() || drive_shown() || prog_ready_shown()) {
         /* The READY card's rows when one changed, its rail line as the
@@ -815,12 +880,11 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
          * with the line wherever svs_power_rect() places it: KST's and
          * HITEC's card draws it with its rows. */
         const uint32_t rsig = ready_sig();
-        const bool power = s.drawn_power[buf] != s.power_rev;
-        const bool rows = s.rdy.drawn[buf] != rsig;
-        const bool sup = s.drawn_sup[buf] != s.sup_rev;
-        s.drawn_power[buf] = s.power_rev;
+        const bool power = s_drawn.power[buf] != s.power_rev;
+        const bool rows = ready_drawn(buf, rsig);
+        const bool sup = s_drawn.sup[buf] != s.sup_rev;
+        s_drawn.power[buf] = s.power_rev;
         if (rows) {
-            s.rdy.drawn[buf] = rsig;
             clipped(c, ready_card_rect(), ready_render);
         }
         if (power && (!rows || drive_shown())) {
@@ -837,39 +901,39 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
         if (sup && drive_shown()) {
             clipped(c, drive_set_row_rect(), drive_draw_set);
         }
-        s.drawn_sup[buf] = s.sup_rev;
+        s_drawn.sup[buf] = s.sup_rev;
     }
     if (modal_open()) {
-        if (s.warn.open && s.drawn_warn[buf] != s.warn.rev) {
-            s.drawn_warn[buf] = s.warn.rev;
+        if (s.warn.open && s_drawn.warn[buf] != s.warn.rev) {
+            s_drawn.warn[buf] = s.warn.rev;
             clipped(c, warn_apply_rect(), draw_warn_apply);
         }
-        if (s.ask.open && s.ask.hv && s.drawn_ask[buf] != s.ask.rev) {
-            s.drawn_ask[buf] = s.ask.rev;
+        if (s.ask.open && s.ask.hv && s_drawn.ask[buf] != s.ask.rev) {
+            s_drawn.ask[buf] = s.ask.rev;
             clipped(c, warn_apply_rect(), draw_ask_apply);
         }
         return;
     }
     if (ps != NULL && rows_page() < 0) {
         /* The session, when it changed; of a hold only its button. */
-        if (s.drawn_kst[buf] != prog_ps_revision(ps)) {
-            s.drawn_kst[buf] = prog_ps_revision(ps);
-            s.drawn_kst_hold[buf] = prog_ps_hold_revision(ps);
+        if (s_drawn.kst[buf] != prog_ps_revision(ps)) {
+            s_drawn.kst[buf] = prog_ps_revision(ps);
+            s_drawn.kst_hold[buf] = prog_ps_hold_revision(ps);
             clipped_session(c, overlay_area(), ps);
-        } else if (s.drawn_kst_hold[buf] != prog_ps_hold_revision(ps)) {
-            s.drawn_kst_hold[buf] = prog_ps_hold_revision(ps);
+        } else if (s_drawn.kst_hold[buf] != prog_ps_hold_revision(ps)) {
+            s_drawn.kst_hold[buf] = prog_ps_hold_revision(ps);
             clipped_session(c, prog_ps_hold_rect(ps), ps);
         }
         return;
     }
     if (rows_page() >= 0) {
-        if (s.drawn_save[buf] != save_state()) {
-            s.drawn_save[buf] = save_state();
+        if (s_drawn.save[buf] != save_state()) {
+            s_drawn.save[buf] = save_state();
             clipped(c, save_line_rect(), draw_save_line);
         }
         /* KST EXPERT MODE's hold on KST's page: its value alone. */
-        if (s.drawn_kx[buf] != s.kx_rev) {
-            s.drawn_kx[buf] = s.kx_rev;
+        if (s_drawn.kx[buf] != kx_rev()) {
+            s_drawn.kx[buf] = kx_rev();
             if (rows_page() == PG_KST) {
                 clipped(c, kx_value_rect(), draw_kx_value);
             }
@@ -883,7 +947,7 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
     if (wb_task() == UI_WB_TEST) {
         /* TEST's and LIMIT RUN's holds are the footer's (s.arm_rev):
          * nothing of the left card fades on its own. */
-        s.drawn_test[buf] = s.test_rev;
+        s_drawn.test[buf] = s.test_rev;
         return;
     }
 
@@ -893,8 +957,8 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
     }
 
     /* LIVE: the CURRENT reading when it changed, on its own. */
-    if (s.drawn_cur[buf] != s.cur_rev) {
-        s.drawn_cur[buf] = s.cur_rev;
+    if (s_drawn.cur[buf] != s.cur_rev) {
+        s_drawn.cur[buf] = s.cur_rev;
         clipped(c, cur_val_rect(), draw_cur_value);
     }
 
@@ -904,7 +968,7 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
      * frame, and the cards whole at that rate would cost most of the
      * panel's bandwidth.
      */
-    if (s.drawn_dial[buf] != s.dial_rev) {
+    if (s_drawn.dial[buf] != s.dial_rev) {
         draw_dial_part(c, buf);
     }
 
@@ -915,10 +979,10 @@ static void render_body(gfx_canvas_t *c, int buffer_index)
      */
     const int grip_r = 36;
     const int step = (int)(s.pulse * 8.0f);
-    if (!s.driving || s.drawn_pulse[buf] == step) {
+    if (!s.driving || s_drawn.pulse[buf] == step) {
         return;
     }
-    s.drawn_pulse[buf] = step;
+    s_drawn.pulse[buf] = step;
     float tx, ty;
     at_f(s.shown_deg, (float)HORN_L, &tx, &ty);
     const int gx = (int)floorf(tx) - grip_r, gy = (int)floorf(ty) - grip_r;
@@ -939,13 +1003,13 @@ static void render_list(gfx_canvas_t *c, int buf)
     /* Bits 2 and 3 of drawn_mask: the list is what the buffer holds. */
     const unsigned list_bit = 4u << buf;
     const uint32_t rev = s.sl_rev + s.sl.kp.revision + s.sl.tk.revision;
-    if ((s.drawn_mask & list_bit) != 0 && s.drawn_sl[buf] == rev) {
+    if ((s_drawn.mask & list_bit) != 0 && s_drawn.sl[buf] == rev) {
         return;
     }
-    s.drawn_sl[buf] = rev;
+    s_drawn.sl[buf] = rev;
     ui_setlist_render(&s.sl, c);
     /* The cards repaint whole when the list closes. */
-    s.drawn_mask = (s.drawn_mask & ~(1u << buf)) | list_bit;
+    s_drawn.mask = (s_drawn.mask & ~(1u << buf)) | list_bit;
 }
 
 void svs_render(gfx_canvas_t *c, int buffer_index)

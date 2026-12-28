@@ -1257,6 +1257,8 @@ SCREENS = {
     # SENSOR with two sensors listed and four other devices hidden.
     "setup-wireless-imu": ("setup-wireless-imu.png", "setup", "dark"),
     "setup-wireless-imu-cal": ("setup-wireless-imu-cal.png", "setup", "dark"),
+    # The IMU's list with ADVANCED at the pane's top.
+    "setup-wireless-imu-adv": ("setup-wireless-imu-adv.png", "setup", "dark"),
     "setup-wireless-imu-error": ("setup-wireless-imu-error.png", "setup",
                                  "dark"),
     "setup-wireless-imu-search": ("setup-wireless-imu-search.png", "setup",
@@ -1504,6 +1506,12 @@ FIT_ONLY = {
     "plane-sum-rauto-restore": (None, "plane", "dark"),
     "plane-sum-rauto-list": (None, "plane", "dark"),
     "plane-sum-limit-fail": (None, "plane", "dark"),
+    # A batch whose angle source does not answer.
+    "plane-batch-limit-silent-ready": (None, "plane", "dark"),
+    "plane-batch-limit-silent-running": (None, "plane", "dark"),
+    "plane-batch-limit-silent-search-free": (None, "plane", "dark"),
+    "plane-sum-limit-silent": (None, "plane", "dark"),
+    "plane-sum-limit-silent-one": (None, "plane", "dark"),
     "plane-sum-limit-fail-one": (None, "plane", "dark"),
     "plane-sum-limit-fail-line": (None, "plane", "dark"),
     "plane-sum-test": (None, "plane", "dark"),
@@ -1659,6 +1667,7 @@ FIT_ONLY = {
     "plane-ask-table": (None, "plane", "dark"),
     "plane-rbmod": (None, "plane", "dark"),
     "plane-rbmod-port": (None, "plane", "dark"),
+    "plane-rbmod-port-wide": (None, "plane", "dark"),
     "plane-full": (None, "plane", "dark"),
     "plane-full-name": (None, "plane", "dark"),
     "plane-new-name": (None, "plane", "dark"),
@@ -2198,6 +2207,7 @@ OVERLAY_VIEWS = {"plane-batch-near", "plane-batch-near-going",
                  "files-edit-open", "files-edit-changed", "files-edit-see25",
                  "files-edit-see50", "printer-driver",
                  "plane-new-target", "plane-edit-port", "plane-rbmod-port",
+                 "plane-rbmod-port-wide",
                  "plane-edit-saved",
                  "plane-edit-select", "plane-edit-keypad"} | {
     name for name in (*SCREENS, *FIT_ONLY) if name.startswith("band-")}

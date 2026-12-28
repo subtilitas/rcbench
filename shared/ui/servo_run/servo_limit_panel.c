@@ -56,15 +56,176 @@
 #include "servo_screen_int.h"
 #include "servo_run_int.h"
 #include "servo_screen_test.h"
+#include "servo_state_test.h"
+
+/** @brief LIMIT RUN's state: the run, what its card says beside it, its
+ *         hold, and what its end still owes. */
+typedef struct {
+    servo_limrun_t run;    /**< the limit run                            */
+    bool      prog;        /**< LIMIT RUN: SEARCH+PROG, for the session  */
+    bool      pulses;      /**< SERVO PULSES at 1000-2000, session       */
+    ui_hold_t hold;        /**< ARM + START on LIMIT RUN                 */
+    bool      down;        /**< a finger on it, the hold not fired       */
+    /** @brief The run the hold fired: the settings as they read then, the
+     *  mode and SERVO PULSES as chosen (lim_start() judges them). */
+    servo_limrun_cfg_t cfg;
+    bool      seen;        /**< it was running when last looked          */
+    bool      safe_due;    /**< it ended: SAFE once its last command
+                                is taken (lim_safe_follow())             */
+    /** @brief The run ended in a session and its LEAVE is on its way: the
+     *  box, not the programmer, stays on the left card, and the
+     *  programmer's run ends once the LEAVE has (end_due). */
+    bool      leaving;
+    bool      connect_due; /**< a node port: the CONNECT waits (nr_connect()) */
+    uint8_t   fam;         /**< the family the programmer's run began as */
+    bool      end_due;     /**< the programmer's run ends once the LEAVE
+                                has ended                                */
+    /** @brief It ended as FAIL: the supplies go off once the programmer's
+     *  run has ended (lim_seam_ended()), after a LEAVE on its way. */
+    bool      off_due;
+    const char *note;      /**< why the last START was refused, or NULL  */
+    uint32_t  changes;     /**< the meter's change count at the start    */
+    uint32_t  sig;         /**< lim_signature() as last drawn            */
+    lim_out_t out;         /**< what the run drives, as lim_start() read
+                                it                                       */
+    /* The INA3221 channel that watches the target (lim_meter_note()). */
+    bool      fast_known;  /**< fast is the channel of the last look     */
+    bool      fast_new;    /**< it changed, at fast_ms                   */
+    uint8_t   fast;        /**< settings_sensors_fast() then             */
+    uint32_t  fast_ms;     /**< the time of its last change, ms          */
+} lim_state_t;
+
+/** @brief The one instance. */
+static lim_state_t s_lim;
+
+void lim_reset(void)
+{
+    memset(&s_lim, 0, sizeof(s_lim));
+    servo_limrun_init(&s_lim.run);
+}
+
+void lim_run_clear(void)
+{
+    servo_limrun_init(&s_lim.run);
+}
+
+void lim_looked(void)
+{
+    s_lim.sig = lim_signature();
+}
+
+bool lim_mode_prog(void)
+{
+    return s_lim.prog;
+}
+
+bool lim_mode_pulses(void)
+{
+    return s_lim.pulses;
+}
+
+void lim_modes_set(bool prog, bool pulses)
+{
+    s_lim.prog   = prog;
+    s_lim.pulses = pulses;
+}
+
+bool lim_leaving(void)
+{
+    return s_lim.leaving;
+}
+
+bool lim_end_owed(void)
+{
+    return s_lim.end_due;
+}
+
+bool lim_safe_owed(void)
+{
+    return s_lim.safe_due;
+}
+
+const char *lim_note(void)
+{
+    return s_lim.note;
+}
+
+const lim_out_t *lim_out(void)
+{
+    return &s_lim.out;
+}
+
+bool lim_hold_is_down(void)
+{
+    return s_lim.down;
+}
+
+bool lim_hold_begun(void)
+{
+    return s_lim.down || s_lim.hold.held_s > 0.0f;
+}
+
+ui_hold_t *lim_hold(void)
+{
+    return &s_lim.hold;
+}
+
+void lim_hold_drop(void)
+{
+    ui_hold_reset(&s_lim.hold);
+    s_lim.down = false;
+}
+
+bool lim_hold_rest(const touch_event_t *evt, bool up)
+{
+    if (!s_lim.down) {
+        return false;
+    }
+    if (!up) {
+        /* A finger that leaves LIMIT RUN's ARM + START abandons the
+         * hold. */
+        if (gfx_rect_contains(ready_hold_rect(), evt->point.x, evt->point.y)
+            || !ui_hold_leave(&s_lim.hold)) {
+            return true;
+        }
+    } else {
+        (void)ui_hold_end(&s_lim.hold, evt, ready_hold_rect());
+    }
+    s_lim.down = false;
+    ++s.arm_rev;
+    ov_let_go();
+    return true;
+}
+
+void lim_hold_step(float dt_s)
+{
+    if (!s_lim.down) {
+        return;
+    }
+    ++s.arm_rev;
+    if (ui_hold_tick(&s_lim.hold, dt_s)) {
+        s_lim.down = false;
+        ov_let_go();
+        (void)servo_run_start(&s_lim.hold);
+    }
+}
+
+void lim_hold_flash(float dt_s)
+{
+    if (ui_hold_flashing(&s_lim.hold)) {
+        ui_hold_flash_step(&s_lim.hold, dt_s);
+        ++s.arm_rev;
+    }
+}
 
 bool servo_screen_limit_running(void)
 {
-    return servo_limrun_running(&s.lim);
+    return svs_lim_running();
 }
 
 int servo_screen_limit_phase(void)
 {
-    return (int)s.lim.phase;
+    return (int)s_lim.run.phase;
 }
 
 /* ------------------------------------------------------------ limit run */
@@ -75,7 +236,8 @@ int servo_screen_limit_phase(void)
  */
 bool lim_pd_answers(void)
 {
-    return s.have_sup && s.sup.online && !supply_screen_model();
+    const svs_told_t *told = svs_told();
+    return told->have_sup && told->sup.online && !supply_screen_model();
 }
 
 /* The rbmod carrier's port: the fixed 5V on the PROG 5V box, which the
@@ -83,8 +245,8 @@ bool lim_pd_answers(void)
  * servo rails does. */
 bool lim_fixed_supply(void)
 {
-    return !nr_on() && prog_choice_carrier() && s.drive_target >= 1u
-           && s.drive_target <= LINK_PG_PORTS_MAX;
+    return !nr_on() && prog_choice_carrier() && svs_told()->drive_target >= 1u
+           && svs_told()->drive_target <= LINK_PG_PORTS_MAX;
 }
 
 /**
@@ -104,12 +266,12 @@ bool lim_pd_feeds(void)
 void lim_meter_note(void)
 {
     const uint8_t fast = settings_sensors_fast();
-    if (s.fast_known && fast != s.fast) {
-        s.fast_new = true;
-        s.fast_ms  = test_now();
+    if (s_lim.fast_known && fast != s_lim.fast) {
+        s_lim.fast_new = true;
+        s_lim.fast_ms  = test_now();
     }
-    s.fast_known = true;
-    s.fast       = fast;
+    s_lim.fast_known = true;
+    s_lim.fast       = fast;
 }
 
 /** @brief The channel changed a moment ago, and what is missing of the meter
@@ -117,17 +279,18 @@ void lim_meter_note(void)
  *  @return true while that is so */
 static bool meter_being_set(void)
 {
+    const svs_told_t *told = svs_told();
     lim_meter_note();
-    if (s.fast_new && test_now() - s.fast_ms >= SERVO_METER_SET_MS) {
-        s.fast_new = false;
+    if (s_lim.fast_new && test_now() - s_lim.fast_ms >= SERVO_METER_SET_MS) {
+        s_lim.fast_new = false;
     }
-    return s.fast_new && s.link_up
-           && (s.src_why == SERVO_SOURCE_WHY_NONE
-               || s.src_why == SERVO_SOURCE_WHY_OFF     /* before it: none */
-               || s.src_why == SERVO_SOURCE_WHY_NOT_HELD
-               || s.src_why == SERVO_SOURCE_WHY_SILENT
-               || s.src_why == SERVO_SOURCE_WHY_NO_WINDOW
-               || s.src_why == SERVO_SOURCE_WHY_SETTLING);
+    return s_lim.fast_new && told->link_up
+           && (told->src_why == SERVO_SOURCE_WHY_NONE
+               || told->src_why == SERVO_SOURCE_WHY_OFF /* before it: none */
+               || told->src_why == SERVO_SOURCE_WHY_NOT_HELD
+               || told->src_why == SERVO_SOURCE_WHY_SILENT
+               || told->src_why == SERVO_SOURCE_WHY_NO_WINDOW
+               || told->src_why == SERVO_SOURCE_WHY_SETTLING);
 }
 
 bool lim_meter_settles(const char *why)
@@ -144,27 +307,28 @@ bool lim_meter_settles(const char *why)
  * bound as SERVO PWM (settings_sensors_set_tester_rail()). */
 const char *lim_meter_why(void)
 {
+    const svs_told_t *told = svs_told();
     if (nr_on()) {
         return nr_meter_why();      /* the node's channel stream */
     }
     const bool wait = meter_being_set()
                       && settings_sensors_fast() != LINK_SM_FAST_NONE;
-    if (wait && (s.source != SERVO_SOURCE_INA3221 || !s.have_win
-                 || s.src_why != SERVO_SOURCE_WHY_NONE)) {
+    if (wait && (told->source != SERVO_SOURCE_INA3221 || !told->have_win
+                 || told->src_why != SERVO_SOURCE_WHY_NONE)) {
         return TR(SV_LIM_INA_SETTLES);
     }
     if (settings_sensors_fast() == LINK_SM_FAST_NONE
-        || s.src_why == SERVO_SOURCE_WHY_OFF
-        || s.src_why == SERVO_SOURCE_WHY_OLD
-        || s.src_why == SERVO_SOURCE_WHY_NOT_HELD) {
+        || told->src_why == SERVO_SOURCE_WHY_OFF
+        || told->src_why == SERVO_SOURCE_WHY_OLD
+        || told->src_why == SERVO_SOURCE_WHY_NOT_HELD) {
         return TR(SV_LIM_INA_SETUP);
     }
-    if (!s.link_up || s.src_why == SERVO_SOURCE_WHY_NO_LINK
-        || s.src_why == SERVO_SOURCE_WHY_SILENT
-        || s.src_why == SERVO_SOURCE_WHY_RESET) {
+    if (!told->link_up || told->src_why == SERVO_SOURCE_WHY_NO_LINK
+        || told->src_why == SERVO_SOURCE_WHY_SILENT
+        || told->src_why == SERVO_SOURCE_WHY_RESET) {
         return TR(SV_LIM_INA_OFFLINE);
     }
-    if (s.source != SERVO_SOURCE_INA3221 || !s.have_win) {
+    if (told->source != SERVO_SOURCE_INA3221 || !told->have_win) {
         return TR(SV_LIM_INA_NO_WIN);
     }
     return NULL;
@@ -185,7 +349,7 @@ const char *lim_pwm_why(void)
     /* Off: TARGET opens the port's entry on OUTPUTS, which switches it
      * on, and takes the tap only on a bench that is not ARMED
      * (target_locked_for()). */
-    return (s.gate.armed || s.bench_armed) ? TR(SV_LIM_PWM_OFF_ARMED)
+    return (svs_armed() || svs_bench_armed()) ? TR(SV_LIM_PWM_OFF_ARMED)
                                            : TR(SV_LIM_PWM_OFF);
 }
 
@@ -195,20 +359,22 @@ const char *lim_pwm_why(void)
  * the rbmod carrier's port the PROG 5V box on stands for the PD mini. */
 const char *lim_prog_why(void)
 {
+    const svs_told_t *told = svs_told();
     if (nr_on()) {
         /* A node port: the programmer free, and the node's half of it
          * (prog_node.h); the port's switch cycles the servo's supply. */
-        if (servo_limrun_running(&s.lim)) {
+        if (svs_lim_running()) {
             return NULL;
         }
         return (prog_reg_servo_holds() || !lim_seam_ready(lim_family()))
                    ? TR(SV_LIM_PROG_BUSY) : nr_prog_why();
     }
-    if (s.drive_target == 0u || s.drive_target == SERVO_SCREEN_TARGET_UNKNOWN
-        || s.drive_target == SERVO_SCREEN_TARGET_NO_LINK) {
+    if (told->drive_target == 0u
+        || told->drive_target == SERVO_SCREEN_TARGET_UNKNOWN
+        || told->drive_target == SERVO_SCREEN_TARGET_NO_LINK) {
         return TR(SV_LIM_PROG_PORT);
     }
-    if (!servo_limrun_running(&s.lim)
+    if (!svs_lim_running()
         && (prog_reg_servo_holds() || !lim_seam_ready(lim_family()))) {
         return TR(SV_LIM_PROG_BUSY);
     }
@@ -225,15 +391,15 @@ const char *lim_prog_why(void)
     /* A PD mini that answers with its output off, on a rail fed from
      * elsewhere: the read session's ENTER would switch it on beside that
      * supply, and the run ends on an output switched on. */
-    if (!servo_limrun_running(&s.lim) && lim_pd_feeds() && !s.sup.output) {
+    if (!svs_lim_running() && lim_pd_feeds() && !told->sup.output) {
         return TR(SV_LIM_PROG_PD_OFF);
     }
     /* No PD mini to set: an external supply, or the model.  The servo
      * rail as the INA3221's last window read it holds the same 4.8V the
      * IOmcu asks of a PD mini, which it cannot check here.  At the
      * start only: the rail is the run's to watch after it. */
-    if (!servo_limrun_running(&s.lim) && !lim_pd_feeds()
-        && (!s.win.voltage || s.win.mean_mv < KST_PORT_SUPPLY_MIN_MV)) {
+    if (!svs_lim_running() && !lim_pd_feeds()
+        && (!told->win.voltage || told->win.mean_mv < KST_PORT_SUPPLY_MIN_MV)) {
         return TR(SV_LIM_PROG_RAIL);
     }
     return NULL;
@@ -259,7 +425,7 @@ const char *lim_prog_why(void)
 const char *lim_write_why(void)
 {
     /* A node port's switch cycles the servo for each session. */
-    if (nr_on() || !lim_reads() || servo_limrun_running(&s.lim) || lim_pd_feeds()
+    if (nr_on() || !lim_reads() || svs_lim_running() || lim_pd_feeds()
         || lim_family() == SERVO_LIMRUN_FAM_HITEC_D) {
         return NULL;
     }
@@ -287,8 +453,8 @@ static void lim_cfg(servo_limrun_cfg_t *c)
     c->fine_sign   = c->fine ? svs_run_cfg()->fine_sign : 0u;
     c->center_only = lim_center_only() && !c->fine;
     c->read       = lim_reads();
-    c->program    = c->read && s.lim_prog;
-    c->set_pulses = c->read && s.lim_pulses
+    c->program    = c->read && s_lim.prog;
+    c->set_pulses = c->read && s_lim.pulses
                     && lim_family() == SERVO_LIMRUN_FAM_KST;
     c->family     = c->read ? lim_family() : (uint8_t)SERVO_LIMRUN_FAM_KST;
     svs_run_asks(lim_center_only() ? NULL : svs_run_cfg(), &c->ask);
@@ -299,6 +465,7 @@ static void lim_cfg(servo_limrun_cfg_t *c)
     nr_run_lines(c->output, sizeof(c->output), c->meter, sizeof(c->meter),
                  &c->shunt_dmohm);
     c->enc_on = enc_on_now() && !lim_center_only();
+    c->enc_silent = enc_silent_now() && !lim_center_only();
     (void)enc_name(c->source, sizeof(c->source));
     c->enc_imu = enc_wireless();
     c->enc_node = (enc_src() == SERVO_ANGLE_NODE);
@@ -320,6 +487,7 @@ static void lim_cfg(servo_limrun_cfg_t *c)
  */
 static bool lim_apply(const servo_limrun_do_t *d)
 {
+    const svs_told_t *told = svs_told();
     bool again = false;
     if (d->command && value_live() && nr_cmd_ok(d->cmd_us)) {
         s.commanded_deg = us_to_deg(d->cmd_us);
@@ -332,7 +500,7 @@ static bool lim_apply(const servo_limrun_do_t *d)
          * 5V, on a node port its rail and the port, else the PD mini. */
         svs_run_off();
     }
-    if (d->pause && !nr_on() && (lim_fixed_supply() || s.lim.own_off)) {
+    if (d->pause && !nr_on() && (lim_fixed_supply() || s_lim.run.own_off)) {
         /* An end's question: the supply off, where a session switches it
          * on again.  A node port's rail is the node's to keep: its run has
          * no way to switch it, so the port is SAFE alone. */
@@ -344,7 +512,7 @@ static bool lim_apply(const servo_limrun_do_t *d)
     if (d->disarm) {
         /* The run's own SAFE, as DISARM does it: not the operator's, so
          * the run goes on (lim_end_now()). */
-        value_edge(ui_value_ask_leave(&s.gate), SERVO_TEST_AB_DISARMED);
+        svs_arm_leave(SERVO_TEST_AB_DISARMED);
         post(SERVO_CMD_DISARM, 0);
         ++s.arm_rev;
     }
@@ -352,33 +520,34 @@ static bool lim_apply(const servo_limrun_do_t *d)
         post(SERVO_CMD_ARM, 0);
         ++s.arm_rev;
     }
-    const uint8_t fam = s.lim.cfg.family;
+    const uint8_t fam = s_lim.run.cfg.family;
     bool taken = true;
     if (d->connect && lim_pd_feeds()
-        && ((!s.sup.output && !s.lim.own_off) || !s.lim.sup_online)) {
+        && ((!told->sup.output && !s_lim.run.own_off)
+            || !s_lim.run.sup_online)) {
         /* A PD mini the run did not start with, or one whose output is
          * off: the session would switch it on beside the rail's feed.
          * The run ends as a reading outside a session ends it. */
-        servo_limrun_supply_refused(&s.lim, s.sup.output, test_now());
+        servo_limrun_supply_refused(&s_lim.run, told->sup.output, test_now());
         again = true;
     } else if (d->connect) {
         /* 5.0V, whatever the programmers' own voltage reads; the PD
          * mini's current limit, or the programmers' without one. */
-        lim_seam_turn(&s.lim_fam, fam);
+        lim_seam_turn(&s_lim.fam, fam);
         taken = lim_seam_connect(fam, SERVO_LIMRUN_SUPPLY_MV, rsup_ma(),
-                                 servo_limrun_probes(&s.lim));
+                                 servo_limrun_probes(&s_lim.run));
     } else if (d->write) {
         taken = lim_seam_write(fam, d->angle);
     } else if (d->pulses) {
         taken = lim_seam_pulses(fam, d->pulse_dus);
     } else if (d->center) {
-        taken = lim_fine_write(d->center_dus);
+        taken = lim_fine_write(&s_lim.run, d->center_dus);
     } else if (d->leave) {
         taken = lim_seam_leave(fam);
-        s.lim_leaving = taken && !servo_limrun_running(&s.lim);
+        s_lim.leaving = taken && !svs_lim_running();
     }
     if (!taken) {
-        servo_limrun_refused(&s.lim, test_now());
+        servo_limrun_refused(&s_lim.run, test_now());
         again = true;
     }
     return !again;
@@ -393,20 +562,20 @@ static void lim_step(void)
     for (int k = 0; k < 2; ++k) {
         const servo_limrun_in_t in = {
             .live      = value_live(),
-            .safe      = !bench_arming() && !s.gate.armed
+            .safe      = !bench_arming() && !svs_armed()
                          && nr_safe(),
             .enc_valid = enc_shown()
-                         && (enc_wireless() || s.enc_held),
+                         && (enc_wireless() || svs_told()->enc_held),
             .enc_deg   = enc_deg_now(),
-            .still_ms  = s.ra.still_ms,
+            .still_ms  = rauto_still_ms(),
             .grav      = svs_grav_now(),
             .ack_age_ms = lim_fine_ack_age(),
         };
         servo_limrun_do_t d;
-        servo_limrun_step(&s.lim, test_now(), &in, &d);
+        servo_limrun_step(&s_lim.run, test_now(), &in, &d);
         srn_go_word();
-        d.connect = nr_connect(&s.lim_connect_due, d.connect,
-                               servo_limrun_running(&s.lim));
+        d.connect = nr_connect(&s_lim.connect_due, d.connect,
+                               svs_lim_running());
         test_tell();
         if (lim_apply(&d)) {
             break;
@@ -419,26 +588,26 @@ static void lim_step(void)
  */
 static void lim_poll(void)
 {
-    if (!servo_limrun_programming(&s.lim)) {
+    if (!servo_limrun_programming(&s_lim.run)) {
         return;
     }
-    const uint8_t fam = s.lim.cfg.family;
+    const uint8_t fam = s_lim.run.cfg.family;
     bool ok = false;
-    if (s.lim.phase == SERVO_LIMRUN_PH_ASK_SERVO && !lim_seam_holds(fam)) {
-        servo_limrun_refused(&s.lim, test_now());
+    if (s_lim.run.phase == SERVO_LIMRUN_PH_ASK_SERVO && !lim_seam_holds(fam)) {
+        servo_limrun_refused(&s_lim.run, test_now());
         return;
     }
     if (!lim_seam_poll(fam, &ok)) {
         return;
     }
-    if (s.lim.cfg.fine) {
-        lim_fine_poll(ok);
+    if (s_lim.run.cfg.fine) {
+        lim_fine_poll(&s_lim.run, ok);
         ++s.ctrl_rev;
         return;
     }
     servo_limrun_servo_t sv;
     memset(&sv, 0, sizeof(sv));
-    switch (s.lim.phase) {
+    switch (s_lim.run.phase) {
     case SERVO_LIMRUN_PH_CONNECT:
         if (!ok) {
             /* The CONNECT failed.  One that no servo answered is the first
@@ -446,16 +615,16 @@ static void lim_poll(void)
              * and the LEAVE the run asks gives it back.  Any other end is
              * a failed session. */
             if (lim_seam_no_servo(fam)) {
-                servo_limrun_no_servo(&s.lim, test_now());
+                servo_limrun_no_servo(&s_lim.run, test_now());
             } else {
-                servo_limrun_refused(&s.lim, test_now());
+                servo_limrun_refused(&s_lim.run, test_now());
             }
             break;
         }
         (void)lim_seam_servo(fam, &sv);
         /* No backup at a CONNECT: the programmer's is an earlier run's
          * until this run's first write (servo_limrun_backup()). */
-        servo_limrun_connected(&s.lim, &sv, test_now());
+        servo_limrun_connected(&s_lim.run, &sv, test_now());
         break;
     case SERVO_LIMRUN_PH_WRITE:
         if (ok) {
@@ -463,18 +632,19 @@ static void lim_poll(void)
         }
         /* The file saved before the run's first write, sent whether it
          * ended well or not. */
-        servo_limrun_backup(&s.lim, lim_seam_backup(fam));
-        servo_orig_keep_name(s.lim.servo.record, sizeof(s.lim.servo.record));
-        if (s.lim.pulse_op) {
-            servo_limrun_pulsed(&s.lim, ok, ok ? sv.pulse_dus : NULL,
+        servo_limrun_backup(&s_lim.run, lim_seam_backup(fam));
+        servo_orig_keep_name(s_lim.run.servo.record,
+                             sizeof(s_lim.run.servo.record));
+        if (s_lim.run.pulse_op) {
+            servo_limrun_pulsed(&s_lim.run, ok, ok ? sv.pulse_dus : NULL,
                                 test_now());
         } else {
-            servo_limrun_written(&s.lim, ok, ok ? sv.angle : NULL,
+            servo_limrun_written(&s_lim.run, ok, ok ? sv.angle : NULL,
                                  test_now());
         }
         break;
     case SERVO_LIMRUN_PH_LEAVE:
-        servo_limrun_left(&s.lim, ok, test_now());
+        servo_limrun_left(&s_lim.run, ok, test_now());
         break;
     default:
         break;
@@ -490,9 +660,9 @@ static void lim_poll(void)
  */
 static void lim_seam_ended(void)
 {
-    lim_seam_end(s.lim_fam);
-    if (s.lim_off_due) {
-        s.lim_off_due = false;
+    lim_seam_end(s_lim.fam);
+    if (s_lim.off_due) {
+        s_lim.off_due = false;
         svs_supplies_off();
         ++s.sup_rev;
         ++s.power_rev;
@@ -506,29 +676,31 @@ static void lim_seam_ended(void)
  */
 static void lim_ended(void)
 {
-    if (!s.lim_seen || servo_limrun_running(&s.lim)) {
+    if (!s_lim.seen || svs_lim_running()) {
         return;
     }
-    s.lim_seen = false;
-    s.lim_safe_due = true;
-    s.lim_off_due = s.lim.verdict == SERVO_LIMRUN_FAIL;
+    s_lim.seen = false;
+    s_lim.safe_due = true;
+    s_lim.off_due = s_lim.run.verdict == SERVO_LIMRUN_FAIL;
     /* The center run asked SAFE and the node's OFFs by itself already
      * (svs_run_off()); asked here again they change nothing. */
-    nr_done(s.lim.verdict == SERVO_LIMRUN_FAIL
-            || s.lim.verdict == SERVO_LIMRUN_ABORTED || s.lim.return_cut
-            || s.lim.cfg.center_only || s.lim.cfg.fine,
-            servo_limrun_why_error(s.lim.why, s.lim.test_why),
-            servo_limrun_why_str(&s.lim));
-    svs_error_limit();
+    nr_done(s_lim.run.verdict == SERVO_LIMRUN_FAIL
+            || s_lim.run.verdict == SERVO_LIMRUN_ABORTED || s_lim.run.return_cut
+            || s_lim.run.cfg.center_only || s_lim.run.cfg.fine,
+            servo_limrun_why_error(s_lim.run.why, s_lim.run.test_why),
+            servo_limrun_why_str(&s_lim.run));
+    svs_error_limit(&s_lim.run);
     /* A run ended with a write on its way: no answer handed the file over,
      * and the session's own backup, saved before that write, holds the
      * servo as the run found it. */
-    if (servo_limrun_restore(&s.lim)) {
-        servo_limrun_backup(&s.lim, lim_seam_backup_kept(s.lim.cfg.family));
-        servo_orig_keep_name(s.lim.servo.record, sizeof(s.lim.servo.record));
+    if (servo_limrun_restore(&s_lim.run)) {
+        servo_limrun_backup(&s_lim.run,
+                            lim_seam_backup_kept(s_lim.run.cfg.family));
+        servo_orig_keep_name(s_lim.run.servo.record,
+                             sizeof(s_lim.run.servo.record));
     }
-    if (s.lim.cfg.read) {
-        const servo_limrun_t *r = &s.lim;
+    if (s_lim.run.cfg.read) {
+        const servo_limrun_t *r = &s_lim.run;
         const int8_t side[2] = { r->mapped ? r->reg_side[0] : (int8_t)-1,
                                  r->mapped ? r->reg_side[1] : (int8_t)-1 };
         lim_seam_result(r->verdict == SERVO_LIMRUN_PASS,
@@ -537,12 +709,12 @@ static void lim_ended(void)
     lim_fine_ended();
     /* A LEAVE on its way is the run's to the end: the programmer's run, and
      * the supply values it keeps, end when the port is back. */
-    if (s.lim_leaving) {
-        s.lim_end_due = true;
+    if (s_lim.leaving) {
+        s_lim.end_due = true;
     } else {
         lim_seam_ended();
     }
-    if (s.lim.verdict == SERVO_LIMRUN_ABORTED) {
+    if (s_lim.run.verdict == SERVO_LIMRUN_ABORTED) {
         prog_run_stopped();
     }
     test_tell();
@@ -554,11 +726,11 @@ static void lim_ended(void)
  * or, refused, still in programming.  Whichever screen is up. */
 void lim_leave_follow(void)
 {
-    if (s.lim_leaving && !lim_seam_leaving(s.lim.cfg.family)) {
-        s.lim_leaving = false;
+    if (s_lim.leaving && !lim_seam_leaving(s_lim.run.cfg.family)) {
+        s_lim.leaving = false;
     }
-    if (s.lim_end_due && !s.lim_leaving) {
-        s.lim_end_due = false;
+    if (s_lim.end_due && !s_lim.leaving) {
+        s_lim.end_due = false;
         lim_seam_ended();
     }
 }
@@ -568,20 +740,20 @@ void lim_leave_follow(void)
  * bench or holds the programmer is the run's own and ends nothing. */
 void lim_end_now(servo_test_abort_t why)
 {
-    if (!servo_limrun_running(&s.lim)) {
+    if (!svs_lim_running()) {
         return;
     }
-    if (why == SERVO_TEST_AB_DISARMED && servo_limrun_switching(&s.lim)) {
+    if (why == SERVO_TEST_AB_DISARMED && servo_limrun_switching(&s_lim.run)) {
         return;
     }
-    servo_limrun_abort(&s.lim, why, test_now());
+    servo_limrun_abort(&s_lim.run, why, test_now());
     lim_step();
     lim_ended();
 }
 
 bool lim_answer(servo_ask_kind_t kind, bool go_on)
 {
-    if (!servo_limrun_answer(&s.lim, kind, go_on, test_now())) {
+    if (!servo_limrun_answer(&s_lim.run, kind, go_on, test_now())) {
         return false;
     }
     lim_step();
@@ -591,7 +763,7 @@ bool lim_answer(servo_ask_kind_t kind, bool go_on)
 
 bool lim_answer_end(uint8_t side, bool write_held)
 {
-    if (!servo_limrun_answer_end(&s.lim, side, write_held, test_now())) {
+    if (!servo_limrun_answer_end(&s_lim.run, side, write_held, test_now())) {
         return false;
     }
     lim_step();
@@ -601,7 +773,7 @@ bool lim_answer_end(uint8_t side, bool write_held)
 
 bool lim_fine_do(servo_fine_ask_t ask)
 {
-    if (!servo_limrun_fine_do(&s.lim, ask, test_now())) {
+    if (!servo_limrun_fine_do(&s_lim.run, ask, test_now())) {
         return false;
     }
     lim_step();
@@ -611,7 +783,7 @@ bool lim_fine_do(servo_fine_ask_t ask)
 
 bool lim_go_on(void)
 {
-    if (!servo_limrun_go(&s.lim, test_now())) {
+    if (!servo_limrun_go(&s_lim.run, test_now())) {
         return false;
     }
     lim_step();
@@ -630,13 +802,14 @@ bool lim_center_only(void)
  * start and nothing else. */
 void lim_meter_follow(servo_source_id_t id, uint32_t changes)
 {
-    if (!servo_limrun_running(&s.lim) || nr_on()
-        || (id == SERVO_SOURCE_INA3221 && changes == s.lim_changes)) {
+    const svs_told_t *told = svs_told();
+    if (!svs_lim_running() || nr_on()
+        || (id == SERVO_SOURCE_INA3221 && changes == s_lim.changes)) {
         return;
     }
     servo_test_abort_t why = SERVO_TEST_AB_INA_METER;
-    if (s.have_drop && (int32_t)(s.drop_at - s.lim_changes) > 0) {
-        why = test_abort_of(s.drop_why);
+    if (told->have_drop && (int32_t)(told->drop_at - s_lim.changes) > 0) {
+        why = test_abort_of(told->drop_why);
     }
     lim_end_now(why);
 }
@@ -646,9 +819,9 @@ void lim_meter_follow(servo_source_id_t id, uint32_t changes)
  * on these whatever changes while the steps take their time. */
 void lim_begin(void)
 {
-    ui_hold_spend(&s.lim_hold);         /* its flash runs on */
-    s.lim_down = false;
-    s.lim_note = NULL;
+    ui_hold_spend(&s_lim.hold);         /* its flash runs on */
+    s_lim.down = false;
+    s_lim.note = NULL;
     ++s.test_rev;
     ++s.ctrl_rev;
     ++s.arm_rev;
@@ -657,10 +830,10 @@ void lim_begin(void)
     }
     /* The PD mini to 5.0V before the steps switch it on. */
     if (!rsup_begin()) {
-        s.lim_note = TR(SV_RUN_PD_SET);
+        s_lim.note = TR(SV_RUN_PD_SET);
         return;
     }
-    lim_cfg(&s.lim_cfg);
+    lim_cfg(&s_lim.cfg);
     (void)svs_seq_begin();
 }
 
@@ -672,11 +845,12 @@ void lim_begin(void)
  */
 static bool lim_start(void)
 {
-    s.lim_note = lim_blocked();
-    if (s.lim_note != NULL) {
+    const svs_told_t *told = svs_told();
+    s_lim.note = lim_blocked();
+    if (s_lim.note != NULL) {
         return false;
     }
-    servo_limrun_cfg_t c = s.lim_cfg;
+    servo_limrun_cfg_t c = s_lim.cfg;
     const bool writes = c.read && lim_prog_why() == NULL
                         && lim_write_why() == NULL;
     c.program    = c.program && writes;
@@ -685,27 +859,27 @@ static bool lim_start(void)
      * switched on. */
     nr_run_lines(c.output, sizeof(c.output), NULL, 0u, NULL);
     c.from_us = svs_out_us();
-    if (!servo_limrun_start(&s.lim, &c, test_now())) {
-        s.lim_note = TR(SV_LIM_REFUSED);
+    if (!servo_limrun_start(&s_lim.run, &c, test_now())) {
+        s_lim.note = TR(SV_LIM_REFUSED);
         return false;
     }
     svs_run_went();
     /* The same output for the card, which words it at each draw. */
-    s.lim_out.node   = (uint8_t)servo_node_target();
-    s.lim_out.target = s.drive_target;
-    s.lim_out.gpio   = s.drive_pin;
-    s.lim_out.pwm    = s.drive_pwm;
-    s.lim_out.known  = s.pins_known;
-    s.lim_out.pins   = s.pins;
-    s.lim_out.proto  = s.pin_proto;
-    s.lim_changes = s.changes;
-    s.lim_safe_due = false;
+    s_lim.out.node   = (uint8_t)servo_node_target();
+    s_lim.out.target = told->drive_target;
+    s_lim.out.gpio   = told->drive_pin;
+    s_lim.out.pwm    = told->drive_pwm;
+    s_lim.out.known  = told->pins_known;
+    s_lim.out.pins   = told->pins;
+    s_lim.out.proto  = told->pin_proto;
+    s_lim.changes = told->changes;
+    s_lim.safe_due = false;
     if (!nr_begin()) {
         /* A node port without its stream: ended before anything moves. */
-        servo_limrun_abort(&s.lim, SERVO_TEST_AB_SNODE_LOST, test_now());
+        servo_limrun_abort(&s_lim.run, SERVO_TEST_AB_SNODE_LOST, test_now());
     }
     if (c.read || c.fine) {
-        s.lim_fam = c.family;
+        s_lim.fam = c.family;
         lim_seam_begin(c.family);
     }
     if (!lim_no_pd()) {
@@ -714,24 +888,22 @@ static bool lim_start(void)
          * run.  Not on the carrier's port, whose supply is the PROG 5V. */
         servo_test_reading_t r;
         memset(&r, 0, sizeof(r));
-        if (s.have_sup) {
-            r = test_reading_of(&s.sup);
+        if (told->have_sup) {
+            r = test_reading_of(&told->sup);
         }
-        servo_limrun_supply(&s.lim, &r, test_now());
+        servo_limrun_supply(&s_lim.run, &r, test_now());
     }
-    if (!s.enc_valid && !s.enc_no_magnet) {
+    if (!told->enc_valid && !told->enc_no_magnet) {
         /* An encoder not answering as the run starts: a gap from here,
          * ridden through for SERVO_GAP_MAX_MS (servo_limrun_encoder()). */
         const servo_test_enc_t none = { .valid = false,
                                         .taken_ms = test_now() };
-        servo_limrun_encoder(&s.lim, &none);
+        servo_limrun_encoder(&s_lim.run, &none);
     }
     test_tell();
     stop_sweep();
-    s.lim_seen   = true;
-    s.lim_file   = 0;
-    s.lim_report = false;
-    s.lim_off    = !settings_get_bool(SET_LOG_USER);   /* USER LOGS */
+    s_lim.seen   = true;
+    svs_run_file_begin(PEEK_LIM);
     close_panels();
     lim_seam_close_pages();
     servo_invalidate();
@@ -756,10 +928,10 @@ bool lim_hold_down(const touch_event_t *evt)
         return true;                /* one press at a time */
     }
     ov_take(evt, OP_LIM_START, -1);
-    s.lim_note = NULL;
+    s_lim.note = NULL;
     if (lim_hold_blocked(NULL) == NULL) {
-        s.lim_down = true;
-        servo_run_press(&s.lim_hold, TX_HOLD_HINT_LIMIT_RUN, false);
+        s_lim.down = true;
+        servo_run_press(&s_lim.hold, TX_HOLD_HINT_LIMIT_RUN, false);
     }
     ++s.arm_rev;
     return true;
@@ -770,43 +942,44 @@ bool lim_hold_down(const touch_event_t *evt)
  *         sequence's last step. */
 static void lim_hold_frame(void)
 {
-    if (s.lim_down) {
+    if (s_lim.down) {
         ++s.arm_rev;
-        if (lim_hold_blocked(NULL) != NULL && ui_hold_leave(&s.lim_hold)) {
-            s.lim_down = false;
+        if (lim_hold_blocked(NULL) != NULL && ui_hold_leave(&s_lim.hold)) {
+            s_lim.down = false;
             ov_let_go();
         }
     }
     if (s.fn == SERVO_FN_LIMRUN && svs_seq_busy()
         && svs_seq_frame(lim_hold_blocked(NULL))) {
         const bool ok = lim_start();
-        svs_seq_started(ok, s.lim_note);
+        svs_seq_started(ok, s_lim.note);
     }
 }
 
 bool lim_node_asks(void)
 {
-    return servo_limrun_running(&s.lim)
-           && s.lim.phase == SERVO_LIMRUN_PH_ARM && nr_on()
+    return svs_lim_running()
+           && s_lim.run.phase == SERVO_LIMRUN_PH_ARM && nr_on()
            && srvn_asking(srvn_screen_view());
 }
 
 /* What the left card shows of the run and the gate, as one number. */
 uint32_t lim_signature(void)
 {
-    const servo_limrun_t *r = &s.lim;
+    const servo_limrun_t *r = &s_lim.run;
+    const svs_run_file_t *lf = svs_run_file(PEEK_LIM);
     const uint32_t f[] = {
         (uint32_t)r->state, (uint32_t)r->phase, (uint32_t)r->side,
-        (uint32_t)r->cmd_us, (uint32_t)r->writes, (uint32_t)(s.lim_file + 2),
-        s.lim_report ? 1u : 0u, s.lim_off ? 1u : 0u,
+        (uint32_t)r->cmd_us, (uint32_t)r->writes, (uint32_t)(lf->number + 2),
+        lf->report ? 1u : 0u, lf->off ? 1u : 0u,
         (uint32_t)(uintptr_t)lim_blocked(),
         (uint32_t)(uintptr_t)lim_hold_blocked(NULL),
         (uint32_t)(uintptr_t)lim_prog_why(),
         (uint32_t)(uintptr_t)lim_write_note(),
-        (uint32_t)(uintptr_t)s.lim_note,
+        (uint32_t)(uintptr_t)s_lim.note,
         (uint32_t)(uintptr_t)svs_seq_failure(),
-        (uint32_t)servo_seq_step_now(&s.rdy.seq),
-        (s.lim_prog ? 1u : 0u) | (s.lim_pulses ? 2u : 0u)
+        (uint32_t)servo_seq_step_now(svs_seq()),
+        (s_lim.prog ? 1u : 0u) | (s_lim.pulses ? 2u : 0u)
             | ((uint32_t)lim_family() << 2),
         svs_gk_sig(GRAPH_KEY_LIMIT), ea_signature(),
         (lim_node_asks() ? 1u : 0u) | (srn_card_here() ? 2u : 0u),
@@ -824,12 +997,12 @@ uint32_t lim_signature(void)
  *         under a DISARM; an abort and a FAIL asked SAFE in the same step. */
 static void lim_safe_follow(void)
 {
-    if (!s.lim_safe_due || servo_limrun_running(&s.lim)
+    if (!s_lim.safe_due || svs_lim_running()
         || s.pending.kind != SERVO_CMD_NONE) {
         return;
     }
-    s.lim_safe_due = false;
-    if (value_live() || s.gate.arm_asked) {
+    s_lim.safe_due = false;
+    if (value_live() || svs_arm_asked()) {
         svs_ask_disarm();
         ++s.arm_rev;
     }
@@ -848,11 +1021,53 @@ void lim_tick(float dt_s)
     lim_safe_follow();
     /* LIMIT RUN's left card and READY card, where they show. */
     const uint32_t sig = lim_signature();
-    if (sig != s.lim_sig) {
-        s.lim_sig = sig;
+    if (sig != s_lim.sig) {
+        s_lim.sig = sig;
         ++s.test_rev;
         if (s.fn == SERVO_FN_LIMRUN) {
             ++s.ctrl_rev;
         }
     }
+}
+
+/* ------------------------------------------- what reaches it, and its state */
+
+const servo_limrun_t *svs_lim(void)
+{
+    return &s_lim.run;
+}
+
+bool svs_lim_running(void)
+{
+    return servo_limrun_running(&s_lim.run);
+}
+
+servo_limrun_t *servo_state_lim(void)
+{
+    return &s_lim.run;
+}
+
+servo_test_out_t lim_outbox_peek(const char **text)
+{
+    return servo_limrun_peek(&s_lim.run, text);
+}
+
+void lim_outbox_pop(void)
+{
+    servo_limrun_pop(&s_lim.run);
+}
+
+void lim_feed_encoder(const servo_test_enc_t *e)
+{
+    servo_limrun_encoder(&s_lim.run, e);
+}
+
+void lim_feed_supply(const servo_test_reading_t *r)
+{
+    servo_limrun_supply(&s_lim.run, r, test_now());
+}
+
+void lim_feed_window(const servo_test_win_t *w)
+{
+    servo_limrun_window(&s_lim.run, w);
 }

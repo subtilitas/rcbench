@@ -28,6 +28,7 @@
  * - a_tap_on_stop_run_ends_auto_at_once
  * - zero_and_reset_max_are_refused_while_auto_runs
  * - a_supply_set_anew_outside_a_session_ends_auto
+ * - every_change_of_the_supply_ends_auto_with_its_reason
  * - with_user_logs_off_auto_hands_the_logger_nothing
  * - another_angle_source_drops_the_zero_and_ends_auto
  * - the_knob_moves_nothing_while_auto_runs
@@ -426,6 +427,62 @@ TEST_CASE(a_supply_set_anew_outside_a_session_ends_auto)
              ui_servo_str(SERVO_STR_ABORTED),
              ui_servo_str(SERVO_STR_L_WHY_SUPPLY));
     CHECK_STR_EQ(rauto_line(1, b, sizeof(b)), want);
+}
+
+/** @brief AUTO, started from a hold, at its first settled measure. */
+static void ra_measuring(void)
+{
+    ra_setup(true, true);
+    ra_hold_start();
+    for (int i = 0; i < 400000 && servo_screen_rauto_running()
+                    && servo_screen_rauto_phase() != SERVO_RAUTO_PH_SETTLE;
+         ++i) {
+        ra_ms(1u);
+    }
+    CHECK_EQ(servo_screen_rauto_phase(), SERVO_RAUTO_PH_SETTLE);
+}
+
+/* The PD mini lost, tripped, off, or its current limit moved in a measure,
+ * outside the programmer's sessions: ABORTED with that reason at the
+ * reading, SAFE, the supply off.  The same reading again ends nothing. */
+TEST_CASE(every_change_of_the_supply_ends_auto_with_its_reason)
+{
+    static const servo_str_t k_why[] = {
+        SERVO_STR_AB_SUPPLY_LOST, SERVO_STR_AB_TRIPPED,
+        SERVO_STR_AB_SUPPLY_OFF, SERVO_STR_L_WHY_SUPPLY,
+    };
+    for (size_t how = 0u; how < sizeof(k_why) / sizeof(k_why[0]); ++how) {
+        ra_measuring();
+        supply_state_t st;
+        memset(&st, 0, sizeof(st));
+        st.online = true;
+        st.ok = SUPPLY_OK_VOLTAGE | SUPPLY_OK_CURRENT;
+        st.output = true;
+        st.set_v = supply_screen_set_v();
+        st.set_i = supply_screen_set_i();
+        st.v = st.set_v;
+        st.samples = 1u;
+        st.taken_ms = g_rig.ms;
+        st.stamped = true;
+        servo_screen_supply(&st);
+        CHECK(servo_screen_rauto_running());
+        switch (how) {
+        case 0u: st.online = false; break;
+        case 1u: st.trip = 1u; break;
+        case 2u: st.output = false; break;
+        default: st.set_i += 0.1f; break;
+        }
+        st.samples = 2u;
+        servo_screen_supply(&st);
+        CHECK(!servo_screen_rauto_running());
+        char b[96], want[96];
+        snprintf(want, sizeof(want), TR(RA_LAST),
+                 ui_servo_str(SERVO_STR_ABORTED), ui_servo_str(k_why[how]));
+        CHECK_STR_EQ(rauto_line(1, b, sizeof(b)), want);
+        ra_ms(3000u);
+        CHECK(!ra.armed);
+        CHECK(!g_rig.sup_on);
+    }
 }
 
 /* USER LOGS off on SETUP > SD CARD: the run hands out no OPEN and no line,
@@ -1132,6 +1189,7 @@ int main(void)
     RUN(the_search_drives_the_margins_range_and_a_stop_leaves_the_bench_range);
     RUN(zero_and_reset_max_are_refused_while_auto_runs);
     RUN(a_supply_set_anew_outside_a_session_ends_auto);
+    RUN(every_change_of_the_supply_ends_auto_with_its_reason);
     RUN(with_user_logs_off_auto_hands_the_logger_nothing);
     RUN(another_angle_source_drops_the_zero_and_ends_auto);
     RUN(a_start_from_a_held_pulse_ramps_from_it);

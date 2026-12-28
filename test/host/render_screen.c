@@ -6473,11 +6473,12 @@ static void pose_shown_setup(ui_screen_id_t id, const char *view)
         setup_tile(SET_CAT_APP);
         setup_scroll_rows(4);
     }
-    /* PANEL scrolled to its end: Hardware stop, stored ON. */
+    /* PANEL scrolled to Knob range: Hardware stop, stored ON, About rcbench
+     * and ADVANCED with its first rows. */
     if (strcmp(view, "setup-hw-stop") == 0) {
         setup_tile(SET_CAT_APP);
         setup_scroll_rows(5);
-        setup_scroll_rows(5);
+        setup_scroll_rows(2);
     }
     /* SETUP's SD CARD: AUTO LOGS and USER LOGS, and the two folders. */
     if (strcmp(view, "setup-card") == 0) {

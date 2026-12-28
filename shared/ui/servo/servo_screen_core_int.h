@@ -1,16 +1,16 @@
 /**
  * @file
- * @brief The SERVO screen's seam between its own five files.
+ * @brief The SERVO screen's seam between its own six files.
  *
- * The SERVO screen's own seam, between the five files the screen itself
- * is: servo_screen.c, the state, the profile, the command and the
- * screen's hooks; servo_screen_sweep.c, the sweep and the frame step;
+ * The SERVO screen's own seam, between the six files the screen itself
+ * is: servo_screen.c, the shared state, the profile, the command and the
+ * screen's hooks; servo_screen_arm.c, ARM and the gate; servo_screen_sweep.c, the sweep and the frame step;
  * servo_screen_link.c, what the panel reports to the screen and takes
  * from it; servo_screen_touch.c, the presses, the dial and the knob; and
  * servo_screen_draw.c, the drawing.  It holds the dial's geometry, the
- * rail's reading, and the functions one of the five calls of another,
+ * rail's reading, and the functions one of the six calls of another,
  * prefixed svs_: among them the conversions between angle, pulse and
- * command in servo_screen.c.  Nothing outside these five files includes
+ * command in servo_screen.c.  Nothing outside these six files includes
  * this header but servo_rudder_panel.c, RUDDER's task, whose buttons
  * command the horn as the output card's CENTER does, and servo_guide.c,
  * whose guide pages mark the dial; the seam with the
@@ -210,6 +210,35 @@ uint16_t svs_slew_of(int pct);
 
 /** @brief The sweep paused where the output has got to, as PAUSE does. */
 void svs_hold_sweep(void);
+/** @brief The screen's start: no sweep, no pause, the clock at 0. */
+void svs_sweep_reset(void);
+/**
+ * @brief A command of @p kind goes into s.pending (post()): its sweep
+ *        fields are filled, a start counted, a curve still drawn on ended,
+ *        and PAUSED follows whether it is the HOLD.
+ * @param kind      the command
+ * @param was_sweep the command it replaces was a sweep's
+ */
+void svs_sweep_posted(servo_cmd_kind_t kind, bool was_sweep);
+/** @brief A command not taken is dropped.  @param ends it was to end a
+ *         sweep at the far end, which the next command still does */
+void svs_sweep_dropped(bool ends);
+/** @brief No undo of the sweep button's last tap: its command went, or a
+ *         notification came between. */
+void svs_sweep_no_undo(void);
+/** @brief The running sweep said again under a changed profile. */
+void svs_sweep_reissue(void);
+/** @brief A curve still drawn on after PAUSE stops where it is drawn: the
+ *         angle held is that one. */
+void svs_sweep_hold_drawn(void);
+/** @brief The sweep ends with everything kept about it: no curve, no drain,
+ *         no pause and no undo. */
+void svs_sweep_forget(void);
+/** @brief A sweep, a pause, a start on its way or a curve still drawn on.
+ *  @return true while any of them stands */
+bool svs_sweep_under_way(void);
+/** @brief Where the output was drawn is no part of the next sweep. */
+void svs_trail_clear(void);
 /** @brief The sweep started over under the curve the settings give now. */
 void svs_restart_sweep(void);
 /** @brief SWEEP's tap: start, pause or resume, or undo a tap whose
@@ -235,6 +264,19 @@ bool svs_speed_limits_sweep(void);
 void svs_tick_body(float dt_s);
 
 /* servo_screen_link.c */
+
+/** @brief The screen's start: nothing told, the link up, the supply's model
+ *         the meter, no node line, and both plots empty. */
+void svs_told_reset(void);
+/** @brief The servo rail's power plot, from its meter (svs_rail_now()).
+ *  @return the plot, for its drawing */
+ui_plot_t *svs_rail_plot(void);
+/** @brief The rbmod carrier's PROG 5V's plot, which the box s.p5 feeds.
+ *  @return the plot, for its drawing and the box */
+ui_plot_t *svs_p5_plot(void);
+/** @brief The node stream's period the rail plot's points are at.
+ *  @return it, ms; 0 none */
+uint16_t svs_plot_period_ms(void);
 
 /**
  * @brief @p x in units of 1/@p per, rounded half away from zero, held to
@@ -269,7 +311,7 @@ typedef struct {
     rail_t      r;         /**< its reading                                 */
     char        name[24];  /**< the meter: `PD MINI`, `0x41 CH1`, `PROG 5V 0x40 CH3` */
     const char *word;      /**< the warning after the name, or NULL         */
-    ui_plot_t  *plot;      /**< its plot: s.power or s.p5_power             */
+    ui_plot_t  *plot;      /**< its plot: svs_rail_plot() or svs_p5_plot()  */
 } svs_feed_t;
 
 /**
@@ -292,11 +334,6 @@ void svs_feed_values(const svs_feed_t *f, char t[3][16]);
 
 /* servo_screen_touch.c */
 
-/** @brief Whether ARM takes no press: the programmer or a limit run holds
- *         the port and the bench is not armed.
- * @return true when ARM is locked
- */
-bool svs_arm_locked(void);
 /**
  * @brief Whether a DOWN at (x, y) lands on a control whose press stops
  *        what the bench drives.
@@ -307,6 +344,21 @@ bool svs_arm_locked(void);
 bool svs_safe_at(int x, int y);
 /** @brief The owners the knob yields to, latched for the frame's turn. */
 void svs_knob_note_owner(void);
+/** @brief The screen's start: no drag and nothing of the knob's. */
+void svs_touch_reset(void);
+/** @brief The drag is over, its filter left to reach the finger's last
+ *         angle. */
+void svs_drag_release(void);
+/** @brief reissue() says the held position again: the posts between are not
+ *         another input's, and the drag's filter goes on.
+ *  @param on true before them, false after */
+void svs_drag_restate(bool on);
+/** @brief The waiting command was taken: the knob's can be withdrawn no
+ *         more. */
+void svs_knob_taken(void);
+/** @brief Nothing is driven any more, nor by what the knob found: a
+ *         withdrawal puts back no drive. */
+void svs_knob_no_drive(void);
 /** @brief The knob's position command withdrawn, with the value it
  *         replaced put back. */
 void svs_knob_withdraw(void);
@@ -345,6 +397,12 @@ void svs_event_body(const touch_event_t *evt);
 
 /* servo_screen_draw.c */
 
+/** @brief The screen's start: no buffer has drawn anything. */
+void svs_drawn_reset(void);
+/** @brief Buffer @p buf holds the hub, or a card drawn whole.
+ *  @param buf the buffer, 0 or 1
+ *  @return whether it already did, with no servo_invalidate() since */
+bool svs_buffer_mark(int buf);
 /**
  * @brief The frame: what changed since @p buffer_index was last drawn.
  * @param c the canvas

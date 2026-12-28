@@ -100,7 +100,8 @@ _Static_assert(LK_COUNT < (int)SERVO_RUN_WHY_MAX,
  */
 static bool lim_angle_read(void)
 {
-    return enc_on_now() && enc_shown() && (enc_wireless() || s.enc_held);
+    return enc_on_now() && enc_shown()
+           && (enc_wireless() || svs_told()->enc_held);
 }
 
 int lim_checks(void)
@@ -110,6 +111,7 @@ int lim_checks(void)
 
 const char *lim_check(int k)
 {
+    const svs_told_t *told = svs_told();
     if (nr_on()) {
         /* A node port: no carrier, PD mini or PORT PWM; the port, the
          * stream and the rail are the node's (servo_node_runs.c). */
@@ -137,22 +139,22 @@ const char *lim_check(int k)
         return !value_live() ? ui_servo_str(SERVO_STR_START_NOT_ARMED)
                              : NULL;
     case LK_TEST:
-        return servo_test_running(&s.test)
+        return svs_test_running()
                    ? ui_servo_str(SERVO_STR_START_TEST_RUNS) : NULL;
     case LK_AUTO:
-        return servo_rauto_running(&s.ra.run)
+        return svs_rauto_running()
                    ? ui_servo_str(SERVO_STR_START_AUTO_RUNS) : NULL;
     case LK_BUSY:
-        return (!servo_test_drained(&s.test) || !servo_limrun_drained(&s.lim)
-                || !servo_rauto_drained(&s.ra.run) || s.logger_busy)
+        return svs_run_files_busy()
                    ? ui_servo_str(SERVO_STR_START_BUSY) : NULL;
     case LK_TARGET:
         /* The bench's own outputs: a SERVO PWM output bound to carry the
          * pulse.  Before the meter: on the rbmod carrier the channel read
          * is the rail of that output, and no output is no channel
          * watching the target. */
-        if (s.drive_target == 0u && (!s.pins_known || s.pins == 0u)) {
-            return s.pins_known ? TR(SV_TARGET_NONE) : TR(SV_TARGET_UNREAD);
+        if (told->drive_target == 0u
+            && (!told->pins_known || told->pins == 0u)) {
+            return told->pins_known ? TR(SV_TARGET_NONE) : TR(SV_TARGET_UNREAD);
         }
         return NULL;
     case LK_METER:
@@ -165,13 +167,14 @@ const char *lim_check(int k)
     case LK_RAIL:
         /* A powered rail: the window's voltage read, and at least
          * SERVO_LIMRUN_RAIL_MIN_MV. */
-        return (!s.win.voltage || s.win.mean_mv < SERVO_LIMRUN_RAIL_MIN_MV)
+        return (!told->win.voltage
+                || told->win.mean_mv < SERVO_LIMRUN_RAIL_MIN_MV)
                    ? TR(SV_LIM_RAIL_LOW) : NULL;
     case LK_PWM:
         /* A programmer holding the port before PORT PWM: its session is
          * why no pulse runs, whatever the setting says. */
-        return (s.drive_target != 0u
-                && (!s.drive_pwm || prog_reg_servo_holds()))
+        return (told->drive_target != 0u
+                && (!told->drive_pwm || prog_reg_servo_holds()))
                    ? lim_pwm_why() : NULL;
     case LK_CENTER:
         return !(s.min_us < s.center_us && s.center_us < s.max_us)
@@ -203,7 +206,7 @@ const char *lim_check(int k)
         if (lim_fine()) {
             return lim_fine_supply_why();
         }
-        return (servo_run_own() && (s.lim_prog || s.lim_pulses))
+        return (servo_run_own() && (lim_mode_prog() || lim_mode_pulses()))
                    ? lim_write_why() : NULL;
     case LK_HINGE:
         /* ANGLE SOURCE NODE with the hinge of NODE AXIS too steep. */
@@ -375,7 +378,7 @@ static const ui_text_id_t k_label[LRR_COUNT] = {
  *          PROG PORT */
 static bool reads_now(void)
 {
-    return servo_limrun_running(&s.lim) ? s.lim.cfg.read : lim_reads();
+    return svs_lim_running() ? svs_lim()->cfg.read : lim_reads();
 }
 
 /**
@@ -433,7 +436,7 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
         svs_row_supply_value(b, n, st);
         break;
     case LRR_PWM:
-        if (s.drive_target == 0u) {
+        if (svs_told()->drive_target == 0u) {
             /* OUTPUTS: the pulse comes with ARM, no PORT PWM to switch. */
             snprintf(b, n, "--");
             *st = (uint8_t)RDY_IDLE;
@@ -460,10 +463,10 @@ bool lim_ready_row(int i, rdy_row_t *r)
          * run under way took it at its start (a reading that arrives
          * later is not the run's), else as a run started now would. */
         char name[24];
-        const bool running = servo_limrun_running(&s.lim);
-        angle_pick_run_row(r, running ? s.lim.cfg.source
+        const bool running = svs_lim_running();
+        angle_pick_run_row(r, running ? svs_lim()->cfg.source
                                       : enc_name(name, sizeof(name)),
-                           running ? s.lim.cfg.enc_on : enc_on_now());
+                           running ? svs_lim()->cfg.enc_on : enc_on_now());
         if (!running) {
             /* The angle node's state: its hinge too steep red (LK_HINGE),
              * the rest amber. */
@@ -530,7 +533,7 @@ void lim_ready_tap(int i)
     }
     /* Nothing changes under a run or a sequence: the rows as they
      * started. */
-    if (servo_limrun_running(&s.lim) || svs_seq_busy()) {
+    if (svs_lim_running() || svs_seq_busy()) {
         return;
     }
     /* SET A, the limit the run takes: amber row or met. */

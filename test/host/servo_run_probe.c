@@ -13,6 +13,7 @@
 
 #include "servo_screen_core_int.h"
 #include "servo_run_int.h"
+#include "servo_state_test.h"
 
 void run_probe(run_probe_t *o)
 {
@@ -27,11 +28,11 @@ void run_probe(run_probe_t *o)
     o->hz    = s.frame_hz;
     o->trim  = s.trim_us;
     o->flags = (s.reverse ? 1 : 0) | (s.test_hv ? 2 : 0)
-               | (s.lim_prog ? 4 : 0) | (s.lim_pulses ? 8 : 0)
-               | (s.imu_neg ? 16 : 0) | (s.nod_neg ? 32 : 0)
-               | (s.imu_axis << 8) | (s.nod_axis << 12);
-    o->zero   = s.rud.geo.zero_deg;
-    o->zeroed = s.rud.geo.zeroed ? 1 : 0;
+               | (lim_mode_prog() ? 4 : 0) | (lim_mode_pulses() ? 8 : 0)
+               | (svs_told()->imu_neg ? 16 : 0) | (svs_told()->nod_neg ? 32 : 0)
+               | (svs_told()->imu_axis << 8) | (svs_told()->nod_axis << 12);
+    o->zero   = servo_state_rudder()->zero_deg;
+    o->zeroed = servo_state_rudder()->zeroed ? 1 : 0;
     o->fn     = s.fn;
     const char *id = servo_active_id();
     snprintf(o->id, sizeof(o->id), "%s", id != NULL ? id : "");
@@ -82,7 +83,7 @@ bool run_probe_list_opens(void)
 
 bool run_probe_pressed(void)
 {
-    return s.test_down || s.ra.down || s.lim_down;
+    return test_hold_is_down() || rauto_hold_is_down() || lim_hold_is_down();
 }
 
 void run_probe_profile(int t, uint16_t hz)
@@ -97,56 +98,56 @@ void run_probe_mark(void)
 {
     s.reverse    = true;
     s.trim_us    = 12;
-    s.lim_prog   = true;
-    s.lim_pulses = true;
+    lim_modes_set(true, true);
 }
 
 bool run_probe_line(float *off_deg)
 {
-    *off_deg = s.nod_line.off_deg;
-    return s.nod_line.on && s.ra.lined;
+    *off_deg = svs_node_line()->off_deg;
+    return svs_node_line()->on && rauto_lined();
 }
 
 bool run_probe_ends_moved(void)
 {
-    const servo_rauto_t *r = &s.ra.run;
+    const servo_rauto_t *r = servo_state_rauto();
     return r->cur[0] != r->servo.value[0] || r->cur[1] != r->servo.value[1];
 }
 
 const char *run_probe_info(void)
 {
-    return s.ra.run.cfg.info;
+    return servo_state_rauto()->cfg.info;
 }
 
 bool run_probe_zeroed(void)
 {
-    return s.rud.geo.zeroed;
+    return rudder_zeroed();
 }
 
 uint16_t run_probe_still(void)
 {
-    return s.ra.still_ms;
+    return rauto_still_ms();
 }
 
 void run_probe_line_taken(void)
 {
-    s.ra.lined = s.ra.run.phase == SERVO_RAUTO_PH_FIRST && s.ra.run.ask.out;
+    const servo_rauto_t *r = servo_state_rauto();
+    servo_state_rauto_lined(r->phase == SERVO_RAUTO_PH_FIRST && r->ask.out);
 }
 
 float run_probe_first_move(void)
 {
-    return s.ra.run.ask.seen.deg;
+    return servo_state_rauto()->ask.seen.deg;
 }
 
 void run_probe_line_again(bool own)
 {
-    s.ra.lined = false;
+    servo_state_rauto_lined(false);
     ((servo_run_cfg_t *)svs_run_cfg())->angle.own = own;
 }
 
 bool run_probe_limit_idle(void)
 {
-    return s.lim.state == SERVO_LIMRUN_IDLE;
+    return servo_state_lim()->state == SERVO_LIMRUN_IDLE;
 }
 
 unsigned run_probe_more(const char *id, bool *pd, uint8_t more[2])

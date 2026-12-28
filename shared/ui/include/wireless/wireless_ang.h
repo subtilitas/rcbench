@@ -34,7 +34,8 @@ extern "C" {
  * @brief The entry's rows: ON/OFF, and while ON the scan, the bound node,
  *        the node's name, ANGLE X, ANGLE Y, the battery, the calibration,
  *        ZERO and CLEAR ZERO, then ANGLE SOURCE NODE's settings: NODE AXIS,
- *        NODE SIGN, NODE FILTER, NODE SETTLING TIME, NODE PRECISION.
+ *        NODE SIGN and, under ADVANCED, NODE FILTER, NODE SETTLING TIME and
+ *        NODE PRECISION.
  * @param out The rows, NULL to count.  @param max Their room.
  * @return The count.
  */

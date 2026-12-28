@@ -76,7 +76,7 @@ static int show(setting_id_t id)
         return -1;
     }
     for (int k = 0; k < 60; ++k) {
-        const int top = LIST_Y + row * ROW_PITCH - settings_screen_scroll(NULL);
+        const int top = UI_BAND_H + settings_screen_row_rect(row).y;
         if (top >= LIST_Y && top + ROW_H <= LIST_Y + LIST_H) {
             return top + ROW_H / 2;
         }
