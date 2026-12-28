@@ -804,7 +804,7 @@ from `idf.py size` and `tools/psram_bss.py` (ESP-IDF v6.1, default build):
 | 0.24.0-rc5 | 334,752 | 238,648 | 20,708 | 259,356 |
 | 0.24.1-rc1 | 425,352 | 316,752 | 33,204 | 349,956 |
 | 0.24.1-rc2 | 425,688 | 317,088 | 33,204 | 350,292 |
-| this tree | 298,272 | 189,656 | 33,212 | 222,868 |
+| this tree | 305,400 | 193,664 | 33,884 | 227,548 |
 
 From 0.24.0-rc5 to 0.24.1-rc1 `libui.a` grew by 56,730 bytes of DIRAM
 (44,310 .bss, 12,420 .data) and `libmain.a` by 33,782; `libbt.a`, NimBLE,
@@ -813,11 +813,14 @@ by 17. The largest new objects are the servo node's screen,
 (12,276 bytes of .data), and `panel_srv.c` (15,156), `panel_rio_prog.c`
 (7,104), `wireless_srv.c` (3,848) and `panel_rio.c` (2,596). NimBLE's pools
 are in PSRAM (`CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`) and the host
-starts after the link. This tree moves the .bss of 8 screen objects to
+starts after the link. This tree moves the .bss of 14 screen objects to
 PSRAM (`psram_bss.lf`): `ui_focus.c` 42,832 bytes, `srvn_screen.c` 36,668,
 `esc_wire_panel.c` 21,228, `prn_index.c` 8,766, `yge_panel.c` 9,552,
-`wireless_srv.c` 3,904, `log_graph_draw.c` 3,080 and `upd_wiz_card.c`
-2,836, 128,866 bytes. The file lists of `esc_card.c` and `yge_card.c`,
+`wireless_srv.c` 3,904, `log_graph_draw.c` 3,080, `upd_wiz_card.c`
+2,836, `esc_wire_draw.c` 1,447, `upd_wiz_view.c` 1,420, `graph_key.c`
+1,300, `settings_screen.c` 1,048, `yge_panel_draw.c` 758 and
+`supply_refusal.c` 288, 135,127 bytes. The console build holds 233,940 bytes
+of internal .bss and .data. The file lists of `esc_card.c` and `yge_card.c`,
 2,368 bytes each, are in PSRAM as well. `tools/psram_bss.py` fails a
 build over 240,000
 bytes of internal .bss and .data (`DRAM_MAX`). The heap the radio's
@@ -938,7 +941,7 @@ I (…) wifi: api: put OK, 1048576B in <t>ms; httpd stack <n>B unused, internal 
 The server's stack after a 1MiB write is not measured on a panel.
 
 `firmware/panel/main/psram_bss.lf` places the zero-initialised data (.bss)
-of 30 objects in PSRAM (pseudo-static random-access memory): the screens'
+of 68 objects in PSRAM (pseudo-static random-access memory): the screens'
 state and the card, page, settings and output helpers. The fragment names
 each object and the rules it meets. `tools/psram_bss.py` reads the build's
 linker map and fails CI when a named object keeps .bss in internal RAM.

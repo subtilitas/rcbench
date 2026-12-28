@@ -860,7 +860,7 @@ Standard-Build):
 | 0.24.0-rc5 | 334.752 | 238.648 | 20.708 | 259.356 |
 | 0.24.1-rc1 | 425.352 | 316.752 | 33.204 | 349.956 |
 | 0.24.1-rc2 | 425.688 | 317.088 | 33.204 | 350.292 |
-| dieser Stand | 298.272 | 189.656 | 33.212 | 222.868 |
+| dieser Stand | 305.400 | 193.664 | 33.884 | 227.548 |
 
 Von 0.24.0-rc5 zu 0.24.1-rc1 wuchs `libui.a` um 56.730 Bytes DIRAM (44.310
 .bss, 12.420 .data) und `libmain.a` um 33.782; `libbt.a`, NimBLE, um 17. Die
@@ -869,11 +869,14 @@ größten neuen Objekte sind der Bildschirm des Servo Moduls, `srvn_screen.c`
 und `panel_srv.c` (15.156), `panel_rio_prog.c` (7.104), `wireless_srv.c`
 (3.848) und `panel_rio.c` (2.596). Die Pools von NimBLE liegen im PSRAM
 (`CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`), und der Host startet nach der
-Verbindung. Dieser Stand legt die .bss von 8 Bildschirm-Objekten ins PSRAM
+Verbindung. Dieser Stand legt die .bss von 14 Bildschirm-Objekten ins PSRAM
 (`psram_bss.lf`): `ui_focus.c` 42.832 Bytes, `srvn_screen.c` 36.668,
 `esc_wire_panel.c` 21.228, `prn_index.c` 8.766, `yge_panel.c` 9.552,
-`wireless_srv.c` 3.904, `log_graph_draw.c` 3.080 und `upd_wiz_card.c`
-2.836, zusammen 128.866 Bytes. Die Dateilisten von `esc_card.c` und `yge_card.c`, je
+`wireless_srv.c` 3.904, `log_graph_draw.c` 3.080, `upd_wiz_card.c`
+2.836, `esc_wire_draw.c` 1.447, `upd_wiz_view.c` 1.420, `graph_key.c`
+1.300, `settings_screen.c` 1.048, `yge_panel_draw.c` 758 und
+`supply_refusal.c` 288, zusammen 135.127 Bytes. Der Konsolen-Build hält
+233.940 Bytes interner .bss und .data. Die Dateilisten von `esc_card.c` und `yge_card.c`, je
 2.368 Bytes, liegen ebenfalls im PSRAM. `tools/psram_bss.py` lässt einen Build mit
 mehr als 240.000 Bytes interner .bss und .data scheitern (`DRAM_MAX`). Der
 Heap, den der Start des Funks zur Laufzeit auf diesem Stand vorfindet, ist
@@ -1004,7 +1007,7 @@ Der Stack des Servers nach einem Schreibzugriff von 1MiB ist auf einem
 Panel nicht gemessen.
 
 `firmware/panel/main/psram_bss.lf` legt die nullinitialisierten Daten (.bss)
-von 30 Objekten in den PSRAM (Pseudo-Static Random-Access Memory): den
+von 68 Objekten in den PSRAM (Pseudo-Static Random-Access Memory): den
 Zustand der Bildschirme und der Helfer für Karte, Seite, Einstellungen und
 Ausgänge. Das Fragment nennt jedes Objekt und die Regeln, die es erfüllt.
 `tools/psram_bss.py` liest die Linker-Map des Builds und lässt CI
