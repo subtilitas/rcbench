@@ -155,6 +155,9 @@ A change fails if:
   `tools/layers.txt` does not name: `tools/check_layers.py --check` names the
   file, the line and what to do
   ([Layers](docs/Building.md#layers));
+- a file begins with a word its folder's line in `tools/prefixes.txt` does not
+  name, or a header declares a function with a short form (`nsp_`) that stands
+  there for another header, or not at all: `tools/check_prefixes.py --check`;
 - a module's CMake file does not name a module it includes, or names one it
   includes nothing of: `tools/check_cmake_edges.py --check`;
 - a C file names a register, a flag or a minor of the link and does not include
