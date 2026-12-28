@@ -26,6 +26,13 @@
  * - a_leave_drops_every_start_hold
  * - a_lost_touch_drops_every_start_hold
  * - a_leave_forgets_a_paused_sweep
+ * - a_finger_that_leaves_drops_its_hold
+ * - a_finger_that_moves_on_its_hold_keeps_it
+ * - a_touch_lost_on_arm_of_an_armed_bench_asks_safe
+ * - a_bench_disarmed_under_the_finger_ends_arms_hold
+ * - a_hold_of_arm_ends_as_a_run_takes_the_bench
+ * - a_tap_on_rudder_autos_grey_hold_says_why
+ * - a_meter_that_dropped_out_ends_a_run_with_its_reason
  *
  * SPDX-License-Identifier: MIT
  */
@@ -38,6 +45,7 @@
 #include "servo_screen.h"
 #include "settings.h"
 #include "settings_sensors.h"
+#include "splash_screen.h"
 #include "supply_screen.h"
 #include "ui_screen.h"
 #include "ui_text.h"
@@ -436,6 +444,149 @@ TEST_CASE(a_leave_forgets_a_paused_sweep)
     CHECK(!svs_sweep_under_way());
 }
 
+/** @brief Contact 1 moved to the left edge of the panel, then lifted. */
+static void slide_off(void)
+{
+    static const gfx_rect_t edge = { 0, UI_PANEL_H / 2, 2, 2 };
+    touch(edge, TOUCH_EVENT_MOVE);
+    none_held();
+    for (int i = 0; i < 150; ++i) {
+        scr->tick(0.02f);
+    }
+    none_held();
+    touch(edge, TOUCH_EVENT_UP);
+    CHECK(!svs_seq_busy() && !svs_armed());
+    servo_cmd_t c;
+    while (servo_screen_take(&c)) {
+        CHECK(c.kind != SERVO_CMD_ARM);
+    }
+}
+
+TEST_CASE(a_finger_that_leaves_drops_its_hold)
+{
+    test_held();
+    slide_off();
+    lim_held();
+    slide_off();
+    arm_held();
+    slide_off();
+}
+
+TEST_CASE(a_finger_that_moves_on_its_hold_keeps_it)
+{
+    test_held();
+    touch(test_start_rect(), TOUCH_EVENT_MOVE);
+    CHECK(test_hold_is_down() && test_hold_begun());
+    lim_held();
+    touch(svs_arm_rect(), TOUCH_EVENT_MOVE);
+    CHECK(lim_hold_is_down() && lim_hold_begun());
+    arm_held();
+    touch(svs_arm_rect(), TOUCH_EVENT_MOVE);
+    CHECK(svs_arm_down() && svs_arm_hold()->held_s > 0.5f);
+}
+
+/** @brief The commands waiting.  @param kind which
+ *  @return how many of them are @p kind */
+static int posted(servo_cmd_kind_t kind)
+{
+    servo_cmd_t c;
+    int n = 0;
+    while (servo_screen_take(&c)) {
+        n += c.kind == kind ? 1 : 0;
+    }
+    return n;
+}
+
+TEST_CASE(a_touch_lost_on_arm_of_an_armed_bench_asks_safe)
+{
+    arm_held();
+    servo_screen_set_armed(true);       /* armed by another hand */
+    CHECK(svs_arm_down());
+    (void)posted(SERVO_CMD_DISARM);
+    scr->cancel();
+    CHECK_EQ(posted(SERVO_CMD_DISARM), 1);
+    none_held();
+}
+
+TEST_CASE(a_bench_disarmed_under_the_finger_ends_arms_hold)
+{
+    arm_held();
+    servo_screen_set_armed(true);
+    CHECK(svs_arm_down());
+    servo_screen_set_armed(false);
+    CHECK(!svs_arm_down());
+    none_held();
+    for (int i = 0; i < 150; ++i) {
+        scr->tick(0.02f);
+    }
+    CHECK_EQ(posted(SERVO_CMD_ARM), 0);
+}
+
+TEST_CASE(a_hold_of_arm_ends_as_a_run_takes_the_bench)
+{
+    arm_held();
+    servo_state_lim()->state = SERVO_LIMRUN_RUNNING;
+    CHECK(svs_arm_locked());
+    svs_arm_frame(0.02f);
+    none_held();
+    for (int i = 0; i < 150; ++i) {
+        svs_arm_frame(0.02f);
+    }
+    servo_cmd_t c;
+    while (servo_screen_take(&c)) {
+        CHECK(c.kind != SERVO_CMD_ARM);
+    }
+}
+
+TEST_CASE(a_tap_on_rudder_autos_grey_hold_says_why)
+{
+    /* The band shows a notice on a screen that has one. */
+    ui_router_init();
+    for (int i = 0; i < SPLASH_STEP_COUNT; ++i) {
+        splash_screen_set((splash_step_t)i, SPLASH_OK, "");
+    }
+    ui_router_tick(2.0f);
+    ui_router_goto(SCREEN_SERVO_LIVE);
+    start(SERVO_FN_RAUTO);              /* no output is read: grey */
+    ui_router_set_alert(NULL);
+    touch(rauto_rect(RA_C_START), TOUCH_EVENT_DOWN);
+    CHECK(rauto_pressed() && !rauto_hold_is_down());
+    touch(rauto_rect(RA_C_START), TOUCH_EVENT_UP);
+    CHECK(!rauto_pressed());
+    CHECK(ui_router_alert() != NULL);
+    CHECK(!svs_seq_busy());
+}
+
+TEST_CASE(a_meter_that_dropped_out_ends_a_run_with_its_reason)
+{
+    /* The drop the panel named, else the meter's own. */
+    for (int named = 0; named < 2; ++named) {
+        const servo_test_abort_t want =
+            named ? SERVO_TEST_AB_INA_SILENT : SERVO_TEST_AB_INA_METER;
+        start(SERVO_FN_LIMRUN);
+        servo_state_lim()->state = SERVO_LIMRUN_RUNNING;
+        if (named) {
+            servo_screen_source_dropped(SERVO_SOURCE_WHY_SILENT, 5u);
+        }
+        lim_meter_follow(SERVO_SOURCE_INA3221, 0u);     /* the same meter */
+        CHECK(svs_lim_running());
+        lim_meter_follow(SERVO_SOURCE_PDMINI, 6u);
+        CHECK(!svs_lim_running());
+        CHECK_EQ(svs_lim()->test_why, want);
+
+        start(SERVO_FN_RAUTO);
+        servo_state_rauto()->state = SERVO_RAUTO_RUNNING;
+        if (named) {
+            servo_screen_source_dropped(SERVO_SOURCE_WHY_SILENT, 5u);
+        }
+        rauto_meter_follow(SERVO_SOURCE_INA3221, 0u);
+        CHECK(svs_rauto_running());
+        rauto_meter_follow(SERVO_SOURCE_PDMINI, 6u);
+        CHECK(!svs_rauto_running());
+        CHECK_EQ(svs_rauto()->test_why, want);
+    }
+}
+
 int main(void)
 {
     RUN(a_start_clears_arm_its_hold_and_the_benchs_arm);
@@ -455,5 +606,12 @@ int main(void)
     RUN(a_leave_drops_every_start_hold);
     RUN(a_lost_touch_drops_every_start_hold);
     RUN(a_leave_forgets_a_paused_sweep);
+    RUN(a_finger_that_leaves_drops_its_hold);
+    RUN(a_finger_that_moves_on_its_hold_keeps_it);
+    RUN(a_touch_lost_on_arm_of_an_armed_bench_asks_safe);
+    RUN(a_bench_disarmed_under_the_finger_ends_arms_hold);
+    RUN(a_hold_of_arm_ends_as_a_run_takes_the_bench);
+    RUN(a_tap_on_rudder_autos_grey_hold_says_why);
+    RUN(a_meter_that_dropped_out_ends_a_run_with_its_reason);
     return test_summary("servo_state_reset");
 }
