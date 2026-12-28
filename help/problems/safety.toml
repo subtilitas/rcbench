@@ -32,7 +32,7 @@ more = "[STOP: stop and reset](Stop.md)"
 [problem.de]
 title = "`STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`"
 see = """\
-  ARM, OUTPUT ON, PROG 5V ON oder der Start eines Tests wird mit dieser \
+  ARM, AUSGANG EIN, PROG 5V EIN oder der Start eines Tests wird mit dieser \
   Zeile abgelehnt. STOP bleibt rot in einem hellen Rahmen, und der Chip \
   für den Zustand lautet STOP statt SAFE oder ARMED."""
 why = """\
@@ -44,7 +44,7 @@ steps = [
     Halte STOP 2s in einer ununterbrochenen Berührung. Die Füllung geht \
     von Rot zur Farbe des Rahmens.""",
   """\
-    Halte ARM, OUTPUT ON oder PROG 5V ON erneut 2s. Der Prüfstand bleibt \
+    Halte ARM, AUSGANG EIN oder PROG 5V EIN erneut 2s. Der Prüfstand bleibt \
     nach dem Lösen SAFE.""",
 ]
 limit = """\
@@ -272,7 +272,7 @@ more = "[The update over SDIO](C6.md#the-update-over-sdio)"
 [problem.de]
 title = "`ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`"
 see = """\
-  ARM, ON des Netzteils, PROG 5V ON oder der Start einer Programmierung \
+  ARM, AUSGANG EIN, PROG 5V EIN oder der Start einer Programmierung \
   wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet \
   `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das \
   des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es \
@@ -285,14 +285,14 @@ see = """\
 why = """\
   ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des \
   Leistungsmoduls oder des Wuchtmoduls. Das WLAN startet währenddessen \
-  nicht. OFF, DISARM, STOP und das VERLASSEN einer Programmierung werden \
+  nicht. AUS, DISARM, STOP und das VERLASSEN einer Programmierung werden \
   nie abgelehnt."""
 do = "Warte das Ende des Updates ab."
 steps = [
   """\
     Warte, bis das Update endet. Das Panel zeigt seinen Fortschritt auf \
     UPDATES.""",
-  "Halte ARM, das ON oder den Start der Programmierung erneut.",
+  "Halte ARM, das EIN oder den Start der Programmierung erneut.",
 ]
 limit = "wie lange ein Update dauert, ist nicht gemessen."
 more = "[Das Update über SDIO](C6-de.md#das-update-über-sdio)"
@@ -329,7 +329,7 @@ title = """\
 see = """\
   diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine \
   Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG \
-  5V ON gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE \
+  5V EIN gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE \
   PROG 2`, mit der Nummer des Ports."""
 why = """\
   eine Sitzung der Servoprogrammierung belegt einen Programmierport und \
@@ -339,6 +339,6 @@ do = "Verlasse die Programmierung."
 steps = [
   "Öffne die Programmierung auf SERVO.",
   "Tippe auf VERLASSEN.",
-  "Halte ARM oder PROG 5V ON erneut.",
+  "Halte ARM oder PROG 5V EIN erneut.",
 ]
 more = "[Der Programmierport](Carrier-de.md#der-programmierport)"

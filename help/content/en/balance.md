@@ -33,7 +33,7 @@ For a ducted fan the correction is an angle on the hub, `hub, 265°`, because a 
 
 The keypad covers both cards. OK accepts counts from 2 to 12. Any other count leaves the keypad open and shows the allowed range in the warning colour. CANCEL, the home tag or a tab closes it without changing the count.
 
-Without an index pulse, balancing requires four runs: a baseline, followed by runs with a trial mass at 0, 120 and 240°. An index pulse reduces the number of runs to two.
+Without an index pulse, balancing requires four runs: a baseline, followed by runs with a trial mass at 0, 120 and 240°. A two-blade propeller can also be balanced in three runs without an index: without a strip, then with one strip on each blade ([MOTOR & ESC](motor.md#balance)). An index pulse reduces the number of runs to two.
 
 ## The balance node
 

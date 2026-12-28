@@ -16,7 +16,7 @@ Die letzten beiden Zeilen von [SETUP > SD CARD](setup.md#sd-card):
 
 | Zeile | Was Antippen tut |
 |---|---|
-| Einstellungen sichern | schreibt die gespeicherten Einstellungen als `BENCH/SETUP/SETTINGS.TXT` und ersetzt die vorhandene. Die Zeile zeigt `SCHREIBT`, `GESCHRIEBEN`, `KARTE VOLL` oder `FEHLER, CODE n`. Ohne Karte nimmt sie kein Antippen, ebenso nicht, solange SAVE angeboten ist: Die Datei enthält, was das Panel gespeichert hat, keine Änderung. |
+| Einstellungen sichern | schreibt die gespeicherten Einstellungen als `BENCH/SETUP/SETTINGS.TXT` und ersetzt die vorhandene. Die Zeile zeigt `SCHREIBT`, `GESCHRIEBEN`, `KARTE VOLL` oder `FEHLER, CODE n`. Ohne Karte nimmt sie kein Antippen, ebenso nicht, solange SPEICHERN angeboten ist: Die Datei enthält, was das Panel gespeichert hat, keine Änderung. |
 | Einstellungen laden | öffnet BACKUP. Bei ARMED nimmt sie kein Antippen. |
 
 ## Die automatischen Kopien

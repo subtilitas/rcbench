@@ -695,14 +695,14 @@ warnings: the last line that fits counts the rest, `and 3 more`, and no
 value line is left where the warnings need the room. Warnings that still do
 not fit above the hold button go to a next part of the page under the
 file's line, behind **HOLD 2s TO CONTINUE**; a file of another model past
-all 7 rules takes 1 part in English and 2 in German. **HOLD 2s TO LOAD** on
+all 7 rules takes 2 parts in English and in German. **HOLD 2s TO LOAD** on
 the last part takes the values into the draft, each rule confirmed for its
 value. **CANCEL** on any part leaves the draft as it was.
 
 ![A value past a soft rule](img/servo-hitec-file-check.png)
 ![A file of another model](img/servo-hitec-file-model.png)
 ![Another model past every rule, the first part](img/servo-hitec-file-warnings.png)
-![The hold of the first part](img/servo-hitec-file-warnings-next.png)
+![The second and last part](img/servo-hitec-file-warnings-next.png)
 
 #### What a file does not load
 

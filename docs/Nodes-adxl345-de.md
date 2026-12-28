@@ -8,8 +8,8 @@ Es läuft mit dem Image des Auswuchtmoduls. Beim Start liest das Image
 DEVID des ADXL345 über SPI; 0xE5 startet diesen Pfad, alles andere den
 analogen Pfad aus [Die Sensormodule](Nodes-de.md). Sein Bericht ist derselbe `RCNODE_T_BAL_REPORT`, immer
 mit `RCNODE_BF_NO_INDEX`: die Amplitude von 1x, keine Phase. Ausgewuchtet
-wird ohne Index: 3 RUNS für einen Zweiblattpropeller ([Auswuchten](Balance-de.md)),
-4 RUNS für jeden Rotor.
+wird ohne Index: 3 LÄUFE für einen Zweiblattpropeller ([Auswuchten](Balance-de.md)),
+4 LÄUFE für jeden Rotor.
 
 | Teil | Zweck |
 | --- | --- |
@@ -121,5 +121,5 @@ I (5123) node: bal 4 rep/s, adxl 3200/s, odr 3199.981Hz, 8420rpm, peak 4810, 1x 
 - Rate, Rauschen, Interrupt-Latenz und der 2MHz-Bus über eine 50cm-Leitung zu einem GY-291 sind
   am ADXL345-Modul nicht gemessen; die Werte oben stammen aus dem
   Datenblatt und den Host-Tests. Die Gruppenlaufzeit des ADXL345 steht
-  nicht im Datenblatt; eine konstante Laufzeit wirkt nicht auf 3 RUNS oder
-  4 RUNS, die Amplituden nutzen.
+  nicht im Datenblatt; eine konstante Laufzeit wirkt nicht auf 3 LÄUFE oder
+  4 LÄUFE, die Amplituden nutzen.

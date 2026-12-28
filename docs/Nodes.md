@@ -426,7 +426,7 @@ vibration. The ADC's error after calibration is ±40mV at 12dB (datasheet
 v1.6, table 5-6), its effective bits at 10kHz are not measured, and the
 ADXL's sensitivity is ±10% and follows its supply. The absolute g value
 carries these; the two-run and four-run corrections use ratios and do not.
-A shaker or a known imbalance on the owner's rig measures the scale.
+A shaker or a known imbalance on a test rig measures the scale.
 
 ### The ADXL345 node
 
@@ -554,15 +554,15 @@ yet.
 | NODE SHUNT | 125µΩ | 4 × 500µΩ in parallel |
 | full scale, NODE RANGE AUTO (ADCRANGE 0) | 163.84mV / 125µΩ = 1,310.72A; FINE (ADCRANGE 1) clips at 327.68A | INA228 Table 7-9, [The INA228 range](Nodes-setup.md#the-ina228-range) |
 | CURRENT, CHARGE, ENERGY steps at AUTO | 2.5mA (312.5nV / 125µΩ), 2.5mC, 128mJ; at FINE 625µA, 625µC, 32mJ | `ina228.h`, INA228 Equations 6 and 7 |
-| display image | 775,200 bytes, 49.3% of the 1,572,864B update slot | ESP-IDF v6.1 build of this tree |
+| display image | 817,568 bytes, 52.0% of the 1,572,864B update slot | release 0.24.1-rc8 |
 | graph screen's RAM | 9,225 bytes in internal RAM: the graph model and `disp`'s copy, the screen's model, its memory, the tiles | the image's symbol sizes |
 | graph box on the wire | 190 × 152 × 2 = 57,760 bytes, 23.1ms at 20MHz SPI, every 100ms | `firmware/nodecore/lcd/nc_lcd.c`; the flush sends whole 16-row bands, so a frame sends more |
 | TMP1075 | a read of 45 bits, 113µs at 400kHz, every 62.15ms; conversion every 27.5ms, 5.5ms active | `node_temp.h`, TI SBOS854F 6.5, Table 7-8 |
 
 | Check | Steps | Result |
 | --- | --- | --- |
-| B1 strip current | `strip white` for 10s, an ammeter in the 5V line | not measured; the strip driver is not built |
-| B2 strip data line | DIN at J403 on the Kingst LA2016: bit times, reset length, high level against 3.5V | not measured; the strip driver is not built |
+| B1 strip current | `strip white` for 10s, an ammeter in the 5V line | not measured |
+| B2 strip data line | DIN at J403 on the Kingst LA2016: bit times, reset length, high level against 3.5V | not measured |
 | B3 frame time | `esp_timer` around the graph screen's draw and flush during a run; a tap and a hold during a run | not measured |
 | B4 stack and heap | the `disp` task's stack high-water mark with the graph screen; free internal heap after start | not measured |
 | B5 TMP1075 places | each of 0x48 to 0x4F against its place on the board (decision D9); the INA228 found with the TMP1075s on the bus; reads through the ISO1640 | not measured; the tile order follows the mock-up |
@@ -570,9 +570,11 @@ yet.
 
 ## The servo node
 
-The servo node's display board is an ES3C28P beside a
+The servo node's display board is an ES3C28P beside a second IOmcu: a
 Waveshare Core2350B that runs the IOmcu firmware as board 3
-(`IOMCU_BOARD=rsn`). The servo role polls the Core2350B over a UART
+(`IOMCU_BOARD=rsn`), or the RP2354B of the servo node(9x), board 4
+(`IOMCU_BOARD=rsn9`). This section names the Core2350B; the RP2354B takes its
+place on board 4. The servo role polls it over a UART
 (universal asynchronous receiver-transmitter) and carries the panel's
 liveness to it on a heartbeat wire. It advertises as `rcbench-srv-XXXX`
 with role byte 3. The board is always on: no sleep, no timer wake.
@@ -585,6 +587,9 @@ with role byte 3. The board is always on: no sleep, no timer wake.
 | UART RX | IO44 (RXD0, P2 pin 4, through R38 100Ω) | GPIO0, UART0 TX |
 | HEARTBEAT | IO21 (P3 pin 4) | GPIO3 and the master switch's monostable |
 | RUN | IO14 (P3 pin 3) | RUN, through an N-channel MOSFET: IO14 high pulls RUN low |
+
+On the RP2354B of the servo node(9x) the UART is GPIO3 (RX) and GPIO2 (TX),
+HEARTBEAT is GPIO37.
 
 The pin orders come from the ES3C28P schematic; on a delivered board they
 are not known. IO21 and IO14 are driven low from the role's start. The
@@ -649,7 +654,7 @@ answer is given up then, so ARM 0 after a SAFE and THROTTLE 0 after the
 | Event | Servo node does |
 | --- | --- |
 | no KEEPALIVE since the start (STANDALONE) | no heartbeat edge; ARM 0; every ARM refused |
-| a KEEPALIVE without the STOP flag on an accepted link, the Core2350B answering as board 3 | an edge on IO21 every 20ms |
+| a KEEPALIVE without the STOP flag on an accepted link, the Core2350B answering as board 3 or 4 | an edge on IO21 every 20ms |
 | no KEEPALIVE for 300ms | PANEL LOST: edges stop, the all-off writes; latched until an ARM is taken |
 | a Bluetooth LE disconnect | the same at once |
 | STOP, or a KEEPALIVE with the STOP flag | the same at once, latched as STOP |
@@ -661,7 +666,7 @@ answer is given up then, so ARM 0 after a SAFE and THROTTLE 0 after the
 An ARM, after the 2s hold on the node's ARM card or from a bonded
 central while APP MODE is on
 ([The ARM card](Nodes-servo.md#the-arm-card)), is taken with a link, a KEEPALIVE in the last 300ms
-without the STOP flag, the Core2350B answering as board 3, and the all-off
+without the STOP flag, the Core2350B answering as board 3 or 4, and the all-off
 writes answered. The switch to ARMED follows the panel's
 ([The first switch to ARMED after a stop](Safety.md#the-first-switch-to-armed-after-a-stop)):
 the edges resume, the node waits 100ms, then reads STATUS every 50ms until
@@ -671,6 +676,7 @@ A line not trusted 300ms after the ARM gives the switch up: SAFE.
 Its link to the panel: [The panel's link](Nodes-servo.md#the-panels-link),
 [The panel and the servo node](Nodes-servo.md#the-panel-and-the-servo-node).
 
+## The Bluetooth LE service
 
 The node advertises as `rcbench-pwr-XXXX` or `rcbench-bal-XXXX`, the last two bytes of its address
 in hex, every 100ms while no link stands. The advertising carries the node
@@ -684,7 +690,7 @@ its own.
 | --- | --- | --- |
 | STREAM | NOTIFY | power: windows every 20ms, accumulators and run extremes every 500ms; balance: a report every 250ms; angle: a frame every 20ms; servo: its state every 100ms, and the rail packet beside it after SRV_PWREP; every role: the STATUS packet every 1000ms |
 | STATUS | READ, NOTIFY | battery, flags, firmware version with its rc, counters, every 1000ms |
-| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN with a tag of 1 to 255, SLEEP, OFF; LANG (0 English, 1 German) and SHUNT (50 to 10,000µΩ) on the power node; BLADES (1 to 12) and RPM on the balance node; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE, SRV_PWREP, SRV_POWER and LANG on the servo node |
+| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN with a tag of 1 to 255, OFF, CONFIG, NAME and ROLE on the power, balance and angle node; SLEEP on the power and balance node; LANG (0 English, 1 German), SHUNT (50 to 10,000µΩ), I228 and RANGE on the power node; BLADES (1 to 12) and RPM on the balance node; ZERO, LENGTH, AXIS, ARC, OWNLEN and CAL on the angle node; LANG and the 21 SRV_ writes on the servo node ([The link to the panel](Nodes-servo.md#the-panels-link)) |
 | INFO | READ | protocol, role, board, address; the INA228's address found (0 none), ADCRANGE and shunt (0 on the balance node) |
 
 A write the role does not take, or of another length, is refused with ATT
@@ -752,7 +758,7 @@ The board's STEP models, case, clip and renders are in
 The nodes and the Dial run on one core: `firmware/nodecore` holds the board
 headers, the display drivers, the touch glue, the cell read, the settings
 store, the console's base and the BLE peripheral, and `shared/ncore` the
-power, store and role rules under the host suite. Five boards use it. The
+power, store and role rules under the host suite. Six boards use it. The
 image offers one or more roles and starts in the stored one, else in its
 default; `role` on the console and the panel's NODE ROLE row change it.
 [The node core](Nodes-core.md) lists the boards, the subsystems, the
@@ -1005,8 +1011,8 @@ The device side runs on the task `ota`, priority 3, every 10ms, with a
 stack of 8,192 bytes from the heap at start, the size of ESP-IDF's OTA
 examples; its depth is not measured. Its static RAM is 3,623 bytes:
 the window's ring of 2,048 bytes, a write buffer of 1,024 bytes and the
-state. The power node's image is 646,240 bytes, 41.1% of a slot; the
-balance node's 680,512 bytes, 43.3%, with the ADXL345 path.
+state. The power node's and the balance node's
+images are 728,096 bytes each, 46.3% of a slot (release 0.24.1-rc8).
 
 ## Building and flashing
 

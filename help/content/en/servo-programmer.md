@@ -148,7 +148,7 @@ A servo whose registers do not fit the known layout is shown and never written: 
 
 ![Edited values on TUNE](view:servo-kst-tune)
 
-Edits remain in a draft on the panel until WRITE. Changed values have an `*` and accent fill. Tap a number for a keypad constrained by the hard limits, STRETCH for a choice list, or a switch to toggle it. TUNE, PULSE and FAILSAFE end with the hint the HITEC programmer shares: `Tap a value to edit it. * marks a change. WRITE n VALUES writes the changes.`
+Edits remain in a draft on the panel until WRITE. Changed values have a cyan `*`. Tap a number for a keypad constrained by the hard limits, STRETCH for a choice list, or a switch to toggle it. TUNE, PULSE and FAILSAFE end with the hint the HITEC programmer shares: `Tap a value to edit it. * marks a change. WRITE n VALUES writes the changes.`
 
 ![The keypad with the range the limits accept](view:servo-kst-keypad)
 ![The STRETCH list](view:servo-kst-stretch)
@@ -275,7 +275,7 @@ MOVE SERVO on the Hitec programmer's TRAVEL tab moves a D series servo's horn to
 - DIRECTION is CW in the servo and in the draft; the CCW mapping is not measured.
 - NEUTRAL, LEFT END and RIGHT END get `-` and `+` keys of 8 counts, 0.11°, repeating while held. The horn follows the row last stepped, its label in the accent colour; it starts on NEUTRAL. A tap on the value opens the keypad.
 - The horn moves at most 2.0° per pass and stays within the stored endpoints. The factory range for the D485HW is 2606 to 13743.
-- A horn that lags more than 2.0° on 2 passes, a current at 80% of the current limit for 0.4s, or an AS5600 angle that does not follow moves the horn back 1.0° and ends the loop: `Servo blocked at 6000, moved back to 6167: free the horn.`
+- A horn that lags more than 2.0° on 2 passes, a current at 80% of the current limit for 0.4s, or an AS5600 angle that does not follow moves the horn back 1.0° and ends the loop: `Servo blocked at 6000, moved back to 6167. Press STOP before you touch the horn.`
 - While it is on, the band's arm chip reads `SAFE MOVE` in red with a bolt.
 - A press on ON, a tab change or the home tag ends it: target 3000, a restart of the servo, and a read held against the start, about 2.6s in the host model. `MOVE SERVO is OFF. The stored values read back unchanged.`
 - STOP, a switch to SAFE at the bench, a lost link, the supply going off and a failed read end it at once with every output off.

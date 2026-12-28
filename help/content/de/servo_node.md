@@ -179,7 +179,7 @@ BUS zeigt, was jeder Port trägt. Tippen auf eine Zeile wählt den Port; KST, HI
 
 ## Verwandte Seiten
 
-- [Servo](servo.md): LIVE, SWEEP, RUDDER und die Läufe an einem Modulport.
+- [Servo](servo.md): LIVE, SWEEP, RUDER und die Läufe an einem Modulport.
 - [Wireless](setup-wireless.md#das-servo-modul): das Modul binden und koppeln.
 - [Ausgänge](outputs.md): was jeder Port trägt.
 - [Der eigene Bildschirm des Servo Moduls](https://github.com/subtilitas/rcbench/blob/main/docs/Nodes-servo-de.md): seine Karten, seine Schiene und sein Menü.
