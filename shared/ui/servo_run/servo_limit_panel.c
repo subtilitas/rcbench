@@ -56,10 +56,11 @@
 #include "servo_screen_int.h"
 #include "servo_run_int.h"
 #include "servo_screen_test.h"
+#include "servo_state_test.h"
 
 bool servo_screen_limit_running(void)
 {
-    return servo_limrun_running(&s.lim);
+    return svs_lim_running();
 }
 
 int servo_screen_limit_phase(void)
@@ -198,7 +199,7 @@ const char *lim_prog_why(void)
     if (nr_on()) {
         /* A node port: the programmer free, and the node's half of it
          * (prog_node.h); the port's switch cycles the servo's supply. */
-        if (servo_limrun_running(&s.lim)) {
+        if (svs_lim_running()) {
             return NULL;
         }
         return (prog_reg_servo_holds() || !lim_seam_ready(lim_family()))
@@ -208,7 +209,7 @@ const char *lim_prog_why(void)
         || s.drive_target == SERVO_SCREEN_TARGET_NO_LINK) {
         return TR(SV_LIM_PROG_PORT);
     }
-    if (!servo_limrun_running(&s.lim)
+    if (!svs_lim_running()
         && (prog_reg_servo_holds() || !lim_seam_ready(lim_family()))) {
         return TR(SV_LIM_PROG_BUSY);
     }
@@ -225,14 +226,14 @@ const char *lim_prog_why(void)
     /* A PD mini that answers with its output off, on a rail fed from
      * elsewhere: the read session's ENTER would switch it on beside that
      * supply, and the run ends on an output switched on. */
-    if (!servo_limrun_running(&s.lim) && lim_pd_feeds() && !s.sup.output) {
+    if (!svs_lim_running() && lim_pd_feeds() && !s.sup.output) {
         return TR(SV_LIM_PROG_PD_OFF);
     }
     /* No PD mini to set: an external supply, or the model.  The servo
      * rail as the INA3221's last window read it holds the same 4.8V the
      * IOmcu asks of a PD mini, which it cannot check here.  At the
      * start only: the rail is the run's to watch after it. */
-    if (!servo_limrun_running(&s.lim) && !lim_pd_feeds()
+    if (!svs_lim_running() && !lim_pd_feeds()
         && (!s.win.voltage || s.win.mean_mv < KST_PORT_SUPPLY_MIN_MV)) {
         return TR(SV_LIM_PROG_RAIL);
     }
@@ -259,7 +260,7 @@ const char *lim_prog_why(void)
 const char *lim_write_why(void)
 {
     /* A node port's switch cycles the servo for each session. */
-    if (nr_on() || !lim_reads() || servo_limrun_running(&s.lim) || lim_pd_feeds()
+    if (nr_on() || !lim_reads() || svs_lim_running() || lim_pd_feeds()
         || lim_family() == SERVO_LIMRUN_FAM_HITEC_D) {
         return NULL;
     }
@@ -375,7 +376,7 @@ static bool lim_apply(const servo_limrun_do_t *d)
         taken = lim_fine_write(d->center_dus);
     } else if (d->leave) {
         taken = lim_seam_leave(fam);
-        s.lim_leaving = taken && !servo_limrun_running(&s.lim);
+        s.lim_leaving = taken && !svs_lim_running();
     }
     if (!taken) {
         servo_limrun_refused(&s.lim, test_now());
@@ -406,7 +407,7 @@ static void lim_step(void)
         servo_limrun_step(&s.lim, test_now(), &in, &d);
         srn_go_word();
         d.connect = nr_connect(&s.lim_connect_due, d.connect,
-                               servo_limrun_running(&s.lim));
+                               svs_lim_running());
         test_tell();
         if (lim_apply(&d)) {
             break;
@@ -506,7 +507,7 @@ static void lim_seam_ended(void)
  */
 static void lim_ended(void)
 {
-    if (!s.lim_seen || servo_limrun_running(&s.lim)) {
+    if (!s.lim_seen || svs_lim_running()) {
         return;
     }
     s.lim_seen = false;
@@ -568,7 +569,7 @@ void lim_leave_follow(void)
  * bench or holds the programmer is the run's own and ends nothing. */
 void lim_end_now(servo_test_abort_t why)
 {
-    if (!servo_limrun_running(&s.lim)) {
+    if (!svs_lim_running()) {
         return;
     }
     if (why == SERVO_TEST_AB_DISARMED && servo_limrun_switching(&s.lim)) {
@@ -630,7 +631,7 @@ bool lim_center_only(void)
  * start and nothing else. */
 void lim_meter_follow(servo_source_id_t id, uint32_t changes)
 {
-    if (!servo_limrun_running(&s.lim) || nr_on()
+    if (!svs_lim_running() || nr_on()
         || (id == SERVO_SOURCE_INA3221 && changes == s.lim_changes)) {
         return;
     }
@@ -729,9 +730,7 @@ static bool lim_start(void)
     test_tell();
     stop_sweep();
     s.lim_seen   = true;
-    s.lim_file   = 0;
-    s.lim_report = false;
-    s.lim_off    = !settings_get_bool(SET_LOG_USER);   /* USER LOGS */
+    svs_run_file_begin(PEEK_LIM);
     close_panels();
     lim_seam_close_pages();
     servo_invalidate();
@@ -786,7 +785,7 @@ static void lim_hold_frame(void)
 
 bool lim_node_asks(void)
 {
-    return servo_limrun_running(&s.lim)
+    return svs_lim_running()
            && s.lim.phase == SERVO_LIMRUN_PH_ARM && nr_on()
            && srvn_asking(srvn_screen_view());
 }
@@ -795,10 +794,11 @@ bool lim_node_asks(void)
 uint32_t lim_signature(void)
 {
     const servo_limrun_t *r = &s.lim;
+    const svs_run_file_t *lf = svs_run_file(PEEK_LIM);
     const uint32_t f[] = {
         (uint32_t)r->state, (uint32_t)r->phase, (uint32_t)r->side,
-        (uint32_t)r->cmd_us, (uint32_t)r->writes, (uint32_t)(s.lim_file + 2),
-        s.lim_report ? 1u : 0u, s.lim_off ? 1u : 0u,
+        (uint32_t)r->cmd_us, (uint32_t)r->writes, (uint32_t)(lf->number + 2),
+        lf->report ? 1u : 0u, lf->off ? 1u : 0u,
         (uint32_t)(uintptr_t)lim_blocked(),
         (uint32_t)(uintptr_t)lim_hold_blocked(NULL),
         (uint32_t)(uintptr_t)lim_prog_why(),
@@ -824,7 +824,7 @@ uint32_t lim_signature(void)
  *         under a DISARM; an abort and a FAIL asked SAFE in the same step. */
 static void lim_safe_follow(void)
 {
-    if (!s.lim_safe_due || servo_limrun_running(&s.lim)
+    if (!s.lim_safe_due || svs_lim_running()
         || s.pending.kind != SERVO_CMD_NONE) {
         return;
     }
@@ -855,4 +855,31 @@ void lim_tick(float dt_s)
             ++s.ctrl_rev;
         }
     }
+}
+
+/* ------------------------------------------- what reaches it, and its state */
+
+const servo_limrun_t *svs_lim(void)
+{
+    return &s.lim;
+}
+
+bool svs_lim_running(void)
+{
+    return servo_limrun_running(&s.lim);
+}
+
+servo_limrun_t *servo_state_lim(void)
+{
+    return &s.lim;
+}
+
+servo_test_out_t lim_outbox_peek(const char **text)
+{
+    return servo_limrun_peek(&s.lim, text);
+}
+
+void lim_outbox_pop(void)
+{
+    servo_limrun_pop(&s.lim);
 }

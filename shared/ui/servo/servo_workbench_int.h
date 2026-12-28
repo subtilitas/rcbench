@@ -318,7 +318,7 @@ static inline bool run_box_shown(void)
 {
     return wb_task() == UI_WB_TEST && rows_page() < 0 && !modal_open()
            && !prog_shown()
-           && s.fn == SERVO_FN_TEST && s.test_box;
+           && s.fn == SERVO_FN_TEST && test_box_open();
 }
 
 /** @brief TEST's HOLD 2s: ARM + START, the footer's middle slot.
@@ -336,7 +336,7 @@ static inline gfx_rect_t test_start_rect(void)
  */
 static inline gfx_rect_t test_plot_rect(void)
 {
-    const int x = s.test_box ? RUN_CARD_X + BOX_W + 8 : RUN_CARD_X;
+    const int x = test_box_open() ? RUN_CARD_X + BOX_W + 8 : RUN_CARD_X;
     return (gfx_rect_t){ (int16_t)x, (int16_t)BOX_Y_TEST,
                          (int16_t)(RUN_CARD_X + RUN_CARD_W - x), BOX_H };
 }

@@ -138,12 +138,3 @@ enum {
     PEEK_LIM,      /**< LIMIT RUN's outbox */
     PEEK_RAUTO     /**< RUDDER AUTO's outbox */
 };
-
-/** @brief The stages in which TEST's end puts SUPPLY's set points back
- *         (test_restore_service()). */
-enum {
-    RS_OFF_POSTED = 0, /**< the run's OFF is posted and not yet taken */
-    RS_OFF_SENT,       /**< taken, waiting for the next frame */
-    RS_SAMPLE,         /**< waiting for a sample taken since */
-    RS_OFF_SEEN        /**< a sample showed the output off */
-};

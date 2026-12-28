@@ -62,10 +62,9 @@ void servo_screen_cancel_arm(void)
     test_end_now(SERVO_TEST_AB_STOP);
     rauto_cancel();
     ea_cancel();
-    if (s.test_down || s.test_hold.held_s > 0.0f
+    if (test_hold_begun()
         || s.lim_down || s.lim_hold.held_s > 0.0f) {
-        ui_hold_reset(&s.test_hold);
-        s.test_down = false;
+        test_hold_drop();
         ui_hold_reset(&s.lim_hold);
         s.lim_down = false;
         ++s.test_rev;
@@ -220,7 +219,7 @@ void servo_screen_encoder(const servo_test_enc_t *e)
         s.enc_deg   = e->deg;
     }
     rudder_angle();
-    servo_test_encoder(&s.test, e);
+    test_feed_encoder(e);
     servo_limrun_encoder(&s.lim, e);
     rauto_angle(e);
     test_tell();
@@ -391,21 +390,10 @@ static void supply_sample(const supply_state_t *st, bool in_force)
 {
     s.sup = *st;
     s.have_sup = true;
-    /* A restore waits for a sample taken after the run's OFF went in which
-     * the supply itself reports the output off.  The panel's own flag is
-     * its request: the PD mini switches off a link exchange and a module
-     * transaction behind it, and a set point put back before then reaches
-     * an output that is still on. */
-    if (s.test_restore && s.restore_stage == RS_SAMPLE && !st->output
-        && st->online && st->mode == SUPPLY_MODE_OFF
-        && (int32_t)(test_reading_of(st).taken_ms - s.restore_ms) >= 0) {
-        s.restore_stage = RS_OFF_SEEN;
-    }
-    /* The run's reading, with the horn's position where it is measured;
-     * the supply's state alone in a run on the INA3221. */
+    /* The run's reading; the supply's state alone in a run on the
+     * INA3221. */
     const servo_test_reading_t r = test_reading_of(st);
-    servo_test_reading(&s.test, &r,
-                       s.have_feedback ? svs_deg_to_us(s.measured_deg) : 0u);
+    test_feed_supply(st, &r);
     /* The carrier's port runs from the PROG 5V: the servo rails' PD mini
      * is no supply of the run there. */
     if (!lim_no_pd()) {
@@ -542,11 +530,7 @@ void servo_screen_window(const sense_link_win_t *w, servo_source_id_t id,
             .min_mv   = w->min_mv,
             .taken_ms = w->stamped ? w->taken_ms : test_now(),
         };
-        if (s.test_on_ina) {
-            servo_test_window(&s.test, &tw,
-                              s.have_feedback ? svs_deg_to_us(s.measured_deg)
-                                              : 0u);
-        }
+        test_feed_window(&tw);
         /* A node port's runs read the node's windows (nr_frame()). */
         if (!nr_on()) {
             servo_limrun_window(&s.lim, &tw);
@@ -647,7 +631,7 @@ void servo_screen_set_link(bool up)
                                         .taken_ms = test_now() };
         s.enc_valid     = false;
         s.enc_no_magnet = false;
-        servo_test_encoder(&s.test, &none);
+        test_feed_encoder(&none);
         if (s.shown_q_enc != 0x7FFF) {
             s.shown_q_enc = 0x7FFF;
             ++s.ctrl_rev;

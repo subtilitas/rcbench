@@ -274,17 +274,17 @@ static rdy_kind_t te_kind(const char *why)
  * @brief Whether RUDDER AUTO's run is under way.
  * @return true while RUDDER AUTO's run is under way
  */
-static bool ra_running(void) { return servo_rauto_running(&s.ra.run); }
+static bool ra_running(void) { return svs_rauto_running(); }
 /**
  * @brief Whether the limit run is under way.
  * @return true while the limit run is under way
  */
-static bool lr_running(void) { return servo_limrun_running(&s.lim); }
+static bool lr_running(void) { return svs_lim_running(); }
 /**
  * @brief Whether TEST's run is under way.
  * @return true while TEST's run is under way
  */
-static bool te_running(void) { return servo_test_running(&s.test); }
+static bool te_running(void) { return svs_test_running(); }
 
 /** @brief RUDDER AUTO's calls. */
 static const rdy_fn_t k_rauto = {
@@ -852,10 +852,10 @@ static order_target_t shown_now(void)
 
 void svs_order_follow(void)
 {
-    const bool busy = svs_arm_down() || s.test_down || svs_start_pending()
-                      || servo_test_running(&s.test)
-                      || servo_limrun_running(&s.lim)
-                      || servo_rauto_running(&s.ra.run);
+    const bool busy = svs_arm_down() || test_hold_is_down() || svs_start_pending()
+                      || svs_test_running()
+                      || svs_lim_running()
+                      || svs_rauto_running();
     if (busy && !s_order.on) {
         s_order.at = shown_now();
     }

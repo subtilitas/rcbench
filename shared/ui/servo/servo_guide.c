@@ -89,8 +89,8 @@ typedef void (*guide_fn)(ui_help_page_t *out);
  */
 static bool run_live(void)
 {
-    return servo_test_running(&s.test) || servo_limrun_running(&s.lim)
-           || servo_rauto_running(&s.ra.run);
+    return svs_test_running() || svs_lim_running()
+           || svs_rauto_running();
 }
 
 /* ------------------------------------------------------- the task pages */

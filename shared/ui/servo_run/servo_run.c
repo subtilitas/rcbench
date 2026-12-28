@@ -172,8 +172,7 @@ static bool anything_left(void)
     return taken.wait || srn_working() || svs_seq_busy()
            || svs_run_going(SERVO_RUN_RAUTO) || svs_run_going(SERVO_RUN_LIMIT) || svs_run_going(SERVO_RUN_TEST)
            || s.lim_leaving || s.lim_end_due || s.ra.leaving || s.ra.end_due
-           || !servo_test_drained(&s.test) || !servo_limrun_drained(&s.lim)
-           || !servo_rauto_drained(&s.ra.run) || s.logger_busy
+           || svs_run_files_busy()
            || srvn_screen_test_busy();
 }
 
@@ -1129,10 +1128,10 @@ static void progress(servo_run_kind_t kind, servo_run_status_t *o)
         ph = servo_limrun_phase_str(s.lim.phase);
         o->cmd_us = s.lim.cmd_us;
     } else {
-        ph = servo_test_phase_str(s.test.phase);
-        o->cmd_us = s.test.cmd_us;
-        o->step   = (uint16_t)servo_test_step_now(&s.test);
-        o->steps  = (uint16_t)servo_test_steps_planned(&s.test);
+        ph = servo_test_phase_str(svs_test()->phase);
+        o->cmd_us = svs_test()->cmd_us;
+        o->step   = (uint16_t)servo_test_step_now(svs_test());
+        o->steps  = (uint16_t)servo_test_steps_planned(svs_test());
     }
     snprintf(o->phase, sizeof(o->phase), "%s", ui_servo_str(ph));
 }

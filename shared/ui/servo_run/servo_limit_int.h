@@ -32,6 +32,16 @@
 
 /* --- servo_limit_panel.c and servo_limit_ready.c: LIMIT RUN -------------- */
 
+/** @brief The limit run, for reading.  @return it */
+const servo_limrun_t *svs_lim(void);
+/** @brief Whether the run goes on.  @return true while it does */
+bool svs_lim_running(void);
+/** @brief The next line of the run's outbox.  @param text receives it
+ *  @return what it is */
+servo_test_out_t lim_outbox_peek(const char **text);
+/** @brief The line last peeked has been taken. */
+void lim_outbox_pop(void);
+
 /**
  * @brief Why the programming is not offered, or NULL.
  *

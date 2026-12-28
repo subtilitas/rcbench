@@ -92,7 +92,7 @@ bool svs_safe_at(int x, int y)
         return true;
     }
     if (run_box_shown() && gfx_rect_contains(test_btn_rect(), x, y)) {
-        return servo_test_running(&s.test);
+        return svs_test_running();
     }
     return false;
 }
@@ -135,9 +135,9 @@ static bool on_the_dial(int px, int py, float *deg)
  * test, a LIMIT RUN (to the end of its session's leave) or AUTO's run. */
 void svs_knob_note_owner(void)
 {
-    if ((!live_shown() && !rudder_shown()) || servo_test_running(&s.test)
-        || servo_limrun_running(&s.lim) || s.lim_leaving
-        || servo_rauto_running(&s.ra.run) || s.sweeping || s.paused) {
+    if ((!live_shown() && !rudder_shown()) || svs_test_running()
+        || svs_lim_running() || s.lim_leaving
+        || svs_rauto_running() || s.sweeping || s.paused) {
         s.knob_owned = true;
     }
 }
@@ -254,9 +254,9 @@ static void end_dial_drag(void);
 
 bool servo_screen_knob_shown(void)
 {
-    return (live_shown() || rudder_shown()) && !servo_test_running(&s.test)
-           && !servo_limrun_running(&s.lim) && !s.lim_leaving
-           && !servo_rauto_running(&s.ra.run) && !s.sweeping && !s.paused;
+    return (live_shown() || rudder_shown()) && !svs_test_running()
+           && !svs_lim_running() && !s.lim_leaving
+           && !svs_rauto_running() && !s.sweeping && !s.paused;
 }
 
 float servo_screen_travel_deg(void)
@@ -285,8 +285,8 @@ bool servo_screen_dial_press(void)
      * and an AUTO run keep the horn, and so does a command the knob may
      * not overwrite. */
     if (!value_live() || (!live_shown() && !rudder_shown())
-        || servo_test_running(&s.test) || servo_limrun_running(&s.lim)
-        || s.lim_leaving || servo_rauto_running(&s.ra.run)
+        || svs_test_running() || svs_lim_running()
+        || s.lim_leaving || svs_rauto_running()
         || (s.pending.kind != SERVO_CMD_NONE
             && s.pending.kind != SERVO_CMD_POSITION)) {
         return false;
@@ -487,10 +487,10 @@ void svs_event_body(const touch_event_t *evt)
         if (run_box_shown() && gfx_rect_contains(test_btn_rect(), px, py)) {
             /* STOP TEST ends the run on the press, as a stop does; CLOSE
              * puts the result away. */
-            if (servo_test_running(&s.test)) {
+            if (svs_test_running()) {
                 test_end_now(SERVO_TEST_AB_OPERATOR);
             } else {
-                s.test_box = false;
+                test_box_set(false);
             }
             ++s.ctrl_rev;
             return;

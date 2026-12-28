@@ -49,7 +49,7 @@ static servo_run_held_t s_held;
 
 uint8_t lim_family_now(void)
 {
-    return servo_limrun_running(&s.lim) ? s.lim.cfg.family : lim_family();
+    return svs_lim_running() ? s.lim.cfg.family : lim_family();
 }
 
 /**

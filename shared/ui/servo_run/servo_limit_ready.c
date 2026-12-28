@@ -137,14 +137,13 @@ const char *lim_check(int k)
         return !value_live() ? ui_servo_str(SERVO_STR_START_NOT_ARMED)
                              : NULL;
     case LK_TEST:
-        return servo_test_running(&s.test)
+        return svs_test_running()
                    ? ui_servo_str(SERVO_STR_START_TEST_RUNS) : NULL;
     case LK_AUTO:
-        return servo_rauto_running(&s.ra.run)
+        return svs_rauto_running()
                    ? ui_servo_str(SERVO_STR_START_AUTO_RUNS) : NULL;
     case LK_BUSY:
-        return (!servo_test_drained(&s.test) || !servo_limrun_drained(&s.lim)
-                || !servo_rauto_drained(&s.ra.run) || s.logger_busy)
+        return svs_run_files_busy()
                    ? ui_servo_str(SERVO_STR_START_BUSY) : NULL;
     case LK_TARGET:
         /* The bench's own outputs: a SERVO PWM output bound to carry the
@@ -375,7 +374,7 @@ static const ui_text_id_t k_label[LRR_COUNT] = {
  *          PROG PORT */
 static bool reads_now(void)
 {
-    return servo_limrun_running(&s.lim) ? s.lim.cfg.read : lim_reads();
+    return svs_lim_running() ? s.lim.cfg.read : lim_reads();
 }
 
 /**
@@ -460,7 +459,7 @@ bool lim_ready_row(int i, rdy_row_t *r)
          * run under way took it at its start (a reading that arrives
          * later is not the run's), else as a run started now would. */
         char name[24];
-        const bool running = servo_limrun_running(&s.lim);
+        const bool running = svs_lim_running();
         angle_pick_run_row(r, running ? s.lim.cfg.source
                                       : enc_name(name, sizeof(name)),
                            running ? s.lim.cfg.enc_on : enc_on_now());
@@ -530,7 +529,7 @@ void lim_ready_tap(int i)
     }
     /* Nothing changes under a run or a sequence: the rows as they
      * started. */
-    if (servo_limrun_running(&s.lim) || svs_seq_busy()) {
+    if (svs_lim_running() || svs_seq_busy()) {
         return;
     }
     /* SET A, the limit the run takes: amber row or met. */

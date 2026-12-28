@@ -537,7 +537,7 @@ static void arm_row(rdy_row_t *r)
         }
         ready_set_why(r, node != NULL ? node
                          : prog_holds() ? prog_reg_hold_alert()
-                         : servo_limrun_running(&s.lim)
+                         : svs_lim_running()
                              ? ui_servo_str(SERVO_STR_START_LIMIT_RUNS)
                              : ui_servo_str(SERVO_STR_START_AUTO_RUNS));
         return;
@@ -860,9 +860,9 @@ bool servo_screen_dial_hold(void)
      * every phase: in its programmer session the run holds the bench SAFE
      * and would arm again, and a DISARM while it switches the bench counts
      * as its own (lim_end_now(), rauto_end_now()). */
-    const bool run = servo_test_running(&s.test)
-                     || servo_limrun_running(&s.lim)
-                     || servo_rauto_running(&s.ra.run);
+    const bool run = svs_test_running()
+                     || svs_lim_running()
+                     || svs_rauto_running();
     if (run) {
         test_end_now(SERVO_TEST_AB_OPERATOR);
     }

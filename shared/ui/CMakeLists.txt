@@ -98,6 +98,7 @@ set(SRCS
     servo_run/servo_limit_card.c
     servo_run/servo_end_ask.c
     servo/servo_graph_key.c
+    servo/servo_run_files.c
     servo_run/servo_limit_seam.c
     servo/servo_workbench.c
     servo_run/servo_rudder_panel.c

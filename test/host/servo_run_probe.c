@@ -83,7 +83,7 @@ bool run_probe_list_opens(void)
 
 bool run_probe_pressed(void)
 {
-    return s.test_down || s.ra.down || s.lim_down;
+    return test_hold_is_down() || s.ra.down || s.lim_down;
 }
 
 void run_probe_profile(int t, uint16_t hz)
@@ -110,13 +110,13 @@ bool run_probe_line(float *off_deg)
 
 bool run_probe_ends_moved(void)
 {
-    const servo_rauto_t *r = &s.ra.run;
+    const servo_rauto_t *r = servo_state_rauto();
     return r->cur[0] != r->servo.value[0] || r->cur[1] != r->servo.value[1];
 }
 
 const char *run_probe_info(void)
 {
-    return s.ra.run.cfg.info;
+    return servo_state_rauto()->cfg.info;
 }
 
 bool run_probe_zeroed(void)
@@ -131,12 +131,13 @@ uint16_t run_probe_still(void)
 
 void run_probe_line_taken(void)
 {
-    s.ra.lined = s.ra.run.phase == SERVO_RAUTO_PH_FIRST && s.ra.run.ask.out;
+    const servo_rauto_t *r = servo_state_rauto();
+    s.ra.lined = r->phase == SERVO_RAUTO_PH_FIRST && r->ask.out;
 }
 
 float run_probe_first_move(void)
 {
-    return s.ra.run.ask.seen.deg;
+    return servo_state_rauto()->ask.seen.deg;
 }
 
 void run_probe_line_again(bool own)
@@ -147,7 +148,7 @@ void run_probe_line_again(bool own)
 
 bool run_probe_limit_idle(void)
 {
-    return s.lim.state == SERVO_LIMRUN_IDLE;
+    return servo_state_lim()->state == SERVO_LIMRUN_IDLE;
 }
 
 unsigned run_probe_more(const char *id, bool *pd, uint8_t more[2])

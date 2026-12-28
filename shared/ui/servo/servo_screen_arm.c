@@ -108,8 +108,8 @@ ui_hold_t *svs_arm_hold(void)
  * an armed bench are exclusive.  DISARM is always taken. */
 bool svs_arm_locked(void)
 {
-    return (prog_holds() || servo_arm_refusal() != NULL || servo_limrun_running(&s.lim)
-            || servo_rauto_running(&s.ra.run))
+    return (prog_holds() || servo_arm_refusal() != NULL || svs_lim_running()
+            || svs_rauto_running())
            && !s_arm.gate.armed;
 }
 
@@ -438,7 +438,7 @@ bool servo_screen_holds_surface_role(void)
 {
     return s_arm.gate.arm_asked || s.pending.kind == SERVO_CMD_ARM
            || (s_arm.gate.armed && s_arm.own) || svs_seq_busy()
-           || servo_limrun_running(&s.lim) || servo_rauto_running(&s.ra.run);
+           || svs_lim_running() || svs_rauto_running();
 }
 
 bool servo_screen_rx_post(servo_cmd_kind_t kind, uint32_t ask)

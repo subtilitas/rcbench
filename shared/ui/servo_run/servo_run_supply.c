@@ -268,15 +268,15 @@ const char *rcur_why(void)
 {
     /* A run reads its limit at its start (TEST) or at each session's
      * CONNECT (LIMIT RUN, RUDDER AUTO): none changes under one. */
-    if (servo_test_running(&s.test)
+    if (svs_test_running()
         || (svs_seq_busy() && s.fn == SERVO_FN_TEST)) {
         return ui_servo_str(SERVO_STR_START_TEST_RUNS);
     }
-    if (servo_limrun_running(&s.lim)
+    if (svs_lim_running()
         || (svs_seq_busy() && s.fn == SERVO_FN_LIMRUN)) {
         return ui_servo_str(SERVO_STR_START_LIMIT_RUNS);
     }
-    if (servo_rauto_running(&s.ra.run) || svs_seq_busy()) {
+    if (svs_rauto_running() || svs_seq_busy()) {
         return ui_servo_str(SERVO_STR_START_AUTO_RUNS);
     }
     if (!rcur_set_a()) {

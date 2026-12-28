@@ -58,7 +58,7 @@ static struct {
 
 bool ea_shown(void)
 {
-    return servo_limrun_running(&s.lim)
+    return svs_lim_running()
            && s.lim.phase == SERVO_LIMRUN_PH_ASK_END;
 }
 

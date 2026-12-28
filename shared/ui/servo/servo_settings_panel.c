@@ -296,8 +296,8 @@ void ask_restore_follow(void)
     /* A limit run's or AUTO's sessions take the port and give it back
      * inside the run, which drives the supply at the set points it found:
      * no question about them, now or after the run. */
-    if (servo_limrun_running(&s.lim) || s.lim_leaving
-        || servo_rauto_running(&s.ra.run) || s.ra.leaving) {
+    if (svs_lim_running() || s.lim_leaving
+        || svs_rauto_running() || s.ra.leaving) {
         if (supply_screen_restore_offer(NULL, NULL)) {
             supply_screen_restore_taken();
         }
@@ -428,13 +428,13 @@ bool target_locked_by_bench(setting_id_t id)
         }
         if (settings_get_bool(SET_SERVO_PORT_PWM)) {
             /* Off is taken, armed or not, outside a run. */
-            return s.sweeping || servo_test_running(&s.test)
-                   || servo_limrun_running(&s.lim)
-                   || servo_rauto_running(&s.ra.run);
+            return s.sweeping || svs_test_running()
+                   || svs_lim_running()
+                   || svs_rauto_running();
         }
     }
-    return svs_armed() || s.sweeping || servo_test_running(&s.test)
-           || servo_limrun_running(&s.lim) || servo_rauto_running(&s.ra.run)
+    return svs_armed() || s.sweeping || svs_test_running()
+           || svs_lim_running() || svs_rauto_running()
            || prog_holds();
 }
 
@@ -1001,25 +1001,9 @@ void ov_rest(const touch_event_t *evt)
         ov_let_go();
         return;
     case OP_TEST_START:
-        if (!s.test_down) {
+        if (!test_hold_rest(evt, up)) {
             break;                      /* a tap: the release acts */
         }
-        if (!up) {
-            /* A finger that leaves ARM + START abandons the hold. */
-            if (!gfx_rect_contains(test_start_rect(), x, y)
-                && ui_hold_leave(&s.test_hold)) {
-                s.test_down = false;
-                ++s.test_rev;
-                ++s.arm_rev;
-                ov_let_go();
-            }
-            return;
-        }
-        (void)ui_hold_end(&s.test_hold, evt, test_start_rect());
-        s.test_down = false;
-        ++s.test_rev;
-        ++s.arm_rev;
-        ov_let_go();
         return;
     case OP_LIM_START:
         if (!s.lim_down) {
@@ -1067,7 +1051,7 @@ void ov_rest(const touch_event_t *evt)
     /* A release the finger did not make activates nothing, except the tap
      * that stops a run. */
     if (!touch_event_is_tap_up(evt)
-        && !(was == OP_LIM_START && servo_limrun_running(&s.lim))) {
+        && !(was == OP_LIM_START && svs_lim_running())) {
         ++s.ctrl_rev;
         return;
     }
@@ -1138,7 +1122,7 @@ void ov_rest(const touch_event_t *evt)
         char why[128];
         if (ready_refusal(why, sizeof(why)) != NULL) {
             ui_action_refused(why);
-        } else if (test_needs_hv() && !servo_test_running(&s.test)
+        } else if (test_needs_hv() && !svs_test_running()
                    && !svs_seq_busy()) {
             if (svs_press_held()) {
                 ui_action_refused(TR(FOOT_PRESS_HELD));
@@ -1155,7 +1139,7 @@ void ov_rest(const touch_event_t *evt)
          * band. */
         char why[128];
         if (gfx_rect_contains(ready_hold_rect(), x, y)
-            && !servo_limrun_running(&s.lim)
+            && !svs_lim_running()
             && ready_refusal(why, sizeof(why)) != NULL) {
             ui_action_refused(why);
         }

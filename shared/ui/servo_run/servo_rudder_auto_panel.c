@@ -66,7 +66,7 @@ bool rauto_shown(void)
 
 void rauto_view(bool on)
 {
-    if (servo_rauto_running(&s.ra.run) || s.ra.view == on) {
+    if (svs_rauto_running() || s.ra.view == on) {
         return;
     }
     rauto_cancel();
@@ -110,7 +110,7 @@ gfx_rect_t rauto_power_rect(void)
 
 bool servo_screen_rauto_running(void)
 {
-    return servo_rauto_running(&s.ra.run);
+    return svs_rauto_running();
 }
 
 int servo_screen_rauto_phase(void)
@@ -176,7 +176,7 @@ bool rauto_down(const touch_event_t *evt)
             return true;
         }
         if (k != RA_C_START
-            && (servo_rauto_running(&s.ra.run) || svs_seq_busy())) {
+            && (svs_rauto_running() || svs_seq_busy())) {
             return true;            /* the rows wait for the end */
         }
         s.ra.pressed  = (uint8_t)k;
@@ -218,7 +218,7 @@ bool rauto_rest(const touch_event_t *evt)
         if (s.ra.down) {
             (void)ui_hold_end(&s.ra.hold, evt, r);
         } else if (over && touch_event_is_tap_up(evt)
-                   && !servo_rauto_running(&s.ra.run)) {
+                   && !svs_rauto_running()) {
             /* A tap on the grey hold: the first row that refuses it, in
              * the band. */
             char why[128];
@@ -231,7 +231,7 @@ bool rauto_rest(const touch_event_t *evt)
         return true;
     }
     if (touch_event_is_tap_up(evt) && rauto_shown() && over
-        && !servo_rauto_running(&s.ra.run) && !svs_seq_busy()) {
+        && !svs_rauto_running() && !svs_seq_busy()) {
         if (k == RA_C_MARGIN && margin_locked()) {
             /* MARGIN lies in the pulse length: KST/CHASERVO only. */
             ui_action_refused(TR(RA_MARGIN_KST));
@@ -265,15 +265,16 @@ void rauto_cancel(void)
 static void file_name(char *b, size_t n)
 {
     char f[SERVO_NAME_SIZE + 4];
-    if (s.ra.off) {
+    const svs_run_file_t *r = svs_run_file(PEEK_RAUTO);
+    if (r->off) {
         snprintf(b, n, "%s", TR(SV_USER_LOGS_OFF));
         return;
     }
-    if (s.ra.file > 0) {
+    if (r->number > 0) {
         svs_report_name(f, sizeof(f), PEEK_RAUTO);
     } else {
         snprintf(f, sizeof(f), "%s",
-                 (s.ra.file < 0) ? TR(SV_NOT_RECORDED) : TR(SV_WRITING));
+                 (r->number < 0) ? TR(SV_NOT_RECORDED) : TR(SV_WRITING));
     }
     snprintf(b, n, TR(RA_FILE), f);
 }
@@ -558,7 +559,7 @@ static void draw_row(gfx_canvas_t *c, rauto_ctl_t k)
     }
     ui_button_font(c, rauto_rect(k), t, ui_theme_color(UI_C_PANEL_SUNK),
                    s.ra.pressed == (uint8_t)k,
-                   !servo_rauto_running(&s.ra.run)
+                   !svs_rauto_running()
                        && !(k == RA_C_MARGIN && margin_locked()),
                    SV_FONT_LABEL);
 }
@@ -570,7 +571,7 @@ void rauto_render(gfx_canvas_t *c)
     }
     svs_gk_draw(c, GRAPH_KEY_RAUTO, svs_gk_rect(GRAPH_KEY_RAUTO),
                 s.ra.pressed == RA_C_GRAPH);
-    const bool running = servo_rauto_running(&s.ra.run);
+    const bool running = svs_rauto_running();
     const gfx_rect_t lr = rauto_lines_rect();
     gfx_fill_rect(c, lr.x, lr.y, lr.w, lr.h, ui_theme_color(UI_C_PANEL));
     const servo_rauto_t *r = &s.ra.run;
@@ -639,7 +640,7 @@ void rauto_render(gfx_canvas_t *c)
 
 void rauto_draw_hold(gfx_canvas_t *c)
 {
-    const bool running = servo_rauto_running(&s.ra.run);
+    const bool running = svs_rauto_running();
     const bool seq = svs_seq_busy();
     char label[40];
     ui_action_t now = UI_ACTION_AVAILABLE;
@@ -712,13 +713,14 @@ bool rauto_targets(float deg[2])
 uint32_t rauto_sig(void)
 {
     const servo_rauto_t *r = &s.ra.run;
+    const svs_run_file_t *f = svs_run_file(PEEK_RAUTO);
     const uint32_t v[] = {
         s.ra.view ? 1u : 0u, (uint32_t)r->state, (uint32_t)r->phase,
         (uint32_t)r->side, (uint32_t)r->cmd_us, (uint32_t)r->writes[0], (uint32_t)r->writes[1],
         (uint32_t)r->vstep, (uint32_t)r->vn, (uint32_t)r->s_steps,
         (uint32_t)r->ends[0].done + 2u * (uint32_t)r->ends[1].done,
         r->sessions, (uint32_t)r->verdict, (uint32_t)r->why,
-        (uint32_t)(s.ra.file + 2), s.ra.off ? 1u : 0u, s.ra.pressed,
+        (uint32_t)(f->number + 2), f->off ? 1u : 0u, s.ra.pressed,
         (servo_rauto_restore(r) ? 1u : 0u) | (srn_card_here() ? 2u : 0u),
         (uint32_t)(uintptr_t)rauto_hold_blocked(NULL),
         (uint32_t)(uintptr_t)s.ra.note,

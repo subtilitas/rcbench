@@ -539,10 +539,13 @@ void svs_reset(void)
     svs_arm_reset();
     ready_reset();
     rudder_init();
+    svs_run_files_reset();
+    svs_gk_reset();
+    test_reset();
+    test_hold_reset();
     s.drive_pin   = SERVO_SCREEN_NO_PIN;
-    servo_test_init(&s.test);
     test_tell();                /* a run the reset took with it is over */
-    s.test_sig = test_signature();
+    test_looked();
     servo_invalidate();
     s.drawn_mask    = 0;
     s.travel_deg    = 90.0f;
@@ -635,9 +638,9 @@ static void tell(testing_tell_t *t, bool is)
 
 void test_tell(void)
 {
-    const bool running = servo_test_running(&s.test)
-                         || servo_limrun_running(&s.lim)
-                         || servo_rauto_running(&s.ra.run);
+    const bool running = svs_test_running()
+                         || svs_lim_running()
+                         || svs_rauto_running();
     tell(&s_tell, running);
     const bool takes = running || s.lim_leaving || s.ra.leaving
                        || (svs_seq_busy() && !drive_shown());
@@ -699,8 +702,7 @@ void svs_leave(void)
      * disarm lets go of the output on its way. */
     svs_arm_leave(SERVO_TEST_AB_LEFT);
     test_end_now(SERVO_TEST_AB_LEFT);
-    ui_hold_reset(&s.test_hold);
-    s.test_down = false;
+    test_hold_drop();
     ui_hold_reset(&s.lim_hold);
     s.lim_down = false;
     ea_cancel();
@@ -790,8 +792,7 @@ void svs_cancel(void)
     /* And a run, for the same reason: the lost event may be STOP TEST.
      * START TEST's hold goes with the other holds. */
     test_end_now(SERVO_TEST_AB_TOUCH);
-    ui_hold_reset(&s.test_hold);
-    s.test_down = false;
+    test_hold_drop();
     ui_hold_reset(&s.lim_hold);
     s.lim_down = false;
     ea_cancel();

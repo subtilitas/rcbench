@@ -126,11 +126,11 @@ static bool row_shown(servo_run_kind_t kind, int row, rdy_row_t *r)
 bool svs_run_going(servo_run_kind_t kind)
 {
     switch (kind) {
-    case SERVO_RUN_RAUTO: return servo_rauto_running(&s.ra.run);
+    case SERVO_RUN_RAUTO: return svs_rauto_running();
     case SERVO_RUN_LIMIT:
     case SERVO_RUN_FINE:
-    case SERVO_RUN_CENTER: return servo_limrun_running(&s.lim);
-    case SERVO_RUN_TEST:  return servo_test_running(&s.test);
+    case SERVO_RUN_CENTER: return svs_lim_running();
+    case SERVO_RUN_TEST:  return svs_test_running();
     default:              return false;
     }
 }

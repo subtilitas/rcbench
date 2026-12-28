@@ -687,8 +687,8 @@ void svs_tick_body(float dt_s)
      * left card, and the run gives the port back itself. */
     lim_leave_follow();
     rauto_leave_follow();
-    if (!servo_limrun_running(&s.lim) && !s.lim_leaving
-        && !servo_rauto_running(&s.ra.run) && !s.ra.leaving) {
+    if (!svs_lim_running() && !s.lim_leaving
+        && !svs_rauto_running() && !s.ra.leaving) {
         prog_follow_hold();
     }
     svs_arm_follow();

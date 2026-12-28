@@ -33,6 +33,7 @@
  * included after it may meet. */
 #include "servo_screen_core_int.h"
 #include "servo_run_int.h"
+#include "servo_state_test.h"
 
 /* The families are the limit run's, value for value: one SERVO row and one
  * seam serve both runs. */
@@ -161,7 +162,7 @@ static bool ra_apply(const servo_rauto_do_t *d)
         taken = lim_seam_pulses(fam, d->pulse_dus);
     } else if (d->leave) {
         taken = lim_seam_leave(fam);
-        s.ra.leaving = taken && !servo_rauto_running(&s.ra.run);
+        s.ra.leaving = taken && !svs_rauto_running();
     }
     if (!taken) {
         servo_rauto_refused(&s.ra.run, test_now());
@@ -191,7 +192,7 @@ static void ra_step(void)
     for (int k = 0; k < 2; ++k) {
         float deg = 0.0f;
         const bool have = defl_now(&deg);
-        if (servo_rauto_running(&s.ra.run) && !rudder_zeroed()) {
+        if (svs_rauto_running() && !rudder_zeroed()) {
             /* Another ANGLE SOURCE, or the IMU's other AXIS or SIGN,
              * dropped the zero the run measures from. */
             servo_rauto_abort(&s.ra.run, SERVO_TEST_AB_SETTINGS, test_now());
@@ -212,7 +213,7 @@ static void ra_step(void)
         servo_rauto_step(&s.ra.run, test_now(), &in, &d);
         srn_go_word();
         d.connect = nr_connect(&s.ra.connect_due, d.connect,
-                               servo_rauto_running(&s.ra.run));
+                               svs_rauto_running());
         test_tell();
         ra_drive_range();
         if (ra_apply(&d)) {
@@ -341,7 +342,7 @@ static void ra_widen(void)
  *         values come back once its port is. */
 static void ra_ended(void)
 {
-    if (!s.ra.seen || servo_rauto_running(&s.ra.run)) {
+    if (!s.ra.seen || svs_rauto_running()) {
         return;
     }
     s.ra.seen = false;
@@ -391,7 +392,7 @@ void rauto_leave_follow(void)
 
 void rauto_end_now(servo_test_abort_t why)
 {
-    if (!servo_rauto_running(&s.ra.run)) {
+    if (!svs_rauto_running()) {
         return;
     }
     if (why == SERVO_TEST_AB_DISARMED && servo_rauto_switching(&s.ra.run)) {
@@ -414,7 +415,7 @@ bool rauto_answer(servo_ask_kind_t kind, bool go_on)
 
 void rauto_meter_follow(servo_source_id_t id, uint32_t changes)
 {
-    if (!servo_rauto_running(&s.ra.run) || nr_on()
+    if (!svs_rauto_running() || nr_on()
         || (id == SERVO_SOURCE_INA3221 && changes == s.ra.changes)) {
         return;
     }
@@ -440,7 +441,7 @@ void rauto_angle(const servo_test_enc_t *e)
 
 void rauto_supply(const servo_test_reading_t *r)
 {
-    if (r == NULL || !servo_rauto_running(&s.ra.run) || lim_no_pd()) {
+    if (r == NULL || !svs_rauto_running() || lim_no_pd()) {
         return;
     }
     /* The comparison's ask: the session is idle and switches nothing.  A
@@ -566,9 +567,7 @@ static bool ra_start(void)
     test_tell();
     stop_sweep();
     s.ra.seen   = true;
-    s.ra.file   = 0;
-    s.ra.report = false;
-    s.ra.off    = !settings_get_bool(SET_LOG_USER);
+    svs_run_file_begin(PEEK_RAUTO);
     close_panels();
     lim_seam_close_pages();
     servo_invalidate();
@@ -616,4 +615,31 @@ void rauto_frame(float dt_s)
             ++s.ctrl_rev;
         }
     }
+}
+
+/* ------------------------------------------- what reaches it, and its state */
+
+const servo_rauto_t *svs_rauto(void)
+{
+    return &s.ra.run;
+}
+
+bool svs_rauto_running(void)
+{
+    return servo_rauto_running(&s.ra.run);
+}
+
+servo_rauto_t *servo_state_rauto(void)
+{
+    return &s.ra.run;
+}
+
+servo_test_out_t rauto_outbox_peek(const char **text)
+{
+    return servo_rauto_peek(&s.ra.run, text);
+}
+
+void rauto_outbox_pop(void)
+{
+    servo_rauto_pop(&s.ra.run);
 }

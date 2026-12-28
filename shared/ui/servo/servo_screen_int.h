@@ -38,6 +38,7 @@
 #include "servo_node_line.h"
 #include "servo_orig.h"
 #include "servo_rudder_int.h"
+#include "servo_run_files_int.h"
 #include "servo_run.h"
 #include "servo_screen.h"
 #include "servo_screen_arm_int.h"
@@ -528,15 +529,9 @@ typedef struct {
     uint32_t    toggle_post;  /**< the post count at which the sweep button's command was posted */
     uint32_t    post_count;  /**< the commands posted */
 
-    /*
-     * The automatic test: the run, START TEST's hold, HV SERVO, and what the
-     * left card shows of it.  HV SERVO is for the session only and off at
-     * every restart, as a profile that can destroy a servo is.
-     */
-    servo_test_t test;  /**< the automatic test's run */
-    bool      test_hv;       /**< HV SERVO: 7.4 and 8.4V run           */
-    ui_hold_t test_hold;  /**< START TEST's hold */
-    bool      test_down;  /**< a finger is on START TEST */
+    /** @brief HV SERVO: 7.4 and 8.4V run.  For the session only and off at
+     *  every restart, as a profile that can destroy a servo is. */
+    bool      test_hv;
     uint32_t  test_rev;  /**< a count of the test card's look */
     uint32_t  drawn_test[2];  /**< test_rev as each buffer drew it */
     /*
@@ -562,37 +557,6 @@ typedef struct {
     servo_node_line_t nod_line; /**< its gravity, and the hinge line a run
                                      measures about (servo_node_line.h)   */
     uint32_t  nod_settle_ms; /**< its filter's settle, ms (set_node_settle) */
-    int       test_note;     /**< servo_str_t the engine refused a START
-                                  with, 0 none; test_why() is live      */
-    int       test_file;     /**< its files' number; 0 not yet, -1 none */
-    bool      test_report;   /**< the card took its .TXT whole          */
-    bool      test_off;      /**< USER LOGS off at its start: no file  */
-    const char *test_blocked_seen; /**< test_why() at the last tick     */
-    bool      test_online_seen;  /**< the supply answering, likewise    */
-    bool      test_box;      /**< the left card shows the run          */
-    bool      test_seen;     /**< the run was running when last looked */
-    bool      test_on_ina;   /**< the run reads the INA3221's windows   */
-    /*
-     * ARM + START on TEST (servo_test_ready.c): the press on the footer's
-     * hold is the overlay's (OP_TEST_START); the run's settings as they
-     * read when the hold fired, which the run starts on after the steps.
-     */
-    servo_test_cfg_t test_snap;  /**< the settings at the hold's end    */
-    /*
-     * SUPPLY's set points go back to what they were before a run once it
-     * is over, whichever screen is up (servo_screen_service()): only once
-     * its OFF has gone, a sample taken after that shows the output off,
-     * nothing would switch it on, and nobody has set them since it ended.
-     */
-    bool      test_restore;  /**< SUPPLY's set points go back to what they were before a run */
-    uint8_t   restore_stage; /**< RS_* below                             */
-    uint32_t  restore_ms;    /**< the clock at the stage's start         */
-    float     test_v0,           /**< the voltage set point before the run, V */
-              test_i0;           /**< before the run                     */
-    float     test_v1,           /**< the voltage set point as the run left it, V */
-              test_i1;           /**< as the run left them               */
-    uint32_t  test_sig;      /**< what the box last showed              */
-
     /*
      * The limit run (servo_limrun.h): the limit search on the INA3221's
      * windows, and with LIMIT RUN at SEARCH+PROG, LEFT ANGLE and RIGHT
@@ -621,9 +585,6 @@ typedef struct {
     /** @brief It ended as FAIL: the supplies go off once the programmer's run
      *  has ended (lim_seam_ended()), after a LEAVE on its way. */
     bool      lim_off_due;
-    int       lim_file;      /**< its report's number; 0 not yet, -1 none */
-    bool      lim_report;    /**< the card took the report whole       */
-    bool      lim_off;       /**< USER LOGS was off at its start        */
     const char *lim_note;    /**< why the last START was refused, or NULL */
     uint32_t  lim_changes;   /**< the meter's change count at the start */
     uint32_t  lim_sig;       /**< lim_signature() as last drawn         */
@@ -640,29 +601,6 @@ typedef struct {
         uint64_t pins;       /**< the surface GPIOs, bit n = GPIO n       */
         uint8_t  proto;      /**< the protocol they are bound as          */
     } lim_out;               /**< what the run drives, as lim_start() read it */
-    /* The outbox the logger last peeked, PEEK_*, and whose files' number
-     * comes back (servo_screen_test_files()). */
-    uint8_t   peek_from;     /**< the outbox last peeked, PEEK_*     */
-    servo_test_out_t peek_kind;  /**< the kind of the outbox last peeked */
-    uint8_t   files_from;    /**< the outbox of the last OPEN taken  */
-    /** @brief The logger has an OPEN or an END of the last run not answered yet
-     * (servo_screen_test_logger_busy()). */
-    bool      logger_busy;
-    /** @brief The mount each run's number came on, by PEEK_*: GRAPH opens
-     *  the file on that card only (servo_graph_key.c). */
-    unsigned  gk_mount[3];
-    /** @brief The folder the logger wrote each run's file to, by PEEK_*:
-     *  USER LOG FOLDER as it stood, or the servo's `Servos/<id>`.  GRAPH
-     *  reads the run's file there, whatever the setting says since
-     *  (servo_graph_key.c). */
-    char      gk_dir[3][CARD_RUN_DIR_MAX];
-    /** @brief Each run's CSV, or its lone report, as the logger named it,
-     *  by PEEK_*; "" until the answer (servo_screen_test_files_at()). */
-    char      files_name[3][SERVO_NAME_SIZE];
-    /** @brief GRAPH as LIMIT RUN's card and TEST's box drew it last, by
-     *  graph_key_card_t; empty where it was not drawn. */
-    gfx_rect_t gk_rect[3];
-
     uint32_t ctrl_rev;  /**< a count of the controls' look */
     uint8_t  drive_target; /**< 0 the outputs, 1 + n programming port n */
     uint8_t  drive_pin;    /**< that port's GPIO, or SERVO_SCREEN_NO_PIN */
@@ -987,7 +925,7 @@ void test_cfg_bench(servo_test_cfg_t *c);
 /**
  * @brief The run started on @p c, ARMED: SUPPLY's set points kept for the
  *        restore, the box shown.  A refusal of the engine is kept in
- *        s.test_note.
+ *        test_refusal().
  * @param c the configuration
  * @return false when the engine refused it
  */
@@ -1032,30 +970,69 @@ uint32_t test_signature(void);
 void test_tick(void);
 void draw_test_box(gfx_canvas_t *c);
 
-/** @brief An ended TEST's, as svs_error_limit() (servo_run_int.h). */
-void svs_error_test(void);
+/** @brief An ended TEST's, as svs_error_limit() (servo_run_int.h).
+ *  @param why why it ended
+ *  @return the error behind that, NONE where it names a cause of its own */
+servo_test_abort_t svs_error_test(servo_test_abort_t why);
 
-/**
- * @brief A run that was running is over, however it ended: its OFF is posted
- * (test_apply()), and the restore of the set points starts waiting.
- */
-static inline void test_ended(void)
-{
-    if (!s.test_seen || servo_test_running(&s.test)) {
-        return;
-    }
-    s.test_seen     = false;
-    svs_error_test();
-    s.test_restore  = true;
-    s.restore_stage = RS_OFF_POSTED;
-    s.test_v1       = supply_screen_set_v();
-    s.test_i1       = supply_screen_set_i();
-    ++s.test_rev;
-    ++s.ctrl_rev;
-}
+/** @brief A run that was running is over, however it ended: its OFF is
+ *         posted, and the restore of the set points starts waiting. */
+void test_ended(void);
+
+/* TEST's state is static in servo_test_panel.c: what the others read of it
+ * and hand to it. */
+/** @brief The screen's start: no run, no box, no restore. */
+void test_reset(void);
+/** @brief What the box shows is noted as seen (test_signature()). */
+void test_looked(void);
+/** @brief The run, for reading.  @return it */
+const servo_test_t *svs_test(void);
+/** @brief Whether the run goes on.  @return true while it does */
+bool svs_test_running(void);
+/** @brief A reading of the angle source.  @param e it */
+void test_feed_encoder(const servo_test_enc_t *e);
+/** @brief A sample of the supply: for a restore that waits for the output's
+ *         OFF, then for the run, with the horn's position where it is
+ *         measured.  @param st the sample  @param r the run's reading of it */
+void test_feed_supply(const supply_state_t *st, const servo_test_reading_t *r);
+/** @brief A window of the INA3221 while it is the meter, for a run that
+ *         reads it.  @param w the window */
+void test_feed_window(const servo_test_win_t *w);
+/** @brief The next line of the run's outbox.  @param text receives it
+ *  @return what it is */
+servo_test_out_t test_outbox_peek(const char **text);
+/** @brief The line last peeked has been taken. */
+void test_outbox_pop(void);
+/** @brief Why the engine refused the last START.
+ *  @return a servo_str_t, 0 for none */
+int test_refusal(void);
+/** @brief The engine's refusal is shown no more. */
+void test_refusal_clear(void);
+/** @brief Whether TEST's left card shows the run or its result.
+ *  @return true while it does */
+bool test_box_open(void);
+/** @brief Shows or puts away the run's box.  @param open true shows it */
+void test_box_set(bool open);
+
+/* START's hold and its settings are static in servo_test_ready.c. */
+/** @brief The hold at the screen's start: no press, nothing read. */
+void test_hold_reset(void);
+/** @brief A finger is on ARM + START and its hold stands.
+ *  @return true then */
+bool test_hold_is_down(void);
+/** @brief A press, or a part of a hold.  @return true for either */
+bool test_hold_begun(void);
+/** @brief The hold and its press are dropped. */
+void test_hold_drop(void);
+/** @brief The moves and the release of the hold's press.
+ *  @param evt the event  @param up it is the release
+ *  @return false when no hold stands: a tap, whose release acts */
+bool test_hold_rest(const touch_event_t *evt, bool up);
 
 /* --- servo_graph_key.c: GRAPH on LIMIT RUN, RUDDER AUTO and TEST -------- */
 
+/** @brief The screen's start: no card has drawn its key. */
+void svs_gk_reset(void);
 /** @brief The three runs' files handed to graph_key.h as they stand now. */
 void svs_gk_sync(void);
 /**
@@ -1550,7 +1527,7 @@ static inline bool svs_start_pending(void)
  */
 static inline bool svs_hold_down(void)
 {
-    return s.out_down || svs_arm_down() || s.test_down || s.lim_down
+    return s.out_down || svs_arm_down() || test_hold_is_down() || s.lim_down
            || s.ra.down;
 }
 

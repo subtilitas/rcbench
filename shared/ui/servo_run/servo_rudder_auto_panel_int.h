@@ -80,9 +80,6 @@ typedef struct {
     bool      end_due;      /**< the programmer's run ends after it     */
     uint8_t   fam;          /**< the family the programmer's run began as */
     bool      off_due;      /**< a FAIL: the supplies off after that    */
-    int       file;         /**< the report's number; 0 not yet, -1 none */
-    bool      report;       /**< the card took the report whole         */
-    bool      off;          /**< USER LOGS was off at the start         */
     const char *note;       /**< why the last START was refused, or NULL */
     uint32_t  changes;      /**< the meter's change count at the start  */
     uint16_t  still_ms;     /**< the angle's still time, last reading   */
@@ -103,6 +100,15 @@ typedef struct {
               drive_hi;     /**< its upper end, us                      */
 } rauto_ui_t;
 
+/** @brief The run, for reading.  @return it */
+const servo_rauto_t *svs_rauto(void);
+/** @brief Whether the run goes on.  @return true while it does */
+bool svs_rauto_running(void);
+/** @brief The next line of the run's outbox.  @param text receives it
+ *  @return what it is */
+servo_test_out_t rauto_outbox_peek(const char **text);
+/** @brief The line last peeked has been taken. */
+void rauto_outbox_pop(void);
 /** @brief The box at the screen's start: no run, MANUAL. */
 void rauto_init(void);
 /** @brief Whether AUTO's box is in sight and takes presses.

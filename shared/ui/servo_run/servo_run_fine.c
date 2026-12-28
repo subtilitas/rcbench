@@ -60,7 +60,7 @@ const char *lim_journal_why(void)
 {
     const servo_run_cfg_t *c = svs_run_cfg();
     const kst_prog_t *p = kst_panel_model();
-    if (c == NULL || !lim_center_only() || servo_limrun_running(&s.lim)
+    if (c == NULL || !lim_center_only() || svs_lim_running()
         || !kst_prog_journal_held(p)) {
         return NULL;
     }

@@ -75,9 +75,9 @@ static servo_test_abort_t behind(servo_test_abort_t why)
                ? found() : SERVO_TEST_AB_NONE;
 }
 
-void svs_error_test(void)
+servo_test_abort_t svs_error_test(servo_test_abort_t why)
 {
-    s.test.error = behind(s.test.why);
+    return behind(why);
 }
 
 void svs_error_limit(void)

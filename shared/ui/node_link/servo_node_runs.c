@@ -136,8 +136,8 @@ bool servo_node_runs_scope(void)
     if (!nr_on() || (fn != SERVO_FN_LIMRUN && fn != SERVO_FN_RAUTO)) {
         return false;
     }
-    return svs_seq_busy() || servo_limrun_running(&s.lim)
-           || servo_rauto_running(&s.ra.run);
+    return svs_seq_busy() || svs_lim_running()
+           || svs_rauto_running();
 }
 
 bool nr_on(void)
@@ -211,10 +211,10 @@ void nr_times(uint32_t *bench_ms, uint32_t *stale_ms)
 static snr_in_t in_now(void)
 {
     bool expect = false;
-    if (servo_limrun_running(&s.lim)) {
+    if (svs_lim_running()) {
         expect = !servo_limrun_switching(&s.lim)
                  && !servo_limrun_programming(&s.lim);
-    } else if (servo_rauto_running(&s.ra.run)) {
+    } else if (svs_rauto_running()) {
         expect = !servo_rauto_switching(&s.ra.run)
                  && !servo_rauto_programming(&s.ra.run);
     }
@@ -256,8 +256,8 @@ bool nr_begin(void)
 void nr_frame(void)
 {
     snr_t *g = guard();
-    const bool lim = servo_limrun_running(&s.lim);
-    const bool ra = servo_rauto_running(&s.ra.run);
+    const bool lim = svs_lim_running();
+    const bool ra = svs_rauto_running();
     const bool was = snr_running(g);
     const snr_in_t in = in_now();
     if (!was) {
@@ -382,9 +382,9 @@ bool nr_cmd_ok(uint16_t us)
     }
     /* The port would hold the pulse at its range's end: the run ends
      * rather than take an end it never reached. */
-    if (servo_limrun_running(&s.lim)) {
+    if (svs_lim_running()) {
         lim_end_now(SERVO_TEST_AB_SNODE_RANGE);
-    } else if (servo_rauto_running(&s.ra.run)) {
+    } else if (svs_rauto_running()) {
         rauto_end_now(SERVO_TEST_AB_SNODE_RANGE);
     }
     return false;

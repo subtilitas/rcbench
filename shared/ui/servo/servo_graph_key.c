@@ -42,6 +42,15 @@
 /** @brief The empty rectangle: no key. */
 static const gfx_rect_t k_none = { 0, 0, 0, 0 };
 
+/** @brief GRAPH as LIMIT RUN's card and TEST's box drew it last, by
+ *  graph_key_card_t; empty where it was not drawn. */
+static gfx_rect_t s_drawn[GRAPH_KEY_ATEST + 1];
+
+void svs_gk_reset(void)
+{
+    memset(s_drawn, 0, sizeof(s_drawn));
+}
+
 /**
  * @brief One run's key from its state: its file as the logger named it,
  *        in the folder the logger wrote it to.
@@ -49,23 +58,21 @@ static const gfx_rect_t k_none = { 0, 0, 0, 0 };
  * @param ran     a run since power-on
  * @param running it goes on
  * @param drained its outbox has handed every line and its END over
- * @param off     USER LOGS was off at its start
- * @param file    its number; 0 not yet, -1 none
  * @param csv     it writes, or wrote, a CSV
- * @param peek    its PEEK_* slot: the mount and the folder its number
- *                came with
+ * @param peek    its PEEK_* slot, whose files these are
  */
 static void put(graph_key_card_t k, bool ran,
-                bool running, bool drained, bool off, int file, bool csv,
-                uint8_t peek)
+                bool running, bool drained, bool csv, uint8_t peek)
 {
-    const char *name = (file > 0) ? s.files_name[peek] : "";
+    const svs_run_file_t *r = svs_run_file(peek);
+    const int file = r->number;
+    const char *name = (file > 0) ? r->name : "";
     const graph_key_file_t f = {
-        .run   = ran && !off && file >= 0 && (running || csv),
-        .open  = running || !drained || file == 0 || s.logger_busy,
+        .run   = ran && !r->off && file >= 0 && (running || csv),
+        .open  = running || !drained || file == 0 || svs_logger_busy(),
         .name  = name,
-        .dir   = s.gk_dir[peek],
-        .mount = s.gk_mount[peek],
+        .dir   = r->dir,
+        .mount = r->mount,
     };
     graph_key_set(k, &f);
 }
@@ -73,15 +80,13 @@ static void put(graph_key_card_t k, bool ran,
 void svs_gk_sync(void)
 {
     put(GRAPH_KEY_LIMIT, s.lim.state != SERVO_LIMRUN_IDLE,
-        servo_limrun_running(&s.lim), servo_limrun_drained(&s.lim),
-        s.lim_off, s.lim_file, s.lim.rows_n > 0u, PEEK_LIM);
+        svs_lim_running(), servo_limrun_drained(&s.lim),
+        s.lim.rows_n > 0u, PEEK_LIM);
     put(GRAPH_KEY_RAUTO,
-        s.ra.run.state != SERVO_RAUTO_IDLE, servo_rauto_running(&s.ra.run),
-        servo_rauto_drained(&s.ra.run), s.ra.off, s.ra.file, true,
-        PEEK_RAUTO);
-    put(GRAPH_KEY_ATEST, s.test.state != SERVO_TEST_IDLE,
-        servo_test_running(&s.test), servo_test_drained(&s.test),
-        s.test_off, s.test_file, true, PEEK_TEST);
+        s.ra.run.state != SERVO_RAUTO_IDLE, svs_rauto_running(),
+        servo_rauto_drained(&s.ra.run), true, PEEK_RAUTO);
+    put(GRAPH_KEY_ATEST, svs_test()->state != SERVO_TEST_IDLE,
+        svs_test_running(), servo_test_drained(svs_test()), true, PEEK_TEST);
 }
 
 bool svs_gk_shown(graph_key_card_t k)
@@ -110,7 +115,7 @@ gfx_rect_t svs_gk_rect(graph_key_card_t k)
     if (k == GRAPH_KEY_LIMIT ? s.fn != SERVO_FN_LIMRUN : !run_box_shown()) {
         return k_none;
     }
-    return s.gk_rect[k];
+    return s_drawn[k];
 }
 
 gfx_rect_t servo_screen_graph_rect(void)
@@ -131,7 +136,7 @@ void svs_gk_draw(gfx_canvas_t *c, graph_key_card_t k, gfx_rect_t r,
     if (!svs_gk_shown(k)) {
         r = k_none;
     }
-    s.gk_rect[k] = r;
+    s_drawn[k] = r;
     graph_key_draw(c, r, k, pressed, SV_FONT_LABEL);
 }
 

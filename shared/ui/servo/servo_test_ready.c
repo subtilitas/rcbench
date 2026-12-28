@@ -183,10 +183,10 @@ const char *test_check(int k)
         return !value_live() ? ui_servo_str(SERVO_STR_START_NOT_ARMED)
                              : NULL;
     case CK_LIMIT:
-        return servo_limrun_running(&s.lim)
+        return svs_lim_running()
                    ? ui_servo_str(SERVO_STR_START_LIMIT_RUNS) : NULL;
     case CK_AUTO:
-        return servo_rauto_running(&s.ra.run)
+        return svs_rauto_running()
                    ? ui_servo_str(SERVO_STR_START_AUTO_RUNS) : NULL;
     case CK_CARRIER:
         /* The rbmod carrier's programming port: the steps' voltages reach
@@ -200,8 +200,7 @@ const char *test_check(int k)
                 && (!s.drive_pwm || prog_reg_servo_holds()))
                    ? lim_pwm_why() : NULL;
     case CK_BUSY:
-        return (!servo_test_drained(&s.test) || !servo_limrun_drained(&s.lim)
-                || !servo_rauto_drained(&s.ra.run) || s.logger_busy)
+        return svs_run_files_busy()
                    ? ui_servo_str(SERVO_STR_START_BUSY) : NULL;
     case CK_NO_STEPS:
         return (test_steps(NULL) == 0u
@@ -337,7 +336,7 @@ const char *test_hold_blocked(test_row_t *row)
  */
 static bool meter_opens(void)
 {
-    return !servo_test_running(&s.test) && !test_on_ina_now()
+    return !svs_test_running() && !test_on_ina_now()
            && !supply_screen_model();
 }
 
@@ -370,8 +369,8 @@ static const char *row_label(int i)
  */
 static void met_value(int i, char *b, size_t n, uint8_t *st)
 {
-    const bool running = servo_test_running(&s.test);
-    const servo_test_cfg_t *rc = &s.test.cfg;
+    const bool running = svs_test_running();
+    const servo_test_cfg_t *rc = &svs_test()->cfg;
     b[0] = '\0';
     if (nr_on() && (i == TRR_METER || i == TRR_PD)) {
         /* A node port: its windows; the node's rail, which the run
@@ -445,9 +444,9 @@ bool test_ready_row(int i, rdy_row_t *r)
     if (i == TRR_ANGLE) {
         /* The source the run reads, as it started while it runs; no check
          * of the gate belongs to it. */
-        const servo_test_cfg_t *rc = &s.test.cfg;
+        const servo_test_cfg_t *rc = &svs_test()->cfg;
         char name[24];
-        const bool running = servo_test_running(&s.test);
+        const bool running = svs_test_running();
         angle_pick_run_row(r, running ? servo_test_enc_source(rc)
                                       : enc_name(name, sizeof(name)),
                            running ? rc->enc_on : enc_on_now());
@@ -462,15 +461,15 @@ bool test_ready_row(int i, rdy_row_t *r)
     if (i == TRR_LOG) {
         /* USER LOGS, as the run under way started; no check of the gate
          * belongs to it.  OFF needs nothing: the run writes no file. */
-        const bool on = servo_test_running(&s.test)
-                            ? !s.test_off
+        const bool on = svs_test_running()
+                            ? !svs_run_file(PEEK_TEST)->off
                             : settings_get_bool(SET_LOG_USER);
         r->st  = (uint8_t)(on ? RDY_OK : RDY_OPT);
         r->fix = true;
         snprintf(r->value, sizeof(r->value), "%s", ui_on_off(on));
         return true;
     }
-    const bool running = servo_test_running(&s.test);
+    const bool running = svs_test_running();
     svs_gate_row_t g;
     svs_gate_row(SERVO_RUN_TEST, i, &g);
     const char *mine = g.why;
@@ -514,7 +513,7 @@ bool test_ready_row(int i, rdy_row_t *r)
         svs_row_supply_on(r);
     } else if (i == TRR_PD && svs_pd_output_on()) {
         char a[16];
-        rcur_amps(a, sizeof(a), running ? s.test.cfg.i_limit
+        rcur_amps(a, sizeof(a), running ? svs_test()->cfg.i_limit
                                         : supply_screen_set_i());
         ready_say_on(r, ui_on_off(1), a);
     } else if (i == TRR_ARM) {
@@ -528,7 +527,7 @@ bool test_ready_row(int i, rdy_row_t *r)
  *         started with. */
 static void log_tap(void)
 {
-    if (servo_test_running(&s.test) || svs_seq_busy()) {
+    if (svs_test_running() || svs_seq_busy()) {
         char line[128];
         snprintf(line, sizeof(line), TR(RDY_BAND), TR(RDY_LOG),
                  TR(RDY_LOG_RUN));
@@ -567,7 +566,7 @@ void test_ready_tap(int i)
     }
     /* Nothing changes under a run or the steps: the rows as they
      * started. */
-    if (servo_test_running(&s.test) || svs_seq_busy()) {
+    if (svs_test_running() || svs_seq_busy()) {
         return;
     }
     if (i == TRR_PORT) {
@@ -613,6 +612,61 @@ void test_ready_tap(int i)
 
 /* -------------------------------------------------------------- the hold */
 
+/** @brief ARM + START's hold: the press on the footer's button is the
+ *         overlay's (OP_TEST_START). */
+typedef struct {
+    ui_hold_t hold;        /**< the hold                                 */
+    bool      down;        /**< a finger is on it, the hold not fired    */
+    servo_test_cfg_t snap; /**< the run's settings as they read when the
+                                hold fired, which the run starts on after
+                                the steps                                */
+} test_hold_t;
+
+/** @brief The one instance. */
+static test_hold_t s_hold;
+
+void test_hold_reset(void)
+{
+    memset(&s_hold, 0, sizeof(s_hold));
+}
+
+bool test_hold_is_down(void)
+{
+    return s_hold.down;
+}
+
+bool test_hold_begun(void)
+{
+    return s_hold.down || s_hold.hold.held_s > 0.0f;
+}
+
+void test_hold_drop(void)
+{
+    ui_hold_reset(&s_hold.hold);
+    s_hold.down = false;
+}
+
+bool test_hold_rest(const touch_event_t *evt, bool up)
+{
+    if (!s_hold.down) {
+        return false;
+    }
+    if (!up) {
+        /* A finger that leaves ARM + START abandons the hold. */
+        if (gfx_rect_contains(test_start_rect(), evt->point.x, evt->point.y)
+            || !ui_hold_leave(&s_hold.hold)) {
+            return true;
+        }
+    } else {
+        (void)ui_hold_end(&s_hold.hold, evt, test_start_rect());
+    }
+    s_hold.down = false;
+    ++s.test_rev;
+    ++s.arm_rev;
+    ov_let_go();
+    return true;
+}
+
 /**
  * @brief The run started on the settings the hold read, once the steps
  *        have armed the bench: the gate asked again on the bench now.
@@ -625,10 +679,10 @@ static bool start_now(const char **why)
     if (*why != NULL) {
         return false;
     }
-    servo_test_cfg_t c = s.test_snap;
+    servo_test_cfg_t c = s_hold.snap;
     test_cfg_bench(&c);
     if (!test_launch(&c)) {
-        *why = ui_servo_str((servo_str_t)s.test_note);
+        *why = ui_servo_str((servo_str_t)test_refusal());
         return false;
     }
     return true;
@@ -651,9 +705,9 @@ void test_hold_fired(void)
 {
     /* The hold that fired is spent, whatever comes of it: a press the
      * overlay let go of never reaches ui_hold_end().  Its flash runs on. */
-    ui_hold_spend(&s.test_hold);
-    s.test_down = false;
-    s.test_note = 0;
+    ui_hold_spend(&s_hold.hold);
+    s_hold.down = false;
+    test_refusal_clear();
     ++s.test_rev;
     ++s.arm_rev;
     ++s.ctrl_rev;
@@ -677,7 +731,7 @@ void test_hold_fired(void)
     }
     /* The settings as they read now: the run starts on these whatever
      * changes while the steps take their time. */
-    test_cfg(&s.test_snap);
+    test_cfg(&s_hold.snap);
     close_panels();
     if (svs_seq_begin()) {
         seq_step();             /* an ARMED bench starts at once */
@@ -702,10 +756,10 @@ bool test_hold_down(const touch_event_t *evt)
     ov_take(evt, OP_TEST_START, -1);
     /* A hold, unless a row refuses it (a tap says why) or a step is past
      * 6.0V (a tap opens the HV warning, whose hold starts it). */
-    s.test_note = 0;
+    test_refusal_clear();
     if (test_hold_blocked(NULL) == NULL && !test_needs_hv()) {
-        s.test_down = true;
-        servo_run_press(&s.test_hold, TX_HOLD_HINT_TEST, false);
+        s_hold.down = true;
+        servo_run_press(&s_hold.hold, TX_HOLD_HINT_TEST, false);
     }
     ++s.test_rev;
     ++s.arm_rev;
@@ -714,21 +768,21 @@ bool test_hold_down(const touch_event_t *evt)
 
 void test_frame(float dt_s)
 {
-    if (s.test_down) {
+    if (s_hold.down) {
         ++s.test_rev;
         ++s.arm_rev;
         /* A row that turns red under the hold drops it: the hold fires
          * only on a bench that may start. */
-        if (test_hold_blocked(NULL) != NULL && ui_hold_leave(&s.test_hold)) {
-            s.test_down = false;
-        } else if (ui_hold_tick(&s.test_hold, dt_s)) {
+        if (test_hold_blocked(NULL) != NULL && ui_hold_leave(&s_hold.hold)) {
+            s_hold.down = false;
+        } else if (ui_hold_tick(&s_hold.hold, dt_s)) {
             ov_let_go();
-            s.test_down = false;    /* the press is spent, taken or not */
-            (void)servo_run_start(&s.test_hold);
+            s_hold.down = false;    /* the press is spent, taken or not */
+            (void)servo_run_start(&s_hold.hold);
         }
     }
-    if (ui_hold_flashing(&s.test_hold)) {
-        ui_hold_flash_step(&s.test_hold, dt_s);
+    if (ui_hold_flashing(&s_hold.hold)) {
+        ui_hold_flash_step(&s_hold.hold, dt_s);
         ++s.arm_rev;                    /* the frames of the flash */
     }
     seq_step();
@@ -737,7 +791,7 @@ void test_frame(float dt_s)
 
 void test_draw_hold(gfx_canvas_t *c)
 {
-    const bool running = servo_test_running(&s.test);
+    const bool running = svs_test_running();
     const bool seq = svs_seq_busy();
     char label[40];
     ui_action_t now = UI_ACTION_AVAILABLE;
@@ -754,7 +808,7 @@ void test_draw_hold(gfx_canvas_t *c)
     /* The fade runs from green to the amber of the steps the hold
      * starts. */
     ui_action_hold(c, test_start_rect(), label, now, UI_ACTION_WAITING,
-                   &s.test_hold, s.ov_have && s.ov_pressed == OP_TEST_START,
+                   &s_hold.hold, s.ov_have && s.ov_pressed == OP_TEST_START,
                    running || seq || test_hold_blocked(NULL) == NULL,
                    SV_FONT_LABEL);
 }

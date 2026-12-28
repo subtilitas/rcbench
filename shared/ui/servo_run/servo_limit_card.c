@@ -73,13 +73,14 @@ _Static_assert(LC_PLOT_Y + 48 <= CARD_FLOOR - 4,
  */
 static void lim_file_name(char *b, size_t n)
 {
-    if (s.lim_off) {
+    const svs_run_file_t *f = svs_run_file(PEEK_LIM);
+    if (f->off) {
         snprintf(b, n, "%s", TR(SV_USER_LOGS_OFF));
-    } else if (s.lim_file > 0) {
+    } else if (f->number > 0) {
         svs_report_name(b, n, PEEK_LIM);
     } else {
-        snprintf(b, n, "%s", (s.lim_file < 0) ? TR(SV_NOT_RECORDED)
-                                               : TR(SV_WRITING));
+        snprintf(b, n, "%s", (f->number < 0) ? TR(SV_NOT_RECORDED)
+                                              : TR(SV_WRITING));
     }
 }
 
@@ -91,7 +92,7 @@ static void lim_file_name(char *b, size_t n)
  */
 static bool prog_now(void)
 {
-    return servo_limrun_running(&s.lim)
+    return svs_lim_running()
                ? s.lim.cfg.program
                : (lim_reads() && s.lim_prog && lim_write_why_held() == NULL);
 }
@@ -104,7 +105,7 @@ static bool prog_now(void)
  */
 static bool pulses_now(void)
 {
-    return servo_limrun_running(&s.lim)
+    return svs_lim_running()
                ? s.lim.cfg.set_pulses
                : (lim_reads() && !lim_hitec_now() && s.lim_pulses
                   && lim_write_why_held() == NULL);
@@ -118,7 +119,7 @@ static bool pulses_now(void)
  */
 static void mode_line(char *b, size_t n)
 {
-    const bool running = servo_limrun_running(&s.lim);
+    const bool running = svs_lim_running();
     const char *mode = prog_now() ? TR(SV_LIM_PROGRAM) : TR(SV_LIM_SEARCH);
     const uint8_t fam = lim_family_now();
     const bool reads = running ? s.lim.cfg.read : lim_reads();
@@ -448,7 +449,7 @@ static void lines_now(lc_lines_t *L)
     memset(L, 0, sizeof(*L));
     L->file = -1;
     L->on = -1;
-    const bool running = servo_limrun_running(&s.lim);
+    const bool running = svs_lim_running();
     char b[96];
     if (running) {
         running_lines(L);
@@ -618,7 +619,7 @@ void lim_render(gfx_canvas_t *c)
     char out[32], meter[20];
     nr_run_lines(out, sizeof(out), meter, sizeof(meter), NULL);
     snprintf(line, sizeof(line), TR(SV_LIM_LINE), out,
-             servo_limrun_running(&s.lim) ? s.lim.cfg.meter : meter);
+             svs_lim_running() ? s.lim.cfg.meter : meter);
     gfx_text(c, LC_X, LC_OUT_Y, line, SV_FONT_LABEL,
              ui_theme_color(UI_C_TEXT_DIM), 1);
     draw_end(c, SERVO_LIMRUN_LO);
@@ -676,7 +677,7 @@ const char *servo_screen_limit_line(int i, char *buf, size_t n)
 
 void lim_draw_hold(gfx_canvas_t *c)
 {
-    const bool running = servo_limrun_running(&s.lim);
+    const bool running = svs_lim_running();
     const bool seq = svs_seq_busy();
     char label[40];
     ui_action_t now = UI_ACTION_AVAILABLE;

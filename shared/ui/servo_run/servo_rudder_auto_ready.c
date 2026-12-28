@@ -150,14 +150,13 @@ const char *rauto_check(int k)
         return !value_live() ? ui_servo_str(SERVO_STR_START_NOT_ARMED)
                              : NULL;
     case CK_TEST:
-        return servo_test_running(&s.test)
+        return svs_test_running()
                    ? ui_servo_str(SERVO_STR_START_TEST_RUNS) : NULL;
     case CK_LIMIT:
-        return servo_limrun_running(&s.lim)
+        return svs_lim_running()
                    ? ui_servo_str(SERVO_STR_START_LIMIT_RUNS) : NULL;
     case CK_BUSY:
-        return (!servo_test_drained(&s.test) || !servo_limrun_drained(&s.lim)
-                || !servo_rauto_drained(&s.ra.run) || s.logger_busy)
+        return svs_run_files_busy()
                    ? ui_servo_str(SERVO_STR_START_BUSY) : NULL;
     case CK_NO_TARGET:
         /* The programming port before the meter: the meter is the channel
@@ -395,7 +394,7 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
         break;
     case RAR_SERVO: {
         snprintf(b, n, "%s",
-                 svs_family_name(servo_rauto_running(&s.ra.run)
+                 svs_family_name(svs_rauto_running()
                                      ? s.ra.run.cfg.family
                                      : svs_family_of(SERVO_FN_RAUTO)));
         break;
@@ -488,7 +487,7 @@ bool rauto_ready_row(int i, rdy_row_t *r)
     } else {
         r->st = (uint8_t)RDY_OK;
         met_value(i, r->value, sizeof(r->value), &r->st);
-        if (i == RAR_ANGLE && !servo_rauto_running(&s.ra.run)) {
+        if (i == RAR_ANGLE && !svs_rauto_running()) {
             /* The angle node's cell low: amber, refusing nothing. */
             angle_node_row(r, true);
         }
@@ -521,7 +520,7 @@ void rauto_ready_tap(int i)
     }
     /* Nothing changes under a run or a sequence: the rows as they
      * started. */
-    if (servo_rauto_running(&s.ra.run) || svs_seq_busy()) {
+    if (svs_rauto_running() || svs_seq_busy()) {
         return;
     }
     /* SET A, the limit the run's sessions take: amber row or met. */

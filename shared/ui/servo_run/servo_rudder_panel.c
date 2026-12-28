@@ -509,7 +509,7 @@ static void act(rudder_ctl_t k)
     geo_follow_source();
     /* AUTO measures from the zero and LENGTH as they stood at its start:
      * neither changes, nor MAX, while it runs. */
-    if (servo_rauto_running(&s.ra.run)) {
+    if (svs_rauto_running()) {
         return;
     }
     switch (k) {
@@ -573,7 +573,7 @@ void rudder_down(const touch_event_t *evt)
                 ++s.ctrl_rev;
             }
         } else if (s_rud.pressed == RUD_C_NONE
-                   && !servo_rauto_running(&s.ra.run)) {
+                   && !svs_rauto_running()) {
             s_rud.pressed  = (uint8_t)k;
             s_rud.press_id = evt->point.id;
             ++s.ctrl_rev;
@@ -867,7 +867,7 @@ static void draw_buttons(gfx_canvas_t *c)
         ui_button_font(c, rudder_rect(RUD_C_PLUS), TR(RUD_STEP_PLUS), go,
                        s_rud.pressed == RUD_C_PLUS, live, SV_FONT_LABEL);
     }
-    const bool idle = !servo_rauto_running(&s.ra.run);
+    const bool idle = !svs_rauto_running();
     ui_button_font(c, rudder_rect(RUD_C_ZERO), TR(RUD_ZERO), fill,
                    s_rud.pressed == RUD_C_ZERO, enc_shown() && idle,
                    SV_FONT_LABEL);
