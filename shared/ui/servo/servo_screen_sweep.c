@@ -909,6 +909,7 @@ void svs_tick_body(float dt_s)
         prog5v_box_tick(&s.p5, dt_s);
         if (s.p5.rev != rev) {
             ++s.power_rev;
+            svs_cur_follow();       /* the PROG 5V's current, where it feeds */
         }
     }
     if (supply_screen_set_v() != s.sup_v || supply_screen_set_i() != s.sup_i) {

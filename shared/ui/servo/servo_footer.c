@@ -60,13 +60,13 @@ const char *svs_fn_name(servo_fn_t fn)
 
 bool svs_port_line(char *out, size_t n)
 {
-    /* A node target names itself, in the warning colour while ARM is
-     * refused on it: never the local outputs the drive reports. */
+    /* A node target names itself, in the warning colour while the port
+     * cannot be driven: never the local outputs the drive reports. */
     const unsigned k = servo_node_target();
     port_ref_t r;
     if (k != 0u && port_ref_node(k, &r)) {
         (void)port_ref_compact(&r, out, n);
-        return servo_node_target_arm_refusal() != NULL;
+        return servo_node_target_port_refusal() != NULL;
     }
     return servo_target_line(out, n, s.drive_target, s.drive_pin, s.drive_pwm,
                              s.pins, s.pin_proto, s.pins_known);

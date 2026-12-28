@@ -21,6 +21,7 @@
  */
 #include "bolt_look.h"
 #include "servo_screen_rig.h"
+#include "ui_footer.h"
 
 #include "out_bind.h"
 #include "prog5v_box.h"
@@ -317,7 +318,8 @@ TEST_CASE(on_the_carrier_port_the_row_reads_5v_fixed_and_the_plot_the_prog_5v)
     CHECK(ui_router_alert() == NULL);
 
     /* Ten windows of 5.02V and 0.120A, then one of 0.240A: the line reads
-     * the last, the plot repaints with it and nothing else does. */
+     * the last, the plot and CURRENT repaint with it and nothing else
+     * does. */
     for (uint16_t n = 1u; n <= 10u; ++n) {
         prog5v_box_reading(true, 5020u, 120, n);
         scr->tick(0.05f);
@@ -332,7 +334,11 @@ TEST_CASE(on_the_carrier_port_the_row_reads_5v_fixed_and_the_plot_the_prog_5v)
     scr->render(&cv, 0);
     const gfx_rect_t p = drive_plot_rect();
     const gfx_rect_t l = ready_rail_rect();
-    int in_plot = 0, in_line = 0, outside = 0;
+    /* CURRENT's numerals: right of COMMANDED's 192px and MEASURED's 216px,
+     * 44px high, 8px over the card's floor. */
+    const gfx_rect_t a = { UI_MARGIN + 12 + 192 + 216,
+                           UI_FOOTER_FLOOR - 8 - 44, 184, 44 };
+    int in_plot = 0, in_line = 0, in_cur = 0, outside = 0;
     for (int y = 0; y < H; ++y) {
         for (int x = 0; x < W; ++x) {
             if (fb[(size_t)y * W + x] == was[(size_t)y * W + x]) {
@@ -342,6 +348,8 @@ TEST_CASE(on_the_carrier_port_the_row_reads_5v_fixed_and_the_plot_the_prog_5v)
                 ++in_plot;
             } else if (gfx_rect_contains(l, x, y)) {
                 ++in_line;
+            } else if (gfx_rect_contains(a, x, y)) {
+                ++in_cur;
             } else {
                 ++outside;
             }
@@ -350,6 +358,7 @@ TEST_CASE(on_the_carrier_port_the_row_reads_5v_fixed_and_the_plot_the_prog_5v)
     free(was);
     CHECK(in_plot > 0);
     CHECK(in_line > 0);
+    CHECK(in_cur > 0);
     CHECK_EQ(outside, 0);
     CHECK(rail_line_reads("PROG 5V", NULL, "5.02V", "0.240A"));
     /* The same window again is no new point: nothing repaints. */

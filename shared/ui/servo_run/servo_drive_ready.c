@@ -56,7 +56,7 @@
  *
  * The SUPPLY row names what feeds the servo: PROG 5V on the rbmod
  * carrier's port, PD MINI where a PD mini answers, SUPPLY where none does.
- * Off on a SAFE bench it reads `ARM SWITCHES IT ON` in amber: ARM's 2s
+ * Off on a SAFE bench it reads `ARM SWITCHES IT ON` behind the arrow: ARM's 2s
  * hold then runs the shared steps (servo_start_seq.h) -- PORT PWM on a
  * PROG PORT, the supply, their read-back within 1000ms, ARM, ARMED within
  * 500ms -- instead of ARM alone.  A failed step switches every output off
@@ -216,6 +216,18 @@ static const uint8_t *rows_of(int *n)
     return NULL;
 }
 
+/**
+ * @brief Card row @p i's kind.
+ * @param i the card row
+ * @return the kind; DRR_COUNT past the last
+ */
+static drive_row_t kind_of(int i)
+{
+    int n = 0;
+    const uint8_t *t = rows_of(&n);
+    return (t != NULL && i >= 0 && i < n) ? (drive_row_t)t[i] : DRR_COUNT;
+}
+
 int drive_ready_count(void)
 {
     int n = 0;
@@ -331,8 +343,8 @@ bool drive_switches(void)
 /* -------------------------------------------------------------- the rows */
 
 /**
- * @brief The PORT row: the port line, amber where ARM switches the port's
- *        pulse on, in the warning colour with no pin, no link or the
+ * @brief The PORT row: the port line, the arrow where ARM switches the
+ *        port's pulse on, in the warning colour with no pin, no link or the
  *        pulse off.
  * @param r the row
  */
@@ -483,7 +495,24 @@ static drive_row_t refusal_row(void)
 }
 
 /**
- * @brief The ARM row: ARMED, what keeps ARM from the bench, or the hold.
+ * @brief The text of the first red row before ARM: what refuses ARM's hold
+ *        (drive_hold_blocked()) while the bench would take it.
+ * @return the text; NULL without a red row
+ */
+static const char *other_red_why(void)
+{
+    rdy_row_t o;
+    for (int i = 0; kind_of(i) != DRR_ARM && kind_of(i) != DRR_COUNT; ++i) {
+        if (drive_ready_row(i, &o) && o.st == (uint8_t)RDY_BAD) {
+            return o.why;
+        }
+    }
+    return NULL;
+}
+
+/**
+ * @brief The ARM row: ARMED, what keeps ARM from the bench, a dash while
+ *        another row is red, or the hold.
  * @param r the row
  */
 static void arm_row(rdy_row_t *r)
@@ -512,9 +541,19 @@ static void arm_row(rdy_row_t *r)
                              : ui_servo_str(SERVO_STR_START_AUTO_RUNS));
         return;
     }
+    const bool under_way = s.gate.arm_asked || svs_seq_busy();
+    const char *other = under_way ? NULL : other_red_why();
+    if (other != NULL) {
+        /* The hold is refused for another row's reason: ARM waits on that
+         * row, as above. */
+        r->st  = (uint8_t)RDY_IDLE;
+        r->why = other;
+        snprintf(r->value, sizeof(r->value), "--");
+        return;
+    }
     r->st = (uint8_t)RDY_SEQ;
     snprintf(r->value, sizeof(r->value), "%s",
-             !(s.gate.arm_asked || svs_seq_busy()) ? TR(RDY_ARM_HOLD)
+             !under_way ? TR(RDY_ARM_HOLD)
              : servo_node_target() != 0u ? TR(BAND_CONFIRM_NODE)
                                          : TR(RDY_ARMING));
 }
@@ -626,18 +665,6 @@ static void zero_row(rdy_row_t *r)
     r->st  = (uint8_t)RDY_WARN;
     r->fix = enc_shown();
     ready_set_why(r, TR(RA_NO_ZERO));
-}
-
-/**
- * @brief Card row @p i's kind.
- * @param i the card row
- * @return the kind; DRR_COUNT past the last
- */
-static drive_row_t kind_of(int i)
-{
-    int n = 0;
-    const uint8_t *t = rows_of(&n);
-    return (t != NULL && i >= 0 && i < n) ? (drive_row_t)t[i] : DRR_COUNT;
 }
 
 bool drive_ready_row(int i, rdy_row_t *r)

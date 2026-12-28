@@ -126,6 +126,25 @@ TEST_CASE(a_value_as_the_operator_reads_it)
     CHECK_STR_EQ(text_of(EW_FW_AM, 4u, 0x2Cu, 0u), "OFF");
 }
 
+/* A screen shows the shown name; the file's line keeps `name`, so a file
+ * with CENTRE THROTTLE loads.  Every other field shows its name. */
+TEST_CASE(a_screen_shows_center_and_the_file_line_keeps_its_name)
+{
+    const ew_field_t *f = ew_map_find(EW_FW_S, 33u, 0x21u);
+    CHECK(f != NULL);
+    if (f == NULL) {
+        return;
+    }
+    CHECK_STR_EQ(f->name, "CENTRE THROTTLE");
+    CHECK_STR_EQ(ew_field_shown(f), "CENTER THROTTLE");
+    f = ew_map_find(EW_FW_S, 33u, 0x19u);
+    CHECK(f != NULL);
+    if (f == NULL) {
+        return;
+    }
+    CHECK_STR_EQ(ew_field_shown(f), "MIN THROTTLE");
+}
+
 TEST_CASE(a_number_with_decimals_and_a_sign)
 {
     const ew_field_t f = { .name = "T", .unit = "V", .mul = 5, .add = -20,
@@ -267,6 +286,7 @@ int main(void)
     RUN(which_layouts_are_written);
     RUN(every_field_at_both_ends_and_one_past);
     RUN(a_value_as_the_operator_reads_it);
+    RUN(a_screen_shows_center_and_the_file_line_keeps_its_name);
     RUN(a_number_with_decimals_and_a_sign);
     RUN(a_text_stays_in_its_buffer);
     RUN(the_older_bluejay_layouts_name_their_own_bytes);

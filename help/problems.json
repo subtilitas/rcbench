@@ -2768,8 +2768,8 @@
     },
     {
      "id": "HP_SESSION_ENDED",
-     "en": "The IOmcu ended the programming, the port is back in tester mode: tap CONNECT.",
-     "de": "Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Tippe auf VERBINDEN."
+     "en": "The IOmcu ended the programming, the port is back in tester mode: use CONNECT.",
+     "de": "Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Nutze VERBINDEN."
     },
     {
      "id": "HP_TIMEOUT",
@@ -2855,7 +2855,7 @@
       "The step was refused because the IOmcu is still stopped from before. With FAULT 10 in the band the line names the stop button and the heartbeat wire. On a servo node's port the second line names ARM on LIVE."
      ],
      [
-      "`The IOmcu ended the programming, the port is back in tester mode: tap CONNECT.`",
+      "`The IOmcu ended the programming, the port is back in tester mode: use CONNECT.`",
       "The port went back to PWM with no command of this panel."
      ],
      [
@@ -2928,7 +2928,7 @@
       "Der Schritt wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE."
      ],
      [
-      "`Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Tippe auf VERBINDEN.`",
+      "`Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Nutze VERBINDEN.`",
       "Der Port ging ohne Befehl dieses Panels zurück auf PWM."
      ],
      [
@@ -3907,8 +3907,8 @@
     },
     {
      "id": "KP_R_NOT_PROGRAMMING",
-     "en": "The servo is not connected for programming: tap CONNECT.",
-     "de": "Das Servo ist nicht zum Programmieren verbunden: Tippe auf VERBINDEN."
+     "en": "The servo is not connected for programming: use CONNECT.",
+     "de": "Das Servo ist nicht zum Programmieren verbunden: Nutze VERBINDEN."
     }
    ],
    "from": null,
@@ -3940,7 +3940,7 @@
       "The IOmcu reports a failure of the port driver. Tap READ ALL."
      ],
      [
-      "`The servo is not connected for programming: tap CONNECT.`",
+      "`The servo is not connected for programming: use CONNECT.`",
       "The port is not in programming mode. Tap CONNECT."
      ]
     ],
@@ -3969,7 +3969,7 @@
       "Der IOmcu meldet einen Ausfall des Porttreibers. Tippe auf ALLES AUSLESEN."
      ],
      [
-      "`Das Servo ist nicht zum Programmieren verbunden: Tippe auf VERBINDEN.`",
+      "`Das Servo ist nicht zum Programmieren verbunden: Nutze VERBINDEN.`",
       "Der Port ist nicht im Programmiermodus. Tippe auf VERBINDEN."
      ]
     ],
@@ -5236,13 +5236,13 @@
     },
     {
      "id": "KP_M_CYCLE_CUT_5V",
-     "en": "The supply cycle was stopped and PROG 5V is off: tap CONNECT to switch it on again.",
-     "de": "Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Tippe auf VERBINDEN, das schaltet ein."
+     "en": "The supply cycle was stopped and PROG 5V is off: hold CONNECT 2s to switch it on.",
+     "de": "Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Halte VERBINDEN 2s, das schaltet ein."
     },
     {
      "id": "KP_M_CYCLE_CUT_NODE",
-     "en": "The supply cycle was stopped and the servo node's rail is off: tap CONNECT again.",
-     "de": "Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Tippe auf VERBINDEN."
+     "en": "The supply cycle was stopped and the servo node's rail is off: hold CONNECT 2s.",
+     "de": "Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Halte VERBINDEN 2s."
     },
     {
      "id": "KP_M_CYCLED_NO_WAIT",
@@ -5280,12 +5280,12 @@
       "The supply's output went off during the cycle, and the port is in PWM at once. Switch the PD mini on again on SUPPLY."
      ],
      [
-      "`The supply cycle was stopped and PROG 5V is off: tap CONNECT to switch it on again.`",
-      "The same on a port that runs from PROG 5V. Tap CONNECT to switch it on again."
+      "`The supply cycle was stopped and PROG 5V is off: hold CONNECT 2s to switch it on.`",
+      "The same on a port that runs from PROG 5V. Hold CONNECT 2s to switch it on again."
      ],
      [
-      "`The supply cycle was stopped and the servo node's rail is off: tap CONNECT again.`",
-      "The same on a servo node's port. Tap CONNECT again."
+      "`The supply cycle was stopped and the servo node's rail is off: hold CONNECT 2s.`",
+      "The same on a servo node's port. Hold CONNECT 2s again."
      ],
      [
       "`WAIT BEFORE PWM did not act: update the IOmcu to use it.`",
@@ -5317,12 +5317,12 @@
       "Der Ausgang der Versorgung ging während des Zyklus aus, und der Port ist sofort in PWM. Schalte den PD mini auf SUPPLY wieder ein."
      ],
      [
-      "`Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Tippe auf VERBINDEN, das schaltet ein.`",
-      "Dasselbe an einem Port, der aus PROG 5V läuft. Tippe auf VERBINDEN, um es wieder einzuschalten."
+      "`Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Halte VERBINDEN 2s, das schaltet ein.`",
+      "Dasselbe an einem Port, der aus PROG 5V läuft. Halte VERBINDEN 2s, um es wieder einzuschalten."
      ],
      [
-      "`Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Tippe auf VERBINDEN.`",
-      "Dasselbe an einem Port des Servo Moduls. Tippe erneut auf VERBINDEN."
+      "`Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Halte VERBINDEN 2s.`",
+      "Dasselbe an einem Port des Servo Moduls. Halte erneut VERBINDEN 2s."
      ],
      [
       "`WARTEN VOR PWM wirkte nicht: Aktualisiere den IOmcu, um es zu nutzen.`",
@@ -9091,8 +9091,8 @@
    "texts": [
     {
      "id": "WF_NEEDS_1",
-     "en": "Wi-Fi requires SAFE, the supply output off,",
-     "de": "WLAN benötigt SAFE und einen ausgeschalteten Netzteilausgang."
+     "en": "Wi-Fi requires SAFE, %s off,",
+     "de": "WLAN benötigt SAFE, %s aus."
     },
     {
      "id": "WF_NEEDS_2",
@@ -9117,7 +9117,7 @@
     "why": "the radio starts only in this state.",
     "steps": [
      "Tap DISARM.",
-     "Switch the supply's output off.",
+     "Switch off what the line names: the supply's output, PROG 5V or both.",
      "If the card reads `Wi-Fi stays off, the IOmcu or C6 radio update is running: wait for its end.`, wait for the end of the update.",
      "Start Wi-Fi again."
     ],
@@ -9125,11 +9125,11 @@
    },
    "de": {
     "title": "Die Tasten auf WI-FI sind grau",
-    "see": "Die Karte rechts zeigt `WLAN benötigt SAFE und einen ausgeschalteten Netzteilausgang.` und `Es darf kein Aufzeichnungslauf offen sein.`",
+    "see": "Die Karte rechts zeigt `WLAN benötigt SAFE, Netzteilausgang aus.` und `Es darf kein Aufzeichnungslauf offen sein.`",
     "why": "Das WLAN startet nur in diesem Zustand.",
     "steps": [
      "Tippe auf DISARM.",
-     "Schalte den Ausgang des Netzteils aus.",
+     "Schalte aus, was die Zeile nennt: den Ausgang des Netzteils, PROG 5V oder beide.",
      "Zeigt die Karte `WLAN bleibt aus, das Update von IOmcu oder C6-Funk läuft: Warte auf sein Ende.`, warte das Ende des Updates ab.",
      "Starte das WLAN erneut."
     ],

@@ -29,6 +29,7 @@
 #include "coproc_update_screen.h"
 #include "link_update_host.h"
 #include "settings.h"
+#include "supply_refusal.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -1007,7 +1008,7 @@ TEST_CASE(every_section_state_says_why_in_two_lines)
     CHECK_STR_EQ(t, TR(CU_Q_SAME));
     v = cu_view(CU_SEC_UNSAFE);
     upd_cu_text(&v, &t, &col);
-    CHECK_STR_EQ(t, TR(UPD_CU_UNSAFE));
+    CHECK_STR_EQ(t, supply_refusal_gate(SUPPLY_GATE_IOMCU));
     CHECK_EQ(col, UI_WARN);
     v = cu_view(CU_SEC_USB);
     upd_cu_text(&v, &t, &col);

@@ -201,7 +201,7 @@ static void down(const touch_event_t *evt)
         if (prog5v_box_press(&s.p5)) {
             sup_take(evt, P_PROG5V);
         } else {
-            ui_router_set_alert(TR(P5_LOCKED));
+            ui_router_set_alert(prog5v_box_locked_why());
         }
         return;
     }

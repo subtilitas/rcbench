@@ -560,10 +560,10 @@ UI_TEXT(KEYPAD_WHY_SDA, 0,
  * pair takes, the second the gap, LINK_CC_THROTTLE_GAP_US. */
 UI_TEXT(KEYPAD_WHY_IDLE_GAP, 58,
     "Idle pulse at most %uus (%uus below Full pulse)",
-    "Leerlaufpuls höchstens %uus (%uus unter Vollpuls)")
+    "Leerlaufpuls höchstens %uus (%uus unter Vollgaspuls)")
 UI_TEXT(KEYPAD_WHY_FULL_GAP, 58,
     "Full pulse at least %uus (%uus above Idle pulse)",
-    "Vollpuls mindestens %uus (%uus über Leerlaufpuls)")
+    "Vollgaspuls mindestens %uus (%uus über Leerlaufpuls)")
 UI_TEXT(KEYPAD_WHY_TAP, 0,
     "Allowed tap pins: %s",
     "Zulässige Abgriff-Pins: %s")
@@ -700,8 +700,8 @@ UI_TEXT(HG_OV_SUPPLY, 0,
     "Sets and switches the PD mini supply and records its voltage and current.",
     "Stellt und schaltet das PD-mini-Netzteil und zeichnet Spannung und Strom auf.")
 UI_TEXT(HG_OV_RECEIVER, 0,
-    "Shows what a receiver sends on S.BUS: 16 channels, the frame rate and the decoder's counters.",
-    "Zeigt S.BUS-Daten eines Empfängers: 16 Kanäle, Frames pro Sekunde und die Zähler des Decoders.")
+    "Reads S.BUS, SUMD, CRSF, EX Bus or PPM and shows the channels. Drives outputs from all but EX Bus.",
+    "Liest S.BUS, SUMD, CRSF, EX Bus oder PPM und zeigt die Kanäle. Steuert Ausgänge, außer bei EX Bus.")
 UI_TEXT(HG_OV_BALANCE, 0,
     "Finds where a propeller or fan needs mass, and shows where the two sensors go.",
     "Findet, wo ein Propeller oder Lüfter Masse braucht, und zeigt, wo die zwei Sensoren sitzen.")
@@ -709,8 +709,8 @@ UI_TEXT(HG_OV_LOGS, 0,
     "Lists the logs on the SD card and plots up to 4 columns. FILES is a tab, WI-FI a button.",
     "Zeigt Aufzeichnungen der SD-Karte und bis zu 4 Spalten als Grafik. FILES ist ein Tab, WI-FI eine Taste.")
 UI_TEXT(HG_OV_SETUP, 0,
-    "The bench-wide settings: PANEL, SENSORS, OUTPUTS, SD CARD, WI-FI, UPDATES, IMU and WIRELESS.",
-    "Die Einstellungen des Prüfstands: PANEL, SENSORS, OUTPUTS, SD CARD, WI-FI, UPDATES, IMU und WIRELESS.")
+    "The bench-wide settings: PANEL, SENSORS, OUTPUTS, SD CARD, WI-FI, UPDATES, IOMCU and WIRELESS.",
+    "Die Einstellungen des Prüfstands: PANEL, SENSORS, OUTPUTS, SD CARD, WI-FI, UPDATES, IOMCU und WIRELESS.")
 UI_TEXT(HG_OV_STOP, 0,
     "Switches the bench to SAFE and the supply output off, on every screen and with this guide open.",
     "Schaltet den Prüfstand auf SAFE und den Netzteilausgang aus, auf jeder Seite, auch bei offener Hilfe.")
@@ -3351,8 +3351,8 @@ UI_TEXT(SUP_RESET_PDMINI, 0,
     "RESET PD MINI",
     "PD MINI ZURÜCKSETZEN")
 UI_TEXT(SUP_RESET_PDMINI_HELP, 0,
-    "Restarts the module; its output switches off first",
-    "Startet das Modul neu; sein Ausgang schaltet zuerst aus")
+    "Restarts the module; only with its output off",
+    "Startet das Modul neu; nur bei Ausgang AUS")
 UI_TEXT(SUP_TAB_PDMINI, 0,
     "PD MINI",
     "PD MINI")
@@ -5695,7 +5695,7 @@ UI_TEXT(PB_SEARCH, 0,
     "NUR SUCHEN")
 UI_TEXT(PB_SEARCH_PROG, 0,
     "SEARCH+PROG",
-    "SEARCH+PROG")
+    "SUCHEN+PROG")
 UI_TEXT(PB_START, 0,
     "START A NEW BATCH",
     "NEUE SERIE STARTEN")
@@ -5755,7 +5755,7 @@ UI_TEXT(PB_W_RAUTO, 0,
     "Stellt die Endpunkte, bis jedes Ruder seinen Ausschlag hat. Mit Winkelmodul.")
 UI_TEXT(PB_W_LIMIT, 0,
     "Finds where each servo binds, both ways. Writes only with SEARCH+PROG.",
-    "Sucht, wo jedes Servo blockiert, in beide Richtungen. Schreibt nur mit SEARCH+PROG.")
+    "Sucht, wo jedes Servo blockiert, in beide Richtungen. Schreibt nur mit SUCHEN+PROG.")
 UI_TEXT(PB_W_TEST, 0,
     "Speed, current and voltage steps of each servo.",
     "Stellzeit, Strom und Spannungsstufen jedes Servos.")
@@ -6363,7 +6363,7 @@ UI_TEXT(PS_NX_OPEN, 0,
     "NÄCHSTES: %s IST OFFEN. FORTSETZEN LÄSST ES LAUFEN.")
 UI_TEXT(PS_NX_BINDS, 0,
     "NEXT: %s BINDS. CHECK ITS LINKAGE, OR SEARCH+PROG SETS THE ENDS.",
-    "NÄCHSTES: %s BLOCKIERT. GESTÄNGE PRÜFEN, ODER SEARCH+PROG SETZT DIE ENDEN.")
+    "NÄCHSTES: %s BLOCKIERT. GESTÄNGE PRÜFEN, ODER SUCHEN+PROG SETZT DIE ENDEN.")
 UI_TEXT(PS_NX_SKIPPED, 0,
     "NEXT: %s WAS SKIPPED AND IS NOT CHECKED.",
     "NÄCHSTES: %s IST ENTFALLEN UND NICHT GEPRÜFT.")
@@ -10863,8 +10863,8 @@ UI_TEXT(ALERT_CU_OFFER, 94,
     "IOmcu runs a different build. Update it on UPDATES.",
     "IOmcu nutzt einen anderen Build. Aktualisiere ihn auf UPDATES.")
 UI_TEXT(ALERT_CU_OFFER_SAFE, 94,
-    "IOmcu runs a different build. UPDATES opens once SAFE with the supply off.",
-    "IOmcu nutzt einen anderen Build. UPDATES öffnet bei SAFE und Netzteilausgang aus.")
+    "IOmcu runs a different build. UPDATES opens once SAFE with every supply off.",
+    "IOmcu nutzt einen anderen Build. UPDATES öffnet bei SAFE, alle Versorgungen aus.")
 UI_TEXT(ALERT_CU_OFFER_WIFI, 94,
     "IOmcu runs a different build. UPDATES opens once the panel's Wi-Fi is off.",
     "IOmcu nutzt einen anderen Build. UPDATES öffnet, sobald das WLAN des Panels aus ist.")
@@ -10878,8 +10878,8 @@ UI_TEXT(ALERT_CU_RBMOD, 94,
     "IOmcu has the generic image on the rbmod carrier. Install rcbench-iomcu-rbmod on UPDATES.",
     "Generisches IOmcu-Image auf dem rbmod-Carrier. Installiere rcbench-iomcu-rbmod auf UPDATES.")
 UI_TEXT(ALERT_RUN_WAIT_SAFE, 94,
-    "Update run: UPDATES opens once SAFE with the supply off.",
-    "Update-Lauf: UPDATES öffnet bei SAFE und Netzteilausgang aus.")
+    "Update run: UPDATES opens once SAFE with every supply off.",
+    "Update-Lauf: UPDATES öffnet bei SAFE, alle Versorgungen aus.")
 UI_TEXT(ALERT_RUN_WAIT_WIFI, 94,
     "Update run: UPDATES opens once the panel's Wi-Fi is off.",
     "Update-Lauf: UPDATES öffnet, sobald das WLAN des Panels aus ist.")
@@ -11128,6 +11128,12 @@ UI_TEXT(HOLD_HINT_DOWNLOAD, 94,
 UI_TEXT(HOLD_HINT_SBK_LOAD, 94,
     "Hold 2s to load the settings file.",
     "Halte 2s, um die Einstellungsdatei zu laden.")
+UI_TEXT(HOLD_HINT_SNODE_PAIR, 94,
+    "Hold 2s to pair.",
+    "Halte 2s, um zu koppeln.")
+UI_TEXT(HOLD_HINT_SNODE_FORGET, 94,
+    "Hold 2s to forget the bond.",
+    "Halte 2s, um den Bond zu löschen.")
 UI_TEXT(HOLD_HINT_WLS_UNBIND, 94,
     "Hold 2s to unbind the device.",
     "Halte 2s, um die Bindung zu lösen.")
@@ -11587,8 +11593,8 @@ UI_TEXT(PRR_PD_WHY, 94,
     "CONNECT sets %u.%uV and %umA and switches the output on.",
     "VERBINDEN stellt %u.%uV und %umA ein und schaltet den Ausgang ein.")
 UI_TEXT(PRR_HAND_WHY, 94,
-    "Switch the servo supply off and on, then tap CONNECT 1s later.",
-    "Schalte die Servoversorgung aus und ein, tippe dann 1s später auf VERBINDEN.")
+    "Switch the servo supply off and on, then use CONNECT 1s later.",
+    "Schalte die Servoversorgung aus und ein, nutze dann 1s später VERBINDEN.")
 UI_TEXT(PRR_READ_WHY, 94,
     "Tap READ ALL in the session.",
     "Tippe in der Sitzung auf ALLES AUSLESEN.")
@@ -12016,11 +12022,11 @@ UI_TEXT(KP_M_CYCLE_CUT, 116,
     "The supply cycle was stopped and the PD mini is off: switch it on on SUPPLY.",
     "Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.")
 UI_TEXT(KP_M_CYCLE_CUT_5V, 116,
-    "The supply cycle was stopped and PROG 5V is off: tap CONNECT to switch it on again.",
-    "Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Tippe auf VERBINDEN, das schaltet ein.")
+    "The supply cycle was stopped and PROG 5V is off: hold CONNECT 2s to switch it on.",
+    "Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Halte VERBINDEN 2s, das schaltet ein.")
 UI_TEXT(KP_M_CYCLE_CUT_NODE, 116,
-    "The supply cycle was stopped and the servo node's rail is off: tap CONNECT again.",
-    "Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Tippe auf VERBINDEN.")
+    "The supply cycle was stopped and the servo node's rail is off: hold CONNECT 2s.",
+    "Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Halte VERBINDEN 2s.")
 UI_TEXT(KP_M_LEFT_CYCLED, 116,
     "Supply switched off for 1s, then on. The written values take effect.",
     "Versorgung 1s aus- und eingeschaltet. Die geschriebenen Werte sind wirksam.")
@@ -12358,8 +12364,8 @@ UI_TEXT(KP_R_NO_BEAT, 116,
     "The IOmcu gets no heartbeat (FAULT 10): check the stop button and the heartbeat wire.",
     "Der IOmcu bekommt keinen Heartbeat (FEHLER 10): Prüfe STOP-Taster und Heartbeat-Leitung.")
 UI_TEXT(KP_R_NOT_PROGRAMMING, 116,
-    "The servo is not connected for programming: tap CONNECT.",
-    "Das Servo ist nicht zum Programmieren verbunden: Tippe auf VERBINDEN.")
+    "The servo is not connected for programming: use CONNECT.",
+    "Das Servo ist nicht zum Programmieren verbunden: Nutze VERBINDEN.")
 UI_TEXT(KP_R_STAGED, 116,
     "The values arrived damaged, nothing was written: write them again.",
     "Die Werte kamen beschädigt an, nichts geschrieben: Schreibe sie erneut.")
@@ -12819,8 +12825,8 @@ UI_TEXT(HP_UNSAFE_2_NODE, 116,
     "Leave a held port first. Then hold ARM on LIVE, then tap DISARM.",
     "Verlasse zuerst einen belegten Port. Halte dann ARM auf LIVE und tippe auf DISARM.")
 UI_TEXT(HP_SESSION_ENDED, 116,
-    "The IOmcu ended the programming, the port is back in tester mode: tap CONNECT.",
-    "Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Tippe auf VERBINDEN.")
+    "The IOmcu ended the programming, the port is back in tester mode: use CONNECT.",
+    "Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Nutze VERBINDEN.")
 UI_TEXT(HP_TIMEOUT, 116,
     "The IOmcu did not answer in time: check the CAN cable, then tap READ ALL.",
     "Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.")
@@ -12828,8 +12834,8 @@ UI_TEXT(HP_NO_ANSWER, 116,
     "The IOmcu gave no result: tap READ ALL.",
     "Der IOmcu gab kein Ergebnis: Tippe auf ALLES AUSLESEN.")
 UI_TEXT(HP_RESTARTED, 116,
-    "The IOmcu restarted in this step: tap CONNECT.",
-    "Der IOmcu startete in diesem Schritt neu: Tippe auf VERBINDEN.")
+    "The IOmcu restarted in this step: use CONNECT.",
+    "Der IOmcu startete in diesem Schritt neu: Nutze VERBINDEN.")
 UI_TEXT(HP_NO_LINE, 116,
     "The IOmcu has no room for this port's line: switch a protocol off on OUTPUTS.",
     "Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.")
@@ -13225,9 +13231,17 @@ UI_TEXT(WF_HOME_IS, 0,
 UI_TEXT(WF_HOME_NONE, 0,
     "No home network saved: tap CHOOSE HOME NETWORK on WI-FI.",
     "Kein Heimnetz gespeichert: Tippe auf WI-FI auf HEIMNETZ WÄHLEN.")
+/* The %s of a gate's line: what of the bench's supplies is on
+ * (supply_refusal_gate()). */
+UI_TEXT(GATE_OUTPUT, 0,
+    "the supply output",
+    "Netzteilausgang")
+UI_TEXT(GATE_BOTH, 0,
+    "the supply output and PROG 5V",
+    "Netzteilausgang und PROG 5V")
 UI_TEXT(WF_NEEDS_1, 74,
-    "Wi-Fi requires SAFE, the supply output off,",
-    "WLAN benötigt SAFE und einen ausgeschalteten Netzteilausgang.")
+    "Wi-Fi requires SAFE, %s off,",
+    "WLAN benötigt SAFE, %s aus.")
 UI_TEXT(WF_NEEDS_2, 74,
     "and no open recording session.",
     "Es darf kein Aufzeichnungslauf offen sein.")
@@ -13256,8 +13270,8 @@ UI_TEXT(WF_OFF_ARMED, 88,
     "Wi-Fi switched off: bench ARMED.",
     "WLAN ausgeschaltet: Prüfstand ARMED.")
 UI_TEXT(WF_OFF_SUPPLY, 88,
-    "Wi-Fi switched off: supply output on.",
-    "WLAN ausgeschaltet: Netzteilausgang ein.")
+    "Wi-Fi switched off: a supply came on.",
+    "WLAN ausgeschaltet: Eine Versorgung ging an.")
 UI_TEXT(WF_OFF_RUN, 88,
     "Wi-Fi switched off: a recording session started.",
     "WLAN ausgeschaltet: Aufzeichnungslauf gestartet.")
@@ -13661,8 +13675,8 @@ UI_TEXT(UPD_CU_SAME, 0,
     "IOmcu runs the build included on this panel.",
     "Der IOmcu nutzt den im Panel enthaltenen Build.")
 UI_TEXT(UPD_CU_UNSAFE, 0,
-    "The update requires SAFE and the supply output off.",
-    "Für das Update muss SAFE aktiv und der Netzteilausgang aus sein.")
+    "The update requires SAFE and %s off.",
+    "Das Update benötigt SAFE, %s aus.")
 UI_TEXT(UPD_CU_RADIO, 0,
     "Waiting for the panel's Wi-Fi to switch off.",
     "Wartet, bis das WLAN des Panels aus ist.")
@@ -13719,8 +13733,8 @@ UI_TEXT(C6_WHY_ARMED, 94,
     "The C6 update requires SAFE.",
     "Das C6-Update erfordert SAFE.")
 UI_TEXT(C6_WHY_SUPPLY, 94,
-    "The C6 update requires the supply output off.",
-    "Das C6-Update erfordert einen ausgeschalteten Netzteilausgang.")
+    "The C6 update requires %s off.",
+    "Das C6-Update benötigt: %s aus.")
 UI_TEXT(C6_WHY_RUN, 94,
     "The C6 update waits: a run is being recorded. End it first.",
     "Das C6-Update wartet: Ein Lauf wird aufgezeichnet. Beende ihn zuerst.")
@@ -19266,7 +19280,7 @@ UI_TEXT(SCN_ROW_NOTE, 43,
     "Ohne Scanner")
 UI_TEXT(SCN_ROW_NOTE_HELP, 43,
     "Type the servo id on SERVO ID: all works",
-    "Servo-ID in SERVO ID tippen: alles geht")
+    "ID unter SERVO-ID tippen: alles geht")
 UI_TEXT(SCN_ROW_STATE, 43,
     "State",
     "Zustand")
@@ -19439,8 +19453,8 @@ UI_TEXT(BNODE_ROW_BAT, 43,
     "Node battery",
     "Modulakku")
 UI_TEXT(BNODE_ROW_BAT_HELP, 43,
-    "The node's cell, read every 5s while linked",
-    "Die Zelle des Moduls, alle 5s gelesen")
+    "The cell voltage the node reports every 1s",
+    "Zellspannung, die das Modul jede 1s meldet")
 UI_TEXT(BNODE_BAT_V, 18,
     "%u.%02uV",
     "%u.%02uV")
@@ -19546,7 +19560,7 @@ UI_TEXT(ANODE_ROW_WARM, 31,
     "Aufwärmen")
 UI_TEXT(ANODE_ROW_WARM_HELP, 43,
     "ZERO waits for a drift under 0.2°C/min",
-    "NULLEN wartet auf Drift unter 0.2°C/min")
+    "Nullpunkt wartet auf Drift unter 0.2°C/min")
 UI_TEXT(ANODE_WARM_WAIT, 18,
     "WAIT",
     "WARTEN")

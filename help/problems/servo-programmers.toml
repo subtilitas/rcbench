@@ -17,7 +17,7 @@ do_table = [
   ["`The port is in use: end KST, ESC, receiver, output or update, or unplug a BEC's plus wire.`", "Another output, a programmer, the receiver or an update holds the port, or a BEC's plus wire is connected."],
   ["`Stopped: press STOP, then hold it 2s.`", "A STOP is latched. Reset it, then tap CONNECT."],
   ["`The IOmcu is still stopped from before and refused.`", "The step was refused because the IOmcu is still stopped from before. With FAULT 10 in the band the line names the stop button and the heartbeat wire. On a servo node's port the second line names ARM on LIVE."],
-  ["`The IOmcu ended the programming, the port is back in tester mode: tap CONNECT.`", "The port went back to PWM with no command of this panel."],
+  ["`The IOmcu ended the programming, the port is back in tester mode: use CONNECT.`", "The port went back to PWM with no command of this panel."],
   ["`The IOmcu did not answer in time: check the CAN cable, then tap READ ALL.`", "A command was not taken within 2000ms, or a request had no outcome within 30,000ms."],
   ["`The IOmcu has no room for this port's line: switch a protocol off on OUTPUTS.`", "No free line was found for the port."],
   ["`The supply did not execute the POWER request. Check the PD mini.`", "POWER ended with SUPPLY, and the PD mini did not do what was asked."],
@@ -42,7 +42,7 @@ do_table = [
   ["`Der Port ist belegt: Beende KST, ESC, Empfänger, Ausgang oder Update, oder trenne einen BEC.`", "Ein anderer Ausgang, eine Programmierung, der Empfänger oder ein Update belegt den Port, oder die Plusader eines BEC ist angeschlossen."],
   ["`Gestoppt: Drücke STOP, dann halte ihn 2s.`", "Ein STOP ist gesetzt. Löse ihn, dann tippe auf VERBINDEN."],
   ["`Der IOmcu ist noch von vorhin gestoppt und lehnte ab.`", "Der Schritt wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE."],
-  ["`Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Tippe auf VERBINDEN.`", "Der Port ging ohne Befehl dieses Panels zurück auf PWM."],
+  ["`Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Nutze VERBINDEN.`", "Der Port ging ohne Befehl dieses Panels zurück auf PWM."],
   ["`Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.`", "Ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis."],
   ["`Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.`", "Für den Port wurde keine freie Leitung gefunden."],
   ["`Das Netzteil hat den POWER-Befehl nicht ausgeführt. Prüfe den PD mini.`", "POWER endete mit SUPPLY, und der PD mini tat nicht, was verlangt war."],
@@ -321,7 +321,7 @@ do_table = [
   ["`No servo responds. Check the plug, supply and port.`", "No servo answered on CONNECT."],
   ["`Could not read the servo. Check the plug, then tap READ ALL.`", "A read of the servo failed."],
   ["`Port driver failed. Tap READ ALL.`", "The IOmcu reports a failure of the port driver. Tap READ ALL."],
-  ["`The servo is not connected for programming: tap CONNECT.`", "The port is not in programming mode. Tap CONNECT."],
+  ["`The servo is not connected for programming: use CONNECT.`", "The port is not in programming mode. Tap CONNECT."],
 ]
 more = "[Servo programmer: Constraints](ServoProgrammer.md#constraints)"
 
@@ -335,7 +335,7 @@ do_table = [
   ["`Kein Servo antwortet. Prüfe Stecker, Versorgung und Port.`", "Beim VERBINDEN antwortete kein Servo."],
   ["`Servo konnte nicht ausgelesen werden. Prüfe den Stecker, dann tippe auf ALLES AUSLESEN.`", "Ein Auslesen des Servos schlug fehl."],
   ["`Porttreiber ausgefallen. Tippe auf ALLES AUSLESEN.`", "Der IOmcu meldet einen Ausfall des Porttreibers. Tippe auf ALLES AUSLESEN."],
-  ["`Das Servo ist nicht zum Programmieren verbunden: Tippe auf VERBINDEN.`", "Der Port ist nicht im Programmiermodus. Tippe auf VERBINDEN."],
+  ["`Das Servo ist nicht zum Programmieren verbunden: Nutze VERBINDEN.`", "Der Port ist nicht im Programmiermodus. Tippe auf VERBINDEN."],
 ]
 more = "[Servoprogrammierer: Randbedingungen](ServoProgrammer-de.md#randbedingungen)"
 
@@ -628,8 +628,8 @@ do_table = [
   ["Panel text", "Meaning and what to do"],
   ["`LEAVE was interrupted before its wait ended: check the servo before you use it.`", "ABORT, STOP or a supply that went off ended the wait. The servo is out of programming mode. Check the servo before you use it."],
   ["`The supply cycle was stopped and the PD mini is off: switch it on on SUPPLY.`", "The supply's output went off during the cycle, and the port is in PWM at once. Switch the PD mini on again on SUPPLY."],
-  ["`The supply cycle was stopped and PROG 5V is off: tap CONNECT to switch it on again.`", "The same on a port that runs from PROG 5V. Tap CONNECT to switch it on again."],
-  ["`The supply cycle was stopped and the servo node's rail is off: tap CONNECT again.`", "The same on a servo node's port. Tap CONNECT again."],
+  ["`The supply cycle was stopped and PROG 5V is off: hold CONNECT 2s to switch it on.`", "The same on a port that runs from PROG 5V. Hold CONNECT 2s to switch it on again."],
+  ["`The supply cycle was stopped and the servo node's rail is off: hold CONNECT 2s.`", "The same on a servo node's port. Hold CONNECT 2s again."],
   ["`WAIT BEFORE PWM did not act: update the IOmcu to use it.`", "The IOmcu firmware is older and has no wait after the cycle: the port is in PWM 1000ms after the supply reads on, whatever WAIT BEFORE PWM holds. Update the IOmcu to use the wait."],
   ["`Leaving with a PD mini requires IOmcu firmware 0.17.0 or later.`", "The IOmcu firmware is older than 0.17.0 and a PD mini answers: the panel sends no LEAVE. The session stays. The second line reads `STOP ends the session and switches the supply off.`"],
 ]
@@ -644,8 +644,8 @@ do_table = [
   ["Text im Panel", "Bedeutung und was du tust"],
   ["`VERLASSEN wurde vor dem Ende der Wartezeit unterbrochen: Prüfe das Servo vor dem Einsatz.`", "ABBRECHEN, STOP oder eine ausgefallene Versorgung beendete die Wartezeit. Das Servo ist aus dem Programmiermodus. Prüfe das Servo vor dem Einsatz."],
   ["`Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.`", "Der Ausgang der Versorgung ging während des Zyklus aus, und der Port ist sofort in PWM. Schalte den PD mini auf SUPPLY wieder ein."],
-  ["`Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Tippe auf VERBINDEN, das schaltet ein.`", "Dasselbe an einem Port, der aus PROG 5V läuft. Tippe auf VERBINDEN, um es wieder einzuschalten."],
-  ["`Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Tippe auf VERBINDEN.`", "Dasselbe an einem Port des Servo Moduls. Tippe erneut auf VERBINDEN."],
+  ["`Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Halte VERBINDEN 2s, das schaltet ein.`", "Dasselbe an einem Port, der aus PROG 5V läuft. Halte VERBINDEN 2s, um es wieder einzuschalten."],
+  ["`Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Halte VERBINDEN 2s.`", "Dasselbe an einem Port des Servo Moduls. Halte erneut VERBINDEN 2s."],
   ["`WARTEN VOR PWM wirkte nicht: Aktualisiere den IOmcu, um es zu nutzen.`", "Die Firmware des IOmcu ist älter und kennt kein Warten nach dem Zyklus: Der Port ist 1000ms nach dem Einschalten der Versorgung in PWM, was auch WARTEN VOR PWM hält. Aktualisiere den IOmcu, um das Warten zu nutzen."],
   ["`Verlassen mit PD mini erfordert IOmcu-Firmware ab 0.17.0.`", "Die Firmware des IOmcu ist älter als 0.17.0 und ein PD mini antwortet: Das Panel sendet kein VERLASSEN. Die Sitzung bleibt. Die zweite Zeile lautet `STOP beendet die Sitzung und schaltet die Versorgung aus.`"],
 ]

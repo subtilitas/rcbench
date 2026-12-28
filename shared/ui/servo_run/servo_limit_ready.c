@@ -11,7 +11,7 @@
  * is on exactly one row, and a row turns green once its part is met.
  *
  * A text the ARM + START hold fixes itself reads `START SWITCHES IT ON` or
- * `START ARMS` in amber on a SAFE bench (lim_seq_fixes()): RUDDER AUTO's
+ * `START ARMS` behind the arrow on a SAFE bench (lim_seq_fixes()): RUDDER AUTO's
  * parts (rauto_seq_fixes()), and a servo rail under 3.0V that the supply
  * the hold switches on feeds -- the carrier's PROG 5V on its port, the PD
  * mini's output elsewhere.  Every other text is red and refuses the hold

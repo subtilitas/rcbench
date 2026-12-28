@@ -51,10 +51,10 @@ SERIE ist ein Lauf für jedes Servo.
 | --- | --- |
 | RUDER AUTO | stellt die Endpunkte, bis jedes Ruder seinen Ausschlag erreicht; braucht das Winkelmodul |
 | LIMIT RUN, NUR SUCHEN | sucht, ob eine Anlenkung gegen einen Anschlag drückt, und ändert nichts; für jedes Servo, mit oder ohne Programmierung |
-| LIMIT RUN, SEARCH+PROG | schreibt Endpunkte kurz vor den Anschlägen |
+| LIMIT RUN, SUCHEN+PROG | schreibt Endpunkte kurz vor den Anschlägen |
 | AUTOMATISCHER TEST | misst Stellzeit und Strom |
 
-RUDER AUTO und SEARCH+PROG schreiben die Endpunkte in das Servo. Lass die Pulse auf STANDARD, aber nimm NARROW 760 für ein Heckservo mit der Mitte bei 760us, das STANDARD in seinen Anschlag fährt, und WIDE für ein Hitec-Servo und einen Lauf, der schreibt.
+RUDER AUTO und SUCHEN+PROG schreiben die Endpunkte in das Servo. Lass die Pulse auf STANDARD, aber nimm NARROW 760 für ein Heckservo mit der Mitte bei 760us, das STANDARD in seinen Anschlag fährt, und WIDE für ein Hitec-Servo und einen Lauf, der schreibt.
 
 ## 5. Alle Servos zur Mitte
 

@@ -114,7 +114,8 @@ static bool question_drawn(bool yes_down, bool no_down)
     scr->render(&cv, 0);
     want_fresh();
     memcpy(want_fb, fb, (size_t)W * H * sizeof(gfx_color_t));
-    ui_button_font(&want_cv, yes, TR(SV_ASK_YES), ui_theme_color(UI_C_WARN),
+    ui_button_font(&want_cv, yes, TR(SV_ASK_YES),
+                   ui_theme_color(UI_C_PANEL_HI),
                    yes_down, true, &gfx_font_10x20);
     ui_button_font(&want_cv, no, TR(SV_ASK_NO),
                    ui_theme_color(UI_C_PANEL_SUNK), no_down, true,

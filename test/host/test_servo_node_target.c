@@ -283,6 +283,24 @@ TEST_CASE(a_stored_node_target_refuses_arm_and_never_falls_back_to_the_outputs)
     go(SERVO_FN_TEST);
     const char *why = servo_node_target_arm_refusal();
     CHECK(why != NULL && strstr(why, "LOCAL PORTS ONLY") != NULL);
+    /* The port itself is there: its line warns of nothing on a screen
+     * that has no ARM of its own for it; with the node gone it does. */
+    static const servo_fn_t k_no_arm[] = { SERVO_FN_HUB, SERVO_FN_TEST,
+                                           SERVO_FN_KST, SERVO_FN_HITEC };
+    char at[48];
+    for (size_t f = 0; f < sizeof(k_no_arm) / sizeof(k_no_arm[0]); ++f) {
+        go(k_no_arm[f]);
+        CHECK(!servo_screen_port_line(at, sizeof(at)));
+        CHECK_STR_EQ(at, "NODE S3");
+        CHECK(servo_node_target_port_refusal() == NULL);
+        CHECK(servo_node_target_arm_refusal() != NULL);
+    }
+    live();
+    settings_set(SET_SERVO_TARGET, 7.0f);
+    for (size_t f = 0; f < sizeof(k_no_arm) / sizeof(k_no_arm[0]); ++f) {
+        go(k_no_arm[f]);
+        CHECK(servo_screen_port_line(at, sizeof(at)));
+    }
     /* A local target refuses nothing here. */
     live();
     CHECK(servo_node_target_arm_refusal() == NULL);

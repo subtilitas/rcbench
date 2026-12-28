@@ -739,7 +739,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `The port is in use: end KST, ESC, receiver, output or update, or unplug a BEC's plus wire.` | Another output, a programmer, the receiver or an update holds the port, or a BEC's plus wire is connected. |
 | `Stopped: press STOP, then hold it 2s.` | A STOP is latched. Reset it, then tap CONNECT. |
 | `The IOmcu is still stopped from before and refused.` | The step was refused because the IOmcu is still stopped from before. With FAULT 10 in the band the line names the stop button and the heartbeat wire. On a servo node's port the second line names ARM on LIVE. |
-| `The IOmcu ended the programming, the port is back in tester mode: tap CONNECT.` | The port went back to PWM with no command of this panel. |
+| `The IOmcu ended the programming, the port is back in tester mode: use CONNECT.` | The port went back to PWM with no command of this panel. |
 | `The IOmcu did not answer in time: check the CAN cable, then tap READ ALL.` | A command was not taken within 2000ms, or a request had no outcome within 30,000ms. |
 | `The IOmcu has no room for this port's line: switch a protocol off on OUTPUTS.` | No free line was found for the port. |
 | `The supply did not execute the POWER request. Check the PD mini.` | POWER ended with SUPPLY, and the PD mini did not do what was asked. |
@@ -894,7 +894,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 | `No servo responds. Check the plug, supply and port.` | No servo answered on CONNECT. |
 | `Could not read the servo. Check the plug, then tap READ ALL.` | A read of the servo failed. |
 | `Port driver failed. Tap READ ALL.` | The IOmcu reports a failure of the port driver. Tap READ ALL. |
-| `The servo is not connected for programming: tap CONNECT.` | The port is not in programming mode. Tap CONNECT. |
+| `The servo is not connected for programming: use CONNECT.` | The port is not in programming mode. Tap CONNECT. |
 
 **More:** [Servo programmer: Constraints](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer#constraints)
 
@@ -1051,8 +1051,8 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 |---|---|
 | `LEAVE was interrupted before its wait ended: check the servo before you use it.` | ABORT, STOP or a supply that went off ended the wait. The servo is out of programming mode. Check the servo before you use it. |
 | `The supply cycle was stopped and the PD mini is off: switch it on on SUPPLY.` | The supply's output went off during the cycle, and the port is in PWM at once. Switch the PD mini on again on SUPPLY. |
-| `The supply cycle was stopped and PROG 5V is off: tap CONNECT to switch it on again.` | The same on a port that runs from PROG 5V. Tap CONNECT to switch it on again. |
-| `The supply cycle was stopped and the servo node's rail is off: tap CONNECT again.` | The same on a servo node's port. Tap CONNECT again. |
+| `The supply cycle was stopped and PROG 5V is off: hold CONNECT 2s to switch it on.` | The same on a port that runs from PROG 5V. Hold CONNECT 2s to switch it on again. |
+| `The supply cycle was stopped and the servo node's rail is off: hold CONNECT 2s.` | The same on a servo node's port. Hold CONNECT 2s again. |
 | `WAIT BEFORE PWM did not act: update the IOmcu to use it.` | The IOmcu firmware is older and has no wait after the cycle: the port is in PWM 1000ms after the supply reads on, whatever WAIT BEFORE PWM holds. Update the IOmcu to use the wait. |
 | `Leaving with a PD mini requires IOmcu firmware 0.17.0 or later.` | The IOmcu firmware is older than 0.17.0 and a PD mini answers: the panel sends no LEAVE. The session stays. The second line reads `STOP ends the session and switches the supply off.` |
 
@@ -1727,7 +1727,7 @@ If your problem is not here, open an [issue](https://github.com/subtilitas/rcben
 **What to do:**
 
 1. Tap DISARM.
-2. Switch the supply's output off.
+2. Switch off what the line names: the supply's output, PROG 5V or both.
 3. If the card reads `Wi-Fi stays off, the IOmcu or C6 radio update is running: wait for its end.`, wait for the end of the update.
 4. Start Wi-Fi again.
 

@@ -739,7 +739,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Der Port ist belegt: Beende KST, ESC, Empfänger, Ausgang oder Update, oder trenne einen BEC.` | Ein anderer Ausgang, eine Programmierung, der Empfänger oder ein Update belegt den Port, oder die Plusader eines BEC ist angeschlossen. |
 | `Gestoppt: Drücke STOP, dann halte ihn 2s.` | Ein STOP ist gesetzt. Löse ihn, dann tippe auf VERBINDEN. |
 | `Der IOmcu ist noch von vorhin gestoppt und lehnte ab.` | Der Schritt wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE. |
-| `Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Tippe auf VERBINDEN.` | Der Port ging ohne Befehl dieses Panels zurück auf PWM. |
+| `Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Nutze VERBINDEN.` | Der Port ging ohne Befehl dieses Panels zurück auf PWM. |
 | `Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.` | Ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis. |
 | `Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.` | Für den Port wurde keine freie Leitung gefunden. |
 | `Das Netzteil hat den POWER-Befehl nicht ausgeführt. Prüfe den PD mini.` | POWER endete mit SUPPLY, und der PD mini tat nicht, was verlangt war. |
@@ -894,7 +894,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Kein Servo antwortet. Prüfe Stecker, Versorgung und Port.` | Beim VERBINDEN antwortete kein Servo. |
 | `Servo konnte nicht ausgelesen werden. Prüfe den Stecker, dann tippe auf ALLES AUSLESEN.` | Ein Auslesen des Servos schlug fehl. |
 | `Porttreiber ausgefallen. Tippe auf ALLES AUSLESEN.` | Der IOmcu meldet einen Ausfall des Porttreibers. Tippe auf ALLES AUSLESEN. |
-| `Das Servo ist nicht zum Programmieren verbunden: Tippe auf VERBINDEN.` | Der Port ist nicht im Programmiermodus. Tippe auf VERBINDEN. |
+| `Das Servo ist nicht zum Programmieren verbunden: Nutze VERBINDEN.` | Der Port ist nicht im Programmiermodus. Tippe auf VERBINDEN. |
 
 **Mehr:** [Servoprogrammierer: Randbedingungen](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#randbedingungen)
 
@@ -1051,8 +1051,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 |---|---|
 | `VERLASSEN wurde vor dem Ende der Wartezeit unterbrochen: Prüfe das Servo vor dem Einsatz.` | ABBRECHEN, STOP oder eine ausgefallene Versorgung beendete die Wartezeit. Das Servo ist aus dem Programmiermodus. Prüfe das Servo vor dem Einsatz. |
 | `Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.` | Der Ausgang der Versorgung ging während des Zyklus aus, und der Port ist sofort in PWM. Schalte den PD mini auf SUPPLY wieder ein. |
-| `Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Tippe auf VERBINDEN, das schaltet ein.` | Dasselbe an einem Port, der aus PROG 5V läuft. Tippe auf VERBINDEN, um es wieder einzuschalten. |
-| `Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Tippe auf VERBINDEN.` | Dasselbe an einem Port des Servo Moduls. Tippe erneut auf VERBINDEN. |
+| `Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Halte VERBINDEN 2s, das schaltet ein.` | Dasselbe an einem Port, der aus PROG 5V läuft. Halte VERBINDEN 2s, um es wieder einzuschalten. |
+| `Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Halte VERBINDEN 2s.` | Dasselbe an einem Port des Servo Moduls. Halte erneut VERBINDEN 2s. |
 | `WARTEN VOR PWM wirkte nicht: Aktualisiere den IOmcu, um es zu nutzen.` | Die Firmware des IOmcu ist älter und kennt kein Warten nach dem Zyklus: Der Port ist 1000ms nach dem Einschalten der Versorgung in PWM, was auch WARTEN VOR PWM hält. Aktualisiere den IOmcu, um das Warten zu nutzen. |
 | `Verlassen mit PD mini erfordert IOmcu-Firmware ab 0.17.0.` | Die Firmware des IOmcu ist älter als 0.17.0 und ein PD mini antwortet: Das Panel sendet kein VERLASSEN. Die Sitzung bleibt. Die zweite Zeile lautet `STOP beendet die Sitzung und schaltet die Versorgung aus.` |
 
@@ -1720,14 +1720,14 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Die Tasten auf WI-FI sind grau
 
-**Was du siehst:** Die Karte rechts zeigt `WLAN benötigt SAFE und einen ausgeschalteten Netzteilausgang.` und `Es darf kein Aufzeichnungslauf offen sein.`
+**Was du siehst:** Die Karte rechts zeigt `WLAN benötigt SAFE, Netzteilausgang aus.` und `Es darf kein Aufzeichnungslauf offen sein.`
 
 **Warum:** Das WLAN startet nur in diesem Zustand.
 
 **Was du tust:**
 
 1. Tippe auf DISARM.
-2. Schalte den Ausgang des Netzteils aus.
+2. Schalte aus, was die Zeile nennt: den Ausgang des Netzteils, PROG 5V oder beide.
 3. Zeigt die Karte `WLAN bleibt aus, das Update von IOmcu oder C6-Funk läuft: Warte auf sein Ende.`, warte das Ende des Updates ab.
 4. Starte das WLAN erneut.
 

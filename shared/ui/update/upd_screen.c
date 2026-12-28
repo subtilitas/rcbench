@@ -8,6 +8,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "supply_refusal.h"
 #include "ui_cache.h"
 #include "upd_screen.h"
 
@@ -212,7 +213,7 @@ void upd_blocked_text(upd_why_t why, char *out, size_t n, char *second,
     case UPD_WHY_SUPPLY:
     case UPD_WHY_RUN:
     case UPD_WHY_STOP:
-        snprintf(out, n, "%s", TR(WF_NEEDS_1));
+        snprintf(out, n, "%s", supply_refusal_gate(SUPPLY_GATE_WIFI));
         snprintf(second, n2, "%s", TR(WF_NEEDS_2));
         break;
     case UPD_WHY_COPROC:

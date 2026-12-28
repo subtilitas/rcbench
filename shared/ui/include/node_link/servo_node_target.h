@@ -99,6 +99,16 @@ order_target_t servo_order_bench(int t, const prog_link_t *prog);
 bool servo_node_target_pick(unsigned k, bool locked);
 
 /**
+ * @brief Why the stored node port cannot be driven: the pick's reasons, and
+ *        on LIVE, SWEEP and RUDDER the port's own.  The PORT button and the
+ *        port line take the warning colour from it, and from it alone: on
+ *        the hub, TEST, KST and HITEC a port that is there warns of nothing.
+ * @return The line, valid until the next call of this or of
+ *         servo_node_target_arm_refusal(); NULL for a local target
+ */
+const char *servo_node_target_port_refusal(void);
+
+/**
  * @brief Why ARM is refused on the stored target: the pick's reasons;
  *        on LIVE, SWEEP and RUDDER (servo_screen_fn()) the port's
  *        (servo_node_drive_refusal()); elsewhere

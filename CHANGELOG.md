@@ -106,6 +106,29 @@ history is in git.
   CMake lines for another project. `check_protocols.py` checks the three.
 - Developers: `tools/check_same_text.py` holds the set-up text that the pin drivers of KST, Hitec, the ESC signal wire and
   OpenYGE share to one text.
+- LIVE's CURRENT on a programming port of the rbmod carrier shows the PROG 5V's current, as the line under the card does.
+  It showed the PD mini's, which does not feed that port.
+- The ARM row of LIVE, SWEEP and RUDDER has a dash while another row is red: it said `HOLD 2s` beside a grey ARM, such as
+  past 6.0V.
+- PROG 5V ON is grey while the input is too low for it. It was green and took no hold.
+- A press on the PROG 5V box of SUPPLY while its state is not read says so. It named a programmer that holds the port.
+- SAVE is amber while it waits for a SAFE bench (`WHEN IDLE`); it was grey.
+- APPLY and YES of the question OUTPUT IS ON are neutral, as the keys of other questions; they were amber.
+- A slider's fill ends at its thumb. Under about 10% it ran past the thumb and looked like a higher value.
+- The keypad of the blade count on MOTOR & ESC has no `?`: the guide explained keys that the keypad covers.
+- PORT on SERVO's hub, TEST, KST and HITEC is amber with a servo node's port only when the port cannot be driven.
+- The menu's guide names all five receiver protocols, and the help of RESET PD MINI says that the output has to be off.
+- ESC wire: the BLHeli_S row reads CENTER THROTTLE. Backup files keep `CENTRE THROTTLE`, so saved files load.
+- Pair node and Forget bond in SETUP > WIRELESS > SERVO NODE say what their hold does. A press let go early named ARM's:
+  `Hold 2s to switch to ARMED.`
+- Wi-Fi, the IOmcu's and the C6's update name the supply that is on, PROG 5V or the supply output. With PROG 5V on alone
+  they asked for the output off.
+- KST and HITEC: the texts that lead back to CONNECT no longer say to tap it where the key takes a 2s hold.
+- The Dials' PULSE is cyan, as a pulse is on the panel; it was lilac.
+- The menu's guide lists IOMCU under SETUP and no longer IMU, which is an entry of WIRELESS. The battery line of a balance
+  node says that the node reports every 1s.
+- In German, the two notes on the throttle pulses say Vollgaspuls, as the setting does, and LIMIT RUN on PLANE offers
+  SUCHEN+PROG.
 
 ## 0.24.1-rc8 - 2026-12-28
 

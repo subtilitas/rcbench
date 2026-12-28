@@ -23,6 +23,7 @@
  * - low_is_under_13v5_on_the_carrier_with_a_reading
  * - the_texts_name_the_input_in_en_and_de
  * - the_box_shows_the_input_and_refuses_its_on
+ * - the_on_is_grey_for_what_its_press_refuses
  * - the_box_takes_its_on_at_15v_and_20v
  * - kst_supply_row_is_red_and_connect_is_refused
  * - a_5v_that_is_on_says_so_with_the_input_low
@@ -160,6 +161,56 @@ TEST_CASE(the_box_shows_the_input_and_refuses_its_on)
     prog5v_box_publish_input(15000u);
     prog5v_box_tick(&bx, 0.02f);
     CHECK(bx.rev != rev);
+    carrier_done();
+}
+
+/** @brief The fill of the box's button, 8px in from its left edge. */
+static gfx_color_t btn_fill(const prog5v_box_t *bx)
+{
+    static gfx_color_t px[1024 * 300];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, 1024, 300, 1024);
+    prog5v_box_render(bx, &c);
+    const gfx_rect_t r = prog5v_box_button(bx);
+    return gfx_pixel_get(&c, r.x + 8, r.y + r.h / 2);
+}
+
+/* One reason greys the button and answers the press: PROG 5V ON is green
+ * with the input at 15V, grey with it low or a port holding the supply;
+ * PROG 5V OFF stays red and acts whatever the input. */
+TEST_CASE(the_on_is_grey_for_what_its_press_refuses)
+{
+    band_live();
+    carrier_port(false);
+    go(SERVO_FN_HUB);
+    ui_router_set_alert(NULL);
+    prog5v_box_t bx;
+    prog5v_box_init(&bx, (gfx_rect_t){ 648, 160, 356, PROG5V_BOX_H },
+                    PROG5V_BY_SUPPLY);
+    prog5v_box_publish(ST_OFF, 21u, (uint8_t)PROG5V_HELD_NONE);
+    prog5v_box_publish_input(15000u);
+    CHECK(prog5v_box_on_why() == NULL);
+    CHECK_EQ(btn_fill(&bx), ui_action_fill(UI_ACTION_AVAILABLE));
+    prog5v_box_publish_input(5100u);
+    CHECK(prog5v_box_input_is(prog5v_box_on_why()));
+    CHECK_EQ(btn_fill(&bx), ui_button_off_fill());
+    CHECK(prog5v_box_press(&bx));
+    CHECK(!bx.pressed);
+    CHECK_STR_EQ(band(), WHY_EN);
+    /* ON with the same input: OFF is a stop. */
+    prog5v_box_publish(ST_ON, 21u, (uint8_t)PROG5V_HELD_NONE);
+    CHECK(prog5v_box_on_why() == NULL);
+    CHECK_EQ(btn_fill(&bx), ui_action_fill(UI_ACTION_ACTIVE));
+    CHECK(prog5v_box_press(&bx));
+    CHECK(bx.pressed);
+    prog5v_cmd_t cmd;
+    CHECK(prog5v_box_poll_cmd(&cmd) && !cmd.on);
+    prog5v_box_cancel(&bx);
+    /* A port that holds the supply: the lock's reason, no press. */
+    prog5v_box_publish(ST_OFF, 21u, 1u);
+    CHECK_STR_EQ(prog5v_box_on_why(), TR(P5_LOCKED));
+    CHECK_EQ(btn_fill(&bx), ui_button_off_fill());
+    CHECK(!prog5v_box_press(&bx));
     carrier_done();
 }
 
@@ -537,6 +588,7 @@ int main(void)
     RUN(low_is_under_13v5_on_the_carrier_with_a_reading);
     RUN(the_texts_name_the_input_in_en_and_de);
     RUN(the_box_shows_the_input_and_refuses_its_on);
+    RUN(the_on_is_grey_for_what_its_press_refuses);
     RUN(the_box_takes_its_on_at_15v_and_20v);
     RUN(kst_supply_row_is_red_and_connect_is_refused);
     RUN(a_5v_that_is_on_says_so_with_the_input_low);

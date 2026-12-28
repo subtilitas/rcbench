@@ -7,6 +7,7 @@
  * Cases:
  * - a_value_set_after_travel_measures_the_drag_from_the_finger
  * - a_second_finger_leaves_a_drag_running
+ * - the_fill_ends_under_the_thumb_at_every_value
  *
  * SPDX-License-Identifier: MIT
  */
@@ -76,9 +77,46 @@ TEST_CASE(a_second_finger_leaves_a_drag_running)
     CHECK(!sl.dragging);
 }
 
+/* The fill ends at the thumb's center at every value: never right of the
+ * thumb, and as wide left of it as the thumb stands in.  The thumb is 20px
+ * wide and stays over its track, so its center is 110 to 490 on a track
+ * from 100 to 500. */
+TEST_CASE(the_fill_ends_under_the_thumb_at_every_value)
+{
+    static gfx_color_t px[600 * 200];
+    gfx_canvas_t c;
+    for (int v = 0; v <= 100; ++v) {
+        fresh_slider();
+        ui_slider_set(&sl, (float)v);
+        gfx_canvas_init(&c, px, 600, 200, 600);
+        gfx_clear(&c, 0);
+        ui_slider_render(&sl, &c);
+        int at = 100 + 4 * v;
+        at = at < 110 ? 110 : at > 490 ? 490 : at;
+        /* The track's middle row, clear of the ticks and the thumb. */
+        int last = 0, first = 600;
+        for (int x = 0; x < 600; ++x) {
+            if (gfx_pixel_get(&c, x, 112) == sl.color) {
+                last = x;
+                first = x < first ? x : first;
+            }
+        }
+        if (last >= at) {
+            T_FAIL("at %d the fill ends at %d, right of the thumb's %d", v,
+                   last, at);
+        }
+        /* Wide enough to show left of the thumb, it does. */
+        if (at - 10 > 106 && (first > 106 || last < at - 12)) {
+            T_FAIL("at %d the fill runs %d to %d, thumb at %d", v, first,
+                   last, at);
+        }
+    }
+}
+
 int main(void)
 {
     RUN(a_value_set_after_travel_measures_the_drag_from_the_finger);
     RUN(a_second_finger_leaves_a_drag_running);
+    RUN(the_fill_ends_under_the_thumb_at_every_value);
     return test_summary("slider_fingers");
 }

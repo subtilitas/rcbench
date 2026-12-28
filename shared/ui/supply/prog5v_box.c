@@ -201,6 +201,15 @@ bool prog5v_box_live(void)
     return (st() == ST_ON || st() == ST_OFF) && held() == PROG5V_HELD_NONE;
 }
 
+const char *prog5v_box_on_why(void)
+{
+    if (!prog5v_box_live()) {
+        return prog5v_box_locked_why();
+    }
+    /* OFF is a stop: the input refuses the ON alone. */
+    return prog5v_box_stops() ? NULL : prog5v_box_input_why();
+}
+
 const char *prog5v_box_locked_why(void)
 {
     return held() != PROG5V_HELD_NONE ? TR(P5_LOCKED) : TR(P5_NOT_READ);
@@ -381,9 +390,10 @@ bool prog5v_box_press(prog5v_box_t *b)
     if (b == NULL || !prog5v_box_live()) {
         return false;
     }
-    if (!prog5v_box_stops() && prog5v_box_input_low_mv() != 0u) {
+    const char *why = prog5v_box_on_why();
+    if (why != NULL) {
         /* M7 makes no 5V from a low input: no hold, the reason said. */
-        ui_action_refused(prog5v_box_input_why());
+        ui_action_refused(why);
         return true;
     }
     b->pressed  = true;
@@ -617,8 +627,8 @@ void prog5v_box_render(const prog5v_box_t *b, gfx_canvas_t *c)
     ui_action_hold(c, prog5v_box_button(b),
                    prog5v_box_stops() ? TR(P5_OFF) : TR(P5_ON),
                    prog5v_box_stops() ? UI_ACTION_ACTIVE : UI_ACTION_AVAILABLE,
-                   UI_ACTION_ACTIVE, &hold, b->pressed, prog5v_box_live(),
-                   &gfx_font_10x20);
+                   UI_ACTION_ACTIVE, &hold, b->pressed,
+                   prog5v_box_on_why() == NULL, &gfx_font_10x20);
 }
 
 void prog5v_box_entered(prog5v_by_t by)

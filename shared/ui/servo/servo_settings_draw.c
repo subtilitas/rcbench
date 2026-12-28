@@ -580,7 +580,7 @@ static void draw_restore(gfx_canvas_t *c)
     (void)wrap_text(c, a.x + 20, y + 8, WARN_PITCH, TR(SV_RESTORE_NO),
                     WARN_CELLS, ui_theme_color(UI_C_TEXT_DIM), SV_FONT_BODY);
     ui_button_font(c, warn_apply_rect(), TR(SV_ASK_YES),
-                   ui_theme_color(UI_C_WARN_FILL),
+                   ui_theme_color(UI_C_PANEL_HI),
                    s.ov_have && s.ov_pressed == OP_ASK_APPLY, true,
                    SV_FONT_LABEL);
     ui_button_font(c, warn_cancel_rect(), TR(SV_ASK_NO),

@@ -297,18 +297,32 @@ void ui_slider_render(const ui_slider_t *s, gfx_canvas_t *c)
                               ? gfx_lerp(sunk, ui_theme_color(UI_C_TEXT), 90)
                               : ui_theme_color(UI_C_TEXT);
 
-    int filled = (int)(frac * (float)s->track.w + 0.5f);
-    /* A rounded fill narrower than its own height has no straight section
-     * and draws as a lens, so the fill is at least one diameter wide. */
-    if (filled > 0 && filled < s->track.h) {
-        filled = s->track.h;
+    /* The thumb's center, clamped so the thumb stays over its own track at
+     * both ends. */
+    const int tw = 20;
+    int hx = s->track.x + (int)(frac * (float)s->track.w + 0.5f);
+    if (hx < s->track.x + tw / 2) {
+        hx = s->track.x + tw / 2;
     }
-    if (filled > 0) {
-        gfx_fill_round_rect(c, s->track.x, s->track.y, filled, s->track.h,
+    if (hx > s->track.x + s->track.w - tw / 2) {
+        hx = s->track.x + s->track.w - tw / 2;
+    }
+
+    /* The fill ends at the thumb's center.  A rounded fill narrower than
+     * its own height has no straight section and draws as a lens: the shape
+     * is at least one diameter wide, and what lies past the center is cut
+     * off under the thumb. */
+    const gfx_rect_t old = c->clip;
+    if (gfx_clip_intersect(c, gfx_rect_make(s->track.x, s->track.y,
+                                            hx - s->track.x, s->track.h))) {
+        const int shape = hx - s->track.x > s->track.h ? hx - s->track.x
+                                                       : s->track.h;
+        gfx_fill_round_rect(c, s->track.x, s->track.y, shape, s->track.h,
                             rad, fillc);
-        gfx_hline(c, s->track.x + rad, s->track.y + 1, filled - 2 * rad,
+        gfx_hline(c, s->track.x + rad, s->track.y + 1, shape - 2 * rad,
                   gfx_lerp(fillc, GFX_WHITE, 70));
     }
+    c->clip = old;
 
     /* Scale divisions, cut 5px into both edges rather than ruled across the
      * track, so they stay readable while the fill moves. */
@@ -317,7 +331,7 @@ void ui_slider_render(const ui_slider_t *s, gfx_canvas_t *c)
                                           * (float)t / (float)s->ticks + 0.5f);
         /* A tick darkens over the fill and lightens over the trough, so
          * every tick is visible at every setting. */
-        const gfx_color_t tc = (tx < s->track.x + filled)
+        const gfx_color_t tc = (tx < hx)
             ? gfx_lerp(fillc, GFX_BLACK, 105)
             : gfx_lerp(ui_theme_color(UI_C_PANEL_SUNK),
                        ui_theme_color(UI_C_TEXT), 105);
@@ -331,16 +345,7 @@ void ui_slider_render(const ui_slider_t *s, gfx_canvas_t *c)
      * overhang behind, which with alternating framebuffers shows as flicker;
      * the caller clears the overhang as well.
      */
-    const int tw = 20;
     const int th = s->track.h + 2 * UI_SLIDER_OVERHANG;
-    int hx = s->track.x + (int)(frac * (float)s->track.w + 0.5f);
-    /* Clamped so the thumb stays over its own track at both ends. */
-    if (hx < s->track.x + tw / 2) {
-        hx = s->track.x + tw / 2;
-    }
-    if (hx > s->track.x + s->track.w - tw / 2) {
-        hx = s->track.x + s->track.w - tw / 2;
-    }
     const int tx = hx - tw / 2;
     const int ty = s->track.y - UI_SLIDER_OVERHANG;
 

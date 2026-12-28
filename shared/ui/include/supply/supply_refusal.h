@@ -1,7 +1,8 @@
 /**
  * @file
  * @brief The words for a supply's ON that did not take, one choice for the
- *        control task, the steps of SERVO and the supplies' own holds.
+ *        control task, the steps of SERVO and the supplies' own holds; and
+ *        the lines of the gates that ask for the supplies off.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -64,6 +65,25 @@ const char *supply_refusal_p5_now(int result, supply_refusal_read_t read);
  * @return true while ui_router_status() carries LINK_FAULT_HEARTBEAT.
  */
 bool supply_refusal_no_beat(void);
+
+/** @brief The lines whose gate a supply shuts (supply_refusal_gate()). */
+typedef enum {
+    SUPPLY_GATE_WIFI = 0, /**< WF_NEEDS_1    */
+    SUPPLY_GATE_IOMCU,    /**< UPD_CU_UNSAFE */
+    SUPPLY_GATE_C6,       /**< C6_WHY_SUPPLY */
+    SUPPLY_GATE_COUNT
+} supply_gate_t;
+
+/**
+ * @brief A line that asks for the supplies off, naming what is on: the PD
+ *        mini's output, a port's hold on it included, PROG 5V, or both.
+ *        With neither on, as while ARMED alone shuts the gate, it names
+ *        what the board has.  Render task only.
+ * @param line Which line.
+ * @return The text in the language showing, valid until the next call for
+ *         the same line.
+ */
+const char *supply_refusal_gate(supply_gate_t line);
 
 #ifdef __cplusplus
 }

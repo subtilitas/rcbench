@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "supply_refusal.h"
 #include "ui_footer.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
@@ -104,7 +105,7 @@ const char *upd_c6_reason(const upd_c6_view_t *v)
     case FW_C6_ROW_BLOCKED:
         switch (v->why) {
         case FW_C6_WHY_ARMED:   return TR(C6_WHY_ARMED);
-        case FW_C6_WHY_SUPPLY:  return TR(C6_WHY_SUPPLY);
+        case FW_C6_WHY_SUPPLY:  return supply_refusal_gate(SUPPLY_GATE_C6);
         case FW_C6_WHY_RUN:     return TR(C6_WHY_RUN);
         case FW_C6_WHY_DRAWING: return TR(C6_WHY_DRAWING);
         case FW_C6_WHY_IOMCU:   return TR(C6_WHY_IOMCU);

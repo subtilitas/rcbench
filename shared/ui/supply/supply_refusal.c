@@ -1,17 +1,20 @@
 /**
  * @file
- * @brief The words for a supply's ON that did not take.  See
- *        supply_refusal.h.
+ * @brief The words for a supply's ON that did not take, and for a gate that
+ *        a supply shuts.  See supply_refusal.h.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "supply_refusal.h"
 
 #include <stddef.h>
+#include <stdio.h>
 
 #include "link_msg.h"
 #include "link_pages_status.h"
+#include "prog5v_box.h"
 #include "prog_supply_link.h"
+#include "supply_screen.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 
@@ -64,4 +67,26 @@ bool supply_refusal_no_beat(void)
 {
     return (ui_router_status()->faults & (uint16_t)LINK_FAULT_HEARTBEAT)
            != 0u;
+}
+
+const char *supply_refusal_gate(supply_gate_t line)
+{
+    static char s_line[SUPPLY_GATE_COUNT][96];
+    static const ui_text_id_t k_text[SUPPLY_GATE_COUNT] = {
+        [SUPPLY_GATE_WIFI]  = TX_WF_NEEDS_1,
+        [SUPPLY_GATE_IOMCU] = TX_UPD_CU_UNSAFE,
+        [SUPPLY_GATE_C6]    = TX_C6_WHY_SUPPLY,
+    };
+    if ((unsigned)line >= (unsigned)SUPPLY_GATE_COUNT) {
+        return "";
+    }
+    bool out = supply_screen_output_live();
+    bool p5 = prog5v_box_stops();
+    if (!out && !p5) {
+        out = true;
+        p5 = prog5v_box_shown();
+    }
+    snprintf(s_line[line], sizeof(s_line[line]), ui_tr(k_text[line]),
+             out && p5 ? TR(GATE_BOTH) : p5 ? "PROG 5V" : TR(GATE_OUTPUT));
+    return s_line[line];
 }

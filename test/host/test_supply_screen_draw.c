@@ -19,6 +19,7 @@
  * - a_question_for_an_on_that_was_dropped_goes
  * - an_apply_held_as_its_on_is_dropped_applies_nothing
  * - a_dropped_question_lets_go_of_its_apply
+ * - the_questions_apply_is_neutral
  * - stop_lets_go_of_supplys_apply
  * - stop_and_an_apply_tap_in_one_frame_apply_nothing_on_supply
  * - a_question_asked_after_a_stop_stands_on_supply
@@ -529,6 +530,25 @@ TEST_CASE(a_dropped_question_lets_go_of_its_apply)
     CHECK_FEQ(supply_screen_set_v(), was);
 }
 
+/* The question's APPLY is neutral, as a question's keys are: it switches
+ * nothing on and is no warning of its own. */
+TEST_CASE(the_questions_apply_is_neutral)
+{
+    fresh();
+    hold_on();
+    tap(CARD_X, CARD_V_Y);
+    keys("7");
+    render_both();
+    int neutral = 0, warn = 0;
+    for (int x = APPLY_X - 60; x < APPLY_X + 60; ++x) {
+        const gfx_color_t p = fb[ASK_Y * W + x];
+        neutral += p == ui_theme_color(UI_C_PANEL_HI);
+        warn += p == ui_theme_color(UI_C_WARN_FILL);
+    }
+    CHECK(neutral > 40);
+    CHECK_EQ(warn, 0);
+}
+
 /* The same on SUPPLY with the output already on: STOP lets go of APPLY. */
 TEST_CASE(stop_lets_go_of_supplys_apply)
 {
@@ -918,6 +938,7 @@ int main(void)
     RUN(a_question_for_an_on_that_was_dropped_goes);
     RUN(an_apply_held_as_its_on_is_dropped_applies_nothing);
     RUN(a_dropped_question_lets_go_of_its_apply);
+    RUN(the_questions_apply_is_neutral);
     RUN(stop_lets_go_of_supplys_apply);
     RUN(stop_and_an_apply_tap_in_one_frame_apply_nothing_on_supply);
     RUN(a_question_asked_after_a_stop_stands_on_supply);

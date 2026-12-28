@@ -226,7 +226,7 @@ see = """\
 why = "the radio starts only in this state."
 steps = [
   "Tap DISARM.",
-  "Switch the supply's output off.",
+  "Switch off what the line names: the supply's output, PROG 5V or both.",
   """\
     If the card reads `Wi-Fi stays off, the IOmcu or C6 radio update is \
     running: wait for its end.`, wait for the end of the update.""",
@@ -237,12 +237,12 @@ more = "[Wi-Fi](Screens.md#wi-fi)"
 [problem.de]
 title = "Die Tasten auf WI-FI sind grau"
 see = """\
-  Die Karte rechts zeigt `WLAN benötigt SAFE und einen ausgeschalteten \
-  Netzteilausgang.` und `Es darf kein Aufzeichnungslauf offen sein.`"""
+  Die Karte rechts zeigt `WLAN benötigt SAFE, Netzteilausgang aus.` \
+  und `Es darf kein Aufzeichnungslauf offen sein.`"""
 why = "Das WLAN startet nur in diesem Zustand."
 steps = [
   "Tippe auf DISARM.",
-  "Schalte den Ausgang des Netzteils aus.",
+  "Schalte aus, was die Zeile nennt: den Ausgang des Netzteils, PROG 5V oder beide.",
   """\
     Zeigt die Karte `WLAN bleibt aus, das Update von IOmcu oder C6-Funk \
     läuft: Warte auf sein Ende.`, warte das Ende des Updates ab.""",
