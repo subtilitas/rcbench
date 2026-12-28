@@ -228,7 +228,7 @@ das Modul nach dem Einschalten aufwärmt
 ([Das Aufwärmen](Nodes-angle-de.md#das-aufwärmen)): die Chiptemperatur des
 QMI8658 ändert sich noch um mehr als 0.2°C/min, und der Offset des
 Beschleunigungssensors wandert mit. Die Rate fehlt, solange weniger als
-10 Temperaturwerte vorliegen. ZERO wartet auf das Aufwärmen: Tippen auf
+10 Temperaturwerte vorliegen. NULLPUNKT wartet auf das Aufwärmen: Tippen auf
 NULLPUNKT zeigt 2s lang `NULLEN NACH AUFWÄRMEN` und die Rate und setzt
 keinen Nullpunkt.
 
@@ -318,7 +318,7 @@ DIMMEN NACH in "latch" ("autooff", "dim").
 | ![MONTAGE](img/de/rnode-setup-mount.png) | MODULACHSE, LÄNGE, BOGENSKALA |
 | ![ANZEIGE](img/de/rnode-setup-screen.png) | DIMMEN NACH, AUTO-AUS |
 | ![ROLLE](img/de/rnode-setup-role.png) | die Popup-Liste der ROLLE |
-| ![INA228-ADRESSE](img/de/rnode-setup-addr.png) | die Popup-Liste der INA228-ADRESSE auf 0x45, ihre Seite 2 |
+| ![INA228-ADRESSE](img/de/rnode-setup-addr.png) | die Popup-Liste der INA228-ADRESSE auf 0x45, ihre Seite 3 |
 | ![INA228-MESSBEREICH](img/de/rnode-setup-range.png) | die Popup-Liste des INA228-MESSBEREICHS |
 | ![Die Werte von LICHT](img/de/rnode-setup-light-pick.png) | die Popup-Liste von LICHT |
 | ![MODULACHSE](img/de/rnode-setup-axis.png) | die Popup-Liste der MODULACHSE |

@@ -46,7 +46,7 @@ testing: the servo or ESC. All other parts are bench hardware.
 | `Fn.needsBy` | Further bench hardware, by the value of one option: `{ option, parts }`, where `parts` maps a value to the part ids. `fnNeeds(fn, options)` in `resolve.ts` returns `needs` and the parts for the value. 1 function: `stick`. |
 | `Fn.drives` | The test object the function acts on. The resolver adds it with the function, so its pins and wires are in the setup. |
 
-9 functions drive a test object. 3 of them need no bench hardware beyond the
+10 functions drive a test object. 3 of them need no bench hardware beyond the
 base setup: `servo` (drive a servo), `servoprog` (program a KST or Chaservo
 servo) and `esc` (drive an ESC). The tick of such a function connects the
 test object.
@@ -280,10 +280,10 @@ A test object and a part with `yours: true` are brought: their rows name no
 maker and no page. A modelled part names no maker and no page either: its
 row gives the required spec.
 
-5 rows have a maker page: Waveshare ESP32-P4-WIFI6-Touch-LCD-7B, Waveshare RP2350-CAN,
+7 rows have a maker page: Waveshare ESP32-P4-WIFI6-Touch-LCD-7B, Waveshare RP2350-CAN,
 Osoyoo Breakout Board for Pico series, WeAct Studio PD Power Mini V1 Buck (the
-maker's GitHub repository) and Matek I2C-INA-BM. Each answered with HTTP 200 on
-2026-10-21. The DAOKAI INA3221 board has no known maker page.
+maker's GitHub repository), Matek I2C-INA-BM, and Waveshare
+ESP32-S3-Touch-LCD-1.69 twice, as a power node and as an angle node. The DAOKAI INA3221 board has no known maker page.
 
 ## Motor simulator
 
@@ -506,5 +506,5 @@ Line coverage of the resolver, the groups and the motor simulator, measured by `
 - Phase tap: the 4.7kΩ series resistor, the 3.0V zener diode, cathode at GPIO 22 and anode at GND, and the 8.2kΩ pull-down beside it are an owner statement of 2026-11-10. With the zener diode at 3.0V the resistor carries 3.6mA and dissipates 62mW at 20V on the phase, 4.7mA and 105mW at 25.2V. The pull-down takes 0.37mA of that, the zener diode 3.3mA (9.8mW) at 20V and 4.4mA (13mW) at 25.2V. These figures are computed from the values, not measured.
 - Phase tap pull-down: erratum RP2350-E9 of the RP2350 datasheet (A2 stepping) states that a Bank 0 input with the internal pull-down on latches at about 2.2V when nothing drives it, and recommends an external pull-down of 8.2kΩ or less. With the 4.7kΩ series resistor the pin sits at 0.636 times the phase voltage: 2.0V, the input threshold, at 3.1V on the phase, so a 1S pack at 4.2V reads high. From about 4.7V on the phase the 3.0V zener diode clamps the pin. These figures are derived from the datasheet, not measured.
 - Phase tap on the rbmod carrier: the carrier fixes the tap pin at GPIO 22 on connector J9 (`shared/outputs/out_board_rbmod.c`). The carrier is not in the data. Whether J9 carries the resistor, the zener diode and the pull-down is not stated in the repository.
-- 9 check entries of kind `unknown` state each open point in the text of a setup.
+- 17 check entries of kind `unknown` state each open point in the text of a setup.
 - Power node and angle node: the docs give no board outline, so the 6 drawings of the boards are generic and not to scale. The shunt value of the INA228 module with XT90 plugs is not stated; NODE SHUNT (50 to 10,000µΩ) and INA228 ADDRESS (AUTO finds 0x40 to 0x4F) are set on the node. The 5V supply of the MATEK board on the round node and on the 1.69 node is not stated: the headers give 3.3V, and the data holds no wire for it. The ground rule is written for the ESP32-C6-Zero and the display node only. The current of the 3V3 pin of each board, the model, input range and current of the buck converter of the display node, the shutdown threshold of the CD42 module at light load, the pull-ups on the I2C bus of the round node, the connector of J7, the cell capacity, the material of the case and the clip and the mean sleep current are not stated. The pin order of the I2C socket of the ES3C28P is unconfirmed. The charge current of the 1.69 board is 350mA at most, estimated from three boards. The schematic states 2A; the board's inductor is too small for 2A sustained.

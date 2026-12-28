@@ -262,6 +262,9 @@ TEST_CASE(arm_is_a_hold_and_safe_a_tap)
     CHECK(wireless_srv_arm_row.held != NULL);
     CHECK(wireless_srv_arm_row.tap == NULL);
     CHECK_EQ(wireless_srv_arm_row.hold_hint, TX_HOLD_HINT_ARM);
+    /* PAIR and FORGET arm nothing: a short press names what each does. */
+    CHECK_EQ(wireless_srv_pair_row.hold_hint, TX_HOLD_HINT_SNODE_PAIR);
+    CHECK_EQ(wireless_srv_forget_row.hold_hint, TX_HOLD_HINT_SNODE_FORGET);
     /* It arms: the output action's colours; pairing drives nothing. */
     CHECK(wireless_srv_arm_row.action);
     CHECK(!wireless_srv_pair_row.action && !wireless_srv_forget_row.action);

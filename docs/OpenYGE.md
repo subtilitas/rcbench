@@ -9,7 +9,9 @@ needed for an implementation.
 > This page is
 > the reference specification intended for review by YGE. The module under
 > `protocols/openyge/` runs on the IOmcu behind the YGE_PROG page
-> ([Programming for YGE ESCs](LinkYge.md)); the panel does not use it yet.
+> ([Programming for YGE ESCs](LinkYge.md)); the panel's
+> parameter table, guard and files use its parameter map
+> ([YGE ESC programming](YgeProgramming.md)).
 
 **° marks an inferred meaning.** Those entries come from a field name and
 ordinary ESC (electronic speed controller) practice rather than from an
@@ -450,8 +452,8 @@ Telemetry frame checks, from the same captures:
 ## 9. Status in rcbench
 
 The IOmcu runs the session behind the YGE_PROG and YGE_DATA pages
-([Programming for YGE ESCs](LinkYge.md)). The panel image links the module
-and does not call it; the panel's half and the screens are built
+([Programming for YGE ESCs](LinkYge.md)). The panel calls the module's
+parameter map, guard and file format for its YGE screens
 ([YGE ESC programming](YgeProgramming.md)). The
 design assigns the protocol to the IOmcu: a 20Hz request-response loop with turnaround
 timing in microseconds and a timeout that expires even when no bytes
@@ -461,8 +463,8 @@ Throttle commands would use control-page writes subject to the
 heartbeat and the IOmcu's failsafe ([Safety](Safety.md)).
 
 A YGE ESC reports voltage, current, consumption, eRPM and four temperatures
-itself, so every modelled field of `bench_state` has a source before the
-current sensor is fitted. The ESC's own figures and the bench's shunt are
+itself, so it can fill every modelled field of `bench_state` on a bench without a
+current sensor. The ESC's own figures and the bench's shunt are
 independent measurements.
 
 Built and host-tested; the IOmcu's YGE_PROG page calls the session:

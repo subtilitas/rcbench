@@ -107,6 +107,7 @@ bool                     s_touch_ok = true;  /**< whether touch_init() answered 
 
 /* What the start check found, for the band once the splash has gone. */
 char               s_boot_alert[ALERT_MAX];
+bool               s_boot_good;
 
 /* ------------------------------------------------------------------- boot */
 

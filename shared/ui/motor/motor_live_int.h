@@ -202,7 +202,6 @@ typedef struct {
     uint32_t      arm_rev;              /**< revision of the ARM button, which animates */
     uint32_t      drawn_arm[2];         /**< arm_rev last painted into each frame buffer */
     bool          drawn_stops[2];       /**< mo_arm_stops() as each buffer drew ARM */
-    int           esc_kv;        /**< as reported by the ESC, 0 if it does not */
     /* The GPIOs bound as throttle (bit n is GPIO n) and whether a binding
      * was read: what the throttle panel names as its target. */
     uint64_t      thr_pins;             /**< GPIOs bound as throttle, bit n for GPIO n */

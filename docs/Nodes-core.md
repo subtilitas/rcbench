@@ -28,7 +28,7 @@ the project's notice.
 `firmware/nodecore/CMakeLists.txt` includes one list file per subsystem
 (`lcd`, `touch`, `power`, `store`, `ble`, `role`); each adds its sources,
 include folders and requirements. `shared/ncore/CMakeLists.txt` does the
-same for `power`, `store` and `role`. A project names both folders in its
+same for `power`, `store`, `role` and `led`. A project names both folders in its
 `EXTRA_COMPONENT_DIRS` (`firmware/node/CMakeLists.txt`,
 `firmware/dial/CMakeLists.txt`) and lists `nodecore` and `ncore` in its
 `main` component's requirements. `role.cmake` of `firmware/nodecore` adds

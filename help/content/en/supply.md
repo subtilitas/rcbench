@@ -10,13 +10,15 @@ SUPPLY controls and records a programmable supply, the PD mini. This USB-PD (USB
 
 ## The layout
 
+![SUPPLY with the PD mini's output on](view:supply)
+
 The left column holds the plot or the table and the set points. The right column holds the readings and the CONTROL card with RESET PEAKS. The header row names the supply, its state and the allowed set-point range; it stays visible under the keypad and the confirmation dialog.
 
 The footer at the bottom has three slots:
 
 | Slot | What it does |
 |---|---|
-| SUPPLY | the screen's name; under it the source: `PD MINI TX GPIO 12 RX GPIO 13`, `PD MINI NO PINS` or `SIMULATED`, in the warning colour with no pins or no answer |
+| SUPPLY | the screen's name; under it the source: `PD MINI TX GPIO 19 RX GPIO 18`, `PD MINI NO PINS` or `SIMULATED`, in the warning colour with no pins or no answer |
 | OUTPUT ON / OFF | switches the output ([OUTPUT ON and OFF](#output-on-and-off)) |
 | OPTIONS | opens the settings list ([OPTIONS](#options)); grey while the output is on |
 
@@ -24,7 +26,7 @@ The home tag returns one level. In a confirmation dialog, it discards the change
 
 ## The supply model
 
-![SUPPLY with the PD mini disabled: SIMULATED](view:supply)
+![SUPPLY with the PD mini disabled: SIMULATED](view:supply-model)
 
 With the PD mini disabled in the [settings list](#pd-mini-rows), the panel runs a model of a supply. The header reads `SIMULATED: SWITCH ON IN PD MINI`, a button that opens the list at the PD mini's rows, and the menu tile is marked SIMULATED. The model is a 6Ω load with a 1.4A burst for 0.6s every 3s, behind a 0.05Ω source resistance. Its readings are not measured, and nothing on the bench is powered.
 
@@ -32,7 +34,7 @@ With the PD mini disabled in the [settings list](#pd-mini-rows), the panel runs 
 
 ![The PD mini enabled, no IOmcu reading it: NOT ANSWERING](view:supply-offline)
 
-With the PD mini enabled, the header shows the module and the pins from PD mini TX and PD mini RX, for example `PD MINI TX GPIO 12 RX GPIO 13`. If either pin is unset or both use the same GPIO, it shows `PD MINI NO PINS`. The panel reads the IOmcu's SUPPLY page every 100ms.
+With the PD mini enabled, the header shows the module and the pins from PD mini TX and PD mini RX, for example `PD MINI TX GPIO 19 RX GPIO 18`. If either pin is unset or both use the same GPIO, it shows `PD MINI NO PINS`. The panel reads the IOmcu's SUPPLY page every 100ms.
 
 | Header | Meaning |
 |---|---|
@@ -128,8 +130,8 @@ The list works as SETUP's: `-` and `+` step a value, `<` and `>` flip a switch, 
 | CURRENT TRIP | 0 to 5A | OFF | output off once the current is over it for TRIP TIME |
 | VOLTAGE TRIP | 0 to 21V | OFF | output off once the voltage is over it for TRIP TIME |
 | TRIP TIME | 0 to 5000ms | 100ms | how long a reading is over a trip before it fires |
-| SLIDER AND STEPS | ON, OFF | ON | ask before the slider changes a live output |
-| KEYPAD | ON, OFF | ON | ask before the keypad changes a live output |
+| Confirm slider | ON, OFF | ON | ask before the slider changes a live output |
+| Confirm keypad | ON, OFF | ON | ask before the keypad changes a live output |
 
 - A trip of 0 is off.
 - A current trip at or above CURRENT LIMIT does not fire: the supply holds the limit in CC.
@@ -137,6 +139,8 @@ The list works as SETUP's: `-` and `+` step a value, `<` and `>` flip a switch, 
 - DISCARD puts the cap back and the set point to its value from before the edit. With the output on, the set point stays down until the next OFF, and the alert band says so: `Current limit stays at 1.00A until the output is off.`
 - A typed cap rounds down to the step and a typed trip above 0 is one step at least; a notice in the alert band names the value stored, such as `Current max: 1.00A stored, steps of 0.05A.`
 - The caps' keypads take the supply's range; the start values' keypads take no more than the caps.
+
+![A current trip: 2.62A over a trip of 2.50A](view:supply-trip-i)
 
 A change takes effect at once. SAVE asks for the write to NVS (non-volatile storage), made on the next frame with the bench SAFE and the output off. SAVE reads `SAVED` with nothing to write, `SAVE` with a change, `WHEN IDLE` while the write waits, and `NOT SAVED` after a refused write. RESET SUPPLY sets the list's settings to their defaults; the PD mini's only while they can change.
 
@@ -165,7 +169,7 @@ A stored configuration with both pins on the same GPIO loads unchanged. The PD m
 
 The IOmcu also rejects reserved pins and pins used by an output, sensor bus, phase tap or the other PD mini signal. For example, RX on GPIO 17 conflicts with Sensor SCL on GPIO 17. The message clears when a valid pin is applied.
 
-![RX's GPIO 9 refused for PD mini TX](view:supply-pdmini-why)
+![RX's GPIO 18 refused for PD mini TX](view:supply-pdmini-why)
 
 On the [rbmod carrier](https://github.com/subtilitas/rcbench/wiki/Carrier) PD mini TX reads GPIO 7 and PD mini RX GPIO 6. These rows have no keys and open no keypad, and their help line reads `Soldered on this board. Not editable here.`. The values stored for them stay as they are and are in force again on a module wired by hand. Each row draws the carrier's connector J6 beside its name, pins 1 to 4 +15V, TX, RX and GND, its own pin framed.
 

@@ -449,7 +449,7 @@ kalibriert. Der Fehler des ADC nach der Kalibrierung ist ±40mV bei 12dB
 (Datenblatt v1.6, Tabelle 5-6), seine effektiven Bits bei 10kHz sind nicht
 gemessen, und die Empfindlichkeit des ADXL ist ±10% und folgt seiner
 Versorgung. Der absolute Wert in g trägt diese Fehler; die Korrekturen der Zwei- und der Vier-Lauf-Methode nutzen Verhältnisse und tragen sie nicht.
-Ein Shaker oder eine bekannte Unwucht am Prüfstand des Besitzers misst die Skala.
+Ein Shaker oder eine bekannte Unwucht an einem Prüfstand misst die Skala.
 
 ### Das ADXL345-Modul
 
@@ -573,18 +573,18 @@ Werte und Prüfungen am Board; noch kein rpn ist gemessen.
 
 | Kennzahl | Wert | Quelle |
 | --- | --- | --- |
-| NODE SHUNT | 125µΩ | 4 × 500µΩ parallel |
+| MODUL-SHUNT | 125µΩ | 4 × 500µΩ parallel |
 | Vollausschlag, MESSBEREICH AM MODUL AUTO (ADCRANGE 0) | 163,84mV / 125µΩ = 1.310,72A; FINE (ADCRANGE 1) schneidet bei 327,68A ab | INA228 Tabelle 7-9, [Der INA228-Bereich](Nodes-setup-de.md#der-ina228-bereich) |
 | Schritt von CURRENT, CHARGE, ENERGY bei AUTO | 2,5mA (312,5nV / 125µΩ), 2,5mC, 128mJ; bei FINE 625µA, 625µC, 32mJ | `ina228.h`, INA228 Gleichungen 6 und 7 |
-| Anzeige-Image | 775.200 Byte, 49,3% des Update-Slots von 1.572.864B | ESP-IDF-v6.1-Build dieses Stands |
+| Anzeige-Image | 817.568 Byte, 52,0% des Update-Slots von 1.572.864B | Release 0.24.1-rc8 |
 | RAM des Graphbildschirms | 9.225 Byte im internen RAM: das Graph-Modell und die Kopie von `disp`, das Modell des Bildschirms, sein Gedächtnis, die Kacheln | Symbolgrößen des Images |
 | Graphfeld auf der Leitung | 190 × 152 × 2 = 57.760 Byte, 23,1ms bei 20MHz SPI, alle 100ms | `firmware/nodecore/lcd/nc_lcd.c`; der Flush sendet ganze Bänder von 16 Zeilen, ein Bild sendet also mehr |
 | TMP1075 | Lesung 45 Bit, 113µs bei 400kHz, alle 62,15ms; Wandlung alle 27,5ms, 5,5ms aktiv | `node_temp.h`, TI SBOS854F 6.5, Tabelle 7-8 |
 
 | Prüfung | Schritte | Ergebnis |
 | --- | --- | --- |
-| B1 Streifenstrom | `strip white` für 10s, ein Strommesser in der 5V-Leitung | nicht gemessen; der Treiber des Streifens ist nicht gebaut |
-| B2 Datenleitung des Streifens | DIN an J403 am Kingst LA2016: Bitzeiten, Reset-Länge, High-Pegel gegen 3,5V | nicht gemessen; der Treiber des Streifens ist nicht gebaut |
+| B1 Streifenstrom | `strip white` für 10s, ein Strommesser in der 5V-Leitung | nicht gemessen |
+| B2 Datenleitung des Streifens | DIN an J403 am Kingst LA2016: Bitzeiten, Reset-Länge, High-Pegel gegen 3,5V | nicht gemessen |
 | B3 Bildzeit | `esp_timer` um Zeichnen und Flush des Graphbildschirms während eines Laufs; Tippen und Halten während eines Laufs | nicht gemessen |
 | B4 Stack und Heap | der höchste Stand des Stacks des `disp`-Tasks mit dem Graphbildschirm; freier interner Heap nach dem Start | nicht gemessen |
 | B5 Orte der TMP1075 | jede Adresse 0x48 bis 0x4F gegen ihren Ort auf dem Board (Entscheidung D9); der INA228 mit den TMP1075 am Bus gefunden; Lesungen durch den ISO1640 | nicht gemessen; die Reihenfolge der Kacheln folgt dem Mock-up |
@@ -592,9 +592,11 @@ Werte und Prüfungen am Board; noch kein rpn ist gemessen.
 
 ## Das Servo Modul
 
-Die Anzeigeplatine des Servo Moduls ist ein ES3C28P neben
-einem Waveshare Core2350B, auf dem die IOmcu-Firmware als Board 3 läuft
-(`IOMCU_BOARD=rsn`). Die Servo-Rolle fragt den Core2350B über einen UART
+Die Anzeigeplatine des Servo Moduls ist ein ES3C28P neben einem zweiten
+IOmcu: einem Waveshare Core2350B, auf dem die IOmcu-Firmware als Board 3
+läuft (`IOMCU_BOARD=rsn`), oder dem RP2354B des Servo Modul(9x), Board 4
+(`IOMCU_BOARD=rsn9`). Dieser Abschnitt nennt den Core2350B; auf Board 4 steht
+der RP2354B an seiner Stelle. Die Servo-Rolle fragt ihn über einen UART
 (Universal Asynchronous Receiver-Transmitter) ab und trägt die
 Lebendigkeit des Panels über eine Heartbeat-Leitung zu ihm. Sie meldet
 sich als `rcbench-srv-XXXX` mit dem Rollen-Byte 3. Das Board ist immer an:
@@ -608,6 +610,9 @@ kein Schlaf, kein Weckzeitgeber.
 | UART RX | IO44 (RXD0, P2 Pin 4, über R38 100Ω) | GPIO0, UART0 TX |
 | HEARTBEAT | IO21 (P3 Pin 4) | GPIO3 und das Monoflop des Hauptschalters |
 | RUN | IO14 (P3 Pin 3) | RUN, über einen N-Kanal-MOSFET: IO14 high zieht RUN auf low |
+
+Am RP2354B des Servo Modul(9x) ist der UART GPIO3 (RX) und GPIO2 (TX),
+HEARTBEAT ist GPIO37.
 
 Die Pin-Reihenfolgen stammen aus dem Schaltplan des ES3C28P; an einem
 gelieferten Board sind sie nicht bekannt. IO21 und IO14 liegen ab dem
@@ -679,7 +684,7 @@ nächsten Pumpe hinaus.
 | Ereignis | Das Servo Modul |
 | --- | --- |
 | kein KEEPALIVE seit dem Start (STANDALONE) | keine Heartbeat-Flanke; ARM 0; jedes ARM abgelehnt |
-| ein KEEPALIVE ohne STOP-Flag auf einer angenommenen Verbindung, der Core2350B antwortet als Board 3 | alle 20ms eine Flanke auf IO21 |
+| ein KEEPALIVE ohne STOP-Flag auf einer angenommenen Verbindung, der Core2350B antwortet als Board 3 oder 4 | alle 20ms eine Flanke auf IO21 |
 | 300ms kein KEEPALIVE | PANEL LOST: die Flanken enden, die Aus-Schreibvorgänge; gehalten, bis ein ARM angenommen wird |
 | eine Bluetooth-LE-Trennung | dasselbe sofort |
 | STOP oder ein KEEPALIVE mit STOP-Flag | dasselbe sofort, gesetzt als STOP |
@@ -691,7 +696,7 @@ nächsten Pumpe hinaus.
 Ein ARM wird nach dem 2s-Halten auf der ARM-Karte des Moduls oder von
 einem gebundenen Central bei APP MODE ein
 ([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)) angenommen mit einer Verbindung, einem KEEPALIVE
-in den letzten 300ms ohne STOP-Flag, einem Core2350B, der als Board 3
+in den letzten 300ms ohne STOP-Flag, einem Core2350B, der als Board 3 oder 4
 antwortet, und beantworteten Aus-Schreibvorgängen. Das Schalten auf ARMED
 folgt dem des Panels
 ([Das erste Schalten auf ARMED nach einem Stopp](Safety-de.md#das-erste-schalten-auf-armed-nach-einem-stopp)):
@@ -705,6 +710,7 @@ Die Writes des Panels und den Zustands-Frame des Moduls beschreibt
 Client des Panels
 [Das Panel und das Servo Modul](Nodes-servo-de.md#das-panel-und-das-servo-modul).
 
+## Der Bluetooth-LE-Dienst
 
 Das Modul sendet sein Advertising als `rcbench-pwr-XXXX` oder `rcbench-bal-XXXX`, die letzten zwei
 Bytes seiner Adresse in Hex, alle 100ms, solange keine Verbindung steht.
@@ -717,7 +723,7 @@ von 247 an und keine eigenen Verbindungsparameter.
 | --- | --- | --- |
 | STREAM | NOTIFY | Leistung: Fenster alle 20ms, Akkumulatoren und Extremwerte alle 500ms; Auswuchten: ein Bericht alle 250ms; Winkel: ein Frame alle 20ms; Servo: sein Zustand alle 100ms, nach SRV_PWREP das Schienenpaket daneben; jede Rolle: das STATUS-Paket alle 1000ms |
 | STATUS | READ, NOTIFY | Akku, Flags, Firmwareversion mit ihrem rc, Zähler, alle 1000ms |
-| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN mit einem Tag von 1 bis 255, SLEEP, OFF; LANG (0 Englisch, 1 Deutsch) und SHUNT (50 bis 10.000µΩ) am Leistungsmodul; BLADES (1 bis 12) und RPM am Auswuchtmodul; SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE, SRV_PWREP, SRV_POWER und LANG am Servo Modul |
+| CONTROL | WRITE, WRITE WITHOUT RESPONSE | RUN mit einem Tag von 1 bis 255, OFF, CONFIG, NAME und ROLE am Leistungs-, Auswucht- und Winkelmodul; SLEEP am Leistungs- und Auswuchtmodul; LANG (0 Englisch, 1 Deutsch), SHUNT (50 bis 10.000µΩ), I228 und RANGE am Leistungsmodul; BLADES (1 bis 12) und RPM am Auswuchtmodul; ZERO, LENGTH, AXIS, ARC, OWNLEN und CAL am Winkelmodul; LANG und die 21 SRV_-Writes am Servo Modul ([Die Verbindung zum Panel](Nodes-servo-de.md#die-verbindung-zum-panel)) |
 | INFO | READ | Protokoll, Rolle, Board, Adresse; die gefundene Adresse des INA228 (0 keine), ADCRANGE und Shunt (0 am Auswuchtmodul) |
 
 Ein Write, den die Rolle nicht annimmt oder der eine andere Länge hat,
@@ -751,7 +757,7 @@ und die Servo-Rolle trägt keines.
 
 Jede Datei hat eine `.sig`-Datei. Die Zeile LEISTUNGSMODULE von UPDATES
 wählt das Image nach dem Board, das INFO nennt ([Update über Bluetooth
-LE](#update-über-bluetooth-le)). SETUP > WIRELESS > ANGLE NODE hat keinen
+LE](#update-über-bluetooth-le)). SETUP > WIRELESS > WINKELMODUL hat keinen
 Update-Bedienpunkt.
 
 1.69-Modul: Die Zelle des gedruckten Gehäuses, Typ 702030 (380mAh), bleibt
@@ -788,7 +794,7 @@ Die Module und das Dial laufen auf einem Kern: `firmware/nodecore` hält die
 Board-Header, die Display-Treiber, die Touch-Anbindung, die Zellenmessung,
 den Einstellungsspeicher, die Basis der Konsole und die BLE-Peripherie, und
 `shared/ncore` die Regeln für Strom, Speicher und Rollen in der
-Host-Testsuite. Fünf Boards nutzen ihn. Das Image fährt eine oder mehrere
+Host-Testsuite. Sechs Boards nutzen ihn. Das Image fährt eine oder mehrere
 Rollen und startet in der gespeicherten, sonst in seiner Vorgabe; `role` an
 der Konsole und die Zeile MODULROLLE des Panels ändern sie.
 [Der Node-Kern](Nodes-core-de.md) listet die Boards, die Untersysteme, die
@@ -804,12 +810,12 @@ erste Leistungsmodul EIN startet Bluetooth LE bis zum Neustart des
 Panels. Das Auswuchtmodul ist der vierte Client, Owner 3
 ([Auswuchten](Balance-de.md#messen-mit-dem-auswuchtmodul)).
 
-- **Suchen und binden.** MODUL SUCHEN öffnet SEARCH
+- **Suchen und binden.** Modul suchen öffnet SEARCH
   ([Bildschirme](Screens-de.md#wireless-search)) und sucht 10s lang nach
   den Geräten, deren Advertising den BLE-Service der Module und in den
   Herstellerdaten die Rolle Leistung nennt (`rcnode_adv_match()`, der Name
   nur, wo keine Herstellerdaten kamen). Ein Auswuchtmodul wird nicht
-  gelistet, mit oder ohne Namen. GEBUNDENES MODUL öffnet SEARCH mit der
+  gelistet, mit oder ohne Namen. Gebundenes Modul öffnet SEARCH mit der
   Liste der letzten Suche, ohne Suche. SEARCH zeigt die verbleibenden
   Sekunden der Suche, dann bis zu 8 Module mit ihrem RSSI, das gebundene
   hervorgehoben, oder warum es keines listet. Tippen auf ein Modul
@@ -1076,8 +1082,8 @@ Die Geräteseite läuft im Task `ota`, Priorität 3, alle 10ms, mit einem
 Stack von 8.192 Bytes aus dem Heap beim Start, der Größe der OTA-Beispiele
 von ESP-IDF; seine Tiefe ist nicht gemessen. Ihr statischer RAM sind
 3.623 Bytes: der Ring des Fensters von 2.048 Bytes, ein Schreibpuffer von
-1.024 Bytes und der Zustand. Das Image des Leistungsmoduls hat 646.240
-Bytes, 41,1% eines Slots; das des Auswuchtmoduls 680.512 Bytes, 43,3%, mit dem Pfad des ADXL345.
+1.024 Bytes und der Zustand. Die Images des Leistungsmoduls und des
+Auswuchtmoduls haben je 728.096 Bytes, 46,3% eines Slots (Release 0.24.1-rc8).
 
 ## Bauen und Flashen
 
@@ -1251,7 +1257,7 @@ I (5123) node: srv iomcu up, panel LINKED, SAFE, beat on, faults 0x0000, answere
 - Das Servo Modul nimmt kein Firmware-Update über Bluetooth LE an und
   aktualisiert den Core2350B nicht: Der Tunnel sperrt die Update-Pages für
   Schreibzugriffe. Ein THROTTLE nimmt es als SRV_THR von jedem Central an,
-  dessen Verbindung eine Haltung auf der ARM- oder ACCEPT-Karte des Moduls
+  dessen Verbindung eine Haltung auf der ARM- oder ANNEHMEN-Karte des Moduls
   vollzogen hat, solange das Modul ARMED ist und das Throttle zu seinen
   Rollen gehört ([Gas eines Centrals](Nodes-servo-de.md#gas-eines-centrals)).
 

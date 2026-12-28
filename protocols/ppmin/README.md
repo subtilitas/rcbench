@@ -10,7 +10,7 @@ sending side is `protocols/ppm`.
 | RP2350 pin driver | none | |
 
 The module has no pin driver. The IOmcu's receiver line (`protocols/rxuart`)
-is to time the edges; the decoder takes the level after each edge and the time
+times the edges; the decoder takes the level after each edge and the time
 since the edge before, in microseconds. The caller supplies both.
 
 ## Source
@@ -34,7 +34,7 @@ What each page gives, and what it does not:
 | A start (sync) period of more than 2ms ends the frame | Wikipedia |
 | The article describes up to 8 channels | Wikipedia |
 | A transmitter sets the frame length, the pulse length and the polarity; the frame length follows the channel count | EdgeTX manual; it gives no numbers |
-| 4 to 16 channels, channel slot 700us to 2300us | the project owner's brief |
+| 4 to 16 channels, channel slot 700us to 2300us | the project's brief |
 | Every other value in the table below | chosen here, with the reason given |
 
 The mark of Wikipedia's description is the low level (idle high); EdgeTX lists
@@ -48,8 +48,8 @@ channel slots between two sync slots. Each rule has a counter in
 
 | Rule | Value | Source | Result and counter |
 |---|---|---|---|
-| Channels in a frame | 4 to 16 (`PPMIN_CH_MIN`, `PPMIN_CH_MAX`) | owner's brief | a frame outside it is dropped: `bad_count` |
-| Channel slot | 700us to 2300us, both included (`PPMIN_SLOT_MIN_US`, `PPMIN_SLOT_MAX_US`) | owner's brief | outside it, and below the sync slot: the frame in progress is dropped, `bad_slot` |
+| Channels in a frame | 4 to 16 (`PPMIN_CH_MIN`, `PPMIN_CH_MAX`) | project's brief | a frame outside it is dropped: `bad_count` |
+| Channel slot | 700us to 2300us, both included (`PPMIN_SLOT_MIN_US`, `PPMIN_SLOT_MAX_US`) | project's brief | outside it, and below the sync slot: the frame in progress is dropped, `bad_slot` |
 | Sync slot | 2700us or more (`PPMIN_SYNC_MIN_US`) | chosen: the longest channel slot plus 400us, so a slot that is a little long does not read as a sync slot | closes the frame in progress and starts the next |
 | Slots from 2301us to 2699us | | chosen: the gap between the two ranges is not a valid slot | `bad_slot` |
 | Shortest interval between two edges | 20us (`PPMIN_GLITCH_US`) | chosen: a mark of 100us is the shortest expected (the EdgeTX pages give no range of the pulse length), and ringing after an edge on a 120ohm line is expected to last a few microseconds (not measured) | the frame in progress is dropped and the decoder waits for the next sync slot: `glitch` |

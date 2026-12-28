@@ -1,17 +1,20 @@
 /**
  * @file
- * @brief The words for a supply's ON that did not take.  See
- *        supply_refusal.h.
+ * @brief The words for a supply's ON that did not take, and for a gate that
+ *        a supply shuts.  See supply_refusal.h.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "supply_refusal.h"
 
 #include <stddef.h>
+#include <stdio.h>
 
 #include "link_msg.h"
 #include "link_pages_status.h"
+#include "prog5v_box.h"
 #include "prog_supply_link.h"
+#include "supply_screen.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 
@@ -64,4 +67,57 @@ bool supply_refusal_no_beat(void)
 {
     return (ui_router_status()->faults & (uint16_t)LINK_FAULT_HEARTBEAT)
            != 0u;
+}
+
+/** @brief A gate line names the supply output. */
+#define NAMES_OUT 1u
+/** @brief A gate line names PROG 5V. */
+#define NAMES_P5 2u
+
+/** @brief What the gate lines name now.
+ *  @return NAMES_OUT, NAMES_P5 or both: what is on, else what the board
+ *          has */
+static uint8_t gate_names(void)
+{
+    const uint8_t on =
+        (uint8_t)((supply_screen_output_live() ? NAMES_OUT : 0u)
+                  | (prog5v_box_stops() ? NAMES_P5 : 0u));
+    return on != 0u ? on
+           : prog5v_box_shown() ? (uint8_t)(NAMES_OUT | NAMES_P5)
+                                : (uint8_t)NAMES_OUT;
+}
+
+bool supply_refusal_gate_moved(uint8_t *seen)
+{
+    const uint8_t now = gate_names();
+    /* 0: nothing seen yet, the picture drawn is the first. */
+    const bool moved = *seen != 0u && *seen != now;
+    *seen = now;
+    return moved;
+}
+
+const char *supply_refusal_gate(supply_gate_t line)
+{
+    static char s_line[SUPPLY_GATE_COUNT][96];
+    if ((unsigned)line >= (unsigned)SUPPLY_GATE_COUNT) {
+        return "";
+    }
+    const uint8_t names = gate_names();
+    const char *const on = names == (NAMES_OUT | NAMES_P5) ? TR(GATE_BOTH)
+                           : names == NAMES_P5             ? "PROG 5V"
+                                                           : TR(GATE_OUTPUT);
+    char *const out = s_line[line];
+    switch (line) {
+    case SUPPLY_GATE_WIFI:
+        snprintf(out, sizeof(s_line[0]), TR(WF_NEEDS_1), on);
+        break;
+    case SUPPLY_GATE_IOMCU:
+        snprintf(out, sizeof(s_line[0]), TR(UPD_CU_UNSAFE), on);
+        break;
+    case SUPPLY_GATE_C6:
+    default:
+        snprintf(out, sizeof(s_line[0]), TR(C6_WHY_SUPPLY), on);
+        break;
+    }
+    return out;
 }

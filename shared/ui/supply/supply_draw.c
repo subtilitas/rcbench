@@ -526,7 +526,7 @@ static void draw_confirm(gfx_canvas_t *c)
         y += 50;
     }
     ui_button_font(c, s.apply_btn, TR(SUP_APPLY),
-                   ui_theme_color(UI_C_WARN_FILL),
+                   ui_theme_color(UI_C_PANEL_HI),
                    s.pressed == P_APPLY, true, SU_FONT_LABEL);
     ui_button_font(c, s.discard_btn, TR(CANCEL),
                    ui_theme_color(UI_C_PANEL_SUNK), s.pressed == P_DISCARD,

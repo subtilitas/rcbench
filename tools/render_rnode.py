@@ -88,6 +88,7 @@ INCLUDES = [
     "shared/gfx/include",
     "shared/theme/include",
     "shared/text/include",
+    "shared/link/include",
     "shared/ncore/include",
     "shared/sense/include",
     "protocols/dialknob/include",

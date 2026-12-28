@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The LA's pin tables of rcbench's three IOmcu boards.
+ * @brief The LA's pin tables of rcbench's four IOmcu boards.
  *
  * Each table holds one la_pin_class_t per GPIO.  The sources are the
  * boards' pin maps: firmware/iomcu/include/iomcu_pins.h (CAN controller and

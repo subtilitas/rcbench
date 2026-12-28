@@ -474,7 +474,12 @@ bool test_ready_row(int i, rdy_row_t *r)
     svs_gate_row_t g;
     svs_gate_row(SERVO_RUN_TEST, i, &g);
     const char *mine = g.why;
-    if (g.amber) {
+    if (g.waits) {
+        /* ARM waits on the reason that refuses the hold. */
+        r->st  = (uint8_t)RDY_IDLE;
+        r->why = mine;
+        snprintf(r->value, sizeof(r->value), "--");
+    } else if (g.amber) {
         r->st  = (uint8_t)RDY_SEQ;
         r->why = mine;
         svs_row_amber_value(r->value, sizeof(r->value), i == TRR_ARM, false);
@@ -597,7 +602,9 @@ void test_ready_tap(int i)
         }
         return;
     }
-    if (r.why != NULL && r.st != (uint8_t)RDY_SEQ) {
+    /* ARM behind its dash waits on another row, which names the reason. */
+    if (r.why != NULL && r.st != (uint8_t)RDY_SEQ
+        && !(i == (int)TRR_ARM && r.st == (uint8_t)RDY_IDLE)) {
         char line[128];
         snprintf(line, sizeof(line), TR(RDY_BAND), r.label, r.why);
         ui_router_set_alert(line);

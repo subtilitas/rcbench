@@ -526,38 +526,6 @@ TEST_CASE(the_rated_kv_prefers_the_esc_over_the_entered_value)
     CHECK(memcmp(shot, fb, bytes) != 0);
     memcpy(shot, fb, bytes);
 
-    /* And what the ESC reports takes it back off them. */
-    motor_screen_set_esc_kv(2000);
-    motor_invalidate();
-    scr->render(&cv, 0);
-    CHECK(memcmp(shot, fb, bytes) != 0);
-
-    /*
-     * Zero from the ESC is "it did not say", not "zero": the field must fall
-     * back to the entered value, which means the frame has to become the one
-     * the entered value drew and not merely a different frame.
-     */
-    gfx_color_t *entered = malloc(bytes);
-    CHECK(entered != NULL);
-    if (entered != NULL) {
-        settings_set(SET_MOTOR_KV, 1000.0f);
-        motor_screen_set_esc_kv(0);
-        motor_invalidate();
-        scr->render(&cv, 0);
-        memcpy(entered, fb, bytes);
-
-        motor_screen_set_esc_kv(2000);
-        motor_invalidate();
-        scr->render(&cv, 0);
-        CHECK(memcmp(entered, fb, bytes) != 0);
-
-        motor_screen_set_esc_kv(0);
-        motor_invalidate();
-        scr->render(&cv, 0);
-        CHECK_EQ(memcmp(entered, fb, bytes), 0);
-        free(entered);
-    }
-
     settings_reset_all();
     free(shot);
 }

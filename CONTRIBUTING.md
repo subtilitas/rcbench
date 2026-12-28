@@ -25,7 +25,7 @@ reading GPL source cannot be relicensed by rewording it.
 A protocol with no published description and no capture of its wire is not
 implemented. The programming protocol of KST and Chaservo servos has no
 published description and is written from captures made on hardware the
-project owns. The parameters of ESCs with BLHeli_32 firmware and remote
+project owns, and so is that of Hitec's classic servos. The parameters of ESCs with BLHeli_32 firmware and remote
 configuration over JETI EX Bus are recorded as not planned for this reason.
 
 ## Safety-relevant code

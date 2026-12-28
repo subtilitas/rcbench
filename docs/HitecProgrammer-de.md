@@ -361,7 +361,7 @@ Hinweises:
 | --- | --- |
 | D-SERIE | `Das Servo speichert und startet neu. Es ignoriert Signale 1s lang.` |
 | KLASSISCH | `Nach jedem gespeicherten Wert wird die Prüfsumme in 0x1C geschrieben.` |
-| Beide, mit gespeicherten Werten außerhalb der Einstellungen im Entwurf (eine geladene Datei oder ein Backup) | `Auch geschrieben: n Werte außerhalb der Einstellungen.` |
+| Beide, mit gespeicherten Werten außerhalb der Einstellungen im Entwurf (eine geladene Datei oder ein Backup) | `Werte außerhalb der Einstellungen, auch geschrieben: n.` |
 
 Die Hinweise gehen mit den Änderungen. Sie stehen nach den übrigen
 Hinweisen des Reiters, der höchstens 6 hält; ein Hinweis, der nicht über
@@ -511,7 +511,7 @@ PRÜFSUMME REPARIEREN abgelehnt: `Schreiben und PRÜFSUMME REPARIEREN gesperrt. 
 Die Dateiverwaltung zeigt `HITEC.TXT` und `HITEC.NEW` nur mit INFO: eine
 Änderung von Hand könnte falsche Werte an ein Servo senden.
 
-![Nach einem ungeprüften Schreiben](img/de/servo-hitec-verify.png)
+![Nach einem Schreiben, dessen Prüfung scheiterte](img/de/servo-hitec-verify.png)
 ![ZURÜCKSPIELEN](img/de/servo-hitec-restore.png)
 
 ## Servodateien
@@ -720,7 +720,7 @@ Halten auf dieser Taste.
 | Geladen | `WING-L geladen. 2 Werte weichen von den Servowerten ab.` oder `WING-L geladen. 1 Wert weicht von den Servowerten ab.` |
 | Hält die änderbaren Werte des Servos | `WING-L stimmt mit den Servowerten überein. Nichts zu schreiben.`; der Entwurf wird zu den Werten des Servos, und eine Änderung von vor dem Laden fällt samt ihren Bestätigungen weg |
 | Werte außerhalb der änderbaren weichen ab | eine zweite Zeile: `2 gespeicherte Werte außerhalb der Einstellungen weichen ab. Sie werden nicht geladen.` oder `1 gespeicherter Wert außerhalb der Einstellungen weicht ab. Er wird nicht geladen.` |
-| Eine Backup-Datei des gelesenen Servos, deren Werte außerhalb der änderbaren abweichen | DIESE DATEI PRÜFEN mit `Auch geladen: 1 Werte außerhalb der Einstellungen.`; nach dem Halten dieselbe Zeile unter der Zeile des Ladens ([Laden einer Backup-Datei](#laden-einer-backup-datei)) |
+| Eine Backup-Datei des gelesenen Servos, deren Werte außerhalb der änderbaren abweichen | DIESE DATEI PRÜFEN mit `Werte außerhalb der Einstellungen, auch geladen: 1.`; nach dem Halten dieselbe Zeile unter der Zeile des Ladens ([Laden einer Backup-Datei](#laden-einer-backup-datei)) |
 | Von der anderen Serie | `Die Datei ist für KLASSISCH, dieses Servo ist D-SERIE: Wähle eine andere Datei.` |
 | Vom anderen klassischen Layout | `Die Datei ist für HS-7xxx-Servos, dieses Servo ist HS-5xxx: Wähle eine andere Datei.` |
 | Von einem anderen Modell desselben Layouts, oder jenseits einer weichen Regel | DIESE DATEI PRÜFEN, unten; `Bestätige die Warnungen, bevor du diese Datei lädst.` |
@@ -747,7 +747,7 @@ die übrigen, etwa `und 3 weitere`; bei Bedarf entfallen alle Wertzeilen.
 Passen die Warnungen trotzdem nicht über die Haltetaste, führt **2s HALTEN ZUM
 FORTFAHREN** zum nächsten Teil. Der Dateiname bleibt darüber sichtbar.
 Eine Datei eines anderen Modells, die alle 7 Regeln auslöst, braucht auf
-Englisch 1 Teil und auf Deutsch 2. **2s HALTEN ZUM LADEN** im letzten Teil
+Englisch und auf Deutsch 2 Teile. **2s HALTEN ZUM LADEN** im letzten Teil
 übernimmt die Werte in den Entwurf und bestätigt jede Warnregel für ihren
 Wert. **ABBRECHEN** lässt den Entwurf in jedem Teil unverändert.
 
@@ -796,7 +796,7 @@ WERKSEINSTELLUNG gespeicherte Backup-Datei `HITEC001` bringt 0x22 mit den 4
 Werten der Zellen 0x08, 0x13, 0x14 und 0x1B zurück.
 
 Weicht eine klassische Zelle außerhalb der änderbaren Werte ab, öffnet
-sich zuerst DIESE DATEI PRÜFEN mit `Auch geladen: 1 Werte außerhalb der Einstellungen.`. **2s HALTEN ZUM LADEN** übernimmt die
+sich zuerst DIESE DATEI PRÜFEN mit `Werte außerhalb der Einstellungen, auch geladen: 1.`. **2s HALTEN ZUM LADEN** übernimmt die
 Zellen in den Entwurf, und die Meldung zeigt dieselbe Zeile unter
 `HITEC001 geladen. 5 Werte weichen von den Servowerten ab.` Eine Zelle, die
 keine Wertzeile nennt, zählt als Wert von **n WERTE SCHREIBEN**, und das Schreiben sendet die Zelle. ZURÜCKSPIELEN,
@@ -852,7 +852,7 @@ AUSLESEN erneut aus.`
 
 Ein Tipp öffnet ZURÜCKSPIELEN: die Werte, die sich ändern, `Dieses Backup wird ohne
 Prüfung der Grenzwerte zurückgespielt.`, die Zahl der klassischen Zellen
-ohne änderbaren Wert, die es zurückschreibt, `Auch zurückgespielt: 1 Werte außerhalb der Einstellungen.`, und die Zeilen der
+ohne änderbaren Wert, die es zurückschreibt, `Werte außerhalb der Einstellungen, auch zurückgespielt: 1.`, und die Zeilen der
 Backup-Datei. **2s HALTEN ZUM ZURÜCKSPIELEN** schreibt es als Schreiben:
 zuerst die Backup-Datei, wenn keine es hält, der Vermerk, die Schritte und
 das Zurücklesen. Es endet mit `Backup zurückgespielt und geprüft.` Es
@@ -872,7 +872,7 @@ darüber, am Prüfstand am 18.10.2026 für das HS-5645MG und das HS-7955TG
 mitgeschnitten. WERKSEINSTELLUNG unter WEITERES plant dieselbe Kopie aus
 den eigenen Werkszellen des Servos, wie gelesen, mit berechnetem
 Ausgleich, und öffnet eine Seite mit `Alle Einstellungen werden auf die Werkswerte zurückgesetzt.`, `Quelle sind die im Servo gespeicherten Werkswerte 0x30-0x53.`, den Werten, die sich ändern, der Zahl der Zellen ohne
-Einstellung, die sie schreibt, `Auch geschrieben: 1 Werte außerhalb der Einstellungen.`, der Zeile zum Ruderhorn und den Zeilen der Backup-Datei. **2s HALTEN ZUM SCHREIBEN** schreibt sie als
+Einstellung, die sie schreibt, `Werte außerhalb der Einstellungen, auch geschrieben: 1.`, der Zeile zum Ruderhorn und den Zeilen der Backup-Datei. **2s HALTEN ZUM SCHREIBEN** schreibt sie als
 Schreiben und endet mit `Werkswerte geschrieben und geprüft.` Sie braucht
 keine offene Änderung und keinen Vermerk. Sie wird
 angeboten, solange eine Zelle von 0x00 bis 0x23, die ein Schreiben sendet,
@@ -940,7 +940,7 @@ Mit ungeschriebenen Änderungen beginnt die Seite mit `Noch nicht geschriebene
 Änderungen gehen verloren.` und listet jede Änderung mit Name, Wert des Servos
 und Wert des Entwurfs, `SOFT START: 20% -> 60%`, in der Reihenfolge der Reiter;
 bei mehr Änderungen als Zeilen zählt die letzte Zeile den Rest. Geladene Zellen
-ohne Einstellung zählt `Nicht geschrieben: 1 Werte außerhalb der Einstellungen.`
+ohne Einstellung zählt `Werte außerhalb der Einstellungen, nicht geschrieben: 1.`
 **2s HALTEN: OHNE SCHREIBEN VERLASSEN** verwirft die Änderungen, schreibt nichts
 und verlässt wie oben; **BLEIBEN** schließt die Seite und behält sie.
 
@@ -1039,11 +1039,11 @@ Schalten den ausgelösten Failsafe des IOmcu auf.
 | `Das Servo antwortete bei 0x32 nicht: Prüfe den Stecker, dann ALLES AUSLESEN.` | jeder Versuch an einer Adresse schlug fehl |
 | `Zwei Auslesevorgänge weichen bei 0x17 ab. Lies mit ALLES AUSLESEN erneut aus.` | das zweite Lesen vor einem Schreiben weicht vom Lesen ab, aus dem der Plan entsteht ([Das zweite Lesen](#das-zweite-lesen)) |
 | `Der IOmcu ist noch von vorhin gestoppt und lehnte ab.` | OPEN oder CLEAR mit UNSAFE abgelehnt; bei FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE: das Modul schreibt CLEAR nur bei einem ARM |
-| `Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Tippe auf VERBINDEN.` | der Port ging ohne Befehl dieses Panels zurück in PWM |
+| `Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Nutze VERBINDEN.` | der Port ging ohne Befehl dieses Panels zurück in PWM |
 | `Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.` | ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis |
 | `Das Netzteil hat den POWER-Befehl nicht ausgeführt. Prüfe den PD mini.` | POWER endete mit SUPPLY |
 | `Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.` | OPEN fand keine freie Leitung |
-| `Der IOmcu kann diesen Schritt gerade nicht: VERLASSEN, dann VERBINDEN (Code 7).` | eine Ablehnung ohne eigene Meldung |
+| `Der IOmcu kann diesen Schritt gerade nicht: Tippe auf VERLASSEN, dann VERBINDEN (Code 7).` | eine Ablehnung ohne eigene Meldung |
 
 ![Klassisches VERBINDEN ohne PD mini](img/de/servo-hitec-nopd.png)
 ![WEITERES](img/de/servo-hitec-more.png)

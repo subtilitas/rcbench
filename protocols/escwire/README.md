@@ -337,7 +337,7 @@ comparison uses the bootloader protocol, byte 7 of the first contact. The file
 states the version as `Bootloader version`, and the bootloader overwrites byte 2
 on every write.
 
-On the card a file goes through `shared/logfile/servo_store.h` with the stem
+On the card a file goes through `shared/logfile/include/servo_store.h` with the stem
 `EW_FILE_STEM`: `BENCH/ESCW/CONF/ESCW001.TXT` to `ESCW999.TXT`, a base name of
 at most 32 characters, `ESCW.TXT` being the record of a write.
 

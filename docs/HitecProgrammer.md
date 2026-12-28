@@ -695,14 +695,14 @@ warnings: the last line that fits counts the rest, `and 3 more`, and no
 value line is left where the warnings need the room. Warnings that still do
 not fit above the hold button go to a next part of the page under the
 file's line, behind **HOLD 2s TO CONTINUE**; a file of another model past
-all 7 rules takes 1 part in English and 2 in German. **HOLD 2s TO LOAD** on
+all 7 rules takes 2 parts in English and in German. **HOLD 2s TO LOAD** on
 the last part takes the values into the draft, each rule confirmed for its
 value. **CANCEL** on any part leaves the draft as it was.
 
 ![A value past a soft rule](img/servo-hitec-file-check.png)
 ![A file of another model](img/servo-hitec-file-model.png)
 ![Another model past every rule, the first part](img/servo-hitec-file-warnings.png)
-![The hold of the first part](img/servo-hitec-file-warnings-next.png)
+![The second and last part](img/servo-hitec-file-warnings-next.png)
 
 #### What a file does not load
 
@@ -970,7 +970,7 @@ IOmcu's latched failsafe.
 | `The servo did not answer at 0x32: check the plug, then tap READ ALL.` | every try of one address failed |
 | `Two reads differ at 0x17: read again with READ ALL.` | the second read before a write differs from the read the plan is made from ([The second read](#the-second-read)) |
 | `The IOmcu is still stopped from before and refused.` | OPEN or CLEAR refused UNSAFE; with FAULT 10 in the band the line names the stop button and the heartbeat wire. On a servo node port the second line names ARM on LIVE: the node writes CLEAR with an ARM alone |
-| `The IOmcu ended the programming, the port is back in tester mode: tap CONNECT.` | the port went back to PWM with no command of this panel |
+| `The IOmcu ended the programming, the port is back in tester mode: use CONNECT.` | the port went back to PWM with no command of this panel |
 | `The IOmcu did not answer in time: check the CAN cable, then tap READ ALL.` | a command not taken within 2000ms, or a request without an outcome within 30,000ms |
 | `The supply did not execute the POWER request. Check the PD mini.` | POWER ended with SUPPLY |
 | `The IOmcu has no room for this port's line: switch a protocol off on OUTPUTS.` | OPEN found no free line |

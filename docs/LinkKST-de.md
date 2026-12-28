@@ -84,7 +84,8 @@ nicht in PWM steht.
 
 Das Servo des Ports wird vom PD mini von SUPPLY (0x2A) versorgt. Bit 10 von
 Register 0 liest 1, solange ein PD mini antwortet; der Port schaltet ihn
-dann.
+dann. Auf dem rbmod-Carrier schaltet der Port stattdessen die festen 5V von
+PROG_SUPPLY (0x39) ([Boards mit verlöteten Pins](Link-de.md#boards-mit-verlöteten-pins)).
 
 ENTER nimmt die Programmierspannung und die Stromgrenze aus den
 Schreibregistern 26 und 27. Antwortet ein PD mini, wird ENTER mit
@@ -123,7 +124,7 @@ Ein REBOOT mit `CMD`-Bit 5 wartet vor PWM in LEAVING (seit 4.30,
 [die Wartezeit nach einem Versorgungszyklus](#die-wartezeit-nach-einem-versorgungszyklus)).
 REBOOT wird auch in PWM angenommen, für ein Servo, das neu starten soll:
 derselbe Ablauf, ohne Puls am Port währenddessen. Beide Zeiten, je
-1000ms, sind die Werte des Eigentümers. Ein Chaservo verließ den
+1000ms, legt das Projekt fest. Ein Chaservo verließ den
 Programmiermodus nach 4000ms und mehr ohne Spannung und trat aus einem
 Einschalten 1000ms vor dem Sync in ihn ein (Prüfstand, 2026-10-16). Die
 kürzeste Zeit ohne Spannung, die Zeit, die ein Servo zum Starten braucht,

@@ -82,9 +82,9 @@ an.
 
 | Blockierung | Zeile |
 | --- | --- |
-| Die Position hängt bei einem Kommando, das steht oder nach außen geht, 2 Durchläufe hintereinander mehr als 150 Zählwerte nach | `Servo bei 6000 blockiert, zurück auf 6167: Mache das Horn frei.` |
-| Der Strom des PD mini bleibt 400ms lang bei 80% der Stromgrenze der Sitzung oder darüber, 800mA bei den voreingestellten 1000mA | `0.4s lang 800mA oder mehr, zurück auf 6167: Mache das Ruderhorn frei oder bleibe darunter.` |
-| Der AS5600-Winkel bewegt sich um weniger als die Hälfte einer kommandierten Änderung von 3° oder mehr | `Der AS5600-Winkel folgt nicht, zurück auf 6167: Prüfe Magnet und Ruderhorn.` |
+| Die Position hängt bei einem Kommando, das steht oder nach außen geht, 2 Durchläufe hintereinander mehr als 150 Zählwerte nach | `Servo bei 6000 blockiert, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.` |
+| Der Strom des PD mini bleibt 400ms lang bei 80% der Stromgrenze der Sitzung oder darüber, 800mA bei den voreingestellten 1000mA | `0.4s lang 800mA oder mehr, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.` |
+| Der AS5600-Winkel bewegt sich um weniger als die Hälfte einer kommandierten Änderung von 3° oder mehr | `Der AS5600-Winkel folgt nicht, zurück auf 6167. Drücke STOP, bevor du das Ruderhorn anfasst.` |
 
 ![Ein Ruderhorn an einem Anschlag](img/de/servo-hitec-move-blocked.png)
 
@@ -143,7 +143,7 @@ Tasten von 126 x 48px, ENDE LINKS und ENDE RECHTS.
    D485HW im Werkszustand sind das 151 Schritte, 32s bei 106ms je
    Durchlauf.
 4. Der Hinweis zeigt
-   `ANSCHLAG SUCHEN Richtung ENDE LINKS: 37 Zählwerte alle 2 Durchläufe ab NEUTRAL, höchstens 40s. Tippe erneut zum Anhalten.`
+   `ANSCHLAG SUCHEN Richtung ENDE LINKS: 37 Zählwerte alle 2 Durchläufe ab NEUTRAL, max. 40s. Erneut tippen hält an.`
 
 ![ANSCHLAG SUCHEN links bei der Suche](img/de/servo-hitec-move-find.png)
 

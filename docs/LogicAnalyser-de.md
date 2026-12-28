@@ -34,9 +34,9 @@ ein Capture ihn als Eingang nimmt. Sein RAM geht an den Capture-Puffer:
 
 | Board | Image | `.bin` | Puffer | RAM frei (ohne Heap) |
 |---|---|---|---|---|
-| 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 65.404B | 408KiB (417.792B) | 11.216B |
-| 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 65.404B | 408KiB (417.792B) | 11.216B |
-| 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 85.476B | 384KiB (393.216B) | 11.516B |
+| 1, RP2350-CAN-Modul | `rcbench-iomcu-la` | 66.188B | 408KiB (417.792B) | 7.772B |
+| 2, rbmod-Carrier | `rcbench-iomcu-rbmod-la` | 66.188B | 408KiB (417.792B) | 7.772B |
+| 1, Konsolen-Build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 86.476B | 384KiB (393.216B) | 8.072B |
 | 3, Servo Modul | keines | | | |
 
 Die Größen gelten für ARM GNU Toolchain 14.2 mit pico-sdk 2.3.0. Der
@@ -64,7 +64,7 @@ Das Panel installiert das LA-Image über die Update-Pages des IOmcu wie
 jedes IOmcu-Image
 ([Firmware-Update über den Link](Link-de.md#firmware-update-über-den-link)),
 und kehrt auf demselben Weg zum normalen Image zurück. Es bettet beide
-LA-Images, je 65.404B, so ein wie die normalen, und das Release baut sie
+LA-Images, je 66.188B, so ein wie die normalen, und das Release baut sie
 in das Panel-Image ein. SETUP > IOMCU enthält die 2s-Holds, die wechseln,
 und solange das LA-Image läuft, bietet das Panel keinen Ausgangs-Screen
 an ([Das Panel](#das-panel)).
@@ -427,13 +427,13 @@ edge oder raw eines Captures in die Samples der Datei umsetzt
 - Der Modus raw schreibt jedes Sample, wie es aufgenommen wurde. Bei 1 bis
   4 Pins wird jedes 4-Bit-Sample zu 1 Byte.
 - Der Modus edge dehnt seine Stempel zu Samples mit der Stempelrate: 1MHz
-  bei Stempeln von 1us, 12MHz bei Stempeln von 83.3ns. Sample i hält die
+  bei Stempeln von 1us, 12MHz bei Stempeln von 83,3ns. Sample i hält die
   Pegel nach jeder Flanke bis einschließlich des Ticks dieses Samples.
-- Eine Datei hält höchstens 64MiB Samples: 67.1s bei 1MHz, 5.59s bei
+- Eine Datei hält höchstens 64MiB Samples: 67,1s bei 1MHz, 5,59s bei
   12MHz. Ein längerer Edge-Capture wird mit der Stempelrate geteilt durch
   den kleinsten Teiler der Rate geschrieben, der in 64MiB passt und jede
   Flanke auf einem eigenen Sample hält (`la_sr_edge_divisor()`): 6MHz für
-  einen 12MHz-Capture von bis zu 11.2s. Ein Capture, dessen Flanken für
+  einen 12MHz-Capture von bis zu 11,2s. Ein Capture, dessen Flanken für
   jeden solchen Teiler zu dicht liegen, wird abgelehnt.
 - Ein Capture ohne Samples schreibt eine Datei mit einem leeren Chunk.
   sigrok-cli liest sie als 0 Samples.
@@ -448,7 +448,7 @@ Code: `shared/la_sr/include/la_sr.h`. Tests: `test/host/test_la_sr.c`,
 ## Das Panel
 
 Das Panel enthält die LA-Images beider Boards, `rcbench-iomcu-la` und
-`rcbench-iomcu-rbmod-la`, je 65.404B, neben den normalen. SETUP > IOMCU
+`rcbench-iomcu-rbmod-la`, je 66.188B, neben den normalen. SETUP > IOMCU
 wechselt über das IOmcu-Update zwischen ihnen und startet, stoppt und
 speichert einen Capture
 ([IOMCU](https://github.com/subtilitas/rcbench/blob/main/help/content/de/setup.md#iomcu)).

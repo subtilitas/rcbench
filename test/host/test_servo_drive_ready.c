@@ -368,6 +368,15 @@ TEST_CASE(past_6v_arm_is_refused_and_the_row_opens_the_hv_warning)
     CHECK(r.fix);
     snprintf(want, sizeof(want), TR(RDY_BAND), "PD MINI", TR(SV_TAP_HV));
     CHECK_STR_EQ(nn(ready_refusal(got, sizeof(got))), want);
+    /* ARM waits on that row: a dash and its text, no HOLD 2s beside a grey
+     * ARM; one row alone is red. */
+    const rdy_row_t arm = drow(LV_ARM);
+    CHECK_EQ(arm.st, (uint8_t)RDY_IDLE);
+    CHECK_STR_EQ(arm.value, "--");
+    CHECK_STR_EQ(nn(arm.why), TR(SV_TAP_HV));
+    int red = -1;
+    CHECK(drive_hold_blocked(&red) != NULL);
+    CHECK_EQ(red, LV_SUPPLY);
     arm_hold(2300u);
     ra_ms(200u);
     CHECK(!svs_seq_busy());
@@ -382,6 +391,10 @@ TEST_CASE(past_6v_arm_is_refused_and_the_row_opens_the_hv_warning)
     CHECK_EQ(ra.pd_ons, 0u);
     settings_set(SET_SUPPLY_V_START, settings_def(SET_SUPPLY_V_START)->def);
     supply_screen_settings_loaded();
+    ra_ms(200u);
+    /* No red row: the hold again. */
+    CHECK_EQ(drow(LV_ARM).st, (uint8_t)RDY_SEQ);
+    CHECK_STR_EQ(drow(LV_ARM).value, TR(RDY_ARM_HOLD));
 }
 
 /* While the steps wait for PROG 5V's read-back, a tap on the button (it

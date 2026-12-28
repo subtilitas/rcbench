@@ -4,7 +4,7 @@
 
 The bench drives and measures components of an RC (radio control) system:
 motor and ESC (electronic speed controller), servos and receiver buses. It
-also covers propeller balance and battery condition. This page lists the
+also measures propeller balance. This page lists the
 original requirements and their implementation.
 
 ## Requirements
@@ -47,7 +47,8 @@ The state of each requirement is in [STATUS.md](https://github.com/subtilitas/rc
 
 Every protocol is implemented from its published specification or, where
 none is published, from captures of the wire on hardware the project owns:
-the programming protocol of KST and Chaservo servos is the one case. Most open
+the programming protocol of KST and Chaservo servos and that of Hitec's
+classic servos. Most open
 implementations of these protocols are GPL (GNU General Public License) or AGPL
 (GNU Affero General Public License), which is incompatible with this
 repository's MIT (Massachusetts Institute of Technology) licence. A protocol

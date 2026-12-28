@@ -75,8 +75,8 @@ Frames, `resync` wie oft der Decoder Bytes bis zu einem 0x00 verworfen hat,
 `overruns` die Durchläufe, die das Überlauf-Flag des Empfangs-FIFO (First
 In, First Out) des UART gesetzt fanden, `tx_drop` die Antworten, für die die
 512-Byte-Sendewarteschlange keinen Platz hatte, und `txq_max` die meisten
-Bytes in der Warteschlange seit dem letzten Bericht. `UART did not start --
-no free DMA channel` ersetzt die Zeile, wenn beim Start kein DMA-Kanal
+Bytes in der Warteschlange seit dem letzten Bericht. `rcbench-iomcu: UART DID
+NOT START (no free DMA channel)` ersetzt die Zeile, wenn beim Start kein DMA-Kanal
 (Direct Memory Access) frei war. `can max` in der Loop-Zeile misst dann den
 Dienst des UART.
 

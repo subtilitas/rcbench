@@ -280,7 +280,7 @@ void servo_screen_feedback(uint16_t position_us, float current_a, bool valid)
      * poll rate whether or not the servo moved, and a revision bump per
      * reading would repaint the 488x418 card at that rate and never reach
      * the grip's clipped repaint.  The current is not drawn from here: the
-     * CURRENT row reads the servo rail's meter (svs_rail_now()).
+     * CURRENT row reads what feeds the servo (svs_feed_rail()).
      */
     (void)current_a;
     const int q_deg = (int)(deg * 10.0f + (deg >= 0.0f ? 0.5f : -0.5f));
@@ -423,13 +423,9 @@ static int32_t cur_key_of(const rail_t *r)
     return r->i_ok ? r->q_a * 2 + (r->clipped ? 1 : 0) : CUR_KEY_NONE;
 }
 
-/**
- * @brief The CURRENT row after its meter or the meter's reading changed: redrawn
- *        only when what it shows did, hundredths of an amp and the colour.
- */
-static void cur_follow(void)
+void svs_cur_follow(void)
 {
-    const rail_t r = svs_rail_now();
+    const rail_t r = svs_feed_rail();
     const int32_t key = cur_key_of(&r);
     if (key != s.cur_key) {
         s.cur_key = key;
@@ -553,7 +549,7 @@ static void supply_sample(const supply_state_t *st, bool in_force)
          * row; no point of a trace that began after it was taken. */
         ++s.power_rev;
     }
-    cur_follow();
+    svs_cur_follow();
 }
 
 /**
@@ -600,7 +596,7 @@ static bool source_take(servo_source_id_t id, uint32_t changes)
         /* And a window kept from before them is not this meter's. */
         s.have_win = false;
     }
-    cur_follow();
+    svs_cur_follow();
     return true;
 }
 
@@ -682,7 +678,7 @@ void servo_screen_window(const sense_link_win_t *w, servo_source_id_t id,
         test_tell();
     }
     rail_plot(false);
-    cur_follow();
+    svs_cur_follow();
 }
 
 int servo_screen_power_points(void) { return s.power.filled; }
@@ -785,7 +781,7 @@ void servo_screen_set_link(bool up)
         if (s.source == SERVO_SOURCE_INA3221) {
             ++s.power_rev;
         }
-        cur_follow();
+        svs_cur_follow();
         /*
          * A sweep or a pause: the far end stops a sweep and lets a hold go
          * 500ms after the last write it heard, and the surfaces rest.  The
@@ -995,7 +991,7 @@ void servo_screen_node_frame(void)
             }
             rail_plot(true);
         }
-        cur_follow();
+        svs_cur_follow();
     }
 }
 

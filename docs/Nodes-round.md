@@ -293,7 +293,7 @@ OFF and DIM AFTER in "latch" ("autooff", "dim").
 | ![MOUNT](img/rnode-setup-mount.png) | NODE AXIS, LENGTH, ARC SCALE |
 | ![SCREEN](img/rnode-setup-screen.png) | DIM AFTER, AUTO OFF |
 | ![ROLE](img/rnode-setup-role.png) | ROLE's popup list |
-| ![INA228 ADDRESS](img/rnode-setup-addr.png) | INA228 ADDRESS's popup list on 0x45, its page 2 |
+| ![INA228 ADDRESS](img/rnode-setup-addr.png) | INA228 ADDRESS's popup list on 0x45, its page 3 |
 | ![INA228 RANGE](img/rnode-setup-range.png) | INA228 RANGE's popup list |
 | ![LIGHT's values](img/rnode-setup-light-pick.png) | LIGHT's popup list |
 | ![NODE AXIS](img/rnode-setup-axis.png) | NODE AXIS's popup list |

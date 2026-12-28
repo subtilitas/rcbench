@@ -454,7 +454,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Was du tust:** Halte ARM, um weiterzumachen.
 
-1. Halte ARM 2s. Der Fehler geht mit dem nächsten ARM, mit dem FAILSAFE CLEAR von ARM + START oder mit dem Lösen von STOP.
+1. Halte ARM 2s. Der Fehler geht mit dem nächsten ARM, mit dem FAILSAFE LÖSEN von ARM + START oder mit dem Lösen von STOP.
 2. Kommt es wieder, melde es mit der Version des IOmcu.
 
 **Mehr:** [Schleifen-Watchdog des IOmcu](https://github.com/subtilitas/rcbench/wiki/Safety-de#schleifen-watchdog-des-iomcu)
@@ -463,14 +463,14 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`
 
-**Was du siehst:** ARM, OUTPUT ON, PROG 5V ON oder der Start eines Tests wird mit dieser Zeile abgelehnt. STOP bleibt rot in einem hellen Rahmen, und der Chip für den Zustand lautet STOP statt SAFE oder ARMED.
+**Was du siehst:** ARM, AUSGANG EIN, PROG 5V EIN oder der Start eines Tests wird mit dieser Zeile abgelehnt. STOP bleibt rot in einem hellen Rahmen, und der Chip für den Zustand lautet STOP statt SAFE oder ARMED.
 
 **Warum:** ein STOP bleibt gesetzt, wenn der Finger abhebt, wenn der Bildschirm wechselt und wenn die Verbindung zurückkommt. Ein ARM löst ihn nicht.
 
 **Was du tust:** Löse den STOP.
 
 1. Halte STOP 2s in einer ununterbrochenen Berührung. Die Füllung geht von Rot zur Farbe des Rahmens.
-2. Halte ARM, OUTPUT ON oder PROG 5V ON erneut 2s. Der Prüfstand bleibt nach dem Lösen SAFE.
+2. Halte ARM, AUSGANG EIN oder PROG 5V EIN erneut 2s. Der Prüfstand bleibt nach dem Lösen SAFE.
 
 **Grenze:** der IOmcu muss binnen 2s alle Ausgänge aus melden, und keine zweite Berührung darf das Halten stören ([STOP nicht gelöst](#stop-nicht-gelöst-nach-dem-halten)).
 
@@ -529,14 +529,14 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`
 
-**Was du siehst:** ARM, ON des Netzteils, PROG 5V ON oder der Start einer Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und das eines Funkgeräts `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig ist.`
+**Was du siehst:** ARM, AUSGANG EIN, PROG 5V EIN oder der Start einer Programmierung wird mit einer Zeile dieser Art abgelehnt. Das Update des IOmcu lautet `ARMED gesperrt: Das IOmcu-Update läuft. Warte, bis es fertig ist.`, das des C6-Funks `ARMED gesperrt: Das C6-Funk-Update läuft. Warte, bis es fertig ist.` und das eines Funkgeräts `ARMED gesperrt: Ein Funkgerät wird aktualisiert. Warte, bis es fertig ist.` Die anderen drei lauten `Netzteil bleibt aus: das Dial-Update läuft. Warte, bis es fertig ist.`, `PROG 5V bleibt aus: das IOmcu-Update läuft. Warte, bis es fertig ist.` und `Programmierung nicht gestartet: das Modul-Update läuft. Warte, bis es fertig ist.`
 
-**Warum:** ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des Leistungsmoduls oder des Wuchtmoduls. Das WLAN startet währenddessen nicht. OFF, DISARM, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.
+**Warum:** ein Update läuft: das des IOmcu, des C6-Funks oder des Dial, des Leistungsmoduls oder des Wuchtmoduls. Das WLAN startet währenddessen nicht. AUS, DISARM, STOP und das VERLASSEN einer Programmierung werden nie abgelehnt.
 
 **Was du tust:** Warte das Ende des Updates ab.
 
 1. Warte, bis das Update endet. Das Panel zeigt seinen Fortschritt auf UPDATES.
-2. Halte ARM, das ON oder den Start der Programmierung erneut.
+2. Halte ARM, das EIN oder den Start der Programmierung erneut.
 
 **Grenze:** wie lange ein Update dauert, ist nicht gemessen.
 
@@ -544,7 +544,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### `ARMED gesperrt: Die Servoprogrammierung belegt einen Port. Öffne sie, tippe auf VERLASSEN.`
 
-**Was du siehst:** diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG 5V ON gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE PROG 2`, mit der Nummer des Ports.
+**Was du siehst:** diese Zeile, wenn ARM gehalten wird, oder `PROG 5V bleibt aus: Eine Programmierung belegt einen Port. Tippe dort auf VERLASSEN.`, wenn PROG 5V EIN gehalten wird. Der Chip für den Zustand lautet in Bernstein `SAFE PROG 2`, mit der Nummer des Ports.
 
 **Warum:** eine Sitzung der Servoprogrammierung belegt einen Programmierport und seine 5V. ARM ist auf den anderen SERVO-Seiten und auf MOTOR & ESC aus, solange das gilt. Das Verlassen von SERVO behält den belegten Port.
 
@@ -552,7 +552,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 1. Öffne die Programmierung auf SERVO.
 2. Tippe auf VERLASSEN.
-3. Halte ARM oder PROG 5V ON erneut.
+3. Halte ARM oder PROG 5V EIN erneut.
 
 **Mehr:** [Der Programmierport](https://github.com/subtilitas/rcbench/wiki/Carrier-de#der-programmierport)
 
@@ -731,7 +731,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Warum:** die Firmware des IOmcu ist 0.21.1 oder neuer, der Port nennt einen Pin, und der Prüfstand ist SAFE ohne gesetzten STOP. Der IOmcu lehnt VERBINDEN ab, wenn eines davon nicht zutrifft, und kann eine Sitzung von sich aus beenden. Der Programmierer liest das Servo Register für Register: Ein Auslesen, das bei jedem Versuch scheitert, ein ABBRECHEN oder ein STOP beendet den Schritt, und die Werte im Panel bleiben, wie sie vorher waren.
 
-**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN oder ALLES AUSLESEN.
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt. Danach verbinde erneut oder tippe auf ALLES AUSLESEN. Wo VERBINDEN eine Versorgung einschaltet, zeigt die Taste 2s HALTEN: VERBINDEN und braucht 2s Halten.
 
 | Text im Panel | Bedeutung und was du tust |
 |---|---|
@@ -739,7 +739,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Der Port ist belegt: Beende KST, ESC, Empfänger, Ausgang oder Update, oder trenne einen BEC.` | Ein anderer Ausgang, eine Programmierung, der Empfänger oder ein Update belegt den Port, oder die Plusader eines BEC ist angeschlossen. |
 | `Gestoppt: Drücke STOP, dann halte ihn 2s.` | Ein STOP ist gesetzt. Löse ihn, dann tippe auf VERBINDEN. |
 | `Der IOmcu ist noch von vorhin gestoppt und lehnte ab.` | Der Schritt wurde abgelehnt, weil der IOmcu noch von vorhin gestoppt ist. Mit FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung. An einem Port des Servo Moduls nennt die zweite Zeile ARM auf LIVE. |
-| `Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Tippe auf VERBINDEN.` | Der Port ging ohne Befehl dieses Panels zurück auf PWM. |
+| `Der IOmcu beendete das Programmieren, der Port ist im Testermodus: Nutze VERBINDEN.` | Der Port ging ohne Befehl dieses Panels zurück auf PWM. |
 | `Der IOmcu antwortete nicht rechtzeitig: Prüfe das CAN-Kabel, dann ALLES AUSLESEN.` | Ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis. |
 | `Der IOmcu hat keinen Platz für die Leitung: Schalte auf OUTPUTS ein Protokoll aus.` | Für den Port wurde keine freie Leitung gefunden. |
 | `Das Netzteil hat den POWER-Befehl nicht ausgeführt. Prüfe den PD mini.` | POWER endete mit SUPPLY, und der PD mini tat nicht, was verlangt war. |
@@ -813,7 +813,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Der Prüfstand kann nicht prüfen, ob dies das Servo ist, von dem das Backup stammt. Halte nur, wenn es das ist.` | ZURÜCKSPIELEN: Ein Servo der D-Serie hat kein Seriennummernregister, das der Prüfstand kennt, und ein klassisches Servo hat vielleicht keine Seriennummer. Das 2s-Halten bestätigt das Gerät. Halte nur, wenn es das Servo des Backups ist. |
 | `Nicht gestartet, evtl. ist es nicht das Servo des Backups: Verbinde dieses, lies es aus.` | ZURÜCKSPIELEN startete nicht, weil dies nicht sicher das Servo des Backups ist. Verbinde das Servo des Backups und lies es aus. Die zweite Zeile lautet `Bestätige es mit 2s Halten auf der Seite ZURÜCKSPIELEN.` |
 | `2 gespeicherte Werte außerhalb der Einstellungen weichen ab. Sie werden nicht geladen.` | Werte außerhalb der Einstellungen weichen zwischen Datei und Servo ab. Sie werden nicht geladen. Die Zeile für einen Wert lautet `1 gespeicherter Wert außerhalb der Einstellungen weicht ab. Er wird nicht geladen.` |
-| `Nicht geschrieben: 1 Werte außerhalb der Einstellungen.` | Auf der Seite von VERLASSEN: Geladene Zellen, die zu keiner Einstellung gehören, werden gezählt und nicht geschrieben. |
+| `Werte außerhalb der Einstellungen, nicht geschrieben: 1.` | Auf der Seite von VERLASSEN: Geladene Zellen, die zu keiner Einstellung gehören, werden gezählt und nicht geschrieben. |
 
 **Mehr:** [Hitec-Programmer: Servodateien](https://github.com/subtilitas/rcbench/wiki/HitecProgrammer-de#servodateien)
 
@@ -845,7 +845,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Warum:** der IOmcu oder das Panel lehnt VERBINDEN ab, bevor die Sitzung beginnt. Der Port hat keinen Pin, existiert nicht oder ist belegt, der Prüfstand ist ARMED, oder das Netzteil kann die Programmierspannung und den Strom nicht liefern, die die Sitzung am PD mini einstellt.
 
-**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN.
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt. Verbinde danach erneut. Wo VERBINDEN eine Versorgung einschaltet, zeigt die Taste 2s HALTEN: VERBINDEN und braucht 2s Halten.
 
 | Text im Panel | Bedeutung und was du tust |
 |---|---|
@@ -894,7 +894,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Kein Servo antwortet. Prüfe Stecker, Versorgung und Port.` | Beim VERBINDEN antwortete kein Servo. |
 | `Servo konnte nicht ausgelesen werden. Prüfe den Stecker, dann tippe auf ALLES AUSLESEN.` | Ein Auslesen des Servos schlug fehl. |
 | `Porttreiber ausgefallen. Tippe auf ALLES AUSLESEN.` | Der IOmcu meldet einen Ausfall des Porttreibers. Tippe auf ALLES AUSLESEN. |
-| `Das Servo ist nicht zum Programmieren verbunden: Tippe auf VERBINDEN.` | Der Port ist nicht im Programmiermodus. Tippe auf VERBINDEN. |
+| `Das Servo ist nicht zum Programmieren verbunden: Nutze VERBINDEN.` | Der Port ist nicht im Programmiermodus. Tippe auf VERBINDEN. |
 
 **Mehr:** [Servoprogrammierer: Randbedingungen](https://github.com/subtilitas/rcbench/wiki/ServoProgrammer-de#randbedingungen)
 
@@ -1051,8 +1051,8 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 |---|---|
 | `VERLASSEN wurde vor dem Ende der Wartezeit unterbrochen: Prüfe das Servo vor dem Einsatz.` | ABBRECHEN, STOP oder eine ausgefallene Versorgung beendete die Wartezeit. Das Servo ist aus dem Programmiermodus. Prüfe das Servo vor dem Einsatz. |
 | `Der Versorgungszyklus wurde gestoppt, der PD mini ist aus: Schalte ihn auf SUPPLY ein.` | Der Ausgang der Versorgung ging während des Zyklus aus, und der Port ist sofort in PWM. Schalte den PD mini auf SUPPLY wieder ein. |
-| `Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Tippe auf VERBINDEN, das schaltet ein.` | Dasselbe an einem Port, der aus PROG 5V läuft. Tippe auf VERBINDEN, um es wieder einzuschalten. |
-| `Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Tippe auf VERBINDEN.` | Dasselbe an einem Port des Servo Moduls. Tippe erneut auf VERBINDEN. |
+| `Der Versorgungszyklus wurde gestoppt, PROG 5V ist aus: Halte VERBINDEN 2s, das schaltet ein.` | Dasselbe an einem Port, der aus PROG 5V läuft. Halte VERBINDEN 2s, um es wieder einzuschalten. |
+| `Der Versorgungszyklus wurde gestoppt, die Schiene des Servo Moduls ist aus: Halte VERBINDEN 2s.` | Dasselbe an einem Port des Servo Moduls. Halte VERBINDEN erneut 2s. |
 | `WARTEN VOR PWM wirkte nicht: Aktualisiere den IOmcu, um es zu nutzen.` | Die Firmware des IOmcu ist älter und kennt kein Warten nach dem Zyklus: Der Port ist 1000ms nach dem Einschalten der Versorgung in PWM, was auch WARTEN VOR PWM hält. Aktualisiere den IOmcu, um das Warten zu nutzen. |
 | `Verlassen mit PD mini erfordert IOmcu-Firmware ab 0.17.0.` | Die Firmware des IOmcu ist älter als 0.17.0 und ein PD mini antwortet: Das Panel sendet kein VERLASSEN. Die Sitzung bleibt. Die zweite Zeile lautet `STOP beendet die Sitzung und schaltet die Versorgung aus.` |
 
@@ -1178,7 +1178,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Warum:** der IOmcu nimmt für die Sitzung den Signalpin des Ziels und lehnt ab, wenn das Ziel nicht existiert, keinen Pin hat oder belegt ist oder wenn der IOmcu seinem Heartbeat nicht traut. Das Panel lehnt Spannungs- und Stromgrenzen ab, die das Netzteil nicht liefern kann.
 
-**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt. Tippe danach erneut auf VERBINDEN.
+**Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt. Halte danach VERBINDEN erneut 2s.
 
 | Text im Panel | Bedeutung und was du tust |
 |---|---|
@@ -1241,7 +1241,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Was du siehst:** die Seite bietet nach einem Stopp, einem Fehler oder einem abgelehnten Befehl STOP LÖSEN und PIN ZURÜCK an, oder nur PIN ZURÜCK, oder das Alarmband meldet kein ARM wegen eines ESC-Pins. Eine Zeile nennt den nächsten Schritt.
 
-**Warum:** die Sitzung hält den Signalpin von VERBINDEN bis PIN ZURÜCK oder ZURÜCK. Ein Stopp oder Fehler beendet den Schritt und behält den Pin. Nach einem Stopp oder Fehler hält das Panel SUPPLY OFF verriegelt, bis der Pin frei ist, sodass die Versorgung nicht einschalten kann, solange die Sitzung den Pin hält. ARM wird abgelehnt, solange ein Pin belegt ist.
+**Warum:** die Sitzung hält den Signalpin von VERBINDEN bis PIN ZURÜCK oder ZURÜCK. Ein Stopp oder Fehler beendet den Schritt und behält den Pin. Nach einem Stopp oder Fehler hält das Panel das Netzteil verriegelt aus, bis der Pin frei ist, sodass die Versorgung nicht einschalten kann, solange die Sitzung den Pin hält. ARM wird abgelehnt, solange ein Pin belegt ist.
 
 **Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
 
@@ -1254,7 +1254,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `Der IOmcu nahm den Befehl nicht an: Tippe auf PIN ZURÜCK, dann VERBINDEN.` | Der IOmcu nahm den Befehl nicht an. |
 | `Der IOmcu antwortete nicht: Prüfe das CAN-Kabel, dann versuche es erneut.` | Der IOmcu antwortete nicht. |
 | `Der Ausgang nahm den Pin nicht zurück, ARM bleibt gesperrt: Tippe auf PIN NOCHMALS.` | Der Ausgang nahm den Pin nicht zurück. ARM bleibt abgelehnt, bis er es tut. PIN NOCHMALS fordert den Ausgang erneut auf, den Pin zurückzunehmen. |
-| `Die Sitzung hält den Pin. Zuerst: tap PIN BACK.` | Ein zweiter Schritt braucht zuerst den Pin zurück. |
+| `Die Sitzung hält den Pin. Zuerst: PIN ZURÜCK.` | Ein zweiter Schritt braucht zuerst den Pin zurück. |
 | `Kein ARM: ESC-Programmierung belegt einen Pin. Öffne sie, tippe auf ZURÜCK oder PIN ZURÜCK.` | ARM wird abgelehnt, solange die ESC-Programmierung einen Pin belegt. Öffne PROGRAMMIEREN und verlasse den ESC dort mit ZURÜCK oder PIN ZURÜCK. |
 | `ESC-Leitung: GPIO 0 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.` | Ein Gas-Slot oder ein Port nahm seinen Pin nach der ESC-Sitzung nicht zurück. ARM bleibt abgelehnt, bis er es tut. Öffne PROGRAMMIEREN und tippe dort auf PIN NOCHMALS. |
 | `ESC-Leitung: MODUL S3 nahm den Pin nicht zurück, kein ARM. Tippe dort auf PIN NOCHMALS.` | Dasselbe für einen Port eines Servo Moduls. |
@@ -1317,7 +1317,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | Text im Panel | Bedeutung und was du tust |
 |---|---|
 | `Der Gas-Pin ist noch nicht ausgelesen. Prüfe die Verbindung zum IOmcu.` | Das Panel hat die Zuordnung des Gas-Pins noch nicht aus dem IOmcu gelesen. |
-| `Netzteil ist simuliert. START benötigt einen PD mini.` | Der PD mini ist auf SETUP abgeschaltet, daher tritt das Netzteilmodell des Panels an seine Stelle und schaltet nichts. |
+| `Netzteil ist simuliert. START benötigt einen PD mini.` | Der PD mini steht auf SUPPLY > OPTIONEN auf AUS, daher tritt das Netzteilmodell des Panels an seine Stelle und schaltet nichts. |
 | `Das Panel sieht nicht, ob das Netzteil aus ist. Prüfe die Kabel des PD mini oder schalte es auf SUPPLY aus.` | STARTEN braucht einen Messwert, der nicht älter als 1000ms ist und in dem das Netzteil seinen Ausgang aus meldet, mit 20mA oder weniger für 200ms. Kein Messwert, ein älterer oder ein Netzteil, das nicht antwortet, lehnt STARTEN ab. |
 | `Netzteil AUS ist nicht bestätigt. Schalte es aus. Die Handgriffe erscheinen, sobald AUS bestätigt ist.` | Ein Lauf mit Handgriffen wartet, bis AUS des Netzteils bestätigt ist. |
 | `Der Prüfstand kann dieses Profil nicht (Grund): Mache es von Hand.` | Die Engine fährt dieses Profil nicht. Die Klammer nennt den Grund. Führe die Schritte von Hand aus. |
@@ -1407,7 +1407,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Was du siehst:** das Alarmband nennt den PD mini, die Eingangsspannung, eine Grenze oder den IOmcu. Der Ausgang von SUPPLY ist aus.
 
-**Warum:** der PD mini, der IOmcu oder das Panel hat den Ausgang ausgeschaltet. Der Ausgang bleibt aus, bis du ihn mit dem 2s-Halten auf OUTPUT ON wieder einschaltest.
+**Warum:** der PD mini, der IOmcu oder das Panel hat den Ausgang ausgeschaltet. Der Ausgang bleibt aus, bis du ihn mit dem 2s-Halten auf AUSGANG EIN wieder einschaltest.
 
 **Was du tust:** suche die Zeile in der Tabelle, beseitige die Ursache, dann schalte den Ausgang auf SUPPLY wieder ein.
 
@@ -1426,13 +1426,13 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Was du siehst:** eine Zeile im Alarmband oder auf SUPPLY sagt, dass der PD mini nicht antwortet, nicht schaltet, die Spannung nicht annimmt oder dass sich seine Pins oder Anschlüsse änderten.
 
-**Warum:** das Panel steuert den PD mini über den IOmcu, über seine Pins und eine serielle Leitung. OUTPUT ON ist grau und nimmt kein Halten an, solange der Kopf `ANTWORTET NICHT` zeigt. Der IOmcu lehnt reservierte Pins, Ausgangspins, Pins des Sensorbusses oder des Phasenabgriffs und den anderen Pin des PD mini ab. Er ändert die Pins nur, solange der Ausgang des Moduls AUS zeigt. Die Meldung verschwindet, sobald ein Lesen die verlangte Verdrahtung bestätigt.
+**Warum:** das Panel steuert den PD mini über den IOmcu, über seine Pins und eine serielle Leitung. AUSGANG EIN ist grau und nimmt kein Halten an, solange der Kopf `ANTWORTET NICHT` zeigt. Der IOmcu lehnt reservierte Pins, Ausgangspins, Pins des Sensorbusses oder des Phasenabgriffs und den anderen Pin des PD mini ab. Er ändert die Pins nur, solange der Ausgang des Moduls AUS zeigt. Die Meldung verschwindet, sobald ein Lesen die verlangte Verdrahtung bestätigt.
 
 **Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
 
 | Text im Panel | Bedeutung und was du tust |
 |---|---|
-| `PD mini antwortet nicht. Prüfe seine Pins in den OPTIONEN und die Kabel.` | Ein Tippen auf OUTPUT ON, solange der Kopf `ANTWORTET NICHT` zeigt. Prüfe die Pins unter OPTIONEN und die Kabel. |
+| `PD mini antwortet nicht. Prüfe seine Pins in den OPTIONEN und die Kabel.` | Ein Tippen auf AUSGANG EIN, solange der Kopf `ANTWORTET NICHT` zeigt. Prüfe die Pins unter OPTIONEN und die Kabel. |
 | `Das Netzteil ging nicht an. Prüfe Eingang und Kabel des PD mini, dann versuche es neu.` | Das Netzteil ging nicht an. Prüfe Eingang und Kabel des PD mini, dann versuche es neu. |
 | `Der PD mini schaltete nicht. Bleibt er an, trenne seinen Eingang. Prüfe die Kabel.` | Der PD mini schaltete nicht. Bleibt er an, trenne seinen Eingang, dann prüfe die Kabel. |
 | `Der PD mini nahm Spannung oder Strom nicht an. Prüfe seine Kabel, dann stelle neu ein.` | Der PD mini nahm Spannung oder Strom nicht an. Prüfe seine Kabel, dann stelle neu ein. |
@@ -1460,7 +1460,7 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 | `PROG 5V bleibt aus: Nach dem Halten kam ein AUS. Halte die Taste noch einmal.` | Nach dem Halten von PROG 5V EIN kam ein AUS. |
 | `Der Ausgang bleibt aus: Die PD-mini-Anschlüsse änderten sich. Halte die Taste noch einmal.` | Die Anschlüsse des PD mini änderten sich nach dem Halten. |
 | `Beim Einschalten ging eine Berührung verloren, PROG 5V bleibt aus. Halte die Taste erneut.` | Beim Einschalten ging eine Berührung verloren. Der Prüfstand geht auf SAFE. |
-| `Das Netzteil bleibt aus: Ein Bluetooth-Koppeln läuft. Schließe es zuerst ab.` | Das Flash-Schreiben der Schlüssel eines Koppelns blockiert OUTPUT OFF und die Abschaltungen. Schließe zuerst das Koppeln ab. |
+| `Das Netzteil bleibt aus: Ein Bluetooth-Koppeln läuft. Schließe es zuerst ab.` | Das Flash-Schreiben der Schlüssel eines Koppelns blockiert AUSGANG AUS und die Abschaltungen. Schließe zuerst das Koppeln ab. |
 | `Die Servoprogrammierung belegt das Netzteil: Tippe dort zuerst auf VERLASSEN.` | Der Servoprogrammierer belegt das Netzteil. Öffne ihn auf SERVO und tippe auf VERLASSEN. |
 | `ESC-Programmierung belegt das Netzteil. Öffne sie, tippe auf ZURÜCK oder PIN ZURÜCK.` | Die ESC-Programmierung belegt das Netzteil. |
 | `Eine Programmierung belegt einen PROG-Port und dessen 5V. Tippe dort auf VERLASSEN.` | Ein Programmierport belegt das PROG 5V. Solange er es tut, schaltet ein Tippen auf das PROG-5V-Feld nichts. |
@@ -1527,13 +1527,13 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 **Was du siehst:** eine Zeile im Alarmband nennt den INA228 oder einen INA3221-Kanal mit einem Strom.
 
-**Warum:** ein INA228 las das Ende seines Bereichs im letzten Fenster von 50ms, oder ein INA3221-Kanal überschritt die für ihn gesetzte Grenze. Keine der beiden Zeilen erscheint bei Range warnings OFF, außer der Grenze eines Kanals.
+**Warum:** ein INA228 las das Ende seines Bereichs im letzten Fenster von 50ms, oder ein INA3221-Kanal überschritt die für ihn gesetzte Grenze. Keine der beiden Zeilen erscheint bei Messbereichswarnung AUS, außer der Grenze eines Kanals.
 
 **Was du tust:** suche die Zeile in der Tabelle und tu, was sie sagt.
 
 | Text im Panel | Bedeutung und was du tust |
 |---|---|
-| `Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.` | Der INA228 las das Ende seines Bereichs im letzten Fenster von 50ms oder seit dem Wechsel auf ARMED. Erhöhe INA228 max current auf SENSORS. |
+| `Mehr Strom, als der INA228 zeigen kann. Erhöhe INA228-Höchststrom auf SENSORS.` | Der INA228 las das Ende seines Bereichs im letzten Fenster von 50ms oder seit dem Wechsel auf ARMED. Erhöhe INA228-Höchststrom auf SENSORS. |
 | `INA3221 0x41 CH2 (PORT 1) ging über seine Grenze von 0.80A. Prüfe die Last.` | Ein Fenster des Kanals überschritt seine Grenze seit dem letzten Lesen. Das Ziel in Klammern ist, was der Kanal beobachtet. Prüfe die Last. |
 | `Ein INA3221-Kanal ging über seine Grenze, welcher ist unbekannt. Prüfe die Lasten.` | Der Zähler der Überschreitungen stieg, und die Antwort, die den Kanal nennt, kam nicht an. Die Zeile erscheint nach dem Lesen beim nächsten Verbindungsaufbau. |
 
@@ -1734,14 +1734,14 @@ Steht dein Problem nicht hier, eröffne ein [Issue](https://github.com/subtilita
 
 ### Die Tasten auf WI-FI sind grau
 
-**Was du siehst:** Die Karte rechts zeigt `WLAN benötigt SAFE und einen ausgeschalteten Netzteilausgang.` und `Es darf kein Aufzeichnungslauf offen sein.`
+**Was du siehst:** Die Karte rechts zeigt `WLAN benötigt SAFE, Netzteilausgang aus.` und `Es darf kein Aufzeichnungslauf offen sein.`
 
 **Warum:** Das WLAN startet nur in diesem Zustand.
 
 **Was du tust:**
 
 1. Tippe auf DISARM.
-2. Schalte den Ausgang des Netzteils aus.
+2. Schalte aus, was die Zeile nennt: den Ausgang des Netzteils, PROG 5V oder beide.
 3. Zeigt die Karte `WLAN bleibt aus, das Update von IOmcu oder C6-Funk läuft: Warte auf sein Ende.`, warte das Ende des Updates ab.
 4. Starte das WLAN erneut.
 

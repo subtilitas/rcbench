@@ -76,7 +76,6 @@ docs/Screens-de.md: stale-simulation: SIMULATION aus und sonst nichts
 docs/Screens-de.md: stale-simulation: Demo-Modus blendet das Wasserzeichen SIMULATION aus
 help/content/en/setup.md: stale-simulation: hides the SIMULATION watermark
 help/content/de/setup.md: stale-simulation: blendet das Wasserzeichen SIMULATION
-hardware/docs/IOBoard.md: stale-simulation: the panel draws SIMULATION
 help/content/en/motor.md: stale-simulation: the SIMULATION watermark
 help/content/en/motor.md: stale-simulation: SIMULATION is drawn across the screen
 help/content/de/motor.md: stale-simulation: das Wasserzeichen SIMULATION

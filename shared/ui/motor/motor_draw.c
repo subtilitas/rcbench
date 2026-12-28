@@ -139,11 +139,10 @@ static void draw_header(gfx_canvas_t *c, bool on_live)
                 GFX_ALIGN_RIGHT);
 }
 
-/** @brief The motor's rated kV: what the ESC says, or failing that what
- *         somebody typed in.  @return it, 0 for neither */
+/** @brief The motor's rated kV, SET_MOTOR_KV.  @return it, 0 for none */
 static int rated_kv(void)
 {
-    return (s.esc_kv > 0) ? s.esc_kv : settings_get_int(SET_MOTOR_KV);
+    return settings_get_int(SET_MOTOR_KV);
 }
 
 /**
@@ -164,8 +163,7 @@ static int rated_kv(void)
  * maps straight into the percentage.  docs/Screens.md says so in the words
  * an operator reads.
  *
- * The rated value comes from the connected ESC when it reports one, and from
- * SET_MOTOR_KV when it does not.  Nothing is assumed: with neither, the field
+ * The rated value is SET_MOTOR_KV.  Nothing is assumed: without one the field
  * is drawn empty and no efficiency is shown, because a guessed kV produces a
  * plausible-looking percentage that is wrong.
  * @param c the canvas

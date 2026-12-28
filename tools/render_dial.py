@@ -61,6 +61,7 @@ INCLUDES = [
     "shared/gfx/include",
     "shared/theme/include",
     "shared/text/include",
+    "shared/link/include",
     "protocols/dialknob/include",
     "test/host",
 ]

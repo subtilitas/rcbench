@@ -62,6 +62,8 @@ STOP works on every screen with a status band. Pressing it immediately switches 
 Tap a chip to open its help box. The box explains the current state and what to do. It is 640px wide and appears 4px below the band. Tapping another chip switches to that chip's box. Other taps close the box without acting, except DISARM, OUTPUT OFF, a stick run's ABORT, STOP TEST and STOP RUN: these act on the same press. Leaving the screen also closes the box. While open, its text follows changes in the state.
 
 ![The box under ARMED MOTOR](view:band-armed)
+![CONFIRM ON NODE: the node's card waits for its hold](view:band-node-confirm)
+![NODE LOST: a STOP latched by the servo node's error](view:band-node-lost)
 
 ![LINK with 37 refused link frames](view:band-link-refused)
 

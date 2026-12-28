@@ -47,7 +47,8 @@
 bool out_pwm_bind(uint8_t pin, uint16_t rate_hz);
 
 /**
- * @brief Give the pin back: the counter stops and the pin is left low.
+ * @brief Give the pin back: the counter stops and the pin is an input, not
+ *        driven.
  *
  * @param pin  GPIO number of the pin to release. A pin that is not bound
  *             is ignored.

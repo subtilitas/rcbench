@@ -203,6 +203,19 @@ TEST_CASE(the_starts_alert_waits_for_the_splash_and_another_alert)
     CHECK(start_alert_due(true, false, 0u));
 }
 
+/* An update kept shows in the green band, not as an alert; a build that went
+ * back is an alert. */
+TEST_CASE(a_good_line_of_the_start_is_a_success_and_no_alert)
+{
+    ui_router_init();
+    start_note_show("Panel firmware 0.24.2 installed.", true);
+    CHECK(ui_router_alert_is_success());
+    CHECK_STR_EQ(ui_router_alert(), "Panel firmware 0.24.2 installed.");
+    start_note_show("Panel firmware 0.24.2 did not start.", false);
+    CHECK(!ui_router_alert_is_success());
+    CHECK_STR_EQ(ui_router_alert(), "Panel firmware 0.24.2 did not start.");
+}
+
 int main(void)
 {
     RUN(every_reason_has_its_own_word);
@@ -213,5 +226,6 @@ int main(void)
     RUN(the_reason_survives_the_restart_for_the_radio);
     RUN(a_kept_reason_is_no_other_starts);
     RUN(the_starts_alert_waits_for_the_splash_and_another_alert);
+    RUN(a_good_line_of_the_start_is_a_success_and_no_alert);
     return test_summary("start_reason");
 }

@@ -94,6 +94,8 @@ The M5Stack Dial turns the throttle on [MOTOR & ESC](motor.md) and the horn on [
 | Dial | ON, OFF | OFF | Bluetooth LE and the link to the bound Dial; OFF ends the link, and a Dial switched off is no loss |
 | Scan for Dial | `SCAN` | | a tap opens [Search](#search) and scans 10s for the Dials in range; a switch to ARMED stops the scan, `STOPPED BY ARM`; refused while ARMED, with `NO DIAL SCAN WHILE ARMED: SWITCH TO SAFE FIRST` in the band |
 | Bound Dial | `NONE` or the Dial's name | `NONE` | a tap opens [Search](#search) on the last scan's list. RESET keeps the bound Dial |
+| Dial model | `M5STACK DIAL`, `GUITION K518`, `NOT LINKED` | | the board the linked Dial names; read only |
+| Dial battery | `3.92V`, `LOW 3.45V`, `EMPTY 3.33V`, `USB`, `NOT MEASURED`, `NOT LINKED` | | the Dial's cell; `USB` while USB powers it, `NOT MEASURED` for a Dial without a reading, the M5Stack Dial; read only |
 | Dial step, throttle | 0.5%, 1%, 2%, 5% | 1% | the throttle one detent moves |
 | Dial step, servo | 0.5°, 1°, 2°, 5° | 1° | the horn angle one detent moves |
 
@@ -104,7 +106,7 @@ On the bench screens:
 - A turn moves nothing while the bench is SAFE, and turns made while SAFE are not kept for the ARM. The first EVENT after a connect, an EVENT more than 300ms after the last and a jump of more than 16 detents move nothing.
 - A press of the Dial's screen button while ARMED sets the throttle to 0% on MOTOR & ESC and the horn to CENTER on SERVO. A 1s hold DISARMs, also while an ARM is on its way, and ends an ESC STICK run as ABORT does. On SERVO it ends a test, a LIMIT RUN and a RUDDER AUTO run in every phase, also while the run holds the bench SAFE for its programmer session.
 - A Dial lost while ARMED is an error: 1000ms without an EVENT, or the disconnect, switches the bench to SAFE with all outputs off, and the band shows `DIAL LOST WHILE ARMED: SAFE, ALL OUTPUTS OFF. MOVE IT CLOSER, HOLD ARM AGAIN`. 500ms without an EVENT shows `NOTHING FROM THE DIAL FOR 500ms: MOVE IT CLOSER`. The clock starts at the first EVENT of a connection, so a connect that has sent none is no loss.
-- While SAFE the Dial navigates the menu, SETUP, the SERVO tiles with their SETTINGS, the OUTPUTS board and every choice list: a ring in the accent colour marks the focused item, a turn moves it, a press taps it and a 1s hold goes back as the home tag does. A press on a number opens its keypad; a turn then sets the value, a press is OK and a hold CANCEL. A press on an on/off or option row sets it by turning: a press keeps, a hold restores. No 2s hold on the panel completes from the Dial.
+- While SAFE the Dial navigates the menu, SETUP, the SERVO tiles with their OPTIONS, PLANE, SEARCH, the OUTPUTS board and every choice list: a ring in the accent colour marks the focused item, a turn moves it, a press taps it and a 1s hold goes back as the home tag does. A press on a number opens its keypad; a turn then sets the value, a press is OK and a hold CANCEL. A press on an on/off or option row sets it by turning: a press keeps, a hold restores. No 2s hold on the panel completes from the Dial.
 - Other screens take no turn from the Dial. The Dial shows their title and the bench's state.
 
 | State | When |
@@ -224,7 +226,8 @@ The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or ESP32-S3-Touch-LCD-1.69
 | Angle X, Angle Y | `+12.34° q 0.98g`, `q 0.42g STEEP`, `--` | | the angle from the zero, 0.01°, and q, the gravity in the plane the angle is read in, 1.00g with the axis level. `STEEP`: q under 0.50g, the node reads no angle about that axis; lay the model so the hinge is level. `--`: no frame for 300ms |
 | Node battery | `3.87V`, `3.40V LOW`, `NO READING`, `--` | | the node's cell, from the STATUS the node sends beside its frames; LOW under 3.50V |
 | Calibration | `CALIBRATED`, `NOT CALIBRATED`, `--` | | the node's 6-position calibration, done on its own screen; without it the offset is up to 100mg and the scale off by up to 6% |
-| Zero | | | a tap takes the current angles as 0° and sets the node's screen to 0.00° too. Locked without an angle, `NO ANGLE YET: SWITCH THE NODE ON`. Not saved: a bind, an unbind and Angle node OFF forget it. A node built before ZERO refuses it: the zero stays on the panel, the row reads `PANEL ONLY` and the band `THE ZERO IS THE PANEL'S ONLY, THE NODE IS TOO OLD: UPDATE IT` |
+| Warm-up | `WAIT +0.4°C/min`, `WAIT`, `DONE`, `--` | | the node's warm-up after power-up with the rate of its chip temperature; Zero is locked until `DONE` |
+| Zero | | | a tap takes the current angles as 0° and sets the node's screen to 0.00° too. Locked without an angle, `NO ANGLE YET: SWITCH THE NODE ON`, and while the node warms up, `NODE WARMING UP`. Not saved: a bind, an unbind and Angle node OFF forget it. A node built before ZERO refuses it: the zero stays on the panel, the row reads `PANEL ONLY` and the band `THE ZERO IS THE PANEL'S ONLY, THE NODE IS TOO OLD: UPDATE IT` |
 | Clear zero | | | a tap gives the angles from the node's own 0° again; the node's screen keeps its zero. Locked while no zero is set, `NO ZERO SET: NOTHING TO CLEAR` |
 | Node axis | X, Y | X | the axis Angle source NODE reads: the hinge along the node's X or Y axis. The node has no Z. The node's own screen follows its own setting: [Set the axis in two places](#set-the-axis-in-two-places) |
 | Node sign | +, - | + | `-` reverses the sign the runs read |
@@ -269,8 +272,8 @@ The servo node is a display board, an ES3C28P, beside its own IOmcu (board 3, th
 | Scan for node | `SCAN` | | a tap opens [Search](#search) and scans 10s for the servo nodes in range, `rcbench-srv-XXXX`; refused while ARMED or while the node has an output on |
 | Bound node | `NONE` or the node's name | `NONE` | a tap opens [Search](#search) on the last scan's list. RESET keeps the bound node |
 | Bond | `NOT BONDED`, `CHECKING`, `BONDED`, `LOST: PAIR AGAIN`, `PAIRING`, the number and the seconds left, `WAITING FOR NODE`, `PAIRING FAILED` | | whether the link is encrypted with the key both ends hold |
-| Pair node | | | hold 2s; while the number shows it reads `Same number`. First pairing, on the node: restart it, tap `MENU` within 10s, tap `BOND >`, hold `PAIR` for 2s. Then hold `Pair node` within the node's 30s window and compare the number on both screens. Grey without a link (`NO LINK TO THE NODE`) |
-| Forget bond | | | hold 2s: deletes the panel's key |
+| Pair node | | | hold 2s; while the number shows it reads `Same number`. First pairing, on the node: restart it, tap `MENU` within 10s, tap `BOND >`, hold `PAIR` for 2s. Then hold `Pair node` within the node's 30s window and compare the number on both screens. Grey without a link (`NO LINK TO THE NODE`), while a pairing runs, and while the node is ARMED or has its rail or a port on. `NO PAIR, FORGET OR UNBIND NOW: DISARM, SWITCH SUPPLIES OFF, LEAVE PROGRAMMERS`: the bench is ARMED, a supply is on or a programmer runs |
+| Forget bond | | | hold 2s: deletes the panel's key; grey and refused as Pair node, but not grey without a link |
 | Node link | `LINKED, HB ON`, `LINKED, ARM FIRST`, `PANEL LOST, HB OFF`, `STOP, HB OFF`, `--` | | the node's view of the panel and whether its heartbeat wire edges; `LINKED, ARM FIRST`: the node takes the link only with an ARM held on its screen |
 | IOmcu board | `4 SERVO NODE(9x) 4.47`, `3 CORE2350B 4.45`, `NONE`, `IOMCU LOST`, `--` | | the board behind the node and its link protocol |
 | Node state | `SAFE`, `CONFIRM ON NODE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | the node's switch to ARMED; `CONFIRM ON NODE` while the node's ARM card waits |
@@ -312,7 +315,7 @@ Read printer and Test label are locked with no printer bound, while a request ru
 
 ![SEARCH on the IMU, two sensors found, four other devices hidden](view:setup-wireless-imu-search)
 
-SEARCH finds and binds the IMU, the Dial, the power node, the balance node or the label printer. Scan for sensor, Scan for Dial, Scan for node and Scan for printer open it and scan 10s; Bound sensor, Bound Dial, Bound node and Bound printer open it on the last scan's list. The IMU's scan lists the devices that advertise the WitMotion sensor's service; the sensor's radio is named `HC-06`. The printer's bind and its UNBIND are refused while a print or a device update runs. A refused scan says why in the band, and SEARCH opens on the last list. The home tag returns to WIRELESS on the device's entry.
+SEARCH finds and binds the IMU, the Dial, the power node, the balance node, the angle node, the servo node or the label printer. Scan for sensor, Scan for Dial, Scan for node and Scan for printer open it and scan 10s; Bound sensor, Bound Dial, Bound node and Bound printer open it on the last scan's list. The IMU's scan lists the devices that advertise the WitMotion sensor's service; the sensor's radio is named `HC-06`. The printer's bind and its UNBIND are refused while a print or a device update runs. A refused scan says why in the band, and SEARCH opens on the last list. The home tag returns to WIRELESS on the device's entry.
 
 - The line over the list: `SCANNING: 7s LEFT`, `FOUND 2: TAP ONE TO BIND IT`, `NONE FOUND`, `STOPPED BY ARM` or `NO SCAN YET: TAP SCAN AGAIN`.
 - The list: up to 8 devices, strongest first, each with its name or address and its signal in dBm. The bound one is lit. The list empties when a scan starts and fills when it ends.
@@ -326,11 +329,12 @@ Tap a device to bind it: the question shows its name, address and signal, and th
 
 `HOLD 2s: UNBIND`, under SCAN AGAIN, forgets the bound device. Hold it 2s: the link ends, SETUP keeps no device, saved by itself once the bench is SAFE, and the card reads `NONE`. Let go before 2s and nothing is unbound. With nothing bound the button is grey, and a tap reads `NOTHING IS BOUND: NOTHING TO UNBIND`. To use the device again, scan and bind it.
 
-ARMED does not refuse it. A run that uses the device meets it as a lost link:
+ARMED does not refuse it, except for the servo node, whose UNBIND is refused while the bench is ARMED or an output, a programmer or the node is live. A run that uses the device meets it as a lost link:
 
 - Dial: lost at once; while ARMED that is an error, and every output goes off.
 - Power node: a run that reads its INA228 gets no reading and ends as an error after 300ms, every output off.
 - Balance node: its readings go stale.
+- Angle node: a run that reads its angle meets a gap longer than 300ms and ends with `NODE not answering`.
 - IMU: a run that reads its angle meets a gap longer than 300ms and ends with `IMU not answering`.
 
 ## Related pages

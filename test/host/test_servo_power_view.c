@@ -15,6 +15,7 @@
  * - the_legend_reads_volts_amps_and_watts_in_their_colours
  * - a_new_reading_repaints_only_the_plot_and_the_line
  * - on_the_carrier_port_no_window_reads_no_reading_not_the_pd_mini
+ * - lives_current_is_the_feeds_and_moves_with_the_prog_5v
  *
  * SPDX-License-Identifier: MIT
  */
@@ -249,11 +250,63 @@ TEST_CASE(on_the_carrier_port_no_window_reads_no_reading_not_the_pd_mini)
     prog5v_box_reset();
 }
 
+/** @brief The box of CURRENT's numerals on LIVE: right of COMMANDED's 192px
+ *         and MEASURED's 216px, 44px high, 8px over the footer's gap. */
+static const gfx_rect_t k_cur = { UI_MARGIN + 12 + 192 + 216,
+                                  UI_FOOTER_FLOOR - 8 - 44, 180, 44 };
+
+/** @brief Whether CURRENT on LIVE reads @p want, drawn in buffer 0. */
+static bool current_reads(const char *want)
+{
+    want_fresh();
+    gfx_fill_rect(&want_cv, k_cur.x, k_cur.y, k_cur.w, k_cur.h,
+                  ui_theme_color(UI_C_PANEL));
+    gfx_text_in(&want_cv, k_cur, want, &gfx_font_num_32x44, ui_theme_color(UI_C_TEXT),
+                1, GFX_ALIGN_LEFT);
+    scr->render(&cv, 0);
+    return same_in(fb, want_fb, k_cur.x, k_cur.y, k_cur.w, k_cur.h);
+}
+
+/* LIVE's CURRENT is the current of what feeds the servo, the rail line's:
+ * on the carrier's programming port the PROG 5V's, `---` without a window,
+ * never the PD mini's 0.50A.  A new window moves the row with no sample of
+ * the PD mini, and back on the outputs it reads the PD mini again. */
+TEST_CASE(lives_current_is_the_feeds_and_moves_with_the_prog_5v)
+{
+    fresh_fed();
+    rail_supply(5.0f, 0.5f);
+    scr->tick(0.05f);
+    CHECK(current_reads("0.50"));
+    prog5v_box_publish(3u, 21u, (uint8_t)PROG5V_HELD_NONE);    /* ON */
+    ui_board_set(OUTBIND_BOARD_RBMOD);
+    servo_screen_set_drive(1u, 13u, false);
+    scr->tick(0.05f);
+    CHECK(current_reads("---"));
+    prog5v_box_reading(true, 5020u, 120, 1u);
+    scr->tick(0.05f);
+    CHECK(current_reads("0.12"));
+    prog5v_box_reading(true, 5020u, 1994, 2u);
+    scr->tick(0.05f);
+    CHECK(current_reads("1.99"));
+    rail_supply(5.0f, 0.7f);                /* the PD mini's own sample */
+    scr->tick(0.05f);
+    CHECK(current_reads("1.99"));
+    prog5v_box_reading(false, 0u, 0, 0u);
+    scr->tick(0.05f);
+    CHECK(current_reads("---"));
+    ui_board_set(OUTBIND_BOARD_UNKNOWN);
+    prog5v_box_reset();
+    servo_screen_set_drive(0u, 0xFFu, false);
+    scr->tick(0.05f);
+    CHECK(current_reads("0.70"));
+}
+
 int main(void)
 {
     RUN(every_function_screen_shows_the_plot_in_its_place);
     RUN(the_legend_reads_volts_amps_and_watts_in_their_colours);
     RUN(a_new_reading_repaints_only_the_plot_and_the_line);
     RUN(on_the_carrier_port_no_window_reads_no_reading_not_the_pd_mini);
+    RUN(lives_current_is_the_feeds_and_moves_with_the_prog_5v);
     return test_summary("servo_power_view");
 }

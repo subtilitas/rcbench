@@ -66,7 +66,8 @@ Base UUID `706E340C-76DB-4FB2-AEF1-A89F7CBDF9xx`:
 
 Kinds: 1 the Dial, 2 the power node, 3 the balance node, 4 the power node on
 the ES3C28P display board (ESP32-S3), 5 the Dial firmware on the Guition
-JC3636K518C knob (ESP32-S3). Flags: bit 0
+JC3636K518C knob (ESP32-S3), 6 the node on the Waveshare 1.85 round board, 8 the
+node on the Waveshare 1.69 board (both ESP32-S3); 7 is reserved. Flags: bit 0
 `BLEOTA_F_REINSTALL`; the other bits are refused.
 
 ### Notifications

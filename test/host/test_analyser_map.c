@@ -503,6 +503,9 @@ TEST_CASE(a_list_opened_by_a_second_finger_ends_the_press_on_pass_through)
         fresh(2);
         (void)bind_servos(OUTBIND_BOARD_PICO_HEADER, 4u);
         settings_set(SET_RX_BUS, (float)(RXBUS_SBUS + 1)); /* ON is live */
+        for (unsigned ch = 0u; ch < 16u; ++ch) {
+            (void)rxp_map_set(ch, 1u);
+        }
         const uint32_t rest = switch_px();
         const gfx_rect_t a = analyser_map_face(0u);
         /* The bus list, the port list, the receiver list. */

@@ -181,7 +181,7 @@ rechts) scannt wieder; ZURÜCK behält die Einstellung.
 
 Das Ziffernfeld nimmt bis zu 5 Ziffern. OK nimmt 50 bis 10.000µΩ, den
 Bereich von MODUL-SHUNT am Panel; ein anderer Wert wird abgelehnt, und
-`50-10000uΩ` wird orange. Die Tasten sind 76 × 48px groß, in 4 Spalten
+`50-10000uΩ` wird bernsteinfarben. Die Tasten sind 76 × 48px groß, in 4 Spalten
 und 3 Zeilen; ZURÜCK behält den alten Shunt.
 
 ### ANZEIGE, LICHT und INA228-MESSBEREICH
@@ -259,7 +259,7 @@ Bild von 153.600 Byte.
 
 | Berührung | Wirkung |
 | --- | --- |
-| ein Tippen auf RESET (216, 188, 96 × 48px, Fußzeile rechts) | setzt alle sechs zurück |
+| ein Tippen auf LÖSCHEN (216, 188, 96 × 48px, Fußzeile rechts) | setzt alle sechs zurück |
 
 Sonst hat der Touch keine Funktion: kein Halten, kein Wischen und kein
 Tippen auf eine Zeile. Die Taste liest `LÖSCHEN`, solange ein Panel auf
@@ -281,7 +281,7 @@ Die Texte des Messbilds sind englisch. Solange ein Panel verbunden ist,
 folgen sie seiner Sprache: Das Panel schreibt LANG nach CONTROL, nach INFO
 bei jeder Verbindung und bei jedem Wechsel seiner Sprache
 ([protocols/rcnode](../protocols/rcnode/README.md)). Auf Deutsch zeigt der
-Bildschirm `VERBUNDEN`, `KEIN SENSOR` und `ALLE ZURÜCKSETZEN`. Ohne
+Bildschirm `VERBUNDEN`, `KEIN SENSOR` und `LÖSCHEN`. Ohne
 Verbindung sind die Texte des Messbilds wieder englisch. Das Modul behält
 das letzte LANG für Startbildschirm und SETUP.
 
@@ -301,7 +301,7 @@ einem 10S-Akku ab (`test/host/f5b_replay.c`): 195,7A 0,402s nach dem Gas,
 | Graph | 126, 24, 190, 112 | Strom gefüllt und als Linie (pink), Leistung (blau), Spannung (gelb), Gitterlinien, der PEAK |
 | Temperaturkacheln | 4, 144, je 36 × 28, Abstand 39 | IN+, IN-, OUT+, OUT-, SHUNT, FET, BAND, BUCK: der Messwert jedes TMP1075 in ganzen Grad (`24C`) auf seiner Farbe; `--` ohne einen |
 | Summen | 8, 188, 212, 48 | Wh und Ah des Laufs; MAX, der heißeste Messwert (`MAX 71C`), `MAX --` ohne einen |
-| RESET | 216, 188, 96, 48 | ein Tippen setzt den Lauf zurück |
+| LÖSCHEN | 216, 188, 96, 48 | ein Tippen setzt den Lauf zurück |
 
 | Wert | Anzeige | Bereich |
 | --- | --- | --- |
@@ -369,11 +369,11 @@ Zwischen zwei Stufen ist die Farbe linear. Die INA228-Suche des
 Leistungsmoduls fragt auch 0x48 bis 0x4F; sie nimmt nur MANUFACTURER_ID
 5449h mit Die 228h, bindet also nie einen TMP1075 und beschreibt keinen.
 
-**Touch.** Ein Tippen auf RESET (216, 188, 96 × 48px, Fußzeile rechts)
+**Touch.** Ein Tippen auf LÖSCHEN (216, 188, 96 × 48px, Fußzeile rechts)
 setzt den Lauf zurück: PEAK, Uhr, Wh, Ah, die Stromachse und Höchst- und
 Tiefstwerte der Karten. Sonst hat der Touch keine Funktion: kein Halten,
-kein Wischen, kein Tippen auf Graph oder Karten. Die Summen stehen links
-von RESET in der Fußzeile.
+kein Wischen, kein Tippen auf Graph oder Karten. Die Summen stehen
+links von LÖSCHEN in der Fußzeile.
 
 **Bilder.** Der Graphbildschirm zeichnet alle 100ms ein Bild
 (Entscheidung D3), der Wertebildschirm alle 200ms. Jedes Bild zeichnet das
@@ -476,7 +476,7 @@ das beim Start, sendet das Modul alle 40ms neu, solange LICHT auf `AUS`
 steht, ohne Grenze. Bis dahin zeigt `strip` `IO44 driven`, `fails` zählt
 25 je Sekunde hoch, und `frame` und `cap` gelten dem letzten Bild, das
 hinausging.
-Eine Änderung im SETUP wirkt ab der nächsten Erneuerung nach SAVE.
+Eine Änderung im SETUP wirkt ab der nächsten Erneuerung nach SPEICHERN.
 
 **Abschalten.** Bevor das Modul schläft, sich ausschaltet oder neu
 startet, wird der Streifen dunkel: CONTROL OFF und SLEEP von einem
@@ -562,7 +562,7 @@ dazwischen abriss. Ein Schreibzugriff, den das Modul ablehnt, zeigt `DAS MODUL N
 die beim Abriss der Verbindung wartet oder unterwegs ist, geht auf der
 nächsten Verbindung nicht erneut: Das Band zeigt `VERBINDUNG GETRENNT, EINSTELLUNG NICHT GESCHRIEBEN: SETZE SIE NEU`.
 
-GEBUNDENES MODUL zeigt den Namen des Moduls. Das Panel hält ihn bei
+Gebundenes Modul zeigt den Namen des Moduls. Das Panel hält ihn bei
 SAFE im SETUP (`SET_TEXT_PNODE_NAME`, `SET_TEXT_BNODE_NAME`), so zeigt er
 sich auch, solange das Modul fehlt. Ein Modul mit Namen wirbt mit ihm als
 vollständigem Namen, so listet WIRELESS SEARCH es mit Namen (`XT90
@@ -606,8 +606,9 @@ dieselben Rollen):
   seiner Konsole: Die Einträge am Panel bleiben, wie sie sind, und das Band
   zeigt keine Ablehnung.
 - Das Update-Image folgt der Image-Art, nicht der Rolle
-  ([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)). UPDATES hat keine
-  Zeile für ein Modul in der Winkelrolle: Auf LEISTUNG umgestellt,
+  ([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)). UPDATES
+  sendet einem Modul in der Winkelrolle kein Image; seine Zeile dort nennt die
+  Version und `PER USB`. Auf LEISTUNG umgestellt,
   nehmen der 1.85 und der 1.69 ihr Image über die Zeile des
   Leistungsmoduls, die für sie 1.85-MODUL-FIRMWARE und 1.69-MODUL-FIRMWARE
   zeigt.
@@ -795,7 +796,7 @@ Vollausschlag: `0x40, 125uΩ 1310A`.
 ## Aktuelle Einschränkungen
 
 - Der Strom des Streifens ist nicht gemessen (Prüfung B1): Die 20mA je
-  Kanal der Grenze sind die Zahl des Eigentümers; Datenblätter des WS2812B
+  Kanal der Grenze sind der gesetzte Wert; Datenblätter des WS2812B
   nennen 12mA bis 20mA.
 - Der Pegel von IO44 vom Einschalten bis zum ersten Bild ganz aus ist nicht
   gemessen.

@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The IOmcu's two update slots on the RP2350 boot ROM
- *         (shared/fwupdate/fw_slots.h).
+ *         (shared/fwupdate/include/fw_slots.h).
  *
  * The failures under test: a partition read out of an answer to another
  * query, or out of a location whose last sector is before its first; slots

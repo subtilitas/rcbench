@@ -50,17 +50,18 @@ The panel image carries the IOmcu images; the C6 radio's and the devices' images
 | `NO LINK`, `NOT CONNECTED`, `NOT BOUND` | no IOmcu answers; a bound device is not connected; no device of the kind is bound |
 | `OFF` | a bound device is switched OFF on WIRELESS; its step never waits, and the last card lists it |
 | `NO BLUETOOTH` | a bound device is ON, and Bluetooth LE cannot link it (no link to the C6, or no sync); its step never waits, and the last card lists it |
-| `NO FIRMWARE`, `BAD FIRMWARE`, `CHECK FAILED`, `USB ONLY`, `NO ANSWER`, `NOT REPORTED` | nothing to update here; the card of the last step lists these steps |
+| `NO FIRMWARE`, `BAD FIRMWARE`, `CHECK FAILED`, `USB ONLY`, `NO ANSWER`, `NO INTERNAL RAM`, `NOT REPORTED` | nothing to update here; the card of the last step lists these steps |
 
 ![A step held while ARMED](view:updates-held)
 
-ARMED, the supply output on, an open log run, Wi-Fi on or a board drawing being fetched hold the step: the control is grey and the card names the reason. A hold in progress ends without starting anything when its step changes under the finger.
+ARMED, the supply output or PROG 5V on, an open log run, Wi-Fi on, a board drawing being fetched or a programmer that holds a port hold the step: the control is grey and the card names the reason. A hold in progress ends without starting anything when its step changes under the finger.
 
 ![The Dial asks for its press](view:updates-step-dial-ask)
+![The Dial takes the image: 42%](view:updates-wiz-dev-send)
 
 While a device's transfer runs, the control shows its phase, for example `PRESS THE DIAL TO ACCEPT: 27s`, and CANCEL UPDATE stands in the footer.
 
-After the panel's install and after the C6 radio's update the panel restarts, and the update run goes on: UPDATES opens by itself once per start on the menu, with the bench SAFE, the supply output off, Wi-Fi off and no install under way. Until then the alert band names what it waits for, for example `Update run: UPDATES opens once SAFE with the supply off.` The check at start does not run during a run. Tap the home tag on UPDATES to end the run. The run also ends when the final step completes. If no steps remain at start-up, the run ends without opening UPDATES. Each run opens UPDATES automatically at most twice.
+After the panel's install and after the C6 radio's update the panel restarts, and the update run goes on: UPDATES opens by itself once per start on the menu, with the bench SAFE, the supply output and PROG 5V off, Wi-Fi off and no install under way. Until then the alert band names what it waits for, for example `Update run: UPDATES opens once SAFE with every supply off.` The check at start does not run during a run. Tap the home tag on UPDATES to end the run. The run also ends when the final step completes. If no steps remain at start-up, the run ends without opening UPDATES. Each run opens UPDATES automatically at most twice.
 
 After a restart during an update run, the current step waits for its IOmcu or device to connect. Tap SKIP THIS STEP to continue without it.
 
@@ -95,7 +96,7 @@ A change applies at once. SAVE in the list's strip keeps it, as on [Setup](setup
 The card shows the running version and saved home network. Checking and downloading require:
 
 - A home network saved on [Wi-Fi](wifi.md#choosing-a-home-network). Without one, the card shows `No home network saved: tap CHOOSE HOME NETWORK on WI-FI.`, and the last card holds the button `SAVE A NETWORK: OPEN WI-FI`. Open WI-FI to save a network, then use its home tag to return. CHECK FOR UPDATES remains grey until a network is saved.
-- A SAFE bench, the supply output off and no open log run. Otherwise the button is grey and the card shows `Wi-Fi requires SAFE, the supply output off,`.
+- A SAFE bench, the supply output and PROG 5V off and no open log run. Otherwise the button is grey and the card shows `Wi-Fi requires SAFE, the supply output off,`.
 - No IOmcu update or panel installation in progress.
 
 The download also needs no board drawing being fetched or kept.
@@ -121,10 +122,10 @@ On both settings a release is offered only when it is of the panel's release lin
 
 | Card | Meaning |
 |---|---|
-| `Version 0.22.1 is available.` | the newest release is newer than the running build; PANEL's step becomes current with the hold |
-| `Up to date. Panel version: 0.22.0.` | the newest release is the running version or older |
+| `Version 0.24.2 is available.` | the newest release is newer than the running build; PANEL's step becomes current with the hold |
+| `Up to date. Panel version: 0.24.1.` | the newest release is the running version or older |
 | `No newer release for the ESP32-S3 panel. Panel version: 0.22.0.` | a panel held to the 0.22 line only: the newest release is newer than the running build and past the release line; it is not offered, and the reminder at start does not open for it |
-| `Not connected: the password is wrong. Type it again.`, `Not connected: the network was not found. Move closer to the router.`, `Not connected: the router gave no address in 15s. Restart the router.`, `The home network was lost. Move closer to the router, connect again.` | the join failed, as on Files and update |
+| `Not connected: the password is wrong. Type it again.`, `Not connected: the network was not found. Move closer to the router.`, `Not connected: the router gave no address in 15s. Restart the router.`, `The home network was lost. Move closer to the router, connect again.` | the join failed, as on [Wi-Fi](wifi.md#joining-the-home-network) |
 | `No answer within 30s. Check the internet connection, try again.` | the 30s ran out |
 | `No connection to GitHub. Check the internet connection, try again.` | the name lookup, the connection or the certificate check failed |
 | `GitHub refused the request (HTTP 404): try again later.` | an answer other than a redirect, or with TESTING other than 200 |
@@ -157,13 +158,13 @@ The ESP32-S3 panel accepts only 0.22.x. The first footer lines state this restri
 | `v0.22.1` | offered |
 | `v0.22.0` | up to date; an older release is never offered |
 | `v0.23.0`, `v0.24.0`, `v1.0.0` | `No newer release for the ESP32-S3 panel.` |
-| a tag out of form, such as `v0.22.1-rc1` | `GitHub sent an answer the panel cannot use: try again later.` |
+| on STABLE, a tag out of form, such as `v0.22.1-beta1` | `GitHub sent an answer the panel cannot use: try again later.` |
 
 With TESTING, if the highest version among the 5 newest releases is beyond the panel's line, the highest compatible version in that list is offered instead, provided it is newer than the running build. With STABLE, if GitHub's latest release is beyond the line and newer than the running build, the panel requests that same 5-release list once and looks for a newer 0.22.x. If the request fails, it keeps the result from the initial check.
 
 ## The download
 
-The 2s hold is the one confirmation: no question follows. The panel joins the home network within 30s and fetches `SHA256SUMS` and `rcbench-panel-p4-vX.Y.Z.bin` of the release over HTTPS. It follows at most 3 redirects, only to `github.com`, `release-assets.githubusercontent.com` and `objects.githubusercontent.com`.
+The 2s hold is the one confirmation: no question follows. The panel joins the home network within 30s and fetches `SHA256SUMS`, `rcbench-panel-p4-vX.Y.Z.bin` and its signature `rcbench-panel-p4-vX.Y.Z.bin.sig` of the release over HTTPS. It follows at most 3 redirects, only to `github.com`, `release-assets.githubusercontent.com` and `objects.githubusercontent.com`.
 
 1. `SHA256SUMS` must be no larger than 4096 bytes and contain exactly one line for the image.
 2. The image must announce its size. Missing size, 0 bytes or more than 8,126,464 bytes is refused. The image is held in PSRAM (pseudo-static random-access memory).
@@ -198,9 +199,9 @@ One finger at a time: a second finger on another control starts nothing. The hom
 
 ![Another build on the IOmcu](view:updates-coproc)
 
-In the left column of SINGLE UPDATES, the page shows the running IOmcu version (`Running: 0.21.2`) and bundled image version (`Included: 0.22.0`). HOLD 2s TO UPDATE THE IOMCU starts the same update and progress screen as step 2 on UPDATES. The screen returns to UPDATES when the update ends or the START request expires.
+In the left column of SINGLE UPDATES, the page shows the running IOmcu version (`Running: 0.24.0`) and bundled image version (`Included: 0.24.1`). HOLD 2s TO UPDATE THE IOMCU starts the same update and progress screen as step 2 on UPDATES. The screen returns to UPDATES when the update ends or the START request expires.
 
-The hold has the same requirements as step 2: an IOmcu running a different build, a SAFE bench, supply output off, Wi-Fi fully off and no panel installation. Otherwise it is grey. The line above it shows the first applicable reason, and a tap or a hold on the grey button shows the same line on the alert band:
+The hold has the same requirements as step 2: an IOmcu running a different build, a SAFE bench, supply output and PROG 5V off, Wi-Fi fully off and no panel installation. Otherwise it is grey. The line above it shows the first applicable reason, and a tap or a hold on the grey button shows the same line on the alert band:
 
 | Line | Condition |
 |---|---|
@@ -213,7 +214,7 @@ The hold has the same requirements as step 2: an IOmcu running a different build
 | `No update over CAN. Install firmware once via USB.` | the IOmcu has no update pages or no partition table |
 | `This panel has no IOmcu firmware for this board: install a panel release.` | the IOmcu reports a board this panel build carries no image for; no update is offered |
 | `IOmcu runs the build included on this panel.` | nothing to send |
-| `The update requires SAFE and the supply output off.` | ARMED, an arm waiting, or the supply output on |
+| `The update requires SAFE and the supply output off.` | ARMED, an arm waiting, or the supply output or PROG 5V on |
 | `Waiting for the panel's Wi-Fi to switch off.` | a check, a download or [Wi-Fi](wifi.md) has the radio on |
 | `Waiting: panel firmware installation is running.` | a panel install is under way |
 
@@ -225,7 +226,7 @@ With the hold live the line reads `Outputs stay off. ARMED is blocked until the 
 
 Under the heading, SINGLE UPDATES shows the board's ESP32-C6, which carries Wi-Fi and Bluetooth: `C6 radio: not reported. Release: 2.13.0b1.` The first version is the one the C6 named at the first start of its link since the panel started; the shipped C6 names none. `b1` is the rcbench build of the release's C6 image: the C6 shows it only when it runs that image. A C6 on the same esp_hosted version from an earlier release reads `C6 radio: 2.13.0.` and is offered the update. HOLD 2s TO UPDATE THE C6 RADIO fetches the release's image first ([Device images](#device-images)) and sends it over the board's SDIO (Secure Digital input/output) link; the button then reads `C6 UPDATE 37%`.
 
-The hold is live with the bench SAFE, no arm waiting, the supply output off, no open log run, no board drawing being fetched, no other update running, no servo or ESC programmer holding a port, and Wi-Fi off. On a C6 that reports the release's version and build it reads HOLD 2s TO REINSTALL THE C6 RADIO. A tap on the grey hold shows the reason on the alert band, for example `The C6 update waits until Wi-Fi is off: wait, or tap WI-FI OFF on WI-FI.`
+The hold is live with the bench SAFE, no arm waiting, the supply output and PROG 5V off, no open log run, no board drawing being fetched, no other update running, no servo or ESC programmer holding a port, and Wi-Fi off. On a C6 that reports the release's version and build it reads HOLD 2s TO REINSTALL THE C6 RADIO. A tap on the grey hold shows the reason on the alert band, for example `The C6 update waits until Wi-Fi is off: wait, or tap WI-FI OFF on WI-FI.`
 
 While the update runs, ARM, the supply's OUTPUT ON, PROG 5V ON and a programmer's start are refused, and Wi-Fi stays off. It ends with one alert:
 
@@ -260,6 +261,7 @@ The WIRELESS DEVICES entry on SINGLE UPDATES counts the devices that reported a 
 | HOLD 2s TO UPDATE THE BALANCE NODE | sends the balance node's image to the bound balance node |
 | HOLD 2s TO REINSTALL THE BALANCE NODE | the same, while the node reports the release's version |
 | HOLD 2s TO UPDATE FROM THE SD CARD | on any row above, after a failed download or without a home network: reads the image from the SD card, see [Device images](#device-images) |
+| HOLD 2s TO FETCH PRINTER FILES | fetches the label printer files of the release the panel runs and writes them to the SD card |
 | CANCEL UPDATE | in the footer's middle while an update runs, a plain tap: ends the update before its last byte, and the device keeps its firmware; from then on the device installs and the key is grey |
 | BACK | closes the page: SINGLE UPDATES shows again |
 
@@ -267,12 +269,12 @@ One update runs at a time; while one runs, the other holds are grey.
 
 ## The Dial
 
-The DIAL FIRMWARE row shows the linked Dial's version and the version of the release the panel runs: `Dial: 0.21.0. Release: 0.22.0.` The hold needs the bench SAFE, a linked Dial and no other update running. A tap on the grey hold shows the reason on the alert band, for example `Connect the device on WIRELESS first.`
+The DIAL FIRMWARE row shows the linked Dial's version and the version of the release the panel runs: `Dial: 0.24.0. Release: 0.24.1.` The hold needs the bench SAFE, a linked Dial and no other update running. A tap on the grey hold shows the reason on the alert band, for example `Connect the device on WIRELESS first.`
 
 1. The hold ends the Dial's knob link; the button reads `DIAL UPDATE: CONNECTING`.
 2. The Dial shows the update's versions and asks for a press of its screen button for 30s; the button reads `PRESS THE DIAL TO ACCEPT: 27s`. The Guition K518 has no button: a tap on its glass accepts, and the button reads `TAP THE DIAL TO ACCEPT: 27s`. A press accepts, a 1s hold on the Dial refuses, no press refuses. Nothing is erased before the answer.
 3. The Dial writes the image; the button reads `DIAL UPDATE 37%`.
-4. The Dial checks the image's SHA-256 (Secure Hash Algorithm, 256 bits), installs it and restarts. The band reads, in green for 30s, `Dial updated to 0.22.0. It connects again by itself.`
+4. The Dial checks the image's SHA-256 (Secure Hash Algorithm, 256 bits), installs it and restarts. The band reads, in green for 30s, `Dial updated to 0.24.1. It connects again by itself.`
 
 Any other end reads `Dial update stopped: <reason>. Previous firmware is running.`, for example `not accepted in 30s, try again` or `arrived damaged, try again`; the Dial keeps the firmware it ran.
 

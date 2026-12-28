@@ -217,6 +217,18 @@ const char *svs_gate_hold(servo_run_kind_t kind, int *row)
     return NULL;
 }
 
+/**
+ * @brief The ARM row of @p kind's card.
+ * @param kind the run
+ * @return its place
+ */
+static int arm_row_of(servo_run_kind_t kind)
+{
+    return kind == SERVO_RUN_RAUTO  ? (int)RAR_ARM
+           : kind == SERVO_RUN_TEST ? (int)TRR_ARM
+                                    : (int)LRR_ARM;
+}
+
 void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out)
 {
     const char *bad = NULL, *seq = NULL;
@@ -247,6 +259,12 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out)
     if (!svs_run_going(kind)) {
         out->why   = (bad != NULL) ? bad : seq;
         out->amber = bad == NULL && seq != NULL;
+        if (out->amber && row == arm_row_of(kind) && !s.gate.arm_asked
+            && !svs_seq_busy() && svs_gate_hold(kind, NULL) != NULL) {
+            /* START arms nothing while another reason refuses it. */
+            out->amber = false;
+            out->waits = true;
+        }
     }
 }
 

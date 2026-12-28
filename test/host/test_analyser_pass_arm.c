@@ -38,6 +38,7 @@
 #include "band_rig.h"
 #include "button_look.h"
 #include "greatest.h"
+#include "rx_bound.h"
 
 #include "analyser_pass.h"
 #include "analyser_screen.h"
@@ -95,6 +96,7 @@ static void fresh(void)
     gfx_canvas_init(&cv, fb, W, H, W);
     ui_theme_set(UI_THEME_DARK);
     ui_text_set_language(UI_LANG_EN);
+    rx_bound_mapped();
     rxp_ui_feed(&f);
     analyser_pass_leave();
     drain();

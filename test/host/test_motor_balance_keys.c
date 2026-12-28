@@ -11,6 +11,7 @@
  * - the_rotor_keys_set_balances_rotor
  * - a_change_with_runs_taken_says_they_clear
  * - a_tap_on_the_count_opens_its_keypad_while_safe
+ * - the_counts_keypad_leaves_no_guide
  * - armed_the_count_opens_no_keypad_and_says_why
  * - the_keypad_closes_on_cancel_back_and_arm
  * - the_next_key_is_drawn_in_the_ok_colour
@@ -244,6 +245,20 @@ TEST_CASE(a_tap_on_the_count_opens_its_keypad_while_safe)
     (void)balance_screen_set_blades(2);
 }
 
+/* The keypad covers what the guide's marks point at: no page, so the band
+ * has no "?" until it closes. */
+TEST_CASE(the_counts_keypad_leaves_no_guide)
+{
+    fresh_tab();
+    CHECK_EQ(scr->help_count(), 2);
+    tap_key(MBAL_KEY_BL_VAL);
+    CHECK(mbal_kp_shown());
+    CHECK_EQ(scr->help_count(), 0);
+    kp_tap(UI_KEY_CANCEL);
+    CHECK(!mbal_kp_shown());
+    CHECK_EQ(scr->help_count(), 2);
+}
+
 TEST_CASE(armed_the_count_opens_no_keypad_and_says_why)
 {
     fresh_tab();
@@ -400,6 +415,7 @@ int main(void)
     RUN(the_rotor_keys_set_balances_rotor);
     RUN(a_change_with_runs_taken_says_they_clear);
     RUN(a_tap_on_the_count_opens_its_keypad_while_safe);
+    RUN(the_counts_keypad_leaves_no_guide);
     RUN(armed_the_count_opens_no_keypad_and_says_why);
     RUN(the_keypad_closes_on_cancel_back_and_arm);
     RUN(the_next_key_is_drawn_in_the_ok_colour);

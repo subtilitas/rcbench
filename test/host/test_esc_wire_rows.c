@@ -174,6 +174,26 @@ TEST_CASE(every_tab_of_every_firmware_selects_and_opens_its_last_row)
     every_tab_reached(EW_FW_E32, 17u);
 }
 
+/* BLHeli_S names its field CENTRE in the backup files; the row reads
+ * CENTER. */
+TEST_CASE(the_center_throttle_row_reads_center)
+{
+    int rows = 0;
+
+    read_as(EW_FW_S, 33u);
+    for (int tab = 1; tab < ewp_s.tab_count; ++tab) {
+        ewp_row_t r;
+
+        for (int i = 0; ewp_row(tab, i, &r); ++i) {
+            if (r.f->off == 0x21u) {
+                CHECK_STR_EQ(ewp_row_name(&r), "CENTER THROTTLE");
+                ++rows;
+            }
+        }
+    }
+    CHECK_EQ(rows, 1);
+}
+
 TEST_CASE(a_layout_with_no_field_names_shows_bytes)
 {
     read_as(EW_FW_S, 34u);
@@ -344,6 +364,7 @@ int main(void)
     RUN(every_field_of_a_written_layout_is_in_one_tab);
     RUN(every_escape32_key_is_in_one_tab);
     RUN(every_tab_of_every_firmware_selects_and_opens_its_last_row);
+    RUN(the_center_throttle_row_reads_center);
     RUN(a_layout_with_no_field_names_shows_bytes);
     RUN(the_warning_page_has_room_for_every_second_look_field);
     RUN(the_controls_stay_above_the_alert_band);

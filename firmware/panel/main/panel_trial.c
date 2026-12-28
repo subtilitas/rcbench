@@ -30,6 +30,7 @@
 #include "panel.h"
 #include "panel_boot.h"
 #include "rcbench_version.h"
+#include "start_reason.h"
 #include "ui_screen.h"
 #include "ui_text.h"
 
@@ -53,6 +54,7 @@ static fw_trial_t s_trial;
 static void report(fw_boot_t r, const char *other)
 {
     char line[ALERT_MAX];
+    const bool good = r == FW_BOOT_UPDATED;
     switch (r) {
     case FW_BOOT_UPDATED:
         snprintf(line, sizeof(line), TR(ALERT_FW_UPDATED),
@@ -72,8 +74,9 @@ static void report(fw_boot_t r, const char *other)
     }
     if (ui_router_current() == SCREEN_SPLASH) {
         snprintf(s_boot_alert, sizeof(s_boot_alert), "%s", line);
+        s_boot_good = good;
     } else {
-        ui_router_set_alert(line);
+        start_note_show(line, good);
     }
 }
 

@@ -17,8 +17,7 @@ Drehung auf MOTOR & ESC und SERVO LIVE, die Bildschirmtaste, die Navigation
 der Menüs und Listen des Panels mit SET eines Werts und der Strom des
 Panel-Bildschirms zum Dial ([Das Panel](#das-panel)); und das
 Firmware-Update über BLE von SETUP > UPDATES > EINZELNE UPDATES ([Update über Bluetooth
-LE](#update-über-bluetooth-le)). Die Bildschirme der Programmer (KST,
-Hitec, ESC) und das Pairing folgen in späteren Schritten.
+LE](#update-über-bluetooth-le)). Auf den Bildschirmen der Programmer (KST, Hitec, ESC) bewegt das Dial nichts, ein Pairing gibt es nicht.
 
 Dieselbe Firmware baut für ein zweites Gerät, den Guition-JC3636K518C-Knopf
 ([Der Guition K518](#der-guition-k518)). Wo ein Abschnitt kein Gerät nennt,
@@ -90,7 +89,7 @@ des anderen.
 | Außerdem auf dem Board | ein ESP32-U4WDH mit seinem Audio-Image ab Werk, ein DAC (Digital-Analog-Wandler) an einer 3,5mm-Buchse, microSD, ein Mikrofon | von rcbench nicht benutzt |
 
 Die Pins stehen in `firmware/nodecore/include/nc_board_k518.h`. Das Image hat
-871.264 Bytes, 27,7% des Update-Slots von 3.145.728 Bytes.
+873.008 Bytes, 27,8% des Update-Slots von 3.145.728 Bytes.
 Die oberen 8MB des Flashs bleiben frei. Die Kapazität des Akkus, der
 Ladestrom des TP4055 und die Board-Revision (V1.0 oder V2.0) sind
 unbekannt.
@@ -309,7 +308,7 @@ Guition JC3636K518C (K518)".
      write-flash 0x0 rcbench-dial-k518-merged-0.24.1-rc8.bin
    ```
 
-4. Der K518 startet neu und zeigt `NICHT GEBUNDEN` und seinen Namen,
+4. Der K518 startet neu und zeigt `OHNE PANEL` und seinen Namen,
    `DIAL-` und die letzten 4 Hex-Ziffern seiner Adresse.
 
 Das zusammengeführte Image schreibt die Partitionstabelle, also wird der
@@ -341,8 +340,7 @@ Tippen, also nimmt er nie ein Update an.
 Das Dial ist kein Sicherheitsgerät. Diese Regeln gehören dem Panel, und
 das Panel wendet sie an ([Das Panel](#das-panel)):
 
-- Ein Ereignis des Dial schaltet nie Spannung oder Leistung ein. ARM,
-  SUPPLY ON, PROG 5V und WRITE bleiben die 2s-Holds des Panels. STOP gibt es
+- Ein Ereignis des Dial schaltet nie Spannung oder Leistung ein. ARM, AUSGANG EIN, PROG 5V und SCHREIBEN bleiben die 2s-Holds des Panels. STOP gibt es
   nur am Panel.
 - Der Link ist relativ: Jedes EVENT trägt den Rastungszähler des Dial, nie
   einen Wert. Das erste Paket nach einem Connect, ein Paket mehr als 300ms
@@ -361,7 +359,7 @@ das Panel wendet sie an ([Das Panel](#das-panel)):
 - Die Bildschirmtaste im Zustand ARMED: Auf MOTOR & ESC geht das Gas beim
   Drücken oder Berühren auf 0%, nicht beim Loslassen. Ein Finger, der
   abrutscht oder den das Glas des K518 verliert, nimmt das nicht zurück. Auf
-  SERVO ist ein Loslassen vor 1s CENTER: Es bewegt das Servo und ist kein
+  SERVO ist ein Loslassen vor 1s ZENTRIEREN: Es bewegt das Servo und ist kein
   Stopp. Ein Halten von 1s macht auf beiden DISARM.
 - Das Dial sendet diese 0% auch, solange die Pakete des Panels ihm den
   Bildschirm oder ARMED noch nicht genannt haben. Auf MOTOR & ESC bei SAFE
@@ -371,7 +369,7 @@ das Panel wendet sie an ([Das Panel](#das-panel)):
   voller Funkpuffer verzögert es, und das nächste EVENT, 5ms später, trägt
   es. Auf eine verlorene Verbindung wartet es bis zu 1.000ms. Wartende 0%
   verfallen, sobald das Dial einen anderen Bildschirm liest. Das Panel nimmt
-  dieses PRESS nur als die 0%, nie als CENTER, SELECT oder Antwort, auch wenn
+  dieses PRESS nur als die 0%, nie als ZENTRIEREN, SELECT oder Antwort, auch wenn
   es den Bildschirm gewechselt hat und das SCREEN dazu noch auf dem Weg zum
   Dial ist. Ein Panel bis v0.24.1-rc7 nimmt es als PRESS auf seinem neuen
   Bildschirm. Nach 1.000ms ohne EVENT hat das Panel einen Prüfstand auf ARMED auf SAFE geschaltet.
@@ -412,7 +410,7 @@ SHA-256-Summen in `SHA256SUMS`.
    ```
 
    esptool 5 schreibt den Befehl `write-flash`, esptool 4 `write_flash`.
-4. Das Dial startet neu und zeigt `NICHT GEBUNDEN` und seinen Namen, `DIAL-`
+4. Das Dial startet neu und zeigt `OHNE PANEL` und seinen Namen, `DIAL-`
    und die letzten 4 Hex-Ziffern seiner Adresse.
 
 Das zusammengeführte Image schreibt die Partitionstabelle, also wird der
@@ -443,7 +441,7 @@ Konsole, `rcbench-dial-hooks-merged-<version>.bin` und
 
 Die Partitionstabelle (`firmware/dial/partitions.csv`) enthält den NVS, zwei
 Anwendungsslots von 3.072kB und ihre otadata. Das Image hat
-860.160 Bytes, 27,3% eines Slots; die acht Fonts der Faces sind 250.716
+861.568 Bytes, 27,4% eines Slots; die acht Fonts der Faces sind 250.716
 Bytes davon und die Ring-Tabellen 25.044. Sein statischer RAM: 216.614 von
 341.760 Bytes internem DRAM und IRAM, darunter der Frame von 115.200 Bytes.
 Den Heap, den NimBLE zur Laufzeit nimmt, hat niemand gemessen; das Log beim
@@ -572,13 +570,13 @@ und sind die Schritte davor erledigt, trägt seine Karte dasselbe Halten
 ([Bildschirme, Die Schritte](Screens-de.md#die-schritte)).
 
 1. Das Dial ist gebunden und verbunden, der Prüfstand ist SAFE. Die Zeile
-   zeigt `Dial: 0.23.18. Release: 0.24.1-rc8.` und `2s HALTEN ZUM DIAL-UPDATE`.
+   zeigt `Dial: 0.24.0. Release: 0.24.1.` und `2s HALTEN ZUM DIAL-UPDATE`.
 2. Das Halten von 2s beendet den Knopf-Link des Dial. Das Panel verbindet
    sich mit dem Update-Dienst des Dial und sendet BEGIN: Art DIAL, Größe,
    Version und den SHA-256 des Images.
 3. Das Dial prüft die Art, die Größe gegen seinen Slot von 3.145.728 Bytes
-   und die Version. Dann zeigt es 30s lang `UPDATE`, `v0.23.18 AUF
-   v0.24.0`, `DRÜCKEN: ANNEHMEN`, die verbleibenden Sekunden und
+   und die Version. Dann zeigt es 30s lang `UPDATE`, `v0.24.0 AUF
+   v0.24.1`, `DRÜCKEN: ANNEHMEN`, die verbleibenden Sekunden und
    `HALTEN: ABLEHNEN`. Vor der Antwort wird nichts gelöscht. Die
    Versionen sind MAJOR.MINOR.PATCH: BLE OTA trägt kein rc, ein Release
    Candidate lautet also wie sein finales Release.
@@ -645,9 +643,9 @@ von ESP-IDF; seine Tiefe ist nicht gemessen. Ihr statischer RAM sind
 
 SETUP > WIRELESS > DIAL enthält die Zeilen des Dial
 ([Bildschirme](Screens-de.md#wireless-die-imu-und-das-dial)): Dial EIN oder AUS
-(ab Werk AUS), DIAL SUCHEN, GEBUNDENES DIAL, DIAL-MODELL, DIAL-AKKU und die
+(ab Werk AUS), Dial suchen, Gebundenes Dial, Dial-Modell, Dial-Akku und die
 Schritte einer Rastung, 0.5%, 1%, 2% oder 5% Gas (ab Werk 1%) und 0.5°, 1°,
-2° oder 5° Hornwinkel (ab Werk 1°). DIAL-MODELL nennt das Board, das das
+2° oder 5° Hornwinkel (ab Werk 1°). Dial-Modell nennt das Board, das das
 INFO des verbundenen Dials nennt, `M5STACK DIAL` (Hardware 1) oder
 `GUITION K518` (Hardware 2). DIAL-AKKU liest den STATUS des Dials, nach
 INFO und alle 5.000ms, solange es verbunden ist, bei LOW oder EMPTY alle
@@ -669,7 +667,7 @@ Panels, mit einem Connect oder Scan zur Zeit zwischen ihnen.
 
 ### Suchen und Binden
 
-DIAL SUCHEN öffnet SEARCH ([Bildschirme](Screens-de.md#wireless-search))
+Dial suchen öffnet SEARCH ([Bildschirme](Screens-de.md#wireless-search))
 und sucht 10.000ms nach bis zu 8 Geräten, die den dialknob-Dienst senden,
 das stärkste zuerst, mit Namen und RSSI; SEARCH zählt die verbleibenden
 Sekunden. Ist der Prüfstand ARMED oder wartet ein Arm, wird die Suche
@@ -677,8 +675,8 @@ abgelehnt, und das Band zeigt
 `KEINE DIAL-SUCHE BEI ARMED: SCHALTE ERST AUF SAFE`; bevor Bluetooth LE
 läuft, zeigt es `KEINE DIAL-SUCHE, BLUETOOTH NICHT BEREIT: WARTE ODER STARTE DAS PANEL NEU`. SEARCH öffnet
 in jedem Fall, mit der letzten Liste. Eine bei SAFE gestartete Suche endet
-beim Schalten auf ARMED, und SEARCH und DIAL SUCHEN zeigen
-`DURCH ARM BEENDET`. GEBUNDENES DIAL öffnet SEARCH mit der Liste der
+beim Schalten auf ARMED, und SEARCH und Dial suchen zeigen
+`DURCH ARM BEENDET`. Gebundenes Dial öffnet SEARCH mit der Liste der
 letzten Suche, ohne Suche, oder mit dem Grund, warum es keins listet:
 `NOCH KEINE SUCHE: AKTUALISIEREN ANTIPPEN`, `KEINS GEFUNDEN`.
 AKTUALISIEREN auf SEARCH startet eine neue Suche mit denselben
@@ -697,7 +695,7 @@ Eine Bindung, die der Controller ablehnt, weil zuerst eine Suche startete
 oder sich die Liste darunter änderte, zeigt dieselben Texte, und die
 Konsole schreibt `dial: bind of n refused`. Ein gebundenes Dial schreibt
 `dial: bound <Adresse> <Name>`.
-Ein Tippen auf DIAL SUCHEN oder AKTUALISIEREN, während eine Suche läuft,
+Ein Tippen auf Dial suchen oder AKTUALISIEREN, während eine Suche läuft,
 startet keine; das Band zeigt `SUCHE LÄUFT: SIE ENDET SPÄTESTENS NACH 10s`.
 
 BINDUNG LÖSEN auf SEARCH, 2s gehalten, vergisst das gebundene Dial: Die
@@ -764,14 +762,14 @@ als Schritt des Fokus; alle anderen nehmen keine an.
 
 | Geste | MOTOR & ESC, ARMED | SERVO LIVE, ARMED | SAFE, oder ein anderer Bildschirm |
 | --- | --- | --- | --- |
-| PRESS: Bildschirmtaste vor 1.000ms losgelassen; auf MOTOR & ESC beim Drücken | Gas 0% | CENTER | nichts |
+| PRESS: Bildschirmtaste vor 1.000ms losgelassen; auf MOTOR & ESC beim Drücken | Gas 0% | ZENTRIEREN | nichts |
 | HOLD: Bildschirmtaste 1.000ms gedrückt | DISARM | DISARM; eine laufende Folge ARM + START endet mit allen Ausgängen aus, auch vor ARMED | nichts; BACK auf einem Bildschirm, den das Dial navigiert |
 
 Auf MOTOR & ESC schaltet ein HOLD auch DISARM, solange ein ARM unterwegs
 ist, angefragt und noch nicht bestätigt, und beendet einen ESC-STICK-Lauf
-wie ABORT, auch in ARMING: Nach einem HOLD schaltet der Prüfstand nie auf ARMED.
+wie ABBRECHEN, auch in ARMING: Nach einem HOLD schaltet der Prüfstand nie auf ARMED.
 Ein HOLD und die 0% des Gases wirken in jedem Frame, auch bei offener
-Hilfeblase; CENTER nur in einem Frame, dessen Drehung das Panel nimmt. Ein Frame ohne Eingabe lässt eine offene
+Hilfeblase; ZENTRIEREN nur in einem Frame, dessen Drehung das Panel nimmt. Ein Frame ohne Eingabe lässt eine offene
 Hilfeblase offen. Die gehaltenen Zustände von Taste und Touch im EVENT werden nie als
 Druck oder Berührung gelesen, eine am Dial gehaltene Taste ist also kein
 Halten am Panel: ARM und jedes andere 2s-Halten bleiben beim Panel.
@@ -784,12 +782,13 @@ Bildschirme:
 | Bildschirm | Einträge, in Drehrichtung |
 | --- | --- |
 | das Menü | seine 7 Kacheln, Zeile für Zeile |
-| die Kacheln von SETUP | die Kacheln, dann SAVE, solange Speichern angeboten ist |
-| eine Liste von SETUP | ihre Zeilen, dann RESET und SAVE; auf SENSORS und WIRELESS zuerst die Einträge links; keine, solange die Tastatur einer Zeile offen ist |
-| SERVO | die 8 Kacheln, dann SETTINGS; die offene SETTINGS-Liste wie eine Liste von SETUP |
-| OUTPUTS, Platinenansicht | das Feld der Protokollliste, CLEAR ALL, solange angeboten, dann je eine Pin-Taste |
+| die Kacheln von SETUP | die Kacheln, dann SPEICHERN, solange Speichern angeboten ist |
+| eine Liste von SETUP | ihre Zeilen, dann ZURÜCKSETZEN und SPEICHERN; auf SENSORS und WIRELESS zuerst die Einträge links; keine, solange die Tastatur einer Zeile offen ist |
+| SERVO | MODELL, die 8 Funktionskacheln, SERVO MODUL, dann EINSTELLUNGEN; die offene Liste davon wie eine Liste von SETUP |
+| SERVO > MODELL | die Bedienelemente der Seite oder der Liste darüber |
+| OUTPUTS, Platinenansicht | das Feld der Protokollliste, ALLE LÖSCHEN, solange angeboten, dann je eine Pin-Taste |
 | SEARCH | die gefundenen Geräte, dann AKTUALISIEREN; bei offener Bindungsfrage ABBRECHEN und BINDEN, der Fokus auf ABBRECHEN |
-| die Warnung beim Verlassen | STAY, DISCARD, SAVE |
+| die Warnung beim Verlassen | BLEIBEN, VERWERFEN, SPEICHERN |
 
 | Geste | Navigation | SET |
 | --- | --- | --- |
@@ -810,8 +809,8 @@ selben Frame. Die Zeile im Fokus rollt zuerst ins Bild, auch wenn ein Finger
 die Liste seitdem gerollt hat; ein Punkt neben dem Eintrag oder außer Sicht
 wird nie getippt, und der Druck tut dann nichts. Ein 2s-Halten am Panel braucht den Kontakt 2s lang über
 Frames, also wird vom Dial aus kein Halten vollendet: ARM, Spannung EIN,
-WRITE n VALUES und das Löschen bleiben beim Panel. Ein SELECT auf eine
-Halte-Taste wie CLEAR ALL auf OUTPUTS zeigt den Hinweis, den das Panel bei
+n WERTE SCHREIBEN und das Löschen bleiben beim Panel. Ein SELECT auf eine
+Halte-Taste wie ALLE LÖSCHEN auf OUTPUTS zeigt den Hinweis, den das Panel bei
 jedem Tippen zeigt. Auf den Kacheln von SERVO beendet ein HOLD zuerst eine
 laufende Folge ARM + START, wie auf jedem SERVO-Bildschirm; BACK folgt nur,
 wo es nichts gestoppt hat.
@@ -837,8 +836,7 @@ Dimmen nach: Eine Drehung, ein PRESS oder ein HOLD des Dial weckt ein
 gedimmtes Panel und startet seine Minuten neu, wie eine Berührung. Auf
 einem gedimmten Panel mit ruhendem Prüfstand tut die Eingabe, die es
 geweckt hat, sonst nichts: Sie öffnet, bewegt und stellt nichts ein. Auf
-einem Prüfstand, der nicht ruht, wirkt sie sofort; ein PRESS für 0% oder
-CENTER auf einem ARMED-Prüfstand wird also nie verschluckt, und ein HOLD
+einem Prüfstand, der nicht ruht, wirkt sie sofort; ein PRESS für 0% oder ZENTRIEREN auf einem ARMED-Prüfstand wird also nie verschluckt, und ein HOLD
 auf MOTOR & ESC oder einem SERVO-Bildschirm wirkt immer.
 
 Das Dial zeigt das NAV-Face, solange es den Fokus bewegt, mit dem Namen des
@@ -979,7 +977,7 @@ Endwerte kommen aus dem SCALE-Paket des Panels:
 | ESC-Temperatur | TEMP | 120°C |
 | Soll-Winkel | ACCENT | -`travel` bis +`travel`: die Mitte ist ein halber Ring |
 | gemessener Winkel | MEASURED | -`travel` bis +`travel` |
-| Puls | LILAC | `us_min` bis `us_max` |
+| Puls | ACCENT | `us_min` bis `us_max` |
 | Spannung, Strom, Leistung der Schiene | VOLT, CURR, POWER | SCALE `rail_mv`, `rail_ca`, ihr Produkt |
 
 Ein Endwert von 0 oder kein SCALE seit dem Verbinden lässt seinen Ring bei
@@ -1113,7 +1111,7 @@ verschiedener Reihenfolge; GPIO1 ist in beiden Fällen der Pin dieser Nummer.
   UPDATES, IMU, der Rasteransicht von OUTPUTS, den Programmern (KST, Hitec,
   ESC) und den eigenen Listen und Reitern der Prüfstandsbildschirme bewegt
   es keinen Fokus; ein HOLD tut dort auf einem SAFE-Prüfstand nichts.
-- Eine Liste nimmt den Fokus für 64 Einträge, RESET und SAVE darunter; die
+- Eine Liste nimmt den Fokus für 64 Einträge, ZURÜCKSETZEN und SPEICHERN darunter; die
   letzten Zeilen einer längeren Liste erreicht das Dial nicht.
 - Ein Pixel, das der Bildschirm unter dem Rahmen genau in der Farbe des
   Rahmens malt (der Akzent mit gekipptem untersten Bit), gilt als Rahmen
@@ -1160,14 +1158,14 @@ verschiedener Reihenfolge; GPIO1 ist in beiden Fällen der Pin dieser Nummer.
 - Die Latenz von der Drehung zum Ausgang über Funk ist nicht gemessen; die Station misst sie
   mit dem Test-Build, sobald das Dial an ihrem USB hängt.
 - Die Rate des Updates über BLE über die
-  ESP32-C6-Verbindung des Panels, die Dauer einer Übertragung von 840kB und
+  ESP32-C6-Verbindung des Panels, die Dauer einer Übertragung von 862kB und
   ein Rollback am Dial sind nicht gemessen.
 - Das Dial prüft Art, Chip und Segmente des Images, nicht seine Herkunft:
   Ein Central in Reichweite kann jedes Dial-Image anbieten, auch ältere,
   und ein Druck installiert es.
-- Kein Schlaf, keine Stufen des Hintergrundlichts und keine automatische
-  Abschaltung: Das M5Stack Dial bleibt an bis `AUS` in der Wahl beim Ausschalten,
-  bis RST oder bis die Zelle leer ist. Die Laufzeit mit einer Zelle ist nicht gemessen.
+- Kein Schlaf und keine Stufen des Hintergrundlichts. Mit einem Panel verbunden
+  bleibt das M5Stack Dial an bis `AUS` in der Wahl beim Ausschalten, RST oder leerer Zelle; ohne Panel
+  schaltet es sich nach 120s aus ([Ohne Panel](#ohne-panel)). Die Laufzeit mit einer Zelle ist nicht gemessen.
 
 ### Grenzen des K518
 

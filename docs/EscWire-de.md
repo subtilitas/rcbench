@@ -67,19 +67,19 @@ Der Streifen zeigt das Ziel der Sitzung, zum Beispiel `ZIEL GPIO 0 SLOT 1`, am r
 | Zeile | Bereich | Vorgabe |
 |---|---|---|
 | ZIEL | Gas-Slots und DShot-Ports, dann die Ports des Servo Moduls mit einem ESC-Ziel (`MODUL S1` bis `MODUL S9`) | der erste |
-| VERSORGUNG | SWITCHED, BY HAND | SWITCHED |
+| VERSORGUNG | GESCHALTET, VON HAND | GESCHALTET |
 | SPANNUNG | 3,00V, oder die untere Grenze von SUPPLY, falls höher, bis zur oberen Grenze von SUPPLY für diese Platine und diese Einstellung | Sollwert von SUPPLY |
 | STROMBEGRENZUNG | 0,05A, oder die untere Grenze von SUPPLY, falls höher, bis zur oberen Grenze von SUPPLY für diese Platine und diese Einstellung | Sollwert von SUPPLY |
 | EINSTIEGSZEIT | 0,5s bis 120s | 3,0s |
 | AUS-ZEIT | 0s bis 10s | 1,0s |
 
-Die Sitzung hat keine Vorgabespannung. SPANNUNG und STROMBEGRENZUNG folgen SUPPLY, bis du auf eine Zahl tippst und einen anderen Wert eingibst. VERSORGUNG behält die letzte Wahl auch nach einem Neustart des Panels im nichtflüchtigen Speicher (NVS-Schlüssel `escw_by_hand`). Ohne gespeicherten Wert beginnt sie mit SWITCHED. SWITCHED nutzt den PD mini. BY HAND legt die Leitung auf high und wartet höchstens 60s auf `VERSORGUNG EIN`.
+Die Sitzung hat keine Vorgabespannung. SPANNUNG und STROMBEGRENZUNG folgen SUPPLY, bis du auf eine Zahl tippst und einen anderen Wert eingibst. VERSORGUNG behält die letzte Wahl auch nach einem Neustart des Panels im nichtflüchtigen Speicher (NVS-Schlüssel `escw_by_hand`). Ohne gespeicherten Wert beginnt sie mit GESCHALTET. GESCHALTET nutzt den PD mini. VON HAND legt die Leitung auf high und wartet höchstens 60s auf `VERSORGUNG EIN`.
 
-Nimm den Propeller ab. Schließe nur Signal und Masse an: Ein BEC (Battery Eliminator Circuit) auf der Mittelader des ESC würde sonst die Versorgungsschiene des Prüfstands speisen. Stecke Servos ab. Halte die rote Taste VERBINDEN 2s.
+Nimm den Propeller ab. Schließe nur Signal und Masse an: Ein BEC (Battery Eliminator Circuit) auf der Mittelader des ESC würde sonst die Versorgungsschiene des Prüfstands speisen. Stecke Servos ab. VERBINDEN ist ein 2s-Halten, von Grün zu Rot.
 
 ![Verbinden](img/de/motor-wire-connect.png)
 
-![Verbinden, BY HAND](img/de/motor-wire-hand.png)
+![Verbinden, VON HAND](img/de/motor-wire-hand.png)
 
 ![Tastenfeld Spannung](img/de/motor-wire-keypad.png)
 
@@ -93,7 +93,7 @@ Nimm den Propeller ab. Schließe nur Signal und Masse an: Ein BEC (Battery Elimi
 
 ### An einem Port des Servo Moduls
 
-Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servo Moduls durch den Seitentunnel ([Servo Modul](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls)). Die Zeile zeigt `MODUL S3`, in der Warnfarbe, solange CONNECT dort abgewiesen wird. CONNECT ist dann grau, und ein Druck nennt den Grund, zum Beispiel `MODUL S3: DAS SERVO MODUL IST ARMED. TIPPE ERST AUF DISARM`. Gründe: kein Tunnel zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als 4, kein ESC-Ziel auf dem Pin, ein BEC am Port, der STOP, die Bank ARMED, das Modul nicht SAFE, ein anderer Programmierer an einem Modulport. An einem Modulport nimmt SPANNUNG 0.80V bis 8.40V, den Bereich des Sollwerts der Schiene, und STROMBEGRENZUNG 0.05A bis 3.00A ohne Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für die eigenen Ports des Panels. Nicht eingegebene Werte für VOLTAGE und CURRENT LIMIT folgen auf einem Modul-Port nicht dem Sollwert des Bildschirms SUPPLY: sie behalten ihre Werte, gehalten in diesen Bereichen. SWITCHED nimmt die Versorgung aus der Schiene des Moduls: eine andere Spannung als der Sollwert der Schiene wird abgewiesen, solange ein anderer Modulport an ist (`ESC MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM BY HAND`). Ein Tunnelfehler in einer Sitzung ist ein Fehler: jeder Ausgang geht an beiden IOmcus aus.
+Ein Eintrag `MODUL S<k>` führt die Sitzung am IOmcu des Servo Moduls durch den Seitentunnel ([Servo Modul](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls)). Die Zeile zeigt `MODUL S3`, in der Warnfarbe, solange VERBINDEN dort abgewiesen wird. CONNECT ist dann grau, und ein Druck nennt den Grund, zum Beispiel `MODUL S3: DAS SERVO MODUL IST ARMED. TIPPE ERST AUF DISARM`. Gründe: kein Tunnel zum Modul, der IOmcu des Moduls in 2500ms nicht gelesen, eine andere Platine als 4, kein ESC-Ziel auf dem Pin, ein BEC am Port, der STOP, die Bank ARMED, das Modul nicht SAFE, ein anderer Programmierer an einem Modulport. An einem Modulport nimmt SPANNUNG 0.80V bis 8.40V, den Bereich des Sollwerts der Schiene, und STROMBEGRENZUNG 0.05A bis 3.00A ohne Strombegrenzung des Panels; die Grenzen von SUPPLY gelten nur für die eigenen Ports des Panels. Nicht eingegebene Werte für VOLTAGE und CURRENT LIMIT folgen auf einem Modul-Port nicht dem Sollwert des Bildschirms SUPPLY: sie behalten ihre Werte, gehalten in diesen Bereichen. GESCHALTET nimmt die Versorgung aus der Schiene des Moduls: eine andere Spannung als der Sollwert der Schiene wird abgewiesen, solange ein anderer Modulport an ist (`ESC MIT 7.40V SCHALTET S1, S9 AUS. SCHALTE SIE ERST AUS, ODER NIMM VON HAND`). Ein Tunnelfehler in einer Sitzung ist ein Fehler: jeder Ausgang geht an beiden IOmcus aus.
 
 ## Die Einstellungen
 
@@ -245,9 +245,9 @@ Liefert ein AM32 beim Auslesen seiner Einstellungen 0xFF, bietet er nur BACKUP Z
 
 ZURÜCK öffnet die Bestätigung VERLASSEN. Halte die Taste 2s: Der ESC verlässt seinen Bootloader, die Leitung geht auf low, das Netzteil wird ausgeschaltet, und der Pin wird wieder seinem Ausgang zugeordnet. Nicht geschriebene Änderungen gehen verloren.
 
-Bei einem gelöschten AM32 weist die Bestätigungsseite darauf hin, dass der ESC bis BACKUP ZURÜCKSPIELEN gelöscht bleibt, der Pin zurückgegeben und das Netzteil ausgeschaltet wird. Das Halten sendet CLOSE. Bei BY HAND fordert die Seite dich auf, die Stromversorgung des ESC zu trennen.
+Bei einem gelöschten AM32 weist die Bestätigungsseite darauf hin, dass der ESC bis BACKUP ZURÜCKSPIELEN gelöscht bleibt, der Pin zurückgegeben und das Netzteil ausgeschaltet wird. Das Halten sendet CLOSE. Bei VON HAND fordert die Seite dich auf, die Stromversorgung des ESC zu trennen.
 
-ESCape32 hat keinen LEAVE-Befehl über die Signalleitung. Die Sitzung endet durch Aus- und Einschalten der Stromversorgung. SWITCHED parkt die Leitung und schaltet das Netzteil aus. BY HAND parkt die Leitung und fordert dich auf, die Stromversorgung des ESC zu trennen.
+ESCape32 hat keinen LEAVE-Befehl über die Signalleitung. Die Sitzung endet durch Aus- und Einschalten der Stromversorgung. GESCHALTET parkt die Leitung und schaltet das Netzteil aus. VON HAND parkt die Leitung und fordert dich auf, die Stromversorgung des ESC zu trennen.
 
 ![Verlassen](img/de/motor-wire-am-leave.png)
 
@@ -265,7 +265,7 @@ Nach einem Stopp oder Fehler bleibt SUPPLY OFF auf der Seite SUPPLY eingerastet,
 
 Ein gehaltener Pin im Zustand `OPEN`, ohne Stopp und ohne laufenden Vorgang, hat eine eigene Seite. Sie erscheint nach ABBRECHEN, nach STOP LÖSEN oder nach einem abgelehnten ENTER. Der Ablehnungsgrund steht dort, etwa ein fehlender PD mini oder eine Spannung zu nah an der Quellspannung. VERSORGUNG, SPANNUNG, STROMBEGRENZUNG, EINSTIEGSZEIT und AUS-ZEIT sind nur lesbar. Die Seite bietet NEUSTART mit einem 2s-Halten von Grün zu Rot und PIN ZURÜCK an. Nach einem Stopp oder Fehler, auch nach STOP LÖSEN, steht jedoch nur PIN ZURÜCK zur Verfügung.
 
-NEUSTART sendet die aktuellen Werte der Sitzung. Diese folgen SUPPLY bis zu einer eigenen Eingabe; es sind nicht die Werte des letzten VERBINDEN. BY HAND zeigt weder Spannung noch Strombegrenzung. Ändert sich ein Wert während des Haltens, wird das Halten abgebrochen. Nach ABBRECHEN nennt die Meldung dies als Ursache. ZURÜCK nennt die Taste, die den jeweiligen Schritt beendet.
+NEUSTART sendet die aktuellen Werte der Sitzung. Diese folgen SUPPLY bis zu einer eigenen Eingabe; es sind nicht die Werte des letzten VERBINDEN. VON HAND zeigt weder Spannung noch Strombegrenzung. Ändert sich ein Wert während des Haltens, wird das Halten abgebrochen. Nach ABBRECHEN nennt die Meldung dies als Ursache. ZURÜCK nennt die Taste, die den jeweiligen Schritt beendet.
 
 Eine Meldung bleibt während des Schritts, in dem sie entstand, und auf der anschließenden Seite sichtbar. Der nächste Druck auf eine sichtbare Taste löscht sie; ein Druck auf eine leere Stelle tut dies nicht. Erscheint VERBINDEN mit freiem Pin und ohne laufenden Vorgang, werden alle Meldungen gelöscht, außer `LEFT`, dem Verbindungszustand und dem Fehler, der den Vorgang beendet hat. Dieser Fehler verschwindet beim nächsten Tastendruck. Ein Verbindungsverlust schließt in jedem Schritt offene Tastenfelder, Auswahllisten und Bestätigungsseiten. Seine Meldung ersetzt die Meldung zu ABBRECHEN.
 
@@ -279,7 +279,7 @@ Hält ein anderer Programmierzugriff den Pin, etwa die Prüfstandskonsole oder e
 
 ![Pin gehalten nach einem Stop](img/de/motor-wire-held-stop.png)
 
-![Pin gehalten, BY HAND](img/de/motor-wire-held-hand.png)
+![Pin gehalten, VON HAND](img/de/motor-wire-held-hand.png)
 
 ![Pin kam nicht zurück](img/de/motor-wire-not-back.png)
 

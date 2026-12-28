@@ -279,7 +279,10 @@ TEST_CASE(where_no_grant_goes_the_card_asks_and_ready_says_so)
             }
             run_for(500u);
             CHECK(srn_card_here());
-            CHECK_STR_EQ(arm_row(k_fn[f]), "2s HERE, 2s ON NODE");
+            /* The set point refuses the hold by a row of its own: ARM waits
+             * on it behind a dash. */
+            CHECK_STR_EQ(arm_row(k_fn[f]),
+                         why == 2 ? "--" : "2s HERE, 2s ON NODE");
             srn_go_begin();
             CHECK(!servo_run_node_go(NULL));
             if (why == 1) {

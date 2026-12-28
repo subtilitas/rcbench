@@ -144,13 +144,13 @@ This way needs no browser and works without internet at the bench.
 
 | Asset | Holds | For |
 | --- | --- | --- |
-| `rcbench-iomcu-vX.Y.Z.zip` | `rcbench-iomcu-install.uf2`, `rcbench-iomcu.uf2`, `rcbench-iomcu-pt.uf2`, `rcbench-iomcu.bin`, `rcbench-iomcu.elf` | the IOmcu's USB load: `rcbench-iomcu-install.uf2` |
-| `rcbench-iomcu-rbmod-vX.Y.Z.zip` | the same five files, named `rcbench-iomcu-rbmod-*` | the IOmcu on the rbmod carrier ([Link: Boards with soldered pins](Link.md#boards-with-soldered-pins)): `rcbench-iomcu-rbmod-install.uf2` |
-| `rcbench-iomcu-rsn9-vX.Y.Z.zip` | the same five files, named `rcbench-iomcu-rsn9-*`, for 2MB flash | the RP2354B on the servo node(9x) ([Link: The servo node(9x)](Link.md#the-servo-node9x)): `rcbench-iomcu-rsn9-install.uf2` over the carrier's USB-C socket J301; BOOTSEL is SW202, RUN is SW201 |
-| `rcbench-iomcu-rsn9-console-vX.Y.Z.zip` | the same five files, named `rcbench-iomcu-rsn9-console-*` | the servo node(9x)'s console image ([The bench console](BenchConsole.md#bring-up-of-the-servo-node9x)): every link page from the USB port, with no confirmation ([Safety](Safety.md#the-servo-node9xs-console-image)) |
+| `rcbench-iomcu-vX.Y.Z.zip` | `rcbench-iomcu-install.uf2`, `rcbench-iomcu.uf2`, `rcbench-iomcu-pt.uf2`, `rcbench-iomcu.bin`, `rcbench-iomcu.elf`, the logic analyser image `rcbench-iomcu-la.uf2`, `.bin` and `.elf`, and the `.sig` files | the IOmcu's USB load: `rcbench-iomcu-install.uf2` |
+| `rcbench-iomcu-rbmod-vX.Y.Z.zip` | the same files, named `rcbench-iomcu-rbmod*` | the IOmcu on the rbmod carrier ([Link: Boards with soldered pins](Link.md#boards-with-soldered-pins)): `rcbench-iomcu-rbmod-install.uf2` |
+| `rcbench-iomcu-rsn9-vX.Y.Z.zip` | the same files without the logic analyser image, named `rcbench-iomcu-rsn9*`, for 2MB flash | the RP2354B on the servo node(9x) ([Link: The servo node(9x)](Link.md#the-servo-node9x)): `rcbench-iomcu-rsn9-install.uf2` over the carrier's USB-C socket J301; BOOTSEL is SW202, RUN is SW201 |
+| `rcbench-iomcu-rsn9-console-vX.Y.Z.zip` | the same files without the logic analyser image, named `rcbench-iomcu-rsn9-console*` | the servo node(9x)'s console image ([The bench console](BenchConsole.md#bring-up-of-the-servo-node9x)): every link page from the USB port, with no confirmation ([Safety](Safety.md#the-servo-node9xs-console-image)) |
 | `rcbench-panel-p4-vX.Y.Z.zip` | `flash_args`, `bootloader/bootloader.bin`, `partition_table/partition-table.bin`, `ota_data_initial.bin`, `rcbench-panel.bin`, `rcbench-panel-merged.bin`, `rcbench-panel.elf`, `NOTICE`, `LICENSE` | the panel's USB flash |
-| `rcbench-panel-p4-vX.Y.Z.bin` | the panel's application alone, with the two IOmcu images it offers over CAN | an update over Wi-Fi; not for USB |
-| `SHA256SUMS` | the SHA-256 (Secure Hash Algorithm) of the four files above | the check in step 1 |
+| `rcbench-panel-p4-vX.Y.Z.bin` | the panel's application alone, with the four IOmcu images it offers over CAN: the normal and the logic analyser image, each for the module and for the rbmod carrier | an update over Wi-Fi; not for USB |
+| `SHA256SUMS` | the SHA-256 (Secure Hash Algorithm) of every `.zip`, `.bin` and `.txt` file of the release | the check in step 1 |
 
 Tools: the RP2350's `RP2350` drive or `picotool` for the IOmcu,
 `esptool.py` for the panel (`pip install esptool`; ESP-IDF v6.1 carries
@@ -159,8 +159,8 @@ esptool 5.6.0). The `flash_args` file spells its options as esptool 5 does
 spelling, so `@flash_args` needs esptool 5 or later.
 `/dev/ttyACM0` below is `COMx` on Windows.
 
-1. In the download folder, `sha256sum -c SHA256SUMS` prints `OK` for each
-   of the four files.
+1. In the download folder, `sha256sum --ignore-missing -c SHA256SUMS` prints
+   `OK` for each file you downloaded.
 2. **IOmcu.** Unpack `rcbench-iomcu-vX.Y.Z.zip`, or on the rbmod carrier
    `rcbench-iomcu-rbmod-vX.Y.Z.zip` and its `rcbench-iomcu-rbmod-*` files in
    place of the names below. Hold BOOTSEL while
@@ -236,8 +236,8 @@ The update writes the slot the IOmcu does not run from. Its bindings, the
 supply's wiring and the current monitors' set-up stay: they are in the
 store partition at 0x3FC000, or before its first save in the old store at
 0x3FE000, and the update writes neither. The store record becomes version
-8 at the first save; an IOmcu image older than 0.22.0 reads no version 8
-record and starts as from an empty store. CANCEL on the question leaves
+9 at the first save; an IOmcu image older than link protocol 4.41 (0.23.17)
+reads no version 9 record and starts as from an empty store. CANCEL on the question leaves
 the IOmcu on its build; the panel asks again after its next start. Power
 lost during the update leaves the old image running, and the next link-up
 offers the update again. An IOmcu that missed the USB load of 0.19.0 has
@@ -324,7 +324,7 @@ idf.py -C firmware/panel -p /dev/ttyACM0 flash monitor
 
 The IOmcu build prints its own size check:
 
-    -- rcbench: image 279860 bytes, 13% of the 2084864 bytes of one slot
+    -- rcbench: image 346752 bytes, 16% of the 2084864 bytes of one slot
 
 **Watch for:** the module used for bring-up is a Waveshare RP2350-CAN with
 **4MB**, while `PICO_BOARD` defaults to a board file claiming **16MB**. The
@@ -454,7 +454,7 @@ is not traced:
 |---|---|
 | Panel end | **GPIO28**, IO28 of the 12-pin header P3 of the 7-inch ESP32-P4 board (`PANEL_HEARTBEAT_PIN` in `board_pins.h`). |
 | IOmcu end | **GPIO 3** |
-| Through | the retriggerable monostable, once one exists. It is on no board, so the bring-up bench runs a direct wire and has no hardware backstop. The wire covers a panel that stops beating while the IOmcu is healthy: it switches to SAFE after 150ms of silence. What is uncovered is a panel that stops beating while the IOmcu cannot act: nothing then removes the outputs, and that is what the monostable would do without any firmware |
+| Through | the retriggerable monostable, where one is fitted. Only the carriers of the servo node, boards 3 and 4, have it, so the bring-up bench runs a direct wire and has no hardware backstop. The wire covers a panel that stops beating while the IOmcu is healthy: it switches to SAFE after 150ms of silence. What is uncovered is a panel that stops beating while the IOmcu cannot act: nothing then removes the outputs, and that is what the monostable would do without any firmware |
 
 Without this wire the IOmcu refuses every switch to ARMED, and that is the interlock
 working, not a fault.

@@ -154,13 +154,13 @@ Dieser Weg braucht keinen Browser und geht ohne Internet am Prüfstand.
 
 | Asset | Enthält | Für |
 | --- | --- | --- |
-| `rcbench-iomcu-vX.Y.Z.zip` | `rcbench-iomcu-install.uf2`, `rcbench-iomcu.uf2`, `rcbench-iomcu-pt.uf2`, `rcbench-iomcu.bin`, `rcbench-iomcu.elf` | das USB-Laden des IOmcu: `rcbench-iomcu-install.uf2` |
-| `rcbench-iomcu-rbmod-vX.Y.Z.zip` | dieselben fünf Dateien, benannt `rcbench-iomcu-rbmod-*` | den IOmcu auf dem rbmod-Carrier ([Link: Boards mit verlöteten Pins](Link-de.md#boards-mit-verlöteten-pins)): `rcbench-iomcu-rbmod-install.uf2` |
-| `rcbench-iomcu-rsn9-vX.Y.Z.zip` | dieselben fünf Dateien, benannt `rcbench-iomcu-rsn9-*`, für 2MB Flash | den RP2354B auf dem Servo Modul(9x) ([Link: Das Servo Modul(9x)](Link-de.md#das-servo-modul9x)): `rcbench-iomcu-rsn9-install.uf2` über die USB-C-Buchse J301 des Carriers; BOOTSEL ist SW202, RUN ist SW201 |
-| `rcbench-iomcu-rsn9-console-vX.Y.Z.zip` | dieselben fünf Dateien, benannt `rcbench-iomcu-rsn9-console-*` | das Konsolen-Image des Servo Modul(9x) ([Die Prüfstandskonsole](BenchConsole-de.md#die-inbetriebnahme-des-servo-modul9x)): jede Link-Page über den USB-Port, ohne Bestätigung ([Sicherheit](Safety-de.md#das-konsolen-image-des-servo-modul9x)) |
+| `rcbench-iomcu-vX.Y.Z.zip` | `rcbench-iomcu-install.uf2`, `rcbench-iomcu.uf2`, `rcbench-iomcu-pt.uf2`, `rcbench-iomcu.bin`, `rcbench-iomcu.elf`, das Logic-Analyser-Image `rcbench-iomcu-la.uf2`, `.bin` und `.elf` und die `.sig`-Dateien | das USB-Laden des IOmcu: `rcbench-iomcu-install.uf2` |
+| `rcbench-iomcu-rbmod-vX.Y.Z.zip` | dieselben Dateien, benannt `rcbench-iomcu-rbmod*` | den IOmcu auf dem rbmod-Carrier ([Link: Boards mit verlöteten Pins](Link-de.md#boards-mit-verlöteten-pins)): `rcbench-iomcu-rbmod-install.uf2` |
+| `rcbench-iomcu-rsn9-vX.Y.Z.zip` | dieselben Dateien ohne das Logic-Analyser-Image, benannt `rcbench-iomcu-rsn9*`, für 2MB Flash | den RP2354B auf dem Servo Modul(9x) ([Link: Das Servo Modul(9x)](Link-de.md#das-servo-modul9x)): `rcbench-iomcu-rsn9-install.uf2` über die USB-C-Buchse J301 des Carriers; BOOTSEL ist SW202, RUN ist SW201 |
+| `rcbench-iomcu-rsn9-console-vX.Y.Z.zip` | dieselben Dateien ohne das Logic-Analyser-Image, benannt `rcbench-iomcu-rsn9-console*` | das Konsolen-Image des Servo Modul(9x) ([Die Prüfstandskonsole](BenchConsole-de.md#die-inbetriebnahme-des-servo-modul9x)): jede Link-Page über den USB-Port, ohne Bestätigung ([Sicherheit](Safety-de.md#das-konsolen-image-des-servo-modul9x)) |
 | `rcbench-panel-p4-vX.Y.Z.zip` | `flash_args`, `bootloader/bootloader.bin`, `partition_table/partition-table.bin`, `ota_data_initial.bin`, `rcbench-panel.bin`, `rcbench-panel-merged.bin`, `rcbench-panel.elf`, `NOTICE`, `LICENSE` | den USB-Flash des Panels |
-| `rcbench-panel-p4-vX.Y.Z.bin` | die Anwendung des Panels allein, mit den zwei IOmcu-Images, die es über CAN anbietet | ein Update über WLAN; nicht für USB |
-| `SHA256SUMS` | die SHA-256 (Secure Hash Algorithm) der vier Dateien oben | die Prüfung in Schritt 1 |
+| `rcbench-panel-p4-vX.Y.Z.bin` | die Anwendung des Panels allein, mit den vier IOmcu-Images, die es über CAN anbietet: das normale und das Logic-Analyser-Image, je für das Modul und für den rbmod-Carrier | ein Update über WLAN; nicht für USB |
+| `SHA256SUMS` | die SHA-256 (Secure Hash Algorithm) jeder `.zip`-, `.bin`- und `.txt`-Datei des Releases | die Prüfung in Schritt 1 |
 
 Werkzeuge: das Laufwerk `RP2350` oder `picotool` für den IOmcu,
 `esptool.py` für das Panel (`pip install esptool`; ESP-IDF v6.1 bringt
@@ -169,8 +169,8 @@ esptool 5 (`--flash-mode`); esptool 4.x, das ESP-IDF v5.5 mitbringt, lehnt
 diese Schreibweise ab, sodass `@flash_args` esptool 5 oder neuer braucht.
 `/dev/ttyACM0` unten heißt unter Windows `COMx`.
 
-1. Führe im Download-Ordner `sha256sum -c SHA256SUMS` aus. Für jede der vier
-   Dateien muss `OK` erscheinen.
+1. Führe im Download-Ordner `sha256sum --ignore-missing -c SHA256SUMS` aus.
+   Für jede heruntergeladene Datei muss `OK` erscheinen.
 2. **IOmcu.** Entpacke `rcbench-iomcu-vX.Y.Z.zip`. Verwende auf dem
    rbmod-Carrier stattdessen `rcbench-iomcu-rbmod-vX.Y.Z.zip` und dessen
    `rcbench-iomcu-rbmod-*`-Dateien anstelle der folgenden Namen. Halte
@@ -254,8 +254,8 @@ Zuordnungen, die Netzteilverdrahtung und die Konfiguration der
 Strommonitore bleiben erhalten: sie liegen in der Store-Partition bei 0x3FC000, oder
 vor deren erstem Speichern im alten Store bei 0x3FE000, und das Update
 schreibt keins von beiden. Der Store-Datensatz wird beim ersten Speichern
-Version 8; ein IOmcu-Image älter als 0.22.0 liest keinen Datensatz der
-Version 8 und startet wie aus einem leeren Store. ABBRECHEN in der Rückfrage lässt
+Version 9; ein IOmcu-Image älter als Link-Protokoll 4.41 (0.23.17) liest
+keinen Datensatz der Version 9 und startet wie aus einem leeren Store. ABBRECHEN in der Rückfrage lässt
 den IOmcu auf seinem Build; das Panel fragt nach seinem nächsten Start
 wieder. Fällt während des Updates der Strom aus, läuft das alte Image
 weiter, und der nächste Link-Aufbau bietet das Update wieder an. Ein IOmcu,
@@ -271,9 +271,9 @@ esp_hosted-Version, 2.13.0, als `rcbench-c6-2.13.0.bin`; das Panel-Image
 bringt sie nicht mit, und der ausgelieferte C6 meldet keine (`nicht
 gemeldet`).
 
-1. Starte Wi-Fi einmal (WI-FI > ACCESS POINT), damit der C6 nach seiner
+1. Starte Wi-Fi einmal (WI-FI > WLAN-HOTSPOT), damit der C6 nach seiner
    Version gefragt wird, und schalte es wieder aus.
-2. Auf SETUP > UPDATES zeigt die Zeile C6 RADIO `C6-Funk: nicht gemeldet.
+2. Auf SETUP > UPDATES zeigt die Zeile C6-FUNK `C6-Funk: nicht gemeldet.
    Release: 2.13.0b1.`. Halte `2s HALTEN ZUM C6-FUNK-UPDATE` 2s lang,
    mit dem Prüfstand SAFE und dem Netzteilausgang aus. Mit einem auf WI-FI
    gespeicherten Heimnetz zählt die Taste `DOWNLOAD 0%` bis `100%`, während
@@ -345,7 +345,7 @@ idf.py -C firmware/panel -p /dev/ttyACM0 flash monitor
 
 Der IOmcu-Build gibt seine eigene Größenprüfung aus:
 
-    -- rcbench: image 279860 bytes, 13% of the 2084864 bytes of one slot
+    -- rcbench: image 346752 bytes, 16% of the 2084864 bytes of one slot
 
 **Achtung:** das Modul für das Bring-up ist ein Waveshare RP2350-CAN mit
 **4MB**, während `PICO_BOARD` auf eine Board-Datei zeigt, die **16MB**
@@ -479,7 +479,7 @@ zu welcher führt, ist nicht verfolgt:
 |---|---|
 | Panel-Seite | **GPIO28**, IO28 des 12-poligen Headers P3 des 7-Zoll-ESP32-P4-Boards (`PANEL_HEARTBEAT_PIN` in `board_pins.h`). |
 | IOmcu-Seite | **GPIO 3** |
-| Dazwischen | das retriggerbare Monoflop, sobald es eines gibt. Es ist auf keiner Platine, der Bring-up-Prüfstand fährt daher eine direkte Leitung und hat keine Hardware-Rückfallebene. Die Leitung deckt ein Panel ab, das keinen Heartbeat mehr sendet, solange der IOmcu fehlerfrei läuft: Er schaltet nach 150ms Stille auf SAFE. Unabgedeckt bleibt ein Panel, das keinen Heartbeat mehr sendet, während der IOmcu nicht reagieren kann: dann nimmt nichts die Ausgänge weg, und genau das täte das Monoflop ohne jede Firmware |
+| Dazwischen | das retriggerbare Monoflop, wo eines bestückt ist. Nur die Trägerplatinen des Servo Moduls, Board 3 und 4, haben es, der Bring-up-Prüfstand fährt daher eine direkte Leitung und hat keine Hardware-Rückfallebene. Die Leitung deckt ein Panel ab, das keinen Heartbeat mehr sendet, solange der IOmcu fehlerfrei läuft: Er schaltet nach 150ms Stille auf SAFE. Unabgedeckt bleibt ein Panel, das keinen Heartbeat mehr sendet, während der IOmcu nicht reagieren kann: dann nimmt nichts die Ausgänge weg, und genau das täte das Monoflop ohne jede Firmware |
 
 Ohne diesen Draht verweigert der IOmcu jedes Schalten auf ARMED, und das ist die
 Verriegelung, die arbeitet — kein Fehler.
@@ -674,8 +674,8 @@ Widerstände 2,2kΩ, ein Multimeter, ein Oszilloskop oder Logikanalysator mit
 I2C-Dekodierung, ein Servo, und der ESC mit Motor oder eine ohmsche Last an
 einem Netzteil mit Strombegrenzung.
 
-**Am Panel einrichten.** SETUP > SENSORS: `INA228` auf ON; SETUP >
-SENSORS: `0x40 bestückt` auf ON. Die übrigen Sensoreinstellungen passen in
+**Am Panel einrichten.** SETUP > SENSORS: `INA228` auf EIN; SETUP >
+SENSORS: `0x40 bestückt` auf EIN. Die übrigen Sensoreinstellungen passen in
 der Vorgabe zu den Modulen oben: INA228 auf 0x45 mit 200µΩ, der INA3221 auf
 0x40 mit 0,1Ω je Kanal und CH1, der AUSGANG 1 misst, SDA an GPIO 16 und SCL an
 GPIO 17. Ohne Panel gibt die Build-Option `IOMCU_SENSE_BRINGUP=ON` beide
@@ -963,7 +963,7 @@ Bewegung dieses Trace nach. Eine Taste wird beim Drücken gesendet, ohne Enter.
    stecke das Modul an den PC und kopiere die Datei auf sein Laufwerk.
 3. Öffne den Port in PuTTY mit aktiviertem Mitschnitt. Innerhalb von 3s kommt eine
    Zeile, die mit `rcbench-iomcu:` beginnt. Am Panel SETUP > SENSORS:
-   `0x40 bestückt` auf ON.
+   `0x40 bestückt` auf EIN.
 4. Rauschen ohne Servo: Lasse das Servo abgesteckt und schalte den
    Netzteil-Ausgang bei 6,00V ein. Drücke `t`. Nach 10s gibt die Konsole
    eine Zeile aus, die mit `$Z` beginnt. Schließe PuTTY und speichere den

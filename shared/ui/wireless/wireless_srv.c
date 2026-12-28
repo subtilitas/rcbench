@@ -233,7 +233,7 @@ const ui_setlist_custom_t wireless_srv_pair_row = {
     .locked = pair_locked,
     .label_of = pair_label,
     .held = pair_held,
-    .hold_hint = TX_HOLD_HINT_ARM,
+    .hold_hint = TX_HOLD_HINT_SNODE_PAIR,
 };
 
 const ui_setlist_custom_t wireless_srv_forget_row = {
@@ -242,7 +242,7 @@ const ui_setlist_custom_t wireless_srv_forget_row = {
     .value_text = forget_value,
     .locked = forget_locked,
     .held = forget_held,
-    .hold_hint = TX_HOLD_HINT_ARM,
+    .hold_hint = TX_HOLD_HINT_SNODE_FORGET,
 };
 
 const ui_setlist_custom_t wireless_srv_not_same_row = {

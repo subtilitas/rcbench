@@ -17,6 +17,7 @@
  * - on_each_bench_the_gate_text_is_on_its_row_alone
  * - a_refused_hold_has_a_red_row_naming_it
  * - the_rows_the_hold_does_read_amber_only_while_safe
+ * - arm_waits_behind_a_dash_while_another_row_refuses
  * - a_tap_on_the_grey_hold_names_the_first_red_row
  * - servo_off_a_prog_port_names_why_and_port_opens_the_list
  * - the_card_and_the_hold_take_the_footer_and_the_output_cards_place
@@ -516,12 +517,32 @@ TEST_CASE(the_supply_row_shows_set_a_where_the_pd_mini_feeds_and_types_it)
     settings_cancel_save();
 }
 
+/* SAFE with the meter off: START arms nothing, so ARM shows a dash with the
+ * reason of the red row, not START ARMS; the meter back, the arrow. */
+TEST_CASE(arm_waits_behind_a_dash_while_another_row_refuses)
+{
+    to_ready(false);
+    rdy_row_t r;
+    settings_set(SET_INA_FIT(0), 0.0f);
+    limrun_row_t at = LRR_COUNT;
+    CHECK(lim_hold_blocked(&at) != NULL);
+    CHECK_EQ(at, LRR_METER);
+    CHECK(lim_ready_row(LRR_ARM, &r));
+    CHECK_EQ(r.st, (uint8_t)RDY_IDLE);
+    CHECK_STR_EQ(r.value, "--");
+    settings_set(SET_INA_FIT(0), 1.0f);
+    CHECK(lim_hold_blocked(NULL) == NULL);
+    CHECK(lim_ready_row(LRR_ARM, &r));
+    CHECK_EQ(r.st, (uint8_t)RDY_SEQ);
+}
+
 int main(void)
 {
     RUN(every_gate_text_belongs_to_exactly_one_row);
     RUN(on_each_bench_the_gate_text_is_on_its_row_alone);
     RUN(a_refused_hold_has_a_red_row_naming_it);
     RUN(the_rows_the_hold_does_read_amber_only_while_safe);
+    RUN(arm_waits_behind_a_dash_while_another_row_refuses);
     RUN(a_tap_on_the_grey_hold_names_the_first_red_row);
     RUN(servo_off_a_prog_port_names_why_and_port_opens_the_list);
     RUN(the_card_and_the_hold_take_the_footer_and_the_output_cards_place);

@@ -90,10 +90,10 @@ _Static_assert(CELL_PAD + CELL_CELLS * 8 < CELL_W - 8,
                "the sub-line ends inside the cell, left of its chamfer");
 
 /*
- * The dropdown, when it is open, covers the pins: the protocols in a
- * column of 48px rows (UI_TAP_MIN) from the face's top, and the PROG PORT
- * entries in a second column of the same rows beside it, the list
- * 600 x 392px with them.  With its 4px margins and 4px shadow the list
+ * The dropdown, when it is open, covers the pins: the protocols in
+ * outbind_list_cols() columns of 48px rows (UI_TAP_MIN) from the face's
+ * top, and the PROG PORT entries in one more column of the same rows
+ * beside them.  With its 4px margins and 4px shadow the list
  * ends at body y 440, above the alert band.
  */
 #define POP_X    COL_X        /**< The open list's left edge. */

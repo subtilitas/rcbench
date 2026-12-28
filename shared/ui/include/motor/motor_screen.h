@@ -160,13 +160,6 @@ void motor_screen_cancel_arm(void);
  * @param ask The stamp of the ARM the bench refused last.
  */
 void motor_screen_arm_refused(uint32_t ask);
-/**
- * @brief The kV the connected ESC reports, or 0 when it reports none.  Preferred
- * over the SET_MOTOR_KV setting when it is non-zero.
- *
- * @param kv the kV; 0 for none
- */
-void motor_screen_set_esc_kv(int kv);
 
 /**
  * @brief The GPIOs the throttle drives now: every pin bound as MOTOR PWM or DShot,

@@ -154,6 +154,14 @@ void start_keep_clear(start_keep_t *k);
 bool start_alert_due(bool waiting, bool on_splash, uint32_t showing);
 
 /**
+ * @brief Shows the line found at the start: the green band for a success,
+ *        such as an update kept, the alert's red for everything else.
+ * @param text the line
+ * @param good it reports a success
+ */
+void start_note_show(const char *text, bool good);
+
+/**
  * @brief Whether the line is to be written now.
  *
  * @param s        The line owed.

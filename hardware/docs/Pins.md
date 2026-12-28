@@ -26,21 +26,21 @@ python3 tools/pinmap_check.py hardware/docs/ioboard-pinmap-draft.json
 | Main IOmcu | 44 of 48 | 4: GPIO 15, 35, 39, 47 |
 | Measurement IOmcu | 32 of 48 | 16 |
 
-## Owner decisions
+## Project decisions
 
 - The rotation inputs (encoder A, B and index, the phase-wire clip, the
   magnetic pickup) and the receiver input sit on the measurement IOmcu.
   The main IOmcu receives the rpm for its motor stall action over the inter-chip
-  link (owner, 2026-09-30).
+  link (project, 2026-09-30).
 - The external CAN (Controller Area Network) controller stays on the main
   IOmcu. It shares the display link controller's SPI bus, with its own
-  chip select and interrupt (owner, 2026-09-30).
-- The inter-chip link is a UART, with 2 pins per side (owner, 2026-09-30). With the
+  chip select and interrupt (project, 2026-09-30).
+- The inter-chip link is a UART, with 2 pins per side (project, 2026-09-30). With the
   link and the lines for VESC controllers on the main IOmcu's two hardware
   UARTs, the UART socket runs as a PIO UART on 1 pin.
 - The TX and RX lines for VESC controllers pass 2 of the 3 spare channels of the two SN74CBTLV3126PWR,
   whose enable is the heartbeat enable node, so they stop with the other
-  outputs (owner, 2026-09-30; Control.md, R4).
+  outputs (project, 2026-09-30; Control.md, R4).
 
 ## Main IOmcu
 
@@ -173,7 +173,7 @@ expander; it uses no additional GPIO.
   cable.
 - The cell monitor reaches measurement SPI1 only across an isoSPI or
   digital-isolator barrier rated 85V DC working or more, because it sits on
-  the ESC pack's negative (V189, owner, 2026-09-28). GPIO 15 and the SPI1
+  the ESC pack's negative (V189, project, 2026-09-28). GPIO 15 and the SPI1
   lines drive the barrier's host side.
 - The ADS1235's START, RESET and PWDN each take a GPIO, beside its CS and
   DRDY: the interface's upper bound of 8 lines (R13).

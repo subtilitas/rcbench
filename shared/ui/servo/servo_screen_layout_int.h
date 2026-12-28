@@ -104,7 +104,7 @@ _Static_assert(PORT_X == RCARD_X && PORT_W == RCARD_W,
 #define PWR_H     70               /**< The power plot's height, px. */
 /** @brief The PROG 5V box in the plot's place on a board that switches
  *         the ports' 5V (prog5v_box.h); the 20px under it hold the
- *         MODELLED pill when the panel's model stands in for the PD mini. */
+ *         SIMULATED pill when the panel's model stands in for the PD mini. */
 #define P5_Y      (PWR_Y + 2)
 _Static_assert(P5_Y + PROG5V_BOX_H + 20 <= PWR_Y + PWR_H,
                "the PROG 5V box and the pill fit the plot's place");

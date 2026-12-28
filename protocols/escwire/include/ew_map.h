@@ -67,7 +67,10 @@ typedef enum {
  * (raw x mul + add) / div, with @c dec decimal places, then @c unit.
  */
 typedef struct {
-    const char *name;          /**< English in every language              */
+    const char *name;          /**< English in every language; the line's
+                                    name in a backup file                  */
+    const char *shown;         /**< the name on a screen where it is not
+                                    @c name (ew_field_shown()), or NULL    */
     const char *const *labels; /**< the names of lo to hi, or NULL         */
     const char *unit;          /**< the unit, "" for none                  */
     const char *alt_label;     /**< the name of @c alt                     */
@@ -136,6 +139,13 @@ uint16_t ew_map_len(uint8_t fw);
  * @return true when an edit may set it
  */
 bool ew_field_ok(const ew_field_t *f, uint8_t raw);
+
+/**
+ * @brief The field's name as a screen shows it.
+ * @param f The field.
+ * @return Its @c shown, @c name without one.
+ */
+const char *ew_field_shown(const ew_field_t *f);
 
 /**
  * @brief A byte as the operator reads it: "15deg", "NORMAL". A value that

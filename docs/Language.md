@@ -62,8 +62,8 @@ manual beside the bench.
 - The screen titles: MOTOR & ESC, SERVO, SUPPLY, RECEIVER, LOGS, SETUP,
   BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
   PANEL UPDATE, ABOUT, BACKUP, LAYOUT, SEARCH, SETUP CODE,
-  IOMCU, PLANE, KST, HITEC, and SERVO's LIVE, SWEEP, TEST, LIMIT RUN, RUDDER and
-  RUDDER AUTO. SERVO NODE is SERVO MODUL. The run itself
+  IOMCU, KST, HITEC, and SERVO's LIVE, SWEEP, TEST, and
+  LIMIT RUN. PLANE is MODELL, RUDDER is RUDER, RUDDER AUTO is RUDER AUTO and SERVO NODE is SERVO MODUL. The run itself
   is the Endlagenlauf in German prose. The titles of the bus fault screen are translated:
   CAN BUS FAULT is CAN-BUS-FEHLER and LINK LOST is VERBINDUNG VERLOREN. A tile, a tab of LOGS' strip and the
   band of the screen it opens carry the same word. A note that names a screen names it by its
@@ -152,7 +152,7 @@ the counts.
 | power, feed | Versorgung | what feeds a servo, an ESC or a board, whatever its source | Stromversorgung, Stromversorgungen |
 | rail | Schiene | the switched servo voltage of the IOmcu board or of a node | Rail, Rails, Rail-…, …-Rail |
 | port | Port | one connector of a servo or an ESC | |
-| PROG PORT, programming port | PROG-PORT, Programmierport | one of the 2 programming connectors: capitals on a screen, the word in prose | programmer port, Programmieranschluss, Programmieranschlüsse |
+| PROG PORT, programming port | PROG-PORT, Programmierport | one of the 4 programming ports of the IOmcu: capitals on a screen, the word in prose | programmer port, Programmieranschluss, Programmieranschlüsse |
 | node | Modul (das) | a device of the bench with a radio link: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servo Modul (servo), Anzeigemodul (display) | Node, Nodes, Node-…, …-Node, …-Nodes |
 | servo node | Servo Modul | the node that drives servos and ports, whichever board it has; genitive "des Servo Moduls" | remote servo…, servo module, Servomodul…, Servo-Modul…, Servo-Fernmodul…, Remote-Servo…, Servo-Node… |
 | servo node(9x) | Servo Modul(9x) | the servo node with board 4, 9 servo ports and a rail of its own; no space before the bracket, the name is not inflected; rsn9 only as code: a file, a command, a build target | rsn9… |
@@ -429,7 +429,7 @@ program is missing. On Windows the commands run in Git Bash with `python`.
 - `TR(ID)` draws it. A setting's label and help line are a
   `UI_SETTING_LABEL` and a `UI_SETTING_HELP` entry for its `SET_` ID; an
   option list is a `UI_OPTIONS` block, bound to its setting by
-  `ENUM_OPTS(name)` in `shared/settings/settings.c`.
+  `ENUM_OPTS(name)` in `shared/settings/settings_schema.c`.
 - A number and its unit stand together, in both languages: `40s`,
   `6.00V`, `%ums`, `%.2fV`, `100%`, `180°`. A word after a number keeps its
   space: `3 servos`.

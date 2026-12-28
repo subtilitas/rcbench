@@ -120,7 +120,8 @@ static bool is_servos(const char *path)
  *
  * @param path  The upper-case path, folders separated by "/".
  * @return true for BENCH/ESC, BENCH/KST, BENCH/HITEC, BENCH/ESCW,
- *         BENCH/YGE, BENCH/BALANCE, BENCH/SETUP and below.
+ *         BENCH/YGE, BENCH/PRINTER, BENCH/BALANCE, BENCH/SETUP, BENCH/LA
+ *         and below.
  */
 static bool is_bench(const char *path)
 {

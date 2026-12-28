@@ -430,26 +430,6 @@ void motor_screen_set_armed(bool armed)
     mo_close_covers();
 }
 
-/*
- * The kV the connected ESC reports, or 0 when it reports none.  Preferred
- * over SET_MOTOR_KV: the part under test knows its own rating and a value
- * typed in months ago may belong to a different motor.
- *
- * Nothing calls this yet.  No ESC parameter set is wired to the link: the
- * OpenYGE cache is built and unconnected, and BLHeli_32's parameters are not
- * published.  Until one is, the field is whatever the operator entered.
- */
-void motor_screen_set_esc_kv(int kv)
-{
-    if (kv < 0) {
-        kv = 0;
-    }
-    if (s.esc_kv != kv) {
-        s.esc_kv = kv;
-        ++s.ctrl_rev;
-    }
-}
-
 void motor_screen_set_throttle_pins(uint64_t gpio_mask, bool known)
 {
     if (!known) {

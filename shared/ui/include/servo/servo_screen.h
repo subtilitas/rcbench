@@ -546,7 +546,7 @@ void servo_screen_supply_at(const supply_state_t *s, servo_source_id_t id,
  * bus voltage at the load side of the shunt and their product -- under the
  * label INA3221 CH1.  SERVO_SOURCE_PDMINI and SERVO_SOURCE_MODEL: the
  * supply's last sample under the label PD MINI, the PD mini's reading or the
- * model's; with the model (supply_screen_model()) the MODELLED pill sits on
+ * model's; with the model (supply_screen_model()) the SIMULATED pill sits on
  * the plot's top-left corner.  SERVO_SOURCE_MODEL until the first call.  The
  * name takes its cells from the readings beside it: beside INA3221 CH1 they
  * are 60, 64 and 56px wide, and a power wider than that is drawn in whole

@@ -30,13 +30,13 @@ Ein Build mit `RCBENCH_SIGN_ENFORCE=1` schreibt nach dem ersten Halten nichts. E
 
 ![Geschrieben und geprüft: das Panel startet neu](view:panel-update-done)
 
-Nach dem Schreiben liest das Panel den Slot zurück, prüft ihn und wählt ihn für den nächsten Start. Anschließend startet es neu. Der Splash zeigt die neue Version, und das Band meldet `Panel-Firmware 0.22.1 installiert.`.
+Nach dem Schreiben liest das Panel den Slot zurück, prüft ihn und wählt ihn für den nächsten Start. Anschließend startet es neu. Der Splash zeigt die neue Version, und das Band meldet `Panel-Firmware 0.24.2 installiert.`.
 
 Der erste Start eines neuen Builds ist ein Probestart. Ist Touch nicht verfügbar, stellt das Panel sofort den vorigen Build wieder her, da STOP nicht bedienbar ist. Wenn Display und Touch funktionieren, wird der Build dauerhaft übernommen, sobald die Karte geprüft, die Einstellungen geladen, Steuer- und Logger-Task gestartet und ein vollständiges Bild angezeigt sind. Auch eine fehlende Karte zählt als abgeschlossene Kartenprüfung. Das Panel wartet nicht auf den IOmcu.
 
 Nach 30s wird der Build übernommen, sobald die Anzeige läuft, auch wenn andere Komponenten fehlen. Die Übernahme wartet, solange der Prüfstand ARMED oder der Netzteilausgang eingeschaltet ist.
 
-Ein Fehler, Watchdog-Reset, Neustart oder Stromausfall vor der Übernahme stellt den vorigen Build wieder her. Das Band meldet dann `Panel-Firmware 0.22.1 startete nicht, 0.22.0 läuft wieder. Versuche das Update erneut.`. Scheitert die Übernahme eines funktionierenden Builds, erscheint `Panel-Firmware 0.22.1 wurde nicht übernommen: Nach dem Neustart läuft die Version davor. Installiere sie neu über UPDATES.`. Vor dem Neustart speichert die Installation die geschriebene Version im NVS (nichtflüchtiger Speicher). Dadurch übersteht die Meldung `ist nicht gestartet` einen Neustart, Fehler oder Stromausfall während des Probestarts und erscheint einmal.
+Ein Fehler, Watchdog-Reset, Neustart oder Stromausfall vor der Übernahme stellt den vorigen Build wieder her. Das Band meldet dann `Panel-Firmware 0.24.2 startete nicht, 0.24.1 läuft wieder. Versuche das Update erneut.`. Scheitert die Übernahme eines funktionierenden Builds, erscheint `Panel-Firmware 0.24.2 wurde nicht übernommen: Nach dem Neustart läuft die Version davor. Installiere sie neu über UPDATES.`. Vor dem Neustart speichert die Installation die geschriebene Version im NVS (nichtflüchtiger Speicher). Dadurch übersteht die Meldung `ist nicht gestartet` einen Neustart, Fehler oder Stromausfall während des Probestarts und erscheint einmal.
 
 ## Das Schreiben schlug fehl
 

@@ -464,7 +464,12 @@ TEST_CASE(save_is_cyan_and_waits_in_amber)
     CHECK_EQ(save_fill(), UI_ACCENT);
     tap_rect(ui_setlist_strip_rect(2));
     CHECK(settings_save_asked());
-    CHECK(save_fill() != UI_ACCENT && save_fill() != UI_OK);
+    CHECK_EQ(save_fill(), ui_theme_color(UI_C_WARN_FILL));
+    /* WHEN IDLE takes no press: the one write stays asked, once. */
+    CHECK(!ui_setlist_save_offered());
+    tap_rect(ui_setlist_strip_rect(2));
+    CHECK(settings_save_asked());
+    CHECK_EQ(save_fill(), ui_theme_color(UI_C_WARN_FILL));
     settings_cancel_save();
 }
 

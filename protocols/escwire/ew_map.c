@@ -148,6 +148,11 @@ static size_t add_number(char *out, size_t size, size_t at, int32_t v,
     return at;
 }
 
+const char *ew_field_shown(const ew_field_t *f)
+{
+    return f->shown != NULL ? f->shown : f->name;
+}
+
 size_t ew_field_text(const ew_field_t *f, uint8_t raw, char *out, size_t size)
 {
     size_t at = 0u;

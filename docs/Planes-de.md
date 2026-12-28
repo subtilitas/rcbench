@@ -89,10 +89,10 @@ Tippe auf SERIE. Eine Serie ist ein Lauf für jedes Servo des Modells.
 | --- | --- |
 | dass jedes Ruder seinen Ausschlag erreicht | RUDER AUTO, mit dem Winkelmodul |
 | wissen, ob eine Anlenkung gegen einen Anschlag drückt, und nichts ändern | LIMIT RUN, NUR SUCHEN |
-| Endpunkte kurz vor den Anschlägen, ohne Winkelmodul | LIMIT RUN, SEARCH+PROG |
+| Endpunkte kurz vor den Anschlägen, ohne Winkelmodul | LIMIT RUN, SUCHEN+PROG |
 | Stellzeit und Strom jedes Servos | AUTOMATISCHER TEST |
 
-RUDER AUTO und SEARCH+PROG schreiben die Endpunkte in das Servo selbst. Die anderen zwei
+RUDER AUTO und SUCHEN+PROG schreiben die Endpunkte in das Servo selbst. Die anderen zwei
 schreiben nichts.
 
 Für die Mitte, RUDER AUTO und LIMIT RUN stellst du keine Spannung ein: Sie versorgen
@@ -215,6 +215,12 @@ eingesteckte Karte wird sofort gelesen.
 | HELIKOPTER | Taumelscheibenservos 3 oder 4, Extra-Servos 0 bis 4; der Heckrotor hat ein Servo |
 | SERVOS OHNE MODELL | wie viele, 1 bis 4 |
 
+![Ein Motormodell mit allen Rudern, die es haben kann](img/de/plane-motor.png)
+![Ein Kunstflugmodell](img/de/plane-aero.png)
+![Ein Delta](img/de/plane-delta.png)
+![Ein Helikopter](img/de/plane-heli.png)
+![Servos auf dem Tisch](img/de/plane-table.png)
+
 - **Der Name** ist der Ordner des Modells auf der Karte: höchstens 23 Zeichen, ohne
   die Zeichen, die ein Dateiname auf der Karte nicht annimmt. Ä, Ö, Ü und ß zählen
   2. Solange er fehlt, ist ANLEGEN grau. Ein Name, den es auf der Karte schon gibt,
@@ -336,8 +342,10 @@ Eine Art Lauf gilt für die ganze Serie:
 | Lauf | Was er tut | Wer mitmacht |
 | --- | --- | --- |
 | RUDER AUTO | stellt die Endpunkte, bis jedes Ruder seinen Ausschlag hat ([AUTO-Endpoints](Servo-de.md#auto-endpoints)); misst mit dem [Winkelmodul](Nodes-angle-de.md) | die Ruder; ein Servo ohne Ruder entfällt mit Namen |
-| LIMIT RUN | sucht, wo jedes Servo blockiert ([LIMIT RUN](Servo-de.md#eingebaute-mechanische-endlage)); NUR SUCHEN schreibt nichts, SEARCH+PROG schreibt die Endpunkte | NUR SUCHEN: jedes Servo; eines, das auf keine Programmierung antwortet, wird von PULS MIN bis PULS MAX gesucht. SEARCH+PROG: KST, Chaservo und Hitec |
+| LIMIT RUN | sucht, wo jedes Servo blockiert ([LIMIT RUN](Servo-de.md#eingebaute-mechanische-endlage)); NUR SUCHEN schreibt nichts, SUCHEN+PROG schreibt die Endpunkte | NUR SUCHEN: jedes Servo; eines, das auf keine Programmierung antwortet, wird von PULS MIN bis PULS MAX gesucht. SUCHEN+PROG: KST, Chaservo und Hitec |
 | AUTOMATISCHER TEST | Stellzeit, Strom und Spannungsstufen | jedes Servo; nicht auf einem Carrier, dessen Ports fest 5V haben; am Servo Modul mit den Pulsen STANDARD |
+
+![LIMIT RUN gewählt, mit NUR SUCHEN](img/de/plane-batch-runs-limit.png)
 
 Eine Wahl der Pulse gilt für jedes Servo der Serie, egal was unter SERVO
 eingestellt ist:
@@ -361,8 +369,8 @@ FORTSETZEN macht mit der letzten dort weiter, wo sie stand.
 
 ### Vor dem ersten Servo
 
-Einmal 2s Halten bringt die Servos auf PULSE CENTER, einen Port nach dem anderen, immer
-nur einen Puls; danach ist jeder Ausgang aus. Der erste Puls ist schon PULSE CENTER, weil
+Einmal 2s Halten bringt die Servos auf PULS MITTE, einen Port nach dem anderen, immer
+nur einen Puls; danach ist jeder Ausgang aus. Der erste Puls ist schon PULS MITTE, weil
 der Prüfstand nicht erfährt, wo das Servo steht: Das Servo fährt mit seiner eigenen
 Geschwindigkeit dorthin. Die Rampe der Läufe beginnt erst dort. PORT nennt die
 Ports, für die das Halten gilt, und SPANNUNG, was es einschaltet: 5.0V, oder die
@@ -427,12 +435,12 @@ braucht Pulse nach STANDARD und am Prüfstand eine Versorgung, die der Prüfstan
 
 1. Alles ist aus. STEHT GERADE lässt das Servo, wie es ist. 2s Halten schaltet die Versorgung für
    jedes eingesteckte Servo ein, an einem Modul mit Portschaltern nur für dieses, und fährt dieses mit
-   vollem Tempo auf PULSE CENTER.
+   vollem Tempo auf PULS MITTE.
 2. Das Servo hält. Stelle die Anlenkung von Hand ein und den Rest mit `-` und `+`: 2us je Tippen, 8
    Schritte je Sekunde beim Halten, höchstens 40us in jede Richtung.
 3. 2s Halten schreibt den Puls als neue Mitte in das Servo und liest sie zurück. Hände weg: Der Strom
    des Servos geht zweimal aus und wieder an.
-4. Das Servo hält PULSE CENTER mit der neuen Mitte. STEHT GERADE geht weiter, NACHSTELLEN führt zurück
+4. Das Servo hält PULS MITTE mit der neuen Mitte. STEHT GERADE geht weiter, NACHSTELLEN führt zurück
    zu `-` und `+`, und 2s Halten holt die alte Mitte zurück: die zuerst in diesem Lauf gelesene, nicht
    die zuletzt geschriebene. In einem neu gestarteten Lauf ist das die Mitte, die der Lauf davor hinterließ.
 
@@ -458,7 +466,7 @@ Auf SERVO, Reiter KST: ALLES AUSLESEN, dann ZURÜCKSPIELEN oder den Vermerk verw
 Ein Lauf, der nach seinem Schreiben gestoppt wird, lässt die neue Mitte im Servo. ZURÜCKSPIELEN auf SERVO, Reiter
 KST, holt die alte zurück, und die Serie zählt das Servo dann als unverändert. Eine neue Mitte öffnet ein BESTANDEN dieses Ruders wieder.
 
-RUDER AUTO ändert den Stellweg und damit die Stellung eines Servos, dessen Mitte neben PULSE CENTER
+RUDER AUTO ändert den Stellweg und damit die Stellung eines Servos, dessen Mitte neben PULS MITTE
 liegt. In der Simulation scheitert seine letzte Prüfung ab etwa 16us, mit Grund 316, bei Zielen von 20°
 und 18° und einer Toleranz von 0.5°; an einem Servo ist das nicht gemessen. WIEDERHOLEN öffnet diesen Schritt dann wieder.
 
@@ -508,7 +516,7 @@ und 18° und einer Toleranz von 0.5°; an einem Servo ist das nicht gemessen. WI
   danach: KST / CHASERVO, HITEC D-SERIE, ANDERES HITEC oder KEINS DAVON. Das
   letzte überspringt das Servo, weil der Prüfstand es nicht programmieren kann.
   Die nächsten Serien behalten die Antwort.
-- LIMIT RUN mit SEARCH+PROG fragt, bevor es ein Ende unter 40% des Weges seiner Seite schreibt
+- LIMIT RUN mit SUCHEN+PROG fragt, bevor es ein Ende unter 40% des Weges seiner Seite schreibt
   ([Verfahren](Servo-de.md#verfahren)), über der Zeichnung des Modells. Ein gelassenes Ende macht die
   Zeile NICHT BESTANDEN, `UNTERES ENDE NICHT GESCHRIEBEN, 21%`; das andere Ende wird nur geschrieben, wenn ein früherer
   fehlgeschlagener Lauf gefunden hat, welcher Wert welche Seite begrenzt.
@@ -537,6 +545,10 @@ und wie sie zurückkommen: `VOR EINEM NEUEN LAUF IN KST ZURÜCKSPIELEN`. Ein sp�
 | BLOCKIERT, gelb | NUR SUCHEN: die Pulse, bei denen das Servo blockiert. Ein Servo, das höchstens 30us neben PULS MITTE blockiert, bekommt den Grund 321 und was zu prüfen ist: ein solches Ende ist kein Ende des Wegs |
 | DURCH FEHLER BEENDET, rot | der Prüfstand hat den Lauf beendet; die Position kommt am Ende nochmal |
 | GESTOPPT, NICHTS GESCHRIEBEN, gelb | kein Ergebnis; die Position kommt am Ende nochmal |
+
+![LIMIT RUN vor GO](img/de/plane-batch-limit-ready.png)
+![Die Suche läuft](img/de/plane-batch-limit-running.png)
+![NUR SUCHEN: Beide Enden dieses Servos blockieren](img/de/plane-batch-search-binds.png)
 
 Nach NUR SUCHEN sagt die Karte bei einem Servo ohne Programmierung `Werte des Servos nicht ausgelesen: Prüfe Kabel und Strom.`, und in der ÜBERSICHT steht SERVOWERTE mit
 `NICHT AUSGELESEN`. In `batch_NNN.csv` sind seine Zellen `family` und `model` leer. Die
@@ -686,6 +698,8 @@ nicht bestanden hat, eines, das blockiert, ein offenes oder ein entfallenes.
 | LIMIT RUN | die Enden, OBEN zuerst; `1084-1937us`, wo die Richtung nicht bekannt ist | der Abstände der Enden von der Impulsmitte, oben mit oben |
 | AUTOMATISCHER TEST | Stellzeit, Haltestrom und höchster Strom | jedes der drei Werte |
 
+![Eine Serie LIMIT RUN: Ein Ende blockiert](img/de/plane-sum-limit-binds.png)
+
 Ein Wert wird bewertet: Ein Ausschlag ist rot, wenn er um mehr als die TOLERANZ seiner
 [Gruppe](#ausschläge-je-gruppe) vom Sollwinkel abweicht. Es gilt die Toleranz, mit der der
 Lauf lief. Für den Rest ist keine Grenze festgelegt, deshalb steht ein Unterschied ohne
@@ -720,9 +734,9 @@ Datei des früheren Laufs bleibt.
 Ein Lauf, der nach einem Schreiben nicht besteht, lässt seine Werte im Servo. Die Zeile
 behält die beiden Werte davor, `WERTE VORHER`, bis eines davon geschieht:
 
-- ein späterer Lauf mit RUDER AUTO besteht, oder einer mit LIMIT RUN und SEARCH+PROG, der
+- ein späterer Lauf mit RUDER AUTO besteht, oder einer mit LIMIT RUN und SUCHEN+PROG, der
   ein Ende setzt. AUTOMATISCHER TEST und NUR SUCHEN setzen nichts im Servo und lassen die
-  Werte in der Zeile, ebenso ein SEARCH+PROG, das beide Enden frei findet;
+  Werte in der Zeile, ebenso ein SUCHEN+PROG, das beide Enden frei findet;
 - ZURÜCKSPIELEN auf der Seite KST oder HITEC bringt sie zurück;
 - ein späterer Lauf der Position liest genau die alten Werte im Servo.
 

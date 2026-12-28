@@ -68,8 +68,11 @@ const ew_field_t ew_map_s[] = {
     NAMED("BEACON DELAY", 0x1Du, 1u, 5u, k_delay, 0u),
     NAMED("DEMAG", 0x1Fu, 1u, 3u, k_demag, 0u),
     /* The name is a field line of the backup files (ew_file.h); it keeps the
-     * spelling CENTRE so that saved and edited files keep loading. */
-    THROTTLE("CENTRE THROTTLE", 0x21u),
+     * spelling CENTRE so that saved and edited files keep loading, and the
+     * screen shows CENTER. */
+    { .name = "CENTRE THROTTLE", .shown = "CENTER THROTTLE", .unit = "us",
+      .mul = 4, .add = 1000, .off = 0x21u, .access = EW_ACC_SHOW, .lo = 0u,
+      .hi = 255u, .from = 32u, .to = 33u },
     { .name = "TEMPERATURE", .labels = k_off_on, .unit = "", .off = 0x23u,
       .access = EW_ACC_EDIT, .flags = EW_FF_WARN, .lo = 0u, .hi = 1u,
       .from = 32u, .to = 32u },

@@ -8,6 +8,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "supply_refusal.h"
 #include "ui_cache.h"
 #include "upd_screen.h"
 
@@ -212,7 +213,7 @@ void upd_blocked_text(upd_why_t why, char *out, size_t n, char *second,
     case UPD_WHY_SUPPLY:
     case UPD_WHY_RUN:
     case UPD_WHY_STOP:
-        snprintf(out, n, "%s", TR(WF_NEEDS_1));
+        snprintf(out, n, "%s", supply_refusal_gate(SUPPLY_GATE_WIFI));
         snprintf(second, n2, "%s", TR(WF_NEEDS_2));
         break;
     case UPD_WHY_COPROC:
@@ -549,7 +550,11 @@ static void event(const touch_event_t *evt)
  */
 static void tick(float dt_s)
 {
+    static uint8_t gate_seen;
     upd_remind_drop_if_gone();
+    if (supply_refusal_gate_moved(&gate_seen)) {
+        touched();             /* a gate's line names another supply */
+    }
     if (upd_list_shown() && upd_busy(&u.v)) {
         upd_list_close();      /* a job started under it: the card shows */
         touched();

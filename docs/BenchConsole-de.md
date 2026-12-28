@@ -93,13 +93,13 @@ Danach folgt `err output full, N bytes dropped`.
 
 ```text
 > r 0x00 0 2
-data page=0x00 off=0 n=2: 0x0004 0x002B
+data page=0x00 off=0 n=2: 0x0004 0x003D
 > w 0x2A 4 1 5000 1000
 nack page=0x2A off=4: NOT_ARMED (5)
 ```
 
 Getippte Zeilen stehen hier nach `> `; die Konsole gibt keinen Prompt aus.
-Die erste Zeile liest die Protokollversion, 4.44. Die zweite ist das
+Die erste Zeile liest die Protokollversion, 4.61. Die zweite ist das
 Einschalten von SUPPLY mit 5000mV und 1000mA, abgewiesen, weil kein Panel
 einen Heartbeat sendet. Mit laufendem Panel wird dieselbe Zeile angenommen:
 
@@ -349,10 +349,10 @@ und antwortet `oyline armed`.
 |---|---|
 | `tx` | geparkt 20ms; zuhören 20ms; die Anfrage 3-mal, jede bis zu ihrer Freigabe und gefolgt von 40ms Zuhören; geparkt 20ms |
 | `rx` | zuhören 5ms; die Anfrage über die Overrides des Pins auf das Pad getrieben; zuhören 5ms; die Anfrage noch einmal mit einem Low-Stoppbit an ihrem fünften Byte und 2 Idle-Bitzeiten danach; zuhören 5ms; geparkt 5ms |
-| `cut` | zuhören 5ms; die Anfrage, 0.5ms nach ihrem Start geparkt; geparkt 20ms; zuhören 5ms; die Anfrage bis zu ihrer Freigabe; zuhören 5ms; geparkt 20ms |
+| `cut` | zuhören 5ms; die Anfrage, 0,5ms nach ihrem Start geparkt; geparkt 20ms; zuhören 5ms; die Anfrage bis zu ihrer Freigabe; zuhören 5ms; geparkt 20ms |
 
 Geparkt ist ein Eingang mit Pull-down, zuhören ein Eingang mit Pull-up.
-Jede Einspeisung von `rx` blockiert die Hauptschleife für ihre 12B, 1.04ms.
+Jede Einspeisung von `rx` blockiert die Hauptschleife für ihre 12B, 1,04ms.
 
 ```
 oyline open gpio=13 bit=8680ns div=81+97/256
@@ -713,7 +713,7 @@ Die Befehle erreichen die Pages über `link_dev_apply()`. Eine Anfrage der Konso
 
 Beim Start des IOmcu wartet seine Ausgabe im 2.048-Byte-Puffer auf einen
 USB-Host oder ein Panel, bis zur Kapazität des Puffers. Die erste Zeile,
-`rcbench-iomcu: firmware 0.24.1-rc8, protocol 4.50`, nennt den Build und
+`rcbench-iomcu: firmware 0.24.1-rc8, protocol 4.61`, nennt den Build und
 wird einmal gesagt; die Zeile danach, `rcbench-iomcu: reset ...`, nennt die
 Startursache und wiederholt sich alle 3s; die Zeile danach, `rcbench-iomcu: boot ...`, nennt den Eintrag des
 Boot-ROM zu diesem Boot ([Bringup](Bringup-de.md#warum-der-iomcu-zuletzt-gestartet-ist)). Eine Zeile vom Panel wird vollständig verarbeitet, ohne eine

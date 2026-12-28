@@ -135,7 +135,7 @@ est. ms and est. fps: not measured
 | `settings-list` | SETUP mit offener Liste PANEL, Chrome gecacht |
 | `wifi-keys` | WI-FI mit offener WLAN-Tastatur, in jedem Frame eine Taste getippt |
 | `wifi-idle` | WI-FI mit laufendem WLAN-Hotspot, die Leerlaufzeit in jedem Frame 1s kürzer: die Seite zeigt sie in ganzen Minuten, also wird nichts neu gezeichnet |
-| `imu` | SETUP > WIRELESS > IMU mit einem Winkelframe in jedem Frame, X 0.1° vom vorigen entfernt: die Wertfelder von Winkel X und Frames neu gezeichnet, jedes auf sich selbst beschnitten |
+| `imu` | SETUP > WIRELESS > IMU mit einem Winkelframe in jedem Frame, X 0,1° vom vorigen entfernt: die Wertfelder von Winkel X und Frames neu gezeichnet, jedes auf sich selbst beschnitten |
 | `imu-hold` | SETUP > WIRELESS > IMU bis KALIBRIEREN gescrollt, ein Finger auf dessen 2s HALTEN: KALIBRIEREN: der Knopf neu gezeichnet, auf sich selbst beschnitten |
 | `balance-node` | BALANCE mit verbundenem Auswuchtmodul und einem Bericht in jedem Frame, dessen Betrag, Winkel, Drehzahl und Qualität vom vorigen abweichen: die vier Werte VIBRATION, WINKEL, DREHZAHL und SIGNAL in ihren Boxen neu gezeichnet |
 | `node-graph` | GRAFIK auf SERVO MODUL mit einem Fenster des Moduls in jedem Frame: neun Grafiken neu gezeichnet. Das Modul sendet 10 oder 20 Fenster pro Sekunde |
@@ -175,7 +175,7 @@ bewusst gewählter Mehraufwand.
 
 **Cache das Chrome.** Alles neu zu zeichnen kostet 22.000 bis 64.000 Fills,
 die `-chrome`-Modi, ein gecachter ruhiger Frame desselben Bildschirms keinen:
-61.108 Fills für das vollständige Neuzeichnen von RECEIVER gegen 0 für seinen
+55.204 Fills für das vollständige Neuzeichnen von RECEIVER gegen 0 für seinen
 ruhigen Frame. Jeder Bildschirm führt je Framebuffer eine
 Bitmaske dessen, was er schon gezeichnet hat; dafür ist das Argument
 `buffer_index` von `render()` da. Das Panel wechselt zwischen zwei Buffern;
@@ -275,7 +275,7 @@ im Modell. Sie erkennt nicht, ob ein Frame den nächsten Anzeigezeitpunkt verpas
 | `servo-rudder` | 4.800 | ein neuer Winkel auf RUDER, der mehr als die Anzeige, die Zustandszeilen und die beiden Boxen des Ruders neu zeichnet |
 | `servo-test` | 1.000 | einen bewegten Arm oder einen neuen Messwert, der die TEST-Seite neu zeichnet |
 | `servo-kst`, `servo-hitec`, `wifi-idle`, `imu`, `imu-hold`, `balance-node` | 1.000 | einen Messwert des PD mini, den die Zustandszeile nicht zeigt und der die Sitzung neu zeichnet, eine Sekunde Leerlauf innerhalb der gezeigten Minute, die WI-FI neu zeichnet, einen Messwert oder die Füllung des Holds, die SETUP > WIRELESS > IMU ganz neu zeichnen, oder einen Bericht des Auswuchtmoduls, der BALANCE ganz neu zeichnet |
-| `motor-stick` | 2.000 | ein Wachsen des ruhigen Frames von ESC STICK, 1.713 Fills in der Tabelle oben |
+| `motor-stick` | 2.000 | ein Wachsen des ruhigen Frames von ESC STICK, 1.592 Fills in der Tabelle oben |
 | die zwei `-sim`-Modi | 3.600 | ein Watermark, das über die volle Canvas hinauswächst |
 | die zehn `-chrome`-Modi | 72.000 | ein wachsendes vollständiges Neuzeichnen |
 | `node-graph` | 52.000 | neun Grafiken der GRAFIK des Servo Moduls, die in einem Fenster mehr zeichnen |
@@ -443,7 +443,7 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | `runlog` | `log_task` | 6.656 | 4.400 | 1.216 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3.072 | 1.168 | 864 |
 | `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3.072 | 1.296 | 736 |
-| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensormodule aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servo Moduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1.664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4.096 | 2.048 | 1.008 |
+| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und der Module aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servo Moduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1.664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4.096 | 2.048 | 1.008 |
 | `rio` | `rio_task`, der IOmcu des Servo Moduls durch den Seitentunnel: sein Abbild, die Anfragen der anderen Tasks und die KST- und HITEC-Sitzungen an Modulports (`panel_rio.c`, `shared/ui/node_link/rio.c`, `panel_rio_prog.c`, `shared/ui/node_link/rio_prog.c`, sein Dienst per Name verfolgt); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5.120 | 3.392 | 688 |
 | `blestart` | `ble_start_task`, die Verbindung zum C6, seine Controller-Anfragen, der Start des Hosts und das Warten auf seinen Sync, dann weg (`panel_ble.c`) | 4.096 | 1.712 | 1.344 |
 | `nimble_host` | `ble_host_task`, der Host von NimBLE: HCI (Host Controller Interface) zum C6 und zurück, die Berichte des Scans, die Antworten der Verbindung und von GATT (`panel_ble.c`) | 5.120 | 2.032 | 2.048 |
@@ -499,8 +499,7 @@ Prüfstandskonsole](BenchConsole-de.md)) hat einen Task mehr.
 | --- | --- | ---: | ---: | ---: |
 | `console` | `console_task`, die seriellen Ports zur Konsole des IOmcu, `ble scan`, `scan` mit den Zonen des QR-Scanners und `scan <text>` an den Scan-Ablauf, `la get` an den Control-Task (`panel_console.c`) | 4.096 | 1.616 | 1.440 |
 
-Die tiefste Kette von `runlog` bindet die SD-Karte ein: das RENAME eines
-Flugzeugs (`panel_plane_card_serve()`, `plane_store_run()`, `pst_rename()`,
+Die tiefste Kette von `runlog` bindet die SD-Karte ein: das UMBENENNEN eines Modells (`panel_plane_card_serve()`, `plane_store_run()`, `pst_rename()`,
 `io_walk()`, `storage_walk()`), das erneute Einbinden einer Karte, die aufgehört
 hat zu antworten (`storage_read_end()`, `mount_locked()`), `f_mkfs()` unter dem Einbinden
 und den Zeitstempel, den es schreibt (`get_fattime()`, `localtime_r()`, die
@@ -613,7 +612,7 @@ zeigt Speicherbedarf, den das Werkzeug nicht verfolgt.
 | `runlog` | 6.656 | nicht gemessen |
 | `knob` | 3.072 | nicht gemessen |
 | `scan` | 3.072 | nicht gemessen |
-| 4.096 | 2.016 | 1.040 |
+| `blec` | 4.096 | nicht gemessen |
 | `touch` | 4.096 | nicht gemessen |
 | `wifi_ctl` | 6.912 | nicht gemessen |
 | `mdns` | 4.096 | nicht gemessen |
@@ -630,7 +629,7 @@ und Zahlen kommen aus der Konsole eines Musters, und keine ist aufgezeichnet.
 
 ### Das Dial und die Sensormodule
 
-Das M5Stack Dial und beide Modulrollen führen die Geräteseite des
+Die Dials und die Module außer dem Servo Modul führen die Geräteseite des
 Firmware-Updates im Task `ota` aus (`firmware/devota`): 8.192 Bytes Stack aus
 dem Heap beim Start, der Größe der OTA-Beispiele von ESP-IDF, Priorität 3, ein Schritt alle 10ms. `esp_ota_end()`
 liest das geschriebene Image zurück und prüft es auf diesem Stack. Seine
@@ -769,8 +768,8 @@ um die das Image wachsen kann, bevor der Link fehlschlägt.
 
 Die Zahlen sind die der Images, die CI mit arm-none-eabi-gcc 14.2.1 bei -O3
 baut. Die Änderung einer Funktion verschiebt ein Image um Hunderte Byte. Die
-Logic-Analyser-Images von Board 1 und 2 behalten 13.264 Byte, mit der Konsole
-13.564.
+Logic-Analyser-Images von Board 1 und 2 behalten 7.772 Byte, mit der Konsole
+8.072.
 
 Ein DMA-Kanal lässt seine Schreibadresse auf der Größe seines Rings
 umlaufen, daher beginnt jeder Ring auf einer Grenze seiner Größe: der
@@ -861,7 +860,7 @@ Standard-Build):
 | 0.24.0-rc5 | 334.752 | 238.648 | 20.708 | 259.356 |
 | 0.24.1-rc1 | 425.352 | 316.752 | 33.204 | 349.956 |
 | 0.24.1-rc2 | 425.688 | 317.088 | 33.204 | 350.292 |
-| dieser Stand | 298.272 | 189.656 | 33.212 | 222.868 |
+| dieser Stand | 305.400 | 193.664 | 33.884 | 227.548 |
 
 Von 0.24.0-rc5 zu 0.24.1-rc1 wuchs `libui.a` um 56.730 Bytes DIRAM (44.310
 .bss, 12.420 .data) und `libmain.a` um 33.782; `libbt.a`, NimBLE, um 17. Die
@@ -870,11 +869,14 @@ größten neuen Objekte sind der Bildschirm des Servo Moduls, `srvn_screen.c`
 und `panel_srv.c` (15.156), `panel_rio_prog.c` (7.104), `wireless_srv.c`
 (3.848) und `panel_rio.c` (2.596). Die Pools von NimBLE liegen im PSRAM
 (`CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`), und der Host startet nach der
-Verbindung. Dieser Stand legt die .bss von 8 Bildschirm-Objekten ins PSRAM
+Verbindung. Dieser Stand legt die .bss von 14 Bildschirm-Objekten ins PSRAM
 (`psram_bss.lf`): `ui_focus.c` 42.832 Bytes, `srvn_screen.c` 36.668,
 `esc_wire_panel.c` 21.228, `prn_index.c` 8.766, `yge_panel.c` 9.552,
-`wireless_srv.c` 3.904, `log_graph_draw.c` 3.080 und `upd_wiz_card.c`
-2.836, zusammen 128.866 Bytes. Die Dateilisten von `esc_card.c` und `yge_card.c`, je
+`wireless_srv.c` 3.904, `log_graph_draw.c` 3.080, `upd_wiz_card.c`
+2.836, `esc_wire_draw.c` 1.447, `upd_wiz_view.c` 1.420, `graph_key.c`
+1.300, `settings_screen.c` 1.048, `yge_panel_draw.c` 758 und
+`supply_refusal.c` 288, zusammen 135.127 Bytes. Der Konsolen-Build hält
+233.940 Bytes interner .bss und .data. Die Dateilisten von `esc_card.c` und `yge_card.c`, je
 2.368 Bytes, liegen ebenfalls im PSRAM. `tools/psram_bss.py` lässt einen Build mit
 mehr als 240.000 Bytes interner .bss und .data scheitern (`DRAM_MAX`). Der
 Heap, den der Start des Funks zur Laufzeit auf diesem Stand vorfindet, ist
@@ -1005,7 +1007,7 @@ Der Stack des Servers nach einem Schreibzugriff von 1MiB ist auf einem
 Panel nicht gemessen.
 
 `firmware/panel/main/psram_bss.lf` legt die nullinitialisierten Daten (.bss)
-von 30 Objekten in den PSRAM (Pseudo-Static Random-Access Memory): den
+von 68 Objekten in den PSRAM (Pseudo-Static Random-Access Memory): den
 Zustand der Bildschirme und der Helfer für Karte, Seite, Einstellungen und
 Ausgänge. Das Fragment nennt jedes Objekt und die Regeln, die es erfüllt.
 `tools/psram_bss.py` liest die Linker-Map des Builds und lässt CI

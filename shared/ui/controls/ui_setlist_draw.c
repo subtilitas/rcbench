@@ -56,11 +56,14 @@ void ui_setlist_draw_save(ui_setlist_t *sl, gfx_canvas_t *c)
                       ui_setlist_save_offered(), SL_F_LABEL);
         return;
     }
+    /* WHEN IDLE takes no press (ui_setlist_save_offered()) and keeps its
+     * amber all the same: it is a state, not a button that is off. */
+    const bool waits = dirty && asked;
     ui_button_font(c, ui_setlist_strip_rect(2), label,
-                   dirty ? (asked ? UI_WARN_FILL : UI_ACCENT)
-                         : store ? UI_ACCENT : UI_PANEL_HI,
-                   sl->hit_kind == UI_SL_HIT_SAVE, ui_setlist_save_offered(),
-                   SL_F_LABEL);
+                   waits ? UI_WARN_FILL
+                         : dirty || store ? UI_ACCENT : UI_PANEL_HI,
+                   sl->hit_kind == UI_SL_HIT_SAVE,
+                   waits || ui_setlist_save_offered(), SL_F_LABEL);
 }
 
 /**
