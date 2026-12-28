@@ -481,7 +481,7 @@ void dial_lay_tick(const dial_glass_t *g, gfx_canvas_t *c, int i, int n,
 {
     const double a = (TICK_FROM + TICK_SWEEP * ((double)i + 0.5) / (double)n)
                      * PI / 180.0;
-    const double mid = g->size / 2;
+    const double mid = g->size * 0.5;
     const double ax = mid + g->tick_r0 * cos(a);
     const double ay = mid + g->tick_r0 * sin(a);
     const double bx = mid + g->tick_r1 * cos(a);
@@ -522,10 +522,11 @@ void dial_lay_dashes(const dial_glass_t *g, gfx_canvas_t *c)
     const gfx_color_t fg = dial_mix(UI_C_DANGER, 255u);
     const double r0 = g->dash_r0;
     const double r1 = g->dash_r1;
+    const double mid = g->size * 0.5;
     for (int y = 0; y < g->size; ++y) {
         for (int x = 0; x < g->size; ++x) {
-            const double dx = x + 0.5 - g->size / 2;
-            const double dy = y + 0.5 - g->size / 2;
+            const double dx = x + 0.5 - mid;
+            const double dy = y + 0.5 - mid;
             const double d2 = dx * dx + dy * dy;
             if (d2 < (r0 - 1.0) * (r0 - 1.0) || d2 > (r1 + 1.0) * (r1 + 1.0)) {
                 continue;

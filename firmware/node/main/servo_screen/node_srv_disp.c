@@ -392,7 +392,7 @@ static void refused_task(void *arg)
         nsu_t u;
         nsu_load(&nc_nvs, &u);
         nspl_draw_refused(&s_canvas, nss_lang_pick(u.lang_set, false,
-                                                    RCNODE_LANG_EN));
+                                                   RCNODE_LANG_EN));
         (void)nc_lcd_flush_rect(s_fb, 0, 0, NSS_W, NSS_H);
         nc_lcd_backlight(u.bright);
     }
