@@ -1109,57 +1109,91 @@ static void silent(srv_view_t *v, srv_link_t link)
     v->link = (uint8_t)link;
 }
 
-/* Linked and no frame for 500ms: every OFF whose output was on or is not
- * known acts on the press and goes out; an ON stays refused. */
+/* Linked and no frame for 500ms: what is on is not known, every OFF acts on
+ * the press and goes out, whatever the last frame showed; an ON stays
+ * refused.  The node's own display or its app switches a port on without a
+ * frame that says so. */
 TEST_CASE(an_off_goes_out_while_the_node_is_quiet)
 {
-    /* 0 the rail on with S1, 1 all off, 2 no frame on this link, 3 all off
-     * with an ON on its way. */
-    for (int was = 0; was < 4; ++was) {
+    static const struct {
+        bool     frame;    /* a frame came on this link */
+        bool     on;       /* it showed the rail and S1 on */
+        bool     iomcu;    /* it named its IOmcu */
+        uint16_t fitted;   /* its ports with a switch */
+        uint16_t offs;     /* the ports with an OFF */
+    } k[] = {
+        { true, true, true, 0x01FEu, 0x01FEu },
+        { true, false, true, 0x01FFu, 0x01FFu },   /* all off, then ON there */
+        { true, false, true, 0x00F0u, 0x00F0u },
+        { true, false, false, 0u, 0x01FFu },
+        { true, false, false, 0x00F0u, 0x01FFu },
+        { true, false, true, 0u, 0x01FFu },        /* its POWER page not read */
+        { false, false, false, 0u, 0x01FFu },
+    };
+    for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
         srv_view_t v;
-        node(&v, was == 0);
-        v.f.fitted = 0x01FEu;           /* S1 without a switch of its own */
-        v.on_open = was == 3;
-        if (was == 2) {
+        node(&v, k[i].on);
+        v.f.fitted = k[i].fitted;
+        if (!k[i].iomcu) {
+            v.f.flags &= (uint16_t)~RCNODE_SF_IOMCU;
+        }
+        if (!k[i].frame) {
             silent(&v, SRV_LINK_CONNECTING);
         }
         open(&v);
         silent(&v, SRV_LINK_QUIET);
         srvn_screen_set_view(&v, 1600u);
         drain();
-        const bool may = was != 1;
         tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
         srvn_req_t r = press_off(SRVN_P_ALL_OFF, 0);
         CHECK(r.kind == SRVN_REQ_PORT && r.on == 0u && r.a == RCNODE_SPT_PORTS);
-        CHECK_EQ(sn_is_off(SRVN_P_RAIL, 0), may);
-        CHECK_EQ(sn_is_off(SRVN_P_PORT, 0), was == 0 || was == 2);
-        CHECK_EQ(sn_is_off(SRVN_P_PORT, 4), was >= 2);
-        CHECK_EQ(sn_is_off(SRVN_P_ARM, 0), was == 2);
-        if (may) {
-            r = press_off(SRVN_P_RAIL, 0);
-            CHECK(r.kind == SRVN_REQ_RAIL && r.on == 0u);
-            const int k = was == 0 ? 0 : 4;
-            r = press_off(SRVN_P_PORT, k);
-            CHECK(r.kind == SRVN_REQ_PORT && r.on == 0u && r.a == 1u << k);
-        } else {
-            /* The rail known off: its ON takes no hold and says why. */
-            hold(SRVN_P_RAIL, 0, 2.5f, 1, true);
-            CHECK_EQ(next().kind, SRVN_REQ_NONE);
-            CHECK(ui_router_alert() != NULL
-                  && strcmp(ui_router_alert(), TR(SNODE_LOCK_NO_STATE)) == 0);
+        r = press_off(SRVN_P_RAIL, 0);
+        CHECK(r.kind == SRVN_REQ_RAIL && r.on == 0u);
+        CHECK_EQ(press_off(SRVN_P_ARM, 0).kind, SRVN_REQ_SAFE);
+        for (int p = 0; p < 9; ++p) {
+            const bool off = (k[i].offs & (1u << p)) != 0u;
+            CHECK_EQ(sn_is_off(SRVN_P_PORT, p), off);
+            if (off) {
+                r = press_off(SRVN_P_PORT, p);
+                CHECK(r.kind == SRVN_REQ_PORT && r.on == 0u && r.a == 1u << p);
+            }
         }
         ui_router_set_alert(NULL);
         hold(SRVN_P_ACTIVE_ON, 0, 2.5f, 1, true);
         CHECK_EQ(next().kind, SRVN_REQ_NONE);
         ui_router_set_alert(NULL);
-        /* The link gone and back: what was on is not known any more. */
+        /* The link gone and back: its ports are not known any more. */
         silent(&v, SRV_LINK_CONNECTING);
         srvn_screen_set_view(&v, 1700u);
         CHECK(!sn_is_off(SRVN_P_RAIL, 0));
         silent(&v, SRV_LINK_QUIET);
         srvn_screen_set_view(&v, 1800u);
         CHECK(sn_is_off(SRVN_P_RAIL, 0));
-        CHECK(sn_is_off(SRVN_P_PORT, 7));
+        CHECK(sn_is_off(SRVN_P_PORT, 0));
+        CHECK(sn_is_off(SRVN_P_PORT, 8));
+    }
+}
+
+/* The frames stop under a hold that switches on: it ends, nothing goes. */
+TEST_CASE(a_hold_ends_as_the_node_goes_quiet)
+{
+    static const srvn_part_t k_part[] = { SRVN_P_RAIL, SRVN_P_PORT, SRVN_P_ARM };
+    for (size_t i = 0u; i < 3u; ++i) {
+        srv_view_t v;
+        node(&v, false);
+        open(&v);
+        tap_part(SRVN_P_TAB, SRVN_TAB_POWER);
+        hold(k_part[i], 0, 1.0f, 1, false);
+        silent(&v, SRV_LINK_QUIET);
+        srvn_screen_set_view(&v, 1600u);
+        for (int t = 0; t < 120; ++t) {
+            ui_router_tick(DT);
+        }
+        CHECK_EQ(next().kind, SRVN_REQ_NONE);
+        int x = 0, y = 0;
+        center(k_part[i], 0, &x, &y);
+        touch(x, y, TOUCH_EVENT_UP, 1);
+        CHECK_EQ(next().kind, SRVN_REQ_NONE);
     }
 }
 
@@ -1176,8 +1210,10 @@ TEST_CASE(disarm_goes_out_while_the_node_is_quiet)
 }
 
 /* Leaving while the node is quiet sends SAFE as with a fresh frame: for a
- * node whose last frame was ARMED or asked, or with an ARM under way. */
-TEST_CASE(leaving_while_the_node_is_quiet_sends_safe_as_the_last_frame_was)
+ * node whose last frame was ARMED or asked, or with an ARM under way; and
+ * for one that sent no frame on this link.  A node last seen SAFE gets none:
+ * a SAFE takes the panel's own bench to SAFE too. */
+TEST_CASE(leaving_while_the_node_is_quiet_sends_safe_unless_it_was_seen_safe)
 {
     static const struct {
         bool    frame;    /* a frame came on this link */
@@ -1210,7 +1246,9 @@ TEST_CASE(leaving_while_the_node_is_quiet_sends_safe_as_the_last_frame_was)
             }
             drain();
             ui_router_goto(SCREEN_SERVO);
-            CHECK_EQ(next().kind, k[i].safe ? SRVN_REQ_SAFE : SRVN_REQ_NONE);
+            const bool unseen = !k[i].frame && quiet != 0;
+            CHECK_EQ(next().kind, k[i].safe || unseen ? SRVN_REQ_SAFE
+                                                      : SRVN_REQ_NONE);
         }
     }
     /* The link gone after ARMED: nothing can be sent, nothing is. */
@@ -1265,8 +1303,9 @@ TEST_CASE(an_off_without_a_link_names_the_reason)
 int main(void)
 {
     RUN(an_off_goes_out_while_the_node_is_quiet);
+    RUN(a_hold_ends_as_the_node_goes_quiet);
     RUN(disarm_goes_out_while_the_node_is_quiet);
-    RUN(leaving_while_the_node_is_quiet_sends_safe_as_the_last_frame_was);
+    RUN(leaving_while_the_node_is_quiet_sends_safe_unless_it_was_seen_safe);
     RUN(an_off_without_a_link_names_the_reason);
     RUN(the_ninth_tile_opens_servo_node_and_home_returns);
     RUN(the_tiles_line_fits_with_every_state_of_the_link);

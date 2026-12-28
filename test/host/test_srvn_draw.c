@@ -555,6 +555,9 @@ typedef struct {
     bool     log;    /**< a log runs */
     bool     named;  /**< the logger gave its longest name */
     bool     gaps;   /**< the most gaps */
+    uint16_t trips;  /**< a rail fault's trip causes, LINK_PW_TRIP_* and the
+                          ports; 0 for a reason of the node's */
+    bool     days;   /**< the log runs as long as its clock counts */
 } strip_case_t;
 
 /** @brief Draw the strip in a state, with the largest figures.
@@ -571,7 +574,6 @@ static void strip_draw(const strip_case_t *k, const srv_view_t *base)
     v.pw.set_mv = 26000u;
     v.f.port_on = k->ports ? RCNODE_SPT_PORTS : 0u;
     v.f.flags &= (uint16_t)~RCNODE_SF_RAIL;
-    v.f.tripped = 0u;
     v.pw.reason = LINK_PW_REASON_NONE;
     if (k->rail < 4u) {
         v.pw.state = k_state[k->rail];
@@ -581,7 +583,8 @@ static void strip_draw(const strip_case_t *k, const srv_view_t *base)
     if (k->rail == 2u) {
         v.f.flags |= RCNODE_SF_RAIL;
     }
-    if (k->rail == 3u) {
+    v.f.tripped = k->trips;
+    if (k->rail == 3u && k->trips == 0u) {
         v.pw.reason = LINK_PW_REASON_PORT_MISSING;
         v.pw.want = RCNODE_SPT_PORTS;
         v.pw.check = LINK_PW_CK_CHECKED;
@@ -596,7 +599,7 @@ static void strip_draw(const strip_case_t *k, const srv_view_t *base)
     srvn_screen_set_view(&v, NOW);
     sn.log.on = k->log;
     sn.log.id = 7u;
-    sn.log.t_ms = 5999000u;
+    sn.log.t_ms = k->days ? UINT32_MAX : 5999000u;
     memset(&sn.log.card, 0, sizeof(sn.log.card));
     sn.log.card.id = 7u;
     snprintf(sn.log.card.name, sizeof(sn.log.card.name), "%s",
@@ -627,7 +630,7 @@ static void strip_holds(const strip_case_t *k)
 {
     const int x0 = SN_X0 + SN_RAIL_W + 6;
     const int top = SN_STRIP_Y;   /* the boxes stand in the body */
-    char s[64];
+    char s[64] = "";
     const srv_view_t *v = srvn_screen_view();
     const srvn_rail_t r = srvn_rail(v);
     const bool up = srvn_up(v);
@@ -636,7 +639,8 @@ static void strip_holds(const strip_case_t *k)
     /* No string lies on another, on the sign's dot or past the strip. */
     int sign = SN_X1;
     if (k->log) {
-        snprintf(s, sizeof(s), "%s 99:59", k->named ? "WWWWWWWW" : TR(SVN_LOG_WAIT));
+        snprintf(s, sizeof(s), "%s %s", k->named ? "WWWWWWWW" : TR(SVN_LOG_WAIT),
+                 k->days ? "71582:47" : "99:59");
         const int w = gfx_text_width(UI_FONT_LABEL, s, 1);
         CHECK(strip_has(SN_X1 - 12 - w, w));
         sign = SN_X1 - 12 - w - 16;
@@ -677,6 +681,9 @@ static void strip_holds(const strip_case_t *k)
      * a stream that is stale or missing.  So do the set point and TOTAL. */
     if (r == SRVN_RAIL_FAULT) {
         CHECK(srvn_fault_text(v, s, sizeof(s)) > 0u);
+        /* A field of the strip holds 39 characters; the watch gives no room
+         * to a space at the end. */
+        s[s[38] == ' ' ? 38 : 39] = '\0';
         CHECK(strip_has(-1, gfx_text_width(UI_FONT_LABEL, s, 1)));
     } else {
         snprintf(s, sizeof(s), TR(SVN_SET), "26.00V");
@@ -716,6 +723,23 @@ TEST_CASE(the_strip_shows_a_running_log_in_every_state)
             };
             strip_draw(&k, &base);
             strip_holds(&k);
+        }
+        /* A rail fault with every mix of trip causes, beside a stream that
+         * is there, stale or missing, without a log, with the longest name
+         * and with the longest time beside it. */
+        for (unsigned q = 1u; q < 32u * 3u * 3u; ++q) {
+            strip_case_t k = { .rail = 3u, .stream = q / 32u % 3u,
+                               .log = q >= 96u, .named = true, .gaps = true,
+                               .days = q >= 192u };
+            k.trips = (uint16_t)(((q & 1u) != 0u ? 0x0101u : 0u)
+                                 | ((q & 2u) != 0u ? LINK_PW_TRIP_CRIT_N : 0u)
+                                 | ((q & 4u) != 0u ? LINK_PW_TRIP_THERMAL : 0u)
+                                 | ((q & 8u) != 0u ? LINK_PW_TRIP_LIMIT : 0u)
+                                 | ((q & 16u) != 0u ? LINK_PW_TRIP_RAIL : 0u));
+            if (k.trips != 0u) {
+                strip_draw(&k, &base);
+                strip_holds(&k);
+            }
         }
     }
     ui_text_set_language(UI_LANG_EN);

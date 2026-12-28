@@ -249,27 +249,25 @@ static void open_last(void)
 
 /**
  * @brief Whether a part is an OFF while the node is linked and sends no
- *        frame: what the last frame of the link showed on, or, with no frame
- *        yet or an ON on its way, everything that may be on.
+ *        frame.  What is on is not known then: the node's own display or its
+ *        app may have switched it on since the last frame.  RAIL OFF, DISARM
+ *        and ALL PORTS OFF are always there, PORT OFF for every port that
+ *        may have a switch.
  * @param p The part.  @param k Its index.
  * @return true for an OFF.
  */
 static bool quiet_off(srvn_part_t p, int k)
 {
-    const bool may = !sn.seen.known || sn.seen.on_open || sn.view.on_open;
     switch (p) {
-    case SRVN_P_RAIL:    return may || sn.seen.rail;
-    case SRVN_P_ARM:     return !sn.seen.known || sn.seen.arm || sn.arm_asked;
-    case SRVN_P_ALL_OFF: return true;
+    case SRVN_P_RAIL:
+    case SRVN_P_ARM:
+    case SRVN_P_ALL_OFF:
+        return true;
     case SRVN_P_PORT:
     case SRVN_P_CH_PORT: {
         const int port = port_of(p, k);
-        if (port < 0) {
-            return false;
-        }
-        const uint16_t bit = (uint16_t)(1u << port);
-        return (sn.seen.port_on & bit) != 0u
-               || (may && (!sn.seen.known || (sn.seen.fitted & bit) != 0u));
+        return port >= 0
+               && (!sn.seen.known || (sn.seen.fitted & (1u << port)) != 0u);
     }
     default:
         return false;
@@ -932,20 +930,20 @@ static void cancel(void)
 /* ------------------------------------------------------------- the view */
 
 /**
- * @brief What the OFFs stand for while no frame comes: the last frame of
- *        this link, forgotten with the link.
+ * @brief What counts while no frame comes, from the last frame of this
+ *        link: the ports that may have a switch, all nine when the frame
+ *        named none (the node had no word of its IOmcu), and whether leaving
+ *        owes a SAFE.  Forgotten with the link.
  * @param v The new view.
  */
 static void remember(const srv_view_t *v)
 {
     if (srvn_up(v)) {
-        const srvn_rail_t r = srvn_rail(v);
+        const bool named = (v->f.flags & RCNODE_SF_IOMCU) != 0u
+                           && v->f.fitted != 0u;
         sn.seen.known = true;
-        sn.seen.rail = r == SRVN_RAIL_ON || r == SRVN_RAIL_STARTING;
         sn.seen.arm = srvn_armed(v) || srvn_asking(v);
-        sn.seen.on_open = v->on_open;
-        sn.seen.port_on = (uint16_t)(v->f.port_on & RCNODE_SPT_PORTS);
-        sn.seen.fitted = v->f.fitted;
+        sn.seen.fitted = named ? v->f.fitted : (uint16_t)RCNODE_SPT_PORTS;
     } else if (!srvn_takes_off(v)) {
         memset(&sn.seen, 0, sizeof(sn.seen));
     }
@@ -1192,9 +1190,12 @@ static void enter(void)
 }
 
 /** @brief Left: the node to SAFE when it is ARMED, asks, or an ARM went
- *         out from this screen without a SAFE after it; while it is linked
- *         and sends no frame, as its last one showed it.  The rail and the
- *         ports stay as they are. */
+ *         out from this screen without a SAFE after it.  While it is linked
+ *         and sends no frame its last one counts, and with none on this link
+ *         a SAFE goes out.  A last frame that read SAFE sends none: the node
+ *         arms only on an ARM of this link, and a SAFE takes the panel's own
+ *         bench to SAFE too (srv_pair.h).  The rail and the ports stay as
+ *         they are. */
 static void leave(void)
 {
     sn_ext_leave();
@@ -1207,7 +1208,8 @@ static void leave(void)
     sn.mv_raise = false;
     /* An ARM handed out may not show in the view yet: SAFE follows it, and
      * one still queued is dropped (ask()). */
-    if (sn.seen.arm || sn.arm_asked) {
+    const bool unseen = srvn_takes_off(&sn.view) && !sn.seen.known;
+    if (sn.seen.arm || sn.arm_asked || unseen) {
         ask(SRVN_REQ_SAFE, 0u, 0u);
     }
 }
