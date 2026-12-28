@@ -1192,7 +1192,8 @@ static void enter(void)
 }
 
 /** @brief Left: the node to SAFE when it is ARMED, asks, or an ARM went
- *         out from this screen without a SAFE after it; the rail and the
+ *         out from this screen without a SAFE after it; while it is linked
+ *         and sends no frame, as its last one showed it.  The rail and the
  *         ports stay as they are. */
 static void leave(void)
 {
@@ -1206,7 +1207,7 @@ static void leave(void)
     sn.mv_raise = false;
     /* An ARM handed out may not show in the view yet: SAFE follows it, and
      * one still queued is dropped (ask()). */
-    if (srvn_armed(&sn.view) || srvn_asking(&sn.view) || sn.arm_asked) {
+    if (sn.seen.arm || sn.arm_asked) {
         ask(SRVN_REQ_SAFE, 0u, 0u);
     }
 }

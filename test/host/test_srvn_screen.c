@@ -1175,6 +1175,55 @@ TEST_CASE(disarm_goes_out_while_the_node_is_quiet)
     CHECK_EQ(press_off(SRVN_P_ARM, 0).kind, SRVN_REQ_SAFE);
 }
 
+/* Leaving while the node is quiet sends SAFE as with a fresh frame: for a
+ * node whose last frame was ARMED or asked, or with an ARM under way. */
+TEST_CASE(leaving_while_the_node_is_quiet_sends_safe_as_the_last_frame_was)
+{
+    static const struct {
+        bool    frame;    /* a frame came on this link */
+        uint8_t arm;      /* its RCNODE_SRV_* */
+        bool    ask;      /* an ARM NODE held before the frames stopped */
+        bool    safe;     /* SAFE goes out */
+    } k[] = {
+        { true, RCNODE_SRV_ARMED, false, true },
+        { true, RCNODE_SRV_ARM_ASK, false, true },
+        { true, RCNODE_SRV_SAFE, false, false },
+        { false, RCNODE_SRV_SAFE, false, false },
+        { true, RCNODE_SRV_SAFE, true, true },
+    };
+    for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        for (int quiet = 0; quiet < 2; ++quiet) {
+            srv_view_t v;
+            node(&v, false);
+            v.f.arm = k[i].arm;
+            if (!k[i].frame) {
+                silent(&v, SRV_LINK_CONNECTING);
+            }
+            open(&v);
+            if (k[i].ask) {
+                hold(SRVN_P_ARM, 0, 2.2f, 1, true);
+                CHECK_EQ(next().kind, SRVN_REQ_ARM);
+            }
+            if (quiet != 0) {
+                silent(&v, SRV_LINK_QUIET);
+                srvn_screen_set_view(&v, 1600u);
+            }
+            drain();
+            ui_router_goto(SCREEN_SERVO);
+            CHECK_EQ(next().kind, k[i].safe ? SRVN_REQ_SAFE : SRVN_REQ_NONE);
+        }
+    }
+    /* The link gone after ARMED: nothing can be sent, nothing is. */
+    srv_view_t v;
+    node(&v, false);
+    v.f.arm = RCNODE_SRV_ARMED;
+    open(&v);
+    silent(&v, SRV_LINK_CONNECTING);
+    srvn_screen_set_view(&v, 1600u);
+    ui_router_goto(SCREEN_SERVO);
+    CHECK_EQ(next().kind, SRVN_REQ_NONE);
+}
+
 /* With no link nothing goes out, and the press on ALL PORTS OFF says so. */
 TEST_CASE(an_off_without_a_link_names_the_reason)
 {
@@ -1217,6 +1266,7 @@ int main(void)
 {
     RUN(an_off_goes_out_while_the_node_is_quiet);
     RUN(disarm_goes_out_while_the_node_is_quiet);
+    RUN(leaving_while_the_node_is_quiet_sends_safe_as_the_last_frame_was);
     RUN(an_off_without_a_link_names_the_reason);
     RUN(the_ninth_tile_opens_servo_node_and_home_returns);
     RUN(the_tiles_line_fits_with_every_state_of_the_link);
