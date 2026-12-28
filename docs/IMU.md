@@ -153,8 +153,8 @@ The characteristics ACA3 and 6DAA are never written.
 The IMU's link is one of up to 8 on the panel's BLE host: the host and the
 C6 image hold 8 connections each (`CONFIG_BT_NIMBLE_MAX_CONNECTIONS`,
 `CONFIG_BT_LE_MAX_CONNECTIONS`), for the IMU, the Dial, 4 sensor nodes,
-the label printer and a device update. The IMU is the one client of this release. Its tokens carry owner
-0. The hub runs one scan or one connect at a time across the clients:
+the label printer and a device update. These are the hub's 8 clients, listed in
+`PANEL_BLEC_CLIENTS` (`firmware/panel/main/panel_blec.h`). The IMU's tokens carry owner 0. The hub runs one scan or one connect at a time across the clients:
 
 | The IMU asks | While another client | The hub |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ the label printer and a device update. The IMU is the one client of this release
 | a scan | scans | ends the IMU's scan at once with status 0xFFFD (busy): `THE SCAN DID NOT START: TRY AGAIN (CODE 65533)` |
 | a connect | scans or connects | puts the IMU in the hub's queue, first come first, and answers it busy, or with its turn (0xFFFC) once the next turn is the IMU's; the IMU tries again after 1,000ms, or 20ms with its turn, with its error unchanged, and connects after at most one attempt of each other client |
 
-With the IMU alone every action and event passes as it did with one link.
+With no other client active every action and event of the IMU passes at once.
 A C6 image with 3 links refuses a fourth connect; the console line names
 it (below). Such an image reports esp_hosted 2.13.0, as the release's 5-link
 image does, so the C6 RADIO row on SETUP > UPDATES > SINGLE UPDATES offers
@@ -398,9 +398,9 @@ WitMotion's 180° / 32768 (0.0055°) a step. An angle below -180° or at 180°
 and above is wrapped to -180 to 180° first. A frame with an angle that is
 not finite is dropped whole, and the reading goes stale 300ms after the
 last finite frame. A frame fed this way counts in the rate and leaves the
-frame count, the version, the battery and the temperature as they are. No
-firmware of this repository calls `imu_feed_angles()`; the panel's IMU is
-the BWT901CL.
+frame count, the version, the battery and the temperature as they are. The
+panel feeds the angle node's roll and pitch this way
+(`shared/ui/wireless/ang_node.c`); the BWT901CL's frames go through `imu_feed()`.
 
 ## Console lines
 

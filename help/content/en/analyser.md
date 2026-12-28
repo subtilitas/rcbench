@@ -112,7 +112,7 @@ After WAIT, FAILSAFE or SILENT the servos move again after 3 good frames, with n
 
 ![The receiver screen with nothing on the wire](view:analyser-silent)
 
-The state block reads NO SIGNAL while no frame has arrived for 100ms, and while the line is not listening. The line under the word says which: the IOmcu does not answer, it has no receiver page, another page holds the ports, the heartbeat is missing, the port has no pin, or the line is parked after a stop. A tap on the state block asks the line again after a stop or a refusal.
+The state block reads NO SIGNAL while no frame has arrived for 100ms (CRSF 250ms, EX Bus 200ms), and while the line is not listening. The line under the word says which: the IOmcu does not answer, it has no receiver page, another page holds the ports, the heartbeat is missing, the port has no pin, or the line is parked after a stop. A tap on the state block asks the line again after a stop or a refusal.
 
 ![The line parked after a stop](view:analyser-rbmod-stopped)
 

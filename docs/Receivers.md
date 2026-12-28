@@ -280,7 +280,7 @@ the bus list ends with the rows FUTABA, FRSKY and RADIOLINK, set off by a
 rule. A tap on a row sets the scale and closes the list. The BUS row of the
 state card names the scale after the bus (`S.BUS FUTABA`). The setting is
 `sbus_in_scale` (0 FUTABA, 1 FRSKY, 2 RADIOLINK) and stays after a restart.
-Each lane of CHANNELS shows the count the receiver sent in the 6 x 12 face
+Each lane of CHANNELS shows the count the receiver sent in the 8 x 16 face
 under its pulse, so the scale in force can be checked against the receiver.
 
 A scale change applies from the next frame. From link 4.56 the scale also

@@ -29,7 +29,7 @@ Eingabe, das Home-Feld und ein Reiter schließen es ohne Änderung.
 
 ![Das Tastenfeld der Blattzahl](img/de/balance-keypad.png)
 
-Ohne verbundenes Auswuchtmodul sind die Anzeigewerte (Vibration 0,42g,
+Bei Auswuchtmodul AUS oder ohne gebundenes Modul sind die Anzeigewerte (Vibration 0,42g,
 Winkel 265°, zuzufügende Masse 0,35g) feste Werte und keine Messung. Die
 Kennzeichnung SIMULIERT und der Text „Nicht gemessen.“ stehen darunter im
 selben Statusfeld wie im Menü. Nur der Reiter WUCHTEN trägt diese
@@ -89,7 +89,8 @@ beginnt das Panel mit 2 Blättern und einem Propeller.
 
 Ohne Indeximpuls gibt es keine Phasenreferenz, und gewuchtet wird nach der
 Vier-Lauf-Methode: ein Grundlauf, danach eine Probemasse bei 0°, 120° und
-240°. Die Methode misst keine Phase, eine konstante Sensorverzögerung wirkt
+240°. Bei zwei Blättern genügen drei Läufe
+([Drei Läufe ohne Index](#drei-läufe-ohne-index)). Die Methode misst keine Phase, eine konstante Sensorverzögerung wirkt
 sich also nicht aus. Sie braucht Bandbreite: bei 10.000rpm (revolutions per
 minute, Umdrehungen pro Minute) liegt die Grundfrequenz bei 167Hz, die eine
 IMU (Inertial Measurement Unit, Trägheitssensor), die fusionierte Lagedaten
@@ -231,8 +232,8 @@ abbrechen, der mehr als 5% von ihrer Drehzahl abweicht. Seine Taste zeigt den Gr
 erneut drücken.
 
 **Die Läufe gehören zu einem Modul und einem Rotor.** LÖSCHEN leert alle
-Läufe, und ebenso jede dieser Änderungen, mit HINZUFÜGEN und WO: die
-andere Methode (2 LÄUFE oder 4 LÄUFE), BLÄTTER, PROPELLER oder EDF,
+Läufe, und ebenso jede dieser Änderungen, mit HINZUFÜGEN und WO: eine
+andere Methode (2 LÄUFE, 3 LÄUFE oder 4 LÄUFE), BLÄTTER, PROPELLER oder EDF,
 Auswuchtmodul AUS oder EIN, ein Modul mit anderer Adresse gebunden und
 ein Neustart des Moduls. Einen Neustart des Moduls erkennt das Panel bei
 jedem Verbindungsaufbau: die Uhr des Moduls in INFO liegt mehr als 2s
