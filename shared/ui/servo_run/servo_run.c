@@ -171,7 +171,7 @@ static bool anything_left(void)
 {
     return taken.wait || srn_working() || svs_seq_busy()
            || svs_run_going(SERVO_RUN_RAUTO) || svs_run_going(SERVO_RUN_LIMIT) || svs_run_going(SERVO_RUN_TEST)
-           || s.lim_leaving || s.lim_end_due || s.ra.leaving || s.ra.end_due
+           || lim_leaving() || lim_end_owed() || s.ra.leaving || s.ra.end_due
            || svs_run_files_busy()
            || srvn_screen_test_busy();
 }
@@ -531,8 +531,8 @@ static void keep(void)
     k->trim_us    = s.trim_us;
     k->reverse    = s.reverse;
     k->test_hv    = s.test_hv;
-    k->lim_prog   = s.lim_prog;
-    k->lim_pulses = s.lim_pulses;
+    k->lim_prog   = lim_mode_prog();
+    k->lim_pulses = lim_mode_pulses();
     rudder_zero_keep(&k->zero);
     /* KST's and HITEC's functions open their session as they show. */
     k->fn = (s.fn == SERVO_FN_KST || s.fn == SERVO_FN_HITEC)
@@ -582,8 +582,7 @@ static void put_back(void)
     s.trim_us    = k->trim_us;
     s.reverse    = k->reverse;
     s.test_hv    = k->test_hv;
-    s.lim_prog   = k->lim_prog;
-    s.lim_pulses = k->lim_pulses;
+    lim_modes_set(k->lim_prog, k->lim_pulses);
     /* The settings are the axes' owner: one the run did not lend may have
      * been set meanwhile. */
     servo_screen_set_imu_axis((uint8_t)settings_get_int(SET_IMU_AXIS),
@@ -599,7 +598,7 @@ static void put_back(void)
     }
     if (taken.cfg.kind == SERVO_RUN_CENTER
         || taken.cfg.kind == SERVO_RUN_FINE) {
-        servo_limrun_init(&s.lim);  /* no LIMIT RUN's end to show */
+        lim_run_clear();  /* no LIMIT RUN's end to show */
     }
     const bool show = !taken.entered;
     const uint8_t fn = k->fn;
@@ -677,8 +676,7 @@ servo_run_cfg_err_t servo_run_configure(const servo_run_cfg_t *c)
         profile_put(c->profile.type, us, c->profile.frame_hz);
     }
     s.test_hv    = c->hv;
-    s.lim_prog   = c->program;
-    s.lim_pulses = c->set_pulses;
+    lim_modes_set(c->program, c->set_pulses);
     if (c->angle.own && c->angle.src == (uint8_t)SERVO_ANGLE_IMU) {
         servo_screen_set_imu_axis(c->angle.axis, c->angle.neg);
     } else if (c->angle.own && c->angle.src == (uint8_t)SERVO_ANGLE_NODE) {
@@ -864,7 +862,7 @@ static const char *start_why(servo_run_kind_t kind)
     const char *why = svs_seq_failure();
     if (why == NULL) {
         why = kind == SERVO_RUN_RAUTO   ? s.ra.note
-              : kind != SERVO_RUN_TEST  ? s.lim_note : NULL;
+              : kind != SERVO_RUN_TEST  ? lim_note() : NULL;
     }
     return why != NULL ? why : "";
 }
@@ -1125,8 +1123,8 @@ static void progress(servo_run_kind_t kind, servo_run_status_t *o)
             o->steps = (uint16_t)r->s_plan;
         }
     } else if (kind != SERVO_RUN_TEST) {
-        ph = servo_limrun_phase_str(s.lim.phase);
-        o->cmd_us = s.lim.cmd_us;
+        ph = servo_limrun_phase_str(svs_lim()->phase);
+        o->cmd_us = svs_lim()->cmd_us;
     } else {
         ph = servo_test_phase_str(svs_test()->phase);
         o->cmd_us = svs_test()->cmd_us;
@@ -1169,7 +1167,7 @@ void servo_run_status(servo_run_status_t *out)
         out->state = (anything_left() || bench_arming() || prog_holds()
                       || ((kind == SERVO_RUN_LIMIT || kind == SERVO_RUN_CENTER
                            || kind == SERVO_RUN_FINE)
-                          && s.lim_safe_due))
+                          && lim_safe_owed()))
                          ? SERVO_RUN_ST_ENDING : SERVO_RUN_ST_DONE;
     }
 }

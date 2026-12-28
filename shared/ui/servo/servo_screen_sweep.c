@@ -687,7 +687,7 @@ void svs_tick_body(float dt_s)
      * left card, and the run gives the port back itself. */
     lim_leave_follow();
     rauto_leave_follow();
-    if (!svs_lim_running() && !s.lim_leaving
+    if (!svs_lim_running() && !lim_leaving()
         && !svs_rauto_running() && !s.ra.leaving) {
         prog_follow_hold();
     }
@@ -917,18 +917,11 @@ void svs_tick_body(float dt_s)
     test_frame(dt_s);
 
     /* LIMIT RUN's ARM + START, then its sequence and the run. */
-    if (s.lim_down) {
-        ++s.arm_rev;
-        if (ui_hold_tick(&s.lim_hold, dt_s)) {
-            s.lim_down = false;
-            ov_let_go();
-            (void)servo_run_start(&s.lim_hold);
-        }
-    }
+    lim_hold_step(dt_s);
     lim_tick(dt_s);
     /* The flashes of the holds that fired: the frames keep coming while
      * one runs. */
-    flash_frame(&s.lim_hold, dt_s, &s.arm_rev);
+    lim_hold_flash(dt_s);
     ghost_frame(&s.ask.hold, s.ask.open, dt_s, &s.ask.rev);
     ghost_frame(&s.warn.hold, s.warn.open, dt_s, &s.warn.rev);
     flash_frame(&s.kx_hold, dt_s, &s.kx_rev);

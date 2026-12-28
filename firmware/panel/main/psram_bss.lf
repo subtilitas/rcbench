@@ -73,6 +73,7 @@ entries:
     servo_test_panel (rcbench_extram_bss)
     servo_test_ready (rcbench_extram_bss)
     servo_run_files (rcbench_extram_bss)
+    servo_limit_panel (rcbench_extram_bss)
     servo_rudder_panel (rcbench_extram_bss)
     servo_screen_link (rcbench_extram_bss)
     servo_orig_keep (rcbench_extram_bss)

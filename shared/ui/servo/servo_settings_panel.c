@@ -296,7 +296,7 @@ void ask_restore_follow(void)
     /* A limit run's or AUTO's sessions take the port and give it back
      * inside the run, which drives the supply at the set points it found:
      * no question about them, now or after the run. */
-    if (svs_lim_running() || s.lim_leaving
+    if (svs_lim_running() || lim_leaving()
         || svs_rauto_running() || s.ra.leaving) {
         if (supply_screen_restore_offer(NULL, NULL)) {
             supply_screen_restore_taken();
@@ -1006,24 +1006,9 @@ void ov_rest(const touch_event_t *evt)
         }
         return;
     case OP_LIM_START:
-        if (!s.lim_down) {
+        if (!lim_hold_rest(evt, up)) {
             break;                      /* a tap: the release acts */
         }
-        if (!up) {
-            /* A finger that leaves LIMIT RUN's ARM + START abandons the
-             * hold. */
-            if (!gfx_rect_contains(ready_hold_rect(), x, y)
-                && ui_hold_leave(&s.lim_hold)) {
-                s.lim_down = false;
-                ++s.arm_rev;
-                ov_let_go();
-            }
-            return;
-        }
-        (void)ui_hold_end(&s.lim_hold, evt, ready_hold_rect());
-        s.lim_down = false;
-        ++s.arm_rev;
-        ov_let_go();
         return;
     case OP_WARN_APPLY:
         if (!up) {

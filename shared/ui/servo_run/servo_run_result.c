@@ -316,7 +316,7 @@ static void rauto_values(servo_run_values_t *v)
  */
 static void limit_values(servo_run_values_t *v)
 {
-    const servo_limrun_t *r = &s.lim;
+    const servo_limrun_t *r = svs_lim();
     const servo_limrun_side_t *f = (r->after[0].done && r->after[1].done)
                                        ? r->after : r->first;
     /* No servo seen: two ends that nothing pushed against are none found. */
@@ -339,10 +339,10 @@ static void limit_values(servo_run_values_t *v)
  */
 static void center_values(servo_run_values_t *v)
 {
-    v->rest = s.lim.rested;
+    v->rest = svs_lim()->rested;
     if (v->rest) {
-        v->peak_ma = (uint16_t)s.lim.center_ma[0];
-        v->hold_ma = (uint16_t)s.lim.center_ma[1];
+        v->peak_ma = (uint16_t)svs_lim()->center_ma[0];
+        v->hold_ma = (uint16_t)svs_lim()->center_ma[1];
     }
 }
 
@@ -439,7 +439,7 @@ static void verdict_of(servo_run_kind_t kind, bool by_person,
                                      by_person);
         }
     } else if (kind != SERVO_RUN_TEST) {
-        const servo_limrun_verdict_t v = s.lim.verdict;
+        const servo_limrun_verdict_t v = svs_lim()->verdict;
         o->verdict = v == SERVO_LIMRUN_PASS   ? SERVO_RUN_V_PASS
                      : v == SERVO_LIMRUN_FREE ? SERVO_RUN_V_FREE
                      : v == SERVO_LIMRUN_FAIL ? SERVO_RUN_V_FAIL
@@ -447,8 +447,9 @@ static void verdict_of(servo_run_kind_t kind, bool by_person,
                                                  : SERVO_RUN_V_FOUND;
         if (v == SERVO_LIMRUN_FAIL || v == SERVO_LIMRUN_ABORTED) {
             snprintf(o->why, sizeof(o->why), "%s",
-                     ui_servo_str(servo_limrun_why_str(&s.lim)));
-            o->code = svs_code_limit(s.lim.why, s.lim.test_why, by_person);
+                     ui_servo_str(servo_limrun_why_str(svs_lim())));
+            o->code = svs_code_limit(svs_lim()->why, svs_lim()->test_why,
+                                     by_person);
         }
     } else {
         const servo_test_verdict_t v = servo_test_verdict(svs_test());
@@ -473,7 +474,7 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
         node_test_result(by_person, o);
     } else {
         const servo_test_abort_t e = kind == SERVO_RUN_RAUTO ? s.ra.run.error
-                                     : kind != SERVO_RUN_TEST ? s.lim.error
+                                     : kind != SERVO_RUN_TEST ? svs_lim()->error
                                                               : svs_test()->error;
         o->site = e != SERVO_TEST_AB_NONE;
         /* A STOP pressed after the error is not what ended it. */
@@ -486,7 +487,7 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
             break;
         case SERVO_RUN_LIMIT:
             limit_values(&o->values);
-            o->return_cut = s.lim.return_cut;
+            o->return_cut = svs_lim()->return_cut;
             break;
         case SERVO_RUN_TEST:  test_draw(&o->values); break;
         default:
@@ -502,7 +503,7 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
             lim_seam_held(&o->held);
             o->read = lim_seam_found(o->found);
             const servo_rauto_t *a = &s.ra.run;
-            const servo_limrun_t *l = &s.lim;
+            const servo_limrun_t *l = svs_lim();
             if (o->held.on && kind == SERVO_RUN_RAUTO) {
                 svs_held_pulses(&o->held, a->pulses_landed,
                                 a->servo.pulse_dus, a->pulse_now);

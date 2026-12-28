@@ -271,7 +271,8 @@ static void src_tap(void)
 static void pulses_value(char *out, size_t n)
 {
     snprintf(out, n, "%s",
-             s.lim_pulses ? TR(SV_LIM_PULSES_STD) : TR(SV_LIM_PULSES_KEEP));
+             lim_mode_pulses() ? TR(SV_LIM_PULSES_STD)
+                               : TR(SV_LIM_PULSES_KEEP));
 }
 
 /**
@@ -282,7 +283,7 @@ static void pulses_step(int dir)
 {
     (void)dir;
     if (lim_reads() && !lim_hitec_now() && lim_write_why_held() == NULL) {
-        s.lim_pulses = !s.lim_pulses;
+        lim_modes_set(lim_mode_prog(), !lim_mode_pulses());
         ++s.ctrl_rev;
     }
 }
@@ -326,7 +327,7 @@ static const char *margin_locked(void)
 static void mode_value(char *out, size_t n)
 {
     snprintf(out, n, "%s",
-             (lim_reads() && s.lim_prog) ? TR(SV_LIM_PROGRAM)
+             (lim_reads() && lim_mode_prog()) ? TR(SV_LIM_PROGRAM)
                                          : TR(SV_LIM_SEARCH));
 }
 
@@ -337,7 +338,7 @@ static void mode_tap(void)
 {
     if (lim_reads() && lim_write_why_held() == NULL
         && !svs_lim_running()) {
-        s.lim_prog = !s.lim_prog;
+        lim_modes_set(!lim_mode_prog(), lim_mode_pulses());
         ++s.ctrl_rev;
     }
 }

@@ -111,7 +111,7 @@ const char *svs_run_warn_family(void)
 static const servo_ask_t *waiting(servo_run_kind_t kind)
 {
     const servo_ask_t *a = kind == SERVO_RUN_RAUTO   ? &s.ra.run.ask
-                           : kind == SERVO_RUN_LIMIT ? &s.lim.ask : NULL;
+                           : kind == SERVO_RUN_LIMIT ? &svs_lim()->ask : NULL;
     return a != NULL && svs_run_going(kind)
                    && a->kind != (uint8_t)SERVO_ASK_NONE
                ? a : NULL;
@@ -120,8 +120,8 @@ static const servo_ask_t *waiting(servo_run_kind_t kind)
 bool svs_asks_servo(void)
 {
     return (svs_lim_running()
-            && (s.lim.phase == SERVO_LIMRUN_PH_ASK_SERVO
-                || s.lim.phase == SERVO_LIMRUN_PH_ASK_END))
+            && (svs_lim()->phase == SERVO_LIMRUN_PH_ASK_SERVO
+                || svs_lim()->phase == SERVO_LIMRUN_PH_ASK_END))
            || (svs_rauto_running()
                && s.ra.run.phase == SERVO_RAUTO_PH_ASK_SERVO);
 }
@@ -135,7 +135,7 @@ bool servo_run_ask(servo_run_ask_t *out)
             const uint32_t gone = test_now() - a->from_ms;
             out->kind    = (servo_ask_kind_t)a->kind;
             out->left_ms = out->kind == SERVO_ASK_END
-                               ? servo_limrun_ask_left(&s.lim, test_now())
+                               ? servo_limrun_ask_left(svs_lim(), test_now())
                            : gone < SERVO_ASK_MS ? SERVO_ASK_MS - gone : 0u;
             out->move    = a->seen;
             out->diff    = a->diff;

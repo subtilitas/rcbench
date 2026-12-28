@@ -62,11 +62,9 @@ void servo_screen_cancel_arm(void)
     test_end_now(SERVO_TEST_AB_STOP);
     rauto_cancel();
     ea_cancel();
-    if (test_hold_begun()
-        || s.lim_down || s.lim_hold.held_s > 0.0f) {
+    if (test_hold_begun() || lim_hold_begun()) {
         test_hold_drop();
-        ui_hold_reset(&s.lim_hold);
-        s.lim_down = false;
+        lim_hold_drop();
         ++s.test_rev;
     }
     if (s.pending.kind == SERVO_CMD_ARM) {
@@ -220,7 +218,7 @@ void servo_screen_encoder(const servo_test_enc_t *e)
     }
     rudder_angle();
     test_feed_encoder(e);
-    servo_limrun_encoder(&s.lim, e);
+    lim_feed_encoder(e);
     rauto_angle(e);
     test_tell();
     /* Redrawn only when the digits change: hundredths of a degree. */
@@ -397,7 +395,7 @@ static void supply_sample(const supply_state_t *st, bool in_force)
     /* The carrier's port runs from the PROG 5V: the servo rails' PD mini
      * is no supply of the run there. */
     if (!lim_no_pd()) {
-        servo_limrun_supply(&s.lim, &r, test_now());
+        lim_feed_supply(&r);
         rauto_supply(&r);
     }
     test_tell();
@@ -533,7 +531,7 @@ void servo_screen_window(const sense_link_win_t *w, servo_source_id_t id,
         test_feed_window(&tw);
         /* A node port's runs read the node's windows (nr_frame()). */
         if (!nr_on()) {
-            servo_limrun_window(&s.lim, &tw);
+            lim_feed_window(&tw);
             servo_rauto_window(&s.ra.run, &tw);
         }
         test_tell();

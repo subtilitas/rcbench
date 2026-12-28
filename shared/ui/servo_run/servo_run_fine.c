@@ -94,14 +94,14 @@ const char *lim_fine_supply_why(void)
                ? NULL : TR(SV_LIM_PROG_NO_PD);
 }
 
-void lim_fine_poll(bool ok)
+void lim_fine_poll(servo_limrun_t *r, bool ok)
 {
     uint16_t dus[3];
-    if (s.lim.phase == SERVO_LIMRUN_PH_LEAVE) {
-        servo_limrun_left(&s.lim, ok, test_now());
+    if (r->phase == SERVO_LIMRUN_PH_LEAVE) {
+        servo_limrun_left(r, ok, test_now());
         return;
     }
-    const bool wrote = s.lim.phase == SERVO_LIMRUN_PH_WRITE;
+    const bool wrote = r->phase == SERVO_LIMRUN_PH_WRITE;
     if (wrote) {
         /* The file of before the run's first write, sent whether it ended
          * well or not. */
@@ -109,21 +109,21 @@ void lim_fine_poll(bool ok)
     }
     /* After a write that failed too: the read-back says what is held. */
     const bool read = (ok || wrote) && lim_seam_center_now(dus);
-    servo_limrun_fine_read(&s.lim, read ? dus : NULL, test_now());
+    servo_limrun_fine_read(r, read ? dus : NULL, test_now());
 }
 
-bool lim_fine_write(uint16_t dus)
+bool lim_fine_write(servo_limrun_t *r, uint16_t dus)
 {
     if (lim_seam_center(dus)) {
         return true;
     }
-    servo_limrun_fine_refused(&s.lim);
+    servo_limrun_fine_refused(r);
     return false;
 }
 
 void lim_fine_ended(void)
 {
-    const servo_fine_t *f = servo_limrun_fine(&s.lim);
+    const servo_fine_t *f = servo_limrun_fine(svs_lim());
     if (f == NULL) {
         return;
     }
@@ -137,7 +137,7 @@ void lim_fine_ended(void)
 
 const servo_fine_t *servo_run_fine(void)
 {
-    return servo_run_kind() == SERVO_RUN_FINE ? servo_limrun_fine(&s.lim)
+    return servo_run_kind() == SERVO_RUN_FINE ? servo_limrun_fine(svs_lim())
                                               : NULL;
 }
 

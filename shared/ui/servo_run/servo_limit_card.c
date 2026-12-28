@@ -93,8 +93,9 @@ static void lim_file_name(char *b, size_t n)
 static bool prog_now(void)
 {
     return svs_lim_running()
-               ? s.lim.cfg.program
-               : (lim_reads() && s.lim_prog && lim_write_why_held() == NULL);
+               ? svs_lim()->cfg.program
+               : (lim_reads() && lim_mode_prog()
+                  && lim_write_why_held() == NULL);
 }
 
 /**
@@ -106,8 +107,8 @@ static bool prog_now(void)
 static bool pulses_now(void)
 {
     return svs_lim_running()
-               ? s.lim.cfg.set_pulses
-               : (lim_reads() && !lim_hitec_now() && s.lim_pulses
+               ? svs_lim()->cfg.set_pulses
+               : (lim_reads() && !lim_hitec_now() && lim_mode_pulses()
                   && lim_write_why_held() == NULL);
 }
 
@@ -122,7 +123,7 @@ static void mode_line(char *b, size_t n)
     const bool running = svs_lim_running();
     const char *mode = prog_now() ? TR(SV_LIM_PROGRAM) : TR(SV_LIM_SEARCH);
     const uint8_t fam = lim_family_now();
-    const bool reads = running ? s.lim.cfg.read : lim_reads();
+    const bool reads = running ? svs_lim()->cfg.read : lim_reads();
     if (reads && fam != SERVO_LIMRUN_FAM_KST) {
         snprintf(b, n, TR(SV_SUM_LIM_HITEC), mode,
                  ui_setting_option(SET_HITEC_SERIES,
@@ -164,7 +165,7 @@ static const char *idle_why(void)
     if (svs_seq_failure() != NULL) {
         return svs_seq_failure();
     }
-    return (s.lim_note != NULL) ? s.lim_note : lim_hold_blocked(NULL);
+    return (lim_note() != NULL) ? lim_note() : lim_hold_blocked(NULL);
 }
 
 /* ---------------------------------------------------------------- lines */
@@ -206,7 +207,7 @@ static void add(lc_lines_t *L, ui_color_id_t col, const char *t)
  */
 static void running_lines(lc_lines_t *L)
 {
-    const servo_limrun_t *r = &s.lim;
+    const servo_limrun_t *r = svs_lim();
     char b[96];
     if (r->cfg.program) {
         snprintf(b, sizeof(b), TR(SV_LIM_TITLE_PROG), r->writes,
@@ -242,7 +243,7 @@ static void running_lines(lc_lines_t *L)
  */
 static bool center_lines(lc_lines_t *L)
 {
-    const servo_limrun_t *r = &s.lim;
+    const servo_limrun_t *r = svs_lim();
     bool any = false;
     for (unsigned k = 0; k < 2u; ++k) {
         const servo_limrun_side_t *e = &r->first[k];
@@ -274,7 +275,7 @@ static bool center_lines(lc_lines_t *L)
  */
 static bool near_lines(lc_lines_t *L)
 {
-    const servo_limrun_t *r = &s.lim;
+    const servo_limrun_t *r = svs_lim();
     bool any = false;
     for (unsigned k = 0; k < 2u; ++k) {
         const uint8_t as = r->end[k].asked;
@@ -310,7 +311,7 @@ static bool near_lines(lc_lines_t *L)
  */
 static bool held_lines(lc_lines_t *L)
 {
-    const servo_limrun_t *r = &s.lim;
+    const servo_limrun_t *r = svs_lim();
     uint16_t was[2], now[2];
     char b[96];
     if (!servo_limrun_last(r, was, now)) {
@@ -361,7 +362,7 @@ static unsigned searched_us(const servo_limrun_t *r)
  */
 static void result_lines(lc_lines_t *L, bool chosen)
 {
-    const servo_limrun_t *r = &s.lim;
+    const servo_limrun_t *r = svs_lim();
     const servo_limrun_verdict_t v = r->verdict;
     char b[96];
     snprintf(b, sizeof(b), TR(SV_LIM_VERDICT),
@@ -425,13 +426,13 @@ static void result_lines(lc_lines_t *L, bool chosen)
          * start: not the target now, which may have changed since.  Worded
          * now, so that it follows a change of language as the other lines
          * do. */
-        if (s.lim_out.node != 0u) {
-            nr_port_line(s.lim_out.node, b, sizeof(b));
+        if (lim_out()->node != 0u) {
+            nr_port_line(lim_out()->node, b, sizeof(b));
         } else {
-            (void)servo_target_line(b, sizeof(b), s.lim_out.target,
-                                    s.lim_out.gpio, s.lim_out.pwm,
-                                    s.lim_out.pins, s.lim_out.proto,
-                                    s.lim_out.known);
+            (void)servo_target_line(b, sizeof(b), lim_out()->target,
+                                    lim_out()->gpio, lim_out()->pwm,
+                                    lim_out()->pins, lim_out()->proto,
+                                    lim_out()->known);
         }
         add(L, UI_C_TEXT_DIM, b);
     }
@@ -455,7 +456,7 @@ static void lines_now(lc_lines_t *L)
         running_lines(L);
         return;
     }
-    const bool done = s.lim.state == SERVO_LIMRUN_DONE;
+    const bool done = svs_lim()->state == SERVO_LIMRUN_DONE;
     const bool chosen = done && near_lines(L);
     if (svs_seq_busy()) {
         add(L, UI_C_ACCENT, svs_seq_line(b, sizeof(b)));
@@ -464,7 +465,8 @@ static void lines_now(lc_lines_t *L)
     }
     /* SEARCH+PROG or SERVO PULSES chosen and not offered: why, in the
      * warning colour. */
-    if ((s.lim_prog || (s.lim_pulses && !lim_hitec_now())) && lim_reads()) {
+    if ((lim_mode_prog() || (lim_mode_pulses() && !lim_hitec_now()))
+        && lim_reads()) {
         add(L, UI_C_WARN, lim_write_note());
     }
     if (done) {
@@ -513,7 +515,7 @@ gfx_rect_t lim_power_rect(void)
 static void draw_end(gfx_canvas_t *c, int k)
 {
     const gfx_rect_t a = end_rect(k);
-    const servo_limrun_t *r = &s.lim;
+    const servo_limrun_t *r = svs_lim();
     const bool running = servo_limrun_running(r);
     ui_well_edge(c, a, ui_theme_color(UI_C_PANEL_SUNK),
                  ui_theme_color(UI_C_EDGE));
@@ -619,7 +621,7 @@ void lim_render(gfx_canvas_t *c)
     char out[32], meter[20];
     nr_run_lines(out, sizeof(out), meter, sizeof(meter), NULL);
     snprintf(line, sizeof(line), TR(SV_LIM_LINE), out,
-             svs_lim_running() ? s.lim.cfg.meter : meter);
+             svs_lim_running() ? svs_lim()->cfg.meter : meter);
     gfx_text(c, LC_X, LC_OUT_Y, line, SV_FONT_LABEL,
              ui_theme_color(UI_C_TEXT_DIM), 1);
     draw_end(c, SERVO_LIMRUN_LO);
@@ -693,7 +695,7 @@ void lim_draw_hold(gfx_canvas_t *c)
     /* The fade runs from green to the amber of the sequence the hold
      * starts. */
     ui_action_hold(c, ready_hold_rect(), label, now, UI_ACTION_WAITING,
-                   &s.lim_hold, s.ov_have && s.ov_pressed == OP_LIM_START,
+                   lim_hold(), s.ov_have && s.ov_pressed == OP_LIM_START,
                    running || seq || lim_hold_blocked(NULL) == NULL,
                    SV_FONT_LABEL);
 }

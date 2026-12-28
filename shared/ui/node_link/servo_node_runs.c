@@ -212,8 +212,8 @@ static snr_in_t in_now(void)
 {
     bool expect = false;
     if (svs_lim_running()) {
-        expect = !servo_limrun_switching(&s.lim)
-                 && !servo_limrun_programming(&s.lim);
+        expect = !servo_limrun_switching(svs_lim())
+                 && !servo_limrun_programming(svs_lim());
     } else if (svs_rauto_running()) {
         expect = !servo_rauto_switching(&s.ra.run)
                  && !servo_rauto_programming(&s.ra.run);
@@ -267,7 +267,7 @@ void nr_frame(void)
     const size_t n = snr_windows(g, &in, test_now(), w, SRV_WIN_RING);
     for (size_t i = 0; i < n; ++i) {
         if (lim) {
-            servo_limrun_window(&s.lim, &w[i]);
+            lim_feed_window(&w[i]);
         } else if (ra) {
             servo_rauto_window(&s.ra.run, &w[i]);
         }

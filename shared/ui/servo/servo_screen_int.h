@@ -275,11 +275,6 @@ typedef struct {
     uint32_t          changes;  /**< the change count the meter in force was decided at */
     sense_link_win_t  win;  /**< the INA3221's last CH1 window */
     bool              have_win;  /**< win holds a window */
-    /* The INA3221 channel that watches the target (lim_meter_note()). */
-    bool              fast_known; /**< fast is the channel of the last look */
-    bool              fast_new;   /**< it changed, at fast_ms */
-    uint8_t           fast;       /**< settings_sensors_fast() then */
-    uint32_t          fast_ms;    /**< the time of its last change, ms */
     /* Why the INA3221 is not the meter now, and why and at which change
      * count it last stopped being it (servo_screen_source_why(),
      * servo_screen_source_dropped()). */
@@ -557,50 +552,6 @@ typedef struct {
     servo_node_line_t nod_line; /**< its gravity, and the hinge line a run
                                      measures about (servo_node_line.h)   */
     uint32_t  nod_settle_ms; /**< its filter's settle, ms (set_node_settle) */
-    /*
-     * The limit run (servo_limrun.h): the limit search on the INA3221's
-     * windows, and with LIMIT RUN at SEARCH+PROG, LEFT ANGLE and RIGHT
-     * ANGLE of a KST or Chaservo servo on the programming port lowered.
-     * LIMIT RUN's ARM + START starts it; its left card shows it.  One of
-     * the runs at a time.
-     */
-    servo_limrun_t lim;  /**< the limit run */
-    bool      lim_prog;      /**< LIMIT RUN: SEARCH+PROG, for the session */
-    bool      lim_pulses;    /**< SERVO PULSES at 1000-2000, session */
-    ui_hold_t lim_hold;      /**< ARM + START on LIMIT RUN              */
-    bool      lim_down;      /**< a finger on it, the hold not fired    */
-    /** @brief The run the hold fired: the settings as they read then, the
-     *  mode and SERVO PULSES as chosen (lim_start() judges them). */
-    servo_limrun_cfg_t lim_cfg;
-    bool      lim_seen;      /**< it was running when last looked       */
-    bool      lim_safe_due;  /**< it ended: SAFE once its last command
-                                  is taken (lim_safe_follow())           */
-    /** @brief The run ended in a session and its LEAVE is on its way: the box,
-     *  not the programmer, stays on the left card, and the programmer's
-     *  run ends once the LEAVE has (lim_end_due). */
-    bool      lim_leaving;
-    bool      lim_connect_due; /**< a node port: the CONNECT waits (nr_connect()) */
-    uint8_t   lim_fam;      /**< the family the programmer's run began as */
-    bool      lim_end_due;  /**< the programmer's run ends once the LEAVE has ended */
-    /** @brief It ended as FAIL: the supplies go off once the programmer's run
-     *  has ended (lim_seam_ended()), after a LEAVE on its way. */
-    bool      lim_off_due;
-    const char *lim_note;    /**< why the last START was refused, or NULL */
-    uint32_t  lim_changes;   /**< the meter's change count at the start */
-    uint32_t  lim_sig;       /**< lim_signature() as last drawn         */
-    /* What the run drives, as lim_start() read it: the card words it in
-     * the language of the moment (servo_target_line(), nr_port_line()),
-     * the report in the
-     * run's (servo_limrun_cfg_t's output). */
-    struct {
-        uint8_t  node;       /**< k on node port S<k>, else 0             */
-        uint8_t  target;     /**< 0 the outputs, 1 + n programming port n */
-        uint8_t  gpio;       /**< that port's GPIO, or SERVO_SCREEN_NO_PIN */
-        bool     pwm;        /**< that port renders its pulse             */
-        bool     known;      /**< a binding was read                      */
-        uint64_t pins;       /**< the surface GPIOs, bit n = GPIO n       */
-        uint8_t  proto;      /**< the protocol they are bound as          */
-    } lim_out;               /**< what the run drives, as lim_start() read it */
     uint32_t ctrl_rev;  /**< a count of the controls' look */
     uint8_t  drive_target; /**< 0 the outputs, 1 + n programming port n */
     uint8_t  drive_pin;    /**< that port's GPIO, or SERVO_SCREEN_NO_PIN */
@@ -1514,7 +1465,7 @@ const char *svs_angle_text(char *buf, size_t n, float deg, bool plus);
  */
 static inline bool svs_start_pending(void)
 {
-    return s.ra.down || s.lim_down || svs_seq_busy();
+    return s.ra.down || lim_hold_is_down() || svs_seq_busy();
 }
 
 /**
@@ -1527,8 +1478,8 @@ static inline bool svs_start_pending(void)
  */
 static inline bool svs_hold_down(void)
 {
-    return s.out_down || svs_arm_down() || test_hold_is_down() || s.lim_down
-           || s.ra.down;
+    return s.out_down || svs_arm_down() || test_hold_is_down()
+           || lim_hold_is_down() || s.ra.down;
 }
 
 /* --- the hooks the hub and the function screens share (servo_fn.c) ----- */

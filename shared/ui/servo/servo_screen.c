@@ -532,7 +532,7 @@ void servo_invalidate(void)
 void svs_reset(void)
 {
     svs_run_reset();
-    if (s.lim_end_due) {
+    if (lim_end_owed()) {
         kst_panel_run_end();
     }
     memset(&s, 0, sizeof(s));
@@ -543,6 +543,7 @@ void svs_reset(void)
     svs_gk_reset();
     test_reset();
     test_hold_reset();
+    lim_reset();
     s.drive_pin   = SERVO_SCREEN_NO_PIN;
     test_tell();                /* a run the reset took with it is over */
     test_looked();
@@ -575,8 +576,7 @@ void svs_reset(void)
 
     wb_init();
     prog_init();
-    servo_limrun_init(&s.lim);
-    s.lim_sig = lim_signature();
+    lim_looked();
     rauto_init();
 
     /* The rail's plot and the PROG 5V's: the same series, time base and
@@ -642,7 +642,7 @@ void test_tell(void)
                          || svs_lim_running()
                          || svs_rauto_running();
     tell(&s_tell, running);
-    const bool takes = running || s.lim_leaving || s.ra.leaving
+    const bool takes = running || lim_leaving() || s.ra.leaving
                        || (svs_seq_busy() && !drive_shown());
     if (takes && !s_takes) {
         s_on_node = nr_on();
@@ -703,8 +703,7 @@ void svs_leave(void)
     svs_arm_leave(SERVO_TEST_AB_LEFT);
     test_end_now(SERVO_TEST_AB_LEFT);
     test_hold_drop();
-    ui_hold_reset(&s.lim_hold);
-    s.lim_down = false;
+    lim_hold_drop();
     ea_cancel();
     rauto_cancel();
     post(SERVO_CMD_DISARM, 0);
@@ -793,8 +792,7 @@ void svs_cancel(void)
      * START TEST's hold goes with the other holds. */
     test_end_now(SERVO_TEST_AB_TOUCH);
     test_hold_drop();
-    ui_hold_reset(&s.lim_hold);
-    s.lim_down = false;
+    lim_hold_drop();
     ea_cancel();
     rauto_cancel();
     ++s.test_rev;

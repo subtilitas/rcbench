@@ -136,7 +136,7 @@ static bool on_the_dial(int px, int py, float *deg)
 void svs_knob_note_owner(void)
 {
     if ((!live_shown() && !rudder_shown()) || svs_test_running()
-        || svs_lim_running() || s.lim_leaving
+        || svs_lim_running() || lim_leaving()
         || svs_rauto_running() || s.sweeping || s.paused) {
         s.knob_owned = true;
     }
@@ -255,7 +255,7 @@ static void end_dial_drag(void);
 bool servo_screen_knob_shown(void)
 {
     return (live_shown() || rudder_shown()) && !svs_test_running()
-           && !svs_lim_running() && !s.lim_leaving
+           && !svs_lim_running() && !lim_leaving()
            && !svs_rauto_running() && !s.sweeping && !s.paused;
 }
 
@@ -286,7 +286,7 @@ bool servo_screen_dial_press(void)
      * not overwrite. */
     if (!value_live() || (!live_shown() && !rudder_shown())
         || svs_test_running() || svs_lim_running()
-        || s.lim_leaving || svs_rauto_running()
+        || lim_leaving() || svs_rauto_running()
         || (s.pending.kind != SERVO_CMD_NONE
             && s.pending.kind != SERVO_CMD_POSITION)) {
         return false;

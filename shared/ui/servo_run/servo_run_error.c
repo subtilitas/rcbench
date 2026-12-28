@@ -80,9 +80,8 @@ servo_test_abort_t svs_error_test(servo_test_abort_t why)
     return behind(why);
 }
 
-void svs_error_limit(void)
+void svs_error_limit(servo_limrun_t *r)
 {
-    servo_limrun_t *r = &s.lim;
     switch (r->why) {
     case SERVO_LIMRUN_WHY_TEST:
         r->error = behind(r->test_why);

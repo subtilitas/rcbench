@@ -79,9 +79,9 @@ static void put(graph_key_card_t k, bool ran,
 
 void svs_gk_sync(void)
 {
-    put(GRAPH_KEY_LIMIT, s.lim.state != SERVO_LIMRUN_IDLE,
-        svs_lim_running(), servo_limrun_drained(&s.lim),
-        s.lim.rows_n > 0u, PEEK_LIM);
+    put(GRAPH_KEY_LIMIT, svs_lim()->state != SERVO_LIMRUN_IDLE,
+        svs_lim_running(), servo_limrun_drained(svs_lim()),
+        svs_lim()->rows_n > 0u, PEEK_LIM);
     put(GRAPH_KEY_RAUTO,
         s.ra.run.state != SERVO_RAUTO_IDLE, svs_rauto_running(),
         servo_rauto_drained(&s.ra.run), true, PEEK_RAUTO);

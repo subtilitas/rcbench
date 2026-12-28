@@ -28,7 +28,7 @@ void run_probe(run_probe_t *o)
     o->hz    = s.frame_hz;
     o->trim  = s.trim_us;
     o->flags = (s.reverse ? 1 : 0) | (s.test_hv ? 2 : 0)
-               | (s.lim_prog ? 4 : 0) | (s.lim_pulses ? 8 : 0)
+               | (lim_mode_prog() ? 4 : 0) | (lim_mode_pulses() ? 8 : 0)
                | (s.imu_neg ? 16 : 0) | (s.nod_neg ? 32 : 0)
                | (s.imu_axis << 8) | (s.nod_axis << 12);
     o->zero   = servo_state_rudder()->zero_deg;
@@ -83,7 +83,7 @@ bool run_probe_list_opens(void)
 
 bool run_probe_pressed(void)
 {
-    return test_hold_is_down() || s.ra.down || s.lim_down;
+    return test_hold_is_down() || s.ra.down || lim_hold_is_down();
 }
 
 void run_probe_profile(int t, uint16_t hz)
@@ -98,8 +98,7 @@ void run_probe_mark(void)
 {
     s.reverse    = true;
     s.trim_us    = 12;
-    s.lim_prog   = true;
-    s.lim_pulses = true;
+    lim_modes_set(true, true);
 }
 
 bool run_probe_line(float *off_deg)

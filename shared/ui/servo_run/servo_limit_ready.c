@@ -202,7 +202,7 @@ const char *lim_check(int k)
         if (lim_fine()) {
             return lim_fine_supply_why();
         }
-        return (servo_run_own() && (s.lim_prog || s.lim_pulses))
+        return (servo_run_own() && (lim_mode_prog() || lim_mode_pulses()))
                    ? lim_write_why() : NULL;
     case LK_HINGE:
         /* ANGLE SOURCE NODE with the hinge of NODE AXIS too steep. */
@@ -374,7 +374,7 @@ static const ui_text_id_t k_label[LRR_COUNT] = {
  *          PROG PORT */
 static bool reads_now(void)
 {
-    return svs_lim_running() ? s.lim.cfg.read : lim_reads();
+    return svs_lim_running() ? svs_lim()->cfg.read : lim_reads();
 }
 
 /**
@@ -460,9 +460,9 @@ bool lim_ready_row(int i, rdy_row_t *r)
          * later is not the run's), else as a run started now would. */
         char name[24];
         const bool running = svs_lim_running();
-        angle_pick_run_row(r, running ? s.lim.cfg.source
+        angle_pick_run_row(r, running ? svs_lim()->cfg.source
                                       : enc_name(name, sizeof(name)),
-                           running ? s.lim.cfg.enc_on : enc_on_now());
+                           running ? svs_lim()->cfg.enc_on : enc_on_now());
         if (!running) {
             /* The angle node's state: its hinge too steep red (LK_HINGE),
              * the rest amber. */
