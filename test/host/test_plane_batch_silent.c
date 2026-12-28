@@ -12,6 +12,8 @@
  * - a_silent_source_is_amber_on_ready_and_every_servo_runs
  * - a_source_that_comes_back_between_two_servos_is_read_again
  * - a_source_lost_during_a_run_ends_it
+ * - a_run_with_angles_never_reads_without_angles_while_it_ends
+ * - a_silent_run_reads_without_angles_to_its_end
  * - a_test_with_a_silent_source_runs_without_angles
  * - a_source_that_is_off_is_not_mentioned
  *
@@ -199,6 +201,52 @@ TEST_CASE(a_source_lost_during_a_run_ends_it)
     bp_down();
 }
 
+/** @brief Every 10ms of the running step from now to the result: what the
+ *         page says of the angles.
+ *  @param none "without angles" is what it has to say. */
+static void ending_says(bool none)
+{
+    unsigned ending = 0u, wrong = 0u;
+    for (int i = 0; i < 1000 && pb.b.step == PLANE_STEP_RUNNING; ++i) {
+        ending += pb.st.state == SERVO_RUN_ST_ENDING ? 1u : 0u;
+        wrong += pb.st.no_angles != none ? 1u : 0u;
+        bp_ms(10u);
+    }
+    CHECK_EQ(pb.b.step, PLANE_STEP_RESULT);
+    CHECK(ending > 10u);
+    CHECK_EQ(wrong, 0u);
+}
+
+TEST_CASE(a_run_with_angles_never_reads_without_angles_while_it_ends)
+{
+    to_ready(PLANE_RUN_LIMIT_RUN, false);
+    as5600(true);
+    bp_go();
+    bp_ms(3000u);
+    CHECK(pb_driven());
+    as5600(false);
+    ending_says(false);
+    CHECK_EQ(pb.res.code, SERVO_RUN_C_AS5600_SILENT);
+    bp_all_off("the source lost");
+    bp_down();
+}
+
+TEST_CASE(a_silent_run_reads_without_angles_to_its_end)
+{
+    to_ready(PLANE_RUN_LIMIT_RUN, false);
+    as5600(false);
+    bp_go();
+    bp_ms(1500u);
+    CHECK(pb_driven());
+    as5600(true);
+    servo_screen_stop_pressed(true);
+    p5_stop(true);
+    ending_says(true);
+    CHECK(pb.res.values.no_angles);
+    bp_all_off("STOP");
+    bp_down();
+}
+
 TEST_CASE(a_test_with_a_silent_source_runs_without_angles)
 {
     to_ready(PLANE_RUN_TEST, true);
@@ -227,6 +275,8 @@ int main(void)
     RUN(a_silent_source_is_amber_on_ready_and_every_servo_runs);
     RUN(a_source_that_comes_back_between_two_servos_is_read_again);
     RUN(a_source_lost_during_a_run_ends_it);
+    RUN(a_run_with_angles_never_reads_without_angles_while_it_ends);
+    RUN(a_silent_run_reads_without_angles_to_its_end);
     RUN(a_test_with_a_silent_source_runs_without_angles);
     RUN(a_source_that_is_off_is_not_mentioned);
     return test_summary("plane_batch_silent");

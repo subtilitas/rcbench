@@ -1609,8 +1609,10 @@ keine Lücken. Das gilt bis zum Ende des Laufs, auch wenn die Quelle zu
 antworten beginnt. Die Zeile WINKEL der Karte BEREIT ist vorher gelb, `AS5600
 KEIN MESSWERT`. Die Karte zeigt während des Laufs und danach `AS5600 ANTWORTET
 NICHT: OHNE WINKEL GESTARTET`, der Bericht `Winkelquelle:    AS5600 antwortet
-nicht, ohne Winkel gestartet`. Eine Serie von MODELL prüft die Quelle beim
-Start jedes Servos neu ([Modelle](Planes-de.md#die-dateien)).
+nicht, ohne Winkel gestartet`. Nach einem solchen Lauf hat die Karte
+AUTOMATISCHER TEST keine Zeile für den Hinweis auf eine Blockierschwelle, die
+kein Messwert übersteigen kann: Der Bericht nennt sie. Eine Serie von MODELL
+prüft die Quelle beim Start jedes Servos neu ([Modelle](Planes-de.md#die-dateien)).
 
 RUDER AUTO braucht den Winkel: Seine Zeile WINKEL ist rot, solange die Quelle
 schweigt, und das Halten wird abgelehnt.

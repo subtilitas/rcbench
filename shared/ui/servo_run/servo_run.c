@@ -1152,7 +1152,9 @@ void servo_run_status(servo_run_status_t *out)
     out->angle = kind == SERVO_RUN_RAUTO && rudder_defl(&out->angle_deg);
     const bool test = kind == SERVO_RUN_TEST && !on_node_test(kind);
     if (test || kind == SERVO_RUN_LIMIT) {
-        out->no_angles = !going(kind)  ? enc_silent_now()
+        /* Before the start the source as it is; from then on, the ending
+         * too, what the run started with. */
+        out->no_angles = !taken.went && !going(kind) ? enc_silent_now()
                          : test ? svs_test()->cfg.enc_silent
                                 : svs_lim()->cfg.enc_silent;
         (void)enc_name(out->source, sizeof(out->source));

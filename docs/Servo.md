@@ -1477,7 +1477,9 @@ without angles, as with the source off: no angle columns, no gaps. That holds
 to the end of the run, also when the source begins to answer. The READY row
 ANGLE is amber beforehand, `AS5600 NO READING`. The card says `AS5600 NOT
 ANSWERING: STARTED WITHOUT ANGLES` during the run and after it, and the report
-`Angle source:   AS5600 not answering, started without angles`. A batch of
+`Angle source:   AS5600 not answering, started without angles`. After such a
+run the AUTOMATIC TEST card has no line for the note on a Stall threshold no
+reading can pass: the report names it. A batch of
 PLANE judges the source anew at the start of each servo
 ([Planes](Planes.md#the-files)).
 

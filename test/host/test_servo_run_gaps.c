@@ -235,6 +235,35 @@ TEST_CASE(a_test_started_with_the_encoder_not_answering_runs_without_angles)
     }
 }
 
+/* With a Stall threshold no reading can pass, the card says both while the
+ * run goes; after it the angles keep their line, and the report names the
+ * threshold. */
+TEST_CASE(a_stall_note_leaves_the_line_of_a_run_without_angles)
+{
+    char want[96];
+    static const char note[] =
+        "Stall threshold 2.00A must be below current limit 2.00A";
+    snprintf(want, sizeof(want), TR(SV_RUN_NO_ANGLES), "AS5600");
+    bench_fresh();
+    short_runs();
+    settings_set(SET_SERVO_STALL_A, 2.0f);
+    CHECK_NEAR(supply_screen_set_i(), 2.0f, 1e-6f);
+    enc_on();
+    bench_frames(200u);
+    (void)enc_pull();
+    hold_until_running(0);
+    CHECK(servo_screen_testing());
+    bench_frames(400u);
+    CHECK(card_line_reads(2, want, UI_C_WARN));
+    CHECK(card_line_reads(1, note, UI_C_WARN));
+    test_run_out();
+    CHECK(strstr(bench.report, note) != NULL);
+    went_without_angles("AS5600");
+    open_test();
+    CHECK(card_line_reads(2, want, UI_C_WARN));
+    CHECK(!card_line_reads(1, note, UI_C_WARN));
+}
+
 /* The magnet gone is an answer: the run counts it as before, and rides. */
 TEST_CASE(a_test_started_with_no_magnet_reads_the_encoder)
 {
@@ -383,6 +412,7 @@ int main(void)
     RUN(an_encoder_pulled_and_plugged_back_within_300ms_rides);
     RUN(an_encoder_pulled_for_good_ends_the_test_as_an_error);
     RUN(a_test_started_with_the_encoder_not_answering_runs_without_angles);
+    RUN(a_stall_note_leaves_the_line_of_a_run_without_angles);
     RUN(a_test_started_with_no_magnet_reads_the_encoder);
     RUN(the_meter_lost_in_an_encoder_gap_ends_the_test_at_once);
     RUN(the_limit_run_ends_on_an_encoder_gap_of_301ms);

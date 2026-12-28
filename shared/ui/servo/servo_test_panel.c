@@ -836,9 +836,10 @@ static bool test_state_line(char *line, size_t n)
 /**
  * @brief The AUTOMATIC TEST card's lines: the steps and the length of
  *        each, then what the run does now or why it cannot start, the last
- *        result and its file or, for an aborted run, its reason, and a
- *        Stall threshold no reading can pass, else that the run went
- *        without angles.
+ *        result and its file or, for an aborted run, its reason, and that
+ *        the run went without angles, else a Stall threshold no reading can
+ *        pass.  While a run without angles goes, the threshold has the last
+ *        result's line; after it the report alone names the threshold.
  * @param c the canvas
  */
 void draw_test_lines(gfx_canvas_t *c)
@@ -876,10 +877,14 @@ void draw_test_lines(gfx_canvas_t *c)
         }
         gfx_text(c, x, y + RUN_LINE_P, line, SV_FONT_LABEL, last, 1);
     }
-    if (!draw_test_stall(c, x, y + 2 * RUN_LINE_P)
-        && test_no_angles(line, sizeof(line))) {
-        gfx_text(c, x, y + 2 * RUN_LINE_P, line, SV_FONT_LABEL,
-                 ui_theme_color(UI_C_WARN), 1);
+    if (!test_no_angles(line, sizeof(line))) {
+        (void)draw_test_stall(c, x, y + 2 * RUN_LINE_P);
+        return;
+    }
+    gfx_text(c, x, y + 2 * RUN_LINE_P, line, SV_FONT_LABEL,
+             ui_theme_color(UI_C_WARN), 1);
+    if (svs_test_running()) {   /* the last result's line is free */
+        (void)draw_test_stall(c, x, y + RUN_LINE_P);
     }
 }
 
