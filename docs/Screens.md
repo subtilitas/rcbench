@@ -3288,7 +3288,7 @@ KST's and HITEC's frame around the session:
 | footer, right | OPTIONS: KST's KST EXPERT MODE page, HITEC's Hitec series and Hitec D receive; grey while the session holds the port |
 
 A tap on a READY row that is not met names it in the alert band, for
-example `SUPPLY: Switch the servo supply off and on, then tap CONNECT 1s later.` A finger on a READY row or on WRITE keeps OPTIONS and the PORT
+example `SUPPLY: Switch the servo supply off and on, then use CONNECT 1s later.` A finger on a READY row or on WRITE keeps OPTIONS and the PORT
 list shut, as every held press does.
 
 ![KST before CONNECT](img/servo-kst.png)

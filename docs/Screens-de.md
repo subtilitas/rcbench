@@ -3558,7 +3558,7 @@ Der Rahmen von KST und HITEC um die Sitzung:
 | Fußleiste, rechts | OPTIONEN: die Seite KST EXPERT MODE, bei HITEC Hitec-Serie und Hitec-D-Empfang; grau, solange die Sitzung den Port hält |
 
 Ein Tippen auf eine nicht erfüllte Zeile von BEREIT nennt sie im
-Alarmband, zum Beispiel `VERSORGUNG: Schalte die Servoversorgung aus und ein, tippe dann 1s später auf VERBINDEN.` Ein Finger auf einer Zeile von
+Alarmband, zum Beispiel `VERSORGUNG: Schalte die Servoversorgung aus und ein, nutze dann 1s später VERBINDEN.` Ein Finger auf einer Zeile von
 BEREIT oder auf WERTE SCHREIBEN hält OPTIONEN und die Liste PORT zu, wie
 jeder gehaltene Druck.
 
