@@ -35,10 +35,11 @@ extern "C" {
 unsigned ui_problem_of(ui_text_id_t id);
 
 /**
- * @brief The number of the problem that names the text shown as @p shown:
- *        the text of the language showing whose words stand there, with
- *        anything in the place of a value.  Of several the one with the
- *        most words of its own.
+ * @brief The number of the problem that names the text shown as @p shown.
+ *
+ * It takes the text of the language showing whose words stand there, with
+ * anything in the place of a value.  Of several it takes the one with the
+ * most words of its own.
  * @param shown The line as the screen shows it; NULL for none.
  * @return The number, 0 for none.
  */

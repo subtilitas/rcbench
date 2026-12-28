@@ -1,9 +1,11 @@
 /**
  * @file
  * @brief The SERVO LABEL list's rows: ID PREFIX, SERVO ID, NEW ID, DUT
- *        NAME and PRINT.  The list opens from the row SERVO LABEL of every
- *        SERVO list that carries DUT NAME (the hub's and LIVE's, TEST's,
- *        LIMIT RUN's and RUDDER AUTO's; servo_lists.c).
+ *        NAME and PRINT.
+ *
+ * The list opens from the row SERVO LABEL of every SERVO list that carries
+ * DUT NAME (the hub's and LIVE's, TEST's, LIMIT RUN's and RUDDER AUTO's;
+ * servo_lists.c).
  *
  * | Row | Value | A press |
  * | --- | --- | --- |

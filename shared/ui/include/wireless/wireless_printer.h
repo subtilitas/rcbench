@@ -147,7 +147,7 @@ void wireless_printer_roll_of(uint8_t *w_mm, uint8_t *h_mm);
 
 /**
  * @brief The text of an error, TX_PRINT_ERR_*.
- * @param err print_err_t.
+ * @param err The printer's error, a print_err_t.
  * @return The text's id; TX_PRINT_ERR_SILENT for a value out of range.
  */
 ui_text_id_t print_err_text(uint8_t err);
