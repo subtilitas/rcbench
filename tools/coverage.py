@@ -166,7 +166,7 @@ NO_HOST_TEST = {
     "firmware/node/main/board/node_strip_rmt.c",
     "firmware/node/main/board/node_ws169.c",
     "firmware/node/main/board/node_ws185.c",
-    "firmware/node/main/board/node_ws185_pwr.c",
+    "firmware/node/main/board/node_latch.c",
 }
 
 

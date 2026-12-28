@@ -538,12 +538,12 @@ static int srv_scene(const char *scene, uint8_t lang)
     } else if (strcmp(scene, "srv-bad-fw") == 0) {
         gfx_canvas_t bad;
         gfx_canvas_init(&bad, s_fb, NSS_W, NSS_H, 0);
-        nsp_draw_refused(&bad, lang);
+        nspl_draw_refused(&bad, lang);
         return 0;
     } else if (strcmp(scene, "srv-splash") == 0) {
         /* 3.8s into the splash: the bar at 62%, MENU 200 x 52px. */
-        nsp_start(&m, 0u);
-        (void)nsp_step(&m, 3800u);
+        nspl_start(&m, 0u);
+        (void)nspl_step(&m, 3800u);
     } else if (strcmp(scene, "srv-menu") == 0 || strcmp(scene, "srv-info") == 0
                || strcmp(scene, "srv-lang") == 0 || strcmp(scene, "srv-bright") == 0) {
         /* SAFE, the rail and every port off: RESTART acts. */

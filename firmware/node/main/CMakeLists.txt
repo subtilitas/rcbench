@@ -65,7 +65,7 @@ if(CONFIG_RCNODE_BOARD_WS185 OR CONFIG_RCNODE_BOARD_WS169)
     else()
         list(APPEND SRCS board/node_ws169.c)
     endif()
-    list(APPEND SRCS board/node_ws185_pwr.c sensor/node_ang.c sensor/node_ang_bus.c
+    list(APPEND SRCS board/node_latch.c sensor/node_ang.c sensor/node_ang_bus.c
                      sensor/node_ang_policy.c sensor/node_ang_rcal.c)
     # The screens in the bench's menu style (node_bui.h) with the rows,
     # readings and angle settings they share (node_rface.c, node_aface.c),

@@ -879,14 +879,14 @@ int nss_render(nss_view_t *v, gfx_canvas_t *c, const nss_model_t *m,
     int parts = 0;
     if (page == NSS_PG_SPLASH && !m->ask) {
         /* The splash fills the screen: no band; the bar is drawn alone. */
-        const uint32_t s = nsp_sum(m);
+        const uint32_t s = nspl_sum(m);
         if (whole || s != v->tiles) {
-            nsp_draw(c, m);
+            nspl_draw(c, m);
             v->tiles = s;
             v->graph = (uint32_t)m->ui.splash_w;
             ++parts;
         } else if (v->graph != (uint32_t)m->ui.splash_w) {
-            nsp_draw_bar(c, m);
+            nspl_draw_bar(c, m);
             v->graph = (uint32_t)m->ui.splash_w;
             ++parts;
         }

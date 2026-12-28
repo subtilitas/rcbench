@@ -31,7 +31,7 @@ derselben Stromlogik. Diese Seite enthält, was abweicht.
 | der ST7789V2-Treiber | `firmware/nodecore/lcd/st7789.c` |
 | die Teile der Bildschirme auf dem Rahmen 280 × 240, in der Host-Testsuite | `shared/dial/nui_frame.c`, `nui_draw.c`, `nui_build.c` |
 | Zustand und Seiten der Bildschirme (mit dem 1.85 geteilt) | `firmware/node/main/screen/node_bui*.c`, `node_rdisp.c` |
-| Taste, Dimmen, AUTO-AUS, Abschaltung, Aus (mit dem 1.85 geteilt) | `firmware/node/main/board/node_ws185_pwr.c` |
+| Taste, Dimmen, AUTO-AUS, Abschaltung, Aus (mit dem 1.85 geteilt) | `firmware/node/main/board/node_latch.c` |
 | die eingecheckten Bildschirme | `tools/render_rnode.py --board ws169`, `docs/img/de/ws169-*.png` |
 
 ## Der Laderegler

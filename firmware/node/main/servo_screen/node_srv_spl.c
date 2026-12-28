@@ -9,20 +9,20 @@
 #include <stdio.h>
 #include <string.h>
 
-/** @brief The tops of nsp_draw_refused()'s lines, px. @{ */
+/** @brief The tops of nspl_draw_refused()'s lines, px. @{ */
 #define BAD_FW_Y    100  /**< the image is not complete */
 #define BAD_OFF_Y   132  /**< the outputs */
 #define BAD_FLASH_Y 164  /**< the way out */
 /** @} */
 
-void nsp_start(nss_model_t *m, uint32_t now)
+void nspl_start(nss_model_t *m, uint32_t now)
 {
     m->ui.page = NSS_PG_SPLASH;
     m->ui.t_splash = now;
     m->ui.splash_w = (int16_t)nui_splash_bar_w(NUI_SPLASH_MS);
 }
 
-bool nsp_step(nss_model_t *m, uint32_t now)
+bool nspl_step(nss_model_t *m, uint32_t now)
 {
     if (m->ui.page != NSS_PG_SPLASH) {
         return false;
@@ -44,7 +44,7 @@ bool nsp_step(nss_model_t *m, uint32_t now)
     return true;
 }
 
-gfx_rect_t nsp_btn_rect(void)
+gfx_rect_t nspl_btn_rect(void)
 {
     return nui_splash_rect();
 }
@@ -58,7 +58,7 @@ static void fw_line(const nss_model_t *m, char *buf, size_t n)
     (void)snprintf(buf, n, "%s %s", nss_text(NSS_T_I_FW, m->lang), m->ui.fw);
 }
 
-uint32_t nsp_sum(const nss_model_t *m)
+uint32_t nspl_sum(const nss_model_t *m)
 {
     uint32_t h = 2166136261u;
     const char *const s[2] = { m->ui.name, m->ui.fw };
@@ -73,21 +73,21 @@ uint32_t nsp_sum(const nss_model_t *m)
     return (h ^ m->lang) * 16777619u;
 }
 
-void nsp_draw_bar(gfx_canvas_t *c, const nss_model_t *m)
+void nspl_draw_bar(gfx_canvas_t *c, const nss_model_t *m)
 {
     nui_splash_bar(c, m->ui.splash_w);
 }
 
-void nsp_draw(gfx_canvas_t *c, const nss_model_t *m)
+void nspl_draw(gfx_canvas_t *c, const nss_model_t *m)
 {
     char fw[48];
     fw_line(m, fw, sizeof fw);
     nui_splash_draw(c, nss_text(NSS_T_ROLE, m->lang), m->ui.name, fw, NUI_CREDIT,
                     nss_text(NSS_T_MENU, m->lang));
-    nsp_draw_bar(c, m);
+    nspl_draw_bar(c, m);
 }
 
-void nsp_draw_refused(gfx_canvas_t *c, uint8_t lang)
+void nspl_draw_refused(gfx_canvas_t *c, uint8_t lang)
 {
     gfx_fill_rect(c, 0, 0, NSS_W, NSS_H, NUI_C_BG);
     nui_mark(c);
