@@ -16,6 +16,9 @@
 #include "kst_cut_record.h"
 #include "servo_run_prep_rig.h"
 
+#define SHARES 4u
+#include "suite_share.h"
+
 #include "../../shared/ui/servo_run/servo_run_int.h"
 
 /** @brief @p kind on S@p k, set up by its start, in force. */
@@ -271,10 +274,11 @@ static void cut(cut_t c, bool brief, unsigned k, const char *when)
 
 /** @brief Each failure, short and long, at the moments of the start under way
  *         up to its pulse: every 200ms of the set-up, every frame of the
- *         steps. */
+ *         steps.  The failures are dealt out to the shares; the start itself
+ *         runs in each. */
 static void cuts(unsigned k)
 {
-    unsigned set = 0u, steps = 0u;
+    unsigned set = 0u, steps = 0u, n = 0u;
     for (int at = 0; at < 400 && (srn_preparing() || svs_seq_busy()); ++at) {
         const bool seq = svs_seq_busy();
         char when[48];
@@ -284,7 +288,8 @@ static void cuts(unsigned k)
         steps += seq ? 1u : 0u;
         for (int i = 0; i < 2 * (int)C_COUNT && (seq || at % 4 == 0); ++i) {
             /* Under a frame there is no long one. */
-            if ((i / 2 < (int)C_LINK_DIP || i % 2 == 0) && branch()) {
+            if ((i / 2 < (int)C_LINK_DIP || i % 2 == 0) && share_mine(n++)
+                && branch()) {
                 cut((cut_t)(i / 2), i % 2 == 0, k, when);
                 branch_end();
             }
@@ -581,19 +586,20 @@ TEST_CASE(a_halt_on_the_node_between_two_ports_closes_the_row)
     let_go();
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
-    RUN(a_write_cut_on_its_port_keeps_center_from_starting);
-    RUN(a_write_cut_on_another_node_does_not_keep_this_ones_port);
-    RUN(a_halt_on_the_node_between_two_ports_closes_the_row);
-    RUN(what_the_node_read_before_the_hold_ends_no_start);
+    share_init(argc, argv);
+    RUN_IN(0u, a_write_cut_on_its_port_keeps_center_from_starting);
+    RUN_IN(0u, a_write_cut_on_another_node_does_not_keep_this_ones_port);
+    RUN_IN(1u, a_halt_on_the_node_between_two_ports_closes_the_row);
+    RUN_IN(2u, what_the_node_read_before_the_hold_ends_no_start);
     RUN(what_fails_while_the_next_port_starts_ends_it_and_the_row);
     RUN(what_fails_after_the_hold_ends_the_first_start);
-    RUN(a_fault_in_center_ends_the_row);
-    RUN(what_stood_before_the_hold_is_no_failure_of_the_start);
-    RUN(what_fails_in_servos_own_start_switches_the_node_off);
-    RUN(the_service_ends_the_start_before_it_asks_an_on);
-    RUN(the_cut_closes_the_row_in_its_own_frame);
-    RUN(a_loss_under_a_frame_between_two_ports_closes_the_row);
+    RUN_IN(2u, a_fault_in_center_ends_the_row);
+    RUN_IN(3u, what_stood_before_the_hold_is_no_failure_of_the_start);
+    RUN_IN(1u, what_fails_in_servos_own_start_switches_the_node_off);
+    RUN_IN(2u, the_service_ends_the_start_before_it_asks_an_on);
+    RUN_IN(3u, the_cut_closes_the_row_in_its_own_frame);
+    RUN_IN(3u, a_loss_under_a_frame_between_two_ports_closes_the_row);
     return test_summary("servo_run_node_row");
 }
