@@ -922,7 +922,7 @@ LOST schalten die Bank SAFE und nehmen jedes Pad weg. Nichts davon wird
 Ein PASS-THROUGH-Kanal hält seinen Ausgangspin. Ein OUTPUTS-Schreiben, das
 einen Slot daran bindet, wird wie für einen reservierten Pin abgelehnt,
 also braucht ein Servolauf an einem Modulport zuerst BENCH: LIVE, SWEEP,
-RUDDER, LIMIT RUN und RUDER AUTO von SERVO lehnen ARM mit `NODE S<k>:
+RUDER, LIMIT RUN und RUDER AUTO von SERVO lehnen ARM mit `NODE S<k>:
 SOURCE IS NOT BENCH` in der READY-Zeile ab, bis ein Tipp auf die
 PORT-Zeile BENCH verlangt. TEST von SERVO MODUL verlangt BENCH für seine
 Kanäle selbst. MOTOR & ESC an einem Modulport braucht einen Gas-Slot am
@@ -1275,7 +1275,7 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | SRV_PWREP | einmal je Verbindung, beim ersten Öffnen von SERVO MODUL, wenn ein Bildschirm den Seitentunnel braucht ([Das ACCEPT des Panels](#das-accept-des-panels)) oder das Ziel von SERVO ein Modulport ist (`srv_pwrep_need()`); das Schienenpaket kommt dann alle 100ms bis zum Ende der Verbindung | nach WINREP |
 | SRV_KAT statt SRV_KA | ab dem WINREP, das das Servo Modul annahm | alle 50ms, wie SRV_KA |
 | SRV_TUN statt SRV_KAT | ein Auftrag des Seitentunnels wartet ([Der Seitentunnel des Panels](#der-seitentunnel-des-panels)) | im Platz des KEEPALIVE, mit dessen Flags und Uhr |
-| SRV_POWER EIN, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_STALL, SRV_CMD | die Bildschirme von SERVO MODUL; die PORT-Zeile von SERVO fragt SOURCE BENCH an; TEST von SERVO MODUL sowie LIMIT RUN und RUDER AUTO von SERVO an einem Modulport senden SRV_STALL; LIVE, SWEEP und RUDDER sowie TEST von SERVO MODUL senden SRV_CMD, solange ihr Lauf an einem Modulport ARMED ist ([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)): ein EIN nach seinem 2s-Halten, ein CMD bei einer Änderung seines Werts, höchstens alle 50ms, keiner 150ms alt oder älter | nach WINREP, in dieser Reihenfolge, jeder einmal; ein Stopp des Panels verwirft die offenen |
+| SRV_POWER EIN, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_STALL, SRV_CMD | die Bildschirme von SERVO MODUL; die PORT-Zeile von SERVO fragt SOURCE BENCH an; TEST von SERVO MODUL sowie LIMIT RUN und RUDER AUTO von SERVO an einem Modulport senden SRV_STALL; LIVE, SWEEP und RUDER sowie TEST von SERVO MODUL senden SRV_CMD, solange ihr Lauf an einem Modulport ARMED ist ([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)): ein EIN nach seinem 2s-Halten, ein CMD bei einer Änderung seines Werts, höchstens alle 50ms, keiner 150ms alt oder älter | nach WINREP, in dieser Reihenfolge, jeder einmal; ein Stopp des Panels verwirft die offenen |
 | SRV_SAFE, SRV_POWER AUS der Schiene und jedes gewünschten oder eingeschalteten Ports | ein Frame, dessen TRIPPED auf dieser Verbindung von 0 wechselt (die Schiene hat ausgelöst) | wie SAFE und die AUS oben; offene EIN entfallen |
 | LANG | einmal je Verbindung nach INFO und bei jedem Wechsel der Sprache des Panels | zuletzt |
 
@@ -1607,7 +1607,7 @@ beginnt (`srv_accept.h`):
 | Bildschirm | Braucht den Tunnel |
 | --- | --- |
 | OUTPUTS | mit dem Servo Modul eingeschaltet und verbunden: die Platinenwahl und die Zuweisungen des Moduls |
-| LIVE, SWEEP, RUDDER, TEST, LIMIT RUN, RUDER AUTO, KST und HITEC von SERVO | mit dem Ziel von SERVO an einem Modulport: ARM und START prüfen OUTPUTS und CHAN_CFG des Moduls |
+| LIVE, SWEEP, RUDER, TEST, LIMIT RUN, RUDER AUTO, KST und HITEC von SERVO | mit dem Ziel von SERVO an einem Modulport: ARM und START prüfen OUTPUTS und CHAN_CFG des Moduls |
 | SERVO MODUL | auf seinen Tabs TEST und BUS: START und READ ALL 9 prüfen die Seiten des Moduls |
 | ESC-Draht- und YGE-Programmierer von MOTOR | solange sie mit eingeschaltetem Modul offen sind: die Modulports, die sie anbieten, werden durch den Tunnel gelesen, daher muss vorher kein Port gewählt sein |
 

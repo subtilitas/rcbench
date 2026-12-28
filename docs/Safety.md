@@ -44,7 +44,7 @@ feed. The rules are in
 | --- | --- |
 | Feed points | the top of a pass of the main loop, once a pass, and right before every flash window (an erase or a program of the output store or of the update), so a reset does not fall into a write; nowhere else. Only the first 6 windows of a pass are fed, the most a pass holds: a loop that keeps opening windows gets no further feed and is reset 500ms after the sixth |
 | Enabled | at the first pass, after the boot path |
-| Not enabled | while the image runs on trial after an update, until its BUY: the boot ROM owns the watchdog for 16.7s then. Never in the bench console build (`IOMCU_CONSOLE=ON`) |
+| Not enabled | while the image runs on trial after an update, until its BUY: the boot ROM owns the watchdog for 16.7s then. Never in the bench console build (`IOMCU_CONSOLE=ON`), except that of the servo node(9x), which always runs it ([its console image](#the-servo-node9xs-console-image)) |
 | A debugger | a core halted by a debugger pauses the count |
 | Not watched | the boot path before the first pass, 3,500ms at most for the PD mini's switch-off; core 1, which reads the sensor bus |
 
@@ -59,7 +59,7 @@ What the reset does to the outputs:
 
 The longest time from the stop of core 0 to the pads' release is 500ms.
 
-Both boards the firmware runs on carry the Waveshare RP2350-CAN module.
+The wired bench and the rbmod carrier use the Waveshare RP2350-CAN module.
 Waveshare's [product page](https://www.waveshare.com/rp2350-can.htm) names
 its flash as P25Q32SH-UXH-IR; the firmware does not read the part out. The
 Puya P25Q32SH datasheet, V1.8 of 2023-10-27, table 5-4, gives a sector
@@ -756,7 +756,6 @@ The panel writes CLEAR in four places, each an operator's 2s hold:
 | The switch to ARMED | ARM held 2s; CLEAR once the IOmcu trusts the heartbeat, then the frame that arms |
 | STOP's reset | the STOP latch released and the IOmcu reporting every output off ([STOP: stop and reset](Stop.md)) |
 | FAILSAFE CLEAR, the first of ARM's steps on SERVO | ARM or ARM + START held 2s on a SAFE bench while STATUS shows FAULT 01 and not FAULT 10; not while a pressed STOP stands, a programmer holds a port or the link is down. FAULT 01 has to read clear within 500ms (`SERVO_SEQ_CLEAR_MS`), or the steps end with every output off |
-
 | FAILSAFE CLEAR ahead of a supply's own ON: OUTPUT ON and PROG 5V ON on SUPPLY, the servo supply and PROG 5V ON on RECEIVER | the ON held 2s on a SAFE bench while STATUS shows FAULT 01 and no other fault; not while a STOP is latched, a programmer holds a port or the link is down. FAULT 01 has to read clear within 500ms, or the ON is not sent |
 
 FAILSAFE CLEAR exists because the IOmcu refuses every supply's ON in its
