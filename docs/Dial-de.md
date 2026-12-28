@@ -17,8 +17,7 @@ Drehung auf MOTOR & ESC und SERVO LIVE, die Bildschirmtaste, die Navigation
 der Menüs und Listen des Panels mit SET eines Werts und der Strom des
 Panel-Bildschirms zum Dial ([Das Panel](#das-panel)); und das
 Firmware-Update über BLE von SETUP > UPDATES > EINZELNE UPDATES ([Update über Bluetooth
-LE](#update-über-bluetooth-le)). Die Bildschirme der Programmer (KST,
-Hitec, ESC) und das Pairing folgen in späteren Schritten.
+LE](#update-über-bluetooth-le)). Auf den Bildschirmen der Programmer (KST, Hitec, ESC) bewegt das Dial nichts, ein Pairing gibt es nicht.
 
 Dieselbe Firmware baut für ein zweites Gerät, den Guition-JC3636K518C-Knopf
 ([Der Guition K518](#der-guition-k518)). Wo ein Abschnitt kein Gerät nennt,
@@ -90,7 +89,7 @@ des anderen.
 | Außerdem auf dem Board | ein ESP32-U4WDH mit seinem Audio-Image ab Werk, ein DAC (Digital-Analog-Wandler) an einer 3,5mm-Buchse, microSD, ein Mikrofon | von rcbench nicht benutzt |
 
 Die Pins stehen in `firmware/nodecore/include/nc_board_k518.h`. Das Image hat
-871.264 Bytes, 27,7% des Update-Slots von 3.145.728 Bytes.
+873.008 Bytes, 27,8% des Update-Slots von 3.145.728 Bytes.
 Die oberen 8MB des Flashs bleiben frei. Die Kapazität des Akkus, der
 Ladestrom des TP4055 und die Board-Revision (V1.0 oder V2.0) sind
 unbekannt.
@@ -443,7 +442,7 @@ Konsole, `rcbench-dial-hooks-merged-<version>.bin` und
 
 Die Partitionstabelle (`firmware/dial/partitions.csv`) enthält den NVS, zwei
 Anwendungsslots von 3.072kB und ihre otadata. Das Image hat
-860.160 Bytes, 27,3% eines Slots; die acht Fonts der Faces sind 250.716
+861.568 Bytes, 27,4% eines Slots; die acht Fonts der Faces sind 250.716
 Bytes davon und die Ring-Tabellen 25.044. Sein statischer RAM: 216.614 von
 341.760 Bytes internem DRAM und IRAM, darunter der Frame von 115.200 Bytes.
 Den Heap, den NimBLE zur Laufzeit nimmt, hat niemand gemessen; das Log beim
@@ -766,7 +765,8 @@ Bildschirme:
 | das Menü | seine 7 Kacheln, Zeile für Zeile |
 | die Kacheln von SETUP | die Kacheln, dann SAVE, solange Speichern angeboten ist |
 | eine Liste von SETUP | ihre Zeilen, dann RESET und SAVE; auf SENSORS und WIRELESS zuerst die Einträge links; keine, solange die Tastatur einer Zeile offen ist |
-| SERVO | die 8 Kacheln, dann SETTINGS; die offene SETTINGS-Liste wie eine Liste von SETUP |
+| SERVO | MODELL, die 8 Funktionskacheln, SERVO MODUL, dann SETTINGS; die offene SETTINGS-Liste wie eine Liste von SETUP |
+| SERVO > MODELL | die Bedienelemente der Seite oder der Liste darüber |
 | OUTPUTS, Platinenansicht | das Feld der Protokollliste, CLEAR ALL, solange angeboten, dann je eine Pin-Taste |
 | SEARCH | die gefundenen Geräte, dann AKTUALISIEREN; bei offener Bindungsfrage ABBRECHEN und BINDEN, der Fokus auf ABBRECHEN |
 | die Warnung beim Verlassen | STAY, DISCARD, SAVE |
@@ -1140,14 +1140,14 @@ verschiedener Reihenfolge; GPIO1 ist in beiden Fällen der Pin dieser Nummer.
 - Die Latenz von der Drehung zum Ausgang über Funk ist nicht gemessen; die Station misst sie
   mit dem Test-Build, sobald das Dial an ihrem USB hängt.
 - Die Rate des Updates über BLE über die
-  ESP32-C6-Verbindung des Panels, die Dauer einer Übertragung von 840kB und
+  ESP32-C6-Verbindung des Panels, die Dauer einer Übertragung von 862kB und
   ein Rollback am Dial sind nicht gemessen.
 - Das Dial prüft Art, Chip und Segmente des Images, nicht seine Herkunft:
   Ein Central in Reichweite kann jedes Dial-Image anbieten, auch ältere,
   und ein Druck installiert es.
-- Kein Schlaf, keine Stufen des Hintergrundlichts und keine automatische
-  Abschaltung: Das M5Stack Dial bleibt an bis `AUS` in der Wahl beim Ausschalten,
-  bis RST oder bis die Zelle leer ist. Die Laufzeit mit einer Zelle ist nicht gemessen.
+- Kein Schlaf und keine Stufen des Hintergrundlichts. Mit einem Panel verbunden
+  bleibt das M5Stack Dial an bis `AUS` in der Wahl beim Ausschalten, RST oder leerer Zelle; ohne Panel
+  schaltet es sich nach 120s aus ([Ohne Panel](#ohne-panel)). Die Laufzeit mit einer Zelle ist nicht gemessen.
 
 ### Grenzen des K518
 

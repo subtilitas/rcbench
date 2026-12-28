@@ -17,7 +17,7 @@ Regeln:
 | --- | --- |
 | [Der Bildschirm des Servo Moduls](Nodes-servo-de.md) | der eigene Bildschirm des Moduls, seine ARM- und ACCEPT-Karte, seine Schiene, die Verbindung zum Panel, der Seitentunnel |
 | [Bildschirme](Screens-de.md) | WIRELESS, OUTPUTS, die PORT-Liste von SERVO und das Statusband |
-| [Servo](Servo-de.md) | SERVO MODUL und seine Reiter, LIVE, SWEEP und RUDDER an einem Modulport, die Programmierer an einem Modulport |
+| [Servo](Servo-de.md) | SERVO MODUL und seine Reiter, LIVE, SWEEP und RUDER an einem Modulport, die Programmierer an einem Modulport |
 | [Sicherheit](Safety-de.md#zwei-iomcus-prüfstand-und-servo-modul) | der eine Zustand des Prüfstands für beide IOmcus, was einen Lauf beendet, die Zeitgrenzen |
 
 ## Die Verbindung
@@ -56,7 +56,7 @@ sofort ARMED, ohne die ARM-Karte.
 
 | Karte | Geöffnet von | Ihr 2s Halten |
 | --- | --- | --- |
-| ARM-Karte | jedem ARM des Moduls außerhalb eines LIMIT RUN oder RUDER AUTO, außer von einer gebundenen Verbindung bei APP MODE an: ARM Modul, LIVE, SWEEP oder RUDDER an einem Modulport, einem TEST-Lauf von SERVO MODUL | schaltet den IOmcu des Moduls für die angefragten Rollen ARMED, binnen 10s nach dem Öffnen der Karte |
+| ARM-Karte | jedem ARM des Moduls außerhalb eines LIMIT RUN oder RUDER AUTO, außer von einer gebundenen Verbindung bei APP MODE an: ARM Modul, LIVE, SWEEP oder RUDER an einem Modulport, einem TEST-Lauf von SERVO MODUL | schaltet den IOmcu des Moduls für die angefragten Rollen ARMED, binnen 10s nach dem Öffnen der Karte |
 | RUN-Karte, `ARM FÜR EINEN LAUF` | dem ersten ARM eines LIMIT RUN oder RUDER AUTO an einem Modulport (SRV_RUN) ohne [die Freigabe des Panels](Nodes-servo-de.md#die-freigabe-des-panels) | schaltet ARMED wie die ARM-Karte und gibt den Lauf frei: Die späteren ARM des Laufs, nach jeder Sitzung des Programmierers, brauchen keine Karte ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)) |
 | ACCEPT-Karte | dem Panel, sobald ein Bildschirm den Seitentunnel braucht ([Das ACCEPT des Panels](Nodes-servo-de.md#das-accept-des-panels)) | nimmt die Verbindung an und schaltet nichts ARMED |
 
@@ -72,7 +72,7 @@ ACCEPT-Karte des Moduls die Verbindung an und beendet den Latch. Das Annehmen
 schaltet nichts ein.
 
 OUTPUTS, jeder Funktionsbildschirm von SERVO an einem Modulport (LIVE,
-SWEEP, RUDDER, TEST, LIMIT RUN, RUDER AUTO, KST, HITEC), die Tabs TEST
+SWEEP, RUDER, TEST, LIMIT RUN, RUDER AUTO, KST, HITEC), die Tabs TEST
 und BUS von SERVO MODUL sowie die Seiten ESC wire und YGE von MOTOR & ESC
 fordern ACCEPT selbst an, eine Anfrage, solange der Bildschirm
 das Modul braucht. Die übrigen Tabs von SERVO MODUL fordern keine an.
@@ -86,9 +86,10 @@ das Modul braucht. Die übrigen Tabs von SERVO MODUL fordern keine an.
 | SERVO MODUL > TEST | der automatische Test von bis zu 9 Servos in einem Lauf an der Schiene des Moduls; `NTESTnnn.CSV` und `.TXT` | [Servo, SERVO MODUL](Servo-de.md#servo-modul-die-kanäle-des-servo-moduls) |
 | SERVO MODUL > BUS | was jede der 9 Leitungen trägt; öffnet die Programmierer an einem Port; `2s HALTEN: ALLE 9 LESEN` | [Servo, SERVO MODUL](Servo-de.md#servo-modul-die-kanäle-des-servo-moduls) |
 | PORT-Liste von SERVO | `MODUL S1` bis `MODUL S9`, solange Servo Modul eingeschaltet ist | [Bildschirme, Servo](Screens-de.md#servo), [Servo](Servo-de.md#ports-des-servo-moduls-als-ziel) |
-| SERVO LIVE, SWEEP, RUDDER | treiben einen Modulport; ein Sweep mit höchstens 1.00Hz | [Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport) |
+| SERVO LIVE, SWEEP, RUDER | treiben einen Modulport; ein Sweep mit höchstens 1.00Hz | [Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport) |
 | SERVO LIMIT RUN, RUDER AUTO | laufen an einem Modulport: Die Fenster des Ports im Kanalstrom sind der Messer, die Blockierregel des Moduls 1.00A für 400ms, ein 2s-Halten am Panel für den ganzen Lauf, dazu eines auf der RUN-Karte, wo die Zeile ARM es sagt; die Stellzeit wird nicht bewertet | [Servo](Servo-de.md#test-limit-run-und-ruder-auto-an-einem-modulport) |
 | SERVO TEST | sein `2s HALTEN: ARM + START` an einem Modulziel startet SERVO MODUL > TEST an diesem Port | [Servo](Servo-de.md#test-limit-run-und-ruder-auto-an-einem-modulport) |
+| SERVO > MODELL | ein an S1 bis S9 eingerichtetes Modell und seine Serie: ein Test nach dem anderen an den Ports des Moduls | [Modelle, Ein Modell am Servo Modul](Planes-de.md#ein-modell-am-servo-modul) |
 | SERVO > KST, SERVO > HITEC | Sitzungen an einem Modulport; classic-Hitec ab einem IOmcu des Moduls mit Link-Protokoll 4.47 | [Servo](Servo-de.md#programmierer-an-einem-modulport), [Nodes-servo](Nodes-servo-de.md#programmierer-an-den-ports-des-moduls) |
 | MOTOR & ESC > PROGRAM, ESC wire und YGE | programmieren einen ESC (Electronic Speed Controller) an einem Modulport | [Nodes-servo](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls) |
 | OUTPUTS | Board-Schalter `BENCH-IOMCU`, `SERVO MODUL`; bindet S1 bis S9 an ein Protokoll oder einen Programmierport | [Bildschirme, Outputs](Screens-de.md#zwei-boards-das-servo-modul) |
@@ -100,7 +101,7 @@ das Modul braucht. Die übrigen Tabs von SERVO MODUL fordern keine an.
 | Aufgabe | Am Panel | Am Modul |
 | --- | --- | --- |
 | Einen Modulport binden | OUTPUTS, Segment `SERVO MODUL`, ein Tippen auf S1 bis S9, das Modul SAFE | das Halten der ACCEPT-Karte bei APP MODE aus oder an einem älteren Modul |
-| LIVE, SWEEP oder RUDDER | Ziel `MODUL S3`; QUELLE BENCH für den Port (Tippen auf die Zeile PORT); Schiene und Port des Moduls ein (SERVO MODUL > VERSORGUNG, 2s Halten); 2s Halten von ARM | das Halten der ACCEPT-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; das Halten der ARM-Karte binnen 10s |
+| LIVE, SWEEP oder RUDER | Ziel `MODUL S3`; QUELLE BENCH für den Port (Tippen auf die Zeile PORT); Schiene und Port des Moduls ein (SERVO MODUL > VERSORGUNG, 2s Halten); 2s Halten von ARM | das Halten der ACCEPT-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; das Halten der ARM-Karte binnen 10s |
 | LIMIT RUN oder RUDER AUTO | Ziel `MODUL S3`; QUELLE BENCH für den Port (SERVO MODUL > KANÄLE); `PROG-PORT` für den Port angehakt statt SERVO PWM (OUTPUTS, Segment `SERVO MODUL`); die Schiene des Moduls bei 4.90 bis 5.10V (SERVO MODUL > VERSORGUNG); `2s HALTEN: ARM + START` | das Halten der ACCEPT-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; ein Halten der RUN-Karte für den ganzen Lauf, wo die Zeile ARM `2s HIER, 2s AM MODUL` zeigt |
 | TEST von bis zu 9 Servos | SERVO MODUL > TEST, `2s HALTEN: ARM + START` | das Halten der ACCEPT-Karte bei APP MODE aus oder an einem älteren Modul, wenn die Verbindung keine hält; das Halten der ARM-Karte binnen 10s |
 | Ein KST- oder Hitec-Servo lesen oder schreiben | `PROG-PORT` für den Port angehakt (OUTPUTS, Segment `SERVO MODUL`); Ziel `MODUL S3`, CONNECT | das Halten der ACCEPT-Karte bei APP MODE aus oder an einem älteren Modul |
@@ -111,7 +112,7 @@ das Modul braucht. Die übrigen Tabs von SERVO MODUL fordern keine an.
 Die EIN von SERVO MODUL (SCHIENE EIN, das EIN eines Ports, das Anheben des
 Sollwerts) gelten nur auf einer Verbindung, auf der die Karte des Moduls
 gehalten wurde. ARM auf einem Bildschirm von SERVO schaltet weder die
-Schiene noch einen Port des Moduls ein, und auch LIMIT RUN und RUDDER
+Schiene noch einen Port des Moduls ein, und auch LIMIT RUN und RUDER
 AUTO schalten keins davon. Ein TEST-Lauf schaltet Schiene und seine
 Ports ein, nachdem das Modul ARMED meldet.
 
@@ -136,7 +137,7 @@ enthält die Regeln und die Tabelle beider IOmcus nebeneinander.
 ## Aktuelle Einschränkungen
 
 - LIMIT RUN und RUDER AUTO brauchen einen Programmierport am Ausgang, LIVE,
-  SWEEP, RUDDER und TEST einen SERVO-PWM-Slot: der IOmcu gibt einen Pin an
+  SWEEP, RUDER und TEST einen SERVO-PWM-Slot: der IOmcu gibt einen Pin an
   einen von beiden, OUTPUTS wird also dazwischen geändert. Er hat 4
   Programmierports, höchstens 4 Ausgänge sind also zugleich für Läufe
   eingerichtet. Die Pulse eines Laufs gehen mit 50Hz.
