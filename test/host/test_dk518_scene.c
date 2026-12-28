@@ -274,8 +274,85 @@ TEST_CASE(a_negative_share_draws_anticlockwise_from_12_oclock)
     CHECK(labs(cw - ccw) * 100L <= cw);
 }
 
+/** @brief The strings a scene drew, joined by '|'. */
+static char s_said[256];
+
+/** @brief Keep a string and hold its cells to radius 150.  @param ctx unused
+ *         @param t the string */
+static void said(void *ctx, const dk518_seen_t *t)
+{
+    (void)ctx;
+    CHECK(dk518_box_inside(t->box, DK518_R_TEXT));
+    strncat(s_said, t->s, sizeof s_said - strlen(s_said) - 1u);
+    strncat(s_said, "|", sizeof s_said - strlen(s_said) - 1u);
+}
+
+/* A text no font holds whole: its last part goes first, a word is cut by
+ * characters, a number never. */
+TEST_CASE(a_text_too_long_drops_its_parts_and_never_cuts_a_number)
+{
+    static const struct {
+        const char *text;
+        const char *drawn;
+        uint8_t     kind;
+        uint8_t     lines;
+        int16_t     y;
+        bool        cut;
+    } k[] = {
+        { "ONE TWO", "ONE TWO|", DIAL_B_TEXT, 0u, 120, false },
+        { "ONE TWO", "ONE TWO|", DIAL_B_TEXT, 9u, 120, false },
+        { "VOLTAGE  123456789012345678901234567890123456", "VOLTAGE|",
+          DIAL_B_TEXT, 1u, 120, true },
+        { "123456789012345678901234567890123456789012345", "", DIAL_B_TEXT,
+          1u, 120, true },
+        { "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA|", DIAL_B_TEXT, 1u, 120,
+          true },
+        { "AAAA", "", DIAL_B_TEXT, 1u, 0, true },          /* off the glass */
+        { "\xE2\x82\xAC", "\xE2\x82\xAC|", DIAL_B_TEXT, 1u, 120, true },
+        { "-12.5", "-12.5|V|", DIAL_B_NUMBER, 1u, 120, false },
+        { "123456789012345678901234567890123456789012345", "",
+          DIAL_B_NUMBER, 1u, 120, true },
+    };
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, s_a, DK518_SIZE, DK518_SIZE, 0);
+    for (size_t i = 0u; i < sizeof k / sizeof k[0]; ++i) {
+        dk518_render_t r;
+        dial_scene_t s;
+        memset(&s, 0, sizeof s);
+        s.face = DIAL_FACE_OTHER;
+        dk_text_copy(s.block[0].text, sizeof s.block[0].text, k[i].text);
+        dk_text_copy(s.block[0].unit, sizeof s.block[0].unit, "V");
+        s.block[0].y = k[i].y;
+        s.block[0].kind = k[i].kind;
+        s.block[0].lines = k[i].lines;
+        s.block[0].color = UI_C_TEXT;
+        dk518_render_init(&r);
+        r.seen = said;
+        s_said[0] = '\0';
+        CHECK_EQ(dk518_render_scene(&r, &c, &s), DK518_DRAWN);
+        CHECK_STR_EQ(s_said, k[i].drawn);
+        CHECK_EQ(r.shortened, k[i].cut ? 1u : 0u);
+    }
+}
+
+TEST_CASE(the_ink_of_nothing_is_empty)
+{
+    gfx_rect_t b = gfx_rect_make(1, 2, 3, 4);
+    CHECK(!dial_ink(NULL, "A", 0, 0, &b));
+    CHECK_EQ(b.w, 0);
+    CHECK(!dial_ink(&gfx_font_8x16, NULL, 0, 0, &b));
+    CHECK(!dial_ink(&gfx_font_8x16, "  ", 0, 0, &b));
+    /* The numeral face holds neither a letter nor its '?'. */
+    CHECK(!dial_ink(&gfx_font_num_32x44, "A", 0, 0, &b));
+    CHECK(dial_ink(&gfx_font_8x16, "\xE2\x82\xAC", 0, 0, &b)); /* as '?' */
+    CHECK(b.w > 0 && b.h > 0);
+}
+
 int main(void)
 {
+    RUN(a_text_too_long_drops_its_parts_and_never_cuts_a_number);
+    RUN(the_ink_of_nothing_is_empty);
     RUN(a_scene_draws_the_same_pixels_as_its_model);
     RUN(render_scene_refuses_a_bad_argument);
     RUN(the_list_builder_gives_the_knobs_list);

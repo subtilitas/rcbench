@@ -11,6 +11,10 @@ history is in git.
   and `wit_parser_feed()` are `wit_decoder_t`, `wit_decoder_reset()` and `wit_decode_byte()`; ppmin's counters `glitch`,
   `resync` and `lost` are `glitches`, `missed_edges` and `restarts`; edge_ring's `overruns` is `laps`. The figures on the
   panel are the same. RECEIVER's guide says what RESYNC counts on each bus ([Receivers](docs/Receivers.md)).
+- Guition JC3636K518C: a turn the way of a detent that was under way as the knob went to sleep wakes it. That way was left
+  out of the wake.
+- Guition JC3636K518C: after more encoder edges than the knob holds, 64 in 5ms, the detents that follow count. One could
+  be missed.
 - Dial and nodes: a damaged record of the bound panel, of APP MODE, of NODE AXIS or of INA228 ADDRESS is told from one never
   stored. ESP-IDF's NVS drops such a record and answers that there is none; a second record now marks that a value was
   stored. Settings stored by an earlier version stay valid and get their mark at the first start.

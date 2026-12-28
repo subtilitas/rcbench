@@ -785,7 +785,7 @@ void node_ang_set_get(naf_set_t *st)
     st->len_mm = s_len;
     st->arc_deg = s_arc;
     taskEXIT_CRITICAL(&s_mux);
-    node_ws185_pwr_get(&st->auto_off, &st->dim);
+    node_latch_get(&st->auto_off, &st->dim);
 }
 
 bool node_ang_set_save(const naf_set_t *st)
@@ -805,7 +805,7 @@ bool node_ang_set_save(const naf_set_t *st)
                       && ncore_save(&nc_nvs, &k_rec_arc, &v.arc_deg,
                                     sizeof v.arc_deg);
     node_set_own_len(v.len_mm);
-    const bool pwr = node_ws185_pwr_set(v.auto_off, v.dim);
+    const bool pwr = node_latch_set(v.auto_off, v.dim);
     ESP_LOGI(TAG, "SETUP: axis %c, LENGTH %umm, ARC SCALE %udeg%s",
              v.axis == NAF_AXIS_UNREAD ? '?' : v.axis == NAF_AXIS_Y ? 'Y' : 'X',
              (unsigned)v.len_mm,

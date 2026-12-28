@@ -428,8 +428,141 @@ TEST_CASE(what_is_on_is_red_with_a_bolt_and_an_on_key_green)
     CHECK_EQ(count(&m, &t, line, amber), 0u);
 }
 
+/** @brief Whether two strings' cells overlap by more than a row: the last
+ *         row of a cell is free under a capital or a digit.
+ *  @param a one @param b the other @return true when they do */
+static bool share(gfx_rect_t a, gfx_rect_t b)
+{
+    return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h - 1
+           && b.y < a.y + a.h - 1;
+}
+
+/**
+ * @brief Whether a string stands whole in a box: ink of its size there.
+ * @param want The text.  @param box The box.  @param to The render's inks.
+ * @return true when it does.
+ */
+static bool whole(const char *want, gfx_rect_t box, int to)
+{
+    static gfx_color_t px[NSS_W * 40];
+    gfx_canvas_t c;
+    gfx_canvas_init(&c, px, NSS_W, 40, 0);
+    s_inks = to;
+    gfx_text_watch(watch);
+    (void)gfx_text(&c, 0, 4, want, &gfx_font_6x12, GFX_WHITE, 1);
+    gfx_text_watch(NULL);
+    CHECK_EQ(s_inks, to + 1);
+    bool found = false;
+    for (int i = 0; i < to; ++i) {
+        found = found || (inside(s_ink[i], box) && s_ink[i].w == s_ink[to].w
+                          && s_ink[i].h == s_ink[to].h);
+    }
+    return found;
+}
+
+/**
+ * @brief One render of the overview: every sign of the rail strip and of the
+ *        band stands whole in its line, and no string lies on another or on
+ *        the bolt.
+ * @param m The model.  @param t The traces.
+ * @param why The strip's second line. @param named The band's name or word.
+ */
+static void signs_stand(const nss_model_t *m, const nss_trace_t *t,
+                        const char *why, const char *named)
+{
+    static const int k_state[] = { NSS_T_R_OFF, NSS_T_R_STARTING, NSS_T_R_ON,
+                                   NSS_T_R_FAULT };
+    static const int k_pill[] = { [NSS_PILL_SAFE] = NSS_T_SAFE,
+                                  [NSS_PILL_ARMED] = NSS_T_ARMED,
+                                  [NSS_PILL_FAILSAFE] = NSS_T_FAILSAFE };
+    const gfx_rect_t g = nss_graph_rect(m->n);
+    const gfx_rect_t strip = gfx_rect_make(NSS_STRIP_X, g.y + 1,
+                                           g.x + g.w - 1 - NSS_STRIP_X, 26);
+    const gfx_rect_t band = gfx_rect_make(0, 0, NSS_W, NSS_BAND_H);
+    gfx_canvas_t c;
+    nss_view_t d;
+    char s[48];
+    char num[16];
+    gfx_canvas_init(&c, s_fb, NSS_W, NSS_H, 0);
+    nss_view_init(&d);
+    s_inks = 0;
+    gfx_text_watch(watch);
+    (void)nss_render(&d, &c, m, t);
+    gfx_text_watch(NULL);
+    const int n = s_inks;
+    /* The rail's word with its voltage, whole, beside the current. */
+    const bool on = m->rail == (uint8_t)NSR_ON;
+    (void)nss_fmt_v(m->rail_mv, num, sizeof num);
+    (void)snprintf(s, sizeof s, "%s%s%s", nss_text(k_state[m->rail], m->lang),
+                   on ? " " : "", on ? num : "");
+    CHECK(whole(s, strip, n));
+    (void)nss_fmt_a(m->top_ma, num, sizeof num);
+    CHECK(whole(num, strip, n));
+    CHECK(whole(why, strip, n));
+    if (m->bond.app_mode && m->rail_why[0] == '\0') {
+        CHECK(whole(nss_text(NSS_T_FREE, m->lang), strip, n));
+    }
+    CHECK(whole(nss_text(k_pill[m->pill], m->lang), band, n));
+    CHECK(whole(named, band, n));
+    const gfx_rect_t bolt = gfx_rect_make(NSS_STRIP_X, g.y + 3, 7, 11);
+    for (int i = 0; i < n; ++i) {
+        CHECK(!(on && share(s_ink[i], bolt)));
+        for (int k = i + 1; k < n; ++k) {
+            if (share(s_ink[i], s_ink[k])) {
+                T_FAIL("strings overlap at %d, %d and %d, %d", s_ink[i].x, s_ink[i].y,
+                       s_ink[k].x, s_ink[k].y);
+            }
+        }
+    }
+}
+
+/* German words are longer: no text pushes a sign of the overview out of its
+ * line, in either language, with the longest name, reason and voltage. */
+TEST_CASE(every_sign_of_the_overview_stands_whole_in_both_languages)
+{
+    static node_srv_view_t v;
+    static const uint8_t k_lang[] = { RCNODE_LANG_EN, RCNODE_LANG_DE };
+    static const uint8_t k_pill[] = { NSS_PILL_SAFE, NSS_PILL_ARMED, NSS_PILL_FAILSAFE };
+    static const char k_why[] = "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW";
+    nss_trace_t t;
+    nss_trace_init(&t);
+    for (unsigned q = 0u; q < 2u * 4u * 3u * 2u * 2u * 2u * 2u; ++q) {
+        nss_model_t m = { .view = -1 };
+        unsigned r = q;
+        board3(&v, r % 2u == 0u ? 9u : 2u);
+        r /= 2u;
+        nss_build(&m, &v, &t, RCNODE_LANG_EN);
+        m.ui.page = NSS_PG_MAIN;
+        m.lang = k_lang[r % 2u];
+        r /= 2u;
+        m.rail = (uint8_t)(r % 4u);
+        r /= 4u;
+        m.pill = k_pill[r % 3u];
+        r /= 3u;
+        m.rail_mv_ok = true;
+        m.rail_mv = 26000u;
+        m.vin_ok = true;
+        m.vin_mv = 30000u;
+        m.top_ma = 90000;
+        m.board = 4u;
+        m.io_major = 4u;
+        m.io_minor = LINK_MINOR_RSN9_RAIL;
+        m.bond.bonds = 1u;
+        m.bond.app_mode = r % 2u != 0u;
+        r /= 2u;
+        (void)snprintf(m.rail_why, sizeof m.rail_why, "%s", r % 2u != 0u ? k_why : "");
+        r /= 2u;
+        m.link = NSS_LINK_LINKED;
+        m.bond.link = NODE_BOND_LINK_BONDED;
+        (void)snprintf(m.who, sizeof m.who, "%s", r % 2u != 0u ? "WWWWWWWWWWWWWWWW" : "");
+        signs_stand(&m, &t, m.rail_why[0] != '\0' ? m.rail_why : "VIN 30.00V",
+                    m.who[0] != '\0' ? m.who : nss_text(NSS_T_BONDED, m.lang));
+    }
+}
+
 int main(void)
 {
+    RUN(every_sign_of_the_overview_stands_whole_in_both_languages);
     RUN(what_is_on_is_red_with_a_bolt_and_an_on_key_green);
     RUN(the_run_page_says_what_has_power);
     RUN(the_run_page_stays_between_two_ports_with_its_stop);

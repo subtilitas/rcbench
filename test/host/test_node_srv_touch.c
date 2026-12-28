@@ -14,8 +14,19 @@
 
 #include "greatest.h"
 
+#include "node_srv_grant.h"
 #include "node_srv_touch.h"
 #include "node_srv_view.h"
+#include "ui_widgets.h"
+
+/* A hold takes as long on the node's screen as on the panel's.  The node
+ * does not include the panel's screens (tools/layers.txt), so the two
+ * figures meet here. */
+_Static_assert(UI_HOLD_S * 1000.0f == (float)NSS_HOLD_MS,
+               "the node's hold is the panel's");
+/* An OFF pressed on the node outlasts a panel's hold by 500ms. */
+_Static_assert(UI_HOLD_S * 1000.0f + 500.0f == (float)NSG_OFF_MS,
+               "NSG_OFF_MS is the panel's hold and 500ms");
 
 /**
  * @brief Hold a finger down from @p t0, read every 20ms and once more at

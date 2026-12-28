@@ -20,10 +20,10 @@
  * The `ws185` task polls every 20ms and draws the boot face again, at
  * most every 100ms, when a line changes: the BLE name, which the face
  * shows once the host knows its address; a power message of
- * node_ws185_pwr.c over all of it (the switch-off's warning and choice,
+ * node_latch.c over all of it (the switch-off's warning and choice,
  * BATTERY EMPTY, ON USB); and BATTERY LOW in the version's row every other
  * 2s under 3.50V.  The PWR key, the backlight, AUTO OFF and the cutoff are
- * node_ws185_pwr.c's.
+ * node_latch.c's.
  *
  * The round GUI (node_rdisp.c) draws every face in both roles, the power
  * messages included, from its first frame on (node_disp_owns_screen());
@@ -218,7 +218,7 @@ static void compose(face_t *f, uint32_t now)
 {
     memset(f, 0, sizeof *f);
     ncore_latch_out_t p;
-    node_ws185_pwr_view(&p);
+    node_latch_view(&p);
     ncore_latch_text_t t;
     const uint8_t node_lang = node_set_lang();
     const uint8_t lang = node_lang == RCNODE_LANG_DE ? DK_LANG_DE : DK_LANG_EN;
@@ -321,7 +321,7 @@ void node_board_start(void)
         boot_face(&f);
         nc_lcd_backlight(100u);
     }
-    node_ws185_pwr_start();   /* the cutoff runs even without a display */
+    node_latch_start();   /* the cutoff runs even without a display */
     ESP_LOGI(TAG, "%s: expander %s, display %s", NC_BOARD_NAME,
              exio ? "up" : "silent", s_fb != NULL ? "up" : "off");
     if (xTaskCreate(ws185_task, "ws185", TASK_STACK, NULL, 3, NULL)

@@ -173,7 +173,7 @@ typedef struct {
     uint8_t page;        /**< nss_page_t */
     bool    back_down;   /**< a press on the BACK button runs: it shows pressed */
     uint32_t t_splash;   /**< when the splash started, ms */
-    int16_t  splash_w;   /**< the splash's bar, px; see nsp_step() */
+    int16_t  splash_w;   /**< the splash's bar, px; see nspl_step() */
     uint8_t lang_set;    /**< nss_lang_set_t */
     uint8_t bright;      /**< the backlight, percent: 25, 50, 75 or 100 */
     char    name[24];    /**< the node's advertised name, "" not known */

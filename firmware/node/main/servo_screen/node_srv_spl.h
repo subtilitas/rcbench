@@ -41,7 +41,7 @@ extern "C" {
  * @param m   The model.
  * @param now The clock, ms.
  */
-void nsp_start(nss_model_t *m, uint32_t now);
+void nspl_start(nss_model_t *m, uint32_t now);
 
 /**
  * @brief Time passes: the bar shortens; the splash ends at NUI_SPLASH_MS
@@ -50,26 +50,26 @@ void nsp_start(nss_model_t *m, uint32_t now);
  * @param now The clock, ms; a wrap is handled.
  * @return true when the screen changed: the bar moved or the page changed.
  */
-bool nsp_step(nss_model_t *m, uint32_t now);
+bool nspl_step(nss_model_t *m, uint32_t now);
 
 /**
  * @brief The splash's `MENU` button.
  * @return The box, 200 x 52px.
  */
-gfx_rect_t nsp_btn_rect(void);
+gfx_rect_t nspl_btn_rect(void);
 
 /**
  * @brief The splash's hash, for a redraw when its text changed.
  * @param m The model.
  * @return The hash.
  */
-uint32_t nsp_sum(const nss_model_t *m);
+uint32_t nspl_sum(const nss_model_t *m);
 
 /**
  * @brief Draw the splash whole, bar included.
  * @param c The canvas.  @param m The model.
  */
-void nsp_draw(gfx_canvas_t *c, const nss_model_t *m);
+void nspl_draw(gfx_canvas_t *c, const nss_model_t *m);
 
 /**
  * @brief Draw the screen of an image whose servo role has no write gate
@@ -78,13 +78,13 @@ void nsp_draw(gfx_canvas_t *c, const nss_model_t *m);
  * @param c    The canvas.
  * @param lang RCNODE_LANG_*.
  */
-void nsp_draw_refused(gfx_canvas_t *c, uint8_t lang);
+void nspl_draw_refused(gfx_canvas_t *c, uint8_t lang);
 
 /**
  * @brief Draw the bar alone.
  * @param c The canvas.  @param m The model.
  */
-void nsp_draw_bar(gfx_canvas_t *c, const nss_model_t *m);
+void nspl_draw_bar(gfx_canvas_t *c, const nss_model_t *m);
 
 #ifdef __cplusplus
 }

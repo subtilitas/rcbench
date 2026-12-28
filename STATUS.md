@@ -1646,7 +1646,8 @@ LOST (`dk_link_lost()`, `test_dialknob_face`). The screen button's gestures
 panel gesture and no turn while the warning or the choice is up
 (`test_dial_button`). Built and host-tested for the Guition JC3636K518C
 ([The Guition K518](docs/Dial.md#the-guition-k518)): the encoder's decode over
-the patterns measured on the device (`test_dk518_enc`), the still touch as the
+the patterns measured on the device (`test_dk518_enc`), its edges' way from the
+interrupt through a full ring (`test_dk518_ring`), the still touch as the
 screen button and the update's answer (`test_dk518_input`), the watch over the
 touch controller (`test_dk518_watch`), the cell with LOW
 and EMPTY (`test_dial_batt`), and the panel's choice of its image
@@ -2880,6 +2881,7 @@ not this list. When git reports a conflict between the marks, run `--write` and 
 - [`test_dk518_enc`](test/host/test_dk518_enc.c): The Guition JC3636K518C's encoder decode (`dk518_enc.h`) over edges in the text the console's `enc` prints.
 - [`test_dk518_face`](test/host/test_dk518_face.c): The Guition JC3636K518C's faces (`shared/dial/dk518_draw.c`), drawn natively at 360 x 360 from the scene the M5Stack Dial's faces use.
 - [`test_dk518_input`](test/host/test_dk518_input.c): The Guition JC3636K518C's input (`shared/dial/dk518_input.c`): the still touch that is its screen button.
+- [`test_dk518_ring`](test/host/test_dk518_ring.c): The Guition JC3636K518C's encoder edges from the interrupt to the decode (`dk518_ring.h`), with a ring that overflows while the task takes.
 - [`test_dk518_scene`](test/host/test_dk518_scene.c): The round GUI for nodes (`shared/dial`): `dk518_render_scene()` draws a scene the caller built, the scene-only builders give the knob's faces from plain values, and a signed ring runs anticlockwise for a negative share.
 - [`test_dk518_watch`](test/host/test_dk518_watch.c): The watch over the Guition JC3636K518C's touch controller (`dk518_watch_step()` in `dk518_input.h`), alone and with the still touch behind it.
 - [`test_dshot_cadence`](test/host/test_dshot_cadence.c): The DShot frame schedule of `shared/outputs/out_render.c`, over a fake of the `out_render_hw_*()` calls that stamps every frame with the clock.

@@ -33,49 +33,49 @@ TEST_CASE(the_splash_lasts_10s_with_a_menu_button_of_200_by_52)
 {
     nss_model_t m = { .view = -1 };
     m.data = NSS_DATA_OK;
-    nsp_start(&m, 5000u);
+    nspl_start(&m, 5000u);
     CHECK_EQ(m.ui.page, NSS_PG_SPLASH);
-    const gfx_rect_t b = nsp_btn_rect();
+    const gfx_rect_t b = nspl_btn_rect();
     CHECK_EQ(b.x, 60);
     CHECK_EQ(b.y, 164);
     CHECK_EQ(b.w, 200);
     CHECK_EQ(b.h, 52);
     CHECK_EQ(m.ui.splash_w, NSS_W);
     /* The bar shortens with the time; the page stays until 10s. */
-    CHECK(!nsp_step(&m, 5000u));
-    CHECK(nsp_step(&m, 7500u));
+    CHECK(!nspl_step(&m, 5000u));
+    CHECK(nspl_step(&m, 7500u));
     CHECK_EQ(m.ui.splash_w, 240);
-    CHECK(!nsp_step(&m, 7500u));                 /* the same px */
+    CHECK(!nspl_step(&m, 7500u));                 /* the same px */
     CHECK_EQ(m.ui.page, NSS_PG_SPLASH);
-    CHECK(nsp_step(&m, 14999u));
+    CHECK(nspl_step(&m, 14999u));
     CHECK_EQ(m.ui.page, NSS_PG_SPLASH);
-    CHECK(nsp_step(&m, 15000u));
+    CHECK(nspl_step(&m, 15000u));
     CHECK_EQ(m.ui.page, NSS_PG_MAIN);
-    CHECK(!nsp_step(&m, 16000u));                /* off the splash: nothing */
+    CHECK(!nspl_step(&m, 16000u));                /* off the splash: nothing */
     /* A clock that wraps inside the 10s does not end it early. */
-    nsp_start(&m, 0xFFFFF000u);
-    CHECK(nsp_step(&m, 0xFFFFF800u));
+    nspl_start(&m, 0xFFFFF000u);
+    CHECK(nspl_step(&m, 0xFFFFF800u));
     CHECK_EQ(m.ui.page, NSS_PG_SPLASH);
-    CHECK(nsp_step(&m, 0xFFFFF000u + 4000u));
+    CHECK(nspl_step(&m, 0xFFFFF000u + 4000u));
     CHECK_EQ(m.ui.page, NSS_PG_SPLASH);
-    CHECK(nsp_step(&m, 0xFFFFF000u + 10000u));
+    CHECK(nspl_step(&m, 0xFFFFF000u + 10000u));
     CHECK_EQ(m.ui.page, NSS_PG_MAIN);
 }
 
 TEST_CASE(a_panel_linking_does_not_end_the_splash_but_a_live_output_does)
 {
     nss_model_t m = { .view = -1 };
-    nsp_start(&m, 0u);
+    nspl_start(&m, 0u);
     m.link = NSS_LINK_LINKED;
-    (void)nsp_step(&m, 1000u);
+    (void)nspl_step(&m, 1000u);
     CHECK_EQ(m.ui.page, NSS_PG_SPLASH);
     /* While POWER is unread, rail_asked reads true: no end. */
     m.rail_asked = true;
-    (void)nsp_step(&m, 2000u);
+    (void)nspl_step(&m, 2000u);
     CHECK_EQ(m.ui.page, NSS_PG_SPLASH);
     /* POWER read and live: the overview, with RAIL OFF at hand. */
     m.power_live = true;
-    CHECK(nsp_step(&m, 3000u));
+    CHECK(nspl_step(&m, 3000u));
     CHECK_EQ(m.ui.page, NSS_PG_MAIN);
 }
 
@@ -99,35 +99,35 @@ TEST_CASE(power_read_and_live_ends_the_splash_while_another_page_is_unread)
     nss_model_t m = { .view = -1 };
     /* The rail on, one other page unread: the model waits, POWER is live. */
     power_only(&v, 1u, 0u);
-    nsp_start(&m, 0u);
+    nspl_start(&m, 0u);
     nss_build(&m, &v, &t, RCNODE_LANG_EN);
     CHECK_EQ(m.data, NSS_DATA_WAIT);
     CHECK(m.power_live);
-    CHECK(nsp_step(&m, 100u));
+    CHECK(nspl_step(&m, 100u));
     CHECK_EQ(m.ui.page, NSS_PG_MAIN);
     /* A port on, the rail off. */
     power_only(&v, 0u, 0x0004u);
-    nsp_start(&m, 0u);
+    nspl_start(&m, 0u);
     nss_build(&m, &v, &t, RCNODE_LANG_EN);
     CHECK_EQ(m.data, NSS_DATA_WAIT);
     CHECK(m.power_live);
-    CHECK(nsp_step(&m, 100u));
+    CHECK(nspl_step(&m, 100u));
     CHECK_EQ(m.ui.page, NSS_PG_MAIN);
     /* POWER read and everything off: the splash stays. */
     power_only(&v, 0u, 0u);
-    nsp_start(&m, 0u);
+    nspl_start(&m, 0u);
     nss_build(&m, &v, &t, RCNODE_LANG_EN);
     CHECK(!m.power_live);
-    (void)nsp_step(&m, 100u);
+    (void)nspl_step(&m, 100u);
     CHECK_EQ(m.ui.page, NSS_PG_SPLASH);
     /* POWER unread: RAIL OFF is offered conservatively, the splash stays. */
     power_only(&v, 1u, 0x0004u);
     v.read_rows = 0u;
-    nsp_start(&m, 0u);
+    nspl_start(&m, 0u);
     nss_build(&m, &v, &t, RCNODE_LANG_EN);
     CHECK(m.rail_asked);
     CHECK(!m.power_live);
-    (void)nsp_step(&m, 100u);
+    (void)nspl_step(&m, 100u);
     CHECK_EQ(m.ui.page, NSS_PG_SPLASH);
 }
 
@@ -136,8 +136,8 @@ TEST_CASE(a_tap_on_the_splash_button_opens_menu_with_or_without_a_link)
     for (int linked = 0; linked < 2; ++linked) {
         nss_model_t m = { .view = -1 };
         m.link = linked ? NSS_LINK_LINKED : NSS_LINK_STANDALONE;
-        nsp_start(&m, 0u);
-        const gfx_rect_t b = nsp_btn_rect();
+        nspl_start(&m, 0u);
+        const gfx_rect_t b = nspl_btn_rect();
         int k = -1;
         CHECK_EQ(nss_act(&m, NSS_EV_TAP, b.x + b.w / 2, b.y + b.h / 2, &k), NSS_ACT_GO);
         CHECK_EQ(k, NSS_PG_MENU);
@@ -181,14 +181,14 @@ TEST_CASE(the_splash_draws_whole_then_only_its_bar_and_names_the_role)
     nss_view_t d;
     gfx_canvas_init(&c, s_fb, NSS_W, NSS_H, 0);
     nss_view_init(&d);
-    nsp_start(&m, 0u);
+    nspl_start(&m, 0u);
     CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
     CHECK_EQ(nss_render(&d, &c, &m, &t), 0);
     /* The bar alone moves; the button does not. */
-    const gfx_rect_t b = nsp_btn_rect();
+    const gfx_rect_t b = nspl_btn_rect();
     const gfx_color_t face = s_fb[(b.y + 3) * NSS_W + b.x + 3];
     const gfx_color_t bar = s_fb[(NUI_BAR_Y + 2) * NSS_W + NSS_W - 3];
-    CHECK(nsp_step(&m, 1000u));
+    CHECK(nspl_step(&m, 1000u));
     CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
     CHECK(s_fb[(NUI_BAR_Y + 2) * NSS_W + NSS_W - 3] != bar);
     CHECK_EQ(s_fb[(b.y + 3) * NSS_W + b.x + 3], face);
@@ -201,7 +201,7 @@ TEST_CASE(the_splash_draws_whole_then_only_its_bar_and_names_the_role)
     m.ui.page = NSS_PG_MAIN;
     CHECK_EQ(nss_render(&d, &c, &m, &t), 3);
     /* The ARM card covers the splash and the splash comes back under it. */
-    nsp_start(&m, 0u);
+    nspl_start(&m, 0u);
     CHECK_EQ(nss_render(&d, &c, &m, &t), 1);
     m.ask = true;
     CHECK(nss_render(&d, &c, &m, &t) >= 2);
@@ -219,7 +219,7 @@ TEST_CASE(the_screen_of_an_image_without_its_gate_fits)
         for (size_t k = 0; k < sizeof ids / sizeof ids[0]; ++k) {
             CHECK(gfx_text_width(&gfx_font_10x20, nss_text(ids[k], lang), 1) <= NSS_W);
         }
-        nsp_draw_refused(&c, lang);
+        nspl_draw_refused(&c, lang);
         for (int i = 0; i < NSS_W * NSS_H; ++i) {
             warn += s_fb[i] == NUI_C_WARN;
         }

@@ -10,14 +10,15 @@
  * DIAL_R_CLEAR, so the rings, the rim ticks and the rim decorations
  * outside it are never touched by a clear.  The rings and the ticks are
  * painted onto a fixed background colour, so a repaint of one equals its
- * first paint.
+ * first paint.  The text's layout, the cells' and the rings' places, the
+ * ticks and the dashes are dial_lay.h's, with the figures of dial_glass_240.
  *
  * SPDX-License-Identifier: MIT
  */
-#include <math.h>
 #include <string.h>
 
 #include "dial_face.h"
+#include "dial_lay.h"
 #include "ui_theme.h"
 
 /** @brief The display's center, continuous coordinates: a pixel's center
@@ -31,12 +32,6 @@
 #define BAND_HINT_Y0 176 /**< the hints, first: an umlaut's dots on the
                               first hint, at y 183, start here */
 #define BAND_HINT_Y1 206 /**< the hints, last */
-/** @} */
-/** @brief The title tag: middle row, height, padding and corner cut. @{ */
-#define TAG_Y   42
-#define TAG_H   20 /**< height */
-#define TAG_PAD 12 /**< width beyond the text */
-#define TAG_CUT 6  /**< top-right and bottom-left cut */
 /** @} */
 /** @brief The pill: middle row, height, padding, SAFE's width. @{ */
 #define PILL_Y     66
@@ -54,352 +49,25 @@
 #define BATT_W 18 /**< width with the nub */
 #define BATT_H 9  /**< height */
 /** @} */
-/** @brief The grid's column middles. */
-static const int k_col[2] = { 76, 164 };
-/** @brief The grid's row middles. */
-static const int k_row[3] = { 100, 133, 166 };
-/** @brief The rim ticks of a list: inner and outer radius, first angle
- *         and sweep in degrees clockwise from 3 o'clock. @{ */
-#define TICK_R0    106.0
-#define TICK_R1    116.0 /**< outer radius */
-#define TICK_FROM  135.0 /**< the first tick's side of the sweep */
-#define TICK_SWEEP 270.0 /**< the sweep */
-/** @} */
 /** @brief The track: a ring's colour mixed this many 255ths onto the
  *         background (22%). */
 #define TRACK_MIX 56u
 /** @brief Readings at half strength while SAFE: 50%. */
 #define DIM_MIX 128u
 
-/** @brief The text faces by DIAL_FONT_*. */
-static const gfx_font_t *const k_text[5] = {
-    &gfx_font_8x16, &gfx_font_10x20, &gfx_font_12x24, &gfx_font_16x28,
-    &gfx_font_20x36,
-};
-
-/** @brief A font's metrics in its cell: the row a line's middle sits on
- *         (between cap top and baseline), the baseline and the line pitch.
- */
-typedef struct {
-    const gfx_font_t *font; /**< the font */
-    uint8_t mid;            /**< middle of the capitals */
-    uint8_t base;           /**< first row under the baseline */
-    uint8_t pitch;          /**< line pitch */
-} metric_t;
-
-/** @brief Every font a face draws with. */
-static const metric_t k_metric[] = {
-    { &gfx_font_8x16, 8, 13, 14 },
-    { &gfx_font_10x20, 9, 15, 18 },
-    { &gfx_font_12x24, 11, 19, 22 },
-    { &gfx_font_16x28, 15, 25, 26 },
-    { &gfx_font_20x36, 17, 29, 30 },
-    { &gfx_font_num_24x30, 15, 29, 32 },
-    { &gfx_font_num_32x44, 21, 41, 44 },
-    { &gfx_font_6x12, 6, 10, 12 },
-};
-
-/** @brief A font's metrics. @param f the font @return its row */
-static const metric_t *metric(const gfx_font_t *f)
-{
-    for (size_t i = 0; i < sizeof k_metric / sizeof k_metric[0]; ++i) {
-        if (k_metric[i].font == f) {
-            return &k_metric[i];
-        }
-    }
-    return &k_metric[0];
-}
-
-/* ------------------------------------------------------------- colours */
-
-/**
- * @brief A palette colour mixed onto the background.
- * @param id ui_color_id_t
- * @param k  its weight, 0 (the background) to 255 (itself)
- * @return the mix
- */
-static gfx_color_t mix(uint8_t id, unsigned k)
-{
-    const uint32_t a = ui_theme_rgb24(UI_THEME_DARK, (ui_color_id_t)id);
-    const uint32_t b = ui_theme_rgb24(UI_THEME_DARK, UI_C_BG);
-    unsigned ch[3];
-    for (int i = 0; i < 3; ++i) {
-        const unsigned sh = (unsigned)(16 - 8 * i);
-        const unsigned fa = (a >> sh) & 0xFFu;
-        const unsigned fb = (b >> sh) & 0xFFu;
-        ch[i] = (fb * (255u - k) + fa * k + 127u) / 255u;
-    }
-    return GFX_RGB(ch[0], ch[1], ch[2]);
-}
+/** @brief This file's glass. */
+#define GLASS (&dial_glass_240)
 
 /** @brief A palette colour. @param id ui_color_id_t
  *  @return the colour, RGB565 */
 static gfx_color_t col(uint8_t id)
 {
-    return mix(id, 255u);
-}
-
-/* ---------------------------------------------------------------- text */
-
-/** @brief A glyph's coverage rows, as gfx_text() finds them.
- *  @param f the font @param cp the code point
- *  @return the rows, or NULL when the font holds neither it nor '?' */
-static const uint8_t *glyph(const gfx_font_t *f, uint32_t cp)
-{
-    int idx = -1;
-    for (int pass = 0; pass < 2 && idx < 0; ++pass) {
-        const uint32_t want = pass == 0 ? cp : (uint32_t)'?';
-        if (want >= f->first && want <= f->last) {
-            idx = (int)(want - f->first);
-        }
-        for (unsigned k = 0; idx < 0 && k < f->extra_count; ++k) {
-            if (f->extra[k] == want) {
-                idx = (int)((unsigned)(f->last - f->first) + 1u + k);
-            }
-        }
-    }
-    if (idx < 0) {
-        return NULL;
-    }
-    return f->glyphs + (size_t)idx * f->height * f->bytes_per_row;
-}
-
-/** @brief Whether a font holds every code point of a string.
- *  @param f the font @param s the text
- *  @return true when a font holds every code point of a string */
-static bool holds(const gfx_font_t *f, const char *s)
-{
-    const char *p = s;
-    for (uint32_t cp = gfx_utf8_next(&p); cp != 0u; cp = gfx_utf8_next(&p)) {
-        bool in = cp >= f->first && cp <= f->last;
-        for (unsigned k = 0; !in && k < f->extra_count; ++k) {
-            in = f->extra[k] == cp;
-        }
-        if (!in) {
-            return false;
-        }
-    }
-    return true;
-}
-
-bool dial_ink(const gfx_font_t *font, const char *s, int x, int y,
-              gfx_rect_t *out)
-{
-    int x0 = INT32_MAX;
-    int y0 = INT32_MAX;
-    int x1 = INT32_MIN;
-    int y1 = INT32_MIN;
-    const char *p = s;
-    int cx = x;
-    *out = gfx_rect_make(0, 0, 0, 0);
-    if (font == NULL || s == NULL) {
-        return false;
-    }
-    for (uint32_t cp = gfx_utf8_next(&p); cp != 0u;
-         cp = gfx_utf8_next(&p), cx += font->width) {
-        const uint8_t *rows = glyph(font, cp);
-        if (rows == NULL) {
-            continue;
-        }
-        for (int r = 0; r < font->height; ++r) {
-            const uint8_t *line = rows + (size_t)r * font->bytes_per_row;
-            for (int k = 0; k < font->width; ++k) {
-                const bool on = font->bpp == 8
-                    ? line[k] != 0u
-                    : (line[k >> 3] & (0x80u >> (k & 7))) != 0u;
-                if (on) {
-                    x0 = cx + k < x0 ? cx + k : x0;
-                    x1 = cx + k > x1 ? cx + k : x1;
-                    y0 = y + r < y0 ? y + r : y0;
-                    y1 = y + r > y1 ? y + r : y1;
-                }
-            }
-        }
-    }
-    if (x1 < x0) {
-        return false;
-    }
-    *out = gfx_rect_make(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
-    return true;
-}
-
-/** @brief Whether a pixel's center lies within a radius of the display's
- *         center. @param x its column @param y its row @param r the radius
- *         @return true when a pixel's center lies within a radius of the
- *                 display's center */
-static bool px_inside(int x, int y, int r)
-{
-    const int dx = 2 * x + 1 - 2 * MID;
-    const int dy = 2 * y + 1 - 2 * MID;
-    return dx * dx + dy * dy <= 4 * r * r;
+    return dial_mix(id, 255u);
 }
 
 bool dial_box_inside(gfx_rect_t b, int r)
 {
-    if (b.w <= 0 || b.h <= 0) {
-        return true;
-    }
-    return px_inside(b.x, b.y, r) && px_inside(b.x + b.w - 1, b.y, r)
-           && px_inside(b.x, b.y + b.h - 1, r)
-           && px_inside(b.x + b.w - 1, b.y + b.h - 1, r);
-}
-
-/** @brief One line placed: its font, text, left edge and top row. */
-typedef struct {
-    const gfx_font_t *font; /**< the font */
-    char text[DIAL_TXT];    /**< the line */
-    int  x;                 /**< its cells' left edge */
-    int  y;                 /**< their top row */
-} line_t;
-
-/**
- * @brief Place a line centered on the display's middle column with its
- *        capitals' middle on row @p y.
- * @param l    the line, its font and text set
- * @param y    the middle row
- * @return true when its ink lies inside DIAL_R_TEXT
- */
-static bool place(line_t *l, int y)
-{
-    gfx_rect_t ink;
-    const int w = gfx_text_width(l->font, l->text, 1);
-    l->x = MID - w / 2;
-    l->y = y - metric(l->font)->mid;
-    return !dial_ink(l->font, l->text, l->x, l->y, &ink)
-           || dial_box_inside(ink, DIAL_R_TEXT);
-}
-
-/** @brief A block laid out: up to 3 lines. */
-typedef struct {
-    line_t line[3]; /**< the lines */
-    int    n;       /**< lines used */
-} laid_t;
-
-/**
- * @brief Wrap a text onto @p n lines in a font, each at its row of a block
- *        centered on @p y: each line takes the most whole words that fit.
- * @param out  the lines
- * @param f    the font
- * @param text the text
- * @param y    the block's middle row
- * @param n    the lines, 1 to 3
- * @return true when every word is on a line inside DIAL_R_TEXT
- */
-static bool wrap(laid_t *out, const gfx_font_t *f, const char *text, int y,
-                 int n)
-{
-    const char *p = text;
-    const int pitch = metric(f)->pitch;
-    out->n = 0;
-    for (int i = 0; i < n; ++i) {
-        line_t *l = &out->line[i];
-        const int ly = y + (2 * i - (n - 1)) * pitch / 2;
-        size_t take = 0;
-        l->font = f;
-        while (*p == ' ') {
-            ++p;
-        }
-        if (*p == '\0') {
-            return false;
-        }
-        for (size_t k = 1; k < sizeof l->text; ++k) {
-            if (p[k] == ' ' || p[k] == '\0') {
-                memcpy(l->text, p, k);
-                l->text[k] = '\0';
-                if (!place(l, ly)) {
-                    break;
-                }
-                take = k;
-            }
-            if (p[k] == '\0') {
-                break;
-            }
-        }
-        if (take == 0u) {
-            return false;
-        }
-        memcpy(l->text, p, take);
-        l->text[take] = '\0';
-        (void)place(l, ly);
-        p += take;
-        out->n = i + 1;
-    }
-    while (*p == ' ') {
-        ++p;
-    }
-    return *p == '\0';
-}
-
-/**
- * @brief Lay a text out in a block's place: the largest font of its
- *        chain, then the fewest lines, in which every line fits.
- * @param out  the lines
- * @param b    the block: its font, lines and row
- * @param text the text
- * @return true when it fits
- */
-static bool fit(laid_t *out, const dial_block_t *b, const char *text)
-{
-    const int top = b->font > DIAL_FONT_BIG ? DIAL_FONT_BIG : b->font;
-    const int most = b->lines < 1 ? 1 : b->lines > 3 ? 3 : b->lines;
-    for (int f = top; f >= 0; --f) {
-        if (!holds(k_text[f], text)) {
-            continue;
-        }
-        for (int n = 1; n <= most; ++n) {
-            if (wrap(out, k_text[f], text, b->y, n)) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-/**
- * @brief Lay a block out: its text whole if it fits (fit()); else without
- *        its last parts, two spaces apart, one by one; else, when the one
- *        part left holds no digit, cut by characters in the 8x16 face.  A
- *        number is never shown in part: a part with a digit that does not
- *        fit is dropped whole.
- * @param out the lines; none when nothing fits
- * @param b   the block
- * @return true when the lines hold the whole text
- */
-static bool lay(laid_t *out, const dial_block_t *b)
-{
-    char text[DIAL_TXT];
-    dk_text_copy(text, sizeof text, b->text);
-    if (fit(out, b, text)) {
-        return true;
-    }
-    for (;;) {
-        char *gap = NULL;
-        for (char *p = strstr(text, "  "); p != NULL; p = strstr(p + 1, "  ")) {
-            gap = p;
-        }
-        if (gap == NULL) {
-            break;
-        }
-        *gap = '\0';
-        if (fit(out, b, text)) {
-            return false;
-        }
-    }
-    line_t *l = &out->line[0];
-    out->n = 0;
-    if (strpbrk(text, "0123456789") != NULL) {
-        return false;
-    }
-    l->font = k_text[0];
-    dk_text_copy(l->text, sizeof l->text, text);
-    for (int cells = gfx_text_cells(text); cells > 0; --cells) {
-        l->text[gfx_text_prefix(text, cells)] = '\0';
-        if (place(l, b->y)) {
-            out->n = 1;
-            return false;
-        }
-    }
-    return false;
+    return dial_lay_inside(GLASS, b, r);
 }
 
 /**
@@ -411,7 +79,7 @@ static bool lay(laid_t *out, const dial_block_t *b)
  * @param cell the grid cell, or -1
  * @param band the band a partial draw clears for it
  */
-static void draw_line(dial_render_t *r, gfx_canvas_t *c, const line_t *l,
+static void draw_line(dial_render_t *r, gfx_canvas_t *c, const dial_line_t *l,
                       gfx_color_t fg, int cell, dial_band_t band)
 {
     if (l->text[0] == '\0') {
@@ -425,6 +93,14 @@ static void draw_line(dial_render_t *r, gfx_canvas_t *c, const line_t *l,
 }
 
 /* -------------------------------------------------------------- shapes */
+
+/** @brief Whether a pixel's center lies within a radius of the display's
+ *         center. @param x its column @param y its row @param r the radius
+ *         @return true when the pixel lies inside the radius */
+static bool px_inside(int x, int y, int r)
+{
+    return dial_box_inside(gfx_rect_make(x, y, 1, 1), r);
+}
 
 /**
  * @brief Fill the pixels of a box that lie inside DIAL_R_CLEAR with the
@@ -454,54 +130,6 @@ static void clear_disc(gfx_canvas_t *c, int x0, int y0, int x1, int y1)
 }
 
 /**
- * @brief Paint one rim tick of a list onto the background: a line 2px wide
- *        (3px for the accent's), antialiased by the distance to its spine.
- *        Only its own pixels are written, so a repaint of a tick equals its
- *        first paint and leaves its neighbours alone.
- * @param c     the canvas
- * @param i     the tick
- * @param n     the ticks
- * @param focus the accent's tick
- * @param erase paint the accent's wider footprint in the background
- */
-static void tick(gfx_canvas_t *c, int i, int n, bool focus, bool erase)
-{
-    const double a = (TICK_FROM + TICK_SWEEP * ((double)i + 0.5) / (double)n)
-                     * 3.14159265358979323846 / 180.0;
-    const double ax = MID + TICK_R0 * cos(a);
-    const double ay = MID + TICK_R0 * sin(a);
-    const double bx = MID + TICK_R1 * cos(a);
-    const double by = MID + TICK_R1 * sin(a);
-    const double half = (focus || erase) ? 1.5 : 1.0;
-    const gfx_color_t bg = col(UI_C_BG);
-    const gfx_color_t fg = erase ? bg : col(focus ? UI_C_ACCENT : UI_C_GRID);
-    const int x0 = (int)floor(fmin(ax, bx) - 2.0);
-    const int x1 = (int)ceil(fmax(ax, bx) + 2.0);
-    const int y0 = (int)floor(fmin(ay, by) - 2.0);
-    const int y1 = (int)ceil(fmax(ay, by) + 2.0);
-    const double ux = bx - ax;
-    const double uy = by - ay;
-    const double len2 = ux * ux + uy * uy;
-    for (int y = y0; y <= y1; ++y) {
-        for (int x = x0; x <= x1; ++x) {
-            const double px = x + 0.5 - ax;
-            const double py = y + 0.5 - ay;
-            double t = (px * ux + py * uy) / len2;
-            t = t < 0.0 ? 0.0 : t > 1.0 ? 1.0 : t;
-            const double d = hypot(px - t * ux, py - t * uy);
-            const double cov = half + 0.5 - d;
-            if (cov <= 0.0) {
-                continue;
-            }
-            const long k = lround((cov > 1.0 ? 1.0 : cov) * 255.0);
-            if (k > 0) {
-                gfx_pixel(c, x, y, gfx_lerp(bg, fg, (uint8_t)k));
-            }
-        }
-    }
-}
-
-/**
  * @brief Paint a ring of the stack in full.
  * @param r     the renderer
  * @param c     the canvas
@@ -514,45 +142,8 @@ static void ring_full(dial_render_t *r, gfx_canvas_t *c, int i,
 {
     const gfx_color_t on = color == UI_C_BG ? col(UI_C_BG) : col(color);
     const gfx_color_t tr = color == UI_C_BG ? col(UI_C_BG)
-                                            : mix(color, TRACK_MIX);
+                                            : dial_mix(color, TRACK_MIX);
     gfx_ring_aa(c, &r->ring[i], 0, GFX_RING_TURN, end, on, tr, col(UI_C_BG));
-}
-
-/**
- * @brief LINK LOST's rim: 24 DANGER dashes of 8° every 15°, from radius
- *        110 to 116, each pixel antialiased by its distance to the dash's
- *        edges, across and along.
- * @param c the canvas
- */
-static void dashes(gfx_canvas_t *c)
-{
-    const gfx_color_t bg = col(UI_C_BG);
-    const gfx_color_t fg = col(UI_C_DANGER);
-    const double r0 = 110.0;
-    const double r1 = 116.0;
-    for (int y = 0; y < DIAL_FACE_SIZE; ++y) {
-        for (int x = 0; x < DIAL_FACE_SIZE; ++x) {
-            if (!px_inside(x, y, (int)r1 + 1) || px_inside(x, y, (int)r0 - 2)) {
-                continue;
-            }
-            const double dx = x + 0.5 - MID;
-            const double dy = y + 0.5 - MID;
-            const double d = hypot(dx, dy);
-            double across = fmin(d - r0, r1 - d) + 0.5;
-            /* Degrees clockwise from 3 o'clock: y runs down. */
-            double a = atan2(dy, dx) * 180.0 / 3.14159265358979323846;
-            a = a < 0.0 ? a + 360.0 : a;
-            const double in = fmod(a, 15.0);
-            double along = fmin(in - 2.0, 10.0 - in) * 3.14159265358979323846
-                           / 180.0 * d + 0.5;
-            across = across < 0.0 ? 0.0 : across > 1.0 ? 1.0 : across;
-            along = along < 0.0 ? 0.0 : along > 1.0 ? 1.0 : along;
-            const long k = lround(across * along * 255.0);
-            if (k > 0) {
-                gfx_pixel(c, x, y, gfx_lerp(bg, fg, (uint8_t)k));
-            }
-        }
-    }
 }
 
 /** @brief The rim decoration of a face. @param r the renderer
@@ -561,7 +152,7 @@ static void decoration(dial_render_t *r, gfx_canvas_t *c, uint8_t deco)
 {
     const gfx_color_t bg = col(UI_C_BG);
     if (deco == DIAL_DECO_DASHED) {
-        dashes(c);
+        dial_lay_dashes(GLASS, c);
     } else if (deco == DIAL_DECO_BIND) {
         gfx_ring_aa(c, &r->ring[1], 0, GFX_RING_TURN, GFX_RING_TURN,
                     col(UI_C_EDGE), bg, bg);
@@ -573,12 +164,6 @@ static void decoration(dial_render_t *r, gfx_canvas_t *c, uint8_t deco)
     }
 }
 
-/** @brief The title tag's faces, tried in order: a title the first does
- *         not hold whole inside DIAL_R_SHAPE is drawn in the second. */
-static const gfx_font_t *const k_tag_font[2] = {
-    &gfx_font_8x16, &gfx_font_6x12,
-};
-
 /** @brief The title tag: the text on the accent, or dimmed.  A title too
  *         wide for 8x16 is drawn in 6x12, cut only when that does not
  *         hold it either, so the tag stays inside DIAL_R_SHAPE.
@@ -586,34 +171,17 @@ static const gfx_font_t *const k_tag_font[2] = {
 static void draw_title(dial_render_t *r, gfx_canvas_t *c,
                        const dial_scene_t *s)
 {
-    line_t l;
-    int w;
+    dial_line_t l;
+    gfx_rect_t t;
     if (!s->has_title || s->title[0] == '\0') {
         return;
     }
-    for (size_t f = 0; f < sizeof k_tag_font / sizeof k_tag_font[0]; ++f) {
-        l.font = k_tag_font[f];
-        dk_text_copy(l.text, sizeof l.text, s->title);
-        for (int cells = gfx_text_cells(s->title); cells > 0; --cells) {
-            l.text[gfx_text_prefix(s->title, cells)] = '\0';
-            w = cells * l.font->width + TAG_PAD;
-            if (dial_box_inside(gfx_rect_make(MID - w / 2, TAG_Y - TAG_H / 2,
-                                              w, TAG_H), DIAL_R_SHAPE)) {
-                break;
-            }
-        }
-        if (strcmp(l.text, s->title) == 0) {
-            break;
-        }
-    }
-    if (strcmp(l.text, s->title) != 0) {
+    if (!dial_lay_title(GLASS, s->title, &l, &t)) {
         ++r->shortened;
     }
-    w = gfx_text_width(l.font, l.text, 1) + TAG_PAD;
-    gfx_fill_chamfer_rect_ex(c, MID - w / 2, TAG_Y - TAG_H / 2, w, TAG_H, 0,
-                             TAG_CUT, 0, TAG_CUT,
+    gfx_fill_chamfer_rect_ex(c, t.x, t.y, t.w, t.h, 0, GLASS->tag_cut,
+                             0, GLASS->tag_cut,
                              col(s->title_dim ? UI_C_PANEL_HI : UI_C_ACCENT));
-    (void)place(&l, TAG_Y + 1);
     draw_line(r, c, &l, col(s->title_dim ? UI_C_TEXT_DIM
                                          : UI_C_TEXT_ON_FILL), -1,
               DIAL_BAND_TITLE);
@@ -658,7 +226,7 @@ static void pill_row(const dial_scene_t *s, pill_row_t *out)
         gfx_rect_t ink;
         const int batt_x = out->right + 1 + ICON_GAP;
         out->usb = !dial_ink(&gfx_font_8x16, "USB", batt_x,
-                             PILL_Y - metric(&gfx_font_8x16)->mid, &ink)
+                             PILL_Y - dial_metric(&gfx_font_8x16)->mid, &ink)
                    || dial_box_inside(ink, DIAL_R_SHAPE);
     }
 }
@@ -674,7 +242,7 @@ static void draw_pill_row(dial_render_t *r, gfx_canvas_t *c,
     if (s->pill != DIAL_PILL_NONE) {
         const bool armed = s->pill == DIAL_PILL_ARMED;
         const int w = p.right - p.left + 1;
-        line_t l;
+        dial_line_t l;
         gfx_fill_round_rect(c, p.left, PILL_Y - PILL_H / 2, w, PILL_H,
                             PILL_H / 2,
                             col(armed ? UI_C_DANGER_FILL : UI_C_PANEL_SUNK));
@@ -684,7 +252,7 @@ static void draw_pill_row(dial_render_t *r, gfx_canvas_t *c,
         }
         l.font = p.font;
         dk_text_copy(l.text, sizeof l.text, s->pill_text);
-        (void)place(&l, PILL_Y);
+        (void)dial_lay_line(GLASS, &l, PILL_Y);
         draw_line(r, c, &l, col(armed ? UI_C_TEXT_ON_FILL : UI_C_TEXT), -1,
                   DIAL_BAND_PILL);
     }
@@ -700,11 +268,11 @@ static void draw_pill_row(dial_render_t *r, gfx_canvas_t *c,
      * by the reading, a dash for an unknown reading; or USB. */
     const int x = p.right + 1 + ICON_GAP;
     if (p.usb) {
-        line_t l;
+        dial_line_t l;
         l.font = &gfx_font_8x16;
         dk_text_copy(l.text, sizeof l.text, "USB");
         l.x = x;
-        l.y = PILL_Y - metric(l.font)->mid;
+        l.y = PILL_Y - dial_metric(l.font)->mid;
         draw_line(r, c, &l, col(icon), -1, DIAL_BAND_PILL);
         return;
     }
@@ -725,11 +293,7 @@ static void draw_pill_row(dial_render_t *r, gfx_canvas_t *c,
 
 gfx_rect_t dial_cell_rect(int i)
 {
-    if (i < 0 || i >= DIAL_CELLS) {
-        return gfx_rect_make(0, 0, 0, 0);
-    }
-    return gfx_rect_make(k_col[i % 2] - DIAL_CELL_W / 2, k_row[i / 2] - 21,
-                         DIAL_CELL_W, DIAL_CELL_H);
+    return dial_lay_cell(GLASS, i);
 }
 
 bool dial_band_rows(dial_band_t band, int *y0, int *y1)
@@ -750,7 +314,7 @@ bool dial_band_rows(dial_band_t band, int *y0, int *y1)
 
 int dial_ring_radius(int i)
 {
-    return DIAL_RING_R0 - DIAL_RING_PITCH * i;
+    return dial_lay_ring(GLASS, i);
 }
 
 /**
@@ -768,19 +332,19 @@ static void draw_cell(dial_render_t *r, gfx_canvas_t *c,
                       const dial_scene_t *s, int i)
 {
     const dial_cell_t *e = &s->cell[i];
-    const int cx = k_col[i % 2];
-    const int cy = k_row[i / 2];
-    const gfx_color_t fg = s->dim ? mix(e->color, DIM_MIX) : col(e->color);
-    line_t v;
-    line_t u;
-    line_t l;
+    const int cx = GLASS->col[i % 2];
+    const int cy = GLASS->row[i / 2];
+    const gfx_color_t fg = s->dim ? dial_mix(e->color, DIM_MIX) : col(e->color);
+    dial_line_t v;
+    dial_line_t u;
+    dial_line_t l;
     if (!e->used) {
         return;
     }
     l.font = &gfx_font_8x16;
     dk_text_copy(l.text, sizeof l.text, e->label);
     l.x = cx - gfx_text_width(l.font, l.text, 1) / 2;
-    l.y = cy - 17 - metric(l.font)->mid;
+    l.y = cy - 17 - dial_metric(l.font)->mid;
     draw_line(r, c, &l, col(UI_C_TEXT_FAINT), i, DIAL_BAND_CELL);
 
     u.font = &gfx_font_8x16;
@@ -794,9 +358,9 @@ static void draw_cell(dial_render_t *r, gfx_canvas_t *c,
         total = gfx_text_width(v.font, v.text, 1) + (wu > 0 ? 1 + wu : 0);
     }
     v.x = cx - total / 2;
-    v.y = cy + 7 - metric(v.font)->base;
+    v.y = cy + 7 - dial_metric(v.font)->base;
     u.x = v.x + gfx_text_width(v.font, v.text, 1) + 1;
-    u.y = cy + 7 - metric(u.font)->base;
+    u.y = cy + 7 - dial_metric(u.font)->base;
     draw_line(r, c, &v, fg, i, DIAL_BAND_CELL);
     draw_line(r, c, &u, fg, i, DIAL_BAND_CELL);
 }
@@ -812,42 +376,11 @@ static void draw_cell(dial_render_t *r, gfx_canvas_t *c,
 static void draw_number(dial_render_t *r, gfx_canvas_t *c,
                         const dial_block_t *b, dial_band_t band)
 {
-    static const gfx_font_t *const nums[] = {
-        &gfx_font_num_32x44, &gfx_font_num_24x30, &gfx_font_16x28,
-        &gfx_font_12x24, &gfx_font_10x20, &gfx_font_8x16,
-    };
-    static const gfx_font_t *const units[] = {
-        &gfx_font_12x24, &gfx_font_10x20, &gfx_font_10x20,
-        &gfx_font_8x16, &gfx_font_8x16, &gfx_font_8x16,
-    };
-    line_t n;
-    line_t u;
-    for (size_t k = 0; k < sizeof nums / sizeof nums[0]; ++k) {
-        gfx_rect_t a;
-        gfx_rect_t e;
-        n.font = nums[k];
-        u.font = units[k];
-        if (!holds(n.font, b->text)) {
-            continue;
-        }
-        dk_text_copy(n.text, sizeof n.text, b->text);
-        dk_text_copy(u.text, sizeof u.text, b->unit);
-        const int wn = gfx_text_width(n.font, n.text, 1);
-        const int wu = gfx_text_width(u.font, u.text, 1);
-        const int w = wn + (wu > 0 ? 6 + wu : 0);
-        n.x = MID - w / 2;
-        n.y = b->y - metric(n.font)->mid;
-        u.x = n.x + wn + 6;
-        u.y = n.y + metric(n.font)->base - metric(u.font)->base;
-        const bool fit_n = !dial_ink(n.font, n.text, n.x, n.y, &a)
-                           || dial_box_inside(a, DIAL_R_TEXT);
-        const bool fit_u = !dial_ink(u.font, u.text, u.x, u.y, &e)
-                           || dial_box_inside(e, DIAL_R_TEXT);
-        if (fit_n && fit_u) {
-            draw_line(r, c, &n, col(b->color), -1, band);
-            draw_line(r, c, &u, col(UI_C_TEXT_DIM), -1, band);
-            return;
-        }
+    dial_line_t n;
+    dial_line_t u;
+    if (dial_lay_number(GLASS, b, b->y, &n, &u)) {
+        draw_line(r, c, &n, col(b->color), -1, band);
+        draw_line(r, c, &u, col(UI_C_TEXT_DIM), -1, band);
     }
 }
 
@@ -861,7 +394,7 @@ static void draw_number(dial_render_t *r, gfx_canvas_t *c,
 static void draw_block(dial_render_t *r, gfx_canvas_t *c,
                        const dial_block_t *b, dial_band_t band)
 {
-    laid_t laid;
+    dial_laid_t laid;
     if (b->text[0] == '\0') {
         return;
     }
@@ -869,36 +402,14 @@ static void draw_block(dial_render_t *r, gfx_canvas_t *c,
         draw_number(r, c, b, band);
         return;
     }
-    if (!lay(&laid, b)) {
+    if (!dial_lay_text(GLASS, &laid, b->text, b->y, b->font, b->lines)) {
         ++r->shortened;
     }
     for (int i = 0; i < laid.n; ++i) {
         draw_line(r, c, &laid.line[i], col(b->color), -1, band);
     }
     if (b->kind == DIAL_B_FOCUS && laid.n > 0) {
-        /* Corner brackets 12px clear of the text, 20 rows above and below
-         * the middle, 8px arms 2px wide, inside DIAL_R_SHAPE. */
-        const gfx_color_t a = col(UI_C_ACCENT);
-        int half = gfx_text_width(laid.line[0].font, laid.line[0].text, 1) / 2
-                   + 12;
-        while (half > 10
-               && !dial_box_inside(gfx_rect_make(MID - half, b->y - 20,
-                                                 2 * half, 41),
-                                   DIAL_R_SHAPE)) {
-            --half;
-        }
-        const int x0 = MID - half;
-        const int x1 = MID + half - 1;
-        const int y0 = b->y - 20;
-        const int y1 = b->y + 20;
-        gfx_fill_rect(c, x0, y0, 8, 2, a);
-        gfx_fill_rect(c, x0, y0, 2, 8, a);
-        gfx_fill_rect(c, x1 - 7, y0, 8, 2, a);
-        gfx_fill_rect(c, x1 - 1, y0, 2, 8, a);
-        gfx_fill_rect(c, x0, y1 - 1, 8, 2, a);
-        gfx_fill_rect(c, x0, y1 - 7, 2, 8, a);
-        gfx_fill_rect(c, x1 - 7, y1 - 1, 8, 2, a);
-        gfx_fill_rect(c, x1 - 1, y1 - 7, 2, 8, a);
+        dial_lay_marks(GLASS, c, &laid.line[0], b->y);
     }
 }
 
@@ -933,7 +444,7 @@ static void draw_full(dial_render_t *r, gfx_canvas_t *c,
         }
     }
     for (int i = 0; i < s->ticks; ++i) {
-        tick(c, i, s->ticks, i == s->tick_cur, false);
+        dial_lay_tick(GLASS, c, i, s->ticks, i == s->tick_cur, false);
     }
     draw_title(r, c, s);
     draw_pill_row(r, c, s);
@@ -1040,16 +551,16 @@ bool dial_render(dial_render_t *r, gfx_canvas_t *c, const dk_face_t *f,
             drew = true;
         } else if (n->used && n->end != w->end) {
             gfx_ring_move(c, &r->ring[i], w->end, n->end, col(n->color),
-                          mix(n->color, TRACK_MIX), col(UI_C_BG));
+                          dial_mix(n->color, TRACK_MIX), col(UI_C_BG));
             drew = true;
         }
     }
     if (s.ticks > 0u && s.tick_cur != o->tick_cur) {
         /* The old accent's tick is 3px wide: its footprint goes to the
          * background before the 2px tick is painted there. */
-        tick(c, o->tick_cur, s.ticks, false, true);
-        tick(c, o->tick_cur, s.ticks, false, false);
-        tick(c, s.tick_cur, s.ticks, true, false);
+        dial_lay_tick(GLASS, c, o->tick_cur, s.ticks, false, true);
+        dial_lay_tick(GLASS, c, o->tick_cur, s.ticks, false, false);
+        dial_lay_tick(GLASS, c, s.tick_cur, s.ticks, true, false);
         drew = true;
     }
     r->shown = s;

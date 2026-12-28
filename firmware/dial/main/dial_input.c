@@ -36,20 +36,20 @@
  * ESC while ARMED the PRESS, which sets the throttle to 0%.  A gesture
  * waits until an EVENT took it.
  *
- * The Guition JC3636K518C (CONFIG_RCBENCH_DIAL_BOARD_K518) runs the same
- * task with its own sources (shared/dial/dk518_input.h, dk518_enc.h).  Its
- * encoder is two lines, GPIO8 low once a detent clockwise and GPIO7
- * anticlockwise, with their pull-ups.  An interrupt on every edge reads
- * both levels and the time into a ring of ENC_RING edges; every 5ms the
- * task hands them to dk518_enc_edge(), then the time to dk518_enc_poll().
- * `enc` prints the last ENC_HIST
- * edges in every build.  The CST816S is read every 20ms (dial_k518_io.c).
- * While it does not answer (dk518_watch_step()) the task resets it, counts
- * no detents and sends no EVENT.  The still touch as the screen button (dk518_still_step()), which sends
- * DK_BTN_TOUCH, never DK_BTN_STAMP, and DK_BTN_SCREEN with a PRESS of the
- * touch-down alone (dial_queue_buttons()).  The cues
- * vibrate: the touch-down, HOLD, the warning, the forget, and a still lift while
- * an update waits for its accept.  It has no mark pin.
+ * The Guition JC3636K518C (CONFIG_RCBENCH_DIAL_BOARD_K518) runs the same task
+ * with its own sources (shared/dial/dk518_input.h, dk518_enc.h,
+ * dk518_ring.h).  Its encoder is two lines, GPIO8 low once a detent clockwise
+ * and GPIO7 anticlockwise, with their pull-ups.  An interrupt on every edge
+ * reads both levels and the time into a ring of DK518_RING_EDGES edges; every
+ * 5ms the task hands them to the decode (dk518_ring_run()).  `enc` prints the
+ * last ENC_HIST edges in every build.  The CST816S is read every 20ms
+ * (dial_k518_io.c). While it does not answer (dk518_watch_step()) the task
+ * resets it, counts no detents and sends no EVENT.  The still touch as the
+ * screen button (dk518_still_step()), which sends DK_BTN_TOUCH, never
+ * DK_BTN_STAMP, and DK_BTN_SCREEN with a PRESS of the touch-down alone
+ * (dial_queue_buttons()).  The cues vibrate: the touch-down, HOLD, the
+ * warning, the forget, and a still lift while an update waits for its accept.
+ * It has no mark pin.
  *
  * A test build (RCBENCH_DIAL_HOOKS) takes input from the console as well:
  * an injected turn moves the counter one detent every 20ms, and the packet
@@ -71,6 +71,7 @@
 #include "bleota.h"
 #include "dk518_enc.h"
 #include "dk518_input.h"
+#include "dk518_ring.h"
 #endif
 
 #include "driver/gpio.h"
@@ -706,24 +707,11 @@ static void send_poll(uint32_t now)
 }
 
 #if CONFIG_RCBENCH_DIAL_BOARD_K518
-/** @brief Edges the interrupt holds for the task; a power of 2. */
-#define ENC_RING 64u
-
-/** @brief One edge: both lines' levels after it and its time. */
-typedef struct {
-    uint8_t  pair; /**< (GPIO8 << 1) | GPIO7 */
-    uint64_t us;   /**< when, us since the start */
-} enc_edge_t;
-
-/** @brief The edges, written by the interrupt, read by the task. */
-static enc_edge_t s_ring[ENC_RING];
-/** @brief Edges written; the interrupt's alone. */
-static atomic_uint s_ring_head;
-/** @brief Edges read; the task's alone. */
-static atomic_uint s_ring_tail;
-/** @brief Edges dropped on a full ring since the task last looked. */
-static atomic_uint s_ring_lost;
-/** @brief Guards the decode and the edge history between the input task
+/** @brief The edges on their way from the interrupt to the task. */
+static dk518_ring_t s_ring;
+/** @brief The decode as the task's last pass left it, for the console. */
+static dk518_enc_t s_enc_shown;
+/** @brief Guards s_enc_shown and the edge history between the input task
  *         and the console. */
 static portMUX_TYPE s_enc_lock = portMUX_INITIALIZER_UNLOCKED;
 
@@ -744,8 +732,6 @@ static enc_hist_t s_hist[ENC_HIST];
 static uint32_t s_hist_n;
 /** @brief The last edge's time, for the next one's entry, us. */
 static uint64_t s_hist_us;
-/** @brief Edges a full ring dropped since the start. */
-static uint32_t s_lost_total;
 
 /** @brief Both lines now.
  *  @return (GPIO8 << 1) | GPIO7, 1 for high */
@@ -755,82 +741,55 @@ static uint8_t enc_pair(void)
                      | (gpio_get_level(DIAL_PIN_ENC_CCW) != 0 ? 1u : 0u));
 }
 
+/** @brief The time. @return us since the start */
+static uint64_t enc_now(void)
+{
+    return (uint64_t)esp_timer_get_time();
+}
+
 /** @brief An edge on either line: both levels and the time into the ring.
  *  @param arg unused */
 static void enc_isr(void *arg)
 {
     (void)arg;
-    const unsigned h = atomic_load_explicit(&s_ring_head,
-                                            memory_order_relaxed);
-    const unsigned t = atomic_load_explicit(&s_ring_tail,
-                                            memory_order_acquire);
-    if (h - t >= ENC_RING) {
-        atomic_fetch_add_explicit(&s_ring_lost, 1u, memory_order_relaxed);
-        return;
-    }
-    s_ring[h & (ENC_RING - 1u)] = (enc_edge_t){
-        enc_pair(), (uint64_t)esp_timer_get_time()
-    };
-    atomic_store_explicit(&s_ring_head, h + 1u, memory_order_release);
+    dk518_ring_put(&s_ring, enc_pair(), enc_now());
 }
 
 /**
- * @brief One edge into the decode, and into the history for `enc`.
+ * @brief One edge into the history for `enc`.
+ * @param d the decode, as before the edge
  * @param g the edge
- * @return the detents counted, clockwise positive
  */
-static int enc_take(const enc_edge_t *g)
+static void enc_taken(const dk518_enc_t *d, const dk518_edge_t *g)
 {
-    const dk518_enc_line_t *const l = s_in.enc.line;
     portENTER_CRITICAL(&s_enc_lock);
     enc_hist_t *const e = &s_hist[s_hist_n++ % ENC_HIST];
     e->dt = g->us - s_hist_us;
     for (unsigned i = 0; i < DK518_LINES; ++i) {
         /* An edge from before a resync lasted nothing. */
-        e->lasted[i] = g->us > l[i].since ? g->us - l[i].since : 0u;
+        e->lasted[i] = g->us > d->line[i].since ? g->us - d->line[i].since
+                                                : 0u;
     }
-    e->from = dk518_enc_pair(&s_in.enc);
+    e->from = dk518_enc_pair(d);
     e->to = g->pair;
     s_hist_us = g->us;
-    const int d = dk518_enc_edge(&s_in.enc, g->pair, g->us);
     portEXIT_CRITICAL(&s_enc_lock);
-    return d;
 }
 
-/** @brief Hand the ring's edges to the decode, then the time for a line
- *         that stays low, and turn by the detents they give.  A full ring takes both lines anew.
- *  @param now the time, ms */
+/** @brief Hand the ring's edges to the decode (dk518_ring_run()) and turn
+ *         by the detents they give.  @param now the time, ms */
 static void encoder_poll(uint32_t now)
 {
-    /* Before the ring's head: every edge up to here is in it. */
-    const uint64_t us = (uint64_t)esp_timer_get_time();
-    unsigned t = atomic_load_explicit(&s_ring_tail, memory_order_relaxed);
-    const unsigned h = atomic_load_explicit(&s_ring_head,
-                                            memory_order_acquire);
-    int32_t d = 0;
-    while (t != h) {
-        const enc_edge_t e = s_ring[t & (ENC_RING - 1u)];
-        ++t;
-        d += enc_take(&e);
-    }
-    atomic_store_explicit(&s_ring_tail, t, memory_order_release);
-    const unsigned lost = atomic_exchange_explicit(&s_ring_lost, 0u,
-                                                   memory_order_relaxed);
-    if (lost != 0u) {
-        portENTER_CRITICAL(&s_enc_lock);
-        s_lost_total += lost;
-        /* The time before the levels: an edge between the two is not older
-         * than the resync, and shows the level read. */
-        const uint64_t since = (uint64_t)esp_timer_get_time();
-        dk518_enc_resync(&s_in.enc, enc_pair(), since);
-        portEXIT_CRITICAL(&s_enc_lock);
-    }
+    static const dk518_ring_io_t k_io = {
+        .now = enc_now, .levels = enc_pair, .taken = enc_taken,
+    };
+    const int d = dk518_ring_run(&s_ring, &s_in.enc, &k_io);
     portENTER_CRITICAL(&s_enc_lock);
-    d += dk518_enc_poll(&s_in.enc, us);
+    s_enc_shown = s_in.enc;
     portEXIT_CRITICAL(&s_enc_lock);
     if (d != 0) {
 #if RCBENCH_DIAL_HOOKS
-        ESP_LOGI(TAG, "detents %+ld", (long)d);
+        ESP_LOGI(TAG, "detents %+d", d);
 #endif
         turned(d, now);
     }
@@ -846,14 +805,14 @@ void dial_input_enc_dump(void)
     enc_hist_t h[ENC_HIST];
     portENTER_CRITICAL(&s_enc_lock);
     const uint32_t n = s_hist_n;
-    const uint32_t lost = s_lost_total;
     memcpy(h, s_hist, sizeof h);
     portEXIT_CRITICAL(&s_enc_lock);
+    const unsigned lost = atomic_load(&s_ring.lost);
     const uint32_t k = n < ENC_HIST ? n : ENC_HIST;
-    printf("encoder: %lu edges since the start, the last %lu, %lu lost\n"
+    printf("encoder: %lu edges since the start, the last %lu, %u lost\n"
            "+ms since the edge before, GPIO8 and GPIO7 before>after, the "
            "level that ended\n",
-           (unsigned long)n, (unsigned long)k, (unsigned long)lost);
+           (unsigned long)n, (unsigned long)k, lost);
     for (uint32_t i = 0; i < k; ++i) {
         const enc_hist_t *e = &h[(n - k + i) % ENC_HIST];
         printf("+%lu.%02lu %s>%s", ENC_MS(e->dt), k_pair[e->from & 3u],
@@ -877,7 +836,7 @@ void dial_input_enc_dump(void)
 void dial_input_enc_counts(dk518_enc_t *out)
 {
     portENTER_CRITICAL(&s_enc_lock);
-    *out = s_in.enc;
+    *out = s_enc_shown;
     portEXIT_CRITICAL(&s_enc_lock);
 }
 #else

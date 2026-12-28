@@ -53,9 +53,9 @@
  * update over Bluetooth LE takes the screen while it runs: the BOOT key
  * (IO0) held 1s accepts it (devota.h).  A power message of the latch
  * shows over every screen, the update's included (nb_page_power()).  Every
- * touch read goes to the latch as activity (node_ws185_touch()); while a power
+ * touch read goes to the latch as activity (node_latch_touch()); while a power
  * message stands, a tap on its OFF or KEEP ON answers the choice
- * (node_ws185_pick()) and no other tap counts. Drawing and flushing hold the
+ * (node_latch_pick()) and no other tap counts. Drawing and flushing hold the
  * display's mutex (node_board_lcd_take()). A frame whose flush fails is drawn
  * and sent again on the next step.  The values in force are read every step,
  * so a NAME, an axis or a LENGTH the panel or the console wrote reaches the
@@ -317,7 +317,7 @@ static void show(uint32_t now, bool linked)
     dial_face_view_t v;
     ncore_latch_out_t p;
     live_of(&l, linked, now);
-    node_ws185_pwr_view(&p);
+    node_latch_view(&p);
     if (p.msg != NCORE_LM_NONE) {
         nb_page_power(&s_nrf, &l, &p, now, &s_next);   /* first, always */
     } else if (update_of(&v)) {
@@ -413,10 +413,10 @@ static void input_step(uint32_t now)
         nui_touch_init(&s_touch);   /* the reads fail on: no tap */
     }
     nui_touch_step(&s_touch, &s_shown, down, x, y, now, &ev);
-    node_ws185_touch(down, 0);   /* activity */
+    node_latch_touch(down, 0);   /* activity */
     if (node_board_power_msg()) {
         if (ev.tap == NB_A_OFF || ev.tap == NB_A_KEEP) {
-            node_ws185_pick(ev.tap == NB_A_OFF);
+            node_latch_pick(ev.tap == NB_A_OFF);
         }
         ev.tap = 0u;
     }

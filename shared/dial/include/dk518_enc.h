@@ -122,6 +122,18 @@ uint8_t dk518_enc_pair(const dk518_enc_t *e);
  */
 uint8_t dk518_enc_wake(uint8_t pair);
 
+/**
+ * @brief Read both lines as they rest: again every 10ms until both are
+ *        high, at most @p most_ms.  A detent under way ends within that
+ *        time; a line that is low after it stays low.
+ * @param levels  both lines now, as a pair
+ * @param wait    waits that many ms
+ * @param most_ms the longest wait, ms
+ * @return the last pair read
+ */
+uint8_t dk518_enc_rest(uint8_t (*levels)(void), void (*wait)(uint32_t ms),
+                       uint32_t most_ms);
+
 #ifdef __cplusplus
 }
 #endif
