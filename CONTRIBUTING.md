@@ -680,6 +680,10 @@ tables (`gfx_font*`, `*_gen.c`, `board_drawing_*`) do not.
   `/**< */`, a group block (`@{`, `@}`, `@name`) and the `@file` block.
 - A brief is an explicit `@brief`. The first sentence of a block is not
   one (`JAVADOC_AUTOBRIEF = NO`).
+- A `@brief` holds at most 40 words; the rest is detail below it. A `@param`
+  says more than its type (`buf The bytes.`, `v the value`). One trailing
+  `/**< */` text stands at most 3 times in a file: a text that fits many
+  fields says nothing of any of them.
 
 ```c
 /**
@@ -764,7 +768,8 @@ request and a new one does.
 
   The same run counts what Doxygen does not report
   (`tools/doc_gaps.py`): static helpers without `@param` or `@return`, blocks
-  without `@brief`, enumerators without a text.
+  without `@brief`, enumerators without a text, and the three limits above
+  (`long_brief`, `type_param`, `same_field`).
   `tools/doc_gaps_baseline.txt` holds the count of each file and kind, and a
   file with more fails. `tools/doc_check.py --update` lowers the counts and
   raises none; `--update FILE` lets those of a file rise, for one that moved.
@@ -784,8 +789,13 @@ Three more checks keep the comments true to the tree. All run in CI beside
 - `tools/check_file_comments.py --check` holds the files of the paragraphs
   above that C and Python do not hold: the opening comment of a TypeScript,
   JavaScript, host-test, shell, CMake or workflow file and the `/** */` block
-  of each web export. Every tracked file is held to the rules; there is no
-  baseline.
+  of each web export. It also holds the comments and docstrings of C, C++
+  and Python (`firmware/`, `shared/`, `protocols/`, `test/`, `testbench/`,
+  `tools/`) to the present tense: no number of a pull request or an issue
+  (`PR 12`, `(#345)`), no `previously` or `formerly`, no `we` or `our`, and no
+  `used to` that tells what a thing did before. Git and `CHANGELOG.md` hold
+  the history. A word in quotation marks or backticks is a mention and
+  passes. Every tracked file is held to the rules; there is no baseline.
 
 - `tools/check_comment_refs.py --check` fails on a comment that names a
   test (`test_nui`), a call (`sbus_counts()`), a type (`fw_up_state_t`) or

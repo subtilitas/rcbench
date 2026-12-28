@@ -5,18 +5,20 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import os
 import pathlib
 import subprocess
+from typing import Callable
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 
 
-def output(*args: str, root: pathlib.Path = REPO) -> str:
+def output(*args: str, root: pathlib.Path | None = REPO) -> str:
     """Run git and return what it writes.
 
     Args:
         *args: The git arguments.
-        root: The directory it runs in.
+        root: The directory it runs in; None for the one the tool runs in.
 
     Returns:
         Its standard output.  A byte that is no UTF-8 is kept as a surrogate
@@ -31,7 +33,61 @@ def output(*args: str, root: pathlib.Path = REPO) -> str:
                           errors="surrogateescape", check=True).stdout
 
 
-def output_or_none(*args: str, root: pathlib.Path = REPO) -> str | None:
+def completed(*args: str, root: pathlib.Path | None = REPO,
+              env: dict[str, str] | None = None
+              ) -> subprocess.CompletedProcess:
+    """Run git where the exit code is an answer.
+
+    Args:
+        *args: The git arguments.
+        root: The directory it runs in; None for the one the tool runs in.
+        env: Variables added to the environment, or None.
+
+    Returns:
+        The finished process, output as text in the form `output` returns it;
+        a non-zero exit is not raised.
+    """
+    return subprocess.run(
+        ["git", *args], cwd=root, capture_output=True, text=True,
+        encoding="utf-8", errors="surrogateescape", check=False,
+        env={**os.environ, **env} if env else None)
+
+
+def output_or_fail(*args: str, fail: Callable[[str], BaseException],
+                   root: pathlib.Path | None = REPO) -> str:
+    """Run git and raise a tool's own error when it fails.
+
+    Args:
+        *args: The git arguments.
+        fail: Makes the exception to raise from the message
+            `git ARGS: STDERR`, for example a tool's `Stop` or
+            `lambda text: SystemExit("tool: " + text)`.
+        root: The directory it runs in; None for the one the tool runs in.
+
+    Returns:
+        Its standard output.
+    """
+    done = completed(*args, root=root)
+    if done.returncode:
+        raise fail(f"git {' '.join(args)}: {done.stderr.strip()}")
+    return done.stdout
+
+
+def call(*args: str, root: pathlib.Path | None = REPO) -> None:
+    """Run git with the tool's own standard output and error.
+
+    Args:
+        *args: The git arguments.
+        root: The directory it runs in; None for the one the tool runs in.
+
+    Raises:
+        subprocess.CalledProcessError: git exits non-zero.
+    """
+    subprocess.run(["git", *args], cwd=root, check=True)
+
+
+def output_or_none(*args: str,
+                   root: pathlib.Path | None = REPO) -> str | None:
     """Run git where a failure is an answer: no such tag, no such file.
 
     Args:

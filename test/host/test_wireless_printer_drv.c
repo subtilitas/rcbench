@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include "settings_rig.h"
+#include "band_status.h"
 #include "wl_bind_rig.h"
 
 #include "print_ctl.h"
@@ -120,15 +121,6 @@ static void fresh_index(void)
 {
     prn_index_clear(&s_x);
     (void)prn_index_add_builtins(&s_x, &s_scratch);
-}
-
-/** @brief The bench ARMED or SAFE, on the router's status. */
-static void set_armed(bool armed)
-{
-    ui_bench_status_t st;
-    memset(&st, 0, sizeof st);
-    st.armed = armed;
-    ui_router_set_status(&st);
 }
 
 /** @brief The requests the screen posted, dropped. */

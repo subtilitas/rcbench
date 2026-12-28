@@ -14,6 +14,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "settings_rig.h"
+#include "band_status.h"
 #include "wl_bind_rig.h"
 
 #include <string.h>
@@ -44,15 +45,6 @@ static void router_on(void)
     memset(&st, 0, sizeof st);
     ui_router_set_status(&st);
     ui_router_set_alert(NULL);
-}
-
-/* The band's status with the bench ARMED or SAFE. */
-static void set_armed(bool armed)
-{
-    ui_bench_status_t st;
-    memset(&st, 0, sizeof st);
-    st.armed = armed;
-    ui_router_set_status(&st);
 }
 
 /* The view of a connected sensor at 50Hz, 3.95V, the angles 1, -2 and 3°. */

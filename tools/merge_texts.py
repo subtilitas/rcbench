@@ -47,6 +47,7 @@ import sys
 import tempfile
 
 from c_tables import TableError, dedent_comment, skip_space, table_body
+from lib import git as lib_git
 from old_texts import (KEEP_COMMENT, OLD_DE, OLD_DEF, SENSORS_C, SERVO_C,
                        SETTINGS_C, WA_C, ConvertError, Texts, option_arrays,
                        schema_rows)
@@ -600,22 +601,11 @@ def read_rev(rev: str):
         A function that gives a file's text at rev by its path.
     """
     def read(path: str) -> str:
-        run = subprocess.run(["git", "show", f"{rev}:{path}"], cwd=REPO,
-                             capture_output=True, text=True,
-                             encoding="utf-8")
+        run = lib_git.completed("show", f"{rev}:{path}", root=REPO)
         if run.returncode != 0:
             raise ConvertError(f"{rev}:{path}: {run.stderr.strip()}")
         return run.stdout
     return read
-
-
-def git(*args: str) -> None:
-    """Runs git in the repository and fails on a non-zero exit.
-
-    Args:
-        *args: git's arguments.
-    """
-    subprocess.run(["git", *args], cwd=REPO, check=True)
 
 
 def cmd_convert(done: list[str]) -> int:
@@ -690,9 +680,9 @@ def cmd_merge(base: str, theirs: str, done: list[str]) -> int:
                 else "merged"
             print(f"{path}: {state}")
             if not run.returncode:
-                git("add", path)
+                lib_git.call("add", path, root=REPO)
     for path in DELETED:
-        git("rm", "-q", "-f", "--ignore-unmatch", path)
+        lib_git.call("rm", "-q", "-f", "--ignore-unmatch", path, root=REPO)
         if (REPO / path).exists():
             (REPO / path).unlink()
         done.append(path)

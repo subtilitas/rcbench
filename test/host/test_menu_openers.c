@@ -24,6 +24,7 @@
  */
 
 #include "analyser_map_int.h"
+#include "band_status.h"
 #include "balance_screen.h"
 #include "instruments_spots.h"
 #include "logview_spots.h"
@@ -99,13 +100,12 @@ static void tap_home(void)
     tap(home.x + home.w / 2, home.y + home.h / 2);
 }
 
-/** @brief The bench's ARMED bit as the router and SERVO read it.
+/** @brief The bench ARMED or SAFE, on the router's status and on the servo
+ *         screen.
  *  @param armed ARMED */
-static void set_armed(bool armed)
+static void set_armed_servo(bool armed)
 {
-    ui_bench_status_t st = *ui_router_status();
-    st.armed = armed;
-    ui_router_set_status(&st);
+    set_armed_keeping(armed);
     servo_screen_set_armed(armed);
 }
 
@@ -199,7 +199,7 @@ TEST_CASE(the_caps_button_refuses_while_armed_and_a_slid_off_release)
 {
     start();
     servo_on(SERVO_FN_TEST);
-    set_armed(true);
+    set_armed_servo(true);
     drain_servo();
     const uint32_t nav = ui_router_navigations();
     tap(CAPS_TEST);
@@ -207,15 +207,15 @@ TEST_CASE(the_caps_button_refuses_while_armed_and_a_slid_off_release)
     CHECK_EQ(ui_router_current(), SCREEN_SERVO_TEST);
     CHECK_EQ(servo_took().kind, SERVO_CMD_NONE);
 
-    set_armed(false);
+    set_armed_servo(false);
     touch(CAPS_TEST, TOUCH_EVENT_DOWN, 1);
-    set_armed(true);
+    set_armed_servo(true);
     touch(CAPS_TEST, TOUCH_EVENT_UP, 1);
     CHECK_EQ(ui_router_navigations(), nav);
 
     /* A press made while ARMED opens nothing either, SAFE by its release. */
     touch(CAPS_TEST, TOUCH_EVENT_DOWN, 2);
-    set_armed(false);
+    set_armed_servo(false);
     touch(CAPS_TEST, TOUCH_EVENT_UP, 2);
     CHECK_EQ(ui_router_navigations(), nav);
 
@@ -341,7 +341,7 @@ TEST_CASE(rudders_list_refuses_while_armed)
 {
     start();
     servo_on(SERVO_FN_RUDDER);
-    set_armed(true);
+    set_armed_servo(true);
     drain_servo();
     const uint32_t nav = ui_router_navigations();
     ui_router_set_alert(NULL);
@@ -350,13 +350,13 @@ TEST_CASE(rudders_list_refuses_while_armed)
     CHECK(ui_router_alert() != NULL);
     CHECK_EQ(ui_router_navigations(), nav);
     CHECK_EQ(servo_took().kind, SERVO_CMD_NONE);
-    set_armed(false);
+    set_armed_servo(false);
     tap(SV_FOOT_SET_X, UI_BAND_H + SV_FOOT_Y);
     CHECK(servo_screen_list()->open);
-    set_armed(true);
+    set_armed_servo(true);
     ui_router_tick(0.02f);
     CHECK(!servo_screen_list()->open);
-    set_armed(false);
+    set_armed_servo(false);
 }
 
 /* ------------------------------------------- RUDDER AUTO's READY rows */
@@ -593,7 +593,7 @@ TEST_CASE(the_servo_row_refuses_while_armed_and_names_why)
     servo_on_auto();
     settings_set(SET_SERVO_TARGET, 1.0f);
     servo_screen_set_drive(1u, 13u, true);
-    set_armed(true);
+    set_armed_servo(true);
     drain_servo();
     ui_router_set_alert(NULL);
     tap_ready_row(RAR_SERVO);
@@ -603,7 +603,7 @@ TEST_CASE(the_servo_row_refuses_while_armed_and_names_why)
     CHECK_STR_EQ(ui_router_alert(), TR(FOOT_SETTINGS_SAFE));
     CHECK(ui_router_alert_is_notice());
     CHECK_EQ(servo_took().kind, SERVO_CMD_NONE);
-    set_armed(false);
+    set_armed_servo(false);
     tap_ready_row(RAR_SERVO);
     CHECK(!servo_screen_list()->open);
     CHECK_EQ(servo_screen_family_choices(), 3);  /* the three families */
@@ -706,12 +706,12 @@ TEST_CASE(armed_the_network_button_opens_wifi_as_the_tile_does)
 {
     start();
     updates_no_net();
-    set_armed(true);
+    set_armed_servo(true);
     tap(UPD_NET);
     CHECK_EQ(ui_router_current(), SCREEN_WIFI);
     tap_home();
     CHECK_EQ(ui_router_current(), SCREEN_UPDATES);
-    set_armed(false);
+    set_armed_servo(false);
 }
 
 /** @brief WI-FI on top from its SETUP tile. */

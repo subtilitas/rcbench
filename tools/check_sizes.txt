@@ -19,6 +19,7 @@
 # Data, not code: no file covered here is split for its size.
 exclude hardware/research/* | the component research's run records, written by the research tool
 exclude *.json | data: drawings, anchors, profiles and the configurator's package lock
+exclude tools/doc_gaps_baseline.txt | data: one count a line for each file and kind of gap, which only falls (tools/doc_check.py --update)
 exclude test/host/fixtures/* | recorded bench captures the host suite replays as they were taken
 exclude hardware/kicad/rcbench_modules.* | generated: the KiCad library the hardware tools repository writes from its module specs and holds with --check
 exclude hardware/carrier/kicad/rbmod.kicad_* | CAD data: KiCad's board and schematic files are geometry and nets, written by KiCad

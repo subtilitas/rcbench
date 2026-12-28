@@ -62,6 +62,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import pathlib
 import re
@@ -71,6 +72,7 @@ import sys
 
 import module_sources
 import security_parsers
+from lib import proc
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 TEST_DIR = REPO / "test" / "host"
@@ -231,22 +233,9 @@ LINES_RE = re.compile(r"Lines executed:([0-9.]+)% of (\d+)")
 TAKEN_RE = re.compile(r"Taken at least once:([0-9.]+)% of (\d+)")
 
 
-def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
-    """Run @p cmd, capture its output and raise when it fails.
-
-    The end of a failed command's output goes to stderr first: without it
-    the log of the CI job names no failed test.
-
-    Returns:
-        The finished process, with its output captured.
-    """
-    done = subprocess.run(cmd, check=False, cwd=kw.pop("cwd", REPO),
-                          capture_output=True, text=True, **kw)
-    if done.returncode != 0:
-        text = (done.stdout or "") + (done.stderr or "")
-        print("\n".join(text.splitlines()[-FAIL_LINES:]), file=sys.stderr)
-        done.check_returncode()
-    return done
+# Runs a command, captures its output and raises when it fails; the end of a
+# failed command's output goes to stderr first.
+run = functools.partial(proc.run_tail, tail=FAIL_LINES)
 
 
 def require(tool: str) -> str:

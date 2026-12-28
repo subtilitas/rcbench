@@ -69,6 +69,7 @@ import time
 
 import rc_ci
 import rc_table
+from lib import git as lib_git
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 TOOLS = REPO / "tools"
@@ -309,15 +310,6 @@ def run_script(script: str, jobs: int, env: dict | None = None,
         stderr=subprocess.STDOUT if log else None, check=False).returncode
 
 
-def git(*args: str) -> str:
-    """The output of a git command; exits when it fails."""
-    done = subprocess.run(["git", *args], cwd=REPO, capture_output=True,
-                          text=True, encoding="utf-8", check=False)
-    if done.returncode:
-        sys.exit(f"rc: git {' '.join(args)}: {done.stderr.strip()}")
-    return done.stdout
-
-
 def changed_files(base: str) -> list[str]:
     """The files that differ from the merge base with @p base.
 
@@ -326,6 +318,9 @@ def changed_files(base: str) -> list[str]:
     Returns:
         The paths of the files, sorted.
     """
+    git = functools.partial(
+        lib_git.output_or_fail, root=REPO,
+        fail=lambda text: SystemExit(f"rc: {text}"))
     fork = git("merge-base", base, "HEAD").strip()
     names = git("diff", "--name-only", "--no-renames", fork).splitlines()
     return sorted({*names, *git("ls-files", "--others",

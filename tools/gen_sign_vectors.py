@@ -26,6 +26,8 @@ import subprocess
 import sys
 import tempfile
 
+from lib import proc
+
 REPO = pathlib.Path(__file__).resolve().parent.parent
 OUT = REPO / "test" / "host" / "sign_vectors.h"
 COUNT = 48
@@ -43,18 +45,8 @@ def image(i: int) -> bytes:
     return bytes((i * 31 + j * 7) & 0xFF for j in range(64 + 13 * i))
 
 
-def run(*args: str, data: bytes | None = None) -> bytes:
-    """Run a command and return what it writes.
-
-    Args:
-        *args: The command and its arguments.
-        data: Its standard input, or None.
-
-    Returns:
-        Its standard output.
-    """
-    return subprocess.run(args, input=data, check=True,
-                          capture_output=True).stdout
+# Runs a command and returns what it writes; raises when it fails.
+run = proc.capture
 
 
 def make(tmp: pathlib.Path) -> str:

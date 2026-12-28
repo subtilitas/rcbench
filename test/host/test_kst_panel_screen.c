@@ -836,8 +836,8 @@ TEST_CASE(a_port_found_held_ends_a_hold_of_arm)
 }
 
 /*
- * A coordinate no row has is no row.  It used to read as the first row of the
- * table, so a test naming a wrong row got that row's answer.
+ * A coordinate no row has is no row.  It does not read as the first row of the
+ * table, so a test naming a wrong row gets no row's answer.
  */
 TEST_CASE(an_unknown_coordinate_is_no_row)
 {

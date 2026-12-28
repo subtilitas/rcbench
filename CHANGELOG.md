@@ -11,6 +11,22 @@ history is in git.
 - Documentation: STATUS.md says in under 4,000 words what works, what is limited and under which condition. What has to
   be measured on hardware, with the next step for each, is in [testbench/OPEN.md](testbench/OPEN.md), how the host suite
   is built in [test/host](test/host/README.md); `tools/gen_status_suites.py` prints what each suite holds.
+- Dial: a found device's row in SEARCH fits the Dial's 15 bytes with its RSSI whole: `DIAL-3A1 -58dBm`, not
+  `DIAL-3A10  -58d`. The name, and a printer file after it, give way; the figure and its unit are never cut. The panel's
+  row is as it was.
+- Developers: `tools/check_file_comments.py` fails on a comment or docstring of C, C++ and Python that holds the number
+  of a pull request or an issue, `previously`, `formerly`, `we`, `our` or a `used to` that tells what a thing did before.
+  A few comments are reworded.
+- Developers: `tools/doc_check.py` holds three more limits to `tools/doc_gaps_baseline.txt`, which only falls: a `@brief`
+  of more than 40 words, a `@param` that names only its type, and a trailing field comment whose text stands more than
+  3 times in a file. The tree starts with 1,484, 787 and 65 of them.
+- Developers: a table cell of `docs/Link.md` and `docs/Link-de.md` has at most 600 characters (`tools/check_docs.py`).
+  The rest of 14 and 17 long cells of the page map and its tables stands under the table.
+- Developers: `tools/lib/git.py` and the new `tools/lib/proc.py` replace the `git()` and `run()` helpers of
+  `check_comment_only.py`, `coverage.py`, `gen_sign_vectors.py`, `merge_texts.py`, `move_files.py`, `mutate.py`,
+  `pages_changes.py`, `rc.py`, `suite_shards.py` and `texts.py`. A tool defines no `git()` of its own.
+- Developers: the host tests share `rcnode_act.h` (the host stack's answer to an rcnode controller) and `band_status.h`
+  (`set_armed()`, copied in 15 suites): 98 lines fewer.
 - Documentation: the reference of the screens is three pages. [Screens](docs/Screens.md) has what every screen shares
   and says where each section is, [Screens: working on the bench](docs/Screens-bench.md) the tiles of the menu,
   [Screens: SETUP](docs/Screens-setup.md) the tiles of SETUP. An existing link

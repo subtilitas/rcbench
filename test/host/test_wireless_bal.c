@@ -14,21 +14,13 @@
  * SPDX-License-Identifier: MIT
  */
 #include "settings_rig.h"
+#include "band_status.h"
 
 #include "wl_search.h"
 
 #include "wireless_bal.h"
 #include "../../shared/ui/wireless/wireless_bal_test.h"
 #include "../../shared/ui/wireless/wl_search_test.h"
-
-/** @brief The band's status with the bench ARMED or SAFE. */
-static void set_armed(bool armed)
-{
-    ui_bench_status_t st;
-    memset(&st, 0, sizeof st);
-    st.armed = armed;
-    ui_router_set_status(&st);
-}
 
 /** @brief A view with two nodes found, the second bound. */
 static bal_view_t two_found(void)

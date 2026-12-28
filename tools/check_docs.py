@@ -16,6 +16,8 @@ table of how a run ends is held to esc_stick_reason_is_fault().  A German
 page that quotes an interface string in backticks quotes the German the
 screen shows, not its English.
 
+A table cell of docs/Link.md and docs/Link-de.md is at most 600 characters.
+
 Numbers a page states are held to the constant that sets them: the link
 protocol's version, the heartbeat and link timings, the heartbeat and CAN
 pins, the coverage floors and the stack margin, each as one sentence in
@@ -55,6 +57,10 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 DOCS = REPO / "docs"
 IMG = DOCS / "img"
 HARDWARE = REPO / "hardware"
+# The pages whose table cells stay short, and how long a cell may be.  What a
+# register page needs beyond that stands under its table.
+CELL_PAGES = ("docs/Link.md", "docs/Link-de.md")
+CELL_LIMIT = 600
 # The web help's pages show screenshots by view name, `view:<name>`: an
 # English page shows docs/img/<name>.png, a German one docs/img/de/<name>.png.
 HELP = REPO / "help" / "content"
@@ -2115,6 +2121,50 @@ def check_machine_paths(problems: list[str],
                  for g, n in rows if (g, n) not in used]
 
 
+def table_cells(text: str) -> list[tuple[int, str]]:
+    """List the cells of the tables of a page.
+
+    Args:
+        text: The page.
+
+    Returns:
+        The line and the text of each cell.  A line that starts with `|`
+        outside a fenced block is a row; a `|` after a backslash is no
+        separator.
+    """
+    out = []
+    fenced = False
+    for number, line in enumerate(text.split("\n"), 1):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        elif line.startswith("|") and not fenced:
+            out += [(number, cell.strip())
+                    for cell in re.split(r"(?<!\\)\|", line)[1:-1]]
+    return out
+
+
+def check_table_cells(problems: list[str], pages=CELL_PAGES,
+                      limit: int = CELL_LIMIT,
+                      root: pathlib.Path = REPO) -> None:
+    """No table cell of the link protocol's pages is longer than the limit.
+
+    A reader looks a register up in a table; a cell of thousands of
+    characters is a text.  The rest of a long cell goes under its table.
+
+    Args:
+        problems: Receives one line per cell over the limit.
+        pages: The pages, relative to the repository.
+        limit: The most characters a cell holds.
+        root: The repository.
+    """
+    for rel in pages:
+        for number, cell in table_cells(read(root / rel)):
+            if len(cell) > limit:
+                problems.append(f"{rel}:{number}: a table cell of "
+                                f"{len(cell)} characters, over {limit}: put "
+                                "the rest under the table")
+
+
 def check_spdx(problems: list[str]) -> None:
     """Check that the C sources and tool scripts carry an SPDX line.
 
@@ -2230,6 +2280,7 @@ def main(argv: list[str] | None = None) -> int:
     check_ceilings(problems)
     check_pin_counts(problems)
     check_spdx(problems)
+    check_table_cells(problems)
     check_machine_paths(problems)
     check_sdk_tags(problems)
     check_readme_folders(problems)

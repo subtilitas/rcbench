@@ -516,10 +516,10 @@ def test_a_failing_git_command_names_the_files_already_written(
     monkeypatch.setattr(mt, "REPO", tmp_path)
     base = converted_repo(tmp_path)
 
-    def refuse(*args):
+    def refuse(*args, **_):
         raise subprocess.CalledProcessError(128, ["git", *args])
 
-    monkeypatch.setattr(mt, "git", refuse)
+    monkeypatch.setattr(mt.lib_git, "call", refuse)
     capsys.readouterr()
     assert mt.main(["merge", base, base]) == 2
     err = capsys.readouterr().err

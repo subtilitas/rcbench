@@ -62,7 +62,7 @@ def test_a_part_of_a_longer_word_or_code_is_no_marketing_word(text):
 
 
 def test_the_narrator_is_found_in_english_and_german_pages_apart():
-    """we/our/us fire in English pages, wir/unser in German pages only."""
+    """`we`, `our`, `us` fire in English pages; wir, unser in German ones."""
     assert rules("We wire it. Ours differs. It gives us time.\n") == \
         ["narrator-en"]
     assert rules("Wir verdrahten es. Unsere Seite.\n", "docs/A-de.md") == \

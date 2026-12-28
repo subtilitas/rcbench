@@ -32,6 +32,8 @@
  * - unbind_fires_at_2000ms_and_not_at_1999ms
  * - unbind_with_nothing_bound_is_grey_and_refused
  * - an_unbind_hold_ends_when_the_device_goes_or_the_finger_slides_off
+ * - the_dial_row_keeps_the_rssi_and_its_unit_whole
+ * - the_focus_list_gives_the_dial_the_row_it_fits
  *
  * The tester's finding behind UNBIND: a bound Dial, power node or balance
  * node could only be replaced by another bind or switched OFF, never
@@ -40,6 +42,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "wl_bind_rig.h"
+#include "band_status.h"
 
 #include "wireless_bal.h"
 
@@ -231,15 +234,6 @@ static spec_t found(uint8_t n, int bound)
     sp.bound = bound;
     sp.linked = bound >= 0;
     return sp;
-}
-
-/** @brief The band's status with the bench ARMED or SAFE. */
-static void set_armed(bool armed)
-{
-    ui_bench_status_t st;
-    memset(&st, 0, sizeof st);
-    st.armed = armed;
-    ui_router_set_status(&st);
 }
 
 /** @brief Every command @p d queued dropped. */
@@ -846,6 +840,100 @@ TEST_CASE(an_unbind_hold_ends_when_the_device_goes_or_the_finger_slides_off)
     }
 }
 
+/** @brief The text of an RSSI row's figure as the Dial must show it.
+ *  @param rssi dBm
+ *  @param out  Takes it. */
+static void rssi_text(int rssi, char out[16])
+{
+    snprintf(out, 16, "%ddBm", rssi);
+}
+
+/* A row for the Dial holds 15 bytes (DK_ITEM_MAX).  The RSSI and its unit
+ * come whole, last in the row; a name or a file is what gives way, cut at a
+ * character.  Over the longest names the scan can carry (23 bytes), a file
+ * after them, every RSSI from -127 to 0, and both languages. */
+TEST_CASE(the_dial_row_keeps_the_rssi_and_its_unit_whole)
+{
+    static const char *const names[] = {
+        "", "A", "DIAL-3A10", "rcbench-pwr-3401", "ABCDEFGHIJKLMNOPQRSTUVW",
+        "\xc3\x84\xc3\x84\xc3\x84\xc3\x84\xc3\x84\xc3\x84\xc3\x84"
+        "\xc3\x84\xc3\x84\xc3\x84\xc3\x84",   /* 11 two-byte letters */
+    };
+    static const char *const files[] = {"", "niimbot-b1", "supvan-t50m-pro"};
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
+        for (size_t a = 0; a < sizeof names / sizeof names[0]; ++a) {
+            for (size_t f = 0; f < sizeof files / sizeof files[0]; ++f) {
+                for (int rssi = -127; rssi <= 127; ++rssi) {
+                    wls_dev_t d;
+                    memset(&d, 0, sizeof d);
+                    snprintf(d.addr, sizeof d.addr, "A0:B1:C2:7F:3A:10 R");
+                    snprintf(d.name, sizeof d.name, "%s", names[a]);
+                    snprintf(d.file, sizeof d.file, "%s", files[f]);
+                    d.rssi = (int8_t)rssi;
+                    char line[64];
+                    (void)wl_search_dial_line(&d, line, sizeof line);
+                    const size_t len = strlen(line);
+                    CHECK(len <= 15u);
+                    if (rssi == 127) {
+                        continue;       /* no RSSI: the words alone */
+                    }
+                    char fig[16];
+                    rssi_text(rssi, fig);
+                    const size_t fl = strlen(fig);
+                    CHECK(len >= fl);
+                    CHECK_STR_EQ(line + (len - fl), fig);
+                    if (len > fl) {
+                        CHECK_EQ(line[len - fl - 1u], ' ');
+                    }
+                    /* A name is cut at a character: no stray UTF-8 byte. */
+                    for (size_t k = 0; k + fl < len; ++k) {
+                        const unsigned char ch = (unsigned char)line[k];
+                        if (ch >= 0xC0u) {
+                            CHECK((unsigned char)line[k + 1u] >= 0x80u);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+    /* The row as the report names it: the name before the figure. */
+    wls_dev_t d;
+    memset(&d, 0, sizeof d);
+    snprintf(d.name, sizeof d.name, "DIAL-3A10");
+    d.rssi = -58;
+    char line[64];
+    CHECK_STR_EQ(wl_search_dial_line(&d, line, sizeof line), "DIAL-3A1 -58dBm");
+    d.rssi = -7;
+    CHECK_STR_EQ(wl_search_dial_line(&d, line, sizeof line), "DIAL-3A10 -7dBm");
+    CHECK_STR_EQ(wl_search_dev_line(&d, line, sizeof line), "DIAL-3A10  -7dBm");
+}
+
+/* The Dial gets that row from the screen's focus list, not cut again. */
+TEST_CASE(the_focus_list_gives_the_dial_the_row_it_fits)
+{
+    for (int i = 0; i < DEVS; ++i) {
+        const wdev_t *d = &k_devs[i];
+        T_LOG("%s", d->name);
+        spec_t sp = found((uint8_t)WLS_FOUND_MAX, -1);
+        start(d, &sp);
+        tap_row(d, d->bind_row);
+        ui_focus_set_link(true, false);
+        wls_view_t v;
+        wl_search_view(&v);
+        CHECK_EQ(v.found_n, (uint8_t)WLS_FOUND_MAX);
+        CHECK(ui_focus_count() >= (int)v.found_n);
+        for (int k = 0; k < (int)v.found_n; ++k) {
+            char line[64];
+            (void)wl_search_dial_line(&v.found[k], line, sizeof line);
+            CHECK_STR_EQ(ui_focus_label(k), line);
+            CHECK(strlen(ui_focus_label(k)) <= 15u);
+            CHECK(strstr(ui_focus_label(k), "dBm") != NULL);
+        }
+    }
+}
+
 int main(void)
 {
     RUN(each_row_opens_search_and_the_home_tag_returns_to_the_entry);
@@ -861,5 +949,7 @@ int main(void)
     RUN(unbind_fires_at_2000ms_and_not_at_1999ms);
     RUN(unbind_with_nothing_bound_is_grey_and_refused);
     RUN(an_unbind_hold_ends_when_the_device_goes_or_the_finger_slides_off);
+    RUN(the_dial_row_keeps_the_rssi_and_its_unit_whole);
+    RUN(the_focus_list_gives_the_dial_the_row_it_fits);
     return test_summary("wl_search");
 }
