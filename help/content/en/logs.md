@@ -8,7 +8,7 @@ order: 50
 
 LOGS lists CSV (comma-separated values) recordings and reports on the panel's SD (Secure Digital) card. It previews the CSV import, plots up to 4 columns, and opens reports in the [Files text viewer](files.md#the-text-viewer). Open it from the LOGS tile on the [menu](overview.md).
 
-The three tabs at the top left select a folder: ROOT for the card root, USER for the User log folder (`USER/LOGS` by default), and BENCH for the Auto log folder (`BENCH/LOGS` by default). WI-FI at the bottom left opens [Wi-Fi](wifi.md). FILES beside it opens [Files](files.md) to copy, move, rename or delete card files.
+The four tabs at the top left select a folder: ROOT for the card root, USER for the User log folder (`USER/LOGS` by default), BENCH for the Auto log folder (`BENCH/LOGS` by default), and PLANES for the planes of the PLANE screen and their batches. WI-FI at the bottom left opens [Wi-Fi](wifi.md). FILES in the strip above the tabs opens [Files](files.md) to copy, move, rename or delete card files.
 
 The home tag works like BACK, returning one level at a time: the plot to where it came from (the file list after OPEN, the import view after PLOT, the result card after its GRAPH), import view to file list, file list to menu. Over MORE's list it closes the list. In the DELETE question, it acts as CANCEL.
 
@@ -37,8 +37,9 @@ The header shows the selected folder, such as `BENCH/LOGS`, to the right of the 
 | Tab | Folder | Holds |
 |---|---|---|
 | ROOT | the card's root | the runs of firmware 0.21.0 and older |
-| USER | User log folder, `USER/LOGS` by default | the AUTOMATIC TEST's and the LIMIT RUN's files |
-| BENCH | Auto log folder, `BENCH/LOGS` by default | the automatic log of each ARMED and supply run |
+| USER | User log folder, `USER/LOGS` by default | the AUTOMATIC TEST's, the LIMIT RUN's and RUDDER AUTO's files, and SERVO NODE's manual logs |
+| BENCH | Auto log folder, `BENCH/LOGS` by default | the automatic log of each ARMED and supply run and of each ARMED time of the servo node |
+| PLANES | `Planes` | one folder a plane, `Planes/<plane>`. OPEN enters it and shows its batches, the latest first; OPEN on `batch_NNN.csv` shows that batch's summary, OPEN on `plane.csv` the plane, both on the PLANE screen and only while the bench is SAFE. UP leaves the folder |
 
 LOGS opens on the tab containing the last file written by the panel. After startup, it uses BENCH until a file is written. If nothing has been written since the last visit, it retains the tab you left. Selecting a tab reads its folder from the first page.
 
@@ -85,10 +86,11 @@ One file is one run, in the folder of its kind. Its name says what started it:
 | `USER/LOGS` | `LIMITnnn.CSV` | one LIMIT RUN, a row a judged position; its report is `LIMITnnn.TXT`, alone for a run that judged no position or one of firmware 0.23.17 and older |
 | `USER/LOGS` | `RUDDRnnn.CSV` | one AUTO end points run on RUDDER, a row a measure; its report is `RUDDRnnn.TXT` |
 | `USER/LOGS` | `RSRVnnn.CSV` | one manual log of SERVO NODE, START LOG to STOP LOG |
+| `USER/LOGS` | `NTESTnnn.CSV` | one run of SERVO NODE's TEST, a row a window; its report is `NTESTnnn.TXT` |
 | root | `BENCHnnn.CSV`, `ESCnnn.CSV`, `SERVOnnn.CSV` | runs of firmware 0.21.0 and older; in the root, `SERVOnnn` is a servo test |
 | root | `SERVOnnn.TXT` alone | a limit run of firmware 0.21.0 and older |
 
-The last column of each CSV the bench writes but `RSRVnnn.CSV`, `info`, describes the run on the first data row: `dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc8`. `dut` is DUT name and `note` the Run note from the [SERVO lists](servo-settings.md), each up to 23 characters; `date` is the panel's local date and time at the start, left out while the clock is unset; `fw` is the firmware. AUTOMATIC TEST, LIMIT RUN and RUDDER AUTO add `servo`, `meter` and `angle`; MOTOR and SUPPLY files carry no `dut`. Inside a value each `&`, `=`, `;` and `"` is written `_`. Firmware 0.23.17's LOGS reads every such file but a SERVO file with three INA3221 groups, which has 26 columns.
+The last column of each CSV the bench writes but `RSRVnnn.CSV` and `NTESTnnn.CSV`, `info`, describes the run on the first data row: `dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc8`. `dut` is DUT name and `note` the Run note from the [SERVO lists](servo-settings.md), each up to 23 characters; `date` is the panel's local date and time at the start, left out while the clock is unset; `fw` is the firmware. AUTOMATIC TEST, LIMIT RUN and RUDDER AUTO add `servo`, `meter` and `angle`; MOTOR and SUPPLY files carry no `dut`. Inside a value each `&`, `=`, `;` and `"` is written `_`. Firmware 0.23.17's LOGS reads every such file but a SERVO file with three INA3221 groups, which has 26 columns.
 
 The name follows the screen whose ARM armed the bench, also on an IOmcu older than 0.18.0, which arms the throttle outputs with every switch to ARMED.
 

@@ -50,17 +50,17 @@ Das Panel-Image bringt die IOmcu-Images mit; die Images des C6-Funks und der Ger
 | `OHNE VERBINDUNG`, `NICHT VERBUNDEN`, `NICHT GEBUNDEN` | kein IOmcu antwortet; ein gebundenes Gerät ist nicht verbunden; kein Gerät der Art ist gebunden |
 | `AUS` | ein gebundenes Gerät ist auf WIRELESS ausgeschaltet; sein Schritt wartet nie, und die letzte Karte nennt es |
 | `KEIN BLUETOOTH` | ein gebundenes Gerät ist EIN, und Bluetooth LE kann es nicht verbinden (keine Verbindung zum C6 oder kein Sync); sein Schritt wartet nie, und die letzte Karte nennt es |
-| `KEINE FIRMWARE`, `FIRMWARE DEFEKT`, `PRÜFFEHLER`, `NUR USB`, `KEINE ANTWORT`, `NICHT GEMELDET` | hier nichts zu aktualisieren; die letzte Karte nennt diese Schritte |
+| `KEINE FIRMWARE`, `FIRMWARE DEFEKT`, `PRÜFFEHLER`, `NUR USB`, `KEINE ANTWORT`, `ZU WENIG RAM`, `NICHT GEMELDET` | hier nichts zu aktualisieren; die letzte Karte nennt diese Schritte |
 
 ![Ein Schritt, gesperrt bei ARMED](view:updates-held)
 
-ARMED, der Netzteilausgang an, ein offener Aufzeichnungslauf, WLAN an oder eine Platinenzeichnung, die geladen wird, sperren den Schritt: Das Bedienelement ist grau, und die Karte nennt den Grund. Ein laufendes Halten endet ohne Start, wenn sich sein Schritt unter dem Finger ändert.
+ARMED, Netzteilausgang oder PROG 5V an, ein offener Aufzeichnungslauf, WLAN an, eine Platinenzeichnung, die geladen wird, oder eine Programmierung, die einen Port hält, sperren den Schritt: Das Bedienelement ist grau, und die Karte nennt den Grund. Ein laufendes Halten endet ohne Start, wenn sich sein Schritt unter dem Finger ändert.
 
 ![Das Dial fragt nach seinem Druck](view:updates-step-dial-ask)
 
 Während die Übertragung eines Geräts läuft, zeigt das Bedienelement ihre Phase, zum Beispiel `AM DIAL DRÜCKEN ZUM ANNEHMEN: 27s`, und UPDATE ABBRECHEN steht in der Fußleiste.
 
-Nach der Installation des Panels und nach dem Update des C6-Funks startet das Panel neu, und der Update-Lauf geht weiter: UPDATES öffnet sich einmal je Start von selbst im Menü, bei SAFE, Netzteilausgang aus, WLAN aus und ohne laufende Installation. Bis dahin nennt das Meldeband, worauf es wartet, zum Beispiel `Update-Lauf: UPDATES öffnet bei SAFE und Netzteilausgang aus.` Die Suche beim Start läuft während eines Laufs nicht. Das Home-Tag auf UPDATES beendet den Lauf, ebenso der letzte erledigte Schritt. Ein Start, der keinen offenen Schritt findet, beendet den Lauf, ohne UPDATES zu öffnen. Ein Lauf öffnet UPDATES bei höchstens 2 Starts.
+Nach der Installation des Panels und nach dem Update des C6-Funks startet das Panel neu, und der Update-Lauf geht weiter: UPDATES öffnet sich einmal je Start von selbst im Menü, bei SAFE, Netzteilausgang und PROG 5V aus, WLAN aus und ohne laufende Installation. Bis dahin nennt das Meldeband, worauf es wartet, zum Beispiel `Update-Lauf: UPDATES öffnet bei SAFE und Netzteilausgang aus.` Die Suche beim Start läuft während eines Laufs nicht. Das Home-Tag auf UPDATES beendet den Lauf, ebenso der letzte erledigte Schritt. Ein Start, der keinen offenen Schritt findet, beendet den Lauf, ohne UPDATES zu öffnen. Ein Lauf öffnet UPDATES bei höchstens 2 Starts.
 
 Nach einem Neustart in einem Update-Lauf wartet ein Schritt, dessen IOmcu oder Gerät noch nicht verbunden ist, mit SCHRITT ÜBERSPRINGEN und geht weiter, sobald es sich verbindet.
 
@@ -95,7 +95,7 @@ Eine Änderung gilt sofort. SPEICHERN in der Leiste der Liste behält sie, wie u
 Die Karte zeigt laufende Version und gespeichertes Heimnetz. Suche und Download benötigen:
 
 - Ein unter [WLAN](wifi.md#ein-heimnetz-wählen) gespeichertes Heimnetz. Ohne dieses erscheint `Kein Heimnetz gespeichert: Tippe auf WI-FI auf HEIMNETZ WÄHLEN.`, und die letzte Karte trägt `NETZWERK SPEICHERN: WI-FI ÖFFNEN`. Öffne WI-FI zum Speichern eines Netzwerks und kehre über das Home-Feld zurück. NACH UPDATES SUCHEN bleibt bis dahin grau.
-- Einen Prüfstand in SAFE, ausgeschalteten Netzteilausgang und keine offene Aufzeichnung. Andernfalls ist die Taste grau; die Karte zeigt `WLAN benötigt SAFE und einen ausgeschalteten Netzteilausgang.`.
+- Einen Prüfstand in SAFE, Netzteilausgang und PROG 5V ausgeschaltet und keine offene Aufzeichnung. Andernfalls ist die Taste grau; die Karte zeigt `WLAN benötigt SAFE und einen ausgeschalteten Netzteilausgang.`.
 - Kein laufendes IOmcu-Update und keine laufende Panel-Installation.
 
 Während des Downloads darf außerdem keine Platinenzeichnung geladen oder gespeichert werden.
@@ -124,7 +124,7 @@ In beiden Einstellungen wird ein Release nur angeboten, wenn es zur Release-Lini
 | `Version 0.22.1 ist verfügbar.` | das neueste Release ist neuer als der laufende Build; der Schritt PANEL wird mit dem Halten aktuell |
 | `Aktuell. Panel-Version: 0.22.0.` | das neueste Release ist die laufende Version oder älter |
 | `Kein neueres Release für das ESP32-S3-Panel. Panel-Version: 0.22.0.` | nur auf einem Panel mit der Linie 0.22: das neueste Release ist neuer als der laufende Build und liegt hinter der Release-Linie; es wird nicht angeboten, und die Erinnerung beim Start öffnet sich dafür nicht |
-| `Nicht verbunden: Das Passwort ist falsch. Gib es neu ein.`, `Nicht verbunden: Das Netzwerk wurde nicht gefunden. Gehe näher an den Router.`, `Nicht verbunden: Der Router gab in 15s keine Adresse. Starte den Router neu.`, `Das Heimnetz ging verloren. Gehe näher an den Router, verbinde neu.` | das Verbinden scheiterte, wie unter Dateien und Update |
+| `Nicht verbunden: Das Passwort ist falsch. Gib es neu ein.`, `Nicht verbunden: Das Netzwerk wurde nicht gefunden. Gehe näher an den Router.`, `Nicht verbunden: Der Router gab in 15s keine Adresse. Starte den Router neu.`, `Das Heimnetz ging verloren. Gehe näher an den Router, verbinde neu.` | das Verbinden scheiterte, wie unter [WLAN](wifi.md) |
 | `Keine Antwort in 30s. Prüfe die Internetverbindung, versuche es neu.` | die 30s sind abgelaufen |
 | `Keine Verbindung zu GitHub. Prüfe die Internetverbindung.` | Namensauflösung, Verbindung oder Zertifikatsprüfung scheiterten |
 | `GitHub lehnte die Anfrage ab (HTTP 404): Versuche es später.` | eine andere Antwort als ein Redirect, oder mit TESTING eine andere als 200 |
@@ -157,13 +157,13 @@ Das ESP32-S3-Panel akzeptiert nur 0.22.x. Die ersten Zeilen im Kartenfuß nennen
 | `v0.22.1` | angeboten |
 | `v0.22.0` | aktuell; ein älteres Release wird nie angeboten |
 | `v0.23.0`, `v0.24.0`, `v1.0.0` | `Kein neueres Release für das ESP32-S3-Panel.` |
-| ein ungültiger Tag, etwa `v0.22.1-rc1` | `GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.` |
+| bei STABLE ein ungültiger Tag, etwa `v0.22.1-beta1` | `GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.` |
 
-Liegt unter TESTING die höchste Version der 5 neuesten Releases außerhalb der Panel-Linie, wird stattdessen die höchste passende Version aus dieser Liste angeboten, sofern sie neuer als der laufende Build ist. Liegt unter STABLE GitHubs Latest-Release außerhalb der Linie und über der laufenden Version, fragt das Panel einmal dieselbe Liste mit 10 Releases ab und sucht darin nach einem neueren 0.22.x. Scheitert die Anfrage, bleibt das Ergebnis der ersten Prüfung.
+Liegt unter TESTING die höchste Version der 5 neuesten Releases außerhalb der Panel-Linie, wird stattdessen die höchste passende Version aus dieser Liste angeboten, sofern sie neuer als der laufende Build ist. Liegt unter STABLE GitHubs Latest-Release außerhalb der Linie und über der laufenden Version, fragt das Panel einmal dieselbe Liste mit 5 Releases ab und sucht darin nach einem neueren 0.22.x. Scheitert die Anfrage, bleibt das Ergebnis der ersten Prüfung.
 
 ## Der Download
 
-Das Halten über 2s ist die einzige Bestätigung: Es folgt keine Frage. Das Panel verbindet sich innerhalb von 30s mit dem Heimnetz und lädt `SHA256SUMS` und `rcbench-panel-p4-vX.Y.Z.bin` des Release über HTTPS. Es folgt höchstens 3 Redirects, nur zu `github.com`, `release-assets.githubusercontent.com` und `objects.githubusercontent.com`.
+Das Halten über 2s ist die einzige Bestätigung: Es folgt keine Frage. Das Panel verbindet sich innerhalb von 30s mit dem Heimnetz und lädt `SHA256SUMS`, `rcbench-panel-p4-vX.Y.Z.bin` und dessen Signatur `rcbench-panel-p4-vX.Y.Z.bin.sig` des Release über HTTPS. Es folgt höchstens 3 Redirects, nur zu `github.com`, `release-assets.githubusercontent.com` und `objects.githubusercontent.com`.
 
 1. `SHA256SUMS` darf höchstens 4096 Bytes enthalten und muss genau eine Zeile für das Image haben.
 2. Das Image muss seine Größe ankündigen. Fehlende Größe, 0 Bytes oder mehr als 8.126.464 Bytes werden abgelehnt. Das Image liegt im PSRAM (Pseudo-Static Random-Access Memory).
@@ -200,7 +200,7 @@ Ein Finger zur Zeit: Ein zweiter Finger auf einem anderen Bedienelement startet 
 
 In der linken Spalte von EINZELNE UPDATES nennt die Seite die laufende IOmcu-Version (`Läuft: 0.21.2`) und das mitgelieferte Image (`Auf diesem Panel: 0.22.0`). 2s HALTEN ZUM IOMCU-UPDATE öffnet denselben Updateablauf mit Fortschrittsanzeige wie Schritt 2 auf UPDATES. Nach Updateende oder Ablauf der START-Anfrage kehrt die Seite zu UPDATES zurück.
 
-Für das Halten gelten dieselben Voraussetzungen wie für Schritt 2: ein IOmcu mit abweichendem Build, SAFE, Netzteilausgang aus, WLAN vollständig aus und keine laufende Panel-Installation. Andernfalls ist die Taste grau. Darüber steht der erste zutreffende Grund; ein Tippen oder Halten auf die graue Taste zeigt dieselbe Zeile auf dem Alarmband:
+Für das Halten gelten dieselben Voraussetzungen wie für Schritt 2: ein IOmcu mit abweichendem Build, SAFE, Netzteilausgang und PROG 5V aus, WLAN vollständig aus und keine laufende Panel-Installation. Andernfalls ist die Taste grau. Darüber steht der erste zutreffende Grund; ein Tippen oder Halten auf die graue Taste zeigt dieselbe Zeile auf dem Alarmband:
 
 | Zeile | Bedingung |
 |---|---|
@@ -213,7 +213,7 @@ Für das Halten gelten dieselben Voraussetzungen wie für Schritt 2: ein IOmcu m
 | `Kein Update über CAN. Installiere Firmware einmal über USB.` | der IOmcu hat keine Update-Pages oder keine Partitionstabelle |
 | `Dieses Panel hat keine IOmcu-Firmware für diese Platine: Installiere ein Panel-Release.` | der IOmcu meldet ein Board, für das dieser Panel-Build kein Image trägt; kein Update wird angeboten |
 | `Der IOmcu nutzt den im Panel enthaltenen Build.` | es gibt nichts zu senden |
-| `Für das Update muss SAFE aktiv und der Netzteilausgang aus sein.` | ARMED, ein wartendes Arm, oder der Netzteilausgang ist an |
+| `Für das Update muss SAFE aktiv und der Netzteilausgang aus sein.` | ARMED, ein wartendes Arm, oder Netzteilausgang oder PROG 5V ist an |
 | `Wartet, bis das WLAN des Panels aus ist.` | eine Suche, ein Download oder [WLAN](wifi.md) hat den Funk an |
 | `Wartet: Die Installation der Panel-Firmware läuft.` | eine Panel-Installation ist im Gang |
 
@@ -225,7 +225,7 @@ Bei verfügbarer Haltetaste steht `Ausgänge bleiben aus. ARMED ist bis zum Ende
 
 Unter der Überschrift zeigt EINZELNE UPDATES den ESP32-C6 des Boards, der Wi-Fi und Bluetooth trägt: `C6-Funk: nicht gemeldet. Release: 2.13.0b1.` Die erste Version ist die, die der C6 beim ersten Start seiner Verbindung seit dem Panel-Start genannt hat; der ausgelieferte C6 nennt keine. `b1` ist der rcbench-Build des C6-Images des Release: Der C6 zeigt ihn nur, wenn er dieses Image ausführt. Ein C6 mit derselben esp_hosted-Version aus einem früheren Release zeigt `C6-Funk: 2.13.0.` und bekommt das Update angeboten. 2s HALTEN ZUM C6-FUNK-UPDATE holt zuerst das Image des Release ([Geräte-Images](#geräte-images)) und sendet es über die SDIO-Verbindung (Secure Digital Input/Output) des Boards; die Taste zeigt dann `C6-UPDATE 37%`.
 
-Das Halten ist aktiv, wenn der Prüfstand SAFE ist, kein ARM wartet, der Netzteilausgang aus ist, kein Log-Lauf offen ist, keine Platinenzeichnung geholt wird, kein anderes Update läuft, keine Servo- oder ESC-Programmierung einen Port belegt und das WLAN aus ist. Bei einem C6, der Version und Build des Release meldet, heißt es 2s HALTEN: C6-FUNK NEU INSTALLIEREN. Ein Tippen auf das graue Halten zeigt den Grund im Alarmband, zum Beispiel `Das C6-Update wartet, bis WLAN aus ist: Warte oder tippe auf WI-FI auf WLAN AUS.`
+Das Halten ist aktiv, wenn der Prüfstand SAFE ist, kein ARM wartet, Netzteilausgang und PROG 5V aus sind, kein Log-Lauf offen ist, keine Platinenzeichnung geholt wird, kein anderes Update läuft, keine Servo- oder ESC-Programmierung einen Port belegt und das WLAN aus ist. Bei einem C6, der Version und Build des Release meldet, heißt es 2s HALTEN: C6-FUNK NEU INSTALLIEREN. Ein Tippen auf das graue Halten zeigt den Grund im Alarmband, zum Beispiel `Das C6-Update wartet, bis WLAN aus ist: Warte oder tippe auf WI-FI auf WLAN AUS.`
 
 Während das Update läuft, werden ARM, AUSGANG EIN des Netzteils, PROG 5V EIN und der Start einer Programmierung abgelehnt, und das WLAN bleibt aus. Es endet mit einem Alarm:
 
@@ -260,6 +260,7 @@ Der Eintrag FUNKGERÄTE auf EINZELNE UPDATES zählt die Geräte, die eine Versio
 | 2s HALTEN ZUM AUSWUCHTMODUL-UPDATE | Sendet das Image des Auswuchtmoduls an das gebundene Auswuchtmodul. |
 | 2s HALTEN: AUSWUCHTMODUL NEU INSTALLIEREN | Dasselbe, solange das Modul die Version des Release meldet. |
 | 2s HALTEN: UPDATE VON DER SD-KARTE | Auf jeder Zeile oben, nach einem fehlgeschlagenen Download oder ohne Heimnetz: liest das Image von der SD-Karte, siehe [Geräte-Images](#geräte-images). |
+| 2s HALTEN: DRUCKERDATEIEN LADEN | Holt die Dateien der Etikettendrucker aus dem Release, das das Panel ausführt, und schreibt sie auf die SD-Karte. |
 | UPDATE ABBRECHEN | In der Mitte der Fußleiste, solange ein Update läuft, ein einfaches Tippen: Beendet das Update vor seinem letzten Byte, und das Gerät behält seine Firmware; danach installiert das Gerät, und die Taste ist grau. |
 | ZURÜCK | Schließt die Seite: EINZELNE UPDATES erscheint wieder. |
 

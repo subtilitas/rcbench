@@ -104,7 +104,7 @@ Auf dem [rbmod-Carrier](https://github.com/subtilitas/rcbench/wiki/Carrier-de) s
 
 - Shunts und Grenzen bleiben mit den oben genannten Bereichen einstellbar.
 - 0x41 bis 0x43 sind für Bausteine am Sensorbus-Stecker J5 frei.
-- CH1 und CH2 zeichnen J2 neben ihren Namen, Positionen 4 bis 1, die zwei der Schiene umrahmt und rot unterstrichen. Sensor SDA und SCL zeichnen J5, Pins 1 bis 4 3V3, SCL, SDA und GND, ihr eigener Pin umrahmt.
+- CH1 und CH2 zeichnen J2 neben ihren Namen, Positionen 4 bis 1, die zwei der Schiene umrahmt und rot unterstrichen. Sensor-SDA und -SCL zeichnen J5, Pins 1 bis 4 3V3, SCL, SDA und GND, ihr eigener Pin umrahmt.
 - Jede Millisekunde wird die Schiene des niedrigsten als SERVO PWM angesteuerten GPIO gemessen: CH2 für J2-3 (GPIO 2) oder J2-4 (GPIO 1), CH1 für J2-2 (GPIO 4) oder J2-1 (GPIO 5). Bei einem Programmierport als Ziel wird CH3 gemessen.
 - SERVO benennt das Messgerät nach der Schiene, etwa `INA SCHIENE A`. Eine Grenzmeldung lautet `INA3221 0x40 CH2 (SCHIENE A) ging über seine Grenze von 0.80A. Prüfe die Last.`.
 
@@ -197,7 +197,7 @@ Vibration und Optischer Tacho besitzen gespeicherte Schlüssel, aber keinen Eint
 
 ![Der Scanner BEREIT, ein Etikett genommen](view:setup-scanner-ready)
 
-SCANNER ist das GM861S-Modul an Header P3 des Panels: TX IO4, RX IO5, 3V3, GND. Jede Funktion geht ohne Scanner: Tippe die Servo-ID in SERVO ID. Die Zeile `Ohne Scanner` sagt das.
+SCANNER ist das GM861S-Modul an Header P3 des Panels: TX IO4, RX IO5, 3V3, GND. Jede Funktion geht ohne Scanner: Tippe die Servo-ID in SERVO-ID. Die Zeile `Ohne Scanner` sagt das.
 
 | Zeile | Was sie zeigt oder tut |
 |---|---|

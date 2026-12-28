@@ -15,11 +15,11 @@ SETUP contains bench-wide panel settings under PANEL, SENSORS, WIRELESS and SD C
 | Tile | Second line | What it opens |
 |---|---|---|
 | PANEL | `THEME, LANGUAGE, KNOB` | the list of PANEL |
-| SENSORS | `CURRENT, ANGLE, PHASE TAP` | [Sensors](setup-sensors.md): the sensor bus, the INA228 and INA3221 current monitors, the AS5600 and the phase tap, a left list of 8 beside the selected one's rows |
+| SENSORS | `CURRENT, ANGLE, PHASE TAP` | [Sensors](setup-sensors.md): the sensor bus, the INA228 and INA3221 current monitors, the AS5600 and the phase tap, the QR scanner, a left list of 9 beside the selected one's rows |
 | OUTPUTS | `PROTOCOLS, PINS, BOARD` | [Outputs](outputs.md): the role of each IOmcu pin, on a drawing of the board |
 | SD CARD | `LOGS, BROWSER WRITES, BACKUP` | the list of SD CARD: which logs the panel writes, and where, what a browser needs to write, and the settings backup |
 | WI-FI | `NETWORK, FILES, UPLOAD` | [Wi-Fi](wifi.md): the panel's radio, for the card's files and a firmware image in a browser |
-| WIRELESS | `IMU, DIAL, NODES, PRINTER` | [Wireless](setup-wireless.md): the IMU with its scan, its bind, its live angles, ZERO and the calibration's 2s hold, the M5Stack Dial, the power node with INA228 source, the balance node with its trial mass, and the label printer |
+| WIRELESS | `IMU, DIAL, NODES, PRINTER` | [Wireless](setup-wireless.md): the IMU with its scan, its bind, its live angles, ZERO and the calibration's 2s hold, the M5Stack Dial, the power node with INA228 source, the balance node with its trial mass, the angle node, the servo node, and the label printer |
 | UPDATES | `RELEASES ON GITHUB` | [Updates](updates.md): the check for a newer panel firmware release and the reminder switch |
 | IOMCU | `LOGIC ANALYSER IMAGE` | [IOMCU](#iomcu): the IOmcu's logic analyser image, a capture and its save to the card |
 | LAYOUT | `CONNECTORS AND PINS` | [Layout](layout.md), on the rbmod carrier only, whose pins are soldered |
@@ -34,7 +34,7 @@ The home tag at the top left returns one level at a time:
 |---|---|
 | a category's list | the tiles; the list keeps its position |
 | the tiles | the menu; with a value unsaved, the warning first ([Leaving with values unsaved](#leaving-with-values-unsaved)) |
-| OUTPUTS, WI-FI, UPDATES, IOMCU | the tiles; OUTPUTS opened from TARGET on MOTOR & ESC or SERVO goes back there, WI-FI opened from the button of LOGS or UPDATES likewise. A list or a keyboard open on one of them closes first |
+| OUTPUTS, WI-FI, UPDATES, IOMCU | the tiles; OUTPUTS opened from TARGET on MOTOR & ESC, from SERVO or from RECEIVER goes back there, WI-FI opened from the button of LOGS or UPDATES likewise. A list or a keyboard open on one of them closes first |
 
 ## Changing a value
 
@@ -70,7 +70,7 @@ SAVE writes changed values to flash. Returning every value to its stored value c
 | `WHEN IDLE` | a write awaits a quiet bench |
 | `NOT SAVED` | the write failed; press to retry |
 
-The write occurs on the first frame when the bench is SAFE, the supply output is off, and no board drawing is being fetched or saved. While ARMED, the button reads `WHEN IDLE` until the bench is SAFE. Unsaved values remain in effect until power-off. Leaving a list or the tile page does not save them.
+The write occurs on the first frame when the bench is SAFE, the supply output and PROG 5V are off, and no board drawing is being fetched or saved. While ARMED, the button reads `WHEN IDLE` until the bench is SAFE. Unsaved values remain in effect until power-off. Leaving a list or the tile page does not save them.
 
 `NOT SAVED` does not indicate how much reached flash. A failed write can leave some keys updated, so the next start may load a mix of old and new values. After failure, the button stays `NOT SAVED` or `SAVE` until a save succeeds, even if you restore all previous values.
 
@@ -202,17 +202,17 @@ An invalid folder leaves the keyboard open and the setting unchanged. The line b
 | over 2 folders | `A/B/C`; `A/B` is taken | `At most 2 folder levels` |
 | a character other than A-Z, 0-9, `_` and `-` | `MY LOGS` | `A-Z, 0-9, _ and - only` |
 | a Windows device name: CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9 | `AUX/LOGS` | `Reserved name` |
-| `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/YGE`, `BENCH/BALANCE`, `BENCH/SETUP` or `BENCH/LA`, the bench's own files | `BENCH/KST`; `BENCH/KSTX` is taken | `Reserved for the bench's files` |
+| `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/YGE`, `BENCH/PRINTER`, `BENCH/BALANCE`, `BENCH/SETUP` or `BENCH/LA`, the bench's own files | `BENCH/KST`; `BENCH/KSTX` is taken | `Reserved for the bench's files` |
 
 The last two rows, Save settings and Load settings, keep the panel's settings on the card and load them back. See [Settings backup](setup-backup.md).
 
 ## SENSORS
 
-SENSORS lists the IOmcu's sensor bus, INA228, four INA3221 monitors, AS5600 and phase tap. Each has an entry in the left list. See [Sensors](setup-sensors.md).
+SENSORS lists the IOmcu's sensor bus, INA228, four INA3221 monitors, AS5600 and phase tap, and the panel's QR scanner. Each has an entry in the left list. See [Sensors](setup-sensors.md).
 
 ## WIRELESS
 
-WIRELESS lists the panel's Bluetooth LE devices, the IMU and the M5Stack Dial. Each has an entry in the left list. See [Wireless](setup-wireless.md).
+WIRELESS lists the panel's 7 Bluetooth LE devices: the IMU, the Dial, the balance node, the label printer, the angle node, the servo node and the power node. Each has an entry in the left list. See [Wireless](setup-wireless.md).
 
 ## IOMCU
 
