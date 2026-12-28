@@ -28,7 +28,7 @@ Within a network list or keyboard, home acts like CANCEL: it discards keyboard i
 
 ![The radio may not start, after it went off on a switch to ARMED](view:wifi-blocked)
 
-The radio requires a SAFE bench, supply output off and no open log run. Otherwise its start buttons are grey and the card explains why. On the rbmod carrier, the programming ports' 5V rail at GPIO 21 also counts as a supply output: it blocks Wi-Fi while a programmer holds a port and until SUPPLY reports it `OFF`.
+The radio requires a SAFE bench, supply output and PROG 5V off, no open log run and no update of the IOmcu or the C6 radio in progress. Otherwise its start buttons are grey and the card explains why. On the rbmod carrier, the programming ports' 5V rail at GPIO 21 also counts as a supply output: it blocks Wi-Fi while a programmer holds a port and until SUPPLY reports it `OFF`.
 
 The radio switches off under the conditions below. The card displays the reason.
 
@@ -36,11 +36,13 @@ The radio switches off under the conditions below. The card displays the reason.
 |---|---|
 | `Wi-Fi switched off: bench ARMED.` | a switch to ARMED |
 | `Wi-Fi switched off: STOP.` | STOP |
-| `Wi-Fi switched off: supply output on.` | the supply output came on |
+| `Wi-Fi switched off: supply output on.` | the supply output or PROG 5V came on |
 | `Wi-Fi switched off: a recording session started.` | a run started recording |
+| `Wi-Fi switched off: the IOmcu or C6 radio update.` | an update of the IOmcu or the C6 radio began |
 | `Wi-Fi switched off after 10min without a request.` | no request for 10min |
 | `Wi-Fi is off after 16 wrong access codes. Switch it on again.` | 16 wrong codes on the page |
 | `Wi-Fi could not start. Try again, or restart the panel.` | the radio failed to start |
+| `Wi-Fi could not start, too little memory is free. Restart the panel.` | too little internal RAM for the link to the C6 |
 
 Leaving the screen switches the radio off as well. The link to the IOmcu and the heartbeat run as on every other screen.
 
@@ -178,7 +180,7 @@ Saving a KST file removes its checksum line, as on the panel. ESC profiles show 
 
 **Download all as one ZIP file** sends the whole card without compression. Append-only files are sent up to their size at download start; files added later are omitted. Removing or renaming a file during the download makes it fail. Rotation of `BENCH/RCBENCH.LOG` at 1MiB is such a rename.
 
-Measured on one home network, a 16MiB file downloaded at 688-757kB/s and a 2.56MB image uploaded at 556-599kB/s. The 18.9kB page with the earlier card listing loaded in 4.54s. The page with two panes and an editor is about 60kB; its load time has not been measured.
+Measured on one home network, a 16MiB file downloaded at 688-757kB/s and a 2.56MB image uploaded at 556-599kB/s. The 18.9kB page with the earlier card listing loaded in 4.54s. The page with two panes and an editor is 67,601 bytes; its load time has not been measured.
 
 The server handles one request at a time. A request made during a download waits until it finishes. If the browser accepts no download data for 30s, the transfer ends and the browser reports failure.
 

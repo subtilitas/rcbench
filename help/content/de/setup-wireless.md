@@ -104,7 +104,7 @@ Auf den Prüfstandsbildschirmen:
 - Eine Drehung bewegt nichts, solange der Prüfstand SAFE ist, und Drehungen bei SAFE werden nicht für das ARM aufgehoben. Das erste EVENT nach dem Verbinden, ein EVENT mehr als 300ms nach dem letzten und ein Sprung um mehr als 16 Rasten bewegen nichts.
 - Ein Druck auf die Bildschirmtaste des Dials bei ARMED setzt das Gas auf MOTOR & ESC auf 0% und das Horn auf SERVO auf CENTER. 1s Halten schaltet DISARM, auch solange ein ARM unterwegs ist, und beendet einen ESC-STICK-Lauf wie ABORT. Auf SERVO beendet es einen Test, einen Lauf von LIMIT RUN und einen Lauf von RUDER AUTO in jeder Phase, auch solange der Lauf den Prüfstand für seine Programmiersitzung auf SAFE hält.
 - Ein Dial, das bei ARMED verloren geht, ist ein Fehler: 1000ms ohne EVENT oder die Trennung schalten den Prüfstand auf SAFE mit allen Ausgängen aus, und das Band zeigt `DIAL BEI ARMED VERLOREN: SAFE, ALLES AUS. HOLE ES NÄHER, DANN HALTE ARM`. 500ms ohne EVENT zeigen `500ms NICHTS VOM DIAL: HOLE ES NÄHER`. Die Uhr läuft ab dem ersten EVENT einer Verbindung, ein Verbinden ohne EVENT ist also kein Verlust.
-- Bei SAFE navigiert das Dial das Menü, SETUP, die Kacheln von SERVO mit ihren SETTINGS, die Platine von OUTPUTS und jede Auswahlliste: Ein Rahmen in der Akzentfarbe markiert den Eintrag im Fokus, eine Drehung bewegt ihn, ein Druck tippt ihn an und ein Halten von 1s geht zurück wie das Home-Tag. Ein Druck auf eine Zahl öffnet ihr Ziffernfeld; eine Drehung stellt dann den Wert ein, ein Druck ist OK und ein Halten CANCEL. Ein Druck auf eine Zeile mit Ein/Aus oder Optionen stellt sie durch Drehen ein: Ein Druck behält, ein Halten stellt zurück. Kein 2s-Halten am Panel wird vom Dial aus vollendet.
+- Bei SAFE navigiert das Dial das Menü, SETUP, die Kacheln von SERVO mit ihren OPTIONEN, PLANE, SEARCH, die Platine von OUTPUTS und jede Auswahlliste: Ein Rahmen in der Akzentfarbe markiert den Eintrag im Fokus, eine Drehung bewegt ihn, ein Druck tippt ihn an und ein Halten von 1s geht zurück wie das Home-Tag. Ein Druck auf eine Zahl öffnet ihr Ziffernfeld; eine Drehung stellt dann den Wert ein, ein Druck ist OK und ein Halten CANCEL. Ein Druck auf eine Zeile mit Ein/Aus oder Optionen stellt sie durch Drehen ein: Ein Druck behält, ein Halten stellt zurück. Kein 2s-Halten am Panel wird vom Dial aus vollendet.
 - Andere Bildschirme nehmen keine Drehung des Dials an. Das Dial zeigt ihren Titel und den Zustand des Prüfstands.
 
 | Zustand | Wann |
@@ -311,7 +311,7 @@ Drucker lesen und Testetikett sind ohne gebundenen Drucker, während einer Anfra
 
 ![SEARCH bei der IMU, zwei Sensoren gefunden, vier andere Geräte ausgeblendet](view:setup-wireless-imu-search)
 
-SEARCH findet und bindet die IMU, das Dial, das Leistungsmodul, das Auswuchtmodul oder den Etikettendrucker. Sensor suchen, Dial suchen, Modul suchen und Drucker suchen öffnen es und suchen 10s lang; Gebundener Sensor, Gebundenes Dial, Gebundenes Modul und Gebundener Drucker öffnen es mit der Liste der letzten Suche. Die Suche der IMU listet die Geräte, die den Dienst des WitMotion-Sensors anbieten; das Funkmodul des Sensors heißt `HC-06`. Bindung und BINDUNG LÖSEN des Druckers werden während eines Drucks oder Geräte-Updates abgelehnt. Eine abgelehnte Suche nennt den Grund im Band, und SEARCH öffnet mit der letzten Liste. Das Home-Feld führt zurück zu WIRELESS auf den Eintrag des Geräts.
+SEARCH findet und bindet die IMU, das Dial, das Leistungsmodul, das Auswuchtmodul, das Winkelmodul, das Servo Modul oder den Etikettendrucker. Sensor suchen, Dial suchen, Modul suchen und Drucker suchen öffnen es und suchen 10s lang; Gebundener Sensor, Gebundenes Dial, Gebundenes Modul und Gebundener Drucker öffnen es mit der Liste der letzten Suche. Die Suche der IMU listet die Geräte, die den Dienst des WitMotion-Sensors anbieten; das Funkmodul des Sensors heißt `HC-06`. Bindung und BINDUNG LÖSEN des Druckers werden während eines Drucks oder Geräte-Updates abgelehnt. Eine abgelehnte Suche nennt den Grund im Band, und SEARCH öffnet mit der letzten Liste. Das Home-Feld führt zurück zu WIRELESS auf den Eintrag des Geräts.
 
 - Die Zeile über der Liste: `SUCHE LÄUFT: NOCH 7s`, `2 GEFUNDEN: ZUM BINDEN EINES ANTIPPEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` oder `NOCH KEINE SUCHE: AKTUALISIEREN ANTIPPEN`.
 - Die Liste: bis zu 8 Geräte, das stärkste zuerst, jedes mit Name oder Adresse und Signal in dBm. Das gebundene ist hervorgehoben. Die Liste leert sich beim Start einer Suche und füllt sich an ihrem Ende.
@@ -325,11 +325,12 @@ Tippe auf ein Gerät, um es zu binden: Die Frage zeigt Name, Adresse und Signal 
 
 `2s HALTEN: BINDUNG LÖSEN`, unter AKTUALISIEREN, vergisst das gebundene Gerät. Halte es 2s: Die Verbindung endet, SETUP behält kein Gerät, bei SAFE von selbst gespeichert, und die Karte zeigt `KEINS`. Vor 2s losgelassen, löst es nichts. Ist nichts gebunden, ist der Knopf grau, und Tippen zeigt `NICHTS GEBUNDEN: KEINE BINDUNG ZU LÖSEN`. Um das Gerät wieder zu nutzen, suche und binde es.
 
-ARMED lehnt es nicht ab. Ein Lauf, der das Gerät nutzt, trifft es wie eine verlorene Verbindung:
+ARMED lehnt es nicht ab, außer beim Servo Modul: Dessen BINDUNG LÖSEN wird abgelehnt, solange der Prüfstand ARMED ist oder ein Ausgang, eine Programmierung oder das Modul aktiv ist. Ein Lauf, der das Gerät nutzt, trifft es wie eine verlorene Verbindung:
 
 - Dial: sofort verloren; bei ARMED ist das ein Fehler, und jeder Ausgang geht aus.
 - Leistungsmodul: Ein Lauf, der seinen INA228 liest, bekommt keinen Messwert und endet nach 300ms als Fehler, jeder Ausgang aus.
 - Auswuchtmodul: Seine Messwerte veralten.
+- Winkelmodul: Ein Lauf, der seinen Winkel liest, trifft eine Lücke über 300ms und endet mit `NODE antwortet nicht`.
 - IMU: Ein Lauf, der ihren Winkel liest, trifft eine Lücke über 300ms und endet mit `IMU antwortet nicht`.
 
 ## Verwandte Seiten

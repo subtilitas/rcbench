@@ -37,8 +37,8 @@ The header shows the selected folder, such as `BENCH/LOGS`, to the right of the 
 | Tab | Folder | Holds |
 |---|---|---|
 | ROOT | the card's root | the runs of firmware 0.21.0 and older |
-| USER | User log folder, `USER/LOGS` by default | the AUTOMATIC TEST's and the LIMIT RUN's files |
-| BENCH | Auto log folder, `BENCH/LOGS` by default | the automatic log of each ARMED and supply run |
+| USER | User log folder, `USER/LOGS` by default | the AUTOMATIC TEST's, the LIMIT RUN's and RUDDER AUTO's files, and SERVO NODE's manual logs |
+| BENCH | Auto log folder, `BENCH/LOGS` by default | the automatic log of each ARMED and supply run and of each ARMED time of the servo node |
 
 LOGS opens on the tab containing the last file written by the panel. After startup, it uses BENCH until a file is written. If nothing has been written since the last visit, it retains the tab you left. Selecting a tab reads its folder from the first page.
 

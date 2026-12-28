@@ -15,11 +15,11 @@ SETUP enthält die prüfstandsweiten Paneleinstellungen in den Kategorien PANEL,
 | Kachel | Zweite Zeile | Ziel |
 |---|---|---|
 | PANEL | `DESIGN, SPRACHE, DREHKNOPF` | Einstellungen des Panels. |
-| SENSORS | `STROM, WINKEL, PHASENABGRIFF` | [Sensoren](setup-sensors.md): Sensorbus, Strommonitore INA228 und INA3221, AS5600 und Phasenabgriff. Links stehen 8 Einträge, rechts die Einstellungen der Auswahl. |
+| SENSORS | `STROM, WINKEL, PHASENABGRIFF` | [Sensoren](setup-sensors.md): Sensorbus, Strommonitore INA228 und INA3221, AS5600, Phasenabgriff und QR-Scanner. Links stehen 9 Einträge, rechts die Einstellungen der Auswahl. |
 | OUTPUTS | `PROTOKOLLE, PINS, PLATINE` | [Ausgänge](outputs.md): Funktion der IOmcu-Pins auf einer Platinenzeichnung. |
 | SD CARD | `LOGS, BROWSER-SCHREIBEN, BACKUP` | Aufzeichnungsarten, Speicherordner, Voraussetzungen für Browser-Schreibzugriffe und die Sicherung der Einstellungen. |
 | WI-FI | `NETZWERK, DATEIEN, UPLOAD` | [WLAN](wifi.md): Funkverbindung für Kartendateien und Firmware-Images im Browser. |
-| WIRELESS | `IMU, DIAL, MODULE, DRUCKER` | [Wireless](setup-wireless.md): die IMU mit Suche, Bindung, aktuellen Winkeln, NULLPUNKT und dem 2s-Hold der Kalibrierung, das M5Stack Dial, das Leistungsmodul mit INA228-Quelle, das Auswuchtmodul mit seiner Testmasse und der Etikettendrucker. |
+| WIRELESS | `IMU, DIAL, MODULE, DRUCKER` | [Wireless](setup-wireless.md): die IMU mit Suche, Bindung, aktuellen Winkeln, NULLPUNKT und dem 2s-Hold der Kalibrierung, das M5Stack Dial, das Leistungsmodul mit INA228-Quelle, das Auswuchtmodul mit seiner Testmasse, das Winkelmodul, das Servo Modul und der Etikettendrucker. |
 | UPDATES | `VERSIONEN AUF GITHUB` | [Updates](updates.md): Suche nach neuerer Panel-Firmware und Update-Erinnerung. |
 | IOMCU | `LOGIC-ANALYSER-IMAGE` | [IOMCU](#iomcu): das Logic-Analyser-Image des IOmcu, ein Capture und seine Sicherung auf die Karte. |
 | LAYOUT | `STECKER UND PINS` | [Layout](layout.md): nur auf dem rbmod-Carrier mit fest verlöteten Pins. |
@@ -34,7 +34,7 @@ Das Home-Feld oben links führt jeweils eine Ebene zurück:
 |---|---|
 | Kategorieliste | Kacheln; die Listenposition bleibt erhalten. |
 | Kacheln | Menü; bei ungespeicherten Werten erscheint zuerst eine [Warnung](#mit-ungespeicherten-werten-verlassen). |
-| OUTPUTS, WI-FI, UPDATES, IOMCU | Kacheln. Wurde OUTPUTS über ZIEL auf MOTOR & ESC oder SERVO geöffnet, führt es dorthin zurück; WI-FI kehrt entsprechend zu LOGS oder UPDATES zurück. Offene Listen oder Tastaturen schließen zuerst. |
+| OUTPUTS, WI-FI, UPDATES, IOMCU | Kacheln. Wurde OUTPUTS über ZIEL auf MOTOR & ESC, von SERVO oder von RECEIVER geöffnet, führt es dorthin zurück; WI-FI kehrt entsprechend zu LOGS oder UPDATES zurück. Offene Listen oder Tastaturen schließen zuerst. |
 
 ## Einen Wert ändern
 
@@ -70,7 +70,7 @@ SPEICHERN schreibt geänderte Werte in den Flash. Werden alle Werte auf ihren ge
 | `BEI STILLSTAND` | Schreibvorgang wartet auf einen ruhenden Prüfstand. |
 | `NICHT GESPEICHERT` | Schreiben fehlgeschlagen; ein Druck versucht es erneut. |
 
-Geschrieben wird im ersten Frame bei SAFE, ausgeschaltetem Netzteilausgang und ohne laufenden Lade- oder Speichervorgang einer Platinenzeichnung. Bei ARMED zeigt die Taste bis zum Wechsel auf SAFE `BEI STILLSTAND`. Ungespeicherte Werte gelten bis zum Ausschalten des Panels. Das Verlassen einer Liste oder der Kachelseite speichert sie nicht.
+Geschrieben wird im ersten Frame bei SAFE, ausgeschaltetem Netzteilausgang und PROG 5V und ohne laufenden Lade- oder Speichervorgang einer Platinenzeichnung. Bei ARMED zeigt die Taste bis zum Wechsel auf SAFE `BEI STILLSTAND`. Ungespeicherte Werte gelten bis zum Ausschalten des Panels. Das Verlassen einer Liste oder der Kachelseite speichert sie nicht.
 
 `NICHT GESPEICHERT` sagt nicht aus, wie viel bereits im Flash steht. Nach einem teilweise fehlgeschlagenen Schreibvorgang können einzelne Schlüssel aktualisiert sein. Der nächste Start kann daher alte und neue Werte mischen. Bis zum erfolgreichen Speichern bleibt die Taste bei `NICHT GESPEICHERT` oder `SPEICHERN`, auch wenn du alle Werte zurückstellst.
 
@@ -202,17 +202,17 @@ Bei einem unzulässigen Ordner bleibt die Tastatur offen und die Einstellung unv
 | über 2 Ordner | `A/B/C`; `A/B` wird genommen | `Höchstens 2 Ordnerebenen` |
 | ein Zeichen außer A-Z, 0-9, `_` und `-` | `MY LOGS` | `Nur A-Z, 0-9, _ und -` |
 | ein Gerätename von Windows: CON, PRN, AUX, NUL, COM1 bis COM9, LPT1 bis LPT9 | `AUX/LOGS` | `Reservierter Name` |
-| `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/YGE`, `BENCH/BALANCE`, `BENCH/SETUP` oder `BENCH/LA`, die eigenen Dateien des Prüfstands | `BENCH/KST`; `BENCH/KSTX` wird genommen | `Für Prüfstand-Dateien reserviert` |
+| `BENCH/ESC`, `BENCH/KST`, `BENCH/HITEC`, `BENCH/ESCW`, `BENCH/YGE`, `BENCH/PRINTER`, `BENCH/BALANCE`, `BENCH/SETUP` oder `BENCH/LA`, die eigenen Dateien des Prüfstands | `BENCH/KST`; `BENCH/KSTX` wird genommen | `Für Prüfstand-Dateien reserviert` |
 
 Die letzten beiden Zeilen, Einstellungen sichern und Einstellungen laden, legen die Einstellungen des Panels auf die Karte und laden sie zurück. Siehe [Sicherung der Einstellungen](setup-backup.md).
 
 ## SENSORS
 
-SENSORS listet Sensorbus, INA228, vier INA3221, AS5600 und Phasenabgriff des IOmcu. Jedes hat einen Eintrag in der linken Liste. Siehe [Sensoren](setup-sensors.md).
+SENSORS listet Sensorbus, INA228, vier INA3221, AS5600 und Phasenabgriff des IOmcu und den QR-Scanner des Panels. Jedes hat einen Eintrag in der linken Liste. Siehe [Sensoren](setup-sensors.md).
 
 ## WIRELESS
 
-WIRELESS listet die Bluetooth-LE-Geräte des Panels, die IMU und das M5Stack Dial. Jedes hat einen Eintrag in der linken Liste. Siehe [Wireless](setup-wireless.md).
+WIRELESS listet die 7 Bluetooth-LE-Geräte des Panels: die IMU, das Dial, das Auswuchtmodul, den Etikettendrucker, das Winkelmodul, das Servo Modul und das Leistungsmodul. Jedes hat einen Eintrag in der linken Liste. Siehe [Wireless](setup-wireless.md).
 
 ## IOMCU
 

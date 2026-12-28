@@ -28,7 +28,7 @@ In Netzwerkliste und Tastatur wirkt Home wie ABBRECHEN: Die Tastatureingabe wird
 
 ![Das Funkmodul darf nicht starten, nachdem es bei einem Schalten auf ARMED ausging](view:wifi-blocked)
 
-Das Funkmodul benötigt SAFE, einen ausgeschalteten Netzteilausgang und keine offene Aufzeichnung. Andernfalls sind die Starttasten grau, und die Karte nennt den Grund. Auf dem rbmod-Carrier zählt die 5V-Schiene der Programmierports an GPIO 21 ebenfalls als Netzteilausgang. Sie sperrt WLAN, solange eine Servoprogrammierung einen Port belegt und bis SUPPLY die Schiene als `AUS` meldet.
+Das Funkmodul benötigt SAFE, Netzteilausgang und PROG 5V ausgeschaltet, keine offene Aufzeichnung und kein laufendes Update von IOmcu oder C6-Funk. Andernfalls sind die Starttasten grau, und die Karte nennt den Grund. Auf dem rbmod-Carrier zählt die 5V-Schiene der Programmierports an GPIO 21 ebenfalls als Netzteilausgang. Sie sperrt WLAN, solange eine Servoprogrammierung einen Port belegt und bis SUPPLY die Schiene als `AUS` meldet.
 
 Das Funkmodul schaltet in folgenden Fällen selbstständig aus; die Karte nennt den Grund:
 
@@ -36,11 +36,13 @@ Das Funkmodul schaltet in folgenden Fällen selbstständig aus; die Karte nennt 
 |---|---|
 | `WLAN ausgeschaltet: Prüfstand ARMED.` | ein Schalten auf ARMED |
 | `WLAN ausgeschaltet: STOP.` | STOP |
-| `WLAN ausgeschaltet: Netzteilausgang ein.` | der Netzteilausgang wurde eingeschaltet |
+| `WLAN ausgeschaltet: Netzteilausgang ein.` | der Netzteilausgang oder PROG 5V wurde eingeschaltet |
 | `WLAN ausgeschaltet: Aufzeichnungslauf gestartet.` | ein Lauf begann aufzuzeichnen |
+| `WLAN ausgeschaltet: Update von IOmcu oder C6-Funk.` | ein Update des IOmcu oder des C6-Funks begann |
 | `WLAN nach 10min ohne Anfrage ausgeschaltet.` | 10min keine Anfrage |
 | `WLAN ist nach 16 falschen Zugangscodes aus. Schalte es wieder ein.` | 16 falsche Codes auf der Seite |
 | `WLAN konnte nicht starten. Versuche es neu oder starte das Panel neu.` | das Funkmodul ließ sich nicht starten |
+| `WLAN konnte nicht starten, zu wenig Speicher ist frei. Starte das Panel neu.` | zu wenig interner RAM für die Verbindung zum C6 |
 
 Auch das Verlassen der Seite schaltet das Funkmodul aus. Verbindung zum IOmcu und Heartbeat laufen wie auf allen anderen Seiten weiter.
 
@@ -178,7 +180,7 @@ Beim Speichern einer KST-Datei entfällt wie am Panel die Prüfsummenzeile. Bei 
 
 **Alles als eine ZIP-Datei herunterladen** überträgt die gesamte Karte unkomprimiert. Dateien, die durch Anhängen wachsen, werden mit ihrer Größe vom Downloadbeginn gesendet; später hinzugekommene Dateien fehlen. Löschen oder Umbenennen während des Downloads lässt ihn fehlschlagen. Dazu zählt das Rotieren von `BENCH/RCBENCH.LOG` bei 1MiB.
 
-In einem Heimnetz wurde eine Datei von 16MiB mit 688-757kB/s heruntergeladen und ein Image von 2,56MB mit 556-599kB/s hochgeladen. Die 18,9kB große Seite mit der früheren Kartenliste lud in 4,54s. Die Seite mit zwei Spalten und Editor ist etwa 60kB groß; ihre Ladezeit wurde nicht gemessen.
+In einem Heimnetz wurde eine Datei von 16MiB mit 688-757kB/s heruntergeladen und ein Image von 2,56MB mit 556-599kB/s hochgeladen. Die 18,9kB große Seite mit der früheren Kartenliste lud in 4,54s. Die Seite mit zwei Spalten und Editor ist auf Deutsch 68.185 Bytes groß; ihre Ladezeit wurde nicht gemessen.
 
 Der Server bearbeitet jeweils eine Anfrage. Während eines Downloads wartet die nächste Anfrage auf dessen Ende. Nimmt der Browser 30s lang keine Daten ab, endet die Übertragung mit einer Fehlermeldung im Browser.
 

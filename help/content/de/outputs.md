@@ -31,6 +31,8 @@ Pads sind weniger als 40px breit und damit kleiner als eine Fingerkuppe. Jedes e
 | `ESC` | MOTOR PWM, DSHOT300, DSHOT600, DSHOT300 BIDIR oder DSHOT600 BIDIR |
 | `SERVO` | SERVO PWM |
 | `PPM` | PPM |
+| `S.BUS` | S.BUS oder S.BUS FAST |
+| COPY | COPY S.BUS |
 | `PORT` | dem Programmierport, bei einem Prüfstand mit 1 Port |
 | `PORT1` bis `PORT4` | diesem Programmierport, bei einem Prüfstand mit 2 bis 4 Ports |
 | `BUS` | SENSORBUS |
@@ -76,6 +78,10 @@ Jeder zugeordnete Pin belegt einen Slot der OUTPUTS-Page des IOmcu. Die Kanalnum
 | PPM | PPM (Pulspositionsmodulation): 8 Kanäle auf einem Pin mit 40Hz | 1 |
 | DSHOT300, DSHOT600 | digitale Gassteuerung mit DShot bei 300 oder 600kbit/s | bis 8 |
 | DSHOT300 BIDIR, DSHOT600 BIDIR | DShot mit ESC-Drehzahltelemetrie auf derselben Leitung | bis 8 |
+| S.BUS, S.BUS FAST | 8 Kanäle in einem S.BUS-Frame, alle 14ms oder alle 7ms, für Servos | 1 |
+| COPY S.BUS | PWM mit 50Hz, das einen Kanal des S.BUS-Pins kopiert; in der Liste, solange ein Pin als S.BUS oder S.BUS FAST gebunden ist | bis 7 |
+
+S.BUS, S.BUS FAST und COPY S.BUS stehen in einer zweiten Spalte der Liste, solange die Firmware des IOmcu S.BUS senden kann (Link-Protokoll 4.52 oder neuer). Ein S.BUS-Pin belegt alle 8 Kanäle: Nur COPY-S.BUS-Pins lassen sich daneben binden. Ein Tipp auf einen Pin bei gewähltem COPY S.BUS öffnet eine Liste mit CH 1 bis CH 8 und ENTFERNEN.
 
 Ohne Befehl zentriert ein Servokanal, während ein Motorkanal stoppt. Das gewählte Protokoll bestimmt dieses Verhalten, da der Puls allein das angeschlossene Gerät nicht erkennen lässt. MOTOR & ESC steuert alle als MOTOR PWM oder DShot zugeordneten Gaskanäle; Servokanäle bleiben unverändert. PPM benötigt alle 8 Kanäle und lässt keinen Platz für andere Protokolle.
 
@@ -165,7 +171,7 @@ Die [Rasteransicht](#die-rasteransicht) und der [rbmod-Carrier](#auf-dem-rbmod-c
 
 ![Der Eintrag PROG-PORT](view:outputs-port)
 
-Die offene Protokollliste enthält eine zweite Spalte mit einem PROG-PORT-Eintrag je gemeldetem Programmierport: 4 ab IOmcu 0.22.0, 1 bei älteren Builds oder vorläufig Port 1 bei unbekannter Anzahl. Vor IOmcu 0.17.0 gibt es weder Programmierport noch Eintrag. Programmierports sind eine eigene Ausgangsart und belegen weder Protokolleintrag noch Slot. Jeder Eintrag zeigt links neben der Platine folgende Zeilen:
+Die offene Protokollliste enthält eine weitere, letzte Spalte mit einem PROG-PORT-Eintrag je gemeldetem Programmierport: 4 ab IOmcu 0.22.0, 1 bei älteren Builds oder vorläufig Port 1 bei unbekannter Anzahl. Vor IOmcu 0.17.0 gibt es weder Programmierport noch Eintrag. Programmierports sind eine eigene Ausgangsart und belegen weder Protokolleintrag noch Slot. Jeder Eintrag zeigt links neben der Platine folgende Zeilen:
 
 | Zeile | Anzeige und Wirkung |
 |---|---|
@@ -244,7 +250,7 @@ Ab IOmcu-Protokoll 4.48 sind SERVO-TESTER und PORT-PWM verfügbar. Die Portwahl 
 
 ![AUS zeigt das Protokoll jedes gebundenen Pins](view:outputs-off)
 
-Von SETUP aus öffnet OUTPUTS immer mit AUS. Diese Auswahl ändert keine Zuordnung. BELEGT gruppiert alle zugeordneten Pins nach Protokoll. Der Hinweis lautet `WÄHLE EIN PROTOKOLL, DANN TIPPE AUF PINS`. Ein Tipp auf einen freien Pin bewirkt nichts; ein Tipp auf einen zugeordneten Pin verschiebt nichts und nennt sein Protokoll, `GPIO 7: DSHOT600. WÄHLE ERST EIN PROTOKOLL`. Beim Öffnen wird nichts an den IOmcu geschrieben.
+Von SETUP aus öffnet OUTPUTS immer mit AUS. Diese Auswahl ändert keine Zuordnung. BELEGT gruppiert alle zugeordneten Pins nach Protokoll. Der Hinweis lautet `WÄHLE EIN PROTOKOLL, DANN TIPPE AUF PINS`. Ein Tipp auf einen freien Pin bewirkt nichts; ein Tipp auf einen zugeordneten Pin verschiebt nichts und nennt sein Protokoll, `GPIO 7: DSHOT600. WÄHLE ERST EIN PROTOKOLL`. In der Rasteransicht öffnet ein Tipp auf einen SERVO-PWM-Pin stattdessen die Liste, die ihm einen Empfängerkanal gibt ([Empfänger](analyser.md)). Beim Öffnen wird nichts an den IOmcu geschrieben.
 
 AUS bleibt bis zur Protokollwahl ausgewählt, auch nach Verlassen der Seite. Ein Platinenwechsel wählt ebenfalls AUS, etwa wenn ein IOmcu erstmals während des Besuchs antwortet oder ersetzt wird. So geht eine vorherige Protokollauswahl nicht auf eine andere Platine über. Wähle ein Protokoll zum Ändern seiner Pins und AUS für die Übersicht.
 

@@ -50,11 +50,11 @@ The panel image carries the IOmcu images; the C6 radio's and the devices' images
 | `NO LINK`, `NOT CONNECTED`, `NOT BOUND` | no IOmcu answers; a bound device is not connected; no device of the kind is bound |
 | `OFF` | a bound device is switched OFF on WIRELESS; its step never waits, and the last card lists it |
 | `NO BLUETOOTH` | a bound device is ON, and Bluetooth LE cannot link it (no link to the C6, or no sync); its step never waits, and the last card lists it |
-| `NO FIRMWARE`, `BAD FIRMWARE`, `CHECK FAILED`, `USB ONLY`, `NO ANSWER`, `NOT REPORTED` | nothing to update here; the card of the last step lists these steps |
+| `NO FIRMWARE`, `BAD FIRMWARE`, `CHECK FAILED`, `USB ONLY`, `NO ANSWER`, `NO INTERNAL RAM`, `NOT REPORTED` | nothing to update here; the card of the last step lists these steps |
 
 ![A step held while ARMED](view:updates-held)
 
-ARMED, the supply output on, an open log run, Wi-Fi on or a board drawing being fetched hold the step: the control is grey and the card names the reason. A hold in progress ends without starting anything when its step changes under the finger.
+ARMED, the supply output or PROG 5V on, an open log run, Wi-Fi on, a board drawing being fetched or a programmer that holds a port hold the step: the control is grey and the card names the reason. A hold in progress ends without starting anything when its step changes under the finger.
 
 ![The Dial asks for its press](view:updates-step-dial-ask)
 
@@ -95,7 +95,7 @@ A change applies at once. SAVE in the list's strip keeps it, as on [Setup](setup
 The card shows the running version and saved home network. Checking and downloading require:
 
 - A home network saved on [Wi-Fi](wifi.md#choosing-a-home-network). Without one, the card shows `No home network saved: tap CHOOSE HOME NETWORK on WI-FI.`, and the last card holds the button `SAVE A NETWORK: OPEN WI-FI`. Open WI-FI to save a network, then use its home tag to return. CHECK FOR UPDATES remains grey until a network is saved.
-- A SAFE bench, the supply output off and no open log run. Otherwise the button is grey and the card shows `Wi-Fi requires SAFE, the supply output off,`.
+- A SAFE bench, the supply output and PROG 5V off and no open log run. Otherwise the button is grey and the card shows `Wi-Fi requires SAFE, the supply output off,`.
 - No IOmcu update or panel installation in progress.
 
 The download also needs no board drawing being fetched or kept.
@@ -124,7 +124,7 @@ On both settings a release is offered only when it is of the panel's release lin
 | `Version 0.22.1 is available.` | the newest release is newer than the running build; PANEL's step becomes current with the hold |
 | `Up to date. Panel version: 0.22.0.` | the newest release is the running version or older |
 | `No newer release for the ESP32-S3 panel. Panel version: 0.22.0.` | a panel held to the 0.22 line only: the newest release is newer than the running build and past the release line; it is not offered, and the reminder at start does not open for it |
-| `Not connected: the password is wrong. Type it again.`, `Not connected: the network was not found. Move closer to the router.`, `Not connected: the router gave no address in 15s. Restart the router.`, `The home network was lost. Move closer to the router, connect again.` | the join failed, as on Files and update |
+| `Not connected: the password is wrong. Type it again.`, `Not connected: the network was not found. Move closer to the router.`, `Not connected: the router gave no address in 15s. Restart the router.`, `The home network was lost. Move closer to the router, connect again.` | the join failed, as on [Wi-Fi](wifi.md#joining-the-home-network) |
 | `No answer within 30s. Check the internet connection, try again.` | the 30s ran out |
 | `No connection to GitHub. Check the internet connection, try again.` | the name lookup, the connection or the certificate check failed |
 | `GitHub refused the request (HTTP 404): try again later.` | an answer other than a redirect, or with TESTING other than 200 |
@@ -157,13 +157,13 @@ The ESP32-S3 panel accepts only 0.22.x. The first footer lines state this restri
 | `v0.22.1` | offered |
 | `v0.22.0` | up to date; an older release is never offered |
 | `v0.23.0`, `v0.24.0`, `v1.0.0` | `No newer release for the ESP32-S3 panel.` |
-| a tag out of form, such as `v0.22.1-rc1` | `GitHub sent an answer the panel cannot use: try again later.` |
+| on STABLE, a tag out of form, such as `v0.22.1-beta1` | `GitHub sent an answer the panel cannot use: try again later.` |
 
 With TESTING, if the highest version among the 5 newest releases is beyond the panel's line, the highest compatible version in that list is offered instead, provided it is newer than the running build. With STABLE, if GitHub's latest release is beyond the line and newer than the running build, the panel requests that same 5-release list once and looks for a newer 0.22.x. If the request fails, it keeps the result from the initial check.
 
 ## The download
 
-The 2s hold is the one confirmation: no question follows. The panel joins the home network within 30s and fetches `SHA256SUMS` and `rcbench-panel-p4-vX.Y.Z.bin` of the release over HTTPS. It follows at most 3 redirects, only to `github.com`, `release-assets.githubusercontent.com` and `objects.githubusercontent.com`.
+The 2s hold is the one confirmation: no question follows. The panel joins the home network within 30s and fetches `SHA256SUMS`, `rcbench-panel-p4-vX.Y.Z.bin` and its signature `rcbench-panel-p4-vX.Y.Z.bin.sig` of the release over HTTPS. It follows at most 3 redirects, only to `github.com`, `release-assets.githubusercontent.com` and `objects.githubusercontent.com`.
 
 1. `SHA256SUMS` must be no larger than 4096 bytes and contain exactly one line for the image.
 2. The image must announce its size. Missing size, 0 bytes or more than 8,126,464 bytes is refused. The image is held in PSRAM (pseudo-static random-access memory).
@@ -260,6 +260,7 @@ The WIRELESS DEVICES entry on SINGLE UPDATES counts the devices that reported a 
 | HOLD 2s TO UPDATE THE BALANCE NODE | sends the balance node's image to the bound balance node |
 | HOLD 2s TO REINSTALL THE BALANCE NODE | the same, while the node reports the release's version |
 | HOLD 2s TO UPDATE FROM THE SD CARD | on any row above, after a failed download or without a home network: reads the image from the SD card, see [Device images](#device-images) |
+| HOLD 2s TO FETCH PRINTER FILES | fetches the label printer files of the release the panel runs and writes them to the SD card |
 | CANCEL UPDATE | in the footer's middle while an update runs, a plain tap: ends the update before its last byte, and the device keeps its firmware; from then on the device installs and the key is grey |
 | BACK | closes the page: SINGLE UPDATES shows again |
 

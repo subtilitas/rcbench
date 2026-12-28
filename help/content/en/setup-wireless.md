@@ -104,7 +104,7 @@ On the bench screens:
 - A turn moves nothing while the bench is SAFE, and turns made while SAFE are not kept for the ARM. The first EVENT after a connect, an EVENT more than 300ms after the last and a jump of more than 16 detents move nothing.
 - A press of the Dial's screen button while ARMED sets the throttle to 0% on MOTOR & ESC and the horn to CENTER on SERVO. A 1s hold DISARMs, also while an ARM is on its way, and ends an ESC STICK run as ABORT does. On SERVO it ends a test, a LIMIT RUN and a RUDDER AUTO run in every phase, also while the run holds the bench SAFE for its programmer session.
 - A Dial lost while ARMED is an error: 1000ms without an EVENT, or the disconnect, switches the bench to SAFE with all outputs off, and the band shows `DIAL LOST WHILE ARMED: SAFE, ALL OUTPUTS OFF. MOVE IT CLOSER, HOLD ARM AGAIN`. 500ms without an EVENT shows `NOTHING FROM THE DIAL FOR 500ms: MOVE IT CLOSER`. The clock starts at the first EVENT of a connection, so a connect that has sent none is no loss.
-- While SAFE the Dial navigates the menu, SETUP, the SERVO tiles with their SETTINGS, the OUTPUTS board and every choice list: a ring in the accent colour marks the focused item, a turn moves it, a press taps it and a 1s hold goes back as the home tag does. A press on a number opens its keypad; a turn then sets the value, a press is OK and a hold CANCEL. A press on an on/off or option row sets it by turning: a press keeps, a hold restores. No 2s hold on the panel completes from the Dial.
+- While SAFE the Dial navigates the menu, SETUP, the SERVO tiles with their OPTIONS, PLANE, SEARCH, the OUTPUTS board and every choice list: a ring in the accent colour marks the focused item, a turn moves it, a press taps it and a 1s hold goes back as the home tag does. A press on a number opens its keypad; a turn then sets the value, a press is OK and a hold CANCEL. A press on an on/off or option row sets it by turning: a press keeps, a hold restores. No 2s hold on the panel completes from the Dial.
 - Other screens take no turn from the Dial. The Dial shows their title and the bench's state.
 
 | State | When |
@@ -311,7 +311,7 @@ Read printer and Test label are locked with no printer bound, while a request ru
 
 ![SEARCH on the IMU, two sensors found, four other devices hidden](view:setup-wireless-imu-search)
 
-SEARCH finds and binds the IMU, the Dial, the power node, the balance node or the label printer. Scan for sensor, Scan for Dial, Scan for node and Scan for printer open it and scan 10s; Bound sensor, Bound Dial, Bound node and Bound printer open it on the last scan's list. The IMU's scan lists the devices that advertise the WitMotion sensor's service; the sensor's radio is named `HC-06`. The printer's bind and its UNBIND are refused while a print or a device update runs. A refused scan says why in the band, and SEARCH opens on the last list. The home tag returns to WIRELESS on the device's entry.
+SEARCH finds and binds the IMU, the Dial, the power node, the balance node, the angle node, the servo node or the label printer. Scan for sensor, Scan for Dial, Scan for node and Scan for printer open it and scan 10s; Bound sensor, Bound Dial, Bound node and Bound printer open it on the last scan's list. The IMU's scan lists the devices that advertise the WitMotion sensor's service; the sensor's radio is named `HC-06`. The printer's bind and its UNBIND are refused while a print or a device update runs. A refused scan says why in the band, and SEARCH opens on the last list. The home tag returns to WIRELESS on the device's entry.
 
 - The line over the list: `SCANNING: 7s LEFT`, `FOUND 2: TAP ONE TO BIND IT`, `NONE FOUND`, `STOPPED BY ARM` or `NO SCAN YET: TAP SCAN AGAIN`.
 - The list: up to 8 devices, strongest first, each with its name or address and its signal in dBm. The bound one is lit. The list empties when a scan starts and fills when it ends.
@@ -325,11 +325,12 @@ Tap a device to bind it: the question shows its name, address and signal, and th
 
 `HOLD 2s: UNBIND`, under SCAN AGAIN, forgets the bound device. Hold it 2s: the link ends, SETUP keeps no device, saved by itself once the bench is SAFE, and the card reads `NONE`. Let go before 2s and nothing is unbound. With nothing bound the button is grey, and a tap reads `NOTHING IS BOUND: NOTHING TO UNBIND`. To use the device again, scan and bind it.
 
-ARMED does not refuse it. A run that uses the device meets it as a lost link:
+ARMED does not refuse it, except for the servo node, whose UNBIND is refused while the bench is ARMED or an output, a programmer or the node is live. A run that uses the device meets it as a lost link:
 
 - Dial: lost at once; while ARMED that is an error, and every output goes off.
 - Power node: a run that reads its INA228 gets no reading and ends as an error after 300ms, every output off.
 - Balance node: its readings go stale.
+- Angle node: a run that reads its angle meets a gap longer than 300ms and ends with `NODE not answering`.
 - IMU: a run that reads its angle meets a gap longer than 300ms and ends with `IMU not answering`.
 
 ## Related pages

@@ -50,11 +50,11 @@ Das Panel-Image bringt die IOmcu-Images mit; die Images des C6-Funks und der Ger
 | `OHNE VERBINDUNG`, `NICHT VERBUNDEN`, `NICHT GEBUNDEN` | kein IOmcu antwortet; ein gebundenes Gerät ist nicht verbunden; kein Gerät der Art ist gebunden |
 | `AUS` | ein gebundenes Gerät ist auf WIRELESS ausgeschaltet; sein Schritt wartet nie, und die letzte Karte nennt es |
 | `KEIN BLUETOOTH` | ein gebundenes Gerät ist EIN, und Bluetooth LE kann es nicht verbinden (keine Verbindung zum C6 oder kein Sync); sein Schritt wartet nie, und die letzte Karte nennt es |
-| `KEINE FIRMWARE`, `FIRMWARE DEFEKT`, `PRÜFFEHLER`, `NUR USB`, `KEINE ANTWORT`, `NICHT GEMELDET` | hier nichts zu aktualisieren; die letzte Karte nennt diese Schritte |
+| `KEINE FIRMWARE`, `FIRMWARE DEFEKT`, `PRÜFFEHLER`, `NUR USB`, `KEINE ANTWORT`, `ZU WENIG RAM`, `NICHT GEMELDET` | hier nichts zu aktualisieren; die letzte Karte nennt diese Schritte |
 
 ![Ein Schritt, gesperrt bei ARMED](view:updates-held)
 
-ARMED, der Netzteilausgang an, ein offener Aufzeichnungslauf, WLAN an oder eine Platinenzeichnung, die geladen wird, sperren den Schritt: Das Bedienelement ist grau, und die Karte nennt den Grund. Ein laufendes Halten endet ohne Start, wenn sich sein Schritt unter dem Finger ändert.
+ARMED, Netzteilausgang oder PROG 5V an, ein offener Aufzeichnungslauf, WLAN an, eine Platinenzeichnung, die geladen wird, oder eine Programmierung, die einen Port hält, sperren den Schritt: Das Bedienelement ist grau, und die Karte nennt den Grund. Ein laufendes Halten endet ohne Start, wenn sich sein Schritt unter dem Finger ändert.
 
 ![Das Dial fragt nach seinem Druck](view:updates-step-dial-ask)
 
@@ -95,7 +95,7 @@ Eine Änderung gilt sofort. SPEICHERN in der Leiste der Liste behält sie, wie u
 Die Karte zeigt laufende Version und gespeichertes Heimnetz. Suche und Download benötigen:
 
 - Ein unter [WLAN](wifi.md#ein-heimnetz-wählen) gespeichertes Heimnetz. Ohne dieses erscheint `Kein Heimnetz gespeichert: Tippe auf WI-FI auf HEIMNETZ WÄHLEN.`, und die letzte Karte trägt `NETZWERK SPEICHERN: WI-FI ÖFFNEN`. Öffne WI-FI zum Speichern eines Netzwerks und kehre über das Home-Feld zurück. NACH UPDATES SUCHEN bleibt bis dahin grau.
-- Einen Prüfstand in SAFE, ausgeschalteten Netzteilausgang und keine offene Aufzeichnung. Andernfalls ist die Taste grau; die Karte zeigt `WLAN benötigt SAFE und einen ausgeschalteten Netzteilausgang.`.
+- Einen Prüfstand in SAFE, Netzteilausgang und PROG 5V ausgeschaltet und keine offene Aufzeichnung. Andernfalls ist die Taste grau; die Karte zeigt `WLAN benötigt SAFE und einen ausgeschalteten Netzteilausgang.`.
 - Kein laufendes IOmcu-Update und keine laufende Panel-Installation.
 
 Während des Downloads darf außerdem keine Platinenzeichnung geladen oder gespeichert werden.
@@ -124,7 +124,7 @@ In beiden Einstellungen wird ein Release nur angeboten, wenn es zur Release-Lini
 | `Version 0.22.1 ist verfügbar.` | das neueste Release ist neuer als der laufende Build; der Schritt PANEL wird mit dem Halten aktuell |
 | `Aktuell. Panel-Version: 0.22.0.` | das neueste Release ist die laufende Version oder älter |
 | `Kein neueres Release für das ESP32-S3-Panel. Panel-Version: 0.22.0.` | nur auf einem Panel mit der Linie 0.22: das neueste Release ist neuer als der laufende Build und liegt hinter der Release-Linie; es wird nicht angeboten, und die Erinnerung beim Start öffnet sich dafür nicht |
-| `Nicht verbunden: Das Passwort ist falsch. Gib es neu ein.`, `Nicht verbunden: Das Netzwerk wurde nicht gefunden. Gehe näher an den Router.`, `Nicht verbunden: Der Router gab in 15s keine Adresse. Starte den Router neu.`, `Das Heimnetz ging verloren. Gehe näher an den Router, verbinde neu.` | das Verbinden scheiterte, wie unter Dateien und Update |
+| `Nicht verbunden: Das Passwort ist falsch. Gib es neu ein.`, `Nicht verbunden: Das Netzwerk wurde nicht gefunden. Gehe näher an den Router.`, `Nicht verbunden: Der Router gab in 15s keine Adresse. Starte den Router neu.`, `Das Heimnetz ging verloren. Gehe näher an den Router, verbinde neu.` | das Verbinden scheiterte, wie unter [WLAN](wifi.md) |
 | `Keine Antwort in 30s. Prüfe die Internetverbindung, versuche es neu.` | die 30s sind abgelaufen |
 | `Keine Verbindung zu GitHub. Prüfe die Internetverbindung.` | Namensauflösung, Verbindung oder Zertifikatsprüfung scheiterten |
 | `GitHub lehnte die Anfrage ab (HTTP 404): Versuche es später.` | eine andere Antwort als ein Redirect, oder mit TESTING eine andere als 200 |
@@ -157,13 +157,13 @@ Das ESP32-S3-Panel akzeptiert nur 0.22.x. Die ersten Zeilen im Kartenfuß nennen
 | `v0.22.1` | angeboten |
 | `v0.22.0` | aktuell; ein älteres Release wird nie angeboten |
 | `v0.23.0`, `v0.24.0`, `v1.0.0` | `Kein neueres Release für das ESP32-S3-Panel.` |
-| ein ungültiger Tag, etwa `v0.22.1-rc1` | `GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.` |
+| bei STABLE ein ungültiger Tag, etwa `v0.22.1-beta1` | `GitHub sandte eine Antwort, die das Panel nicht nutzen kann: Versuche es später.` |
 
-Liegt unter TESTING die höchste Version der 5 neuesten Releases außerhalb der Panel-Linie, wird stattdessen die höchste passende Version aus dieser Liste angeboten, sofern sie neuer als der laufende Build ist. Liegt unter STABLE GitHubs Latest-Release außerhalb der Linie und über der laufenden Version, fragt das Panel einmal dieselbe Liste mit 10 Releases ab und sucht darin nach einem neueren 0.22.x. Scheitert die Anfrage, bleibt das Ergebnis der ersten Prüfung.
+Liegt unter TESTING die höchste Version der 5 neuesten Releases außerhalb der Panel-Linie, wird stattdessen die höchste passende Version aus dieser Liste angeboten, sofern sie neuer als der laufende Build ist. Liegt unter STABLE GitHubs Latest-Release außerhalb der Linie und über der laufenden Version, fragt das Panel einmal dieselbe Liste mit 5 Releases ab und sucht darin nach einem neueren 0.22.x. Scheitert die Anfrage, bleibt das Ergebnis der ersten Prüfung.
 
 ## Der Download
 
-Das Halten über 2s ist die einzige Bestätigung: Es folgt keine Frage. Das Panel verbindet sich innerhalb von 30s mit dem Heimnetz und lädt `SHA256SUMS` und `rcbench-panel-p4-vX.Y.Z.bin` des Release über HTTPS. Es folgt höchstens 3 Redirects, nur zu `github.com`, `release-assets.githubusercontent.com` und `objects.githubusercontent.com`.
+Das Halten über 2s ist die einzige Bestätigung: Es folgt keine Frage. Das Panel verbindet sich innerhalb von 30s mit dem Heimnetz und lädt `SHA256SUMS`, `rcbench-panel-p4-vX.Y.Z.bin` und dessen Signatur `rcbench-panel-p4-vX.Y.Z.bin.sig` des Release über HTTPS. Es folgt höchstens 3 Redirects, nur zu `github.com`, `release-assets.githubusercontent.com` und `objects.githubusercontent.com`.
 
 1. `SHA256SUMS` darf höchstens 4096 Bytes enthalten und muss genau eine Zeile für das Image haben.
 2. Das Image muss seine Größe ankündigen. Fehlende Größe, 0 Bytes oder mehr als 8.126.464 Bytes werden abgelehnt. Das Image liegt im PSRAM (Pseudo-Static Random-Access Memory).
@@ -260,6 +260,7 @@ Der Eintrag FUNKGERÄTE auf EINZELNE UPDATES zählt die Geräte, die eine Versio
 | 2s HALTEN ZUM AUSWUCHTMODUL-UPDATE | Sendet das Image des Auswuchtmoduls an das gebundene Auswuchtmodul. |
 | 2s HALTEN: AUSWUCHTMODUL NEU INSTALLIEREN | Dasselbe, solange das Modul die Version des Release meldet. |
 | 2s HALTEN: UPDATE VON DER SD-KARTE | Auf jeder Zeile oben, nach einem fehlgeschlagenen Download oder ohne Heimnetz: liest das Image von der SD-Karte, siehe [Geräte-Images](#geräte-images). |
+| 2s HALTEN: DRUCKERDATEIEN LADEN | Holt die Dateien der Etikettendrucker aus dem Release, das das Panel ausführt, und schreibt sie auf die SD-Karte. |
 | UPDATE ABBRECHEN | In der Mitte der Fußleiste, solange ein Update läuft, ein einfaches Tippen: Beendet das Update vor seinem letzten Byte, und das Gerät behält seine Firmware; danach installiert das Gerät, und die Taste ist grau. |
 | ZURÜCK | Schließt die Seite: EINZELNE UPDATES erscheint wieder. |
 
