@@ -14,6 +14,7 @@
  */
 #include "srvn_rig.h"
 
+#include "link_pages_power.h"
 #include "servo_screen.h"
 #include "ui_footer.h"
 
